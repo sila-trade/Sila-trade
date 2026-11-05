@@ -19,7 +19,7 @@ import { Logo } from "@/components/logo";
 import { amendmentNote, correctable, FromTo, ItemBadge,  rel, TermsLine, useNow, useSay, useTx, WithRefs } from "@/components/sila/bits";
 import { eblCardWords } from "@/lib/sila/bank-words";
 import { releasedCard } from "@/lib/sila/link-card";
-import { askedItemLine, askedWords, cameInWords, claimedWords, datesNowWords, draftCheckWords, forwarderSendsLine, originalsCardWords, packagesWeight, questionByWords,  requestedLine,   declineAskedWords, lineIssuesWords, linkClosedWords, linkHeadWords, orderAnswerWords, orderChangeWords } from "@/lib/sila/link-words";
+import { askedItemLine, askedWords, cameInWords, claimedWords, datesNowWords, draftCheckWords, forwarderSendsLine, originalsCardWords, packagesWeight, questionByWords,  requestedLine,   declineAskedWords, declinedWords, lineIssuesWords, linkClosedWords, linkHeadWords, orderAnswerWords, orderChangeWords } from "@/lib/sila/link-words";
 import { usuallyWords } from "@/lib/sila/item-words";
 import { submitBlockers } from "@/lib/sila/procedure";
 import { messageable, canAcceptOrder, canAnswerOrderChange, canAddInvoice, canDate, canDeclineOrder, canNameForwarder, canReleaseByTelex, canReplace, canSetCarriage, declinableAs, declinedOrder, mustRegister } from "@/lib/sila/policy";
@@ -67,7 +67,7 @@ import { CONTACT, isHome } from "@/lib/sila/home";
  * was sent: the e-mail carried only the link, never a document (07 §5.4; CargoX's remote-signing pattern). In its own
  * account (`seat`) for a company that has one: the same screen, as the signed-in seat, and its old links lead there.
  */
-export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
+export function PartyScreen({ token, seat, onDeclined }: { token: string; seat?: Me; onDeclined?: (w: { title: Bi; sub: Bi }) => void }) {
   const all = useSila();
   const router = useRouter();
   const session = useSession();
@@ -129,6 +129,11 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
   if (link.failed === "file_cancelled") return frame(<Card><Empty icon="inbox" title={tx("This shipment was cancelled", "أُلغيت هذه الشحنة")} sub={tx("Nothing more is needed from you for it.", "لا شيء مطلوب منكم بعد الآن لهذه الشحنة.")} /></Card>);
   if (link.failed === "link_done") return frame(<Card><Empty icon="inbox" title={tx("Nothing more is needed from you", "لا شيء مطلوب منكم بعد الآن")} sub={tx("This shipment is declared, and this link has closed.", "قُدّم البيان لهذه الشحنة، وأُغلق هذا الرابط.")} /></Card>);
   if (link.failed === "link_closed") return frame(<Card><Empty icon="inbox" title={tx("This link no longer works", "لم يعد هذا الرابط يعمل")} sub={tx("You are no longer on this shipment, or its exchange space has closed.", "لم تعودوا طرفاً في هذه الشحنة، أو أُغلقت مساحة التبادل.")} /></Card>);
+  // declined from here just now: the file left this party's view at once, and the page says what it declined (from the
+  // file's record, which outlives the screen's own state)
+  const gone = !s && req0 ? all.shipments.find((x) => x.id === req0.shipment) : undefined;
+  const down = gone?.turnedDown?.filter((d) => d.org === req0!.to).at(-1);
+  if (gone && down) { const w = declinedWords(all, gone, down.as); return frame(<Card><Empty icon="inbox" title={say(w.title)} sub={say(w.sub)} /></Card>); }
   if (!req || !s || !org || !person) return frame(<Card><Empty icon="inbox" title={tx("This link is not valid", "هذا الرابط غير صالح")} sub={tx("It may have expired or already been used.", "ربما انتهت صلاحيته أو استُخدم.")} /></Card>);
   if (org.suspended) return frame(<Card><Empty icon="inbox" title={tx("Your company's account is suspended", "حساب شركتكم معلّق")} sub={say(linkClosedWords(st, s, org).suspended)} /></Card>);
   // (titled as its step is)
@@ -368,7 +373,7 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
       {/* the dates it books, below what it is asked for: the upload comes first */}
       {(canShip || canArrive) && canDate(s, { org: org.id, person: person.id }) && !ordering && <Card className="mt-6 px-5 py-4"><DatesUpdate key={`${s.etd}|${s.eta}`} s={s} me={me} ship={canShip} arrive={canArrive} /></Card>}
       {/* a forwarder, line or agent that can't take on what it is asked for says so, with its reason */}
-      <DeclineAsked s={s} me={me} onDone={setDeclined} />
+      <DeclineAsked s={s} me={me} onDone={(w) => { setDeclined(w); onDeclined?.(w); }} />
 
       {/* anything else the party adds to the file itself: a pro-forma, a weight or analysis certificate, a covering letter */}
       <AddDocument s={s} me={me} open={adding} onClose={() => setAdding(false)} />
@@ -959,11 +964,12 @@ function CarriageLine({ s, me }: { s: Shipment; me: Me }) {
 function WhoSends({ s, me, line, forwarder }: { s: Shipment; me: Me; line: boolean; forwarder: boolean }) {
   const { L } = useT();
   const tx = useTx();
-  const lines = Object.values(me.st.orgs).filter((o) => o.kind === "carrier" && !o.removed && !isHome(o.country));
+  // (the lines that carry this way; none chosen until the supplier picks one)
+  const lines = Object.values(me.st.orgs).filter((o) => o.kind === "carrier" && !o.removed && !isHome(o.country) && (!o.modes || o.modes.includes(s.mode)));
   const [who, setWho] = useState<"line" | "forwarder" | null>(null);
-  const [f, setF] = useState({ line: lines[0]?.id ?? "__new", name: "", email: "", country: s.origin.country });
+  const [f, setF] = useState({ line: "", name: "", email: "", country: s.origin.country });
   const named = who === "forwarder" || f.line === "__new";
-  const ok = !named || (!!f.name.trim() && /\S+@\S+\.\S+/.test(f.email));
+  const ok = (who !== "line" || !!f.line) && (!named || (!!f.name.trim() && /\S+@\S+\.\S+/.test(f.email)));
   const send = () => who === "line"
     ? askLine(me.actor, s.id, f.line === "__new" ? { name: f.name.trim(), email: f.email.trim(), country: f.country } : f.line)
     : nameForwarder(me.actor, s.id, { name: f.name.trim(), email: f.email.trim(), country: f.country });
@@ -982,6 +988,7 @@ function WhoSends({ s, me, line, forwarder }: { s: Shipment; me: Me; line: boole
         <div className="mt-2 grid gap-2 sm:grid-cols-2">
           {who === "line" && (
             <select aria-label={tx("Shipping line", "الخط الملاحي")} value={f.line} onChange={(e) => setF({ ...f, line: e.target.value })} className={cx(field, "sm:col-span-2")}>
+              <option value="" disabled>{tx("Choose", "اختاروا")}</option>
               {lines.map((o) => <option key={o.id} value={o.id}>{L(o.short)}</option>)}
               <option value="__new">{tx("Another line", "خط آخر")}</option>
             </select>

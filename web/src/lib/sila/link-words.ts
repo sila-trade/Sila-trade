@@ -119,10 +119,7 @@ export function askedItemLine(st: Pick<State, "orgs" | "docs">, s: Shipment, it:
 export function declineAskedWords(st: Pick<State, "orgs">, s: Shipment, org: string) {
   const as = declinableAs(s, org);
   if (!as) return undefined;
-  const namer = as === "line" || (as === "forwarder" && sellerCarries(s.incoterm)) ? s.exporter : s.importer;
-  const them = short(st, namer);
-  // (the subject of an Arabic sentence: its part on the file, then its name)
-  const themAr = `${partAr(s, namer, st.orgs[namer]?.kind)} ${them.ar}`;
+  const { them, themAr } = namerOf(st, s, as);
   return {
     title: as === "forwarder" ? b("Decline the booking", "اعتذروا عن الحجز") : as === "line" ? b(`Decline the ${billOn(s).en}`, `اعتذروا عن ${billOn(s).ar}`) : b("Decline the delivery order", "اعتذروا عن إذن التسليم"),
     body: as === "forwarder" ? b(`If you can't take this shipment on, decline it and say why: ${them.en} names another forwarder.`, `إن لم تتمكنوا من تولّي هذه الشحنة فاعتذروا عنها واذكروا السبب، ويسمّي ${themAr} وكيل شحن آخر.`)
@@ -130,11 +127,23 @@ export function declineAskedWords(st: Pick<State, "orgs">, s: Shipment, org: str
       : b(`If you don't act for the carrier of these goods, decline and say why: ${them.en} asks the agent that does.`, `إن لم تكونوا وكلاء ناقل هذه البضاعة فاعتذروا واذكروا السبب، ويطلبه ${themAr} من الوكيل المعني.`),
     why: b(`Why you decline it (${them.en} reads this)`, `سبب الاعتذار (يقرؤه ${themAr})`),
     // once declined: the link closes, and the page says so instead of the link's end
-    done: {
-      title: as === "forwarder" ? b("You declined the booking", "اعتذرتم عن الحجز") : as === "line" ? b(`You declined the ${billOn(s).en}`, `اعتذرتم عن ${billOn(s).ar}`) : b("You declined the delivery order", "اعتذرتم عن إذن التسليم"),
-      sub: b(`${them.en} has your reason and ${as === "agent" ? "asks the agent that acts for the carrier" : as === "line" ? "names the line that carries the goods" : "names another forwarder"}. Nothing more is needed from you on ${s.id}.`,
-        `وصل سببكم إلى ${themAr}، و${as === "agent" ? "يطلبه من الوكيل الذي يمثّل الناقل" : as === "line" ? "يسمّي الخط الذي ينقل البضاعة" : "يسمّي وكيل شحن آخر"}. لا شيء مطلوب منكم بعد الآن في ${s.id}.`),
-    },
+    done: declinedWords(st, s, as),
+  };
+}
+/** The party that names the next forwarder, line or agent: the seller where it contracts the carriage, the importer otherwise. */
+function namerOf(st: Pick<State, "orgs">, s: Shipment, as: "forwarder" | "line" | "agent") {
+  const namer = as === "line" || (as === "forwarder" && sellerCarries(s.incoterm)) ? s.exporter : s.importer;
+  const them = short(st, namer);
+  // (the subject of an Arabic sentence: its part on the file, then its name)
+  return { them, themAr: `${partAr(s, namer, st.orgs[namer]?.kind)} ${them.ar}` };
+}
+/** What the page of a forwarder, line or agent says once it declined what it was asked on the file (its link closes). */
+export function declinedWords(st: Pick<State, "orgs">, s: Shipment, as: "forwarder" | "line" | "agent") {
+  const { them, themAr } = namerOf(st, s, as);
+  return {
+    title: as === "forwarder" ? b("You declined the booking", "اعتذرتم عن الحجز") : as === "line" ? b(`You declined the ${billOn(s).en}`, `اعتذرتم عن ${billOn(s).ar}`) : b("You declined the delivery order", "اعتذرتم عن إذن التسليم"),
+    sub: b(`${them.en} has your reason and ${as === "agent" ? "asks the agent that acts for the carrier" : as === "line" ? "names the line that carries the goods" : "names another forwarder"}. Nothing more is needed from you on ${s.id}.`,
+      `وصل سببكم إلى ${themAr}، و${as === "agent" ? "يطلبه من الوكيل الذي يمثّل الناقل" : as === "line" ? "يسمّي الخط الذي ينقل البضاعة" : "يسمّي وكيل شحن آخر"}. لا شيء مطلوب منكم بعد الآن في ${s.id}.`),
   };
 }
 
