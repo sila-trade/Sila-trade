@@ -938,8 +938,15 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
   // (each as it runs on in its box: a bank's name and branch, or an IBAN printed in groups, often take two lines)
   if (asked("payBank")) {
     // (nor a way of paying a payment term wrapped onto its own line, "by" over "bank transfer": "transfer" is no bank)
-    const f = labeled(rows, LABEL.payBank!, true, (x) => /[a-z\u0600-\u06ff]{3}/i.test(x) && !/^[A-Z]{4}[A-Z]{2}[A-Z0-9]{2}([A-Z0-9]{3})?$/.test(x.trim())
+    let f = labeled(rows, LABEL.payBank!, true, (x) => /[a-z\u0600-\u06ff]{3}/i.test(x) && !/^[A-Z]{4}[A-Z]{2}[A-Z0-9]{2}([A-Z0-9]{3})?$/.test(x.trim())
       && !/^(transfers?|wire|wire transfer|t\/t|tt|draft|charges|guarantee|account|payment)\b/i.test(x.trim()));
+    // a name its box wrapped before its last word ("Guangzhou Merchants" over "Bank"): alone, "Bank" reads as a label
+    if (f) {
+      const at = f.s.trim(), end = (x: Cell) => x.s.trim().length > 3 && at.endsWith(x.s.trim());
+      const r = rows.findIndex((x) => x.cells.some(end)), c = rows[r]?.cells.find(end);
+      const on = c && rows[r + 1]?.cells.find((x) => (overlap(x, c) > 0 || Math.abs(x.x0 - c.x0) < 12) && /^bank(\s+(ltd\.?|limited|plc|corporation|co\.?,?\s*ltd\.?))?$/i.test(x.s.trim()));
+      if (on) f = { ...f, s: `${at} ${on.s.trim()}`, conf: Math.min(f.conf, on.c) };
+    }
     // (the box's next lines, its SWIFT code and account, are their own fields)
     if (f) put("payBank", f.s.replace(/\s+(swift|bic|iban|a\/c|account)\b.*$/i, "").trim(), Math.min(0.85, f.conf));
   }
@@ -965,7 +972,8 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     // check digits to prove the join, so the sender confirms it
     else if (f && /^\d[\d ]+\d$/.test(f.s.trim())) {
       const at = f.s.trim(), r = rows.findIndex((x) => x.cells.some((c) => c.s.includes(at))), c = rows[r]?.cells.find((x) => x.s.includes(at));
-      const on = c && rows[r + 1]?.cells.find((x) => Math.abs(x.x0 - c.x0) < 12 && /^\d{2,6}( \d{2,6}){0,3}$/.test(x.s.trim()));
+      // (its last group as short as what was left: "6222 0210 0019" over "4471 9")
+      const on = c && rows[r + 1]?.cells.find((x) => Math.abs(x.x0 - c.x0) < 12 && /^\d{2,6}( \d{1,6}){0,3}$/.test(x.s.trim()));
       if (on && `${at}${on.s}`.replace(/\D/g, "").length <= 30) f = { ...f, s: `${at} ${on.s.trim()}`, conf: Math.min(0.6, f.conf, on.c) };
     }
     // (one whose check digits hold is confirmed by them, wherever the box printed it)

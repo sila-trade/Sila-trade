@@ -49,6 +49,20 @@ export function docOn(s: (Pick<Shipment, "mode" | "billKind"> & { collection?: S
   return DOC[t]?.[form] ?? { en: t, ar: t };
 }
 /**
+ * Several documents of one type on a file, named once: a transport document covering several suppliers' invoices, each
+ * with its packing list and certificate of origin (actions.ts addInvoice). One of them is named as docOn names it.
+ */
+const PLURAL: Partial<Record<DocType, { name: Bi; short: Bi }>> = {
+  INV: { name: { en: "Commercial invoices", ar: "الفواتير التجارية" }, short: { en: "Invoices", ar: "الفواتير" } },
+  PL: { name: { en: "Packing lists", ar: "قوائم التعبئة" }, short: { en: "Packing lists", ar: "قوائم التعبئة" } },
+  COO: { name: { en: "Certificates of origin", ar: "شهادات المنشأ" }, short: { en: "Certificates of origin", ar: "شهادات المنشأ" } },
+};
+export function docsNamed(s: Parameters<typeof docOn>[0], t: DocType, n: number, form: "name" | "short" = "name"): Bi {
+  if (n < 2) return docOn(s, t, form);
+  if (t === "INV" && s?.payment === "ncv") return { en: "Proforma invoices", ar: "الفواتير المبدئية" };
+  return PLURAL[t]?.[form] ?? docOn(s, t, form);
+}
+/**
  * What a question on a file is found by in the officers' and brokers' questions lists: the file, its goods and
  * invoice, the document asked about, the question, its answer and the conversation after it, in both languages.
  */

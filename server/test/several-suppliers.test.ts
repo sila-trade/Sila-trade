@@ -2,8 +2,9 @@ import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS, type NewShipment } from "@core/actions";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
-import type { State } from "@core/types";
-import { seesDoc } from "@core/view";
+import type { Line, State } from "@core/types";
+import { seesDoc, viewFor } from "@core/view";
+import { planFor } from "@core/plan";
 import { senderChoosable } from "@core/policy";
 import { originalsFor, originalsOwed, originalsSentBy } from "@core/originals";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
@@ -30,6 +31,13 @@ const open = (more: Partial<NewShipment> = {}) => {
 };
 const second = (id: string) => COMMANDS.addInvoice(st, imp, id, { name: "Yiwu Sunrise Toys Co., Ltd.", email: "sales@sunrise-toys.example", country: "CN" });
 const other = (id: string) => file(id).suppliers![0];
+const words = { L: (b: { en: string }) => b.en, lang: "en" as const, tx: (en: string) => en };
+function planOf(id: string, org: string) {
+  const v = viewFor(st, org), s = v.shipments.find((x) => x.id === id)!, o = v.orgs[org];
+  const p = Object.values(v.people).find((x) => x.org === org)!;
+  const me = { ws: "trade", org: o, person: p, actor: { org, person: p.id }, admin: true, licensed: true, st: v } as unknown as Parameters<typeof planFor>[1];
+  return planFor(s, me, Date.parse(AT), words as never);
+}
 
 beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
 beforeEach(() => { resetEnv(); setEnv({ fabricate: false, now: () => Date.parse(AT) }); st = seed(AT); });
@@ -52,6 +60,51 @@ describe("several suppliers in one shipment", () => {
     expect(seesDoc(st, file(id), b, item(id, "INV").doc!)).toBe(false);
     // it can't send the first supplier's documents
     expect(code(() => COMMANDS.submitDocument(st, as(b), id, item(id, "PL").key, pdf("pl1"), "link"))).toBe("not_yours");
+  });
+
+  it("both suppliers' invoices in: the importer sends the commercial invoices on, named once", () => {
+    const id = open({ share: false });
+    const f = file(id);
+    if (f.awaitingBroker && f.brokerAskedAt) COMMANDS.acceptShipment(st, as(f.awaitingBroker), id);
+    COMMANDS.appointBroker(st, imp, file(id).broker!, true, id);
+    second(id);
+    const b = other(id);
+    // (each read as a clean invoice would be)
+    setEnv({ fabricate: true });
+    COMMANDS.submitDocument(st, sup, id, item(id, "INV").key, pdf("inv1"), "link");
+    COMMANDS.submitDocument(st, as(b), id, item(id, "INV", 2).key, pdf("inv2"), "link");
+    // (each fabricated invoice carries all the file's lines, so the two together fail the line count: the checks are
+    // the engine's tests, this one reads the card)
+    for (const i of file(id).checklist.filter((x) => x.type === "INV")) { i.state = "checked"; i.reason = undefined; }
+    const p = planOf(id, "gulf");
+    expect(p.title).toMatch(/^Send the commercial invoices to /);
+    expect(p.body).toMatch(/^The commercial invoices from Ningbo Everbright Lighting and Yiwu Sunrise Toys Co\., Ltd\. are in\./);
+    expect(p.title + p.body).not.toMatch(/invoice and commercial invoice/);
+  });
+
+  it("each supplier's packing list is read against its own invoice's goods, and goes back alone when it differs", () => {
+    const id = open();
+    second(id);
+    const b = other(id);
+    const inv = (hs: string, desc: string) => ({ currency: "USD", incoterm: "FOB Ningbo", total: 1000, lines: [{ hs, desc: { en: desc, ar: desc }, qty: 100, unit: "PCE", unitPrice: 10, value: 1000 }] as Line[] });
+    COMMANDS.submitDocument(st, sup, id, item(id, "INV").key, pdf("inv1"), "link", undefined, { number: "NE-INV-1", ...inv("940542000000", "LED lamps") });
+    COMMANDS.submitDocument(st, as(b), id, item(id, "INV", 2).key, pdf("inv2"), "link", undefined, { number: "SR-INV-1", ...inv("841451100001", "Table fans") });
+    expect(file(id).lines.map((l) => l.hs)).toEqual(["940542000000", "841451100001"]);
+    // the second supplier reads its own goods on the file, never the first's
+    const seen = viewFor(st, b).shipments.find((x) => x.id === id)!;
+    expect(seen.lines.map((l) => l.hs)).toEqual(["841451100001"]);
+    expect(seen.goods.en).toMatch(/fan/i);
+    // (packing lists seldom print a code: each line takes its own invoice's)
+    const pl = (desc: string, hs?: string) => ({ packages: 10, grossKg: 100, lines: [{ desc: { en: desc, ar: desc }, packages: 10, netKg: 90, grossKg: 100, ...(hs ? { hs } : {}) }] as Line[] });
+    COMMANDS.submitDocument(st, sup, id, item(id, "PL").key, pdf("pl1"), "link", undefined, { number: "NE-PL-1", ...pl("LED lamps") });
+    COMMANDS.submitDocument(st, as(b), id, item(id, "PL", 2).key, pdf("pl2"), "link", undefined, { number: "SR-PL-1", ...pl("Table fans") });
+    expect(st.docs[item(id, "PL", 2).doc!].lines?.[0].hs).toBe("841451100001");
+    expect([item(id, "PL").state, item(id, "PL", 2).state]).toEqual(["checked", "checked"]);
+    // one that prints another heading goes back to its own supplier only
+    COMMANDS.submitDocument(st, as(b), id, item(id, "PL", 2).key, pdf("pl2b"), "link", undefined, { number: "SR-PL-1", ...pl("Table fans", "8414.59") });
+    expect(item(id, "PL", 2).state).toBe("needs_correction");
+    expect(item(id, "PL", 2).reason?.en).toMatch(/HS 841451 on the file, 841459 on the packing list/);
+    expect(item(id, "PL").state).toBe("checked");
   });
 
   it("under a credit or a collection the file keeps its one supplier", () => {

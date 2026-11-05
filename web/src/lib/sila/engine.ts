@@ -1472,29 +1472,33 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
     else if (!shippedInvoice(st, s)) checks.push({ key: "declared", label, state: "pending", detail: b("Waiting for the packing list: it lists the part of the invoice this shipment carries", "بانتظار قائمة التعبئة: تذكر جزء الفاتورة الذي تحمله هذه الشحنة"), docs: [] });
     else {
       const six = (hs: string) => hs.replace(/\D/g, "").slice(0, 6);
-      const diffs: { text: Bi; doc: string }[] = [];
+      const diffs: { text: Bi; doc: string; also?: string[] }[] = [];
       for (const d of ds) {
         const on = b(`the ${lowerFirst(docOn(s, d.type).en)}`, docOn(s, d.type).ar);
+        // (several invoices or packing lists read as one: a line's difference is the part's that lists it, a
+        // count that differs every part's)
+        const parts = PARTED.includes(d.type) ? partDocs(st, s, d.type) : [d];
+        const from = (i: number) => { let n = i; for (const p of parts) { const k = p.lines?.length ?? 0; if (n < k) return p.id; n -= k; } return d.id; };
         // a GCC or Arab certificate covers only the lines of its own origin: matched by goods, the others aren't its
         // (the origin check says which goods no certificate covers)
         const own = d.id === coo?.id && (d.form === "gcc" || d.form === "arab") ? cooLines(d, s.lines) : undefined;
         const mine = own ? s.lines.filter((l, i) => own[i] || originGroup(l.origin) === d.form).length : s.lines.length;
         if (own && own.filter(Boolean).length < d.lines!.length) diffs.push({ doc: d.id, text: b(`${on.en.charAt(0).toUpperCase()}${on.en.slice(1)} lists goods the file doesn't declare`, `في ${on.ar} بضائع لا يصرّح بها الملف`) });
-        else if (d.lines!.length !== mine) diffs.push({ doc: d.id, text: b(`The file declares ${mine} line${mine === 1 ? "" : "s"}${own ? ` of ${d.form === "gcc" ? "GCC" : "Arab"} origin` : ""}; ${on.en} has ${d.lines!.length}`, `بنود الملف${own ? (d.form === "gcc" ? " من منشأ خليجي" : " من منشأ عربي") : ""} ${mine}، وبنود ${on.ar} ${d.lines!.length}`) });
+        else if (d.lines!.length !== mine) diffs.push({ doc: d.id, also: parts.map((p) => p.id), text: b(`The file declares ${mine} line${mine === 1 ? "" : "s"}${own ? ` of ${d.form === "gcc" ? "GCC" : "Arab"} origin` : ""}; ${on.en} has ${d.lines!.length}`, `بنود الملف${own ? (d.form === "gcc" ? " من منشأ خليجي" : " من منشأ عربي") : ""} ${mine}، وبنود ${on.ar} ${d.lines!.length}`) });
         s.lines.forEach((l, i) => {
           const x = own ? own[i] : d.lines![i];
           if (!x) return;
           const g = b(noStop(l.desc.en), noStop(l.desc.ar));
           // (a packing list that gives no code for a line has nothing to compare)
-          if (x.hs && six(x.hs) !== six(l.hs)) diffs.push({ doc: d.id, text: b(`${g.en}: HS ${six(l.hs)} on the file, ${six(x.hs)} on ${on.en}`, `${g.ar}: الرمز ${six(l.hs)} في الملف و${six(x.hs)} في ${on.ar}`) });
-          if (!l.estimate && d.id === inv.id && x.qty !== l.qty) diffs.push({ doc: d.id, text: b(`${g.en}: ${fmt(l.qty)} ${l.unit} on the file, ${fmt(x.qty)} on ${on.en}`, `${g.ar}: ${fmt(l.qty)} ${l.unit} في الملف و${fmt(x.qty)} في ${on.ar}`) });
+          if (x.hs && six(x.hs) !== six(l.hs)) diffs.push({ doc: own ? d.id : from(i), text: b(`${g.en}: HS ${six(l.hs)} on the file, ${six(x.hs)} on ${on.en}`, `${g.ar}: الرمز ${six(l.hs)} في الملف و${six(x.hs)} في ${on.ar}`) });
+          if (!l.estimate && d.id === inv.id && x.qty !== l.qty) diffs.push({ doc: from(i), text: b(`${g.en}: ${fmt(l.qty)} ${l.unit} on the file, ${fmt(x.qty)} on ${on.en}`, `${g.ar}: ${fmt(l.qty)} ${l.unit} في الملف و${fmt(x.qty)} في ${on.ar}`) });
         });
       }
       const shown = diffs.slice(0, 2), more = diffs.length - shown.length;
       checks.push({ key: "declared", label, state: diffs.length ? "fail" : "pass",
         detail: diffs.length ? b(`${shown.map((x) => x.text.en).join("; ")}${more ? `; and ${more} more` : ""}`, `${shown.map((x) => x.text.ar).join("؛ ")}${more ? `؛ و${more} أخرى` : ""}`)
           : b(`Codes and quantities agree on ${joinBi(ds.map((d) => b(`the ${lowerFirst(docOn(s, d.type).en)}`, docOn(s, d.type).ar))).en}`, `الرموز والكميات متطابقة في ${ds.map((d) => docOn(s, d.type).ar).join("، و")}`),
-        docs: diffs.length ? [...new Set(diffs.map((x) => x.doc))] : ds.map((d) => d.id) });
+        docs: diffs.length ? [...new Set(diffs.flatMap((x) => [x.doc, ...(x.also ?? [])]))] : ds.map((d) => d.id) });
     }
   }
   // 7. origin: the file, the invoice and the certificate of origin name the same country for each line; a duty-free
@@ -2141,12 +2145,21 @@ export function recheck(st: Pick<State, "docs" | "orgs" | "shipments" | "papers"
   const whyOf = (c: Check, t: DocType) => { const id = c.docs.find((d) => s.checklist.some((i) => i.doc === d && i.type === t)); return (id && c.why?.[id]) || c.detail; };
   // and a document more than one check sends back carries every reason, so its sender puts all of them right at once
   const join = (a: Bi, b: Bi): Bi => ({ en: `${a.en.replace(/[.\s]+$/, "")}. ${b.en}`, ar: `${a.ar.replace(/[.\s]+$/, "")}. ${b.ar}` });
-  for (const c of s.checks) for (const t of blame(st, s, c)) { const was = reasons.get(t), why = whyOf(c, t); reasons.set(t, was && was.en !== why.en ? join(was, why) : was ?? why); }
+  // (of several invoices and their packing lists or certificates, the declared check names the ones that differ: only
+  // those go back, each to its own supplier; any other check sends back every one of the type)
+  const only = new Map<DocType, Set<string> | "all">();
+  for (const c of s.checks) for (const t of blame(st, s, c)) {
+    const was = reasons.get(t), why = whyOf(c, t); reasons.set(t, was && was.en !== why.en ? join(was, why) : was ?? why);
+    const named = c.key === "declared" && PARTED.includes(t) ? c.docs.filter((id) => st.docs[id]?.type === t) : [];
+    const had = only.get(t);
+    only.set(t, !named.length || had === "all" ? "all" : new Set([...(had ?? []), ...named]));
+  }
   for (const it of s.checklist) {
     if (!it.doc) continue;
     if (it.state === "in_review") continue;
     if (it.returnedBy && it.state === "needs_correction") continue; // returned by the broker by hand
-    const r = reasons.get(it.type);
+    const scope = only.get(it.type);
+    const r = scope === "all" || scope?.has(it.doc) ? reasons.get(it.type) : undefined;
     if (r) { it.state = "needs_correction"; it.reason = r; }
     else if (it.state === "needs_correction") { it.state = "checked"; if (it.addedBy !== "customs") it.reason = undefined; }
     else it.state = "checked";

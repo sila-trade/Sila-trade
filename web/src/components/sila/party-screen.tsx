@@ -213,6 +213,11 @@ export function PartyScreen({ token, seat, onDeclined }: { token: string; seat?:
   const register = seat || (s.payment === "cad" && org.id === s.bank && collectingOf(s)?.answer !== "accepted") ? false : LIVE ? linkMustRegister() : mustRegister(all, s, org.id);
   // the supplier reads the order and answers it before anything it sends (its documents are asked once it accepts)
   const ordering = org.id === s.exporter && canAcceptOrder(s, me.actor);
+  // a further supplier on the file sells its own goods: its own invoice's number and itself as the seller, never the
+  // first supplier's
+  const further = org.id !== s.exporter && (s.suppliers ?? []).includes(org.id);
+  const ownInvoice = further ? s.checklist.find((i) => i.type === "INV" && i.owner === org.id && !!i.doc) : undefined;
+  const sellerRef = further ? (ownInvoice ? st.docs[ownInvoice.doc!]?.number : undefined) : s.refs.invoice;
 
   return frame(
     <fieldset disabled={LIVE && preview} className="m-0 min-w-0 border-0 p-0">
@@ -244,9 +249,9 @@ export function PartyScreen({ token, seat, onDeclined }: { token: string; seat?:
       <Card className="mt-6 px-5 py-4">
         <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
           <div className="min-w-0">
-            <div className="ltr text-start font-mono text-[12px] text-faint">{s.id}{s.refs.invoice ? ` · ${s.refs.invoice}` : ""}</div>
+            <div className="ltr text-start font-mono text-[12px] text-faint">{s.id}{sellerRef ? ` · ${sellerRef}` : ""}</div>
             <div className="text-[15px] font-semibold">{L(s.goods)}</div>
-            <FromTo s={s} st={st} self={org.id} />
+            <FromTo s={further ? { ...s, exporter: org.id } : s} st={st} self={org.id} />
             {head.accepted && <div className="mt-1 text-[12.5px] text-muted">{say(head.accepted)}</div>}
           </div>
           <div className="text-[12.5px] sm:text-end"><div className="font-medium">{say(head.when)}</div><div className="text-muted">{L(MODE[s.mode])}{s.eta ? ` · ${rel(s.eta, lang)}` : ""}</div></div>

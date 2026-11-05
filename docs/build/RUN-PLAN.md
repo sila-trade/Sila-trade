@@ -60,7 +60,7 @@ Status: `planned`, `running`, `done` (with the file's reference on Test), `block
 
 | Run | Configuration | Turns it carries | Status |
 |---|---|---|---|
-| R19 | Documents | customs asks a question and asks for documents; the broker returns documents; invoice returned for correction; planted defects; two suppliers' invoices; certificate of origin under 43/2024 | planned |
+| R19 | Documents | customs asks a question and asks for documents; the broker returns documents; invoice returned for correction; planted defects; two suppliers' invoices; certificate of origin under 43/2024 | in progress on SF-26-01144 (CFR Shuwaikh, open account, sea waybill; Foshan Desk Works r19 and Guangzhou Chairs r19; Doha's broker): the planted invoice on CIF was returned at once ("the invoice says CIF Shuwaikh Port, Kuwait, but the file was opened on CFR") and the corrected one passed; the importer added the second supplier's invoice by its e-mail; that supplier's invoice with a 6-digit code was returned (question 1 below) and the one with 12 digits passed; its invoice gives each line's origin and is signed, so no certificate of origin was asked (Customs Instruction 43/2024, as decided on 1 November); the importer sent both invoices to the broker (D238). Both packing lists then went back for a code neither prints (D239), so on Test the file can't reach customs, which gets a file with its commercial set; customs' question and request, and the broker's return, follow on Test once the fix is there. Along the way: D237, D240 |
 | R20 | Measures and tariff | a test required; a ban that cancels the file, then lifted; tariff change mid-file; exemption; duty-exempt goods | planned |
 | R21 | Early ends and corrections | cancelled at opening, after sharing, after drafting, after arrival, with an eBL; untouched file deleted; arrival moved; goods, payment, terms, bill and broker corrected | planned |
 
@@ -90,6 +90,14 @@ bank's own record open.
 5. Wording seen and left for the text pass: a charter party bill's row asks "Who sends it? The shipping line" (the master
    or the owners issue it); the new-shipment form's mode button reads "Road" where the rest of Sila says "Land"; the first
    entry declaration's reader leaves the country and the customs office blank, which the paper prints.
+
+## Questions for the owner from wave 4 (5 Nov)
+
+1. A supplier abroad prints its own country's code on its invoice, 6 to 10 digits (R19: Guangzhou Chairs' "9401.39").
+   Where the importer declared that line when opening the file, Sila keeps the file's 12 digits and the invoice passes;
+   a further supplier's goods the file didn't declare yet are returned instead: "Kuwait's tariff has 12-digit lines".
+   Recommendation: accept the seller's code on the invoice whatever its length, and ask the 12-digit Kuwaiti line only
+   of the broker, on the declaration sheet, where the classification is the broker's.
 
 ## What is open, in order (the owner, 5 Nov: "add what's open to your plan and start working")
 
@@ -356,6 +364,10 @@ Numbered on from D66. Each: the run, what happened, the rule, the fix, its state
 | D234 | R17, an agent and a line declining from their links | The page turned to "This link is not valid. It may have expired or already been used" the moment they declined (once with "Not done: This link has ended"), though the decline had gone through: the file left their view before the page could say so | The page says what it declined, from the file's own record of it ("You declined the delivery order"; who has the reason and asks the agent that acts for the carrier; nothing more needed) | done on the work branch |
 | D235 | R18, a broker's clerk leaving mid-file | Ali, at the broker, wrote to the importer's general manager on SF-26-01141 and she answered him; once Ali was removed from the team, her conversation with him vanished: the thread opened on "Start a conversation with Mona Al-Rashidi", and Ali was in none of the people to pick, so what the two wrote could no longer be read | Someone who left stays among the people of a conversation they had, marked "left", with what was written; picking them says they no longer work there and to write to someone else there, instead of the message box | done on the work branch |
 | D236 | R18, the broker's licence lapsing | With nobody on the team licensed, a file ready to prepare still told the clerk "Send the declaration to a licensed broker to sign", to nobody; only a prepared one said to record a licence | Wherever the declaration waits on a licensed broker and the team has none, the step is "Record a broker licence on your team" (or waiting for Sila's check of one recorded) | done on the work branch |
+| D237 | R19, the second supplier's link | Guangzhou Chairs' link showed the file under the first supplier's invoice number (FDW-INV-26-1906), with Foshan Desk Works as the seller and "Desks" as the goods: what the importer gave when opening the file, for the first supplier | A further supplier reads the file under its own invoice's number, as its seller, with the goods and lines of its own invoice | done on the work branch |
+| D238 | R19, the importer sending two suppliers' invoices on | The step read "Send the commercial invoice and commercial invoice to Doha Port Test Clearance p102923", and "Foshan Desk Works r19 and Guangzhou Chairs r19's commercial invoice and commercial invoice are in" | A document type that repeats is named once, in the plural: "Send the commercial invoices to …", "The commercial invoices from Foshan Desk Works r19 and Guangzhou Chairs r19 are in" (Arabic: الفواتير التجارية) | done on the work branch |
+| D239 | R19, the second supplier's packing list | Sent without a code, as packing lists are, it came back "Mesh task chair with lumbar support: HS 940139 on the file, 940310 on the packing list", and the first supplier's correct one with it. Each document's lines took the file's codes from its first line, so the chairs took the desks' code; and a difference on packing lists read together went back to every packing list | A further invoice's packing list or certificate takes the codes of that invoice's own lines; a line that differs goes back only to the document listing it (a count that differs, to each of them) | done on the work branch |
+| D240 | R19, reading the suppliers' invoices | Bank details wrapped in their box were cut: account "6222 0210 0019" for "6222 0210 0019 4471 9" and "6214 8620 0177" for "… 3302 4", bank "Guangzhou Merchants" for "Guangzhou Merchants Bank"; both suppliers signed them as read | An account's wrapped last group is joined even when it is one figure, and a bank's name wrapped before "Bank" is joined; a joined account is read as less sure, so its sender confirms it | done on the work branch |
 
 ## Questions for the owner, answered from practice (3 Nov, night)
 

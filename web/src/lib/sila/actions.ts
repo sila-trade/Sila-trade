@@ -1223,7 +1223,7 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   // a document a party asked for is its asker's and its sender's alone, and says so on itself (view.ts seesDoc)
   if (it.addedBy === "asked" && it.asker && !it.question) doc.asker = it.asker;
   applyEntered(doc, entered);
-  keepFileCodes(s, doc, entered);
+  keepFileCodes(st, s, doc, entered, it.part);
   if (TRANSPORT_ITEMS.includes(type)) loadedAt(st, s, doc.pol, doc.polCode);
   if (prev && prev.source !== "papers") { doc.version = prev.version + 1; doc.supersedes = prev.id; }
   // a credit's bank sending a new version states whether it amends the credit (its number) or corrects the upload
@@ -2332,13 +2332,24 @@ function underFileCodes(file: Line[], lines: Line[]): Line[] {
 /**
  * Each line is the file's goods line at its place: one the document gives no code for, or the same six-digit code, keeps
  * the file's code from Kuwait's tariff (a supplier's paper seldom prints Kuwait's 12 digits, and the form doesn't ask it
- * again); a different code stays, and the checks show it.
+ * again); a different code stays, and the checks show it. A further invoice's documents (another supplier's packing list
+ * or certificate: addInvoice) list that invoice's goods, which follow the earlier invoices' lines on the file: placed
+ * there once that invoice is in.
  */
-function keepFileCodes(s: Shipment, doc: ReturnType<typeof readDocument>, entered?: Entered) {
-  if (entered?.lines?.length && doc.lines) doc.lines = doc.lines.map((l, i) => {
-    const f = s.lines[i]?.hs;
+function keepFileCodes(st: State, s: Shipment, doc: ReturnType<typeof readDocument>, entered?: Entered, part = 1) {
+  if (!entered?.lines?.length || !doc.lines) return;
+  if (part > 1 && doc.type !== "INV" && !s.checklist.some((i) => i.type === "INV" && i.part === part && !i.question && !!i.doc)) return;
+  const at = part > 1 ? partStart(st, s, part) : 0;
+  doc.lines = doc.lines.map((l, i) => {
+    const f = s.lines[at + i]?.hs;
     return f && (!l.hs || l.hs.slice(0, 6) === f.slice(0, 6)) ? { ...l, hs: f } : l;
   });
+}
+/** Where an invoice's goods start among the file's lines: after each earlier invoice's (the goods the importer gave when
+ *  opening the file standing for the first supplier's, while its invoice isn't in). */
+function partStart(st: State, s: Shipment, part: number): number {
+  return s.checklist.filter((i) => i.type === "INV" && !i.question && (i.part ?? 1) < part)
+    .reduce((n, i) => n + (i.doc ? st.docs[i.doc]?.lines?.length ?? 0 : !i.part ? (s.opened ?? []).length : 0), 0);
 }
 
 /**
@@ -2378,7 +2389,7 @@ export function addDocument(st: State, a: Actor, shipId: string, type: DocType, 
   const t = now();
   const doc = readDocument(s, type, a.org, a.person, t, { source: "member", ...(type === "FINLETTER" && s.bank ? { issuer: s.bank } : {}) });
   applyEntered(doc, entered);
-  keepFileCodes(s, doc, entered);
+  keepFileCodes(st, s, doc, entered);
   if (file) { doc.fingerprint = file.sha256 ?? digest(`${file.name}|${file.size}|${doc.id}`); doc.file = file; }
   if (old) { doc.supersedes = old.id; doc.version = old.version + 1; }
   st.docs[doc.id] = doc;

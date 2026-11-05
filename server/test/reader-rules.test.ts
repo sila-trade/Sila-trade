@@ -1009,6 +1009,16 @@ describe("a scan, read through Sila's OCR", () => {
     expect(r.payAccount!.confidence).toBeLessThan(0.7);
   });
 
+  it("a bank's name wrapped before \"Bank\", and an account whose last group is one figure, are read whole", () => {
+    const r = readRows("invoice", ocr([
+      [40, 40, "Commercial invoice no: GZC-INV-26-0311"], [130, 420, "Bank details"], [143, 420, "Guangzhou Merchants"], [156, 420, "Bank"],
+      [169, 420, "SWIFT GZMBCNBG"], [182, 420, "Account 6214 8620 0177"], [195, 420, "3302 4"],
+    ])) as { payBank?: { value: string }; payAccount?: { value: string; confidence: number } };
+    expect(r.payBank).toMatchObject({ value: "Guangzhou Merchants Bank" });
+    expect(r.payAccount).toMatchObject({ value: "6214 8620 0177 3302 4" });
+    expect(r.payAccount!.confidence).toBeLessThan(0.7);
+  });
+
   it("a health certificate: the code to verify it with, in its text, and the net weight of the goods table's lines", () => {
     const r = readRows("certificate", ocr([
       [40, 40, "Certificate no."], [40, 200, "Date"], [52, 40, "IZSPLV-HC-26-0418"], [52, 200, "2026-10-20"],

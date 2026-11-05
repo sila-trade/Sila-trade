@@ -478,6 +478,8 @@ function releasedTo(st: State, org: string): State {
     // who asked a question on the file (customs, unless an agency did)
     const askerOf = (qid: string) => s.customs.questions.find((q) => q.id === qid)?.org ?? CUSTOMS;
     const invoice = s.checklist.find((i) => i.type === "INV" && i.doc)?.doc;
+    // a further supplier sells its own goods: what its own invoice lists, never the first supplier's (Shipment.suppliers)
+    const ownLines = org !== s.exporter && s.suppliers?.includes(org) ? st.docs[s.checklist.find((i) => i.type === "INV" && i.owner === org && !i.question && !!i.doc)?.doc ?? ""]?.lines : undefined;
     // the delivery order's issuer issues it against the eBL's surrender: who still holds it, while it doesn't see it
     const unseenEbl = s.checklist.some((i) => i.type === "DO" && i.owner === org)
       ? s.docs.map((id) => st.docs[id]).find((d) => !!d?.ebl && hide.has(d.id) && (d.ebl.state === "active" || d.ebl.state === "surrendering")) : undefined;
@@ -537,9 +539,9 @@ function releasedTo(st: State, org: string): State {
       // (a sender Sila couldn't verify says nothing of what its documents say: the check stays, on the ones seen)
       // (the seller's verified account is between the sale's two parties: never the broker's, a bank's or the government's)
       checks: s.checks.flatMap((c) => (c.key === "account" && org !== s.exporter ? [] : c.docs.every(ok) ? [c] : c.key === "issuer" ? [{ ...c, docs: c.docs.filter(ok) }] : [])),
-      lines: (s.opened && invoice && hide.has(invoice) ? s.opened : s.lines).map((l) => (only ? { ...l, unitPrice: 0, value: 0 } : l)),
+      lines: (ownLines?.length ? ownLines : s.opened && invoice && hide.has(invoice) ? s.opened : s.lines).map((l) => (only ? { ...l, unitPrice: 0, value: 0 } : l)),
       // named from the lines the file opened with where the invoice isn't seen
-      goods: s.opened && invoice && hide.has(invoice) ? openedName(s.opened) ?? s.goods : s.goods,
+      goods: ownLines?.length ? openedName(ownLines) ?? s.goods : s.opened && invoice && hide.has(invoice) ? openedName(s.opened) ?? s.goods : s.goods,
       bl: draft,
       eblHeldBy: unseenEbl?.ebl?.holder ?? s.eblHeldBy,
       releases: mine,

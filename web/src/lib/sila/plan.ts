@@ -3,7 +3,7 @@ import { endingOf, stepNow } from "./ending";
 import { afterFilingOn } from "./env";
 import { financedBy, bankCalls, bankOpen, titleNextNow, actName, adviceDue, adviceLine, payByOf, requestName, adviceTotal, money, refIn, collectionDue, instructionWhat, maturityOf, returnFreeFrom, tenorText, unpaidInstruction, creditConfirmed, creditOf, DISPOSAL, examineBy, advancePending, heldBack, heldForAdvance, heldForCredit, heldForProforma, nextActs, presentationDue, presentBy, proformaPending, shortDue, shortList, shortOwed } from "./bank";
 import { fmtDate, fmtWhen, kwDay, relDays } from "../format";
-import { AGENT_NAME, CARRIAGE_TYPES, DOC, docOn, dueWords, hasAgent, incotermOf, POSTS, readField, sellerCarries, TRANSPORT_ITEMS } from "./catalog";
+import { AGENT_NAME, CARRIAGE_TYPES, DOC, docOn, docsNamed, dueWords, hasAgent, incotermOf, POSTS, readField, sellerCarries, TRANSPORT_ITEMS } from "./catalog";
 import { sheetAs, whoTo } from "./guide";
 import { fileParties, askedOnly, askersOf, cmpDate, billsAwaited, DAY, collectingOf, handable, handOf, deliveredAgainst, hasArrived, heldByBank, isActionable, isClosed, isDeclared, isDueSoon, isLater, isOpen, isOverdue, askedRecently, orderOf, preparable, reusedHere, remindedToday as askedToday, ruleNote, waitsFor } from "./engine";
 import { permitsFirst, stepRank } from "./process";
@@ -826,7 +826,9 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
       const from = docs.some((x) => x.submittedBy === me.org.id) ? [] : [...new Set(docs.map((x) => x.submittedBy))];
       const to = group.to;
       const names = (xs: string[]) => (lang === "ar" ? xs.join(" و") : xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
-      const what = names(docs.map((x, n) => { const v = L(docs.length > 2 ? docOn(s, x.type, "short") : docOn(s, x.type)); return lang === "en" && n > 0 ? lowerFirst(v) : v; }));
+      // several of one type (each supplier's invoice, with its packing list: addInvoice) named once, in the plural
+      const kinds = [...new Set(docs.map((x) => x.type))].map((t) => ({ t, n: docs.filter((x) => x.type === t).length }));
+      const what = names(kinds.map((k, n) => { const v = L(docsNamed(s, k.t, k.n, kinds.length > 2 ? "short" : "name")); return lang === "en" && n > 0 ? lowerFirst(v) : v; }));
       const them = docs.length > 1 ? "them" : "it";
       // who gets them: the parties that use them, and those that had an earlier version (a new version replaces theirs)
       const sendTo = (to: string[], them: string) => {
@@ -843,10 +845,10 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
       return {
         // (to whom, in the title: it is read alone in the importer's list of what needs it)
         tone: "do", title: same
-          ? (docs.length <= 2 ? tx(`Send the ${lowerFirst(names(docs.map((x, n) => { const v = L(docOn(s, x.type)); return n > 0 ? lowerFirst(v) : v; })))} to ${names(to.map((o) => L(partyLabel(st, s, o))))}`, `أرسلوا ${names(docs.map((x) => L(docOn(s, x.type))))} إلى ${names(to.map((o) => L(partyLabel(st, s, o))))}`)
+          ? (kinds.length <= 2 ? tx(`Send the ${lowerFirst(names(kinds.map((k, n) => { const v = L(docsNamed(s, k.t, k.n)); return n > 0 ? lowerFirst(v) : v; })))} to ${names(to.map((o) => L(partyLabel(st, s, o))))}`, `أرسلوا ${names(kinds.map((k) => L(docsNamed(s, k.t, k.n))))} إلى ${names(to.map((o) => L(partyLabel(st, s, o))))}`)
             : tx(`Send ${docs.length} documents to ${names(to.map((o) => L(partyLabel(st, s, o))))}`, `أرسلوا ${arDocsOf(docs.length, true)} إلى ${names(to.map((o) => L(partyLabel(st, s, o))))}`))
           : tx(`Send ${enDocs(docs.length)} to the parties that use them`, `أرسلوا ${arDocsOf(docs.length, true)} إلى الأطراف التي تستخدمها`),
-        body: `${from.length ? tx(`${upperFirst(lang === "en" ? `${owns(names(from.map(name)))} ${lowerFirst(what)}` : what)} ${docs.length > 1 ? "are" : "is"} in. `, `${what} من ${names(from.map(name))} لديكم الآن. `) : tx(`${upperFirst(what)} ${docs.length > 1 ? "are" : "is"} ready to send. `, `لديكم ${what} للإرسال. `)}${same
+        body: `${from.length ? tx(`${upperFirst(lang === "en" ? (from.length > 1 ? `the ${lowerFirst(what)} from ${names(from.map(name))}` : `${owns(names(from.map(name)))} ${lowerFirst(what)}`) : what)} ${docs.length > 1 ? "are" : "is"} in. `, `${what} من ${names(from.map(name))} لديكم الآن. `) : tx(`${upperFirst(what)} ${docs.length > 1 ? "are" : "is"} ready to send. `, `لديكم ${what} للإرسال. `)}${same
           ? sendTo(to, them)
           // (each party by its role on the file where it has one: "your broker, Doha Port Clearance")
           : tx(`Each goes only to the parties that use it: ${names(to.map((o) => o === s.broker ? `your broker, ${L(partyLabel(st, s, o))}` : L(partyLabel(st, s, o))))}.`, `ولا يذهب كلٌّ منها إلا إلى الأطراف التي تستخدمه: ${names(to.map((o) => o === s.broker ? `مخلّصكم ${L(partyLabel(st, s, o))}` : L(partyLabel(st, s, o))))}.`)}${then}`,
