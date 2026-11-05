@@ -242,3 +242,20 @@ export function entryOut(e: Entered, type?: DocType, payment?: Payment): Entered
   }
   return JSON.parse(JSON.stringify(out));
 }
+
+/**
+ * The fields a type's form asks beyond its kind's (components/sila/entry.tsx, each type's own block): the reader reads
+ * each, or says it is typed by hand (server/src/reader/fields.ts TYPED), and a test holds the two to the form.
+ */
+export const FORM_ASKS: Partial<Record<DocType, (keyof Entered)[]>> = {
+  ENTRYDECL: ["issuedIn", "issuingBody", "entitlement", "dutyPaid"],
+  COO: ["form", "issuedIn", "issuingBody", "legalised", "producer", "producerName"],
+  DOCONF: ["basis", "body", "ter", "issuingBody"],
+  HEALTH: ["verifyRef"],
+  GTEC: ["verifyRef"],
+  KTIR: ["gcc", "ter"],
+  SETTLE: ["payAccount"],
+  LC: ["amendment", "availableWith", "consigneeAsked", "issuingBody", "partials", "rules"],
+  DO: ["freeUntil", "issuingBody"],
+  INV: ["partial", "marks", "producerName", "creditRef", "buyerName"],
+};

@@ -14,7 +14,7 @@ export type Reading = Partial<Record<Scalar, ReadValue>> & { lines?: ReadLine[];
 type Scalar = "number" | "date" | "currency" | "incoterm" | "total" | "packages" | "grossKg" | "netKg" | "vessel" | "voyage" | "flight" | "plate" | "container"
   | "pol" | "pod" | "consigneeName" | "producerName" | "issuingBody" | "validUntil" | "issuedIn" | "legalised" | "verifyRef" | "produced" | "latestShipment" | "creditBy" | "freeUntil" | "premium" | "marks"
   | "creditRef" | "calls" | "cover" | "availableWith" | "rules" | "amendment" | "eta" | "bic" | "payBank" | "payBic" | "payAccount" | "effective" | "buyerName"
-  | "presentationDays" | "tolerance" | "partials" | "consigneeAsked";
+  | "presentationDays" | "tolerance" | "partials" | "consigneeAsked" | "entitlement" | "customsOffice";
 type Spec = { type: "string" | "number" | "boolean"; about: string; format?: string };
 
 const F: Record<Scalar, Spec> = {
@@ -63,6 +63,8 @@ const F: Record<Scalar, Spec> = {
   payBank: { type: "string", about: "the seller's bank its bank details name (the beneficiary's bank), as printed" },
   payBic: { type: "string", about: "the SWIFT code (BIC) of the seller's bank, as printed" },
   payAccount: { type: "string", about: "the seller's account number or IBAN at that bank, as printed" },
+  entitlement: { type: "string", about: "on a customs declaration at the first point of entry: its entitlement number, printed with its barcode" },
+  customsOffice: { type: "string", about: "on a customs declaration at the first point of entry: the customs office (port or border post) it was filed at, as printed" },
 };
 const SCALARS: Record<EntryKind, Scalar[]> = {
   invoice: ["number", "date", "currency", "incoterm", "total", "issuingBody", "creditRef", "buyerName", "payBank", "payBic", "payAccount", "marks"],
@@ -78,8 +80,26 @@ const SCALARS: Record<EntryKind, Scalar[]> = {
 // (an insurance document: the voyage it covers and the day its cover takes effect, UCP 600 Art. 28(e), (f)(iii))
 // (a bank's transfer confirmation, the MT103: what was sent and into which account, as its form asks and the check against
 // the proforma uses: 32A, 59)
-export const EXTRA: Partial<Record<DocType, Scalar[]>> = { DO: ["freeUntil"], BANKADV: ["currency", "total", "validUntil"], SETTLE: ["currency", "total", "payAccount"],
-  INSCERT: ["pol", "pod", "effective"], INSPOL: ["pol", "pod", "effective"] };
+export const EXTRA: Partial<Record<DocType, Scalar[]>> = { DO: ["freeUntil", "issuingBody"], BANKADV: ["currency", "total", "validUntil"], SETTLE: ["currency", "total", "payAccount"],
+  INSCERT: ["pol", "pod", "effective"], INSPOL: ["pol", "pod", "effective"],
+  // (the declaration at the first point of entry: the GCC country, its customs office, and the entitlement number its form asks)
+  ENTRYDECL: ["issuedIn", "customsOffice", "entitlement"] };
+/** A field the reader reads under its own name that a type's form keeps under another: the declaration at the first point
+ *  of entry keeps its customs office as the body it was filed with (entry.tsx), never the authority heading the page. */
+/** What a form asks that its sender types or ticks, the reader not reading it (entry-rules.ts FORM_ASKS): a choice the
+ *  sender makes about its own document, never a figure printed on it. */
+export const TYPED: Partial<Record<DocType, string[]>> = {
+  // whether the duty was paid there or the goods only passed in transit: the sender's tick
+  ENTRYDECL: ["dutyPaid"],
+  // the certificate's form (GCC, Arab, general) and whether the supplier made the goods: the sender's choice
+  COO: ["form", "producer"],
+  // the basis of a conformity certificate, the body, and its test report: chosen from Kuwait's lists
+  DOCONF: ["basis", "body", "ter"],
+  KTIR: ["gcc", "ter"],
+  // an invoice shipped in parts (a tick), and its maker where the goods need a release request: the sender's
+  INV: ["partial", "producerName"],
+};
+export const AS_FIELD: Partial<Record<DocType, Partial<Record<Scalar, Scalar>>>> = { ENTRYDECL: { customsOffice: "issuingBody" } };
 /**
  * A type whose form asks less than its kind's: a proforma, the offer, only what is done on it before shipment (the goods,
  * how many, at what price, the terms, the seller's bank): its codes, origin, packages and weights are the commercial

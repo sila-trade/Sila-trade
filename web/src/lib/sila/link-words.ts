@@ -285,3 +285,13 @@ export function leftWords(person: Bi, org: Bi) {
     `لم يعد ${person.ar} يعمل لدى ${org.ar}. وتبقى رسائلكم المتبادلة هنا، وللكتابة اختاروا شخصاً آخر لدى ${org.ar} أعلاه.`) };
 }
 
+/**
+ * Who issues the file's bill, as the supplier is asked who sends it (party-screen.tsx WhoSends): the shipping line on a
+ * liner's bill; on a charter party bill for bulk, the vessel's master or owners, through their agent at the port of
+ * loading (UCP 600 Art. 22: signed by the master, the owner or the charterer, or their agent).
+ */
+export function issuerWords(s: Pick<Shipment, "bulk">) {
+  return s.bulk
+    ? { who: b("The owners or their agent", "ملاك السفينة أو وكيلهم"), list: b("Owners or their agent", "ملاك السفينة أو وكيلهم"), other: b("Others", "آخرون"), name: b("Company name", "اسم الشركة") }
+    : { who: b("The shipping line", "الخط الملاحي"), list: b("Shipping line", "الخط الملاحي"), other: b("Another line", "خط آخر"), name: b("Line's name", "اسم الخط") };
+}

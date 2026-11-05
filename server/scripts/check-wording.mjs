@@ -20,28 +20,48 @@ const files = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e
 /** sentences a screen composes from the file's data: a `tx(` template literal with an interpolation in it */
 const composed = (src) => [...src.matchAll(/\btx\(\s*`((?:[^`\\]|\\.)*)`/g)].filter((m) => m[1].includes("${")).length;
 
-const now = {};
+// A document's, a party's or a mode's name is the catalogue's (the owner, 6 November): a screen shows DOC, PARTY and
+// MODE's names, or a core function's words, and never writes one itself. Its texts that still name one (a `tx(` or a
+// `b(` naming a document of the library, a role of parties.ts, or a mode) are held to a count that may only fall too.
+const read = (f) => fs.readFileSync(path.join(root, f), "utf8");
+const docNames = [...read("web/src/lib/sila/library.ts").matchAll(/E\("[A-Z0-9_]+",\s*"[a-z]+",\s*"[a-z]+",\s*b\("([^"]+)",\s*"[^"]*"\),\s*b\("([^"]+)"/g)].flatMap((m) => [m[1], m[2]]);
+const roleNames = [...read("web/src/lib/sila/parties.ts").matchAll(/^\s+\w+: \{ name: b\("([^"]+)"/gm)].map((m) => m[1]);
+const MODES = ["Sea", "Air", "Land", "Road"];
+const esc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const NAMES = new RegExp(`\\b(${[...new Set([...docNames, ...roleNames])].filter((n) => n.length > 3).sort((a, b) => b.length - a.length).map(esc).join("|")})\\b`, "i");
+/** a screen's texts that name a document, a role or a mode themselves */
+const named = (src) => [...src.matchAll(/\b(?:tx|b)\(\s*(?:"((?:[^"\\]|\\.)*)"|`((?:[^`\\]|\\.)*)`)\s*,/g)].map((m) => m[1] ?? m[2]).filter((t) => NAMES.test(t) || MODES.includes(t.trim())).length;
+
+const now = {}, nowNamed = {};
 for (const d of DIRS) for (const f of files(path.join(root, d))) {
-  const n = composed(fs.readFileSync(f, "utf8"));
+  const src = fs.readFileSync(f, "utf8");
+  const n = composed(src), m = named(src);
   if (n) now[path.relative(root, f)] = n;
+  if (m) nowNamed[path.relative(root, f)] = m;
 }
+const totalNamed = Object.values(nowNamed).reduce((a, b) => a + b, 0);
 const total = Object.values(now).reduce((a, b) => a + b, 0);
 const was = fs.existsSync(BASELINE) ? JSON.parse(fs.readFileSync(BASELINE, "utf8")) : { files: {} };
 const over = Object.entries(now).filter(([f, n]) => n > (was.files[f] ?? 0));
+// (no count recorded yet: the first run records it)
+const wasNamed = was.named ?? { total: totalNamed, files: nowNamed };
+const overNamed = Object.entries(nowNamed).filter(([f, n]) => n > (wasNamed.files[f] ?? 0));
 
+const sort = (o) => Object.fromEntries(Object.entries(o).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])));
 if (process.argv.includes("--update")) {
-  if (over.length && fs.existsSync(BASELINE)) {
+  if ((over.length || overNamed.length) && fs.existsSync(BASELINE)) {
     for (const [f, n] of over) console.error(`${f}: ${n} sentences composed in the screen, ${was.files[f] ?? 0} before: move the new ones into the core first`);
+    for (const [f, n] of overNamed) console.error(`${f}: ${n} texts naming a document, role or mode, ${wasNamed.files[f] ?? 0} before: take the name from the catalogue first`);
     process.exit(1);
   }
-  const sorted = Object.fromEntries(Object.entries(now).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])));
-  fs.writeFileSync(BASELINE, `${JSON.stringify({ note: "Sentences the screens still compose from a file's data (server/scripts/check-wording.mjs): the count may only fall, as each moves into the rules core.", total, files: sorted }, null, 1)}\n`);
-  console.log(`wording baseline recorded: ${total} sentences still composed in the screens`);
+  fs.writeFileSync(BASELINE, `${JSON.stringify({ note: "Sentences the screens still compose from a file's data, and texts that still name a document, role or mode themselves (server/scripts/check-wording.mjs): each count may only fall, as each moves into the rules core and the catalogue.", total, files: sort(now), named: { total: totalNamed, files: sort(nowNamed) } }, null, 1)}\n`);
+  console.log(`wording baseline recorded: ${total} sentences still composed in the screens, ${totalNamed} texts naming a document, role or mode`);
   process.exit(0);
 }
-if (over.length) {
+if (over.length || overNamed.length) {
   for (const [f, n] of over) console.error(`${f}: ${n} sentences composed in the screen from the file's data, ${was.files[f] ?? 0} allowed: say them through a function in web/src/lib/sila, the screen only lays them out`);
+  for (const [f, n] of overNamed) console.error(`${f}: ${n} texts naming a document, role or mode, ${wasNamed.files[f] ?? 0} allowed: show DOC's, PARTY's or MODE's name (web/src/lib/sila), or a core function's words`);
   process.exit(1);
 }
-const fell = (was.total ?? total) - total;
-console.log(`wording ok: ${total} sentences still composed in the screens${fell > 0 ? ` (${fell} fewer than recorded: run with --update to hold the gain)` : ""}`);
+const fell = (was.total ?? total) - total, fellNamed = (wasNamed.total ?? totalNamed) - totalNamed;
+console.log(`wording ok: ${total} sentences still composed in the screens, ${totalNamed} texts naming a document, role or mode${fell > 0 || fellNamed > 0 ? ` (${fell > 0 ? fell : 0} and ${fellNamed > 0 ? fellNamed : 0} fewer than recorded: run with --update to hold the gain)` : ""}`);

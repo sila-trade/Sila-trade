@@ -1009,6 +1009,15 @@ describe("a scan, read through Sila's OCR", () => {
     expect(r.payAccount!.confidence).toBeLessThan(0.7);
   });
 
+  it("a declaration at the first point of entry: its customs office and entitlement number by their labels, in either language", () => {
+    const extra = ["issuedIn", "customsOffice", "entitlement"] as never;
+    const en = readRows("paper", ocr([[40, 40, "Kingdom of Saudi Arabia"], [60, 40, "Customs declaration no: SA-DMM-26-7730415"],
+      [80, 40, "Customs office: King Abdulaziz Port, Dammam"], [100, 40, "Entitlement No.: 4410098732"]]), undefined, extra);
+    expect(en).toMatchObject({ customsOffice: { value: "King Abdulaziz Port, Dammam" }, entitlement: { value: "4410098732" }, issuedIn: { value: "SA" } });
+    const ar = readRows("paper", ocr([[60, 40, "المنفذ الجمركي: ميناء الملك عبدالعزيز بالدمام"], [80, 40, "رقم الاستحقاق: 4410098732"]]), undefined, extra);
+    expect(ar).toMatchObject({ customsOffice: { value: "ميناء الملك عبدالعزيز بالدمام" }, entitlement: { value: "4410098732" } });
+  });
+
   it("a bank's name wrapped before \"Bank\", and an account whose last group is one figure, are read whole", () => {
     const r = readRows("invoice", ocr([
       [40, 40, "Commercial invoice no: GZC-INV-26-0311"], [130, 420, "Bank details"], [143, 420, "Guangzhou Merchants"], [156, 420, "Bank"],

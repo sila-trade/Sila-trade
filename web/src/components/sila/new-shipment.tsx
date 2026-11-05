@@ -8,7 +8,7 @@ import { OrgLine, useTx } from "./bits";
 import { GoodsPicker, useTariff } from "./tariff-codes";
 import { btn, Card, CardHeader, cx, field, label, PageHeader } from "../ui";
 import { type Bi, arDocs, lowerFirst, owns, upperFirst } from "@/lib/i18n";
-import { billChoices, billHint, billOn, countriesBy, COUNTRY, DOC, docOn, dueWords, GCC, originGroup, PAYMENTS, POSTS, RULES } from "@/lib/sila/catalog";
+import { billChoices, billHint, billOn, countriesBy, COUNTRY, DOC, docOn, dueWords, GCC, MODE, originGroup, PAYMENTS, POSTS, RULES } from "@/lib/sila/catalog";
 import { creditsToDraw } from "@/lib/sila/policy";
 import { barredOrigin, buildChecklist, goodsOf, landIn, packingKept, partnersOf, ruleApplies, rulesAt, standInLines } from "@/lib/sila/engine";
 import { citeText } from "@/lib/sila/law";
@@ -26,7 +26,7 @@ import { HOME } from "@/lib/sila/home";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 const MODES: { k: Mode; icon: typeof Ship; name: Bi }[] = [
-  { k: "sea", icon: Ship, name: b("Sea", "بحري") }, { k: "air", icon: Plane, name: b("Air", "جوي") }, { k: "land", icon: Truck, name: b("Road", "بري") },
+  { k: "sea", icon: Ship, name: MODE.sea }, { k: "air", icon: Plane, name: MODE.air }, { k: "land", icon: Truck, name: MODE.land },
 ];
 /**
  * Every Incoterms 2020 rule, whatever the way the goods travel, each in a line, by who books and pays the main

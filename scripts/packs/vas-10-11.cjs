@@ -209,7 +209,7 @@ const SELECT11 = {
       ["Supplier", "Where do the goods ship from?", "Saudi Arabia"],
       ["Supplier", "Local market or free zone", "Local market (Fawaz & co's stock, imported at Dammam)"],
       ...goodsRows(S11),
-      ["Deal", "How do the goods travel?", "Road"],
+      ["Deal", "How do the goods travel?", "Land"],
       ["Deal", "Delivery terms", "DAP (The supplier books the transport)"],
       ["Deal", "How do you pay Fawaz & co?", "Open account"],
       ["Deal", "Which transport document?", "Road consignment note (CMR)"],

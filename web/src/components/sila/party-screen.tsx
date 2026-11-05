@@ -19,7 +19,7 @@ import { Logo } from "@/components/logo";
 import { amendmentNote, correctable, FromTo, ItemBadge,  rel, TermsLine, useNow, useSay, useTx, WithRefs } from "@/components/sila/bits";
 import { eblCardWords } from "@/lib/sila/bank-words";
 import { releasedCard } from "@/lib/sila/link-card";
-import { askedItemLine, askedWords, cameInWords, claimedWords, datesNowWords, draftCheckWords, forwarderSendsLine, originalsCardWords, packagesWeight, questionByWords,  requestedLine,   declineAskedWords, declinedWords, lineIssuesWords, linkClosedWords, linkHeadWords, orderAnswerWords, orderChangeWords } from "@/lib/sila/link-words";
+import { askedItemLine, askedWords, cameInWords, claimedWords, datesNowWords, draftCheckWords, forwarderSendsLine, originalsCardWords, packagesWeight, questionByWords,  requestedLine,   declineAskedWords, declinedWords, issuerWords, lineIssuesWords, linkClosedWords, linkHeadWords, orderAnswerWords, orderChangeWords } from "@/lib/sila/link-words";
 import { usuallyWords } from "@/lib/sila/item-words";
 import { submitBlockers } from "@/lib/sila/procedure";
 import { messageable, canAcceptOrder, canAnswerOrderChange, canAddInvoice, canDate, canDeclineOrder, canNameForwarder, canReleaseByTelex, canReplace, canSetCarriage, declinableAs, declinedOrder, mustRegister } from "@/lib/sila/policy";
@@ -971,7 +971,7 @@ function WhoSends({ s, me, line, forwarder }: { s: Shipment; me: Me; line: boole
   const { L } = useT();
   const tx = useTx();
   // (the lines that carry this way; none chosen until the supplier picks one)
-  const lines = linesFor(me.st, s);
+  const lines = linesFor(me.st, s), issuer = issuerWords(s);
   const [who, setWho] = useState<"line" | "forwarder" | null>(null);
   const [f, setF] = useState({ line: "", name: "", email: "", country: s.origin.country });
   const named = who === "forwarder" || f.line === "__new";
@@ -986,21 +986,21 @@ function WhoSends({ s, me, line, forwarder }: { s: Shipment; me: Me; line: boole
     <div id="line" className="mt-2 rounded-lg bg-ice-50 px-3 py-2.5 text-[12.5px]">
       <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
         <span className="text-muted">{tx("Who sends it?", "من يرسله؟")}</span>
-        {line && pick("line", tx("The shipping line", "الخط الملاحي"))}
+        {line && pick("line", L(issuer.who))}
         {forwarder && pick("forwarder", tx("Your forwarder", "وكيل شحنكم"))}
         {s.billKind !== "ebl" && <span className="text-faint">{tx("Or upload it yourselves.", "أو ارفعوه بأنفسكم.")}</span>}
       </div>
       {who && (
         <div className="mt-2 grid gap-2 sm:grid-cols-2">
           {who === "line" && (
-            <select aria-label={tx("Shipping line", "الخط الملاحي")} value={f.line} onChange={(e) => setF({ ...f, line: e.target.value })} className={cx(field, "sm:col-span-2")}>
+            <select aria-label={L(issuer.list)} value={f.line} onChange={(e) => setF({ ...f, line: e.target.value })} className={cx(field, "sm:col-span-2")}>
               <option value="" disabled>{tx("Choose", "اختاروا")}</option>
               {lines.map((o) => <option key={o.id} value={o.id}>{L(o.short)}</option>)}
-              <option value="__new">{tx("Another line", "خط آخر")}</option>
+              <option value="__new">{L(issuer.other)}</option>
             </select>
           )}
           {named && <>
-            <input aria-label={who === "line" ? tx("Line's name", "اسم الخط") : tx("Forwarder's company name", "اسم شركة وكيل الشحن")} placeholder={who === "line" ? tx("Line's name", "اسم الخط") : tx("Forwarder's company name", "اسم شركة وكيل الشحن")} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} className={field} />
+            <input aria-label={who === "line" ? L(issuer.name) : tx("Forwarder's company name", "اسم شركة وكيل الشحن")} placeholder={who === "line" ? L(issuer.name) : tx("Forwarder's company name", "اسم شركة وكيل الشحن")} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} className={field} />
             <input aria-label={tx("Their e-mail", "بريدهم")} placeholder={tx("Their e-mail", "بريدهم")} type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} className={cx(field, "ltr")} />
           </>}
           <button disabled={!ok} onClick={send} className={cx(btn.primary, "sm:col-span-2")}>{s.billKind === "ebl" ? tx("Ask them to issue it in Sila", "اطلبوا منهم إصدارها في صلة") : tx("Ask them to send it", "اطلبوا منهم إرساله")}</button>
