@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ArrowLeft, CircleCheck, CircleX, FileDown, FileStack, Minus, Plus } from "lucide-react";
 import { fmtDate, short as shortHash } from "@/lib/format";
-import { termsIn, arDocs, upperFirst } from "@/lib/i18n";
+import { termsIn } from "@/lib/i18n";
 import { bankCalls, bankSetDefault, bankSetDocs, creditCurrency, creditOf, notIn, setFooter, setTransport } from "@/lib/sila/bank";
 import { CARRIAGE_TYPES, COUNTRY, docAs, docOn, POSTS } from "@/lib/sila/catalog";
 import { collectingOf, docOf } from "@/lib/sila/engine";
@@ -19,7 +19,8 @@ import { Logo } from "../logo";
 import { verifyHost } from "../verify-host";
 import { btn, Card, CardHeader, cx, Empty, field, label } from "../ui";
 import { HasOwnBack } from "../shell";
-import { OrgLine, useTx } from "./bits";
+import { OrgLine, useSay, useTx } from "./bits";
+import { calledForBy, docOfSet, docsCount, notToPick, pageNo, pickedOf, replacedSince, sentByOrg, setCardSub, setPageWords } from "@/lib/sila/bank-words";
 import { Paper } from "./paper";
 import { Original } from "../live/original";
 import { SetAtBank, setStanding } from "./bank-acts";
@@ -38,17 +39,14 @@ const money = (st: Me["st"], s: Shipment, n: number, lang: string, currency?: st
 /** On the file, for a shipment paid through the banks: make a document set for the bank, and the sets made so far. */
 export function BankSetCard({ s, me, token, className }: { s: Shipment; me: Me; token?: string; className?: string }) {
   const { L, lang } = useT();
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   if (!canMakeBankSet(me.st, s, me.actor)) return null;
   const sets = setsOn(me, s);
   if (!sets.length && !bankSetDocs(me.st, s).length) return null;
-  const lc = s.payment === "lc";
-  const ref = creditOf(me.st, s)?.ref;
   return (
     <Card className={className}>
       <CardHeader title={tx("Document set for the bank", "مجموعة مستندات للبنك")} count={sets.length || undefined}
-        sub={lc ? tx(`The documents ${ref ?? "the credit"} calls for, checked against its terms, in one PDF to present.`, `المستندات التي يطلبها ${ref ?? "الاعتماد"}، مفحوصة مقابل شروطه، في ملف PDF واحد للتقديم.`)
-          : tx(`The documents ${ref ?? "the collection"} lists, in one PDF to send with it.`, `المستندات التي يذكرها ${ref ?? "التحصيل"}، في ملف PDF واحد يُرسل معه.`)}
+        sub={say(setCardSub(me.st, s))}
         action={<Link href={bankSetHref(me, s, undefined, token)} className={cx(btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}><Plus className="size-4" />{tx("Make a set", "أعدّوا مجموعة")}</Link>} />
       {!sets.length && <p className="px-5 py-3.5 text-[12.5px] text-muted">{tx("None made yet.", "لم تُعدّ أي مجموعة بعد.")}</p>}
       <ul className="divide-y divide-line">
@@ -58,7 +56,7 @@ export function BankSetCard({ s, me, token, className }: { s: Shipment; me: Me; 
               <FileStack className="size-4 shrink-0 text-faint" />
               <span className="min-w-0 flex-1">
                 <span className="ltr block truncate text-start font-mono text-[12.5px] font-medium">{x.id}</span>
-                <span className="block truncate text-[12px] text-muted">{tx(`${x.docs.length} documents`, `${arDocs(x.docs.length)}`)} · {L(me.st.orgs[x.org]?.short ?? { en: "", ar: "" })} · {x.to ? setStanding(me, s, x, lang) : fmtDate(x.at, lang)}</span>
+                <span className="block truncate text-[12px] text-muted">{say(docsCount(x.docs.length))} · {L(me.st.orgs[x.org]?.short ?? { en: "", ar: "" })} · {x.to ? setStanding(me, s, x, lang) : fmtDate(x.at, lang)}</span>
                 {/* the bank's own words with its latest decision: what was found, so the seller knows what to correct */}
                 {x.acts?.at(-1)?.note && <span className="mt-0.5 block text-[12px] text-fg">{x.acts.at(-1)!.note}</span>}
               </span>
@@ -76,7 +74,7 @@ export function BankSetCard({ s, me, token, className }: { s: Shipment; me: Me; 
  */
 export function BankSetMaker({ s, me, token, back }: { s: Shipment; me: Me; token?: string; back: { href: string; label: string } }) {
   const { L, lang } = useT();
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const router = useRouter();
   const st = me.st;
   const [picked, setPicked] = useState<string[]>(() => bankSetDefault(st, s));
@@ -108,7 +106,7 @@ export function BankSetMaker({ s, me, token, back }: { s: Shipment; me: Me; toke
 
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         <Card>
-          <CardHeader title={tx("Documents", "المستندات")} sub={tx(`${picked.length} of ${docs.length} picked`, `${picked.length} من ${docs.length} مختارة`)} />
+          <CardHeader title={tx("Documents", "المستندات")} sub={say(pickedOf(picked.length, docs.length))} />
           <ul className="divide-y divide-line">
             {docs.map((d) => {
               const on = picked.includes(d.id);
@@ -121,7 +119,7 @@ export function BankSetMaker({ s, me, token, back }: { s: Shipment; me: Me; toke
                       <span className="block truncate text-[13px] font-medium">{L(docAs(s, d))}{d.version > 1 && <span className="text-faint"> · v{d.version}</span>}</span>
                       <span className="block truncate text-[12px] text-muted"><span className="ltr font-mono">{d.number}</span> · {L(st.orgs[d.submittedBy]?.short ?? { en: "", ar: "" })} · {fmtDate(d.date, lang)}</span>
                     </span>
-                    {called && (k?.calls || !lc) && <span className="shrink-0 text-[12px] text-muted">{k?.calls ? tx(`Called for by ${k.ref}`, `يطلبه ${k.ref}`) : tx("Usually listed", "يُذكر عادة")}</span>}
+                    {called && (k?.calls || !lc) && <span className="shrink-0 text-[12px] text-muted">{k?.calls ? say(calledForBy(k.ref ?? "")) : tx("Usually listed", "يُذكر عادة")}</span>}
                   </label>
                 </li>
               );
@@ -130,9 +128,7 @@ export function BankSetMaker({ s, me, token, back }: { s: Shipment; me: Me; toke
               <li key={t} className="flex items-center gap-3 px-5 py-3">
                 <Minus className="size-4 shrink-0 text-faint" />
                 <span className="min-w-0 flex-1 text-[13px] text-muted">{L(docOn(s, t))}</span>
-                <span className="shrink-0 text-[12px] text-warn">{s.checklist.some((i) => i.type === t && i.held && i.state !== "needs_correction")
-                  ? tx(`In the file. ${upperFirst(L(st.orgs[s.importer]?.short ?? { en: "the buyer", ar: "المشتري" }))} hasn't sent it to you yet`, `في الملف، لم يرسله ${L(st.orgs[s.importer]?.short ?? { en: "", ar: "المشتري" })} إليكم بعد`)
-                  : tx("Not in the file yet", "لم يصل إلى الملف بعد")}</span>
+                <span className="shrink-0 text-[12px] text-warn">{say(notToPick(st, s, t))}</span>
               </li>
             ))}
           </ul>
@@ -175,7 +171,7 @@ function Page({ children }: { children: React.ReactNode }) {
  */
 export function BankSetPrint({ s, me, set, token, back }: { s: Shipment; me: Me; set: BankSet; token?: string; back: { href: string; label: string } }) {
   const { L, lang } = useT();
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const st = me.st;
   const k = creditOf(st, s);
   const lc = s.payment === "lc";
@@ -189,7 +185,8 @@ export function BankSetPrint({ s, me, set, token, back }: { s: Shipment; me: Me;
   const to = set.to ?? (set.org === s.exporter ? s.bank : undefined);
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
-  const toDrawee = s.payment === "cad" && me.org.id === s.importer && set.to === s.bank ? set.acts?.find((x) => x.kind === "presented") : undefined;
+  // its title and line, from the rules core (bank-words.ts)
+  const page = setPageWords(st, s, set, docs.length, me.org.id);
   // a collection's reference is the collecting bank's own: given when it took it on, or with its presentation
   const colRef = s.payment === "cad" && set.to === s.bank ? (collectingOf(s)?.ref || set.acts?.find((x) => x.kind === "presented")?.ref) : undefined;
   const facts: [string, React.ReactNode][] = [
@@ -214,9 +211,8 @@ export function BankSetPrint({ s, me, set, token, back }: { s: Shipment; me: Me;
         <div className="min-w-0 max-w-2xl">
           <div className="mb-1 text-[13px] text-muted">{tx("Shipment file", "ملف الشحنة")} <span className="ltr font-mono text-[12.5px]">{s.id}</span></div>
           {/* to the importer, a collection's documents its bank presented to it, to pay for */}
-          <h1 className="title text-[22px] text-fg sm:text-[26px]">{toDrawee ? tx("Documents presented to you", "مستندات مقدّمة إليكم") : tx("Document set for the bank", "مجموعة مستندات للبنك")}</h1>
-          <p className="mt-1.5 text-[13.5px] text-muted"><span className="ltr font-mono">{set.id}</span> · {toDrawee ? tx(`${docs.length} documents from ${short(set.org)}, presented by ${short(set.to)} on ${fmtDate(toDrawee.at, "en")}.`, `${arDocs(docs.length)} من ${short(set.org)}، قدّمها ${short(set.to)} في ${fmtDate(toDrawee.at, "ar")}.`)
-            : tx(`${docs.length} documents, made ${fmtDate(set.at, "en")} by ${short(set.org)}.`, `${arDocs(docs.length)}، من إعداد ${short(set.org)} في ${fmtDate(set.at, "ar")}.`)}</p>
+          <h1 className="title text-[22px] text-fg sm:text-[26px]">{say(page.title)}</h1>
+          <p className="mt-1.5 text-[13.5px] text-muted"><span className="ltr font-mono">{set.id}</span> · {say(page.sub)}</p>
           {failed && <p role="alert" className="mt-1 text-[13px] text-bad">{tx("The PDF couldn't be prepared. Try again in a moment.", "تعذّر تجهيز ملف PDF. حاولوا مجدداً بعد قليل.")}</p>}
         </div>
         <div className="flex flex-wrap gap-2">
@@ -271,7 +267,7 @@ export function BankSetPrint({ s, me, set, token, back }: { s: Shipment; me: Me;
                 <span className="min-w-0 flex-1">
                   <span className="block font-medium">{L(docAs(s, d))}{d.version > 1 ? ` v${d.version}` : ""}</span>
                   <span className="block text-muted"><span className="ltr font-mono">{d.number}</span> · {fmtDate(d.date, lang)}</span>
-                  {newer(d.id) && <span className="block text-warn">{tx(`Replaced by v${newer(d.id)!.version} since`, `حلّ محله الإصدار ${newer(d.id)!.version} بعد ذلك`)}</span>}
+                  {newer(d.id) && <span className="block text-warn">{say(replacedSince(newer(d.id)!.version))}</span>}
                 </span>
               </li>
             ))}
@@ -290,12 +286,12 @@ export function BankSetPrint({ s, me, set, token, back }: { s: Shipment; me: Me;
                 {docs.map((d, i) => (
                   <tr key={d.id}>
                     <td className="py-1 pe-3 tabular-nums text-muted">{i + 2}</td>
-                    <td className="py-1 pe-3">{L(docAs(s, d))}{d.version > 1 ? ` v${d.version}` : ""}{newer(d.id) && <span className="block text-warn print:hidden">{tx(`Replaced by v${newer(d.id)!.version} since`, `حلّ محله الإصدار ${newer(d.id)!.version} بعد ذلك`)}</span>}</td>
+                    <td className="py-1 pe-3">{L(docAs(s, d))}{d.version > 1 ? ` v${d.version}` : ""}{newer(d.id) && <span className="block text-warn print:hidden">{say(replacedSince(newer(d.id)!.version))}</span>}</td>
                     <td className="ltr py-1 pe-3 text-start font-mono">{d.number}</td>
                     <td className="py-1 pe-3 whitespace-nowrap">{fmtDate(d.date, lang)}</td>
                     {/* a certificate is issued by its chamber or authority; the company that sent it is on its page */}
                     {/* (a transport document the shipper uploaded is the carrier's: it is named as sent, never as the shipper's own) */}
-                    <td className="py-1 pe-3">{d.issuingBody ? L(d.issuingBody) : CARRIAGE_TYPES.includes(d.type) && st.orgs[d.issuer ?? ""]?.kind !== "carrier" && st.orgs[d.issuer ?? ""]?.profile !== "forwarder" ? tx(`Sent by ${short(d.issuer)}`, `أرسله ${short(d.issuer)}`) : short(d.issuer)}</td>
+                    <td className="py-1 pe-3">{d.issuingBody ? L(d.issuingBody) : CARRIAGE_TYPES.includes(d.type) && st.orgs[d.issuer ?? ""]?.kind !== "carrier" && st.orgs[d.issuer ?? ""]?.profile !== "forwarder" ? say(sentByOrg(st, d.issuer)) : short(d.issuer)}</td>
                     <td className="ltr py-1 text-start font-mono text-muted">{shortHash(d.fingerprint)}</td>
                   </tr>
                 ))}
@@ -310,8 +306,8 @@ export function BankSetPrint({ s, me, set, token, back }: { s: Shipment; me: Me;
         {docs.map((d, i) => (
           <section key={d.id} className="pkg-page mx-auto w-full max-w-[794px]">
             <div className="mb-2 flex justify-between text-[11.5px] text-muted print:mb-3">
-              <span>{tx(`Document ${i + 1} of ${docs.length}`, `المستند ${i + 1} من ${docs.length}`)} · {L(docAs(s, d))}</span>
-              <span className="tabular-nums">{tx(`Page ${i + 2}`, `الصفحة ${i + 2}`)}</span>
+              <span>{say(docOfSet(i + 1, docs.length))} · {L(docAs(s, d))}</span>
+              <span className="tabular-nums">{say(pageNo(i + 2))}</span>
             </div>
             {LIVE && d.file?.sha256 ? <Original sha256={d.file.sha256} fallback={<Paper doc={d} st={st} />} /> : <Paper doc={d} st={st} />}
           </section>

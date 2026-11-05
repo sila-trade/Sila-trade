@@ -4,22 +4,20 @@ import Link from "next/link";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { useT } from "../i18n-provider";
 import { btn, Card, CardHeader, cx, Empty } from "../ui";
-import { useTx } from "./bits";
+import { useSay, useTx } from "./bits";
+import { bankDeskTodo, bankFileLine, toActOn } from "@/lib/sila/bank-words";
 import { TitlePass } from "./title-pass";
 import { SurrenderAnswer } from "./surrender";
 import { fmtDate } from "@/lib/format";
-import { type Bi, lowerFirst } from "@/lib/i18n";
+import { type Bi } from "@/lib/i18n";
 import { bankSetHref } from "./bank-set";
 import { setStanding } from "./bank-acts";
 import { isOpen } from "@/lib/sila/engine";
-import { canAnswerCollection } from "@/lib/sila/policy";
-import { bankOpen, creditOf, examineBy, nextActs, titleNextNow } from "@/lib/sila/bank";
+import { creditOf, titleNextNow } from "@/lib/sila/bank";
 import { docsOn } from "@/lib/sila/view";
 import type { Me } from "@/lib/sila/me";
 import type { Doc, Shipment } from "@/lib/sila/types";
 import { HOME } from "@/lib/sila/home";
-import { eblReady } from "@/lib/sila/kyb";
-import { certsToBank } from "@/lib/sila/originals";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
@@ -33,20 +31,21 @@ function bankRole(s: Shipment, org: string): Bi | undefined {
 
 /** For a bank, on each file it is named on: the credit's terms, and the document sets presented to it or through it. */
 function BankFacts({ s, me }: { s: Shipment; me: Me }) {
-  const { L, lang } = useT();
-  const tx = useTx();
+  const { lang } = useT();
+  const tx = useTx(), say = useSay();
   const org = me.org.id;
   const k = creditOf(me.st, s);
   const sets = (me.st.bankSets ?? []).filter((x) => x.shipment === s.id && (x.to === org || x.via === org) && !x.replacedBy);
   if (!k && !sets.length) return null;
+  const line = bankFileLine(me.st, s, org);
   const amount = (n: number) => n.toLocaleString(HOME.locale[lang as "en" | "ar"], { maximumFractionDigits: 2, numberingSystem: "latn" } as Intl.NumberFormatOptions);
   return (
     <div className="mt-1 space-y-0.5 text-[12px] text-muted">
-      {k && <div>{tx("Credit", "الاعتماد")} <span className="ltr font-mono">{k.ref}</span>{k.amount !== undefined ? ` · ${k.currency} ${amount(k.amount)}` : ""}{k.expiry ? tx(` · expires ${fmtDate(k.expiry, "en")}`, ` · ينتهي ${fmtDate(k.expiry, "ar")}`) : ""}</div>}
+      {k && <div>{tx("Credit", "الاعتماد")} <span className="ltr font-mono">{k.ref}</span>{k.amount !== undefined ? ` · ${k.currency} ${amount(k.amount)}` : ""}{say(line.expires)}</div>}
       {sets.map((x) => (
         <div key={x.id}>{x.to === org ? tx("Presented to you", "مقدّمة إليكم") : tx("Presented through you", "مقدّمة عبركم")}: <Link href={bankSetHref(me, s, x.id)} className="ltr font-mono font-medium text-accent-text">{x.id}</Link>{x.acts?.length ? ` · ${setStanding(me, s, x, lang)}` : ""}</div>
       ))}
-      {s.bankHold?.bank === org && s.bankHold.released && <div>{tx(`Goods released to ${L(me.st.orgs[s.importer]?.short ?? { en: "", ar: "" })}${s.bankHold.released.ref ? ` · ${s.bankHold.released.ref}` : ""}`, `أُفرج عن البضاعة إلى ${L(me.st.orgs[s.importer]?.short ?? { en: "", ar: "" })}${s.bankHold.released.ref ? ` · ${s.bankHold.released.ref}` : ""}`)}</div>}
+      {line.released && <div>{say(line.released)}</div>}
     </div>
   );
 }
@@ -62,26 +61,11 @@ const clientOf = (s: Shipment, org: string) => (s.sellerBank === org && s.bank !
  */
 export function BankDesk({ me }: { me: Me }) {
   const { L } = useT();
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const st = me.st, org = me.org.id;
   const nm = (id: string) => L(st.orgs[id]?.short ?? { en: "", ar: "" });
-  const todo = (s: Shipment): string | undefined => {
-    if (canAnswerCollection(st, s, me.actor)) return tx("Handle the collection, or decline it", "اقبلوا التحصيل أو اعتذروا عنه");
-    const owed = s.checklist.find((i) => i.owner === org && isOpen(i));
-    if (owed) return tx(`Send the ${lowerFirst(owed.label.en)}`, `أرسلوا ${owed.label.ar}`);
-    const set = (st.bankSets ?? []).find((x) => x.shipment === s.id && x.to === org && !x.replacedBy && bankOpen(s, x, st.bankSets));
-    // a credit's documents are examined, within five banking days; a collection's are only presented to the importer (URC 522)
-    const by = set && examineBy(set);
-    if (set) return nextActs(s, set, st.bankSets).includes("remitted") ? tx(`Remit the proceeds to ${nm(s.exporter)}`, `حوّلوا الحصيلة إلى ${nm(s.exporter)}`)
-      : set.acts?.length ? tx(`Record your next step on the documents presented ${fmtDate(set.presentedAt ?? set.at, "en")}`, `سجّلوا خطوتكم التالية على المستندات المقدّمة ${fmtDate(set.presentedAt ?? set.at, "ar")}`)
-      // (with an eBL and no certificate on paper, the set is in hand once the eBL reaches the bank: only between verified companies)
-      : !set.received && s.docs.some((id) => !!st.docs[id]?.ebl) && !certsToBank(st, s, set.docs).length ? (eblReady(st, org) ? undefined : tx("Add your company's papers: the eBL reaches you once Sila has verified you", "أضيفوا أوراق شركتكم: يصلكم سند الشحن الإلكتروني بعد أن توثّقكم صلة"))
-      : !set.received ? tx(`Record the originals presented ${fmtDate(set.presentedAt ?? set.at, "en")} when they reach you`, `سجّلوا استلام أصول المستندات المقدّمة ${fmtDate(set.presentedAt ?? set.at, "ar")} عند وصولها`)
-      : s.payment === "cad" ? tx(`Present the documents to ${nm(s.importer)}`, `قدّموا المستندات إلى ${nm(s.importer)}`)
-      : tx(`Examine the documents presented ${fmtDate(set.presentedAt ?? set.at, "en")}${by ? `, by ${fmtDate(by, "en")}` : ""}`, `افحصوا المستندات المقدّمة ${fmtDate(set.presentedAt ?? set.at, "ar")}${by ? `، بحلول ${fmtDate(by, "ar")}` : ""}`);
-    // goods consigned to this bank, not released yet: its release, or the eBL endorsed on, is what the importer waits for
-    if (s.bankHold?.bank === org && !s.bankHold.released) return tx(`Give your release of the goods to ${nm(s.importer)}`, `أعطوا إفراجكم عن البضاعة إلى ${nm(s.importer)}`);
-  };
+  // what is the bank's to do on each file, from the rules core (bank-words.ts)
+  const todo = (s: Shipment): string | undefined => { const w = bankDeskTodo(st, s, org, me.actor); return w && say(w); };
   const files = st.shipments.filter((s) => !s.cancelled && !!bankRole(s, org))
     .map((s) => ({ s, now: todo(s) }))
     .sort((a, b) => Number(!!b.now) - Number(!!a.now));
@@ -95,7 +79,7 @@ export function BankDesk({ me }: { me: Me }) {
         const n = files.filter((f) => f.now).length;
         return (
           <Card key={c}>
-            <CardHeader title={nm(c)} count={files.length} sub={n ? tx(`${n} to act on`, `${n} بانتظار إجرائكم`) : undefined} />
+            <CardHeader title={nm(c)} count={files.length} sub={n ? say(toActOn(n)) : undefined} />
             <ul className="divide-y divide-line">
               {files.map(({ s, now }) => (
                 <li key={s.id} className="flex flex-wrap items-start gap-x-4 gap-y-2 px-5 py-3.5">

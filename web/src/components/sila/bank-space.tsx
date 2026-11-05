@@ -1,12 +1,11 @@
 "use client";
-import { arFor, lowerFirst, owns, upperFirst } from "@/lib/i18n";
 import { ShareLink } from "./share-link";
 import { requestChat, requestMessage } from "@/lib/sila/request-message";
 import Link from "next/link";
 import { useState } from "react";
 import { ArrowUpRight, Landmark, Plus } from "lucide-react";
 import { fmtDate, kwDay } from "@/lib/format";
-import { COUNTRY, DOC, docOn } from "@/lib/sila/catalog";
+import { COUNTRY, docOn } from "@/lib/sila/catalog";
 import { BANK_DOCS, creditNames, creditOf, notForBank } from "@/lib/sila/bank";
 import { isOpen, partnersOf } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
@@ -14,15 +13,14 @@ import { closeBankSpace, nameBank, nameSellerBank, recordBankRelease, recordGuar
 import { banksHere } from "@/lib/sila/banks";
 import { bankJoined, canNameBank } from "@/lib/sila/policy";
 import type { Shipment } from "@/lib/sila/types";
-import { bankAtWork, bankRole, bankSpace, currentDocs, released } from "@/lib/sila/view";
+import { bankAtWork, bankSpace, currentDocs, released } from "@/lib/sila/view";
 import { useT } from "../i18n-provider";
 import { btn, Card, CardHeader, cx, field, label, Modal } from "../ui";
-import { useTx } from "./bits";
+import { useSay, useTx } from "./bits";
+import { bankReleaseWords, importerBankRow, importerBanksSub, nameBankWords, recordGuaranteeWords, returnGuaranteeWords, sellerBankWords } from "@/lib/sila/bank-words";
 import { clock } from "@/lib/sila/env";
 import { SignDrawer } from "../sign-drawer";
 import { HOME } from "@/lib/sila/home";
-import { PERIODS, periodText } from "@/lib/sila/periods";
-import { permitsFirst } from "@/lib/sila/process";
 
 const isEmail = (x: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x.trim());
 
@@ -34,8 +32,8 @@ const banksOf = (me: Me) => [...new Set([...me.st.requests.filter((r) => r.from 
  * closes. Shown when the file is paid through the banks, or once a space was opened.
  */
 export function BankSpaceCard({ s, me }: { s: Shipment; me: Me }) {
-  const { L, lang } = useT();
-  const tx = useTx();
+  const { L } = useT();
+  const tx = useTx(), say = useSay();
   const [sharing, setSharing] = useState<string | null>(null);
   const [naming, setNaming] = useState(false);
   if (me.org.id !== s.importer || s.cancelled) return null;
@@ -45,7 +43,6 @@ export function BankSpaceCard({ s, me }: { s: Shipment; me: Me }) {
   if (!banks.length && s.payment !== "lc" && s.payment !== "cad") return null;
   // paid through the banks: the bank the credit or the collection goes through, named first
   const unnamed = canNameBank(st, s, me.actor) && !s.bank;
-  const what = s.payment === "lc" ? tx("letter of credit", "الاعتماد المستندي") : tx("collection", "التحصيل المستندي");
   // the bank's part on the file done (the documents released under the credit, the collection settled): its space shows
   // as finished, nothing more to send it (the owner, 3 November)
   const done = (bank: string) => bank === s.bank && !!s.bankSettled;
@@ -53,10 +50,7 @@ export function BankSpaceCard({ s, me }: { s: Shipment; me: Me }) {
   return (
     <Card id="bank">
       <CardHeader title={tx("Your bank", "بنككم")} count={banks.length || undefined}
-        sub={s.bank ? tx(`${L(st.orgs[s.bank]?.short ?? { en: "", ar: "" })} is your bank for the ${what}: ${L(st.orgs[s.exporter]?.short ?? { en: "the supplier", ar: "المورد" })} presents the documents to it, and it records what it does with them here.`, `${L(st.orgs[s.bank]?.short ?? { en: "", ar: "" })} بنككم ${arFor(what)}: يقدّم المورد ${L(st.orgs[s.exporter]?.short ?? { en: "", ar: "" })} المستندات إليه، ويسجّل هنا ما يقوم به.`)
-          : unnamed ? tx(`Name the bank your ${what} goes through. ${L(st.orgs[s.exporter]?.short ?? { en: "The supplier", ar: "المورد" })} presents the documents to it in Sila.`, `سمّوا البنك الذي يمر عبره ${what}، ويقدّم المورد ${L(st.orgs[s.exporter]?.short ?? { en: "", ar: "" })} المستندات إليه في صلة.`)
-          : s.payment === "lc" ? tx("Send documents to your bank and ask it for the letter of credit, through a link that stays open while the credit runs.", "أرسلوا المستندات إلى بنككم واطلبوا منه الاعتماد المستندي عبر رابط يبقى مفتوحاً ما دام الاعتماد سارياً.")
-          : tx(`Send documents to your bank through a link, open for ${periodText(PERIODS.bankSpaceDays).en} or until you close it.`, `أرسلوا المستندات إلى بنككم عبر رابط مفتوح ${periodText(PERIODS.bankSpaceDays).ar} أو حتى تغلقوه.`)}
+        sub={say(importerBanksSub(st, s, unnamed))}
         action={unnamed ? <button onClick={() => setNaming(true)} className={cx(btn.primary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}><Landmark className="size-4" />{tx("Name your bank", "سمّوا بنككم")}</button>
           : allDone ? undefined : <button onClick={() => setSharing("")} className={cx(btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}><Plus className="size-4" />{tx("Send", "أرسلوا")}</button>} />
       {banks.length > 0 && (
@@ -64,16 +58,17 @@ export function BankSpaceCard({ s, me }: { s: Shipment; me: Me }) {
           {banks.map((bank) => {
             const space = bankSpace(st, s, bank);
             const last = st.requests.filter((r) => r.shipment === s.id && r.to === bank).sort((a, b) => b.at.localeCompare(a.at))[0];
-            const shared = currentDocs(st, s).filter((d) => released(s, bank, d));
             const owed = s.checklist.filter((i) => i.owner === bank && isOpen(i)), finished = done(bank);
+            // where its space stands and what went to it, from the rules core (bank-words.ts)
+            const row = importerBankRow(st, s, bank);
             return (
               <li key={bank} className="space-y-1 px-5 py-3 text-[12.5px]">
                 <div className="flex items-center justify-between gap-2">
                   <span className="flex min-w-0 items-center gap-2 font-medium"><Landmark className="size-4 shrink-0 text-faint" /><span dir="auto" className="truncate">{L(st.orgs[bank]?.short ?? { en: "", ar: "" })}</span></span>
-                  <span className="shrink-0 text-muted">{finished ? tx(`Finished ${fmtDate(s.bankSettled, "en")}`, `انتهت ${fmtDate(s.bankSettled, "ar")}`) : !space ? tx("Closed", "مغلقة") : space.until && !bankRole(s, space.to) ? tx(`Open until ${fmtDate(space.until, "en")}`, `مفتوحة حتى ${fmtDate(space.until, "ar")}`) : tx("Open", "مفتوحة")}</span>
+                  <span className="shrink-0 text-muted">{say(row.state)}</span>
                 </div>
                 <div className="text-muted">
-                  {[shared.length ? tx(`${shared.length} sent`, `${shared.length} مرسلة`) : "", owed.length ? tx(`Waiting for ${owed.map((i) => L(DOC[i.type] && i.type !== "OTHER" ? docOn(s, i.type, "short") : i.label)).join(", ")}`, `بانتظار ${owed.map((i) => L(DOC[i.type] && i.type !== "OTHER" ? docOn(s, i.type, "short") : i.label)).join("، ")}`) : ""].filter(Boolean).join(" · ") || tx("Nothing waiting", "لا شيء بالانتظار")}
+                  {say(row.what)}
                 </div>
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
                   {space && !finished && <button onClick={() => setSharing(bank)} className="font-medium text-accent-text">{tx("Send more", "أرسلوا المزيد")}</button>}
@@ -86,7 +81,7 @@ export function BankSpaceCard({ s, me }: { s: Shipment; me: Me }) {
                   const url = `${location.origin}/request/?t=${last.token}`, m = requestMessage(st, s, last, url);
                   return <ShareLink url={url} chat={requestChat(st, s, last, url)} title={m.subject} className="pt-1.5" />;
                 })()}
-                {!space && last?.until && <div className="text-faint">{tx(`Closed ${fmtDate(last.until, lang)}`, `أُغلقت ${fmtDate(last.until, lang)}`)}</div>}
+                {row.closed && <div className="text-faint">{say(row.closed)}</div>}
               </li>
             );
           })}
@@ -190,7 +185,7 @@ function BankPick({ id, value, onChange }: { id: string; value: string; onChange
  */
 export function NameBank({ s, me, open, onClose }: { s: Shipment; me: Me; open: boolean; onClose: () => void }) {
   const { L } = useT();
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const known = banksOf(me);
   const [bank, setBank] = useState(known[0] ?? "__new");
   const [name, setName] = useState("");
@@ -200,9 +195,8 @@ export function NameBank({ s, me, open, onClose }: { s: Shipment; me: Me; open: 
   // with: the supplier's proforma invoice (and the contract, when one is on the file); nothing else goes to it
   const credit = s.checklist.find((i) => i.type === "LC" && i.owner === s.importer && isOpen(i));
   const sale = s.checklist.filter((i) => (i.type === "PROFORMA" || i.type === "CONTRACT") && !!i.doc).map((i) => i.doc!);
-  // the permits the goods need before they ship go with the request; one not in yet is said here (the bank decides)
-  const permits = credit ? permitsFirst(s) : [], permitsIn = permits.filter((i) => !isOpen(i)), permitsOut = permits.filter(isOpen);
-  const named = (xs: typeof permits, en: boolean) => xs.map((i) => (en ? `the ${lowerFirst(docOn(s, i.type).en)}` : docOn(s, i.type).ar)).join(en ? ", " : "، ");
+  // what goes to the bank with the request, and a permit the goods need that isn't in yet (bank-words.ts)
+  const nb = nameBankWords(s);
   const name_ = () => {
     const target = bank === "__new" ? { name, email: email.trim(), country: HOME.country } : bank;
     nameBank(me.actor, s.id, target);
@@ -216,12 +210,10 @@ export function NameBank({ s, me, open, onClose }: { s: Shipment; me: Me; open: 
         <button disabled={!ok} onClick={name_} className={btn.primary}>{credit ? tx("Name it and ask for the credit", "سمّوه واطلبوا الاعتماد") : tx("Name the bank", "سمّوا البنك")}</button>
       </>}>
       <div className="space-y-3">
-        <p className="text-[13px] text-muted">{s.payment === "lc" ? tx(`The bank that issues your letter of credit. Sila sends it ${[...(sale.length ? ["the supplier's proforma invoice"] : []), "your import licence", ...(permitsIn.length ? [named(permitsIn, true)] : [])].join(", ").replace(/, ([^,]*)$/, " and $1")} with your request. It asks you here for anything else it needs.`, `البنك الذي يصدر اعتمادكم المستندي. ترسل صلة إليه ${sale.length ? "فاتورة المورد المبدئية و" : ""}رخصة استيرادكم${permitsIn.length ? ` و${named(permitsIn, false)}` : ""} مع طلبكم، ويطلب منكم هنا أي مستند آخر يحتاجه.`)
-          : s.collection === "da" ? tx("The bank that collects for the supplier: it holds the documents and hands them to you when you accept the draft, recording each step here with its reference.", "البنك الذي يحصّل لصالح المورد: يحتفظ بالمستندات ويسلّمها إليكم عند قبولكم الكمبيالة، ويسجّل هنا كل خطوة بمرجعها.")
-          : tx("The bank that collects for the supplier: it holds the documents and hands them to you when you pay, recording each step here with its reference.", "البنك الذي يحصّل لصالح المورد: يحتفظ بالمستندات ويسلّمها إليكم عند السداد، ويسجّل هنا كل خطوة بمرجعها.")}</p>
+        <p className="text-[13px] text-muted">{say(nb.body)}</p>
         {/* financing chosen with the file: the bank named is asked for it at the same time, and decides it first */}
         {s.financing && !s.financing.answer && <p className="text-[13px] text-muted">{s.financing.kind === "murabaha" ? tx("It is asked for Murabaha at the same time, and decides it under its own reference.", "ويُطلب منه المرابحة في الوقت نفسه، ويقرّرها بمرجعه.") : tx("It is asked for the import loan against a trust receipt at the same time, and decides it under its own reference.", "ويُطلب منه قرض الاستيراد مقابل إيصال الأمانة في الوقت نفسه، ويقرّره بمرجعه.")}</p>}
-        {permitsOut.length > 0 && <p className="text-[13px] text-muted">{tx(`${upperFirst(named(permitsOut, true))} isn't in yet. The bank checks the goods may be imported before it opens the credit: get it first.`, `لم يرد ${named(permitsOut, false)} بعد. يتحقق البنك من جواز استيراد البضاعة قبل فتح الاعتماد، فاحصلوا عليه أولاً.`)}</p>}
+        {nb.permitsOut && <p className="text-[13px] text-muted">{say(nb.permitsOut)}</p>}
         {known.length > 0 && (
           <div><label className={label} htmlFor="nb-which">{tx("Bank", "البنك")}</label>
             <select id="nb-which" value={bank} onChange={(e) => setBank(e.target.value)} className={field}>
@@ -249,23 +241,21 @@ export function NameBank({ s, me, open, onClose }: { s: Shipment; me: Me; open: 
  */
 export function RecordBankRelease({ s, me, open, onClose }: { s: Shipment; me: Me; open: boolean; onClose: () => void }) {
   const { L, lang } = useT();
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const today = kwDay(clock()), from = kwDay(s.createdAt);
   const [ref, setRef] = useState("");
   const [on, setOn] = useState(today);
   const [signing, setSigning] = useState(false);
-  const bank = L(me.st.orgs[s.bank ?? ""]?.short ?? { en: "", ar: "" });
+  const bank = L(me.st.orgs[s.bank ?? ""]?.short ?? { en: "", ar: "" }), w = bankReleaseWords(me.st, s);
   const ok = !!ref.trim() && !!on && on <= today && on >= from;
-  const given = s.mode === "sea" && (s.billKind ?? "paper") === "paper" ? tx("the bill of lading endorsed to you, or its release letter", "بتظهير سند الشحن إليكم أو بخطاب الإفراج") : tx("its release letter", "بخطاب الإفراج");
-  const how = s.payment === "lc" ? tx("once you settled under the credit", "بعد تسويتكم بموجب الاعتماد") : s.collection === "da" ? tx("against your acceptance of the draft", "مقابل قبولكم الكمبيالة") : tx("against your payment", "مقابل سدادكم");
   return (<>
-    <Modal open={open && !signing} onClose={onClose} title={tx(`Record the release by ${bank}`, `سجّلوا إفراج ${bank}`)}
+    <Modal open={open && !signing} onClose={onClose} title={say(w.title)}
       footer={<>
         <button onClick={onClose} className={btn.secondary}>{tx("Cancel", "إلغاء")}</button>
         <button disabled={!ok} onClick={() => setSigning(true)} className={btn.primary}>{tx("Review and sign", "راجعوا ووقّعوا")}</button>
       </>}>
       <div className="space-y-3">
-        <p className="text-[13px] text-muted">{tx(`${bank} released the documents to you ${how}: ${given}. Give its reference for the release, as on its letter or advice.`, `أفرج ${bank} لكم عن المستندات ${how}: ${given}. أدخلوا مرجعه للإفراج كما في خطابه أو إشعاره.`)}</p>
+        <p className="text-[13px] text-muted">{say(w.body)}</p>
         <div className="grid gap-3 sm:grid-cols-2">
           <div><label className={label} htmlFor="br-ref">{tx("The bank's reference", "مرجع البنك")}</label><input id="br-ref" value={ref} maxLength={80} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr")} /></div>
           <div><label className={label} htmlFor="br-on">{tx("Released on", "تاريخ الإفراج")}</label><input id="br-on" type="date" value={on} min={from} max={today} onChange={(e) => setOn(e.target.value)} className={cx(field, "ltr")} /></div>
@@ -273,7 +263,7 @@ export function RecordBankRelease({ s, me, open, onClose }: { s: Shipment; me: M
       </div>
     </Modal>
     <SignDrawer open={signing} onClose={() => setSigning(false)} act={{ name: "recordBankRelease", subject: s.id }}
-      title={tx(`Release of the documents by ${bank}`, `إفراج ${bank} عن المستندات`)}
+      title={say(w.signTitle)}
       fields={[
         { label: tx("Shipment", "الشحنة"), value: s.id, mono: true },
         { label: tx("Bank", "البنك"), value: bank },
@@ -292,13 +282,12 @@ export function RecordBankRelease({ s, me, open, onClose }: { s: Shipment; me: M
  */
 export function RecordGuarantee({ s, me, open, onClose }: { s: Shipment; me: Me; open: boolean; onClose: () => void }) {
   const { L, lang } = useT();
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const today = kwDay(clock()), from = kwDay(s.createdAt);
   const [ref, setRef] = useState("");
   const [on, setOn] = useState(today);
   const [signing, setSigning] = useState(false);
-  const bank = L(me.st.orgs[s.bank ?? ""]?.short ?? { en: "your bank", ar: "بنككم" });
-  const agent = L(me.st.orgs[s.agent ?? ""]?.short ?? { en: "the shipping agent", ar: "الوكيل الملاحي" });
+  const bank = L(me.st.orgs[s.bank ?? ""]?.short ?? { en: "your bank", ar: "بنككم" }), w = recordGuaranteeWords(me.st, s);
   const ok = !!ref.trim() && !!on && on <= today && on >= from;
   return (<>
     <Modal open={open && !signing} onClose={onClose} title={tx("Record a shipping guarantee", "سجّلوا ضماناً ملاحياً")}
@@ -308,7 +297,7 @@ export function RecordGuarantee({ s, me, open, onClose }: { s: Shipment; me: Me;
       </>}>
       <div className="space-y-3">
         <p className="text-[13px] text-muted">{/* (where the originals are, with the bank or not sent to it yet, the step that opens this says already) */}
-          {tx(`The goods are in and you don't hold an original bill of lading. ${owns(bank)} shipping guarantee to the carrier lets ${agent} issue the delivery order without one. Give the bank's reference for it, as on the guarantee.`, `وصلت البضاعة ولا تحملون أصلاً لسند الشحن. ويتيح الضمان الملاحي من ${bank} للناقل أن يصدر ${s.agent ? `الوكيل الملاحي ${agent}` : agent} إذن التسليم دون أصل. أدخلوا مرجع البنك له كما في الضمان.`)}</p>
+          {say(w.body)}</p>
         {s.payment === "lc" && <p className="text-[13px] text-muted">{tx("Under a credit, banks issue it against your undertaking to take up the documents whatever their discrepancies.", "وفي الاعتماد المستندي تصدره البنوك مقابل تعهدكم بقبول المستندات أياً كانت مخالفاتها.")}</p>}
         <div className="grid gap-3 sm:grid-cols-2">
           <div><label className={label} htmlFor="sg-ref">{tx("The bank's reference", "مرجع البنك")}</label><input id="sg-ref" value={ref} maxLength={80} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr")} /></div>
@@ -317,7 +306,7 @@ export function RecordGuarantee({ s, me, open, onClose }: { s: Shipment; me: Me;
       </div>
     </Modal>
     <SignDrawer open={signing} onClose={() => setSigning(false)} act={{ name: "recordGuarantee", subject: s.id }}
-      title={tx(`Shipping guarantee from ${bank}`, `الضمان الملاحي من ${bank}`)}
+      title={say(w.signTitle)}
       fields={[
         { label: tx("Shipment", "الشحنة"), value: s.id, mono: true },
         { label: tx("Bank", "البنك"), value: bank },
@@ -331,12 +320,9 @@ export function RecordGuarantee({ s, me, open, onClose }: { s: Shipment; me: Me;
 
 /** Delivered against the bank's shipping guarantee: an original bill handed to the shipping agent, which returns the guarantee to the bank. */
 export function ReturnGuarantee({ s, me, open, onClose }: { s: Shipment; me: Me; open: boolean; onClose: () => void }) {
-  const { L } = useT();
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const g = s.guarantee;
   if (!g) return null;
-  const bank = L(me.st.orgs[g.bank ?? ""]?.short ?? { en: "the bank", ar: "البنك" });
-  const agent = L(me.st.orgs[s.agent ?? ""]?.short ?? { en: "the shipping agent", ar: "الوكيل الملاحي" });
   const isAgent = me.org.id === s.agent;
   return (
     <Modal open={open} onClose={onClose} title={isAgent ? tx("Record the original bill of lading taken", "سجّلوا تسلّم أصل سند الشحن") : tx("Record the original bill of lading handed in", "سجّلوا تسليم أصل سند الشحن")}
@@ -344,9 +330,7 @@ export function ReturnGuarantee({ s, me, open, onClose }: { s: Shipment; me: Me;
         <button onClick={onClose} className={btn.secondary}>{tx("Cancel", "إلغاء")}</button>
         <button onClick={() => { returnGuarantee(me.actor, s.id); onClose(); }} className={btn.primary}>{tx("Record it", "سجّلوه")}</button>
       </>}>
-      <p className="text-[13px] text-muted">{isAgent
-        ? tx(`You took an original bill of lading for the goods delivered against ${owns(bank)} shipping guarantee ${g.ref}: you return the guarantee to the bank.`, `تسلّمتم أصل سند الشحن عن البضاعة المسلّمة مقابل الضمان الملاحي ${g.ref} من ${bank}: وتعيدون الضمان إلى البنك.`)
-        : tx(`You handed ${agent} an original bill of lading endorsed by you, for the goods delivered against ${owns(bank)} shipping guarantee ${g.ref}: it returns the guarantee to the bank.`, `سلّمتم ${agent} أصل سند الشحن مظهّراً منكم، عن البضاعة المسلّمة مقابل الضمان الملاحي ${g.ref} من ${bank}: فتعيد الضمان إلى البنك.`)}</p>
+      <p className="text-[13px] text-muted">{say(returnGuaranteeWords(me.st, s, me.org.id))}</p>
     </Modal>
   );
 }
@@ -360,7 +344,7 @@ export function ReturnGuarantee({ s, me, open, onClose }: { s: Shipment; me: Me;
  */
 export function SellerBankLine({ s, me }: { s: Shipment; me: Me }) {
   const { L } = useT();
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const said = creditNames(creditOf(me.st, s));
   const banks = Object.values(me.st.orgs).filter((o) => o.kind === "bank" && o.verified === "verified" && !o.removed && o.id !== s.bank);
   const norm = (x: string) => x.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
@@ -369,16 +353,16 @@ export function SellerBankLine({ s, me }: { s: Shipment; me: Me }) {
   const [pick, setPick] = useState(credit?.id ?? (said ? "__new" : ""));
   const [other, setOther] = useState({ name: credit ? "" : said ?? "", country: "", email: "" });
   if (me.org.id !== s.exporter || (s.payment !== "lc" && s.payment !== "cad")) return null;
-  const named = s.sellerBank ? me.st.orgs[s.sellerBank] : undefined;
+  const named = s.sellerBank ? me.st.orgs[s.sellerBank] : undefined, sb = sellerBankWords(me.st, s);
   // its link to the file, from the seller: a bank that hasn't joined the file hears of it only so
   const link = named && !bankJoined(me.st, s, named.id) ? me.st.requests.find((r) => r.shipment === s.id && r.to === named.id && r.from === s.exporter && r.state === "open") : undefined;
   if (named) return (
     <div className="space-y-1.5 text-[12.5px] text-muted">
-      <p>{tx(`You present through ${L(named.name)}.`, `تقدّمون عبر ${L(named.name)}.`)}{named.verified !== "verified" && tx(" The eBL passes to it once Sila has verified it.", " ينتقل إليه سند الشحن الإلكتروني بعد أن توثّقه صلة.")}</p>
+      <p>{say(sb.through)}</p>
       {link && (() => {
         const url = `${location.origin}/request/?t=${link.token}`, m = requestMessage(me.st, s, link, url);
         return <>
-          <p>{tx(`${L(named.short)} isn't on Sila and Sila doesn't e-mail it, so send it the link to this file.`, `${L(named.short)} غير مسجّل في صلة ولا ترسل إليه صلة بريداً، فأرسلوا إليه رابط هذا الملف.`)}</p>
+          <p>{say(sb.notOnSila)}</p>
           <ShareLink url={url} chat={requestChat(me.st, s, link, url)} title={m.subject} />
         </>;
       })()}
@@ -395,7 +379,7 @@ export function SellerBankLine({ s, me }: { s: Shipment; me: Me }) {
   return (
     <div className="space-y-2 rounded-xl border border-line px-3 py-3 text-[13px]">
       <label htmlFor="sb-pick" className={label}>{tx("The bank you present the documents through", "البنك الذي تقدّمون المستندات عبره")}</label>
-      {said && <p className="text-[12px] text-muted">{tx(`The credit is available with ${said}.`, `الاعتماد متاح لدى ${said}.`)}</p>}
+      {sb.availableWith && <p className="text-[12px] text-muted">{say(sb.availableWith)}</p>}
       <select id="sb-pick" value={pick} onChange={(e) => setPick(e.target.value)} className={field}>
         <option value="">{tx("Pick your bank", "اختاروا بنككم")}</option>
         {sorted.map((o) => <option key={o.id} value={o.id}>{L(o.name)} · {o.country}</option>)}

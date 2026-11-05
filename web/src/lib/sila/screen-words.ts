@@ -1,7 +1,10 @@
 import type { Bi } from "../i18n";
-import { adviceWords, collectionStepsWords, collectionTermsLine, draweeSaidWords, goodsAtBankWords, instructBankWords, presentationAnswerWords, recordActWords, sendAdviceWords, sendOriginalsWords, setAtBankWords, waiverAnswerWords } from "./bank-words";
-import { canActOnSet, canAnswerPresentation, canReleaseGoods, type Actor, canAnswerWaiver, canInstructCollection, canSendAdvice, canSendSetOriginals } from "./policy";
-import { nextActs } from "./bank";
+import { adviceWords, bankDeskTodo, eblCardWords, bankFileLine, bankReleaseWords, titlePassWords, titleStepWords, callStatus, collectionStepsWords, comingToBankWords, importerBanksSub, presentToBankWords, recordGuaranteeWords, returnGuaranteeWords, sellerBankWords, collectionTermsLine, draweeSaidWords, goodsAtBankWords, instructBankWords, presentationAnswerWords, recordActWords, sendAdviceWords, sendOriginalsWords, setAtBankWords, waiverAnswerWords } from "./bank-words";
+import { canActOnSet, canAnswerPresentation, canNameBank, canPresentNow, canRecordBankRelease, canRecordGuarantee, canReleaseGoods, canReturnGuarantee, type Actor, canAnswerWaiver, canInstructCollection, canSendAdvice, canSendSetOriginals } from "./policy";
+import { callsOnFile, creditConfirmed, eblWithPresentation, nextActs, presentationDue, titleNextNow } from "./bank";
+import { bankRole } from "./view";
+import { nowIso } from "./env";
+import { eblReady } from "./kyb";
 import { guaranteeLine, originalsLine } from "./bills";
 import type { Shipment, State } from "./types";
 
@@ -39,5 +42,30 @@ export function screenWords(st: State, s: Shipment, org: string, a: Actor): { sc
     if (canAnswerPresentation(st, s, a, set)) add(card, presentationAnswerWords(st, s, set));
   }
   add("collecting bank's steps", collectionStepsWords(st, s, org));
+  // the seller's presentation card, the bank's documents to come, the importer's banks (bank-present.tsx, bank-space.tsx)
+  if (org === s.exporter && (s.payment === "lc" ? creditConfirmed(st, s) : s.payment === "cad")) {
+    const ebl = eblWithPresentation(st, s, org);
+    add("card for the documents to the bank", presentToBankWords(st, s, org, s.bank ? presentationDue(st, s, nowIso()) : undefined, !!ebl && eblReady(st, org) && eblReady(st, ebl.to)));
+  }
+  if ((org === s.exporter || org === s.bank) && (s.payment === "lc" ? creditConfirmed(st, s) : s.payment === "cad")) {
+    if (org === s.bank && !(st.bankSets ?? []).some((x) => x.shipment === s.id && x.to === org)) add("card for the documents coming to the bank", comingToBankWords(st, s));
+    add("documents called for", callsOnFile(st, s).map((c) => callStatus(st, c, org)));
+  }
+  if (org === s.exporter && (s.payment === "lc" || s.payment === "cad")) add("the bank the seller presents through", sellerBankWords(st, s));
+  if (org === s.importer && !s.cancelled) add("card for the importer's bank", importerBanksSub(st, s, canNameBank(st, s, a) && !s.bank));
+  if (canRecordBankRelease(st, s, a)) add("recording the bank's release", bankReleaseWords(st, s));
+  if (canRecordGuarantee(st, s, a)) add("recording the shipping guarantee", recordGuaranteeWords(st, s));
+  if (canReturnGuarantee(st, s, a)) add("recording the original handed in", returnGuaranteeWords(st, s, org));
+  // the eBL its holder passes on, each step it may take (title-pass.tsx), and a bank's desk and line (titles.tsx)
+  for (const doc of s.docs.map((id) => st.docs[id]).filter((d) => d?.ebl?.state === "active" && d.ebl.holder === org)) {
+    const withDocs = eblWithPresentation(st, s, org);
+    const goes = !!withDocs && canPresentNow(st, s, a) && !!presentationDue(st, s, nowIso());
+    add("the eBL's next holder", titlePassWords(st, s, doc, org, goes ? withDocs!.to : undefined));
+    add("the eBL's next holder", titleNextNow(st, s, doc.ebl!, doc.consignee).map((x) => titleStepWords(st, doc, x)));
+  }
+  if (bankRole(s, org)) add("the bank's desk", [bankDeskTodo(st, s, org, a), bankFileLine(st, s, org)]);
+  // the eBL's card on the file, for every party it concerns (party-screen.tsx EblHeld)
+  const bill = s.checklist.find((i) => (i.type === "BL" || i.type === "EBL") && i.doc), eblDoc = bill?.doc ? st.docs[bill.doc] : undefined;
+  if (eblDoc?.ebl) add("card for the eBL", eblCardWords(st, s, eblDoc, org));
   return out;
 }

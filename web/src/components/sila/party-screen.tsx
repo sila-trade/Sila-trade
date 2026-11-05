@@ -1,6 +1,6 @@
 "use client";
 import { OwnChecks } from "@/components/sila/kyb";
-import { byHand, partAr, surrenderee } from "@/lib/sila/parties";
+import { partAr } from "@/lib/sila/parties";
 import { SellerBankLine } from "@/components/sila/bank-space";
 import { asksVerify, VerifyCompany } from "@/components/sila/verify-company";
 import { AddDocument } from "@/components/sila/add-document";
@@ -16,7 +16,8 @@ import { chooseSeat, currentMe, signInUrl } from "@/lib/live/session";
 import { ArrowLeft, BadgeCheck, Check, ChevronDown, CircleCheck, FilePen, FileUp, Inbox, Lock, Mail, Plus, Wrench } from "lucide-react";
 import { LangToggle } from "@/components/lang-toggle";
 import { Logo } from "@/components/logo";
-import { amendmentNote, correctable, FromTo, ItemBadge, laterText, rel, TermsLine, useNow, useTx, WithRefs } from "@/components/sila/bits";
+import { amendmentNote, correctable, FromTo, ItemBadge, laterText, rel, TermsLine, useNow, useSay, useTx, WithRefs } from "@/components/sila/bits";
+import { eblCardWords } from "@/lib/sila/bank-words";
 import { submitBlockers } from "@/lib/sila/procedure";
 import { messageable, canAcceptOrder, canAnswerOrderChange, canAddInvoice, canDate, canDeclineOrder, canNameForwarder, canReleaseByTelex, canReplace, canSetCarriage, declinableAs, declinedOrder, mustRegister } from "@/lib/sila/policy";
 import { sendsFor } from "@/lib/sila/procedure";
@@ -1070,55 +1071,25 @@ function WhoSends({ s, me, line, forwarder }: { s: Shipment; me: Me; line: boole
  * banks; a bank on the file passes it on or returns it under its own reference, and sees where it is meanwhile.
  */
 function EblHeld({ s, me }: { s: Shipment; me: Me }) {
-  const { L, lang } = useT();
-  const tx = useTx();
+  const { L } = useT();
+  const tx = useTx(), say = useSay();
   // the eBL itself, as issued: what its holder holds, with the holder's own acts on it (an amendment asked of its issuer)
   const [viewing, setViewing] = useState(false);
   const it = s.checklist.find((i) => (i.type === "BL" || i.type === "EBL") && i.doc);
   const doc = it?.doc ? me.st.docs[it.doc] : undefined;
   if (!doc?.ebl) return null;
   const e = doc.ebl, org = me.org.id;
-  const bank = me.org.kind === "bank";
-  const named = [s.sellerBank, s.bank, s.bankHold?.bank].includes(org);
-  if (org !== s.exporter && !named && !e.steps.some((x) => x.to === org || x.by === org)) return null;
+  // who holds it now and what this party does with it, from the rules core (bank-words.ts)
+  const w = eblCardWords(me.st, s, doc, org);
+  if (!w) return null;
   const name = (id: string) => L(me.st.orgs[id]?.short ?? { en: "", ar: "" });
   const held = e.holder === org && e.state === "active";
-  const had = e.steps.some((x) => x.to === org);
   // the holder asked this agent or line to take it back: for delivery, or for paper originals in its place
   const ask = e.state === "surrendering" ? e.ask : undefined;
   const askedMe = ask?.to === org;
-  // the surrender to this agent (its acceptance is the next step)
-  const given = e.steps.findLast((x) => x.kind === "surrendered" && x.to === org);
-  const banks = s.payment === "lc" || s.payment === "cad";
-  // returned to this holder by a bank, with the documents it refused or that went unpaid
-  const back = held && !bank ? e.steps.at(-1) : undefined, backFrom = back?.kind === "returned" && back.to === org && me.st.orgs[back.by]?.kind === "bank" ? back.by : undefined;
-  const sub = held
-    ? bank ? tx("Pass it on, or return it to whoever presented it, under your own reference.", "انقلوها أو أعيدوها إلى من قدّمها، بمرجعكم.")
-      : backFrom ? tx(`${name(backFrom)} returned it to you with the documents on ${fmtDate(back!.at, lang)}. Pass it on once you agree with ${name(s.importer)} how the goods are paid for.`, `أعاده ${name(backFrom)} إليكم مع المستندات في ${fmtDate(back!.at, lang)}. انقلوه بعد أن تتفقوا مع ${name(s.importer)} على طريقة سداد قيمة البضاعة.`)
-      : banks ? tx("Pass it to the bank with the documents.", "انقلوها إلى البنك مع المستندات.")
-      // paid in advance, or on open account with the documents (a straight eBL passes unendorsed)
-      : e.form === "straight" ? tx(`Transfer it to ${name(s.importer)} with your documents.`, `انقلوها إلى ${name(s.importer)} مع مستنداتكم.`)
-      // (made out to the buyer's order, it goes to the buyer by hand, unendorsed: parties.ts byHand)
-      : byHand(e, doc.consignee) ? tx(`Hand it over to ${name(s.importer)} with your documents.`, `سلّموها إلى ${name(s.importer)} مع مستنداتكم.`)
-      : s.payment === "advance" ? tx(`You were paid in advance: endorse it to ${name(s.importer)}.`, `دُفع لكم مقدّماً: ظهّروها إلى ${name(s.importer)}.`)
-      : tx(`Endorse it to ${name(s.importer)} with your documents.`, `ظهّروها إلى ${name(s.importer)} مع مستنداتكم.`)
-    : e.state === "surrendered" ? (e.holder === org
-      ? tx(`Surrendered to you for delivery by ${name(given?.by ?? "")}, ${fmtDate(given?.at, lang)}.`, `سلّمها إليكم ${name(given?.by ?? "")} لاستلام البضاعة، ${fmtDate(given?.at, lang)}.`)
-      : tx(`Surrendered to ${name(e.holder)} for delivery.`, `سُلّمت إلى ${name(e.holder)} لاستلام البضاعة.`))
-    : askedMe ? undefined
-    : ask ? (ask.why === "paper" ? tx(`Paper originals asked of ${name(ask.to)}. Waiting for its answer.`, `طُلبت أصول ورقية من ${name(ask.to)}، بانتظار ردّه.`) : tx(`Surrender asked of ${name(ask.to)}. Waiting for its answer.`, `طُلب من ${name(ask.to)} تسلّم سند الشحن، بانتظار ردّه.`))
-    : e.state !== "active" ? tx("No longer active on Sila.", "لم تعد سارية في صلة.")
-    : had || org === s.exporter ? tx(`Passed on. Now with ${name(e.holder)}.`, `نُقلت، وهي الآن لدى ${name(e.holder)}.`)
-    // (its issuer: it comes back to it only on surrender, when no agent of its is on Sila to take it)
-    : org === e.carrier ? (surrenderee(me.st, s, e) === org
-      ? tx(`With ${name(e.holder)}. It comes back to you when surrendered for delivery.`, `لدى ${name(e.holder)}، وتعود إليكم عند تسليمها لاستلام البضاعة.`)
-      : tx(`With ${name(e.holder)}.`, `لدى ${name(e.holder)}.`))
-    : tx(`With ${name(e.holder)}: it comes to you when they pass it on.`, `لدى ${name(e.holder)}: تصلكم عندما ينقلونها.`);
   return (
     <Card id="ebl" className={cx("mt-6", (held || askedMe) && "border-sea-300")}>
-      <CardHeader title={held ? tx("You hold the eBL for this shipment", "لديكم سند الشحن الإلكتروني لهذه الشحنة")
-        : askedMe ? (ask!.why === "paper" ? tx("Paper originals asked of you", "طُلبت منكم أصول ورقية") : tx("The eBL surrendered to you for delivery", "سند الشحن الإلكتروني المسلّم إليكم لاستلام البضاعة"))
-        : tx("The eBL for this shipment", "سند الشحن الإلكتروني لهذه الشحنة")} sub={sub}
+      <CardHeader title={say(w.title)} sub={w.sub && say(w.sub)}
         action={<button onClick={() => setViewing(true)} className={cx(btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}>{tx("View the eBL", "اعرضوا سند الشحن")}</button>} />
       {held && <div className="px-5 py-4"><TitlePass s={s} doc={doc} me={me} /></div>}
       {askedMe && <div className="px-5 py-4"><SurrenderAnswer s={s} me={me} doc={doc} bare /></div>}
