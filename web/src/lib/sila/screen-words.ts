@@ -1,7 +1,8 @@
 import type { Bi } from "../i18n";
-import { collectionStepsWords, goodsAtBankWords, setAtBankWords } from "./bank-words";
+import { adviceWords, collectionStepsWords, collectionTermsLine, draweeSaidWords, goodsAtBankWords, instructBankWords, presentationAnswerWords, recordActWords, sendAdviceWords, sendOriginalsWords, setAtBankWords, waiverAnswerWords } from "./bank-words";
+import { canActOnSet, canAnswerPresentation, canReleaseGoods, type Actor, canAnswerWaiver, canInstructCollection, canSendAdvice, canSendSetOriginals } from "./policy";
+import { nextActs } from "./bank";
 import { guaranteeLine, originalsLine } from "./bills";
-import { canReleaseGoods, type Actor } from "./policy";
 import type { Shipment, State } from "./types";
 
 /**
@@ -21,7 +22,19 @@ export function screenWords(st: State, s: Shipment, org: string, a: Actor): { sc
   };
   add("step rows", { originals: originalsLine(st, s, org), guarantee: guaranteeLine(st, s, org) });
   add("card for the goods consigned to the bank", goodsAtBankWords(st, s, org, { can: canReleaseGoods(st, s, a) }));
-  for (const set of (st.bankSets ?? []).filter((x) => x.shipment === s.id)) add(`card for set ${set.id} at the bank`, setAtBankWords(st, s, set, org));
+  for (const set of (st.bankSets ?? []).filter((x) => x.shipment === s.id)) {
+    const card = `card for set ${set.id} at the bank`;
+    add(card, setAtBankWords(st, s, set, org));
+    // its lines, and the forms on it, each where the card shows it (bank-acts.tsx SetAtBank)
+    add(card, [draweeSaidWords(st, s, set), draweeSaidWords(st, s, set, true), adviceWords(st, s, set)]);
+    if (set.to && s.payment === "cad" && org !== s.importer) add(card, collectionTermsLine(s));
+    if (canSendAdvice(st, s, a, set)) add(card, sendAdviceWords(st, s, set));
+    if (canSendSetOriginals(st, s, a, set)) add(card, sendOriginalsWords(st, s, set));
+    if (canActOnSet(st, a, set)) for (const k of nextActs(s, set, st.bankSets)) add(card, recordActWords(st, s, set, k));
+    if (canInstructCollection(st, s, a, set)) add(card, instructBankWords(st, s, set));
+    if (canAnswerWaiver(st, s, a, set)) add(card, waiverAnswerWords(st, set));
+    if (canAnswerPresentation(st, s, a, set)) add(card, presentationAnswerWords(st, s, set));
+  }
   add("collecting bank's steps", collectionStepsWords(st, s, org));
   return out;
 }
