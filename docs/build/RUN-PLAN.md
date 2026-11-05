@@ -45,7 +45,7 @@ Status: `planned`, `running`, `done` (with the file's reference on Test), `block
 | R11 | Part paid in advance, sea, paper bill | the seller holds the originals for the balance; then released by telex | dropped: Sila no longer models a balance (owner, 5 Nov, D170); a part-paid sale runs as any advance, the seller passing its title when it chooses |
 | R12 | No commercial value (samples), air | | in progress, SF-26-01136 (porcelain tile samples, Madrid to Kuwait airport via Dubai, DAP, EUR 180 for customs): the order accepted from the link; the proforma (no commercial value) stating the value for customs, with packages, weights and marks, and the air waybill sent by the supplier, who named the airline's agent; the broker accepted; the sheet values the samples on the proforma's DAP basis (KWD 62.418, duty about KWD 3.121), all 10 checks passed. Waits for the flight (6 Nov) and the delivery order. D213, D214 |
 | R13 | Bulk under a charter party bill; multimodal sea and road under one bill | | bulk in progress, SF-26-01137 (5,000 t Portland cement in bulk, Sohar to Shuaiba, CFR, USD 240,000, advance): the order, proforma, safety data sheet, the importer's MT103, undertaking and EPA approval, the supplier's confirmation of the payment, invoice, GCC certificate of origin and charter party bill (CONGENBILL, freight as per charter party) all in; the originals sent by courier; duty none (GCC origin); the owners' agent at Shuaiba named by the importer. Waits for the weight certificate (D217, after the release), the originals' arrival and the delivery order. Multimodal in progress, SF-26-01138 (120 office desks, Foshan to Nuwaiseeb, by sea to Dammam then by road under one FIATA bill, CPT, open account): proforma, invoice, multimodal bill and the Saudi first entry declaration (duty paid there) sent by the supplier, the originals by courier; the file and the broker's sheet both say no duty is due in Kuwait, paid at the first point of entry; approved and filed (NWB-TD-26-220418) before the truck's arrival. Waits for the arrival (6 Nov) and release. D215–D220 |
-| R14 | Road from Iraq through Abdali, a supplier new to Sila | it registers from its link and is verified | planned |
+| R14 | Road from Iraq through Abdali, a supplier new to Sila | it registers from its link and is verified | in progress, SF-26-01139 (marble slabs, Erbil to Abdali by truck under a CMR, DAP, open account, USD 22,800): the new supplier created its account from its link (name, e-mail link, password), signed in, added its registry extract, accepted the order and sent its proforma, invoice, Arab certificate of origin (GAFTA) and the CMR from its account. The duty-free claim was flagged (the certificate named no producer, as GAFTA's rules ask); the supplier sent a corrected certificate naming the producer, and the duty became none. Approved and filed before the truck's arrival (ABD-TD-26-330912). Verification: Sila asks it only for an eBL file (the owner's rule), so none was asked; see the questions. Waits for the arrival (7 Nov) and release. D221, D222 |
 
 ## Wave 3: parties and people
 
@@ -81,7 +81,13 @@ bank's own record open.
 2. A negotiable multimodal bill by road (R13): by road Sila has no agent at arrival, so nothing asks for one original of
    the bill at delivery, though the operator's delivery agent releases against it. Recommendation: none for the MVP
    (trucks across Nuwaiseeb are mostly on straight bills or CMR); revisit if a client ships to order by road.
-3. Wording seen and left for the text pass: a charter party bill's row asks "Who sends it? The shipping line" (the master
+3. A supplier that registers but that no file asks to verify (R14): its Company and team page says "Not verified" with
+   its checks "Not checked yet" and no way to start. Recommendation: offer "Verify your company" there too, optional,
+   so a supplier can be verified before an eBL file needs it (the review queue already takes such applications).
+4. Place names in their common spellings (R14): UN/LOCODE writes "Irbil" (and "Al Basrah"); a CMR's "Erbil" finds only
+   Erbil's airport in the place list. Recommendation: a short list of common trade spellings added to the places'
+   aliases when the list is refreshed.
+5. Wording seen and left for the text pass: a charter party bill's row asks "Who sends it? The shipping line" (the master
    or the owners issue it); the new-shipment form's mode button reads "Road" where the rest of Sila says "Land"; the first
    entry declaration's reader leaves the country and the customs office blank, which the paper prints.
 
