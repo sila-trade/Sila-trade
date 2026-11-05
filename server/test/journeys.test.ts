@@ -553,7 +553,8 @@ function mask(t: string): string {
   if (masks.n !== n) {
     const pairs: [string, string][] = [];
     // (an Arabic name with the article takes the preposition li- as lil-: للأفق for لـ + الأفق)
-    for (const o of Object.values(st.orgs)) for (const x of [o.short.en, o.short.ar, o.name.en, o.name.ar]) if (x && x.length > 2) pairs.push([x, `{${o.id}}`], ...(x.startsWith("ال") ? [[`لل${x.slice(2)}`, `لـ{${o.id}}`] as [string, string]] : []));
+    // (customs, the agencies and Sila keep their names whichever companies take part: "Customs broker" is a word, not a name)
+    for (const o of Object.values(st.orgs).filter((x) => !["customs", "agency", "operator"].includes(x.kind))) for (const x of [o.short.en, o.short.ar, o.name.en, o.name.ar]) if (x && x.length > 2) pairs.push([x, `{${o.id}}`], ...(x.startsWith("ال") ? [[`لل${x.slice(2)}`, `لـ{${o.id}}`] as [string, string]] : []));
     for (const p of Object.values(st.people)) for (const x of [p.name.en, p.name.ar]) if (x && x.length > 2) pairs.push([x, `{${p.id}}`]);
     masks = { n, pairs: pairs.sort((a, b) => b[0].length - a[0].length) };
   }
