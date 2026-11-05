@@ -2,6 +2,30 @@
  "note": "Every notice and e-mail Sila sends about a file: its title with the file's particulars taken out ({file}, {goods}, {name}, {ref}, {date}, {n}), in English and Arabic, who it may go to by their part on the file, and the e-mails it may go as. Recorded from every walk (scripts/messages/merge.mjs) and reviewed; server/test/catalogue.ts checks every walk against it.",
  "rows": [
   {
+   "en": "{name} declined to clear shipment {file}",
+   "ar": "اعتذر {name} عن تخليص الشحنة {file}",
+   "to": [
+    "clearance",
+    "forwarder",
+    "line",
+    "supplier"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "{name} is active on {name} again · {file}",
+   "ar": "أُعيد تفعيل حساب {name} في {name} · {file}",
+   "to": [
+    "broker",
+    "importer"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
    "en": "{n} overdue on {file}",
    "ar": "{n} متأخر في {file}",
    "to": [

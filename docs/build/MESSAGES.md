@@ -20,15 +20,15 @@ for the file's particulars.
 |---|---|---|
 | {name} asks you to arrange the customs clearance | تطلب {name} أن ترتّبوا التخليص الجمركي | notice only |
 | {name} asks you to arrange the customs clearance · {file} | تطلب {name} أن ترتّبوا التخليص الجمركي · {file} | clearance_asked |
-| {name} asks you to issue the bill of lading in {name}; the delivery order is yours too when the goods arrive | يطلب {name} إصدار بوليصة الشحن في {name}؛ وإذن التسليم عليكم أيضاً عند وصول البضاعة | notice only |
-| {name} asks you to issue the bill of lading in {name}; the delivery order is yours too when the goods arrive · {file} | يطلب {name} إصدار بوليصة الشحن في {name}؛ وإذن التسليم عليكم أيضاً عند وصول البضاعة · {file} | bill_of_lading |
-| {name} asks you to send the bill of lading; the delivery order is yours too when the goods arrive | يطلب {name} إرسال بوليصة الشحن؛ وإذن التسليم عليكم أيضاً عند وصول البضاعة | notice only |
-| {name} asks you to send the bill of lading; the delivery order is yours too when the goods arrive · {file} | يطلب {name} إرسال بوليصة الشحن؛ وإذن التسليم عليكم أيضاً عند وصول البضاعة · {file} | bill_of_lading |
-| {name} asks you to send the charter party bill of lading; the delivery order is yours too when the goods arrive | يطلب {name} إرسال بوليصة شحن مشارطة الإيجار؛ وإذن التسليم عليكم أيضاً عند وصول البضاعة | notice only |
-| {name} asks you to send the charter party bill of lading; the delivery order is yours too when the goods arrive · {file} | يطلب {name} إرسال بوليصة شحن مشارطة الإيجار؛ وإذن التسليم عليكم أيضاً عند وصول البضاعة · {file} | bill_of_lading |
-| {name} asks you to send the sea waybill; the delivery order is yours too when the goods arrive | يطلب {name} إرسال البوليصة البحرية غير القابلة للتداول؛ وإذن التسليم عليكم أيضاً عند وصول البضاعة | notice only |
-| {name} asks you to send the sea waybill; the delivery order is yours too when the goods arrive · {file} | يطلب {name} إرسال البوليصة البحرية غير القابلة للتداول؛ وإذن التسليم عليكم أيضاً عند وصول البضاعة · {file} | bill_of_lading |
-| {name} asks you to send the sea waybill; the delivery order is yours too, the goods being in · {file} | يطلب {name} إرسال البوليصة البحرية غير القابلة للتداول؛ وإذن التسليم عليكم أيضاً، وقد وصلت البضاعة · {file} | bill_of_lading |
+| {name} asks you to issue the bill of lading in {name}, and to issue the delivery order once the goods arrive | يطلب {name} إصدار بوليصة الشحن في {name}، وإصدار إذن التسليم عند وصول البضاعة | notice only |
+| {name} asks you to issue the bill of lading in {name}, and to issue the delivery order once the goods arrive · {file} | يطلب {name} إصدار بوليصة الشحن في {name}، وإصدار إذن التسليم عند وصول البضاعة · {file} | bill_of_lading |
+| {name} asks you to send the bill of lading, and to issue the delivery order once the goods arrive | يطلب {name} إرسال بوليصة الشحن، وإصدار إذن التسليم عند وصول البضاعة | notice only |
+| {name} asks you to send the bill of lading, and to issue the delivery order once the goods arrive · {file} | يطلب {name} إرسال بوليصة الشحن، وإصدار إذن التسليم عند وصول البضاعة · {file} | bill_of_lading |
+| {name} asks you to send the charter party bill of lading, and to issue the delivery order once the goods arrive | يطلب {name} إرسال بوليصة شحن مشارطة الإيجار، وإصدار إذن التسليم عند وصول البضاعة | notice only |
+| {name} asks you to send the charter party bill of lading, and to issue the delivery order once the goods arrive · {file} | يطلب {name} إرسال بوليصة شحن مشارطة الإيجار، وإصدار إذن التسليم عند وصول البضاعة · {file} | bill_of_lading |
+| {name} asks you to send the sea waybill, and to issue the delivery order once the goods arrive | يطلب {name} إرسال البوليصة البحرية غير القابلة للتداول، وإصدار إذن التسليم عند وصول البضاعة | notice only |
+| {name} asks you to send the sea waybill, and to issue the delivery order once the goods arrive · {file} | يطلب {name} إرسال البوليصة البحرية غير القابلة للتداول، وإصدار إذن التسليم عند وصول البضاعة · {file} | bill_of_lading |
+| {name} asks you to send the sea waybill, and to issue the delivery order now that the goods are in · {file} | يطلب {name} إرسال البوليصة البحرية غير القابلة للتداول، وإصدار إذن التسليم وقد وصلت البضاعة · {file} | bill_of_lading |
 | {name} declined the order · {file} | اعتذرت {name} عن الطلب · {file} | correction, decision |
 | {name} gave its release · {file} | أعطى {name} إفراجه · {file} | update |
 | {name} had the bill of lading released by telex · {file} | طلبت {name} الإفراج البرقي عن بوليصة الشحن · {file} | update |
@@ -52,10 +52,10 @@ for the file's particulars.
 | eBL surrendered to you for delivery · {file} | سُلّمت إليكم البوليصة لاستلام البضاعة · {file} | ebl |
 | eBL switched to paper · {file} | حُوّل سند الشحن الإلكتروني إلى سند ورقي · {file} | bank |
 | eBL transferred · {file} | نُقل سند الشحن الإلكتروني · {file} | notice only |
-| Original bill of lading handed in · {file} | سُلّم أصل بوليصة الشحن · {file} | update |
-| Original bills of lading received · {file} | استُلمت أصول بوليصة الشحن · {file} | update |
 | Paper originals asked · {file} | طُلبت أصول ورقية · {file} | bank |
 | Paper originals asked of you · {file} | طُلبت منكم أصول ورقية · {file} | ebl |
+| Original bill of lading handed in · {file} | سُلّم أصل بوليصة الشحن · {file} | update |
+| Original bills of lading received · {file} | استُلمت أصول بوليصة الشحن · {file} | update |
 | Shipping guarantee for the delivery order · {file} | ضمان ملاحي لإذن التسليم · {file} | update |
 | Temperature records needs correction · {file} | سجلات الحرارة بحاجة إلى تصحيح · {file} | correction |
 
@@ -65,10 +65,11 @@ for the file's particulars.
 |---|---|---|
 | {name} asks you for a document · {file} | تطلب {name} منكم مستنداً · {file} | documents_asked |
 
-## To the broker (116)
+## To the broker (117)
 
 | English | Arabic | E-mail |
 |---|---|---|
+| {name} is active on {name} again · {file} | أُعيد تفعيل حساب {name} في {name} · {file} | update |
 | {name} accepted the change to the order · {file} | قبلت {name} التغيير في الطلب · {file} | decision |
 | {name} accepted the order · {file} | قبلت {name} الطلب · {file} | update |
 | {name} asks · {file} | {name} تسأل · {file} | notice only |
@@ -162,6 +163,7 @@ for the file's particulars.
 | Import ban on the goods: {name} circular {name}-{ref} · {file} | حظر الاستيراد على البضاعة: تعميم {name} {name}-{ref} · {file} | update |
 | Import ban on the goods: {name} circular {ref} · {file} | حظر الاستيراد على البضاعة: تعميم {name} {ref} · {file} | update |
 | Industrial exemption · {file} | إعفاء صناعي · {file} | update |
+| Paper originals asked · {file} | طُلبت أصول ورقية · {file} | bank |
 | Investment exemption · {file} | إعفاء الاستثمار · {file} | update |
 | Message from {name} · {file} | رسالة من {name} · {file} | message |
 | Military exemption · {file} | الإعفاء العسكري · {file} | update |
@@ -169,7 +171,6 @@ for the file's particulars.
 | New file from {name} | ملف جديد من {name} | notice only |
 | New file from {name} · {file} | ملف جديد من {name} · {file} | new_file |
 | Original bills of lading received · {file} | استُلمت أصول بوليصة الشحن · {file} | update |
-| Paper originals asked · {file} | طُلبت أصول ورقية · {file} | bank |
 | Precautionary measure lifted: {name} circular {name}-{ref} · {file} | رُفع الإجراء الاحترازي: تعميم {name} {name}-{ref} · {file} | update |
 | Precautionary measure lifted: {name} circular {ref} · {file} | رُفع الإجراء الاحترازي: تعميم {name} {ref} · {file} | update |
 | Precautionary measure on the goods: {name} circular {name}-{ref} · {file} | الإجراء الاحترازي على البضاعة: تعميم {name} {name}-{ref} · {file} | update |
@@ -186,10 +187,11 @@ for the file's particulars.
 | The delivery order changed after the declaration was prepared · {file} | تغيّرت إذن التسليم بعد إعداد البيان · {file} | update |
 | The document rules changed · {file} | تغيّرت قواعد المستندات · {file} | notice only |
 
-## To the clearance (3)
+## To the clearance (4)
 
 | English | Arabic | E-mail |
 |---|---|---|
+| {name} declined to clear shipment {file} | اعتذر {name} عن تخليص الشحنة {file} | update |
 | {name} asks you to arrange the customs clearance | تطلب {name} أن ترتّبوا التخليص الجمركي | notice only |
 | {name} asks you to arrange the customs clearance · {file} | تطلب {name} أن ترتّبوا التخليص الجمركي · {file} | clearance_asked |
 | Cancelled · {file} | أُلغي · {file} | update |
@@ -230,10 +232,11 @@ for the file's particulars.
 | The document you asked for is in | وصل المستند الذي طلبتموه | notice only |
 | Your question was answered | أُجيب عن سؤالكم | notice only |
 
-## To the forwarder (59)
+## To the forwarder (60)
 
 | English | Arabic | E-mail |
 |---|---|---|
+| {name} declined to clear shipment {file} | اعتذر {name} عن تخليص الشحنة {file} | update |
 | {n} overdue on {file} | {n} متأخر في {file} | reminder |
 | {name} asks you to arrange the customs clearance | تطلب {name} أن ترتّبوا التخليص الجمركي | notice only |
 | {name} asks you to arrange the customs clearance · {file} | تطلب {name} أن ترتّبوا التخليص الجمركي · {file} | clearance_asked |
@@ -279,11 +282,11 @@ for the file's particulars.
 | eBL switched to paper · {file} | حُوّل سند الشحن الإلكتروني إلى سند ورقي · {file} | bank |
 | eBL transferred · {file} | نُقل سند الشحن الإلكتروني · {file} | notice only |
 | Freight invoice needs correction · {file} | فاتورة الشحن بحاجة إلى تصحيح · {file} | correction |
+| Paper originals asked · {file} | طُلبت أصول ورقية · {file} | bank |
+| Paper originals asked of you · {file} | طُلبت منكم أصول ورقية · {file} | ebl |
 | New dates · {file} | مواعيد جديدة · {file} | update |
 | Original bill of lading handed in · {file} | سُلّم أصل بوليصة الشحن · {file} | update |
 | Original bills of lading received · {file} | استُلمت أصول بوليصة الشحن · {file} | update |
-| Paper originals asked · {file} | طُلبت أصول ورقية · {file} | bank |
-| Paper originals asked of you · {file} | طُلبت منكم أصول ورقية · {file} | ebl |
 | Road consignment note needs correction · {file} | سند النقل البري بحاجة إلى تصحيح · {file} | correction |
 | Road consignment note: an amended copy is asked · {file} | سند النقل البري: مطلوب نسخة معدّلة · {file} | correction |
 | Sea waybill needs correction · {file} | بوليصة بحرية غير قابلة للتداول بحاجة إلى تصحيح · {file} | correction, update |
@@ -300,10 +303,11 @@ for the file's particulars.
 |---|---|---|
 | {name} asks you to send its documents · {file} | تطلب منكم {name} إرسال مستنداتها · {file} | documents_asked |
 
-## To the importer (211)
+## To the importer (231)
 
 | English | Arabic | E-mail |
 |---|---|---|
+| {name} is active on {name} again · {file} | أُعيد تفعيل حساب {name} في {name} · {file} | update |
 | {name} ({name}): Refused · {file} | {name}: مرفوضة · {file} | decision |
 | {name} ({name}): Released · {file} | {name}: أُفرج عنها · {file} | update |
 | {name} ({name}): Released to the licensed warehouse · {file} | {name}: أُفرج عنها إلى المستودع المرخص · {file} | update |
@@ -358,6 +362,14 @@ for the file's particulars.
 | {name} honours {name}'s documents under the credit: settle EUR {n}{ref} · {file} | يسدّد {name} قيمة مستندات {name} بموجب الاعتماد: سوّوا EUR {n}{ref} · {file} | presented |
 | {name} honours {name}'s documents under the credit: settle USD {n}{ref} · {file} | يسدّد {name} قيمة مستندات {name} بموجب الاعتماد: سوّوا USD {n}{ref} · {file} | presented |
 | {name} honours {name}'s documents under the credit: settle USD {ref} · {file} | يسدّد {name} قيمة مستندات {name} بموجب الاعتماد: سوّوا USD {ref} · {file} | presented |
+| {name} honours {name}'s documents under the credit: sign its trust receipt for USD {n}{ref} · {file} | يسدّد {name} قيمة مستندات {name} بموجب الاعتماد: وقّعوا إيصال الأمانة بمبلغ USD {n}{ref} · {file} | presented |
+| {name} honours {name}'s documents under the credit: sign its trust receipt for EUR {n}{ref} · {file} | يسدّد {name} قيمة مستندات {name} بموجب الاعتماد: وقّعوا إيصال الأمانة بمبلغ EUR {n}{ref} · {file} | presented |
+| {name} honours {name}'s documents under the credit: sign its trust receipt for USD {ref} · {file} | يسدّد {name} قيمة مستندات {name} بموجب الاعتماد: وقّعوا إيصال الأمانة بمبلغ USD {ref} · {file} | presented |
+| {name} honours {name}' documents under the credit: sign its trust receipt for USD {n}{ref} · {file} | يسدّد {name} قيمة مستندات {name} بموجب الاعتماد: وقّعوا إيصال الأمانة بمبلغ USD {n}{ref} · {file} | presented |
+| {name} honours {name}' documents under the credit: sign its trust receipt for EUR {n}{ref} · {file} | يسدّد {name} قيمة مستندات {name} بموجب الاعتماد: وقّعوا إيصال الأمانة بمبلغ EUR {n}{ref} · {file} | presented |
+| {name} honours {name}' documents under the credit: sign its trust receipt for USD {ref} · {file} | يسدّد {name} قيمة مستندات {name} بموجب الاعتماد: وقّعوا إيصال الأمانة بمبلغ USD {ref} · {file} | presented |
+| {name} honours {name}'s documents under the credit: agree its Murabaha sale · {file} | يسدّد {name} قيمة مستندات {name} بموجب الاعتماد: وافقوا على بيع المرابحة · {file} | presented |
+| {name} honours {name}' documents under the credit: agree its Murabaha sale · {file} | يسدّد {name} قيمة مستندات {name} بموجب الاعتماد: وافقوا على بيع المرابحة · {file} | presented |
 | {name} is suspended on {name} · {file} | عُلّق {name} في {name} · {file} | update |
 | {name} keeps letter of credit {ref} · {file} | تبقي {name} الاعتماد {ref} · {file} | decision |
 | {name} named {name} to clear the shipment | سمّت {name} {name} لتخليص الشحنة | notice only |
@@ -368,6 +380,7 @@ for the file's particulars.
 | {name} received the originals · {file} | تسلّم {name} الأصول · {file} | update |
 | {name} refused the documents · {file} | رفض {name} المستندات · {file} | correction, presented |
 | {name} rejected amendment {n} · {file} | رفضت {name} التعديل {n} · {file} | update |
+| {name} released the documents to you · {file} | أفرج {name} عن المستندات إليكم · {file} | decision |
 | {name} released the documents to another party · {file} | أفرج {name} عن المستندات لطرف آخر · {file} | decision |
 | {name} replied · {file} | ردّت {name} · {file} | notice only |
 | {name} sends the documents for {name} · {file} | ترسل {name} المستندات عن {name} · {file} | notice only |
@@ -377,12 +390,12 @@ for the file's particulars.
 | {name} sold you the goods under Murabaha · {file} | باعكم {name} البضاعة مرابحةً · {file} | update |
 | {name} took up the documents on your waiver · {file} | قبل {name} المستندات بناءً على تنازلكم · {file} | presented |
 | {name} was removed from {name} · {file} | أُزيلت {name} من {name} · {file} | update |
+| {name}: accepted draft returned to the seller · {file} | {name}: أُعيدت الكمبيالة المقبولة إلى البائع · {file} | update |
+| {name}: accepted draft protested and returned to the seller · {file} | {name}: احتُجّ على الكمبيالة المقبولة وأُعيدت إلى البائع · {file} | update |
 | {name}: documents released to you · {file} | {name}: أُفرج عن المستندات إليكم · {file} | update |
 | {name}: documents returned to the presenter · {file} | {name}: أُعيدت المستندات إلى مقدّمها · {file} | update |
 | {name}: documents returned to the seller · {file} | {name}: أُعيدت المستندات إلى البائع · {file} | update |
 | {name}: draft protested, documents returned to the seller · {file} | {name}: احتُجّ على الكمبيالة وأُعيدت المستندات إلى البائع · {file} | update |
-| {name}: accepted draft returned to the seller · {file} | {name}: أُعيدت الكمبيالة المقبولة إلى البائع · {file} | update |
-| {name}: accepted draft protested and returned to the seller · {file} | {name}: احتُجّ على الكمبيالة المقبولة وأُعيدت إلى البائع · {file} | update |
 | {name}: draft accepted, documents released to you · {file} | {name}: قُبلت الكمبيالة وأُفرج عن المستندات إليكم · {file} | update |
 | {name}: draft not accepted by you · {file} | {name}: لم تقبل الكمبيالة · {file} | update |
 | {name}: draft not paid at maturity · {file} | {name}: لم تُسدَّد الكمبيالة في موعد استحقاقها · {file} | decision, update |
@@ -457,6 +470,7 @@ for the file's particulars.
 | Import ban on the goods: {name} circular {ref} · {file} | حظر الاستيراد على البضاعة: تعميم {name} {ref} · {file} | update |
 | Import permit needs correction · {file} | إذن الاستيراد بحاجة إلى تصحيح · {file} | correction |
 | Inspection certificate submitted · {file} | قُدّم شهادة الفحص · {file} | received |
+| Paper originals asked · {file} | طُلبت أصول ورقية · {file} | bank |
 | Insurance certificate needs correction · {file} | شهادة التأمين بحاجة إلى تصحيح · {file} | correction |
 | Insurance certificate submitted · {file} | قُدّم شهادة التأمين · {file} | received |
 | Invoice sent back to {name} · {file} | إعادة الفاتورة إلى {name} للتصحيح · {file} | notice only |
@@ -479,7 +493,6 @@ for the file's particulars.
 | Packing list needs correction · {file} | قائمة التعبئة بحاجة إلى تصحيح · {file} | correction, update |
 | Packing list sent back to {name} · {file} | إعادة قائمة التعبئة إلى {name} للتصحيح · {file} | notice only |
 | Packing list submitted · {file} | قُدّم قائمة التعبئة · {file} | received |
-| Paper originals asked · {file} | طُلبت أصول ورقية · {file} | bank |
 | Permitted to circulate · {file} | صُرّح بتداولها · {file} | update |
 | Physical examination · {file} | المعاينة · {file} | decision |
 | Phytosanitary certificate needs correction · {file} | شهادة الصحة النباتية بحاجة إلى تصحيح · {file} | correction, update |
@@ -517,6 +530,14 @@ for the file's particulars.
 | Weight certificate added · {file} | أُضيف شهادة الوزن · {file} | received |
 | Weight certificate submitted · {file} | قُدّم شهادة الوزن · {file} | received |
 | You hold the eBL · {file} | لديكم البوليصة الإلكترونية · {file} | bank, ebl |
+| {name} pays for {name}'s documents: sign its trust receipt for USD {n}{ref} · {file} | يدفع {name} قيمة مستندات {name}: وقّعوا إيصال الأمانة بمبلغ USD {n}{ref} · {file} | presented |
+| {name} pays for {name}'s documents: sign its trust receipt for EUR {n}{ref} · {file} | يدفع {name} قيمة مستندات {name}: وقّعوا إيصال الأمانة بمبلغ EUR {n}{ref} · {file} | presented |
+| {name} pays for {name}'s documents: sign its trust receipt for USD {ref} · {file} | يدفع {name} قيمة مستندات {name}: وقّعوا إيصال الأمانة بمبلغ USD {ref} · {file} | presented |
+| {name} pays for {name}' documents: sign its trust receipt for USD {n}{ref} · {file} | يدفع {name} قيمة مستندات {name}: وقّعوا إيصال الأمانة بمبلغ USD {n}{ref} · {file} | presented |
+| {name} pays for {name}' documents: sign its trust receipt for EUR {n}{ref} · {file} | يدفع {name} قيمة مستندات {name}: وقّعوا إيصال الأمانة بمبلغ EUR {n}{ref} · {file} | presented |
+| {name} pays for {name}' documents: sign its trust receipt for USD {ref} · {file} | يدفع {name} قيمة مستندات {name}: وقّعوا إيصال الأمانة بمبلغ USD {ref} · {file} | presented |
+| {name} buys the goods on {name}'s documents: agree its Murabaha sale · {file} | يشتري {name} البضاعة بمستندات {name}: وافقوا على بيع المرابحة · {file} | presented |
+| {name} buys the goods on {name}' documents: agree its Murabaha sale · {file} | يشتري {name} البضاعة بمستندات {name}: وافقوا على بيع المرابحة · {file} | presented |
 
 ## To the importer's bank (48)
 
@@ -565,16 +586,17 @@ for the file's particulars.
 | Documents presented for collection · {file} | مستندات مقدّمة للتحصيل · {file} | bank_act |
 | Documents presented under the letter of credit · {file} | مستندات مقدّمة بموجب الاعتماد المستندي · {file} | bank_act |
 | eBL switched to paper · {file} | حُوّل سند الشحن الإلكتروني إلى سند ورقي · {file} | bank |
+| Paper originals asked · {file} | طُلبت أصول ورقية · {file} | bank |
 | No instruction on the unpaid documents · {file} | لا تعليمات على المستندات غير المسددة · {file} | bank_act |
 | Original bill of lading handed in · {file} | سُلّم أصل بوليصة الشحن · {file} | update |
-| Paper originals asked · {file} | طُلبت أصول ورقية · {file} | bank |
 | The accepted draft fell due on {date} · {file} | استحقت الكمبيالة المقبولة في {date} · {file} | bank_act |
 | You hold the eBL · {file} | لديكم البوليصة الإلكترونية · {file} | bank, ebl |
 
-## To the line (13)
+## To the line (14)
 
 | English | Arabic | E-mail |
 |---|---|---|
+| {name} declined to clear shipment {file} | اعتذر {name} عن تخليص الشحنة {file} | update |
 | {name} sent the original bills of lading back · {file} | أعادت {name} أصول بوليصة الشحن · {file} | update |
 | Amendment asked on bill of lading {ref} | طُلب تعديل البوليصة {ref} | notice only |
 | Amendment asked on bill of lading {ref} · {file} | طُلب تعديل البوليصة {ref} · {file} | bill_of_lading |
@@ -589,10 +611,11 @@ for the file's particulars.
 | The goods changed: revise the draft bill of lading · {file} | تغيّرت البضاعة: عدّلوا مسودة بوليصة الشحن · {file} | bill_of_lading |
 | The goods changed: revise the draft sea waybill · {file} | تغيّرت البضاعة: عدّلوا مسودة البوليصة البحرية غير القابلة للتداول · {file} | bill_of_lading |
 
-## To the supplier (117)
+## To the supplier (129)
 
 | English | Arabic | E-mail |
 |---|---|---|
+| {name} declined to clear shipment {file} | اعتذر {name} عن تخليص الشحنة {file} | update |
 | {n} overdue on {file} | {n} متأخر في {file} | reminder |
 | {name} agreed to handle the collection · {file} | قبل {name} التحصيل · {file} | update |
 | {name} asks for the amended commercial invoice | {name} تطلب نسخة معدّلة من الفاتورة التجارية | notice only |
@@ -619,8 +642,16 @@ for the file's particulars.
 | {name} needs {n} documents · {file} | {name} تطلب مستندين · {file} | documents_asked |
 | {name} needs {n} documents, under letter of credit {ref} | {name} تطلب {n} مستندات، بموجب الاعتماد {ref} | notice only |
 | {name} needs {n} documents, under letter of credit {ref} · {file} | {name} تطلب {n} مستندات، بموجب الاعتماد {ref} · {file} | documents_asked |
-| {name} needs {n} documents; the credit {ref} calls for {n} of them | {name} تطلب {n} مستندات؛ يطلب الاعتماد {ref} {n} منها | notice only |
-| {name} needs {n} documents; the credit {ref} calls for {n} of them · {file} | {name} تطلب {n} مستندات؛ يطلب الاعتماد {ref} {n} منها · {file} | documents_asked |
+| {name} needs {n} document, under letter of credit {ref} | {name} تطلب مستنداً واحداً، بموجب الاعتماد {ref} | notice only |
+| {name} needs {n} document, under letter of credit {ref} · {file} | {name} تطلب مستنداً واحداً، بموجب الاعتماد {ref} · {file} | documents_asked |
+| {name} needs {n} document, called for by letter of credit {ref} | {name} تطلب مستنداً واحداً، يطلبها الاعتماد {ref} | notice only |
+| {name} needs {n} document, {n} of them called for by letter of credit {ref} | {name} تطلب مستنداً واحداً، يطلب الاعتماد {ref} {n} منها | notice only |
+| {name} needs {n} document, called for by letter of credit {ref} · {file} | {name} تطلب مستنداً واحداً، يطلبها الاعتماد {ref} · {file} | documents_asked |
+| {name} needs {n} document, {n} of them called for by letter of credit {ref} · {file} | {name} تطلب مستنداً واحداً، يطلب الاعتماد {ref} {n} منها · {file} | documents_asked |
+| {name} needs {n} documents, called for by letter of credit {ref} | {name} تطلب {n} مستندات، يطلبها الاعتماد {ref} | notice only |
+| {name} needs {n} documents, {n} of them called for by letter of credit {ref} | {name} تطلب {n} مستندات، يطلب الاعتماد {ref} {n} منها | notice only |
+| {name} needs {n} documents, called for by letter of credit {ref} · {file} | {name} تطلب {n} مستندات، يطلبها الاعتماد {ref} · {file} | documents_asked |
+| {name} needs {n} documents, {n} of them called for by letter of credit {ref} · {file} | {name} تطلب {n} مستندات، يطلب الاعتماد {ref} {n} منها · {file} | documents_asked |
 | {name} needs your commercial invoice | {name} تطلب فاتورتكم التجارية | documents_asked |
 | {name} needs your commercial invoice · {file} | {name} تطلب فاتورتكم التجارية · {file} | documents_asked |
 | {name} needs your proforma invoice | {name} تطلب فاتورتكم المبدئية | notice only |
@@ -641,14 +672,14 @@ for the file's particulars.
 | {name} waives the discrepancies · {file} | تتنازل {name} عن أوجه عدم المطابقة · {file} | bank_act, decision |
 | {name} was removed from {name} · {file} | أُزيلت {name} من {name} · {file} | update |
 | {name} withdrew its change to the order · {file} | سحبت {name} التغيير في طلبها · {file} | update |
+| {name}: accepted draft returned to you · {file} | {name}: أُعيدت الكمبيالة المقبولة إليكم · {file} | update |
+| {name}: accepted draft protested and returned to you · {file} | {name}: احتُجّ على الكمبيالة المقبولة وأُعيدت إليكم · {file} | update |
 | {name}: complying presentation, honoured · {file} | {name}: تقديم مطابق، يُسدَّد · {file} | update |
 | {name}: documents not as listed · {file} | {name}: مستندات لم ترد كما في القائمة · {file} | correction |
 | {name}: documents released to the importer · {file} | {name}: أُفرج عن المستندات للمستورد · {file} | update |
 | {name}: documents returned to the presenter · {file} | {name}: أُعيدت المستندات إلى مقدّمها · {file} | update |
 | {name}: documents returned to you · {file} | {name}: أُعيدت المستندات إليكم · {file} | update |
 | {name}: draft protested, documents returned to you · {file} | {name}: احتُجّ على الكمبيالة وأُعيدت المستندات إليكم · {file} | update |
-| {name}: accepted draft returned to you · {file} | {name}: أُعيدت الكمبيالة المقبولة إليكم · {file} | update |
-| {name}: accepted draft protested and returned to you · {file} | {name}: احتُجّ على الكمبيالة المقبولة وأُعيدت إليكم · {file} | update |
 | {name}: draft accepted, documents released to the importer · {file} | {name}: قُبلت الكمبيالة وأُفرج عن المستندات للمستورد · {file} | update |
 | {name}: draft not accepted by the importer · {file} | {name}: لم يقبل المستورد الكمبيالة · {file} | decision |
 | {name}: draft not paid at maturity · {file} | {name}: لم تُسدَّد الكمبيالة في موعد استحقاقها · {file} | decision, update |
@@ -659,7 +690,7 @@ for the file's particulars.
 | {name}: presented to the importer for acceptance · {file} | {name}: قُدّمت إلى المستورد للقبول · {file} | update |
 | {name}: presented to the importer for payment · {file} | {name}: قُدّمت إلى المستورد للسداد · {file} | update |
 | {name}: proceeds remitted to you · {file} | {name}: حُوّلت الحصيلة إليكم · {file} | update |
-| {name}: released to another party on your instruction · {file} | {name}: أُفرج عنها لطرف آخر بتعليماتكم · {file} | update |
+| {name}: released on your instruction · {file} | {name}: أُفرج عنها بتعليماتكم · {file} | update |
 | {name}'s bank: {name} · {file} | بنك {name}: {name} · {file} | update |
 | Also needed: Certificate of origin · {file} | مطلوب أيضاً: شهادة المنشأ · {file} | documents_asked |
 | Also needed: Health certificate · {file} | مطلوب أيضاً: الشهادة الصحية · {file} | documents_asked |
@@ -712,6 +743,7 @@ for the file's particulars.
 | Road consignment note needs correction · {file} | سند النقل البري بحاجة إلى تصحيح · {file} | correction |
 | Your company is verified on {name} · {file} | وُثّقت شركتكم في {name} · {file} | verification |
 | Your documents are presented to {name} · {file} | قُدّمت مستنداتكم إلى {name} · {file} | update |
+| Your acceptance of the order is now firm · {file} | أصبح قبولكم للطلب نهائياً · {file} | update |
 
 ## To the supplier's agent (1)
 

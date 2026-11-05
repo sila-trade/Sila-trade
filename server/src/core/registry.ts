@@ -400,7 +400,8 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
     const r = a[1] as { person?: string };
     return { orgs: [a[0] as string], verificationsOf: [a[0] as string], papersOf: [a[0] as string], twinsOf: [a[0] as string], people: r.person ? [r.person] : [], filesWhere: [{ where: "$1 = any(parties)", params: [a[0]] }] };
   }, { system: true }),
-  suspendOrg: spec(t(id, text(500).nullable()), (a) => ({ orgs: [a[0] as string] }), { ws: ["admin"] }),
+  // (with its files not cancelled: the importer and the broker on each are told)
+  suspendOrg: spec(t(id, text(500).nullable()), (a) => ({ orgs: [a[0] as string], filesWhere: [{ where: "parties @> $1::text[] and not cancelled", params: [[a[0] as string]] }] }), { ws: ["admin"] }),
   // the company, its appointments, and every open file it is on (its own are cancelled, the others' parties told)
   removeOrg: spec(t(id, text(500)), (a) => ({ orgs: [a[0] as string], mandatesOf: [a[0] as string], filesWhere: [{ where: "($1 = any(parties) or awaiting_broker = $1) and not cancelled", params: [a[0]] }] }), { ws: ["admin"] }),
   // ---- due diligence on every party (docs/adr/0021): what the automatic checks found, and the reviewer's call on it

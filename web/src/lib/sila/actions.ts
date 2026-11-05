@@ -3023,6 +3023,8 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
     const keys = s.checklist.filter((i) => i.owner === to && isOpen(i) && !heldBack(st, s, i)).map((i) => i.key);
     if (!keys.length) return;
     requestOf(st, s, to, a.org, keys);
+    // a supplier named in place of another reads the order first, as the first one did: its documents follow its acceptance
+    if (to === s.exporter && orderAwaited(s)) { orderSent(st, s); return; }
     notify(st, wsOf(st, to), to, b(`${orgName(st, a.org).en} needs ${keys.length} document${keys.length > 1 ? "s" : ""}`, `${orgName(st, a.org).ar} تطلب ${arDocsOf(keys.length, true)}`), b(`${s.id} · ${s.goods.en}`, `${s.id} · ${s.goods.ar}`), fileHref(wsOf(st, to), s.id), { mail: "documents_asked" });
   };
   const codes = c.codes?.map((x) => x.replace(/\D/g, ""));
@@ -3140,6 +3142,13 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
     // its own; what the removed one sent stays in the file's record)
     if (gone(s.exporter)) for (const i of s.checklist) if (i.owner === s.exporter && i.doc) { delete i.doc; i.state = "to_submit"; delete i.returnedBy; delete i.returnedAt; }
     swap(s.exporter, c.exporter);
+    // the goods ship from where the supplier is unless the file says otherwise: one in another country, named before a
+    // loading place or a transport document is in, takes where they ship from with it
+    const oldAt = st.orgs[s.exporter]?.country, newAt = st.orgs[c.exporter]?.country;
+    if (oldAt && newAt && oldAt !== newAt && (s.origin.from ?? s.origin.country) === oldAt && !s.origin.place && !s.checklist.some((i) => CARRIAGE_TYPES.includes(i.type) && !!i.doc)) {
+      const { from: _was, freeZone: _fz, ...rest } = s.origin;
+      s.origin = { ...rest, ...(newAt !== s.origin.country ? { from: newAt } : {}) };
+    }
     s.exporter = c.exporter; ask(c.exporter); changed.push(b("supplier", "المورد"));
   }
   if (c.forwarder !== undefined && (c.forwarder ?? undefined) !== s.forwarder && (!s.forwarder || untouched(s, s.forwarder))) {
@@ -5339,8 +5348,13 @@ function brokerOff(st: State, importer: string, broker: string) {
 /** Add a supplier who is not on Sila yet: they get a request link by e-mail and submit inside Sila. */
 export function inviteOrg(st: State, a: Actor, name: string, country: string, email: string, profile: "exporter" | "forwarder" | null = "exporter"): string {
   // the same company, by its e-mail, is invited once: its later files go to the same record
-  const known = Object.values(st.orgs).find((o) => o.email.trim().toLowerCase() === email.trim().toLowerCase() && o.kind === "trading" && (o.profile ?? null) === profile && !o.removed);
+  const e = email.trim().toLowerCase(), same = (o?: Org) => !!o && o.kind === "trading" && (o.profile ?? null) === profile && !o.removed;
+  const known = Object.values(st.orgs).find((o) => o.email.trim().toLowerCase() === e && same(o));
   if (known) return known.id;
+  // an address someone works at a company on Sila under (a colleague named for a file) names that company: its people
+  // work the file from their account, and no second record is made for it
+  const at = Object.values(st.people).find((p) => !p.left && p.email?.trim().toLowerCase() === e && same(st.orgs[p.org]) && st.orgs[p.org].member);
+  if (at) return at.org;
   const id = newOrgId();
   {
     st.orgs[id] = { id, kind: "trading", ...(profile ? { profile } : {}), name: { en: name, ar: name }, short: { en: name, ar: name }, country, city: { en: "", ar: "" }, verified: "unverified", member: false, email, ids: {},
@@ -7600,6 +7614,12 @@ export function suspendOrg(st: State, a: Actor, id: string, reason: string | nul
   need(reason === null || reason.trim(), "no_reason", "Say why the company is suspended", "اذكر سبب تعليق الشركة");
   o.suspended = reason ? { at: now(), reason: reason.trim() } : undefined;
   notify(st, wsOf(st, id), id, reason ? b("Your company's account is suspended", "عُلّق حساب شركتكم") : b("Your company's account is active again", "أُعيد تفعيل حساب شركتكم"), reason ? { en: reason.trim(), ar: reason.trim() } : b("You can work in Sila again.", "يمكنكم العمل في صلة مجدداً."), wsOf(st, id) === "broker" ? "/broker/" : "/trade/", { mail: "account" });
+  // the importer and its broker on each of its files not yet declared hear it: they decide what the file does meanwhile
+  for (const f of st.shipments.filter((x) => !isClosed(x) && partiesOf(x).includes(id)))
+    for (const to of [...new Set([f.importer, f.broker])].filter((x): x is string => !!x && x !== id && !!st.orgs[x]))
+      notify(st, wsOf(st, to), to, reason ? b(`${o.short.en} is suspended on Sila · ${f.id}`, `عُلّق حساب ${o.short.ar} في صلة · ${f.id}`) : b(`${o.short.en} is active on Sila again · ${f.id}`, `أُعيد تفعيل حساب ${o.short.ar} في صلة · ${f.id}`),
+        reason ? b(`${reason.trim().replace(/[.\s]+$/, "")}. It can't act on this file until Sila reinstates it.`, `${reason.trim().replace(/[.\s]+$/, "")}. لا يمكنه العمل في هذا الملف حتى تعيد صلة تفعيله.`) : b("It can act on this file again.", "يمكنه العمل في هذا الملف مجدداً."),
+        fileHref(wsOf(st, to), f.id), { mail: "update" });
   audit(st, a, "admin", b(`${reason ? "Suspended" : "Reinstated"} ${o.short.en}${reason ? `: ${reason.trim()}` : ""}`, `${reason ? "علّق" : "أعاد تفعيل"} ${o.short.ar}${reason ? `: ${reason.trim()}` : ""}`));
 }
 

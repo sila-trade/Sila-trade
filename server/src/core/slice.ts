@@ -270,7 +270,8 @@ export class Slice {
       await this.rows("notices", "exists (select 1 from unnest($1::text[]) f(id) where data->>'href' like '%id=' || f.id || '%' or data->'title'->>'en' like '%' || f.id || '%' or data->'body'->>'en' like '%' || f.id || '%')", [ids]);
     }
     if (need.orgEmail) {
-      const found = await this.rows("orgs", "kind = 'trading' and lower(email) = lower($1)", [need.orgEmail]);
+      // the company at that address, or the one someone working there has it as their own (a colleague named for a file)
+      const found = await this.rows("orgs", "kind = 'trading' and (lower(email) = lower($1) or id in (select org from people where lower(email) = lower($1) and not \"left\"))", [need.orgEmail]);
       await this.orgs(found.map((r) => r.id));
     }
     const docRows = [
