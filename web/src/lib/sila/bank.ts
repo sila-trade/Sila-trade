@@ -598,12 +598,25 @@ export function instructionWhat(st: Pick<State, "docs">, s: Pick<Shipment, "bank
 }
 /** The day after which, without the seller's instruction, the bank may return the documents. */
 export const returnFreeFrom = (set: Pick<BankSet, "acts">) => { const a = unpaidAdvice(set); return a ? addDays(a.at, UNPAID_WAIT_DAYS) : undefined; };
-export const actName = (s: Pick<Shipment, "payment" | "collection">, k: BankActKind, acts?: { kind: BankActKind }[]): Bi =>
+export const actName = (s: Pick<Shipment, "payment" | "collection">, k: BankActKind, acts?: { kind: BankActKind; protested?: true }[],
+  // (returned protested: as recorded, or, before it is, as the seller called for it: protestOnReturn)
+  protest = !!acts?.some((x) => x.kind === "returned" && x.protested)): Bi =>
   // honoured after a refusal: on the applicant's waiver, which the bank accepted (UCP 600 Art. 16 (b))
   k === "complying" && s.payment === "lc" && acts?.some((x) => x.kind === "discrepant") ? b("Honoured on the applicant's waiver", "سُدّدت بناءً على تنازل طالب الاعتماد")
     // unpaid at maturity, what goes back is the accepted draft: the documents went to the drawee on its acceptance (URC 522 Art. 7)
-    : k === "returned" && acts?.some((x) => x.kind === "dishonoured") ? b("Accepted draft returned to the seller", "أُعيدت الكمبيالة المقبولة إلى البائع")
+    : k === "returned" && acts?.some((x) => x.kind === "dishonoured") ? protest ? b("Accepted draft protested and returned to the seller", "احتُجّ على الكمبيالة المقبولة وأُعيدت إلى البائع") : b("Accepted draft returned to the seller", "أُعيدت الكمبيالة المقبولة إلى البائع")
+    // (the draft protested as the seller instructed, then the documents returned: URC 522 Art. 24)
+    : k === "returned" && protest && s.payment === "cad" ? b("Draft protested, documents returned to the seller", "احتُجّ على الكمبيالة وأُعيدت المستندات إلى البائع")
     : (s.payment === "cad" ? (s.collection === "da" ? BANK_ACT[k].da : undefined) ?? BANK_ACT[k].cad : BANK_ACT[k].lc) ?? BANK_ACT[k].name;
+
+/** What the seller calls for once its documents go unpaid (or the draft unaccepted), or its accepted draft unpaid at
+ * maturity: its instruction to the bank since, else its collection instruction's (URC 522 Art. 24, 26). */
+export function unpaidCalls(s: { collectionTerms?: Shipment["collectionTerms"] }, set: Pick<BankSet, "acts" | "instruction">) {
+  return unpaidInstruction(set)?.kind ?? (set.acts?.some((x) => x.kind === "dishonoured") && s.collectionTerms?.protest ? "protest" : s.collectionTerms?.onUnpaid);
+}
+/** A collection's documents (or accepted draft) returned where the seller called for the draft to be protested first. */
+export const protestOnReturn = (s: Pick<Shipment, "payment"> & { collectionTerms?: Shipment["collectionTerms"] }, set: Pick<BankSet, "acts" | "instruction">) =>
+  s.payment === "cad" && unpaidCalls(s, set) === "protest";
 
 /**
  * What the bank a set was presented to may record next. A credit's documents are examined: honoured and released, or

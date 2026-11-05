@@ -380,7 +380,9 @@ for the file's particulars.
 | {name}: documents released to you · {file} | {name}: أُفرج عن المستندات إليكم · {file} | update |
 | {name}: documents returned to the presenter · {file} | {name}: أُعيدت المستندات إلى مقدّمها · {file} | update |
 | {name}: documents returned to the seller · {file} | {name}: أُعيدت المستندات إلى البائع · {file} | update |
+| {name}: draft protested, documents returned to the seller · {file} | {name}: احتُجّ على الكمبيالة وأُعيدت المستندات إلى البائع · {file} | update |
 | {name}: accepted draft returned to the seller · {file} | {name}: أُعيدت الكمبيالة المقبولة إلى البائع · {file} | update |
+| {name}: accepted draft protested and returned to the seller · {file} | {name}: احتُجّ على الكمبيالة المقبولة وأُعيدت إلى البائع · {file} | update |
 | {name}: draft accepted, documents released to you · {file} | {name}: قُبلت الكمبيالة وأُفرج عن المستندات إليكم · {file} | update |
 | {name}: draft not accepted by you · {file} | {name}: لم تقبل الكمبيالة · {file} | update |
 | {name}: draft not paid at maturity · {file} | {name}: لم تُسدَّد الكمبيالة في موعد استحقاقها · {file} | decision, update |
@@ -644,7 +646,9 @@ for the file's particulars.
 | {name}: documents released to the importer · {file} | {name}: أُفرج عن المستندات للمستورد · {file} | update |
 | {name}: documents returned to the presenter · {file} | {name}: أُعيدت المستندات إلى مقدّمها · {file} | update |
 | {name}: documents returned to you · {file} | {name}: أُعيدت المستندات إليكم · {file} | update |
+| {name}: draft protested, documents returned to you · {file} | {name}: احتُجّ على الكمبيالة وأُعيدت المستندات إليكم · {file} | update |
 | {name}: accepted draft returned to you · {file} | {name}: أُعيدت الكمبيالة المقبولة إليكم · {file} | update |
+| {name}: accepted draft protested and returned to you · {file} | {name}: احتُجّ على الكمبيالة المقبولة وأُعيدت إليكم · {file} | update |
 | {name}: draft accepted, documents released to the importer · {file} | {name}: قُبلت الكمبيالة وأُفرج عن المستندات للمستورد · {file} | update |
 | {name}: draft not accepted by the importer · {file} | {name}: لم يقبل المستورد الكمبيالة · {file} | decision |
 | {name}: draft not paid at maturity · {file} | {name}: لم تُسدَّد الكمبيالة في موعد استحقاقها · {file} | decision, update |

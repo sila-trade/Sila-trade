@@ -2089,8 +2089,28 @@
    ]
   },
   {
+   "en": "{name}: accepted draft protested and returned to the seller · {file}",
+   "ar": "{name}: احتُجّ على الكمبيالة المقبولة وأُعيدت إلى البائع · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
    "en": "{name}: accepted draft returned to you · {file}",
    "ar": "{name}: أُعيدت الكمبيالة المقبولة إليكم · {file}",
+   "to": [
+    "supplier"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "{name}: accepted draft protested and returned to you · {file}",
+   "ar": "{name}: احتُجّ على الكمبيالة المقبولة وأُعيدت إليكم · {file}",
    "to": [
     "supplier"
    ],
@@ -2171,8 +2191,28 @@
    ]
   },
   {
+   "en": "{name}: draft protested, documents returned to the seller · {file}",
+   "ar": "{name}: احتُجّ على الكمبيالة وأُعيدت المستندات إلى البائع · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
    "en": "{name}: documents returned to you · {file}",
    "ar": "{name}: أُعيدت المستندات إليكم · {file}",
+   "to": [
+    "supplier"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "{name}: draft protested, documents returned to you · {file}",
+   "ar": "{name}: احتُجّ على الكمبيالة وأُعيدت المستندات إليكم · {file}",
    "to": [
     "supplier"
    ],

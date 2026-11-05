@@ -1405,6 +1405,8 @@ export type BankAct = {
   disposal?: Disposal;
   /** a draft accepted: the day it falls due */
   maturity?: string;
+  /** returned under a collection: the draft protested first, as the seller called for (URC 522 Art. 24) */
+  protested?: true;
 };
 
 /**

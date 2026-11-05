@@ -5,7 +5,7 @@ import { Fragment, useState } from "react";
 import { Check, Circle, FileStack, FileText, FileUp, Landmark, PackageCheck, Printer, Send } from "lucide-react";
 import { fmtDate, kwDay } from "@/lib/format";
 import { clock } from "@/lib/sila/env";
-import { financedBy, actName, actTo, adviceTotal, payByOf, awaitingOriginals, requestName, answersCall, bankCalls, DISPOSAL, dueFrom, examineBy, importerAsk, instructionWhat, maturityOf, bankOpen, nextActs, presentBy, SHORT, shortDue, shortList, shortOwed, tenorText, unpaidAdvice, unpaidInstruction, eucp } from "@/lib/sila/bank";
+import { financedBy, actName, actTo, protestOnReturn, adviceTotal, payByOf, awaitingOriginals, requestName, answersCall, bankCalls, DISPOSAL, dueFrom, examineBy, importerAsk, instructionWhat, maturityOf, bankOpen, nextActs, presentBy, SHORT, shortDue, shortList, shortOwed, tenorText, unpaidAdvice, unpaidInstruction, eucp } from "@/lib/sila/bank";
 import { docAs, docOn } from "@/lib/sila/catalog";
 import { collectingOf, docOf, isOpen, orderBill } from "@/lib/sila/engine";
 import { certsToBank } from "@/lib/sila/originals";
@@ -405,14 +405,15 @@ const INSTRUCTION: Record<CollectionInstruction, { en: string; ar: string }> = {
 function TermsLine({ s, bare }: { s: Shipment; bare?: boolean }) {
   const { L } = useT();
   const tx = useTx();
-  const k = s.collectionTerms!;
+  const k = s.collectionTerms!, da = s.collection === "da";
   // (bare: under its own heading, which names it already)
   const say = (x: string) => (bare ? `${x.charAt(0).toUpperCase()}${x.slice(1)}` : x);
   return (
     <p className="border-t border-line px-5 py-3 text-[13px]">{!bare && <span className="font-medium">{tx("Collection instruction", "تعليمات التحصيل")}: </span>}
       {/* (one short sentence each; protest only where there is a draft to protest) */}
-      {tx(say(`proceeds to ${k.account}${k.remitting ? `, ${k.remitting}` : ""}. Charges for the ${k.charges === "drawee" ? "importer" : "seller"}. If unpaid, ${lowerFirst(INSTRUCTION[k.onUnpaid].en)}.${k.tenor ? ` Draft at ${L(tenorText(k.tenor))}.` : ""}${k.tenor || k.protest ? k.protest ? " The draft is protested if unpaid." : " No protest." : ""}`),
-        `الحصيلة إلى ${k.account}${k.remitting ? `، ${k.remitting}` : ""}. الرسوم على ${k.charges === "drawee" ? "المستورد" : "البائع"}. وعند عدم السداد ${INSTRUCTION[k.onUnpaid].ar}.${k.tenor ? ` الكمبيالة لأجل ${L(tenorText(k.tenor))}.` : ""}${k.tenor || k.protest ? k.protest ? " ويُحتجّ على الكمبيالة عند عدم سدادها." : " دون احتجاج." : ""}`)}
+      {/* (under D/P the protest is what the bank does if unpaid; under D/A, if the draft isn't accepted, and apart, at maturity) */}
+      {tx(say(`proceeds to ${k.account}${k.remitting ? `, ${k.remitting}` : ""}. Charges for the ${k.charges === "drawee" ? "importer" : "seller"}. If ${da ? "the draft isn't accepted" : "unpaid"}, ${lowerFirst(INSTRUCTION[k.onUnpaid].en)}.${k.tenor ? ` Draft at ${L(tenorText(k.tenor))}.` : ""}${da ? k.protest ? " The draft is protested if unpaid at maturity." : " No protest at maturity." : ""}`),
+        `الحصيلة إلى ${k.account}${k.remitting ? `، ${k.remitting}` : ""}. الرسوم على ${k.charges === "drawee" ? "المستورد" : "البائع"}. و${da ? "إن لم تُقبل الكمبيالة" : "عند عدم السداد"} ${INSTRUCTION[k.onUnpaid].ar}.${k.tenor ? ` الكمبيالة لأجل ${L(tenorText(k.tenor))}.` : ""}${da ? k.protest ? " ويُحتجّ على الكمبيالة إن لم تُسدَّد عند استحقاقها." : " دون احتجاج عند الاستحقاق." : ""}`)}
       {/* (the seller's other instructions, as it wrote them) */}
       {k.other && <span className="mt-1 block"><span className="font-medium">{tx("Other instructions", "تعليمات أخرى")}: </span><bdi className="whitespace-pre-line">{k.other}</bdi></span>}
     </p>
@@ -537,7 +538,8 @@ export function CollectionTerms({ s, me }: { s: Shipment; me: Me }) {
             <div className="w-64"><label htmlFor="ct-bank" className={label}>{tx("Your bank (optional)", "بنككم (اختياري)")}</label><input id="ct-bank" value={remitting} onChange={(e) => setRemitting(e.target.value)} maxLength={120} className={field} /></div>
           </div>
           <div><div className={label}>{tx("Collection charges", "رسوم التحصيل")}</div><div className="flex flex-wrap gap-2">{opt(charges === "drawer", () => setCharges("drawer"), tx("Ours", "علينا"))}{opt(charges === "drawee", () => setCharges("drawee"), tx("The importer's", "على المستورد"))}</div></div>
-          {draft && <div><div className={label}>{tx("Protest the draft if it isn't paid", "الاحتجاج على الكمبيالة إن لم تُسدَّد")}</div><div className="flex flex-wrap gap-2">{opt(!protest, () => setProtest(false), tx("No", "لا"))}{opt(protest, () => setProtest(true), tx("Yes", "نعم"))}</div></div>}
+          {/* (under D/P, protest is among what the bank does if unpaid, below; under D/A, apart, at maturity) */}
+          {da && <div><div className={label}>{tx("Protest the draft if it isn't paid at maturity", "الاحتجاج على الكمبيالة إن لم تُسدَّد عند استحقاقها")}</div><div className="flex flex-wrap gap-2">{opt(!protest, () => setProtest(false), tx("No", "لا"))}{opt(protest, () => setProtest(true), tx("Yes", "نعم"))}</div></div>}
           <div><div className={label}>{tx(`If ${da ? "the draft isn't accepted" : "it isn't paid"}`, `إن لم ${da ? "تُقبل الكمبيالة" : "تُسدَّد"}`)}</div><div className="flex flex-wrap gap-2">{(draft ? ["hold", "return", "protest"] as const : ["hold", "return"] as const).map((x) => <Fragment key={x}>{opt(onUnpaid === x, () => setOnUnpaid(x), L(INSTRUCTION[x]))}</Fragment>)}</div></div>
           {da && <div className="flex flex-wrap items-end gap-3">
             <div className="w-28"><label htmlFor="ct-days" className={label}>{tx("Tenor, days", "الأجل بالأيام")}</label><input id="ct-days" type="number" min={1} max={360} value={days} onChange={(e) => setDays(e.target.value)} className={field} /></div>
@@ -556,13 +558,13 @@ export function CollectionTerms({ s, me }: { s: Shipment; me: Me }) {
             fields={[
               { label: tx("Proceeds to", "الحصيلة إلى"), value: `${account.trim()}${remitting.trim() ? `, ${remitting.trim()}` : ""}`, mono: true },
               { label: tx("Collection charges", "رسوم التحصيل"), value: charges === "drawer" ? tx("Ours", "علينا") : tx("The importer's", "على المستورد") },
-              ...(draft ? [{ label: tx("Protest", "الاحتجاج"), value: protest ? tx("Yes", "نعم") : tx("No", "لا") }] : []),
+              ...(da ? [{ label: tx("Protest at maturity", "الاحتجاج عند الاستحقاق"), value: protest ? tx("Yes", "نعم") : tx("No", "لا") }] : []),
               { label: da ? tx("If not accepted", "عند عدم القبول") : tx("If unpaid", "عند عدم السداد"), value: L(INSTRUCTION[onUnpaid]) },
               ...(da ? [{ label: tx("Tenor", "الأجل"), value: L(tenorText({ days: Math.round(Number(days)), from })) }] : []),
               ...(other.trim() ? [{ label: tx("Other instructions", "تعليمات أخرى"), value: other.trim() }] : []),
             ]}
             confirmLabel={tx("Sign and send", "وقّعوا وأرسلوا")}
-            onSigned={() => { setCollectionTerms(me.actor, s.id, { account, remitting, charges, protest, onUnpaid, ...(da ? { tenor: { days: Math.round(Number(days)), from } } : {}), ...(other.trim() ? { other: other.trim() } : {}) }); setSigning(false); setEditing(false); }} />
+            onSigned={() => { setCollectionTerms(me.actor, s.id, { account, remitting, charges, protest: da ? protest : onUnpaid === "protest", onUnpaid, ...(da ? { tenor: { days: Math.round(Number(days)), from } } : {}), ...(other.trim() ? { other: other.trim() } : {}) }); setSigning(false); setEditing(false); }} />
         </div>
       ) : <TermsLine s={s} bare />}
     </Card>
@@ -658,6 +660,8 @@ function RecordAct({ s, me, set, acts, bare, initial }: { s: Shipment; me: Me; s
   const [disposal, setDisposal] = useState<Disposal | null>(null);
   const chosen = kind && acts.includes(kind) ? kind : choose ? undefined : acts[0], pick = chosen ?? acts[0];
   const ins = unpaidInstruction(set);
+  // (a collection's documents returned where the seller called for the draft to be protested: the bank signs to both)
+  const nameOf = (k: BankActKind) => actName(s, k, set.acts, k === "returned" && protestOnReturn(s, set));
   const ok = !!chosen && (pick !== "discrepant" || (!!note.trim() && !!disposal)) && (pick !== "accepted" || !!maturity);
   const said = note.trim();
   // the last day to examine the presentation (UCP 600 Art. 14 b): before the bank's first decision on it
@@ -676,7 +680,7 @@ function RecordAct({ s, me, set, acts, bare, initial }: { s: Shipment; me: Me; s
       <div className={cx(bare ? "" : "mt-2", "space-y-1.5", bare && acts.length < 2 && "hidden")}>
         {acts.map((k) => (
           <label key={k} className="flex cursor-pointer items-center gap-2.5 text-[13px]">
-            <input type="radio" name={`act-${set.id}`} checked={chosen === k} onChange={() => setKind(k)} className="size-4 accent-sea-500" />{L(actName(s, k, set.acts))}
+            <input type="radio" name={`act-${set.id}`} checked={chosen === k} onChange={() => setKind(k)} className="size-4 accent-sea-500" />{L(nameOf(k))}
           </label>
         ))}
       </div>
@@ -715,11 +719,11 @@ function RecordAct({ s, me, set, acts, bare, initial }: { s: Shipment; me: Me; s
       )}
       <button disabled={!ok} onClick={() => setSigning(true)} className={cx(btn.primary, "mt-3")}>{tx("Review and sign", "راجعوا ووقّعوا")}</button>
       <SignDrawer open={signing} onClose={() => setSigning(false)} tone="company" signer={signer(me)} act={{ name: "recordBankAct", subject: s.id }}
-        title={tx(`${L(actName(s, pick, set.acts))}: set ${set.id}`, `${L(actName(s, pick, set.acts))}: المجموعة ${set.id}`)}
+        title={tx(`${L(nameOf(pick))}: set ${set.id}`, `${L(nameOf(pick))}: المجموعة ${set.id}`)}
         fields={[
           { label: tx("Set", "المجموعة"), value: set.id, mono: true },
           { label: tx("Shipment", "الشحنة"), value: s.id, mono: true },
-          { label: tx("Recorded", "المسجّل"), value: L(actName(s, pick, set.acts)) },
+          { label: tx("Recorded", "المسجّل"), value: L(nameOf(pick)) },
           ...(ref.trim() ? [{ label: tx("Your reference", "مرجعكم"), value: ref.trim(), mono: true }] : []),
           ...(said ? [{ label: pick === "discrepant" ? tx("Discrepancies", "أوجه عدم المطابقة") : tx("Note", "ملاحظة"), value: said }] : []),
           ...(pick === "discrepant" && disposal ? [{ label: tx("The documents", "المستندات"), value: L(DISPOSAL[disposal]) }] : []),
@@ -968,6 +972,9 @@ export function CollectionSteps({ s, me, token }: { s: Shipment; me: Me; token?:
   // the documents the collection lists: each as it stands on the file, or as it came in the set
   const calls = bankCalls(st, s);
   const listed = s.checklist.filter((i) => calls.some((t) => answersCall(t, i.type)) && !i.askedBy);
+  // (and a document its sender added unasked that goes with them: a bill of exchange under D/P)
+  const added = calls.filter((t) => !listed.some((i) => answersCall(t, i.type))).map((t) => s.docs.map((id) => st.docs[id]).find((d) => !!d && answersCall(t, d.type))).filter((d): d is Doc => !!d);
+  const listedNames = [...listed.map((i) => L(i.label)), ...added.map((d) => L(docAs(s, d)))];
   const inCount = listed.filter((i) => !isOpen(i)).length;
   const named = (id: string) => L(docAs(s, st.docs[id]));
   // a waybill (or a bill made out straight to the importer) gives the bank no hold on the goods: the carrier delivers to the consignee
@@ -1009,7 +1016,7 @@ export function CollectionSteps({ s, me, token }: { s: Shipment; me: Me; token?:
       body: <AnswerCollection s={s} me={me} /> },
     { name: tx(`${owns(sel)} documents, with its collection instruction`, `مستندات ${sel} مع تعليمات التحصيل`), done: tx(`${owns(sel)} documents received`, `وصلت مستندات ${sel}`),
       state: set && !awaitingOriginals(set) ? "done" : tookOn ? "current" : "later",
-      hint: tx(`They come to you here with the last of them, under ${owns(sel)} collection instruction: ${listed.map((i) => lowerFirst(L(i.label))).join(", ")}.`, `تصلكم هنا مع آخرها، بموجب تعليمات التحصيل من ${sel}: ${listed.map((i) => L(i.label)).join("، ")}.`),
+      hint: tx(`They come to you here with the last of them, under ${owns(sel)} collection instruction: ${listedNames.map(lowerFirst).join(", ")}.`, `تصلكم هنا مع آخرها، بموجب تعليمات التحصيل من ${sel}: ${listedNames.join("، ")}.`),
       meta: setInfo,
       // (while the originals are awaited, what the set holds shows with the form, to check them against)
       body: set ? <>{setInfo}{canReceiveOriginals(st, s, me.actor, set) ? <div className="mt-3"><ReceiveOriginalsForm s={s} me={me} set={set} /></div> : undefined}</>

@@ -44,4 +44,23 @@ describe("an accepted draft unpaid at maturity, protested and returned", () => {
     expect(planOf("kap")).toMatchObject({ tone: "wait", title: "The accepted draft went back to Siam Tyre Industry unpaid" });
     expect(planOf("kap")?.body).toMatch(/^Qibla Bank returned it on .*, protested, reference QB-RET\. You took the documents on your acceptance, so Siam Tyre Industry pursues the draft with you outside Sila\.$/);
   });
+
+  it("documents unpaid under D/P, the draft protested on the seller's collection instruction: each reads that it was (R7 by hand on Test, 5 November)", () => {
+    Object.assign(file(), { payment: "cad", collection: "dp", collecting: undefined, order: { org: "siam", answer: "accepted", at: AT, by: "p-somchai" } });
+    for (const r of st.reviews) if (r.shipment === FILE) r.state = "done" as never;
+    COMMANDS.answerCollection(st, bank, FILE, true, "QB-COL");
+    COMMANDS.setCollectionTerms(st, seller, FILE, { account: "TH12", charges: "drawer", protest: true, onUnpaid: "protest" });
+    const set = COMMANDS.makeBankSet(st, seller, FILE, [itemOf("INV").doc!, itemOf("BL").doc!], { bank: "Siam Commercial Bank", ref: "" })!;
+    COMMANDS.presentBankSet(st, seller, FILE, set, "");
+    COMMANDS.receiveOriginals(st, bank, FILE, set, "QB-IN");
+    const x = (st.bankSets ?? []).find((y) => y.id === set)!, d = dueFrom(st, x);
+    COMMANDS.sendAdvice(st, bank, FILE, set, undefined, { number: "PAY-1", currency: (d?.currency ?? "USD").toUpperCase(), total: d?.total ?? 1000 });
+    COMMANDS.recordBankAct(st, bank, FILE, set, "unpaid", "QB-UNP");
+    expect(planOf("qibla")?.title).toBe("Have the draft protested and return the documents to Siam Tyre Industry");
+    COMMANDS.recordBankAct(st, bank, FILE, set, "returned", "QB-PRT");
+    expect(x.acts!.at(-1)).toMatchObject({ kind: "returned", protested: true });
+    expect(planOf("qibla")?.title).toBe("Draft protested, documents returned to the seller");
+    expect(planOf("siam")?.body).toMatch(/^Qibla Bank \(QB-PRT\), .*\. The draft was protested for non-payment\. The goods are still yours/);
+    expect(planOf("kap")?.body).toMatch(/^Reference QB-PRT, .*\. The draft was protested for non-payment\. The collection has ended\./);
+  });
 });

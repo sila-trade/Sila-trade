@@ -26,6 +26,9 @@ import type { Term } from "./terms";
 // it, and the server tests it for every party at every stage.
 
 /** A company the viewer can write to about a file: on Sila, or on a link it was sent for the file. */
+/** A collection's documents returned with the draft protested, as the bank recorded it (URC 522 Art. 24). */
+const protestedEn = (s: Shipment, x: { protested?: true }) => x.protested ? ` The draft was protested for non-${s.collection === "da" ? "acceptance" : "payment"}.` : "";
+const protestedAr = (s: Shipment, x: { protested?: true }) => x.protested ? ` واحتُجّ على الكمبيالة لعدم ${s.collection === "da" ? "القبول" : "السداد"}.` : "";
 export const reachable = (st: State, o: Org, s?: Shipment) => o.member || st.requests.some((r) => r.to === o.id && (!s || r.shipment === s.id));
 
 /** The other parties on a file this organisation can message about it. */
@@ -654,8 +657,8 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     const offWhenEbl = { en: `If the sale is off, the file can be closed once ${keeps}, which holds the eBL, ends it: surrendered to the line, or replaced by paper originals from the line.`,
       ar: `وإن أُلغي البيع فيمكن إغلاق الملف بعد أن ينهي ${keeps}، حامل سند الشحن الإلكتروني، السند: بتسليمه إلى الخط، أو باستبداله بأصول ورقية يصدرها الخط.` };
     if (s.payment === "cad" && lastAct?.kind === "returned" && !atBank.acts?.some((x) => x.kind === "accepted")) return { tone: live ? "wait" : "fix", ...(live ? {} : { offline: true }), title: tx(`${bankName} returned the documents to ${name(s.exporter)} unpaid`, `أعاد ${bankName} المستندات إلى ${name(s.exporter)} دون سداد`),
-      body: live ? tx(`${lastAct.ref ? `Reference ${lastAct.ref}, ` : ""}${day(lastAct.at, "en")}. The collection has ended. Agree with ${name(s.exporter)} how the goods are paid for and delivered. ${offWhenEbl.en}`, `${lastAct.ref ? `المرجع ${lastAct.ref}، ` : ""}${day(lastAct.at, "ar")}. انتهى التحصيل. اتفقوا مع ${name(s.exporter)} على سداد البضاعة وتسليمها. ${offWhenEbl.ar}`)
-        : tx(`${lastAct.ref ? `Reference ${lastAct.ref}, ` : ""}${day(lastAct.at, "en")}. The collection has ended. Agree with ${name(s.exporter)} how the goods are paid for and delivered, or close the file if the sale is off.`, `${lastAct.ref ? `المرجع ${lastAct.ref}، ` : ""}${day(lastAct.at, "ar")}. انتهى التحصيل. اتفقوا مع ${name(s.exporter)} على سداد البضاعة وتسليمها، أو أغلقوا الملف إن أُلغي البيع.`), primary: message(s.exporter), secondary: message(s.bank) };
+      body: live ? tx(`${lastAct.ref ? `Reference ${lastAct.ref}, ` : ""}${day(lastAct.at, "en")}.${protestedEn(s, lastAct)} The collection has ended. Agree with ${name(s.exporter)} how the goods are paid for and delivered. ${offWhenEbl.en}`, `${lastAct.ref ? `المرجع ${lastAct.ref}، ` : ""}${day(lastAct.at, "ar")}.${protestedAr(s, lastAct)} انتهى التحصيل. اتفقوا مع ${name(s.exporter)} على سداد البضاعة وتسليمها. ${offWhenEbl.ar}`)
+        : tx(`${lastAct.ref ? `Reference ${lastAct.ref}, ` : ""}${day(lastAct.at, "en")}.${protestedEn(s, lastAct)} The collection has ended. Agree with ${name(s.exporter)} how the goods are paid for and delivered, or close the file if the sale is off.`, `${lastAct.ref ? `المرجع ${lastAct.ref}، ` : ""}${day(lastAct.at, "ar")}.${protestedAr(s, lastAct)} انتهى التحصيل. اتفقوا مع ${name(s.exporter)} على سداد البضاعة وتسليمها، أو أغلقوا الملف إن أُلغي البيع.`), primary: message(s.exporter), secondary: message(s.bank) };
     // released to the importer itself on the seller's instruction: it has the documents, as on payment, and clears the goods
     if (s.payment === "cad" && atBank.instruction?.drawee && atBank.acts?.some((x) => x.kind === "delivered")) return undefined;
     // released to another party the seller named: the collection with this importer has ended
@@ -672,7 +675,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     // the accepted draft gone back to the seller, protested where it instructed: the importer holds the documents and the
     // goods on its acceptance, and the seller pursues the draft with it outside Sila (URC 522 Art. 24, 26)
     if (s.payment === "cad" && lastAct?.kind === "returned" && atBank.acts?.some((x) => x.kind === "dishonoured")) {
-      const protest = atBank.instruction?.kind === "protest" || (!atBank.instruction && s.collectionTerms?.protest);
+      const protest = lastAct.protested || atBank.instruction?.kind === "protest" || (!atBank.instruction && s.collectionTerms?.protest);
       return { tone: "wait", title: tx(`The accepted draft went back to ${name(s.exporter)} unpaid`, `أُعيدت الكمبيالة المقبولة إلى ${name(s.exporter)} دون سداد`),
         body: tx(`${bankName} returned it on ${day(lastAct.at, "en")}${protest ? ", protested" : ""}${lastAct.ref ? `, reference ${lastAct.ref}` : ""}. You took the documents on your acceptance, so ${name(s.exporter)} pursues the draft with you outside Sila.`,
           `أعاده ${bankName} في ${day(lastAct.at, "ar")}${protest ? " مع الاحتجاج" : ""}${lastAct.ref ? `، المرجع ${lastAct.ref}` : ""}. تسلّمتم المستندات بقبولكم، فيطالبكم المورد ${name(s.exporter)} بالكمبيالة خارج صلة.`),
@@ -1021,7 +1024,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
       // the accepted draft back with the seller, unpaid at maturity (protested where it instructed): the importer took the
       // documents, and the goods, on its acceptance; the seller's claim on the draft is pursued outside Sila (URC 522 Art. 24, 26)
       if (last.kind === "returned" && mySet.acts?.some((x) => x.kind === "dishonoured")) {
-        const protest = mySet.instruction?.kind === "protest" || (!mySet.instruction && s.collectionTerms?.protest);
+        const protest = last.protested || mySet.instruction?.kind === "protest" || (!mySet.instruction && s.collectionTerms?.protest);
         return { tone: "done", title: tx(`${at} returned the accepted draft unpaid`, `أعاد ${at} الكمبيالة المقبولة دون سداد`),
           body: tx(`${at}${ref}, ${day(last.at, "en")}${protest ? ", protested" : ""}. ${name(s.importer)} took the documents on its acceptance, so your claim on the draft is pursued outside Sila.`,
             `${at}${ref}، ${day(last.at, "ar")}${protest ? "، مع الاحتجاج" : ""}. تسلّم المستورد ${name(s.importer)} المستندات بقبوله، فمطالبتكم بالكمبيالة تجري خارج صلة.`),
@@ -1029,7 +1032,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
       }
       // the collection ended with the documents back with the seller: the goods are still its own, to settle with the
       // buyer outside Sila
-      if (last.kind === "returned") return { tone: "fix", offline: true, title: s.payment === "cad" ? tx(`${at} returned the documents unpaid`, `أعاد ${at} المستندات دون سداد`) : L(actName(s, last.kind)), body: tx(`${at}${ref}, ${day(last.at, "en")}. The goods are still yours, so agree with ${name(s.importer)} how they are paid for or where they go.${eblLive(st, s)?.ebl?.holder === me.org.id ? " You hold the eBL again. If the sale is off, ask the line for paper originals in its place, so the file can be closed." : ""}`, `${at}${ref}، ${day(last.at, "ar")}. البضاعة ما زالت ملككم، فاتفقوا مع ${name(s.importer)} على سدادها أو على وجهتها.${eblLive(st, s)?.ebl?.holder === me.org.id ? " وعاد سند الشحن الإلكتروني إليكم. وإن أُلغي البيع فاطلبوا من الخط أصولاً ورقية بدلاً منه، ليمكن إغلاق الملف." : ""}`), primary: message(s.importer), secondary: open };
+      if (last.kind === "returned") return { tone: "fix", offline: true, title: s.payment === "cad" ? tx(`${at} returned the documents unpaid`, `أعاد ${at} المستندات دون سداد`) : L(actName(s, last.kind)), body: tx(`${at}${ref}, ${day(last.at, "en")}.${protestedEn(s, last)} The goods are still yours, so agree with ${name(s.importer)} how they are paid for or where they go.${eblLive(st, s)?.ebl?.holder === me.org.id ? " You hold the eBL again. If the sale is off, ask the line for paper originals in its place, so the file can be closed." : ""}`, `${at}${ref}، ${day(last.at, "ar")}.${protestedAr(s, last)} البضاعة ما زالت ملككم، فاتفقوا مع ${name(s.importer)} على سدادها أو على وجهتها.${eblLive(st, s)?.ebl?.holder === me.org.id ? " وعاد سند الشحن الإلكتروني إليكم. وإن أُلغي البيع فاطلبوا من الخط أصولاً ورقية بدلاً منه، ليمكن إغلاق الملف." : ""}`), primary: message(s.importer), secondary: open };
       // the collection's last act: the proceeds remitted to the seller, under the bank's reference
       if (last.kind === "remitted") return { tone: "done", title: tx("Proceeds remitted to you", "حُوّلت الحصيلة إليكم"), body: tx(`${at}${ref}, ${day(last.at, "en")}.`, `${at}${ref}، ${day(last.at, "ar")}.`), primary: open };
       if (last.kind !== "released" && last.kind !== "paid" && last.kind !== "complying") return { tone: "wait", title: L(actName(s, last.kind)), body: s.collection === "da"
