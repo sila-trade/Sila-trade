@@ -44,7 +44,7 @@ Status: `planned`, `running`, `done` (with the file's reference on Test), `block
 | R10 | Advance payment, air, DDP | the seller's obligations to Kuwait under DDP | done, SF-26-01135 (ball point pens, Frankfurt to Kuwait airport, EUR 13,000 DDP Hawally): the proforma, then the importer's MT103 against it and the supplier's confirmation that the payment arrived; the invoice (stating Kuwait's duty and the delivery after import apart, its marks standing for the packing list) and the air waybill sent by the supplier, who booked the flight and named the airline's agent at Kuwait airport by e-mail; the agent recorded the arrival and issued the delivery order; the declaration sheet took the invoice's terms, put the freight and insurance in the DDP price and said to declare the value without the duty and delivery the invoice shows apart (EUR 12,200, which the broker keys); approved, filed and released. D209–D212 |
 | R11 | Part paid in advance, sea, paper bill | the seller holds the originals for the balance; then released by telex | dropped: Sila no longer models a balance (owner, 5 Nov, D170); a part-paid sale runs as any advance, the seller passing its title when it chooses |
 | R12 | No commercial value (samples), air | | in progress, SF-26-01136 (porcelain tile samples, Madrid to Kuwait airport via Dubai, DAP, EUR 180 for customs): the order accepted from the link; the proforma (no commercial value) stating the value for customs, with packages, weights and marks, and the air waybill sent by the supplier, who named the airline's agent; the broker accepted; the sheet values the samples on the proforma's DAP basis (KWD 62.418, duty about KWD 3.121), all 10 checks passed. Waits for the flight (6 Nov) and the delivery order. D213, D214 |
-| R13 | Bulk under a charter party bill; multimodal sea and road under one bill | | bulk in progress, SF-26-01137 (5,000 t Portland cement in bulk, Sohar to Shuaiba, CFR, USD 240,000, advance): the order, proforma, safety data sheet, the importer's MT103, undertaking and EPA approval, the supplier's confirmation of the payment, invoice, GCC certificate of origin and charter party bill (CONGENBILL, freight as per charter party) all in; the originals sent by courier; duty none (GCC origin); the owners' agent at Shuaiba named by the importer. Waits for the weight certificate (D217, after the release), the originals' arrival and the delivery order. Multimodal not started. D215–D218 |
+| R13 | Bulk under a charter party bill; multimodal sea and road under one bill | | bulk in progress, SF-26-01137 (5,000 t Portland cement in bulk, Sohar to Shuaiba, CFR, USD 240,000, advance): the order, proforma, safety data sheet, the importer's MT103, undertaking and EPA approval, the supplier's confirmation of the payment, invoice, GCC certificate of origin and charter party bill (CONGENBILL, freight as per charter party) all in; the originals sent by courier; duty none (GCC origin); the owners' agent at Shuaiba named by the importer. Waits for the weight certificate (D217, after the release), the originals' arrival and the delivery order. Multimodal in progress, SF-26-01138 (120 office desks, Foshan to Nuwaiseeb, by sea to Dammam then by road under one FIATA bill, CPT, open account): proforma, invoice, multimodal bill and the Saudi first entry declaration (duty paid there) sent by the supplier, the originals by courier; the file and the broker's sheet both say no duty is due in Kuwait, paid at the first point of entry; approved and filed (NWB-TD-26-220418) before the truck's arrival. Waits for the arrival (6 Nov) and release. D215–D220 |
 | R14 | Road from Iraq through Abdali, a supplier new to Sila | it registers from its link and is verified | planned |
 
 ## Wave 3: parties and people
@@ -72,6 +72,18 @@ outside Sila and the step never ends. In practice the carrier's side sends the g
 which ends the bank's liability. Recommendation: the bank records the guarantee back and cancelled (one plain act, its
 reference), and every party then reads it closed. The alternative, the agent recording that it sent it back, leaves the
 bank's own record open.
+
+## Questions for the owner from wave 2 (5 Nov)
+
+1. A deal brought onto Sila midway (R13): the importer's transfer was dated 2 November and the file opened on the 5th;
+   the supplier can only say the money arrived on a day from the file's opening on (the screen and the action both hold
+   it), so the record says 5 November. Recommendation: allow the day back to the proforma's date, never before it.
+2. A negotiable multimodal bill by road (R13): by road Sila has no agent at arrival, so nothing asks for one original of
+   the bill at delivery, though the operator's delivery agent releases against it. Recommendation: none for the MVP
+   (trucks across Nuwaiseeb are mostly on straight bills or CMR); revisit if a client ships to order by road.
+3. Wording seen and left for the text pass: a charter party bill's row asks "Who sends it? The shipping line" (the master
+   or the owners issue it); the new-shipment form's mode button reads "Road" where the rest of Sila says "Land"; the first
+   entry declaration's reader leaves the country and the customs office blank, which the paper prints.
 
 ## What is open, in order (the owner, 5 Nov: "add what's open to your plan and start working")
 
