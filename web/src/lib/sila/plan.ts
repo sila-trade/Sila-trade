@@ -5,7 +5,7 @@ import { financedBy, bankCalls, bankOpen, titleNextNow, actName, adviceDue, advi
 import { fmtDate, fmtWhen, kwDay, relDays } from "../format";
 import { AGENT_NAME, CARRIAGE_TYPES, DOC, docOn, dueWords, hasAgent, incotermOf, POSTS, readField, sellerCarries, TRANSPORT_ITEMS } from "./catalog";
 import { sheetAs, whoTo } from "./guide";
-import { askedOnly, askersOf, cmpDate, billsAwaited, DAY, collectingOf, handable, handOf, deliveredAgainst, hasArrived, heldByBank, isActionable, isClosed, isDeclared, isDueSoon, isLater, isOpen, isOverdue, askedRecently, orderOf, preparable, reusedHere, remindedToday as askedToday, ruleNote, waitsFor } from "./engine";
+import { fileParties, askedOnly, askersOf, cmpDate, billsAwaited, DAY, collectingOf, handable, handOf, deliveredAgainst, hasArrived, heldByBank, isActionable, isClosed, isDeclared, isDueSoon, isLater, isOpen, isOverdue, askedRecently, orderOf, preparable, reusedHere, remindedToday as askedToday, ruleNote, waitsFor } from "./engine";
 import { permitsFirst, stepRank } from "./process";
 import { addsFor, approveBlockers, billAtBank, correctionsOpen, eblHeld, flags, prepareBlockers, refusals, sendsFor, submitBlockers } from "./procedure";
 import type { Blocker } from "./refuse";
@@ -139,6 +139,19 @@ export type Words = { L: (b: Bi) => string; lang: "en" | "ar"; tx: (en: string, 
  * payment confirmed. Each as the step would lead with it, and as one line under another step.
  */
 type Ask = { at?: string; title: string; body: string; line: string; with?: string; seen: (text: string) => boolean };
+/** a company as the text a decision reads names it: by whose it is, never by its name (a name like "Payment Exchange
+ * Trading" or "Murabaha Bank" holds the words the decisions look for) */
+const tokenOf = (id: string) => `⟦${id}⟧`;
+/** the text a decision reads: the names of the file's companies (and of every company it holds a document from) put as
+ * whose they are, longest first */
+function unnamed(st: Pick<State, "orgs">, s: Shipment, text: string): string {
+  const ids = new Set([...fileParties(s), ...s.checklist.map((i) => i.owner)]);
+  const names = [...ids].flatMap((id) => { const o = st.orgs[id]; return o ? [o.short.en, o.name.en].filter((n) => n && n.length > 1).map((n) => [n, tokenOf(id)] as const) : []; });
+  for (const [n, k] of names.sort((a, c) => c[0].length - a[0].length)) text = text.split(n).join(k);
+  return text;
+}
+/** the words a decision reads the plan in: English, whatever the screen's language */
+const ENGLISH: Words = { L: (b) => b.en, lang: "en", tx: (en) => en };
 function asksOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Ask[] {
   const st = me.st, mine = me.org.id;
   if (s.cancelled) return [];
@@ -161,14 +174,14 @@ function asksOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Ask[]
       const reason = i.reason ? L(i.reason).replace(/[.\s]+$/, "") : "";
       add(i.returnedAt, tx(`Waiting for ${who} to correct ${the}`, `بانتظار تصحيح ${label} من ${who}`),
         `${reason ? tx(`What to correct: ${reason}.`, `المطلوب تصحيحه: ${reason}.`) : ""} ${tx(`The file moves on once ${who} sends the corrected one.`, `يتقدّم الملف عند وصول النسخة المصحّحة من ${who}.`)}`,
-        on(i.returnedAt, "returned", "أُعيد"), i.owner, has(label, who));
+        on(i.returnedAt, "returned", "أُعيد"), i.owner, has(label, tokenOf(i.owner)));
       continue;
     }
     // asked by this party, beyond what the rules ask
     if (i.state === "to_submit" && (i.asker === mine || (i.addedBy === "bank" && i.askedBy === mine)))
       add(i.askedAt, tx(`Waiting for ${who} to send ${the}`, `بانتظار ${label} من ${who}`),
         tx(`You asked ${who} for it${i.askedAt ? ` ${onDay(i.askedAt)}` : ""}. It comes to you once ${who} uploads it.`, `طلبتموه من ${who}${i.askedAt ? ` ${onDay(i.askedAt)}` : ""}، ويصلكم حين يرفعه.`),
-        on(i.askedAt, "asked", "طُلب"), i.owner, has(label, who));
+        on(i.askedAt, "asked", "طُلب"), i.owner, has(label, tokenOf(i.owner)));
   }
   // the order, until the supplier answers it: the file moves on once it accepts
   // (the importer's own: its broker's step doesn't wait on it)
@@ -176,7 +189,7 @@ function asksOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Ask[]
     const order = tx("your order", "طلبكم");
     add(s.createdAt, tx(`Waiting for ${name(s.exporter)} to accept ${order}`, `بانتظار قبول ${name(s.exporter)} ${order}`),
       tx(`Sent ${onDay(s.createdAt)}. The file moves on once ${name(s.exporter)} accepts it.`, `أُرسل ${onDay(s.createdAt)}، ويتقدّم الملف عند قبول ${name(s.exporter)} له.`),
-      on(s.createdAt, "sent", "أُرسل"), s.exporter, (t) => t.includes(name(s.exporter)) && /order|الطلب|طلبكم|طلب /i.test(t));
+      on(s.createdAt, "sent", "أُرسل"), s.exporter, (t) => t.includes(tokenOf(s.exporter)) && /order/i.test(t));
   }
   if (mine === s.importer) {
     // the amendment to its credit it asked its bank for
@@ -240,7 +253,10 @@ export function planFor(s: Shipment, me: Me, now: number, words: Words): Plan {
   // what the party asked others for and still waits on, where the step doesn't say it already: with nothing of its own
   // to do, the oldest leads; with a step of its own, a line each under it (the owner, 3 November: each screen shows
   // exactly where the file stands, so the next step is clear)
-  const asks = asksOf(s, me, now, words).filter((x) => !x.seen(`${p.title} ${p.body}`));
+  // (decided once, on what the step says in English with the companies' names put aside: neither a company's name nor
+  // the language the screen is read in changes which show)
+  const en = words.lang === "en" ? p : planWith(s, me, now, ENGLISH), said = unnamed(me.st, s, `${en.title} ${en.body}`);
+  const enAsks = asksOf(s, me, now, ENGLISH), asks = asksOf(s, me, now, words).filter((_, i) => !enAsks[i].seen(said));
   if (asks.length && (p.tone === "do" || p.tone === "fix" || p.hold)) p = { ...p, also: asks.map((x) => read(x.line)) };
   else if (asks.length) {
     const [first, ...rest] = asks;
@@ -251,7 +267,7 @@ export function planFor(s: Shipment, me: Me, now: number, words: Words): Plan {
   }
   // under Murabaha the importer took delivery against the bank's shipping guarantee as its agent: whatever it does next
   // (the delivery order to customs, the declaration), the goods are the bank's until it sells them (the owner, 3 November)
-  if (me.org.id === s.importer && collectedForBank(s) && p.tone === "do" && !/Murabaha|مرابحة/.test(p.title)) {
+  if (me.org.id === s.importer && collectedForBank(s) && p.tone === "do" && !/Murabaha/.test(unnamed(me.st, s, en.title))) {
     const bank = words.L(me.st.orgs[s.bank ?? ""]?.short ?? { en: "the bank", ar: "البنك" });
     p = { ...p, body: `${p.body} ${words.tx(`The goods are ${bank}'s until it sells them to you under its Murabaha: don't use or sell them before.`, `البضاعة ملك ${bank} حتى يبيعها لكم مرابحةً: لا تتصرفوا فيها قبل ذلك.`)}` };
   }
