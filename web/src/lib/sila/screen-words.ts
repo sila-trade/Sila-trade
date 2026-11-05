@@ -1,7 +1,7 @@
 import { type Bi, tidy } from "../i18n";
-import { adviceWords, bankDeskTodo, eblCardWords, bankFileLine, bankReleaseWords, titlePassWords, titleStepWords, callStatus, collectionStepsWords, comingToBankWords, importerBanksSub, presentToBankWords, recordGuaranteeWords, returnGuaranteeWords, sellerBankWords, collectionTermsLine, draweeSaidWords, goodsAtBankWords, instructBankWords, presentationAnswerWords, recordActWords, sendAdviceWords, sendOriginalsWords, setAtBankWords, waiverAnswerWords } from "./bank-words";
-import { canAnswerSurrender, brokerAsked, canAmend, canReturnOriginals, canShare, onImporterSide, releaseTargets, canActOnSet, canAnswerPresentation, canNameBank, canPresentNow, canRecordBankRelease, canRecordGuarantee, canReleaseGoods, canReturnGuarantee, type Actor, canAnswerWaiver, canInstructCollection, canSendAdvice, canSendSetOriginals } from "./policy";
-import { creditOf, creditPending, callsOnFile, creditConfirmed, eblWithPresentation, nextActs, presentationDue, titleNextNow } from "./bank";
+import {  bankDeskTodo, eblCardWords, bankFileLine, bankReleaseWords, titlePassWords, titleStepWords, callStatus, collectionStepsWords, comingToBankWords, importerBanksSub, presentToBankWords, recordGuaranteeWords, returnGuaranteeWords, sellerBankWords,   goodsAtBankWords } from "./bank-words";
+import { canAnswerSurrender, brokerAsked, canAmend, canReturnOriginals, canShare, onImporterSide, releaseTargets,   canNameBank, canPresentNow, canRecordBankRelease, canRecordGuarantee, canReleaseGoods, canReturnGuarantee, type Actor } from "./policy";
+import { creditOf, creditPending, callsOnFile, creditConfirmed, eblWithPresentation,  presentationDue, titleNextNow } from "./bank";
 import { bankRole, govShare, seesDoc, toRelease } from "./view";
 import { nowIso } from "./env";
 import { eblReady } from "./kyb";
@@ -15,6 +15,7 @@ import { checklistRowWords, readToConfirmWords } from "./checklist-words";
 import { docDetailsWords } from "./doc-words";
 import { eblHolderWords, eblStepWords, eblTitleWords } from "./ebl-words";
 import { surrenderee } from "./parties";
+import { setCard } from "./bank-card";
 import { sheetWords } from "./sheet-words";
 import { arrivedWords, brokerWaitsWords, dutyExemptWords, guideItemLine, paymentStepWords } from "./guide-words";
 import { blIssueWords } from "./bl-words";
@@ -44,19 +45,8 @@ export function screenWords(st: State, s: Shipment, org: string, a: Actor): { sc
   };
   add("step rows", { originals: originalsLine(st, s, org), guarantee: guaranteeLine(st, s, org) });
   add("card for the goods consigned to the bank", goodsAtBankWords(st, s, org, { can: canReleaseGoods(st, s, a) }));
-  for (const set of (st.bankSets ?? []).filter((x) => x.shipment === s.id)) {
-    const card = `card for set ${set.id} at the bank`;
-    add(card, setAtBankWords(st, s, set, org));
-    // its lines, and the forms on it, each where the card shows it (bank-acts.tsx SetAtBank)
-    add(card, [draweeSaidWords(st, s, set), draweeSaidWords(st, s, set, true), adviceWords(st, s, set)]);
-    if (set.to && s.payment === "cad" && org !== s.importer) add(card, collectionTermsLine(s));
-    if (canSendAdvice(st, s, a, set)) add(card, sendAdviceWords(st, s, set));
-    if (canSendSetOriginals(st, s, a, set)) add(card, sendOriginalsWords(st, s, set));
-    if (canActOnSet(st, a, set)) for (const k of nextActs(s, set, st.bankSets)) add(card, recordActWords(st, s, set, k));
-    if (canInstructCollection(st, s, a, set)) add(card, instructBankWords(st, s, set));
-    if (canAnswerWaiver(st, s, a, set)) add(card, waiverAnswerWords(st, set));
-    if (canAnswerPresentation(st, s, a, set)) add(card, presentationAnswerWords(st, s, set));
-  }
+  // each set's card at the bank as the screen lays it out, its lines and forms where it shows them (bank-card.ts)
+  for (const set of (st.bankSets ?? []).filter((x) => x.shipment === s.id)) add(`card for set ${set.id} at the bank`, setCard(st, s, set, org, a));
   add("collecting bank's steps", collectionStepsWords(st, s, org));
   // the seller's presentation card, the bank's documents to come, the importer's banks (bank-present.tsx, bank-space.tsx)
   if (org === s.exporter && (s.payment === "lc" ? creditConfirmed(st, s) : s.payment === "cad")) {

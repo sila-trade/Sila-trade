@@ -5,18 +5,19 @@ import { Fragment, useState } from "react";
 import { Check, Circle, FileStack, FileText, FileUp, Landmark, PackageCheck, Printer, Send } from "lucide-react";
 import { fmtDate, kwDay } from "@/lib/format";
 import { clock } from "@/lib/sila/env";
-import { actMatures, adviceWords, amendmentWords, answerCollectionWords, collectionSetOf, collectionStepsWords, collectionTermsLine, collectionTermsWords, decideByWords, docsCount, draweeSaidWords, goodsAtBankWords, instructBankWords, instructionLine, presentationAnswerWords, presentSetWords, recordActWords, sendAdviceWords, sendOriginalsWords, setAtBankWords, setStandingWords, unpaidDo, waiverAnswerWords } from "@/lib/sila/bank-words";
+import { actMatures, adviceWords, amendmentWords, answerCollectionWords, collectionSetOf, collectionStepsWords, collectionTermsLine, collectionTermsWords, decideByWords, docsCount, draweeSaidWords, goodsAtBankWords, instructBankWords, instructionLine, presentationAnswerWords, presentSetWords, recordActWords, sendAdviceWords, sendOriginalsWords,  setStandingWords, unpaidDo, waiverAnswerWords } from "@/lib/sila/bank-words";
 import { actName, protestOnReturn, callsOnFile, awaitingOriginals, DISPOSAL, dueFrom, importerAsk, bankOpen, nextActs, SHORT, shortDue, shortList, shortOwed, tenorText, unpaidAdvice, unpaidInstruction, eucp } from "@/lib/sila/bank";
 import { docAs, docOn } from "@/lib/sila/catalog";
 import { collectingOf } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
-import { billNotHeld, saleBeforeRelease, canSendAdvice, canActOnSet, canAnswerAmendment, canAnswerCollection, canAnswerPresentation, canAnswerWaiver, canDeclineAmendment, canDeclineCredit, canInstructCollection, canPresentSet, canReleaseGoods, canSetCollectionTerms, canSendSetOriginals, canReceiveOriginals, eblActive } from "@/lib/sila/policy";
+import { billNotHeld, saleBeforeRelease, canSendAdvice, canActOnSet, canAnswerAmendment, canAnswerCollection,   canDeclineAmendment, canDeclineCredit,   canReleaseGoods, canSetCollectionTerms,  canReceiveOriginals, eblActive } from "@/lib/sila/policy";
 import { sendAdvice, sendSetOriginals, receiveOriginals, answerAmendment, answerCollection, answerWaiver, declineAmendment, declineCredit, honourCollection, instructCollection, presentBankSet, recordBankAct, refuseCollection, releaseGoods, setCollectionTerms } from "@/lib/sila/store";
 import { SHORTS, type BankAct, type BankActKind, type BankSet, type CollectionInstruction, type Disposal, type Doc, type Shipment, type Short, type UnpaidInstruction } from "@/lib/sila/types";
 import { SignDrawer } from "../sign-drawer";
 import { useT } from "../i18n-provider";
 import { Badge, btn, Card, CardHeader, cx, field, label, Modal } from "../ui";
 import { bankSetHref } from "@/lib/sila/plan";
+import { setCard } from "@/lib/sila/bank-card";
 import { useSay, useTx } from "./bits";
 import { StepList, type Step } from "./steps";
 import { DocModal } from "./paper";
@@ -38,22 +39,10 @@ export function SetAtBank({ s, me, set }: { s: Shipment; me: Me; set: BankSet })
   const { L, lang } = useT();
   const tx = useTx(), say = useSay();
   const st = me.st;
-  const present = canPresentSet(st, s, me.actor, set);
-  // with an eBL on the file, the documents are released by endorsing it to the importer: never recorded apart
-  const viaEbl = eblActive(st, s);
-  // a collection is presented to the importer by sending it the bank's advice (SendAdvice), not recorded apart
-  // (under Murabaha the documents are the bank's until it sells the goods to the importer: released once sold)
-  const acts = canActOnSet(st, me.actor, set) ? nextActs(s, set, st.bankSets).filter((k) => (k !== "released" || !viaEbl) && (k !== "presented" || s.payment !== "cad")
-    && ((k !== "released" && k !== "accepted") || saleBeforeRelease(s))) : [];
-  const toEndorse = viaEbl && canActOnSet(st, me.actor, set) && nextActs(s, set, st.bankSets).includes("released");
-  // the bank's advice, to the importer and the bank: with the presentation it made (its number is the act's), or on its own line
-  const seesAdvice = !!set.advice && (me.org.id === s.importer || me.org.id === set.to);
-  const advisedBy = set.advice?.ref ? (set.acts ?? []).findLastIndex((x) => x.kind === "presented" && x.ref === set.advice!.ref) : -1;
-  if (!set.to && !present && !(set.org === me.org.id && me.org.id === s.exporter)) return null;
-  // what the card says, from the rules core (bank-words.ts)
-  const w = setAtBankWords(st, s, set, me.org.id);
-  // the applicant's answer to a refusal, in its place: after the act it answers, before what the bank did on it
-  const waiverAfter = set.waiver ? (set.acts ?? []).findLastIndex((x) => x.at <= set.waiver!.at) : -1;
+  // whether it shows, which of its lines and forms show, and what each says: the rules core decides (bank-card.ts)
+  const m = setCard(st, s, set, me.org.id, me.actor);
+  if (!m) return null;
+  const { present, acts, toEndorse, seesAdvice, advisedBy, waiverAfter, words: w } = m;
   const waiverLine = set.waiver && (
     <li className="flex items-start gap-3 px-5 py-3 text-[13px]">
       <Landmark className="mt-0.5 size-4 shrink-0 text-faint" />
@@ -138,15 +127,15 @@ export function SetAtBank({ s, me, set }: { s: Shipment; me: Me; set: BankSet })
         </ol>
       )}
       {/* the seller's instruction is for its bank: the importer sees what it is asked (the amount, the charges, the tenor) */}
-      {set.to && s.payment === "cad" && s.collectionTerms && me.org.id !== s.importer && <TermsLine s={s} />}
+      {m.terms && <TermsLine s={s} />}
       {set.instruction && <p className="border-t border-line px-5 py-3 text-[13px]"><span className="font-medium">{say(w.instructionBy!)}: </span>{say(w.instruction!)} <span className="text-muted">· {fmtDate(set.instruction.at, lang, true)}</span></p>}
-      {canSendAdvice(st, s, me.actor, set) && <SendAdvice s={s} me={me} set={set} />}
-      {canSendSetOriginals(st, s, me.actor, set) && <SendOriginalsForm s={s} me={me} set={set} />}
-      {canReceiveOriginals(st, s, me.actor, set) && <ReceiveOriginalsForm s={s} me={me} set={set} />}
+      {m.sendAdvice && <SendAdvice s={s} me={me} set={set} />}
+      {m.sendOriginals && <SendOriginalsForm s={s} me={me} set={set} />}
+      {m.receiveOriginals && <ReceiveOriginalsForm s={s} me={me} set={set} />}
       {acts.length > 0 && <RecordAct s={s} me={me} set={set} acts={acts} />}
-      {canInstructCollection(st, s, me.actor, set) && <InstructBank s={s} me={me} set={set} />}
-      {canAnswerWaiver(st, s, me.actor, set) && <WaiverAnswer s={s} me={me} set={set} />}
-      {canAnswerPresentation(st, s, me.actor, set) && <PresentationAnswer s={s} me={me} set={set} />}
+      {m.instruct && <InstructBank s={s} me={me} set={set} />}
+      {m.waiver && <WaiverAnswer s={s} me={me} set={set} />}
+      {m.presentation && <PresentationAnswer s={s} me={me} set={set} />}
       {toEndorse && <p className="border-t border-line px-5 py-3.5 text-[13px] text-muted">{say(w.toEndorse)}</p>}
     </Card>
   );
