@@ -19,7 +19,7 @@ import { rulebookAccepted } from "@/lib/sila/parties";
 import { AgentPicker, onDay, partyOk } from "@/components/sila/sailing";
 import type { NewParty } from "@/lib/sila/actions";
 import { useSay, useTx } from "@/components/sila/bits";
-import { blIssueWords } from "@/lib/sila/bl-words";
+import { blIssueWords, blStartWords } from "@/lib/sila/bl-words";
 import { btn, Card, CardHeader, cx, Empty, field, label } from "@/components/ui";
 import { fmtDate, kwDay } from "@/lib/format";
 import {  docOn, paymentOf } from "@/lib/sila/catalog";
@@ -100,7 +100,7 @@ function Start({ s, st, org, person }: { s: Shipment; st: State; org: string; pe
   }, [org, person, s.id]);
   return (
     <div className="mx-auto max-w-[760px]">
-      <h1 className="title text-[24px] sm:text-[28px]">{say(blIssueWords(st, s, org).start)}</h1>
+      <h1 className="title text-[24px] sm:text-[28px]">{say(blStartWords(st, s))}</h1>
       <p className="mt-2 text-[14px] leading-relaxed text-muted">{tx("Pre-filled from the shipment file. Add the vessel, containers and seals, send it to the shipper to check, then issue it.", "مُعبأة مسبقاً من ملف الشحنة. أضيفوا السفينة والحاويات والأختام، وأرسلوها إلى الشاحن للمراجعة، ثم أصدروها.")}</p>
       {!LIVE && <button onClick={() => startBl({ org, person }, s.id, "form")} className={cx(btn.primary, "mt-6")}><FilePen className="size-4" />{tx("Fill in the form", "املؤوا النموذج")}</button>}
     </div>
@@ -156,7 +156,7 @@ function Editor({ s, st, org, person }: { s: Shipment; st: State; org: string; p
   const asksAgent = LIVE && s.mode === "sea" && !(bl.house && isHome(st.orgs[org].country)) && !s.agent;
   const actor = { org, person: person.id };
   const set = (p: Partial<BlForm>) => { edited.current = true; setF((x) => ({ ...x, ...p })); setSaved(false); };
-  const bw = blIssueWords(st, s, org);
+  const bw = blIssueWords(st, { ...s, bl }, org);
   const amending = !!bl.doc && bl.state === "draft";
   const editable = bl.state === "draft" || bl.state === "changes";
   // the approved draft as it will be issued: with the day on board the issuer states at issue

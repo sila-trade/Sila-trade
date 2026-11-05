@@ -21,9 +21,15 @@ const PAID: Record<string, Bi> = {
   lc: b("paid by letter of credit", "تُدفع باعتماد مستندي"), ncv: b("of no commercial value", "بدون قيمة تجارية"),
 };
 
-/** The issuer's screen for the bill: its title before the form is started, where the draft stands, and its acts. */
-export function blIssueWords(st: Pick<State, "orgs" | "docs">, s: Shipment, org: string) {
-  const bl = s.bl!, shipper = short(st, bl.shipper), seller = short(st, s.exporter);
+/** The issuer's screen for the bill before its form is started (no bill on the file yet): its title. */
+export function blStartWords(st: Pick<State, "orgs">, s: Shipment): Bi {
+  const seller = short(st, s.exporter);
+  return b(`Issue the ${billOn(s).en} for ${seller.en}`, `أصدروا ${billOn(s).ar} لـ${seller.ar}`);
+}
+
+/** The issuer's screen for the bill once its form is started: where the draft stands, and its acts. */
+export function blIssueWords(st: Pick<State, "orgs" | "docs">, s: Shipment & { bl: NonNullable<Shipment["bl"]> }, org: string) {
+  const bl = s.bl, shipper = short(st, bl.shipper);
   const holder = bl.toOrder ? bl.shipper : bl.consignee;
   const amending = !!bl.doc && bl.state === "draft";
   // (who asked for the amendment: the eBL's holder now, by name)
@@ -32,7 +38,6 @@ export function blIssueWords(st: Pick<State, "orgs" | "docs">, s: Shipment, org:
   const holderNow = issued?.ebl ? short(st, issued.ebl.holder) : undefined;
   const issuedAs = { ebl: bl.toOrder ? "as an eBL to order" : "as a straight eBL", swb: "as a sea waybill", paper: "on paper" }[bl.kind ?? "ebl"];
   return {
-    start: b(`Issue the ${billOn(s).en} for ${seller.en}`, `أصدروا ${billOn(s).ar} لـ${seller.ar}`),
     // the eBL passes only between verified companies: its issuer, and the party it is made out to
     eblBlocked: !eblReady(st, org) ? b("Sila is still verifying your company", "ما زالت صلة تتحقق من شركتكم")
       : holder && !eblReady(st, holder) ? b(`${short(st, holder).en} isn't verified on Sila yet`, `${short(st, holder).ar} غير موثّقة في صلة بعد`) : undefined,

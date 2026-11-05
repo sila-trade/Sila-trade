@@ -126,7 +126,7 @@ export function screenWords(st: State, s: Shipment, org: string, a: Actor): { sc
     add("the guide", stepsOf(s, now, !creditPending(st, s), st.bankSets ?? [], st.docs).flatMap((step) => step.items.map((i) => guideItemLine(st, s, i, org, step, now))));
   }
   // the bill prepared in Sila, to its issuer (bl-screen.tsx)
-  if (s.bl && s.bl.issuer === org) add("the bill's issue screen", blIssueWords(st, s, org));
+  if (s.bl && s.bl.issuer === org) add("the bill's issue screen", blIssueWords(st, { ...s, bl: s.bl }, org));
   // the cards for single acts: a surrender asked of this party, the credit's cancellation, the financing, the advance
   for (const doc of s.docs.map((id) => st.docs[id]).filter((d) => d?.ebl?.ask && canAnswerSurrender(st, a, d))) add("answering the eBL's holder", surrenderAnswerWords(st, s, doc));
   if (s.creditCancel && !s.creditCancel.outcome && (org === s.importer || org === s.exporter || org === st.docs[creditOf(st, s)?.doc ?? ""]?.submittedBy)) add("the credit's cancellation", creditCancelWords(st, s));
