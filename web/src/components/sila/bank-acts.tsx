@@ -5,9 +5,10 @@ import { Fragment, useState } from "react";
 import { Check, Circle, FileStack, FileText, FileUp, Landmark, PackageCheck, Printer, Send } from "lucide-react";
 import { fmtDate, kwDay } from "@/lib/format";
 import { clock } from "@/lib/sila/env";
-import { financedBy, actName, actTo, protestOnReturn, adviceTotal, payByOf, awaitingOriginals, requestName, answersCall, bankCalls, DISPOSAL, dueFrom, examineBy, importerAsk, instructionWhat, maturityOf, bankOpen, nextActs, presentBy, SHORT, shortDue, shortList, shortOwed, tenorText, unpaidAdvice, unpaidInstruction, eucp } from "@/lib/sila/bank";
+import { guaranteeLine, guaranteeStage } from "@/lib/sila/bills";
+import { financedBy, actName, actTo, protestOnReturn, callsOnFile, adviceTotal, payByOf, awaitingOriginals, requestName, DISPOSAL, dueFrom, examineBy, importerAsk, instructionWhat, maturityOf, bankOpen, nextActs, presentBy, SHORT, shortDue, shortList, shortOwed, tenorText, unpaidAdvice, unpaidInstruction, eucp } from "@/lib/sila/bank";
 import { docAs, docOn } from "@/lib/sila/catalog";
-import { collectingOf, docOf, isOpen, orderBill } from "@/lib/sila/engine";
+import { collectingOf, docOf, orderBill } from "@/lib/sila/engine";
 import { certsToBank } from "@/lib/sila/originals";
 import type { Me } from "@/lib/sila/me";
 import { billNotHeld, unpaidEnded, saleBeforeRelease, canSendAdvice, canActOnSet, canAnswerAmendment, canAnswerCollection, canAnswerPresentation, canAnswerWaiver, canDeclineAmendment, canDeclineCredit, canInstructCollection, canPresentSet, canReleaseGoods, canSetCollectionTerms, canSendSetOriginals, canReceiveOriginals, eblActive } from "@/lib/sila/policy";
@@ -793,9 +794,8 @@ export function GoodsAtBank({ s, me }: { s: Shipment; me: Me }) {
   // a bill of lading to order is endorsed; a waybill or a road or air consignment note takes the bank's release
   const tr = docOf(me.st, s, s.mode === "air" ? "AWB" : s.mode === "land" ? "CMR" : "BL");
   const endorse = s.mode === "sea" && (!tr || orderBill(tr, s));
-  // the goods taken first against this bank's shipping guarantee: the delivery order is out, the guarantee comes back
-  // once an original bill is handed in
-  const guar = s.guarantee?.bank === me.org.id && !s.guarantee.back ? s.guarantee : undefined;
+  // the goods taken first against this bank's own shipping guarantee: where it stands is said once, from bills.ts
+  const guar = s.guarantee?.bank === me.org.id && !!guaranteeStage(s);
   const agentName = me.st.orgs[s.agent ?? ""]?.short ?? { en: "the shipping agent", ar: "الوكيل الملاحي" };
   return (
     <Card id="goods" className="mt-6">
@@ -809,11 +809,9 @@ export function GoodsAtBank({ s, me }: { s: Shipment; me: Me }) {
         <p className="px-5 py-3.5 text-[13px] text-muted">{tx(`They go to ${imp0} once you have sold them to it under your Murabaha: record the sale, then release them.`, `تذهب إلى ${imp0} بعد بيعكم إياها لها مرابحةً: سجّلوا البيع ثم أفرجوا عنها.`)}</p>
       ) : billNotHeld(me.st, s, me.org.id) ? (
         // (a paper bill is endorsed by the bank that holds it: once the originals presented to it are in)
-        // (the goods in first and taken against the bank's own guarantee: said as it stands, with its reference)
-        <p className="px-5 py-3.5 text-[13px] text-muted">{s.guarantee?.bank === me.org.id
-          ? tx(`The original bills of lading aren't with you yet: you endorse the bill to ${imp0} once you have recorded them received. The goods arrived first, and ${imp0} took delivery against your shipping guarantee ${s.guarantee.ref} of ${fmtDate(s.guarantee.on, "en")}. ${upperFirst(agentName.en)} returns it to you once an original bill is handed in.`,
-            `أصول سندات الشحن ليست لديكم بعد: تظهّرون السند إلى ${imp0} بعد تسجيل استلامها. وقد وصلت البضاعة قبلها فاستلمتها ${imp0} مقابل ضمانكم الملاحي ${s.guarantee.ref} المؤرخ ${fmtDate(s.guarantee.on, "ar")}، ويعيده إليكم ${agentName.ar} بعد تسليمه أصلاً من السند.`)
-          : tx(`The original bills of lading aren't with you yet: you endorse the bill to ${imp0} once you have recorded them received. If the goods arrive first, ${imp0} takes delivery against your shipping guarantee.`, `أصول سندات الشحن ليست لديكم بعد: تظهّرون السند إلى ${imp0} بعد تسجيل استلامها. وإن وصلت البضاعة قبلها تستلمها ${imp0} مقابل خطاب الضمان الملاحي منكم.`)}</p>
+        // (the goods in first and taken against the bank's own guarantee: said where it stands, bills.ts)
+        <p className="px-5 py-3.5 text-[13px] text-muted">{tx(`The original bills of lading aren't with you yet: you endorse the bill to ${imp0} once you have recorded them received.`, `أصول سندات الشحن ليست لديكم بعد: تظهّرون السند إلى ${imp0} بعد تسجيل استلامها.`)}{" "}
+          {guar ? L(guaranteeLine(me.st, s, me.org.id)!) : tx(`If the goods arrive first, ${imp0} takes delivery against your shipping guarantee.`, `وإن وصلت البضاعة قبلها تستلمها ${imp0} مقابل خطاب الضمان الملاحي منكم.`)}</p>
       ) : can ? (
         <div className="space-y-3 px-5 py-4 text-[13px]">
           <p className="text-muted">{ended ? tx(`The collection ended unpaid and the goods are at your disposal. Release them where ${L(me.st.orgs[s.exporter]?.short ?? { en: "", ar: "" })} instructs you: to ${imp0} if it pays after all, or to another party it names. ${endorse ? "You endorse the bill of lading" : "You give the carrier your release"}. ${s.mode === "land" ? "The carrier delivers on it" : "The carrier's agent issues the delivery order on it"}.`, `انتهى التحصيل دون سداد والبضاعة تحت تصرّفكم. أفرجوا عنها وفق تعليمات ${L(me.st.orgs[s.exporter]?.short ?? { en: "", ar: "" })}: إلى ${imp0} إن سدّدت لاحقاً، أو إلى طرف آخر تسمّيه. ${endorse ? "تظهّرون سند الشحن" : "تعطون الناقل إفراجكم"}، ${s.mode === "land" ? "ويسلّم الناقل بناءً عليه" : "ويصدر وكيل الناقل إذن التسليم بناءً عليه"}.`)
@@ -821,8 +819,8 @@ export function GoodsAtBank({ s, me }: { s: Shipment; me: Me }) {
             // release is the bank's to give early if it chooses, never the screen's lead)
             // (when is the bank's call: usually once the importer has settled, earlier against a trust receipt, say; the
             // owner, 31 October: Sila makes no judgement for the parties)
-            : tx(`They go to ${imp} with the documents, usually once it has ${s.payment === "lc" ? (s.financing?.answer?.granted && s.financing.kind === "trust_receipt" ? "signed your trust receipt" : s.financing?.answer?.granted && s.financing.kind === "murabaha" ? "agreed your Murabaha sale" : "settled under the credit") : s.collection === "da" ? "accepted the draft" : "paid"}. When is your call. ${endorse ? "You endorse the bill of lading to it" : "You give the carrier your release"}, and ${guar ? `it hands an original to ${agentName.en}, which issued the delivery order against your shipping guarantee ${guar.ref} and returns the guarantee to you` : s.mode === "land" ? "the carrier delivers on it" : "the carrier's agent issues the delivery order on it"}.`,
-              `تذهب إلى ${imp} مع المستندات، عادةً بعد ${s.payment === "lc" ? (s.financing?.answer?.granted && s.financing.kind === "trust_receipt" ? "توقيعها إيصال الأمانة لديكم" : s.financing?.answer?.granted && s.financing.kind === "murabaha" ? "موافقتها على بيع المرابحة" : "تسويتها بموجب الاعتماد") : s.collection === "da" ? "قبولها الكمبيالة" : "سدادها"}، والتوقيت قراركم. ${endorse ? "تظهّرون سند الشحن إليها" : "تعطون الناقل إفراجكم"}، ${guar ? `فتسلّم أصلاً منه إلى ${agentName.ar} الذي أصدر إذن التسليم مقابل ضمانكم الملاحي ${guar.ref} ويعيد الضمان إليكم` : s.mode === "land" ? "ويسلّم الناقل بناءً عليه" : "ويصدر وكيل الناقل إذن التسليم بناءً عليه"}.`)}</p>
+            : tx(`They go to ${imp} with the documents, usually once it has ${s.payment === "lc" ? (s.financing?.answer?.granted && s.financing.kind === "trust_receipt" ? "signed your trust receipt" : s.financing?.answer?.granted && s.financing.kind === "murabaha" ? "agreed your Murabaha sale" : "settled under the credit") : s.collection === "da" ? "accepted the draft" : "paid"}. When is your call. ${endorse ? "You endorse the bill of lading to it" : "You give the carrier your release"}, and ${guar ? `it hands an original to ${agentName.en}. ${L(guaranteeLine(me.st, s, me.org.id)!)}` : `${s.mode === "land" ? "the carrier delivers on it" : "the carrier's agent issues the delivery order on it"}.`}`,
+              `تذهب إلى ${imp} مع المستندات، عادةً بعد ${s.payment === "lc" ? (s.financing?.answer?.granted && s.financing.kind === "trust_receipt" ? "توقيعها إيصال الأمانة لديكم" : s.financing?.answer?.granted && s.financing.kind === "murabaha" ? "موافقتها على بيع المرابحة" : "تسويتها بموجب الاعتماد") : s.collection === "da" ? "قبولها الكمبيالة" : "سدادها"}، والتوقيت قراركم. ${endorse ? "تظهّرون سند الشحن إليها" : "تعطون الناقل إفراجكم"}، ${guar ? `فتسلّم أصلاً منه إلى ${agentName.ar}. ${L(guaranteeLine(me.st, s, me.org.id)!)}` : `${s.mode === "land" ? "ويسلّم الناقل بناءً عليه" : "ويصدر وكيل الناقل إذن التسليم بناءً عليه"}.`}`)}</p>
           {ended && <div className="space-y-1.5">
             <label className="flex cursor-pointer items-center gap-2.5"><input type="radio" name="gr-to" checked={!elsewhere} onChange={() => setElsewhere(false)} className="size-4 accent-sea-500" />{tx(`To ${imp0}`, `إلى ${imp0}`)}</label>
             <label className="flex cursor-pointer items-center gap-2.5"><input type="radio" name="gr-to" checked={elsewhere} onChange={() => setElsewhere(true)} className="size-4 accent-sea-500" />{tx("To another party, on the seller's instruction", "إلى طرف آخر، بتعليمات البائع")}</label>
@@ -978,12 +976,11 @@ export function CollectionSteps({ s, me, token }: { s: Shipment; me: Me; token?:
   const line = (x?: BankAct) => x && <>{x.ref && <><span className="ltr font-mono">{x.ref}</span> · </>}{fmtDate(x.at, lang)}{x.maturity ? tx(` · matures ${fmtDate(x.maturity, "en")}`, ` · تستحق في ${fmtDate(x.maturity, "ar")}`) : ""}{x.note ? ` · ${x.note}` : ""}</>;
   const ended = act("returned") ?? act("dishonoured") ?? (act("delivered") && !set?.instruction?.against ? act("delivered") : undefined);
   // the documents the collection lists: each as it stands on the file, or as it came in the set
-  const calls = bankCalls(st, s);
-  const listed = s.checklist.filter((i) => calls.some((t) => answersCall(t, i.type)) && !i.askedBy);
-  // (and a document its sender added unasked that goes with them: a bill of exchange under D/P)
-  const added = calls.filter((t) => !listed.some((i) => answersCall(t, i.type))).map((t) => s.docs.map((id) => st.docs[id]).find((d) => !!d && answersCall(t, d.type))).filter((d): d is Doc => !!d);
-  const listedNames = [...listed.map((i) => L(i.label)), ...added.map((d) => L(docAs(s, d)))];
-  const inCount = listed.filter((i) => !isOpen(i)).length;
+  // (asked on the checklist, or added by the seller unasked: a bill of exchange under D/P; bank.ts callsOnFile)
+  const listed = callsOnFile(st, s);
+  const nameOfCall = (c: (typeof listed)[number]) => c.item ? L(c.item.label) : L(docAs(s, c.doc, c.type));
+  const listedNames = listed.map(nameOfCall);
+  const inCount = listed.filter((c) => c.in).length;
   const named = (id: string) => L(docAs(s, st.docs[id]));
   // a waybill (or a bill made out straight to the importer) gives the bank no hold on the goods: the carrier delivers to the consignee
   const tr = set ? set.docs.map((id) => st.docs[id]).find((d) => !!d && ["BL", "EBL", "SWB", "AWB", "CMR"].includes(d.type)) : docOf(st, s, s.mode === "air" ? "AWB" : s.mode === "land" ? "CMR" : "BL");
@@ -1034,7 +1031,7 @@ export function CollectionSteps({ s, me, token }: { s: Shipment; me: Me; token?:
               : tx(`All ${listed.length} documents are in. They reach you with ${owns(sel)} collection instruction (the amount, the account it is paid to, who bears the charges, what you do if ${imp} doesn't ${da ? "accept" : "pay"}), which ${sel} gives on its file next. Nothing is yours to do until then: you're told when they arrive.`,
                 `وصلت المستندات كلها (${arDocs(listed.length)}). وتصلكم مع تعليمات التحصيل من ${sel} (المبلغ والحساب الذي يُحوَّل إليه ومن يتحمّل الرسوم وما تفعلونه إن لم ${da ? "يقبل" : "يسدّد"} المستورد ${imp})، ويعطيها المورد ${sel} في ملفه تالياً. لا شيء عليكم حتى ذلك الحين: ويصلكم إشعار عند وصولها.`)
             : tx(`${inCount} of ${listed.length} documents are in. They reach you with the last of them${s.collectionTerms ? "" : `, and ${owns(sel)} collection instruction`}: you're told when they arrive.`, `وصل ${inCount} من ${listed.length}. وتصلكم مع آخرها${s.collectionTerms ? "" : ` ومع تعليمات التحصيل من ${sel}`}: ويصلكم إشعار عند وصولها.`)}</p>
-          <ul className="space-y-1">{listed.map((i) => <li key={i.key} className="flex items-center gap-2">{isOpen(i) ? <Circle className="size-3.5 text-faint" /> : <Check className="size-3.5 text-ok" />}<span className={isOpen(i) ? "text-muted" : "text-fg"}>{L(i.label)}</span>{isOpen(i) && i.owner !== s.exporter && <span className="text-faint">{tx(`from ${nm(i.owner)}`, `من ${nm(i.owner)}`)}</span>}</li>)}</ul>
+          <ul className="space-y-1">{listed.map((c) => <li key={c.type} className="flex items-center gap-2">{!c.in ? <Circle className="size-3.5 text-faint" /> : <Check className="size-3.5 text-ok" />}<span className={!c.in ? "text-muted" : "text-fg"}>{nameOfCall(c)}</span>{!c.in && c.item && c.item.owner !== s.exporter && <span className="text-faint">{tx(`from ${nm(c.item.owner)}`, `من ${nm(c.item.owner)}`)}</span>}</li>)}</ul>
         </> },
     { name: tx(`Present them to ${imp} ${lowerFirst(toPay)}`, `قدّموها إلى ${imp} ${toPay}`), done: tx(`Presented to ${imp}`, `قُدّمت إلى ${imp}`),
       state: act("presented") ? "done" : tookOn && next.includes("presented") ? "current" : ended ? "skipped" : "later", meta: line(act("presented")),

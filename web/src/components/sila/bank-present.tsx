@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { CircleCheck, CircleDashed, Send, TriangleAlert } from "lucide-react";
 import { fmtDate } from "@/lib/format";
-import { answersCall, bankCalls, creditConfirmed, creditOf, eblWithPresentation, examineBy, presentationDue, presentBy } from "@/lib/sila/bank";
+import { callsOnFile, creditConfirmed, creditOf, eblWithPresentation, examineBy, presentationDue, presentBy } from "@/lib/sila/bank";
 import { docAs } from "@/lib/sila/catalog";
 import { clock } from "@/lib/sila/env";
 import type { Me } from "@/lib/sila/me";
@@ -33,21 +33,18 @@ const presentedSet = (me: Me, s: Shipment) => (me.st.bankSets ?? []).filter((x) 
 function Calls({ s, me }: { s: Shipment; me: Me }) {
   const { L } = useT();
   const tx = useTx();
-  const calls = [...new Set(bankCalls(me.st, s))];
+  // (each as it stands on the file, one reading for every list and count of them: bank.ts callsOnFile)
+  const calls = callsOnFile(me.st, s);
   return (
     <ul className="divide-y divide-line border-t border-line text-[12.5px]">
-      {calls.map((t) => {
-        const it = s.checklist.find((i) => !i.question && answersCall(t, i.type));
-        // (a document its sender added unasked, a bill of exchange under D/P, goes with the others once it is in)
-        const added = !it ? s.docs.map((id) => me.st.docs[id]).find((d) => !!d && answersCall(t, d.type)) : undefined;
-        const done = it?.state === "checked" || !!added;
+      {calls.map(({ type: t, item: it, doc, in: done }) => {
         const who = it ? L(me.st.orgs[it.owner]?.short ?? { en: "", ar: "" }) : "";
         // the viewer's own documents: what it still does, not its own name
         const mine = !!it && it.owner === me.org.id;
         return (
           <li key={t} className="flex items-center gap-2.5 px-5 py-2">
             {done ? <CircleCheck className="size-4 shrink-0 text-ok" /> : <CircleDashed className="size-4 shrink-0 text-faint" />}
-            <span className="min-w-0 flex-1 truncate">{L(docAs(s, it?.doc ? me.st.docs[it.doc] : added, t))}</span>
+            <span className="min-w-0 flex-1 truncate">{L(docAs(s, doc, t))}</span>
             <span className="shrink-0 text-muted">{done ? tx("In", "وصل") : it?.state === "needs_correction" ? (mine ? tx("To correct", "للتصحيح") : tx(`Being corrected by ${who}`, `قيد التصحيح لدى ${who}`))
               // in, with a read its sender still confirms: it counts once confirmed
               : it?.state === "in_review" ? (mine ? tx("To confirm", "للتأكيد") : tx(`Being confirmed by ${who}`, `قيد التأكيد لدى ${who}`)) : mine ? tx("To send", "للإرسال") : who ? tx(`From ${who}`, `من ${who}`) : tx("Not asked yet", "لم يُطلب بعد")}</span>
@@ -153,8 +150,8 @@ export function ComingToBank({ s, me }: { s: Shipment; me: Me }) {
   const st = me.st;
   if (me.org.id !== s.bank || !(s.payment === "lc" ? creditConfirmed(st, s) : s.payment === "cad")) return null;
   if ((st.bankSets ?? []).some((x) => x.shipment === s.id && x.to === me.org.id)) return null;
-  const calls = [...new Set(bankCalls(st, s))];
-  const inNow = calls.filter((t) => s.checklist.some((i) => !i.question && answersCall(t, i.type) && i.state === "checked")).length;
+  const calls = callsOnFile(st, s);
+  const inNow = calls.filter((c) => c.in).length;
   return (
     <Card className="mt-6">
       <CardHeader title={s.payment === "lc" ? tx("Documents under the credit", "المستندات بموجب الاعتماد") : tx("Documents for collection", "مستندات التحصيل")}

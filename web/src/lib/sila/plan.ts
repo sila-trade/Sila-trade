@@ -5,7 +5,7 @@ import { financedBy, bankCalls, bankOpen, titleNextNow, actName, adviceDue, advi
 import { fmtDate, fmtWhen, kwDay, relDays } from "../format";
 import { AGENT_NAME, CARRIAGE_TYPES, DOC, docOn, dueWords, hasAgent, incotermOf, POSTS, readField, sellerCarries, TRANSPORT_ITEMS } from "./catalog";
 import { sheetAs, whoTo } from "./guide";
-import { askedOnly, askersOf, cmpDate, isReleased, billsAwaited, DAY, collectingOf, handable, handOf, deliveredAgainst, hasArrived, heldByBank, isActionable, isClosed, isDeclared, isDueSoon, isLater, isOpen, isOverdue, askedRecently, orderOf, preparable, reusedHere, remindedToday as askedToday, ruleNote, waitsFor } from "./engine";
+import { askedOnly, askersOf, cmpDate, billsAwaited, DAY, collectingOf, handable, handOf, deliveredAgainst, hasArrived, heldByBank, isActionable, isClosed, isDeclared, isDueSoon, isLater, isOpen, isOverdue, askedRecently, orderOf, preparable, reusedHere, remindedToday as askedToday, ruleNote, waitsFor } from "./engine";
 import { permitsFirst, stepRank } from "./process";
 import { addsFor, approveBlockers, billAtBank, correctionsOpen, eblHeld, flags, prepareBlockers, refusals, sendsFor, submitBlockers } from "./procedure";
 import type { Blocker } from "./refuse";
@@ -20,6 +20,7 @@ import { eblLive, messageable, amends, onImporterSide, partDone, bankJoined, col
 import { dutyOnFiling } from "./filing";
 import { type Bi, lowerFirst, owns, tidy, upperFirst, arDocs, arDocsOf, arFor, enDocs } from "../i18n";
 import { type ChecklistItem, type Org, type Shipment, type State, type Me } from "./types";
+import { guaranteeLine, guaranteeStage } from "./bills";
 import type { Term } from "./terms";
 
 // Every party's next step on a file, worked out from the file alone: the screens show it, the e-mails and lists can use
@@ -266,12 +267,12 @@ function planWith(s: Shipment, me: Me, now: number, words: Words): Plan {
   // "nothing needed" once the bank has acted on them)
   const atBank = me.org.id === s.exporter && (me.st.bankSets ?? []).some((x) => x.shipment === s.id && x.org === me.org.id && !!x.to && !x.replacedBy && !!x.acts?.length);
   // (the shipping agent an original was handed to against a bank's shipping guarantee reads that it returns it: planOf)
-  const guaranteeBack = me.org.id === s.agent && !!s.guarantee?.back;
+  const guaranteeBack = me.org.id === s.agent && guaranteeStage(s) === "handedIn";
   if (away && !atBank && !guaranteeBack && !s.cancelled && p.tone === "done" && partDone(s, me.org.id))
     return { tone: "done", title: words.tx("Nothing needed from you right now", "لا شيء مطلوب منكم الآن"),
-      // (once customs released the goods, nothing is held open for them)
-      body: isReleased(s) ? words.tx("Everything asked of you is in, and customs released the goods.", "وصل كل ما طُلب منكم، وأفرجت الجمارك عن البضاعة.")
-        : words.tx("Everything asked of you is in. The file stays open until the goods are released, in case more is asked.", "وصل كل ما طُلب منكم. ويبقى الملف مفتوحاً حتى الإفراج عن البضاعة، تحسّباً لطلب المزيد.") };
+      // (true whatever stage the clearance is at: these parties' views don't carry customs' side, so the release isn't
+      // theirs to be told here, and "until the goods are released" read on after it; D189)
+      body: words.tx("Everything asked of you is in. The file stays open in case more is asked.", "وصل كل ما طُلب منكم. ويبقى الملف مفتوحاً تحسّباً لطلب المزيد.") };
   // the importer's import licence runs out before the goods arrive: renewed with the Ministry of Commerce and Industry
   // and added to its account's papers, the file takes it; told once nothing else on the file is its to do now
   const lic = s.checks.find((c) => c.key === "licence" && c.state === "fail");
@@ -542,8 +543,8 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
   // (in place of a message: the goods waiting at the port come first; a bank's link to the file stays)
   const offerGuarantee = (p: Plan): Plan => ((!p.secondary || p.secondary.kind === "message") && canRecordGuarantee(st, s, me.actor)
     ? { ...p, secondary: { kind: "guarantee", label: tx("Record a shipping guarantee", "سجّلوا ضماناً ملاحياً") } } : p);
-  const againstSg = sg ? tx(` Meanwhile ${agentName} issues the delivery order against ${owns(sgBank)} shipping guarantee ${sg.ref}. Once the bank releases the original bills, one goes to ${agentName} and the guarantee is returned.`,
-    ` وفي الأثناء يصدر ${agentWho} إذن التسليم مقابل الضمان الملاحي ${sg.ref} من ${sgBank}. وبعد أن يفرج البنك عن أصول سند الشحن يُسلَّم أحدها إلى ${agentName} ويُعاد الضمان.`) : "";
+  // (the bank's shipping guarantee where it stands, said once for every screen: bills.ts)
+  const againstSg = sg ? ` ${L(guaranteeLine(st, s, me.org.id)!)}` : "";
 
   // ---- a field Sila read with low confidence on a document this company uploaded: it confirms what its document says
   const read = st.reviews.find((r) => r.shipment === s.id && r.state === "open" && st.docs[r.doc]?.submittedBy === me.org.id);
@@ -1067,12 +1068,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     const titlePass = { kind: "link" as const, href: "/trade/#titles", label: tx("Open the eBL", "افتحوا سند الشحن") };
     // its shipping guarantee to the carrier stands until an original bill is handed in in its place and the agent returns
     // it: whatever else the bank has done on the file, it still has that outstanding
-    const back = s.guarantee?.back && s.guarantee.bank === me.org.id ? s.guarantee : undefined;
-    const ownSg = sg && sg.bank === me.org.id ? tx(` Your shipping guarantee ${sg.ref}${agentName ? ` to ${agentName}` : ""} stands until an original bill of lading is handed in in its place.`,
-      ` ويبقى ضمانكم الملاحي ${sg.ref}${agentName ? ` لدى ${agentName}` : ""} قائماً إلى أن يُسلَّم أصل من سند الشحن بدلاً منه.`)
-      // (an original handed in since: the agent returns the guarantee to the bank, outside Sila)
-      : back ? tx(` An original bill of lading was handed to ${agentName || "the shipping agent"} on ${day(back.back!.at, "en")}, and it returns your shipping guarantee ${back.ref} to you.`,
-        ` وسُلّم أصل من سند الشحن إلى ${agentName || "الوكيل الملاحي"} في ${day(back.back!.at, "ar")}، فيعيد إليكم ضمانكم الملاحي ${back.ref}.`) : "";
+    const ownSg = s.guarantee?.bank === me.org.id && guaranteeLine(st, s, me.org.id) ? ` ${L(guaranteeLine(st, s, me.org.id)!)}` : "";
     // it released the documents in its own system, and the importer recorded it under its reference
     if (s.bankRelease?.bank === me.org.id && !held) return { tone: "done", title: tx("The documents are released", "أُفرج عن المستندات"),
       body: `${tx(`${buyer} recorded on ${day(s.bankRelease.on, "en")} that you released the documents to it, with your reference ${s.bankRelease.ref}.`, `سجّل المستورد ${buyer} في ${day(s.bankRelease.on, "ar")} أنكم أفرجتم له عن المستندات، بمرجعكم ${s.bankRelease.ref}.`)}${ownSg}`,
@@ -2164,26 +2160,19 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
       `أصول سند الشحن في طريقها إلى ${name(s.importer)}${s.originalsSent?.courier ? ` عبر ${s.originalsSent.courier}` : ""}. ويستلم ${whoAr(s.broker ?? s.importer)} إذن التسليم منكم مقابل أحدها مظهّراً من ${name(s.importer)}.`),
     primary: message(s.broker ?? s.importer) };
   // the shipping agent that delivered against the bank's shipping guarantee: it holds the guarantee until an original
-  // bill is handed in, once the bank has released them, and then returns it to the bank
-  if (me.org.id === s.agent && sg && !later.some((i) => i.owner === me.org.id && i.type === "DO")) {
+  // bill is handed in, once the bank has released them, and then returns it to the bank (where it stands: bills.ts)
+  const stage = guaranteeStage(s);
+  if (me.org.id === s.agent && (stage === "delivered" || stage === "recorded") && sg && !later.some((i) => i.owner === me.org.id && i.type === "DO")) {
     const released = canReturnGuarantee(st, s, me.actor), imp = name(s.importer);
     return { tone: "wait", title: tx("Waiting for an original bill of lading", "بانتظار أصل سند الشحن"),
-      body: released
-        ? tx(`You issued the delivery order against ${owns(sgBank)} shipping guarantee ${sg.ref}, and the bank has released the original bills. Record the endorsed original here when ${imp} hands it in, then return the guarantee to the bank.`,
-          `أصدرتم إذن التسليم مقابل الضمان الملاحي ${sg.ref} من ${sgBank}، وقد أفرج البنك عن أصول سند الشحن. سجّلوا هنا تسلّم الأصل المظهّر حين يسلّمه المستورد ${imp}، ثم أعيدوا الضمان إلى البنك.`)
-        : tx(`You issued the delivery order against ${owns(sgBank)} shipping guarantee ${sg.ref}. Once the bank releases the original bills, ${imp} hands one in, endorsed, and you return the guarantee to the bank.`,
-          `أصدرتم إذن التسليم مقابل الضمان الملاحي ${sg.ref} من ${sgBank}. بعد أن يفرج البنك عن أصول سند الشحن، يسلّمكم المستورد ${imp} أحدها مظهّراً، فتعيدون الضمان إلى البنك.`),
+      body: `${L(guaranteeLine(st, s, me.org.id)!)} ${released
+        ? tx(`The bank has released the original bills: record the endorsed original here when ${imp} hands it in, then return the guarantee to the bank.`, `وقد أفرج البنك عن أصول سند الشحن: سجّلوا هنا تسلّم الأصل المظهّر حين يسلّمه المستورد ${imp}، ثم أعيدوا الضمان إلى البنك.`)
+        : tx(`Once the bank releases the original bills, ${imp} hands one in, endorsed, and you return the guarantee to the bank.`, `بعد أن يفرج البنك عن أصول سند الشحن، يسلّمكم المستورد ${imp} أحدها مظهّراً، فتعيدون الضمان إلى البنك.`)}`,
       primary: released ? { kind: "guaranteeBack", label: tx("Record the original taken", "سجّلوا تسلّم الأصل") } : message(s.importer) };
   }
   // an original handed in against it since: the agent returns the bank's guarantee to it, outside Sila
-  const sgBack = s.guarantee?.back ? s.guarantee : undefined;
-  if (me.org.id === s.agent && sgBack && !later.some((i) => i.owner === me.org.id && i.type === "DO")) {
-    const bank = sgBack.bank ? name(sgBack.bank) : tx(`${owns(name(s.importer))} bank`, `بنك ${name(s.importer)}`);
-    return { tone: "done", title: tx("An original bill of lading was handed in", "سُلّم أصل سند الشحن"),
-      body: tx(`${name(s.importer)} handed you an original bill of lading on ${day(sgBack.back!.at, "en")}, for the goods you delivered against ${owns(bank)} shipping guarantee ${sgBack.ref}. Return the guarantee to the bank.`,
-        `سلّمكم المستورد ${name(s.importer)} أصلاً من سند الشحن في ${day(sgBack.back!.at, "ar")}، عن البضاعة التي سلّمتموها مقابل الضمان الملاحي ${sgBack.ref} من ${bank}. أعيدوا الضمان إلى البنك.`),
-      primary: message(s.importer) };
-  }
+  if (me.org.id === s.agent && stage === "handedIn" && !later.some((i) => i.owner === me.org.id && i.type === "DO"))
+    return { tone: "done", title: tx("An original bill of lading was handed in", "سُلّم أصل سند الشحن"), body: L(guaranteeLine(st, s, me.org.id)!), primary: message(s.importer) };
   if (!isBroker && !isImporter) return {
     tone: "done", title: tx("Nothing needed from you right now", "لا شيء مطلوب منكم الآن"),
     body: next?.type === "DO"

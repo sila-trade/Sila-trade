@@ -86,7 +86,7 @@ describe("the bank's shipping guarantee", () => {
     // nothing to give back before the delivery order is in against it
     expect(canReturnGuarantee(st, file(), imp)).toBe(false);
     const dlv = file().checklist.find((i) => i.type === "DO")!;
-    dlv.doc = "doc-do-test"; dlv.state = "checked";
+    dlv.doc = "doc-do-test"; dlv.state = "checked"; file().guarantee!.delivered ??= AT;
     // nor while the bank still holds the originals: the importer settles and records its release first
     expect(canReturnGuarantee(st, file(), imp)).toBe(false);
     expect(planOf("kap").primary?.kind).toBe("bankRelease");
@@ -109,9 +109,9 @@ describe("the bank's shipping guarantee", () => {
     setEnv({ now: () => ARRIVED });
     COMMANDS.recordGuarantee(st, imp, FILE, "QB-SG-77");
     const dlv = file().checklist.find((i) => i.type === "DO")!;
-    dlv.doc = "doc-do-test"; dlv.state = "checked";
+    dlv.doc = "doc-do-test"; dlv.state = "checked"; file().guarantee!.delivered ??= AT;
     COMMANDS.recordBankRelease(st, imp, FILE, "QB-REL-1");
-    expect(planOf("qibla").body).toMatch(/Your shipping guarantee QB-SG-77 .*stands until an original bill of lading is handed in in its place/);
+    expect(planOf("qibla").body).toMatch(/against your shipping guarantee QB-SG-77 of .*\. It stands until an original bill of lading is handed in in its place\.$/);
     COMMANDS.returnGuarantee(st, imp, FILE);
     // (an original handed in: the agent returns it to the bank, outside Sila; R1 by hand on Test, 5 November)
     expect(planOf("qibla").body).not.toMatch(/stands until/);
@@ -122,7 +122,7 @@ describe("the bank's shipping guarantee", () => {
     setEnv({ now: () => ARRIVED });
     COMMANDS.recordGuarantee(st, imp, FILE, "QB-SG-77");
     const dlv = file().checklist.find((i) => i.type === "DO")!;
-    dlv.doc = "doc-do-test"; dlv.state = "checked";
+    dlv.doc = "doc-do-test"; dlv.state = "checked"; file().guarantee!.delivered ??= AT;
     COMMANDS.recordBankRelease(st, imp, FILE, "QB-REL-1");
     // its part on the credit is over and, its space's month past, no space is open to it: the file stays before it for
     // its guarantee
@@ -150,11 +150,11 @@ describe("the bank's shipping guarantee", () => {
     const inv = st.docs[file().checklist.find((i) => i.type === "INV")!.doc!];
     st.docs["doc-do-test"] = { ...inv, id: "doc-do-test", type: "DO", number: "DO-77", issuer: "gma", submittedBy: "gma" };
     file().docs.push("doc-do-test");
-    dlv.doc = "doc-do-test"; dlv.state = "checked";
+    dlv.doc = "doc-do-test"; dlv.state = "checked"; file().guarantee!.delivered ??= AT;
     // the agent holds the guarantee until an original is handed in, and is told so
     const holding = planOf("gma");
     expect([holding.title, holding.primary?.kind]).toEqual(["Waiting for an original bill of lading", "message"]);
-    expect(holding.body).toMatch(/against Qibla Bank's shipping guarantee QB-SG-77\. Once the bank releases the original bills/);
+    expect(holding.body).toMatch(/against Qibla Bank's shipping guarantee QB-SG-77 of .*, and hold it until an original bill of lading is handed in\. Once the bank releases the original bills/);
     COMMANDS.recordBankRelease(st, imp, FILE, "QB-REL-1");
     const agent = { org: "gma", person: Object.values(st.people).find((x) => x.org === "gma" && !x.left)!.id };
     expect(canReturnGuarantee(st, file(), agent)).toBe(true);
@@ -164,7 +164,7 @@ describe("the bank's shipping guarantee", () => {
     // what is left to it is the guarantee's return to the bank, outside Sila: said so, never "nothing needed"
     const back = planOf("gma");
     expect([back.tone, back.title]).toEqual(["done", "An original bill of lading was handed in"]);
-    expect(back.body).toMatch(/for the goods you delivered against Qibla Bank's shipping guarantee QB-SG-77\. Return the guarantee to the bank\.$/);
+    expect(back.body).toMatch(/^An original bill of lading was handed in to you on .*: return Qibla Bank's shipping guarantee QB-SG-77 to the bank\.$/);
   });
 
   it("stands in for the release of goods consigned to the bank: the bill to its order, as a credit's often is", () => {

@@ -1,7 +1,7 @@
 import { type Bi, arDaysOf, enDays, lowerFirst, upperFirst } from "../i18n";
 import { CARRIAGE_TYPES, DOC_GROUPS, docOn, incotermOf, ORIGINAL_CERTS, PAPER_TYPES, sellerCarries } from "./catalog";
 import { addDays, shippedOn, bankDocsFor, collectingOf, creditBank, creditDoc, DAY, docOf, drawnElsewhere, insuranceAgainst, insuranceDoc, isDeclared, madeOutTo, orderBill } from "./engine";
-import type { Advice, BankActKind, BankSet, Disposal, Doc, DocType, Shipment, Short, State } from "./types";
+import type { Advice, BankActKind, BankSet, ChecklistItem, Disposal, Doc, DocType, Shipment, Short, State } from "./types";
 import { fmtDate, kwDay, kwDays } from "../format";
 import { nowIso } from "./env";
 import { PERIODS } from "./periods";
@@ -207,6 +207,18 @@ export function bankSetDocs(st: Pick<State, "docs">, s: Shipment): Doc[] {
   return [...new Set([...s.checklist.map((i) => i.doc), ...s.docs])].map((id) => (id ? st.docs[id] : undefined))
     .filter((d): d is Doc => !!d && BANK_TYPES.includes(d.type) && !all.some((x) => x.supersedes === d.id))
     .sort((x, y) => rank(x) - rank(y) || x.at.localeCompare(y.at));
+}
+/**
+ * Each document the credit or the collection calls for, as it stands on the file: the checklist item that asks it, if
+ * any, and the document that answers it, asked or added by its sender unasked (a bill of exchange under D/P). `in` once
+ * it counts: checked where asked, on the file where added. One reading for every list and count of them (RUN-PLAN D183).
+ */
+export function callsOnFile(st: Pick<State, "docs">, s: Shipment): { type: DocType; item?: ChecklistItem; doc?: Doc; in: boolean }[] {
+  return [...new Set(bankCalls(st, s))].map((type) => {
+    const item = s.checklist.find((i) => !i.question && !i.askedBy && answers(type, i.type));
+    const doc = item ? (item.doc ? st.docs[item.doc] : undefined) : bankSetDocs(st, s).find((d) => answers(type, d.type));
+    return { type, ...(item ? { item } : {}), ...(doc ? { doc } : {}), in: item ? item.state === "checked" : !!doc };
+  });
 }
 /** Picked to begin with: the documents called for. */
 export const bankSetDefault = (st: Pick<State, "docs">, s: Shipment) => bankSetDocs(st, s).filter((d) => bankCalls(st, s).some((t) => fits(t, d))).map((d) => d.id);

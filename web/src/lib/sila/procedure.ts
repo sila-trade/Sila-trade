@@ -2,6 +2,7 @@ import type { Bi } from "../i18n";
 import { HOME } from "./home";
 import { finalFor, outcomeName } from "./agency";
 import { againstTerms, docsWithBank, heldForAdvance, heldForCredit, heldForProforma } from "./bank";
+import { originalsLine } from "./bills";
 import { bankReleasedAt, fromFiling, gateOf, handable, handOf, hasArrived, ON_ARRIVAL, heldByBank, holdsApproval, isAsk, isOpen, orderOf, plainError, waitsFor } from "./engine";
 import { inChain, isLicensedOn, type Actor } from "./policy";
 import { blocker, flag, refusals, flags, type Blocker } from "./refuse";
@@ -348,8 +349,10 @@ function docsAtBank(st: St, s: Shipment): Blocker[] {
   // the goods taken against the bank's shipping guarantee: declared on the file's copies, the importer undertaking to
   // produce the originals (GCC Common Customs Law Art. 27(1): the invoice within 90 days; Art. 48: the other documents,
   // against a guarantee or undertaking). Customs' to accept: Sila only says so
-  if (s.guarantee) return [flag("originals_later", `The original documents are still with ${bank.en}. Customs takes the copies against ${owns(imp.en)} undertaking to produce the originals, the invoice within 90 days`,
-    `ما زالت المستندات الأصلية لدى ${bank.ar}. وتقبل الجمارك النسخ مقابل تعهد ${imp.ar} بتقديم الأصول، والفاتورة خلال 90 يوماً`)];
+  // (where the originals are, said once for every screen: bills.ts)
+  const where = originalsLine(st, s, "") ?? { en: `the original documents come through ${bank.en}`, ar: `تأتي المستندات الأصلية عبر ${bank.ar}` };
+  if (s.guarantee) return [flag("originals_later", `${upperFirst(where.en)}. Customs takes the copies against ${owns(imp.en)} undertaking to produce the originals, the invoice within 90 days`,
+    `${where.ar}. وتقبل الجمارك النسخ مقابل تعهد ${imp.ar} بتقديم الأصول، والفاتورة خلال 90 يوماً`)];
   // (before the bank is named, or after the one named declined, the documents still come through the importer's bank)
   return [blocker("bank_documents", w.ask === "settle"
     ? `The documents reach ${imp.en} once ${w.bank ? bank.en : "its bank"} releases them under the credit. Approve the declaration then`

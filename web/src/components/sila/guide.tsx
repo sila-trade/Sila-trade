@@ -16,6 +16,7 @@ import type { Me } from "@/lib/sila/me";
 import { stepDetail, stepsOf, stepTitle, UNNAMED_AGENT, type Step } from "@/lib/sila/process";
 import { bankSetHref, planFor } from "@/lib/sila/plan";
 import type { Shipment } from "@/lib/sila/types";
+import { guaranteeLine, originalsLine } from "@/lib/sila/bills";
 import { usersOf } from "@/lib/sila/view";
 import { arDocs, owns, upperFirst } from "@/lib/i18n";
 import { useT } from "../i18n-provider";
@@ -61,18 +62,14 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
   const importer = L(me.st.orgs[s.importer]?.short ?? { en: "the importer", ar: "المستورد" });
   // who asked for a document again: customs or an agency, named in full
   const askerOf = (it: { question?: string }) => { const o = me.st.orgs[s.customs.questions.find((q) => q.id === it.question)?.org ?? CUSTOMS]; return o ? govName(o) : undefined; };
-  // where the original bills of lading are while the goods are in: with the importer's bank once it received them, on
-  // their way to it once the seller sent them, not sent yet before that; outside the banks, by courier to the importer
+  // where the original bills of lading are while the goods are in: one answer for every screen (bills.ts)
   const originalsWhere = () => {
-    const sets = (me.st.bankSets ?? []).filter((x) => x.shipment === s.id && x.to === s.bank && !x.replacedBy && !x.declined);
-    if (!s.bank || (s.payment !== "lc" && s.payment !== "cad")) return tx("The goods are in, and the original bills of lading are on their way to you.", "وصلت البضاعة، وأصول سند الشحن في طريقها إليكم.");
-    return sets.some((x) => x.received) ? tx("The goods are in, and the original bills of lading are still with your bank.", "وصلت البضاعة، وما زالت أصول سند الشحن لدى بنككم.")
-      : sets.some((x) => x.originalsSent) ? tx("The goods are in, and the original bills of lading are on their way to your bank.", "وصلت البضاعة، وأصول سند الشحن في طريقها إلى بنككم.")
-      : tx("The goods are in, and the original bills of lading haven't been sent to your bank yet.", "وصلت البضاعة، ولم تُرسل أصول سند الشحن إلى بنككم بعد.");
+    const line = originalsLine(me.st, s, me.org.id);
+    return line ? tx(`The goods are in, and ${line.en}.`, `وصلت البضاعة، و${line.ar}.`) : tx("The goods are in.", "وصلت البضاعة.");
   };
   const status = (st: Step): React.ReactNode => {
     if (st.key === "payment") return paying(st);
-    if (st.key === "arrival" && s.guarantee) return guaranteed(s.guarantee);
+    if (st.key === "arrival" && s.guarantee) return guaranteed();
     // the goods in, the original bills still with the bank: the importer may take them against its bank's guarantee
     if (st.key === "arrival" && canRecordGuarantee(me.st, s, me.actor)) return <>{originalsWhere()} <button onClick={() => setGuaranteeing(true)} className="font-medium text-sea-700 underline-offset-2 hover:underline">{tx("Record a shipping guarantee", "سجّلوا ضماناً ملاحياً")}</button></>;
     if (st.key !== "declaration") return null;
@@ -104,16 +101,13 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
     return <button onClick={() => setExempting("any")} className="font-medium text-sea-700 underline-offset-2 hover:underline">{tx("Exempt from duty? Record the exemption", "معفاة من الرسوم؟ سجّلوا الإعفاء")}</button>;
   }
 
-  // the goods in before the original bills: delivered against the bank's shipping guarantee, until an original bill is
-  // handed to the agent, which returns it (the broker isn't told the bank)
-  function guaranteed(g: NonNullable<Shipment["guarantee"]>): React.ReactNode {
-    const bank = g.bank ? L(me.st.orgs[g.bank]?.short ?? { en: "", ar: "" }) : me.org.id === s.importer ? tx("your bank", "بنككم") : tx(`${owns(importer)} bank`, `بنك ${importer}`);
-    // (the agent returns the guarantee to the bank outside Sila: the file records the original handed in)
-    if (g.back) return tx(`Against ${owns(bank)} shipping guarantee ${g.ref}. An original bill of lading was handed in on ${fmtDate(g.back.at, "en")}, and the guarantee goes back to the bank`, `مقابل الضمان الملاحي ${g.ref} من ${bank}. وسُلّم أصل سند الشحن في ${fmtDate(g.back.at, "ar")}، فيُعاد الضمان إلى البنك`);
-    const said = tx(`Against ${owns(bank)} shipping guarantee ${g.ref} of ${fmtDate(g.on, "en")}, until an original bill of lading is handed in`, `مقابل الضمان الملاحي ${g.ref} من ${bank} بتاريخ ${fmtDate(g.on, "ar")}، حتى يُسلَّم أصل سند الشحن`);
+  // the goods in before the original bills: the bank's shipping guarantee where it stands, as this party reads it
+  // (bills.ts: one answer for every screen; the broker's view doesn't carry the bank)
+  function guaranteed(): React.ReactNode {
+    const said = L(guaranteeLine(me.st, s, me.org.id) ?? { en: "", ar: "" });
     // (the agent records the original it took here; the importer's next step leads it there)
     return me.org.id === s.agent && canReturnGuarantee(me.st, s, me.actor)
-      ? <>{said}. <button onClick={() => setReturning(true)} className="font-medium text-sea-700 underline-offset-2 hover:underline">{tx("Record the original taken", "سجّلوا تسلّم الأصل")}</button></>
+      ? <>{said} <button onClick={() => setReturning(true)} className="font-medium text-sea-700 underline-offset-2 hover:underline">{tx("Record the original taken", "سجّلوا تسلّم الأصل")}</button></>
       : said;
   }
   // where the money stands: the supplier's to present, the bank's to decide, or what the bank decided

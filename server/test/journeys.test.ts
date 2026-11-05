@@ -6,13 +6,14 @@ import { creditPending, actName, docsWithBank, againstTerms, bankSetDocs, credit
 import { EBL_RULEBOOK_VERSION } from "@core/parties";
 import { entryKind } from "@core/catalog";
 import { extrasFor } from "@core/library";
-import { askedOnly, containerDigit, docOf, fileParties, goodToAdd, handable, hasArrived, isActionable, isDeclared, isOpen, shippedOn as boardedOn } from "@core/engine";
+import { askedOnly, containerDigit, docOf, fileParties, goodToAdd, handable, hasArrived, isActionable, isDeclared, isOpen, isReleased, shippedOn as boardedOn } from "@core/engine";
 import { fileMeets, REQUIREMENTS } from "@core/regulation";
 import { lineOf, setTariff, tariffLines, type TariffData } from "@core/tariff";
 import { agenciesAct, resetEnv, setEnv, withEnv } from "@core/env";
 import { fileContacts, planFor, type Plan } from "@core/plan";
 import { bankAsks } from "@core/credit";
 import { originalsOwed } from "@core/originals";
+import { guaranteeStage, originalsAt } from "@core/bills";
 import { agencyChecks, agencyItems, agencyScope, checkSummary, finalFor, isRefusal, needsBooking, outcomesOf, suggestPath } from "@core/agency";
 import { applicationComplete, atCustoms, canAnswerPresentation, canDate, canDeclineOrder, canSendAdvice, creditStands, declinableAs } from "@core/policy";
 import * as rules from "@core/policy";
@@ -771,6 +772,22 @@ function staleWords(s: Shipment, org: string, text: string): string[] {
   const refused = (st.bankSets ?? []).filter((x) => x.shipment === s.id && !x.replacedBy && x.acts?.some((a) => a.kind === "discrepant"));
   if (refused.length && refused.every((x) => x.waiver?.waive || x.acts?.at(-1)?.kind === "returned") && /Holding the documents (until the applicant waives|pending further instructions)/.test(text)) out.push("repeats how the bank held the documents after the applicant waived, or once they were returned");
   if (refused.length && /accepted the documents as complying/.test(text)) out.push("says the bank found complying the documents it took up on a waiver");
+  // where the original bills are and where the bank's shipping guarantee stands, against the one reading of them every
+  // screen takes (bills.ts; the run of 5 November found them told seven ways, four wrong at some point: D185–D188)
+  const at = originalsAt(st, s), stage = guaranteeStage(s);
+  if (/original (bills of lading|documents) are still with/.test(text) && at !== "bank") out.push(`says the original bills are still with the bank, where they are ${at ?? "not on paper"}`);
+  if (/original bills of lading haven't been sent/.test(text) && at !== "seller") out.push(`says the original bills haven't been sent, where they are ${at ?? "not on paper"}`);
+  if (/original bills of lading are on their way/.test(text) && at !== "toBank" && at !== "toImporter") out.push(`says the original bills are on their way, where they are ${at ?? "not on paper"}`);
+  if (stage && /If the goods arrive first/.test(text)) out.push("speaks of the goods arriving first, with the shipping guarantee on the file");
+  if ((stage === "delivered" || stage === "handedIn") && /issues the delivery order against [^.]*shipping guarantee/.test(text)) out.push("says the delivery order is to be issued against the guarantee after it was");
+  if (stage === "handedIn" && /(stands in for|stands until) an original bill/.test(text)) out.push("says the guarantee stands after an original was handed in");
+  if (stage && stage !== "handedIn" && /guarantee[^.]*(goes back to the bank|returned once)/.test(text)) out.push("says the guarantee went back before an original was handed in");
+  if (stage === "handedIn" && org === s.agent && /^Nothing needed from you/.test(text)) out.push("tells the agent nothing is needed, with the bank's guarantee to return");
+  // (the goods released: nothing waits on their release; D189)
+  if (isReleased(s) && /until the goods are released/.test(text)) out.push("speaks of the goods' release after it");
+  // (documents returned under a collection with the draft protested: the seller and the importer are told so; D184)
+  const back = (st.bankSets ?? []).filter((x) => x.shipment === s.id && x.to === s.bank).flatMap((x) => x.acts ?? []).find((a) => a.kind === "returned");
+  if (back?.protested && (org === s.exporter || org === s.importer) && /returned the documents[^.]*unpaid/.test(text) && !/protest/.test(text)) out.push("says the documents went back unpaid without the protest the bank recorded");
   return out;
 }
 
