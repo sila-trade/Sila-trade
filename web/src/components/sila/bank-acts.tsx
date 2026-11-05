@@ -5,13 +5,12 @@ import { Fragment, useState } from "react";
 import { Check, Circle, FileStack, FileText, FileUp, Landmark, PackageCheck, Printer, Send } from "lucide-react";
 import { fmtDate, kwDay } from "@/lib/format";
 import { clock } from "@/lib/sila/env";
-import { guaranteeLine, guaranteeStage } from "@/lib/sila/bills";
-import { financedBy, actName, actTo, protestOnReturn, callsOnFile, adviceTotal, payByOf, awaitingOriginals, requestName, DISPOSAL, dueFrom, examineBy, importerAsk, instructionWhat, maturityOf, bankOpen, nextActs, presentBy, SHORT, shortDue, shortList, shortOwed, tenorText, unpaidAdvice, unpaidInstruction, eucp } from "@/lib/sila/bank";
+import { goodsAtBankWords, setAtBankWords, setStandingWords } from "@/lib/sila/bank-words";
+import { financedBy, actName, protestOnReturn, callsOnFile, adviceTotal, payByOf, awaitingOriginals, requestName, DISPOSAL, dueFrom, examineBy, importerAsk, instructionWhat, maturityOf, bankOpen, nextActs, presentBy, SHORT, shortDue, shortList, shortOwed, tenorText, unpaidAdvice, unpaidInstruction, eucp } from "@/lib/sila/bank";
 import { docAs, docOn } from "@/lib/sila/catalog";
 import { collectingOf, docOf, orderBill } from "@/lib/sila/engine";
-import { certsToBank } from "@/lib/sila/originals";
 import type { Me } from "@/lib/sila/me";
-import { billNotHeld, unpaidEnded, saleBeforeRelease, canSendAdvice, canActOnSet, canAnswerAmendment, canAnswerCollection, canAnswerPresentation, canAnswerWaiver, canDeclineAmendment, canDeclineCredit, canInstructCollection, canPresentSet, canReleaseGoods, canSetCollectionTerms, canSendSetOriginals, canReceiveOriginals, eblActive } from "@/lib/sila/policy";
+import { billNotHeld, saleBeforeRelease, canSendAdvice, canActOnSet, canAnswerAmendment, canAnswerCollection, canAnswerPresentation, canAnswerWaiver, canDeclineAmendment, canDeclineCredit, canInstructCollection, canPresentSet, canReleaseGoods, canSetCollectionTerms, canSendSetOriginals, canReceiveOriginals, eblActive } from "@/lib/sila/policy";
 import { sendAdvice, sendSetOriginals, receiveOriginals, answerAmendment, answerCollection, answerWaiver, declineAmendment, declineCredit, honourCollection, instructCollection, presentBankSet, recordBankAct, refuseCollection, releaseGoods, setCollectionTerms } from "@/lib/sila/store";
 import { SHORTS, type BankAct, type BankActKind, type BankSet, type CollectionInstruction, type Disposal, type Doc, type Shipment, type Short, type UnpaidInstruction } from "@/lib/sila/types";
 import { SignDrawer } from "../sign-drawer";
@@ -27,22 +26,9 @@ import { AddDocument } from "./add-document";
 
 const signer = (me: Me) => ({ name: me.person.name, role: me.person.role, org: me.org.name, unnamed: me.person.unnamed });
 
-/** Where a presented set stands, in one line: the bank, and its latest act with its reference. */
+/** Where a presented set stands, in one line: the bank, and its latest act with its reference (bank-words.ts). */
 export function setStanding(me: Me, s: Shipment, set: BankSet, lang: "en" | "ar") {
-  const L = (x: { en: string; ar: string }) => x[lang];
-  if (!set.to) return "";
-  if (set.replacedBy) return lang === "en" ? `Replaced by ${set.replacedBy}` : `حلّت محلها ${set.replacedBy}`;
-  const bank = L(me.st.orgs[set.to]?.short ?? { en: "", ar: "" });
-  const last = set.acts?.[set.acts.length - 1];
-  // before the bank holds the originals: where they are
-  // (an eBL on the register with no certificate on paper: the eBL reaching the bank is the set received)
-  const onReg = s.docs.some((id) => !!me.st.docs[id]?.ebl) && !certsToBank(me.st, s, set.docs).length;
-  const orig = set.received ? "" : onReg ? (lang === "en" ? ". Received once the eBL reaches it" : "، وتُعدّ مستلمة حين يصله سند الشحن الإلكتروني") : set.originalsSent ? (lang === "en" ? `. Originals sent by ${set.originalsSent.courier ?? ""} on ${fmtDate(set.originalsSent.at, "en")}` : `، وأُرسلت الأصول عبر ${set.originalsSent.courier ?? ""} ${fmtDate(set.originalsSent.at, "ar")}`)
-    : lang === "en" ? ". Originals not sent yet" : "، ولم تُرسل الأصول بعد";
-  if (!last) return set.to === me.org.id ? (lang === "en" ? `Presented to you on ${fmtDate(set.presentedAt, "en")}${orig}` : `قُدّمت إليكم ${fmtDate(set.presentedAt, "ar")}${orig}`)
-    : lang === "en" ? `Presented to ${bank} on ${fmtDate(set.presentedAt, "en")}${orig}` : `قُدّمت إلى ${bank} ${fmtDate(set.presentedAt, "ar")}${orig}`;
-  const reader = me.org.id === s.importer ? "importer" as const : me.org.id === s.exporter ? "seller" as const : undefined;
-  return `${set.to === me.org.id ? "" : `${bank}: `}${L(actTo(actName(s, last.kind, set.acts), reader))}${last.ref ? ` · ${last.ref}` : ""}`;
+  return setStandingWords(me.st, s, set, me.org.id)[lang];
 }
 
 /**
@@ -65,14 +51,15 @@ export function SetAtBank({ s, me, set }: { s: Shipment; me: Me; set: BankSet })
   const seesAdvice = !!set.advice && (me.org.id === s.importer || me.org.id === set.to);
   const advisedBy = set.advice?.ref ? (set.acts ?? []).findLastIndex((x) => x.kind === "presented" && x.ref === set.advice!.ref) : -1;
   if (!set.to && !present && !(set.org === me.org.id && me.org.id === s.exporter)) return null;
-  const bank = s.bank ? L(st.orgs[s.bank]?.short ?? { en: "", ar: "" }) : "";
+  // what the card says, from the rules core (bank-words.ts)
+  const w = setAtBankWords(st, s, set, me.org.id);
   // the applicant's answer to a refusal, in its place: after the act it answers, before what the bank did on it
   const waiverAfter = set.waiver ? (set.acts ?? []).findLastIndex((x) => x.at <= set.waiver!.at) : -1;
   const waiverLine = set.waiver && (
     <li className="flex items-start gap-3 px-5 py-3 text-[13px]">
       <Landmark className="mt-0.5 size-4 shrink-0 text-faint" />
       <div className="min-w-0 flex-1">
-        <div className="font-medium">{set.waiver.waive ? tx(`${L(st.orgs[s.importer]?.short ?? { en: "", ar: "" })} waives the discrepancies`, `يتنازل المستورد ${L(st.orgs[s.importer]?.short ?? { en: "", ar: "" })} عن أوجه عدم المطابقة`) : tx(`${L(st.orgs[s.importer]?.short ?? { en: "", ar: "" })} doesn't waive the discrepancies`, `لا يتنازل المستورد ${L(st.orgs[s.importer]?.short ?? { en: "", ar: "" })} عن أوجه عدم المطابقة`)}</div>
+        <div className="font-medium">{L(w.waiver!)}</div>
         <div className="text-[12.5px] text-muted">{L(st.people[set.waiver.by]?.name ?? { en: "", ar: "" })} · {fmtDate(set.waiver.at, lang, true)}</div>
       </div>
     </li>
@@ -80,22 +67,21 @@ export function SetAtBank({ s, me, set }: { s: Shipment; me: Me; set: BankSet })
   return (
     <Card className="mb-6 print:hidden">
       <CardHeader title={tx("At the bank", "لدى البنك")}
-        sub={set.to ? undefined : s.bank ? tx(`Present it to ${bank}, ${owns(L(st.orgs[s.importer]?.short ?? { en: "", ar: "" }))} bank for this ${s.payment === "lc" ? "credit" : "collection"}.`, `قدّموها إلى ${bank}، بنك ${L(st.orgs[s.importer]?.short ?? { en: "", ar: "" })} لهذا ${s.payment === "lc" ? "الاعتماد" : "التحصيل"}.`)
-          : tx(`${L(st.orgs[s.importer]?.short ?? { en: "The buyer", ar: "المشتري" })} hasn't named its bank yet. You present the set once it has.`, `لم يسمِّ المستورد ${L(st.orgs[s.importer]?.short ?? { en: "", ar: "" })} بنكه بعد، وتقدّمون المجموعة بعد أن يسمّيه.`)}
+        sub={w.sub && L(w.sub)}
         action={present ? <PresentButton s={s} me={me} set={set} /> : undefined} />
       {set.to && (
         <ol className="divide-y divide-line">
           <li className="flex items-start gap-3 px-5 py-3 text-[13px]">
             <Send className="mt-0.5 size-4 shrink-0 text-faint" />
             <div className="min-w-0 flex-1">
-              <div className="font-medium">{tx(`Presented to ${L(st.orgs[set.to]?.short ?? { en: "", ar: "" })}`, `قُدّمت إلى ${L(st.orgs[set.to]?.short ?? { en: "", ar: "" })}`)}</div>
-              <div className="text-[12.5px] text-muted">{L(st.orgs[set.org]?.short ?? { en: "", ar: "" })}{set.through ? tx(`, through ${set.through}`, `، عبر ${set.through}`) : ""} · {fmtDate(set.presentedAt, lang, true)}</div>
+              <div className="font-medium">{L(w.presentedTo)}</div>
+              <div className="text-[12.5px] text-muted">{L(w.presentedBy)} · {fmtDate(set.presentedAt, lang, true)}</div>
             </div>
           </li>
           {set.originalsSent && <li className="flex items-start gap-3 px-5 py-3 text-[13px]">
             <PackageCheck className="mt-0.5 size-4 shrink-0 text-faint" />
             <div className="min-w-0 flex-1">
-              <div className="font-medium">{tx(`Originals sent by ${set.originalsSent.courier ?? ""}`, `أُرسلت الأصول عبر ${set.originalsSent.courier ?? ""}`)}{set.originalsSent.ref ? <span className="ltr font-mono text-[12px] font-normal text-muted"> {set.originalsSent.ref}</span> : null}</div>
+              <div className="font-medium">{L(w.originalsSent!)}{set.originalsSent.ref ? <span className="ltr font-mono text-[12px] font-normal text-muted"> {set.originalsSent.ref}</span> : null}</div>
               <div className="text-[12.5px] text-muted">{L(st.orgs[s.exporter]?.short ?? { en: "", ar: "" })} · {fmtDate(set.originalsSent.at, lang, true)}</div>
             </div>
           </li>}
@@ -103,15 +89,15 @@ export function SetAtBank({ s, me, set }: { s: Shipment; me: Me; set: BankSet })
             <Landmark className="mt-0.5 size-4 shrink-0 text-faint" />
             <div className="min-w-0 flex-1">
               {/* (under eUCP the presentation in Sila is received at once: the paper, if sent beside it, is its own step) */}
-              <div className="font-medium">{s.docs.some((id) => !!st.docs[id]?.ebl) && !certsToBank(st, s, set.docs).length ? tx("eBL received", "استُلمت سند الشحن الإلكتروني") : eucp(st, s) ? tx("Presentation received", "استُلم التقديم") : tx("Originals received", "استُلمت الأصول")}{set.received.ref && !(eucp(st, s) && set.paperIn) ? <span className="ltr font-mono text-[12px] font-normal text-muted"> {set.received.ref}</span> : null}</div>
-              <div className="text-[12.5px] text-muted">{L(st.orgs[set.to]?.short ?? { en: "", ar: "" })} · {fmtDate(set.received.at, lang, true)}{s.payment === "lc" && !set.acts?.length && examineBy(set) && !set.originalsSent?.beside ? tx(` · examined by ${fmtDate(examineBy(set), "en")}`, ` · يُفحص بحلول ${fmtDate(examineBy(set), "ar")}`) : ""}</div>
+              <div className="font-medium">{L(w.received!)}{set.received.ref && !(eucp(st, s) && set.paperIn) ? <span className="ltr font-mono text-[12px] font-normal text-muted"> {set.received.ref}</span> : null}</div>
+              <div className="text-[12.5px] text-muted">{L(st.orgs[set.to]?.short ?? { en: "", ar: "" })} · {fmtDate(set.received.at, lang, true)}{L(w.receivedExamined)}</div>
             </div>
           </li>}
           {eucp(st, s) && set.paperIn && <li className="flex items-start gap-3 px-5 py-3 text-[13px]">
             <Landmark className="mt-0.5 size-4 shrink-0 text-faint" />
             <div className="min-w-0 flex-1">
               <div className="font-medium">{tx("Paper originals received", "استُلمت الأصول الورقية")}{set.paperIn.ref ? <span className="ltr font-mono text-[12px] font-normal text-muted"> {set.paperIn.ref}</span> : null}</div>
-              <div className="text-[12.5px] text-muted">{L(st.orgs[set.to]?.short ?? { en: "", ar: "" })} · {fmtDate(set.paperIn.at, lang, true)}{s.payment === "lc" && !set.acts?.length && examineBy(set) ? tx(` · examined by ${fmtDate(examineBy(set), "en")}`, ` · يُفحص بحلول ${fmtDate(examineBy(set), "ar")}`) : ""}</div>
+              <div className="text-[12.5px] text-muted">{L(st.orgs[set.to]?.short ?? { en: "", ar: "" })} · {fmtDate(set.paperIn.at, lang, true)}{L(w.paperExamined)}</div>
             </div>
           </li>}
           {set.short && <li className="flex items-start gap-3 px-5 py-3 text-[13px]">
@@ -120,7 +106,7 @@ export function SetAtBank({ s, me, set }: { s: Shipment; me: Me; set: BankSet })
               <div className="font-medium">{tx("Advised: not as the collection instruction lists them", "أُبلغ: ليست كما تذكرها تعليمات التحصيل")}</div>
               <div className="text-[12.5px] text-muted">{L(st.orgs[set.to]?.short ?? { en: "", ar: "" })} · {fmtDate(set.short.at, lang, true)}</div>
               <p className="mt-1 text-[12.5px] text-fg">{L(shortList(st, s, set))}</p>
-              {set.short.sent && <p className="mt-1 text-[12.5px] text-muted">{tx(`Sent by ${set.short.sent.courier}`, `أُرسلت عبر ${set.short.sent.courier}`)}{set.short.sent.ref ? <span className="ltr font-mono"> {set.short.sent.ref}</span> : null} · {fmtDate(set.short.sent.at, lang, true)}</p>}
+              {set.short.sent && <p className="mt-1 text-[12.5px] text-muted">{L(w.shortSent!)}{set.short.sent.ref ? <span className="ltr font-mono"> {set.short.sent.ref}</span> : null} · {fmtDate(set.short.sent.at, lang, true)}</p>}
               {set.short.in && <p className="mt-1 text-[12.5px] text-muted">{tx("Received", "استُلمت")}{set.short.in.ref ? <span className="ltr font-mono"> {set.short.in.ref}</span> : null} · {fmtDate(set.short.in.at, lang, true)}</p>}
             </div>
           </li>}
@@ -128,7 +114,7 @@ export function SetAtBank({ s, me, set }: { s: Shipment; me: Me; set: BankSet })
             <li className="flex items-start gap-3 px-5 py-3 text-[13px]">
               <Landmark className="mt-0.5 size-4 shrink-0 text-faint" />
               <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-2 font-medium">{x.kind === "presented" && me.org.id === s.importer ? s.collection === "da" ? tx("Presented to you for acceptance", "قُدّمت إليكم للقبول") : financedBy(s) === "murabaha" ? tx("Presented to you with the bank's Murabaha contract", "قُدّمت إليكم مع عقد المرابحة من البنك") : financedBy(s) === "trust_receipt" ? tx("Presented to you against a trust receipt", "قُدّمت إليكم مقابل إيصال الأمانة") : tx("Presented to you for payment", "قُدّمت إليكم للسداد") : L(actName(s, x.kind, all.slice(0, i + 1)))}
+                <div className="flex flex-wrap items-center gap-2 font-medium">{L(w.acts[i])}
                   {x.kind === "discrepant" && <Badge tone="bad">{tx("Refused", "مرفوض")}</Badge>}
                   {(x.kind === "released" || x.kind === "accepted") && <Badge tone="ok">{tx("Released", "أُفرج عنها")}</Badge>}
                 </div>
@@ -147,14 +133,14 @@ export function SetAtBank({ s, me, set }: { s: Shipment; me: Me; set: BankSet })
           {set.replacedBy && (
             <li className="flex items-start gap-3 px-5 py-3 text-[13px]">
               <FileStack className="mt-0.5 size-4 shrink-0 text-faint" />
-              <div className="min-w-0 flex-1 text-muted">{tx(`Replaced by ${set.replacedBy}, presented in its place`, `حلّت محلها ${set.replacedBy}، المقدّمة بدلاً منها`)}</div>
+              <div className="min-w-0 flex-1 text-muted">{L(w.replaced!)}</div>
             </li>
           )}
         </ol>
       )}
       {/* the seller's instruction is for its bank: the importer sees what it is asked (the amount, the charges, the tenor) */}
       {set.to && s.payment === "cad" && s.collectionTerms && me.org.id !== s.importer && <TermsLine s={s} />}
-      {set.instruction && <p className="border-t border-line px-5 py-3 text-[13px]"><span className="font-medium">{tx(`${owns(L(st.orgs[s.exporter]?.short ?? { en: "", ar: "" }))} instruction`, `تعليمات ${L(st.orgs[s.exporter]?.short ?? { en: "", ar: "" })}`)}: </span>{upperFirst(L(instructionWhat(st, s, set, set.instruction)))}{set.instruction.note ? ` · ${set.instruction.note}` : ""} <span className="text-muted">· {fmtDate(set.instruction.at, lang, true)}</span></p>}
+      {set.instruction && <p className="border-t border-line px-5 py-3 text-[13px]"><span className="font-medium">{L(w.instructionBy!)}: </span>{L(w.instruction!)} <span className="text-muted">· {fmtDate(set.instruction.at, lang, true)}</span></p>}
       {canSendAdvice(st, s, me.actor, set) && <SendAdvice s={s} me={me} set={set} />}
       {canSendSetOriginals(st, s, me.actor, set) && <SendOriginalsForm s={s} me={me} set={set} />}
       {canReceiveOriginals(st, s, me.actor, set) && <ReceiveOriginalsForm s={s} me={me} set={set} />}
@@ -162,7 +148,7 @@ export function SetAtBank({ s, me, set }: { s: Shipment; me: Me; set: BankSet })
       {canInstructCollection(st, s, me.actor, set) && <InstructBank s={s} me={me} set={set} />}
       {canAnswerWaiver(st, s, me.actor, set) && <WaiverAnswer s={s} me={me} set={set} />}
       {canAnswerPresentation(st, s, me.actor, set) && <PresentationAnswer s={s} me={me} set={set} />}
-      {toEndorse && <p className="border-t border-line px-5 py-3.5 text-[13px] text-muted">{tx(`Endorsing the eBL to ${L(st.orgs[s.importer]?.short ?? { en: "", ar: "" })} releases these documents and the goods, under your reference.`, `تظهير سند الشحن الإلكتروني إلى ${L(st.orgs[s.importer]?.short ?? { en: "", ar: "" })} يُفرج عن هذه المستندات والبضاعة، بمرجعكم.`)}</p>}
+      {toEndorse && <p className="border-t border-line px-5 py-3.5 text-[13px] text-muted">{L(w.toEndorse)}</p>}
     </Card>
   );
 }
@@ -785,60 +771,41 @@ export function GoodsAtBank({ s, me }: { s: Shipment; me: Me }) {
   const hold = s.bankHold;
   // with an eBL, the bank releases the goods by endorsing it to the importer (its own card): nothing to do here till then
   if (!hold || hold.bank !== me.org.id || (!hold.released && eblActive(me.st, s))) return null;
-  // the collection ended unpaid with the documents back: the goods are released where the seller instructs, to the
-  // importer if it pays after all, or to another party (URC 522 Art. 10)
-  const ended = unpaidEnded(me.st, s, me.org.id);
-  const imp0 = L(me.st.orgs[s.importer]?.short ?? { en: "", ar: "" });
-  const imp = elsewhere && ended ? other.trim() : imp0;
   const can = canReleaseGoods(me.st, s, me.actor);
-  // a bill of lading to order is endorsed; a waybill or a road or air consignment note takes the bank's release
-  const tr = docOf(me.st, s, s.mode === "air" ? "AWB" : s.mode === "land" ? "CMR" : "BL");
-  const endorse = s.mode === "sea" && (!tr || orderBill(tr, s));
-  // the goods taken first against this bank's own shipping guarantee: where it stands is said once, from bills.ts
-  const guar = s.guarantee?.bank === me.org.id && !!guaranteeStage(s);
-  const agentName = me.st.orgs[s.agent ?? ""]?.short ?? { en: "the shipping agent", ar: "الوكيل الملاحي" };
+  // what the card says, from the rules core (bank-words.ts): the collection ended unpaid, the goods go where the seller
+  // instructs, to the importer if it pays after all or to another party it names (URC 522 Art. 10)
+  const w = goodsAtBankWords(me.st, s, me.org.id, { can, to: elsewhere ? other : undefined })!;
+  const ended = w.ended;
   return (
     <Card id="goods" className="mt-6">
       <CardHeader title={tx("Goods consigned to you", "بضاعة مرسلة إليكم")}
         sub={hold.released ? undefined : tx("The transport document names you as consignee.", "يذكركم مستند النقل مرسلاً إليه.")}
         action={hold.released ? <Badge tone="ok">{tx("Released", "أُفرج عنها")}</Badge> : undefined} />
       {hold.released ? (
-        <p className="flex items-start gap-3 px-5 py-3.5 text-[13px] text-muted"><PackageCheck className="mt-0.5 size-4 shrink-0 text-faint" /><span className="min-w-0">{tx(`Released to ${hold.released.to ?? imp0}`, `أُفرج عنها إلى ${hold.released.to ?? imp0}`)} · {hold.released.ref && <><span className="ltr whitespace-nowrap font-mono">{hold.released.ref}</span> · </>}{fmtDate(hold.released.at, lang)}</span></p>
-      ) : !saleBeforeRelease(s) && !ended ? (
-        // (under Murabaha the goods are the bank's until it sells them: released once sold)
-        <p className="px-5 py-3.5 text-[13px] text-muted">{tx(`They go to ${imp0} once you have sold them to it under your Murabaha: record the sale, then release them.`, `تذهب إلى ${imp0} بعد بيعكم إياها لها مرابحةً: سجّلوا البيع ثم أفرجوا عنها.`)}</p>
-      ) : billNotHeld(me.st, s, me.org.id) ? (
-        // (a paper bill is endorsed by the bank that holds it: once the originals presented to it are in)
-        // (the goods in first and taken against the bank's own guarantee: said where it stands, bills.ts)
-        <p className="px-5 py-3.5 text-[13px] text-muted">{tx(`The original bills of lading aren't with you yet: you endorse the bill to ${imp0} once you have recorded them received.`, `أصول سندات الشحن ليست لديكم بعد: تظهّرون السند إلى ${imp0} بعد تسجيل استلامها.`)}{" "}
-          {guar ? L(guaranteeLine(me.st, s, me.org.id)!) : tx(`If the goods arrive first, ${imp0} takes delivery against your shipping guarantee.`, `وإن وصلت البضاعة قبلها تستلمها ${imp0} مقابل خطاب الضمان الملاحي منكم.`)}</p>
-      ) : can ? (
+        <p className="flex items-start gap-3 px-5 py-3.5 text-[13px] text-muted"><PackageCheck className="mt-0.5 size-4 shrink-0 text-faint" /><span className="min-w-0">{L(w.released!)} · {hold.released.ref && <><span className="ltr whitespace-nowrap font-mono">{hold.released.ref}</span> · </>}{fmtDate(hold.released.at, lang)}</span></p>
+      ) : !can || !saleBeforeRelease(s) && !ended || billNotHeld(me.st, s, me.org.id) ? (
+        w.body ? <p className="px-5 py-3.5 text-[13px] text-muted">{L(w.body)}</p> : null
+      ) : (
         <div className="space-y-3 px-5 py-4 text-[13px]">
-          <p className="text-muted">{ended ? tx(`The collection ended unpaid and the goods are at your disposal. Release them where ${L(me.st.orgs[s.exporter]?.short ?? { en: "", ar: "" })} instructs you: to ${imp0} if it pays after all, or to another party it names. ${endorse ? "You endorse the bill of lading" : "You give the carrier your release"}. ${s.mode === "land" ? "The carrier delivers on it" : "The carrier's agent issues the delivery order on it"}.`, `انتهى التحصيل دون سداد والبضاعة تحت تصرّفكم. أفرجوا عنها وفق تعليمات ${L(me.st.orgs[s.exporter]?.short ?? { en: "", ar: "" })}: إلى ${imp0} إن سدّدت لاحقاً، أو إلى طرف آخر تسمّيه. ${endorse ? "تظهّرون سند الشحن" : "تعطون الناقل إفراجكم"}، ${s.mode === "land" ? "ويسلّم الناقل بناءً عليه" : "ويصدر وكيل الناقل إذن التسليم بناءً عليه"}.`)
-            // (under the credit or the collection, releasing the documents releases the goods in the same act: until then the
-            // release is the bank's to give early if it chooses, never the screen's lead)
-            // (when is the bank's call: usually once the importer has settled, earlier against a trust receipt, say; the
-            // owner, 31 October: Sila makes no judgement for the parties)
-            : tx(`They go to ${imp} with the documents, usually once it has ${s.payment === "lc" ? (s.financing?.answer?.granted && s.financing.kind === "trust_receipt" ? "signed your trust receipt" : s.financing?.answer?.granted && s.financing.kind === "murabaha" ? "agreed your Murabaha sale" : "settled under the credit") : s.collection === "da" ? "accepted the draft" : "paid"}. When is your call. ${endorse ? "You endorse the bill of lading to it" : "You give the carrier your release"}, and ${guar ? `it hands an original to ${agentName.en}. ${L(guaranteeLine(me.st, s, me.org.id)!)}` : `${s.mode === "land" ? "the carrier delivers on it" : "the carrier's agent issues the delivery order on it"}.`}`,
-              `تذهب إلى ${imp} مع المستندات، عادةً بعد ${s.payment === "lc" ? (s.financing?.answer?.granted && s.financing.kind === "trust_receipt" ? "توقيعها إيصال الأمانة لديكم" : s.financing?.answer?.granted && s.financing.kind === "murabaha" ? "موافقتها على بيع المرابحة" : "تسويتها بموجب الاعتماد") : s.collection === "da" ? "قبولها الكمبيالة" : "سدادها"}، والتوقيت قراركم. ${endorse ? "تظهّرون سند الشحن إليها" : "تعطون الناقل إفراجكم"}، ${guar ? `فتسلّم أصلاً منه إلى ${agentName.ar}. ${L(guaranteeLine(me.st, s, me.org.id)!)}` : `${s.mode === "land" ? "ويسلّم الناقل بناءً عليه" : "ويصدر وكيل الناقل إذن التسليم بناءً عليه"}.`}`)}</p>
+          <p className="text-muted">{L(w.body!)}</p>
           {ended && <div className="space-y-1.5">
-            <label className="flex cursor-pointer items-center gap-2.5"><input type="radio" name="gr-to" checked={!elsewhere} onChange={() => setElsewhere(false)} className="size-4 accent-sea-500" />{tx(`To ${imp0}`, `إلى ${imp0}`)}</label>
+            <label className="flex cursor-pointer items-center gap-2.5"><input type="radio" name="gr-to" checked={!elsewhere} onChange={() => setElsewhere(false)} className="size-4 accent-sea-500" />{L(w.toImporter)}</label>
             <label className="flex cursor-pointer items-center gap-2.5"><input type="radio" name="gr-to" checked={elsewhere} onChange={() => setElsewhere(true)} className="size-4 accent-sea-500" />{tx("To another party, on the seller's instruction", "إلى طرف آخر، بتعليمات البائع")}</label>
             {elsewhere && <div className="max-w-sm"><label className={label} htmlFor="gr-other">{tx("Released to (name, and where)", "الإفراج إلى (الاسم والعنوان)")}</label><input id="gr-other" value={other} maxLength={200} onChange={(e) => setOther(e.target.value)} className={field} /></div>}
           </div>}
           <div className="max-w-xs"><label className={label} htmlFor="gr-ref">{tx("Your reference (optional)", "مرجعكم (اختياري)")}</label><input id="gr-ref" value={ref} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr")} /></div>
-          <button disabled={elsewhere && !other.trim()} onClick={() => setSigning(true)} className={ended ? btn.primary : btn.secondary}><PackageCheck className="size-4" />{endorse ? tx(`Endorse the bill to ${imp}`, `ظهّروا سند الشحن إلى ${imp}`) : tx(`Give your release for ${imp}`, `أعطوا إفراجكم لصالح ${imp}`)}</button>
+          <button disabled={elsewhere && !other.trim()} onClick={() => setSigning(true)} className={ended ? btn.primary : btn.secondary}><PackageCheck className="size-4" />{L(w.button)}</button>
           <SignDrawer open={signing} onClose={() => setSigning(false)} tone="company" signer={signer(me)} act={{ name: "releaseGoods", subject: s.id }}
-            title={endorse ? tx(`Endorse the bill of lading on ${s.id} to ${imp}`, `تظهير سند الشحن في ${s.id} إلى ${imp}`) : tx(`Your release on ${s.id} for ${imp}`, `إفراجكم في ${s.id} لصالح ${imp}`)}
+            title={L(w.signTitle)}
             fields={[
               { label: tx("Shipment", "الشحنة"), value: s.id, mono: true },
-              { label: tx("Released to", "أُفرج عنها إلى"), value: imp },
+              { label: tx("Released to", "أُفرج عنها إلى"), value: L(w.releasedTo) },
               ...(ref.trim() ? [{ label: tx("Your reference", "مرجعكم"), value: ref.trim(), mono: true }] : []),
             ]}
             confirmLabel={tx("Sign and release", "وقّعوا وأفرجوا")}
             onSigned={() => { releaseGoods(me.actor, s.id, ref.trim(), elsewhere && ended ? other.trim() : undefined); setSigning(false); setRef(""); }} />
         </div>
-      ) : null}
+      )}
     </Card>
   );
 }

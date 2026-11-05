@@ -14,6 +14,7 @@ import { fileContacts, planFor, type Plan } from "@core/plan";
 import { bankAsks } from "@core/credit";
 import { originalsOwed } from "@core/originals";
 import { guaranteeStage, originalsAt } from "@core/bills";
+import { screenWords } from "@core/screen-words";
 import { agencyChecks, agencyItems, agencyScope, checkSummary, finalFor, isRefusal, needsBooking, outcomesOf, suggestPath } from "@core/agency";
 import { applicationComplete, atCustoms, canAnswerPresentation, canDate, canDeclineOrder, canSendAdvice, creditStands, declinableAs } from "@core/policy";
 import * as rules from "@core/policy";
@@ -909,6 +910,9 @@ function screens(where: string, notices: State["notices"], mails: State["mails"]
   for (const org of parties()) {
     const p = planOf(org);
     for (const x of p ? staleWords(s, org, `${p.title} ${typeof p.body === "string" ? p.body : ""}`) : []) problems.push(`${where}: ${owns(nm(org))} step ${x}: "${p!.title} | ${String(p!.body).slice(0, 200)}"`);
+    // and every other sentence its screens say about the file, from the rules core (screen-words.ts)
+    { const v = view(org), seen = v.shipments.find((x) => x.id === s.id);
+      if (seen) for (const w of screenWords(v, seen, org, actor(org))) for (const x of staleWords(s, org, w.words.en)) problems.push(`${where}: ${owns(nm(org))} ${w.screen} ${x}: "${w.words.en.slice(0, 200)}"`); }
     // "meanwhile" names only parties still sending documents: the delivery order is issued, not sent (finding 33)
     const meanwhile = p && typeof p.body === "string" ? /Meanwhile (.+?) (?:is|are) sending/.exec(p.body) : null;
     for (const o of meanwhile ? parties().filter((x) => meanwhile[1].includes(nm(x))) : [])
@@ -1048,6 +1052,8 @@ function snapshotOf(where: string) {
     for (const o of Object.values(st.orgs)) if (!textSeen.has(`org:${o.id}:${o.short.en}`)) { textSeen.add(`org:${o.id}:${o.short.en}`); texts.push(JSON.stringify({ k: "org", id: o.id, kind: o.kind, short: o.short, name: o.name })); }
     const put = (r: object) => { const k = JSON.stringify(r); if (!textSeen.has(k)) { textSeen.add(k); texts.push(JSON.stringify({ step, ...r })); } };
     for (const org of parties()) { const e = planOf(org), a = planOf(org, arabic); if (e) put({ k: "plan", role: roleOf(org), who: nm(org), tone: e.tone, en: [e.title, e.body, e.primary?.label, e.secondary?.label], ar: [a?.title, a?.body, a?.primary?.label, a?.secondary?.label] }); }
+    // (and every other sentence the party's screens say about the file, from the rules core: screen-words.ts)
+    for (const org of parties()) { const v = view(org), seen = v.shipments.find((x) => x.id === id); if (seen) for (const w of screenWords(v, seen, org, actor(org))) put({ k: "screen", role: roleOf(org), who: nm(org), screen: w.screen.replace(/ set \S+ /, " set "), en: [w.words.en], ar: [w.words.ar] }); }
     for (const x of notices) put({ k: "notice", role: roleOf(x.org), who: nm(x.org), en: [x.title.en, x.body.en], ar: [x.title.ar, x.body.ar] });
     for (const m of mails) put({ k: "mail", role: roleOf(m.to), who: nm(m.to), en: [m.subject.en, m.body?.en], ar: [m.subject.ar, m.body?.ar] });
     for (const c of s.checks) put({ k: "check", state: c.state, en: [c.label.en, c.detail.en, ...Object.values(c.why ?? {}).map((w) => w.en)], ar: [c.label.ar, c.detail.ar, ...Object.values(c.why ?? {}).map((w) => w.ar)] });

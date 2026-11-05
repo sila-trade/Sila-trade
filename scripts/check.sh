@@ -27,8 +27,10 @@ types() {
   (cd web && { [ -z "$changed" ] || npx eslint --max-warnings=-1 $changed; } > "$log/eslint" 2>&1) & c=$!
   # the rules stay plain TypeScript the server can run (the server's image build refuses otherwise)
   node server/scripts/check-core-boundary.mjs > "$log/boundary" 2>&1 & d=$!
-  local r=0; wait $a || r=1; wait $b || r=1; wait $c || r=1; wait $d || r=1
-  cat "$log/web-tsc" "$log/server-tsc"; grep -v "core boundary ok" "$log/boundary"; grep -E "error|✖" "$log/eslint"; return $r
+  # (a sentence about a file is a function in the rules core: the screens may compose fewer, never more)
+  node server/scripts/check-wording.mjs > "$log/wording" 2>&1 & e=$!
+  local r=0; wait $a || r=1; wait $b || r=1; wait $c || r=1; wait $d || r=1; wait $e || r=1
+  cat "$log/web-tsc" "$log/server-tsc"; grep -v "core boundary ok" "$log/boundary"; grep -E "error|✖" "$log/eslint"; sed 's/^/   /' "$log/wording"; return $r
 }
 tests() { node server/scripts/test.mjs "$([ $db -eq 1 ] && echo both || echo core)"; }
 # CI's gates after the tests: the mechanics of what each party is told, and what the core tests reach in the rules core
