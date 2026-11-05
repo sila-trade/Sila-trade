@@ -18,6 +18,7 @@ import { LangToggle } from "@/components/lang-toggle";
 import { Logo } from "@/components/logo";
 import { amendmentNote, correctable, FromTo, ItemBadge, laterText, rel, TermsLine, useNow, useSay, useTx, WithRefs } from "@/components/sila/bits";
 import { eblCardWords } from "@/lib/sila/bank-words";
+import { askedItemLine, askedWords, lineIssuesWords, linkClosedWords, linkHeadWords } from "@/lib/sila/link-words";
 import { submitBlockers } from "@/lib/sila/procedure";
 import { messageable, canAcceptOrder, canAnswerOrderChange, canAddInvoice, canDate, canDeclineOrder, canNameForwarder, canReleaseByTelex, canReplace, canSetCarriage, declinableAs, declinedOrder, mustRegister } from "@/lib/sila/policy";
 import { sendsFor } from "@/lib/sila/procedure";
@@ -47,13 +48,13 @@ import { ComingToBank, PresentToBank } from "@/components/sila/bank-present";
 import { CreditTerms } from "@/components/sila/credit-request";
 import { AdvancePayment } from "@/components/sila/advance-payment";
 import { AmendmentAnswer, CollectionSteps, CollectionTerms, DeclineAmendment, DeclineCredit, GoodsAtBank, PresentedToYou } from "@/components/sila/bank-acts";
-import { refIn, creditConfirmed, creditOf, heldForAdvance, heldForProforma, presentBy } from "@/lib/sila/bank";
+import { refIn, creditConfirmed, creditOf, heldForAdvance, heldForProforma } from "@/lib/sila/bank";
 import { inSandbox } from "@/lib/sila/env";
 import { DocModal } from "@/components/sila/paper";
 import { bankKeeps, bankRole, bankSpace, CUSTOMS, seesDoc, viewFor } from "@/lib/sila/view";
 import { HOME, useSession } from "@/lib/auth";
 import { useT } from "@/components/i18n-provider";
-import { arFem, lowerFirst, owns, termsIn, tidy } from "@/lib/i18n";
+import { lowerFirst, owns, termsIn, tidy } from "@/lib/i18n";
 import { DocHelp } from "@/components/sila/explain";
 import { NextStep } from "@/components/sila/next-step";
 import { CreditCancel } from "@/components/sila/credit-cancel";
@@ -70,7 +71,7 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
   const router = useRouter();
   const session = useSession();
   const { L, lang } = useT();
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const [key, setKey] = useState<string | null>(null);
   const [how, setHow] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
@@ -125,31 +126,25 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
   if (link.failed === "link_done") return frame(<Card><Empty icon="inbox" title={tx("Nothing more is needed from you", "لا شيء مطلوب منكم بعد الآن")} sub={tx("This shipment is declared, and this link has closed.", "قُدّم البيان لهذه الشحنة، وأُغلق هذا الرابط.")} /></Card>);
   if (link.failed === "link_closed") return frame(<Card><Empty icon="inbox" title={tx("This link no longer works", "لم يعد هذا الرابط يعمل")} sub={tx("You are no longer on this shipment, or its exchange space has closed.", "لم تعودوا طرفاً في هذه الشحنة، أو أُغلقت مساحة التبادل.")} /></Card>);
   if (!req || !s || !org || !person) return frame(<Card><Empty icon="inbox" title={tx("This link is not valid", "هذا الرابط غير صالح")} sub={tx("It may have expired or already been used.", "ربما انتهت صلاحيته أو استُخدم.")} /></Card>);
-  if (org.suspended) return frame(<Card><Empty icon="inbox" title={tx("Your company's account is suspended", "حساب شركتكم معلّق")} sub={tx(`${org.suspended.reason}. Contact Sila to reinstate it.`, `${org.suspended.reason}. تواصلوا مع صلة لإعادة تفعيله.`)} /></Card>);
+  if (org.suspended) return frame(<Card><Empty icon="inbox" title={tx("Your company's account is suspended", "حساب شركتكم معلّق")} sub={say(linkClosedWords(st, s, org).suspended)} /></Card>);
   // (titled as its step is)
-  if (s.cancelled) {
-    const buyer = L(st.orgs[s.importer]?.short ?? { en: "", ar: "" }), why = L(s.cancelled.reason).replace(/[.\s]+$/, "");
-    return frame(<Card><Empty icon="inbox" title={tx(`Cancelled on ${fmtDate(s.cancelled.at, "en")}`, `أُلغي في ${fmtDate(s.cancelled.at, "ar")}`)}
-      sub={tx(`${buyer} cancelled this shipment: ${why}. Nothing more is needed from you for it.`, `ألغى المستورد ${buyer} هذه الشحنة: ${why}. لا شيء مطلوب منكم بعد الآن لهذه الشحنة.`)} /></Card>);
-  }
+  const closed = linkClosedWords(st, s, org);
+  if (closed.cancelled) return frame(<Card><Empty icon="inbox" title={say(closed.cancelled.title)} sub={say(closed.cancelled.sub)} /></Card>);
   // not signed in: the company's account, where this file is
   if (inAccount && session === null) return frame(
-    <Card><Empty icon="inbox" title={tx(`${L(org.short)} works in its Sila account`, `تعمل ${L(org.short)} من حسابها في صلة`)} sub={tx(`Sign in to open ${s.id} there.`, `سجّلوا الدخول لفتح ${s.id} هناك.`)}
+    <Card><Empty icon="inbox" title={say(closed.signedOut.title)} sub={say(closed.signedOut.sub)}
       action={<a href={signInUrl({ to: `/request/?t=${encodeURIComponent(token)}`, lang })} className={btn.primary}>{tx("Sign in", "تسجيل الدخول")}</a>} /></Card>);
   const me: Me = seat ? { ...seat, st } : { ws: "trade", org, person, actor: { org: org.id, person: person.id }, admin: true, licensed: false, st, via: token };
   // a bank: the importer's exchange space with it, open until it closes
   const bank = org.kind === "bank";
   const space = bank ? bankSpace(st, s, org.id) : undefined;
-  const buyer = L(st.orgs[s.importer]?.short ?? { en: "", ar: "" });
   // the collecting bank's page is its step list, the order the collection runs in
   const collecting = bank && s.payment === "cad" && s.bank === org.id;
-  // the bank's page is named for the customer and what it runs for it
-  const bankTitle = !bank ? "" : org.id === s.bank && s.payment === "lc" ? tx(`${owns(buyer)} letter of credit`, `الاعتماد المستندي لـ${buyer}`)
-    : org.id === s.bank && s.payment === "cad" ? tx(`${owns(buyer)} documentary collection`, `التحصيل المستندي لـ${buyer}`)
-    : tx(`Shared with you by ${L(st.orgs[space?.from ?? s.importer]?.short ?? { en: "", ar: "" })}`, `مشاركة معكم من ${L(st.orgs[space?.from ?? s.importer]?.short ?? { en: "", ar: "" })}`);
+  // the page's head, from the rules core (link-words.ts): a bank's page is named for the customer and what it runs for it
+  const head = linkHeadWords(st, s, org, { from: req.from, space, now });
   // a bank the goods are consigned to still releases them after its space closed, a bank holding the file's eBL still
   // passes it on, and the issuing bank's shipping guarantee stands until it comes back
-  if (bank && !space && !bankKeeps(st, s, org.id)) return frame(<Card><Empty icon="inbox" title={tx("This space is closed", "هذه المساحة مغلقة")} sub={tx(`${L(st.orgs[s.importer]?.short ?? { en: "", ar: "" })} can send you the file again.`, `يمكن لـ${L(st.orgs[s.importer]?.short ?? { en: "", ar: "" })} إرسال الملف إليكم مجدداً.`)} /></Card>);
+  if (bank && !space && !bankKeeps(st, s, org.id)) return frame(<Card><Empty icon="inbox" title={tx("This space is closed", "هذه المساحة مغلقة")} sub={say(closed.spaceClosed)} /></Card>);
   // everything this party owes on the file, including what the checklist added after the request went out
   // (under a credit, the seller's documents follow it: until it counts, only the proforma the importer applies with)
   const creditWait = org.id === s.exporter && s.payment === "lc" && !creditConfirmed(st, s);
@@ -172,7 +167,9 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
   for (const i of items) if (isOpen(i) && i.dueAt && i.addedBy !== "credit") counts.set(i.dueAt, (counts.get(i.dueAt) ?? 0) + 1);
   // (two days with as many: the sooner leads, so a document due today is never under a later date)
   const oneDue = [...counts].filter(([, n]) => n > 1).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0];
-  const from = st.orgs[req.from];
+  // what the list of asked documents says, and each document's line under its name (link-words.ts)
+  const asked = askedWords(st, s, org, { space: bankSpace(st, s, org.id), items: items.length, left, fixes, oneDue, dueCount: oneDue ? counts.get(oneDue) : undefined, now });
+  const line = (it: ChecklistItem) => askedItemLine(st, s, it, org, { space: org.kind === "bank" ? bankSpace(st, s, org.id) : undefined, open: isOpen(it), now });
   // the shipping agent: its arrival notice when the ship is due, then the delivery order once it can issue it
   // a forwarder that also handles arrival owes the transport document first
   // (titled by the delivery order only while that is all it is asked: a forwarder giving it too has its freight invoice)
@@ -215,13 +212,12 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
       <div className="rise">
         {elsewhere && (session?.ws === "trade" || session?.ws === "broker") && (
           <Link href={`${HOME[session.ws!]}${session.ws === "trade" ? "shipment" : "file"}/?id=${s.id}`} className="mb-4 flex items-center gap-2 rounded-lg border border-line bg-surface-solid px-3 py-2 text-[13px] text-muted hover:text-fg">
-            <ArrowLeft className="size-4 rtl:-scale-x-100" />{preview ? tx(`This is the page ${L(org.short)} sees. Back to ${s.id}`, `هذه الصفحة التي يراها ${L(org.short)}. العودة إلى ${s.id}`)
-              : tx(`You are acting as ${L(org.short)}, recorded under your name. Back to ${s.id}`, `تعملون بصفة ${L(org.short)}، ويُسجَّل ذلك باسمكم. العودة إلى ${s.id}`)}
+            <ArrowLeft className="size-4 rtl:-scale-x-100" />{say(preview ? head.preview : head.acting)}
           </Link>
         )}
-        {!seat && <div className="mb-1 flex items-center gap-1.5 text-[13px] text-muted"><Lock className="size-3.5" />{tx(`Secure link for ${L(org.short)}`, `رابط آمن لـ${L(org.short)}`)}</div>}
+        {!seat && <div className="mb-1 flex items-center gap-1.5 text-[13px] text-muted"><Lock className="size-3.5" />{say(head.secure)}</div>}
         <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
-          <h1 className="title text-[24px] text-fg sm:text-[28px]">{bank ? bankTitle : issuing ? tx("The delivery order", "إذن التسليم") : tx(`Documents for ${L(from?.short ?? st.orgs[s.importer]?.short ?? { en: "", ar: "" })}`, `مستندات لـ${L(from?.short ?? st.orgs[s.importer]?.short ?? { en: "", ar: "" })}`)}</h1>
+          <h1 className="title text-[24px] text-fg sm:text-[28px]">{!bank && issuing ? tx("The delivery order", "إذن التسليم") : say(head.title)}</h1>
           {!preview && !ordering && <RequestDocument s={s} me={me} />}
         </div>
         {/* where it stands for this party and the one thing to do now: the step Sila holds for it, as on every screen;
@@ -235,7 +231,7 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
         {/* what came in for what this party asked, until it opens it (the owner, 1 November: nothing on the screen said so) */}
         {!preview && <CameIn s={s} me={me} />}
         {/* a bank's space outlives its part only until the day the importer gave it */}
-        {bank && space?.until && !bankRole(s, org.id) && <p className="-mt-2 text-[13px] text-muted">{tx(`This space is open until ${fmtDate(space.until, "en")}.`, `هذه المساحة مفتوحة حتى ${fmtDate(space.until, "ar")}.`)}</p>}
+        {bank && head.openUntil && !bankRole(s, org.id) && <p className="-mt-2 text-[13px] text-muted">{say(head.openUntil)}</p>}
       </div>
 
       <Card className="mt-6 px-5 py-4">
@@ -244,11 +240,9 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
             <div className="ltr text-start font-mono text-[12px] text-faint">{s.id}{s.refs.invoice ? ` · ${s.refs.invoice}` : ""}</div>
             <div className="text-[15px] font-semibold">{L(s.goods)}</div>
             <FromTo s={s} st={st} self={org.id} />
-            {org.id === s.exporter && orderOf(s)?.answer === "accepted" && <div className="mt-1 text-[12.5px] text-muted">{orderOf(s)!.sent
-              ? tx(`Order accepted with your first document · ${fmtDate(orderOf(s)!.at, "en")}`, `قُبل الطلب بأول مستند أرسلتموه · ${fmtDate(orderOf(s)!.at, "ar")}`)
-              : tx(`You accepted the order · ${fmtDate(orderOf(s)!.at, "en")}`, `قبلتم الطلب · ${fmtDate(orderOf(s)!.at, "ar")}`)}</div>}
+            {head.accepted && <div className="mt-1 text-[12.5px] text-muted">{say(head.accepted)}</div>}
           </div>
-          <div className="text-[12.5px] sm:text-end"><div className="font-medium">{s.eta ? kwDay(s.eta) <= kwDay(now) ? tx(`Arrived ${fmtDate(s.eta, "en")}`, `الوصول ${fmtDate(s.eta, "ar")}`) : tx(`Arrives ${fmtDate(s.eta, "en")}`, `الوصول ${fmtDate(s.eta, "ar")}`) : s.etd ? (kwDay(s.etd) <= kwDay(now) ? tx(`Shipped ${fmtDate(s.etd, "en")}`, `شُحنت ${fmtDate(s.etd, "ar")}`) : tx(`Ships ${fmtDate(s.etd, "en")}`, `الشحن ${fmtDate(s.etd, "ar")}`)) : tx("Not booked yet", "لم تُحجز بعد")}</div><div className="text-muted">{L(MODE[s.mode])}{s.eta ? ` · ${rel(s.eta, lang)}` : ""}</div></div>
+          <div className="text-[12.5px] sm:text-end"><div className="font-medium">{say(head.when)}</div><div className="text-muted">{L(MODE[s.mode])}{s.eta ? ` · ${rel(s.eta, lang)}` : ""}</div></div>
         </div>
       </Card>
 
@@ -263,19 +257,17 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
       {/* the shipper checks the draft eBL before it is issued */}
       {s.bl?.shipper === org.id && s.bl.state === "checking" && <DraftCheck s={s} me={me} />}
       {/* the shipper answered the draft: where it stands until the eBL is issued */}
-      {s.bl?.shipper === org.id && !s.bl.doc && (s.bl.state === "changes" || s.bl.state === "approved") && (
+      {head.draft && (
         <Card className="mt-6 px-5 py-4 text-[13.5px]">
-          <div className="font-semibold text-fg">{s.bl.state === "changes" ? tx(`You asked for a change to the draft ${billOn(s).en}`, `طلبتم تعديلاً على مسودة ${billOn(s).ar}`) : tx(`You approved the draft ${billOn(s).en}`, `اعتمدتم مسودة ${billOn(s).ar}`)}</div>
-          <p className="mt-0.5 text-muted">{s.bl.state === "changes" ? tx(`${L(st.orgs[s.bl.issuer]?.short ?? { en: "The issuer", ar: "المُصدِر" })} sends a new draft for you to check.`, `يرسل ${L(st.orgs[s.bl.issuer]?.short ?? { en: "المُصدِر", ar: "المُصدِر" })} مسودة جديدة لتراجعوها.`) : tx(`${L(st.orgs[s.bl.issuer]?.short ?? { en: "The issuer", ar: "المُصدِر" })} issues it next.`, `يصدرها ${L(st.orgs[s.bl.issuer]?.short ?? { en: "المُصدِر", ar: "المُصدِر" })} تالياً.`)}</p>
+          <div className="font-semibold text-fg">{say(head.draft.title)}</div>
+          <p className="mt-0.5 text-muted">{say(head.draft.sub)}</p>
         </Card>
       )}
       {/* the line or forwarder it named: issues the eBL in Sila, or sends a paper bill or sea waybill as it issued it */}
       {org.id === s.exporter && !(s.bl && !s.bl.doc && s.bl.state !== "draft") && blItem && isOpen(blItem) && blItem.owner !== org.id && (
         <Card className="mt-6 px-5 py-4 text-[13.5px]">
           <div className="font-semibold text-fg">{L(docOn(s, "BL"))}</div>
-          <p className="mt-0.5 text-muted">{s.billKind === "ebl"
-            ? tx(`${L(st.orgs[blItem.owner]?.short ?? { en: "The line", ar: "الخط" })} issues it in Sila. Its draft comes here for you to check first.`, `يصدره ${L(st.orgs[blItem.owner]?.short ?? { en: "The line", ar: "الخط" })} في صلة، وتصل مسودته إلى هنا لتراجعوها أولاً.`)
-            : tx(`${L(st.orgs[blItem.owner]?.short ?? { en: "The line", ar: "الخط" })} sends it.`, `يرسلها ${L(st.orgs[blItem.owner]?.short ?? { en: "The line", ar: "الخط" })}.`)}</p>
+          <p className="mt-0.5 text-muted">{say(lineIssuesWords(st, s, blItem.owner))}</p>
           {/* an eBL passes to the bank the seller presents through: named ahead, so Sila can verify it before then */}
           {s.billKind === "ebl" && <div className="mt-2"><SellerBankLine s={s} me={me} /></div>}
         </Card>
@@ -295,7 +287,7 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
       {/* how the goods travel, for the seller contracting the carriage or the forwarder issuing the transport document */}
       {canSetCarriage(st, s, me.actor) && <CarriageLine s={s} me={me} />}
       {(!bank || items.length > 0) && !declinedOrder(s, me.actor) && !ordering && <Card id="asked" className="mt-6">
-        <CardHeader title={bank ? tx(`Asked of you by ${L(st.orgs[space?.from ?? s.importer]?.short ?? { en: "", ar: "" })}`, `المطلوب منكم من ${L(st.orgs[space?.from ?? s.importer]?.short ?? { en: "", ar: "" })}`) : tx("Asked of you", "المطلوب منكم")} sub={bank ? undefined : left ? (oneDue && !fixes ? tx(`${left} of ${items.length} still to upload · ${counts.get(oneDue)! < left ? `${counts.get(oneDue)} ` : ""}due ${fmtDate(oneDue, "en")} (${rel(oneDue, "en")})`, `${left} من ${items.length} بانتظار الرفع · ${counts.get(oneDue)! < left ? `${counts.get(oneDue)} منها ` : ""}الموعد ${fmtDate(oneDue, "ar")} (${rel(oneDue, "ar")})`) : (fixes === left ? tx(`${fixes} to correct`, `${fixes} للتصحيح`) : fixes ? tx(`${left - fixes} of ${items.length} still to send, ${fixes} to correct`, `${left - fixes} من ${items.length} بانتظار الإرسال، و${fixes} للتصحيح`) : tx(`${left} of ${items.length} still to upload`, `${left} من ${items.length} بانتظار الرفع`))) : tx("All submitted", "قُدّمت كلها")}  action={bank ? undefined : <button onClick={() => setAdding(true)} className={cx(btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}><Plus className="size-4" />{tx("Add a document", "إضافة مستند")}</button>} />
+        <CardHeader title={say(asked.title)} sub={asked.sub && say(asked.sub)}  action={bank ? undefined : <button onClick={() => setAdding(true)} className={cx(btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}><Plus className="size-4" />{tx("Add a document", "إضافة مستند")}</button>} />
         <ul className="divide-y divide-line">
           {items.map((it) => {
             const rule = st.rules.find((r) => r.id === it.rule);
@@ -308,21 +300,7 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
                 <div className="min-w-0 flex-1 basis-64">
                   <div className="flex items-center gap-1 text-[14px] font-semibold">{L(it.label)}<DocHelp type={it.type} s={s} /></div>
                   {/* sent: when; still to send: when it's due, once the dates that set it are known */}
-                  <div className="mt-0.5 text-[12px] text-muted">{!isOpen(it) && it.doc && st.docs[it.doc] ? (st.docs[it.doc].addedFor === org.id
-                      // the importer or its broker added it, as it had it from this party outside Sila
-                      ? tx(`Added by ${L(st.orgs[st.docs[it.doc].submittedBy]?.short ?? { en: "", ar: "" })} ${fmtDate(st.docs[it.doc].at, "en")}, as received outside Sila`, `${arFem(it.label.ar) ? "أضافها" : "أضافه"} ${L(st.orgs[st.docs[it.doc].submittedBy]?.short ?? { en: "", ar: "" })} في ${fmtDate(st.docs[it.doc].at, "ar")} ${arFem(it.label.ar) ? "كما استلمها" : "كما استلمه"} خارج صلة`)
-                      : <>{tx(`Sent ${fmtDate(st.docs[it.doc].at, "en")}${st.docs[it.doc].number ? ` · ${st.docs[it.doc].number}` : ""}`, `أُرسل ${fmtDate(st.docs[it.doc].at, "ar")}${st.docs[it.doc].number ? ` · ${st.docs[it.doc].number}` : ""}`)}{amendmentNote(st.docs[it.doc]) && ` · ${L(amendmentNote(st.docs[it.doc])!)}`}</>)
-                    // one the letter of credit calls for: presented to the bank, by the last day to present
-                    : it.addedBy === "credit" ? <>{tx(`For the letter of credit ${creditOf(st, s)?.ref ?? ""}`, `للاعتماد المستندي ${creditOf(st, s)?.ref ?? ""}`)}{it.dueAt ? tx(` · present by ${fmtDate(it.dueAt, "en")} (${rel(it.dueAt, "en")})`, ` · يُقدَّم بحلول ${fmtDate(it.dueAt, "ar")} (${rel(it.dueAt, "ar")})`) : ""}</>
-                    // asked of a bank: when, not the importer's own milestone
-                    : bank && space && isOpen(it) ? tx(`Asked ${fmtDate(space.at, "en")}`, `طُلب ${fmtDate(space.at, "ar")}`)
-                    // returned by the bank as refused: who returned it, and the last day to present again under the credit
-                    // (not its first milestone, long past: the owner, 3 November)
-                    : it.bankReturn && it.state === "needs_correction" ? (() => {
-                      const by = L(st.orgs[it.bankReturn]?.short ?? { en: "the bank", ar: "البنك" }), last = presentBy(st, s);
-                      return tx(`Returned by ${by}${last ? ` · present again by ${fmtDate(last, "en")} (${rel(last, "en")})` : ""}`,
-                        `${arFem(it.label.ar) ? "أعادها" : "أعاده"} ${by}${last ? ` · ${arFem(it.label.ar) ? "تُقدَّم" : "يُقدَّم"} مجدداً بحلول ${fmtDate(last, "ar")} (${rel(last, "ar")})` : ""}`);
-                    })()
+                  <div className="mt-0.5 text-[12px] text-muted">{line(it) ? <>{say(line(it))}{!isOpen(it) && it.doc && st.docs[it.doc] && st.docs[it.doc].addedFor !== org.id && amendmentNote(st.docs[it.doc]) && ` · ${L(amendmentNote(st.docs[it.doc])!)}`}</>
                     : oneDue && it.dueAt === oneDue ? null
                     : <>{[dueWords(it) ? L(dueWords(it)!) : "", it.dueAt ? `${fmtDate(it.dueAt, lang)} (${rel(it.dueAt, lang)})` : ""].filter(Boolean).join(" · ")}</>}</div>
                   {/* what the document must show and how to get it, on demand */}

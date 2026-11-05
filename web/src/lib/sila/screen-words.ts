@@ -6,6 +6,8 @@ import { bankRole } from "./view";
 import { nowIso } from "./env";
 import { eblReady } from "./kyb";
 import { guaranteeLine, originalsLine } from "./bills";
+import { isOpen } from "./engine";
+import { askedItemLine, askedWords, linkClosedWords, linkHeadWords } from "./link-words";
 import type { Shipment, State } from "./types";
 
 /**
@@ -67,5 +69,13 @@ export function screenWords(st: State, s: Shipment, org: string, a: Actor): { sc
   // the eBL's card on the file, for every party it concerns (party-screen.tsx EblHeld)
   const bill = s.checklist.find((i) => (i.type === "BL" || i.type === "EBL") && i.doc), eblDoc = bill?.doc ? st.docs[bill.doc] : undefined;
   if (eblDoc?.ebl) add("card for the eBL", eblCardWords(st, s, eblDoc, org));
+  // a party's own page on the file (party-screen.tsx): its head, and each document asked of it with its line
+  const o = st.orgs[org], now = Date.parse(nowIso());
+  if (o && org !== s.importer) {
+    const mine = s.checklist.filter((i) => i.owner === org);
+    add("the party's page on the file", [linkHeadWords(st, s, o, { now }), linkClosedWords(st, s, o)]);
+    if (mine.length) add("documents asked of the party", [askedWords(st, s, o, { items: mine.length, left: mine.filter(isOpen).length, fixes: mine.filter((i) => isOpen(i) && i.state === "needs_correction").length, now }),
+      ...mine.map((i) => askedItemLine(st, s, i, o, { open: isOpen(i), now }))]);
+  }
   return out;
 }
