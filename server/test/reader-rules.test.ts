@@ -473,6 +473,25 @@ describe("a document's fields and goods, read where they are printed", () => {
     expect(r.issuingBody?.value).toBe("Foshan Global Logistics");
   });
 
+  it("a CMR's truck plate under \"Truck plate\"; an invoice's bank, not the \"bank transfer\" of a payment term wrapped above it (R14)", async () => {
+    const cmr = await pdf([
+      { x: 48, y: 50, s: "Kurdistan Road Haulage", size: 14 },
+      ...row(100, [[48, "CMR no."], [250, "Truck plate"]]),
+      ...row(114, [[48, "KRH-CMR-26-11391"], [250, "21 E 44817 (Erbil)"]]),
+    ]);
+    expect((await readWithRules("CMR", cmr)).reading.plate?.value).toBe("21 E 44817 (Erbil)");
+    const inv = await pdf([
+      { x: 48, y: 50, s: "Commercial invoice", size: 14 },
+      ...row(100, [[48, "Invoice no."], [250, "Payment"]]),
+      ...row(114, [[48, "KMC-INV-26-1139"], [250, "Open account: 30 days, by"]]),
+      ...row(126, [[250, "bank transfer"]]),
+      ...row(160, [[48, "Seller / exporter"], [400, "Bank details"]]),
+      ...row(174, [[48, "Kurdistan Marble Co"], [400, "Erbil Commercial Bank"]]),
+      ...row(186, [[400, "SWIFT ERCBIQBA"]]),
+    ]);
+    expect((await readWithRules("INV", inv)).reading.payBank?.value).toBe("Erbil Commercial Bank");
+  });
+
   it("a delivery order's free time stated in its text (R10)", async () => {
     const d = await pdf([
       { x: 48, y: 50, s: "Delivery order", size: 14 },
