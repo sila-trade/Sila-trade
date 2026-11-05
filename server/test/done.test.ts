@@ -3,6 +3,7 @@ import { COMMANDS, type NewShipment } from "@core/actions";
 import { isOpenForCustoms } from "@core/brief";
 import { resetEnv, setEnv } from "@core/env";
 import { isDone, isReleased } from "@core/engine";
+import { canDate } from "@core/policy";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
@@ -42,8 +43,14 @@ describe("a file is done once cancelled or released", () => {
     expect(isOpenForCustoms({ ...s, eta: AT })).toBe(true);
     expect(isOpenForCustoms({ ...s, eta: undefined })).toBe(true);
     expect(isOpenForCustoms({ ...s, declaration: { ...s.declaration, state: "filed", release: { on: AT, by: "p-fatima", org: "gulf", at: AT } } })).toBe(false);
+    // filed before the goods arrive, the arrival still moves (they come early or late), until they are released
+    file(id).declaration.state = "filed";
+    expect(canDate(file(id), imp)).toBe(true);
+    COMMANDS.updateDates(st, imp, id, undefined, "2026-11-18T00:00:00.000Z");
+    expect(file(id).eta).toBe("2026-11-18T00:00:00.000Z");
     // a file whose released dates stand
     file(id).declaration.release = { on: AT, by: "p-fatima", org: "gulf", at: AT };
+    expect(canDate(file(id), imp)).toBe(false);
     expect(() => COMMANDS.updateDates(st, imp, id, "2026-11-06T00:00:00.000Z", "2026-11-21T00:00:00.000Z")).toThrow(/released/);
   });
 });

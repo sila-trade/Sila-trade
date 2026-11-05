@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { arFor, isolateNames, plainText, setLatinNames } from "../../web/src/lib/i18n";
+import { arFor, isolateNames, lowerFirst, plainText, setLatinNames } from "../../web/src/lib/i18n";
 
 // "for" in Arabic joins the noun after it as Arabic writes it: "للاعتماد المستندي", never "لـالاعتماد المستندي"
 describe("Arabic 'for' before a noun", () => {
@@ -23,5 +23,17 @@ describe("Latin company names in Arabic text", () => {
     expect(isolateNames("Al-Sanabel Foodstuff Co.")).toBe("⁨Al-Sanabel Foodstuff Co.⁩");
     expect(plainText(ar)).toBe("تطلب Rawabi Office Systems Co. أن تخلّصوا الشحنة SF-26-01005.");
     setLatinNames([]);
+  });
+});
+
+// a document's name mid-sentence starts in lower case, a body's name never: "send the Environment Public Authority (EPA)
+// approval", not "the environment Public Authority"
+describe("a name mid-sentence", () => {
+  it("lowers a document's name and keeps a body's or a country's", () => {
+    expect(lowerFirst("Safety data sheet (SDS)")).toBe("safety data sheet (SDS)");
+    expect(lowerFirst("Commercial invoice")).toBe("commercial invoice");
+    expect(lowerFirst("Environment Public Authority (EPA) approval")).toBe("Environment Public Authority (EPA) approval");
+    expect(lowerFirst("Ministry of Health (MOH) clearance")).toBe("Ministry of Health (MOH) clearance");
+    expect(lowerFirst("Kuwait Fire Force approval")).toBe("Kuwait Fire Force approval");
   });
 });

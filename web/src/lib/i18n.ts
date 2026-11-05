@@ -167,7 +167,10 @@ export const owns = (name: string) => (/s$/i.test(name) ? `${name}'` : `${name}'
 /** A name inside an English sentence: "Regulated products (KUCAS)" → "regulated products (KUCAS)", acronyms kept. */
 /** a name as it reads inside a sentence: lower case first, but never a proper name (an Arab, Kuwaiti or Islamic
  * certificate keeps its capital, as an abbreviation does) */
-export const lowerFirst = (name: string) => (/^[A-Z][a-z]/.test(name) && !/^(Arab|Kuwait|Islamic|Gulf|European|Chinese|Indian|Saudi|Emirati|Turkish|Egyptian|Iraqi)\b/.test(name) ? `${name.charAt(0).toLowerCase()}${name.slice(1)}` : name);
+// (a body's name before its initials keeps its capitals: "Ministry of Health (MOH) clearance", "Environment Public
+// Authority (EPA) approval"; "Safety data sheet (SDS)" is no name)
+const BODY = /^[A-Z][a-z]+(?: (?:of|and|for|the|[A-Z][a-z]+))* [A-Z][a-z]+ \([A-Z][A-Za-z]+\)/;
+export const lowerFirst = (name: string) => (/^[A-Z][a-z]/.test(name) && !/^(Arab|Kuwait|Islamic|Gulf|European|Chinese|Indian|Saudi|Emirati|Turkish|Egyptian|Iraqi)\b/.test(name) && !BODY.test(name) ? `${name.charAt(0).toLowerCase()}${name.slice(1)}` : name);
 export const upperFirst = (s: string) => (s ? `${s.charAt(0).toUpperCase()}${s.slice(1)}` : s);
 /** A name as written, without the full stop it may end on (a tariff description), to put before a colon or a comma. */
 export const noStop = (s: string) => s.replace(/\.\s*$/, "");

@@ -3,7 +3,7 @@ import { isHome } from "./home";
 import { advancePending, adviceDue, awaitingOriginals, creditConfirmed, creditOf, docsWithBank, eucp, importerAsk, proformaPending, shortDue, shortOwed, unpaidInstruction } from "./bank";
 import { DOC_GROUPS, hasAgent, PAPER_TYPES, papersFor, sellerCarries } from "./catalog";
 import { LIBRARY } from "./library";
-import { askedOnly, askersOf, billsOut, isAsk, collectingOf, docOf, exemptible, fileParties, namedParties, handable, hasArrived, isClosed, isDeclared, isDone, isOpen, orderBill, orderOf, partiesOf } from "./engine";
+import { askedOnly, askersOf, billsOut, isAsk, collectingOf, docOf, exemptible, fileParties, namedParties, handable, hasArrived, isClosed, isDeclared, isDone, isOpen, isReleased, orderBill, orderOf, partiesOf } from "./engine";
 import { afterFilingOn, agenciesAct, clock, fabricating, inSandbox } from "./env";
 import { kwDay } from "../format";
 import type { Bi } from "../i18n";
@@ -297,8 +297,8 @@ export const canDeclineRequest = (s: Shipment, a: Actor) => !!declinableAs(s, a.
 export const declinedOrder = (s: Shipment, a: Actor) => a.org === s.exporter && orderOf(s)?.answer === "declined";
 /** Adding a document from the library: anyone on the file. */
 export const canAddDocument = (s: Shipment, a: Actor) => (isLive(s) || onBanksSide(s, a.org)) && isParty(s, a.org) && !declinedOrder(s, a);
-/** Moving the dates: anyone on the file, until it is declared. */
-export const canDate = (s: Shipment, a: Actor) => isLive(s) && isParty(s, a.org) && !declinedOrder(s, a);
+/** Moving the dates: anyone on the file, until the goods are released (filed before arrival, they may come early or late). */
+export const canDate = (s: Shipment, a: Actor) => !s.cancelled && !isReleased(s) && isParty(s, a.org) && !declinedOrder(s, a);
 /**
  * The importer or its broker asks the agent at arrival for the delivery order (by sea or air): the line on the file, or
  * another agent by its company and e-mail, while the delivery order is still to come.

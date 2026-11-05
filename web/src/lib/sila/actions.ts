@@ -2459,10 +2459,11 @@ function agenciesOnArrival(st: State, s: Shipment, was?: string) {
  * New dates for the goods (the supplier confirmed the sailing, the carrier moved the arrival): every deadline that
  * hangs off them moves too, and everyone on the file hears about it.
  */
-/** The dates the goods ship and arrive: set once known, or moved. A date left out stays as it is. */
+/** The dates the goods ship and arrive: set once known, or moved, until the goods are released (a declaration filed
+ *  before arrival leaves the truck, flight or ship to come early or late). A date left out stays as it is. */
 export function updateDates(st: State, a: Actor, shipId: string, setEtd?: string, setEta?: string) {
   const s = ship(st, shipId);
-  stillOpen(s);
+  need(!s.cancelled, "cancelled", "The file was cancelled", "أُلغي الملف");
   need(isParty(s, a.org), "not_on_file", "Only the parties on the file move its dates", "لا يغيّر مواعيد الملف إلا أطرافه");
   need(!isReleased(s), "released", "The goods are released: the dates stand as they were", "أُفرج عن البضاعة: تبقى المواعيد كما كانت");
   const etd = setEtd ?? s.etd, eta = setEta ?? s.eta;
