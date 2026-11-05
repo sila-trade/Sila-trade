@@ -73,11 +73,15 @@ export function lineIssuesWords(st: Pick<State, "orgs">, s: Shipment, owner: str
 }
 
 /** The list of what is asked of this party: its title, and how much is left (one due day said once when most share it). */
-export function askedWords(st: Pick<State, "orgs">, s: Shipment, org: Org, { space, items, left, fixes, oneDue, dueCount, now }: { space?: { from?: string }; items: number; left: number; fixes: number; oneDue?: string; dueCount?: number; now: number }) {
+export function askedWords(st: Pick<State, "orgs">, s: Shipment, org: Org, { space, items, held, left, fixes, oneDue, dueCount, now }: { space?: { from?: string }; items: number; held?: "advance" | "proforma"; left: number; fixes: number; oneDue?: string; dueCount?: number; now: number }) {
   const by = short(st, space?.from ?? s.importer);
   return {
     title: org.kind === "bank" ? b(`Asked of you by ${by.en}`, `المطلوب منكم من ${by.ar}`) : b("Asked of you", "المطلوب منكم"),
-    sub: org.kind === "bank" ? undefined : !left ? b("All submitted", "قُدّمت كلها")
+    // nothing asked yet: its documents wait for the payment or the supplier's proforma invoice
+    sub: org.kind === "bank" ? undefined : !items ? held === "advance" ? b("Nothing yet. Your documents are asked once the supplier confirms the payment reached it.", "لا شيء بعد. تُطلب مستنداتكم بعد أن يؤكّد المورد وصول الدفعة إليه.")
+      : held === "proforma" ? b("Nothing yet. Your documents are asked once the supplier's proforma invoice is in.", "لا شيء بعد. تُطلب مستنداتكم بعد ورود الفاتورة المبدئية من المورد.")
+      : b("Nothing asked of you yet", "لم يُطلب منكم شيء بعد")
+      : !left ? b("All submitted", "قُدّمت كلها")
       : oneDue && !fixes ? b(`${left} of ${items} still to upload · ${dueCount! < left ? `${dueCount} ` : ""}due ${fmtDate(oneDue, "en")} (${relDays(oneDue, "en", now)})`, `${left} من ${items} بانتظار الرفع · ${dueCount! < left ? `${dueCount} منها ` : ""}الموعد ${fmtDate(oneDue, "ar")} (${relDays(oneDue, "ar", now)})`)
       : fixes === left ? b(`${fixes} to correct`, `${fixes} للتصحيح`)
       : fixes ? b(`${left - fixes} of ${items} still to send, ${fixes} to correct`, `${left - fixes} من ${items} بانتظار الإرسال، و${fixes} للتصحيح`)

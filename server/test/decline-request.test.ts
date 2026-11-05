@@ -3,10 +3,10 @@ import { COMMANDS } from "@core/actions";
 import { resetEnv, setEnv } from "@core/env";
 import { isOpen } from "@core/engine";
 import { planFor } from "@core/plan";
-import { canDeclineRequest } from "@core/policy";
+import { canDeclineRequest, canNameBroker } from "@core/policy";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
-import { viewFor } from "@core/view";
+import { askedBrief, viewFor } from "@core/view";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
 // The forwarder, the shipping line and the agent at arrival may each turn down what they are asked for on a file, with
@@ -113,5 +113,39 @@ describe("a forwarder, line or agent declines what it was asked for", () => {
     expect(isOpen(item(id, "BL"))).toBe(false);
     expect(canDeclineRequest(file(id), actor("wafra"))).toBe(false);
     expect(() => COMMANDS.declineRequest(st, actor("wafra"), id, "Too late")).toThrow(expect.objectContaining({ code: "not_asked" }));
+  });
+  it("the broker the forwarder named declines the shipment: the forwarder is told and names another, and the importer reads why (R15)", () => {
+    const id = COMMANDS.createShipment(st, imp, { mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "FOB Ningbo", codes: ["100630000000"], share: false,
+      payment: "open", billKind: "swb", forwarder: "wafra", clearance: { as: "forwarder", org: "wafra" } }) as string;
+    const wafra = actor("wafra"), mirqab = actor("mirqab");
+    COMMANDS.nameBroker(st, wafra, id, "mirqab");
+    COMMANDS.appointBroker(st, imp, "mirqab", false, id);
+    expect(file(id).awaitingBroker).toBe("mirqab");
+    // the brokerage's requests list the shipment until it answers
+    st.asked = [askedBrief(st, file(id))];
+    COMMANDS.declineShipment(st, mirqab, id, "We do not clear furniture this month");
+    const s = file(id);
+    expect(st.asked).toEqual([]);
+    expect(s.brokerDeclined).toMatchObject({ org: "mirqab", reason: "We do not clear furniture this month" });
+    expect(s.clearance?.named).toBeUndefined();
+    expect(canNameBroker(s, wafra)).toBe(true);
+    expect(st.notices.some((x) => x.org === "wafra" && /declined to clear shipment/.test(x.title.en))).toBe(true);
+    expect(st.notices.some((x) => x.org === "gulf" && /declined shipment/.test(x.title.en) && /names another broker, or choose one yourself/.test(x.body.en))).toBe(true);
+    const p = planOf(id, "wafra");
+    expect(p.title).toMatch(/declined to clear shipment/);
+    expect(p.body).toMatch(/We do not clear furniture this month/);
+    // it names another; once a broker has the file, the decline is history
+    COMMANDS.nameBroker(st, wafra, id, "bahar");
+    expect(canNameBroker(file(id), wafra)).toBe(false);
+  });
+
+  it("an importer whose broker declines the shipment reads who declined and why on its file (R15)", () => {
+    const id = COMMANDS.createShipment(st, imp, { mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CIF Shuwaikh", codes: ["940542000000"], share: false, payment: "open", billKind: "swb" }) as string;
+    COMMANDS.appointBroker(st, imp, "mirqab", false, id);
+    COMMANDS.declineShipment(st, actor("mirqab"), id, "No capacity this week");
+    const p = planOf(id, "gulf");
+    expect(p.title).toMatch(/declined shipment/);
+    expect(p.body).toMatch(/No capacity this week/);
+    expect(p.primary?.kind).toBe("broker");
   });
 });

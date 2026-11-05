@@ -512,10 +512,13 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
   }
   // ---- the importer left the customs clearance to this company: it names the brokerage, and the importer signs its
   // appointment for the shipment (the authorisation stays the goods owner's)
-  if (canNameBroker(s, me.actor)) return { tone: "do", title: tx(`Name the customs broker for shipment ${s.id}`, `سمّوا المخلّص الجمركي للشحنة ${s.id}`),
-    body: tx(`${name(s.importer)} asked you to arrange the customs clearance. Name the brokerage, then ${name(s.importer)} signs its appointment and the shipment goes to it once it accepts.`,
-      `طلب المستورد ${name(s.importer)} أن ترتّبوا التخليص الجمركي. سمّوا مكتب التخليص، ثم يوقّع المستورد تفويضه وتُسلَّم إليه الشحنة عند قبوله.`),
-    primary: { kind: "nameBroker", label: tx("Name the broker", "سمّوا المخلّص") }, secondary: message(s.importer) };
+  // (the brokerage it named declined: said first, with its reason)
+  if (canNameBroker(s, me.actor)) { const no = s.brokerDeclined;
+    return { tone: "do", title: no ? tx(`${name(no.org)} declined to clear shipment ${s.id}`, `اعتذر ${whoAr(no.org)} عن تخليص الشحنة ${s.id}`) : tx(`Name the customs broker for shipment ${s.id}`, `سمّوا المخلّص الجمركي للشحنة ${s.id}`),
+      body: `${no?.reason ? tx(`"${no.reason}." `, `«${no.reason}». `) : ""}${no ? tx(`Name another brokerage, then ${name(s.importer)} signs its appointment and the shipment goes to it once it accepts.`, `سمّوا مكتب تخليص آخر، ثم يوقّع المستورد ${name(s.importer)} تفويضه وتُسلَّم إليه الشحنة عند قبوله.`)
+        : tx(`${name(s.importer)} asked you to arrange the customs clearance. Name the brokerage, then ${name(s.importer)} signs its appointment and the shipment goes to it once it accepts.`,
+          `طلب المستورد ${name(s.importer)} أن ترتّبوا التخليص الجمركي. سمّوا مكتب التخليص، ثم يوقّع المستورد تفويضه وتُسلَّم إليه الشحنة عند قبوله.`)}`,
+      primary: { kind: "nameBroker", label: no ? tx("Name another broker", "سمّوا مخلّصاً آخر") : tx("Name the broker", "سمّوا المخلّص") }, secondary: message(s.importer) }; }
   // ---- what customs or an agency asks of the importer or its broker leads, whatever else the file waits on: its
   // deadline runs, and the declaration or the agency's decision waits on it (before and after the declaration alike)
   if (isImporter || (isBroker && s.broker === me.org.id)) {
@@ -1924,8 +1927,9 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
         ...(canMarkPaid(st, s, me.actor) ? { secondary: { kind: "link" as const, href: "#payment", label: tx("I have paid", "دفعتُ") } } : pf ? { secondary: { kind: "link" as const, href: "#documents", label: tx("See the proforma", "اطّلعوا على الفاتورة المبدئية") } } : {}) };
     }
     // no broker on the file yet: the appointment comes with choosing one
-    if (i.type === "MANDATE" && !s.broker && s.importer === me.org.id) return { tone: "do", title: tx(`Choose the broker for shipment ${s.id}`, `اختاروا المخلّص للشحنة ${s.id}`),
-      body: `${tx("Your broker prepares the declaration from this file. Give it to a broker you appointed, appoint a brokerage on Sila, or invite yours.", "يُعدّ مخلّصكم البيان من هذا الملف. سلّموه لمخلّص فوّضتموه، أو فوّضوا مكتب تخليص في صلة، أو ادعوا مخلّصكم.")}${moreDocs(mineNow.slice(1))}${meanwhile}`,
+    // (the brokerage asked declined it: said first, with its reason)
+    if (i.type === "MANDATE" && !s.broker && s.importer === me.org.id) return { tone: "do", title: s.brokerDeclined ? tx(`${name(s.brokerDeclined.org)} declined shipment ${s.id}`, `اعتذر ${whoAr(s.brokerDeclined.org)} عن الشحنة ${s.id}`) : tx(`Choose the broker for shipment ${s.id}`, `اختاروا المخلّص للشحنة ${s.id}`),
+      body: `${s.brokerDeclined?.reason ? tx(`"${s.brokerDeclined.reason}." `, `«${s.brokerDeclined.reason}». `) : ""}${s.brokerDeclined ? tx("Choose another broker for it: one you appointed, a brokerage on Sila, or invite yours.", "اختاروا لها مخلّصاً آخر: مخلّصاً فوّضتموه، أو مكتب تخليص في صلة، أو ادعوا مخلّصكم.") : tx("Your broker prepares the declaration from this file. Give it to a broker you appointed, appoint a brokerage on Sila, or invite yours.", "يُعدّ مخلّصكم البيان من هذا الملف. سلّموه لمخلّص فوّضتموه، أو فوّضوا مكتب تخليص في صلة، أو ادعوا مخلّصكم.")}${moreDocs(mineNow.slice(1))}${meanwhile}`,
       primary: { kind: "broker", label: tx("Choose the broker", "اختاروا المخلّص") },
       // (the eBL it holds, with the goods in, goes for the delivery order meanwhile: no broker is needed for that)
       ...(agentDo && bl?.ebl?.state === "active" && bl.ebl.holder === me.org.id ? { secondary: { kind: "surrender" as const, doc: bl.id, label: tx("Surrender the eBL", "سلّموا سند الشحن الإلكتروني") } } : {}) };

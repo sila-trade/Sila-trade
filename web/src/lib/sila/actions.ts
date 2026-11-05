@@ -4916,6 +4916,24 @@ function shareOpened(st: State, s: Shipment, a: Actor) {
 export const askedFiles = (st: State, importer: string, broker: string) =>
   st.shipments.filter((s) => s.importer === importer && s.awaitingBroker === broker && !s.broker && !s.cancelled);
 
+/** Answered, a shipment leaves the brokerage's requests at once (the real product hands them over as `asked`). */
+const offRequests = (st: State, ids: string[]) => { if (st.asked) st.asked = st.asked.filter((x) => !ids.includes(x.id)); };
+/**
+ * A brokerage declined the shipment: said on the file with its reason. Named by the party the importer left the
+ * clearance to, that party is told and names another (the importer may still choose one itself). Returns that party.
+ */
+function brokerTurnedDown(st: State, a: Actor, s: Shipment, why?: string) {
+  s.brokerDeclined = { org: a.org, at: now(), ...(why ? { reason: why } : {}) };
+  if (s.clearance?.named?.broker !== a.org) return undefined;
+  const by = s.clearance.by;
+  delete s.clearance.named;
+  requestOf(st, s, by, s.importer).state = "open";
+  notify(st, wsOf(st, by), by, b(`${orgName(st, a.org).en} declined to clear shipment ${s.id}`, `اعتذر ${orgName(st, a.org).ar} عن تخليص الشحنة ${s.id}`),
+    b(`Name another broker for ${owns(orgName(st, s.importer).en)} shipment.`, `سمّوا مخلّصاً آخر لشحنة ${orgName(st, s.importer).ar}.`), fileHref(wsOf(st, by), s.id),
+    { mail: "update", lines: why ? [b(`Their reason: ${why}`, `سببهم: ${why}`)] : undefined });
+  return by;
+}
+
 /** The broker accepts an appointment the importer signed: it is the importer's broker, and the shipments it was signed for are its. */
 export function acceptAppointment(st: State, a: Actor, importer: string) {
   need(canAnswerAppointment(st, a, importer), "not_asked", "No appointment from this company waits for your answer", "لا ينتظر ردّكم تفويض من هذه الشركة");
@@ -4924,6 +4942,7 @@ export function acceptAppointment(st: State, a: Actor, importer: string) {
   m.state = "active";
   m.from = now();
   const files = askedFiles(st, importer, a.org);
+  offRequests(st, files.map((x) => x.id));
   for (const s of files) {
     giveToBroker(st, s, a.org);
     addEvent(s, now(), b(`${orgName(st, a.org).en} accepted the shipment`, `قبل ${subjAr(st, s, a.org)} الشحنة`), nameOf(st, a));
@@ -4945,10 +4964,12 @@ export function declineAppointment(st: State, a: Actor, importer: string, reason
   m.state = "ended";
   m.declined = now();
   const files = askedFiles(st, importer, a.org);
+  offRequests(st, files.map((x) => x.id));
   const why = reason?.trim();
   for (const s of files) {
     delete s.awaitingBroker;
     delete s.brokerAskedAt;
+    brokerTurnedDown(st, a, s, why);
     addEvent(s, now(), b(`${orgName(st, a.org).en} declined the shipment${why ? `: ${why}` : ""}`, `اعتذر ${subjAr(st, s, a.org)} عن الشحنة${why ? `: ${why}` : ""}`), nameOf(st, a));
   }
   audit(st, a, "broker", b(`Declined ${owns(orgName(st, importer).en)} appointment`, `اعتذر عن تفويض ${orgName(st, importer).ar}`));
@@ -4978,6 +4999,7 @@ export function acceptShipment(st: State, a: Actor, shipId: string) {
   need(canAnswerShipment(st, a, s), "not_asked", "This shipment doesn't wait for your answer", "لا تنتظر هذه الشحنة ردّكم");
   needPapers(st, a.org);
   const was = s.broker;
+  offRequests(st, [s.id]);
   giveToBroker(st, s, a.org);
   addEvent(s, now(), b(`${orgName(st, a.org).en} accepted the shipment`, `قبل ${subjAr(st, s, a.org)} الشحنة`), nameOf(st, a));
   if (s.customs.shareOnAccept) { if (!s.customs.shared) shareOpened(st, s, a); else delete s.customs.shareOnAccept; }
@@ -4995,14 +5017,16 @@ export function declineShipment(st: State, a: Actor, shipId: string, reason?: st
   const s = ship(st, shipId);
   need(canAnswerShipment(st, a, s), "not_asked", "This shipment doesn't wait for your answer", "لا تنتظر هذه الشحنة ردّكم");
   const why = reason?.trim().slice(0, 500);
+  offRequests(st, [s.id]);
   delete s.awaitingBroker;
   delete s.brokerAskedAt;
   delete s.customs.shareOnAccept;
+  const arranger = brokerTurnedDown(st, a, s, why);
   addEvent(s, now(), b(`${orgName(st, a.org).en} declined the shipment${why ? `: ${why}` : ""}`, `اعتذر ${subjAr(st, s, a.org)} عن الشحنة${why ? `: ${why}` : ""}`), nameOf(st, a));
   recheck(st, s);
   audit(st, a, "broker", b(`Declined shipment ${s.id} from ${orgName(st, s.importer).en}`, `اعتذر عن الشحنة ${s.id} من ${orgName(st, s.importer).ar}`));
   notify(st, "trade", s.importer, b(`${orgName(st, a.org).en} declined shipment ${s.id}`, `اعتذر ${subjAr(st, s, a.org)} عن الشحنة ${s.id}`),
-    b("Choose another broker for it.", "اختاروا مخلّصاً آخر لها."), `/trade/shipment/?id=${s.id}`, { mail: "appointment_answered", lines: why ? [b(`Their reason: ${why}`, `سببهم: ${why}`)] : undefined });
+    arranger ? b(`${orgName(st, arranger).en} names another broker, or choose one yourself.`, `يسمّي ${orgName(st, arranger).ar} مخلّصاً آخر، أو اختاروا أنتم مخلّصاً.`) : b("Choose another broker for it.", "اختاروا مخلّصاً آخر لها."), `/trade/shipment/?id=${s.id}`, { mail: "appointment_answered", lines: why ? [b(`Their reason: ${why}`, `سببهم: ${why}`)] : undefined });
 }
 
 /**
@@ -5031,6 +5055,7 @@ function attachAppointment(st: State, s: Shipment, broker: string) {
 
 /** A file goes to its broker: what the one before owed on it moves to them, and its appointment for this shipment is the file's paper. */
 function giveToBroker(st: State, s: Shipment, broker: string) {
+  delete s.brokerDeclined;
   if (s.broker && s.broker !== broker) swapParty(st, s, s.broker, broker);
   // the file had no broker: what the rules give the broker (the agencies' approvals, collecting the delivery order
   // with no agent known) the importer held meanwhile, unless it has applied already; it is the broker's now

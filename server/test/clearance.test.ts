@@ -3,6 +3,7 @@ import { COMMANDS, type NewShipment } from "@core/actions";
 import { resetEnv } from "@core/env";
 import { canNameBroker, clearanceOpen, isParty } from "@core/policy";
 import { linkLive } from "@core/view";
+import { askedWords } from "@core/link-words";
 import { Refused } from "@core/refuse";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
@@ -89,6 +90,18 @@ describe("the importer leaving the clearance to its forwarder", () => {
     const by = file(id).clearance!.by;
     expect(st.orgs[by]).toMatchObject({ kind: "trading", profile: "forwarder", member: false });
     expect(st.requests.some((r) => r.shipment === id && r.to === by && !!r.token)).toBe(true);
+  });
+
+  it("a forwarder named by its e-mail as the file opens is the one asked to arrange it; its page says its documents wait for the proforma (R15)", () => {
+    const fwd = COMMANDS.inviteOrg(st, gulf, "Fahaheel Freight t1", "KW", "ops-t1@fahaheel.example", "forwarder");
+    const id = COMMANDS.createShipment(st, gulf, opening({ incoterm: "FOB Ningbo", forwarder: fwd, billKind: "swb", clearance: { as: "forwarder", org: fwd } }));
+    const s = file(id);
+    expect(s.forwarder).toBe(fwd);
+    expect(s.clearance).toMatchObject({ by: fwd, as: "forwarder" });
+    expect(Object.values(st.orgs).filter((o) => o.email === "ops-t1@fahaheel.example")).toHaveLength(1);
+    // nothing asked of it before the supplier's proforma invoice: its list says so, not "All submitted"
+    const words = askedWords(st, s, st.orgs[fwd], { items: 0, held: "proforma", left: 0, fixes: 0, now: Date.parse(AT) });
+    expect(words.sub?.en).toMatch(/^Nothing yet\. Your documents are asked once the supplier's proforma invoice is in/);
   });
 });
 

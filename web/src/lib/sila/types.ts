@@ -788,6 +788,8 @@ export type Shipment = {
   awaitingBroker?: string;
   /** when the importer, its appointment for this shipment signed, asked its broker to take the shipment on */
   brokerAskedAt?: string;
+  /** the last brokerage asked that declined the shipment, with its reason: said on the file until another broker has it */
+  brokerDeclined?: { org: string; at: string; reason?: string };
   currency: string;
   /** the Incoterms 2020 rule and its named place ("FOB Ningbo"); the place alone may wait for the supplier's invoice */
   incoterm: string;

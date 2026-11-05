@@ -156,8 +156,11 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
   // (in the order they are sent: the proforma, then the commercial invoice, which says whether the packing list and the
   // certificate of origin are still asked, Customs Instruction 43/2024; the rest as the checklist has them)
   const first = (i: ChecklistItem) => (i.type === "PROFORMA" ? 0 : i.type === "INV" ? 1 : 2);
-  const items = s.checklist.filter((i) => (i.owner === org.id || sendsFor(s, { org: org.id, person: "" }, i)) && (!creditWait || i.type === "PROFORMA") && !heldForAdvance(s, i) && !heldForProforma(s, i))
+  const owed = s.checklist.filter((i) => i.owner === org.id || sendsFor(s, { org: org.id, person: "" }, i));
+  const items = owed.filter((i) => (!creditWait || i.type === "PROFORMA") && !heldForAdvance(s, i) && !heldForProforma(s, i))
     .sort((a, b) => first(a) - first(b));
+  // nothing asked yet: what its documents wait for (the payment, or the supplier's proforma invoice)
+  const held = items.length ? undefined : owed.some((i) => heldForAdvance(s, i)) ? "advance" as const : owed.some((i) => heldForProforma(s, i)) ? "proforma" as const : undefined;
   const left = items.filter(isOpen).length;
   // the seller under a credit or a collection, everything sent: presenting to the bank is what comes next
   // the bill of lading (another party's to issue) comes first: it is the set's title document
@@ -172,12 +175,12 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
   // (two days with as many: the sooner leads, so a document due today is never under a later date)
   const oneDue = [...counts].filter(([, n]) => n > 1).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0];
   // what the list of asked documents says, and each document's line under its name (link-words.ts)
-  const asked = askedWords(st, s, org, { space: bankSpace(st, s, org.id), items: items.length, left, fixes, oneDue, dueCount: oneDue ? counts.get(oneDue) : undefined, now });
+  const asked = askedWords(st, s, org, { space: bankSpace(st, s, org.id), items: items.length, held, left, fixes, oneDue, dueCount: oneDue ? counts.get(oneDue) : undefined, now });
   const line = (it: ChecklistItem) => askedItemLine(st, s, it, org, { space: org.kind === "bank" ? bankSpace(st, s, org.id) : undefined, open: isOpen(it), now });
   // the shipping agent: its arrival notice when the ship is due, then the delivery order once it can issue it
   // a forwarder that also handles arrival owes the transport document first
   // (titled by the delivery order only while that is all it is asked: a forwarder giving it too has its freight invoice)
-  const issuing = org.id === s.agent && !items.some((i) => TRANSPORT_TYPES.includes(i.type) && isOpen(i)) && items.filter((i) => isOpen(i)).every((i) => i.type === "DO" || i.type === "ARRIVAL");
+  const issuing = org.id === s.agent && items.some((i) => i.type === "DO" || i.type === "ARRIVAL") && !items.some((i) => TRANSPORT_TYPES.includes(i.type) && isOpen(i)) && items.filter((i) => isOpen(i)).every((i) => i.type === "DO" || i.type === "ARRIVAL");
   const blItem = s.checklist.find((i) => i.type === "BL" || i.type === "EBL");
   // the ship date moves until the goods are loaded: the forwarder's, and the supplier's where it books the carriage (C and
   // D terms); under E and F terms the buyer books it, itself or through its forwarder, and the supplier only hands the

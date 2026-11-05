@@ -223,9 +223,11 @@ function Wizard() {
   // the shipping line or its agent selling door delivery (by sea), or the supplier delivering under D terms
   const arranging = pick.startsWith("arr:") ? pick.slice(4) as "forwarder" | "line" | "supplier" : undefined;
   const carriers = Object.values(st.orgs).filter((o) => o.kind === "carrier" && !o.removed && (!o.modes || o.modes.includes("sea")));
-  const clrPick = arranging === "forwarder" ? f.clrOrg || (f.forwarder && f.forwarder !== "__new" ? f.forwarder : "") : arranging === "line" ? f.clrOrg ?? "" : "";
+  // the forwarder named for the transport, a new one included ("__fwd": the one being named above, invited as the file opens)
+  const newFwd = youBook(incoterm) && f.forwarder === "__new" && !!f.fwdName.trim();
+  const clrPick = arranging === "forwarder" ? f.clrOrg || (newFwd ? "__fwd" : f.forwarder && f.forwarder !== "__new" ? f.forwarder : "") : arranging === "line" ? f.clrOrg ?? "" : "";
   const clrNew = clrPick === "__new" && !!f.clrName?.trim() && isEmail(f.clrEmail ?? "") && !!f.clrCountry;
-  const arrangeOk = !arranging || (arranging === "supplier" ? /^D/.test(incoterm) : arranging === "line" && mode !== "sea" ? false : !!clrPick && (clrPick !== "__new" || clrNew));
+  const arrangeOk = !arranging || (arranging === "supplier" ? /^D/.test(incoterm) : arranging === "line" && mode !== "sea" ? false : !!clrPick && (clrPick !== "__new" || clrNew) && (clrPick !== "__fwd" || newFwd));
   const brokerOk = !!mandate || !!awaited || pick === "later" || !!signing || byEmail || (!!arranging && arrangeOk);
   // a telex release, for a paper bill no bank holds title through
   const telex = mode === "sea" && f.bill === "paper" && !!f.payment && f.payment !== "lc" && f.payment !== "cad" && !!f.telex;
@@ -329,7 +331,7 @@ function Wizard() {
       ...(f.auto ? { autoRelease: true } : {}),
       ...(optional.some((r) => asking(r.id)) ? { asked: optional.filter((r) => asking(r.id)).map((r) => r.id) } : {}),
       // the clearance left to another party: a forwarder or line on Sila by its id, a new one by its e-mail
-      ...(arranging ? { clearance: { as: arranging, ...(arranging === "supplier" ? {} : { org: clrPick === "__new" ? { name: f.clrName!.trim(), email: f.clrEmail!.trim(), country: f.clrCountry! } : clrPick }) } } : {}),
+      ...(arranging ? { clearance: { as: arranging, ...(arranging === "supplier" ? {} : { org: clrPick === "__fwd" ? forwarder! : clrPick === "__new" ? { name: f.clrName!.trim(), email: f.clrEmail!.trim(), country: f.clrCountry! } : clrPick }) } } : {}),
     });
     if (!id) return;
     if (appointing?.email) await appointBrokerByEmail(me.actor, appointing.email, appointing.share, id);
@@ -681,6 +683,7 @@ function Wizard() {
                     <label className={label} htmlFor="clr-org">{arranging === "forwarder" ? tx("Your forwarder", "وكيل شحنكم") : tx("The shipping line or its agent", "الخط الملاحي أو وكيله")}</label>
                     <select id="clr-org" value={clrPick} onChange={(e) => set({ clrOrg: e.target.value })} className={field}>
                       <option value="" disabled>{tx("Choose", "اختاروا")}</option>
+                      {arranging === "forwarder" && newFwd && <option value="__fwd">{f.fwdName.trim()}</option>}
                       {(arranging === "forwarder" ? forwarders : carriers).map((o) => <option key={o.id} value={o.id}>{L(o.short)}</option>)}
                       <option value="__new">{arranging === "forwarder" ? tx("A new forwarder", "وكيل شحن جديد") : tx("Another line or agent", "خط أو وكيل آخر")}</option>
                     </select>
@@ -739,7 +742,7 @@ function Wizard() {
                   <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{signing ? tx(`You sign ${owns(brokerName)} appointment. Once they accept, they get your company papers and this file.`, `توقّعون تفويض ${brokerName}، وعند قبوله تصله أوراق شركتكم وهذا الملف.`)
                     : byEmail ? tx(`You sign the appointment of the brokerage at ${brokerName}. Sila e-mails them an invitation. Once they register, it waits for their answer, and this file goes to them when they accept.`, `توقّعون تفويض مكتب التخليص صاحب البريد ${brokerName}. ترسل صلة إليه دعوة، وعند تسجيله ينتظر التفويض ردّه، ويصله هذا الملف عند قبوله.`)
                     : arranging ? (() => {
-                        const who = arranging === "supplier" ? supplier : clrPick === "__new" && f.clrName?.trim() ? f.clrName.trim() : clrPick && clrPick !== "__new" ? L(st.orgs[clrPick]?.short ?? { en: "", ar: "" })
+                        const who = arranging === "supplier" ? supplier : clrPick === "__fwd" ? f.fwdName.trim() : clrPick === "__new" && f.clrName?.trim() ? f.clrName.trim() : clrPick && !clrPick.startsWith("__") ? L(st.orgs[clrPick]?.short ?? { en: "", ar: "" })
                           : arranging === "line" ? tx("the shipping line or its agent", "الخط الملاحي أو وكيله") : tx("your forwarder", "وكيل شحنكم");
                         return tx(`${upperFirst(who)} is asked to name the customs broker. You sign its appointment once it does, and the broker gets the file when it accepts.`, `يُطلب من ${who} تسمية المخلّص الجمركي، وتوقّعون تفويضه عندها، ويصل الملف إلى المخلّص عند قبوله.`);
                       })()
