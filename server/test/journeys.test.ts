@@ -837,7 +837,7 @@ function staleWords(s: Shipment, org: string, text: string): string[] {
   // (the goods released: nothing waits on their release; D189)
   if (isReleased(s) && /until the goods are released/.test(text)) out.push("speaks of the goods' release after it");
   // (the declaration filed: nothing is confirmed or added before it, and a finished file sends nothing on; S pass, 5 Nov)
-  if (isDeclared(s) && /before declaring|قبل البيان|If the goods are insured, add/.test(text)) out.push("speaks of what comes before the declaration after it was filed");
+  if ((isDeclared(s) || s.declaration.state === "approved") && /before declaring|قبل البيان|If the goods are insured, add/.test(text)) out.push("speaks of what comes before the declaration after it was approved");
   if ((isDeclared(s) || s.cancelled) && /Not sent on yet|لم يُرسل بعد/.test(text)) out.push(`says a document isn't sent on yet on a ${s.cancelled ? "cancelled" : "declared"} file`);
   // (documents returned under a collection with the draft protested: the seller and the importer are told so; D184)
   const back = (st.bankSets ?? []).filter((x) => x.shipment === s.id && x.to === s.bank).flatMap((x) => x.acts ?? []).find((a) => a.kind === "returned");

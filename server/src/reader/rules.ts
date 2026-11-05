@@ -1270,11 +1270,15 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
   }
   if ((kind === "charges" || extra.includes("total")) && asked("total") && !r.total) {
     const flat = text.replace(/\s+/g, " ");
-    for (const m of flat.matchAll(/\b([A-Z]{3})\s?(\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+\.\d{2})\b/g)) {
-      if (!CURRENCIES.has(m[1]) || (kind !== "charges" && /\b(charges?|commission|fees?)( of)?\s*$/i.test(flat.slice(Math.max(0, m.index! - 20), m.index)))) continue;
+    // (the amount the prose calls the total, where it does: "Total EUR 1,225.00"; else the first, never a rate: "EUR 3.10
+    // per kg")
+    const AMOUNT = /\b([A-Z]{3})\s?(\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+\.\d{2})\b/g;
+    const all = [...flat.matchAll(AMOUNT)].filter((m) => CURRENCIES.has(m[1]) && !/^\s*(per|\/)\s/i.test(flat.slice(m.index! + m[0].length, m.index! + m[0].length + 6))
+      && !(kind !== "charges" && /\b(charges?|commission|fees?)( of)?\s*$/i.test(flat.slice(Math.max(0, m.index! - 20), m.index))));
+    const m = all.find((x) => /\btotal( amount| due| payable)?:?\s*$/i.test(flat.slice(Math.max(0, x.index! - 20), x.index))) ?? all[0];
+    if (m) {
       put("total", Number(m[2].replace(/,/g, "")), 0.6);
       if (!r.currency) put("currency", m[1], 0.6);
-      break;
     }
   }
   // a certificate's coverage: the batches, packages and net weight it names

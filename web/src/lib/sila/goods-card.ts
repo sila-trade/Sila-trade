@@ -32,9 +32,9 @@ export function dutyCard(st: State, s: Shipment, org: string, ws?: string, ready
     claim: unbacked > 0 ? { fails: claim!.state === "fail", words: claim!.state === "fail" ? claimWords(unbacked, claim!.problems) : claimWords(unbacked) } : undefined,
     gap: s.declaration.duty && gap !== undefined ? dutyGapWords(gap) : undefined,
     // the codes: confirmed (by whom, when); the file's broker confirms them; or the importer waits for it to. Once the
-    // declaration is filed (or the file closed), nothing is left to confirm before it
+    // declaration is approved (its codes signed off with it), filed, or the file closed, nothing is left to confirm
     codes: s.codes ? { confirmed: codesConfirmedWords(st, s) }
-      : isClosed(s) ? undefined
+      : isClosed(s) || s.declaration.state === "approved" ? undefined
       : ws === "broker" && s.broker === org ? { confirm: true, blocked: lines.some((l) => l.hs.length !== 12) || (ready && est.unknown > 0) || est.each.some((x) => x.prohibited.length > 0) }
       : { byBroker: true },
   };

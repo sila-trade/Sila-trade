@@ -109,7 +109,7 @@ export function GoodsCard({ s, me }: { s: Shipment; me: Me }) {
         })}
       </ul>
       <div className="border-t border-line px-5 py-3.5 text-[12.5px]">
-        <ValueAndDuty v={v} est={est} trader={!isClosed(s)} said={said} />
+        <ValueAndDuty v={v} est={est} trader={!isClosed(s) && s.declaration.state !== "approved"} said={said} />
         {m.claim && (m.claim.fails
           ? <p className="mt-1.5 flex items-start gap-1.5 text-bad"><TriangleAlert className="mt-0.5 size-3.5 shrink-0" />{say(m.claim.words)}</p>
           : <p className="mt-1.5 text-muted">{say(m.claim.words)}</p>)}

@@ -232,6 +232,21 @@ describe("a document's fields and goods, read where they are printed", () => {
     expect((await readWithRules("BANKADV", bytes)).reading).toMatchObject({ number: { value: "STB-IC-26-0930" }, total: { value: 59000 }, currency: { value: "USD" }, validUntil: { value: "2026-11-12" } });
   });
 
+  it("a freight invoice in prose: the amount it calls the total, never the rate per kilo before it (R9, 5 Nov)", async () => {
+    const bytes = await pdf([
+      { x: 48, y: 50, s: "Freight invoice", size: 14 },
+      ...row(90, [[48, "Certificate no."], [250, "Date"]]),
+      ...row(104, [[48, "NAF-26-01134"], [250, "2026-11-05"]]),
+      { x: 48, y: 140, s: "Air freight Milan Malpensa (MXP) to Kuwait (KWI) under air waybill 176-26051130: chargeable weight 320 kg at", size: 9 },
+      { x: 48, y: 152, s: "EUR 3.10 per kg, EUR 992.00; fuel and security surcharge EUR 148.00; terminal and handling at origin EUR 85.00.", size: 9 },
+      { x: 48, y: 164, s: "Total EUR 1,225.00, payable within 30 days.", size: 9 },
+    ]);
+    expect((await readWithRules("FREIGHT", bytes)).reading).toMatchObject({ total: { value: 1225, confidence: 0.6 }, currency: { value: "EUR" } });
+    // with no total named, the first amount that isn't a rate
+    const plain = await pdf([{ x: 48, y: 50, s: "Freight invoice", size: 14 }, { x: 48, y: 90, s: "Air freight at EUR 3.10 per kg: EUR 992.00, payable within 30 days.", size: 9 }]);
+    expect((await readWithRules("FREIGHT", plain)).reading).toMatchObject({ total: { value: 992 } });
+  });
+
   it("an amendment's amount is the credit's new amount (MT707 34B), never the increase it states (32B)", async () => {
     // the increase's label broken before its last word, "amount" on a line of its own, as the run's amendment prints it
     const head = [
