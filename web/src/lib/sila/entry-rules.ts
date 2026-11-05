@@ -1,0 +1,244 @@
+// The document form's rules, apart from its screen (components/sila/entry.tsx): where a form starts, what it asks and
+// refuses, and what it sends. In the core, so the rules are tested where they are kept.
+import { homeAt, kwDay } from "../format";
+import type { Entered } from "./actions";
+import { DOC_GROUPS, incotermOf, POSTS } from "./catalog";
+import { asksBank } from "./engine";
+import { clock } from "./env";
+import { validIban } from "./parties";
+import { lowerFirst } from "../i18n";
+import { overLimit } from "./limits";
+import { ENTERED_MAX, LINE_MAX, type Doc, type DocType, type Line, type Payment, type Shipment, type State } from "./types";
+
+export const { commercial: COMMERCIAL, packing: PACKING, sea: SEA, air: AIR, road: ROAD, certificate: CERTIFICATE, paper: PAPER, coversGoods: COVERS_GOODS, charges: CHARGES } = DOC_GROUPS as Record<string, DocType[]>;
+export const TRANSPORT = [...SEA, ...AIR, ...ROAD];
+
+export type Kind = "invoice" | "packing" | "origin";
+export const kindOf = (t: DocType): Kind | undefined => (COMMERCIAL.includes(t) || t === "EXPORTDECL" ? "invoice" : PACKING.includes(t) ? "packing" : t === "COO" ? "origin" : undefined);
+/** A proforma's line asks what the offer is: the goods, how many, at what price; their code and origin are the commercial invoice's. */
+export const bareLine = (type: DocType) => type === "PROFORMA";
+export const blank = (origin: string): Line => ({ desc: { en: "", ar: "" }, hs: "", qty: 0, unit: "pcs", unitPrice: 0, value: 0, netKg: 0, grossKg: 0, packages: 0, origin });
+export const r2 = (n: number) => Math.round(n * 100) / 100;
+
+/**
+ * The form's starting point: empty, but for who the uploader is where the document names them (its own company on its
+ * papers, the bank issuing a credit; by air, Kuwait's one airport). The file's goods, parties, ports and dates, and other
+ * documents' figures, stay out: the sender types or confirms what this document says.
+ */
+export function startEntry(type: DocType, s: Shipment, st: Pick<State, "docs" | "orgs">, org?: string, rule?: string): Entered {
+  const e: Entered = { number: "" };
+  const k = kindOf(type);
+  if (k) Object.assign(e, { lines: [blank("")] });
+  if (k === "invoice") Object.assign(e, { currency: "", incoterm: "" });
+  // a proforma asks only what is done on it before shipment (asksBank): the rest is the commercial invoice's, and the
+  // payment terms are the sale's own, as the document words them (the owner, 31 October and 1 November)
+  // the importer's transfer: how much, in which currency, to which account (checked against the proforma)
+  if (type === "SETTLE") Object.assign(e, { currency: "", payAccount: "" });
+  // a certificate of analysis names the batches it reports on
+  if (type === "COA") Object.assign(e, { covers: { batches: [] } });
+  // a delivery order states the carrier's free time: the declaration's documents are due by its last day
+  if (type === "DO") Object.assign(e, { freeUntil: "", issuingBody: "" });
+  if (k === "packing") Object.assign(e, { marks: "" });
+  // a certificate of origin in the form the file asks for it (the GCC's, the Arab one), which its sender can change
+  if (k === "origin") Object.assign(e, { issuedIn: "", issuingBody: "", ...(rule === "O-COO-GCC" ? { form: "gcc" } : rule === "O-COO-ARAB" ? { form: "arab" } : {}) });
+  // the declaration at the goods' first GCC point of entry: where, which office, and whether it shows the duty paid there
+  if (type === "ENTRYDECL") Object.assign(e, { issuedIn: "", issuingBody: "", dutyPaid: true });
+  // (by air the destination is Kuwait's one airport, whatever the waybill's sender would pick: it is filled in)
+  const airport = AIR.includes(type) ? Object.values(POSTS).filter((p) => p.mode === "air") : [];
+  if (TRANSPORT.includes(type)) Object.assign(e, {
+    container: "", pol: "", pod: "", ...(airport.length === 1 ? { pod: airport[0].name.en, podCode: airport[0].locode } : {}),
+    ...(SEA.includes(type) ? { vessel: "", voyage: "" } : {}), ...(AIR.includes(type) ? { flight: "" } : {}), ...(ROAD.includes(type) ? { plate: "" } : {}),
+  });
+  if (CERTIFICATE.includes(type)) Object.assign(e, { issuingBody: "", validUntil: "" });
+  // the freight and the insurance premium, in the currency their own invoice or policy states
+  if (CHARGES.includes(type)) Object.assign(e, { issuingBody: "", currency: "" });
+  if (COVERS_GOODS.includes(type)) Object.assign(e, { covers: {} });
+  if (type === "HEALTH") Object.assign(e, { verifyRef: "", produced: "" });
+  if (type === "GTEC") Object.assign(e, { verifyRef: "", covers: { models: [] } });
+  // a type approval covers every unit of the types it names (CITRA Decision 153/2021, Art. 11)
+  if (type === "TYPE") Object.assign(e, { covers: { models: [] } });
+  if (type === "KTIR") Object.assign(e, { body: "", inspectedAt: "", ter: { number: "", tested: "" }, covers: { models: [] } });
+  // a declaration of conformity: what it rests on (CITRA Decision 153/2021, Arts. 6–7), the report or certificate behind it
+  if (type === "DOCONF") Object.assign(e, { body: "", ter: { number: "", tested: "" }, covers: { models: [] } });
+  if (PAPER.includes(type) && org) Object.assign(e, { holder: org, issuingBody: "", validUntil: "" });
+  // a letter of credit states its own terms, its issuing bank among them
+  if (type === "LC") Object.assign(e, { issuingBody: "", currency: "", latestShipment: "", validUntil: "", availableWith: "", calls: [] });
+  // the bank's advice states what it asks and by when
+  if (type === "BANKADV") Object.assign(e, { currency: "", validUntil: "" });
+  return e;
+}
+
+/** A correction starts from the version it replaces, as its sender stated it: they change what was wrong, not all of it. */
+export function fromPrevious(e: Entered, prev: Doc): Entered {
+  const out: Record<string, unknown> = { ...e };
+  const was = prev as unknown as Record<string, unknown>;
+  // what the form adds up from the goods lines (an invoice's total, a packing list's weights) is added up again from the
+  // corrected lines, never carried over from the version it replaces
+  const summed = kindOf(prev.type) === "invoice" || kindOf(prev.type) === "packing" ? ["total", "packages", "grossKg", "netKg"] : [];
+  for (const k of ["number", "currency", "incoterm", "total", "packages", "grossKg", "netKg", "vessel", "voyage", "flight", "plate", "container", "issuedIn", "entitlement", "form", "lines",
+    "consignee", "covers", "legalised", "holder", "producer", "producerName", "verifyRef", "body", "gcc", "calls", "polCode", "podCode", "creditRef", "premium", "cover", "availableWith", "rules", "presentationDays", "tolerance", "partials", "consigneeAsked", "charterParty", "marks", "payBank", "payBic", "payAccount"]) {
+    if (summed.includes(k)) continue;
+    const v = was[k];
+    if (v !== undefined && v !== null && v !== "" && !(k === "lines" && !(v as unknown[]).length)) out[k] = JSON.parse(JSON.stringify(v));
+  }
+  for (const k of ["date", "validUntil", "produced", "inspectedAt", "latestShipment", "creditBy", "freeUntil"]) if (typeof was[k] === "string" && was[k]) out[k] = kwDay(was[k] as string);
+  if (prev.ter) out.ter = { number: prev.ter.number, tested: kwDay(prev.ter.tested) };
+  for (const k of ["issuingBody", "pol", "pod"] as const) if (prev[k]?.en) out[k] = prev[k]!.en;
+  // a new version of a credit says whether it amends it (the bank's amendment number) or corrects the upload
+  if (prev.type === "LC") out.amendment = "";
+  return out as Entered;
+}
+
+/** What has to be there before the sender can sign: the number, and for goods documents, goods lines that hold up. */
+/** The fields as the form names them, for one longer than Sila takes (ENTERED_MAX, LINE_MAX). */
+export const FIELD_NAMES: Record<keyof typeof ENTERED_MAX | keyof typeof LINE_MAX, [string, string]> = {
+  number: ["The number", "الرقم"], incoterm: ["The Incoterm", "شرط التسليم"], vessel: ["The vessel", "السفينة"], voyage: ["The voyage", "الرحلة البحرية"],
+  flight: ["The flight", "الرحلة الجوية"], plate: ["The plate", "رقم اللوحة"], container: ["The containers", "الحاويات"], issuingBody: ["The issuing body", "الجهة المصدرة"],
+  entitlement: ["The entitlement number", "رقم الاستحقاق"], producerName: ["The producer", "المنتج"], verifyRef: ["The verification code", "رمز التحقق"], body: ["The body", "الجهة"],
+  gcc: ["The GCC certificate", "الشهادة الخليجية"], pol: ["The place of loading", "مكان الشحن"], pod: ["The place of discharge", "مكان التفريغ"], creditRef: ["The credit's reference", "مرجع الاعتماد"],
+  buyerName: ["The buyer", "المشتري"], availableWith: ["Available with", "متاح لدى"], rules: ["The rules", "القواعد"], amendment: ["The amendment", "التعديل"],
+  marks: ["The shipping marks", "علامات الشحن"], payBank: ["The bank", "البنك"], payAccount: ["The account", "الحساب"],
+  desc: ["The description", "الوصف"], unit: ["The unit", "الوحدة"], batch: ["The batch", "التشغيلة"], model: ["The model", "الطراز"],
+};
+/** The first field longer than Sila takes, with its line where it is a line's. */
+export function tooLong(e: Entered): { key: keyof typeof FIELD_NAMES; max: number; line?: number } | undefined {
+  for (const [k, max] of Object.entries(ENTERED_MAX) as [keyof typeof ENTERED_MAX, number][]) {
+    const v = (e as Record<string, unknown>)[k];
+    if (typeof v === "string" && v.length > max) return { key: k, max };
+  }
+  for (const [i, l] of (e.lines ?? []).entries()) for (const [k, max] of Object.entries(LINE_MAX) as [keyof typeof LINE_MAX, number][]) {
+    const v = k === "desc" ? l.desc.en : (l as Record<string, unknown>)[k];
+    if (typeof v === "string" && v.length > max) return { key: k, max, line: i };
+  }
+}
+
+export function entryProblem(type: DocType, e: Entered, tx: (en: string, ar: string) => string, codes: string[] = [], seller = false, payment?: Payment): string | null {
+  // as the server holds them: a field that ran on (a reading of a whole routing as its flight) is shortened before signing
+  const long = tooLong(e);
+  if (long) {
+    const [en, ar] = FIELD_NAMES[long.key];
+    return tx(`${long.line !== undefined ? `Line ${long.line + 1}: ` : ""}${long.line !== undefined ? lowerFirst(en) : en} is longer than Sila takes (${long.max} characters): shorten it.`,
+      `${long.line !== undefined ? `البند ${long.line + 1}: ` : ""}النص في حقل «${ar}» أطول مما تقبله صلة (${long.max} حرفاً): اختصروه.`);
+  }
+  const over = overLimit(e, tx);
+  if (over) return over;
+  if (!e.number?.trim()) return tx("Enter the number on the document.", "أدخلوا الرقم الوارد في المستند.");
+  // as the server holds it: a document isn't dated after today (a day's grace for an issuer ahead of Kuwait)
+  if (e.date && e.date.slice(0, 10) > kwDay(new Date(clock() + 864e5).toISOString())) return tx("The date on the document is after today: check it.", "تاريخ المستند بعد اليوم: راجعوه.");
+  const k = kindOf(type);
+  if (k) {
+    const lines = e.lines ?? [];
+    if (!lines.length) return tx("Add the goods lines the document lists.", "أضيفوا بنود البضاعة الواردة في المستند.");
+    // a line of the file's goods has the file's code (picked from Kuwait's tariff): one is checked only where the
+    // document gives it, and asked only for a line the file doesn't have
+    const bad = lines.findIndex((l, i) => !l.desc.en.trim() || (!bareLine(type) && badCode(k, l.hs, codes[i])));
+    if (bad >= 0) return bareLine(type) ? tx(`Line ${bad + 1}: a description.`, `البند ${bad + 1}: وصف.`) : codes[bad] || k === "packing"
+      ? tx(`Line ${bad + 1}: a description, and the HS code (6 to 12 digits) where the document gives one.`, `البند ${bad + 1}: وصف، ورمز النظام المنسق (من 6 إلى 12 رقماً) إن ذكره المستند.`)
+      : tx(`Line ${bad + 1}: a description and an HS code of 6 to 12 digits.`, `البند ${bad + 1}: وصف ورمز نظام منسق من 6 إلى 12 رقماً.`);
+    // a certificate of origin states where each line's goods come from; the commercial invoice does unless a certificate
+    // of origin states it (Customs Instruction 43/2024: one is then asked of its sender, engine.ts reorigin); a proforma
+    // isn't asked it
+    const noOrigin = k === "packing" || type === "INV" || bareLine(type) ? -1 : lines.findIndex((l) => !l.origin);
+    if (noOrigin >= 0) return tx(`Line ${noOrigin + 1}: pick the country of origin.`, `البند ${noOrigin + 1}: اختاروا بلد المنشأ.`);
+    if (k === "invoice" && !e.currency) return tx("Pick the currency the document is in.", "اختاروا عملة المستند.");
+    if (k === "invoice" && lines.some((l) => !(l.qty > 0) || !(l.value > 0))) return tx("Each line needs its quantity and value.", "يحتاج كل بند إلى الكمية والقيمة.");
+    // (a weight certificate weighs goods in bulk, which come in no packages: its weight, net as a draft survey gives it or gross)
+    if (type === "WEIGHT" && lines.some((l) => !(l.grossKg > 0) && !(l.netKg > 0))) return tx("Each line needs its weight.", "يحتاج كل بند إلى وزنه.");
+    if (k === "packing" && type !== "WEIGHT" && lines.some((l) => !(l.packages > 0) || !(l.grossKg > 0))) return tx("Each line needs its packages and gross weight.", "يحتاج كل بند إلى عدد الطرود والوزن القائم.");
+  }
+  if (e.incoterm?.trim() && !incotermOf(e.incoterm).rule) return tx("Pick the Incoterm the document names.", "اختاروا شرط التسليم الوارد في المستند.");
+  if (TRANSPORT.includes(type) && e.consignee === undefined) return tx("Pick the consignee the document names.", "اختاروا المرسل إليه المذكور في المستند.");
+  if (TRANSPORT.includes(type) && e.pol?.trim() && !e.polCode) return tx("Pick the place it was loaded at from the list.", "اختاروا مكان الشحن من القائمة.");
+  if ((type === "INSCERT" || type === "INSPOL") && ((e.pol?.trim() && !e.polCode) || (e.pod?.trim() && !e.podCode))) return tx("Pick the places of the voyage from the list.", "اختاروا أماكن الرحلة من القائمة.");
+  // the seller's bank, where money moves on the document (asksBank)
+  if (asksBank(type, payment) && (!e.payBank?.trim() || !e.payBic?.trim() || !e.payAccount?.trim())) return type === "INV"
+    ? seller ? tx("Enter your bank, its SWIFT code and your account, as your invoice states them.", "أدخلوا بنككم ورمز السويفت وحسابكم كما تذكرها فاتورتكم.")
+      : tx("Enter the seller's bank, its SWIFT code and the account, as the invoice states them.", "أدخلوا بنك البائع ورمز السويفت والحساب كما تذكرها الفاتورة.")
+    : seller ? tx("Enter your bank, its SWIFT code and your account, as your proforma states them.", "أدخلوا بنككم ورمز السويفت وحسابكم كما تذكرها فاتورتكم المبدئية.")
+      : tx("Enter the seller's bank, its SWIFT code and the account, as the proforma states them.", "أدخلوا بنك البائع ورمز السويفت والحساب كما تذكرها الفاتورة المبدئية.");
+  // an IBAN carries its own check digits: one that fails them has a mistyped character
+  if (e.payAccount?.trim() && /^[A-Z]{2}\d{2}/i.test(e.payAccount.trim()) && !validIban(e.payAccount)) return tx("The IBAN's check digits don't match: check each character.", "رقما التحقق في الآيبان لا يطابقان: راجعوا كل حرف ورقم.");
+  if (e.payBic?.trim() && !/^[A-Z]{4}[A-Z]{2}[A-Z0-9]{2}([A-Z0-9]{3})?$/.test(e.payBic.trim().toUpperCase())) return tx("A SWIFT code is 8 or 11 letters and digits: bank, country, place, and an optional branch.", "رمز السويفت من 8 أو 11 حرفاً ورقماً: البنك والبلد والمكان وفرع اختياري.");
+  if (type === "KTIR" && !e.body?.trim()) return tx("Name the inspection body.", "اذكروا جهة الفحص.");
+  // KUCAS: the inspection rests on a technical evaluation of the product, or on a GCC conformity certificate instead
+  if (type === "KTIR" && !e.ter?.number?.trim() && !e.gcc?.trim()) return tx("Enter the technical evaluation report it rests on, or the GCC conformity certificate.", "أدخلوا تقرير التقييم الفني الذي يستند إليه، أو شهادة المطابقة الخليجية.");
+  if (type === "KTIR" && e.ter?.number?.trim() && !e.ter.tested) return tx("Enter the date the technical evaluation was tested.", "أدخلوا تاريخ اختبار التقييم الفني.");
+  if (type === "DOCONF" && !e.basis) return tx("Pick what the declaration rests on.", "اختاروا ما يستند إليه الإعلان.");
+  if (type === "DOCONF" && e.basis !== "ce" && !e.body?.trim()) return e.basis === "lab" ? tx("Name the laboratory that tested the equipment.", "اذكروا المختبر الذي فحص الجهاز.") : tx("Name the certification body.", "اذكروا جهة الاعتماد.");
+  if (type === "DOCONF" && e.basis !== "ce" && !e.ter?.number?.trim()) return e.basis === "lab" ? tx("Enter the test report's number.", "أدخلوا رقم تقرير الفحص.") : tx("Enter the certificate's number.", "أدخلوا رقم الشهادة.");
+  if (type === "DOCONF" && e.ter?.number?.trim() && !e.ter.tested) return e.basis === "mra" ? tx("Enter the date the certificate was issued.", "أدخلوا تاريخ إصدار الشهادة.") : tx("Enter the date of the test report.", "أدخلوا تاريخ تقرير الفحص.");
+  if (type === "LC" && (!e.currency || !(Number(e.total) > 0))) return tx("Enter the credit's currency and amount.", "أدخلوا عملة الاعتماد ومبلغه.");
+  if (type === "FREIGHT" && (!e.currency || !(Number(e.total) > 0))) return tx("Enter the freight's currency and amount.", "أدخلوا عملة أجور الشحن ومبلغها.");
+  if (type === "BANKADV" && (!e.currency || !(Number(e.total) > 0))) return tx("Enter the amount the request asks, and its currency.", "أدخلوا المبلغ المطلوب في الطلب وعملته.");
+  if ((type === "INSCERT" || type === "INSPOL") && (e.total !== undefined || e.premium !== undefined) && !e.currency) return tx("Enter the currency of the amounts.", "أدخلوا عملة المبالغ.");
+  if ((type === "INSCERT" || type === "INSPOL") && e.premium !== undefined && !(Number(e.premium) >= 0)) return tx("Enter the premium's amount.", "أدخلوا مبلغ قسط التأمين.");
+  if (type === "LC" && !e.validUntil) return tx("Enter the credit's expiry date.", "أدخلوا تاريخ انتهاء الاعتماد.");
+  if (type === "LC" && e.latestShipment && e.latestShipment > e.validUntil!) return tx("The latest shipment date is after the expiry.", "آخر موعد للشحن بعد تاريخ الانتهاء.");
+  if (type === "LC" && e.cover !== undefined && !(Number(e.cover) >= 100 && Number(e.cover) <= 200)) return tx("The insurance cover is a percentage from 100 to 200.", "تغطية التأمين نسبة من 100 إلى 200.");
+  if (type === "LC" && !e.calls?.length) return tx("Tick the documents the credit calls for.", "حدّدوا المستندات التي يطلبها الاعتماد.");
+  return null;
+}
+/** A goods line's code is wrong when given and not 6 to 12 digits, or missing where neither the file nor a packing list has one. */
+export const badCode = (k: Kind, hs: string, file?: string) => (hs ? !/^\d{6,12}$/.test(hs) : k !== "packing" && !file);
+/** The codes of the file's goods, line by line: a document's line at the same place is that line. */
+export const fileCodes = (s?: Pick<Shipment, "lines">) => s?.lines.map((l) => l.hs) ?? [];
+
+/** The fields the sender still has to fill before signing, as `entryProblem` asks them (a goods line's as
+ * `lines.<i>.<field>`): marked red on the form until they're filled. */
+export function entryMissing(type: DocType, e: Entered, codes: string[] = [], payment?: Payment): string[] {
+  const out: string[] = [];
+  if (!e.number?.trim()) out.push("number");
+  const k = kindOf(type);
+  if (k) (e.lines ?? []).forEach((l, i) => {
+    if (!l.desc.en.trim()) out.push(`lines.${i}.desc`);
+    if (!bareLine(type) && badCode(k, l.hs, codes[i])) out.push(`lines.${i}.hs`);
+    if (k !== "packing" && type !== "INV" && !bareLine(type) && !l.origin) out.push(`lines.${i}.origin`);
+    if (k === "invoice") { if (!(l.qty > 0)) out.push(`lines.${i}.qty`); if (!(l.value > 0)) out.push(`lines.${i}.value`); }
+    if (type === "WEIGHT") { if (!(l.grossKg > 0) && !(l.netKg > 0)) out.push(`lines.${i}.netKg`); }
+    else if (k === "packing") { if (!(l.packages > 0)) out.push(`lines.${i}.packages`); if (!(l.grossKg > 0)) out.push(`lines.${i}.grossKg`); }
+  });
+  if ((k === "invoice" || type === "LC" || type === "FREIGHT" || type === "BANKADV") && !e.currency) out.push("currency");
+  if ((type === "LC" || type === "FREIGHT" || type === "BANKADV") && !(Number(e.total) > 0)) out.push("total");
+  if (type === "LC" && !e.validUntil) out.push("validUntil");
+  if (TRANSPORT.includes(type) && e.consignee === undefined) out.push("consignee");
+  // a type approval lists the models it approves: the goods' models are checked against them (5j)
+  if (type === "TYPE" && !e.covers?.models?.length) out.push("covers.models");
+  if (type === "KTIR" && !e.body?.trim()) out.push("body");
+  if (type === "KTIR" && e.ter?.number?.trim() && !e.ter.tested) out.push("ter.tested");
+  if (type === "DOCONF") {
+    if (!e.basis) out.push("basis");
+    if (e.basis && e.basis !== "ce") { if (!e.body?.trim()) out.push("body"); if (!e.ter?.number?.trim()) out.push("ter.number"); }
+    if (e.ter?.number?.trim() && !e.ter.tested) out.push("ter.tested");
+  }
+  if (asksBank(type, payment)) for (const f of ["payBank", "payBic", "payAccount"] as const) if (!e[f]?.trim()) out.push(f);
+  return out;
+}
+
+/** The stated fields as the server takes them: dates in full, empty fields left out, lines with their sums; and only what
+ * the form asks of the document (`type`, on a file paid by `payment`), never a reading it has no field for. */
+export function entryOut(e: Entered, type?: DocType, payment?: Payment): Entered {
+  // (the transfer confirmation names the account the money went to, which Sila holds against the proforma's: its own
+  // field, kept)
+  if (type && !asksBank(type, payment)) e = { ...e, payBank: undefined, payBic: undefined, ...(type === "SETTLE" ? {} : { payAccount: undefined }) };
+  if (type === "PROFORMA") e = { ...e, validUntil: undefined, creditBy: undefined, lines: e.lines?.map((l) => ({ ...l, hs: "", origin: "", packages: 0, netKg: 0, grossKg: 0 })) };
+  const out: Entered = {};
+  const iso = (v: string) => homeAt(v.slice(0, 10), "09:00");
+  for (const [k, v] of Object.entries(e)) {
+    if (v === undefined || v === "" || (typeof v === "number" && Number.isNaN(v))) continue;
+    if (k === "date" || k === "validUntil" || k === "produced" || k === "inspectedAt" || k === "latestShipment" || k === "creditBy" || k === "freeUntil") (out as Record<string, unknown>)[k] = iso(String(v));
+    else if (k === "calls") { if ((v as string[]).length) out.calls = v as Entered["calls"]; }
+    else if (k === "lines") out.lines = (v as Line[]).map((l) => ({
+      ...l, desc: { en: l.desc.en.trim(), ar: l.desc.ar.trim() || l.desc.en.trim() }, hs: l.hs.replace(/\D/g, ""),
+      ...(l.produced ? { produced: iso(l.produced) } : {}), ...(l.expires ? { expires: iso(l.expires) } : {}),
+      ...(l.batch ? {} : { batch: undefined }), ...(l.model ? {} : { model: undefined }), ...(l.kind ? {} : { kind: undefined }), ...(l.year ? {} : { year: undefined }),
+    }));
+    else if (k === "ter") { const t = v as { number: string; tested: string }; if (t.number?.trim() && t.tested) out.ter = { number: t.number.trim(), tested: iso(t.tested) }; }
+    else if (k === "covers") {
+      const c = v as NonNullable<Entered["covers"]>;
+      const covers = Object.fromEntries(Object.entries(c).filter(([, x]) => x !== undefined && !(typeof x === "number" && Number.isNaN(x)) && !(Array.isArray(x) && !x.length)));
+      if (Object.keys(covers).length) out.covers = covers;
+    }
+    else (out as Record<string, unknown>)[k] = v;
+  }
+  return JSON.parse(JSON.stringify(out));
+}

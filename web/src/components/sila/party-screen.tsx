@@ -59,7 +59,8 @@ import { type Bi, termsIn, tidy } from "@/lib/i18n";
 import { DocHelp } from "@/components/sila/explain";
 import { NextStep } from "@/components/sila/next-step";
 import { CreditCancel } from "@/components/sila/credit-cancel";
-import { CONTACT, isHome } from "@/lib/sila/home";
+import { CONTACT } from "@/lib/sila/home";
+import { linesFor } from "@/lib/sila/parties";
 
 /**
  * What a party is asked for on one file, and everything it does there: a supplier, a forwarder, a shipping agent or a
@@ -970,7 +971,7 @@ function WhoSends({ s, me, line, forwarder }: { s: Shipment; me: Me; line: boole
   const { L } = useT();
   const tx = useTx();
   // (the lines that carry this way; none chosen until the supplier picks one)
-  const lines = Object.values(me.st.orgs).filter((o) => o.kind === "carrier" && !o.removed && !isHome(o.country) && (!o.modes || o.modes.includes(s.mode)));
+  const lines = linesFor(me.st, s);
   const [who, setWho] = useState<"line" | "forwarder" | null>(null);
   const [f, setF] = useState({ line: "", name: "", email: "", country: s.origin.country });
   const named = who === "forwarder" || f.line === "__new";

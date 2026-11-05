@@ -1,6 +1,6 @@
 {
  "note": "Sentences the screens still compose from a file's data (server/scripts/check-wording.mjs): the count may only fall, as each moves into the rules core.",
- "total": 399,
+ "total": 394,
  "files": {
   "web/src/components/sila/new-shipment.tsx": 37,
   "web/src/components/sila/agency.tsx": 33,
@@ -9,7 +9,6 @@
   "web/src/app/account/page.tsx": 13,
   "web/src/app/admin/verifications/page.tsx": 13,
   "web/src/app/customs/brief/page.tsx": 12,
-  "web/src/components/sila/entry.tsx": 12,
   "web/src/app/admin/monitoring/page.tsx": 11,
   "web/src/app/admin/organisations/page.tsx": 9,
   "web/src/app/register/page.tsx": 9,
@@ -20,6 +19,7 @@
   "web/src/components/ledger.tsx": 7,
   "web/src/components/sign-drawer.tsx": 7,
   "web/src/components/sila/bill.tsx": 7,
+  "web/src/components/sila/entry.tsx": 7,
   "web/src/app/admin/page.tsx": 6,
   "web/src/components/sila/circulars.tsx": 6,
   "web/src/app/broker/clients/page.tsx": 5,

@@ -277,3 +277,8 @@ export function partAr(s: Partial<Pick<Shipment, "mode" | "importer" | "exporter
   }
   return kind === "bank" ? "البنك" : kind === "broker" ? "المخلّص" : kind === "carrier" ? "الناقل" : "الطرف";
 }
+
+/** The lines a supplier may name for its transport document: carriers abroad that carry the file's way (a line named for
+ *  one mode is offered on that mode's files only), none picked until it picks one. */
+export const linesFor = (st: Pick<State, "orgs">, s: Pick<Shipment, "mode">): Org[] =>
+  Object.values(st.orgs).filter((o) => o.kind === "carrier" && !o.removed && !isHome(o.country) && (!o.modes || o.modes.includes(s.mode)));

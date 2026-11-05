@@ -62,7 +62,7 @@ Status: `planned`, `running`, `done` (with the file's reference on Test), `block
 |---|---|---|---|
 | R19 | Documents | customs asks a question and asks for documents; the broker returns documents; invoice returned for correction; planted defects; two suppliers' invoices; certificate of origin under 43/2024 | in progress on SF-26-01144 (CFR Shuwaikh, open account, sea waybill; Foshan Desk Works r19 and Guangzhou Chairs r19; Doha's broker): the planted invoice on CIF was returned at once ("the invoice says CIF Shuwaikh Port, Kuwait, but the file was opened on CFR") and the corrected one passed; the importer added the second supplier's invoice by its e-mail; that supplier's invoice with a 6-digit code was returned (question 1 below) and the one with 12 digits passed; its invoice gives each line's origin and is signed, so no certificate of origin was asked (Customs Instruction 43/2024, as decided on 1 November); the importer sent both invoices to the broker (D238). Both packing lists then went back for a code neither prints (D239), so on Test the file can't reach customs, which gets a file with its commercial set; customs' question and request, and the broker's return, follow on Test once the fix is there. Along the way: D237, D240 |
 | R20 | Measures and tariff | a test required; a ban that cancels the file, then lifted; tariff change mid-file; exemption; duty-exempt goods | planned |
-| R21 | Early ends and corrections | cancelled at opening, after sharing, after drafting, after arrival, with an eBL; untouched file deleted; arrival moved; goods, payment, terms, bill and broker corrected | planned |
+| R21 | Early ends and corrections | cancelled at opening, after sharing, after drafting, after arrival, with an eBL; untouched file deleted; arrival moved; goods, payment, terms, bill and broker corrected; the CMR: weights or packages differing from the invoice, sent back and corrected; a change of truck on the way (new plate, new version); corrected after the declaration is filed | planned |
 
 ## Question for the owner from the S pass (5 Nov)
 
@@ -98,6 +98,31 @@ bank's own record open.
    a further supplier's goods the file didn't declare yet are returned instead: "Kuwait's tariff has 12-digit lines".
    Recommendation: accept the seller's code on the invoice whatever its length, and ask the 12-digit Kuwaiti line only
    of the broker, on the declaration sheet, where the classification is the broker's.
+
+## Consolidation before the next release (the owner, 6 Nov)
+
+The owner's answers of 6 Nov, built and tested on the work branch before one release. In order:
+
+1. **Tests for every fix.** Each of D176, D201 to D242 has a test that fails on the code before it; the eight without one
+   get it: D206, D207, D217, D232 to D236.
+2. **One source for every name on a screen.** A screen shows a document's, a party's or a mode's name only from the
+   catalogue; a check fails the build when a screen writes one itself, with a cap that only goes down (719 such texts on
+   6 Nov). What depends on the file comes from a rules function: who sends the transport document (the line, the master
+   or owners for a charter party bill, the trucking company for a CMR); the mode is "Land", never "Road".
+3. **Every field a form asks has its reader rule**, or is marked as typed by hand: a check fails the build otherwise (the
+   first entry declaration's country and customs office first).
+4. **Several suppliers at opening.** The opening form names every supplier in the container, each with its goods from
+   the tariff; a supplier added later is added with its goods the same way, until the declaration is approved. The
+   supplier's own code is compared with the importer's on its first six digits only.
+5. **The shipping guarantee as practice runs it:** the importer hands an original bill to the carrier's agent, which
+   gives the guarantee back; the importer returns it to its bank; the bank records it cancelled.
+6. **No payment dates:** the importer's "I have paid" and the supplier's confirmation record the day each was said.
+7. **No account check:** the seller's account is the importer's and its bank's to check. The "Verified / Not verified"
+   label stays.
+8. **The place list:** the whole list for the mode, scrollable (no cut at 40); grouped by province or region in large
+   countries, border crossings apart for road; the common trade spellings (Erbil, Basra) found too.
+9. **Another bank:** the importer may send its credit request to another bank until a credit is issued; the first
+   bank's request leaves its desk, withdrawn by the applicant.
 
 ## What is open, in order (the owner, 5 Nov: "add what's open to your plan and start working")
 

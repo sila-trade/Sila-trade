@@ -1,0 +1,123 @@
+import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { COMMANDS } from "@core/actions";
+import { entryMissing, entryProblem } from "@core/entry-rules";
+import { resetEnv, setEnv } from "@core/env";
+import { declineAskedWords, declinedWords, handOverAskWords, leftWords } from "@core/link-words";
+import { linesFor } from "@core/parties";
+import { planFor } from "@core/plan";
+import { seed } from "@core/seed";
+import type { Line, Org, State } from "@core/types";
+import { viewFor } from "@core/view";
+import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
+
+// Fixes from the by-hand runs of 5 November whose rule is in the core, each held here (docs/build/RUN-PLAN.md, D206,
+// D207, D217, D232 to D236): what a party that declined reads, who another company sends documents for, what a weight
+// certificate asks, the lines a supplier may name, a colleague who left, and a brokerage with nobody licensed.
+
+const AT = "2026-10-01T09:00:00.000Z";
+const imp = { org: "gulf", person: "p-fatima" }, supplier = { org: "ningbo", person: "p-chen" };
+let st: State;
+const file = (id: string) => st.shipments.find((s) => s.id === id)!;
+const actor = (org: string) => ({ org, person: Object.values(st.people).find((p) => p.org === org && !p.left)!.id });
+const b = (en: string) => ({ en, ar: en });
+const words = { L: (x: { en: string }) => x.en, lang: "en" as const, tx: (en: string) => en };
+const open = (more: Record<string, unknown> = {}) => {
+  const id = COMMANDS.createShipment(st, imp, { mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CIF Shuwaikh",
+    codes: ["940542000000"], share: true, broker: "mirqab", payment: "open", billKind: "swb", ...more }) as string;
+  const s = file(id);
+  if (s.awaitingBroker && s.brokerAskedAt) COMMANDS.acceptShipment(st, actor(s.awaitingBroker), id);
+  COMMANDS.appointBroker(st, imp, file(id).broker!, true, id);
+  return id;
+};
+
+beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
+beforeEach(() => { resetEnv(); setEnv({ fabricate: false, sandbox: true, now: () => Date.parse(AT) }); st = seed(AT); });
+
+describe("what a forwarder, line or agent reads once it declined (D206, D233, D234)", () => {
+  it("the forwarder: it declined the booking, and the importer names another", () => {
+    const id = open({ incoterm: "FOB Ningbo", forwarder: "wafra", codes: ["100630000000"] });
+    const w = declinedWords(st, file(id), "forwarder");
+    expect(w.title.en).toBe("You declined the booking");
+    expect(w.sub.en).toMatch(new RegExp(`names another forwarder\\. Nothing more is needed from you on ${id}\\.$`));
+    // the words its page shows once it declines are the same
+    expect(declineAskedWords(st, file(id), "wafra")?.done).toEqual(w);
+  });
+  it("the line: it declined the file's bill by its name, and the supplier names the line that carries the goods", () => {
+    const id = open();
+    COMMANDS.askLine(st, supplier, id, "pearl");
+    const w = declinedWords(st, file(id), "line");
+    expect(w.title.en).toBe("You declined the sea waybill");
+    expect(w.sub.en).toMatch(/^Ningbo.* has your reason and names the line that carries the goods\./);
+  });
+  it("the agent: it declined the delivery order, and the importer asks the agent that acts for the carrier", () => {
+    const id = open();
+    const w = declinedWords(st, file(id), "agent");
+    expect(w.title.en).toBe("You declined the delivery order");
+    expect(w.sub.en).toMatch(/^Gulf.* has your reason and asks the agent that acts for the carrier\./);
+  });
+});
+
+describe("who sends another company's documents (D207)", () => {
+  it("the supplier is asked about its forwarder; a forwarder or carrier about its agent", () => {
+    const id = open({ incoterm: "FOB Ningbo", forwarder: "wafra", codes: ["100630000000"] });
+    expect(handOverAskWords(file(id), "ningbo").en).toMatch(/such as your forwarder\?$/);
+    expect(handOverAskWords(file(id), "wafra").en).toMatch(/such as your agent\?$/);
+  });
+});
+
+describe("a weight certificate weighs goods in bulk (D217)", () => {
+  const line = (l: Partial<Line>) => ({ desc: b("Portland cement in bulk"), hs: "", qty: 0, unit: "t", unitPrice: 0, value: 0, netKg: 0, grossKg: 0, packages: 0, origin: "OM", ...l }) as Line;
+  const linesMissing = (type: "WEIGHT" | "PL", l: Partial<Line>) => entryMissing(type, { number: "W-1", lines: [line(l)] }).filter((k) => k.startsWith("lines.0."));
+  it("asks each line's weight, net or gross, and no packages", () => {
+    expect(linesMissing("WEIGHT", { netKg: 5_000_000 })).toEqual([]);
+    expect(linesMissing("WEIGHT", { grossKg: 5_010_000 })).toEqual([]);
+    expect(linesMissing("WEIGHT", {})).toEqual(["lines.0.netKg"]);
+    expect(entryProblem("WEIGHT", { number: "W-1", lines: [line({ netKg: 5_000_000 })] }, (en) => en) ?? "").not.toMatch(/packages/);
+  });
+  it("a packing list still asks each line's packages and gross weight", () => {
+    expect(linesMissing("PL", { netKg: 900 })).toEqual(expect.arrayContaining(["lines.0.packages", "lines.0.grossKg"]));
+  });
+});
+
+describe("the lines a supplier may name for its transport document (D232)", () => {
+  it("carriers abroad that carry the file's way; a line named for one mode is offered on that mode only", () => {
+    const org = (id: string, extra: Partial<Org>) => ({ ...Object.values(st.orgs).find((o) => o.kind === "carrier")!, id, name: b(id), short: b(id), ...extra }) as Org;
+    st.orgs["sea-only"] = org("sea-only", { country: "DE", modes: ["sea"] });
+    st.orgs["any-mode"] = org("any-mode", { country: "DE", modes: undefined });
+    st.orgs["at-home"] = org("at-home", { country: "KW", modes: undefined });
+    const air = linesFor(st, { mode: "air" }).map((o) => o.id), sea = linesFor(st, { mode: "sea" }).map((o) => o.id);
+    expect(air).not.toContain("sea-only");
+    expect(sea).toContain("sea-only");
+    expect(air).toContain("any-mode");
+    expect([...air, ...sea]).not.toContain("at-home");
+  });
+});
+
+describe("a colleague who left (D235)", () => {
+  it("what was written stays, and one writes to someone else at the company", () => {
+    expect(leftWords(b("Ali Al-Enezi"), b("Doha Port Clearance")).note.en)
+      .toBe("Ali Al-Enezi no longer works at Doha Port Clearance. What you wrote to each other stays here; to write, choose someone at Doha Port Clearance above.");
+  });
+});
+
+describe("a brokerage with nobody licensed (D236)", () => {
+  // SF-26-0398: the declaration drafted, for the broker to approve (its documents as the seed fabricates them, all checked)
+  beforeEach(() => { resetEnv(); setEnv({ sandbox: true, now: () => Date.parse(AT) }); st = seed(AT); });
+  const plan = () => {
+    const v = viewFor(st, "mirqab"), s = v.shipments.find((x) => x.id === "SF-26-0398")!;
+    const p = Object.values(v.people).find((x) => x.org === "mirqab" && !x.left)!;
+    const me = { ws: "broker", org: v.orgs.mirqab, person: p, actor: { org: "mirqab", person: p.id }, admin: true, licensed: false, st: v } as unknown as Parameters<typeof planFor>[1];
+    return planFor(s, me, Date.parse(AT), words as never);
+  };
+  it("the step is to record a licence, not to send the declaration to a licensed broker", () => {
+    for (const p of Object.values(st.people)) if (p.org === "mirqab") { delete p.licence; delete p.checking; }
+    expect(plan().title).toBe("Record a broker licence on your team");
+    expect(plan().primary).toMatchObject({ kind: "link", href: "/broker/team/" });
+  });
+  it("one recorded and with Sila to check: waiting for that check", () => {
+    const people = Object.values(st.people).filter((p) => p.org === "mirqab");
+    for (const p of people) { delete p.licence; delete p.checking; }
+    people[0].licence = "CB-2026-000001"; people[0].checking = AT;
+    expect(plan().title).toMatch(/^Waiting for Sila to check .* broker licence$/);
+  });
+});
