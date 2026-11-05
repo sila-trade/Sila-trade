@@ -125,6 +125,12 @@ export function declineAskedWords(st: Pick<State, "orgs">, s: Shipment, org: str
       : as === "line" ? b(`If you don't carry these goods, decline and say why: ${them.en} names the line that does.`, `إن لم تكونوا ناقل هذه البضاعة فاعتذروا واذكروا السبب، ويسمّي ${themAr} الخط الذي ينقلها.`)
       : b(`If you don't act for the carrier of these goods, decline and say why: ${them.en} asks the agent that does.`, `إن لم تكونوا وكلاء ناقل هذه البضاعة فاعتذروا واذكروا السبب، ويطلبه ${themAr} من الوكيل المعني.`),
     why: b(`Why you decline it (${them.en} reads this)`, `سبب الاعتذار (يقرؤه ${themAr})`),
+    // once declined: the link closes, and the page says so instead of the link's end
+    done: {
+      title: as === "forwarder" ? b("You declined the booking", "اعتذرتم عن الحجز") : as === "line" ? b(`You declined the ${billOn(s).en}`, `اعتذرتم عن ${billOn(s).ar}`) : b("You declined the delivery order", "اعتذرتم عن إذن التسليم"),
+      sub: b(`${them.en} has your reason and ${as === "agent" ? "asks the agent that acts for the carrier" : as === "line" ? "names the line that carries the goods" : "names another forwarder"}. Nothing more is needed from you on ${s.id}.`,
+        `وصل سببكم إلى ${themAr}، و${as === "agent" ? "يطلبه من الوكيل الذي يمثّل الناقل" : as === "line" ? "يسمّي الخط الذي ينقل البضاعة" : "يسمّي وكيل شحن آخر"}. لا شيء مطلوب منكم بعد الآن في ${s.id}.`),
+    },
   };
 }
 
@@ -252,3 +258,9 @@ export const packagesWeight = (d: Pick<Doc, "packages" | "grossKg">): Bi => b(
 
 /** A company that claimed its account from a link: where Sila sent the link to set its password. */
 export const claimedWords = (org: Pick<Org, "email">): Bi => b(`Sila sent a link to ${org.email} to set the account's password. It works for 7 days.`, `أرسلت صلة رابطاً إلى ${org.email} لتعيين كلمة مرور الحساب، وهو صالح لمدة 7 أيام.`);
+
+/** The question that offers a party to hand its documents to another company (hand-over.tsx): the supplier's usually
+ * go through its forwarder; a forwarder's or carrier's through its agent. */
+export const handOverAskWords = (s: Shipment, org: string): Bi => org === s.exporter
+  ? b("Does another company send your documents for you, such as your forwarder?", "هل ترسل شركة أخرى مستنداتكم نيابة عنكم، كوكيل الشحن؟")
+  : b("Does another company send your documents for you, such as your agent?", "هل ترسل شركة أخرى مستنداتكم نيابة عنكم، كوكيلكم؟");

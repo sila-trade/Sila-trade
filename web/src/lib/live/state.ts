@@ -239,7 +239,9 @@ export function ensureState(force = false): Promise<void> {
         const run = async () => {
           try {
             const out = await api<{ result: unknown; changed: boolean; refresh?: Refresh }>("POST", `/api/commands/${name}`, { args, key: newKey(), ...(signature ? { signature } : {}) });
-            await refetchChanged(out.refresh ?? { all: true });
+            // done: what changed is fetched, and a fetch that fails after it (a link the act itself closed, a dropped
+            // connection) leaves the act done, never reported as not done
+            await refetchChanged(out.refresh ?? { all: true }).catch(() => {});
             return out.result;
           } catch (e) {
             await refetch().catch(() => {});

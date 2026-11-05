@@ -46,3 +46,10 @@ export const filingPackageWords = (s: Shipment, { attached, passed, toNote }: { 
 
 /** The broker signs the declaration it approves. */
 export const approveTitle = (s: Pick<Shipment, "id">): Bi => b(`Approve the declaration for ${s.id}`, `اعتماد البيان للملف ${s.id}`);
+
+/** A shipment a client asked the brokerage to take on, opened before it answers (asked-of-you.tsx): in its requests. */
+export const askedOfYouWords = (id: string) => ({
+  title: b(`Shipment ${id} waits for your answer`, `الشحنة ${id} بانتظار ردّكم`),
+  sub: b("Your client asked you to take it on. Accept it in your requests to open its file.", "طلب منكم عميلكم تولّيها. اقبلوها في طلباتكم لتفتحوا ملفها."),
+  open: b("Open your requests", "افتحوا طلباتكم"),
+});

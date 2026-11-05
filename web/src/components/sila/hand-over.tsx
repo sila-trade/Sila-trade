@@ -3,7 +3,8 @@ import { useState } from "react";
 import { partAr } from "@/lib/sila/parties";
 import { useT } from "../i18n-provider";
 import { btn, cx, field } from "../ui";
-import { useTx } from "./bits";
+import { useSay, useTx } from "./bits";
+import { handOverAskWords } from "@/lib/sila/link-words";
 import { fmtDate } from "@/lib/format";
 import { arDocsOf } from "@/lib/i18n";
 import { handable, isOpen } from "@/lib/sila/engine";
@@ -19,7 +20,7 @@ import type { Shipment } from "@/lib/sila/types";
  */
 export function HandOver({ s, me, back = true, className }: { s: Shipment; me: Me; back?: boolean; className?: string }) {
   const { L } = useT();
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const [open, setOpen] = useState(false);
   const [to, setTo] = useState("");
   const [f, setF] = useState({ name: "", email: "" });
@@ -49,7 +50,7 @@ export function HandOver({ s, me, back = true, className }: { s: Shipment; me: M
   return (
     <div id="hand-over" className={cx("rounded-lg bg-ice-50 px-4 py-3 text-[12.5px]", className)}>
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <span className="text-muted">{tx("Does another company send your documents for you, such as your forwarder?", "هل ترسل شركة أخرى مستنداتكم نيابة عنكم، كوكيل الشحن؟")}</span>
+        <span className="text-muted">{say(handOverAskWords(s, me.org.id))}</span>
         <button onClick={() => setOpen(!open)} aria-expanded={open} className="font-medium text-accent-text">{tx("Let it send them", "دعوها ترسلها")}</button>
       </div>
       {open && (

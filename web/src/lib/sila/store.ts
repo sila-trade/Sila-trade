@@ -256,7 +256,7 @@ export const answerCollection = (a: Actor, ...args: Args<"answerCollection">) =>
 export const answerOrder = (a: Actor, ...args: Args<"answerOrder">) => { command("answerOrder", a, ...args); };
 export const answerOrderChange = (a: Actor, ...args: Args<"answerOrderChange">) => { command("answerOrderChange", a, ...args); };
 export const withdrawOrderChange = (a: Actor, ...args: Args<"withdrawOrderChange">) => { command("withdrawOrderChange", a, ...args); };
-export const declineRequest = (a: Actor, ...args: Args<"declineRequest">) => { command("declineRequest", a, ...args); };
+export const declineRequest = (a: Actor, ...args: Args<"declineRequest">) => command("declineRequest", a, ...args);
 export const releaseGoods = (a: Actor, ...args: Args<"releaseGoods">) => { command("releaseGoods", a, ...args); };
 /** A company registering itself (the demo's sign-up; live mode registers through the server's accounts). */
 export const registerCompany = async (r: Registration, invite?: string) => await command("registerCompany", null, r, invite);

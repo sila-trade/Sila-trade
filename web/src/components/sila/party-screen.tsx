@@ -54,7 +54,7 @@ import { DocModal } from "@/components/sila/paper";
 import { bankKeeps, bankRole, bankSpace,  seesDoc, viewFor } from "@/lib/sila/view";
 import { HOME, useSession } from "@/lib/auth";
 import { useT } from "@/components/i18n-provider";
-import {  termsIn, tidy } from "@/lib/i18n";
+import { type Bi, termsIn, tidy } from "@/lib/i18n";
 import { DocHelp } from "@/components/sila/explain";
 import { NextStep } from "@/components/sila/next-step";
 import { CreditCancel } from "@/components/sila/credit-cancel";
@@ -77,6 +77,8 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
   const [adding, setAdding] = useState(false);
   // the party its step says to write to: its thread opens below
   const [talk, setTalk] = useState<{ org: string } | null>(null);
+  // declined what it was asked: its link closes, and the page says what happens next
+  const [declined, setDeclined] = useState<{ title: Bi; sub: Bi } | null>(null);
   const now = useNow();
   const link = useLinkState(seat ? "" : token);
   const req0 = all.requests.find((r) => r.token === token);
@@ -118,6 +120,7 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
     </main>
   );
 
+  if (declined) return frame(<Card><Empty icon="inbox" title={say(declined.title)} sub={say(declined.sub)} /></Card>);
   if (LIVE && !link.ready && !link.failed) return <Loading />;
   if (mine) return <Loading />;
   // a suspended company acts on no file: said before any one file's state
@@ -361,7 +364,7 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
       {/* the dates it books, below what it is asked for: the upload comes first */}
       {(canShip || canArrive) && canDate(s, { org: org.id, person: person.id }) && !ordering && <Card className="mt-6 px-5 py-4"><DatesUpdate key={`${s.etd}|${s.eta}`} s={s} me={me} ship={canShip} arrive={canArrive} /></Card>}
       {/* a forwarder, line or agent that can't take on what it is asked for says so, with its reason */}
-      <DeclineAsked s={s} me={me} />
+      <DeclineAsked s={s} me={me} onDone={setDeclined} />
 
       {/* anything else the party adds to the file itself: a pro-forma, a weight or analysis certificate, a covering letter */}
       <AddDocument s={s} me={me} open={adding} onClose={() => setAdding(false)} />
@@ -392,7 +395,7 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
  * The forwarder, the shipping line or the agent at arrival turns down what it was asked for, while it has sent nothing:
  * whoever named it names another.
  */
-function DeclineAsked({ s, me }: { s: Shipment; me: Me }) {
+function DeclineAsked({ s, me, onDone }: { s: Shipment; me: Me; onDone: (w: { title: Bi; sub: Bi }) => void }) {
   const tx = useTx(), say = useSay();
   const [open, setOpen] = useState(false);
   const [why, setWhy] = useState("");
@@ -412,7 +415,7 @@ function DeclineAsked({ s, me }: { s: Shipment; me: Me }) {
           <label className={label} htmlFor="asked-why">{say(w.why)}</label>
           <textarea id="asked-why" rows={3} value={why} onChange={(e) => setWhy(e.target.value)} maxLength={500} className={field} />
           <div className="flex flex-wrap gap-2">
-            <button disabled={!why.trim()} onClick={() => declineRequest(me.actor, s.id, why.trim())} className={btn.danger}>{title}</button>
+            <button disabled={!why.trim()} onClick={async () => { const done = w.done; await declineRequest(me.actor, s.id, why.trim()); onDone(done); }} className={btn.danger}>{title}</button>
             <button onClick={() => { setOpen(false); setWhy(""); }} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>
           </div>
         </div>
