@@ -1,12 +1,14 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
 import { actName, callsOnFile, dueFrom } from "@core/bank";
+import { collectionStepsWords } from "@core/bank-words";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { Doc, State } from "@core/types";
 
 // The documents a collection calls for, as they stand on the file (bank.ts callsOnFile): the bank's lists and counts,
-// and the seller's, read them from one place (RUN-PLAN D183).
+// and the seller's, read them from one place (RUN-PLAN D183). And the collecting bank's words for its steps
+// (bank-words.ts collectionStepsWords), which its page lays out.
 
 const AT = "2026-10-01T09:00:00.000Z", FILE = "SF-26-0415";
 const seller = { org: "siam", person: "p-somchai" }, bank = { org: "qibla", person: "p-dalal" };
@@ -37,6 +39,19 @@ describe("what a collection calls for, as it stands on the file", () => {
     expect(after).toMatchObject({ type: "BOE", in: true, doc: { id: "d-boe-1" } });
     expect(after?.item).toBeUndefined();
   });
+
+  it("the collecting bank's steps say what is in, and what it lists", () => {
+    collect("dp");
+    const w = collectionStepsWords(st, file(), "qibla")!;
+    expect(w.title.en).toBe("Documents against payment");
+    const listed = callsOnFile(st, file());
+    const inCount = listed.filter((c) => c.in).length;
+    expect(w.docs.count?.en).toBe(inCount === listed.length ? expect.stringMatching(/^All \d+ documents are in\./) : `${inCount} of ${listed.length} documents are in. They reach you with the last of them, and Siam Tyre Industry's collection instruction: you're told when they arrive.`);
+    expect(w.docs.list).toHaveLength(listed.length);
+    expect(w.present.name.en).toBe("Present them to Kuwait Auto Parts for payment");
+    expect(w.answer).toBeUndefined();
+    expect(collectionStepsWords(st, file(), "siam")).toBeUndefined();
+  });
 });
 
 describe("an accepted draft returned unpaid at maturity, the seller not calling for protest", () => {
@@ -50,11 +65,15 @@ describe("an accepted draft returned unpaid at maturity, the seller not calling 
     const x = (st.bankSets ?? []).find((y) => y.id === set)!, d = dueFrom(st, x);
     COMMANDS.sendAdvice(st, bank, FILE, set, undefined, { number: "ACC-1", currency: (d?.currency ?? "USD").toUpperCase(), total: d?.total ?? 1000 });
     COMMANDS.recordBankAct(st, bank, FILE, set, "accepted", "QB-ACC", "", [], { maturity: new Date(now + 30 * 864e5).toISOString() } as never);
+    const w = collectionStepsWords(st, file(), "qibla")!;
+    expect(w.matures[0]?.en).toMatch(/^ · matures /);
+    expect(w.draft?.fallsDue?.en).toMatch(/^It falls due on /);
     now += 31 * 864e5;
     COMMANDS.recordBankAct(st, bank, FILE, set, "dishonoured", "QB-DSH");
     COMMANDS.recordBankAct(st, bank, FILE, set, "returned", "QB-RET");
     const acts = (st.bankSets ?? []).find((y) => y.id === set)!.acts!;
     expect(acts.find((a) => a.kind === "returned")?.protested).toBeUndefined();
     expect(actName(file(), "returned", acts).en).toBe("Accepted draft returned to the seller");
+    expect(collectionStepsWords(st, file(), "qibla")!.draft?.fallsDue).toBeUndefined();
   });
 });

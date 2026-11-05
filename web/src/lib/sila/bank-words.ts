@@ -1,11 +1,12 @@
-import { type Bi, owns, upperFirst } from "../i18n";
+import { type Bi, arDocs, lowerFirst, owns, upperFirst } from "../i18n";
 import { fmtDate } from "../format";
-import { actName, actTo, eucp, examineBy, financedBy, instructionWhat } from "./bank";
+import { actName, actTo, callsOnFile, eucp, examineBy, financedBy, instructionWhat, maturityOf, requestName, unpaidInstruction } from "./bank";
 import { guaranteeLine, guaranteeStage } from "./bills";
+import { docAs, docOn } from "./catalog";
 import { docOf, orderBill } from "./engine";
 import { certsToBank } from "./originals";
-import { billNotHeld, saleBeforeRelease, unpaidEnded } from "./policy";
-import type { BankSet, Shipment, State } from "./types";
+import { billNotHeld, eblActive, saleBeforeRelease, unpaidEnded } from "./policy";
+import type { BankAct, BankActKind, BankSet, Shipment, State } from "./types";
 
 // What the bank's screens say, as functions of the file and of the bank reading it: the screens lay these out and
 // compose none of their own (the owner, 5 November: every sentence about a file is a function in the rules core). The
@@ -118,5 +119,113 @@ export function setAtBankWords(st: Readable, s: Shipment, set: BankSet, org: str
     // (with an eBL on the file the documents are released by endorsing it to the importer)
     toEndorse: b(`Endorsing the eBL to ${imp.en} releases these documents and the goods, under your reference.`, `تظهير سند الشحن الإلكتروني إلى ${imp.ar} يُفرج عن هذه المستندات والبضاعة، بمرجعكم.`),
     standing: setStandingWords(st, s, set, org),
+  };
+}
+
+/** A draft's maturity, after the act that records it (the bank's step rows). */
+export const actMatures = (x: Pick<BankAct, "maturity"> | undefined): Bi | undefined =>
+  x?.maturity ? b(` · matures ${fmtDate(x.maturity, "en")}`, ` · تستحق في ${fmtDate(x.maturity, "ar")}`) : undefined;
+
+/** The set the collecting bank works on: the latest presented to it, neither replaced nor declined. */
+export const collectionSetOf = (st: Partial<Pick<State, "bankSets">>, s: Shipment, bank: string) =>
+  (st.bankSets ?? []).filter((x) => x.shipment === s.id && x.to === bank && !x.replacedBy && !x.declined).sort((a, z) => (z.presentedAt ?? "").localeCompare(a.presentedAt ?? ""))[0];
+
+/** Sila presented the set for the seller, its documents signed and the last listed one in (bank.ts autoPresent). */
+export const presentedBySila = (s: Shipment, set: BankSet) => !!set.auto || s.events.some((e) => e.actor.en === "Sila" && e.action.en.includes(`(set ${set.id})`));
+
+/**
+ * The collecting bank's steps under a documentary collection (bank-acts.tsx CollectionSteps, URC 522): take it on, the
+ * seller's documents in, presented to the importer for payment or acceptance, its answer, the draft paid at maturity,
+ * the proceeds remitted. Every sentence the bank's page says about where the collection stands, for the bank reading it.
+ */
+export function collectionStepsWords(st: Readable & Partial<Pick<State, "bankSets">>, s: Shipment, bank: string) {
+  if (s.payment !== "cad" || s.bank !== bank) return undefined;
+  const imp = short(st, s.importer), sel = short(st, s.exporter);
+  const set = collectionSetOf(st, s, bank);
+  const act = (k: BankActKind) => set?.acts?.find((x) => x.kind === k);
+  const da = s.collection === "da";
+  // the documents the collection lists, each as it stands on the file (bank.ts callsOnFile)
+  const listed = callsOnFile(st, s);
+  const names = listed.map((c) => (c.item ? c.item.label : docAs(s, c.doc, c.type)));
+  const inCount = listed.filter((c) => c.in).length;
+  // a waybill (or a bill made out straight to the importer) gives the bank no hold on the goods: the carrier delivers to the consignee
+  const tr = set ? set.docs.map((id) => st.docs[id]).find((d) => !!d && ["BL", "EBL", "SWB", "AWB", "CMR"].includes(d.type)) : docOf(st, s, s.mode === "air" ? "AWB" : s.mode === "land" ? "CMR" : "BL");
+  const noHold = !!tr && !orderBill(tr, s) && (!tr.consignee || tr.consignee === s.importer) && s.bankHold?.bank !== bank;
+  const toPay = da ? b("for acceptance of the draft", "لقبول الكمبيالة") : b("for payment", "للسداد");
+  // the importer's record of what it did at the bank (it pays there, or signs the draft there; never in Sila), or its
+  // refusal with its reasons; and the seller's instruction once it went unpaid
+  const said = set?.drawee, ins = set ? unpaidInstruction(set) : undefined;
+  // with an eBL on the file, endorsing it to the importer is the release (and records the acceptance): never apart from it
+  const viaEbl = eblActive(st, s);
+  const theirs = said?.ref ? b(`, its reference ${said.ref}`, `، مرجعها ${said.ref}`) : b("", "");
+  const on = (l: "en" | "ar") => fmtDate(said?.on ?? said?.at, l);
+  const answer = !said ? undefined
+    : said.pay && viaEbl ? da ? b(`${imp.en} marked the draft accepted on ${on("en")}. Endorse the eBL to it below with the draft's maturity: that records the acceptance and releases the documents and the goods.`, `علّم المستورد ${imp.ar} الكمبيالة مقبولة في ${on("ar")}. ظهّروا سند الشحن الإلكتروني إليه أدناه مع تاريخ استحقاق الكمبيالة: بذلك يُسجَّل القبول وتُفرج المستندات والبضاعة.`)
+      : b(`${imp.en} marked your request as paid on ${on("en")}${theirs.en}. Once the funds are with you, endorse the eBL to it below: that releases the documents and the goods.`, `علّم المستورد ${imp.ar} طلبكم مسدّداً في ${on("ar")}${theirs.ar}. بعد وصول المبلغ إليكم ظهّروا سند الشحن الإلكتروني إليه أدناه: بذلك تُفرج المستندات والبضاعة.`)
+    : said.pay ? da ? b(`${imp.en} marked the draft accepted on ${on("en")}. Record the acceptance with its maturity date.`, `علّم المستورد ${imp.ar} الكمبيالة مقبولة في ${on("ar")}. سجّلوا القبول مع تاريخ استحقاقها.`)
+      : b(`${imp.en} marked your request as paid on ${on("en")}${theirs.en}. Once the funds are with you, record the payment.`, `علّم المستورد ${imp.ar} طلبكم مسدّداً في ${on("ar")}${theirs.ar}. بعد وصول المبلغ إليكم سجّلوا السداد.`)
+    : b(`${imp.en} refuses ${da ? "to accept the draft" : "the documents"}: ${said.reason ?? ""}`, `يرفض المستورد ${imp.ar} ${da ? "قبول الكمبيالة" : "المستندات"}: ${said.reason ?? ""}`);
+  const note = ins?.note ? `. ${ins.note}` : "";
+  const instructed = ins && set ? b(`${owns(sel.en)} instruction, ${fmtDate(ins.at, "en")}: ${instructionWhat(st, s, set, ins).en}${note}.`, `تعليمات ${sel.ar}، ${fmtDate(ins.at, "ar")}: ${instructionWhat(st, s, set, ins).ar}${note}.`) : undefined;
+  // financed by the bank: its Murabaha sale, or the importer's trust receipt, in place of the payment
+  const fin = financedBy(s);
+  const n = set?.docs.length ?? 0;
+  const due = set?.atMaturity;
+  const maturity = set ? maturityOf(set) : undefined;
+  return {
+    title: da ? b("Documents against acceptance", "المستندات مقابل القبول") : b("Documents against payment", "المستندات مقابل الدفع"),
+    answer, instructed,
+    // the set as it came in: who sent it, and when
+    sentBy: !set ? undefined : presentedBySila(s, set) ? b(`Sila sent them for ${sel.en} on ${fmtDate(set.presentedAt, "en")}, when the last listed document came in. ${sel.en} signed each.`, `أرسلتها صلة باسم ${sel.ar} في ${fmtDate(set.presentedAt, "ar")} عند ورود آخر مستند مذكور، وقد وقّع المورد ${sel.ar} كلاً منها.`)
+      : b(`${sel.en} sent them on ${fmtDate(set.presentedAt, "en")}${set.through ? `, through ${set.through}` : ""}.`, `أرسلها المورد ${sel.ar} في ${fmtDate(set.presentedAt, "ar")}${set.through ? `، عبر ${set.through}` : ""}.`),
+    printSet: set ? b(`Print set ${set.id}`, `اطبعوا المجموعة ${set.id}`) : undefined,
+    noHold: noHold ? b(`The ${lowerFirst(docOn(s, tr!.type).en)} names ${imp.en} as consignee: the carrier delivers the goods to it without these documents, so they give you no hold on the goods.`, `تذكر ${docOn(s, tr!.type).ar} ${imp.ar} مرسلاً إليه: يسلّم الناقل البضاعة إليها دون هذه المستندات، فلا تمنحكم سيطرة على البضاعة.`) : undefined,
+    matures: (["accepted"] as const).map((k) => actMatures(act(k))),
+    agree: { name: b("Agree to handle the collection", "قبول التحصيل"), done: b("You agreed to handle the collection", "قبلتم التحصيل") },
+    docs: {
+      name: b(`${owns(sel.en)} documents, with its collection instruction`, `مستندات ${sel.ar} مع تعليمات التحصيل`), done: b(`${owns(sel.en)} documents received`, `وصلت مستندات ${sel.ar}`),
+      hint: b(`They come to you here with the last of them, under ${owns(sel.en)} collection instruction: ${names.map((x) => lowerFirst(x.en)).join(", ")}.`, `تصلكم هنا مع آخرها، بموجب تعليمات التحصيل من ${sel.ar}: ${names.map((x) => x.ar).join("، ")}.`),
+      // (before the set reaches the bank: how many of the listed documents are in)
+      count: set ? undefined : inCount === listed.length
+        ? s.collectionTerms ? b(`All ${listed.length} documents are in. They reach you as ${sel.en} presents them.`, `وصلت المستندات كلها (${arDocs(listed.length)}). وتصلكم حين يقدّمها المورد ${sel.ar}.`)
+          : b(`All ${listed.length} documents are in. They reach you with ${owns(sel.en)} collection instruction (the amount, the account it is paid to, who bears the charges, what you do if ${imp.en} doesn't ${da ? "accept" : "pay"}), which ${sel.en} gives on its file next. Nothing is yours to do until then: you're told when they arrive.`,
+            `وصلت المستندات كلها (${arDocs(listed.length)}). وتصلكم مع تعليمات التحصيل من ${sel.ar} (المبلغ والحساب الذي يُحوَّل إليه ومن يتحمّل الرسوم وما تفعلونه إن لم ${da ? "يقبل" : "يسدّد"} المستورد ${imp.ar})، ويعطيها المورد ${sel.ar} في ملفه تالياً. لا شيء عليكم حتى ذلك الحين: ويصلكم إشعار عند وصولها.`)
+        : b(`${inCount} of ${listed.length} documents are in. They reach you with the last of them${s.collectionTerms ? "" : `, and ${owns(sel.en)} collection instruction`}: you're told when they arrive.`, `وصل ${inCount} من ${listed.length}. وتصلكم مع آخرها${s.collectionTerms ? "" : ` ومع تعليمات التحصيل من ${sel.ar}`}: ويصلكم إشعار عند وصولها.`),
+      // each listed document, and who it comes from where that isn't the seller
+      list: listed.map((c, i) => ({ name: names[i], from: !c.in && c.item && c.item.owner !== s.exporter ? b(`from ${short(st, c.item.owner).en}`, `من ${short(st, c.item.owner).ar}`) : undefined })),
+    },
+    present: {
+      name: b(`Present them to ${imp.en} ${lowerFirst(toPay.en)}`, `قدّموها إلى ${imp.ar} ${toPay.ar}`), done: b(`Presented to ${imp.en}`, `قُدّمت إلى ${imp.ar}`),
+      hint: b(`You upload your ${requestName(s).en}, as your system issues it: it presents them to ${imp.en}.`, `ترفعون ${requestName(s).ar} كما يصدره نظامكم: فهو تقديمها إلى ${imp.ar}.`),
+      body: !set ? undefined : fin === "murabaha" ? b(`${imp.en} gets the ${n} documents with your Murabaha contract. It agrees the sale with you and marks it in Sila. You record the sale and release the documents.`, `تصل المستندات (${arDocs(n)}) إلى المستورد ${imp.ar} مع عقد المرابحة. فيوافق على البيع لديكم ويعلّم ذلك في صلة، فتسجّلون البيع وتفرجون عن المستندات.`)
+        : fin === "trust_receipt" ? b(`${imp.en} gets the ${n} documents with your trust receipt. It signs it with you and marks it in Sila. You release the documents against it.`, `تصل المستندات (${arDocs(n)}) إلى المستورد ${imp.ar} مع إيصال الأمانة. فيوقّعه لديكم ويعلّم ذلك في صلة، فتفرجون عن المستندات مقابله.`)
+        : b(`${imp.en} gets the ${n} documents with your request. It ${da ? "signs the draft at your bank" : "pays through your bank, as your request says,"} and marks it in Sila. You confirm it and release the documents. Or it refuses them with its reasons.`, `تصل المستندات (${arDocs(n)}) إلى المستورد ${imp.ar} مع طلبكم. ${da ? "فيوقّع الكمبيالة لدى بنككم" : "فيسدّد عبر بنككم كما يذكر طلبكم"} ويعلّم ذلك في صلة، فتؤكّدونه وتفرجون عن المستندات. أو يرفضها مع أسبابه.`),
+    },
+    // the importer's answer: accepts the draft (D/A), or pays, or takes the bank's financing in place of paying (D/P)
+    settle: da ? {
+      name: b(`${owns(imp.en)} acceptance of the draft`, `قبول ${imp.ar} للكمبيالة`), done: b("Draft accepted, documents released", "قُبلت الكمبيالة وأُفرج عن المستندات"),
+      hint: b("You release the documents against the importer's acceptance of the draft, with its maturity date.", "تفرجون عن المستندات مقابل قبول المستورد للكمبيالة، مع تاريخ استحقاقها."),
+      recorded: b("Recorded not accepted", "سُجّلت غير مقبولة"),
+      record: viaEbl ? b(`Record ${owns(imp.en)} refusal`, `سجّلوا رفض ${imp.ar}`) : b(`Record ${owns(imp.en)} acceptance or refusal`, `سجّلوا قبول ${imp.ar} أو رفضها`),
+    } : {
+      name: fin === "murabaha" ? b(`Your Murabaha sale to ${imp.en}, and the documents released`, `بيع المرابحة إلى ${imp.ar} والإفراج عن المستندات`) : fin === "trust_receipt" ? b(`${owns(imp.en)} trust receipt, and the documents released`, `إيصال أمانة ${imp.ar} والإفراج عن المستندات`) : b(`${owns(imp.en)} payment, and the documents released`, `سداد ${imp.ar} والإفراج عن المستندات`),
+      done: fin === "murabaha" ? b(`Sold, documents released to ${imp.en}`, `بِيعت وأُفرج عن المستندات إلى ${imp.ar}`) : fin === "trust_receipt" ? b(`Released to ${imp.en} against its trust receipt`, `أُفرج عنها إلى ${imp.ar} مقابل إيصال الأمانة`) : b(`Paid, documents released to ${imp.en}`, `سُدّدت وأُفرج عن المستندات إلى ${imp.ar}`),
+      hint: fin === "murabaha" ? b("You release the documents once you have sold the goods to the importer.", "تفرجون عن المستندات بعد بيعكم البضاعة إلى المستورد.") : fin === "trust_receipt" ? b("You release the documents against the importer's signed trust receipt.", "تفرجون عن المستندات مقابل إيصال الأمانة الذي وقّعه المستورد.") : b("You hand over the documents once the importer pays.", "تسلّمون المستندات عند سداد المستورد."),
+      recorded: b("Recorded unpaid", "سُجّلت غير مسددة"),
+      record: viaEbl ? b(`Record ${owns(imp.en)} refusal`, `سجّلوا رفض ${imp.ar}`) : b(`Record ${owns(imp.en)} payment or refusal`, `سجّلوا سداد ${imp.ar} أو رفضها`),
+    },
+    // (D/A) the accepted draft at maturity: paid, or dishonoured
+    draft: !da ? undefined : {
+      name: b("Payment of the draft", "سداد الكمبيالة"), done: b("Draft paid", "سُدّدت الكمبيالة"), recorded: b("Recorded dishonoured", "سُجّلت غير مسدّدة"),
+      body: act("dishonoured") ? undefined
+        : due ? due.pay ? b(`${imp.en} marked it paid on ${fmtDate(due.on ?? due.at, "en")}${due.ref ? `, its reference ${due.ref}` : ""}. Once the funds are with you, record the payment.`, `علّمها المستورد ${imp.ar} مسدّدة في ${fmtDate(due.on ?? due.at, "ar")}${due.ref ? `، مرجعها ${due.ref}` : ""}. بعد وصول المبلغ إليكم سجّلوا السداد.`)
+          : b(`${imp.en} won't pay it: ${due.reason ?? ""}`, `لن يسدّدها المستورد ${imp.ar}: ${due.reason ?? ""}`)
+        : undefined,
+      fallsDue: !act("dishonoured") && !due && maturity ? b(`It falls due on ${fmtDate(maturity, "en")}.`, `تستحق في ${fmtDate(maturity, "ar")}.`) : undefined,
+    },
+    remit: {
+      name: b(`Remit the proceeds to ${sel.en}`, `حوّلوا الحصيلة إلى ${sel.ar}`), done: b(`Proceeds remitted to ${sel.en}`, `حُوّلت الحصيلة إلى ${sel.ar}`),
+      hint: fin ? b("From your financing, without delay, less your charges.", "من تمويلكم ودون تأخير، بعد خصم رسومكم.") : b("Once paid, without delay, less your charges.", "فور السداد ودون تأخير، بعد خصم رسومكم."),
+    },
   };
 }
