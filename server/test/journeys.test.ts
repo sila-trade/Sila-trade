@@ -541,6 +541,41 @@ const textSeen = new Set<string>();
 // the applicant's waiver, the seller's instruction), one JSON line each, for telling which orders of the banks' acts the
 // walks take: every walk taken, without the screens' checks unless full
 const BANK_OUT = process.env.BANK_OUT;
+// SAME_OUT=<dir>: what each party is told at every step, its companies' and people's names masked, one file per walk; run
+// again with SILA_CAST=other (every company and person under another name) to lay the same scenario's words side by side
+const SAME = process.env.SAME_OUT;
+let same: string[] = [];
+const sameLast = new Map<string, string>();
+let masks = { n: -1, pairs: [] as [string, string][] };
+/** a text with every company's and person's name put as whose it is ({gulf}), the possessive and a name's own stop alike */
+function mask(t: string): string {
+  const n = Object.keys(st.orgs).length + Object.keys(st.people).length;
+  if (masks.n !== n) {
+    const pairs: [string, string][] = [];
+    // (an Arabic name with the article takes the preposition li- as lil-: للأفق for لـ + الأفق)
+    for (const o of Object.values(st.orgs)) for (const x of [o.short.en, o.short.ar, o.name.en, o.name.ar]) if (x && x.length > 2) pairs.push([x, `{${o.id}}`], ...(x.startsWith("ال") ? [[`لل${x.slice(2)}`, `لـ{${o.id}}`] as [string, string]] : []));
+    for (const p of Object.values(st.people)) for (const x of [p.name.en, p.name.ar]) if (x && x.length > 2) pairs.push([x, `{${p.id}}`]);
+    masks = { n, pairs: pairs.sort((a, b) => b[0].length - a[0].length) };
+  }
+  for (const [x, k] of masks.pairs) t = t.split(x).join(k);
+  return t.replace(/\}'s?/g, "}'s").replace(/\}\./g, "}");
+}
+/** SILA_CAST=other: the seeded companies and people under other names, words the rules speak in among them */
+const CAST: Record<string, [string, string]> = {
+  gulf: ["Payment Exchange Trading", "التبادل والدفع"], dhow: ["Bank Street Foods", "شارع البنك للأغذية"], sahara: ["Arrival Building Supplies", "الوصول لمواد البناء"],
+  kap: ["Loaded Parts Kuwait", "التحميل لقطع الغيار"], ningbo: ["Credit Light Manufacturing", "الاعتماد للإنارة"], mumbai: ["Customs Spice House", "بيت الجمارك للتوابل"],
+  izmir: ["Order Steel Works", "الطلب للصلب"], najd: ["Line Foods", "الخط للأغذية"], jebel: ["Broker Distribution", "الوسيط للتوزيع"], hansa: ["Change Drives", "التعديل للمحركات"],
+  siam: ["Documents Tyre Co.", "المستندات للإطارات"], levante: ["The Supplier Ceramics", "المورد للسيراميك"], wafra: ["Agent Freight", "الوكيل للشحن"],
+  pearl: ["Original Sea Line", "الأصل البحري"], gma: ["Guarantee Maritime", "الضمان البحري"], mirqab: ["Declaration Brokerage", "البيان للتخليص"],
+  bahar: ["Release Clearing", "الإفراج للتخليص"], fanar: ["Delivery Clearance", "التسليم للتخليص"], qibla: ["Collection Murabaha Bank", "بنك التحصيل والمرابحة"],
+};
+const FIRST = [["Nora", "نورة"], ["Omar", "عمر"], ["Dana", "دانة"], ["Tariq", "طارق"], ["Huda", "هدى"], ["Ziad", "زياد"], ["Reem", "ريم"], ["Fahad", "فهد"]];
+const LAST = [["Payment", "الدفع"], ["Arrival", "الوصول"], ["Banker", "المصرفي"], ["Loader", "المحمّل"], ["Shipper", "الشاحن"], ["Clearer", "المخلّص"]];
+function recast(st: State) {
+  for (const [k, [en, ar]] of Object.entries(CAST)) { const o = st.orgs[k]; if (o) { o.short = { en, ar }; o.name = { en: `${en} Company`, ar: `شركة ${ar}` }; } }
+  let i = 0;
+  for (const p of Object.values(st.people)) if (!p.unnamed) { const f = FIRST[i % FIRST.length], l = LAST[Math.floor(i / FIRST.length) % LAST.length]; p.name = { en: `${f[0]} ${l[0]}`, ar: `${f[1]} ${l[1]}` }; i++; }
+}
 // JOURNEY_STATES=<dir>: the whole state at every step, one file each, for walking each party's screens through it
 const STATES = process.env.JOURNEY_STATES;
 // SILA_WALKS=quick (the quick lane before a commit, scripts/test.mjs): every walk and what must hold at its end, without
@@ -1061,6 +1096,21 @@ function snapshotOf(where: string) {
     for (const m of mails) put({ k: "mail", role: roleOf(m.to), who: nm(m.to), en: [m.subject.en, m.body?.en], ar: [m.subject.ar, m.body?.ar] });
     for (const c of s.checks) put({ k: "check", state: c.state, en: [c.label.en, c.detail.en, ...Object.values(c.why ?? {}).map((w) => w.en)], ar: [c.label.ar, c.detail.ar, ...Object.values(c.why ?? {}).map((w) => w.ar)] });
     for (const g of signalsOf(st, s, now)) put({ k: "signal", role: "customs", level: g.level, en: [g.text.en, g.why.en, g.more?.en], ar: [g.text.ar, g.why.ar, g.more?.ar] });
+  }
+  if (SAME) {
+    // (each party's step and every sentence its screens say, its notices and e-mails, the names masked by whose they are:
+    // a line when one changes, so the same walk with other companies (SILA_CAST=other) can be laid beside it)
+    for (const org of parties()) {
+      const role = roleOf(org), e = planOf(org), a = planOf(org, arabic), v = view(org), seen = v.shipments.find((x) => x.id === id);
+      const parts: Record<string, string[][]> = { plan: [[e?.title, e?.body, e?.primary?.label, e?.secondary?.label, a?.title, a?.body, a?.primary?.label, a?.secondary?.label].map((x) => (typeof x === "string" ? x : ""))] };
+      if (seen) for (const w of screenWords(v, seen, org, actor(org))) (parts[`screen:${w.screen.replace(/ set \S+ /, " set ")}`] ??= []).push([w.words.en, w.words.ar]);
+      for (const [part, xs] of Object.entries(parts)) {
+        const text = mask(JSON.stringify(xs)), key = `${role}|${part}`;
+        if (sameLast.get(key) !== text) { sameLast.set(key, text); same.push(JSON.stringify({ step, role, part, text })); }
+      }
+    }
+    for (const x of notices) if (x.href.includes(id) || x.title.en.includes(id) || x.body.en.includes(id)) same.push(JSON.stringify({ step, role: roleOf(x.org), part: "notice", text: mask(JSON.stringify([x.title.en, x.body.en, x.title.ar, x.body.ar])) }));
+    for (const m of mails) if (m.shipment === id) same.push(JSON.stringify({ step, role: roleOf(m.to), part: "mail", text: mask(JSON.stringify([m.subject.en, m.body?.en ?? "", m.subject.ar, m.body?.ar ?? ""])) }));
   }
   for (const org of parties()) {
     const p = planOf(org), l = line(p);
@@ -2588,14 +2638,16 @@ function moveOnce(): boolean {
   return false;
 }
 
-beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); if (OUT) fs.mkdirSync(OUT, { recursive: true }); if (STATES) fs.mkdirSync(STATES, { recursive: true }); if (TEXT) fs.mkdirSync(TEXT, { recursive: true }); });
+beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); if (OUT) fs.mkdirSync(OUT, { recursive: true }); if (STATES) fs.mkdirSync(STATES, { recursive: true }); if (TEXT) fs.mkdirSync(TEXT, { recursive: true }); if (SAME) fs.mkdirSync(SAME, { recursive: true }); });
 // (recording the message catalogue: what this file's walks sent)
 afterAll(() => flushRecorded());
 beforeEach(() => {
   if (tariffMoved) { loadTariffFile(tariffPath()); tariffMoved = false; }
   resetEnv(); now = AT; n = 1; step = 0; changes = 0; viewsOf = { changes: -1, now: -1 }; views = new Map(); plans = new Map(); log = []; texts = []; problems = []; seenPlans = {}; trace = new Map(); pace = "as-told"; turned = false; how = SETUP; lineOrigin = undefined; supplier = undefined; client = undefined; earlier = undefined; ncvUntil = undefined; declined = new Set(); once = new Set(); failed = new Set(); warned = new Set(); wasParties = []; extra = ""; setEnv({ fabricate: false, now: () => now });
   st = seed(iso(AT));
+  if (process.env.SILA_CAST === "other") recast(st);
   st.orgs.qibla = { ...st.orgs.qibla, member: true };
+  same = []; sameLast.clear(); masks = { n: -1, pairs: [] };
   alone(st);
   seenNotices = st.notices.length; seenMails = st.mails.length;
 });
@@ -2719,6 +2771,7 @@ function walk(name: string, opening: Partial<NewShipment>, p: Pace, setup: Setup
     log.push("", "## Checks", ...(problems.length ? [...new Set(problems)].map((x) => `- ${x}`) : ["- none"]));
     if (OUT) fs.writeFileSync(`${OUT}/${config}.md`, log.join("\n"));
     if (TEXT) fs.writeFileSync(`${TEXT}/${config}.jsonl`, texts.join("\n"));
+    if (SAME) fs.writeFileSync(`${SAME}/${config}.jsonl`, same.join("\n"));
     raised();
     if (process.env.PROBLEMS_OUT && problems.length) fs.appendFileSync(process.env.PROBLEMS_OUT, [...new Set(problems)].map((x) => `${config} | ${x}`).join("\n") + "\n");
     if (!OUT) expect([...new Set(problems)]).toEqual([]);
@@ -2831,6 +2884,7 @@ function walk(name: string, opening: Partial<NewShipment>, p: Pace, setup: Setup
   log.push("", "## Checks", ...(problems.length ? [...new Set(problems)].map((x) => `- ${x}`) : ["- none"]));
   if (OUT) fs.writeFileSync(`${OUT}/${config}.md`, log.join("\n"));
   if (TEXT) fs.writeFileSync(`${TEXT}/${config}.jsonl`, texts.join("\n"));
+  if (SAME) fs.writeFileSync(`${SAME}/${config}.jsonl`, same.join("\n"));
   if (BANK_OUT && (s.payment === "lc" || s.payment === "cad")) fs.appendFileSync(`${BANK_OUT}/${process.pid}.jsonl`, `${JSON.stringify({ config, pace, pay: s.collection ?? s.payment,
     sets: (st.bankSets ?? []).filter((x) => x.shipment === id && x.to).map((x) => ({ to: x.to === s.bank ? "bank" : x.to, acts: (x.acts ?? []).map((k) => `${k.kind}${k.disposal ? `(${k.disposal})` : ""}`),
       ...(x.waiver ? { waiver: x.waiver.waive } : {}), ...(x.instruction ? { instruction: x.instruction.kind } : {}), ...(x.replacedBy ? { replaced: true } : {}), ...(x.declined ? { declined: true } : {}) })) })}\n`);
