@@ -240,7 +240,9 @@ function Wizard() {
 
   const draft: Shipment = {
     id: "draft", goods, category, mode: mode ?? "sea", payment: f.payment || undefined, ...(f.payment === "cad" ? { collection: f.collection ?? "dp" } : {}),
-    ...(mode === "sea" && f.bill ? { billKind: f.bill } : {}), ...(telex ? { originals: { how: "telex" as const } } : {}), origin: { country, ...(leaves && leaves !== country ? { from: leaves, ...(fromZone ? { freeZone: true as const } : {}) } : {}) }, post,
+    ...(mode === "sea" && f.bill ? { billKind: f.bill } : {}), ...(telex ? { originals: { how: "telex" as const } } : {}),
+    // (in bulk, a charter party bill and a weight certificate; by road, one multimodal bill: as the file will ask them)
+    ...(bulk ? { bulk: true } : {}), ...(mode === "land" && f.multimodal ? { multimodal: true } : {}), origin: { country, ...(leaves && leaves !== country ? { from: leaves, ...(fromZone ? { freeZone: true as const } : {}) } : {}) }, post,
     // a new supplier and a new forwarder each stand in under their own id, so the preview names each one's documents right
     importer: importer || "x", exporter: f.exporter === "__new" ? "__new_supplier" : f.exporter || "x",
     forwarder: fwdPick === "__new" ? "__new_forwarder" : fwdPick || undefined, broker: broker || undefined,

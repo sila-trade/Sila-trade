@@ -437,6 +437,26 @@ describe("a document's fields and goods, read where they are printed", () => {
     expect(p.validUntil?.value).toBe("2026-12-19");
   });
 
+  it("in bulk: a charter party bill's weight in tonnes, and a surveyor's weight certificate, its number and the weight in its text (R13)", async () => {
+    const bl = await pdf([
+      { x: 48, y: 50, s: "Bill of lading", size: 14 },
+      ...row(100, [[48, "B/L no."], [250, "Shipped on board"]]),
+      ...row(114, [[48, "SOH-KWI-2611-01"], [250, "2026-11-03"]]),
+      ...row(140, [[48, "Shipper's description of goods"], [400, "Gross weight"]]),
+      ...row(154, [[48, "Ordinary Portland cement in bulk"], [400, "5,000.000 t"]]),
+    ]);
+    expect((await readWithRules("BL", bl)).reading.grossKg?.value).toBe(5_000_000);
+    const w = await pdf([
+      { x: 48, y: 50, s: "Gulf Marine Surveyors", size: 14 },
+      ...row(100, [[48, "Certificate no."], [250, "Date"]]),
+      ...row(114, [[48, "GMS-DS-26-0417"], [250, "2026-11-03"]]),
+      ...row(140, [[48, "Draft survey at Sohar: cargo loaded, Ordinary Portland cement in bulk, 5,000.000 metric tonnes net."]]),
+    ]);
+    const { reading: r } = await readWithRules("WEIGHT", w);
+    expect(r.number?.value).toBe("GMS-DS-26-0417");
+    expect(r.netKg).toMatchObject({ value: 5_000_000, confidence: 0.7 });
+  });
+
   it("a delivery order's free time stated in its text (R10)", async () => {
     const d = await pdf([
       { x: 48, y: 50, s: "Delivery order", size: 14 },

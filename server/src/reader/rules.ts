@@ -136,7 +136,8 @@ const VOYAGE: Record<"pol" | "pod", RegExp> = {
 };
 const NUMBER: Record<EntryKind, RegExp> = {
   invoice: /^((commercial |tax |export |proforma |pro forma )?invoice ?(no|nr|num|number|#|ref|reference|id)\.?|(pro ?forma|p\/?i) ?(no|nr|number|#)\.?|inv\.? ?(no|#)\.?|facture no|no de facture|numéro de facture|rechnung no|rechnung nr\.?|rechnungsnr\.?|rechnungsnummer|rechnungs-nr\.?|factura no|número de factura|fatura no|fatura numarası|رقم الفاتورة)$/,
-  packing: /^(packing list (no|nr|number)\.?|p\/l no\.?|packing list ref\.?|رقم قائمة التعبئة|رقم القائمة)$/,
+  // (and a weight certificate's or weight list's own number: in bulk it stands for the packing list)
+  packing: /^(packing list (no|nr|number)\.?|p\/l no\.?|packing list ref\.?|(weight (certificate|list|note) |certificate )(no|nr|number)\.?|رقم قائمة التعبئة|رقم القائمة|رقم الشهادة)$/,
   origin: /^((certificate|reference) (no|number)\.?|no\.?|certificate no|رقم الشهادة)$/,
   transport: /^((b\/l|bl|bill of lading|awb|air waybill|waybill|cmr|(cmr |international |road )?consignment note|sea waybill|hawb|mawb) ?(no|nr|number|#)\.?|b\/l|awb|mawb|hawb|رقم البوليصة|رقم بوليصة الشحن|رقم سند الشحن|رقم السند|رقم سند النقل)$/,
   certificate: /^((certificate|report|permit|licence|license) (no|number)\.?|no\.?|number|رقم الشهادة|رقم التصريح|رقم الإذن|رقم التقرير|الرقم)$/,
@@ -328,6 +329,11 @@ export function dateIn(text: string): Found | undefined {
   return undefined;
 }
 /** An amount as printed: "24,400.00", "15.960,50", "80 040". */
+/** A weight in kilograms: a figure printed in tonnes ("5,000.000 t", "5,000 MT", "metric tonnes") is a thousand each. */
+export function kgIn(s: string): number | undefined {
+  const n = amountIn(s);
+  return n !== undefined && /^[^\d]*\d[\d,. ]*?\s*(?:t|mt|tonnes?|tons?|metric (?:tonnes?|tons?))\.?(?![\p{L}\d])/iu.test(s) ? Math.round(n * 1e6) / 1e3 : n;
+}
 export function amountIn(s: string): number | undefined {
   // a scan's figures as an OCR may misread them: a letter O for a zero, an l or I for a one, inside a number ("3,2O0")
   s = s.replace(/(?<=\d[,.]?)[Oo]+(?=[\d,.\s]|$)/g, (m) => "0".repeat(m.length)).replace(/(?<=\d[,.]?)[lI|]+(?=[\d,.\s]|$)/g, (m) => "1".repeat(m.length));
@@ -570,7 +576,7 @@ function goodsLines(t: NonNullable<ReturnType<typeof table>>, origin?: string): 
     if (by.has("unit")) l.unit = rvc("unit", by.get("unit")!.toLowerCase().replace(/\.$/, ""), 0.95);
     else if (l.qty && !l.unit && headUnit) l.unit = rv(headUnit, 0.9);
     for (const k of ["unitPrice", "value", "packages", "netKg", "grossKg"] as const) {
-      const n = by.has(k) ? (k === "packages" ? countIn : amountIn)(by.get(k)!) : undefined;
+      const n = by.has(k) ? (k === "packages" ? countIn : k === "netKg" || k === "grossKg" ? kgIn : amountIn)(by.get(k)!) : undefined;
       if (n !== undefined) l[k] = rvc(k, n, 0.9);
     }
     // the kind of its packages: its own column, the word printed with their count ("900 CTNS"), or the count's heading
@@ -1151,7 +1157,7 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     if (lines.length) r.lines = lines.map((l) => Object.fromEntries(Object.entries(l).filter(([k]) => LINE[kind].includes(k as keyof ReadLine))) as ReadLine);
     const totalOf = (k: keyof ReadLine) => {
       const cells = tb.total?.cells.filter((c) => colOf(tb.cols, c)?.k === k) ?? [];
-      const n = cells.length ? (k === "packages" ? countIn : amountIn)(cells[cells.length - 1].s) : undefined;
+      const n = cells.length ? (k === "packages" ? countIn : k === "netKg" || k === "grossKg" ? kgIn : amountIn)(cells[cells.length - 1].s) : undefined;
       const sum = lines.reduce((t, l) => t + Number(l[k]?.value ?? 0), 0);
       return n === undefined ? undefined : { n, conf: Math.abs(n - sum) < 0.01 * Math.max(1, n) ? 1 : 0.85 };
     };
@@ -1197,22 +1203,23 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
       // the table's total, where it prints one; else the first figure in the column: a weight in kilograms, not the
       // volume printed in the same column ("10.33 M3"). A note listing several goods, each on its row with its own
       // figure and no total under them, states their sum: read as that, for the sender to confirm.
-      const total = tb.total?.cells.filter((x) => colOf(tb.cols, x)?.k === k).pop(), t = total && amountIn(total.s);
+      const figure = k === "grossKg" ? kgIn : amountIn;
+      const total = tb.total?.cells.filter((x) => colOf(tb.cols, x)?.k === k).pop(), t = total && figure(total.s);
       if (t !== undefined) { put(k, t, Math.min(0.9, total!.c)); continue; }
       const cells = tb.body.flatMap((row) => row.cells.filter((x) => colOf(tb.cols, x)?.k === k)).filter((x) => k !== "grossKg" || !/m3|cbm|m³/i.test(x.s));
       // the goods rows: those holding a figure under the packages or the weight (a description's wrapped line, or a line
       // of prose under the table, holds none)
       const at = (row: Row, c: "packages" | "grossKg") => row.cells.find((x) => colOf(tb.cols, x)?.k === c && FIGURE.test(x.s.trim()) && (c !== "grossKg" || !/m3|cbm|m³/i.test(x.s)));
-      const each = tb.body.filter((row) => at(row, "packages") || at(row, "grossKg")).map((row) => at(row, k)).map((x) => x && amountIn(x.s));
+      const each = tb.body.filter((row) => at(row, "packages") || at(row, "grossKg")).map((row) => at(row, k)).map((x) => x && figure(x.s));
       if (each.length > 1 && each.every((n) => n !== undefined)) { put(k, each.reduce((a, n) => a! + n!, 0)!, 0.8); continue; }
-      const c = (k === "grossKg" ? cells.find((x) => /kg/i.test(x.s)) : undefined) ?? cells[0], n = c && amountIn(c.s);
+      const c = (k === "grossKg" ? cells.find((x) => /kg/i.test(x.s)) : undefined) ?? cells[0], n = c && figure(c.s);
       if (n !== undefined) { put(k, n, Math.min(0.9, c!.c)); continue; }
       // the packages printed in one run with the description, across both headings ("5,400 cartons Frozen whole…")
       const run = k === "packages" ? tb.body.flatMap((row) => row.cells).map((x) => ({ x, m: COUNTED.exec(x.s.trim()) })).find((y) => y.m && colOf(tb.cols, y.x)?.k === "desc") : undefined;
       if (run) put(k, countIn(run.m![1])!, Math.min(0.9, run.x.c));
     }
   } else if (kind === "transport") {
-    for (const k of ["packages", "grossKg"] as const) { const f = labeled(rows, LABEL[k]!, false, figureFirst), n = f && (k === "packages" ? countIn : amountIn)(f.s); if (n !== undefined) put(k, n, Math.min(0.9, f!.conf)); }
+    for (const k of ["packages", "grossKg"] as const) { const f = labeled(rows, LABEL[k]!, false, figureFirst), n = f && (k === "packages" ? countIn : kgIn)(f.s); if (n !== undefined) put(k, n, Math.min(0.9, f!.conf)); }
   }
   // the credit an invoice is drawn under: its label, else "documentary credit STB-ILC-26-001027" in the payment terms
   if (asked("creditRef")) {
@@ -1355,7 +1362,16 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
   }
   // a certificate of origin's legalisation, where it says so
   if (asked("legalised") && /\blegali[sz](ed|ation)\b/i.test(text)) put("legalised", true, 0.8);
-  for (const k of ["packages", "grossKg", "netKg"] as const) if (asked(k) && !(k in r)) { const f = labeled(rows, LABEL[k]!, false, figureFirst), n = f && (k === "packages" ? countIn : amountIn)(f.s); if (n !== undefined) put(k, n, Math.min(0.9, f!.conf)); }
+  // the weight a surveyor's certificate states in its text ("cargo loaded, 5,000.000 metric tonnes net"), where no box
+  // or table gives it: net or gross as it says, for the sender to confirm
+  if (kind === "packing" && !r.netKg && !r.grossKg) {
+    const flat = text.replace(/\s+/g, " ");
+    for (const m of flat.matchAll(/(\d[\d,. ]*\d|\d)\s*(kgs?|kilograms?|mt|metric (?:tonnes?|tons?)|tonnes?|tons?)\s+(net|gross)\b/gi)) {
+      const k = /^net/i.test(m[3]) ? "netKg" : "grossKg", n = kgIn(`${m[1]} ${m[2]}`);
+      if (n !== undefined && asked(k) && !(k in r)) put(k, n, 0.7);
+    }
+  }
+  for (const k of ["packages", "grossKg", "netKg"] as const) if (asked(k) && !(k in r)) { const f = labeled(rows, LABEL[k]!, false, figureFirst), n = f && (k === "packages" ? countIn : kgIn)(f.s); if (n !== undefined) put(k, n, Math.min(0.9, f!.conf)); }
   return Object.fromEntries(Object.entries(r).filter(([k]) => k === "lines" || k === "covers" || asked(k as Scalar))) as Reading;
 }
 
