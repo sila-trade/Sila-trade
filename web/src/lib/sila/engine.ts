@@ -391,10 +391,11 @@ export function retariff(st: Pick<State, "docs" | "rules" | "posts">, s: Shipmen
   const out = { added: [] as ChecklistItem[], dropped: [] as ChecklistItem[] };
   if (isClosed(s)) return out;
   const inv = docOf(st, s, "INV");
-  // the delivery terms' named place, when the importer didn't name one, is the invoice's (a corrected invoice updates it)
+  // the delivery terms' named place, when the importer didn't name one (or has only the post the goods arrive at, under a rule
+  // naming a place of destination), is the invoice's (a corrected invoice updates it)
   if (inv?.incoterm) {
     const f = incotermOf(s.incoterm), i = incotermOf(inv.incoterm);
-    if (i.rule && i.rule === f.rule && i.place && (!f.place || s.termsFrom === "invoice") && i.place !== f.place) {
+    if (i.rule && i.rule === f.rule && i.place && invoiceNamesPlace(s, i.place) && i.place !== f.place) {
       s.incoterm = `${f.rule} ${i.place}`; s.termsFrom = "invoice"; delete s.termsCode;
     }
   }
@@ -1551,10 +1552,24 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
 const GENERIC_PLACE = /\b(port|seaport|airport|international|intl|terminal|city|border|container|the|of)\b/g;
 const placeWords = (x: string) => x.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^\p{L}\p{N}\s]/gu, " ")
   .replace(GENERIC_PLACE, " ").split(/\s+/).filter((w) => w.length > 1);
-const isCountry = (x: string) => {
+const countryNamed = (x: string) => {
   const t = x.trim().toLowerCase();
-  return Object.entries(COUNTRY).some(([k, v]) => k.toLowerCase() === t || v.en.toLowerCase() === t || v.ar === x.trim());
+  return Object.entries(COUNTRY).find(([k, v]) => k.toLowerCase() === t || v.en.toLowerCase() === t || v.ar === x.trim())?.[0];
 };
+const isCountry = (x: string) => !!countryNamed(x);
+/**
+ * The rules that name a place of destination, which can be the buyer's own door (Incoterms 2020: CPT, CIP, DAP, DPU,
+ * DDP), against CFR and CIF, which name a port. Under them, a place the file has only from the post the goods arrive at
+ * (filled in when it opened) is no place the importer named: the invoice's own place is the deal's ("DDP Hawally,
+ * Block 4"), unless it lies in another country (a delivery abroad, which leaves the carriage to Kuwait to the buyer).
+ */
+const DESTINATION_PLACE = /^(CPT|CIP|DAP|DPU|DDP)$/;
+function invoiceNamesPlace(s: Pick<Shipment, "incoterm" | "post" | "termsFrom">, invoicePlace: string): boolean {
+  const f = incotermOf(s.incoterm);
+  if (!f.place || s.termsFrom === "invoice") return true;
+  if (!DESTINATION_PLACE.test(f.rule) || f.place !== POSTS[s.post]?.name.en) return false;
+  return !invoicePlace.split(",").some((x) => { const c = countryNamed(x); return !!c && c !== "KW"; });
+}
 /**
  * Two ways of naming the same place: "Jebel Ali" and "Jebel Ali Port", "Shuwaikh" and "Shuwaikh Port". A country
  * stands for any place in it ("FCA Germany" for "FCA Hamburg").
@@ -1586,7 +1601,7 @@ function termsCheck(s: Shipment, inv?: Doc): Check {
     detail: b(`The invoice doesn't state its delivery terms, so the file's ${s.incoterm} applies`, `لا تذكر الفاتورة شرط التسليم، فيسري شرط الملف ${s.incoterm}`) };
   if (f.rule && i.rule !== f.rule) return { key: "terms", label, state: "fail", docs: [inv.id],
     detail: b(`The invoice says ${inv.incoterm?.trim()}, but the file was opened on ${s.incoterm}`, `تذكر الفاتورة ${inv.incoterm?.trim()}، وفُتح الملف على ${s.incoterm}`) };
-  if (f.place && i.place && s.termsFrom !== "invoice" && !samePlace(f.place, i.place)) return { key: "terms", label, state: "fail", docs: [inv.id],
+  if (f.place && i.place && !invoiceNamesPlace(s, i.place) && !samePlace(f.place, i.place)) return { key: "terms", label, state: "fail", docs: [inv.id],
     detail: b(`The invoice names ${inv.incoterm?.trim()}, but the file says ${s.incoterm}`, `تذكر الفاتورة ${inv.incoterm?.trim()}، والملف على ${s.incoterm}`) };
   return { key: "terms", label, state: "pass", docs: [inv.id], detail: b(`${s.incoterm} on the file and the invoice`, `${s.incoterm} في الملف والفاتورة`) };
 }

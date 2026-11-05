@@ -437,6 +437,18 @@ describe("a document's fields and goods, read where they are printed", () => {
     expect(p.validUntil?.value).toBe("2026-12-19");
   });
 
+  it("a delivery order's free time stated in its text (R10)", async () => {
+    const d = await pdf([
+      { x: 48, y: 50, s: "Delivery order", size: 14 },
+      ...row(100, [[48, "No."], [250, "Date"]]),
+      ...row(114, [[48, "KACH-DO-26-01135"], [250, "2026-11-05"]]),
+      ...row(140, [[48, "Please deliver the cargo under air waybill 020-48831204. Freight prepaid."]]),
+      ...row(154, [[48, "Free storage until 12 November 2026."]]),
+    ]);
+    const { reading: r } = await readWithRules("DO", d);
+    expect(r.freeUntil?.value).toBe("2026-11-12");
+  });
+
   it("a bank advice in prose: the first amount with its currency, to confirm", async () => {
     const bytes = await pdf([
       { x: 48, y: 50, s: "Sila Test Bank K.S.C.P.", size: 14 },

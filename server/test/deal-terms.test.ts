@@ -70,6 +70,24 @@ describe("the Incoterm's named place", () => {
     expect(terms(id).state).toBe("pass");
   });
 
+  it("under a rule naming a place of destination, the post the file opened on is no place named: the invoice's door is taken, a place abroad is not (R10)", () => {
+    // (as the new-shipment form opens a D-rule file: the place is the port the goods arrive at)
+    const id = open("DDP Shuwaikh Port", "KWSWK");
+    invoice(id, "DDP Ardiya, Block 2");
+    expect(terms(id).state).toBe("pass");
+    expect(file(id)).toMatchObject({ incoterm: "DDP Ardiya, Block 2", termsFrom: "invoice" });
+    expect(item(id, "INV")!.state).not.toBe("needs_correction");
+    // a delivery abroad is another deal: the carriage to Kuwait would be the buyer's
+    const abroad = open("DAP Shuwaikh Port", "KWSWK");
+    invoice(abroad, "DAP Jebel Ali, United Arab Emirates");
+    expect(terms(abroad).state).toBe("fail");
+    expect(file(abroad).incoterm).toBe("DAP Shuwaikh Port");
+    // CIF names a port: the port the file opened on holds
+    const cif = open("CIF Shuwaikh Port", "KWSWK");
+    invoice(cif, "CIF Ardiya, Block 2");
+    expect(terms(cif).state).toBe("fail");
+  });
+
   it("flags an invoice on another rule; a country stands for any place in it", () => {
     const id = open("FOB India");
     invoice(id, "CIF Shuwaikh");
