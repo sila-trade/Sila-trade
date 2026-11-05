@@ -6,28 +6,17 @@ import { useT } from "../i18n-provider";
 import { btn, cx } from "../ui";
 import { useTx } from "./bits";
 import type { Me } from "@/lib/sila/me";
-import type { Asked, Mandate,  State } from "@/lib/sila/types";
+import type {  } from "@/lib/sila/types";
 import { appointBroker, endMandate } from "@/lib/sila/store";
 import { owns } from "@/lib/i18n";
-import { askedBrief } from "@/lib/sila/view";
 
 /**
  * Brokerages the importer invited that have registered since: their appointment waits for the importer's signature,
  * and the files waiting for them go to them as it is signed.
  */
 export const toAppoint = (me: Me) => me.org.profile !== "importer" ? [] : me.st.mandates.filter((m) => m.importer === me.org.id && m.state === "pending" && me.st.orgs[m.broker]?.member);
-/**
- * A brokerage's requests: the appointments importers signed that it hasn't answered, each with the shipments it was
- * signed for (the real product hands them over as `asked`, since the files aren't the broker's yet).
- */
-export function requestsOf(st: State, broker: string): { m: Mandate; files: Asked[] }[] {
-  const asked = askedOf(st, broker).filter((x) => !x.askedAt);
-  return st.mandates.filter((m) => m.broker === broker && m.state === "requested").sort((a, b) => b.from.localeCompare(a.from))
-    .map((m) => ({ m, files: asked.filter((x) => x.importer === m.importer) }));
-}
-const askedOf = (st: State, broker: string): Asked[] => st.asked ?? st.shipments.filter((s) => s.awaitingBroker === broker && s.broker !== broker && !s.cancelled && (!!s.brokerAskedAt || !s.broker)).map((s) => askedBrief(st, s));
-/** The shipments the brokerage's clients asked it to take on, each for its answer, the latest first. */
-export const shipmentsAskedOf = (st: State, broker: string) => askedOf(st, broker).filter((x) => !!x.askedAt).sort((a, b) => b.askedAt!.localeCompare(a.askedAt!));
+// a brokerage's requests (requests-card.ts)
+export { invitationsOf, requestsOf, shipmentsAskedOf } from "@/lib/sila/requests-card";
 /**
  * Where a file's broker appointment stands. It is never uploaded: the importer chooses the broker and signs its
  * appointment for this shipment in Sila, and a broker not yet its own accepts or declines it. "invited": the broker
@@ -36,9 +25,6 @@ export const shipmentsAskedOf = (st: State, broker: string) => askedOf(st, broke
  * signed for this shipment, and the file is the broker's.
  */
 export { appointStage, type AppointStage } from "@/lib/sila/checklist-words";
-/** The appointments a brokerage was invited to that wait for the importer's signature, before the brokerage answers them. */
-export const invitationsOf = (st: State, broker: string) =>
-  st.mandates.filter((m) => m.broker === broker && m.state === "pending" && m.invitedBy !== broker && st.orgs[m.importer]?.member).sort((a, b) => b.from.localeCompare(a.from));
 /** The files waiting for a brokerage the importer invited. */
 export const waitingFor = (me: Me, broker: string) => me.st.shipments.filter((s) => s.importer === me.org.id && s.awaitingBroker === broker && !s.broker && !s.cancelled);
 /** Brokerages to sign with no file waiting for them (one waiting for a file shows under that file instead). */

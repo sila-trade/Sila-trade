@@ -1,16 +1,14 @@
 "use client";
 import { afterFilingOn } from "@/lib/sila/env";
-import { testsOwed } from "@/lib/sila/conformity";
-import { atCustoms, canUndoReview } from "@/lib/sila/policy";
+import { atCustoms } from "@/lib/sila/policy";
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { CheckCheck, ChevronRight, Eye } from "lucide-react";
-import { termsIn } from "@/lib/i18n";
 import { useT } from "@/components/i18n-provider";
 import { LedgerTimeline } from "@/components/ledger";
 import { OnChain } from "@/components/sila/on-chain";
-import { Parties, rel, useNow, useSay, useTx, WithRefs } from "@/components/sila/bits";
-import { docsInWords, noSignalsWords, noticeDaysWords, packWords, signalsStakeWords, signalStakeWords } from "@/lib/sila/customs-words";
+import { Parties,  useNow, useSay, useTx, WithRefs } from "@/components/sila/bits";
+import { packFactsCard, signalsCard, standsCard } from "@/lib/sila/customs-card";
 import { Checklist } from "@/components/sila/checklist";
 import { Checks } from "@/components/sila/checks";
 import { govChecks } from "@/lib/sila/filing";
@@ -23,10 +21,9 @@ import { AgenciesCard } from "@/components/sila/agency";
 import { Questions } from "@/components/sila/questions";
 import { Badge, btn, Card, CardHeader, cx, Empty, TabBar, useHashTab } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
-import { fromFiling, gateOf, hasArrived, isDeclared, isOpen, progress } from "@/lib/sila/engine";
+import {     isOpen } from "@/lib/sila/engine";
 import { useMe } from "@/lib/sila/me";
 import { markReviewed, undoReview, viewPack } from "@/lib/sila/store";
-import { dutyAtStake, signalsOf } from "@/lib/sila/signals";
 import type { Me } from "@/lib/sila/me";
 import type { Shipment } from "@/lib/sila/types";
 import { useFileById } from "@/lib/live/state";
@@ -121,45 +118,24 @@ function Inner() {
  * decisions in their own systems; an officer or the broker may record it on the file (docs/adr/0028).
  */
 function StandsCard({ s, me }: { s: Shipment; me: Me }) {
-  const { L, lang } = useT();
   const tx = useTx(), say = useSay();
-  const r = s.customs.reviewed;
-  const arrived = hasArrived(s);
-  const declared = isDeclared(s);
-  const d = s.declaration;
-  const person = (id?: string) => (id ? L(me.st.people[id]?.name ?? { en: "", ar: "" }) : "");
-  const broker = L(me.st.orgs[s.broker ?? ""]?.short ?? { en: "the broker", ar: "المخلّص" });
-  const open = s.checklist.filter((i) => isOpen(i) && gateOf(i) !== "release" && !fromFiling(i)).length;
-  // what the licensed broker signed it past: what to weigh against the declaration in MicroClear
-  const past = (s.wentAhead ?? []).filter((w) => w.step === "approve").flatMap((w) => w.open);
-  // where it stands, in one line
-  const pw = packWords(me.st, s, { arrived, reviewed: !!r, open }), title = say(pw.title);
-  const rows: [string, string][] = [];
-  if (d.tempNo) rows.push([tx("Filed", "قُدّم"), `${broker}${d.filedAt ? ` · ${fmtDate(d.filedAt, lang, true)}` : ""}`]);
-  if (declared) rows.push([tx("Approved", "اعتُمد"), `${person(d.approvedBy)}${d.approvedAt ? ` · ${fmtDate(d.approvedAt, lang, true)}` : ""}`]);
-  // (prepared and approved by the same licensed broker is one act, its approval: the owner, 2 November; a colleague
-  // without the licence that sent it to be signed shows on its own line)
-  if (d.preparedAt && !(declared && d.preparedBy === d.approvedBy)) rows.push([tx("Prepared", "أُعدّ"), `${person(d.preparedBy)} · ${fmtDate(d.preparedAt, lang, true)}`]);
-  // (a review done is one line, who and when; none recorded says nothing: the officer reading this is the review)
-  if (r && (arrived || declared || d.preparedAt)) rows.push([tx("Reviewed before arrival", "رُوجع قبل الوصول"), `${person(r.by)} · ${fmtDate(r.at, lang, true)}`]);
+  // where it stands and the one thing to do, as customs reads it (customs-card.ts): the same for every file alike
+  const c = standsCard(me.st, s, me.actor);
   return (
     <Card>
-      <CardHeader title={<span className="inline-flex items-center gap-1">{title}{!declared && !arrived && <TermHelp term="preArrival" />}</span>}
-        sub={r && !arrived && !declared && !d.preparedAt ? `${person(r.by)} · ${fmtDate(r.at, lang, true)}` : undefined} />
+      <CardHeader title={<span className="inline-flex items-center gap-1">{say(c.title)}{c.before && <TermHelp term="preArrival" />}</span>}
+        sub={c.sub ? say(c.sub) : undefined} />
       <div className="space-y-3 px-5 py-4 text-[12.5px]">
-        {!r && !arrived && !declared && <button onClick={() => markReviewed(me.actor, s.id)} className={cx(btn.primary, "w-full sm:w-auto")}><CheckCheck className="size-4" />{tx("Mark reviewed before arrival", "علّموه مراجَعاً قبل الوصول")}</button>}
+        {c.canReview && <button onClick={() => markReviewed(me.actor, s.id)} className={cx(btn.primary, "w-full sm:w-auto")}><CheckCheck className="size-4" />{tx("Mark reviewed before arrival", "علّموه مراجَعاً قبل الوصول")}</button>}
         {/* (a slip: the officer who marked it takes the mark back the same day) */}
-        {r && canUndoReview(s, me.actor) && <button onClick={() => undoReview(me.actor, s.id)} className="font-medium text-muted hover:text-fg">{tx("Undo: not reviewed yet", "تراجعوا: لم يُراجَع بعد")}</button>}
-        {d.state === "not_ready" && <p className="text-muted">{say(pw.preparing)}</p>}
-        {rows.length > 0 && <dl className="divide-y divide-line rounded-xl border border-line">{rows.map(([k, v]) => <div key={k} className="flex justify-between gap-4 px-3.5 py-2"><dt className="shrink-0 text-muted">{k}</dt><dd className="min-w-0 text-end">{v}</dd></div>)}</dl>}
-        {past.length > 0 && <div>
+        {c.canUndo && <button onClick={() => undoReview(me.actor, s.id)} className="font-medium text-muted hover:text-fg">{tx("Undo: not reviewed yet", "تراجعوا: لم يُراجَع بعد")}</button>}
+        {c.preparing && <p className="text-muted">{say(c.preparing)}</p>}
+        {c.rows.length > 0 && <dl className="divide-y divide-line rounded-xl border border-line">{c.rows.map((x) => <div key={x.label.en} className="flex justify-between gap-4 px-3.5 py-2"><dt className="shrink-0 text-muted">{say(x.label)}</dt><dd className="min-w-0 text-end">{say(x.value)}</dd></div>)}</dl>}
+        {c.past.length > 0 && <div>
           <h3 className="font-medium text-fg">{tx("Approved with these still open", "اعتُمد مع بقاء ما يلي مفتوحاً")}</h3>
-          <ul className="mt-1.5 list-disc space-y-1 ps-5 text-muted">{past.map((x, i) => <li key={i}>{L(x.reason)}</li>)}</ul>
+          <ul className="mt-1.5 list-disc space-y-1 ps-5 text-muted">{c.past.map((x, i) => <li key={i}>{say(x)}</li>)}</ul>
         </div>}
-        {/* (in the MVP the file's part ends at the filing: what customs decides after it is the customs system's) */}
-        {declared && (!d.tempNo || afterFilingOn()) && <p className="text-muted">{d.tempNo
-          ? tx("Customs decides in its own system and the agencies in theirs. What they decide can be recorded here, by choice, for the importer and its broker to see.", "تقرّر الجمارك في نظامها والجهات في أنظمتها. ويمكن تسجيل ما تقرّره هنا اختيارياً، ليراه المستورد ومخلّصه.")
-          : say(pw.files)}</p>}
+        {c.after && <p className="text-muted">{say(c.after)}</p>}
         {afterFilingOn() && <AfterFiling s={s} me={me} />}
       </div>
     </Card>
@@ -168,20 +144,15 @@ function StandsCard({ s, me }: { s: Shipment; me: Me }) {
 
 /** The facts an officer weighs: how complete the file is, how much notice the post had, and who is on it. */
 function PackFacts({ s, me }: { s: Shipment; me: Me }) {
-  const { L, lang } = useT();
-  // the tests an agency still makes in Kuwait that no document on the file answers, while the agencies aren't on Sila
-  const owed = testsOwed(me.st, s);
   const tx = useTx(), say = useSay();
   const now = useNow();
-  const { done, total } = progress(s);
-  const notice = s.eta ? Math.round((new Date(s.eta).getTime() - new Date(s.customs.reachedAt ?? s.customs.sharedAt ?? s.createdAt).getTime()) / 86_400_000) : undefined;
-  const left = s.eta ? Math.round((new Date(s.eta).getTime() - now) / 86_400_000) : undefined;
+  // how complete the file is, the notice the post had, the terms, the tests still owed (customs-card.ts)
+  const f = packFactsCard(me.st, s, now), owed = f.tests;
   const rows: [string, React.ReactNode][] = [
-    hasArrived(s, now) ? [tx("Arrived", "وصلت"), fmtDate(s.eta, lang)]
-      : [tx("Arrives", "الوصول"), <>{fmtDate(s.eta, lang)}{left === undefined ? "" : ` · ${rel(s.eta, lang, now)}`}</>],
-    [tx("Documents in", "المستندات المقدّمة"), say(docsInWords(done, total))],
-    [tx("Notice given", "مدة الإشعار المسبق"), <>{notice === undefined ? tx("Arrival date not known yet", "لم يُعرف موعد الوصول بعد") : notice <= 0 ? tx("None: sent on or after arrival", "لا شيء: أُرسل عند الوصول أو بعده") : notice === 1 ? tx("1 day", "يوم واحد") : notice === 2 ? tx("2 days", "يومان") : say(noticeDaysWords(notice))}{s.customs.sharedAt ? <span className="text-faint"> · {tx("sent", "أُرسل")} {fmtDate(s.customs.sharedAt, lang)}</span> : null}</>],
-    [tx("Terms", "الشروط"), termsIn(s.incoterm, lang)],
+    [say(f.arrival.label), say(f.arrival.value)],
+    [tx("Documents in", "المستندات المقدّمة"), say(f.docsIn)],
+    [tx("Notice given", "مدة الإشعار المسبق"), <>{say(f.notice)}{f.sent ? <span className="text-faint"> · {say(f.sent)}</span> : null}</>],
+    [tx("Terms", "الشروط"), say(f.terms)],
   ];
   return (
     <Card>
@@ -192,7 +163,7 @@ function PackFacts({ s, me }: { s: Shipment; me: Me }) {
       {owed.length > 0 && (
         <div className="border-t border-line px-5 py-2.5 text-[12.5px]">
           <div className="text-muted">{tx("Further tests", "فحوص إضافية")}</div>
-          <ul className="mt-1 space-y-0.5">{owed.map((x) => <li key={x.en}>{L(x)}</li>)}</ul>
+          <ul className="mt-1 space-y-0.5">{owed.map((x) => <li key={x.en}>{say(x)}</li>)}</ul>
         </div>
       )}
       <div className="border-t border-line px-5 py-4"><Parties s={s} st={me.st} /></div>
@@ -216,36 +187,24 @@ function AccessLog({ s, me }: { s: Shipment; me: Me }) {
 
 /** Sila's signals on the file, most serious first, each with the tab that shows its evidence. Advisory. */
 function SignalsCard({ s, me, onGo }: { s: Shipment; me: Me; onGo: (t: Tab) => void }) {
-  const { L } = useT();
   const tx = useTx(), say = useSay();
-  const sig = signalsOf(me.st, s);
-  const waiting = govChecks(s).filter((c) => c.state === "pending").length;
-  // a check that only flags (not a signal): said rather than "the checks pass"
-  const noted = govChecks(s).filter((c) => c.state === "warn");
-  // where the evidence for each signal is
-  const where = (key: string): [Tab, string] | undefined =>
-    key === "check-origin" || key === "check-export" || /^(valuation|overvalue|antidumping)-/.test(key) ? ["goods", tx("See the goods", "اعرضوا البضاعة")]
-      : key.startsWith("check-") ? ["checks", tx("See the check", "اعرضوا الفحص")]
-        : key.startsWith("approval-") ? ["documents", tx("See the documents", "اعرضوا المستندات")]
-          : undefined;
+  // each signal with where its evidence is, as customs reads it (customs-card.ts)
+  const c = signalsCard(me.st, s);
   return (
     <Card>
-      <CardHeader title={<span className="inline-flex items-center gap-1">{tx("Signals", "المؤشرات")}<TermHelp term="signals" /></span>} count={sig.length}
-        action={dutyAtStake(sig) > 0 ? <span className="text-[12.5px] font-medium text-warn">{say(signalsStakeWords(dutyAtStake(sig)))}</span> : undefined} />
-      {sig.length ? (
+      <CardHeader title={<span className="inline-flex items-center gap-1">{tx("Signals", "المؤشرات")}<TermHelp term="signals" /></span>} count={c.count}
+        action={c.stake ? <span className="text-[12.5px] font-medium text-warn">{say(c.stake)}</span> : undefined} />
+      {c.rows.length ? (
         <ul className="divide-y divide-line">
-          {sig.map((x) => {
-            const w = where(x.key);
-            return (
-              <li key={x.key} className="flex items-start gap-3 px-5 py-3 text-[13px]">
-                <Badge tone={x.level === "high" ? "bad" : x.level === "medium" ? "warn" : "neutral"}>{x.level === "high" ? tx("Look closely", "يستحق التدقيق") : x.level === "medium" ? tx("Worth a check", "يستحق التحقق") : tx("Minor", "طفيف")}</Badge>
-                {/* the line, then what is behind it; the duty at stake is the card's, and a signal's own only beside others' */}
-                <span className="min-w-0 flex-1"><WithRefs text={L(x.text)} />{x.stake && sig.filter((y) => y.stake).length > 1 ? say(signalStakeWords(x.stake)) : ""}{x.more && <span className="mt-0.5 block text-[12.5px] text-muted">{L(x.more)}</span>}{w && <button onClick={() => onGo(w[0])} className="ms-1.5 inline-flex items-center gap-0.5 whitespace-nowrap text-[12.5px] font-medium text-accent-text hover:underline">{w[1]}<ChevronRight className="size-3.5 rtl:-scale-x-100" /></button>}<span className="mt-0.5 block text-[12.5px] text-faint">{L(x.why)}</span></span>
-              </li>
-            );
-          })}
+          {c.rows.map((x) => (
+            <li key={x.data.key} className="flex items-start gap-3 px-5 py-3 text-[13px]">
+              <Badge tone={x.tone}>{say(x.level)}</Badge>
+              {/* the line, then what is behind it; the duty at stake is the card's, and a signal's own only beside others' */}
+              <span className="min-w-0 flex-1"><WithRefs text={say(x.text)} />{x.stake ? say(x.stake) : ""}{x.more && <span className="mt-0.5 block text-[12.5px] text-muted">{say(x.more)}</span>}{x.go && <button onClick={() => onGo(x.go!.tab)} className="ms-1.5 inline-flex items-center gap-0.5 whitespace-nowrap text-[12.5px] font-medium text-accent-text hover:underline">{say(x.go.words)}<ChevronRight className="size-3.5 rtl:-scale-x-100" /></button>}<span className="mt-0.5 block text-[12.5px] text-faint">{say(x.why)}</span></span>
+            </li>
+          ))}
         </ul>
-      ) : <p className="px-5 py-4 text-[13px] text-muted">{say(noSignalsWords(waiting, govChecks(s).length, noted.map((c) => c.detail)))}</p>}
+      ) : <p className="px-5 py-4 text-[13px] text-muted">{say(c.none)}</p>}
     </Card>
   );
 }

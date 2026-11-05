@@ -2,32 +2,19 @@
 import { answersCall, bankCalls, creditConfirmed } from "@/lib/sila/bank";
 import { useState } from "react";
 import { fmtDate } from "@/lib/format";
-import { agentRole, docOn } from "@/lib/sila/catalog";
+import {  docOn } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
 import { releaseTargets } from "@/lib/sila/policy";
 import { releaseDocuments } from "@/lib/sila/store";
 import type { Bi } from "@/lib/i18n";
 import type { DocType, Shipment, State } from "@/lib/sila/types";
-import { CUSTOMS, currentDocs, needsDoc, releasePlan, seesDoc, usersOf } from "@/lib/sila/view";
+import {  currentDocs, needsDoc, releasePlan, seesDoc, usersOf } from "@/lib/sila/view";
 import { useT } from "../i18n-provider";
 import { btn, cx, Modal } from "../ui";
 import { useTx } from "./bits";
 
-/** A party's role on the file, as a release names it. */
-export function roleOn(st: Pick<State, "orgs">, s: Shipment, org: string): Bi {
-  if (org === CUSTOMS) return { en: "", ar: "" };
-  if (org === s.importer) return { en: "Importer", ar: "المستورد" };
-  if (org === s.broker) return { en: "Customs broker", ar: "المخلّص الجمركي" };
-  if (org === s.exporter) return { en: "Supplier", ar: "المورد" };
-  if (org === s.forwarder && org === s.agent) return s.mode === "air" ? { en: "Forwarder and agent at the airport", ar: "وكيل الشحن والوكيل في المطار" } : { en: "Forwarder and agent at the port", ar: "وكيل الشحن والوكيل الملاحي في الميناء" };
-  if (org === s.forwarder) return { en: "Forwarder", ar: "وكيل الشحن" };
-  if (org === s.agent) return agentRole(s.mode);
-  if (org === s.line) return { en: "Shipping line", ar: "الخط الملاحي" };
-  // the party the importer left the customs clearance to (only that, where it has no other part on the file)
-  if (org === s.clearance?.by) return { en: "Arranges the customs clearance", ar: "يرتّب التخليص الجمركي" };
-  if (st.orgs[org]?.kind === "agency") return { en: "Approves the goods", ar: "تعتمد البضاعة" };
-  return { en: "", ar: "" };
-}
+import { roleOn } from "@/lib/sila/parties-card";
+export { roleOn };
 
 import { partyLabel } from "@/lib/sila/plan";
 export { partyLabel };

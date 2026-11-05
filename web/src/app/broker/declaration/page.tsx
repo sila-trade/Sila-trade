@@ -1,9 +1,9 @@
 "use client";
-import { afterFilingOn, agenciesOn } from "@/lib/sila/env";
+import { afterFilingOn } from "@/lib/sila/env";
 import Link from "next/link";
 import { HOME } from "@/lib/sila/home";
 import { WcoDownload } from "@/components/sila/wco";
-import { approveBlockers, flags, prepareBlockers, refusals } from "@/lib/sila/procedure";
+import {  flags } from "@/lib/sila/procedure";
 import { GoAhead } from "@/components/sila/go-ahead";
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -11,7 +11,8 @@ import { ArrowLeft, Check, CircleCheck, CircleX, Copy, FileCheck2, FileDown, Fil
 import { btn, Card, CardHeader, cx, Empty, field, More } from "@/components/ui";
 import { HasOwnBack } from "@/components/shell";
 import { OrgLine, RouteLine, useSay, useTx } from "@/components/sila/bits";
-import { approveTitle, declarationStatusWords, deliveryOrderFirstWords, filingPackageWords, onlyLicensedWords } from "@/lib/sila/broker-words";
+import { approveTitle } from "@/lib/sila/broker-words";
+import { declarationCard } from "@/lib/sila/declaration-card";
 import { StepList } from "@/components/sila/steps";
 import { AfterFiling } from "@/components/sila/after-filing";
 import { EndingCard } from "@/components/sila/ending";
@@ -21,9 +22,8 @@ import { fmtDate, fmtFils, fmtFilsNum, fmtNum } from "@/lib/format";
 import { lineName, lineOf } from "@/lib/sila/tariff";
 import { SaveFile } from "@/components/live/file";
 import {  COUNTRY, docOn, packagesIn } from "@/lib/sila/catalog";
-import { docOf, goodsLines, isOpen, shippedInvoice } from "@/lib/sila/engine";
+import { docOf, goodsLines,  shippedInvoice } from "@/lib/sila/engine";
 import { useMe } from "@/lib/sila/me";
-import { isLicensed, teamOf } from "@/lib/sila/roles";
 import { canRecordRelease } from "@/lib/sila/policy";
 import { approveDeclaration, prepareDeclaration, recordFiled, recordRelease } from "@/lib/sila/store";
 import type { Doc, Shipment } from "@/lib/sila/types";
@@ -108,24 +108,10 @@ function Inner() {
   const hasCoo = s.checklist.some((i) => i.type === "COO");
   const who = (p?: string) => L(st.people[p ?? ""]?.name ?? { en: "", ar: "" });
   const when = (iso?: string) => (iso ? fmtDate(iso, lang, true) : "");
-  // what the procedure still has open before preparing (procedure.ts): the broker may go ahead past it, and the file
-  // records what was open
-  const toPrepare = d.state === "not_ready" ? prepareBlockers(st, s, me.actor) : [];
-  const approver = me.licensed ? undefined : teamOf(st, me.person).find(isLicensed);
-  // what holds the approval: the client's appointment for this shipment, a required document not in, a plain error a
-  // check found, a document back for correction, the arrival date the transport document brings
-  const toApprove = d.state === "draft" ? approveBlockers(st, s, me.actor) : [];
-  // (a licensed broker's signing prepares and approves in one go: what would hold the approval holds the signing, the
-  // delivery order by sea and air)
-  const ahead = d.state === "not_ready" && me.licensed && !refusals(toPrepare).length ? refusals(approveBlockers(st, { ...s, declaration: { ...d, state: "draft" } }, me.actor)) : [];
-  const held = [...refusals(toApprove), ...ahead].filter((x) => x.code !== "not_licensed");
-  // a difference a check only flags: the licensed broker sees it before signing, and may approve past it
-  const flagged = toApprove.filter((x) => x.code === "flagged" || x.code === "to_confirm" || ((x.code === "missing" || x.code === "not_released") && !held.includes(x)));
-  // by sea and air MicroClear files it against the delivery order, which the shipping agent issues after arrival
-  const noOrder = (d.state === "draft" || d.state === "not_ready") && s.mode !== "land" && s.checklist.some((i) => i.type === "DO" && isOpen(i));
-
-  // where the declaration stands, in one line: who acts next
-  const status = say(declarationStatusWords(s, { licensed: !!me.licensed, held: held.map((x) => x.code), toPrepare: toPrepare.length, approver: approver?.name })) || undefined;
+  // where the declaration stands, what holds the signing and what only flags, as this person reads it
+  // (declaration-card.ts): the same for every brokerage
+  const c = declarationCard(st, s, me.actor), { toPrepare, held } = c.data;
+  const status = say(c.status) || undefined;
 
   // the steps: approve and sign (Sila fills the sheet in: nothing to prepare; the owner, 2 November), filing in MicroClear
   // from this sheet, recorded here with MicroClear's number, and the release
@@ -140,13 +126,12 @@ function Inner() {
       now: tx("Approve and sign", "الاعتماد والتوقيع"), done: tx("Approved and signed", "اعتُمد ووُقّع"),
       hint: tx("Sila fills it in from the checked documents. A licensed broker checks it and signs.", "تملؤه صلة من المستندات المفحوصة، ويراجعه مخلّص مرخّص ويوقّع."),
       meta: d.approvedBy && <>{who(d.approvedBy)} · {when(d.approvedAt)}</>,
-      body: me.licensed
-        ? <>{refusals(toPrepare).length ? <p className="text-muted">{L(refusals(toPrepare)[0].reason)}</p>
-            : <p className="text-muted">{!toPrepare.length ? tx("Every document is in and checked. Review what you sign: the values and the documents as filed.", "اكتملت المستندات وفُحصت كلها. راجعوا ما توقّعونه: القيم والمستندات كما تُقدَّم.") : tx("What's still open is listed on this sheet: sign once it's in.", "ما لم يكتمل مذكور في هذه الورقة: وقّعوا بعد اكتماله.")}</p>}
+      body: c.licensed
+        ? <>{c.sign && <p className="text-muted">{say(c.sign.lead)}</p>}
           {/* the arrival comes with the transport document, from whoever books the carriage: until then, not approvable */}
-          {held.length > 0 && <ul className="space-y-1.5 rounded-xl bg-warn-soft px-3 py-2.5 text-[12.5px] text-fg">{held.map((x, i) => <li key={i}>{L(x.reason)}</li>)}</ul>}
-          {flagged.map((x, i) => <p key={i} className="text-[12.5px] text-warn">{L(x.reason)}</p>)}
-          {!held.length && noOrder && <p className="text-muted">{say(deliveryOrderFirstWords(s))}</p>}
+          {c.sign && c.sign.held.length > 0 && <ul className="space-y-1.5 rounded-xl bg-warn-soft px-3 py-2.5 text-[12.5px] text-fg">{c.sign.held.map((x, i) => <li key={i}>{say(x)}</li>)}</ul>}
+          {c.sign?.flagged.map((x, i) => <p key={i} className="text-[12.5px] text-warn">{say(x)}</p>)}
+          {c.sign?.orderFirst && <p className="text-muted">{say(c.sign.orderFirst)}</p>}
           <div className="grid gap-2 sm:grid-cols-2">
             <Link href={pkg} className={cx(btn.secondary, "w-full")}><FileDown className="size-4" />{tx("Review the filing package", "راجعوا ملف التقديم")}</Link>
             {/* (from the sheet as Sila filled it in: past what only flags, once confirmed; signing prepares and approves) */}
@@ -156,8 +141,8 @@ function Inner() {
           </div></>
         // (without the licence: it passes the sheet to the brokerage's licensed brokers, who are told)
         : d.state === "draft"
-          ? <p className="text-muted">{say(onlyLicensedWords(approver?.name))}</p>
-          : <><p className="text-muted">{tx("Only a licensed broker approves and signs it.", "لا يعتمده ويوقّعه إلا مخلّص مرخّص.")}</p>
+          ? <p className="text-muted">{say(c.unlicensed)}</p>
+          : <><p className="text-muted">{say(c.unlicensed)}</p>
             <GoAhead open={flags(toPrepare)} listed anyway={tx("Send it anyway", "أرسلوه على أي حال")} onGo={() => prepareDeclaration(me.actor, s.id)} className={cx(btn.primary, "w-full")}><FileCheck2 className="size-4" />{tx("Send to a licensed broker to sign", "أرسلوه إلى مخلّص مرخّص للتوقيع")}</GoAhead></>,
     },
     {
@@ -201,7 +186,7 @@ function Inner() {
   ];
 
   const checks = govChecks(s), toNote = checks.filter((c) => c.state !== "pass"), passing = checks.filter((c) => c.state === "pass");
-  const pw = filingPackageWords(s, { attached: attached.length, passed: passing.length, toNote: toNote.length });
+  const pw = c.package;
   const check = (c: (typeof checks)[number]) => <li key={c.key} className="flex items-center gap-1.5">{c.state === "pass" ? <CircleCheck className="size-3.5 shrink-0 text-ok" /> : c.state === "fail" ? <CircleX className="size-3.5 shrink-0 text-bad" /> : <ShieldAlert className="size-3.5 shrink-0 text-warn" />}<span className={c.state === "fail" ? "text-bad" : "text-fg"}>{L(c.label)}</span></li>;
   return (
     <>
@@ -231,12 +216,10 @@ function Inner() {
           {toPrepare.length > 0 && (
             <Card className="border-warn/30">
               <CardHeader title={tx("Still open", "لم يكتمل بعد")} count={toPrepare.length}
-                sub={`${refusals(toPrepare).length ? tx("Signing waits for these.", "ينتظر التوقيع ما يلي.")
-                  : me.licensed ? tx("You can approve and sign it now, or once these are in.", "يمكنكم اعتماد البيان وتوقيعه الآن أو بعد ورود ما يلي.")
-                  : tx("You can send it to a licensed broker now, or once these are in.", "يمكنكم إرساله إلى مخلّص مرخّص الآن أو بعد ورود ما يلي.")}${agenciesOn() ? ` ${tx("An agency's release comes after the declaration.", "ويأتي إفراج الجهات بعد البيان.")}` : ""}`}
+                sub={say(c.open?.sub)}
                 action={<TriangleAlert className="size-5 text-warn" />} />
               <ul className="divide-y divide-line text-[12.5px]">
-                {toPrepare.map((x, i) => <li key={i} className={cx("px-5 py-2.5", x.code === "check_fails" && "text-bad")}>{L(x.reason)}</li>)}
+                {toPrepare.map((x, i) => <li key={i} className={cx("px-5 py-2.5", x.code === "check_fails" && "text-bad")}>{say(x.reason)}</li>)}
               </ul>
             </Card>
           )}

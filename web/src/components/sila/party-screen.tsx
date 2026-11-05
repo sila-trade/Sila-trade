@@ -17,7 +17,8 @@ import { LangToggle } from "@/components/lang-toggle";
 import { Logo } from "@/components/logo";
 import { amendmentNote, correctable, FromTo, ItemBadge,  rel, TermsLine, useNow, useSay, useTx, WithRefs } from "@/components/sila/bits";
 import { eblCardWords } from "@/lib/sila/bank-words";
-import { askedItemLine, askedWords, cameInWords, claimedWords, datesNowWords, draftCheckWords, forwarderSendsLine, originalsCardWords, packagesWeight, questionByWords, releasedDocWords, requestedLine, sentFromTitle, youAskedLine, declineAskedWords, lineIssuesWords, linkClosedWords, linkHeadWords, orderAnswerWords, orderChangeWords } from "@/lib/sila/link-words";
+import { releasedCard } from "@/lib/sila/link-card";
+import { askedItemLine, askedWords, cameInWords, claimedWords, datesNowWords, draftCheckWords, forwarderSendsLine, originalsCardWords, packagesWeight, questionByWords,  requestedLine,   declineAskedWords, lineIssuesWords, linkClosedWords, linkHeadWords, orderAnswerWords, orderChangeWords } from "@/lib/sila/link-words";
 import { usuallyWords } from "@/lib/sila/item-words";
 import { submitBlockers } from "@/lib/sila/procedure";
 import { messageable, canAcceptOrder, canAnswerOrderChange, canAddInvoice, canDate, canDeclineOrder, canNameForwarder, canReleaseByTelex, canReplace, canSetCarriage, declinableAs, declinedOrder, mustRegister } from "@/lib/sila/policy";
@@ -725,60 +726,44 @@ function SentByYou({ s, me }: { s: Shipment; me: Me }) {
  * for: what is still out first.
  */
 function ReleasedToYou({ s, me }: { s: Shipment; me: Me }) {
-  const { L } = useT();
   const tx = useTx(), say = useSay();
   const [view, setView] = useState<string | null>(null);
-  // a document set presented to this bank, or through it, lists its own documents
-  const presented = new Set((me.st.bankSets ?? []).filter((x) => x.shipment === s.id && (x.to === me.org.id || x.via === me.org.id)).flatMap((x) => x.docs));
-  // an eBL this party is on has its own card (EblHeld): it isn't something the importer sent
-  const all = s.docs.map((id) => me.st.docs[id]).filter((d) => d && d.submittedBy !== me.org.id && d.issuer !== me.org.id && !presented.has(d.id) && !d.ebl);
-  // each document at its latest version released to this party: one replaced since isn't listed
-  const docs = all.filter((d) => !all.some((x) => x.supersedes === d.id)).sort((a, b) => b.at.localeCompare(a.at));
-  // who sent it here, and when
-  const sent = (d: Doc) => {
-    const r = (s.releases ?? []).filter((x) => x.to.includes(me.org.id) && x.docs.includes(d.id)).sort((a, b) => a.at.localeCompare(b.at))[0];
-    return r ? { org: r.org, at: r.at } : { org: d.submittedBy, at: d.at };
-  };
-  const asks = me.org.kind === "bank" ? s.checklist.filter((i) => i.askedBy === me.org.id && isOpen(i)) : [];
-  const senders = [...new Set([...(asks.length ? [s.importer] : []), ...docs.map((d) => sent(d).org)])].filter((o) => me.st.orgs[o]);
-  if (!senders.length) return null;
+  // the documents sent to this party, by the company that sent them (link-card.ts): the same for every company
+  const card = releasedCard(me.st, s, me.org.id);
+  if (!card) return null;
   return (
     <>
-      {senders.map((o) => {
-        const mine = docs.filter((d) => sent(d).org === o);
-        const out = o === s.importer ? asks : [];
-        return (
-          <Card key={o} className="mt-6">
-            <CardHeader title={say(sentFromTitle(me.st, o))} count={mine.length || undefined} />
-            <ul className="divide-y divide-line">
-              {/* asked of the importer and not in yet */}
-              {out.map((i) => (
-                <li key={i.key} className="px-5 py-3">
-                  <span className="block truncate text-[13px] font-medium">{L(docOn(s, i.type))}</span>
-                  <span className="block truncate text-[12px] text-muted">{say(youAskedLine(i))}</span>
+      {card.senders.map((g) => (
+        <Card key={g.data.org} className="mt-6">
+          <CardHeader title={say(g.title)} count={g.count || undefined} />
+          <ul className="divide-y divide-line">
+            {/* asked of the importer and not in yet */}
+            {g.asked.map((x) => (
+              <li key={x.data.item.key} className="px-5 py-3">
+                <span className="block truncate text-[13px] font-medium">{say(x.name)}</span>
+                <span className="block truncate text-[12px] text-muted">{say(x.line)}</span>
+              </li>
+            ))}
+            {g.docs.map((x) => {
+              const d = x.data.doc;
+              return (
+                <li key={d.id}>
+                  <button onClick={() => setView(d.id)} className="flex w-full items-center gap-3 px-5 py-3 text-start hover:bg-surface-2">
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[13px] font-medium">{say(x.name)}{d.version > 1 && <span className="text-faint"> · v{d.version}</span>}</span>
+                      <span className="block truncate text-[12px] text-muted">{d.number && <><span className="ltr font-mono">{d.number}</span> · </>}{say(x.line)}</span>
+                      {x.amendment && <span className="block text-[12px] text-muted">{say(x.amendment)}</span>}
+                      {x.returned && <span className="block text-[12px] font-medium text-warn">{say(x.returned)}</span>}
+                      {x.creditCopy && <span className="block text-[12px] text-muted">{say(x.creditCopy)}</span>}
+                    </span>
+                    <span className="text-[12.5px] font-medium text-accent-text">{tx("View", "عرض")}</span>
+                  </button>
                 </li>
-              ))}
-              {mine.map((d) => {
-                const w = releasedDocWords(me.st, s, d, o, sent(d).at);
-                return (
-                  <li key={d.id}>
-                    <button onClick={() => setView(d.id)} className="flex w-full items-center gap-3 px-5 py-3 text-start hover:bg-surface-2">
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[13px] font-medium">{L(docOn(s, d.type))}{d.version > 1 && <span className="text-faint"> · v{d.version}</span>}</span>
-                        <span className="block truncate text-[12px] text-muted">{d.number && <><span className="ltr font-mono">{d.number}</span> · </>}{say(w.line)}</span>
-                        {d.type === "LC" && amendmentNote(d) && <span className="block text-[12px] text-muted">{L(amendmentNote(d, me.org.id === s.exporter)!)}</span>}
-                        {w.returned && <span className="block text-[12px] font-medium text-warn">{say(w.returned)}</span>}
-                        {w.creditCopy && me.org.kind !== "bank" && <span className="block text-[12px] text-muted">{say(w.creditCopy)}</span>}
-                      </span>
-                      <span className="text-[12.5px] font-medium text-accent-text">{tx("View", "عرض")}</span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          </Card>
-        );
-      })}
+              );
+            })}
+          </ul>
+        </Card>
+      ))}
       <DocModal docId={view} st={me.st} me={me} onClose={() => setView(null)} />
     </>
   );

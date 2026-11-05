@@ -1,10 +1,14 @@
-import { type Bi, lowerFirst } from "../i18n";
+import { type Bi, lowerFirst, termsIn } from "../i18n";
+import { fmtDate, relDays } from "../format";
 import { deciders, decisionOf, forAgency, outcomeName, pathName, regimeOf } from "./agency";
-import { atStakeWords, claimStakeWords, customsNotesWords, dutyAtStakeWords, exportDeclWords, freeZoneWords, lineAtStakeWords, remitAskedWords } from "./customs-words";
-import { docOf, exportGaps, land, originClaim, statesOrigin } from "./engine";
+import { atStakeWords, claimStakeWords, customsNotesWords, docsInWords, dutyAtStakeWords, exportDeclWords, freeZoneWords, lineAtStakeWords, noSignalsWords, noticeDaysWords, packWords, remitAskedWords, signalsStakeWords, signalStakeWords } from "./customs-words";
+import { testsOwed } from "./conformity";
+import { afterFilingOn } from "./env";
+import { govChecks } from "./filing";
+import { docOf, exportGaps, fromFiling, gateOf, hasArrived, isDeclared, isOpen, land, originClaim, progress, statesOrigin } from "./engine";
 import { govName } from "./law";
-import { atCustoms } from "./policy";
-import { attentionOf, signalsOf, valueReview } from "./signals";
+import { type Actor, atCustoms, canUndoReview } from "./policy";
+import { attentionOf, dutyAtStake, signalsOf, valueReview } from "./signals";
 import type { Shipment, State } from "./types";
 
 // Customs' cards on a shared file (customs.tsx, customs/pack/page.tsx), each as customs reads it: whether it shows, what
@@ -99,5 +103,82 @@ export function exportCard(st: State, s: Shipment, ws?: string) {
     ask: ws === "customs" && !asked && atCustoms(s) && !g ? b(`Please send the export declaration filed in ${where.en} for these goods, with its reference.`, `يرجى إرسال بيان التصدير المقدّم في ${where.ar} لهذه البضاعة، مع مرجعه.`) : undefined,
     badge: g && check ? { tone: check.state === "pass" ? "ok" as const : "bad" as const, words: check.state === "pass" ? b("Matches the invoice", "يطابق الفاتورة") : b("Differs from the invoice", "يختلف عن الفاتورة") } : undefined,
     lines: g ? g.groups.map((x) => { const under = g.values.includes(x) || g.qty.includes(x); return { data: { x }, under, stake: under && x.stake > 0 ? lineAtStakeWords(x.stake) : undefined }; }) : [],
+  };
+}
+
+/** Where the file stands for customs and the one thing to do (customs/pack/page.tsx StandsCard): before arrival, the
+ * pre-arrival review; then the declaration as the broker's office prepared, approved and filed it, with what the
+ * licensed broker approved it past. What customs decides after the filing is decided in its own system (docs/adr/0028). */
+export function standsCard(st: State, s: Shipment, a: Actor) {
+  const r = s.customs.reviewed, arrived = hasArrived(s), declared = isDeclared(s), d = s.declaration;
+  const person = (id?: string): Bi => (id ? st.people[id]?.name ?? b("", "") : b("", ""));
+  const broker = st.orgs[s.broker ?? ""]?.short ?? b("the broker", "المخلّص");
+  const open = s.checklist.filter((i) => isOpen(i) && gateOf(i) !== "release" && !fromFiling(i)).length;
+  const pw = packWords(st, s, { arrived, reviewed: !!r, open });
+  // who and when, in one line: a name, then the day and time
+  const byOn = (who: Bi, at?: string): Bi => b(`${who.en}${at ? ` · ${fmtDate(at, "en", true)}` : ""}`, `${who.ar}${at ? ` · ${fmtDate(at, "ar", true)}` : ""}`);
+  const rows: { label: Bi; value: Bi }[] = [];
+  if (d.tempNo) rows.push({ label: b("Filed", "قُدّم"), value: byOn(broker, d.filedAt) });
+  if (declared) rows.push({ label: b("Approved", "اعتُمد"), value: byOn(person(d.approvedBy), d.approvedAt) });
+  // (prepared and approved by the same licensed broker is one act, its approval: the owner, 2 November; a colleague
+  // without the licence that sent it to be signed shows on its own line)
+  if (d.preparedAt && !(declared && d.preparedBy === d.approvedBy)) rows.push({ label: b("Prepared", "أُعدّ"), value: byOn(person(d.preparedBy), d.preparedAt) });
+  // (a review done is one line, who and when; none recorded says nothing: the officer reading this is the review)
+  if (r && (arrived || declared || d.preparedAt)) rows.push({ label: b("Reviewed before arrival", "رُوجع قبل الوصول"), value: byOn(person(r.by), r.at) });
+  return {
+    title: pw.title, before: !declared && !arrived,
+    sub: r && !arrived && !declared && !d.preparedAt ? byOn(person(r.by), r.at) : undefined,
+    canReview: !r && !arrived && !declared, canUndo: !!r && canUndoReview(s, a),
+    preparing: d.state === "not_ready" ? pw.preparing : undefined,
+    rows,
+    // what the licensed broker signed it past: what to weigh against the declaration in the customs system
+    past: (s.wentAhead ?? []).filter((w) => w.step === "approve").flatMap((w) => w.open).map((x) => x.reason),
+    // (in the MVP the file's part ends at the filing: what customs decides after it is the customs system's)
+    after: declared && (!d.tempNo || afterFilingOn()) ? (d.tempNo ? b("Customs decides in its own system and the agencies in theirs. What they decide can be recorded here, by choice, for the importer and its broker to see.", "تقرّر الجمارك في نظامها والجهات في أنظمتها. ويمكن تسجيل ما تقرّره هنا اختيارياً، ليراه المستورد ومخلّصه.") : pw.files) : undefined,
+  };
+}
+
+/** The facts an officer weighs (customs/pack/page.tsx PackFacts): how complete the file is, how much notice the post had,
+ * the terms, and the tests an agency still makes that no document answers. `now`: the moment it is read. */
+export function packFactsCard(st: State, s: Shipment, now: number) {
+  const { done, total } = progress(s);
+  const notice = s.eta ? Math.round((new Date(s.eta).getTime() - new Date(s.customs.reachedAt ?? s.customs.sharedAt ?? s.createdAt).getTime()) / 86_400_000) : undefined;
+  const arrived = hasArrived(s, now);
+  const when = s.eta ? b(fmtDate(s.eta, "en"), fmtDate(s.eta, "ar")) : b("", "");
+  return {
+    arrival: arrived ? { label: b("Arrived", "وصلت"), value: when }
+      : { label: b("Arrives", "الوصول"), value: s.eta ? b(`${when.en} · ${relDays(s.eta, "en", now)}`, `${when.ar} · ${relDays(s.eta, "ar", now)}`) : when },
+    docsIn: docsInWords(done, total),
+    notice: notice === undefined ? b("Arrival date not known yet", "لم يُعرف موعد الوصول بعد") : notice <= 0 ? b("None: sent on or after arrival", "لا شيء: أُرسل عند الوصول أو بعده")
+      : notice === 1 ? b("1 day", "يوم واحد") : notice === 2 ? b("2 days", "يومان") : noticeDaysWords(notice),
+    sent: s.customs.sharedAt ? b(`sent ${fmtDate(s.customs.sharedAt, "en")}`, `أُرسل ${fmtDate(s.customs.sharedAt, "ar")}`) : undefined,
+    terms: b(termsIn(s.incoterm, "en"), termsIn(s.incoterm, "ar")),
+    // the tests an agency still makes in Kuwait that no document on the file answers, while the agencies aren't on Sila
+    tests: testsOwed(st, s),
+  };
+}
+
+/** Sila's signals on the file for customs, most serious first, each with where its evidence is (customs/pack/page.tsx
+ * SignalsCard). Advisory. */
+export function signalsCard(st: State, s: Shipment) {
+  const sig = signalsOf(st, s), checks = govChecks(s), stake = dutyAtStake(sig);
+  const staked = sig.filter((y) => y.stake).length;
+  // where the evidence for each signal is: the tab, and the link's words
+  const where = (key: string) =>
+    key === "check-origin" || key === "check-export" || /^(valuation|overvalue|antidumping)-/.test(key) ? { tab: "goods" as const, words: b("See the goods", "اعرضوا البضاعة") }
+      : key.startsWith("check-") ? { tab: "checks" as const, words: b("See the check", "اعرضوا الفحص") }
+        : key.startsWith("approval-") ? { tab: "documents" as const, words: b("See the documents", "اعرضوا المستندات") }
+          : undefined;
+  return {
+    count: sig.length,
+    stake: stake > 0 ? signalsStakeWords(stake) : undefined,
+    rows: sig.map((x) => ({
+      data: { key: x.key }, tone: x.level === "high" ? "bad" as const : x.level === "medium" ? "warn" as const : "neutral" as const,
+      level: x.level === "high" ? b("Look closely", "يستحق التدقيق") : x.level === "medium" ? b("Worth a check", "يستحق التحقق") : b("Minor", "طفيف"),
+      // the line, then what is behind it; the duty at stake is the card's, and a signal's own only beside others'
+      text: x.text, stake: x.stake && staked > 1 ? signalStakeWords(x.stake) : undefined, more: x.more, why: x.why, go: where(x.key),
+    })),
+    // a check that only flags (not a signal): said rather than "the checks pass"
+    none: sig.length ? undefined : noSignalsWords(checks.filter((c) => c.state === "pending").length, checks.length, checks.filter((c) => c.state === "warn").map((c) => c.detail)),
   };
 }

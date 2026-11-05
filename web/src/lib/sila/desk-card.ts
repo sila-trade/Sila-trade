@@ -1,0 +1,44 @@
+import { type Bi, lowerFirst } from "../i18n";
+import { fmtDate, kwDay, relDays } from "../format";
+import { heldBack } from "./bank";
+import { docOn } from "./catalog";
+import { cmpDate, isActionable, isOverdue } from "./engine";
+import { type Actor, canAcceptOrder } from "./policy";
+import type { ChecklistItem, Shipment, State } from "./types";
+
+// A file's lines on a desk's lists (overview.tsx Arriving, DueSoon), as one reader sees them: where the goods are, and
+// the documents still owed on it with a due date, by who owes them. The lists lay them out and decide nothing; the walks
+// read the same (screen-words.ts), so the same scenario reads the same, for every company (the owner, 5 November).
+
+const b = (en: string, ar: string): Bi => ({ en, ar });
+
+/** Where the goods are: the journey step a file is at, in a word or two. `now`: the moment it is read. */
+export function whereNow(s: Shipment, now: number): Bi {
+  const transport = s.checklist.find((i) => i.type === "BL" || i.type === "AWB" || i.type === "CMR");
+  // (in, whether this party sees the document or not: the journey bar reads it the same way)
+  const shipped = transport ? !!transport.doc || (transport.state !== "to_submit" && transport.state !== "needs_correction") : !!s.etd && kwDay(s.etd) <= kwDay(now);
+  if (s.eta && kwDay(s.eta) <= kwDay(now)) return b("Arrived", "وصلت");
+  if (shipped) return s.mode === "sea" ? b("At sea", "في البحر") : s.mode === "air" ? b("In the air", "في الجو") : b("On the road", "على الطريق");
+  if (!s.etd) return b("Not booked yet", "لم تُحجز بعد");
+  return kwDay(s.etd) < kwDay(now) ? b("Due to have shipped", "كان يُفترض أن تُشحن") : b(`Ships ${fmtDate(s.etd, "en")}`, `تُشحن ${fmtDate(s.etd, "ar")}`);
+}
+
+/** The documents still owed on a file with a due date, one line per party that owes them, soonest first: who, which,
+ * and when (overdue, or how soon). `own`: only what the reader owes (a shipping line or agent). */
+export function dueOn(st: State, s: Shipment, org: string, a: Actor, now: number, own = false) {
+  // (a supplier owes nothing on an order it hasn't accepted yet: the order comes first)
+  if (s.exporter === org && canAcceptOrder(s, a)) return [];
+  const items = s.checklist.filter((i) => (!own || i.owner === org) && isActionable(i, s, now) && !heldBack(st, s, i) && !!i.dueAt).sort((x, y) => cmpDate(x.dueAt, y.dueAt));
+  const groups: { owner: string; items: ChecklistItem[] }[] = [];
+  for (const i of items) { const g = groups.find((x) => x.owner === i.owner); if (g) g.items.push(i); else groups.push({ owner: i.owner, items: [i] }); }
+  return groups.map((g) => {
+    const label = (i: ChecklistItem) => (g.items.length > 1 && !i.question ? docOn(s, i.type, "short") : i.label);
+    const late = g.items.some((i) => isOverdue(i, now));
+    return {
+      data: { owner: g.owner, items: g.items, at: g.items[0].dueAt },
+      who: g.owner === org ? b("You", "أنتم") : st.orgs[g.owner]?.short ?? b("", ""),
+      names: b(g.items.map((i, n) => (n > 0 ? lowerFirst(label(i).en) : label(i).en)).join(", "), g.items.map((i) => label(i).ar).join("، ")),
+      late, when: late ? b("overdue", "متأخر") : b(relDays(g.items[0].dueAt, "en", now), relDays(g.items[0].dueAt, "ar", now)),
+    };
+  });
+}

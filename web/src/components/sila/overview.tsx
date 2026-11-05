@@ -1,19 +1,18 @@
 "use client";
-import { lowerFirst } from "@/lib/i18n";
 import Link from "next/link";
 import { cloneElement, isValidElement, useState } from "react";
 import { ChevronRight, CircleCheck, FileUp } from "lucide-react";
-import { dateFormat, fmtDate, kwDay } from "@/lib/format";
-import { heldBack } from "@/lib/sila/bank";
-import { canAcceptOrder, onImporterSide } from "@/lib/sila/policy";
-import { docOn, POSTS } from "@/lib/sila/catalog";
-import { fileParties, isActionable, isDone, isOverdue, cmpDate } from "@/lib/sila/engine";
+import { dateFormat } from "@/lib/format";
+import {  onImporterSide } from "@/lib/sila/policy";
+import {  POSTS } from "@/lib/sila/catalog";
+import { fileParties,  isDone,  cmpDate } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
-import type { ChecklistItem, Shipment } from "@/lib/sila/types";
+import type {  Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { btn, Card, CardHeader, cx } from "../ui";
-import { MODE_ICON, PartBadge, PartiesLine, rel, StageBadge, useNow, useTx } from "./bits";
+import { MODE_ICON, PartBadge, PartiesLine, rel, StageBadge, useNow, useSay, useTx } from "./bits";
 import { planFor, type Words } from "@/lib/sila/plan";
+import { dueOn, whereNow } from "@/lib/sila/desk-card";
 import { SubmitModal } from "./submit";
 import { HOME } from "@/lib/sila/home";
 import { usePages } from "./pages";
@@ -87,21 +86,10 @@ export function NeedsYou({ me, files, lead, extra }: { me: Me; files: Shipment[]
   );
 }
 
-/** Where the goods are: the journey step a file is at, in a word or two. */
-function whereNow(s: Shipment, now: number, tx: (en: string, ar: string) => string) {
-  const transport = s.checklist.find((i) => i.type === "BL" || i.type === "AWB" || i.type === "CMR");
-  // (in, whether this party sees the document or not: the journey bar reads it the same way)
-  const shipped = transport ? !!transport.doc || (transport.state !== "to_submit" && transport.state !== "needs_correction") : !!s.etd && kwDay(s.etd) <= kwDay(now);
-  if (s.eta && kwDay(s.eta) <= kwDay(now)) return tx("Arrived", "وصلت");
-  if (shipped) return s.mode === "sea" ? tx("At sea", "في البحر") : s.mode === "air" ? tx("In the air", "في الجو") : tx("On the road", "على الطريق");
-  if (!s.etd) return tx("Not booked yet", "لم تُحجز بعد");
-  return kwDay(s.etd) < kwDay(now) ? tx("Due to have shipped", "كان يُفترض أن تُشحن") : tx(`Ships ${fmtDate(s.etd, "en")}`, `تُشحن ${fmtDate(s.etd, "ar")}`);
-}
-
 /** Every live file by arrival date: where the goods are, and who the file is waiting on. */
 export function Arriving({ me, files, title }: { me: Me; files: Shipment[]; title?: string }) {
   const { L, lang } = useT();
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const now = useNow();
   const sorted = [...files].sort((a, b) => cmpDate(a.eta, b.eta));
   const { shown, top, pager } = usePages(sorted, sorted.length);
@@ -123,7 +111,7 @@ export function Arriving({ me, files, title }: { me: Me; files: Shipment[]; titl
                   <span className="min-w-0 flex-1 basis-0">
                     <span className="block truncate text-[14px] font-semibold text-fg"><bdi>{L(s.goods)}</bdi></span>
                     <PartiesLine s={s} st={me.st} self={me.org.id} className="mt-0.5" />
-                    <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[12.5px] text-muted"><Icon className="size-3.5 shrink-0 text-faint rtl:-scale-x-100" /><span className="truncate"><span className="ltr font-mono text-[12px]">{s.id}</span> · {whereNow(s, now, tx)} · {L(POSTS[s.post].name)}</span></span>
+                    <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[12.5px] text-muted"><Icon className="size-3.5 shrink-0 text-faint rtl:-scale-x-100" /><span className="truncate"><span className="ltr font-mono text-[12px]">{s.id}</span> · {say(whereNow(s, now))} · {L(POSTS[s.post].name)}</span></span>
                     {/* a step that is yours is listed under "Needs you" above; here, who else the file waits on */}
                     {!yours(p) && <span className={cx("mt-0.5 line-clamp-2 text-[12.5px]", p.tone === "fix" ? "font-medium text-fg" : "text-muted")}>{withRef(p.title, s.id)}</span>}
                   </span>
@@ -145,36 +133,28 @@ export function Arriving({ me, files, title }: { me: Me; files: Shipment[]; titl
  * deadlines to keep an eye on, one line per file and party, so a supplier owing four documents is one line, not four. A shipping line or agent sees only its own.
  */
 export function DueSoon({ me, files, own }: { me: Me; files: Shipment[]; own?: boolean }) {
-  const { L, lang } = useT();
+  const { L } = useT();
   const tx = useTx();
   const now = useNow();
-  // (a supplier owes nothing on an order it hasn't accepted yet: the order comes first)
-  const rows: { s: Shipment; i: ChecklistItem }[] = files.filter((s) => !(s.exporter === me.org.id && canAcceptOrder(s, me.actor)))
-    .flatMap((s) => s.checklist.filter((i) => (!own || i.owner === me.org.id) && isActionable(i, s, now) && !heldBack(me.st, s, i) && !!i.dueAt).map((i) => ({ s, i })))
-    .sort((a, b) => cmpDate(a.i.dueAt, b.i.dueAt));
-  const groups: { s: Shipment; owner: string; items: ChecklistItem[] }[] = [];
-  for (const { s, i } of rows) {
-    const g = groups.find((x) => x.s.id === s.id && x.owner === i.owner);
-    if (g) g.items.push(i); else groups.push({ s, owner: i.owner, items: [i] });
-  }
+  // each file's documents owed with a due date, a line per party that owes them, soonest first (desk-card.ts)
+  const groups = files.flatMap((s) => dueOn(me.st, s, me.org.id, me.actor, now, own).map((g) => ({ s, ...g }))).sort((x, y) => cmpDate(x.data.at, y.data.at));
+  const say = useSay();
   const { shown, top, pager } = usePages(groups, groups.length);
-  const names = (s: Shipment, items: ChecklistItem[]) => items.map((i, n) => { const x = L(items.length > 1 && !i.question ? docOn(s, i.type, "short") : i.label); return lang === "en" && n > 0 ? `${lowerFirst(x)}` : x; }).join(lang === "ar" ? "، " : ", ");
   return (
     <Card>
       {/* one line per file and party, counted as shown */}
       <CardHeader title={tx("Documents due", "المستندات المستحقة")} count={groups.length || undefined} />
-      {rows.length === 0 ? <p className="px-5 py-5 text-[13.5px] text-muted">{tx("No documents due.", "لا مستندات مستحقة.")}</p> : (
+      {groups.length === 0 ? <p className="px-5 py-5 text-[13.5px] text-muted">{tx("No documents due.", "لا مستندات مستحقة.")}</p> : (
         <div ref={top}><ul className="divide-y divide-line">
-          {shown.map(({ s, owner, items }) => {
-            const late = items.some((i) => isOverdue(i, now));
+          {shown.map(({ s, data: { owner }, who, names, late, when }) => {
             return (
               <li key={s.id + owner} data-row>
                 <Link href={`${fileLink(me, s.id)}#documents`} className="block px-5 py-3 hover:bg-surface-2">
                   <span className="flex items-baseline justify-between gap-3">
-                    <span className="min-w-0 truncate text-[13px] font-medium text-fg">{owner === me.org.id ? tx("You", "أنتم") : L(me.st.orgs[owner]?.short ?? { en: "", ar: "" })}<span className="font-normal text-muted"> · {L(s.goods)}</span></span>
-                    <span className={cx("shrink-0 text-[12px]", late ? "font-medium text-warn" : "text-faint")}>{late ? tx("overdue", "متأخر") : rel(items[0].dueAt, lang)}</span>
+                    <span className="min-w-0 truncate text-[13px] font-medium text-fg">{say(who)}<span className="font-normal text-muted"> · {L(s.goods)}</span></span>
+                    <span className={cx("shrink-0 text-[12px]", late ? "font-medium text-warn" : "text-faint")}>{say(when)}</span>
                   </span>
-                  <span className="mt-0.5 block text-[12.5px] text-muted">{names(s, items)}</span>
+                  <span className="mt-0.5 block text-[12.5px] text-muted">{say(names)}</span>
                 </Link>
               </li>
             );

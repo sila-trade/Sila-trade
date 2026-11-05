@@ -1,18 +1,17 @@
 "use client";
-import { releasePlan } from "@/lib/sila/view";
 import { useState } from "react";
 import { ArrowRightLeft, BellRing, Check, ChevronDown, Eye, FilePlus, FileUp, Handshake, Plus, RotateCcw, ScanText, Send, Share2, ShieldQuestion, Wrench } from "lucide-react";
 import { fmtDate } from "@/lib/format";
 import { askedAgain, DOC } from "@/lib/sila/catalog";
-import { exemptible, goodToAdd, isActionable, isDueSoon, isOpen, isOverdue, askedRecently, ownerOf as ruleOwner, remindedToday, cmpDate, ruleNote } from "@/lib/sila/engine";
+import { exemptible, isDueSoon, isOpen, isOverdue, askedRecently, remindedToday, ruleNote } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import { addInvoice, askDocument, askOptional, chooseSender, correctDetails, dropInvoice, passOn, recordExemption, resolveReview, shareAsk, withdrawAsk } from "@/lib/sila/store";
 import { LIBRARY } from "@/lib/sila/library";
 import { countriesBy, PAPER_TYPES } from "@/lib/sila/catalog";
 import { HOME } from "@/lib/sila/home";
 import { askedOnly, suppliersOf } from "@/lib/sila/engine";
-import { askableOf, askRefusal, canAddInvoice, canAddSupplier, canAmend, canAskDocument, canChooseSender, canPassOn, canRecordExemption, onImporterSide, senderChoosable, shareTargets } from "@/lib/sila/policy";
-import {  hasAgent } from "@/lib/sila/catalog";
+import { askableOf, askRefusal, canAddInvoice, canAddSupplier, canAmend, canAskDocument, canChooseSender, canPassOn, canRecordExemption, senderChoosable, shareTargets } from "@/lib/sila/policy";
+import { hasAgent } from "@/lib/sila/catalog";
 import type { NewParty } from "@/lib/sila/actions";
 import { AgentPicker, partyOk } from "./sailing";
 import { SurrenderSign } from "./surrender";
@@ -20,14 +19,15 @@ import type { ChecklistItem, Shipment } from "@/lib/sila/types";
 import { addsFor } from "@/lib/sila/procedure";
 import { useT } from "../i18n-provider";
 import { Badge, btn, Card, cx, field, label, Modal } from "../ui";
-import { amendmentNote, correctable, ItemBadge,  notYet, OrgLine, Progress, questionTag, rel, submitOpen, submitWhy, useNow, useSay, useTx } from "./bits";
+import { amendmentNote, correctable, ItemBadge, OrgLine, Progress, questionTag, rel, submitOpen, submitWhy, useNow, useSay, useTx } from "./bits";
 import { AgencyNote } from "./agency";
 import { agenciesOn } from "@/lib/sila/env";
 import { Explain } from "./explain";
 import { docHelp } from "@/lib/sila/terms";
 import { partyLabel, roleOn } from "./release";
 import { AppointButton, appointStage } from "./appoint";
-import { askForWords, checklistHeadWords, checklistRowWords, dropInvoiceWords, exemptionLine, exemptWords, nameAgentWords, readToConfirmWords, shareTitle } from "@/lib/sila/checklist-words";
+import { brokerTurn, checklistCard } from "@/lib/sila/checklist-card";
+import { askForWords,  checklistRowWords, dropInvoiceWords, exemptionLine, exemptWords, nameAgentWords, readToConfirmWords, shareTitle } from "@/lib/sila/checklist-words";
 
 type Props = {
   s: Shipment;
@@ -58,31 +58,14 @@ export function Checklist({ s, me, onSubmit, onReturn, onRemind, onView, onOpen,
   const now = useNow();
   const [showDone, setShowDone] = useState(initial === "all");
   const rules = me.st.rules;
-  const open = s.checklist.filter(isOpen);
-  const done = s.checklist.filter((i) => !isOpen(i) && i.state !== "in_review" && !i.held);
-  // in, and with the importer until it releases them to this party (docs/adr/0014)
-  const held = s.checklist.filter((i) => i.held && !isOpen(i));
   const party = !readOnly;
-  // a field Sila read with low confidence: the company that uploaded the document confirms it
-  const uploader = (i: ChecklistItem) => (i.doc ? me.st.docs[i.doc]?.submittedBy : undefined);
-  const confirming = s.checklist.filter((i) => i.state === "in_review");
-  const toConfirm = party ? confirming.filter((i) => uploader(i) === me.org.id) : [];
-  // the delivery order waits on the eBL its holder has to surrender: that makes it the holder's turn
-  const blItem = s.checklist.find((i) => i.type === "BL" || i.type === "EBL");
-  const ebl = blItem?.doc ? me.st.docs[blItem.doc]?.ebl : undefined;
-  const surrender = party && ebl?.state === "active" && ebl.holder === me.org.id ? blItem!.doc : undefined;
-  // the broker's appointment waits on the broker: to register on Sila, or to accept what the importer signed
-  const ownerOf = (i: ChecklistItem) => (brokerTurn(me.st, s, i) ? s.awaitingBroker! : i.owner);
-  const mine = (i: ChecklistItem) => ownerOf(i) === me.org.id || (!!surrender && i.type === "DO" && i.owner === s.agent);
-  const mineNow = party ? open.filter((i) => mine(i) && isActionable(i, s, now) && !notYet(me.st, s, i, now)).sort((a, b) => Number(b.state === "needs_correction") - Number(a.state === "needs_correction") || cmpDate(a.dueAt, b.dueAt) || Number(b.type === "INV") - Number(a.type === "INV")) : [];
-  const say = useSay(), hw = checklistHeadWords(me.st, s, { in: done.length + held.length, open: open.length, toConfirm: toConfirm.length, mineNow: mineNow.length });
-  const othersNow = [...open.filter((i) => !mineNow.includes(i) && isActionable(i, s, now) && !notYet(me.st, s, i, now)), ...confirming.filter((i) => !toConfirm.includes(i))].sort((a, b) => cmpDate(a.dueAt, b.dueAt) || Number(b.type === "INV") - Number(a.type === "INV"));
-  const later = open.filter((i) => notYet(me.st, s, i, now)).sort((a, b) => cmpDate(a.dueAt, b.dueAt));
-  const owners = [...new Set(othersNow.map(ownerOf))];
+  // which documents are the reader's to do now, which wait on others, which come later: the file's checklist as this
+  // reader sees it (checklist-card.ts), the same for every company
+  const card = checklistCard(me.st, s, me.org.id, now, party);
+  const { open, done, held, toConfirm, mineNow, othersNow, later, extra, owners, surrender } = card.data, { ownerOf } = card;
+  const say = useSay(), hw = card.words;
   const canRemind = party && !!onRemind && (me.ws === "broker" || me.org.id === s.importer);
   const reminded = (org: string) => remindedToday(me.st.requests, s, org, now);
-  // documents no rule requires that would help the goods through: the importer's side may ask for them
-  const extra = party && onImporterSide(s, me.org.id) ? goodToAdd(me.st, s) : [];
   // the owner shows on a row only where no heading names it already ("Your turn", a supplier's group)
   const row = (it: ChecklistItem, isLaterRow = false, owner = false) => <Row key={it.key} it={it} s={s} me={me} rule={rules.find((r) => r.id === it.rule)} onSubmit={onSubmit} onReturn={onReturn} onView={onView} onOpen={onOpen} onBroker={onBroker} readOnly={readOnly} lang={lang} later={isLaterRow} owner={owner} surrender={it.type === "DO" && it.owner === s.agent ? surrender : undefined} />;
   const head = (title: string, hint?: React.ReactNode, end?: React.ReactNode) => (
@@ -123,7 +106,7 @@ export function Checklist({ s, me, onSubmit, onReturn, onRemind, onView, onOpen,
 
       {othersNow.length > 0 && (
         <section>
-          {head(party ? tx("Waiting on others", "بانتظار الآخرين") : tx("Still to come", "بانتظار التقديم"), party && !mineNow.length && !(me.org.id === s.importer && releasePlan(me.st, s)) ? tx("nothing for you to do", "لا شيء عليكم") : undefined)}
+          {head(party ? tx("Waiting on others", "بانتظار الآخرين") : tx("Still to come", "بانتظار التقديم"), card.nothingForYou ? tx("nothing for you to do", "لا شيء عليكم") : undefined)}
           {owners.map((o) => {
             const items = othersNow.filter((i) => ownerOf(i) === o);
             // the appointment isn't chased: the broker answers it in its requests
@@ -155,8 +138,8 @@ export function Checklist({ s, me, onSubmit, onReturn, onRemind, onView, onOpen,
       {extra.length > 0 && (
         <section>
           {head(tx("Good to add", "يُستحسن إضافته"), tx("not required", "غير مطلوب"))}
-          <ul className="divide-y divide-line">{extra.map((r) => {
-            const by = ruleOwner(r.owner, s);
+          <ul className="divide-y divide-line">{extra.map((r, k) => {
+            const ask = card.asks[k];
             return (
               <li key={r.id} className="flex flex-wrap items-start gap-3 px-5 py-3">
                 <div className="min-w-0 flex-1">
@@ -164,7 +147,7 @@ export function Checklist({ s, me, onSubmit, onReturn, onRemind, onView, onOpen,
                   <p className="mt-0.5 text-[12.5px] text-muted">{L(r.optional!)}</p>
                 </div>
                 <button onClick={() => askOptional(me.actor, s.id, r.id)} className={cx(btn.secondary, "shrink-0 px-3 py-1.5")}>
-                  {by === me.org.id ? tx("Add it to the list", "أضيفوه إلى القائمة") : say(askForWords(me.st, by))}
+                  {ask ? say(ask) : tx("Add it to the list", "أضيفوه إلى القائمة")}
                 </button>
               </li>
             );
@@ -565,4 +548,3 @@ export function NameAgent({ s, me }: { s: Shipment; me: Me }) {
 }
 
 /** The broker's appointment, waiting on the broker: to register on Sila, or to accept the appointment signed for this file. */
-export const brokerTurn = (st: Me["st"], s: Shipment, it: ChecklistItem) => it.type === "MANDATE" && isOpen(it) && ["invited", "asked"].includes(appointStage(st, s));

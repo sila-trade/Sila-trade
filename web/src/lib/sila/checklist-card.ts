@@ -1,0 +1,46 @@
+import { appointStage, askForWords, checklistHeadWords } from "./checklist-words";
+import { cmpDate, goodToAdd, isActionable, isOpen, ownerOf as ruleOwner } from "./engine";
+import { notYet } from "./item-words";
+import { onImporterSide } from "./policy";
+import type { ChecklistItem, Shipment, State } from "./types";
+import { releasePlan } from "./view";
+
+// The file's checklist (checklist.tsx Checklist), as one reader sees it: which documents are its to do now, which wait
+// on others and on whom, which come later, which are in with the importer, which are done, and what the headings say.
+// The screen lays it out and decides nothing; the walks read the same (screen-words.ts), so the same scenario reads the
+// same, for every company (the owner, 5 November). The items themselves are under `data`.
+
+/** The broker's appointment waits on the broker: to register on Sila, or to accept what the importer signed. */
+export const brokerTurn = (st: Pick<State, "orgs" | "mandates">, s: Shipment, it: ChecklistItem) => it.type === "MANDATE" && isOpen(it) && ["invited", "asked"].includes(appointStage(st, s));
+
+/** The checklist for one reader (`org`). `party`: a party working the file (not a read-only view). `now`: the day. */
+export function checklistCard(st: State, s: Shipment, org: string, now: number, party = true) {
+  const open = s.checklist.filter(isOpen);
+  const done = s.checklist.filter((i) => !isOpen(i) && i.state !== "in_review" && !i.held);
+  // in, and with the importer until it releases them to this party (docs/adr/0014)
+  const held = s.checklist.filter((i) => i.held && !isOpen(i));
+  // a field Sila read with low confidence: the company that uploaded the document confirms it
+  const uploader = (i: ChecklistItem) => (i.doc ? st.docs[i.doc]?.submittedBy : undefined);
+  const confirming = s.checklist.filter((i) => i.state === "in_review");
+  const toConfirm = party ? confirming.filter((i) => uploader(i) === org) : [];
+  // the delivery order waits on the eBL its holder has to surrender: that makes it the holder's turn
+  const blItem = s.checklist.find((i) => i.type === "BL" || i.type === "EBL");
+  const ebl = blItem?.doc ? st.docs[blItem.doc]?.ebl : undefined;
+  const surrender = party && ebl?.state === "active" && ebl.holder === org ? blItem!.doc : undefined;
+  const ownerOf = (i: ChecklistItem) => (brokerTurn(st, s, i) ? s.awaitingBroker! : i.owner);
+  const mine = (i: ChecklistItem) => ownerOf(i) === org || (!!surrender && i.type === "DO" && i.owner === s.agent);
+  const mineNow = party ? open.filter((i) => mine(i) && isActionable(i, s, now) && !notYet(st, s, i, now)).sort((x, y) => Number(y.state === "needs_correction") - Number(x.state === "needs_correction") || cmpDate(x.dueAt, y.dueAt) || Number(y.type === "INV") - Number(x.type === "INV")) : [];
+  const othersNow = [...open.filter((i) => !mineNow.includes(i) && isActionable(i, s, now) && !notYet(st, s, i, now)), ...confirming.filter((i) => !toConfirm.includes(i))].sort((x, y) => cmpDate(x.dueAt, y.dueAt) || Number(y.type === "INV") - Number(x.type === "INV"));
+  const later = open.filter((i) => notYet(st, s, i, now)).sort((x, y) => cmpDate(x.dueAt, y.dueAt));
+  // documents no rule requires that would help the goods through: the importer's side may ask for them
+  const extra = party && onImporterSide(s, org) ? goodToAdd(st, s) : [];
+  return {
+    data: { open, done, held, toConfirm, mineNow, othersNow, later, extra, owners: [...new Set(othersNow.map(ownerOf))], surrender },
+    ownerOf,
+    words: checklistHeadWords(st, s, { in: done.length + held.length, open: open.length, toConfirm: toConfirm.length, mineNow: mineNow.length }),
+    // nothing waits on the reader (the importer with goods to release has that to do, on its own card)
+    nothingForYou: party && !mineNow.length && !(org === s.importer && releasePlan(st, s)),
+    // who each document good to add is asked of: the reader adds it itself, or asks its owner for it
+    asks: extra.map((r) => { const by = ruleOwner(r.owner, s); return by === org ? undefined : askForWords(st, by); }),
+  };
+}

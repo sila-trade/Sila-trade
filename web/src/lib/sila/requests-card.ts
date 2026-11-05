@@ -1,0 +1,67 @@
+import { type Bi, termsIn } from "../i18n";
+import { agenciesOn } from "./env";
+import { appointmentAskedWords, askedBriefWords, askedLine } from "./requests-words";
+import { approvalsOf, lineName, lineOf } from "./tariff";
+import type { Asked, Mandate, State } from "./types";
+import { askedBrief } from "./view";
+
+// The broker's requests (broker/requests/page.tsx), as the brokerage reads them: the shipments its clients asked it to
+// take on, the appointments importers signed with the shipments each was signed for, and the importers that invited it
+// and sign next. The screen lays them out and decides nothing; the walks read the same (screen-words.ts), so the same
+// scenario reads the same, for every brokerage (the owner, 5 November). Records are under `data`.
+
+const b = (en: string, ar: string): Bi => ({ en, ar });
+
+/** The shipments asked of a brokerage that aren't its own yet (the real product hands them over as `asked`). */
+const askedOf = (st: State, broker: string): Asked[] => st.asked ?? st.shipments.filter((s) => s.awaitingBroker === broker && s.broker !== broker && !s.cancelled && (!!s.brokerAskedAt || !s.broker)).map((s) => askedBrief(st, s));
+/** A brokerage's requests: the appointments importers signed that it hasn't answered, each with the shipments it was
+ * signed for. */
+export function requestsOf(st: State, broker: string): { m: Mandate; files: Asked[] }[] {
+  const asked = askedOf(st, broker).filter((x) => !x.askedAt);
+  return st.mandates.filter((m) => m.broker === broker && m.state === "requested").sort((x, y) => y.from.localeCompare(x.from))
+    .map((m) => ({ m, files: asked.filter((x) => x.importer === m.importer) }));
+}
+/** The shipments the brokerage's clients asked it to take on, each for its answer, the latest first. */
+export const shipmentsAskedOf = (st: State, broker: string) => askedOf(st, broker).filter((x) => !!x.askedAt).sort((x, y) => y.askedAt!.localeCompare(x.askedAt!));
+/** The appointments a brokerage was invited to that wait for the importer's signature, before the brokerage answers them. */
+export const invitationsOf = (st: State, broker: string) =>
+  st.mandates.filter((m) => m.broker === broker && m.state === "pending" && m.invitedBy !== broker && st.orgs[m.importer]?.member).sort((x, y) => y.from.localeCompare(x.from));
+
+/** The brokerage's requests page for `broker`. */
+export function requestsCard(st: State, broker: string) {
+  const row = (x: Asked, client: boolean) => ({ data: { x }, title: b(`${x.id} · ${x.goods.en}`, `${x.id} · ${x.goods.ar}`), line: askedLine(st, x, client) });
+  return {
+    shipments: shipmentsAskedOf(st, broker).map((x) => row(x, true)),
+    appointments: requestsOf(st, broker).map(({ m, files }) => ({
+      data: { m }, sub: appointmentAskedWords(m.from),
+      files: files.map((x) => row(x, false)),
+      none: files.length ? undefined : b("No shipment yet. Their shipments reach you once you accept.", "لا شحنة بعد، وتصلكم شحناتهم عند قبولكم."),
+      consent: m.shareWithCustoms ? b("They consent to sending their files to customs before arrival.", "يوافقون على إرسال ملفاتهم إلى الجمارك قبل الوصول.") : b("Their files aren't sent to customs before arrival.", "لا تُرسل ملفاتهم إلى الجمارك قبل الوصول."),
+    })),
+    invites: invitationsOf(st, broker).map((m) => ({ data: { m }, line: b("They invited you as their customs broker and sign your appointment next. You accept or decline it here once they have.", "دعوكم مخلّصاً جمركياً لهم، ويوقّعون تفويضكم تالياً، وتقبلونه أو تعتذرون عنه هنا بعد توقيعهم.") })),
+  };
+}
+
+/** A shipment asked of the brokerage, in brief, to answer it from (broker/requests/page.tsx Brief): who and from where,
+ * the route and dates, the terms, the goods by their tariff lines and the approvals they need, the documents and who
+ * sends each, and whether customs sees the file before arrival. */
+export function briefCard(st: State, x: Asked) {
+  const w = askedBriefWords(st, x);
+  const codes = [...new Set((x.lines ?? []).map((l) => l.hs))];
+  const approvals = codes.length ? approvalsOf(codes) : undefined;
+  const name = (id: string) => st.orgs[id]?.short ?? b(id, id);
+  return {
+    title: w.title,
+    rows: ([
+      [b("Client", "العميل"), name(x.importer)],
+      [b("Supplier", "المورد"), w.supplier],
+      [b("Route", "المسار"), w.route],
+      [b("Dates", "المواعيد"), w.dates],
+      [b("Terms", "الشروط"), x.incoterm ? b(termsIn(x.incoterm, "en"), termsIn(x.incoterm, "ar")) : undefined],
+      [b("Approvals", "الموافقات"), approvals && agenciesOn() ? (approvals.length ? b(approvals.map((a) => a.en).join(" · "), approvals.map((a) => a.ar).join(" · ")) : b("None needed", "لا تحتاج إلى موافقات")) : undefined],
+      [b("Customs before arrival", "الجمارك قبل الوصول"), w.customs],
+    ] as [Bi, Bi | undefined][]).filter((r): r is [Bi, Bi] => !!r[1]?.en).map(([label, value]) => ({ label, value })),
+    goods: (x.lines ?? []).map((l) => { const kw = lineOf(l.hs); return { data: { hs: l.hs }, name: kw ? lineName(kw) : l.desc }; }),
+    docs: (x.docs ?? []).map((d) => ({ data: { owner: d.owner }, who: name(d.owner), items: b(d.items.map((i) => i.en).join(", "), d.items.map((i) => i.ar).join("، ")) })),
+  };
+}

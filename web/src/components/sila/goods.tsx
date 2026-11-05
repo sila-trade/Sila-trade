@@ -3,19 +3,18 @@ import { agenciesOn } from "@/lib/sila/env";
 import { CircleCheck, TriangleAlert } from "lucide-react";
 import {  fmtFils, fmtNum } from "@/lib/format";
 import { DOC } from "@/lib/sila/catalog";
-import { goodsLines, originClaim } from "@/lib/sila/engine";
-import { ownDuty, sheetDuty } from "@/lib/sila/filing";
+import { ownDuty } from "@/lib/sila/filing";
 import { customsValue, type ValuePart } from "@/lib/sila/value";
 import type { Me } from "@/lib/sila/me";
 import { confirmCodes } from "@/lib/sila/store";
-import { antiDumpingSaid } from "@/lib/sila/regulation/antidumping";
-import { conformityOf, dutyEstimate, dutyGap, FX_CBK, lineName, postponedSaid, ratesAsOf } from "@/lib/sila/tariff";
+import { conformityOf, dutyEstimate,  FX_CBK, lineName,  ratesAsOf } from "@/lib/sila/tariff";
 import type { Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { btn, Card, CardHeader, cx, Empty } from "../ui";
 import { useSay, useTx } from "./bits";
-import { ratesWords, claimWords, codesConfirmedWords, dutyGapWords, goodsWaitingWords, inPriceWords, shortCodeWords, specificDutyWords } from "@/lib/sila/goods-words";
+import { ratesWords,     inPriceWords } from "@/lib/sila/goods-words";
 import { useTariff } from "./tariff-codes";
+import { dutyCard } from "@/lib/sila/goods-card";
 
 /**
  * The goods as the supplier's invoice lists them, against the GCC tariff: what each code is, its duty rate here, the
@@ -71,34 +70,26 @@ export function GoodsCard({ s, me }: { s: Shipment; me: Me }) {
   const { L, lang } = useT();
   const tx = useTx(), say = useSay();
   const ready = useTariff();
-  const inv = s.checklist.find((i) => i.type === "INV" && i.doc);
-  // the goods as the declaration states them: the file's lines (of an invoice shipped in parts, the part it carries)
-  const lines = inv && me.st.docs[inv.doc!]?.lines?.length ? goodsLines(me.st, s) : [];
-  if (!lines.length) return (
+  // what it holds and says for this reader: the rules core decides (goods-card.ts dutyCard)
+  const m = dutyCard(me.st, s, me.org.id, me.ws, ready);
+  if (m.waiting) return (
     <Card>
       <CardHeader title={tx("Goods and duty", "البضاعة والرسوم")} />
-      {(() => {
-        const w = goodsWaitingWords(me.st, s);
-        return <Empty icon="documents" title={say(w.title)} sub={say(w.sub)} />;
-      })()}
+      <Empty icon="documents" title={say(m.waiting.title)} sub={say(m.waiting.sub)} />
     </Card>
   );
+  const { lines, est } = m.data;
   // the value customs charges duty on: the invoice, with the freight and insurance its terms leave out; the duty as the
   // declaration sheet estimates it (the file's exemption, the duty paid at the first point of entry)
   const v = customsValue(me.st, s);
-  const est = sheetDuty(me.st, s), said = ownDuty(me.st, s, { L, tx, lang });
-  const gap = s.declaration.duty && est.rated ? dutyGap(s.declaration.duty.amount, est.kwd) : undefined;
-  // duty-free on a GCC or Arab origin only once its certificate backs the claim (as the file's key facts say it)
-  const claim = est.kwd === 0 ? originClaim(me.st, s) : undefined;
-  const unbacked = claim && claim.state !== "pass" && claim.state !== "warn" && claim.stake > 0 ? claim.stake : 0;
-  const broker = me.ws === "broker" && s.broker === me.org.id;
+  const said = ownDuty(me.st, s, { L, tx, lang });
   return (
     <Card>
       <CardHeader title={tx("Goods and duty", "البضاعة والرسوم")} count={lines.length} sub={tx("From the supplier's invoice, against Kuwait's tariff.", "من فاتورة المورد، مقابل التعرفة الكويتية.")} />
       <ul className="divide-y divide-line">
         {est.each.map((x, i) => {
           const l = lines[i];
-          const short = l.hs.length !== 12;
+          const short = l.hs.length !== 12, r = m.rows[i];
           return (
             <li key={i} className="px-5 py-3 text-[12.5px]">
               <div className="flex items-baseline justify-between gap-3">
@@ -106,10 +97,10 @@ export function GoodsCard({ s, me }: { s: Shipment; me: Me }) {
                 <span className="shrink-0 tabular-nums text-fg">{x.gcc ? tx("0% · GCC origin", "0% · منشأ خليجي") : x.arab ? tx("0% · Arab origin", "0% · منشأ عربي") : `${x.rate}%${x.antiDumping ? ` + ${x.antiDumping.rate}%` : ""}`}</span>
               </div>
               <div className="mt-0.5 text-muted"><span className={cx("ltr font-mono text-[12px]", (short || (ready && !x.tariff)) && "text-bad")}>{l.hs}</span> · {x.tariff ? L(lineName(x.tariff)) : !ready ? tx("checking Kuwait's tariff", "جارٍ التحقق من التعرفة الكويتية") : <span className="text-bad">{tx("not a line in Kuwait's tariff", "ليس بنداً في التعرفة الكويتية")}</span>}</div>
-              {short && <div className="mt-0.5 text-bad">{say(shortCodeWords(l.hs))}</div>}
-              {x.specific && <div className="mt-0.5 text-warn">{say(specificDutyWords(x.tariff!.note ?? ""))}</div>}
-              {x.postponed && <div className="mt-0.5 text-warn">{L(postponedSaid(x.postponed, x.tariff?.rate))}</div>}
-              {x.antiDumping && <div className="mt-0.5 text-muted">{L(antiDumpingSaid(x.antiDumping))}</div>}
+              {r.short && <div className="mt-0.5 text-bad">{say(r.short)}</div>}
+              {r.specific && <div className="mt-0.5 text-warn">{say(r.specific)}</div>}
+              {r.postponed && <div className="mt-0.5 text-warn">{L(r.postponed)}</div>}
+              {r.antiDumping && <div className="mt-0.5 text-muted">{L(r.antiDumping)}</div>}
               {x.prohibited.length > 0 && <div className="mt-0.5 font-medium text-bad">{tx("Import prohibited", "الاستيراد ممنوع")} ({x.prohibited.map(L).join(tx(", ", "، "))})</div>}
               {((agenciesOn() && x.agencies.length > 0) || (x.tariff && conformityOf(x.tariff))) && <div className="mt-0.5 text-faint">{[agenciesOn() && x.agencies.length ? `${tx("Released by", "تُفرج عنه")} ${x.agencies.map(L).join(tx(", ", "، "))}` : "", x.tariff && conformityOf(x.tariff) ? L(conformityOf(x.tariff)!) : ""].filter(Boolean).join(" · ")}</div>}
             </li>
@@ -118,20 +109,20 @@ export function GoodsCard({ s, me }: { s: Shipment; me: Me }) {
       </ul>
       <div className="border-t border-line px-5 py-3.5 text-[12.5px]">
         <ValueAndDuty v={v} est={est} trader said={said} />
-        {unbacked > 0 && (claim!.state === "fail"
-          ? <p className="mt-1.5 flex items-start gap-1.5 text-bad"><TriangleAlert className="mt-0.5 size-3.5 shrink-0" />{say(claimWords(unbacked, claim!.problems))}</p>
-          : <p className="mt-1.5 text-muted">{say(claimWords(unbacked))}</p>)}
+        {m.claim && (m.claim.fails
+          ? <p className="mt-1.5 flex items-start gap-1.5 text-bad"><TriangleAlert className="mt-0.5 size-3.5 shrink-0" />{say(m.claim.words)}</p>
+          : <p className="mt-1.5 text-muted">{say(m.claim.words)}</p>)}
         {s.declaration.duty && (
           <div className="mt-2 flex items-baseline justify-between gap-3"><span className="text-muted">{tx("The customs system's figure", "رقم النظام الجمركي")}</span><span className="tabular-nums text-fg">{fmtFils(s.declaration.duty.amount, lang)}</span></div>
         )}
-        {s.declaration.duty && gap !== undefined && (
-          <p className="mt-1.5 flex items-start gap-1.5 text-warn"><TriangleAlert className="mt-0.5 size-3.5 shrink-0" />{say(dutyGapWords(gap))}</p>
+        {m.gap && (
+          <p className="mt-1.5 flex items-start gap-1.5 text-warn"><TriangleAlert className="mt-0.5 size-3.5 shrink-0" />{say(m.gap)}</p>
         )}
         <div className="mt-3">
-          {s.codes
-            ? <span className="inline-flex items-center gap-1.5 text-ok"><CircleCheck className="size-4" />{say(codesConfirmedWords(me.st, s))}</span>
-            : broker
-              ? <button disabled={lines.some((l) => l.hs.length !== 12) || (ready && est.unknown > 0) || est.each.some((x) => x.prohibited.length > 0)} onClick={() => confirmCodes(me.actor, s.id)} className={cx(btn.secondary, "w-full")}><CircleCheck className="size-4" />{tx("Confirm the codes", "أكّدوا الرموز")}</button>
+          {"confirmed" in m.codes
+            ? <span className="inline-flex items-center gap-1.5 text-ok"><CircleCheck className="size-4" />{say(m.codes.confirmed)}</span>
+            : "confirm" in m.codes
+              ? <button disabled={m.codes.blocked} onClick={() => confirmCodes(me.actor, s.id)} className={cx(btn.secondary, "w-full")}><CircleCheck className="size-4" />{tx("Confirm the codes", "أكّدوا الرموز")}</button>
               : <span className="inline-flex items-center gap-1.5 text-muted"><TriangleAlert className="size-4 text-faint" />{tx("Your broker confirms the codes before declaring.", "يؤكد مخلّصكم الرموز قبل البيان.")}</span>}
         </div>
       </div>

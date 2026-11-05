@@ -1,5 +1,5 @@
 "use client";
-import { govChecks } from "@/lib/sila/filing";
+import { checksCard } from "@/lib/sila/goods-card";
 import { atCustoms } from "@/lib/sila/policy";
 import Link from "next/link";
 import { useState } from "react";
@@ -14,7 +14,7 @@ import type { Check, CheckState, Shipment, State } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { Card, cx, Flag } from "../ui";
 import { AnswerBy, byOf, OrgLine, useSay, useTx } from "./bits";
-import { askCorrectedWords, checksCountWords, moreChecksWords } from "@/lib/sila/goods-words";
+import { askCorrectedWords } from "@/lib/sila/goods-words";
 import { DocInline } from "./doc-inline";
 import { Cites } from "./law";
 
@@ -26,27 +26,22 @@ const TONE: Record<CheckState, string> = { pass: "text-ok", warn: "text-warn", f
 export function Checks({ s: file, st, me }: { s: Shipment; st?: State; me?: Me; onView?: (docId: string) => void }) {
   const { L } = useT();
   const tx = useTx(), say = useSay();
-  // customs and the agencies don't see Sila's comparison with the credit: that is the parties' and the banks' business
-  const s = me && (me.ws === "customs" || me.ws === "agency") ? { ...file, checks: govChecks(file) } : file;
-  const fails = s.checks.filter((c) => c.state === "fail").length;
-  const warns = s.checks.filter((c) => c.state === "warn").length;
-  const waiting = s.checks.filter((c) => c.state === "pending").length;
-  const passed = s.checks.filter((c) => c.state === "pass").length;
+  // which checks this reader sees and what the card says of them: the rules core decides (goods-card.ts checksCard)
+  const m = checksCard(file, me?.ws), s = { ...file, checks: m.data.checks };
+  const { fails, warns, waiting } = m;
   // the documents a check compared open in place, under it
   const [open, setOpen] = useState<string | null>(null);
   // only what needs attention is listed (failed, to note); the checks that passed or wait for documents open on demand,
   // their count already in the line under the title
   const [showAll, setShowAll] = useState(false);
-  const RANK = { fail: 0, warn: 1, pending: 2, pass: 3 } as const;
-  const ordered = [...s.checks].sort((a, b) => RANK[a.state] - RANK[b.state]);
-  const issues = fails + warns, rest = s.checks.length - issues;
+  const ordered = m.data.checks, { issues, rest } = m;
   const shown = showAll ? ordered : ordered.slice(0, issues);
   return (
     <Card>
       <div className="border-b border-line px-5 py-3.5">
         <h2 className="text-[15px] font-semibold">{tx("Checks", "الفحوصات")}<span className="ms-2 font-normal tabular-nums text-faint">{s.checks.length}</span></h2>
         <p className={cx("mt-0.5 text-[12.5px] font-medium", fails ? "text-bad" : warns ? "text-warn" : waiting ? "text-muted" : "text-ok")}>
-          {say(checksCountWords({ fails, warns, passed, waiting }))}
+          {say(m.count)}
         </p>
       </div>
       <ul className="divide-y divide-line">
@@ -80,7 +75,7 @@ export function Checks({ s: file, st, me }: { s: Shipment; st?: State; me?: Me; 
             <button onClick={() => setShowAll(!showAll)} aria-expanded={showAll} className="flex w-full items-center gap-2 px-5 py-3 text-start text-[12.5px] font-medium text-accent-text hover:bg-surface-2">
               <ChevronDown className={cx("size-4 transition", showAll && "rotate-180")} />
               {showAll ? tx("Hide the other checks", "أخفوا الفحوصات الأخرى")
-                : say(moreChecksWords(rest, !!issues))}
+                : say(m.more)}
             </button>
           </li>
         )}
