@@ -10,7 +10,8 @@ import { useSearchParams } from "next/navigation";
 import { ArrowLeft, Check, CircleCheck, CircleX, Copy, FileCheck2, FileDown, FileUp, PenLine, ShieldAlert, TriangleAlert } from "lucide-react";
 import { btn, Card, CardHeader, cx, Empty, field, More } from "@/components/ui";
 import { HasOwnBack } from "@/components/shell";
-import { OrgLine, RouteLine, useTx } from "@/components/sila/bits";
+import { OrgLine, RouteLine, useSay, useTx } from "@/components/sila/bits";
+import { approveTitle, declarationStatusWords, deliveryOrderFirstWords, filingPackageWords, onlyLicensedWords } from "@/lib/sila/broker-words";
 import { StepList } from "@/components/sila/steps";
 import { AfterFiling } from "@/components/sila/after-filing";
 import { EndingCard } from "@/components/sila/ending";
@@ -19,7 +20,7 @@ import { SignDrawer } from "@/components/sign-drawer";
 import { fmtDate, fmtFils, fmtFilsNum, fmtNum } from "@/lib/format";
 import { lineName, lineOf } from "@/lib/sila/tariff";
 import { SaveFile } from "@/components/live/file";
-import { AGENT_NAME, COUNTRY, docOn, packagesIn } from "@/lib/sila/catalog";
+import {  COUNTRY, docOn, packagesIn } from "@/lib/sila/catalog";
 import { docOf, goodsLines, isOpen, shippedInvoice } from "@/lib/sila/engine";
 import { useMe } from "@/lib/sila/me";
 import { isLicensed, teamOf } from "@/lib/sila/roles";
@@ -67,7 +68,7 @@ function Inner() {
   useTariff();
   const me = useMe();
   const { L, lang } = useT();
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const [sign, setSign] = useState(false);
   const [filedNo, setFiledNo] = useState("");
   // MicroClear's printout, when the broker takes the number from it: read here, kept on the file as the declaration
@@ -124,14 +125,7 @@ function Inner() {
   const noOrder = (d.state === "draft" || d.state === "not_ready") && s.mode !== "land" && s.checklist.some((i) => i.type === "DO" && isOpen(i));
 
   // where the declaration stands, in one line: who acts next
-  const status = d.state === "not_ready" || d.state === "draft"
-    ? (me.licensed ? (held.some((x) => x.code === "no_delivery_order") ? tx("Approve and sign once the delivery order is in", "اعتمدوه ووقّعوه بعد ورود إذن التسليم")
-      : held.length ? tx("Not ready to sign yet", "لا يوقَّع بعد")
-      : !toPrepare.length ? tx("Ready for you to approve and sign", "جاهز لاعتمادكم وتوقيعكم") : tx(`Ready to sign once ${toPrepare.length} more ${toPrepare.length === 1 ? "is" : "are"} in`, `جاهز للتوقيع بعد اكتمال ${toPrepare.length}`))
-      : tx(`Waiting for ${L(approver?.name ?? { en: "a licensed broker", ar: "مخلّص مرخّص" })} to approve and sign`, `بانتظار اعتماد ${L(approver?.name ?? { en: "a licensed broker", ar: "مخلّص مرخّص" })} وتوقيعه`))
-    : d.state === "approved" ? tx("Approved. File it in the customs system, then record its number here", "معتمد. قدّموه في النظام الجمركي ثم سجّلوا رقمه هنا")
-    // filed: the last step says so, with the customs system's number
-    : undefined;
+  const status = say(declarationStatusWords(s, { licensed: !!me.licensed, held: held.map((x) => x.code), toPrepare: toPrepare.length, approver: approver?.name })) || undefined;
 
   // the steps: approve and sign (Sila fills the sheet in: nothing to prepare; the owner, 2 November), filing in MicroClear
   // from this sheet, recorded here with MicroClear's number, and the release
@@ -152,7 +146,7 @@ function Inner() {
           {/* the arrival comes with the transport document, from whoever books the carriage: until then, not approvable */}
           {held.length > 0 && <ul className="space-y-1.5 rounded-xl bg-warn-soft px-3 py-2.5 text-[12.5px] text-fg">{held.map((x, i) => <li key={i}>{L(x.reason)}</li>)}</ul>}
           {flagged.map((x, i) => <p key={i} className="text-[12.5px] text-warn">{L(x.reason)}</p>)}
-          {!held.length && noOrder && <p className="text-muted">{tx(`The customs system files it against the delivery order, which ${AGENT_NAME[s.mode === "air" ? "air" : "sea"].en} issues when the goods arrive: approve it once the order is in.`, `يُقدَّم في النظام الجمركي مقابل إذن التسليم الذي يصدره ${AGENT_NAME[s.mode === "air" ? "air" : "sea"].ar} عند وصول البضاعة: اعتمدوه بعد وروده.`)}</p>}
+          {!held.length && noOrder && <p className="text-muted">{say(deliveryOrderFirstWords(s))}</p>}
           <div className="grid gap-2 sm:grid-cols-2">
             <Link href={pkg} className={cx(btn.secondary, "w-full")}><FileDown className="size-4" />{tx("Review the filing package", "راجعوا ملف التقديم")}</Link>
             {/* (from the sheet as Sila filled it in: past what only flags, once confirmed; signing prepares and approves) */}
@@ -162,7 +156,7 @@ function Inner() {
           </div></>
         // (without the licence: it passes the sheet to the brokerage's licensed brokers, who are told)
         : d.state === "draft"
-          ? <p className="text-muted">{tx(`Only a licensed broker approves and signs it${approver ? `: ${L(approver.name)} has been told` : ""}.`, `لا يعتمده ويوقّعه إلا مخلّص مرخّص${approver ? `، وقد أُبلغ ${L(approver.name)}` : ""}.`)}</p>
+          ? <p className="text-muted">{say(onlyLicensedWords(approver?.name))}</p>
           : <><p className="text-muted">{tx("Only a licensed broker approves and signs it.", "لا يعتمده ويوقّعه إلا مخلّص مرخّص.")}</p>
             <GoAhead open={flags(toPrepare)} listed anyway={tx("Send it anyway", "أرسلوه على أي حال")} onGo={() => prepareDeclaration(me.actor, s.id)} className={cx(btn.primary, "w-full")}><FileCheck2 className="size-4" />{tx("Send to a licensed broker to sign", "أرسلوه إلى مخلّص مرخّص للتوقيع")}</GoAhead></>,
     },
@@ -207,6 +201,7 @@ function Inner() {
   ];
 
   const checks = govChecks(s), toNote = checks.filter((c) => c.state !== "pass"), passing = checks.filter((c) => c.state === "pass");
+  const pw = filingPackageWords(s, { attached: attached.length, passed: passing.length, toNote: toNote.length });
   const check = (c: (typeof checks)[number]) => <li key={c.key} className="flex items-center gap-1.5">{c.state === "pass" ? <CircleCheck className="size-3.5 shrink-0 text-ok" /> : c.state === "fail" ? <CircleX className="size-3.5 shrink-0 text-bad" /> : <ShieldAlert className="size-3.5 shrink-0 text-warn" />}<span className={c.state === "fail" ? "text-bad" : "text-fg"}>{L(c.label)}</span></li>;
   return (
     <>
@@ -263,24 +258,24 @@ function Inner() {
 
         <div className="space-y-6 xl:col-start-2 xl:row-start-2">
           <Card>
-            <CardHeader title={<span className="inline-flex items-center gap-1">{tx("Filing package", "ملف التقديم")}<TermHelp term="filingPackage" /></span>} sub={tx(`One PDF to attach in the customs system: the check report, the values and the ${attached.length} signed documents.`, `ملف PDF واحد يُرفق في النظام الجمركي: تقرير الفحص والقيم والمستندات الموقّعة (${attached.length}).`)} />
+            <CardHeader title={<span className="inline-flex items-center gap-1">{tx("Filing package", "ملف التقديم")}<TermHelp term="filingPackage" /></span>} sub={say(pw.sub)} />
             <div className="flex items-start gap-4 px-5 py-4">
               <div className="ltr shrink-0 font-mono text-[11px] text-muted">{reportId}</div>
               {/* what needs attention is listed; the checks that passed open on demand */}
               <div className="min-w-0 space-y-1.5 text-[12px]">
                 {toNote.length > 0 && <ul className="space-y-1.5">{toNote.map(check)}</ul>}
-                {passing.length > 0 && <More show={toNote.length ? tx(`${passing.length} passed`, `${passing.length} اجتازت`) : tx(`All ${passing.length} passed`, `اجتازت كلها (${passing.length})`)} hide={tx("Hide", "إخفاء")}><ul className="space-y-1.5">{passing.map(check)}</ul></More>}
+                {passing.length > 0 && <More show={say(pw.passed)} hide={tx("Hide", "إخفاء")}><ul className="space-y-1.5">{passing.map(check)}</ul></More>}
               </div>
             </div>
             <div className="flex flex-wrap gap-2 border-t border-line px-5 py-3"><Link href={pkg} className={btn.secondary}><FileDown className="size-4" />{tx("Open the filing package", "افتحوا ملف التقديم")}</Link><WcoDownload s={s} st={st} /></div>
             {/* MicroClear takes each document in its own place: the originals one by one, named for what they are */}
             <details id="one-by-one" className="border-t border-line">
-              <summary className="cursor-pointer px-5 py-3 text-[13px] font-medium text-accent-text">{tx(`Or attach each document on its own (${attached.length})`, `أو أرفقوا كل مستند على حدة (${attached.length})`)}</summary>
+              <summary className="cursor-pointer px-5 py-3 text-[13px] font-medium text-accent-text">{say(pw.each)}</summary>
               <ul className="divide-y divide-line border-t border-line text-[12.5px]">
                 {attached.map((x) => (
                   <li key={x.id} className="flex items-center justify-between gap-3 px-5 py-2.5">
                     <div className="min-w-0"><div className="font-medium">{L(docOn(s, x.type))}</div><div className="text-muted"><span className="ltr font-mono">{x.number}</span>{x.date && <> · {fmtDate(x.date, lang)}</>}</div></div>
-                    {LIVE && x.file?.sha256 && <SaveFile sha256={x.file.sha256} name={savedName(s, x)} label={tx(`Save ${docOn(s, x.type).en}`, `احفظوا ${docOn(s, x.type).ar}`)} />}
+                    {LIVE && x.file?.sha256 && <SaveFile sha256={x.file.sha256} name={savedName(s, x)} label={say(pw.save(x.type))} />}
                   </li>
                 ))}
               </ul>
@@ -357,7 +352,7 @@ function Inner() {
           </div>
         )}
       </Card>
-      <SignDrawer open={sign} onClose={() => setSign(false)} tone="broker" act={{ name: "approveDeclaration", subject: s.id }} title={tx(`Approve the declaration for ${s.id}`, `اعتماد البيان للملف ${s.id}`)}
+      <SignDrawer open={sign} onClose={() => setSign(false)} tone="broker" act={{ name: "approveDeclaration", subject: s.id }} title={say(approveTitle(s))}
         fields={[{ label: tx("File", "الملف"), value: s.id, mono: true }, { label: tx("Importer", "المستورد"), value: L(imp.name) }, { label: tx("Lines", "البنود"), value: String(lines.length) }, { label: tx("HS codes", "الرموز"), value: lines.map((l) => l.hs).join(", "), mono: true }, { label: tx("Invoice total", "إجمالي الفاتورة"), value: `${inv?.currency ?? ""} ${n(shipped?.total ?? 0)}` }]}
         confirmLabel={tx("Approve declaration", "اعتمدوا البيان")} onSigned={() => void (async () => { if (d.state === "not_ready") await prepareDeclaration(me.actor, s.id); await approveDeclaration(me.actor, s.id); })()} />
     </>

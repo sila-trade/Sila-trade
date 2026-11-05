@@ -1,12 +1,13 @@
 "use client";
-import { BANK_DOCS, docsWithBank, heldBack, heldForCredit, heldForProforma } from "@/lib/sila/bank";
+import { BANK_DOCS, docsWithBank } from "@/lib/sila/bank";
 import { spellOut } from "@/lib/sila/spell";
+import { laterWords } from "@/lib/sila/item-words";
 import Link from "next/link";
 import { useSyncExternalStore } from "react";
 import { CircleAlert, FileText, Plane, Ship, Truck, type LucideIcon } from "lucide-react";
-import { type Bi, type Lang, owns, tidy, lowerFirst } from "@/lib/i18n";
+import { type Bi, type Lang,  tidy, lowerFirst } from "@/lib/i18n";
 import { COUNTRY, ITEM_STATE, OVERDUE, POSTS, STAGE, agentRole, stageName } from "@/lib/sila/catalog";
-import { gateOf, hasArrived, isDeclared, isLater, isOpen, isOverdue, isReleased, kybNeed, leavesFrom, progress, stage, waitsFor } from "@/lib/sila/engine";
+import { gateOf, hasArrived, isDeclared,  isOpen, isOverdue, isReleased, kybNeed, leavesFrom, progress, stage } from "@/lib/sila/engine";
 import type { ChecklistItem, Doc, Mode, Org, Shipment, State } from "@/lib/sila/types";
 import { KYB_STATUS, kybStatus } from "@/lib/sila/kyb";
 import { awaitsVerification, partDone, papersWhy } from "@/lib/sila/policy";
@@ -44,37 +45,13 @@ export function useNow() {
 /** The same minute clock, read once: for counts worked out outside a component (menu badges). */
 export const nowMinute = () => nowCache;
 
-/**
- * When a document that can't be sent yet can be: after the report it is made from, when the goods arrive, or once they
- * are loaded. `short` for a line in a list ("once the goods are loaded"), otherwise a sentence start with the date.
- */
+/** When a document that can't be sent yet can be, in the reader's language (item-words.ts laterWords). */
 export function laterText(it: ChecklistItem, s: Shipment, st: Pick<State, "orgs" | "docs">, lang: Lang, short = false) {
-  const tx = (en: string, ar: string) => (lang === "ar" ? ar : en);
-  // not asked yet: under a credit, once it is in; paid in advance, once the seller has the money; by collection or on
-  // open account, once the deal is (the proforma)
-  if (isOpen(it) && heldBack(st, s, it)) return heldForCredit(st, s, it)
-    ? tx(`${short ? "once" : "Once"} the letter of credit is in`, "بعد ورود الاعتماد المستندي")
-    : heldForProforma(s, it) ? tx(`${short ? "once" : "Once"} the proforma invoice is in`, "بعد ورود الفاتورة المبدئية")
-    : tx(`${short ? "once" : "Once"} the payment is confirmed`, "بعد تأكيد وصول الدفعة");
-  const pre = waitsFor(it, s);
-  if (pre) {
-    // (from the supplier, when the file doesn't name it yet)
-    const who = st.orgs[pre.owner]?.short ?? { en: "the supplier", ar: "المورد" };
-    const n = pre.label[lang];
-    return tx(`${short ? "after" : "After"} ${owns(who.en)} ${lowerFirst(n)}`, `بعد ${n} من ${who.ar}`);
-  }
-  // an agency's release: given on the declaration, in the agency's own system
-  if (gateOf(it) === "release") return short ? tx("after the declaration", "بعد البيان الجمركي") : tx("After the declaration, in the agency's own system", "بعد البيان الجمركي، في نظام الجهة");
-  if (it.type === "DO") return short || !s.eta ? tx(short ? "when the goods arrive" : "When the goods arrive", "عند وصول البضاعة") : tx(`When the goods arrive, around ${fmtDate(s.eta, "en")}`, `عند وصول البضاعة، نحو ${fmtDate(s.eta, "ar")}`);
-  // the transport document: once the goods are loaded
-  return short || !s.etd ? tx(short ? "once the goods are loaded" : "Once the goods are loaded", "بعد تحميل البضاعة") : tx(`Once the goods are loaded, around ${fmtDate(s.etd, "en")}`, `بعد تحميل البضاعة، نحو ${fmtDate(s.etd, "ar")}`);
+  return laterWords(it, s, st, short)[lang];
 }
 
-/**
- * Not for now: it can't be sent yet (isLater), or it isn't asked yet, held until the credit is in or the seller confirms
- * the payment reached it. Either way it is neither due nor reminded.
- */
-export const notYet = (st: Pick<State, "orgs" | "docs">, s: Shipment, it: ChecklistItem, now: number) => isLater(it, s, now) || (isOpen(it) && heldBack(st, s, it));
+/** Not for now: it can't be sent yet, or it isn't asked yet (item-words.ts notYet). */
+export { notYet } from "@/lib/sila/item-words";
 
 export { correctable, submitOpen, submitWhy } from "@/lib/sila/plan";
 

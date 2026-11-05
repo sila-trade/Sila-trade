@@ -1,6 +1,5 @@
 "use client";
 import { OwnChecks } from "@/components/sila/kyb";
-import { partAr } from "@/lib/sila/parties";
 import { SellerBankLine } from "@/components/sila/bank-space";
 import { asksVerify, VerifyCompany } from "@/components/sila/verify-company";
 import { AddDocument } from "@/components/sila/add-document";
@@ -16,9 +15,10 @@ import { chooseSeat, currentMe, signInUrl } from "@/lib/live/session";
 import { ArrowLeft, BadgeCheck, Check, ChevronDown, CircleCheck, FilePen, FileUp, Inbox, Lock, Mail, Plus, Wrench } from "lucide-react";
 import { LangToggle } from "@/components/lang-toggle";
 import { Logo } from "@/components/logo";
-import { amendmentNote, correctable, FromTo, ItemBadge, laterText, rel, TermsLine, useNow, useSay, useTx, WithRefs } from "@/components/sila/bits";
+import { amendmentNote, correctable, FromTo, ItemBadge,  rel, TermsLine, useNow, useSay, useTx, WithRefs } from "@/components/sila/bits";
 import { eblCardWords } from "@/lib/sila/bank-words";
-import { askedItemLine, askedWords, declineAskedWords, lineIssuesWords, linkClosedWords, linkHeadWords, orderAnswerWords, orderChangeWords } from "@/lib/sila/link-words";
+import { askedItemLine, askedWords, cameInWords, claimedWords, datesNowWords, draftCheckWords, forwarderSendsLine, originalsCardWords, packagesWeight, questionByWords, releasedDocWords, requestedLine, sentFromTitle, youAskedLine, declineAskedWords, lineIssuesWords, linkClosedWords, linkHeadWords, orderAnswerWords, orderChangeWords } from "@/lib/sila/link-words";
+import { usuallyWords } from "@/lib/sila/item-words";
 import { submitBlockers } from "@/lib/sila/procedure";
 import { messageable, canAcceptOrder, canAnswerOrderChange, canAddInvoice, canDate, canDeclineOrder, canNameForwarder, canReleaseByTelex, canReplace, canSetCarriage, declinableAs, declinedOrder, mustRegister } from "@/lib/sila/policy";
 import { sendsFor } from "@/lib/sila/procedure";
@@ -28,33 +28,32 @@ import { Thread } from "@/components/sila/messages";
 import { SubmitModal } from "@/components/sila/submit";
 import { btn, Card, CardHeader, cx, Empty, field, label } from "@/components/ui";
 import { fmtDate, fmtNum, kwDay, kwDayOf } from "@/lib/format";
-import { askedAgain, billOn, COUNTRY, DOC_GROUPS, docOn, dueWords, MODE, paymentOf, sellerCarries, TRANSPORT_ITEMS } from "@/lib/sila/catalog";
+import { askedAgain,  COUNTRY, DOC_GROUPS, docOn, dueWords, MODE, paymentOf, sellerCarries, TRANSPORT_ITEMS } from "@/lib/sila/catalog";
 import { dotted, lineName, lineOf } from "@/lib/sila/tariff";
 import { useTariff } from "@/components/sila/tariff-codes";
-import { availableFrom, collectingOf, docOf, handable, handOf, hasArrived, isLater, isOpen, orderOf, ruleNote, shipped } from "@/lib/sila/engine";
+import {  collectingOf,  handable, handOf, hasArrived,  isOpen, orderOf, ruleNote, shipped } from "@/lib/sila/engine";
 import { HandOver } from "@/components/sila/hand-over";
 import { FinancingCard } from "@/components/sila/financing";
-import { govName } from "@/lib/sila/law";
 import { blPreference, sheetOn, sheetTo, type Sheet } from "@/lib/sila/guide";
 import type { Me } from "@/lib/sila/me";
 import type { ChecklistItem, Doc, Org, Shipment } from "@/lib/sila/types";
 import { onDay } from "@/components/sila/sailing";
 import { answerBl, answerOrder, answerOrderChange, askLine, claimAccount, declineRequest, nameForwarder, openAsked, openedLink, releaseByTelex, sendOriginals, setCarriage, updateDates, useSila, withdrawAsk } from "@/lib/sila/store";
 import { BlPaper } from "@/components/sila/bill";
-import { originalsFor, originalsOwed, originalsSentBy, originalsWhat } from "@/lib/sila/originals";
+import { originalsFor,  originalsSentBy } from "@/lib/sila/originals";
 import { TitlePass } from "@/components/sila/title-pass";
 import { SurrenderAnswer } from "@/components/sila/surrender";
 import { ComingToBank, PresentToBank } from "@/components/sila/bank-present";
 import { CreditTerms } from "@/components/sila/credit-request";
 import { AdvancePayment } from "@/components/sila/advance-payment";
 import { AmendmentAnswer, CollectionSteps, CollectionTerms, DeclineAmendment, DeclineCredit, GoodsAtBank, PresentedToYou } from "@/components/sila/bank-acts";
-import { refIn, creditConfirmed, creditOf, heldForAdvance, heldForProforma } from "@/lib/sila/bank";
+import {  creditConfirmed, creditOf, heldForAdvance, heldForProforma } from "@/lib/sila/bank";
 import { inSandbox } from "@/lib/sila/env";
 import { DocModal } from "@/components/sila/paper";
-import { bankKeeps, bankRole, bankSpace, CUSTOMS, seesDoc, viewFor } from "@/lib/sila/view";
+import { bankKeeps, bankRole, bankSpace,  seesDoc, viewFor } from "@/lib/sila/view";
 import { HOME, useSession } from "@/lib/auth";
 import { useT } from "@/components/i18n-provider";
-import { lowerFirst, termsIn, tidy } from "@/lib/i18n";
+import {  termsIn, tidy } from "@/lib/i18n";
 import { DocHelp } from "@/components/sila/explain";
 import { NextStep } from "@/components/sila/next-step";
 import { CreditCancel } from "@/components/sila/credit-cancel";
@@ -193,12 +192,7 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
   // still has open (procedure.ts), said beside it. The party may send it now all the same; the file records what was open
   const holds = (it: ChecklistItem) => submitBlockers(st, s, { org: org.id, person: person.id }, it).filter((x) => x.code !== "already_in");
   const refused = (it: ChecklistItem) => holds(it).find((x) => !x.flag);
-  const usually = (it: ChecklistItem) => {
-    if (isLater(it, s, now)) { const from = availableFrom(it, s); return from ? tx(`Usually from ${fmtDate(from, "en")}`, `عادةً من ${fmtDate(from, "ar")}`) : laterText(it, s, st, lang); }
-    // (what a bank asked the importer for and is still out is said once, at the top)
-    const first = holds(it).find((x) => x.flag && x.code !== "asks_open");
-    return first ? L(first.reason) : "";
-  };
+  const usually = (it: ChecklistItem) => say(usuallyWords(st, s, { org: org.id, person: person.id }, it, now));
 
   // the file's eBL passes through this party: it registers before it issues, holds or passes the eBL (policy:
   // mustRegister, decided on the whole file, which this party's own view of it doesn't show); its documents it sends now
@@ -293,8 +287,6 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
             const rule = st.rules.find((r) => r.id === it.rule);
             // a document in that customs or an agency asked for again, amended or replaced: its new row carries the status
             const correcting = (x: typeof it) => !x.question && !isOpen(x) && s.checklist.some((y) => y.question && y.type === x.type && isOpen(y));
-            // who asked, named in full: a supplier abroad doesn't know the initials
-            const askedBy = (x: typeof it) => { const o = st.orgs[s.customs.questions.find((q) => q.id === x.question)?.org ?? CUSTOMS]; return o ? govName(o) : undefined; };
             return (
               <li key={it.key} id={`item-${it.key}`} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-4">
                 <div className="min-w-0 flex-1 basis-64">
@@ -320,7 +312,7 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
                   {(it.type === "BL" || it.type === "EBL") && isOpen(it) && s.billKind === "ebl" && <div className="mt-2"><SellerBankLine s={s} me={me} /></div>}
                   {isOpen(it) && TRANSPORT_TYPES.includes(it.type) && (asksLine(it) || canNameForwarder(s, me.actor)) && <WhoSends s={s} me={me} line={asksLine(it)} forwarder={canNameForwarder(s, me.actor)} />}
                   {it.amendAsked && <div className="mt-2 flex items-start gap-2 rounded-lg bg-mark-soft px-3 py-2 text-[12.5px] text-mark"><Wrench className="mt-px size-3.5 shrink-0" /><span>{L(it.amendAsked.reason)}</span></div>}
-                  {it.reason && (it.state === "needs_correction" || (it.addedBy === "customs" && isOpen(it))) && <div className={cx("mt-2 flex items-start gap-2 rounded-lg px-3 py-2 text-[12.5px]", it.addedBy === "customs" ? "bg-mark-soft text-mark" : "bg-bad-soft text-bad")}><Wrench className="mt-px size-3.5 shrink-0" /><span>{it.question && askedBy(it) && <span className="font-medium">{tx(`Asked by the ${L(askedBy(it)!)}: `, `بطلب من ${L(askedBy(it)!)}: `)}</span>}{L(it.reason)}</span></div>}
+                  {it.reason && (it.state === "needs_correction" || (it.addedBy === "customs" && isOpen(it))) && <div className={cx("mt-2 flex items-start gap-2 rounded-lg px-3 py-2 text-[12.5px]", it.addedBy === "customs" ? "bg-mark-soft text-mark" : "bg-bad-soft text-bad")}><Wrench className="mt-px size-3.5 shrink-0" /><span>{questionByWords(st, s, it) && <span className="font-medium">{say(questionByWords(st, s, it))}</span>}{L(it.reason)}</span></div>}
                 </div>
                 {/* an amended or replacement copy asked for: its own row carries the status */}
                 {correcting(it)
@@ -346,14 +338,12 @@ export function PartyScreen({ token, seat }: { token: string; seat?: Me }) {
           })}
           {/* what the supplier handed to its forwarder: who sends it now (once in, it is under the forwarder's name below) */}
           {org.id === s.exporter && s.forwarder && sellerCarries(s.incoterm) && s.checklist.filter((i) => i.owner === s.forwarder && !i.question && (isOpen(i) || !i.doc || !seesDoc(st, s, org.id, i.doc))).map((it) => {
-            const fwd = L(st.orgs[s.forwarder!]?.short ?? { en: "", ar: "" }), d = it.doc ? st.docs[it.doc] : undefined;
+            const d = it.doc ? st.docs[it.doc] : undefined;
             return (
               <li key={it.key} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-4">
                 <div className="min-w-0 flex-1 basis-64">
                   <div className="text-[14px] font-semibold">{L(it.label)}</div>
-                  <div className="mt-0.5 text-[12px] text-muted">{d
-                    ? tx(`Sent by ${fwd} ${fmtDate(d.at, "en")}${d.number ? ` · ${d.number}` : ""}`, `أرسله ${fwd} في ${fmtDate(d.at, "ar")}${d.number ? ` · ${d.number}` : ""}`)
-                    : tx(`Asked of your forwarder, ${fwd}`, `مطلوب من وكيل الشحن ${fwd}`)}</div>
+                  <div className="mt-0.5 text-[12px] text-muted">{say(forwarderSendsLine(st, s, it))}</div>
                 </div>
                 {d && !isOpen(it) && <CircleCheck className="size-5 text-ok" />}
               </li>
@@ -553,9 +543,9 @@ function useClaim(org: Org, token: string) {
 
 /** Once claimed: where the account stands. */
 function Claimed({ org }: { org: Org }) {
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   return LIVE
-    ? <div className="flex items-start gap-3"><Mail className="size-6 shrink-0 text-sea-500" /><div><div className="text-[14px] font-semibold">{tx("Check your e-mail", "تحققوا من بريدكم")}</div><p className="mt-1 text-[12.5px] text-muted"><WithRefs text={tx(`Sila sent a link to ${org.email} to set the account's password. It works for 7 days.`, `أرسلت صلة رابطاً إلى ${org.email} لتعيين كلمة مرور الحساب، وهو صالح لمدة 7 أيام.`)} /></p></div></div>
+    ? <div className="flex items-start gap-3"><Mail className="size-6 shrink-0 text-sea-500" /><div><div className="text-[14px] font-semibold">{tx("Check your e-mail", "تحققوا من بريدكم")}</div><p className="mt-1 text-[12.5px] text-muted"><WithRefs text={say(claimedWords(org))} /></p></div></div>
     : <div className="flex items-start gap-3"><BadgeCheck className="size-6 shrink-0 text-sea-500" /><div><div className="text-[14px] font-semibold">{tx("Your Sila account is set up", "حسابكم في صلة جاهز")}</div></div></div>;
 }
 
@@ -632,21 +622,20 @@ function AccountCard({ org, token }: { org: Org; token: string }) {
  * until it opens it (openAsked). Its own work stays its step; this is what arrived for it meanwhile.
  */
 function CameIn({ s, me }: { s: Shipment; me: Me }) {
-  const { L, lang } = useT();
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const [view, setView] = useState<string | null>(null);
   const came = s.checklist.filter((i) => i.addedBy === "asked" && i.asker === me.org.id && !!i.doc && !i.opened && i.state !== "needs_correction" && !!me.st.docs[i.doc]);
   if (!came.length && !view) return null;
   return (
     <div className="mt-4 space-y-2">
       {came.map((i) => {
-        const d = me.st.docs[i.doc!], from = L(me.st.orgs[i.owner]?.short ?? { en: "", ar: "" }), what = i.type === "OTHER" ? L(i.label) : L(docOn(s, i.type));
+        const d = me.st.docs[i.doc!], w = cameInWords(me.st, s, i);
         return (
           <div key={i.key} role="status" className="flex items-center gap-3 rounded-xl border border-sea-300 bg-surface-solid px-4 py-3">
             <Inbox className="size-4 shrink-0 text-sea-600" />
             <span className="min-w-0 flex-1">
-              <span className="block text-[13.5px] font-medium text-fg">{tx(`${from} sent the ${lowerFirst(what)} you asked for`, `أرسل ${partAr(s, i.owner, me.st.orgs[i.owner]?.kind)} ${from} ${what} الذي طلبتموه`)}</span>
-              <span className="block text-[12px] text-muted">{tx(`Received ${fmtDate(d.at, "en")}`, `وصل في ${fmtDate(d.at, "ar")}`)}</span>
+              <span className="block text-[13.5px] font-medium text-fg">{say(w.title)}</span>
+              <span className="block text-[12px] text-muted">{say(w.received)}</span>
             </span>
             <button onClick={() => { setView(d.id); openAsked(me.actor, s.id, i.key); }} className={cx(btn.primary, "shrink-0 px-3 py-1.5")}>{tx("Open it", "افتحوه")}</button>
           </div>
@@ -662,8 +651,8 @@ function CameIn({ s, me }: { s: Shipment; me: Me }) {
  * is sent for one shows with the documents others sent it (view.ts seesDoc).
  */
 function RequestedByYou({ s, me }: { s: Shipment; me: Me }) {
-  const { L, lang } = useT();
-  const tx = useTx();
+  const { L } = useT();
+  const tx = useTx(), say = useSay();
   const [view, setView] = useState<string | null>(null);
   // (and once one is in, it can be shared with another company on the file: ShareAsked)
   const asks = s.checklist.filter((i) => i.addedBy === "asked" && i.asker === me.org.id && (!!i.doc || isOpen(i)));
@@ -673,15 +662,13 @@ function RequestedByYou({ s, me }: { s: Shipment; me: Me }) {
       <CardHeader title={tx("Requested by you", "طلبتموه")} count={asks.length} />
       <ul className="divide-y divide-line">
         {asks.map((i) => {
-          const from = L(me.st.orgs[i.owner]?.short ?? { en: "", ar: "" }), d = i.doc ? me.st.docs[i.doc] : undefined;
+          const d = i.doc ? me.st.docs[i.doc] : undefined;
           return (
             <li key={i.key} className="flex items-center gap-3 px-5 py-3">
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[13px] font-medium">{L(i.label)}</span>
                 {/* once it is in, the receipt: from whom and when, and the document itself (the owner, 1 November) */}
-                <span className="block truncate text-[12px] text-muted">{d
-                  ? tx(`Received from ${from} · ${fmtDate(d.at, "en")}`, `وصل من ${from} · ${fmtDate(d.at, "ar")}`)
-                  : tx(`Asked of ${from}`, `مطلوب من ${from}`)}</span>
+                <span className="block truncate text-[12px] text-muted">{say(requestedLine(me.st, i))}</span>
               </span>
               {d ? <>
                 <button onClick={() => { setView(d.id); if (!i.opened) openAsked(me.actor, s.id, i.key); }} className="shrink-0 text-[12.5px] font-medium text-accent-text">{tx("View", "عرض")}</button>
@@ -738,8 +725,8 @@ function SentByYou({ s, me }: { s: Shipment; me: Me }) {
  * for: what is still out first.
  */
 function ReleasedToYou({ s, me }: { s: Shipment; me: Me }) {
-  const { L, lang } = useT();
-  const tx = useTx();
+  const { L } = useT();
+  const tx = useTx(), say = useSay();
   const [view, setView] = useState<string | null>(null);
   // a document set presented to this bank, or through it, lists its own documents
   const presented = new Set((me.st.bankSets ?? []).filter((x) => x.shipment === s.id && (x.to === me.org.id || x.via === me.org.id)).flatMap((x) => x.docs));
@@ -755,7 +742,6 @@ function ReleasedToYou({ s, me }: { s: Shipment; me: Me }) {
   const asks = me.org.kind === "bank" ? s.checklist.filter((i) => i.askedBy === me.org.id && isOpen(i)) : [];
   const senders = [...new Set([...(asks.length ? [s.importer] : []), ...docs.map((d) => sent(d).org)])].filter((o) => me.st.orgs[o]);
   if (!senders.length) return null;
-  const name = (o: string) => L(me.st.orgs[o]?.short ?? { en: "", ar: "" });
   return (
     <>
       {senders.map((o) => {
@@ -763,30 +749,26 @@ function ReleasedToYou({ s, me }: { s: Shipment; me: Me }) {
         const out = o === s.importer ? asks : [];
         return (
           <Card key={o} className="mt-6">
-            <CardHeader title={tx(`From ${name(o)}`, `من ${name(o)}`)} count={mine.length || undefined} />
+            <CardHeader title={say(sentFromTitle(me.st, o))} count={mine.length || undefined} />
             <ul className="divide-y divide-line">
               {/* asked of the importer and not in yet */}
               {out.map((i) => (
                 <li key={i.key} className="px-5 py-3">
                   <span className="block truncate text-[13px] font-medium">{L(docOn(s, i.type))}</span>
-                  <span className="block truncate text-[12px] text-muted">{i.askedAt ? tx(`You asked ${fmtDate(i.askedAt, "en")}`, `طلبتموه ${fmtDate(i.askedAt, "ar")}`) : tx("You asked for it", "طلبتموه")}</span>
+                  <span className="block truncate text-[12px] text-muted">{say(youAskedLine(i))}</span>
                 </li>
               ))}
               {mine.map((d) => {
-                const at = sent(d).at;
-                // issued by another company than the one that sent it here (a supplier's pro-forma the importer sent on)
-                const by = d.issuer && d.issuer !== o && me.st.orgs[d.issuer] ? name(d.issuer) : undefined;
+                const w = releasedDocWords(me.st, s, d, o, sent(d).at);
                 return (
                   <li key={d.id}>
                     <button onClick={() => setView(d.id)} className="flex w-full items-center gap-3 px-5 py-3 text-start hover:bg-surface-2">
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-[13px] font-medium">{L(docOn(s, d.type))}{d.version > 1 && <span className="text-faint"> · v{d.version}</span>}</span>
-                        <span className="block truncate text-[12px] text-muted">{d.number && <><span className="ltr font-mono">{d.number}</span> · </>}{by ? tx(`issued by ${by} · `, `أصدرها ${partAr(s, d.issuer, me.st.orgs[d.issuer ?? ""]?.kind)} ${by} · `) : ""}{fmtDate(at, lang)}</span>
+                        <span className="block truncate text-[12px] text-muted">{d.number && <><span className="ltr font-mono">{d.number}</span> · </>}{say(w.line)}</span>
                         {d.type === "LC" && amendmentNote(d) && <span className="block text-[12px] text-muted">{L(amendmentNote(d, me.org.id === s.exporter)!)}</span>}
-                        {/* sent back to its sender for correction: this copy is the one being put right */}
-                        {s.checklist.some((i) => i.doc === d.id && i.state === "needs_correction") && <span className="block text-[12px] font-medium text-warn">{tx(`Returned to ${name(d.submittedBy)} for correction`, `أُعيد إلى ${name(d.submittedBy)} للتصحيح`)}</span>}
-                        {/* the credit, to its beneficiary: a copy for reference; the operative one is what its own bank advised (UCP 600, Art. 9) */}
-                        {d.type === "LC" && me.org.kind !== "bank" && <span className="block text-[12px] text-muted">{tx(`Copy from ${L(me.st.orgs[d.submittedBy]?.short ?? { en: "the issuing bank", ar: "البنك المصدر" })} for reference. The credit your bank advised is the operative one.`, `نسخة من ${L(me.st.orgs[d.submittedBy]?.short ?? { en: "", ar: "البنك المصدر" })} للاطلاع، والاعتماد الذي أبلغكم به بنككم هو المعتمد.`)}</span>}
+                        {w.returned && <span className="block text-[12px] font-medium text-warn">{say(w.returned)}</span>}
+                        {w.creditCopy && me.org.kind !== "bank" && <span className="block text-[12px] text-muted">{say(w.creditCopy)}</span>}
                       </span>
                       <span className="text-[12.5px] font-medium text-accent-text">{tx("View", "عرض")}</span>
                     </button>
@@ -814,17 +796,13 @@ function DatesUpdate({ s, me, ship, arrive }: { s: Shipment; me: Me; ship: boole
   const changed = etd !== kwDayOf(s.etd) || eta !== kwDayOf(s.eta);
   const title = !s.etd && !s.eta ? tx("When does it ship and arrive?", "متى تُشحن وتصل؟") : ship && arrive ? tx("The dates changed?", "تغيّرت المواعيد؟") : ship ? tx("The ship date changed?", "تغيّر موعد الشحن؟") : tx("The arrival date changed?", "تغيّر موعد الوصول؟");
   // the dates the file has, as they stand (none said while none is known): a day passed reads as done, as the header says it
-  const today = kwDay(useNow());
-  const past = (iso: string) => kwDay(iso) <= today;
-  const en = [ship && s.etd ? `${past(s.etd) ? "shipped" : "ships"} ${fmtDate(s.etd, "en")}` : "", arrive && s.eta ? `${past(s.eta) ? "arrived" : "arrives"} ${fmtDate(s.eta, "en")}` : ""].filter(Boolean).join(", ");
-  const ar = [ship && s.etd ? `الشحن ${fmtDate(s.etd, "ar")}` : "", arrive && s.eta ? `الوصول ${fmtDate(s.eta, "ar")}` : ""].filter(Boolean).join("، ");
-  const now = en ? tx(`${en.charAt(0).toUpperCase()}${en.slice(1)}.`, `${ar}.`) : "";
+  const today = kwDay(useNow()), say = useSay();
   return (
     <div>
       <div className="flex flex-wrap items-end gap-3">
         <div className="min-w-0 flex-1 basis-60">
           <h2 className="text-[13.5px] font-semibold">{title}</h2>
-          <p className="mt-0.5 text-[12.5px] text-muted">{saved ? tx(`Saved. ${now}`, `حُفظ. ${now}`) : now}</p>
+          <p className="mt-0.5 text-[12.5px] text-muted">{say(datesNowWords(s, { ship, arrive, today, saved }))}</p>
         </div>
         {ship && <div className="w-44"><label className="mb-1 block text-[12px] text-muted" htmlFor="d-ship">{tx("Ships", "الشحن")}</label><input id="d-ship" type="date" value={etd} onChange={(e) => { setEtd(e.target.value); setSaved(false); }} className={field} aria-label={tx("New ship date", "موعد الشحن الجديد")} /></div>}
         {arrive && <div className="w-44"><label className="mb-1 block text-[12px] text-muted" htmlFor="d-arrive">{tx("Arrives", "الوصول")}</label><input id="d-arrive" type="date" min={etd} value={eta} onChange={(e) => { setEta(e.target.value); setSaved(false); }} className={field} aria-label={tx("New arrival date", "موعد الوصول الجديد")} /></div>}
@@ -842,8 +820,7 @@ function DatesUpdate({ s, me, ship, arrive }: { s: Shipment; me: Me; ship: boole
 /** The originals on paper (a paper bill's full set, the certificates an agency takes as originals): sent by courier
  * with its tracking number, or with the truck; through the banks, presenting them sends them. */
 function OriginalsCard({ s, me }: { s: Shipment; me: Me }) {
-  const tx = useTx();
-  const { L } = useT();
+  const tx = useTx(), say = useSay();
   const st = useSila();
   const [courier, setCourier] = useState("");
   const [ref, setRef] = useState("");
@@ -851,13 +828,13 @@ function OriginalsCard({ s, me }: { s: Shipment; me: Me }) {
   const [telex, setTelex] = useState(false);
   const owed = originalsFor(st, s, me.org.id);
   if (!owed || owed.from !== me.org.id || owed.how === "bank") return null;
-  const what = originalsWhat(s, owed), sent = originalsSentBy(s, me.org.id), to = L(st.orgs[owed.to]?.short ?? { en: "", ar: "" });
+  const w = originalsCardWords(st, s, me.org.id)!, sent = originalsSentBy(s, me.org.id);
   return (
     <Card id="originals" className="mt-6 px-5 py-4">
       {/* (unsent, the step above asks for them: here, the originals themselves and how they go) */}
-      <h2 className="text-[13.5px] font-semibold">{tx(`The originals for ${to}`, `الأصول إلى ${to}`)}</h2>
-      {sent ? <p className="mt-0.5 text-[12.5px] text-muted">{tx(`Sent${sent.courier ? ` by ${sent.courier}` : ""}${sent.ref ? `${refIn(sent.ref)}` : ""} on ${fmtDate(sent.at, "en")}.`, `أُرسلت${sent.courier ? ` عبر ${sent.courier}` : ""}${sent.ref ? `${refIn(sent.ref)}` : ""} في ${fmtDate(sent.at, "ar")}.`)}</p> : <>
-        <p className="mt-0.5 text-[12.5px] text-muted">{tx(`${what.en.charAt(0).toUpperCase()}${what.en.slice(1)}${owed.how === "truck" ? ", with the truck." : ", by courier."}`, `${what.ar}${owed.how === "truck" ? "، مع الشاحنة." : "، بالبريد السريع."}`)}</p>
+      <h2 className="text-[13.5px] font-semibold">{say(w.title)}</h2>
+      {sent ? <p className="mt-0.5 text-[12.5px] text-muted">{say(w.sent)}</p> : <>
+        <p className="mt-0.5 text-[12.5px] text-muted">{say(w.how)}</p>
         <div className="mt-3 flex flex-wrap items-end gap-3">
           {owed.how === "courier" && <div className="w-48"><label htmlFor="orig-courier" className={label}>{tx("Courier", "شركة البريد")}</label><input id="orig-courier" value={courier} onChange={(e) => setCourier(e.target.value)} maxLength={80} className={field} /></div>}
           <div className="w-48"><label htmlFor="orig-ref" className={label}>{owed.how === "courier" ? tx("Tracking number", "رقم التتبع") : tx("Truck or consignment note (optional)", "الشاحنة أو إشعار الشحن (اختياري)")}</label><input id="orig-ref" value={ref} onChange={(e) => setRef(e.target.value)} maxLength={80} className={field} /></div>
@@ -931,22 +908,14 @@ function BlAction({ s, href }: { s: Shipment; href: string }) {
 
 /** The shipper checks the draft eBL: approve it, or ask for a change. */
 function DraftCheck({ s, me }: { s: Shipment; me: Me }) {
-  const { L } = useT();
   const tx = useTx();
   const [change, setChange] = useState(false);
   const [note, setNote] = useState("");
-  const issuer = L(me.st.orgs[s.bl!.issuer]?.short ?? { en: "", ar: "" });
-  // the draft's packages and gross weight against what the shipper's own packing list and invoice state, where they differ
-  const bill = { packages: s.bl!.goods.reduce((n, g) => n + (g.packages || 0), 0), grossKg: s.bl!.goods.reduce((n, g) => n + (g.grossKg || 0), 0) };
-  const own = (["PL", "INV"] as const).map((t) => docOf(me.st, s, t)).filter((d): d is NonNullable<typeof d> => !!d && (d.addedFor ?? d.submittedBy) === me.org.id);
-  const sum = (d: (typeof own)[number], k: "packages" | "grossKg") => d[k] || (d.lines ?? []).reduce((n, l) => n + (l[k] || 0), 0);
-  const differs = own.flatMap((d) => (["packages", "grossKg"] as const).filter((k) => sum(d, k) > 0 && bill[k] > 0 && Math.abs(sum(d, k) - bill[k]) > (k === "grossKg" ? 0.5 : 0))
-    .map((k) => tx(`Your ${lowerFirst(docOn(s, d.type, "short").en)} ${d.number} states ${sum(d, k).toLocaleString("en-GB")} ${k === "packages" ? "packages" : "kg gross"}. The draft states ${bill[k].toLocaleString("en-GB")}.`,
-      `${docOn(s, d.type, "short").ar} ${d.number} لديكم يذكر ${sum(d, k).toLocaleString("en-GB")} ${k === "packages" ? "طرداً" : "كغ إجمالي"}، والمسودة تذكر ${bill[k].toLocaleString("en-GB")}.`)));
+  const w = draftCheckWords(me.st, s, me.org.id)!, say = useSay();
   return (
     <Card id="draft" className="mt-6 border-sea-300">
-      <CardHeader title={tx(`Check the draft ${billOn(s).en}`, `راجعوا مسودة ${billOn(s).ar}`)} sub={tidy(tx(`From ${issuer}. Check the names, the goods, the weights and the marks before it's issued.`, `من ${issuer}. راجعوا الأسماء والبضاعة والأوزان والعلامات قبل إصدارها.`))} />
-      {differs.length > 0 && <ul className="space-y-1 border-b border-line bg-warn-soft px-5 py-3 text-[12.5px] text-warn">{differs.map((x) => <li key={x}>{x}</li>)}</ul>}
+      <CardHeader title={say(w.title)} sub={tidy(say(w.sub))} />
+      {w.differs.length > 0 && <ul className="space-y-1 border-b border-line bg-warn-soft px-5 py-3 text-[12.5px] text-warn">{w.differs.map((x) => <li key={x.en}>{say(x)}</li>)}</ul>}
       <div className="px-5 py-4"><BlPaper f={s.bl!} st={me.st} /></div>
       <div className="space-y-2 border-t border-line px-5 py-4">
         {change ? <>
@@ -1069,7 +1038,7 @@ function EblHeld({ s, me }: { s: Shipment; me: Me }) {
             [tx("eBL", "سند الشحن"), doc.number, true],
             [tx("Vessel and voyage", "السفينة والرحلة"), [doc.vessel, doc.voyage].filter(Boolean).join(" · "), true],
             [tx("Containers", "الحاويات"), doc.container ?? "", true],
-            [tx("Packages · gross weight", "الطرود · الوزن القائم"), [doc.packages !== undefined ? tx(`${doc.packages} packages`, `${doc.packages} طرد`) : "", doc.grossKg !== undefined ? tx(`${doc.grossKg.toLocaleString("en-GB")} kg`, `${doc.grossKg.toLocaleString("en-GB")} كغ`) : ""].filter(Boolean).join(" · "), false],
+            [tx("Packages · gross weight", "الطرود · الوزن القائم"), say(packagesWeight(doc)), false],
             [tx("Consignee", "المرسل إليه"), doc.consignee ? L(me.st.orgs[doc.consignee]?.name ?? { en: doc.consignee, ar: doc.consignee }) : "", false],
             [tx("Deliver to", "التسليم إلى"), name(s.importer), false],
           ] as [string, string, boolean][]).filter(([, v]) => !!v).map(([k, v, mono]) => (

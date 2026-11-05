@@ -3,7 +3,8 @@ import Link from "next/link";
 import { useState } from "react";
 import { ChevronRight, UserPlus } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
-import { OrgLine, rel, useNow, useTx } from "@/components/sila/bits";
+import { OrgLine,  useNow, useSay, useTx } from "@/components/sila/bits";
+import { appointmentAskWords, askedFilesWords, clearAskWords, clientCardWords, inviteSentWords, oweLabel, unreadLabel } from "@/lib/sila/requests-words";
 import { brokerFiles } from "@/components/sila/broker";
 import { type Client, clientsOf } from "@/components/sila/client";
 import { Arriving, DueSoon, NeedsYou } from "@/components/sila/overview";
@@ -15,7 +16,6 @@ import { found, SearchBox } from "@/components/sila/search";
 import { inviteClient } from "@/lib/sila/store";
 import { requestsOf, shipmentsAskedOf } from "@/components/sila/appoint";
 import { InvitationLink } from "@/components/sila/share-link";
-import { arDocs, arN, arOpenFiles } from "@/lib/i18n";
 import { heldBack } from "@/lib/sila/bank";
 
 /**
@@ -25,7 +25,7 @@ import { heldBack } from "@/lib/sila/bank";
 export default function Desk() {
   const me = useMe();
   const { L } = useT();
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const now = useNow();
   const [inviting, setInviting] = useState(false);
   // on a phone the three lists take turns; on a wide screen they sit side by side
@@ -42,7 +42,7 @@ export default function Desk() {
   const dueCount = live.flatMap((s) => s.checklist.filter((i) => isActionable(i, s, now) && !heldBack(me.st, s, i) && !!i.dueAt)).length;
   const summary: [number, string, string][] = [
     [count("problems"), tx("to fix", "للتصحيح"), "text-bad"],
-    [myItems, tx(`document${myItems === 1 ? "" : "s"} you owe`, myItems === 1 ? "مستند عليكم" : "مستندات عليكم"), "text-warn"],
+    [myItems, say(oweLabel(myItems)), "text-warn"],
     [count("ready"), tx("ready to declare", "جاهز للبيان"), "text-ok"],
     [count("collecting"), tx("collecting", "قيد جمع المستندات"), "text-fg"],
     [count("declared"), tx("declared", "قيد التخليص"), "text-fg"],
@@ -63,15 +63,15 @@ export default function Desk() {
           <NeedsYou me={me} files={live} lead={requestsOf(me.st, me.org.id).map(({ m, files }) => (
             <li key={m.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3.5">
               <Link href="/broker/requests/" className="group min-w-0 flex-1 basis-60">
-                <span className="block text-[14px] font-semibold text-fg group-hover:underline">{tx(`${L(me.st.orgs[m.importer]?.short ?? { en: "", ar: "" })} asks you to be its customs broker`, `يطلب المستورد ${L(me.st.orgs[m.importer]?.short ?? { en: "", ar: "" })} أن تكونوا مخلّصه الجمركي`)}</span>
-                <span className="mt-0.5 block text-[12.5px] text-muted">{files.length === 1 ? tx(`Shipment ${files[0].id}`, `الشحنة ${files[0].id}`) : files.length ? tx(`${files.length} shipments`, `${arN(files.length, ["شحنة واحدة", "شحنتان", "شحنات", "شحنة"])}`) : tx("No shipment yet", "لا شحنة بعد")}</span>
+                <span className="block text-[14px] font-semibold text-fg group-hover:underline">{say(appointmentAskWords(me.st, m.importer))}</span>
+                <span className="mt-0.5 block text-[12.5px] text-muted">{say(askedFilesWords(files))}</span>
               </Link>
               <Link href="/broker/requests/" className={cx(btn.primary, "px-3 py-1.5")}>{tx("Answer", "أجيبوا")}<ChevronRight className="size-4 rtl:-scale-x-100" /></Link>
             </li>
           )).concat(shipmentsAskedOf(me.st, me.org.id).map((x) => (
             <li key={x.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3.5">
               <Link href="/broker/requests/" className="group min-w-0 flex-1 basis-60">
-                <span className="block text-[14px] font-semibold text-fg group-hover:underline">{tx(`${L(me.st.orgs[x.importer]?.short ?? { en: "", ar: "" })} asks you to clear shipment ${x.id}`, `يطلب المستورد ${L(me.st.orgs[x.importer]?.short ?? { en: "", ar: "" })} أن تخلّصوا الشحنة ${x.id}`)}</span>
+                <span className="block text-[14px] font-semibold text-fg group-hover:underline">{say(clearAskWords(me.st, x))}</span>
                 <span className="mt-0.5 block text-[12.5px] text-muted">{L(x.goods)}</span>
               </Link>
               <Link href="/broker/requests/" className={cx(btn.primary, "px-3 py-1.5")}>{tx("Answer", "أجيبوا")}<ChevronRight className="size-4 rtl:-scale-x-100" /></Link>
@@ -101,7 +101,7 @@ export default function Desk() {
           <button disabled={!inv.name.trim() || !/\S+@\S+\.\S+/.test(inv.email)} onClick={async () => { const org = await inviteClient(me.actor, inv.name, inv.email); if (org) setSent({ org, name: inv.name.trim() }); }} className={btn.primary}>{tx("Send the invitation", "أرسلوا الدعوة")}</button></>}>
         {sent ? (
           <div className="space-y-3">
-            <p className="text-[13.5px] text-muted">{tx(`Sila e-mailed ${sent.name} the invitation. To reach them faster, send them the link yourself:`, `أرسلت صلة الدعوة إلى ${sent.name} بالبريد. لتصلهم أسرع، أرسلوا لهم الرابط بأنفسكم:`)}</p>
+            <p className="text-[13.5px] text-muted">{say(inviteSentWords(sent.name))}</p>
             <InvitationLink st={me.st} from={me.org.id} org={sent.org} />
           </div>
         ) : <>
@@ -118,7 +118,7 @@ export default function Desk() {
 
 function ClientCard({ me, c }: { me: Me; c: Client }) {
   const { L } = useT();
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const now = useNow();
   const org = me.st.orgs[c.id];
   const outstanding = c.open.reduce((n, s) => n + s.checklist.filter(isOpen).length, 0);
@@ -128,12 +128,12 @@ function ClientCard({ me, c }: { me: Me; c: Client }) {
   const unread = me.st.messages.filter((m) => m.from === c.id && m.to === me.org.id && !m.read).length;
   const needs: [number, string, string][] = [
     [fix, tx("to fix", "للتصحيح"), "text-bad"],
-    [owe, tx(`document${owe === 1 ? "" : "s"} you owe`, owe === 1 ? "مستند عليكم" : "مستندات عليكم"), "text-warn"],
+    [owe, say(oweLabel(owe)), "text-warn"],
     [ready, tx("ready to declare", "جاهز للبيان"), "text-ok"],
-    [unread, tx(`new message${unread === 1 ? "" : "s"}`, unread === 1 ? "رسالة جديدة" : "رسائل جديدة"), "text-sea-600"],
+    [unread, say(unreadLabel(unread)), "text-sea-600"],
   ];
   const shown = c.open.slice(0, 3);
-  const past = c.files.length - c.open.length;
+  const past = c.files.length - c.open.length, cw = clientCardWords({ open: c.open.length, past, outstanding, now });
   return (
     <Link href={`/broker/clients/?id=${c.id}`}
       className="group flex flex-col rounded-2xl border border-line bg-white shadow-card transition hover:border-sea-300 hover:shadow-raised">
@@ -141,9 +141,9 @@ function ClientCard({ me, c }: { me: Me; c: Client }) {
         <div className="min-w-0">
           <div className="flex min-w-0 text-[16px] font-semibold text-fg"><OrgLine org={org} /></div>
           <div className="mt-0.5 text-[12.5px] text-muted">
-            {c.open.length === 0 ? tx("No open files", "لا ملفات مفتوحة") : tx(`${c.open.length} open file${c.open.length === 1 ? "" : "s"}`, `${arOpenFiles(c.open.length)}`)}
-            {c.open.length === 0 && past > 0 && <> · {tx(`${past} past file${past === 1 ? "" : "s"}`, arN(past, ["ملف سابق واحد", "ملفان سابقان", "ملفات سابقة", "ملفاً سابقاً"]))}</>}
-            {c.open.length > 0 && <> · {outstanding ? tx(`${outstanding} document${outstanding === 1 ? "" : "s"} still needed`, `مطلوب بعد: ${arDocs(outstanding)}`) : tx("nothing outstanding", "لا شيء مطلوب")}</>}
+            {say(cw.open)}
+            {cw.past && <> · {say(cw.past)}</>}
+            {cw.outstanding && <> · {say(cw.outstanding)}</>}
           </div>
         </div>
         <ChevronRight className="mt-1 size-5 shrink-0 text-faint transition group-hover:text-accent-text rtl:-scale-x-100" />
@@ -153,7 +153,7 @@ function ClientCard({ me, c }: { me: Me; c: Client }) {
           {needs.filter(([n]) => n > 0).map(([n, label, tone]) => <span key={label}><span className={cx("font-semibold tabular-nums", tone)}>{n}</span> {label}</span>)}
           {c.mandate && c.mandate.state === "pending" && (org.member
             ? <span className="text-warn">{tx("Appointment waiting for the client's signature", "التفويض بانتظار توقيع العميل")}</span>
-            : <span className="text-warn">{tx(`Invited ${rel(c.mandate.from, "en")}: waiting for them to register and appoint you`, `دُعوا ${rel(c.mandate.from, "ar")}: بانتظار تسجيلهم وتفويضكم`)}</span>)}
+            : <span className="text-warn">{say(clientCardWords({ open: 0, past: 0, outstanding: 0, invited: c.mandate.from, now }).invited)}</span>)}
         </div>
       )}
       {shown.length > 0 && (
@@ -165,7 +165,7 @@ function ClientCard({ me, c }: { me: Me; c: Client }) {
               <span className="ltr shrink-0 font-mono text-[12px] text-muted">{s.id}</span>
             </li>
           ))}
-          {c.open.length > shown.length && <li className="px-5 py-2 text-[12px] text-muted">{tx(`and ${c.open.length - shown.length} more`, `و${arN(c.open.length - shown.length, ["ملف آخر", "ملفان آخران", "ملفات أخرى", "ملفاً آخر"])}`)}</li>}
+          {c.open.length > shown.length && <li className="px-5 py-2 text-[12px] text-muted">{say(cw.more(c.open.length - shown.length))}</li>}
         </ul>
       )}
     </Link>

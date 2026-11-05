@@ -1,17 +1,15 @@
 "use client";
 import { agenciesOn } from "@/lib/sila/env";
 import { isGov } from "@/lib/sila/gov";
-import { govName } from "@/lib/sila/law";
 import { AgenciesCard } from "./agency";
 import { EndingCard } from "./ending";
 import { HasOwnBack } from "../shell";
-import { agencyWhen, forAgency } from "@/lib/sila/agency";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowUpRight, BellRing, CalendarClock, Check, Eye, FileSignature, History, Mail, MessagesSquare, PencilLine, Plus, Share2, ShieldCheck, ShieldOff, XCircle } from "lucide-react";
-import { fmtDate, fmtFils, kwDay, kwDayOf, kwStart } from "@/lib/format";
-import { AGENT_NAME, BILL_KINDS, billChoices, countriesBy, DECL_STATE, DOC, docOn, GOODS, hasAgent, incotermOf, INCOTERMS, MODE, paymentOf, PAYMENTS, POSTS, TRANSPORT_ITEMS } from "@/lib/sila/catalog";
+import { fmtDate,  kwDay, kwDayOf, kwStart } from "@/lib/format";
+import {  BILL_KINDS, billChoices, countriesBy, DECL_STATE,  docOn, GOODS, hasAgent, incotermOf, INCOTERMS, MODE, paymentOf, PAYMENTS, POSTS, TRANSPORT_ITEMS } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
 import { requestChat, requestMessage } from "@/lib/sila/request-message";
 import { InvitationLink, InvitationShare, ShareLink } from "./share-link";
@@ -19,17 +17,17 @@ import { brokerageAt } from "@/lib/sila/actions";
 import { appointBroker, appointBrokerByEmail, arrangeClearance, cancelShipment, correctDetails, withdrawOrderChange, setCarriage, deleteShipment, inviteOrg, releaseDocuments, requestItems, returnItem, returnOriginals, setDistribution, setShared, unreadFor, untouched, updateDates } from "@/lib/sila/store";
 import { SignDrawer } from "../sign-drawer";
 import { problemText } from "@/components/live/auth";
-import { paymentFixed, atCustoms, bankHolds, eblLive, creditStands, creditsToDraw, brokerAsked, byLink, canReturnOriginals, canWithdrawOrderChange, canSetDistribution, onImporterSide, releaseTargets, canAmend as mayAmend, canDate as mayDate, closeDeletes, canReplace, canShare as mayShare } from "@/lib/sila/policy";
+import { paymentFixed, atCustoms,    creditsToDraw, brokerAsked, byLink, canReturnOriginals, canWithdrawOrderChange, canSetDistribution, onImporterSide, releaseTargets, canAmend as mayAmend, canDate as mayDate,  canReplace, canShare as mayShare } from "@/lib/sila/policy";
 import { INCOTERM_RULES } from "@/lib/sila/incoterms";
 import { MODES, type BlKind, type Doc, type DocType, type Mode, type Payment, type Shipment } from "@/lib/sila/types";
 import { LedgerTimeline } from "../ledger";
 import { OnChain } from "./on-chain";
-import { arDocs, termsIn, arN, upperFirst } from "@/lib/i18n";
+import {  termsIn } from "@/lib/i18n";
 import { useT } from "../i18n-provider";
 import { Badge, btn, Card, CardHeader, cx, field, label, Modal, Switch, TabBar } from "../ui";
 import { EmailLine } from "./change-email";
 import { PartyModal } from "./party";
-import { DocIcon, Journey, OrgLine, Parties, RouteLine, StageBadge, rel, useNow, useTx } from "./bits";
+import { DocIcon, Journey, OrgLine, Parties, RouteLine, StageBadge,  useNow, useSay, useTx } from "./bits";
 import { addDays, DAY, docOf, goodsLines, hasArrived, shipped, inParts, isActionable, isOpen, orderOf, originClaim, partDocs, partiesOf, partnersOf } from "@/lib/sila/engine";
 import { approvalsOf, lineOf, tariffLines, tariffReady } from "@/lib/sila/tariff";
 import { dotted, GoodsPicker, useTariff } from "./tariff-codes";
@@ -59,7 +57,7 @@ import { Explain, IncotermHelp, TermHelp } from "./explain";
 import { TERM } from "@/lib/sila/terms";
 import { HOME } from "@/lib/sila/home";
 import { FinancingCard } from "./financing";
-import { partAr } from "@/lib/sila/parties";
+import { amendWords, brokerLineWords, brokerModalWords, brokerMovingWords, closeOf, closeWords, creditDrawWords, customsCardWords, customsSwitchWords, dutyAboutWords, historyTitle, originalsBackWords, overviewWords, partyLinkWords, partyOwesWords, returnReasonWords, sentCountWords, versionNote, waitingWords } from "@/lib/sila/file-words";
 
 /** The file's identity: back link, number, goods, stage and route, then the stage tracker. Kept short so the tabs sit high. */
 export function FileHeader({ s, me, back, actions }: { s: Shipment; me?: Me; back?: { href: string; label: React.ReactNode }; actions?: React.ReactNode }) {
@@ -85,7 +83,7 @@ export function FileHeader({ s, me, back, actions }: { s: Shipment; me?: Me; bac
 
 export function DocumentsCard({ s, me, onView, onSubmit }: { s: Shipment; me: Me; onView: (id: string) => void; onSubmit?: (key: string) => void }) {
   const { L, lang } = useT();
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const [adding, setAdding] = useState(false);
   const [replacing, setReplacing] = useState<Doc | null>(null);
   // the checklist already lists each item's current document: here, the rest (documents added beyond it, and earlier
@@ -96,12 +94,7 @@ export function DocumentsCard({ s, me, onView, onSubmit }: { s: Shipment; me: Me
   // an earlier version says which version replaced it
   const newer = (id: string) => s.docs.map((x) => me.st.docs[x]).find((x) => x?.supersedes === id);
   // a credit stays in force until the beneficiary accepts its amendment (UCP 600, Art. 10 (c))
-  const after = (n: Doc) => {
-    const am = n.type === "LC" ? n.amendment : undefined;
-    return am?.state === "rejected" ? tx(`, in force: amendment ${am.no} (v${n.version}) rejected`, `، سارٍ: رُفض التعديل ${am.no} (الإصدار ${n.version})`)
-      : am?.state === "pending" ? tx(`, in force until amendment ${am.no} (v${n.version}) is accepted`, `، سارٍ حتى يُقبل التعديل ${am.no} (الإصدار ${n.version})`)
-      : tx(`, replaced by v${n.version}`, `، حلّ محله الإصدار ${n.version}`);
-  };
+  const after = (n: Doc) => say(versionNote(n));
   if (!docs.length && !canAdd) return null;
   return (
     <Card>
@@ -132,17 +125,15 @@ export function DocumentsCard({ s, me, onView, onSubmit }: { s: Shipment; me: Me
 export function CustomsCard({ s, me }: { s: Shipment; me: Me }) {
   const { L, lang } = useT();
   const tx = useTx();
-  const post = POSTS[s.post];
   const canShare = mayShare(me.st, me.actor, s);
   // sharing is one step: the documents in now that the post and the agencies use go with it
   const share = canShare && !s.customs.shared ? govShare(me.st, s, me.org.id) : undefined;
-  const views = s.customs.views.length;
-  // the agencies that approve the goods see a shared file too
-  const agencies = Object.values(me.st.orgs).filter((o) => o.kind === "agency" && forAgency(me.st, s, o));
+  const now = useNow(), say = useSay();
+  const w = customsCardWords(me.st, s, { canShare, share, now });
   return (
     <Card>
       {/* whoever has the switch reads where things stand on it; anyone else in the header and the card */}
-      <CardHeader title={tx("Customs", "الجمارك")} sub={<>{canShare ? "" : <>{atCustoms(s) ? tx("Sent to customs", "أُرسل إلى الجمارك") : s.customs.shared ? tx(`Goes to customs with ${commercialSet(s).en}`, `يُرسل إلى الجمارك مع ${commercialSet(s).ar}`) : tx("Not sent to customs", "لم يُرسل إلى الجمارك")} · </>}{post.pilot ? tx(`${L(post.name)} reviews files before arrival`, `تراجع جمارك ${L(post.name)} الملفات قبل الوصول`) : L(post.name)}</>} action={atCustoms(s) ? <ShieldCheck className="size-5 text-sea-500" /> : <ShieldOff className="size-5 text-faint" />} />
+      <CardHeader title={tx("Customs", "الجمارك")} sub={<>{w.status && <>{say(w.status)} · </>}{say(w.post)}</>} action={atCustoms(s) ? <ShieldCheck className="size-5 text-sea-500" /> : <ShieldOff className="size-5 text-faint" />} />
       <div className="space-y-2.5 px-5 py-4 text-[12.5px] empty:hidden">
         {s.customs.reviewed ? (
           <div className="flex items-start gap-2 rounded-xl bg-ok-soft px-3 py-2 text-ok"><Check className="mt-0.5 size-4 shrink-0" /><span>{tx("Reviewed before arrival by", "رُوجع قبل الوصول من")} {L(me.st.people[s.customs.reviewed.by]?.name ?? { en: "", ar: "" })} · {fmtDate(s.customs.reviewed.at, lang)}</span></div>
@@ -157,13 +148,13 @@ export function CustomsCard({ s, me }: { s: Shipment; me: Me }) {
         ) : (
           <p className="text-muted">{tx("The importer decides whether the post sees it before arrival.", "يقرّر المستورد إن كان المركز الجمركي يطّلع عليه قبل الوصول.")}</p>
         )}
-        {atCustoms(s) && <div className="text-muted">{tx("Viewed by customs", "اطّلاع الجمارك")}: {views ? tx(`${views} time${views > 1 ? "s" : ""}, last ${rel(s.customs.views[views - 1].at, lang)}`, `${arN(views, ["مرة واحدة", "مرتان", "مرات", "مرة"])}، آخرها ${rel(s.customs.views[views - 1].at, lang)}`) : tx("not yet", "ليس بعد")}</div>}
+        {atCustoms(s) && <div className="text-muted">{tx("Viewed by customs", "اطّلاع الجمارك")}: {say(w.viewed)}</div>}
         {/* an agency gets the file at its own milestone, later than the post: when, for each one it hasn't reached */}
-        {s.customs.shared && agencies.filter((o) => !s.customs.agencies?.includes(o.id)).map((o) => <p key={o.id} className="text-muted">{L(agencyWhen(o))}</p>)}
-        {atCustoms(s) && agencies.length > 0 && !canShare && <div className="text-muted">{tx(`Also seen before arrival by ${agencies.map((o) => govName(o).en).join(" and ")}, for ${agencies.length > 1 ? "their" : "its"} release of the goods`, `تطّلع عليه أيضاً قبل الوصول ${agencies.map((o) => govName(o).ar).join(" و")} لإفراجها عن البضاعة`)}</div>}
+        {w.agencyWhen.map((x) => <p key={x.en} className="text-muted">{say(x)}</p>)}
+        {w.alsoSeen && <div className="text-muted">{say(w.alsoSeen)}</div>}
         {s.customs.questions.length > 0 && <div className="text-muted">{tx("Questions", "الأسئلة")}: {s.customs.questions.filter((q) => q.state === "open").length} {tx("open", "مفتوحة")} / {s.customs.questions.length}</div>}
         {/* what goes with it: the documents in now that the post and the agencies use */}
-        {share && share.docs.length > 0 && <p className="text-[12px] text-muted">{tx(`They see ${[...new Set(share.docs.map((d) => L(docOn(s, me.st.docs[d].type))))].join(", ")}. Documents that come in later follow as the file sends them.`, `يطّلعون على ${[...new Set(share.docs.map((d) => L(docOn(s, me.st.docs[d].type))))].join("، ")}، وتلحقها المستندات التي تصل لاحقاً.`)}</p>}
+        {w.theySee && <p className="text-[12px] text-muted">{say(w.theySee)}</p>}
       </div>
       <CustomsSwitch s={s} me={me} />
     </Card>
@@ -175,16 +166,10 @@ export function CustomsCard({ s, me }: { s: Shipment; me: Me }) {
  * off again in one place it can find, with what stopping means said before it does.
  */
 export function CustomsSwitch({ s, me }: { s: Shipment; me: Me }) {
-  const { L } = useT();
+  const say = useSay(), w = customsSwitchWords(me.st, s, me.org.id), pending = w.pending;
   const tx = useTx();
   const [asking, setAsking] = useState(false);
   if (!mayShare(me.st, me.actor, s)) return null;
-  // consented as the file opened, with its broker still to accept: it goes to customs as they do
-  const pending = !s.customs.shared && !!s.customs.shareOnAccept;
-  const post = L(POSTS[s.post].name);
-  const agencies = Object.values(me.st.orgs).filter((o) => o.kind === "agency" && forAgency(me.st, s, o)).map((o) => L(govName(o)));
-  const all = [`Customs at ${post}`, ...agencies];
-  const who = tx(all.length > 1 ? `${all.slice(0, -1).join(", ")} and ${all[all.length - 1]}` : all[0], [`جمارك ${post}`, ...agencies].join(" و"));
   const turnOn = () => {
     const share = govShare(me.st, s, me.org.id);
     if (!share.docs.length) { setShared(me.actor, s.id, true); return; }
@@ -195,15 +180,7 @@ export function CustomsSwitch({ s, me }: { s: Shipment; me: Me }) {
     <div className="flex items-center justify-between gap-4 border-t border-line px-5 py-3 text-[12.5px]">
       <div className="min-w-0">
         <div className="font-medium text-fg">{hasArrived(s) ? tx("Customs sees this file", "تطّلع الجمارك على الملف") : tx("Customs sees this file before arrival", "تطّلع الجمارك على الملف قبل الوصول")}</div>
-        <div className="text-muted">{s.customs.shared && !atCustoms(s)
-          // (documents the importer sends itself reach them when it sends them, not as they come in)
-          ? s.autoRelease ? tx(`${who} see it from the supplier's invoice, with the documents they use. Turn off to stop.`, `${who} تطّلع عليه ابتداءً من فاتورة المورد، مع المستندات التي تستخدمها. أوقفوه لإنهاء ذلك.`)
-          : tx(`${who} see it once you send them the documents they use. Turn off to stop.`, `${who} تطّلع عليه حين ترسلون إليها المستندات التي تستخدمها. أوقفوه لإنهاء ذلك.`)
-          : s.customs.shared
-          ? tx(`${who} see it and the documents they use. Turn off to stop.`, `${who} تطّلع عليه وعلى المستندات التي تستخدمها. أوقفوه لإنهاء ذلك.`)
-          : pending ? s.autoRelease ? tx(`Once the broker accepts, ${who} see it from the supplier's invoice, with the documents they use. Turn off to stop.`, `بعد قبول المخلّص، تطّلع ${who} عليه ابتداءً من فاتورة المورد، مع المستندات التي تستخدمها. أوقفوه لإنهاء ذلك.`)
-          : tx(`Once the broker accepts, ${who} see it when you send them the documents they use. Turn off to stop.`, `بعد قبول المخلّص، تطّلع ${who} عليه حين ترسلون إليها المستندات التي تستخدمها. أوقفوه لإنهاء ذلك.`)
-          : tx("Off: customs sees the goods from the carrier's manifest and your broker's declaration in the customs system, not from this file.", "متوقف: ترى الجمارك البضاعة من بيان الحمولة لدى الناقل ومن بيان مخلّصكم في النظام الجمركي، لا من هذا الملف.")}</div>
+        <div className="text-muted">{say(w.state)}</div>
       </div>
       <Switch checked={s.customs.shared || pending} onChange={(on) => (on ? turnOn() : setAsking(true))} label={hasArrived(s) ? tx("Customs sees this file", "تطّلع الجمارك على الملف") : tx("Customs sees this file before arrival", "تطّلع الجمارك على الملف قبل الوصول")} />
       <Modal open={asking} onClose={() => setAsking(false)} title={tx("Stop customs seeing this file?", "إيقاف اطّلاع الجمارك على الملف؟")}
@@ -211,8 +188,7 @@ export function CustomsSwitch({ s, me }: { s: Shipment; me: Me }) {
           <button onClick={() => setAsking(false)} className={btn.ghost}>{tx("Keep it on", "أبقوه مفعّلاً")}</button>
           <button onClick={() => { setShared(me.actor, s.id, false); setAsking(false); }} className={btn.danger}>{tx("Stop", "أوقفوا")}</button>
         </>}>
-        <p className="text-[13px] text-muted">{pending || !atCustoms(s) ? tx(`${who} won't see the file, and can't review it before the goods arrive. You can turn it back on at any time.`, `لن تطّلع ${who} على الملف، ولن تراجعه قبل وصول البضاعة. يمكنكم إعادة تشغيله في أي وقت.`)
-          : tx(`${who} stop seeing the file and its documents now, and can't review it before the goods arrive. You can turn it back on at any time.`, `يتوقف اطّلاع ${who} على الملف ومستنداته الآن، ولن تراجعه قبل وصول البضاعة. يمكنكم إعادة تشغيله في أي وقت.`)}</p>
+        <p className="text-[13px] text-muted">{say(w.stop)}</p>
       </Modal>
     </div>
   );
@@ -242,7 +218,7 @@ export function DeclarationCard({ s, me }: { s: Shipment; me: Me }) {
  */
 export function PartiesCard({ s, me }: { s: Shipment; me: Me }) {
   const { L } = useT();
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const now = useNow();
   const st = me.st;
   const [sending, setSending] = useState(false);
@@ -264,11 +240,7 @@ export function PartiesCard({ s, me }: { s: Shipment; me: Me }) {
   const role = (o: string) => o === bank ? (s.payment === "lc" ? tx("Issuing bank", "البنك المُصدِر") : tx("Collecting bank", "البنك المحصِّل")) : L(roleOn(st, s, o));
   // what the party still owes on the file, whichever way it works
   const owed = (o: string) => s.checklist.filter((i) => i.owner === o && isOpen(i));
-  // (the party arranging the clearance owes the broker's name, not a document)
-  const arranges = (o: string) => o === s.clearance?.by && !owed(o).length;
-  const owes = (o: string) => { const xs = owed(o); return xs.length ? xs.map((i) => L(DOC[i.type] && i.type !== "OTHER" ? docOn(s, i.type) : i.label)).join(" · ")
-    : arranges(o) ? (s.clearance!.named ? tx(`Named ${L(st.orgs[s.clearance!.named.broker]?.short ?? { en: "", ar: "" })} as the customs broker`, `سمّى ${L(st.orgs[s.clearance!.named.broker]?.short ?? { en: "", ar: "" })} مخلّصاً جمركياً`) : s.broker || s.awaitingBroker ? tx("Nothing to name: the shipment has its broker", "لا شيء لتسميته: للشحنة مخلّصها") : tx("Names the customs broker", "يسمّي المخلّص الجمركي"))
-    : tx("All in", "اكتملت كلها"); };
+  const owes = (o: string) => say(partyOwesWords(st, s, o));
   // a reminder for what it can send now (not what waits on a credit, a payment or the goods' arrival)
   const chase = (o: string) => owed(o).filter((i) => isActionable(i, s, now) && !heldBack(st, s, i)).map((i) => i.key);
   const today = (iso?: string) => !!iso && kwDay(iso) === kwDay(new Date(now).toISOString());
@@ -277,12 +249,12 @@ export function PartiesCard({ s, me }: { s: Shipment; me: Me }) {
   if (!ids.length) return null;
   return (
     <Card>
-      <CardHeader title={tx("Parties", "الأطراف")} count={waiting || undefined} sub={waiting ? tx(`${waiting} document${waiting > 1 ? "s" : ""} not sent on yet`, `لم يُرسل بعد: ${arDocs(waiting)}`) : undefined}
+      <CardHeader title={tx("Parties", "الأطراف")} count={waiting || undefined} sub={say(waitingWords(waiting)) || undefined}
         action={targets.length > 0 && <button onClick={() => setSending(true)} className={cx(waiting ? btn.primary : btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}><Share2 className="size-4" />{tx("Send documents", "إرسال المستندات")}</button>} />
       <ul className="divide-y divide-line text-[12.5px]">
         {ids.map((o) => {
           const r = reqOf(o), org = st.orgs[o], link = !!r && byLink(st, o), sent = targets.includes(o) ? count(o) : undefined;
-          const keys = r?.state === "open" && asker ? chase(o) : [];
+          const keys = r?.state === "open" && asker ? chase(o) : [], lw = r ? partyLinkWords(st, r, now) : undefined;
           return (
             <li key={o} className="space-y-1 px-5 py-3">
               <div className="flex items-center justify-between gap-2">
@@ -290,9 +262,9 @@ export function PartiesCard({ s, me }: { s: Shipment; me: Me }) {
                   {o === me.org.id ? <span className="font-medium">{tx("You", "أنتم")}</span> : o === CUSTOMS || !org ? <span className="font-medium">{L(partyLabel(st, s, o))}</span> : <OrgLine org={org} className="font-medium" />}
                   {role(o) && <span className="text-muted">{role(o)}</span>}
                 </span>
-                {link ? (r!.opened ? <span className="shrink-0 text-ok">{tx(`Opened ${rel(r!.opened, "en")}`, `فُتح ${rel(r!.opened, "ar")}`)}</span> : <span className="shrink-0 text-muted">{tx("Not opened yet", "لم يُفتح بعد")}</span>)
+                {link ? <span className={cx("shrink-0", r!.opened ? "text-ok" : "text-muted")}>{say(lw!.opened)}</span>
                   : r ? <span className="shrink-0 text-muted">{tx("On Sila", "في صلة")}</span>
-                  : sent && sent.of > 0 ? <span className="shrink-0 text-muted">{tx(`${sent.n} of ${sent.of}`, `${sent.n} من ${sent.of}`)}</span> : null}
+                  : sent && sent.of > 0 ? <span className="shrink-0 text-muted">{say(sentCountWords(sent.n, sent.of))}</span> : null}
               </div>
               {link && org && asker && <EmailLine org={org} me={me} s={s} />}
               {r && unanswered(o)}
@@ -301,8 +273,8 @@ export function PartiesCard({ s, me }: { s: Shipment; me: Me }) {
                 <>
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-faint">
                     {/* only what Sila itself sent: an e-mail from the importer's own mailbox, Sila can't see */}
-                    <span>{r!.sent ? tx(`E-mailed by Sila ${rel(r!.sent, "en")}`, `أرسلته صلة بالبريد ${rel(r!.sent, "ar")}`) : tx("Not e-mailed by Sila", "لم ترسله صلة بالبريد")}</span>
-                    <Link href={`/request/?t=${r!.token}`} className="inline-flex items-center gap-1 font-medium text-accent-text">{tx(`See what ${L(org?.short ?? { en: "", ar: "" })} sees`, `اعرضوا ما يراه ${L(org?.short ?? { en: "", ar: "" })}`)}<ArrowUpRight className="size-3.5 rtl:-scale-x-100" /></Link>
+                    <span>{say(lw!.emailed)}</span>
+                    <Link href={`/request/?t=${r!.token}`} className="inline-flex items-center gap-1 font-medium text-accent-text">{say(lw!.seesWhat)}<ArrowUpRight className="size-3.5 rtl:-scale-x-100" /></Link>
                   </div>
                   {/* the same link, sent however the party already talks */}
                   {(() => {
@@ -348,17 +320,16 @@ const OLD_TAB: Record<string, TabId> = { payment: "overview", balance: "overview
  * to the bill's sender, by courier with the tracking number (the corrected bill is issued against it).
  */
 function OriginalsBackCard({ s, me }: { s: Shipment; me: Me }) {
-  const tx = useTx();
-  const { L } = useT();
+  const tx = useTx(), say = useSay();
   const [courier, setCourier] = useState("");
   const [ref, setRef] = useState("");
   const [err, setErr] = useState("");
   if (!canReturnOriginals(me.st, me.actor, s)) return null;
-  const to = L(me.st.orgs[s.originalsBack!.to]?.short ?? { en: "", ar: "" }), n = s.originals?.issued;
+  const w = originalsBackWords(me.st, s)!;
   return (
     <Card id="originals-back" className="px-5 py-4">
-      <h2 className="text-[13.5px] font-semibold">{tx(`Send the original bills of lading back to ${to}`, `أعيدوا أصول سند الشحن إلى ${to}`)}</h2>
-      <p className="mt-0.5 text-[12.5px] text-muted">{tx(`The full set${n ? ` of ${n}` : ""}, by courier: the corrected bill is issued against it.`, `المجموعة الكاملة${n ? ` (${n})` : ""}، بالبريد السريع: يصدر سند الشحن المصحح مقابلها.`)}</p>
+      <h2 className="text-[13.5px] font-semibold">{say(w.title)}</h2>
+      <p className="mt-0.5 text-[12.5px] text-muted">{say(w.body)}</p>
       <div className="mt-3 flex flex-wrap items-end gap-3">
         <div className="w-48"><label htmlFor="back-courier" className={label}>{tx("Courier", "شركة البريد")}</label><input id="back-courier" value={courier} onChange={(e) => setCourier(e.target.value)} maxLength={80} className={field} /></div>
         <div className="w-48"><label htmlFor="back-ref" className={label}>{tx("Tracking number", "رقم التتبع")}</label><input id="back-ref" value={ref} onChange={(e) => setRef(e.target.value)} maxLength={80} className={cx(field, "ltr")} /></div>
@@ -378,17 +349,16 @@ function Facts({ s, me }: { s: Shipment; me: Me }) {
   // the approvals and the duty come from Kuwait's whole tariff: loaded here, and drawn again once it is in
   useTariff();
   const { L, lang } = useT();
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const mono = (v?: string) => v ? <span className="ltr font-mono">{v}</span> : null;
   // a reference shows once the document that carries it is in the file, not before
   const sent = (...types: DocType[]) => s.checklist.some((i) => types.includes(i.type) && !!i.doc);
   const pay = paymentOf(s);
   const billAgreed = BILL_KINDS.find((k) => k.k === s.billKind);
-  const fils = (x: number) => fmtFils(x, lang);
   const blItem = s.checklist.find((i) => (i.type === "BL" || i.type === "EBL") && i.doc);
   const blDoc = blItem ? me.st.docs[blItem.doc!] : undefined;
   // the letter of credit, as its copy in the file states it
-  const credit = creditOf(me.st, s);
+  const credit = creditOf(me.st, s), ov = overviewWords(me.st, s);
   // the duty estimate from the supplier's invoice, on the goods as the file classifies them, until MicroClear's figure is in
   // (the declaration sheet's: the file's exemption, the duty paid at the first point of entry, said as the sheet says it)
   const invLines = docOf(me.st, s, "INV")?.lines?.length ? goodsLines(me.st, s) : [];
@@ -425,7 +395,7 @@ function Facts({ s, me }: { s: Shipment; me: Me }) {
     [<>{tx("Payment", "الدفع")}{pay && <Explain title={pay.name} body={[pay.hint, ...(s.payment === "lc" ? [TERM.lc.body] : s.payment === "cad" ? [TERM.collection.body] : [])]} className="ms-1" />}</>, pay && L(pay.name)],
     // the financing chosen with the file: the importer's and its bank's only (a party's view never carries another's)
     [tx("Financing", "التمويل"), s.financing && (me.org.id === s.importer || me.org.id === s.bank) && (s.financing.kind === "murabaha" ? tx("Murabaha", "مرابحة") : tx("Import loan against a trust receipt", "قرض استيراد مقابل إيصال أمانة"))],
-    [tx("Letter of credit", "الاعتماد المستندي"), credit && <><span className="ltr font-mono">{credit.ref}</span>{credit.bank ? ` · ${L(credit.bank)}` : ""}{credit.expiry && <span className="block text-muted">{tx(`Expires ${fmtDate(credit.expiry, "en")}`, `ينتهي ${fmtDate(credit.expiry, "ar")}`)}</span>}</>],
+    [tx("Letter of credit", "الاعتماد المستندي"), credit && <><span className="ltr font-mono">{credit.ref}</span>{credit.bank ? ` · ${L(credit.bank)}` : ""}{ov.creditExpires && <span className="block text-muted">{say(ov.creditExpires)}</span>}</>],
     // (a transport document covering several invoices: each one's number)
     // (and one whose goods ship in parts: this file carries one of them)
     [invNos.length > 1 ? tx("Invoices", "الفواتير") : tx("Invoice", "الفاتورة"), sent("INV") && <>{mono(invNos.length > 1 ? invNos.join(", ") : s.refs.invoice)}{partial && tx(" · partial shipment", " · شحنة جزئية")}</>],
@@ -433,18 +403,14 @@ function Facts({ s, me }: { s: Shipment; me: Me }) {
     [sent("BL", "EBL") ? L(docOn(s, "BL")) : tx("Transport document", "مستند النقل"), sent("BL", "EBL") ? mono(s.refs.bl) : s.mode === "sea" && billAgreed && L(billAgreed.name)],
     [tx("Air waybill", "وثيقة الشحن الجوي"), sent("AWB") && mono(s.refs.awb)],
     [tx("Road consignment note", "سند النقل البري"), sent("CMR") && mono(s.refs.cmr)],
-    [<>{tx("Originals", "الأصول")}<TermHelp term={s.originals?.how === "telex" ? "telex" : "originals"} className="ms-1" /></>, s.originals && (s.originals.how === "telex" ? tx("Telex release: none needed", "الإفراج البرقي: لا حاجة إليه") : <>
-      {`${s.originals.how === "bank" ? tx("Through the banks", "عبر البنوك") : tx("By courier", "بالبريد السريع")}${s.originals.issued ? tx(` · ${s.originals.issued} issued`, ` · ${s.originals.issued} صادرة`) : ""}${s.originals.ref ? ` · ${s.originals.ref}` : ""}`}
-    </>)],
+    [<>{tx("Originals", "الأصول")}<TermHelp term={s.originals?.how === "telex" ? "telex" : "originals"} className="ms-1" /></>, ov.originals && say(ov.originals)],
     [tx("Vessel", "السفينة"), blDoc?.vessel && `${blDoc.vessel}${blDoc.voyage ? ` · ${blDoc.voyage}` : ""}`],
     [tx("Containers", "الحاويات"), sent("BL", "EBL") && mono(s.refs.container)],
     // the declaration's number in the customs system, for the importer and its broker: filed, then released (the owner, 2 November)
-    [tx("Customs declaration", "البيان الجمركي"), onImporterSide(s, me.org.id) && s.declaration.tempNo && <>{mono(s.declaration.tempNo)}{s.declaration.release
-      ? tx(` · released ${fmtDate(s.declaration.release.on, "en")}`, ` · أُفرج عنها في ${fmtDate(s.declaration.release.on, "ar")}`)
-      : tx(` · filed${s.declaration.filedAt ? ` ${fmtDate(s.declaration.filedAt, "en")}` : ""}, awaiting release`, ` · قُدّم${s.declaration.filedAt ? ` في ${fmtDate(s.declaration.filedAt, "ar")}` : ""}، بانتظار الإفراج`)}</>],
+    [tx("Customs declaration", "البيان الجمركي"), onImporterSide(s, me.org.id) && s.declaration.tempNo && <>{mono(s.declaration.tempNo)} · {say(ov.declaration)}</>],
     [tx("Truck plate", "لوحة الشاحنة"), sent("CMR") && mono(s.refs.plate)],
     [<>{tx("Delivery order", "إذن التسليم")}<TermHelp term="deliveryOrder" className="ms-1" /></>, sent("DO") && mono(s.refs.do)],
-    [<>{tx("Duty", "الرسوم الجمركية")}{est?.rated && <TermHelp term="dutyEstimate" className="ms-1" />}</>, govSide && (est?.rated || said) && <a href="#customs" className="text-accent-text hover:underline">{said ? said : est!.kwd > 0 ? (cv.dutyInPrice ? tx(`about ${fils(est!.kwd)}, paid by the supplier under DDP`, `نحو ${fils(est!.kwd)}، يدفعها المورد بموجب DDP`) : tx(`about ${fils(est!.kwd)}`, `نحو ${fils(est!.kwd)}`)) : claim?.state === "fail" && unbacked ? tx(`About ${fils(unbacked)}: the duty-free claim isn't met`, `نحو ${fils(unbacked)}: لم يثبت الإعفاء`) : unbacked ? tx(`None once the certificate of origin backs the duty-free claim. About ${fils(unbacked)} otherwise`, `لا رسوم بعد أن تثبت شهادة المنشأ الإعفاء، ونحو ${fils(unbacked)} دونها`) : tx("None, as the goods are duty-free", "لا رسوم، فالبضاعة معفاة")}</a>],
+    [<>{tx("Duty", "الرسوم الجمركية")}{est?.rated && <TermHelp term="dutyEstimate" className="ms-1" />}</>, govSide && (est?.rated || said) && <a href="#customs" className="text-accent-text hover:underline">{said ? said : say(dutyAboutWords({ kwd: est!.kwd, inPrice: !!cv.dutyInPrice, failed: claim?.state === "fail", unbacked }))}</a>],
   ] as [React.ReactNode, React.ReactNode][]).filter(([, v]) => v);
   return (
     <div className="space-y-6">
@@ -452,17 +418,15 @@ function Facts({ s, me }: { s: Shipment; me: Me }) {
         <CardHeader title={tx("Who's on this file", "أطراف الملف")} />
         <div className="px-5 py-4"><Parties s={s} st={me.st} self={me.org.id} onParty={setParty} /></div>
         {onImporterSide(s, me.org.id) && orderOf(s)?.answer === "accepted" && (
-          <div className="border-t border-line px-5 py-2.5 text-[12.5px]"><span className="text-muted">{tx("Order", "الطلب")}</span> <span className="ms-3 text-fg">{orderOf(s)!.sent
-            ? tx(`${L(me.st.orgs[s.exporter]?.short ?? { en: "", ar: "" })} accepted it with its first document · ${fmtDate(orderOf(s)!.at, "en")}`, `قبِله المورد \u2068${L(me.st.orgs[s.exporter]?.short ?? { en: "", ar: "" })}\u2069 بأول مستند أرسله · ${fmtDate(orderOf(s)!.at, "ar")}`)
-            : tx(`${L(me.st.orgs[s.exporter]?.short ?? { en: "", ar: "" })} accepted it · ${fmtDate(orderOf(s)!.at, "en")}`, `قبِله المورد \u2068${L(me.st.orgs[s.exporter]?.short ?? { en: "", ar: "" })}\u2069 · ${fmtDate(orderOf(s)!.at, "ar")}`)}</span></div>
+          <div className="border-t border-line px-5 py-2.5 text-[12.5px]"><span className="text-muted">{tx("Order", "الطلب")}</span> <span className="ms-3 text-fg">{say(ov.accepted)}</span></div>
         )}
         {/* a change to the order put to the supplier: the order stands as accepted until it answers */}
         {onImporterSide(s, me.org.id) && orderOf(s)?.change && (() => {
-          const ch = orderOf(s)!.change!, sup = L(me.st.orgs[s.exporter]?.short ?? { en: "", ar: "" });
+          const ch = orderOf(s)!.change!;
           return (
             <div className="border-t border-line px-5 py-2.5 text-[12.5px]">
               <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                <span className="text-fg">{tx(`Change to the order, waiting for ${sup} to accept it · ${fmtDate(ch.at, "en")}`, `تغيير في الطلب بانتظار قبول ${sup} · ${fmtDate(ch.at, "ar")}`)}</span>
+                <span className="text-fg">{say(ov.change)}</span>
                 {canWithdrawOrderChange(me.st, s, me.actor) && <button onClick={() => withdrawOrderChange(me.actor, s.id)} className="font-medium text-fg hover:text-accent-text">{tx("Withdraw the change", "اسحبوا التغيير")}</button>}
               </div>
               <ul className="mt-1 text-muted">{ch.lines.map((l) => <li key={l.en}>{L(l)}</li>)}</ul>
@@ -475,23 +439,13 @@ function Facts({ s, me }: { s: Shipment; me: Me }) {
         {s.broker && me.org.id === s.importer && canAmend && (s.declaration.state === "not_ready" || s.declaration.state === "draft")
           && me.st.mandates.some((m) => m.importer === s.importer && m.broker !== s.broker && m.state === "active" && me.st.orgs[m.broker] && !me.st.orgs[m.broker].suspended) && (
           <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-1 border-t border-line px-5 py-2.5">
-            {moving && <span className="me-auto text-[12.5px] text-muted">{tx(`${awaited!.short.en}, asked: the file goes to it once it accepts`, `${awaited!.short.ar}، طُلب: يصله الملف عند قبوله`)}</span>}
+            {moving && <span className="me-auto text-[12.5px] text-muted">{say(brokerMovingWords(awaited!.short))}</span>}
             <button onClick={() => setFix("broker")} className={cx(btn.ghost, "px-2 py-1 text-[12.5px]")}>{tx("Change the broker", "غيّروا المخلّص")}</button>
           </div>
         )}
         {!s.broker && me.org.id === s.importer && canAmend && (
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-line px-5 py-3 text-[12.5px]">
-            <span><span className="text-muted">{tx("Broker", "المخلّص")}</span> <span className="ms-3 text-fg">{awaited
-              ? askedNow
-                ? tx(`${awaited.short.en}, asked: the file goes to it once it accepts`, `${awaited.short.ar}، طُلب: يصله الملف عند قبوله`)
-                : awaited.member && s.clearance?.named?.broker === awaited.id
-                  ? tx(`${awaited.short.en}, named by ${me.st.orgs[s.clearance.by]?.short.en ?? ""}: sign its appointment`, `${awaited.short.ar}، سمّاه ${partAr(s, s.clearance.by, me.st.orgs[s.clearance.by]?.kind)} ${me.st.orgs[s.clearance.by]?.short.ar ?? ""}: وقّعوا تفويضه`)
-                : awaited.member
-                  ? tx(`${awaited.short.en}, registered: sign its appointment`, `${awaited.short.ar}، سجّل: وقّعوا تفويضه`)
-                  : tx(`${awaited.short.en}, invited: waiting for them to register`, `${awaited.short.ar}، مدعو: بانتظار تسجيله`)
-              // the clearance left to another party, which names the broker
-              : s.clearance && !s.clearance.named ? tx(`${me.st.orgs[s.clearance.by]?.short.en ?? ""} names it`, `يسمّيه ${partAr(s, s.clearance.by, me.st.orgs[s.clearance.by]?.kind)} ${me.st.orgs[s.clearance.by]?.short.ar ?? ""}`)
-              : tx("Not chosen yet", "لم يُختر بعد")}</span>
+            <span><span className="text-muted">{tx("Broker", "المخلّص")}</span> <span className="ms-3 text-fg">{say(brokerLineWords(me.st, s, askedNow))}</span>
               {awaited && !awaited.member && !askedNow && <InvitationShare st={me.st} from={me.org.id} org={awaited.id} className="mt-1.5 flex" />}</span>
             {/* (a plain button: choosing or confirming the broker is the banner's act, the screen's one primary) */}
             <button onClick={() => setFix("broker")} className={cx(btn.secondary, "px-3 py-1.5 text-[12.5px]")}>{askedNow ? tx("Change the broker", "غيّروا المخلّص") : awaited?.member ? tx("Confirm the broker", "أكّدوا المخلّص") : tx("Choose the broker", "اختاروا المخلّص")}</button>
@@ -554,7 +508,7 @@ function DatesModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => vo
  */
 function BrokerModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => void }) {
   const { L } = useT();
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const st = me.st;
   const mine = st.mandates.filter((m) => m.importer === s.importer);
   const broker = (id: string) => st.orgs[id];
@@ -571,7 +525,6 @@ function BrokerModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => v
   const known = new Set([...appointed, ...asked, ...toSign, ...invited]);
   // the brokerage the party arranging the clearance named, for the importer to sign
   const namedBy = s.clearance?.named?.broker === s.awaitingBroker && !s.brokerAskedAt ? s.awaitingBroker : "";
-  const namedNote = namedBy ? tx(`Named by ${L(st.orgs[s.clearance!.by]?.short ?? { en: "", ar: "" })}: sign its appointment. This shipment goes to it once it accepts`, `سمّاه ${partAr(s, s.clearance!.by, st.orgs[s.clearance!.by]?.kind)} ${L(st.orgs[s.clearance!.by]?.short ?? { en: "", ar: "" })}: وقّعوا تفويضه، وتُسلَّم إليه هذه الشحنة عند قبوله`) : "";
   type Pick = { how: "give" | "sign" | "wait"; id: string } | { how: "invite" };
   const [pick, setPick] = useState<Pick | null>(() => s.awaitingBroker && known.has(s.awaitingBroker)
     ? { how: toSign.includes(s.awaitingBroker) ? "sign" : s.awaitingBroker === namedBy && appointed.includes(namedBy) ? "give" : "wait", id: s.awaitingBroker }
@@ -581,6 +534,7 @@ function BrokerModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => v
   const [sign, setSign] = useState(false);
   const [invite, setInvite] = useState("");
   const [invited_, setInvited] = useState("");
+  const bw = brokerModalWords(st, s, { changing, named: !!namedBy, invited: invited_ || undefined }), namedNote = say(bw.named);
   const [invitedOrg, setInvitedOrg] = useState("");
   const on = (p: Pick) => !arr && !!pick && pick.how === p.how && (!("id" in p) || ("id" in pick && pick.id === p.id));
   // or the clearance left to another party, which names the broker: the importer's forwarder, the shipping line (by
@@ -620,7 +574,7 @@ function BrokerModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => v
     : pick.how === "wait" ? tx("This shipment waits for them", "تنتظرهم هذه الشحنة") : tx("Add and sign the appointment", "أضيفوا ووقّعوا التفويض");
   const ready = !!pick && !invited_ && !waitingNow && (pick.how !== "invite" || !!byEmail);
   return (
-    <Modal open onClose={onClose} title={changing ? tx(`Change the broker for shipment ${s.id}`, `تغيير المخلّص للشحنة ${s.id}`) : tx(`Broker for shipment ${s.id}`, `المخلّص للشحنة ${s.id}`)}
+    <Modal open onClose={onClose} title={say(bw.title)}
       footer={<>
         <button onClick={onClose} className={btn.secondary}>{invited_ ? tx("Done", "تم") : tx("Close", "إغلاق")}</button>
         {!invited_ && arr && <button disabled={!arrOk} onClick={leave} className={btn.primary}>{tx("Ask them to arrange it", "اطلبوا منهم ترتيبه")}</button>}
@@ -628,7 +582,7 @@ function BrokerModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => v
       </>}>
       {invited_ ? (
         <div className="space-y-3">
-          <p className="text-[13.5px] text-muted">{tx(`Sila e-mailed ${invited_} an invitation. Your signed appointment, and this shipment with it, wait for their answer once they register. To reach them faster, send them the link yourself:`, `أرسلت صلة دعوة إلى ${invited_} بالبريد، وينتظر تفويضكم الموقّع ومعه هذه الشحنة ردّهم عند تسجيلهم. لتصلهم أسرع، أرسلوا لهم الرابط بأنفسكم:`)}</p>
+          <p className="text-[13.5px] text-muted">{say(bw.invited)}</p>
           <InvitationLink st={st} from={me.org.id} org={invitedOrg} />
         </div>
       ) : (
@@ -668,7 +622,7 @@ function BrokerModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => v
           <h3 className="pt-3 text-[13px] font-semibold text-muted">{tx("Or another party arranges it", "أو يرتّبه طرف آخر")}</h3>
           <button onClick={() => setArr("forwarder")} className={choice(arr === "forwarder")}><span className="block font-medium text-fg">{tx("Your forwarder", "وكيل شحنكم")}</span><span className="mt-0.5 block text-[12px] text-muted">{tx("It collects the delivery order and has the goods cleared and delivered: it names the broker", "يستلم إذن التسليم ويتولى تخليص البضاعة وتوصيلها: يسمّي المخلّص")}</span></button>
           {s.mode === "sea" && <button onClick={() => setArr("line")} className={choice(arr === "line")}><span className="block font-medium text-fg">{tx("The shipping line or its agent", "الخط الملاحي أو وكيله")}</span><span className="mt-0.5 block text-[12px] text-muted">{tx("Door delivery: the line has the goods cleared and delivered, and names the broker", "التوصيل إلى المستودع: يتولى الخط تخليص البضاعة وتوصيلها ويسمّي المخلّص")}</span></button>}
-          {/^D/.test(incotermOf(s.incoterm).rule) && <button onClick={() => setArr("supplier")} className={choice(arr === "supplier")}><span className="block font-medium text-fg">{tx("The supplier", "المورد")}</span><span className="mt-0.5 block text-[12px] text-muted">{tx(`Delivering under ${incotermOf(s.incoterm).rule}, it has the goods cleared here through its forwarder, and names the broker`, `يسلّم بموجب ${incotermOf(s.incoterm).rule}، فيتولى تخليص البضاعة هنا عبر وكيل شحنه، ويسمّي المخلّص`)}</span></button>}
+          {/^D/.test(incotermOf(s.incoterm).rule) && <button onClick={() => setArr("supplier")} className={choice(arr === "supplier")}><span className="block font-medium text-fg">{tx("The supplier", "المورد")}</span><span className="mt-0.5 block text-[12px] text-muted">{say(bw.supplier)}</span></button>}
           {(arr === "forwarder" || arr === "line") && (
             <div className="max-w-sm space-y-2 pt-1">
               <label className={label} htmlFor="clr-org">{arr === "forwarder" ? tx("Your forwarder", "وكيل شحنكم") : tx("The shipping line or its agent", "الخط الملاحي أو وكيله")}</label>
@@ -739,7 +693,7 @@ function NewCompany({ id, k, what, fresh, setFresh, home }: { id: string; k: "su
 
 function DetailsModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => void }) {
   const { L } = useT();
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const st = me.st;
   const [f, setF] = useState({ codes: s.lines.map((l) => l.hs), payment: (s.payment ?? "") as Payment | "", exporter: s.exporter, forwarder: s.forwarder ?? "", broker: s.broker ?? "" });
   // once the supplier's invoice lists the goods, they are its lines: each keeps its place, under the line of Kuwait's
@@ -768,6 +722,7 @@ function DetailsModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => 
   // country the goods leave, C and D terms in Kuwait)
   const was = incotermOf(s.incoterm);
   const [terms, setTerms] = useState<{ rule: string; place: PickedPlace | null }>({ rule: was.rule, place: s.termsCode ? { code: s.termsCode, name: was.place } : null });
+  const aw = amendWords(st, s, { rule: was.rule, place: was.place && !terms.place && terms.rule === was.rule ? was.place : undefined });
   const placeIn = /^[EF]/.test(terms.rule) ? s.origin.from ?? s.origin.country : HOME.country;
   const termsChanged = !!terms.rule && (terms.rule !== was.rule || (!!terms.place && terms.place.code !== s.termsCode));
   // by sea, the bill of lading the buyer and seller agreed, until it is issued
@@ -780,7 +735,7 @@ function DetailsModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => 
   // (the payment, while a bank acts on it; the way, while the terms are for sea only: each fixed with its reason, as Sila holds it)
   const payFixed = paymentFixed(st, s);
   const modeFixed = s.mode === "sea" && INCOTERM_RULES[was.rule as keyof typeof INCOTERM_RULES]?.seaOnly
-    ? tx(`Under ${was.rule} the goods go by sea: change the delivery terms first.`, `بموجب ${was.rule} تُنقل البضاعة بحراً: غيّروا شروط التسليم أولاً.`) : undefined;
+    ? say(aw.seaOnly) : undefined;
   const leaves = s.origin.from ?? s.origin.country;
   const fromHere = (p: (typeof POSTS)[string]) => !p.faces || !Object.values(POSTS).some((x) => x.faces === leaves) || p.faces === leaves;
   const firstPost = (m: Mode) => Object.entries(POSTS).find(([, p]) => p.mode === m && fromHere(p))?.[0] ?? "";
@@ -815,7 +770,7 @@ function DetailsModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => 
       footer={<><button onClick={onClose} className={btn.secondary}>{tx("Cancel", "إلغاء")}</button><button disabled={!goodsOk || !partyOk(agent) || !newOk} onClick={save} className={btn.primary}>{tx("Save the corrections", "احفظوا التصحيحات")}</button></>}>
       <div className="space-y-4">
         {/* the order the supplier accepted changes only as it agrees */}
-        {orderOf(s)?.answer === "accepted" && !s.shippedAtOpening && <p className="text-[13px] text-muted">{tx(`A change to the goods, the delivery terms, the payment or the transport document goes to ${L(st.orgs[s.exporter]?.short ?? { en: "the supplier", ar: "المورد" })} to accept. The order stands as accepted until it does.`, `يُعرض أي تغيير في البضاعة أو شروط التسليم أو الدفع أو مستند النقل على ${L(st.orgs[s.exporter]?.short ?? { en: "the supplier", ar: "المورد" })} لتقبله، ويبقى الطلب كما قُبل حتى تقبله.`)}</p>}
+        {orderOf(s)?.answer === "accepted" && !s.shippedAtOpening && <p className="text-[13px] text-muted">{say(aw.toSupplier)}</p>}
         {fromInvoice
           ? <div className="space-y-2">
               <p className="text-[13px] text-muted">{tx("The goods as the supplier's invoice lists them, each under its line of Kuwait's tariff.", "البضاعة كما تذكرها فاتورة المورد، كلٌّ تحت بنده في التعرفة الكويتية.")}</p>
@@ -826,7 +781,7 @@ function DetailsModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => 
           {/* (FAS, FOB, CFR and CIF by sea only, Incoterms 2020) */}
           {sel("cd-terms", tx("Delivery terms", "شروط التسليم"), terms.rule, (v) => setTerms({ rule: v, place: null }), INCOTERMS.filter((t) => s.mode === "sea" || !INCOTERM_RULES[t].seaOnly || t === was.rule).map((t) => ({ v: t, l: t })))}
           <PlacePicker id="cd-place" country={placeIn} mode={s.mode} value={terms.place} onChange={(p) => setTerms({ ...terms, place: p })}
-            label={was.place && !terms.place && terms.rule === was.rule ? tx(`Its place: ${was.place}`, `مكانه: ${was.place}`) : tx("Its place, if the contract names it", "مكانه، إن ذكره العقد")} />
+            label={say(aw.place)} />
           {sel("cd-payment", tx("Payment", "الدفع"), f.payment, (v) => setF({ ...f, payment: v as Payment }), [{ v: "", l: "—" }, ...PAYMENTS.map((p) => ({ v: p.k, l: L(p.name) }))], payFixed ? L(payFixed) : undefined)}
           {sel("cd-origin", tx("Country of origin", "بلد المنشأ"), origin, setOrigin, countriesBy(L).map(([k, v]) => ({ v: k, l: L(v) })))}
           {sel("cd-mode", tx("How the goods travel", "طريقة النقل"), way.mode, (v) => setWay({ mode: v as Mode, post: v === s.mode ? s.post : firstPost(v as Mode), bulk: false, multimodal: false }), MODES.map((m) => ({ v: m, l: L(MODE[m]) })), wayFixed ?? modeFixed)}
@@ -836,7 +791,7 @@ function DetailsModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => 
           {way.mode === "land" && sel("cd-multimodal", tx("Transport document", "مستند النقل"), way.multimodal ? "fbl" : "cmr", (v) => setWay({ ...way, multimodal: v === "fbl" }), [{ v: "cmr", l: tx("Road consignment note (CMR)", "إشعار الشحن البري (CMR)") }, { v: "fbl", l: tx("Multimodal bill of lading from origin", "سند شحن متعدد الوسائط من بلد الشحن") }], wayFixed)}
           {way.mode === "sea" && sel("cd-bill", tx("Transport document", "مستند النقل"), bill, (v) => setBill(v as BlKind), [...(s.billKind ? [] : [{ v: "", l: "—" }]), ...billChoices(s.billKind).map((k) => ({ v: k.k, l: L(k.name) }))], billFixed ? tx("It's in the file, so it stays as issued.", "وصلت إلى الملف، فتبقى كما صدرت.") : undefined)}
           {telexOpen && sel("cd-originals", tx("Original bills of lading", "أصول سند الشحن"), telex ? "telex" : "courier", (v) => setTelex(v === "telex"), [{ v: "courier", l: tx("Sent by courier", "تُرسل بالبريد السريع") }, { v: "telex", l: tx("Released by telex at origin", "إفراج برقي في بلد الشحن") }])}
-          {f.payment === "lc" && draws.length > 0 && sel("cd-credit", tx("Letter of credit", "الاعتماد المستندي"), credit, setCredit, [{ v: "", l: tx("A new credit for this file", "اعتماد جديد لهذا الملف") }, ...draws.map((k) => ({ v: k.file, l: tx(`Under ${k.ref}, first drawn on ${k.file}`, `بموجب ${k.ref}، المسحوب أولاً على ${k.file}`) }))])}
+          {f.payment === "lc" && draws.length > 0 && sel("cd-credit", tx("Letter of credit", "الاعتماد المستندي"), credit, setCredit, [{ v: "", l: tx("A new credit for this file", "اعتماد جديد لهذا الملف") }, ...draws.map((k) => ({ v: k.file, l: say(creditDrawWords(k)) }))])}
           {ownSupplier && sel("cd-supplier", tx("Supplier", "المورد"), f.exporter, (v) => setF({ ...f, exporter: v }), [...exporters.map((o) => ({ v: o.id, l: L(o.short) })), { v: "__new", l: tx("A new supplier", "مورد جديد") }], supplierFixed ? tx("They've already sent documents, so they stay.", "أرسلوا مستندات بالفعل، فيبقون.") : undefined)}
           {ownSupplier && f.exporter === "__new" && <NewCompany id="cd-sup" k="sup" what={tx("Supplier's company name", "اسم شركة المورد")} fresh={fresh} setFresh={setFresh} home={false} />}
           {sel("cd-forwarder", tx("Forwarder", "وكيل الشحن"), f.forwarder, (v) => setF({ ...f, forwarder: v }), [{ v: "", l: tx("None", "لا يوجد") }, ...forwarders.map((o) => ({ v: o.id, l: L(o.short) })), { v: "__new", l: tx("A new forwarder", "وكيل شحن جديد") }], forwarderFixed ? tx("They've already sent documents, so they stay.", "أرسلوا مستندات بالفعل، فيبقون.") : undefined)}
@@ -844,7 +799,7 @@ function DetailsModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => 
           {brokers.length > 0 && sel("cd-broker", tx("Broker", "المخلّص"), f.broker, (v) => setF({ ...f, broker: v }), brokers.map((o) => ({ v: o.id, l: L(o.short) })))}
         </div>
         {hasAgent(s.mode) && (agentFixed
-          ? <p className="text-[13px] text-muted">{tx(`${upperFirst(AGENT_NAME[s.mode].en)}: ${L(st.orgs[s.agent!]?.short ?? { en: "", ar: "" })}. It has sent documents, so it stays.`, `${AGENT_NAME[s.mode].ar}: ${L(st.orgs[s.agent!]?.short ?? { en: "", ar: "" })}. أرسل مستندات، فيبقى.`)}</p>
+          ? <p className="text-[13px] text-muted">{say(aw.agentStays)}</p>
           : <AgentPicker id="cd-agent" mode={s.mode} value={agent} onChange={setAgent} st={st} title={s.mode === "air" ? tx("The airline's cargo agent at the arrival airport (issues the delivery order)", "وكيل الشحن لشركة الطيران في مطار الوصول (يصدر إذن التسليم)") : tx("Shipping agent at the port of discharge (issues the delivery order)", "الوكيل الملاحي في ميناء التفريغ (يصدر إذن التسليم)")} />)}
         <p className="text-[13px] leading-relaxed text-muted">{tx("A new supplier or forwarder gets its own link and the old one stops working. Other goods bring the approvals they need, and everything already sent stays. Everyone on the file is told.", "يصل إلى المورد أو وكيل الشحن الجديد رابطه الخاص ويتوقف الرابط القديم. وتأتي البضاعة الأخرى بالموافقات التي تحتاجها، ويبقى كل ما أُرسل. ويُبلَّغ كل أطراف الملف.")}</p>
       </div>
@@ -858,22 +813,12 @@ function DetailsModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => 
  * (policy.ts closeDeletes). A bank at work on it, or a credit standing, keeps it open as before.
  */
 function CloseModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => void }) {
-  const { L } = useT();
   const tx = useTx();
   const router = useRouter();
   const [why, setWhy] = useState("");
   const [busy, setBusy] = useState(false);
-  const deletes = closeDeletes(me.st, s, me.actor);
-  // the bank holding the file's documents keeps it open until it settles them (as the server holds it)
-  const bank = !deletes && bankHolds(me.st, s) ? L(me.st.orgs[s.bank!]?.short ?? { en: "The bank", ar: "البنك" }) : "";
-  // the file's eBL, still live, is title to goods on board: the file stays open until it ends (as the server holds it)
-  const live = !deletes && !bank ? eblLive(me.st, s) : undefined;
-  const holder = live ? (live.ebl!.holder === me.org.id ? "" : L(me.st.orgs[live.ebl!.holder]?.short ?? { en: "Its holder", ar: "حامله" })) : undefined;
-  // a credit its bank issued stands until it is cancelled with its beneficiary's agreement (UCP 600 Art. 10(a)): the
-  // cancellation goes to the bank, and the file closes once it records the credit cancelled
-  const k = !deletes && !bank && creditStands(me.st, s) ? creditOf(me.st, s) : undefined;
-  const issuer = k ? L(me.st.orgs[me.st.docs[k.doc]?.submittedBy ?? ""]?.short ?? { en: "your bank", ar: "بنككم" }) : "", seller = L(me.st.orgs[s.exporter]?.short ?? { en: "the supplier", ar: "المورد" });
-  const byImporter = me.org.id === s.importer;
+  const say = useSay(), c = closeOf(me.st, s, me.actor), cw = closeWords(me.st, s, me.actor);
+  const { deletes, bank, holder, credit: k, byImporter } = c;
   const go = async () => {
     if (!deletes) { cancelShipment(me.actor, s.id, why); onClose(); return; }
     setBusy(true);
@@ -884,18 +829,9 @@ function CloseModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => vo
     router.push(me.ws === "broker" ? "/broker/" : "/trade/shipments/");
   };
   return (
-    <Modal open onClose={onClose} title={tx(`Close ${s.id}?`, `إغلاق ${s.id}؟`)}
-      footer={<><button onClick={onClose} className={btn.secondary}>{tx("Keep the file", "أبقوا الملف")}</button><button disabled={deletes ? busy : !why.trim() || !!bank || holder !== undefined || (!!k && !byImporter)} onClick={() => void go()} className={btn.danger}>{k ? tx(`Ask ${issuer} to cancel the credit`, `اطلبوا من ${issuer} إلغاء الاعتماد`) : tx("Close the file", "أغلقوا الملف")}</button></>}>
-      <p className={cx("text-[13px] leading-relaxed text-muted", !deletes && "mb-3")}>{deletes
-        ? tx("Nobody else has worked on this file yet, so it is deleted: its documents, requests and messages go, and its links stop working. Your company's papers stay on your account. This can't be undone.",
-          "لم يعمل أحد غيركم على هذا الملف بعد، فيُحذف: تُحذف مستنداته وطلباته ورسائله، وتتوقف روابطه. وتبقى أوراق شركتكم في حسابكم. ولا يمكن التراجع عن ذلك.")
-        : bank ? tx(`${bank} holds this file's documents under its credit or collection. The file stays open until the bank settles them.`, `يحتفظ ${bank} بمستندات هذا الملف بموجب اعتماده أو تحصيله. ويبقى الملف مفتوحاً حتى يسوّيها البنك.`)
-        : holder !== undefined ? tx(`${holder ? `${holder} holds` : "You hold"} this file's eBL. It is title to the goods already on board, and cancelling the sale doesn't end it. The file can be closed once the eBL ends: surrendered to the line for the goods, or replaced by paper originals from the line. Until then, tell the other side by message that the sale is off.`,
-          `${holder ? `يحمل ${holder}` : "تحملون"} سند الشحن الإلكتروني لهذا الملف، وهو سند ملكية بضاعة على متن السفينة، ولا ينهيه إلغاء البيع. ويمكن إغلاق الملف بعد انتهاء السند: بتسليمه إلى الخط مقابل البضاعة، أو باستبداله بأصول ورقية يصدرها الخط. وحتى ذلك الحين أبلغوا الطرف الآخر برسالة أن البيع أُلغي.`)
-        : k ? tx(`Letter of credit ${k.ref} stands until it is cancelled with ${seller}'s agreement. ${byImporter ? `${issuer} sends the cancellation to ${seller}, and the file closes once ${issuer} records the credit cancelled.` : `Only ${L(me.st.orgs[s.importer]?.short ?? { en: "the importer", ar: "المستورد" })}, which applied for the credit, can ask ${issuer} to cancel it.`}`,
-          `يبقى الاعتماد ${k.ref} قائماً حتى يُلغى بموافقة ${seller}. ${byImporter ? `يرسل ${issuer} الإلغاء إلى ${seller}، ويُغلق الملف حين يسجّل ${issuer} إلغاء الاعتماد.` : `لا يطلب إلغاءه من ${issuer} إلا المستورد ${L(me.st.orgs[s.importer]?.short ?? { en: "the importer", ar: "المستورد" })} الذي تقدّم بطلبه.`}`)
-        : tx("Others have already worked on this file, so it stays in everyone's records as cancelled, with your reason. Its requests stop working and everyone on it is told.",
-          "عمل آخرون على هذا الملف، فيبقى في سجلات الجميع ملغى مع السبب الذي تذكرونه. وتتوقف طلباته ويُبلَّغ كل أطرافه.")}</p>
+    <Modal open onClose={onClose} title={say(cw.title)}
+      footer={<><button onClick={onClose} className={btn.secondary}>{tx("Keep the file", "أبقوا الملف")}</button><button disabled={deletes ? busy : !why.trim() || !!bank || holder !== undefined || (!!k && !byImporter)} onClick={() => void go()} className={btn.danger}>{say(cw.button)}</button></>}>
+      <p className={cx("text-[13px] leading-relaxed text-muted", !deletes && "mb-3")}>{say(cw.body)}</p>
       {!deletes && holder === undefined && <>
         <label className={label} htmlFor="cx-why">{tx("Why", "السبب")}</label>
         <input id="cx-why" value={why} onChange={(e) => setWhy(e.target.value)} className={field} placeholder={tx("e.g. Order cancelled by the supplier", "مثال: ألغى المورد الطلب")} />
@@ -906,9 +842,9 @@ function CloseModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => vo
 
 /** Everything that happened on the file, in order and chained, opened from the file's header. */
 function HistoryModal({ s, me, open, onClose }: { s: Shipment; me: Me; open: boolean; onClose: () => void }) {
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   return (
-    <Modal open={open} onClose={onClose} wide title={tx(`History · ${s.id}`, `السجل · ${s.id}`)}>
+    <Modal open={open} onClose={onClose} wide title={say(historyTitle(s))}>
       <p className="mb-4 text-[12.5px] text-muted">{tx("Every step, in order. Nothing can be changed or removed without it showing.", "كل خطوة بترتيبها، ولا يمكن تغيير شيء أو حذفه دون أن يظهر ذلك.")}</p>
       <LedgerTimeline events={s.events} history={`file:${s.id}`} />
       <div className="mt-6"><OnChain s={s} st={me.st} /></div>
@@ -923,7 +859,7 @@ function HistoryModal({ s, me, open, onClose }: { s: Shipment; me: Me; open: boo
  * document opens its sheet: what it is, what it must show, who provides it, where and when.
  */
 export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?: { href: string; label: React.ReactNode }; actions?: React.ReactNode }) {
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const { L } = useT();
   const [tab, setTab] = useState<TabId>(() => {
     const h = typeof window === "undefined" ? "" : window.location.hash.slice(1);
@@ -1061,7 +997,7 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
         </>}>
         <p className="mb-3 text-[12.5px] text-muted">{returning && amendable(me, returning)
           ? tx("Your bank sees what you ask and issues the amendment. The supplier accepts or rejects it before it counts.", "يرى بنككم طلبكم ويصدر التعديل، ويقبله المورد أو يرفضه قبل أن يُعتدّ به.")
-          : (() => { const by = returning?.owner === me.org.id ? tx("You", "أنتم") : L(me.st.orgs[returning?.owner ?? ""]?.short ?? { en: "", ar: "" }); return tx(`${by} sees your reason on the checklist and sends a corrected version.`, `يرى ${by} السبب في قائمة المستندات ويرسل نسخة مصححة.`); })()}</p>
+          : returning ? say(returnReasonWords(me.st, returning, me.org.id)) : ""}</p>
         <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={3} className={field} aria-label={returning && amendable(me, returning) ? tx("The change to the credit", "التغيير المطلوب في الاعتماد") : tx("What needs correcting", "ما المطلوب تصحيحه")} placeholder={returning && amendable(me, returning) ? tx("The change to the credit", "التغيير المطلوب في الاعتماد") : tx("What needs correcting", "ما المطلوب تصحيحه")} />
       </Modal>
     </>

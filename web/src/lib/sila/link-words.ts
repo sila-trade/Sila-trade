@@ -1,12 +1,15 @@
-import { type Bi, arFem, owns } from "../i18n";
+import { type Bi, arFem, lowerFirst, owns, upperFirst } from "../i18n";
 import { fmtDate, kwDay, relDays } from "../format";
-import { billOn, COUNTRY, MODE, POSTS } from "./catalog";
+import { billOn, COUNTRY, docOn, MODE, POSTS } from "./catalog";
 import { sellerCarries } from "./incoterms";
+import { govName } from "./law";
+import { originalsFor, originalsSentBy, originalsWhat } from "./originals";
 import { partAr } from "./parties";
 import { declinableAs } from "./policy";
-import { creditOf, presentBy } from "./bank";
-import { orderOf } from "./engine";
-import type { ChecklistItem, Org, Shipment, State } from "./types";
+import { creditOf, presentBy, refIn } from "./bank";
+import { docOf, orderOf } from "./engine";
+import { CUSTOMS } from "./gov";
+import type { ChecklistItem, Doc, Org, Shipment, State } from "./types";
 
 // What a party's page on a file says (party-screen.tsx), as functions of the file and of the party reading it: the
 // screen lays these out and composes none of its own (the owner, 5 November). The walks call them for every party at
@@ -150,3 +153,102 @@ export function orderChangeWords(st: Pick<State, "orgs">, s: Shipment) {
     why: b(`Why you decline it (${buyer.en} reads this)`, `سبب الاعتذار (يقرؤه المستورد ${buyer.ar})`),
   };
 }
+
+/** Who asked again for a document, named in full before the reason on its row: a supplier abroad doesn't know the
+ * initials (party-screen.tsx). Undefined for a document not asked by a question. */
+export function questionByWords(st: Pick<State, "orgs">, s: Shipment, it: ChecklistItem): Bi | undefined {
+  if (!it.question) return undefined;
+  const o = st.orgs[s.customs.questions.find((q) => q.id === it.question)?.org ?? CUSTOMS];
+  if (!o) return undefined;
+  const n = govName(o);
+  return b(`Asked by the ${n.en}: `, `بطلب من ${n.ar}: `);
+}
+
+/** A document the supplier's forwarder sends for it (the seller contracting the carriage): who sends it, or sent it. */
+export function forwarderSendsLine(st: Pick<State, "orgs" | "docs">, s: Shipment, it: ChecklistItem): Bi {
+  const fwd = short(st, s.forwarder), d = it.doc ? st.docs[it.doc] : undefined;
+  return d ? b(`Sent by ${fwd.en} ${fmtDate(d.at, "en")}${d.number ? ` · ${d.number}` : ""}`, `أرسله ${fwd.ar} في ${fmtDate(d.at, "ar")}${d.number ? ` · ${d.number}` : ""}`)
+    : b(`Asked of your forwarder, ${fwd.en}`, `مطلوب من وكيل الشحن ${fwd.ar}`);
+}
+
+/** A document this party asked another company for has come in (party-screen.tsx CameIn). */
+export function cameInWords(st: Pick<State, "orgs" | "docs">, s: Shipment, it: ChecklistItem) {
+  const d = it.doc ? st.docs[it.doc] : undefined, from = short(st, it.owner), what = it.type === "OTHER" ? it.label : docOn(s, it.type);
+  return {
+    title: b(`${from.en} sent the ${lowerFirst(what.en)} you asked for`, `أرسل ${partAr(s, it.owner, st.orgs[it.owner]?.kind)} ${from.ar} ${what.ar} الذي طلبتموه`),
+    received: d ? b(`Received ${fmtDate(d.at, "en")}`, `وصل في ${fmtDate(d.at, "ar")}`) : undefined,
+  };
+}
+
+/** A document this party asked of another company: asked, or once in, from whom and when (party-screen.tsx RequestedByYou). */
+export function requestedLine(st: Pick<State, "orgs" | "docs">, it: ChecklistItem): Bi {
+  const from = short(st, it.owner), d = it.doc ? st.docs[it.doc] : undefined;
+  return d ? b(`Received from ${from.en} · ${fmtDate(d.at, "en")}`, `وصل من ${from.ar} · ${fmtDate(d.at, "ar")}`) : b(`Asked of ${from.en}`, `مطلوب من ${from.ar}`);
+}
+
+/**
+ * The documents released to this party by another company on the file (party-screen.tsx ReleasedToYou): the card for the
+ * company they came from, what this bank asked the importer for, and each document's line.
+ */
+export const sentFromTitle = (st: Pick<State, "orgs">, from: string): Bi => { const n = short(st, from); return b(`From ${n.en}`, `من ${n.ar}`); };
+export const youAskedLine = (it: ChecklistItem): Bi => (it.askedAt ? b(`You asked ${fmtDate(it.askedAt, "en")}`, `طلبتموه ${fmtDate(it.askedAt, "ar")}`) : b("You asked for it", "طلبتموه"));
+export function releasedDocWords(st: Pick<State, "orgs">, s: Shipment, d: Doc, from: string, at: string) {
+  // issued by another company than the one that sent it here (a supplier's pro-forma the importer sent on)
+  const by = d.issuer && d.issuer !== from && st.orgs[d.issuer] ? short(st, d.issuer) : undefined;
+  const when = b(fmtDate(at, "en"), fmtDate(at, "ar"));
+  return {
+    line: by ? b(`${d.number ? "issued" : "Issued"} by ${by.en} · ${when.en}`, `أصدرها ${partAr(s, d.issuer, st.orgs[d.issuer!]?.kind)} ${by.ar} · ${when.ar}`) : when,
+    // sent back to its sender for correction: this copy is the one being put right
+    returned: s.checklist.some((i) => i.doc === d.id && i.state === "needs_correction") ? b(`Returned to ${short(st, d.submittedBy).en} for correction`, `أُعيد إلى ${short(st, d.submittedBy).ar} للتصحيح`) : undefined,
+    // the credit, to its beneficiary: a copy for reference; the operative one is what its own bank advised (UCP 600, Art. 9)
+    creditCopy: d.type === "LC" ? b(`Copy from ${short(st, d.submittedBy, b("the issuing bank", "البنك المصدر")).en} for reference. The credit your bank advised is the operative one.`, `نسخة من ${short(st, d.submittedBy, b("", "البنك المصدر")).ar} للاطلاع، والاعتماد الذي أبلغكم به بنككم هو المعتمد.`) : undefined,
+  };
+}
+
+/** The ship and arrival dates as the file has them, beside the form that moves them (party-screen.tsx DatesUpdate): a
+ * day passed reads as done, as the header says it. `today`: the Kuwait day. */
+export function datesNowWords(s: Shipment, { ship, arrive, today, saved }: { ship: boolean; arrive: boolean; today: string; saved: boolean }): Bi | undefined {
+  const past = (iso: string) => kwDay(iso) <= today;
+  const en = [ship && s.etd ? `${past(s.etd) ? "shipped" : "ships"} ${fmtDate(s.etd, "en")}` : "", arrive && s.eta ? `${past(s.eta) ? "arrived" : "arrives"} ${fmtDate(s.eta, "en")}` : ""].filter(Boolean).join(", ");
+  const ar = [ship && s.etd ? `الشحن ${fmtDate(s.etd, "ar")}` : "", arrive && s.eta ? `الوصول ${fmtDate(s.eta, "ar")}` : ""].filter(Boolean).join("، ");
+  if (saved) return b(`Saved.${en ? ` ${upperFirst(en)}.` : ""}`, `حُفظ.${ar ? ` ${ar}.` : ""}`);
+  return en ? b(`${upperFirst(en)}.`, `${ar}.`) : undefined;
+}
+
+/** The originals on paper this party sends (party-screen.tsx OriginalsCard): to whom, and how they went or go. */
+export function originalsCardWords(st: Pick<State, "orgs" | "docs" | "bankSets">, s: Shipment, org: string) {
+  const owed = originalsFor(st, s, org);
+  if (!owed || owed.from !== org || owed.how === "bank") return undefined;
+  const what = originalsWhat(s, owed), sent = originalsSentBy(s, org), to = short(st, owed.to);
+  return {
+    title: b(`The originals for ${to.en}`, `الأصول إلى ${to.ar}`),
+    sent: sent ? b(`Sent${sent.courier ? ` by ${sent.courier}` : ""}${refIn(sent.ref)} on ${fmtDate(sent.at, "en")}.`, `أُرسلت${sent.courier ? ` عبر ${sent.courier}` : ""}${refIn(sent.ref)} في ${fmtDate(sent.at, "ar")}.`) : undefined,
+    how: b(`${upperFirst(what.en)}${owed.how === "truck" ? ", with the truck." : ", by courier."}`, `${what.ar}${owed.how === "truck" ? "، مع الشاحنة." : "، بالبريد السريع."}`),
+  };
+}
+
+/** The shipper checks the draft bill (party-screen.tsx DraftCheck): from whom, and where the draft's packages or gross
+ * weight differ from what the shipper's own packing list and invoice state. */
+export function draftCheckWords(st: State, s: Shipment, org: string) {
+  if (!s.bl) return undefined;
+  const issuer = short(st, s.bl.issuer);
+  const bill = { packages: s.bl.goods.reduce((n, g) => n + (g.packages || 0), 0), grossKg: s.bl.goods.reduce((n, g) => n + (g.grossKg || 0), 0) };
+  const own = (["PL", "INV"] as const).map((t) => docOf(st, s, t)).filter((d): d is NonNullable<typeof d> => !!d && (d.addedFor ?? d.submittedBy) === org);
+  const sum = (d: (typeof own)[number], k: "packages" | "grossKg") => d[k] || (d.lines ?? []).reduce((n, l) => n + (l[k] || 0), 0);
+  const n = (x: number) => x.toLocaleString("en-GB");
+  return {
+    title: b(`Check the draft ${billOn(s).en}`, `راجعوا مسودة ${billOn(s).ar}`),
+    sub: b(`From ${issuer.en}. Check the names, the goods, the weights and the marks before it's issued.`, `من ${issuer.ar}. راجعوا الأسماء والبضاعة والأوزان والعلامات قبل إصدارها.`),
+    differs: own.flatMap((d) => (["packages", "grossKg"] as const).filter((k) => sum(d, k) > 0 && bill[k] > 0 && Math.abs(sum(d, k) - bill[k]) > (k === "grossKg" ? 0.5 : 0))
+      .map((k) => b(`Your ${lowerFirst(docOn(s, d.type, "short").en)} ${d.number} states ${n(sum(d, k))} ${k === "packages" ? "packages" : "kg gross"}. The draft states ${n(bill[k])}.`,
+        `${docOn(s, d.type, "short").ar} ${d.number} لديكم يذكر ${n(sum(d, k))} ${k === "packages" ? "طرداً" : "كغ إجمالي"}، والمسودة تذكر ${n(bill[k])}.`))),
+  };
+}
+
+/** An eBL's packages and gross weight, as its particulars list them. */
+export const packagesWeight = (d: Pick<Doc, "packages" | "grossKg">): Bi => b(
+  [d.packages !== undefined ? `${d.packages} packages` : "", d.grossKg !== undefined ? `${d.grossKg.toLocaleString("en-GB")} kg` : ""].filter(Boolean).join(" · "),
+  [d.packages !== undefined ? `${d.packages} طرد` : "", d.grossKg !== undefined ? `${d.grossKg.toLocaleString("en-GB")} كغ` : ""].filter(Boolean).join(" · "));
+
+/** A company that claimed its account from a link: where Sila sent the link to set its password. */
+export const claimedWords = (org: Pick<Org, "email">): Bi => b(`Sila sent a link to ${org.email} to set the account's password. It works for 7 days.`, `أرسلت صلة رابطاً إلى ${org.email} لتعيين كلمة مرور الحساب، وهو صالح لمدة 7 أيام.`);

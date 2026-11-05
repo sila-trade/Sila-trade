@@ -1,0 +1,43 @@
+import type { Bi } from "../i18n";
+import { AGENT_NAME, docOn } from "./catalog";
+import type { DocType, Shipment } from "./types";
+
+// What the broker's declaration sheet says (broker/declaration/page.tsx): where the declaration stands and who acts next,
+// what holds it, and the filing package, as functions of the file and of who reads it (the owner, 5 November: every
+// sentence about a file is a function in the core, the screens lay it out).
+
+const b = (en: string, ar: string): Bi => ({ en, ar });
+
+/**
+ * Where the declaration stands, in one line: who acts next. `licensed`: the reader may sign; `held`: what holds the
+ * signing (procedure.ts approveBlockers, by code); `toPrepare`: what is still open before preparing it; `approver`: the
+ * brokerage's licensed broker, to an unlicensed reader.
+ */
+export function declarationStatusWords(s: Shipment, { licensed, held, toPrepare, approver }: { licensed: boolean; held: string[]; toPrepare: number; approver?: Bi }): Bi | undefined {
+  const d = s.declaration;
+  if (d.state === "not_ready" || d.state === "draft") {
+    if (!licensed) { const n = approver ?? b("a licensed broker", "مخلّص مرخّص"); return b(`Waiting for ${n.en} to approve and sign`, `بانتظار اعتماد ${n.ar} وتوقيعه`); }
+    return held.includes("no_delivery_order") ? b("Approve and sign once the delivery order is in", "اعتمدوه ووقّعوه بعد ورود إذن التسليم")
+      : held.length ? b("Not ready to sign yet", "لا يوقَّع بعد")
+      : !toPrepare ? b("Ready for you to approve and sign", "جاهز لاعتمادكم وتوقيعكم") : b(`Ready to sign once ${toPrepare} more ${toPrepare === 1 ? "is" : "are"} in`, `جاهز للتوقيع بعد اكتمال ${toPrepare}`);
+  }
+  // filed: the last step says so, with the customs system's number
+  return d.state === "approved" ? b("Approved. File it in the customs system, then record its number here", "معتمد. قدّموه في النظام الجمركي ثم سجّلوا رقمه هنا") : undefined;
+}
+
+/** By sea and air the customs system files it against the delivery order, which the agent at arrival issues. */
+export const deliveryOrderFirstWords = (s: Pick<Shipment, "mode">): Bi => { const a = AGENT_NAME[s.mode === "air" ? "air" : "sea"]; return b(`The customs system files it against the delivery order, which ${a.en} issues when the goods arrive: approve it once the order is in.`, `يُقدَّم في النظام الجمركي مقابل إذن التسليم الذي يصدره ${a.ar} عند وصول البضاعة: اعتمدوه بعد وروده.`); };
+
+/** Without the licence: the sheet goes to the brokerage's licensed brokers, who are told. */
+export const onlyLicensedWords = (approver?: Bi): Bi => b(`Only a licensed broker approves and signs it${approver ? `: ${approver.en} has been told` : ""}.`, `لا يعتمده ويوقّعه إلا مخلّص مرخّص${approver ? `، وقد أُبلغ ${approver.ar}` : ""}.`);
+
+/** The filing package: one PDF to attach in the customs system, its checks, and each document on its own. */
+export const filingPackageWords = (s: Shipment, { attached, passed, toNote }: { attached: number; passed: number; toNote: number }) => ({
+  sub: b(`One PDF to attach in the customs system: the check report, the values and the ${attached} signed documents.`, `ملف PDF واحد يُرفق في النظام الجمركي: تقرير الفحص والقيم والمستندات الموقّعة (${attached}).`),
+  passed: toNote ? b(`${passed} passed`, `${passed} اجتازت`) : b(`All ${passed} passed`, `اجتازت كلها (${passed})`),
+  each: b(`Or attach each document on its own (${attached})`, `أو أرفقوا كل مستند على حدة (${attached})`),
+  save: (t: DocType) => b(`Save ${docOn(s, t).en}`, `احفظوا ${docOn(s, t).ar}`),
+});
+
+/** The broker signs the declaration it approves. */
+export const approveTitle = (s: Pick<Shipment, "id">): Bi => b(`Approve the declaration for ${s.id}`, `اعتماد البيان للملف ${s.id}`);

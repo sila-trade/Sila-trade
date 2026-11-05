@@ -5,7 +5,8 @@ import { useT } from "../i18n-provider";
 import { SignDrawer } from "../sign-drawer";
 import { btn, field } from "../ui";
 import type { Me } from "@/lib/sila/me";
-import { surrenderee, partAr } from "@/lib/sila/parties";
+import { surrenderAnswerWords, surrenderTitle } from "@/lib/sila/acts-words";
+import { surrenderee } from "@/lib/sila/parties";
 import { canAnswerSurrender } from "@/lib/sila/policy";
 import { AGENT, answerSurrender, surrenderEbl } from "@/lib/sila/store";
 import { LIVE } from "@/lib/mode";
@@ -20,7 +21,7 @@ export function SurrenderSign({ s, me, doc, onClose }: { s: Shipment; me: Me; do
   const to = d?.ebl ? (!s.agent && !LIVE ? AGENT : surrenderee(me.st, s, d.ebl)) : undefined;
   return (
     <SignDrawer open={!!d?.ebl} onClose={onClose} tone="company" act={{ name: "surrenderEbl", subject: s.id }}
-      title={tx(`Surrender the eBL for ${s.id} for delivery`, `تسليم سند الشحن الإلكتروني للملف ${s.id} لاستلام البضاعة`)}
+      title={L(surrenderTitle(s))}
       fields={[{ label: tx("eBL", "سند الشحن"), value: d?.number ?? "", mono: true }, { label: tx("Carrier", "الناقل"), value: name(d?.ebl?.carrier) }, { label: tx("Surrender to", "التسليم إلى"), value: name(to) }]}
       confirmLabel={tx("Surrender for delivery", "تسليم لاستلام البضاعة")}
       onSigned={() => { if (d) surrenderEbl(me.actor, s.id, d.id); onClose(); }} />
@@ -40,13 +41,11 @@ export function SurrenderAnswer({ s, me, doc, bare }: { s: Shipment; me: Me; doc
   const ask = doc.ebl?.ask;
   if (!ask || !canAnswerSurrender(me.st, me.actor, doc)) return null;
   const name = (org: string) => L(me.st.orgs[org]?.short ?? { en: "", ar: "" });
-  const paper = ask.why === "paper";
+  const paper = ask.why === "paper", sw = surrenderAnswerWords(me.st, s, doc)!;
   return (
     <div className="space-y-2">
       {/* (bare: on the page whose lead step already says it, the card keeps its title and its buttons) */}
-      {!bare && <p className="text-[12.5px] text-muted">{paper
-        ? tx(`${name(ask.by)} asks for paper originals in place of the eBL. Issue the paper bill to them and the eBL ends. Or keep it electronic, saying why.`, `يطلب ${partAr(s, ask.by, me.st.orgs[ask.by]?.kind)} ${name(ask.by)} أصولاً ورقية بدلاً من سند الشحن الإلكتروني. أصدروا سند الشحن الورقي إليها فينتهي السند الإلكتروني، أو أبقوه إلكترونياً مع ذكر السبب.`)
-        : tx(`${name(ask.by)} surrendered the eBL to you for delivery. Accept it once your charges are settled and issue the delivery order. Or refuse it, saying why.`, `سلّم ${partAr(s, ask.by, me.st.orgs[ask.by]?.kind)} ${name(ask.by)} سند الشحن الإلكتروني إليكم لاستلام البضاعة. اقبلوه بعد تسوية رسومكم وأصدروا إذن التسليم، أو ارفضوه مع ذكر السبب.`)}</p>}
+      {!bare && <p className="text-[12.5px] text-muted">{tidy(L(sw.asked))}</p>}
       {refusing ? (
         <div className="space-y-2">
           <textarea aria-label={tx("Why", "السبب")} rows={2} value={why} onChange={(x) => setWhy(x.target.value)} className={field}
@@ -64,8 +63,7 @@ export function SurrenderAnswer({ s, me, doc, bare }: { s: Shipment; me: Me; doc
       )}
       <SignDrawer open={!!answer} onClose={() => setAnswer(null)} tone="company" act={{ name: "answerSurrender", subject: s.id }}
         signer={{ name: me.person.name, role: me.person.role, org: me.org.name, unnamed: me.person.unnamed }}
-        title={paper ? (answer === "accept" ? tx(`Issue paper originals for eBL ${doc.number}`, `إصدار أصول ورقية بدلاً من سند الشحن ${doc.number}`) : tx(`Keep eBL ${doc.number} electronic`, `إبقاء سند الشحن ${doc.number} إلكترونياً`))
-          : answer === "accept" ? tx(`Accept the surrender of eBL ${doc.number}`, `قبول تسليم سند الشحن ${doc.number}`) : tx(`Refuse the surrender of eBL ${doc.number}`, `رفض تسليم سند الشحن ${doc.number}`)}
+        title={tidy(L(sw.title(answer === "accept")))}
         fields={[{ label: tx("eBL", "سند الشحن"), value: doc.number, mono: true }, { label: tx("Holder", "الحامل"), value: name(ask.by) },
           ...(answer === "refuse" ? [{ label: tx("Why", "السبب"), value: why.trim() }] : [])]}
         confirmLabel={tx("Sign and send", "وقّعوا وأرسلوا")}

@@ -1,0 +1,154 @@
+import { type Bi, owns } from "../i18n";
+import { fmtDate, kwDay } from "../format";
+import { APPROVED_BODIES } from "./agency";
+import { AGENT_NAME, originGroup } from "./catalog";
+import { appointStage } from "./checklist-words";
+import { availableFrom, deliveredAgainst, isDeclared, isLater, isOpen, isOverdue, reusedHere, waitsFor } from "./engine";
+import { laterWords, notYet } from "./item-words";
+import type { Actor } from "./policy";
+import { agencyOf, isApproval } from "./process";
+import type { ChecklistItem, Shipment, State } from "./types";
+
+// A document's requirement sheet (sheet.tsx): how whoever owes it gets it, who uses it next and for what, where it stands
+// now for the reader, and the broker's appointment at its stage, as functions of the file and of who reads it (the owner,
+// 5 November: every sentence about a file is a function in the core, the screens lay it out). The walks call it for every
+// document at every step (server/test/journeys.test.ts).
+
+const b = (en: string, ar: string): Bi => ({ en, ar });
+export type SheetStepState = "done" | "now" | "next" | "problem";
+
+export function sheetWords(st: State, s: Shipment, it: ChecklistItem, a: Actor, now: number) {
+  const org = a.org, mine = it.owner === org, isImporter = org === s.importer, brokerIsMe = s.broker === org;
+  const ownerName = mine ? b("You", "أنتم") : st.orgs[it.owner]?.short ?? b("", "");
+  const later = notYet(st, s, it, now), open = isOpen(it), from = availableFrom(it, s);
+  // made from another document that isn't in yet (the KUCAS certificate from the inspection report), or an agency's
+  // release that follows the declaration
+  const after = later && (waitsFor(it, s) || !from || !isLater(it, s, now)) ? laterWords(it, s, st, true) : undefined;
+  const doc = it.doc ? st.docs[it.doc] : undefined;
+  const day = (iso: string | undefined) => b(fmtDate(iso, "en"), fmtDate(iso, "ar"));
+  const brokerName = st.orgs[s.broker ?? ""]?.short ?? b("the broker", "المخلّص");
+
+  // how whoever owes it gets it, before it reaches the file: as "you" (the reader owes it) and as a third person
+  const group = originGroup(s.origin.country);
+  const v = (youEn: string, youAr: string, theyEn: string, theyAr: string) => ({ you: b(youEn, youAr), they: b(theyEn, theyAr) });
+  const against = deliveredAgainst(s, st);
+  const agentName = AGENT_NAME[s.mode === "air" ? "air" : "sea"];
+  const issuer = it.owner === s.agent;
+  // the goods on board a day or more ago (the file's ship date): what follows their loading is no longer to come
+  const loaded = !!s.etd && kwDay(new Date(now).toISOString()) > kwDay(s.etd);
+  const bodies = { en: `${APPROVED_BODIES.slice(0, -1).join(", ")} or ${APPROVED_BODIES.at(-1)}`, ar: `${APPROVED_BODIES.slice(0, -1).join(" أو ")} أو ${APPROVED_BODIES.at(-1)}` };
+  const GETS: Partial<Record<string, { you: Bi; they: Bi }>> = {
+    INV: v("issue and sign it", "أصدروها ووقّعوها", "issues and signs it", "يصدرها ويوقّعها"),
+    PL: v("issue and stamp it", "أصدروها واختموها", "issues and stamps it", "يصدرها ويختمها"),
+    COO: group === "gcc" ? v("get the GCC certificate from the chamber", "احصلوا على الشهادة الخليجية من الغرفة", "gets the GCC certificate from the chamber", "يحصل على الشهادة الخليجية من الغرفة")
+      : group === "arab" ? v("get the Arab certificate from the chamber", "احصلوا على الشهادة العربية من الغرفة", "gets the Arab certificate from the chamber", "يحصل على الشهادة العربية من الغرفة")
+        // (PAAF's veterinary quarantine asks it attested by Kuwait's embassy, for animals and their products)
+        : it.rule === "G-COO-VET" ? v("get it from the chamber, attested by Kuwait's embassy", "احصلوا عليها من الغرفة معتمدة من سفارة الكويت", "gets it from the chamber, attested by Kuwait's embassy", "يحصل عليها من الغرفة معتمدة من سفارة الكويت")
+          : v("get it from the chamber", "احصلوا عليها من الغرفة", "gets it from the chamber", "يحصل عليها من الغرفة"),
+    // (the line that carries the goods issues it; anyone else gets it from the line; once loaded, no more "once")
+    BL: it.owner === s.line
+      ? loaded ? v("issue it", "أصدروها", "issues it", "يصدرها") : v("issue it once the goods are loaded", "أصدروها بعد تحميل البضاعة", "issues it once the goods are loaded", "يصدرها بعد تحميل البضاعة")
+      : loaded ? v("get it from the shipping line", "احصلوا عليها من الخط الملاحي", "gets it from the shipping line", "يحصل عليها من الخط الملاحي")
+      : v("get it from the shipping line once the goods are loaded", "احصلوا عليها من الخط الملاحي بعد تحميل البضاعة", "gets it from the shipping line once the goods are loaded", "يحصل عليها من الخط الملاحي بعد تحميل البضاعة"),
+    EBL: v("pass the eBL on in Sila", "انقلوا سند الشحن الإلكتروني في صلة", "passes the eBL on in Sila", "ينقل سند الشحن الإلكتروني في صلة"),
+    AWB: v("get it from the airline when the goods fly", "احصلوا عليها من شركة الطيران عند الإقلاع", "gets it from the airline when the goods fly", "يحصل عليها من شركة الطيران عند الإقلاع"),
+    CMR: v("fill it in with the road carrier as the truck leaves", "عبّئوه مع الناقل البري عند انطلاق الشاحنة", "fills it in with the road carrier as the truck leaves", "يعبّئه مع الناقل البري عند انطلاق الشاحنة"),
+    // against what the file's transport document calls for: the bill surrendered, a waybill's named consignee, the
+    // origin office's telex release, the air waybill's consignee, or the bank's release; the agent issues it, and the
+    // broker or the importer, with no agent asked for it, collects it from the agent
+    DO: issuer ? v(`issue it against ${against.en}, once the charges are paid`, `أصدروه مقابل ${against.ar} بعد دفع الرسوم`, `issues it against ${against.en}, once the charges are paid`, `يصدره مقابل ${against.ar} بعد دفع الرسوم`)
+      : v(`collect it from ${agentName.en}, which issues it against ${against.en} once the charges are paid,`, `استلموه من ${agentName.ar} الذي يصدره مقابل ${against.ar} بعد دفع الرسوم،`,
+        `collects it from ${agentName.en}, which issues it against ${against.en} once the charges are paid,`, `يستلمه من ${agentName.ar} الذي يصدره مقابل ${against.ar} بعد دفع الرسوم،`),
+    INSCERT: v("insure the goods and get the certificate", "أمّنوا البضاعة واحصلوا على الشهادة", "insures the goods and sends the certificate", "يؤمّن البضاعة ويرسل الشهادة"),
+    KTIR: v(`book the inspection with a PAI-approved body (${bodies.en})`, `احجزوا الفحص لدى جهة معتمدة من الهيئة (${bodies.ar})`, `books the inspection with a PAI-approved body (${bodies.en})`, `يحجز الفحص لدى جهة معتمدة من الهيئة (${bodies.ar})`),
+    COC: v("apply to the Public Authority for Industry with the exporter's inspection report", "تقدّموا إلى الهيئة العامة للصناعة بتقرير الفحص من المصدّر", "applies to the Public Authority for Industry with the exporter's inspection report", "يتقدّم إلى الهيئة العامة للصناعة بتقرير الفحص من المصدّر"),
+    PRE: v("file the pre-clearance in the customs system", "قدّموا التخليص المسبق في النظام الجمركي", "files the pre-clearance in the customs system", "يقدّم التخليص المسبق في النظام الجمركي"),
+    LC: v("have your bank issue it (the bank can upload it through its own link)", "اطلبوا من بنككم إصداره (ويمكن للبنك رفعه عبر رابطه الخاص)", "has its bank issue it", "يطلب من بنكه إصداره"),
+  };
+  // an approval is the agency's to issue: the file takes the one issued, nothing about the application
+  const agency = agencyOf(it) ?? b("the agency", "الجهة");
+  // an eBL file's bill: issued here by the line, never fetched and uploaded (the supplier names the line, where it holds
+  // the item); its holder surrenders it for the delivery order
+  const eblHere = it.type === "BL" && s.billKind === "ebl";
+  if (eblHere) GETS.BL = it.owner === s.line
+    ? v("issue the eBL here once the goods are on board", "أصدروا سند الشحن الإلكتروني هنا بعد شحن البضاعة على متن السفينة", "issues the eBL here once the goods are on board", "يصدر سند الشحن الإلكتروني هنا بعد شحن البضاعة على متن السفينة")
+    : v("name the shipping line, which issues the eBL here once the goods are on board", "سمّوا الخط الملاحي الذي يصدر سند الشحن الإلكتروني هنا بعد شحن البضاعة على متن السفينة", "names the shipping line, which issues the eBL here once the goods are on board", "يسمّي الخط الملاحي الذي يصدر سند الشحن الإلكتروني هنا بعد شحن البضاعة على متن السفينة");
+  // (what follows getting it: submitting it here, except an eBL, issued here)
+  const submit = eblHere ? { you: "", youAr: "", they: "", theyAr: "" } : { you: " and submit it here", youAr: " ثم قدّموا المستند هنا", they: " and submits it here", theyAr: " ثم يقدّم المستند هنا" };
+  const how = GETS[it.type] ?? (isApproval(it.type) ? v(`get it from ${agency.en}`, `احصلوا عليه من ${agency.ar}`, `gets it from ${agency.en}`, `يحصل عليه من ${agency.ar}`) : v("get it", "احصلوا عليه", "provides it", "يقدّمه"));
+  // who uses it next, and for what
+  const declares = brokerIsMe ? b("You declare with it in the customs system", "تقدّمون البيان بموجبه في النظام الجمركي") : b(`${brokerName.en} declares with it in the customs system`, `يقدّم ${brokerName.ar} البيان بموجبه في النظام الجمركي`);
+  const uses: Partial<Record<string, Bi>> = {
+    // a sea waybill or a bill surrendered at origin is never handed in: the agent releases on the consignee's identity or
+    // the origin office's word
+    BL: eblHere ? b("Surrendered to the shipping agent for the delivery order", "تُسلَّم للوكيل الملاحي مقابل إذن التسليم")
+      : s.billKind === "swb" || s.originals?.how === "telex" ? b(`The shipping agent gives the delivery order against ${against.en}`, `يصدر الوكيل الملاحي إذن التسليم مقابل ${against.ar}`)
+      : brokerIsMe ? b("You present it to the shipping agent for the delivery order", "تقدّمونها للوكيل الملاحي مقابل إذن التسليم") : b(`${brokerName.en} presents it to the shipping agent for the delivery order`, `يقدّمها ${brokerName.ar} للوكيل الملاحي مقابل إذن التسليم`),
+    EBL: b("Surrendered to the shipping agent for the delivery order", "تُسلَّم للوكيل الملاحي مقابل إذن التسليم"),
+    DO: b(`${declares.en}. The goods are collected from the port with it`, `${declares.ar}، وتُستلم البضاعة من الميناء بموجبه`),
+    CMR: b("Presented at the border post when the truck arrives", "يُقدَّم في المنفذ البري عند وصول الشاحنة"),
+    PRE: b("The truck clears the border without waiting", "تعبر الشاحنة المنفذ دون انتظار"),
+    LC: b("The bank examines the supplier's documents against it before paying", "يفحص البنك مستندات المورد مقابله قبل الدفع"),
+    KTIR: b(`${declares.en}. PAI's certificate of conformity is applied for with it in KUCAS`, `${declares.ar}، ويُطلب به شهادة المطابقة من هيئة الصناعة في KUCAS`),
+  };
+  const use = uses[it.type] ?? declares;
+
+  // the broker's appointment is never uploaded: the importer chooses the broker and signs it in Sila, and the broker
+  // accepts the shipment
+  const appoint = it.type === "MANDATE" ? appointStage(st, s) : undefined;
+  const named = s.broker ?? s.awaitingBroker;
+  const bName = st.orgs[named ?? ""]?.short ?? b("the broker", "المخلّص");
+  const impName = st.orgs[s.importer]?.short ?? b("the importer", "المستورد");
+  const mandate = named ? st.mandates.find((m) => m.importer === s.importer && m.broker === named) : undefined;
+  const signedOn = doc?.at ?? (appoint === "asked" ? s.brokerAskedAt ?? mandate?.from : undefined);
+  const appointSteps: { text: Bi; when?: Bi; state: SheetStepState }[] = [
+    { text: isImporter ? b("You choose your broker and sign its appointment for this shipment in Sila", "تختارون مخلّصكم وتوقّعون تفويضه لهذه الشحنة في صلة") : b(`${impName.en} chooses the broker and signs the appointment for this shipment in Sila`, `تختار ${impName.ar} المخلّص وتوقّع التفويض لهذه الشحنة في صلة`),
+      when: signedOn ? day(signedOn) : undefined, state: signedOn ? "done" : appoint === "invited" ? "next" : "now" },
+    // the broker accepts each shipment (one it opened itself is its own)
+    ...(appoint === "file" || appoint === "in" ? [] : [{ text: named ? b(`${bName.en} accepts it`, `يقبله ${bName.ar}`) : b("The broker accepts it", "يقبله المخلّص"), state: appoint === "asked" ? "now" as const : "next" as const }]),
+    { text: named ? (brokerIsMe ? b("You declare with it in the customs system", "تقدّمون البيان بموجبه في النظام الجمركي") : b(`${bName.en} declares with it in the customs system`, `يقدّم ${bName.ar} البيان بموجبه في النظام الجمركي`)) : b("The broker declares with it in the customs system", "يقدّم المخلّص البيان بموجبه في النظام الجمركي"), state: isDeclared(s) ? "done" : "next" },
+  ];
+  const appointNow = appoint === "in" ? b(`Signed for this shipment ${day(doc?.at).en}. Nothing to do.`, `وُقّع لهذه الشحنة ${day(doc?.at).ar}. لا شيء مطلوب.`)
+    : appoint === "file" ? isImporter ? b(`Your step: sign ${owns(bName.en)} appointment for this shipment.`, `خطوتكم: وقّعوا تفويض ${bName.ar} لهذه الشحنة.`)
+      : b(`Waiting for ${impName.en} to sign ${owns(bName.en)} appointment for this shipment.`, `بانتظار توقيع ${impName.ar} لتفويض ${bName.ar} لهذه الشحنة.`)
+    : appoint === "asked" ? b(`Signed ${day(signedOn).en}. Waiting for ${bName.en} to accept it${isImporter ? ". You're told when it answers" : ""}.`, `وُقّع ${day(signedOn).ar}، وبانتظار قبول ${bName.ar}${isImporter ? "، ويصلكم ردّهم" : ""}.`)
+    : appoint === "sign" ? isImporter ? b(`Your step: sign ${owns(bName.en)} appointment. They accept or decline this shipment in Sila.`, `خطوتكم: وقّعوا تفويض ${bName.ar}، ويقبلون هذه الشحنة أو يعتذرون عنها في صلة.`)
+      : b(`Waiting for ${impName.en} to sign ${owns(bName.en)} appointment.`, `بانتظار توقيع ${impName.ar} لتفويض ${bName.ar}.`)
+    : appoint === "invited" ? b(`Waiting for ${bName.en} to register on Sila.${isImporter ? " You sign its appointment once it has." : ""}`, `بانتظار تسجيل ${bName.ar} في صلة.${isImporter ? " توقّع تفويضه بعد تسجيله." : ""}`)
+    : isImporter ? b("Your step: choose your broker. You sign its appointment in Sila as you do. There is nothing to upload.", "خطوتكم: اختاروا مخلّصكم، وتوقّعون تفويضه في صلة عند اختياره، دون رفع أي مستند.")
+      : b(`Waiting for ${impName.en} to choose the broker.`, `بانتظار أن تختار ${impName.ar} المخلّص.`);
+
+  const steps: { text: Bi; when?: Bi; state: SheetStepState }[] = appoint ? appointSteps : [
+    {
+      text: it.fromPapers ? b("Attached from company papers", "أُرفقت من أوراق الشركة") : mine ? b(`You ${how.you.en}${submit.you}`, `${how.you.ar}${submit.youAr}`) : b(`${ownerName.en} ${how.they.en}${submit.they}`, `${ownerName.ar} ${how.they.ar}${submit.theyAr}`),
+      when: doc ? day(doc.at) : later && after ? after : later && from ? b(`from ${day(from).en}`, `من ${day(from).ar}`) : it.dueAt ? b(`by ${day(it.dueAt).en}`, `بحلول ${day(it.dueAt).ar}`) : undefined,
+      state: doc ? "done" : later ? "next" : "now",
+    },
+    {
+      text: it.state === "needs_correction" ? b(`Returned to ${mine ? "you" : ownerName.en} for correction`, `أُعيد ${mine ? "إليكم" : `إلى ${ownerName.ar}`} للتصحيح`) : b("Checked against the rest of the file", "يُفحص مقابل بقية الملف"),
+      state: it.state === "checked" ? "done" : it.state === "in_review" ? "now" : it.state === "needs_correction" ? "problem" : "next",
+    },
+    { text: use, state: isDeclared(s) ? "done" : "next" },
+  ];
+
+  // the deadline, once the file's dates give it one
+  const by = it.dueAt ? { en: ` by ${day(it.dueAt).en}`, ar: ` بحلول ${day(it.dueAt).ar}` } : { en: "", ar: "" };
+  const youDo = { en: `${how.you.en}${submit.you.replace(" here", "")}`, ar: `${how.you.ar}${submit.youAr.replace(" هنا", "")}` };
+  // what happens now, for the person reading; closed, only when it came (or what's left to confirm)
+  const nowText: Bi | undefined = appoint ? appointNow : !open
+    ? (it.state === "in_review" ? b(`Sent${doc ? ` ${day(doc.at).en}` : ""}. A field to confirm by the sender.`, `أُرسل${doc ? ` ${day(doc.at).ar}` : ""}، وبانتظار تأكيد المرسل لحقل فيه.`) : doc ? b(`Sent ${day(doc.at).en}.`, `أُرسل ${day(doc.at).ar}.`) : undefined)
+    : mine
+      ? it.state === "needs_correction" ? reusedHere(s, it) ? b("Returned to you: it is on another file. Send the one issued for this shipment.", "أُعيد إليكم لأنه في ملف آخر. أرسلوا المستند الصادر لهذه الشحنة.") : b("Returned to you. Send a corrected version.", "أُعيد إليكم. أرسلوا نسخة مصحّحة.")
+        : later && after ? b(`Your step, ${after.en}: ${youDo.en}${by.en}.`, `خطوتكم، ${after.ar}: ${youDo.ar}${by.ar}.`)
+        : later ? b(`Your step, from ${from ? day(from).en : day(it.dueAt).en}: ${youDo.en}.`, `خطوتكم، من ${from ? day(from).ar : day(it.dueAt).ar}: ${youDo.ar}.`)
+          : b(`Your step: ${youDo.en}${by.en}.`, `خطوتكم: ${youDo.ar}${by.ar}.`)
+      : it.state === "needs_correction" ? b(`Returned to ${ownerName.en} for correction. There is nothing for you to do until it is corrected.`, `أُعيد إلى ${ownerName.ar} للتصحيح. لا شيء مطلوب منكم حتى تصحيحه.`)
+        : later ? b(`${ownerName.en} submits it ${after?.en ?? (from ? `from ${day(from).en}` : by.en.trim() || "once the dates are known")}. There is nothing for you to do until then.`, `يقدّم ${ownerName.ar} المستند ${after?.ar ?? (from ? `من ${day(from).ar}` : by.ar.trim() || "عند تحديد المواعيد")}. لا شيء مطلوب منكم حتى ذلك الحين.`)
+          : isOverdue(it, now) ? b(`It was due from ${ownerName.en} on ${day(it.dueAt).en}. Send a reminder.`, `كان موعده من ${ownerName.ar} في ${day(it.dueAt).ar}. أرسلوا تذكيراً.`)
+            : b(`Waiting for ${ownerName.en}${it.dueAt ? `, due by ${day(it.dueAt).en}` : ""}. There is nothing for you to do until then.`, `بانتظار ${ownerName.ar}${it.dueAt ? `، وموعده ${day(it.dueAt).ar}` : ""}. لا شيء مطلوب منكم حتى ذلك الحين.`);
+  return {
+    appoint, later, steps, now: nowText,
+    remind: b(`Remind ${ownerName.en}`, `ذكّروا ${ownerName.ar}`),
+    askAgent: b(`Ask ${agentName.en} for it`, `اطلبوه من ${agentName.ar}`),
+  };
+}

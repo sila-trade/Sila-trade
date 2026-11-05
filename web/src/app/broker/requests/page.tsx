@@ -4,11 +4,11 @@ import Link from "next/link";
 import { useState } from "react";
 import { Check, X } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
-import { MODE_ICON, OrgLine, useTx } from "@/components/sila/bits";
+import { MODE_ICON, OrgLine, useSay, useTx } from "@/components/sila/bits";
+import { appointmentAskedWords, askedBriefWords, askedLine, brokerAnsweredWords, brokerDeclineTitle } from "@/lib/sila/requests-words";
+import type { State } from "@/lib/sila/types";
 import { invitationsOf, requestsOf, shipmentsAskedOf } from "@/components/sila/appoint";
 import { btn, Card, CardHeader, cx, Empty, field, label, Modal, PageHeader } from "@/components/ui";
-import { fmtDate } from "@/lib/format";
-import { COUNTRY, MODE, POSTS } from "@/lib/sila/catalog";
 import { approvalsOf, lineOf, lineName } from "@/lib/sila/tariff";
 import { dotted, useTariff } from "@/components/sila/tariff-codes";
 import type { Asked } from "@/lib/sila/types";
@@ -16,7 +16,7 @@ import { useMe } from "@/lib/sila/me";
 import { usePages } from "@/components/sila/pages";
 import { found, SearchBox } from "@/components/sila/search";
 import { acceptAppointment, acceptShipment, declineAppointment, declineShipment } from "@/lib/sila/store";
-import { owns, termsIn } from "@/lib/i18n";
+import {  termsIn } from "@/lib/i18n";
 
 /**
  * What waits for the brokerage's answer: the shipments its clients asked it to take on, and the appointments importers
@@ -26,8 +26,8 @@ import { owns, termsIn } from "@/lib/i18n";
  */
 export default function Requests() {
   const me = useMe();
-  const { L, lang } = useT();
-  const tx = useTx();
+  const { L } = useT();
+  const tx = useTx(), say = useSay();
   // declining an appointment (its importer) or one shipment (its file)
   const [declining, setDeclining] = useState<{ importer: string; file?: string } | null>(null);
   const [reason, setReason] = useState("");
@@ -60,11 +60,11 @@ export default function Requests() {
         <p role="status" className="mb-4 text-[13px] text-muted">
           {answered.file
             ? answered.yes
-              ? <>{tx(`You accepted shipment ${answered.file}. `, `قبلتم الشحنة ${answered.file}. `)}<Link href={`/broker/file/?id=${answered.file}`} className="font-medium text-accent-text hover:underline">{tx("Open the file", "افتحوا الملف")}</Link></>
-              : tx(`You declined shipment ${answered.file}. ${name(answered.importer)} was told.`, `اعتذرتم عن الشحنة ${answered.file}، وأُبلغت ${name(answered.importer)} بذلك.`)
+              ? <>{say(brokerAnsweredWords(st, answered))}<Link href={`/broker/file/?id=${answered.file}`} className="font-medium text-accent-text hover:underline">{tx("Open the file", "افتحوا الملف")}</Link></>
+              : say(brokerAnsweredWords(st, answered))
             : answered.yes
-            ? <>{tx(`You accepted ${owns(name(answered.importer))} appointment. `, `قبلتم تفويض ${name(answered.importer)}. `)}<Link href={`/broker/clients/?id=${answered.importer}`} className="font-medium text-accent-text hover:underline">{tx("Open the client", "افتحوا العميل")}</Link></>
-            : tx(`You declined ${owns(name(answered.importer))} appointment. They were told.`, `اعتذرتم عن تفويض ${name(answered.importer)}، وأُبلغوا بذلك.`)}
+            ? <>{say(brokerAnsweredWords(st, answered))}<Link href={`/broker/clients/?id=${answered.importer}`} className="font-medium text-accent-text hover:underline">{tx("Open the client", "افتحوا العميل")}</Link></>
+            : say(brokerAnsweredWords(st, answered))}
         </p>
       )}
       {shipments.length > 0 && (
@@ -81,7 +81,7 @@ export default function Requests() {
                   <span className="min-w-0 flex-1 basis-60 text-[13px]">
                     <button onClick={() => setBrief({ x })} className="block text-start font-medium text-accent-text hover:underline"><span className="ltr">{x.id}</span> · {L(x.goods)}</button>
                     <span className="block text-[12.5px] text-muted">
-                      {name(x.importer)}{x.exporter ? ` · ${tx(`from ${name(x.exporter)}`, `من ${name(x.exporter)}`)}` : ""} · {POSTS[x.post] ? L(POSTS[x.post].name) : x.post}{x.eta ? ` · ${tx("arrives", "تصل")} ${fmtDate(x.eta, lang)}` : ""}
+                      {say(askedLine(st, x, true))}
                     </span>
                   </span>
                   <span className="flex gap-2">
@@ -100,7 +100,7 @@ export default function Requests() {
           {list.map(({ m, files }) => (
             <Card key={m.id}>
               <CardHeader title={<OrgLine org={st.orgs[m.importer]} />}
-                sub={tx(`Asks you to be its customs broker · signed ${fmtDate(m.from, "en")}`, `تطلب أن تكونوا مخلّصها الجمركي · وُقّع ${fmtDate(m.from, "ar")}`)} />
+                sub={say(appointmentAskedWords(m.from))} />
               {files.length === 0 ? <p className="px-5 py-3.5 text-[13px] text-muted">{tx("No shipment yet. Their shipments reach you once you accept.", "لا شحنة بعد، وتصلكم شحناتهم عند قبولكم.")}</p> : (
                 <ul className="divide-y divide-line">
                   {files.map((x) => {
@@ -111,7 +111,7 @@ export default function Requests() {
                         <span className="min-w-0 text-[13px]">
                           <button onClick={() => setBrief({ x, appointment: true })} className="block text-start font-medium text-accent-text hover:underline"><span className="ltr">{x.id}</span> · {L(x.goods)}</button>
                           <span className="block text-[12.5px] text-muted">
-                            {tx(`from ${name(x.exporter)}`, `من ${name(x.exporter)}`)} · {POSTS[x.post] ? L(POSTS[x.post].name) : x.post}{x.eta ? ` · ${tx("arrives", "تصل")} ${fmtDate(x.eta, lang)}` : ""}
+                            {say(askedLine(st, x, false))}
                           </span>
                         </span>
                       </li>
@@ -141,10 +141,10 @@ export default function Requests() {
           </ul>
         </Card>
       )}
-      <Brief x={brief?.x ?? null} appointment={brief?.appointment} onClose={() => setBrief(null)} name={name}
+      <Brief x={brief?.x ?? null} st={st} appointment={brief?.appointment} onClose={() => setBrief(null)} name={name}
         onDecline={(x) => { setBrief(null); setDeclining(brief?.appointment ? { importer: x.importer } : { importer: x.importer, file: x.id }); }}
         onAccept={(x) => { setBrief(null); void (brief?.appointment ? accept(x.importer) : take(x.importer, x.id)); }} />
-      <Modal open={!!declining} onClose={() => { setDeclining(null); setReason(""); }} title={declining?.file ? tx(`Decline shipment ${declining.file}`, `الاعتذار عن الشحنة ${declining.file}`) : declining ? tx(`Decline ${owns(name(declining.importer))} appointment`, `الاعتذار عن تفويض ${name(declining.importer)}`) : ""}
+      <Modal open={!!declining} onClose={() => { setDeclining(null); setReason(""); }} title={declining ? say(brokerDeclineTitle(st, declining)) : ""}
         footer={<><button onClick={() => { setDeclining(null); setReason(""); }} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button><button onClick={() => void decline()} className={btn.primary}>{tx("Decline", "اعتذروا")}</button></>}>
         <p className="text-[13px] text-muted">{declining?.file ? tx("They are told, and choose another broker for it.", "يُبلَّغون بذلك، ويختارون مخلّصاً آخر لها.") : tx("They are told, and choose another broker for their shipments.", "يُبلَّغون بذلك، ويختارون مخلّصاً آخر لشحناتهم.")}</p>
         <label className={cx(label, "mt-4")} htmlFor="decline-why">{tx("Reason (optional)", "السبب (اختياري)")}</label>
@@ -160,27 +160,25 @@ export default function Requests() {
  * each, and whether customs sees the file before arrival. The documents themselves come once the broker accepts. A
  * shipment that came with a new appointment is answered with the appointment.
  */
-function Brief({ x, appointment, onClose, name, onAccept, onDecline }: { x: Asked | null; appointment?: boolean; onClose: () => void; name: (id: string) => string; onAccept: (x: Asked) => void; onDecline: (x: Asked) => void }) {
+function Brief({ x, st, appointment, onClose, name, onAccept, onDecline }: { x: Asked | null; st: State; appointment?: boolean; onClose: () => void; name: (id: string) => string; onAccept: (x: Asked) => void; onDecline: (x: Asked) => void }) {
   const { L, lang } = useT();
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   useTariff();
   if (!x) return null;
+  const bw = askedBriefWords(st, x);
   const codes = [...new Set((x.lines ?? []).map((l) => l.hs))];
   const approvals = codes.length ? approvalsOf(codes) : undefined;
-  const from = x.origin ? [x.origin.place ? L(x.origin.place) : "", COUNTRY[x.origin.from ?? x.origin.country] ? L(COUNTRY[x.origin.from ?? x.origin.country]) : ""].filter(Boolean).join(", ") : "";
-  const made = x.origin && x.origin.from && x.origin.from !== x.origin.country && COUNTRY[x.origin.country] ? L(COUNTRY[x.origin.country]) : "";
   const rows: [string, React.ReactNode][] = ([
     [tx("Client", "العميل"), name(x.importer)],
-    [tx("Supplier", "المورد"), `${name(x.exporter)}${made ? tx(` · goods made in ${made}`, ` · بضاعة منشؤها ${made}`) : ""}`],
-    [tx("Route", "المسار"), `${L(MODE[x.mode])}${from ? tx(` from ${from}`, ` من ${from}`) : ""} ${tx("to", "إلى")} ${POSTS[x.post] ? L(POSTS[x.post].name) : x.post}`],
-    [tx("Dates", "المواعيد"), [x.etd ? tx(`Leaves ${fmtDate(x.etd, "en")}`, `تغادر ${fmtDate(x.etd, "ar")}`) : "", x.eta ? tx(`arrives ${fmtDate(x.eta, "en")}`, `تصل ${fmtDate(x.eta, "ar")}`) : ""].filter(Boolean).join(" · ") || tx("With the booking", "مع الحجز")],
+    [tx("Supplier", "المورد"), say(bw.supplier)],
+    [tx("Route", "المسار"), say(bw.route)],
+    [tx("Dates", "المواعيد"), say(bw.dates)],
     [tx("Terms", "الشروط"), x.incoterm ? termsIn(x.incoterm, lang) : ""],
     [tx("Approvals", "الموافقات"), approvals && agenciesOn() ? (approvals.length ? approvals.map(L).join(" · ") : tx("None needed", "لا تحتاج إلى موافقات")) : ""],
-    [tx("Customs before arrival", "الجمارك قبل الوصول"), x.customs === undefined ? "" : x.customs ? (agenciesOn() ? tx(`${name(x.importer)} consents: the file goes to customs and the agencies before the goods arrive, once you accept`, `يوافق المستورد ${name(x.importer)}: يُرسل الملف إلى الجمارك والجهات قبل وصول البضاعة، بعد قبولكم`)
-      : tx(`${name(x.importer)} consents: the file goes to customs before the goods arrive, once you accept`, `يوافق المستورد ${name(x.importer)}: يُرسل الملف إلى الجمارك قبل وصول البضاعة، بعد قبولكم`)) : tx("Not before arrival", "ليس قبل الوصول")],
+    [tx("Customs before arrival", "الجمارك قبل الوصول"), say(bw.customs)],
   ] as [string, React.ReactNode][]).filter(([, v]) => !!v);
   return (
-    <Modal open onClose={onClose} title={tx(`Shipment ${x.id}`, `الشحنة ${x.id}`)}
+    <Modal open onClose={onClose} title={say(bw.title)}
       footer={<><button onClick={() => onDecline(x)} className={btn.secondary}><X className="size-4" />{appointment ? tx("Decline the appointment", "اعتذروا عن التفويض") : tx("Decline", "اعتذروا")}</button><button onClick={() => onAccept(x)} className={btn.primary}><Check className="size-4" />{appointment ? tx("Accept the appointment", "اقبلوا التفويض") : tx("Accept", "اقبلوا")}</button></>}>
       <dl className="divide-y divide-line text-[13px]">
         {rows.map(([k, v]) => <div key={k} className="grid gap-x-4 py-2 sm:grid-cols-[10rem_1fr]"><dt className="text-muted">{k}</dt><dd className="text-fg">{v}</dd></div>)}

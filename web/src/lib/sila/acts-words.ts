@@ -1,0 +1,81 @@
+import { type Bi, owns, upperFirst } from "../i18n";
+import { fmtDate } from "../format";
+import { creditOf } from "./bank";
+import { partAr } from "./parties";
+import type { Doc, Shipment, State } from "./types";
+
+// What the cards for a file's single acts say (surrender.tsx, credit-cancel.tsx, financing.tsx, advance-payment.tsx):
+// where each stands and the act's title, as functions of the file and of who reads it (the owner, 5 November: every
+// sentence about a file is a function in the core, the screens lay it out). The walks call them at every step.
+
+const b = (en: string, ar: string): Bi => ({ en, ar });
+const short = (st: Pick<State, "orgs">, id: string | undefined, or: Bi = b("", "")): Bi => (id && st.orgs[id]?.short) || or;
+const trim = (x: string) => x.replace(/[.\s]+$/, "");
+
+/** The eBL's holder surrenders it for delivery. */
+export const surrenderTitle = (s: Pick<Shipment, "id">): Bi => b(`Surrender the eBL for ${s.id} for delivery`, `تسليم سند الشحن الإلكتروني للملف ${s.id} لاستلام البضاعة`);
+
+/** What the eBL's holder asked of this agent or line (surrender.tsx SurrenderAnswer): a surrender for delivery, or paper
+ * originals in its place, and the act's title for the answer given. */
+export function surrenderAnswerWords(st: Pick<State, "orgs">, s: Shipment, doc: Doc) {
+  const ask = doc.ebl?.ask;
+  if (!ask) return undefined;
+  const by = short(st, ask.by), byAr = `${partAr(s, ask.by, st.orgs[ask.by]?.kind)} ${by.ar}`;
+  const paper = ask.why === "paper";
+  return {
+    asked: paper ? b(`${by.en} asks for paper originals in place of the eBL. Issue the paper bill to them and the eBL ends. Or keep it electronic, saying why.`, `يطلب ${byAr} أصولاً ورقية بدلاً من سند الشحن الإلكتروني. أصدروا سند الشحن الورقي إليها فينتهي السند الإلكتروني، أو أبقوه إلكترونياً مع ذكر السبب.`)
+      : b(`${by.en} surrendered the eBL to you for delivery. Accept it once your charges are settled and issue the delivery order. Or refuse it, saying why.`, `سلّم ${byAr} سند الشحن الإلكتروني إليكم لاستلام البضاعة. اقبلوه بعد تسوية رسومكم وأصدروا إذن التسليم، أو ارفضوه مع ذكر السبب.`),
+    title: (accept: boolean) => paper ? (accept ? b(`Issue paper originals for eBL ${doc.number}`, `إصدار أصول ورقية بدلاً من سند الشحن ${doc.number}`) : b(`Keep eBL ${doc.number} electronic`, `إبقاء سند الشحن ${doc.number} إلكترونياً`))
+      : accept ? b(`Accept the surrender of eBL ${doc.number}`, `قبول تسليم سند الشحن ${doc.number}`) : b(`Refuse the surrender of eBL ${doc.number}`, `رفض تسليم سند الشحن ${doc.number}`),
+  };
+}
+
+/** The importer's request to cancel the credit, where it stands (credit-cancel.tsx): asked, sent by the issuing bank to the
+ * beneficiary, and the beneficiary's answer; and each act's title. A credit stands until cancelled with the beneficiary's
+ * agreement (UCP 600 Art. 10(a)). */
+export function creditCancelWords(st: Pick<State, "orgs" | "docs">, s: Shipment) {
+  const cc = s.creditCancel, k = creditOf(st, s);
+  if (!cc || !k) return undefined;
+  const bank = short(st, st.docs[k.doc]?.submittedBy), buyer = short(st, s.importer), seller = short(st, s.exporter);
+  const parts = [b(`${buyer.en} asked on ${fmtDate(cc.at, "en")}: "${trim(cc.reason.en)}."`, `طلب المستورد ${buyer.ar} في ${fmtDate(cc.at, "ar")}: «${trim(cc.reason.ar)}».`)];
+  if (cc.sent) parts.push(b(`${bank.en} sent it to ${seller.en} on ${fmtDate(cc.sent.at, "en")}${cc.sent.ref ? ` (${cc.sent.ref})` : ""}.`, `أرسله ${bank.ar} إلى ${seller.ar} في ${fmtDate(cc.sent.at, "ar")}${cc.sent.ref ? ` (${cc.sent.ref})` : ""}.`));
+  if (cc.answer) parts.push(cc.answer.accept ? b(`${seller.en} agreed on ${fmtDate(cc.answer.at, "en")}.`, `وافق المورد ${seller.ar} في ${fmtDate(cc.answer.at, "ar")}.`)
+    : b(`${seller.en} keeps the credit${cc.answer.why ? `: "${trim(cc.answer.why.en)}"` : ""}.`, `يُبقي المورد ${seller.ar} الاعتماد${cc.answer.why ? `: «${trim(cc.answer.why.ar)}»` : ""}.`));
+  return {
+    title: b(`Cancellation of letter of credit ${k.ref}`, `إلغاء الاعتماد ${k.ref}`),
+    where: b(parts.map((x) => x.en).join(" "), parts.map((x) => x.ar).join(" ")),
+    act: (a: { kind: "send" } | { kind: "answer"; accept: boolean } | { kind: "record"; cancelled: boolean }) => a.kind === "send" ? b(`Send the cancellation of ${k.ref}`, `إرسال إلغاء ${k.ref}`)
+      : a.kind === "answer" ? (a.accept ? b(`Agree to cancel ${k.ref}`, `الموافقة على إلغاء ${k.ref}`) : b(`Keep ${k.ref}`, `إبقاء ${k.ref}`))
+      : a.cancelled ? b(`Record ${k.ref} cancelled`, `تسجيل إلغاء ${k.ref}`) : b(`Record ${k.ref} standing`, `تسجيل ${k.ref} قائماً`),
+  };
+}
+
+/** The financing asked with the file (financing.tsx): where it stands with the bank, said once, and what the importer
+ * records from the bank's letter or contract where the bank doesn't work on Sila. */
+export function financingWords(st: Pick<State, "orgs">, s: Shipment) {
+  const f = s.financing, bank = short(st, s.bank, b("your bank", "بنككم")), a = f?.answer;
+  return {
+    where: !f ? undefined : !a ? (!s.bank ? b(`Asked on ${fmtDate(f.at, "en")}: it goes to your bank once you name it.`, `طُلب في ${fmtDate(f.at, "ar")}، ويصل إلى بنككم عند تسميته.`) : b(`Asked of ${bank.en} on ${fmtDate(f.at, "en")}.`, `طُلب من ${bank.ar} في ${fmtDate(f.at, "ar")}.`))
+      : a.granted ? b(`Granted by ${bank.en}, reference ${a.ref}${a.due ? `, ${f.kind === "murabaha" ? "its price payable by" : "repaid by"} ${fmtDate(a.due, "en")}` : ""}.${f.sold ? ` Sold to ${short(st, s.importer).en} under contract ${f.sold.ref} on ${fmtDate(f.sold.at, "en")}.` : ""}`,
+        `منحه ${bank.ar}، المرجع ${a.ref}${a.due ? `، ${f.kind === "murabaha" ? "وثمنها مستحق بحلول" : "ويُسدَّد بحلول"} ${fmtDate(a.due, "ar")}` : ""}.${f.sold ? ` بِيعت البضاعة بموجب العقد ${f.sold.ref} في ${fmtDate(f.sold.at, "ar")}.` : ""}`)
+      : b(`Declined by ${bank.en}: ${a.reason ?? ""}.`, `اعتذر ${bank.ar}: ${a.reason ?? ""}.`),
+    decided: b(`Has ${bank.en} decided? Record it from its letter, under its reference.`, `هل قرّر ${bank.ar}؟ سجّلوا قراره من خطابه بمرجعه.`),
+    letterFirst: b(`Add ${owns(bank.en)} letter granting it first: only you and the bank see it.`, `أضيفوا أولاً خطاب ${bank.ar} بمنحه، ولا يراه غيركم وغير البنك.`),
+    sold: b(`Has ${bank.en} sold you the goods under its Murabaha contract? Record it from the contract.`, `هل باعكم ${bank.ar} البضاعة بموجب عقد المرابحة؟ سجّلوا ذلك من العقد.`),
+    letterTitle: b(`${upperFirst(owns(bank.en))} financing approval`, `موافقة ${bank.ar} على التمويل`),
+  };
+}
+
+/** Payment in advance (advance-payment.tsx): the buyer gives the day it paid, and the seller confirms the money arrived. */
+export function advanceWords(st: Pick<State, "orgs" | "docs">, s: Shipment) {
+  const seller = short(st, s.exporter, b("the supplier", "المورد")), imp = short(st, s.importer, b("the importer", "المستورد"));
+  const sent = s.checklist.find((i) => i.type === "SETTLE" && i.rule === "P-SETTLE" && !!i.doc), d = sent ? st.docs[sent.doc!] : undefined;
+  const after = b("Confirm once the money is in your account: you are then asked for your shipping documents.", "أكّدوا بعد وصول المبلغ إلى حسابكم، ثم تُطلب منكم مستندات الشحن.");
+  return {
+    giveDay: b(`Give the day you paid. ${seller.en} confirms here once the money is in its account.`, `اذكروا تاريخ السداد. ويؤكّد المورد ${seller.ar} ذلك هنا بعد وصول المبلغ إلى حسابه.`),
+    confirmed: s.advanceReceived ? b(`You confirmed ${owns(imp.en)} payment arrived on ${fmtDate(s.advanceReceived.on, "en")}.`, `أكّدتم وصول دفعة ${imp.ar} في ${fmtDate(s.advanceReceived.on, "ar")}.`) : undefined,
+    title: b(`${owns(imp.en)} payment`, `دفعة ${imp.ar}`),
+    where: d ? b(`${imp.en} sent its bank's transfer confirmation${d.number ? ` ${d.number}` : ""} on ${fmtDate(d.at, "en")}. ${after.en}`, `أرسل المستورد ${imp.ar} تأكيد التحويل من بنكه${d.number ? ` ${d.number}` : ""} في ${fmtDate(d.at, "ar")}. ${after.ar}`)
+      : s.advanceSent ? b(`${imp.en} says it paid on ${fmtDate(s.advanceSent.on, "en")}. ${after.en}`, `يذكر المستورد ${imp.ar} أنه دفع في ${fmtDate(s.advanceSent.on, "ar")}. ${after.ar}`) : after,
+  };
+}

@@ -2,15 +2,15 @@
 import { afterFilingOn } from "@/lib/sila/env";
 import { testsOwed } from "@/lib/sila/conformity";
 import { atCustoms, canUndoReview } from "@/lib/sila/policy";
-import { HOME } from "@/lib/sila/home";
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { CheckCheck, ChevronRight, Eye } from "lucide-react";
-import { termsIn, arN, lowerFirst, noStop } from "@/lib/i18n";
+import { termsIn } from "@/lib/i18n";
 import { useT } from "@/components/i18n-provider";
 import { LedgerTimeline } from "@/components/ledger";
 import { OnChain } from "@/components/sila/on-chain";
-import { Parties, rel, useNow, useTx, WithRefs } from "@/components/sila/bits";
+import { Parties, rel, useNow, useSay, useTx, WithRefs } from "@/components/sila/bits";
+import { docsInWords, noSignalsWords, noticeDaysWords, packWords, signalsStakeWords, signalStakeWords } from "@/lib/sila/customs-words";
 import { Checklist } from "@/components/sila/checklist";
 import { Checks } from "@/components/sila/checks";
 import { govChecks } from "@/lib/sila/filing";
@@ -122,7 +122,7 @@ function Inner() {
  */
 function StandsCard({ s, me }: { s: Shipment; me: Me }) {
   const { L, lang } = useT();
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const r = s.customs.reviewed;
   const arrived = hasArrived(s);
   const declared = isDeclared(s);
@@ -133,12 +133,7 @@ function StandsCard({ s, me }: { s: Shipment; me: Me }) {
   // what the licensed broker signed it past: what to weigh against the declaration in MicroClear
   const past = (s.wentAhead ?? []).filter((w) => w.step === "approve").flatMap((w) => w.open);
   // where it stands, in one line
-  const title = d.release ? tx(`Released · ${d.release.ref}`, `أُفرج عنها · ${d.release.ref}`)
-    : d.tempNo ? tx(`Filed in the customs system · ${d.tempNo}`, `قُدّم في النظام الجمركي · ${d.tempNo}`)
-    : d.state === "approved" ? tx("Declaration approved, to be filed in the customs system", "البيان معتمد، ويُقدَّم في النظام الجمركي")
-    : d.state === "draft" ? tx("Declaration prepared, waiting for the licensed broker's approval", "البيان مُعدّ، بانتظار اعتماد المخلّص المرخّص")
-    : arrived ? tx("Arrived, not declared yet", "وصلت، ولم يُقدَّم البيان بعد")
-    : r ? tx("Reviewed before arrival", "رُوجع قبل الوصول") : tx("Pre-arrival review", "المراجعة قبل الوصول");
+  const pw = packWords(me.st, s, { arrived, reviewed: !!r, open }), title = say(pw.title);
   const rows: [string, string][] = [];
   if (d.tempNo) rows.push([tx("Filed", "قُدّم"), `${broker}${d.filedAt ? ` · ${fmtDate(d.filedAt, lang, true)}` : ""}`]);
   if (declared) rows.push([tx("Approved", "اعتُمد"), `${person(d.approvedBy)}${d.approvedAt ? ` · ${fmtDate(d.approvedAt, lang, true)}` : ""}`]);
@@ -155,9 +150,7 @@ function StandsCard({ s, me }: { s: Shipment; me: Me }) {
         {!r && !arrived && !declared && <button onClick={() => markReviewed(me.actor, s.id)} className={cx(btn.primary, "w-full sm:w-auto")}><CheckCheck className="size-4" />{tx("Mark reviewed before arrival", "علّموه مراجَعاً قبل الوصول")}</button>}
         {/* (a slip: the officer who marked it takes the mark back the same day) */}
         {r && canUndoReview(s, me.actor) && <button onClick={() => undoReview(me.actor, s.id)} className="font-medium text-muted hover:text-fg">{tx("Undo: not reviewed yet", "تراجعوا: لم يُراجَع بعد")}</button>}
-        {d.state === "not_ready" && <p className="text-muted">{open
-          ? tx(`${broker} prepares the declaration from the documents: ${open} still open.`, `يُعدّ ${broker} البيان من المستندات: ${open} لم تكتمل بعد.`)
-          : tx(`Every document is in: ${broker} prepares the declaration.`, `اكتملت المستندات: يُعدّ ${broker} البيان.`)}</p>}
+        {d.state === "not_ready" && <p className="text-muted">{say(pw.preparing)}</p>}
         {rows.length > 0 && <dl className="divide-y divide-line rounded-xl border border-line">{rows.map(([k, v]) => <div key={k} className="flex justify-between gap-4 px-3.5 py-2"><dt className="shrink-0 text-muted">{k}</dt><dd className="min-w-0 text-end">{v}</dd></div>)}</dl>}
         {past.length > 0 && <div>
           <h3 className="font-medium text-fg">{tx("Approved with these still open", "اعتُمد مع بقاء ما يلي مفتوحاً")}</h3>
@@ -166,7 +159,7 @@ function StandsCard({ s, me }: { s: Shipment; me: Me }) {
         {/* (in the MVP the file's part ends at the filing: what customs decides after it is the customs system's) */}
         {declared && (!d.tempNo || afterFilingOn()) && <p className="text-muted">{d.tempNo
           ? tx("Customs decides in its own system and the agencies in theirs. What they decide can be recorded here, by choice, for the importer and its broker to see.", "تقرّر الجمارك في نظامها والجهات في أنظمتها. ويمكن تسجيل ما تقرّره هنا اختيارياً، ليراه المستورد ومخلّصه.")
-          : tx(`${broker} files it in the customs system and records its number here.`, `يقدّمه ${broker} في النظام الجمركي ويسجّل رقمه هنا.`)}</p>}
+          : say(pw.files)}</p>}
         {afterFilingOn() && <AfterFiling s={s} me={me} />}
       </div>
     </Card>
@@ -178,7 +171,7 @@ function PackFacts({ s, me }: { s: Shipment; me: Me }) {
   const { L, lang } = useT();
   // the tests an agency still makes in Kuwait that no document on the file answers, while the agencies aren't on Sila
   const owed = testsOwed(me.st, s);
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const now = useNow();
   const { done, total } = progress(s);
   const notice = s.eta ? Math.round((new Date(s.eta).getTime() - new Date(s.customs.reachedAt ?? s.customs.sharedAt ?? s.createdAt).getTime()) / 86_400_000) : undefined;
@@ -186,8 +179,8 @@ function PackFacts({ s, me }: { s: Shipment; me: Me }) {
   const rows: [string, React.ReactNode][] = [
     hasArrived(s, now) ? [tx("Arrived", "وصلت"), fmtDate(s.eta, lang)]
       : [tx("Arrives", "الوصول"), <>{fmtDate(s.eta, lang)}{left === undefined ? "" : ` · ${rel(s.eta, lang, now)}`}</>],
-    [tx("Documents in", "المستندات المقدّمة"), tx(`${done} of ${total}`, `${done} من ${total}`)],
-    [tx("Notice given", "مدة الإشعار المسبق"), <>{notice === undefined ? tx("Arrival date not known yet", "لم يُعرف موعد الوصول بعد") : notice <= 0 ? tx("None: sent on or after arrival", "لا شيء: أُرسل عند الوصول أو بعده") : notice === 1 ? tx("1 day", "يوم واحد") : notice === 2 ? tx("2 days", "يومان") : tx(`${notice} days`, (notice ?? 0) <= 10 ? `${notice} أيام` : `${notice} يوماً`)}{s.customs.sharedAt ? <span className="text-faint"> · {tx("sent", "أُرسل")} {fmtDate(s.customs.sharedAt, lang)}</span> : null}</>],
+    [tx("Documents in", "المستندات المقدّمة"), say(docsInWords(done, total))],
+    [tx("Notice given", "مدة الإشعار المسبق"), <>{notice === undefined ? tx("Arrival date not known yet", "لم يُعرف موعد الوصول بعد") : notice <= 0 ? tx("None: sent on or after arrival", "لا شيء: أُرسل عند الوصول أو بعده") : notice === 1 ? tx("1 day", "يوم واحد") : notice === 2 ? tx("2 days", "يومان") : say(noticeDaysWords(notice))}{s.customs.sharedAt ? <span className="text-faint"> · {tx("sent", "أُرسل")} {fmtDate(s.customs.sharedAt, lang)}</span> : null}</>],
     [tx("Terms", "الشروط"), termsIn(s.incoterm, lang)],
   ];
   return (
@@ -224,7 +217,7 @@ function AccessLog({ s, me }: { s: Shipment; me: Me }) {
 /** Sila's signals on the file, most serious first, each with the tab that shows its evidence. Advisory. */
 function SignalsCard({ s, me, onGo }: { s: Shipment; me: Me; onGo: (t: Tab) => void }) {
   const { L } = useT();
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const sig = signalsOf(me.st, s);
   const waiting = govChecks(s).filter((c) => c.state === "pending").length;
   // a check that only flags (not a signal): said rather than "the checks pass"
@@ -238,7 +231,7 @@ function SignalsCard({ s, me, onGo }: { s: Shipment; me: Me; onGo: (t: Tab) => v
   return (
     <Card>
       <CardHeader title={<span className="inline-flex items-center gap-1">{tx("Signals", "المؤشرات")}<TermHelp term="signals" /></span>} count={sig.length}
-        action={dutyAtStake(sig) > 0 ? <span className="text-[12.5px] font-medium text-warn">{tx(`Duty at stake: about ${HOME.currency.code} ${dutyAtStake(sig).toLocaleString("en-GB")}`, `الرسوم المعرّضة للخطر: نحو ${dutyAtStake(sig).toLocaleString("en-GB")} ${HOME.currency.ar}`)}</span> : undefined} />
+        action={dutyAtStake(sig) > 0 ? <span className="text-[12.5px] font-medium text-warn">{say(signalsStakeWords(dutyAtStake(sig)))}</span> : undefined} />
       {sig.length ? (
         <ul className="divide-y divide-line">
           {sig.map((x) => {
@@ -247,15 +240,12 @@ function SignalsCard({ s, me, onGo }: { s: Shipment; me: Me; onGo: (t: Tab) => v
               <li key={x.key} className="flex items-start gap-3 px-5 py-3 text-[13px]">
                 <Badge tone={x.level === "high" ? "bad" : x.level === "medium" ? "warn" : "neutral"}>{x.level === "high" ? tx("Look closely", "يستحق التدقيق") : x.level === "medium" ? tx("Worth a check", "يستحق التحقق") : tx("Minor", "طفيف")}</Badge>
                 {/* the line, then what is behind it; the duty at stake is the card's, and a signal's own only beside others' */}
-                <span className="min-w-0 flex-1"><WithRefs text={L(x.text)} />{x.stake && sig.filter((y) => y.stake).length > 1 ? tx(` · about ${HOME.currency.code} ${Math.round(x.stake).toLocaleString("en-GB")}`, ` · نحو ${Math.round(x.stake).toLocaleString("en-GB")} ${HOME.currency.ar}`) : ""}{x.more && <span className="mt-0.5 block text-[12.5px] text-muted">{L(x.more)}</span>}{w && <button onClick={() => onGo(w[0])} className="ms-1.5 inline-flex items-center gap-0.5 whitespace-nowrap text-[12.5px] font-medium text-accent-text hover:underline">{w[1]}<ChevronRight className="size-3.5 rtl:-scale-x-100" /></button>}<span className="mt-0.5 block text-[12.5px] text-faint">{L(x.why)}</span></span>
+                <span className="min-w-0 flex-1"><WithRefs text={L(x.text)} />{x.stake && sig.filter((y) => y.stake).length > 1 ? say(signalStakeWords(x.stake)) : ""}{x.more && <span className="mt-0.5 block text-[12.5px] text-muted">{L(x.more)}</span>}{w && <button onClick={() => onGo(w[0])} className="ms-1.5 inline-flex items-center gap-0.5 whitespace-nowrap text-[12.5px] font-medium text-accent-text hover:underline">{w[1]}<ChevronRight className="size-3.5 rtl:-scale-x-100" /></button>}<span className="mt-0.5 block text-[12.5px] text-faint">{L(x.why)}</span></span>
               </li>
             );
           })}
         </ul>
-      ) : <p className="px-5 py-4 text-[13px] text-muted">{waiting
-        ? tx(`No signals so far. ${waiting} of the ${govChecks(s).length} checks are waiting for documents.`, `لا مؤشرات حتى الآن. ${waiting} من ${arN(govChecks(s).length, ["فحص واحد", "فحصين", "فحوص", "فحصاً"])} بانتظار المستندات.`)
-        : noted.length ? tx(`No signals. ${noted.length === 1 ? "One check notes" : `${noted.length} checks note`}: ${noted.map((c) => lowerFirst(noStop(c.detail.en))).join("; ")}.`, `لا مؤشرات. ${noted.length === 1 ? "فحص واحد يلاحظ" : `${noted.length} فحوص تلاحظ`}: ${noted.map((c) => noStop(c.detail.ar)).join("؛ ")}.`)
-        : tx("No signals. The checks pass.", "لا مؤشرات. الفحوصات سليمة.")}</p>}
+      ) : <p className="px-5 py-4 text-[13px] text-muted">{say(noSignalsWords(waiting, govChecks(s).length, noted.map((c) => c.detail)))}</p>}
     </Card>
   );
 }

@@ -1,0 +1,58 @@
+import { type Bi, lowerFirst } from "../i18n";
+import { fmtDate, fmtFils } from "../format";
+import { partAr } from "./parties";
+import type { Shipment, State } from "./types";
+
+// What the goods and duty card says (goods.tsx): the invoice it waits for, each line's code and duty, the duty-free claim,
+// the customs system's figure against the estimate, and the codes confirmed, as functions of the file (the owner,
+// 5 November: every sentence about a file is a function in the core, the screens lay it out).
+
+const b = (en: string, ar: string): Bi => ({ en, ar });
+const short = (st: Pick<State, "orgs">, id: string | undefined, or: Bi): Bi => (id && st.orgs[id]?.short) || or;
+
+/** Before the invoice's lines are on the file: with the importer until it sends it on, or still to come from its sender. */
+export function goodsWaitingWords(st: Pick<State, "orgs">, s: Shipment) {
+  const it = s.checklist.find((i) => i.type === "INV");
+  // in, but with the importer until it releases it (docs/adr/0014)
+  if (it?.held && it.state !== "needs_correction") {
+    const imp = short(st, s.importer, b("the importer", "المستورد"));
+    return { title: b(`The invoice is with ${imp.en}`, `الفاتورة لدى ${imp.ar}`), sub: b(`Each line's code, duty and approvals show here once ${imp.en} sends it to you.`, `يظهر هنا رمز كل بند ورسومه وموافقاته بعد أن يرسلها المستورد ${imp.ar} إليكم.`) };
+  }
+  const by = it?.owner ?? s.exporter, who = short(st, by, b("the supplier", "المورد"));
+  return { title: b("Waiting for the supplier's invoice", "بانتظار فاتورة المورد"),
+    sub: b(`Each line's code, duty and approvals show here once ${who.en} sends it${it ? `, due ${fmtDate(it.dueAt, "en")}` : ""}.`, `يظهر هنا رمز كل بند ورسومه وموافقاته بعد أن يرسلها ${partAr(s, by, st.orgs[by]?.kind)} ${who.ar}${it ? `، والموعد ${fmtDate(it.dueAt, "ar")}` : ""}.`) };
+}
+
+/** A part of the customs value the delivery terms already include. */
+export const inPriceWords = (rule: string): Bi => b(`in the ${rule} price`, `ضمن سعر ${rule}`);
+/** A line's code that isn't Kuwait's twelve digits, and a specific duty estimated at 5%. */
+export const shortCodeWords = (hs: string): Bi => b(`Needs all 12 digits (has ${hs.length})`, `يحتاج 12 رقماً (فيه ${hs.length})`);
+export const specificDutyWords = (note: string): Bi => b(`Specific duty: ${note}. Estimated at 5%.`, `رسوم نوعية: ${note}. التقدير على 5%.`);
+
+/** The duty a duty-free claim leaves at stake: not met (with why), or none once the certificate of origin backs it. */
+export const claimWords = (unbacked: number, problems?: Bi[]): Bi => problems
+  ? b(`The duty-free claim isn't met (${problems.map((x) => x.en).join("; ")}): about ${fmtFils(unbacked, "en")} at the tariff's rates.`, `لم يثبت الإعفاء (${problems.map((x) => x.ar).join("؛ ")}): نحو ${fmtFils(unbacked, "ar")} بأسعار التعرفة.`)
+  : b(`None once the certificate of origin backs the duty-free claim. About ${fmtFils(unbacked, "en")} otherwise.`, `لا رسوم بعد أن تثبت شهادة المنشأ الإعفاء، ونحو ${fmtFils(unbacked, "ar")} دونها.`);
+
+/** The customs system's figure against Sila's estimate. `gap`: the share it differs by. */
+export const dutyGapWords = (gap: number): Bi => { const pct = Math.round(Math.abs(gap) * 100); return b(`${pct}% ${gap > 0 ? "above" : "below"} the estimate: worth checking the codes, the origin and the value before paying.`, `${gap > 0 ? "أعلى" : "أقل"} من التقدير بنسبة ${pct}%: يُستحسن مراجعة الرموز والمنشأ والقيمة قبل الدفع.`); };
+
+/** The codes the broker confirmed, by whom and when. */
+export function codesConfirmedWords(st: Pick<State, "people">, s: Shipment): Bi | undefined {
+  if (!s.codes) return undefined;
+  const by = st.people[s.codes.by]?.name ?? b("the broker", "المخلّص");
+  return b(`Codes confirmed by ${by.en}, ${fmtDate(s.codes.at, "en")}`, `أكّد الرموز ${by.ar}، ${fmtDate(s.codes.at, "ar")}`);
+}
+/** The exchange rates the estimate uses: the Central Bank of Kuwait's of a day. */
+export const ratesWords = (date: string): Bi => b(`At the Central Bank of Kuwait's rates of ${fmtDate(date, "en")}.`, `بأسعار صرف بنك الكويت المركزي في ${fmtDate(date, "ar")}.`);
+
+/** The file's checks, counted (checks.tsx): what failed, what to note, what passed, what waits for documents. */
+export function checksCountWords({ fails, warns, passed, waiting }: { fails: number; warns: number; passed: number; waiting: number }): Bi {
+  const head = fails ? b(`${fails} failed`, `${fails} لم تجتز`) : warns ? b(`${warns} to note`, `${warns} للملاحظة`) : waiting ? b(`${passed} passed`, `${passed} اجتازت`) : b("All passed", "اجتازت كلها");
+  const parts = [head, fails > 0 && warns > 0 ? b(`${warns} to note`, `${warns} للملاحظة`) : undefined, waiting > 0 ? b(`${waiting} waiting for documents`, `${waiting} بانتظار المستندات`) : undefined].filter((x): x is Bi => !!x);
+  return b(parts.map((x) => x.en).join(" · "), parts.map((x) => x.ar).join(" · "));
+}
+/** The checks folded away: the others, with how many. */
+export const moreChecksWords = (rest: number, issues: boolean): Bi => (issues ? b(`Show the other ${rest}`, `اعرضوا الفحوصات الأخرى (${rest})`) : b(`Show the ${rest} checks`, `اعرضوا الفحوصات (${rest})`));
+/** Customs asks for a corrected copy of a document. */
+export const askCorrectedWords = (doc: Bi): Bi => b(`Ask for a corrected ${lowerFirst(doc.en)}`, `اطلبوا نسخة مصحّحة من ${doc.ar}`);

@@ -1,0 +1,117 @@
+import { type Bi, lowerFirst, owns, upperFirst } from "../i18n";
+import { fmtDate } from "../format";
+import { AGENT_NAME, readField } from "./catalog";
+import { isOpen } from "./engine";
+import { laterWords } from "./item-words";
+import { bodyShort, type BodyId } from "./law";
+import { partAr } from "./parties";
+import { partyLabel } from "./plan";
+import { releaseTargets, type Actor } from "./policy";
+import { agencyOf } from "./process";
+import { seesDoc } from "./view";
+import type { ChecklistItem, Shipment, State } from "./types";
+
+// What the file's checklist says (checklist.tsx), as functions of the file and of who reads it: the screen lays these out
+// and composes none of its own (the owner, 5 November). The walks call them at every step and hold them to what the file
+// says (server/test/journeys.test.ts).
+
+const b = (en: string, ar: string): Bi => ({ en, ar });
+const short = (st: Pick<State, "orgs">, id: string | undefined, or: Bi = b("", "")): Bi => (id && st.orgs[id]?.short) || or;
+
+/** Where the broker's appointment stands: the broker chosen, invited, on Sila to sign, asked, or on the file to sign. */
+export type AppointStage = "choose" | "invited" | "sign" | "asked" | "file" | "in";
+export function appointStage(st: Pick<State, "orgs" | "mandates">, s: Shipment): AppointStage {
+  if (s.broker) return s.checklist.some((i) => i.type === "MANDATE" && isOpen(i)) ? "file" : "in";
+  const br = s.awaitingBroker;
+  if (!br) return "choose";
+  if (s.brokerAskedAt || st.mandates.some((m) => m.importer === s.importer && m.broker === br && m.state === "requested")) return "asked";
+  return st.orgs[br]?.member ? "sign" : "invited";
+}
+
+/** The parties a document on the file reaches besides the importer (the importer sends each on: docs/adr/0014). */
+export const seenByOrgs = (st: State, s: Shipment, a: Actor, doc: string) => releaseTargets(st, a, s).filter((o) => seesDoc(st, s, o, doc));
+
+/**
+ * A row of the checklist, under the document's name: who asked for it, where it stands (in, being corrected, the broker's
+ * appointment at its stage, or when it can be sent), the eBL's title, who sees it, and where the bill prepared in Sila is.
+ * `later`: not for now (item-words.ts notYet); `surrender`: the eBL the delivery order is issued against.
+ */
+export function checklistRowWords(st: State, s: Shipment, it: ChecklistItem, a: Actor, { later, surrender }: { later?: boolean; surrender?: string } = {}) {
+  const org = a.org, doc = it.doc ? st.docs[it.doc] : undefined, isImporter = org === s.importer;
+  const importer = short(st, s.importer, b("the importer", "المستورد")), awaited = short(st, s.awaitingBroker, b("the broker", "المخلّص")), broker = short(st, s.broker, b("the broker", "المخلّص"));
+  // the broker's appointment is signed in Sila, never uploaded: where it stands, and the importer's step on it
+  const stage = it.type === "MANDATE" && isOpen(it) ? appointStage(st, s) : undefined;
+  const signedOn = stage === "asked" ? st.mandates.find((m) => m.importer === s.importer && m.broker === s.awaitingBroker && m.state === "requested")?.from : undefined;
+  const status = doc && !isOpen(it) ? b(`${it.type === "MANDATE" ? "Signed" : "Submitted"} ${fmtDate(doc.at, "en")}`, `${it.type === "MANDATE" ? "وُقّع" : "قُدّم"} ${fmtDate(doc.at, "ar")}`)
+    // with the importer, not sent on yet: a party it isn't sent to sees only that its sender is correcting it
+    : it.held ? (it.state === "needs_correction" ? b("Being corrected by its sender", "يصحّحه مرسله") : undefined)
+    : stage === "choose" ? (isImporter ? b("Signed in Sila as you choose your broker", "يوقَّع في صلة عند اختيار مخلّصكم") : b(`Waiting for ${importer.en} to choose the broker`, `بانتظار اختيار ${importer.ar} المخلّص`))
+    : stage === "invited" ? b(`Waiting for ${awaited.en} to register on Sila`, `بانتظار تسجيل ${awaited.ar} في صلة`)
+    : stage === "sign" ? (isImporter ? b(`${awaited.en} is on Sila: sign their appointment`, `${awaited.ar} في صلة: وقّعوا تفويضه`) : b(`Waiting for ${importer.en} to sign the appointment`, `بانتظار توقيع ${importer.ar} للتفويض`))
+    : stage === "asked" ? b(`${signedOn ? `Signed ${fmtDate(signedOn, "en")}. ` : ""}Waiting for ${awaited.en} to accept`, `${signedOn ? `وُقّع ${fmtDate(signedOn, "ar")}، ` : ""}بانتظار قبول ${awaited.ar}`)
+    : stage === "file" ? (isImporter ? b(`Sign ${owns(broker.en)} appointment for this shipment`, `وقّعوا تفويض ${broker.ar} لهذه الشحنة`) : b(`Waiting for ${importer.en} to sign it for this shipment`, `بانتظار توقيع ${importer.ar} له لهذه الشحنة`))
+    : later ? laterWords(it, s, st) : undefined;
+  const e = doc?.ebl, holder = e ? (e.holder === org ? undefined : short(st, e.holder)) : undefined, platform = e?.dcsa?.to?.platform;
+  const ebl = !e ? undefined : e.state === "active" ? b(`eBL · title held by ${holder ? holder.en : "you"}`, `سند شحن إلكتروني · الملكية ${holder ? `لدى ${holder.ar}` : "لديكم"}`)
+    : e.state === "surrendered" ? b("eBL · surrendered for delivery", "سند شحن إلكتروني · سُلّم لاستلام البضاعة")
+    : e.state === "transferring" ? b(`eBL · on its way to ${platform ?? "another platform"}`, `سند شحن إلكتروني · في طريقه إلى ${platform ?? "منصة أخرى"}`)
+    : e.state === "elsewhere" ? b(`eBL · held on ${platform ?? "another platform"}`, `سند شحن إلكتروني · على ${platform ?? "منصة أخرى"}`)
+    : b("eBL · switched to paper", "سند شحن إلكتروني · حُوّل إلى سند ورقي");
+  // who else sees it: the importer sends each document on to the parties
+  const seen = doc && isImporter && !isOpen(it) ? seenByOrgs(st, s, a, doc.id).map((o) => partyLabel(st, s, o)) : undefined;
+  // the bill prepared in Sila, where it stands: drafted, with the shipper, approved, or being amended by its issuer
+  const bl = (it.type === "BL" || it.type === "EBL") && s.bl && s.bl.state !== "issued" ? s.bl : undefined;
+  const who = (id: string) => (id === org ? b("you", "أنتم") : short(st, id));
+  const owner = short(st, it.owner);
+  return {
+    requested: it.addedBy === "asked" && it.asker ? (it.asker === org ? b("Requested by you", "طلبتموه") : b(`Requested by ${partyLabel(st, s, it.asker).en}`, `بطلب من ${partyLabel(st, s, it.asker).ar}`)) : undefined,
+    // while the agencies aren't on Sila, customs gets the goods' own documents: the agency each is for
+    requiredBy: agencyOf(it) ? b(`Required by ${agencyOf(it)!.en}`, `الجهة المختصة: ${agencyOf(it)!.ar}`) : undefined,
+    status,
+    ebl,
+    seenBy: seen ? (seen.length ? b(`Seen by ${seen.map((x) => x.en).join(", ")}`, `يطّلع عليه ${seen.map((x) => x.ar).join("، ")}`) : b("Not sent on yet", "لم يُرسل بعد")) : undefined,
+    draft: !bl ? undefined : bl.doc ? b(`Being amended by ${who(bl.issuer).en}`, `يعدّلها ${who(bl.issuer).ar}`)
+      : bl.state === "checking" ? b(`Draft with ${who(bl.shipper).en} to check`, `المسودة لدى ${who(bl.shipper).ar} للمراجعة`)
+      : bl.state === "changes" ? b(`${upperFirst(who(bl.shipper).en)} asked for a change`, `طلب ${who(bl.shipper).ar} تعديلاً`)
+      : bl.state === "approved" ? b(`Draft approved. ${upperFirst(who(bl.issuer).en)} issues it next`, `اعتُمدت المسودة ويصدره ${who(bl.issuer).ar} تالياً`)
+      : b(`Draft being prepared in Sila by ${who(bl.issuer).en}`, `يُعدّ ${who(bl.issuer).ar} المسودة في صلة`),
+    surrender: surrender && isOpen(it) ? b(`${owner.en} issues it into the file once you surrender the eBL and their charges are paid.`, `يصدره ${partAr(s, it.owner, st.orgs[it.owner]?.kind)} ${owner.ar} في الملف بعد تسليمكم سند الشحن الإلكتروني ودفع رسومها.`) : undefined,
+  };
+}
+
+/** The checklist's head: how many are in, what waits for the reader, and what is with the importer, not sent on yet. */
+export function checklistHeadWords(st: Pick<State, "orgs">, s: Shipment, { in: n, open, toConfirm, mineNow }: { in: number; open: number; toConfirm: number; mineNow: number }) {
+  const importer = short(st, s.importer, b("the importer", "المستورد"));
+  return {
+    count: open ? b(`${n} of ${s.checklist.length} in`, `${n} من ${s.checklist.length} مقدّمة`) : b("All in", "كلها مقدّمة"),
+    toConfirm: b(`${toConfirm} on your documents`, `${toConfirm} في مستنداتكم`),
+    mineNow: b(`${mineNow} to send`, `${mineNow} للإرسال`),
+    withImporter: b(`With ${importer.en}`, `لدى ${importer.ar}`),
+  };
+}
+
+/** Asking the party that issues a document for it (a document customs asked for again, or one to add to the list). */
+export const askForWords = (st: Pick<State, "orgs">, by: string | undefined): Bi => { const n = short(st, by, b("the supplier", "المورد")); return b(`Ask ${n.en} for it`, `اطلبوه من ${by && st.orgs[by] ? n.ar : "المورد"}`); };
+/** Taking an invoice not sent yet off the file. */
+export const dropInvoiceWords = (n: string | number): Bi => b(`Take invoice ${n} off`, `احذفوا الفاتورة ${n}`);
+/** Sharing a document received on the file with another company on it. */
+export const shareTitle = (label: Bi): Bi => b(`Share the ${lowerFirst(label.en)}`, `شاركوا ${label.ar}`);
+
+/** A document its body may lift for these goods, and the body's decisions recorded on the file: who, when, the reference. */
+export const exemptWords = (body: BodyId) => { const n = bodyShort(body); return { button: b(`${n.en} exempted these goods from it`, `أعفت ${n.ar} هذه البضاعة منه`), ref: b(`${owns(n.en)} reference`, `مرجع ${n.ar}`) }; };
+export const exemptionLine = (x: { label: Bi; body: string; on: string; ref: string }): Bi => { const n = bodyShort(x.body as BodyId); return b(`${x.label.en}: ${n.en} exempted these goods on ${fmtDate(x.on, "en")}, reference ${x.ref}`, `${x.label.ar}: أعفت ${n.ar} هذه البضاعة في ${fmtDate(x.on, "ar")}، المرجع ${x.ref}`); };
+
+/** A field Sila read with low confidence: whom it waits on, and to the company that uploaded it, what it read. Only the
+ * sender confirms or corrects it (research/21_AI_SCOPE.md). */
+export function readToConfirmWords(st: Pick<State, "orgs" | "docs">, r: { field: string; read: string; confidence: number; doc: string }) {
+  const f = readField(r.field), uploader = short(st, st.docs[r.doc]?.submittedBy);
+  return {
+    waiting: b(`Waiting for ${uploader.en} to confirm the ${f.en}`, `بانتظار تأكيد ${uploader.ar} ${f.ar}`),
+    read: b(`Sila read the ${f.en} as "${r.read}" (${r.confidence}% sure). Is that what your document says?`, `قرأت صلة ${f.ar} على أنه «${r.read}» (بثقة ${r.confidence}%). هل هذا ما يقوله مستندكم؟`),
+    field: b(`The ${f.en} on the document`, `${f.ar} في المستند`),
+    itSays: b(`It says ${r.read}`, `يذكر ${r.read}`),
+  };
+}
+
+/** Naming the agent at arrival that issues the delivery order. */
+export const nameAgentWords = (s: Pick<Shipment, "mode">): Bi => { const as = AGENT_NAME[s.mode === "air" ? "air" : "sea"]; return b(`Name ${as.en}`, `سمّوا ${as.ar}`); };

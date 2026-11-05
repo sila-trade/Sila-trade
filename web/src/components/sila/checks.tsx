@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useState } from "react";
 import { ArrowUpRight, CircleCheck, CircleDashed, CircleX, FileText, MessageSquareText, TriangleAlert, ChevronDown } from "lucide-react";
 import { fmtDate, fmtNum } from "@/lib/format";
-import { lowerFirst } from "@/lib/i18n";
 import { CHECK_STATE, docOn, STAGE, stageName } from "@/lib/sila/catalog";
 import { docOf, reusedOn, stage } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
@@ -14,7 +13,8 @@ import { CHECK_LAW } from "@/lib/sila/check-law";
 import type { Check, CheckState, Shipment, State } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { Card, cx, Flag } from "../ui";
-import { AnswerBy, byOf, OrgLine, useTx } from "./bits";
+import { AnswerBy, byOf, OrgLine, useSay, useTx } from "./bits";
+import { askCorrectedWords, checksCountWords, moreChecksWords } from "@/lib/sila/goods-words";
 import { DocInline } from "./doc-inline";
 import { Cites } from "./law";
 
@@ -25,7 +25,7 @@ const TONE: Record<CheckState, string> = { pass: "text-ok", warn: "text-warn", f
 /** The checks run on every document of the file, each with its rule, the evidence and, when it fails, where it stands. */
 export function Checks({ s: file, st, me }: { s: Shipment; st?: State; me?: Me; onView?: (docId: string) => void }) {
   const { L } = useT();
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   // customs and the agencies don't see Sila's comparison with the credit: that is the parties' and the banks' business
   const s = me && (me.ws === "customs" || me.ws === "agency") ? { ...file, checks: govChecks(file) } : file;
   const fails = s.checks.filter((c) => c.state === "fail").length;
@@ -46,9 +46,7 @@ export function Checks({ s: file, st, me }: { s: Shipment; st?: State; me?: Me; 
       <div className="border-b border-line px-5 py-3.5">
         <h2 className="text-[15px] font-semibold">{tx("Checks", "الفحوصات")}<span className="ms-2 font-normal tabular-nums text-faint">{s.checks.length}</span></h2>
         <p className={cx("mt-0.5 text-[12.5px] font-medium", fails ? "text-bad" : warns ? "text-warn" : waiting ? "text-muted" : "text-ok")}>
-          {fails ? tx(`${fails} failed`, `${fails} لم تجتز`) : warns ? tx(`${warns} to note`, `${warns} للملاحظة`) : waiting ? tx(`${passed} passed`, `${passed} اجتازت`) : tx("All passed", "اجتازت كلها")}
-          {fails > 0 && warns > 0 ? tx(` · ${warns} to note`, ` · ${warns} للملاحظة`) : ""}
-          {waiting > 0 ? tx(` · ${waiting} waiting for documents`, ` · ${waiting} بانتظار المستندات`) : ""}
+          {say(checksCountWords({ fails, warns, passed, waiting }))}
         </p>
       </div>
       <ul className="divide-y divide-line">
@@ -82,7 +80,7 @@ export function Checks({ s: file, st, me }: { s: Shipment; st?: State; me?: Me; 
             <button onClick={() => setShowAll(!showAll)} aria-expanded={showAll} className="flex w-full items-center gap-2 px-5 py-3 text-start text-[12.5px] font-medium text-accent-text hover:bg-surface-2">
               <ChevronDown className={cx("size-4 transition", showAll && "rotate-180")} />
               {showAll ? tx("Hide the other checks", "أخفوا الفحوصات الأخرى")
-                : issues ? tx(`Show the other ${rest}`, `اعرضوا الفحوصات الأخرى (${rest})`) : tx(`Show the ${rest} checks`, `اعرضوا الفحوصات (${rest})`)}
+                : say(moreChecksWords(rest, !!issues))}
             </button>
           </li>
         )}
@@ -94,7 +92,7 @@ export function Checks({ s: file, st, me }: { s: Shipment; st?: State; me?: Me; 
 /** Under a failed or flagged check: the rule, the evidence (for reused papers, the two files), where it stands, and what to do. */
 function Explain({ c, s, st, me }: { c: Check; s: Shipment; st: State; me?: Me }) {
   const { L } = useT();
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   // who has to act: the checklist items this check sent back
   const owners = [...new Set(s.checklist.filter((i) => i.state === "needs_correction" && (i.reason?.en === c.detail.en || (!!i.doc && c.why?.[i.doc]?.en === i.reason?.en))).map((i) => i.owner))];
   const other = c.key === "duplicate" ? reusedOn(st, s)[0]?.other : undefined;
@@ -121,7 +119,7 @@ function Explain({ c, s, st, me }: { c: Check; s: Shipment; st: State; me?: Me }
       </dl>
       {me?.ws === "customs" && (
         <div className="flex flex-wrap gap-x-4 gap-y-1.5 border-t border-line px-3.5 py-2.5">
-          {askable.map((t) => <button key={t} onClick={() => askDocuments(me.actor, s.id, [{ type: t, text: c.detail }], byOf(by))} className="inline-flex items-center gap-1.5 font-medium text-accent-text hover:underline"><FileText className="size-3.5" />{tx(`Ask for a corrected ${lowerFirst(L(docOn(s, t)))}`, `اطلبوا نسخة مصحّحة من ${L(docOn(s, t))}`)}</button>)}
+          {askable.map((t) => <button key={t} onClick={() => askDocuments(me.actor, s.id, [{ type: t, text: c.detail }], byOf(by))} className="inline-flex items-center gap-1.5 font-medium text-accent-text hover:underline"><FileText className="size-3.5" />{say(askCorrectedWords(docOn(s, t)))}</button>)}
           <a href="#questions" className="inline-flex items-center gap-1.5 font-medium text-accent-text hover:underline"><MessageSquareText className="size-3.5" />{tx("Ask the broker", "اسألوا المخلّص")}</a>
           {askable.length > 0 && <AnswerBy id={`by-${c.key}`} value={by} onChange={setBy} />}
         </div>

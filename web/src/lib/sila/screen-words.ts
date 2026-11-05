@@ -1,13 +1,26 @@
-import type { Bi } from "../i18n";
+import { type Bi, tidy } from "../i18n";
 import { adviceWords, bankDeskTodo, eblCardWords, bankFileLine, bankReleaseWords, titlePassWords, titleStepWords, callStatus, collectionStepsWords, comingToBankWords, importerBanksSub, presentToBankWords, recordGuaranteeWords, returnGuaranteeWords, sellerBankWords, collectionTermsLine, draweeSaidWords, goodsAtBankWords, instructBankWords, presentationAnswerWords, recordActWords, sendAdviceWords, sendOriginalsWords, setAtBankWords, waiverAnswerWords } from "./bank-words";
-import { canActOnSet, canAnswerPresentation, canNameBank, canPresentNow, canRecordBankRelease, canRecordGuarantee, canReleaseGoods, canReturnGuarantee, type Actor, canAnswerWaiver, canInstructCollection, canSendAdvice, canSendSetOriginals } from "./policy";
-import { callsOnFile, creditConfirmed, eblWithPresentation, nextActs, presentationDue, titleNextNow } from "./bank";
-import { bankRole } from "./view";
+import { canAnswerSurrender, brokerAsked, canAmend, canReturnOriginals, canShare, onImporterSide, releaseTargets, canActOnSet, canAnswerPresentation, canNameBank, canPresentNow, canRecordBankRelease, canRecordGuarantee, canReleaseGoods, canReturnGuarantee, type Actor, canAnswerWaiver, canInstructCollection, canSendAdvice, canSendSetOriginals } from "./policy";
+import { creditOf, creditPending, callsOnFile, creditConfirmed, eblWithPresentation, nextActs, presentationDue, titleNextNow } from "./bank";
+import { bankRole, govShare, seesDoc, toRelease } from "./view";
 import { nowIso } from "./env";
 import { eblReady } from "./kyb";
 import { guaranteeLine, originalsLine } from "./bills";
-import { isOpen, orderOf } from "./engine";
-import { askedItemLine, askedWords, declineAskedWords, linkClosedWords, linkHeadWords, orderAnswerWords, orderChangeWords } from "./link-words";
+import { hasArrived, isOpen, orderOf, partiesOf } from "./engine";
+import { askedItemLine, askedWords, cameInWords, draftCheckWords, forwarderSendsLine, originalsCardWords, questionByWords, requestedLine, declineAskedWords, linkClosedWords, linkHeadWords, orderAnswerWords, orderChangeWords } from "./link-words";
+import { laterWords, notYet, usuallyWords } from "./item-words";
+import { sellerCarries } from "./incoterms";
+import { brokerLineWords, closeWords, customsCardWords, customsSwitchWords, originalsBackWords, overviewWords, partyOwesWords, waitingWords } from "./file-words";
+import { checklistRowWords, readToConfirmWords } from "./checklist-words";
+import { docDetailsWords } from "./doc-words";
+import { eblHolderWords, eblStepWords, eblTitleWords } from "./ebl-words";
+import { surrenderee } from "./parties";
+import { sheetWords } from "./sheet-words";
+import { arrivedWords, brokerWaitsWords, dutyExemptWords, guideItemLine, paymentStepWords } from "./guide-words";
+import { blIssueWords } from "./bl-words";
+import { advanceWords, creditCancelWords, financingWords, surrenderAnswerWords } from "./acts-words";
+import { declarationStatusWords } from "./broker-words";
+import { stepsOf } from "./process";
 import type { Shipment, State } from "./types";
 
 /**
@@ -24,7 +37,8 @@ export function screenWords(st: State, s: Shipment, org: string, a: Actor): { sc
   const names = new Set(Object.values(st.orgs).flatMap((o) => [o.name.en, o.short.en]));
   // every sentence in a words function's answer, however nested (its steps, its lists)
   const add = (screen: string, w: unknown): void => {
-    if (isBi(w)) { if (w.en && !(w.en === w.ar && names.has(w.en))) out.push({ screen, words: w }); }
+    // (as the screens lay it out: useTx tidies a name's own full stop at a sentence's end, "Co.. There")
+    if (isBi(w)) { if (w.en && !(w.en === w.ar && names.has(w.en))) out.push({ screen, words: { en: tidy(w.en), ar: tidy(w.ar) } }); }
     else if (Array.isArray(w)) for (const x of w) add(screen, x);
     else if (w && typeof w === "object") for (const x of Object.values(w)) add(screen, x);
   };
@@ -77,7 +91,57 @@ export function screenWords(st: State, s: Shipment, org: string, a: Actor): { sc
     add("the party's page on the file", declineAskedWords(st, s, org));
     if (org === s.exporter) add("the order on the supplier's page", [orderAnswerWords(st, s), orderOf(s)?.change ? orderChangeWords(st, s) : undefined]);
     if (mine.length) add("documents asked of the party", [askedWords(st, s, o, { items: mine.length, left: mine.filter(isOpen).length, fixes: mine.filter((i) => isOpen(i) && i.state === "needs_correction").length, now }),
-      ...mine.map((i) => askedItemLine(st, s, i, o, { open: isOpen(i), now }))]);
+      ...mine.map((i) => askedItemLine(st, s, i, o, { open: isOpen(i), now })), ...mine.filter(isOpen).map((i) => [usuallyWords(st, s, a, i, now), questionByWords(st, s, i)])]);
+    // what the seller's forwarder sends for it, the originals it sends on paper, the draft bill it checks
+    if (org === s.exporter && s.forwarder && sellerCarries(s.incoterm)) add("documents the forwarder sends for the seller", s.checklist.filter((i) => i.owner === s.forwarder && !i.question).map((i) => forwarderSendsLine(st, s, i)));
+    add("card for the originals on paper", originalsCardWords(st, s, org));
+    if (s.bl?.shipper === org && s.bl.state === "checking") add("card for the draft bill", draftCheckWords(st, s, org));
   }
+  // what this party asked of another company: in, or still asked (party-screen.tsx CameIn, RequestedByYou)
+  for (const i of s.checklist.filter((x) => x.addedBy === "asked" && x.asker === org && (!!x.doc || isOpen(x)))) {
+    add("documents requested by the party", requestedLine(st, i));
+    if (i.doc && !i.opened && i.state !== "needs_correction" && st.docs[i.doc]) add("documents requested by the party", cameInWords(st, s, i));
+  }
+  // the importer's (and its broker's) view of the file (file-view.tsx): the customs card and its switch, the parties and
+  // what each still owes, the overview, the broker, the originals sent back, closing the file
+  if (onImporterSide(s, org)) {
+    const share = canShare(st, a, s) && !s.customs.shared ? govShare(st, s, org) : undefined;
+    add("the customs card", customsCardWords(st, s, { canShare: canShare(st, a, s), share, now }));
+    if (canShare(st, a, s)) add("the customs card", customsSwitchWords(st, s, org));
+    add("the parties card", [waitingWords(releaseTargets(st, a, s).length ? toRelease(st, s).length : 0), ...partiesOf(s).map((p) => partyOwesWords(st, s, p))]);
+    add("the overview", overviewWords(st, s));
+    if (org === s.importer && !s.broker) add("the overview", brokerLineWords(st, s, brokerAsked(st, s)));
+    if (canReturnOriginals(st, a, s)) add("sending the original bills back", originalsBackWords(st, s));
+    if (canAmend(st, s, a)) add("closing the file", closeWords(st, s, a));
+    // the checklist (checklist.tsx): each row under its document's name, and what Sila waits for its sender to confirm
+    const blDoc = s.checklist.find((i) => i.type === "BL" || i.type === "EBL")?.doc, e = blDoc ? st.docs[blDoc]?.ebl : undefined;
+    const surrender = e?.state === "active" && e.holder === org ? blDoc : undefined;
+    add("the checklist", s.checklist.map((i) => checklistRowWords(st, s, i, a, { later: notYet(st, s, i, now), surrender: i.type === "DO" && i.owner === s.agent ? surrender : undefined })));
+    add("the checklist", st.reviews.filter((r) => r.shipment === s.id && r.state === "open" && st.docs[r.doc]).map((r) => readToConfirmWords(st, r)));
+  }
+  // each document's requirement sheet, and the guide's steps (sheet.tsx, guide.tsx), to the importer's side
+  if (onImporterSide(s, org)) {
+    add("a document's sheet", s.checklist.map((i) => { const w = sheetWords(st, s, i, a, now); return [w.steps.map((x) => [x.text, x.when]), w.now]; }));
+    add("the guide", [paymentStepWords(st, s, org, nowIso()), hasArrived(s) ? arrivedWords(st, s, org) : undefined, org === s.broker ? brokerWaitsWords(st, s) : undefined, dutyExemptWords(s)]);
+    add("the guide", stepsOf(s, now, !creditPending(st, s), st.bankSets ?? [], st.docs).flatMap((step) => step.items.map((i) => guideItemLine(st, s, i, org, step, now))));
+  }
+  // the bill prepared in Sila, to its issuer (bl-screen.tsx)
+  if (s.bl && s.bl.issuer === org) add("the bill's issue screen", blIssueWords(st, s, org));
+  // the cards for single acts: a surrender asked of this party, the credit's cancellation, the financing, the advance
+  for (const doc of s.docs.map((id) => st.docs[id]).filter((d) => d?.ebl?.ask && canAnswerSurrender(st, a, d))) add("answering the eBL's holder", surrenderAnswerWords(st, s, doc));
+  if (s.creditCancel && !s.creditCancel.outcome && (org === s.importer || org === s.exporter || org === st.docs[creditOf(st, s)?.doc ?? ""]?.submittedBy)) add("the credit's cancellation", creditCancelWords(st, s));
+  if (s.financing && (org === s.importer || org === s.bank)) add("the financing", financingWords(st, s));
+  if (s.payment === "advance" && (org === s.importer || org === s.exporter)) add("the payment in advance", advanceWords(st, s));
+  // the broker's declaration sheet (broker/declaration/page.tsx)
+  if (org === s.broker) add("the declaration sheet", declarationStatusWords(s, { licensed: true, held: [], toPrepare: 0 }));
+  // an eBL's title, its steps and what its holder may do (paper.tsx EblTitle), and each document's details (DocModal)
+  for (const doc of s.docs.map((id) => st.docs[id]).filter((d) => !!d && seesDoc(st, s, org, d.id))) {
+    add("a document's details", docDetailsWords(st, doc));
+    if (!doc.ebl) continue;
+    add("the eBL's title", [eblTitleWords(st, doc, s), doc.ebl.steps.map((x, i) => eblStepWords(st, doc, x, i))]);
+    if (doc.ebl.state === "active" && doc.ebl.holder === org) add("the eBL's title", eblHolderWords(st, doc, s, { agent: surrenderee(st, s, doc.ebl) }));
+  }
+  // when a document not due yet can be sent, on the importer's checklist and the broker's sheet (item-words.ts)
+  if (org === s.importer || org === s.broker) add("documents not due yet", s.checklist.filter((i) => notYet(st, s, i, now)).map((i) => [laterWords(i, s, st), laterWords(i, s, st, true)]));
   return out;
 }

@@ -10,7 +10,7 @@ updated with every release.
 |---|---|---|---|
 | **Production** | `main` (at 407381a4) | 407381a4 (app); sign-in 90c77dda | Test's version: batches A–O, shipped on the owner's command (4 Nov, after release run 243) |
 | **Test** | `sila-redesign` | 1fbe3253 (app); sign-in 90c77dda | Production's code + batches P (the reader) and Q (wave 1 of the by-hand runs, wording slices 1–3) |
-| **Work branch** | `wip/library-2026-10-30` | (not deployed) | Test's + wording slices 4–6 (the rest of the bank's screens, the eBL's title, the head of a party's page, the order and declining) |
+| **Work branch** | `wip/library-2026-10-30` | (not deployed) | Test's + wording slices 4–6 (the rest of the bank's screens, the eBL's title, the head of a party's page, the order and declining), D191 (the agent's step on the guarantee), and the wording move's next slices: a party's page, the importer's file view, the checklist, a document's sheet and page, the guide, the eBL's title card, the bill's issue screen, the act cards, the broker's declaration, requests and desk, the goods and checks cards (769 composed sentences down to 427), with D192–D196 the walks found on the way |
 
 ## Waiting for Production, in order
 

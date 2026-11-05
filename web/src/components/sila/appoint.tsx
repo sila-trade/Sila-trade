@@ -6,10 +6,9 @@ import { useT } from "../i18n-provider";
 import { btn, cx } from "../ui";
 import { useTx } from "./bits";
 import type { Me } from "@/lib/sila/me";
-import type { Asked, Mandate, Shipment, State } from "@/lib/sila/types";
+import type { Asked, Mandate,  State } from "@/lib/sila/types";
 import { appointBroker, endMandate } from "@/lib/sila/store";
 import { owns } from "@/lib/i18n";
-import { isOpen } from "@/lib/sila/engine";
 import { askedBrief } from "@/lib/sila/view";
 
 /**
@@ -36,14 +35,7 @@ export const shipmentsAskedOf = (st: State, broker: string) => askedOf(st, broke
  * file is the broker's (it opened it, or had it given), and the importer signs its appointment for this shipment; "in":
  * signed for this shipment, and the file is the broker's.
  */
-export type AppointStage = "choose" | "invited" | "sign" | "asked" | "file" | "in";
-export function appointStage(st: Pick<State, "orgs" | "mandates">, s: Shipment): AppointStage {
-  if (s.broker) return s.checklist.some((i) => i.type === "MANDATE" && isOpen(i)) ? "file" : "in";
-  const b = s.awaitingBroker;
-  if (!b) return "choose";
-  if (s.brokerAskedAt || st.mandates.some((m) => m.importer === s.importer && m.broker === b && m.state === "requested")) return "asked";
-  return st.orgs[b]?.member ? "sign" : "invited";
-}
+export { appointStage, type AppointStage } from "@/lib/sila/checklist-words";
 /** The appointments a brokerage was invited to that wait for the importer's signature, before the brokerage answers them. */
 export const invitationsOf = (st: State, broker: string) =>
   st.mandates.filter((m) => m.broker === broker && m.state === "pending" && m.invitedBy !== broker && st.orgs[m.importer]?.member).sort((a, b) => b.from.localeCompare(a.from));
