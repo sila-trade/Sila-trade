@@ -1,23 +1,20 @@
 "use client";
-import { atCustoms } from "@/lib/sila/policy";
-import { govName } from "@/lib/sila/law";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Check, CircleAlert, CircleCheck, CircleDashed, CircleX, FileSearch, FileText, Scale, ShieldAlert, ShieldCheck } from "lucide-react";
 import { fmtDate, fmtNum } from "@/lib/format";
 import { POSTS } from "@/lib/sila/catalog";
-import { docOf, exportGaps,  land,  originClaim,  shippedInvoice, statesOrigin } from "@/lib/sila/engine";
-import { deciders, decisionOf, forAgency, outcomeName, pathName, regimeOf } from "@/lib/sila/agency";
-import { type Bi, lowerFirst } from "@/lib/i18n";
+import { docOf,   land,   shippedInvoice } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import { askDocuments, askQuestion } from "@/lib/sila/store";
-import { attentionOf, signalsOf, valueReview, type ValueFinding } from "@/lib/sila/signals";
+import {    type ValueFinding } from "@/lib/sila/signals";
 import type { Shipment, State } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { Badge, btn, Card, CardHeader, cx, field, Flag, More } from "../ui";
 import { AnswerBy, byOf, OrgLine, rel, useNow, useSay, useTx } from "./bits";
-import { atStakeWords, claimStakeWords, customsNotesWords, declaredGapWords, dutyAtStakeWords, exportDeclWords, freeZoneWords, lineAtStakeWords, remitAskedWords } from "@/lib/sila/customs-words";
+import {    declaredGapWords } from "@/lib/sila/customs-words";
 import { TariffNote } from "./tariff-codes";
+import { exportCard, originCard, packRowCard, valueCard } from "@/lib/sila/customs-card";
 import { DocInline } from "./doc-inline";
 import { isOpenForCustoms, sharedAt } from "@/lib/sila/brief";
 import { dotted } from "@/lib/sila/tariff";
@@ -83,22 +80,6 @@ export { isOpenForCustoms };
  * Each agency whose release the goods need, in a few words for a list: "PAFN: not planned yet", "PAFN: samples for the
  * lab", "PAI: released". Customs' release follows theirs.
  */
-export function agencyNotes(st: State, s: Shipment): Bi[] {
-  const bodies = deciders(st, s);
-  return Object.values(st.orgs).filter((o) => o.kind === "agency" && !o.removed && forAgency(st, s, o)).map((o) => {
-    const side = s.agencies?.[o.id];
-    // its decision as the file holds it: from its desk, or as the broker or the importer recorded it from its notice
-    const body = bodies.find((d) => d.org?.id === o.id), dec = body ? decisionOf(st, s, body) : undefined;
-    // an agency without paths of its own to plan checks the documents and decides in its system
-    const what = dec ? outcomeName(o, dec.kind) : side?.plan ? pathName(o, side.plan.path)
-      : Object.keys(regimeOf(o)?.paths ?? {}).length ? { en: "not planned yet", ar: "لم يُخطط بعد" }
-      : side?.checked ? { en: "documents checked", ar: "دقّقت المستندات" } : { en: "documents not checked yet", ar: "لم تُدقّق المستندات بعد" };
-    const first = (x: string) => x.split(/[;:]/)[0];
-    const name = govName(o);
-    return { en: `${name.en}: ${lowerFirst(first(what.en))}`, ar: `${name.ar}: ${first(what.ar)}` };
-  });
-}
-
 /**
  * A shared file as a row, compact for long lists: what it is and when it lands; who sends it to whom and where; its
  * flag, and a tick once a colleague reviewed it; then the agencies' state, the documents still to come and whether it's
@@ -108,15 +89,11 @@ export function PackRow({ s, st, ranked }: { s: Shipment; st: State; ranked?: bo
   const { L, lang } = useT();
   const tx = useTx(), say = useSay();
   const now = useNow();
-  const sig = signalsOf(st, s, now);
-  const level = attentionOf(sig);
+  // its level, first signal and notes: the rules core decides (customs-card.ts packRowCard)
+  const m = packRowCard(st, s, now), level = m.level;
   const reviewer = s.customs.reviewed ? st.people[s.customs.reviewed.by] : undefined;
   const exp = st.orgs[s.exporter], imp = st.orgs[s.importer];
-  const notes = [
-    ...agencyNotes(st, s).map((x) => L(x)),
-    // where the documents stand, and the declaration once filed (customs-words.ts)
-    ...customsNotesWords(s).map(say),
-  ].filter(Boolean);
+  const notes = [...m.agencies.map((x) => L(x)), ...m.docs.map(say)].filter(Boolean);
   return (
     <Link href={`/customs/pack/?id=${s.id}`} className="block px-5 py-3 hover:bg-surface-2">
       <div className="flex items-baseline justify-between gap-3">
@@ -129,11 +106,11 @@ export function PackRow({ s, st, ranked }: { s: Shipment; st: State; ranked?: bo
       </div>
       <div className="mt-1.5 flex min-w-0 items-center gap-2 text-[12px]">
         {/* under its level's heading the row doesn't say the level again */}
-        {!ranked && <Badge tone={level === "high" ? "bad" : level === "medium" ? "warn" : level === "low" ? "neutral" : "ok"}>{level === "high" ? tx("Look closely", "يستحق التدقيق") : level === "medium" ? tx("Worth a check", "يستحق التحقق") : level === "low" ? tx("Minor signals", "مؤشرات طفيفة") : tx("No signals", "لا مؤشرات")}{sig.length > 1 ? ` · ${sig.length}` : ""}</Badge>}
+        {!ranked && <Badge tone={level === "high" ? "bad" : level === "medium" ? "warn" : level === "low" ? "neutral" : "ok"}>{level === "high" ? tx("Look closely", "يستحق التدقيق") : level === "medium" ? tx("Worth a check", "يستحق التحقق") : level === "low" ? tx("Minor signals", "مؤشرات طفيفة") : tx("No signals", "لا مؤشرات")}{m.count > 1 ? ` · ${m.count}` : ""}</Badge>}
         {/* reviewed by a colleague: a tick, who and when, so nobody reviews it twice */}
         {s.customs.reviewed && <><Badge tone="ok"><Check className="size-3.5" />{tx("Reviewed", "رُوجع")}</Badge>
           <span className="shrink-0 text-faint">{reviewer ? `${L(reviewer.name)} · ` : ""}{rel(s.customs.reviewed.at, lang, now)}</span></>}
-        {sig[0] && <span className="min-w-0 truncate text-muted">{L(sig[0].text)}{sig[0].stake && !/at stake/.test(sig[0].text.en) ? say(atStakeWords(sig[0].stake)) : ""}</span>}
+        {m.top && <span className="min-w-0 truncate text-muted">{L(m.top.text)}{m.top.stake ? say(m.top.stake) : ""}</span>}
       </div>
       {notes.length > 0 && <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[12px] text-muted">
         {notes.map((n) => <span key={n}>{n}</span>)}
@@ -167,14 +144,16 @@ export function ValueCard({ s, st, me }: { s: Shipment; st: State; me?: Me }) {
   const tx = useTx(), say = useSay();
   const [declared, setDeclared] = useState("");
   const [by, setBy] = useState("");
+  // what it holds and says, for this reader: the rules core decides (customs-card.ts valueCard)
+  const m = valueCard(st, s, me?.ws);
   const inv = docOf(st, s, "INV");
-  if (!inv) return (
+  if (m.waiting || !inv) return (
     <Card>
       <CardHeader title={tx("Value", "القيمة")} sub={tx("Waiting for the exporter's invoice", "بانتظار فاتورة المصدّر")} />
     </Card>
   );
   const v = customsValue(st, s);
-  const review = valueReview(st, s);
+  const review = m.data.review;
   // (of an invoice shipped in parts, the part this file carries is what is declared)
   const total = (shippedInvoice(st, s) ?? inv).total ?? 0;
   const d = Number(declared.replace(/[^\d.]/g, ""));
@@ -183,12 +162,12 @@ export function ValueCard({ s, st, me }: { s: Shipment; st: State; me?: Me }) {
   return (
     <Card>
       <CardHeader title={tx("Value", "القيمة")}
-        action={review?.stake ? <span className="text-[12.5px] font-medium text-warn">{say(dutyAtStakeWords(review.stake))}</span> : undefined} />
+        action={m.stake ? <span className="text-[12.5px] font-medium text-warn">{say(m.stake)}</span> : undefined} />
       {/* duty at stake on the price: customs asks for proof of the price paid (the remittance), which the importer sends */}
-      {!!review?.stake && me?.ws === "customs" && (() => {
+      {m.remit && me && (() => {
         // customs' own request, as its questions hold it (the item it opens is the importer's, on a list customs doesn't get)
-        const asked = s.customs.questions.filter((q) => q.type === "REMIT" && !q.org).pop();
-        return <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line px-5 py-3 text-[12.5px]">{asked ? <span className="text-muted">{say(remitAskedWords(asked))}</span>
+        const asked = m.remit.asked;
+        return <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line px-5 py-3 text-[12.5px]">{asked ? <span className="text-muted">{say(asked)}</span>
           : <><button onClick={() => askDocuments(me.actor, s.id, [{ type: "REMIT", text: { en: "Proof of the price paid for this invoice: the remittance or the bank's payment advice", ar: "إثبات الثمن المدفوع عن هذه الفاتورة: الحوالة أو إشعار الدفع من البنك" } }], byOf(by))} className="font-medium text-accent-text hover:underline">{tx("Ask for proof of the price paid", "اطلبوا إثبات الثمن المدفوع")}</button>
             <AnswerBy id="remit-by" value={by} onChange={setBy} /></>}</div>;
       })()}
@@ -213,7 +192,7 @@ export function ValueCard({ s, st, me }: { s: Shipment; st: State; me?: Me }) {
         {/* Sila isn't connected to MicroClear: the officer reads the declared value there and enters it here to compare */}
         <p className="mb-2.5 mt-1 text-[12px] text-muted">
           {tx("Enter the invoice value declared in the customs system.", "أدخلوا قيمة الفاتورة المصرّح بها في النظام الجمركي.")}
-          {!(s.declaration.tempNo || s.declaration.finalNo) && <span className="text-faint"> {tx("Not declared yet.", "لم يُقدَّم البيان بعد.")}</span>}
+          {m.notDeclared && <span className="text-faint"> {tx("Not declared yet.", "لم يُقدَّم البيان بعد.")}</span>}
         </p>
         <div className="flex items-center gap-2">
           <span className="text-[12.5px] text-muted">{inv.currency}</span>
@@ -272,25 +251,16 @@ function Fact({ k, children }: { k: string; children: React.ReactNode }) {
 export function OriginCard({ s, st }: { s: Shipment; st: State }) {
   const { L, lang } = useT();
   const tx = useTx(), say = useSay();
-  // (a certificate only a credit called for comes to customs beyond its checklist: the latest sent counts all the same)
-  const inv = docOf(st, s, "INV"), coo = docOf(st, s, "COO") ?? s.docs.map((id) => st.docs[id]).filter((d) => d?.type === "COO").sort((a, b) => b.at.localeCompare(a.at))[0];
-  const check = s.checks.find((c) => c.key === "origin");
-  const claim = originClaim(st, s);
-  // the duty a claim saves, when the invoice's currency has a rate to work it out with
-  const known = !!claim && Number.isFinite(claim.stake);
-  const file = s.lines.length ? s.lines : inv?.lines ?? [];
+  // what it holds, what it says and how it reads: the rules core decides (customs-card.ts originCard)
+  const m = originCard(st, s);
+  const { inv, coo, check, claim, file } = m.data, { certified } = m;
   const name = (cc?: string) => (cc ? L(land(cc)) : tx("not yet", "لم تصل بعد"));
-  const mismatch = file.some((l, i) => [inv?.lines?.[i]?.origin, coo?.lines?.[i]?.origin].some((x) => x && x !== l.origin));
-  // the certificate's column only where the file has one or asks it: under Customs Instruction 43/2024 most don't
-  const certified = !!coo || s.checklist.some((i) => i.type === "COO" && !i.question);
-  const producer = coo?.producer ? st.orgs[coo.producer] : undefined;
-  const form = coo?.form === "gcc" ? tx("GCC certificate of origin", "شهادة منشأ خليجية") : coo?.form === "arab" ? tx("Arab certificate of origin", "شهادة منشأ عربية") : tx("Certificate of origin", "شهادة منشأ");
   return (
     <Card>
       <CardHeader title={tx("Origin", "المنشأ")}
-        action={check && check.state !== "pending" ? <Badge tone={check.state === "pass" ? "ok" : check.state === "warn" ? "warn" : "bad"}>{check.state === "pass" ? tx("Agrees", "متطابق") : claim?.state === "fail" && !mismatch ? tx("Not backed", "غير مُثبت") : check.state === "warn" ? tx("Worth a check", "يستحق التحقق") : tx("Doesn't agree", "غير متطابق")}</Badge> : undefined} />
+        action={m.badge ? <Badge tone={m.badge.tone}>{say(m.badge.words)}</Badge> : undefined} />
       {/* a duty-free claim the file doesn't back says so below, proof by proof */}
-      {!(claim && (claim.state === "fail" || claim.state === "warn") && !mismatch) && <p className={cx("border-t border-line px-5 py-3 text-[12.5px]", check?.state === "fail" ? "text-bad" : check?.state === "warn" ? "text-warn" : "text-muted")}>{check && check.state !== "pending" ? L(check.detail) : certified ? tx("Waiting for the invoice and the certificate of origin", "بانتظار الفاتورة وشهادة المنشأ") : tx("Waiting for the invoice", "بانتظار الفاتورة")}</p>}
+      {m.status && <p className={cx("border-t border-line px-5 py-3 text-[12.5px]", check?.state === "fail" ? "text-bad" : check?.state === "warn" ? "text-warn" : "text-muted")}>{check && check.state !== "pending" ? L(m.status) : say(m.status)}</p>}
       <ul className="divide-y divide-line border-t border-line text-[12.5px]">
         {file.map((l, i) => {
           const said = [l.origin, inv?.lines?.[i]?.origin, coo?.lines?.[i]?.origin];
@@ -308,17 +278,17 @@ export function OriginCard({ s, st }: { s: Shipment; st: State }) {
       </ul>
       <dl className="divide-y divide-line border-t border-line text-[12.5px]">
         {/* (an invoice that doesn't give each line's origin is why a certificate is asked) */}
-        {inv && !statesOrigin(inv) && <Fact k={tx("Invoice", "الفاتورة")}>{tx("Doesn't give each line's origin", "لا تذكر منشأ كل بند")}</Fact>}
-        {coo && <Fact k={tx("Certificate", "الشهادة")}>{form} · <span className="ltr whitespace-nowrap">{coo.number}</span><span className="block text-[12px] text-faint">{L(coo.issuingBody ?? { en: "", ar: "" })}</span></Fact>}
-        {producer && !claim && <Fact k={tx("Producer named", "المنتِج المذكور")}>{L(producer.short)}<span className="block text-[12px] text-faint">{producer.activity === "maker" ? tx("Registered to make goods", "مسجّلة للتصنيع") : producer.activity === "trader" ? tx("Registered to trade goods", "مسجّلة للتجارة") : tx("Activity not stated", "النشاط غير مذكور")}{producer.freeZone ? say(freeZoneWords(producer.freeZone)) : ""}{producer.kyb?.checks.registry.ref ? <> · <span className="ltr whitespace-nowrap">{producer.kyb.checks.registry.ref}</span></> : ""}</span></Fact>}
-        {s.origin.from && s.origin.from !== s.origin.country && <Fact k={tx("Shipped from", "شُحنت من")}>{name(s.origin.from)}{s.origin.place && <> · {L(s.origin.place)}</>}</Fact>}
+        {m.noLineOrigin && <Fact k={tx("Invoice", "الفاتورة")}>{tx("Doesn't give each line's origin", "لا تذكر منشأ كل بند")}</Fact>}
+        {coo && <Fact k={tx("Certificate", "الشهادة")}>{say(m.form)} · <span className="ltr whitespace-nowrap">{coo.number}</span><span className="block text-[12px] text-faint">{L(coo.issuingBody ?? { en: "", ar: "" })}</span></Fact>}
+        {m.producer && <Fact k={tx("Producer named", "المنتِج المذكور")}>{L(m.producer.org.short)}<span className="block text-[12px] text-faint">{say(m.producer.activity)}{m.producer.freeZone ? say(m.producer.freeZone) : ""}{m.producer.org.kyb?.checks.registry.ref ? <> · <span className="ltr whitespace-nowrap">{m.producer.org.kyb.checks.registry.ref}</span></> : ""}</span></Fact>}
+        {m.shippedFrom && <Fact k={tx("Shipped from", "شُحنت من")}>{L(m.shippedFrom)}{s.origin.place && <> · {L(s.origin.place)}</>}</Fact>}
       </dl>
       {/* the duty-free claim as its rule reads: each proof it needs, where the file stands on it, the duty it waives */}
-      {claim && claim.state !== "pending" && (
+      {claim && m.claimed && (
         <div className="border-t border-line px-5 py-3.5 text-[12.5px]">
           <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-            <span className="font-semibold">{claim.group === "gcc" ? tx("Duty-free: GCC national products", "إعفاء: منتجات وطنية خليجية") : tx("Duty-free: Arab goods under GAFTA", "إعفاء: سلع عربية ضمن منطقة التجارة الحرة")}</span>
-            {known && <span className={cx("font-medium", claim.state === "pass" ? "text-muted" : claim.state === "fail" ? "text-bad" : "text-warn")}>{say(claimStakeWords(claim.stake, claim.state === "pass"))}</span>}
+            <span className="font-semibold">{say(m.claimed.title)}</span>
+            {m.claimed.stake && <span className={cx("font-medium", claim.state === "pass" ? "text-muted" : claim.state === "fail" ? "text-bad" : "text-warn")}>{say(m.claimed.stake)}</span>}
           </div>
           <Cites cs={claim.rule} />
           <ul className="mt-2 space-y-1.5">
@@ -329,7 +299,7 @@ export function OriginCard({ s, st }: { s: Shipment; st: State }) {
               </li>
             ))}
           </ul>
-          {known && claim.state !== "pass" && (
+          {m.claimed.ifFails && (
             <More show={tx("The duty if the claim fails", "الرسوم إن لم يثبت الإعفاء")} hide={tx("Hide", "إخفاء")} className="mt-2">
               <ul className="mt-1 space-y-0.5 text-muted">{claim.goods.map((g, i) => <li key={i} className="flex justify-between gap-3"><span className="min-w-0 truncate">{L(g.l.desc)} <span className="ltr font-mono text-[12px]">{dotted(g.l.hs)}</span></span><span className="ltr shrink-0 tabular-nums">{fmtNum(Math.round(g.value), lang)} × {g.rate}% = {fmtNum(Math.round(g.kwd), lang)}</span></li>)}</ul>
             </More>
@@ -348,36 +318,29 @@ export function OriginCard({ s, st }: { s: Shipment; st: State }) {
 export function ExportCard({ s, st, me }: { s: Shipment; st: State; me?: Me }) {
   const { L, lang } = useT();
   const tx = useTx(), say = useSay();
-  const g = exportGaps(st, s);
-  const check = s.checks.find((c) => c.key === "export");
-  const asked = s.customs.questions.find((q) => q.type === "EXPORTDECL" && q.state === "open");
-  // customs asks the importer's side, which passes the request to the supplier who filed it (passOn)
-  const passed = !!asked && s.checklist.some((i) => i.question === asked.id && i.owner === s.exporter);
-  const ask = () => me && askQuestion(me.actor, s.id, {
-    en: `Please send the export declaration filed in ${land(s.origin.from ?? s.origin.country).en} for these goods, with its reference.`,
-    ar: `يرجى إرسال بيان التصدير المقدّم في ${land(s.origin.from ?? s.origin.country).ar} لهذه البضاعة، مع مرجعه.`,
-  }, "EXPORTDECL");
+  // what it holds, what it says and what customs may ask: the rules core decides (customs-card.ts exportCard)
+  const m = exportCard(st, s, me?.ws), g = m.data.gaps;
+  const ask = () => me && m.ask && askQuestion(me.actor, s.id, m.ask, "EXPORTDECL");
   if (!g) return (
     <Card>
-      <CardHeader title={tx("Export declaration", "بيان التصدير")} sub={say(exportDeclWords(st, s, asked, passed))}
-        action={me?.ws === "customs" && !asked && atCustoms(s) ? <button onClick={ask} className={cx(btn.secondary, "shrink-0 whitespace-nowrap")}><FileSearch className="size-4" />{tx("Ask the importer for it", "اطلبوه من المستورد")}</button> : undefined} />
+      <CardHeader title={tx("Export declaration", "بيان التصدير")} sub={m.sub && say(m.sub)}
+        action={m.ask ? <button onClick={ask} className={cx(btn.secondary, "shrink-0 whitespace-nowrap")}><FileSearch className="size-4" />{tx("Ask the importer for it", "اطلبوه من المستورد")}</button> : undefined} />
     </Card>
   );
   const money = (v: number, cur?: string) => `${cur ?? s.currency} ${fmtNum(Math.round(v), lang)}`;
   return (
     <Card>
       <CardHeader title={<>{tx("Export declaration", "بيان التصدير")} · <span className="ltr whitespace-nowrap">{g.doc.number}</span></>} sub={<>{L(g.doc.issuingBody ?? { en: "", ar: "" })} · {fmtDate(g.doc.date, lang)}</>}
-        action={check ? <Badge tone={check.state === "pass" ? "ok" : "bad"}>{check.state === "pass" ? tx("Matches the invoice", "يطابق الفاتورة") : tx("Differs from the invoice", "يختلف عن الفاتورة")}</Badge> : undefined} />
+        action={m.badge ? <Badge tone={m.badge.tone}>{say(m.badge.words)}</Badge> : undefined} />
       <ul className="divide-y divide-line border-t border-line text-[12.5px]">
-        {g.groups.map((x) => {
-          const under = g.values.includes(x) || g.qty.includes(x);
+        {m.lines.map(({ data: { x }, under, stake }) => {
           return (
             <li key={x.hs} className="px-5 py-2.5">
               <span className="block truncate">{L(x.desc)} <span className="ltr font-mono text-[12px] text-faint">{x.hs}</span></span>
               <span className="mt-0.5 flex flex-wrap gap-x-3 text-[12px] text-muted">
                 <span>{tx("Export", "التصدير")}: {fmtNum(x.exportQty, lang)} {x.unit} · <span className="ltr">{money(x.exportValue, g.doc.currency)}</span></span>
                 <span className={cx(under && "font-medium text-bad")}>{tx("Invoice", "الفاتورة")}: {fmtNum(x.invoiceQty, lang)} {x.unit} · <span className="ltr">{money(x.invoiceValue, g.inv.currency)}</span></span>
-                {under && x.stake > 0 && <span className="font-medium text-warn">{say(lineAtStakeWords(x.stake))}</span>}
+                {stake && <span className="font-medium text-warn">{say(stake)}</span>}
               </span>
             </li>
           );

@@ -2,7 +2,7 @@ import { type Bi, tidy } from "../i18n";
 import {  bankDeskTodo, eblCardWords, bankFileLine, bankReleaseWords, titlePassWords, titleStepWords,     recordGuaranteeWords, returnGuaranteeWords } from "./bank-words";
 import { canAnswerSurrender, brokerAsked, canAmend, canReturnOriginals, canShare, onImporterSide, releaseTargets,  canPresentNow, canRecordBankRelease, canRecordGuarantee,  canReturnGuarantee, type Actor } from "./policy";
 import { creditOf, creditPending,   eblWithPresentation,  presentationDue, titleNextNow } from "./bank";
-import { bankRole, govShare, seesDoc, toRelease } from "./view";
+import { bankRole, CUSTOMS, govShare, seesDoc, toRelease } from "./view";
 import { nowIso } from "./env";
 import { guaranteeLine, originalsLine } from "./bills";
 import { hasArrived, isOpen, orderOf, partiesOf } from "./engine";
@@ -14,6 +14,7 @@ import { checklistRowWords, readToConfirmWords } from "./checklist-words";
 import { docDetailsWords } from "./doc-words";
 import { eblHolderWords, eblStepWords, eblTitleWords } from "./ebl-words";
 import { surrenderee } from "./parties";
+import { exportCard, originCard, packRowCard, valueCard } from "./customs-card";
 import { amendmentCard, bankSetsCard, collectionCard, comingCard, goodsCard, importerBanksCard, presentCard, presentedCard, sellerBankCard, setCard, setPage } from "./bank-card";
 import { sheetWords } from "./sheet-words";
 import { arrivedWords, brokerWaitsWords, dutyExemptWords, guideItemLine, paymentStepWords } from "./guide-words";
@@ -40,9 +41,19 @@ export function screenWords(st: State, s: Shipment, org: string, a: Actor): { sc
     // (as the screens lay it out: useTx tidies a name's own full stop at a sentence's end, "Co.. There")
     if (isBi(w)) { if (w.en && !(w.en === w.ar && names.has(w.en))) out.push({ screen, words: { en: tidy(w.en), ar: tidy(w.ar) } }); }
     else if (Array.isArray(w)) for (const x of w) add(screen, x);
-    // (a record the card carries to lay itself out, a set or a company, is data, not words: it has an id)
-    else if (w && typeof w === "object" && !("id" in w)) for (const x of Object.values(w)) add(screen, x);
+    // (a record the card carries to lay itself out, a set or a company, is data, not words: it has an id, or the card
+    // holds it under `data`)
+    else if (w && typeof w === "object" && !("id" in w)) for (const [k, x] of Object.entries(w)) if (k !== "data") add(screen, x);
   };
+  // customs' own cards on a file shared with it: its row on the arrivals, the value, the origin, the export declaration
+  // (customs.tsx; customs-card.ts)
+  if (org === CUSTOMS) {
+    add("customs' row for the file", packRowCard(st, s, Date.parse(nowIso())));
+    add("customs' value card", valueCard(st, s, "customs"));
+    add("customs' origin card", originCard(st, s));
+    add("customs' export declaration card", exportCard(st, s, "customs"));
+    return out;
+  }
   add("step rows", { originals: originalsLine(st, s, org), guarantee: guaranteeLine(st, s, org) });
   add("card for the goods consigned to the bank", goodsCard(st, s, org, a));
   // each set's card at the bank as the screen lays it out, its lines and forms where it shows them (bank-card.ts)

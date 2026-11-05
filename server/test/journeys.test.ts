@@ -710,6 +710,8 @@ const lineFor = () => ((how.line === "email") !== declined.has("line") ? EMAIL_L
 // (a consolidator gives the delivery order for the goods it consolidated itself)
 const agentNamed = () => (pace === "shared-container" && file()?.forwarder ? file().forwarder! : how.agent === "link" ? LINK_AGENT : "gma");
 /** customs and the agencies with someone at their desks */
+/** customs, as it reads a file shared with it: its view and the file in it (customs-card.ts), or nothing */
+const customsSeen = () => { const s = file(), a = actor(CUSTOMS); if (!st.orgs[CUSTOMS] || !rules.customsSees(st, a, s)) return undefined; const v = view(CUSTOMS), seen = v.shipments.find((x) => x.id === s.id); return seen ? { v, seen, a } : undefined; };
 const regulators = () => [CUSTOMS, ...Object.values(st.orgs).filter((o) => o.kind === "agency").map((o) => o.id)].filter((o) => !!st.orgs[o] && Object.values(st.people).some((p) => p.org === o && !p.left));
 /** an agency's approval on the file (its food release, its conformity certificate) already issued: nothing left to plan */
 const releasedBy = (s: ReturnType<typeof file>, org: string) => { const { approvals } = agencyItems(s, st.orgs[org]); return approvals.length > 0 && approvals.every((i) => !isOpen(i)); };
@@ -942,6 +944,8 @@ function offered(where: string) {
 function screens(where: string, notices: State["notices"], mails: State["mails"]) {
   if (OFFERED) offered(where);
   const s = file();
+  // customs' own cards on a file shared with it (customs-card.ts), held to the file as every party's are
+  { const c = customsSeen(); if (c) for (const w of screenWords(c.v, c.seen, CUSTOMS, c.a)) for (const x of staleWords(s, CUSTOMS, w.words.en)) problems.push(`${where}: customs' ${w.screen} ${x}: "${w.words.en.slice(0, 200)}"`); }
   for (const org of parties()) {
     const p = planOf(org);
     for (const x of p ? staleWords(s, org, `${p.title} ${typeof p.body === "string" ? p.body : ""}`) : []) problems.push(`${where}: ${owns(nm(org))} step ${x}: "${p!.title} | ${String(p!.body).slice(0, 200)}"`);
@@ -1092,6 +1096,7 @@ function snapshotOf(where: string) {
     for (const org of parties()) { const e = planOf(org), a = planOf(org, arabic); if (e) put({ k: "plan", role: roleOf(org), who: nm(org), tone: e.tone, en: [e.title, e.body, e.primary?.label, e.secondary?.label], ar: [a?.title, a?.body, a?.primary?.label, a?.secondary?.label] }); }
     // (and every other sentence the party's screens say about the file, from the rules core: screen-words.ts)
     for (const org of parties()) { const v = view(org), seen = v.shipments.find((x) => x.id === id); if (seen) for (const w of screenWords(v, seen, org, actor(org))) put({ k: "screen", role: roleOf(org), who: nm(org), screen: w.screen.replace(/ set \S+ /, " set "), en: [w.words.en], ar: [w.words.ar] }); }
+    { const c = customsSeen(); if (c) for (const w of screenWords(c.v, c.seen, CUSTOMS, c.a)) put({ k: "screen", role: "customs", who: nm(CUSTOMS), screen: w.screen, en: [w.words.en], ar: [w.words.ar] }); }
     for (const x of notices) put({ k: "notice", role: roleOf(x.org), who: nm(x.org), en: [x.title.en, x.body.en], ar: [x.title.ar, x.body.ar] });
     for (const m of mails) put({ k: "mail", role: roleOf(m.to), who: nm(m.to), en: [m.subject.en, m.body?.en], ar: [m.subject.ar, m.body?.ar] });
     for (const c of s.checks) put({ k: "check", state: c.state, en: [c.label.en, c.detail.en, ...Object.values(c.why ?? {}).map((w) => w.en)], ar: [c.label.ar, c.detail.ar, ...Object.values(c.why ?? {}).map((w) => w.ar)] });
@@ -1113,6 +1118,9 @@ function snapshotOf(where: string) {
         if (sameLast.get(key) !== text) { sameLast.set(key, text); same.push(JSON.stringify({ step, role, part, text })); }
       }
     }
+    { const c = customsSeen(); if (c) { const parts: Record<string, string[][]> = {};
+      for (const w of screenWords(c.v, c.seen, CUSTOMS, c.a)) (parts[`screen:${w.screen}`] ??= []).push([w.words.en, w.words.ar]);
+      for (const [part, xs] of Object.entries(parts)) { const text = mask(JSON.stringify(xs)), key = `customs|${part}`; if (sameLast.get(key) !== text) { sameLast.set(key, text); same.push(JSON.stringify({ step, role: "customs", part, text })); } } } }
     for (const x of notices) if (x.href.includes(id) || x.title.en.includes(id) || x.body.en.includes(id)) same.push(JSON.stringify({ step, role: roleOf(x.org), part: "notice", text: mask(JSON.stringify([x.title.en, x.body.en, x.title.ar, x.body.ar])) }));
     for (const m of mails) if (m.shipment === id) same.push(JSON.stringify({ step, role: roleOf(m.to), part: "mail", text: mask(JSON.stringify([m.subject.en, m.body?.en ?? "", m.subject.ar, m.body?.ar ?? ""])) }));
   }

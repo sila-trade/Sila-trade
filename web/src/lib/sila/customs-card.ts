@@ -1,0 +1,103 @@
+import { type Bi, lowerFirst } from "../i18n";
+import { deciders, decisionOf, forAgency, outcomeName, pathName, regimeOf } from "./agency";
+import { atStakeWords, claimStakeWords, customsNotesWords, dutyAtStakeWords, exportDeclWords, freeZoneWords, lineAtStakeWords, remitAskedWords } from "./customs-words";
+import { docOf, exportGaps, land, originClaim, statesOrigin } from "./engine";
+import { govName } from "./law";
+import { atCustoms } from "./policy";
+import { attentionOf, signalsOf, valueReview } from "./signals";
+import type { Shipment, State } from "./types";
+
+// Customs' cards on a shared file (customs.tsx, customs/pack/page.tsx), each as customs reads it: whether it shows, what
+// it holds and what it says. The screens lay them out and decide nothing; the walks read the same (screen-words.ts), so
+// the same scenario reads the same, for every company (the owner, 5 November). What a card carries to lay itself out
+// (the documents, the check, the claim) is under `data`: the walks read its words, not its data.
+
+const b = (en: string, ar: string): Bi => ({ en, ar });
+
+/** Each agency the file goes to, where it stands: its decision, the path it planned, or its documents checked. */
+export function agencyNotes(st: State, s: Shipment): Bi[] {
+  const bodies = deciders(st, s);
+  return Object.values(st.orgs).filter((o) => o.kind === "agency" && !o.removed && forAgency(st, s, o)).map((o) => {
+    const side = s.agencies?.[o.id];
+    // its decision as the file holds it: from its desk, or as the broker or the importer recorded it from its notice
+    const body = bodies.find((d) => d.org?.id === o.id), dec = body ? decisionOf(st, s, body) : undefined;
+    // an agency without paths of its own to plan checks the documents and decides in its system
+    const what = dec ? outcomeName(o, dec.kind) : side?.plan ? pathName(o, side.plan.path)
+      : Object.keys(regimeOf(o)?.paths ?? {}).length ? b("not planned yet", "لم يُخطط بعد")
+      : side?.checked ? b("documents checked", "دقّقت المستندات") : b("documents not checked yet", "لم تُدقّق المستندات بعد");
+    const first = (x: string) => x.split(/[;:]/)[0];
+    const name = govName(o);
+    return b(`${name.en}: ${lowerFirst(first(what.en))}`, `${name.ar}: ${first(what.ar)}`);
+  });
+}
+
+/** A shared file as a row on customs' lists (customs.tsx PackRow): its level, its first signal (with the duty at stake
+ * where its text doesn't give it already), the agencies and the documents. `now`: the day it is read on. */
+export function packRowCard(st: State, s: Shipment, now: number) {
+  const sig = signalsOf(st, s, now), top = sig[0];
+  return {
+    level: attentionOf(sig), count: sig.length,
+    top: top ? { text: top.text, stake: top.stake && !/at stake/.test(top.text.en) ? atStakeWords(top.stake) : undefined } : undefined,
+    agencies: agencyNotes(st, s), docs: customsNotesWords(s),
+  };
+}
+
+/** The value against the invoice (customs.tsx ValueCard), for customs or another reader (`ws`). */
+export function valueCard(st: State, s: Shipment, ws?: string) {
+  if (!docOf(st, s, "INV")) return { waiting: true as const };
+  const review = valueReview(st, s);
+  // customs' own request for proof of the price paid, as its questions hold it
+  const asked = s.customs.questions.filter((q) => q.type === "REMIT" && !q.org).pop();
+  return {
+    waiting: false as const, data: { review },
+    stake: review?.stake ? dutyAtStakeWords(review.stake) : undefined,
+    remit: review?.stake && ws === "customs" ? { asked: asked ? remitAskedWords(asked) : undefined } : undefined,
+    notDeclared: !(s.declaration.tempNo || s.declaration.finalNo),
+  };
+}
+
+/** The origin as the file states it, and the duty-free claim (customs.tsx OriginCard). */
+export function originCard(st: State, s: Shipment) {
+  // (a certificate only a credit called for comes to customs beyond its checklist: the latest sent counts all the same)
+  const inv = docOf(st, s, "INV"), coo = docOf(st, s, "COO") ?? s.docs.map((id) => st.docs[id]).filter((d) => d?.type === "COO").sort((x, y) => y.at.localeCompare(x.at))[0];
+  const check = s.checks.find((c) => c.key === "origin"), claim = originClaim(st, s);
+  const known = !!claim && Number.isFinite(claim.stake);
+  const file = s.lines.length ? s.lines : inv?.lines ?? [];
+  const mismatch = file.some((l, i) => [inv?.lines?.[i]?.origin, coo?.lines?.[i]?.origin].some((x) => x && x !== l.origin));
+  // the certificate's column only where the file has one or asks it: under Customs Instruction 43/2024 most don't
+  const certified = !!coo || s.checklist.some((i) => i.type === "COO" && !i.question);
+  const producer = coo?.producer ? st.orgs[coo.producer] : undefined;
+  const failing = !!claim && (claim.state === "fail" || claim.state === "warn") && !mismatch;
+  return {
+    data: { inv, coo, check, claim, file }, certified, mismatch,
+    badge: check && check.state !== "pending" ? { tone: check.state === "pass" ? "ok" as const : check.state === "warn" ? "warn" as const : "bad" as const,
+      words: check.state === "pass" ? b("Agrees", "متطابق") : claim?.state === "fail" && !mismatch ? b("Not backed", "غير مُثبت") : check.state === "warn" ? b("Worth a check", "يستحق التحقق") : b("Doesn't agree", "غير متطابق") } : undefined,
+    // (a duty-free claim the file doesn't back says so below, proof by proof)
+    status: failing ? undefined : check && check.state !== "pending" ? check.detail : certified ? b("Waiting for the invoice and the certificate of origin", "بانتظار الفاتورة وشهادة المنشأ") : b("Waiting for the invoice", "بانتظار الفاتورة"),
+    // (an invoice that doesn't give each line's origin is why a certificate is asked)
+    noLineOrigin: !!inv && !statesOrigin(inv),
+    form: coo?.form === "gcc" ? b("GCC certificate of origin", "شهادة منشأ خليجية") : coo?.form === "arab" ? b("Arab certificate of origin", "شهادة منشأ عربية") : b("Certificate of origin", "شهادة منشأ"),
+    producer: producer && !claim ? { org: producer, activity: producer.activity === "maker" ? b("Registered to make goods", "مسجّلة للتصنيع") : producer.activity === "trader" ? b("Registered to trade goods", "مسجّلة للتجارة") : b("Activity not stated", "النشاط غير مذكور"),
+      freeZone: producer.freeZone ? freeZoneWords(producer.freeZone) : undefined } : undefined,
+    shippedFrom: s.origin.from && s.origin.from !== s.origin.country ? land(s.origin.from) : undefined,
+    claimed: claim && claim.state !== "pending" ? { title: claim.group === "gcc" ? b("Duty-free: GCC national products", "إعفاء: منتجات وطنية خليجية") : b("Duty-free: Arab goods under GAFTA", "إعفاء: سلع عربية ضمن منطقة التجارة الحرة"),
+      stake: known ? claimStakeWords(claim.stake, claim.state === "pass") : undefined, ifFails: known && claim.state !== "pass" } : undefined,
+  };
+}
+
+/** The exporting country's export declaration against the invoice (customs.tsx ExportCard), for customs or another
+ * reader (`ws`). */
+export function exportCard(st: State, s: Shipment, ws?: string) {
+  const g = exportGaps(st, s), check = s.checks.find((c) => c.key === "export");
+  const asked = s.customs.questions.find((q) => q.type === "EXPORTDECL" && q.state === "open");
+  // customs asks the importer's side, which passes the request to the supplier who filed it
+  const passed = !!asked && s.checklist.some((i) => i.question === asked.id && i.owner === s.exporter);
+  const where = land(s.origin.from ?? s.origin.country);
+  return {
+    data: { gaps: g },
+    sub: g ? undefined : exportDeclWords(st, s, asked, passed),
+    ask: ws === "customs" && !asked && atCustoms(s) && !g ? b(`Please send the export declaration filed in ${where.en} for these goods, with its reference.`, `يرجى إرسال بيان التصدير المقدّم في ${where.ar} لهذه البضاعة، مع مرجعه.`) : undefined,
+    badge: g && check ? { tone: check.state === "pass" ? "ok" as const : "bad" as const, words: check.state === "pass" ? b("Matches the invoice", "يطابق الفاتورة") : b("Differs from the invoice", "يختلف عن الفاتورة") } : undefined,
+    lines: g ? g.groups.map((x) => { const under = g.values.includes(x) || g.qty.includes(x); return { data: { x }, under, stake: under && x.stake > 0 ? lineAtStakeWords(x.stake) : undefined }; }) : [],
+  };
+}
