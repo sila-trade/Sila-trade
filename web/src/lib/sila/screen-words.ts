@@ -1,5 +1,5 @@
 import { type Bi, tidy } from "../i18n";
-import {  bankDeskTodo, eblCardWords, bankFileLine, bankReleaseWords, titlePassWords, titleStepWords,  collectionStepsWords,    recordGuaranteeWords, returnGuaranteeWords } from "./bank-words";
+import {  bankDeskTodo, eblCardWords, bankFileLine, bankReleaseWords, titlePassWords, titleStepWords,     recordGuaranteeWords, returnGuaranteeWords } from "./bank-words";
 import { canAnswerSurrender, brokerAsked, canAmend, canReturnOriginals, canShare, onImporterSide, releaseTargets,  canPresentNow, canRecordBankRelease, canRecordGuarantee,  canReturnGuarantee, type Actor } from "./policy";
 import { creditOf, creditPending,   eblWithPresentation,  presentationDue, titleNextNow } from "./bank";
 import { bankRole, govShare, seesDoc, toRelease } from "./view";
@@ -14,7 +14,7 @@ import { checklistRowWords, readToConfirmWords } from "./checklist-words";
 import { docDetailsWords } from "./doc-words";
 import { eblHolderWords, eblStepWords, eblTitleWords } from "./ebl-words";
 import { surrenderee } from "./parties";
-import { amendmentCard, comingCard, goodsCard, importerBanksCard, presentCard, presentedCard, sellerBankCard, setCard } from "./bank-card";
+import { amendmentCard, bankSetsCard, collectionCard, comingCard, goodsCard, importerBanksCard, presentCard, presentedCard, sellerBankCard, setCard, setPage } from "./bank-card";
 import { sheetWords } from "./sheet-words";
 import { arrivedWords, brokerWaitsWords, dutyExemptWords, guideItemLine, paymentStepWords } from "./guide-words";
 import { blIssueWords } from "./bl-words";
@@ -47,7 +47,10 @@ export function screenWords(st: State, s: Shipment, org: string, a: Actor): { sc
   add("card for the goods consigned to the bank", goodsCard(st, s, org, a));
   // each set's card at the bank as the screen lays it out, its lines and forms where it shows them (bank-card.ts)
   for (const set of (st.bankSets ?? []).filter((x) => x.shipment === s.id)) add(`card for set ${set.id} at the bank`, setCard(st, s, set, org, a));
-  add("collecting bank's steps", collectionStepsWords(st, s, org));
+  add("collecting bank's steps", collectionCard(st, s, org, a));
+  // the sets made for the bank on the file, and each set's own page (bank-set.tsx)
+  add("document sets for the bank", bankSetsCard(st, s, org, a));
+  for (const set of (st.bankSets ?? []).filter((x) => x.shipment === s.id)) add("a set's page", setPage(st, s, set, org));
   // the seller's presentation card, the bank's documents to come, the sets on a bank's link, the credit's amendment,
   // the importer's banks and the seller's (bank-present.tsx, bank-acts.tsx, bank-space.tsx; bank-card.ts)
   add("card for the documents to the bank", presentCard(st, s, org, a, nowIso()));

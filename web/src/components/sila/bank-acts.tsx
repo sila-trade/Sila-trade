@@ -5,19 +5,19 @@ import { Fragment, useState } from "react";
 import { Check, Circle, FileStack, FileText, FileUp, Landmark, PackageCheck, Printer, Send } from "lucide-react";
 import { fmtDate, kwDay } from "@/lib/format";
 import { clock } from "@/lib/sila/env";
-import { actMatures, adviceWords,  answerCollectionWords, collectionSetOf, collectionStepsWords, collectionTermsLine, collectionTermsWords,   draweeSaidWords, goodsAtBankWords, instructBankWords, instructionLine, presentationAnswerWords, presentSetWords, recordActWords, sendAdviceWords, sendOriginalsWords,  setStandingWords, unpaidDo, waiverAnswerWords } from "@/lib/sila/bank-words";
-import { actName, protestOnReturn, callsOnFile, awaitingOriginals, DISPOSAL, dueFrom, importerAsk,  nextActs, SHORT, shortDue, shortList, shortOwed, tenorText, unpaidAdvice, unpaidInstruction, eucp } from "@/lib/sila/bank";
+import { actMatures, adviceWords,  answerCollectionWords,   collectionTermsLine, collectionTermsWords,   draweeSaidWords, goodsAtBankWords, instructBankWords, instructionLine, presentationAnswerWords, presentSetWords, recordActWords, sendAdviceWords, sendOriginalsWords,  setStandingWords, unpaidDo, waiverAnswerWords } from "@/lib/sila/bank-words";
+import { actName, protestOnReturn, callsOnFile,  DISPOSAL, dueFrom, importerAsk,  nextActs, SHORT, shortDue, shortList, shortOwed, tenorText, unpaidAdvice, unpaidInstruction, eucp } from "@/lib/sila/bank";
 import { docAs, docOn } from "@/lib/sila/catalog";
 import { collectingOf } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
-import {   canSendAdvice, canActOnSet,  canAnswerCollection,   canDeclineAmendment, canDeclineCredit,   canReleaseGoods, canSetCollectionTerms,  canReceiveOriginals, eblActive } from "@/lib/sila/policy";
+import {      canAnswerCollection,   canDeclineAmendment, canDeclineCredit,   canReleaseGoods, canSetCollectionTerms } from "@/lib/sila/policy";
 import { sendAdvice, sendSetOriginals, receiveOriginals, answerAmendment, answerCollection, answerWaiver, declineAmendment, declineCredit, honourCollection, instructCollection, presentBankSet, recordBankAct, refuseCollection, releaseGoods, setCollectionTerms } from "@/lib/sila/store";
 import { SHORTS, type BankAct, type BankActKind, type BankSet, type CollectionInstruction, type Disposal, type Doc, type Shipment, type Short, type UnpaidInstruction } from "@/lib/sila/types";
 import { SignDrawer } from "../sign-drawer";
 import { useT } from "../i18n-provider";
 import { Badge, btn, Card, CardHeader, cx, field, label, Modal } from "../ui";
 import { bankSetHref } from "@/lib/sila/plan";
-import { amendmentCard, goodsCard, presentedCard, setCard } from "@/lib/sila/bank-card";
+import { amendmentCard, collectionCard, goodsCard, presentedCard, setCard } from "@/lib/sila/bank-card";
 import { useSay, useTx } from "./bits";
 import { StepList, type Step } from "./steps";
 import { DocModal } from "./paper";
@@ -845,70 +845,57 @@ export function CollectionSteps({ s, me, token }: { s: Shipment; me: Me; token?:
   const { L, lang } = useT();
   const say = useSay();
   const [view, setView] = useState<string | null>(null);
-  const st = me.st, bank = me.org.id;
-  const w = collectionStepsWords(st, s, bank);
-  if (!w) return null;
+  const st = me.st;
+  // where each step stands, what it offers and what it says: the rules core decides (bank-card.ts collectionCard)
+  const m = collectionCard(st, s, me.org.id, me.actor);
+  if (!m) return null;
+  const { words: w, set, take, ended, answering, pointed, answerActs, next } = m;
   const answer = collectingOf(s);
-  const set = collectionSetOf(st, s, bank);
-  const acts = set?.acts ?? [];
-  const act = (k: BankActKind) => acts.find((x) => x.kind === k);
-  const next = set && canActOnSet(st, me.actor, set) ? nextActs(s, set, st.bankSets) : [];
-  const da = s.collection === "da";
+  const act = (k: BankActKind) => (set?.acts ?? []).find((x) => x.kind === k);
   const line = (x?: BankAct) => x && <>{x.ref && <><span className="ltr font-mono">{x.ref}</span> · </>}{fmtDate(x.at, lang)}{say(actMatures(x))}{x.note ? ` · ${x.note}` : ""}</>;
-  const ended = act("returned") ?? act("dishonoured") ?? (act("delivered") && !set?.instruction?.against ? act("delivered") : undefined);
   // the documents the collection lists, each as it stands on the file (bank.ts callsOnFile)
   const listed = callsOnFile(st, s);
   const named = (id: string) => L(docAs(s, st.docs[id]));
   const said = set?.drawee, ins = set ? unpaidInstruction(set) : undefined;
-  const take = da ? "accepted" as const : "released" as const;
-  // with an eBL on the file, endorsing it to the importer is the release (and records the acceptance): never apart from it
-  const viaEbl = eblActive(st, s);
   const answer2 = w.answer && <p className="text-fg">{say(w.answer)}</p>;
   const instructed = w.instructed && <p className="text-fg">{say(w.instructed)}</p>;
-  // the importer answers the bank's request: nothing to record before it is sent (a presentation recorded before the
-  // request was uploaded shows the upload first)
-  const answering = !!set && (!!set.advice || !!said || !!act("unpaid"));
-  const pointed = said && !(said.pay && viaEbl) ? { kind: said.pay ? take : "unpaid" as const, note: said.pay ? "" : said.reason ?? "" } : undefined;
-  const answerActs = next.filter((k) => k !== "presented" && !(viaEbl && (k === "accepted" || k === "released")));
-  // (a bank already acting on documents presented before banks answered a collection took it on by acting)
-  const tookOn = answer?.answer === "accepted" || acts.length > 0;
   const setInfo = set && <div className="space-y-1.5">
     <ul className="flex flex-wrap gap-x-3 gap-y-1">{set.docs.map((id) => <li key={id}><button onClick={() => setView(id)} className="font-medium text-accent-text hover:underline">{named(id)}</button></li>)}</ul>
     <div>{say(w.sentBy)}{" "}
       <Link href={bankSetHref(me, s, set.id, token)} className="inline-flex items-center gap-1 font-medium text-accent-text"><Printer className="size-3.5" />{say(w.printSet)}</Link></div>
     {w.noHold && <div className="text-fg">{say(w.noHold)}</div>}
   </div>;
-  const answerStep = (recorded: BankActKind) => set && <>{act(recorded) && <p className="text-muted">{say(w.settle.recorded)} · {line(act(recorded))}</p>}{act("presented") && canSendAdvice(st, s, me.actor, set) && <SendAdvice s={s} me={me} set={set} bare />}{instructed}{answering && <>{!act(recorded) && answer2}<RecordAnswer key={`${said?.at ?? "-"}${ins?.at ?? ""}`} s={s} me={me} set={set} acts={answerActs} initial={act(recorded) ? undefined : pointed} answered={!!said || !!act(recorded)} label={say(w.settle.record)} /></>}</>;
+  const answerStep = (recorded: BankActKind) => set && <>{act(recorded) && <p className="text-muted">{say(w.settle.recorded)} · {line(act(recorded))}</p>}{act("presented") && m.sendAdvice && <SendAdvice s={s} me={me} set={set} bare />}{instructed}{answering && <>{!act(recorded) && answer2}<RecordAnswer key={`${said?.at ?? "-"}${ins?.at ?? ""}`} s={s} me={me} set={set} acts={answerActs} initial={act(recorded) ? undefined : pointed} answered={!!said || !!act(recorded)} label={say(w.settle.record)} /></>}</>;
   const steps: Step[] = [
     { name: say(w.agree.name), done: say(w.agree.done),
-      state: tookOn ? "done" : "current", meta: answer ? <>{answer.ref && <><span className="ltr font-mono">{answer.ref}</span> · </>}{fmtDate(answer.at, lang)}</> : undefined,
+      state: m.steps.agree, meta: answer ? <>{answer.ref && <><span className="ltr font-mono">{answer.ref}</span> · </>}{fmtDate(answer.at, lang)}</> : undefined,
       body: <AnswerCollection s={s} me={me} /> },
     { name: say(w.docs.name), done: say(w.docs.done),
-      state: set && !awaitingOriginals(set) ? "done" : tookOn ? "current" : "later",
+      state: m.steps.docs,
       hint: say(w.docs.hint),
       meta: setInfo,
       // (while the originals are awaited, what the set holds shows with the form, to check them against)
-      body: set ? <>{setInfo}{canReceiveOriginals(st, s, me.actor, set) ? <div className="mt-3"><ReceiveOriginalsForm s={s} me={me} set={set} /></div> : undefined}</>
+      body: set ? <>{setInfo}{m.receiveOriginals ? <div className="mt-3"><ReceiveOriginalsForm s={s} me={me} set={set} /></div> : undefined}</>
         : <>
           <p className="text-fg">{say(w.docs.count)}</p>
           <ul className="space-y-1">{listed.map((c, i) => <li key={c.type} className="flex items-center gap-2">{!c.in ? <Circle className="size-3.5 text-faint" /> : <Check className="size-3.5 text-ok" />}<span className={!c.in ? "text-muted" : "text-fg"}>{say(w.docs.list[i].name)}</span>{w.docs.list[i].from && <span className="text-faint">{say(w.docs.list[i].from)}</span>}</li>)}</ul>
         </> },
     { name: say(w.present.name), done: say(w.present.done),
-      state: act("presented") ? "done" : tookOn && next.includes("presented") ? "current" : ended ? "skipped" : "later", meta: line(act("presented")),
+      state: m.steps.present, meta: line(act("presented")),
       hint: say(w.present.hint),
-      body: set && <><p className="text-muted">{say(w.present.body)}</p>{canSendAdvice(st, s, me.actor, set) && !act("presented") && <SendAdvice s={s} me={me} set={set} bare />}</> },
+      body: set && <><p className="text-muted">{say(w.present.body)}</p>{m.sendAdvice && !act("presented") && <SendAdvice s={s} me={me} set={set} bare />}</> },
     // (D/A) the draft accepted; (D/P) paid, or the bank's financing in place of the payment
     { name: say(w.settle.name), done: say(w.settle.done),
-      state: act(take) ? "done" : tookOn && next.includes(take) ? "current" : ended ? "skipped" : "later",
+      state: m.steps.settle,
       meta: line(act(take) ?? ended), hint: say(w.settle.hint),
       body: answerStep("unpaid") },
     ...(w.draft ? [{ name: say(w.draft.name), done: say(w.draft.done),
-      state: act("paid") ? "done" as const : tookOn && next.includes("paid") ? "current" as const : ended ? "skipped" as const : "later" as const, meta: line(act("paid") ?? act("dishonoured")),
+      state: m.steps.draft ?? "later", meta: line(act("paid") ?? act("dishonoured")),
       body: set && <>{act("dishonoured") ? <p className="text-muted">{say(w.draft.recorded)} · {line(act("dishonoured"))}</p> : w.draft.body ? <p className="text-fg">{say(w.draft.body)}</p>
         : w.draft.fallsDue ? <p className="text-muted">{say(w.draft.fallsDue)}</p> : null}
         <RecordAct key={`${set.atMaturity?.at ?? "-"}${act("dishonoured")?.at ?? ""}`} s={s} me={me} set={set} acts={next} bare initial={set.atMaturity && !act("dishonoured") ? { kind: set.atMaturity.pay ? "paid" : "dishonoured", note: set.atMaturity.pay ? "" : set.atMaturity.reason ?? "" } : undefined} /></> }] : []),
     { name: say(w.remit.name), done: say(w.remit.done),
-      state: act("remitted") ? "done" : tookOn && next.includes("remitted") ? "current" : ended ? "skipped" : "later", meta: line(act("remitted")),
+      state: m.steps.remit, meta: line(act("remitted")),
       hint: say(w.remit.hint),
       body: set && <RecordAct s={s} me={me} set={set} acts={["remitted"]} bare /> },
   ];

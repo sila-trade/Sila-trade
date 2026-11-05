@@ -1,10 +1,10 @@
 import type { Bi } from "../i18n";
-import { awaitingOriginals, bankOpen, callsOnFile, creditConfirmed, eblWithPresentation, nextActs, presentationDue } from "./bank";
-import { adviceWords, amendmentWords, callStatus, collectionTermsLine, comingToBankWords, decideByWords, docsCount, draweeSaidWords, goodsAtBankWords, importerBankRow, importerBanksSub, instructBankWords, presentationAnswerWords, presentedSetOf, presentSetWords, presentToBankWords, recordActWords, sellerBankWords, sendAdviceWords, sendOriginalsWords, setAtBankWords, setStandingWords, waiverAnswerWords } from "./bank-words";
-import { isOpen } from "./engine";
+import { awaitingOriginals, bankOpen, bankSetDocs, callsOnFile, creditConfirmed, eblWithPresentation, nextActs, presentationDue } from "./bank";
+import { actMatures, adviceWords, amendmentWords, answerCollectionWords, callStatus, collectionSetOf, collectionStepsWords, collectionTermsLine, comingToBankWords, decideByWords, docsCount, draweeSaidWords, goodsAtBankWords, importerBankRow, importerBanksSub, instructBankWords, presentationAnswerWords, presentedSetOf, presentSetWords, presentToBankWords, recordActWords, replacedSince, sellerBankWords, setCardSub, setPageWords, sendAdviceWords, sendOriginalsWords, setAtBankWords, setStandingWords, waiverAnswerWords } from "./bank-words";
+import { collectingOf, isOpen } from "./engine";
 import { eblReady } from "./kyb";
-import { type Actor, bankJoined, billNotHeld, canActOnSet, canAnswerAmendment, canAnswerPresentation, canAnswerWaiver, canInstructCollection, canNameBank, canPresentNow, canPresentSet, canReceiveOriginals, canReleaseGoods, canSendAdvice, canSendSetOriginals, eblActive, saleBeforeRelease } from "./policy";
-import type { BankSet, Shipment, State } from "./types";
+import { type Actor, bankJoined, billNotHeld, canActOnSet, canAnswerAmendment, canAnswerCollection, canMakeBankSet, onImporterSide, canAnswerPresentation, canAnswerWaiver, canInstructCollection, canNameBank, canPresentNow, canPresentSet, canReceiveOriginals, canReleaseGoods, canSendAdvice, canSendSetOriginals, eblActive, saleBeforeRelease } from "./policy";
+import type { BankActKind, BankSet, Shipment, State } from "./types";
 import { bankAtWork, bankSpace } from "./view";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
@@ -157,4 +157,66 @@ export function presentedCard(st: State, s: Shipment, org: string) {
       return { set: x, count: docsCount(x.docs.length), standing: setStandingWords(st, s, x, org), todo: todoLabel, waiting };
     }),
   };
+}
+
+/** The collecting bank's page under a documentary collection, its steps as its job runs (URC 522; bank-acts.tsx
+ * CollectionSteps), for the bank reading it; undefined where it doesn't show. */
+export function collectionCard(st: State, s: Shipment, org: string, a: Actor) {
+  const words = collectionStepsWords(st, s, org);
+  if (!words) return undefined;
+  const answer = collectingOf(s), set = collectionSetOf(st, s, org), acts = set?.acts ?? [];
+  const act = (k: BankActKind) => acts.find((x) => x.kind === k);
+  const next = set && canActOnSet(st, a, set) ? nextActs(s, set, st.bankSets) : [];
+  const take = s.collection === "da" ? "accepted" as const : "released" as const;
+  const ended = act("returned") ?? act("dishonoured") ?? (act("delivered") && !set?.instruction?.against ? act("delivered") : undefined);
+  // with an eBL on the file, endorsing it to the importer is the release (and records the acceptance): never apart from it
+  const viaEbl = eblActive(st, s), said = set?.drawee;
+  // (a bank already acting on documents presented before banks answered a collection took it on by acting)
+  const tookOn = answer?.answer === "accepted" || acts.length > 0;
+  const state = (done: boolean, now: boolean) => (done ? "done" as const : tookOn && now ? "current" as const : ended ? "skipped" as const : "later" as const);
+  return {
+    words, set, take, ended, tookOn,
+    /** the importer answers the bank's request: nothing to record before it is sent (a presentation recorded before the
+     * request was uploaded shows the upload first) */
+    answering: !!set && (!!set.advice || !!said || !!act("unpaid")),
+    /** what the importer said it did, to start the bank's record from */
+    pointed: said && !(said.pay && viaEbl) ? { kind: said.pay ? take : "unpaid" as const, note: said.pay ? "" : said.reason ?? "" } : undefined,
+    answerActs: next.filter((k) => k !== "presented" && !(viaEbl && (k === "accepted" || k === "released"))),
+    next,
+    steps: {
+      agree: tookOn ? "done" as const : "current" as const,
+      docs: set && !awaitingOriginals(set) ? "done" as const : tookOn ? "current" as const : "later" as const,
+      present: state(!!act("presented"), next.includes("presented")),
+      settle: state(!!act(take), next.includes(take)),
+      draft: words.draft ? state(!!act("paid"), next.includes("paid")) : undefined,
+      remit: state(!!act("remitted"), next.includes("remitted")),
+    },
+    answerCollection: canAnswerCollection(st, s, a) ? answerCollectionWords(st, s) : undefined,
+    receiveOriginals: !!set && canReceiveOriginals(st, s, a, set),
+    sendAdvice: set && canSendAdvice(st, s, a, set) ? sendAdviceWords(st, s, set) : undefined,
+    record: set ? [...new Set([...next, "remitted" as const])].map((k) => recordActWords(st, s, set, k)) : [],
+    /** each act's maturity, where the bank recorded one */
+    matures: acts.map((x) => actMatures(x)),
+  };
+}
+
+/** A set is seen by the company that made it, the banks it went to and through, and the importer and its broker (the
+ * file is theirs). */
+export const seesSet = (s: Shipment, set: BankSet, org: string) => set.org === org || set.to === org || set.via === org || onImporterSide(s, org);
+/** The sets on a file one company sees, the newest first. */
+export const setsSeen = (st: Pick<State, "bankSets">, s: Shipment, org: string) => (st.bankSets ?? []).filter((x) => x.shipment === s.id && seesSet(s, x, org)).sort((x, y) => y.at.localeCompare(x.at));
+
+/** On the file, paid through the banks: the sets made for the bank, and making one (bank-set.tsx BankSetCard). */
+export function bankSetsCard(st: State, s: Shipment, org: string, a: Actor) {
+  if (!canMakeBankSet(st, s, a)) return undefined;
+  const sets = setsSeen(st, s, org);
+  if (!sets.length && !bankSetDocs(st, s).length) return undefined;
+  return { sub: setCardSub(st, s), sets: sets.map((x) => ({ set: x, count: docsCount(x.docs.length), standing: x.to ? setStandingWords(st, s, x, org) : undefined })) };
+}
+
+/** A set's own page, its cover and schedule (bank-set.tsx BankSetPrint), for one reader; undefined where it isn't theirs. */
+export function setPage(st: State, s: Shipment, set: BankSet, org: string) {
+  if (!seesSet(s, set, org)) return undefined;
+  const docs = set.docs.map((id) => st.docs[id]).filter(Boolean), all = Object.values(st.docs);
+  return { words: setPageWords(st, s, set, docs.length, org), replaced: docs.map((d) => { const n = all.find((x) => x.supersedes === d.id); return n ? replacedSince(n.version) : undefined; }) };
 }

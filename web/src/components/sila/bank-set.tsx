@@ -9,7 +9,7 @@ import { bankCalls, bankSetDefault, bankSetDocs, creditCurrency, creditOf, notIn
 import { CARRIAGE_TYPES, COUNTRY, docAs, docOn, POSTS } from "@/lib/sila/catalog";
 import { collectingOf, docOf } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
-import { canMakeBankSet, onImporterSide } from "@/lib/sila/policy";
+import { canMakeBankSet } from "@/lib/sila/policy";
 import { makeBankSet } from "@/lib/sila/store";
 import { LIVE } from "@/lib/mode";
 import { download } from "@/lib/live/api";
@@ -20,18 +20,19 @@ import { verifyHost } from "../verify-host";
 import { btn, Card, CardHeader, cx, Empty, field, label } from "../ui";
 import { HasOwnBack } from "../shell";
 import { OrgLine, useSay, useTx } from "./bits";
-import { calledForBy, docOfSet, docsCount, notToPick, pageNo, pickedOf, replacedSince, sentByOrg, setCardSub, setPageWords } from "@/lib/sila/bank-words";
+import { calledForBy, docOfSet,  notToPick, pageNo, pickedOf, replacedSince, sentByOrg,  setPageWords } from "@/lib/sila/bank-words";
 import { Paper } from "./paper";
 import { Original } from "../live/original";
-import { SetAtBank, setStanding } from "./bank-acts";
+import { SetAtBank } from "./bank-acts";
 
 import { bankSetHref } from "@/lib/sila/plan";
 import { HOME } from "@/lib/sila/home";
+import { bankSetsCard, seesSet, setPage, setsSeen } from "@/lib/sila/bank-card";
 export { bankSetHref };
 
-/** A set is seen by the company that made it, and by the importer and its broker (the file is theirs). */
-export const seesSet = (s: Shipment, set: BankSet, org: string) => set.org === org || set.to === org || set.via === org || onImporterSide(s, org);
-export const setsOn = (me: Me, s: Shipment) => (me.st.bankSets ?? []).filter((x) => x.shipment === s.id && seesSet(s, x, me.org.id)).sort((a, b) => b.at.localeCompare(a.at));
+// (who sees a set, and the sets one company sees: the rules core's, bank-card.ts)
+export { seesSet };
+export const setsOn = (me: Me, s: Shipment) => setsSeen(me.st, s, me.org.id);
 
 // (an amount in its own currency: a credit's in the credit's, an invoice's in the invoice's, which the file's needn't be)
 const money = (st: Me["st"], s: Shipment, n: number, lang: string, currency?: string) => `${currency ?? creditCurrency(st, s)} ${n.toLocaleString(HOME.locale[lang as "en" | "ar"], { maximumFractionDigits: 2, numberingSystem: "latn" } as Intl.NumberFormatOptions)}`;
@@ -40,23 +41,24 @@ const money = (st: Me["st"], s: Shipment, n: number, lang: string, currency?: st
 export function BankSetCard({ s, me, token, className }: { s: Shipment; me: Me; token?: string; className?: string }) {
   const { L, lang } = useT();
   const tx = useTx(), say = useSay();
-  if (!canMakeBankSet(me.st, s, me.actor)) return null;
-  const sets = setsOn(me, s);
-  if (!sets.length && !bankSetDocs(me.st, s).length) return null;
+  // whether it shows, its sets and where each stands: the rules core decides (bank-card.ts bankSetsCard)
+  const m = bankSetsCard(me.st, s, me.org.id, me.actor);
+  if (!m) return null;
+  const sets = m.sets;
   return (
     <Card className={className}>
       <CardHeader title={tx("Document set for the bank", "مجموعة مستندات للبنك")} count={sets.length || undefined}
-        sub={say(setCardSub(me.st, s))}
+        sub={say(m.sub)}
         action={<Link href={bankSetHref(me, s, undefined, token)} className={cx(btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}><Plus className="size-4" />{tx("Make a set", "أعدّوا مجموعة")}</Link>} />
       {!sets.length && <p className="px-5 py-3.5 text-[12.5px] text-muted">{tx("None made yet.", "لم تُعدّ أي مجموعة بعد.")}</p>}
       <ul className="divide-y divide-line">
-        {sets.map((x) => (
+        {sets.map(({ set: x, count, standing }) => (
           <li key={x.id}>
             <Link href={bankSetHref(me, s, x.id, token)} className="flex items-center gap-3 px-5 py-3 hover:bg-surface-2">
               <FileStack className="size-4 shrink-0 text-faint" />
               <span className="min-w-0 flex-1">
                 <span className="ltr block truncate text-start font-mono text-[12.5px] font-medium">{x.id}</span>
-                <span className="block truncate text-[12px] text-muted">{say(docsCount(x.docs.length))} · {L(me.st.orgs[x.org]?.short ?? { en: "", ar: "" })} · {x.to ? setStanding(me, s, x, lang) : fmtDate(x.at, lang)}</span>
+                <span className="block truncate text-[12px] text-muted">{say(count)} · {L(me.st.orgs[x.org]?.short ?? { en: "", ar: "" })} · {standing ? say(standing) : fmtDate(x.at, lang)}</span>
                 {/* the bank's own words with its latest decision: what was found, so the seller knows what to correct */}
                 {x.acts?.at(-1)?.note && <span className="mt-0.5 block text-[12px] text-fg">{x.acts.at(-1)!.note}</span>}
               </span>
@@ -186,7 +188,7 @@ export function BankSetPrint({ s, me, set, token, back }: { s: Shipment; me: Me;
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
   // its title and line, from the rules core (bank-words.ts)
-  const page = setPageWords(st, s, set, docs.length, me.org.id);
+  const page = setPage(st, s, set, me.org.id)?.words ?? setPageWords(st, s, set, docs.length, me.org.id);
   // a collection's reference is the collecting bank's own: given when it took it on, or with its presentation
   const colRef = s.payment === "cad" && set.to === s.bank ? (collectingOf(s)?.ref || set.acts?.find((x) => x.kind === "presented")?.ref) : undefined;
   const facts: [string, React.ReactNode][] = [
