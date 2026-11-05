@@ -110,7 +110,7 @@ const LABEL: Partial<Record<Scalar, RegExp>> = {
   pol: /^(port of loading|airport of departure|place of loading|place of receipt|place of taking over|place and date of taking over|taking over|place of taking over of the goods|loading port|pol|port de chargement|verladehafen|puerto de carga|yükleme limanı|ميناء الشحن)$/,
   pod: /^(port of discharge|airport of destination|place of discharge|place of delivery|place designated for delivery|place of delivery of the goods|discharge port|destination|pod|port of destination|port de déchargement|löschhafen|puerto de descarga|boşaltma limanı|ميناء التفريغ|ميناء الوصول)$/,
   producerName: /^(producer|producer and exporter|exporter and producer|producer \/ exporter|name of producer|producer's name|producer's name and address|name and address of producer|manufacturer|manufacturer's name|name of manufacturer|name and address of manufacturer|fabricant|hersteller|productor|fabricante|üretici|المنتج|المنتِج|اسم المنتج|اسم المنتج وعنوانه|المنتج والمصدر|المصنع|الشركة المصنعة)$/,
-  consigneeName: /^(consignee|buyer \/ consignee|consigned to|consignee \(name and address\)|consignee name|destinataire|empfänger|consignatario|alıcı|المرسل إليه)$/,
+  consigneeName: /^(consignee|buyer \/ consignee|consigned to|consigned to (the )?order of|(to )?(the )?order of|consignee \(name and address\)|consignee name|destinataire|empfänger|consignatario|alıcı|المرسل إليه)$/,
   issuingBody: /^(issued by|issuing authority|issuing body|issuer|certifying authority|carrier|name of carrier|issuing bank|issuing bank name)$/,
   validUntil: /^(valid until|valid to|valid thru|validity|expiry|expiry date|expires|date of expiry|expiration date|(31d:?\s*)?date and place of expiry)$/,
   issuedIn: /^(issued in|country of issue|place of issue)$/,
@@ -139,7 +139,7 @@ const NUMBER: Record<EntryKind, RegExp> = {
   // (and a weight certificate's or weight list's own number: in bulk it stands for the packing list)
   packing: /^(packing list (no|nr|number)\.?|p\/l no\.?|packing list ref\.?|(weight (certificate|list|note) |certificate )(no|nr|number)\.?|رقم قائمة التعبئة|رقم القائمة|رقم الشهادة)$/,
   origin: /^((certificate|reference) (no|number)\.?|no\.?|certificate no|رقم الشهادة)$/,
-  transport: /^((b\/l|bl|bill of lading|awb|air waybill|waybill|cmr|(cmr |international |road )?consignment note|sea waybill|hawb|mawb) ?(no|nr|number|#)\.?|b\/l|awb|mawb|hawb|رقم البوليصة|رقم بوليصة الشحن|رقم سند الشحن|رقم السند|رقم سند النقل)$/,
+  transport: /^((b\/l|bl|bill of lading|awb|air waybill|waybill|cmr|(cmr |international |road )?consignment note|sea waybill|hawb|mawb|fbl|mtd|multimodal (transport )?(bill of lading|document)) ?(no|nr|number|#)\.?|b\/l|awb|mawb|hawb|رقم البوليصة|رقم بوليصة الشحن|رقم سند الشحن|رقم السند|رقم سند النقل)$/,
   certificate: /^((certificate|report|permit|licence|license) (no|number)\.?|no\.?|number|رقم الشهادة|رقم التصريح|رقم الإذن|رقم التقرير|الرقم)$/,
   paper: /^((licence|license|registration|certificate|membership) (no|number)\.?|no\.?|number|الرقم)$/,
   credit: /^((documentary )?credit (no|number)\.?|l\/c (no|number)\.?|lc (no|number)\.?)$/,
@@ -1050,8 +1050,9 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
   if (asked("issuingBody") && !r.issuingBody && (kind === "invoice" || kind === "packing")) { const f = blockName(rows, SELLER); if (f) put("issuingBody", f.s, f.conf); }
   // who issued it, when no label says: the name at the head of the first page, for the sender to check
   if (asked("issuingBody") && !r.issuingBody && kind === "transport") {
-    const by = rows.flatMap((x) => x.cells).map((c) => ({ c, m: /^(?:for|signed for|on behalf of)\s+(?:and on behalf of\s+)?(.+?)(?:,?\s+as\s+(?:the\s+)?carrier.*)?$/i.exec(c.s) }))// ("For the carrier, as agent" names a role, not the company: the letterhead says who)
-      .find((x) => x.m && /\p{L}{3}/u.test(x.m[1]) && !/^(the\s+)?(carrier|master|shipper|agents?|consignor)\b/i.test(x.m[1].trim()));
+    const by = rows.flatMap((x) => x.cells).map((c) => ({ c, m: /^(?:for|signed for|on behalf of)\s+(?:and on behalf of\s+)?(.+?)(?:,?\s+as(?:\s+.*)?)?$/i.exec(c.s) }))// ("For the carrier, as agent" names a role, not the company: the letterhead says who; the capacity after "as", the
+      // carrier's, the agent's, a multimodal transport operator's, wrapped or not, is no part of the name)
+      .find((x) => x.m && /\p{L}{3}/u.test(x.m[1]) && !/^(the\s+)?(carrier|master|shipper|agents?|consignor|delivery|release|cargo|goods)\b/i.test(x.m[1].trim()));
     if (by) put("issuingBody", by.m![1].trim(), Math.min(0.8, by.c.c));
   }
   // a credit's issuer is the bank whose letterhead it is: never its applicant's or beneficiary's name

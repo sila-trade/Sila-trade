@@ -8,7 +8,7 @@ import { OrgLine, useTx } from "./bits";
 import { GoodsPicker, useTariff } from "./tariff-codes";
 import { btn, Card, CardHeader, cx, field, label, PageHeader } from "../ui";
 import { type Bi, arDocs, lowerFirst, owns, upperFirst } from "@/lib/i18n";
-import { billChoices, billHint, countriesBy, COUNTRY, DOC, docOn, dueWords, GCC, originGroup, PAYMENTS, POSTS, RULES } from "@/lib/sila/catalog";
+import { billChoices, billHint, billOn, countriesBy, COUNTRY, DOC, docOn, dueWords, GCC, originGroup, PAYMENTS, POSTS, RULES } from "@/lib/sila/catalog";
 import { creditsToDraw } from "@/lib/sila/policy";
 import { barredOrigin, buildChecklist, goodsOf, landIn, packingKept, partnersOf, ruleApplies, rulesAt, standInLines } from "@/lib/sila/engine";
 import { citeText } from "@/lib/sila/law";
@@ -65,7 +65,12 @@ const termsFor = (m: Mode) => INCOTERMS.map((k) => ({ k: k as string, hint: HINT
 const youBook = (term: string) => /^[EF]/.test(term);
 const TRANSPORT_DOC: Record<Mode, Bi> = { sea: b("bill of lading", "سند الشحن"), air: b("air waybill", "وثيقة الشحن الجوي"), land: b("CMR consignment note", "سند النقل البري (CMR)") };
 /** The transport document as the form has it so far: by sea, the bill the importer chose (a sea waybill is not a bill of lading). */
-const transportDoc = (m: Mode, bill?: string): Bi => (m === "sea" && bill === "swb" ? b("sea waybill", "مستند الشحن البحري غير القابل للتداول") : TRANSPORT_DOC[m]);
+/** The transport document by name: a sea waybill, a charter party bill in bulk, a multimodal bill by road, as the file
+ * will ask it (catalog.ts billOn); else the mode's own. */
+const transportDoc = (m: Mode, bill?: string, kind: { bulk?: boolean; multimodal?: boolean } = {}): Bi =>
+  (m === "sea" && (bill === "swb" || kind.bulk)) || (m === "land" && kind.multimodal)
+    ? billOn({ mode: m, billKind: bill as BlKind | undefined, ...(kind.bulk ? { bulk: true as const } : {}), ...(kind.multimodal ? { multimodal: true as const } : {}) })
+    : TRANSPORT_DOC[m];
 type Step = "supplier" | "goods" | "deal" | "transport" | "broker";
 const STEP_NAME: Record<Step, Bi> = { supplier: b("Supplier", "المورد"), goods: b("Goods", "البضاعة"), deal: b("Deal", "الصفقة"), transport: b("Transport", "النقل"), broker: b("Broker", "المخلّص") };
 const isEmail = (x: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x.trim());
@@ -283,7 +288,7 @@ function Wizard() {
   const fwdName = fwdPick === "__new" ? f.fwdName.trim() : fwdPick ? L(st.orgs[fwdPick]?.short ?? { en: "", ar: "" }) : "";
   // what the forwarder is asked for: the transport document, and its freight invoice where the price leaves the freight out
   const fwdAsk = (m: Mode) => checklist.some((i) => i.type === "FREIGHT")
-    ? tx(`the ${L(transportDoc(m, f.bill))} and its freight invoice`, `${L(transportDoc(m, f.bill))} وفاتورة الشحن`) : tx(`the ${L(transportDoc(m, f.bill))}`, L(transportDoc(m, f.bill)));
+    ? tx(`the ${L(transportDoc(m, f.bill, { bulk, multimodal: f.multimodal }))} and its freight invoice`, `${L(transportDoc(m, f.bill, { bulk, multimodal: f.multimodal }))} وفاتورة الشحن`) : tx(`the ${L(transportDoc(m, f.bill, { bulk, multimodal: f.multimodal }))}`, L(transportDoc(m, f.bill, { bulk, multimodal: f.multimodal })));
 
   const ok: Record<Step, boolean> = {
     supplier: !!f.exporter && (f.exporter !== "__new" || (!!f.newName.trim() && isEmail(f.newEmail) && !!f.newCountry)) && !!country && !barred && (!asksFrom || !!leaves) && (!asksMarket || !!market),
@@ -637,8 +642,8 @@ function Wizard() {
                 <h2 className="text-[17px] font-semibold">{tx("Where the goods arrive", "أين تصل البضاعة")}</h2>
                 <div className="mt-3 max-w-sm"><label className={label} htmlFor="post">{tx("Arriving at", "مكان الوصول")}</label><select id="post" value={post} onChange={(e) => set({ post: e.target.value })} className={field}>{!post && <option value="" disabled>{tx("Choose", "اختاروا")}</option>}{posts.map(([k, p]) => <option key={k} value={k}>{L(p.name)}</option>)}</select></div>
                 <p className="mt-2 text-[12px] text-faint">{youBook(incoterm)
-                  ? tx(`Dates and where the goods leave from come with the booking: your forwarder adds them to the file, and the ${L(transportDoc(mode, f.bill))} confirms them.`, `تأتي المواعيد ومكان المغادرة مع الحجز: يضيفها وكيل شحنكم إلى الملف، ويؤكدها ${L(transportDoc(mode, f.bill))}.`)
-                  : tx(`Dates and where the goods leave from come with the booking: ${supplier} or its forwarder adds them to the file, and the ${L(transportDoc(mode, f.bill))} confirms them.`, `تأتي المواعيد ومكان المغادرة مع الحجز: يضيفها ${supplier} أو وكيل شحنه إلى الملف، ويؤكدها ${L(transportDoc(mode, f.bill))}.`)}</p>
+                  ? tx(`Dates and where the goods leave from come with the booking: your forwarder adds them to the file, and the ${L(transportDoc(mode, f.bill, { bulk, multimodal: f.multimodal }))} confirms them.`, `تأتي المواعيد ومكان المغادرة مع الحجز: يضيفها وكيل شحنكم إلى الملف، ويؤكدها ${L(transportDoc(mode, f.bill, { bulk, multimodal: f.multimodal }))}.`)
+                  : tx(`Dates and where the goods leave from come with the booking: ${supplier} or its forwarder adds them to the file, and the ${L(transportDoc(mode, f.bill, { bulk, multimodal: f.multimodal }))} confirms them.`, `تأتي المواعيد ومكان المغادرة مع الحجز: يضيفها ${supplier} أو وكيل شحنه إلى الملف، ويؤكدها ${L(transportDoc(mode, f.bill, { bulk, multimodal: f.multimodal }))}.`)}</p>
               </div>
               {youBook(incoterm) && <div className="max-w-sm">
                 <label className={label} htmlFor="forwarder">{tx("Your forwarder, if you've booked one", "وكيل شحنكم، إن كنتم قد حجزتم معه")}</label>

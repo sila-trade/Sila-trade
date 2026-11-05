@@ -457,6 +457,22 @@ describe("a document's fields and goods, read where they are printed", () => {
     expect(r.netKg).toMatchObject({ value: 5_000_000, confidence: 0.7 });
   });
 
+  it("a FIATA multimodal bill: its own number, the consignee it is made out to the order of, its operator, not the delivery agent (R13)", async () => {
+    const bytes = await pdf([
+      { x: 48, y: 50, s: "Foshan Global Logistics", size: 14 },
+      ...row(100, [[48, "FBL no."], [250, "Shipped on board"]]),
+      ...row(114, [[48, "FGL-FBL-26-0388"], [250, "2026-10-20"]]),
+      ...row(140, [[48, "Consigned to order of"], [300, "For delivery apply to"]]),
+      ...row(154, [[48, "Hawally Trading Co."], [300, "Gulf Overland Transport"]]),
+      ...row(200, [[48, "For Foshan Global Logistics, as"]]),
+      ...row(212, [[48, "multimodal transport operator"]]),
+    ]);
+    const { reading: r } = await readWithRules("FBL", bytes);
+    expect(r.number?.value).toBe("FGL-FBL-26-0388");
+    expect(r.consigneeName?.value).toBe("Hawally Trading Co.");
+    expect(r.issuingBody?.value).toBe("Foshan Global Logistics");
+  });
+
   it("a delivery order's free time stated in its text (R10)", async () => {
     const d = await pdf([
       { x: 48, y: 50, s: "Delivery order", size: 14 },
