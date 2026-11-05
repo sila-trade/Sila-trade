@@ -4,13 +4,13 @@ Two platforms since 2 November. **Production** (`sila-trading.com`) runs `main`;
 runs `sila-redesign`; work collects on the work branch first. This page says what each one runs and what waits, and is
 updated with every release.
 
-## Now (4 November, Production at batch O)
+## Now (5 November, Production at batch O, Test at batch P)
 
 | | Branch | Commit live | What it carries |
 |---|---|---|---|
 | **Production** | `main` (at 407381a4) | 407381a4 (app); sign-in 90c77dda | Test's version: batches A–O, shipped on the owner's command (4 Nov, after release run 243) |
-| **Test** | `sila-redesign` | 407381a4 (app); sign-in 90c77dda | Production's code + batches F to O |
-| **Work branch** | `wip/library-2026-10-30` | (not deployed) | Test's |
+| **Test** | `sila-redesign` | 50823b3d (app); sign-in 90c77dda | Production's code + batch P (the reader) |
+| **Work branch** | `wip/library-2026-10-30` | (not deployed) | Test's + D181, D182 (re-check of batches M–O) |
 
 ## Waiting for Production, in order
 
@@ -26,6 +26,8 @@ updated with every release.
 | M | 2b225625 | After batch L (RUN-PLAN D164–D170): an eBL amendment keeps the consignee and "to order" as issued (owner: locked); the e-mails on unpaid documents; the line's page after a surrender; the text pass over every window, step and e-mail from the runs (owner, 5 Nov) and its review on screen (the draft not accepted, the eBL file's bill steps, a collection's documents returned to the seller, the holder named on the amendment page); "Other instructions to the bank" on the collection instruction (owner: yes); paid in advance, the seller only confirms the money arrived, with no balance step (owner, 5 Nov) | run 233 | 4 Nov | shipped 4 Nov |
 | N | 9d87d638 | The owner's four yeses of 5 November (RUN-PLAN D171–D177): a file isn't closed while its eBL is live, and an eBL ends only by surrender to the line or paper originals from the line (every "another platform" wording gone); eBLs with other platforms and carriers' own systems set aside in one switch, the code kept; the seller may add a bill of exchange under D/P; under an eUCP credit nothing goes to the bank by courier; the credit's consignee (46A) and a warning before presenting when the transport document is made out otherwise; the company page no longer asks for the DCSA key while interop is off | run 239 | 4 Nov | shipped 4 Nov |
 | O | 407381a4 | Hybrid under eUCP (RUN-PLAN D178, D179, owner 5 Nov): the seller may also send paper originals to the bank beside the presentation in Sila, the bank records them received apart; the bank may examine at once, and its five banking days run from the paper's receipt (eUCP Art. e7); sent that way, the paper goes through the bank to the importer. The consignee box stays | runs 241, 243 | 4 Nov | shipped 4 Nov |
+
+| P | 50823b3d | The reader (RUN-PLAN D180, owner 5 Nov): Sila's own OCR in the app, Tesseract's Arabic and English models on every page with Arabic or no text of its own, each word from the model of its script, checked against the PDF's own text; Arabic labels, currencies in words, an Incoterm's Arabic place, rows of codes on right-to-left pages, a total row's amount. Checked on Test: an Arabic certificate read whole from its PDF and from a scan (5 Nov) | run 246 | 5 Nov | |
 
 Each batch includes the ones above it. Production takes one commit, never a mix.
 
