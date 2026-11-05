@@ -14,9 +14,12 @@ import type { Shipment, State } from "./types";
 export function screenWords(st: State, s: Shipment, org: string, a: Actor): { screen: string; words: Bi }[] {
   const out: { screen: string; words: Bi }[] = [];
   const isBi = (v: unknown): v is Bi => !!v && typeof v === "object" && "en" in v && "ar" in v;
+  // a company's name on its own (who presented a set, who goods are released to) is a name, not a sentence: it reads the
+  // same in both languages where the company gave no Arabic one
+  const names = new Set(Object.values(st.orgs).flatMap((o) => [o.name.en, o.short.en]));
   // every sentence in a words function's answer, however nested (its steps, its lists)
   const add = (screen: string, w: unknown): void => {
-    if (isBi(w)) out.push({ screen, words: w });
+    if (isBi(w)) { if (w.en && !(w.en === w.ar && names.has(w.en))) out.push({ screen, words: w }); }
     else if (Array.isArray(w)) for (const x of w) add(screen, x);
     else if (w && typeof w === "object") for (const x of Object.values(w)) add(screen, x);
   };
