@@ -64,6 +64,22 @@ Status: `planned`, `running`, `done` (with the file's reference on Test), `block
 | R20 | Measures and tariff | a test required; a ban that cancels the file, then lifted; tariff change mid-file; exemption; duty-exempt goods | planned |
 | R21 | Early ends and corrections | cancelled at opening, after sharing, after drafting, after arrival, with an eBL; untouched file deleted; arrival moved; goods, payment, terms, bill and broker corrected | planned |
 
+## What is open, in order (the owner, 5 Nov: "add what's open to your plan and start working")
+
+1. **S pass:** the cards batch S moved into the rules core (D199–D200: the checklist, the file's parties, a party's
+   link page, the broker's requests and declaration sheet, the desk's lines, goods and duty, customs' pack, what was
+   released to a party) read on Test as each party on files at different stages, in English and Arabic.
+2. **Wave 2:** R9, R10, R12, R13, R14.
+3. **D176:** the planted wrong goods on a credit file's certificate never fails its check.
+4. **Wave 3:** R15 to R18.
+5. **Wave 4:** R19 to R21.
+
+Covered already by hand, so not open: the importer's waiver of a refused presentation (R3, SF-26-01118), a collection
+with an eBL (R5, SF-26-01121), the shipping guarantee to the delivery order and back (R1's tail, SF-26-01132).
+Later, on the owner's word: the reader's Arabic gaps found in the Nour packs (a health certificate's batches, an
+insurance certificate's number, sum and start of cover, a credit's number, amount and dates). Fawaz's packs 20 to 22
+are his to run with the owner, not run here.
+
 Not runnable on Test now: an eBL to or from another platform (none connected; CI tests it against a stand-in).
 
 ## Murabaha: what practice requires, what Sila does, what the runs check
