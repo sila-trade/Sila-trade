@@ -108,7 +108,8 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
   // handed to the agent, which returns it (the broker isn't told the bank)
   function guaranteed(g: NonNullable<Shipment["guarantee"]>): React.ReactNode {
     const bank = g.bank ? L(me.st.orgs[g.bank]?.short ?? { en: "", ar: "" }) : me.org.id === s.importer ? tx("your bank", "بنككم") : tx(`${owns(importer)} bank`, `بنك ${importer}`);
-    if (g.back) return tx(`Against ${owns(bank)} shipping guarantee ${g.ref}, returned once an original bill of lading was handed in on ${fmtDate(g.back.at, "en")}`, `مقابل الضمان الملاحي ${g.ref} من ${bank}، وأُعيد بعد تسليم أصل سند الشحن في ${fmtDate(g.back.at, "ar")}`);
+    // (the agent returns the guarantee to the bank outside Sila: the file records the original handed in)
+    if (g.back) return tx(`Against ${owns(bank)} shipping guarantee ${g.ref}. An original bill of lading was handed in on ${fmtDate(g.back.at, "en")}, and the guarantee goes back to the bank`, `مقابل الضمان الملاحي ${g.ref} من ${bank}. وسُلّم أصل سند الشحن في ${fmtDate(g.back.at, "ar")}، فيُعاد الضمان إلى البنك`);
     const said = tx(`Against ${owns(bank)} shipping guarantee ${g.ref} of ${fmtDate(g.on, "en")}, until an original bill of lading is handed in`, `مقابل الضمان الملاحي ${g.ref} من ${bank} بتاريخ ${fmtDate(g.on, "ar")}، حتى يُسلَّم أصل سند الشحن`);
     // (the agent records the original it took here; the importer's next step leads it there)
     return me.org.id === s.agent && canReturnGuarantee(me.st, s, me.actor)

@@ -307,7 +307,8 @@ export function RecordGuarantee({ s, me, open, onClose }: { s: Shipment; me: Me;
         <button disabled={!ok} onClick={() => setSigning(true)} className={btn.primary}>{tx("Review and sign", "راجعوا ووقّعوا")}</button>
       </>}>
       <div className="space-y-3">
-        <p className="text-[13px] text-muted">{tx(`The goods are in and the original bills of lading are still with ${bank}. Its shipping guarantee to the carrier lets ${agent} issue the delivery order without an original. Give the bank's reference for it, as on the guarantee.`, `وصلت البضاعة وأصول سند الشحن ما زالت لدى ${bank}. ويتيح ضمانه الملاحي للناقل أن يصدر ${s.agent ? `الوكيل الملاحي ${agent}` : agent} إذن التسليم دون أصل. أدخلوا مرجع البنك له كما في الضمان.`)}</p>
+        <p className="text-[13px] text-muted">{/* (where the originals are, with the bank or not sent to it yet, the step that opens this says already) */}
+          {tx(`The goods are in and you don't hold an original bill of lading. ${owns(bank)} shipping guarantee to the carrier lets ${agent} issue the delivery order without one. Give the bank's reference for it, as on the guarantee.`, `وصلت البضاعة ولا تحملون أصلاً لسند الشحن. ويتيح الضمان الملاحي من ${bank} للناقل أن يصدر ${s.agent ? `الوكيل الملاحي ${agent}` : agent} إذن التسليم دون أصل. أدخلوا مرجع البنك له كما في الضمان.`)}</p>
         {s.payment === "lc" && <p className="text-[13px] text-muted">{tx("Under a credit, banks issue it against your undertaking to take up the documents whatever their discrepancies.", "وفي الاعتماد المستندي تصدره البنوك مقابل تعهدكم بقبول المستندات أياً كانت مخالفاتها.")}</p>}
         <div className="grid gap-3 sm:grid-cols-2">
           <div><label className={label} htmlFor="sg-ref">{tx("The bank's reference", "مرجع البنك")}</label><input id="sg-ref" value={ref} maxLength={80} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr")} /></div>

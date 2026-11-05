@@ -660,11 +660,12 @@ export const canRecordBankRelease = (st: St & Partial<Pick<State, "bankSets">>, 
 /**
  * The importer records its bank's release of the paper documents from the bank's notice, under the bank's reference,
  * once, while they are with that bank: whether or not the bank works on Sila, so the file never waits on a bank acting
- * here (docs/build/MVP-PLAN.md §1). A bank working on Sila has them once they were presented to it there, and may
- * record its release first; an eBL is released by the bank endorsing it.
+ * here (docs/build/MVP-PLAN.md §1). A bank working on Sila has them once they were presented to it there and it holds
+ * the originals (it releases the paper it received, not the copies), and may record its release first; an eBL is
+ * released by the bank endorsing it.
  */
 export const canRecordBankReleaseFromNotice = (st: St & Partial<Pick<State, "bankSets">>, s: Shipment, a: Actor) =>
-  bankReleaseOpen(st, s, a) && (!bankWorksHere(st, s) || (st.bankSets ?? []).some((x) => x.shipment === s.id && x.to === s.bank && !!x.presentedAt && !x.replacedBy));
+  bankReleaseOpen(st, s, a) && (!bankWorksHere(st, s) || (st.bankSets ?? []).some((x) => x.shipment === s.id && x.to === s.bank && !!x.presentedAt && !x.replacedBy && !awaitingOriginals(x)));
 const bankReleaseOpen = (st: St & Partial<Pick<State, "bankSets">>, s: Shipment, a: Actor) => {
   if (s.cancelled || isClosed(s) || a.org !== s.importer || !person(st, a) || !s.bank || s.bankRelease || eblActive(st, s)) return false;
   // an eBL's title passes in Sila, the bank endorsing it to the importer: nothing to record. A bank releases the

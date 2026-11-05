@@ -200,7 +200,7 @@ let t;
   st = await until(col, (x) => !!x.shipments.find((s) => s.id === fileId)?.guarantee?.back);
   ok(!!st.shipments.find((x) => x.id === fileId)?.guarantee?.back, "the importer records the original handed in: the agent returns the guarantee to the bank");
   await col.goto("about:blank"); await col.goto(`${B}/trade/shipment/?id=${fileId}`); await col.waitForTimeout(1800);
-  ok(/returned once an original bill of lading was handed in/.test(await main(col)), "the file's arrival step says the guarantee was returned");
+  ok(/An original bill of lading was handed in on .*, and the guarantee goes back to the bank/.test(await main(col)), "the file's arrival step says an original was handed in and the guarantee goes back");
 
   await t.finish();
 })().catch(async (e) => { if (t) { console.log(t.out.join("\n")); } console.log("ERROR " + e.message); process.exit(1); });

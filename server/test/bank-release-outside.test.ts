@@ -84,6 +84,9 @@ describe("the release by a bank not on Sila", () => {
     // nothing presented to it on Sila yet: it doesn't have them to release
     expect(canRecordBankReleaseFromNotice(st, file(), imp)).toBe(false);
     st.bankSets = [...(st.bankSets ?? []), { id: "BDS-TEST", shipment: FILE, to: file().bank!, docs: file().checklist.filter((i) => i.owner === "siam" && i.doc).map((i) => i.doc!), presentedAt: AT, by: "p-somchai" } as never];
+    // presented there but the paper originals not in yet: nothing it can release (R1 by hand on Test, 5 November)
+    expect(canRecordBankReleaseFromNotice(st, file(), imp)).toBe(false);
+    st.bankSets!.find((x) => x.id === "BDS-TEST")!.received = { at: AT, by: "p-x" } as never;
     // not the importer's step: the bank's
     expect(canRecordBankRelease(st, file(), imp)).toBe(false);
     expect(canRecordBankReleaseFromNotice(st, file(), imp)).toBe(true);

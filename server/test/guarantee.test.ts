@@ -113,7 +113,9 @@ describe("the bank's shipping guarantee", () => {
     COMMANDS.recordBankRelease(st, imp, FILE, "QB-REL-1");
     expect(planOf("qibla").body).toMatch(/Your shipping guarantee QB-SG-77 .*stands until an original bill of lading is handed in in its place/);
     COMMANDS.returnGuarantee(st, imp, FILE);
-    expect(planOf("qibla").body).not.toMatch(/QB-SG-77/);
+    // (an original handed in: the agent returns it to the bank, outside Sila; R1 by hand on Test, 5 November)
+    expect(planOf("qibla").body).not.toMatch(/stands until/);
+    expect(planOf("qibla").body).toMatch(/An original bill of lading was handed to .* on .*, and it returns your shipping guarantee QB-SG-77 to you\.$/);
   });
 
   it("keeps the file before the issuing bank after its space closes, until the guarantee comes back", () => {
@@ -159,6 +161,10 @@ describe("the bank's shipping guarantee", () => {
     expect(planOf("gma").primary?.kind).toBe("guaranteeBack");
     COMMANDS.returnGuarantee(st, agent, FILE);
     expect(st.notices.some((n) => n.org === "kap" && n.title.en === `Original bill of lading handed in · ${FILE}` && /returns Qibla Bank's shipping guarantee QB-SG-77/.test(n.body.en))).toBe(true);
+    // what is left to it is the guarantee's return to the bank, outside Sila: said so, never "nothing needed"
+    const back = planOf("gma");
+    expect([back.tone, back.title]).toEqual(["done", "An original bill of lading was handed in"]);
+    expect(back.body).toMatch(/for the goods you delivered against Qibla Bank's shipping guarantee QB-SG-77\. Return the guarantee to the bank\.$/);
   });
 
   it("stands in for the release of goods consigned to the bank: the bill to its order, as a credit's often is", () => {
