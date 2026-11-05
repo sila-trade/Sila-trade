@@ -1111,7 +1111,7 @@ function askAgent(st: State, s: Shipment, from: string, by = from) {
 export function askForOrder(st: State, a: Actor, shipId: string, agent: string | NewParty) {
   const s = ship(st, shipId);
   need(canAskForOrder(s, a), "not_yours", "The importer or its broker asks for the delivery order while it is still to come", "يطلب المستورد أو مخلّصه إذن التسليم ما دام لم يصدر بعد");
-  const next = partyFor(st, agent, "carrier");
+  const next = partyFor(st, agent, "carrier", s.mode);
   need(next && next !== a.org && (st.orgs[next].kind === "carrier" || next === s.forwarder), "no_agent", "Name the agent at arrival: one on Sila, or its company and e-mail", "سمّوا الوكيل عند الوصول: جهة على صلة، أو اسم شركته وبريده");
   moveAgent(st, s, next, a.org);
   addEvent(s, now(), b(`Delivery order asked of ${orgName(st, next).en}`, `طُلب إذن التسليم من ${orgName(st, next).ar}`), nameOf(st, a));
@@ -1209,7 +1209,7 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   if (confirmed?.containers !== undefined) s.refs.container = containerList(confirmed.containers).join(", ") || undefined;
   // the bill of lading names the carrier's agent at the arrival port, who sends the arrival notice and the delivery order
   // (it replaces the line, asked for the delivery order until its agent was known)
-  if (confirmed?.agent) { const ag = partyFor(st, confirmed.agent, "carrier"); if (ag && (!s.agent || (s.agent === s.line && ag !== s.line))) moveAgent(st, s, ag, s.importer, a.org); }
+  if (confirmed?.agent) { const ag = partyFor(st, confirmed.agent, "carrier", s.mode); if (ag && (!s.agent || (s.agent === s.line && ag !== s.line))) moveAgent(st, s, ag, s.importer, a.org); }
   // a sea waybill sent for the bill of lading is one, named as one wherever the document shows
   const type: DocType = it.type === "BL" && s.billKind === "swb" ? "SWB" : it.type;
   // an invoice from a supplier Sila made up the number for reads as the supplier's own: its initials, the year, the file
@@ -1794,7 +1794,7 @@ export function askLine(st: State, a: Actor, shipId: string, line: string | NewP
   need(it, "no_bill", "This file has no bill of lading to issue", "لا سند شحن لإصداره في هذا الملف");
   need(it.owner === a.org, "not_yours", `The ${billOn(s).en} is another party's to arrange`, `يتولى طرف آخر ${billOn(s).ar}`);
   need(isOpen(it), "already_in", `The ${billOn(s).en} is already in`, `${billOn(s).ar} مقدّمة بالفعل`);
-  const id = partyFor(st, line, "carrier");
+  const id = partyFor(st, line, "carrier", s.mode);
   need(id, "no_line", "Name the shipping line", "سمّوا الخط الملاحي");
   s.line = id;
   it.owner = id;
@@ -2003,20 +2003,22 @@ function nameable(st: State, id: string, role: "exporter" | "forwarder" | "carri
   return o.kind === "trading" && o.profile === role;
 }
 /** The party named, or a refusal: the screens offer no other. */
-function named(st: State, x: string | NewParty, kind: "carrier" | "bank"): string {
-  const id = partyFor(st, x, kind);
+function named(st: State, x: string | NewParty, kind: "carrier" | "bank", mode?: Mode): string {
+  const id = partyFor(st, x, kind, mode);
   need(id, kind === "bank" ? "not_a_bank" : "not_a_carrier", kind === "bank" ? "Name the bank from the list, or by its trade finance e-mail" : "Name the shipping line or agent from the list, or by its company and e-mail",
     kind === "bank" ? "اختر البنك من القائمة، أو اذكره ببريد تمويل التجارة لديه" : "اختر الخط الملاحي أو الوكيل من القائمة، أو اذكر شركته وبريدها");
   return id!;
 }
-function partyFor(st: State, x: string | NewParty, kind: "carrier" | "bank"): string | undefined {
+/** The party named; one named by its company and e-mail is added, a carrier with the mode of the file it was named on
+ * (an airline's cargo agent named on an air file isn't offered as a shipping agent at a seaport). */
+function partyFor(st: State, x: string | NewParty, kind: "carrier" | "bank", mode?: Mode): string | undefined {
   if (typeof x === "string") return nameable(st, x, kind) ? x : undefined;
   const email = x.email.trim().toLowerCase();
   const known = Object.values(st.orgs).find((o) => o.kind === kind && !o.removed && o.email.trim().toLowerCase() === email);
   if (known) return known.id;
   const id = newOrgId();
   const n = (kind === "bank" ? kwBank(x.name)?.name : undefined) ?? { en: x.name.trim(), ar: x.name.trim() };
-  st.orgs[id] = { id, kind, name: n, short: n, country: x.country, city: b("", ""), verified: "unverified", member: false, email: x.email.trim(), ids: {} };
+  st.orgs[id] = { id, kind, name: n, short: n, country: x.country, city: b("", ""), verified: "unverified", member: false, email: x.email.trim(), ids: {}, ...(kind === "carrier" && mode ? { modes: [mode] } : {}) };
   st.people[`p-${id}`] = contactFor(id, x.email, kind);
   return id;
 }
@@ -2114,7 +2116,7 @@ export function issueBl(st: State, a: Actor, shipId: string, kind: BlKind, accep
   // the delivery order is issued at the port of discharge: a forwarder in Kuwait issues it for its house bill; a
   // forwarder abroad, like the line, through the agent it names there (the demo has its own)
   const ownOrder = bl.house && isHome(st.orgs[a.org]?.country);
-  const lineAgent = agent ? named(st, agent, "carrier") : fabricating() && !ownOrder ? AGENT : undefined;
+  const lineAgent = agent ? named(st, agent, "carrier", s.mode) : fabricating() && !ownOrder ? AGENT : undefined;
   // the agent the bill names takes the delivery order over from the line asked for it until then (as on an upload)
   const toAgent = ownOrder ? a.org : lineAgent;
   if (s.mode === "sea" && toAgent && (!s.agent || (s.agent === s.line && toAgent !== s.line))) moveAgent(st, s, toAgent, s.importer, a.org);
@@ -3158,7 +3160,7 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
     changed.push(b("forwarder", "وكيل الشحن"));
   }
   if (c.agent) {
-    const next = partyFor(st, c.agent, "carrier");
+    const next = partyFor(st, c.agent, "carrier", s.mode);
     need(next && (st.orgs[next].kind === "carrier" || next === s.forwarder), "no_agent", "Name the agent at arrival: one on Sila, or its company and e-mail", "سمِّ الوكيل عند الوصول: جهة على صلة، أو اسم شركته وبريده");
     if (next !== s.agent) {
       // the old agent's link stops asking for them (a forwarder keeps what else it owes); the new one gets its own,

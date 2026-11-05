@@ -90,6 +90,13 @@ describe("a forwarder, line or agent declines what it was asked for", () => {
     }
   });
 
+  it("an agent named by its company and e-mail is listed for the mode of the file it was named on (R13)", () => {
+    const id = open({ mode: "air", post: "airport", incoterm: "CPT Kuwait International Airport", billKind: undefined, forwarder: undefined, codes: ["851762100000"] });
+    COMMANDS.askForOrder(st, imp, id, { name: "KWI Air Cargo Handling t1", email: "kwi-t1@cargo.example", country: "KW" });
+    const agent = st.orgs[file(id).agent!];
+    expect(agent).toMatchObject({ kind: "carrier", modes: ["air"] });
+  });
+
   it("nothing to decline once it has sent a document, and only for what it was asked", () => {
     const id = open({ incoterm: "FOB Ningbo", forwarder: "wafra", codes: ["100630000000"] });
     expect(() => COMMANDS.declineRequest(st, supplier, id, "No")).toThrow(expect.objectContaining({ code: "not_asked" }));
