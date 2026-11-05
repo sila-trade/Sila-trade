@@ -29,6 +29,7 @@ import { reachable } from "@/lib/sila/plan";
 export { reachable };
 
 import { fileContacts } from "@/lib/sila/plan";
+import { leftWords } from "@/lib/sila/link-words";
 export { fileContacts };
 
 export const fileHref = (me: Me, id: string) => (me.ws === "broker" ? `/broker/file/?id=${id}` : `/trade/shipment/?id=${id}`);
@@ -161,9 +162,14 @@ export function Thread({ me, other, person: asked, shipment, files, types, class
   // the people there one writes to (none at Sila's desk, on a request link, or at a company working from a link)
   const people = other === OPERATOR || me.org.id === OPERATOR || me.via || !o || byLink(me.st, other) ? []
     : Object.values(me.st.people).filter((p) => p.org === other && !p.left).sort((x, y) => Number(!!y.admin) - Number(!!x.admin) || L(x.name).localeCompare(L(y.name)));
+  // and those gone from it whom this person wrote with: their conversation stays to read, written to no more
+  const talked = new Set(me.st.messages.filter((m) => (m.from === other && m.to === me.org.id && m.toPerson === self) || (m.from === me.org.id && m.to === other && m.by === self && !!m.toPerson))
+    .map((m) => (m.from === other ? m.by : m.toPerson)));
+  const gone = people.length ? Object.values(me.st.people).filter((p) => p.org === other && !!p.left && talked.has(p.id)) : [];
+  const chips = [...people, ...gone];
   const [chosen, setChosen] = useState<string>();
   const lastFrom = me.st.messages.filter((m) => m.from === other && m.to === me.org.id && m.toPerson === self).sort((x, y) => y.at.localeCompare(x.at))[0]?.by;
-  const to = people.find((p) => p.id === (chosen ?? asked)) ?? people.find((p) => p.id === lastFrom) ?? people[0];
+  const to = chips.find((p) => p.id === (chosen ?? asked)) ?? chips.find((p) => p.id === lastFrom) ?? people[0];
   // with a person: what the two of them wrote to each other (and what was written to the companies before)
   const msgs = messagesBetween(me.st, me.org.id, other, shipment)
     .filter((m) => !to || !m.toPerson || (m.by === self && m.toPerson === to.id) || (m.by === to.id && m.toPerson === self));
@@ -197,13 +203,14 @@ export function Thread({ me, other, person: asked, shipment, files, types, class
   return (
     <div className={cx("flex min-h-0 flex-col", className)}>
       {/* who at the company: one conversation each, read only by the two people in it */}
-      {people.length > 1 && (
+      {chips.length > 1 && (
         <div className="scroll-row flex shrink-0 gap-1.5 overflow-x-auto border-b border-line px-3 py-2 sm:px-4" role="tablist" aria-label={tx(`People at ${name(o?.short)}`, `الأشخاص في ${name(o?.short)}`)}>
-          {people.map((p) => (
+          {chips.map((p) => (
             <button key={p.id} type="button" role="tab" aria-selected={p.id === to?.id} onClick={() => setChosen(p.id)}
               className={cx("flex shrink-0 items-center gap-2 rounded-full py-1 pe-3 ps-1 text-[12.5px] transition", p.id === to?.id ? "bg-ice-100 font-medium text-fg" : "text-muted hover:bg-surface-2")}>
               <Avatar id={p.id} name={p.name} className="size-6 text-[10px]" />
               <span dir="auto" className="max-w-[12rem] truncate">{L(p.name)}</span>
+              {p.left && <span className="text-faint">{tx("left", "سابقاً")}</span>}
             </button>
           ))}
         </div>
@@ -250,7 +257,8 @@ export function Thread({ me, other, person: asked, shipment, files, types, class
         })}
       </div>
 
-      {ended ? <p className="border-t border-line px-5 py-3 text-center text-[12.5px] text-muted">{tx("This conversation is kept. You no longer work together on this file.", "تُحفظ هذه المحادثة، ولم تعودوا تعملون معاً على هذا الملف.")}</p>
+      {to?.left && o ? <p className="border-t border-line px-5 py-3 text-center text-[12.5px] text-muted">{L(leftWords(to.name, o.short).note)}</p>
+        : ended ? <p className="border-t border-line px-5 py-3 text-center text-[12.5px] text-muted">{tx("This conversation is kept. You no longer work together on this file.", "تُحفظ هذه المحادثة، ولم تعودوا تعملون معاً على هذا الملف.")}</p>
         : shut ? <p className="border-t border-line px-5 py-3 text-center text-[12.5px] text-muted">{tx("The file is closed and archived. This conversation is kept with it.", "الملف مغلق ومؤرشف، وتُحفظ هذه المحادثة معه.")}</p> : (
       <div className="border-t border-line p-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] sm:p-3">
         <div className="relative rounded-2xl border border-line-strong bg-surface-solid transition focus-within:border-sea-400 focus-within:ring-4 focus-within:ring-sea-400/15">

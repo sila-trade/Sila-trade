@@ -1454,7 +1454,22 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     return held.length ? { tone: "wait", title: tx("Not ready to sign yet", "لا يوقَّع بعد"), body: L(held[0].reason).replace(/\.?$/, "."),
       primary: { kind: "link", href: `/broker/declaration/?id=${s.id}`, label: tx("Open the declaration sheet", "افتحوا ورقة البيان") }, secondary: message(s.importer) } : undefined;
   };
-  const prepareNow = (): Plan => signHeld() ?? ({ tone: "do", title: (me.licensed ? tx("Approve and sign the declaration", "اعتمدوا البيان ووقّعوه") : tx("Send the declaration to a licensed broker to sign", "أرسلوا البيان إلى مخلّص مرخّص للتوقيع")),
+  // nobody at the brokerage holds a licence Sila has checked (the licensed broker's lapsed, or left): said wherever the
+  // declaration waits on one, from preparing it to approving it
+  const unlicensed = (sheet: string): Plan | undefined => {
+    if (!isBroker || me.licensed) return undefined;
+    const licensed = teamOf(st, me.person).find(isLicensed);
+    const checking = !licensed && !me.licensed ? teamOf(st, me.person).find((p) => !!p.licence && !!p.checking) : undefined;
+    if (!licensed && !me.licensed) return checking
+      ? { tone: "wait", title: tx(`Waiting for Sila to check ${owns(L(checking.name))} broker licence`, `بانتظار تحقق صلة من رخصة ${L(checking.name)} للتخليص الجمركي`),
+        body: tx(`Only a licensed broker approves the declaration. Sila is checking licence ${checking.licence} with customs, and ${L(checking.name)} approves the declaration once it is checked.`, `لا يعتمد البيان إلا مخلّص مرخّص. وتتحقق صلة من الرخصة ${checking.licence} لدى الجمارك، ويُعتمد البيان بعد التحقق.`),
+        primary: { kind: "link", href: sheet, label: tx("Open the declaration sheet", "افتحوا ورقة البيان") } }
+      : { tone: "do", title: tx("Record a broker licence on your team", "سجّلوا رخصة تخليص جمركي في فريقكم"),
+        body: tx(`Nobody at ${L(me.org.short)} holds a broker licence on Sila now, and only a licensed broker approves the declaration. An admin records the licence of the colleague who approves it.`, `لا أحد في ${L(me.org.short)} يحمل رخصة تخليص جمركي في صلة الآن، ولا يعتمد البيان إلا مخلّص مرخّص. يسجّل المسؤول رخصة الزميل الذي يعتمده.`),
+        primary: { kind: "link", href: "/broker/team/", label: tx("Open the team", "افتحوا الفريق") } };
+    return undefined;
+  };
+  const prepareNow = (): Plan => signHeld() ?? unlicensed(`/broker/declaration/?id=${s.id}`) ?? ({ tone: "do", title: (me.licensed ? tx("Approve and sign the declaration", "اعتمدوا البيان ووقّعوه") : tx("Send the declaration to a licensed broker to sign", "أرسلوا البيان إلى مخلّص مرخّص للتوقيع")),
     body: dlv && isOpen(dlv) && s.mode !== "land"
       ? tx(`All the documents for the declaration are in and checked. It is approved and filed against the delivery order, which ${agentName} issues ${doWaits.en}.`, `وردت مستندات البيان كلها وفُحصت. ويُعتمد ويُقدَّم مقابل إذن التسليم الذي يصدره ${agentWho} ${doWaits.ar}.`)
       : tx("Every document is in and checked.", "كل المستندات مقدّمة ومفحوصة."),
@@ -1602,16 +1617,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
             `يذكر سند النقل البري ${bank} مرسلاً إليه. يُصرَّح بالبضاعة باسم ${name(s.importer)} بعد أن يُفرج عنها البنك، إثر ${s.payment === "lc" ? "السداد بموجب الاعتماد" : s.collection === "da" ? "قبول الكمبيالة" : "الدفع مقابل المستندات"}.`),
           primary: { kind: "link", href: sheet, label: tx("Open the declaration sheet", "افتحوا ورقة البيان") }, secondary: message(s.importer) };
       }
-      // nobody at the brokerage holds a licence Sila has checked (the licensed broker's lapsed, or left): a colleague's,
-      // recorded by an admin, is checked with customs first
-      const checking = !licensed && !me.licensed ? teamOf(st, me.person).find((p) => !!p.licence && !!p.checking) : undefined;
-      if (!licensed && !me.licensed) return checking
-        ? { tone: "wait", title: tx(`Waiting for Sila to check ${owns(L(checking.name))} broker licence`, `بانتظار تحقق صلة من رخصة ${L(checking.name)} للتخليص الجمركي`),
-          body: tx(`Only a licensed broker approves the declaration. Sila is checking licence ${checking.licence} with customs, and ${L(checking.name)} approves the declaration once it is checked.`, `لا يعتمد البيان إلا مخلّص مرخّص. وتتحقق صلة من الرخصة ${checking.licence} لدى الجمارك، ويُعتمد البيان بعد التحقق.`),
-          primary: { kind: "link", href: sheet, label: tx("Open the declaration sheet", "افتحوا ورقة البيان") } }
-        : { tone: "do", title: tx("Record a broker licence on your team", "سجّلوا رخصة تخليص جمركي في فريقكم"),
-          body: tx(`Nobody at ${L(me.org.short)} holds a broker licence on Sila now, and only a licensed broker approves the declaration. An admin records the licence of the colleague who approves it.`, `لا أحد في ${L(me.org.short)} يحمل رخصة تخليص جمركي في صلة الآن، ولا يعتمد البيان إلا مخلّص مرخّص. يسجّل المسؤول رخصة الزميل الذي يعتمده.`),
-          primary: { kind: "link", href: "/broker/team/", label: tx("Open the team", "افتحوا الفريق") } };
+      { const u = unlicensed(sheet); if (u) return u; }
       return me.licensed
         ? { tone: "do", title: tx("Approve the declaration", "اعتمدوا البيان"), body: tx(`${L(st.people[d.preparedBy!]?.name ?? { en: "", ar: "" })} has prepared it. Check the values against the documents, then sign.`, `من إعداد ${L(st.people[d.preparedBy!]?.name ?? { en: "", ar: "" })}. راجعوا القيم مقابل المستندات ثم وقّعوا.`), primary: { kind: "link", href: sheet, label: tx("Review and approve", "راجعوا واعتمدوا") } }
         : { tone: "wait", title: tx(`Waiting for ${L(licensed?.name ?? { en: "the licensed broker", ar: "المخلّص المرخّص" })} to approve`, `بانتظار اعتماد ${L(licensed?.name ?? { en: "the licensed broker", ar: "المخلّص المرخّص" })}`), body: tx("The declaration is prepared. Only the licensed broker can approve it.", "البيان مُعدّ، ولا يعتمده إلا المخلّص المرخّص."), primary: { kind: "link", href: sheet, label: tx("Open the declaration sheet", "افتحوا ورقة البيان") } };

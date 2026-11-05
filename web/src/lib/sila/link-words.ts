@@ -277,3 +277,11 @@ export const claimedWords = (org: Pick<Org, "email">): Bi => b(`Sila sent a link
 export const handOverAskWords = (s: Shipment, org: string): Bi => org === s.exporter
   ? b("Does another company send your documents for you, such as your forwarder?", "هل ترسل شركة أخرى مستنداتكم نيابة عنكم، كوكيل الشحن؟")
   : b("Does another company send your documents for you, such as your agent?", "هل ترسل شركة أخرى مستنداتكم نيابة عنكم، كوكيلكم؟");
+
+/** A person at another company, gone from it, in a conversation with them (messages.tsx): what was written stays, and one
+ * writes to someone else there. */
+export function leftWords(person: Bi, org: Bi) {
+  return { note: b(`${person.en} no longer works at ${org.en}. What you wrote to each other stays here; to write, choose someone at ${org.en} above.`,
+    `لم يعد ${person.ar} يعمل لدى ${org.ar}. وتبقى رسائلكم المتبادلة هنا، وللكتابة اختاروا شخصاً آخر لدى ${org.ar} أعلاه.`) };
+}
+
