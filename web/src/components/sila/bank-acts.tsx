@@ -5,19 +5,19 @@ import { Fragment, useState } from "react";
 import { Check, Circle, FileStack, FileText, FileUp, Landmark, PackageCheck, Printer, Send } from "lucide-react";
 import { fmtDate, kwDay } from "@/lib/format";
 import { clock } from "@/lib/sila/env";
-import { actMatures, adviceWords, amendmentWords, answerCollectionWords, collectionSetOf, collectionStepsWords, collectionTermsLine, collectionTermsWords, decideByWords, docsCount, draweeSaidWords, goodsAtBankWords, instructBankWords, instructionLine, presentationAnswerWords, presentSetWords, recordActWords, sendAdviceWords, sendOriginalsWords,  setStandingWords, unpaidDo, waiverAnswerWords } from "@/lib/sila/bank-words";
-import { actName, protestOnReturn, callsOnFile, awaitingOriginals, DISPOSAL, dueFrom, importerAsk, bankOpen, nextActs, SHORT, shortDue, shortList, shortOwed, tenorText, unpaidAdvice, unpaidInstruction, eucp } from "@/lib/sila/bank";
+import { actMatures, adviceWords,  answerCollectionWords, collectionSetOf, collectionStepsWords, collectionTermsLine, collectionTermsWords,   draweeSaidWords, goodsAtBankWords, instructBankWords, instructionLine, presentationAnswerWords, presentSetWords, recordActWords, sendAdviceWords, sendOriginalsWords,  setStandingWords, unpaidDo, waiverAnswerWords } from "@/lib/sila/bank-words";
+import { actName, protestOnReturn, callsOnFile, awaitingOriginals, DISPOSAL, dueFrom, importerAsk,  nextActs, SHORT, shortDue, shortList, shortOwed, tenorText, unpaidAdvice, unpaidInstruction, eucp } from "@/lib/sila/bank";
 import { docAs, docOn } from "@/lib/sila/catalog";
 import { collectingOf } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
-import { billNotHeld, saleBeforeRelease, canSendAdvice, canActOnSet, canAnswerAmendment, canAnswerCollection,   canDeclineAmendment, canDeclineCredit,   canReleaseGoods, canSetCollectionTerms,  canReceiveOriginals, eblActive } from "@/lib/sila/policy";
+import {   canSendAdvice, canActOnSet,  canAnswerCollection,   canDeclineAmendment, canDeclineCredit,   canReleaseGoods, canSetCollectionTerms,  canReceiveOriginals, eblActive } from "@/lib/sila/policy";
 import { sendAdvice, sendSetOriginals, receiveOriginals, answerAmendment, answerCollection, answerWaiver, declineAmendment, declineCredit, honourCollection, instructCollection, presentBankSet, recordBankAct, refuseCollection, releaseGoods, setCollectionTerms } from "@/lib/sila/store";
 import { SHORTS, type BankAct, type BankActKind, type BankSet, type CollectionInstruction, type Disposal, type Doc, type Shipment, type Short, type UnpaidInstruction } from "@/lib/sila/types";
 import { SignDrawer } from "../sign-drawer";
 import { useT } from "../i18n-provider";
 import { Badge, btn, Card, CardHeader, cx, field, label, Modal } from "../ui";
 import { bankSetHref } from "@/lib/sila/plan";
-import { setCard } from "@/lib/sila/bank-card";
+import { amendmentCard, goodsCard, presentedCard, setCard } from "@/lib/sila/bank-card";
 import { useSay, useTx } from "./bits";
 import { StepList, type Step } from "./steps";
 import { DocModal } from "./paper";
@@ -648,29 +648,24 @@ function RecordAct({ s, me, set, acts, bare, initial }: { s: Shipment; me: Me; s
 
 /** On the bank's link: the sets presented to it, the one thing it does here; or, the seller's bank, those that went through it. */
 export function PresentedToYou({ s, me, token }: { s: Shipment; me: Me; token?: string }) {
-  const { lang } = useT();
-  const tx = useTx(), say = useSay();
-  const sets = (me.st.bankSets ?? []).filter((x) => x.shipment === s.id && (x.to === me.org.id || x.via === me.org.id)).sort((a, b) => (b.presentedAt ?? "").localeCompare(a.presentedAt ?? ""));
-  if (!sets.length) return null;
-  const through = sets.every((x) => x.via === me.org.id);
+  const say = useSay();
+  // the sets, where each stands and what it asks of the bank: the rules core decides (bank-card.ts presentedCard)
+  const m = presentedCard(me.st, s, me.org.id);
+  if (!m) return null;
   return (
     <Card className="mt-6">
-      <CardHeader title={through ? tx("Presented through you", "مقدّمة عبركم") : s.payment === "lc" ? tx("Presented under the credit", "مقدّمة بموجب الاعتماد") : tx("For collection", "للتحصيل")} count={sets.length} />
+      <CardHeader title={say(m.title)} count={m.sets.length} />
       <ul className="divide-y divide-line">
-        {sets.map((x) => {
-          const todo = x.to === me.org.id && bankOpen(s, x, me.st.bankSets);
-          // the examination's deadline while the decision is to make; after it, the set to open (what to do next is the
-          // bank's banner's: an act's name is its record, "documents released", never an order to act)
-          const next = todo ? nextActs(s, x, me.st.bankSets) : [], deciding = next.includes("complying") || next.includes("discrepant");
+        {m.sets.map(({ set: x, count, standing, todo, waiting }) => {
           return (
             <li key={x.id}>
               <Link href={bankSetHref(me, s, x.id, token)} className="flex items-center gap-3 px-5 py-3 hover:bg-surface-2">
                 <FileStack className="size-4 shrink-0 text-faint" />
                 <span className="min-w-0 flex-1">
                   <span className="ltr block truncate text-start font-mono text-[12.5px] font-medium">{x.id}</span>
-                  <span className="block truncate text-[12px] text-muted">{say(docsCount(x.docs.length))} · {setStanding(me, s, x, lang)}</span>
+                  <span className="block truncate text-[12px] text-muted">{say(count)} · {say(standing)}</span>
                 </span>
-                {todo && <span className={cx("shrink-0 text-[12.5px] font-medium", !next.length && awaitingOriginals(x) ? "text-muted" : "text-accent-text")}>{s.payment === "lc" && deciding && decideByWords(x) ? say(decideByWords(x)) : !deciding && next.length ? tx("Open", "افتحوا") : awaitingOriginals(x) ? (x.docs.some((id) => !!me.st.docs[id]?.ebl) ? tx("Waiting for the eBL", "بانتظار سند الشحن الإلكتروني") : tx("Waiting for the originals", "بانتظار الأصول")) : tx("Record your decision", "سجّلوا قراركم")}</span>}
+                {todo && <span className={cx("shrink-0 text-[12.5px] font-medium", waiting ? "text-muted" : "text-accent-text")}>{say(todo)}</span>}
               </Link>
             </li>
           );
@@ -692,8 +687,9 @@ export function GoodsAtBank({ s, me }: { s: Shipment; me: Me }) {
   const [other, setOther] = useState("");
   const [elsewhere, setElsewhere] = useState(false);
   const hold = s.bankHold;
-  // with an eBL, the bank releases the goods by endorsing it to the importer (its own card): nothing to do here till then
-  if (!hold || hold.bank !== me.org.id || (!hold.released && eblActive(me.st, s))) return null;
+  // whether it shows, and whether the release is offered: the rules core decides (bank-card.ts goodsCard)
+  const m = goodsCard(me.st, s, me.org.id, me.actor);
+  if (!m || !hold) return null;
   const can = canReleaseGoods(me.st, s, me.actor);
   // what the card says, from the rules core (bank-words.ts): the collection ended unpaid, the goods go where the seller
   // instructs, to the importer if it pays after all or to another party it names (URC 522 Art. 10)
@@ -706,7 +702,7 @@ export function GoodsAtBank({ s, me }: { s: Shipment; me: Me }) {
         action={hold.released ? <Badge tone="ok">{tx("Released", "أُفرج عنها")}</Badge> : undefined} />
       {hold.released ? (
         <p className="flex items-start gap-3 px-5 py-3.5 text-[13px] text-muted"><PackageCheck className="mt-0.5 size-4 shrink-0 text-faint" /><span className="min-w-0">{say(w.released!)} · {hold.released.ref && <><span className="ltr whitespace-nowrap font-mono">{hold.released.ref}</span> · </>}{fmtDate(hold.released.at, lang)}</span></p>
-      ) : !can || !saleBeforeRelease(s) && !ended || billNotHeld(me.st, s, me.org.id) ? (
+      ) : !m.form ? (
         w.body ? <p className="px-5 py-3.5 text-[13px] text-muted">{say(w.body)}</p> : null
       ) : (
         <div className="space-y-3 px-5 py-4 text-[13px]">
@@ -742,13 +738,11 @@ export function AmendmentAnswer({ s, me }: { s: Shipment; me: Me }) {
   const tx = useTx(), say = useSay();
   const [accept, setAccept] = useState<boolean | null>(null);
   const st = me.st;
-  const d = s.docs.map((id) => st.docs[id]).find((x) => x?.type === "LC" && x.amendment?.state === "pending" && canAnswerAmendment(st, s, me.actor, x.id));
-  if (!d) return null;
-  const bank = L(st.orgs[d.submittedBy]?.short ?? { en: "", ar: "" }), w = amendmentWords(st, d);
-  // what the amendment changes, against the credit in force (an amendment states its changes, MT707): an amendment the
-  // beneficiary rejected never changed it (UCP 600, Art. 10)
-  let was = d.supersedes ? st.docs[d.supersedes] : undefined;
-  while (was?.amendment && was.amendment.state !== "accepted") was = was.supersedes ? st.docs[was.supersedes] : undefined;
+  // the amendment, the credit in force it changes, and what it says: the rules core decides (bank-card.ts amendmentCard)
+  const m = amendmentCard(st, s, me.actor);
+  if (!m) return null;
+  const { doc: d, was, words: w } = m;
+  const bank = L(st.orgs[d.submittedBy]?.short ?? { en: "", ar: "" });
   const changed = was ? creditChanges(was, d, L, lang) : [];
   return (
     <Card id="amendment" className="mt-6 px-5 py-4">

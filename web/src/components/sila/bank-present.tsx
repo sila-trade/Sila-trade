@@ -2,12 +2,10 @@
 import Link from "next/link";
 import { useState } from "react";
 import { CircleCheck, CircleDashed, Send, TriangleAlert } from "lucide-react";
-import { callsOnFile, creditConfirmed, creditOf, eblWithPresentation, presentationDue } from "@/lib/sila/bank";
+import {   creditOf } from "@/lib/sila/bank";
 import { docAs } from "@/lib/sila/catalog";
 import { clock } from "@/lib/sila/env";
 import type { Me } from "@/lib/sila/me";
-import { canPresentNow, canSendSetOriginals } from "@/lib/sila/policy";
-import { eblReady } from "@/lib/sila/kyb";
 import { presentAsTheyAre } from "@/lib/sila/store";
 import type { Shipment } from "@/lib/sila/types";
 import { SignDrawer } from "../sign-drawer";
@@ -17,26 +15,24 @@ import { useSay, useTx } from "./bits";
 import { RulebookNote, useRulebookField } from "./rulebook";
 import { rulebookAccepted } from "@/lib/sila/parties";
 import { SendOriginalsForm } from "./bank-acts";
-import { callStatus, comingToBankWords, presentedSetOf, presentToBankWords } from "@/lib/sila/bank-words";
 import { bankSetHref } from "@/lib/sila/plan";
+import { comingCard, presentCard, type CardCall } from "@/lib/sila/bank-card";
 
 /**
  * Each document the credit (or the collection) calls for, in or still to come, with who sends it: what the bank is
  * presented with once the last is in.
  */
-function Calls({ s, me }: { s: Shipment; me: Me }) {
+function Calls({ s, calls }: { s: Shipment; calls: CardCall[] }) {
   const { L } = useT();
   const say = useSay();
-  // (each as it stands on the file, one reading for every list and count of them: bank.ts callsOnFile; where each
-  // stands, as the reader reads it: bank-words.ts callStatus)
-  const calls = callsOnFile(me.st, s);
+  // (each as it stands on the file, and where it stands as the reader reads it: the card's, bank-card.ts)
   return (
     <ul className="divide-y divide-line border-t border-line text-[12.5px]">
-      {calls.map((c) => (
+      {calls.map(({ call: c, status }) => (
         <li key={c.type} className="flex items-center gap-2.5 px-5 py-2">
           {c.in ? <CircleCheck className="size-4 shrink-0 text-ok" /> : <CircleDashed className="size-4 shrink-0 text-faint" />}
           <span className="min-w-0 flex-1 truncate">{L(docAs(s, c.doc, c.type))}</span>
-          <span className="shrink-0 text-muted">{say(callStatus(me.st, c, me.org.id))}</span>
+          <span className="shrink-0 text-muted">{say(status)}</span>
         </li>
       ))}
     </ul>
@@ -54,20 +50,15 @@ export function PresentToBank({ s, me, token, className }: { s: Shipment; me: Me
   const [signing, setSigning] = useState(false);
   const rulebookField = useRulebookField(me.org);
   const st = me.st;
-  if (me.org.id !== s.exporter || !(s.payment === "lc" ? creditConfirmed(st, s) : s.payment === "cad")) return null;
+  // whether it shows, what it holds and what it says: the rules core decides (bank-card.ts presentCard)
+  const m = presentCard(st, s, me.org.id, me.actor, new Date(clock()).toISOString());
+  if (!m) return null;
+  const { set, due, can, ebl, eblGoes, words: w } = m;
   const bank = s.bank ? L(st.orgs[s.bank]?.short ?? { en: "", ar: "" }) : "";
-  const set = presentedSetOf(st, s);
-  const due = s.bank ? presentationDue(st, s, new Date(clock()).toISOString()) : undefined;
   const ref = creditOf(st, s)?.ref;
-  const can = canPresentNow(st, s, me.actor);
-  // the eBL the seller holds goes with the documents, under the same signature, when the bank is its next holder
-  const ebl = eblWithPresentation(st, s, me.org.id);
-  const eblGoes = !!ebl && eblReady(st, me.org.id) && eblReady(st, ebl.to);
   const eblDoc = ebl ? st.docs[ebl.doc] : undefined;
   // the signature accepts Sila's eBL Rulebook for the company too, once a version (eBL Rulebook, 2.2)
   const termsLine = eblGoes && <RulebookNote org={me.org} className="mt-3 text-[12.5px] text-muted" />;
-  // what the card says, from the rules core (bank-words.ts)
-  const w = presentToBankWords(st, s, me.org.id, due, eblGoes);
   // presented: where the bank stands on them, and the set itself
   if (set && w.presented) {
     return (
@@ -75,11 +66,10 @@ export function PresentToBank({ s, me, token, className }: { s: Shipment; me: Me
         <CardHeader title={say(w.title)} sub={say(w.sub)}
           action={<Link href={bankSetHref(me, s, set.id, token)} className={cx(btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}>{tx("Open", "افتحوا")}</Link>} />
         {/* the originals follow the scans by courier: the bank examines or presents them once it has them */}
-        {canSendSetOriginals(st, s, me.actor, set) && <SendOriginalsForm s={s} me={me} set={set} />}
+        {m.sendOriginals && <SendOriginalsForm s={s} me={me} set={set} />}
       </Card>
     );
   }
-  if (w.presented) return null;
   return (
     <Card id="bank" className={className}>
       <CardHeader title={say(w.title)} sub={say(w.sub)} />
@@ -97,7 +87,7 @@ export function PresentToBank({ s, me, token, className }: { s: Shipment; me: Me
           {can && termsLine}
           {can && <button onClick={() => setSigning(true)} className={cx(btn.primary, termsLine ? "mt-3" : "")}><Send className="size-4 rtl:-scale-x-100" />{say(w.button)}</button>}
         </div>
-      ) : s.bank ? <Calls s={s} me={me} /> : null}
+      ) : m.calls ? <Calls s={s} calls={m.calls} /> : null}
       {due && (
         <SignDrawer open={signing} onClose={() => setSigning(false)} tone="company" signer={{ name: me.person.name, role: me.person.role, org: me.org.name, unnamed: me.person.unnamed }} act={{ name: "presentAsTheyAre", subject: s.id }}
           title={say(w.signTitle)}
@@ -122,14 +112,13 @@ export function PresentToBank({ s, me, token, className }: { s: Shipment; me: Me
  */
 export function ComingToBank({ s, me }: { s: Shipment; me: Me }) {
   const say = useSay();
-  const st = me.st;
-  if (me.org.id !== s.bank || !(s.payment === "lc" ? creditConfirmed(st, s) : s.payment === "cad")) return null;
-  if ((st.bankSets ?? []).some((x) => x.shipment === s.id && x.to === me.org.id)) return null;
-  const w = comingToBankWords(st, s);
+  // whether it shows and what it says: the rules core decides (bank-card.ts comingCard)
+  const m = comingCard(me.st, s, me.org.id);
+  if (!m) return null;
   return (
     <Card className="mt-6">
-      <CardHeader title={say(w.title)} sub={say(w.sub)} />
-      <Calls s={s} me={me} />
+      <CardHeader title={say(m.words.title)} sub={say(m.words.sub)} />
+      <Calls s={s} calls={m.calls} />
     </Card>
   );
 }

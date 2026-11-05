@@ -1,4 +1,5 @@
 "use client";
+import { importerBanksCard, sellerBankCard } from "@/lib/sila/bank-card";
 import { ShareLink } from "./share-link";
 import { requestChat, requestMessage } from "@/lib/sila/request-message";
 import Link from "next/link";
@@ -11,13 +12,12 @@ import { isOpen, partnersOf } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import { closeBankSpace, nameBank, nameSellerBank, recordBankRelease, recordGuarantee, returnGuarantee, shareWithBank } from "@/lib/sila/store";
 import { banksHere } from "@/lib/sila/banks";
-import { bankJoined, canNameBank } from "@/lib/sila/policy";
 import type { Shipment } from "@/lib/sila/types";
-import { bankAtWork, bankSpace, currentDocs, released } from "@/lib/sila/view";
+import {   currentDocs, released } from "@/lib/sila/view";
 import { useT } from "../i18n-provider";
 import { btn, Card, CardHeader, cx, field, label, Modal } from "../ui";
 import { useSay, useTx } from "./bits";
-import { bankReleaseWords, importerBankRow, importerBanksSub, nameBankWords, recordGuaranteeWords, returnGuaranteeWords, sellerBankWords } from "@/lib/sila/bank-words";
+import { bankReleaseWords,   nameBankWords, recordGuaranteeWords, returnGuaranteeWords } from "@/lib/sila/bank-words";
 import { clock } from "@/lib/sila/env";
 import { SignDrawer } from "../sign-drawer";
 import { HOME } from "@/lib/sila/home";
@@ -36,31 +36,20 @@ export function BankSpaceCard({ s, me }: { s: Shipment; me: Me }) {
   const tx = useTx(), say = useSay();
   const [sharing, setSharing] = useState<string | null>(null);
   const [naming, setNaming] = useState(false);
-  if (me.org.id !== s.importer || s.cancelled) return null;
   const st = me.st;
-  // the importer's own banks: the seller's bank has its link from the seller, never the importer's to manage
-  const banks = [...new Set(st.requests.filter((r) => r.shipment === s.id && r.from === s.importer && st.orgs[r.to]?.kind === "bank").map((r) => r.to))];
-  if (!banks.length && s.payment !== "lc" && s.payment !== "cad") return null;
-  // paid through the banks: the bank the credit or the collection goes through, named first
-  const unnamed = canNameBank(st, s, me.actor) && !s.bank;
-  // the bank's part on the file done (the documents released under the credit, the collection settled): its space shows
-  // as finished, nothing more to send it (the owner, 3 November)
-  const done = (bank: string) => bank === s.bank && !!s.bankSettled;
-  const allDone = banks.length > 0 && banks.every(done);
+  // whether it shows, each bank's row and what it offers: the rules core decides (bank-card.ts importerBanksCard)
+  const m = importerBanksCard(st, s, me.org.id, me.actor);
+  if (!m) return null;
+  const { unnamed, allDone } = m;
   return (
     <Card id="bank">
-      <CardHeader title={tx("Your bank", "بنككم")} count={banks.length || undefined}
-        sub={say(importerBanksSub(st, s, unnamed))}
+      <CardHeader title={tx("Your bank", "بنككم")} count={m.banks.length || undefined}
+        sub={say(m.sub)}
         action={unnamed ? <button onClick={() => setNaming(true)} className={cx(btn.primary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}><Landmark className="size-4" />{tx("Name your bank", "سمّوا بنككم")}</button>
           : allDone ? undefined : <button onClick={() => setSharing("")} className={cx(btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}><Plus className="size-4" />{tx("Send", "أرسلوا")}</button>} />
-      {banks.length > 0 && (
+      {m.banks.length > 0 && (
         <ul className="divide-y divide-line">
-          {banks.map((bank) => {
-            const space = bankSpace(st, s, bank);
-            const last = st.requests.filter((r) => r.shipment === s.id && r.to === bank).sort((a, b) => b.at.localeCompare(a.at))[0];
-            const owed = s.checklist.filter((i) => i.owner === bank && isOpen(i)), finished = done(bank);
-            // where its space stands and what went to it, from the rules core (bank-words.ts)
-            const row = importerBankRow(st, s, bank);
+          {m.banks.map(({ bank, row, last, sendMore, close, notOnSila }) => {
             return (
               <li key={bank} className="space-y-1 px-5 py-3 text-[12.5px]">
                 <div className="flex items-center justify-between gap-2">
@@ -71,13 +60,13 @@ export function BankSpaceCard({ s, me }: { s: Shipment; me: Me }) {
                   {say(row.what)}
                 </div>
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-                  {space && !finished && <button onClick={() => setSharing(bank)} className="font-medium text-accent-text">{tx("Send more", "أرسلوا المزيد")}</button>}
+                  {sendMore && <button onClick={() => setSharing(bank)} className="font-medium text-accent-text">{tx("Send more", "أرسلوا المزيد")}</button>}
                   {last && <Link href={`/request/?t=${last.token}`} className="inline-flex items-center gap-1 font-medium text-accent-text">{tx("See what the bank sees", "اعرضوا ما يراه البنك")}<ArrowUpRight className="size-3.5 rtl:-scale-x-100" /></Link>}
-                  {(space || owed.length > 0) && !finished && !bankAtWork(me.st, s, bank) && <button onClick={() => closeBankSpace(me.actor, s.id, bank)} className="font-medium text-muted hover:text-fg">{tx("Close the space", "أغلقوا المساحة")}</button>}
+                  {close && <button onClick={() => closeBankSpace(me.actor, s.id, bank)} className="font-medium text-muted hover:text-fg">{tx("Close the space", "أغلقوا المساحة")}</button>}
                 </div>
                 {/* the bank's link, sent however the bank already talks (one that hasn't joined the file hears of it only so) */}
-                {space && last && !finished && !bankJoined(st, s, bank) && <div className="text-muted">{tx("It isn't on Sila and Sila doesn't e-mail it, so send it the link below. It works on the file from there.", "غير مسجّل في صلة ولا ترسل إليه صلة بريداً، فأرسلوا إليه الرابط أدناه، ويعمل على الملف منه.")}</div>}
-                {space && last && !finished && (() => {
+                {notOnSila && <div className="text-muted">{tx("It isn't on Sila and Sila doesn't e-mail it, so send it the link below. It works on the file from there.", "غير مسجّل في صلة ولا ترسل إليه صلة بريداً، فأرسلوا إليه الرابط أدناه، ويعمل على الملف منه.")}</div>}
+                {sendMore && last && (() => {
                   const url = `${location.origin}/request/?t=${last.token}`, m = requestMessage(st, s, last, url);
                   return <ShareLink url={url} chat={requestChat(st, s, last, url)} title={m.subject} className="pt-1.5" />;
                 })()}
@@ -352,10 +341,11 @@ export function SellerBankLine({ s, me }: { s: Shipment; me: Me }) {
   const [open, setOpen] = useState(false);
   const [pick, setPick] = useState(credit?.id ?? (said ? "__new" : ""));
   const [other, setOther] = useState({ name: credit ? "" : said ?? "", country: "", email: "" });
-  if (me.org.id !== s.exporter || (s.payment !== "lc" && s.payment !== "cad")) return null;
-  const named = s.sellerBank ? me.st.orgs[s.sellerBank] : undefined, sb = sellerBankWords(me.st, s);
+  // whether it shows, the bank named and its link: the rules core decides (bank-card.ts sellerBankCard)
+  const m = sellerBankCard(me.st, s, me.org.id);
+  if (!m) return null;
   // its link to the file, from the seller: a bank that hasn't joined the file hears of it only so
-  const link = named && !bankJoined(me.st, s, named.id) ? me.st.requests.find((r) => r.shipment === s.id && r.to === named.id && r.from === s.exporter && r.state === "open") : undefined;
+  const { named, link, words: sb } = m;
   if (named) return (
     <div className="space-y-1.5 text-[12.5px] text-muted">
       <p>{say(sb.through)}</p>
