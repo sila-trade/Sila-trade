@@ -72,8 +72,8 @@ describe("packs 17 to 19 through Sila's rules", () => {
     const id = open(f, { mode: "sea", post: "shuwaikh", payment: "advance", billKind: "paper" });
     COMMANDS.answerOrder(st, sup, id, true);
     send(id, sup, "PROFORMA", { number: "NTS-PI-26-0218", date: f.dates.pi, currency: f.currency, incoterm: "CFR", total: f.total, lines: lines(f), payBank: P.SUPPLIER.bank.name, payBic: P.SUPPLIER.bank.bic, payAccount: P.SUPPLIER.bank.account });
-    COMMANDS.markPaid(st, imp, id, NOW);
-    COMMANDS.confirmPayment(st, sup, id, NOW);
+    COMMANDS.markPaid(st, imp, id);
+    COMMANDS.confirmPayment(st, sup, id);
     expect(file(id).advanceReceived).toBeTruthy();
     send(id, sup, "INV", { number: f.invoiceNo, date: f.dates.inv, currency: f.currency, incoterm: "CFR", total: f.total, marks: f.marks, lines: lines(f) });
     log(`18 asked: ${file(id).checklist.map((i) => `${i.type}(${i.owner})`).join(", ")}`);

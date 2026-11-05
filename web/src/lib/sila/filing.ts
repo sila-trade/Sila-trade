@@ -265,7 +265,7 @@ export function filingLeftOut(st: State, s: Shipment): { label: Bi; state: Shipm
   });
 }
 /** Checks that are the parties' and their banks' business, not customs': Sila's comparison with the credit. */
-export const BANK_CHECKS = ["credit", "transfer", "account"];
+export const BANK_CHECKS = ["credit", "transfer"];
 /** The checks a customs post or an agency sees on a file. */
 export const govChecks = (s: Shipment) => s.checks.filter((c) => !BANK_CHECKS.includes(c.key));
 

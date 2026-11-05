@@ -116,16 +116,16 @@ describe("advance payment, in the order practice runs it", () => {
     expect(planOf("gulf", id).title).toMatch(/to confirm your payment arrived$/);
   });
 
-  it("only the seller confirms the payment, once, on a day from the file's opening to today; then it is asked for all it owes", () => {
+  it("only the seller confirms the payment, once, recorded on the day it says so; then it is asked for all it owes", () => {
     const id = open();
     send(id, "PROFORMA"); send(id, "GTEC");
     send(id, "SETTLE", imp, { number: "MT103-1" });
     expect(() => COMMANDS.confirmPayment(st, imp, id)).toThrow(expect.objectContaining({ code: "not_now" }));
-    expect(() => COMMANDS.confirmPayment(st, seller, id, new Date(now + 2 * DAY).toISOString())).toThrow(expect.objectContaining({ code: "bad_day" }));
     now += 3 * DAY;
-    COMMANDS.confirmPayment(st, seller, id, new Date(now - DAY).toISOString());
+    COMMANDS.confirmPayment(st, seller, id);
     const s = file(id);
-    expect(s.advanceReceived?.on.slice(0, 10)).toBe(new Date(now - DAY).toISOString().slice(0, 10));
+    // (no day of its own: when the money arrived is between the seller and its bank; the owner, 6 November)
+    expect(s.advanceReceived?.on).toBe(new Date(now).toISOString());
     expect(advancePending(s)).toBe(false);
     expect(canConfirmPayment(st, s, seller)).toBe(false);
     expect(() => COMMANDS.confirmPayment(st, seller, id)).toThrow(expect.objectContaining({ code: "not_now" }));
@@ -198,21 +198,13 @@ describe("the buyer says it has paid, with no document", () => {
     expect(canMarkPaid(st, file(id), seller)).toBe(false);
     expect(canMarkPaid(st, file(id), { org: "mirqab", person: "p-khalid" })).toBe(false);
     now += 2 * DAY;
-    COMMANDS.markPaid(st, imp, id, new Date(now - DAY).toISOString());
-    expect(file(id).advanceSent?.on.slice(0, 10)).toBe(new Date(now - DAY).toISOString().slice(0, 10));
+    COMMANDS.markPaid(st, imp, id);
+    expect(file(id).advanceSent?.on).toBe(new Date(now).toISOString());
     expect(canMarkPaid(st, file(id), imp)).toBe(false);
     expect(() => COMMANDS.markPaid(st, imp, id)).toThrow(expect.objectContaining({ code: "not_now" }));
     // its own word, and nothing else: the day, the moment and the person, no figure (the owner, 1 November)
     expect(Object.keys(file(id).advanceSent!).sort()).toEqual(["at", "by", "on"]);
     expect(file(id).events.some((e) => /says it paid .* on .*, through its bank/.test(e.action.en))).toBe(true);
-  });
-
-  it("the day is the buyer's, between the file opening and today", () => {
-    const id = open();
-    COMMANDS.answerOrder(st, seller, id, true);
-    send(id, "PROFORMA");
-    expect(() => COMMANDS.markPaid(st, imp, id, new Date(now + DAY).toISOString())).toThrow(expect.objectContaining({ code: "bad_day" }));
-    expect(() => COMMANDS.markPaid(st, imp, id, new Date(now - 40 * DAY).toISOString())).toThrow(expect.objectContaining({ code: "bad_day" }));
   });
 
   it("the transfer confirmation already in says it: there is nothing left to say", () => {

@@ -898,9 +898,9 @@ function offeredTries(s: Shipment): [string, string, (c: State, a: { org: string
       if (rules.canReturn(st, a, s, it)) add(`"Send back" (${it.label.en})`, (c, x) => ACTS.returnItem(c, x, id, it.key, { en: "Offered test", ar: "اختبار" }));
       if (it.addedBy === "asked" && it.asker === org && !it.doc && isOpen(it)) add(`"Withdraw" (${it.label.en})`, (c, x) => ACTS.withdrawAsk(c, x, id, it.key));
     }
-    if (rules.canConfirmPayment(st, s, a)) add('"Confirm the payment arrived"', (c, x) => ACTS.confirmPayment(c, x, id, ""));
+    if (rules.canConfirmPayment(st, s, a)) add('"Confirm the payment arrived"', (c, x) => ACTS.confirmPayment(c, x, id));
     // the buyer's own word that it has paid, with no document (advance-payment.tsx, the importer's side)
-    if (rules.canMarkPaid(st, s, a)) add('"I have paid"', (c, x) => ACTS.markPaid(c, x, id, ""));
+    if (rules.canMarkPaid(st, s, a)) add('"I have paid"', (c, x) => ACTS.markPaid(c, x, id));
     // once filed, the importer or its broker marks the goods released by customs
     if (rules.canRecordRelease(st, a, s)) add('"Mark as released"', (c, x) => ACTS.recordRelease(c, x, id));
     // a document it asked for, in: it opens it from its step or its "Requested by you" row
@@ -1491,7 +1491,7 @@ function sendTold(): boolean {
     // (paid in advance without a document: the buyer pays at its bank and says so here, its transfer confirmation
     // never sent; the seller confirms what reached its account all the same)
     if (pace === "says-paid" && !turned && it.type === "SETTLE" && it.rule === "P-SETTLE" && rules.canMarkPaid(st, file(), actor(org))) {
-      turned = true; doing(org, "says it has paid, without its bank's transfer confirmation", () => COMMANDS.markPaid(st, actor(org), id, iso(now))); return true;
+      turned = true; doing(org, "says it has paid, without its bank's transfer confirmation", () => COMMANDS.markPaid(st, actor(org), id)); return true;
     }
     // (the broker that prepares early has the file before the seller's documents are all in: the seller sends them once
     // a broker has it, its invoice too, which may stand for the packing list, Customs Instruction 43/2024)
@@ -2423,7 +2423,7 @@ function moveOnce(): boolean {
     // a change to the order it accepted, put to it by the importer's side: it reads the change and accepts it
     if (p?.tone === "do" && p.primary?.kind === "link" && p.primary.href === "#order-change" && org === file().exporter) { doing(org, "reads the change to the order and accepts it", () => COMMANDS.answerOrderChange(st, actor(org), id, true)); return true; }
     // paid in advance: the seller confirms the importer's payment reached its account
-    if (p?.tone === "do" && p.primary?.kind === "link" && p.primary.href === "#payment") { doing(org, "confirms the payment reached it", () => COMMANDS.confirmPayment(st, actor(org), id, iso(now))); return true; }
+    if (p?.tone === "do" && p.primary?.kind === "link" && p.primary.href === "#payment") { doing(org, "confirms the payment reached it", () => COMMANDS.confirmPayment(st, actor(org), id)); return true; }
     // filed: customs releases the goods in its system, and the broker marks it (the importer, where it has no broker)
     if (p?.primary?.kind === "released" && (org === file().broker || !file().broker)) { doing(org, "marks the goods released by customs", () => COMMANDS.recordRelease(st, actor(org), id)); return true; }
     // the arrival date the transport document didn't give: the importer adds it from the carrier's notice

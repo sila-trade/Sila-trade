@@ -538,7 +538,7 @@ function releasedTo(st: State, org: string): State {
       }),
       // (a sender Sila couldn't verify says nothing of what its documents say: the check stays, on the ones seen)
       // (the seller's verified account is between the sale's two parties: never the broker's, a bank's or the government's)
-      checks: s.checks.flatMap((c) => (c.key === "account" && org !== s.exporter ? [] : c.docs.every(ok) ? [c] : c.key === "issuer" ? [{ ...c, docs: c.docs.filter(ok) }] : [])),
+      checks: s.checks.flatMap((c) => (c.docs.every(ok) ? [c] : c.key === "issuer" ? [{ ...c, docs: c.docs.filter(ok) }] : [])),
       lines: (ownLines?.length ? ownLines : s.opened && invoice && hide.has(invoice) ? s.opened : s.lines).map((l) => (only ? { ...l, unitPrice: 0, value: 0 } : l)),
       // named from the lines the file opened with where the invoice isn't seen
       goods: ownLines?.length ? openedName(ownLines) ?? s.goods : s.opened && invoice && hide.has(invoice) ? openedName(s.opened) ?? s.goods : s.goods,

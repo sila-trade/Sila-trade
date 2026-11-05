@@ -6,7 +6,6 @@ import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { Entered } from "@core/actions";
 import type { State } from "@core/types";
-import { viewFor } from "@core/view";
 import { ONLY, toolFor } from "../src/reader/fields";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
@@ -112,32 +111,13 @@ describe("a credit's documents (P4.2)", () => {
   });
 });
 
-describe("the seller's verified bank account (P1.1)", () => {
-  const verify = (iban: string) => {
+describe("the seller's bank account is not Sila's to check (the owner, 6 November)", () => {
+  it("an invoice naming another account than the one the seller verified makes no check: the importer and its bank judge it", () => {
     const o = st.orgs.ningbo;
     o.kyb = { checks: { registry: { state: "ok", source: { en: "", ar: "" } }, signatory: { state: "ok", source: { en: "", ar: "" } }, bank: { state: "ok", source: { en: "", ar: "" } } },
-      alerts: [], given: { at: AT, iban, bank: "Bank of Ningbo" } } as never;
-  };
-
-  it("on open account, the invoice's account against the one the seller verified: a warning to the two parties, seen by no one else", () => {
-    verify("CN12 3456 7890");
+      alerts: [], given: { at: AT, iban: "CN12 3456 7890", bank: "Bank of Ningbo" } } as never;
     const id = open();
     send(id, "INV", { number: "INV-1", currency: "USD", incoterm: "CFR Shuwaikh", payBank: "Bank of Ningbo", payBic: "BKNBCN2N", payAccount: "CN99 9999 9999", lines: [handle as never] } as Entered);
-    const c = file(id).checks.find((x) => x.key === "account");
-    expect(c?.state).toBe("warn");
-    expect(c?.detail.en).toBe("The commercial invoice names account CN99 9999 9999; Ningbo Everbright Lighting verified account CN12 3456 7890 on Sila");
-    expect(viewFor(st, "gulf").shipments.find((s) => s.id === id)?.checks.some((x) => x.key === "account")).toBe(true);
-    expect(viewFor(st, "mirqab").shipments.find((s) => s.id === id)?.checks.some((x) => x.key === "account")).toBe(false);
-  });
-
-  it("passes on the account verified, and isn't made where the seller has none verified", () => {
-    verify("CN12 3456 7890");
-    const id = open();
-    send(id, "INV", { number: "INV-1", currency: "USD", incoterm: "CFR Shuwaikh", payBank: "Bank of Ningbo", payBic: "BKNBCN2N", payAccount: "cn12-3456-7890", lines: [handle as never] } as Entered);
-    expect(file(id).checks.find((x) => x.key === "account")?.state).toBe("pass");
-    delete st.orgs.ningbo.kyb;
-    const other = open();
-    send(other, "INV", { number: "INV-2", currency: "USD", incoterm: "CFR Shuwaikh", payBank: "Bank of Ningbo", payBic: "BKNBCN2N", payAccount: "CN99 9999 9999", lines: [handle as never] } as Entered);
-    expect(file(other).checks.some((x) => x.key === "account")).toBe(false);
+    expect(file(id).checks.some((x) => x.key === "account")).toBe(false);
   });
 });

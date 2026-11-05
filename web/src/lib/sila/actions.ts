@@ -4369,19 +4369,19 @@ export function answerWaiver(st: State, a: Actor, shipId: string, setId: string,
 }
 
 /**
- * Paid in advance, the importer says it has paid, on the day it says (today unless it says otherwise; not before the
- * file opened). It pays at its bank, outside Sila: its bank's transfer confirmation (MT103) is worth having and Sila
- * goes on asking for it, but the sale never waits on a document for money already sent (the owner, 1 November). Its
- * word is recorded as its own, with no figure, and the seller confirms what reached its account as it always did.
+ * Paid in advance, the importer says it has paid, recorded on the day it says so (no day of its own: when the money left
+ * is its bank's MT103's to state, not Sila's to ask; the owner, 6 November). It pays at its bank, outside Sila: its bank's
+ * transfer confirmation (MT103) is worth having and Sila goes on asking for it, but the sale never waits on a document for
+ * money already sent (the owner, 1 November). Its word is recorded as its own, with no figure, and the seller confirms
+ * what reached its account as it always did.
  */
-export function markPaid(st: State, a: Actor, shipId: string, on = "") {
+export function markPaid(st: State, a: Actor, shipId: string) {
   const s = ship(st, shipId);
   need(canMarkPaid(st, s, a), "not_now",
     "Only the buyer says it has paid, once, while the seller still waits for it and its transfer confirmation is not in",
     "لا يذكر أنه دفع إلا المشتري، مرة واحدة، ما دام البائع بانتظار الدفعة ولم يصل تأكيد التحويل");
   const t = now();
-  need(!on || (!Number.isNaN(Date.parse(on)) && kwDay(on) <= kwDay(t) && kwDay(on) >= kwDay(s.createdAt)), "bad_day", `Give the day you paid: from ${fmtDate(s.createdAt, "en")} to today`, `أدخلوا يوم السداد: من ${fmtDate(s.createdAt, "ar")} إلى اليوم`);
-  const day = on ? new Date(on).toISOString() : t;
+  const day = t;
   s.advanceSent = { on: day, at: t, by: a.person };
   const seller = orgName(st, s.exporter), imp = orgName(st, s.importer);
   const what = b("what its proforma invoice asks", "ما تطلبه فاتورتها المبدئية");
@@ -4392,20 +4392,19 @@ export function markPaid(st: State, a: Actor, shipId: string, on = "") {
 }
 
 /**
- * Paid in advance, the seller confirms the importer's payment reached its account, on the day it says (today unless it
- * says otherwise; not before the file opened). An MT103 shows the transfer was sent, the money in its account is what it
+ * Paid in advance, the seller confirms the importer's payment reached its account, recorded on the day it says so (the
+ * owner, 6 November: when it arrived is between the seller and its bank). An MT103 shows the transfer was sent, the money in its account is what it
  * ships on: from now it is asked for all it owes, and the importer's forwarder for its transport document. The proforma
  * and the transfer confirmation, where they never came in through Sila, are no longer asked for: the money arrived.
  *
  * That is all Sila asks of the money: no figure (the owner, 1 November), and no word on whether more is still owed
  * (5 November). A sale paid in part is the parties' own business: the seller passes its title when it is satisfied.
  */
-export function confirmPayment(st: State, a: Actor, shipId: string, on = "") {
+export function confirmPayment(st: State, a: Actor, shipId: string) {
   const s = ship(st, shipId);
   need(canConfirmPayment(st, s, a), "not_now", "Only the seller confirms the payment reached it, once, while the file waits for it", "لا يؤكّد وصول الدفعة إلا البائع، مرة واحدة، ما دام الملف بانتظارها");
   const t = now();
-  need(!on || (!Number.isNaN(Date.parse(on)) && kwDay(on) <= kwDay(t) && kwDay(on) >= kwDay(s.createdAt)), "bad_day", `Give the day the money reached your account: from ${fmtDate(s.createdAt, "en")} to today`, `أدخلوا يوم وصول المبلغ إلى حسابكم: من ${fmtDate(s.createdAt, "ar")} إلى اليوم`);
-  const day = on ? new Date(on).toISOString() : t;
+  const day = t;
   s.advanceReceived = { on: day, at: t, by: a.person };
   const seller = orgName(st, s.exporter), imp = orgName(st, s.importer), sila = b("Sila", "صلة");
   const settle = s.checklist.find((i) => i.type === "SETTLE" && i.rule === "P-SETTLE");

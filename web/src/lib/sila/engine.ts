@@ -9,7 +9,7 @@ import { dayStart, fmtDate, kwDay, kwDays } from "../format";
 import { authorityOf, BODY, BODY_BY_KGAC, type BodyId, bodyName, type Cite, cite, citeText, goodsOfNumber, isFoodBy, numbersOf } from "./law";
 import { agenciesNamed, type FileFacts, fileMeets, linesMeeting, meets, readsLines } from "./regulation/trigger";
 import { REQUIREMENTS, type Requirement } from "./regulation/requirements";
-import { eblReady, verifiedAccounts } from "./kyb";
+import { eblReady } from "./kyb";
 import { PERIODS } from "./periods";
 import { VET_POSTS } from "./desk";
 import { LIVE_ANIMALS } from "./regulation/lists";
@@ -1318,33 +1318,8 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
     };
     if (s.payment === "advance" && deposit) check("transfer", deposit, b("Transfer went to the proforma's account", "التحويل ذهب إلى حساب الفاتورة المبدئية"));
   }
-  // 5g. the seller's account, wherever money moves on it (the proforma's paid in advance or under a credit, the invoice's on
-  //     open account, the importer's transfers), against the one the seller verified on Sila with its bank's letter
-  //     (TRADE-FLOWS P1.1: the account checked as the seller's): another account is the mark of a payment diverted by a
-  //     forged e-mail. A flag for the two parties, never a hold; none where the seller has no verified account
-  {
-    // the account the seller named for this file, else any it had verified (several accounts: the owner, 3 November)
-    const verified = verifiedAccounts(st.orgs[s.exporter]);
-    const acct = (x?: string) => (x ?? "").replace(/[\s-]/g, "").toUpperCase();
-    const named0 = s.sellerAccount && verified.find((x) => acct(x.iban) === acct(s.sellerAccount));
-    const accepted = named0 ? [named0] : verified;
-    const mine = accepted.length ? accepted.map((x) => x.iban.trim()).join(", ") : undefined;
-    const pf = docOf(st, s, "PROFORMA"), inv = oneDocOf(st, s, "INV");
-    const sent = s.checklist.filter((i) => i.type === "SETTLE" && !i.question && !!i.doc).map((i) => st.docs[i.doc!]).filter((d): d is Doc => !!d);
-    const named = [...(s.payment === "advance" || s.payment === "lc" ? [pf] : []), ...(s.payment === "open" ? [inv] : []), ...(s.payment === "advance" ? sent : [])]
-      .filter((d): d is Doc => !!d && !!acct(d.payAccount));
-    if (mine && named.length) {
-      const off = named.filter((d) => !accepted.some((x) => acct(d.payAccount) === acct(x.iban)));
-      const seller = st.orgs[s.exporter]?.short ?? b("the seller", "البائع");
-      // (the bank's letter for the account it is checked against goes with it: the original, not Sila's copy of the number)
-      const letters = accepted.map((x) => x.letter).filter((x): x is string => !!x);
-      checks.push({ key: "account", label: b("Seller's verified bank account", "حساب البائع المصرفي الموثّق"), state: off.length ? "warn" : "pass", docs: [...named.map((d) => d.id), ...letters],
-        detail: off.length
-          ? b(`${off.map((d) => `the ${lowerFirst(docOn(s, d.type).en)} names account ${d.payAccount!.trim()}`).join("; ").replace(/^t/, "T")}; ${seller.en} ${named0 ? `named account ${mine} for this file` : `verified ${accepted.length > 1 ? "accounts" : "account"} ${mine} on Sila`}`,
-            `${off.map((d) => `يذكر ${docOn(s, d.type).ar} الحساب ${d.payAccount!.trim()}`).join("؛ ")}، ووثّق المورد ${seller.ar} الحساب ${mine} في صلة`)
-          : b(`Account ${mine}, as ${seller.en} verified it on Sila`, `الحساب ${mine} كما وثّقه المورد ${seller.ar} في صلة`) });
-    }
-  }
+  // (whether a payment goes to the seller's own account is the importer's and its bank's to check, never Sila's: the
+  // owner, 6 November. The seller's verified accounts stay on its company and on its collection instruction)
   // 5e. the Ministry of Health releases on an invoice naming the products' maker (the finished product's manufacturer,
   //     the marketing authorisation holder or the batch release site), and each product's batch and manufacturing and
   //     expiry dates (MOH Resolution 340/2025 Art. 3(1))

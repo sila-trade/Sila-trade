@@ -66,16 +66,16 @@ export function financingWords(st: Pick<State, "orgs">, s: Shipment) {
   };
 }
 
-/** Payment in advance (advance-payment.tsx): the buyer gives the day it paid, and the seller confirms the money arrived. */
+/** Payment in advance (advance-payment.tsx): the buyer says it has paid, and the seller confirms the money arrived. */
 export function advanceWords(st: Pick<State, "orgs" | "docs">, s: Shipment) {
   const seller = short(st, s.exporter, b("the supplier", "المورد")), imp = short(st, s.importer, b("the importer", "المستورد"));
   const sent = s.checklist.find((i) => i.type === "SETTLE" && i.rule === "P-SETTLE" && !!i.doc), d = sent ? st.docs[sent.doc!] : undefined;
   const after = b("Confirm once the money is in your account: you are then asked for your shipping documents.", "أكّدوا بعد وصول المبلغ إلى حسابكم، ثم تُطلب منكم مستندات الشحن.");
   return {
-    giveDay: b(`Give the day you paid. ${seller.en} confirms here once the money is in its account.`, `اذكروا تاريخ السداد. ويؤكّد المورد ${seller.ar} ذلك هنا بعد وصول المبلغ إلى حسابه.`),
-    confirmed: s.advanceReceived ? b(`You confirmed ${owns(imp.en)} payment arrived on ${fmtDate(s.advanceReceived.on, "en")}.`, `أكّدتم وصول دفعة ${imp.ar} في ${fmtDate(s.advanceReceived.on, "ar")}.`) : undefined,
+    paid: b(`Once you have paid, say so here. ${seller.en} confirms once the money is in its account.`, `بعد السداد، اذكروا ذلك هنا. ويؤكّد المورد ${seller.ar} ذلك بعد وصول المبلغ إلى حسابه.`),
+    confirmed: s.advanceReceived ? b(`You confirmed ${owns(imp.en)} payment arrived, on ${fmtDate(s.advanceReceived.on, "en")}.`, `أكّدتم وصول دفعة ${imp.ar} في ${fmtDate(s.advanceReceived.on, "ar")}.`) : undefined,
     title: b(`${owns(imp.en)} payment`, `دفعة ${imp.ar}`),
     where: d ? b(`${imp.en} sent its bank's transfer confirmation${d.number ? ` ${d.number}` : ""} on ${fmtDate(d.at, "en")}. ${after.en}`, `أرسل المستورد ${imp.ar} تأكيد التحويل من بنكه${d.number ? ` ${d.number}` : ""} في ${fmtDate(d.at, "ar")}. ${after.ar}`)
-      : s.advanceSent ? b(`${imp.en} says it paid on ${fmtDate(s.advanceSent.on, "en")}. ${after.en}`, `يذكر المستورد ${imp.ar} أنه دفع في ${fmtDate(s.advanceSent.on, "ar")}. ${after.ar}`) : after,
+      : s.advanceSent ? b(`${imp.en} said on ${fmtDate(s.advanceSent.on, "en")} that it has paid. ${after.en}`, `ذكر المستورد ${imp.ar} في ${fmtDate(s.advanceSent.on, "ar")} أنه دفع. ${after.ar}`) : after,
   };
 }

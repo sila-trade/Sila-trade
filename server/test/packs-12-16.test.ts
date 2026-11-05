@@ -74,9 +74,9 @@ describe("packs 12 to 16 through Sila's rules", () => {
     const id = open(f, { mode: "sea", post: "shuwaikh", payment: "advance", billKind: "paper" });
     COMMANDS.answerOrder(st, sup, id, true);
     proforma(id, f, "PI-FWZ-26-0441");
-    COMMANDS.markPaid(st, imp, id, NOW);
+    COMMANDS.markPaid(st, imp, id);
     expect(file(id).advanceSent).toBeTruthy();
-    COMMANDS.confirmPayment(st, sup, id, NOW);
+    COMMANDS.confirmPayment(st, sup, id);
     expect(file(id).advanceReceived).toBeTruthy();
     invoice(id, f, ["batch"]);
     log(`13 asked: ${file(id).checklist.map((i) => `${i.type}(${i.owner})`).join(", ")}`);
@@ -162,7 +162,7 @@ describe("packs 12 to 16 through Sila's rules", () => {
     send(id, imp, "SETTLE", { number: "STB-OUT-26-57466", date: f.transfer.date, currency: "USD", total: f.total, payAccount: P.SUPPLIER.bank.account }, "mt-v2");
     const v2 = check(id, "transfer"); log(`16 v2 ${v2}`);
     expect(v2[0] ?? "pass").toMatch(/^pass/);
-    COMMANDS.confirmPayment(st, sup, id, NOW);
+    COMMANDS.confirmPayment(st, sup, id);
     invoice(id, f);
     log(`16 asked: ${file(id).checklist.map((i) => `${i.type}(${i.owner})`).join(", ")}`);
     send(id, sup, "BL", { number: f.bl, date: f.dates.bl, vessel: f.vessel, voyage: f.voyage, container: f.container, packages: f.packages, grossKg: f.gross, pol: "Mersin", polCode: "TRMER", pod: "Shuwaikh Port", podCode: "KWSWK", consignee: "gulf" }, "BL", { etd: f.dates.bl, eta: f.dates.eta });
