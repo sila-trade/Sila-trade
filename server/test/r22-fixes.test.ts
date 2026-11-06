@@ -9,6 +9,7 @@ import { placeOf, placesIn, searchPlaces } from "@core/places";
 import { whereNow } from "@core/desk-card";
 import { linkHeadWords } from "@core/link-words";
 import { eblOrderHint } from "@core/parties";
+import { titleStepWords } from "@core/bank-words";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
 // Fixes from the by-hand eBL runs of 6 November (docs/build/RUN-PLAN.md, R22), each held here.
@@ -97,5 +98,15 @@ describe("the eBL issue form says how title passes on this file, along its banks
     expect(eblOrderHint({ ...k, sellerBank: "boc" }, "nbk").en).toMatch(/between the banks/);
     // a direct collection goes to the collecting bank, on acceptance under D/A
     expect(eblOrderHint({ payment: "cad", collection: "da", bank: "nbk" }, "gulf").en).toBe("Title passes by endorsement in Sila: the shipper to the collecting bank with the documents for collection, which endorses it to the buyer on acceptance of the draft.");
+  });
+});
+
+describe("the eBL's holder not verified sees why it can't pass it on (R22e)", () => {
+  it("its own verification is named before the next holder's", () => {
+    const doc = { id: "d1", type: "EBL", number: "EBL-1", ebl: { form: "straight", holder: "ningbo", steps: [] } } as never;
+    st.orgs.ningbo = { ...st.orgs.ningbo, verified: "unverified" } as typeof st.orgs.ningbo;
+    expect(titleStepWords(st, doc, { kind: "transfer", to: "gulf" }, "ningbo").notVerified?.en).toBe("Your company isn't verified on Sila yet: you pass the eBL on once it is.");
+    st.orgs.ningbo = { ...st.orgs.ningbo, verified: "verified" } as typeof st.orgs.ningbo;
+    expect(titleStepWords(st, doc, { kind: "transfer", to: "gulf" }, "ningbo").notVerified).toBeUndefined();
   });
 });

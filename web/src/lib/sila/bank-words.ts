@@ -749,7 +749,7 @@ export function titlePassWords(st: Pick<State, "orgs"> & Partial<Pick<State, "ba
 
 /** One step on an eBL's title, in the words of its form (parties.ts byHand): returned, transferred (a straight eBL),
  * handed over (to the party a bill to order names), or endorsed. Its button, its heading and what is signed. */
-export function titleStepWords(st: Pick<State, "orgs">, doc: Doc, x: { kind: string; to: string }) {
+export function titleStepWords(st: Pick<State, "orgs">, doc: Doc, x: { kind: string; to: string }, holder?: string) {
   const e = doc.ebl, n = (st.orgs[x.to]?.short) || b(x.to, x.to);
   const how = x.kind === "return" ? "return" : e?.form === "straight" ? "transfer" : e && byHand(e, doc.consignee) ? "hand" : "endorse";
   const W = {
@@ -761,7 +761,9 @@ export function titleStepWords(st: Pick<State, "orgs">, doc: Doc, x: { kind: str
   return {
     button: W[0], heading: W[1], signTitle: W[2],
     // an eBL passes only between companies Sila has verified
-    notVerified: eblReady(st, x.to) ? undefined : b(`${n.en} isn't verified on Sila yet: an eBL passes only between verified companies.`, `${n.ar} غير موثّق في صلة بعد: لا ينتقل سند الشحن إلا بين شركات موثّقة.`),
+    // (the holder's own first: its button greyed says why, R22e)
+    notVerified: holder && !eblReady(st, holder) ? b("Your company isn't verified on Sila yet: you pass the eBL on once it is.", "شركتكم غير موثّقة في صلة بعد: تنقلون سند الشحن الإلكتروني بعد توثيقها.")
+      : eblReady(st, x.to) ? undefined : b(`${n.en} isn't verified on Sila yet: an eBL passes only between verified companies.`, `${n.ar} غير موثّق في صلة بعد: لا ينتقل سند الشحن إلا بين شركات موثّقة.`),
   };
 }
 

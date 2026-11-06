@@ -130,7 +130,8 @@ function Editor({ s, st, org, person }: { s: Shipment; st: State; org: string; p
   useEffect(() => { if (!edited.current) setF(bl); }, [bl]);
   // the eBL suggested but not open to this bill yet (its issuer or first holder not verified): a sea waybill, as goods
   // on open account usually travel; under a collection or a credit, on paper unless every bank named can hold an eBL
-  const holder = bl.toOrder ? bl.shipper : bl.consignee;
+  // (issued to its shipper, a straight eBL too, which hands it to the consignee it names)
+  const holder = bl.shipper;
   // (a bill made out to its consignee is a straight eBL: named so, and passed on by hand-over, never by endorsement)
   const kindOf = (k: BlKind) => k !== "ebl" || bl.toOrder ? kinds[k] : {
     name: tx("Straight eBL", "سند شحن إلكتروني اسمي"),

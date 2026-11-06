@@ -79,7 +79,8 @@ export function TitlePass({ s, doc, me }: { s: Shipment; doc: Doc; me: Me }) {
             {say(titleStepWords(me.st, doc, x).button)}
           </button>
           <p className="mt-1 text-[12px] text-muted">{L(x.why)} <Cites cs={x.cite} /></p>
-          {!ready(x.to) && <p className="text-[12px] text-warn">{say(titleStepWords(me.st, doc, x).notVerified)}</p>}
+          {/* (a button greyed says why: the holder's own verification first, then the next holder's) */}
+          {(!ready(x.to) || !ready(me.org.id)) && <p className="text-[12px] text-warn">{say(titleStepWords(me.st, doc, x, me.org.id).notVerified)}</p>}
         </div>
       )) : (
         <div className="space-y-2 rounded-xl border border-line px-3 py-3">

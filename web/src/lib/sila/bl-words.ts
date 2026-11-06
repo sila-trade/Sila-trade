@@ -30,7 +30,8 @@ export function blStartWords(st: Pick<State, "orgs">, s: Shipment): Bi {
 /** The issuer's screen for the bill once its form is started: where the draft stands, and its acts. */
 export function blIssueWords(st: Pick<State, "orgs" | "docs">, s: Shipment & { bl: NonNullable<Shipment["bl"]> }, org: string) {
   const bl = s.bl, shipper = short(st, bl.shipper);
-  const holder = bl.toOrder ? bl.shipper : bl.consignee;
+  // (its first holder: the shipper it is issued to, a straight eBL's too)
+  const holder = bl.shipper;
   const amending = !!bl.doc && bl.state === "draft";
   // (who asked for the amendment: the eBL's holder now, by name)
   const asker = bl.doc ? st.orgs[st.docs[bl.doc]?.ebl?.holder ?? ""]?.short : undefined;
@@ -38,7 +39,7 @@ export function blIssueWords(st: Pick<State, "orgs" | "docs">, s: Shipment & { b
   const holderNow = issued?.ebl ? short(st, issued.ebl.holder) : undefined;
   const issuedAs = { ebl: bl.toOrder ? "as an eBL to order" : "as a straight eBL", swb: "as a sea waybill", paper: "on paper" }[bl.kind ?? "ebl"];
   return {
-    // the eBL passes only between verified companies: its issuer, and the party it is made out to
+    // the eBL passes only between verified companies: its issuer, and the shipper it is issued to
     eblBlocked: !eblReady(st, org) ? b("Sila is still verifying your company", "ما زالت صلة تتحقق من شركتكم")
       : holder && !eblReady(st, holder) ? b(`${short(st, holder).en} isn't verified on Sila yet`, `${short(st, holder).ar} غير موثّقة في صلة بعد`) : undefined,
     status: bl.state === "checking" ? b(`With ${shipper.en} to check. You'll get an e-mail when they answer.`, `لدى ${shipper.ar} للمراجعة، ويصلكم بريد عند ردّهم.`)

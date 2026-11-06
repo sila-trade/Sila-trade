@@ -2116,7 +2116,9 @@ export function issueBl(st: State, a: Actor, shipId: string, kind: BlKind, accep
 // only an eBL is issued in Sila: a paper bill or a sea waybill is uploaded as its issuer issued it (startBl)
   need(kind === "ebl", "upload_only", UPLOAD_ONLY.en, UPLOAD_ONLY.ar);
   need(eblOn(), "ebl_off", EBL_OFF.en, EBL_OFF.ar);
-  need(eblReady(st, a.org) && eblReady(st, bl.toOrder ? bl.shipper : bl.consignee), "not_verified", "An eBL is issued only between companies Sila has verified", "لا يصدر سند الشحن الإلكتروني إلا بين شركات وثّقتها صلة");
+  // (the eBL is issued to its shipper, a straight one too, which hands it to the consignee it names: both the issuer and
+  // that first holder verified, as the line's step says, plan.ts)
+  need(eblReady(st, a.org) && eblReady(st, bl.shipper), "not_verified", "An eBL is issued only between companies Sila has verified", "لا يصدر سند الشحن الإلكتروني إلا بين شركات وثّقتها صلة");
   // the issuer's signature accepts Sila's eBL Rulebook for its company, once a version (eBL Rulebook, 2.2)
   if (acceptTerms) acceptRulebook(st.orgs[a.org], a.person, now());
   need(rulebookAccepted(st.orgs[a.org]), "no_terms", "Accept Sila's eBL Rulebook first: your signature accepts it", "اقبلوا قواعد صلة لسند الشحن الإلكتروني أولاً: يقبلها توقيعكم");

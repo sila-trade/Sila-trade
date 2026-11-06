@@ -3747,6 +3747,27 @@ on("paths")("the eBL's paths that go wrong", () => {
     expect(planOf("pearl")).toMatchObject({ tone: "wait", title: as("Waiting for Ningbo Everbright Lighting's verification on Sila") });
   });
 
+  it("a straight eBL is issued to its shipper too: a supplier Sila hasn't verified holds none (R22e)", () => {
+    // (6 Nov, SF-26-01152: made out straight to the importer, it was issued to the unverified supplier, whose page
+    // offered to transfer it, while the issue rule had checked the consignee)
+    st.orgs.ningbo = { ...st.orgs.ningbo, verified: "unverified" } as typeof st.orgs.ningbo;
+    openFile("open", "ebl");
+    COMMANDS.askLine(st, actor("ningbo"), id, "pearl");
+    COMMANDS.startBl(st, actor("pearl"), id, "form");
+    COMMANDS.saveBl(st, actor("pearl"), id, { ...BL_FORM(file(), n++), toOrder: false });
+    COMMANDS.sendBlForCheck(st, actor("pearl"), id);
+    COMMANDS.answerBl(st, actor("ningbo"), id, true);
+    expect(file().bl?.toOrder).toBe(false);
+    now = ETD + DAY;
+    expect(() => COMMANDS.issueBl(st, actor("pearl"), id, "ebl", true, "gma")).toThrow(expect.objectContaining({ code: "not_verified" }));
+    expect(planOf("pearl")).toMatchObject({ tone: "wait", title: as("Waiting for Ningbo Everbright Lighting's verification on Sila") });
+    // verified, it is issued to the supplier, which hands it to the importer it names
+    st.orgs.ningbo = { ...st.orgs.ningbo, verified: "verified" } as typeof st.orgs.ningbo;
+    COMMANDS.issueBl(st, actor("pearl"), id, "ebl", true, "gma");
+    const e = st.docs[file().bl!.doc!].ebl!;
+    expect([e.form, e.holder]).toEqual(["straight", "ningbo"]);
+  });
+
   it("the seller's own bank in the chain: title passes through it, and the credit's bank examines once the eBL reaches it", () => {
     st.orgs.sino = { ...st.orgs.qibla, id: "sino", name: { en: "Sino Trade Bank", ar: "Sino Trade Bank" }, short: { en: "Sino Bank", ar: "Sino Bank" }, country: "CN", email: "tf@sino.example", member: true };
     st.people["p-sino"] = { ...Object.values(st.people).find((p) => p.org === "qibla")!, id: "p-sino", org: "sino", email: "tf@sino.example" };
