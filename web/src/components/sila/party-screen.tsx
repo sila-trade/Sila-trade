@@ -8,7 +8,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { LIVE } from "@/lib/mode";
 import { api } from "@/lib/live/api";
-import { linkMustRegister } from "@/lib/live/state";
+import { linkClaimSent, linkMustRegister } from "@/lib/live/state";
 import { Loading, useLinkState } from "@/components/live";
 import { Problem, problemText } from "@/components/live/auth";
 import { useRouter } from "next/navigation";
@@ -553,22 +553,33 @@ const ContactLink = () => <a href={`mailto:${CONTACT}`} className="ltr inline-bl
 /** Asking for the account: Sila e-mails the company's contact the link that sets the password (routes/auth.ts, claim). */
 function useClaim(org: Org, token: string) {
   const tx = useTx();
-  const [claimed, setClaimed] = useState(false);
+  // (the e-mail already sent from this link, its link still to be used: the page says so, reloaded or not)
+  const [claimed, setClaimed] = useState(() => LIVE && !!linkClaimSent());
   const [problem, setProblem] = useState<string | null>(null);
+  const [again, setAgain] = useState(false);
   const claim = async (name: string) => {
     if (!LIVE) { claimAccount(org.id, name); setClaimed(true); return; }
     setProblem(null);
     try { await api("POST", "/api/auth/claim", { link: token, name }); setClaimed(true); }
     catch (e) { setProblem(problemText(e, tx)); }
   };
-  return { claimed, problem, claim };
+  /** the e-mail sent once more, on request only */
+  const resend = async () => {
+    setProblem(null);
+    try { await api("POST", "/api/auth/claim", { link: token, again: true }); setAgain(true); }
+    catch (e) { setProblem(problemText(e, tx)); }
+  };
+  return { claimed, problem, claim, resend, again };
 }
 
-/** Once claimed: where the account stands. */
-function Claimed({ org }: { org: Org }) {
+/** Once claimed: where the account stands, and the e-mail sent once more only on request. */
+function Claimed({ org, c }: { org: Org; c: ReturnType<typeof useClaim> }) {
   const tx = useTx(), say = useSay();
   return LIVE
-    ? <div className="flex items-start gap-3"><Mail className="size-6 shrink-0 text-sea-500" /><div><div className="text-[14px] font-semibold">{tx("Check your e-mail", "تحققوا من بريدكم")}</div><p className="mt-1 text-[12.5px] text-muted"><WithRefs text={say(claimedWords(org))} /></p></div></div>
+    ? <div className="flex items-start gap-3"><Mail className="size-6 shrink-0 text-sea-500" /><div><div className="text-[14px] font-semibold">{tx("Check your e-mail", "تحققوا من بريدكم")}</div><p className="mt-1 text-[12.5px] text-muted"><WithRefs text={say(claimedWords(org))} /></p>
+      {c.again ? <p role="status" className="mt-2 text-[12.5px] text-muted">{tx("Sent again.", "أُرسل مرة أخرى.")}</p>
+        : <button onClick={() => c.resend()} className={cx(btn.secondary, "mt-2 px-3 py-1.5 text-[12.5px]")}>{tx("Send the e-mail again", "أرسلوا البريد مرة أخرى")}</button>}
+      <div className="mt-2"><Problem text={c.problem} /></div></div></div>
     : <div className="flex items-start gap-3"><BadgeCheck className="size-6 shrink-0 text-sea-500" /><div><div className="text-[14px] font-semibold">{tx("Your Sila account is set up", "حسابكم في صلة جاهز")}</div></div></div>;
 }
 
@@ -580,13 +591,13 @@ function AccountLine({ org, token }: { org: Org; token: string }) {
   const tx = useTx();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
-  const { claimed, problem, claim } = useClaim(org, token);
+  const c = useClaim(org, token), { claimed, problem, claim } = c;
   // a bank's account is opened by Sila's team
   if (org.kind === "bank") return (
     <div className="text-[13px]"><span className="font-medium">{tx("Work from an account", "اعملوا من حساب")}</span>
       <span className="block text-[12.5px] text-muted">{tx("Sila's team opens a bank's account. Get in touch: ", "يفتح فريق صلة حسابات البنوك. تواصلوا معنا: ")}<ContactLink /></span></div>
   );
-  if (claimed) return <Claimed org={org} />;
+  if (claimed) return <Claimed org={org} c={c} />;
   return (
     <div className="text-[13px]">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -612,7 +623,7 @@ function AccountCard({ org, token }: { org: Org; token: string }) {
   const { L } = useT();
   const tx = useTx();
   const [name, setName] = useState("");
-  const { claimed, problem, claim } = useClaim(org, token);
+  const c = useClaim(org, token), { claimed, problem, claim } = c;
   // a bank's account is opened by Sila's team, once the bank gets in touch
   if (org.kind === "bank") return (
     <Card id="register" className="mt-6 border-sea-300 p-6">
@@ -622,7 +633,7 @@ function AccountCard({ org, token }: { org: Org; token: string }) {
   );
   return (
     <Card id="register" className="mt-6 border-sea-300 p-6">
-      {claimed ? <Claimed org={org} /> : (
+      {claimed ? <Claimed org={org} c={c} /> : (
         <>
           <h2 className="text-[15px] font-semibold">{tx("Register for the electronic bill of lading", "سجّلوا لسند الشحن الإلكتروني")}</h2>
           <p className="mt-1 text-[12.5px] text-muted">{tx("This shipment's bill of lading is electronic (an eBL): it is issued, held and passed only between companies registered on Sila. Send your documents here now. Register before you issue, hold or pass the eBL.", "سند شحن هذه الشحنة إلكتروني: لا يُصدر ولا يُحمل ولا ينتقل إلا بين شركات مسجّلة في صلة. أرسلوا مستنداتكم هنا الآن، وسجّلوا قبل أن تصدروا سند الشحن أو تحملوه أو تنقلوه.")}</p>

@@ -30,7 +30,7 @@ import { KeptReads } from "../http/kept";
 import { awake } from "../ops/idle";
 import { removeCompanies } from "../ops/remove-companies";
 import { restorePartners } from "../ops/restore-partners";
-import { createAuthToken } from "../auth/tokens";
+import { claimSent, createAuthToken } from "../auth/tokens";
 import { bump, INVITES_DAILY } from "../mail/burst";
 import { queueMail } from "../mail/outbox";
 import { PDFDocument } from "pdf-lib";
@@ -211,6 +211,8 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
       // a link's party the file's eBL passes through registers first: decided on the whole file, which its own view of
       // it doesn't show (another's draft bill, documents not released to it)
       register: w.kind === "link" ? (await registerFirst(pool, w.caller.shipment, w.caller.actor.org)) || undefined : undefined,
+      // the account e-mail this link's party asked for, still to be used: its page says to check the inbox, not to register again
+      claimSent: w.kind === "link" ? (await claimSent(pool, w.requestId)) ?? undefined : undefined,
       me: w.kind === "seat" ? { org: w.org.id, person: w.person.id } : { org: w.caller.actor.org, person: w.caller.actor.person },
     };
   });

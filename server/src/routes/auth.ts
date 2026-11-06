@@ -16,7 +16,7 @@ import { linkOfToken, openJoinLinkOf } from "../auth/join";
 import { hit, LIMITS } from "../auth/ratelimit";
 import { COOKIE, csrfFor, endAllSessions, endSession, idleFor, readSession, type Session } from "../auth/sessions";
 import { askDeletion, deleteAccount } from "../auth/account-deletion";
-import { createAuthToken, peekAuthToken, revokeAuthTokens, useAuthToken } from "../auth/tokens";
+import { claimSent, createAuthToken, peekAuthToken, revokeAuthTokens, useAuthToken } from "../auth/tokens";
 import { createApiKey, DAYS, listApiKeys, liveKeyCount, MAX_KEYS, revokeApiKey, type KeyRow } from "../auth/apikeys";
 import type { Config } from "../config";
 import type { Bus } from "../http/bus";
@@ -594,7 +594,8 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
    * claim it carries).
    */
   route("POST", "/api/auth/claim", async (req) => {
-    const b = body(z.object({ link: z.string().max(100), name: z.string().trim().min(2).max(200) }), req);
+    // (`again`: the e-mail sent once more, under the name given the first time when none is given now)
+    const b = body(z.object({ link: z.string().max(100), name: z.string().trim().min(2).max(200).optional(), again: z.boolean().optional() }), req);
     await limited(LIMITS.register(ipOf(req)));
     // a link that no longer opens its file claims nothing either
     const request = await liveLink(pool, b.link);
@@ -610,7 +611,15 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
     const contact = people.rows[0];
     if (!contact?.data.email) throw new HttpError(409, "no_contact");
     if (contact.user_id) throw new HttpError(409, "already_claimed");
-    const token = await createAuthToken(pool, "invite", { email: contact.data.email, person: contact.data.id, data: { claim: request.id, name: b.name } });
+    // the e-mail already went and its link is still to be used: a second ask sends another only when asked again
+    // (a page reloaded, a button pressed twice, never a second e-mail)
+    const sent = await claimSent(pool, request.id);
+    if (sent && !b.again) return { sent: true, at: sent };
+    const name = b.name ?? (sent ? (await pool.query<{ name: string }>("select data->>'name' as name from auth_tokens where purpose = 'invite' and used_at is null and expires_at > now() and data->>'claim' = $1 order by created_at desc limit 1", [request.id])).rows[0]?.name : undefined);
+    if (!name) throw new HttpError(400, "name_required");
+    // (the e-mail sent again replaces the one before: only its link makes the account)
+    if (sent) await pool.query("update auth_tokens set used_at = now() where purpose = 'invite' and used_at is null and data->>'claim' = $1", [request.id]);
+    const token = await createAuthToken(pool, "invite", { email: contact.data.email, person: contact.data.id, data: { claim: request.id, name } });
     await queueMail(pool, contact.data.email, "claim", { url: `${config.PUBLIC_URL}/accept/?token=${encodeURIComponent(token)}`, org: org.short }, langOfCountry(org.country));
     bus?.wakeMailer();
     return { sent: true };

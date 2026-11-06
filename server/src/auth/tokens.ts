@@ -44,3 +44,10 @@ export async function useAuthToken(q: Q, purpose: Purpose, token: string): Promi
   const { rows } = await q.query<AuthToken>("update auth_tokens set used_at = now() where id = $1 and purpose = $2 and used_at is null and expires_at > now() returning id, purpose, user_id, email, person, data", [sha256hex(token), purpose]);
   return rows[0] ?? null;
 }
+
+/** When the account e-mail asked from a request link went, while its one-time link is still to be used (routes/auth.ts
+ * claim): the link's page then says to check the inbox, and asking again sends no second e-mail unless asked to. */
+export async function claimSent(q: Q, request: string): Promise<string | null> {
+  const r = await q.query<{ at: Date | null }>("select max(created_at) as at from auth_tokens where purpose = 'invite' and used_at is null and expires_at > now() and data->>'claim' = $1", [request]);
+  return r.rows[0]?.at ? new Date(r.rows[0].at).toISOString() : null;
+}

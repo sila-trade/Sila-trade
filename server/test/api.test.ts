@@ -478,6 +478,22 @@ describe("request links", () => {
     expect(r.statusCode, r.body).toBe(200);
     expect(r.json()).toEqual({ sent: true });
     expect(await lastLink("sales@cmteak.example")).toMatch(/\/accept\/\?token=/);
+    // (R22a, D274) its link's page, reloaded, knows the e-mail went: it says to check the inbox, not to register again;
+    // asked again it sends no second e-mail, and sends one more only when asked to, under the name given first
+    const mails = async () => Number((await pool.query<{ n: string }>("select count(*) as n from outbox where lower(payload->>'to') = 'sales@cmteak.example'")).rows[0].n);
+    const page = new Browser(); page.link = link;
+    expect((await page.call("GET", "/api/state")).json().claimSent).toMatch(/^\d{4}-\d\d-\d\dT/);
+    const sent = await mails(), first = await lastLink("sales@cmteak.example");
+    const twice = await new Browser().call("POST", "/api/auth/claim", { link, name: "Somchai Teak" });
+    expect([twice.statusCode, twice.json().sent, await mails()]).toEqual([200, true, sent]);
+    const again = await new Browser().call("POST", "/api/auth/claim", { link, again: true });
+    expect([again.statusCode, await mails()]).toEqual([200, sent + 1]);
+    expect(await lastLink("sales@cmteak.example")).not.toBe(first);
+    // (the e-mail sent again replaces the first: its link no longer makes the account)
+    expect((await new Browser().call("POST", "/api/auth/invite/accept", { token: tokenIn(first), password: "chiang-mai-teak-2026-x" })).statusCode).not.toBe(200);
+    // once the account is made from it, nothing is waiting: the page has no e-mail to point to
+    expect((await new Browser().call("POST", "/api/auth/invite/accept", { token: tokenIn(await lastLink("sales@cmteak.example")), password: "chiang-mai-teak-2026-x" })).statusCode).toBe(200);
+    expect((await page.call("GET", "/api/state")).json().claimSent).toBeUndefined();
   });
   it("a party the file's eBL passes through registers from its link before it acts on the eBL; its documents it sends meanwhile", async () => {
     const imp = new Browser();
