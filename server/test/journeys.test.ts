@@ -841,6 +841,11 @@ function staleWords(s: Shipment, org: string, text: string): string[] {
   // (an eBL switched to paper is no longer endorsed or transferred: its paper originals travel instead; D292, R22b)
   const switched = s.docs.some((id) => st.docs[id]?.ebl?.state === "paper");
   if (switched && /(endorsing|endorses|endorse|transfers?|transferring) the eBL to/.test(text)) out.push("speaks of passing the eBL on after it was switched to paper");
+  // (a bank's one act releases the goods consigned to it with the documents: endorsing the eBL, or recording the release;
+  // never a second act after it; D299, R22a)
+  if (/, and release the goods consigned to you|وأفرجوا عن البضاعة المرسلة إليكم/.test(text)) out.push("asks the bank for the goods' release as an act apart from the one that releases them");
+  // (a credit's request is settled, as the importer's step and the set name it; D299)
+  if (s.payment === "lc" && /marked your request as paid/.test(text)) out.push("calls a credit's request paid where the importer settled it");
   // (the goods released: nothing waits on their release; D189)
   if (isReleased(s) && /until the goods are released/.test(text)) out.push("speaks of the goods' release after it");
   // (the declaration filed: nothing is confirmed or added before it, and a finished file sends nothing on; S pass, 5 Nov)

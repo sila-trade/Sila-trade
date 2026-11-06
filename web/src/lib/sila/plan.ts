@@ -1236,7 +1236,10 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     // importer pays at the bank, never in Sila, and records it here; the bank confirms it with its own act
     if (set && last && (last.kind === "complying" || last.kind === "presented" || last.kind === "unpaid")) {
       const said = set.drawee, due = set.advice ? adviceTotal(set.advice) : collectionDue(st, set);
-      const marked = (x: { on?: string; at: string; ref?: string }) => tx(`${buyer} marked your request as paid on ${day(x.on ?? x.at, "en")}${x.ref ? `, its reference ${x.ref}` : ""}`, `علّم المستورد ${buyer} طلبكم مسدّداً في ${day(x.on ?? x.at, "ar")}${x.ref ? `، مرجعها ${x.ref}` : ""}`);
+      // (a credit's request is settled, as the importer and the set name it; a collection's is paid)
+      const marked = (x: { on?: string; at: string; ref?: string }) => s.payment === "lc"
+        ? tx(`${buyer} marked your request as settled on ${day(x.on ?? x.at, "en")}${x.ref ? `, its reference ${x.ref}` : ""}`, `علّم المستورد ${buyer} طلبكم مسوّى في ${day(x.on ?? x.at, "ar")}${x.ref ? `، مرجعها ${x.ref}` : ""}`)
+        : tx(`${buyer} marked your request as paid on ${day(x.on ?? x.at, "en")}${x.ref ? `, its reference ${x.ref}` : ""}`, `علّم المستورد ${buyer} طلبكم مسدّداً في ${day(x.on ?? x.at, "ar")}${x.ref ? `، مرجعها ${x.ref}` : ""}`);
       // the importer pays on the bank's advice: the bank sends it first (a credit's, once it took the documents up)
       if (!set.advice && adviceDue(s, set, st.bankSets)) return { tone: "do", title: tx(`Send ${buyer} your ${requestName(s).en}`, `أرسلوا ${requestName(s).ar} إلى ${buyer}`),
         // (financed by the bank: the importer signs its trust receipt, or agrees its Murabaha sale, and pays nothing now)
@@ -1246,7 +1249,8 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
             : tx(`Upload your trust receipt as your system issues it. ${buyer} signs it with you and marks it here, then you release the documents against it.`, `ارفعوا إيصال الأمانة كما يصدره نظامكم. يوقّعه المستورد ${buyer} لديكم ويعلّمه هنا، ثم تفرجون عن المستندات مقابله.`))
           : tx(`Upload it as your system issues it. ${buyer} ${s.payment === "lc" ? "settles" : da ? "accepts the draft" : "pays"} on it through you, and marks it here.`, `ارفعوه كما يصدره نظامكم. ${s.payment === "lc" ? "يسوّي" : da ? "يقبل" : "يسدّد"} المستورد ${buyer}${da && s.payment !== "lc" ? " الكمبيالة" : ""} بناءً عليه عبركم، ويعلّم ذلك هنا.`), primary: advise! };
       const release = held ? tx("endorse the eBL to it to release the documents", "ظهّروا سند الشحن الإلكتروني إليه للإفراج عن المستندات") : tx("record the payment and the documents' release here with your reference", "سجّلوا السداد والإفراج عن المستندات هنا بمرجعكم");
-      const withGoods = goods ? tx(", and release the goods consigned to you", "، وأفرجوا عن البضاعة المرسلة إليكم") : "";
+      // (the same act releases the goods consigned to the bank: the endorsement, or the release it records; never a second act)
+      const withGoods = !goods ? "" : held ? tx(", and the goods consigned to you with them", "، ومعها البضاعة المرسلة إليكم") : tx(". This releases the goods consigned to you too", "، ويُفرج معه عن البضاعة المرسلة إليكم");
       // under Murabaha, the goods it bought are sold to the importer before the documents go to it
       if (said?.pay && !saleBeforeRelease(s)) { const space = bankSpace(st, s, me.org.id);
         return { tone: "do", title: tx(`Sell the goods to ${buyer} under Murabaha`, `بيعوا البضاعة إلى ${buyer} مرابحةً`),
@@ -1273,7 +1277,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
       if (said && !said.pay && last.kind === "presented") return { tone: "do", title: da ? tx("Record the draft not accepted", "سجّلوا الكمبيالة غير مقبولة") : tx("Record the documents unpaid", "سجّلوا المستندات غير مسددة"),
         body: tx(`${buyer} refused ${da ? "to accept the draft" : "the documents"}. Its reason: ${sentence(said.reason ?? "")}Record ${da ? "the draft as not accepted" : "the documents as unpaid"}, with your reference, and ${seller} is told, with this reason.`, `رفض المستورد ${buyer} ${da ? "قبول الكمبيالة" : "المستندات"}. وسببه: ${sentence(said.reason ?? "")}سجّلوا ${da ? "الكمبيالة غير مقبولة" : "المستندات غير مسددة"} بمرجعكم، فيُبلَّغ المورد ${seller} بهذا السبب.`), primary: open };
       if (said?.pay) return da ? { tone: "do", title: tx(`Record ${owns(buyer)} acceptance and release the documents`, `سجّلوا قبول ${buyer} وأفرجوا عن المستندات`),
-          body: tx(`${buyer} marked the draft accepted at your bank on ${day(said.on ?? said.at, "en")}. ${held ? "Endorse the eBL to it to release the documents" : "Record the acceptance here with your reference, with the draft's maturity date"}${goods ? ", and release the goods consigned to you" : ""}.`, `علّم المستورد ${buyer} الكمبيالة مقبولة لديكم في ${day(said.on ?? said.at, "ar")}. ${held ? "ظهّروا سند الشحن الإلكتروني إليه للإفراج عن المستندات" : "سجّلوا القبول هنا بمرجعكم مع تاريخ استحقاق الكمبيالة"}${goods ? "، وأفرجوا عن البضاعة المرسلة إليكم" : ""}.`),
+          body: tx(`${buyer} marked the draft accepted at your bank on ${day(said.on ?? said.at, "en")}. ${held ? "Endorse the eBL to it to release the documents" : "Record the acceptance here with your reference, with the draft's maturity date"}${withGoods}.`, `علّم المستورد ${buyer} الكمبيالة مقبولة لديكم في ${day(said.on ?? said.at, "ar")}. ${held ? "ظهّروا سند الشحن الإلكتروني إليه للإفراج عن المستندات" : "سجّلوا القبول هنا بمرجعكم مع تاريخ استحقاق الكمبيالة"}${withGoods}.`),
           primary: held ? titlePass : open }
         : { tone: "do", title: tx(`Confirm ${owns(buyer)} payment and release the documents`, `أكّدوا سداد ${buyer} وأفرجوا عن المستندات`),
           body: `${marked(said)}. ${tx("Once the funds are with you, ", "بعد وصول المبلغ إليكم ")}${release}${withGoods}.`,
