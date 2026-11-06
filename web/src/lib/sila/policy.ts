@@ -938,13 +938,14 @@ export function eblFile(st: Pick<State, "docs">, s: Shipment): boolean {
 
 /**
  * The companies an eBL on the file passes through, besides the importer and its broker (on Sila already): who issues it
- * (the shipping line, or the forwarder for its own house bill), the shipper it is issued to the order of, the banks a
+ * (the shipping line, or the forwarder for its own house bill), the shipper it is issued to (a straight eBL too), the banks a
  * credit or a collection takes it through, and the shipping agent it is surrendered to for delivery (research/26).
  */
 export function eblParties(s: Shipment): string[] {
   const bill = s.checklist.find((i) => i.type === "BL" || i.type === "EBL");
   const issuer = s.bl?.issuer ?? (bill && bill.owner !== s.exporter && bill.owner !== s.importer ? bill.owner : undefined);
-  const shipper = !s.bl || s.bl.toOrder ? s.exporter : undefined;
+  // (the shipper it is issued to: a straight eBL's too, which it transfers to the consignee it names, R22b)
+  const shipper = s.bl?.shipper ?? s.exporter;
   const banks = s.payment === "lc" || s.payment === "cad" ? [s.sellerBank, s.bank, s.bankHold?.bank] : [];
   return [...new Set([issuer, shipper, ...banks, s.agent].filter((x): x is string => !!x && x !== s.importer && x !== s.broker))];
 }

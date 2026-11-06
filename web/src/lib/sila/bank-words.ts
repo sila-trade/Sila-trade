@@ -5,7 +5,7 @@ import { guaranteeLine, guaranteeStage } from "./bills";
 import { DOC, docAs, docOn } from "./catalog";
 import { collectingOf, docOf, isOpen, orderBill } from "./engine";
 import { certsToBank } from "./originals";
-import { billNotHeld, canAnswerCollection, eblActive, saleBeforeRelease, unpaidEnded, type Actor } from "./policy";
+import { billNotHeld, canAnswerCollection, eblActive, mustRegister, saleBeforeRelease, unpaidEnded, type Actor } from "./policy";
 import { eblReady } from "./kyb";
 import { byHand, surrenderee } from "./parties";
 import type { BankAct, BankActKind, BankSet, ChecklistItem, Doc, DocType, Shipment, State } from "./types";
@@ -749,7 +749,7 @@ export function titlePassWords(st: Pick<State, "orgs"> & Partial<Pick<State, "ba
 
 /** One step on an eBL's title, in the words of its form (parties.ts byHand): returned, transferred (a straight eBL),
  * handed over (to the party a bill to order names), or endorsed. Its button, its heading and what is signed. */
-export function titleStepWords(st: Pick<State, "orgs">, doc: Doc, x: { kind: string; to: string }, holder?: string) {
+export function titleStepWords(st: Pick<State, "orgs" | "docs">, doc: Doc, x: { kind: string; to: string }, holder?: string, s?: Shipment) {
   const e = doc.ebl, n = (st.orgs[x.to]?.short) || b(x.to, x.to);
   const how = x.kind === "return" ? "return" : e?.form === "straight" ? "transfer" : e && byHand(e, doc.consignee) ? "hand" : "endorse";
   const W = {
@@ -762,6 +762,10 @@ export function titleStepWords(st: Pick<State, "orgs">, doc: Doc, x: { kind: str
     button: W[0], heading: W[1], signTitle: W[2],
     // an eBL passes only between companies Sila has verified
     // (the holder's own first: its button greyed says why, R22e)
+    // a holder working from its link registers first: the server refuses its act until then (policy: mustRegister, R22b)
+    notRegistered: holder && s && mustRegister(st, s, holder) ? (st.orgs[holder]?.kind === "bank"
+      ? b("Sila's team opens your bank's account on Sila: you pass the eBL on once it has.", "يفتح فريق صلة حساب بنككم في صلة: تنقلون سند الشحن الإلكتروني بعد فتحه.")
+      : b("Register your company on Sila from this link first: you pass the eBL on once you have.", "سجّلوا شركتكم في صلة من هذا الرابط أولاً: تنقلون سند الشحن الإلكتروني بعد التسجيل.")) : undefined,
     notVerified: holder && !eblReady(st, holder) ? b("Your company isn't verified on Sila yet: you pass the eBL on once it is.", "شركتكم غير موثّقة في صلة بعد: تنقلون سند الشحن الإلكتروني بعد توثيقها.")
       : eblReady(st, x.to) ? undefined : b(`${n.en} isn't verified on Sila yet: an eBL passes only between verified companies.`, `${n.ar} غير موثّق في صلة بعد: لا ينتقل سند الشحن إلا بين شركات موثّقة.`),
   };
@@ -828,6 +832,7 @@ export function eblCardWords(st: Pick<State, "orgs">, s: Shipment, doc: Doc, org
   const banks = s.payment === "lc" || s.payment === "cad";
   // returned to this holder by a bank, with the documents it refused or that went unpaid
   const back = held && !bank ? e.steps.at(-1) : undefined, backFrom = back?.kind === "returned" && back.to === org && st.orgs[back.by]?.kind === "bank" ? back.by : undefined;
+  const paperBy = e.steps.findLast((x) => x.kind === "paper" && x.code === "SURR");
   const sub = held
     ? bank ? b("Pass it on, or return it to whoever presented it, under your own reference.", "انقلوها أو أعيدوها إلى من قدّمها، بمرجعكم.")
       : backFrom ? b(`${n(backFrom).en} returned it to you with the documents on ${fmtDate(back!.at, "en")}. Pass it on once you agree with ${imp.en} how the goods are paid for.`, `أعاده ${n(backFrom).ar} إليكم مع المستندات في ${fmtDate(back!.at, "ar")}. انقلوه بعد أن تتفقوا مع ${imp.ar} على طريقة سداد قيمة البضاعة.`)
@@ -843,6 +848,11 @@ export function eblCardWords(st: Pick<State, "orgs">, s: Shipment, doc: Doc, org
       : b(`Surrendered to ${holder.en} for delivery.`, `سُلّمت إلى ${holder.ar} لاستلام البضاعة.`))
     : askedMe ? undefined
     : ask ? (ask.why === "paper" ? b(`Paper originals asked of ${n(ask.to).en}. Waiting for its answer.`, `طُلبت أصول ورقية من ${n(ask.to).ar}، بانتظار ردّه.`) : b(`Surrender asked of ${n(ask.to).en}. Waiting for its answer.`, `طُلب من ${n(ask.to).ar} تسلّم سند الشحن، بانتظار ردّه.`))
+    // switched to paper: who issues the originals, and to whom (its last holder, R22b)
+    : e.state === "paper" && paperBy ? (paperBy.to === org
+      ? b(`Switched to paper on ${fmtDate(paperBy.at, "en")}: ${n(paperBy.by).en} issued the paper originals to you.`, `حُوّلت إلى ورقية في ${fmtDate(paperBy.at, "ar")}: أصدر ${n(paperBy.by).ar} الأصول الورقية إليكم.`)
+      : paperBy.by === org ? b(`Switched to paper on ${fmtDate(paperBy.at, "en")}: you issued the paper originals to ${n(paperBy.to).en}.`, `حُوّلت إلى ورقية في ${fmtDate(paperBy.at, "ar")}: أصدرتم الأصول الورقية إلى ${n(paperBy.to).ar}.`)
+      : b(`Switched to paper on ${fmtDate(paperBy.at, "en")}: ${n(paperBy.by).en} issued the paper originals to ${n(paperBy.to).en}.`, `حُوّلت إلى ورقية في ${fmtDate(paperBy.at, "ar")}: أصدر ${n(paperBy.by).ar} الأصول الورقية إلى ${n(paperBy.to).ar}.`))
     : e.state !== "active" ? b("No longer active on Sila.", "لم تعد سارية في صلة.")
     : had || org === s.exporter ? b(`Passed on. Now with ${holder.en}.`, `نُقلت، وهي الآن لدى ${holder.ar}.`)
     // (its issuer: it comes back to it only on surrender, when no agent of its is on Sila to take it)

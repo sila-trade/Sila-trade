@@ -97,7 +97,7 @@ export function screenWords(st: State, s: Shipment, org: string, a: Actor): { sc
     const withDocs = eblWithPresentation(st, s, org);
     const goes = !!withDocs && canPresentNow(st, s, a) && !!presentationDue(st, s, nowIso());
     add("the eBL's next holder", titlePassWords(st, s, doc, org, goes ? withDocs!.to : undefined));
-    add("the eBL's next holder", titleNextNow(st, s, doc.ebl!, doc.consignee).map((x) => titleStepWords(st, doc, x, org)));
+    add("the eBL's next holder", titleNextNow(st, s, doc.ebl!, doc.consignee).map((x) => titleStepWords(st, doc, x, org, s)));
   }
   if (bankRole(s, org)) add("the bank's desk", [bankDeskTodo(st, s, org, a), bankFileLine(st, s, org)]);
   // the eBL's card on the file, for every party it concerns (party-screen.tsx EblHeld)

@@ -17,7 +17,7 @@ import { useT } from "../i18n-provider";
 import { btn, cx, field, Layer, useFocusTrap } from "../ui";
 import { useSay, useTx } from "./bits";
 import { docDetailsWords, mandateForWords, originWords, verifyAtWords, weightsWords } from "@/lib/sila/doc-words";
-import { eblElsewhereWords, eblHolderWords, eblStepWords, eblTitleWords } from "@/lib/sila/ebl-words";
+import { consigneeBox, eblElsewhereWords, eblHolderWords, eblStepWords, eblTitleWords } from "@/lib/sila/ebl-words";
 import { verifyHost } from "../verify-host";
 import { OpenFile } from "../live/file";
 import { Original } from "../live/original";
@@ -103,7 +103,7 @@ export function Paper({ doc, st }: { doc: Doc; st: State }) {
         </>}
         {isTransport && <>
           <Box label={tx("Shipper", "الشاحن")}>{doc.ebl?.dcsa?.shipper ?? L(st.orgs[ship?.exporter ?? doc.issuer]?.name ?? { en: "—", ar: "—" })}</Box>
-          <Box label={tx("Consignee", "المرسل إليه")}>{L(st.orgs[doc.consignee ?? ""]?.name ?? (doc.ebl?.form === "to_order" ? { en: "To order", ar: "لأمر" } : { en: "—", ar: "—" }))}</Box>
+          <Box label={tx("Consignee", "المرسل إليه")}>{L(consigneeBox(st, doc) ?? { en: "—", ar: "—" })}</Box>
           <Box label={doc.type === "BL" || doc.type === "EBL" || doc.type === "SWB" ? tx("Vessel", "السفينة") : doc.type === "AWB" ? tx("Flight", "الرحلة") : tx("Truck plate", "لوحة الشاحنة")}><span className="ltr">{doc.vessel ?? doc.flight ?? doc.plate ?? "—"}</span></Box>
           <Box label={tx("From → to", "من / إلى")}>{L(doc.pol ?? { en: "—", ar: "—" })} <span className="inline-block rtl:-scale-x-100">→</span> {ship ? L(POSTS[ship.post].name) : "—"}</Box>
           {doc.container && <Box label={tx("Containers", "الحاويات")} className="@md:col-span-2"><span className="ltr font-mono text-[12px]">{doc.container}</span></Box>}

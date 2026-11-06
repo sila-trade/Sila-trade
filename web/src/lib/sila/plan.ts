@@ -9,7 +9,7 @@ import { fileParties, askedOnly, askersOf, cmpDate, billsAwaited, DAY, collectin
 import { permitsFirst, stepRank } from "./process";
 import { addsFor, approveBlockers, billAtBank, correctionsOpen, eblHeld, flags, prepareBlockers, refusals, sendsFor, submitBlockers } from "./procedure";
 import type { Blocker } from "./refuse";
-import type { Actor } from "./policy";
+import { mustRegister, type Actor } from "./policy";
 import { bankSpace, CUSTOMS, docsOn, hadEarlier, releasePlan, seesDoc, usersOf } from "./view";
 import { byHand, namedAs, partAr } from "./parties";
 import { ORIGINAL_CERTS, originalsFor, originalsOwed, originalsSentBy, originalsWhat, certsToBank } from "./originals";
@@ -795,7 +795,8 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     // releases the documents, as its own act
     const da = s.collection === "da", due = collectionDue(st, atBank), said = atBank.drawee, seller = name(s.exporter);
     const docsOf = tx(`${owns(seller)} ${enDocs(atBank.docs.length)}`, `مستندات ${seller}`);
-    const ebl = bl?.ebl ? tx(", endorsing the eBL to you", " ويظهّر سند الشحن الإلكتروني إليكم") : "";
+    // (an eBL switched to paper is no longer endorsed: its paper originals are among the documents released, R22b)
+    const ebl = bl?.ebl && bl.ebl.state !== "paper" ? tx(", endorsing the eBL to you", " ويظهّر سند الشحن الإلكتروني إليكم") : "";
     // financed by the bank against payment, the importer pays nothing now: it agrees the bank's Murabaha sale, or signs its
     // trust receipt, and the bank releases the documents against it
     const fin = da ? undefined : financedBy(s);
@@ -919,6 +920,15 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
   // collection, else to the importer once paid
   const title = s.docs.map((id) => st.docs[id]).find((d) => d?.ebl?.state === "active" && d.ebl.holder === me.org.id);
   const passOn = (): Plan => {
+    // a company holding the eBL on its link registers on Sila before it acts on the title (policy: mustRegister; the
+    // server refuses it until then, R22b): that is its step, its documents meanwhile sent from the link as they are
+    if (mustRegister(st, s, me.org.id)) {
+      const req = st.requests.filter((r) => r.shipment === s.id && r.to === me.org.id).pop();
+      return { tone: "do", title: tx("Register on Sila to pass the eBL on", "سجّلوا في صلة لنقل سند الشحن الإلكتروني"),
+        body: tx(`An eBL is held and passed only between companies registered on Sila. Register your company from this link, and you pass the eBL on once you have${eblReady(st, me.org.id) ? "" : " and Sila has verified your company"}.`,
+          `لا يُحمل سند الشحن الإلكتروني ولا ينتقل إلا بين شركات مسجّلة في صلة. سجّلوا شركتكم من هذا الرابط، وتنقلونه بعد التسجيل${eblReady(st, me.org.id) ? "" : " وبعد أن توثّق صلة شركتكم"}.`),
+        ...(req ? { primary: { kind: "link" as const, href: `/request/?t=${req.token}#register`, label: tx("Register", "سجّلوا") } } : {}), secondary: message(s.importer) };
+    }
     // the holder itself not verified (its verification on hold, or an eBL that reached it before D282): its
     // verification is its step, as it is before the eBL is issued (verifyStep), since an eBL passes only between
     // verified companies (R22e)
@@ -1609,7 +1619,8 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     if (titleAsk?.why === "delivery") return { tone: "wait", title: tx(`Waiting for ${name(titleAsk.to)} to accept the eBL's surrender`, `بانتظار قبول ${name(titleAsk.to)} تسلّم سند الشحن الإلكتروني`),
       body: tx(`${name(titleAsk.by)} surrendered it for delivery on ${day(titleAsk.at, "en")}. The delivery order follows once ${name(titleAsk.to)} accepts it.`, `سلّمه ${whoAr(titleAsk.by)} لاستلام البضاعة في ${day(titleAsk.at, "ar")}. ويتبع إذن التسليم قبول ${name(titleAsk.to)} له.`), primary: message(titleAsk.to) };
     // a sea waybill, like a telex release, needs no original
-    const paper = !!bl && !bl.ebl && bl.type !== "SWB" && s.billKind !== "swb" && s.originals?.how !== "telex";
+    // (an eBL switched to paper is a paper bill from then on: an original is handed in for the delivery order, R22b)
+    const paper = !!bl && (!bl.ebl || bl.ebl.state === "paper") && bl.type !== "SWB" && s.billKind !== "swb" && s.originals?.how !== "telex";
     const prepared = isBroker && d.state === "draft" ? tx(" The declaration is prepared, and is approved and filed against the delivery order.", " البيان مُعدّ، ويُعتمد ويُقدَّم مقابل إذن التسليم.") : "";
     // the delivery order is collected at the agent's counter: whoever clears the goods (the broker, else the importer)
     // settles the agent's charges and, against a bill of lading, hands in an original endorsed by the importer

@@ -32,11 +32,21 @@ export function testRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
     // own login, which can't)
     const owner = config.TEST_RESET_DATABASE_URL ? await connect(config.TEST_RESET_DATABASE_URL, "pg", 1) : null;
     try {
-      await tx(owner?.pool ?? pool, async (c) => {
-        for (const t of GUARDED) await c.query(`alter table "${t}" disable trigger user`);
-        await c.query(`truncate ${tables.map((t) => `"${t}"`).join(", ")} restart identity`);
-        for (const t of GUARDED) await c.query(`alter table "${t}" enable trigger user`);
-      });
+      // (a viewer's read in progress may hold one table while it waits for another the wipe already took: Postgres
+      // then drops the wipe as a deadlock, release run 270; it is made again once that read is done)
+      for (let attempt = 1; ; attempt++) {
+        try {
+          await tx(owner?.pool ?? pool, async (c) => {
+            for (const t of GUARDED) await c.query(`alter table "${t}" disable trigger user`);
+            await c.query(`truncate ${tables.map((t) => `"${t}"`).join(", ")} restart identity`);
+            for (const t of GUARDED) await c.query(`alter table "${t}" enable trigger user`);
+          });
+          break;
+        } catch (e) {
+          if ((e as { code?: string }).code !== "40P01" || attempt >= 5) throw e;
+          await new Promise((r) => setTimeout(r, 250 * attempt));
+        }
+      }
       await (owner?.pool ?? pool).query("alter sequence file_seq restart with 1001");
     } finally { await owner?.close(); }
     // and every sign-in at Keycloak, but Sila's own clients' service accounts

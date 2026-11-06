@@ -61,6 +61,7 @@ import { NextStep } from "@/components/sila/next-step";
 import { CreditCancel } from "@/components/sila/credit-cancel";
 import { CONTACT } from "@/lib/sila/home";
 import { linesFor } from "@/lib/sila/parties";
+import { consigneeBox } from "@/lib/sila/ebl-words";
 
 /**
  * What a party is asked for on one file, and everything it does there: a supplier, a forwarder, a shipping agent or a
@@ -1059,7 +1060,7 @@ function EblHeld({ s, me }: { s: Shipment; me: Me }) {
             [tx("Vessel and voyage", "السفينة والرحلة"), [doc.vessel, doc.voyage].filter(Boolean).join(" · "), true],
             [tx("Containers", "الحاويات"), doc.container ?? "", true],
             [tx("Packages · gross weight", "الطرود · الوزن القائم"), say(packagesWeight(doc)), false],
-            [tx("Consignee", "المرسل إليه"), doc.consignee ? L(me.st.orgs[doc.consignee]?.name ?? { en: doc.consignee, ar: doc.consignee }) : "", false],
+            [tx("Consignee", "المرسل إليه"), L(consigneeBox(me.st, doc) ?? { en: "", ar: "" }), false],
             [tx("Deliver to", "التسليم إلى"), name(s.importer), false],
           ] as [string, string, boolean][]).filter(([, v]) => !!v).map(([k, v, mono]) => (
             <div key={k}><dt className="text-muted">{k}</dt><dd className={cx("font-medium", mono && "ltr font-mono")}>{v}</dd></div>

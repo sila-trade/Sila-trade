@@ -35,8 +35,9 @@ describe("who registers to take part", () => {
     expect(eblParties(own).sort()).toEqual(["agt", "sup"]);
     expect(eblParties(file({ checklist: [{ key: "BL", type: "BL", owner: "line" }] as never })).sort()).toEqual(["agt", "line", "sup"]);
   });
-  it("a straight bill passes no title through the shipper", () => {
-    expect(eblParties(file({ bl: { issuer: "line", toOrder: false } as never })).sort()).toEqual(["agt", "line"]);
+  it("a straight eBL is issued to its shipper too, which transfers it to the consignee: the shipper registers as well (R22b)", () => {
+    expect(eblParties(file({ bl: { issuer: "line", shipper: "sup", toOrder: false } as never })).sort()).toEqual(["agt", "line", "sup"]);
+    expect(mustRegister(st(), file({ bl: { issuer: "line", shipper: "sup", toOrder: false } as never }), "sup")).toBe(true);
   });
   it("paper, a sea waybill, no form recorded, or not by sea: nobody has to, whatever the payment; each works from its link", () => {
     for (const s of [file({ billKind: "paper" }), file({ billKind: "swb" }), file({ billKind: undefined }), file({ billKind: "paper", payment: "lc", bank: "ib", sellerBank: "sb" }), file({ mode: "air" }), file({ mode: "land" })]) {

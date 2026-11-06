@@ -54,7 +54,9 @@ export function TitlePass({ s, doc, me }: { s: Shipment; doc: Doc; me: Me }) {
   const ready = (id: string) => eblReady(me.st, id);
   // against acceptance, endorsing the eBL to the buyer records its acceptance of the draft, with the day it falls due
   const accepting = !!pick && pick.kind !== "return" && pick.to === s.importer && me.org.kind === "bank" && s.payment === "cad" && s.collection === "da";
-  const ok = !!pick && ready(me.org.id) && ready(pick.to) && (pick.kind !== "return" || !!note.trim()) && (!accepting || !!maturity);
+  // (on its link, a holder not registered on Sila registers first: the server refuses the act until then)
+  const unregistered = !!next[0] && titleStepWords(me.st, doc, next[0], me.org.id, s).notRegistered;
+  const ok = !!pick && !unregistered && ready(me.org.id) && ready(pick.to) && (pick.kind !== "return" || !!note.trim()) && (!accepting || !!maturity);
   const close = () => { setPick(null); setRef(""); setNote(""); };
   // a bank the documents were presented to records its step first. Under a credit it decides on them (UCP 600,
   // Art. 14–16): honoured, it passes the bill on; refused, it returns it. Under a collection it presents them to the
@@ -74,13 +76,14 @@ export function TitlePass({ s, doc, me }: { s: Shipment; doc: Doc; me: Me }) {
       {!pick && <RulebookNote org={me.org} />}
       {!pick || plain(pick) ? next.map((x) => (
         <div key={`${x.kind}-${x.to}`}>
-          <button disabled={plain(x) && (!ready(me.org.id) || !ready(x.to))} onClick={() => choose(x)} className={cx(lead(x) ? btn.primary : btn.secondary, "w-full", x.kind === "return" && "bg-surface-solid text-bad")}>
+          <button disabled={!!unregistered || (plain(x) && (!ready(me.org.id) || !ready(x.to)))} onClick={() => choose(x)} className={cx(lead(x) ? btn.primary : btn.secondary, "w-full", x.kind === "return" && "bg-surface-solid text-bad")}>
             {x.kind === "return" ? <Undo2 className="size-4" /> : <ArrowRightLeft className="size-4" />}
             {say(titleStepWords(me.st, doc, x).button)}
           </button>
           <p className="mt-1 text-[12px] text-muted">{L(x.why)} <Cites cs={x.cite} /></p>
           {/* (a button greyed says why: the holder's own verification first, then the next holder's) */}
-          {(!ready(x.to) || !ready(me.org.id)) && <p className="text-[12px] text-warn">{say(titleStepWords(me.st, doc, x, me.org.id).notVerified)}</p>}
+          {unregistered ? <p className="text-[12px] text-warn">{say(unregistered)}</p>
+            : (!ready(x.to) || !ready(me.org.id)) && <p className="text-[12px] text-warn">{say(titleStepWords(me.st, doc, x, me.org.id).notVerified)}</p>}
         </div>
       )) : (
         <div className="space-y-2 rounded-xl border border-line px-3 py-3">

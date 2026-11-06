@@ -337,11 +337,13 @@ async function project(q: Q, v: Viewer, reach: Reach = {}): Promise<State> {
   st.fx = await latestRates(q);
   // and FATF's lists as last read, so the browser weighs countries as the server does
   { const r = await latestCountryRisk(q); if (r) st.countryRisk = { asOf: r.asOf, source: r.source, callForAction: r.callForAction, monitored: r.monitored }; }
-  // a document set is its maker's and the importer's side's, and the bank's it was presented to
-  st.bankSets = st.bankSets!.filter((x) => { const s = byId.get(x.shipment); return admin || x.org === v.org || x.to === v.org || x.via === v.org || (s && onImporterSide(s, v.org)); });
   // each file's goods named as Sila names them now, from its tariff lines and invoice (not as when it was opened)
   for (const s of st.shipments) { nameGoods(st, s); nameItems(st, s); }
+  // a document set is its maker's and the importer's side's, and the bank's it was presented to; the view is made from
+  // them all first, since it tells a party that doesn't see them where the documents stand (view.ts bankDocs: the agent
+  // read them "with the bank until the importer pays" after the bank released them, R22b)
   const seen = viewFor(st, v.org);
+  seen.bankSets = (seen.bankSets ?? []).filter((x) => { const s = byId.get(x.shipment); return admin || x.org === v.org || x.to === v.org || x.via === v.org || (s && onImporterSide(s, v.org)); });
   // (Sila's rules and the posts change for everyone, and a screen then reads everything again: a change's files go
   // without them, refresh.ts)
   return reach.only ? { ...seen, rules: [], posts: {} } : seen;

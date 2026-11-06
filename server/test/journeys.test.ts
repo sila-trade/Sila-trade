@@ -2,7 +2,7 @@ import fs from "node:fs";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS as ACTS, isSigned, type Entered, type NewParty, type NewShipment } from "@core/actions";
 import { type EndStep, endingOf, stepNow } from "@core/ending";
-import { creditPending, actName, docsWithBank, againstTerms, bankSetDocs, creditOf, dueFrom, heldBack, importerAsk, maturityFrom, maturityOf, nextActs, notIn, presentationDue, presentBy, eblWithPresentation, returnFreeFrom, titleNextNow, unpaidInstruction } from "@core/bank";
+import { creditPending, actName, docsWithBank, againstTerms, bankSetDocs, creditOf, dueFrom, heldBack, importerAsk, maturityFrom, maturityOf, nextActs, notIn, presentationDue, presentBy, eblWithPresentation, returnFreeFrom, setFooter, setTransport, titleNextNow, unpaidInstruction } from "@core/bank";
 import { EBL_RULEBOOK_VERSION } from "@core/parties";
 import { entryKind } from "@core/catalog";
 import { extrasFor } from "@core/library";
@@ -838,6 +838,9 @@ function staleWords(s: Shipment, org: string, text: string): string[] {
   // (the agent gives it back to the importer, which returns it to its bank: never the agent to the bank)
   if (handed && /(agent|it) returns [^.]*guarantee[^.]* to (you|the bank)|return the guarantee to the bank/.test(text)) out.push("says the agent returns the guarantee to the bank, where it gives it back to the importer");
   if (stage !== "cancelled" && /cancelled (its|your) shipping guarantee|You cancelled your shipping guarantee/.test(text)) out.push("says the guarantee was cancelled before the bank recorded it");
+  // (an eBL switched to paper is no longer endorsed or transferred: its paper originals travel instead; D292, R22b)
+  const switched = s.docs.some((id) => st.docs[id]?.ebl?.state === "paper");
+  if (switched && /(endorsing|endorses|endorse|transfers?|transferring) the eBL to/.test(text)) out.push("speaks of passing the eBL on after it was switched to paper");
   // (the goods released: nothing waits on their release; D189)
   if (isReleased(s) && /until the goods are released/.test(text)) out.push("speaks of the goods' release after it");
   // (the declaration filed: nothing is confirmed or added before it, and a finished file sends nothing on; S pass, 5 Nov)
@@ -1687,6 +1690,8 @@ const PAPER: Record<string, Entered> = { CR: { number: "CR-445120", validUntil: 
 function verifyMove(): boolean {
   for (const org of parties()) {
     const o = st.orgs[org], p = planOf(org);
+    // (a company verified from its link registers there before it passes an eBL on: its step says so, R22b)
+    if (o && p?.tone === "do" && /^Register on Sila/.test(p.title) && !o.member) { doing(org, "registers from its link", () => COMMANDS.claimAccount(st, actor(org), org, "Operations desk")); return true; }
     if (!o || o.verified === "verified" || !p || (p.tone !== "do" && p.tone !== "fix")) continue;
     if (/^Verify your company on Sila/.test(p.title) && o.kyb && !o.kyb.given) {
       // (given from a link, Sila carries where it stands to the supplier's other files: api.ts)
@@ -3603,6 +3608,30 @@ on("paths")("the eBL's paths that go wrong", () => {
     COMMANDS.recordBankAct(st, actor("qibla"), id, set.id, "returned", "QB-U2");
     expect(ebl()?.ebl).toMatchObject({ holder: "ningbo", state: "active" });
     expect(planOf("qibla")?.tone).toBe("done");
+  });
+
+  it("the collecting bank holding the eBL asks for paper originals before the buyer pays: the buyer's step no longer speaks of the eBL, and the delivery order is collected against an original (R22b)", () => {
+    openFile("dp", "ebl");
+    upTo(() => sets()[0]?.acts?.at(-1)?.kind === "presented");
+    expect(ebl()?.ebl).toMatchObject({ holder: "qibla", state: "active" });
+    expect(bodyOf("gulf")).toMatch(/endorsing the eBL to you/);
+    COMMANDS.eblToPaper(st, actor("qibla"), id, ebl()!.id);
+    COMMANDS.answerSurrender(st, actor(ebl()!.ebl!.ask!.to), id, ebl()!.id, true);
+    expect(ebl()?.ebl?.state).toBe("paper");
+    expect(bodyOf("gulf")).toMatch(/releases the documents to you once it has the funds/);
+    expect(bodyOf("gulf")).not.toMatch(/eBL/);
+    // the set as presented, its footer: title passes with the paper originals now, not by the eBL
+    const set = sets()[0], transport = setTransport(set.docs.map((d) => st.docs[d]));
+    expect(setFooter(file(), transport, set.id, "sila.example/verify").en).toMatch(/switched to paper since: title passes with the paper originals the carrier issued in its place\.$/);
+    // paid and released: the delivery order is collected against an original handed in, as for any paper bill
+    COMMANDS.honourCollection(st, actor("gulf"), id, set.id);
+    COMMANDS.recordBankAct(st, actor("qibla"), id, set.id, "released", "QB-P1");
+    now = Math.max(now, ETA + DAY);
+    expect(titleOf("mirqab")).not.toMatch(/eBL/);
+    const collect = [planOf("gulf"), planOf("mirqab")].find((p) => /^Collect the delivery order/.test(p?.title ?? ""));
+    expect(collect?.body).toMatch(/hand in an original bill of lading endorsed by/);
+    // the agent reads them released too: not "with the bank until the importer pays"
+    expect(`${titleOf(file().agent!)} ${bodyOf(file().agent!)}`).not.toMatch(/until .* pays for the documents/);
   });
 
   it("paper originals asked by the holder: the line answers; once it agrees the file runs on a paper bill, and the delivery order follows an original handed in", () => {

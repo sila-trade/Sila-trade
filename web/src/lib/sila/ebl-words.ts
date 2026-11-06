@@ -11,6 +11,14 @@ import type { Doc, EblElsewhere, EblStep, OtherPlatformParty, Shipment, State } 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 const nameOf = (st: Pick<State, "orgs">, id: string): Bi => st.orgs[id]?.short ?? b(id, id);
 
+/** The bill's consignee box as the bill writes it: a bill to order "To the order of" the party named, or "To order" blank
+ * (as on the draft the shipper approved, bill.tsx); a straight bill the consignee itself (R22b). */
+export function consigneeBox(st: Pick<State, "orgs">, doc: Pick<Doc, "consignee" | "ebl">): Bi | undefined {
+  const o = doc.consignee ? st.orgs[doc.consignee]?.name ?? b(doc.consignee, doc.consignee) : undefined;
+  if (doc.ebl?.form === "to_order") return o ? b(`To the order of ${o.en}`, `لأمر ${o.ar}`) : b("To order", "لأمر");
+  return o;
+}
+
 /** One step of the eBL's chain, in words. `i`: its place in the chain (a bill to a named party's order goes to that party by
  * hand, unendorsed, and is endorsed from there on: parties.ts byHand, as the step was taken). */
 export function eblStepWords(st: Pick<State, "orgs">, doc: Doc, x: EblStep, i: number): Bi {

@@ -9,7 +9,8 @@ import { placeOf, placesIn, searchPlaces } from "@core/places";
 import { whereNow } from "@core/desk-card";
 import { linkHeadWords } from "@core/link-words";
 import { eblOrderHint } from "@core/parties";
-import { titleStepWords } from "@core/bank-words";
+import { eblCardWords, titleStepWords } from "@core/bank-words";
+import { consigneeBox } from "@core/ebl-words";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
 // Fixes from the by-hand eBL runs of 6 November (docs/build/RUN-PLAN.md, R22), each held here.
@@ -31,7 +32,7 @@ const sellerStep = (id: string) => {
   const v = viewFor(st, "ningbo"), s = v.shipments.find((x) => x.id === id)!;
   const me = { ws: "trade", org: v.orgs.ningbo, person: v.people["p-chen"], actor: sup, admin: true, licensed: false, st: v } as unknown as Parameters<typeof planFor>[1];
   const p = planFor(s, me, Date.parse(AT), words as never);
-  return { title: String(p.title ?? ""), body: String(p.body ?? "") };
+  return { title: String(p.title ?? ""), body: String(p.body ?? ""), primary: (p.primary as { href?: string } | undefined)?.href };
 };
 
 beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
@@ -187,5 +188,84 @@ describe("a refused surrender: the holder reads who refused it and why, and surr
     COMMANDS.surrenderEbl(st, imp, id, e.id);
     COMMANDS.answerSurrender(st, actor(agent), id, e.id, true);
     expect(e.ebl!.state).toBe("surrendered");
+  });
+});
+
+describe("a holder on its link that hasn't registered is asked to register, not to pass the eBL on (R22b)", () => {
+  it("its step is to register, its buttons greyed say why; registered, it passes the eBL on; a straight eBL's shipper too", () => {
+    for (const toOrder of [true, false]) {
+      st = seed(AT);
+      const id = COMMANDS.createShipment(st, imp, { mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CFR Shuwaikh",
+        codes: ["851610100002"], share: true, broker: "mirqab", payment: "open", billKind: "ebl" } as never) as string;
+      COMMANDS.answerOrder(st, sup, id, true);
+      send(id, sup, "PROFORMA", { number: "PI-1", date: "2026-10-01", currency: "USD", incoterm: "CFR", total: 312000, lines });
+      send(id, sup, "INV", { number: "INV-1", date: "2026-10-15", currency: "USD", incoterm: "CFR", total: 312000, lines, payBank: "Bank of Ningbo", payBic: "BKNBCN2N", payAccount: "6201 0122 0000 1234" });
+      send(id, sup, "PL", { number: "PL-1", date: "2026-10-15", lines });
+      send(id, sup, "GTEC", { number: "GCTS-1", date: "2026-03-10", validUntil: "2029-03-09", issuingBody: "A GSO notified body", covers: { models: ["DW-50"] } });
+      COMMANDS.askLine(st, sup, id, "pearl");
+      const line = actor("pearl");
+      COMMANDS.startBl(st, line, id, "form");
+      COMMANDS.saveBl(st, line, id, { number: "EBL-3", booking: "BK-3", vessel: "GULF PEARL", voyage: "1", pol: "Ningbo", onBoard: "2026-10-18T08:00:00.000Z", eta: "2026-11-05T08:00:00.000Z", toOrder,
+        goods: [{ desc: "Combined water heaters, 50 l", packages: 1200, kind: "cartons", grossKg: 24000, cbm: 60, hs: "851610" }], containers: [{ no: "TCLU1234568", seal: "S1" }] } as never);
+      COMMANDS.sendBlForCheck(st, line, id);
+      COMMANDS.answerBl(st, sup, id, true);
+      COMMANDS.issueBl(st, line, id, "ebl", true, "gma");
+      const doc = st.docs[file(id).bl!.doc!];
+      expect(sellerStep(id).title).toBe("Pass the eBL on");
+      const next = { kind: toOrder ? "endorse" : "transfer", to: "gulf" };
+      expect(titleStepWords(st, doc, next, "ningbo", file(id)).notRegistered).toBeUndefined();
+      // the supplier working from its link, no account on Sila
+      st.orgs.ningbo = { ...st.orgs.ningbo, member: false } as typeof st.orgs.ningbo;
+      expect(sellerStep(id)).toMatchObject({ title: "Register on Sila to pass the eBL on" });
+      expect(sellerStep(id).body).toBe("An eBL is held and passed only between companies registered on Sila. Register your company from this link, and you pass the eBL on once you have.");
+      expect(sellerStep(id).primary).toMatch(/^\/request\/\?t=.+#register$/);
+      expect(titleStepWords(st, doc, next, "ningbo", file(id)).notRegistered?.en).toBe("Register your company on Sila from this link first: you pass the eBL on once you have.");
+      // not verified either: both are named
+      st.orgs.ningbo = { ...st.orgs.ningbo, verified: "unverified" } as typeof st.orgs.ningbo;
+      expect(sellerStep(id).body).toMatch(/once you have and Sila has verified your company\.$/);
+      // a bank holding it without its account: Sila's team opens it (a bank doesn't register from its link)
+      st.orgs.qibla = { ...st.orgs.qibla, member: false } as typeof st.orgs.qibla;
+      expect(titleStepWords(st, doc, next, "qibla", { ...file(id), payment: "lc", bank: "qibla" }).notRegistered?.en).toBe("Sila's team opens your bank's account on Sila: you pass the eBL on once it has.");
+    }
+  });
+});
+
+describe("an eBL to order says so in its consignee box, as the draft the shipper approved did (R22b)", () => {
+  it("to the order of the party named; blank to order; a straight bill its consignee", () => {
+    const doc = (form: "to_order" | "straight", consignee?: string) => ({ consignee, ebl: { form } }) as never;
+    expect(consigneeBox(st, doc("to_order", "ningbo"))).toEqual({ en: "To the order of Ningbo Everbright Lighting Co., Ltd.", ar: "لأمر نينغبو إيفربرايت للإنارة المحدودة" });
+    expect(consigneeBox(st, doc("to_order"))?.en).toBe("To order");
+    expect(consigneeBox(st, doc("straight", "gulf"))?.en).toBe("Gulf Horizon Trading Co. W.L.L.");
+    expect(consigneeBox(st, doc("straight"))).toBeUndefined();
+  });
+});
+
+describe("an eBL switched to paper says who issued the originals, and to whom (R22b)", () => {
+  it("the holder that asked reads they come to it; the others, to whom", () => {
+    const id = COMMANDS.createShipment(st, imp, { mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CFR Shuwaikh",
+      codes: ["851610100002"], share: true, broker: "mirqab", payment: "open", billKind: "ebl" } as never) as string;
+    COMMANDS.answerOrder(st, sup, id, true);
+    send(id, sup, "PROFORMA", { number: "PI-1", date: "2026-10-01", currency: "USD", incoterm: "CFR", total: 312000, lines });
+    send(id, sup, "INV", { number: "INV-1", date: "2026-10-15", currency: "USD", incoterm: "CFR", total: 312000, lines, payBank: "Bank of Ningbo", payBic: "BKNBCN2N", payAccount: "6201 0122 0000 1234" });
+    send(id, sup, "PL", { number: "PL-1", date: "2026-10-15", lines });
+    send(id, sup, "GTEC", { number: "GCTS-1", date: "2026-03-10", validUntil: "2029-03-09", issuingBody: "A GSO notified body", covers: { models: ["DW-50"] } });
+    COMMANDS.askLine(st, sup, id, "pearl");
+    const line = actor("pearl");
+    COMMANDS.startBl(st, line, id, "form");
+    COMMANDS.saveBl(st, line, id, { number: "EBL-4", booking: "BK-4", vessel: "GULF PEARL", voyage: "1", pol: "Ningbo", onBoard: "2026-10-18T08:00:00.000Z", eta: "2026-11-05T08:00:00.000Z",
+      goods: [{ desc: "Combined water heaters, 50 l", packages: 1200, kind: "cartons", grossKg: 24000, cbm: 60, hs: "851610" }], containers: [{ no: "TCLU1234568", seal: "S1" }] } as never);
+    COMMANDS.sendBlForCheck(st, line, id);
+    COMMANDS.answerBl(st, sup, id, true);
+    COMMANDS.issueBl(st, line, id, "ebl", true, "gma");
+    const doc = st.docs[file(id).bl!.doc!];
+    COMMANDS.eblToPaper(st, sup, id, doc.id);
+    const by = doc.ebl!.ask!.to, who = st.orgs[by].short.en;
+    COMMANDS.answerSurrender(st, actor(by), id, doc.id, true);
+    expect(doc.ebl!.state).toBe("paper");
+    expect(eblCardWords(st, file(id), doc, "ningbo")!.sub?.en).toBe(`Switched to paper on 6 Nov 2026: ${who} issued the paper originals to you.`);
+    expect(eblCardWords(st, file(id), doc, by)!.sub?.en).toBe("Switched to paper on 6 Nov 2026: you issued the paper originals to Ningbo Everbright Lighting.");
+    // (a party named on the file that took no step on it: the seller's bank, were there one)
+    file(id).sellerBank = "qibla";
+    expect(eblCardWords(st, file(id), doc, "qibla")!.sub?.en).toBe(`Switched to paper on 6 Nov 2026: ${who} issued the paper originals to Ningbo Everbright Lighting.`);
   });
 });
