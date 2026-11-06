@@ -78,9 +78,19 @@ describe("each supplier's own part (owner's question, 6 November: are the fixes 
       expect(req(id, "jebel")).toContain(item(id, t).key);
       expect(req(id, "ningbo")).not.toContain(item(id, t).key);
     }
-    // goods of both calling for it: it stays with the first, for the importer to name another (chooseSender)
+  });
+
+  it("goods of both calling for it: each supplier sends its own, read together as the certificates of origin are", () => {
     const both = COMMANDS.createShipment(st, imp, { ...base, codes: [RICE], others: [{ exporter: "jebel", codes: [RICE], origin: "TH" }] }) as string;
     expect(item(both, "HEALTH").owner).toBe("ningbo");
+    expect(item(both, "HEALTH", 2)).toMatchObject({ owner: "jebel", part: 2, label: { en: `${item(both, "HEALTH").label.en} 2` } });
+    expect(req(both, "jebel")).toContain(item(both, "HEALTH", 2).key);
+    expect(req(both, "ningbo")).not.toContain(item(both, "HEALTH", 2).key);
+    // (and a supplier added later whose goods call for one the first's do too)
+    const later = COMMANDS.createShipment(st, imp, { ...base, codes: [RICE] }) as string;
+    COMMANDS.addInvoice(st, imp, later, "jebel", [RICE], "TH");
+    expect(item(later, "HEALTH", 2)?.owner).toBe("jebel");
+    expect(req(later, "jebel")).toContain(item(later, "HEALTH", 2).key);
   });
 
   it("a supplier added later is asked for what only its goods call for, and the first is never told of it", () => {
@@ -110,5 +120,28 @@ describe("each supplier's own part (owner's question, 6 November: are the fixes 
   it("a file opened with its own lines keeps the further suppliers' goods too", () => {
     const id = COMMANDS.createShipment(st, imp, { ...base, codes: undefined, lines: [line(LAMPS, "LED lamps")], others: [{ exporter: "jebel", codes: [TRIKES], origin: "CN" }] } as NewShipment) as string;
     expect(file(id).lines.map((l) => [l.hs, l.part])).toEqual([[LAMPS, undefined], [TRIKES, 2]]);
+  });
+});
+
+describe("the shipping guarantee still out keeps the file on the desks (the owner, 6 November)", () => {
+  it("the importer's until the bank records it cancelled, the agent's until the original is in, released or not", async () => {
+    const { guaranteeKeeps } = await import("@core/policy");
+    const id = COMMANDS.createShipment(st, imp, base) as string;
+    const s = file(id);
+    s.agent = "gma";
+    s.declaration = { ...s.declaration, state: "filed", release: { on: AT, at: AT, by: "p-fatima", org: "gulf" } };
+    expect(guaranteeKeeps(st, s, "gulf")).toBe(false);
+    s.guarantee = { bank: "qibla", ref: "SG-1", on: AT, at: AT, by: "p-fatima" };
+    expect([guaranteeKeeps(st, s, "gulf"), guaranteeKeeps(st, s, "gma")]).toEqual([true, true]);
+    s.guarantee.back = { at: AT, by: "p-gma" };
+    expect([guaranteeKeeps(st, s, "gulf"), guaranteeKeeps(st, s, "gma")]).toEqual([true, false]);
+    // returned to a bank working outside Sila: its cancellation is its own system's, the file is done for the importer
+    s.guarantee.returned = { at: AT, by: "p-fatima" };
+    expect(guaranteeKeeps(st, s, "gulf")).toBe(false);
+    // a bank on Sila: the importer keeps it until the bank records it cancelled
+    st.orgs.qibla.member = true;
+    expect(guaranteeKeeps(st, s, "gulf")).toBe(true);
+    s.guarantee.cancelled = { at: AT, by: "p-dalal" };
+    expect(guaranteeKeeps(st, s, "gulf")).toBe(false);
   });
 });

@@ -12,7 +12,7 @@ import type { Shipment, Stage, State } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { Card, cx, Empty, Tabs, Td, Th } from "../ui";
 import { FromTo, PartBadge, Progress, ShipSide, StageBadge, rel, useTx } from "./bits";
-import { onImporterSide } from "@/lib/sila/policy";
+import { guaranteeKeeps, onImporterSide } from "@/lib/sila/policy";
 import { arN } from "@/lib/i18n";
 
 /**
@@ -46,7 +46,8 @@ export function ShipmentTable({ rows, st, href, self }: { rows: Shipment[]; st: 
   // a file where the viewer is off the importer's side (its supplier, the carrier's side): open until the goods are
   // released, in case more is asked of it, then in the archive; it reads its own part, never the importer's stages
   const away = (s: Shipment) => !!self && !onImporterSide(s, self) && self !== s.bank && self !== s.sellerBank;
-  const archived = (s: Shipment) => (away(s) ? isDone(s) : ARCHIVED.includes(stage(s)));
+  // (the bank's shipping guarantee still out keeps it open for whoever has a step on it: policy.ts guaranteeKeeps)
+  const archived = (s: Shipment) => (away(s) ? isDone(s) : ARCHIVED.includes(stage(s))) && !(self && guaranteeKeeps(st, s, self));
   const badge = (s: Shipment) => (away(s) ? <PartBadge s={s} org={self!} /> : <StageBadge s={s} />);
   // nothing open: the archive is what there is to see
   const [tab, setTab] = useState<Stage | "all" | "archive">(() => (rows.length && rows.every(archived) ? "archive" : "all"));

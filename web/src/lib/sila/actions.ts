@@ -57,8 +57,8 @@ export { Refused } from "./refuse";
  * approvals they call for and drop the open ones they don't; record it in the file's history and tell whoever owes
  * the new document (adding it to their open request).
  */
-export function applyTariff(st: State, s: Shipment) {
-  applyGoods(st, s);
+export function applyTariff(st: State, s: Shipment, quiet?: string) {
+  applyGoods(st, s, quiet);
   applyInvoice(st, s);
 }
 
@@ -94,17 +94,19 @@ export function applyInvoice(st: State, s: Shipment, fresh: ChecklistItem[] = []
 }
 
 /** The approvals the goods' tariff lines call for (retariff), as applyTariff takes them. */
-function applyGoods(st: State, s: Shipment) {
+function applyGoods(st: State, s: Shipment, quiet?: string) {
   const { added, dropped } = retariff(st, s);
-  goodsSender(st, s, added);
+  // (with several suppliers, each supplier whose goods call for it sends its own: goodsSender)
+  const own = goodsSender(st, s, added).filter((i) => !added.includes(i));
   const sila = b("Sila", "صلة");
-  for (const it of added) {
+  for (const it of [...added, ...own]) {
     // (the agency that releases the goods named only where agencies are on Sila: not in the MVP)
     const by = agenciesOn() ? agencyOf(it) : undefined;
     addEvent(s, now(), b(`Added from Kuwait's tariff: ${it.label.en}${it.agencies?.length && by ? `, released by ${by.en}` : ""}`, `أُضيف من التعرفة الكويتية: ${it.label.ar}${it.agencies?.length && by ? `، تُفرج عنه ${by.ar}` : ""}`), sila);
     const req = st.requests.find((r) => r.shipment === s.id && r.to === it.owner && r.state === "open");
     if (req && !req.keys.includes(it.key)) req.keys.push(it.key);
-    notify(st, wsOf(st, it.owner), it.owner, b(`Also needed: ${it.label.en} · ${s.id}`, `مطلوب أيضاً: ${it.label.ar} · ${s.id}`), b("Kuwait's tariff calls for it on these goods", "تشترطه التعرفة الكويتية لهذه البضاعة"), fileHref(wsOf(st, it.owner), s.id), { mail: "documents_asked" });
+    // (a supplier asked for it in the same act hears of it there: addInvoice)
+    if (it.owner !== quiet) notify(st, wsOf(st, it.owner), it.owner, b(`Also needed: ${it.label.en} · ${s.id}`, `مطلوب أيضاً: ${it.label.ar} · ${s.id}`), b("Kuwait's tariff calls for it on these goods", "تشترطه التعرفة الكويتية لهذه البضاعة"), fileHref(wsOf(st, it.owner), s.id), { mail: "documents_asked" });
   }
   for (const it of dropped) {
     addEvent(s, now(), b(`No longer needed: ${it.label.en}; Kuwait's tariff doesn't call for it on these codes`, `لم يعد مطلوباً: ${it.label.ar}؛ لا تشترطه التعرفة الكويتية لهذه الرموز`), sila);
@@ -357,18 +359,27 @@ export function addInvoice(st: State, a: Actor, shipId: string, from?: string | 
   s.checklist.push(...added);
   if (sup) {
     if (sup !== s.exporter && !s.suppliers?.includes(sup)) s.suppliers = [...(s.suppliers ?? []), sup];
-    // the other supplier is asked at once: its own deal with the importer is outside the file's terms
-    requestOf(st, s, sup, s.importer, added.map((i) => i.key));
     // its goods, as the importer picked them, stand in for its invoice until it sends it: what they call for is asked
-    // now, of it where only its goods do (applyGoods) (lines the file opened with for it are there already: createShipment)
+    // now (lines the file opened with for it are there already: createShipment)
     if (codes?.length) {
       const est = standInLines(s.id, s.goods, origin || home, codes).map((l) => ({ ...l, part: n }));
       s.lines = [...s.lines, ...est];
       if (s.opened) s.opened = [...s.opened, ...est];
-      applyTariff(st, s);
+      applyTariff(st, s, sup);
     }
-    notify(st, wsOf(st, sup), sup, b(added.length === 1 ? `${orgName(st, s.importer).en} needs your commercial invoice` : `${orgName(st, s.importer).en} needs ${added.length} documents`,
-      added.length === 1 ? `${orgName(st, s.importer).ar} تطلب فاتورتكم التجارية` : `${orgName(st, s.importer).ar} تطلب ${arDocsOf(added.length, true)}`),
+    // the certificates its goods call for are its own to send (goodsSender), with its invoice
+    const certs = goodsSender(st, s, s.checklist);
+    const mine = [...added, ...s.checklist.filter((i) => i.owner === sup && !added.includes(i) && isOpen(i) && !i.doc)];
+    // the other supplier is asked at once: its own deal with the importer is outside the file's terms
+    requestOf(st, s, sup, s.importer, mine.map((i) => i.key));
+    // (another further supplier whose goods call for one too, where the file has three or more: told it is also needed)
+    for (const o of new Set(certs.map((i) => i.owner).filter((x) => x !== sup && x !== s.exporter))) {
+      const its = certs.filter((i) => i.owner === o);
+      requestOf(st, s, o, s.importer, its.map((i) => i.key));
+      for (const it of its) notify(st, wsOf(st, o), o, b(`Also needed: ${it.label.en} · ${s.id}`, `مطلوب أيضاً: ${it.label.ar} · ${s.id}`), b("Kuwait's tariff calls for it on these goods", "تشترطه التعرفة الكويتية لهذه البضاعة"), fileHref(wsOf(st, o), s.id), { mail: "documents_asked" });
+    }
+    notify(st, wsOf(st, sup), sup, b(mine.length === 1 ? `${orgName(st, s.importer).en} needs your commercial invoice` : `${orgName(st, s.importer).en} needs ${mine.length} documents`,
+      mine.length === 1 ? `${orgName(st, s.importer).ar} تطلب فاتورتكم التجارية` : `${orgName(st, s.importer).ar} تطلب ${arDocsOf(mine.length, true)}`),
       b(`${s.id} · ${s.goods.en}`, `${s.id} · ${s.goods.ar}`), fileHref(wsOf(st, sup), s.id), { mail: "documents_asked" });
     const what = b(`Invoice ${n} added, from ${orgName(st, sup).en}`, `أُضيفت الفاتورة ${n} من ${orgName(st, sup).ar}`);
     addEvent(s, now(), what, nameOf(st, a));
@@ -958,8 +969,6 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
   // each further supplier: its invoice (and what goes with it) on the file, asked of it at once, with the certificates
   // only its goods call for; the first supplier is asked for its own after
   for (const o of others) addInvoice(st, a, id, o.exporter);
-  const moved = goodsSender(st, s, s.checklist);
-  for (const o of new Set(moved.map((i) => i.owner))) requestOf(st, s, o, s.importer, moved.filter((i) => i.owner === o).map((i) => i.key));
   if (s.exporter) askSupplier(st, s, a);
   if (!s.exporter) addEvent(s, now(), b(`Waiting for ${orgName(st, importer).en} to name its supplier`, `بانتظار أن يسمّي المستورد ${orgName(st, importer).ar} مورّده`), nameOf(st, a));
   if (s.clearance) clearanceAsked(st, s, a);
@@ -2407,24 +2416,38 @@ function goodsBySupplier(st: State, s: Shipment): Map<string, Line[]> | undefine
   return at === s.lines.length ? out : undefined;
 }
 /**
- * With several suppliers, a certificate only one supplier's goods call for is that supplier's to send, not the first
- * supplier's by default (the importer can still name another: chooseSender). Taken off the first's request; the caller
- * asks the one now owing it. Where more than one supplier's goods call for it, it stays as it was.
+ * With several suppliers, a certificate the goods call for is sent by the supplier whose goods call for it (the owner, 6
+ * November: each exporter obtains its own, for its own goods): the first supplier's own stays its own, one only another
+ * supplier's goods call for goes to that supplier, and each further supplier whose goods call for it too sends its own,
+ * under its invoice's number, read with the first's as the certificates of origin are (engine.ts PARTED). The importer can
+ * still name another sender (chooseSender). Returns what changed: taken off the first's request, the caller asks for it.
  */
 function goodsSender(st: State, s: Shipment, items: ChecklistItem[]): ChecklistItem[] {
   const by = goodsBySupplier(st, s);
   if (!by || by.size < 2) return [];
-  const moved: ChecklistItem[] = [];
+  const partOf = (org: string) => s.checklist.filter((i) => i.type === "INV" && i.owner === org && !i.question && !!i.part).sort((x, y) => x.part! - y.part!)[0]?.part;
+  const changed: ChecklistItem[] = [];
   for (const it of items) {
     if (it.owner !== s.exporter || !senderChoosable(s, it)) continue;
     const r = rulesAt(st).find((x) => x.id === it.rule);
     const hit = r ? [...by].filter(([, ls]) => goodsCallFor(r, s, ls)).map(([o]) => o) : [];
-    if (hit.length !== 1 || hit[0] === it.owner) continue;
-    for (const q of st.requests) if (q.shipment === s.id && q.to === it.owner) q.keys = q.keys.filter((k) => k !== it.key);
-    it.owner = hit[0];
-    moved.push(it);
+    if (!hit.length) continue;
+    if (!hit.includes(it.owner)) {
+      for (const q of st.requests) if (q.shipment === s.id && q.to === it.owner) q.keys = q.keys.filter((k) => k !== it.key);
+      it.owner = hit[0];
+      changed.push(it);
+    }
+    for (const o of hit.filter((x) => x !== it.owner)) {
+      const n = partOf(o);
+      if (!n || s.checklist.some((i) => i.type === it.type && i.owner === o && i.part === n)) continue;
+      const own: ChecklistItem = { key: `${it.key}-${n}`, type: it.type, label: b(`${it.label.en} ${n}`, `${it.label.ar} ${n}`), owner: o, due: it.due,
+        ...(it.dueAt ? { dueAt: it.dueAt } : {}), state: "to_submit", ...(it.rule ? { rule: it.rule } : {}), ...(it.layer ? { layer: it.layer } : {}),
+        addedBy: it.addedBy, part: n, ...(it.agencies ? { agencies: it.agencies } : {}) };
+      s.checklist.push(own);
+      changed.push(own);
+    }
   }
-  return moved;
+  return changed;
 }
 /**
  * The goods a file of several invoices declares while some aren't in: each invoice's lines in its order, and for one not

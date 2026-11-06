@@ -14,6 +14,7 @@ import { PERIODS } from "./periods";
 import { VET_POSTS } from "./desk";
 import { LIVE_ANIMALS } from "./regulation/lists";
 import { sameCompany } from "./parties";
+import { LIBRARY } from "./library";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
@@ -770,7 +771,10 @@ export const creditBank = (st: Pick<State, "docs" | "orgs">, s: Shipment): strin
 
 /** The documents a transport document's several invoices come in: each invoice with its packing list and its certificate
  * of origin (a chamber certifies one invoice), by `part`. */
-export const PARTED: readonly DocType[] = ["INV", "PL", "COO"];
+/** Documents each supplier (each invoice) sends its own of, read together: the invoice, its packing list, its certificate
+ * of origin, and a certificate the goods of more than one supplier need (the owner, 6 November: each exporter obtains its
+ * own for its own goods). */
+export const PARTED: readonly DocType[] = [...new Set<DocType>(["INV", "PL", "COO", "WEIGHT", ...LIBRARY.filter((e) => e.family === "certificates").map((e) => e.type)])];
 
 /**
  * The file's document of a type. Where the transport document covers several invoices, the invoices (and their packing

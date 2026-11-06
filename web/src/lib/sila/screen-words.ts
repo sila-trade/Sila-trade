@@ -1,6 +1,6 @@
 import { type Bi, tidy } from "../i18n";
 import {  bankDeskTodo, eblCardWords, bankFileLine, bankReleaseWords, titlePassWords, titleStepWords,     recordGuaranteeWords, returnGuaranteeWords, anotherBankWords } from "./bank-words";
-import { canAnswerSurrender, brokerAsked, canAmend, canReturnOriginals, canShare, onImporterSide,   canPresentNow, canRecordBankRelease, canRecordGuarantee,  canReturnGuarantee, canReturnGuaranteeToBank, canCancelGuarantee, canAskAnotherBank, type Actor } from "./policy";
+import { canAnswerSurrender, brokerAsked, canAmend, canReturnOriginals, canShare, onImporterSide,   canPresentNow, canRecordBankRelease, canRecordGuarantee,  canReturnGuarantee, canReturnGuaranteeToBank, canCancelGuarantee, canAskAnotherBank, guaranteeKeeps, type Actor } from "./policy";
 import { creditOf, creditPending,   eblWithPresentation,  presentationDue, titleNextNow } from "./bank";
 import { bankRole, CUSTOMS, govShare, seesDoc } from "./view";
 import { nowIso } from "./env";
@@ -119,7 +119,7 @@ export function screenWords(st: State, s: Shipment, org: string, a: Actor): { sc
   }
   // the file on the reader's desk: where the goods are, and the documents due on it, by who owes them (overview.tsx
   // Arriving, DueSoon; desk-card.ts). A shipping line or agent sees only its own deadlines.
-  if (o && o.kind !== "bank" && o.kind !== "agency" && fileParties(s).includes(org) && !isDone(s)) add("the file on the desk", [whereNow(s, now), dueOn(st, s, org, a, now, o.kind === "carrier")]);
+  if (o && o.kind !== "bank" && o.kind !== "agency" && fileParties(s).includes(org) && (!isDone(s) || guaranteeKeeps(st, s, org))) add("the file on the desk", [whereNow(s, now), dueOn(st, s, org, a, now, o.kind === "carrier")]);
   // the documents sent to a party on its own page, by who sent them (party-screen.tsx ReleasedToYou; link-card.ts)
   if (o && !onImporterSide(s, org)) add("documents sent to the party", releasedCard(st, s, org));
   // the brokerage's requests: the shipments and appointments waiting for its answer, each shipment in brief

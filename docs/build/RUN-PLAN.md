@@ -149,9 +149,11 @@ Review of the nine (the owner, 6 Nov: "all fixes solid?"), four defects in item 
 another supplier's goods call for was owed by the first supplier (asked of it on day one); a GCC or Arab supplier's
 goods were assumed made in its country, a duty-free claim the importer never made; the first supplier saw the other
 suppliers' goods; a file opened with its own lines dropped the others' goods. And addInvoice refused a missing origin only
-after it had added the supplier. Open for the owner: a file released with the shipping guarantee still out leaves the
-importer's and the agent's desks; a certificate both suppliers' goods need is one item, where practice has each
-exporter obtain its own.
+after it had added the supplier. The owner's two answers (6 Nov, "Both yes"), built for the next release: a file with the
+shipping guarantee still out stays on the importer's desk until the bank records it cancelled (or, a bank outside Sila,
+until the importer returned it), on the agent's until the original is handed in, and on the bank's (account or link)
+until it cancels it; a certificate the goods of several suppliers need is sent by each of them, its own under its
+invoice's number, read together as the certificates of origin are.
 
 All nine consolidation items are built and on the work branch: one release to Test waits on the owner's word.
 

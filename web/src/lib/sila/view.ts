@@ -75,12 +75,13 @@ export const bankSpace = (st: Pick<State, "requests">, s: Pick<Shipment, "id" | 
  * What keeps a file before a bank once its space has closed: goods consigned to it that it hasn't released, the file's
  * eBL it holds, or the shipping guarantee it gave the carrier's agent, which stands until an original bill of lading is
  * handed in in its place, the guarantee comes back to it and it records it cancelled (its liability runs till then; a
- * bank not on Sila cancels it in its own system, and the file leaves it once the importer returned it).
+ * bank working outside Sila, on its account or its link, cancels it in its own system, and the file leaves it once the
+ * importer returned it).
  */
-export const bankKeeps = (st: Pick<State, "docs" | "orgs">, s: Shipment, bank: string) =>
+export const bankKeeps = (st: Pick<State, "docs" | "orgs" | "requests">, s: Shipment, bank: string) =>
   (s.bankHold?.bank === bank && !s.bankHold.released)
   || docsOn(s).some((id) => st.docs[id]?.ebl?.state === "active" && st.docs[id].ebl!.holder === bank)
-  || (s.guarantee?.bank === bank && !s.guarantee.cancelled && !(s.guarantee.returned && !st.orgs[bank]?.member));
+  || (s.guarantee?.bank === bank && !s.guarantee.cancelled && !(s.guarantee.returned && !st.orgs[bank]?.member && !st.requests.some((r) => r.shipment === s.id && r.to === bank && !!r.opened)));
 
 /** Does `org` see this document on this file? */
 export function seesDoc(st: St, s: Shipment, org: string, id: string): boolean {

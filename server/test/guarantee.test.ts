@@ -147,9 +147,7 @@ describe("the bank's shipping guarantee", () => {
     // (still the bank's until it is back with it: a bank outside Sila cancels it in its own system once it is)
     expect(bankKeeps(st, file(), "qibla")).toBe(true);
     COMMANDS.returnGuaranteeToBank(st, imp, FILE);
-    expect(bankKeeps(st, file(), "qibla")).toBe(false);
-    // a bank on Sila keeps it before it until it records it cancelled
-    st.orgs.qibla.member = true;
+    // a bank working on the file from its link keeps it before it until it records it cancelled there
     expect(bankKeeps(st, file(), "qibla")).toBe(true);
     COMMANDS.cancelGuarantee(st, { org: "qibla", person: "p-dalal" }, FILE);
     expect(bankKeeps(st, file(), "qibla")).toBe(false);

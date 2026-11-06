@@ -6,6 +6,7 @@ import { dateFormat } from "@/lib/format";
 import {  onImporterSide } from "@/lib/sila/policy";
 import {  POSTS } from "@/lib/sila/catalog";
 import { fileParties,  isDone,  cmpDate } from "@/lib/sila/engine";
+import { guaranteeKeeps } from "@/lib/sila/policy";
 import type { Me } from "@/lib/sila/me";
 import type {  Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
@@ -30,7 +31,8 @@ function withRef(text: string, id: string) {
 /** The files this organisation is on that aren't done: until they are cancelled or their goods released (engine.ts isDone). */
 // (a company off the importer's side keeps a file too until the goods are released, in case more is asked of it: the
 // owner, 1 November; it reads its own part on it, never the clearance: bits.tsx PartBadge)
-export const liveFiles = (me: Me) => me.st.shipments.filter((s) => fileParties(s).includes(me.org.id) && !isDone(s));
+// (the bank's shipping guarantee still out keeps it, released or not: policy.ts guaranteeKeeps)
+export const liveFiles = (me: Me) => me.st.shipments.filter((s) => fileParties(s).includes(me.org.id) && (!isDone(s) || guaranteeKeeps(me.st, s, me.org.id)));
 
 /**
  * What needs this person now, across every file: the next step of each file where it is theirs to take, one line

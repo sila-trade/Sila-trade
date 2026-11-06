@@ -753,6 +753,18 @@ export const canReceiveBills = (st: St, s: Shipment, a: Actor) => a.org === s.im
 export const canReturnGuarantee = (st: St & Partial<Pick<State, "bankSets">>, s: Shipment, a: Actor) =>
   !!s.guarantee && !s.guarantee.back && !s.cancelled && !!person(st, a) && (a.org === s.importer || (!!s.agent && a.org === s.agent))
   && s.checklist.some((i) => i.type === "DO" && !!i.doc) && !docsWithBank({ bankSets: st.bankSets ?? [] }, s) && !billsOnTheWay(s);
+/**
+ * The bank's shipping guarantee still out keeps a file on a desk, released or not (the owner, 6 November): the importer's
+ * until the bank records it cancelled (a bank that works outside Sila: until the importer returned it), the shipping
+ * agent's until an original bill of lading is handed in for it. The bank's own: view.ts bankKeeps.
+ */
+export const guaranteeKeeps = (st: Pick<State, "orgs" | "requests"> & Partial<Pick<State, "bankSets" | "docs">>, s: Shipment, org: string) => {
+  const g = s.guarantee;
+  if (!g || g.cancelled || s.cancelled) return false;
+  if (!!s.agent && org === s.agent) return !g.back;
+  if (org === s.importer) return !g.returned || (!!g.bank && bankJoined(st, s, g.bank));
+  return false;
+};
 /** The guarantee given back to the importer: it records it returned to its bank, once, while the bank hasn't recorded it
  * cancelled. */
 export const canReturnGuaranteeToBank = (st: St, s: Shipment, a: Actor) =>
