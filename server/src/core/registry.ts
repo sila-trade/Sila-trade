@@ -327,7 +327,8 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
     partyEmails: [{ email: a[0] as string, kind: "broker" as const }],
     filesWhere: [{ where: "importer = $1 and awaiting_broker in (select id from orgs where kind = 'broker' and lower(email) = lower($2) union select org from people where lower(email) = lower($2) and not \"left\")", params: [actor.org, a[0] as string] }] }), { ws: ["trade"] }),
   setMandateSharing: spec(t(id, z.boolean()), (a) => ({ mandates: [a[0] as string] }), { ws: ["trade"] }),
-  endMandate: spec(t(id), (a) => ({ mandates: [a[0] as string] }), { ws: ["trade", "broker"] }),
+  // (with the client's files the brokerage has or is asked for that aren't declared: they come back to the client, D260)
+  endMandate: spec(t(id), (a) => ({ mandates: [a[0] as string], filesWhere: [{ where: `not cancelled and decl_state not in ${DECLARED} and importer = (select importer from mandates where id = $1) and (broker = (select broker from mandates where id = $1) or awaiting_broker = (select broker from mandates where id = $1))`, params: [a[0]] }] }), { ws: ["trade", "broker"] }),
   renewPaper: spec(t(docType, file.optional(), entered.optional(), paperDetails), (_a, actor) => ({ papersOf: [actor.org], verificationsOf: [actor.org], filesWhere: [{ where: "importer = $1 and decl_state = 'not_ready'", params: [actor.org] }] }), { ws: ["trade", "broker"] }),
   addPaper: spec(t(docType, file, stated, paperDetails), (_a, actor) => ({ papersOf: [actor.org], verificationsOf: [actor.org], filesWhere: [{ where: "importer = $1 and decl_state = 'not_ready'", params: [actor.org] }] }), { ws: ["trade", "broker"] }),
   inviteOrg: spec(t(text(200), z.string().length(2), email, z.enum(["exporter", "forwarder"]).optional()), (a) => ({ orgEmail: a[2] as string }), { ws: ["trade", "broker"] }),

@@ -204,7 +204,7 @@ jobs:
           - group: imports-2
             suites: everyone-air everyone-road everyone-meat plant crawl
           - group: defects
-            suites: defects defects-money advance-paper consolidation
+            suites: defects defects-money advance-paper consolidation broker-quits
     name: live (${{ matrix.group }})
     services:
       postgres:

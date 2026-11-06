@@ -254,4 +254,14 @@ describe("commands on a slice match the whole state", () => {
   it("the audit log refuses changes", async () => {
     await expect(pool.query("update audit set ws = 'x'")).rejects.toThrow(/append-only/);
   });
+  // (last: it takes the broker off its client's files)
+  it("a broker ends its appointment mid-file: the server reads its client's files not declared, which come back to the client (D260)", async () => {
+    // (the tests above that run through the server alone left the database ahead of the copy in memory)
+    world = await dbState(pool);
+    const m = world.mandates.find((x) => x.importer === "gulf" && x.broker === "mirqab" && x.state === "active")!;
+    const had = world.shipments.filter((s) => s.importer === "gulf" && s.broker === "mirqab" && !s.cancelled && !["filed", "approved", "released"].includes(s.declaration.state)).length;
+    expect(had).toBeGreaterThan(0);
+    await both(seat("broker", "mirqab", "p-khalid"), "endMandate", [m.id]);
+    expect(world.shipments.filter((s) => s.importer === "gulf" && s.broker === "mirqab" && !s.cancelled && !["filed", "approved", "released"].includes(s.declaration.state))).toHaveLength(0);
+  });
 });
