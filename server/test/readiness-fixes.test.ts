@@ -95,4 +95,11 @@ describe("the readiness sweep's fixes", () => {
     const row = sheetRows(st, file(id), st.orgs.mirqab, EN).find((r) => r.k === "Packages · gross · net")!;
     expect(row.v).toBe("In bulk · 25,000 kg · 24,800 kg");
   });
+
+  it("bulk: a weight certificate that states the net only (a draft survey) gives the sheet its net (D246)", () => {
+    const id = open({ bulk: true, billKind: "paper", incoterm: "CFR Shuwaikh" });
+    send(id, "WEIGHT", { number: "WC-2", date: AT, netKg: 5_000_000 });
+    const row = sheetRows(st, file(id), st.orgs.mirqab, EN).find((r) => r.k === "Packages · gross · net")!;
+    expect(row.v).toBe("In bulk · — · 5,000,000 kg");
+  });
 });

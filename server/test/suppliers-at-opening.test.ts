@@ -3,7 +3,7 @@ import { COMMANDS, type NewShipment } from "@core/actions";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
-import { viewFor } from "@core/view";
+import { goodsSeenBy, viewFor } from "@core/view";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
 // Several suppliers at opening, each with its goods from Kuwait's tariff; one added later picks its goods the same way
@@ -38,6 +38,14 @@ describe("several suppliers at opening", () => {
     expect(s.lines.every((l) => l.estimate)).toBe(true);
     // each supplier sees its own goods
     expect(viewFor(st, "jebel").shipments.find((x) => x.id === id)!.lines.map((l) => l.hs)).toEqual([TRIKES]);
+    // its own invoice is "the commercial invoice"; the importer's side tells the two apart by number (D251)
+    const inv = (org: string) => viewFor(st, org).shipments.find((x) => x.id === id)!.checklist.find((i) => i.type === "INV" && i.part === 2)!.label;
+    expect(inv("jebel")).toEqual({ en: "Commercial invoice", ar: item(id, "INV", 2).label.ar.replace(/ 2$/, "") });
+    expect(inv("gulf").en).toBe("Commercial invoice 2");
+    // its e-mails name its own goods, as its screen does; the importer's the file's
+    expect(goodsSeenBy(st, s, "jebel")).toEqual(viewFor(st, "jebel").shipments.find((x) => x.id === id)!.goods);
+    expect(goodsSeenBy(st, s, "jebel").en).not.toBe(s.goods.en);
+    expect(goodsSeenBy(st, s, "gulf")).toBe(s.goods);
   });
 
   it("keeps each supplier's goods in place until its invoice states them, and the importer's code where six digits agree", () => {

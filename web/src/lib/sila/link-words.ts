@@ -273,8 +273,8 @@ export const packagesWeight = (d: Pick<Doc, "packages" | "grossKg">): Bi => b(
 export const claimedWords = (org: Pick<Org, "email">): Bi => b(`Sila sent a link to ${org.email} to set the account's password. It works for 7 days.`, `أرسلت صلة رابطاً إلى ${org.email} لتعيين كلمة مرور الحساب، وهو صالح لمدة 7 أيام.`);
 
 /** The question that offers a party to hand its documents to another company (hand-over.tsx): the supplier's usually
- * go through its forwarder; a forwarder's or carrier's through its agent. */
-export const handOverAskWords = (s: Shipment, org: string): Bi => org === s.exporter
+ * go through its forwarder, a further supplier's too (D250); a forwarder's or carrier's through its agent. */
+export const handOverAskWords = (s: Shipment, org: string): Bi => org === s.exporter || !!s.suppliers?.includes(org)
   ? b("Does another company send your documents for you, such as your forwarder?", "هل ترسل شركة أخرى مستنداتكم نيابة عنكم، كوكيل الشحن؟")
   : b("Does another company send your documents for you, such as your agent?", "هل ترسل شركة أخرى مستنداتكم نيابة عنكم، كوكيلكم؟");
 
@@ -294,6 +294,13 @@ export function issuerWords(s: Pick<Shipment, "bulk">) {
   return s.bulk
     ? { who: b("The owners or their agent", "ملاك السفينة أو وكيلهم"), list: b("Owners or their agent", "ملاك السفينة أو وكيلهم"), other: b("Others", "آخرون"), name: b("Company name", "اسم الشركة") }
     : { who: b("The shipping line", "الخط الملاحي"), list: b("Shipping line", "الخط الملاحي"), other: b("Another line", "خط آخر"), name: b("Line's name", "اسم الخط") };
+}
+
+/** A link its party declined, opened again (D247): it says so, and opens nothing of the file. */
+export function declinedLinkWords(): { title: Bi; sub: Bi } {
+  return { title: b("You declined this request", "رفضتم هذا الطلب"),
+    sub: b("Your reason went to whoever asked you, and this link has closed. Nothing more is needed from you on this shipment.",
+      "وصل سببكم إلى من طلب منكم، وأُغلق هذا الرابط. لا شيء مطلوب منكم بعد الآن لهذه الشحنة.") };
 }
 
 /** A link whose request was withdrawn by whoever asked it (D244): the importer asked another bank for the credit. */

@@ -23,7 +23,7 @@ import { isFoodBy } from "@/lib/sila/law";
 // the other. Sila's reader fills the form from the document's own file when the sender asks (Autofill), and the sender
 // confirms every field.
 
-import { TRANSPORT, kindOf, bareLine, blank, r2, entryMissing, COMMERCIAL, PACKING, SEA, AIR, ROAD, CERTIFICATE, PAPER, COVERS_GOODS, CHARGES, type Kind } from "@/lib/sila/entry-rules";
+import { TRANSPORT, kindOf, bareLine, blank, r2, entryMissing, COMMERCIAL, PACKING, SEA, AIR, ROAD, CERTIFICATE, PAPER, COVERS_GOODS, CHARGES, weighsOnly, type Kind } from "@/lib/sila/entry-rules";
 export { startEntry, fromPrevious, entryProblem, fileCodes, entryMissing, entryOut } from "@/lib/sila/entry-rules";
 
 /**
@@ -164,7 +164,7 @@ function Fields({ type, value, onChange, s, st, doubt, filled, by, part }: { typ
         {/* an export declaration states its goods' value line by line, in the currency it declares them in */}
         {type === "EXPORTDECL" && currency(tx("Currency", "العملة"))}
         {/* the marks printed on the packages: the declaration's "marks and numbers" */}
-        {PACKING.includes(type) && <div className="sm:col-span-2">{text("marks", tx("Shipping marks, as printed on the packages", "علامات الشحن كما هي مطبوعة على الطرود"), { ltr: true, placeholder: "AL-SANABEL / KUWAIT / 1-900" })}</div>}
+        {PACKING.includes(type) && !weighsOnly(type) && <div className="sm:col-span-2">{text("marks", tx("Shipping marks, as printed on the packages", "علامات الشحن كما هي مطبوعة على الطرود"), { ltr: true, placeholder: "AL-SANABEL / KUWAIT / 1-900" })}</div>}
         {type === "INV" && s?.payment === "lc" && text("creditRef", tx("Letter of credit number, as the invoice states it", "رقم الاعتماد المستندي كما تذكره الفاتورة"), { ltr: true })}
         {/* under a credit the invoice is made out to the applicant (UCP 600 Art. 18(a)(ii)) */}
         {type === "INV" && s?.payment === "lc" && text("buyerName", tx("Made out to, as the invoice names the buyer", "صادرة باسم، كما تذكر الفاتورة المشتري"))}
@@ -443,10 +443,10 @@ function LinesEditor({ kind, type, lines, onChange, origin, currency, codes, foo
                 {numIn(i, "unitPrice", tx("Unit price", "سعر الوحدة"))}
                 {numIn(i, "value", tx("Value", "القيمة"))}
               </div>}
-              {weights && <div className={cx("mt-3 grid gap-3", kind === "packing" ? "grid-cols-2 sm:grid-cols-4" : "sm:grid-cols-3")}>
-                {numIn(i, "packages", tx("Packages", "الطرود"), "1")}
+              {weights && <div className={cx("mt-3 grid gap-3", weighsOnly(type) ? "grid-cols-2" : kind === "packing" ? "grid-cols-2 sm:grid-cols-4" : "sm:grid-cols-3")}>
+                {!weighsOnly(type) && numIn(i, "packages", tx("Packages", "الطرود"), "1")}
                 {/* what the packages are, in the codes customs declarations use */}
-                {kind === "packing" && <div><label htmlFor={`l${i}-kind`} className={label}>{tx("Kind of packages", "نوع الطرود")}</label>
+                {kind === "packing" && !weighsOnly(type) && <div><label htmlFor={`l${i}-kind`} className={label}>{tx("Kind of packages", "نوع الطرود")}</label>
                   <select id={`l${i}-kind`} value={l.kind ?? ""} onChange={(e) => put(i, { kind: e.target.value || undefined })} className={cx(field, mark(`lines.${i}.kind`))}>
                     <option value="">—</option>
                     {Object.entries(PACKAGE_KINDS).map(([code, k]) => <option key={code} value={code}>{L(k.name)}</option>)}

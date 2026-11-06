@@ -79,5 +79,9 @@ export function otherSuppliersWords(first: string) {
     madeIn: b("Where its goods are made", "أين تُصنع بضاعته"),
     madeInOwn: b("Its own country", "بلده"),
     moreGoods: b("Add more of its goods", "أضيفوا بضاعة أخرى له"),
+    // (the form's preview: each further supplier owes its own invoice, asked as the file opens, on its own link; D248)
+    owner: (name: string) => b(name || "Your other supplier", name || "المورد الآخر"),
+    asked: (name: string) => (name ? b(`${name} is asked for its commercial invoice now, on its own link.`, `تُطلب من ${name} فاتورته التجارية الآن، عبر رابطه الخاص.`)
+      : b("Your other supplier is asked for its commercial invoice now, on its own link.", "تُطلب من المورد الآخر فاتورته التجارية الآن، عبر رابطه الخاص.")),
   };
 }

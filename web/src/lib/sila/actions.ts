@@ -289,7 +289,8 @@ function requestOf(st: State, s: Shipment, to: string, from: string, keys: strin
   let r = mine.find((x) => x.state === "open") ?? mine[mine.length - 1];
   if (!r) { r = { id: uid("REQ"), shipment: s.id, from, to, keys: [], at: now(), token: newToken(), via: "link", state: "open" }; st.requests.push(r); }
   r.via = st.orgs[to]?.member ? "sila" : "link";
-  if (keys.length) { r.keys = [...new Set([...r.keys, ...keys])]; r.state = "open"; }
+  // (asked again: what closed it before no longer does)
+  if (keys.length) { r.keys = [...new Set([...r.keys, ...keys])]; r.state = "open"; delete r.declined; delete r.withdrawn; }
   return r;
 }
 /**
@@ -2730,7 +2731,8 @@ export function declineRequest(st: State, a: Actor, shipId: string, reason: stri
     i.owner = kind === "forwarder" && namer === s.importer ? s.importer : kind ? ownerOf(kind, s) : TRANSPORT_ITEMS.includes(i.type) ? s.exporter : s.importer;
     moved.push(i);
   }
-  for (const r of st.requests) if (r.shipment === s.id && r.to === a.org && r.state === "open") { r.state = "done"; r.token = newToken(); delete r.opened; delete r.sent; }
+  // (its link closes and, opened again, says it declined, opening nothing of the file: D247)
+  for (const r of st.requests) if (r.shipment === s.id && r.to === a.org && r.state === "open") { r.state = "done"; r.declined = now(); delete r.opened; delete r.sent; }
   // the supplier asked again for what came back to it (not what waits for the credit or the payment)
   const back = moved.filter((i) => i.owner === s.exporter && !heldBack(st, s, i)).map((i) => i.key);
   if (back.length) askOwner(st, s, s.exporter, back, s.importer);

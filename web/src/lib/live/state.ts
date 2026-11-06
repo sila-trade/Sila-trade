@@ -208,6 +208,7 @@ const SAID: Record<string, Bi> = {
   link_closed: { en: "This link no longer works: you are no longer on this shipment, or its exchange space has closed.", ar: "لم يعد هذا الرابط يعمل: لم تعودوا طرفاً في هذه الشحنة، أو أُغلقت مساحة التبادل." },
   file_cancelled: { en: "This shipment was cancelled.", ar: "أُلغيت هذه الشحنة." },
   link_withdrawn: { en: "This request was withdrawn: nothing more is needed from you on it.", ar: "سُحب هذا الطلب: لا شيء مطلوب منكم بشأنه." },
+  link_declined: { en: "You declined this request: nothing more is needed from you on it.", ar: "رفضتم هذا الطلب: لا شيء مطلوب منكم بشأنه." },
   signature_required: { en: "Sign this step, then send it.", ar: "وقّعوا هذه الخطوة ثم أرسلوها." },
   too_many_attempts: { en: "Too many tries. Wait a minute and try again.", ar: "محاولات كثيرة. انتظروا دقيقة ثم حاولوا مجدداً." },
   conflict: { en: "Someone changed this at the same time. Look again and repeat the change.", ar: "غيّر شخص آخر هذا في الوقت نفسه. راجعوا الصفحة وأعيدوا التغيير." },

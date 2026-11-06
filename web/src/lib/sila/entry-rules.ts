@@ -14,6 +14,9 @@ export const { commercial: COMMERCIAL, packing: PACKING, sea: SEA, air: AIR, roa
 export const TRANSPORT = [...SEA, ...AIR, ...ROAD];
 
 export type Kind = "invoice" | "packing" | "origin";
+/** A weight certificate weighs goods in bulk (catalog.ts B-WEIGHT): each line's weight, no packages, kind or marks (D217,
+ * D245). */
+export const weighsOnly = (t: DocType) => t === "WEIGHT";
 export const kindOf = (t: DocType): Kind | undefined => (COMMERCIAL.includes(t) || t === "EXPORTDECL" ? "invoice" : PACKING.includes(t) ? "packing" : t === "COO" ? "origin" : undefined);
 /** A proforma's line asks what the offer is: the goods, how many, at what price; their code and origin are the commercial invoice's. */
 export const bareLine = (type: DocType) => type === "PROFORMA";
@@ -143,8 +146,8 @@ export function entryProblem(type: DocType, e: Entered, tx: (en: string, ar: str
     if (k === "invoice" && !e.currency) return tx("Pick the currency the document is in.", "اختاروا عملة المستند.");
     if (k === "invoice" && lines.some((l) => !(l.qty > 0) || !(l.value > 0))) return tx("Each line needs its quantity and value.", "يحتاج كل بند إلى الكمية والقيمة.");
     // (a weight certificate weighs goods in bulk, which come in no packages: its weight, net as a draft survey gives it or gross)
-    if (type === "WEIGHT" && lines.some((l) => !(l.grossKg > 0) && !(l.netKg > 0))) return tx("Each line needs its weight.", "يحتاج كل بند إلى وزنه.");
-    if (k === "packing" && type !== "WEIGHT" && lines.some((l) => !(l.packages > 0) || !(l.grossKg > 0))) return tx("Each line needs its packages and gross weight.", "يحتاج كل بند إلى عدد الطرود والوزن القائم.");
+    if (weighsOnly(type) && lines.some((l) => !(l.grossKg > 0) && !(l.netKg > 0))) return tx("Each line needs its weight.", "يحتاج كل بند إلى وزنه.");
+    if (k === "packing" && !weighsOnly(type) && lines.some((l) => !(l.packages > 0) || !(l.grossKg > 0))) return tx("Each line needs its packages and gross weight.", "يحتاج كل بند إلى عدد الطرود والوزن القائم.");
   }
   if (e.incoterm?.trim() && !incotermOf(e.incoterm).rule) return tx("Pick the Incoterm the document names.", "اختاروا شرط التسليم الوارد في المستند.");
   if (TRANSPORT.includes(type) && e.consignee === undefined) return tx("Pick the consignee the document names.", "اختاروا المرسل إليه المذكور في المستند.");
@@ -194,7 +197,7 @@ export function entryMissing(type: DocType, e: Entered, codes: string[] = [], pa
     if (!bareLine(type) && badCode(k, l.hs, codes[i])) out.push(`lines.${i}.hs`);
     if (k !== "packing" && type !== "INV" && !bareLine(type) && !l.origin) out.push(`lines.${i}.origin`);
     if (k === "invoice") { if (!(l.qty > 0)) out.push(`lines.${i}.qty`); if (!(l.value > 0)) out.push(`lines.${i}.value`); }
-    if (type === "WEIGHT") { if (!(l.grossKg > 0) && !(l.netKg > 0)) out.push(`lines.${i}.netKg`); }
+    if (weighsOnly(type)) { if (!(l.grossKg > 0) && !(l.netKg > 0)) out.push(`lines.${i}.netKg`); }
     else if (k === "packing") { if (!(l.packages > 0)) out.push(`lines.${i}.packages`); if (!(l.grossKg > 0)) out.push(`lines.${i}.grossKg`); }
   });
   if ((k === "invoice" || type === "LC" || type === "FREIGHT" || type === "BANKADV") && !e.currency) out.push("currency");

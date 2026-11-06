@@ -6,7 +6,8 @@ import { planFor } from "@core/plan";
 import { canDeclineRequest, canNameBroker } from "@core/policy";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
-import { askedBrief, viewFor } from "@core/view";
+import { askedBrief, linkLive, viewFor } from "@core/view";
+import { declinedLinkWords } from "@core/link-words";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
 // The forwarder, the shipping line and the agent at arrival may each turn down what they are asked for on a file, with
@@ -74,6 +75,12 @@ describe("a forwarder, line or agent declines what it was asked for", () => {
     const p = planOf(id, "ningbo");
     expect(p.title).toBe("Pearl Gulf Line declined the sea waybill");
     expect(p.body).toMatch(/We don't carry this cargo/);
+    // its link, opened again, says it declined and opens nothing of the file (D247); asked again, it opens
+    const its = () => st.requests.filter((r) => r.shipment === id && r.to === "pearl").at(-1)!;
+    expect(linkLive(s, its())).toBe("declined");
+    expect(declinedLinkWords().title.en).toBe("You declined this request");
+    COMMANDS.askLine(st, supplier, id, "pearl");
+    expect(linkLive(file(id), its())).toBe("live");
   });
 
   it("the agent at arrival declines the delivery order: the importer and its broker ask another", () => {

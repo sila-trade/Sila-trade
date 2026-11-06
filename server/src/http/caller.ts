@@ -32,7 +32,7 @@ export type Who =
  * or a bank's closed space answers 410. Null when no request has this token.
  */
 export async function liveLink(pool: Pool, token: string) {
-  const { rows } = await pool.query<{ id: string; state: Request["state"]; data: Pick<Request, "shipment" | "to" | "until" | "withdrawn">; file: Shipment | null }>(
+  const { rows } = await pool.query<{ id: string; state: Request["state"]; data: Pick<Request, "shipment" | "to" | "until" | "withdrawn" | "declined">; file: Shipment | null }>(
     "select r.id, r.state, r.data, s.data as file from requests r left join shipments s on s.id = r.shipment where r.token_hash = $1", [sha256hex(token)]);
   const r = rows[0];
   if (!r) return null;
@@ -42,9 +42,10 @@ export async function liveLink(pool: Pool, token: string) {
   // a suspended company acts on no file: that it is suspended says more than any one file's state
   const suspended = (await pool.query("select 1 from orgs where id = $1 and data->'suspended' is not null and kind <> 'operator'", [r.data.to])).rowCount! > 0;
   if (suspended) throw new HttpError(403, "company_suspended");
-  const live = r.file ? linkLive(r.file, { to: r.data.to, state: r.state, until: r.data.until, withdrawn: r.data.withdrawn }, undefined, holds) : "closed";
+  const live = r.file ? linkLive(r.file, { to: r.data.to, state: r.state, until: r.data.until, withdrawn: r.data.withdrawn, declined: r.data.declined }, undefined, holds) : "closed";
   if (live === "cancelled") throw new HttpError(410, "file_cancelled");
   if (live === "withdrawn") throw new HttpError(410, "link_withdrawn");
+  if (live === "declined") throw new HttpError(410, "link_declined");
   if (live === "done") throw new HttpError(410, "link_done");
   if (live !== "live") throw new HttpError(410, "link_closed");
   return r;

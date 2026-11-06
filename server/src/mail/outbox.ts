@@ -1,6 +1,7 @@
 import type { Pool, PoolClient } from "pg";
 import nodemailer from "nodemailer";
-import type { Mail, Org, Person, Shipment } from "@core/types";
+import type { Doc, Mail, Org, Person, Shipment } from "@core/types";
+import { goodsSeenBy } from "@core/view";
 import { reservedEmail } from "@core/banks";
 import { langOfCountry } from "@core/countries";
 import { POSTS } from "@core/catalog";
@@ -105,7 +106,10 @@ async function renderMails(pool: Pool | PoolClient, c: Config, ms: Mail[]): Prom
     const asOrg = !!person && !!org && [org.name.en, org.short.en].some((n) => n.trim().toLowerCase() === person.data.name.en.trim().toLowerCase());
     // (a brokerage invited by its e-mail alone goes by it until it registers: greeted without a name)
     const to = person && !person.data.unnamed && !asOrg ? person.data.name : org && org.name.en !== org.email ? org.short : { en: "there", ar: "" };
-    const file = ship ? { id: ship.id, goods: ship.goods, arrives: POSTS[ship.post]?.name,
+    // (a supplier of several reads its own goods, as on its screen: its invoices' lines once sent)
+    const own = ship?.suppliers?.length ? ship.checklist.filter((i) => i.type === "INV" && i.owner === m.to && i.doc).map((i) => i.doc!) : [];
+    const docs = own.length ? Object.fromEntries((await pool.query<{ id: string; data: Doc }>("select id, data from docs where id = any($1)", [own])).rows.map((r) => [r.id, r.data])) : {};
+    const file = ship ? { id: ship.id, goods: goodsSeenBy({ docs }, ship, m.to), arrives: POSTS[ship.post]?.name,
       // the arrival day as the app shows it, in each language (Arabic months, Western digits)
       at: ship.eta ? { en: fmtDate(ship.eta, "en"), ar: fmtDate(ship.eta, "ar") } : undefined } : undefined;
     if (ms.length === 1) return { to: m.email, mail: workflowMail({ kind: mailKind(m), subject: m.subject, body: m.body, lines: m.lines, url, to, link: !!m.token, file }, lang) };

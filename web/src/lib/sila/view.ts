@@ -43,10 +43,12 @@ export const released = (s: Shipment, org: string, id: string) =>
  * still owes, or documents sent to it that it still holds) until the file is declared; after that, only while it still
  * owes a document or holds the eBL.
  */
-export function linkLive(s: Shipment, r: Pick<Request, "to" | "state" | "until" | "withdrawn">, at = clock(), holdsTitle = false): "live" | "cancelled" | "closed" | "done" | "withdrawn" {
+export function linkLive(s: Shipment, r: Pick<Request, "to" | "state" | "until" | "withdrawn" | "declined">, at = clock(), holdsTitle = false): "live" | "cancelled" | "closed" | "done" | "withdrawn" | "declined" {
   if (s.cancelled) return "cancelled";
   // (withdrawn by whoever asked it, the importer asking another bank for the credit: the link says so, D244)
   if (r.withdrawn && r.state !== "open" && !holdsTitle) return "withdrawn";
+  // (declined by the party itself: the link, opened again, says so, D247)
+  if (r.declined && r.state !== "open" && !holdsTitle) return "declined";
   if (r.until) return (r.state === "open" && (Date.parse(r.until) > at || bankRole(s, r.to))) || (s.bankHold?.bank === r.to && !s.bankHold.released) || holdsTitle ? "live" : "closed";
   const on = [...partiesOf(s), s.line, s.bank, s.bl?.issuer, s.bl?.shipper, s.clearance?.by, ...s.checklist.map((i) => i.owner),
     ...(s.releases ?? []).filter((x) => !x.until || Date.parse(x.until) > at).flatMap((x) => x.to)];
@@ -476,7 +478,12 @@ function releasedTo(st: State, org: string): State {
     // and the bank until the bank sends it
     const k = s.creditCancel ? creditOf(st, s) : undefined;
     const cancelHidden = !!s.creditCancel && (outside || (!s.creditCancel.sent && org !== (k ? st.docs[k.doc]?.submittedBy : undefined)));
-    if (!only && !away && !gov && !broker && !kept && !refused && !banks && !asked && !bankAsked && !theirs && !cancelHidden && !hide.size && mine.length === (s.releases ?? []).length && draft === s.bl) return s;
+    // to a supplier of several, its one invoice is "the commercial invoice": the number tells the suppliers' invoices apart
+    // on the importer's side (D251)
+    const ownOne = (i: ChecklistItem) => !!i.part && i.owner === org && (org === s.exporter || !!s.suppliers?.includes(org))
+      && s.checklist.filter((x) => x.type === i.type && x.owner === org && !x.question).length === 1;
+    const numbered = s.checklist.some(ownOne);
+    if (!only && !away && !gov && !broker && !kept && !refused && !banks && !asked && !bankAsked && !theirs && !cancelHidden && !numbered && !hide.size && mine.length === (s.releases ?? []).length && draft === s.bl) return s;
     changed = true;
     const ok = (id: string) => !hide.has(id);
     // who asked a question on the file (customs, unless an agency did)
@@ -485,10 +492,7 @@ function releasedTo(st: State, org: string): State {
     // a further supplier sells its own goods: what its own invoice lists, never the first supplier's (Shipment.suppliers)
     // (each supplier of several sees its own goods, the first too: its invoices' lines, or until it sends one, the
     // importer's lines for those goods; never another supplier's)
-    const ownInvs = s.suppliers?.length && (org === s.exporter || s.suppliers.includes(org))
-      ? s.checklist.filter((i) => i.type === "INV" && i.owner === org && !i.question).sort((x, y) => (x.part ?? 1) - (y.part ?? 1)) : [];
-    const ownLines = !ownInvs.length ? undefined
-      : ownInvs.flatMap((i) => (i.doc ? st.docs[i.doc]?.lines ?? [] : s.lines.filter((l) => l.estimate && (l.part ?? 1) === (i.part ?? 1))));
+    const ownLines = ownGoodsLines(st, s, org);
     // the delivery order's issuer issues it against the eBL's surrender: who still holds it, while it doesn't see it
     const unseenEbl = s.checklist.some((i) => i.type === "DO" && i.owner === org)
       ? s.docs.map((id) => st.docs[id]).find((d) => !!d?.ebl && hide.has(d.id) && (d.ebl.state === "active" || d.ebl.state === "surrendering")) : undefined;
@@ -512,7 +516,8 @@ function releasedTo(st: State, org: string): State {
         : { ...i, state: "checked" as const, reason: undefined, returnedBy: undefined, bankReturn: undefined }) : i))
       // what the importer asks its bank to amend is between them until the bank sends the amendment
       .map((i) => (i.amendAsked && org !== i.owner ? { ...i, amendAsked: undefined } : i))
-      .map((i) => (i.doc && hide.has(i.doc) ? heldItem(i) : i));
+      .map((i) => (i.doc && hide.has(i.doc) ? heldItem(i) : i))
+      .map((i) => (ownOne(i) ? { ...i, label: { en: i.label.en.replace(new RegExp(` ${i.part}$`), ""), ar: i.label.ar.replace(new RegExp(` ${i.part}$`), "") } } : i));
     // a step written by another body than the viewer
     // (a step written before the company was kept on it: by the name it was written under)
     const otherBody = (x: LedgerEvent) => x.by ? x.by !== org && isGov(st, x.by)
@@ -641,3 +646,14 @@ function releasedTo(st: State, org: string): State {
 
 /** The tariff's name for the lines a file opened with. */
 const openedName = (lines: { hs: string }[]) => { const kw = tariffLines(lines); return kw ? goodsName(kw) : undefined; };
+
+/** A supplier of several: the goods it sells on the file, its invoices' lines or, until it sends one, the importer's
+ * lines for those goods; never another supplier's (Shipment.suppliers). Undefined on a file of one supplier. */
+export function ownGoodsLines(st: Pick<State, "docs">, s: Shipment, org: string) {
+  const ownInvs = s.suppliers?.length && (org === s.exporter || s.suppliers.includes(org))
+    ? s.checklist.filter((i) => i.type === "INV" && i.owner === org && !i.question).sort((x, y) => (x.part ?? 1) - (y.part ?? 1)) : [];
+  return !ownInvs.length ? undefined
+    : ownInvs.flatMap((i) => (i.doc ? st.docs[i.doc]?.lines ?? [] : s.lines.filter((l) => l.estimate && (l.part ?? 1) === (i.part ?? 1))));
+}
+/** The goods a file names to a company: a supplier of several, its own (the e-mails say what its screen says). */
+export const goodsSeenBy = (st: Pick<State, "docs">, s: Shipment, org: string) => { const own = ownGoodsLines(st, s, org); return (own?.length ? openedName(own) : undefined) ?? s.goods; };

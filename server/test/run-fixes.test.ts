@@ -65,6 +65,7 @@ describe("who sends another company's documents (D207)", () => {
     const id = open({ incoterm: "FOB Ningbo", forwarder: "wafra", codes: ["100630000000"] });
     expect(handOverAskWords(file(id), "ningbo").en).toMatch(/such as your forwarder\?$/);
     expect(handOverAskWords(file(id), "wafra").en).toMatch(/such as your agent\?$/);
+    expect(handOverAskWords({ ...file(id), suppliers: ["riyadh"] }, "riyadh").en, "a further supplier too (D250)").toMatch(/such as your forwarder\?$/);
   });
 });
 

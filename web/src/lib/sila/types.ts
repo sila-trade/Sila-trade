@@ -741,6 +741,8 @@ export type Request = {
   until?: string;
   /** Withdrawn by whoever asked it (the importer asking another bank for the credit): its link says so (D244). */
   withdrawn?: string;
+  /** Declined by the party asked, from its link or account: its link, opened again, says so and opens nothing (D247). */
+  declined?: string;
 };
 
 /**
