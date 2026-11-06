@@ -4,6 +4,7 @@ import { runChecks } from "@core/engine";
 import { resetEnv } from "@core/env";
 import { codesIn, countriesIn, goodsIn, impactOf } from "@core/regulation/impact";
 import { dateIn, proposes, readCircular, refsIn } from "@core/regulation/circular";
+import { measureText } from "@core/agency";
 import { planFor } from "@core/plan";
 import { signalsOf } from "@core/signals";
 import { viewFor } from "@core/view";
@@ -128,7 +129,7 @@ describe("Sila reads a circular into the measure it orders, and its reviewer app
 
   it("an Arabic circular suspending imports: the body, its number and date, the goods, the country and why", () => {
     const r = readCircular(st, ARABIC, "kgac-circulars");
-    expect(r).toMatchObject({ action: "ban", body: "kgac", ref: "31/2026", issued: "2026-03-31", countries: ["CN"], hazard: { en: "Avian influenza" }, missing: [] });
+    expect(r).toMatchObject({ action: "ban", body: "kgac", ref: "31/2026", issued: "2026-03-31", countries: ["CN"], hazard: { en: "avian influenza" }, missing: [] });
     expect(r.hs).toContain("0207");
     expect(r.product?.en).toBe("Poultry and birds, their meat and eggs");
   });
@@ -136,6 +137,16 @@ describe("Sila reads a circular into the measure it orders, and its reviewer app
   it("an English one sampling every consignment, naming its body, codes and country", () => {
     const r = readCircular(st, "PAFN precautionary measure PAFN-PM-26-044 of 12 October 2026: every consignment of processed cheese under 0406.30 from the United Arab Emirates is sampled for Listeria monocytogenes.");
     expect(r).toMatchObject({ action: "test", body: "pafn", ref: "PAFN-PM-26-044", issued: "2026-10-12", hs: ["040630"], countries: ["AE"], hazard: { en: "Listeria monocytogenes" }, missing: [] });
+  });
+
+  it("a food authority's circulars on turmeric from India: the subheading by its own name, lead chromate as the reason (R20 on Test, D262)", () => {
+    const ban = readCircular(st, "Public Authority for Food and Nutrition. Circular No. PAFN-M-2026-044, issued 6 November 2026. Following laboratory findings of lead chromate in ground turmeric, the import of turmeric (HS 0910.30) originating in India is banned with immediate effect, until further notice.");
+    expect(ban).toMatchObject({ action: "ban", body: "pafn", ref: "PAFN-M-2026-044", issued: "2026-11-06", hs: ["091030"], countries: ["IN"], hazard: { en: "lead chromate", ar: "كرومات الرصاص" }, missing: [] });
+    expect(ban.product?.en).toBe("Turmeric (curcuma)");
+    const test = readCircular(st, "Public Authority for Food and Nutrition. Circular No. PAFN-M-2026-048, issued 6 November 2026. Every consignment of turmeric (HS 0910.30) originating in India is to be sampled at the port and tested for lead chromate before release.");
+    expect(test).toMatchObject({ action: "test", hazard: { en: "lead chromate" }, missing: [] });
+    expect(measureText(st, { id: "m", org: "pafn", ref: test.ref!, hs: "091030", country: "IN", product: test.product!, action: "test", hazard: test.hazard!, since: AT, by: "x" }).en)
+      .toBe("Every consignment of turmeric (curcuma) from India is sampled for lead chromate");
   });
 
   it("what it can't read it says, and a text that orders nothing proposes nothing", () => {

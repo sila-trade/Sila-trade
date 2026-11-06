@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
+import { filingPackageWords } from "@core/broker-words";
 import { checklistRowWords } from "@core/checklist-words";
 import { entryMissing, entryProblem } from "@core/entry-rules";
 import { dutyCard } from "@core/goods-card";
@@ -198,5 +199,17 @@ describe("a list of owed documents with one customs asked for (D256, R19 on Test
     // sent, it answers customs' request
     COMMANDS.releaseDocuments(st, imp, id, ["kgac"], [file(id).checklist.find((i) => i.key === asked.key)!.doc!]);
     expect(file(id).customs.questions.find((q) => q.id === asked.question)!.state).not.toBe("open");
+  });
+
+  it("the filing package of one signed document says it in the singular (R20 on Test, the broker's sheet)", () => {
+    const s = st.shipments[0];
+    expect(filingPackageWords(s, { attached: 1, passed: 1, toNote: 0 }).sub.en).toBe("One PDF to attach in the customs system: the check report, the values and the signed document.");
+    expect(filingPackageWords(s, { attached: 3, passed: 3, toNote: 0 }).sub.en).toBe("One PDF to attach in the customs system: the check report, the values and the 3 signed documents.");
+  });
+
+  it("the history of a file sent to customs before arrival says it goes starting with the supplier's invoice, not as if it were in (R20 on Test)", () => {
+    const id = open();
+    const ev = file(id).events.find((e) => /^To customs before arrival/.test(e.action.en))!;
+    expect(ev.action.en).toBe("To customs before arrival (Shuwaikh Port), starting with the supplier's invoice");
   });
 });

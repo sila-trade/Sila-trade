@@ -81,7 +81,7 @@ function Inner() {
         <div className="min-w-0 max-w-2xl">
           <div className="mb-1 text-[13px] text-muted">{tx("Shipment file", "ملف الشحنة")} <span className="ltr font-mono text-[12.5px]">{s.id}</span></div>
           <h1 className="title text-[22px] text-fg sm:text-[26px]">{tx("Filing package", "ملف التقديم")}</h1>
-          <p className="mt-1.5 text-[13.5px] text-muted">{tx(`The check report, the declaration values and the ${docs.length} signed documents, as one PDF to attach to the declaration in the customs system.`, `تقرير الفحص وقيم البيان والمستندات الموقّعة (${docs.length})، في ملف PDF واحد يُرفق بالبيان في النظام الجمركي.`)}</p>
+          <p className="mt-1.5 text-[13.5px] text-muted">{tx(`The check report, the declaration values and the ${docs.length === 1 ? "signed document" : `${docs.length} signed documents`}, as one PDF to attach to the declaration in the customs system.`, `تقرير الفحص وقيم البيان والمستندات الموقّعة (${docs.length})، في ملف PDF واحد يُرفق بالبيان في النظام الجمركي.`)}</p>
           {failed && <p role="alert" className="mt-1 text-[13px] text-bad">{tx("The PDF couldn't be prepared. Try again in a moment.", "تعذّر تجهيز ملف PDF. حاولوا مجدداً بعد قليل.")}</p>}
         </div>
         <div className="flex flex-wrap gap-2">

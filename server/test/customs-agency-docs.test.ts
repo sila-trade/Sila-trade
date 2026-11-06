@@ -42,4 +42,13 @@ describe("customs, while the agencies aren't on Sila", () => {
     expect(lamps.checklist.find((i) => i.type === "KTIR")?.doc).toBeUndefined();
     expect(testsOwed(st, lamps).map((x) => x.en).join(" ")).toMatch(/no inspection report on the file|no lab test report on the file/);
   });
+
+  it("a food authority's measure sampling every consignment of the goods: customs reads that this shipment is sampled and held (R20 on Test)", () => {
+    const dates = st.shipments.find((x) => x.id === "SF-26-0389")!;
+    expect(testsOwed(st, dates).map((x) => x.en).join(" ")).toMatch(/inspects the food on arrival/);
+    const l = dates.lines[0];
+    st.measures = [...(st.measures ?? []).filter((m) => !(m.org === "pafn" && l.hs.replace(/\D/g, "").startsWith(m.hs))), { id: "PM-R20", org: "pafn", ref: "PAFN-M-2026-048", hs: l.hs.replace(/\D/g, "").slice(0, 6), country: l.origin || dates.origin.country,
+      product: { en: "Dates", ar: "تمور" }, action: "test", hazard: { en: "lead chromate", ar: "كرومات الرصاص" }, since: AT, by: "p-mariam" }];
+    expect(testsOwed(st, dates).map((x) => x.en)).toContain("Public Authority for Food and Nutrition (PAFN) takes samples from this shipment and holds the food until the results");
+  });
 });

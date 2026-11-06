@@ -5112,7 +5112,8 @@ export function appointBrokerByEmail(st: State, a: Actor, email: string, shareWi
 function shareOpened(st: State, s: Shipment, a: Actor) {
   s.customs = { ...s.customs, shared: true, sharedAt: now(), sharedBy: a.person };
   delete s.customs.shareOnAccept;
-  addEvent(s, now(), b(`To customs before arrival (${POSTS[s.post].name.en}), from the supplier's invoice`, `إلى الجمارك قبل الوصول (${POSTS[s.post].name.ar})، ابتداءً من فاتورة المورد`), nameOf(st, a), "gov");
+  // (customs sees it from the supplier's invoice on: "starting with", as the Arabic says, never as if it were in)
+  addEvent(s, now(), b(`To customs before arrival (${POSTS[s.post].name.en}), starting with the supplier's invoice`, `إلى الجمارك قبل الوصول (${POSTS[s.post].name.ar})، ابتداءً من فاتورة المورد`), nameOf(st, a), "gov");
 }
 
 /** The shipments an appointment waits on: the importer's open files sent to this broker for its answer. */

@@ -89,7 +89,7 @@
   "web/src/components/sila/table.tsx": 1
  },
  "named": {
-  "total": 671,
+  "total": 670,
   "files": {
    "web/src/components/sila/new-shipment.tsx": 105,
    "web/src/components/sila/file-view.tsx": 35,
@@ -109,11 +109,11 @@
    "web/src/app/verify/verify-box.tsx": 11,
    "web/src/components/sila/agency.tsx": 11,
    "web/src/app/admin/organisations/page.tsx": 10,
-   "web/src/app/broker/package/page.tsx": 8,
    "web/src/app/solutions/government/page.tsx": 8,
    "web/src/components/sila/messages.tsx": 8,
    "web/src/app/admin/rules/page.tsx": 7,
    "web/src/app/admin/verifications/page.tsx": 7,
+   "web/src/app/broker/package/page.tsx": 7,
    "web/src/components/sila/autofill.tsx": 7,
    "web/src/components/sila/party.tsx": 7,
    "web/src/app/solutions/importers/page.tsx": 6,

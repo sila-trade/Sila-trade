@@ -2,7 +2,7 @@ import type { Bi } from "../../i18n";
 import { COUNTRY } from "../catalog";
 import { ISO_COUNTRIES } from "../countries";
 import { isDeclared } from "../engine";
-import { dotted, lineOf, linesUnder, type KwLine } from "../tariff";
+import { codeName, dotted, lineOf, linesUnder, type KwLine } from "../tariff";
 import type { Shipment, State } from "../types";
 import { REQUIREMENTS } from "./requirements";
 import { meets } from "./trigger";
@@ -102,9 +102,11 @@ export type Impact = {
   files: string[];
 };
 
-/** How a code reads, by the tariff: a line by its name, a heading or subheading by the heading's, a chapter by its number. */
+/** How a code reads, by the tariff: a line by its name, a subheading by its own (in English: the tariff's Arabic names its heading only), a heading by the heading's, a chapter by its number. */
 function nameOf(code: string): Bi {
   if (code.length === 2) return b(`Chapter ${code}`, `الفصل ${code}`);
+  const named = code.length === 6 ? codeName(code) : undefined;
+  if (named) return named;
   const l = lineOf(code.padEnd(12, "0")) ?? linesUnder(code, 1)[0];
   return code.length === 12 && l ? l.desc : l ? l.heading : b(dotted(code), dotted(code));
 }

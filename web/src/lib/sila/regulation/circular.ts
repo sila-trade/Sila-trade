@@ -39,26 +39,29 @@ const BAN = [/\bban(?:s|ned|ning)?\b|\bsuspen(?:d|ds|ded|ding|sion)\b|\bprohibit
   /حظر|وقف (?:استيراد|الاستيراد|دخول)|إيقاف (?:استيراد|الاستيراد|دخول)|منع (?:استيراد|دخول)|تعليق (?:استيراد|الاستيراد)/u];
 const says = (rx: RegExp[], text: string) => rx.some((x) => x.test(text));
 
-/** The hazards circulars give as the reason, by the names they use. */
+/** The hazards circulars give as the reason, by the names they use, as they read inside a sentence ("sampled for aflatoxins"). */
 const HAZARDS: { name: Bi; words: RegExp }[] = [
-  { name: b("Avian influenza", "إنفلونزا الطيور"), words: /avian (?:influenza|flu)|bird flu|\bH5N\d\b|\bHPAI\b|[إا]نفلونزا الطيور|انفلونزا الطيور/iu },
-  { name: b("Foot-and-mouth disease", "الحمى القلاعية"), words: /foot[- ]and[- ]mouth|\bFMD\b|الحمى القلاعية/iu },
+  { name: b("avian influenza", "إنفلونزا الطيور"), words: /avian (?:influenza|flu)|bird flu|\bH5N\d\b|\bHPAI\b|[إا]نفلونزا الطيور|انفلونزا الطيور/iu },
+  { name: b("foot-and-mouth disease", "الحمى القلاعية"), words: /foot[- ]and[- ]mouth|\bFMD\b|الحمى القلاعية/iu },
   { name: b("African swine fever", "حمى الخنازير الأفريقية"), words: /african swine fever|\bASF\b|حمى الخنازير الأفريقية/iu },
-  { name: b("Bovine spongiform encephalopathy", "مرض جنون البقر"), words: /bovine spongiform|\bBSE\b|mad cow|جنون البقر/iu },
-  { name: b("Lumpy skin disease", "مرض الجلد العقدي"), words: /lumpy skin|الجلد العقدي/iu },
-  { name: b("Peste des petits ruminants", "طاعون المجترات الصغيرة"), words: /peste des petits ruminants|\bPPR\b|طاعون المجترات الصغيرة/iu },
+  { name: b("bovine spongiform encephalopathy", "مرض جنون البقر"), words: /bovine spongiform|\bBSE\b|mad cow|جنون البقر/iu },
+  { name: b("lumpy skin disease", "مرض الجلد العقدي"), words: /lumpy skin|الجلد العقدي/iu },
+  { name: b("peste des petits ruminants", "طاعون المجترات الصغيرة"), words: /peste des petits ruminants|\bPPR\b|طاعون المجترات الصغيرة/iu },
   { name: b("Newcastle disease", "مرض نيوكاسل"), words: /newcastle disease|نيوكاسل/iu },
   { name: b("Rift Valley fever", "حمى الوادي المتصدع"), words: /rift valley fever|حمى الوادي المتصدع/iu },
-  { name: b("Sheep and goat pox", "جدري الأغنام والماعز"), words: /sheep (?:and goat )?pox|جدري الأغنام/iu },
-  { name: b("Cholera", "الكوليرا"), words: /cholera|الكوليرا/iu },
-  { name: b("Radioactive contamination", "التلوث الإشعاعي"), words: /radioactiv|radiation|[إا]شعاع/iu },
-  { name: b("Aflatoxins", "الأفلاتوكسين"), words: /aflatoxin|الأفلاتوكسين|الافلاتوكسين/iu },
-  { name: b("Salmonella", "السالمونيلا"), words: /salmonell|السالمونيلا/iu },
+  { name: b("sheep and goat pox", "جدري الأغنام والماعز"), words: /sheep (?:and goat )?pox|جدري الأغنام/iu },
+  { name: b("cholera", "الكوليرا"), words: /cholera|الكوليرا/iu },
+  { name: b("radioactive contamination", "التلوث الإشعاعي"), words: /radioactiv|radiation|[إا]شعاع/iu },
+  { name: b("aflatoxins", "الأفلاتوكسين"), words: /aflatoxin|الأفلاتوكسين|الافلاتوكسين/iu },
+  { name: b("salmonella", "السالمونيلا"), words: /salmonell|السالمونيلا/iu },
   { name: b("Listeria monocytogenes", "الليستيريا المستوحدة"), words: /listeria|الليستيريا/iu },
-  { name: b("Ethylene oxide", "أكسيد الإيثيلين"), words: /ethylene oxide|أكسيد الإيثيلين|اكسيد الايثيلين/iu },
-  { name: b("Melamine", "الميلامين"), words: /melamine|الميلامين/iu },
-  { name: b("Pesticide residues", "متبقيات المبيدات"), words: /pesticide residues?|متبقيات المبيدات|بقايا المبيدات/iu },
+  { name: b("ethylene oxide", "أكسيد الإيثيلين"), words: /ethylene oxide|أكسيد الإيثيلين|اكسيد الايثيلين/iu },
+  { name: b("melamine", "الميلامين"), words: /melamine|الميلامين/iu },
+  { name: b("pesticide residues", "متبقيات المبيدات"), words: /pesticide residues?|متبقيات المبيدات|بقايا المبيدات/iu },
   { name: b("Sudan dyes", "أصباغ السودان"), words: /sudan (?:dye|red|I\b)|صبغ(?:ة|ات) السودان/iu },
+  // lead chromate, added to turmeric and other ground spices for their colour
+  { name: b("lead chromate", "كرومات الرصاص"), words: /lead chromate|كرومات الرصاص/iu },
+  { name: b("heavy metals", "المعادن الثقيلة"), words: /heavy metals?|\blead (?:content|levels?|contamination)\b|المعادن الثقيلة|الرصاص/iu },
 ];
 
 const MONTHS: Record<string, number> = {

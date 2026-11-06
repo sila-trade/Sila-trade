@@ -4,6 +4,7 @@ import { useT } from "@/components/i18n-provider";
 import { useTx } from "@/components/sila/bits";
 import { btn, Card, CardHeader, cx, field, label, Modal } from "@/components/ui";
 import { fmtDate, kwDay } from "@/lib/format";
+import { upperFirst } from "@/lib/i18n";
 import { COUNTRY } from "@/lib/sila/catalog";
 import { clock } from "@/lib/sila/env";
 import { isGov } from "@/lib/sila/gov";
@@ -57,6 +58,9 @@ const MISSING: Record<CircularReading["missing"][number], { en: string; ar: stri
   lifts: { en: "the measure it lifts", ar: "الإجراء الذي يرفعه" },
 };
 
+/** For a sampling measure the reason it gives is what each consignment is tested for. */
+const missingOf = (r: CircularReading, m: CircularReading["missing"][number]) => (m === "hazard" && r.action === "test" ? { en: "what it is tested for", ar: "الفحص المطلوب" } : MISSING[m]);
+
 /** What Sila read in a circular, in one line, and what it couldn't read. */
 export function ReadingOf({ st, r }: { st: State; r: CircularReading }) {
   const { L, lang } = useT();
@@ -65,12 +69,12 @@ export function ReadingOf({ st, r }: { st: State; r: CircularReading }) {
   const head = [o ? L(o.short) : "", r.ref ?? ""].filter(Boolean).join(" ");
   const what = r.action === "lift" ? tx(`lifts ${(r.lifts ?? []).join(", ")}`, `يرفع ${(r.lifts ?? []).join("، ")}`)
     : [r.action === "test" ? tx("Every consignment sampled", "سحب عينات من كل إرسالية") : r.action === "ban" ? tx("Imports suspended", "إيقاف الاستيراد") : "",
-      r.product ? L(r.product) : "", r.countries.length ? tx(`from ${r.countries.map((c) => country(c).en).join(", ")}`, `من ${r.countries.map((c) => country(c).ar).join("، ")}`) : "", r.hazard ? L(r.hazard) : ""].filter(Boolean).join(" · ");
+      r.product ? L(r.product) : "", r.countries.length ? tx(`from ${r.countries.map((c) => country(c).en).join(", ")}`, `من ${r.countries.map((c) => country(c).ar).join("، ")}`) : "", r.hazard ? upperFirst(L(r.hazard)) : ""].filter(Boolean).join(" · ");
   return (
     <div className="rounded-lg border border-line bg-surface-2/60 px-3 py-2.5 text-[12.5px]">
       <div className="font-medium">{tx("Sila read", "قرأت صلة")}: {head}{head && r.issued ? `, ${fmtDate(r.issued, lang)}` : ""}{head || r.issued ? ": " : ""}{what}</div>
       {r.action !== "lift" && r.hs.length > 0 && <div className="mt-0.5 text-faint"><span className="ltr font-mono">{r.hs.map(dotted).join(", ")}</span></div>}
-      {r.missing.length > 0 && <div className="mt-0.5 text-muted">{tx(`Sila couldn't read ${r.missing.map((m) => MISSING[m].en).join(", ")}: give them before you record it.`, `لم تقرأ صلة ${r.missing.map((m) => MISSING[m].ar).join("، ")}: أدخلوها قبل التسجيل.`)}</div>}
+      {r.missing.length > 0 && <div className="mt-0.5 text-muted">{tx(`Sila couldn't read ${r.missing.map((m) => missingOf(r, m).en).join(", ")}: give them before you record it.`, `لم تقرأ صلة ${r.missing.map((m) => missingOf(r, m).ar).join("، ")}: أدخلوها قبل التسجيل.`)}</div>}
     </div>
   );
 }
@@ -126,8 +130,9 @@ export function BanForm({ st, open, onClose, text, change }: { st: State; open: 
         </fieldset>
         {input("ban-product", tx("Goods it covers, in English", "البضاعة المشمولة بالإنجليزية"), "productEn")}
         {input("ban-product-ar", tx("Goods it covers, in Arabic", "البضاعة المشمولة بالعربية"), "productAr")}
-        {input("ban-hazard", tx("Why, in English", "السبب بالإنجليزية"), "hazardEn")}
-        {input("ban-hazard-ar", tx("Why, in Arabic", "السبب بالعربية"), "hazardAr")}
+        {/* a sampling measure names what each consignment is tested for ("sampled for aflatoxins"); a suspension, why */}
+        {input("ban-hazard", f.action === "test" ? tx("Tested for, in English", "الفحص المطلوب بالإنجليزية") : tx("Why, in English", "السبب بالإنجليزية"), "hazardEn")}
+        {input("ban-hazard-ar", f.action === "test" ? tx("Tested for, in Arabic", "الفحص المطلوب بالعربية") : tx("Why, in Arabic", "السبب بالعربية"), "hazardAr")}
         <div className="sm:col-span-2">{input("ban-hs", tx("Tariff codes it covers", "رموز التعرفة المشمولة"), "hs", true)}</div>
       </div>
       <fieldset className="mt-3">
@@ -213,7 +218,7 @@ export function Circulars({ st }: { st: State }) {
               <li key={`${m.org}|${m.ref}`} className="flex flex-wrap items-start gap-x-4 gap-y-2 px-5 py-3.5">
                 <div className="min-w-0 flex-1 basis-72 text-[12.5px]">
                   <div className="text-[13.5px] font-semibold">{o ? L(o.short) : m.org} {m.ref}</div>
-                  <div className="mt-0.5 text-muted">{m.action === "test" ? tx("Every consignment sampled", "عينات من كل إرسالية") : tx("Imports suspended", "الاستيراد موقوف")} · {L(m.product)} · {L(m.hazard)} · {fmtDate(m.since, lang)}</div>
+                  <div className="mt-0.5 text-muted">{m.action === "test" ? tx("Every consignment sampled", "عينات من كل إرسالية") : tx("Imports suspended", "الاستيراد موقوف")} · {L(m.product)} · {upperFirst(L(m.hazard))} · {fmtDate(m.since, lang)}</div>
                   <div className="mt-0.5 text-faint"><span className="ltr font-mono">{codes.map(dotted).join(", ")}</span>{lands.length ? ` · ${lands.map((c) => L(country(c))).join(tx(", ", "، "))}` : ""}</div>
                 </div>
                 <button onClick={() => setLifting({ body: m.org, lifts: [m.ref] })} className={cx(btn.ghost, "px-3 py-1.5 text-[12.5px]")}>{tx("The body lifted it", "رفعته الجهة")}</button>
