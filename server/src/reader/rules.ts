@@ -193,6 +193,8 @@ function under(rows: Row[], at: number, h: Cell, more: boolean): { s: string; c:
  * headings; the first that passes `ok` (a document's number has a figure in it, say). No surer than the text it was
  * read from: a value an OCR read from a scan carries the OCR's own score.
  */
+/** the words of a street address after its house number ("No. 7 Lecong Furniture Avenue, Shunde District") */
+const ADDRESS = /\b(avenue|ave|street|str|st|road|rd|lane|ln|boulevard|blvd|way|drive|building|bldg|block|floor|district|industrial|estate|zone|park|plaza|tower|village|town)\b\.?/i;
 function* everyLabeled(rows: Row[], re: RegExp, more = false, ok: (s: string) => boolean = () => true): Generator<Found> {
   for (const [r, row] of rows.entries()) for (const [i, cell] of row.cells.entries()) {
     const m = /^(.{2,45}?)\s*[:：]\s*(.+)$/.exec(cell.s);
@@ -203,6 +205,8 @@ function* everyLabeled(rows: Row[], re: RegExp, more = false, ok: (s: string) =>
       for (let n = Math.min(5, words.length - 1); n >= 1; n--) {
         const lab = words.slice(0, n).join(" "), val = words.slice(n).join(" ");
         if (!fits(re, lab) || known(val)) continue;
+        // "No. 7 Lecong Furniture Avenue": a house number and its street, an address line, not a label and its value (R22c)
+        if (/^\d+[a-z]?,?\s+\S/i.test(val) && ADDRESS.test(val)) break;
         const below = under(rows, r, cell, more);
         // "Buyer / consignee": two labels joined, not a label and its value; the value is under them
         if (/^[/&]/.test(val)) { if (below && ok(below.s)) yield { s: below.s, conf: Math.min(0.85, below.c), label: cell.s }; break; }

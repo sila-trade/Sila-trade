@@ -49,3 +49,18 @@ describe("an agency's approval: its validity in its text, and only the boxes its
     expect(t.covers?.models?.value).toBe("CA-18W");
   });
 });
+
+describe("a letterhead's street address is not the document's number (R22c)", () => {
+  it("\"No. 7 Lecong Furniture Avenue\" at the top of a bill of exchange: its number is the one under \"Certificate no.\"", async () => {
+    const bytes = await pdf([
+      ...row(50, [[40, "Shunde Office Furniture r22e"]], 11), ...row(62, [[40, "No. 7 Lecong Furniture Avenue, Shunde District"]]), ...row(74, [[40, "Foshan, Guangdong 528315, China"]]),
+      ...row(110, [[40, "Bill of Exchange"]], 14),
+      ...row(132, [[40, "Certificate no."], [200, "Date"], [300, "Amount"]]), ...row(143, [[40, "SOF-BE-26-0614"], [200, "2026-11-06"], [300, "USD 22,200.00"]]),
+    ]);
+    const { reading: r } = await readWithRules("BOE", bytes);
+    expect(val(r, "number")).toBe("SOF-BE-26-0614");
+    // (a number with words after it that aren't a street still reads by its first word: "562044387 du 02 Juillet 2015")
+    const fr = await pdf([...row(50, [[40, "No. 562044387 du 02 Juillet 2015"]], 11), ...row(70, [[40, "Date: 2015-07-02"]])]);
+    expect(val((await readWithRules("BOE", fr)).reading, "number")).toBe("562044387");
+  });
+});
