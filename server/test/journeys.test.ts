@@ -844,6 +844,10 @@ function staleWords(s: Shipment, org: string, text: string): string[] {
   // (a bank's one act releases the goods consigned to it with the documents: endorsing the eBL, or recording the release;
   // never a second act after it; D299, R22a)
   if (/, and release the goods consigned to you|وأفرجوا عن البضاعة المرسلة إليكم/.test(text)) out.push("asks the bank for the goods' release as an act apart from the one that releases them");
+  // (under a credit the seller is paid on the bank's honour: the documents' release to the applicant is the bank's and the
+  // applicant's, never the seller's last word on its payment; D300)
+  // (the set's history may list the release; the seller's step never makes its payment follow it)
+  if (s.payment === "lc" && org === s.exporter && /Documents released to the importer[^]*Payment comes to you/.test(text)) out.push("tells the seller under a credit its payment follows the documents' release to the importer");
   // (a credit's request is settled, as the importer's step and the set name it; D299)
   if (s.payment === "lc" && /marked your request as paid/.test(text)) out.push("calls a credit's request paid where the importer settled it");
   // (the goods released: nothing waits on their release; D189)

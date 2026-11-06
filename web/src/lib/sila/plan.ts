@@ -981,7 +981,10 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
       primary: { kind: "link", href: bankSetHref(me, s, mySet.id), label: tx("Present the set", "قدّموا المجموعة") }, secondary: message(s.importer),
     };
     if (mySet?.to) {
-      const at = name(mySet.to), last = mySet.acts?.[mySet.acts.length - 1], ref = last ? `${refIn(last.ref)}` : "";
+      // (under a credit the seller is paid on the bank's honour, whatever passes between the bank and the applicant after
+      // it: the documents' release to the applicant isn't the seller's to read as its last act; UCP 600 Art. 7(c), 15(a))
+      const ownActs = s.payment === "lc" ? (mySet.acts ?? []).filter((x) => x.kind !== "released") : mySet.acts;
+      const at = name(mySet.to), last = ownActs?.[ownActs.length - 1], ref = last ? `${refIn(last.ref)}` : "";
       const open = { kind: "link" as const, href: bankSetHref(me, s, mySet.id), label: tx("Open the set", "افتحوا المجموعة") };
       // presented with the eBL still with the seller: title goes to the bank with the documents
       if (!last && title) return passOn();

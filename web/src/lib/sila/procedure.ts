@@ -186,7 +186,7 @@ export function submitBlockers(st: St, s: Shipment, a: Actor, it: ChecklistItem)
   // (one in and sent back for correction is in: the carrier's side may not see it, but it was issued)
   const bill = it.type === "DO" && !fabricating() ? s.checklist.find((i) => TRANSPORT_ITEMS.includes(i.type) && i.state === "to_submit") : undefined;
   if (bill) out.push(blocker("no_transport_doc", `The delivery order is issued against the ${lower(docOn(s, bill.type).en)}, which isn't in yet`, `يصدر إذن التسليم مقابل ${docOn(s, bill.type).ar}، ولم تُقدَّم بعد`));
-  if (it.type === "DO") out.push(...bankHolds(st, s), ...billAtBank(st, s), ...eblHeld(st, s));
+  if (it.type === "DO") out.push(...bankHolds(st, s), ...billAtBank(st, s), ...eblHeld(st, s, a.org));
   return out;
 }
 
@@ -195,13 +195,16 @@ export function submitBlockers(st: St, s: Shipment, a: Actor, it: ChecklistItem)
  * accepts it, and then releases the goods (CargoX: "surrender for delivery accepted" is what allows the release; DCSA
  * eBL surrender). The delivery order follows the surrender, never comes before it.
  */
-export const eblHeld = (st: Pick<State, "orgs" | "docs">, s: Shipment): Blocker[] => {
+export const eblHeld = (st: Pick<State, "orgs" | "docs">, s: Shipment, org?: string): Blocker[] => {
   // (to the agent, before it is surrendered to it, as its view names the holder)
   const e = s.docs.map((id) => st.docs[id]?.ebl).find((x) => !!x && (x.state === "active" || x.state === "surrendering"));
   const by = e?.holder ?? s.eblHeldBy;
   if (!by) return [];
   // surrendered, for the line or its agent to accept
   const to = e?.state !== "surrendering" ? undefined : e.ask ? (e.ask.why === "delivery" ? e.ask.to : undefined) : e.dcsa?.asked === "delivery" ? e.carrier : undefined;
+  // (to the one that accepts it, its own act: "you")
+  if (to && to === org) return [blocker("ebl_not_surrendered", "The delivery order is issued once you accept the eBL's surrender for delivery",
+    "يصدر إذن التسليم بعد أن تقبلوا تسلّم سند الشحن الإلكتروني لاستلام البضاعة")];
   if (to) {
     const them = short(st, to, { en: "the line", ar: "الخط" });
     return [blocker("ebl_not_surrendered", `The delivery order is issued once ${them.en} accepts the eBL's surrender for delivery`,

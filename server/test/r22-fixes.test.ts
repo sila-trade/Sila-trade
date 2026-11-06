@@ -11,6 +11,7 @@ import { linkHeadWords } from "@core/link-words";
 import { eblOrderHint } from "@core/parties";
 import { eblCardWords, titleStepWords } from "@core/bank-words";
 import { consigneeBox } from "@core/ebl-words";
+import { submitBlockers } from "@core/procedure";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
 // Fixes from the by-hand eBL runs of 6 November (docs/build/RUN-PLAN.md, R22), each held here.
@@ -186,6 +187,10 @@ describe("a refused surrender: the holder reads who refused it and why, and surr
     expect(after.body).toBe(`"Our local charges are unpaid: invoice ASCL-KW-LC-26-5152." Put it right, then surrender the eBL to ${who} again for the delivery order.`);
     expect(after.primary).toBe(`Surrender again to ${who}`);
     COMMANDS.surrenderEbl(st, imp, id, e.id);
+    // (the delivery order's row: to the agent accepting the surrender, its own act; to the importer, the agent's)
+    const doRow = (org: string) => submitBlockers(st, file(id), actor(org), item(id, "DO")).find((x) => x.code === "ebl_not_surrendered")?.reason.en;
+    expect(doRow(agent)).toBe("The delivery order is issued once you accept the eBL's surrender for delivery");
+    expect(doRow("gulf")).toBe(`The delivery order is issued once ${who} accepts the eBL's surrender for delivery`);
     COMMANDS.answerSurrender(st, actor(agent), id, e.id, true);
     expect(e.ebl!.state).toBe("surrendered");
   });
