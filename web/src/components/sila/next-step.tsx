@@ -3,10 +3,11 @@ import { agenciesOn } from "@/lib/sila/env";
 import Link from "next/link";
 import { useState } from "react";
 import { ArrowRightLeft, ArrowUpRight, BellRing, Check, CircleCheck, FileUp, Hourglass, MessagesSquare, PenLine, Send, Share2, Wrench } from "lucide-react";
+import { MarkReleased } from "./released-mark";
 import type { Me } from "@/lib/sila/me";
 import { type Action, partyLabel, planFor } from "@/lib/sila/plan";
 import { docOn } from "@/lib/sila/catalog";
-import { passOn, recordRelease, releaseDocuments, resolveReview, setDistribution, takeBack } from "@/lib/sila/store";
+import { passOn, releaseDocuments, resolveReview, setDistribution, takeBack } from "@/lib/sila/store";
 import { SurrenderSign } from "./surrender";
 import { ShareLink } from "./share-link";
 import { requestChat, requestMessage } from "@/lib/sila/request-message";
@@ -47,6 +48,7 @@ export function NextStep({ s, me, here, onSubmit, onRemind, onMessage, onOpen, o
   // surrendering title is signed, as everywhere else
   const [surrender, setSurrender] = useState<string | null>(null);
   const [releasing, setReleasing] = useState(false);
+  const [marking, setMarking] = useState(false);
   const [naming, setNaming] = useState(false);
   const [recording, setRecording] = useState(false);
   const [guaranteeing, setGuaranteeing] = useState<"" | "record" | "back">("");
@@ -63,7 +65,7 @@ export function NextStep({ s, me, here, onSubmit, onRemind, onMessage, onOpen, o
     else if (a.kind === "sheet") onOpen?.(a.key);
     else if (a.kind === "surrender") setSurrender(a.doc);
     else if (a.kind === "release") setReleasing(true);
-    else if (a.kind === "released") recordRelease(me.actor, s.id);
+    else if (a.kind === "released") setMarking(true);
     else if (a.kind === "send") sendWaiting(me, s);
     else if (a.kind === "confirm") resolveReview(me.actor, a.review);
     else if (a.kind === "broker") onBroker?.();
@@ -127,6 +129,7 @@ export function NextStep({ s, me, here, onSubmit, onRemind, onMessage, onOpen, o
       })()}
       <SurrenderSign s={s} me={me} doc={surrender} onClose={() => setSurrender(null)} />
       <ReleaseModal s={s} me={me} open={releasing} onClose={() => setReleasing(false)} />
+      {(plan.primary?.kind === "released") && <MarkReleased s={s} me={me} open={marking} onClose={() => setMarking(false)} />}
       <NameBank s={s} me={me} open={naming} onClose={() => setNaming(false)} />
       {(plan.primary?.kind === "bankRelease" || plan.secondary?.kind === "bankRelease") && <RecordBankRelease s={s} me={me} open={recording} onClose={() => setRecording(false)} />}
       {(plan.primary?.kind === "guarantee" || plan.secondary?.kind === "guarantee") && <RecordGuarantee s={s} me={me} open={guaranteeing === "record"} onClose={() => setGuaranteeing("")} />}

@@ -78,14 +78,14 @@ export function SetAtBank({ s, me, set }: { s: Shipment; me: Me; set: BankSet })
             <div className="min-w-0 flex-1">
               {/* (under eUCP the presentation in Sila is received at once: the paper, if sent beside it, is its own step) */}
               <div className="font-medium">{say(w.received!)}{set.received.ref && !(eucp(st, s) && set.paperIn) ? <span className="ltr font-mono text-[12px] font-normal text-muted"> {set.received.ref}</span> : null}</div>
-              <div className="text-[12.5px] text-muted">{L(st.orgs[set.to]?.short ?? { en: "", ar: "" })} · {fmtDate(set.received.at, lang, true)}{say(w.receivedExamined)}</div>
+              <div className="text-[12.5px] text-muted">{L(st.orgs[set.to]?.short ?? { en: "", ar: "" })} · {fmtDate(set.received.at, lang, true)}</div>
             </div>
           </li>}
           {eucp(st, s) && set.paperIn && <li className="flex items-start gap-3 px-5 py-3 text-[13px]">
             <Landmark className="mt-0.5 size-4 shrink-0 text-faint" />
             <div className="min-w-0 flex-1">
               <div className="font-medium">{tx("Paper originals received", "استُلمت الأصول الورقية")}{set.paperIn.ref ? <span className="ltr font-mono text-[12px] font-normal text-muted"> {set.paperIn.ref}</span> : null}</div>
-              <div className="text-[12.5px] text-muted">{L(st.orgs[set.to]?.short ?? { en: "", ar: "" })} · {fmtDate(set.paperIn.at, lang, true)}{say(w.paperExamined)}</div>
+              <div className="text-[12.5px] text-muted">{L(st.orgs[set.to]?.short ?? { en: "", ar: "" })} · {fmtDate(set.paperIn.at, lang, true)}</div>
             </div>
           </li>}
           {set.short && <li className="flex items-start gap-3 px-5 py-3 text-[13px]">
@@ -585,8 +585,6 @@ function RecordAct({ s, me, set, acts, bare, initial }: { s: Shipment; me: Me; s
   return (
     <div className={bare ? "" : "border-t border-line px-5 py-4"}>
       {!bare && <h3 className="text-[13.5px] font-semibold">{tx("Record what you did", "سجّلوا ما قمتم به")}</h3>}
-      {/* (under eUCP with paper sent beside the presentation, the five days run from the paper's receipt: eUCP Art. e7) */}
-      {w.examine && <p className="mt-0.5 text-[12.5px] text-muted">{say(w.examine)}</p>}
       <div className={cx(bare ? "" : "mt-2", "space-y-1.5", bare && acts.length < 2 && "hidden")}>
         {acts.map((k) => (
           <label key={k} className="flex cursor-pointer items-center gap-2.5 text-[13px]">

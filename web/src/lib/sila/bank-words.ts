@@ -1,6 +1,6 @@
 import { type Bi, arDocs, arFor, lowerFirst, owns, upperFirst } from "../i18n";
 import { fmtDate } from "../format";
-import { actName, actTo, adviceTotal, bankOpen, callsOnFile, creditNames, creditOf, dueFrom, eucp, examineBy, financedBy, importerAsk, instructionWhat, maturityOf, nextActs, payByOf, presentBy, protestOnReturn, requestName, shortList, shortOwed, tenorText, unpaidAdvice, unpaidInstruction } from "./bank";
+import { actName, actTo, adviceTotal, bankOpen, callsOnFile, creditNames, creditOf, dueFrom, eucp, financedBy, importerAsk, instructionWhat, maturityOf, nextActs, payByOf, presentBy, protestOnReturn, requestName, shortList, shortOwed, tenorText, unpaidAdvice, unpaidInstruction } from "./bank";
 import { guaranteeLine, guaranteeStage } from "./bills";
 import { DOC, docAs, docOn } from "./catalog";
 import { collectingOf, docOf, isOpen, orderBill } from "./engine";
@@ -97,8 +97,6 @@ export function setAtBankWords(st: Readable, s: Shipment, set: BankSet, org: str
   const imp = short(st, s.importer), bank = short(st, s.bank), seller = short(st, s.exporter), to = short(st, set.to);
   const credit = s.payment === "lc";
   const onReg = s.docs.some((id) => !!st.docs[id]?.ebl) && !certsToBank(st, s, set.docs).length;
-  const by = examineBy(set);
-  const examined = (cond: boolean) => cond && credit && !set.acts?.length && by ? b(` · examined by ${fmtDate(by, "en")}`, ` · يُفحص بحلول ${fmtDate(by, "ar")}`) : b("", "");
   return {
     // (before it is presented: where it goes)
     sub: set.to ? undefined : s.bank ? b(`Present it to ${bank.en}, ${owns(imp.en)} bank for this ${credit ? "credit" : "collection"}.`, `قدّموها إلى ${bank.ar}، بنك ${imp.ar} لهذا ${credit ? "الاعتماد" : "التحصيل"}.`)
@@ -108,8 +106,6 @@ export function setAtBankWords(st: Readable, s: Shipment, set: BankSet, org: str
     originalsSent: set.originalsSent ? b(`Originals sent by ${set.originalsSent.courier ?? ""}`, `أُرسلت الأصول عبر ${set.originalsSent.courier ?? ""}`) : undefined,
     // (under eUCP the presentation in Sila is received at once: the paper, if sent beside it, is its own step)
     received: set.received ? (onReg ? b("eBL received", "استُلمت سند الشحن الإلكتروني") : eucp(st, s) ? b("Presentation received", "استُلم التقديم") : b("Originals received", "استُلمت الأصول")) : undefined,
-    receivedExamined: examined(!!set.received && !set.originalsSent?.beside),
-    paperExamined: examined(eucp(st, s) && !!set.paperIn),
     // (each act as the reader reads it: the importer is presented to, the others read the bank's record)
     acts: (set.acts ?? []).map((x, i, all) => x.kind === "presented" && org === s.importer
       ? s.collection === "da" ? b("Presented to you for acceptance", "قُدّمت إليكم للقبول")
@@ -449,26 +445,15 @@ export function presentSetWords(st: Pick<State, "orgs" | "docs">, s: Shipment, s
 /** The bank records what it did with a set (bank-acts.tsx RecordAct): the last day to examine, the seller's instruction
  * it acts on, and what it signs. `pick`: the act it records. */
 export function recordActWords(st: Pick<State, "orgs" | "docs">, s: Shipment, set: BankSet, pick: BankActKind) {
-  // the last day to examine the presentation (UCP 600 Art. 14 b): before the bank's first decision on it
-  const by = (pick === "complying" || pick === "discrepant") && !set.acts?.length ? examineBy(set) : undefined;
   const ins = unpaidInstruction(set), seller = short(st, s.exporter);
   // (a collection's documents returned where the seller called for the draft to be protested: the bank signs to both)
   const name = actName(s, pick, set.acts, pick === "returned" && protestOnReturn(s, set));
   return {
     name,
-    // (under eUCP with paper sent beside the presentation, the five days run from the paper's receipt: eUCP Art. e7)
-    examine: !by ? undefined : set.originalsSent?.beside ? b(`Examine by ${fmtDate(by, "en")}, the fifth banking day after the paper originals arrived.`, `الفحص حتى ${fmtDate(by, "ar")}، اليوم المصرفي الخامس بعد وصول الأصول الورقية.`)
-      : b(`Examine by ${fmtDate(by, "en")}, the fifth banking day after the presentation.`, `الفحص حتى ${fmtDate(by, "ar")}، اليوم المصرفي الخامس بعد التقديم.`),
     instruction: ins && (pick === "delivered" || (pick === "presented" && ins.kind === "amend")) ? both((l) => `${l === "en" ? `${owns(seller.en)} instruction` : `تعليمات ${seller.ar}`}: ${instructionWhat(st, s, set, ins)[l]}.`) : undefined,
     signTitle: b(`${name.en}: set ${set.id}`, `${name.ar}: المجموعة ${set.id}`),
   };
 }
-
-/** A set on the bank's link (bank-acts.tsx PresentedToYou): its documents, and the day to decide by while it decides. */
-export const decideByWords = (set: BankSet): Bi | undefined => {
-  const by = examineBy(set);
-  return by ? b(`Decide by ${fmtDate(by, "en")}`, `قرّروا بحلول ${fmtDate(by, "ar")}`) : undefined;
-};
 
 /** The beneficiary answers an amendment to its credit (bank-acts.tsx AmendmentAnswer, UCP 600 Art. 10). */
 export function amendmentWords(st: Pick<State, "orgs">, d: Doc) {
@@ -520,13 +505,13 @@ export function presentToBankWords(st: Pick<State, "orgs" | "docs" | "bankSets">
   const set = presentedSetOf(st, s);
   const last = lc ? presentBy(st, s) : undefined, ref = creditOf(st, s)?.ref;
   if (set && !due) {
-    const by = lc ? examineBy(set) : undefined, standing = setStandingWords(st, s, set, org);
+    const standing = setStandingWords(st, s, set, org);
     return {
       presented: true as const,
       title: b(`Presented to ${bank.en}`, `قُدّمت إلى ${bank.ar}`),
       // (once the bank acted, the step above says what it did: here, when they went to it)
       sub: set.acts?.length && set.presentedAt && !set.replacedBy ? b(`On ${fmtDate(set.presentedAt, "en")}`, `في ${fmtDate(set.presentedAt, "ar")}`)
-        : both((l) => `${standing[l]}${by && !set.acts?.length ? (l === "en" ? `. It examines them by ${fmtDate(by, "en")}` : `، ويفحصها بحلول ${fmtDate(by, "ar")}`) : ""}`),
+        : standing,
     };
   }
   const held = due?.held ?? [];
@@ -783,14 +768,14 @@ export function bankDeskTodo(st: Pick<State, "orgs" | "people" | "mandates" | "d
   const imp = short(st, s.importer), sel = short(st, s.exporter);
   if (set) {
     // a credit's documents are examined, within five banking days; a collection's are only presented to the importer (URC 522)
-    const by = examineBy(set), at = set.presentedAt ?? set.at;
+    const at = set.presentedAt ?? set.at;
     return nextActs(s, set, st.bankSets).includes("remitted") ? b(`Remit the proceeds to ${sel.en}`, `حوّلوا الحصيلة إلى ${sel.ar}`)
       : set.acts?.length ? b(`Record your next step on the documents presented ${fmtDate(at, "en")}`, `سجّلوا خطوتكم التالية على المستندات المقدّمة ${fmtDate(at, "ar")}`)
       // (with an eBL and no certificate on paper, the set is in hand once the eBL reaches the bank: only between verified companies)
       : !set.received && s.docs.some((id) => !!st.docs[id]?.ebl) && !certsToBank(st, s, set.docs).length ? (eblReady(st, org) ? undefined : b("Add your company's papers: the eBL reaches you once Sila has verified you", "أضيفوا أوراق شركتكم: يصلكم سند الشحن الإلكتروني بعد أن توثّقكم صلة"))
       : !set.received ? b(`Record the originals presented ${fmtDate(at, "en")} when they reach you`, `سجّلوا استلام أصول المستندات المقدّمة ${fmtDate(at, "ar")} عند وصولها`)
       : s.payment === "cad" ? b(`Present the documents to ${imp.en}`, `قدّموا المستندات إلى ${imp.ar}`)
-      : b(`Examine the documents presented ${fmtDate(at, "en")}${by ? `, by ${fmtDate(by, "en")}` : ""}`, `افحصوا المستندات المقدّمة ${fmtDate(at, "ar")}${by ? `، بحلول ${fmtDate(by, "ar")}` : ""}`);
+      : b(`Examine the documents presented ${fmtDate(at, "en")}`, `افحصوا المستندات المقدّمة ${fmtDate(at, "ar")}`);
   }
   // goods consigned to this bank, not released yet: its release, or the eBL endorsed on, is what the importer waits for
   if (s.bankHold?.bank === org && !s.bankHold.released) return b(`Give your release of the goods to ${imp.en}`, `أعطوا إفراجكم عن البضاعة إلى ${imp.ar}`);

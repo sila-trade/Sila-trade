@@ -1,6 +1,6 @@
 import { type Bi, arDocs, owns, upperFirst } from "../i18n";
 import { fmtDate } from "../format";
-import { actName, actTo, adviceTotal, collectionDue, examineBy, presentationDue, presentBy, refIn, requestName } from "./bank";
+import { actName, actTo, adviceTotal, collectionDue, presentationDue, presentBy, refIn, requestName } from "./bank";
 import { originalsLine } from "./bills";
 import { availableFrom, collectingOf, isLater, isOpen } from "./engine";
 import { DUTY_BASIS, inSentence } from "./exemptions";
@@ -115,7 +115,6 @@ export function paymentStepWords(st: State, s: Shipment, org: string, nowIso: st
   // (the bank reading it is "you": its own acts need no name; and the importer or the seller its act names reads "you")
   const mine = org === s.bank, reader = org === s.importer ? "importer" as const : org === s.exporter ? "seller" as const : undefined;
   if (act) { const n = actTo(actName(s, act.kind, last.acts), reader); return { text: b(`${mine ? "" : `${bank.en}: `}${n.en}${refIn(act.ref)}`, `${mine ? "" : `${bank.ar}: `}${n.ar}${refIn(act.ref)}`) }; }
-  const by = s.payment === "lc" ? examineBy(last) : undefined;
-  return { text: mine ? b(`Presented to you on ${fmtDate(last.presentedAt!, "en")}${by ? `: you examine them by ${fmtDate(by, "en")}` : ""}`, `قُدّمت إليكم في ${fmtDate(last.presentedAt!, "ar")}${by ? `، وتفحصونها بحلول ${fmtDate(by, "ar")}` : ""}`)
-    : b(`Presented to ${bank.en} on ${fmtDate(last.presentedAt!, "en")}${by ? `: it examines them by ${fmtDate(by, "en")}` : ""}`, `قُدّمت إلى ${bank.ar} في ${fmtDate(last.presentedAt!, "ar")}${by ? `، ويفحصها بحلول ${fmtDate(by, "ar")}` : ""}`) };
+  return { text: mine ? b(`Presented to you on ${fmtDate(last.presentedAt!, "en")}`, `قُدّمت إليكم في ${fmtDate(last.presentedAt!, "ar")}`)
+    : b(`Presented to ${bank.en} on ${fmtDate(last.presentedAt!, "en")}`, `قُدّمت إلى ${bank.ar} في ${fmtDate(last.presentedAt!, "ar")}`) };
 }

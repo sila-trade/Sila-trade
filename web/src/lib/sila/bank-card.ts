@@ -1,6 +1,6 @@
 import type { Bi } from "../i18n";
 import { awaitingOriginals, bankOpen, bankSetDocs, callsOnFile, creditConfirmed, eblWithPresentation, nextActs, presentationDue } from "./bank";
-import { actMatures, adviceWords, amendmentWords, answerCollectionWords, callStatus, collectionSetOf, collectionStepsWords, collectionTermsLine, comingToBankWords, decideByWords, docsCount, draweeSaidWords, goodsAtBankWords, importerBankRow, importerBanksSub, instructBankWords, presentationAnswerWords, presentedSetOf, presentSetWords, presentToBankWords, recordActWords, replacedSince, sellerBankWords, setCardSub, setPageWords, sendAdviceWords, sendOriginalsWords, setAtBankWords, setStandingWords, waiverAnswerWords } from "./bank-words";
+import { actMatures, adviceWords, amendmentWords, answerCollectionWords, callStatus, collectionSetOf, collectionStepsWords, collectionTermsLine, comingToBankWords, docsCount, draweeSaidWords, goodsAtBankWords, importerBankRow, importerBanksSub, instructBankWords, presentationAnswerWords, presentedSetOf, presentSetWords, presentToBankWords, recordActWords, replacedSince, sellerBankWords, setCardSub, setPageWords, sendAdviceWords, sendOriginalsWords, setAtBankWords, setStandingWords, waiverAnswerWords } from "./bank-words";
 import { collectingOf, isOpen } from "./engine";
 import { eblReady } from "./kyb";
 import { type Actor, bankJoined, billNotHeld, canAskAnotherBank, canActOnSet, canAnswerAmendment, canAnswerCollection, canMakeBankSet, onImporterSide, canAnswerPresentation, canAnswerWaiver, canInstructCollection, canNameBank, canPresentNow, canPresentSet, canReceiveOriginals, canReleaseGoods, canSendAdvice, canSendSetOriginals, eblActive, saleBeforeRelease } from "./policy";
@@ -154,7 +154,7 @@ export function presentedCard(st: State, s: Shipment, org: string) {
       const deciding = next.includes("complying") || next.includes("discrepant"), waiting = !next.length && awaitingOriginals(x);
       // the examination's deadline while the decision is to make; after it, the set to open (what to do next is the
       // bank's banner's: an act's name is its record, never an order to act)
-      const todoLabel = !todo ? undefined : s.payment === "lc" && deciding && decideByWords(x) ? decideByWords(x)
+      const todoLabel = !todo ? undefined
         : !deciding && next.length ? b("Open", "افتحوا") : awaitingOriginals(x) ? (x.docs.some((id) => !!st.docs[id]?.ebl) ? b("Waiting for the eBL", "بانتظار سند الشحن الإلكتروني") : b("Waiting for the originals", "بانتظار الأصول")) : b("Record your decision", "سجّلوا قراركم");
       return { set: x, count: docsCount(x.docs.length), standing: setStandingWords(st, s, x, org), todo: todoLabel, waiting };
     }),

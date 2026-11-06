@@ -20,13 +20,13 @@ import { handChecks, highOn, reviewOf, reviewSummary } from "./review";
 import { PERIODS } from "./periods";
 import { bankAsks } from "./credit";
 import { dutyOnFiling } from "./filing";
-import { actName, actTo, protestOnReturn, inDue, eblWithPresentation, titleNextNow, docsWithBank, advancePending, BEFORE_PAYMENT, heldBack, heldForAdvance, heldForProforma, proformaPending, adviceLine, adviceTotal, requestName, refIn, dueFrom, instructionWhat, unpaidAdvice, unpaidInstruction, returnFreeFrom, UNPAID_WAIT_DAYS, againstTerms, BANK_DOCS, bankCalls, bankSetDocs, collectionDue, importerAsk, maturityFrom, maturityOf, tenorText, DISPOSAL, examineBy, notForBank, creditAsks, creditConfirmed, creditOf, heldForCredit, nextActs, presentBy, presentationDue, awaitingOriginals, shortDue, shortList, shortOwed, financedBy, eucp } from "./bank";
+import { actName, actTo, protestOnReturn, inDue, eblWithPresentation, titleNextNow, docsWithBank, advancePending, BEFORE_PAYMENT, heldBack, heldForAdvance, heldForProforma, proformaPending, adviceLine, adviceTotal, requestName, refIn, dueFrom, instructionWhat, unpaidAdvice, unpaidInstruction, returnFreeFrom, UNPAID_WAIT_DAYS, againstTerms, BANK_DOCS, bankCalls, bankSetDocs, collectionDue, importerAsk, maturityFrom, maturityOf, tenorText, DISPOSAL, notForBank, creditAsks, creditConfirmed, creditOf, heldForCredit, nextActs, presentBy, presentationDue, awaitingOriginals, shortDue, shortList, shortOwed, financedBy, eucp } from "./bank";
 import { atBank, kwBank, reservedEmail, TEST_BANK } from "./banks";
 import { type BriefFigures, monthName } from "./brief";
 import { isAdmin, isLicensed } from "./roles";
 import { sendsFor, addsFor, approveBlockers, fileBlockers, outcomeBlockers, prepareBlockers, submitBlockers } from "./procedure";
 import { flag, need, needNone, type Blocker } from "./refuse";
-import { eblLive, messageable, canWithdrawBlAmendment, askRefusal, canUndoReview, shareTargets, canAskDocument, canAddSupplier, canChooseSender, senderChoosable, canAskFinancing, canAnswerFinancing, canRecordSale, financeable, saleBeforeRelease, canHandOver, handTargets, canReleaseByTelex, canSetCarriage, bankJoined, creditsToDraw, remindable, canRecordGuarantee, canAskAnotherBank, canReturnGuarantee, canReturnGuaranteeToBank, canCancelGuarantee, canReceiveBills, canRecordDutyExempt, exemptLines, canReturnOriginals, canRecordAfterFiling, canConfirmPayment, canMarkPaid, canRecordRelease, canOpenAsked, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canAskImporter, canPlanAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, claimsAccount, canClearFiles, canRecordExemption, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canCloseCompany, seatEndBlock, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canAnswerShipment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, eblActive, canSendEblAway, canAnswerSurrender, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerOrderChange, canWithdrawOrderChange, canAnswerCollection, canReleaseGoods, billNotHeld, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment, declinableAs, bankHolds, creditStands, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel, canRecordBankReleaseFromNotice, canSetBackstop, canRecordStep, canAddInvoice, canNameBroker, canOpenJoinLink, canCloseJoinLink, canDecideJoin, joinLinkOpen } from "./policy";
+import { eblLive, messageable, canWithdrawBlAmendment, askRefusal, canUndoReview, shareTargets, canAskDocument, canAddSupplier, canChooseSender, senderChoosable, canAskFinancing, canAnswerFinancing, canRecordSale, financeable, saleBeforeRelease, canHandOver, handTargets, canReleaseByTelex, canSetCarriage, bankJoined, creditsToDraw, remindable, canRecordGuarantee, canAskAnotherBank, canReturnGuarantee, canReturnGuaranteeToBank, canCancelGuarantee, canReceiveBills, canRecordDutyExempt, exemptLines, canReturnOriginals, canRecordAfterFiling, canConfirmPayment, canMarkPaid, releaseDue, goodsHere, canOpenAsked, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canAskImporter, canPlanAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, claimsAccount, canClearFiles, canRecordExemption, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canCloseCompany, seatEndBlock, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canAnswerShipment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, eblActive, canSendEblAway, canAnswerSurrender, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerOrderChange, canWithdrawOrderChange, canAnswerCollection, canReleaseGoods, billNotHeld, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment, declinableAs, bankHolds, creditStands, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel, canRecordBankReleaseFromNotice, canSetBackstop, canRecordStep, canAddInvoice, canNameBroker, canOpenJoinLink, canCloseJoinLink, canDecideJoin, joinLinkOpen } from "./policy";
 import { acceptRulebook, byHand, entitledHolder, NAMES_SIGNERS, rulebookAccepted, namedAs, partAr, surrenderee, validBic, validCarrierCode, validLei } from "./parties";
 import { bankAtWork, bankSpace, commercialSet, CUSTOMS, docsOn, inForce, needsDoc, releasePlan, seesChecklist, seesDoc, toRelease, usersOf, getsLater } from "./view";
 import type { MailKind } from "./mail";
@@ -2757,6 +2757,9 @@ export function declineRequest(st: State, a: Actor, shipId: string, reason: stri
 export function cancelShipment(st: State, a: Actor, shipId: string, reason: string) {
   const s = ship(st, shipId);
   needAmend(st, s, a);
+  // goods that have arrived are cleared, sent back or given up to customs under its rules: calling the deal off doesn't
+  // change that, and the file stays open for it (the owner, 6 November)
+  need(!goodsHere(st, s), "arrived", "The goods have arrived: they are cleared, sent back or given up to customs under its rules, and the file stays open for that", "وصلت البضاعة، فتُخلَّص أو يُعاد تصديرها أو يُتنازل عنها للجمارك وفق أنظمتها، ويبقى الملف مفتوحاً لذلك");
   // a bank holding the file's documents acts on them as its credit or its collection instructions require (UCP 600
   // Art. 14-16; URC 522 Art. 4): the file stays open, and the bank's link with it, until it settles them
   need(!bankHolds(st, s), "bank_at_work", `${orgName(st, s.bank ?? "").en} holds this file's documents under its credit or collection: the file stays open until it settles them`, `يحتفظ ${orgName(st, s.bank ?? "").ar} بمستندات هذا الملف بموجب اعتماده أو تحصيله: يبقى الملف مفتوحاً حتى يسوّيها`);
@@ -4171,10 +4174,7 @@ function bankAct(st: State, a: Actor, s: Shipment, setId: string, kind: BankActK
   const returned = kind === "discrepant" ? [...new Set(docs)].map((id) => s.checklist.find((i) => i.doc === id && set.docs.includes(id))).filter((i): i is ChecklistItem => !!i && !isOpen(i)) : [];
   need(kind === "discrepant" || !docs.length, "not_refused", "Documents go back for correction only with a refusal", "لا تُعاد المستندات للتصحيح إلا مع الرفض");
   const t = now();
-  // examined after the five banking days the rules give it: a fact on the file, not Sila's to judge (UCP 600 Art. 14 b, 16 f)
-  const by = examineBy(set);
-  if ((kind === "complying" || kind === "discrepant") && !set.acts?.length && by && kwDay(t) > kwDay(by))
-    goneAhead(st, s, a, "bank:examined", [flag("examined_late", `Examined after ${fmtDate(by, "en")}, the fifth banking day after the originals were received`, `فُحصت بعد ${fmtDate(by, "ar")}، اليوم المصرفي الخامس بعد استلام الأصول`)], "banks");
+  // (how long the bank takes to examine is the bank's to answer for under its credit, not Sila's to time: the owner, 6 November)
   if (kind === "accepted") acceptedMaturity(st, s, a, t, extra.maturity);
   // presented again on the seller's new terms: the importer answers afresh
   const again = kind === "presented" && (set.acts ?? []).some((x) => x.kind === "unpaid");
@@ -4471,11 +4471,10 @@ export function receiveOriginals(st: State, a: Actor, shipId: string, setId: str
   const by = s.payment === "lc" ? presentBy(st, s) : undefined;
   if (by && !set.through && kwDay(t) > kwDay(by))
     goneAhead(st, s, a, "bank:received", [flag("received_late", `Received after ${fmtDate(by, "en")}, the last day for presenting under the credit`, `استُلمت بعد ${fmtDate(by, "ar")}، آخر يوم للتقديم بموجب الاعتماد`)], "banks");
-  const examine = s.payment === "lc" ? examineBy(set) : undefined;
   addEvent(s, t, b(`${bank.en} received the originals of set ${set.id}${refIn(yours)}`, `تسلّم ${bank.ar} أصول المجموعة ${set.id}${refIn(yours)}`), bank, "banks");
   advise();
   // (the importer reads that they are presented to it)
-  const then = (p: string) => s.payment === "lc" ? b(`It examines them by ${fmtDate(examine, "en")}.`, `ويفحصها بحلول ${fmtDate(examine, "ar")}.`)
+  const then = (p: string) => s.payment === "lc" ? b("It examines them.", "ويفحصها.")
     : p === s.importer ? b("It presents them to you.", "ويقدّمها إليكم.") : b(`It presents them to ${orgName(st, s.importer).en}.`, `ويقدّمها إلى ${orgName(st, s.importer).ar}.`);
   // (the seller, and its bank, hear of documents not as listed in the advice above, which says it all)
   for (const p of [...new Set([s.exporter, s.importer, set.via].filter((x): x is string => !!x && !!st.orgs[x] && x !== a.org && !(listed.length && (x === s.exporter || x === set.via))))])
@@ -6300,16 +6299,22 @@ export function recordFiled(st: State, a: Actor, shipId: string, number: string,
 }
 
 /**
- * Customs released the goods: the importer or its broker marks it, once the declaration is filed (the owner, 1
- * November). One button: the file stays on both desks until then, and its story ends on it. The release is customs'
- * decision, in MicroClear; Sila records who marked it and when.
+ * Customs released the goods: the importer marks it, once its broker has approved the declaration (the owner, 1
+ * November) and the goods have arrived (the owner, 6 November: customs releases goods that are here), confirming the
+ * day and, where it has it, the customs system's reference (nothing waits on that number). The file stays on both
+ * desks until then, and its story ends on it. The release is customs' decision, in MicroClear; Sila records who
+ * marked it and when.
  */
-export function recordRelease(st: State, a: Actor, shipId: string) {
+export function recordRelease(st: State, a: Actor, shipId: string, d: { on?: string; ref?: string } = {}) {
   const s = ship(st, shipId);
-  need(canRecordRelease(st, a, s), "not_now", "Only the importer marks its goods released, once its broker has approved the declaration, once", "لا يسجّل الإفراج عن البضاعة إلا المستورد، بعد اعتماد مخلّصه البيان، مرة واحدة");
-  const t = now();
-  s.declaration.release = { on: t, by: a.person, org: a.org, at: t };
-  const what = b("Released by customs", "أفرجت الجمارك عن البضاعة");
+  need(releaseDue(st, a, s), "not_now", "Only the importer marks its goods released, once its broker has approved the declaration, once", "لا يسجّل الإفراج عن البضاعة إلا المستورد، بعد اعتماد مخلّصه البيان، مرة واحدة");
+  need(hasArrived(s), "not_arrived", "The goods haven't arrived yet: customs releases them once they have. If they came early, change the arrival date first", "لم تصل البضاعة بعد، والجمارك تفرج عنها بعد وصولها. وإن وصلت مبكراً فعدّلوا موعد الوصول أولاً");
+  const t = now(), ref = d.ref?.trim().toUpperCase();
+  need(!d.on || kwDay(d.on) <= kwDay(t), "future", "Give the day it happened, not a day to come", "أدخلوا اليوم الذي حدث فيه، لا يوماً قادماً");
+  need(!d.on || !s.declaration.approvedAt || kwDay(d.on) >= kwDay(s.declaration.approvedAt), "before_approval", "Customs releases the goods after the declaration is approved: give a day from then", "تفرج الجمارك عن البضاعة بعد اعتماد البيان: أدخلوا يوماً من ذلك الحين");
+  need(!ref || /^[A-Z0-9][A-Z0-9/.-]{2,39}$/.test(ref), "bad_ref", "The customs reference is letters and numbers as the customs system shows it", "مرجع الجمارك حروف وأرقام كما يظهر في النظام الجمركي");
+  s.declaration.release = { ...(ref ? { ref } : {}), on: d.on ?? t, by: a.person, org: a.org, at: t };
+  const what = ref ? b(`Released by customs, reference ${ref}`, `أفرجت الجمارك عن البضاعة، المرجع ${ref}`) : b("Released by customs", "أفرجت الجمارك عن البضاعة");
   addEvent(s, t, what, nameOf(st, a), "gov");
   tellDeclarant(st, s, a.org, b(`Released by customs · ${s.id}`, `أفرجت الجمارك عن البضاعة · ${s.id}`), b(`${orgName(st, a.org).en} marked the goods released by customs.`, `سجّل ${subjAr(st, s, a.org)} إفراج الجمارك عن البضاعة.`), "update");
   if (a.org !== CUSTOMS && atCustoms(s)) notify(st, "customs", CUSTOMS, b(`Release recorded · ${s.id}`, `سُجّل الإفراج · ${s.id}`), b(`Marked released by ${orgName(st, a.org).en}`, `سجّله ${subjAr(st, s, a.org)}`), `/customs/pack/?id=${s.id}`, { post: s.post });

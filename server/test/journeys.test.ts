@@ -818,6 +818,8 @@ function staleWords(s: Shipment, org: string, text: string): string[] {
   // (a review done before arrival is a record; a client's consent on its appointment speaks of its files in general)
   if (arrived && /before (the goods )?arriv|before the truck reaches/i.test(text) && !/reviewed[^.]*before arrival|\btheir files\b[^.]*before arrival/i.test(text)) out.push("speaks of before arrival after it");
   if (org !== s.importer && /your broker|مخلّصكم/.test(text)) out.push(`says "your broker" to a party whose broker it isn't`);
+  // how long a bank takes to examine is its own to answer for under its credit, not Sila's to time (the owner, 6 November)
+  if (/\b(examines?|examined|Examine|Decide|decision here,?) (them |the documents |presented [^,.]*)?by \d|بحلول[^.،]*(يُفحص|يفحص|تفحص)|(يفحصها|تفحصونها|يُفحص|قرّروا) بحلول/.test(text)) out.push("prints a day for the bank to examine by");
   // a bank's refusal answered by the applicant's waiver, or the documents returned: they aren't held any more; and, taken
   // up on the waiver, they stay discrepant (UCP 600 Art. 16(b); findings 43, 44)
   const refused = (st.bankSets ?? []).filter((x) => x.shipment === s.id && !x.replacedBy && x.acts?.some((a) => a.kind === "discrepant"));
@@ -1788,6 +1790,16 @@ function moveOnce(): boolean {
     log.push(`[${++step}] ${nm(imp)}: can't close the file while its eBL is live`); return true;
   }
   const stage: Partial<Record<Pace, boolean>> = { "cancel-at-opening": true, "cancel-shared": atCustoms(s), "cancel-drafted": s.declaration.state === "draft", "cancel-arrived": hasArrived(s, now) };
+  // the goods here for the importer to clear: calling the deal off is refused, and the file runs to its end (the owner,
+  // 6 November: they are cleared, sent back or given up to customs, which closing the file doesn't change)
+  if (stage[pace] && !turned && !isDeclared(s) && !rules.bankHolds(st, s) && !rules.eblLive(st, s) && !s.creditCancel && rules.goodsHere(st, s)) {
+    turned = true;
+    let code = "";
+    try { COMMANDS.cancelShipment(st, actor(imp), id, "The order fell through"); } catch (e) { code = (e as { code?: string }).code ?? ""; }
+    if (code !== "arrived") problems.push(`step ${step}: ${nm(imp)} closed the file once its goods were here (${code || "closed"})`);
+    if (rules.canClose(st, s, actor(imp))) problems.push(`step ${step}: ${nm(imp)} is offered "Close this file" once its goods are here`);
+    log.push(`[${++step}] ${nm(imp)}: can't close the file once its goods are here`); return true;
+  }
   if (stage[pace] && !turned && !isDeclared(s) && !rules.bankHolds(st, s) && !rules.eblLive(st, s) && !s.creditCancel) { taking(imp, `cancels the file (${pace.replace("cancel-", "")})`, () => COMMANDS.cancelShipment(st, actor(imp), id, "The order fell through")); return true; }
   const proforma0 = s.checklist.find((i) => i.type === "PROFORMA");
   const before = !proforma0 || !proforma0.doc, transportIn = s.checklist.some((i) => TRANSPORT.includes(i.type) && !!i.doc);
@@ -3380,6 +3392,20 @@ on("paths")("the paths that go wrong", () => {
     expect(file().wentAhead?.some((w) => w.step === "bank:received" && w.open.some((x) => x.code === "received_late"))).toBe(true);
     expect(nextActs(file(), sets()[0], st.bankSets)).toEqual(["complying", "discrepant"]);
     expect(() => COMMANDS.receiveOriginals(st, actor("qibla"), id, set.id)).toThrow(expect.objectContaining({ code: "not_now" }));
+  });
+
+  it("how long the bank takes to examine is its own to answer for: no day to examine by, no late mark (the owner, 6 November)", () => {
+    openFile("lc", "paper");
+    upTo(() => !!sets()[0]?.originalsSent);
+    const set = sets()[0];
+    COMMANDS.receiveOriginals(st, actor("qibla"), id, set.id, "QB-IN-X");
+    expect(planOf("qibla")).toMatchObject({ tone: "do", title: "Examine the documents" });
+    expect(planOf("qibla")?.body).toMatch(/Record your decision here, with your reference\.$/);
+    expect(st.notices.filter((n) => n.title.en.includes("received the originals")).map((n) => n.body.en).join(" ")).not.toMatch(/examines them by/);
+    // three weeks on, long past five banking days: the bank's decision is recorded as it is, with no mark on it
+    now += 21 * DAY;
+    COMMANDS.recordBankAct(st, actor("qibla"), id, set.id, "complying", "QB-OK-X", "");
+    expect(file().wentAhead?.some((w) => w.open.some((x) => x.code === "examined_late")) ?? false).toBe(false);
   });
 
   it("documents presented before advices were kept: the importer waits for the bank's advice, which the bank uploads", () => {

@@ -17,7 +17,7 @@ import { brokerageAt } from "@/lib/sila/actions";
 import { appointBroker, appointBrokerByEmail, arrangeClearance, cancelShipment, correctDetails, withdrawOrderChange, setCarriage, deleteShipment, inviteOrg, releaseDocuments, requestItems, returnItem, returnOriginals, setDistribution, setShared, unreadFor, untouched, updateDates } from "@/lib/sila/store";
 import { SignDrawer } from "../sign-drawer";
 import { problemText } from "@/components/live/auth";
-import { paymentFixed, atCustoms,    creditsToDraw, brokerAsked,  canReturnOriginals, canWithdrawOrderChange, canSetDistribution, onImporterSide,  canAmend as mayAmend, canDate as mayDate,  canReplace, canShare as mayShare } from "@/lib/sila/policy";
+import { paymentFixed, atCustoms,    creditsToDraw, brokerAsked,  canReturnOriginals, canWithdrawOrderChange, canSetDistribution, onImporterSide,  canAmend as mayAmend, canClose, canDate as mayDate,  canReplace, canShare as mayShare } from "@/lib/sila/policy";
 import { INCOTERM_RULES } from "@/lib/sila/incoterms";
 import { MODES, type BlKind, type Doc, type DocType, type Mode, type Payment, type Shipment } from "@/lib/sila/types";
 import { LedgerTimeline } from "../ledger";
@@ -435,7 +435,7 @@ function Facts({ s, me }: { s: Shipment; me: Me }) {
           <div className="flex flex-wrap gap-x-4 gap-y-1 border-t border-line px-5 py-3 text-[12.5px]">
             <button onClick={() => setFix("details")} className="inline-flex items-center gap-1.5 font-medium text-fg hover:text-accent-text"><PencilLine className="size-3.5" />{tx("Correct the details", "صحّحوا التفاصيل")}</button>
             {/* (asked of the credit's bank, the cancellation is its to record: the file closes then) */}
-            {!(s.creditCancel && !s.creditCancel.outcome) && <button onClick={() => setFix("close")} className="inline-flex items-center gap-1.5 font-medium text-muted hover:text-bad"><XCircle className="size-3.5" />{tx("Close this file", "أغلقوا هذا الملف")}</button>}
+            {!(s.creditCancel && !s.creditCancel.outcome) && canClose(me.st, s, me.actor) && <button onClick={() => setFix("close")} className="inline-flex items-center gap-1.5 font-medium text-muted hover:text-bad"><XCircle className="size-3.5" />{tx("Close this file", "أغلقوا هذا الملف")}</button>}
           </div>
         )}
       </Card>

@@ -27,7 +27,8 @@ import { useMe } from "@/lib/sila/me";
 import { shipmentsAskedOf } from "@/components/sila/appoint";
 import { AskedOfYou } from "@/components/sila/asked-of-you";
 import { canRecordRelease } from "@/lib/sila/policy";
-import { approveDeclaration, prepareDeclaration, recordFiled, recordRelease } from "@/lib/sila/store";
+import { approveDeclaration, prepareDeclaration, recordFiled } from "@/lib/sila/store";
+import { MarkReleasedButton } from "@/components/sila/released-mark";
 import type { Doc, Shipment } from "@/lib/sila/types";
 import { arN, lowerFirst, plainText, unitIn } from "@/lib/i18n";
 import { useT } from "@/components/i18n-provider";
@@ -185,7 +186,7 @@ function Inner() {
       hint: L(releaseByImporterWords()),
       meta: d.release && <>{L(st.orgs[d.release.org]?.short ?? { en: "", ar: "" })} · {when(d.release.on)}</>,
       // (the broker's, while it waits: who marks it, as the step's hint says before it is the step in hand)
-      body: canRecordRelease(st, me.actor, s) ? <button onClick={() => recordRelease(me.actor, s.id)} className={cx(btn.primary, "w-full")}><Check className="size-4" />{tx("Mark as released", "سجّلوا الإفراج")}</button>
+      body: canRecordRelease(st, me.actor, s) ? <MarkReleasedButton s={s} me={me} className={cx(btn.primary, "w-full")} />
         : !d.release ? <p className="text-muted">{L(releaseByImporterWords())}</p> : undefined,
     },
   ];

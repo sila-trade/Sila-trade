@@ -1,7 +1,7 @@
 import { agencyScope, forAgency } from "./agency";
 import { isHome } from "./home";
 import { advancePending, adviceDue, awaitingOriginals, creditConfirmed, creditOf, docsWithBank, eucp, importerAsk, proformaPending, shortDue, shortOwed, unpaidInstruction } from "./bank";
-import { DOC_GROUPS, hasAgent, PAPER_TYPES, papersFor, sellerCarries } from "./catalog";
+import { DOC_GROUPS, hasAgent, PAPER_TYPES, papersFor, sellerCarries, TRANSPORT_ITEMS } from "./catalog";
 import { LIBRARY } from "./library";
 import { askedOnly, askersOf, billsOut, isAsk, collectingOf, docOf, exemptible, fileParties, namedParties, handable, hasArrived, isClosed, isDeclared, isDone, isOpen, isReleased, orderBill, orderOf, partiesOf } from "./engine";
 import { afterFilingOn, agenciesAct, clock, inSandbox } from "./env";
@@ -176,8 +176,10 @@ export function customsSees(st: St, a: Actor, s: Shipment) {
  * broker approved the declaration, which is filed in the customs system from there; the number that system gives is the
  * broker's to record if it wants, and nothing waits on it.
  */
-export const canRecordRelease = (st: St, a: Actor, s: Shipment) => (s.declaration.state === "approved" || s.declaration.state === "filed") && !s.declaration.release && !s.cancelled
+export const releaseDue = (st: St, a: Actor, s: Shipment) => (s.declaration.state === "approved" || s.declaration.state === "filed") && !s.declaration.release && !s.cancelled
   && a.org === s.importer && !!person(st, a);
+/** Marked once the goods have arrived: customs releases goods that are here (the owner, 6 November). */
+export const canRecordRelease = (st: St, a: Actor, s: Shipment) => releaseDue(st, a, s) && hasArrived(s);
 export const canRecordAfterFiling = (st: St, a: Actor, s: Shipment) => afterFilingOn() && s.declaration.state === "filed" && !s.cancelled
   && (customsSees(st, a, s) || (a.org === s.broker && !!person(st, a)));
 /** An agency sees a file that reached it, while its goods are the agency's. */
@@ -429,6 +431,21 @@ export const canDelete = (st: Pick<State, "mandates" | "docs" | "bankSets">, s: 
  * to another party (leftFile), another company sent a document into it (not a company paper or the appointment, which
  * outlive the file), or the supplier answered the order.
  */
+/**
+ * Closing is offered until the goods are here for the importer to clear (goodsHere): from then they are cleared, sent
+ * back or given up to customs under its rules, which calling the deal off doesn't change, and the file stays open for
+ * that (the owner, 6 November). A file nobody else touched is deleted still: nothing on it reached anyone.
+ */
+export const canClose = (st: Pick<State, "mandates" | "docs" | "bankSets">, s: Shipment, a: Actor) =>
+  canAmend(st, s, a) && (closeDeletes(st, s, a) || !goodsHere(st, s));
+/**
+ * The goods are here and the importer's to clear: shipped (their transport document is on the file), arrived, and their
+ * documents not gone back to the seller or to another party it named (a collection ended unpaid, a credit's refused
+ * documents returned): goods whose documents went elsewhere are the seller's to deal with, and the importer's file closes.
+ */
+export const goodsHere = (st: Pick<State, "bankSets">, s: Shipment) => hasArrived(s) && s.checklist.some((i) => TRANSPORT_ITEMS.includes(i.type) && !!i.doc)
+  && !(st.bankSets ?? []).some((x) => x.shipment === s.id && x.to === s.bank && !x.replacedBy
+    && ((x.acts?.at(-1)?.kind === "returned" && !x.acts.some((y) => y.kind === "accepted")) || (s.payment === "cad" && !!x.acts?.some((y) => y.kind === "delivered") && !x.instruction?.drawee)));
 export const closeDeletes = (st: Pick<State, "mandates" | "docs" | "bankSets">, s: Shipment, a: Actor) =>
   canDelete(st, s, a) && !s.cancelled && !s.order && !docsOn(s).some((id) => {
     const d = st.docs[id];
