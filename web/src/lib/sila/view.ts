@@ -43,8 +43,10 @@ export const released = (s: Shipment, org: string, id: string) =>
  * still owes, or documents sent to it that it still holds) until the file is declared; after that, only while it still
  * owes a document or holds the eBL.
  */
-export function linkLive(s: Shipment, r: Pick<Request, "to" | "state" | "until">, at = clock(), holdsTitle = false): "live" | "cancelled" | "closed" | "done" {
+export function linkLive(s: Shipment, r: Pick<Request, "to" | "state" | "until" | "withdrawn">, at = clock(), holdsTitle = false): "live" | "cancelled" | "closed" | "done" | "withdrawn" {
   if (s.cancelled) return "cancelled";
+  // (withdrawn by whoever asked it, the importer asking another bank for the credit: the link says so, D244)
+  if (r.withdrawn && r.state !== "open" && !holdsTitle) return "withdrawn";
   if (r.until) return (r.state === "open" && (Date.parse(r.until) > at || bankRole(s, r.to))) || (s.bankHold?.bank === r.to && !s.bankHold.released) || holdsTitle ? "live" : "closed";
   const on = [...partiesOf(s), s.line, s.bank, s.bl?.issuer, s.bl?.shipper, s.clearance?.by, ...s.checklist.map((i) => i.owner),
     ...(s.releases ?? []).filter((x) => !x.until || Date.parse(x.until) > at).flatMap((x) => x.to)];

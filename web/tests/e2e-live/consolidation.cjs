@@ -105,7 +105,10 @@ let t;
   }
   if (burganLink) {
     const bk = await page("Burgan Bank"); await bk.goto(t.local(burganLink)); await bk.waitForTimeout(2000);
-    ok(!/Issue the letter of credit|Upload the letter of credit/.test(await main(bk)), `Burgan Bank's link no longer asks it for the credit (${(await main(bk)).split("\n").slice(0, 4).join(" / ")})`);
+    const was = await main(bk);
+    ok(/This request was withdrawn/.test(was) && /The importer withdrew its request/.test(was) && !/Issue the letter of credit|Upload the letter of credit/.test(was),
+      `Burgan Bank's link says the importer withdrew its request (${was.split("\n").slice(0, 4).join(" / ")})`);
+    await bk.screenshot({ path: `${t.OUT}/consolidation-5-first-bank-withdrawn.png`, fullPage: true });
   }
 
   await t.finish();

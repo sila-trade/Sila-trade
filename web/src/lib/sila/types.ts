@@ -739,6 +739,8 @@ export type Request = {
   reminded?: string;
   /** A bank's exchange space: open until this moment, or until the importer closes it. */
   until?: string;
+  /** Withdrawn by whoever asked it (the importer asking another bank for the credit): its link says so (D244). */
+  withdrawn?: string;
 };
 
 /**

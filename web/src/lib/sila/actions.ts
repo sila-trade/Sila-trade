@@ -3891,7 +3891,7 @@ export function askAnotherBank(st: State, a: Actor, shipId: string, bank: string
   if (remindable(st, s, was)) notify(st, wsOf(st, was), was, b(`Credit request withdrawn · ${s.id}`, `سُحب طلب الاعتماد · ${s.id}`),
     b(`${imp.en} withdrew its request for the letter of credit.`, `سحبت ${imp.ar} طلبها لفتح الاعتماد المستندي.`), fileHref(wsOf(st, was), s.id), { mail: "bank" });
   const t = now();
-  for (const r of st.requests.filter((x) => x.shipment === s.id && x.to === was && x.from === s.importer && x.state === "open")) { r.state = "done"; if (!r.until || r.until > t) r.until = t; }
+  for (const r of st.requests.filter((x) => x.shipment === s.id && x.to === was && x.from === s.importer && x.state === "open")) { r.state = "done"; r.withdrawn = t; if (!r.until || r.until > t) r.until = t; }
   for (const r of s.releases ?? []) if (r.to.includes(was)) { if (!r.until || r.until > t) r.until = t; r.closed = true; }
   for (const i of s.checklist.filter((x) => x.owner === was && isOpen(x))) i.owner = s.importer;
   addEvent(s, t, b(`${imp.en} withdrew its request for the letter of credit from ${first.en}`, `سحب المستورد ${imp.ar} طلب الاعتماد المستندي من ${first.ar}`), nameOf(st, a), "applicant");

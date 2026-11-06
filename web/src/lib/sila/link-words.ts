@@ -295,3 +295,10 @@ export function issuerWords(s: Pick<Shipment, "bulk">) {
     ? { who: b("The owners or their agent", "ملاك السفينة أو وكيلهم"), list: b("Owners or their agent", "ملاك السفينة أو وكيلهم"), other: b("Others", "آخرون"), name: b("Company name", "اسم الشركة") }
     : { who: b("The shipping line", "الخط الملاحي"), list: b("Shipping line", "الخط الملاحي"), other: b("Another line", "خط آخر"), name: b("Line's name", "اسم الخط") };
 }
+
+/** A link whose request was withdrawn by whoever asked it (D244): the importer asked another bank for the credit. */
+export function withdrawnWords(): { title: Bi; sub: Bi } {
+  return { title: b("This request was withdrawn", "سُحب هذا الطلب"),
+    sub: b("The importer withdrew its request, and this link has closed. Nothing more is needed from you on this shipment.",
+      "سحب المستورد طلبه، وأُغلق هذا الرابط. لا شيء مطلوب منكم بعد الآن لهذه الشحنة.") };
+}

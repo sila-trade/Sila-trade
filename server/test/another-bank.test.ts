@@ -6,7 +6,8 @@ import { importerBanksCard } from "@core/bank-card";
 import { canAskAnotherBank } from "@core/policy";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
-import { bankSpace, seesDoc } from "@core/view";
+import { bankSpace, linkLive, seesDoc } from "@core/view";
+import { withdrawnWords } from "@core/link-words";
 
 // The importer may ask another bank for its credit until one is issued (the owner, 6 November: "is anyone restricted
 // from it? No"): a credit binds its issuing bank only from issue (UCP 600 Art. 7(b)), and nothing binds the applicant
@@ -52,6 +53,11 @@ describe("asking another bank for the credit", () => {
     expect((file().releases ?? []).filter((r) => r.to.includes(first)).every((r) => r.closed)).toBe(true);
     expect(file().events.some((e) => /withdrew its request for the letter of credit from Burgan Bank/.test(e.action.en))).toBe(true);
     expect(importerBanksCard(st, file(), "gulf", imp)!.banks.find((x) => x.bank === first)?.another).toBeFalsy();
+    // its link says the request was withdrawn, not only that the link no longer works (D244); the other's opens
+    const reqOf = (bank: string) => st.requests.filter((r) => r.shipment === FILE && r.to === bank).at(-1)!;
+    expect(linkLive(file(), reqOf(first), Date.parse(AT))).toBe("withdrawn");
+    expect(linkLive(file(), reqOf(other), Date.parse(AT))).toBe("live");
+    expect(withdrawnWords().sub.en).toMatch(/^The importer withdrew its request/);
   });
 
   it("isn't offered once the credit is issued, nor before it was asked of a bank", () => {
