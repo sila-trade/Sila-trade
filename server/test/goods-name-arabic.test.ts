@@ -61,3 +61,18 @@ describe("the Arabic names the goods the English names", () => {
     expect(bare).toEqual(["440922000000: أخشاب استوائية"]);
   });
 });
+
+describe("a capacity the English name leaves out goes from the Arabic too (R22a)", () => {
+  it("air conditioners are named without the capacity cut to a figure with no unit", () => {
+    // (the order e-mail of 6 November read "سعتها 70 ألف…": seventy thousand, of what?)
+    expect(ar("841510100001")).toBe("أجهزة تكييف هواء تعمل بغاز (فريون)");
+    expect(ar("841510200001")).toBe("أجهزة تكييف هواء تعمل بغاز (فريون)");
+    expect(ar("761290100001")).toBe("علب للمشروبات الغازية");
+    expect(ar("841451100005")).toBe("مراوح اسقف ذات محرك كهربائي مندمج بها");
+    // (a name that says nothing without it keeps it; the first of a list is still taken whole)
+    expect(ar("220421000000")).toMatch(/سعتها 2 لتر/);
+    expect(ar("392510000000")).toBe("صهاريج");
+    // (an English name that states the capacity keeps it in the Arabic)
+    for (const hs of ["841510100001", "220421000000"]) expect(goodsName([lineOf(hs)!]).ar).not.toMatch(/\d\s*(ألف|لتر)…$/);
+  });
+});

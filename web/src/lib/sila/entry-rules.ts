@@ -11,6 +11,13 @@ import { overLimit } from "./limits";
 import { ENTERED_MAX, LINE_MAX, type Doc, type DocType, type Line, type Payment, type Shipment, type State } from "./types";
 
 export const { commercial: COMMERCIAL, packing: PACKING, sea: SEA, air: AIR, road: ROAD, certificate: CERTIFICATE, paper: PAPER, coversGoods: COVERS_GOODS, charges: CHARGES } = DOC_GROUPS as Record<string, DocType[]>;
+/** What a certificate's form asks of what it covers (entry.tsx): the goods' packages, net weight and batches; a
+ * certificate of analysis' batches; a conformity document's models. Autofill fills only these: the reader may find
+ * more in a document ("model CA-18W" in an approval's text), which no box of that form shows. */
+export const coversOn = (t: DocType): ("packages" | "netKg" | "batches" | "models")[] => [
+  ...(COVERS_GOODS.includes(t) ? ["packages", "netKg", "batches"] as const : t === "COA" ? ["batches"] as const : []),
+  ...(["DOCONF", "TYPE", "GTEC", "KTIR"].includes(t) ? ["models"] as const : []),
+];
 export const TRANSPORT = [...SEA, ...AIR, ...ROAD];
 
 export type Kind = "invoice" | "packing" | "origin";

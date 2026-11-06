@@ -9,6 +9,7 @@ import { declinableAs } from "./policy";
 import { creditOf, presentBy, refIn } from "./bank";
 import { docOf, orderOf } from "./engine";
 import { CUSTOMS } from "./gov";
+import { bookedOn } from "./desk-card";
 import type { ChecklistItem, Doc, Org, Shipment, State } from "./types";
 
 // What a party's page on a file says (party-screen.tsx), as functions of the file and of the party reading it: the
@@ -56,7 +57,7 @@ export function linkHeadWords(st: Pick<State, "orgs">, s: Shipment, org: Org, { 
       : b(`You accepted the order · ${fmtDate(order.at, "en")}`, `قبلتم الطلب · ${fmtDate(order.at, "ar")}`) : undefined,
     when: s.eta ? day(s.eta) ? b(`Arrived ${fmtDate(s.eta, "en")}`, `الوصول ${fmtDate(s.eta, "ar")}`) : b(`Arrives ${fmtDate(s.eta, "en")}`, `الوصول ${fmtDate(s.eta, "ar")}`)
       : s.etd ? day(s.etd) ? b(`Shipped ${fmtDate(s.etd, "en")}`, `شُحنت ${fmtDate(s.etd, "ar")}`) : b(`Ships ${fmtDate(s.etd, "en")}`, `الشحن ${fmtDate(s.etd, "ar")}`)
-      : b("Not booked yet", "لم تُحجز بعد"),
+      : bookedOn(s) ?? b("Not booked yet", "لم تُحجز بعد"),
     // the shipper answered the draft bill: where it stands until it is issued
     draft: s.bl?.shipper === org.id && !s.bl.doc && (s.bl.state === "changes" || s.bl.state === "approved") ? s.bl.state === "changes"
       ? { title: b(`You asked for a change to the draft ${billOn(s).en}`, `طلبتم تعديلاً على مسودة ${billOn(s).ar}`), sub: b(`${issuer("The issuer").en} sends a new draft for you to check.`, `يرسل ${issuer("المُصدِر").ar} مسودة جديدة لتراجعوها.`) }

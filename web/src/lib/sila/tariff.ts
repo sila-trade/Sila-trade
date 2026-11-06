@@ -553,11 +553,21 @@ function nameOf(kw: KwLine[]): Bi {
   const compose = (goods: string, own: string) => { const o = shut(cutAt(own, 34)); return `${shut(cutAt(goods, Math.max(48 - o.length - 1, 14)))} ${o}`.replace(/……/g, "…"); };
   // the Arabic says what the English says: the qualifiers the English name leaves out go from the Arabic too, where the
   // Arabic runs them on without a comma ("لبن (حليب) طويل الأجل منزوع الدسم بعبوات…" for "Long life milk")
-  const asEnglish = (ar: string, en: string) => {
+  // (`list`: the name is the first of the Arabic's list, "صهاريج" of "صهاريج وخزانات ودنان… تتجاوز سعتها 300 لتر" for
+  // "Reservoirs": a list keeps its capacity, so `short` still takes its first item)
+  const asEnglish = (ar: string, en: string, list = false) => {
     let t = ar;
     if (!/container|litre|liter|packing/i.test(en)) t = t.replace(/\s+(بعبوات|في عبوات|بأوعية|في أوعية|بعبوة)\s.*$/, "");
     if (!/skim|fat|cream/i.test(en)) t = t.replace(/\s+(منزوع|منزوعة|كامل|كاملة|قليل|قليلة)\s+الدسم(\s.*)?$/, "");
     if (!/\bnot\b/i.test(en)) t = t.replace(/\s+(غير|ولا)\s+(محتوي|محتوية|مركز|مركزة|مضاف)\S*\s.*$/, "");
+    // (a capacity the English name leaves out: "أجهزة تكييف هواء تعمل بغاز (فريون) سعتها 70 ألف وحدة حرارية أو أقل"
+    // for "Air conditioners working with freon gas", never cut to "سعتها 70 ألف…", a figure without its unit)
+    // (with the comparison before it, "لا تتجاوز سعتها 300 لتر"; and only where a name of three words or more is left:
+    // "في أوعية سعتها 2 لتر أو أقل" says nothing without it)
+    if (!/capacit|btu|\bkw\b|watt|litre|liter|\bton/i.test(en)) {
+      const c = t.replace(/\s+(?:(?:لا\s+)?(?:تتجاوز|تزيد|يتجاوز|يزيد|تقل|يقل|تتراوح|يتراوح)(?:\s+عن)?\s+)?(?:سعتها|سعته|بسعة|ذات سعة|ذو سعة|قدرتها|قدرته|بقدرة)\s.*$/, "").trim();
+      if (c !== t && c.split(/\s+/).length >= 3 && !(list && /\sو\S/.test(c))) t = c;
+    }
     return t.trim() || ar;
   };
   // (a name that comes out with no word of its own, a chemical's numbering or a code, "1", "N", "SPF": its heading's)
@@ -616,7 +626,7 @@ function nameOf(kw: KwLine[]): Bi {
     const head = (x: string) => x.split(/[,;:(]/)[0].replace(/\.\s*$/, "").trim().toLowerCase();
     const first = /,/.test(from) && said.toLowerCase() === head(from) ? 1 + (said.match(/ and /g) ?? []).length : 0;
     // (never a lone word for a name of three or more: "آلات" of "آلات وأجهزة تكييف الهواء…" for "Air conditioning machines")
-    const ar = short(asEnglish(up ? up.ar : a, en), first);
+    const ar = short(asEnglish(up ? up.ar : a, en, first > 0), first);
     return { en, ar: first && !/\s/.test(ar) && said.split(/\s+/).length >= 3 ? short(asEnglish(up ? up.ar : a, en)) : ar };
   };
   // one name for lines one of whose names takes in the other's ("Cinnamon" in "Cinnamon and cinnamon-tree flowers")

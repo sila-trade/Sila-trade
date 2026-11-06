@@ -1,0 +1,101 @@
+import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { COMMANDS } from "@core/actions";
+import { planFor } from "@core/plan";
+import { viewFor } from "@core/view";
+import { resetEnv, setEnv } from "@core/env";
+import { seed } from "@core/seed";
+import type { State } from "@core/types";
+import { placeOf, placesIn, searchPlaces } from "@core/places";
+import { whereNow } from "@core/desk-card";
+import { linkHeadWords } from "@core/link-words";
+import { eblOrderHint } from "@core/parties";
+import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
+
+// Fixes from the by-hand eBL runs of 6 November (docs/build/RUN-PLAN.md, R22), each held here.
+
+const AT = "2026-11-06T08:00:00.000Z";
+const imp = { org: "gulf", person: "p-fatima" }, sup = { org: "ningbo", person: "p-chen" };
+let st: State;
+const file = (id: string) => st.shipments.find((s) => s.id === id)!;
+const actor = (org: string) => ({ org, person: Object.values(st.people).find((p) => p.org === org && !p.left)!.id });
+const item = (id: string, t: string) => { const i = file(id).checklist.find((x) => x.type === t); if (!i) throw new Error(`${t} not asked: ${file(id).checklist.map((x) => x.type).join(",")}`); return i; };
+const pdf = (n: string) => ({ name: `${n}.pdf`, size: 1000, sha256: [...n].map((c) => c.charCodeAt(0).toString(16)).join("").padEnd(64, "0").slice(0, 64) });
+const send = (id: string, a: { org: string; person: string }, t: string, e: Record<string, unknown>, dates?: { etd?: string; eta: string }) =>
+  COMMANDS.submitDocument(st, a, id, item(id, t).key, pdf(`${id}-${t}`), "member", dates ? { dates } as never : undefined, e as never);
+const lines = [{ desc: { en: "Combined water heater, 50 l", ar: "سخان مياه مجمع، 50 لتراً" }, hs: "851610100002", qty: 1200, unit: "pcs", unitPrice: 260, value: 312000, netKg: 21600, grossKg: 24000, packages: 1200, origin: "CN", model: "DW-50" }];
+
+const words = { L: (x: { en: string }) => x.en, lang: "en" as const, tx: (en: string) => en };
+/** the supplier's step on its file, as its screen shows it */
+const sellerStep = (id: string) => {
+  const v = viewFor(st, "ningbo"), s = v.shipments.find((x) => x.id === id)!;
+  const me = { ws: "trade", org: v.orgs.ningbo, person: v.people["p-chen"], actor: sup, admin: true, licensed: false, st: v } as unknown as Parameters<typeof planFor>[1];
+  const p = planFor(s, me, Date.parse(AT), words as never);
+  return { title: String(p.title ?? ""), body: String(p.body ?? "") };
+};
+
+beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
+beforeEach(() => { resetEnv(); setEnv({ fabricate: false, sandbox: true, now: () => Date.parse(AT) }); st = seed(AT); });
+
+describe("a credit's documents go to the bank, whatever it calls for (R22a)", () => {
+  it("a credit calling for the G-mark certificate is presented once that certificate is in with the rest", () => {
+    const id = COMMANDS.createShipment(st, imp, { mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CFR Shuwaikh",
+      codes: ["851610100002"], share: true, broker: "mirqab", payment: "lc", billKind: "paper" } as never) as string;
+    COMMANDS.answerOrder(st, sup, id, true);
+    send(id, sup, "PROFORMA", { number: "PI-1", date: "2026-11-01", currency: "USD", incoterm: "CFR", total: 312000, lines, payBank: "Bank of Ningbo", payBic: "BKNBCN2N", payAccount: "6201 0122 0000 1234" });
+    const bank = Object.values(st.orgs).find((o) => o.kind === "bank")!.id;
+    COMMANDS.shareWithBank(st, imp, id, bank, [item(id, "PROFORMA").doc!], [item(id, "LC").key]);
+    // the bank issues the credit calling for the G-mark certificate with the invoice and the bill (46A)
+    send(id, actor(bank), "LC", { number: "LC-1", date: "2026-11-02", currency: "USD", total: 312000, latestShipment: "2026-12-15", validUntil: "2027-01-31",
+      availableWith: "Issuing bank", presentationDays: 21, calls: ["INV", "BL", "GTEC"], consigneeAsked: "order_issuing_bank" });
+    send(id, sup, "INV", { number: "INV-1", date: "2026-11-04", currency: "USD", incoterm: "CFR", total: 312000, lines, creditRef: "LC-1", payBank: "Bank of Ningbo", payBic: "BKNBCN2N", payAccount: "6201 0122 0000 1234" });
+    send(id, sup, "PL", { number: "PL-1", date: "2026-11-04", lines });
+    send(id, sup, "GTEC", { number: "GCTS-1", date: "2026-03-10", validUntil: "2029-03-09", issuingBody: "A GSO notified body", covers: { models: ["DW-50"] } });
+    expect((st.bankSets ?? []).filter((x) => x.shipment === id)).toEqual([]);
+    send(id, sup, "BL", { number: "BL-1", date: "2026-11-05", vessel: "GULF PEARL", voyage: "1", container: "MSCU1234565", packages: 1200, grossKg: 24000, pol: "Ningbo", polCode: "CNNGB", pod: "Shuwaikh Port", podCode: "KWSWK", consignee: bank }, { etd: "2026-11-05", eta: "2026-11-25" });
+    const sets = (st.bankSets ?? []).filter((x) => x.shipment === id);
+    expect(sets).toHaveLength(1);
+    expect(sets[0].docs.map((d) => st.docs[d].type).sort()).toEqual(["BL", "GTEC", "INV"]);
+    // the supplier's step is then the bank's: its originals by courier, not "nothing needed" (what R22a showed, with no set)
+    expect(sellerStep(id).title).toMatch(/^Send the originals to /);
+  });
+});
+
+describe("a place prints as documents write it, not UN/LOCODE's abbreviation (R22a)", () => {
+  it("a file leaving Nansha reads Nansha Port, and the abbreviation still finds it", () => {
+    const id = COMMANDS.createShipment(st, imp, { mode: "sea", country: "CN", locode: "CNNSA", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CIF Shuwaikh",
+      codes: ["851610100002"], share: true, broker: "mirqab", payment: "advance" } as never) as string;
+    expect(file(id).origin.place?.en).toBe("Nansha Port");
+    expect(placeOf("KRICN")?.name).toBe("Incheon International Airport/Seoul");
+    expect(placeOf("MQQPC")?.name).toBe("Port de Fort-de-France");
+    expect(searchPlaces(placesIn("CN", { regions: {}, places: [["NSA", "Nansha Pt", "s", []]] }), "Nansha Pt", "sea").map((p) => p.code)).toEqual(["CNNSA"]);
+  });
+});
+
+describe("a file whose eBL the line is drafting on a vessel reads booked on it (R22a)", () => {
+  it("the desk and the seller's page say Booked on the vessel, not Not booked yet", () => {
+    const id = COMMANDS.createShipment(st, imp, { mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CFR Shuwaikh",
+      codes: ["851610100002"], share: true, broker: "mirqab", payment: "advance", billKind: "ebl" } as never) as string;
+    COMMANDS.answerOrder(st, sup, id, true);
+    expect(whereNow(file(id), Date.parse(AT)).en).toBe("Not booked yet");
+    COMMANDS.askLine(st, sup, id, "pearl");
+    const line = actor("pearl");
+    COMMANDS.startBl(st, line, id, "form");
+    COMMANDS.saveBl(st, line, id, { number: "EBL-1", booking: "BK-1", vessel: "GULF PEARL", voyage: "1", pol: "Ningbo" } as never);
+    expect(file(id).etd).toBeUndefined();
+    expect(whereNow(file(id), Date.parse(AT))).toEqual({ en: "Booked on GULF PEARL", ar: "حُجزت على السفينة GULF PEARL" });
+    expect(linkHeadWords(st, file(id), st.orgs.ningbo, { now: Date.parse(AT) }).when.en).toBe("Booked on GULF PEARL");
+  });
+});
+
+describe("the eBL issue form says how title passes on this file, along its banks (R22a)", () => {
+  it("with no seller's bank, the bill to the issuing bank's order is handed to that bank, never between the banks", () => {
+    const k = { payment: "lc" as const, bank: "nbk" };
+    expect(eblOrderHint(k, "nbk").en).toMatch(/^Made out to the order of the issuing bank: the shipper hands it over to the bank/);
+    expect(eblOrderHint(k, "gulf").en).toMatch(/^Title passes by endorsement in Sila: the shipper to the issuing bank/);
+    for (const c of ["nbk", "gulf"]) expect(eblOrderHint(k, c).en).not.toMatch(/between the banks|its bank/);
+    // a seller's bank in Sila keeps the path through it
+    expect(eblOrderHint({ ...k, sellerBank: "boc" }, "nbk").en).toMatch(/between the banks/);
+    // a direct collection goes to the collecting bank, on acceptance under D/A
+    expect(eblOrderHint({ payment: "cad", collection: "da", bank: "nbk" }, "gulf").en).toBe("Title passes by endorsement in Sila: the shipper to the collecting bank with the documents for collection, which endorses it to the buyer on acceptance of the draft.");
+  });
+});

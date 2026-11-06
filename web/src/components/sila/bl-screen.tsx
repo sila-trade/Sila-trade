@@ -121,8 +121,8 @@ function ToRequest({ href }: { href: string }) {
 function Editor({ s, st, org, person }: { s: Shipment; st: State; org: string; person: Me["person"] }) {
   const { L } = useT();
   const tx = useTx(), say = useSay();
-  const kinds = useKinds(s.payment, s.collection);
   const bl = s.bl!;
+  const kinds = useKinds(s, bl.consignee);
   const [f, setF] = useState<BlForm>(bl);
   // the draft the server made from the whole file (this browser sees only the issuer's part of it, so the one started
   // here can lack the shipper's packing list) is the form, until the issuer edits it

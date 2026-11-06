@@ -1,6 +1,7 @@
 import { COUNTRY, entryKind, PACKAGE_KINDS, packageKindOf, type EntryKind } from "@core/catalog";
 import { validIban } from "@core/parties";
 import type { DocType } from "@core/types";
+import { coversOn } from "@core/entry-rules";
 import { Unreadable } from "./claude";
 import { AS_FIELD, EXTRA, flightsIn, ONLY, type ReadLine, type ReadValue, type Reading } from "./fields";
 import { engineText } from "./engine";
@@ -136,6 +137,9 @@ const VOYAGE: Record<"pol" | "pod", RegExp> = {
   pol: /^(from|voyage from|sailing from|shipped from|conveyance from|voyage at and from|at and from|place of loading|port of loading)$/,
   pod: /^(to|voyage to|destination|final destination|place of destination|port of discharge|port of destination)$/,
 };
+/** The voyage in one box: "Voyage: Nansha, Guangzhou, China to Shuwaikh Port, Kuwait" ("from" before it, "via" after) */
+const VOYAGE_ONE = /^(voyage|voyage covered|voyage insured|transit|route|journey|from \/ to|from - to)$/;
+const voyageSplit = (s: string) => { const m = /^(?:(?:at and )?from\s+)?(.+?)\s+to\s+(.+?)(?:,?\s+via\s+.*)?[.,;]?$/i.exec(s.replace(/\s+/g, " ").trim()); return m ? { pol: m[1].replace(/,$/, ""), pod: m[2] } : undefined; };
 const NUMBER: Record<EntryKind, RegExp> = {
   invoice: /^((commercial |tax |export |proforma |pro forma )?invoice ?(no|nr|num|number|#|ref|reference|id)\.?|(pro ?forma|p\/?i) ?(no|nr|number|#)\.?|inv\.? ?(no|#)\.?|facture no|no de facture|numéro de facture|rechnung no|rechnung nr\.?|rechnungsnr\.?|rechnungsnummer|rechnungs-nr\.?|factura no|número de factura|fatura no|fatura numarası|رقم الفاتورة)$/,
   // (and a weight certificate's or weight list's own number: in bulk it stands for the packing list)
@@ -261,6 +265,8 @@ function formRunOn(rows: Row[], s: string): string {
 }
 /** a document's own number or reference: a short run with a figure in it (not a sentence that mentions one) */
 /** the words that name a government office or a chamber, the issuer of a licence or a certificate */
+/** a document's title, not a name: "Marine Cargo Insurance Certificate", "Certificate of Insurance", "Open Cover Policy" */
+const titleCell = (s: string) => /^([\p{L}-]+\s+){0,5}(certificate|policy|cover note)$/iu.test(s.trim()) || /^(certificate|policy) of\b/i.test(s.trim());
 const AUTHORITY = /\b(ministry|authority|administration|chamber|council|directorate|department|customs|municipality|agency|bureau|commission|central bank|ihk|handelskammer|kammer|chambre|c[aá]mara|camera|odas[ıi]|cci)\b/i;
 /** a certificate's certification box, by its heading ("13. Certification", "Certification by the issuing authority") */
 const CERTIFIED = /^(certification|certification by the issuing authority|certificate of the issuing authority|certified by|visa of the issuing authority|attestation)( \(.*\))?$/;
@@ -676,6 +682,11 @@ export async function readWithRules(type: DocType, bytes: Buffer, ocr?: OcrConfi
     for (const k of Object.keys(kept)) if (k !== "lines" && !only.scalars.includes(k as never)) delete (kept as Record<string, unknown>)[k];
     if (kept.lines) kept.lines = kept.lines.map((l) => Object.fromEntries(Object.entries(l).filter(([k]) => only.lines.includes(k as keyof ReadLine))) as typeof l);
   }
+  // (what a certificate covers, only as its form asks it: an approval naming a model in its text has no box for it)
+  if (kept.covers) {
+    const on = coversOn(type) as string[], cov = Object.fromEntries(Object.entries(kept.covers).filter(([k]) => on.includes(k)));
+    if (Object.keys(cov).length) kept.covers = cov; else delete kept.covers;
+  }
   return { reading: unreadOutOf(kept, lines.map((l) => l.text).join("\n")), ms: Date.now() - started };
 }
 
@@ -925,7 +936,8 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
   }
   // a validity stated in the document's text ("Valid until 19 December 2026."), where no box labels it
   if (asked("validUntil") && !r.validUntil) {
-    const m = /\b(?:valid (?:until|to|through|thru)|expires(?: on)?|expiry date)[:\s]+([^.;\n]{6,30})/i.exec(text.replace(/\s+/g, " ")), v = m && dateIn(m[1]);
+    // ("Valid for one shipment until 6 February 2027.": what it is valid for, then until when)
+    const m = /\b(?:valid(?: for [^.;:\n]{1,40}?)? (?:until|to|through|thru)|expires(?: on)?|expiry date)[:\s]+([^.;\n]{6,30})/i.exec(text.replace(/\s+/g, " ")), v = m && dateIn(m[1]);
     if (v) put("validUntil", v.s, Math.min(0.8, v.conf));
   }
   // the free time a delivery order states in its text ("Free storage until 12 November 2026."), where no box labels it
@@ -1029,10 +1041,12 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     const m = /\bverif(?:y|ication)\b[^.\n]{0,40}?\b(?:code|reference|ref\.?|no\.?|number)\s*[:#]?\s*([A-Z0-9][A-Z0-9/.-]{4,}[A-Z0-9])/i.exec(text.replace(/([A-Z0-9])-\n(?=[A-Z0-9])/gi, "$1-").replace(/\s+/g, " "));
     if (m && /\d/.test(m[1])) put("verifyRef", m[1], 0.85);
   }
+  // (an insurance document words the voyage it covers "from" and "to", in two boxes or in one)
+  const voyage = kind === "charges" ? labeled(rows, VOYAGE_ONE, true, (x) => !!voyageSplit(x)) : undefined, both = voyage && voyageSplit(voyage.s);
   for (const k of ["pol", "pod"] as const) if (asked(k)) {
-    // (an insurance document words the voyage it covers "from" and "to")
     const f = labeled(rows, kind === "charges" ? VOYAGE[k] : LABEL[k]!, true);
     if (f) put(k, f.s, f.conf);
+    else if (both) put(k, both[k], Math.min(0.85, voyage!.conf));
     else { const m = new RegExp(`${k === "pol" ? "port of loading" : "port of discharge"}[:\\s]+([^.;\\n]{3,60})`, "i").exec(text); if (m) put(k, m[1].trim(), 0.8); }
   }
   if (asked("consigneeName")) {
@@ -1119,7 +1133,8 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
   const PARTY = /^(applicant|beneficiary|consignee|buyer|buyer \/ consignee|notify|notify party|sold to|bill to|ship to|importer|for account of)$/;
   const party = (c: Cell) => rows.some((row, i) => row.cells.includes(c) && rows.slice(Math.max(0, i - 2), i).some((up) => up.cells.some((u) => overlap(u, c) > 0 && fits(PARTY, u.s))));
   // a name starts with a capital or a digit and isn't a sentence of the document's text ("feed pellets ..., for export to X Co.")
-  const nameCell = (c: Cell) => /^(?!\p{Ll})[\p{L}\d]/u.test(c.s.trim()) && c.s.length <= 90;
+  // (nor the document's own title: "Marine Cargo Insurance Certificate" names what it is, not who issued it)
+  const nameCell = (c: Cell) => /^(?!\p{Ll})[\p{L}\d]/u.test(c.s.trim()) && c.s.length <= 90 && !titleCell(c.s);
   if (asked("issuingBody") && !r.issuingBody) {
     const COMPANY = /\b(co\.?|company|ltd\.?|limited|llc|l\.l\.c\.?|inc\.?|corp\.?|gmbh|ag|s\.a\.?|a\.s\.?|fze|fzco|w\.l\.l\.?|plc|line|lines|shipping|logistics|chamber|cargo|freight|forwarding|transport|airlines|airways)\b/i;
     const SIDE = /^(shipper|sender|consignor|exporter|seller|consignee|notify|notify party|applicant|beneficiary|buyer|importer)$/;

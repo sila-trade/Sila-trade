@@ -9,12 +9,21 @@ export type Place = { code: string; name: string; fn: string; aliases?: string[]
 type Row = [string, string, string, string[]?, string?];
 /** A country's file: its regions by code and its places (a plain list of places before regions were kept). */
 export type CountryFile = Row[] | { regions: Record<string, string>; places: Row[] };
+/** A name as a document prints it: UNECE's abbreviations written out ("Nansha Pt" is Nansha Port, "Incheon Intl Apt/Seoul"
+ * Incheon International Airport/Seoul), and none added to a name that already says it ("Port de Fort-de-France Pt."). */
+export function spelt(name: string): string {
+  const words: [RegExp, string][] = [[/\bPt\b\.?/g, "Port"], [/\bApt\b\.?/g, "Airport"], [/\bIntl\b\.?/g, "International"]];
+  let n = name;
+  for (const [re, full] of words) n = new RegExp(`\\b${full}\\b`).test(n.replace(re, "")) ? n.replace(re, "") : n.replace(re, full);
+  return n.replace(/\s{2,}/g, " ").trim();
+}
 /** The places in a country's file, each with its region's name. */
 export function placesIn(country: string, file: CountryFile): Place[] {
   const c = country.toUpperCase(), rows = Array.isArray(file) ? file : file.places, regions = Array.isArray(file) ? {} : file.regions;
   // a former name UNECE keeps in brackets ("Chennai (ex Madras)") is an alias: documents print the name alone
   return rows.map(([code, raw, fn, aliases, region]) => {
-    const ex = /\s*\(ex ([^)]+)\)$/.exec(raw), name = ex ? raw.slice(0, ex.index) : raw, also = [...(aliases ?? []), ...(ex ? [ex[1]] : [])];
+    const ex = /\s*\(ex ([^)]+)\)$/.exec(raw), cut = ex ? raw.slice(0, ex.index) : raw, name = spelt(cut);
+    const also = [...(aliases ?? []), ...(ex ? [ex[1]] : []), ...(name !== cut ? [cut] : [])];
     return { code: `${c}${code}`, name, fn, ...(also.length ? { aliases: also } : {}), ...(region && regions[region] ? { region: regions[region] } : {}) };
   });
 }

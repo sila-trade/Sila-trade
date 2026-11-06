@@ -89,7 +89,7 @@
   "web/src/components/sila/table.tsx": 1
  },
  "named": {
-  "total": 669,
+  "total": 666,
   "files": {
    "web/src/components/sila/new-shipment.tsx": 105,
    "web/src/components/sila/file-view.tsx": 35,
@@ -98,10 +98,10 @@
    "web/src/components/sila/bank-acts.tsx": 27,
    "web/src/app/register/page.tsx": 24,
    "web/src/components/sila/party-screen.tsx": 19,
-   "web/src/components/sila/bill.tsx": 16,
    "web/src/components/sila/bank-set.tsx": 15,
    "web/src/components/sila/checklist.tsx": 15,
    "web/src/components/sila/customs.tsx": 14,
+   "web/src/components/sila/bill.tsx": 13,
    "web/src/app/platform/checks/page.tsx": 11,
    "web/src/app/solutions/banks/page.tsx": 11,
    "web/src/app/verify/live-verify.tsx": 11,

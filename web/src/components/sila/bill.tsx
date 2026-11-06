@@ -1,6 +1,6 @@
 "use client";
 import { Minus, Plus } from "lucide-react";
-import { EBL_RULEBOOK_VERSION } from "@/lib/sila/parties";
+import { EBL_RULEBOOK_VERSION, eblOrderHint } from "@/lib/sila/parties";
 import { fmtDate, fmtNum, kwDay } from "@/lib/format";
 import { billHint, COUNTRY, POSTS, sellerCarries } from "@/lib/sila/catalog";
 import { blDraft, creditBank, originalsHow } from "@/lib/sila/engine";
@@ -12,18 +12,13 @@ import { useTx } from "./bits";
 import { PortPicker } from "./place-picker";
 import { onDay } from "./sailing";
 
-/** What each way of issuing means, in a line. */
-export function useKinds(pay?: Shipment["payment"], collection?: Shipment["collection"]) {
+/** What each way of issuing means, in a line: an eBL to order along the banks the file names (parties.ts eblOrderHint). */
+export function useKinds(s: Pick<Shipment, "payment" | "collection" | "sellerBank" | "bank">, consignee?: string) {
   const tx = useTx();
   const { L } = useT();
+  const pay = s.payment;
   return {
-    ebl: { name: tx("eBL to order", "سند شحن إلكتروني لأمر"), hint: pay === "lc"
-      ? tx("Title passes by endorsement in Sila: the shipper to its bank with the credit's documents, between the banks, then the buyer's bank to the buyer.", "تنتقل الملكية بالتظهير في صلة: من الشاحن إلى بنكه مع مستندات الاعتماد، ثم بين البنكين، ثم من بنك المشتري إلى المشتري.")
-      : pay === "cad"
-        ? collection === "da"
-          ? tx("Title passes by endorsement in Sila: the shipper to its bank for collection, then to the collecting bank, which endorses it to the buyer on acceptance of the draft.", "تنتقل الملكية بالتظهير في صلة: من الشاحن إلى بنكه للتحصيل، ثم إلى البنك المحصِّل الذي يظهّرها إلى المشتري عند قبول الكمبيالة.")
-          : tx("Title passes by endorsement in Sila: the shipper to its bank for collection, then to the collecting bank, which endorses it to the buyer on payment.", "تنتقل الملكية بالتظهير في صلة: من الشاحن إلى بنكه للتحصيل، ثم إلى البنك المحصِّل الذي يظهّرها إلى المشتري عند الدفع.")
-        : tx("Title passes by endorsement in Sila: the shipper holds it until paid, then endorses it to the buyer.", "تنتقل الملكية بالتظهير في صلة: يحتفظ بها الشاحن حتى الدفع ثم يظهّرها إلى المشتري.") },
+    ebl: { name: tx("eBL to order", "سند شحن إلكتروني لأمر"), hint: L(eblOrderHint(s, consignee)) },
     swb: { name: tx("Sea waybill", "مستند الشحن البحري غير القابل للتداول"), hint: pay === "lc" || pay === "cad" ? L(billHint("swb", pay)) : tx("No title and no originals: the agent releases to the named consignee. For goods already paid for.", "لا ملكية ولا أصول: يسلّم الوكيل البضاعة إلى المرسل إليه المسمّى. للبضاعة المدفوعة مسبقاً.") },
     paper: { name: tx("Paper bill of lading", "سند شحن ورقي"), hint: tx("Printed for you to sign. The originals travel by courier or through the banks, or are surrendered at origin, tracked in the file.", "تُطبع لتوقّعها، وتنتقل الأصول بالبريد السريع أو عبر البنوك أو تُسلَّم في بلد الشحن، ويتابعها الملف.") },
   } satisfies Record<BlKind, { name: string; hint: string }>;

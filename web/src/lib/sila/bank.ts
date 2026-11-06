@@ -140,11 +140,13 @@ export const creditCurrency = (st: Pick<State, "docs">, s: Shipment) => creditOf
 
 /**
  * The documents a credit or a collection may call for: the commercial invoice, the transport and insurance documents
- * (UCP 600 Art. 18–28), and the other documents credits commonly name (origin, packing, weight, inspection and health
- * certificates, the KUCAS technical inspection report the supplier obtains, the draft).
+ * (UCP 600 Art. 18–28), and the other documents credits commonly name (origin, packing, weight, inspection, conformity
+ * and health certificates, the G-mark certificate and the KUCAS technical inspection report the supplier obtains, the
+ * draft). A credit may call for any document (UCP 600 Art. 14(f)): whatever one calls for goes to the bank too
+ * (bankSetDocs), these are the ones offered to tick.
  */
 export const BANK_TYPES: DocType[] = ["INV", "PL", "WEIGHT", "COO", "BL", "EBL", "HBL", "FBL", "SWB", "AWB", "HAWB", "CMR", "CIM", "INSCERT", "INSPOL", "BOE",
-  "INSPECTION", "KTIR", "COA", "COC", "HEALTH", "PHYTO", "VET", "HALAL", "FUMIGATION", "FREESALE", "BENCERT", "SHIPADV"];
+  "INSPECTION", "KTIR", "GTEC", "COA", "COC", "HEALTH", "PHYTO", "VET", "HALAL", "FUMIGATION", "FREESALE", "BENCERT", "SHIPADV"];
 /** Never sent to a bank: the broker's appointment, and a company's own papers (the bank knows its customer itself). */
 export const notForBank = (d: Pick<Doc, "type" | "source">) => d.type === "MANDATE" || PAPER_TYPES.includes(d.type) || d.source === "papers";
 const fits = (t: DocType, d: Pick<Doc, "type">) => answers(t, d.type);
@@ -205,7 +207,9 @@ export function bankSetDocs(st: Pick<State, "docs">, s: Shipment): Doc[] {
   const calls = bankCalls(st, s);
   const rank = (d: Doc) => { const i = calls.findIndex((t) => fits(t, d)); return i < 0 ? calls.length + BANK_TYPES.indexOf(d.type) : i; };
   return [...new Set([...s.checklist.map((i) => i.doc), ...s.docs])].map((id) => (id ? st.docs[id] : undefined))
-    .filter((d): d is Doc => !!d && BANK_TYPES.includes(d.type) && !all.some((x) => x.supersedes === d.id))
+    // (any document the credit calls for, as well as the usual ones: a call for one Sila doesn't list would otherwise never
+    // be in, and the presentation never made)
+    .filter((d): d is Doc => !!d && (BANK_TYPES.includes(d.type) || calls.some((t) => fits(t, d))) && !notForBank(d) && !all.some((x) => x.supersedes === d.id))
     .sort((x, y) => rank(x) - rank(y) || x.at.localeCompare(y.at));
 }
 /**

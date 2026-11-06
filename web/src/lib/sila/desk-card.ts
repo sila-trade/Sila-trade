@@ -12,6 +12,13 @@ import type { ChecklistItem, Shipment, State } from "./types";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
+/** A file with no sailing date yet whose bill the carrier is drafting on a vessel it named: booked, on that vessel (the
+ * draft carries the carrier's booking; the sailing date comes with the bill as issued). */
+export function bookedOn(s: Shipment): Bi | undefined {
+  const v = s.bl && !s.bl.doc ? s.bl.vessel.trim() : "";
+  return v ? b(`Booked on ${v}`, `حُجزت على السفينة ${v}`) : undefined;
+}
+
 /** Where the goods are: the journey step a file is at, in a word or two. `now`: the moment it is read. */
 export function whereNow(s: Shipment, now: number): Bi {
   const transport = s.checklist.find((i) => i.type === "BL" || i.type === "AWB" || i.type === "CMR");
@@ -19,7 +26,7 @@ export function whereNow(s: Shipment, now: number): Bi {
   const shipped = transport ? !!transport.doc || (transport.state !== "to_submit" && transport.state !== "needs_correction") : !!s.etd && kwDay(s.etd) <= kwDay(now);
   if (s.eta && kwDay(s.eta) <= kwDay(now)) return b("Arrived", "وصلت");
   if (shipped) return s.mode === "sea" ? b("At sea", "في البحر") : s.mode === "air" ? b("In the air", "في الجو") : b("On the road", "على الطريق");
-  if (!s.etd) return b("Not booked yet", "لم تُحجز بعد");
+  if (!s.etd) return bookedOn(s) ?? b("Not booked yet", "لم تُحجز بعد");
   return kwDay(s.etd) < kwDay(now) ? b("Due to have shipped", "كان يُفترض أن تُشحن") : b(`Ships ${fmtDate(s.etd, "en")}`, `تُشحن ${fmtDate(s.etd, "ar")}`);
 }
 

@@ -183,6 +183,33 @@ export const byHand = (e: { form: "to_order" | "straight"; steps: { to: string }
 export const entitledHolder = (e: { form: "to_order" | "straight"; holder: string; steps: { to: string }[] }, consignee?: string) =>
   e.form === "straight" ? !consignee || e.holder === consignee : !byHand(e, consignee);
 
+/**
+ * How an eBL to order passes on this file, in a line, for the form that issues it: along the banks the file names. A
+ * bill made out to a bank's order is handed over to that bank and endorsed on by it (the hand-over wording, 3 Nov); with
+ * no seller's bank in Sila, the shipper presents to the issuing or collecting bank itself (UCP 600 Art. 6(d)(ii); a
+ * direct collection, URC 522 Art. 3(a)), so no step "between the banks" is promised.
+ */
+export function eblOrderHint(s: Pick<Shipment, "payment" | "collection" | "sellerBank" | "bank">, consignee?: string): Bi {
+  const da = s.collection === "da";
+  if (s.payment === "lc") {
+    if (s.sellerBank) return b("Title passes by endorsement in Sila: the shipper to its bank with the credit's documents, between the banks, then the buyer's bank to the buyer.", "تنتقل الملكية بالتظهير في صلة: من الشاحن إلى بنكه مع مستندات الاعتماد، ثم بين البنكين، ثم من بنك المشتري إلى المشتري.");
+    return consignee && consignee === s.bank
+      ? b("Made out to the order of the issuing bank: the shipper hands it over to the bank in Sila with the credit's documents, and the bank endorses it to the buyer when it releases the documents.", "صادر لأمر البنك المُصدِر: يسلّمه الشاحن إلى البنك في صلة مع مستندات الاعتماد، ويظهّره البنك إلى المشتري عند الإفراج عن المستندات.")
+      : b("Title passes by endorsement in Sila: the shipper to the issuing bank with the credit's documents, then the bank to the buyer when it releases the documents.", "تنتقل الملكية بالتظهير في صلة: من الشاحن إلى البنك المُصدِر مع مستندات الاعتماد، ثم من البنك إلى المشتري عند الإفراج عن المستندات.");
+  }
+  if (s.payment === "cad") {
+    if (s.sellerBank) return da
+      ? b("Title passes by endorsement in Sila: the shipper to its bank for collection, then to the collecting bank, which endorses it to the buyer on acceptance of the draft.", "تنتقل الملكية بالتظهير في صلة: من الشاحن إلى بنكه للتحصيل، ثم إلى البنك المحصِّل الذي يظهّرها إلى المشتري عند قبول الكمبيالة.")
+      : b("Title passes by endorsement in Sila: the shipper to its bank for collection, then to the collecting bank, which endorses it to the buyer on payment.", "تنتقل الملكية بالتظهير في صلة: من الشاحن إلى بنكه للتحصيل، ثم إلى البنك المحصِّل الذي يظهّرها إلى المشتري عند الدفع.");
+    return consignee && consignee === s.bank
+      ? da ? b("Made out to the order of the collecting bank: the shipper hands it over to the bank in Sila with the documents for collection, and the bank endorses it to the buyer on acceptance of the draft.", "صادر لأمر البنك المحصِّل: يسلّمه الشاحن إلى البنك في صلة مع مستندات التحصيل، ويظهّره البنك إلى المشتري عند قبول الكمبيالة.")
+        : b("Made out to the order of the collecting bank: the shipper hands it over to the bank in Sila with the documents for collection, and the bank endorses it to the buyer on payment.", "صادر لأمر البنك المحصِّل: يسلّمه الشاحن إلى البنك في صلة مع مستندات التحصيل، ويظهّره البنك إلى المشتري عند الدفع.")
+      : da ? b("Title passes by endorsement in Sila: the shipper to the collecting bank with the documents for collection, which endorses it to the buyer on acceptance of the draft.", "تنتقل الملكية بالتظهير في صلة: من الشاحن إلى البنك المحصِّل مع مستندات التحصيل، الذي يظهّرها إلى المشتري عند قبول الكمبيالة.")
+        : b("Title passes by endorsement in Sila: the shipper to the collecting bank with the documents for collection, which endorses it to the buyer on payment.", "تنتقل الملكية بالتظهير في صلة: من الشاحن إلى البنك المحصِّل مع مستندات التحصيل، الذي يظهّرها إلى المشتري عند الدفع.");
+  }
+  return b("Title passes by endorsement in Sila: the shipper holds it until paid, then endorses it to the buyer.", "تنتقل الملكية بالتظهير في صلة: يحتفظ بها الشاحن حتى الدفع ثم يظهّرها إلى المشتري.");
+}
+
 export function titleNext(st: Pick<State, "orgs">, s: Shipment, e: { form: "to_order" | "straight"; holder: string; steps: { kind: string; by: string; to: string }[] }, consignee?: string): TitleStep[] {
   const holder = e.holder;
   const bank = s.bank, seller = s.sellerBank;
