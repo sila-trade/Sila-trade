@@ -3038,6 +3038,16 @@
    ]
   },
   {
+   "en": "Credit request withdrawn · {file}",
+   "ar": "سُحب طلب الاعتماد · {file}",
+   "to": [
+    "bank"
+   ],
+   "mail": [
+    "bank"
+   ]
+  },
+  {
    "en": "Declaration approved · {file}",
    "ar": "اعتُمد البيان · {file}",
    "to": [

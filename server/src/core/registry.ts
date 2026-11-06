@@ -182,6 +182,8 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   makeBankSet: spec(t(id, z.array(id).max(60), z.object({ bank: text(200), ref: text(80) }).strict().optional()), onFile, { link: true }),
   // the bank a credit or a collection goes through: named by the importer, presented to by the seller, and its own record
   nameBank: spec(t(id, z.union([id, newParty])), (a) => ({ files: [a[0] as string], orgs: typeof a[1] === "string" ? [a[1]] : [], partyEmails: partyEmail(a[1], "bank") }), { ws: ["trade"] }),
+  // the credit asked of another bank before one is issued: the first bank's request withdrawn
+  askAnotherBank: spec(t(id, z.union([id, newParty])), (a) => ({ files: [a[0] as string], orgs: typeof a[1] === "string" ? [a[1]] : [], partyEmails: partyEmail(a[1], "bank") }), { ws: ["trade"] }),
   nameSupplier: spec(t(id, z.union([id, newParty])), (a) => ({ files: [a[0] as string], orgs: typeof a[1] === "string" ? [a[1]] : [], ...(typeof a[1] === "object" ? { orgEmail: (a[1] as { email: string }).email } : {}) }), { ws: ["trade"] }),
   presentBankSet: spec(t(id, id, text(200)), onFile, { link: true }),
   presentAsTheyAre: spec(t(id, z.boolean().optional(), z.boolean().optional()), onFile, { link: true }),

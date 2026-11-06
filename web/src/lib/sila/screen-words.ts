@@ -1,6 +1,6 @@
 import { type Bi, tidy } from "../i18n";
-import {  bankDeskTodo, eblCardWords, bankFileLine, bankReleaseWords, titlePassWords, titleStepWords,     recordGuaranteeWords, returnGuaranteeWords } from "./bank-words";
-import { canAnswerSurrender, brokerAsked, canAmend, canReturnOriginals, canShare, onImporterSide,   canPresentNow, canRecordBankRelease, canRecordGuarantee,  canReturnGuarantee, canReturnGuaranteeToBank, canCancelGuarantee, type Actor } from "./policy";
+import {  bankDeskTodo, eblCardWords, bankFileLine, bankReleaseWords, titlePassWords, titleStepWords,     recordGuaranteeWords, returnGuaranteeWords, anotherBankWords } from "./bank-words";
+import { canAnswerSurrender, brokerAsked, canAmend, canReturnOriginals, canShare, onImporterSide,   canPresentNow, canRecordBankRelease, canRecordGuarantee,  canReturnGuarantee, canReturnGuaranteeToBank, canCancelGuarantee, canAskAnotherBank, type Actor } from "./policy";
 import { creditOf, creditPending,   eblWithPresentation,  presentationDue, titleNextNow } from "./bank";
 import { bankRole, CUSTOMS, govShare, seesDoc } from "./view";
 import { nowIso } from "./env";
@@ -91,6 +91,7 @@ export function screenWords(st: State, s: Shipment, org: string, a: Actor): { sc
   if (canReturnGuarantee(st, s, a)) add("recording the original handed in", returnGuaranteeWords(st, s, org));
   if (canReturnGuaranteeToBank(st, s, a)) add("recording the shipping guarantee returned", returnGuaranteeWords(st, s, org));
   if (canCancelGuarantee(st, s, a)) add("recording the shipping guarantee cancelled", returnGuaranteeWords(st, s, org));
+  if (canAskAnotherBank(st, s, a)) add("asking another bank for the credit", anotherBankWords(st, s));
   // the eBL its holder passes on, each step it may take (title-pass.tsx), and a bank's desk and line (titles.tsx)
   for (const doc of s.docs.map((id) => st.docs[id]).filter((d) => d?.ebl?.state === "active" && d.ebl.holder === org)) {
     const withDocs = eblWithPresentation(st, s, org);

@@ -694,6 +694,16 @@ export function returnGuaranteeWords(st: Pick<State, "orgs">, s: Shipment, org: 
       body: b(`You hand ${agent.en} an original bill of lading endorsed by you, for the goods delivered against ${owns(bank.en)} shipping guarantee ${g.ref}, and take the guarantee back.`, `تسلّمون ${agent.ar} أصل سند الشحن مظهّراً منكم، عن البضاعة المسلّمة مقابل الضمان الملاحي ${g.ref} من ${bank.ar}، وتستردّون الضمان.`) };
 }
 
+/** Asking another bank for the credit, before one is issued (bank-space.tsx AnotherBank): the first bank's request is
+ * withdrawn, and the other is asked with what the first was sent. */
+export function anotherBankWords(st: Pick<State, "orgs">, s: Shipment): { title: Bi; body: Bi; cta: Bi } {
+  const was = (s.bank && st.orgs[s.bank]?.short) || b("the bank", "البنك");
+  return { title: b("Ask another bank for the credit", "اطلبوا الاعتماد من بنك آخر"),
+    body: b(`Your request to ${was.en} is withdrawn, and the bank you pick is asked for the credit with the documents you sent ${was.en}. ${was.en} is told you withdrew it.`,
+      `يُسحب طلبكم من ${was.ar}، ويُطلب الاعتماد من البنك الذي تختارونه مع المستندات التي أرسلتموها إلى ${was.ar}. ويُبلَّغ ${was.ar} بسحبكم الطلب.`),
+    cta: b("Ask this bank", "اطلبوه من هذا البنك") };
+}
+
 /** The bank the seller presents through (bank-space.tsx SellerBankLine): named, not on Sila yet, or the one the credit names. */
 export function sellerBankWords(st: Pick<State, "orgs" | "docs">, s: Shipment) {
   const named = s.sellerBank ? st.orgs[s.sellerBank] : undefined, said = creditNames(creditOf(st, s));

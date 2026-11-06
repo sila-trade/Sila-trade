@@ -491,6 +491,16 @@ export const canNameBank = (st: St, s: Shipment, a: Actor) =>
   bankingLive(s) && (s.payment === "lc" || s.payment === "cad") && a.org === s.importer && !!person(st, a)
   // a bank that issued the file's credit is bound by it from issue (UCP 600, Art. 7(b)): another bank only once it is cancelled
   && !(s.payment === "lc" && !!s.bank && st.docs[creditOf(st, s)?.doc ?? ""]?.submittedBy === s.bank);
+/**
+ * Asking another bank for the credit: the importer, until a credit is issued (a credit binds its issuing bank only from
+ * issue, UCP 600 Art. 7(b); nothing binds the applicant to the bank it asked first), while its request is out with the
+ * file's bank and nothing was presented to it. The first bank's request is withdrawn.
+ */
+export const canAskAnotherBank = (st: St & Partial<Pick<State, "bankSets">>, s: Shipment, a: Actor) =>
+  bankingLive(s) && s.payment === "lc" && a.org === s.importer && !!person(st, a) && !!s.bank
+  && !(st.docs[creditOf(st, s)?.doc ?? ""]?.submittedBy === s.bank)
+  && s.checklist.some((i) => i.type === "LC" && i.owner === s.bank && isOpen(i))
+  && !(st.bankSets ?? []).some((x) => x.shipment === s.id && x.to === s.bank);
 /** Naming the seller's own bank on a file paid through the banks: the seller, from the banks verified on Sila. */
 export const canNameSellerBank = (st: St, s: Shipment, a: Actor) =>
   bankingLive(s) && (s.payment === "lc" || s.payment === "cad") && a.org === s.exporter && !!person(st, a);

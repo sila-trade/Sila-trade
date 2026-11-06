@@ -236,6 +236,7 @@ export const recordGuarantee = (a: Actor, ...args: Args<"recordGuarantee">) => {
 export const returnGuarantee = (a: Actor, ...args: Args<"returnGuarantee">) => { command("returnGuarantee", a, ...args); };
 export const returnGuaranteeToBank = (a: Actor, ...args: Args<"returnGuaranteeToBank">) => { command("returnGuaranteeToBank", a, ...args); };
 export const cancelGuarantee = (a: Actor, ...args: Args<"cancelGuarantee">) => { command("cancelGuarantee", a, ...args); };
+export const askAnotherBank = (a: Actor, ...args: Args<"askAnotherBank">) => { command("askAnotherBank", a, ...args); };
 export const setIndustry = (a: Actor, ...args: Args<"setIndustry">) => command("setIndustry", a, ...args);
 export const recordIndustry = (a: Actor, ...args: Args<"recordIndustry">) => { command("recordIndustry", a, ...args); };
 export const recordDutyExempt = (a: Actor, ...args: Args<"recordDutyExempt">) => { command("recordDutyExempt", a, ...args); };

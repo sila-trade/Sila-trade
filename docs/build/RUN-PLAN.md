@@ -129,7 +129,9 @@ original handed in and the guarantee given back to the importer, the importer re
 records it cancelled from its link or account (a bank outside Sila cancels it in its own system, and the file leaves it
 once the importer returned it). With it, the supplier's, the forwarder's and the agent's views carry the bare fact that
 the goods are released: their screens offered date changes Sila refused after release, and their released files never
-moved to past files. Next: 9, 8, 4.
+moved to past files. 9 done: "Ask another bank" on the importer's row for the bank holding its credit request, until a
+credit is issued; the first bank's request is withdrawn (its space closes, the documents it was sent close to it, it is
+told), and the other bank is named and asked for the credit with what the first was sent. Next: 8, 4.
 
 ## What is open, in order (the owner, 5 Nov: "add what's open to your plan and start working")
 

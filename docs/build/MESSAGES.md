@@ -65,6 +65,12 @@ for the file's particulars.
 |---|---|---|
 | {name} asks you for a document · {file} | تطلب {name} منكم مستنداً · {file} | documents_asked |
 
+## To the bank (1)
+
+| English | Arabic | E-mail |
+|---|---|---|
+| Credit request withdrawn · {file} | سُحب طلب الاعتماد · {file} | bank |
+
 ## To the broker (117)
 
 | English | Arabic | E-mail |

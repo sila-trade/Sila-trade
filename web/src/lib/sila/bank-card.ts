@@ -3,7 +3,7 @@ import { awaitingOriginals, bankOpen, bankSetDocs, callsOnFile, creditConfirmed,
 import { actMatures, adviceWords, amendmentWords, answerCollectionWords, callStatus, collectionSetOf, collectionStepsWords, collectionTermsLine, comingToBankWords, decideByWords, docsCount, draweeSaidWords, goodsAtBankWords, importerBankRow, importerBanksSub, instructBankWords, presentationAnswerWords, presentedSetOf, presentSetWords, presentToBankWords, recordActWords, replacedSince, sellerBankWords, setCardSub, setPageWords, sendAdviceWords, sendOriginalsWords, setAtBankWords, setStandingWords, waiverAnswerWords } from "./bank-words";
 import { collectingOf, isOpen } from "./engine";
 import { eblReady } from "./kyb";
-import { type Actor, bankJoined, billNotHeld, canActOnSet, canAnswerAmendment, canAnswerCollection, canMakeBankSet, onImporterSide, canAnswerPresentation, canAnswerWaiver, canInstructCollection, canNameBank, canPresentNow, canPresentSet, canReceiveOriginals, canReleaseGoods, canSendAdvice, canSendSetOriginals, eblActive, saleBeforeRelease } from "./policy";
+import { type Actor, bankJoined, billNotHeld, canAskAnotherBank, canActOnSet, canAnswerAmendment, canAnswerCollection, canMakeBankSet, onImporterSide, canAnswerPresentation, canAnswerWaiver, canInstructCollection, canNameBank, canPresentNow, canPresentSet, canReceiveOriginals, canReleaseGoods, canSendAdvice, canSendSetOriginals, eblActive, saleBeforeRelease } from "./policy";
 import type { BankActKind, BankSet, Shipment, State } from "./types";
 import { bankAtWork, bankSpace } from "./view";
 
@@ -104,6 +104,8 @@ export function importerBanksCard(st: State, s: Shipment, org: string, a: Actor)
       const owed = s.checklist.some((i) => i.owner === bank && isOpen(i));
       return { bank, row: importerBankRow(st, s, bank), last,
         sendMore: space && !finished, close: (space || owed) && !finished && !bankAtWork(st, s, bank),
+        // the credit asked of this bank, not issued yet: the importer may ask another bank instead (askAnotherBank)
+        another: bank === s.bank && canAskAnotherBank(st, s, a),
         // (a bank that hasn't joined the file hears of it only by the link the importer sends it)
         notOnSila: space && !!last && !finished && !bankJoined(st, s, bank) };
     }),
