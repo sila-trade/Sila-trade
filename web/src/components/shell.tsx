@@ -4,6 +4,7 @@ import { alertsOf } from "@/lib/sila/kyb";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import {
   Activity,
   Archive, ArrowLeft, ArrowLeftRight, BarChart3, Bell, BookOpen, Building2, Check, ChevronDown, FilePlus2, Files, FolderOpen, House,
@@ -170,7 +171,9 @@ function Notifications({ me }: { me: Me }) {
   }, []);
   return (
     <div className="relative" ref={ref}>
-      {fresh && (
+      {/* (on the page itself, not inside the header: a header with a frosted backdrop places what is fixed inside it,
+          so beside a side bar the notice would sit in the header's box, not on the screen) */}
+      {fresh && typeof document !== "undefined" && createPortal(
         <div role="status" className="rise fixed inset-x-4 top-16 z-50 flex items-start gap-3 rounded-xl border border-sea-300 bg-surface-solid px-4 py-3 shadow-2xl sm:start-auto sm:end-6 sm:w-[380px]">
           <Bell className="mt-0.5 size-4 shrink-0 text-sea-600" />
           <Link href={fresh.href} onClick={() => setFresh(null)} className="min-w-0 flex-1">
@@ -178,7 +181,7 @@ function Notifications({ me }: { me: Me }) {
             <span className="block truncate text-xs text-muted">{L(fresh.body)}</span>
           </Link>
           <button onClick={() => setFresh(null)} className="shrink-0 rounded p-0.5 text-faint hover:text-fg" aria-label={lang === "ar" ? "إغلاق" : "Close"}><X className="size-4" /></button>
-        </div>
+        </div>, document.body,
       )}
       <button onClick={() => { setOpen(!open); if (!open && unread) setTimeout(() => markRead(me.ws, me.org.id, me.person.id), 1500); }} className="relative rounded-lg p-2 text-muted hover:bg-surface-2 hover:text-fg" aria-label={lang === "ar" ? "الإشعارات" : "Notifications"}>
         <Bell className="size-[18px]" />

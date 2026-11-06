@@ -599,6 +599,15 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     if (!dlv || !isOpen(dlv) || !isActionable(dlv, s, now) || ownFix) return undefined;
     const title = tx("Surrender the eBL for the delivery order", "سلّموا سند الشحن الإلكتروني لإذن التسليم");
     const line = name(e.carrier);
+    // the last surrender refused (its charges unpaid, a hold): who refused it and why lead, then the surrender again,
+    // to the same party once it is put right (R22e: the holder was asked to surrender as if nothing had happened)
+    const last = [...e.steps].reverse().find((x) => x.kind === "surrendered");
+    if (last?.code === "SREJ" && last.by) {
+      const by = name(last.by), why = (last.note ?? "").replace(/[.\s]+$/, "");
+      return { tone: "fix", title: tx(`${by} refused the eBL's surrender`, `رفض ${by} تسلّم سند الشحن الإلكتروني`),
+        body: tx(`${why ? `"${why}." ` : ""}Put it right, then surrender the eBL to ${by} again for the delivery order.`, `${why ? `«${why}». ` : ""}عالجوا ذلك ثم سلّموا سند الشحن إلى ${by} مجدداً لإذن التسليم.`),
+        primary: { kind: "surrender", doc: bl!.id, label: tx(`Surrender again to ${by}`, `سلّموه مجدداً إلى ${by}`) }, secondary: message(last.by) };
+    }
     if (!s.agent) return { tone: "do", title,
       body: tx(`You hold title to the goods, and no shipping agent is named on the file. Surrender the eBL to ${line}, which issued it, or name its agent at the port first.`, `الملكية لديكم، ولا وكيل ملاحياً مسمّى في الملف. سلّموا سند الشحن إلى ${line} الذي أصدره، أو سمّوا وكيله في الميناء أولاً.`),
       primary: { kind: "surrender", doc: bl!.id, label: tx(`Surrender to ${line}`, `سلّموه إلى ${line}`) }, secondary: { kind: "details", label: tx("Name the agent", "سمّوا الوكيل") } };
@@ -910,6 +919,22 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
   // collection, else to the importer once paid
   const title = s.docs.map((id) => st.docs[id]).find((d) => d?.ebl?.state === "active" && d.ebl.holder === me.org.id);
   const passOn = (): Plan => {
+    // the holder itself not verified (its verification on hold, or an eBL that reached it before D282): its
+    // verification is its step, as it is before the eBL is issued (verifyStep), since an eBL passes only between
+    // verified companies (R22e)
+    if (!eblReady(st, me.org.id)) {
+      const req = st.requests.filter((r) => r.shipment === s.id && r.to === me.org.id).pop(), kyb = me.org.kyb;
+      const give = me.org.member ? { kind: "link" as const, href: "/trade/papers/", label: tx("Give the papers", "قدّموا المستندات") }
+        : req ? { kind: "link" as const, href: `/request/?t=${req.token}#verify`, label: kyb?.refused ? tx("Give the details again", "قدّموا البيانات مجدداً") : tx("Give the details", "قدّموا البيانات") } : undefined;
+      if (kyb?.refused) return { tone: "fix", title: tx("Sila couldn't verify your company", "تعذّر على صلة توثيق شركتكم"),
+        body: `${sentence(kyb.refused.reasons.map((r) => L(r)).join(lang === "ar" ? "، و" : ", and "))}${tx("Correct it and give the details again: you pass the eBL on once Sila has verified your company.", "صحّحوا ذلك وقدّموا البيانات مجدداً: تنقلون سند الشحن الإلكتروني بعد أن توثّق صلة شركتكم.")}`,
+        ...(give ? { primary: give } : {}), secondary: message(s.importer) };
+      if (kyb?.given) return { tone: "wait", title: tx("Sila is verifying your company", "تتحقق صلة من شركتكم"),
+        body: tx("An eBL passes only between verified companies: you pass it on once Sila's reviewer has verified yours.", "لا ينتقل سند الشحن الإلكتروني إلا بين شركات موثّقة: تنقلونه بعد أن يتحقق مراجع صلة من شركتكم."), primary: message(s.importer) };
+      return { tone: "do", title: tx("Verify your company on Sila", "وثّقوا شركتكم في صلة"),
+        body: tx("An eBL passes only between verified companies. Give your registry extract, who signs for the company and the account your invoices are paid to, and you pass it on once Sila has verified your company.", "لا ينتقل سند الشحن الإلكتروني إلا بين شركات موثّقة. قدّموا مستخرج السجل التجاري ومن يوقّع عن الشركة والحساب الذي تُدفع إليه فواتيركم، وتنقلونه بعد أن توثّق صلة شركتكم."),
+        ...(give ? { primary: give } : {}), secondary: message(s.importer) };
+    }
     const bank = s.payment === "lc" || s.payment === "cad" ? s.sellerBank ?? s.bank : undefined;
     // an eBL passes only between verified companies: until the bank is, there is nothing for the holder to do
     if (bank && !eblReady(st, bank)) return { tone: "wait", title: tx(`Waiting for ${owns(name(bank))} account on Sila`, `بانتظار حساب ${name(bank)} في صلة`),

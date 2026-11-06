@@ -110,3 +110,82 @@ describe("the eBL's holder not verified sees why it can't pass it on (R22e)", ()
     expect(titleStepWords(st, doc, { kind: "transfer", to: "gulf" }, "ningbo").notVerified).toBeUndefined();
   });
 });
+
+describe("a holder not verified is asked for its verification, not to pass the eBL on (R22e)", () => {
+  it("the supplier holding an eBL whose verification is on hold: its step is its verification", () => {
+    const id = COMMANDS.createShipment(st, imp, { mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CFR Shuwaikh",
+      codes: ["851610100002"], share: true, broker: "mirqab", payment: "open", billKind: "ebl" } as never) as string;
+    COMMANDS.answerOrder(st, sup, id, true);
+    send(id, sup, "PROFORMA", { number: "PI-1", date: "2026-11-01", currency: "USD", incoterm: "CFR", total: 312000, lines });
+    send(id, sup, "INV", { number: "INV-1", date: "2026-11-04", currency: "USD", incoterm: "CFR", total: 312000, lines, payBank: "Bank of Ningbo", payBic: "BKNBCN2N", payAccount: "6201 0122 0000 1234" });
+    send(id, sup, "PL", { number: "PL-1", date: "2026-11-04", lines });
+    send(id, sup, "GTEC", { number: "GCTS-1", date: "2026-03-10", validUntil: "2029-03-09", issuingBody: "A GSO notified body", covers: { models: ["DW-50"] } });
+    COMMANDS.askLine(st, sup, id, "pearl");
+    const line = actor("pearl");
+    COMMANDS.startBl(st, line, id, "form");
+    COMMANDS.saveBl(st, line, id, { number: "EBL-1", booking: "BK-1", vessel: "GULF PEARL", voyage: "1", pol: "Ningbo", onBoard: "2026-11-05T08:00:00.000Z", eta: "2026-11-25T08:00:00.000Z",
+      goods: [{ desc: "Combined water heaters, 50 l", packages: 1200, kind: "cartons", grossKg: 24000, cbm: 60, hs: "851610" }], containers: [{ no: "TCLU1234568", seal: "S1" }] } as never);
+    COMMANDS.sendBlForCheck(st, line, id);
+    COMMANDS.answerBl(st, sup, id, true);
+    COMMANDS.issueBl(st, line, id, "ebl", true);
+    expect(sellerStep(id).title).toBe("Pass the eBL on");
+    st.orgs.ningbo = { ...st.orgs.ningbo, verified: "unverified", kyb: undefined } as typeof st.orgs.ningbo;
+    expect(sellerStep(id)).toMatchObject({ title: "Verify your company on Sila" });
+    expect(sellerStep(id).body).toMatch(/you pass it on once Sila has verified your company/);
+  });
+});
+
+describe("the eBL to order's line on every path the file's banks give (R22a, every branch)", () => {
+  it("credit, collection on payment or acceptance, with or without the seller's bank, to a bank's order or not; else the seller", () => {
+    const h = (s: Record<string, unknown>, c?: string) => eblOrderHint(s as never, c).en;
+    expect(h({ payment: "cad", collection: "da", bank: "nbk", sellerBank: "boc" })).toMatch(/to its bank for collection, then to the collecting bank, which endorses it to the buyer on acceptance of the draft/);
+    expect(h({ payment: "cad", collection: "dp", bank: "nbk", sellerBank: "boc" })).toMatch(/to its bank for collection, then to the collecting bank, which endorses it to the buyer on payment/);
+    expect(h({ payment: "cad", collection: "da", bank: "nbk" }, "nbk")).toMatch(/^Made out to the order of the collecting bank: .* on acceptance of the draft\.$/);
+    expect(h({ payment: "cad", collection: "dp", bank: "nbk" }, "nbk")).toMatch(/^Made out to the order of the collecting bank: .* on payment\.$/);
+    expect(h({ payment: "cad", collection: "dp", bank: "nbk" }, "gulf")).toMatch(/^Title passes by endorsement in Sila: the shipper to the collecting bank .* on payment\.$/);
+    expect(h({ payment: "lc", bank: "nbk" })).toMatch(/the shipper to the issuing bank/);
+    for (const payment of ["open", "advance"]) expect(h({ payment })).toBe("Title passes by endorsement in Sila: the shipper holds it until paid, then endorses it to the buyer.");
+    // and in Arabic, each with its own words
+    expect(eblOrderHint({ payment: "cad", collection: "da", bank: "nbk" } as never, "nbk").ar).toMatch(/^صادر لأمر البنك المحصِّل/);
+  });
+});
+
+describe("a refused surrender: the holder reads who refused it and why, and surrenders again (R22e)", () => {
+  it("the line refuses with its reason; the importer's step says so; surrendered again, it is accepted", () => {
+    const id = COMMANDS.createShipment(st, imp, { mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CFR Shuwaikh",
+      codes: ["851610100002"], share: true, broker: "mirqab", payment: "open", billKind: "ebl" } as never) as string;
+    COMMANDS.answerOrder(st, sup, id, true);
+    send(id, sup, "PROFORMA", { number: "PI-1", date: "2026-10-01", currency: "USD", incoterm: "CFR", total: 312000, lines });
+    send(id, sup, "INV", { number: "INV-1", date: "2026-10-15", currency: "USD", incoterm: "CFR", total: 312000, lines, payBank: "Bank of Ningbo", payBic: "BKNBCN2N", payAccount: "6201 0122 0000 1234" });
+    send(id, sup, "PL", { number: "PL-1", date: "2026-10-15", lines });
+    send(id, sup, "GTEC", { number: "GCTS-1", date: "2026-03-10", validUntil: "2029-03-09", issuingBody: "A GSO notified body", covers: { models: ["DW-50"] } });
+    COMMANDS.askLine(st, sup, id, "pearl");
+    const line = actor("pearl");
+    COMMANDS.startBl(st, line, id, "form");
+    COMMANDS.saveBl(st, line, id, { number: "EBL-2", booking: "BK-2", vessel: "GULF PEARL", voyage: "1", pol: "Ningbo", onBoard: "2026-10-18T08:00:00.000Z", eta: "2026-11-05T08:00:00.000Z", toOrder: false,
+      goods: [{ desc: "Combined water heaters, 50 l", packages: 1200, kind: "cartons", grossKg: 24000, cbm: 60, hs: "851610" }], containers: [{ no: "TCLU1234568", seal: "S1" }] } as never);
+    COMMANDS.sendBlForCheck(st, line, id);
+    COMMANDS.answerBl(st, sup, id, true);
+    COMMANDS.issueBl(st, line, id, "ebl", true, "gma");
+    const e = st.docs[file(id).bl!.doc!];
+    COMMANDS.transferEbl(st, sup, id, e.id, "gulf", "", "", true);
+    expect(e.ebl!.holder).toBe("gulf");
+    const impStep = () => {
+      const v = viewFor(st, "gulf"), s = v.shipments.find((x) => x.id === id)!;
+      const me = { ws: "trade", org: v.orgs.gulf, person: v.people["p-fatima"], actor: imp, admin: true, licensed: false, st: v } as unknown as Parameters<typeof planFor>[1];
+      const p = planFor(s, me, Date.parse(AT), words as never);
+      return { title: String(p.title ?? ""), body: String(p.body ?? ""), primary: (p.primary as { label?: string } | undefined)?.label };
+    };
+    expect(impStep().title).toBe("Surrender the eBL for the delivery order");
+    COMMANDS.surrenderEbl(st, imp, id, e.id);
+    const agent = e.ebl!.ask!.to;
+    COMMANDS.answerSurrender(st, actor(agent), id, e.id, false, "Our local charges are unpaid: invoice ASCL-KW-LC-26-5152.");
+    const after = impStep(), who = st.orgs[agent].short.en;
+    expect(after.title).toBe(`${who} refused the eBL's surrender`);
+    expect(after.body).toBe(`"Our local charges are unpaid: invoice ASCL-KW-LC-26-5152." Put it right, then surrender the eBL to ${who} again for the delivery order.`);
+    expect(after.primary).toBe(`Surrender again to ${who}`);
+    COMMANDS.surrenderEbl(st, imp, id, e.id);
+    COMMANDS.answerSurrender(st, actor(agent), id, e.id, true);
+    expect(e.ebl!.state).toBe("surrendered");
+  });
+});
