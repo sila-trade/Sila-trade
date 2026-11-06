@@ -5636,9 +5636,10 @@ export function inviteBroker(st: State, a: Actor, name: string, email: string, f
 }
 
 /**
- * The e-mail of a company not on Sila yet, corrected in the demo by whoever brought it in (canChangeEmail): its contact takes the new address and the links that went to the old one stop working. Nothing is
- * sent again by itself: the request on a shipment, or the invitation, goes again when asked for. Returns the company
- * when it has an invitation pending (its old invitation link is retired with it).
+ * The e-mail of a company not on Sila yet, corrected by whoever brought it in (canChangeEmail): its contact takes the
+ * new address and the links that went to the old one stop working. An order it hasn't answered goes to the new address
+ * at once, with its new link (nothing else asks for it again); a request on a shipment, or the invitation, goes again
+ * when asked for. Returns the company when it has an invitation pending (its old invitation link is retired with it).
  */
 export function changeEmail(st: State, a: Actor, org: string, email: string): string | undefined {
   const o = st.orgs[org];
@@ -5658,6 +5659,8 @@ export function changeEmail(st: State, a: Actor, org: string, email: string): st
     if (!s || s.cancelled) continue;
     r.token = newToken(); delete r.opened; delete r.sent;
     addEvent(s, now(), b(`${owns(o.short.en)} e-mail corrected to ${e}`, `صُحّح بريد ${o.short.ar} إلى ${e}`), nameOf(st, a));
+    // (the order it never received: sent again now, to the address corrected)
+    if (s.exporter === org && orderAwaited(s)) orderSent(st, s);
   }
   const invited = st.mandates.some((x) => x.state === "pending" && (x.broker === org || x.importer === org)) ? org : undefined;
   audit(st, a, wsOf(st, a.org), b(`Corrected the e-mail of ${o.short.en} from ${was} to ${e}`, `صحّح بريد ${o.short.ar} من ${was} إلى ${e}`));
@@ -7412,7 +7415,7 @@ function reopenAutoRefusals(st: State, o: Org) {
   }
   if (o.kyb?.refused && !o.kyb.refused.by) {
     delete o.kyb.refused;
-    carryKyb(st, o, true);
+    carryKyb(st, o);
     if (o.kyb.given && !o.kyb.since) applicationOf(st, o);
   }
   const mine = st.verifications.filter((v) => v.org === o.id && !v.person);
@@ -7545,49 +7548,29 @@ const sentence = (xs: Bi[]) => b(xs.map((x) => x.en).join(". "), xs.map((x) => x
 const lastFileOf = (st: State, org: string) => [...st.requests].reverse().find((r) => r.to === org)?.shipment;
 
 /**
- * Sila's reviewer rejected a supplier's application: the supplier hears why on its link, and every file it is on shows
- * it (carryKyb), its buyers told once.
+ * Sila's reviewer sent a supplier's application back: the supplier hears why on its link; to everyone else it is still
+ * being verified (view.ts withoutRefusals), and its files are checked again (carryKyb).
  */
 function supplierRejected(st: State, o: Org) {
   const why = o.kyb?.refused ? sentence(o.kyb.refused.reasons) : b("", "");
   const file = lastFileOf(st, o.id);
   notify(st, wsOf(st, o.id), o.id, b("Sila couldn't verify your company", "تعذّر على صلة توثيق شركتكم"), b(`${why.en}. Correct it and give what verifies your company again.`, `${why.ar}. صحّحوا ذلك وقدّموا ما يوثّق شركتكم مجدداً.`),
     file && byLink(st, o.id) ? fileHref("trade", file) : "/trade/settings/", { mail: "verification" });
-  if (o.kyb?.refused) Object.assign(o.kyb.refused, { told: [], importers: [] });
-  carryKyb(st, o, true);
+  carryKyb(st, o);
 }
 
 /**
- * Where a supplier stands, carried to each file it is on that Sila has loaded: checked again (all of them when the
- * standing just changed), and a refusal noted once in each file's history. A request link changes only its own file, so
- * Sila then carries it to the supplier's other files itself (kybCarried).
+ * Where a supplier stands, carried to each file it is on that Sila has loaded: each checked again. Nothing is said on the
+ * files: an application sent back is between Sila and the supplier (view.ts withoutRefusals).
  */
-function carryKyb(st: State, o: Org, changed = false) {
-  const refused = o.kyb?.refused;
-  for (const s of st.shipments) if (partiesOf(s).includes(o.id)) {
-    // a refusal from before Sila kept who was told counts as told
-    const tell = !!refused?.told && !refused.told.includes(s.id);
-    if (!changed && !tell) continue;
-    recheck(st, s);
-    if (tell) {
-      const why = sentence(refused!.reasons);
-      addEvent(s, now(), b(`Sila couldn't verify ${o.short.en}: ${why.en}`, `تعذّر على صلة توثيق ${o.short.ar}: ${why.ar}`), AUTO);
-      refused!.told!.push(s.id);
-      // the buyer hears it once, whichever of its files it comes through
-      if (!refused!.importers?.includes(s.importer)) {
-        refused!.importers = [...(refused!.importers ?? []), s.importer];
-        notify(st, wsOf(st, s.importer), s.importer, b(`Sila couldn't verify ${o.short.en}`, `تعذّر على صلة توثيق ${o.short.ar}`),
-          b(`${why.en}. ${o.short.en} has been asked to correct it. Every shipment with it shows this until it is verified.`, `${why.ar}. طُلب من ${o.short.ar} تصحيح ذلك، ويظهر هذا في كل شحنة معها حتى توثيقها.`),
-          fileHref(wsOf(st, s.importer), s.id), { mail: "update" });
-      }
-    }
-  }
+function carryKyb(st: State, o: Org) {
+  for (const s of st.shipments) if (partiesOf(s).includes(o.id)) recheck(st, s);
 }
 
 /** Sila carries a supplier's standing to every file it is on (after the supplier acted from a link on one of them). */
 export function kybCarried(st: State, _a: Actor | null, org: string) {
   const o = st.orgs[org];
-  if (o?.kyb) { carryKyb(st, o, true); toldOfKybChange(st, o); }
+  if (o?.kyb) { carryKyb(st, o); toldOfKybChange(st, o); }
 }
 
 /**
@@ -7742,7 +7725,7 @@ export function decideVerification(st: State, a: Actor, id: string, approve: boo
       const file = lastFileOf(st, o.id);
       notify(st, wsOf(st, o.id), o.id, b("Your company is verified on Sila", "وُثّقت شركتكم في صلة"), b("Every buyer now sees your documents as from a verified company.", "يرى كل المشترين الآن مستنداتكم صادرة عن شركة موثّقة."),
         file && byLink(st, o.id) ? fileHref("trade", file) : "/trade/settings/", { mail: "verification" });
-      carryKyb(st, o, true);
+      carryKyb(st, o);
     } else {
       k.refused = { at: now(), reasons: [{ en: note.trim(), ar: note.trim() }], by: a.person };
       o.verified = "unverified";

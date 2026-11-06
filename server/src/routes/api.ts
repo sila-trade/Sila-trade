@@ -57,6 +57,7 @@ const reading = new Map<string, ReturnType<typeof projectionSince>>();
 export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus: Bus, interop = false) {
   // whole reads kept for a company's desk until it hears of a change (http/kept.ts)
   const kept = new KeptReads(bus);
+  app.addHook("onClose", (_app, done) => { kept.stop(); done(); });
   // stopping: the live streams end first (a browser reconnects to the next server), or closing waits on them for ever
   app.addHook("preClose", (done) => { for (const ends of [...streams.values()]) for (const end of [...ends]) end(); done(); });
   // the web build served, read once: the build id every page of it carries (a page compares its own, so one restored

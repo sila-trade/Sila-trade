@@ -115,9 +115,9 @@ export function IndustryLine({ me }: { me: Me }) {
 }
 
 /**
- * The address Sila writes to, for a company not on Sila yet, and, in the demo, the way to correct it for whoever
- * brought the company in: the new address gets what was sent again, with new links; the old links stop
- * working. A real company's address is its own to give.
+ * The address Sila writes to, for a company not on Sila yet, and the way to correct it for whoever brought the company
+ * in: the old links stop working; an order it hasn't answered goes to the new address at once, and what else it was
+ * asked goes again on "Send the request again". A company on Sila gives its own address.
  */
 export function EmailLine({ org, me, s, className }: { org: Org; me: Me; s?: Shipment; className?: string }) {
   const { L } = useT();

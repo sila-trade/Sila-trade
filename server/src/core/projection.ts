@@ -366,8 +366,6 @@ function withoutMatches(o: Org, viewer: string): Org {
   if (o.industry && o.id !== viewer) { o = { ...o }; delete o.industry; }
   // due diligence's findings and the risk they make are for Sila's reviewers only (docs/adr/0021)
   if (o.dd) { o = { ...o }; delete o.dd; }
-  // who else Sila told of a refused application is Sila's to know
-  if (o.kyb?.refused && (o.kyb.refused.told || o.kyb.refused.importers)) o = { ...o, kyb: { ...o.kyb, refused: { ...o.kyb.refused, told: undefined, importers: undefined } } };
   // a supplier's refused consignments: each agency reads its own refusals (its risk rule needs no one else's); the
   // supplier reads its own without the buyers' files; nobody reads another buyer's
   if (o.refused?.length) o = { ...o, refused: viewer === o.id ? o.refused.map(({ file: _file, ...r }) => r) : o.refused.filter((r) => r.org === viewer) };

@@ -357,7 +357,18 @@ const heldItem = (i: ChecklistItem): ChecklistItem => ({
 export function viewFor(st: State, org: string): State {
   if (!org || st.orgs[org]?.kind === "operator") return st;
   // what the regulation watcher found is Sila's to review (ADR 0016)
-  return releasedTo(st.regChanges || st.regulation ? { ...st, regChanges: undefined, regulation: undefined } : st, org);
+  return releasedTo(withoutRefusals(st.regChanges || st.regulation ? { ...st, regChanges: undefined, regulation: undefined } : st, org), org);
+}
+
+/**
+ * Sila's reviewer sending a company's application back is between Sila and that company: to everyone else it is still
+ * being verified, and why it went back is never theirs to read (the owner, 6 November).
+ */
+function withoutRefusals(st: State, org: string): State {
+  if (!Object.values(st.orgs).some((o) => o.id !== org && o.kyb?.refused)) return st;
+  const orgs = { ...st.orgs };
+  for (const o of Object.values(orgs)) if (o.id !== org && o.kyb?.refused) { const kyb = { ...o.kyb }; delete kyb.refused; orgs[o.id] = { ...o, kyb }; }
+  return { ...st, orgs };
 }
 
 /**
@@ -550,7 +561,7 @@ function releasedTo(st: State, org: string): State {
         if (!shown(e)) return [];
         return n > 0 && !shown(s.events[n - 1]) ? [{ ...e, prev: s.events[n - 1].hash }] : [e];
       }),
-      // (a sender Sila couldn't verify says nothing of what its documents say: the check stays, on the ones seen)
+      // (the check on who signed the documents stays, on the ones it sees)
       // (the seller's verified account is between the sale's two parties: never the broker's, a bank's or the government's)
       checks: s.checks.flatMap((c) => (c.docs.every(ok) ? [c] : c.key === "issuer" ? [{ ...c, docs: c.docs.filter(ok) }] : [])),
       lines: (ownLines?.length ? ownLines : s.opened && invoice && hide.has(invoice) ? s.opened : s.lines).map((l) => (only ? { ...l, unitPrice: 0, value: 0 } : l)),

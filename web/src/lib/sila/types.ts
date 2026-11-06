@@ -119,7 +119,7 @@ export type SanctionMatch = { list: SanctionList; ref: string; listed: string; w
  * its link, for what verifies it, with no period (`due` and `lapsed`: the period asks made before 18 October 2026 had).
  * `given`: what the supplier gave. `refused`: Sila's reviewer rejected its application, and why (it gives again).
  */
-export type Kyb = { checks: Record<KybKey, KybCheck>; since?: string; alerts: KybAlert[]; asked?: { at: string; due?: string; lapsed?: string }; given?: KybGiven; refused?: { at: string; reasons: Bi[]; by?: string; told?: string[]; importers?: string[] };
+export type Kyb = { checks: Record<KybKey, KybCheck>; since?: string; alerts: KybAlert[]; asked?: { at: string; due?: string; lapsed?: string }; given?: KybGiven; refused?: { at: string; reasons: Bi[]; by?: string };
   /** the last change a verified supplier made to what verifies it, from where, and whether its buyers were told */
   changed?: { at: string; what: KybKey[]; from: "link" | "workspace"; told?: true };
   /** further accounts its invoices may be paid to, each given by the verified supplier in its workspace with its own

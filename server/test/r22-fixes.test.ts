@@ -274,3 +274,38 @@ describe("an eBL switched to paper says who issued the originals, and to whom (R
     expect(eblCardWords(st, file(id), doc, "qibla")!.sub?.en).toBe(`Switched to paper on 6 Nov 2026: ${who} issued the paper originals to Ningbo Everbright Lighting.`);
   });
 });
+
+describe("Sila's reviewer sending a supplier's application back is between Sila and the supplier (the owner, 6 November)", () => {
+  it("the buyer and its broker read only that it is being verified: no reason, no notice, nothing on the file; the supplier reads why", () => {
+    const note = "The registration number on the extract doesn't match the one given";
+    COMMANDS.decideVerification(st, { org: "sila", person: "p-mariam" }, "KYB-0091", false, note);
+    expect(st.orgs.izmir.kyb!.refused!.reasons[0].en).toBe(note);
+    for (const org of ["sahara", "mirqab"]) {
+      const v = viewFor(st, org);
+      expect(v.orgs.izmir.kyb?.refused, org).toBeUndefined();
+      // (the verifications, e-mails and audit are the server's to keep to their own company: core/projection.ts)
+      expect(JSON.stringify({ orgs: v.orgs, shipments: v.shipments, notices: v.notices, docs: v.docs }), org).not.toContain(note);
+      expect(v.notices.some((n) => n.org === org && /couldn't verify/.test(n.title.en)), org).toBe(false);
+    }
+    expect(viewFor(st, "izmir").orgs.izmir.kyb!.refused!.reasons[0].en).toBe(note);
+    const f = file("SF-26-0405");
+    expect(f.events.some((e) => e.action.en.includes(note) || /couldn't verify/.test(e.action.en))).toBe(false);
+    expect(JSON.stringify(f.checks ?? [])).not.toContain(note);
+  });
+});
+
+describe("a supplier's address mistyped when the file was opened: the importer that typed it corrects it (the owner, 6 November)", () => {
+  it("the old link stops working and the order goes to the new address with a new one; another importer can't; a supplier on Sila can't be redirected", () => {
+    const other = COMMANDS.inviteOrg(st, imp, "Real Lamps Co.", "CN", "sales@real-lamps.exmaple", "exporter") as string;
+    const id = COMMANDS.createShipment(st, imp, { mode: "sea", country: "CN", post: "shuwaikh", exporter: other, currency: "USD", incoterm: "FOB Tianjin", codes: ["940330100000"], share: false, payment: "open" } as never) as string;
+    const was = st.requests.find((r) => r.shipment === id && r.to === other)!.token;
+    expect(() => COMMANDS.changeEmail(st, { org: "kap", person: Object.values(st.people).find((p) => p.org === "kap")!.id }, other, "x@else.example")).toThrow();
+    COMMANDS.changeEmail(st, imp, other, "sales@real-lamps.example");
+    expect(st.orgs[other].email).toBe("sales@real-lamps.example");
+    const r = st.requests.find((x) => x.shipment === id && x.to === other)!;
+    expect(r.token).not.toBe(was);
+    expect(st.mails.some((m) => m.to === other && m.email === "sales@real-lamps.example" && m.token === r.token && /sends you an order/.test(m.subject.en))).toBe(true);
+    // a company on Sila gives its own address: nobody redirects it
+    expect(() => COMMANDS.changeEmail(st, imp, "ningbo", "x@else.example")).toThrow();
+  });
+});

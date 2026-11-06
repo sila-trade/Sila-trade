@@ -110,15 +110,14 @@ function Changed({ o }: { o: Org }) {
 
 /** For a buyer: where its supplier stands, in one line, with a warning when the bank account on its invoices changed. */
 export function SupplierLine({ o }: { o: Org }) {
-  const { L } = useT();
   const tx = useTx();
   if (!o.kyb) return null;
   const status = kybStatus(o);
   // (only Sila suspending it holds it; a possible match is for Sila's reviewer, never shown here)
   if (status === "hold") return <p className="mt-1 text-[12px] font-medium text-bad">{tx("Suspended by Sila", "علّقتها صلة")}{o.suspended?.reason ? `: ${o.suspended.reason}` : ""}</p>;
   if (status === "verified") return <><p className="mt-1 text-[12px] text-muted">{tx("Verified by Sila", "وثّقتها صلة")} · {tx("screened daily", "تُفحص يومياً")}</p><Changed o={o} /></>;
-  if (status === "refused") return <p className="mt-1 text-[12px] font-medium text-bad">{tx("Sila couldn't verify it", "تعذّر على صلة توثيقها")}: {o.kyb.refused?.reasons.map((r) => L(r)).join("; ")}</p>;
-  return <p className="mt-1 text-[12px] text-warn">{status === "review" ? tx("Sila is verifying it", "تتحقق صلة منها") : tx("Hasn't given what verifies it yet", "لم تقدّم ما يوثّقها بعد")}</p>;
+  // (an application sent back is still being verified, to the buyer: view.ts withoutRefusals)
+  return <p className="mt-1 text-[12px] text-warn">{status === "review" || status === "refused" ? tx("Sila is verifying it", "تتحقق صلة منها") : tx("Hasn't given what verifies it yet", "لم تقدّم ما يوثّقها بعد")}</p>;
 }
 
 /** A file chosen to upload, once uploaded. */

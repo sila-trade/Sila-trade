@@ -10,8 +10,9 @@ import { freshDb } from "./db";
 import { dbState } from "./state";
 import { deltaHolds, everyone } from "./delta";
 
-// A company's address is its own to give: whoever added it can't redirect it, and a company on Sila sets its own
-// contact e-mail. A brokerage an importer invited is that importer's contact, out of others' sight.
+// A company on Sila sets its own contact e-mail; one not on Sila yet has the address it was brought in with, a typo in it
+// corrected by whoever added it (only while every file it is on is theirs). A brokerage an importer invited is that
+// importer's contact, out of others' sight.
 
 let pool: Pool, close: () => Promise<void>;
 const seat = (ws: Ws, org: string, person: string): Caller =>
@@ -39,11 +40,21 @@ describe("a company's contact e-mail", () => {
     expect((await projection(pool, { kind: "seat", ws: "broker", org: "mirqab", person: "p-khalid" })).orgs[broker]).toBeUndefined();
   });
 
-  it("a company's address is its own: the importer that added it can't redirect it", async () => {
-    const other = await made(gulf, "inviteOrg", ["Real Lamps Co.", "CN", "sales@real-lamps.example", "exporter"]);
-    await made(gulf, "createShipment", [{ mode: "sea", country: "CN", post: "shuwaikh", exporter: other, currency: "USD", incoterm: "FOB Tianjin", codes: ["940330100000"], share: false, payment: "open" }]);
-    await expect(run(gulf, "changeEmail", [other, "other@real-lamps.example"])).rejects.toMatchObject({ refused: "not_yours" });
+  it("a supplier not on Sila yet: the importer that added it corrects a mistyped address, the order goes there with a new link; nobody else can (the owner, 6 November)", async () => {
+    const other = await made(gulf, "inviteOrg", ["Real Lamps Co.", "CN", "sales@real-lamps.exmaple", "exporter"]);
+    const id = await made(gulf, "createShipment", [{ mode: "sea", country: "CN", post: "shuwaikh", exporter: other, currency: "USD", incoterm: "FOB Tianjin", codes: ["940330100000"], share: false, payment: "open" }]);
+    const was = (await dbState(pool)).requests.find((r) => r.shipment === id && r.to === other)!.token;
     await expect(run(kap, "changeEmail", [other, "someone@else.example"])).rejects.toMatchObject({ refused: "not_yours" });
+    await run(gulf, "changeEmail", [other, "sales@real-lamps.example"]);
+    const st = await dbState(pool);
+    expect(st.orgs[other].email).toBe("sales@real-lamps.example");
+    const now = st.requests.find((r) => r.shipment === id && r.to === other)!.token;
+    expect(now).not.toBe(was);
+    // the order goes again at once, to the address corrected, with the new link; the one to the old address isn't sent
+    const { rows } = await pool.query<{ email: string; token: string; status: string }>(
+      "select m.data->>'email' as email, m.data->>'token' as token, o.status from mails m join outbox o on o.ref = m.id where m.to_org = $1 and m.data->>'kind' = 'order' order by m.at", [other]);
+    expect(rows.find((r) => r.email === "sales@real-lamps.example" && r.token === now)?.status).toBe("pending");
+    expect(rows.filter((r) => r.email === "sales@real-lamps.exmaple").every((r) => r.status === "expired")).toBe(true);
   });
 
   it("a company on Sila sets its own contact e-mail: any of its people, nobody else", async () => {

@@ -2,7 +2,7 @@
 import { agenciesOn } from "@/lib/sila/env";
 import Link from "next/link";
 import { useState } from "react";
-import { ArrowRightLeft, ArrowUpRight, BellRing, Check, CircleAlert, CircleCheck, FileUp, Hourglass, MessagesSquare, PenLine, Send, Share2, Wrench } from "lucide-react";
+import { ArrowRightLeft, ArrowUpRight, BellRing, Check, CircleCheck, FileUp, Hourglass, MessagesSquare, PenLine, Send, Share2, Wrench } from "lucide-react";
 import type { Me } from "@/lib/sila/me";
 import { type Action, partyLabel, planFor } from "@/lib/sila/plan";
 import { docOn } from "@/lib/sila/catalog";
@@ -54,9 +54,6 @@ export function NextStep({ s, me, here, onSubmit, onRemind, onMessage, onOpen, o
   const [supplying, setSupplying] = useState(false);
   const [brokering, setBrokering] = useState(false);
   const [sharing, setSharing] = useState(false);
-  const supplier = me.st.orgs[s.exporter];
-  // (the importer's and its broker's to see: the supplier is theirs)
-  const unverified = supplier?.kyb?.refused && !here && me.org.id !== s.exporter ? supplier : undefined;
   const Icon = plan.tone === "do" ? PenLine : plan.tone === "fix" ? Wrench : plan.tone === "done" ? CircleCheck : Hourglass;
   const run = (a: Action) => {
     if (a.kind === "submit") onSubmit(a.key);
@@ -99,14 +96,6 @@ export function NextStep({ s, me, here, onSubmit, onRemind, onMessage, onOpen, o
     <section aria-label={tx("Next step", "الخطوة التالية")}
       className={cx("mb-5 rounded-xl border p-4 sm:flex sm:flex-wrap sm:items-center sm:gap-x-5 sm:gap-y-3 sm:p-5",
         plan.tone === "do" ? "border-sea-300 bg-white shadow-[0_8px_24px_-18px_rgb(6_18_42/0.35)]" : plan.tone === "fix" ? "border-bad/25 bg-bad-soft/40" : plan.tone === "done" ? "border-ok/25 bg-ok-soft/50" : "border-line bg-surface-solid/70")}>
-      {/* the supplier Sila couldn't verify: before anything else on its buyer's and broker's files */}
-      {unverified && (
-        <p role="note" className="mb-3 flex items-start gap-2 rounded-lg bg-bad-soft px-3 py-2 text-[13px] text-bad sm:mb-0 sm:basis-full">
-          <CircleAlert className="mt-0.5 size-4 shrink-0" />
-          <span>{tx(`Sila couldn't verify ${L(unverified.short)}, the supplier: ${unverified.kyb!.refused!.reasons.map((r) => r.en).join("; ")}. It has been asked to correct it.`,
-            `تعذّر على صلة توثيق ${L(unverified.short)}، المورد: ${unverified.kyb!.refused!.reasons.map((r) => r.ar).join("؛ ")}. طُلب منه تصحيح ذلك.`)}</span>
-        </p>
-      )}
       <div className="flex min-w-0 flex-1 items-start gap-3 sm:basis-[24rem]">
         <span className={cx("mt-0.5 grid size-9 shrink-0 place-items-center rounded-full",
           plan.tone === "do" ? "bg-sea-600 text-white" : plan.tone === "fix" ? "bg-bad-soft text-bad" : plan.tone === "done" ? "bg-ok-soft text-ok" : "bg-ice-100 text-sea-600")}>

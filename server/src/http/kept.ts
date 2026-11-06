@@ -10,7 +10,7 @@ import type { Bus, Change } from "./bus";
 // hears every change, quiet ones too, at once where it was made: bus.ts), and no command touching it written after the
 // read was taken, from whatever process (the command log, by its transaction) (ARCHITECTURE.md §5).
 
-const KEEP_MS = 60_000, KEPT_MAX = 16;
+const KEEP_MS = 60_000, KEPT_MAX = 16, SWEEP_MS = 10_000;
 /** what is read for each person (projection.ts, personal): a message may be written to one person only */
 const PERSONAL = new Set(["notices", "briefs", "messages"]);
 /**
@@ -30,7 +30,25 @@ export class KeptReads {
   private heard = new Map<string, number>();
   private all = 0;
 
-  constructor(bus: Bus) { bus.onChange((e) => this.hear(e)); }
+  /** reads past their minute let go, whether or not a desk asks again (a whole read is megabytes: an admin's, every file) */
+  private sweeper: ReturnType<typeof setInterval>;
+
+  constructor(bus: Bus) {
+    bus.onChange((e) => this.hear(e));
+    this.sweeper = setInterval(() => this.sweep(), SWEEP_MS);
+    this.sweeper.unref();
+  }
+
+  /** Each read kept past its minute, let go: none is handed out again once it is that old. */
+  sweep(at = Date.now()) {
+    for (const [key, k] of this.kept) if (at - k.at > KEEP_MS) this.kept.delete(key);
+  }
+
+  /** The server stopping: nothing kept, nothing swept. */
+  stop() { clearInterval(this.sweeper); this.kept.clear(); }
+
+  /** How many reads are kept. */
+  get size() { return this.kept.size; }
 
   /** A change heard: what was kept for a desk that hears of it is read again (but a change of a person's own notices
    * or briefs alone, which are read for each person). */
@@ -71,6 +89,7 @@ export class KeptReads {
   private take(key: string, heard: number, read: Promise<Read>) {
     const made = { at: Date.now(), heard, read };
     this.kept.delete(key);
+    this.sweep();
     this.kept.set(key, made);
     read.catch(() => { if (this.kept.get(key) === made) this.kept.delete(key); });
     while (this.kept.size > KEPT_MAX) this.kept.delete(this.kept.keys().next().value!);

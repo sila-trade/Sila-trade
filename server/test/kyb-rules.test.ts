@@ -130,7 +130,7 @@ describe("a supplier's three checks, made by the rules", () => {
     expect(kybStatus(nb())).toBe("review");
   });
 
-  it("an extract that is another company's file makes nothing and weighs high; the reviewer rejects it, and its buyers' files show why", () => {
+  it("an extract that is another company's file makes nothing and weighs high; the reviewer rejects it, and only the supplier hears why: its buyers' files say nothing (the owner, 6 November)", () => {
     COMMANDS.giveKyb(st, chen, given, pdf("extract.pdf"), pdf("letter.pdf"));
     COMMANDS.diligenced(st, null, "ningbo", { checks: [papers([], [{ label: "Registry extract 91330212MA2H000006", paper: "EXTRACT", finding: "copied" }])], extract: { read: true, number: true, name: true, signatory: true } });
     const k = nb().kyb!;
@@ -148,7 +148,7 @@ describe("a supplier's three checks, made by the rules", () => {
     COMMANDS.decideVerification(st, mariam, id, false, "The registry extract is another company's file");
     expect(kybStatus(nb())).toBe("refused");
     expect(nb().kyb!.refused?.reasons.map((r) => r.en)).toEqual(["The registry extract is another company's file"]);
-    expect(st.shipments.find((x) => x.id === "SF-26-0412")!.events.some((e) => /^Sila couldn't verify Ningbo Everbright.*: The registry extract is another company's file$/.test(e.action.en))).toBe(true);
+    expect(st.shipments.find((x) => x.id === "SF-26-0412")!.events.some((e) => /couldn't verify|registry extract is another/i.test(e.action.en))).toBe(false);
   });
 
   it("a refusal the checks made by themselves, before the reviewer decided every application, goes back to the reviewer", () => {

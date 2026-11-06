@@ -389,7 +389,7 @@ describe("a company that can't be what it says", () => {
     expect((await admin.state()).orgs[org].dd!.checks.find((c) => c.key === "registry")).toMatchObject({ state: "clear", lei: "789000748KTQCUMJ0R25", registeredAs: "54957" });
   });
 
-  it("a supplier on two files gives what verifies it from its link on one: nothing refused by itself; the reviewer's rejection is carried to both files, once each", async () => {
+  it("a supplier on two files gives what verifies it from its link on one: nothing refused by itself; the reviewer's rejection is between Sila and the supplier, both files checked again", async () => {
     const sup = new Browser(); sup.link = "t-0412";
     const upload = async (seed: string) => (await sup.call("POST", "/api/blobs", Buffer.from(`%PDF-1.4 ${seed}`), { "content-type": "application/pdf" })).json() as { sha256: string; size: number };
     // China's banks use no IBAN: an account number there is the bank's own; one written as an IBAN must pass its digits
@@ -404,21 +404,23 @@ describe("a company that can't be what it says", () => {
     expect(st.orgs.ningbo.kyb?.refused).toBeUndefined();
     const v = (await verification("ningbo"))!;
     expect(weighs(st, v).find(([key]) => key === "bank")).toEqual(["bank", "high", "The account number given, GB00BARC20000012345678, isn't a valid IBAN"]);
-    // the reviewer rejects it: both of its files say so, once each: the link's own, and the one Sila carried it to
-    expect((await admin.cmd("decideVerification", [v.id, false, "The account number given isn't a valid IBAN"])).json().changed).toBe(true);
+    // the reviewer sends it back: the supplier reads why; to its buyer it is still being verified, its files say
+    // nothing of it, and nobody else reads the reviewer's note (the owner, 6 November)
+    const note = "The account number given isn't a valid IBAN";
+    expect((await admin.cmd("decideVerification", [v.id, false, note])).json().changed).toBe(true);
     st = await admin.state();
-    for (const id of ["SF-26-0412", "SF-26-0361"]) {
-      const said = st.shipments.find((s) => s.id === id)!.events.filter((e) => /^Sila couldn't verify Ningbo Everbright Lighting/.test(e.action.en));
-      expect(said, id).toHaveLength(1);
-    }
-    expect([...st.orgs.ningbo.kyb!.refused!.told!].sort()).toEqual(["SF-26-0361", "SF-26-0412"]);
-    // its buyer hears it once, though both files are its
+    expect(st.orgs.ningbo.kyb!.refused!.reasons[0].en).toBe(note);
+    for (const id of ["SF-26-0412", "SF-26-0361"]) expect(st.shipments.find((s) => s.id === id)!.events.some((e) => e.action.en.includes(note) || /couldn't verify/.test(e.action.en)), id).toBe(false);
     const fatima = new Browser(); await fatima.login("fatima@gulfhorizon.com.kw");
-    expect((await fatima.state()).notices.filter((n) => n.title.en === "Sila couldn't verify Ningbo Everbright Lighting")).toHaveLength(1);
-    // the background checks run again: nothing is said twice
+    const hers = await fatima.state();
+    expect(hers.orgs.ningbo.kyb?.refused).toBeUndefined();
+    expect(JSON.stringify(hers)).not.toContain(note);
+    expect(hers.notices.some((n) => /couldn't verify/.test(n.title.en))).toBe(false);
+    expect((await sup.state()).orgs.ningbo.kyb!.refused!.reasons[0].en).toBe(note);
+    // the background checks run again: still nothing said on the files
     await diligenceDue(pool, ctx, quiet, heard, 50);
     const again = await admin.state();
-    for (const id of ["SF-26-0412", "SF-26-0361"]) expect(again.shipments.find((s) => s.id === id)!.events.filter((e) => /^Sila couldn't verify Ningbo/.test(e.action.en))).toHaveLength(1);
+    for (const id of ["SF-26-0412", "SF-26-0361"]) expect(again.shipments.find((s) => s.id === id)!.events.some((e) => e.action.en.includes(note))).toBe(false);
     // corrected to its Chinese account (the bank's number, its SWIFT code beside it): a new application; verified by the reviewer, the rejection lifts
     expect((await sup.cmd("giveKyb", [{ ...given, iban: "6222 0210 0112 3456 789", bank: "Bank of Ningbo, BKNBCN2N" }])).statusCode).toBe(200);
     const next = (await verification("ningbo"))!;

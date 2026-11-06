@@ -1,6 +1,6 @@
 {
  "note": "Sentences the screens still compose from a file's data, and texts that still name a document, role or mode themselves (server/scripts/check-wording.mjs): each count may only fall, as each moves into the rules core and the catalogue.",
- "total": 394,
+ "total": 393,
  "files": {
   "web/src/components/sila/new-shipment.tsx": 37,
   "web/src/components/sila/agency.tsx": 33,
@@ -60,7 +60,6 @@
   "web/src/components/sila/industry.tsx": 2,
   "web/src/components/sila/law.tsx": 2,
   "web/src/components/sila/name-broker.tsx": 2,
-  "web/src/components/sila/next-step.tsx": 2,
   "web/src/components/sila/paper-upload.tsx": 2,
   "web/src/components/sila/questions.tsx": 2,
   "web/src/components/sila/rulebook.tsx": 2,
@@ -83,13 +82,14 @@
   "web/src/components/sila/go-ahead.tsx": 1,
   "web/src/components/sila/help.tsx": 1,
   "web/src/components/sila/lookup.tsx": 1,
+  "web/src/components/sila/next-step.tsx": 1,
   "web/src/components/sila/pages.tsx": 1,
   "web/src/components/sila/party.tsx": 1,
   "web/src/components/sila/sailing.tsx": 1,
   "web/src/components/sila/table.tsx": 1
  },
  "named": {
-  "total": 666,
+  "total": 665,
   "files": {
    "web/src/components/sila/new-shipment.tsx": 105,
    "web/src/components/sila/file-view.tsx": 35,
@@ -184,7 +184,6 @@
    "web/src/components/sila/credit-cancel.tsx": 1,
    "web/src/components/sila/law-corpus.tsx": 1,
    "web/src/components/sila/lookup.tsx": 1,
-   "web/src/components/sila/next-step.tsx": 1,
    "web/src/components/sila/surrender.tsx": 1,
    "web/src/components/sila/table.tsx": 1,
    "web/src/components/sila/wco.tsx": 1

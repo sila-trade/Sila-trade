@@ -4,7 +4,7 @@ import { advancePending, adviceDue, awaitingOriginals, creditConfirmed, creditOf
 import { DOC_GROUPS, hasAgent, PAPER_TYPES, papersFor, sellerCarries } from "./catalog";
 import { LIBRARY } from "./library";
 import { askedOnly, askersOf, billsOut, isAsk, collectingOf, docOf, exemptible, fileParties, namedParties, handable, hasArrived, isClosed, isDeclared, isDone, isOpen, isReleased, orderBill, orderOf, partiesOf } from "./engine";
-import { afterFilingOn, agenciesAct, clock, fabricating, inSandbox } from "./env";
+import { afterFilingOn, agenciesAct, clock, inSandbox } from "./env";
 import { kwDay } from "../format";
 import type { Bi } from "../i18n";
 import { eblReady } from "./kyb";
@@ -196,9 +196,9 @@ export const canPlanAgency = (st: St, a: Actor, s: Shipment) => agencyActs(st, a
  */
 export function canChangeEmail(st: Pick<State, "orgs" | "mandates" | "shipments">, a: Actor, org: string) {
   const o = st.orgs[org];
+  // (a company on Sila gives its own address; one that hasn't joined has only the one it was brought in with, a typo
+  // in it corrected by whoever typed it: the owner, 6 November)
   if (!o || o.member || (o.kind !== "trading" && o.kind !== "broker")) return false;
-  // a real company's address is its own to give: only the demo's are corrected for them
-  if (!fabricating()) return false;
   const files = st.shipments.filter((s) => !s.cancelled && isParty(s, org));
   const mandates = st.mandates.filter((m) => m.state !== "ended" && (m.broker === org || m.importer === org));
   return (files.length > 0 || mandates.length > 0) && files.every((s) => onImporterSide(s, a.org) || s.createdBy === a.org)

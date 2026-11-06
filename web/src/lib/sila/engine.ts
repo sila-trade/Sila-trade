@@ -1540,14 +1540,8 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
     const chain = s.billKind === "ebl" ? [s.exporter, s.line, s.bl?.issuer, s.agent, ...(s.payment === "lc" || s.payment === "cad" ? [s.bank, s.sellerBank, s.bankHold?.bank] : [])] : [];
     const needsVerified = (o: string) => o === s.importer || o === s.broker || chain.includes(o);
     const unverified = ds.filter((d) => !d.addedFor && st.orgs[d.submittedBy]?.verified !== "verified" && needsVerified(d.submittedBy));
-    // a sender Sila's checks couldn't verify: its documents fail the check, with why
-    const refused = [...new Set(ds.map((d) => d.submittedBy))].map((o) => st.orgs[o]).filter((o) => !!o?.kyb?.refused);
-    if (refused.length) {
-      checks.push({ key: "issuer", label: b("Documents signed by their senders", "المستندات موقّعة من مرسليها"), state: "fail",
-        detail: b(refused.map((o) => `Sila couldn't verify ${o!.short.en}: ${o!.kyb!.refused!.reasons.map((r) => r.en).join("; ")}`).join(". "), refused.map((o) => `تعذّر على صلة توثيق ${o!.short.ar}: ${o!.kyb!.refused!.reasons.map((r) => r.ar).join("؛ ")}`).join(". ")),
-        docs: ds.filter((d) => refused.some((o) => o!.id === d.submittedBy)).map((d) => d.id) });
-      return checks;
-    }
+    // (a sender whose application Sila's reviewer sent back is still being verified, to everyone but itself: view.ts
+    // withoutRefusals; its documents wait on it like any other's)
     // each sender Sila hasn't verified yet, with how many of the documents are its own
     const senders = [...new Set(unverified.map((d) => d.submittedBy))].map((o) => ({ name: st.orgs[o]?.short ?? b(o, o), n: unverified.filter((d) => d.submittedBy === o).length }));
     const pending = b(senders.map((x) => `${x.name.en} (${x.n} document${x.n > 1 ? "s" : ""})`).join(", "),
