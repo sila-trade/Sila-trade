@@ -380,7 +380,7 @@ function Facts({ s, me }: { s: Shipment; me: Me }) {
     [tx("Vessel", "السفينة"), blDoc?.vessel && `${blDoc.vessel}${blDoc.voyage ? ` · ${blDoc.voyage}` : ""}`],
     [tx("Containers", "الحاويات"), sent("BL", "EBL") && mono(s.refs.container)],
     // the declaration's number in the customs system, for the importer and its broker: filed, then released (the owner, 2 November)
-    [tx("Customs declaration", "البيان الجمركي"), onImporterSide(s, me.org.id) && s.declaration.tempNo && <>{mono(s.declaration.tempNo)} · {say(ov.declaration)}</>],
+    [tx("Customs declaration", "البيان الجمركي"), onImporterSide(s, me.org.id) && (s.declaration.tempNo || s.declaration.release) && <>{s.declaration.tempNo && <>{mono(s.declaration.tempNo)} · </>}{say(ov.declaration)}</>],
     [tx("Truck plate", "لوحة الشاحنة"), sent("CMR") && mono(s.refs.plate)],
     [<>{tx("Delivery order", "إذن التسليم")}<TermHelp term="deliveryOrder" className="ms-1" /></>, sent("DO") && mono(s.refs.do)],
     [<>{tx("Duty", "الرسوم الجمركية")}{est?.rated && <TermHelp term="dutyEstimate" className="ms-1" />}</>, govSide && (est?.rated || said) && <a href="#customs" className="text-accent-text hover:underline">{said ? said : say(dutyAboutWords({ kwd: est!.kwd, inPrice: !!cv.dutyInPrice, failed: claim?.state === "fail", unbacked }))}</a>],

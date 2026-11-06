@@ -155,9 +155,9 @@ export const isReleased = (s: Pick<Shipment, "declaration">) => !!s.declaration.
  * work is over once the declaration is approved, but the file isn't done until the goods are released.)
  */
 export const isDone = (s: Pick<Shipment, "declaration" | "cancelled">) => !!s.cancelled || isReleased(s);
-/** Filed in the customs system and not yet marked released: the file stays on the importer's and the broker's desks until
- * one of them marks it (the owner, 1 November). */
-export const awaitingRelease = (s: Pick<Shipment, "declaration" | "cancelled">) => !s.cancelled && s.declaration.state === "filed" && !s.declaration.release;
+/** Approved by the licensed broker (filed in the customs system from there) and not yet marked released: the file stays on
+ * the importer's and the broker's desks until the importer marks its goods released (the owner, 6 November). */
+export const awaitingRelease = (s: Pick<Shipment, "declaration" | "cancelled">) => !s.cancelled && (s.declaration.state === "approved" || s.declaration.state === "filed") && !s.declaration.release;
 /** When a declared file closed: the licensed broker's approval. */
 export const closedAt = (s: Pick<Shipment, "declaration" | "cancelled">) =>
   !s.cancelled && isDeclared(s) ? s.declaration.approvedAt ?? s.declaration.filedAt : undefined;

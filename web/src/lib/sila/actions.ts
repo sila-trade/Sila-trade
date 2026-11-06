@@ -6298,7 +6298,7 @@ export function recordFiled(st: State, a: Actor, shipId: string, number: string,
  */
 export function recordRelease(st: State, a: Actor, shipId: string) {
   const s = ship(st, shipId);
-  need(canRecordRelease(st, a, s), "not_now", "The importer or its broker marks the goods released, once the declaration is filed, once", "يسجّل المستورد أو مخلّصه الإفراج عن البضاعة بعد تقديم البيان، مرة واحدة");
+  need(canRecordRelease(st, a, s), "not_now", "Only the importer marks its goods released, once its broker has approved the declaration, once", "لا يسجّل الإفراج عن البضاعة إلا المستورد، بعد اعتماد مخلّصه البيان، مرة واحدة");
   const t = now();
   s.declaration.release = { on: t, by: a.person, org: a.org, at: t };
   const what = b("Released by customs", "أفرجت الجمارك عن البضاعة");
@@ -6328,7 +6328,7 @@ export function recordAfterFiling(st: State, a: Actor, shipId: string, kind: "ex
     what = d.result === "matches" ? b("Physical examination: the goods match the declaration", "المعاينة: البضاعة مطابقة للبيان")
       : b(`Physical examination: ${note}`, `المعاينة: ${note}`);
   } else if (kind === "release") {
-    need(canRecordRelease(st, a, s), "not_now", "The goods are marked released already", "سُجّل الإفراج عن البضاعة بالفعل");
+    need(!s.declaration.release, "not_now", "The goods are marked released already", "سُجّل الإفراج عن البضاعة بالفعل");
     need(/^[A-Za-z0-9][A-Za-z0-9/.-]{2,39}$/.test(ref ?? ""), "bad_number", "Give the release reference the customs system shows", "أدخلوا مرجع الإفراج كما يظهر في النظام الجمركي");
     s.declaration.release = { ref: ref!, on, ...who };
     what = b(`Released by customs · ${ref}`, `أفرجت الجمارك عن البضاعة · ${ref}`);

@@ -2432,8 +2432,9 @@ function moveOnce(): boolean {
     if (p?.tone === "do" && p.primary?.kind === "link" && p.primary.href === "#order-change" && org === file().exporter) { doing(org, "reads the change to the order and accepts it", () => COMMANDS.answerOrderChange(st, actor(org), id, true)); return true; }
     // paid in advance: the seller confirms the importer's payment reached its account
     if (p?.tone === "do" && p.primary?.kind === "link" && p.primary.href === "#payment") { doing(org, "confirms the payment reached it", () => COMMANDS.confirmPayment(st, actor(org), id)); return true; }
-    // filed: customs releases the goods in its system, and the broker marks it (the importer, where it has no broker)
-    if (p?.primary?.kind === "released" && (org === file().broker || !file().broker)) { doing(org, "marks the goods released by customs", () => COMMANDS.recordRelease(st, actor(org), id)); return true; }
+    // approved or filed: customs releases the goods in its system, and the importer marks it (the owner, 6 November);
+    // as in practice, after its broker filed the declaration where the broker still has that to do
+    if (p?.primary?.kind === "released" && org === file().importer && (file().declaration.state === "filed" || !file().broker || planOf(file().broker!)?.tone !== "do")) { doing(org, "marks the goods released by customs", () => COMMANDS.recordRelease(st, actor(org), id)); return true; }
     // the arrival date the transport document didn't give: the importer adds it from the carrier's notice
     if (p?.tone === "do" && p.primary?.kind === "link" && p.primary.href === "#dates" && org === file().importer) { doing(org, "adds when the goods arrive", () => COMMANDS.updateDates(st, actor(org), id, undefined, iso(Math.max(ETA, Date.parse(file().etd ?? iso(ETD)) + 20 * DAY)))); return true; }
     if (p?.tone === "do" && p.primary?.kind === "link" && p.primary.href === "#originals") {
@@ -2826,7 +2827,9 @@ function walk(name: string, opening: Partial<NewShipment>, p: Pace, setup: Setup
   // (a cancelled file ends there: its links stop, and nobody is asked for anything more on it)
   // (filed, the file goes on to the goods free to sell, or to their re-export or destruction: ending.ts)
   const ended = endingOf(st, s, now).at(-1);
-  const finished = !!s.cancelled || (s.declaration.state === "filed" && (!ended || ended.state === "done") && (!s.bank || !!s.bankSettled || s.payment === "open" || s.payment === "advance"));
+  // (filed, or marked released by the importer straight after the approval: the number is the broker's to record if it
+  // wants, and the file closes on the release; the owner, 6 November)
+  const finished = !!s.cancelled || ((s.declaration.state === "filed" || (s.declaration.state === "approved" && isReleased(s))) && (!ended || ended.state === "done") && (!s.bank || !!s.bankSettled || s.payment === "open" || s.payment === "advance"));
   if (s.cancelled) for (const r of st.requests.filter((x) => x.shipment === id && x.state === "open")) problems.push(`the file is cancelled, but ${owns(nm(r.to))} link still asks for ${r.keys.length} document(s)`);
   // (on its desk, or on its link by e-mail)
   const heard = (org: string) => st.notices.some((x) => x.org === org && x.title.en === `Cancelled · ${id}`) || st.mails.some((m) => m.to === org && m.subject.en === `Cancelled · ${id}`);

@@ -146,7 +146,7 @@ stage("dairy", async (k) => {
   await go(col, `/trade/shipment/?id=${id}`, 2000);
   await shot(col, "dairy-done");
   // filed in the customs system with its number: Sila's part of the file ends there (docs/build/MVP-PLAN.md §1)
-  await k.filed(brk, id, "TD-26-1188");
+  await k.filed(brk, id, "TD-26-1188", imp);
 
   // ---------------------------------------------------------------- the alert closes: PAFN's next circular lifts the measure
   await go(adm, "/admin/rules/", 1800);

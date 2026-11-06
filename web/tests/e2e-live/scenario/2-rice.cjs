@@ -246,7 +246,7 @@ stage("rice", async (k) => {
   await go(col, `/trade/shipment/?id=${id}#history`, 2000);
   await shot(col, "rice-history");
   // filed in the customs system with its number: Sila's part of the file ends there (docs/build/MVP-PLAN.md §1)
-  await k.filed(brk, id, "TD-26-0921");
+  await k.filed(brk, id, "TD-26-0921", imp);
   await shot(brk, "rice-filed");
   void [B];
 });

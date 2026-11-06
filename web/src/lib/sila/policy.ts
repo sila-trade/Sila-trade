@@ -172,13 +172,12 @@ export function customsSees(st: St, a: Actor, s: Shipment) {
  * officer at customs, or the file's broker, which filed the declaration there and follows it (docs/adr/0028).
  */
 /**
- * Once the declaration is filed, the importer or its broker marks the goods released by customs, once: the broker reads
- * it in MicroClear, the importer has it from its broker or customs' notice (the owner, 1 November). An officer may too,
- * where customs sees the file. It is the one thing after the filing in the core: the rest (the gate pass, the goods
- * received, the agencies' decisions) stays set aside (env.ts afterFiling).
+ * The goods released by customs, marked by the importer: its goods, its file to close (the owner, 6 November). Once its
+ * broker approved the declaration, which is filed in the customs system from there; the number that system gives is the
+ * broker's to record if it wants, and nothing waits on it.
  */
-export const canRecordRelease = (st: St, a: Actor, s: Shipment) => s.declaration.state === "filed" && !s.declaration.release && !s.cancelled
-  && (customsSees(st, a, s) || ((a.org === s.importer || a.org === s.broker) && !!person(st, a)));
+export const canRecordRelease = (st: St, a: Actor, s: Shipment) => (s.declaration.state === "approved" || s.declaration.state === "filed") && !s.declaration.release && !s.cancelled
+  && a.org === s.importer && !!person(st, a);
 export const canRecordAfterFiling = (st: St, a: Actor, s: Shipment) => afterFilingOn() && s.declaration.state === "filed" && !s.cancelled
   && (customsSees(st, a, s) || (a.org === s.broker && !!person(st, a)));
 /** An agency sees a file that reached it, while its goods are the agency's. */

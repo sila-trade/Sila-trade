@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
+import { isDeclared } from "@core/engine";
 import { clock, resetEnv, setEnv } from "@core/env";
 import { planFor } from "@core/plan";
 import { isLicensed } from "@core/roles";
@@ -74,7 +75,8 @@ describe("what a party asked for and still waits on", () => {
   it("an importer with a step of its own keeps it: what it waits on is a line under it", () => {
     const planIn = (id: string, org: string) => { const w = viewFor(st, org), o = w.orgs[org], p = Object.values(w.people).find((x) => x.org === org && !x.left)!;
       return planFor(w.shipments.find((x) => x.id === id)!, { ws: "trade", org: o, person: p, actor: { org, person: p.id }, admin: true, licensed: isLicensed(p), st: w } as never, clock(), words as never); };
-    const s = st.shipments.find((x) => !x.cancelled && x.exporter && planIn(x.id, x.importer).tone === "do" && !planIn(x.id, x.importer).also)!;
+    // (a file still collecting: once declared, nothing more is asked of anyone on it)
+    const s = st.shipments.find((x) => !x.cancelled && !isDeclared(x) && x.exporter && planIn(x.id, x.importer).tone === "do" && !planIn(x.id, x.importer).also)!;
     const before = planIn(s.id, s.importer);
     const person = Object.values(st.people).find((x) => x.org === s.importer && !x.left)!;
     COMMANDS.askDocument(st, { org: s.importer, person: person.id }, s.id, "OTHER", s.exporter, "Calibration certificate");

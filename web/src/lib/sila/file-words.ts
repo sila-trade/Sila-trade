@@ -120,8 +120,8 @@ export function overviewWords(st: Pick<State, "orgs" | "docs">, s: Shipment) {
     originals: !o ? undefined : o.how === "telex" ? b("Telex release: none needed", "الإفراج البرقي: لا حاجة إليه")
       : b(`${o.how === "bank" ? "Through the banks" : "By courier"}${o.issued ? ` · ${o.issued} issued` : ""}${o.ref ? ` · ${o.ref}` : ""}`, `${o.how === "bank" ? "عبر البنوك" : "بالبريد السريع"}${o.issued ? ` · ${o.issued} صادرة` : ""}${o.ref ? ` · ${o.ref}` : ""}`),
     // the declaration's number in the customs system: filed, then released (the owner, 2 November)
-    declaration: !d.tempNo ? undefined : d.release ? b(`Released ${fmtDate(d.release.on, "en")}`, `أُفرج عنها في ${fmtDate(d.release.on, "ar")}`)
-      : b(`Filed${d.filedAt ? ` ${fmtDate(d.filedAt, "en")}` : ""}, awaiting release`, `قُدّم${d.filedAt ? ` في ${fmtDate(d.filedAt, "ar")}` : ""}، بانتظار الإفراج`),
+    declaration: d.release ? b(`Released ${fmtDate(d.release.on, "en")}`, `أُفرج عنها في ${fmtDate(d.release.on, "ar")}`)
+      : !d.tempNo ? undefined : b(`Filed${d.filedAt ? ` ${fmtDate(d.filedAt, "en")}` : ""}, awaiting release`, `قُدّم${d.filedAt ? ` في ${fmtDate(d.filedAt, "ar")}` : ""}، بانتظار الإفراج`),
     accepted: order?.answer === "accepted" ? order.sent
       ? b(`${seller.en} accepted it with its first document · ${fmtDate(order.at, "en")}`, `قبِله المورد ⁨${seller.ar}⁩ بأول مستند أرسله · ${fmtDate(order.at, "ar")}`)
       : b(`${seller.en} accepted it · ${fmtDate(order.at, "en")}`, `قبِله المورد ⁨${seller.ar}⁩ · ${fmtDate(order.at, "ar")}`) : undefined,

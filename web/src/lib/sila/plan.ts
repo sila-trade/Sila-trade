@@ -1401,9 +1401,9 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     }
     const by = d.approvedBy ? L(st.people[d.approvedBy]?.name ?? { en: broker, ar: broker }) : broker;
     const on = d.approvedAt ? tx(` on ${day(d.approvedAt, "en")}`, ` في ${day(d.approvedAt, "ar")}`) : "";
-    // filed: the file goes on to the goods free to sell (ending.ts); every step is the importer's and its broker's to
-    // record, a body's decision from its notice: none waits on a body acting on Sila
-    if (d.state !== "approved") {
+    // filed, or marked released: the file goes on to the goods free to sell (ending.ts); every step is the importer's and
+    // its broker's to record, a body's decision from its notice: none waits on a body acting on Sila
+    if (d.state !== "approved" || d.release) {
       const no = d.tempNo ?? "", at = d.filedAt ? tx(` on ${day(d.filedAt, "en")}`, ` في ${day(d.filedAt, "ar")}`) : "";
       const end = endingOf(st, s, now), cur = stepNow(end);
       const ours = isImporter || (isBroker && s.broker === me.org.id);
@@ -1416,18 +1416,23 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
       if (ours && d.release) return { tone: "done", title: tx("Released by customs", "أفرجت الجمارك عن البضاعة"),
         body: d.release.org === me.org.id ? tx(`You marked it released on ${day(d.release.on, "en")}.`, `سجّلتم الإفراج في ${day(d.release.on, "ar")}.`) : tx(`${L(st.orgs[d.release.org]?.short ?? { en: "", ar: "" })} marked it released on ${day(d.release.on, "en")}.`, `سجّل ${whoAr(d.release.org)} الإفراج في ${day(d.release.on, "ar")}.`),
         ...(isBroker ? { primary: { kind: "link" as const, href: sheet, label: tx("Open the declaration sheet", "افتحوا ورقة البيان") } } : {}) };
-      // filed: the file stays open until the importer or its broker marks the goods released (the owner, 1 November)
+      // filed: the file stays open until the importer marks its goods released (the owner, 6 November)
       if (ours && canRecordRelease(st, me.actor, s)) return { tone: "do", title: tx("Mark the goods released once customs releases them", "سجّلوا الإفراج حين تفرج الجمارك عن البضاعة"),
-        body: tx(`${isBroker ? "Filed" : `${broker} filed it`} in the customs system${at}${no ? `, temporary declaration ${no}` : ""}. Once customs releases the goods, mark it here.`, `${isBroker ? "قُدّم" : `قدّمه ${broker}`} في النظام الجمركي${at}${no ? `، البيان المؤقت ${no}` : ""}. وحين تفرج الجمارك عن البضاعة سجّلوا ذلك هنا.`),
-        primary: { kind: "released", label: tx("Mark as released", "سجّلوا الإفراج") }, ...(isBroker ? { secondary: { kind: "link" as const, href: sheet, label: tx("Open the declaration sheet", "افتحوا ورقة البيان") } } : {}) };
+        body: tx(`${broker} filed it in the customs system${at}${no ? `, temporary declaration ${no}` : ""}. Once customs releases the goods, mark it here.`, `قدّمه ${broker} في النظام الجمركي${at}${no ? `، البيان المؤقت ${no}` : ""}. وحين تفرج الجمارك عن البضاعة سجّلوا ذلك هنا.`),
+        primary: { kind: "released", label: tx("Mark as released", "سجّلوا الإفراج") } };
       return isBroker && s.broker === me.org.id
-        ? { tone: "done", title: tx("Filed in the customs system", "قُدّم في النظام الجمركي"), body: tx(`Temporary declaration ${no}${at}.`, `البيان المؤقت ${no}${at}.`), primary: { kind: "link", href: sheet, label: tx("Open the declaration sheet", "افتحوا ورقة البيان") } }
+        ? { tone: "done", title: tx("Filed in the customs system", "قُدّم في النظام الجمركي"), body: tx(`Temporary declaration ${no}${at}. ${name(s.importer)} marks the goods released once customs releases them.`, `البيان المؤقت ${no}${at}. ويسجّل ${name(s.importer)} الإفراج حين تفرج الجمارك عن البضاعة.`), primary: { kind: "link", href: sheet, label: tx("Open the declaration sheet", "افتحوا ورقة البيان") } }
         // (the duty payment request, and what the agencies decide on, are the importer's: the others just know it's filed)
         : { tone: "done", title: tx("Filed in the customs system", "قُدّم في النظام الجمركي"), body: `${tx(`${broker} filed it in the customs system${at}${no ? `, temporary declaration ${no}` : ""}.`, `قدّمه ${broker} في النظام الجمركي${at}${no ? `، البيان المؤقت ${no}` : ""}.`)}${isImporter ? ` ${L(dutyOnFiling(st, s))} ${L(agencyDecides(st, s))}` : ""}`.trim() };
     }
     return isBroker && s.broker === me.org.id
-      ? { tone: "do", title: tx("File the declaration in the customs system", "قدّموا البيان في النظام الجمركي"), body: tx(`${by} approved it${on}. Enter it in the customs system from the declaration sheet, then record here the temporary declaration number the system issues.`, `اعتُمد${on} بتوقيع ${by}. أدخلوه في النظام الجمركي من ورقة البيان، ثم سجّلوا هنا رقم البيان المؤقت الذي يصدره النظام.`),
+      ? { tone: "do", title: tx("File the declaration in the customs system", "قدّموا البيان في النظام الجمركي"), body: tx(`${by} approved it${on}. Enter it in the customs system from the declaration sheet. ${name(s.importer)} marks the goods released once customs releases them.`, `اعتُمد${on} بتوقيع ${by}. أدخلوه في النظام الجمركي من ورقة البيان، ويسجّل ${name(s.importer)} الإفراج حين تفرج الجمارك عن البضاعة.`),
         primary: { kind: "link", href: sheet, label: tx("Open the declaration sheet", "افتحوا ورقة البيان") } }
+      // approved: the broker files it in the customs system, and the file stays open, customs' requests with it, until the
+      // importer marks its goods released (the owner, 6 November: whatever number the customs system gives, nothing waits on it)
+      : canRecordRelease(st, me.actor, s) ? { tone: "do", title: tx("Mark the goods released once customs releases them", "سجّلوا الإفراج حين تفرج الجمارك عن البضاعة"),
+        body: `${by === broker ? tx(`${broker} approved the declaration${on} and files it in the customs system.`, `اعتمد ${broker} البيان${on} ويقدّمه في النظام الجمركي.`) : tx(`${by} approved the declaration${on}, and ${broker} files it in the customs system.`, `اعتُمد البيان${on} بتوقيع ${by}، ويقدّمه ${broker} في النظام الجمركي.`)} ${L(agencyDecides(st, s))} ${tx("Once customs releases the goods, mark it here.", "وحين تفرج الجمارك عن البضاعة سجّلوا ذلك هنا.")}`.replace(/\s+/g, " ").trim(),
+        primary: { kind: "released", label: tx("Mark as released", "سجّلوا الإفراج") } }
       : { tone: "done", title: tx("Declaration approved", "اعتُمد البيان"), body: `${(by === broker ? tx(`${broker} approved the declaration${on} and files it in the customs system.`, `اعتمد ${broker} البيان${on} ويقدّمه في النظام الجمركي.`) : tx(`${by} approved the declaration${on}, and ${broker} files it in the customs system.`, `اعتُمد البيان${on} بتوقيع ${by}، ويقدّمه ${broker} في النظام الجمركي.`))} ${isImporter ? `${L(agencyDecides(st, s))} ` : ""}${isImporter && afterFilingOn() ? "" : tx("Nothing more is needed from you on Sila.", "لا شيء مطلوب منكم بعد ذلك على صلة.")}`.replace(/\s+/g, " ").trim() };
   }
   // an eBL from another platform, or from its carrier's own system, that reached the importer naming this file's

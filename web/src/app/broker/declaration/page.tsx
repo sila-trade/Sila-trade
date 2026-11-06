@@ -151,7 +151,7 @@ function Inner() {
     },
     {
       now: tx("File in the customs system", "التقديم في النظام الجمركي"), done: tx("Filed in the customs system", "قُدّم في النظام الجمركي"),
-      hint: tx("Key the values below into the customs system, attach the filing package or each document on its own, then record the temporary declaration number the customs system gives.", "أدخلوا القيم أدناه في النظام الجمركي وأرفقوا ملف التقديم أو كل مستند على حدة، ثم سجّلوا رقم البيان المؤقت الذي يعطيه النظام الجمركي."),
+      hint: tx("Key the values below into the customs system and attach the filing package or each document on its own. Recording the temporary declaration number here is optional.", "أدخلوا القيم أدناه في النظام الجمركي وأرفقوا ملف التقديم أو كل مستند على حدة. وتسجيل رقم البيان المؤقت هنا اختياري."),
       meta: d.tempNo && <><span className="ltr font-mono">{d.tempNo}</span>{d.filedAt && <> · {when(d.filedAt)}</>}</>,
       body: <>
         <p className="text-muted">{tx("In the customs system, key the values below and attach the filing package.", "في النظام الجمركي، أدخلوا القيم أدناه وأرفقوا ملف التقديم.")}{duty ? ` ${tx("Sila's duty estimate", "تقدير صلة للرسوم")}: ${lowerFirst(duty)}.` : ""}</p>
@@ -180,10 +180,9 @@ function Inner() {
       </>,
     },
     {
-      // the file stays open until the goods are marked released: by the broker from MicroClear, or by the importer (the
-      // owner, 1 November)
+      // the file stays open until the importer marks its goods released (the owner, 6 November)
       now: tx("Released by customs", "إفراج الجمارك"), done: tx("Released by customs", "أفرجت الجمارك عن البضاعة"),
-      hint: tx("Once customs releases the goods, mark it here. The importer can mark it too.", "حين تفرج الجمارك عن البضاعة سجّلوا ذلك هنا، ويمكن للمستورد تسجيله أيضاً."),
+      hint: tx("Once customs releases the goods, the importer marks it.", "حين تفرج الجمارك عن البضاعة يسجّل المستورد ذلك."),
       meta: d.release && <>{L(st.orgs[d.release.org]?.short ?? { en: "", ar: "" })} · {when(d.release.on)}</>,
       body: canRecordRelease(st, me.actor, s) ? <button onClick={() => recordRelease(me.actor, s.id)} className={cx(btn.primary, "w-full")}><Check className="size-4" />{tx("Mark as released", "سجّلوا الإفراج")}</button> : undefined,
     },

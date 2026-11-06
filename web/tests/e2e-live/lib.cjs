@@ -492,11 +492,10 @@ async function start() {
     await browser.close();
   };
   /**
-   * The declaration filed in the customs system, recorded by the broker with its temporary number (once), then a body's
-   * decision recorded from the body's notice, with its reference: what the step's form offers (`decision`: its words,
-   * Released by default).
+   * The declaration filed in the customs system, recorded by the broker with its temporary number (once: optional, nothing
+   * waits on it), then the goods marked released by the importer, its goods and its file to close (the owner, 6 November).
    */
-  const filed = async (brk, fileId, no) => {
+  const filed = async (brk, fileId, no, imp) => {
     await brk.goto(`${B}/broker/declaration/?id=${fileId}`); await brk.waitForTimeout(1800);
     if (!(await brk.locator("#filed-no").count())) return;
     await brk.fill("#filed-no", no);
@@ -506,11 +505,14 @@ async function start() {
     // nothing else after the filing (no body's decision, no gate pass: MVP-PLAN §1) but the release, which closes the file
     const sheet = await main(brk);
     ok(!/To the goods free to sell|After the filing|Record what the customs system shows|Gate pass/.test(sheet), "nothing follows the filing on the sheet but the release");
-    const rel = brk.getByRole("button", { name: /^Mark as released$/ });
-    ok(await rel.count() > 0, "the sheet's last step: mark the goods released once customs releases them");
-    if (await rel.count()) { await rel.first().click(); await brk.waitForTimeout(1200); }
-    const done = await until(brk, (s) => !!s.shipments.find((x) => x.id === fileId)?.declaration.release);
-    ok(!!done?.shipments.find((x) => x.id === fileId)?.declaration.release, "the broker marks the goods released by customs: the file closes on it");
+    ok(!(await brk.getByRole("button", { name: /^Mark as released$/ }).count()) && /the importer marks it/i.test(sheet), "the broker's sheet leaves the release to the importer");
+    if (!imp) return;
+    await imp.goto(`${B}/trade/shipment/?id=${fileId}`); await imp.waitForTimeout(1800);
+    const rel = imp.getByRole("button", { name: /^Mark as released$/ });
+    ok(await rel.count() > 0, "the importer's step: mark the goods released once customs releases them");
+    if (await rel.count()) { await rel.first().click(); await imp.waitForTimeout(1200); }
+    const done = await until(imp, (s) => !!s.shipments.find((x) => x.id === fileId)?.declaration.release);
+    ok(!!done?.shipments.find((x) => x.id === fileId)?.declaration.release, "the importer marks its goods released by customs: the file closes on it");
   };
   return { bankIfAsked, B, OUT, out, ok, errs, expectRefusal, browser, pages, page, file, main, onPages: onPagesImpl, keycloak, signHere, state, until, takeShipment, filed, mailTo, bankLink, local, signIn, accept, register, registerOnLink, acceptSurrender, papers, openOnLink, send, proformaOnLink, freightOnLink, giveChecklist, verifyApp, release, setDates: setDatesImpl, shareWithBank, creditOnLink, day, finish, pickGoods: pickGoodsImpl, pickPlace: pickPlaceImpl, pickPort: pickPortImpl, blPort: blPortImpl, acceptOrder: acceptOrderImpl, certifyOrigin: certifyOriginImpl };
 }

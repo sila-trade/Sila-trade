@@ -152,14 +152,15 @@ describe("the importer's file once its declaration is approved", () => {
     const s = file("SF-26-0398");
     const agency = deciders(st, s).find((d) => d.org)!.org!;
     s.declaration = { ...s.declaration, state: "approved", approvedAt: AT };
+    // (its own step once approved: marking its goods released, the owner, 6 November)
     const before = importerPlan(s.id);
-    expect(before).toMatchObject({ tone: "done", title: "Declaration approved" });
+    expect(before).toMatchObject({ tone: "do", title: "Mark the goods released once customs releases them" });
     expect(before.body).not.toMatch(/Nothing more is needed/);
     // a re-test keeps the goods held: still the agency's
     s.agencies = { ...s.agencies, [agency.id]: { ...s.agencies?.[agency.id], outcome: { kind: "retest", ref: "LAB-1", by: "p-x", at: AT } } } as never;
-    expect(importerPlan(s.id).body).toMatch(/The goods stay held until the results\.$/);
+    expect(importerPlan(s.id).body).toMatch(/The goods stay held until the results\. Once customs releases the goods, mark it here\.$/);
     (s.agencies as Record<string, { outcome?: unknown }>)[agency.id].outcome = { kind: "released", ref: "LAB-2", by: "p-x", at: AT };
     // (after the filing the importer records the duty, the release and the goods received: ending.ts)
-    expect(importerPlan(s.id).body).toMatch(/decided: released \(LAB-2\)\.$/);
+    expect(importerPlan(s.id).body).toMatch(/decided: released \(LAB-2\)\. Once customs releases the goods, mark it here\.$/);
   });
 });
