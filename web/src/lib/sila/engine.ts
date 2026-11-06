@@ -642,6 +642,12 @@ export const cmpDate = (a?: string, b?: string) => (a === b ? 0 : a === undefine
 /** Overdue from the day after it was due, in Kuwait: due today is due all day. */
 export const isOverdue = (it: ChecklistItem, now: number) => (it.state === "to_submit" || it.state === "needs_correction") && !!it.dueAt && kwDay(it.dueAt) < kwDay(now);
 export const isOpen = (it: ChecklistItem) => it.state === "to_submit" || it.state === "needs_correction";
+/**
+ * Why an item is back with its sender, while it is: a correction asked, or what customs asked it for while it is still
+ * to come. A corrected one keeps its old reason on record, never shown as if it still stood (R21: a CMR whose weights
+ * were put right, sent again after the truck changed, read the old mismatch in its dialog).
+ */
+export const reasonNow = (it: ChecklistItem) => (it.reason && (it.state === "needs_correction" || (it.addedBy === "customs" && isOpen(it))) ? it.reason : undefined);
 /** The goods have shipped: a transport document is on the file (the bill of lading, the air waybill, the consignment note). */
 export const shipped = (s: Shipment) => s.checklist.some((i) => CARRIAGE_TYPES.includes(i.type) && !i.question && (!!i.doc || !!i.held));
 export const progress = (s: Shipment) => ({ done: s.checklist.filter((i) => i.state === "checked").length, total: s.checklist.length });

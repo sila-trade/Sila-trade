@@ -7,6 +7,7 @@ import { dutyCard } from "@core/goods-card";
 import { goodsWaitingWords } from "@core/goods-words";
 import { resetEnv, setEnv } from "@core/env";
 import { declineAskedWords, declinedWords, handOverAskWords, leftWords } from "@core/link-words";
+import { reasonNow } from "@core/engine";
 import { linesFor } from "@core/parties";
 import { planFor } from "@core/plan";
 import { seed } from "@core/seed";
@@ -211,5 +212,29 @@ describe("a list of owed documents with one customs asked for (D256, R19 on Test
     const id = open();
     const ev = file(id).events.find((e) => /^To customs before arrival/.test(e.action.en))!;
     expect(ev.action.en).toBe("To customs before arrival (Shuwaikh Port), starting with the supplier's invoice");
+  });
+
+  it("a new version of a document the broker and customs had: the importer reads that they have the earlier version, which this replaces (R21 on Test, D269)", () => {
+    const id = open();
+    const pi = file(id).checklist.find((i) => i.type === "PROFORMA");
+    if (pi && !pi.doc) COMMANDS.submitDocument(st, supplier, id, pi.key, { name: "pi.pdf", size: 1000, sha256: "c".repeat(64) }, "link", undefined, { number: "PI-1", currency: "USD", total: 100 });
+    const inv = file(id).checklist.find((i) => i.type === "INV")!;
+    const lines = [{ desc: b("LED lamps"), hs: "940542000000", qty: 10, unit: "pcs", unitPrice: 10, value: 100, netKg: 5, grossKg: 6, packages: 1, origin: "CN" }];
+    COMMANDS.submitDocument(st, supplier, id, inv.key, { name: "inv.pdf", size: 1000, sha256: "d".repeat(64) }, "link", undefined, { number: "INV-1", currency: "USD", total: 100, incoterm: "CIF Shuwaikh", marks: "GULF / KUWAIT", lines });
+    COMMANDS.releaseDocuments(st, imp, id, ["kgac", "mirqab"], file(id).checklist.filter((i) => i.doc).map((i) => i.doc!));
+    COMMANDS.submitDocument(st, supplier, id, inv.key, { name: "inv2.pdf", size: 1000, sha256: "f".repeat(64) }, "link", undefined, { number: "INV-1", currency: "USD", total: 100, incoterm: "CIF Shuwaikh", marks: "GULF / KUWAIT / 2", lines });
+    const v = viewFor(st, "gulf"), s = v.shipments.find((x) => x.id === id)!;
+    const me = { ws: "trade", org: v.orgs.gulf, person: v.people["p-fatima"], actor: imp, admin: true, licensed: false, st: v } as unknown as Parameters<typeof planFor>[1];
+    const step = planFor(s, me, Date.parse(AT), words as never);
+    expect(step.primary?.kind).toBe("send");
+    expect(step.body).toMatch(/ha(ve|s) the earlier version, which this replaces\./);
+    expect(step.body).not.toMatch(/needs? it for this shipment/);
+  });
+
+  it("a corrected document sent again of the sender's own accord: the old reason it was returned for no longer shows (R21 on Test, D268)", () => {
+    const why = { en: "The commercial invoice states 4,860 kg and the CMR states 4,980 kg.", ar: "x" };
+    expect(reasonNow({ key: "k", type: "CMR", state: "needs_correction", reason: why } as never)).toEqual(why);
+    expect(reasonNow({ key: "k", type: "CMR", state: "checked", reason: why } as never)).toBeUndefined();
+    expect(reasonNow({ key: "k", type: "EXPORTDECL", state: "to_submit", addedBy: "customs", reason: why } as never)).toEqual(why);
   });
 });

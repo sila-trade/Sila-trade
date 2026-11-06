@@ -839,9 +839,10 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
       const kinds = [...new Set(docs.map((x) => x.type))].map((t) => ({ t, n: docs.filter((x) => x.type === t).length }));
       const what = names(kinds.map((k, n) => { const v = L(docsNamed(s, k.t, k.n, kinds.length > 2 ? "short" : "name")); return lang === "en" && n > 0 ? lowerFirst(v) : v; }));
       const them = docs.length > 1 ? "them" : "it";
-      // who gets them: the parties that use them, and those that had an earlier version (a new version replaces theirs)
+      // who gets them: the parties that use them, and those that had an earlier version, users or not (a new version
+      // replaces theirs: a broker or customs sent the CMR before the truck changed reads that, not that it needs it)
       const sendTo = (to: string[], them: string) => {
-        const had = to.filter((o) => group.docs.every((id) => hadEarlier(st, s, id).includes(o) && !usersOf(st, s, st.docs[id].type, id).includes(o)));
+        const had = to.filter((o) => group.docs.every((id) => hadEarlier(st, s, id).includes(o)));
         const use = to.filter((o) => !had.includes(o));
         const label = (xs: string[]) => names(xs.map((o) => L(partyLabel(st, s, o))));
         return [use.length ? tx(`${label(use)} ${use.length > 1 ? "need" : "needs"} ${them} for this shipment.`, `ويحتاج ${label(use)} إلى ${them === "them" ? "هذه المستندات" : "هذا المستند"} في هذه الشحنة.`) : "",
