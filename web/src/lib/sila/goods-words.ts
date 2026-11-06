@@ -75,6 +75,9 @@ export function otherSuppliersWords(first: string) {
     // (the first supplier's goods, once another's are on the form too)
     firstGoods: b(`From ${first}`, `من ${first}`),
     goods: b("Find its goods", "ابحثوا عن بضاعته"),
+    // (its own country unless that is a GCC or Arab one: that origin is a duty-free claim, stated, never assumed)
+    madeIn: b("Where its goods are made", "أين تُصنع بضاعته"),
+    madeInOwn: b("Its own country", "بلده"),
     moreGoods: b("Add more of its goods", "أضيفوا بضاعة أخرى له"),
   };
 }

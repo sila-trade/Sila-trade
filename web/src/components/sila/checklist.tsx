@@ -7,7 +7,8 @@ import { exemptible, isDueSoon, isOpen, isOverdue, askedRecently, remindedToday,
 import type { Me } from "@/lib/sila/me";
 import { addInvoice, askDocument, askOptional, chooseSender, correctDetails, dropInvoice, passOn, recordExemption, resolveReview, shareAsk, withdrawAsk } from "@/lib/sila/store";
 import { LIBRARY } from "@/lib/sila/library";
-import { countriesBy, PAPER_TYPES } from "@/lib/sila/catalog";
+import { countriesBy, originGroup, PAPER_TYPES } from "@/lib/sila/catalog";
+import { otherSuppliersWords } from "@/lib/sila/goods-words";
 import { HOME } from "@/lib/sila/home";
 import { askedOnly, suppliersOf } from "@/lib/sila/engine";
 import { askableOf, askRefusal, canAddInvoice, canAddSupplier, canAmend, canAskDocument, canChooseSender, canPassOn, canRecordExemption, senderChoosable, shareTargets } from "@/lib/sila/policy";
@@ -193,13 +194,17 @@ export function MoreInvoices({ s, me }: { s: Shipment; me: Me }) {
   const [f, setF] = useState({ name: "", email: "", country: s.origin.country });
   // its goods, picked in Kuwait's tariff as the first supplier's were (the owner, 6 November)
   const [codes, setCodes] = useState<string[]>([]);
+  const [origin, setOrigin] = useState("");
+  const ow = otherSuppliersWords("");
   const parts = [...new Set(s.checklist.filter((i) => i.part).map((i) => i.part!))];
   const unsent = parts.filter((n) => s.checklist.filter((i) => i.part === n).every((i) => !i.doc && i.state === "to_submit"));
   const others = canAddSupplier(me.st, me.actor, s);
   // the suppliers the importer knows, besides the file's own
   const known = Object.values(me.st.orgs).filter((o) => o.kind === "trading" && o.profile === "exporter" && !o.removed && o.id !== s.exporter);
-  const ok = codes.length > 0 && (sup === "__new" ? !!f.name.trim() && /\S+@\S+\.\S+/.test(f.email) && !!f.country : !!sup);
-  const add = () => { addInvoice(me.actor, s.id, sup === "__new" ? { name: f.name.trim(), email: f.email.trim(), country: f.country } : sup, codes); setOther(false); setSup(""); setCodes([]); };
+  // (a GCC or Arab supplier's origin is a duty-free claim: stated, as for the first supplier)
+  const home = sup === "__new" ? f.country : me.st.orgs[sup]?.country ?? "";
+  const ok = codes.length > 0 && (!!origin || originGroup(home) === "other") && (sup === "__new" ? !!f.name.trim() && /\S+@\S+\.\S+/.test(f.email) && !!f.country : !!sup);
+  const add = () => { addInvoice(me.actor, s.id, sup === "__new" ? { name: f.name.trim(), email: f.email.trim(), country: f.country } : sup, codes, origin || undefined); setOther(false); setSup(""); setCodes([]); setOrigin(""); };
   return (
     <div className="border-t border-line px-5 py-3">
       <div className="flex flex-wrap items-center gap-2">
@@ -221,6 +226,10 @@ export function MoreInvoices({ s, me }: { s: Shipment; me: Me }) {
               {countriesBy(L, [HOME.country]).map(([k, v]) => <option key={k} value={k}>{L(v)}</option>)}
             </select>
           </>}
+          <select aria-label={say(ow.madeIn)} value={origin} onChange={(e) => setOrigin(e.target.value)} className={cx(field, "sm:col-span-2")}>
+            <option value="" disabled={!!home && originGroup(home) !== "other"}>{originGroup(home) === "other" ? say(ow.madeInOwn) : say(ow.madeIn)}</option>
+            {countriesBy(L, [HOME.country]).map(([k, v]) => <option key={k} value={k}>{L(v)}</option>)}
+          </select>
           <div className="sm:col-span-2"><GoodsPicker codes={codes} onChange={setCodes} label={codes.length ? tx("Add more of its goods", "أضيفوا بضاعة أخرى له") : tx("Find its goods", "ابحثوا عن بضاعته")} /></div>
           <p className="text-[12px] text-faint sm:col-span-2">{tx("It gets its own link for its invoice, and for its packing list if the invoice doesn't give each line's packages and weights, and the shipping marks. You pay it between you, outside this file's terms.", "يصله رابطه الخاص لفاتورته، ولقائمة تعبئته إذا لم تذكر الفاتورة طرود كل بند وأوزانه وعلامات الشحن. وتدفعون له فيما بينكم، خارج شروط هذا الملف.")}</p>
           <div className="flex gap-2 sm:col-span-2">

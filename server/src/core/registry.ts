@@ -122,7 +122,7 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
     value: money.optional(), share: z.boolean(), transportRef: text(80).optional(), payment: z.enum(PAYMENT_KINDS).optional(), collection: z.enum(COLLECTIONS).optional(), billKind: z.enum(["ebl", "paper", "swb"]).optional(), telex: z.boolean().optional(), bulk: z.boolean().optional(), multimodal: z.boolean().optional(), freeZone: z.boolean().optional(), credit: id.optional(), financing: z.enum(FINANCING).optional(), importer: id.optional(),
     awaitingBroker: id.optional(), autoRelease: z.boolean().optional(), asked: z.array(id).max(20).optional(),
     // further suppliers in the same shipment, each with its goods' lines in Kuwait's tariff
-    others: z.array(z.object({ exporter: id, codes: z.array(z.string().regex(/^\d{12}$/)).min(1).max(200) }).strict()).max(9).optional(),
+    others: z.array(z.object({ exporter: id, codes: z.array(z.string().regex(/^\d{12}$/)).min(1).max(200), origin: z.string().regex(/^[A-Z]{2}$/).optional() }).strict()).max(9).optional(),
     // the customs clearance left to the importer's forwarder, the shipping line (on Sila or by its e-mail) or the supplier
     clearance: z.object({ as: z.enum(["forwarder", "line", "supplier"]), org: z.union([id, newParty]).optional() }).strict().optional(),
   }).strict()), (a, actor) => {
@@ -161,7 +161,7 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   closeBankSpace: spec(t(id, id), (a) => ({ files: [a[0] as string], orgs: [a[1] as string] }), { ws: ["trade"] }),
   requestItems: spec(t(id, id, z.array(id).max(100)), (a) => ({ files: [a[0] as string], orgs: [a[1] as string] }), { ws: ["trade", "broker"] }),
   updateDates: spec(t(id, iso.optional(), iso.optional()), onFile, { link: true }),
-  addInvoice: spec(t(id, z.union([id, newParty]).optional(), z.array(z.string().regex(/^\d{12}$/)).min(1).max(200).optional()), (a) => ({ files: [a[0] as string], orgs: typeof a[1] === "string" ? [a[1] as string] : [], ...(typeof a[1] === "object" ? { orgEmail: (a[1] as { email: string }).email } : {}) }), { link: true }),
+  addInvoice: spec(t(id, z.union([id, newParty]).optional(), z.array(z.string().regex(/^\d{12}$/)).min(1).max(200).optional(), z.string().regex(/^[A-Z]{2}$/).optional()), (a) => ({ files: [a[0] as string], orgs: typeof a[1] === "string" ? [a[1] as string] : [], ...(typeof a[1] === "object" ? { orgEmail: (a[1] as { email: string }).email } : {}) }), { link: true }),
   chooseSender: spec(t(id, id, id), (a) => ({ files: [a[0] as string], orgs: [a[2] as string] })),
   dropInvoice: spec(t(id, z.number().int().min(2).max(50)), onFile, { link: true }),
   answerQuestion: spec(t(id, id, bi), onFile, { ws: ["trade", "broker"] }),

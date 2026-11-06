@@ -123,6 +123,13 @@ export function ruleApplies(r: Rule, s: Pick<Shipment, "mode" | "origin" | "cate
   return !!r.when.goods?.includes(s.category);
 }
 
+/** Do these goods call for a rule about goods? (a certificate's sender among several suppliers: actions.ts goodsSender) */
+export function goodsCallFor(r: Rule, s: Pick<Shipment, "mode" | "origin">, lines: Pick<Line, "hs">[]): boolean {
+  if (!aboutGoods(r) || !lines.length) return false;
+  const kw = tariffLines(lines.map((l) => ({ hs: l.hs })));
+  return !!kw && tariffMatch(r, kw, s).hit;
+}
+
 export function ownerOf(owner: Rule["owner"], s: Pick<Shipment, "importer" | "exporter" | "forwarder" | "agent" | "broker"> & { incoterm?: string }) {
   if (owner === "importer") return s.importer;
   if (owner === "exporter") return s.exporter;

@@ -113,7 +113,7 @@ type Form = {
   others?: Other[];
 };
 /** A further supplier on the form: one the importer knows ("<id>") or a new one ("__new"), and its goods. */
-type Other = { exporter: string; newName: string; newEmail: string; newCountry: string; codes: string[] };
+type Other = { exporter: string; newName: string; newEmail: string; newCountry: string; codes: string[]; origin?: string };
 const empty = (): Form => ({
   exporter: "", newName: "", newEmail: "", newCountry: "", origin: "", forwarder: "", fwdName: "", fwdEmail: "", fwdCountry: "", payment: "", bill: "",
   codes: [], value: "", currency: "USD", mode: "", post: "", incoterm: "",
@@ -203,7 +203,9 @@ function Wizard() {
   // further suppliers: each named once, besides the first, with its goods from the tariff
   const others = f.others ?? [];
   const setOther = (k: number, x: Partial<Other>) => set({ others: others.map((o, j) => (j === k ? { ...o, ...x } : o)) });
-  const othersOk = others.every((o) => o.codes.length > 0 && tariffLines(o.codes.map((hs) => ({ hs })))?.every((l) => !l.prohibited.length) !== false
+  // (a GCC or Arab supplier's origin is a duty-free claim: stated, as for the first supplier)
+  const otherHome = (o: Other) => (o.exporter === "__new" ? o.newCountry : st.orgs[o.exporter]?.country ?? "");
+  const othersOk = others.every((o) => o.codes.length > 0 && (!!o.origin || originGroup(otherHome(o)) === "other") && tariffLines(o.codes.map((hs) => ({ hs })))?.every((l) => !l.prohibited.length) !== false
     && (o.exporter === "__new" ? !!o.newName.trim() && isEmail(o.newEmail) && !!o.newCountry : !!o.exporter && o.exporter !== f.exporter && others.filter((x) => x.exporter === o.exporter).length === 1));
   const ow = otherSuppliersWords(L(st.orgs[f.exporter]?.short ?? { en: f.newName.trim(), ar: f.newName.trim() }));
   const category: Goods = kw ? goodsOf(kw) : "general";
@@ -324,8 +326,8 @@ function Wizard() {
     const exporter = f.exporter === "__new" ? await inviteOrg(me.actor, f.newName.trim(), f.newCountry, f.newEmail.trim()) : f.exporter;
     const forwarder = fwdPick === "__new" ? await inviteOrg(me.actor, f.fwdName.trim(), f.fwdCountry, f.fwdEmail.trim(), "forwarder") : fwdPick || undefined;
     // further suppliers: a new one invited by its e-mail, as the first
-    const more: { exporter: string; codes: string[] }[] = [];
-    for (const o of others) more.push({ exporter: o.exporter === "__new" ? await inviteOrg(me.actor, o.newName.trim(), o.newCountry, o.newEmail.trim()) : o.exporter, codes: o.codes });
+    const more: { exporter: string; codes: string[]; origin?: string }[] = [];
+    for (const o of others) more.push({ exporter: o.exporter === "__new" ? await inviteOrg(me.actor, o.newName.trim(), o.newCountry, o.newEmail.trim()) : o.exporter, codes: o.codes, ...(o.origin ? { origin: o.origin } : {}) });
     // the broker invited: Sila e-mails it, and the file waits for it: it goes to it once it has registered and the
     // importer signed its appointment
     const waiting = appointing ? undefined : awaited || undefined;
@@ -557,6 +559,12 @@ function Wizard() {
                         </select>
                       </div>
                     )}
+                    <div className="mt-2 max-w-sm">
+                      <select aria-label={say(ow.madeIn)} value={o.origin ?? ""} onChange={(e) => setOther(k, { origin: e.target.value || undefined })} className={field}>
+                        <option value="" disabled={!!otherHome(o) && originGroup(otherHome(o)) !== "other"}>{originGroup(otherHome(o)) === "other" ? say(ow.madeInOwn) : say(ow.madeIn)}</option>
+                        {countriesBy(L, [HOME.country]).map(([c, n]) => <option key={c} value={c}>{L(n)}</option>)}
+                      </select>
+                    </div>
                     <div className="mt-3"><GoodsPicker id={`goods-search-${k + 2}`} codes={o.codes} onChange={(codes) => setOther(k, { codes })} label={say(o.codes.length ? ow.moreGoods : ow.goods)} /></div>
                   </div>
                 ))}

@@ -1,9 +1,10 @@
 import { dateFormat, fmtDate, kwDay, kwDays } from "../format";
 import { CONTACT, HOME, isHome } from "./home";
 import { type Bi, lowerFirst, arDaysOf, arDocs, arDocsOf, arFem, arLateDocs, arFiles, arFor, arN, enDays, noStop, owns, side, termsIn, upperFirst } from "../i18n";
+import { originGroup } from "./catalog";
 import { againName, AGENT_NAME, agentRole, BILL_KINDS, CARRIAGE_TYPES, WAYBILLS, COUNTRY, DOC, DOC_GROUPS, billOn, docOn, FROM_ABROAD, hasAgent, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, readField, RULES, sellerCarries, TRANSPORT_ITEMS, paymentOf } from "./catalog";
 import { INCOTERM_RULES } from "./incoterms";
-import { isAsk, isDone, isReleased, joinBi, packingKept, packingListOwed, repack, reorigin, ruleApplies, wanted, ruleDueAt, hasArrived, invoiceCurrency, originalsHow, inParts, partDocs, shippedInvoice, barredOrigin, addDays, canonRule, paperOf, addEvent, ruleNote, orderOf, kybNeed, containerList, creditDoc, isClosed, isDeclared, blComplete, blDraft, buildChecklist, exemptible, goodToAdd, itemFor, DAY, docOf, dueAt, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, fileParties, namedParties, readDocument, recheck, repay, rerule, reterms, retariff, recarry, nameItems, handable, suppliersOf, land, shipped, rulesAt, stage, standInLines, uid, creditBank, orderBill, postNotice } from "./engine";
+import { isAsk, isDone, isReleased, joinBi, packingKept, packingListOwed, repack, reorigin, ruleApplies, wanted, ruleDueAt, hasArrived, invoiceCurrency, originalsHow, inParts, partDocs, shippedInvoice, barredOrigin, addDays, canonRule, paperOf, addEvent, ruleNote, orderOf, kybNeed, containerList, creditDoc, isClosed, isDeclared, blComplete, blDraft, buildChecklist, exemptible, goodToAdd, itemFor, DAY, docOf, dueAt, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, fileParties, namedParties, readDocument, goodsCallFor, recheck, repay, rerule, reterms, retariff, recarry, nameItems, handable, suppliersOf, land, shipped, rulesAt, stage, standInLines, uid, creditBank, orderBill, postNotice } from "./engine";
 import { barredBy, goodsName, type KwLine, linesUnder, tariffLines, tariffReady } from "./tariff";
 import { filesUnder } from "./regulation/impact";
 import { type CircularReading, proposes, readCircular } from "./regulation/circular";
@@ -95,6 +96,7 @@ export function applyInvoice(st: State, s: Shipment, fresh: ChecklistItem[] = []
 /** The approvals the goods' tariff lines call for (retariff), as applyTariff takes them. */
 function applyGoods(st: State, s: Shipment) {
   const { added, dropped } = retariff(st, s);
+  goodsSender(st, s, added);
   const sila = b("Sila", "صلة");
   for (const it of added) {
     // (the agency that releases the goods named only where agencies are on Sila: not in the MVP)
@@ -316,7 +318,7 @@ function requestsFollow(st: State, s: Shipment, from: string, moved: { added: Ch
  * the payment, askSupplier). The checks read them together (engine.ts docOf). An added invoice nobody has sent
  * anything for yet can be taken off again.
  */
-export function addInvoice(st: State, a: Actor, shipId: string, from?: string | NewParty, codes?: string[]) {
+export function addInvoice(st: State, a: Actor, shipId: string, from?: string | NewParty, codes?: string[], origin?: string) {
   const s = ship(st, shipId);
   // another supplier's invoice: goods bought from several suppliers, loaded together (types.ts Shipment.suppliers)
   const other = from !== undefined && from !== s.exporter;
@@ -330,6 +332,12 @@ export function addInvoice(st: State, a: Actor, shipId: string, from?: string | 
   const kw = codes?.length ? tariffLines(codes.map((hs) => ({ hs }))) : undefined;
   need(!codes?.length || !!kw || !tariffReady(), "goods_from_tariff", "Pick the goods from Kuwait's customs tariff, line by line", "اختاروا البضاعة من التعرفة الجمركية الكويتية، سطراً سطراً");
   notProhibited(kw);
+  // (where its goods are made: its own country, unless that is a GCC or Arab one, whose origin is a duty-free claim the
+  // importer states; checked before anything changes on the file)
+  const home = (typeof from === "string" ? st.orgs[from]?.country : from?.country) || s.origin.country;
+  need(!codes?.length || !!origin || originGroup(home) === "other", "origin_needed", "Say where its goods are made: a GCC or Arab origin is a duty-free claim", "اذكروا أين تُصنع بضاعته: فالمنشأ الخليجي أو العربي مطالبة بالإعفاء من الرسوم");
+  const barredOther = origin ? barredOrigin(origin) : undefined;
+  need(!barredOther, "prohibited", `${barredOther?.what.en} (${barredOther ? citeText(barredOther.cite).en : ""})`, `${barredOther?.what.ar} (${barredOther ? citeText(barredOther.cite).ar : ""})`);
   need(!other || (sup && sup !== s.exporter && !partiesOf({ ...s, suppliers: [] }).includes(sup)), "not_a_supplier", "Pick the supplier from your list, or invite it by its e-mail", "اختاروا المورد من قائمتكم، أو ادعوه ببريده الإلكتروني");
   const first = (type: DocType) => s.checklist.find((i) => i.type === type && !i.part && !i.question);
   // (the first invoice's packing list, or, where that invoice stood for it, Customs Instruction 43/2024, the rule's: the
@@ -349,16 +357,16 @@ export function addInvoice(st: State, a: Actor, shipId: string, from?: string | 
   s.checklist.push(...added);
   if (sup) {
     if (sup !== s.exporter && !s.suppliers?.includes(sup)) s.suppliers = [...(s.suppliers ?? []), sup];
-    // its goods, as the importer picked them, stand in for its invoice until it sends it: what they need is asked now
-    // (lines the file opened with for it are there already: createShipment)
+    // the other supplier is asked at once: its own deal with the importer is outside the file's terms
+    requestOf(st, s, sup, s.importer, added.map((i) => i.key));
+    // its goods, as the importer picked them, stand in for its invoice until it sends it: what they call for is asked
+    // now, of it where only its goods do (applyGoods) (lines the file opened with for it are there already: createShipment)
     if (codes?.length) {
-      const est = standInLines(s.id, s.goods, st.orgs[sup]?.country || s.origin.country, codes).map((l) => ({ ...l, part: n }));
+      const est = standInLines(s.id, s.goods, origin || home, codes).map((l) => ({ ...l, part: n }));
       s.lines = [...s.lines, ...est];
       if (s.opened) s.opened = [...s.opened, ...est];
       applyTariff(st, s);
     }
-    // the other supplier is asked at once: its own deal with the importer is outside the file's terms
-    requestOf(st, s, sup, s.importer, added.map((i) => i.key));
     notify(st, wsOf(st, sup), sup, b(added.length === 1 ? `${orgName(st, s.importer).en} needs your commercial invoice` : `${orgName(st, s.importer).en} needs ${added.length} documents`,
       added.length === 1 ? `${orgName(st, s.importer).ar} تطلب فاتورتكم التجارية` : `${orgName(st, s.importer).ar} تطلب ${arDocsOf(added.length, true)}`),
       b(`${s.id} · ${s.goods.en}`, `${s.id} · ${s.goods.ar}`), fileHref(wsOf(st, sup), s.id), { mail: "documents_asked" });
@@ -715,7 +723,7 @@ export type NewShipment = {
   importer?: string;
   /** further suppliers whose goods share the shipment, each with its goods' lines in Kuwait's tariff (the owner, 6
    * November): each sends its own invoice, asked at once. Not under a credit or a collection (one beneficiary, one drawer) */
-  others?: { exporter: string; codes: string[] }[];
+  others?: { exporter: string; codes: string[]; origin?: string }[];
   /** a brokerage the importer invited, not on Sila yet: the file goes to it once the importer signs its appointment */
   awaitingBroker?: string;
   /** the importer asks its bank to finance the goods (types.ts FINANCING), on a file paid through a credit or a
@@ -838,6 +846,13 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
     "تكون بضاعة عدة موردين في ملف يُدفع بالحساب المفتوح أو مقدماً أو دون قيمة تجارية: وفي الاعتماد أو التحصيل مورد واحد");
   need(others.every((o) => o.codes.length && !!o.exporter && o.exporter !== d.exporter && nameable(st, o.exporter, "exporter")) && new Set(others.map((o) => o.exporter)).size === others.length,
     "not_a_supplier", "Name each other supplier once, from your list or invited by its e-mail, with its goods", "سمّوا كل مورد آخر مرة واحدة، من قائمتكم أو بدعوته ببريده، مع بضاعته");
+  // (where each one's goods are made: its own country, unless it is a GCC or Arab one, whose origin is a duty-free claim
+  // the importer states, as for the first supplier)
+  const madeIn = (o: { exporter: string; origin?: string }) => o.origin || st.orgs[o.exporter]?.country || d.country;
+  need(others.every((o) => !!o.origin || originGroup(st.orgs[o.exporter]?.country ?? "") === "other"), "origin_needed",
+    "Say where each other supplier's goods are made: a GCC or Arab origin is a duty-free claim", "اذكروا أين تُصنع بضاعة كل مورد آخر: فالمنشأ الخليجي أو العربي مطالبة بالإعفاء من الرسوم");
+  const barredOther = others.map((o) => barredOrigin(madeIn(o))).find(Boolean);
+  need(!barredOther, "prohibited", `${barredOther?.what.en} (${barredOther ? citeText(barredOther.cite).en : ""})`, `${barredOther?.what.ar} (${barredOther ? citeText(barredOther.cite).ar : ""})`);
   const kw = tariffLines(d.lines ?? [...(d.codes ?? []), ...others.flatMap((o) => o.codes)].map((hs) => ({ hs })));
   need(!!kw || !tariffReady(), "goods_from_tariff", "Pick the goods from Kuwait's customs tariff, line by line", "اختاروا البضاعة من التعرفة الجمركية الكويتية، بنداً بنداً");
   notProhibited(kw);
@@ -893,8 +908,8 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
     ...(d.etd ? { etd: d.etd } : {}), ...(d.eta ? { eta: d.eta } : {}),
     importer, exporter: d.exporter ?? "", forwarder: d.forwarder, broker: asking ? undefined : d.broker, ...(d.awaitingBroker ? { awaitingBroker: d.awaitingBroker } : {}), currency: d.currency, incoterm: d.incoterm.trim(), ...(d.termsCode ? { termsCode: d.termsCode } : {}), payment: d.payment, ...(d.payment === "cad" ? { collection: d.collection ?? "dp" } : {}), ...(d.billKind ? { billKind: d.billKind } : {}),
     // (each further supplier's goods stand in for its invoice too, under that invoice's number: addInvoice numbers them so)
-    lines: d.lines ?? [...(d.codes?.length ? standInLines(id, goods, d.country, d.codes, d.value) : []),
-      ...others.flatMap((o, k) => standInLines(id, goods, st.orgs[o.exporter]?.country || d.country, o.codes).map((l) => ({ ...l, part: k + 2 })))],
+    lines: [...(d.lines ?? (d.codes?.length ? standInLines(id, goods, d.country, d.codes, d.value) : [])),
+      ...others.flatMap((o, k) => standInLines(id, goods, madeIn(o), o.codes).map((l) => ({ ...l, part: k + 2 })))],
     refs: { ...(d.invoice ? { invoice: d.invoice } : {}), ...(d.mode === "sea" ? { bl: d.transportRef } : d.mode === "air" ? { awb: d.transportRef } : { cmr: d.transportRef }) },
     checklist: [], docs: [], checks: [], declaration: { state: "not_ready" }, customs: { shared: false, questions: [], notes: [], views: [] },
     events: [], createdAt: now(), createdBy: a.org,
@@ -940,9 +955,12 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
     if (lc && k.file) submitDocument(st, a, id, lc.key, k.file, "member", undefined, creditEntered(k));
     if (s.bank && s.financing) financingAsked(st, s, a);
   }
-  if (s.exporter) askSupplier(st, s, a);
-  // each further supplier: its invoice (and what goes with it) on the file, asked of it at once
+  // each further supplier: its invoice (and what goes with it) on the file, asked of it at once, with the certificates
+  // only its goods call for; the first supplier is asked for its own after
   for (const o of others) addInvoice(st, a, id, o.exporter);
+  const moved = goodsSender(st, s, s.checklist);
+  for (const o of new Set(moved.map((i) => i.owner))) requestOf(st, s, o, s.importer, moved.filter((i) => i.owner === o).map((i) => i.key));
+  if (s.exporter) askSupplier(st, s, a);
   if (!s.exporter) addEvent(s, now(), b(`Waiting for ${orgName(st, importer).en} to name its supplier`, `بانتظار أن يسمّي المستورد ${orgName(st, importer).ar} مورّده`), nameOf(st, a));
   if (s.clearance) clearanceAsked(st, s, a);
   const underCredit = s.payment === "lc" && !fabricating();
@@ -2371,6 +2389,42 @@ function keepFileCodes(st: State, s: Shipment, doc: ReturnType<typeof readDocume
     const f = s.lines[at + i]?.hs;
     return f && (!l.hs || l.hs.slice(0, 6) === f.slice(0, 6)) ? { ...l, hs: f } : l;
   });
+}
+/** Each supplier's goods on a file of several: its invoices' lines, or the importer's lines standing in for them. */
+function goodsBySupplier(st: State, s: Shipment): Map<string, Line[]> | undefined {
+  if (!s.suppliers?.length || inParts(st, s)) return undefined;
+  const est = (s.opened ?? s.lines).filter((l) => l.estimate);
+  const invs = s.checklist.filter((i) => i.type === "INV" && !i.question).sort((x, y) => (x.part ?? 1) - (y.part ?? 1));
+  const out = new Map<string, Line[]>();
+  let at = 0;
+  for (const i of invs) {
+    const p = i.part ?? 1, n = i.doc ? st.docs[i.doc]?.lines?.length ?? 0 : est.filter((l) => (l.part ?? 1) === p).length;
+    const who = p === 1 ? s.exporter : i.owner;
+    out.set(who, [...(out.get(who) ?? []), ...s.lines.slice(at, at + n)]);
+    at += n;
+  }
+  // (lines that don't add up to the invoices' are no reading to go by)
+  return at === s.lines.length ? out : undefined;
+}
+/**
+ * With several suppliers, a certificate only one supplier's goods call for is that supplier's to send, not the first
+ * supplier's by default (the importer can still name another: chooseSender). Taken off the first's request; the caller
+ * asks the one now owing it. Where more than one supplier's goods call for it, it stays as it was.
+ */
+function goodsSender(st: State, s: Shipment, items: ChecklistItem[]): ChecklistItem[] {
+  const by = goodsBySupplier(st, s);
+  if (!by || by.size < 2) return [];
+  const moved: ChecklistItem[] = [];
+  for (const it of items) {
+    if (it.owner !== s.exporter || !senderChoosable(s, it)) continue;
+    const r = rulesAt(st).find((x) => x.id === it.rule);
+    const hit = r ? [...by].filter(([, ls]) => goodsCallFor(r, s, ls)).map(([o]) => o) : [];
+    if (hit.length !== 1 || hit[0] === it.owner) continue;
+    for (const q of st.requests) if (q.shipment === s.id && q.to === it.owner) q.keys = q.keys.filter((k) => k !== it.key);
+    it.owner = hit[0];
+    moved.push(it);
+  }
+  return moved;
 }
 /**
  * The goods a file of several invoices declares while some aren't in: each invoice's lines in its order, and for one not
@@ -3812,7 +3866,8 @@ export function askAnotherBank(st: State, a: Actor, shipId: string, bank: string
   // what the first bank was sent, still on the file: the second is asked with the same (the import licence and permits
   // a credit request carries are added as before: shareWithBank)
   const on = docsOn(s);
-  const sent = [...new Set((s.releases ?? []).filter((r) => r.to.includes(was)).flatMap((r) => r.docs))].filter((d) => on.includes(d) && !!st.docs[d] && !notForBank(st.docs[d]));
+  // (only what the importer may send again: checked before the first bank's request is withdrawn, so nothing after fails)
+  const sent = [...new Set((s.releases ?? []).filter((r) => r.to.includes(was)).flatMap((r) => r.docs))].filter((d) => on.includes(d) && !!st.docs[d] && !notForBank(st.docs[d]) && seesDoc(st, s, a.org, d));
   const imp = orgName(st, a.org), first = orgName(st, was);
   // the first bank's request is withdrawn by the applicant: its space closes, what it was asked comes back to the importer
   if (remindable(st, s, was)) notify(st, wsOf(st, was), was, b(`Credit request withdrawn · ${s.id}`, `سُحب طلب الاعتماد · ${s.id}`),

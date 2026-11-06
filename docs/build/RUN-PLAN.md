@@ -145,6 +145,14 @@ importer's lines for each supplier's goods stand in for its invoice until it arr
 and a supplier's code that agrees on its first six digits keeps the importer's twelve (as for the first supplier
 already). A further supplier sees only its own goods from the start. Not yet shown by hand on Test: the form itself.
 
+Review of the nine (the owner, 6 Nov: "all fixes solid?"), four defects in item 4 found and fixed: a certificate only
+another supplier's goods call for was owed by the first supplier (asked of it on day one); a GCC or Arab supplier's
+goods were assumed made in its country, a duty-free claim the importer never made; the first supplier saw the other
+suppliers' goods; a file opened with its own lines dropped the others' goods. And addInvoice refused a missing origin only
+after it had added the supplier. Open for the owner: a file released with the shipping guarantee still out leaves the
+importer's and the agent's desks; a certificate both suppliers' goods need is one item, where practice has each
+exporter obtain its own.
+
 All nine consolidation items are built and on the work branch: one release to Test waits on the owner's word.
 
 ## What is open, in order (the owner, 5 Nov: "add what's open to your plan and start working")

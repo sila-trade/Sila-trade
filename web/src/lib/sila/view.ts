@@ -480,9 +480,12 @@ function releasedTo(st: State, org: string): State {
     const askerOf = (qid: string) => s.customs.questions.find((q) => q.id === qid)?.org ?? CUSTOMS;
     const invoice = s.checklist.find((i) => i.type === "INV" && i.doc)?.doc;
     // a further supplier sells its own goods: what its own invoice lists, never the first supplier's (Shipment.suppliers)
-    // (a further supplier's own goods: its invoice's lines, or until it sends it, the importer's lines for its goods)
-    const ownInv = org !== s.exporter && s.suppliers?.includes(org) ? s.checklist.find((i) => i.type === "INV" && i.owner === org && !i.question) : undefined;
-    const ownLines = !ownInv ? undefined : ownInv.doc ? st.docs[ownInv.doc]?.lines : s.lines.filter((l) => l.estimate && l.part === ownInv.part);
+    // (each supplier of several sees its own goods, the first too: its invoices' lines, or until it sends one, the
+    // importer's lines for those goods; never another supplier's)
+    const ownInvs = s.suppliers?.length && (org === s.exporter || s.suppliers.includes(org))
+      ? s.checklist.filter((i) => i.type === "INV" && i.owner === org && !i.question).sort((x, y) => (x.part ?? 1) - (y.part ?? 1)) : [];
+    const ownLines = !ownInvs.length ? undefined
+      : ownInvs.flatMap((i) => (i.doc ? st.docs[i.doc]?.lines ?? [] : s.lines.filter((l) => l.estimate && (l.part ?? 1) === (i.part ?? 1))));
     // the delivery order's issuer issues it against the eBL's surrender: who still holds it, while it doesn't see it
     const unseenEbl = s.checklist.some((i) => i.type === "DO" && i.owner === org)
       ? s.docs.map((id) => st.docs[id]).find((d) => !!d?.ebl && hide.has(d.id) && (d.ebl.state === "active" || d.ebl.state === "surrendering")) : undefined;
