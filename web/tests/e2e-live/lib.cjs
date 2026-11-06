@@ -510,7 +510,14 @@ async function start() {
     await imp.goto(`${B}/trade/shipment/?id=${fileId}`); await imp.waitForTimeout(1800);
     const rel = imp.getByRole("button", { name: /^Mark as released$/ });
     ok(await rel.count() > 0, "the importer's step: mark the goods released once customs releases them");
-    if (await rel.count()) { await rel.first().click(); await imp.waitForTimeout(1200); }
+    if (await rel.count()) {
+      await rel.first().click(); await imp.waitForTimeout(600);
+      // (confirmed: the day customs released them, and its reference where the importer has it; the owner, 6 November)
+      const dlg = imp.getByRole("dialog");
+      ok(/Only once customs has released the goods/.test(await dlg.innerText().catch(() => "")), "marking it released asks to confirm, with the day customs released them");
+      await dlg.locator("#rel-ref").fill(`REL-${no}`);
+      await dlg.getByRole("button", { name: /^Mark as released$/ }).click(); await imp.waitForTimeout(1200);
+    }
     const done = await until(imp, (s) => !!s.shipments.find((x) => x.id === fileId)?.declaration.release);
     ok(!!done?.shipments.find((x) => x.id === fileId)?.declaration.release, "the importer marks its goods released by customs: the file closes on it");
   };

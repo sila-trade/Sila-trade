@@ -3241,6 +3241,25 @@ on("paths")("the paths that go wrong", () => {
     expect(titleOf("ningbo")).toMatch(/returned the documents|refused the documents/);
   });
 
+  it("against acceptance with an eBL: the draft goes to the bank on paper, which waits for it; holding the eBL for the collection, the bank never surrenders it itself (the owner, 6 November)", () => {
+    openFile("da", "ebl");
+    upTo(() => !!sets()[0]?.to);
+    const set = () => sets()[0];
+    // the buyer accepts by signing the draft itself, and Kuwait's electronic transactions law leaves bills of exchange to
+    // paper: the seller sends it by courier, and the bank has the presentation in hand once the draft reaches it
+    expect(originalsOwed(st, file())).toMatchObject({ how: "bank", to: "qibla", certs: expect.arrayContaining(["BOE"]) });
+    expect(set().received).toBeUndefined();
+    upTo(() => !!set().originalsSent);
+    expect(set().received).toBeUndefined();
+    upTo(() => !!set().received);
+    // the eBL with the collecting bank: it hands it to the buyer once accepted, or returns it, never takes delivery
+    const bl = () => file().docs.map((d) => st.docs[d]).find((d) => !!d?.ebl)!;
+    upTo(() => bl()?.ebl?.holder === "qibla");
+    expect(rules.takesDelivery(st, file(), "qibla")).toBe(false);
+    expect(() => COMMANDS.surrenderEbl(st, actor("qibla"), id, bl().id)).toThrow(expect.objectContaining({ code: "collecting_bank" }));
+    expect(rules.takesDelivery(st, file(), "gulf")).toBe(true);
+  });
+
   it("a collection unpaid: the seller instructs the bank to return the documents, and the file says the collection ended", () => {
     openFile("dp", "paper");
     upTo(() => sets()[0]?.acts?.at(-1)?.kind === "presented");

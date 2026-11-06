@@ -11,6 +11,7 @@ import { seed } from "@core/seed";
 import type { State } from "@core/types";
 import { docsOn, seesDoc, viewFor } from "@core/view";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
+import { originalsOwed } from "@core/originals";
 
 // Every way the goods are paid for, by every bill form by sea and by air and road, walked through Sila's commands. At each
 // step: who sees which document; the documents go to the importer's bank by themselves with the last of them, once, only
@@ -212,7 +213,15 @@ describe("payment and title, every combination", () => {
       if (!short && !file().events.some((e) => /are all in: presented to Qibla Bank/.test(e.action.en))) fail("presented", "not presented by Sila with the last document");
       // the scans are in; the seller sends the originals, and the bank examines or presents them once it holds them; an
       // eBL goes on the register, never by courier: the set is received once the eBL reaches the bank (below)
-      if (form === "ebl") {
+      // (against acceptance the draft is the exception: a bill of exchange is signed, presented and protested on paper,
+      // so it goes by courier beside the eBL, and the bank records it in hand; the owner, 6 November)
+      if (form === "ebl" && pay === "da") {
+        if (!originalsOwed(st, file())?.certs.includes("BOE")) fail("presented", "the draft isn't owed on paper");
+        COMMANDS.sendSetOriginals(st, actor("ningbo"), id, set.id, "DHL", "DHL-1");
+        plan("qibla", "draft sent", /^Record the original bill of exchange received$/, "do");
+        COMMANDS.receiveOriginals(st, actor("qibla"), id, set.id, "QB-IN-1");
+        plan("qibla", "draft in", /^Waiting for the eBL from Ningbo Everbright Lighting$/, "wait");
+      } else if (form === "ebl") {
         plan("qibla", "presented", /^Waiting for the eBL from Ningbo Everbright Lighting$/, "wait");
         const r = refused(() => COMMANDS.sendSetOriginals(st, actor("ningbo"), id, set.id, "DHL", "DHL-1"), "not_now");
         if (r) fail("presented", `originals sent by courier with an eBL: ${r}`);
@@ -372,3 +381,4 @@ describe("payment and title, every combination", () => {
     expect([...new Set(problems)]).toEqual([]);
   });
 });
+

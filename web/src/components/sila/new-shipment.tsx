@@ -5,13 +5,13 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, Check, ChevronDown, FilePlus2, Plane, Ship, Truck } from "lucide-react";
 import { useT } from "../i18n-provider";
 import { OrgLine, useSay, useTx } from "./bits";
-import { otherSuppliersWords } from "@/lib/sila/goods-words";
+import { otherSuppliersWords, supplierPickWords, SUPPLIERS_SHOWN } from "@/lib/sila/goods-words";
 import { GoodsPicker, useTariff } from "./tariff-codes";
 import { btn, Card, CardHeader, cx, field, label, PageHeader } from "../ui";
 import { type Bi, arDocs, lowerFirst, owns, upperFirst } from "@/lib/i18n";
 import { billChoices, billHint, billOn, countriesBy, COUNTRY, DOC, docOn, dueWords, GCC, MODE, originGroup, PAYMENTS, POSTS, RULES } from "@/lib/sila/catalog";
 import { creditsToDraw } from "@/lib/sila/policy";
-import { barredOrigin, buildChecklist, goodsOf, landIn, packingKept, partnersOf, ruleApplies, rulesAt, standInLines } from "@/lib/sila/engine";
+import { barredOrigin, buildChecklist, goodsOf, landIn, packingKept, partnersOf, ruleApplies, rulesAt, standInLines, supplierChoices } from "@/lib/sila/engine";
 import { citeText } from "@/lib/sila/law";
 import { INCOTERMS } from "@/lib/sila/incoterms";
 import { currencies, goodsName, tariffLines } from "@/lib/sila/tariff";
@@ -146,6 +146,7 @@ function Wizard() {
   const [step, setStep] = useState(saved?.step ?? 0);
   const [needs, setNeeds] = useState(false);
   const [sign, setSign] = useState(false);
+  const [supQuery, setSupQuery] = useState("");
   const [f, setF] = useState<Form>(() => ({ ...empty(), ...(saved?.f ?? {}) }));
   const set = (p: Partial<Form>) => setF((x) => ({ ...x, ...p }));
   useTariff();
@@ -167,7 +168,11 @@ function Wizard() {
   // only the suppliers this company has shipped with (on its files, and kept on its account when a file goes): there is
   // no public directory, anyone new is named by its e-mail
   const usual = partnersOf(st, importer);
-  const suppliers = exporters.filter((o) => usual.has(o.id) || o.id === f.exporter);
+  // (the most recent first; a search once there are more than a handful: engine.ts supplierChoices)
+  const keepSup = f.exporter && f.exporter !== "__new" ? f.exporter : undefined;
+  const allSuppliers = supplierChoices(st, importer, "", keepSup), found = supplierChoices(st, importer, supQuery, keepSup);
+  const suppliers = supQuery.trim() ? found : [...found.slice(0, SUPPLIERS_SHOWN), ...found.slice(SUPPLIERS_SHOWN).filter((o) => o.id === keepSup)];
+  const pw = supplierPickWords(allSuppliers.length);
   const forwarders = Object.values(st.orgs).filter((o) => o.kind === "trading" && o.profile === "forwarder" && !o.removed);
   const brokers = st.mandates.filter((m) => m.importer === me.org.id && m.state === "active");
   // brokerages this importer has worked with that are on Sila now: one it invited that has since registered (its
@@ -507,7 +512,16 @@ function Wizard() {
               <div>
                 <h2 className="text-[17px] font-semibold">{tx("Who is your supplier?", "من مورّدكم؟")}</h2>
                 <p className="mt-1 text-[13px] text-muted">{tx("The company selling you the goods. They get one request for exactly the documents this shipment needs.", "الشركة التي تبيعكم البضاعة. يصلها طلب واحد بالمستندات التي تحتاجها هذه الشحنة بالضبط.")}</p>
+                {allSuppliers.length > SUPPLIERS_SHOWN && <div className="mt-3">
+                  <label className="sr-only" htmlFor="sup-search">{say(pw.search)}</label>
+                  <input id="sup-search" type="search" autoComplete="off" value={supQuery} onChange={(e) => setSupQuery(e.target.value)} className={field} placeholder={say(pw.placeholder)} />
+                  {(supQuery.trim() ? (found.length ? undefined : pw.none) : pw.recent) && <p className="mt-1 text-[12px] text-muted">{say((supQuery.trim() ? pw.none : pw.recent)!)}</p>}
+                </div>}
                 <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                  <button onClick={() => set({ exporter: "__new", origin: "", leaves: "", market: undefined })} className={choice(f.exporter === "__new")}>
+                    <span className="font-medium text-fg">{tx("A new supplier", "مورد جديد")}</span>
+                    <span className="mt-0.5 block text-[12px] text-muted">{tx("They get a secure link. No account needed", "يصلهم رابط آمن دون حاجة إلى حساب")}</span>
+                  </button>
                   {suppliers.map((o) => (
                     <button key={o.id} onClick={() => set({ exporter: o.id, origin: "", leaves: "", market: undefined })} className={choice(f.exporter === o.id)}>
                       <OrgLine org={o} className="font-medium text-fg" />
@@ -515,10 +529,6 @@ function Wizard() {
                       {!o.member && o.email && <span className="ltr mt-0.5 block truncate text-[12px] text-faint">{o.email}</span>}
                     </button>
                   ))}
-                  <button onClick={() => set({ exporter: "__new", origin: "", leaves: "", market: undefined })} className={choice(f.exporter === "__new")}>
-                    <span className="font-medium text-fg">{tx("A new supplier", "مورد جديد")}</span>
-                    <span className="mt-0.5 block text-[12px] text-muted">{tx("They get a secure link. No account needed", "يصلهم رابط آمن دون حاجة إلى حساب")}</span>
-                  </button>
                 </div>
                 {f.exporter === "__new" && (
                   <div className="mt-3 grid gap-3 sm:grid-cols-3">

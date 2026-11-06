@@ -421,6 +421,13 @@ export const canAmend = (st: Pick<State, "mandates">, s: Shipment, a: Actor) =>
  */
 export const leftFile = (st: Pick<State, "bankSets" | "docs">, s: Shipment) =>
   sentFromFile(st, s) || !!s.sentAway || atCustoms(s) || !!s.customs.agencies?.length;
+/**
+ * Whether a holder of the file's eBL may surrender it for delivery, the holder being entitled to the goods
+ * (parties.ts entitledHolder): never a bank holding it for a collection. That bank only hands the documents to the buyer
+ * against payment or acceptance, or returns them unpaid; it takes no action on the goods themselves (URC 522 Art. 10(a),
+ * (b)). A credit's bank, which has paid against them, may (the owner, 6 November).
+ */
+export const takesDelivery = (st: Pick<State, "orgs">, s: Pick<Shipment, "payment">, org: string) => !(s.payment === "cad" && st.orgs[org]?.kind === "bank");
 /** Deleting the file (opened by mistake or twice, a test): who changes it, while nothing on it has gone to anyone else,
  * and never with an eBL's title on it (the title lives on the registry, with whoever holds it). A cancelled file may go too. */
 export const canDelete = (st: Pick<State, "mandates" | "docs" | "bankSets">, s: Shipment, a: Actor) =>

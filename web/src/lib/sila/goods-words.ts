@@ -58,6 +58,21 @@ export const moreChecksWords = (rest: number, issues: boolean): Bi => (issues ? 
 /** Customs asks for a corrected copy of a document. */
 export const askCorrectedWords = (doc: Bi): Bi => b(`Ask for a corrected ${lowerFirst(doc.en)}`, `اطلبوا نسخة مصحّحة من ${doc.ar}`);
 
+/** How many of an importer's suppliers show before it searches: the most recent (engine.ts supplierChoices). */
+export const SUPPLIERS_SHOWN = 6;
+/**
+ * Picking the supplier (new-shipment.tsx, name-supplier.tsx): "A new supplier" first, then the most recent ones, and a
+ * search once there are more than SUPPLIERS_SHOWN (the owner, 6 November).
+ */
+export function supplierPickWords(total: number) {
+  return {
+    search: b("Search your suppliers", "ابحثوا في مورّديكم"),
+    placeholder: b("Name, e-mail or country", "الاسم أو البريد أو الدولة"),
+    recent: total > SUPPLIERS_SHOWN ? b(`Your ${SUPPLIERS_SHOWN} most recent of ${total}. Search to find the others.`, `أحدث ${SUPPLIERS_SHOWN} من أصل ${total}. ابحثوا للعثور على البقية.`) : undefined,
+    none: b("None of your suppliers matches. Check the spelling, or add it as a new supplier.", "لا يطابق البحثَ أيٌّ من مورّديكم. تحقّقوا من الكتابة، أو أضيفوه مورداً جديداً."),
+  };
+}
+
 /**
  * The opening form's further suppliers (new-shipment.tsx): goods bought from more than one supplier and loaded together,
  * each supplier with its goods picked in Kuwait's tariff, as the first's (the owner, 6 November). Under a credit or a

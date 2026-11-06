@@ -3,7 +3,7 @@ import { HOME } from "./home";
 import { clock, demoHash, digest, eblOn, fabricating, newId } from "./env";
 import { approvedBody, APPROVED_BODIES, CARRIAGE_TYPES, COUNTRY, DOC, docOn, entryKind, GCC, GMARK_LIST2, GOODS, incotermOf, MEAT_HS, onList, originGroup, PAPER_TYPES, POSTS, RULES, sellerCarries, termsOf, TRANSPORT_ITEMS } from "./catalog";
 import { agencyName, agencyRef, barredBy, dutyLine, goodsName, hasRate, type KwLine, lineName, lineOf, tariffLines, tariffReady, toKwd } from "./tariff";
-import type { BlForm, BlKind, Check, ChecklistItem, Collection, Doc, DocType, Goods, ItemState, LedgerEvent, Line, Measure, Milestone, Originals, Payment, Request, Rule, Shipment, Stage, State } from "./types";
+import type { BlForm, BlKind, Check, ChecklistItem, Collection, Doc, DocType, Goods, ItemState, LedgerEvent, Line, Measure, Milestone, Org, Originals, Payment, Request, Rule, Shipment, Stage, State } from "./types";
 import { lowerFirst, arDocs, enDocs, noStop, owns, upperFirst } from "../i18n";
 import { dayStart, fmtDate, kwDay, kwDays } from "../format";
 import { authorityOf, BODY, BODY_BY_KGAC, type BodyId, bodyName, type Cite, cite, citeText, goodsOfNumber, isFoodBy, numbersOf } from "./law";
@@ -210,6 +210,22 @@ export const askersOf = (s: Shipment, org: string) => [...new Set(s.checklist.fi
 /** The companies `org` works with: on its files, and on files since deleted or cleared (kept on its account). */
 export const partnersOf = (st: Pick<State, "shipments" | "orgs">, org: string) =>
   new Set([...(st.orgs[org]?.partners ?? []), ...st.shipments.filter((s) => fileParties(s).includes(org)).flatMap(fileParties)].filter((x) => x !== org));
+
+/**
+ * The suppliers an importer picks from, opening a file or naming one: those it has shipped with (there is no public
+ * directory), the one shipped with most recently first, and, as it types, those whose name (in either language), e-mail
+ * or country holds what it typed (the owner, 6 November). `keep`: the one already picked stays in the list.
+ */
+export function supplierChoices(st: Pick<State, "shipments" | "orgs">, importer: string, query = "", keep?: string): Org[] {
+  const usual = partnersOf(st, importer);
+  const last = new Map<string, string>();
+  for (const s of st.shipments) if (fileParties(s).includes(importer)) for (const o of fileParties(s)) if ((last.get(o) ?? "") < s.createdAt) last.set(o, s.createdAt);
+  const q = query.trim().toLowerCase();
+  const holds = (o: Org) => !q || [o.name.en, o.name.ar, o.short.en, o.short.ar, o.email ?? "", COUNTRY[o.country]?.en ?? o.country, COUNTRY[o.country]?.ar ?? ""].some((x) => x.toLowerCase().includes(q));
+  return Object.values(st.orgs)
+    .filter((o) => o.kind === "trading" && o.profile === "exporter" && !o.removed && (usual.has(o.id) || o.id === keep) && (o.id === keep || holds(o)))
+    .sort((a, b) => (last.get(b.id) ?? "").localeCompare(last.get(a.id) ?? "") || a.short.en.localeCompare(b.short.en));
+}
 
 /**
  * The rules that apply at a customs post: Sila's, every one, the same at every post. Each is written from the law and
