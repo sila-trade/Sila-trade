@@ -129,19 +129,20 @@ function gccOrigin(f, { number, chamber, color = "#3d3f8f" }) {
     signer: { name: "موظف التصديق", role: chamber }, place: f.place, date: f.dates.coo, stamp: { text: `${chamber} · مصدّقة`, color }, qr: `تحقق ${number}`,
   };
 }
-function consignmentNote(f, packages) {
+/** The road consignment note (CMR): `route`, `attached`, `unit`, `driver` and `from` (where it was signed) default to pack 17's. */
+function consignmentNote(f, packages, { route = "بريدة، حفر الباطن، السالمي", attached = "الفاتورة، قائمة التعبئة، شهادة المنشأ، الشهادات", unit = "كرتون", driver = "سالم العنزي، السائق", from = "بريدة", title = "سند نقل بري دولي (CMR)", rows } = {}) {
   const h = f.haulier;
   return {
     rtl: true, issuer: { ...issuer(h, "ق"), lines: [h.name, ...h.addr, "نقل بري دولي"] },
-    title: "سند نقل بري دولي (CMR)", subtitle: "اتفاقية عقد النقل الدولي للبضائع بالطرق البرية · النسخة 2 للمرسل إليه",
+    title, subtitle: "اتفاقية عقد النقل الدولي للبضائع بالطرق البرية · النسخة 2 للمرسل إليه",
     meta: [["رقم السند", f.cmr], ["الاستلام", `${f.pol}، ${day(f.dates.cmr)}`], ["مكان التسليم", f.pod], ["المركبة", f.truck]],
-    meta2: [["الطريق", "بريدة، حفر الباطن، السالمي"], ["المستندات المرفقة", "الفاتورة، قائمة التعبئة، شهادة المنشأ، الشهادات"], ["أجور النقل", "يدفعها المرسل"], ["الوصول المتوقع إلى المنفذ", day(f.dates.eta)]],
+    meta2: [["الطريق", route], ["المستندات المرفقة", attached], ["أجور النقل", "يدفعها المرسل"], ["الوصول المتوقع إلى المنفذ", day(f.dates.eta)]],
     parties: [{ label: "المرسل (1)", lines: pty(SUPPLIER) }, { label: "المرسل إليه (2)", lines: pty(IMPORTER) }, { label: "الناقل (16)", lines: [h.ar, ...h.addr] }],
     table: { cols: [["العلامات", "l"], ["الطرود", "r"], ["وصف البضاعة", "l"], ["البند", "l"], ["القائم كغ", "r"]],
-      rows: f.lines.map((l, i) => [f.marks, `${num(i === 0 ? l.packages - (f.packages - packages) : l.packages, 0)} كرتون`, l.desc, l.hs.slice(0, 6), num(l.gross, 0)]),
-      foot: [{ text: "الإجمالي" }, `${num(packages, 0)} كرتون`, "", "", num(f.gross, 0)] },
+      rows: rows ?? f.lines.map((l, i) => [f.marks, `${num(i === 0 ? l.packages - (f.packages - packages) : l.packages, 0)} ${unit}`, l.desc, l.hs.slice(0, 6), num(l.gross, 0)]),
+      foot: [{ text: "الإجمالي" }, `${num(packages, 0)} ${unit}`, "", "", num(f.gross, 0)] },
     cert: "استُلمت البضاعة بحالة ظاهرية سليمة للنقل بموجب هذا السند، وفق اتفاقية CMR.",
-    signer: { name: "سالم العنزي، السائق", role: `عن الناقل، ${h.ar}` }, place: "بريدة", date: f.dates.cmr, stamp: { text: `${h.ar} · حُمّلت`, color: h.color },
+    signer: { name: driver, role: `عن الناقل، ${h.ar}` }, place: from, date: f.dates.cmr, stamp: { text: `${h.ar} · حُمّلت`, color: h.color },
   };
 }
 function certificate(f, { title, subtitle, number, date, body, color, lines, extra = [], table, text }) {
@@ -171,22 +172,23 @@ function billOfLading(f, cntr) {
     signer: { name: "قسم المستندات", role: `وكيلاً عن الناقل، ${c.ar}` }, place: "الدمام", date: f.dates.bl, stamp: { text: `${c.ar} · شُحنت على المتن`, color: c.color },
   };
 }
-function airWaybill(f) {
+/** The air waybill: `gross` overrides the weight printed (a defect); `title` and `from` (where it was issued) default to pack 19's. */
+function airWaybill(f, { gross = f.gross, title = "بوليصة شحن جوي", number = "رقم البوليصة", from = "الرياض" } = {}) {
   const c = f.carrier;
   return {
-    rtl: true, issuer: issuer(c, "ص"), title: "بوليصة شحن جوي", subtitle: "Air waybill · غير قابلة للتداول · الأصل 3 للشاحن",
-    meta: [["رقم البوليصة", f.awb], ["الرحلة / التاريخ", `${f.flight} / ${day(f.dates.awb)}`], ["مطار المغادرة", f.pol], ["مطار الوصول", f.pod]],
+    rtl: true, issuer: issuer(c, "ص"), title, subtitle: "Air waybill · غير قابلة للتداول · الأصل 3 للشاحن",
+    meta: [[number, f.awb], ["الرحلة / التاريخ", `${f.flight} / ${day(f.dates.awb)}`], ["مطار المغادرة", f.pol], ["مطار الوصول", f.pod]],
     parties: [{ label: "الشاحن", lines: pty(SUPPLIER) }, { label: "المرسل إليه", lines: pty(IMPORTER) }, { label: "وكيل الناقل", lines: [c.ar, ...c.addr] }],
     table: { cols: [["القطع", "r"], ["القائم كغ", "r"], ["الوزن المحتسب كغ", "r"], ["طبيعة البضاعة وكميتها", "l"]],
-      rows: [[num(f.packages, 0), num(f.gross, 0), num(f.gross, 0), `${f.goods}: ${f.lines.map((l) => `${num(l.qty, 0)} ${l.unit} ${l.desc}`).join("؛ ")} · العلامات ${f.marks}`]] },
+      rows: [[num(f.packages, 0), num(gross, 0), num(gross, 0), `${f.goods}: ${f.lines.map((l) => `${num(l.qty, 0)} ${l.unit} ${l.desc}`).join("؛ ")} · العلامات ${f.marks}`]] },
     cert: "أجور الشحن مدفوعة مقدماً. قُبلت البضاعة بحالة ظاهرية سليمة للنقل وفق شروط العقد على ظهر البوليصة.",
-    signer: { name: "قسم قبول الصادر", role: c.ar }, place: "الرياض", date: f.dates.awb, stamp: { text: `${c.ar} · مقبولة`, color: c.color },
+    signer: { name: "قسم قبول الصادر", role: c.ar }, place: from, date: f.dates.awb, stamp: { text: `${c.ar} · مقبولة`, color: c.color },
   };
 }
-function deliveryOrder(f, { number, agent, ref }) {
+function deliveryOrder(f, { number, agent, ref, against }) {
   return {
     rtl: true, issuer: { name: agent.ar, lines: [agent.name, ...agent.addr], color: agent.color, mark: "إ" },
-    title: "إذن تسليم", subtitle: "Delivery order", meta: [["رقم الإذن", number], ["التاريخ", day(f.dates.do)], [f.awb ? "بوليصة الشحن الجوي" : "بوليصة الشحن", ref], [f.awb ? "الرحلة" : "السفينة / الرحلة", f.awb ? f.flight : `${f.vessel} ${f.voyage}`]],
+    title: "إذن تسليم", subtitle: "Delivery order", meta: [["رقم الإذن", number], ["التاريخ", day(f.dates.do)], [against ?? (f.awb ? "بوليصة الشحن الجوي" : "بوليصة الشحن"), ref], [f.awb ? "الرحلة" : "السفينة / الرحلة", f.awb ? f.flight : `${f.vessel} ${f.voyage}`]],
     parties: [{ label: "يُسلَّم إلى", lines: pty(IMPORTER) }],
     table: { cols: [["العلامات", "l"], ["الطرود", "r"], ["الوصف", "l"], ["القائم كغ", "r"]], rows: [[f.marks, num(f.packages, 0), f.goods, num(f.gross, 0)]] },
     cert: "يُرجى تسليم البضاعة أعلاه إلى الطرف المذكور بعد الإفراج الجمركي. سُدّدت أجور الشحن والرسوم المحلية.",
@@ -377,7 +379,7 @@ const shipments = [
   ] },
 ];
 
-module.exports = { SUPPLIER, IMPORTER, S17, S18, S19 };
+module.exports = { SUPPLIER, IMPORTER, AIR_AGENT, consignmentNote, airWaybill, certificate, kuwaitPaper, airDeliveryOrder: deliveryOrder, S17, S18, S19 };
 if (require.main === module) {
   const OUT = path.resolve(process.argv[2] ?? "Sila-run-pack-Nour-17-19");
   writePack({ out: OUT, readme: README, shipments }).then((zip) => console.log(zip)).catch((e) => { console.error(e.message ?? e); process.exit(1); });

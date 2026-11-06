@@ -27,7 +27,10 @@ const BANK = { ar: "بنك صلة التجريبي", name: "Sila Test Bank", add
 const AGENT = { ar: "Nour shipping", name: "Nour shipping", addr: ["ميناء الشويخ، البوابة 1", "الكويت"], color: "#0f4c5c" };
 const pty = (o) => [o.ar && o.ar !== o.name ? `${o.ar} (${o.name})` : o.name, ...(o.addr ?? []), o.email ? `البريد: ${o.email}` : ""].filter(Boolean);
 const day = arDay;
-const CUR = { SAR: "ريال سعودي" };
+const CUR = { SAR: "ريال سعودي", USD: "دولار أمريكي" };
+/** a line's origin as the papers print it, and as the select sheets name the country */
+const ORIGIN = { SA: "المملكة العربية السعودية", CN: "الصين", JP: "اليابان" };
+const COUNTRY = { SA: "السعودية", CN: "الصين", JP: "اليابان" };
 const money = (f, v) => `${num(v)} ${CUR[f.currency]}`;
 
 const S20 = {
@@ -98,28 +101,33 @@ function proforma(f, { payment, validUntil }) {
   };
 }
 /** The commercial invoice: each line's origin, packages and weights, and the marks; `batches` adds each batch and its
- * dates; `amounts` overrides a line's printed amount (the defect). */
-function invoice(f, { payment, batches = false, amounts = {}, credit }) {
-  const amount = (l, i) => amounts[i] ?? l.qty * l.price;
+ * dates; `amounts` overrides a line's printed amount, `prices` its price, `total` the total, `incoterm` the terms (a
+ * defect); `vehicles` adds each line's year of manufacture and chassis numbers (`years` overrides a year). */
+function invoice(f, { payment, batches = false, amounts = {}, prices = {}, total, incoterm, credit, vehicles = false, years = {} }) {
+  const price = (l, i) => prices[i] ?? l.price;
+  const amount = (l, i) => amounts[i] ?? l.qty * price(l, i);
+  const terms = incoterm ?? f.incoterm, sum = total ?? f.total;
+  const allSaudi = f.lines.every((l) => l.origin === "SA");
   return {
     rtl: true, issuer: issuer(SUPPLIER, "ن", [`${SUPPLIER.email} · ${SUPPLIER.reg}`]),
-    title: "فاتورة تجارية", subtitle: "Commercial invoice", meta: [["رقم الفاتورة", f.invoiceNo], ["التاريخ", day(f.dates.inv)], ["شرط التسليم", f.incoterm], ["العملة", CUR[f.currency]]],
+    title: "فاتورة تجارية", subtitle: "Commercial invoice", meta: [["رقم الفاتورة", f.invoiceNo], ["التاريخ", day(f.dates.inv)], ["شرط التسليم", terms], ["العملة", CUR[f.currency]]],
     meta2: [["الدفع", payment], ["مكان الشحن", f.pol], ["الوجهة", f.pod], ["علامات الشحن", f.marks], ...(credit ? [["الاعتماد المستندي", credit]] : [])],
     parties: [{ label: "البائع / المصدّر", lines: pty(SUPPLIER) }, { label: "المشتري / المرسل إليه", lines: pty(IMPORTER) }, { label: "المصنّع", lines: pty(f.producer) }, { label: "بيانات البنك", lines: bankLines }],
-    table: { cols: [["الوصف", "l"], ["البند الجمركي", "l"], ["المنشأ", "l"], ...(batches ? [["التشغيلة", "l"], ["تاريخ الإنتاج", "l"], ["تاريخ الانتهاء", "l"]] : []), ["الكمية", "r"], [`سعر الوحدة`, "r"], [`المبلغ (${CUR[f.currency]})`, "r"], ["الطرود", "r"], ["الصافي كغ", "r"], ["القائم كغ", "r"]],
-      rows: f.lines.map((l, i) => [l.desc, l.hs, "المملكة العربية السعودية", ...(batches ? [l.batch, day(l.produced), day(l.expires)] : []), `${num(l.qty, 0)} ${l.unit}`, num(l.price), num(amount(l, i)), num(l.packages, 0), num(l.net, 0), num(l.gross, 0)]),
-      foot: [{ text: `الإجمالي (${CUR[f.currency]}) ${f.incoterm}`, span: batches ? 8 : 5 }, num(f.total), num(f.packages, 0), num(f.net, 0), num(f.gross, 0)] },
-    cert: "نشهد بأن هذه الفاتورة صحيحة، وبأن البضاعة من منشأ المملكة العربية السعودية كما في كل بند، وبأن الأسعار هي الأسعار الفعلية المتفق عليها.",
+    table: { cols: [["الوصف", "l"], ["البند الجمركي", "l"], ["المنشأ", "l"], ...(batches ? [["التشغيلة", "l"], ["تاريخ الإنتاج", "l"], ["تاريخ الانتهاء", "l"]] : []), ...(vehicles ? [["سنة الصنع", "l"], ["أرقام الهيكل", "l"]] : []), ["الكمية", "r"], [`سعر الوحدة`, "r"], [`المبلغ (${CUR[f.currency]})`, "r"], ...(vehicles ? [] : [["الطرود", "r"], ["الصافي كغ", "r"]]), ["القائم كغ", "r"]],
+      rows: f.lines.map((l, i) => [l.desc, l.hs, ORIGIN[l.origin], ...(batches ? [l.batch, day(l.produced), day(l.expires)] : []), ...(vehicles ? [String(years[i] ?? l.year), l.vins.join("، ")] : []), `${num(l.qty, 0)} ${l.unit}`, num(price(l, i)), num(amount(l, i)), ...(vehicles ? [] : [num(l.packages, 0), num(l.net, 0)]), num(l.gross, 0)]),
+      foot: [{ text: `الإجمالي (${CUR[f.currency]}) ${terms}`, span: 5 + (batches ? 3 : 0) + (vehicles ? 2 : 0) }, num(sum), ...(vehicles ? [] : [num(f.packages, 0), num(f.net, 0)]), num(f.gross, 0)] },
+    cert: allSaudi ? "نشهد بأن هذه الفاتورة صحيحة، وبأن البضاعة من منشأ المملكة العربية السعودية كما في كل بند، وبأن الأسعار هي الأسعار الفعلية المتفق عليها."
+      : "نشهد بأن هذه الفاتورة صحيحة، وبأن منشأ البضاعة كما هو مذكور في كل بند، وبأن الأسعار هي الأسعار الفعلية المتفق عليها.",
     ...foot(f), date: f.dates.inv, stamp: { text: `${SUPPLIER.ar} · مفوض بالتوقيع` },
   };
 }
-function packingList(f, { batches = false } = {}) {
+function packingList(f, { batches = false, expiries = {} } = {}) {
   return {
     rtl: true, issuer: issuer(SUPPLIER, "ن"),
     title: "قائمة التعبئة", subtitle: "Packing list", meta: [["رقم القائمة", f.plNo], ["التاريخ", day(f.dates.inv)], ["الفاتورة", f.invoiceNo], ["علامات الشحن", f.marks]],
     parties: [{ label: "الشاحن", lines: pty(SUPPLIER) }, { label: "المرسل إليه", lines: pty(IMPORTER) }, { label: "المصنّع", lines: pty(f.producer) }],
     table: { cols: [["الوصف", "l"], ["الطرود", "r"], ["الصافي كغ", "r"], ["القائم كغ", "r"], ...(batches ? [["التشغيلة", "l"], ["تاريخ الإنتاج", "l"], ["تاريخ الانتهاء", "l"]] : [])],
-      rows: f.lines.map((l) => [l.desc, num(l.packages, 0), num(l.net, 0), num(l.gross, 0), ...(batches ? [l.batch, day(l.produced), day(l.expires)] : [])]),
+      rows: f.lines.map((l, i) => [l.desc, num(l.packages, 0), num(l.net, 0), num(l.gross, 0), ...(batches ? [l.batch, day(l.produced), day(expiries[i] ?? l.expires)] : [])]),
       foot: [{ text: "الإجمالي" }, num(f.packages, 0), num(f.net, 0), num(f.gross, 0), ...(batches ? ["", "", ""] : [])] },
     ...foot(f), date: f.dates.inv, stamp: { text: `${SUPPLIER.ar} · عُبّئت وفُحصت` },
   };
@@ -135,8 +143,8 @@ function gccOrigin(f, { number, chamber, color = "#3d3f8f" }) {
     signer: { name: "موظف التصديق", role: chamber }, place: f.place, date: f.dates.coo, stamp: { text: `${chamber} · مصدّقة`, color }, qr: `تحقق ${number}`,
   };
 }
-function healthCertificate(f, batches) {
-  const h = f.health;
+function healthCertificate(f, batches, { date } = {}) {
+  const h = { ...f.health, ...(date ? { date } : {}) };
   return {
     rtl: true, issuer: { name: "الهيئة العامة للغذاء والدواء", lines: ["Saudi Food and Drug Authority", "المملكة العربية السعودية"], color: "#00695c", mark: "ش" },
     title: "شهادة صحية للتصدير", subtitle: "Export health certificate", meta: [["رقم الشهادة", h.number], ["التاريخ", day(h.date)], ["رمز التحقق", h.verify], ["التشغيلات", batches.join("، ")]],
@@ -146,53 +154,66 @@ function healthCertificate(f, batches) {
     signer: { name: "الموظف المختص", role: "الهيئة العامة للغذاء والدواء" }, place: "الرياض", date: h.date, stamp: { text: "الهيئة العامة للغذاء والدواء · رسمي", color: "#7a1f1f" }, qr: `تحقق ${h.number}`,
   };
 }
-/** A paper bill of lading, to the shipper's order where it goes through the banks, else to the importer. */
-function billOfLading(f, { toOrder = false } = {}) {
+/** A paper bill of lading, to the shipper's order where it goes through the banks (`toOrder`), to the issuing bank's
+ * order under a credit (`toBank`), else to the importer; a sea waybill with `waybill` (no originals, `consignee` as
+ * printed, else the importer). Every container on the file is listed. */
+function billOfLading(f, { toOrder = false, toBank = false, waybill = false, consignee } = {}) {
   const c = f.carrier;
+  const boxes = f.containers ?? [f.container, f.container2].filter(Boolean);
+  const per = (k) => Math.round(f[k] / boxes.length);
+  const to = toBank ? [`لأمر ${BANK.ar} (To order of ${BANK.name})`] : toOrder ? ["لأمر الشاحن (To order of shipper)"] : pty(consignee ?? IMPORTER);
   return {
-    rtl: true, issuer: issuer(c, "خ"), title: "سند شحن", subtitle: "Bill of lading · من ميناء إلى ميناء · أصلي",
-    meta: [["رقم السند", f.bl], ["تاريخ الشحن على متن السفينة", day(f.dates.bl)], ["أجور الشحن", "مدفوعة مقدماً"], ["عدد الأصول", "3 (ثلاثة)"]],
+    rtl: true, issuer: issuer(c, "خ"), title: waybill ? "مستند الشحن البحري غير القابل للتداول" : "سند شحن", subtitle: waybill ? "Sea waybill · غير قابل للتداول · لا أصول" : "Bill of lading · من ميناء إلى ميناء · أصلي",
+    meta: [["رقم السند", waybill ? f.swb : f.bl], ["تاريخ الشحن على متن السفينة", day(f.dates.bl ?? f.dates.board)], ["أجور الشحن", "مدفوعة مقدماً"], ["عدد الأصول", waybill ? "لا أصول: تُسلَّم البضاعة إلى المرسل إليه المسمّى" : "3 (ثلاثة)"]],
     meta2: [["السفينة / الرحلة", `${f.vessel} ${f.voyage}`], ["ميناء الشحن", f.pol], ["ميناء التفريغ", f.pod], ["الوصول المتوقع", day(f.dates.eta)]],
-    parties: [{ label: "الشاحن", lines: pty(SUPPLIER) }, { label: "المرسل إليه", lines: toOrder ? ["لأمر الشاحن (To order of shipper)"] : pty(IMPORTER) }, { label: "الطرف المُخطَر", lines: pty(IMPORTER) }],
+    parties: [{ label: "الشاحن", lines: pty(SUPPLIER) }, { label: "المرسل إليه", lines: to }, { label: "الطرف المُخطَر", lines: pty(IMPORTER) }],
     table: { cols: [["الحاوية / الختم", "l"], ["العلامات", "l"], ["الطرود", "r"], ["وصف البضاعة", "l"], ["القائم كغ", "r"]],
-      rows: [[`${f.container} / ${f.seal}`, f.marks, `${num(f.packages, 0)} طرد`, `حاوية 40 قدم يقال إنها تحتوي: ${f.goods}`, num(f.gross, 0)]] },
-    cert: "شُحنت على متن السفينة بحالة ظاهرية سليمة البضاعة الموصوفة أعلاه لنقلها إلى ميناء التفريغ. تُسلَّم البضاعة أو إذن التسليم مقابل أصل واحد مظهّر حسب الأصول.",
-    signer: { name: "قسم المستندات", role: `وكيلاً عن الناقل، ${c.ar}` }, place: f.pol.split("،")[0].replace(/^ميناء /, ""), date: f.dates.bl, stamp: { text: `${c.ar} · شُحنت على المتن`, color: c.color },
+      rows: boxes.length === 1 ? [[`${f.container} / ${f.seal}`, f.marks, `${num(f.packages, 0)} طرد`, `حاوية 40 قدم يقال إنها تحتوي: ${f.goods}`, num(f.gross, 0)]]
+        : boxes.map((b, i) => [`${b} / ${f.seal.slice(0, -1)}${i}`, f.marks, `${num(per("packages"), 0)} طرد`, `حاوية 40 قدم يقال إنها تحتوي: ${f.goods}`, num(per("gross"), 0)]),
+      ...(boxes.length > 1 ? { foot: [{ text: "الإجمالي", span: 2 }, `${num(f.packages, 0)} طرد`, `${boxes.length} حاويات`, num(f.gross, 0)] } : {}) },
+    cert: waybill ? "شُحنت على متن السفينة بحالة ظاهرية سليمة البضاعة الموصوفة أعلاه لنقلها إلى ميناء التفريغ. مستند غير قابل للتداول: تُسلَّم البضاعة إلى المرسل إليه المسمّى فيه بعد إثبات هويته، دون تقديم هذا المستند."
+      : "شُحنت على متن السفينة بحالة ظاهرية سليمة البضاعة الموصوفة أعلاه لنقلها إلى ميناء التفريغ. تُسلَّم البضاعة أو إذن التسليم مقابل أصل واحد مظهّر حسب الأصول.",
+    signer: { name: "قسم المستندات", role: `وكيلاً عن الناقل، ${c.ar}` }, place: f.pol.split("،")[0].replace(/^ميناء /, ""), date: f.dates.bl ?? f.dates.board, stamp: { text: `${c.ar} · شُحنت على المتن`, color: c.color },
   };
 }
-function deliveryOrder(f, { number, ref }) {
+function deliveryOrder(f, { number, ref, against = "سند الشحن", note }) {
+  const boxes = f.containers ?? [f.container, f.container2].filter(Boolean);
   return {
     rtl: true, issuer: { name: AGENT.ar, lines: ["الوكيل الملاحي في ميناء الشويخ", ...AGENT.addr], color: AGENT.color, mark: "إ" },
-    title: "إذن تسليم", subtitle: "Delivery order", meta: [["رقم الإذن", number], ["التاريخ", day(f.dates.do)], ["سند الشحن", ref], ["السفينة / الرحلة", `${f.vessel} ${f.voyage}`]],
+    title: "إذن تسليم", subtitle: "Delivery order", meta: [["رقم الإذن", number], ["التاريخ", day(f.dates.do)], [against, ref], ["السفينة / الرحلة", `${f.vessel} ${f.voyage}`]],
     parties: [{ label: "يُسلَّم إلى", lines: pty(IMPORTER) }],
-    table: { cols: [["الحاوية", "l"], ["العلامات", "l"], ["الطرود", "r"], ["الوصف", "l"], ["القائم كغ", "r"]], rows: [[f.container, f.marks, num(f.packages, 0), f.goods, num(f.gross, 0)]] },
-    cert: "يُرجى تسليم البضاعة أعلاه إلى الطرف المذكور بعد الإفراج الجمركي. سُدّدت أجور الشحن والرسوم المحلية.",
+    table: { cols: [["الحاوية", "l"], ["العلامات", "l"], ["الطرود", "r"], ["الوصف", "l"], ["القائم كغ", "r"]], rows: [[boxes.join("، "), f.marks, num(f.packages, 0), f.goods, num(f.gross, 0)]] },
+    cert: `يُرجى تسليم البضاعة أعلاه إلى الطرف المذكور بعد الإفراج الجمركي. سُدّدت أجور الشحن والرسوم المحلية.${note ? ` ${note}` : ""}`,
     signer: { name: "قسم العمليات", role: AGENT.ar }, place: "الكويت", date: f.dates.do, stamp: { text: `${AGENT.ar} · أُفرج عنها`, color: AGENT.color },
   };
 }
 /** The collecting bank's advice to the importer: the documents it holds and what it asks (URC 522 Art. 6). */
-function collectionAdvice(f) {
+/** The collecting bank's advice: against payment, or against acceptance of the draft (`da`), with the documents it holds. */
+function collectionAdvice(f, { da = false, held } = {}) {
   return {
-    rtl: true, issuer: issuer(BANK, "ب", [`SWIFT ${BANK.bic}`]), title: "إشعار تحصيل مستندي", subtitle: "Advice of documentary collection · D/P",
+    rtl: true, issuer: issuer(BANK, "ب", [`SWIFT ${BANK.bic}`]), title: "إشعار تحصيل مستندي", subtitle: `Advice of documentary collection · ${da ? "D/A" : "D/P"}`,
     meta: [["مرجع البنك", f.collection.ref], ["التاريخ", day(f.dates.advice)], ["الساحب", SUPPLIER.ar], ["المسحوب عليه", IMPORTER.ar]],
-    meta2: [["المبلغ", money(f, f.total)], ["الشروط", "المستندات مقابل الدفع (D/P)"], ["القواعد", "URC 522"]],
+    meta2: [["المبلغ", money(f, f.total)], ["الشروط", da ? `المستندات مقابل القبول (D/A): كمبيالة تستحق بعد ${f.draft.tenor} يوماً من الاطلاع` : "المستندات مقابل الدفع (D/P)"], ["القواعد", "URC 522"]],
     parties: [{ label: "المسحوب عليه", lines: pty(IMPORTER) }, { label: "البنك المحصِّل", lines: [BANK.ar, ...BANK.addr] }],
-    table: { cols: [["المستند", "l"], ["الرقم", "l"], ["الأصول", "r"]], rows: [
+    table: { cols: [["المستند", "l"], ["الرقم", "l"], ["الأصول", "r"]], rows: held ?? [
       ["الفاتورة التجارية", f.invoiceNo, "1"], ["قائمة التعبئة", f.plNo, "1"], ["شهادة المنشأ الخليجية", "ECC-GCC-26-40512", "1"], ["الشهادة الصحية", f.health.number, "1"], ["سند الشحن", `${f.bl}`, "3/3"]] },
-    cert: `وردتنا المستندات أعلاه للتحصيل لصالح ${SUPPLIER.ar}. نسلّمها إليكم مقابل سداد ${money(f, f.total)}، ولا نسلّمها قبل السداد.`,
+    cert: da ? `وردتنا المستندات أعلاه للتحصيل لصالح ${SUPPLIER.ar}. نسلّمها إليكم مقابل قبولكم الكمبيالة ${f.draft.number} بمبلغ ${money(f, f.total)}، ولا نسلّمها قبل القبول.`
+      : `وردتنا المستندات أعلاه للتحصيل لصالح ${SUPPLIER.ar}. نسلّمها إليكم مقابل سداد ${money(f, f.total)}، ولا نسلّمها قبل السداد.`,
     signer: { name: "قسم التجارة الدولية", role: BANK.ar }, place: "الكويت", date: f.dates.advice, stamp: { text: `${BANK.ar} · عمليات التجارة`, color: BANK.color },
   };
 }
 /** The letter of credit as the issuing bank prints its MT700 (UCP 600). */
-function letterOfCredit(f) {
+/** The credit as the issuing bank prints its MT700: `rules` (40E), `calls` (46A, else pack 22's), `more` rows (47A…). */
+function letterOfCredit(f, { rules = "UCP LATEST VERSION", calls, more = [] } = {}) {
   const c = f.credit;
   const rows = [
-    ["40A", "نوع الاعتماد", "غير قابل للنقض"], ["20", "رقم الاعتماد", c.number], ["31C", "تاريخ الإصدار", day(f.dates.lc)], ["40E", "القواعد", "UCP LATEST VERSION"],
+    ["40A", "نوع الاعتماد", "غير قابل للنقض"], ["20", "رقم الاعتماد", c.number], ["31C", "تاريخ الإصدار", day(f.dates.lc)], ["40E", "القواعد", rules],
     ["31D", "تاريخ ومكان الانتهاء", `${day(c.expiry)}، الكويت`], ["50", "طالب فتح الاعتماد", IMPORTER.ar], ["59", "المستفيد", SUPPLIER.ar],
     ["32B", "العملة والمبلغ", `${CUR[f.currency]} ${num(f.total)}`], ["41A", "متاح لدى", "أي بنك، بالدفع"], ["43P", "الشحن الجزئي", "غير مسموح"], ["43T", "المسافنة", "غير مسموحة"],
     ["44E", "ميناء الشحن", f.pol], ["44F", "ميناء التفريغ", f.pod], ["44C", "آخر موعد للشحن", day(c.latest)],
     ["45A", "البضاعة", `${f.goods}، ${f.incoterm}، كما في الفاتورة المبدئية ${f.proformaNo}`],
-    ["46A", "المستندات المطلوبة", `فاتورة تجارية موقعة؛ قائمة تعبئة؛ سند شحن إلكتروني كامل لأمر ${BANK.ar} يُخطَر به ${IMPORTER.ar}، أجور الشحن مدفوعة؛ شهادة تأمين بنسبة 110% من قيمة الفاتورة تغطي جميع الأخطار من ميناء الشحن؛ شهادة منشأ خليجية`],
+    ["46A", "المستندات المطلوبة", calls ?? `فاتورة تجارية موقعة؛ قائمة تعبئة؛ سند شحن إلكتروني كامل لأمر ${BANK.ar} يُخطَر به ${IMPORTER.ar}، أجور الشحن مدفوعة؛ شهادة تأمين بنسبة 110% من قيمة الفاتورة تغطي جميع الأخطار من ميناء الشحن؛ شهادة منشأ خليجية`],
+    ...more,
     ["48", "مدة التقديم", `${c.days} يوماً من تاريخ الشحن، وضمن صلاحية الاعتماد`], ["49", "تعليمات التعزيز", "دون تعزيز"],
   ];
   return {
@@ -205,13 +226,13 @@ function letterOfCredit(f) {
   };
 }
 /** The insurance certificate: 110% of the invoice, all risks. `late`: issued the day after loading, with no cover from it. */
-function insurance(f, { late }) {
+function insurance(f, { late, payee = [`لأمر ${BANK.ar}`, IMPORTER.ar] }) {
   const i = f.insurance;
   return {
     rtl: true, issuer: issuer(i.insurer, "ت"), title: "شهادة تأمين بحري", subtitle: "Marine insurance certificate",
     meta: [["رقم الشهادة", i.number], ["تاريخ الإصدار", day(late ? f.dates.insLate : f.dates.ins)], ["المبلغ المؤمَّن", money(f, i.sum)], ["الشروط", "شروط المجمع (أ) لتأمين البضائع، جميع الأخطار"]],
     meta2: [["السفينة / الرحلة", `${f.vessel} ${f.voyage}`], ["من", f.pol], ["إلى", f.pod], ...(late ? [] : [["سريان التغطية", `من تحميل البضاعة في ${f.pol.split("،")[0]}، ${day(f.dates.board)}`]])],
-    parties: [{ label: "المؤمَّن له", lines: pty(SUPPLIER) }, { label: "المستفيد من التعويض", lines: [`لأمر ${BANK.ar}`, IMPORTER.ar] }],
+    parties: [{ label: "المؤمَّن له", lines: pty(SUPPLIER) }, { label: "المستفيد من التعويض", lines: payee }],
     table: { cols: [["العلامات", "l"], ["وصف البضاعة", "l"], ["الطرود", "r"], ["قيمة الفاتورة", "r"], ["المبلغ المؤمَّن (110%)", "r"]], rows: [[f.marks, f.goods, num(f.packages, 0), num(f.total), num(i.sum)]] },
     cert: late ? "نؤمّن البضاعة الموصوفة أعلاه وفق الشروط المذكورة." : "نؤمّن البضاعة الموصوفة أعلاه وفق الشروط المذكورة، وتسري التغطية من تحميلها على السفينة في ميناء الشحن.",
     signer: { name: "إدارة التأمين البحري", role: i.insurer.ar }, place: "الرياض", date: late ? f.dates.insLate : f.dates.ins, stamp: { text: `${i.insurer.ar} · صادرة`, color: i.insurer.color },
@@ -220,24 +241,24 @@ function insurance(f, { late }) {
 
 // ------------------------------------------------------------------ the select sheets, in Arabic (the screens' Arabic words)
 
-const deal = (f, { pay, how = "بحري", doc, more = [], after = [], books = "يحجز المورد النقل" }) => [
+const deal = (f, { pay, how = "بحري", doc, more = [], after = [], books = "يحجز المورد النقل", post = "ميناء الشويخ" }) => [
   ["المورد", "من مورّدكم؟", SUPPLIER.name],
-  ["المورد", "بلد منشأ البضاعة", "السعودية"],
-  ["المورد", "من أين تُشحن البضاعة؟ (لا يظهر إلا إن كان بلد المورد في صلة غير السعودية)", "السعودية"],
+  ["المورد", "بلد منشأ البضاعة", COUNTRY[f.lines[0].origin]],
+  ["المورد", f.from && f.from !== "SA" ? "من أين تُشحن البضاعة؟" : "من أين تُشحن البضاعة؟ (لا يظهر إلا إن كان بلد المورد في صلة غير السعودية)", COUNTRY[f.from ?? "SA"]],
   ...f.lines.map((l, i) => ["البضاعة", i ? "أضيفوا بضاعة أخرى" : "ابحثوا عن البضاعة", l.hs]).filter((r, i, a) => a.findIndex((x) => x[2] === r[2]) === i),
-  ["البضاعة", "القيمة التقريبية، إن كنتم تعرفونها", `${num(f.total, 0)} (العملة: SAR)`],
+  ["البضاعة", "القيمة التقريبية، إن كنتم تعرفونها", `${num(f.total, 0)} (العملة: ${f.currency})`],
   ["الصفقة", "كيف تُنقل البضاعة؟", how],
   ["الصفقة", "شروط التسليم", `${f.incoterm.split(" ")[0]} (تحت «${books}»)`],
   ["الصفقة", `كيف تدفعون إلى ${SUPPLIER.name}؟`, pay],
   ...more,
   ...(doc ? [["الصفقة", "أي مستند نقل؟", doc]] : []),
   ...after,
-  ["النقل", "مكان الوصول", "ميناء الشويخ"],
+  ["النقل", "مكان الوصول", post],
   ["المخلّص", "من يرتّب التخليص الجمركي؟", `مخلّصكم: ${BROKER}`],
   ["المخلّص", "اسمحوا للجمارك برؤية الملف قبل وصول البضاعة", "نعم"],
   ["المخلّص", "عند وصول المستندات", "ترسلونها بأنفسكم"],
 ];
-const lineRows = (f, extra) => f.lines.map((l) => [`بند الفاتورة: ${l.desc}`, `${l.hs}، المنشأ السعودية، ${num(l.qty, 0)} ${l.unit} بسعر ${num(l.price)}، ${num(l.packages, 0)} طرداً، صافي ${num(l.net, 0)} كغ، قائم ${num(l.gross, 0)} كغ${extra ? `؛ ${extra(l)}` : ""}`]);
+const lineRows = (f, extra) => f.lines.map((l) => [`بند الفاتورة: ${l.desc}`, `${l.hs}، المنشأ ${COUNTRY[l.origin]}، ${num(l.qty, 0)} ${l.unit} بسعر ${num(l.price)}، ${num(l.packages, 0)} طرداً، صافي ${num(l.net, 0)} كغ، قائم ${num(l.gross, 0)} كغ${extra ? `؛ ${extra(l)}` : ""}`]);
 const bankRow = ["الفاتورة: بنك البائع ورمز SWIFT والحساب", `${SUPPLIER.bank.name}، ${SUPPLIER.bank.bic}، ${SUPPLIER.bank.account}`];
 const agentRow = ["إذن التسليم: «سمّوا الوكيل الملاحي»", `${SHIPPING}، ببريد تستلمونه أنتم (مثلاً عنوانكم مع ‎+shipping‎ قبل @)؛ ثم يرفع ${SHIPPING} إذن التسليم من رابطه`];
 const arrivedRow = (n) => [`قبل ${n}`, "يصدر إذن التسليم بعد وصول البضاعة: في الملف «غيّروا المواعيد» واجعلوا الوصول اليوم"];
@@ -419,7 +440,9 @@ const shipments = [
   ] },
 ];
 
-module.exports = { SUPPLIER, IMPORTER, BANK, S20, S21, S22 };
+module.exports = { SUPPLIER, IMPORTER, BANK, AGENT, BROKER, SHIPPING, CUR, ORIGIN, COUNTRY, money, pty, issuer, foot, bankLines,
+  proforma, invoice, packingList, gccOrigin, healthCertificate, billOfLading, deliveryOrder, collectionAdvice, letterOfCredit, insurance,
+  deal, lineRows, bankRow, agentRow, arrivedRow, S20, S21, S22 };
 if (require.main === module) {
   const OUT = path.resolve(process.argv[2] ?? "Sila-run-pack-Nour-20-22");
   writePack({ out: OUT, readme: README, shipments }).then((zip) => console.log(zip)).catch((e) => { console.error(e.message ?? e); process.exit(1); });
