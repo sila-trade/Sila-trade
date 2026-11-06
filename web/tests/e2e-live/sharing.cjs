@@ -63,10 +63,13 @@ let t;
   await col.getByRole("button", { name: /^Another supplier's invoice$/ }).click(); await col.waitForTimeout(300);
   await col.selectOption("#inv-supplier", "__new");
   await col.fill("#inv-name", "Yiwu Sunrise Trading Co., Ltd."); await col.fill("#inv-email", "sales@sunrise-trading.example");
+  // (its goods, picked in Kuwait's tariff as the first supplier's were: the owner, 6 November)
+  await t.pickGoods(col, ["950300100001"]);
   await col.getByRole("button", { name: /^Add its invoice$/ }).click(); await col.waitForTimeout(1500);
   st = await until(col, (x) => !!fileOf(x, leds)?.suppliers?.length);
   const b2 = fileOf(st, leds)?.suppliers?.[0];
   ok(!!b2 && st.orgs[b2]?.email === "sales@sunrise-trading.example" && st.requests.some((r) => r.shipment === leds && r.to === b2 && r.state === "open"), "a second supplier joins with its own link for its invoice and packing list");
+  ok(fileOf(st, leds)?.lines?.some((l) => l.hs === "950300100001" && l.part === 2), "its goods stand in for its invoice, as the importer picked them");
   await col.screenshot({ path: `${t.OUT}/sharing-2-second-supplier.png`, fullPage: true });
 
   // ---- financed by Murabaha on a credit; the bank's decision recorded from its letter

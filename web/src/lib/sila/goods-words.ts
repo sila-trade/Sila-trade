@@ -57,3 +57,24 @@ export function checksCountWords({ fails, warns, passed, waiting }: { fails: num
 export const moreChecksWords = (rest: number, issues: boolean): Bi => (issues ? b(`Show the other ${rest}`, `اعرضوا الفحوصات الأخرى (${rest})`) : b(`Show the ${rest} checks`, `اعرضوا الفحوصات (${rest})`));
 /** Customs asks for a corrected copy of a document. */
 export const askCorrectedWords = (doc: Bi): Bi => b(`Ask for a corrected ${lowerFirst(doc.en)}`, `اطلبوا نسخة مصحّحة من ${doc.ar}`);
+
+/**
+ * The opening form's further suppliers (new-shipment.tsx): goods bought from more than one supplier and loaded together,
+ * each supplier with its goods picked in Kuwait's tariff, as the first's (the owner, 6 November). Under a credit or a
+ * collection the shipment has one supplier: one beneficiary, one drawer.
+ */
+export function otherSuppliersWords(first: string) {
+  return {
+    title: b("Goods from another supplier", "بضاعة من مورد آخر"),
+    hint: b("Goods bought from more than one supplier and loaded together: each supplier sends its own invoice for its goods. Paid on open account, in advance or of no commercial value; under a letter of credit or a documentary collection, one supplier.",
+      "بضاعة اشتُريت من أكثر من مورد وشُحنت معاً: يرسل كل مورد فاتورته عن بضاعته. بالدفع بالحساب المفتوح أو مقدماً أو دون قيمة تجارية؛ وفي الاعتماد المستندي أو التحصيل المستندي مورد واحد."),
+    add: b("Add another supplier", "أضيفوا مورداً آخر"),
+    which: b("Which supplier", "أي مورد"),
+    newOne: b("A new supplier", "مورد جديد"),
+    remove: b("Remove this supplier", "احذفوا هذا المورد"),
+    // (the first supplier's goods, once another's are on the form too)
+    firstGoods: b(`From ${first}`, `من ${first}`),
+    goods: b("Find its goods", "ابحثوا عن بضاعته"),
+    moreGoods: b("Add more of its goods", "أضيفوا بضاعة أخرى له"),
+  };
+}

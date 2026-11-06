@@ -311,6 +311,8 @@ export type Line = {
   year?: number;
   /** a stand-in from the codes the importer gave when opening the file: only its code and origin are firm */
   estimate?: true;
+  /** a stand-in for a further supplier's goods: the number of that supplier's invoice on the file (its first is 1) */
+  part?: number;
 };
 
 /** The file a document came in as: its name and size, and on the server the SHA-256 of its bytes. */

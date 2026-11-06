@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, Check, ChevronDown, FilePlus2, Plane, Ship, Truck } from "lucide-react";
 import { useT } from "../i18n-provider";
-import { OrgLine, useTx } from "./bits";
+import { OrgLine, useSay, useTx } from "./bits";
+import { otherSuppliersWords } from "@/lib/sila/goods-words";
 import { GoodsPicker, useTariff } from "./tariff-codes";
 import { btn, Card, CardHeader, cx, field, label, PageHeader } from "../ui";
 import { type Bi, arDocs, lowerFirst, owns, upperFirst } from "@/lib/i18n";
@@ -73,6 +74,8 @@ const transportDoc = (m: Mode, bill?: string, kind: { bulk?: boolean; multimodal
     : TRANSPORT_DOC[m];
 type Step = "supplier" | "goods" | "deal" | "transport" | "broker";
 const STEP_NAME: Record<Step, Bi> = { supplier: b("Supplier", "المورد"), goods: b("Goods", "البضاعة"), deal: b("Deal", "الصفقة"), transport: b("Transport", "النقل"), broker: b("Broker", "المخلّص") };
+/** The payments a shipment from several suppliers goes under: no credit or collection (one beneficiary, one drawer). */
+const SEVERAL: string[] = ["open", "advance", "ncv"];
 const isEmail = (x: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x.trim());
 
 /** The form's answers: kept in this browser until the file opens (lib/drafts.ts). */
@@ -106,7 +109,11 @@ type Form = {
   clrOrg?: string; clrName?: string; clrEmail?: string; clrCountry?: string;
   /** what comes in is sent on automatically, each document to the parties that use it */
   auto?: boolean;
+  /** further suppliers whose goods share the shipment, each with its goods' lines in the tariff (the owner, 6 November) */
+  others?: Other[];
 };
+/** A further supplier on the form: one the importer knows ("<id>") or a new one ("__new"), and its goods. */
+type Other = { exporter: string; newName: string; newEmail: string; newCountry: string; codes: string[] };
 const empty = (): Form => ({
   exporter: "", newName: "", newEmail: "", newCountry: "", origin: "", forwarder: "", fwdName: "", fwdEmail: "", fwdCountry: "", payment: "", bill: "",
   codes: [], value: "", currency: "USD", mode: "", post: "", incoterm: "",
@@ -132,7 +139,7 @@ export function NewShipment() {
 function Wizard() {
   const me = useMe();
   const { L } = useT();
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const router = useRouter();
   const [saved] = useState(() => (me ? loadDraft<Form>(me.org.id) : null));
   const [resumed, setResumed] = useState(!!saved);
@@ -193,6 +200,12 @@ function Wizard() {
   const kw = tariffLines(f.codes.map((hs) => ({ hs })));
   // goods Kuwait prohibits can't be imported, so no file opens for them
   const codesOk = !!kw && !kw.some((l) => l.prohibited.length);
+  // further suppliers: each named once, besides the first, with its goods from the tariff
+  const others = f.others ?? [];
+  const setOther = (k: number, x: Partial<Other>) => set({ others: others.map((o, j) => (j === k ? { ...o, ...x } : o)) });
+  const othersOk = others.every((o) => o.codes.length > 0 && tariffLines(o.codes.map((hs) => ({ hs })))?.every((l) => !l.prohibited.length) !== false
+    && (o.exporter === "__new" ? !!o.newName.trim() && isEmail(o.newEmail) && !!o.newCountry : !!o.exporter && o.exporter !== f.exporter && others.filter((x) => x.exporter === o.exporter).length === 1));
+  const ow = otherSuppliersWords(L(st.orgs[f.exporter]?.short ?? { en: f.newName.trim(), ar: f.newName.trim() }));
   const category: Goods = kw ? goodsOf(kw) : "general";
   const goods: Bi = kw ? goodsName(kw) : { en: "", ar: "" };
   // where the goods are made: the supplier's country unless the importer says otherwise (a trader re-exporting). A GCC
@@ -294,8 +307,8 @@ function Wizard() {
 
   const ok: Record<Step, boolean> = {
     supplier: !!f.exporter && (f.exporter !== "__new" || (!!f.newName.trim() && isEmail(f.newEmail) && !!f.newCountry)) && !!country && !barred && (!asksFrom || !!leaves) && (!asksMarket || !!market),
-    goods: codesOk,
-    deal: !!mode && !!incoterm && !!f.payment && (mode !== "sea" || !!f.bill),
+    goods: codesOk && othersOk,
+    deal: !!mode && !!incoterm && !!f.payment && (!others.length || SEVERAL.includes(f.payment)) && (mode !== "sea" || !!f.bill),
     transport: !!post && fwdOk,
     broker: brokerOk,
   };
@@ -310,6 +323,9 @@ function Wizard() {
     const named = arrival?.name.en ?? "";
     const exporter = f.exporter === "__new" ? await inviteOrg(me.actor, f.newName.trim(), f.newCountry, f.newEmail.trim()) : f.exporter;
     const forwarder = fwdPick === "__new" ? await inviteOrg(me.actor, f.fwdName.trim(), f.fwdCountry, f.fwdEmail.trim(), "forwarder") : fwdPick || undefined;
+    // further suppliers: a new one invited by its e-mail, as the first
+    const more: { exporter: string; codes: string[] }[] = [];
+    for (const o of others) more.push({ exporter: o.exporter === "__new" ? await inviteOrg(me.actor, o.newName.trim(), o.newCountry, o.newEmail.trim()) : o.exporter, codes: o.codes });
     // the broker invited: Sila e-mails it, and the file waits for it: it goes to it once it has registered and the
     // importer signed its appointment
     const waiting = appointing ? undefined : awaited || undefined;
@@ -329,6 +345,7 @@ function Wizard() {
       ...(bulk ? { bulk: true } : {}),
       ...(mode === "land" && f.multimodal ? { multimodal: true } : {}),
       ...(f.auto ? { autoRelease: true } : {}),
+      ...(more.length ? { others: more } : {}),
       ...(optional.some((r) => asking(r.id)) ? { asked: optional.filter((r) => asking(r.id)).map((r) => r.id) } : {}),
       // the clearance left to another party: a forwarder or line on Sila by its id, a new one by its e-mail
       ...(arranging ? { clearance: { as: arranging, ...(arranging === "supplier" ? {} : { org: clrPick === "__fwd" ? forwarder! : clrPick === "__new" ? { name: f.clrName!.trim(), email: f.clrEmail!.trim(), country: f.clrCountry! } : clrPick }) } } : {}),
@@ -513,7 +530,37 @@ function Wizard() {
               <div>
                 <h2 className="text-[17px] font-semibold">{tx("What are you importing?", "ماذا تستوردون؟")}</h2>
                 <p className="mt-1 text-[13px] text-muted">{tx("Pick the goods in Kuwait's customs tariff: search, or browse it by category. The approvals and documents they need follow from the lines.", "اختاروا البضاعة في التعرفة الجمركية الكويتية بالبحث أو بالتصفح حسب الفئة، وتتبع البنودَ الموافقاتُ والمستندات التي تحتاجها.")}</p>
+                {others.length > 0 && <h3 className="mt-4 text-[13px] font-semibold text-fg">{say(ow.firstGoods)}</h3>}
                 <div className="mt-3"><GoodsPicker codes={f.codes} onChange={(codes) => set({ codes })} label={f.codes.length ? tx("Add more goods", "أضيفوا بضاعة أخرى") : tx("Find the goods", "ابحثوا عن البضاعة")} /></div>
+              </div>
+              {/* goods from further suppliers, loaded together: each supplier with its goods from the tariff (the owner, 6 November) */}
+              <div>
+                <h3 className="text-[14px] font-semibold text-fg">{say(ow.title)}</h3>
+                <p className="mb-3 mt-1 text-[12.5px] text-muted">{say(ow.hint)}</p>
+                {others.map((o, k) => (
+                  <div key={k} className="mb-3 rounded-xl border border-line p-4">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <select aria-label={say(ow.which)} value={o.exporter} onChange={(e) => setOther(k, { exporter: e.target.value })} className={cx(field, "min-w-0 flex-1")}>
+                        <option value="" disabled>{say(ow.which)}</option>
+                        {exporters.filter((x) => x.id !== f.exporter).map((x) => <option key={x.id} value={x.id}>{L(x.short)}</option>)}
+                        <option value="__new">{say(ow.newOne)}</option>
+                      </select>
+                      <button onClick={() => set({ others: others.filter((_, j) => j !== k) })} className={cx(btn.ghost, "px-3 py-1.5")}>{say(ow.remove)}</button>
+                    </div>
+                    {o.exporter === "__new" && (
+                      <div className="mt-2 grid gap-2 sm:grid-cols-3">
+                        <input aria-label={tx("Company name", "اسم الشركة")} placeholder={tx("Company name", "اسم الشركة")} value={o.newName} onChange={(e) => setOther(k, { newName: e.target.value })} className={field} />
+                        <input aria-label={tx("Their e-mail", "بريدهم")} placeholder={tx("Their e-mail", "بريدهم")} type="email" value={o.newEmail} onChange={(e) => setOther(k, { newEmail: e.target.value })} className={cx(field, "ltr")} />
+                        <select aria-label={tx("Country", "الدولة")} value={o.newCountry} onChange={(e) => setOther(k, { newCountry: e.target.value })} className={field}>
+                          <option value="" disabled>{tx("Country", "الدولة")}</option>
+                          {countriesBy(L, [HOME.country]).map(([c, n]) => <option key={c} value={c}>{L(n)}</option>)}
+                        </select>
+                      </div>
+                    )}
+                    <div className="mt-3"><GoodsPicker id={`goods-search-${k + 2}`} codes={o.codes} onChange={(codes) => setOther(k, { codes })} label={say(o.codes.length ? ow.moreGoods : ow.goods)} /></div>
+                  </div>
+                ))}
+                <button onClick={() => set({ others: [...others, { exporter: "", newName: "", newEmail: "", newCountry: "", codes: [] }] })} className={cx(btn.secondary, "px-3 py-1.5")}>{say(ow.add)}</button>
               </div>
               <div className="max-w-sm"><label className={label} htmlFor="value">{tx("Approximate value, if you know it", "القيمة التقريبية، إن كنتم تعرفونها")}</label><div className="flex gap-2"><select value={f.currency} onChange={(e) => set({ currency: e.target.value })} className={cx(field, "w-24")} aria-label={tx("Currency", "العملة")}>{currencies().map((c) => <option key={c}>{c}</option>)}</select><input id="value" value={f.value} onChange={(e) => set({ value: e.target.value })} inputMode="numeric" className={field} /></div></div>
             </div>
@@ -542,7 +589,7 @@ function Wizard() {
                   <h2 className="text-[17px] font-semibold">{tx(`How do you pay ${supplier}?`, `كيف تدفعون إلى ${supplier}؟`)}</h2>
                   <p className="mt-1 text-[13px] text-muted">{tx("It decides when the supplier is paid and how the original documents reach you.", "يحدد متى يُدفع للمورد وكيف تصلكم المستندات الأصلية.")}</p>
                   <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                    {PAYMENTS.map((p) => (
+                    {PAYMENTS.filter((p) => !others.length || SEVERAL.includes(p.k)).map((p) => (
                       <button key={p.k} onClick={() => set({ payment: p.k })} className={choice(f.payment === p.k)}>
                         <span className="block font-medium text-fg">{L(p.name)}</span><span className="mt-0.5 block text-[12px] text-muted">{payHint(p.k)}</span>
                       </button>

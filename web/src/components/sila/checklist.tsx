@@ -26,6 +26,7 @@ import { Explain } from "./explain";
 import { docHelp } from "@/lib/sila/terms";
 import { partyLabel, roleOn } from "./release";
 import { AppointButton, appointStage } from "./appoint";
+import { GoodsPicker } from "./tariff-codes";
 import { brokerTurn, checklistCard } from "@/lib/sila/checklist-card";
 import { askForWords,  checklistRowWords, dropInvoiceWords, exemptionLine, exemptWords, nameAgentWords, readToConfirmWords, shareTitle } from "@/lib/sila/checklist-words";
 
@@ -190,13 +191,15 @@ export function MoreInvoices({ s, me }: { s: Shipment; me: Me }) {
   const [other, setOther] = useState(false);
   const [sup, setSup] = useState("");
   const [f, setF] = useState({ name: "", email: "", country: s.origin.country });
+  // its goods, picked in Kuwait's tariff as the first supplier's were (the owner, 6 November)
+  const [codes, setCodes] = useState<string[]>([]);
   const parts = [...new Set(s.checklist.filter((i) => i.part).map((i) => i.part!))];
   const unsent = parts.filter((n) => s.checklist.filter((i) => i.part === n).every((i) => !i.doc && i.state === "to_submit"));
   const others = canAddSupplier(me.st, me.actor, s);
   // the suppliers the importer knows, besides the file's own
   const known = Object.values(me.st.orgs).filter((o) => o.kind === "trading" && o.profile === "exporter" && !o.removed && o.id !== s.exporter);
-  const ok = sup === "__new" ? !!f.name.trim() && /\S+@\S+\.\S+/.test(f.email) && !!f.country : !!sup;
-  const add = () => { addInvoice(me.actor, s.id, sup === "__new" ? { name: f.name.trim(), email: f.email.trim(), country: f.country } : sup); setOther(false); setSup(""); };
+  const ok = codes.length > 0 && (sup === "__new" ? !!f.name.trim() && /\S+@\S+\.\S+/.test(f.email) && !!f.country : !!sup);
+  const add = () => { addInvoice(me.actor, s.id, sup === "__new" ? { name: f.name.trim(), email: f.email.trim(), country: f.country } : sup, codes); setOther(false); setSup(""); setCodes([]); };
   return (
     <div className="border-t border-line px-5 py-3">
       <div className="flex flex-wrap items-center gap-2">
@@ -218,6 +221,7 @@ export function MoreInvoices({ s, me }: { s: Shipment; me: Me }) {
               {countriesBy(L, [HOME.country]).map(([k, v]) => <option key={k} value={k}>{L(v)}</option>)}
             </select>
           </>}
+          <div className="sm:col-span-2"><GoodsPicker codes={codes} onChange={setCodes} label={codes.length ? tx("Add more of its goods", "أضيفوا بضاعة أخرى له") : tx("Find its goods", "ابحثوا عن بضاعته")} /></div>
           <p className="text-[12px] text-faint sm:col-span-2">{tx("It gets its own link for its invoice, and for its packing list if the invoice doesn't give each line's packages and weights, and the shipping marks. You pay it between you, outside this file's terms.", "يصله رابطه الخاص لفاتورته، ولقائمة تعبئته إذا لم تذكر الفاتورة طرود كل بند وأوزانه وعلامات الشحن. وتدفعون له فيما بينكم، خارج شروط هذا الملف.")}</p>
           <div className="flex gap-2 sm:col-span-2">
             <button disabled={!ok} onClick={add} className={cx(btn.primary, "px-3 py-1.5")}>{tx("Add its invoice", "أضيفوا فاتورته")}</button>

@@ -137,7 +137,15 @@ country has more than 60, opened one at a time), by road its border crossings fi
 lists as plain road terminals: Abdali, Safwan, Zakho, Ghuwaifat, Hatta, Abu Samra, Al Hadithah); the spellings in use
 found too (Erbil, Basrah, Mecca, Medina, Buraidah, Fujairah, Abdali...), a name or spelling that is the very word typed
 first. The data refreshed to UN/LOCODE's current issue (297 places added, 9 removed, none used). Kuwait's Nuwaiseeb and
-Salmi crossings and Saudi's Al Raqi aren't in UN/LOCODE at all. Next: 4.
+Salmi crossings and Saudi's Al Raqi aren't in UN/LOCODE at all. 4 done: the opening form takes goods from further
+suppliers, each with its goods from the tariff (on open account, in advance or of no commercial value; a credit or a
+collection keeps one supplier, and the form offers only those payments once another supplier is on it); each is asked
+for its invoice at once. "Another supplier's invoice" on an open file picks that supplier's goods the same way. The
+importer's lines for each supplier's goods stand in for its invoice until it arrives, in its place among the invoices,
+and a supplier's code that agrees on its first six digits keeps the importer's twelve (as for the first supplier
+already). A further supplier sees only its own goods from the start. Not yet shown by hand on Test: the form itself.
+
+All nine consolidation items are built and on the work branch: one release to Test waits on the owner's word.
 
 ## What is open, in order (the owner, 5 Nov: "add what's open to your plan and start working")
 

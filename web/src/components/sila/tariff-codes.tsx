@@ -40,7 +40,7 @@ export function useLineFacts() {
  * by one. Each line shows its duty and the authorities that release it, so what the file needs follows from what is
  * picked; a line Kuwait prohibits can't be picked.
  */
-export function GoodsPicker({ codes, onChange, label: lab }: { codes: string[]; onChange: (codes: string[]) => void; label: string }) {
+export function GoodsPicker({ id = "goods-search", codes, onChange, label: lab }: { id?: string; codes: string[]; onChange: (codes: string[]) => void; label: string }) {
   const { L } = useT();
   const tx = useTx();
   const ready = useTariff();
@@ -74,10 +74,10 @@ export function GoodsPicker({ codes, onChange, label: lab }: { codes: string[]; 
           })}
         </ul>
       )}
-      <label className={label} htmlFor="goods-search">{lab}</label>
+      <label className={label} htmlFor={id}>{lab}</label>
       <div className="relative">
         <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-faint" />
-        <input id="goods-search" value={q} onChange={(e) => setQ(e.target.value)} disabled={!ready} autoComplete="off" className={cx(field, "ps-9")}
+        <input id={id} value={q} onChange={(e) => setQ(e.target.value)} disabled={!ready} autoComplete="off" className={cx(field, "ps-9")}
           placeholder={ready ? tx("By name or code, e.g. basmati rice, or 1006", "بالاسم أو الرمز، مثل: أرز بسمتي، أو 1006") : tx("Loading Kuwait's tariff…", "جارٍ تحميل التعرفة الكويتية…")} />
       </div>
       {found.length > 0 && (
