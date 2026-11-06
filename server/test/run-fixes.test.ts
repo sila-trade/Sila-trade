@@ -206,6 +206,8 @@ describe("a list of owed documents with one customs asked for (D256, R19 on Test
     const s = st.shipments[0];
     expect(filingPackageWords(s, { attached: 1, passed: 1, toNote: 0 }).sub.en).toBe("One PDF to attach in the customs system: the check report, the values and the signed document.");
     expect(filingPackageWords(s, { attached: 3, passed: 3, toNote: 0 }).sub.en).toBe("One PDF to attach in the customs system: the check report, the values and the 3 signed documents.");
+    expect(filingPackageWords(s, { attached: 1, passed: 1, toNote: 0 }).sub.ar).toBe("ملف PDF واحد يُرفق في النظام الجمركي: تقرير الفحص والقيم والمستند الموقّع.");
+    expect(filingPackageWords(s, { attached: 3, passed: 3, toNote: 0 }).sub.ar).toBe("ملف PDF واحد يُرفق في النظام الجمركي: تقرير الفحص والقيم والمستندات الموقّعة (3).");
   });
 
   it("the history of a file sent to customs before arrival says it goes starting with the supplier's invoice, not as if it were in (R20 on Test)", () => {

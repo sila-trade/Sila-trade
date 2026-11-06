@@ -41,7 +41,7 @@ export const onlyLicensedWords = (approver?: Bi): Bi => b(`Only a licensed broke
 
 /** The filing package: one PDF to attach in the customs system, its checks, and each document on its own. */
 export const filingPackageWords = (s: Shipment, { attached, passed, toNote }: { attached: number; passed: number; toNote: number }) => ({
-  sub: b(`One PDF to attach in the customs system: the check report, the values and the ${attached === 1 ? "signed document" : `${attached} signed documents`}.`, `ملف PDF واحد يُرفق في النظام الجمركي: تقرير الفحص والقيم والمستندات الموقّعة (${attached}).`),
+  sub: b(`One PDF to attach in the customs system: the check report, the values and the ${attached === 1 ? "signed document" : `${attached} signed documents`}.`, `ملف PDF واحد يُرفق في النظام الجمركي: تقرير الفحص والقيم ${attached === 1 ? "والمستند الموقّع" : `والمستندات الموقّعة (${attached})`}.`),
   passed: toNote ? b(`${passed} passed`, `${passed} اجتازت`) : b(`All ${passed} passed`, `اجتازت كلها (${passed})`),
   each: b(`Or attach each document on its own (${attached})`, `أو أرفقوا كل مستند على حدة (${attached})`),
   save: (t: DocType) => b(`Save ${docOn(s, t).en}`, `احفظوا ${docOn(s, t).ar}`),
