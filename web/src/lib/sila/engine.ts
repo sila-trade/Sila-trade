@@ -806,7 +806,8 @@ export function codesAt(st: Pick<State, "docs">, s: Shipment | undefined, type: 
   if (!s) return [];
   if (!part || part < 2) return s.lines.map((l) => l.hs);
   if (type !== "INV" && !s.checklist.some((i) => i.type === "INV" && i.part === part && !i.question && !!i.doc)) return [];
-  return s.lines.slice(partStart(st, s, part)).map((l) => l.hs);
+  // (a further supplier's own view holds its own goods only, each marked with its invoice's number: view.ts; D252)
+  return (s.lines.length && s.lines.every((l) => l.part === part) ? s.lines : s.lines.slice(partStart(st, s, part))).map((l) => l.hs);
 }
 
 /** Each invoice (or packing list) on the file in sent order: the first, then each further part, as sent last. */

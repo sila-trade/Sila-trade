@@ -4,6 +4,7 @@ import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
 import { goodsSeenBy, viewFor } from "@core/view";
+import { codesAt } from "@core/engine";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
 // Several suppliers at opening, each with its goods from Kuwait's tariff; one added later picks its goods the same way
@@ -56,6 +57,12 @@ describe("several suppliers at opening", () => {
     expect(file(id).lines.map((l) => [l.hs, !!l.estimate])).toEqual([[LAMPS, true], [TRIKES, false]]);
     COMMANDS.submitDocument(st, ningbo, id, item(id, "INV").key, pdf("inv1"), "link", undefined, { number: "NE-1", currency: "USD", total: 100, lines: [line("94054200", "LED lamps")] });
     expect(file(id).lines.map((l) => [l.hs, !!l.estimate])).toEqual([[LAMPS, false], [TRIKES, false]]);
+    // in the second supplier's own view, its packing list's form takes its goods' codes, and the lines the file opened
+    // with are its own: never the first supplier's (D252, R19 on Test)
+    const v = viewFor(st, "jebel"), vs = v.shipments.find((x) => x.id === id)!;
+    expect(codesAt(v, vs, "PL", 2)).toEqual([TRIKES]);
+    expect(codesAt(v, vs, "INV", 2)).toEqual([TRIKES]);
+    expect((vs.opened ?? []).map((l) => l.hs)).not.toContain(LAMPS);
   });
 
   it("only where the deal allows several suppliers, each named once", () => {

@@ -10,7 +10,7 @@ import { permitsFirst, stepRank } from "./process";
 import { addsFor, approveBlockers, billAtBank, correctionsOpen, eblHeld, flags, prepareBlockers, refusals, sendsFor, submitBlockers } from "./procedure";
 import type { Blocker } from "./refuse";
 import type { Actor } from "./policy";
-import { bankSpace, CUSTOMS, docsOn, hadEarlier, releasePlan, usersOf } from "./view";
+import { bankSpace, CUSTOMS, docsOn, hadEarlier, releasePlan, seesDoc, usersOf } from "./view";
 import { byHand, namedAs, partAr } from "./parties";
 import { ORIGINAL_CERTS, originalsFor, originalsOwed, originalsSentBy, originalsWhat, certsToBank } from "./originals";
 import { eblReady } from "./kyb";
@@ -317,7 +317,9 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
   const askedDoc = (i: ChecklistItem) => (i.question ? (lang === "en" ? `the ${lowerFirst(i.label.en.replace(/, asked by .*$/, ""))}` : i.label.ar.replace(/، بطلب من .*$/, "")) : doc(i));
   /** documents in a sentence; three or more by their short names, so the sentence stays readable */
   const list = (items: ChecklistItem[]) => {
-    const names = items.map((i, n) => { const x = L(items.length > 2 && !i.question ? docOn(s, i.type, "short") : i.label); return lang === "en" && n > 0 ? lowerFirst(x) : x; });
+    // (in a list, an asked document's asker in brackets: "the export declaration (asked by customs) and sea waybill",
+    // never "…, asked by customs and sea waybill"; D256)
+    const names = items.map((i, n) => { const x = L(items.length > 2 && !i.question ? docOn(s, i.type, "short") : i.label).replace(items.length > 1 ? /[,،] ((?:asked by|بطلب من) .+)$/ : /$^/, " ($1)"); return lang === "en" && n > 0 ? lowerFirst(x) : x; });
     if (lang === "ar") return names.join(" و");
     return names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
   };
@@ -540,7 +542,10 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     }
     // a question in words, or a request for a document reopened after an answer in words: answered in the file's
     // conversation with the officer
-    const asking0 = s.customs.questions.find((q) => q.state === "open" && (!q.type || !s.checklist.some((x) => x.question === q.id && isOpen(x))));
+    // (a document asked for that is in but not yet with whoever asked: sending it answers, below, not a question in words;
+    // D258)
+    const asking0 = s.customs.questions.find((q) => q.state === "open" && (!q.type || !s.checklist.some((x) => x.question === q.id
+      && (isOpen(x) || (!!x.doc && !seesDoc(st, s, q.org ?? CUSTOMS, x.doc))))));
     if (asking0) {
       const by = asking0.org ? name(asking0.org) : L(partyLabel(st, s, CUSTOMS)), last = asking0.thread?.[asking0.thread.length - 1];
       // a document it asked the importer for, on the importer's list: said as the request it is, by its day; the broker

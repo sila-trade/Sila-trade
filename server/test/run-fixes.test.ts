@@ -160,3 +160,43 @@ describe("a finished file's documents and goods (D201 to D203)", () => {
     expect(goodsWaitingWords(st, file(id)).sub.en).toMatch(/, due 20 Oct 2026\.$/);
   });
 });
+
+describe("a list of owed documents with one customs asked for (D256, R19 on Test)", () => {
+  it("brackets the asker, never running it into the next document", () => {
+    const id = open();
+    // the supplier's order accepted and its proforma in: its shipping documents are asked, none sent yet
+    const pi = file(id).checklist.find((i) => i.type === "PROFORMA");
+    if (pi && !pi.doc) COMMANDS.submitDocument(st, supplier, id, pi.key, { name: "pi.pdf", size: 1000, sha256: "c".repeat(64) }, "link", undefined, { number: "PI-1", currency: "USD", total: 100 });
+    // its invoice in and sent to customs, as R19's were: the file reaches the post
+    const inv = file(id).checklist.find((i) => i.type === "INV")!;
+    COMMANDS.submitDocument(st, supplier, id, inv.key, { name: "inv.pdf", size: 1000, sha256: "d".repeat(64) }, "link", undefined,
+      { number: "INV-1", currency: "USD", total: 100, incoterm: "CIF Shuwaikh", marks: "GULF / KUWAIT", lines: [{ desc: b("LED lamps"), hs: "940542000000", qty: 10, unit: "pcs", unitPrice: 10, value: 100, netKg: 5, grossKg: 6, packages: 1, origin: "CN" }] });
+    COMMANDS.releaseDocuments(st, imp, id, ["kgac", "mirqab"], file(id).checklist.filter((i) => i.doc).map((i) => i.doc!));
+    COMMANDS.askQuestion(st, actor("kgac"), id, { en: "The export declaration", ar: "بيان التصدير" }, "EXPORTDECL");
+    const asked = file(id).checklist.find((i) => i.type === "EXPORTDECL" && !!i.question)!;
+    if (asked.owner !== "ningbo") COMMANDS.passOn(st, imp, id, [asked.key]);
+    const body = (lang: "en" | "ar") => {
+      const v = viewFor(st, "gulf"), s = v.shipments.find((x) => x.id === id)!;
+      const me = { ws: "trade", org: v.orgs.gulf, person: v.people["p-fatima"], actor: imp, admin: true, licensed: false, st: v } as unknown as Parameters<typeof planFor>[1];
+      return planFor(s, me, Date.parse(AT), (lang === "en" ? words : { L: (x: { ar: string }) => x.ar, lang: "ar", tx: (_e: string, a: string) => a }) as never).body ?? "";
+    };
+    const en = body("en");
+    expect(en).toMatch(/export declaration \(asked by [^)]+\)/);
+    expect(en).not.toMatch(/asked by [^.()]* and /);
+    expect(body("ar")).toMatch(/بيان التصدير \(بطلب من [^)]+\)/);
+    // the supplier sends it: the importer's step is to send it to customs, which answers the request (D258), not a
+    // question to answer in words
+    COMMANDS.submitDocument(st, supplier, id, asked.key, { name: "ed.pdf", size: 1000, sha256: "e".repeat(64) }, "link", undefined, { number: "ED-1", date: AT });
+    const step = () => {
+      const v = viewFor(st, "gulf"), s = v.shipments.find((x) => x.id === id)!;
+      const me = { ws: "trade", org: v.orgs.gulf, person: v.people["p-fatima"], actor: imp, admin: true, licensed: false, st: v } as unknown as Parameters<typeof planFor>[1];
+      return planFor(s, me, Date.parse(AT), words as never);
+    };
+    expect(step().title).not.toMatch(/asks a question/);
+    expect(step().primary?.kind).toBe("send");
+    expect(step().title).toMatch(/export declaration/i);
+    // sent, it answers customs' request
+    COMMANDS.releaseDocuments(st, imp, id, ["kgac"], [file(id).checklist.find((i) => i.key === asked.key)!.doc!]);
+    expect(file(id).customs.questions.find((q) => q.id === asked.question)!.state).not.toBe("open");
+  });
+});

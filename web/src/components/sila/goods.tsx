@@ -36,7 +36,8 @@ function PartLine({ name, p, rule, kind, rated }: { name: string; p: ValuePart; 
   return (
     <li className="flex items-baseline justify-between gap-3">
       <span className={cx("min-w-0", p.state === "owed" && "text-warn")}>{name} · {what}</span>
-      <span className="shrink-0 tabular-nums">{!rated || p.state === "included" || (kind === "freight" && p.state === "owed") ? "—" : fmtFils(p.state === "in" ? p.kwd : 0, lang)}</span>
+      {/* (a premium the document doesn't state is not known, never a zero: D253) */}
+      <span className="shrink-0 tabular-nums">{!rated || p.state === "included" || (kind === "freight" && p.state === "owed") || (p.state === "none" && !!p.doc) ? "—" : fmtFils(p.state === "in" ? p.kwd : 0, lang)}</span>
     </li>
   );
 }

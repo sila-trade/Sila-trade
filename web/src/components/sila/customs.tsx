@@ -4,11 +4,11 @@ import { useEffect, useState } from "react";
 import { Check, CircleAlert, CircleCheck, CircleDashed, CircleX, FileSearch, FileText, Scale, ShieldAlert, ShieldCheck } from "lucide-react";
 import { fmtDate, fmtNum } from "@/lib/format";
 import { POSTS } from "@/lib/sila/catalog";
-import { docOf,   land,   shippedInvoice } from "@/lib/sila/engine";
+import { docOf, land, partDocs, shippedInvoice } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import { askDocuments, askQuestion } from "@/lib/sila/store";
 import {    type ValueFinding } from "@/lib/sila/signals";
-import type { Shipment, State } from "@/lib/sila/types";
+import type { Doc, Org, Shipment, State } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { Badge, btn, Card, CardHeader, cx, field, Flag, More } from "../ui";
 import { AnswerBy, byOf, OrgLine, rel, useNow, useSay, useTx } from "./bits";
@@ -209,15 +209,19 @@ export function ValueCard({ s, st, me }: { s: Shipment; st: State; me?: Me }) {
   );
 }
 
-/** The exporter's own signed invoice: its lines, each with its code and duty, and the invoice as signed. */
+/** The exporter's own signed invoice: its lines, each with its code and duty, and the invoice as signed. Goods from
+ * several suppliers: each supplier's invoice on its own, under its exporter and its signer (D259). */
 export function InvoiceCompare({ s, st }: { s: Shipment; st: State }) {
+  const invs = partDocs(st, s, "INV");
+  if (!invs.length) return null;
+  return <>{invs.map((inv) => <OneInvoice key={inv.id} inv={inv} exp={st.orgs[inv.submittedBy ?? s.exporter] ?? st.orgs[s.exporter]} st={st} />)}</>;
+}
+
+function OneInvoice({ inv, exp, st }: { inv: Doc; exp?: Org; st: State }) {
   const { L, lang } = useT();
   const tx = useTx();
   const [showInv, setShowInv] = useState(false);
-  const inv = docOf(st, s, "INV");
-  const exp = st.orgs[s.exporter];
-  if (!inv) return null;
-  const total = inv.total ?? 0;
+  const total = inv.total ?? (inv.lines ?? []).reduce((n, l) => n + (l.value || 0), 0);
   return (
     <Card>
       <CardHeader title={<>{tx("Exporter's invoice", "فاتورة المصدّر")} · <span className="ltr tabular-nums">{`${inv.currency} ${fmtNum(total, lang)}`}</span></>} sub={<span className="inline-flex flex-wrap items-center gap-1.5">{tx("Signed by", "وقّعها")} {L(st.people[inv.person]?.name ?? { en: "", ar: "" })} · <OrgLine org={exp} /> · {fmtDate(inv.at, lang)}</span>} />

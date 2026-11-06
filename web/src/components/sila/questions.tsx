@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Send, ShieldQuestion } from "lucide-react";
 import { fmtDate } from "@/lib/format";
 import { docOn } from "@/lib/sila/catalog";
-import { docsOn, seesDoc } from "@/lib/sila/view";
+import { currentDocs, seesDoc } from "@/lib/sila/view";
 import type { Me } from "@/lib/sila/me";
 import { answerQuestion, askQuestion, replyQuestion } from "@/lib/sila/store";
 import { isOpen } from "@/lib/sila/engine";
@@ -29,7 +29,8 @@ import { lowerFirst } from "@/lib/i18n";
 export function AttachDoc({ s, st, org, value, onChange }: { s: Shipment; st: State; org: string; value: string; onChange: (id: string) => void }) {
   const { L } = useT();
   const tx = useTx();
-  const docs = docsOn(s).filter((d) => !!st.docs[d] && seesDoc(st, s, org, d));
+  // (each document's latest version: an earlier one it replaced isn't offered under the same name, D255)
+  const docs = currentDocs(st, s).filter((d) => seesDoc(st, s, org, d));
   if (!docs.length) return null;
   return (
     <select value={value} onChange={(e) => onChange(e.target.value)} aria-label={tx("Send a document with it", "أرسلوا مستنداً معها")} className={cx(field, "w-auto max-w-[16rem] shrink-0 py-2")}>

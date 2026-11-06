@@ -554,6 +554,8 @@ function releasedTo(st: State, org: string): State {
       // (the seller's verified account is between the sale's two parties: never the broker's, a bank's or the government's)
       checks: s.checks.flatMap((c) => (c.docs.every(ok) ? [c] : c.key === "issuer" ? [{ ...c, docs: c.docs.filter(ok) }] : [])),
       lines: (ownLines?.length ? ownLines : s.opened && invoice && hide.has(invoice) ? s.opened : s.lines).map((l) => (only ? { ...l, unitPrice: 0, value: 0 } : l)),
+      // (a supplier of several: the lines the file opened with are its own too, never another supplier's codes; D252)
+      opened: ownLines?.length && s.opened ? ownLines : s.opened,
       // named from the lines the file opened with where the invoice isn't seen
       goods: ownLines?.length ? openedName(ownLines) ?? s.goods : s.opened && invoice && hide.has(invoice) ? openedName(s.opened) ?? s.goods : s.goods,
       bl: draft,
@@ -652,8 +654,9 @@ const openedName = (lines: { hs: string }[]) => { const kw = tariffLines(lines);
 export function ownGoodsLines(st: Pick<State, "docs">, s: Shipment, org: string) {
   const ownInvs = s.suppliers?.length && (org === s.exporter || s.suppliers.includes(org))
     ? s.checklist.filter((i) => i.type === "INV" && i.owner === org && !i.question).sort((x, y) => (x.part ?? 1) - (y.part ?? 1)) : [];
+  // (each marked with its invoice's number, as the importer's stand-in lines are: the forms take their codes, D252)
   return !ownInvs.length ? undefined
-    : ownInvs.flatMap((i) => (i.doc ? st.docs[i.doc]?.lines ?? [] : s.lines.filter((l) => l.estimate && (l.part ?? 1) === (i.part ?? 1))));
+    : ownInvs.flatMap((i) => (i.doc ? st.docs[i.doc]?.lines ?? [] : s.lines.filter((l) => l.estimate && (l.part ?? 1) === (i.part ?? 1))).map((l) => (i.part ? { ...l, part: i.part } : l)));
 }
 /** The goods a file names to a company: a supplier of several, its own (the e-mails say what its screen says). */
 export const goodsSeenBy = (st: Pick<State, "docs">, s: Shipment, org: string) => { const own = ownGoodsLines(st, s, org); return (own?.length ? openedName(own) : undefined) ?? s.goods; };
