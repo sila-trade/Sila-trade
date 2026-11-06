@@ -1,1 +1,1 @@
-[["ASC","Ascension","s"],["ASI","Georgetown","sa"],["SHN","Jamestown","s"],["LVW","Levelwood","r"],["RPT","Rupert's Bay","s"],["TDC","Tristan da Cunha","s"]]
+{"regions":{"HL":"Saint Helena"},"places":[["ASC","Ascension","s"],["ASI","Georgetown","sa"],["SHN","Jamestown","s"],["LVW","Levelwood","r",[],"HL"],["RPT","Rupert's Bay","s",[],"HL"],["TDC","Tristan da Cunha","s"]]}

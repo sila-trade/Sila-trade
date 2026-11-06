@@ -1,1 +1,1 @@
-[["AII","Ali Sabieh","a"],["DMJ","Damerjog","sr"],["JIB","Djibouti","sa"],["POD","Djibouti","sr"],["DCT","Doraleh Container Terminal","sr"],["MHI","Musha","ra"],["OBC","Obock","a"],["TDJ","Tadjoura","a"]]
+{"regions":{"AR":"Arta","AS":"Ali Sabieh","DJ":"Djibouti"},"places":[["AII","Ali Sabieh","a",[],"AS"],["DMJ","Damerjog","sr",[],"AR"],["JIB","Djibouti","sa"],["POD","Djibouti","sr",[],"DJ"],["DCT","Doraleh Container Terminal","sr",[],"DJ"],["MHI","Musha","ra"],["OBC","Obock","a"],["TDJ","Tadjoura","a"]]}

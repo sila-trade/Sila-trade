@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { uid } from "@core/engine";
 import { setEnv } from "@core/env";
 import { setTariff, type TariffData } from "@core/tariff";
-import { type Place, setPlaceLookup } from "@core/places";
+import { type CountryFile, type Place, placesIn, setPlaceLookup } from "@core/places";
 import { installSha256 } from "@ledger/index";
 
 // The server's clock, identifiers and hash for the shared rules (docs/adr/0001), and Kuwait's tariff loaded once.
@@ -55,8 +55,7 @@ export function installServerEnv() {
     const c = code.slice(0, 2);
     if (!lists.has(c)) {
       const f = path.join(dir, `${c}.json`);
-      const rows = fs.existsSync(f) ? (JSON.parse(fs.readFileSync(f, "utf8")) as [string, string, string, string[]?][]) : [];
-      lists.set(c, rows.map(([loc, name, fn, aliases]) => ({ code: `${c}${loc}`, name, fn, ...(aliases ? { aliases } : {}) })));
+      lists.set(c, fs.existsSync(f) ? placesIn(c, JSON.parse(fs.readFileSync(f, "utf8")) as CountryFile) : []);
     }
     return lists.get(c)!.find((p) => p.code === code) ?? null;
   });

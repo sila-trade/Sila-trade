@@ -1,11 +1,11 @@
 "use client";
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { MapPin, Search } from "lucide-react";
+import { ChevronDown, MapPin, Search } from "lucide-react";
 import { useT } from "../i18n-provider";
 import { cx, field, label as labelCls } from "../ui";
 import { useTx } from "./bits";
 import { COUNTRY, countriesBy } from "@/lib/sila/catalog";
-import { loadPlaces, placesOf, placesVersion, searchPlaces, subscribePlaces, type Place } from "@/lib/sila/places";
+import { loadPlaces, placeGroups, placesOf, placesVersion, searchPlaces, subscribePlaces, type Place } from "@/lib/sila/places";
 import type { Mode } from "@/lib/sila/types";
 
 export type PickedPlace = { code: string; name: string };
@@ -17,8 +17,9 @@ function useServes() {
 }
 
 /**
- * A place goods leave from, picked from UN/LOCODE for the country they leave: found by name or code, the places that
- * serve the mode of transport first. What is kept is its UN/LOCODE and its name.
+ * A place goods leave from, picked from UN/LOCODE for the country they leave: found by name, code or a spelling in
+ * common use, the places that serve the mode of transport first; or picked from the country's whole list for the mode,
+ * by road its border crossings first, then by region (the owner, 6 November). What is kept is its UN/LOCODE and name.
  */
 export function PlacePicker({ id, country, mode, value, onChange, label, seed, onType }: { id: string; country: string; mode: Mode; value: PickedPlace | null; onChange: (p: PickedPlace | null) => void; label: string; seed?: string; onType?: (q: string) => void }) {
   const { L } = useT();
@@ -32,12 +33,24 @@ export function PlacePicker({ id, country, mode, value, onChange, label, seed, o
   useEffect(() => { loadPlaces(country); }, [country]);
   useSyncExternalStore(subscribePlaces, placesVersion, () => 0);
   const list = placesOf(country);
-  // focused with nothing typed: the country's places that serve the mode, to pick from without knowing a name
+  // focused with nothing typed: the country's places that serve the mode, all of them, grouped, to pick from without
+  // knowing a name; a country with many has its regions closed until one is opened
   const [focused, setFocused] = useState(false);
-  const fn = mode === "sea" ? "s" : mode === "air" ? "a" : "r";
-  const found: Place[] = !list ? [] : q.trim().length > 1 ? searchPlaces(list, q, mode)
-    : focused ? [...list].filter((p) => p.fn.includes(fn)).sort((a, b) => a.name.localeCompare(b.name)).slice(0, 40) : [];
+  const [opened, setOpened] = useState<string | null>(null);
+  const searching = q.trim().length > 1;
+  const found: Place[] = list && searching ? searchPlaces(list, q, mode, 20) : [];
+  const groups = list && !searching && focused ? placeGroups(list, mode) : [];
+  const many = groups.reduce((n, g) => n + g.places.length, 0) > 60;
   const where = L(COUNTRY[country] ?? { en: country, ar: country });
+  const inWhere = tx(`Places in ${where}`, `أماكن في ${where}`);
+  // a place to pick: its name and code, the other names it goes by, its region where the list isn't grouped by it
+  const row = (p: Place, region: boolean) => (
+    <button type="button" onClick={() => { onChange({ code: p.code, name: p.name }); setQ(""); }} className="flex w-full items-baseline gap-2 px-3 py-2 text-start hover:bg-ice-100/60">
+      <span className="min-w-0 flex-1">{p.name} <span className="ltr font-mono text-[12px] text-muted">{p.code}</span>
+        {(p.aliases?.length || (region && p.region)) ? <span className="block text-[12px] text-faint">{[...(region && p.region ? [p.region] : []), ...(p.aliases ?? [])].join(" · ")}</span> : null}</span>
+      <span className="shrink-0 text-[12px] text-muted">{serves(p.fn)}</span>
+    </button>
+  );
   if (value) return (
     <div>
       <span className={labelCls}>{label}</span>
@@ -58,16 +71,29 @@ export function PlacePicker({ id, country, mode, value, onChange, label, seed, o
           placeholder={list ? tx(`A place in ${where}, by name or code`, `مكان في ${where}، بالاسم أو الرمز`) : tx("Loading places…", "جارٍ تحميل الأماكن…")} />
       </div>
       {found.length > 0 && (
-        <ul className="mt-1 max-h-64 divide-y divide-line overflow-y-auto rounded-xl border border-line bg-white text-[13px]" aria-label={tx(`Places in ${where}`, `أماكن في ${where}`)}>
-          {found.map((p) => (
-            <li key={p.code}>
-              <button type="button" onClick={() => { onChange({ code: p.code, name: p.name }); setQ(""); }} className="flex w-full items-baseline gap-2 px-3 py-2 text-start hover:bg-ice-100/60">
-                <span className="min-w-0 flex-1">{p.name} <span className="ltr font-mono text-[12px] text-muted">{p.code}</span>{p.aliases?.length ? <span className="block text-[12px] text-faint">{p.aliases.join(" · ")}</span> : null}</span>
-                <span className="shrink-0 text-[12px] text-muted">{serves(p.fn)}</span>
-              </button>
-            </li>
-          ))}
+        <ul className="mt-1 max-h-64 divide-y divide-line overflow-y-auto rounded-xl border border-line bg-white text-[13px]" aria-label={inWhere}>
+          {found.map((p) => <li key={p.code}>{row(p, true)}</li>)}
         </ul>
+      )}
+      {/* (pressing in the list keeps the field focused: the list stays open while a region opens or it scrolls) */}
+      {groups.length > 0 && (
+        <div onMouseDown={(e) => e.preventDefault()} className="mt-1 max-h-80 overflow-y-auto rounded-xl border border-line bg-white text-[13px]" aria-label={inWhere}>
+          {groups.map((g) => {
+            const key = g.border ? "#border" : g.region || "#other", open = !many || opened === key;
+            const title = g.border ? tx("Border crossings", "المنافذ الحدودية") : g.region || tx("Other places", "أماكن أخرى");
+            return (
+              <section key={key} className="border-b border-line last:border-b-0">
+                <button type="button" aria-expanded={open} onClick={() => setOpened(open && many ? null : key)} disabled={!many}
+                  className="sticky top-0 flex w-full items-center gap-2 bg-surface-2 px-3 py-1.5 text-start text-[12px] font-semibold text-fg">
+                  <span className="min-w-0 flex-1 truncate" dir="auto">{title}</span>
+                  <span className="shrink-0 font-normal text-muted">{g.places.length}</span>
+                  {many && <ChevronDown className={cx("size-3.5 shrink-0 text-faint transition-transform", open && "rotate-180")} />}
+                </button>
+                {open && <ul className="divide-y divide-line">{g.places.map((p) => <li key={p.code}>{row(p, false)}</li>)}</ul>}
+              </section>
+            );
+          })}
+        </div>
       )}
       {list && q.trim().length > 1 && !found.length && <p className="mt-1 text-[12px] text-faint">{tx(`No place in ${where} by that name or code.`, `لا يوجد مكان في ${where} بهذا الاسم أو الرمز.`)}</p>}
     </div>

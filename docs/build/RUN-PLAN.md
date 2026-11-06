@@ -131,7 +131,13 @@ once the importer returned it). With it, the supplier's, the forwarder's and the
 the goods are released: their screens offered date changes Sila refused after release, and their released files never
 moved to past files. 9 done: "Ask another bank" on the importer's row for the bank holding its credit request, until a
 credit is issued; the first bank's request is withdrawn (its space closes, the documents it was sent close to it, it is
-told), and the other bank is named and asked for the credit with what the first was sent. Next: 8, 4.
+told), and the other bank is named and asked for the credit with what the first was sent. 8 done: the picker opens on
+the country's whole list for the mode, scrollable, grouped by region from UN/LOCODE's subdivisions (closed when the
+country has more than 60, opened one at a time), by road its border crossings first (UN/LOCODE's own flag, and seven it
+lists as plain road terminals: Abdali, Safwan, Zakho, Ghuwaifat, Hatta, Abu Samra, Al Hadithah); the spellings in use
+found too (Erbil, Basrah, Mecca, Medina, Buraidah, Fujairah, Abdali...), a name or spelling that is the very word typed
+first. The data refreshed to UN/LOCODE's current issue (297 places added, 9 removed, none used). Kuwait's Nuwaiseeb and
+Salmi crossings and Saudi's Al Raqi aren't in UN/LOCODE at all. Next: 4.
 
 ## What is open, in order (the owner, 5 Nov: "add what's open to your plan and start working")
 

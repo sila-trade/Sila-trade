@@ -2,10 +2,22 @@ import type { Mode } from "./types";
 
 // Where goods leave from: UN/LOCODE, the UN's code list of trade locations (web/public/data/locode, refreshed by
 // `npm run ref:locations`), one file per country, loaded when that country is picked. A place is its five-character
-// UN/LOCODE (country and location), its name as UNECE writes it, and what it serves: seaport, road terminal, airport.
+// UN/LOCODE (country and location), its name as UNECE writes it, what it serves (seaport, road terminal, airport, and
+// whether it is a border crossing), and the region it is in (the country's province, state or governorate).
 
-export type Place = { code: string; name: string; fn: string; aliases?: string[] };
-type Row = [string, string, string, string[]?];
+export type Place = { code: string; name: string; fn: string; aliases?: string[]; region?: string };
+type Row = [string, string, string, string[]?, string?];
+/** A country's file: its regions by code and its places (a plain list of places before regions were kept). */
+export type CountryFile = Row[] | { regions: Record<string, string>; places: Row[] };
+/** The places in a country's file, each with its region's name. */
+export function placesIn(country: string, file: CountryFile): Place[] {
+  const c = country.toUpperCase(), rows = Array.isArray(file) ? file : file.places, regions = Array.isArray(file) ? {} : file.regions;
+  // a former name UNECE keeps in brackets ("Chennai (ex Madras)") is an alias: documents print the name alone
+  return rows.map(([code, raw, fn, aliases, region]) => {
+    const ex = /\s*\(ex ([^)]+)\)$/.exec(raw), name = ex ? raw.slice(0, ex.index) : raw, also = [...(aliases ?? []), ...(ex ? [ex[1]] : [])];
+    return { code: `${c}${code}`, name, fn, ...(also.length ? { aliases: also } : {}), ...(region && regions[region] ? { region: regions[region] } : {}) };
+  });
+}
 
 const lists = new Map<string, Place[]>();
 const loading = new Map<string, Promise<Place[]>>();
@@ -16,12 +28,8 @@ let version = 0;
 export function loadPlaces(country: string): Promise<Place[]> {
   const c = country.toUpperCase();
   if (lists.has(c)) return Promise.resolve(lists.get(c)!);
-  if (!loading.has(c)) loading.set(c, fetch(`/data/locode/${c}.json`).then((r) => (r.ok ? (r.json() as Promise<Row[]>) : ([] as Row[]))).catch(() => [] as Row[]).then((rows: Row[]) => {
-    // a former name UNECE keeps in brackets ("Chennai (ex Madras)") is an alias: documents print the name alone
-    const list = rows.map(([code, raw, fn, aliases]) => {
-      const ex = /\s*\(ex ([^)]+)\)$/.exec(raw), name = ex ? raw.slice(0, ex.index) : raw, also = [...(aliases ?? []), ...(ex ? [ex[1]] : [])];
-      return { code: `${c}${code}`, name, fn, ...(also.length ? { aliases: also } : {}) };
-    });
+  if (!loading.has(c)) loading.set(c, fetch(`/data/locode/${c}.json`).then((r) => (r.ok ? (r.json() as Promise<CountryFile>) : ([] as Row[]))).catch(() => [] as Row[]).then((file: CountryFile) => {
+    const list = placesIn(c, file);
     lists.set(c, list); version++; subs.forEach((f) => f());
     return list;
   }));
@@ -33,6 +41,19 @@ export const placesVersion = () => version;
 
 /** The letter for what a place serves, by the mode of transport. */
 export const FN: Record<Mode, string> = { sea: "s", air: "a", land: "r" };
+
+/**
+ * A country's places for a mode, to pick from without knowing a name (the owner, 6 November: the whole list, grouped):
+ * by road, its border crossings first; then by region, in order, the places with none last. `region` is undefined for
+ * the border crossings' group and "" for the places with no region.
+ */
+export function placeGroups(list: Place[], mode: Mode): { region?: string; border?: true; places: Place[] }[] {
+  const mine = list.filter((p) => p.fn.includes(FN[mode])).sort((a, b) => a.name.localeCompare(b.name));
+  const border = mode === "land" ? mine.filter((p) => p.fn.includes("b")) : [];
+  const rest = mine.filter((p) => !border.includes(p));
+  const regions = [...new Set(rest.map((p) => p.region ?? ""))].sort((a, b) => (!a ? 1 : !b ? -1 : a.localeCompare(b)));
+  return [...(border.length ? [{ border: true as const, places: border }] : []), ...regions.map((region) => ({ region, places: rest.filter((p) => (p.region ?? "") === region) }))];
+}
 
 /** A place by its words or code: those that serve the mode first, then the rest of the country's. */
 export function searchPlaces(list: Place[], q: string, mode: Mode, limit = 8): Place[] {
@@ -50,8 +71,11 @@ function searchPlace(list: Place[], q: string, mode: Mode, limit: number): Place
   const code = (p: Place, c: string) => p.code.toLowerCase() === c || p.code.slice(2).toLowerCase() === c;
   const hit = (p: Place) => (!!coded && code(p, coded)) || (!!s && (code(p, s) || fold(p.name).includes(s) || (p.aliases ?? []).some((a) => fold(a).includes(s))));
   const found = list.filter(hit);
-  const starts = (p: Place) => fold(p.name).startsWith(s);
-  return found.sort((a, b) => Number(b.fn.includes(FN[mode])) - Number(a.fn.includes(FN[mode])) || Number(starts(b)) - Number(starts(a)) || a.name.length - b.name.length).slice(0, limit);
+  // (a name or a spelling it goes by that is the very word typed comes first, then one that starts with it)
+  const names = (p: Place) => [p.name, ...(p.aliases ?? [])].map(fold);
+  const exact = (p: Place) => names(p).includes(s), starts = (p: Place) => names(p).some((n) => n.startsWith(s));
+  return found.sort((a, b) => Number(b.fn.includes(FN[mode])) - Number(a.fn.includes(FN[mode])) || Number(exact(b)) - Number(exact(a))
+    || Number(starts(b)) - Number(starts(a)) || a.name.length - b.name.length).slice(0, limit);
 }
 
 /** A UN/LOCODE as five letters and digits: two for the country, three for the place. */
