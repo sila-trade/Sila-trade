@@ -850,6 +850,10 @@ function staleWords(s: Shipment, org: string, text: string): string[] {
   if (s.payment === "lc" && org === s.exporter && /Documents released to the importer[^]*Payment comes to you/.test(text)) out.push("tells the seller under a credit its payment follows the documents' release to the importer");
   // (a credit's request is settled, as the importer's step and the set name it; D299)
   if (s.payment === "lc" && /marked your request as paid/.test(text)) out.push("calls a credit's request paid where the importer settled it");
+  // (with an eBL, endorsing it is the bank's release: nothing tells of a release apart from it, nor names a paper bill
+  // endorsed; D304)
+  const eblLive = s.docs.some((id) => st.docs[id]?.ebl?.state === "active");
+  if (eblLive && /gave its release|endorsed the bill of lading to/.test(text)) out.push("tells of the bank's release apart from endorsing the eBL");
   // (the goods released: nothing waits on their release; D189)
   if (isReleased(s) && /until the goods are released/.test(text)) out.push("speaks of the goods' release after it");
   // (the declaration filed: nothing is confirmed or added before it, and a finished file sends nothing on; S pass, 5 Nov)

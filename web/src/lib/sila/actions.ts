@@ -495,6 +495,9 @@ function consignedToBank(st: State, s: Shipment, bank: string) {
 function bankReleased(st: State, s: Shipment, a: Actor, ref: string, other?: string) {
   if (!s.bankHold || s.bankHold.bank !== a.org || s.bankHold.released) return;
   s.bankHold.released = { at: now(), ref, by: a.person, ...(other ? { to: other } : {}) };
+  // with an eBL, endorsing (or returning) it is the release: that act's own history line and its notice to the new
+  // holder say so (transferEbl), and the others see where title is in Sila; nothing is said apart (D304)
+  if (eblActive(st, s)) return;
   // by sea it endorses the bill of lading to the importer; by air and road it gives its release to the carrier's agent
   const bank = orgName(st, a.org), imp = other ? b(other, other) : orgName(st, s.importer), agent = s.agent ? orgName(st, s.agent) : undefined;
   // (the goods themselves are the carrier's to deliver and customs' to release: the bank gives only its own release)
