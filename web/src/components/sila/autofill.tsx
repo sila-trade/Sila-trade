@@ -71,10 +71,12 @@ export type Autofill = ReturnType<typeof useAutofill>;
 export const autofillWidth = (a: Autofill) => (a.view && a.showDoc ? "page" as const : true);
 
 /** The form of an uploaded document, with Autofill and the document beside it. */
-export function AutofillForm({ a, type, value, onChange, s, st, parties, title, law, by }: {
+export function AutofillForm({ a, type, value, onChange, s, st, parties, title, law, by, part }: {
   a: Autofill; type: DocType; value: Entered; onChange: (e: Entered) => void; s?: Shipment; st: Pick<State, "orgs" | "docs">; parties: { id: string; name: string }[]; title?: string; law?: LawField[];
   /** the company filling it in: a seller's own pro-forma asks for its own bank */
   by?: string;
+  /** a further invoice's document (ChecklistItem.part) */
+  part?: number;
 }) {
   const tx = useTx();
   // a value read with low confidence is kept only where the form shows its mark for the sender to confirm; one the form
@@ -121,7 +123,7 @@ export function AutofillForm({ a, type, value, onChange, s, st, parties, title, 
           </div>
         )}
         <div ref={form} className="min-w-0">
-          <EntryFields type={type} value={value} onChange={(e) => { a.edit(value, e); onChange(e); }} s={s} st={st} doubt={a.doubt} filled={a.filled} law={law} by={by} />
+          <EntryFields type={type} value={value} onChange={(e) => { a.edit(value, e); onChange(e); }} s={s} st={st} doubt={a.doubt} filled={a.filled} law={law} by={by} part={part} />
         </div>
       </div>
     </div>

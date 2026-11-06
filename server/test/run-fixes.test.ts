@@ -1,6 +1,9 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
+import { checklistRowWords } from "@core/checklist-words";
 import { entryMissing, entryProblem } from "@core/entry-rules";
+import { dutyCard } from "@core/goods-card";
+import { goodsWaitingWords } from "@core/goods-words";
 import { resetEnv, setEnv } from "@core/env";
 import { declineAskedWords, declinedWords, handOverAskWords, leftWords } from "@core/link-words";
 import { linesFor } from "@core/parties";
@@ -114,10 +117,45 @@ describe("a brokerage with nobody licensed (D236)", () => {
     expect(plan().title).toBe("Record a broker licence on your team");
     expect(plan().primary).toMatchObject({ kind: "link", href: "/broker/team/" });
   });
+  it("so too on a file ready to prepare, before the declaration is drafted (the case R18 found)", () => {
+    for (const p of Object.values(st.people)) if (p.org === "mirqab") { delete p.licence; delete p.checking; }
+    const s = st.shipments.find((x) => x.id === "SF-26-0398")!;
+    s.declaration = { ...s.declaration, state: "not_ready" };
+    expect(plan().title).toBe("Record a broker licence on your team");
+  });
   it("one recorded and with Sila to check: waiting for that check", () => {
     const people = Object.values(st.people).filter((p) => p.org === "mirqab");
     for (const p of people) { delete p.licence; delete p.checking; }
     people[0].licence = "CB-2026-000001"; people[0].checking = AT;
     expect(plan().title).toMatch(/^Waiting for Sila to check .* broker licence$/);
+  });
+});
+
+describe("a finished file's documents and goods (D201 to D203)", () => {
+  // the seed's SF-26-0377 (Gulf Horizon, its declaration approved) and SF-26-0412 (open, its supplier's invoice to come)
+  beforeEach(() => { resetEnv(); setEnv({ sandbox: true, now: () => Date.parse(AT) }); st = seed(AT); });
+  const gulf = () => actor("gulf");
+  it("a declared file's documents say nothing of being sent on; a live file's still do (D201)", () => {
+    const done = file("SF-26-0377"), live = file("SF-26-0412");
+    expect(done.checklist.filter((i) => i.doc).map((i) => checklistRowWords(st, done, i, gulf()).seenBy)).toEqual(done.checklist.filter((i) => i.doc).map(() => undefined));
+    expect(live.checklist.filter((i) => i.doc && i.state !== "to_submit").some((i) => !!checklistRowWords(st, live, i, gulf()).seenBy)).toBe(true);
+  });
+  it("once the declaration is approved, nothing is left to confirm of the codes (D202)", () => {
+    const done = file("SF-26-0377");
+    delete done.codes;
+    expect(dutyCard(st, done, "gulf", "trade").codes).toBeUndefined();
+    expect(dutyCard(st, done, "mirqab", "broker").codes).toBeUndefined();
+    done.declaration.state = "draft";
+    expect(dutyCard(st, done, "gulf", "trade").codes).toEqual({ byBroker: true });
+  });
+  it("the invoice's due day is said only once the dates set it (D203)", () => {
+    setEnv({ fabricate: false });
+    const id = open();
+    const inv = file(id).checklist.find((i) => i.type === "INV")!;
+    delete inv.dueAt;
+    expect(goodsWaitingWords(st, file(id)).sub.en).not.toMatch(/due/);
+    expect(goodsWaitingWords(st, file(id)).sub.ar).not.toMatch(/الموعد|يُستحق|موعد/);
+    inv.dueAt = "2026-10-20T09:00:00.000Z";
+    expect(goodsWaitingWords(st, file(id)).sub.en).toMatch(/, due 20 Oct 2026\.$/);
   });
 });

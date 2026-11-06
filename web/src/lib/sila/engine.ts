@@ -788,6 +788,27 @@ export function docOf(st: Pick<State, "docs"> & Partial<Pick<State, "papers">>, 
   return oneDocOf(st, s, type);
 }
 
+/** Where an invoice's goods start among the file's lines: after each earlier invoice's (the goods the importer gave when
+ *  opening the file standing for an invoice not in yet, by its part: Line.part, the first's carry none). */
+export function partStart(st: Pick<State, "docs">, s: Shipment, part: number): number {
+  const est = (s.opened ?? s.lines).filter((l) => l.estimate);
+  return s.checklist.filter((i) => i.type === "INV" && !i.question && (i.part ?? 1) < part)
+    .reduce((n, i) => n + (i.doc ? st.docs[i.doc]?.lines?.length ?? 0 : est.filter((l) => (l.part ?? 1) === (i.part ?? 1)).length), 0);
+}
+
+/**
+ * The file's code from Kuwait's tariff for each line of a document, in its order: the file's goods line at the same place.
+ * A further invoice's goods follow the earlier invoices' lines (`partStart`); its packing list or certificate lists them
+ * too, placed once that invoice is in (before, none: its sender gives the codes). The form hides the code box where one is
+ * given, and the server lays the same codes on the lines sent (actions.ts keepFileCodes).
+ */
+export function codesAt(st: Pick<State, "docs">, s: Shipment | undefined, type: DocType, part?: number): string[] {
+  if (!s) return [];
+  if (!part || part < 2) return s.lines.map((l) => l.hs);
+  if (type !== "INV" && !s.checklist.some((i) => i.type === "INV" && i.part === part && !i.question && !!i.doc)) return [];
+  return s.lines.slice(partStart(st, s, part)).map((l) => l.hs);
+}
+
 /** Each invoice (or packing list) on the file in sent order: the first, then each further part, as sent last. */
 export function partDocs(st: Pick<State, "docs"> & Partial<Pick<State, "papers">>, s: Shipment, type: DocType): Doc[] {
   const first = oneDocOf(st, s, type);

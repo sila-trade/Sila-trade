@@ -173,7 +173,7 @@ let t;
   st = await until(col, (x) => !!x.shipments.find((s) => s.id === fileId)?.guarantee?.back);
   ok(!!st.shipments.find((x) => x.id === fileId)?.guarantee?.back, "an original goes to the agent, which returns the guarantee to the bank");
   await sp.goto("about:blank"); await sp.goto(`${B}/request/?t=${sp.link}`); await sp.waitForTimeout(1500); await acceptOrder(sp);
-  ok(/You confirmed .* payment arrived on /.test(await sp.locator("#payment").innerText().catch(() => "")), "the supplier's payment card closes to one line, with the day");
+  ok(/You confirmed .* payment arrived, on /.test(await sp.locator("#payment").innerText().catch(() => "")), "the supplier's payment card closes to one line, with the day");
 
   await t.finish();
 })().catch(async (e) => { if (t) { console.log(t.out.join("\n")); } console.log("ERROR " + e.message); process.exit(1); });

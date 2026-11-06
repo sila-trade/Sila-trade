@@ -131,7 +131,8 @@ describe("a food import by land, step by step", () => {
     await refused(LICENSED, "approveDeclaration", [FILE], "already_approved");
     // declared: its details stay as declared, and nothing more is asked of anyone on it
     await refused(IMP, "cancelShipment", [FILE, "Changed our mind"], "closed");
-    await refused(IMP, "updateDates", [FILE, day(-2), day(-0.5)], "closed");
+    // (its dates still move until the goods are released: the truck may yet come early or late, D241)
+    await run(IMP, "updateDates", [FILE, day(-1), day(-0.005)]);
     // the importer and the broker are told, with the declaration sheet to file from
     const st = await dbState(pool);
     expect(st.notices.some((n) => n.org === "dhow" && n.href.includes(FILE) && /^Declaration approved ·/.test(n.title.en))).toBe(true);

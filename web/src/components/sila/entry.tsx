@@ -6,7 +6,7 @@ import type { Entered } from "@/lib/sila/actions";
 import { APPROVED_BODIES } from "@/lib/sila/agency";
 import { BANK_TYPES, financedBy } from "@/lib/sila/bank";
 import { CARRIAGE_TYPES, countriesBy, COUNTRY, DOC, GCC, INCOTERMS, incotermOf, onList, originGroup, PACKAGE_KINDS, POSTS, TRANSPORT_ITEMS, VEHICLES } from "@/lib/sila/catalog";
-import { asksBank, creditCallsFor, detailedInvoice, isAsk, packingKept, statesOrigin } from "@/lib/sila/engine";
+import { asksBank, codesAt, creditCallsFor, detailedInvoice, isAsk, packingKept, statesOrigin } from "@/lib/sila/engine";
 import { currencies, lineName, lineOf, tariffReady } from "@/lib/sila/tariff";
 import { type Bi } from "@/lib/i18n";
 import { type DocType, type Line, type Mode, type Shipment, type State } from "@/lib/sila/types";
@@ -23,7 +23,7 @@ import { isFoodBy } from "@/lib/sila/law";
 // the other. Sila's reader fills the form from the document's own file when the sender asks (Autofill), and the sender
 // confirms every field.
 
-import { TRANSPORT, kindOf, bareLine, blank, r2, fileCodes, entryMissing, COMMERCIAL, PACKING, SEA, AIR, ROAD, CERTIFICATE, PAPER, COVERS_GOODS, CHARGES, type Kind } from "@/lib/sila/entry-rules";
+import { TRANSPORT, kindOf, bareLine, blank, r2, entryMissing, COMMERCIAL, PACKING, SEA, AIR, ROAD, CERTIFICATE, PAPER, COVERS_GOODS, CHARGES, type Kind } from "@/lib/sila/entry-rules";
 export { startEntry, fromPrevious, entryProblem, fileCodes, entryMissing, entryOut } from "@/lib/sila/entry-rules";
 
 /**
@@ -69,9 +69,10 @@ function Check({ k }: { k: string }) {
   return doubt.includes(k) ? <p data-doubt={k} className="mt-1 text-[12px] text-warn">{tx("Read with low confidence: check it against the document.", "قُرئ بثقة منخفضة: راجعوه مقابل المستند.")}</p> : null;
 }
 
-export function EntryFields({ type, value, onChange, s, st, doubt = [], filled = [], law = [], by }: { type: DocType; value: Entered; onChange: (e: Entered) => void; s?: Shipment; st: Pick<State, "orgs" | "docs">; doubt?: string[]; filled?: string[]; law?: LawField[]; by?: string }) {
-  return <Doubt.Provider value={doubt}><Filled.Provider value={filled}><Law.Provider value={law}><Missing.Provider value={[...entryMissing(type, value, fileCodes(s), s?.payment), ...lawMissing(value, law)]}>
-    <Fields type={type} value={value} onChange={onChange} s={s} st={st} doubt={doubt} filled={filled} by={by} />
+export function EntryFields({ type, value, onChange, s, st, doubt = [], filled = [], law = [], by, part }: { type: DocType; value: Entered; onChange: (e: Entered) => void; s?: Shipment; st: Pick<State, "orgs" | "docs">; doubt?: string[]; filled?: string[]; law?: LawField[]; by?: string;
+  /** a further invoice's document: its lines take the file's codes after the earlier invoices' (engine.ts codesAt) */ part?: number }) {
+  return <Doubt.Provider value={doubt}><Filled.Provider value={filled}><Law.Provider value={law}><Missing.Provider value={[...entryMissing(type, value, codesAt(st, s, type, part), s?.payment), ...lawMissing(value, law)]}>
+    <Fields type={type} value={value} onChange={onChange} s={s} st={st} doubt={doubt} filled={filled} by={by} part={part} />
   </Missing.Provider></Law.Provider></Filled.Provider></Doubt.Provider>;
 }
 
@@ -100,7 +101,7 @@ export function changedFields(a: Entered, b: Entered): string[] {
   return out;
 }
 
-function Fields({ type, value, onChange, s, st, doubt, filled, by }: { type: DocType; value: Entered; onChange: (e: Entered) => void; s?: Shipment; st: Pick<State, "orgs" | "docs">; doubt: string[]; filled: string[]; by?: string }) {
+function Fields({ type, value, onChange, s, st, doubt, filled, by, part }: { type: DocType; value: Entered; onChange: (e: Entered) => void; s?: Shipment; st: Pick<State, "orgs" | "docs">; doubt: string[]; filled: string[]; by?: string; part?: number }) {
   const tx = useTx();
   const missing = useContext(Missing), law = useContext(Law);
   const d = (k: string) => (missing.includes(k) ? required : doubt.includes(k) ? doubtful : filled.includes(k) && autofilled);
@@ -361,7 +362,7 @@ function Fields({ type, value, onChange, s, st, doubt, filled, by }: { type: Doc
         </div>
       )}
       {k && <LinesEditor kind={k} type={type} lines={value.lines ?? []} onChange={(lines) => set({ lines })} origin={s?.origin.country ?? "CN"} currency={value.currency ?? s?.currency ?? "USD"}
-        codes={fileCodes(s)} foodGoods={!!s?.lines.some((l) => isFoodBy(lineOf(l.hs)?.agencies ?? []))} />}
+        codes={codesAt(st, s, type, part)} foodGoods={!!s?.lines.some((l) => isFoodBy(lineOf(l.hs)?.agencies ?? []))} />}
       {/* the marks printed on the packages: with each line's packages and weights, the invoice stands for the packing list
           (Customs Instruction 43/2024), and they are the declaration's "marks and numbers" */}
       {type === "INV" && <div className="mt-3">{text("marks", tx("Shipping marks, as printed on the packages", "علامات الشحن كما هي مطبوعة على الطرود"), { ltr: true, placeholder: "AL-SANABEL / KUWAIT / 1-900" })}</div>}

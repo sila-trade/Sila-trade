@@ -16,11 +16,11 @@ import { onDay, partyOk, readContainers, SailingFields, type SailingValue } from
 import { OriginalsCount, originalsRoute } from "./bill";
 import { LIVE } from "@/lib/mode";
 import { uploadChosen, uploadTrouble } from "@/lib/live/state";
-import { creditDoc, docOf, isOpen, partiesOf, ruleNote } from "@/lib/sila/engine";
+import { codesAt, creditDoc, docOf, isOpen, partiesOf, ruleNote } from "@/lib/sila/engine";
 import type { Entered } from "@/lib/sila/actions";
 import type { DocFile } from "@/lib/sila/types";
 import { AutofillForm, autofillWidth, useAutofill } from "./autofill";
-import { entryProblem, entryOut, fileCodes, fromPrevious, lawMissing, startEntry } from "./entry";
+import { entryProblem, entryOut, fromPrevious, lawMissing, startEntry } from "./entry";
 import { lawRequires } from "@/lib/sila/agency";
 import { sharedWith } from "./release";
 import { owns } from "@/lib/i18n";
@@ -99,7 +99,7 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
   // why it can't be signed yet, in a word: the document's fields, then the sailing
   // what the law asks this document to state on this file: the form stars it, and won't sign while it's empty
   const law = LIVE && entered ? lawRequires(me.st, s, it.type, entered) : [];
-  const entryWrong = (LIVE ? (entered ? entryProblem(it.type, entered, tx, fileCodes(s), me.org.id === s.exporter, s.payment) ?? (lawMissing(entered, law).length ? tx("Fill the fields marked red.", "املؤوا الحقول المعلّمة بالأحمر.") : null) : tx("Choose the file first.", "اختاروا الملف أولاً.")) : null)
+  const entryWrong = (LIVE ? (entered ? entryProblem(it.type, entered, tx, codesAt(me.st, s, it.type, it.part), me.org.id === s.exporter, s.payment) ?? (lawMissing(entered, law).length ? tx("Fill the fields marked red.", "املؤوا الحقول المعلّمة بالأحمر.") : null) : tx("Choose the file first.", "اختاروا الملف أولاً.")) : null)
     ?? (sailOk ? null : !sail.etd ? (s.mode === "sea" ? tx("Give the sailing date.", "أدخلوا تاريخ الإبحار.") : s.mode === "air" ? tx("Give the flight date.", "أدخلوا تاريخ الرحلة.") : tx("Give the departure date.", "أدخلوا تاريخ المغادرة."))
       : !sail.eta ? tx("Give the expected arrival, from the carrier's schedule.", "أدخلوا موعد الوصول المتوقع من جدول الناقل.")
       : sail.eta < sail.etd ? tx("The arrival can't be before the departure.", "لا يمكن أن يسبق الوصولُ المغادرة.") : tx("Name the agent at the arrival port, with an e-mail.", "سمّوا الوكيل في ميناء الوصول مع بريده الإلكتروني."));
@@ -179,7 +179,7 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
               {LIVE && entered ? <>
                 <div className="mb-3 flex items-center justify-between gap-3 text-[12.5px] text-muted"><span className="min-w-0 truncate">{file?.name}</span>
                   <button onClick={restart} className={cx(btn.ghost, "shrink-0 px-2 py-1 text-[12.5px]")}><FileUp className="size-4" />{tx("Choose another file", "اختاروا ملفاً آخر")}</button></div>
-                <AutofillForm a={auto} type={it.type} value={entered} onChange={onEntered} s={s} st={me.st} law={law} by={me.org.id} parties={partiesOf(s).map((id) => ({ id, name: me.st.orgs[id]?.name.en ?? "" }))} />
+                <AutofillForm a={auto} type={it.type} value={entered} onChange={onEntered} s={s} st={me.st} law={law} by={me.org.id} part={it.part} parties={partiesOf(s).map((id) => ({ id, name: me.st.orgs[id]?.name.en ?? "" }))} />
               </> : <>
               <div className="mb-2 text-[13px] font-semibold">{tx("What Sila read: check it before you sign", "ما قرأته صلة: راجعوه قبل التوقيع")}</div>
               <dl className="divide-y divide-line rounded-xl border border-line bg-surface-solid/80 text-[12.5px]">

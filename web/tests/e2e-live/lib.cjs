@@ -96,9 +96,9 @@ async function enrolImpl(p, pw) {
 
 /** The goods of a new shipment, picked as a user does: each line found in Kuwait's tariff by its code, then added. */
 const dotted = (hs) => hs.replace(/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})$/, "$1.$2.$3.$4.$5");
-async function pickGoodsImpl(p, codes) {
+async function pickGoodsImpl(p, codes, id = "goods-search") {
   for (const c of codes) {
-    await p.fill("#goods-search", c);
+    await p.fill(`#${id}`, c);
     const row = p.locator("ul[aria-label] button").filter({ hasText: dotted(c) }).first();
     await row.waitFor({ timeout: 20000 });
     await row.click(); await p.waitForTimeout(150);

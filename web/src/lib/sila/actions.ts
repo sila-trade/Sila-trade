@@ -4,7 +4,7 @@ import { type Bi, lowerFirst, arDaysOf, arDocs, arDocsOf, arFem, arLateDocs, arF
 import { originGroup } from "./catalog";
 import { againName, AGENT_NAME, agentRole, BILL_KINDS, CARRIAGE_TYPES, WAYBILLS, COUNTRY, DOC, DOC_GROUPS, billOn, docOn, FROM_ABROAD, hasAgent, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, readField, RULES, sellerCarries, TRANSPORT_ITEMS, paymentOf } from "./catalog";
 import { INCOTERM_RULES } from "./incoterms";
-import { isAsk, isDone, isReleased, joinBi, packingKept, packingListOwed, repack, reorigin, ruleApplies, wanted, ruleDueAt, hasArrived, invoiceCurrency, originalsHow, inParts, partDocs, shippedInvoice, barredOrigin, addDays, canonRule, paperOf, addEvent, ruleNote, orderOf, kybNeed, containerList, creditDoc, isClosed, isDeclared, blComplete, blDraft, buildChecklist, exemptible, goodToAdd, itemFor, DAY, docOf, dueAt, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, fileParties, namedParties, readDocument, goodsCallFor, recheck, repay, rerule, reterms, retariff, recarry, nameItems, handable, suppliersOf, land, shipped, rulesAt, stage, standInLines, uid, creditBank, orderBill, postNotice } from "./engine";
+import { codesAt, isAsk, isDone, isReleased, joinBi, packingKept, packingListOwed, repack, reorigin, ruleApplies, wanted, ruleDueAt, hasArrived, invoiceCurrency, originalsHow, inParts, partDocs, shippedInvoice, barredOrigin, addDays, canonRule, paperOf, addEvent, ruleNote, orderOf, kybNeed, containerList, creditDoc, isClosed, isDeclared, blComplete, blDraft, buildChecklist, exemptible, goodToAdd, itemFor, DAY, docOf, dueAt, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, fileParties, namedParties, readDocument, goodsCallFor, recheck, repay, rerule, reterms, retariff, recarry, nameItems, handable, suppliersOf, land, shipped, rulesAt, stage, standInLines, uid, creditBank, orderBill, postNotice } from "./engine";
 import { barredBy, goodsName, type KwLine, linesUnder, tariffLines, tariffReady } from "./tariff";
 import { filesUnder } from "./regulation/impact";
 import { type CircularReading, proposes, readCircular } from "./regulation/circular";
@@ -2392,10 +2392,13 @@ function underFileCodes(file: Line[], lines: Line[]): Line[] {
  */
 function keepFileCodes(st: State, s: Shipment, doc: ReturnType<typeof readDocument>, entered?: Entered, part = 1) {
   if (!entered?.lines?.length || !doc.lines) return;
-  if (part > 1 && doc.type !== "INV" && !s.checklist.some((i) => i.type === "INV" && i.part === part && !i.question && !!i.doc)) return;
-  const at = part > 1 ? partStart(st, s, part) : 0;
+  const codes = codesAt(st, s, doc.type, part);
+  if (part > 1 && !codes.length && doc.type !== "INV") return;
+  // (a line with no goods line of the file at its place, coded under the heading of one the file has: that line's code,
+  // where the file codes the heading one way only: a further invoice of the same goods)
+  const under = (hs: string) => { const f = [...new Set(s.lines.map((x) => x.hs).filter((x) => /^\d{12}$/.test(x) && x.slice(0, 6) === hs.slice(0, 6)))]; return f.length === 1 ? f[0] : undefined; };
   doc.lines = doc.lines.map((l, i) => {
-    const f = s.lines[at + i]?.hs;
+    const f = codes[i] || (/^\d{6,11}$/.test(l.hs) ? under(l.hs) : undefined);
     return f && (!l.hs || l.hs.slice(0, 6) === f.slice(0, 6)) ? { ...l, hs: f } : l;
   });
 }
@@ -2465,14 +2468,6 @@ function goodsByInvoice(st: State, s: Shipment, est: Line[]): Line[] | undefined
     return d ? (d.lines ?? []).map((l) => (many && d.currency ? { ...l, currency: d.currency.trim().toUpperCase() } : l)) : est.filter((l) => (l.part ?? 1) === (i.part ?? 1));
   });
 }
-/** Where an invoice's goods start among the file's lines: after each earlier invoice's (the goods the importer gave when
- *  opening the file standing for the first supplier's, while its invoice isn't in). */
-function partStart(st: State, s: Shipment, part: number): number {
-  const est = (s.opened ?? s.lines).filter((l) => l.estimate);
-  return s.checklist.filter((i) => i.type === "INV" && !i.question && (i.part ?? 1) < part)
-    .reduce((n, i) => n + (i.doc ? st.docs[i.doc]?.lines?.length ?? 0 : est.filter((l) => (l.part ?? 1) === (i.part ?? 1)).length), 0);
-}
-
 /**
  * What the law requires a document to state on these goods (agency.ts lawRequires): the sender's form marks the same
  * fields and won't sign without them, and a document sent any other way (the API) is held to them too.

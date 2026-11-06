@@ -200,7 +200,32 @@ let t;
   st = await until(col, (x) => !!x.shipments.find((s) => s.id === fileId)?.guarantee?.back);
   ok(!!st.shipments.find((x) => x.id === fileId)?.guarantee?.back, "the importer records the original handed in: the agent returns the guarantee to the bank");
   await col.goto("about:blank"); await col.goto(`${B}/trade/shipment/?id=${fileId}`); await col.waitForTimeout(1800);
-  ok(/An original bill of lading was handed to .* on .*, and .*shipping guarantee BB-SG-26-0417 goes back to the bank/.test(await main(col)), "the file's arrival step says an original was handed in and the guarantee goes back");
+  // ---- the agent gave the guarantee back: the importer returns it to Burgan Bank, which cancels it from its link (the
+  // owner, 6 November: the guarantee keeps the file on their desks until then)
+  { const step = await col.getByLabel("Next step").innerText().catch(() => "");
+    ok(/Return shipping guarantee BB-SG-26-0417 to Burgan Bank/.test(step) && /You handed an original bill of lading to .* on .*, and it gave shipping guarantee BB-SG-26-0417 back to you/.test(step),
+      `the importer's step: return the guarantee it has back to the bank (${step.split("\n").slice(0, 3).join(" / ")})`); }
+  await col.getByLabel("Next step").getByRole("button", { name: /^Record it returned$/ }).click(); await col.waitForTimeout(400);
+  await col.getByRole("dialog").getByRole("button", { name: /^Record it$/ }).click();
+  st = await until(col, (x) => !!x.shipments.find((s) => s.id === fileId)?.guarantee?.returned);
+  ok(!!st.shipments.find((x) => x.id === fileId)?.guarantee?.returned, "the importer records the guarantee returned to the bank");
+  // (the collection's proceeds go to the seller first, under the bank's reference: then it cancels its guarantee)
+  await openBankFile();
+  await bk.locator("input[id^=ref-]").first().fill("BB-T-0417");
+  await bk.getByRole("button", { name: /^Review and sign$/ }).first().click();
+  await signHere(bk, "Mona Al-Fadhli");
+  st = await until(bk, (x) => x.bankSets?.some((y) => y.shipment === fileId && y.acts?.some((a) => a.kind === "remitted")));
+  ok(st?.bankSets?.some((y) => y.shipment === fileId && y.acts?.some((a) => a.kind === "remitted")), "the bank remits the proceeds to the seller");
+  await openBankFile();
+  { const step = await bk.getByLabel("Next step").innerText().catch(() => "");
+    ok(/Record shipping guarantee BB-SG-26-0417 cancelled/.test(step), `the bank's step, on its link: record the guarantee cancelled (${step.split("\n").slice(0, 3).join(" / ")})`); }
+  await bk.screenshot({ path: `${t.OUT}/plant-4-bank-cancels.png`, fullPage: true });
+  await bk.getByLabel("Next step").getByRole("button", { name: /^Record it cancelled$/ }).click(); await bk.waitForTimeout(400);
+  await bk.getByRole("dialog").getByRole("button", { name: /^Record it$/ }).click();
+  st = await until(bk, (x) => !!x.shipments.find((s) => s.id === fileId)?.guarantee?.cancelled);
+  ok(!!st.shipments.find((x) => x.id === fileId)?.guarantee?.cancelled, "the bank records the guarantee cancelled: its liability under it ends");
+  await col.goto("about:blank"); await col.goto(`${B}/trade/shipment/?id=${fileId}`); await col.waitForTimeout(1800);
+  ok(/Burgan Bank cancelled shipping guarantee BB-SG-26-0417 on /.test(await main(col)), "the importer's file says the bank cancelled the guarantee");
 
   await t.finish();
 })().catch(async (e) => { if (t) { console.log(t.out.join("\n")); } console.log("ERROR " + e.message); process.exit(1); });

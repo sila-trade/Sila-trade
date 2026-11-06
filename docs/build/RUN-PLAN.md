@@ -158,6 +158,20 @@ invoice's number, read together as the certificates of origin are.
 
 All nine consolidation items are built and on the work branch: one release to Test waits on the owner's word.
 
+Audit of what was untested (the owner, 6 Nov: "review what was actually untested ... shit we fixed and pushed has to be
+also checked"). CI's release run 260 (8b7dd644) failed and nothing was deployed: one real defect (D243, a further
+invoice's codes) and three checks behind changes made on purpose (dates after approval, D241; the payment card's words;
+the guarantee's words once handed in), all fixed and re-run on this machine with CI's own Postgres and Keycloak. Each run
+fix was then undone on its own and the core tests run: every fix whose rule is in the core fails a test when undone,
+except D201, D203 and D236's ready-to-prepare case, which now have one (proven the same way). The consolidation's new
+windows are now driven in a browser too: two suppliers at opening and another bank (consolidation.cjs), the guarantee
+returned and cancelled (plant.cjs), the payment card (advance-paper.cjs). What only a screen shows, checked by hand on Test
+after the release, in English and Arabic: the broker's declaration sheet of a shipment it hasn't answered (D205); the
+page after declining from an account or link (D206, D233, D234); a samples file's proforma in its key facts (D214); the
+opening form's list in bulk and its transport document (D215, D219); no idle verification card (D222); the broker's "End
+the appointment" (D223); the requests page after a decline (D226); the line picker on "Choose" (D232); a colleague who
+left in the messages (D235); the insurance line after the declaration (D202).
+
 ## What is open, in order (the owner, 5 Nov: "add what's open to your plan and start working")
 
 1. **S pass:** the cards batch S moved into the rules core (D199–D200: the checklist, the file's parties, a party's
@@ -429,6 +443,7 @@ Numbered on from D66. Each: the run, what happened, the rule, the fix, its state
 | D240 | R19, reading the suppliers' invoices | Bank details wrapped in their box were cut: account "6222 0210 0019" for "6222 0210 0019 4471 9" and "6214 8620 0177" for "… 3302 4", bank "Guangzhou Merchants" for "Guangzhou Merchants Bank"; both suppliers signed them as read | An account's wrapped last group is joined even when it is one figure, and a bank's name wrapped before "Bank" is joined; a joined account is read as less sure, so its sender confirms it | done on the work branch |
 | D241 | R14, the truck arriving before the day on the file | Once the declaration was filed, nobody could move the file's dates: the change of dates was gone for the broker and the importer, and the server refused it as "closed", though its own rule kept them movable until release. A declaration filed before arrival left the arrival fixed, and the goods could be marked released while the file said they arrive tomorrow | The dates move until the goods are released, filed or not (the agent's, the importer's and the broker's change of dates with them) | done on the work branch |
 | D242 | R13, the importer sending the cement's documents on | "Safety data sheet, undertaking not to dispose, environment Public Authority (EPA) approval, …": a document named after a body had its first letter lowered, as any document's is mid-sentence | A body's name before its initials keeps its capitals ("Environment Public Authority (EPA) approval", "Ministry of Health (MOH) clearance"); a document's name is lowered as before | done on the work branch |
+| D243 | CI's release run 260, the live road import (6 Nov) | The supplier's second invoice for the same goods reached the declaration with no tariff code ("(0 digits) on the invoice"), so both invoices came back for correction and the file never reached customs: since D239 the server lays the file's codes on a further invoice's lines after the first invoice's, while the invoice form still took the file's first line for that invoice's first, hid its code box, and sent the line without one | One rule for both (engine.ts codesAt): the form asks a code where the file has no line at that place, and a heading the file codes one way takes Kuwait's twelve digits (several-invoices.test.ts) | fixed, on wip |
 
 ## Questions for the owner, answered from practice (3 Nov, night)
 

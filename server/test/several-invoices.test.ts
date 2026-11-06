@@ -1,6 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
-import { docOf, goodsLines, nameItems, partDocs, runChecks } from "@core/engine";
+import { codesAt, docOf, goodsLines, nameItems, partDocs, runChecks } from "@core/engine";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
@@ -89,6 +89,26 @@ describe("a transport document covering several invoices", () => {
     // the file's goods are both invoices' lines; its reference stays the first invoice's
     expect(goodsLines(st, file(id)).map((l) => l.qty)).toEqual([400, 100]);
     expect(file(id).refs.invoice).toBe("NB-INV-1");
+  });
+
+  // (CI's release run 260, the road file: the supplier's second invoice for the same goods came in with no code, the
+  // form taking the file's first line for its own and the server none)
+  it("a further invoice's lines take the file's codes after the first's: where the file has none there, its sender gives them", () => {
+    // (as the server runs: an invoice's lines become the file's)
+    setEnv({ fabricate: false });
+    const id = open();
+    COMMANDS.addInvoice(st, seller, id);
+    // the file's one line is the first invoice's: the second's form asks each line's code, its packing list's none yet
+    expect(codesAt(st, file(id), "INV")).toEqual(["841451100001"]);
+    expect(codesAt(st, file(id), "INV", 2)).toEqual([]);
+    expect(codesAt(st, file(id), "PL", 2)).toEqual([]);
+    send(id, keyOf(id, "INV"), { number: "NB-INV-1", currency: "USD", incoterm: "CIF Shuwaikh", total: 4000, lines: [{ ...line(400, 10), desc: { en: "Table fans", ar: "مراوح طاولة" }, hs: "" }] });
+    // the supplier gives the heading its paper prints: the file codes it one way, so the line takes Kuwait's twelve digits
+    send(id, keyOf(id, "INV", 2), { number: "NB-INV-2", currency: "USD", incoterm: "CIF Shuwaikh", total: 1500, lines: [{ ...line(100, 15), desc: { en: "Table fans", ar: "مراوح طاولة" }, hs: "841451" }] });
+    expect(partDocs(st, file(id), "INV").map((d) => d.lines?.map((l) => l.hs))).toEqual([["841451100001"], ["841451100001"]]);
+    expect(check(id, "hs").state).toBe("pass");
+    // once in, the second invoice's packing list takes its lines' codes
+    expect(codesAt(st, file(id), "PL", 2)).toEqual(["841451100001"]);
   });
 
   it("names the invoice that doesn't add up", () => {
