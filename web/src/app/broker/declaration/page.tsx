@@ -11,7 +11,7 @@ import { ArrowLeft, Check, CircleCheck, CircleX, Copy, FileCheck2, FileDown, Fil
 import { btn, Card, CardHeader, cx, Empty, field, More } from "@/components/ui";
 import { HasOwnBack } from "@/components/shell";
 import { OrgLine, RouteLine, useSay, useTx } from "@/components/sila/bits";
-import { approveTitle } from "@/lib/sila/broker-words";
+import { approveTitle, releaseByImporterWords } from "@/lib/sila/broker-words";
 import { declarationCard } from "@/lib/sila/declaration-card";
 import { StepList } from "@/components/sila/steps";
 import { AfterFiling } from "@/components/sila/after-filing";
@@ -182,9 +182,11 @@ function Inner() {
     {
       // the file stays open until the importer marks its goods released (the owner, 6 November)
       now: tx("Released by customs", "إفراج الجمارك"), done: tx("Released by customs", "أفرجت الجمارك عن البضاعة"),
-      hint: tx("Once customs releases the goods, the importer marks it.", "حين تفرج الجمارك عن البضاعة يسجّل المستورد ذلك."),
+      hint: L(releaseByImporterWords()),
       meta: d.release && <>{L(st.orgs[d.release.org]?.short ?? { en: "", ar: "" })} · {when(d.release.on)}</>,
-      body: canRecordRelease(st, me.actor, s) ? <button onClick={() => recordRelease(me.actor, s.id)} className={cx(btn.primary, "w-full")}><Check className="size-4" />{tx("Mark as released", "سجّلوا الإفراج")}</button> : undefined,
+      // (the broker's, while it waits: who marks it, as the step's hint says before it is the step in hand)
+      body: canRecordRelease(st, me.actor, s) ? <button onClick={() => recordRelease(me.actor, s.id)} className={cx(btn.primary, "w-full")}><Check className="size-4" />{tx("Mark as released", "سجّلوا الإفراج")}</button>
+        : !d.release ? <p className="text-muted">{L(releaseByImporterWords())}</p> : undefined,
     },
   ];
 

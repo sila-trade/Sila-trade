@@ -215,7 +215,7 @@ stage("breakers", async (k) => {
   const { est } = await F.declare(clerk, brk, id);
   ok(!!est, `Sila estimates the duty from the tariff and the Central Bank's euro rate (${est})`);
   await go(fan, `/trade/shipment/?id=${id}`, 1800);
-  ok(/Declared|Declaration approved/.test(await main(fan)) && /Nothing more is needed from you on Sila/.test(await main(fan)) && !(await fan.getByRole("button", { name: /^Mark as paid/ }).count()), `${id} is declared: the duty is paid in KGAC's eServices, nothing more is asked on Sila`);
+  ok(/Mark the goods released once customs releases them/.test(await main(fan)) && !(await fan.getByRole("button", { name: /^Mark as paid/ }).count()), `${id} is declared: the duty is paid in KGAC's eServices, and the importer's one step left is marking the goods released`);
   await go(fan, `/trade/shipment/?id=${id}`, 2000);
   await shot(fan, "breakers-done");
   // filed in the customs system with its number: Sila's part of the file ends there (docs/build/MVP-PLAN.md §1)

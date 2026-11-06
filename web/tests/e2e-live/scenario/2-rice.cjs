@@ -240,7 +240,7 @@ stage("rice", async (k) => {
     ok(!!dl, `the broker downloads the declaration data in the WCO data model (${dl?.suggestedFilename() ?? "no file"})`);
   } else ok(false, `no WCO download on the declaration sheet: ${await seen(brk, 20)}`);
   await go(col, `/trade/shipment/?id=${id}`, 1800);
-  ok(/Declared|Declaration approved/.test(await main(col)) && /Nothing more is needed from you on Sila/.test(await main(col)), `${id} is declared: nothing more is asked of the importer`);
+  ok(/Mark the goods released once customs releases them/.test(await main(col)), `${id} is declared: its one step left is the importer marking the goods released`);
   await go(col, `/trade/shipment/?id=${id}`, 2000);
   await shot(col, "rice-done");
   await go(col, `/trade/shipment/?id=${id}#history`, 2000);

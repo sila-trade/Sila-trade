@@ -33,6 +33,9 @@ export const deliveryOrderFirstWords = (s: Pick<Shipment, "mode">, arrived = fal
     : b(`The customs system files it against the delivery order, which ${a.en} issues when the goods arrive: approve it once the order is in.`, `يُقدَّم في النظام الجمركي مقابل إذن التسليم الذي يصدره ${a.ar} عند وصول البضاعة: اعتمدوه بعد وروده.`);
 };
 
+/** The release, on the broker's sheet: the importer marks it, its goods and its file to close (the owner, 6 November). */
+export const releaseByImporterWords = (): Bi => b("Once customs releases the goods, the importer marks it.", "حين تفرج الجمارك عن البضاعة يسجّل المستورد ذلك.");
+
 /** Without the licence: the sheet goes to the brokerage's licensed brokers, who are told. */
 export const onlyLicensedWords = (approver?: Bi): Bi => b(`Only a licensed broker approves and signs it${approver ? `: ${approver.en} has been told` : ""}.`, `لا يعتمده ويوقّعه إلا مخلّص مرخّص${approver ? `، وقد أُبلغ ${approver.ar}` : ""}.`);
 

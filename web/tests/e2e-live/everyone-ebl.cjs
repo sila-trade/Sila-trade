@@ -276,7 +276,7 @@ let t;
   await col.goto(`${B}/trade/shipment/?id=${fileId}`); await col.waitForTimeout(1800);
   await col.screenshot({ path: `${t.OUT}/ebl-4-done.png`, fullPage: true });
   // nothing more of the importer on Sila
-  ok(/Declared|Declaration approved/.test(await main(col)) && /Nothing more is needed from you on Sila/.test(await main(col)), "declared: nothing more asked of the importer");
+  ok(/Mark the goods released once customs releases them/.test(await main(col)), "declared: its one step left is the importer marking the goods released");
   // filed in the customs system with its number: Sila's part of the file ends there (docs/build/MVP-PLAN.md §1)
   await t.filed(brk, fileId, "TD-26-0731", imp);
 
