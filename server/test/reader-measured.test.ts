@@ -62,7 +62,9 @@ beforeAll(async () => {
 // proforma's 26 fields its form no longer asks (codes, origin, packages, validity) aren't measured: the other fields
 // read as before (549 of 574 and 563 of 574 then). Since 4 November an Arabic invoice's Incoterm is its rule and the
 // place it prints in Arabic ("CFR الشويخ"), as the form asks, where the rule alone was stated before: read so, 67 and 79
-// (the rules of 26 October read 64 and 71 of them, and 3 and 2 rules without their place as sure)
+// (the rules of 26 October read 64 and 71 of them, and 3 and 2 rules without their place as sure). Since 7 November the
+// Horizon Gulf invoices' seller is its whole name, "Horizon Gulf General Trading L.L.C." (its column breaks it before
+// "Trading L.L.C."): the digital originals' readings these truths came from had dropped the second line
 const FLOOR: Record<string, { right: number; of: number; sure: number }> = {
   "en scan": { right: 526, of: 548, sure: 0 }, "en photo": { right: 537, of: 548, sure: 1 },
   "ar scan": { right: 67, of: 96, sure: 0 }, "ar photo": { right: 79, of: 96, sure: 0 },

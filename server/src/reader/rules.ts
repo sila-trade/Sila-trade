@@ -22,7 +22,7 @@ export const RULES_VERSION = "r33";
 type Cell = { s: string; x0: number; x1: number; c: number };
 type Row = { page: number; y: number; h: number; cells: Cell[]; text: string };
 /** a value found with its label; `rest`: the cells after it on the same line (a total row's other amounts) */
-type Found = { s: string; conf: number; label?: string; rest?: string[] };
+type Found = { s: string; conf: number; label?: string; rest?: string[]; inRun?: true };
 
 /** A line's cells: its words, split where they stand apart as a table's cells do. */
 function cellsOf(l: TextLine): Cell[] {
@@ -63,11 +63,12 @@ function byLabel(c: Cell): Cell[] {
   }).filter((x) => x.s);
 }
 
-// (a form's box keeps its label without the box's number: "5. Country of origin", "8. HS code"; on a scan, a speck or a
+// (a form's box keeps its label without the box's number: "5. Country of origin", "8. HS code", and a SWIFT message's
+// field without its tag: "Reference (20)", "Value date (32A)"; on a scan, a speck or a
 // space read as a mark between two words is a space, "Delivery.order no.", "Packing-list no.", "Shipping'marks", and a
 // speck after a word nothing, "Packing. list no.", "Date of issue."; "d'origine", "shipper's", "No. of" and "n.w." keep theirs)
 const key = (s: string) => s.toLowerCase().replace(/(?<=\p{L}{2})['’`.:;,](?=\p{L}{2})|(?<=\p{L}{3})-(?=\p{L}{3})/gu, " ").replace(/(?<=\p{L}{3})\.(?=\s+\p{L})/gu, "")
-  .replace(/^\d{1,2}[.)]\s+(?=\p{L})/u, "").replace(/(?<=\p{L}{3}|\))\.\s*$/u, "").replace(/[:：]\s*$/, "").replace(/\s+/g, " ").replace(/\s*(n[°º]|#)$/, " no").replace(/^(n[°º]|#)\s*/, "no ").trim();
+  .replace(/^\d{1,2}[.)]\s+(?=\p{L})/u, "").replace(/(?<=\p{L}{3}|\))\.\s*$/u, "").replace(/[:：]\s*$/, "").replace(/(?<=\p{L})\s*\(\d{2}[a-z]?\)$/u, "").replace(/\s+/g, " ").replace(/\s*(n[°º]|#)$/, " no").replace(/^(n[°º]|#)\s*/, "no ").trim();
 /** a label as a pattern names it: as printed, else without its accents (a scan's speck over a letter, "Port of dischárge") */
 const plain = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").normalize("NFC");
 const fitsOne = (re: RegExp, s: string) => { const k = key(s); return re.test(k) || (plain(k) !== k && re.test(plain(k))); };
@@ -211,10 +212,10 @@ function* everyLabeled(rows: Row[], re: RegExp, more = false, ok: (s: string) =>
         // "Buyer / consignee": two labels joined, not a label and its value; the value is under them
         if (/^[/&]/.test(val)) { if (below && ok(below.s)) yield { s: below.s, conf: Math.min(0.85, below.c), label: cell.s }; break; }
         // a reference broken at its hyphen runs on under it ("Documentary credit STB-" over "ILC-26-007402")
-        if (/-$/.test(val) && below && ok(val + below.s)) { yield { s: val + below.s, conf: Math.min(0.85, cell.c, below.c), label: lab }; break; }
-        if (ok(val)) yield { s: val, conf: Math.min(0.85, cell.c), label: lab };
+        if (/-$/.test(val) && below && ok(val + below.s)) { yield { s: val + below.s, conf: Math.min(0.85, cell.c, below.c), label: lab, inRun: true }; break; }
+        if (ok(val)) yield { s: val, conf: Math.min(0.85, cell.c), label: lab, inRun: true };
         // the value under it, too ("Vessel voy no. 52W" over the vessel's name)
-        if (below && ok(below.s)) yield { s: below.s, conf: Math.min(0.85, below.c), label: lab };
+        if (below && ok(below.s)) yield { s: below.s, conf: Math.min(0.85, below.c), label: lab, inRun: true };
         break;
       }
       continue;
@@ -271,6 +272,10 @@ function formRunOn(rows: Row[], s: string): string {
 /** the words that name a government office or a chamber, the issuer of a licence or a certificate */
 /** a document's title, not a name: "Marine Cargo Insurance Certificate", "Certificate of Insurance", "Open Cover Policy" */
 const titleCell = (s: string) => /^([\p{L}-]+\s+){0,5}(certificate|policy|cover note)$/iu.test(s.trim()) || /^(certificate|policy) of\b/i.test(s.trim());
+/** A line of an address: a street, a building or a box (ADDRESS), or a number among its words. */
+const addressLine = (s: string) => ADDRESS.test(s) || /\bp\.?\s?o\.?\s*box\b/i.test(s) || /\p{L}.*\b\d+\b/u.test(s);
+/** A carrier's or forwarder's name, as its letterhead prints it. */
+const CARRIER = /\b(lines?|shipping|maritime|marine|container|navigation|logistics|freight|forwarding|express|airways|airlines?|air cargo|cargo|transport|carriers?)\b/i;
 const AUTHORITY = /\b(ministry|authority|administration|chamber|council|directorate|department|customs|municipality|agency|bureau|commission|central bank|ihk|handelskammer|kammer|chambre|c[aá]mara|camera|odas[ıi]|cci)\b/i;
 /** a certificate's certification box, by its heading ("13. Certification", "Certification by the issuing authority") */
 const CERTIFIED = /^(certification|certification by the issuing authority|certificate of the issuing authority|certified by|visa of the issuing authority|attestation)( \(.*\))?$/;
@@ -892,7 +897,9 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
   // "# BLR-0982590", "No. 30136": the reference without the sign printed before it
   // "No. 123", "Nr: 5", "#123" lose their sign; a number that only starts with those letters ("NRT-CMR-26-55120") keeps them
   if (no) put("number", no.s.split(/\s{2,}|\t/)[0].replace(/^(?:#|n[°º]|(?:no|nr)\.|(?:no|nr)(?=[\s:]))\s*[:.]?\s*/i, "").trim(), no.conf);
-  const date = labeled(rows, LABEL.date!, false, (x) => !!dateIn(x));
+  // a bank's copy of a transfer (an MT103) is dated by its value date, the day the money moved
+  const transfer = extra.includes("payAccount");
+  const date = (transfer ? labeled(rows, /^(value date|date of value)$/, false, (x) => !!dateIn(x)) : undefined) ?? labeled(rows, LABEL.date!, false, (x) => !!dateIn(x));
   const d = date && dateIn(date.s);
   if (d) put("date", d.s, Math.min(d.conf, date!.conf));
   else {
@@ -959,8 +966,11 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
   // (each as it runs on in its box: a bank's name and branch, or an IBAN printed in groups, often take two lines)
   if (asked("payBank")) {
     // (nor a way of paying a payment term wrapped onto its own line, "by" over "bank transfer": "transfer" is no bank)
-    let f = labeled(rows, LABEL.payBank!, true, (x) => /[a-z\u0600-\u06ff]{3}/i.test(x) && !/^[A-Z]{4}[A-Z]{2}[A-Z0-9]{2}([A-Z0-9]{3})?$/.test(x.trim())
-      && !/^(transfers?|wire|wire transfer|t\/t|tt|draft|charges|guarantee|account|payment)\b/i.test(x.trim()));
+    const banks = [...everyLabeled(rows, LABEL.payBank!, true, (x) => /[a-z\u0600-\u06ff]{3}/i.test(x) && !/^[A-Z]{4}[A-Z]{2}[A-Z0-9]{2}([A-Z0-9]{3})?$/.test(x.trim())
+      && !/^(transfers?|wire|wire transfer|t\/t|tt|draft|charges|guarantee|account|payment)\b/i.test(x.trim()))];
+    // a heading of its own ("Bank details") before the word "bank" inside a line of words: "bank transfer before" over
+    // "shipment" is a payment term wrapped, and "shipment" no bank
+    let f = banks.find((x) => !x.inRun) ?? banks[0];
     // a name its box wrapped before its last word ("Guangzhou Merchants" over "Bank"): alone, "Bank" reads as a label
     if (f) {
       const at = f.s.trim(), end = (x: Cell) => x.s.trim().length > 3 && at.endsWith(x.s.trim());
@@ -1079,14 +1089,20 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     else if (ci) put("issuedIn", ci, Math.min(0.9, sureOf(rows, inline![0])));
     else { const head = rows.slice(0, 4).map((x) => x.text).join(" "), at = countryIn(head); if (at) put("issuedIn", at, 0.75); }
   }
-  // an invoice's or a packing list's issuer is its seller, named at the head of the seller's block
-  if (asked("issuingBody") && !r.issuingBody && (kind === "invoice" || kind === "packing")) { const f = blockName(rows, SELLER); if (f) put("issuingBody", f.s, f.conf); }
+  // an invoice's or a packing list's issuer is its seller, named at the head of the seller's block (with its legal form
+  // where the column broke the name before it: "Shenzhen Brightcool Appliances" over "Co., Ltd.")
+  if (asked("issuingBody") && !r.issuingBody && (kind === "invoice" || kind === "packing")) { const f = blockName(rows, SELLER); if (f) put("issuingBody", formRunOn(rows, f.s), f.conf); }
   // who issued it, when no label says: the name at the head of the first page, for the sender to check
   if (asked("issuingBody") && !r.issuingBody && kind === "transport") {
     const by = rows.flatMap((x) => x.cells).map((c) => ({ c, m: /^(?:for|signed for|on behalf of)\s+(?:and on behalf of\s+)?(.+?)(?:,?\s+as(?:\s+.*)?)?$/i.exec(c.s) }))// ("For the carrier, as agent" names a role, not the company: the letterhead says who; the capacity after "as", the
       // carrier's, the agent's, a multimodal transport operator's, wrapped or not, is no part of the name)
       .find((x) => x.m && /\p{L}{3}/u.test(x.m[1]) && !/^(the\s+)?(carrier|master|shipper|agents?|consignor|delivery|release|cargo|goods)\b/i.test(x.m[1].trim()));
     if (by) put("issuingBody", by.m![1].trim(), Math.min(0.8, by.c.c));
+    // or the carrier whose letterhead it is: its first line, where it names a line, an airline or a forwarder, never the
+    // address printed under it ("Shuwaikh Port, Administration Building 2" was read for "Arabian Sea Container Line",
+    // 7 November)
+    const head = !by ? rows.slice(0, 2).flatMap((x) => x.cells).find((c) => CARRIER.test(c.s) && !addressLine(c.s) && !/[:：]/.test(c.s) && !known(c.s)) : undefined;
+    if (head) put("issuingBody", head.s.replace(/^\p{Lu}{1,4}\s+(?=\p{Lu}\p{Ll})/u, "").trim(), Math.min(0.85, head.c));
   }
   // a credit's issuer is the bank whose letterhead it is: never its applicant's or beneficiary's name
   if (asked("issuingBody") && !r.issuingBody && kind === "credit") {
@@ -1104,7 +1120,8 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     };
     // (a letterhead's first lines are a name whatever their case: "RO veterinary authority")
     const short = (s: string) => s.trim().split(/\s+/).length <= 6 && !/^(issued|certified|under|in accordance|pursuant)\b/i.test(s);
-    const issuer = (c: { s: string }, i = 9) => AUTHORITY.test(c.s) && (nameLike(c.s) || (i < 2 && short(c.s))) && !/[:：]/.test(c.s) && !known(c.s);
+    // (never an address: "Administration Building 2" names a building, not the body)
+    const issuer = (c: { s: string }, i = 9) => AUTHORITY.test(c.s) && !addressLine(c.s) && (nameLike(c.s) || (i < 2 && short(c.s))) && !/[:：]/.test(c.s) && !known(c.s);
     const top = rows.slice(0, 6);
     const at = top.findIndex((x, i) => x.cells.some((c) => issuer(c, i)));
     // a department printed under the letterhead's name ("Mutual Marine Assurance" over "Marine Cargo Department") is
@@ -1172,7 +1189,8 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
 
   // amounts: the credit's or the charges' amount, the premium
   if (asked("total") && kind !== "invoice") {
-    const f = labeled(rows, LABEL.total!), n = f && amountIn(f.s);
+    // (a transfer's amount is its "Amount", the field 32A of its message: "USD 9,000.00")
+    const f = labeled(rows, LABEL.total!) ?? (transfer ? labeled(rows, /^(amount|transfer amount|amount transferred|instructed amount|amount sent)$/, false, (x) => amountIn(x) !== undefined) : undefined), n = f && amountIn(f.s);
     if (n !== undefined) put("total", n, f!.conf);
     const cur = f && /\b([A-Z]{3})\b/.exec(f.s)?.[1];
     if (cur && CURRENCIES.has(cur)) { delete r.currency; put("currency", cur, 1); }

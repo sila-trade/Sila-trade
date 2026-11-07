@@ -473,6 +473,22 @@ describe("a document's fields and goods, read where they are printed", () => {
     expect(r.issuingBody?.value).toBe("Foshan Global Logistics");
   });
 
+  it("a sea waybill's issuer is the line in its letterhead, never the address under it", async () => {
+    // (the line's address, "Shuwaikh Port, Administration Building 2", was read as its issuer, 7 November)
+    const bytes = await pdf([
+      { x: 90, y: 40, s: "Arabian Sea Container Line", size: 14 },
+      { x: 48, y: 58, s: "AS", size: 12 }, { x: 90, y: 58, s: "Shuwaikh Port, Administration Building 2" },
+      { x: 90, y: 70, s: "Kuwait" },
+      { x: 48, y: 100, s: "Sea waybill", size: 16 },
+      ...row(130, [[48, "Waybill no."], [250, "Shipped on board"]]),
+      ...row(144, [[48, "ASCL26NGB01259"], [250, "2026-11-07"]]),
+      ...row(300, [[48, "Documentation desk"]]),
+      ...row(312, [[48, "As agent for the carrier, Arabian Sea Container Line"]]),
+    ]);
+    const { reading: r } = await readWithRules("SWB", bytes);
+    expect(r.issuingBody?.value).toBe("Arabian Sea Container Line");
+  });
+
   it("a CMR's truck plate under \"Truck plate\"; an invoice's bank, not the \"bank transfer\" of a payment term wrapped above it (R14)", async () => {
     const cmr = await pdf([
       { x: 48, y: 50, s: "Kurdistan Road Haulage", size: 14 },
@@ -490,6 +506,26 @@ describe("a document's fields and goods, read where they are printed", () => {
       ...row(186, [[400, "SWIFT ERCBIQBA"]]),
     ]);
     expect((await readWithRules("INV", inv)).reading.payBank?.value).toBe("Erbil Commercial Bank");
+  });
+
+  it("an invoice's bank under \"Bank details\", not the word under a payment term's \"bank transfer before\"; its seller with the legal form under the name", async () => {
+    const inv = await pdf([
+      { x: 48, y: 50, s: "Proforma invoice", size: 14 },
+      ...row(100, [[48, "Proforma no."], [250, "Date"], [400, "Currency"]]),
+      ...row(114, [[48, "SBC-PI-26-1160"], [250, "2026-11-07"], [400, "USD"]]),
+      ...row(140, [[48, "Payment"], [250, "Shipped from"], [400, "Destination"]]),
+      ...row(154, [[48, "100% advance payment by"], [250, "Shenzhen (Yantian), China"], [400, "Shuwaikh Port, Kuwait"]]),
+      ...row(166, [[48, "bank transfer before"], [250, "(CNYTN)"], [400, "(KWSWK)"]]),
+      ...row(178, [[48, "shipment"]]),
+      ...row(210, [[48, "Seller / exporter"], [240, "Buyer / consignee"], [450, "Bank details"]]),
+      ...row(224, [[48, "Shenzhen Brightcool Appliances"], [240, "Salmiya Home Supplies Co. W.L.L."], [450, "Bank of Shenzhen Commerce,"]]),
+      ...row(236, [[48, "Co., Ltd."], [240, "Salmiya, Block 10"], [450, "Bao'an Branch"]]),
+      ...row(248, [[450, "SWIFT BSZCCNSZ"]]),
+    ]);
+    const { reading: r } = await readWithRules("INV", inv);
+    expect(r.payBank?.value).toBe("Bank of Shenzhen Commerce, Bao'an Branch");
+    // the seller's name the column broke before its legal form
+    expect(r.issuingBody?.value).toBe("Shenzhen Brightcool Appliances Co., Ltd.");
   });
 
   it("a delivery order's free time stated in its text (R10)", async () => {
@@ -699,6 +735,22 @@ describe("a document's fields and goods, read where they are printed", () => {
     const { reading: r } = await readWithRules("INV", bytes);
     expect(r.lines?.map((l) => l.desc?.value)).toEqual(["Long-life milk, full cream 3% fat, 1 L cartons, 12 per case"]);
     expect(r.total?.value).toBe(113712);
+  });
+
+  it("a bank's copy of an MT103 whose labels carry their field tags: \"Reference (20)\", \"Value date (32A)\", \"Amount (32A)\"", async () => {
+    const bytes = await pdf([
+      { x: 83, y: 50, s: "Sila Test Bank", size: 14 },
+      { x: 48, y: 80, s: "Customer credit transfer (MT103)", size: 14 },
+      ...row(110, [[48, "Reference (20)"], [200, "Value date (32A)"], [360, "Amount (32A)"], [480, "Charges (71A)"]]),
+      ...row(124, [[48, "STB-MT103-26-1160"], [200, "2026-11-07"], [360, "USD 9,000.00"], [480, "OUR"]]),
+      ...row(150, [[48, "Ordering customer (50K)"], [250, "Beneficiary (59)"]]),
+      ...row(164, [[48, "Salmiya Home Supplies Co. W.L.L."], [250, "Shenzhen Brightcool Appliances Co., Ltd."]]),
+      ...row(176, [[250, "Account 4403 0055 7710 2290 418"]]),
+    ]);
+    const { reading: r } = await readWithRules("SETTLE", bytes);
+    expect(r).toMatchObject({ number: { value: "STB-MT103-26-1160" }, date: { value: "2026-11-07" }, currency: { value: "USD" }, total: { value: 9000 } });
+    // read under their labels, so sure: nothing for the sender to check that the document plainly states
+    for (const k of ["number", "date", "currency", "total"] as const) expect(r[k]!.confidence, k).toBeGreaterThanOrEqual(0.9);
   });
 
   it("a bank's papers by their own reference: \"Our reference\" on its request for payment, an MT103's \"Sender's reference\"", async () => {
