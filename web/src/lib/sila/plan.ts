@@ -238,11 +238,16 @@ function asksOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Ask[]
         joined ? tx(`${name(b)} becomes the file's broker once it accepts.`, `يصبح ${name(b)} مخلّص الملف عند قبوله.`) : tx(`Sila e-mailed ${name(b)} your invitation. Once it registers and accepts, it becomes the file's broker.`, `أرسلت صلة دعوتكم إلى ${name(b)} بالبريد. وعندما يسجّل ويقبل يصبح مخلّص الملف.`),
         on(s.brokerAskedAt, "asked", "طُلب"), b, has(name(b)));
     }
-    // its payment, marked sent, until the seller confirms it arrived
-    const sent = s.advanceSent;
-    if (sent && !s.advanceReceived) add(sent.at, tx(`Waiting for ${name(s.exporter)} to confirm your payment arrived`, `بانتظار تأكيد ${name(s.exporter)} وصول دفعتكم`),
+    // its payment, marked sent or its bank's transfer confirmation sent, until the seller confirms it arrived (a file
+    // still waiting on its broker says this too: before shipment, the money is what the supplier waits on)
+    const sent = s.advanceSent, transfer = s.checklist.find((i) => i.type === "SETTLE" && i.rule === "P-SETTLE" && !!i.doc), mt = transfer ? st.docs[transfer.doc!] : undefined;
+    const paidWait = tx(`Waiting for ${name(s.exporter)} to confirm your payment arrived`, `بانتظار تأكيد ${name(s.exporter)} وصول دفعتكم`), seenPaid = (t: string) => /payment|paid|money|دفع|مدفوع|المبلغ/i.test(t);
+    if (sent && !s.advanceReceived) add(sent.at, paidWait,
         tx(`You marked it paid on ${fmtDate(sent.on, "en")}. ${name(s.exporter)} confirms once the money reaches its account.`, `علّمتموه مدفوعاً في ${fmtDate(sent.on, "ar")}. ويؤكده المورد ${name(s.exporter)} عند وصول المبلغ إلى حسابه.`),
-        on(sent.at, "marked paid", "عُلّم مدفوعاً"), s.exporter, (t) => /payment|paid|money|دفع|مدفوع|المبلغ/i.test(t));
+        on(sent.at, "marked paid", "عُلّم مدفوعاً"), s.exporter, seenPaid);
+    else if (mt && s.payment === "advance" && !s.advanceReceived) add(mt.at, paidWait,
+        tx(`${name(s.exporter)} has your bank's transfer confirmation${mt.number ? ` ${mt.number}` : ""}. It confirms here once the money reaches its account.`, `تأكيد التحويل من بنككم${mt.number ? ` ${mt.number}` : ""} لدى المورد ${name(s.exporter)}. ويؤكّد هنا وصول المبلغ إلى حسابه.`),
+        on(mt.at, "sent", "أُرسل"), s.exporter, seenPaid);
   }
   // a change to the order, made after the supplier accepted it, until the supplier answers it
   const ch = s.order?.change;

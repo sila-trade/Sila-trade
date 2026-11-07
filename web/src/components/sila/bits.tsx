@@ -200,7 +200,8 @@ export function RouteLine({ s, compact }: { s: Shipment; compact?: boolean }) {
   const { L, lang } = useT();
   const Icon = MODE_ICON[s.mode];
   return (
-    <div className={cx("flex flex-wrap items-center gap-x-1.5 gap-y-1 text-muted", compact ? "text-[12.5px]" : "text-[13.5px]")}>
+    // (never wider than the row it sits in, there beside the file's stage: a long place is cut short, not the page widened)
+    <div className={cx("flex min-w-0 max-w-full flex-wrap items-center gap-x-1.5 gap-y-1 text-muted", compact ? "text-[12.5px]" : "text-[13.5px]")}>
       <Icon className="size-4 shrink-0 text-faint" strokeWidth={1.75} />
       <span className="min-w-0 max-w-full truncate">{L(leavesFrom(s))}</span>
       <span className="inline-block text-faint rtl:-scale-x-100">→</span>

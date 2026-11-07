@@ -47,6 +47,25 @@ beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
 beforeEach(() => { resetEnv(); now = Date.parse(AT); setEnv({ fabricate: false, sandbox: true, now: () => now }); st = seed(AT); });
 
 describe("advance payment, in the order practice runs it", () => {
+  it("the importer that sent its transfer confirmation waits for the seller to confirm the money, even while its broker has yet to accept (W3)", () => {
+    // (on Test, SF-26-01160: once the MT103 was in, the importer's file said only that it waited for the broker)
+    const id = COMMANDS.createShipment(st, imp, { mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CIF Shuwaikh",
+      codes: ["841451100001"], share: true, broker: "mirqab", payment: "advance", billKind: "swb" }) as string;
+    COMMANDS.appointBroker(st, imp, "mirqab", true, id);
+    COMMANDS.answerOrder(st, seller, id, true);
+    send(id, "PROFORMA");
+    expect(file(id).awaitingBroker).toBe("mirqab");
+    send(id, "SETTLE", imp, { number: "STB-MT103-26-1160" });
+    const p = planOf("gulf", id);
+    expect(p.title).toBe("Waiting for Ningbo Everbright Lighting to confirm your payment arrived");
+    expect(p.body).toMatch(/has your bank's transfer confirmation STB-MT103-26-1160/);
+    expect(p.also?.join(" ")).toMatch(/Waiting for Al-Mirqab Brokerage to accept/);
+    // confirmed, the payment leaves the importer's screen; the broker's acceptance is still awaited
+    COMMANDS.confirmPayment(st, seller, id);
+    expect(`${planOf("gulf", id).title} ${planOf("gulf", id).also?.join(" ") ?? ""}`).not.toMatch(/confirm your payment/);
+  });
+
+
   it("opens asking the seller for its proforma and the product's own papers only; the importer's transfer confirmation waits for the proforma", () => {
     const id = open();
     const s = file(id);

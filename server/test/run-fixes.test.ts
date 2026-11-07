@@ -2,7 +2,7 @@ import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
 import { filingPackageWords } from "@core/broker-words";
 import { checklistRowWords } from "@core/checklist-words";
-import { entryMissing, entryProblem } from "@core/entry-rules";
+import { entryMissing, entryProblem, voyagePlaces } from "@core/entry-rules";
 import { dutyCard } from "@core/goods-card";
 import { goodsWaitingWords } from "@core/goods-words";
 import { resetEnv, setEnv } from "@core/env";
@@ -238,5 +238,21 @@ describe("a list of owed documents with one customs asked for (D256, R19 on Test
     expect(reasonNow({ key: "k", type: "CMR", state: "needs_correction", reason: why } as never)).toEqual(why);
     expect(reasonNow({ key: "k", type: "CMR", state: "checked", reason: why } as never)).toBeUndefined();
     expect(reasonNow({ key: "k", type: "EXPORTDECL", state: "to_submit", addedBy: "customs", reason: why } as never)).toEqual(why);
+  });
+});
+
+describe("the voyage an insurance certificate covers, matched to Sila's places as Autofill reads it (W3)", () => {
+  // (on Test, SF-26-01160: the certificate read "Shenzhen (Yantian), China (CNYTN)" to "Shuwaikh Port, Kuwait (KWSWK)",
+  // but only a transport document's places were matched, and its signature waited on both picked from the list by hand)
+  const sea = { origin: { country: "CN" }, mode: "sea" } as never, air = { origin: { country: "CN", from: "HK" }, mode: "air" } as never;
+  it("an insurance certificate or policy has its voyage matched, as a transport document has its places", () => {
+    for (const t of ["INSCERT", "INSPOL", "SWB", "BL"] as const) expect(voyagePlaces(t, sea), t).toEqual({ from: "CN", air: false });
+    // (by air, its places are airports, and where the goods leave from is the file's own)
+    expect(voyagePlaces("INSCERT", air)).toEqual({ from: "HK", air: true });
+    expect(voyagePlaces("AWB", air)?.air).toBe(true);
+  });
+  it("a document that names no voyage is left as read", () => {
+    for (const t of ["INV", "PL", "COO", "SETTLE"] as const) expect(voyagePlaces(t, sea), t).toBeUndefined();
+    expect(voyagePlaces("INSCERT", undefined)).toBeUndefined();
   });
 });

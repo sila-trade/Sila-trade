@@ -99,6 +99,10 @@ export function workflowMail(d: { kind: MailKind; subject: Bi; body?: Bi; lines?
   const hello = b(d.to.en.trim() ? `Hello ${d.to.en.trim()},` : "Hello,", d.to.ar.trim() ? `مرحباً ${d.to.ar.trim()}،` : "مرحباً،");
   // the event's own line, unless it only repeats the subject or the file (its reference and goods are in the box below)
   const said = d.body && d.body.en.trim() && d.body.en !== d.subject.en && !(d.file && d.body.en.startsWith(d.file.id)) ? d.body : undefined;
+  // what the reader is asked, unless the event's line says it already (a supplier was told twice to confirm the money
+  // arrived, 7 November): the same words, whatever the stops between them
+  const words = (x: string) => x.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  const ask = t.ask && !(said && words(said.en).includes(words(t.ask.en))) ? t.ask : undefined;
   const foot = d.kind === "invite_broker" || d.kind === "invite_client" ? b("You get this e-mail because a company named you on Sila. If you don't know them, you can ignore it.", "تصلكم هذه الرسالة لأن شركة سمّتكم في صلة. إن لم تعرفوها فتجاهلوا الرسالة.")
     : d.kind === "digest" ? b("You get this e-mail once a day when there is something new for you in Sila. You can turn it off in your settings.", "تصلكم هذه الرسالة مرة في اليوم عند وجود جديد لكم في صلة، ويمكنكم إيقافها من إعداداتكم.")
     // (what Sila is, to a party that may never have heard of it: a supplier abroad's first e-mail was a link from an
@@ -111,14 +115,14 @@ export function workflowMail(d: { kind: MailKind; subject: Bi; body?: Bi; lines?
     ...(d.file.arrives ? [[l === "ar" ? "الوصول" : "Arrives", `${d.file.arrives[l]}${d.file.at ? ` · ${d.file.at[l]}` : ""}`] as [string, string]] : []),
   ] : [];
   const text = order.map((l) => [hello[l], "", d.subject[l], ...(said ? [said[l]] : []), ...facts(l).map(([k, v]) => `${k}: ${v}`), ...(d.lines ?? []).map((x) => `- ${x[l]}`),
-    ...(t.ask ? ["", t.ask[l]] : []), "", `${t.cta[l]}: ${d.url}`, "", foot[l]].join("\n")).join("\n\n— — —\n\n");
+    ...(ask ? ["", ask[l]] : []), "", `${t.cta[l]}: ${d.url}`, "", foot[l]].join("\n")).join("\n\n— — —\n\n");
   const block = (l: "en" | "ar") => `<div dir="${l === "ar" ? "rtl" : "ltr"}" style="font-family:${l === "ar" ? "'IBM Plex Sans Arabic'," : ""}Inter,Arial,sans-serif;font-size:15px;line-height:1.55;color:#0b1b33;margin:0 0 28px;text-align:${l === "ar" ? "right" : "left"}">
 <p style="margin:0 0 10px;color:#5b6b82">${esc(hello[l])}</p>
 <p style="font-size:17px;font-weight:600;margin:0 0 8px">${esc(d.subject[l])}</p>
 ${said ? `<p style="margin:0 0 12px">${esc(said[l])}</p>` : ""}
 ${d.file ? `<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;margin:12px 0;border:1px solid #dbe5f0;border-radius:10px;border-collapse:separate;background:#f7fafd">${facts(l).map(([k, v]) => `<tr><td style="padding:7px 12px;color:#5b6b82;font-size:13px;width:90px;vertical-align:top">${esc(k)}</td><td style="padding:7px 12px;font-size:14px">${esc(v)}</td></tr>`).join("")}</table>` : ""}
 ${d.lines?.length ? `<ul style="margin:8px 0 12px;padding-${l === "ar" ? "right" : "left"}:18px">${d.lines.map((x) => `<li style="margin:0 0 6px">${esc(x[l])}</li>`).join("")}</ul>` : ""}
-${t.ask ? `<p style="margin:12px 0 0">${esc(t.ask[l])}</p>` : ""}
+${ask ? `<p style="margin:12px 0 0">${esc(ask[l])}</p>` : ""}
 <p style="margin:18px 0"><a href="${esc(d.url)}" style="display:inline-block;background:#0f5fd7;color:#fff;text-decoration:none;padding:10px 18px;border-radius:8px;font-weight:600">${esc(t.cta[l])}</a></p>
 ${foot ? `<p style="margin:16px 0 0;color:#5b6b82;font-size:13px">${esc(foot[l])}</p>` : ""}</div>`;
   const html = `<!doctype html><html><body style="background:#f4f8fc;padding:24px"><div style="max-width:560px;margin:0 auto;background:#fff;border:1px solid #dbe5f0;border-radius:14px;padding:28px">

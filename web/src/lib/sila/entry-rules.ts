@@ -2,7 +2,7 @@
 // refuses, and what it sends. In the core, so the rules are tested where they are kept.
 import { homeAt, kwDay } from "../format";
 import type { Entered } from "./actions";
-import { DOC_GROUPS, incotermOf, POSTS } from "./catalog";
+import { DOC_GROUPS, incotermOf, POSTS, TRANSPORT_ITEMS } from "./catalog";
 import { asksBank } from "./engine";
 import { clock } from "./env";
 import { validIban } from "./parties";
@@ -19,6 +19,17 @@ export const coversOn = (t: DocType): ("packages" | "netKg" | "batches" | "model
   ...(["DOCONF", "TYPE", "GTEC", "KTIR"].includes(t) ? ["models"] as const : []),
 ];
 export const TRANSPORT = [...SEA, ...AIR, ...ROAD];
+
+/**
+ * Where Autofill matches a document's places to Sila's lists, and from which country the goods leave: a transport
+ * document's place of loading and discharge, and the voyage an insurance certificate or policy covers (its signature
+ * waits on both places picked from the list, so a voyage read but left unmatched held a supplier on Test, W3).
+ */
+export function voyagePlaces(type: DocType, s?: Pick<Shipment, "origin" | "mode">): { from: string; air: boolean } | undefined {
+  const insured = type === "INSCERT" || type === "INSPOL";
+  if (!s || !(TRANSPORT_ITEMS.includes(type) || insured)) return undefined;
+  return { from: s.origin.from ?? s.origin.country, air: (DOC_GROUPS.air as DocType[]).includes(type) || (insured && s.mode === "air") };
+}
 
 export type Kind = "invoice" | "packing" | "origin";
 /** A weight certificate weighs goods in bulk (catalog.ts B-WEIGHT): each line's weight, no packages, kind or marks (D217,

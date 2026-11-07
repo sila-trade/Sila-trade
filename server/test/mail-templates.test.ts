@@ -77,3 +77,22 @@ describe("an e-mail with a link", () => {
     expect(m.text).toMatch(/صلة هي المنصة التي تُدار فيها مستندات هذه الشحنة/);
   });
 });
+
+describe("what the reader is asked, said once", () => {
+  it("leaves the ask out where the event's own line says it already, and keeps it where it doesn't (W3)", async () => {
+    // (the supplier's "paid against your proforma invoice" said "Confirm in Sila once the money reaches your account"
+    // in its line and again as its ask, 7 November)
+    const { workflowMail } = await import("../src/mail/templates");
+    const at = (body?: { en: string; ar: string }) => workflowMail({ kind: "paid", subject: { en: "Salmiya Home Supplies paid against your proforma invoice", ar: "دفع المستورد بموجب فاتورتكم المبدئية" }, body,
+      url: "https://sila-trading.com/request/?t=x", to: { en: "Shenzhen Brightcool Appliances Co., Ltd.", ar: "Shenzhen Brightcool Appliances Co., Ltd." }, link: true }, "en");
+    const said = at({ en: "Its bank's transfer confirmation STB-MT103-26-1160 is on the file. Confirm in Sila once the money reaches your account: you are then asked for your shipping documents.",
+      ar: "تأكيد التحويل في الملف. أكّدوا في صلة بعد وصول المبلغ إلى حسابكم، ثم تُطلب منكم مستندات الشحن." });
+    for (const x of [said.text, said.html]) expect(x.match(/Confirm in Sila once the money reaches your account/g)).toHaveLength(1);
+    expect(said.text.match(/أكّدوا في صلة بعد وصول المبلغ إلى حسابكم/g)).toHaveLength(1);
+    // a line that says only what happened keeps the ask beside it
+    const bare = at({ en: "Its bank's transfer confirmation STB-MT103-26-1160 is on the file.", ar: "تأكيد التحويل في الملف." });
+    expect(bare.text.match(/Confirm in Sila once the money reaches your account/g)).toHaveLength(1);
+    expect(bare.text).toMatch(/Confirm the payment: https:/);
+  });
+});
+
