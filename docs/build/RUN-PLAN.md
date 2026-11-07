@@ -88,13 +88,55 @@ seconds or not; clicks and time counted; every hesitation is a finding.
 
 | Run | Who and what | Status |
 |---|---|---|
-| W1 | The everyday import, all parties: open account, sea, paper bill, a broker, Shuwaikh. English, laptop | planned |
+| W1 | The everyday import, all parties: open account, sea, paper bill, a broker, Shuwaikh. English, laptop | done 7 Nov (SF-26-01158), below |
 | W2 | The same file in Arabic on a phone, the importer and the broker throughout | planned |
 | W3 | A supplier abroad on its first file: from the e-mail link, on a phone; its documents read by Autofill | planned |
 | W4 | A bank officer on a link for the first time: the credit request, issue, presentation, release | planned |
 | W5 | The mistakes people make: the wrong file uploaded, a document sent to the wrong file, a supplier's address mistyped, a typo in an amount found after sending, a document sent twice, a party that doesn't answer | planned |
 | W6 | A busy desk: a broker with 30 files and an importer with 15; finding what needs them today (lists, search, the bell, the daily e-mail) | planned |
 | W7 | A customs officer on a day with several files arriving: the pre-arrival desk, cold | planned |
+
+**W1, 7 Nov, SF-26-01158** (Salmiya Home Supplies w1, registered from Test's sign-in page; Ningbo Brightway on its link;
+Arabian Sea Container Line in its seat; Shuwaikh Gate Customs Clearance w1, registered from the importer's invitation):
+registered, verified, opened, accepted, proforma, commercial invoice, bill of lading, originals by courier, delivery
+order, declaration TD-26-1158301, released SHW/2026/IM/0115801. Every step's "what now" read from the screen at once;
+Autofill read the proforma, the invoice and the bill right. Fixed on the work branch, each with a test that fails
+without it:
+- the goods search: "frying pan" found lavatory pans, "cookware" nothing; about 70 everyday names now lead to their
+  heading (tariff.ts; test tariff-search);
+- the document beside the upload form was blank on a phone: now drawn page by page (original.tsx; live reader);
+- the documents in a different order on Test than in the rules after Sila's admin edited one (engine.ts inReleaseOrder;
+  test rules-release);
+- nine tariff lines named just "Table", and an Arabic "و" left apart from its word in 249 short names (tariff.ts short);
+- "Sila filled 10 fields" where the form tinted 6 (autofill.tsx; live reader);
+- "Send them on automatically:" with nobody after it (goods-words.ts autoSendWords; live choices);
+- the broker's invitation e-mail opened "مرحباً ،" (templates.ts; test mail-templates);
+- the e-mail boxes on registration and on a new supplier were plain text boxes (no @ on a phone keyboard);
+- a shipping line's menu read "Buyers and partners" and its page "Partners and broker" (roles.ts partnersName).
+
+- with the reading model out of reach, Autofill said "Sila doesn't read this kind of document": Sila's own rules read
+  the file instead, and a request that fails says Sila couldn't read it (reader.ts forForm; test reader);
+- the confirmation link went straight to the sign-in with nothing saying the address was confirmed (verify-email; live).
+
+Left as they are: the reader took the line's address for "Issued by" (marked unsure, as it should be); the account page
+blank for about ten seconds on the first load after a deploy (the sign-in waking); "your broker, Shuwaikh Gate …, and
+Customs" (chosen wording); a placeholder "Shipping line" company in Test's line list (test data); a company paper's
+"Asked under Import Law 43/1964" (one small link, the reason it is asked); an empty required field marked "Required"
+from the start (the form shows what is left before signing).
+
+For the owner (with a recommendation each, in the report):
+1. Registration says "You start while Sila checks them", but an importer and a broker wait for the check before their
+   first file. Recommend: say they start once Sila has checked them (usually the same working day).
+2. The broker's appointment has "Send my files to customs before arrival" ticked, faint, at the foot of the dialog.
+   Recommend: unticked; the broker or importer turns it on knowingly.
+3. With the default "You send them on", the importer forwarded each document to the broker by hand (three sends on one
+   file). Recommend: the documents the broker uses go to it automatically once it accepts.
+4. Four company papers, each signed on its own (four signatures). Recommend: one signature for the set.
+5. No "Register" on the home page or the header (only "New to Sila?" on the sign-in page). Recommend: "Register your
+   company" beside "Sign in".
+6. When the line issues the delivery order, the original bill handed to it isn't recorded. Recommend: the line's
+   delivery-order form records the original it received (or the bank's guarantee, as now).
+7. A new importer's first home is empty but for "New shipment". Recommend: one line on what happens next.
 
 **C. Practice, per party:** each party's steps across all configurations set beside how that party works today in
 Kuwait (e-mail, WhatsApp, the broker in MicroClear), to find any step practice doesn't have, or has at another moment

@@ -25,14 +25,15 @@ export const FIELDS_VERSION = "v7";
 export type ReaderCtx = { engine: "rules" | "claude"; cfg?: ReaderConfig; ocr?: OcrConfig; id: string; bar: number; min: number; checkBelow: number; fetcher?: typeof fetch };
 
 export function readerFrom(c: Config): ReaderCtx {
-  if (c.READER_PROVIDER === "claude" && c.ANTHROPIC_API_KEY) return {
-    engine: "claude", cfg: { apiKey: c.ANTHROPIC_API_KEY, model: c.READER_MODEL, baseUrl: c.ANTHROPIC_BASE_URL, version: FIELDS_VERSION },
-    id: `claude:${c.READER_MODEL}:${FIELDS_VERSION}`, bar: c.READER_BAR, min: c.READER_MIN, checkBelow: c.READER_CHECK_BELOW,
-  };
   // with the OCR, a scan read before as unreadable is read again: the reader's name says it reads scans
   const ocr: OcrConfig | undefined = c.READER_OCR_URL ? { url: c.READER_OCR_URL, token: c.READER_OCR_TOKEN } : c.READER_OCR === "local" ? { local: true } : undefined;
-  return { engine: "rules", ocr, id: `rules:${RULES_VERSION}${ocr ? "+ocr" : ""}:${FIELDS_VERSION}`, bar: c.READER_BAR, min: c.READER_MIN, checkBelow: c.READER_CHECK_BELOW };
+  if (c.READER_PROVIDER === "claude" && c.ANTHROPIC_API_KEY) return {
+    engine: "claude", cfg: { apiKey: c.ANTHROPIC_API_KEY, model: c.READER_MODEL, baseUrl: c.ANTHROPIC_BASE_URL, version: FIELDS_VERSION }, ocr,
+    id: `claude:${c.READER_MODEL}:${FIELDS_VERSION}`, bar: c.READER_BAR, min: c.READER_MIN, checkBelow: c.READER_CHECK_BELOW,
+  };
+  return { engine: "rules", ocr, id: rulesId(ocr), bar: c.READER_BAR, min: c.READER_MIN, checkBelow: c.READER_CHECK_BELOW };
 }
+const rulesId = (ocr?: OcrConfig) => `rules:${RULES_VERSION}${ocr ? "+ocr" : ""}:${FIELDS_VERSION}`;
 /** Where a type's readings go unless Sila chose: Sila's own reader onto the form, a model's to the background. */
 // Autofill is on for every document type from the first document, whatever reads it: the sender checks each field
 // (research/21 §4); Sila may set a type back to measuring only
@@ -102,7 +103,12 @@ export async function forForm(pool: Pool, r: ReaderCtx | null, sha256: string, t
   if (!r || (!entryKind(type) && r.engine !== "rules")) return { mode: "off" as const };
   const mode = (await pool.query<{ mode: string }>("select mode from reader_types where type = $1", [type])).rows[0]?.mode ?? byDefault(r);
   if (mode !== "prefill") return { mode: "shadow" as const };
-  const row = await readFile(pool, r, sha256, type);
+  // a model out of reach as the sender presses Autofill: Sila's own rules read the file instead, as they read every type
+  // (it read "Sila doesn't read this kind of document" on a first-time run, 7 November)
+  const row = await readFile(pool, r, sha256, type).catch((e) => {
+    if (r.engine === "rules" || e instanceof HttpError) throw e;
+    return readFile(pool, { ...r, engine: "rules", cfg: undefined, id: rulesId(r.ocr) }, sha256, type);
+  });
   if (!row.reading) return { mode: "prefill" as const, unreadable: true };
   return { mode: "prefill" as const, reading: row.id, ...prefill(row.reading, r.checkBelow) };
 }

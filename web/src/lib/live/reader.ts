@@ -12,7 +12,8 @@ import { api } from "./api";
 export type ReadForForm = { mode: "off" | "shadow" | "prefill"; entered?: Entered & { consigneeName?: string; producerName?: string }; doubt?: string[]; unreadable?: boolean };
 
 export const readForForm = (sha256: string, type: DocType) =>
-  api<ReadForForm>("POST", "/api/reader/read", { sha256, type }).catch((): ReadForForm => ({ mode: "off" }));
+  // (a request that failed is a file Sila couldn't read just now, never "Sila doesn't read this kind of document")
+  api<ReadForForm>("POST", "/api/reader/read", { sha256, type }).catch((): ReadForForm => ({ mode: "prefill", unreadable: true }));
 
 /**
  * The form's starting point with what the reader read laid over it: the reader's value wherever it read one, its goods

@@ -162,6 +162,8 @@ const photo = (shade) => {
   for (let i = 0; i < 40 && !url; i++) { url = (await (await fetch(`${B}/api/test/mail?to=reem@bayanfoods.example`)).json())?.payload?.data?.url; if (!url) await new Promise((r) => setTimeout(r, 500)); }
   ok(!!url && url.includes("/verify-email/?token="), "the confirmation e-mail carries its link");
   await reg.goto(url.replace(/^https?:\/\/[^/]+/, B));
+  // (the link says the address is confirmed before the sign-in)
+  ok(await reg.getByText("Your e-mail is confirmed").waitFor({ timeout: 8000 }).then(() => true, () => false), "the confirmation link says the address is confirmed");
   await keycloak(reg, null, "harbour-lights-2026-x");
   await reg.waitForURL(/\/trade\/$/, { timeout: 20000 }); await reg.waitForTimeout(1200);
   ok(/Bayan Foods/.test(await reg.locator("body").innerText()), "the confirmed company lands in its own workspace");

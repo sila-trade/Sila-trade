@@ -17,6 +17,7 @@ function Inner() {
   const [problem, setProblem] = useState<string | null>(null);
   const [moved, setMoved] = useState<string | null>(null);
   const [back, setBack] = useState<string | null>(null);
+  const [confirmed, setConfirmed] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const once = useRef(false);
   // the old address taking the account back: on a press, never by opening the link alone
@@ -37,9 +38,10 @@ function Inner() {
         .catch((e) => setProblem(e instanceof ApiError && e.code === "email_taken" ? tx("Another Sila account uses this address.", "يستخدم حساب آخر في صلة هذا العنوان.") : problemText(e, tx)));
       return;
     }
-    // confirmed: on to Keycloak's sign-in, the address filled in
+    // confirmed: said so, then on to Keycloak's sign-in, the address filled in (a first-time run went straight to the
+    // sign-in with nothing saying the address was confirmed, 7 November)
     api<{ signIn: string }>("POST", "/api/auth/verify", { token })
-      .then((r) => window.location.assign(withLang(r.signIn, lang)))
+      .then((r) => { const to = withLang(r.signIn, lang); setConfirmed(to); setTimeout(() => window.location.assign(to), 2500); })
       .catch((e) => setProblem(problemText(e, tx)));
   }, [token, change, tx, lang]);
   if (revert) return (
@@ -54,7 +56,8 @@ function Inner() {
   );
   return (
     <AuthPage title={tx("Confirming your e-mail", "تأكيد بريدكم الإلكتروني")}>
-      {moved ? <><Done title={tx(`Your e-mail is now ${moved}`, `بريدكم الآن ${moved}`)}><p className="mt-0.5 text-muted">{tx("Sign in with it from now on.", "سجّلوا الدخول به من الآن.")}</p></Done><p className="mt-4 text-[13px]"><Link href="/account/" className="font-medium text-accent-text">{tx("Open your account", "افتحوا حسابكم")}</Link></p></>
+      {confirmed ? <><Done title={tx("Your e-mail is confirmed", "تأكّد بريدكم الإلكتروني")}><p className="mt-0.5 text-muted">{tx("Sign in to continue.", "سجّلوا الدخول للمتابعة.")}</p></Done><a href={confirmed} className={cx(btn.primary, "mt-4")}>{tx("Sign in", "تسجيل الدخول")}</a></>
+        : moved ? <><Done title={tx(`Your e-mail is now ${moved}`, `بريدكم الآن ${moved}`)}><p className="mt-0.5 text-muted">{tx("Sign in with it from now on.", "سجّلوا الدخول به من الآن.")}</p></Done><p className="mt-4 text-[13px]"><Link href="/account/" className="font-medium text-accent-text">{tx("Open your account", "افتحوا حسابكم")}</Link></p></>
         : problem ? <><Problem text={problem} /><p className="mt-4 text-[13px]"><Link href="/login/" className="font-medium text-accent-text">{tx("Sign in", "تسجيل الدخول")}</Link></p></>
         : <p className="inline-flex items-center gap-2 text-[13px] text-muted"><Loader2 className="size-4 animate-spin" />{tx("One moment…", "لحظة…")}</p>}
     </AuthPage>
