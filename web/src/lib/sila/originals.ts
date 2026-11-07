@@ -53,7 +53,7 @@ export function originalsOwed(st: Pick<State, "docs"> & Partial<Pick<State, "ban
   // (under an eUCP credit the bank waits for no paper: the bills and the certificates go to the importer direct, unless
   // the seller sent paper originals to the bank beside the presentation, where they go through it as under UCP 600)
   const viaBank = (st.bankSets ?? []).some((x) => x.shipment === s.id && x.to === s.bank && !x.replacedBy && !!x.originalsSent);
-  if (s.payment === "lc" && eucp(st, s) && !viaBank) { const direct = certs.filter((t) => t !== "BOE"); if (!bills && !direct.length) return undefined; return { bills, certs: direct, how: s.mode === "land" && !(bills && s.multimodal) ? "truck" : "courier", to: s.importer, from: bills ? holder! : certFrom(direct) }; }
+  if (s.payment === "lc" && eucp(st, s) && !viaBank) { const direct = certs.filter((t) => t !== "BOE"); return bills || direct.length ? { bills, certs: direct, how: s.mode === "land" && !(bills && s.multimodal) ? "truck" : "courier", to: s.importer, from: bills ? holder! : certFrom(direct) } : undefined; }
   if ((s.payment === "lc" || s.payment === "cad") && s.bank) {
     const calls = bankCalls(st, s), direct = certs.filter((t) => !calls.includes(t) && t !== "BOE"), bill2 = bills && s.originals!.how !== "bank";
     if (!bill2 && !direct.length) return { bills, certs, how: "bank", to: s.bank, from: bills ? holder! : certFrom(certs) };

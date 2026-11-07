@@ -932,7 +932,8 @@ function offeredTries(s: Shipment): [string, string, (c: State, a: { org: string
     // the file's own controls (file-view.tsx): closing it, deleted while nobody else has worked on it, else cancelled
     // (where its dialog lets it be sent); customs seeing it turned on (sending what customs and the agencies use, as the
     // switch does) or off
-    if (rules.canAmend(st, s, a) && !(s.creditCancel && !s.creditCancel.outcome)) {
+    // (offered while the goods aren't yet here for the importer to clear: policy.ts canClose, the owner, 6 November)
+    if (rules.canAmend(st, s, a) && !(s.creditCancel && !s.creditCancel.outcome) && rules.canClose(st, s, a)) {
       if (rules.closeDeletes(st, s, a)) add('"Close this file" (deleted)', (c, x) => ACTS.deleteShipment(c, x, id));
       else if (!rules.bankHolds(st, s) && !rules.eblLive(st, s) && !(rules.creditStands(st, s) && org !== s.importer)) add('"Close this file" (cancelled)', (c, x) => ACTS.cancelShipment(c, x, id, "Offered test"));
     }

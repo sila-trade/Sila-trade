@@ -17,6 +17,22 @@ import { arabicText, linesOf, readingOrder, rightToLeftPage, wordsOf, type PdfTe
 
 /** pixels per inch a PDF page is drawn at: small print in Arabic needs about 300 */
 const DPI = 300;
+/**
+ * The longest side a page is read at: an A4 page at DPI. A larger one (a page saved at the wrong size, a drawing, a
+ * 40-megapixel photo) is drawn down to it: at DPI, a 1,654-point page is 67 million pixels, and Tesseract took 814 MB
+ * to read it, more than Test's whole server (6 November); an A4 page takes about 190 MB.
+ */
+export const MAX_SIDE = 3508;
+/** How pdftoppm draws a page of `pt` points: at DPI, or, clearly larger than A4 (by over 5%) at DPI, its longest
+ * side down to MAX_SIDE. */
+export const drawSize = (pt?: { w: number; h: number }) =>
+  pt && (Math.max(pt.w, pt.h) * DPI) / 72 > MAX_SIDE * 1.05 ? ["-scale-to", String(MAX_SIDE)] : ["-r", String(DPI)];
+/** How a photo of w × h pixels is resized to be read: one smaller than a page at 300 dpi enlarged for the small print
+ * (to at most twice its width), one larger than MAX_SIDE brought down to it. */
+export const fitImage = (w: number, h: number): { width?: number; height?: number } | undefined =>
+  w && w < 2400 ? { width: Math.round(Math.min(2, 2480 / w) * w) }
+    : Math.max(w, h) > MAX_SIDE ? (w >= h ? { width: MAX_SIDE } : { height: MAX_SIDE })
+    : undefined;
 const TIMEOUT_MS = 60_000;
 /** pages read by OCR, a document: as many as Sila reads of a PDF's own text */
 const MAX_PAGES = 12;
@@ -217,10 +233,11 @@ export async function engineText(bytes: Buffer, pages?: number[], own?: { raw: W
         const want = (pages?.length ? pages : Array.from({ length: own?.sizes.length ?? MAX_PAGES }, (_, i) => i + 1)).slice(0, MAX_PAGES);
         for (const p of want) {
           const out = path.join(dir, `p${p}`);
-          try { await run("pdftoppm", ["-r", String(DPI), "-gray", "-png", "-f", String(p), "-l", String(p), "-singlefile", path.join(dir, "in.pdf"), out]); } catch { if (!own) break; continue; }
+          const pt = own?.sizes[p - 1];
+          try { await run("pdftoppm", [...drawSize(pt), "-gray", "-png", "-f", String(p), "-l", String(p), "-singlefile", path.join(dir, "in.pdf"), out]); } catch { if (!own) break; continue; }
           const png = await fs.readFile(`${out}.png`).catch(() => null), size = png && pngSize(png);
           if (!size) continue;
-          const pt = own?.sizes[p - 1], k = pt ? size.w / pt.w : DPI / 72;
+          const k = pt ? size.w / pt.w : DPI / 72;
           const stored = pt && own?.raw[p - 1] ? ownWords(own.raw[p - 1], pt.h, k) : [];
           // (a page with no text of its own is a scan, perhaps turned a little)
           if (!stored.length) await level(`${out}.png`);
@@ -230,14 +247,14 @@ export async function engineText(bytes: Buffer, pages?: number[], own?: { raw: W
         }
         return { pages: own?.sizes.length ?? want.length, lines, text: lines.map((l) => l.text).join("\n") };
       }
-      // an image: upright as the camera held it, in grey; one smaller than a page at 300 dpi enlarged for the small print
+      // an image: upright as the camera held it, in grey, at a size to read (fitImage)
       const { default: sharp } = await import("sharp");
       const img = sharp(bytes, { limitInputPixels: 40_000_000 }).rotate();
       const meta = await img.metadata();
-      const w = meta.autoOrient?.width ?? meta.width ?? 0;
+      const w = meta.autoOrient?.width ?? meta.width ?? 0, h = meta.autoOrient?.height ?? meta.height ?? 0;
       const file = path.join(dir, "img.png");
       // (its contrast left as it is: stretched, a page with little ink turns the paper's specks into ink)
-      await img.resize(w && w < 2400 ? { width: Math.round(Math.min(2, 2480 / w) * w) } : undefined).grayscale().png().toFile(file);
+      await img.resize(fitImage(w, h)).grayscale().png().toFile(file);
       await level(file);
       const size = pngSize(await fs.readFile(file));
       if (!size) return null;

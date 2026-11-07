@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { describe, expect, it } from "vitest";
 import { PDFDocument, StandardFonts } from "pdf-lib";
-import { checked, engineText, merged, ownWords, tsvWords, type Seen } from "../src/reader/engine";
+import { checked, drawSize, engineText, fitImage, MAX_SIDE, merged, ownWords, tsvWords, type Seen } from "../src/reader/engine";
 import { readRows } from "../src/reader/rules";
 import { linesOf, readingOrder, type Word } from "../src/reader/text";
 
@@ -126,4 +126,23 @@ describe.skipIf(!here)("the engine on a page", () => {
     expect(t?.text).toMatch(/NTS-INV-26-0217/);
     expect(t?.text).toMatch(/192,000\.00/);
   }, 60_000);
+});
+
+describe("the size a page is read at", () => {
+  // a page larger than A4 at 300 dpi is drawn down to A4's size: one of 1,654 points took Tesseract 814 MB at 300 dpi,
+  // more than Test's whole server (6 November)
+  it("an A4 page at 300 dpi; a larger page, and a page whose size isn't known, never larger than A4 at 300 dpi", () => {
+    expect(drawSize({ w: 595, h: 842 })).toEqual(["-r", "300"]);
+    expect(drawSize({ w: 612, h: 792 })).toEqual(["-r", "300"]);
+    expect(drawSize({ w: 1654, h: 2339 })).toEqual(["-scale-to", String(MAX_SIDE)]);
+    expect(drawSize({ w: 2339, h: 1654 })).toEqual(["-scale-to", String(MAX_SIDE)]);
+    expect(drawSize()).toEqual(["-r", "300"]);
+  });
+
+  it("a photo: a small one enlarged for the small print, a large one brought down to A4's size at 300 dpi", () => {
+    expect(fitImage(1200, 1600)).toEqual({ width: 2400 });
+    expect(fitImage(2480, 3508)).toBeUndefined();
+    expect(fitImage(6000, 8000)).toEqual({ height: MAX_SIDE });
+    expect(fitImage(8000, 6000)).toEqual({ width: MAX_SIDE });
+  });
 });
