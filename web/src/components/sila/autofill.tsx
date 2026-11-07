@@ -9,6 +9,7 @@ import { btn, cx } from "../ui";
 import { useTx } from "./bits";
 import { changedFields, EntryFields, withoutFields, type LawField } from "./entry";
 import { DOC_GROUPS, TRANSPORT_ITEMS } from "@/lib/sila/catalog";
+import { Chosen } from "../live/original";
 
 // Autofill, the same on every form a sender states an uploaded document on: Sila reads the file as it uploads, and
 // fills the form only when the sender presses Autofill. Each field it filled stays tinted until the sender changes it,
@@ -24,7 +25,7 @@ export function useAutofill() {
   // what the reading stated: on a corrected version, a form already holding the same details is filled by none of it
   const [stated, setStated] = useState(0);
   const [fill, setFill] = useState<Fill>("idle");
-  const [view, setView] = useState<{ url: string; image: boolean; name: string } | null>(null);
+  const [view, setView] = useState<{ url: string; image: boolean; name: string; file: Blob } | null>(null);
   const [showDoc, setShowDoc] = useState(true);
   useEffect(() => () => { if (view) URL.revokeObjectURL(view.url); }, [view]);
   return {
@@ -35,7 +36,7 @@ export function useAutofill() {
     begin(f: File, sha256: string | undefined, type: DocType) {
       reading.current = sha256 ? readForForm(sha256, type) : null;
       setFilled([]); setDoubt([]); setStated(0); setFill("idle");
-      setView({ url: URL.createObjectURL(f), image: f.type.startsWith("image/"), name: f.name });
+      setView({ url: URL.createObjectURL(f), image: f.type.startsWith("image/"), name: f.name, file: f });
       // beside the form on a wide screen; on a phone, one tap away so the form comes first
       setShowDoc(typeof window === "undefined" || window.matchMedia("(min-width: 1024px)").matches);
     },
@@ -119,7 +120,8 @@ export function AutofillForm({ a, type, value, onChange, s, st, parties, title, 
         {a.view && a.showDoc && (
           <div className="mb-4 lg:sticky lg:top-0 lg:mb-0 lg:self-start">
             {a.view.image ? <img src={a.view.url} alt={a.view.name} className="max-h-[60vh] w-full rounded-lg border border-line object-contain lg:max-h-[70vh]" />
-              : <iframe src={a.view.url} title={a.view.name} className="h-[60vh] w-full rounded-lg border border-line lg:h-[70vh]" />}
+              // (drawn page by page: a phone shows no PDF inside a page, and this is what the fields are checked against)
+              : <div className="h-[60vh] overflow-y-auto rounded-lg border border-line bg-surface-2 p-2 lg:h-[70vh]"><Chosen file={a.view.file} url={a.view.url} fallback={<iframe src={a.view.url} title={a.view.name} className="h-full w-full" />} /></div>}
           </div>
         )}
         <div ref={form} className="min-w-0">

@@ -35,7 +35,8 @@ const PORT = Number(process.env.MODEL_PORT || 8098);
   const browser = await chromium.launch();
   const page = async () => { const c = await browser.newContext({ viewport: { width: 1360, height: 900 } }); const p = await c.newPage(); p.on("pageerror", (e) => errs.push(e.message)); await c.addInitScript(() => localStorage.setItem("lang", "en")); return p; };
   const signHere = kc.signHere;
-  const PDF = (tag) => Buffer.from(`%PDF-1.7\n% ${tag}\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n`);
+  // (one blank A4 page: enough for the form's preview to draw it)
+  const PDF = (tag) => Buffer.from(`%PDF-1.7\n% ${tag}\n1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n`);
   /** open the packing list's upload on a supplier's link and choose the file */
   // (a supplier with its account on Sila works there: its link signs it in and opens the file in the account)
   const uploadPl = async (p, token, file, email) => {
@@ -57,6 +58,9 @@ const PORT = Number(process.env.MODEL_PORT || 8098);
   next = { number: "NB-PL-0091", date: "2026-10-01", packages: 40, netKg: 900, grossKg: 1000, lines: [{ desc: "LED panel lights 600x600 mm, 40 W", hs: "940542000000", packages: [40, 0.55], netKg: 900, grossKg: 1000 }] };
   await uploadPl(nb, "t-0412", path.join(OUT, "pl-nb.pdf"), "chen.wei@everbright-light.cn");
   ok(await nb.locator("#e-number").inputValue() === "", "nothing is filled until the sender asks");
+  // the file beside the form is drawn page by page: a phone, and any browser without a PDF viewer, shows nothing in a frame
+  await nb.locator("[role=dialog] img").first().waitFor({ timeout: 15000 }).catch(() => {});
+  ok(await nb.locator("[role=dialog] img").count() === 1 && await nb.locator("[role=dialog] iframe").count() === 0, "the chosen PDF shows beside the form as its page, not in a frame");
   await nb.getByRole("button", { name: "Autofill from the document" }).click();
   await nb.getByText(/^Sila filled \d+ fields from the document/).waitFor({ timeout: 15000 });
   ok(await nb.locator("#e-number").inputValue() === "NB-PL-0091" && await nb.locator("#l0-grossKg").inputValue() === "1000", "Autofill fills the form with what Sila read");
