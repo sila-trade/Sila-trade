@@ -91,7 +91,7 @@ seconds or not; clicks and time counted; every hesitation is a finding.
 | W1 | The everyday import, all parties: open account, sea, paper bill, a broker, Shuwaikh. English, laptop | done 7 Nov (SF-26-01158), below |
 | W2 | The same file in Arabic on a phone, the importer and the broker throughout | done 7 Nov (SF-26-01159), below |
 | W3 | A supplier abroad on its first file: from the e-mail link, on a phone; its documents read by Autofill | done 7 Nov (SF-26-01160), below |
-| W4 | A bank officer on a link for the first time: the credit request, issue, presentation, release | under way (SF-26-01161), below |
+| W4 | A bank officer on a link for the first time: the credit request, issue, presentation, release | done 7 Nov (SF-26-01161), below |
 | W5 | The mistakes people make: the wrong file uploaded, a document sent to the wrong file, a supplier's address mistyped, a typo in an amount found after sending, a document sent twice, a party that doesn't answer | planned |
 | W6 | A busy desk: a broker with 30 files and an importer with 15; finding what needs them today (lists, search, the bell, the daily e-mail) | planned |
 | W7 | A customs officer on a day with several files arriving: the pre-arrival desk, cold | planned |
@@ -204,7 +204,7 @@ Left as they are: the broker's "Approved and signed … (UTC)" on a browser set 
 remain; the sentence holds for every term). For the owner: the payment e-mail's existing Arabic reads "دفع المستورد …
 تأكيد التحويل من بنكها" (the importer, masculine, then "its bank" in the feminine). Recommend: "من بنكه".
 
-**W4, under way, SF-26-01161** (Salmiya w1 on a laptop in English; a new supplier, Azulejos Levante, Spain, on its link;
+**W4, 7 Nov, SF-26-01161** (Salmiya w1 on a laptop in English; a new supplier, Azulejos Levante, Spain, on its link;
 porcelain floor tiles 6907.21, EUR 42,000, CFR Shuwaikh Port, a letter of credit at sight from "Sila Test Bank" named by a
 new contact's e-mail, so working from its link; a paper bill of lading to the bank's order; the same broker): opened,
 accepted, proforma signed; the importer named its bank and asked for the credit, and sent it the link itself (Sila
@@ -221,6 +221,44 @@ test that fails without it:
   (reader/rules.ts, fields.ts callsIn; test reader-rules);
 - an invoice naming its credit at the end of the payment term ("… by negotiation, credit STB-ILC-26-1161") left the
   credit's number unread (reader/rules.ts creditRef; test reader-rules).
+
+Then the supplier presented the invoice and the bill of lading to the bank on its link and sent the three originals by
+DHL; the bank recorded them received (STB-DOC-26-1161), found the presentation complying and honoured it
+(STB-PAY-26-1161), and sent its request for payment, read by Autofill; the importer marked it settled; the bank endorsed
+the bill to the importer and released the documents in one signed act (STB-REL-26-1161: its two buttons, "record the
+release" on the set and "Endorse the bill" on the goods card, are the same single hand-over). The importer named the
+line's agent by company and e-mail, which reached Arabian Sea Container Line's account; the line recorded the arrival and
+issued delivery order ASCL-DO-26-1261 (read by Autofill); the broker accepted, approved, filed SHW/2026/IM/0116101; the
+importer marked it released. Each party's last screen says its part is done. Fixed on the work branch, each with a test
+that fails without it:
+- the broker's request read "arrives 7 Nov 2026", and its brief "Leaves 7 Nov 2026 · arrives 7 Nov 2026", on the day the
+  goods arrived, where the file's header read "Arrived": a day reached reads "Left" and "arrived" ("غادرت", "وصلت")
+  (requests-words.ts; test run-fixes);
+- the broker's sheet listed "Transport references are well formed" with a warning mark and nothing else, the name of the
+  check reading as passed: the three container numbers on the run's bill fail their ISO 6346 check digit (the run's own
+  invented numbers, which Sila rightly caught). A check to note now shows what it found under its name, as the file's
+  check list does (declaration-card.ts notes, the sheet; test run-fixes);
+- the option cards of the new-shipment wizard and the file's forms showed which one is picked only by their border: each
+  now says so to a screen reader (aria-pressed; source check in run-fixes).
+
+Left as they are: the signing panel for the declaration doesn't repeat a check to note (the sheet beside it shows it);
+the line, acting as its own agent, is asked "Does another company send your documents for you, such as your agent?";
+the bank's request for payment still offers "New version" after the bank's part is done; the request for payment's
+amount read at 0.6 confidence (the bank confirms it); the delivery order's preview blank on Test (the preview fix is on
+the work branch); the upload form's button "Sign and send into the file" beside the set's "Review and sign" (both open
+the same signing panel).
+
+For the owner (W4):
+1. The bank's decision on a presentation opens with "Complying presentation, honoured" already chosen. Recommend no
+   choice made until the officer picks one: honouring is the bank's decision on its own examination (UCP 600, Arts. 14
+   and 16), and a pre-filled one can be signed by mistake.
+2. The bank's link shows the presented documents but not Sila's checks of them against the credit (amount, dates,
+   consignee, the documents called for). Recommend showing them on its set page as information for its examination,
+   the decision staying the bank's.
+3. Naming the line's agent for the delivery order: the list offers the agents in Kuwait on Sila (on Test, two companies
+   unrelated to this file) but not the line that issued the bill, which is on Sila and registered abroad; the importer
+   had to type its name and e-mail. Recommend offering the carrier named on the bill first when it is on Sila (a line
+   with its own office in Kuwait issues its own delivery orders), then the agents.
 
 **C. Practice, per party:** each party's steps across all configurations set beside how that party works today in
 Kuwait (e-mail, WhatsApp, the broker in MicroClear), to find any step practice doesn't have, or has at another moment

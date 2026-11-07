@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
 import { filingPackageWords } from "@core/broker-words";
@@ -8,6 +10,8 @@ import { goodsWaitingWords } from "@core/goods-words";
 import { resetEnv, setEnv } from "@core/env";
 import { declineAskedWords, declinedWords, handOverAskWords, leftWords } from "@core/link-words";
 import { reasonNow } from "@core/engine";
+import { askedBriefWords, askedLine } from "@core/requests-words";
+import { declarationCard } from "@core/declaration-card";
 import { linesFor } from "@core/parties";
 import { planFor } from "@core/plan";
 import { seed } from "@core/seed";
@@ -254,5 +258,46 @@ describe("the voyage an insurance certificate covers, matched to Sila's places a
   it("a document that names no voyage is left as read", () => {
     for (const t of ["INV", "PL", "COO", "SETTLE"] as const) expect(voyagePlaces(t, sea), t).toBeUndefined();
     expect(voyagePlaces("INSCERT", undefined)).toBeUndefined();
+  });
+});
+
+describe("a shipment asked of a broker after it sailed or arrived (W4)", () => {
+  // the request read "arrives 7 Nov 2026" on the day the goods arrived, where the file's header said "Arrived"
+  const x = { id: "SF-1", importer: "gulf", exporter: "ningbo", goods: b("Tiles"), mode: "sea" as const, post: "shuwaikh", etd: "2026-09-20T00:00:00.000Z", eta: "2026-10-01T00:00:00.000Z" };
+  it("reads the arrival as done from its day, in both languages", () => {
+    expect(askedLine(st, x, true).en).toContain("arrived 1 Oct 2026");
+    expect(askedLine(st, x, true).ar).toContain("وصلت");
+    expect(askedBriefWords(st, x).dates.en).toBe("Left 20 Sept 2026 · arrived 1 Oct 2026");
+  });
+  it("and as to come before it", () => {
+    const later = { ...x, etd: "2026-10-05T00:00:00.000Z", eta: "2026-10-20T00:00:00.000Z" };
+    expect(askedLine(st, later, true).en).toContain("arrives 20 Oct 2026");
+    expect(askedBriefWords(st, later).dates.en).toBe("Leaves 5 Oct 2026 · arrives 20 Oct 2026");
+  });
+});
+
+describe("a check the broker's sheet notes says what it found (W4)", () => {
+  // the sheet listed "Transport references are well formed" with a warning mark and nothing else: the name of the check
+  // read as passed, and what it found (a container's check digit) was nowhere on the sheet
+  it("carries the finding under the check's name", () => {
+    const id = open();
+    const s = file(id);
+    s.checks = [...s.checks.filter((c) => c.key !== "references"), { key: "references", state: "warn", label: b("Transport references are well formed"),
+      detail: b("Container ASLU2611612 on the bill of lading: its check digit should be 4"), docs: [] }];
+    const n = declarationCard(st, s, actor(s.broker!)).notes.find((x) => x.key === "references");
+    expect(n?.found.en).toBe("Container ASLU2611612 on the bill of lading: its check digit should be 4");
+    expect(declarationCard(st, s, actor(s.broker!)).notes.every((x) => x.state !== "pass")).toBe(true);
+  });
+});
+
+describe("an option card says whether it is the one chosen (W4)", () => {
+  // the wizard's and the forms' option cards were buttons styled as picked, with nothing to tell a screen reader which
+  it("every button styled as a choice carries aria-pressed", () => {
+    const dir = path.resolve(import.meta.dirname, "../../web/src/components/sila");
+    const bare = fs.readdirSync(dir).filter((f) => f.endsWith(".tsx")).flatMap((f) => {
+      const src = fs.readFileSync(path.join(dir, f), "utf8");
+      return [...src.matchAll(/<button\b(?:[^<]|=>)*?className=\{choice\(/g)].filter((m) => !m[0].includes("aria-pressed")).map((m) => `${f}:${src.slice(0, m.index).split("\n").length}`);
+    });
+    expect(bare).toEqual([]);
   });
 });

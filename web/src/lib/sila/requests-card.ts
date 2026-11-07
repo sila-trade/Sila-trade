@@ -47,7 +47,7 @@ export function requestsCard(st: State, broker: string) {
  * the route and dates, the terms, the goods by their tariff lines and the approvals they need, the documents and who
  * sends each, and whether customs sees the file before arrival. */
 export function briefCard(st: State, x: Asked, now: number) {
-  const w = askedBriefWords(st, x);
+  const w = askedBriefWords(st, x, kwDay(now));
   const codes = [...new Set((x.lines ?? []).map((l) => l.hs))];
   const approvals = codes.length ? approvalsOf(codes) : undefined;
   const name = (id: string) => st.orgs[id]?.short ?? b(id, id);

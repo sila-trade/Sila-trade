@@ -1,7 +1,7 @@
 import { type Bi, arDocs, arN, arOpenFiles, owns } from "../i18n";
-import { fmtDate, relDays } from "../format";
+import { fmtDate, kwDay, relDays } from "../format";
 import { COUNTRY, MODE, POSTS } from "./catalog";
-import { agenciesOn } from "./env";
+import { agenciesOn, clock } from "./env";
 import type { Asked, State } from "./types";
 
 // What the broker's requests say (broker/requests/page.tsx): the shipments and appointments asked of it, its answer, and
@@ -24,16 +24,23 @@ export const brokerDeclineTitle = (st: Pick<State, "orgs">, d: { importer: strin
 /** An importer's appointment asked of the broker, signed on its day. */
 export const appointmentAskedWords = (from: string): Bi => b(`Asks you to be its customs broker · signed ${fmtDate(from, "en")}`, `تطلب أن تكونوا مخلّصها الجمركي · وُقّع ${fmtDate(from, "ar")}`);
 
-/** A shipment asked of the broker, in one line: the client (where `client`), the supplier, the post, the arrival. */
-export function askedLine(st: Pick<State, "orgs">, x: Asked, client: boolean): Bi {
+/** The arrival (or departure) on its day: a Kuwait day reached reads as done, as the file's header says it. */
+const reached = (iso: string, today: string) => kwDay(iso) <= today;
+const arrivalWords = (eta: string, today: string): Bi => (reached(eta, today) ? b(`arrived ${fmtDate(eta, "en")}`, `وصلت ${fmtDate(eta, "ar")}`) : b(`arrives ${fmtDate(eta, "en")}`, `تصل ${fmtDate(eta, "ar")}`));
+
+/** A shipment asked of the broker, in one line: the client (where `client`), the supplier, the post, the arrival.
+ * `today`: the Kuwait day. */
+export function askedLine(st: Pick<State, "orgs">, x: Asked, client: boolean, today = kwDay(clock())): Bi {
   const imp = short(st, x.importer), exp = short(st, x.exporter), post = POSTS[x.post]?.name ?? b(x.post, x.post);
-  const en = [client ? imp.en : "", x.exporter ? `from ${exp.en}` : "", post.en, x.eta ? `arrives ${fmtDate(x.eta, "en")}` : ""].filter(Boolean).join(" · ");
-  const ar = [client ? imp.ar : "", x.exporter ? `من ${exp.ar}` : "", post.ar, x.eta ? `تصل ${fmtDate(x.eta, "ar")}` : ""].filter(Boolean).join(" · ");
+  const at = x.eta ? arrivalWords(x.eta, today) : undefined;
+  const en = [client ? imp.en : "", x.exporter ? `from ${exp.en}` : "", post.en, at?.en ?? ""].filter(Boolean).join(" · ");
+  const ar = [client ? imp.ar : "", x.exporter ? `من ${exp.ar}` : "", post.ar, at?.ar ?? ""].filter(Boolean).join(" · ");
   return b(en, ar);
 }
 
-/** What the broker reads of a shipment before it accepts: who, the route, the dates, and customs before arrival. */
-export function askedBriefWords(st: Pick<State, "orgs">, x: Asked) {
+/** What the broker reads of a shipment before it accepts: who, the route, the dates, and customs before arrival.
+ * `today`: the Kuwait day. */
+export function askedBriefWords(st: Pick<State, "orgs">, x: Asked, today = kwDay(clock())) {
   const imp = short(st, x.importer), exp = short(st, x.exporter);
   const from = (l: "en" | "ar") => (x.origin ? [x.origin.place ? x.origin.place[l] : "", COUNTRY[x.origin.from ?? x.origin.country] ? COUNTRY[x.origin.from ?? x.origin.country][l] : ""].filter(Boolean).join(l === "ar" ? "، " : ", ") : "");
   const made = x.origin && x.origin.from && x.origin.from !== x.origin.country && COUNTRY[x.origin.country] ? COUNTRY[x.origin.country] : undefined;
@@ -41,7 +48,11 @@ export function askedBriefWords(st: Pick<State, "orgs">, x: Asked) {
     title: b(`Shipment ${x.id}`, `الشحنة ${x.id}`),
     supplier: b(`${exp.en}${made ? ` · goods made in ${made.en}` : ""}`, `${exp.ar}${made ? ` · بضاعة منشؤها ${made.ar}` : ""}`),
     route: b(`${MODE[x.mode].en}${from("en") ? ` from ${from("en")}` : ""} to ${(POSTS[x.post]?.name ?? b(x.post, x.post)).en}`, `${MODE[x.mode].ar}${from("ar") ? ` من ${from("ar")}` : ""} إلى ${(POSTS[x.post]?.name ?? b(x.post, x.post)).ar}`),
-    dates: x.etd || x.eta ? b([x.etd ? `Leaves ${fmtDate(x.etd, "en")}` : "", x.eta ? `arrives ${fmtDate(x.eta, "en")}` : ""].filter(Boolean).join(" · "), [x.etd ? `تغادر ${fmtDate(x.etd, "ar")}` : "", x.eta ? `تصل ${fmtDate(x.eta, "ar")}` : ""].filter(Boolean).join(" · ")) : b("With the booking", "مع الحجز"),
+    dates: x.etd || x.eta ? (() => {
+      const left = x.etd ? (reached(x.etd, today) ? b(`Left ${fmtDate(x.etd, "en")}`, `غادرت ${fmtDate(x.etd, "ar")}`) : b(`Leaves ${fmtDate(x.etd, "en")}`, `تغادر ${fmtDate(x.etd, "ar")}`)) : undefined;
+      const at = x.eta ? arrivalWords(x.eta, today) : undefined;
+      return b([left?.en ?? "", at?.en ?? ""].filter(Boolean).join(" · "), [left?.ar ?? "", at?.ar ?? ""].filter(Boolean).join(" · "));
+    })() : b("With the booking", "مع الحجز"),
     customs: x.customs === undefined ? undefined : x.customs ? (agenciesOn() ? b(`${imp.en} consents: the file goes to customs and the agencies before the goods arrive, once you accept`, `يوافق المستورد ${imp.ar}: يُرسل الملف إلى الجمارك والجهات قبل وصول البضاعة، بعد قبولكم`)
       : b(`${imp.en} consents: the file goes to customs before the goods arrive, once you accept`, `يوافق المستورد ${imp.ar}: يُرسل الملف إلى الجمارك قبل وصول البضاعة، بعد قبولكم`)) : b("Not before arrival", "ليس قبل الوصول"),
   };

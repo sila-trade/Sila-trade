@@ -191,9 +191,11 @@ function Inner() {
     },
   ];
 
-  const checks = govChecks(s), toNote = checks.filter((c) => c.state !== "pass"), passing = checks.filter((c) => c.state === "pass");
+  const passing = govChecks(s).filter((c) => c.state === "pass");
   const pw = c.package;
-  const check = (c: (typeof checks)[number]) => <li key={c.key} className="flex items-center gap-1.5">{c.state === "pass" ? <CircleCheck className="size-3.5 shrink-0 text-ok" /> : c.state === "fail" ? <CircleX className="size-3.5 shrink-0 text-bad" /> : <ShieldAlert className="size-3.5 shrink-0 text-warn" />}<span className={c.state === "fail" ? "text-bad" : "text-fg"}>{L(c.label)}</span></li>;
+  const check = (c: (typeof passing)[number]) => <li key={c.key} className="flex items-center gap-1.5"><CircleCheck className="size-3.5 shrink-0 text-ok" /><span className="text-fg">{L(c.label)}</span></li>;
+  // a check to note, with what it found under its name (declaration-card.ts)
+  const note = (n: (typeof c.notes)[number]) => <li key={n.key} className="flex items-start gap-1.5">{n.state === "fail" ? <CircleX className="mt-0.5 size-3.5 shrink-0 text-bad" /> : <ShieldAlert className="mt-0.5 size-3.5 shrink-0 text-warn" />}<span className="min-w-0"><span className={cx("block", n.state === "fail" ? "text-bad" : "text-fg")}>{L(n.label)}</span>{L(n.found) && <span className={cx("mt-0.5 block leading-relaxed", n.state === "fail" ? "text-bad" : "text-warn")}>{L(n.found)}</span>}</span></li>;
   return (
     <>
       <div className="rise mb-6">
@@ -252,7 +254,7 @@ function Inner() {
               <div className="ltr shrink-0 font-mono text-[11px] text-muted">{reportId}</div>
               {/* what needs attention is listed; the checks that passed open on demand */}
               <div className="min-w-0 space-y-1.5 text-[12px]">
-                {toNote.length > 0 && <ul className="space-y-1.5">{toNote.map(check)}</ul>}
+                {c.notes.length > 0 && <ul className="space-y-1.5">{c.notes.map(note)}</ul>}
                 {passing.length > 0 && <More show={say(pw.passed)} hide={tx("Hide", "إخفاء")}><ul className="space-y-1.5">{passing.map(check)}</ul></More>}
               </div>
             </div>

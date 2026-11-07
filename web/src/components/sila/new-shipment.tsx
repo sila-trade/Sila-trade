@@ -374,7 +374,7 @@ function Wizard() {
   // (min-w-0: a long company name is cut short inside its choice, never widens a phone's page, 7 November)
   const choice = (on: boolean) => cx("min-w-0 rounded-xl border px-4 py-3 text-start text-[13.5px] transition", on ? "border-sea-400 bg-white shadow-[0_8px_24px_-16px_rgb(6_18_42/0.35)] ring-2 ring-sea-400/20" : "border-line bg-surface-solid/60 hover:border-line-strong");
   const termButton = (t: { k: string; hint: Bi }) => (
-    <button key={t.k} onClick={() => set({ incoterm: t.k })} className={choice(incoterm === t.k)}>
+    <button key={t.k} onClick={() => set({ incoterm: t.k })} aria-pressed={incoterm === t.k} className={choice(incoterm === t.k)}>
       <span className="ltr block font-medium text-fg">{t.k}</span><span className="mt-0.5 block text-[12px] text-muted">{L(t.hint)}</span>
     </button>
   );
@@ -471,7 +471,7 @@ function Wizard() {
         {asksMarket && <div className="mt-1.5 grid gap-2 sm:grid-cols-2">
           {([["local", tx("Local market", "السوق المحلية"), tx(`Imported into ${L(COUNTRY[leaves])}, the duty paid there.`, `مستوردة إلى ${L(COUNTRY[leaves])} وسُدّدت رسومها هناك.`)],
             ["fz", tx("Free zone", "منطقة حرة"), tx(`Held in a free zone in ${L(COUNTRY[leaves])}, not imported there.`, `محفوظة في منطقة حرة في ${L(COUNTRY[leaves])} دون استيرادها.`)]] as const).map(([k, n, h]) => (
-            <button key={k} onClick={() => set({ market: k })} className={choice(market === k)}>
+            <button key={k} onClick={() => set({ market: k })} aria-pressed={market === k} className={choice(market === k)}>
               <span className="block font-medium text-fg">{n}</span><span className="mt-0.5 block text-[12px] text-muted">{h}</span>
             </button>
           ))}
@@ -519,12 +519,12 @@ function Wizard() {
                   {(supQuery.trim() ? (found.length ? undefined : pw.none) : pw.recent) && <p className="mt-1 text-[12px] text-muted">{say((supQuery.trim() ? pw.none : pw.recent)!)}</p>}
                 </div>}
                 <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                  <button onClick={() => set({ exporter: "__new", origin: "", leaves: "", market: undefined })} className={choice(f.exporter === "__new")}>
+                  <button onClick={() => set({ exporter: "__new", origin: "", leaves: "", market: undefined })} aria-pressed={f.exporter === "__new"} className={choice(f.exporter === "__new")}>
                     <span className="font-medium text-fg">{tx("A new supplier", "مورد جديد")}</span>
                     <span className="mt-0.5 block text-[12px] text-muted">{tx("They get a secure link. No account needed", "يصلهم رابط آمن دون حاجة إلى حساب")}</span>
                   </button>
                   {suppliers.map((o) => (
-                    <button key={o.id} onClick={() => set({ exporter: o.id, origin: "", leaves: "", market: undefined })} className={choice(f.exporter === o.id)}>
+                    <button key={o.id} onClick={() => set({ exporter: o.id, origin: "", leaves: "", market: undefined })} aria-pressed={f.exporter === o.id} className={choice(f.exporter === o.id)}>
                       <OrgLine org={o} className="font-medium text-fg" />
                       <span className="mt-0.5 block text-[12px] text-muted">{L(COUNTRY[o.country] ?? { en: o.country, ar: o.country })}{usual.has(o.id) ? tx(" · you've shipped with them", " · شحنتم معهم من قبل") : ""}{o.member ? "" : tx(" · not on Sila yet", " · غير مسجّل في صلة بعد")}</span>
                       {!o.member && o.email && <span className="ltr mt-0.5 block truncate text-[12px] text-faint">{o.email}</span>}
@@ -614,7 +614,7 @@ function Wizard() {
                   <p className="mt-1 text-[13px] text-muted">{tx("It decides when the supplier is paid and how the original documents reach you.", "يحدد متى يُدفع للمورد وكيف تصلكم المستندات الأصلية.")}</p>
                   <div className="mt-3 grid gap-2 sm:grid-cols-2">
                     {PAYMENTS.filter((p) => !others.length || SEVERAL.includes(p.k)).map((p) => (
-                      <button key={p.k} onClick={() => set({ payment: p.k })} className={choice(f.payment === p.k)}>
+                      <button key={p.k} onClick={() => set({ payment: p.k })} aria-pressed={f.payment === p.k} className={choice(f.payment === p.k)}>
                         <span className="block font-medium text-fg">{L(p.name)}</span><span className="mt-0.5 block text-[12px] text-muted">{payHint(p.k)}</span>
                       </button>
                     ))}
@@ -648,7 +648,7 @@ function Wizard() {
                       {([["", tx("Not financed", "دون تمويل"), tx("You pay the bank for the documents.", "تدفعون للبنك قيمة المستندات.")],
                         ["trust_receipt", tx("Import loan against a trust receipt", "قرض استيراد مقابل إيصال أمانة"), tx("The bank pays, releases the documents against your trust receipt, and you repay later.", "يدفع البنك، ويفرج عن المستندات مقابل إيصال الأمانة، وتسدّدون لاحقاً.")],
                         ["murabaha", tx("Murabaha", "مرابحة"), tx("The bank buys the goods and sells them to you, payable later.", "يشتري البنك البضاعة ويبيعها لكم بثمن مؤجل.")]] as const).map(([k, n, h]) => (
-                        <button key={k} onClick={() => set({ financing: k })} className={choice((f.financing ?? "") === k)}>
+                        <button key={k} onClick={() => set({ financing: k })} aria-pressed={(f.financing ?? "") === k} className={choice((f.financing ?? "") === k)}>
                           <span className="block font-medium text-fg">{n}</span><span className="mt-0.5 block text-[12px] text-muted">{h}</span>
                         </button>
                       ))}
@@ -661,7 +661,7 @@ function Wizard() {
                   <div className="mt-3 grid gap-2 sm:grid-cols-2">
                     {([[false, tx("Road consignment note (CMR)", "سند النقل البري (CMR)"), tx("The truck's own document, from wherever it is loaded.", "مستند الشاحنة نفسها، من حيث تُحمَّل.")],
                       [true, tx("Multimodal bill of lading", "سند الشحن متعدد الوسائط"), tx("One bill from origin: by sea to a GCC port, then on by truck. Usually a FIATA FBL.", "سند شحن واحد من بلد المنشأ: بحراً إلى ميناء خليجي ثم بالشاحنة. وغالباً سند شحن فياتا FBL.")]] as const).map(([k, n, h]) => (
-                      <button key={String(k)} onClick={() => set({ multimodal: k })} className={choice(!!f.multimodal === k)}>
+                      <button key={String(k)} onClick={() => set({ multimodal: k })} aria-pressed={!!f.multimodal === k} className={choice(!!f.multimodal === k)}>
                         <span className="block font-medium text-fg">{n}</span><span className="mt-0.5 block text-[12px] text-muted">{h}</span>
                       </button>
                     ))}
@@ -675,7 +675,7 @@ function Wizard() {
                     : tx(`As agreed with ${supplier}, who asks its carrier for it.`, `كما اتُّفق مع ${supplier}، ويطلبه المورد من ناقله.`)}</p>
                   <div className="mt-3 grid gap-2 sm:grid-cols-3">
                     {billChoices().map((k) => (
-                      <button key={k.k} onClick={() => set({ bill: k.k })} className={choice(f.bill === k.k)}>
+                      <button key={k.k} onClick={() => set({ bill: k.k })} aria-pressed={f.bill === k.k} className={choice(f.bill === k.k)}>
                         <span className="block font-medium text-fg">{L(k.name)}</span><span className="mt-0.5 block text-[12px] text-muted">{L(billHint(k.k, f.payment || undefined))}</span>
                       </button>
                     ))}
@@ -737,17 +737,17 @@ function Wizard() {
                 <h2 className="text-[17px] font-semibold">{tx("Who arranges the customs clearance?", "من يرتّب التخليص الجمركي؟")}</h2>
                 <p className="mt-1 text-[13px] text-muted">{tx("A licensed customs broker prepares the declaration from the file and files it in the customs system. You appoint yours, or leave it to whoever arranges the clearance for you: they name the broker, and you sign its appointment.", "يُعدّ مخلّص جمركي مرخّص البيان من الملف ويقدّمه في النظام الجمركي. فوّضوا مخلّصكم، أو اتركوا ذلك لمن يرتّب لكم التخليص: يسمّي المخلّص، وتوقّعون تفويضه.")}</p>
                 <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                  {brokers.map((m) => <button key={m.broker} onClick={() => set({ broker: m.broker })} className={choice(pick === m.broker)}><OrgLine org={st.orgs[m.broker]} className="font-medium text-fg" /><span className="mt-0.5 block text-[12px] text-muted">{tx("Your broker: you sign their appointment as you open the file. It goes to them once they accept", "مخلّصكم: توقّعون تفويضه عند فتح الملف، ويصله عند قبوله")}</span></button>)}
-                  {ownBrokers.map((m) => <button key={m.broker} onClick={() => set({ broker: `sign:${m.broker}` })} className={choice(pick === `sign:${m.broker}`)}><OrgLine org={st.orgs[m.broker]} className="font-medium text-fg" /><span className="mt-0.5 block text-[12px] text-muted">{m.state === "pending" && m.invitedBy === m.broker ? tx("They invited you: you sign their appointment as you open the file. It goes to them once they accept", "دعاكم: توقّعون تفويضه عند فتح الملف، ويصله عند قبوله") : m.state === "pending" ? tx("Registered: you sign their appointment as you open the file. It goes to them once they accept", "سجّل في صلة: توقّعون تفويضه عند فتح الملف، ويصله عند قبوله") : tx("Your broker before: you sign a new appointment as you open the file. It goes to them once they accept", "مخلّصكم سابقاً: توقّعون تفويضاً جديداً عند فتح الملف، ويصله عند قبوله")}</span></button>)}
-                  {invited.map((m) => <button key={m.broker} onClick={() => set({ broker: `wait:${m.broker}` })} className={choice(pick === `wait:${m.broker}`)}><span className="block font-medium text-fg">{L(st.orgs[m.broker].short)}</span><span className="mt-0.5 block text-[12px] text-muted">{m.state === "requested" ? tx("Asked: the file goes to them once they accept", "طُلب: يصله الملف عند قبوله") : tx("Invited, not on Sila yet: the file waits for them", "مدعو ولم يسجّل في صلة بعد: ينتظره الملف")}</span></button>)}
-                  <button onClick={() => set({ broker: "invite" })} className={choice(pick === "invite")}><span className="block font-medium text-fg">{brokers.length || ownBrokers.length || invited.length ? tx("Add another broker", "أضيفوا مخلّصاً آخر") : tx("Add my broker", "أضيفوا مخلّصكم")}</span><span className="mt-0.5 block text-[12px] text-muted">{tx("By their e-mail: you sign their appointment as you open the file, and Sila finds them on Sila or invites them", "ببريدهم: توقّعون تفويضهم عند فتح الملف، وتجدهم صلة فيها أو تدعوهم")}</span></button>
-                  <button onClick={() => set({ broker: "later" })} className={choice(pick === "later")}><span className="block font-medium text-fg">{tx("Choose later", "اختاروا لاحقاً")}</span><span className="mt-0.5 block text-[12px] text-muted">{tx("From the file, before the goods arrive", "من الملف، قبل وصول البضاعة")}</span></button>
+                  {brokers.map((m) => <button key={m.broker} onClick={() => set({ broker: m.broker })} aria-pressed={pick === m.broker} className={choice(pick === m.broker)}><OrgLine org={st.orgs[m.broker]} className="font-medium text-fg" /><span className="mt-0.5 block text-[12px] text-muted">{tx("Your broker: you sign their appointment as you open the file. It goes to them once they accept", "مخلّصكم: توقّعون تفويضه عند فتح الملف، ويصله عند قبوله")}</span></button>)}
+                  {ownBrokers.map((m) => <button key={m.broker} onClick={() => set({ broker: `sign:${m.broker}` })} aria-pressed={pick === `sign:${m.broker}`} className={choice(pick === `sign:${m.broker}`)}><OrgLine org={st.orgs[m.broker]} className="font-medium text-fg" /><span className="mt-0.5 block text-[12px] text-muted">{m.state === "pending" && m.invitedBy === m.broker ? tx("They invited you: you sign their appointment as you open the file. It goes to them once they accept", "دعاكم: توقّعون تفويضه عند فتح الملف، ويصله عند قبوله") : m.state === "pending" ? tx("Registered: you sign their appointment as you open the file. It goes to them once they accept", "سجّل في صلة: توقّعون تفويضه عند فتح الملف، ويصله عند قبوله") : tx("Your broker before: you sign a new appointment as you open the file. It goes to them once they accept", "مخلّصكم سابقاً: توقّعون تفويضاً جديداً عند فتح الملف، ويصله عند قبوله")}</span></button>)}
+                  {invited.map((m) => <button key={m.broker} onClick={() => set({ broker: `wait:${m.broker}` })} aria-pressed={pick === `wait:${m.broker}`} className={choice(pick === `wait:${m.broker}`)}><span className="block font-medium text-fg">{L(st.orgs[m.broker].short)}</span><span className="mt-0.5 block text-[12px] text-muted">{m.state === "requested" ? tx("Asked: the file goes to them once they accept", "طُلب: يصله الملف عند قبوله") : tx("Invited, not on Sila yet: the file waits for them", "مدعو ولم يسجّل في صلة بعد: ينتظره الملف")}</span></button>)}
+                  <button onClick={() => set({ broker: "invite" })} aria-pressed={pick === "invite"} className={choice(pick === "invite")}><span className="block font-medium text-fg">{brokers.length || ownBrokers.length || invited.length ? tx("Add another broker", "أضيفوا مخلّصاً آخر") : tx("Add my broker", "أضيفوا مخلّصكم")}</span><span className="mt-0.5 block text-[12px] text-muted">{tx("By their e-mail: you sign their appointment as you open the file, and Sila finds them on Sila or invites them", "ببريدهم: توقّعون تفويضهم عند فتح الملف، وتجدهم صلة فيها أو تدعوهم")}</span></button>
+                  <button onClick={() => set({ broker: "later" })} aria-pressed={pick === "later"} className={choice(pick === "later")}><span className="block font-medium text-fg">{tx("Choose later", "اختاروا لاحقاً")}</span><span className="mt-0.5 block text-[12px] text-muted">{tx("From the file, before the goods arrive", "من الملف، قبل وصول البضاعة")}</span></button>
                 </div>
                 <h3 className="mt-5 text-[13px] font-semibold text-muted">{tx("Or another party arranges it", "أو يرتّبه طرف آخر")}</h3>
                 <div className="mt-2 grid gap-2 sm:grid-cols-2">
-                  <button onClick={() => set({ broker: "arr:forwarder", clrOrg: "" })} className={choice(arranging === "forwarder")}><span className="block font-medium text-fg">{tx("Your forwarder", "وكيل شحنكم")}</span><span className="mt-0.5 block text-[12px] text-muted">{tx("It collects the delivery order and has the goods cleared and delivered: it names the broker", "يستلم إذن التسليم ويتولى تخليص البضاعة وتوصيلها: يسمّي المخلّص")}</span></button>
-                  {mode === "sea" && <button onClick={() => set({ broker: "arr:line", clrOrg: "" })} className={choice(arranging === "line")}><span className="block font-medium text-fg">{tx("The shipping line or its agent", "الخط الملاحي أو وكيله")}</span><span className="mt-0.5 block text-[12px] text-muted">{tx("Door delivery: the line has the goods cleared and delivered, and names the broker", "التوصيل إلى المستودع: يتولى الخط تخليص البضاعة وتوصيلها ويسمّي المخلّص")}</span></button>}
-                  {/^D/.test(incoterm) && <button onClick={() => set({ broker: "arr:supplier" })} className={choice(arranging === "supplier")}><span className="block font-medium text-fg">{tx("The supplier", "المورد")}</span><span className="mt-0.5 block text-[12px] text-muted">{tx(`Delivering under ${incoterm}, it has the goods cleared here through its forwarder, and names the broker`, `يسلّم بموجب ${incoterm}، فيتولى تخليص البضاعة هنا عبر وكيل شحنه، ويسمّي المخلّص`)}</span></button>}
+                  <button onClick={() => set({ broker: "arr:forwarder", clrOrg: "" })} aria-pressed={arranging === "forwarder"} className={choice(arranging === "forwarder")}><span className="block font-medium text-fg">{tx("Your forwarder", "وكيل شحنكم")}</span><span className="mt-0.5 block text-[12px] text-muted">{tx("It collects the delivery order and has the goods cleared and delivered: it names the broker", "يستلم إذن التسليم ويتولى تخليص البضاعة وتوصيلها: يسمّي المخلّص")}</span></button>
+                  {mode === "sea" && <button onClick={() => set({ broker: "arr:line", clrOrg: "" })} aria-pressed={arranging === "line"} className={choice(arranging === "line")}><span className="block font-medium text-fg">{tx("The shipping line or its agent", "الخط الملاحي أو وكيله")}</span><span className="mt-0.5 block text-[12px] text-muted">{tx("Door delivery: the line has the goods cleared and delivered, and names the broker", "التوصيل إلى المستودع: يتولى الخط تخليص البضاعة وتوصيلها ويسمّي المخلّص")}</span></button>}
+                  {/^D/.test(incoterm) && <button onClick={() => set({ broker: "arr:supplier" })} aria-pressed={arranging === "supplier"} className={choice(arranging === "supplier")}><span className="block font-medium text-fg">{tx("The supplier", "المورد")}</span><span className="mt-0.5 block text-[12px] text-muted">{tx(`Delivering under ${incoterm}, it has the goods cleared here through its forwarder, and names the broker`, `يسلّم بموجب ${incoterm}، فيتولى تخليص البضاعة هنا عبر وكيل شحنه، ويسمّي المخلّص`)}</span></button>}
                 </div>
                 {(arranging === "forwarder" || arranging === "line") && (
                   <div className="mt-3 max-w-sm space-y-2">
