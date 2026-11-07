@@ -35,6 +35,9 @@ beforeAll(async () => {
 afterAll(async () => { await app.close(); await close(); });
 
 /** The link in the last e-mail queued for an address. */
+async function lastTemplate(to: string) {
+  return (await pool.query<{ t: string; data: unknown }>("select payload->>'template' as t, payload->'data' as data from outbox where kind = 'account' and lower(payload->>'to') = lower($1) order by id desc limit 1", [to])).rows[0];
+}
 async function lastLink(to: string): Promise<string> {
   const { rows } = await pool.query<{ payload: { data?: { url?: string } } }>("select payload from outbox where lower(payload->>'to') = lower($1) order by id desc limit 1", [to]);
   return rows[0]?.payload.data?.url ?? "";
@@ -171,14 +174,18 @@ describe("signing in", () => {
     expect((await new Browser().login("yousef@gulfhorizon.com.kw", PW)).ok).toBe(false);
     expect((await b.login("yousef@gulfhorizon.com.kw", "a-brand-new-password-9")).ok).toBe(true);
   });
-  it("changes the password on Keycloak's own page, from the account page", async () => {
-    const b = new Browser();
+  it("changes the password on Keycloak's own page, from the account page: told by e-mail, the other sessions ended", async () => {
+    const b = new Browser(), elsewhere = new Browser();
     await b.login("mona@almirqab.com.kw");
+    await elsewhere.login("mona@almirqab.com.kw");
     const go = await b.call("GET", "/api/auth/oidc/action?do=password");
     expect(go.headers.location).toMatch(/kc_action=UPDATE_PASSWORD/);
     const r = await b.throughKeycloak(go.headers.location as string, { username: "mona@almirqab.com.kw", password: PW, newPassword: "mona-new-password-2026" });
     expect(r.location).toBe("/account/?done=1");
     expect((await b.call("GET", "/api/state")).statusCode).toBe(200);
+    // (lost when sign-in moved to Keycloak: the gap audit of 7 November)
+    expect(await lastTemplate("mona@almirqab.com.kw")).toEqual({ t: "passwordChanged", data: {} });
+    expect((await elsewhere.call("GET", "/api/state")).statusCode).toBe(401);
     expect((await new Browser().login("mona@almirqab.com.kw", "mona-new-password-2026")).ok).toBe(true);
     expect((await b.call("GET", "/api/auth/oidc/action?do=nothing")).json().error).toBe("invalid");
   });
@@ -199,6 +206,16 @@ describe("two-step sign-in", () => {
     e.otp = () => codeAt(secret, stepNow());
     expect((await e.login("ravi@almirqab.com.kw")).ok).toBe(true);
     expect((await e.me()).json().mfa).toMatchObject({ enabled: true });
+  });
+  it("is turned on from the account page at Keycloak, and the person is told by e-mail", async () => {
+    const b = new Browser();
+    await b.login("bader@alwafra.com.kw");
+    const go = await b.call("GET", "/api/auth/oidc/action?do=code");
+    expect(go.headers.location).toMatch(/kc_action=CONFIGURE_TOTP/);
+    const r = await b.throughKeycloak(go.headers.location as string, { username: "bader@alwafra.com.kw", password: PW });
+    expect(r.location).toBe("/account/?done=1");
+    expect(await kcCredentials(config, await kcIdOf("bader@alwafra.com.kw"))).toContain("otp");
+    expect(await lastTemplate("bader@alwafra.com.kw")).toEqual({ t: "mfaChanged", data: { on: true } });
   });
   it("is nobody's obligation: a customs officer signs in to production with the password alone", async () => {
     const prod = await buildApp({ ...config, NODE_ENV: "production" }, pool);

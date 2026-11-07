@@ -541,6 +541,14 @@ export function askOfDoc(st: Pick<State, "docs">, s: Pick<Shipment, "checklist">
 export const askerOfDoc = (st: Pick<State, "docs">, s: Pick<Shipment, "checklist">, id: string): string | undefined =>
   st.docs[id]?.asker ?? askOfDoc(st, s, id)?.asker;
 
+/**
+ * What a company on the file asked the importer for, either way it was asked: "Request a document" (the one way to ask
+ * since the owner's answers of 31 October), or a bank's own ask from before (`askedBy`). The bank's link, the importer's
+ * credit request and the bank issuing its credit read its asks from here.
+ */
+export const askedOfImporter = (s: Pick<Shipment, "checklist" | "importer">, org: string) =>
+  s.checklist.filter((i) => i.owner === s.importer && (i.askedBy === org || (isAsk(i) && i.asker === org)));
+
 /** The file's invoices in that don't give each line's origin (Customs Instruction 43/2024). */
 export const uncertifiedInvoices = (st: Pick<State, "docs">, s: Shipment) =>
   s.checklist.filter((i) => i.type === "INV" && !i.question && !isAsk(i) && !!i.doc && !!st.docs[i.doc] && !statesOrigin(st.docs[i.doc]));

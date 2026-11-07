@@ -1,3 +1,6 @@
+import path from "node:path";
+import os from "node:os";
+import fs from "node:fs";
 import { execFileSync } from "node:child_process";
 import { describe, expect, it } from "vitest";
 import { PDFDocument, StandardFonts } from "pdf-lib";
@@ -126,6 +129,31 @@ describe.skipIf(!here)("the engine on a page", () => {
     expect(t?.text).toMatch(/NTS-INV-26-0217/);
     expect(t?.text).toMatch(/192,000\.00/);
   }, 60_000);
+
+  // a photo of a page (a phone's, or a scanner's saved as an image): read as it is, a small one enlarged for the small
+  // print, a very large one brought down to A4 at 300 dpi first (the gap audit of 7 November: no test read a photo)
+  const photo = async (dpi: number) => {
+    const d = await PDFDocument.create(), f = await d.embedFont(StandardFonts.Helvetica), p = d.addPage([595, 842]);
+    p.drawText("Invoice No.: NTS-INV-26-0217", { x: 60, y: 760, size: 14, font: f });
+    p.drawText("Total: 192,000.00", { x: 60, y: 730, size: 14, font: f });
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "sila-photo-"));
+    fs.writeFileSync(path.join(dir, "p.pdf"), await d.save());
+    execFileSync("pdftoppm", ["-png", "-r", String(dpi), "-singlefile", path.join(dir, "p.pdf"), path.join(dir, "p")]);
+    const png = fs.readFileSync(path.join(dir, "p.png"));
+    fs.rmSync(dir, { recursive: true, force: true });
+    return png;
+  };
+  it("reads a photo of a page: a small one, as a phone sends it", async () => {
+    const t = await engineText(await photo(110));
+    expect(t?.text).toMatch(/NTS-INV-26-0217/);
+    expect(t?.text).toMatch(/192,000\.00/);
+  }, 90_000);
+  it("reads a very large photo, brought down to A4 at 300 dpi first", async () => {
+    const big = await photo(600);
+    expect(big.readUInt32BE(16)).toBeGreaterThan(MAX_SIDE);
+    const t = await engineText(big);
+    expect(t?.text).toMatch(/NTS-INV-26-0217/);
+  }, 90_000);
 });
 
 describe("the size a page is read at", () => {

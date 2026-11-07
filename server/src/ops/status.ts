@@ -50,7 +50,7 @@ export function benchmarksCheck(b: BenchmarkCounts & { waiting: number }, now = 
   const failing = (days(b.failing_since) ?? 0) > 1, old = (days(b.oldest) ?? 0) > 45, stuck = b.waiting > 0 && (days(b.tried) ?? Infinity) > 1;
   const m = (iso: string | null) => (iso ? Math.round((now - Date.parse(iso)) / 60_000) : null);
   return { name: "benchmarks", ok: !failing && !old && !stuck,
-    detail: `${b.priced} products and origins priced, ${b.none} with none on Comtrade, ${b.failing} failing${b.failing ? ` (since ${mins(m(b.failing_since))})` : ""}, ${b.waiting} not fetched yet; the oldest price answered ${mins(m(b.oldest))}${failing ? ". Comtrade has failed for over a day: see the server's log" : ""}${old ? ". A price is over 45 days old: the monthly refresh missed it" : ""}${stuck ? ". Nothing tried for a day: the job isn't running" : ""}`,
+    detail: `${b.priced} ${b.priced === 1 ? "product and origin" : "products and origins"} priced, ${b.none} with none on Comtrade, ${b.failing} failing${b.failing ? ` (since ${mins(m(b.failing_since))})` : ""}, ${b.waiting} not fetched yet; the oldest price answered ${mins(m(b.oldest))}${failing ? ". Comtrade has failed for over a day: see the server's log" : ""}${old ? ". A price is over 45 days old: the monthly refresh missed it" : ""}${stuck ? ". Nothing tried for a day: the job isn't running" : ""}`,
     ar: `منتجات ومناشئ لها سعر: ${b.priced}؛ بلا سعر في كومتريد: ${b.none}؛ تتعذّر: ${b.failing}${b.failing ? ` (${minsAr(m(b.failing_since))})` : ""}؛ لم تُجلب بعد: ${b.waiting}؛ أقدم سعر أُجيب ${minsAr(m(b.oldest))}${failing ? ". يتعذّر كومتريد منذ أكثر من يوم: راجعوا سجل الخادم" : ""}${old ? ". سعر عمره أكثر من 45 يوماً: فاته التحديث الشهري" : ""}${stuck ? ". لم تُجرَ أي محاولة منذ يوم: المهمة لا تعمل" : ""}` };
 }
 
@@ -75,14 +75,14 @@ export async function opsStatus(pool: Pool, config: Config, jobs: Jobs) {
   if (config.LEDGER_BATCH_SECONDS > 0) {
     const e = (await pool.query<{ n: number; oldest: string | null }>("select count(*)::int as n, min(at) as oldest from ledger_events where batch is null")).rows[0];
     const late = ago(e.oldest) ?? 0;
-    checks.push({ name: "ledger:batches", ok: late * 60 < 3 * config.LEDGER_BATCH_SECONDS + 300, detail: `${e.n} events waiting${e.oldest ? `, oldest from ${mins(late)}` : ""}`,
+    checks.push({ name: "ledger:batches", ok: late * 60 < 3 * config.LEDGER_BATCH_SECONDS + 300, detail: `${e.n} event${e.n === 1 ? "" : "s"} waiting${e.oldest ? `, oldest from ${mins(late)}` : ""}`,
       ar: `أحداث بالانتظار: ${e.n}${e.oldest ? `؛ أقدمها ${minsAr(late)}` : ""}` });
   }
   if (jobs.anchoring) {
     const b = (await pool.query<{ n: number; oldest: string | null; last: string | null }>(
       "select count(*) filter (where state <> 'anchored')::int as n, min(built_at) filter (where state <> 'anchored') as oldest, max(anchored_at) as last from ledger_batches")).rows[0];
     const late = ago(b.oldest) ?? 0;
-    checks.push({ name: "ledger:anchors", ok: late * 60 < 3 * config.ANCHOR_INTERVAL_SECONDS + 600, detail: `${b.n} batches waiting for their anchor${b.oldest ? `, oldest built ${mins(late)}` : ""}; last anchored ${mins(ago(b.last))}`,
+    checks.push({ name: "ledger:anchors", ok: late * 60 < 3 * config.ANCHOR_INTERVAL_SECONDS + 600, detail: `${b.n} batch${b.n === 1 ? "" : "es"} waiting for their anchor${b.oldest ? `, oldest built ${mins(late)}` : ""}; last anchored ${mins(ago(b.last))}`,
       ar: `دفعات بانتظار تثبيتها: ${b.n}${b.oldest ? `؛ أقدمها بُنيت ${minsAr(late)}` : ""}؛ آخر تثبيت ${minsAr(ago(b.last))}` });
   }
 

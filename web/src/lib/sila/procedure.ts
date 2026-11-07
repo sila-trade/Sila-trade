@@ -3,7 +3,7 @@ import { HOME } from "./home";
 import { finalFor, outcomeName } from "./agency";
 import { againstTerms, docsWithBank, heldForAdvance, heldForCredit, heldForProforma } from "./bank";
 import { originalsLine } from "./bills";
-import { bankReleasedAt, fromFiling, gateOf, handable, handOf, hasArrived, ON_ARRIVAL, heldByBank, holdsApproval, isAsk, isOpen, orderOf, plainError, waitsFor } from "./engine";
+import { askedOfImporter, bankReleasedAt, fromFiling, gateOf, handable, handOf, hasArrived, ON_ARRIVAL, heldByBank, holdsApproval, isAsk, isOpen, orderOf, plainError, waitsFor } from "./engine";
 import { inChain, isLicensedOn, type Actor } from "./policy";
 import { blocker, flag, refusals, flags, type Blocker } from "./refuse";
 import type { ChecklistItem, Shipment, State } from "./types";
@@ -159,7 +159,7 @@ export function submitBlockers(st: St, s: Shipment, a: Actor, it: ChecklistItem)
     a.org === s.exporter ? "لم ترد فاتورتكم المبدئية بعد: يُطلب منكم هذا بعد ورودها" : "لم ترد الفاتورة المبدئية من البائع بعد: يُطلب منكم هذا بعد ورودها"));
   // the bank issues its credit when it decides: what it asked the importer for and is still out is said, not enforced
   if (it.type === "LC" && it.owner === a.org && st.orgs[a.org]?.kind === "bank" && isOpen(it)) {
-    const asked = s.checklist.filter((x) => x.askedBy === a.org && isOpen(x));
+    const asked = askedOfImporter(s, a.org).filter(isOpen);
     if (asked.length) out.push(flag("asks_open", `You asked ${short(st, s.importer, { en: "the importer", ar: "" }).en} for ${asked.map((x) => `the ${lower(docOn(s, x.type).en)}`).join(", ")}: not in yet`,
       `طلبتم من ${short(st, s.importer, { en: "", ar: "المستورد" }).ar} ${asked.map((x) => docOn(s, x.type).ar).join("، ")}: لم تصل بعد`));
   }

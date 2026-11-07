@@ -6,17 +6,17 @@ empty is a gap. Results are filled in as the stages run.
 
 | Area | Rows | With a source | Gaps |
 |---|---|---|---|
-| Commands | 177 | 177 | 0 |
+| Commands | 188 | 188 | 0 |
 | Steps | 63 | 63 | 0 |
-| Pages | 82 | 82 | 0 |
-| Document types | 106 | 106 | 0 |
-| Document rules | 39 | 39 | 0 |
+| Pages | 83 | 83 | 0 |
+| Document types | 107 | 107 | 0 |
+| Document rules | 41 | 41 | 0 |
 | Requirements by tariff line | 112 | 112 | 0 |
-| Checks on documents | 26 | 26 | 0 |
+| Checks on documents | 27 | 27 | 0 |
 | Customs signals | 8 | 8 | 0 |
 | Orders | 28 | 28 | 0 |
 | Wrong turns | 18 | 18 | 0 |
-| Messages | 407 | 407 | 0 |
+| Messages | 457 | 457 | 0 |
 
 ## Commands
 
@@ -24,59 +24,61 @@ A command on no step, or whose step names no source, is a gap.
 
 | Command | On steps | Source (through its step) | Core test files | Walk files |
 |---|---|---|---|---|
-| `acceptAppointment` | A5 | The broker declares in the importer's name only under its appointment (CCL Arts. 110–111) | 6 | 2 |
-| `acceptShipment` | S1b | GCC Common Customs Law Arts. 108–111 (the broker declares under the importer's appointment) | 38 | 2 |
-| `addDocument` | W2 | `DEFECTS.md`; spec `turns.ts` | 14 | 1 |
-| `addInvoice` | S6 | TRADE-FLOWS S6: PAFN Res. 6/2023 Art. 15, 19, 23, 26; PAFN arrival list 11–13; KUCAS §2–3; trade.gov [T1] | 4 | 1 |
-| `addMember` | A4 | Only a signatory signs; a person leaving loses access at once | 5 | 1 |
+| `acceptAppointment` | A5 | The broker declares in the importer's name only under its appointment (CCL Arts. 110–111) | 5 | 2 |
+| `acceptShipment` | S1b | GCC Common Customs Law Arts. 108–111 (the broker declares under the importer's appointment) | 43 | 2 |
+| `addAccount` | A9 | The link sees its own file only | 2 | 1 |
+| `addDocument` | W2 | `DEFECTS.md`; spec `turns.ts` | 17 | 1 |
+| `addInvoice` | S6 | TRADE-FLOWS S6: PAFN Res. 6/2023 Art. 15, 19, 23, 26; PAFN arrival list 11–13; KUCAS §2–3; trade.gov [T1]. Customs Instruction 43/2024 (with 28/2020): a detailed commercial invoice, certified by the exporter, stating each line's origin, HS-coded description, quantity, packages, gross and net weight, value and the marks, stands for the packing list and the certificate of origin at customs. The CO is still made for a duty exemption (GCC or Arab origin) or where an agency or a credit asks it; the packing list for food (batch and expiry) or where a credit or collection calls for it. So the invoice comes first and decides the other two | 6 | 1 |
+| `addMember` | A4 | Only a signatory signs; a person leaving loses access at once | 6 | 1 |
 | `addOrg` | A6, X2 | An invitee joins only from its own link | 6 | 1 |
 | `addPaper` | A2 | Each paper's own fields; expiry watched (Law 43/1964 for the licence) | 13 | 1 |
 | `addPersonAt` | A4, X2 | Only a signatory signs; a person leaving loses access at once | 3 | 1 |
 | `addRule` | X3 | ADR 0025 | 3 | 1 |
-| `answerAmendment` | P4 | TRADE-FLOWS §4 (UCP 600, URC 522, ISBP 821) | 2 | 1 |
-| `answerBl` | S8–S9 | TRADE-FLOWS S8, S9: SOLAS VI/2 (VGM); Maersk: a wrong description, weight or package count in the shipping instructions brings a KWD 10 customs penalty in Kuwait [C1]; Maritime Law Art. 176–178; UCP 600 Art. 19–25; Maersk: no B/L or waybill amendment within 96 hours of arrival without the Kuwait office's approval; KD 10 per amendment after manifest [C1] | 5 | 1 |
-| `answerCollection` | S4 | TRADE-FLOWS §4: UCP 600 (credits), URC 522 (collections), the proforma's terms (advance) | 5 | 1 |
+| `answerAmendment` | P4 | TRADE-FLOWS §4 (UCP 600, URC 522, ISBP 821) | 3 | 1 |
+| `answerBl` | S8–S9 | TRADE-FLOWS S8, S9: SOLAS VI/2 (VGM); Maersk: a wrong description, weight or package count in the shipping instructions brings a KWD 10 customs penalty in Kuwait [C1]; Maritime Law Art. 176–178; UCP 600 Art. 19–25; Maersk: no B/L or waybill amendment within 96 hours of arrival without the Kuwait office's approval; KD 10 per amendment after manifest [C1] | 8 | 1 |
+| `answerCollection` | S4 | TRADE-FLOWS §4: UCP 600 (credits), URC 522 (collections), the proforma's terms (advance) | 10 | 1 |
 | `answerCreditCancel` | P4 | TRADE-FLOWS §4 (UCP 600, URC 522, ISBP 821) | 0 | 1 |
-| `answerFinancing` | P3, P4 | TRADE-FLOWS §4 (UCP 600, URC 522, ISBP 821) | 1 | 1 |
-| `answerOrder` | A9, S2 | The link sees its own file only | 8 | 1 |
+| `answerFinancing` | P3, P4 | TRADE-FLOWS §4 (UCP 600, URC 522, ISBP 821) | 2 | 1 |
+| `answerOrder` | A9, S2 | The link sees its own file only | 17 | 1 |
 | `answerOrderChange` | S2 | TRADE-FLOWS S2: Incoterms 2020; a credit is separate from the contract (UCP 600 Art. 4(a)); the agreed order changes only as both parties agree (the contract binds its parties: the owner's decision A, 31 October) | 1 | 1 |
 | `answerQuestion` | S17–S18 | TRADE-FLOWS S17, S18: KGAC workflow [K2]; CCL Art. 52, 54, 57, 58; CCL Art. 24, 63; KUCAS §4 | 2 | 1 |
-| `answerSurrender` | S13 | TRADE-FLOWS S13: Maritime Law Art. 184 (DO issued by the carrier, passes like the B/L), 185 (delivery to the lawful holder of the B/L or DO); CCL Art. 111 (DO endorsed to the broker authorises the clearance); Maersk: "Endorsed OBL/Seaway Bill, Civil ID copy" [C1] | 4 | 1 |
+| `answerSurrender` | S13 | TRADE-FLOWS S13: Maritime Law Art. 184 (DO issued by the carrier, passes like the B/L), 185 (delivery to the lawful holder of the B/L or DO); CCL Art. 111 (DO endorsed to the broker authorises the clearance); Maersk: "Endorsed OBL/Seaway Bill, Civil ID copy" [C1] | 5 | 1 |
 | `answerWaiver` | P4 | TRADE-FLOWS §4 (UCP 600, URC 522, ISBP 821) | 0 | 1 |
-| `appointBroker` | A5 | The broker declares in the importer's name only under its appointment (CCL Arts. 110–111) | 27 | 2 |
-| `appointBrokerByEmail` | A5 | The broker declares in the importer's name only under its appointment (CCL Arts. 110–111) | 2 | 0 |
-| `approveDeclaration` | S14 | TRADE-FLOWS S14: CCL Art. 47–49, 51, 108–110; KGAC workflow [K2]; GCC unified guide (research/24); Instruction 24/2026 (land pre-clearance). Missing original invoice: clearance against an undertaking to produce it within 90 days (Art. 27(1)); other documents against a guarantee or undertaking (Art. 48) | 11 | 1 |
+| `appointBroker` | A5 | The broker declares in the importer's name only under its appointment (CCL Arts. 110–111) | 31 | 2 |
+| `appointBrokerByEmail` | A5 | The broker declares in the importer's name only under its appointment (CCL Arts. 110–111) | 3 | 0 |
+| `approveDeclaration` | S14 | TRADE-FLOWS S14: CCL Art. 47–49, 51, 108–110; KGAC workflow [K2]; GCC unified guide (research/24); Instruction 24/2026 (land pre-clearance). Missing original invoice: clearance against an undertaking to produce it within 90 days (Art. 27(1)); other documents against a guarantee or undertaking (Art. 48) | 12 | 1 |
 | `arrangeClearance` | S1b | GCC Common Customs Law Arts. 108–111 (the broker declares under the importer's appointment) | 2 | 1 |
 | `askAmendment` | P4 | TRADE-FLOWS §4 (UCP 600, URC 522, ISBP 821) | 1 | 1 |
+| `askAnotherBank` | S4 | TRADE-FLOWS §4: UCP 600 (credits), URC 522 (collections), the proforma's terms (advance) | 1 | 0 |
 | `askDocument` | W3 | `DEFECTS.md`; spec `turns.ts` | 8 | 1 |
 | `askDocuments` | S17–S18 | TRADE-FLOWS S17, S18: KGAC workflow [K2]; CCL Art. 52, 54, 57, 58; CCL Art. 24, 63; KUCAS §4 | 7 | 1 |
 | `askFinancing` | P3, P4 | TRADE-FLOWS §4 (UCP 600, URC 522, ISBP 821) | 1 | 1 |
 | `askForOrder` | S2 | TRADE-FLOWS S2: Incoterms 2020; a credit is separate from the contract (UCP 600 Art. 4(a)); the agreed order changes only as both parties agree (the contract binds its parties: the owner's decision A, 31 October) | 2 | 1 |
-| `askImporter` | P3, P4 | TRADE-FLOWS §4 (UCP 600, URC 522, ISBP 821) | 1 | 1 |
-| `askLine` | S5 | TRADE-FLOWS S5: Incoterms 2020 A4/B4 | 7 | 1 |
-| `askOptional` | S1 | TRADE-FLOWS S1: Commercial; 12-digit codes since 1 Jan 2025 (research/24) | 3 | 1 |
-| `askQuestion` | S17–S18 | TRADE-FLOWS S17, S18: KGAC workflow [K2]; CCL Art. 52, 54, 57, 58; CCL Art. 24, 63; KUCAS §4 | 10 | 2 |
+| `askLine` | S5 | TRADE-FLOWS S5: Incoterms 2020 A4/B4 | 11 | 1 |
+| `askOptional` | S1 | TRADE-FLOWS S1: Commercial; 12-digit codes since 1 Jan 2025 (research/24) | 4 | 1 |
+| `askQuestion` | S17–S18 | TRADE-FLOWS S17, S18: KGAC workflow [K2]; CCL Art. 52, 54, 57, 58; CCL Art. 24, 63; KUCAS §4 | 12 | 2 |
 | `askSurrender` | T3 | DCSA eBL 3.0 and PINT; Kuwait Law 20/2014 | 1 | 1 |
+| `askToJoin` | A4 | Only a signatory signs; a person leaving loses access at once | 1 | 0 |
 | `attachEbl` | S8–S9 | TRADE-FLOWS S8, S9: SOLAS VI/2 (VGM); Maersk: a wrong description, weight or package count in the shipping instructions brings a KWD 10 customs penalty in Kuwait [C1]; Maritime Law Art. 176–178; UCP 600 Art. 19–25; Maersk: no B/L or waybill amendment within 96 hours of arrival without the Kuwait office's approval; KD 10 per amendment after manifest [C1] | 1 | 1 |
-| `cancelShipment` | S22 | URC 522 Art. 16 (the proceeds remitted); Sila's own rule for closing a file (ADR on deletion) | 14 | 1 |
-| `changeAccount` | A7 | An e-mail change confirmed at the new address | 2 | 1 |
-| `changeEmail` | A7 | An e-mail change confirmed at the new address | 1 | 0 |
+| `cancelGuarantee` | S13, T5 | TRADE-FLOWS S13: Maritime Law Art. 184 (DO issued by the carrier, passes like the B/L), 185 (delivery to the lawful holder of the B/L or DO); CCL Art. 111 (DO endorsed to the broker authorises the clearance); Maersk: "Endorsed OBL/Seaway Bill, Civil ID copy" [C1] | 2 | 1 |
+| `cancelShipment` | S22 | URC 522 Art. 16 (the proceeds remitted); Sila's own rule for closing a file (ADR on deletion) | 15 | 1 |
+| `changeEmail` | A7 | An e-mail change confirmed at the new address | 2 | 0 |
 | `checkByHand` | X1 | `research/07_PLATFORM.md`; ADRs on verification | 6 | 1 |
-| `chooseSender` | S6 | TRADE-FLOWS S6: PAFN Res. 6/2023 Art. 15, 19, 23, 26; PAFN arrival list 11–13; KUCAS §2–3; trade.gov [T1] | 1 | 1 |
-| `claimAccount` | A1, A9 | One company per registration; the e-mail proves the address | 4 | 1 |
+| `chooseSender` | S6 | TRADE-FLOWS S6: PAFN Res. 6/2023 Art. 15, 19, 23, 26; PAFN arrival list 11–13; KUCAS §2–3; trade.gov [T1]. Customs Instruction 43/2024 (with 28/2020): a detailed commercial invoice, certified by the exporter, stating each line's origin, HS-coded description, quantity, packages, gross and net weight, value and the marks, stands for the packing list and the certificate of origin at customs. The CO is still made for a duty exemption (GCC or Arab origin) or where an agency or a credit asks it; the packing list for food (batch and expiry) or where a credit or collection calls for it. So the invoice comes first and decides the other two | 1 | 1 |
+| `claimAccount` | A1, A9 | One company per registration; the e-mail proves the address | 5 | 1 |
 | `clearFiles` | S22 | URC 522 Art. 16 (the proceeds remitted); Sila's own rule for closing a file (ADR on deletion) | 1 | 1 |
-| `closeAccount` | A8 | What its open files then do (CHECK-PLAN 2.14) | 1 | 0 |
+| `closeAccount` | A8 | What its open files then do (CHECK-PLAN 2.14) | 2 | 0 |
 | `closeBankSpace` | P3, P4 | TRADE-FLOWS §4 (UCP 600, URC 522, ISBP 821) | 2 | 1 |
 | `closeCompany` | A8 | What its open files then do (CHECK-PLAN 2.14) | 1 | 0 |
-| `confirmBalance` | S22, P1 | URC 522 Art. 16 (the proceeds remitted); Sila's own rule for closing a file (ADR on deletion) | 1 | 1 |
+| `closeJoinLink` | A4 | Only a signatory signs; a person leaving loses access at once | 2 | 0 |
 | `confirmCodes` | S1 | TRADE-FLOWS S1: Commercial; 12-digit codes since 1 Jan 2025 (research/24) | 3 | 1 |
-| `confirmCredit` | S4 | TRADE-FLOWS §4: UCP 600 (credits), URC 522 (collections), the proforma's terms (advance) | 0 | 1 |
-| `confirmPayment` | S4, P1 | TRADE-FLOWS §4: UCP 600 (credits), URC 522 (collections), the proforma's terms (advance) | 4 | 1 |
-| `correctDetails` | S2 | TRADE-FLOWS S2: Incoterms 2020; a credit is separate from the contract (UCP 600 Art. 4(a)); the agreed order changes only as both parties agree (the contract binds its parties: the owner's decision A, 31 October) | 23 | 1 |
-| `createShipment` | S1 | TRADE-FLOWS S1: Commercial; 12-digit codes since 1 Jan 2025 (research/24) | 84 | 3 |
+| `confirmPayment` | S4, P1 | TRADE-FLOWS §4: UCP 600 (credits), URC 522 (collections), the proforma's terms (advance) | 6 | 1 |
+| `correctDetails` | S2 | TRADE-FLOWS S2: Incoterms 2020; a credit is separate from the contract (UCP 600 Art. 4(a)); the agreed order changes only as both parties agree (the contract binds its parties: the owner's decision A, 31 October) | 26 | 1 |
+| `createShipment` | S1 | TRADE-FLOWS S1: Commercial; 12-digit codes since 1 Jan 2025 (research/24) | 99 | 4 |
 | `decideAlert` | X1 | `research/07_PLATFORM.md`; ADRs on verification | 2 | 1 |
+| `decideJoin` | A4 | Only a signatory signs; a person leaving loses access at once | 2 | 0 |
 | `decideRegChange` | X4 | ADR 0016 | 1 | 1 |
-| `decideVerification` | A3, X1 | Nothing acted before verification but finishing registration (`BEFORE_VERIFIED`) | 9 | 1 |
+| `decideVerification` | A3, X1 | Nothing acted before verification but finishing registration (`BEFORE_VERIFIED`) | 11 | 1 |
 | `declineAmendment` | P4 | TRADE-FLOWS §4 (UCP 600, URC 522, ISBP 821) | 0 | 1 |
 | `declineAppointment` | A5 | The broker declares in the importer's name only under its appointment (CCL Arts. 110–111) | 2 | 1 |
 | `declineCredit` | P4 | TRADE-FLOWS §4 (UCP 600, URC 522, ISBP 821) | 1 | 1 |
@@ -85,122 +87,131 @@ A command on no step, or whose step names no source, is a gap.
 | `deleteAccountOf` | A8 | What its open files then do (CHECK-PLAN 2.14) | 1 | 0 |
 | `deleteShipment` | S22 | URC 522 Art. 16 (the proceeds remitted); Sila's own rule for closing a file (ADR on deletion) | 6 | 1 |
 | `diligenced` | A3, X1, J3 | Nothing acted before verification but finishing registration (`BEFORE_VERIFIED`) | 1 | 1 |
-| `dropInvoice` | S6 | TRADE-FLOWS S6: PAFN Res. 6/2023 Art. 15, 19, 23, 26; PAFN arrival list 11–13; KUCAS §2–3; trade.gov [T1] | 3 | 0 |
+| `dropInvoice` | S6 | TRADE-FLOWS S6: PAFN Res. 6/2023 Art. 15, 19, 23, 26; PAFN arrival list 11–13; KUCAS §2–3; trade.gov [T1]. Customs Instruction 43/2024 (with 28/2020): a detailed commercial invoice, certified by the exporter, stating each line's origin, HS-coded description, quantity, packages, gross and net weight, value and the marks, stands for the packing list and the certificate of origin at customs. The CO is still made for a duty exemption (GCC or Arab origin) or where an agency or a credit asks it; the packing list for food (batch and expiry) or where a credit or collection calls for it. So the invoice comes first and decides the other two | 3 | 0 |
 | `eblAnswered` | T3 | DCSA eBL 3.0 and PINT; Kuwait Law 20/2014 | 0 | 1 |
-| `eblIssuedByCarrier` | S8–S9 | TRADE-FLOWS S8, S9: SOLAS VI/2 (VGM); Maersk: a wrong description, weight or package count in the shipping instructions brings a KWD 10 customs penalty in Kuwait [C1]; Maritime Law Art. 176–178; UCP 600 Art. 19–25; Maersk: no B/L or waybill amendment within 96 hours of arrival without the Kuwait office's approval; KD 10 per amendment after manifest [C1] | 1 | 1 |
-| `eblToPaper` | T3 | DCSA eBL 3.0 and PINT; Kuwait Law 20/2014 | 1 | 1 |
+| `eblIssuedByCarrier` | S8–S9 | TRADE-FLOWS S8, S9: SOLAS VI/2 (VGM); Maersk: a wrong description, weight or package count in the shipping instructions brings a KWD 10 customs penalty in Kuwait [C1]; Maritime Law Art. 176–178; UCP 600 Art. 19–25; Maersk: no B/L or waybill amendment within 96 hours of arrival without the Kuwait office's approval; KD 10 per amendment after manifest [C1] | 2 | 1 |
+| `eblToPaper` | T3 | DCSA eBL 3.0 and PINT; Kuwait Law 20/2014 | 2 | 1 |
 | `editOrg` | X2 | The owner's decisions (30 October) | 1 | 1 |
-| `endMandate` | A5 | The broker declares in the importer's name only under its appointment (CCL Arts. 110–111) | 5 | 1 |
+| `endBlAmendment` | S8–S9 | TRADE-FLOWS S8, S9: SOLAS VI/2 (VGM); Maersk: a wrong description, weight or package count in the shipping instructions brings a KWD 10 customs penalty in Kuwait [C1]; Maritime Law Art. 176–178; UCP 600 Art. 19–25; Maersk: no B/L or waybill amendment within 96 hours of arrival without the Kuwait office's approval; KD 10 per amendment after manifest [C1] | 0 | 1 |
+| `endMandate` | A5 | The broker declares in the importer's name only under its appointment (CCL Arts. 110–111) | 7 | 1 |
 | `endorseEbl` | S8–S9 | TRADE-FLOWS S8, S9: SOLAS VI/2 (VGM); Maersk: a wrong description, weight or package count in the shipping instructions brings a KWD 10 customs penalty in Kuwait [C1]; Maritime Law Art. 176–178; UCP 600 Art. 19–25; Maersk: no B/L or waybill amendment within 96 hours of arrival without the Kuwait office's approval; KD 10 per amendment after manifest [C1] | 6 | 1 |
 | `fileUnsigned` | S1b, J2 | GCC Common Customs Law Arts. 108–111 (the broker declares under the importer's appointment) | 1 | 0 |
 | `giveKyb` | A3, A9, X1 | Nothing acted before verification but finishing registration (`BEFORE_VERIFIED`) | 3 | 1 |
-| `handOver` | S6 | TRADE-FLOWS S6: PAFN Res. 6/2023 Art. 15, 19, 23, 26; PAFN arrival list 11–13; KUCAS §2–3; trade.gov [T1] | 2 | 1 |
+| `handOver` | S6 | TRADE-FLOWS S6: PAFN Res. 6/2023 Art. 15, 19, 23, 26; PAFN arrival list 11–13; KUCAS §2–3; trade.gov [T1]. Customs Instruction 43/2024 (with 28/2020): a detailed commercial invoice, certified by the exporter, stating each line's origin, HS-coded description, quantity, packages, gross and net weight, value and the marks, stands for the packing list and the certificate of origin at customs. The CO is still made for a duty exemption (GCC or Arab origin) or where an agency or a credit asks it; the packing list for food (batch and expiry) or where a credit or collection calls for it. So the invoice comes first and decides the other two | 2 | 1 |
 | `honourCollection` | P3 | TRADE-FLOWS §4 (UCP 600, URC 522, ISBP 821) | 3 | 1 |
 | `instructCollection` | P3 | TRADE-FLOWS §4 (UCP 600, URC 522, ISBP 821) | 0 | 1 |
 | `inviteBroker` | A6 | An invitee joins only from its own link | 8 | 1 |
 | `inviteClient` | A6 | An invitee joins only from its own link | 1 | 1 |
-| `inviteOrg` | A6 | An invitee joins only from its own link | 11 | 1 |
-| `issueBl` | S8–S9 | TRADE-FLOWS S8, S9: SOLAS VI/2 (VGM); Maersk: a wrong description, weight or package count in the shipping instructions brings a KWD 10 customs penalty in Kuwait [C1]; Maritime Law Art. 176–178; UCP 600 Art. 19–25; Maersk: no B/L or waybill amendment within 96 hours of arrival without the Kuwait office's approval; KD 10 per amendment after manifest [C1] | 6 | 1 |
-| `joined` | A4 | Only a signatory signs; a person leaving loses access at once | 5 | 1 |
+| `inviteOrg` | A6 | An invitee joins only from its own link | 15 | 1 |
+| `issueBl` | S8–S9 | TRADE-FLOWS S8, S9: SOLAS VI/2 (VGM); Maersk: a wrong description, weight or package count in the shipping instructions brings a KWD 10 customs penalty in Kuwait [C1]; Maritime Law Art. 176–178; UCP 600 Art. 19–25; Maersk: no B/L or waybill amendment within 96 hours of arrival without the Kuwait office's approval; KD 10 per amendment after manifest [C1] | 10 | 1 |
+| `joined` | A4 | Only a signatory signs; a person leaving loses access at once | 6 | 1 |
 | `kybCarried` | A3 | Nothing acted before verification but finishing registration (`BEFORE_VERIFIED`) | 1 | 1 |
 | `liftBan` | X4 | ADR 0016 | 1 | 1 |
-| `makeBankSet` | S11 | TRADE-FLOWS S11: URC 522; UCP 600 | 7 | 1 |
+| `makeBankSet` | S11 | TRADE-FLOWS S11: URC 522; UCP 600 | 9 | 1 |
 | `markAgencyChecked` | S15 | TRADE-FLOWS S15: CCL Art. 24 (restricted goods only on the competent authority's approval); Cabinet Res. 73/2015 (single window) | 3 | 1 |
+| `markPaid` | S4 | TRADE-FLOWS §4: UCP 600 (credits), URC 522 (collections), the proforma's terms (advance) | 4 | 1 |
 | `markRead` | A10 | Only the two people read a person's message | 3 | 1 |
-| `markReviewed` | S17–S18, C1 | TRADE-FLOWS S17, S18: KGAC workflow [K2]; CCL Art. 52, 54, 57, 58; CCL Art. 24, 63; KUCAS §4 | 6 | 1 |
-| `nameBank` | S4 | TRADE-FLOWS §4: UCP 600 (credits), URC 522 (collections), the proforma's terms (advance) | 9 | 1 |
-| `nameBroker` | S1b | GCC Common Customs Law Arts. 108–111 (the broker declares under the importer's appointment) | 2 | 1 |
+| `markReviewed` | S17–S18, C1 | TRADE-FLOWS S17, S18: KGAC workflow [K2]; CCL Art. 52, 54, 57, 58; CCL Art. 24, 63; KUCAS §4 | 7 | 1 |
+| `nameBank` | S4 | TRADE-FLOWS §4: UCP 600 (credits), URC 522 (collections), the proforma's terms (advance) | 16 | 1 |
+| `nameBroker` | S1b | GCC Common Customs Law Arts. 108–111 (the broker declares under the importer's appointment) | 3 | 1 |
 | `nameForwarder` | S5 | TRADE-FLOWS S5: Incoterms 2020 A4/B4 | 1 | 1 |
 | `nameSellerBank` | P4 | TRADE-FLOWS §4 (UCP 600, URC 522, ISBP 821) | 1 | 1 |
-| `nameSupplier` | S5 | TRADE-FLOWS S5: Incoterms 2020 A4/B4 | 2 | 1 |
+| `nameSupplier` | S5 | TRADE-FLOWS S5: Incoterms 2020 A4/B4 | 0 | 1 |
+| `openAsked` | W3 | `DEFECTS.md`; spec `turns.ts` | 1 | 1 |
+| `openJoinLink` | A4 | Only a signatory signs; a person leaving loses access at once | 2 | 0 |
 | `openedLink` | A9 | The link sees its own file only | 3 | 1 |
 | `opsAlert` | X5, J5 | `FINISH-PLAN.md` decision, 29 October | 1 | 0 |
 | `papersToAccounts` | A2 | Each paper's own fields; expiry watched (Law 43/1964 for the licence) | 0 | 0 |
-| `passOn` | S6b | TRADE-FLOWS §7 (the routing matrix) and §8 (what never goes to customs or the agencies) | 4 | 2 |
+| `passOn` | S6b | TRADE-FLOWS §7 (the routing matrix) and §8 (what never goes to customs or the agencies) | 5 | 2 |
+| `pickAccount` | A9 | The link sees its own file only | 1 | 0 |
 | `planAgency` | S15 | TRADE-FLOWS S15: CCL Art. 24 (restricted goods only on the competent authority's approval); Cabinet Res. 73/2015 (single window) | 4 | 1 |
-| `prepareDeclaration` | S14 | TRADE-FLOWS S14: CCL Art. 47–49, 51, 108–110; KGAC workflow [K2]; GCC unified guide (research/24); Instruction 24/2026 (land pre-clearance). Missing original invoice: clearance against an undertaking to produce it within 90 days (Art. 27(1)); other documents against a guarantee or undertaking (Art. 48) | 7 | 1 |
+| `prepareDeclaration` | S14 | TRADE-FLOWS S14: CCL Art. 47–49, 51, 108–110; KGAC workflow [K2]; GCC unified guide (research/24); Instruction 24/2026 (land pre-clearance). Missing original invoice: clearance against an undertaking to produce it within 90 days (Art. 27(1)); other documents against a guarantee or undertaking (Art. 48) | 6 | 1 |
 | `presentAsTheyAre` | P3, P4 | TRADE-FLOWS §4 (UCP 600, URC 522, ISBP 821) | 3 | 1 |
-| `presentBankSet` | S11 | TRADE-FLOWS S11: URC 522; UCP 600 | 6 | 1 |
+| `presentBankSet` | S11 | TRADE-FLOWS S11: URC 522; UCP 600 | 8 | 1 |
 | `publishBan` | X4 | ADR 0016 | 3 | 1 |
-| `publishRules` | X3, J2 | ADR 0025 | 4 | 1 |
+| `publishRules` | X3, J2 | ADR 0025 | 5 | 1 |
 | `readMessages` | A10 | Only the two people read a person's message | 4 | 1 |
-| `receiveBills` | S11, T1 | TRADE-FLOWS S11: URC 522; UCP 600 | 4 | 1 |
-| `receiveEbl` | T3 | DCSA eBL 3.0 and PINT; Kuwait Law 20/2014 | 2 | 1 |
-| `receiveOriginals` | S11 | TRADE-FLOWS S11: URC 522; UCP 600 | 8 | 1 |
+| `receiveBills` | S11, T1 | TRADE-FLOWS S11: URC 522; UCP 600 | 3 | 1 |
+| `receiveEbl` | T3 | DCSA eBL 3.0 and PINT; Kuwait Law 20/2014 | 3 | 1 |
+| `receiveOriginals` | S11 | TRADE-FLOWS S11: URC 522; UCP 600 | 10 | 1 |
 | `recheckFiles` | W4, X3 | spec `turns.ts` (a new requirement mid-way) | 1 | 0 |
 | `recordAfterFiling` | S14 | TRADE-FLOWS S14: CCL Art. 47–49, 51, 108–110; KGAC workflow [K2]; GCC unified guide (research/24); Instruction 24/2026 (land pre-clearance). Missing original invoice: clearance against an undertaking to produce it within 90 days (Art. 27(1)); other documents against a guarantee or undertaking (Art. 48) | 3 | 1 |
-| `recordBankAct` | P3, P4 | TRADE-FLOWS §4 (UCP 600, URC 522, ISBP 821) | 11 | 1 |
-| `recordBankRelease` | P3, P4 | TRADE-FLOWS §4 (UCP 600, URC 522, ISBP 821) | 4 | 0 |
+| `recordBankAct` | P3, P4 | TRADE-FLOWS §4 (UCP 600, URC 522, ISBP 821) | 13 | 1 |
+| `recordBankRelease` | P3, P4 | TRADE-FLOWS §4 (UCP 600, URC 522, ISBP 821) | 5 | 0 |
 | `recordBrief` | C2, J1 | research/06; the owner's decisions | 1 | 0 |
 | `recordCreditCancel` | P4 | TRADE-FLOWS §4 (UCP 600, URC 522, ISBP 821) | 0 | 1 |
 | `recordDutyExempt` | S16 | TRADE-FLOWS S16: KGAC eServices guide [K1]; CCL Art. 63(a) (no release before procedures and payment), 66 (release against guarantee) | 2 | 1 |
 | `recordExemption` | S16 | TRADE-FLOWS S16: KGAC eServices guide [K1]; CCL Art. 63(a) (no release before procedures and payment), 66 (release against guarantee) | 1 | 1 |
-| `recordFiled` | S14 | TRADE-FLOWS S14: CCL Art. 47–49, 51, 108–110; KGAC workflow [K2]; GCC unified guide (research/24); Instruction 24/2026 (land pre-clearance). Missing original invoice: clearance against an undertaking to produce it within 90 days (Art. 27(1)); other documents against a guarantee or undertaking (Art. 48) | 2 | 1 |
-| `recordGuarantee` | S13, T5 | TRADE-FLOWS S13: Maritime Law Art. 184 (DO issued by the carrier, passes like the B/L), 185 (delivery to the lawful holder of the B/L or DO); CCL Art. 111 (DO endorsed to the broker authorises the clearance); Maersk: "Endorsed OBL/Seaway Bill, Civil ID copy" [C1] | 2 | 1 |
+| `recordFiled` | S14 | TRADE-FLOWS S14: CCL Art. 47–49, 51, 108–110; KGAC workflow [K2]; GCC unified guide (research/24); Instruction 24/2026 (land pre-clearance). Missing original invoice: clearance against an undertaking to produce it within 90 days (Art. 27(1)); other documents against a guarantee or undertaking (Art. 48) | 3 | 1 |
+| `recordGuarantee` | S13, T5 | TRADE-FLOWS S13: Maritime Law Art. 184 (DO issued by the carrier, passes like the B/L), 185 (delivery to the lawful holder of the B/L or DO); CCL Art. 111 (DO endorsed to the broker authorises the clearance); Maersk: "Endorsed OBL/Seaway Bill, Civil ID copy" [C1] | 4 | 1 |
 | `recordIndustry` | S16 | TRADE-FLOWS S16: KGAC eServices guide [K1]; CCL Art. 63(a) (no release before procedures and payment), 66 (release against guarantee) | 2 | 1 |
 | `recordMurabahaSale` | P3, P4 | TRADE-FLOWS §4 (UCP 600, URC 522, ISBP 821) | 1 | 1 |
 | `recordOutcome` | S15 | TRADE-FLOWS S15: CCL Art. 24 (restricted goods only on the competent authority's approval); Cabinet Res. 73/2015 (single window) | 5 | 1 |
 | `recordPackagePdf` | S14 | TRADE-FLOWS S14: CCL Art. 47–49, 51, 108–110; KGAC workflow [K2]; GCC unified guide (research/24); Instruction 24/2026 (land pre-clearance). Missing original invoice: clearance against an undertaking to produce it within 90 days (Art. 27(1)); other documents against a guarantee or undertaking (Art. 48) | 0 | 1 |
+| `recordRelease` | S17–S18 | TRADE-FLOWS S17, S18: KGAC workflow [K2]; CCL Art. 52, 54, 57, 58; CCL Art. 24, 63; KUCAS §4 | 2 | 1 |
 | `recordSetPdf` | P3, P4 | TRADE-FLOWS §4 (UCP 600, URC 522, ISBP 821) | 1 | 1 |
 | `recordStep` | W5 | `TRADE-FLOWS.md` S19–S21 | 3 | 1 |
 | `refuseCollection` | P3 | TRADE-FLOWS §4 (UCP 600, URC 522, ISBP 821) | 1 | 1 |
 | `registerCompany` | A1 | One company per registration; the e-mail proves the address | 8 | 1 |
 | `regulationChanged` | X4, J4 | ADR 0016 | 1 | 1 |
 | `releaseByTelex` | S11, T4 | TRADE-FLOWS S11: URC 522; UCP 600 | 1 | 1 |
-| `releaseDocuments` | S6b | TRADE-FLOWS §7 (the routing matrix) and §8 (what never goes to customs or the agencies) | 14 | 2 |
-| `releaseGoods` | S17–S18 | TRADE-FLOWS S17, S18: KGAC workflow [K2]; CCL Art. 52, 54, 57, 58; CCL Art. 24, 63; KUCAS §4 | 5 | 1 |
+| `releaseDocuments` | S6b | TRADE-FLOWS §7 (the routing matrix) and §8 (what never goes to customs or the agencies) | 16 | 2 |
+| `releaseGoods` | S17–S18 | TRADE-FLOWS S17, S18: KGAC workflow [K2]; CCL Art. 52, 54, 57, 58; CCL Art. 24, 63; KUCAS §4 | 6 | 1 |
 | `remindDue` | J1 | spec `dates.ts`; `FINISH-PLAN.md` | 8 | 1 |
-| `removeMember` | A4 | Only a signatory signs; a person leaving loses access at once | 4 | 1 |
+| `removeMember` | A4 | Only a signatory signs; a person leaving loses access at once | 6 | 1 |
 | `removeOrg` | X2 | The owner's decisions (30 October) | 2 | 1 |
 | `removePersonAt` | A4, X2 | Only a signatory signs; a person leaving loses access at once | 3 | 1 |
 | `renamePersonAt` | A4, X2 | Only a signatory signs; a person leaving loses access at once | 1 | 1 |
 | `renewPaper` | A2 | Each paper's own fields; expiry watched (Law 43/1964 for the licence) | 2 | 1 |
-| `replyQuestion` | S17–S18 | TRADE-FLOWS S17, S18: KGAC workflow [K2]; CCL Art. 52, 54, 57, 58; CCL Art. 24, 63; KUCAS §4 | 2 | 1 |
+| `replyQuestion` | S17–S18 | TRADE-FLOWS S17, S18: KGAC workflow [K2]; CCL Art. 52, 54, 57, 58; CCL Art. 24, 63; KUCAS §4 | 3 | 1 |
 | `requestItems` | S6b | TRADE-FLOWS §7 (the routing matrix) and §8 (what never goes to customs or the agencies) | 8 | 1 |
 | `resolveReview` | X6 | `CHECK-PLAN.md` 2.5 | 6 | 0 |
 | `retariffFiles` | W4, X3 | spec `turns.ts` (a new requirement mid-way) | 2 | 1 |
-| `returnGuarantee` | S13, T5 | TRADE-FLOWS S13: Maritime Law Art. 184 (DO issued by the carrier, passes like the B/L), 185 (delivery to the lawful holder of the B/L or DO); CCL Art. 111 (DO endorsed to the broker authorises the clearance); Maersk: "Endorsed OBL/Seaway Bill, Civil ID copy" [C1] | 1 | 1 |
-| `returnItem` | W1 | `DEFECTS.md`; spec `turns.ts` | 11 | 1 |
+| `returnGuarantee` | S13, T5 | TRADE-FLOWS S13: Maritime Law Art. 184 (DO issued by the carrier, passes like the B/L), 185 (delivery to the lawful holder of the B/L or DO); CCL Art. 111 (DO endorsed to the broker authorises the clearance); Maersk: "Endorsed OBL/Seaway Bill, Civil ID copy" [C1] | 2 | 1 |
+| `returnGuaranteeToBank` | S13, T5 | TRADE-FLOWS S13: Maritime Law Art. 184 (DO issued by the carrier, passes like the B/L), 185 (delivery to the lawful holder of the B/L or DO); CCL Art. 111 (DO endorsed to the broker authorises the clearance); Maersk: "Endorsed OBL/Seaway Bill, Civil ID copy" [C1] | 2 | 1 |
+| `returnItem` | W1 | `DEFECTS.md`; spec `turns.ts` | 13 | 1 |
 | `returnOriginals` | T1 | Hague-Visby Rules; UCP 600 Art. 20; TRADE-FLOWS §5 | 1 | 1 |
 | `reviewFinding` | X1 | `research/07_PLATFORM.md`; ADRs on verification | 1 | 1 |
-| `saveBl` | S8–S9 | TRADE-FLOWS S8, S9: SOLAS VI/2 (VGM); Maersk: a wrong description, weight or package count in the shipping instructions brings a KWD 10 customs penalty in Kuwait [C1]; Maritime Law Art. 176–178; UCP 600 Art. 19–25; Maersk: no B/L or waybill amendment within 96 hours of arrival without the Kuwait office's approval; KD 10 per amendment after manifest [C1] | 5 | 2 |
+| `saveBl` | S8–S9 | TRADE-FLOWS S8, S9: SOLAS VI/2 (VGM); Maersk: a wrong description, weight or package count in the shipping instructions brings a KWD 10 customs penalty in Kuwait [C1]; Maritime Law Art. 176–178; UCP 600 Art. 19–25; Maersk: no B/L or waybill amendment within 96 hours of arrival without the Kuwait office's approval; KD 10 per amendment after manifest [C1] | 8 | 2 |
 | `screened` | A3, X1, J3 | Nothing acted before verification but finishing registration (`BEFORE_VERIFIED`) | 3 | 1 |
-| `sendAdvice` | P4 | TRADE-FLOWS §4 (UCP 600, URC 522, ISBP 821) | 8 | 1 |
-| `sendBlForCheck` | S8–S9 | TRADE-FLOWS S8, S9: SOLAS VI/2 (VGM); Maersk: a wrong description, weight or package count in the shipping instructions brings a KWD 10 customs penalty in Kuwait [C1]; Maritime Law Art. 176–178; UCP 600 Art. 19–25; Maersk: no B/L or waybill amendment within 96 hours of arrival without the Kuwait office's approval; KD 10 per amendment after manifest [C1] | 5 | 1 |
+| `sendAdvice` | P4 | TRADE-FLOWS §4 (UCP 600, URC 522, ISBP 821) | 10 | 1 |
+| `sendBlForCheck` | S8–S9 | TRADE-FLOWS S8, S9: SOLAS VI/2 (VGM); Maersk: a wrong description, weight or package count in the shipping instructions brings a KWD 10 customs penalty in Kuwait [C1]; Maritime Law Art. 176–178; UCP 600 Art. 19–25; Maersk: no B/L or waybill amendment within 96 hours of arrival without the Kuwait office's approval; KD 10 per amendment after manifest [C1] | 8 | 1 |
 | `sendCreditCancel` | P4 | TRADE-FLOWS §4 (UCP 600, URC 522, ISBP 821) | 0 | 1 |
 | `sendDigests` | J1 | spec `dates.ts`; `FINISH-PLAN.md` | 4 | 1 |
 | `sendEblAway` | T3 | DCSA eBL 3.0 and PINT; Kuwait Law 20/2014 | 1 | 1 |
-| `sendMessage` | A10 | Only the two people read a person's message | 13 | 1 |
-| `sendOriginals` | S11, T1 | TRADE-FLOWS S11: URC 522; UCP 600 | 4 | 1 |
+| `sendMessage` | A10 | Only the two people read a person's message | 14 | 1 |
+| `sendOriginals` | S11, T1 | TRADE-FLOWS S11: URC 522; UCP 600 | 3 | 1 |
 | `sendSetOriginals` | S11 | TRADE-FLOWS S11: URC 522; UCP 600 | 3 | 1 |
-| `setAccess` | A4 | Only a signatory signs; a person leaving loses access at once | 3 | 1 |
+| `setAccess` | A4 | Only a signatory signs; a person leaving loses access at once | 4 | 1 |
 | `setBackstop` | C4 | Out of this plan with the agencies' screens (the owner, 31 October) | 4 | 0 |
 | `setCarriage` | S5, T2, T6, T7, T8 | TRADE-FLOWS S5: Incoterms 2020 A4/B4 | 2 | 1 |
-| `setCollectionTerms` | P3 | TRADE-FLOWS §4 (UCP 600, URC 522, ISBP 821) | 4 | 1 |
+| `setCollectionTerms` | P3 | TRADE-FLOWS §4 (UCP 600, URC 522, ISBP 821) | 7 | 1 |
 | `setContact` | A7 | An e-mail change confirmed at the new address | 1 | 1 |
 | `setCustomsCode` | A7 | An e-mail change confirmed at the new address | 1 | 1 |
 | `setDigest` | A7, C3 | An e-mail change confirmed at the new address | 4 | 0 |
-| `setDistribution` | S6b | TRADE-FLOWS §7 (the routing matrix) and §8 (what never goes to customs or the agencies) | 13 | 2 |
+| `setDistribution` | S6b | TRADE-FLOWS §7 (the routing matrix) and §8 (what never goes to customs or the agencies) | 12 | 2 |
 | `setIndustry` | S16 | TRADE-FLOWS S16: KGAC eServices guide [K1]; CCL Art. 63(a) (no release before procedures and payment), 66 (release against guarantee) | 2 | 1 |
 | `setMandateSharing` | A5 | The broker declares in the importer's name only under its appointment (CCL Arts. 110–111) | 2 | 1 |
 | `setOwnEmail` | A7 | An e-mail change confirmed at the new address | 1 | 1 |
 | `setPostConfig` | C3 | decision A8; research/06 | 3 | 0 |
 | `setShared` | S6b | TRADE-FLOWS §7 (the routing matrix) and §8 (what never goes to customs or the agencies) | 8 | 2 |
-| `shareWithBank` | P3, P4 | TRADE-FLOWS §4 (UCP 600, URC 522, ISBP 821) | 15 | 2 |
-| `startBl` | S8–S9 | TRADE-FLOWS S8, S9: SOLAS VI/2 (VGM); Maersk: a wrong description, weight or package count in the shipping instructions brings a KWD 10 customs penalty in Kuwait [C1]; Maritime Law Art. 176–178; UCP 600 Art. 19–25; Maersk: no B/L or waybill amendment within 96 hours of arrival without the Kuwait office's approval; KD 10 per amendment after manifest [C1] | 6 | 2 |
-| `submitDocument` | S3, S6, S7, S10, S13 | TRADE-FLOWS S3: KFH's LC form ties the credit to "beneficiary's proforma invoice/quotation No. … dated" [B3] | 74 | 2 |
+| `shareAsk` | W3 | `DEFECTS.md`; spec `turns.ts` | 1 | 1 |
+| `shareWithBank` | P3, P4 | TRADE-FLOWS §4 (UCP 600, URC 522, ISBP 821) | 21 | 2 |
+| `startBl` | S8–S9 | TRADE-FLOWS S8, S9: SOLAS VI/2 (VGM); Maersk: a wrong description, weight or package count in the shipping instructions brings a KWD 10 customs penalty in Kuwait [C1]; Maritime Law Art. 176–178; UCP 600 Art. 19–25; Maersk: no B/L or waybill amendment within 96 hours of arrival without the Kuwait office's approval; KD 10 per amendment after manifest [C1] | 9 | 2 |
+| `submitDocument` | S3, S6, S7, S10, S13 | TRADE-FLOWS S3: KFH's LC form ties the credit to "beneficiary's proforma invoice/quotation No. … dated" [B3]. What Sila asks of it (the owner, 31 October): only what is done on it before shipment: number, date, lines (description, quantity, price), currency, Incoterm; paid in advance, also the seller's bank, SWIFT and account and the amount asked before shipment; under a credit, the seller's bank, SWIFT and account. The HS code, origin, packing and weights are the commercial invoice's (S6) | 89 | 2 |
 | `surrenderAnswered` | T3 | DCSA eBL 3.0 and PINT; Kuwait Law 20/2014 | 0 | 1 |
-| `surrenderEbl` | S13 | TRADE-FLOWS S13: Maritime Law Art. 184 (DO issued by the carrier, passes like the B/L), 185 (delivery to the lawful holder of the B/L or DO); CCL Art. 111 (DO endorsed to the broker authorises the clearance); Maersk: "Endorsed OBL/Seaway Bill, Civil ID copy" [C1] | 5 | 1 |
+| `surrenderEbl` | S13 | TRADE-FLOWS S13: Maritime Law Art. 184 (DO issued by the carrier, passes like the B/L), 185 (delivery to the lawful holder of the B/L or DO); CCL Art. 111 (DO endorsed to the broker authorises the clearance); Maersk: "Endorsed OBL/Seaway Bill, Civil ID copy" [C1] | 6 | 1 |
 | `surrenderElsewhere` | T3 | DCSA eBL 3.0 and PINT; Kuwait Law 20/2014 | 1 | 1 |
-| `suspendOrg` | X2 | The owner's decisions (30 October) | 2 | 1 |
-| `takeBack` | S6 | TRADE-FLOWS S6: PAFN Res. 6/2023 Art. 15, 19, 23, 26; PAFN arrival list 11–13; KUCAS §2–3; trade.gov [T1] | 3 | 0 |
-| `toggleRule` | X3 | ADR 0025 | 2 | 1 |
-| `transferEbl` | S8–S9 | TRADE-FLOWS S8, S9: SOLAS VI/2 (VGM); Maersk: a wrong description, weight or package count in the shipping instructions brings a KWD 10 customs penalty in Kuwait [C1]; Maritime Law Art. 176–178; UCP 600 Art. 19–25; Maersk: no B/L or waybill amendment within 96 hours of arrival without the Kuwait office's approval; KD 10 per amendment after manifest [C1] | 4 | 1 |
-| `updateDates` | S12 | TRADE-FLOWS S12: CCL Art. 30 (sea: within 36 hours of entering port), 36 (land: on arrival), 38–39 (air); Montreal Conv. Art. 13(2) (air: notice on arrival); KGAC import workflow [K2] | 9 | 1 |
+| `suspendOrg` | X2 | The owner's decisions (30 October) | 3 | 1 |
+| `takeBack` | S6 | TRADE-FLOWS S6: PAFN Res. 6/2023 Art. 15, 19, 23, 26; PAFN arrival list 11–13; KUCAS §2–3; trade.gov [T1]. Customs Instruction 43/2024 (with 28/2020): a detailed commercial invoice, certified by the exporter, stating each line's origin, HS-coded description, quantity, packages, gross and net weight, value and the marks, stands for the packing list and the certificate of origin at customs. The CO is still made for a duty exemption (GCC or Arab origin) or where an agency or a credit asks it; the packing list for food (batch and expiry) or where a credit or collection calls for it. So the invoice comes first and decides the other two | 3 | 0 |
+| `toggleRule` | X3 | ADR 0025 | 3 | 1 |
+| `transferEbl` | S8–S9 | TRADE-FLOWS S8, S9: SOLAS VI/2 (VGM); Maersk: a wrong description, weight or package count in the shipping instructions brings a KWD 10 customs penalty in Kuwait [C1]; Maritime Law Art. 176–178; UCP 600 Art. 19–25; Maersk: no B/L or waybill amendment within 96 hours of arrival without the Kuwait office's approval; KD 10 per amendment after manifest [C1] | 5 | 1 |
+| `undoReview` | S17–S18 | TRADE-FLOWS S17, S18: KGAC workflow [K2]; CCL Art. 52, 54, 57, 58; CCL Art. 24, 63; KUCAS §4 | 1 | 0 |
+| `updateDates` | S12 | TRADE-FLOWS S12: CCL Art. 30 (sea: within 36 hours of entering port), 36 (land: on arrival), 38–39 (air); Montreal Conv. Art. 13(2) (air: notice on arrival); KGAC import workflow [K2] | 15 | 1 |
 | `viewAgencyFile` | S15 | TRADE-FLOWS S15: CCL Art. 24 (restricted goods only on the competent authority's approval); Cabinet Res. 73/2015 (single window) | 2 | 0 |
 | `viewPack` | S17–S18, C1 | TRADE-FLOWS S17, S18: KGAC workflow [K2]; CCL Art. 52, 54, 57, 58; CCL Art. 24, 63; KUCAS §4 | 4 | 0 |
-| `withdrawAsk` | W3 | `DEFECTS.md`; spec `turns.ts` | 2 | 0 |
-| `withdrawOrderChange` | S2 | TRADE-FLOWS S2: Incoterms 2020; a credit is separate from the contract (UCP 600 Art. 4(a)); the agreed order changes only as both parties agree (the contract binds its parties: the owner's decision A, 31 October) | 1 | 0 |
+| `withdrawAsk` | W3 | `DEFECTS.md`; spec `turns.ts` | 2 | 1 |
+| `withdrawOrderChange` | S2 | TRADE-FLOWS S2: Incoterms 2020; a credit is separate from the contract (UCP 600 Art. 4(a)); the agreed order changes only as both parties agree (the contract binds its parties: the owner's decision A, 31 October) | 1 | 1 |
 
 ## Steps
 
@@ -209,49 +220,49 @@ A command on no step, or whose step names no source, is a gap.
 | A1 | A company registers: its sign-in, its e-mail confirmed | `registerCompany`, `claimAccount` | One company per registration; the e-mail proves the address |
 | A2 | Its papers: commercial registration, import licence, signatory, chamber membership, its broker's or agent's licence | `addPaper`, `renewPaper`, `papersToAccounts` | Each paper's own fields; expiry watched (Law 43/1964 for the licence) |
 | A3 | Sila verifies it: the registry, who owns and signs, screening, due diligence | `decideVerification`, `screened`, `diligenced`, `giveKyb`, `kybCarried` | Nothing acted before verification but finishing registration (`BEFORE_VERIFIED`) |
-| A4 | Its team: people, roles, the signatory, joining from an invitation, leaving, Sila adding a seat | `addMember`, `joined`, `removeMember`, `setAccess`, `addPersonAt`, `renamePersonAt`, `removePersonAt` | Only a signatory signs; a person leaving loses access at once |
+| A4 | Its team: people, roles, the signatory, joining from an invitation, leaving, Sila adding a seat | `addMember`, `joined`, `removeMember`, `setAccess`, `addPersonAt`, `renamePersonAt`, `removePersonAt`, `openJoinLink`, `closeJoinLink`, `askToJoin`, `decideJoin` | Only a signatory signs; a person leaving loses access at once |
 | A5 | The broker's appointment (the mandate), signed, renewed, ended, shared | `appointBroker`, `appointBrokerByEmail`, `acceptAppointment`, `declineAppointment`, `endMandate`, `setMandateSharing` | The broker declares in the importer's name only under its appointment (CCL Arts. 110–111) |
 | A6 | Partners, a client invited by its broker, a supplier invited | `inviteOrg`, `inviteClient`, `inviteBroker`, `addOrg` | An invitee joins only from its own link |
-| A7 | Settings: contact, customs code, e-mail change, digest, API keys, two-factor | `setContact`, `setCustomsCode`, `changeEmail`, `setOwnEmail`, `setDigest`, `changeAccount` | An e-mail change confirmed at the new address |
+| A7 | Settings: contact, customs code, e-mail change, digest, API keys, two-factor | `setContact`, `setCustomsCode`, `changeEmail`, `setOwnEmail`, `setDigest` | An e-mail change confirmed at the new address |
 | A8 | Leaving Sila: an account closed, a company closed, deleted | `closeAccount`, `closeCompany`, `deleteAccountOf` | What its open files then do (CHECK-PLAN 2.14) |
-| A9 | A supplier on a link: accepts the order, gives its company details and bank account, may make an account | `openedLink`, `answerOrder`, `giveKyb`, `claimAccount` | The link sees its own file only |
+| A9 | A supplier on a link: accepts the order, gives its company details and bank account, may make an account | `openedLink`, `answerOrder`, `giveKyb`, `claimAccount`, `addAccount`, `pickAccount` | The link sees its own file only |
 | A10 | Messages: to a company or a person, about a file or not; read, e-mailed | `sendMessage`, `readMessages`, `markRead` | Only the two people read a person's message |
 | S1 | The goods' tariff lines, the new file and its checklist | `createShipment`, `confirmCodes`, `askOptional` | TRADE-FLOWS S1: Commercial; 12-digit codes since 1 Jan 2025 (research/24) |
 | S1b | The broker for the file: named, asked, accepting or declining; or a party in Kuwait arranging the clearance and naming it | `nameBroker`, `acceptShipment`, `declineShipment`, `arrangeClearance`, `fileUnsigned` | GCC Common Customs Law Arts. 108–111 (the broker declares under the importer's appointment) |
 | S2 | The order: sent, accepted or declined; corrected after (a change to the deal goes back to the supplier to accept, the owner, 31 October) | `askForOrder`, `answerOrder`, `correctDetails`, `answerOrderChange`, `withdrawOrderChange`, `declineRequest` | TRADE-FLOWS S2: Incoterms 2020; a credit is separate from the contract (UCP 600 Art. 4(a)); the agreed order changes only as both parties agree (the contract binds its parties: the owner's decision A, 31 October) |
-| S3 | The proforma invoice | `submitDocument` | TRADE-FLOWS S3: KFH's LC form ties the credit to "beneficiary's proforma invoice/quotation No. … dated" [B3] |
-| S4 | The payment's start: advance paid, credit opened, collection agreed (§4.3) | `confirmPayment`, `nameBank`, `confirmCredit`, `answerCollection` | TRADE-FLOWS §4: UCP 600 (credits), URC 522 (collections), the proforma's terms (advance) |
+| S3 | The proforma invoice | `submitDocument` | TRADE-FLOWS S3: KFH's LC form ties the credit to "beneficiary's proforma invoice/quotation No. … dated" [B3]. What Sila asks of it (the owner, 31 October): only what is done on it before shipment: number, date, lines (description, quantity, price), currency, Incoterm; paid in advance, also the seller's bank, SWIFT and account and the amount asked before shipment; under a credit, the seller's bank, SWIFT and account. The HS code, origin, packing and weights are the commercial invoice's (S6) |
+| S4 | The payment's start: advance paid, credit opened, collection agreed (§4.3) | `confirmPayment`, `nameBank`, `answerCollection`, `markPaid`, `askAnotherBank` | TRADE-FLOWS §4: UCP 600 (credits), URC 522 (collections), the proforma's terms (advance) |
 | S5 | Booking the carriage: who books by the Incoterms rule, the forwarder or the line | `nameForwarder`, `askLine`, `setCarriage`, `nameSupplier` | TRADE-FLOWS S5: Incoterms 2020 A4/B4 |
-| S6 | The supplier's documents: invoice, packing list, certificate of origin, certificates by the goods; several invoices and suppliers; handed to a forwarder at origin (S6a) | `submitDocument`, `addInvoice`, `dropInvoice`, `handOver`, `takeBack`, `chooseSender` | TRADE-FLOWS S6: PAFN Res. 6/2023 Art. 15, 19, 23, 26; PAFN arrival list 11–13; KUCAS §2–3; trade.gov [T1] |
+| S6 | The supplier's documents: invoice, packing list, certificate of origin, certificates by the goods; several invoices and suppliers; handed to a forwarder at origin (S6a) | `submitDocument`, `addInvoice`, `dropInvoice`, `handOver`, `takeBack`, `chooseSender` | TRADE-FLOWS S6: PAFN Res. 6/2023 Art. 15, 19, 23, 26; PAFN arrival list 11–13; KUCAS §2–3; trade.gov [T1]. Customs Instruction 43/2024 (with 28/2020): a detailed commercial invoice, certified by the exporter, stating each line's origin, HS-coded description, quantity, packages, gross and net weight, value and the marks, stands for the packing list and the certificate of origin at customs. The CO is still made for a duty exemption (GCC or Arab origin) or where an agency or a credit asks it; the packing list for food (batch and expiry) or where a credit or collection calls for it. So the invoice comes first and decides the other two |
 | S6b | The documents passed on to the broker, customs and the agencies: by the importer's release, or automatically as they come in | `releaseDocuments`, `setDistribution`, `setShared`, `passOn`, `requestItems` | TRADE-FLOWS §7 (the routing matrix) and §8 (what never goes to customs or the agencies) |
 | S7 | Export clearance at origin | `submitDocument` | TRADE-FLOWS S7: Incoterms 2020 A7/B7 |
-| S8–S9 | Shipping instructions, the draft bill checked by the shipper, the bill issued; eBL issued, endorsed, transferred; bulk's charter party bill; multimodal | `startBl`, `saveBl`, `sendBlForCheck`, `answerBl`, `issueBl`, `endorseEbl`, `transferEbl`, `attachEbl`, `eblIssuedByCarrier` | TRADE-FLOWS S8, S9: SOLAS VI/2 (VGM); Maersk: a wrong description, weight or package count in the shipping instructions brings a KWD 10 customs penalty in Kuwait [C1]; Maritime Law Art. 176–178; UCP 600 Art. 19–25; Maersk: no B/L or waybill amendment within 96 hours of arrival without the Kuwait office's approval; KD 10 per amendment after manifest [C1] |
+| S8–S9 | Shipping instructions, the draft bill checked by the shipper, the bill issued; eBL issued, endorsed, transferred; bulk's charter party bill; multimodal | `startBl`, `saveBl`, `sendBlForCheck`, `answerBl`, `issueBl`, `endorseEbl`, `transferEbl`, `attachEbl`, `eblIssuedByCarrier`, `endBlAmendment` | TRADE-FLOWS S8, S9: SOLAS VI/2 (VGM); Maersk: a wrong description, weight or package count in the shipping instructions brings a KWD 10 customs penalty in Kuwait [C1]; Maritime Law Art. 176–178; UCP 600 Art. 19–25; Maersk: no B/L or waybill amendment within 96 hours of arrival without the Kuwait office's approval; KD 10 per amendment after manifest [C1] |
 | S10 | Insurance where the terms put it on the seller | `submitDocument` | TRADE-FLOWS S10: Incoterms 2020 A5/B5; under an LC dated no later than shipment, cover notes refused (UCP 600 Art. 28(c), (e)) |
 | S11 | The documents travel: courier, the banks, telex release | `sendOriginals`, `receiveBills`, `makeBankSet`, `presentBankSet`, `releaseByTelex`, `sendSetOriginals`, `receiveOriginals` | TRADE-FLOWS S11: URC 522; UCP 600 |
 | S12 | Arrival and the manifest | `updateDates` | TRADE-FLOWS S12: CCL Art. 30 (sea: within 36 hours of entering port), 36 (land: on arrival), 38–39 (air); Montreal Conv. Art. 13(2) (air: notice on arrival); KGAC import workflow [K2] |
-| S13 | The delivery order: against an original, the eBL surrendered, a guarantee, a telex release | `surrenderEbl`, `answerSurrender`, `recordGuarantee`, `returnGuarantee`, `submitDocument` | TRADE-FLOWS S13: Maritime Law Art. 184 (DO issued by the carrier, passes like the B/L), 185 (delivery to the lawful holder of the B/L or DO); CCL Art. 111 (DO endorsed to the broker authorises the clearance); Maersk: "Endorsed OBL/Seaway Bill, Civil ID copy" [C1] |
+| S13 | The delivery order: against an original, the eBL surrendered, a guarantee, a telex release | `surrenderEbl`, `answerSurrender`, `recordGuarantee`, `returnGuarantee`, `submitDocument`, `cancelGuarantee`, `returnGuaranteeToBank` | TRADE-FLOWS S13: Maritime Law Art. 184 (DO issued by the carrier, passes like the B/L), 185 (delivery to the lawful holder of the B/L or DO); CCL Art. 111 (DO endorsed to the broker authorises the clearance); Maersk: "Endorsed OBL/Seaway Bill, Civil ID copy" [C1] |
 | S14 | The declaration: the broker prepares it from the documents, approves it, files it in the customs system and records its number | `prepareDeclaration`, `approveDeclaration`, `recordFiled`, `recordPackagePdf`, `recordAfterFiling` | TRADE-FLOWS S14: CCL Art. 47–49, 51, 108–110; KGAC workflow [K2]; GCC unified guide (research/24); Instruction 24/2026 (land pre-clearance). Missing original invoice: clearance against an undertaking to produce it within 90 days (Art. 27(1)); other documents against a guarantee or undertaking (Art. 48) |
 | S15 | The agencies: their approvals by the goods' lines | `planAgency`, `viewAgencyFile`, `markAgencyChecked`, `recordOutcome` | TRADE-FLOWS S15: CCL Art. 24 (restricted goods only on the competent authority's approval); Cabinet Res. 73/2015 (single window) |
 | S16 | Duty, exemptions | `recordDutyExempt`, `recordIndustry`, `recordExemption`, `setIndustry` | TRADE-FLOWS S16: KGAC eServices guide [K1]; CCL Art. 63(a) (no release before procedures and payment), 66 (release against guarantee) |
-| S17–S18 | Customs before arrival and at release: review, questions, documents asked, the release | `viewPack`, `markReviewed`, `askQuestion`, `askDocuments`, `answerQuestion`, `replyQuestion`, `releaseGoods` | TRADE-FLOWS S17, S18: KGAC workflow [K2]; CCL Art. 52, 54, 57, 58; CCL Art. 24, 63; KUCAS §4 |
+| S17–S18 | Customs before arrival and at release: review, questions, documents asked, the release | `viewPack`, `markReviewed`, `askQuestion`, `askDocuments`, `answerQuestion`, `replyQuestion`, `releaseGoods`, `undoReview`, `recordRelease` | TRADE-FLOWS S17, S18: KGAC workflow [K2]; CCL Art. 52, 54, 57, 58; CCL Art. 24, 63; KUCAS §4 |
 | S19–S21 | Out of the port: gate, a hold on disposal, the container back | — | TRADE-FLOWS S19, S21: KGAC workflow [K2]; Line tariff. Maersk Kuwait: demurrage and detention combined, from discharge day to gate-in empty at the terminal; 5 free days (dry), 4 (reefer) [C1] |
-| S22 | The file closes: balance paid, the bank's part ended, archived; or cancelled, deleted | `confirmBalance`, `cancelShipment`, `deleteShipment`, `clearFiles` | URC 522 Art. 16 (the proceeds remitted); Sila's own rule for closing a file (ADR on deletion) |
-| P1 | Advance, whole or a deposit and the balance | `confirmPayment`, `confirmBalance` | TRADE-FLOWS §4 (UCP 600, URC 522, ISBP 821) |
+| S22 | The file closes: balance paid, the bank's part ended, archived; or cancelled, deleted | `cancelShipment`, `deleteShipment`, `clearFiles` | URC 522 Art. 16 (the proceeds remitted); Sila's own rule for closing a file (ADR on deletion) |
+| P1 | Advance, whole or a deposit and the balance | `confirmPayment` | TRADE-FLOWS §4 (UCP 600, URC 522, ISBP 821) |
 | P2 | Open account | — | TRADE-FLOWS §4 (UCP 600, URC 522, ISBP 821) |
-| P3 | Collection, D/P and D/A (URC 522) | `setCollectionTerms`, `instructCollection`, `honourCollection`, `refuseCollection`, `recordBankAct`, `askImporter`, `closeBankSpace`, `shareWithBank`, `presentAsTheyAre`, `askFinancing`, `answerFinancing`, `recordMurabahaSale`, `recordSetPdf`, `recordBankRelease` | TRADE-FLOWS §4 (UCP 600, URC 522, ISBP 821) |
-| P4 | Letter of credit (UCP 600, ISBP 821) | `nameSellerBank`, `sendAdvice`, `askAmendment`, `answerAmendment`, `declineAmendment`, `answerWaiver`, `declineCredit`, `sendCreditCancel`, `answerCreditCancel`, `recordCreditCancel`, `presentAsTheyAre`, `recordBankAct`, `askImporter`, `closeBankSpace`, `shareWithBank`, `askFinancing`, `answerFinancing`, `recordMurabahaSale`, `recordSetPdf`, `recordBankRelease` | TRADE-FLOWS §4 (UCP 600, URC 522, ISBP 821) |
+| P3 | Collection, D/P and D/A (URC 522) | `setCollectionTerms`, `instructCollection`, `honourCollection`, `refuseCollection`, `recordBankAct`, `closeBankSpace`, `shareWithBank`, `presentAsTheyAre`, `askFinancing`, `answerFinancing`, `recordMurabahaSale`, `recordSetPdf`, `recordBankRelease` | TRADE-FLOWS §4 (UCP 600, URC 522, ISBP 821) |
+| P4 | Letter of credit (UCP 600, ISBP 821) | `nameSellerBank`, `sendAdvice`, `askAmendment`, `answerAmendment`, `declineAmendment`, `answerWaiver`, `declineCredit`, `sendCreditCancel`, `answerCreditCancel`, `recordCreditCancel`, `presentAsTheyAre`, `recordBankAct`, `closeBankSpace`, `shareWithBank`, `askFinancing`, `answerFinancing`, `recordMurabahaSale`, `recordSetPdf`, `recordBankRelease` | TRADE-FLOWS §4 (UCP 600, URC 522, ISBP 821) |
 | P5 | Samples, no commercial value | — | TRADE-FLOWS §4 (UCP 600, URC 522, ISBP 821) |
 | T1 | Paper order bill: originals by courier or through the banks, returned | `sendOriginals`, `receiveBills`, `returnOriginals` | Hague-Visby Rules; UCP 600 Art. 20; TRADE-FLOWS §5 |
 | T2 | Sea waybill: no originals, delivered to the named consignee | `setCarriage` | CMI Uniform Rules for Sea Waybills; UCP 600 Art. 21 |
 | T3 | eBL: endorsed, surrendered here or elsewhere, switched to paper, sent to or received from another platform, every refusal reason | `eblToPaper`, `receiveEbl`, `sendEblAway`, `surrenderElsewhere`, `eblAnswered`, `askSurrender`, `surrenderAnswered` | DCSA eBL 3.0 and PINT; Kuwait Law 20/2014 |
 | T4 | Telex release | `releaseByTelex` | The carrier's release at origin (practice); TRADE-FLOWS §5 |
-| T5 | Shipping guarantee, issued and returned | `recordGuarantee`, `returnGuarantee` | The banks' and carriers' practice; TRADE-FLOWS §5 |
+| T5 | Shipping guarantee, issued and returned | `recordGuarantee`, `returnGuarantee`, `cancelGuarantee`, `returnGuaranteeToBank` | The banks' and carriers' practice; TRADE-FLOWS §5 |
 | T6 | Air waybill, and the house bill | `setCarriage` | IATA Resolution 600a; Montreal Convention; UCP 600 Art. 23 |
 | T7 | Road consignment note through a GCC border; multimodal bill by sea then road | `setCarriage` | CMR Convention; GCC Common Customs Law Arts. 69–70 |
 | T8 | Charter party bill for bulk, with the seller's weight certificate | `setCarriage` | BIMCO Congenbill; UCP 600 Art. 22 |
 | W1 | A document returned for correction and corrected, by every sender | `returnItem` | `DEFECTS.md`; spec `turns.ts` |
 | W2 | A document added as received outside Sila, marked so | `addDocument` | `DEFECTS.md`; spec `turns.ts` |
-| W3 | A document requested of a party, sent, or withdrawn | `askDocument`, `withdrawAsk` | `DEFECTS.md`; spec `turns.ts` |
+| W3 | A document requested of a party, sent, or withdrawn | `askDocument`, `withdrawAsk`, `openAsked`, `shareAsk` | `DEFECTS.md`; spec `turns.ts` |
 | W4 | The rules or the tariff changed with files running | `recheckFiles`, `retariffFiles` | spec `turns.ts` (a new requirement mid-way) |
 | W5 | A step only another body takes, recorded where it lets the trader (the gate pass, the goods received) | `recordStep` | `TRADE-FLOWS.md` S19–S21 |
 | C1 | The pack opened and reviewed before arrival | `viewPack`, `markReviewed` | `CLAUDE.md` (Sila for Customs); research/06 |
@@ -275,20 +286,20 @@ A command on no step, or whose step names no source, is a gap.
 | Page | Workspace | Live suites that open it | Must hold |
 |---|---|---|---|
 | / | public | — | §8's working points |
-| /about/ | about | — | §8's working points |
+| /about/ | about | public | §8's working points |
 | /accept/ | accept | live | §8's working points |
 | /account/ | account | apikeys, crawl, ebl, live, scenario/flows | §8's working points |
-| /admin/ | admin | crawl, empty, everyone-ebl-credit, lib, live, parties | §8's working points |
+| /admin/ | admin | buttons, crawl, empty, everyone-ebl-credit, lib, live | §8's working points |
 | /admin/audit/ | admin | crawl | §8's working points |
-| /admin/desks/ | admin | crawl | §8's working points |
+| /admin/desks/ | admin | buttons, crawl | §8's working points |
 | /admin/health/ | admin | crawl | §8's working points |
 | /admin/help/ | admin | — | §8's working points |
-| /admin/monitoring/ | admin | crawl, screening, scenario/2-rice | §8's working points |
-| /admin/organisations/ | admin | crawl, empty, everyone-ebl-credit, live, parties, scenario/1-parties | §8's working points |
+| /admin/monitoring/ | admin | buttons, crawl, screening, scenario/2-rice | §8's working points |
+| /admin/organisations/ | admin | buttons, crawl, empty, everyone-ebl-credit, live, parties | §8's working points |
 | /admin/reset/ | admin | — | §8's working points |
-| /admin/reviews/ | admin | crawl, reader | §8's working points |
-| /admin/rules/ | admin | crawl, regulation, scenario/4-dairy, scenario/6-exceptions | §8's working points |
-| /admin/suggestions/ | admin | — | §8's working points |
+| /admin/reviews/ | admin | buttons, crawl, reader | §8's working points |
+| /admin/rules/ | admin | buttons, crawl, regulation, scenario/4-dairy, scenario/6-exceptions | §8's working points |
+| /admin/suggestions/ | admin | buttons | §8's working points |
 | /admin/verifications/ | admin | crawl, empty, everyone-ebl-credit, lib, live, parties | §8's working points |
 | /agency/ | agency | — | out of this plan (the owner, 31 October) |
 | /agency/file/ | agency | — | out of this plan (the owner, 31 October) |
@@ -296,65 +307,66 @@ A command on no step, or whose step names no source, is a gap.
 | /agency/measures/ | agency | — | out of this plan (the owner, 31 October) |
 | /agency/questions/ | agency | — | out of this plan (the owner, 31 October) |
 | /agency/settings/ | agency | — | out of this plan (the owner, 31 October) |
-| /broker/ | broker | crawl, defects, empty, everyone-air, everyone-ebl-credit, everyone-ebl | §8's working points |
+| /broker/ | broker | broker-quits, buttons, crawl, defects, empty, everyone-air | §8's working points |
 | /broker/bank-set/ | broker | crawl | §8's working points |
-| /broker/clients/ | broker | crawl, scenario/1-parties | §8's working points |
-| /broker/declaration/ | broker | crawl, empty, everyone-air, everyone-ebl-credit, everyone-ebl, everyone-road | §8's working points |
-| /broker/file/ | broker | crawl, defects, everyone-air, everyone-exceptions, scenario/2-rice, scenario/3-desks | §8's working points |
+| /broker/clients/ | broker | broker-quits, buttons, crawl, scenario/1-parties | §8's working points |
+| /broker/declaration/ | broker | buttons, crawl, empty, everyone-air, everyone-ebl-credit, everyone-ebl | §8's working points |
+| /broker/file/ | broker | buttons, crawl, defects, everyone-air, everyone-exceptions, scenario/2-rice | §8's working points |
 | /broker/files/ | broker | crawl | §8's working points |
 | /broker/library/ | broker | — | §8's working points |
-| /broker/messages/ | broker | crawl, scenario/2-rice | §8's working points |
-| /broker/new/ | broker | crawl, scenario/flows | §8's working points |
+| /broker/messages/ | broker | buttons, crawl, scenario/2-rice | §8's working points |
 | /broker/package/ | broker | crawl, empty, scenario/flows | §8's working points |
-| /broker/papers/ | broker | crawl | §8's working points |
+| /broker/papers/ | broker | buttons, crawl | §8's working points |
 | /broker/questions/ | broker | crawl, everyone-exceptions, scenario/3-desks, scenario/5-breakers | §8's working points |
-| /broker/requests/ | broker | crawl, empty, lib, parties, scenario/1-parties, scenario/6-exceptions | §8's working points |
-| /broker/team/ | broker | crawl, parties, scenario/6-exceptions | §8's working points |
-| /contact/ | contact | — | §8's working points |
-| /customs/ | customs | crawl, empty, everyone-air, everyone-exceptions, everyone-road, everyone | §8's working points |
-| /customs/arrivals/ | customs | crawl, scenario/4-dairy | §8's working points |
+| /broker/requests/ | broker | buttons, crawl, empty, lib, parties, scenario/1-parties | §8's working points |
+| /broker/team/ | broker | buttons, crawl, parties, scenario/6-exceptions | §8's working points |
+| /contact/ | contact | public | §8's working points |
+| /customs/ | customs | buttons, crawl, empty, everyone-air, everyone-exceptions, everyone-road | §8's working points |
+| /customs/arrivals/ | customs | buttons, crawl, scenario/4-dairy | §8's working points |
 | /customs/brief/ | customs | crawl | §8's working points |
 | /customs/library/ | customs | — | §8's working points |
 | /customs/lookup/ | customs | crawl, scenario/6-exceptions | §8's working points |
-| /customs/officers/ | customs | crawl, parties, scenario/1-parties | §8's working points |
-| /customs/pack/ | customs | crawl, empty, everyone-air, everyone-exceptions, everyone-road, everyone | §8's working points |
+| /customs/officers/ | customs | buttons, crawl, parties, public, scenario/1-parties | §8's working points |
+| /customs/pack/ | customs | buttons, crawl, empty, everyone-air, everyone-exceptions, everyone-road | §8's working points |
 | /customs/post/ | customs | crawl, parties, scenario/1-parties | §8's working points |
-| /customs/questions/ | customs | crawl | §8's working points |
-| /faq/ | faq | — | §8's working points |
-| /forgot-password/ | forgot-password | — | §8's working points |
-| /login/ | login | apikeys, lib, live, phone, stale, uploads | §8's working points |
-| /platform/checks/ | platform | — | §8's working points |
-| /platform/ebl/ | platform | — | §8's working points |
-| /platform/security/ | platform | — | §8's working points |
-| /platform/shipment-files/ | platform | — | §8's working points |
-| /privacy/ | privacy | — | §8's working points |
-| /register/ | register | empty, lib, live, scenario/6-exceptions, scenario/onboard | §8's working points |
-| /request/ | request | balance, choices, clearance, crawl, defects-money, defects | §8's working points |
+| /customs/questions/ | customs | buttons, crawl | §8's working points |
+| /ebl-rulebook/ | ebl-rulebook | public | §8's working points |
+| /faq/ | faq | public | §8's working points |
+| /forgot-password/ | forgot-password | public | §8's working points |
+| /join/ | join | — | §8's working points |
+| /login/ | login | apikeys, lib, live, phone, public, stale | §8's working points |
+| /platform/checks/ | platform | public | §8's working points |
+| /platform/ebl/ | platform | public | §8's working points |
+| /platform/security/ | platform | public | §8's working points |
+| /platform/shipment-files/ | platform | public | §8's working points |
+| /privacy/ | privacy | public | §8's working points |
+| /register/ | register | empty, lib, live, public, scenario/6-exceptions, scenario/onboard | §8's working points |
+| /request/ | request | advance-paper, choices, clearance, consolidation, crawl, defects-money | §8's working points |
 | /request/bank-set/ | request | defects-money | §8's working points |
 | /request/bl/ | request | scenario/2-rice, scenario/5c-repeat | §8's working points |
 | /reset-password/ | reset-password | — | §8's working points |
 | /show/ | show | — | §8's working points |
-| /solutions/banks/ | solutions | — | §8's working points |
-| /solutions/brokers/ | solutions | — | §8's working points |
-| /solutions/exporters/ | solutions | — | §8's working points |
-| /solutions/government/ | solutions | — | §8's working points |
-| /solutions/importers/ | solutions | — | §8's working points |
-| /solutions/logistics/ | solutions | — | §8's working points |
-| /terms/ | terms | — | §8's working points |
-| /trade/ | trade | balance, choices, clearance, crawl, credit-draws, defects-money | §8's working points |
+| /solutions/banks/ | solutions | public | §8's working points |
+| /solutions/brokers/ | solutions | public | §8's working points |
+| /solutions/exporters/ | solutions | public | §8's working points |
+| /solutions/government/ | solutions | public | §8's working points |
+| /solutions/importers/ | solutions | public | §8's working points |
+| /solutions/logistics/ | solutions | public | §8's working points |
+| /terms/ | terms | public | §8's working points |
+| /trade/ | trade | advance-paper, broker-quits, buttons, choices, clearance, consolidation | §8's working points |
 | /trade/bank-set/ | trade | crawl, defects-money | §8's working points |
 | /trade/bl/ | trade | — | §8's working points |
-| /trade/documents/ | trade | crawl, ebl, scenario/5b-platforms | §8's working points |
+| /trade/documents/ | trade | buttons, crawl, ebl, scenario/5b-platforms | §8's working points |
 | /trade/library/ | trade | — | §8's working points |
-| /trade/messages/ | trade | crawl, empty | §8's working points |
-| /trade/new/ | trade | balance, choices, clearance, crawl, credit-draws, defects-money | §8's working points |
-| /trade/papers/ | trade | crawl, everyone-ebl-credit, everyone-ebl, scenario/6-exceptions, scenario/flows | §8's working points |
-| /trade/partners/ | trade | crawl, everyone-exceptions, lib, scenario/1-parties, scenario/1b-fanar, scenario/6-exceptions | §8's working points |
-| /trade/settings/ | trade | crawl, live, parties, plant, scenario/5b-platforms | §8's working points |
-| /trade/shipment/ | trade | balance, choices, clearance, crawl, credit-draws, defects-money | §8's working points |
+| /trade/messages/ | trade | buttons, crawl, empty | §8's working points |
+| /trade/new/ | trade | advance-paper, broker-quits, choices, clearance, consolidation, crawl | §8's working points |
+| /trade/papers/ | trade | buttons, crawl, everyone-ebl-credit, everyone-ebl, scenario/6-exceptions, scenario/flows | §8's working points |
+| /trade/partners/ | trade | buttons, crawl, everyone-exceptions, lib, scenario/1-parties, scenario/1b-fanar | §8's working points |
+| /trade/settings/ | trade | buttons, crawl, live, parties, plant, scenario/5b-platforms | §8's working points |
+| /trade/shipment/ | trade | advance-paper, broker-quits, buttons, choices, clearance, consolidation | §8's working points |
 | /trade/shipments/ | trade | crawl | §8's working points |
 | /verify-email/ | verify-email | live | §8's working points |
-| /verify/ | verify | live, scenario/2-rice, scenario/3-desks, scenario/6-exceptions | §8's working points |
+| /verify/ | verify | live, public, scenario/2-rice, scenario/3-desks, scenario/6-exceptions | §8's working points |
 | /workspaces/ | workspaces | — | §8's working points |
 
 ## Document types
@@ -363,20 +375,20 @@ No standard named: the issuing body's own form, read against the fields Sila's f
 
 | Type | Name | Family | Form | Asked by | Published standard | Test files |
 |---|---|---|---|---|---|---|
-| BL | Bill of lading | transport | transport | M-BL | Hague-Visby Rules Art. III(3); UCP 600 Art. 20; DCSA bill of lading data model | 48 |
-| EBL | Electronic bill of lading (eBL) | transport | transport | — | DCSA eBL 3.0 and PINT; Kuwait Law 20/2014 on electronic transactions | 15 |
+| BL | Bill of lading | transport | transport | M-BL | Hague-Visby Rules Art. III(3); UCP 600 Art. 20; DCSA bill of lading data model | 57 |
+| EBL | Electronic bill of lading (eBL) | transport | transport | — | DCSA eBL 3.0 and PINT; Kuwait Law 20/2014 on electronic transactions | 16 |
 | HBL | House bill of lading | transport | transport | — | FIATA bill of lading; UCP 600 Art. 20 | 1 |
-| FBL | FIATA multimodal bill of lading (FBL) | transport | transport | M-FBL | FIATA multimodal bill of lading; UCP 600 Art. 19 | 4 |
+| FBL | FIATA multimodal bill of lading (FBL) | transport | transport | M-FBL | FIATA multimodal bill of lading; UCP 600 Art. 19 | 5 |
 | BIMCO | BIMCO bill of lading (CONGENBILL) | transport | transport | — | BIMCO Congenbill; UCP 600 Art. 22 | 1 |
 | SWB | Sea waybill | transport | transport | — | CMI Uniform Rules for Sea Waybills; UCP 600 Art. 21 | 8 |
 | TELEX | Telex release | transport | paper | — | The carrier's release at origin (practice) | 0 |
-| AWB | Air waybill | transport | transport | M-AWB | IATA Resolution 600a; Montreal Convention Arts. 5–7; UCP 600 Art. 23 | 14 |
+| AWB | Air waybill | transport | transport | M-AWB | IATA Resolution 600a; Montreal Convention Arts. 5–7; UCP 600 Art. 23 | 17 |
 | HAWB | House air waybill | transport | transport | — | IATA Resolution 600a (the forwarder's house bill); UCP 600 Art. 23 | 1 |
-| CMR | Road consignment note (CMR) | transport | transport | M-CMR | CMR Convention Art. 6; UCP 600 Art. 24 | 13 |
+| CMR | Road consignment note (CMR) | transport | transport | M-CMR | CMR Convention Art. 6; UCP 600 Art. 24 | 17 |
 | CIM | Rail consignment note (CIM / SMGS) | transport | paper | — | the issuing body's own form | 0 |
 | MANIFEST | Cargo manifest | transport | paper | — | GCC Common Customs Law Arts. 39–41 | 0 |
 | ARRIVAL | Arrival notice | transport | paper | — | The carrier's agent's arrival notice (practice) | 3 |
-| DO | Delivery order | transport | paper | M-DO | The carrier's agent's delivery order (practice); GCC Common Customs Law Art. 47 | 24 |
+| DO | Delivery order | transport | paper | M-DO | The carrier's agent's delivery order (practice); GCC Common Customs Law Art. 47 | 31 |
 | WR | Warehouse receipt | transport | paper | — | the issuing body's own form | 0 |
 | BKRQ | Booking request | transport | paper | — | the issuing body's own form | 0 |
 | BKCF | Booking confirmation | transport | paper | — | the issuing body's own form | 0 |
@@ -388,59 +400,60 @@ No standard named: the issuing body's own form, read against the fields Sila's f
 | DN | Delivery note | transport | paper | — | the issuing body's own form | 0 |
 | DMG | Cargo damage report | transport | paper | — | the issuing body's own form | 0 |
 | SURVEY | Survey report | transport | paper | — | the issuing body's own form | 0 |
-| TEMP | Temperature records | transport | paper | G-TEMP, pafn-temperature | the issuing body's own form | 3 |
+| TEMP | Temperature records | transport | paper | G-TEMP, pafn-temperature | the issuing body's own form | 5 |
 | SHIPADV | Shipping advice | transport | paper | — | the issuing body's own form | 1 |
 | MASTER | Master's report on live animals | transport | paper | G-MASTER, vet-master | the issuing body's own form | 2 |
-| INV | Commercial invoice | commercial | invoice | B-INV, invoice | UN Layout Key (UNECE Rec. 1); GCC Common Customs Law Art. 27(1); Customs Instruction 43/2024 | 69 |
-| PROFORMA | Proforma invoice | commercial | invoice | P-PROFORMA | The seller's offer (ICC Model International Sale Contract); a credit ties to it (UCP 600 Art. 4) | 31 |
-| PL | Packing list | commercial | packing | B-PL, pafn-packing-list | Customs Instruction 43/2024; PAFN Resolution 6/2023 Arts. 15, 54 (food) | 48 |
-| WEIGHT | Weight certificate | commercial | packing | B-WEIGHT | the issuing body's own form | 4 |
+| INV | Commercial invoice | commercial | invoice | B-INV, invoice | UN Layout Key (UNECE Rec. 1); GCC Common Customs Law Art. 27(1); Customs Instruction 43/2024 | 84 |
+| PROFORMA | Proforma invoice | commercial | invoice | P-PROFORMA | The seller's offer (ICC Model International Sale Contract); a credit ties to it (UCP 600 Art. 4) | 44 |
+| PL | Packing list | commercial | packing | B-PL, pafn-packing-list | Customs Instruction 43/2024; PAFN Resolution 6/2023 Arts. 15, 54 (food) | 53 |
+| WEIGHT | Weight certificate | commercial | packing | B-WEIGHT | the issuing body's own form | 6 |
 | BENCERT | Beneficiary's certificate | commercial | paper | — | the issuing body's own form | 1 |
-| PO | Purchase order | commercial | paper | — | the issuing body's own form | 2 |
+| PO | Purchase order | commercial | paper | — | the issuing body's own form | 3 |
 | ORSP | Order response | commercial | paper | — | the issuing body's own form | 0 |
 | CONTRACT | Sales contract | commercial | paper | — | the issuing body's own form | 2 |
 | BOM | Bill of materials | commercial | paper | — | the issuing body's own form | 0 |
-| COO | Certificate of origin | origin | origin | O-COO, O-COO-INV, O-COO-GCC, O-COO-ARAB | The GCC rules of origin's certificate; GAFTA's; the chambers' general form (Kyoto Convention, Annex K) | 20 |
-| HEALTH | Health certificate | certificates | certificate | G-HEALTH, pafn-health-cert | PAFN Resolution 6/2023 Arts. 18–20; GSO 2233 | 15 |
-| PHYTO | Phytosanitary certificate | certificates | certificate | G-PHYTO, plant-phyto | IPPC model phytosanitary certificate (ISPM 12) | 4 |
+| COO | Certificate of origin | origin | origin | O-COO, O-COO-INV, O-COO-GCC, O-COO-ARAB | The GCC rules of origin's certificate; GAFTA's; the chambers' general form (Kyoto Convention, Annex K) | 26 |
+| HEALTH | Health certificate | certificates | certificate | G-HEALTH, pafn-health-cert | PAFN Resolution 6/2023 Arts. 18–20; GSO 2233 | 21 |
+| PHYTO | Phytosanitary certificate | certificates | certificate | G-PHYTO, plant-phyto | IPPC model phytosanitary certificate (ISPM 12) | 6 |
 | VET | Veterinary certificate | certificates | certificate | G-VET, vet-certificate, vet-feed, plant-bees | WOAH model veterinary certificate; GCC Veterinary Quarantine Law | 2 |
-| HALAL | Halal certificate | certificates | certificate | G-HALAL, pafn-halal-slaughter, pafn-halal | GSO 2055-2; PAFN Resolution 6/2023 | 2 |
+| HALAL | Halal certificate | certificates | certificate | G-HALAL, pafn-halal-slaughter, pafn-halal | GSO 2055-2; PAFN Resolution 6/2023 | 4 |
 | FOOD | Food release (PAFN) | certificates | certificate | — | the issuing body's own form | 2 |
-| PAAF | Import permit (PAAF) | certificates | certificate | G-PAAF, pafn-fish-permit, vet-permit, plant-permit | PAAF's import permit (its own form) | 8 |
+| PAAF | Import permit (PAAF) | certificates | certificate | G-PAAF, pafn-fish-permit, vet-permit, plant-permit | PAAF's import permit (its own form) | 9 |
 | MOH | Medical clearance (Ministry of Health) | certificates | certificate | — | the issuing body's own form | 0 |
-| RELREQ | Release request letter (Ministry of Health) | certificates | paper | G-RELREQ, moh-release-letter | the issuing body's own form | 1 |
-| KTIR | Technical inspection report (KUCAS) | certificates | certificate | G-KTIR, pai-report | PAI's KUCAS technical inspection report | 9 |
-| GTEC | Gulf type-examination certificate (G-mark) | certificates | certificate | G-GTEC, gmark | GSO's G-mark type-examination certificate (GCC Technical Regulation BD-131704-01) | 5 |
+| RELREQ | Release request letter (Ministry of Health) | certificates | paper | G-RELREQ, moh-release-letter | the issuing body's own form | 3 |
+| KTIR | Technical inspection report (KUCAS) | certificates | certificate | G-KTIR, pai-report | PAI's KUCAS technical inspection report | 10 |
+| GTEC | Gulf type-examination certificate (G-mark) | certificates | certificate | G-GTEC, gmark | GSO's G-mark type-examination certificate (GCC Technical Regulation BD-131704-01) | 8 |
 | COC | Certificate of conformity (KUCAS) | certificates | certificate | — | the issuing body's own form | 3 |
-| TYPE | Type approval (CITRA) | certificates | certificate | G-TYPE, citra-type | CITRA type approval (Decision 153/2021) | 2 |
+| TYPE | Type approval (CITRA) | certificates | certificate | G-TYPE, citra-type | CITRA type approval (Decision 153/2021) | 5 |
 | DOCONF | Declaration of conformity and test reports | certificates | certificate | — | CITRA declaration of conformity (Decision 153/2021 Arts. 6–7) | 1 |
-| CHEM | Import approval (EPA) | certificates | certificate | G-CHEM, epa-approval | the issuing body's own form | 1 |
-| AGENCY | Approval from another agency | certificates | certificate | G-AGENCY, moh-rodent-release, moh-radiation-release, kff-approved | the issuing body's own form | 3 |
+| CHEM | Import approval (EPA) | certificates | certificate | G-CHEM, epa-approval | the issuing body's own form | 3 |
+| AGENCY | Approval from another agency | certificates | certificate | G-AGENCY, moh-rodent-release, moh-radiation-release, kff-approved | the issuing body's own form | 5 |
 | VEHEX | Exemption from the vehicle age limit (Ministry of Commerce and Industry) | certificates | paper | G-VEHEX, vehicle-age | the issuing body's own form | 1 |
 | SDS | Safety data sheet (SDS) | certificates | certificate | G-SDS, sds | GHS safety data sheet (GSO / UN GHS Annex 4) | 2 |
-| COA | Certificate of analysis | certificates | certificate | G-COA, pafn-sudan, moh-analysis | MOH Resolution 211/2022 Art. 3; Resolution 340/2025 | 5 |
+| COA | Certificate of analysis | certificates | certificate | G-COA, pafn-sudan, moh-analysis | MOH Resolution 211/2022 Art. 3; Resolution 340/2025 | 7 |
 | FUMIGATION | Fumigation certificate | certificates | certificate | — | the issuing body's own form | 0 |
 | INSPECTION | Inspection certificate | certificates | certificate | — | the issuing body's own form | 6 |
 | DUALUSE | Statement on dual-use items | certificates | certificate | — | the issuing body's own form | 0 |
 | FREESALE | Certificate of free sale | certificates | certificate | — | the issuing body's own form | 0 |
 | CITES | CITES permit | certificates | certificate | G-CITES, pafn-caviar, vet-cites, cites-ivory | the issuing body's own form | 0 |
-| LC | Letter of credit | finance | credit | P-LC | SWIFT MT700; UCP 600 | 27 |
-| BOE | Bill of exchange | finance | paper | P-BOE | URC 522 Art. 7; Kuwait Commercial Law (bills of exchange) | 6 |
+| LC | Letter of credit | finance | credit | P-LC | SWIFT MT700; UCP 600 | 35 |
+| BOE | Bill of exchange | finance | paper | P-BOE | URC 522 Art. 7; Kuwait Commercial Law (bills of exchange) | 9 |
 | PN | Promissory note | finance | paper | — | the issuing body's own form | 1 |
 | GUARANTEE | Bank guarantee | finance | paper | — | The bank's shipping guarantee (practice; carrier's form) | 1 |
-| FREIGHT | Freight invoice | commercial | charges | T-FREIGHT | The carrier's freight invoice (practice); the customs value under E and F terms | 6 |
-| INSCERT | Insurance certificate | finance | charges | T-INSCERT | UCP 600 Art. 28; Institute Cargo Clauses | 13 |
+| FREIGHT | Freight invoice | commercial | charges | T-FREIGHT | The carrier's freight invoice (practice); the customs value under E and F terms | 7 |
+| INSCERT | Insurance certificate | finance | charges | T-INSCERT, T-INSBUYER | UCP 600 Art. 28; Institute Cargo Clauses | 18 |
 | INSPOL | Insurance policy | finance | charges | — | UCP 600 Art. 28; Institute Cargo Clauses | 1 |
 | CLAIM | Notice of claim | finance | paper | — | the issuing body's own form | 0 |
 | PAYREQ | Request for payment | finance | paper | — | the issuing body's own form | 1 |
-| REMIT | Remittance advice | finance | paper | — | The remittance advice (SWIFT MT103 / URC 522 Art. 16) | 4 |
-| SETTLE | Bank transfer confirmation (MT103) | finance | paper | P-SETTLE | The transfer's advice (SWIFT MT103) | 8 |
-| BANKADV | Bank's request for payment | finance | paper | — | SWIFT MT710/MT730; UCP 600 Art. 9 | 1 |
+| REMIT | Remittance advice | finance | paper | — | The remittance advice (SWIFT MT103 / URC 522 Art. 16) | 5 |
+| SETTLE | Bank transfer confirmation (MT103) | finance | paper | P-SETTLE | The transfer's advice (SWIFT MT103) | 9 |
+| BANKADV | Bank's request for payment | finance | paper | — | SWIFT MT710/MT730; UCP 600 Art. 9 | 2 |
+| FINLETTER | Bank's financing approval | finance | paper | — | the issuing body's own form | 1 |
 | DCA | Debit or credit advice | finance | paper | — | the issuing body's own form | 1 |
-| CR | Commercial registration | company | paper | — | Kuwait commercial registration (MOCI) | 10 |
-| IL | Import licence | company | paper | — | Kuwait import licence (Law 43/1964) | 12 |
+| CR | Commercial registration | company | paper | — | Kuwait commercial registration (MOCI) | 11 |
+| IL | Import licence | company | paper | — | Kuwait import licence (Law 43/1964) | 13 |
 | SIG | Signature authentication | company | paper | — | The authorised signatory's specimen (MOCI) | 7 |
-| MANDATE | Broker appointment | customs | paper | B-MANDATE | The importer's appointment of its broker (GCC Common Customs Law Arts. 110–111) | 14 |
+| MANDATE | Broker appointment | customs | paper | B-MANDATE | The importer's appointment of its broker (GCC Common Customs Law Arts. 110–111) | 15 |
 | KCCI | Chamber membership (KCCI) | company | paper | — | the issuing body's own form | 7 |
 | CBL | Customs broker licence | company | paper | — | the issuing body's own form | 2 |
 | EXTRACT | Trade-registry extract (foreign) | company | paper | — | the issuing body's own form | 3 |
@@ -457,8 +470,8 @@ No standard named: the issuing body's own form, read against the fields Sila's f
 | PRE | Land pre-clearance reference | customs | paper | — | the issuing body's own form | 1 |
 | RELEASE | Customs release | customs | paper | — | Kuwait customs release (MicroClear) | 0 |
 | DUTY | Duty payment receipt | customs | paper | — | the issuing body's own form | 0 |
-| EXPORTDECL | Export declaration | customs | invoice | — | The exporting country's export declaration (its customs' form) | 5 |
-| ENTRYDECL | Customs declaration at the first point of entry | customs | paper | M-ENTRY | GCC Common Customs Law Arts. 69–70 (first point of entry) | 5 |
+| EXPORTDECL | Export declaration | customs | invoice | — | The exporting country's export declaration (its customs' form) | 6 |
+| ENTRYDECL | Customs declaration at the first point of entry | customs | paper | M-ENTRY, M-ENTRY-GCC | GCC Common Customs Law Arts. 69–70 (first point of entry) | 6 |
 | TIR | TIR carnet | customs | transport | — | the issuing body's own form | 1 |
 | ATA | ATA carnet | customs | paper | — | the issuing body's own form | 0 |
 | GATE | Gate pass (KPA) | customs | paper | — | the issuing body's own form | 0 |
@@ -468,7 +481,7 @@ No standard named: the issuing body's own form, read against the fields Sila's f
 | WARRANTY | Warranty | general | paper | — | the issuing body's own form | 0 |
 | CHARTER | Charter party | general | paper | — | the issuing body's own form | 0 |
 | INTENT | Letter of intent | general | paper | — | the issuing body's own form | 0 |
-| OTHER | Other document | general | paper | — | the issuing body's own form | 3 |
+| OTHER | Other document | general | paper | — | the issuing body's own form | 6 |
 
 ## Document rules
 
@@ -487,9 +500,11 @@ No standard named: the issuing body's own form, read against the fields Sila's f
 | M-CMR | CMR | {"modes":["land"],"multimodal":false} | Land manifest on arrival (Art. 36) |
 | M-FBL | FBL | {"modes":["land"],"multimodal":true} | UCP 600 Art. 19: a transport document covering at least two modes of transport; the land manifest on arrival is the road carrier's (Art. 36) |
 | M-ENTRY | ENTRYDECL | {"modes":["land"],"posts":["nuwaiseeb","salmi"],"origin":"non_gcc"} | GCC customs union: duty is collected once, at the first point of entry, and the goods move on with a copy of its declaration (GCC Common Customs Law Arts. 69–73 for transit) |
+| M-ENTRY-GCC | ENTRYDECL | {"modes":["sea","air"],"origin":"non_gcc","from":"gcc"} | GCC customs union: duty is collected once, at the first point of entry, and the goods move on with a copy of its declaration (GCC Common Customs Law; GCC Customs Union single point of entry) |
 | M-DO | DO | {"modes":["sea","air"]} | GCC Common Customs Law, Art. 111: the delivery order endorsed to the broker authorises the clearance |
 | T-FREIGHT | FREIGHT | {"incoterms":["EXW","FCA","FAS","FOB"]} | GCC Common Customs Law, implementing rules on customs value: the freight to the port or place of import is added to the price |
 | T-INSCERT | INSCERT | {"incoterms":["CIF","CIP"]} | Incoterms 2020, CIF and CIP, article A5: the seller insures and provides the buyer with the insurance document |
+| T-INSBUYER | INSCERT | {"incoterms":["EXW","FCA","FAS","FOB","CFR","CPT"]} | GCC Common Customs Law, Rules of Implementation on customs value, general provisions 5: the insurance to the port of destination is added to the price; Incoterms 2020, B5: the buyer insures at its own choice |
 | P-PROFORMA | PROFORMA | {"payments":["lc","advance","cad","open"]} | The sale's terms (TRADE-FLOWS S3); under a credit, ICC Uniform Customs and Practice for Documentary Credits (UCP 600) and Kuwaiti banks' credit application forms; under a collection, the terms the ICC Uniform Rules for Collections (URC 522) work on |
 | P-SETTLE | SETTLE | {"payments":["advance"]} | Under advance payment, the sale's terms: the buyer pays against the seller's proforma invoice before the goods ship |
 | P-LC | LC | {"payments":["lc"]} | ICC Uniform Customs and Practice for Documentary Credits (UCP 600) |
@@ -652,6 +667,7 @@ No standard named: the issuing body's own form, read against the fields Sila's f
 | origin | The invoice states the goods' origin, certified by the exporter, or a certificate of origin stands for it; a duty-free origin claim rests on a certificate of origin in the agreement's form, from the body the agreement names. | Customs Instruction 43/2024; GCC Common Customs Law, Art. 25; GCC Unified Economic Agreement, Art. 3; GAFTA rules of origin | 3 |
 | credit | The documents comply with the credit's terms and with each other. | UCP 600, Art. 14 | 2 |
 | transfer | The importer's transfer matches the proforma: the amount and currency it asks before shipment, to the account it names. | practice: A seller ships on funds received; a changed beneficiary account is the mark of payment fraud. | 2 |
+| account | The seller's account on the proforma, on the invoice on open account, and on the importer's transfers is the one the seller verified on Sila with its bank's letter. | practice: The importer pays into the seller's account, checked as the seller's (TRADE-FLOWS P1.1); a changed beneficiary account is the mark of payment fraud. | 0 |
 | validity | Each certificate is in force on the day the goods arrive. | GCC Common Customs Law, Art. 48 | 2 |
 | certificate-goods | The health certificate is for the goods on the invoice. | Public Authority for Food and Nutrition (PAFN) Resolution 6/2023, Art. 18, 19, 20 | 1 |
 | shelf-life | Each food item's expiry date on the packing list falls after it arrives. | Public Authority for Food and Nutrition (PAFN) Resolution 6/2023, Art. 15, 17 | 3 |
@@ -735,6 +751,8 @@ No standard named: the issuing body's own form, read against the fields Sila's f
 
 | Title | To | E-mail | Source |
 |---|---|---|---|
+| {name} declined to clear shipment {file} | clearance, forwarder, line, supplier | update | the act that sends it (catalogue) |
+| {name} is active on {name} again · {file} | broker, importer | update | the act that sends it (catalogue) |
 | {n} overdue on {file} | forwarder, supplier | reminder | the act that sends it (catalogue) |
 | {name} ({name}): Refused · {file} | customs, importer | decision | the act that sends it (catalogue) |
 | {name} ({name}): Released · {file} | customs, importer | update | the act that sends it (catalogue) |
@@ -759,7 +777,7 @@ No standard named: the issuing body's own form, read against the fields Sila's f
 | {name} asks for the technical inspection report (KUCAS) | supplier | notice only | the act that sends it (catalogue) |
 | {name} asks for the technical inspection report (KUCAS) · {file} | supplier | documents_asked | the act that sends it (catalogue) |
 | {name} asks to cancel letter of credit {ref} · {file} | supplier | update | the act that sends it (catalogue) |
-| {name} asks you for a document · {file} | supplier | documents_asked | the act that sends it (catalogue) |
+| {name} asks you for a document · {file} | asked, importer, supplier | documents_asked | the act that sends it (catalogue) |
 | {name} asks you for the {name} contract, the purchase order · {file} | importer | update | the act that sends it (catalogue) |
 | {name} asks you for the insurance policy, the sales contract, the purchase order · {file} | importer | update | the act that sends it (catalogue) |
 | {name} asks you for the letter of credit, against proforma invoice {ref} · {file} | importer's bank | bank | the act that sends it (catalogue) |
@@ -771,23 +789,21 @@ No standard named: the issuing body's own form, read against the fields Sila's f
 | {name} asks you to cancel letter of credit {ref} · {file} | importer's bank | update | the act that sends it (catalogue) |
 | {name} asks you to clear shipment {file} | broker | notice only | the act that sends it (catalogue) |
 | {name} asks you to finance the goods · {file} | importer's bank | update | the act that sends it (catalogue) |
-| {name} asks you to issue the bill of lading in {name}; the delivery order is yours too when the goods arrive | agent | notice only | the act that sends it (catalogue) |
-| {name} asks you to issue the bill of lading in {name}; the delivery order is yours too when the goods arrive · {file} | agent | bill_of_lading | the act that sends it (catalogue) |
+| {name} asks you to issue the bill of lading in {name}, and to issue the delivery order once the goods arrive | agent | notice only | the act that sends it (catalogue) |
+| {name} asks you to issue the bill of lading in {name}, and to issue the delivery order once the goods arrive · {file} | agent | bill_of_lading | the act that sends it (catalogue) |
 | {name} asks you to pay USD {n}{ref} for {name}' documents · {file} | importer | presented | the act that sends it (catalogue) |
 | {name} asks you to pay USD {n}{ref} for {name}'s documents · {file} | importer | presented | the act that sends it (catalogue) |
 | {name} asks you to pay USD {ref} for {name}' documents · {file} | importer | presented | the act that sends it (catalogue) |
 | {name} asks you to pay USD {ref} for {name}'s documents · {file} | importer | presented | the act that sends it (catalogue) |
 | {name} asks you to send its documents · {file} | forwarder's agent, supplier's agent | documents_asked | the act that sends it (catalogue) |
-| {name} asks you to send the bill of lading; the delivery order is yours too when the goods arrive | agent | notice only | the act that sends it (catalogue) |
-| {name} asks you to send the bill of lading; the delivery order is yours too when the goods arrive · {file} | agent | bill_of_lading | the act that sends it (catalogue) |
-| {name} asks you to send the charter party bill of lading; the delivery order is yours too when the goods arrive | agent | notice only | the act that sends it (catalogue) |
-| {name} asks you to send the charter party bill of lading; the delivery order is yours too when the goods arrive · {file} | agent | bill_of_lading | the act that sends it (catalogue) |
-| {name} asks you to send the sea waybill; the delivery order is yours too when the goods arrive | agent | notice only | the act that sends it (catalogue) |
-| {name} asks you to send the sea waybill; the delivery order is yours too when the goods arrive · {file} | agent | bill_of_lading | the act that sends it (catalogue) |
-| {name} asks you to send the sea waybill; the delivery order is yours too, the goods being in · {file} | agent | bill_of_lading | the act that sends it (catalogue) |
+| {name} asks you to send the bill of lading, and to issue the delivery order once the goods arrive | agent | notice only | the act that sends it (catalogue) |
+| {name} asks you to send the bill of lading, and to issue the delivery order once the goods arrive · {file} | agent | bill_of_lading | the act that sends it (catalogue) |
+| {name} asks you to send the charter party bill of lading, and to issue the delivery order once the goods arrive | agent | notice only | the act that sends it (catalogue) |
+| {name} asks you to send the charter party bill of lading, and to issue the delivery order once the goods arrive · {file} | agent | bill_of_lading | the act that sends it (catalogue) |
+| {name} asks you to send the sea waybill, and to issue the delivery order once the goods arrive | agent | notice only | the act that sends it (catalogue) |
+| {name} asks you to send the sea waybill, and to issue the delivery order once the goods arrive · {file} | agent | bill_of_lading | the act that sends it (catalogue) |
+| {name} asks you to send the sea waybill, and to issue the delivery order now that the goods are in · {file} | agent | bill_of_lading | the act that sends it (catalogue) |
 | {name} changed its order · {file} | supplier | order_change | the act that sends it (catalogue) |
-| {name} confirmed the balance arrived: send the originals · {file} | forwarder, line | update | the act that sends it (catalogue) |
-| {name} confirmed your balance arrived · {file} | importer | update | the act that sends it (catalogue) |
 | {name} confirmed your payment arrived · {file} | importer | update | the act that sends it (catalogue) |
 | {name} couldn't verify {name} | importer | notice only | the act that sends it (catalogue) |
 | {name} couldn't verify {name} · {file} | importer | update | the act that sends it (catalogue) |
@@ -817,6 +833,14 @@ No standard named: the issuing body's own form, read against the fields Sila's f
 | {name} honours {name}'s documents under the credit: settle EUR {n}{ref} · {file} | importer | presented | the act that sends it (catalogue) |
 | {name} honours {name}'s documents under the credit: settle USD {n}{ref} · {file} | importer | presented | the act that sends it (catalogue) |
 | {name} honours {name}'s documents under the credit: settle USD {ref} · {file} | importer | presented | the act that sends it (catalogue) |
+| {name} honours {name}'s documents under the credit: sign its trust receipt for USD {n}{ref} · {file} | importer | presented | the act that sends it (catalogue) |
+| {name} honours {name}'s documents under the credit: sign its trust receipt for EUR {n}{ref} · {file} | importer | presented | the act that sends it (catalogue) |
+| {name} honours {name}'s documents under the credit: sign its trust receipt for USD {ref} · {file} | importer | presented | the act that sends it (catalogue) |
+| {name} honours {name}' documents under the credit: sign its trust receipt for USD {n}{ref} · {file} | importer | presented | the act that sends it (catalogue) |
+| {name} honours {name}' documents under the credit: sign its trust receipt for EUR {n}{ref} · {file} | importer | presented | the act that sends it (catalogue) |
+| {name} honours {name}' documents under the credit: sign its trust receipt for USD {ref} · {file} | importer | presented | the act that sends it (catalogue) |
+| {name} honours {name}'s documents under the credit: agree its Murabaha sale · {file} | importer | presented | the act that sends it (catalogue) |
+| {name} honours {name}' documents under the credit: agree its Murabaha sale · {file} | importer | presented | the act that sends it (catalogue) |
 | {name} is suspended on {name} · {file} | broker, forwarder, importer | update | the act that sends it (catalogue) |
 | {name} is waiting for {n} document | agent, forwarder, supplier | notice only | the act that sends it (catalogue) |
 | {name} is waiting for {n} document · {file} | agent, forwarder, supplier | reminder | the act that sends it (catalogue) |
@@ -842,8 +866,18 @@ No standard named: the issuing body's own form, read against the fields Sila's f
 | {name} needs {n} documents · {file} | forwarder, supplier | documents_asked | the act that sends it (catalogue) |
 | {name} needs {n} documents, under letter of credit {ref} | supplier | notice only | the act that sends it (catalogue) |
 | {name} needs {n} documents, under letter of credit {ref} · {file} | supplier | documents_asked | the act that sends it (catalogue) |
-| {name} needs {n} documents; the credit {ref} calls for {n} of them | supplier | notice only | the act that sends it (catalogue) |
-| {name} needs {n} documents; the credit {ref} calls for {n} of them · {file} | supplier | documents_asked | the act that sends it (catalogue) |
+| {name} needs {n} document, under letter of credit {ref} | supplier | notice only | the act that sends it (catalogue) |
+| {name} needs {n} document, under letter of credit {ref} · {file} | supplier | documents_asked | the act that sends it (catalogue) |
+| {name} needs {n} document, called for by letter of credit {ref} | supplier | notice only | the act that sends it (catalogue) |
+| {name} needs {n} document, {n} of them called for by letter of credit {ref} | supplier | notice only | the act that sends it (catalogue) |
+| {name} needs {n} document, called for by letter of credit {ref} · {file} | supplier | documents_asked | the act that sends it (catalogue) |
+| {name} needs {n} document, {n} of them called for by letter of credit {ref} · {file} | supplier | documents_asked | the act that sends it (catalogue) |
+| {name} needs {n} documents, called for by letter of credit {ref} | supplier | notice only | the act that sends it (catalogue) |
+| {name} needs {n} documents, {n} of them called for by letter of credit {ref} | supplier | notice only | the act that sends it (catalogue) |
+| {name} needs {n} documents, called for by letter of credit {ref} · {file} | supplier | documents_asked | the act that sends it (catalogue) |
+| {name} needs {n} documents, {n} of them called for by letter of credit {ref} · {file} | supplier | documents_asked | the act that sends it (catalogue) |
+| {name} needs your commercial invoice | supplier | documents_asked | the act that sends it (catalogue) |
+| {name} needs your commercial invoice · {file} | supplier | documents_asked | the act that sends it (catalogue) |
 | {name} needs your freight invoice | forwarder | notice only | the act that sends it (catalogue) |
 | {name} needs your freight invoice · {file} | forwarder | documents_asked | the act that sends it (catalogue) |
 | {name} needs your proforma invoice | supplier | notice only | the act that sends it (catalogue) |
@@ -852,8 +886,6 @@ No standard named: the issuing body's own form, read against the fields Sila's f
 | {name} opened a file for you: name your supplier · {file} | importer | new_file | the act that sends it (catalogue) |
 | {name} paid against your proforma invoice | supplier | notice only | the act that sends it (catalogue) |
 | {name} paid against your proforma invoice · {file} | supplier | paid | the act that sends it (catalogue) |
-| {name} paid the balance | supplier | notice only | the act that sends it (catalogue) |
-| {name} paid the balance · {file} | supplier | paid | the act that sends it (catalogue) |
 | {name} presented the documents to {name} · {file} | importer | update | the act that sends it (catalogue) |
 | {name} received the originals · {file} | importer, supplier, supplier's bank | update | the act that sends it (catalogue) |
 | {name} received the originals it advised of · {file} | supplier | update | the act that sends it (catalogue) |
@@ -861,12 +893,15 @@ No standard named: the issuing body's own form, read against the fields Sila's f
 | {name} refuses the documents · {file} | importer's bank | bank_act | the act that sends it (catalogue) |
 | {name} refuses to accept the draft · {file} | importer's bank | bank_act | the act that sends it (catalogue) |
 | {name} rejected amendment {n} · {file} | importer, importer's bank | update | the act that sends it (catalogue) |
+| {name} released the documents to you · {file} | importer | decision | the act that sends it (catalogue) |
 | {name} released the documents to another party · {file} | importer | decision | the act that sends it (catalogue) |
 | {name} replied · {file} | broker, importer | notice only | the act that sends it (catalogue) |
+| {name} says it paid · {file} | supplier | update | the act that sends it (catalogue) |
 | {name} sends the documents for {name} · {file} | broker, importer, supplier | notice only | the act that sends it (catalogue) |
 | {name} sends you an order | supplier | notice only | the act that sends it (catalogue) |
 | {name} sends you an order · {file} | supplier | order | the act that sends it (catalogue) |
 | {name} sent the {name} contract you asked for · {file} | importer's bank | bank | the act that sends it (catalogue) |
+| {name} sent the {named} you asked for · {file} | broker, forwarder, supplier | update | the act that sends it (catalogue) |
 | {name} sent the cancellation of the credit · {file} | importer | notice only | the act that sends it (catalogue) |
 | {name} sent the insurance policy you asked for · {file} | importer's bank | bank | the act that sends it (catalogue) |
 | {name} sent the original bills of lading back · {file} | broker, forwarder, line, supplier | update | the act that sends it (catalogue) |
@@ -876,6 +911,7 @@ No standard named: the issuing body's own form, read against the fields Sila's f
 | {name} sent the purchase order you asked for · {file} | importer's bank | bank | the act that sends it (catalogue) |
 | {name} sent the sales contract you asked for · {file} | importer's bank | bank | the act that sends it (catalogue) |
 | {name} sent you {n} documents · {file} | broker, forwarder, importer's bank | bank, released | the act that sends it (catalogue) |
+| {name} sent you the {named} · {file} | broker | released | the act that sends it (catalogue) |
 | {name} sent you the air waybill · {file} | broker, importer's bank | bank, released | the act that sends it (catalogue) |
 | {name} sent you the approval from another agency · {file} | broker | released | the act that sends it (catalogue) |
 | {name} sent you the bill of lading · {file} | broker, importer's bank | bank, released | the act that sends it (catalogue) |
@@ -895,6 +931,7 @@ No standard named: the issuing body's own form, read against the fields Sila's f
 | {name} sent you the import permit ({name}) · {file} | broker, supplier | released | the act that sends it (catalogue) |
 | {name} sent you the import permit (PAAF) · {file} | broker, supplier | released | the act that sends it (catalogue) |
 | {name} sent you the inspection certificate · {file} | broker | released | the act that sends it (catalogue) |
+| {name} sent you the insurance certificate · {file} | broker | released | the act that sends it (catalogue) |
 | {name} sent you the insurance policy · {file} | broker | released | the act that sends it (catalogue) |
 | {name} sent you the master's report on live animals · {file} | broker | released | the act that sends it (catalogue) |
 | {name} sent you the multimodal bill of lading · {file} | broker | released | the act that sends it (catalogue) |
@@ -914,19 +951,27 @@ No standard named: the issuing body's own form, read against the fields Sila's f
 | {name} sent you the undertaking not to dispose (chemicals) · {file} | broker | released | the act that sends it (catalogue) |
 | {name} sent you the veterinary certificate · {file} | broker | released | the act that sends it (catalogue) |
 | {name} sent you the weight certificate · {file} | broker | released | the act that sends it (catalogue) |
+| {name} shared the {named} with you · {file} | broker, forwarder | received | the act that sends it (catalogue) |
 | {name} sold you the goods under Murabaha · {file} | importer | update | the act that sends it (catalogue) |
 | {name} took up the documents on your waiver · {file} | importer | presented | the act that sends it (catalogue) |
 | {name} waives the discrepancies · {file} | importer's bank, supplier | bank_act, decision | the act that sends it (catalogue) |
 | {name} was removed from {name} · {file} | broker, forwarder, importer, supplier | update | the act that sends it (catalogue) |
 | {name} withdrew its change to the order · {file} | supplier | update | the act that sends it (catalogue) |
 | {name} won't pay the accepted draft when it falls due · {file} | importer's bank | bank_act | the act that sends it (catalogue) |
-| {name}: accepted draft returned to the presenter · {file} | importer, supplier | update | the act that sends it (catalogue) |
+| {name}: accepted draft returned to the seller · {file} | importer | update | the act that sends it (catalogue) |
+| {name}: accepted draft protested and returned to the seller · {file} | importer | update | the act that sends it (catalogue) |
+| {name}: accepted draft returned to you · {file} | supplier | update | the act that sends it (catalogue) |
+| {name}: accepted draft protested and returned to you · {file} | supplier | update | the act that sends it (catalogue) |
 | {name}: complying presentation, honoured · {file} | supplier, supplier's bank | update | the act that sends it (catalogue) |
 | {name}: discrepant, refused · {file} | supplier's bank | update | the act that sends it (catalogue) |
 | {name}: documents not as listed · {file} | supplier | correction | the act that sends it (catalogue) |
 | {name}: documents released to the importer · {file} | supplier | update | the act that sends it (catalogue) |
 | {name}: documents released to you · {file} | importer | update | the act that sends it (catalogue) |
 | {name}: documents returned to the presenter · {file} | importer, supplier | update | the act that sends it (catalogue) |
+| {name}: documents returned to the seller · {file} | importer | update | the act that sends it (catalogue) |
+| {name}: draft protested, documents returned to the seller · {file} | importer | update | the act that sends it (catalogue) |
+| {name}: documents returned to you · {file} | supplier | update | the act that sends it (catalogue) |
+| {name}: draft protested, documents returned to you · {file} | supplier | update | the act that sends it (catalogue) |
 | {name}: draft accepted, documents released to the importer · {file} | supplier | update | the act that sends it (catalogue) |
 | {name}: draft accepted, documents released to you · {file} | importer | update | the act that sends it (catalogue) |
 | {name}: draft not accepted by the importer · {file} | supplier | decision | the act that sends it (catalogue) |
@@ -950,9 +995,10 @@ No standard named: the issuing body's own form, read against the fields Sila's f
 | {name}: release the documents and the goods consigned to it to Al Rawdah Foods, Kuwait, free of payment · {file} | importer's bank | bank_act | the act that sends it (catalogue) |
 | {name}: release the documents to Al Rawdah Foods, Kuwait, against payment of USD {ref} · {file} | importer's bank | bank_act | the act that sends it (catalogue) |
 | {name}: release the documents to Al Rawdah Foods, Kuwait, free of payment · {file} | importer's bank | bank_act | the act that sends it (catalogue) |
-| {name}: released to another party on your instruction · {file} | supplier | update | the act that sends it (catalogue) |
+| {name}: released on your instruction · {file} | supplier | update | the act that sends it (catalogue) |
 | {name}: return the documents · {file} | importer's bank | bank_act | the act that sends it (catalogue) |
 | {name}'s bank: {name} · {file} | supplier | update | the act that sends it (catalogue) |
+| {named} submitted · {file} | importer | received | the act that sends it (catalogue) |
 | Air waybill needs correction · {file} | forwarder, importer | correction, update | the act that sends it (catalogue) |
 | Air waybill sent back to {name} · {file} | importer | notice only | the act that sends it (catalogue) |
 | Air waybill submitted · {file} | importer | received | the act that sends it (catalogue) |
@@ -960,12 +1006,16 @@ No standard named: the issuing body's own form, read against the fields Sila's f
 | Also needed: Certificate of origin · {file} | supplier | documents_asked | the act that sends it (catalogue) |
 | Also needed: Health certificate · {file} | supplier | documents_asked | the act that sends it (catalogue) |
 | Also needed: Inspection certificate · {file} | supplier | documents_asked | the act that sends it (catalogue) |
+| Also needed: invoice {n} · {file} | supplier | notice only | the act that sends it (catalogue) |
+| Also needed: invoice {n} and its certificate of origin · {file} | supplier | request | the act that sends it (catalogue) |
 | Also needed: invoice {n} and its packing list · {file} | supplier | notice only | the act that sends it (catalogue) |
 | Also needed: invoice {n} its packing list and certificate of origin · {file} | supplier | request | the act that sends it (catalogue) |
 | Also needed: Packing list · {file} | supplier | documents_asked | the act that sends it (catalogue) |
 | Amendment {n} to letter of credit {ref} | supplier | notice only | the act that sends it (catalogue) |
 | Amendment {n} to letter of credit {ref} · {file} | supplier | documents_asked | the act that sends it (catalogue) |
 | Amendment {n} to letter of credit {ref} from {name} · {file} | importer | update | the act that sends it (catalogue) |
+| Amendment {n} to letter of credit {ref}, corrected | supplier | notice only | the act that sends it (catalogue) |
+| Amendment {n} to letter of credit {ref}, corrected · {file} | supplier | documents_asked | the act that sends it (catalogue) |
 | Amendment asked on bill of lading {ref} | forwarder, line | notice only | the act that sends it (catalogue) |
 | Amendment asked on bill of lading {ref} · {file} | forwarder, line | bill_of_lading | the act that sends it (catalogue) |
 | Another government agency: Released · {file} | customs, importer | update | the act that sends it (catalogue) |
@@ -1000,6 +1050,7 @@ No standard named: the issuing body's own form, read against the fields Sila's f
 | Commercial invoice needs correction · {file} | importer | update | the act that sends it (catalogue) |
 | Commercial invoice submitted · {file} | importer | received | the act that sends it (catalogue) |
 | Communication and Information Technology Regulatory Authority (CITRA): Released · {file} | customs, importer | update | the act that sends it (catalogue) |
+| Credit request withdrawn · {file} | bank | bank | the act that sends it (catalogue) |
 | Declaration approved · {file} | customs, importer | update | the act that sends it (catalogue) |
 | Delivery order needs correction · {file} | agent, forwarder | correction | the act that sends it (catalogue) |
 | Delivery order sent back to {name} · {file} | importer | notice only | the act that sends it (catalogue) |
@@ -1015,6 +1066,7 @@ No standard named: the issuing body's own form, read against the fields Sila's f
 | eBL {ref} from {name} | importer, supplier | notice only | the act that sends it (catalogue) |
 | eBL {ref} from {name} · {file} | importer, supplier | ebl | the act that sends it (catalogue) |
 | eBL endorsed · {file} | agent, broker, forwarder, importer, supplier | notice only | the act that sends it (catalogue) |
+| eBL handed over · {file} | agent, broker, forwarder, importer, supplier | notice only | the act that sends it (catalogue) |
 | eBL not taken by WAVE · {file} | agent, broker, forwarder, importer, supplier | notice only | the act that sends it (catalogue) |
 | eBL now held on WAVE · {file} | agent, broker, forwarder, importer, supplier | notice only | the act that sends it (catalogue) |
 | eBL returned to you · {file} | supplier | ebl | the act that sends it (catalogue) |
@@ -1022,6 +1074,7 @@ No standard named: the issuing body's own form, read against the fields Sila's f
 | eBL surrendered for delivery · {file} | broker, forwarder, supplier | notice only | the act that sends it (catalogue) |
 | eBL surrendered to {name} · {file} | broker, importer, supplier | notice only | the act that sends it (catalogue) |
 | eBL surrendered to you for delivery · {file} | agent, forwarder, line | ebl | the act that sends it (catalogue) |
+| eBL switched to paper · {file} | agent, broker, forwarder, importer, importer's bank, line, supplier, supplier's bank | bank | the act that sends it (catalogue) |
 | eBL transferred · {file} | agent, broker, forwarder | notice only | the act that sends it (catalogue) |
 | Environment Public Authority (EPA): Released · {file} | customs, importer | update | the act that sends it (catalogue) |
 | File withdrawn · {file} | agency, customs | notice only | the act that sends it (catalogue) |
@@ -1052,8 +1105,10 @@ No standard named: the issuing body's own form, read against the fields Sila's f
 | Import permit needs correction · {file} | importer | correction | the act that sends it (catalogue) |
 | Industrial exemption · {file} | broker | update | the act that sends it (catalogue) |
 | Inspection certificate submitted · {file} | importer | received | the act that sends it (catalogue) |
-| Instruct {name} on your unpaid documents · {file} | supplier | reminder | the act that sends it (catalogue) |
-| Insurance certificate needs correction · {file} | supplier | correction | the act that sends it (catalogue) |
+| Paper originals asked · {file} | agent, broker, forwarder, importer, importer's bank, line, supplier, supplier's bank | bank | the act that sends it (catalogue) |
+| Paper originals asked of you · {file} | agent, forwarder, line | ebl | the act that sends it (catalogue) |
+| Tell {name} what to do with your unpaid documents · {file} | supplier | reminder | the act that sends it (catalogue) |
+| Insurance certificate needs correction · {file} | importer, supplier | correction | the act that sends it (catalogue) |
 | Insurance certificate submitted · {file} | importer | received | the act that sends it (catalogue) |
 | Investment exemption · {file} | broker | update | the act that sends it (catalogue) |
 | Invoice needs correction · {file} | supplier | correction | the act that sends it (catalogue) |
@@ -1121,7 +1176,9 @@ No standard named: the issuing body's own form, read against the fields Sila's f
 | Sea waybill: an amended copy is asked · {file} | forwarder, line | correction | the act that sends it (catalogue) |
 | Sent in again · {file} | agency, customs | notice only | the act that sends it (catalogue) |
 | Shipment {file} went to another broker | broker | notice only | the act that sends it (catalogue) |
+| Shipping guarantee cancelled · {file} | importer | update | the act that sends it (catalogue) |
 | Shipping guarantee for the delivery order · {file} | agent, broker, forwarder | update | the act that sends it (catalogue) |
+| Shipping guarantee returned · {file} | importer's bank | update | the act that sends it (catalogue) |
 | Supplier: {name} · {file} | broker, forwarder | notice only | the act that sends it (catalogue) |
 | Technical inspection report (KUCAS) submitted · {file} | importer | received | the act that sends it (catalogue) |
 | Temperature records needs correction · {file} | agent, forwarder | correction | the act that sends it (catalogue) |
@@ -1142,3 +1199,12 @@ No standard named: the issuing body's own form, read against the fields Sila's f
 | Your company is verified on {name} · {file} | supplier | verification | the act that sends it (catalogue) |
 | Your documents are presented to {name} · {file} | supplier | update | the act that sends it (catalogue) |
 | Your question was answered | customs | notice only | the act that sends it (catalogue) |
+| Your acceptance of the order is now firm · {file} | supplier | update | the act that sends it (catalogue) |
+| {name} pays for {name}'s documents: sign its trust receipt for USD {n}{ref} · {file} | importer | presented | the act that sends it (catalogue) |
+| {name} pays for {name}'s documents: sign its trust receipt for EUR {n}{ref} · {file} | importer | presented | the act that sends it (catalogue) |
+| {name} pays for {name}'s documents: sign its trust receipt for USD {ref} · {file} | importer | presented | the act that sends it (catalogue) |
+| {name} pays for {name}' documents: sign its trust receipt for USD {n}{ref} · {file} | importer | presented | the act that sends it (catalogue) |
+| {name} pays for {name}' documents: sign its trust receipt for EUR {n}{ref} · {file} | importer | presented | the act that sends it (catalogue) |
+| {name} pays for {name}' documents: sign its trust receipt for USD {ref} · {file} | importer | presented | the act that sends it (catalogue) |
+| {name} buys the goods on {name}'s documents: agree its Murabaha sale · {file} | importer | presented | the act that sends it (catalogue) |
+| {name} buys the goods on {name}' documents: agree its Murabaha sale · {file} | importer | presented | the act that sends it (catalogue) |

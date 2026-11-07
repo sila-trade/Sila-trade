@@ -226,8 +226,7 @@ describe("a supplier's three checks, made by the rules", () => {
     COMMANDS.decideVerification(st, mariam, application()!.id, true, "");
     const notices = st.notices.length;
     const first = nb().kyb!.given!.iban!;
-    // the account it was verified with isn't changed: another is added, with its own letter
-    expect(() => COMMANDS.changeAccount(st, chen, "6222 0210 0998 7654 321", "Bank of Hangzhou, HZCBCN2H")).toThrow(expect.objectContaining({ code: "add_account" }));
+    // the account it was verified with stays: another is added, with its own letter
     // a typo is caught as it is typed
     expect(() => COMMANDS.addAccount(st, chen, "GB00 BARC 2000 0012 3456 78", "Barclays", pdf("l2.pdf"))).toThrow(expect.objectContaining({ code: "account_bank" }));
     COMMANDS.addAccount(st, chen, "6222 0210 0998 7654 321", "Bank of Hangzhou, HZCBCN2H", pdf("l2.pdf"));

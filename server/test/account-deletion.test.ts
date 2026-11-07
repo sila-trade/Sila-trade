@@ -3,7 +3,7 @@ import type { Pool } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { resetEnv } from "@core/env";
 import { buildApp } from "../src/app";
-import { deletionAfterReauth } from "../src/auth/account-deletion";
+import { deleteAccount, deletionAfterReauth } from "../src/auth/account-deletion";
 import { createApiKey } from "../src/auth/apikeys";
 import { createSession } from "../src/auth/sessions";
 import { endedSignIns } from "../src/core/hooks";
@@ -129,5 +129,19 @@ describe("a sign-in whose every seat ended before it went with the last", () => 
     expect((await person("p-noura")).user_id).toBeNull();
     expect(await userGone(both.user)).toBe(false);
     expect(await endedSignIns(pool, undefined)).toBe(0);
+  });
+});
+
+describe("an account that never held a seat", () => {
+  it("goes whole: the sign-in, its sessions, its unused links and its keys (the gap audit of 7 November: no test reached it)", async () => {
+    const user = (await pool.query<{ id: string }>("insert into users (email, name, email_verified_at) values ('none@deleting.example', 'None', now()) returning id")).rows[0].id;
+    await createSession(pool, user, { mfaDone: true });
+    await pool.query("insert into auth_tokens (id, purpose, user_id, expires_at) values ($1, 'verify', $2, now() + interval '1 day')", ["f".repeat(64), user]);
+    await createApiKey(pool, { userId: user, person: "p-yousef", org: "gulf", name: "Old", access: "read", days: 30 });
+    await deleteAccount(pool, loadConfig(), user);
+    expect(await userGone(user)).toBe(true);
+    expect((await pool.query("select 1 from sessions where user_id = $1", [user])).rowCount).toBe(0);
+    expect((await pool.query("select 1 from auth_tokens where user_id = $1 and used_at is null", [user])).rowCount).toBe(0);
+    expect((await pool.query("select 1 from api_keys where user_id = $1 and revoked_at is null", [user])).rowCount).toBe(0);
   });
 });

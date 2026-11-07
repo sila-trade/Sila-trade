@@ -1,18 +1,16 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
-import { bankAsks, creditDetails, sellerInsures } from "@core/credit";
-import { paperOf, stage } from "@core/engine";
+import { creditDetails } from "@core/credit";
+import { paperOf } from "@core/engine";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
-import { prepareBlockers, submitBlockers } from "@core/procedure";
 import { permitsFirst, stepRank, stepsOf } from "@core/process";
-import { govShare, seesDoc, toRelease, usersOf, viewFor } from "@core/view";
+import { govShare, seesDoc, toRelease, usersOf } from "@core/view";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
 // The importer asks its bank for a credit with what the file already holds: the supplier's pro-forma, its own import
-// licence and the credit's details. The bank asks for anything else it needs through its link; the importer's upload
-// goes to it, and nobody else on the file sees the ask.
+// licence and the credit's details. The bank asks for anything else it needs as every party asks (bank-asks.test.ts).
 
 const AT = "2026-10-01T09:00:00.000Z";
 const imp = { org: "gulf", person: "p-fatima" }, supplier = { org: "ningbo", person: "p-chen" };
@@ -149,52 +147,7 @@ describe("the request for a credit", () => {
   });
 });
 
-describe("the bank asks the importer for documents", () => {
-  it("puts them on the importer's list, sends each to the bank as it is uploaded, and keeps the ask between them", () => {
-    const { id, bank, desk } = asked();
-    COMMANDS.askImporter(st, desk, id, ["INSPOL"]);
-    const ask = file(id).checklist.find((i) => i.askedBy === bank)!;
-    expect(ask).toMatchObject({ type: "INSPOL", owner: "gulf", addedBy: "bank", state: "to_submit" });
-    // the supplier and the broker don't see what the bank asked of the importer
-    for (const org of ["ningbo", "mirqab"]) expect(viewFor(st, org).shipments.find((s) => s.id === id)?.checklist.some((i) => i.askedBy) ?? false).toBe(false);
-    expect(viewFor(st, bank).shipments.find((s) => s.id === id)!.checklist.some((i) => i.askedBy === bank)).toBe(true);
-    COMMANDS.submitDocument(st, imp, id, ask.key, pdf("ins"), "member", undefined, { number: "POL-77" });
-    expect(seesDoc(st, file(id), bank, file(id).checklist.find((i) => i.key === ask.key)!.doc!)).toBe(true);
-  });
-
-  it("sits with the credit in the importer's steps, not among the supplier's documents, and doesn't hold the supplier back", () => {
-    const { id, desk } = asked();
-    COMMANDS.askImporter(st, desk, id, ["CONTRACT", "PO"]);
-    const lc = item(id, "LC")!;
-    COMMANDS.submitDocument(st, desk, id, lc.key, pdf("lc"), "link", undefined, { number: "LC-1", currency: "USD", total: 30000 });
-    const steps = stepsOf(file(id), Date.parse(AT));
-    const of = (k: string) => steps.find((x) => x.key === k)!.items.map((i) => i.type);
-    // (rice needs PAAF's import permit: the proforma it is applied for with has a step of its own, before it)
-    expect(of("proforma")).toEqual(["PROFORMA"]);
-    expect(of("credit")).toEqual(expect.arrayContaining(["LC", "CONTRACT", "PO"]));
-    expect(of("supplier")).not.toContain("CONTRACT");
-    expect(of("supplier")).not.toContain("PO");
-    // the credit is in: the supplier's step is under way, whatever the bank still waits for from the importer
-    expect(steps.find((x) => x.key === "supplier")!.state).not.toBe("upcoming");
-    // and the credit's own step is done: the bank's asks stay listed, but hold nothing
-    expect(steps.find((x) => x.key === "credit")!.state).toBe("done");
-  });
-
-  it("never holds the declaration: a file with everything in but the bank's asks is ready to declare, once the bank releases the documents", () => {
-    const { id, desk, bank } = asked();
-    COMMANDS.askImporter(st, desk, id, ["CONTRACT", "PO"]);
-    const all = { ...file(id), checklist: file(id).checklist.map((i) => (i.askedBy ? i : { ...i, state: "checked" as const })) };
-    expect(all.checklist.filter((i) => i.state !== "checked").map((i) => i.type).sort()).toEqual(["CONTRACT", "PO"]);
-    expect(stage(all)).toBe("ready");
-    // the documents reach the importer from its bank, once honoured and settled: the declaration follows that
-    expect(stepsOf(all, Date.parse(AT)).find((x) => x.key === "declaration")!.state).toBe("upcoming");
-    const released = [{ id: "BS-1", shipment: id, to: bank, presentedAt: AT, acts: [{ kind: "complying" as const, ref: "R-1", at: AT, by: "p" }, { kind: "released" as const, ref: "R-2", at: AT, by: "p" }] }];
-    expect(stepsOf(all, Date.parse(AT), true, released).find((x) => x.key === "declaration")!.state).toBe("now");
-    // anything else still out does hold it
-    const short = { ...all, checklist: all.checklist.map((i) => (i.type === "INV" ? { ...i, state: "to_submit" as const } : i)) };
-    expect(stage(short)).not.toBe("ready");
-  });
-
+describe("the credit's payment and insurance", () => {
   it("follows the payment under the credit: the supplier presents once its documents and the bill are in, then the bank decides", () => {
     const { id, bank } = asked();
     const at = (s: ReturnType<typeof file>) => stepsOf(s, Date.parse(AT), true, sets).find((x) => x.key === "payment")!;
@@ -212,45 +165,10 @@ describe("the bank asks the importer for documents", () => {
     expect(stepsOf({ ...all, payment: "open" }, Date.parse(AT), true, sets).some((x) => x.key === "payment")).toBe(false);
   });
 
-  it("offers only what fits the file: insurance where the buyer insures, and the deal's papers", () => {
-    const { id: cfr } = asked();
-    expect(bankAsks(st, file(cfr)).map((x) => x.type)).toEqual(["INSPOL", "CONTRACT", "PO"]);
-    expect(sellerInsures(st, file(cfr))).toBeUndefined();
-    // under CIF the seller insures and presents the certificate: the importer isn't asked for insurance
-    const { id: cif, desk } = asked("CIF Shuwaikh");
-    expect(bankAsks(st, file(cif)).map((x) => x.type)).toEqual(["CONTRACT", "PO"]);
-    expect(sellerInsures(st, file(cif))?.en).toMatch(/insures the goods under CIF/);
-    // its certificate is among the documents the credit calls for, not a field of the applicant's
+  it("under CIF the seller insures: the credit calls for its insurance certificate, not the applicant's cover", () => {
+    const { id: cif } = asked("CIF Shuwaikh");
     const rows = creditDetails(st, file(cif));
     expect(rows.some((r) => r.k.en === "Insurance")).toBe(false);
     expect(rows.find((r) => r.k.en === "Documents to call for")!.v.en).toMatch(/insurance certificate for at least 110% of the CIF value/);
-    expect(() => COMMANDS.askImporter(st, desk, cif, ["INSPOL"])).toThrow(expect.objectContaining({ code: "not_askable" }));
-    expect(() => COMMANDS.askImporter(st, desk, cif, ["PAAF"])).toThrow(expect.objectContaining({ code: "not_askable" }));
-  });
-
-  it("says what is still out when the bank issues its credit, without stopping it, and keeps the ask from the broker", () => {
-    const { id, desk } = asked();
-    COMMANDS.askImporter(st, desk, id, ["INSPOL"]);
-    expect(file(id).checklist.find((i) => i.askedBy)!.askedAt).toBeTruthy();
-    const lc = item(id, "LC")!;
-    const open = submitBlockers(st, file(id), desk, lc);
-    expect(open.find((x) => x.code === "asks_open")).toMatchObject({ flag: true });
-    expect(open.some((x) => !x.flag)).toBe(false);
-    const before = prepareBlockers(st, file(id), { org: "mirqab", person: Object.values(st.people).find((p) => p.org === "mirqab")!.id });
-    expect(before.some((x) => x.code === "missing")).toBe(true);
-    expect(before.some((x) => /for Sila Test Bank/.test(x.reason.en))).toBe(false);
-  });
-
-  it("is the importer's bank's alone, and only what the list offers", () => {
-    const { id, desk } = asked();
-    expect(() => COMMANDS.askImporter(st, supplier, id, ["INSPOL"])).toThrow(expect.objectContaining({ code: "not_the_bank" }));
-    expect(() => COMMANDS.askImporter(st, desk, id, ["INV"])).toThrow(expect.objectContaining({ code: "not_askable" }));
-    // a collection's bank asks the importer too: its own asks, which never hold the file
-    file(id).payment = "cad";
-    COMMANDS.askImporter(st, desk, id, ["PO"]);
-    expect(file(id).checklist.some((i) => i.askedBy === desk.org && i.type === "PO" && i.owner === file(id).importer)).toBe(true);
-    file(id).payment = "lc";
-    COMMANDS.askImporter(st, desk, id, ["CONTRACT"]);
-    expect(() => COMMANDS.askImporter(st, desk, id, ["CONTRACT"])).toThrow(expect.objectContaining({ code: "already_asked" }));
   });
 });

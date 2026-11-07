@@ -118,6 +118,15 @@ const CASES: [string, Caller, string, unknown[]][] = [
 
 describe("commands on a slice match the whole state", () => {
   for (const [what, caller, name, args] of CASES) it(what, async () => { await both(caller, name, args); });
+  it("a Kuwaiti company the importer asked a document of by e-mail claims its account: the importer's link vouches for it", async () => {
+    // (the server reads the requests sent to the company and who sent them: core/slice.ts requestsTo)
+    await both(seat("trade", "gulf", "p-fatima"), "askDocument", ["SF-26-0412", "OTHER", { name: "Gulf Inspection Co", email: "tests@gulf-inspection.example", country: "KW" }, "Test report"]);
+    const org = Object.values(world.orgs).find((o) => o.email === "tests@gulf-inspection.example")!;
+    const person = Object.values(world.people).find((x) => x.org === org.id)!;
+    await both({ kind: "system", actor: { org: org.id, person: person.id } }, "claimAccount", [org.id, "Rania Al-Sabah"]);
+    const v = world.verifications.find((x) => x.org === org.id && x.state === "pending_review")!;
+    expect(v.evidence.map((e) => e.label.en)).toContain("Vouched for by a Kuwaiti party");
+  });
   it("a cancelled file customs saw stays: deleting it is refused, it is cancelled already", () => {
     expect(() => COMMANDS.deleteShipment(structuredClone(world), { org: "gulf", person: "p-fatima" }, "SF-26-0418")).toThrow(expect.objectContaining({ code: "documents_out" }));
   });

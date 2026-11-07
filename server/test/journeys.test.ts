@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS as ACTS, isSigned, type Entered, type NewParty, type NewShipment } from "@core/actions";
@@ -11,7 +12,6 @@ import { fileMeets, REQUIREMENTS } from "@core/regulation";
 import { lineOf, setTariff, tariffLines, type TariffData } from "@core/tariff";
 import { agenciesAct, resetEnv, setEnv, withEnv } from "@core/env";
 import { fileContacts, planFor, type Plan } from "@core/plan";
-import { bankAsks } from "@core/credit";
 import { originalsOwed } from "@core/originals";
 import { guaranteeStage, originalsAt } from "@core/bills";
 import { screenWords } from "@core/screen-words";
@@ -665,7 +665,8 @@ const file = () => st.shipments.find((x) => x.id === id)!;
 // clock moves (the checks at every step ask for it many times over); a test's own edits to the state, outside a step,
 // are always seen
 let changes = 0, stepping = 0, viewsOf: { changes: number; now: number } = { changes: -1, now: -1 }, views = new Map<string, State>(), plans = new Map<string, Plan | undefined>();
-const COMMANDS = new Proxy(ACTS, { get: (t, k) => { const f = (t as Record<string | symbol, unknown>)[k]; return typeof f === "function" ? (...a: unknown[]) => { changes++; try { return f(...a); } finally { changes++; } } : f; } });
+// (SILA_RECORD=<dir>: each command's first use is recorded for the server to run again, test/record-setup.ts)
+const COMMANDS = new Proxy(ACTS, { get: (t, k) => { const f = (t as Record<string | symbol, unknown>)[k]; return typeof f === "function" ? (...a: unknown[]) => { changes++; try { return (f as (...x: unknown[]) => unknown)(...a); } finally { changes++; } } : f; } });
 function fresh() { if (viewsOf.changes !== changes || viewsOf.now !== now) { views = new Map(); plans = new Map(); viewsOf = { changes, now }; } }
 function cached<T>(f: () => T): T { if (!stepping) viewsOf = { changes: -1, now: -1 }; stepping++; try { return f(); } finally { stepping--; } }
 const view = (org: string) => { if (!stepping) return viewFor(st, org); fresh(); let v = views.get(org); if (!v) { v = viewFor(st, org); views.set(org, v); } return v; };
@@ -710,6 +711,8 @@ const ASKED_AGENT = { name: "Al-Sanabel Shipping Agency", email: "do@sanabel-shi
 const EMAIL_LINE = { name: "Arabian Sea Line", email: "docs@arabian-sea-line.example", country: "AE" };
 /** a party on another eBL platform (DCSA PINT): the buyer's holding company, and the carrier that issues eBLs there */
 const WAVE_PARTY = { name: "Gulf Horizon Holding", platform: "WAVE", code: "GHH-01", codeList: "WAVE" };
+/** a transport document's checksum, as the eBL exchange gives it (a SHA-256 of the document) */
+const tdOf = (x: string) => createHash("sha256").update(x).digest("hex");
 const fromWave = (holder: string, number: string, shipper: string, td: string, lines = 1, eta?: string) => ({ number, holder, platform: "WAVE", td, toOrder: true, issuedAt: iso(now), ...(eta ? { eta } : {}),
   carrier: { name: "Ocean Network Express", code: "ONEY" }, carrierParty: { name: "Ocean Network Express", platform: "WAVE", code: "ONEY", codeList: "SMDG" }, shipper,
   vessel: "ONE Harmony", voyage: "042W", containers: ["ONEU1234566"], packages: 10 * lines, grossKg: 110 * lines,
@@ -736,7 +739,7 @@ type Rule = (x: State, s: ReturnType<typeof file>, a: { org: string; person: str
 const R = rules as unknown as Record<string, (...x: unknown[]) => boolean>;
 /** the rules a party's screen asks of the file, each as Sila asks it */
 const FILE_RULES: [string, Rule][] = [
-  ...["canMakeBankSet", "canNameBank", "canNameSellerBank", "canPresentNow", "canDeclineCredit", "canAskImporter", "canAnswerCollection", "canSetCollectionTerms",
+  ...["canMakeBankSet", "canNameBank", "canNameSellerBank", "canPresentNow", "canDeclineCredit", "canAnswerCollection", "canSetCollectionTerms",
     "canReleaseGoods", "canConfirmPayment", "canMarkPaid", "canCheckCredit", "canAmend", "canDelete", "canSendCreditCancel", "canAnswerCreditCancel"].map((k) => [k, (x, s, a) => R[k](x, s, a)] as [string, Rule]),
   ...["canRecordAfterFiling", "canRecordRelease", "canShare", "canSetDistribution", "canNameSupplier", "canPlanAgency"].map((k) => [k, (x, s, a) => R[k](x, a, s)] as [string, Rule]),
   ...["canAcceptOrder", "canDeclineOrder", "canDeclineRequest", "canAddDocument", "canDate", "canAskForOrder", "canNameForwarder"].map((k) => [k, (_x, s, a) => R[k](s, a)] as [string, Rule]),
@@ -1566,11 +1569,11 @@ function eblMove(): boolean {
   if (elsewhere && !turned && it && isOpen(it) && !s.bl && it.owner === s.exporter && now >= Date.parse(s.etd ?? iso(ETD))) {
     turned = true;
     if (pace === "ebl-from-carrier" || pace === "ebl-carrier-paper") {
-      const r = COMMANDS.eblIssuedByCarrier(st, null, "pearl", { number: `PRL-${step}`, holder: s.exporter, td: `td-pearl-${step}`, toOrder: true, issuedAt: iso(now), shipper, vessel: "Pearl Star", voyage: "PS118E", containers: ["PRLU1234563"], packages: 10 * s.lines.length, grossKg: 110 * s.lines.length, ...(pace === "ebl-from-carrier" ? { eta: iso(now + 20 * DAY) } : {}) });
+      const r = COMMANDS.eblIssuedByCarrier(st, null, "pearl", { number: `PRL-${step}`, holder: s.exporter, td: tdOf(`td-pearl-${step}`), toOrder: true, issuedAt: iso(now), shipper, vessel: "Pearl Star", voyage: "PS118E", containers: ["PRLU1234563"], packages: 10 * s.lines.length, grossKg: 110 * s.lines.length, ...(pace === "ebl-from-carrier" ? { eta: iso(now + 20 * DAY) } : {}) });
       if (!r) problems.push(`step ${step}: the eBL ${nm("pearl")} issued from its own system to ${nm(s.exporter)} was refused`);
       snapshot(`${nm("pearl")}: issues the eBL from its own system to ${nm(s.exporter)}`);
     } else {
-      const r = COMMANDS.receiveEbl(st, null, fromWave(s.importer, `ONEY-${step}`, pace === "ebl-attached" ? "Ningbo Global Export Co" : shipper, `td-wave-${step}`, s.lines.length, pace === "ebl-attached" ? undefined : iso(now + 20 * DAY)));
+      const r = COMMANDS.receiveEbl(st, null, fromWave(s.importer, `ONEY-${step}`, pace === "ebl-attached" ? "Ningbo Global Export Co" : shipper, tdOf(`td-wave-${step}`), s.lines.length, pace === "ebl-attached" ? undefined : iso(now + 20 * DAY)));
       if (!r) problems.push(`step ${step}: the eBL from WAVE was refused for ${nm(s.importer)}`);
       if (pace === "ebl-attached" && r) extra = r;
       snapshot(`WAVE: the eBL ${nm(s.exporter)} holds there passes to ${nm(s.importer)} on Sila`);
@@ -1735,7 +1738,7 @@ function verifyMove(): boolean {
   for (const bank of [s.sellerBank, s.bank]) {
     if (!bank || st.orgs[bank]?.verified === "verified" && st.orgs[bank]?.member) continue;
     if (!parties().some((o) => /account on Sila/.test(planOf(o)?.title ?? ""))) continue;
-    COMMANDS.addPersonAt(st, actor("sila"), bank, { name: "Trade finance desk", email: `tf@${bank}.example`, admin: true });
+    COMMANDS.addPersonAt(st, actor("sila"), bank, { name: "Trade finance desk", email: `tf@${bank}.example` });
     snapshot(`Sila's team opens ${owns(nm(bank))} account`);
     return true;
   }
@@ -2023,7 +2026,8 @@ function moveOnce(): boolean {
   if (watch && st.orgs[watch] && !turned && started && !rules.bankHolds(st, s) && !isDeclared(s)) {
     const o = st.orgs[watch];
     taking("sila", `Sila's daily screening finds a possible sanctions match for ${nm(watch)}, and its due diligence a news report`, () => {
-      COMMANDS.screened(st, null, watch, { name: o.name.en, matches: [{ list: "un", ref: "QDe.161", listed: o.name.en.toUpperCase() }] });
+      COMMANDS.screened(st, null, watch, { name: o.name.en, matches: [{ list: "un", ref: "QDe.161", listed: o.name.en.toUpperCase(),
+      words: o.name.en.split(/\s+/).slice(0, 20).map((w) => ({ ours: w.slice(0, 80), listed: w.toUpperCase().slice(0, 80), how: "same" as const })), unmatched: { ours: [], listed: [] } }] });
       COMMANDS.diligenced(st, null, watch, { checks: [{ key: "media", state: "found", at: iso(now), source: { en: "News search", ar: "بحث الأخبار" }, note: { en: "A report names a company of this name", ar: "تقرير يذكر شركة بهذا الاسم" }, read: [] }] } as never);
     });
     return true;
@@ -2044,7 +2048,7 @@ function moveOnce(): boolean {
     const k = s.bank, was = Object.values(st.people).find((p) => p.org === k && !p.left);
     if (was) {
       taking("sila", `adds a person at ${nm(k)}, who joins; corrects their name, and removes ${owns(was.name.en)} access`, () => {
-        const p = COMMANDS.addPersonAt(st, actor("sila"), k, { name: "Trade Finance Desk", email: `tfdesk@${k}.example`, admin: true })!;
+        const p = COMMANDS.addPersonAt(st, actor("sila"), k, { name: "Trade Finance Desk", email: `tfdesk@${k}.example` })!;
         COMMANDS.joined(st, { org: k, person: p });
         COMMANDS.renamePersonAt(st, actor("sila"), k, p, { en: "Trade finance operations", ar: "عمليات تمويل التجارة" });
         COMMANDS.removePersonAt(st, actor("sila"), k, was.id);
@@ -2409,9 +2413,9 @@ function moveOnce(): boolean {
   if (pace === "question-follow-up" && answered && !once.has("follow-up")) {
     once.add("follow-up"); ofItsOwn(CUSTOMS, "replies to the importer's answer", () => COMMANDS.replyQuestion(st, actor(CUSTOMS), id, answered.id, { en: "Then what list price is the discount taken from?", ar: "فمن أي سعر قائمة يُحسم الخصم؟" })); return true;
   }
-  // the importer's bank asks the importer for its own documents (the contract of sale, its order, its insurance)
-  if (pace === "bank-asks" && !turned && s.bank && rules.canAskImporter(st, s, actor(s.bank)) && !!bankSpace(st, s, s.bank)) {
-    const k = s.bank; taking(k, "asks the importer for its documents", () => COMMANDS.askImporter(st, actor(k), id, bankAsks(st, s).map((x) => x.type))); return true;
+  // the importer's bank asks the importer for a document of the deal, as every party asks ("Request a document")
+  if (pace === "bank-asks" && !turned && s.bank && bankSpace(st, s, s.bank) && !rules.askRefusal(st, s, actor(s.bank), "CONTRACT", s.importer)) {
+    const k = s.bank; taking(k, "asks the importer for the sales contract", () => COMMANDS.askDocument(st, actor(k), id, "CONTRACT", s.importer)); return true;
   }
   // the importer reminds the supplier of what it owes now, and its broker reminds whoever else is late
   if (pace === "reminders") for (const [by, to] of [[imp, s.exporter], [s.broker, s.forwarder ?? s.line ?? s.agent]] as const) {
@@ -2750,7 +2754,7 @@ function everyBody() {
   for (const b of AGENCY_BODIES) {
     if (Object.values(st.orgs).some((o) => o.kind === "agency" && !o.removed && authority(o) === b.id)) continue;
     const org = withEnv({ agencies: true }, () => COMMANDS.addOrg(st, sila, { kind: "agency", body: b.id, email: `desk@${b.id}.gov.kw` })) as string;
-    COMMANDS.addPersonAt(st, sila, org, { name: `${b.id.toUpperCase()} officer`, email: `officer@${b.id}.gov.kw`, admin: true });
+    COMMANDS.addPersonAt(st, sila, org, { name: `${b.id.toUpperCase()} officer`, email: `officer@${b.id}.gov.kw` });
   }
 }
 /** What a clearance system couldn't take from the file's WCO dataset: a goods item per line, each with a code of Kuwait's

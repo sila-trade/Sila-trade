@@ -56,7 +56,7 @@ let t;
 
   // ---- LED panels from China by sea to Dammam, then by truck, under one multimodal bill
   await opening("Ningbo Brightway Lighting Co., Ltd.", "export@brightway.example", "CN", ["940542000000"], async () => {
-    await col.getByRole("button", { name: /^Road$/ }).click();
+    await col.getByRole("button", { name: /^(Land|Road)$/ }).click();
     await col.getByRole("button", { name: /^CPT/ }).click();
     await col.getByRole("button", { name: /^Open account/ }).click(); await col.waitForTimeout(300);
     const fbl = col.getByRole("button", { name: /^Multimodal bill of lading/ });

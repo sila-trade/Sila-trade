@@ -21,6 +21,20 @@ describe("configuration", () => {
     expect(loadConfig({ ...base, KEYCLOAK_URL: "https://id.sila.example", KEYCLOAK_CLIENT_SECRET: "c".repeat(32), KEYCLOAK_ADMIN_CLIENT_SECRET: "a".repeat(32) })).toMatchObject({ KEYCLOAK_REALM: "sila", KEYCLOAK_CLIENT_ID: "sila-app", KEYCLOAK_ADMIN_CLIENT_ID: "sila-server" });
   });
 
+  // (the gap audit of 7 November: these two guards no test reached)
+  it("never sends documents to the reading model abroad from production, unless staging says so", () => {
+    const base = { DATABASE_URL: "postgresql://u:p@h/x", APP_SECRET: "x".repeat(40), PUBLIC_URL: "https://sila.example", NODE_ENV: "production", CLAMAV: "off",
+      KEYCLOAK_URL: "https://id.sila.example", KEYCLOAK_CLIENT_SECRET: "c".repeat(32), KEYCLOAK_ADMIN_CLIENT_SECRET: "a".repeat(32), READER_PROVIDER: "claude", ANTHROPIC_API_KEY: "k".repeat(40) };
+    expect(() => loadConfig({ ...base, ANTHROPIC_BASE_URL: "https://api.anthropic.com" })).toThrow(/outside Kuwait/);
+    expect(loadConfig({ ...base, ANTHROPIC_BASE_URL: "https://reader.gateway.kw.example" }).READER_PROVIDER).toBe("claude");
+    expect(loadConfig({ ...base, ANTHROPIC_BASE_URL: "https://api.anthropic.com", READER_ALLOW_ABROAD: "true" }).READER_PROVIDER).toBe("claude");
+  });
+  it("puts deliveries and titles on chain only with anchoring set up and a key seed", () => {
+    const base = { DATABASE_URL: "postgresql://u:p@h/x", APP_SECRET: "x".repeat(40), PUBLIC_URL: "https://sila.example" };
+    expect(() => loadConfig({ ...base, CHAIN_DOCUMENTS: `0x${"1".repeat(40)}` })).toThrow(/Deliveries on chain need anchoring/);
+    expect(() => loadConfig({ ...base, ANCHOR_RPC_URL: "http://127.0.0.1:8545" })).toThrow(/together/);
+  });
+
   it("scans uploads in production: the antivirus given, or turned off outright, never left out", () => {
     const base = { DATABASE_URL: "postgresql://u:p@h/x", APP_SECRET: "x".repeat(40), PUBLIC_URL: "https://sila.example", NODE_ENV: "production",
       KEYCLOAK_URL: "https://id.sila.example", KEYCLOAK_CLIENT_SECRET: "c".repeat(32), KEYCLOAK_ADMIN_CLIENT_SECRET: "a".repeat(32) };

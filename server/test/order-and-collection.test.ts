@@ -3,7 +3,7 @@ import { COMMANDS } from "@core/actions";
 import { bankCalls, answersCall, docsWithBank, nextActs, presentationDue, dueFrom } from "@core/bank";
 import { resetEnv, setEnv } from "@core/env";
 import { collectingOf, isOpen, orderOf } from "@core/engine";
-import { bankJoined, canAnswerCollection, canAnswerPresentation, canAskImporter, canRecordBankRelease } from "@core/policy";
+import { askRefusal, bankJoined, canAnswerCollection, canAnswerPresentation, canRecordBankRelease } from "@core/policy";
 import { bankSpace, seesDoc, viewFor } from "@core/view";
 import { approveBlockers, submitBlockers } from "@core/procedure";
 import { planFor } from "@core/plan";
@@ -113,7 +113,7 @@ describe("the collecting bank", () => {
     expect(st.mails.some((m) => m.to === desk.org)).toBe(false);
     expect(canAnswerCollection(st, file(id), desk)).toBe(true);
     // its own asks of the importer, under a collection too
-    expect(canAskImporter(st, file(id), desk)).toBe(true);
+    expect(askRefusal(st, file(id), desk, "PO", file(id).importer)).toBeUndefined();
     sendListed(id);
     // all in, but the bank hasn't taken it on: nothing goes to it yet
     expect(sets(id)).toHaveLength(0);

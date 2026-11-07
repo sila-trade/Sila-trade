@@ -1,45 +1,16 @@
 import { fmtDate, fmtNum } from "../format";
-import { type Bi, lowerFirst, owns } from "../i18n";
+import { type Bi, lowerFirst } from "../i18n";
 import { COUNTRY, docOn, MODE, POSTS } from "./catalog";
 import { creditCallsFor, docOf, paperOf } from "./engine";
-import { incotermOf, insuranceInPrice, termsOf } from "./incoterms";
+import { incotermOf, termsOf } from "./incoterms";
 import type { DocType, Shipment, State } from "./types";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 /** The transport documents a credit calls for, one per mode. */
 const TRANSPORT: DocType[] = ["BL", "SWB", "AWB", "CMR", "FBL"];
 
-/** A document the importer's bank may ask the importer for on this file, and why it fits the file. */
-export type BankAsk = { type: DocType; why: Bi };
-
 /** The file's delivery terms: the pro-forma invoice's, else the file's. */
 const termOf = (st: Pick<State, "docs">, s: Shipment) => docOf(st, s, "PROFORMA")?.incoterm?.trim() || s.incoterm;
-
-/**
- * What the importer's bank may ask the importer for through its link while it runs the credit, as this file stands. The
- * pro-forma invoice and the import licence already go with the request. Insurance cover only where the buyer insures:
- * under CIF or CIP the seller insures and presents the certificate (UCP 600, Art. 28), and under the D rules the seller
- * carries the goods' risk to the destination. Then the deal's own papers. The bank decides what it needs; Sila carries
- * the ask and the document.
- */
-export function bankAsks(st: Pick<State, "docs" | "orgs">, s: Shipment): BankAsk[] {
-  const imp = st.orgs[s.importer]?.short ?? b("the importer", "المستورد"), exp = st.orgs[s.exporter]?.short ?? b("the supplier", "المورّد");
-  const term = termOf(st, s), rule = incotermOf(term).rule;
-  return [
-    ...(insuranceInPrice(term) ? [] : [{ type: "INSPOL" as DocType, why: rule ? b(`${imp.en} insures the goods under ${rule}.`, `يؤمّن المستورد ${imp.ar} على البضاعة بموجب ${rule}.`) : b("The delivery terms don't say who insures the goods.", "لا تذكر شروط التسليم من يؤمّن على البضاعة.") }]),
-    { type: "CONTRACT", why: b(`${owns(imp.en)} contract of sale with ${exp.en}.`, `عقد البيع بين ${imp.ar} و${exp.ar}.`) },
-    { type: "PO", why: b(`${owns(imp.en)} order to ${exp.en}.`, `أمر الشراء من ${imp.ar} إلى ${exp.ar}.`) },
-  ];
-}
-
-/** Why the bank isn't offered the importer's insurance: the seller insures, or carries the risk, under the terms. */
-export function sellerInsures(st: Pick<State, "docs" | "orgs">, s: Shipment): Bi | undefined {
-  const term = termOf(st, s), rule = incotermOf(term).rule, exp = st.orgs[s.exporter]?.short ?? b("the supplier", "المورّد");
-  if (!insuranceInPrice(term)) return undefined;
-  return termsOf(term)?.insures === "seller"
-    ? b(`${exp.en} insures the goods under ${rule}: its insurance certificate comes with the documents it presents.`, `يؤمّن ${exp.ar} على البضاعة بموجب ${rule}: وتأتي شهادة تأمينه مع المستندات التي يقدّمها.`)
-    : b(`${exp.en} carries the goods' risk to the destination under ${rule}.`, `يتحمّل ${exp.ar} مخاطر البضاعة حتى الوجهة بموجب ${rule}.`);
-}
 
 export type CreditRow = { k: Bi; v: Bi };
 

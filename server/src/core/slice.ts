@@ -1,3 +1,4 @@
+import { DIGEST_DAYS } from "@core/actions";
 import { ONCE } from "@core/engine";
 import { registersPapers } from "@core/policy";
 import type { Shipment, State } from "@core/types";
@@ -31,6 +32,9 @@ export type Need = {
   /** the day's e-mail: everyone working in Sila with their companies, the notices of the last days still unread, and
    * the shared files arriving soon (for customs officers' arrivals) */
   digests?: boolean;
+  /** the requests sent to these companies, with the companies that sent them (claiming an account from its link: a
+   * verified Kuwaiti company that sent it vouches for it) */
+  requestsTo?: string[];
   /** unread messages to a company from another */
   messagesTo?: { to: string; from: string };
   /** a company's messages about a file, either way (who wrote to it last) */
@@ -252,12 +256,16 @@ export class Slice {
       await this.orgs([...new Set(people.map((r) => (r.data as { org: string }).org))]);
       // the newest unread of each recipient's (an e-mail lists twelve and says how many more), never every one there is
       await this.rows("notices", `id in (select id from (select id, row_number() over (partition by org, ws, person, post order by at desc) as rn
-        from notices where not read and at > now() - interval '3 days') x where rn <= 50)`, []);
+        from notices where not read and at > now() - make_interval(days => $1)) x where rn <= 50)`, [DIGEST_DAYS]);
       await this.filesWhere("shared and not cancelled and eta > now() - interval '1 day' and eta < now() + interval '31 days'", []);
     }
     if (need.messagesTo) await this.rows("messages", "to_org = $1 and from_org = $2 and not (data->>'read')::boolean", [need.messagesTo.to, need.messagesTo.from]);
     if (need.messagesAbout) await this.rows("messages", "shipment = $1 and (from_org = $2 or to_org = $2)", [need.messagesAbout.shipment, need.messagesAbout.org]);
     if (need.requestTokenPlain) await this.rows("requests", "token_hash = $1", [sha256(need.requestTokenPlain)]);
+    if (need.requestsTo?.length) {
+      const sent = await this.rows("requests", "data->>'to' = any($1)", [need.requestsTo], true);
+      await this.orgs(sent.map((r) => (r.data as { from: string }).from));
+    }
     if (need.trailOf) {
       await this.rows("mails", "shipment = $1", [need.trailOf]);
       await this.rows("messages", "shipment = $1", [need.trailOf]);

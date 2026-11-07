@@ -333,7 +333,6 @@ export const setShared = (a: Actor, ...args: Args<"setShared">) => { command("se
 export const releaseDocuments = (a: Actor, ...args: Args<"releaseDocuments">) => { command("releaseDocuments", a, ...args); };
 export const setDistribution = (a: Actor, ...args: Args<"setDistribution">) => { command("setDistribution", a, ...args); };
 export const shareWithBank = (a: Actor, ...args: Args<"shareWithBank">) => { command("shareWithBank", a, ...args); };
-export const askImporter = (a: Actor, ...args: Args<"askImporter">) => { command("askImporter", a, ...args); };
 export const closeBankSpace = (a: Actor, ...args: Args<"closeBankSpace">) => { command("closeBankSpace", a, ...args); };
 export const appointBroker = (a: Actor, ...args: Args<"appointBroker">) => command("appointBroker", a, ...args);
 export const appointBrokerByEmail = (a: Actor, ...args: Args<"appointBrokerByEmail">) => command("appointBrokerByEmail", a, ...args);
@@ -387,7 +386,6 @@ export const planAgency = (a: Actor, ...args: Args<"planAgency">) => { command("
 export const recordOutcome = (a: Actor, ...args: Args<"recordOutcome">) => { command("recordOutcome", a, ...args); };
 export const decideAlert = (a: Actor, ...args: Args<"decideAlert">) => { command("decideAlert", a, ...args); };
 export const reviewFinding = (a: Actor, ...args: Args<"reviewFinding">) => { command("reviewFinding", a, ...args); };
-export const changeAccount = (a: Actor, ...args: Args<"changeAccount">) => { command("changeAccount", a, ...args); };
 export const addAccount = (a: Actor, ...args: Args<"addAccount">) => { command("addAccount", a, ...args); };
 export const pickAccount = (a: Actor, ...args: Args<"pickAccount">) => { command("pickAccount", a, ...args); };
 export const decideVerification = (a: Actor, ...args: Args<"decideVerification">) => { command("decideVerification", a, ...args); };

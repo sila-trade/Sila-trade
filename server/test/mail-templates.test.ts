@@ -1,0 +1,34 @@
+import { describe, expect, it } from "vitest";
+import { TEMPLATES, type Template } from "../src/mail/templates";
+
+// Every account e-mail Sila sends, in both languages: its subject in each, the one link where it has one, the Arabic
+// right to left, and nothing left unfilled (the gap audit of 7 November: six of them no test had rendered).
+
+const org = { en: "Gulf Horizon Trading Co. W.L.L.", ar: "شركة الأفق الخليجي للتجارة ذ.م.م" };
+const by = { en: "Fatima Al-Mutawa", ar: "فاطمة المطوع" };
+const URL = "https://sila-trading.com/x/?t=abc123";
+const SAMPLE: Record<Template, Record<string, unknown>> = {
+  verify: { url: URL, name: "Reem" }, reset: { url: URL }, invite: { url: URL, org, by }, claim: { url: URL, org },
+  joinConfirm: { url: URL, org }, joinInvite: { url: URL, org, by }, joinRefused: { org },
+  signCode: { code: "481 205", what: { en: "the invoice NB-INV-1", ar: "الفاتورة NB-INV-1" }, org },
+  emailChange: { url: URL, name: "Reem" }, emailChanged: { to: "new@gulf.example", url: URL },
+  registerExisting: { signIn: URL }, passwordChanged: {}, mfaChanged: { on: true },
+};
+
+describe("the account e-mails", () => {
+  for (const name of Object.keys(TEMPLATES) as Template[]) for (const lang of ["en", "ar"] as const) {
+    it(`${name}, read in ${lang === "en" ? "English" : "Arabic"} first`, () => {
+      const r = (TEMPLATES[name] as (d: unknown, l: "en" | "ar") => { subject: string; text: string; html: string })(SAMPLE[name], lang);
+      for (const x of [r.subject, r.text, r.html]) expect(x).not.toMatch(/undefined|\[object|NaN|\$\{/);
+      // both languages, the reader's first
+      const [first, second] = r.subject.split(" · ");
+      expect(/[؀-ۿ]/.test(first)).toBe(lang === "ar");
+      expect(/[؀-ۿ]/.test(second)).toBe(lang === "en");
+      expect(r.html).toContain('dir="rtl"');
+      if ("url" in SAMPLE[name] || "signIn" in SAMPLE[name]) expect(r.text).toContain(URL);
+    });
+  }
+  it("covers every template Sila has", () => {
+    expect(Object.keys(SAMPLE).sort()).toEqual(Object.keys(TEMPLATES).sort());
+  });
+});

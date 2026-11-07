@@ -626,12 +626,6 @@ export const canRecordCreditCancel = (st: St, s: Shipment, a: Actor, cancelled =
 export const canDeclineCredit = (st: St, s: Shipment, a: Actor) =>
   isLive(s) && s.payment === "lc" && kind(st, a) === "bank" && !!person(st, a) && s.checklist.some((i) => i.type === "LC" && i.owner === a.org && isOpen(i) && !i.doc);
 /**
- * The importer's bank asking the importer for documents through its link: the bank the credit or the collection goes
- * through, by its own people, while its role on the file runs (it decides what it needs before it issues or acts).
- */
-export const canAskImporter = (st: St, s: Shipment, a: Actor) =>
-  bankingLive(s) && (s.payment === "lc" || (s.payment === "cad" && collectingOf(s)?.answer !== "declined")) && s.bank === a.org && kind(st, a) === "bank" && !!person(st, a);
-/**
  * The bank the importer named for its collection answers it: takes it on, under its reference, or declines it with its
  * reason (URC 522, Art. 1(c)), until it has recorded anything on documents presented to it.
  */

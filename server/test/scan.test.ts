@@ -134,4 +134,17 @@ describe("the antivirus daemon", () => {
     srv.close();
     await expect(clamScan({ host: "127.0.0.1", port, timeoutMs: 2000 }, Buffer.from("x"))).rejects.toThrow();
   });
+
+  // an upload as the server takes it with the antivirus set (CLAMAV, as on Production): a clean file kept, one the
+  // antivirus names refused with what it found, and none taken while it can't be reached (the gap audit of 7 November)
+  it("decides an upload: clean taken, infected refused naming it, and nothing taken while it is down", async () => {
+    const srv = await clamd((b) => (b.includes("EICAR") ? "Eicar-Test-Signature FOUND" : "OK"));
+    const at = `127.0.0.1:${(srv.address() as net.AddressInfo).port}`;
+    // (a one-pixel PNG)
+    const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
+    expect(await admissible(png, at)).toMatchObject({ ok: true, mime: "image/png" });
+    expect(await admissible(Buffer.concat([png, Buffer.from("X5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR")]), at)).toMatchObject({ ok: false, code: "infected", status: 422, signature: "Eicar-Test-Signature" });
+    srv.close();
+    expect(await admissible(png, at)).toMatchObject({ ok: false, code: "scan_unavailable", status: 503 });
+  });
 });

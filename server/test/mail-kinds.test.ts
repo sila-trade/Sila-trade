@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, onTestFinished } from "vitest";
 import { COMMANDS } from "@core/actions";
 import { handChecks } from "@core/review";
-import { resetEnv } from "@core/env";
+import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
 import { papersFor } from "@core/catalog";
@@ -157,6 +157,8 @@ describe("e-mails for people working in Sila", () => {
 
 describe("the day's e-mail", () => {
   // what is new for a company in its workspace: unread notices not e-mailed when they happened
+  // (the day's e-mail reads the last three days' news, as the server does: the clock an hour after the news)
+  beforeEach(() => { setEnv({ now: () => Date.parse(AT) + 3_600_000 }); });
   const news = (org: string, n: number) => { for (let i = 0; i < n; i++) st.notices.unshift({ id: `N-T${i}`, ws: "trade", org, at: AT, title: { en: `Update ${i + 1}`, ar: `تحديث ${i + 1}` }, body: { en: "On a file", ar: "على ملف" }, href: "/trade/", read: false }); };
   const day = () => { const n = st.mails.length; COMMANDS.sendDigests(st, { org: "sila", person: "p-mariam" }); return fresh(n).filter((m) => m.kind === "digest" && m.to === "gulf"); };
   it("lists twelve things and counts the rest, once, each said once; someone who turned it off gets none until they turn it on", () => {

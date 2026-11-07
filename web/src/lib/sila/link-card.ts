@@ -1,6 +1,6 @@
 import { docOn } from "./catalog";
 import { amendmentNote } from "./doc-words";
-import { isOpen } from "./engine";
+import { askedOfImporter, isOpen } from "./engine";
 import { releasedDocWords, sentFromTitle, youAskedLine } from "./link-words";
 import type { Doc, Shipment, State } from "./types";
 
@@ -24,7 +24,7 @@ export function releasedCard(st: State, s: Shipment, org: string) {
     const r = (s.releases ?? []).filter((x) => x.to.includes(org) && x.docs.includes(d.id)).sort((x, y) => x.at.localeCompare(y.at))[0];
     return r ? { org: r.org, at: r.at } : { org: d.submittedBy, at: d.at };
   };
-  const asks = kind === "bank" ? s.checklist.filter((i) => i.askedBy === org && isOpen(i)) : [];
+  const asks = kind === "bank" ? askedOfImporter(s, org).filter(isOpen) : [];
   const senders = [...new Set([...(asks.length ? [s.importer] : []), ...docs.map((d) => sent(d).org)])].filter((o) => st.orgs[o]);
   if (!senders.length) return undefined;
   return {

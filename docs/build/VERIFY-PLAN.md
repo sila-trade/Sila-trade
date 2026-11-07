@@ -97,12 +97,12 @@ Each step below is a ledger row with its step card. **Commands** are the acts th
 | A1 | A company registers: its sign-in, its e-mail confirmed | `registerCompany`, `claimAccount` | One company per registration; the e-mail proves the address |
 | A2 | Its papers: commercial registration, import licence, signatory, chamber membership, its broker's or agent's licence | `addPaper`, `renewPaper`, `papersToAccounts` | Each paper's own fields; expiry watched (Law 43/1964 for the licence) |
 | A3 | Sila verifies it: the registry, who owns and signs, screening, due diligence | `decideVerification`, `screened`, `diligenced`, `giveKyb`, `kybCarried` | Nothing acted before verification but finishing registration (`BEFORE_VERIFIED`) |
-| A4 | Its team: people, roles, the signatory, joining from an invitation, leaving, Sila adding a seat | `addMember`, `joined`, `removeMember`, `setAccess`, `addPersonAt`, `renamePersonAt`, `removePersonAt` | Only a signatory signs; a person leaving loses access at once |
+| A4 | Its team: people, roles, the signatory, joining from an invitation, leaving, Sila adding a seat | `addMember`, `joined`, `removeMember`, `setAccess`, `addPersonAt`, `renamePersonAt`, `removePersonAt`, `openJoinLink`, `closeJoinLink`, `askToJoin`, `decideJoin` | Only a signatory signs; a person leaving loses access at once |
 | A5 | The broker's appointment (the mandate), signed, renewed, ended, shared | `appointBroker`, `appointBrokerByEmail`, `acceptAppointment`, `declineAppointment`, `endMandate`, `setMandateSharing` | The broker declares in the importer's name only under its appointment (CCL Arts. 110–111) |
 | A6 | Partners, a client invited by its broker, a supplier invited | `inviteOrg`, `inviteClient`, `inviteBroker`, `addOrg` | An invitee joins only from its own link |
 | A7 | Settings: contact, customs code, e-mail change, digest, API keys, two-factor | `setContact`, `setCustomsCode`, `changeEmail`, `setOwnEmail`, `setDigest`, `changeAccount` | An e-mail change confirmed at the new address |
 | A8 | Leaving Sila: an account closed, a company closed, deleted | `closeAccount`, `closeCompany`, `deleteAccountOf` | What its open files then do (CHECK-PLAN 2.14) |
-| A9 | A supplier on a link: accepts the order, gives its company details and bank account, may make an account | `openedLink`, `answerOrder`, `giveKyb`, `claimAccount` | The link sees its own file only |
+| A9 | A supplier on a link: accepts the order, gives its company details and bank account, may make an account | `openedLink`, `answerOrder`, `giveKyb`, `claimAccount`, `addAccount`, `pickAccount` | The link sees its own file only |
 | A10 | Messages: to a company or a person, about a file or not; read, e-mailed | `sendMessage`, `readMessages`, `markRead` | Only the two people read a person's message |
 
 ### 4.2 The spine of an import
@@ -113,20 +113,20 @@ Each step below is a ledger row with its step card. **Commands** are the acts th
 | S1b | The broker for the file: named, asked, accepting or declining; or a party in Kuwait arranging the clearance and naming it | `nameBroker`, `acceptShipment`, `declineShipment`, `arrangeClearance`, `fileUnsigned` | MANDATE (GCC Common Customs Law Arts. 108–111) |
 | S2 | The order: sent, accepted or declined; corrected after (a change to the deal goes back to the supplier to accept, the owner, 31 October) | `askForOrder`, `answerOrder`, `correctDetails`, `answerOrderChange`, `withdrawOrderChange`, `declineRequest` | PO, CONTRACT, ORSP |
 | S3 | The proforma invoice | `submitDocument` | PROFORMA |
-| S4 | The payment's start: advance paid, credit opened, collection agreed (§4.3) | `confirmPayment`, `nameBank`, `confirmCredit`, `answerCollection` | SETTLE, LC, BANKADV |
+| S4 | The payment's start: advance paid, credit opened, collection agreed (§4.3) | `confirmPayment`, `nameBank`, `confirmCredit`, `answerCollection`, `markPaid`, `askAnotherBank` | SETTLE, LC, BANKADV |
 | S5 | Booking the carriage: who books by the Incoterms rule, the forwarder or the line | `nameForwarder`, `askLine`, `setCarriage`, `nameSupplier` | BKRQ, BKCF, SI |
 | S6 | The supplier's documents: invoice, packing list, certificate of origin, certificates by the goods; several invoices and suppliers; handed to a forwarder at origin (S6a) | `submitDocument`, `addInvoice`, `dropInvoice`, `handOver`, `takeBack`, `chooseSender` | INV, PL, COO, HEALTH, PHYTO, VET, HALAL, KTIR, GTEC, COA, SDS, … |
 | S6b | The documents passed on to the broker, customs and the agencies: by the importer's release, or automatically as they come in | `releaseDocuments`, `setDistribution`, `setShared`, `passOn`, `requestItems` | Each to the parties that use it, never one it mustn't see |
 | S7 | Export clearance at origin | `submitDocument` | EXPORTDECL |
-| S8–S9 | Shipping instructions, the draft bill checked by the shipper, the bill issued; eBL issued, endorsed, transferred; bulk's charter party bill; multimodal | `startBl`, `saveBl`, `sendBlForCheck`, `answerBl`, `issueBl`, `endorseEbl`, `transferEbl`, `attachEbl`, `eblIssuedByCarrier` | BL, EBL, HBL, FBL, SWB, AWB, HAWB, CMR, BIMCO |
+| S8–S9 | Shipping instructions, the draft bill checked by the shipper, the bill issued; eBL issued, endorsed, transferred; bulk's charter party bill; multimodal | `startBl`, `saveBl`, `sendBlForCheck`, `answerBl`, `issueBl`, `endorseEbl`, `transferEbl`, `attachEbl`, `eblIssuedByCarrier`, `endBlAmendment` | BL, EBL, HBL, FBL, SWB, AWB, HAWB, CMR, BIMCO |
 | S10 | Insurance where the terms put it on the seller | `submitDocument` | INSCERT, INSPOL |
 | S11 | The documents travel: courier, the banks, telex release | `sendOriginals`, `receiveBills`, `makeBankSet`, `presentBankSet`, `releaseByTelex`, `sendSetOriginals`, `receiveOriginals` | TELEX, BOE |
 | S12 | Arrival and the manifest | `updateDates` | ARRIVAL, MANIFEST |
-| S13 | The delivery order: against an original, the eBL surrendered, a guarantee, a telex release | `surrenderEbl`, `answerSurrender`, `recordGuarantee`, `returnGuarantee`, `submitDocument` | DO, GUARANTEE |
+| S13 | The delivery order: against an original, the eBL surrendered, a guarantee, a telex release | `surrenderEbl`, `answerSurrender`, `recordGuarantee`, `returnGuarantee`, `submitDocument`, `cancelGuarantee`, `returnGuaranteeToBank` | DO, GUARANTEE |
 | S14 | The declaration: the broker prepares it from the documents, approves it, files it in the customs system and records its number | `prepareDeclaration`, `approveDeclaration`, `recordFiled`, `recordPackagePdf`, `recordAfterFiling` | DECL, the sheet, the filing package, the WCO dataset |
 | S15 | The agencies: their approvals by the goods' lines | `planAgency`, `viewAgencyFile`, `markAgencyChecked`, `recordOutcome` | PAFN, PAI (KUCAS), MOH, PAAF releases |
 | S16 | Duty, exemptions | `recordDutyExempt`, `recordIndustry`, `recordExemption`, `setIndustry` | DUTY |
-| S17–S18 | Customs before arrival and at release: review, questions, documents asked, the release | `viewPack`, `markReviewed`, `askQuestion`, `askDocuments`, `answerQuestion`, `replyQuestion`, `releaseGoods` | RELEASE, CHECKREP |
+| S17–S18 | Customs before arrival and at release: review, questions, documents asked, the release | `viewPack`, `markReviewed`, `askQuestion`, `askDocuments`, `answerQuestion`, `replyQuestion`, `releaseGoods`, `undoReview`, `recordRelease` | RELEASE, CHECKREP |
 | S19–S21 | Out of the port: gate, a hold on disposal, the container back | (outside Sila; what Sila shows) | GATE, NODISPOSE |
 | S22 | The file closes: balance paid, the bank's part ended, archived; or cancelled, deleted | `confirmBalance`, `cancelShipment`, `deleteShipment`, `clearFiles` | REMIT |
 
@@ -148,7 +148,7 @@ Each step below is a ledger row with its step card. **Commands** are the acts th
 | T2 | Sea waybill: no originals, delivered to the named consignee | `setCarriage` | CMI Uniform Rules for Sea Waybills; UCP 600 Art. 21 |
 | T3 | eBL: endorsed, surrendered here or elsewhere, switched to paper, sent to or received from another platform, every refusal reason | `eblToPaper`, `receiveEbl`, `sendEblAway`, `surrenderElsewhere`, `eblAnswered`, `askSurrender`, `surrenderAnswered` | DCSA eBL 3.0 and PINT; Kuwait Law 20/2014 |
 | T4 | Telex release | `releaseByTelex` | The carrier's release at origin (practice); TRADE-FLOWS §5 |
-| T5 | Shipping guarantee, issued and returned | `recordGuarantee`, `returnGuarantee` | The banks' and carriers' practice; TRADE-FLOWS §5 |
+| T5 | Shipping guarantee, issued and returned | `recordGuarantee`, `returnGuarantee`, `cancelGuarantee`, `returnGuaranteeToBank` | The banks' and carriers' practice; TRADE-FLOWS §5 |
 | T6 | Air waybill, and the house bill | `setCarriage` | IATA Resolution 600a; Montreal Convention; UCP 600 Art. 23 |
 | T7 | Road consignment note through a GCC border; multimodal bill by sea then road | `setCarriage` | CMR Convention; GCC Common Customs Law Arts. 69–70 |
 | T8 | Charter party bill for bulk, with the seller's weight certificate | `setCarriage` | BIMCO Congenbill; UCP 600 Art. 22 |
@@ -159,7 +159,7 @@ Each step below is a ledger row with its step card. **Commands** are the acts th
 |---|---|---|---|
 | W1 | A document returned for correction and corrected, by every sender | `returnItem` | `DEFECTS.md`; spec `turns.ts` |
 | W2 | A document added as received outside Sila, marked so | `addDocument` | `DEFECTS.md`; spec `turns.ts` |
-| W3 | A document requested of a party, sent, or withdrawn | `askDocument`, `withdrawAsk` | `DEFECTS.md`; spec `turns.ts` |
+| W3 | A document requested of a party, sent, or withdrawn | `askDocument`, `withdrawAsk`, `openAsked`, `shareAsk` | `DEFECTS.md`; spec `turns.ts` |
 | W4 | The rules or the tariff changed with files running | `recheckFiles`, `retariffFiles` | spec `turns.ts` (a new requirement mid-way) |
 | W5 | A step only another body takes, recorded where it lets the trader (the gate pass, the goods received) | `recordStep` | `TRADE-FLOWS.md` S19–S21 |
 

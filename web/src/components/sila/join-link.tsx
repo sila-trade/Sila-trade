@@ -25,7 +25,8 @@ export function JoinCards({ me }: { me: Me }) {
   const [days, setDays] = useState(7);
   const [domain, setDomain] = useState("");
   const [got, setGot] = useState<{ id: string; url: string }>();
-  const [made, setMade] = useState(0);
+  // (the link is made here first, then on the server: its address is asked for once the server has it)
+  const [making, setMaking] = useState(false);
   const [emails, setEmails] = useState("");
   const [sending, setSending] = useState(false);
   const [result, setResult] = useState<{ sent: string[]; skipped: { email: string; why: string }[] } | { error: string }>();
@@ -37,11 +38,11 @@ export function JoinCards({ me }: { me: Me }) {
   // the link's address, made again by the server whenever it's asked for (never stored); in the demo, its id
   useEffect(() => {
     let on = true;
-    if (!linkId) return;
+    if (!linkId || making) return;
     const asked = isLive() ? api<{ url: string }>("GET", "/api/customs/join-link").then((r) => r.url).catch(() => undefined) : Promise.resolve(`${location.origin}/join/?t=${linkId}`);
     asked.then((u) => { if (on && u) setGot({ id: linkId, url: u }); });
     return () => { on = false; };
-  }, [linkId, made]);
+  }, [linkId, making]);
   const url = got && got.id === linkId ? got.url : undefined;
   if (!canOpenJoinLink(me.st, me.actor)) return null;
   const domainOk = !domain.trim() || /^@?([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/i.test(domain.trim());
@@ -56,7 +57,7 @@ export function JoinCards({ me }: { me: Me }) {
     } catch { setResult({ error: tx("Sila couldn't send them. Try again.", "تعذّر الإرسال. حاولوا مجدداً.") }); }
     setSending(false);
   };
-  const make = async () => { await openJoinLink(me.actor, { days, ...(domain.trim() ? { domain: domain.trim() } : {}) }); setMade((n) => n + 1); };
+  const make = async () => { setMaking(true); try { await openJoinLink(me.actor, { days, ...(domain.trim() ? { domain: domain.trim() } : {}) }); } finally { setMaking(false); } };
   return (
     <>
       {asks.length > 0 && (

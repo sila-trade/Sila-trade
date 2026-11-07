@@ -73,6 +73,10 @@ jobs:
             quay.io/keycloak/keycloak:26.8.0 start-dev --http-port 8180 --import-realm
           for i in $(seq 1 150); do curl -sf localhost:8180/realms/sila/.well-known/openid-configuration > /dev/null && break; sleep 1; done
           curl -sf localhost:8180/realms/sila/.well-known/openid-configuration > /dev/null || { docker logs keycloak 2>&1 | tail -60; exit 1; }
+      # the reader's OCR as Sila's image has it (Tesseract with its Arabic and English models, poppler to draw a PDF's
+      # pages), so the engine's own tests run here too and not only where it is installed (reader-engine.test.ts)
+      - name: The reader's OCR
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends tesseract-ocr tesseract-ocr-ara tesseract-ocr-eng poppler-utils > /dev/null
       # on a push every test: the core tests on every core with the walks without each party's screens (a fixed fifth of
       # them), the database tests one file at a time beside them (scripts/test.mjs); at the release the database tests
       # here, and the core tests with every walk in the four `walks` jobs beside this one
@@ -112,6 +116,10 @@ jobs:
           cache: npm
           cache-dependency-path: server/package-lock.json
       - run: npm ci
+      # the reader's OCR as Sila's image has it (Tesseract with its Arabic and English models, poppler to draw a PDF's
+      # pages), so the engine's own tests run here too and not only where it is installed (reader-engine.test.ts)
+      - name: The reader's OCR
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends tesseract-ocr tesseract-ocr-ara tesseract-ocr-eng poppler-utils > /dev/null
       - run: node scripts/test.mjs core
         env:
           SILA_WALKS: full
@@ -197,14 +205,19 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          # (the shortest group: also one credit over several shipments, a duty exemption for goods returned, samples
+          # of no commercial value, charter-party and multimodal bills, and the public site with password reset and the
+          # customs join link, none of which ran in CI before the gap audit of 7 November)
           - group: features
-            suites: live stale apikeys reader screening regulation empty everyone-exceptions
+            suites: live stale apikeys reader screening regulation empty everyone-exceptions credit-draws exempt samples transport public
           - group: imports-1
             suites: everyone everyone-ebl everyone-ebl-credit clearance choices sharing
+          # (buttons: every button on every page as each party the run leaves, pressed with nothing written; and in the
+          # shortest of the rest, every step of the account page: both new with the gap audit of 7 November)
           - group: imports-2
-            suites: everyone-air everyone-road everyone-meat plant crawl
+            suites: everyone-air everyone-road everyone-meat plant crawl buttons
           - group: defects
-            suites: defects defects-money advance-paper consolidation broker-quits
+            suites: defects defects-money advance-paper consolidation broker-quits account
     name: live (${{ matrix.group }})
     services:
       postgres:
@@ -312,6 +325,9 @@ jobs:
           # each failing check as an annotation too (readable without the log)
           grep "^FAIL\|^ERROR" live.log | head -20 | sed "s/^/::error title=live e2e::/" || true
           ! grep -q "^FAIL\|^ERROR" live.log
+      - name: No screen asked the server for the same thing dozens of times a second (an effect run on every render)
+        working-directory: web
+        run: node tests/e2e-live/bursts.cjs ../server/server.log
       - name: The record the live run left, every file in the procedure's order (procedure.ts outOfOrder)
         working-directory: server
         run: npm run --silent check-order

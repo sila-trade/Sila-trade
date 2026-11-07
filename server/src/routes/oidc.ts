@@ -15,6 +15,7 @@ import { invitationsFor } from "../auth/invitations";
 import { peekAuthToken } from "../auth/tokens";
 import type { Config } from "../config";
 import { HttpError } from "../core/execute";
+import { queueMail } from "../mail/outbox";
 import { seatOpens, sendError, wsOfKind } from "../http/caller";
 
 // Signing in through Keycloak (docs/adr/0015). The start sends the browser to Keycloak with a one-time flow bound to
@@ -31,6 +32,9 @@ type Flow = { id: string; purpose: Purpose; nonce: string; verifier: string; ret
 
 /** Only a path on this site, never somewhere else after signing in. */
 export const safeReturn = (r: unknown, fallback = "/workspaces/") => (typeof r === "string" && r.length <= 512 && /^\/(?!\/)[\w\-./?=&%#]*$/.test(r) ? r : fallback);
+/** What the person is told by e-mail after one of Keycloak's steps below: a new password, the authenticator code on or off. */
+type Told = "password" | "code-on" | "code-off";
+const isTold = (x: string | null | undefined): x is Told => x === "password" || x === "code-on" || x === "code-off";
 /** Keycloak's own steps a person can start from the account page. */
 const ACTIONS: Record<string, string> = { password: "UPDATE_PASSWORD", code: "CONFIGURE_TOTP", recovery: "CONFIGURE_RECOVERY_AUTHN_CODES", passkey: "webauthn-register-passwordless" };
 /** The nonce that binds a re-authentication to one statement: its digest and the signature's own nonce. */
@@ -92,15 +96,18 @@ export function oidcRoutes(app: FastifyInstance, pool: Pool, config: Config) {
     if (!s) return reply.redirect("/login/");
     const u = (await pool.query<{ email: string; username: string | null; kc_id: string | null }>("select email, username, kc_id from users where id = $1", [s.userId])).rows[0];
     let action = ACTIONS[q.do ?? ""];
+    // what the person is told by e-mail once Keycloak's step is done (the flow carries it in its `signature` slot)
+    let told: Told | undefined = q.do === "password" ? "password" : q.do === "code" ? "code-on" : undefined;
     if (q.do === "remove") {
       // taking away one of the person's own passkeys or their authenticator: Keycloak asks them to confirm
       const theirs = u?.kc_id ? await kcCredentialList(config, u.kc_id) : [];
       const c = theirs.find((x) => x.id === q.credential && (x.type === "webauthn-passwordless" || x.type === "otp"));
       if (!c) throw new HttpError(404, "not_found");
       action = `delete_credential:${c.id}`;
+      if (c.type === "otp") told = "code-off";
     }
     if (!action) throw new HttpError(422, "invalid", "do: password, code, recovery, passkey or remove");
-    return start(reply, { purpose: "action", returnTo: "/account/", userId: s.userId, loginHint: u?.username ?? u?.email, lang: langOf(q), action, again: req.url, arabic: (langOf(q) ?? langFrom(req)) === "ar" });
+    return start(reply, { purpose: "action", returnTo: "/account/", userId: s.userId, loginHint: u?.username ?? u?.email, lang: langOf(q), action, signature: told, again: req.url, arabic: (langOf(q) ?? langFrom(req)) === "ar" });
   });
 
   /**
@@ -174,7 +181,17 @@ export function oidcRoutes(app: FastifyInstance, pool: Pool, config: Config) {
     const strict = seats.some((s) => strictKinds(s.org));
 
     if (flow.purpose === "action") {
-      // Keycloak's step is done, in the same Keycloak session: Sila's goes on as it was
+      // Keycloak's step is done, in the same Keycloak session: Sila's goes on as it was. A new password, or the
+      // authenticator turned on or off, is told to the person by e-mail (as a reset is, routes/auth.ts); a new password
+      // also ends their other sessions, as the e-mail says
+      if (q.kc_action_status === "success" && user && flow.user_id === user.id && isTold(flow.signature)) {
+        const lang = (await pool.query<{ lang: string }>("select lang from users where id = $1", [user.id])).rows[0]?.lang === "ar" ? "ar" : "en";
+        if (flow.signature === "password") {
+          const here = await readSession(pool, req.cookies[COOKIE]);
+          await pool.query("delete from sessions where user_id = $1 and id <> $2", [user.id, here?.id ?? ""]);
+          await queueMail(pool, user.email, "passwordChanged", {}, lang);
+        } else await queueMail(pool, user.email, "mfaChanged", { on: flow.signature === "code-on" }, lang);
+      }
       return reply.redirect(done(flow.return_to ?? "/account/", q.kc_action_status === "success" ? "done=1" : "done=0"));
     }
     // customs and Sila's staff time out after 30 idle minutes: a Keycloak session older than that doesn't sign them back

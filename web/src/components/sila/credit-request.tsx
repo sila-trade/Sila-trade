@@ -3,7 +3,7 @@ import { CircleCheck } from "lucide-react";
 import { fmtDate } from "@/lib/format";
 import { docOn } from "@/lib/sila/catalog";
 import { creditDetails } from "@/lib/sila/credit";
-import { isOpen } from "@/lib/sila/engine";
+import { askedOfImporter, isOpen } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import type { Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
@@ -45,7 +45,7 @@ export function CreditTerms({ s, me }: { s: Shipment; me: Me }) {
 export function CreditRequest({ s, me }: { s: Shipment; me: Me }) {
   const { L, lang } = useT();
   const tx = useTx();
-  const asked = s.checklist.filter((i) => !!i.askedBy).sort((a, b) => Number(isOpen(b)) - Number(isOpen(a)));
+  const asked = (s.bank ? askedOfImporter(s, s.bank) : []).sort((a, b) => Number(isOpen(b)) - Number(isOpen(a)));
   const bank = L(shortOf(me, s.bank) ?? { en: "your bank", ar: "بنككم" });
   return (
     <>

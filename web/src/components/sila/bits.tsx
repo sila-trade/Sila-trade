@@ -3,7 +3,7 @@ import { BANK_DOCS, docsWithBank } from "@/lib/sila/bank";
 import { spellOut } from "@/lib/sila/spell";
 import { laterWords } from "@/lib/sila/item-words";
 import Link from "next/link";
-import { useSyncExternalStore } from "react";
+import { useCallback, useSyncExternalStore } from "react";
 import { CircleAlert, FileText, Plane, Ship, Truck, type LucideIcon } from "lucide-react";
 import { type Bi, type Lang,  tidy, lowerFirst } from "@/lib/i18n";
 import { COUNTRY, ITEM_STATE, OVERDUE, POSTS, STAGE, agentRole, stageName } from "@/lib/sila/catalog";
@@ -79,13 +79,15 @@ export function TermsLine({ act, className }: { act: "register" | "account"; cla
 export function useTx() {
   const { lang } = useT();
   // a name that ends in a full stop ("Pvt. Ltd.") at the end of a sentence doesn't get a second one; a body's
-  // initials are spelled out the first time a text uses them (spell.ts)
-  return (en: string, ar: string) => tidy(lang === "ar" ? ar : spellOut(en));
+  // initials are spelled out the first time a text uses them (spell.ts). The same function while the language stays,
+  // so a screen's effect that uses it runs once, not on every render (the account page asked the server for its lists
+  // dozens of times a second: the gap audit of 7 November)
+  return useCallback((en: string, ar: string) => tidy(lang === "ar" ? ar : spellOut(en)), [lang]);
 }
 /** A sentence the rules core says about a file (its words functions), laid out as useTx lays out its own. */
 export function useSay() {
   const tx = useTx();
-  return (w: Bi | undefined) => (w ? tx(w.en, w.ar) : "");
+  return useCallback((w: Bi | undefined) => (w ? tx(w.en, w.ar) : ""), [tx]);
 }
 
 /**

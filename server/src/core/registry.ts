@@ -20,6 +20,8 @@ const file = z.object({ name: text(255), size: z.number().int().min(0).max(50 * 
 const line = z.object({
   desc: z.object({ en: text(LINE_MAX.desc), ar: text(LINE_MAX.desc) }), hs: z.string().regex(/^\d{4,12}$/), qty: money, unit: text(LINE_MAX.unit), unitPrice: money, value: money, netKg: money, grossKg: money, packages: z.number().int().min(0).max(1e9),
   origin: z.string().length(2), batch: text(LINE_MAX.batch).optional(), produced: iso.optional(), expires: iso.optional(), model: text(LINE_MAX.model).optional(), estimate: z.literal(true).optional(),
+  // a vehicle's year of manufacture, as the invoice gives it (the invoice form asks it of a car's line: MOCI Resolution 59/2010)
+  year: z.number().int().min(1900).max(2100).optional(),
   // the kind of its packages, a UN/ECE Recommendation 21 code
   kind: z.string().regex(/^[A-Z]{2}$/).optional(),
 }).strict();
@@ -71,12 +73,12 @@ type Spec = {
   system?: boolean;
 };
 
-const t = <T extends z.ZodType[]>(...items: T) => z.tuple(items as never) as unknown as z.ZodType<unknown[]>;
+const t = <T extends [z.ZodType, ...z.ZodType[]] | []>(...items: T) => z.tuple(items as never) as unknown as z.ZodTuple<T, null>;
 /** The files the daily reminders look at: those still moving, and the D/A collections whose accepted draft falls due
  * after the declaration. */
 export const REMINDED = `not cancelled and (decl_state not in ${DECLARED} or (data->>'payment' = 'cad' and data->>'bankSettled' is null))`;
 const onFile = (a: never[]): Need => ({ files: [a[0] as string] });
-const spec = (args: Spec["args"], need: Spec["need"] = onFile, more: Partial<Spec> = {}): Spec => ({ args, need, ...more });
+const spec = <A extends z.ZodType>(args: A, need: Spec["need"] = onFile, more: Partial<Spec> = {}) => ({ args, need, ...more }) as Omit<Spec, "args"> & { args: A };
 /** An importer's appointments, and its files waiting for a broker: what decides whether an unsigned one stays. */
 const unsignedOf = (org: string) => ({ mandatesOf: [org], filesWhere: [{ where: "importer = $1 and awaiting_broker is not null and broker is null and not cancelled", params: [org] as unknown[] }] });
 /** The files still running (not cancelled, the declaration not approved): what a change to the rules reaches. */
@@ -103,11 +105,12 @@ const trigger: z.ZodType<unknown> = z.lazy(() => z.union([
   z.object({ not: trigger }).strict(),
 ]));
 
-export const REGISTRY: Partial<Record<CommandName, Spec>> = {
+// (each command keeps its arguments' type: test/types/command-args.check.ts holds them to what the rules take)
+export const TYPED = {
   // ---- links and sign-up from a link
   openedLink: spec(t(z.string().max(100)), (a) => ({ requestTokenPlain: a[0] as string }), { link: true }),
   // only from the e-mailed link that proves the company's mailbox (routes/auth.ts, invite/accept)
-  claimAccount: spec(t(id, text(200)), (a) => ({ orgs: [a[0] as string], verificationsOf: [a[0] as string] }), { system: true }),
+  claimAccount: spec(t(id, text(200)), (a) => ({ orgs: [a[0] as string], verificationsOf: [a[0] as string], requestsTo: [a[0] as string] }), { system: true }),
   registerCompany: spec(t(z.object({
     kind: z.enum(["trading", "broker"]), name: text(200), cr: text(60), city: text(80), email, licence: text(60), customsCode: text(40).optional(),
     person: z.object({ name: text(200), role: text(120), email }).strict(),
@@ -238,7 +241,6 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   refuseCollection: spec(t(id, id, text(1000)), onFile, { ws: ["trade"] }),
   declineCredit: spec(t(id, text(80), text(1000)), onFile, { link: true }),
   declineAmendment: spec(t(id, id, text(80), text(1000)), onFile, { link: true }),
-  askImporter: spec(t(id, z.array(docType).min(1).max(20)), onFile, { link: true }),
   releaseGoods: spec(t(id, text(80), text(200).optional()), onFile, { link: true }),
   recordPackagePdf: spec(t(id, z.string().regex(/^SCR-[A-Z0-9-]{1,40}$/), pdfMade), onFile, { system: true }),
   recordSetPdf: spec(t(id, id, pdfMade), onFile, { system: true }),
@@ -350,9 +352,6 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   recheckFiles: spec(t(), () => ({ filesWhere: [{ where: "not cancelled and decl_state <> 'released' and data->'declaration'->'release' is null", params: [] }] }), { system: true }),
   // a new version of Kuwait's tariff active: the files not yet declared take it (actions.ts retariffFiles)
   retariffFiles: spec(t(), () => ({ filesWhere: [{ where: `not cancelled and decl_state not in ${DECLARED}`, params: [] }] }), { system: true }),
-  // an unsigned appointment named on a file before appointments recorded it: the file, and the importer's appointments and
-  // files waiting for a broker (actions.ts fileUnsigned; ops/appointments.ts)
-  fileUnsigned: spec(t(id, id, id), (a) => ({ mandatesOf: [a[2] as string], filesWhere: [{ where: "id = $1 or (importer = $2 and awaiting_broker is not null)", params: [a[1], a[2]] }] }), { system: true }),
   changeEmail: spec(t(id, email), (a) => ({ orgs: [a[0] as string], mandatesOf: [a[0] as string], filesWhere: [{ where: "$1 = any(parties) and not cancelled", params: [a[0]] }] }), { ws: ["trade", "broker"] }),
   addMember: spec(t(z.object({ name: text(200), email, title: text(120).optional(), admin: z.boolean().optional(), licence: text(60).optional() }).strict()), () => ({})),
   addOrg: spec(t(z.union([
@@ -379,7 +378,6 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   closeJoinLink: spec(t(id), () => ({}), { ws: ["customs"] }),
   askToJoin: spec(t(id, z.object({ name: z.string().trim().min(2).max(200), email, title: text(120).optional(), lang: z.enum(["en", "ar"]).optional() }).strict()), () => ({}), { system: true }),
   decideJoin: spec(t(id, z.boolean()), () => ({}), { ws: ["customs"] }),
-  changeAccount: spec(t(text(64), text(200).optional()), (_a, actor) => ({ filesWhere: [{ where: "$1 = any(parties)", params: [actor.org] }] })),
   // in its workspace only, never from a link: whoever holds a link must not add where a buyer's payments go
   addAccount: spec(t(text(64), text(200), file), (_a, actor) => ({ orgs: [actor.org], filesWhere: [{ where: "$1 = any(parties)", params: [actor.org] }] }), { ws: ["trade"] }),
   // of the accounts Sila verified, from a link too
@@ -448,6 +446,8 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
     carrierParty: otherParty.optional(),
     shipper: text(70), consignee: id.optional(), vessel: text(50).optional(), voyage: text(50).optional(),
     containers: z.array(text(11)).max(500), packages: z.number().int().min(0), grossKg: z.number().min(0), file: file.optional(), pol: text(100).optional(), polCode: locode.optional(),
+    // (the day shipped on board and the planned arrival, where the transport document gives them: dcsa/pint.ts tdFields)
+    onBoard: iso.optional(), eta: iso.optional(),
     history: z.array(z.object({ action: text(50), by: text(70), to: text(70).optional(), on: text(4), at: iso }).strict()).max(200),
   }).strict()), (a) => {
     const r = a[0] as { holder: string; consignee?: string; td: string; carrier: { code?: string } };
@@ -457,6 +457,7 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
     number: text(20), holder: id, td: z.string().regex(/^[0-9a-f]{64}$/), toOrder: z.boolean(), issuedAt: iso,
     shipper: text(70), consignee: id.optional(), vessel: text(50).optional(), voyage: text(50).optional(),
     containers: z.array(text(11)).max(500), packages: z.number().int().min(0), grossKg: z.number().min(0), file: file.optional(), pol: text(100).optional(), polCode: locode.optional(),
+    onBoard: iso.optional(), eta: iso.optional(),
   }).strict()), (a) => {
     const r = a[1] as { holder: string; consignee?: string; td: string };
     return { orgs: [a[0] as string, r.holder, ...(r.consignee ? [r.consignee] : [])], filesWhere: [{ where: "$1 = any(parties) and not cancelled", params: [r.holder] }], docsWhere: [{ where: "data->'ebl'->'dcsa'->>'td' = $1", params: [r.td] }] };
@@ -503,7 +504,8 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   // the body's circular lifting its measure, recorded by Sila's reviewer: every open file it can be on is loaded
   liftBan: spec(t(z.object({ body: id, lifts: z.array(text(80)).min(1).max(20), ref: text(80), issued: iso, url: z.string().url().max(500).optional(), change: id.optional() }).strict()),
     (a) => ({ ...((a[0] as { change?: string }).change ? { regChanges: [(a[0] as { change: string }).change] } : {}), filesWhere: [{ where: `not cancelled and decl_state not in ${DECLARED}`, params: [] }] }), { ws: ["admin"] }),
-};
+} satisfies Partial<Record<CommandName, unknown>>;
+export const REGISTRY: Partial<Record<CommandName, Spec>> = TYPED;
 
 /** Commands that change nothing anyone else needs to hear about at once. */
 export const QUIET: CommandName[] = ["viewPack", "viewAgencyFile", "readMessages", "markRead", "openedLink", "setDigest", "joined", "openAsked"];
