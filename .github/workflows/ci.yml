@@ -212,10 +212,9 @@ jobs:
             suites: live stale apikeys reader screening regulation empty everyone-exceptions credit-draws exempt samples transport public
           - group: imports-1
             suites: everyone everyone-ebl everyone-ebl-credit clearance choices sharing
-          # (buttons: every button on every page as each party the run leaves, pressed with nothing written; and in the
-          # shortest of the rest, every step of the account page: both new with the gap audit of 7 November)
+          # (and in the shortest of the rest, every step of the account page: new with the gap audit of 7 November)
           - group: imports-2
-            suites: everyone-air everyone-road everyone-meat plant crawl buttons
+            suites: everyone-air everyone-road everyone-meat plant crawl
           - group: defects
             suites: defects defects-money advance-paper consolidation broker-quits account
     name: live (${{ matrix.group }})

@@ -7,7 +7,7 @@ import { buildApp } from "../src/app";
 import { loadConfig } from "../src/config";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 import { loadScenario } from "../src/core/fixtures";
-import { allKcUsers, deleteKcUser, kcCredentials, kcUser, signOutKcUser, totpCredential, updateKcUser } from "../src/auth/kc-admin";
+import { allKcUsers, deleteKcUser, kcCredentialList, kcCredentials, kcUser, signOutKcUser, totpCredential, updateKcUser } from "../src/auth/kc-admin";
 import { createStaff } from "../src/auth/staff";
 import { drainOutbox } from "../src/mail/outbox";
 import { browsers } from "./browser";
@@ -212,11 +212,32 @@ describe("two-step sign-in", () => {
     await b.login("bader@alwafra.com.kw");
     const go = await b.call("GET", "/api/auth/oidc/action?do=code");
     expect(go.headers.location).toMatch(/kc_action=CONFIGURE_TOTP/);
+    b.enrol = true;
     const r = await b.throughKeycloak(go.headers.location as string, { username: "bader@alwafra.com.kw", password: PW });
     expect(r.location).toBe("/account/?done=1");
     expect(await kcCredentials(config, await kcIdOf("bader@alwafra.com.kw"))).toContain("otp");
     expect(await lastTemplate("bader@alwafra.com.kw")).toEqual({ t: "mfaChanged", data: { on: true } });
   });
+  // (found by hand, 7 November: turned off, the recovery codes stayed, and every sign-in asked for one)
+  it("turned off at Keycloak, its recovery codes go with it: the next sign-in asks for the password alone", async () => {
+    const secret = "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP";
+    const kc = await kcIdOf("ravi@almirqab.com.kw");
+    const b = new Browser();
+    b.otp = () => codeAt(secret, stepNow());
+    // (a code is used once: the test before signed in with this window's)
+    await new Promise((r) => setTimeout(r, 30_000 - (Date.now() % 30_000) + 500));
+    expect((await b.login("ravi@almirqab.com.kw")).ok).toBe(true);
+    const rec = await b.throughKeycloak((await b.call("GET", "/api/auth/oidc/action?do=recovery")).headers.location as string, { username: "ravi@almirqab.com.kw", password: PW });
+    expect(rec.location, rec.error).toBe("/account/?done=1");
+    expect(await kcCredentials(config, kc)).toEqual(expect.arrayContaining(["otp", "recovery-authn-codes"]));
+    const otp = (await kcCredentialList(config, kc)).find((c) => c.type === "otp")!;
+    const off = await b.throughKeycloak((await b.call("GET", `/api/auth/oidc/action?do=remove&credential=${otp.id}`)).headers.location as string, { username: "ravi@almirqab.com.kw", password: PW });
+    expect(off.location, off.error).toBe("/account/?done=1");
+    expect(await kcCredentials(config, kc)).not.toContain("otp");
+    expect(await kcCredentials(config, kc)).not.toContain("recovery-authn-codes");
+    expect(await lastTemplate("ravi@almirqab.com.kw")).toEqual({ t: "mfaChanged", data: { on: false } });
+    expect((await new Browser().login("ravi@almirqab.com.kw")).ok).toBe(true);
+  }, 90_000);
   it("is nobody's obligation: a customs officer signs in to production with the password alone", async () => {
     const prod = await buildApp({ ...config, NODE_ENV: "production" }, pool);
     try {

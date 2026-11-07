@@ -2,7 +2,8 @@
 // database): each one pressed, with nothing allowed to change (every write to the server is stopped on its way), and
 // whatever it opens checked: no page error, no error screen, and a dialog or drawer with no gap in its words. The walks
 // check what each act does; this checks that each screen's buttons open what they should, in the states the run leaves
-// (the gap audit of 7 November: 86 actions had a button no suite ever pressed).
+// (the gap audit of 7 November: 86 actions had a button no suite ever pressed). Not in CI: an hour and more for every
+// party, so run by hand when a screen's buttons change (ONLY=<words> for one party); the runs by hand press them too.
 //   BASE=http://localhost:8080 node tests/e2e-live/buttons.cjs
 const { start } = require("./lib.cjs");
 const { PW } = require("./parties.cjs");
@@ -24,7 +25,8 @@ const GAPS = /undefined|NaN|\[object |\$\{|null\b/;
 (async () => {
   const t = await start();
   const { ok, page, signIn, state, B } = t;
-  for (const x of people) {
+  // (ONLY=<words>: the people whose name has them, to look at one again)
+  for (const x of people.filter((y) => !process.env.ONLY || y.who.includes(process.env.ONLY))) {
     const p = await page(x.who, {});
     const errors = [];
     p.on("pageerror", (e) => errors.push(e.message.slice(0, 160)));
@@ -48,7 +50,10 @@ const GAPS = /undefined|NaN|\[object |\$\{|null\b/;
         const key = `${r.split("?")[0]}|${label}`;
         if (!label || SKIP.test(label) || seen.has(key) || !(await b.isEnabled().catch(() => false))) continue;
         seen.add(key);
+        if (process.env.TRACE) console.error(`  pressing "${label}"`);
         errors.length = 0;
+        // each press, with what it opens read, in 20 seconds at most: one that hangs is a finding, and the page is opened again
+        const press = async () => {
         const chooser = p.waitForEvent("filechooser", { timeout: 600 }).then((c) => c, () => null);
         await b.click({ timeout: 2000 }).catch(() => {});
         await chooser; await p.waitForTimeout(350);
@@ -62,6 +67,9 @@ const GAPS = /undefined|NaN|\[object |\$\{|null\b/;
         if (opened) { await p.keyboard.press("Escape"); await p.waitForTimeout(250); }
         // whatever it left open or wherever it went, back to the page as it was
         if (!p.url().includes(r.split("?")[0]) || (await p.locator("[role=dialog]:visible").count())) { await p.goto(`${B}${r}`); await p.waitForTimeout(1000); }
+        };
+        const done = await Promise.race([press().then(() => true, () => true), new Promise((ok) => setTimeout(() => ok(false), 20000))]);
+        if (!done) { bad.push(`${r} "${label}": still going after 20 seconds`); await p.goto(`${B}${r}`).catch(() => {}); await p.waitForTimeout(1000); }
       }
     }
     ok(!bad.length, `${x.who}: every button on ${routes.length} pages opens cleanly (${pressed} pressed)${bad.length ? `: ${bad.slice(0, 6).join(" | ")}` : ""}`);

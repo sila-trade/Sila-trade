@@ -354,7 +354,7 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
     if (u.kc_id && keycloakOn(config)) await signOutKcUser(config, u.kc_id).catch((e) => req.log.warn({ err: (e as Error).message }, "keycloak sign-out skipped"));
     await ownEmailEverywhere(u.id, t.email, `own-email-back:${t.id}`);
     const reset = await createAuthToken(pool, "reset", { userId: u.id, email: t.email });
-    await queueMail(pool, t.email, "reset", { url: `${config.PUBLIC_URL}/reset-password/?token=${encodeURIComponent(reset)}` }, u.lang as "en" | "ar");
+    await queueMail(pool, t.email, "reset", { url: `${config.PUBLIC_URL}/reset-password/?token=${encodeURIComponent(reset)}`, back: true }, u.lang as "en" | "ar");
     return { ok: true, email: t.email };
   });
 

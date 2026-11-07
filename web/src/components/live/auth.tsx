@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { AlertCircle, ArrowRight, CircleCheck, Eye, EyeOff, Loader2 } from "lucide-react";
 import { useSession } from "@/lib/auth";
 import { api, ApiError } from "@/lib/live/api";
@@ -15,7 +15,8 @@ import { btn, cx, field, label } from "@/components/ui";
 
 export function useTx() {
   const { lang } = useT();
-  return (en: string, ar: string) => (lang === "ar" ? ar : en);
+  // (the same function while the language stays: the account page's effects that use it run once)
+  return useCallback((en: string, ar: string) => (lang === "ar" ? ar : en), [lang]);
 }
 
 /** The server's password rules (server/src/auth/passwords.ts), in Arabic. */

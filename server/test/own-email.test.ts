@@ -68,7 +68,8 @@ describe("a person's own e-mail", () => {
     expect((await pool.query("select email from users where id = $1", [user])).rows[0].email).toBe("khalid@own.example");
     expect((await person("p-khalid")).email).toBe("khalid@own.example");
     expect((await pool.query("select count(*)::int as n from sessions where user_id = $1", [user])).rows[0].n).toBe(0);
-    expect((await lastMail("khalid@own.example")).template).toBe("reset");
+    // (the e-mail says to set one now, never that it may be ignored: whoever changed the address may know the password)
+    expect(await lastMail("khalid@own.example")).toMatchObject({ template: "reset", data: { back: true } });
     expect((await app.inject({ method: "POST", url: "/api/auth/email/revert", payload: { token: revert } })).statusCode).toBe(410);
   });
 

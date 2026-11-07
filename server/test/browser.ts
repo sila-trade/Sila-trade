@@ -106,6 +106,15 @@ export function browsers(app: () => FastifyInstance, defaults: { password: strin
           body = { totpSecret: secret, totp: this.otp(), userLabel: "Phone" };
         } else if (update && creds.newPassword) {
           body = { "password-new": creds.newPassword, "password-confirm": creds.newPassword };
+        } else if (/name="generatedRecoveryAuthnCodes"/.test(html)) {
+          // the recovery codes Keycloak made, kept as shown: its hidden fields sent back with the box ticked
+          body = { ...Object.fromEntries([...html.matchAll(/<input type="hidden"[^>]*name="([^"]+)"[^>]*value="([^"]*)"/g)].map((m) => [m[1], ent(m[2])])), kcRecoveryCodesConfirmationCheck: "on" };
+          res = await this.kcFetch(forms.find((f) => /execution=CONFIGURE_RECOVERY_AUTHN_CODES/.test(f.action))!.action, { method: "POST", body: new URLSearchParams(body), headers: { "content-type": "application/x-www-form-urlencoded" } });
+          continue;
+        } else if (/id="kc-accept"/.test(html) && forms.some((f) => /execution=delete_credential/.test(f.action))) {
+          // taking one of the person's own credentials away: Keycloak asks to confirm
+          res = await this.kcFetch(forms.find((f) => /execution=delete_credential/.test(f.action))!.action, { method: "POST", body: new URLSearchParams({ accept: "" }), headers: { "content-type": "application/x-www-form-urlencoded" } });
+          continue;
         } else {
           return { ok: false, error: kcError(html) || `keycloak page: ${forms.map((f) => f.id).join(", ") || res.status}`, page: html };
         }

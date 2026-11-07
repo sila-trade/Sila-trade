@@ -4,7 +4,7 @@ import type { Pool } from "pg";
 import type { Org, Person } from "@core/types";
 import { keycloakOn } from "../auth/accounts";
 import { open, seal, sha256hex } from "../auth/crypto";
-import { kcCredentialList, kcCredentials, setKcEmail } from "../auth/kc-admin";
+import { kcCredentialList, kcCredentials, removeKcCredential, setKcEmail } from "../auth/kc-admin";
 import { checkIdToken, checkLogoutToken, endAtIdp, exchange, IdpUnavailable, idpOf, randomValue, signInUrl, signingKeyOf, wakeUrlOf } from "../auth/oidc";
 import { hit, LIMITS } from "../auth/ratelimit";
 import { COOKIE, createSession, endSession, idleFor, readSession } from "../auth/sessions";
@@ -190,7 +190,17 @@ export function oidcRoutes(app: FastifyInstance, pool: Pool, config: Config) {
           const here = await readSession(pool, req.cookies[COOKIE]);
           await pool.query("delete from sessions where user_id = $1 and id <> $2", [user.id, here?.id ?? ""]);
           await queueMail(pool, user.email, "passwordChanged", {}, lang);
-        } else await queueMail(pool, user.email, "mfaChanged", { on: flow.signature === "code-on" }, lang);
+        } else {
+          // the last authenticator taken away, its recovery codes go with it: left behind, Keycloak would ask for one at
+          // every sign-in, and the account page no longer offers them (found by hand, 7 November)
+          if (flow.signature === "code-off") {
+            const left = await kcCredentialList(config, claims.sub).catch(() => null);
+            if (left && !left.some((c) => c.type === "otp")) {
+              for (const c of left.filter((x) => x.type === "recovery-authn-codes")) await removeKcCredential(config, claims.sub, c.id).catch((e) => req.log.warn({ err: (e as Error).message }, "recovery codes not removed"));
+            }
+          }
+          await queueMail(pool, user.email, "mfaChanged", { on: flow.signature === "code-on" }, lang);
+        }
       }
       return reply.redirect(done(flow.return_to ?? "/account/", q.kc_action_status === "success" ? "done=1" : "done=0"));
     }

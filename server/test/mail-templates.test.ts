@@ -31,4 +31,19 @@ describe("the account e-mails", () => {
   it("covers every template Sila has", () => {
     expect(Object.keys(SAMPLE).sort()).toEqual(Object.keys(TEMPLATES).sort());
   });
+  // (found by hand, 7 November: the take-back's password e-mail said it could be ignored, and the changed-address e-mail
+  // gave two different instructions for "if this wasn't you")
+  it("after the account is taken back, the password e-mail says to set one now, never to ignore it", () => {
+    for (const lang of ["en", "ar"] as const) {
+      const r = TEMPLATES.reset({ url: URL, back: true }, lang);
+      expect(r.text).toMatch(/Set a new password now: whoever changed your address may know the old one/);
+      expect(r.text).not.toMatch(/ignore this e-mail|فتجاهلوا/);
+      expect(TEMPLATES.reset({ url: URL }, lang).text).toMatch(/ignore this e-mail/);
+    }
+  });
+  it("the changed-address e-mail gives one instruction for when it wasn't them", () => {
+    const r = TEMPLATES.emailChanged({ to: "new@gulf.example", url: URL }, "en");
+    expect(r.text.split("— — —")[0].match(/If this wasn't you/g)).toHaveLength(1);
+    expect(TEMPLATES.emailChanged({ to: "new@gulf.example" }, "en").text).toMatch(/reset your password now and contact Sila/);
+  });
 });

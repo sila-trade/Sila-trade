@@ -8,14 +8,14 @@ export type Rendered = { subject: string; text: string; html: string };
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
-function render(lang: "en" | "ar", subject: Bi, lines: Bi[], link: { url: string; label: Bi } | null, foot: Bi): Rendered {
+function render(lang: "en" | "ar", subject: Bi, lines: Bi[], link: { url: string; label: Bi } | null, foot?: Bi): Rendered {
   const order: ("en" | "ar")[] = lang === "ar" ? ["ar", "en"] : ["en", "ar"];
-  const text = order.map((l) => [subject[l], "", ...lines.map((x) => x[l]), ...(link ? ["", `${link.label[l]}: ${link.url}`] : []), "", foot[l]].join("\n")).join("\n\n— — —\n\n");
+  const text = order.map((l) => [subject[l], "", ...lines.map((x) => x[l]), ...(link ? ["", `${link.label[l]}: ${link.url}`] : []), ...(foot ? ["", foot[l]] : [])].join("\n")).join("\n\n— — —\n\n");
   const block = (l: "en" | "ar") => `<div dir="${l === "ar" ? "rtl" : "ltr"}" style="font-family:${l === "ar" ? "'IBM Plex Sans Arabic'," : ""}Inter,Arial,sans-serif;font-size:15px;line-height:1.55;color:#0b1b33;margin:0 0 28px">
 <p style="font-size:17px;font-weight:600;margin:0 0 12px">${esc(subject[l])}</p>
 ${lines.map((x) => `<p style="margin:0 0 10px">${esc(x[l])}</p>`).join("\n")}
 ${link ? `<p style="margin:18px 0"><a href="${esc(link.url)}" style="display:inline-block;background:#0f5fd7;color:#fff;text-decoration:none;padding:10px 18px;border-radius:8px;font-weight:600">${esc(link.label[l])}</a></p>` : ""}
-<p style="margin:16px 0 0;color:#5b6b82;font-size:13px">${esc(foot[l])}</p></div>`;
+${foot ? `<p style="margin:16px 0 0;color:#5b6b82;font-size:13px">${esc(foot[l])}</p>` : ""}</div>`;
   const html = `<!doctype html><html><body style="background:#f4f8fc;padding:24px"><div style="max-width:560px;margin:0 auto;background:#fff;border:1px solid #dbe5f0;border-radius:14px;padding:28px">
 <p style="font-family:Inter,Arial,sans-serif;font-weight:600;font-size:18px;color:#0b1b33;margin:0 0 20px">Sila · صلة</p>
 ${order.map(block).join('<hr style="border:none;border-top:1px solid #dbe5f0;margin:0 0 24px">')}
@@ -30,9 +30,13 @@ export const TEMPLATES = {
   verify: (d: { url: string; name: string }, lang: "en" | "ar") => render(lang, b("Confirm your e-mail address", "أكّدوا بريدكم الإلكتروني"),
     [b(`Hello ${d.name}, confirm this address to finish setting up your Sila account. The link works for 24 hours.`, `مرحباً ${d.name}، أكّدوا هذا العنوان لإكمال إعداد حسابكم في صلة. الرابط صالح لمدة 24 ساعة.`)],
     { url: d.url, label: b("Confirm e-mail", "أكّدوا البريد") }, NOT_YOU),
-  reset: (d: { url: string }, lang: "en" | "ar") => render(lang, b("Set a new password", "عيّنوا كلمة مرور جديدة"),
-    [b("Someone asked to reset the password for this Sila account. The link works for one hour, once.", "طُلب إعادة تعيين كلمة المرور لهذا الحساب في صلة. الرابط صالح لساعة واحدة ولمرة واحدة.")],
-    { url: d.url, label: b("Set a new password", "عيّنوا كلمة المرور") }, NOT_YOU),
+  // (`back`: the account was just taken back to this address, after someone changed it: the old password may be known,
+  // so the person is told to set a new one now, never that the e-mail may be ignored)
+  reset: (d: { url: string; back?: boolean }, lang: "en" | "ar") => render(lang, b("Set a new password", "عيّنوا كلمة مرور جديدة"),
+    [d.back
+      ? b("Your Sila account is back on this address, and every session was signed out. Set a new password now: whoever changed your address may know the old one. The link works for one hour, once.", "عاد حسابكم في صلة إلى هذا العنوان، وانتهت كل الجلسات. عيّنوا كلمة مرور جديدة الآن، فقد يعرف كلمة المرور القديمة من غيّر عنوانكم. الرابط صالح لساعة واحدة ولمرة واحدة.")
+      : b("Someone asked to reset the password for this Sila account. The link works for one hour, once.", "طُلب إعادة تعيين كلمة المرور لهذا الحساب في صلة. الرابط صالح لساعة واحدة ولمرة واحدة.")],
+    { url: d.url, label: b("Set a new password", "عيّنوا كلمة المرور") }, d.back ? undefined : NOT_YOU),
   invite: (d: { url: string; org: Bi; by: Bi }, lang: "en" | "ar") => render(lang, b(`${d.by.en} added you to ${d.org.en} on Sila`, `أضافكم ${d.by.ar} إلى ${d.org.ar} في صلة`),
     [b("Set your password to start. The link works for 7 days.", "عيّنوا كلمة المرور للبدء. الرابط صالح لمدة 7 أيام.")],
     { url: d.url, label: b("Accept and set a password", "اقبلوا وعيّنوا كلمة المرور") }, NOT_YOU),
@@ -62,7 +66,8 @@ export const TEMPLATES = {
     [b(`Your Sila account now uses ${d.to}. Sila writes to you there from now on.`, `يستخدم حسابكم في صلة الآن ${d.to}، وتراسلكم صلة عليه من الآن.`),
       ...(d.url ? [b("If this wasn't you, take the account back to this address: every session ends and you set a new password. The link works for 7 days.", "إن لم تكونوا أنتم فاستعيدوا الحساب إلى هذا العنوان: تنتهي كل الجلسات وتعيّنون كلمة مرور جديدة. الرابط صالح لمدة 7 أيام.")] : [])],
     d.url ? { url: d.url, label: b("Take the account back", "استعيدوا الحساب") } : null,
-    b("If this wasn't you, reset your password now and contact Sila.", "إن لم تكونوا أنتم فأعيدوا تعيين كلمة المرور الآن وتواصلوا مع صلة.")),
+    // (with the link, its own line says what to do if it wasn't them: one instruction, not two)
+    d.url ? undefined : b("If this wasn't you, reset your password now and contact Sila.", "إن لم تكونوا أنتم فأعيدوا تعيين كلمة المرور الآن وتواصلوا مع صلة.")),
   registerExisting: (d: { signIn: string }, lang: "en" | "ar") => render(lang, b("Someone tried to register with your address", "حاول أحدهم التسجيل بعنوانكم"),
     [b("Someone tried to register a company on Sila with this e-mail address, which already has an account. Nothing was changed. If it was you, sign in, or reset your password from the sign-in page.", "حاول أحدهم تسجيل شركة في صلة بهذا البريد الإلكتروني، وله حساب بالفعل. لم يتغيّر شيء. إن كنتم أنتم فسجّلوا الدخول، أو أعيدوا تعيين كلمة المرور من صفحة الدخول.")],
     { url: d.signIn, label: b("Sign in", "تسجيل الدخول") }, NOT_YOU),
@@ -111,7 +116,7 @@ ${d.file ? `<table role="presentation" cellpadding="0" cellspacing="0" style="wi
 ${d.lines?.length ? `<ul style="margin:8px 0 12px;padding-${l === "ar" ? "right" : "left"}:18px">${d.lines.map((x) => `<li style="margin:0 0 6px">${esc(x[l])}</li>`).join("")}</ul>` : ""}
 ${t.ask ? `<p style="margin:12px 0 0">${esc(t.ask[l])}</p>` : ""}
 <p style="margin:18px 0"><a href="${esc(d.url)}" style="display:inline-block;background:#0f5fd7;color:#fff;text-decoration:none;padding:10px 18px;border-radius:8px;font-weight:600">${esc(t.cta[l])}</a></p>
-<p style="margin:16px 0 0;color:#5b6b82;font-size:13px">${esc(foot[l])}</p></div>`;
+${foot ? `<p style="margin:16px 0 0;color:#5b6b82;font-size:13px">${esc(foot[l])}</p>` : ""}</div>`;
   const html = `<!doctype html><html><body style="background:#f4f8fc;padding:24px"><div style="max-width:560px;margin:0 auto;background:#fff;border:1px solid #dbe5f0;border-radius:14px;padding:28px">
 <p style="font-family:Inter,Arial,sans-serif;font-weight:600;font-size:18px;color:#0b1b33;margin:0 0 20px">Sila · صلة</p>
 ${order.map(block).join('<hr style="border:none;border-top:1px solid #dbe5f0;margin:0 0 24px">')}

@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { ArrowRight, Check, ChevronDown, ChevronRight, Menu, Plane, Send, Truck, Undo2, X } from "lucide-react";
 import { homeFor, useSession } from "@/lib/auth";
 import { CONTACT_EMAIL, SITE_NAV, type NavMenu } from "@/lib/site";
@@ -15,13 +15,13 @@ import { SHOWING } from "@/lib/mode";
 /** The public site's inline copy in its language: English, Arabic, or Russian where the line gives it. */
 export function useTx() {
   const { site } = useT();
-  return (en: string, ar: string, ru?: string) => (site === "ar" ? ar : site === "ru" ? ru ?? en : en);
+  return useCallback((en: string, ar: string, ru?: string) => (site === "ar" ? ar : site === "ru" ? ru ?? en : en), [site]);
 }
 
 /** A line of the site's own data (its menus, its questions) in the site's language: Russian where it gives it. */
 export function useSiteL() {
   const { L, site } = useT();
-  return (b: Tri) => (site === "ru" && b.ru ? b.ru : L(b));
+  return useCallback((b: Tri) => (site === "ru" && b.ru ? b.ru : L(b)), [L, site]);
 }
 
 const at = (path: string | null, href: string) => !!path?.startsWith(href.replace(/\/$/, ""));
