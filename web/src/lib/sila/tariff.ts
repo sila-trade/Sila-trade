@@ -471,6 +471,8 @@ const fittedOnly = (x: string) => /^((specially|electrically)\s+)?(fitted|equipp
 export function lineName(l: KwLine, underHeading = false): Bi {
   // a name that says little alone: "Other", a state ("Fresh", "Crushed or ground"), or a fragment that continues
   // its parent ("of a kind used for…")
+  // ("Other electric heating appliances" names its goods, where "Other" and "Other, of steel" don't)
+  const othersNamed = (x: string) => /^others?\s+(?!(of|in|for|with|than|not|whether|kinds?|types?|parts?)\b)\p{L}{3,}\s+\p{L}{3,}/iu.test(x);
   const vague = (x?: string) => !x || /^others?\b/i.test(x) || /^[a-z(\d]/.test(x) || /^(of|in|for|with|not|neither|containing|weighing|measuring|exceeding|having|put up)\b/i.test(x) || /^\S+-type\b/i.test(x) || onlyState(x) || fittedOnly(x);
   // a state and nothing else ("Frozen", "Fresh or chilled", "Dried, whether or not sliced"); "Frozen uncut fowls" names its goods
   const onlyState = (x: string) => /^(fresh|frozen|chilled|dried|crushed|ground|pressed|mixed|whole|dyed|bleached|unbleached|printed|plain|single|multiple|boneless)\b/i.test(x)
@@ -505,7 +507,12 @@ export function lineName(l: KwLine, underHeading = false): Bi {
     // starts "Other" too ("Other articles of aluminium"), the nearest with words of its own
     const levels = [l.sub, l.group, underHeading ? undefined : l.heading.en].filter((x): x is string => !!x).map(first).filter((c) => letters(c) !== letters(d));
     const ctx = levels.find((c) => !vague(c)) ?? (thin(d) ? levels.find((c) => c.replace(/^others?\b[,:\s]*/i, "").trim()) : undefined);
-    en = !ctx ? d || first(l.heading.en) : !d || letters(ctx).includes(letters(d)) ? ctx : `${ctx}: ${lower(d)}`;
+    // a heading that lists different goods ("water heaters; space heaters; hair dryers; irons; other electro-thermic
+    // appliances…") names only its first one: a line naming its own goods ("Other electric heating appliances") reads
+    // alone, never under that first one (an electric kettle's line read "Electric instantaneous or storage water
+    // heaters…" to its supplier, 7 November)
+    const listHead = !!ctx && !underHeading && ctx === first(l.heading.en) && /;/.test(l.heading.en) && ![l.sub, l.group].some((x) => x && first(x) === ctx);
+    en = !ctx ? d || first(l.heading.en) : listHead && othersNamed(d) ? d : !d || letters(ctx).includes(letters(d)) ? ctx : `${ctx}: ${lower(d)}`;
   } else {
     // a cut or a part that doesn't say of what ("Frozen breasts", "Fillets"): the level above that does ("Of fowls of
     // the species Gallus domesticus") follows it
@@ -749,6 +756,12 @@ function nameOf(kw: KwLine[]): Bi {
     // مجروشة ولا مسحوقة" for dried chillies); its item by the tariff's words ("Other toys"), else by the goods' ("Dried dates")
     // (and where its English only says how the goods are fitted or worked, its Arabic too where it is as short: "مزودة
     // بكاميرا" for "Fitted with a camera"; not "آلات وأجهزة تكييف الهواء محتوية على…", a name of its own)
+    // a line naming its own goods under a heading that lists different ones ("غيرها من أجهزة حرارية كهربائية أُخر",
+    // other electric heating appliances, under 8516's water heaters; lineName's listHead): those goods, not the
+    // heading's first item
+    const othersAr = /^(غيرها|غيره)\s+من\s+(\S+\s+\S+.*)$/.exec(a);
+    if (othersAr && /;/.test(l.heading.en) && /^others?\s+(?!(of|in|for|with|than|not|whether|kinds?|types?|parts?)\b)\p{L}{3,}\s+\p{L}{3,}/iu.test(noStop(l.desc.en.trim())))
+      return { en, ar: short(othersAr[2].replace(/\s+(أخر|أُخر|أخرى|اخر)\.?$/, "")) };
     const vagueAr = arVague(a) || arState(a) || (fittedOnly(noStop(l.desc.en.trim())) && (a.length <= 40 || /^(معد|مصمم|مزود|مجهز|تعمل|يعمل|المستعمل|مستعمل|صالح|متحد|تتضمن|تزود|مهيأ)/.test(a)));
     const byWords = vagueAr ? fromHeading(l, said) : undefined;
     // (the second only in a heading that is one list, "Dates, figs, pineapples…": where its parts are set apart by "؛", the

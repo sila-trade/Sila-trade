@@ -67,7 +67,7 @@ function Profile() {
       <div className="rise mb-6">
         <HasOwnBack /><Link href="/broker/" className={cx(btn.ghost, "-ms-3 mb-2")}><ArrowLeft className="size-4 rtl:-scale-x-100" />{tx("Client files", "ملفات العملاء")}</Link>
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="title text-[22px] text-fg sm:text-[26px]"><OrgLine org={org} /></h1>
+          <h1 className="title min-w-0 max-w-full text-[22px] text-fg sm:text-[26px]"><OrgLine org={org} /></h1>
           {m && <Badge tone={m.state === "active" ? "ok" : m.state === "pending" ? "warn" : "neutral"}>{m.state === "active" ? tx("Appointed", "مفوَّض") : m.state === "pending" ? (org.member ? tx("Waiting for the client's signature", "بانتظار توقيع العميل") : tx("Invited", "مدعوّ")) : tx("Appointment ended", "انتهى التفويض")}</Badge>}
         </div>
         {m?.state === "pending" && !org.member && (

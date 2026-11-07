@@ -58,7 +58,8 @@ export const TEMPLATES = {
   signCode: (d: { code: string; org: Bi }, lang: "en" | "ar") => render(lang, b("Your Sila signing code", "رمز التوقيع في صلة"),
     [b(`Code: ${d.code}`, `الرمز: ${d.code}`),
       b(`Someone signing for ${d.org.en} in Sila asked for it. Type it where you are signing. It works for 10 minutes, once.`, `طلبه من يوقّع عن ${d.org.ar} في صلة. اكتبوه حيث توقّعون. صالح لمدة 10 دقائق ولمرة واحدة.`)], null,
-    b("If no one at your bank is signing in Sila now, don't share this code: someone else has your request link. Tell Sila.", "إن لم يكن أحد في بنككم يوقّع في صلة الآن فلا تشاركوا هذا الرمز: رابط طلبكم لدى غيركم. أبلغوا صلة.")),
+    // (anyone signing on a link gets it: a supplier, a forwarder, a line or a bank; a supplier read "at your bank", 7 November)
+    b("If no one at your company is signing in Sila now, don't share this code: someone else has your request link. Tell Sila.", "إن لم يكن أحد في شركتكم يوقّع في صلة الآن فلا تشاركوا هذا الرمز: رابط طلبكم لدى غيركم. أبلغوا صلة.")),
   emailChange: (d: { url: string; name: string }, lang: "en" | "ar") => render(lang, b("Confirm your new e-mail address", "أكّدوا بريدكم الإلكتروني الجديد"),
     [b(`Hello ${d.name}, open the link to make this your Sila address. Until then nothing changes. The link works for 24 hours.`, `مرحباً ${d.name}، افتحوا الرابط ليصبح هذا عنوانكم في صلة. لا يتغيّر شيء قبل ذلك. الرابط صالح لمدة 24 ساعة.`)],
     { url: d.url, label: b("Confirm the new address", "أكّدوا العنوان الجديد") }, NOT_YOU),
@@ -100,7 +101,9 @@ export function workflowMail(d: { kind: MailKind; subject: Bi; body?: Bi; lines?
   const said = d.body && d.body.en.trim() && d.body.en !== d.subject.en && !(d.file && d.body.en.startsWith(d.file.id)) ? d.body : undefined;
   const foot = d.kind === "invite_broker" || d.kind === "invite_client" ? b("You get this e-mail because a company named you on Sila. If you don't know them, you can ignore it.", "تصلكم هذه الرسالة لأن شركة سمّتكم في صلة. إن لم تعرفوها فتجاهلوا الرسالة.")
     : d.kind === "digest" ? b("You get this e-mail once a day when there is something new for you in Sila. You can turn it off in your settings.", "تصلكم هذه الرسالة مرة في اليوم عند وجود جديد لكم في صلة، ويمكنكم إيقافها من إعداداتكم.")
-    : d.link ? b(`This link is for ${d.to.en}. Sila carries documents inside the platform only: this e-mail holds the link, never a document.`, `هذا الرابط لـ${d.to.ar}. تنقل صلة المستندات داخل المنصة فقط: هذه الرسالة تحمل الرابط ولا تحمل أي مستند.`)
+    // (what Sila is, to a party that may never have heard of it: a supplier abroad's first e-mail was a link from an
+    // unknown platform, 7 November)
+    : d.link ? b(`Sila is the platform this shipment's documents are handled on, and you need no account. This link is for ${d.to.en}. Sila carries documents inside the platform only: this e-mail holds the link, never a document.`, `صلة هي المنصة التي تُدار فيها مستندات هذه الشحنة، ولا تحتاجون إلى حساب. هذا الرابط لـ${d.to.ar}. تنقل صلة المستندات داخل المنصة فقط: هذه الرسالة تحمل الرابط ولا تحمل أي مستند.`)
     : b("You get this e-mail because you work on this in Sila. Sila carries documents inside the platform only, never by e-mail.", "تصلكم هذه الرسالة لأنكم تعملون على ذلك في صلة. تنقل صلة المستندات داخل المنصة فقط، ولا ترسلها بالبريد أبداً.");
   const facts = (l: "en" | "ar"): [string, string][] => d.file ? [
     [l === "ar" ? "الملف" : "File", d.file.id],

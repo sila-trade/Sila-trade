@@ -183,7 +183,7 @@ function ClientCards({ me, clients }: { me: Me; clients: Client[] }) {
       <div className="mb-3"><SearchBox value={q} onChange={setQ} placeholder={tx("Search by client name, e-mail or identifier", "ابحثوا باسم العميل أو البريد الإلكتروني أو المعرّف")} /></div>
       {listed.length === 0 && <Card><Empty icon="queue" title={tx("Nothing found", "لم يُعثر على شيء")} /></Card>}
       <div ref={top} className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        {shown.map((c) => <div key={c.id} data-row className="grid"><ClientCard me={me} c={c} /></div>)}
+        {shown.map((c) => <div key={c.id} data-row className="grid min-w-0 grid-cols-1"><ClientCard me={me} c={c} /></div>)}
       </div>
       {pager}
     </>

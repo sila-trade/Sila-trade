@@ -207,7 +207,8 @@ export function stepsOf(s: Shipment, now: number, creditIn = true, sets: Pick<Ba
   if (arrival.length) steps.push({ key: "arrival", who: s.agent || arrival.every((i) => i.doc) ? owners(arrival) : [UNNAMED_AGENT], items: arrival, state: docState(arrival) === "upcoming" && landed ? "now" : docState(arrival), when: s.eta });
   // the broker's appointment: any time once the broker is named, and before it declares (where it was signed at
   // opening, the file's first step; not signed yet, where it is due)
-  steps.push({ key: "papers", who: [s.importer], items: papers, state: docState(papers), when: firstDue(papers) });
+  // (signed and waiting on the broker named to accept it, the step is the broker's: a first-time run read "By you", 7 November)
+  steps.push({ key: "papers", who: !s.broker && s.awaitingBroker && s.brokerAskedAt ? [s.awaitingBroker] : [s.importer], items: papers, state: docState(papers), when: firstDue(papers) });
   // a finished step is dated by when it finished: its last document in
   if (docs) for (const x of steps) {
     const last = x.state === "done" ? x.items.map((i) => (i.doc ? docs[i.doc]?.at : undefined)).filter((t): t is string => !!t).sort().at(-1) : undefined;

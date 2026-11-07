@@ -28,6 +28,14 @@ let t;
     await col.getByRole("button", { name: /^Continue/ }).click(); await col.waitForTimeout(400);
     await col.selectOption("#post", post).catch(() => {});
     await col.getByRole("button", { name: /^Continue/ }).click(); await col.waitForTimeout(400);
+    // (the broker's step on a small phone: a long broker's name is cut short in its choice, the page never scrolls sideways)
+    const size = col.viewportSize();
+    await col.setViewportSize({ width: 320, height: 640 }); await col.waitForTimeout(300);
+    const wide = await col.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    // (the suite's broker names are short: each choice may also shrink below its name, so a long one is cut short)
+    const rigid = await col.locator("main button.rounded-xl").evaluateAll((xs) => xs.filter((x) => getComputedStyle(x).minWidth !== "0px").map((x) => x.innerText.split("\n")[0]));
+    ok(wide <= 1 && !rigid.length, `the broker's step fits a small phone's width${wide > 1 ? ` (it scrolls sideways by ${wide}px)` : ""}${rigid.length ? ` (choices that can't shrink below their name: ${rigid.join(", ")})` : ""}`);
+    await col.setViewportSize(size);
     if (later) {
       await col.getByRole("button", { name: /^Choose later/ }).click();
       // (no broker or forwarder named yet: the sending choice lists nobody, and says so in a whole sentence)

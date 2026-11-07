@@ -1,8 +1,9 @@
 // Every page of every workspace, as each party an A–Z run leaves behind (run it after everyone*.cjs, on that database):
 // no page error, no console error, no failed call to the API, no error screen, and nobody sent elsewhere; in English on
-// a laptop, and in Arabic on a phone, where no page scrolls sideways; on both, nothing fixed to the screen is placed by a
+// a laptop, and in Arabic on a phone, where no page scrolls sideways, not even with a long company name in every place
+// that cuts one short; on both, nothing fixed to the screen is placed by a
 // card, no text is cut, and nothing lies past the screen's edge.
-const { start, layoutProblems } = require("./lib.cjs");
+const { start, layoutProblems, longNameWidth, strandedStops } = require("./lib.cjs");
 const { PW } = require("./parties.cjs");
 
 (async () => {
@@ -47,6 +48,8 @@ const { PW } = require("./parties.cjs");
       const wide = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       if (wide > 1) seen.push(`scrolls sideways by ${wide}px`);
       for (const x of await layoutProblems(p)) seen.push(x);
+      if (lang === "ar") for (const x of await strandedStops(p)) seen.push(x);
+      if (viewport === phone) { const long = await longNameWidth(p); if (long.px > 1) seen.push(`a long company name makes it scroll sideways by ${long.px}px (${long.where})`); }
       if (process.env.SHOTS) {
         const dir = require("path").join(process.env.SHOTS, `${lang}-${viewport === phone ? "phone" : "laptop"}`, slug(x.who));
         require("fs").mkdirSync(dir, { recursive: true });
@@ -86,6 +89,8 @@ const { PW } = require("./parties.cjs");
     const wide = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     if (wide > 1) seen.push(`scrolls sideways by ${wide}px`);
     for (const x of await layoutProblems(p)) seen.push(x);
+    if (lang === "ar") for (const x of await strandedStops(p)) seen.push(x);
+    if (viewport === phone) { const long = await longNameWidth(p); if (long.px > 1) seen.push(`a long company name makes it scroll sideways by ${long.px}px (${long.where})`); }
     if (process.env.SHOTS) {
       const dir = require("path").join(process.env.SHOTS, `${lang}-${viewport === phone ? "phone" : "laptop"}`, "links");
       require("fs").mkdirSync(dir, { recursive: true });

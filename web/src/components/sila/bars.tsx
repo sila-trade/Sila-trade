@@ -77,9 +77,9 @@ export function DailyBars({ data, labels, tips, height = 168, avg = false, accen
       </div>
       <div className="mt-2 flex gap-3" aria-hidden>
         <span className="w-9 shrink-0" />
-        <div className="flex flex-1 gap-[2px]">
+        <div className="flex min-w-0 flex-1 gap-[2px]">
           {data.map((_, i) => (
-            <span key={i} className={cx("flex-1 truncate text-center text-[10.5px] text-faint", i === data.length - 1 && "font-semibold text-muted")}>
+            <span key={i} className={cx("min-w-0 flex-1 truncate text-center text-[10.5px] text-faint", i === data.length - 1 && "font-semibold text-muted")}>
               {labels ? ((data.length - 1 - i) % every === 0 ? labels[i] : "") : ""}
             </span>
           ))}
@@ -132,9 +132,9 @@ export function StackBar({ parts, format }: { parts: Part[]; format?: (n: number
           </div>
         ))}
       </div>
-      <ul className="mt-4 grid gap-2.5 sm:grid-cols-2">
+      <ul className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
         {parts.map((p) => (
-          <li key={p.key} className="flex items-center gap-2.5 text-[13px]">
+          <li key={p.key} className="flex min-w-0 items-center gap-2.5 text-[13px]">
             <span className={cx("size-2 shrink-0 rounded-full", FILL[p.tone])} />
             <span className="min-w-0 flex-1 truncate text-muted">{p.label}</span>
             <span className="font-medium tabular-nums text-fg">{format ? format(p.value) : p.value}</span>

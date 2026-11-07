@@ -1,4 +1,4 @@
-import { type Bi, lowerFirst } from "../i18n";
+import { type Bi, arDocs, lowerFirst } from "../i18n";
 import { fmtDate, fmtFils } from "../format";
 import { partAr } from "./parties";
 import type { Shipment, State } from "./types";
@@ -108,3 +108,28 @@ export function otherSuppliersWords(first: string) {
 export const autoSendWords = (listed: number) => (listed
   ? b("Each goes to the parties that use it as soon as it comes in:", "يذهب كل مستند فور وصوله إلى الأطراف التي تستخدمه:")
   : b("Each goes to the parties that use it as soon as it comes in.", "يذهب كل مستند فور وصوله إلى الأطراف التي تستخدمه."));
+
+/**
+ * The opening form's first line of "What happens when you open the file" (new-shipment.tsx): the order goes to the
+ * supplier now, and what it is asked for once it accepts. In Arabic the supplier's name, its e-mail and the credit's
+ * reference are set apart from the sentence's direction (a phone in Arabic showed "(sila.team.kw+sup-) … (w1@gmail.com"
+ * scrambled around the name, 7 November).
+ */
+export function orderGoesWords(o: { name: string; email?: string; payment: string; credit?: string; docs: number }): Bi {
+  const iso = (x: string) => `\u2068${x}\u2069`;
+  const who = o.name ? `, ${o.name}${o.email ? ` (${o.email})` : ""},` : "";
+  const whoAr = o.name ? ` ${iso(o.name)}${o.email ? ` (${iso(o.email)})` : ""}` : "";
+  const others = o.docs - 1;
+  if (o.payment === "lc" && o.credit) return b(
+    `Your supplier${who} is sent the order now. Once it accepts, it is asked for the ${o.docs} document${o.docs === 1 ? "" : "s"} it ships and presents under letter of credit ${o.credit}.`,
+    `يُرسل الطلب إلى مورّدكم${whoAr} الآن، وبعد قبوله تُطلب منه المستندات التي يشحن بها ويقدّمها بموجب الاعتماد ${iso(o.credit)} (${arDocs(o.docs)}).`);
+  if (o.payment === "lc") return b(
+    `Your supplier${who} is sent the order now. Once it accepts, it is asked for its proforma invoice, and for its ${others} other documents once the letter of credit is in.`,
+    `يُرسل الطلب إلى مورّدكم${whoAr} الآن، وبعد قبوله تُطلب منه فاتورته المبدئية، ومستنداته الأخرى (${arDocs(others)}) بعد ورود الاعتماد المستندي.`);
+  if (o.payment === "advance") return b(
+    `Your supplier${who} is sent the order now. Once it accepts, it is asked for its proforma invoice, and for its shipping documents once your payment reaches it.`,
+    `يُرسل الطلب إلى مورّدكم${whoAr} الآن، وبعد قبوله تُطلب منه فاتورته المبدئية، ومستندات الشحن بعد وصول دفعتكم إليه.`);
+  return b(
+    `Your supplier${who} is sent the order now. Once it accepts, it is asked for its proforma invoice, and for its ${others} other document${others === 1 ? "" : "s"}${o.payment === "cad" ? " and its collection instruction" : ""} once that is in.`,
+    `يُرسل الطلب إلى مورّدكم${whoAr} الآن، وبعد قبوله تُطلب منه فاتورته المبدئية، ومستنداته الأخرى (${arDocs(others)})${o.payment === "cad" ? " وتعليمات التحصيل" : ""} بعد ورودها.`);
+}

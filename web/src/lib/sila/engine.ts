@@ -295,10 +295,14 @@ const PROFORMA_NOTE: Partial<Record<Payment, Bi>> = {
   cad: { en: "The goods, quantities, prices, the Incoterm and the payment term: the documents are collected through the banks on its terms", ar: "البضاعة وكمياتها وأسعارها وشرط التسليم وشرط الدفع: تُحصَّل المستندات عبر البنوك بشروطها" },
   open: { en: "The goods, quantities, prices, the Incoterm and the payment term: the sale's terms, on which the supplier ships and is paid later", ar: "البضاعة وكمياتها وأسعارها وشرط التسليم وشرط الدفع: شروط البيع التي يشحن عليها المورد ويُسدَّد له لاحقاً" },
 };
+const SWB_NOTE: Bi = { en: "Not a document of title and not negotiable: the goods are delivered to the consignee it names, the Kuwaiti licence holder, without an original. Shows the on-board note", ar: "ليس مستند ملكية ولا يُتداول: تُسلَّم البضاعة إلى المرسل إليه المسمّى فيه، صاحب الترخيص الكويتي، دون نسخة أصلية. ويبيّن تأشيرة الشحن" };
 /** A rule's note as it reads on a file: the note of the requirement its goods meet, where only one does (askedHere); the
  * proforma's, by how the file is paid for. */
-export function ruleNote(r: Pick<Rule, "law" | "note"> & Partial<Pick<Rule, "id">>, s?: Pick<Shipment, "lines" | "mode" | "origin"> & Partial<Pick<Shipment, "payment">>): Bi {
+export function ruleNote(r: Pick<Rule, "law" | "note"> & Partial<Pick<Rule, "id">>, s?: Pick<Shipment, "lines" | "mode" | "origin"> & Partial<Pick<Shipment, "payment" | "billKind">>): Bi {
   if (r.id === "P-PROFORMA" && s?.payment && PROFORMA_NOTE[s.payment]) return PROFORMA_NOTE[s.payment]!;
+  // a sea waybill has no originals and is never to order: the bill's note isn't its own (a line read "Shows the number
+  // of originals… to order and endorsed" on a sea waybill, 7 November)
+  if (r.id === "M-BL" && s?.billKind === "swb") return SWB_NOTE;
   if (!s || !r.law || r.law.length < 2) return r.note;
   const notes = [...new Map(askedHere(r, s).flatMap((q) => (q.ask ? [[q.ask.note.en, q.ask.note] as const] : []))).values()];
   return notes.length === 1 ? notes[0] : r.note;

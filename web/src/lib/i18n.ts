@@ -258,4 +258,5 @@ export const side = (x: string) => `\u2067${x}\u2069`;
 export const plainText = (s: string) => s.replace(/[\u200E\u200F\u2066-\u2069]/g, "");
 /** A sentence that ends on a name ending in a full stop ("Pvt. Ltd.", "K.S.C.") keeps one full stop, not two. */
 // (in Arabic the preposition لـ before the article joins it: "لـالأفق" is written "للأفق")
-export const tidy = (s: string) => s.replace(/(?<!\.)\.\.(?!\.)(?=[\s"'”)]|$)/g, ".").replace(/([.!?؟])(["'”»])\./g, "$1$2").replace(/لـال/g, "لل");
+// (a stop after an amount that ends in its own, "212.788 د.ك.", with a direction mark between them, is one stop too)
+export const tidy = (s: string) => s.replace(/(?<!\.)\.([\u200e\u200f\u2066-\u2069]*)\.(?!\.)(?=[\s"'”)]|$)/g, ".$1").replace(/([.!?؟])(["'”»])\./g, "$1$2").replace(/لـال/g, "لل");

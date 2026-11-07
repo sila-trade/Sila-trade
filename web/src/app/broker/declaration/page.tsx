@@ -30,7 +30,7 @@ import { canRecordRelease } from "@/lib/sila/policy";
 import { approveDeclaration, prepareDeclaration, recordFiled } from "@/lib/sila/store";
 import { MarkReleasedButton } from "@/components/sila/released-mark";
 import type { Doc, Shipment } from "@/lib/sila/types";
-import { arN, lowerFirst, plainText, unitIn } from "@/lib/i18n";
+import { arN, lowerFirst, plainText, tidy, unitIn } from "@/lib/i18n";
 import { useT } from "@/components/i18n-provider";
 import { uploadChosen, useFileById } from "@/lib/live/state";
 import { api } from "@/lib/live/api";
@@ -155,7 +155,7 @@ function Inner() {
       hint: tx("Key the values below into the customs system and attach the filing package or each document on its own. Recording the temporary declaration number here is optional.", "أدخلوا القيم أدناه في النظام الجمركي وأرفقوا ملف التقديم أو كل مستند على حدة. وتسجيل رقم البيان المؤقت هنا اختياري."),
       meta: d.tempNo && <><span className="ltr font-mono">{d.tempNo}</span>{d.filedAt && <> · {when(d.filedAt)}</>}</>,
       body: <>
-        <p className="text-muted">{tx("In the customs system, key the values below and attach the filing package.", "في النظام الجمركي، أدخلوا القيم أدناه وأرفقوا ملف التقديم.")}{duty ? ` ${tx("Sila's duty estimate", "تقدير صلة للرسوم")}: ${lowerFirst(duty)}.` : ""}</p>
+        <p className="text-muted">{tx("In the customs system, key the values below and attach the filing package.", "في النظام الجمركي، أدخلوا القيم أدناه وأرفقوا ملف التقديم.")}{duty ? tidy(` ${tx("Sila's duty estimate", "تقدير صلة للرسوم")}: ${lowerFirst(duty)}.`) : ""}</p>
         {/* the Ministry of Foreign Affairs' attestation is requested in the customs system itself, before the declaration is
             created (Customs Instruction 24/2024, in force from 2 June 2024 under 28/2024): the broker holds the documents */}
         <p className="text-muted">{hasCoo

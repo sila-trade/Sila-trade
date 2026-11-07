@@ -5,10 +5,10 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, Check, ChevronDown, FilePlus2, Plane, Ship, Truck } from "lucide-react";
 import { useT } from "../i18n-provider";
 import { OrgLine, useSay, useTx } from "./bits";
-import { autoSendWords, otherSuppliersWords, supplierPickWords, SUPPLIERS_SHOWN } from "@/lib/sila/goods-words";
+import { autoSendWords, orderGoesWords, otherSuppliersWords, supplierPickWords, SUPPLIERS_SHOWN } from "@/lib/sila/goods-words";
 import { GoodsPicker, useTariff } from "./tariff-codes";
 import { btn, Card, CardHeader, cx, field, label, PageHeader } from "../ui";
-import { type Bi, arDocs, lowerFirst, owns, upperFirst } from "@/lib/i18n";
+import { type Bi, lowerFirst, owns, upperFirst } from "@/lib/i18n";
 import { billChoices, billHint, billOn, countriesBy, COUNTRY, DOC, docOn, dueWords, GCC, MODE, originGroup, PAYMENTS, POSTS, RULES } from "@/lib/sila/catalog";
 import { creditsToDraw } from "@/lib/sila/policy";
 import { barredOrigin, buildChecklist, goodsOf, landIn, packingKept, partnersOf, ruleApplies, rulesAt, standInLines, supplierChoices } from "@/lib/sila/engine";
@@ -371,7 +371,8 @@ function Wizard() {
   // the broker's appointment for this shipment is signed: the signature first, then the file opens and goes to them
   const submit = () => (signs || byEmail ? setSign(true) : open());
 
-  const choice = (on: boolean) => cx("rounded-xl border px-4 py-3 text-start text-[13.5px] transition", on ? "border-sea-400 bg-white shadow-[0_8px_24px_-16px_rgb(6_18_42/0.35)] ring-2 ring-sea-400/20" : "border-line bg-surface-solid/60 hover:border-line-strong");
+  // (min-w-0: a long company name is cut short inside its choice, never widens a phone's page, 7 November)
+  const choice = (on: boolean) => cx("min-w-0 rounded-xl border px-4 py-3 text-start text-[13.5px] transition", on ? "border-sea-400 bg-white shadow-[0_8px_24px_-16px_rgb(6_18_42/0.35)] ring-2 ring-sea-400/20" : "border-line bg-surface-solid/60 hover:border-line-strong");
   const termButton = (t: { k: string; hint: Bi }) => (
     <button key={t.k} onClick={() => set({ incoterm: t.k })} className={choice(incoterm === t.k)}>
       <span className="ltr block font-medium text-fg">{t.k}</span><span className="mt-0.5 block text-[12px] text-muted">{L(t.hint)}</span>
@@ -796,10 +797,7 @@ function Wizard() {
                 <h3 className="text-[14px] font-semibold">{tx("What happens when you open it", "ما الذي يحدث عند فتح الملف")}</h3>
                 <ul className="mt-2 space-y-1.5 text-[13.5px] text-fg">
                   {/* the order first; under a credit the supplier's proforma follows, and what it ships and presents follows the credit */}
-                  {f.payment === "lc" && drawing ? <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{tx(`Your supplier${supplierName ? `, ${supplierName},` : ""} is sent the order now. Once it accepts, it is asked for the ${fromSupplier} document${fromSupplier === 1 ? "" : "s"} it ships and presents under letter of credit ${drawing.ref}.`, `يُرسل الطلب إلى مورّدكم${supplierName ? ` ${supplierName}` : ""} الآن، وبعد قبوله تُطلب منه المستندات التي يشحن بها ويقدّمها بموجب الاعتماد ${drawing.ref} (${arDocs(fromSupplier)}).`)}</li>
-                  : f.payment === "lc" ? <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{tx(`Your supplier${supplierName ? `, ${supplierName},` : ""} is sent the order now. Once it accepts, it is asked for its proforma invoice, and for its ${fromSupplier - 1} other documents once the letter of credit is in.`, `يُرسل الطلب إلى مورّدكم${supplierName ? ` ${supplierName}` : ""} الآن، وبعد قبوله تُطلب منه فاتورته المبدئية، ومستنداته الأخرى (${arDocs(fromSupplier - 1)}) بعد ورود الاعتماد المستندي.`)}</li>
-                  : f.payment === "advance" ? <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{tx(`Your supplier${supplierName ? `, ${supplierName},` : ""} is sent the order now. Once it accepts, it is asked for its proforma invoice, and for its shipping documents once your payment reaches it.`, `يُرسل الطلب إلى مورّدكم${supplierName ? ` ${supplierName}` : ""} الآن، وبعد قبوله تُطلب منه فاتورته المبدئية، ومستندات الشحن بعد وصول دفعتكم إليه.`)}</li>
-                  : <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{tx(`Your supplier${supplierName ? `, ${supplierName}${supplierEmail ? ` (${supplierEmail})` : ""},` : ""} is sent the order now. Once it accepts, it is asked for its proforma invoice, and for its ${fromSupplier - 1} other document${fromSupplier - 1 === 1 ? "" : "s"}${f.payment === "cad" ? " and its collection instruction" : ""} once that is in.`, `يُرسل الطلب إلى مورّدكم${supplierName ? ` ${supplierName}${supplierEmail ? ` (${supplierEmail})` : ""}` : ""} الآن، وبعد قبوله تُطلب منه فاتورته المبدئية، ومستنداته الأخرى (${arDocs(fromSupplier - 1)})${f.payment === "cad" ? " وتعليمات التحصيل" : ""} بعد ورودها.`)}</li>}
+                  <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{L(orderGoesWords({ name: supplierName, email: supplierEmail, payment: f.payment, credit: drawing?.ref, docs: fromSupplier }))}</li>
                   {/* each further supplier: its own invoice, asked as the file opens, on its own link (D248) */}
                   {others.map((_, k) => <li key={`other-${k}`} className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{say(ow.asked(otherName(k)))}</li>)}
                   {/* the importer's forwarder books once the deal stands: after the proforma, the credit, or the payment in advance */}

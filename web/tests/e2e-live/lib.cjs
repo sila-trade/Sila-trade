@@ -557,6 +557,46 @@ async function addBrokerImpl(p, base, org) {
  * it instead (a transform, a filter or a frosted backdrop: a panel opened inside a card), text cut by a box too narrow
  * for it, and a control or heading past the screen's edge.
  */
+/**
+ * How far a page scrolls sideways once every text it cuts short holds a long company name (Kuwait's run long: "… General
+ * Trading and Contracting Co. W.L.L."). The suites' names are short, which hid that a long one widened eight pages on a
+ * phone (a first-time run in Arabic, 7 November). The page's text is changed: the next step loads a page.
+ */
+async function longNameWidth(p) {
+  await p.evaluate(() => {
+    for (const e of document.querySelectorAll("body *")) if (getComputedStyle(e).textOverflow === "ellipsis" && e.getClientRects().length) e.textContent = `${e.textContent ?? ""} Very Long Company Name General Trading and Contracting Co. W.L.L.`;
+  });
+  await p.waitForTimeout(100);
+  // (how far, and the outermost thing past the screen's edge, to say where)
+  return p.evaluate(() => {
+    const W = document.documentElement.clientWidth, px = document.documentElement.scrollWidth - W;
+    if (px <= 1) return { px, where: "" };
+    // (the side menu, closed, waits past the edge on a phone: not what widens the page)
+    const past = [...document.querySelectorAll("body *")].filter((e) => { const r = e.getBoundingClientRect(); return r.width && (r.right > W + 1 || r.left < -1) && getComputedStyle(e).position !== "fixed" && !e.closest("aside"); });
+    const top = past.find((e) => !past.includes(e.parentElement));
+    return { px, where: top ? `${top.tagName.toLowerCase()}.${String(top.className).split(" ").slice(0, 4).join(".")} "${(top.innerText || "").replace(/\s+/g, " ").slice(0, 40)}"` : "" };
+  });
+}
+
+/**
+ * In Arabic, a Latin company name whose full stop the line moved to its far side (".Brightway Housewares Co., Ltd" on a
+ * broker's request, 7 November): a name ending in a stop, followed in the same text by a middle dot or an Arabic comma, and not
+ * set apart as one unit (i18n.ts isolateNames ends it with an isolate, so the stop stays at its end).
+ */
+async function strandedStops(p) {
+  return p.evaluate(() => {
+    const out = [], w = document.createTreeWalker(document.querySelector("main") ?? document.body, NodeFilter.SHOW_TEXT);
+    for (let n = w.nextNode(); n; n = w.nextNode()) {
+      const el = n.parentElement;
+      if (!el || getComputedStyle(el).direction !== "rtl" || !el.getClientRects().length) continue;
+      // (before a middle dot or an Arabic comma, where no sentence ends: a sentence's own stop after a name is placed right)
+      const m = /([A-Za-z][\w&'(),\- ]{0,40}[A-Za-z]\.)\s*(?=[·،])/.exec(n.textContent || "");
+      if (m) out.push(`a Latin name's full stop is moved to its far side: "${m[1].slice(-40)}"`);
+    }
+    return [...new Set(out)];
+  });
+}
+
 async function layoutProblemsImpl(p) {
   return p.evaluate(() => {
     const out = [];
@@ -601,4 +641,4 @@ async function layoutProblemsImpl(p) {
   });
 }
 
-module.exports = { start, layoutProblems: layoutProblemsImpl, B, OUT, onPages: onPagesImpl, addBroker: addBrokerImpl, keycloak: keycloakImpl, signHere: signHereImpl, signIn: signInImpl, enrol: enrolImpl, totpOf, pickGoods: pickGoodsImpl, pickPlace: pickPlaceImpl, pickPort: pickPortImpl, blPort: blPortImpl, setDates: setDatesImpl, acceptOrder: acceptOrderImpl, certifyOrigin: certifyOriginImpl, dotted, useMailedCode };
+module.exports = { start, layoutProblems: layoutProblemsImpl, longNameWidth, strandedStops, B, OUT, onPages: onPagesImpl, addBroker: addBrokerImpl, keycloak: keycloakImpl, signHere: signHereImpl, signIn: signInImpl, enrol: enrolImpl, totpOf, pickGoods: pickGoodsImpl, pickPlace: pickPlaceImpl, pickPort: pickPortImpl, blPort: blPortImpl, setDates: setDatesImpl, acceptOrder: acceptOrderImpl, certifyOrigin: certifyOriginImpl, dotted, useMailedCode };

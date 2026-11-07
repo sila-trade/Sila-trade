@@ -281,3 +281,16 @@ describe("a measure from an agency's circular names codes of Kuwait's tariff", (
     await expect(run(seat("agency", "pafn", "p-dana"), "addMeasure", [{ ref: "X", hs: "040630" }])).rejects.toBeTruthy();
   });
 });
+
+describe("a line that names its own goods under a heading listing different ones", () => {
+  it("reads as its own goods, never the heading's first item", async () => {
+    // (an electric kettle's line, 8516.79.90.99.99, read "Electric instantaneous or storage water heaters…" to its
+    // supplier, 7 November)
+    const { lineOf, lineName, goodsName } = await import("@core/tariff");
+    const k = lineOf("851679909999")!;
+    expect(lineName(k).en).toBe("Other electric heating appliances");
+    expect(goodsName([k])).toEqual({ en: "Electric heating appliances", ar: "أجهزة حرارية كهربائية" });
+    // (a heading that is one kind keeps its name before the line's: the cuts say whose meat they are)
+    expect(lineName(lineOf("020120000000")!).en).toMatch(/^Meat of bovine animals/);
+  });
+});

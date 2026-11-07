@@ -146,8 +146,11 @@ export function sheetWords(st: State, s: Shipment, it: ChecklistItem, a: Actor, 
         : later ? b(`${ownerName.en} submits it ${after?.en ?? (from ? `from ${day(from).en}` : by.en.trim() || "once the dates are known")}. There is nothing for you to do until then.`, `يقدّم ${ownerName.ar} المستند ${after?.ar ?? (from ? `من ${day(from).ar}` : by.ar.trim() || "عند تحديد المواعيد")}. لا شيء مطلوب منكم حتى ذلك الحين.`)
           : isOverdue(it, now) ? b(`It was due from ${ownerName.en} on ${day(it.dueAt).en}. Send a reminder.`, `كان موعده من ${ownerName.ar} في ${day(it.dueAt).ar}. أرسلوا تذكيراً.`)
             : b(`Waiting for ${ownerName.en}${it.dueAt ? `, due by ${day(it.dueAt).en}` : ""}. There is nothing for you to do until then.`, `بانتظار ${ownerName.ar}${it.dueAt ? `، وموعده ${day(it.dueAt).ar}` : ""}. لا شيء مطلوب منكم حتى ذلك الحين.`);
+  // the appointment's line to the importer: signed once it is, waiting on the broker's acceptance as much as after it
+  // (a first-time run read "Yours to sign" over "Signed 7 Nov 2026. Waiting for … to accept it", 7 November)
+  const appointLine = appoint ? (open && appoint !== "asked" ? b("Yours to sign", "عليكم توقيعه") : b("Signed by you", "وقّعتموه")) : undefined;
   return {
-    appoint, later, steps, now: nowText,
+    appoint, appointLine, later, steps, now: nowText,
     remind: b(`Remind ${ownerName.en}`, `ذكّروا ${ownerName.ar}`),
     askAgent: b(`Ask ${agentName.en} for it`, `اطلبوه من ${agentName.ar}`),
   };

@@ -58,3 +58,22 @@ describe("a workflow e-mail's greeting", () => {
     expect(m.text).toContain("Hello there,");
   });
 });
+
+describe("the signing code e-mail", () => {
+  it("speaks to whoever signs on a link, not only a bank", () => {
+    // (a supplier read "If no one at your bank is signing", 7 November)
+    const m = TEMPLATES.signCode({ code: "123456", org: { en: "Ningbo Brightway Housewares Co., Ltd.", ar: "Ningbo Brightway Housewares Co., Ltd." } }, "en");
+    expect(JSON.stringify(m)).not.toMatch(/your bank|بنككم/);
+    expect(JSON.stringify(m)).toMatch(/at your company/);
+  });
+});
+
+describe("an e-mail with a link", () => {
+  it("says what Sila is and that no account is needed, to a party that may never have heard of it", async () => {
+    // (a supplier abroad's first e-mail was a link from an unknown platform, 7 November)
+    const { workflowMail } = await import("../src/mail/templates");
+    const m = workflowMail({ kind: "order", subject: { en: "Salmiya Home Supplies sends you an order", ar: "ترسل إليكم سالمية طلباً" }, url: "https://sila-trading.com/request/?t=x", to: { en: "Shenzhen Brightcool Appliances Co., Ltd.", ar: "Shenzhen Brightcool Appliances Co., Ltd." }, link: true }, "en");
+    expect(m.text).toMatch(/Sila is the platform this shipment's documents are handled on, and you need no account/);
+    expect(m.text).toMatch(/صلة هي المنصة التي تُدار فيها مستندات هذه الشحنة/);
+  });
+});

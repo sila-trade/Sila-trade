@@ -5,7 +5,7 @@ import { laterWords } from "@/lib/sila/item-words";
 import Link from "next/link";
 import { useCallback, useSyncExternalStore } from "react";
 import { CircleAlert, FileText, Plane, Ship, Truck, type LucideIcon } from "lucide-react";
-import { type Bi, type Lang,  tidy, lowerFirst } from "@/lib/i18n";
+import { type Bi, type Lang, isolateNames, tidy, lowerFirst } from "@/lib/i18n";
 import { COUNTRY, ITEM_STATE, OVERDUE, POSTS, STAGE, agentRole, stageName } from "@/lib/sila/catalog";
 import { gateOf, hasArrived, isDeclared,  isOpen, isOverdue, isReleased, kybNeed, leavesFrom, progress, stage } from "@/lib/sila/engine";
 import type { ChecklistItem, Mode, Org, Shipment, State } from "@/lib/sila/types";
@@ -82,7 +82,9 @@ export function useTx() {
   // initials are spelled out the first time a text uses them (spell.ts). The same function while the language stays,
   // so a screen's effect that uses it runs once, not on every render (the account page asked the server for its lists
   // dozens of times a second: the gap audit of 7 November)
-  return useCallback((en: string, ar: string) => tidy(lang === "ar" ? ar : spellOut(en)), [lang]);
+  // (in Arabic a Latin company name keeps its full stop at its end, as L() keeps it: i18n.ts isolateNames; a broker's
+  // request line read ".Brightway Housewares Co., Ltd" on a phone, 7 November)
+  return useCallback((en: string, ar: string) => (lang === "ar" ? isolateNames(tidy(ar)) : tidy(spellOut(en))), [lang]);
 }
 /** A sentence the rules core says about a file (its words functions), laid out as useTx lays out its own. */
 export function useSay() {
@@ -200,10 +202,10 @@ export function RouteLine({ s, compact }: { s: Shipment; compact?: boolean }) {
   return (
     <div className={cx("flex flex-wrap items-center gap-x-1.5 gap-y-1 text-muted", compact ? "text-[12.5px]" : "text-[13.5px]")}>
       <Icon className="size-4 shrink-0 text-faint" strokeWidth={1.75} />
-      <span className="truncate">{L(leavesFrom(s))}</span>
+      <span className="min-w-0 max-w-full truncate">{L(leavesFrom(s))}</span>
       <span className="inline-block text-faint rtl:-scale-x-100">→</span>
       {/* the arrival runs on after a comma, so a line that wraps never starts with a separator (the icon says the mode) */}
-      <span className="truncate">{L(POSTS[s.post].name)}{!compact && s.eta ? (lang === "ar" ? "،" : ",") : ""}</span>
+      <span className="min-w-0 max-w-full truncate">{L(POSTS[s.post].name)}{!compact && s.eta ? (lang === "ar" ? "،" : ",") : ""}</span>
       {!compact && s.eta && <span className="text-faint">{lang === "ar" ? "الوصول" : hasArrived(s) ? "arrived" : "arrives"} {fmtDate(s.eta, lang)} ({rel(s.eta, lang)})</span>}
     </div>
   );
@@ -318,7 +320,8 @@ export function OrgLine({ org, className, flag = true }: { org?: Org; className?
   const { L } = useT();
   if (!org) return <span className={className}>—</span>;
   return (
-    <span className={cx("inline-flex min-w-0 items-center gap-1.5", className)}>
+    // (max-w-full: a long name is cut short to the space it has, never widens a phone's page, 7 November)
+    <span className={cx("inline-flex min-w-0 max-w-full items-center gap-1.5", className)}>
       {flag && <Flag cc={org.country} />}
       {/* (its own direction: an English name cut short loses its end, not its start, on an Arabic page) */}
       <span dir="auto" className="truncate">{L(org.short)}</span>
