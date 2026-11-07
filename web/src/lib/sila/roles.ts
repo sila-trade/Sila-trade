@@ -65,3 +65,14 @@ export function titleOf(ws: Ws, p: Person): Bi {
   const pick = (xs: string[], lang: "en" | "ar") => xs.filter((x, i) => (xs.length === en.length ? keep[i] : true) && !(kept > 1 && x === (lang === "en" ? "Member" : "عضو")));
   return { en: pick(en, "en").join(" · "), ar: pick(ar, "ar").join(" · ") };
 }
+
+/**
+ * The page of the companies a trading company works with (/trade/partners), as its menu and its heading name it: an
+ * importer's partners and its broker; a supplier's buyers; a line's, an agent's or a forwarder's customers (a shipping
+ * line read "Buyers and partners" in its menu and "Partners and broker" on the page, 7 November).
+ */
+export function partnersName(org: { kind: string; profile?: string }): Bi {
+  if (org.profile === "importer") return b("Partners and broker", "الشركاء والمخلّص");
+  if (org.kind === "carrier") return b("Customers and partners", "العملاء والشركاء");
+  return b("Buyers and partners", "المشترون والشركاء");
+}

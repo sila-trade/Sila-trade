@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ArrowRight, Handshake, Send, ShieldCheck } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
 import { OrgLine, useTx } from "@/components/sila/bits";
+import { partnersName } from "@/lib/sila/roles";
 import { EmailLine } from "@/components/sila/change-email";
 import { SupplierLine } from "@/components/sila/kyb";
 import { InvitationLink, InvitationShare } from "@/components/sila/share-link";
@@ -48,7 +49,7 @@ export default function Partners() {
 
   return (
     <>
-      <PageHeader title={tx("Partners and broker", "الشركاء والمخلّص")}
+      <PageHeader title={L(partnersName(me.org))}
         sub={importer ? tx("Appointing a broker sends your company papers to them. You sign their appointment for each shipment on that shipment.", "يرسل تفويضُ المخلّص أوراق شركتكم إليه، وتوقّعون تفويضه لكل شحنة في ملفها.")
           : tx("The Kuwaiti companies you send documents to.", "الشركات الكويتية التي ترسلون إليها المستندات.")} />
       {importer && draft && (

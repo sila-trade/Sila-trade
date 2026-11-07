@@ -23,7 +23,7 @@ import { isHome } from "@/lib/sila/home";
 import { DAY } from "@/lib/sila/engine";
 import { agenciesAct, agenciesOn, helpOn, inSandbox } from "@/lib/sila/env";
 import { type Me } from "@/lib/sila/me";
-import { teamOf, titleOf } from "@/lib/sila/roles";
+import { partnersName, teamOf, titleOf } from "@/lib/sila/roles";
 import { joined, markRead, noticesFor, unreadFor } from "@/lib/sila/store";
 import type { Ws } from "@/lib/sila/types";
 import { useT } from "./i18n-provider";
@@ -44,7 +44,7 @@ import { cx, useFocusTrap } from "./ui";
 import { PERIODS } from "@/lib/sila/periods";
 
 /** `also`: other paths this item stands for (a client's profile belongs to the desk) */
-type Item = { href: string; label: Bi; icon: LucideIcon; count?: (me: Me, w: Words) => number; exact?: boolean; also?: string[]; show?: (me: Me) => boolean };
+type Item = { href: string; label: Bi | ((me: Me) => Bi); icon: LucideIcon; count?: (me: Me, w: Words) => number; exact?: boolean; also?: string[]; show?: (me: Me) => boolean };
 type Group = { title?: Bi; items: Item[] };
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
@@ -68,8 +68,7 @@ const NAV: Record<Ws, Group[]> = {
       { href: "/trade/library", label: b("Library", "المكتبة"), icon: BookOpen, show: (me) => importer(me) && isHome(me.org.country) },
     ] },
     { title: b("Organisation", "المؤسسة"), items: [
-      { href: "/trade/partners", label: b("Partners and broker", "الشركاء والمخلّص"), icon: Users, show: importer },
-      { href: "/trade/partners", label: b("Buyers and partners", "المشترون والشركاء"), icon: Users, show: (me) => !importer(me) && me.org.kind !== "bank" },
+      { href: "/trade/partners", label: (me) => partnersName(me.org), icon: Users, show: (me) => me.org.kind !== "bank" },
       { href: "/trade/settings", label: b("Company and team", "الشركة والفريق"), icon: Building2 },
     ] },
   ],
@@ -392,7 +391,7 @@ export function Shell({ me, children }: { me: Me; children: React.ReactNode }) {
                           className={cx("flex items-center gap-2.5 rounded-lg px-3 py-2 text-[13.5px] transition",
                             active ? "bg-accent-soft font-semibold text-navy-800" : "font-medium text-muted hover:bg-surface-2 hover:text-fg")}>
                           <it.icon className={cx("size-[18px] shrink-0", active ? "text-sea-600" : "text-faint")} strokeWidth={1.75} />
-                          <span className="flex-1 truncate">{L(it.label)}</span>
+                          <span className="flex-1 truncate">{L(typeof it.label === "function" ? it.label(me) : it.label)}</span>
                           {n > 0 && <span className="min-w-5 rounded-full bg-sea-500/15 px-1.5 text-center text-[12px] font-semibold tabular-nums text-sea-600">{n}</span>}
                         </Link>
                       </li>
