@@ -22,7 +22,7 @@ export function AfterFiling({ s, me }: { s: Shipment; me: Me }) {
   const who = (p: string, org: string) => `${L(me.st.people[p]?.name ?? me.st.orgs[org]?.short ?? { en: "", ar: "" })}`;
   const rows: [string, string][] = [];
   if (d.examination) rows.push([tx("Physical examination", "المعاينة"), `${d.examination.result === "matches" ? tx("Matches the declaration", "مطابقة للبيان") : d.examination.note ?? ""} · ${fmtDate(d.examination.on, lang)} · ${who(d.examination.by, d.examination.org)}`]);
-  if (d.release) rows.push([tx("Released", "الإفراج"), `${d.release.ref} · ${fmtDate(d.release.on, lang)} · ${who(d.release.by, d.release.org)}`]);
+  if (d.release) rows.push([tx("Released", "الإفراج"), `${d.release.ref ? `${d.release.ref} · ` : ""}${fmtDate(d.release.on, lang)} · ${who(d.release.by, d.release.org)}`]);
   if (d.disposal) rows.push([d.disposal.how === "reexport" ? tx("Re-export declared", "بيان إعادة التصدير") : tx("Destruction under customs' supervision", "الإتلاف تحت إشراف الجمارك"), `${d.disposal.ref} · ${fmtDate(d.disposal.on, lang)} · ${who(d.disposal.by, d.disposal.org)}`]);
   const can = canRecordAfterFiling(me.st, me.actor, s);
   if (d.state !== "filed" || (!rows.length && !can)) return null;

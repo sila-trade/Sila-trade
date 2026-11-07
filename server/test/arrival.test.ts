@@ -54,6 +54,10 @@ describe("marking the goods released", () => {
     COMMANDS.recordRelease(st, owner, OPEN, { on: today, ref: " rel-2026-5531 " });
     expect(file(OPEN).declaration.release).toMatchObject({ on: today, ref: "REL-2026-5531", org: "dhow", by: "p-saud" });
     expect(file(OPEN).events.at(-1)?.action.en).toBe("Released by customs, reference REL-2026-5531");
+    // its finished line names the reference, for the importer and its broker alike
+    expect(step(OPEN, "dhow")).toMatchObject({ tone: "done", title: "Released by customs" });
+    expect(String(step(OPEN, "dhow").body)).toMatch(/^You marked it released on .+, customs reference REL-2026-5531\.$/);
+    expect(String(step(OPEN, "mirqab").body)).toMatch(/ marked it released on .+, customs reference REL-2026-5531\.$/);
   });
 
   it("without a reference it reads as before: nothing waits on the customs system's number", () => {
@@ -61,6 +65,7 @@ describe("marking the goods released", () => {
     COMMANDS.recordRelease(st, owner, OPEN);
     expect(file(OPEN).declaration.release?.ref).toBeUndefined();
     expect(file(OPEN).events.at(-1)?.action.en).toBe("Released by customs");
+    expect(String(step(OPEN, "dhow").body)).toMatch(/^You marked it released on [^,]+\.$/);
   });
 });
 

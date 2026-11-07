@@ -1464,8 +1464,10 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
       const holds = end.filter((x) => x.state === "held");
       if (ours && holds.length && !cur) return { tone: "wait", title: d.release ? tx("Held after release", "محتجزة بعد الإفراج") : tx("Held", "محتجزة"), body: holds.map((x) => `${L(x.name)}: ${x.hint ? L(x.hint) : ""}`).join(" "), primary: steps };
       // released: the file's story ends here
+      const relRef = d.release?.ref ? { en: `, customs reference ${d.release.ref}`, ar: `، مرجع الجمارك ${d.release.ref}` } : { en: "", ar: "" };
       if (ours && d.release) return { tone: "done", title: tx("Released by customs", "أفرجت الجمارك عن البضاعة"),
-        body: d.release.org === me.org.id ? tx(`You marked it released on ${day(d.release.on, "en")}.`, `سجّلتم الإفراج في ${day(d.release.on, "ar")}.`) : tx(`${L(st.orgs[d.release.org]?.short ?? { en: "", ar: "" })} marked it released on ${day(d.release.on, "en")}.`, `سجّل ${whoAr(d.release.org)} الإفراج في ${day(d.release.on, "ar")}.`),
+        // (finished work in one line: who, when, and customs' own reference where the importer gave it)
+        body: d.release.org === me.org.id ? tx(`You marked it released on ${day(d.release.on, "en")}${relRef.en}.`, `سجّلتم الإفراج في ${day(d.release.on, "ar")}${relRef.ar}.`) : tx(`${L(st.orgs[d.release.org]?.short ?? { en: "", ar: "" })} marked it released on ${day(d.release.on, "en")}${relRef.en}.`, `سجّل ${whoAr(d.release.org)} الإفراج في ${day(d.release.on, "ar")}${relRef.ar}.`),
         ...(isBroker ? { primary: { kind: "link" as const, href: sheet, label: tx("Open the declaration sheet", "افتحوا ورقة البيان") } } : {}) };
       if (toArrive) return { tone: "wait", title: tx("Waiting for the goods to arrive", "بانتظار وصول البضاعة"),
         body: `${tx(`${broker} filed it in the customs system${at}${no ? `, temporary declaration ${no}` : ""}.`, `قدّمه ${broker} في النظام الجمركي${at}${no ? `، البيان المؤقت ${no}` : ""}.`)} ${arrival}` };
