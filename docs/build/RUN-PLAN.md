@@ -68,6 +68,38 @@ Status: `planned`, `running`, `done` (with the file's reference on Test), `block
 | R21 | Early ends and corrections | cancelled at opening, after sharing, after drafting, after arrival, with an eBL; untouched file deleted; arrival moved; goods, payment, terms, bill and broker corrected; the CMR: weights or packages differing from the invoice, sent back and corrected; a change of truck on the way (new plate, new version); corrected after the declaration is filed | done (6 Nov). SF-26-01149 (steel desks, Riyadh to Nuwaiseeb by truck, DAP, open account): the supplier's CMR gave 40 packages and 4,980 kg against the invoice's 42 and 4,860; Sila sent both back to it at once, and its corrected CMR cleared both. The truck changed on the way: the supplier sent the CMR's new version with the new plate, which the importer sent on (D268, D269) and the broker's sheet carried. Approved, signed and filed (NUW-TD-26-441207); once filed the supplier's link closes, and a correction comes only through customs' request (R19). Approval before filing closes the file (D270). SF-26-01150 cancelled after the supplier accepted the order: the reason reached the broker and the supplier, whose link reads cancelled. The close dialog on a file only its broker accepted deletes it, as the owner's rule of 1 November has it (R20's file kept). After arrival: SF-26-01156 closed once the goods had arrived, cancelled with the reason, its links closed (D303); SF-26-01155 refused closing while Kuwait International Bank holds its documents, the button greyed with the reason. Arrival moved: the line moved SF-26-01155 from 24 to 27 Nov, and the importer, the supplier and the bank read 27 Nov. The corrections of goods, payment, terms, bill and broker are in choices.cjs in the release run |
 | R22 | eBL, more (the owner, 6 Nov), five files after the release, each with Hawally Test Imports in its seat, a run supplier new to Sila on its link, Arabian Sea Container Line issuing the eBL and acting as agent | a: a credit issued by Gulf Bank (its seat), the seller presenting straight to Gulf Bank, its own bank left off (the owner, 6 Nov: the seller's bank is abroad and not on Sila; UCP 600, Art. 6(d)(ii)) (seller, Gulf Bank, Hawally); b: switched to paper midway at the holder's request, then run on paper (couriers, Gulf Bank's release, the delivery order against an original); c: a D/A collection with an eBL, endorsed to Hawally on acceptance, the draft dishonoured at maturity and protested; d: the next holder not yet verified, the eBL waits, nobody else can move it, the Test admin verifies it and it passes; e: the line refusing a surrender with its reason, the holder putting it right and surrendering again | a done, SF-26-01151 (split air conditioners, Nansha to Shuwaikh, CIF, USD 84,000 under GB-ILC-26-115101, eUCP): the supplier presented straight to Gulf Bank with the eBL to its order; honoured (GB-ILC-26-115101-H1); its request for payment read by Autofill; Hawally settled; the eBL endorsed to Hawally (GB-ILC-26-115101-REL); arrival, the surrender accepted, delivery order ASCL-DO-26-5151, the declaration filed (TD-26-5511809), released (D299–D302). b done, SF-26-01153. c on SF-26-01154 as far as Test allows: accepted, maturity 5 Jan 2027, the dishonour waits on the date. e done, SF-26-01152 (D282–D287). d done, SF-26-01155 (desks, D/P through Kuwait International Bank, not on Sila; to the shipper's order): the supplier registered, verified by the Test admin; the eBL issued to it (port of loading "Nansha Port" on a new file); its endorsement to the bank greyed with the reason, its step "Waiting for Kuwait International Bank's account on Sila", nobody else offered a move; the bank on its link agreed (KIB-IC-26-0731), its step "Open your account on Sila to receive the eBL"; Sila's team opened the account; the eBL passed; the bank's step "Present the documents" |
 
+## Wave 5: is it simple (the owner, 7 Nov: "the number 1 thing I am most concerned about is workflow, how intuitive and simple it is yet aligned with real practice")
+
+Waves 1 to 4 asked whether each configuration is right: the order, the party, the rule, the words. This wave asks whether
+it is simple for the person in each seat, and whether every step it asks is one the trade asks too.
+
+**A. Measured, by machine (from every configuration's walk and from the live runs' outbox):**
+every act each party is asked for, per configuration, each marked as one the trade does anyway (send the invoice, issue
+the bill, pay) or one only Sila needs (a confirmation, a mark, an acknowledgement); every e-mail each party actually
+receives per file (the outbox, not the bell). Every act only Sila needs, and every e-mail that asks nothing, goes to
+the owner as keep or drop with a recommendation. Then a ratchet in the walks: acts per party and e-mails per party per
+configuration may only go down. First reading (7 Nov, the 42 main configurations): the importer acts 2 to 7 times a
+file, the supplier 4 to 11, the broker 4; the importer has 10 to 25 notices a file; the broker has two for one new file
+("asks you to clear" and "New file from").
+
+**B. First-time runs on Test, by hand:** each party as someone who has never seen Sila, working from the e-mail and the
+screen alone. At every step: where does it stand, what do I do now, what happens next, answered from the screen in
+seconds or not; clicks and time counted; every hesitation is a finding.
+
+| Run | Who and what | Status |
+|---|---|---|
+| W1 | The everyday import, all parties: open account, sea, paper bill, a broker, Shuwaikh. English, laptop | planned |
+| W2 | The same file in Arabic on a phone, the importer and the broker throughout | planned |
+| W3 | A supplier abroad on its first file: from the e-mail link, on a phone; its documents read by Autofill | planned |
+| W4 | A bank officer on a link for the first time: the credit request, issue, presentation, release | planned |
+| W5 | The mistakes people make: the wrong file uploaded, a document sent to the wrong file, a supplier's address mistyped, a typo in an amount found after sending, a document sent twice, a party that doesn't answer | planned |
+| W6 | A busy desk: a broker with 30 files and an importer with 15; finding what needs them today (lists, search, the bell, the daily e-mail) | planned |
+| W7 | A customs officer on a day with several files arriving: the pre-arrival desk, cold | planned |
+
+**C. Practice, per party:** each party's steps across all configurations set beside how that party works today in
+Kuwait (e-mail, WhatsApp, the broker in MicroClear), to find any step practice doesn't have, or has at another moment
+or by another party.
+
 ## Question for the owner from the S pass (5 Nov)
 
 The shipping agent's page on a file delivered against the bank's shipping guarantee keeps leading with "return Gulf
