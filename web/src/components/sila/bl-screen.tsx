@@ -200,7 +200,7 @@ function Editor({ s, st, org, person }: { s: Shipment; st: State; org: string; p
                     </label>
                   );
                 })}
-                {asksAgent && <div className="pt-2"><AgentPicker id="bl-agent" mode="sea" value={agent} onChange={setAgent} st={st} title={tx("Your agent at the port of discharge (issues the delivery order)", "وكيلكم في ميناء التفريغ (يصدر إذن التسليم)")} /></div>}
+                {asksAgent && <div className="pt-2"><AgentPicker id="bl-agent" mode="sea" s={s} value={agent} onChange={setAgent} st={st} title={tx("Your agent at the port of discharge (issues the delivery order)", "وكيلكم في ميناء التفريغ (يصدر إذن التسليم)")} /></div>}
                 {kind === "ebl" && <RulebookNote org={st.orgs[org]} className="pt-1 text-[12.5px] text-muted" />}
                 {/* the day the goods actually went on board: the draft's day was planned (UCP 600 Art. 20(a)(ii)) */}
                 {!amending && <div className="pt-2"><label className={label} htmlFor="bl-onboard-at">{tx("Shipped on board", "تاريخ الشحن على متن السفينة")}</label>

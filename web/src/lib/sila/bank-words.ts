@@ -455,6 +455,22 @@ export function recordActWords(st: Pick<State, "orgs" | "docs">, s: Shipment, se
   };
 }
 
+/**
+ * The issuing bank's decision on a presentation (bank-acts.tsx RecordAct): in the trade's words, the bank examining and
+ * deciding, nothing chosen for it (UCP 600 Arts. 14-16). `undefined` where the acts aren't that decision.
+ */
+export function decisionWords(st: Pick<State, "orgs">, s: Shipment, acts: BankActKind[]) {
+  if (!acts.includes("complying") || !acts.includes("discrepant")) return undefined;
+  const imp = short(st, s.importer);
+  const options: Partial<Record<BankActKind, { name: Bi; sub: Bi }>> = {
+    complying: { name: b("They comply: honour", "مطابقة: الوفاء"),
+      sub: b(`You pay or accept as the credit provides, and ${imp.en} reimburses you.`, `تسدّدون أو تقبلون وفق الاعتماد، ويعوّضكم المستورد ${imp.ar}.`) },
+    discrepant: { name: b("They don't comply: refuse", "غير مطابقة: الرفض"),
+      sub: b("List every discrepancy in this one notice, and say what you do with the documents.", "اذكروا كل أوجه عدم المطابقة في هذا الإشعار الواحد، وما تفعلونه بالمستندات.") },
+  };
+  return { title: b("Your decision on the documents", "قراركم بشأن المستندات"), options };
+}
+
 /** The beneficiary answers an amendment to its credit (bank-acts.tsx AmendmentAnswer, UCP 600 Art. 10). */
 export function amendmentWords(st: Pick<State, "orgs">, d: Doc) {
   const bank = short(st, d.submittedBy), no = d.amendment?.no ?? "";

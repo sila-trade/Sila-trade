@@ -2,30 +2,6 @@
  "note": "Every notice and e-mail Sila sends about a file: its title with the file's particulars taken out ({file}, {goods}, {name}, {ref}, {date}, {n}), in English and Arabic, who it may go to by their part on the file, and the e-mails it may go as. Recorded from every walk (scripts/messages/merge.mjs) and reviewed; server/test/catalogue.ts checks every walk against it.",
  "rows": [
   {
-   "en": "{name} declined to clear shipment {file}",
-   "ar": "اعتذر {name} عن تخليص الشحنة {file}",
-   "to": [
-    "clearance",
-    "forwarder",
-    "line",
-    "supplier"
-   ],
-   "mail": [
-    "update"
-   ]
-  },
-  {
-   "en": "{name} is active on {name} again · {file}",
-   "ar": "أُعيد تفعيل حساب {name} في {name} · {file}",
-   "to": [
-    "broker",
-    "importer"
-   ],
-   "mail": [
-    "update"
-   ]
-  },
-  {
    "en": "{n} overdue on {file}",
    "ar": "{n} متأخر في {file}",
    "to": [
@@ -401,7 +377,8 @@
    "en": "{name} asks you to issue the bill of lading in {name}, and to issue the delivery order once the goods arrive",
    "ar": "يطلب {name} إصدار بوليصة الشحن في {name}، وإصدار إذن التسليم عند وصول البضاعة",
    "to": [
-    "agent"
+    "agent",
+    "line"
    ],
    "mail": []
   },
@@ -409,7 +386,8 @@
    "en": "{name} asks you to issue the bill of lading in {name}, and to issue the delivery order once the goods arrive · {file}",
    "ar": "يطلب {name} إصدار بوليصة الشحن في {name}، وإصدار إذن التسليم عند وصول البضاعة · {file}",
    "to": [
-    "agent"
+    "agent",
+    "line"
    ],
    "mail": [
     "bill_of_lading"
@@ -503,6 +481,16 @@
    ]
   },
   {
+   "en": "{name} asks you to send the sea waybill, and to issue the delivery order now that the goods are in · {file}",
+   "ar": "يطلب {name} إرسال البوليصة البحرية غير القابلة للتداول، وإصدار إذن التسليم وقد وصلت البضاعة · {file}",
+   "to": [
+    "agent"
+   ],
+   "mail": [
+    "bill_of_lading"
+   ]
+  },
+  {
    "en": "{name} asks you to send the sea waybill, and to issue the delivery order once the goods arrive",
    "ar": "يطلب {name} إرسال البوليصة البحرية غير القابلة للتداول، وإصدار إذن التسليم عند وصول البضاعة",
    "to": [
@@ -521,13 +509,23 @@
    ]
   },
   {
-   "en": "{name} asks you to send the sea waybill, and to issue the delivery order now that the goods are in · {file}",
-   "ar": "يطلب {name} إرسال البوليصة البحرية غير القابلة للتداول، وإصدار إذن التسليم وقد وصلت البضاعة · {file}",
+   "en": "{name} buys the goods on {name}' documents: agree its Murabaha sale · {file}",
+   "ar": "يشتري {name} البضاعة بمستندات {name}: وافقوا على بيع المرابحة · {file}",
    "to": [
-    "agent"
+    "importer"
    ],
    "mail": [
-    "bill_of_lading"
+    "presented"
+   ]
+  },
+  {
+   "en": "{name} buys the goods on {name}'s documents: agree its Murabaha sale · {file}",
+   "ar": "يشتري {name} البضاعة بمستندات {name}: وافقوا على بيع المرابحة · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "presented"
    ]
   },
   {
@@ -576,6 +574,16 @@
    ],
    "mail": [
     "verification"
+   ]
+  },
+  {
+   "en": "{name} declaration at the first point of entry corrected · {file}",
+   "ar": "صُحّح البيان الجمركي في منفذ الدخول الأول · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "update"
    ]
   },
   {
@@ -701,6 +709,19 @@
    ]
   },
   {
+   "en": "{name} declined to clear shipment {file}",
+   "ar": "اعتذر {name} عن تخليص الشحنة {file}",
+   "to": [
+    "clearance",
+    "forwarder",
+    "line",
+    "supplier"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
    "en": "{name} declined your appointment",
    "ar": "اعتذرت {name} عن تفويضكم",
    "to": [
@@ -787,6 +808,16 @@
    ]
   },
   {
+   "en": "{name} honours {name}' documents under the credit: agree its Murabaha sale · {file}",
+   "ar": "يسدّد {name} قيمة مستندات {name} بموجب الاعتماد: وافقوا على بيع المرابحة · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "presented"
+   ]
+  },
+  {
    "en": "{name} honours {name}' documents under the credit: settle EUR {n}{ref} · {file}",
    "ar": "يسدّد {name} قيمة مستندات {name} بموجب الاعتماد: سوّوا EUR {n}{ref} · {file}",
    "to": [
@@ -809,6 +840,46 @@
   {
    "en": "{name} honours {name}' documents under the credit: settle USD {ref} · {file}",
    "ar": "يسدّد {name} قيمة مستندات {name} بموجب الاعتماد: سوّوا USD {ref} · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "presented"
+   ]
+  },
+  {
+   "en": "{name} honours {name}' documents under the credit: sign its trust receipt for EUR {n}{ref} · {file}",
+   "ar": "يسدّد {name} قيمة مستندات {name} بموجب الاعتماد: وقّعوا إيصال الأمانة بمبلغ EUR {n}{ref} · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "presented"
+   ]
+  },
+  {
+   "en": "{name} honours {name}' documents under the credit: sign its trust receipt for USD {n}{ref} · {file}",
+   "ar": "يسدّد {name} قيمة مستندات {name} بموجب الاعتماد: وقّعوا إيصال الأمانة بمبلغ USD {n}{ref} · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "presented"
+   ]
+  },
+  {
+   "en": "{name} honours {name}' documents under the credit: sign its trust receipt for USD {ref} · {file}",
+   "ar": "يسدّد {name} قيمة مستندات {name} بموجب الاعتماد: وقّعوا إيصال الأمانة بمبلغ USD {ref} · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "presented"
+   ]
+  },
+  {
+   "en": "{name} honours {name}'s documents under the credit: agree its Murabaha sale · {file}",
+   "ar": "يسدّد {name} قيمة مستندات {name} بموجب الاعتماد: وافقوا على بيع المرابحة · {file}",
    "to": [
     "importer"
    ],
@@ -847,8 +918,8 @@
    ]
   },
   {
-   "en": "{name} honours {name}'s documents under the credit: sign its trust receipt for USD {n}{ref} · {file}",
-   "ar": "يسدّد {name} قيمة مستندات {name} بموجب الاعتماد: وقّعوا إيصال الأمانة بمبلغ USD {n}{ref} · {file}",
+   "en": "{name} honours {name}'s documents under the credit: sign its trust receipt for EUR {n}{ref} · {file}",
+   "ar": "يسدّد {name} قيمة مستندات {name} بموجب الاعتماد: وقّعوا إيصال الأمانة بمبلغ EUR {n}{ref} · {file}",
    "to": [
     "importer"
    ],
@@ -857,8 +928,8 @@
    ]
   },
   {
-   "en": "{name} honours {name}'s documents under the credit: sign its trust receipt for EUR {n}{ref} · {file}",
-   "ar": "يسدّد {name} قيمة مستندات {name} بموجب الاعتماد: وقّعوا إيصال الأمانة بمبلغ EUR {n}{ref} · {file}",
+   "en": "{name} honours {name}'s documents under the credit: sign its trust receipt for USD {n}{ref} · {file}",
+   "ar": "يسدّد {name} قيمة مستندات {name} بموجب الاعتماد: وقّعوا إيصال الأمانة بمبلغ USD {n}{ref} · {file}",
    "to": [
     "importer"
    ],
@@ -877,53 +948,14 @@
    ]
   },
   {
-   "en": "{name} honours {name}' documents under the credit: sign its trust receipt for USD {n}{ref} · {file}",
-   "ar": "يسدّد {name} قيمة مستندات {name} بموجب الاعتماد: وقّعوا إيصال الأمانة بمبلغ USD {n}{ref} · {file}",
+   "en": "{name} is active on {name} again · {file}",
+   "ar": "أُعيد تفعيل حساب {name} في {name} · {file}",
    "to": [
+    "broker",
     "importer"
    ],
    "mail": [
-    "presented"
-   ]
-  },
-  {
-   "en": "{name} honours {name}' documents under the credit: sign its trust receipt for EUR {n}{ref} · {file}",
-   "ar": "يسدّد {name} قيمة مستندات {name} بموجب الاعتماد: وقّعوا إيصال الأمانة بمبلغ EUR {n}{ref} · {file}",
-   "to": [
-    "importer"
-   ],
-   "mail": [
-    "presented"
-   ]
-  },
-  {
-   "en": "{name} honours {name}' documents under the credit: sign its trust receipt for USD {ref} · {file}",
-   "ar": "يسدّد {name} قيمة مستندات {name} بموجب الاعتماد: وقّعوا إيصال الأمانة بمبلغ USD {ref} · {file}",
-   "to": [
-    "importer"
-   ],
-   "mail": [
-    "presented"
-   ]
-  },
-  {
-   "en": "{name} honours {name}'s documents under the credit: agree its Murabaha sale · {file}",
-   "ar": "يسدّد {name} قيمة مستندات {name} بموجب الاعتماد: وافقوا على بيع المرابحة · {file}",
-   "to": [
-    "importer"
-   ],
-   "mail": [
-    "presented"
-   ]
-  },
-  {
-   "en": "{name} honours {name}' documents under the credit: agree its Murabaha sale · {file}",
-   "ar": "يسدّد {name} قيمة مستندات {name} بموجب الاعتماد: وافقوا على بيع المرابحة · {file}",
-   "to": [
-    "importer"
-   ],
-   "mail": [
-    "presented"
+    "update"
    ]
   },
   {
@@ -1133,19 +1165,17 @@
    ]
   },
   {
-   "en": "{name} needs {n} documents",
-   "ar": "{name} تطلب مستندين",
+   "en": "{name} needs {n} document, {n} of them called for by letter of credit {ref}",
+   "ar": "{name} تطلب مستنداً واحداً، يطلب الاعتماد {ref} {n} منها",
    "to": [
-    "forwarder",
     "supplier"
    ],
    "mail": []
   },
   {
-   "en": "{name} needs {n} documents · {file}",
-   "ar": "{name} تطلب مستندين · {file}",
+   "en": "{name} needs {n} document, {n} of them called for by letter of credit {ref} · {file}",
+   "ar": "{name} تطلب مستنداً واحداً، يطلب الاعتماد {ref} {n} منها · {file}",
    "to": [
-    "forwarder",
     "supplier"
    ],
    "mail": [
@@ -1153,16 +1183,16 @@
    ]
   },
   {
-   "en": "{name} needs {n} documents, under letter of credit {ref}",
-   "ar": "{name} تطلب {n} مستندات، بموجب الاعتماد {ref}",
+   "en": "{name} needs {n} document, called for by letter of credit {ref}",
+   "ar": "{name} تطلب مستنداً واحداً، يطلبها الاعتماد {ref}",
    "to": [
     "supplier"
    ],
    "mail": []
   },
   {
-   "en": "{name} needs {n} documents, under letter of credit {ref} · {file}",
-   "ar": "{name} تطلب {n} مستندات، بموجب الاعتماد {ref} · {file}",
+   "en": "{name} needs {n} document, called for by letter of credit {ref} · {file}",
+   "ar": "{name} تطلب مستنداً واحداً، يطلبها الاعتماد {ref} · {file}",
    "to": [
     "supplier"
    ],
@@ -1189,25 +1219,19 @@
    ]
   },
   {
-   "en": "{name} needs {n} document, called for by letter of credit {ref}",
-   "ar": "{name} تطلب مستنداً واحداً، يطلبها الاعتماد {ref}",
+   "en": "{name} needs {n} documents",
+   "ar": "{name} تطلب مستندين",
    "to": [
+    "forwarder",
     "supplier"
    ],
    "mail": []
   },
   {
-   "en": "{name} needs {n} document, {n} of them called for by letter of credit {ref}",
-   "ar": "{name} تطلب مستنداً واحداً، يطلب الاعتماد {ref} {n} منها",
+   "en": "{name} needs {n} documents · {file}",
+   "ar": "{name} تطلب مستندين · {file}",
    "to": [
-    "supplier"
-   ],
-   "mail": []
-  },
-  {
-   "en": "{name} needs {n} document, called for by letter of credit {ref} · {file}",
-   "ar": "{name} تطلب مستنداً واحداً، يطلبها الاعتماد {ref} · {file}",
-   "to": [
+    "forwarder",
     "supplier"
    ],
    "mail": [
@@ -1215,8 +1239,16 @@
    ]
   },
   {
-   "en": "{name} needs {n} document, {n} of them called for by letter of credit {ref} · {file}",
-   "ar": "{name} تطلب مستنداً واحداً، يطلب الاعتماد {ref} {n} منها · {file}",
+   "en": "{name} needs {n} documents, {n} of them called for by letter of credit {ref}",
+   "ar": "{name} تطلب {n} مستندات، يطلب الاعتماد {ref} {n} منها",
+   "to": [
+    "supplier"
+   ],
+   "mail": []
+  },
+  {
+   "en": "{name} needs {n} documents, {n} of them called for by letter of credit {ref} · {file}",
+   "ar": "{name} تطلب {n} مستندات، يطلب الاعتماد {ref} {n} منها · {file}",
    "to": [
     "supplier"
    ],
@@ -1233,14 +1265,6 @@
    "mail": []
   },
   {
-   "en": "{name} needs {n} documents, {n} of them called for by letter of credit {ref}",
-   "ar": "{name} تطلب {n} مستندات، يطلب الاعتماد {ref} {n} منها",
-   "to": [
-    "supplier"
-   ],
-   "mail": []
-  },
-  {
    "en": "{name} needs {n} documents, called for by letter of credit {ref} · {file}",
    "ar": "{name} تطلب {n} مستندات، يطلبها الاعتماد {ref} · {file}",
    "to": [
@@ -1251,8 +1275,16 @@
    ]
   },
   {
-   "en": "{name} needs {n} documents, {n} of them called for by letter of credit {ref} · {file}",
-   "ar": "{name} تطلب {n} مستندات، يطلب الاعتماد {ref} {n} منها · {file}",
+   "en": "{name} needs {n} documents, under letter of credit {ref}",
+   "ar": "{name} تطلب {n} مستندات، بموجب الاعتماد {ref}",
+   "to": [
+    "supplier"
+   ],
+   "mail": []
+  },
+  {
+   "en": "{name} needs {n} documents, under letter of credit {ref} · {file}",
+   "ar": "{name} تطلب {n} مستندات، بموجب الاعتماد {ref} · {file}",
    "to": [
     "supplier"
    ],
@@ -1353,6 +1385,66 @@
    ]
   },
   {
+   "en": "{name} pays for {name}' documents: sign its trust receipt for EUR {n}{ref} · {file}",
+   "ar": "يدفع {name} قيمة مستندات {name}: وقّعوا إيصال الأمانة بمبلغ EUR {n}{ref} · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "presented"
+   ]
+  },
+  {
+   "en": "{name} pays for {name}' documents: sign its trust receipt for USD {n}{ref} · {file}",
+   "ar": "يدفع {name} قيمة مستندات {name}: وقّعوا إيصال الأمانة بمبلغ USD {n}{ref} · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "presented"
+   ]
+  },
+  {
+   "en": "{name} pays for {name}' documents: sign its trust receipt for USD {ref} · {file}",
+   "ar": "يدفع {name} قيمة مستندات {name}: وقّعوا إيصال الأمانة بمبلغ USD {ref} · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "presented"
+   ]
+  },
+  {
+   "en": "{name} pays for {name}'s documents: sign its trust receipt for EUR {n}{ref} · {file}",
+   "ar": "يدفع {name} قيمة مستندات {name}: وقّعوا إيصال الأمانة بمبلغ EUR {n}{ref} · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "presented"
+   ]
+  },
+  {
+   "en": "{name} pays for {name}'s documents: sign its trust receipt for USD {n}{ref} · {file}",
+   "ar": "يدفع {name} قيمة مستندات {name}: وقّعوا إيصال الأمانة بمبلغ USD {n}{ref} · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "presented"
+   ]
+  },
+  {
+   "en": "{name} pays for {name}'s documents: sign its trust receipt for USD {ref} · {file}",
+   "ar": "يدفع {name} قيمة مستندات {name}: وقّعوا إيصال الأمانة بمبلغ USD {ref} · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "presented"
+   ]
+  },
+  {
    "en": "{name} presented the documents to {name} · {file}",
    "ar": "قدّمت {name} المستندات إلى {name} · {file}",
    "to": [
@@ -1428,8 +1520,8 @@
    ]
   },
   {
-   "en": "{name} released the documents to you · {file}",
-   "ar": "أفرج {name} عن المستندات إليكم · {file}",
+   "en": "{name} released the documents to another party · {file}",
+   "ar": "أفرج {name} عن المستندات لطرف آخر · {file}",
    "to": [
     "importer"
    ],
@@ -1438,8 +1530,8 @@
    ]
   },
   {
-   "en": "{name} released the documents to another party · {file}",
-   "ar": "أفرج {name} عن المستندات لطرف آخر · {file}",
+   "en": "{name} released the documents to you · {file}",
+   "ar": "أفرج {name} عن المستندات إليكم · {file}",
    "to": [
     "importer"
    ],
@@ -2103,16 +2195,6 @@
    ]
   },
   {
-   "en": "{name}: accepted draft returned to the seller · {file}",
-   "ar": "{name}: أُعيدت الكمبيالة المقبولة إلى البائع · {file}",
-   "to": [
-    "importer"
-   ],
-   "mail": [
-    "update"
-   ]
-  },
-  {
    "en": "{name}: accepted draft protested and returned to the seller · {file}",
    "ar": "{name}: احتُجّ على الكمبيالة المقبولة وأُعيدت إلى البائع · {file}",
    "to": [
@@ -2123,8 +2205,8 @@
    ]
   },
   {
-   "en": "{name}: accepted draft returned to you · {file}",
-   "ar": "{name}: أُعيدت الكمبيالة المقبولة إليكم · {file}",
+   "en": "{name}: accepted draft protested and returned to you · {file}",
+   "ar": "{name}: احتُجّ على الكمبيالة المقبولة وأُعيدت إليكم · {file}",
    "to": [
     "supplier"
    ],
@@ -2133,8 +2215,18 @@
    ]
   },
   {
-   "en": "{name}: accepted draft protested and returned to you · {file}",
-   "ar": "{name}: احتُجّ على الكمبيالة المقبولة وأُعيدت إليكم · {file}",
+   "en": "{name}: accepted draft returned to the seller · {file}",
+   "ar": "{name}: أُعيدت الكمبيالة المقبولة إلى البائع · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "{name}: accepted draft returned to you · {file}",
+   "ar": "{name}: أُعيدت الكمبيالة المقبولة إليكم · {file}",
    "to": [
     "supplier"
    ],
@@ -2215,28 +2307,8 @@
    ]
   },
   {
-   "en": "{name}: draft protested, documents returned to the seller · {file}",
-   "ar": "{name}: احتُجّ على الكمبيالة وأُعيدت المستندات إلى البائع · {file}",
-   "to": [
-    "importer"
-   ],
-   "mail": [
-    "update"
-   ]
-  },
-  {
    "en": "{name}: documents returned to you · {file}",
    "ar": "{name}: أُعيدت المستندات إليكم · {file}",
-   "to": [
-    "supplier"
-   ],
-   "mail": [
-    "update"
-   ]
-  },
-  {
-   "en": "{name}: draft protested, documents returned to you · {file}",
-   "ar": "{name}: احتُجّ على الكمبيالة وأُعيدت المستندات إليكم · {file}",
    "to": [
     "supplier"
    ],
@@ -2303,6 +2375,26 @@
     "importer",
     "supplier",
     "supplier's bank"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "{name}: draft protested, documents returned to the seller · {file}",
+   "ar": "{name}: احتُجّ على الكمبيالة وأُعيدت المستندات إلى البائع · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "{name}: draft protested, documents returned to you · {file}",
+   "ar": "{name}: احتُجّ على الكمبيالة وأُعيدت المستندات إليكم · {file}",
+   "to": [
+    "supplier"
    ],
    "mail": [
     "update"
@@ -2520,6 +2612,16 @@
    ],
    "mail": [
     "received"
+   ]
+  },
+  {
+   "en": "Air waybill corrected · {file}",
+   "ar": "صُحّحت وثيقة الشحن الجوي · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "update"
    ]
   },
   {
@@ -2766,6 +2868,16 @@
    ]
   },
   {
+   "en": "Bill of exchange corrected · {file}",
+   "ar": "صُحّحت الكمبيالة · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
    "en": "Bill of exchange needs correction · {file}",
    "ar": "الكمبيالة بحاجة إلى تصحيح · {file}",
    "to": [
@@ -2796,6 +2908,16 @@
    ],
    "mail": [
     "bill_of_lading"
+   ]
+  },
+  {
+   "en": "Bill of lading corrected · {file}",
+   "ar": "صُحّح سند الشحن · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "update"
    ]
   },
   {
@@ -2879,6 +3001,16 @@
    ]
   },
   {
+   "en": "Certificate of analysis corrected · {file}",
+   "ar": "صُحّحت شهادة التحليل · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
    "en": "Certificate of analysis needs correction · {file}",
    "ar": "شهادة التحليل بحاجة إلى تصحيح · {file}",
    "to": [
@@ -2906,6 +3038,16 @@
    ],
    "mail": [
     "received"
+   ]
+  },
+  {
+   "en": "Certificate of origin corrected · {file}",
+   "ar": "صُحّحت شهادة المنشأ · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "update"
    ]
   },
   {
@@ -3007,6 +3149,16 @@
    "mail": []
   },
   {
+   "en": "Commercial invoice corrected · {file}",
+   "ar": "صُحّحت الفاتورة التجارية · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
    "en": "Commercial invoice needs correction · {file}",
    "ar": "الفاتورة التجارية بحاجة إلى تصحيح · {file}",
    "to": [
@@ -3052,6 +3204,16 @@
    "ar": "اعتُمد البيان · {file}",
    "to": [
     "customs",
+    "importer"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "Delivery order corrected · {file}",
+   "ar": "صُحّح إذن التسليم · {file}",
+   "to": [
     "importer"
    ],
    "mail": [
@@ -3156,7 +3318,8 @@
    "ar": "اعتُمدت مسودة البوليصة · {file}",
    "to": [
     "agent",
-    "forwarder"
+    "forwarder",
+    "line"
    ],
    "mail": [
     "bill_of_lading"
@@ -3393,6 +3556,16 @@
    ]
   },
   {
+   "en": "Freight invoice corrected · {file}",
+   "ar": "صُحّحت فاتورة الشحن · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
    "en": "Freight invoice needs correction · {file}",
    "ar": "فاتورة الشحن بحاجة إلى تصحيح · {file}",
    "to": [
@@ -3470,6 +3643,16 @@
    "mail": []
   },
   {
+   "en": "Halal certificate corrected · {file}",
+   "ar": "صُحّحت شهادة الحلال · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
    "en": "Halal certificate needs correction · {file}",
    "ar": "شهادة الحلال بحاجة إلى تصحيح · {file}",
    "to": [
@@ -3497,6 +3680,16 @@
    ],
    "mail": [
     "received"
+   ]
+  },
+  {
+   "en": "Health certificate corrected · {file}",
+   "ar": "صُحّحت الشهادة الصحية · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "update"
    ]
   },
   {
@@ -3616,42 +3809,13 @@
    ]
   },
   {
-   "en": "Paper originals asked · {file}",
-   "ar": "طُلبت أصول ورقية · {file}",
+   "en": "Insurance certificate corrected · {file}",
+   "ar": "صُحّحت شهادة التأمين · {file}",
    "to": [
-    "agent",
-    "broker",
-    "forwarder",
-    "importer",
-    "importer's bank",
-    "line",
-    "supplier",
-    "supplier's bank"
+    "importer"
    ],
    "mail": [
-    "bank"
-   ]
-  },
-  {
-   "en": "Paper originals asked of you · {file}",
-   "ar": "طُلبت منكم أصول ورقية · {file}",
-   "to": [
-    "agent",
-    "forwarder",
-    "line"
-   ],
-   "mail": [
-    "ebl"
-   ]
-  },
-  {
-   "en": "Tell {name} what to do with your unpaid documents · {file}",
-   "ar": "أبلغوا {name} بما يفعله بمستنداتكم غير المسددة · {file}",
-   "to": [
-    "supplier"
-   ],
-   "mail": [
-    "reminder"
+    "update"
    ]
   },
   {
@@ -3946,6 +4110,16 @@
    ]
   },
   {
+   "en": "Packing list corrected · {file}",
+   "ar": "صُحّحت قائمة التعبئة · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
    "en": "Packing list needs correction · {file}",
    "ar": "قائمة التعبئة بحاجة إلى تصحيح · {file}",
    "to": [
@@ -3976,6 +4150,35 @@
    ]
   },
   {
+   "en": "Paper originals asked · {file}",
+   "ar": "طُلبت أصول ورقية · {file}",
+   "to": [
+    "agent",
+    "broker",
+    "forwarder",
+    "importer",
+    "importer's bank",
+    "line",
+    "supplier",
+    "supplier's bank"
+   ],
+   "mail": [
+    "bank"
+   ]
+  },
+  {
+   "en": "Paper originals asked of you · {file}",
+   "ar": "طُلبت منكم أصول ورقية · {file}",
+   "to": [
+    "agent",
+    "forwarder",
+    "line"
+   ],
+   "mail": [
+    "ebl"
+   ]
+  },
+  {
    "en": "Permitted to circulate · {file}",
    "ar": "صُرّح بتداولها · {file}",
    "to": [
@@ -3994,6 +4197,16 @@
    ],
    "mail": [
     "decision"
+   ]
+  },
+  {
+   "en": "Phytosanitary certificate corrected · {file}",
+   "ar": "صُحّحت شهادة الصحة النباتية · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "update"
    ]
   },
   {
@@ -4081,6 +4294,16 @@
    ]
   },
   {
+   "en": "Proforma invoice (no commercial value) corrected · {file}",
+   "ar": "صُحّحت فاتورة مبدئية (بدون قيمة تجارية) · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
    "en": "Proforma invoice (no commercial value) needs correction · {file}",
    "ar": "فاتورة مبدئية (بدون قيمة تجارية) بحاجة إلى تصحيح · {file}",
    "to": [
@@ -4108,6 +4331,16 @@
    ],
    "mail": [
     "received"
+   ]
+  },
+  {
+   "en": "Proforma invoice corrected · {file}",
+   "ar": "صُحّحت الفاتورة المبدئية · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "update"
    ]
   },
   {
@@ -4219,6 +4452,16 @@
    "mail": []
   },
   {
+   "en": "Road consignment note (CMR) corrected · {file}",
+   "ar": "صُحّح سند النقل البري (CMR) · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
    "en": "Road consignment note (CMR) needs correction · {file}",
    "ar": "سند النقل البري (CMR) بحاجة إلى تصحيح · {file}",
    "to": [
@@ -4274,6 +4517,16 @@
     "importer"
    ],
    "mail": []
+  },
+  {
+   "en": "Sea waybill corrected · {file}",
+   "ar": "صُحّح مستند الشحن البحري غير القابل للتداول · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "update"
+   ]
   },
   {
    "en": "Sea waybill needs correction · {file}",
@@ -4392,6 +4645,26 @@
    ],
    "mail": [
     "received"
+   ]
+  },
+  {
+   "en": "Tell {name} what to do with your unpaid documents · {file}",
+   "ar": "أبلغوا {name} بما يفعله بمستنداتكم غير المسددة · {file}",
+   "to": [
+    "supplier"
+   ],
+   "mail": [
+    "reminder"
+   ]
+  },
+  {
+   "en": "Temperature records corrected · {file}",
+   "ar": "صُحّحت سجلات درجات الحرارة · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "update"
    ]
   },
   {
@@ -4544,6 +4817,16 @@
    ]
   },
   {
+   "en": "Your acceptance of the order is now firm · {file}",
+   "ar": "أصبح قبولكم للطلب نهائياً · {file}",
+   "to": [
+    "supplier"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
    "en": "Your company is verified on {name} · {file}",
    "ar": "وُثّقت شركتكم في {name} · {file}",
    "to": [
@@ -4570,96 +4853,6 @@
     "customs"
    ],
    "mail": []
-  },
-  {
-   "en": "Your acceptance of the order is now firm · {file}",
-   "ar": "أصبح قبولكم للطلب نهائياً · {file}",
-   "to": [
-    "supplier"
-   ],
-   "mail": [
-    "update"
-   ]
-  },
-  {
-   "en": "{name} pays for {name}'s documents: sign its trust receipt for USD {n}{ref} · {file}",
-   "ar": "يدفع {name} قيمة مستندات {name}: وقّعوا إيصال الأمانة بمبلغ USD {n}{ref} · {file}",
-   "to": [
-    "importer"
-   ],
-   "mail": [
-    "presented"
-   ]
-  },
-  {
-   "en": "{name} pays for {name}'s documents: sign its trust receipt for EUR {n}{ref} · {file}",
-   "ar": "يدفع {name} قيمة مستندات {name}: وقّعوا إيصال الأمانة بمبلغ EUR {n}{ref} · {file}",
-   "to": [
-    "importer"
-   ],
-   "mail": [
-    "presented"
-   ]
-  },
-  {
-   "en": "{name} pays for {name}'s documents: sign its trust receipt for USD {ref} · {file}",
-   "ar": "يدفع {name} قيمة مستندات {name}: وقّعوا إيصال الأمانة بمبلغ USD {ref} · {file}",
-   "to": [
-    "importer"
-   ],
-   "mail": [
-    "presented"
-   ]
-  },
-  {
-   "en": "{name} pays for {name}' documents: sign its trust receipt for USD {n}{ref} · {file}",
-   "ar": "يدفع {name} قيمة مستندات {name}: وقّعوا إيصال الأمانة بمبلغ USD {n}{ref} · {file}",
-   "to": [
-    "importer"
-   ],
-   "mail": [
-    "presented"
-   ]
-  },
-  {
-   "en": "{name} pays for {name}' documents: sign its trust receipt for EUR {n}{ref} · {file}",
-   "ar": "يدفع {name} قيمة مستندات {name}: وقّعوا إيصال الأمانة بمبلغ EUR {n}{ref} · {file}",
-   "to": [
-    "importer"
-   ],
-   "mail": [
-    "presented"
-   ]
-  },
-  {
-   "en": "{name} pays for {name}' documents: sign its trust receipt for USD {ref} · {file}",
-   "ar": "يدفع {name} قيمة مستندات {name}: وقّعوا إيصال الأمانة بمبلغ USD {ref} · {file}",
-   "to": [
-    "importer"
-   ],
-   "mail": [
-    "presented"
-   ]
-  },
-  {
-   "en": "{name} buys the goods on {name}'s documents: agree its Murabaha sale · {file}",
-   "ar": "يشتري {name} البضاعة بمستندات {name}: وافقوا على بيع المرابحة · {file}",
-   "to": [
-    "importer"
-   ],
-   "mail": [
-    "presented"
-   ]
-  },
-  {
-   "en": "{name} buys the goods on {name}' documents: agree its Murabaha sale · {file}",
-   "ar": "يشتري {name} البضاعة بمستندات {name}: وافقوا على بيع المرابحة · {file}",
-   "to": [
-    "importer"
-   ],
-   "mail": [
-    "presented"
-   ]
   }
  ]
 }

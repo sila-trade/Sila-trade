@@ -5,8 +5,8 @@ import { Fragment, useState } from "react";
 import { Check, Circle, FileStack, FileText, FileUp, Landmark, PackageCheck, Printer, Send } from "lucide-react";
 import { fmtDate, kwDay } from "@/lib/format";
 import { clock } from "@/lib/sila/env";
-import { actMatures, adviceWords,  answerCollectionWords,   collectionTermsLine, collectionTermsWords,   draweeSaidWords, goodsAtBankWords, instructBankWords, instructionLine, presentationAnswerWords, presentSetWords, recordActWords, sendAdviceWords, sendOriginalsWords,  setStandingWords, unpaidDo, waiverAnswerWords } from "@/lib/sila/bank-words";
-import { actName, protestOnReturn, callsOnFile,  DISPOSAL, dueFrom, importerAsk,  nextActs, SHORT, shortDue, shortList, shortOwed, tenorText, unpaidAdvice, unpaidInstruction, eucp } from "@/lib/sila/bank";
+import { actMatures, adviceWords,  answerCollectionWords,   collectionTermsLine, collectionTermsWords, decisionWords,  draweeSaidWords, goodsAtBankWords, instructBankWords, instructionLine, presentationAnswerWords, presentSetWords, recordActWords, sendAdviceWords, sendOriginalsWords,  setStandingWords, unpaidDo, waiverAnswerWords } from "@/lib/sila/bank-words";
+import { actName, protestOnReturn, callsOnFile,  DISPOSAL, dueFrom, importerAsk,  nextActs, presetAct, SHORT, shortDue, shortList, shortOwed, tenorText, unpaidAdvice, unpaidInstruction, eucp } from "@/lib/sila/bank";
 import { docAs, docOn } from "@/lib/sila/catalog";
 import { collectingOf } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
@@ -559,10 +559,11 @@ function PresentButton({ s, me, set }: { s: Shipment; me: Me; set: BankSet }) {
 function RecordAct({ s, me, set, acts, bare, initial }: { s: Shipment; me: Me; set: BankSet; acts: BankActKind[]; bare?: boolean; initial?: { kind: BankActKind; note?: string } }) {
   const { L, lang } = useT();
   const tx = useTx(), say = useSay();
-  // after a refusal the bank honours or returns, and after a collection goes unpaid it acts on the seller's instruction:
-  // nothing is chosen for it
-  const choose = acts.length > 1 && !!set.acts?.some((x) => x.kind === "discrepant" || x.kind === "unpaid" || x.kind === "dishonoured");
-  const [kind, setKind] = useState<BankActKind | undefined>(initial && acts.includes(initial.kind) ? initial.kind : choose ? undefined : acts[0]);
+  // its decision on a presentation (honour or refuse), after a refusal (honour or return), after a collection goes unpaid
+  // (the seller's instruction): nothing is chosen for it (bank.ts presetAct)
+  const preset = presetAct(acts, set), choose = !preset;
+  const decision = decisionWords(me.st, s, acts);
+  const [kind, setKind] = useState<BankActKind | undefined>(initial && acts.includes(initial.kind) ? initial.kind : preset);
   const [ref, setRef] = useState("");
   const [note, setNote] = useState(initial?.note ?? "");
   const [back, setBack] = useState<string[]>([]);
@@ -584,13 +585,17 @@ function RecordAct({ s, me, set, acts, bare, initial }: { s: Shipment; me: Me; s
   if (!acts.length) return null;
   return (
     <div className={bare ? "" : "border-t border-line px-5 py-4"}>
-      {!bare && <h3 className="text-[13.5px] font-semibold">{tx("Record what you did", "سجّلوا ما قمتم به")}</h3>}
+      {!bare && <h3 className="text-[13.5px] font-semibold">{decision ? say(decision.title) : tx("Record what you did", "سجّلوا ما قمتم به")}</h3>}
       <div className={cx(bare ? "" : "mt-2", "space-y-1.5", bare && acts.length < 2 && "hidden")}>
-        {acts.map((k) => (
-          <label key={k} className="flex cursor-pointer items-center gap-2.5 text-[13px]">
-            <input type="radio" name={`act-${set.id}`} checked={chosen === k} onChange={() => setKind(k)} className="size-4 accent-sea-500" />{L(nameOf(k))}
-          </label>
-        ))}
+        {acts.map((k) => {
+          const o = decision?.options[k];
+          return (
+            <label key={k} className={cx("flex cursor-pointer gap-2.5 text-[13px]", o ? "items-start" : "items-center")}>
+              <input type="radio" name={`act-${set.id}`} checked={chosen === k} onChange={() => setKind(k)} className={cx("size-4 accent-sea-500", o && "mt-0.5")} />
+              {o ? <span className="min-w-0"><span className="block font-medium">{say(o.name)}</span><span className="block text-[12.5px] text-muted">{say(o.sub)}</span></span> : L(nameOf(k))}
+            </label>
+          );
+        })}
       </div>
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
         <div><label className={label} htmlFor={`ref-${set.id}`}>{tx("Your reference (optional)", "مرجعكم (اختياري)")}</label><input id={`ref-${set.id}`} value={ref} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr")} /></div>

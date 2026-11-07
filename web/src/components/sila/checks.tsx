@@ -1,6 +1,6 @@
 "use client";
 import { checksCard } from "@/lib/sila/goods-card";
-import { atCustoms } from "@/lib/sila/policy";
+import { atCustoms, canConfirmPriceChange, canReturn } from "@/lib/sila/policy";
 import Link from "next/link";
 import { useState } from "react";
 import { ArrowUpRight, CircleCheck, CircleDashed, CircleX, FileText, MessageSquareText, TriangleAlert, ChevronDown } from "lucide-react";
@@ -8,7 +8,7 @@ import { fmtDate, fmtNum } from "@/lib/format";
 import { CHECK_STATE, docOn, STAGE, stageName } from "@/lib/sila/catalog";
 import { docOf, reusedOn, stage } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
-import { askDocuments } from "@/lib/sila/store";
+import { askDocuments, confirmPriceChange, returnItem } from "@/lib/sila/store";
 import { CHECK_LAW } from "@/lib/sila/check-law";
 import type { Check, CheckState, Shipment, State } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
@@ -112,6 +112,16 @@ function Explain({ c, s, st, me }: { c: Check; s: Shipment; st: State; me?: Me }
           </Fact>
         )}
       </dl>
+      {/* the invoice's prices differ from the proforma's: the importer asks its supplier for a corrected invoice, or says the
+          change was agreed (engine.ts proformaCheck; never a hold) */}
+      {c.key === "proforma" && me && canConfirmPriceChange(st, s, me.actor) && (
+        <div className="flex flex-wrap gap-x-4 gap-y-1.5 border-t border-line px-3.5 py-2.5">
+          {s.checklist.filter((i) => !!i.doc && c.docs.includes(i.doc) && canReturn(st, me.actor, s, i)).map((i) => (
+            <button key={i.key} onClick={() => returnItem(me.actor, s.id, i.key, c.detail)} className="inline-flex items-center gap-1.5 font-medium text-accent-text hover:underline"><FileText className="size-3.5" />{say(askCorrectedWords(docOn(s, i.type)))}</button>
+          ))}
+          <button onClick={() => confirmPriceChange(me.actor, s.id)} className="inline-flex items-center gap-1.5 font-medium text-accent-text hover:underline"><CircleCheck className="size-3.5" />{tx("The change was agreed", "التغيير متفق عليه")}</button>
+        </div>
+      )}
       {me?.ws === "customs" && (
         <div className="flex flex-wrap gap-x-4 gap-y-1.5 border-t border-line px-3.5 py-2.5">
           {askable.map((t) => <button key={t} onClick={() => askDocuments(me.actor, s.id, [{ type: t, text: c.detail }], byOf(by))} className="inline-flex items-center gap-1.5 font-medium text-accent-text hover:underline"><FileText className="size-3.5" />{say(askCorrectedWords(docOn(s, t)))}</button>)}

@@ -9,7 +9,7 @@ import { readBlob } from "../core/blobs";
 import { readWithClaude, Unreadable, type ReaderConfig } from "./claude";
 import { compare, prefill, type Reading } from "./fields";
 import type { OcrConfig } from "./ocr";
-import { readWithRules, RULES_VERSION } from "./rules";
+import { readWithRules, RULES_VERSION, titleIn } from "./rules";
 
 // The reader in Sila (research/21, docs/adr/0012). Sila's own reader reads a PDF's text, or a scan's through Sila's
 // OCR, by fixed rules on its server (reader/rules.ts: nothing leaves it) onto the sender's form for every type, unless
@@ -110,7 +110,10 @@ export async function forForm(pool: Pool, r: ReaderCtx | null, sha256: string, t
     return readFile(pool, { ...r, engine: "rules", cfg: undefined, id: rulesId(r.ocr) }, sha256, type);
   });
   if (!row.reading) return { mode: "prefill" as const, unreadable: true };
-  return { mode: "prefill" as const, reading: row.id, ...prefill(row.reading, r.checkBelow) };
+  // (the document's own title, for the form to say when the file names another document: rules.ts titleOf)
+  const blob = await readBlob(pool, sha256).catch(() => null);
+  const title = blob ? await titleIn(blob.bytes).catch(() => undefined) : undefined;
+  return { mode: "prefill" as const, reading: row.id, ...prefill(row.reading, r.checkBelow), ...(title ? { title } : {}) };
 }
 
 export type Log = { info: (o: object, m?: string) => void; warn: (o: object, m?: string) => void };

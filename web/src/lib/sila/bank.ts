@@ -641,6 +641,16 @@ export const protestOnReturn = (s: Pick<Shipment, "payment"> & { collectionTerms
  * against acceptance of the draft, which is then paid or not at maturity; unpaid or unaccepted, they may still be
  * taken up, or are returned (URC 522 Art. 4–7, 26). Nothing is recorded on a set the seller replaced with a corrected one.
  */
+/**
+ * What a bank's record form starts on (bank-acts.tsx RecordAct): nothing where the act is the bank's own decision among
+ * several, its examination of a presentation (honour or refuse, UCP 600 Arts. 14-16) or what follows a refusal or an
+ * unpaid collection; the one act it can record otherwise.
+ */
+export function presetAct(acts: BankActKind[], set: Pick<BankSet, "acts">): BankActKind | undefined {
+  const decides = (acts.includes("complying") && acts.includes("discrepant")) || !!set.acts?.some((x) => x.kind === "discrepant" || x.kind === "unpaid" || x.kind === "dishonoured");
+  return acts.length > 1 && decides ? undefined : acts[0];
+}
+
 export function nextActs(s: Pick<Shipment, "payment" | "collection"> & { collectionTerms?: Shipment["collectionTerms"] }, set: Pick<BankSet, "id" | "shipment" | "to" | "acts" | "replacedBy" | "presentedAt" | "declined" | "received"> & { instruction?: BankSet["instruction"]; waiver?: BankSet["waiver"] }, all: Pick<BankSet, "id" | "shipment" | "to" | "presentedAt">[] = [], at = nowIso()): BankActKind[] {
   // a set a later one was presented in place of is closed (sets presented before `replacedBy` was kept, too), and so is
   // one the bank declined the collection of

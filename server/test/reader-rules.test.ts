@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { PDFDocument, StandardFonts, type PDFFont, type PDFPage } from "pdf-lib";
-import { amountIn, awbOk, backToFront, containerOk, countryIn, dateIn, payByIn, readRows, readWithRules } from "../src/reader/rules";
+import { amountIn, awbOk, backToFront, containerOk, countryIn, dateIn, payByIn, readRows, readWithRules, titleOf } from "../src/reader/rules";
 import { callsIn } from "../src/reader/fields";
 import { arabicText, garbled, linesOf, pdfText, readingOrder, type Word } from "../src/reader/text";
 import { mended, ocrText } from "../src/reader/ocr";
@@ -1216,5 +1216,21 @@ describe("a scan, read through Sila's OCR", () => {
     // the OCR down: the sender types it
     const down = (async () => new Response("", { status: 503 })) as unknown as typeof fetch;
     await expect(readWithRules("INV", photo, { url: "http://ocr:8090" }, down)).rejects.toThrow(/no text could be read/);
+  });
+});
+
+describe("the document's own title (owner, 7 Nov: W5, a bill of lading uploaded as a proforma)", () => {
+  const page = (...texts: string[]) => texts.map((text) => ({ text, page: 1 }));
+  it("reads the title near the top of the first page, the longer name first", () => {
+    expect(titleOf(page("Arabian Sea Container Line", "Shuwaikh Port, Administration Building 2", "Bill of lading", "Port to port shipment · ORIGINAL"))).toBe("BL");
+    expect(titleOf(page("Foshan Mingtai Ceramics Co., Ltd.", "Proforma invoice", "Proforma no. FM-PI-26-1162"))).toBe("PROFORMA");
+    expect(titleOf(page("Azulejos Levante S.L.", "Commercial invoice"))).toBe("INV");
+    expect(titleOf(page("شركة النور", "فاتورة مبدئية"))).toBe("PROFORMA");
+    expect(titleOf(page("Pearl River Test Insurance Co., Ltd.", "Insurance certificate"))).toBe("INSCERT");
+  });
+  it("never takes a document named inside a sentence, a later page, or a title it doesn't know", () => {
+    expect(titleOf(page("+SIGNED COMMERCIAL INVOICE IN 3 ORIGINALS STATING THE HS CODE, THE ORIGIN OF THE GOODS"))).toBeUndefined();
+    expect(titleOf(page("Issue of a documentary credit", "MT700 · copy for the applicant"))).toBeUndefined();
+    expect(titleOf([{ text: "Bill of lading", page: 2 }])).toBeUndefined();
   });
 });

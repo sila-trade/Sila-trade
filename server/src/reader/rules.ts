@@ -702,6 +702,38 @@ export async function readWithRules(type: DocType, bytes: Buffer, ocr?: OcrConfi
   return { reading: unreadOutOf(kept, lines.map((l) => l.text).join("\n")), ms: Date.now() - started };
 }
 
+/**
+ * The document's own title, read against a fixed list of the trade's document names (English and Arabic): a short line
+ * near the top of its first page that is the title, with at most its number after it. Used only to tell the sender,
+ * before signing, that the file it chose names another document (the owner, 7 November: W5, a bill of lading uploaded
+ * as a proforma was filled in without a word). The longer names first: "proforma invoice" before "invoice".
+ */
+const TITLES: [RegExp, DocType][] = [
+  [/^(pro[\s-]?forma|proforma) invoice\b/, "PROFORMA"], [/^فاتورة (مبدئية|أولية|شكلية)/, "PROFORMA"],
+  [/^commercial invoice\b/, "INV"], [/^فاتورة تجارية/, "INV"], [/^invoice\b/, "INV"],
+  [/^packing list\b/, "PL"], [/^قائمة (ال)?تعبئة/, "PL"],
+  [/^certificate of origin\b/, "COO"], [/^شهادة (ال)?منشأ/, "COO"],
+  [/^air waybill\b/, "AWB"], [/^sea waybill\b/, "SWB"],
+  [/^bill of lading\b/, "BL"], [/^(بوليصة|سند) (ال)?شحن/, "BL"],
+  [/^insurance (certificate|policy)\b/, "INSCERT"], [/^(شهادة|وثيقة) (ال)?تأمين/, "INSCERT"],
+  [/^delivery order\b/, "DO"], [/^إذن (ال)?تسليم/, "DO"],
+];
+export function titleOf(lines: Pick<TextLine, "text" | "page">[]): DocType | undefined {
+  const first = lines.filter((l) => l.page === 1).slice(0, 15);
+  for (const l of first) {
+    const t = l.text.toLowerCase().replace(/[^\p{L}\p{N}\s-]+/gu, " ").replace(/\s+/g, " ").trim();
+    if (!t || t.split(" ").length > 7) continue;
+    const hit = TITLES.find(([re]) => re.test(t));
+    if (hit) return hit[1];
+  }
+  return undefined;
+}
+/** The title of a file Sila holds, from its own text (a scan without text has none read). */
+export async function titleIn(bytes: Buffer): Promise<DocType | undefined> {
+  const t = await pdfText(bytes).catch(() => null);
+  return t?.lines?.length ? titleOf(t.lines) : undefined;
+}
+
 /** The figures a text shows, each run of digits (its thousands separators aside: "12,500.00" shows 12500 and 00). */
 const figuresIn = (text: string) => new Set(text.replace(/(?<=\d)[,\u066C](?=\d{3})/g, "").match(/\d+/g) ?? []);
 /**

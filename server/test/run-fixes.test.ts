@@ -9,9 +9,14 @@ import { dutyCard } from "@core/goods-card";
 import { goodsWaitingWords } from "@core/goods-words";
 import { resetEnv, setEnv } from "@core/env";
 import { declineAskedWords, declinedWords, emailCorrectedWords, handOverAskWords, leftWords } from "@core/link-words";
-import { reasonNow } from "@core/engine";
+import { proformaCheck, reasonNow } from "@core/engine";
 import { askedBriefWords, askedLine } from "@core/requests-words";
 import { declarationCard } from "@core/declaration-card";
+import { ownWarnings, versionChanges, wrongTitleWords } from "@core/doc-words";
+import { presetAct } from "@core/bank";
+import { govChecks } from "@core/filing";
+import { billCarrier } from "@core/carrier";
+import { decisionWords } from "@core/bank-words";
 import { linesFor } from "@core/parties";
 import { planFor } from "@core/plan";
 import { seed } from "@core/seed";
@@ -332,5 +337,151 @@ describe("the same invoice sent twice (W5)", () => {
     send("d", 120);
     send("f", 120);
     expect(st.docs[file(id).checklist.find((i) => i.key === inv.key)!.doc!].version).toBe(3);
+  });
+});
+
+describe("the issuing bank's decision on a presentation (owner, 7 Nov)", () => {
+  // the form opened on "Complying presentation, honoured", under "Record what you did": one click from paying, and the
+  // decision read as a record of something done elsewhere
+  it("starts with nothing chosen, in the trade's words", () => {
+    expect(presetAct(["complying", "discrepant"], { acts: [] })).toBeUndefined();
+    // after a refusal, and an act the bank only records, as before
+    expect(presetAct(["complying", "returned"], { acts: [{ kind: "discrepant", at: AT, by: "x" }] as never })).toBeUndefined();
+    expect(presetAct(["released"], { acts: [] })).toBe("released");
+    const id = open({ payment: "lc" });
+    const w = decisionWords(st, file(id), ["complying", "discrepant"])!;
+    expect(w.title.en).toBe("Your decision on the documents");
+    expect(w.options.complying!.name.en).toBe("They comply: honour");
+    expect(w.options.discrepant!.name.en).toBe("They don't comply: refuse");
+    expect(decisionWords(st, file(id), ["released"])).toBeUndefined();
+  });
+});
+
+describe("the carrier on the bill offered to issue the delivery order (owner, 7 Nov)", () => {
+  // W4: the line that carried the goods, on Sila but registered abroad, wasn't offered; the importer typed its name and
+  // e-mail
+  it("finds the company on Sila the transport document names, or the line that issued it", () => {
+    const id = open({ billKind: "paper" });
+    const s = file(id);
+    st.orgs["line-de"] = { ...Object.values(st.orgs).find((o) => o.kind === "carrier")!, id: "line-de", kind: "carrier", country: "DE", removed: undefined,
+      name: b("Arabian Sea Container Line GmbH"), short: b("Arabian Sea Container Line") } as Org;
+    expect(billCarrier(st, s)).toBeUndefined();
+    const it = s.checklist.find((i) => i.type === "BL" || i.type === "SWB")!;
+    st.docs["DOC-BL-1"] = { id: "DOC-BL-1", type: it.type, shipment: id, at: AT, date: AT, version: 1, submittedBy: "ningbo", issuingBody: b("ARABIAN SEA CONTAINER LINE"), fingerprint: "x" } as never;
+    it.doc = "DOC-BL-1";
+    expect(billCarrier(st, s)?.id).toBe("line-de");
+    // the line that issued it on Sila, whatever the document says
+    s.line = Object.values(st.orgs).find((o) => o.kind === "carrier" && o.id !== "line-de" && !o.removed)!.id;
+    expect(billCarrier(st, s)?.id).toBe(s.line);
+  });
+});
+
+describe("the invoice against the proforma (owner, 7 Nov)", () => {
+  // W5: an invoice at USD 0.58 a cup for the proforma's 0.85 passed every check, and the broker would have declared it
+  const line = (price: number) => ({ desc: b("Coffee cups"), hs: "940542000000", qty: 24000, unit: "pcs", unitPrice: price, value: 24000 * price, netKg: 5, grossKg: 6, packages: 1, origin: "CN" });
+  const setUp = () => {
+    const id = open();
+    const pi = file(id).checklist.find((i) => i.type === "PROFORMA");
+    if (pi && !pi.doc) COMMANDS.submitDocument(st, supplier, id, pi.key, { name: "pi.pdf", size: 1000, sha256: "c".repeat(64) }, "link", undefined, { number: "PI-1", currency: "USD", total: 20400, lines: [line(0.85)] } as never);
+    const inv = file(id).checklist.find((i) => i.type === "INV")!;
+    const send = (price: number, sha: string, currency = "USD") => COMMANDS.submitDocument(st, supplier, id, inv.key, { name: "inv.pdf", size: 1000, sha256: sha.repeat(64) }, "link", undefined,
+      { number: "INV-1", currency, total: 24000 * price, incoterm: "CIF Shuwaikh", marks: "GULF / KUWAIT", date: AT, lines: [line(price)] } as never);
+    return { id, send };
+  };
+  const check = (id: string) => file(id).checks.find((c) => c.key === "proforma");
+  it("flags a unit price that differs, with both figures, and never sends the invoice back", () => {
+    const { id, send } = setUp();
+    send(0.58, "d");
+    expect(check(id)?.state).toBe("warn");
+    expect(check(id)?.detail.en).toBe("Unit price USD 0.58 on the invoice, 0.85 on the proforma");
+    expect(file(id).checklist.find((i) => i.type === "INV")!.state).not.toBe("needs_correction");
+    // the broker sees it before signing; customs never does
+    expect(govChecks(file(id)).some((c) => c.key === "proforma")).toBe(false);
+    expect(viewFor(st, "gulf").shipments.find((x) => x.id === id)!.checks.some((c) => c.key === "proforma")).toBe(true);
+  });
+  it("passes at the same prices, and on the importer's word that a change was agreed, until the invoice changes again", () => {
+    const { id, send } = setUp();
+    send(0.85, "d");
+    expect(check(id)?.state).toBe("pass");
+    send(0.80, "e");
+    expect(check(id)?.state).toBe("warn");
+    COMMANDS.confirmPriceChange(st, imp, id);
+    expect(check(id)?.state).toBe("pass");
+    expect(check(id)?.detail.en).toMatch(/the importer confirmed the change was agreed/);
+    expect(() => COMMANDS.confirmPriceChange(st, imp, id)).toThrow();
+    send(0.70, "f");
+    expect(check(id)?.state).toBe("warn");
+  });
+  it("keeps two lines under one code to their own prices", () => {
+    // pack 15: two air conditioner models under one tariff line, at 245 and 310; the second was set against the first
+    const id = open();
+    const two = (a: number, c: number) => [{ ...line(a), qty: 10, value: 10 * a }, { ...line(c), qty: 10, value: 10 * c, desc: b("Coffee mugs") }];
+    const pi = file(id).checklist.find((i) => i.type === "PROFORMA");
+    if (pi && !pi.doc) COMMANDS.submitDocument(st, supplier, id, pi.key, { name: "pi.pdf", size: 1000, sha256: "c".repeat(64) }, "link", undefined, { number: "PI-1", currency: "USD", total: 5550, lines: two(245, 310) } as never);
+    const inv = file(id).checklist.find((i) => i.type === "INV")!;
+    const send = (a: number, c: number, sha: string) => COMMANDS.submitDocument(st, supplier, id, inv.key, { name: "inv.pdf", size: 1000, sha256: sha.repeat(64) }, "link", undefined,
+      { number: "INV-1", currency: "USD", total: 10 * (a + c), incoterm: "CIF Shuwaikh", marks: "GULF / KUWAIT", date: AT, lines: two(a, c) } as never);
+    send(245, 310, "d");
+    expect(check(id)?.state).toBe("pass");
+    send(245, 290, "e");
+    expect(check(id)?.detail.en).toBe("Line 2: unit price USD 290 on the invoice, 310 on the proforma");
+  });
+  it("tells the supplier the warnings on its own documents, and only those it can correct (owner, 7 Nov)", () => {
+    const { id, send } = setUp();
+    send(0.58, "d");
+    // as the supplier's own screen has the file
+    const s = viewFor(st, "ningbo").shipments.find((x) => x.id === id)!;
+    const inv = s.checklist.find((i) => i.type === "INV")!;
+    expect(ownWarnings(s, inv, "ningbo").map((w) => w.en)).toEqual(["Differs from your proforma: unit price USD 0.58 on the invoice, 0.85 on the proforma. If it's a mistake, send a corrected version"]);
+    // any other warning on its own document, said the same way; none on another's, none on who signed
+    const terms = { key: "terms", label: { en: "x", ar: "x" }, state: "warn" as const, docs: [inv.doc!], detail: { en: "The invoice doesn't state its delivery terms, so the file's CIF Shuwaikh applies", ar: "لا تذكر الفاتورة شرط التسليم" } };
+    const signed = { ...terms, key: "issuer", detail: { en: "Verification still pending", ar: "لم يكتمل" } };
+    const other = s.checklist.find((i) => i.doc && i.owner !== "ningbo");
+    const mixed = { ...terms, key: "account", docs: [inv.doc!, ...(other ? [other.doc!] : ["DOC-X"])] };
+    const words = ownWarnings({ ...s, checks: [...s.checks, terms, signed, mixed] }, inv, "ningbo").map((w) => w.en);
+    expect(words).toContain("The invoice doesn't state its delivery terms, so the file's CIF Shuwaikh applies. If it's a mistake, send a corrected version");
+    expect(words).toHaveLength(2);
+    // nothing for another company reading the same row
+    expect(ownWarnings(s, inv, "gulf")).toEqual([]);
+    // the supplier's screen (by link and in its account) says them on the row
+    expect(fs.readFileSync(path.join(import.meta.dirname, "../../web/src/components/sila/party-screen.tsx"), "utf8")).toMatch(/ownWarnings\(s, it, me\.org\.id\)\.map/);
+  });
+  it("flags another currency, and checks nothing without a proforma", () => {
+    const { id, send } = setUp();
+    send(0.85, "d", "EUR");
+    expect(check(id)?.detail.en).toBe("The invoice is in EUR, the proforma in USD");
+    const s = file(id);
+    expect(proformaCheck({ docs: {} }, { ...s, checklist: s.checklist.filter((i) => i.type !== "PROFORMA") }, [st.docs[s.checklist.find((i) => i.type === "INV")!.doc!]])).toBeUndefined();
+  });
+});
+
+describe("a corrected version, said as one (owner, 7 Nov: small)", () => {
+  // W5: the importer read "Commercial invoice submitted" for the correction as for the first, with nothing of what changed
+  it("tells the importer what changed, and the document reads corrected", () => {
+    const id = open();
+    const pi = file(id).checklist.find((i) => i.type === "PROFORMA");
+    if (pi && !pi.doc) COMMANDS.submitDocument(st, supplier, id, pi.key, { name: "pi.pdf", size: 1000, sha256: "c".repeat(64) }, "link", undefined, { number: "PI-1", currency: "USD", total: 100 });
+    const inv = file(id).checklist.find((i) => i.type === "INV")!;
+    const line = (p: number) => ({ desc: b("LED lamps"), hs: "940542000000", qty: 10, unit: "pcs", unitPrice: p, value: 10 * p, netKg: 5, grossKg: 6, packages: 1, origin: "CN" });
+    const send = (p: number, sha: string) => COMMANDS.submitDocument(st, supplier, id, inv.key, { name: "inv.pdf", size: 1000, sha256: sha.repeat(64) }, "link", undefined,
+      { number: "INV-1", currency: "USD", total: 10 * p, incoterm: "CIF Shuwaikh", marks: "GULF / KUWAIT", date: AT, lines: [line(p)] } as never);
+    send(5.8, "d");
+    const first = st.docs[file(id).checklist.find((i) => i.key === inv.key)!.doc!];
+    send(8.5, "e");
+    const now = st.docs[file(id).checklist.find((i) => i.key === inv.key)!.doc!];
+    expect(versionChanges(first, now)?.en).toBe("unit price 5.8 → 8.5, total 58 → 85");
+    const told = st.notices.filter((x) => x.org === "gulf" && /corrected/.test(x.title.en));
+    expect(told.at(-1)?.title.en).toMatch(/^Commercial invoice corrected · /);
+    expect(told.at(-1)?.body.en).toMatch(/: unit price 5\.8 → 8\.5, total 58 → 85$/);
+  });
+});
+
+describe("a file whose title names another document (owner, 7 Nov)", () => {
+  it("is said on the form before signing; the same kind of document isn't", () => {
+    const sea = { mode: "sea" as const, billKind: "paper" as const };
+    expect(wrongTitleWords(sea, "BL", "PROFORMA")?.en).toBe(`This file is titled "Bill of lading", but this is for the proforma invoice. Check you chose the right file.`);
+    expect(wrongTitleWords(sea, "SWB", "BL")).toBeUndefined();
+    expect(wrongTitleWords(sea, "INV", "INV")).toBeUndefined();
+    expect(wrongTitleWords(sea, undefined, "INV")).toBeUndefined();
   });
 });

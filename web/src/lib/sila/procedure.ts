@@ -314,6 +314,8 @@ export function approveBlockers(st: St, s: Shipment, a: Actor): Blocker[] {
       const why = it.reason ?? { en: `The ${lower(it.label.en)} differs from the other documents`, ar: `${it.label.ar} تختلف عن المستندات الأخرى` };
       out.push(flag("flagged", `${why.en.replace(/\.?$/, ".")} Sila asked ${owner.en} for a corrected ${lower(it.label.en)}`, `${why.ar.replace(/\.?$/, ".")} وطلبت صلة من ${owner.ar} تصحيح ${it.label.ar}`));
     }
+    // an invoice whose prices differ from the seller's proforma, unconfirmed by the importer: the value it declares
+    for (const c of s.checks.filter((x) => x.key === "proforma" && x.state === "warn")) out.push(flag("flagged", c.detail.en, c.detail.ar));
     // a reference the declaration carries that fails its own check digit (the air waybill's, a container's): keyed into
     // MicroClear as it stands it won't match the carrier's manifest, so the licensed broker sees it before signing
     for (const c of s.checks.filter((x) => x.key === "references" && x.state === "warn"))

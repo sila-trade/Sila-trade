@@ -147,6 +147,11 @@ let t;
     await until(bk, (st) => st.bankSets?.some((x) => x.shipment === fileId && x.received?.ref === "BB-IN-4417"));
     await bk.reload(); await bk.waitForTimeout(1800);
     const actOn = async (ref, kind) => {
+      // (its decision on the presentation is its own: nothing is chosen for it)
+      if (kind === "complying") {
+        ok(!(await bk.locator("input[name^=act-]:checked").count()), "the bank's decision on the presentation starts with nothing chosen for it");
+        await bk.locator("label").filter({ hasText: /^They comply: honour/ }).first().click();
+      }
       await bk.locator("input[id^=ref-]").first().fill(ref);
       await bk.getByRole("button", { name: /^Review and sign$/ }).first().click();
       await signHere(bk, "Hamad Al-Ghanim");

@@ -6,7 +6,7 @@ import { agentRole, COUNTRY, docOn, MODE, packagesIn, paymentOf, POSTS, termsOf,
 import { docOf, goodsLines, hash, inParts, originClaim, paidAtEntry, shippedInvoice } from "./engine";
 export { paidAtEntry } from "./engine";
 import { CUSTOMS, govNeeds, govUses } from "./gov";
-import { currentDocs } from "./view";
+import { currentDocs, SALE_CHECKS } from "./view";
 import { clock } from "./env";
 import type { Doc, Line, Org, Shipment, State } from "./types";
 import { dutyEstimate, FX_CBK, hasRate, lineOf, ratesAsOf, toKwd, type Who } from "./tariff";
@@ -253,7 +253,7 @@ export function tariffQty(l: Line, packed?: Line): { qty: number; unit: Bi } | u
 }
 
 /** The cross-checks the filing package reports: those that read only documents customs uses (not the credit's terms). */
-export const filingChecks = (st: State, s: Shipment) => s.checks.filter((c) => !BANK_CHECKS.includes(c.key) && c.docs.every((id) => govNeeds(st, s, CUSTOMS, id)));
+export const filingChecks = (st: State, s: Shipment) => s.checks.filter((c) => !BANK_CHECKS.includes(c.key) && !SALE_CHECKS.includes(c.key) && c.docs.every((id) => govNeeds(st, s, CUSTOMS, id)));
 /**
  * What the package's report leaves out, said under it (the owner, 31 October): a check not passed on a document the
  * package doesn't carry (a certificate of origin the invoice stands for, returned as used on another file), with the
@@ -268,8 +268,9 @@ export function filingLeftOut(st: State, s: Shipment): { label: Bi; state: Shipm
 }
 /** Checks that are the parties' and their banks' business, not customs': Sila's comparison with the credit. */
 export const BANK_CHECKS = ["credit", "transfer"];
+
 /** The checks a customs post or an agency sees on a file. */
-export const govChecks = (s: Shipment) => s.checks.filter((c) => !BANK_CHECKS.includes(c.key));
+export const govChecks = (s: Shipment) => s.checks.filter((c) => !BANK_CHECKS.includes(c.key) && !SALE_CHECKS.includes(c.key));
 
 /**
  * The signed documents attached to the declaration, in checklist order: the ones customs uses (gov.ts), never the

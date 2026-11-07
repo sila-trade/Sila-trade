@@ -807,6 +807,10 @@ export const canConfirmPayment = (st: St, s: Shipment, a: Actor) =>
 /** Whoever asked for a document opens what was sent for it: once, to say it has seen it. */
 export const canOpenAsked = (st: St, s: Shipment, a: Actor, key: string) =>
   !!person(st, a) && s.checklist.some((i) => i.key === key && i.addedBy === "asked" && i.asker === a.org && !!i.doc && !i.opened);
+/** The importer says the invoice's prices differ from its seller's proforma by agreement: while the check against the
+ * proforma flags them (engine.ts proformaCheck), on a file still being worked. */
+export const canConfirmPriceChange = (st: St, s: Shipment, a: Actor) =>
+  a.org === s.importer && !!person(st, a) && !isClosed(s) && !s.cancelled && s.checks.some((c) => c.key === "proforma" && c.state === "warn");
 export const canMarkPaid = (st: St, s: Shipment, a: Actor) =>
   a.org === s.importer && !!person(st, a) && !isClosed(s) && s.payment === "advance" && advancePending(s) && !s.advanceSent
   // (it pays against the proforma: until that is in there is nothing to have paid against)

@@ -100,6 +100,7 @@ export function askedItemLine(st: Pick<State, "orgs" | "docs">, s: Shipment, it:
   if (d) return d.addedFor === org.id
     // the importer or its broker added it, as it had it from this party outside Sila
     ? b(`Added by ${short(st, d.submittedBy).en} ${fmtDate(d.at, "en")}, as received outside Sila`, `${fem ? "أضافها" : "أضافه"} ${short(st, d.submittedBy).ar} في ${fmtDate(d.at, "ar")} ${fem ? "كما استلمها" : "كما استلمه"} خارج صلة`)
+    : d.version > 1 ? b(`Corrected ${fmtDate(d.at, "en")}${d.number ? ` · ${d.number}` : ""}`, `صُحّح ${fmtDate(d.at, "ar")}${d.number ? ` · ${d.number}` : ""}`)
     : b(`Sent ${fmtDate(d.at, "en")}${d.number ? ` · ${d.number}` : ""}`, `أُرسل ${fmtDate(d.at, "ar")}${d.number ? ` · ${d.number}` : ""}`);
   // one the letter of credit calls for: presented to the bank, by the last day to present
   if (it.addedBy === "credit") return b(`For the letter of credit ${creditOf(st, s)?.ref ?? ""}${it.dueAt ? ` · present by ${fmtDate(it.dueAt, "en")} (${relDays(it.dueAt, "en", now)})` : ""}`, `للاعتماد المستندي ${creditOf(st, s)?.ref ?? ""}${it.dueAt ? ` · يُقدَّم بحلول ${fmtDate(it.dueAt, "ar")} (${relDays(it.dueAt, "ar", now)})` : ""}`);

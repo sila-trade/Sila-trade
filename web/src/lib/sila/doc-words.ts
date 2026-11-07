@@ -1,7 +1,7 @@
-import type { Bi } from "../i18n";
+import { type Bi, lowerFirst, upperFirst } from "../i18n";
 import { fmtDate, fmtNum } from "../format";
-import { readField } from "./catalog";
-import type { Doc, State } from "./types";
+import { docOn, readField } from "./catalog";
+import type { Check, ChecklistItem, Doc, DocType, Shipment, State } from "./types";
 
 // What a document says of itself on its page (paper.tsx): who signed it and where, how it reached the file, its version,
 // what Sila waits for its sender to confirm, and its figures, as functions of the document (the owner, 5 November: every
@@ -48,4 +48,68 @@ export function amendmentNote(d: Doc | undefined, you = false): Bi | undefined {
   if (am.state === "accepted") return you ? { en: `You accepted amendment ${am.no}${on.en}`, ar: `قبلتم التعديل ${am.no}${on.ar}` } : { en: `Amendment ${am.no} accepted by the beneficiary${on.en}`, ar: `قبل المستفيد التعديل ${am.no}${on.ar}` };
   return you ? { en: `You rejected amendment ${am.no}${on.en}; the credit stands as it was`, ar: `رفضتم التعديل ${am.no}${on.ar}، ويبقى الاعتماد كما كان` }
     : { en: `Amendment ${am.no} rejected by the beneficiary${on.en}; the credit stands as it was`, ar: `رفض المستفيد التعديل ${am.no}${on.ar}، ويبقى الاعتماد كما كان` };
+}
+
+/**
+ * What a corrected version changed against the version it replaces, in one line for whoever had the earlier one
+ * ("unit price 0.58 → 0.85, total 13,920 → 20,400"): the details entered from the document, the first four, the rest
+ * counted. `undefined` where nothing entered changed (a new file of the same document).
+ */
+export function versionChanges(was: Doc, now: Doc): Bi | undefined {
+  const out: Bi[] = [];
+  const n = (x?: number) => (x === undefined || x === null ? "" : x.toLocaleString("en-GB", { maximumFractionDigits: 4 }));
+  const day = (x?: string) => (x ? fmtDate(x, "en") : "");
+  const add = (en: string, ar: string, a: string, z: string) => { if (a !== z && (a || z)) out.push(b(`${en} ${a || "none"} → ${z || "none"}`, `${ar} من ${a || "لا شيء"} إلى ${z || "لا شيء"}`)); };
+  add("number", "الرقم", was.number ?? "", now.number ?? "");
+  add("date", "التاريخ", day(was.date), day(now.date));
+  add("currency", "العملة", (was.currency ?? "").toUpperCase(), (now.currency ?? "").toUpperCase());
+  add("delivery terms", "شرط التسليم", was.incoterm ?? "", now.incoterm ?? "");
+  const wl = was.lines ?? [], nl = now.lines ?? [], many = Math.max(wl.length, nl.length) > 1;
+  if (wl.length !== nl.length) out.push(b(`lines ${wl.length} → ${nl.length}`, `البنود من ${wl.length} إلى ${nl.length}`));
+  else wl.forEach((l, i) => {
+    const p = many ? `line ${i + 1} ` : "", pa = many ? `البند ${i + 1}: ` : "";
+    add(`${p}HS code`, `${pa}البند الجمركي`, l.hs ?? "", nl[i].hs ?? "");
+    add(`${p}quantity`, `${pa}الكمية`, n(l.qty), n(nl[i].qty));
+    add(`${p}unit price`, `${pa}سعر الوحدة`, n(l.unitPrice), n(nl[i].unitPrice));
+  });
+  add("total", "الإجمالي", n(was.total), n(now.total));
+  add("packages", "الطرود", n(was.packages), n(now.packages));
+  add("gross weight", "الوزن القائم", n(was.grossKg), n(now.grossKg));
+  add("vessel", "السفينة", [was.vessel, was.voyage].filter(Boolean).join(" "), [now.vessel, now.voyage].filter(Boolean).join(" "));
+  add("containers", "الحاويات", was.container ?? "", now.container ?? "");
+  if (!out.length) return undefined;
+  const more = out.length - 4;
+  return b(`${out.slice(0, 4).map((x) => x.en).join(", ")}${more > 0 ? `, and ${more} more` : ""}`, `${out.slice(0, 4).map((x) => x.ar).join("، ")}${more > 0 ? `، و${more} أخرى` : ""}`);
+}
+
+/** The kinds of document one slot takes under its own names: a bill of lading or a sea waybill, an insurance certificate or policy. */
+const KIND: Partial<Record<DocType, string>> = { BL: "carriage", SWB: "carriage", FBL: "carriage", EBL: "carriage", INSCERT: "insurance", INSPOL: "insurance" };
+const kindOf = (t: DocType) => KIND[t] ?? t;
+/**
+ * The file the sender chose names another document by its own title (server reader/rules.ts titleOf): said on the form
+ * before signing, the sender deciding (the owner, 7 November: W5, a bill of lading uploaded as a proforma).
+ */
+export function wrongTitleWords(s: Pick<Shipment, "mode" | "billKind"> | undefined, read: DocType | undefined, slot: DocType): Bi | undefined {
+  if (!read || kindOf(read) === kindOf(slot)) return undefined;
+  const r = docOn(s, read), w = docOn(s, slot);
+  return b(`This file is titled "${r.en}", but this is for the ${lowerFirst(w.en)}. Check you chose the right file.`, `عنوان هذا الملف «${r.ar}»، وهذا الموضع لـ${w.ar}. تأكدوا من اختيار الملف الصحيح.`);
+}
+
+/** An invoice's prices that differ from its proforma's (engine.ts proformaCheck), said to the supplier that sent both. */
+export const proformaDiffWords = (c: Check): Bi => b(`Differs from your proforma: ${lowerFirst(c.detail.en)}. If it's a mistake, send a corrected version`, `تختلف عن فاتورتكم المبدئية: ${c.detail.ar}. إن كان ذلك خطأ، أرسلوا نسخة مصححة`);
+
+/** Checks that warn of what the sender can't put right with a corrected copy: who signed the documents, and the credit's
+ * and the transfer's (the presentation shows a credit's own). */
+const NOT_THE_SENDERS = ["issuer", "credit", "transfer"];
+/**
+ * The warnings on a document `org` sent itself, said to it on the document's row (the owner, 7 November: a supplier sees
+ * the warnings on its own documents, so it can send a corrected one before the importer has to ask). Only where the
+ * correction is in its hands: every document the check names is its own. The sender decides; nothing is sent back.
+ */
+export function ownWarnings(s: Pick<Shipment, "checks" | "checklist">, it: Pick<ChecklistItem, "doc" | "owner">, org: string): Bi[] {
+  if (!it.doc || it.owner !== org) return [];
+  const mine = (id: string) => s.checklist.some((i) => i.doc === id && i.owner === org);
+  return s.checks.filter((c) => c.state === "warn" && c.docs.includes(it.doc!) && c.docs.every(mine) && !NOT_THE_SENDERS.includes(c.key))
+    .map((c) => c.key === "proforma" ? proformaDiffWords(c)
+      : b(`${upperFirst(c.detail.en.trim().replace(/\.$/, ""))}. If it's a mistake, send a corrected version`, `${c.detail.ar.trim().replace(/\.$/, "")}. إن كان ذلك خطأ، أرسلوا نسخة مصححة`));
 }

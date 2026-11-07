@@ -349,6 +349,10 @@ const heldItem = (i: ChecklistItem): ChecklistItem => ({
   reason: i.addedBy === "customs" ? i.reason : undefined,
 });
 
+/** The checks between the sale's parties and the importer's broker: the invoice against the seller's proforma, a
+ * private offer customs neither asks for nor sees (engine.ts proformaCheck). */
+export const SALE_CHECKS = ["proforma"];
+
 /**
  * The state as `org` may see it: on each file, the documents it doesn't see are left out, and with them the checks
  * that read them, Sila's reads on them, the goods lines an unseen invoice set, the bill of lading's draft and the
@@ -563,7 +567,10 @@ function releasedTo(st: State, org: string): State {
       }),
       // (the check on who signed the documents stays, on the ones it sees)
       // (the seller's verified account is between the sale's two parties: never the broker's, a bank's or the government's)
-      checks: s.checks.flatMap((c) => (c.docs.every(ok) ? [c] : c.key === "issuer" ? [{ ...c, docs: c.docs.filter(ok) }] : [])),
+      // (the invoice against the seller's proforma is the sale's parties' and the importer's broker's: never customs', an
+      // agency's or a bank's)
+      checks: s.checks.filter((c) => !SALE_CHECKS.includes(c.key) || org === s.importer || org === s.exporter || org === s.broker)
+        .flatMap((c) => (c.docs.every(ok) ? [c] : c.key === "issuer" ? [{ ...c, docs: c.docs.filter(ok) }] : [])),
       lines: (ownLines?.length ? ownLines : s.opened && invoice && hide.has(invoice) ? s.opened : s.lines).map((l) => (only ? { ...l, unitPrice: 0, value: 0 } : l)),
       // (a supplier of several: the lines the file opened with are its own too, never another supplier's codes; D252)
       opened: ownLines?.length && s.opened ? ownLines : s.opened,

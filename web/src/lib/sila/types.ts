@@ -877,6 +877,9 @@ export type Shipment = {
   /** each check that failed on the file before it was declared, with when it first did: what Sila's checks caught, kept
    * once the document is put right (the integrity brief counts them) */
   caught?: Record<string, string>;
+  /** the importer's word that the invoice's prices differ from the proforma's by agreement, for the invoices it saw
+   * (actions.ts confirmPriceChange): the check against the proforma passes on it */
+  priceAgreed?: { at: string; by: string; invoices: string[] };
   declaration: Declaration;
   /** What follows the declaration, recorded by the broker or the importer with the reference the body or system gave
    * it (ending.ts): the duty paid, a body's decision from its notice (`decision:<body>`), the gate pass, the goods

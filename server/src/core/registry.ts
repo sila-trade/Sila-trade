@@ -209,6 +209,7 @@ export const TYPED = {
   // paid in advance: the seller confirms the importer's payment reached its account, from its account or its link
   confirmPayment: spec(t(id), onFile, { link: true }),
   markPaid: spec(t(id), onFile, { link: true }),
+  confirmPriceChange: spec(t(id), onFile, { ws: ["trade"] }),
   recordRelease: spec(t(id, z.object({ on: iso.optional(), ref: z.string().trim().max(40).optional() }).strict().optional()), onFile, { ws: ["trade"] }),
   openAsked: spec(t(id, z.string().min(1).max(60)), onFile, { link: true }),
   receiveBills: spec(t(id), onFile, { ws: ["trade"] }),

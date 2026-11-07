@@ -1564,6 +1564,14 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
   }
   // 8b. the invoice is on the deal's delivery terms (rule and named place)
   checks.push(termsOfAll(s, partDocs(st, s, "INV")));
+  // 8c. the invoice against the seller's proforma: the same goods at the same unit prices, in the same currency. A
+  //     difference is a flag for the importer, its seller and its broker, never a hold: prices change by agreement, and
+  //     the importer confirms one it agreed (the owner, 7 November: W5, an invoice at USD 0.58 a cup for the
+  //     proforma's 0.85 passed every check, and the declaration would have carried it)
+  {
+    const c = proformaCheck(st, s, partDocs(st, s, "INV"));
+    if (c) checks.push(c);
+  }
   // 9. under a letter of credit, each document against the credit's terms as it arrives: the invoice within the credit's
   //    amount, in its currency, stating its number; the goods shipped by its latest shipment date (UCP 600 Art. 18, 20)
   {
@@ -1629,6 +1637,52 @@ export function samePlace(a: string, b: string) {
   if (isCountry(a) || isCountry(b)) return true;
   const x = placeWords(a), y = placeWords(b);
   return !x.length || !y.length || x.some((w) => y.includes(w));
+}
+
+/**
+ * The invoice against the seller's proforma: each line's unit price against one proforma line, matched by its tariff code
+ * (the line in the same place first, then the first left with the code or its six digits; or, no code matching, by its
+ * place when both list as many lines), in the same currency and unit; where no line can be matched, the totals. A lower
+ * quantity alone is a part shipment, not a difference. None where there is no proforma with prices.
+ */
+export function proformaCheck(st: Pick<State, "docs"> & Partial<Pick<State, "papers">>, s: Shipment, invs: Doc[]): Check | undefined {
+  const pf = docOf(st, s, "PROFORMA");
+  if (!pf || !invs.length || (!pf.lines?.some((l) => l.unitPrice > 0) && !pf.total)) return undefined;
+  const label = b("Invoice agrees with the proforma", "الفاتورة تطابق الفاتورة المبدئية");
+  const money = (n: number) => n.toLocaleString("en-GB", { maximumFractionDigits: 4 });
+  const cur = (pf.currency ?? "").trim().toUpperCase();
+  const said: Bi[] = [];
+  for (const inv of invs) {
+    const ic = (inv.currency ?? cur).trim().toUpperCase();
+    if (cur && ic && cur !== ic) { said.push(b(`the invoice is in ${ic}, the proforma in ${cur}`, `الفاتورة بعملة ${ic}، والفاتورة المبدئية بعملة ${cur}`)); continue; }
+    const pl = (pf.lines ?? []).filter((l) => l.unitPrice > 0), il = (inv.lines ?? []).filter((l) => l.unitPrice > 0);
+    // each proforma line answers one invoice line: the one in the same place with the same code, else the first left with
+    // the same code, then with the same six digits (two models under one code keep their own prices)
+    const used = new Set<Line>(), free = (x: Line) => !used.has(x);
+    const same = (x: Line, l: Line, n?: number) => !!x.hs && !!l.hs && (n ? x.hs.slice(0, n) === l.hs.slice(0, n) : x.hs === l.hs);
+    const byCode = (l: Line, i: number) => (pl[i] && free(pl[i]) && same(pl[i], l) ? pl[i] : undefined) ?? pl.find((x) => free(x) && same(x, l)) ?? pl.find((x) => free(x) && same(x, l, 6));
+    let matched = 0;
+    il.forEach((l, i) => {
+      const p = byCode(l, i) ?? (pl.length === il.length && free(pl[i]) ? pl[i] : undefined);
+      if (!p || (p.unit && l.unit && p.unit.toLowerCase() !== l.unit.toLowerCase())) return;
+      used.add(p); matched++;
+      if (Math.abs(p.unitPrice - l.unitPrice) > 0.00005) {
+        const n = il.length > 1 ? `line ${i + 1}: ` : "", na = il.length > 1 ? `البند ${i + 1}: ` : "";
+        said.push(b(`${n}unit price ${ic} ${money(l.unitPrice)} on the invoice, ${money(p.unitPrice)} on the proforma`,
+          `${na}سعر الوحدة ${ic} ${money(l.unitPrice)} في الفاتورة، و${money(p.unitPrice)} في الفاتورة المبدئية`));
+      }
+    });
+    // (nothing to match line by line: the totals, the one figure both give)
+    if (!matched && pf.total && inv.total && Math.abs(pf.total - inv.total) > Math.max(0.01, pf.total * 0.0001))
+      said.push(b(`the invoice totals ${ic} ${money(inv.total)}, the proforma ${cur || ic} ${money(pf.total)}`, `إجمالي الفاتورة ${ic} ${money(inv.total)}، والفاتورة المبدئية ${cur || ic} ${money(pf.total)}`));
+  }
+  const ids = invs.map((d) => d.id);
+  const agreed = s.priceAgreed && ids.every((id) => s.priceAgreed!.invoices.includes(id)) ? s.priceAgreed : undefined;
+  if (said.length && !agreed) return { key: "proforma", label, state: "warn", docs: ids,
+    detail: b(upperFirst(said.map((x) => x.en).join("; ")), said.map((x) => x.ar).join("؛ ")) };
+  if (said.length) return { key: "proforma", label, state: "pass", docs: ids,
+    detail: b(`${upperFirst(said.map((x) => x.en).join("; "))}: the importer confirmed the change was agreed, ${fmtDate(agreed!.at, "en")}`, `${said.map((x) => x.ar).join("؛ ")}: أكّد المستورد أن التغيير متفق عليه، ${fmtDate(agreed!.at, "ar")}`) };
+  return { key: "proforma", label, state: "pass", docs: ids, detail: b(`The same prices as proforma ${pf.number ?? ""}`.trim(), `الأسعار نفسها في الفاتورة المبدئية ${pf.number ?? ""}`.trim()) };
 }
 
 /**

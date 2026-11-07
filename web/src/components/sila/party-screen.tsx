@@ -34,6 +34,7 @@ import { askedAgain,  COUNTRY, DOC_GROUPS, docOn, dueWords, MODE, paymentOf, sel
 import { dotted, lineName, lineOf } from "@/lib/sila/tariff";
 import { useTariff } from "@/components/sila/tariff-codes";
 import {  collectingOf,  handable, handOf, hasArrived,  isOpen, orderOf, ruleNote, shipped } from "@/lib/sila/engine";
+import { ownWarnings } from "@/lib/sila/doc-words";
 import { HandOver } from "@/components/sila/hand-over";
 import { FinancingCard } from "@/components/sila/financing";
 import { blPreference, sheetOn, sheetTo, type Sheet } from "@/lib/sila/guide";
@@ -335,6 +336,8 @@ export function PartyScreen({ token, seat, onDeclined }: { token: string; seat?:
                   {(it.type === "BL" || it.type === "EBL") && isOpen(it) && s.billKind === "ebl" && <div className="mt-2"><SellerBankLine s={s} me={me} /></div>}
                   {isOpen(it) && TRANSPORT_TYPES.includes(it.type) && (asksLine(it) || canNameForwarder(s, me.actor)) && <WhoSends s={s} me={me} line={asksLine(it)} forwarder={canNameForwarder(s, me.actor)} />}
                   {it.amendAsked && <div className="mt-2 flex items-start gap-2 rounded-lg bg-mark-soft px-3 py-2 text-[12.5px] text-mark"><Wrench className="mt-px size-3.5 shrink-0" /><span>{L(it.amendAsked.reason)}</span></div>}
+                  {/* a warning on its own document: said to it, the one that corrects a mistake (doc-words.ts ownWarnings) */}
+                  {ownWarnings(s, it, me.org.id).map((w) => <div key={w.en} className="mt-2 flex items-start gap-2 rounded-lg bg-mark-soft px-3 py-2 text-[12.5px] text-mark"><Wrench className="mt-px size-3.5 shrink-0" /><span>{L(w)}</span></div>)}
                   {it.reason && (it.state === "needs_correction" || (it.addedBy === "customs" && isOpen(it))) && <div className={cx("mt-2 flex items-start gap-2 rounded-lg px-3 py-2 text-[12.5px]", it.addedBy === "customs" ? "bg-mark-soft text-mark" : "bg-bad-soft text-bad")}><Wrench className="mt-px size-3.5 shrink-0" /><span>{questionByWords(st, s, it) && <span className="font-medium">{say(questionByWords(st, s, it))}</span>}{L(it.reason)}</span></div>}
                 </div>
                 {/* an amended or replacement copy asked for: its own row carries the status */}

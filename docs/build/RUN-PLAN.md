@@ -296,6 +296,38 @@ For the owner (W5):
 6. A corrected version of a document already in: recommend telling everyone who had the earlier one, and showing on the
    document what changed, field by field, as a credit's amendment already shows its changes.
 
+The owner's answers (7 Nov), built on the work branch:
+1. Agreed, in the trade's own words: nothing is chosen until the officer picks, under "Your decision on the documents":
+   "They comply: honour" (you pay or accept as the credit provides, and the importer reimburses you) or "They don't
+   comply: refuse" (list every discrepancy in this one notice, and say what you do with the documents). A later act
+   with one choice (paid, after an earlier refusal waived) stays chosen (bank.ts presetAct, bank-words.ts
+   decisionWords, bank-acts.tsx; test run-fixes; live suites everyone.cjs and defects-money.cjs).
+2. Withdrawn: the bank examines the documents itself, and Sila keeps its checks from the party that decides
+   (REAL-FLOW-FIXES 31). The supplier saw a check on its own document only when it failed and sent the document back;
+   a warning on it (a check to note) reached only the importer and its broker.
+3. Agreed: "Choose the agent" lists first the carrier the transport document names, as "Arabian Sea Container Line (the
+   carrier)", when it is on Sila: the line that issued it on Sila, or the one whose name the document states as its
+   issuer, matched to exactly one carrier (carrier.ts billCarrier, sailing.tsx AgentPicker; test run-fixes).
+4. Agreed: Autofill reads the document's own title on its first page ("Bill of lading", "Proforma invoice" and the
+   rest, in English and Arabic) and, where it names another kind of document, says so above the fields: "This file is
+   titled "Bill of lading", but this is for the proforma invoice. Check you chose the right file." The sender decides;
+   nothing is refused (reader rules.ts titleOf, reader.ts, autofill.tsx, doc-words.ts wrongTitleWords; tests
+   reader-rules, run-fixes).
+5. Agreed: a check "Invoice agrees with the proforma", line by line by HS code (then by position) with the same unit,
+   notes a different unit price ("Unit price USD 0.58 on the invoice, 0.85 on the proforma"), currency or total. It is
+   never a refusal and stays with the sale's parties (the importer, the supplier, the broker; not customs, the agencies
+   or the bank). The importer asks for a corrected invoice or confirms "The change was agreed", which the history
+   records; the supplier reads the difference on its own invoice; the broker has it among the points to approve
+   (engine.ts proformaCheck, view.ts SALE_CHECKS, policy.ts canConfirmPriceChange, actions.ts confirmPriceChange,
+   checks.tsx, party-screen.tsx; tests run-fixes).
+6. Agreed, kept small: a corrected version tells the importer what changed in its notice ("unit price 0.58 → 0.85,
+   total 13,920 → 20,400", or "a new copy, the same details"), and the document reads "Corrected 7
+   Nov" (doc-words.ts versionChanges, actions.ts, sheet-words.ts, link-words.ts; test run-fixes).
+7. Yes (7 Nov): the warnings on a document a party sent itself show on that document's row in its screen, by link and
+   in its account, each with "If it's a mistake, send a corrected version"; only where the correction is in its hands
+   (every document the check names is its own; not who signed, nor the credit's or the transfer's). The sender decides;
+   nothing is sent back (doc-words.ts ownWarnings, party-screen.tsx; test run-fixes).
+
 **C. Practice, per party:** each party's steps across all configurations set beside how that party works today in
 Kuwait (e-mail, WhatsApp, the broker in MicroClear), to find any step practice doesn't have, or has at another moment
 or by another party.

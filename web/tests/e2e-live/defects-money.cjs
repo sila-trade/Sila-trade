@@ -119,7 +119,7 @@ let t;
     await bk.reload(); await bk.waitForTimeout(1800);
   }
   const NOTE = "Certificate of origin not signed by the issuing body.";
-  const discrepant = bk.locator("label").filter({ hasText: /^Discrepant, refused$/ });
+  const discrepant = bk.locator("label").filter({ hasText: /^They don't comply: refuse/ });
   if (await discrepant.count()) {
     await discrepant.first().click();
     await bk.locator("input[id^=ref-]").first().fill("BB-DISC-26-7731");

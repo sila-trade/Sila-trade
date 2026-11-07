@@ -6,7 +6,8 @@ import type { Entered } from "@/lib/sila/actions";
 import { CARRIAGE } from "@/lib/sila/gov";
 import type { DocType, Shipment, State } from "@/lib/sila/types";
 import { btn, cx } from "../ui";
-import { useTx } from "./bits";
+import { useSay, useTx } from "./bits";
+import { wrongTitleWords } from "@/lib/sila/doc-words";
 import { changedFields, EntryFields, withoutFields, type LawField } from "./entry";
 import { DOC_GROUPS } from "@/lib/sila/catalog";
 import { voyagePlaces } from "@/lib/sila/entry-rules";
@@ -25,18 +26,20 @@ export function useAutofill() {
   const [doubt, setDoubt] = useState<string[]>([]);
   // what the reading stated: on a corrected version, a form already holding the same details is filled by none of it
   const [stated, setStated] = useState(0);
+  // the document's own title, as Sila read it: the form says so where it names another document
+  const [title, setTitle] = useState<DocType | undefined>(undefined);
   const [fill, setFill] = useState<Fill>("idle");
   const [view, setView] = useState<{ url: string; image: boolean; name: string; file: Blob } | null>(null);
   const [showDoc, setShowDoc] = useState(true);
   useEffect(() => () => { if (view) URL.revokeObjectURL(view.url); }, [view]);
   return {
-    filled, doubt, stated, fill, view, showDoc, setShowDoc,
+    filled, doubt, stated, fill, view, showDoc, setShowDoc, title,
     /** the file put aside: nothing read, nothing shown */
-    reset() { reading.current = null; setFilled([]); setDoubt([]); setStated(0); setFill("idle"); setView(null); },
+    reset() { reading.current = null; setFilled([]); setDoubt([]); setStated(0); setTitle(undefined); setFill("idle"); setView(null); },
     /** a file just uploaded: read it in the background (nothing filled yet), and show it beside the form */
     begin(f: File, sha256: string | undefined, type: DocType) {
       reading.current = sha256 ? readForForm(sha256, type) : null;
-      setFilled([]); setDoubt([]); setStated(0); setFill("idle");
+      setFilled([]); setDoubt([]); setStated(0); setTitle(undefined); setFill("idle");
       setView({ url: URL.createObjectURL(f), image: f.type.startsWith("image/"), name: f.name, file: f });
       // beside the form on a wide screen; on a phone, one tap away so the form comes first
       setShowDoc(typeof window === "undefined" || window.matchMedia("(min-width: 1024px)").matches);
@@ -45,6 +48,7 @@ export function useAutofill() {
     async run(entered: Entered, parties: { id: string; name: string }[], set: (e: Entered) => void, from?: string, transport?: DocType, shipper?: string, air = false) {
       setFill("reading");
       const r = await (reading.current ?? Promise.resolve<ReadForForm>({ mode: "off" }));
+      setTitle(r.title);
       const read = withReading(entered, r, parties, shipper);
       if (!read) { setFill(r.unreadable ? "unreadable" : "off"); return; }
       // the transport document a credit calls for is the one the file holds (its sea waybill, its bill of lading)
@@ -84,7 +88,7 @@ export function AutofillForm({ a, type, value, onChange, s, st, parties, title, 
   /** a further invoice's document (ChecklistItem.part) */
   part?: number;
 }) {
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   // a value read with low confidence is kept only where the form shows its mark for the sender to confirm; one the form
   // has no field for (a name, say) is dropped, never kept unseen (research/21_AI_SCOPE.md)
   const form = useRef<HTMLDivElement>(null);
@@ -127,6 +131,8 @@ export function AutofillForm({ a, type, value, onChange, s, st, parties, title, 
           : a.fill === "off" ? tx("Sila doesn't read this kind of document. Type its details.", "لا تقرأ صلة هذا النوع من المستندات. اكتبوا بياناته.")
           : a.view?.name}
       </p>
+      {/* the file names another document by its own title: said before signing, the sender deciding (doc-words.ts) */}
+      {a.fill === "done" && wrongTitleWords(s, a.title, type) && <p role="alert" className="mb-3 rounded-lg bg-mark-soft px-3 py-2 text-[12.5px] text-mark">{say(wrongTitleWords(s, a.title, type)!)}</p>}
       <div className={cx(a.view && a.showDoc && "lg:grid lg:grid-cols-2 lg:gap-5")}>
         {a.view && a.showDoc && (
           <div className="mb-4 lg:sticky lg:top-0 lg:mb-0 lg:self-start">

@@ -9,7 +9,9 @@ import { api } from "./api";
 // reads onto the form gets values; every other type the sender types, and the reader is measured in the background.
 // Either way the sender confirms every field before signing.
 
-export type ReadForForm = { mode: "off" | "shadow" | "prefill"; entered?: Entered & { consigneeName?: string; producerName?: string }; doubt?: string[]; unreadable?: boolean };
+export type ReadForForm = { mode: "off" | "shadow" | "prefill"; entered?: Entered & { consigneeName?: string; producerName?: string }; doubt?: string[]; unreadable?: boolean;
+  /** the document's own title, where Sila read one (server reader/rules.ts titleOf) */
+  title?: DocType };
 
 export const readForForm = (sha256: string, type: DocType) =>
   // (a request that failed is a file Sila couldn't read just now, never "Sila doesn't read this kind of document")
