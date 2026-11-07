@@ -94,7 +94,7 @@ seconds or not; clicks and time counted; every hesitation is a finding.
 | W4 | A bank officer on a link for the first time: the credit request, issue, presentation, release | done 7 Nov (SF-26-01161), below |
 | W5 | The mistakes people make: the wrong file uploaded, a document sent to the wrong file, a supplier's address mistyped, a typo in an amount found after sending, a document sent twice, a party that doesn't answer | done 7 Nov (SF-26-01162), below |
 | W6 | A busy desk: a broker with 30 files and an importer with 15; finding what needs them today (lists, search, the bell, the daily e-mail) | done 8 Nov (SF-26-01163 to 01187), below |
-| W7 | A customs officer on a day with several files arriving: the pre-arrival desk, cold | planned |
+| W7 | A customs officer on a day with several files arriving: the pre-arrival desk, cold | done 8 Nov (SF-26-01163, 01164, 01178, 01179), below |
 
 **W1, 7 Nov, SF-26-01158** (Salmiya Home Supplies w1, registered from Test's sign-in page; Ningbo Brightway on its link;
 Arabian Sea Container Line in its seat; Shuwaikh Gate Customs Clearance w1, registered from the importer's invitation):
@@ -365,9 +365,51 @@ For the owner (W6):
 9. The morning e-mail lists what is new. Recommend it lead with what is due that day, per file (documents due or overdue,
    goods arriving, a declaration to file), then what is new.
 
+**W7, 8 Nov, Shuwaikh Port** (the desk read cold as "Sila R19 officer", a pre-arrival officer at Shuwaikh, through Test's
+admin viewing it as that officer, read-only; four of W6's files near arrival). Each supplier sent its commercial invoice
+and the line's sea waybill from its link, Autofill reading 18 and 14 fields, signed with the code e-mailed to it; each
+importer then sent them on to the broker and customs ("Send documents", which says what goes to whom). One invoice was
+planted: food containers at USD 0.05 a piece, 0.42 a kilo, against 3.28 a kilo on Kuwait's imports from China.
+- the desk leads with what to look at: "Look closely 1" (the planted file), "Worth a check 2", "No signals 4", each row
+  with the goods, who sends to whom, the arrival ("in 2 days", "today"), the documents in, and for a signal its reason in
+  one line ("well below Kuwait's import price, 13% of it. KWD 0.13 a kilo, against KWD 1.01 ... Duty at stake: about KWD
+  106"); filters by post and arrival; a look-up by file, container, bill or certificate; a morning e-mail to tick;
+- the planted file opens on its review: the signal with its evidence and why it counts ("under 50% of Kuwait's import
+  price, the level of the EU's published method"), "See the goods", the key facts (arrives in 2 days, 3 of 4 documents in,
+  two days' notice, CIF), the parties and the broker, and "Mark reviewed before arrival". Nothing to fix;
+- along the way: the run's own invented container numbers failed their check digit and Sila noted it on the importer's
+  checks ("its check digit should be 4"); a file reaches customs only once the importer sends its documents on, by design
+  (decision 0014: the importer releases each document to the parties it tags), four sends for four files;
+- the invoices first lacked the supplier's bank, which Sila asks on open account (the run's own papers: its printer kept
+  the first copies, made without it); once the bank was printed on them, Autofill read the bank, its SWIFT code and the
+  account.
+
 **C. Practice, per party:** each party's steps across all configurations set beside how that party works today in
 Kuwait (e-mail, WhatsApp, the broker in MicroClear), to find any step practice doesn't have, or has at another moment
 or by another party.
+
+**C, 8 Nov, from W1 to W7.** Each party's acts on the everyday file (open account, sea, a broker), as the runs took them,
+beside how that party works today:
+
+| Party | Its acts in Sila | Today | Only Sila's? |
+|---|---|---|---|
+| Importer | open the file (the order); give it to its broker, signing the appointment for the shipment; send documents on to the broker and customs; answer questions; mark released | the order by e-mail, the documents to the broker on WhatsApp, the broker's standing authorisation | the signature per shipment (question 10) |
+| Supplier | accept the order; proforma; commercial invoice; transport document (or name the line); insurance under CIF | the same documents by e-mail, the originals by courier | the proforma on a file opened after the goods shipped (question 11) |
+| Broker | accept the shipment; confirm the codes; prepare and approve the declaration, file it in MicroClear, record its number and the release | the same work, from documents on WhatsApp; the filing in MicroClear | accepting each shipment, which records who answers for it: kept |
+| Line or agent | issue the bill (or sea waybill), the delivery order once the goods are in | the same, by its own system and e-mail | none |
+| Bank | as its rules have it: issue, examine, decide, release (UCP 600, URC 522) | the same, on paper and SWIFT | none |
+| Customs | review before arrival, ask, request documents | none before the declaration in MicroClear | Sila's offer to customs: the reason it is there |
+
+For the owner (C):
+10. Each file a client gives its broker asks the importer to sign the broker's appointment for that shipment (in the
+    wizard at opening, or "Choose the broker" on the file), on top of the standing appointment it signed once. In Kuwait
+    the broker acts for the importer under one standing authorisation; per shipment the importer only hands over the
+    documents. Recommend: with a standing appointment in force, a new file goes to that broker at opening without a new
+    signature (one click, recorded), the per-shipment signature kept for a broker with no standing appointment.
+11. A file opened after its goods shipped, on open account, still asks the supplier for the proforma invoice ("Then the
+    insurance certificate, the sea waybill and the proforma invoice"). The proforma is the offer before the order; once
+    the goods have shipped and the invoice is in, it serves nothing on open account. Recommend: on such a file the
+    proforma is not asked (the supplier may still add it), as under advance payment or a credit it stays asked.
 
 ## Question for the owner from the S pass (5 Nov)
 
