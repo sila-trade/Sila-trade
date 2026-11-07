@@ -13,6 +13,7 @@ import { fmtDate, kwDay } from "@/lib/format";
 import { clock } from "@/lib/sila/env";
 import { isOpen } from "@/lib/sila/engine";
 import { heldBack } from "@/lib/sila/bank";
+import { emailCorrectedWords } from "@/lib/sila/link-words";
 import type { Org, Shipment } from "@/lib/sila/types";
 import { owns } from "@/lib/i18n";
 
@@ -130,12 +131,15 @@ export function EmailLine({ org, me, s, className }: { org: Org; me: Me; s?: Shi
   // (what waits for the proforma, the credit or the payment in advance is asked when its time comes, not again now)
   const owed = s ? s.checklist.filter((i) => i.owner === org.id && isOpen(i) && !heldBack(me.st, s, i)).map((i) => i.key) : [];
   const invite = org.kind === "broker" && me.st.mandates.some((m) => m.state === "pending" && m.broker === org.id && m.importer === me.org.id);
-  const again = s && owed.length ? { label: tx("Send the request again", "أرسلوا الطلب مجدداً"), go: () => requestItems(me.actor, s.id, org.id, owed) }
+  // (an order not yet answered went again by itself: said, with nothing more to send, link-words.ts)
+  const resent = emailCorrectedWords(s, org.id);
+  const again = resent ? undefined : s && owed.length ? { label: tx("Send the request again", "أرسلوا الطلب مجدداً"), go: () => requestItems(me.actor, s.id, org.id, owed) }
     : invite ? { label: tx("Send the invitation again", "أرسلوا الدعوة مجدداً"), go: () => inviteBroker(me.actor, L(org.name), org.email) } : undefined;
   if (v === null) return (
     <span className={cx("flex min-w-0 flex-wrap items-baseline gap-x-2 text-[12px] text-muted", className)}>
       <span className="ltr break-all">{org.email}</span>
       {may && saved !== "changed" && <button type="button" onClick={() => setV(org.email)} className="font-medium text-accent-text hover:underline">{tx("Change e-mail", "غيّروا البريد")}</button>}
+      {saved === "changed" && resent && <span>{L(resent)}</span>}
       {saved === "changed" && again && <button type="button" onClick={async () => { await again.go(); setSaved("sent"); }} className="font-medium text-accent-text hover:underline">{again.label}</button>}
       {saved === "sent" && <span>{tx("Sent", "أُرسل")}</span>}
     </span>

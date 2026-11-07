@@ -310,3 +310,12 @@ export function withdrawnWords(): { title: Bi; sub: Bi } {
     sub: b("The importer withdrew its request, and this link has closed. Nothing more is needed from you on this shipment.",
       "سحب المستورد طلبه، وأُغلق هذا الرابط. لا شيء مطلوب منكم بعد الآن لهذه الشحنة.") };
 }
+
+/**
+ * Once the importer corrected the e-mail of a supplier not on Sila (change-email.tsx EmailLine): the order it never
+ * answered went again to the new address by itself (actions.ts changeEmail), and what it is asked after the order follows
+ * its acceptance, so nothing more is offered to send; undefined where the order isn't what waits.
+ */
+export function emailCorrectedWords(s: Shipment | undefined, org: string): Bi | undefined {
+  return s && s.exporter === org && !orderOf(s) && !s.shippedAtOpening ? b("The order went to the new address.", "أُرسل الطلب إلى العنوان الجديد.") : undefined;
+}

@@ -1112,6 +1112,15 @@ export type Entered = Partial<Pick<Doc,
   /** a new version of a letter of credit: the bank's amendment number (none: it corrects the upload) */
   amendment?: string;
 };
+/** Whether two versions of a document say the same: everything entered from it, leaving out what each sending stamps
+ * (its id, time, version, sender, file and fingerprint). */
+const STAMPED = new Set(["id", "at", "version", "supersedes", "person", "fingerprint", "file", "source", "submittedBy", "replacedBy"]);
+const stable = (v: unknown): unknown => (Array.isArray(v) ? v.map(stable) : v && typeof v === "object" ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, stable((v as Record<string, unknown>)[k])])) : v);
+function sameEntries(x: Doc, y: Doc) {
+  const said = (d: Doc) => JSON.stringify(stable(Object.fromEntries(Object.entries(d).filter(([k, v]) => !STAMPED.has(k) && v !== undefined))));
+  return said(x) === said(y);
+}
+
 function applyEntered(doc: Doc, e?: Entered) {
   if (!e) return;
   // a document isn't dated after today (a day's grace for an issuer whose day is ahead of Kuwait's)
@@ -1300,6 +1309,11 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   need(!amends || reamends || prev?.amendment?.state !== "pending", "amendment_open", `Amendment ${prev?.amendment?.no ?? ""} waits for the beneficiary's answer: send the next once it has answered, or send amendment ${prev?.amendment?.no ?? ""} again to correct your upload of it`, `التعديل ${prev?.amendment?.no ?? ""} بانتظار رد المستفيد: أرسلوا التالي بعد أن يرد، أو أرسلوا التعديل ${prev?.amendment?.no ?? ""} مجدداً لتصحيح ما رفعتموه منه`);
   if (amends) { doc.amendment = { no: entered!.amendment!.trim(), state: "pending" }; it.amendAsked = undefined; }
   if (file) { doc.fingerprint = file.sha256 ?? digest(`${file.name}|${file.size}|${doc.id}`); doc.file = file; }
+  // the very file already in, sent again with nothing in it changed, isn't a corrected version: a correction changes the
+  // file or what is entered from it (W5: the same invoice sent twice made a third version, every party told of it)
+  need(!(prev && file?.sha256 && prev.fingerprint === file.sha256 && sameEntries(prev, doc)), "same_version",
+    "This is the version already in: the same file, with the same details. Send the corrected file, or correct the details",
+    "هذه هي النسخة الموجودة نفسها: الملف نفسه بالتفاصيل نفسها. أرسلوا الملف المصحّح، أو صحّحوا التفاصيل");
   st.docs[doc.id] = doc;
   it.doc = doc.id;
   it.state = "checked";

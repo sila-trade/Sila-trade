@@ -92,7 +92,7 @@ seconds or not; clicks and time counted; every hesitation is a finding.
 | W2 | The same file in Arabic on a phone, the importer and the broker throughout | done 7 Nov (SF-26-01159), below |
 | W3 | A supplier abroad on its first file: from the e-mail link, on a phone; its documents read by Autofill | done 7 Nov (SF-26-01160), below |
 | W4 | A bank officer on a link for the first time: the credit request, issue, presentation, release | done 7 Nov (SF-26-01161), below |
-| W5 | The mistakes people make: the wrong file uploaded, a document sent to the wrong file, a supplier's address mistyped, a typo in an amount found after sending, a document sent twice, a party that doesn't answer | planned |
+| W5 | The mistakes people make: the wrong file uploaded, a document sent to the wrong file, a supplier's address mistyped, a typo in an amount found after sending, a document sent twice, a party that doesn't answer | done 7 Nov (SF-26-01162), below |
 | W6 | A busy desk: a broker with 30 files and an importer with 15; finding what needs them today (lists, search, the bell, the daily e-mail) | planned |
 | W7 | A customs officer on a day with several files arriving: the pre-arrival desk, cold | planned |
 
@@ -259,6 +259,42 @@ For the owner (W4):
    unrelated to this file) but not the line that issued the bill, which is on Sila and registered abroad; the importer
    had to type its name and e-mail. Recommend offering the carrier named on the bill first when it is on Sila (a line
    with its own office in Kuwait issues its own delivery orders), then the agents.
+
+**W5, 7 Nov, SF-26-01162** (Salmiya w1 in English on a laptop; a new supplier, Foshan Mingtai Ceramics, on its link on a
+phone; coffee cups 6912.00, USD 20,400, CIF Shuwaikh Port, open account, sea waybill; the same broker). The mistakes, one
+by one:
+- the supplier's e-mail mistyped at opening ("…@gmial.com"): the wizard's last screen shows the address before sending,
+  where a person can catch it. Once noticed, one click on the supplier's name shows the address Sila writes to with
+  "Change e-mail"; saving sent the order to the new address at once. Fixed: the card then offered "Send the request
+  again", which would have asked the supplier for its proforma before it had accepted the order; it now says "The order
+  went to the new address." and offers nothing more (link-words.ts emailCorrectedWords, change-email.tsx; test
+  run-fixes);
+- the wrong file: the supplier picked another shipment's bill of lading for its proforma. Autofill filled two fields from
+  it (a date, and a goods line from the bill's description) and nothing said the document was a bill of lading; "Choose
+  another file" and Autofill on the right one replaced them (all nine fields read right). For the owner, question 4;
+- a typo in an amount: the invoice at USD 0.58 a cup for 0.85 (USD 13,920 for 20,400) passed every check, as nothing
+  compares the invoice with the proforma. For the owner, question 5. The supplier sent a corrected version, read right;
+  the importer's file then shows the invoice as checked and sent, with no word that it replaced one or what changed
+  (only the history says "v2 resubmitted"). For the owner, question 6;
+- the same document sent twice: the corrected invoice sent again, the very file with the same details, became a third
+  version. Fixed: the version already in is refused as such; a corrected file, or the same file with corrected details,
+  is still a new version (actions.ts submitDocument; test run-fixes; every walk run against it);
+- another shipment's invoice sent as the correction: the form says before signing that its HS code isn't the file's (on
+  Test its description also split into two lines, the fix for which is on the work branch since W4). Not signed;
+- a tap on "Add an invoice" adds a required invoice at once (two taps, two), and the supplier's step moves to it; "Take
+  invoice 2 off" undoes it. Left as it is (minor: the button could say what a second invoice is for);
+- a party that doesn't answer needs days to pass on Test; not run by hand (the walks hold the reminders).
+
+For the owner (W5):
+4. A document in the wrong slot: recommend reading the document's own title against a fixed list ("Bill of lading",
+   "Proforma invoice", "Commercial invoice" and the rest) and, where it names another document, saying so before signing
+   ("This reads as a bill of lading"); the sender decides. It is a field read and a fixed rule, within the reader's scope.
+5. The invoice against the proforma: recommend a check, line by line by HS code, of the invoice's quantities and unit
+   prices against the proforma's, flagged (never refused) to the importer and the supplier when they differ, the
+   importer confirming a change it agreed. Customs values the goods on the invoice, so an invoice far below its
+   proforma is what customs looks for too.
+6. A corrected version of a document already in: recommend telling everyone who had the earlier one, and showing on the
+   document what changed, field by field, as a credit's amendment already shows its changes.
 
 **C. Practice, per party:** each party's steps across all configurations set beside how that party works today in
 Kuwait (e-mail, WhatsApp, the broker in MicroClear), to find any step practice doesn't have, or has at another moment

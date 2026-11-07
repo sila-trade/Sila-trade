@@ -8,7 +8,7 @@ import { entryMissing, entryProblem, voyagePlaces } from "@core/entry-rules";
 import { dutyCard } from "@core/goods-card";
 import { goodsWaitingWords } from "@core/goods-words";
 import { resetEnv, setEnv } from "@core/env";
-import { declineAskedWords, declinedWords, handOverAskWords, leftWords } from "@core/link-words";
+import { declineAskedWords, declinedWords, emailCorrectedWords, handOverAskWords, leftWords } from "@core/link-words";
 import { reasonNow } from "@core/engine";
 import { askedBriefWords, askedLine } from "@core/requests-words";
 import { declarationCard } from "@core/declaration-card";
@@ -299,5 +299,38 @@ describe("an option card says whether it is the one chosen (W4)", () => {
       return [...src.matchAll(/<button\b(?:[^<]|=>)*?className=\{choice\(/g)].filter((m) => !m[0].includes("aria-pressed")).map((m) => `${f}:${src.slice(0, m.index).split("\n").length}`);
     });
     expect(bare).toEqual([]);
+  });
+});
+
+describe("a supplier's e-mail corrected while its order waits (W5)", () => {
+  // the order went again to the new address by itself, yet the card offered "Send the request again", which would have
+  // asked a supplier that hadn't accepted the order yet for its proforma
+  it("says the order went again, and offers nothing more to send", () => {
+    const id = open({ exporter: "ningbo", payment: "open" });
+    const s = file(id);
+    expect(emailCorrectedWords(s, s.exporter!)?.en).toBe("The order went to the new address.");
+    expect(emailCorrectedWords(s, "someone-else")).toBeUndefined();
+  });
+});
+
+describe("the same invoice sent twice (W5)", () => {
+  // the supplier sent its corrected invoice a second time, the very file with the same details: Sila took it as a third
+  // version and told everyone of it
+  it("refuses the very version already in, and takes a corrected file or corrected details", () => {
+    const id = open();
+    const pi = file(id).checklist.find((i) => i.type === "PROFORMA");
+    if (pi && !pi.doc) COMMANDS.submitDocument(st, supplier, id, pi.key, { name: "pi.pdf", size: 1000, sha256: "c".repeat(64) }, "link", undefined, { number: "PI-1", currency: "USD", total: 100 });
+    const inv = file(id).checklist.find((i) => i.type === "INV")!;
+    const said = (total: number) => ({ number: "INV-1", currency: "USD", total, incoterm: "CIF Shuwaikh", marks: "GULF / KUWAIT", date: AT,
+      lines: [{ desc: b("LED lamps"), hs: "940542000000", qty: 10, unit: "pcs", unitPrice: total / 10, value: total, netKg: 5, grossKg: 6, packages: 1, origin: "CN" }] });
+    const send = (sha: string, total: number) => COMMANDS.submitDocument(st, supplier, id, inv.key, { name: "inv.pdf", size: 1000, sha256: sha.repeat(64) }, "link", undefined, said(total) as never);
+    send("d", 100);
+    const first = file(id).checklist.find((i) => i.key === inv.key)!.doc!;
+    expect(() => send("d", 100)).toThrow(/the version already in/);
+    expect(file(id).checklist.find((i) => i.key === inv.key)!.doc).toBe(first);
+    // the same file with its details corrected, and a corrected file, are new versions
+    send("d", 120);
+    send("f", 120);
+    expect(st.docs[file(id).checklist.find((i) => i.key === inv.key)!.doc!].version).toBe(3);
   });
 });
