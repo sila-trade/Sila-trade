@@ -264,6 +264,60 @@ const TRADE_PHRASES: Record<string, string[]> = {
 };
 
 /**
+ * The same in Arabic, as an importer types them (a first-time run in Arabic on a phone, 7 November: "مقلاة" found fire
+ * hoses, "سخان ماء" fish livers and "هاتف نقال" telephone poles). Each word is compared as the search compares an Arabic
+ * word (arKey), so "مقلاة" finds what "المقلاة" does.
+ */
+const AR_NAMES: Record<string, string[]> = {
+  مقلاة: COOKWARE, مقالي: COOKWARE, قدر: COOKWARE, قدور: COOKWARE, طنجرة: COOKWARE, طناجر: COOKWARE, غلاية: KETTLE, غلايات: KETTLE,
+  منشفة: TOWELS, مناشف: TOWELS, فوطة: TOWELS, فوط: TOWELS, حذاء: FOOTWEAR, أحذية: FOOTWEAR, جزم: FOOTWEAR, نعال: ["640220", "640299", "640419", "6405"],
+  صنادل: ["640220", "640299", "640399", "640419", "6405"], شبشب: ["640419", "640299", "640220", "6405"],
+  صحن: TABLEWARE, صحون: TABLEWARE, أطباق: TABLEWARE, كوب: ["691110", "6912", "7013", "392410"], أكواب: ["691110", "6912", "7013", "392410"],
+  فنجان: ["691110", "6912"], فناجين: ["691110", "6912"], ملاعق: ["8215", "392410"], ملعقة: ["8215", "392410"], سكاكين: ["8211", "8215"],
+  شراشف: ["6302", "940440"], شرشف: ["6302", "940440"], ملاءات: ["6302"], ثلاجة: ["8418"], ثلاجات: ["8418"], براد: ["8418"],
+  مكيف: ["8415"], مكيفات: ["8415"], جوال: ["851713"], جوالات: ["851713"], موبايل: ["851713"], لابتوب: ["847130"],
+  رز: ["100630"], أرز: ["100630"], بسمتي: ["100630"], سكر: ["170199"], تمر: ["080410"], تمور: ["080410"], دجاج: ["0207", "0105"],
+  تيشيرت: ["6109"], تيشرت: ["6109"], جينز: ["620342", "620462"], بنطلون: ["6203", "6204"], بناطيل: ["6203", "6204"],
+  أثاث: ["9403", "9401"], كرسي: ["9401"], كراسي: ["9401"], كنب: ["940161", "940171"], كنبة: ["940161", "940171"], أريكة: ["940161", "940171"],
+  طاولة: ["9403"], طاولات: ["9403"], بطارية: ["8506", "8507"], بطاريات: ["8506", "8507"], لمبة: ["853952", "8539"], لمبات: ["853952", "8539"],
+  مصباح: ["9405", "8539"], مصابيح: ["9405", "8539"], ثريا: ["9405"], ثريات: ["9405"], ألعاب: ["9503"], لعب: ["9503"],
+  سخان: ["851610"], سخانات: ["851610"], مروحة: ["841451"], مراوح: ["841451"], مكواة: ["851640"], مكاوي: ["851640"],
+  خلاط: ["850940"], خلاطات: ["850940"], عصارة: ["850940"], تلفزيون: ["852872"], تلفزيونات: ["852872"], تلفاز: ["852872"],
+  ستارة: ["6303"], ستائر: ["6303"], برادي: ["6303"], وسادة: ["940490"], وسائد: ["940490"], مخدة: ["940490"], مخدات: ["940490"],
+  مرتبة: ["94042"], مراتب: ["94042"], مرآة: ["70099"], مرايا: ["70099"], كابلات: ["8544"], كيبلات: ["8544"], دراجة: ["8712"], دراجات: ["8712"], سيكل: ["8712"],
+  صابون: ["3401"], منظفات: ["340250"], حقائب: ["42022", "4202"], شنط: ["42022", "4202"], شنطة: ["42022", "4202"], نظارات: ["900410", "9004"],
+  بلاط: ["6907"], سيراميك: ["6907"], بورسلان: ["690721"], أسمنت: ["252329", "252321"], إسمنت: ["252329", "252321"], اسمنت: ["252329", "252321"],
+  دهانات: ["3208", "3209"], أصباغ: ["3208", "3209"], بوية: ["3208", "3209"], عصير: ["2009"], عصائر: ["2009"],
+  مناديل: ["481820"], محارم: ["481820"], تونة: ["160414"], تونا: ["160414"], سمن: ["040590"], غسالة: ["8450"], غسالات: ["8450"],
+  ستانلس: ["732393", "732410"], ميكروويف: ["851650"], قماش: ["5208", "5209", "5407", "5512", "5513", "5515", "6006"], طباخ: ["732111", "851660"], طباخات: ["732111", "851660"], فيب: ["240412", "854340"],
+};
+/** Arabic phrases of two words or more that mean one line or heading together. */
+const AR_PHRASES: Record<string, string[]> = {
+  "قدر طبخ": COOKWARE, "قدور طبخ": COOKWARE, "أواني طبخ": COOKWARE, "أواني الطبخ": COOKWARE, "أدوات مطبخ": [...COOKWARE, "392410", "8215"], "أدوات المطبخ": [...COOKWARE, "392410", "8215"],
+  "قدر ضغط": ["732393", "761510909999", "851660"], "قلاية هوائية": ["851660", "851679900002"], "غلاية كهربائية": ["851679909999"],
+  "ماكينة قهوة": ["851671"], "مكينة قهوة": ["851671"], "صانعة قهوة": ["851671"], "مكواة بخار": ["851640"],
+  "هاتف نقال": ["851713"], "هاتف محمول": ["851713"], "هواتف نقالة": ["851713"], "هواتف محمولة": ["851713"], "هاتف ذكي": ["851713"], "هواتف ذكية": ["851713"],
+  "حاسوب محمول": ["847130"], "كمبيوتر محمول": ["847130"], "شاشة كمبيوتر": ["852852"], "شاشة تلفزيون": ["852872"],
+  "زيت طبخ": COOKING_OIL, "زيت الطبخ": COOKING_OIL, "زيت نباتي": COOKING_OIL, "زيوت نباتية": COOKING_OIL, "زيت قلي": COOKING_OIL,
+  "زيت دوار الشمس": ["151219", "151211"], "زيت عباد الشمس": ["151219", "151211"], "زيت الذرة": ["151529", "151521"], "زيت ذرة": ["151529", "151521"],
+  "زيت النخيل": ["151190", "151110"], "زيت نخيل": ["151190", "151110"], "زيت الصويا": ["150790", "150710"], "زيت زيتون": ["1509"], "زيت الزيتون": ["1509"],
+  "حليب بودرة": ["040210", "040221"], "حليب مجفف": ["040210", "040221"], "حليب مسحوق": ["040210", "040221"],
+  "ملابس أطفال": ["6111", "6209"], "ملابس اطفال": ["6111", "6209"], "تي شيرت": ["6109"], "أثاث مكتبي": ["940330", "940310", "94013"], "كرسي مكتب": ["94013"], "كراسي مكتب": ["94013"],
+  "طاولة طعام": ["940360", "940320"], "مصابيح ليد": ["853952"], "لمبات ليد": ["853952"], "لمبة ليد": ["853952"], "إضاءة ليد": ["853952", "9405"],
+  "ألعاب أطفال": ["9503"], "ألعاب الأطفال": ["9503"], "عربة أطفال": ["871500"], "عربات أطفال": ["871500"], "دراجة نارية": ["8711"], "دراجات نارية": ["8711"],
+  "سخان ماء": ["851610"], "سخانات مياه": ["851610"], "سخان مياه": ["851610"], "مروحة سقف": ["841451"], "مراوح سقف": ["841451"],
+  "معجون أسنان": ["330610"], "معجون الأسنان": ["330610"], "فرشاة أسنان": ["960321"], "فرش أسنان": ["960321"],
+  "أحذية رياضية": ["640411", "640219"], "حذاء رياضي": ["640411", "640219"], "فوط صحية": ["961900"], "مناديل مبللة": ["340111700000", "330790200002"],
+  "ورق تواليت": ["481810"], "ورق حمام": ["481810"], "ورق مطبخ": ["481820"], "مسحوق غسيل": ["340250"], "سائل جلي": ["340250"], "سائل غسيل": ["340250"],
+  "أحمر شفاه": ["330410"], "حقائب سفر": ["420211", "420212"], "شنط سفر": ["420211", "420212"], "ساعات يد": ["9102"], "نظارات شمسية": ["900410"],
+  "حديد تسليح": ["721420"], "أنابيب بلاستيك": ["39172", "39173", "3917"], "مواسير بلاستيك": ["39172", "39173", "3917"],
+  "قطع غيار": ["8708"], "قطع غيار سيارات": ["8708"], "علب بلاستيك": ["392410", "392310"], "حافظات طعام": ["392410"],
+  "مكنسة كهربائية": ["8508"], "غسالة صحون": ["842211"], "غسالات صحون": ["842211"], "نشافة ملابس": ["845121"],
+  "ألواح شمسية": ["854143"], "سجائر إلكترونية": ["240412", "854340"], "سجائر الكترونية": ["240412", "854340"], "مضادات حيوية": ["300420", "300320"],
+  "مضخة ماء": ["841370", "841381"], "مضخة مياه": ["841370", "841381"], "مضخات مياه": ["841370", "841381"], "فلفل أحمر": ["09042"], "سكاكين مطبخ": ["821192", "821490"], "دجاج مجمد": ["020712", "020714"],
+};
+
+/**
  * An Arabic word as the search compares it: without its marks, its hamza and taa marbuta forms folded, its article or
  * "و" before it, and the feminine plural's "ات" or the taa marbuta after it, so "ثلاجة" finds "الثلاجات" and "ومجمدات"
  * "مجمدة", and "قطنية" "من قطن". (A broken plural, "مصابيح" for "مصباح", is left unmatched.)
@@ -278,6 +332,12 @@ function arKey(w: string): string {
   return x;
 }
 const tokens = (s: string) => s.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 1).map((w) => (/[\u0600-\u06FF]/.test(w) ? arKey(w) : w));
+const isArabic = (w: string) => /[\u0600-\u06FF]/.test(w);
+/** The trade names in both languages, each Arabic one as the search compares it (two Arabic names may fold to one). */
+const NAMES: Record<string, string[]> = { ...TRADE_NAMES };
+for (const [n, codes] of Object.entries(AR_NAMES)) { const k = tokens(n)[0]; NAMES[k] = [...new Set([...(NAMES[k] ?? []), ...codes])]; }
+const PHRASES: Record<string, string[]> = { ...TRADE_PHRASES };
+for (const [n, codes] of Object.entries(AR_PHRASES)) { const k = tokens(n).join(" "); PHRASES[k] = [...new Set([...(PHRASES[k] ?? []), ...codes])]; }
 /** Within one edit of each other (two for long words): a typing slip, not a different word. */
 function near(a: string, b: string): boolean {
   const max = Math.min(a.length, b.length) >= 8 ? 2 : 1;
@@ -338,15 +398,18 @@ export function searchTariff(q: string, limit = 8): KwLine[] {
     const exact = new Set<string>(), prefix = new Set<string>(), fuzzy = new Set<string>();
     // a word the tariff has is meant as written; only one it hasn't is taken for a slip ("basmatti")
     const real = h.words.includes(w);
+    // (an Arabic word of four letters or fewer is one letter from many others: "مقلاة" is "مقواة", reinforced, and found
+    // fire hoses; it is taken only as written)
+    const slip = !isArabic(w) || w.length >= 5;
     for (const t of h.words) {
       // the word as written, or its plural ("fungicide", "fungicides")
       if (t === w || t === `${w}s` || t === `${w}es` || (w.endsWith("y") && t === `${w.slice(0, -1)}ies`)) exact.add(t);
       // a longer word it starts ("fert" for "fertilisers") counts for little beside the word itself: "live" is not "liver"
       else if (w.length >= 3 && t.startsWith(w)) prefix.add(t);
-      else if (!real && near(w, t)) fuzzy.add(t);
+      else if (!real && slip && near(w, t)) fuzzy.add(t);
     }
     // a trade name a slip away only for a word the tariff hasn't ("tiles" is the tariff's own word, not "tires" mistyped)
-    const named = Object.entries(TRADE_NAMES).filter(([n]) => n === w || (!real && near(n, w))).flatMap(([, codes]) => codes);
+    const named = Object.entries(NAMES).filter(([n]) => n === w || (!real && slip && near(n, w))).flatMap(([, codes]) => codes);
     return { exact, prefix, fuzzy, named };
   });
   // a word that means nothing in the tariff (no word like it, no trade name) doesn't count against a line
@@ -354,7 +417,7 @@ export function searchTariff(q: string, limit = 8): KwLine[] {
   // a trade phrase in the query names its line outright: those lines alone
   const said = words.join(" ");
   // (at a word's start: "glass cup" is not in "fibreglass cups")
-  const phrased = Object.entries(TRADE_PHRASES).filter(([n]) => ` ${said}`.includes(` ${n}`)).flatMap(([, codes]) => codes);
+  const phrased = Object.entries(PHRASES).filter(([n]) => ` ${said}`.includes(` ${n}`)).flatMap(([, codes]) => codes);
   if (phrased.length) return linesUnderAny(phrased, limit);
   if (!known.length) return [];
   const scored: { i: number; score: number; matched: number }[] = [];
@@ -365,7 +428,9 @@ export function searchTariff(q: string, limit = 8): KwLine[] {
       let best = 0;
       for (const t of m.exact) { if (own.has(t)) best = Math.max(best, 6); else if (sub.has(t)) best = Math.max(best, 5); else if (ctx.has(t)) best = Math.max(best, 3); }
       // a trade name's own line first, and among its lines those that say the word themselves ("paints" before "varnish")
-      if (m.named.some((c) => code.startsWith(c))) best = best >= 6 ? 8.5 : 8;
+      // (and in the order the name lists them: stainless steel pans before cast iron ones)
+      const at = m.named.findIndex((c) => code.startsWith(c));
+      if (at >= 0) best = (best >= 6 ? 8.5 : 8) - at * 0.01;
       for (const t of m.prefix) { if (own.has(t)) best = Math.max(best, 2.5); else if (sub.has(t)) best = Math.max(best, 2); else if (ctx.has(t)) best = Math.max(best, 1); }
       if (best < 5) for (const t of m.fuzzy) { if (own.has(t)) best = Math.max(best, 4); else if (sub.has(t) || ctx.has(t)) best = Math.max(best, 2); }
       if (best) matched++;
