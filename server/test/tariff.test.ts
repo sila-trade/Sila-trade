@@ -193,6 +193,15 @@ describe("lines shown together read apart", () => {
     // ("Other of swivel seats with variable height adjustment" names its goods once the "Other of" is set aside)
     expect(goodsName(tariffLines([{ hs: "940310100000" }, { hs: "940139000000" }])!).en).toBe("Desks and swivel seats with variable height…");
   });
+  it("names a list of words that qualify one noun by the noun, and joins an Arabic \"و\" the tariff writes apart", () => {
+    // (a first-time importer's file of stainless kitchenware read "Table and containers for keeping food", 7 November)
+    const name = (hs: string) => goodsName(tariffLines([{ hs }])!);
+    for (const hs of ["732393000000", "732399000000", "761510909999", "741810009999"]) expect(name(hs).en).toMatch(/^Table, kitchen or other household/);
+    expect(name("841451109999").en).toBe("Table, floor, wall, window, ceiling or roof fans");
+    // ("اسفنجات و وسيدات" in the tariff: the name is the first item, never "اسفنجات و")
+    expect(name("761510100000").ar).toBe("اسفنجات");
+    expect(name("070410000000").ar).toBe("قرنبيط وبروكلي");
+  });
   it("names the goods in Arabic as in English: the list's first item where the English is that item, a clause that excludes dropped, \"(including …)\" kept", () => {
     // ("Other dried dates other than pressed or fresh" is "Dried dates": the "other" is about the lines beside it)
     expect(goodsName(tariffLines([{ hs: "080410290000" }, { hs: "170490909999" }])!)).toEqual({ en: "Dried dates and sugar confectionery (including white chocolate)", ar: "تمر ومصنوعات سكرية (بما فيها الشوكلاته البيضاء)" });

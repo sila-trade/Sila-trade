@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, Check, ChevronDown, FilePlus2, Plane, Ship, Truck } from "lucide-react";
 import { useT } from "../i18n-provider";
 import { OrgLine, useSay, useTx } from "./bits";
-import { otherSuppliersWords, supplierPickWords, SUPPLIERS_SHOWN } from "@/lib/sila/goods-words";
+import { autoSendWords, otherSuppliersWords, supplierPickWords, SUPPLIERS_SHOWN } from "@/lib/sila/goods-words";
 import { GoodsPicker, useTariff } from "./tariff-codes";
 import { btn, Card, CardHeader, cx, field, label, PageHeader } from "../ui";
 import { type Bi, arDocs, lowerFirst, owns, upperFirst } from "@/lib/i18n";
@@ -849,7 +849,7 @@ function Wizard() {
                     <label className="flex cursor-pointer items-start gap-3">
                       <input type="radio" name="sending" checked={!!f.auto} onChange={() => set({ auto: true })} className="mt-1 size-4 accent-[#0e2a4f]" />
                       <span className="min-w-0"><span className="font-medium text-fg">{tx("Send them on automatically", "أرسلوها تلقائياً")}</span>
-                        <span className="block text-[12.5px] text-muted">{tx("Each goes to the parties that use it as soon as it comes in:", "يذهب كل مستند فور وصوله إلى الأطراف التي تستخدمه:")}</span>
+                        <span className="block text-[12.5px] text-muted">{say(autoSendWords(sendsTo.length))}</span>
                         <ul className="mt-1 space-y-0.5 text-[12.5px] text-muted">
                           {sendsTo.map((x) => <li key={x.org}><span className="text-fg">{L(partyLabel(pst, pv, x.org))}</span>: {x.types.map((t) => L(docOn(draft, t))).join(tx(", ", "، "))}</li>)}
                         </ul>

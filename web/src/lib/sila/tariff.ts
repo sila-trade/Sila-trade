@@ -505,6 +505,8 @@ function nameOf(kw: KwLine[]): Bi {
   // (the Arabic as the English: a clause that excludes or qualifies goes, "(including …)" stays; a list whose first
   // item is the English name keeps that item, "تمر" of "تمر وتين وأناناس…" as "Dates" of "Dates, figs, pineapples…")
   const short = (x: string, first = 0) => {
+    // (an Arabic "و" written apart from its word, "اسفنجات و وسيدات" as the tariff spells it, joined to it)
+    x = x.replace(/(^|\s)و\s+(?=[\u0621-\u064A])/g, "$1و");
     let t = x.split(/[;؛]\s?|:\s/)[0].replace(/\s*\(([A-Z][a-z]+ [a-z]+|other than|excluding|for example|e\.g\.|عدا|باستثناء|مثل|مثلاً)[^)]*\)?/g, "")
       .replace(/,\s*(other than|whether or not|not |excluding|except|including|of a kind|in containers|in packings|in immediate)[^,]*.*$/i, "")
       .replace(/،\s*(عدا|باستثناء|بخلاف|سواء|وإن|لا |بما في)[^،]*.*$/, "")
@@ -514,7 +516,11 @@ function nameOf(kw: KwLine[]): Bi {
     // (nor in a list of words that qualify one noun at its end, "Electric table, desk, bedside or floor-standing
     // luminaires": whole, where it is short enough)
     const qualifiers = /^[A-Z][\w-]*( [\w-]+)?(, [\w-]+)+,? or [\w-]+ [\w-]+$/.test(t) && t.length <= 60;
-    if (t.length > 48 && !qualifiers) { const first = t.split(/(?<!\d)،(?!\d)\s?|,\s/)[0]; if ((first.match(/[A-Za-z\u0621-\u064A]/g) ?? []).length >= 3 && !/^(parts?|أجزاء)$/i.test(first.trim())) t = first; }
+    // (nor a list of single words that qualify the noun after its "or": "Table, kitchen or other household articles
+    // and parts thereof, of stainless steel" is household articles, not "Table")
+    const ofNoun = /^((?:Others? [a-z]+|[A-Z][a-z]+)(?:, [a-z]+)+,? or (?:other )?[a-z]+(?: [a-z]+)*?)(?: and(?: parts thereof|…))?(?:,|$)/.exec(t);
+    if (t.length > 48 && !qualifiers && ofNoun) t = ofNoun[1];
+    else if (t.length > 48 && !qualifiers) { const first = t.split(/(?<!\d)،(?!\d)\s?|,\s/)[0]; if ((first.match(/[A-Za-z\u0621-\u064A]/g) ?? []).length >= 3 && !/^(parts?|أجزاء)$/i.test(first.trim())) t = first; }
     if (first && t.length > 48 && /[\u0600-\u06ff]/.test(t)) t = firstItem(t, first);
     t = t.replace(/[.:،؛,;]\s*$/, "").trim() || x.trim();
     const cut = t.length > 48 && !qualifiers ? t.slice(0, 48).replace(/[\s,،]+\S*$/, "") : t;

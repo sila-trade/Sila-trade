@@ -1,7 +1,7 @@
 import type { Pool } from "pg";
 import { onImporterSide } from "@core/policy";
 import { plainAccount, usListsOnly, verifiedAccounts } from "@core/kyb";
-import { askedOnly, askersOf, nameGoods, nameItems, partiesOf } from "@core/engine";
+import { askedOnly, askersOf, inReleaseOrder, nameGoods, nameItems, partiesOf } from "@core/engine";
 import { askedBrief, seesDoc, seesGovSide, viewFor } from "@core/view";
 import { carries, lookupKey, registered } from "@core/lookup";
 import { VERSION } from "@core/seed";
@@ -175,7 +175,7 @@ function scopeOf(v: Viewer): [string, unknown[]] {
 async function project(q: Q, v: Viewer, reach: Reach = {}): Promise<State> {
   const st = emptyState("2026-01-01T00:00:00.000Z");
   st.v = VERSION;
-  st.rules = await rows(q, "rules", "true", []);
+  st.rules = inReleaseOrder(await rows<State["rules"][number]>(q, "rules", "true", []));
   st.measures = await rows(q, "measures", "true", []);
   for (const r of (await q.query<Row>("select id, data from posts")).rows) st.posts[r.id] = r.data as State["posts"][string];
 

@@ -47,3 +47,14 @@ describe("the account e-mails", () => {
     expect(TEMPLATES.emailChanged({ to: "new@gulf.example" }, "en").text).toMatch(/reset your password now and contact Sila/);
   });
 });
+
+describe("a workflow e-mail's greeting", () => {
+  it("greets a company Sila knows only by its e-mail without a blank name in either language", async () => {
+    // (the broker invited by e-mail on a first-time run read "مرحباً ،", 7 November)
+    const { workflowMail } = await import("../src/mail/templates");
+    const m = workflowMail({ kind: "invite_broker", subject: { en: "Salmiya Home Supplies has appointed you", ar: "فوّضتكم Salmiya Home Supplies" }, url: "https://sila-trading.com/register/?t=x", to: { en: "there", ar: "" }, link: false }, "ar");
+    expect(m.text).toContain("مرحباً،");
+    expect(m.text).not.toMatch(/مرحباً\s+،/);
+    expect(m.text).toContain("Hello there,");
+  });
+});

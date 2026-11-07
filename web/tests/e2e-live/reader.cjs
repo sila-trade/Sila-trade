@@ -64,6 +64,15 @@ const PORT = Number(process.env.MODEL_PORT || 8098);
   await nb.getByRole("button", { name: "Autofill from the document" }).click();
   await nb.getByText(/^Sila filled \d+ fields from the document/).waitFor({ timeout: 15000 });
   ok(await nb.locator("#e-number").inputValue() === "NB-PL-0091" && await nb.locator("#l0-grossKg").inputValue() === "1000", "Autofill fills the form with what Sila read");
+  // (the count is of the fields the sender checks on this form, each tinted or marked: not a value the form has no field for)
+  // (counted once the form is drawn: a moment after the reading lands)
+  let said = -1, tinted = 0;
+  for (let i = 0; i < 20 && said !== tinted; i++) {
+    await nb.waitForTimeout(150);
+    said = +((await nb.locator("[role=dialog]").innerText()).match(/Sila filled (\d+) field/)?.[1] ?? -1);
+    tinted = await nb.locator('[role=dialog] :is(input,select,textarea):is([class*="bg-info-soft"],[class*="ring-warn"])').count();
+  }
+  ok(said === tinted, `"Sila filled ${said} fields" counts the fields it filled on the form (${tinted} tinted or marked)`);
   ok(/1 is marked where Sila isn't sure/.test(await nb.locator("[role=dialog]").innerText()) && await nb.getByText("Read with low confidence: check it against the document.").count() === 1, "the field read with low confidence is marked to check");
   await nb.screenshot({ path: `${OUT}/reader-1-prefilled.png`, fullPage: true });
   await nb.fill("#l0-packages", "42");

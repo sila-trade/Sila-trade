@@ -5,6 +5,8 @@ import { resetEnv } from "@core/env";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 import { loadScenario } from "../src/core/fixtures";
 import { publishRules, rulesDrift } from "../src/reference/rules";
+import { projection } from "../src/core/projection";
+import { Slice } from "../src/core/slice";
 import { freshDb } from "./db";
 
 // Kuwait's document rules as each release carries them, published into a database that already runs: what changed
@@ -34,6 +36,20 @@ describe("the document rules, release by release", () => {
     expect(await rulesDrift(pool)).toMatchObject({ rules: RULES.length, off: [], own: 0 });
     // the release is already there: nothing to publish
     expect(await publishRules(pool)).toMatchObject({ added: [], changed: [], retired: [] });
+  });
+
+  it("hands the rules out in the release's order, though an edited row moves to its table's end", async () => {
+    // (on Test the edited invoice rule came last: a new file's basic documents read packing list, broker appointment,
+    // commercial invoice, and where two rules ask one document the later one could name it; 7 November)
+    await pool.query("update rules set data = data where id = 'B-INV'");
+    const seen = await projection(pool, { kind: "seat", ws: "admin", org: "sila", person: "p-staff" });
+    const ids = seen.rules.map((r) => r.id).filter((id) => RULES.some((r) => r.id === id));
+    expect(ids).toEqual(RULES.map((r) => r.id).filter((id) => ids.includes(id)));
+    expect(ids[0]).toBe("B-INV");
+    // (and a command reads them so: what it decides follows the same first rule)
+    const slice = new Slice(pool);
+    await slice.base();
+    expect(slice.st.rules.map((r) => r.id).filter((id) => RULES.some((r) => r.id === id))[0]).toBe("B-INV");
   });
 
   it("brings an older database up to this release, keeping what Sila's staff decided", async () => {

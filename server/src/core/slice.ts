@@ -1,5 +1,5 @@
 import { DIGEST_DAYS } from "@core/actions";
-import { ONCE } from "@core/engine";
+import { inReleaseOrder, ONCE } from "@core/engine";
 import { registersPapers } from "@core/policy";
 import type { Shipment, State } from "@core/types";
 import type { Q } from "../db/q";
@@ -116,6 +116,8 @@ export class Slice {
    */
   async base() {
     await this.rows("rules", "true", []);
+    // (in the release's order, as the screens have them: the first rule that asks a document names it)
+    this.st.rules = inReleaseOrder(this.st.rules);
     await this.rows("posts", "true", []);
     await this.rows("measures", "true", []);
     await this.rows("orgs", "kind in ('customs', 'agency', 'operator')", []);

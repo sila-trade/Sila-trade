@@ -28,7 +28,12 @@ let t;
     await col.getByRole("button", { name: /^Continue/ }).click(); await col.waitForTimeout(400);
     await col.selectOption("#post", post).catch(() => {});
     await col.getByRole("button", { name: /^Continue/ }).click(); await col.waitForTimeout(400);
-    if (later) await col.getByRole("button", { name: /^Choose later/ }).click();
+    if (later) {
+      await col.getByRole("button", { name: /^Choose later/ }).click();
+      // (no broker or forwarder named yet: the sending choice lists nobody, and says so in a whole sentence)
+      const auto = await col.locator("label").filter({ hasText: "Send them on automatically" }).innerText();
+      ok(!/:\s*$/.test(auto.trim()), `with nobody named yet, sending on automatically reads as a whole sentence ("${auto.trim().split("\n").pop()}")`);
+    }
     await col.getByRole("button", { name: /^Open the file/ }).click();
     if (await col.getByLabel("Review and sign").waitFor({ timeout: 4000 }).then(() => true).catch(() => false)) await signHere(col, PW.colleague, /^Sign appointment/);
     await col.waitForURL(/trade\/shipment/, { timeout: 15000 }); await col.waitForTimeout(1500);

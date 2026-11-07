@@ -115,7 +115,7 @@ function Inner() {
   // (the person's e-mail is the account's username: a browser's password manager pairs it with the new password below)
   const input = (k: keyof typeof f, lab: string, opts: { ltr?: boolean; placeholder?: string } = {}) => (
     <div><label className={label} htmlFor={`r-${k}`}>{lab}</label><input id={`r-${k}`} value={f[k]} onChange={(e) => set({ [k]: e.target.value })} placeholder={opts.placeholder}
-      {...(k === "personEmail" ? { type: "email", name: "username", autoComplete: "username" } : {})} className={cx(field, opts.ltr && "ltr")} /></div>
+      {...(k === "personEmail" ? { type: "email", name: "username", autoComplete: "username" } : k === "email" ? { type: "email" } : {})} className={cx(field, opts.ltr && "ltr")} /></div>
   );
 
   return (

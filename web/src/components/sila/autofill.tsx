@@ -53,6 +53,10 @@ export function useAutofill() {
       set(placed); setDoubt(read.doubt); setFilled(changedFields(entered, placed));
       setStated(r.mode === "prefill" && r.entered ? Object.values(r.entered).filter((v) => v !== undefined && v !== "" && !(Array.isArray(v) && !v.length)).length : 0); setFill("done");
     },
+    /** filled where the form has no field for it (a line's tariff code on a proforma): kept, but not counted or tinted */
+    unmark(keys: string[]) {
+      setFilled((x) => x.filter((k) => !keys.includes(k)));
+    },
     /** read with low confidence where the form shows no mark: never kept, the sender being the only one to confirm it */
     drop(keys: string[]) {
       setFilled((x) => x.filter((k) => !keys.includes(k)));
@@ -91,6 +95,12 @@ export function AutofillForm({ a, type, value, onChange, s, st, parties, title, 
     onChange(withoutFields(value, unseen));
     a.drop(unseen);
   }, [a, onChange, value]);
+  // "Sila filled N fields" counts the fields the sender checks on this form (e-number, l0-desc), not values it has no field for
+  useEffect(() => {
+    if (!form.current || a.fill !== "done" || !a.filled.length) return;
+    const off = a.filled.filter((k) => { const [, i, f] = k.split("."); return !form.current!.querySelector(`#${CSS.escape(k.startsWith("lines.") ? `l${i}-${f}` : `e-${k}`)}`); });
+    if (off.length) a.unmark(off);
+  }, [a]);
   const n = a.filled.length, m = a.doubt.length;
   // (and the bank a bill is consigned to the order of, which the form's consignee list names too)
   const named = s?.bank && !parties.some((p) => p.id === s.bank) ? [...parties, { id: s.bank, name: st.orgs[s.bank]?.name.en ?? "" }] : parties;

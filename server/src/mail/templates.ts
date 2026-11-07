@@ -94,7 +94,8 @@ export function workflowMail(d: { kind: MailKind; subject: Bi; body?: Bi; lines?
   const k = !d.link && MAIL[d.kind].seat ? MAIL[d.kind].seat! : MAIL[d.kind];
   const t = d.many ? { cta: k.cta } as { ask?: Bi; cta: Bi } : k;
   const order: ("en" | "ar")[] = lang === "ar" ? ["ar", "en"] : ["en", "ar"];
-  const hello = b(`Hello ${d.to.en},`, `مرحباً ${d.to.ar}،`);
+  // (an invitation to a company Sila knows only by its e-mail names nobody: "Hello there," and "مرحباً،", never "مرحباً ،")
+  const hello = b(d.to.en.trim() ? `Hello ${d.to.en.trim()},` : "Hello,", d.to.ar.trim() ? `مرحباً ${d.to.ar.trim()}،` : "مرحباً،");
   // the event's own line, unless it only repeats the subject or the file (its reference and goods are in the box below)
   const said = d.body && d.body.en.trim() && d.body.en !== d.subject.en && !(d.file && d.body.en.startsWith(d.file.id)) ? d.body : undefined;
   const foot = d.kind === "invite_broker" || d.kind === "invite_client" ? b("You get this e-mail because a company named you on Sila. If you don't know them, you can ignore it.", "تصلكم هذه الرسالة لأن شركة سمّتكم في صلة. إن لم تعرفوها فتجاهلوا الرسالة.")

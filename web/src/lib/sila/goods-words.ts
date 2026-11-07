@@ -100,3 +100,11 @@ export function otherSuppliersWords(first: string) {
       : b("Your other supplier is asked for its commercial invoice now, on its own link.", "تُطلب من المورد الآخر فاتورته التجارية الآن، عبر رابطه الخاص.")),
   };
 }
+
+/**
+ * The opening form's "Send them on automatically" (new-shipment.tsx): to whom each document goes is listed after it, and
+ * before a broker or forwarder is named there is nobody to list, so the sentence ends there.
+ */
+export const autoSendWords = (listed: number) => (listed
+  ? b("Each goes to the parties that use it as soon as it comes in:", "يذهب كل مستند فور وصوله إلى الأطراف التي تستخدمه:")
+  : b("Each goes to the parties that use it as soon as it comes in.", "يذهب كل مستند فور وصوله إلى الأطراف التي تستخدمه."));

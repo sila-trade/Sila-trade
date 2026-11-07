@@ -236,6 +236,17 @@ export function rulesAt(st: Pick<State, "rules">): Rule[] {
   return st.rules;
 }
 
+const RELEASE_AT = new Map(RULES.map((r, i) => [r.id, i]));
+/**
+ * The rules in the release's order, Sila's own after them by id, whatever order the database returns them in (an edited
+ * row moves to its table's end): a checklist reads them in this order, the first rule that asks a document names it, and
+ * its basic documents read commercial invoice, packing list, broker appointment.
+ */
+export function inReleaseOrder<T extends Pick<Rule, "id">>(rules: T[]): T[] {
+  const at = (r: T) => RELEASE_AT.get(r.id) ?? RULES.length;
+  return [...rules].sort((a, b) => at(a) - at(b) || a.id.localeCompare(b.id));
+}
+
 /** The checklist for a new shipment: the baseline plus the mode, origin and goods layers (07 §5.2). */
 export function buildChecklist(s: Shipment, rules: Rule[] = RULES): ChecklistItem[] {
   const kw = tariffLines(s.lines);
