@@ -145,8 +145,11 @@ export function linesUnder(prefix: string, limit = 200): KwLine[] {
 /** The lines under any of the codes given, in the tariff's order. */
 function linesUnderAny(prefixes: string[], limit: number): KwLine[] {
   if (!full) return [];
-  const out: KwLine[] = [];
-  for (let i = 0; i < full.d.lines.length && out.length < limit; i++) if (prefixes.some((p) => full!.d.lines[i][0].startsWith(p))) out.push(lineAt(full, i));
+  // the first-named first: a name's likeliest line before the others it may mean
+  const out: KwLine[] = [], seen = new Set<number>();
+  for (const p of prefixes) for (let i = 0; i < full.d.lines.length && out.length < limit; i++) {
+    if (!seen.has(i) && full.d.lines[i][0].startsWith(p)) { seen.add(i); out.push(lineAt(full, i)); }
+  }
   return out;
 }
 
@@ -169,6 +172,15 @@ export function codeName(prefix: string): Bi | null | undefined {
  * Names traders use that the tariff words differently: the line or heading each means. Only names whose line is
  * unambiguous (basmati is milled rice, 1006.30; a smartphone is 8517.13).
  */
+// pots and pans: of stainless steel and aluminium first (7323.93, 7615.10), then the other irons and steels
+const COOKWARE = ["732393", "761510900006", "732391", "732392", "732394", "732399", "761510909999"];
+// an electric kettle is among the other electro-thermic appliances (8516.79); a stove-top one, a household article
+const KETTLE = ["851679909999", "732393", "761510909999"];
+const TOWELS = ["630291200000", "630260", "63029"];
+const FOOTWEAR = ["6402", "6403", "6404"];
+// refined sunflower, soya, palm and corn oil, then the crude
+const COOKING_OIL = ["151219", "150790", "151190", "151529", "1512", "1507", "1511", "1515"];
+const TABLEWARE = ["691110", "6912", "392410", "7013"];
 const TRADE_NAMES: Record<string, string[]> = {
   basmati: ["100630"], sella: ["100630"], jasmine: ["100630"], parboiled: ["100630"],
   smartphone: ["851713"], smartphones: ["851713"], mobile: ["851713"], iphone: ["851713"],
@@ -188,6 +200,27 @@ const TRADE_NAMES: Record<string, string[]> = {
   // vapes: disposable e-cigarettes and their liquids (2404.12, HS 2022), and the refillable devices (8543.40)
   vape: ["240412", "854340"], vapes: ["240412", "854340"], vaping: ["240412", "854340"], eliquid: ["240412", "240419"],
   mdf: ["44111"],
+  // everyday goods by the names they're bought under, each the heading HS classification gives it (a first-time
+  // importer's search for "frying pan" found lavatory pans, "jeans" beans and "television" microphones, 7 November)
+  cookware: COOKWARE, saucepan: COOKWARE, saucepans: COOKWARE, kettle: KETTLE, kettles: KETTLE,
+  blender: ["850940"], blenders: ["850940"], juicer: ["850940"], juicers: ["850940"],
+  television: ["852872"], televisions: ["852872"], tv: ["852872"], tvs: ["852872"],
+  bedsheet: ["6302"], bedsheets: ["6302"], towel: TOWELS, towels: TOWELS, curtain: ["6303"], curtains: ["6303"],
+  pillow: ["940490"], pillows: ["940490"], cushion: ["940490"], cushions: ["940490"], mattress: ["94042"], mattresses: ["94042"],
+  mirror: ["70099"], mirrors: ["70099"], lamp: ["9405"], lamps: ["9405"], chandelier: ["9405"], chandeliers: ["9405"],
+  battery: ["8506", "8507"], batteries: ["8506", "8507"], cable: ["8544"], cables: ["8544"],
+  toy: ["9503"], toys: ["9503"], bicycle: ["8712"], bicycles: ["8712"], bike: ["8712"], bikes: ["8712"],
+  stroller: ["871500"], strollers: ["871500"], pram: ["871500"], prams: ["871500"], pushchair: ["871500"], pushchairs: ["871500"],
+  lipstick: ["330410"], lipsticks: ["330410"], soap: ["3401"], soaps: ["3401"], detergent: ["340250"], detergents: ["340250"],
+  // ("t-shirt" is read as "tshirt": searchTariff)
+  tshirt: ["6109"], tshirts: ["6109"], jeans: ["620342", "620462"],
+  shoe: FOOTWEAR, shoes: FOOTWEAR, footwear: FOOTWEAR, sneakers: ["640411", "640219"], trainers: ["640411", "640219"],
+  sandals: ["640220", "640299", "640399", "640419", "6405"], slippers: ["640419", "640299", "640220", "6405"], handbag: ["42022"], handbags: ["42022"],
+  watches: ["9102"], wristwatch: ["9102"], wristwatches: ["9102"], sunglasses: ["900410"],
+  tiles: ["6907"], cement: ["252329", "252321"], paint: ["3208", "3209"], paints: ["3208", "3209"], rebar: ["721420"], rebars: ["721420"],
+  sugar: ["170199"], rice: ["100630"], juice: ["2009"], juices: ["2009"],
+  tableware: TABLEWARE, dinnerware: TABLEWARE, crockery: TABLEWARE, mug: ["691110", "6912"], mugs: ["691110", "6912"],
+  cutlery: ["8215", "8211"], furniture: ["9403", "9401"],
 };
 /** Names of two words or more that mean one line or heading together (porcelain tiles are 6907.21: water absorption at most 0.5 %). */
 const TRADE_PHRASES: Record<string, string[]> = {
@@ -201,6 +234,33 @@ const TRADE_PHRASES: Record<string, string[]> = {
   // 3D printers are machines for additive manufacturing (84.85, HS 2022); e-liquids are nicotine products for inhalation
   "3d printer": ["8485"], "3d printers": ["8485"], "3d printing": ["8485"],
   "vape liquid": ["240412", "240419"], "vape juice": ["240412", "240419"], "fish powder": ["030910"],
+  // everyday goods (TRADE_NAMES); a phrase matches at a word's start, its plural too ("frying pans")
+  "frying pan": COOKWARE, "cooking pot": COOKWARE, "cooking pan": COOKWARE, "pots and pans": COOKWARE, "non stick": COOKWARE,
+  // a stove-top pressure cooker is a household article; an electric one, a cooker of 8516.60
+  "pressure cooker": ["732393", "761510909999", "851660"],
+  // an air fryer cooks by hot air, as an oven (8516.60); Kuwait's tariff also has "other fryers" under 8516.79
+  "air fryer": ["851660", "851679900002"], "electric kettle": ["851679909999"],
+  "coffee maker": ["851671"], "coffee machine": ["851671"], "espresso machine": ["851671"],
+  "electric iron": ["851640"], "steam iron": ["851640"], "clothes iron": ["851640"], "hair straightener": ["851632"],
+  "smart tv": ["852872"], "led tv": ["852872"], "computer monitor": ["852852"],
+  "bed sheet": ["6302"], "bed linen": ["6302"], "duvet cover": ["6302"],
+  "light bulb": ["853952", "8539"], "led bulb": ["853952"], "led lamp": ["853952"], "led light": ["853952", "9405"],
+  "ceiling fan": ["841451"], "table fan": ["841451"], "stand fan": ["841451"], "wall fan": ["841451"], "electric fan": ["841451"],
+  "water heater": ["851610"], "baby stroller": ["871500"],
+  // wet wipes: with soap or a disinfectant (3401.11), with a cosmetic (3307.90)
+  "wet wipe": ["340111700000", "330790200002"], "baby wipe": ["340111700000", "330790200002"],
+  "facial tissue": ["481820"], "paper towel": ["481820"], "kitchen roll": ["481820"],
+  "toilet paper": ["481810"], "toilet roll": ["481810"], "toilet tissue": ["481810"],
+  "washing powder": ["340250"], "laundry detergent": ["340250"], "dishwashing liquid": ["340250"], "dish soap": ["340250"],
+  "plastic container": ["392410", "392310", "392330"], "food container": ["392410"], "storage container": ["392410"], "lunch box": ["392410"],
+  "dinner plate": TABLEWARE, "dinner set": TABLEWARE, "drinking glass": ["7013"], "glass cup": ["7013"], "glass tumbler": ["7013"],
+  // kitchen knives have fixed blades (8211.92); cleavers are 8214.90
+  "kitchen knife": ["821192", "821490"], "kitchen knives": ["821192", "821490"],
+  "reinforcing bar": ["721420"], "reinforcement bar": ["721420"],
+  "pvc pipe": ["391723", "391732", "3917"], "plastic pipe": ["39172", "39173", "3917"], "steel pipe": ["7306", "7304", "7305"],
+  "car part": ["8708"], "auto part": ["8708"], "car spare part": ["8708"], "vehicle part": ["8708"],
+  "cooking oil": COOKING_OIL, "vegetable oil": COOKING_OIL,
+  "canned tuna": ["160414"], "tinned tuna": ["160414"], "tuna can": ["160414"], "dining table": ["940360", "940320"],
 };
 
 /**
@@ -269,7 +329,8 @@ export function searchTariff(q: string, limit = 8): KwLine[] {
   const s = q.trim();
   if (!s) return [];
   if (/^[\d .]+$/.test(s)) return linesUnder(s, limit);
-  const words = tokens(s);
+  // ("t-shirt" and "t shirt" as one word: a letter on its own is no word)
+  const words = tokens(s.replace(/\bt[\s-]?shirt/gi, "tshirt"));
   if (!words.length) return [];
   const h = hays(full);
   // each word of the query: the tariff's words it means (itself, a word starting with it, or one a slip away)
@@ -292,7 +353,8 @@ export function searchTariff(q: string, limit = 8): KwLine[] {
   const known = means.filter((m) => m.exact.size || m.prefix.size || m.fuzzy.size || m.named.length);
   // a trade phrase in the query names its line outright: those lines alone
   const said = words.join(" ");
-  const phrased = Object.entries(TRADE_PHRASES).filter(([n]) => said.includes(n)).flatMap(([, codes]) => codes);
+  // (at a word's start: "glass cup" is not in "fibreglass cups")
+  const phrased = Object.entries(TRADE_PHRASES).filter(([n]) => ` ${said}`.includes(` ${n}`)).flatMap(([, codes]) => codes);
   if (phrased.length) return linesUnderAny(phrased, limit);
   if (!known.length) return [];
   const scored: { i: number; score: number; matched: number }[] = [];
@@ -301,8 +363,9 @@ export function searchTariff(q: string, limit = 8): KwLine[] {
     let score = 0, matched = 0;
     for (const m of known) {
       let best = 0;
-      if (m.named.some((c) => code.startsWith(c))) best = 8;
       for (const t of m.exact) { if (own.has(t)) best = Math.max(best, 6); else if (sub.has(t)) best = Math.max(best, 5); else if (ctx.has(t)) best = Math.max(best, 3); }
+      // a trade name's own line first, and among its lines those that say the word themselves ("paints" before "varnish")
+      if (m.named.some((c) => code.startsWith(c))) best = best >= 6 ? 8.5 : 8;
       for (const t of m.prefix) { if (own.has(t)) best = Math.max(best, 2.5); else if (sub.has(t)) best = Math.max(best, 2); else if (ctx.has(t)) best = Math.max(best, 1); }
       if (best < 5) for (const t of m.fuzzy) { if (own.has(t)) best = Math.max(best, 4); else if (sub.has(t) || ctx.has(t)) best = Math.max(best, 2); }
       if (best) matched++;
@@ -355,7 +418,8 @@ export function lineName(l: KwLine, underHeading = false): Bi {
   // the GCC tariff's whole description, written as its levels ("Coal, other than anthracite… - coal powder"): the first
   // level's first clause, then the line's own words
   const whole = (x: string, arabic = false) => {
-    const parts = x.replace(/\s&\s/g, arabic ? " و" : " and ").replace(/[.]\s*$/, "").split(/\s+-\s+/).map((p) => p.trim()).filter(Boolean);
+    // (and the GCC text's spelling slips: 7323.99's "artciles")
+    const parts = x.replace(/\s&\s/g, arabic ? " و" : " and ").replace(/\bartciles\b/g, "articles").replace(/[.]\s*$/, "").split(/\s+-\s+/).map((p) => p.trim()).filter(Boolean);
     // (without the brackets that only point at the lines beside it: "(excluding high speed and silicon-manganese steel)")
     const top = clip(parts[0].split(arabic ? "؛" : ";")[0].replace(/\s*\((excluding|other than|except)\b[^)]*\)?/gi, "").replace(/[.;:,،؛]\s*$/, "").trim(), parts.length > 1 ? 70 : 90);
     const own = clip(parts[parts.length - 1], 70);

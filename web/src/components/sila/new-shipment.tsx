@@ -533,7 +533,7 @@ function Wizard() {
                 {f.exporter === "__new" && (
                   <div className="mt-3 grid gap-3 sm:grid-cols-3">
                     <div><label className={label} htmlFor="new-name">{tx("Supplier's company name", "اسم شركة المورد")}</label><input id="new-name" autoComplete="off" value={f.newName} onChange={(e) => set({ newName: e.target.value })} className={field} /></div>
-                    <div><label className={label} htmlFor="new-email">{tx("Their e-mail", "بريدهم")}</label><input id="new-email" autoComplete="off" value={f.newEmail} onChange={(e) => set({ newEmail: e.target.value })} className={field} placeholder="export@supplier.com" /></div>
+                    <div><label className={label} htmlFor="new-email">{tx("Their e-mail", "بريدهم")}</label><input id="new-email" type="email" autoComplete="off" value={f.newEmail} onChange={(e) => set({ newEmail: e.target.value })} className={cx(field, "ltr")} placeholder="export@supplier.com" /></div>
                     <div><label className={label} htmlFor="new-country">{tx("Country", "الدولة")}</label><select id="new-country" value={f.newCountry} onChange={(e) => set({ newCountry: e.target.value })} className={field}><option value="" disabled>{tx("Choose", "اختاروا")}</option>{countriesBy(L, [HOME.country]).map(([k, v]) => <option key={k} value={k}>{L(v)}</option>)}</select></div>
                   </div>
                 )}

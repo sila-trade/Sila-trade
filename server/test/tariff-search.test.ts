@@ -58,6 +58,25 @@ describe("the tariff search", () => {
     expect(codes("chairs").every((c) => c.startsWith("9401"))).toBe(true);
   });
 
+  it("finds everyday goods by the words an importer types, never another kind's line", () => {
+    // (a first-time importer's run, 7 November: "frying pan" found lavatory pans, "jeans" beans, "television" microphones)
+    const first: [string, RegExp][] = [
+      ["frying pan", /^(7323|761510)/], ["cookware", /^(7323|761510)/], ["non-stick frying pans", /^(7323|761510)/], ["pressure cooker", /^(7323|761510|851660)/],
+      ["electric kettle", /^851679/], ["kettle", /^(851679|7323|761510)/], ["air fryer", /^8516(60|79)/], ["blender", /^850940/], ["steam iron", /^851640/],
+      ["television", /^852872/], ["led tv", /^852872/], ["dinner plates", /^(6911|6912|392410|7013)/], ["drinking glasses", /^7013/], ["kitchen knives", /^(821192|821490)/],
+      ["bed sheets", /^6302/], ["bedsheets", /^6302/], ["towels", /^6302(60|9)/], ["curtains", /^6303/], ["mattress", /^94042/], ["mirror", /^70099/],
+      ["lamp", /^9405/], ["light bulbs", /^8539/], ["batteries", /^850[67]/], ["cables", /^8544/], ["toys", /^9503/], ["bicycle", /^8712/], ["stroller", /^871500/],
+      ["baby wipes", /^(340111|330790)/], ["lipstick", /^330410/], ["soap", /^3401/], ["washing powder", /^340250/], ["toilet paper", /^481810/], ["facial tissues", /^481820/],
+      ["t-shirts", /^6109/], ["jeans", /^62(03|04)/], ["shoes", /^640[2-4]/], ["sneakers", /^640(411|219)/], ["sandals", /^640/], ["handbags", /^42022/], ["watches", /^9102/],
+      ["tiles", /^6907/], ["cement", /^2523/], ["paint", /^320[89]/], ["rebar", /^721420/], ["pvc pipes", /^3917/], ["car parts", /^8708/],
+      ["rice", /^100630/], ["sugar", /^1701/], ["cooking oil", /^15(07|11|12|15)/], ["juice", /^2009/], ["canned tuna", /^160414/],
+    ];
+    expect(first.filter(([q, want]) => !want.test(codes(q)[0] ?? "")).map(([q]) => `${q}: ${codes(q)[0] ?? "nothing"}`)).toEqual([]);
+    // a pan is not a lavatory pan, and a phrase starts at a word ("glass cup" is not in "fibreglass cups")
+    expect(codes("frying pans").some((c) => /^(7418|3922|6910)/.test(c))).toBe(false);
+    expect(codes("fibreglass cups").some((c) => c.startsWith("7013"))).toBe(false);
+  });
+
   it("finds test strips among the diagnostic reagents", () => {
     const found = codes("blood glucose test strips");
     expect(found.every((c) => c.startsWith("382219"))).toBe(true);
@@ -86,5 +105,7 @@ describe("the tariff's line names", () => {
     expect(lineName(lineOf("940139000000")!).en).toBe("Other of swivel seats with variable height adjustment, excluding of wood");
     expect(lineName(lineOf("761699990000")!).en).toBe("Other articles of aluminium");
     expect(lineName(lineOf("030359900000")!).ar).toMatch(/^اسماك مجمدة.*: غيرها$/);
+    // (the GCC text's spelling slips mended)
+    expect(lineName(lineOf("732399000000")!).en).toMatch(/household articles/);
   });
 });

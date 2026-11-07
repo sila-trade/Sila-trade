@@ -15,6 +15,8 @@ let t;
   await col.goto(`${B}/trade/new/`); await col.waitForTimeout(1500);
   await col.getByRole("button", { name: /A new supplier/ }).click();
   await col.fill("#new-name", "Shenzhen Brightline Electronics"); await col.fill("#new-email", "export@brightline.example"); await col.selectOption("#new-country", "CN");
+  // (an e-mail box: a phone shows the keyboard with @)
+  ok(await col.getAttribute("#new-email", "type") === "email", "the new supplier's e-mail box is an e-mail box");
   await col.getByRole("button", { name: /^Continue/ }).click(); await col.waitForTimeout(400);
   await t.pickGoods(col, ["940542000000"]);
   await col.getByRole("button", { name: /^Continue/ }).click(); await col.waitForTimeout(400);
