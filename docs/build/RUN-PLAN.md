@@ -90,8 +90,8 @@ seconds or not; clicks and time counted; every hesitation is a finding.
 |---|---|---|
 | W1 | The everyday import, all parties: open account, sea, paper bill, a broker, Shuwaikh. English, laptop | done 7 Nov (SF-26-01158), below |
 | W2 | The same file in Arabic on a phone, the importer and the broker throughout | done 7 Nov (SF-26-01159), below |
-| W3 | A supplier abroad on its first file: from the e-mail link, on a phone; its documents read by Autofill | under way (SF-26-01160), below |
-| W4 | A bank officer on a link for the first time: the credit request, issue, presentation, release | planned |
+| W3 | A supplier abroad on its first file: from the e-mail link, on a phone; its documents read by Autofill | done 7 Nov (SF-26-01160), below |
+| W4 | A bank officer on a link for the first time: the credit request, issue, presentation, release | under way (SF-26-01161), below |
 | W5 | The mistakes people make: the wrong file uploaded, a document sent to the wrong file, a supplier's address mistyped, a typo in an amount found after sending, a document sent twice, a party that doesn't answer | planned |
 | W6 | A busy desk: a broker with 30 files and an importer with 15; finding what needs them today (lists, search, the bell, the daily e-mail) | planned |
 | W7 | A customs officer on a day with several files arriving: the pre-arrival desk, cold | planned |
@@ -167,11 +167,14 @@ test that fails without it:
 For the owner: the "Suggestions" button, labelled on a phone by design, covers a line of text on every page as one
 scrolls. Recommend: its icon alone on a phone.
 
-**W3, under way, SF-26-01160** (Salmiya w1 on a laptop in English; a new supplier, Shenzhen Brightcool Appliances, on
-its link on a phone; electric kettles 8516.79, USD 9,000, CIF Shuwaikh Port, paid in advance, a sea waybill, the same
-broker, documents sent on automatically): opened, the supplier accepted on its phone, Autofill read its proforma and it
-signed with its name and code; the importer is at its payment. Fixed on the work branch, each with a test that fails
-without it:
+**W3, 7 Nov, SF-26-01160** (Salmiya w1 on a laptop in English; a new supplier, Shenzhen Brightcool Appliances, on its
+link on a phone; electric kettles 8516.79, USD 9,000, CIF Shuwaikh Port, paid in advance, a sea waybill, the same broker,
+documents sent on automatically): opened, the supplier accepted on its phone, Autofill read its proforma and it signed
+with its name and code; the importer uploaded its bank's MT103 STB-MT103-26-1160; the supplier confirmed the money and
+sent its commercial invoice (all 15 fields read right) and insurance certificate (110% of CIF, ICC (C)); Arabian Sea
+Container Line issued the sea waybill; the broker accepted; arrived, delivery order ASCL-DO-26-1260 against the waybill
+with no original; approved and signed, filed TD-26-1160303, released SHW/2026/IM/0116003. The supplier's e-mails: the
+order, two signing codes, the payment. Fixed on the work branch, each with a test that fails without it:
 - the kettles' file was titled "Electric instantaneous or storage water heaters…", the heading's first words: a line
   "Others" under a heading that lists several goods is named by its own words, "Electric heating appliances" (50 lines
   so named, each read; tariff.ts lineName; test tariff);
@@ -187,7 +190,37 @@ without it:
   advance-paper);
 - the bank's copy of the transfer (MT103) read its reference as "(20)", the field's tag printed after "Reference", and
   its value date and amount as unsure: the tag is the label's, and a transfer's "Value date" and "Amount" are its date
-  and amount (reader/rules.ts; test reader-rules).
+  and amount (reader/rules.ts; test reader-rules);
+- once the importer's MT103 was in, its file said only that it waited for the broker to accept: the money it waits on
+  the supplier to confirm now leads, the broker's answer under it (plan.ts asks; test advance);
+- the insurance certificate's voyage, read as "Shenzhen (Yantian), China (CNYTN)", wasn't matched to Sila's places (only
+  a transport document's were), so its signature waited on the supplier picking both by hand (entry-rules.ts
+  voyagePlaces, autofill.tsx; test run-fixes);
+- the supplier's payment e-mail said "Confirm in Sila once the money reaches your account" twice: an e-mail's ask is
+  left out where the event's line says it already (templates.ts; test mail-templates).
+
+Left as they are: the broker's "Approved and signed … (UTC)" on a browser set to UTC (each viewer's own time);
+"once the freight and local charges are paid" on a waybill under CIF, where the freight is prepaid (the local charges
+remain; the sentence holds for every term). For the owner: the payment e-mail's existing Arabic reads "دفع المستورد …
+تأكيد التحويل من بنكها" (the importer, masculine, then "its bank" in the feminine). Recommend: "من بنكه".
+
+**W4, under way, SF-26-01161** (Salmiya w1 on a laptop in English; a new supplier, Azulejos Levante, Spain, on its link;
+porcelain floor tiles 6907.21, EUR 42,000, CFR Shuwaikh Port, a letter of credit at sight from "Sila Test Bank" named by a
+new contact's e-mail, so working from its link; a paper bill of lading to the bank's order; the same broker): opened,
+accepted, proforma signed; the importer named its bank and asked for the credit, and sent it the link itself (Sila
+doesn't e-mail a bank that isn't on Sila); the bank officer read the application, all of it from the file (applicant and
+licence, beneficiary and its bank, amount from the proforma, goods, CFR, insurance by the applicant in the bank's favour,
+the documents to call for), and issued credit STB-ILC-26-1161 from its MT700 copy. Fixed on the work branch, each with a
+test that fails without it:
+- the proforma's tiles came out as two goods lines, the second "cm, glazed, …" of quantity 2: "m2" printed under the
+  quantity was taken for a figure (reader/rules.ts goodsLines; test reader-rules);
+- the MT700 copy, each tag with its field's name ("43P Partial Shipments" over "NOT ALLOWED"), read "..." for the bank it
+  is available with and none of partial shipments, tolerance or the days to present in: SWIFT's field names are the
+  label's, and field 48 is the days alone ("21") (reader/rules.ts SWIFT_NAME; test reader-rules);
+- only the invoice was ticked of the documents the credit calls for: its "+SIGNED …" and "+FULL SET …" were read as one
+  (reader/rules.ts, fields.ts callsIn; test reader-rules);
+- an invoice naming its credit at the end of the payment term ("… by negotiation, credit STB-ILC-26-1161") left the
+  credit's number unread (reader/rules.ts creditRef; test reader-rules).
 
 **C. Practice, per party:** each party's steps across all configurations set beside how that party works today in
 Kuwait (e-mail, WhatsApp, the broker in MicroClear), to find any step practice doesn't have, or has at another moment

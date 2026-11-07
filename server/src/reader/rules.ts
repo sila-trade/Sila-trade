@@ -532,6 +532,8 @@ function kindIn(s?: string): string | undefined {
   return k === "PK" ? undefined : k;
 }
 
+/** a unit that has a figure in its name: square and cubic metres ("m2", "m³", "sqm", "cbm") */
+const UNIT_FIGURE = /^(m2|m3|m²|m³|sq\.?\s?m|sqm|cbm)$/i;
 /** The table's rows as goods lines; a row with only a description runs the line above on. */
 function goodsLines(t: NonNullable<ReturnType<typeof table>>, origin?: string): ReadLine[] {
   const out: ReadLine[] = [];
@@ -547,8 +549,9 @@ function goodsLines(t: NonNullable<ReturnType<typeof table>>, origin?: string): 
     const rvc = <T>(k: keyof ReadLine, v: T, conf: number) => rv(v, Math.min(conf, sure.get(k) ?? 1));
     // "400 pcs" across the quantity and unit headings: the figure is the quantity
     if (!by.has("qty") && by.has("unit") && amountIn(by.get("unit")!) !== undefined) { by.set("qty", by.get("unit")!); by.delete("unit"); }
-    // a row with no figures runs the line above on: its description, and a unit printed under the quantity
-    const figures = (["hs", "qty", "unitPrice", "value", "packages", "kind", "netKg", "grossKg"] as const).some((k) => /\d/.test(by.get(k) ?? ""));
+    // a row with no figures runs the line above on: its description, and a unit printed under the quantity (a unit that
+    // has a figure in its name, "m2" under "3,000", is the unit still, not a quantity of 2 on a line of its own)
+    const figures = (["hs", "qty", "unitPrice", "value", "packages", "kind", "netKg", "grossKg"] as const).some((k) => /\d/.test(by.get(k) ?? "") && !(k === "qty" && UNIT_FIGURE.test(by.get(k)!.trim())));
     if (out.length && !figures) {
       const prev = out[out.length - 1];
       // an HS code on the line under the description ("8512.40.4000.8") is the line's code
@@ -565,7 +568,7 @@ function goodsLines(t: NonNullable<ReturnType<typeof table>>, origin?: string): 
         if (more && was !== undefined) raw.get(prev)![k] = /[-/.]$/.test(was) ? `${was}${more}` : `${was} ${more}`;
       }
       const u = by.get("unit") ?? by.get("qty");
-      if (u && /^[A-Za-z]{1,8}$/.test(u) && prev.qty && !prev.unit) prev.unit = rv(u.toLowerCase(), 0.9);
+      if (u && (/^[A-Za-z]{1,8}$/.test(u) || UNIT_FIGURE.test(u.trim())) && prev.qty && !prev.unit) prev.unit = rv(u.trim().toLowerCase(), 0.9);
       const k = kindIn(by.get("kind") ?? by.get("packages"));
       if (k && prev.packages && !prev.kind) prev.kind = rv(k, 0.9);
       continue;
@@ -587,7 +590,7 @@ function goodsLines(t: NonNullable<ReturnType<typeof table>>, origin?: string): 
     if (q !== undefined) {
       const n = amountIn(q);
       if (n !== undefined) l.qty = rvc("qty", n, 0.9);
-      const unit = /\d[\d,.\s]*\s*([A-Za-z]{1,8})\b/.exec(q)?.[1];
+      const unit = /\d[\d,.\s]*\s*([A-Za-z]{1,8}[23²³]?)(?![\p{L}\d])/u.exec(q)?.[1];
       if (unit && !by.has("unit")) l.unit = rvc("qty", unit.toLowerCase(), 0.9);
     }
     if (by.has("unit")) l.unit = rvc("unit", by.get("unit")!.toLowerCase().replace(/\.$/, ""), 0.95);
@@ -774,7 +777,8 @@ function nearOrder(x: string) {
 /** A SWIFT field's tag at a line's start (":20:", "31C:", ":41D:"), and what follows it on that line. */
 const SWIFT_TAG = /^\s*:?(\d{2}[A-Za-z]?):\s*(.*)$/;
 /** the field's name a print may give after its tag ("31C: Date of issue"), before its value */
-const SWIFT_NAME = /^(documentary credit number|sender'?s reference|receiver'?s reference|date of issue|date of amendment|date and place of expiry|new date of expiry|currency code,? amount|available with( \.{3})? by( \.{3})?|latest date of shipment|documents required|number of amendment|applicable rules|form of documentary credit|sequence of total)\b\s*:?\s*/i;
+// (MT700's and MT707's field names as SWIFT prints them, "Available With ... By ..." with its dots)
+const SWIFT_NAME = /^(documentary credit number|sender'?s reference|receiver'?s reference|reference to pre-advice|date of issue|date of amendment|date and place of expiry|new date of expiry|currency code,? amount|available with( \.{3})? by( \.{3})?|latest date of shipment|shipment period|documents required|number of amendment|applicable rules|form of documentary credit|sequence of total|applicant( bank)?|beneficiary|percentage credit amount tolerance|additional amounts covered|drafts at( \.{3})?|drawee|mixed payment details|negotiation\/deferred payment details|partial shipments|transhipment|place of taking in charge\/dispatch from( \.{3})?\/place of receipt|port of loading\/airport of departure|port of discharge\/airport of destination|place of final destination\/for transportation to( \.{3})?\/place of delivery|description of goods and\/or services|additional conditions|special payment conditions for (beneficiary|bank only)|charges|period for presentation( in days)?|confirmation instructions|requested confirmation party|reimbursing bank|instructions to the paying\/accepting\/negotiating bank|"?advise through"? bank|sender to receiver information)(?![\p{L}\d])\s*:?\s*/iu;
 /**
  * A credit as its bank's system prints the SWIFT message (an MT700, or its amendment, an MT707): each field by its tag,
  * its value on the tag's line or under it, through the lines up to the next tag. Only a credit's own message: its
@@ -845,7 +849,8 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     put("amendment", /^\d{1,3}\b/.exec(at("26E")?.trim() ?? "")?.[0], 1);
     // the days to present in (:48:), partial shipments (:43P:: allowed, or not allowed or prohibited; conditional is the
     // bank's to read) and the tolerance on the amount (:39A:, the same either way, as the form asks it)
-    const days = /^\s*(\d{1,3})\s*DAYS?\b/i.exec(at("48") ?? "");
+    // ("21 DAYS AFTER …", or as the field is written since 2018, the days alone: "21", "21/FROM THE DATE OF SHIPMENT")
+    const days = /^\s*(\d{1,3})(?:\s*DAYS?\b|\s*\/|\s*(?:\n|$))/i.exec(at("48") ?? "");
     if (days) put("presentationDays", Number(days[1]), 1);
     const p43 = at("43P")?.split("\n")[0].trim().toUpperCase();
     if (p43) put("partials", /^(NOT ALLOWED|PROHIBITED)\b/.test(p43) ? "not allowed" : /^ALLOWED\b/.test(p43) ? "allowed" : undefined, 1);
@@ -853,7 +858,8 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     if (tol && +tol[1] === +tol[2] && +tol[1] > 0) put("tolerance", +tol[1], 1);
     // (each document its own item, as the clause numbers them or marks them "+"; a line it wrapped runs on)
     const docs = at("46A")?.split("\n").map((x) => x.trim()).filter(Boolean)
-      .reduce<string[]>((all, x) => (all.length && !/^(\d{1,2}[.)]|[+-])\s/.test(x) ? [...all.slice(0, -1), `${all[all.length - 1]} ${x}`] : [...all, x]), []);
+      // ("+SIGNED COMMERCIAL INVOICE": SWIFT's "+" needs no space after it; a "-" does, a hyphen being part of a word)
+      .reduce<string[]>((all, x) => (all.length && !/^(\d{1,2}[.)]\s|\+\s?(?=\S)|-\s)/.test(x) ? [...all.slice(0, -1), `${all[all.length - 1]} ${x}`] : [...all, x]), []);
     if (docs?.length) put("calls", docs.join("; "), 0.9);
     // who the transport document is made out to, as the clause words it (ISBP 821 E5, E6): to the order of, or consigned
     // to, the issuing bank (by that name, or by its own name: a bank's), or the applicant (by that name, or as :50: names
@@ -1284,7 +1290,9 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
       return under ? `${c.s.trim()}${under.s.trim()}` : "";
     })).filter(Boolean);
     const flat = [text.replace(/-\n/g, "-"), ...runOn].join("\n").replace(/\s+/g, " ");
-    const m = /(?:documentary credit|letter of credit|\bl\/c|\blc)\s*(?:no\.?|number|ref\.?|#)?\s*[:.]?\s*([A-Z0-9][A-Z0-9/.-]{4,}\d[A-Z0-9/.-]*)/i.exec(flat);
+    // (or the payment term naming the credit once and its number after: "documentary credit at sight, …, credit
+    // STB-ILC-26-1161")
+    const m = /(?:documentary credit|letter of credit|\bl\/c|\blc|\bcredit)\s*(?:no\.?|number|ref\.?|#)?\s*[:.]?\s*([A-Z0-9][A-Z0-9/.-]{4,}\d[A-Z0-9/.-]*)/i.exec(flat);
     if (f) put("creditRef", f.s.trim().split(/\s+/)[0].replace(/[.,;]$/, ""), f.conf);
     else if (m) put("creditRef", m[1].replace(/[.,;]$/, ""), 0.85);
   }

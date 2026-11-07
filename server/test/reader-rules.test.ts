@@ -184,6 +184,27 @@ describe("a document's fields and goods, read where they are printed", () => {
     expect(r.number?.confidence).toBe(1);
   });
 
+  it("a credit's copy printed as SWIFT prints it, each tag with its field's name and the value under it (W4)", async () => {
+    // (on Test, SF-26-01161: the issuing bank's MT700 copy read "..." for the bank it is available with, and neither the
+    // partial shipments, the tolerance nor the days to present in, each field's name taken for its value)
+    const lines = [[":27: Sequence of Total", "1/1"], [":40A: Form of Documentary Credit", "IRREVOCABLE"], [":20: Documentary Credit Number", "STB-ILC-26-1161"],
+      [":31C: Date of Issue", "261107"], [":40E: Applicable Rules", "UCP LATEST VERSION"], [":31D: Date and Place of Expiry", "261231SPAIN"],
+      [":50: Applicant", "SALMIYA HOME SUPPLIES CO. W.L.L."], [":32B: Currency Code, Amount", "EUR42000,00"], [":39A: Percentage Credit Amount Tolerance", "05/05"],
+      [":41D: Available With ... By ...", "ANY BANK"], ["", "BY NEGOTIATION"], [":43P: Partial Shipments", "NOT ALLOWED"], [":44C: Latest Date of Shipment", "261210"],
+      [":46A: Documents Required", "+SIGNED COMMERCIAL INVOICE IN 3 ORIGINALS"], ["", "+FULL SET 3/3 CLEAN ON BOARD OCEAN BILLS OF LADING MADE OUT TO THE ORDER OF SILA TEST BANK"],
+      [":48: Period for Presentation in Days", "21"]]
+      .flatMap(([t, v]) => (t ? [t, v] : [v]));
+    const bytes = await pdf([{ x: 48, y: 50, s: "Issue of a documentary credit", size: 13 }, ...lines.map((s, i) => ({ x: 48, y: 80 + i * 13, s, size: 9 }))]);
+    const { reading: r } = await readWithRules("LC", bytes);
+    expect(r).toMatchObject({ number: { value: "STB-ILC-26-1161" }, latestShipment: { value: "2026-12-10" }, validUntil: { value: "2026-12-31" }, total: { value: 42000 },
+      availableWith: { value: "Any bank" }, partials: { value: "not allowed" }, tolerance: { value: 5 }, presentationDays: { value: 21 }, consigneeAsked: { value: "order_issuing_bank" } });
+    // each document its own item, as SWIFT marks them "+" (no space after it)
+    expect(r.calls?.value).toBe("+SIGNED COMMERCIAL INVOICE IN 3 ORIGINALS; +FULL SET 3/3 CLEAN ON BOARD OCEAN BILLS OF LADING MADE OUT TO THE ORDER OF SILA TEST BANK");
+    // and the form ticks both (only the invoice was ticked, the two read as one), however the items were run together
+    expect(callsIn(String(r.calls?.value))).toEqual(["INV", "BL"]);
+    expect(callsIn("+SIGNED COMMERCIAL INVOICE IN 3 ORIGINALS +FULL SET 3/3 CLEAN ON BOARD OCEAN BILLS OF LADING")).toEqual(["INV", "BL"]);
+  });
+
   it("an amendment printed as its SWIFT message, tags with their names: its number, its own date, the new dates", async () => {
     const bytes = await pdf([
       { x: 48, y: 50, s: "MT707 AMENDMENT TO A DOCUMENTARY CREDIT", size: 11 },
@@ -506,6 +527,35 @@ describe("a document's fields and goods, read where they are printed", () => {
       ...row(186, [[400, "SWIFT ERCBIQBA"]]),
     ]);
     expect((await readWithRules("INV", inv)).reading.payBank?.value).toBe("Erbil Commercial Bank");
+  });
+
+  it("the credit an invoice is drawn under, named after its payment term (\"…by negotiation, credit STB-ILC-26-1161\") (W4)", async () => {
+    const inv = await pdf([
+      { x: 48, y: 50, s: "Commercial invoice", size: 14 },
+      ...row(100, [[48, "Invoice no."], [250, "Date"], [400, "Currency"]]),
+      ...row(114, [[48, "AZL-INV-26-1161"], [250, "2026-11-07"], [400, "EUR"]]),
+      ...row(140, [[48, "Payment"], [300, "Shipped from"]]),
+      ...row(154, [[48, "Irrevocable documentary credit at"], [300, "Valencia, Spain"]]),
+      ...row(166, [[48, "sight, available with any bank by"]]),
+      ...row(178, [[48, "negotiation, credit STB-ILC-26-1161"]]),
+    ]);
+    expect((await readWithRules("INV", inv)).reading.creditRef?.value).toBe("STB-ILC-26-1161");
+  });
+
+  it("a unit with a figure in its name under the quantity (\"m2\" under \"3,000\") is the line's unit, not a line of its own (W4)", async () => {
+    // (on Test, SF-26-01161: a supplier's tiles came out as two lines, the second "cm, glazed, …" of quantity 2)
+    const inv = await pdf([
+      { x: 48, y: 50, s: "Proforma invoice", size: 14 },
+      ...row(100, [[48, "Proforma no."], [250, "Date"], [400, "Currency"]]),
+      ...row(114, [[48, "AZL-PI-26-1161"], [250, "2026-11-07"], [400, "EUR"]]),
+      ...row(150, [[48, "Description"], [200, "HS code"], [290, "Quantity"], [350, "Unit price"], [420, "Amount"], [480, "Packages"]]),
+      ...row(164, [[48, "Porcelain floor tiles 60 x 60"], [200, "690721000000"], [290, "3,000"], [350, "14.00"], [420, "42,000.00"], [480, "60"]]),
+      ...row(176, [[48, "cm, glazed, first choice"], [290, "m2"], [480, "pallets"]]),
+      ...row(196, [[48, "Total CFR Shuwaikh Port"], [420, "42,000.00"]]),
+    ]);
+    const { reading: r } = await readWithRules("INV", inv);
+    expect(r.lines).toHaveLength(1);
+    expect(r.lines![0]).toMatchObject({ desc: { value: "Porcelain floor tiles 60 x 60 cm, glazed, first choice" }, qty: { value: 3000 }, unit: { value: "m2" }, value: { value: 42000 } });
   });
 
   it("an invoice's bank under \"Bank details\", not the word under a payment term's \"bank transfer before\"; its seller with the legal form under the name", async () => {
