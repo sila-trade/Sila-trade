@@ -9,8 +9,10 @@ import { dutyCard } from "@core/goods-card";
 import { goodsWaitingWords } from "@core/goods-words";
 import { resetEnv, setEnv } from "@core/env";
 import { declineAskedWords, declinedWords, emailCorrectedWords, handOverAskWords, leftWords } from "@core/link-words";
-import { proformaCheck, reasonNow } from "@core/engine";
-import { askedBriefWords, askedLine } from "@core/requests-words";
+import { byArrival, proformaCheck, reasonNow } from "@core/engine";
+import { askedBriefWords, askedDeskLine, askedLine } from "@core/requests-words";
+import { shipmentsAskedOf } from "@core/requests-card";
+import { dueAcross } from "@core/desk-card";
 import { declarationCard } from "@core/declaration-card";
 import { ownWarnings, versionChanges, wrongTitleWords } from "@core/doc-words";
 import { presetAct } from "@core/bank";
@@ -278,6 +280,45 @@ describe("a shipment asked of a broker after it sailed or arrived (W4)", () => {
     const later = { ...x, etd: "2026-10-05T00:00:00.000Z", eta: "2026-10-20T00:00:00.000Z" };
     expect(askedLine(st, later, true).en).toContain("arrives 20 Oct 2026");
     expect(askedBriefWords(st, later).dates.en).toBe("Leaves 5 Oct 2026 · arrives 20 Oct 2026");
+  });
+});
+
+describe("a busy broker's requests, the first to arrive first (W6)", () => {
+  // thirty shipments asked at once read the latest asked first, with no date: one whose goods had arrived came eighth
+  it("orders them by arrival, those with none last, and says the arrival under each", () => {
+    const ask = (eta?: string) => COMMANDS.createShipment(st, imp, { mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CIF Shuwaikh",
+      codes: ["940542000000"], share: true, broker: "mirqab", payment: "open", billKind: "swb", ...(eta ? { etd: "2026-09-01T00:00:00.000Z", eta } : {}) }) as string;
+    const far = ask("2026-10-20T00:00:00.000Z"), none = ask(), came = ask("2026-09-28T00:00:00.000Z"), near = ask("2026-10-03T00:00:00.000Z");
+    const asked = shipmentsAskedOf(st, "mirqab").filter((x) => [far, none, came, near].includes(x.id));
+    expect(asked.map((x) => x.id)).toEqual([came, near, far, none]);
+    expect(askedDeskLine(asked[0], "2026-10-01").en).toBe("Desk lamps · arrived 28 Sept 2026".replace("Desk lamps", asked[0].goods.en));
+    expect(askedDeskLine(asked[1], "2026-10-01").en).toMatch(/ · arrives 3 Oct 2026$/);
+    expect(askedDeskLine(asked[3], "2026-10-01").en).toMatch(/ · arrival not known yet$/);
+    expect(askedDeskLine(asked[3], "2026-10-01").ar).toMatch(/موعد الوصول غير معروف بعد$/);
+    // the desk says it under each request
+    expect(fs.readFileSync(path.join(import.meta.dirname, "../../web/src/app/broker/page.tsx"), "utf8")).toContain("say(askedDeskLine(x))");
+  });
+  it("lists the open files by arrival, in the importer's and the broker's files alike", () => {
+    // a list of thirty, newest file first, put one whose goods arrived that day on its second page
+    const f = (id: string, eta?: string) => ({ id, eta });
+    expect(byArrival([f("a", "2026-11-20T00:00:00.000Z"), f("b"), f("c", "2026-11-06T00:00:00.000Z"), f("d", ""), f("e", "2026-11-08T21:30:00.000Z"), f("g", "2026-11-09T05:00:00.000Z")]).map((x) => x.id))
+      .toEqual(["c", "e", "g", "a", "b", "d"]);
+    const table = fs.readFileSync(path.join(import.meta.dirname, "../../web/src/components/sila/table.tsx"), "utf8");
+    expect(table).toContain('return tab === "archive" ? found : byArrival(found);');
+  });
+  it("lists the documents due by day, then by arrival, each line naming its file", () => {
+    // fifteen files all due today, in no order, and two of one supplier's files of the same goods read alike
+    const later = open({ etd: "2026-09-20T00:00:00.000Z", eta: "2026-10-20T00:00:00.000Z" }), sooner = open({ etd: "2026-09-20T00:00:00.000Z", eta: "2026-10-03T00:00:00.000Z" });
+    const due = dueAcross(st, [file(later), file(sooner)], "mirqab", actor("mirqab"), Date.parse(AT));
+    const firstOf = (id: string) => due.findIndex((g) => g.s.id === id);
+    expect(firstOf(sooner)).toBeGreaterThanOrEqual(0);
+    expect(firstOf(sooner)).toBeLessThan(firstOf(later));
+    expect(fs.readFileSync(path.join(import.meta.dirname, "../../web/src/components/sila/overview.tsx"), "utf8")).toMatch(/text-sea-600">\{s\.id\}<\/span><span className="truncate">· \{say\(names\)\}/);
+  });
+  it("keeps each client card to its column, a long name cut short", () => {
+    // two clients side by side: each card took its name's whole width (387 px in a 314 px column) and they overlapped
+    const src = fs.readFileSync(path.join(import.meta.dirname, "../../web/src/app/broker/page.tsx"), "utf8");
+    expect(src.match(/href=\{`\/broker\/clients\/\?id=\$\{c\.id\}`\}\s*className="([^"]*)"/)?.[1]).toMatch(/\bmin-w-0\b.*\boverflow-hidden\b/);
   });
 });
 

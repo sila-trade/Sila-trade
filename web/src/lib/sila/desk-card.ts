@@ -49,3 +49,9 @@ export function dueOn(st: State, s: Shipment, org: string, a: Actor, now: number
     };
   });
 }
+
+/** Every file's documents due, a line per file and party that owes them, the soonest due first; among the same day, the
+ * goods that arrive first (W6: fifteen files all due today, in no order). */
+export const dueAcross = (st: State, files: Shipment[], org: string, a: Actor, now: number, own = false) =>
+  files.flatMap((s) => dueOn(st, s, org, a, now, own).map((g) => ({ s, ...g })))
+    .sort((x, y) => cmpDate(x.data.at ? kwDay(x.data.at) : undefined, y.data.at ? kwDay(y.data.at) : undefined) || cmpDate(x.s.eta, y.s.eta));

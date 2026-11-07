@@ -93,7 +93,7 @@ seconds or not; clicks and time counted; every hesitation is a finding.
 | W3 | A supplier abroad on its first file: from the e-mail link, on a phone; its documents read by Autofill | done 7 Nov (SF-26-01160), below |
 | W4 | A bank officer on a link for the first time: the credit request, issue, presentation, release | done 7 Nov (SF-26-01161), below |
 | W5 | The mistakes people make: the wrong file uploaded, a document sent to the wrong file, a supplier's address mistyped, a typo in an amount found after sending, a document sent twice, a party that doesn't answer | done 7 Nov (SF-26-01162), below |
-| W6 | A busy desk: a broker with 30 files and an importer with 15; finding what needs them today (lists, search, the bell, the daily e-mail) | planned |
+| W6 | A busy desk: a broker with 30 files and an importer with 15; finding what needs them today (lists, search, the bell, the daily e-mail) | done 8 Nov (SF-26-01163 to 01187), below |
 | W7 | A customs officer on a day with several files arriving: the pre-arrival desk, cold | planned |
 
 **W1, 7 Nov, SF-26-01158** (Salmiya Home Supplies w1, registered from Test's sign-in page; Ningbo Brightway on its link;
@@ -327,6 +327,43 @@ The owner's answers (7 Nov), built on the work branch:
    in its account, each with "If it's a mistake, send a corrected version"; only where the correction is in its hands
    (every document the check names is its own; not who signed, nor the credit's or the transfer's). The sender decides;
    nothing is sent back (doc-words.ts ownWarnings, party-screen.tsx; test run-fixes).
+
+**W6, 8 Nov, SF-26-01163 to SF-26-01187** (the broker Shuwaikh Gate Customs Clearance w1, on a laptop in English; a
+second client, Hawalli Office Furniture w6, invited by the broker from its desk, registered from the invitation, its four
+papers read by Autofill and verified by Test's admin, its appointment signed; Salmiya w1 as the first client). Fifteen
+files for Hawalli and ten more for Salmiya were opened from each importer's own session by the command the "New shipment"
+screen sends (volume set-up, not a step read), with arrivals from 5 Nov to 2 Dec, sea and air, open account and advance;
+each was given to the broker from its file by hand, signing the appointment; four suppliers accepted their orders from
+their links; the broker accepted nineteen and left seven new. Read by hand at every point:
+- the broker's "Needs you" listed the requests the latest asked first, ten to a page, with the goods but no date: a file
+  whose goods had arrived two days before came eighth, another on the third page. Fixed: the first to arrive (or arrived)
+  first, those with no arrival last, and the arrival under each ("Desks · arrived 6 Nov 2026"); its Requests page takes
+  the same order (requests-card.ts shipmentsAskedOf, requests-words.ts askedDeskLine, broker page; test run-fixes);
+- the two client cards overlapped: each took its long name's whole width (387 px in a 314 px column), the second hiding
+  the first's name. Fixed: a card keeps to its column and the name is cut short (broker page; test run-fixes; measured on
+  Test with the change applied: 314 px each, side by side);
+- the importer's "All shipments" and the broker's "All files" list the newest file first, ten to a page, with no way to
+  order them: the file whose goods arrived that day was on the second page. Fixed: the open files by arrival, the first
+  to arrive first; the archive stays the latest first (engine.ts byArrival, table.tsx; test run-fixes);
+- the broker's "Documents due" read "Foshan Mingtai Ceramics · Desks" twice, for two files, all fifteen due "today" in no
+  order. Fixed: each line names its file, and the same day's are in the order the goods arrive (desk-card.ts dueAcross,
+  overview.tsx; test run-fixes);
+- the search finds files by goods, company, file, invoice and bill; the "Arriving" cards were already in arrival order
+  with what each file waits on; the Requests page accepts each with one click; the bell is a log, newest first, its
+  request notices still reading "Accept or decline it" once answered (left as it is: it is the record of what was asked);
+- e-mails: the broker had 25 "asks you to clear" e-mails in ten minutes, Hawalli 11 "accepted shipment" and Salmiya 8,
+  one per file: Sila gathers e-mails about one file to one address, never several files. For the owner, question 8;
+- the once-a-day e-mail goes out at 7:00 Kuwait time and lists what is new ("What's new for you on Sila (n)", twelve
+  lines then "and n more"), not what is due that day.
+
+For the owner (W6):
+8. E-mails about many files at once: recommend that the e-mails one person gets within a quarter of an hour be one
+   e-mail listing each file on its line ("Hawalli Office Furniture asks you to clear 15 shipments", each with its goods
+   and arrival), the bell keeping one notice per file; and that "accepted shipment" reach the importer in the bell and
+   the morning e-mail only, as it asks nothing of it. Past 30 workflow e-mails an hour to one address Sila holds the rest,
+   so a broker sent forty files in an hour would miss ten e-mails.
+9. The morning e-mail lists what is new. Recommend it lead with what is due that day, per file (documents due or overdue,
+   goods arriving, a declaration to file), then what is new.
 
 **C. Practice, per party:** each party's steps across all configurations set beside how that party works today in
 Kuwait (e-mail, WhatsApp, the broker in MicroClear), to find any step practice doesn't have, or has at another moment

@@ -678,6 +678,9 @@ export function rerule(st: Pick<State, "docs" | "rules" | "posts">, s: Shipment,
 
 /** Dates in order, earliest first; one not known yet (a file not booked yet) last. */
 export const cmpDate = (a?: string, b?: string) => (a === b ? 0 : a === undefined ? 1 : b === undefined ? -1 : a < b ? -1 : 1);
+/** Files in the order their goods arrive (or arrived), those with no arrival yet last; otherwise as they came (W6: a list
+ * of thirty, newest file first, put one whose goods arrived that day on its second page). */
+export const byArrival = <T extends { eta?: string }>(files: T[]) => [...files].sort((a, b) => cmpDate(a.eta ? kwDay(a.eta) : undefined, b.eta ? kwDay(b.eta) : undefined));
 /** Overdue from the day after it was due, in Kuwait: due today is due all day. */
 export const isOverdue = (it: ChecklistItem, now: number) => (it.state === "to_submit" || it.state === "needs_correction") && !!it.dueAt && kwDay(it.dueAt) < kwDay(now);
 export const isOpen = (it: ChecklistItem) => it.state === "to_submit" || it.state === "needs_correction";

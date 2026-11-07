@@ -4,7 +4,7 @@ import { useState } from "react";
 import { ChevronRight, UserPlus } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
 import { OrgLine,  useNow, useSay, useTx } from "@/components/sila/bits";
-import { appointmentAskWords, askedFilesWords, clearAskWords, clientCardWords, inviteSentWords, oweLabel, unreadLabel } from "@/lib/sila/requests-words";
+import { appointmentAskWords, askedDeskLine, askedFilesWords, clearAskWords, clientCardWords, inviteSentWords, oweLabel, unreadLabel } from "@/lib/sila/requests-words";
 import { brokerFiles } from "@/components/sila/broker";
 import { type Client, clientsOf } from "@/components/sila/client";
 import { Arriving, DueSoon, NeedsYou } from "@/components/sila/overview";
@@ -72,7 +72,7 @@ export default function Desk() {
             <li key={x.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3.5">
               <Link href="/broker/requests/" className="group min-w-0 flex-1 basis-60">
                 <span className="block text-[14px] font-semibold text-fg group-hover:underline">{say(clearAskWords(me.st, x))}</span>
-                <span className="mt-0.5 block text-[12.5px] text-muted">{L(x.goods)}</span>
+                <span className="mt-0.5 block text-[12.5px] text-muted">{say(askedDeskLine(x))}</span>
               </Link>
               <Link href="/broker/requests/" className={cx(btn.primary, "px-3 py-1.5")}>{tx("Answer", "أجيبوا")}<ChevronRight className="size-4 rtl:-scale-x-100" /></Link>
             </li>
@@ -136,7 +136,7 @@ function ClientCard({ me, c }: { me: Me; c: Client }) {
   const past = c.files.length - c.open.length, cw = clientCardWords({ open: c.open.length, past, outstanding, now });
   return (
     <Link href={`/broker/clients/?id=${c.id}`}
-      className="group flex flex-col rounded-2xl border border-line bg-white shadow-card transition hover:border-sea-300 hover:shadow-raised">
+      className="group flex min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-card transition hover:border-sea-300 hover:shadow-raised">
       <div className="flex items-start justify-between gap-3 px-5 pb-3 pt-4">
         <div className="min-w-0">
           <div className="flex min-w-0 text-[16px] font-semibold text-fg"><OrgLine org={org} /></div>

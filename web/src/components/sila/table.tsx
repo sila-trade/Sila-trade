@@ -7,7 +7,7 @@ import { usePages } from "./pages";
 import { Search } from "lucide-react";
 import { fmtDate } from "@/lib/format";
 import { ARCHIVED, STAGE, STAGES } from "@/lib/sila/catalog";
-import { isDone, stage } from "@/lib/sila/engine";
+import { byArrival, isDone, stage } from "@/lib/sila/engine";
 import type { Shipment, Stage, State } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { Card, cx, Empty, Tabs, Td, Th } from "../ui";
@@ -54,7 +54,9 @@ export function ShipmentTable({ rows, st, href, self }: { rows: Shipment[]; st: 
   const filtered = useMemo(() => {
     const k = q.trim().toLowerCase();
     const inTab = (s: Shipment) => tab === "archive" ? archived(s) : tab === "all" ? !!k || !archived(s) : !away(s) && stage(s) === tab;
-    return rows.filter((s) => inTab(s) && (!k || [s.id, s.refs.invoice, s.refs.bl, s.refs.awb, s.refs.cmr, s.goods.en, s.goods.ar, st.orgs[s.exporter]?.short.en, st.orgs[s.importer]?.short.en].some((x) => x?.toLowerCase().includes(k))));
+    const found = rows.filter((s) => inTab(s) && (!k || [s.id, s.refs.invoice, s.refs.bl, s.refs.awb, s.refs.cmr, s.goods.en, s.goods.ar, st.orgs[s.exporter]?.short.en, st.orgs[s.importer]?.short.en].some((x) => x?.toLowerCase().includes(k))));
+    // the open files by their goods' arrival, the first to arrive first; the archive the latest first
+    return tab === "archive" ? found : byArrival(found);
   }, [rows, q, tab, st, self]); // eslint-disable-line react-hooks/exhaustive-deps -- (archived and away follow self)
   const kept = rows.filter(archived).length;
   const { shown, top, pager } = usePages(filtered, `${tab}|${q}`);

@@ -13,7 +13,7 @@ import { useT } from "../i18n-provider";
 import { btn, Card, CardHeader, cx } from "../ui";
 import { MODE_ICON, PartBadge, PartiesLine, rel, StageBadge, useNow, useSay, useTx } from "./bits";
 import { planFor, type Words } from "@/lib/sila/plan";
-import { dueOn, whereNow } from "@/lib/sila/desk-card";
+import { dueAcross, whereNow } from "@/lib/sila/desk-card";
 import { SubmitModal } from "./submit";
 import { HOME } from "@/lib/sila/home";
 import { usePages } from "./pages";
@@ -139,7 +139,7 @@ export function DueSoon({ me, files, own }: { me: Me; files: Shipment[]; own?: b
   const tx = useTx();
   const now = useNow();
   // each file's documents owed with a due date, a line per party that owes them, soonest first (desk-card.ts)
-  const groups = files.flatMap((s) => dueOn(me.st, s, me.org.id, me.actor, now, own).map((g) => ({ s, ...g }))).sort((x, y) => cmpDate(x.data.at, y.data.at));
+  const groups = dueAcross(me.st, files, me.org.id, me.actor, now, own);
   const say = useSay();
   const { shown, top, pager } = usePages(groups, groups.length);
   return (
@@ -156,7 +156,8 @@ export function DueSoon({ me, files, own }: { me: Me; files: Shipment[]; own?: b
                     <span className="min-w-0 truncate text-[13px] font-medium text-fg">{say(who)}<span className="font-normal text-muted"> · {L(s.goods)}</span></span>
                     <span className={cx("shrink-0 text-[12px]", late ? "font-medium text-warn" : "text-faint")}>{say(when)}</span>
                   </span>
-                  <span className="mt-0.5 block text-[12.5px] text-muted">{say(names)}</span>
+                  {/* which file: two of a supplier's files of the same goods read alike without it (W6) */}
+                  <span className="mt-0.5 flex min-w-0 gap-1 text-[12.5px] text-muted"><span className="ltr shrink-0 font-mono text-[12px] text-sea-600">{s.id}</span><span className="truncate">· {say(names)}</span></span>
                 </Link>
               </li>
             );

@@ -22,8 +22,13 @@ export function requestsOf(st: State, broker: string): { m: Mandate; files: Aske
   return st.mandates.filter((m) => m.broker === broker && m.state === "requested").sort((x, y) => y.from.localeCompare(x.from))
     .map((m) => ({ m, files: asked.filter((x) => x.importer === m.importer) }));
 }
-/** The shipments the brokerage's clients asked it to take on, each for its answer, the latest first. */
-export const shipmentsAskedOf = (st: State, broker: string) => askedOf(st, broker).filter((x) => !!x.askedAt).sort((x, y) => y.askedAt!.localeCompare(x.askedAt!));
+/**
+ * The shipments the brokerage's clients asked it to take on, each for its answer: the goods that arrive first (or
+ * arrived) first, as a declaration is filed before arrival; those with no arrival yet last; the latest asked first among
+ * the same day (W6: thirty asked at once read latest first, a file whose goods had arrived came eighth).
+ */
+export const shipmentsAskedOf = (st: State, broker: string) => askedOf(st, broker).filter((x) => !!x.askedAt)
+  .sort((x, y) => (x.eta ? kwDay(x.eta) : "9999-12-31").localeCompare(y.eta ? kwDay(y.eta) : "9999-12-31") || y.askedAt!.localeCompare(x.askedAt!));
 /** The appointments a brokerage was invited to that wait for the importer's signature, before the brokerage answers them. */
 export const invitationsOf = (st: State, broker: string) =>
   st.mandates.filter((m) => m.broker === broker && m.state === "pending" && m.invitedBy !== broker && st.orgs[m.importer]?.member).sort((x, y) => y.from.localeCompare(x.from));

@@ -63,6 +63,11 @@ export const oweLabel = (n: number): Bi => b(`document${n === 1 ? "" : "s"} you 
 export const unreadLabel = (n: number): Bi => b(`new message${n === 1 ? "" : "s"}`, n === 1 ? "رسالة جديدة" : "رسائل جديدة");
 export const appointmentAskWords = (st: Pick<State, "orgs">, importer: string): Bi => { const n = short(st, importer); return b(`${n.en} asks you to be its customs broker`, `يطلب المستورد ${n.ar} أن تكونوا مخلّصه الجمركي`); };
 export const askedFilesWords = (files: { id: string }[]): Bi => (files.length === 1 ? b(`Shipment ${files[0].id}`, `الشحنة ${files[0].id}`) : files.length ? b(`${files.length} shipments`, arN(files.length, ["شحنة واحدة", "شحنتان", "شحنات", "شحنة"])) : b("No shipment yet", "لا شحنة بعد"));
+/** Under a shipment a client asked the brokerage to clear, on its desk: the goods, and when they arrive (or arrived). */
+export const askedDeskLine = (x: Pick<Asked, "goods" | "eta">, today = kwDay(clock())): Bi => {
+  const at = x.eta ? arrivalWords(x.eta, today) : b("arrival not known yet", "موعد الوصول غير معروف بعد");
+  return b(`${x.goods.en} · ${at.en}`, `${x.goods.ar} · ${at.ar}`);
+};
 export const clearAskWords = (st: Pick<State, "orgs">, x: { importer: string; id: string }): Bi => { const n = short(st, x.importer); return b(`${n.en} asks you to clear shipment ${x.id}`, `يطلب المستورد ${n.ar} أن تخلّصوا الشحنة ${x.id}`); };
 export const inviteSentWords = (name: string): Bi => b(`Sila e-mailed ${name} the invitation. To reach them faster, send them the link yourself:`, `أرسلت صلة الدعوة إلى ${name} بالبريد. لتصلهم أسرع، أرسلوا لهم الرابط بأنفسكم:`);
 export function clientCardWords({ open, past, outstanding, invited, now }: { open: number; past: number; outstanding: number; invited?: string; now: number }) {
