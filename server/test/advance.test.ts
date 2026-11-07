@@ -112,7 +112,7 @@ describe("advance payment, in the order practice runs it", () => {
     expect(q.tone).toBe("do");
     expect(q.title).toMatch(/payment reached you$/);
     expect(q.body).toMatch(/MT103-778812/);
-    expect(q.primary).toMatchObject({ kind: "link", href: "#payment" });
+    expect(q.primary).toMatchObject({ kind: "payment", act: "arrived" });
     expect(planOf("gulf", id).title).toMatch(/to confirm your payment arrived$/);
   });
 
@@ -222,7 +222,7 @@ describe("the buyer says it has paid, with no document", () => {
     send(id, "GTEC");
     const p = planOf("ningbo", id);
     expect(p.title).toBe("Waiting for Gulf Horizon Trading's payment");
-    expect(p.primary).toMatchObject({ kind: "link", href: "#payment", label: "Confirm the payment arrived" });
+    expect(p.primary).toMatchObject({ kind: "payment", act: "arrived", label: "Confirm the payment arrived" });
     expect(canConfirmPayment(st, file(id), seller)).toBe(true);
   });
 
@@ -232,7 +232,7 @@ describe("the buyer says it has paid, with no document", () => {
     send(id, "PROFORMA");
     // the buyer's step: pay at its bank, and say so here or send the transfer confirmation
     expect(planOf("gulf", id).title).toMatch(/^Pay Ningbo Everbright Lighting against its proforma invoice$/);
-    expect(planOf("gulf", id).secondary).toMatchObject({ kind: "link", href: "#payment", label: "I have paid" });
+    expect(planOf("gulf", id).secondary).toMatchObject({ kind: "payment", act: "paid", label: "I have paid" });
     COMMANDS.markPaid(st, imp, id);
     // the buyer waits, and may still send its bank's transfer confirmation
     expect(planOf("gulf", id).title).toBe("Waiting for Ningbo Everbright Lighting to confirm your payment");

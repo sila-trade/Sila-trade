@@ -925,7 +925,7 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
           <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
             <div className="min-w-0">
               <NextStep s={s} me={me} onSubmit={setSubmitKey} onRemind={remind} onMessage={message} onOpen={setSheetKey} onBroker={() => setChoosing(true)} onDetails={() => setDetails(true)} />
-              {/* paid in advance: the importer's "I have paid" (#payment, #balance) takes the day here */}
+              {/* paid in advance: the importer's "I have paid", where the next step isn't already the payment */}
               {me.org.id === s.importer && <AdvancePayment s={s} me={me} />}
               <Guide s={s} me={me} onOpen={setSheetKey} />
             </div>

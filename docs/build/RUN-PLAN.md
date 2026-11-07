@@ -89,8 +89,8 @@ seconds or not; clicks and time counted; every hesitation is a finding.
 | Run | Who and what | Status |
 |---|---|---|
 | W1 | The everyday import, all parties: open account, sea, paper bill, a broker, Shuwaikh. English, laptop | done 7 Nov (SF-26-01158), below |
-| W2 | The same file in Arabic on a phone, the importer and the broker throughout | planned |
-| W3 | A supplier abroad on its first file: from the e-mail link, on a phone; its documents read by Autofill | planned |
+| W2 | The same file in Arabic on a phone, the importer and the broker throughout | done 7 Nov (SF-26-01159), below |
+| W3 | A supplier abroad on its first file: from the e-mail link, on a phone; its documents read by Autofill | under way (SF-26-01160), below |
 | W4 | A bank officer on a link for the first time: the credit request, issue, presentation, release | planned |
 | W5 | The mistakes people make: the wrong file uploaded, a document sent to the wrong file, a supplier's address mistyped, a typo in an amount found after sending, a document sent twice, a party that doesn't answer | planned |
 | W6 | A busy desk: a broker with 30 files and an importer with 15; finding what needs them today (lists, search, the bell, the daily e-mail) | planned |
@@ -137,6 +137,57 @@ For the owner (with a recommendation each, in the report):
 6. When the line issues the delivery order, the original bill handed to it isn't recorded. Recommend: the line's
    delivery-order form records the original it received (or the bank's guarantee, as now).
 7. A new importer's first home is empty but for "New shipment". Recommend: one line on what happens next.
+8. The signing-code e-mail's existing Arabic said "بنككم" (your bank) to every signer; changed to "شركتكم" with the
+   English. Recommend: keep.
+
+**W2, 7 Nov, SF-26-01159** (the same parties; the importer and the broker in Arabic on a 390-pixel phone, the supplier
+on its link on a phone; open account, a sea waybill this time, documents sent on automatically): opened, appointment
+signed, accepted in one tap, proforma and invoice read by Autofill on the phone, waybill by the line, arrived, delivery
+order, approved and signed, filed TD-26-1159302, released SHW/2026/IM/0115902. Fixed on the work branch, each with a
+test that fails without it:
+- the goods search in Arabic: "مقلاة" found fire hoses, "سخان ماء" fish livers, "هاتف نقال" telephone poles; about 150
+  Arabic names now lead to their headings, and a short Arabic word is taken only as written (tariff.ts; tariff-search);
+- a long company name widened eight pages sideways on a phone (the new-shipment broker step, the broker's desk and
+  client page, the declaration sheet, partners, company papers, the admin chart, the customs brief; Test's own names
+  already did on two): the name line, the choices and the cards cut a long name short (bits.tsx OrgLine and others);
+  the crawl now gives every cut-short text a long name on a phone and fails a page that then scrolls sideways;
+- an English name's full stop pushed to its far side in Arabic (".Brightway Housewares Co., Ltd" on the broker's
+  request): sentences from the rules core now set such names apart as the other texts do (bits.tsx useTx); the crawl
+  checks it in Arabic;
+- the supplier's name and e-mail scrambled in the Arabic "what happens when you open the file" (goods-words.ts
+  orderGoesWords);
+- the broker's appointment read "Yours to sign" over "Signed 7 Nov, waiting for the broker", and its step "By you"
+  while the broker was to accept (sheet-words.ts, process.ts);
+- the signing-code e-mail told a supplier "If no one at your bank is signing" (now "at your company", both languages);
+- a sea waybill's form said "Shows the number of originals… to order and endorsed" (engine.ts ruleNote);
+- the reader took the line's street address for "Issued by" (twice, W1 and W2): an address line is never the issuer,
+  and a transport document's letterhead names its carrier (reader/rules.ts);
+- the Arabic duty estimate ended "د.ك.." (i18n.ts tidy).
+
+For the owner: the "Suggestions" button, labelled on a phone by design, covers a line of text on every page as one
+scrolls. Recommend: its icon alone on a phone.
+
+**W3, under way, SF-26-01160** (Salmiya w1 on a laptop in English; a new supplier, Shenzhen Brightcool Appliances, on
+its link on a phone; electric kettles 8516.79, USD 9,000, CIF Shuwaikh Port, paid in advance, a sea waybill, the same
+broker, documents sent on automatically): opened, the supplier accepted on its phone, Autofill read its proforma and it
+signed with its name and code; the importer is at its payment. Fixed on the work branch, each with a test that fails
+without it:
+- the kettles' file was titled "Electric instantaneous or storage water heaters…", the heading's first words: a line
+  "Others" under a heading that lists several goods is named by its own words, "Electric heating appliances" (50 lines
+  so named, each read; tariff.ts lineName; test tariff);
+- the supplier's first e-mail never said what Sila is: its foot now says it is the platform the shipment's documents are
+  handled on, with no account needed (templates.ts; test mail-templates);
+- Autofill took "shipment", the last line of the payment term wrapped beside the bank box, for the supplier's bank: a
+  heading of its own ("Bank details") comes before the word "bank" inside a line of words (reader/rules.ts; test
+  reader-rules);
+- the seller's name read without the "Co., Ltd." its column broke onto a second line (the Horizon Gulf invoices' stored
+  readings had the same cut, now their whole name; reader/rules.ts formRunOn; tests reader-rules, reader-measured);
+- "I have paid" twice on the importer's file, and "Confirm the payment arrived" twice on the supplier's, the second in a
+  card that repeated the step: said once, in the step, with its confirm (plan.ts, next-step.tsx; tests advance, live
+  advance-paper);
+- the bank's copy of the transfer (MT103) read its reference as "(20)", the field's tag printed after "Reference", and
+  its value date and amount as unsure: the tag is the label's, and a transfer's "Value date" and "Amount" are its date
+  and amount (reader/rules.ts; test reader-rules).
 
 **C. Practice, per party:** each party's steps across all configurations set beside how that party works today in
 Kuwait (e-mail, WhatsApp, the broker in MicroClear), to find any step practice doesn't have, or has at another moment

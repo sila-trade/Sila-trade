@@ -49,11 +49,14 @@ let t;
       // (the transfer confirmation is wanted, never the gate: the buyer may simply say it has paid)
       && /or mark it paid here\./.test(step) && /^I have paid$/m.test(step),
       `the importer's step: pay what the proforma asks, no figure of Sila's, and it may say it has paid (${step.split("\n").slice(0, 3).join(" / ")})`); }
-  // (its "I have paid" leads to the card that takes the day: D154, the card was missing from the importer's file)
-  { await col.getByLabel("Next step").getByRole("link", { name: /^I have paid$/ }).click(); await col.waitForTimeout(600);
+  // (its "I have paid" is said in the step itself, with a confirm, and no second card repeats it: D154, then W3)
+  { await col.getByLabel("Next step").getByRole("button", { name: /^I have paid$/ }).click(); await col.waitForTimeout(600);
     const card = col.locator("#payment");
-    ok(await card.getByRole("button", { name: /^I have paid$/ }).count() > 0,
-      `the importer's "I have paid" leads to its payment card, which takes the day (${(await card.innerText().catch(() => "no card")).split("\n").slice(0, 2).join(" / ")})`); }
+    ok(await col.getByRole("button", { name: /^I have paid$/ }).count() === 0 && await card.getByRole("button", { name: /^Confirm$/ }).count() === 1
+      && await card.getByRole("button", { name: /^Cancel$/ }).count() === 1,
+      `the importer's "I have paid" asks for a confirm in its step, and no other card offers it (${(await card.innerText().catch(() => "no confirm")).split("\n").slice(0, 2).join(" / ")})`);
+    await card.getByRole("button", { name: /^Cancel$/ }).click(); await col.waitForTimeout(300);
+    ok(await col.getByRole("button", { name: /^I have paid$/ }).count() === 1, "cancelled, the step offers \"I have paid\" once again"); }
   const transfer = async (label, number, total) => {
     await col.goto("about:blank"); await col.goto(`${B}/trade/shipment/?id=${fileId}#documents`); await col.waitForTimeout(1800);
     const up = col.locator("li").filter({ hasText: label }).getByRole("button", { name: /^(Submit|Upload)$/ });

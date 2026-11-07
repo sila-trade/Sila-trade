@@ -7,7 +7,7 @@ import { MarkReleased } from "./released-mark";
 import type { Me } from "@/lib/sila/me";
 import { type Action, partyLabel, planFor } from "@/lib/sila/plan";
 import { docOn } from "@/lib/sila/catalog";
-import { passOn, releaseDocuments, resolveReview, setDistribution, takeBack } from "@/lib/sila/store";
+import { confirmPayment, markPaid, passOn, releaseDocuments, resolveReview, setDistribution, takeBack } from "@/lib/sila/store";
 import { SurrenderSign } from "./surrender";
 import { ShareLink } from "./share-link";
 import { requestChat, requestMessage } from "@/lib/sila/request-message";
@@ -56,6 +56,8 @@ export function NextStep({ s, me, here, onSubmit, onRemind, onMessage, onOpen, o
   const [supplying, setSupplying] = useState(false);
   const [brokering, setBrokering] = useState(false);
   const [sharing, setSharing] = useState(false);
+  // paid in advance: the act said here, once confirmed (no day to give: the day it is said is the day recorded)
+  const [paying, setPaying] = useState<"" | "paid" | "arrived">("");
   const Icon = plan.tone === "do" ? PenLine : plan.tone === "fix" ? Wrench : plan.tone === "done" ? CircleCheck : Hourglass;
   const run = (a: Action) => {
     if (a.kind === "submit") onSubmit(a.key);
@@ -79,6 +81,7 @@ export function NextStep({ s, me, here, onSubmit, onRemind, onMessage, onOpen, o
     else if (a.kind === "supplier") setSupplying(true);
     else if (a.kind === "nameBroker") setBrokering(true);
     else if (a.kind === "share") setSharing(!sharing);
+    else if (a.kind === "payment") setPaying(a.act);
   };
   // on the party's own page, a step taken there is a card further down, and the eBL it holds is on it too
   const local = (href: string) => !here ? href : href.startsWith(`/request/?t=${here}#`) ? href.slice(href.indexOf("#")) : href === "/trade/#titles" ? "#ebl" : href;
@@ -115,7 +118,13 @@ export function NextStep({ s, me, here, onSubmit, onRemind, onMessage, onOpen, o
           {plan.auto && canSetDistribution(me.st, me.actor, s) && <AutoSend s={s} me={me} />}
         </div>
       </div>
-      {(plan.primary || plan.secondary) && (
+      {paying ? (
+        <div id="payment" className="mt-3.5 flex flex-col gap-2 sm:mt-0 sm:ms-auto sm:shrink-0 sm:flex-row">
+          <button onClick={() => setPaying("")} className={cx(btn.ghost, "w-full justify-center sm:w-auto")}>{tx("Cancel", "إلغاء")}</button>
+          <button onClick={() => { if (paying === "paid") markPaid(me.actor, s.id); else confirmPayment(me.actor, s.id); setPaying(""); }}
+            className={cx(btn.primary, "w-full justify-center sm:w-auto")}><Check className="size-4" />{tx("Confirm", "تأكيد")}</button>
+        </div>
+      ) : (plan.primary || plan.secondary) && (
         <div className="mt-3.5 flex flex-col gap-2 sm:mt-0 sm:ms-auto sm:shrink-0 sm:flex-row">
           {plan.secondary && (plan.secondary.kind !== "sheet" || onOpen) && button(plan.secondary, false)}
           {plan.primary && button(plan.primary, true)}

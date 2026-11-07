@@ -2466,7 +2466,7 @@ function moveOnce(): boolean {
     // a change to the order it accepted, put to it by the importer's side: it reads the change and accepts it
     if (p?.tone === "do" && p.primary?.kind === "link" && p.primary.href === "#order-change" && org === file().exporter) { doing(org, "reads the change to the order and accepts it", () => COMMANDS.answerOrderChange(st, actor(org), id, true)); return true; }
     // paid in advance: the seller confirms the importer's payment reached its account
-    if (p?.tone === "do" && p.primary?.kind === "link" && p.primary.href === "#payment") { doing(org, "confirms the payment reached it", () => COMMANDS.confirmPayment(st, actor(org), id)); return true; }
+    if (p?.tone === "do" && p.primary?.kind === "payment" && p.primary.act === "arrived") { doing(org, "confirms the payment reached it", () => COMMANDS.confirmPayment(st, actor(org), id)); return true; }
     // approved or filed: customs releases the goods in its system, and the importer marks it (the owner, 6 November);
     // as in practice, after its broker filed the declaration where the broker still has that to do
     if (p?.primary?.kind === "released" && org === file().importer && (file().declaration.state === "filed" || !file().broker || planOf(file().broker!)?.tone !== "do")) { doing(org, "marks the goods released by customs", () => COMMANDS.recordRelease(st, actor(org), id)); return true; }

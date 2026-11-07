@@ -5,8 +5,10 @@ import { canConfirmPayment, canMarkPaid } from "@/lib/sila/policy";
 import { confirmPayment, markPaid } from "@/lib/sila/store";
 import type { Shipment } from "@/lib/sila/types";
 import { btn, Card } from "../ui";
-import { useSay, useTx } from "./bits";
+import { useNow, useSay, useTx } from "./bits";
 import { advanceWords } from "@/lib/sila/acts-words";
+import { planFor } from "@/lib/sila/plan";
+import { useT } from "../i18n-provider";
 
 /**
  * Paid in advance, the two sides of the money, each saying only what it knows.
@@ -21,8 +23,10 @@ import { advanceWords } from "@/lib/sila/acts-words";
  * parties' own business (the owner, 5 November). Once confirmed, one line.
  */
 export function AdvancePayment({ s, me }: { s: Shipment; me: Me }) {
-  const tx = useTx(), say = useSay();
+  const tx = useTx(), say = useSay(), { L, lang } = useT(), now = useNow();
   const st = me.st, aw = advanceWords(me.st, s);
+  // the file's next step says it, with its confirm, when it is the thing to do now: this card would only repeat it
+  const inStep = () => { const p = planFor(s, me, now, { L, lang, tx }); return [p.primary, p.secondary].some((a) => a?.kind === "payment"); };
   const [open, setOpen] = useState(false);
   // (no day to give: the day it is said is the day recorded; the owner, 6 November)
   const ask = (done: () => void, cta: { en: string; ar: string }) => (
@@ -38,7 +42,7 @@ export function AdvancePayment({ s, me }: { s: Shipment; me: Me }) {
   if (me.org.id === s.importer) {
     // (once the seller has confirmed what reached it, the file has moved on: its own card and the history carry it)
     // (said paid, the file's next step says so and what waits on it: this card only takes the day)
-    if (s.advanceReceived || s.advanceSent || !canMarkPaid(st, s, me.actor)) return null;
+    if (s.advanceReceived || s.advanceSent || !canMarkPaid(st, s, me.actor) || inStep()) return null;
     return (
       <Card id="payment" className="mb-5 px-5 py-4">
         <h2 className="text-[15px] font-semibold">{tx("Your payment", "دفعتكم")}</h2>
@@ -49,7 +53,7 @@ export function AdvancePayment({ s, me }: { s: Shipment; me: Me }) {
   }
   if (me.org.id !== s.exporter) return null;
   if (s.advanceReceived) return <Card id="payment" className="mt-6 px-5 py-3 text-[13.5px]">{say(aw.confirmed)}</Card>;
-  if (!canConfirmPayment(st, s, me.actor)) return null;
+  if (!canConfirmPayment(st, s, me.actor) || inStep()) return null;
   const sent = s.checklist.find((i) => i.type === "SETTLE" && i.rule === "P-SETTLE" && !!i.doc);
   // (the importer pays against the proforma: until it is in, that is what the seller sends first)
   if (!sent && s.checklist.some((i) => i.rule === "P-PROFORMA" && !i.doc)) return null;

@@ -116,6 +116,9 @@ export type Action =
   | { kind: "supplier"; label: string }
   /** the request link of a party that works from one: copied, or shared from the device */
   | { kind: "share"; request: string; label: string }
+  /** paid in advance, said in the step itself, with a confirm: the importer that it has paid, the seller that the money
+   * arrived (one place to say it, never a second card that repeats the step) */
+  | { kind: "payment"; act: "paid" | "arrived"; label: string }
 
 
 /**
@@ -1829,7 +1832,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     const sent = transferSent, ref = sent ? st.docs[sent.doc!]?.number : undefined;
     // the money in its account is what the seller ships on: confirming it is the seller's own act, never held by a
     // document the buyer may not have (the owner, 1 November)
-    const confirm: Action | undefined = canConfirmPayment(st, s, me.actor) ? { kind: "link", href: "#payment", label: tx("Confirm the payment arrived", "أكّدوا وصول الدفعة") } : undefined;
+    const confirm: Action | undefined = canConfirmPayment(st, s, me.actor) ? { kind: "payment", act: "arrived", label: tx("Confirm the payment arrived", "أكّدوا وصول الدفعة") } : undefined;
     const then = tx("Once the money is in your account, confirm it here: you are then asked for your shipping documents.", "بعد وصول المبلغ إلى حسابكم أكّدوا ذلك هنا، ثم تُطلب منكم مستندات الشحن.");
     // the buyer's own word that it paid, with or without its bank's transfer confirmation
     const said = s.advanceSent ? tx(`${name(s.importer)} says it paid on ${day(s.advanceSent.on, "en")}.`, `يذكر المستورد ${name(s.importer)} أنه دفع في ${day(s.advanceSent.on, "ar")}.`) : "";
@@ -2020,7 +2023,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
       return { tone: "do", title: tx(`Pay ${name(s.exporter)} against its proforma invoice`, `ادفعوا إلى ${name(s.exporter)} بموجب الفاتورة المبدئية`), offline: true,
         body: `${tx(`Pay what the proforma asks before shipment${within} through your bank, outside Sila. Then upload your bank's transfer confirmation, the MT103, or mark it paid here. ${name(s.exporter)} ships once the money reaches its account.`, `ادفعوا ما تطلبه الفاتورة المبدئية قبل الشحن${within} عبر بنككم خارج صلة. ثم ارفعوا تأكيد التحويل من بنككم، رسالة MT103، أو علّموها مدفوعة هنا. ويشحن المورد ${name(s.exporter)} البضاعة بعد وصول المبلغ إلى حسابه.`)}${then}`,
         primary: { kind: "submit", key: i.key, label: tx("Upload the transfer confirmation", "ارفعوا تأكيد التحويل") },
-        ...(canMarkPaid(st, s, me.actor) ? { secondary: { kind: "link" as const, href: "#payment", label: tx("I have paid", "دفعتُ") } } : pf ? { secondary: { kind: "link" as const, href: "#documents", label: tx("See the proforma", "اطّلعوا على الفاتورة المبدئية") } } : {}) };
+        ...(canMarkPaid(st, s, me.actor) ? { secondary: { kind: "payment" as const, act: "paid" as const, label: tx("I have paid", "دفعتُ") } } : pf ? { secondary: { kind: "link" as const, href: "#documents", label: tx("See the proforma", "اطّلعوا على الفاتورة المبدئية") } } : {}) };
     }
     // no broker on the file yet: the appointment comes with choosing one
     // (the brokerage asked declined it: said first, with its reason)
