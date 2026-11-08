@@ -3,6 +3,7 @@ import { COMMANDS } from "@core/actions";
 import { isOpen } from "@core/engine";
 import { resetEnv } from "@core/env";
 import { checklistRowWords } from "@core/checklist-words";
+import { docDetailsWords } from "@core/doc-words";
 import { inForce } from "@core/view";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
@@ -54,6 +55,20 @@ describe("a broker's appointment, signed once for every shipment", () => {
     expect(appointment(b).state).toBe("checked");
     expect(appointment(b).doc).not.toBe(appointment(a).doc);
     expect(st.docs[appointment(b).doc!]).toMatchObject({ shipment: b, number: m.id });
+    // its signer, on the copy's details
+    expect(docDetailsWords(st, doc).signature.en).toBe(`Signed and sent by ${st.people["p-fatima"].name.en}`);
+  });
+
+  it("a copy of an appointment signed before Sila recorded its signer names the importer that signed it", () => {
+    // (appointments signed before 8 November carry no signer: their copies read "Signed by —")
+    const m = st.mandates.find((x) => x.importer === "gulf" && x.broker === "mirqab")!;
+    delete m.signed;
+    const a = COMMANDS.createShipment(st, imp, { ...FILE, broker: "mirqab" }) as string;
+    COMMANDS.acceptShipment(st, broker, a);
+    const doc = st.docs[appointment(a).doc!];
+    expect(doc).toMatchObject({ type: "MANDATE", person: "", date: m.from });
+    expect(docDetailsWords(st, doc).signedFor).toEqual(st.orgs.gulf.name);
+    expect(docDetailsWords(st, doc).signedBy).toBeUndefined();
   });
 
   it("an importer with several brokers gives each file to whichever it chooses, without a signature; one not appointed is appointed first", () => {

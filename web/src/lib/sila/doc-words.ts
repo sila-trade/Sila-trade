@@ -18,6 +18,8 @@ export function docDetailsWords(st: Pick<State, "orgs" | "docs" | "people">, doc
   const signer = person && !person.unnamed ? person.name : st.orgs[doc.submittedBy]?.name ?? person?.name ?? b("—", "—");
   return {
     signedBy: doc.ebl ? b(`Its parties, on ${doc.ebl.platform.en}`, `أطرافها، على ${doc.ebl.platform.ar}`) : undefined,
+    // a file's copy of a broker's appointment signed before Sila recorded who signed it (8 November): the importer signed it
+    signedFor: doc.type === "MANDATE" && !person ? st.orgs[doc.issuer]?.name : undefined,
     arrived: doc.addedFor ? b(`From ${issuer.en}, received outside Sila. Added by ${from.en}, not signed by ${issuer.en}`, `من ${issuer.ar}، استُلم خارج صلة، أضافه ${from.ar} دون توقيع ${issuer.ar}`)
       : doc.ebl ? (doc.ebl.steps[0]?.kind === "issued" ? b("Issued in Sila by the carrier, as an eBL", "أصدره الناقل في صلة سندَ شحن إلكترونياً") : b(`Transferred to Sila as an eBL from ${doc.ebl.platform.en}`, `نُقل إلى صلة سندَ شحن إلكترونياً من ${doc.ebl.platform.ar}`))
       : doc.source === "papers" ? b("From company papers", "من أوراق الشركة") : doc.source === "link" ? b("Request link (sender not yet a member)", "رابط طلب (المرسل ليس عضواً بعد)") : b("Inside Sila, from a verified account", "داخل صلة من حساب موثّق"),

@@ -189,7 +189,7 @@ export function Paper({ doc, st }: { doc: Doc; st: State }) {
             <Seal text={L(issuer?.short ?? { en: "Sila", ar: "صلة" })} initials={initials} />
             <div>
               <svg viewBox="0 0 200 50" className="h-10 w-40 text-navy-800" aria-hidden><path d="M6 36 C 26 6, 44 50, 58 26 C 66 12, 74 12, 76 28 C 78 42, 90 40, 100 26 C 108 14, 122 10, 130 26 S 150 46, 168 30 S 186 22, 196 26" fill="none" stroke="currentColor" strokeWidth="1.6" /></svg>
-              <div className="border-t border-line-strong pt-1 text-[11.5px]">{L(signer?.name ?? { en: "—", ar: "—" })}</div>
+              <div className="border-t border-line-strong pt-1 text-[11.5px]">{L(signer?.name ?? dw.signedFor ?? { en: "—", ar: "—" })}</div>
               <div className="text-[11px] text-muted">{L(signer?.role ?? { en: "", ar: "" })}</div>
             </div>
           </div>
@@ -349,7 +349,7 @@ export function DocModal({ docId, st, onClose, me }: { docId: string | null; st:
   const original = LIVE && !!doc.file?.sha256, dd = docDetailsWords(st, doc);
   const rows: [string, React.ReactNode][] = [
     [tx("Submitted by", "قدّمه"), <span key="a" className="inline-flex items-center gap-1.5">{L(from?.short ?? { en: "—", ar: "—" })}{from?.verified !== "verified" && <CircleAlert className="size-3.5 text-warn" />}</span>],
-    [tx("Signed by", "وقّعه"), person ? `${L(person.name)} · ${L(person.role)}` : say(dd.signedBy) || "—"],
+    [tx("Signed by", "وقّعه"), person ? `${L(person.name)} · ${L(person.role)}` : say(dd.signedBy ?? dd.signedFor) || "—"],
     [tx("When", "متى"), fmtDate(doc.at, lang, true)],
     [tx("How it arrived", "طريقة الوصول"), say(dd.arrived)],
     [tx("Version", "الإصدار"), say(dd.version)],
