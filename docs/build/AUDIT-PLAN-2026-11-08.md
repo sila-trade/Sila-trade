@@ -1,0 +1,160 @@
+# Full manual audit: the plan (8 November 2026)
+
+## Where we stand, measured
+
+- **By hand on Test:** about 45 shipment files over the last week (R1 to R22, W1 to W7, Y1 to Y12). The current Test database holds 51 files.
+- **Actions:** the product has 189 actions (open a file, send a document, issue an eBL, record a payment, and so on). **135 have been used by hand on Test at least once. 54 never have** (listed below).
+- **Automated tests:** on every release they walk every pair of the choices a file opens with, plus more than 40 problem-and-fix situations. They check that nobody is ever stuck and that every instruction comes with a button. **They don't check that the rules match practice, or how the screens read.** Only a person reading, as each party, can judge that.
+- **Configurations covered by hand on the current Test:**
+
+  | Choice | Covered by hand | Never by hand |
+  |---|---|---|
+  | Payment | advance, open account, D/P, D/A, letter of credit, no commercial value | (none missing, but credit and collection only 3 files each) |
+  | Bill | paper bill, eBL, sea waybill, air waybill, CMR | house bill from a forwarder, multimodal bill, bulk (charter party), shared container |
+  | Post | Shuwaikh, airport, Nuwaiseeb | Shuaiba, Doha, Salmi, Abdali |
+  | Incoterms | CIF, CFR, CPT, DAP, DDP, EXW, FOB | FCA, FAS, CIP, DPU |
+  | Who clears | the importer's broker, the forwarder, the supplier | the line (door delivery) |
+
+## What "no stone unturned" means: four layers
+
+1. **Practice.** Every rule Sila applies, checked against its source, with a verdict per rule (right, wrong, or a question for you). The sources:
+   - **Trade terms:** Incoterms 2020.
+   - **Banking:** UCP 600, ISBP 821, eUCP, URC 522.
+   - **Carriage:** the Kuwaiti Maritime and Commercial Codes; carriers' practice for bills, telex release, the delivery order and shipping guarantees.
+   - **Customs:** the GCC customs law and KGAC's instructions (43/2024 on the invoice, certificate of origin and packing list; valuation; exemptions; GCC origin; first point of entry).
+   - **eBL:** the eBL rulebook, MLETR and DCSA.
+2. **Paths.** Every action used by hand at least once. Every way a file can go wrong walked by hand, with each way it is put right.
+3. **Combinations.** Every value of every choice met by hand at least once. The risky pairs walked by hand: D/A with an eBL, a credit by air, GCC goods by land under DDP, a forwarder clearing under a credit, and so on.
+4. **Screens.** At every step, every party's screen read:
+   - in English and in Arabic;
+   - at phone width;
+   - with every e-mail and every PDF.
+
+## The problems and their fixes: the catalogue to walk by hand
+
+✔ = walked by hand already. Everything else is to do.
+
+### Documents
+
+- ✔ Wrong file in a slot (Y8).
+- ✔ Corrected version sent (Y1, Y5).
+- ✔ Invoice price differs from the proforma (Y1, W5).
+- ✔ Packages or weight differ between documents (Y5).
+- ✔ Tariff code corrected by the broker (Y1).
+- The importer confirms a price change was agreed.
+- A certificate names a batch that isn't on the packing list.
+- An expired certificate.
+- An origin that differs between documents, and a missing certificate of origin.
+- The supplier's forwarder sends documents for it, then hands them back.
+- With several suppliers, choosing which one sends a certificate.
+- A field Sila read with low confidence, corrected by its sender.
+- A requested document shared on with others.
+- A document asked of a company not on the file.
+- A document sent late (reminders).
+
+### Order and parties
+
+- ✔ The supplier declines (Y9).
+- ✔ The order changed after acceptance.
+- ✔ The broker declines (Y3).
+- ✔ A colleague invited and removed (Y10).
+- The broker changed in the middle of a file.
+- The line declines the bill, and the supplier names another.
+- The agent declines the delivery order.
+- The file deleted as it opens.
+- The file cancelled once shipped, once the declaration is prepared, and once an eBL is issued.
+- The sailing moved, and a late arrival.
+
+### Payment and banks
+
+- ✔ Proforma, then advance payment.
+- ✔ Discrepant documents, then a waiver.
+- ✔ D/P unpaid, protested and returned (R7).
+- ✔ Murabaha (R1).
+- ✔ Shipping guarantee (R1, R3).
+- The bank declines to issue the credit, and the importer applies elsewhere.
+- The bank declines a credit amendment.
+- A credit cancelled: asked, sent, agreed or refused by the beneficiary, recorded.
+- D/A not accepted.
+- An accepted draft unpaid at maturity.
+- The bank refuses financing.
+- A trust receipt.
+- The seller picks which verified account it is paid to.
+- The importer pays into a different account than the proforma's.
+- Paper originals sent back for correction.
+- Telex release.
+- An eBL to the shipper's order, endorsed on.
+
+### Customs
+
+- ✔ A question answered with a document (Y11).
+- ✔ The price signal (Y11).
+- A question answered without the document.
+- Customs asks for several documents at once.
+- The officer takes a "reviewed" mark back.
+- A duty exemption recorded.
+- The industrial exemption.
+- The importer's customs code.
+- A post's own settings.
+- An officer joins through the link, and the head approves.
+- Prohibited goods stopped before shipping.
+- The vehicle age limit.
+- Anti-dumping duty.
+- DDP value after the fix.
+
+### Carriage
+
+- ✔ Paper bill, eBL, air waybill, CMR.
+- House bill from a forwarder.
+- Multimodal bill.
+- Bulk on a chartered vessel.
+- Shared container.
+- Transshipment.
+- The four posts never used: Shuaiba, Doha, Salmi, Abdali.
+- The four Incoterms never used: FCA, FAS, CIP, DPU.
+- Door delivery by the line.
+
+### Accounts
+
+- Verification rejected, then given again.
+- Closing an account and a company.
+- Deleting an account.
+- Changing one's own e-mail.
+- Morning e-mail settings.
+- Sila staff adding and switching off a document rule.
+- A change in the law reviewed.
+
+**Out of scope (switched off in the MVP):** the agencies, what follows the filing, and eBL exchange with other platforms. They make up about a dozen of the 54 unused actions.
+
+## How each run is done
+
+- **One file per run**, opened and worked by each real party on Test:
+  - importer;
+  - supplier from its link or account;
+  - broker;
+  - bank;
+  - line and agent;
+  - customs officer.
+- **Every screen read** at each step, English and Arabic, and the e-mails and PDFs.
+- **Every finding logged** with the screen it was on. Then:
+  - a plain bug is fixed on the work branch with a test that fails without the fix;
+  - a design or practice question goes to you, with a screenshot.
+
+## Order of work
+
+1. **Practice review of money and title first:** banks, eBL, paper bills, telex release, shipping guarantee. It's where a mistake costs a user most.
+2. **Runs in batches by area,** in this order:
+   1. payment and banks;
+   2. documents;
+   3. order and parties;
+   4. customs;
+   5. carriage (with the posts and Incoterms never used);
+   6. accounts.
+3. **After each batch:**
+   - the fixes collected;
+   - your questions in one list;
+   - one release to Test on your word;
+   - the changed paths run again.
+4. **Last:** the earlier runs' key screens read again on the final build, English and Arabic, on a phone.
+
+**Size:** about 70 runs plus the practice review: several days of continuous work. I report every evening: what was walked, what was fixed, what needs you.
