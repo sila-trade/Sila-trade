@@ -13,7 +13,7 @@ import type { Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { btn, Card, CardHeader, cx, Empty } from "../ui";
 import { useSay, useTx } from "./bits";
-import { ratesWords,     inPriceWords } from "@/lib/sila/goods-words";
+import { afterImportWords, ratesWords,     inPriceWords } from "@/lib/sila/goods-words";
 import { useTariff } from "./tariff-codes";
 import { dutyCard } from "@/lib/sila/goods-card";
 
@@ -57,13 +57,14 @@ export function ValueAndDuty({ v, est, trader, said }: { v: ReturnType<typeof cu
       <div className="flex items-baseline justify-between gap-3"><span className="font-medium text-fg">{tx("Customs value (CIF)", "القيمة الجمركية (CIF)")}</span><span className="tabular-nums text-fg">{v.rated ? fmtFils(v.kwd, lang) : "—"}</span></div>
       <ul className="mt-1 space-y-0.5 text-muted">
         {v.invoice && <li className="flex items-baseline justify-between gap-3"><span className="min-w-0">{tx("Invoice", "الفاتورة")} · {v.invoice.currency} {fmtNum(v.invoice.amount, lang)}</span><span className="shrink-0 tabular-nums">{v.rated ? fmtFils(v.invoice.kwd, lang) : "—"}</span></li>}
+        {v.afterImport && <li className="flex items-baseline justify-between gap-3"><span className="min-w-0">{say(afterImportWords(v.afterImport).line)}</span><span className="shrink-0 tabular-nums">{v.rated ? `−${fmtFils(v.afterImport.kwd, lang)}` : "—"}</span></li>}
         <PartLine name={tx("Freight", "أجور الشحن")} p={v.freight} rule={v.rule} kind="freight" rated={v.rated} />
         <PartLine name={tx("Insurance", "التأمين")} p={v.insurance} rule={v.rule} kind="insurance" rated={v.rated} />
       </ul>
       <div className="mt-2.5 flex items-baseline justify-between gap-3"><span className="font-medium text-fg">{tx("Estimated duty", "الرسوم التقديرية")}</span><span className="font-semibold tabular-nums text-fg">{est.rated ? fmtFils(est.kwd, lang) : "—"}</span></div>
       {said && <p className="mt-1 text-muted">{said}.</p>}
       <p className="mt-1 leading-relaxed text-faint">{!v.rated || !est.rated ? tx("No exchange rate for one of the currencies, so no estimate.", "لا سعر صرف لإحدى العملات، فلا تقدير.")
-        : <>{!v.complete && tx("Without the freight, still to come, so the duty will be higher. ", "دون أجور الشحن التي لم تصل بعد، فستكون الرسوم أعلى. ")}{v.dutyInPrice && tx("The DDP price includes Kuwait's duty and the delivery after import: customs values the goods without them where the invoice shows them apart, and the supplier pays the duty. ", "يشمل سعر DDP الرسوم الكويتية والتوصيل بعد الاستيراد، وتقدّر الجمارك قيمة البضاعة دونهما متى فصلتهما الفاتورة، ويدفع المورد الرسوم. ")}{trader && v.insurance.state === "none" && !v.insurance.doc && tx("If the goods are insured, add the insurance certificate with its premium. ", "إن كانت البضاعة مؤمّنة، أضيفوا شهادة التأمين مع قسطها. ")}{est.each.some((x) => x.free) && tx("With the duty-free origin as claimed. ", "مع الإعفاء الجمركي للمنشأ كما طُلب. ")}{rates?.source === FX_CBK ? say(ratesWords(rates.date)) : tx("At approximate exchange rates.", "بأسعار صرف تقريبية.")}</>} {tx("The customs system makes the final calculation.", "ويجري النظام الجمركي الحساب النهائي.")}</p>
+        : <>{!v.complete && tx("Without the freight, still to come, so the duty will be higher. ", "دون أجور الشحن التي لم تصل بعد، فستكون الرسوم أعلى. ")}{v.afterImport && say(afterImportWords(v.afterImport).note)}{v.dutyInPrice && !v.afterImport && tx("The DDP price includes Kuwait's duty and the delivery after import: customs values the goods without them where the invoice shows them apart, and the supplier pays the duty. ", "يشمل سعر DDP الرسوم الكويتية والتوصيل بعد الاستيراد، وتقدّر الجمارك قيمة البضاعة دونهما متى فصلتهما الفاتورة، ويدفع المورد الرسوم. ")}{trader && v.insurance.state === "none" && !v.insurance.doc && tx("If the goods are insured, add the insurance certificate with its premium. ", "إن كانت البضاعة مؤمّنة، أضيفوا شهادة التأمين مع قسطها. ")}{est.each.some((x) => x.free) && tx("With the duty-free origin as claimed. ", "مع الإعفاء الجمركي للمنشأ كما طُلب. ")}{rates?.source === FX_CBK ? say(ratesWords(rates.date)) : tx("At approximate exchange rates.", "بأسعار صرف تقريبية.")}</>} {tx("The customs system makes the final calculation.", "ويجري النظام الجمركي الحساب النهائي.")}</p>
     </>
   );
 }

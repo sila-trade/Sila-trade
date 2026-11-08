@@ -364,6 +364,10 @@ export type Doc = {
   /** a commercial invoice whose goods ship in parts, each part on a file of its own (partial shipments): the part a file
    * carries is what its own packing list lists, at the invoice's prices (engine: lotOf) */
   partial?: boolean;
+  /** an invoice on a D term (DAP, DPU, DDP): what its price includes after import and it shows apart (Kuwait's duty and
+   * taxes, the delivery after import), in its currency; customs values the goods without it (WTO Valuation Agreement,
+   * note to Art. 1, which the GCC rules follow) */
+  afterImport?: number;
   /** a commercial invoice: the buyer it is made out to, as it prints it (under a credit, the applicant: UCP 600 Art. 18(a)(ii)) */
   buyerName?: string;
   /** a pro-forma or an invoice: the seller's bank as it states it (the bank, its BIC, the account): where a credit is

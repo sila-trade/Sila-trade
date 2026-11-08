@@ -278,5 +278,5 @@ export const FORM_ASKS: Partial<Record<DocType, (keyof Entered)[]>> = {
   SETTLE: ["payAccount"],
   LC: ["amendment", "availableWith", "consigneeAsked", "issuingBody", "partials", "rules"],
   DO: ["freeUntil", "issuingBody"],
-  INV: ["partial", "marks", "producerName", "creditRef", "buyerName"],
+  INV: ["partial", "marks", "producerName", "creditRef", "buyerName", "afterImport"],
 };

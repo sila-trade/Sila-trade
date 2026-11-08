@@ -31,6 +31,9 @@ export type CustomsValue = {
    * Sila takes the price as it stands and says so: it doesn't work the duty out of it.
    */
   dutyInPrice?: true;
+  /** what a D-term price includes after import and the invoice shows apart (Kuwait's duty and taxes, the delivery after
+   * import): taken off the value (the owner, 8 November) */
+  afterImport?: { kwd: number; amount: number; currency: string };
 };
 
 
@@ -79,8 +82,12 @@ export function customsValue(st: Pick<State, "docs"> & Partial<Pick<State, "pape
   const ins = covers.find((d) => d.premium !== undefined) ?? covers[0];
   const freight = part(sellerCarries(rule), fr, fr?.total, true);
   const insurance = part(insuranceInPrice(rule), ins, ins?.premium, false);
-  return { rule, invoice, freight, insurance, kwd: round3((invoice?.kwd ?? 0) + freight.kwd + insurance.kwd), complete: !!invoice && freight.state !== "owed", rated,
-    ...(termsOf(rule)?.sellerClears ? { dutyInPrice: true as const } : {}) };
+  // a D-term price that shows apart what it includes after import (Kuwait's duty and taxes, the delivery after import):
+  // customs values the goods without it (WTO Valuation Agreement, note to Art. 1, which the GCC rules follow)
+  const off = inv?.afterImport;
+  const afterImport = inv && /^D/.test(rule) && off !== undefined && off > 0 && off < amount ? { kwd: kwdOf(off, cur(inv)), amount: off, currency: cur(inv) } : undefined;
+  return { rule, invoice, freight, insurance, kwd: round3((invoice?.kwd ?? 0) - (afterImport?.kwd ?? 0) + freight.kwd + insurance.kwd), complete: !!invoice && freight.state !== "owed", rated,
+    ...(termsOf(rule)?.sellerClears ? { dutyInPrice: true as const } : {}), ...(afterImport ? { afterImport } : {}) };
 }
 
 /** How much the freight and insurance add to the invoice's value: what each line's duty is multiplied by, apportioned by value. */

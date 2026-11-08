@@ -15,6 +15,7 @@ import { btn, cx, field, label } from "../ui";
 import { useTx } from "./bits";
 import { PortPicker } from "./place-picker";
 import { HOME } from "@/lib/sila/home";
+import { afterImportField } from "@/lib/sila/goods-words";
 import { TermHelp } from "./explain";
 import { isFoodBy } from "@/lib/sila/law";
 
@@ -102,7 +103,7 @@ export function changedFields(a: Entered, b: Entered): string[] {
 }
 
 function Fields({ type, value, onChange, s, st, doubt, filled, by, part }: { type: DocType; value: Entered; onChange: (e: Entered) => void; s?: Shipment; st: Pick<State, "orgs" | "docs">; doubt: string[]; filled: string[]; by?: string; part?: number }) {
-  const tx = useTx();
+  const tx = useTx(), { L } = useT();
   const missing = useContext(Missing), law = useContext(Law);
   const d = (k: string) => (missing.includes(k) ? required : doubt.includes(k) ? doubtful : filled.includes(k) && autofilled);
   const set = (p: Partial<Entered>) => onChange({ ...value, ...p });
@@ -171,6 +172,9 @@ function Fields({ type, value, onChange, s, st, doubt, filled, by, part }: { typ
         {/* an invoice whose goods ship in parts, each on a file of its own: this file's part is what its packing list lists */}
         {type === "INV" && <label className="flex items-start gap-2 text-[13px] sm:col-span-2"><input id="e-partial" type="checkbox" checked={!!value.partial} onChange={(e) => set({ partial: e.target.checked })} className="mt-0.5 size-4 shrink-0" />
           <span>{tx("Partial shipment", "شحنة جزئية")}<span className="block text-[12px] text-muted">{tx("Tick if this invoice covers more goods than this shipment carries, the rest shipping separately.", "حدّدوها إذا كانت الفاتورة تشمل بضاعة أكثر مما تحمله هذه الشحنة، ويُشحن الباقي على حدة.")}</span></span></label>}
+        {/* a D-term price: what it includes after import, where the invoice shows it apart (Kuwait's duty and taxes, the
+            delivery after import), taken off the customs value (value.ts afterImport) */}
+        {type === "INV" && /^D/.test(incotermOf(value.incoterm || s?.incoterm).rule) && <div className="sm:col-span-2">{num("afterImport", L(afterImportField))}</div>}
         {/* medical, health and cosmetic products: the Ministry of Health releases them on an invoice naming their maker */}
         {type === "INV" && !!s?.checklist.some((i) => i.rule === "G-RELREQ") && text("producerName", tx("Maker, as the invoice names it", "الشركة المصنعة كما تذكرها الفاتورة"))}
         {/* the seller's bank, where money moves on the document (asksBank); the seller filling its own is asked for its own */}

@@ -16,6 +16,7 @@ import { dueAcross } from "@core/desk-card";
 import { declarationCard } from "@core/declaration-card";
 import { ownWarnings, packingAskedWords, versionChanges, wrongTitleWords } from "@core/doc-words";
 import { presetAct, setGoods } from "@core/bank";
+import { customsValue } from "@core/value";
 import { declarationCardWords, supplierClearsWords } from "@core/file-words";
 import { govChecks } from "@core/filing";
 import { billCarrier } from "@core/carrier";
@@ -657,5 +658,30 @@ describe("the supplier arranging the clearance, by the D rule (owner, 8 Nov)", (
       expect(supplierClearsWords(rule).en).not.toMatch(/^Delivering under/);
     }
     expect(supplierClearsWords("DDP").en).toBe("Delivering under DDP, it has the goods cleared here through its forwarder, and names the broker");
+  });
+});
+
+describe("a D-term price's duty and delivery after import come off the customs value when the invoice shows them (owner, 8 Nov)", () => {
+  it("DDP: the invoice's EUR 1,200 after import is taken off; stated nothing, the price stands whole", () => {
+    const id = open({ incoterm: "DDP Hawalli", currency: "EUR" });
+    const inv = file(id).checklist.find((i) => i.type === "INV")!;
+    COMMANDS.submitDocument(st, supplier, id, inv.key, { name: "inv.pdf", size: 1000, sha256: "d".repeat(64) }, "link", undefined,
+      { number: "INV-DDP", currency: "EUR", total: 19680, incoterm: "DDP Hawalli", afterImport: 1200, marks: "M", lines: [{ desc: b("LED lamps"), hs: "940542000000", qty: 10, unit: "pcs", unitPrice: 1968, value: 19680, netKg: 5, grossKg: 6, packages: 1, origin: "CN" }] });
+    const v = customsValue(st, file(id));
+    expect(v.afterImport?.amount).toBe(1200);
+    expect(v.kwd).toBeCloseTo(v.invoice!.kwd - v.afterImport!.kwd, 3);
+    // the same invoice stating nothing after import: the whole price
+    const d = st.docs[file(id).checklist.find((i) => i.type === "INV")!.doc!];
+    delete d.afterImport;
+    const whole = customsValue(st, file(id));
+    expect(whole.afterImport).toBeUndefined();
+    expect(whole.kwd).toBeCloseTo(whole.invoice!.kwd, 3);
+  });
+  it("not on an E, F or C term, whatever the invoice states", () => {
+    const id = open({ incoterm: "CIF Shuwaikh" });
+    const inv = file(id).checklist.find((i) => i.type === "INV")!;
+    COMMANDS.submitDocument(st, supplier, id, inv.key, { name: "inv.pdf", size: 1000, sha256: "e".repeat(64) }, "link", undefined,
+      { number: "INV-CIF", currency: "USD", total: 1000, incoterm: "CIF Shuwaikh", afterImport: 100, marks: "M", lines: [{ desc: b("LED lamps"), hs: "940542000000", qty: 10, unit: "pcs", unitPrice: 100, value: 1000, netKg: 5, grossKg: 6, packages: 1, origin: "CN" }] });
+    expect(customsValue(st, file(id)).afterImport).toBeUndefined();
   });
 });

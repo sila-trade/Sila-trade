@@ -97,7 +97,8 @@ export const TYPED: Partial<Record<DocType, string[]>> = {
   DOCONF: ["basis", "body", "ter"],
   KTIR: ["gcc", "ter"],
   // an invoice shipped in parts (a tick), and its maker where the goods need a release request: the sender's
-  INV: ["partial", "producerName"],
+  // (and, on a D-term invoice, the costs after import its price includes, which the sender states from its own invoice)
+  INV: ["partial", "producerName", "afterImport"],
 };
 export const AS_FIELD: Partial<Record<DocType, Partial<Record<Scalar, Scalar>>>> = { ENTRYDECL: { customsOffice: "issuingBody" } };
 /**
