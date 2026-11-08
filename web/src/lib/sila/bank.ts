@@ -576,6 +576,26 @@ export function adviceLine(a: Advice, bank: Bi): Bi {
     `سدّدوا ${adviceTotal(a)}${by.ar} عبر ${bank.ar}، في الفرع أو عبر خدماته المصرفية الإلكترونية، كما يذكر طلبه.`);
 }
 
+/**
+ * A collection's ask against the invoices it is for (the owner, 8 November, Y7: a draft and the bank's request for USD
+ * 29,600 on an invoice of USD 29,800 went through unremarked): the bank's request, else the draft, for another amount
+ * than the set's invoices total, in their currency. A note for the importer and the seller, never a check: a collecting
+ * bank examines no amounts (URC 522 Art. 12), and a draft below the invoice can be right (a part paid in advance, a
+ * discount) or a slip, which only the parties can say. The seller's new terms ask their own amount, so none then.
+ */
+export function askVsInvoice(st: Pick<State, "docs">, set: Pick<BankSet, "docs"> & { amended?: BankSet["amended"]; advice?: BankSet["advice"] }): { asked: string; invoiced: string } | undefined {
+  if (set.amended) return undefined;
+  const docs = set.docs.map((id) => st.docs[id]).filter((d): d is Doc => !!d);
+  const invs = docs.filter((d) => d.type === "INV" && d.total !== undefined);
+  const cur = (invs[0]?.currency ?? "").trim().toUpperCase();
+  if (!invs.length || !cur || invs.some((d) => (d.currency ?? "").trim().toUpperCase() !== cur)) return undefined;
+  const invoiced = invs.reduce((n, d) => n + d.total!, 0);
+  const draft = docs.find((d) => d.type === "BOE" && d.total !== undefined);
+  const ask = set.advice ? { currency: set.advice.currency, amount: set.advice.amount } : draft ? { currency: draft.currency ?? cur, amount: draft.total! } : undefined;
+  if (!ask || ask.currency.trim().toUpperCase() !== cur || Math.abs(ask.amount - invoiced) < 0.005) return undefined;
+  return { asked: money(cur, ask.amount), invoiced: money(cur, invoiced) };
+}
+
 /** The document the amount asked comes from: the draft, else the invoice. */
 export function dueFrom(st: Pick<State, "docs">, set: Pick<BankSet, "docs">): Doc | undefined {
   const docs = set.docs.map((id) => st.docs[id]).filter((d): d is Doc => !!d && d.total !== undefined);

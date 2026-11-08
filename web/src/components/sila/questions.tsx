@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { Send, ShieldQuestion } from "lucide-react";
+import { Paperclip, Send, ShieldQuestion } from "lucide-react";
 import { fmtDate } from "@/lib/format";
 import { docOn } from "@/lib/sila/catalog";
 import { currentDocs, seesDoc } from "@/lib/sila/view";
@@ -14,6 +14,8 @@ import { Badge, btn, Card, cx, field } from "../ui";
 import { useTx } from "./bits";
 import { DocModal } from "./paper";
 import { lowerFirst } from "@/lib/i18n";
+import { uploadForAnswerWords } from "@/lib/sila/doc-words";
+import { AddDocument } from "./add-document";
 
 /**
  * Questions from customs and the agencies on a file, each a conversation: the officer asks, the importer or its broker
@@ -47,11 +49,18 @@ export function Questions({ s, me }: { s: Shipment; me: Me }) {
   const [reply, setReply] = useState<Record<string, string>>({});
   const [attach, setAttach] = useState<Record<string, string>>({});
   const [viewing, setViewing] = useState<string | null>(null);
+  // a document not on the file yet, uploaded for an answer: the question it is for, and the documents already there, so
+  // the one it adds is picked for the answer once it is on the file (the owner, 8 November: Y11, the sales contract)
+  const [upload, setUpload] = useState<{ qid: string; had: string[]; open: boolean } | null>(null);
+  const seen = currentDocs(me.st, s).filter((d) => seesDoc(me.st, s, me.org.id, d));
+  const added = upload && !upload.open ? seen.find((d) => !upload.had.includes(d)) : undefined;
+  /** the document going with an answer: the one picked, else the one just uploaded for it */
+  const picked = (qid: string) => attach[qid] || (upload?.qid === qid && added ? added : "");
   const gov = me.ws === "customs" || me.ws === "agency";
   const qs = s.customs.questions.filter((q) => (me.ws === "customs" ? !q.org : me.ws === "agency" ? q.org === me.org.id : true)).reverse();
   const person = (id: string) => L(me.st.people[id]?.name ?? { en: "—", ar: "—" });
   const asker = (q: (typeof qs)[number]) => (q.org ? L(me.st.orgs[q.org]?.short ?? { en: "", ar: "" }) : tx("Customs", "الجمارك"));
-  const send = (qid: string) => { const v = reply[qid]?.trim(); if (!v) return; replyQuestion(me.actor, s.id, qid, { en: v, ar: v }, attach[qid] || undefined); setReply({ ...reply, [qid]: "" }); setAttach({ ...attach, [qid]: "" }); };
+  const send = (qid: string) => { const v = reply[qid]?.trim(); if (!v) return; replyQuestion(me.actor, s.id, qid, { en: v, ar: v }, picked(qid) || undefined); setReply({ ...reply, [qid]: "" }); setAttach({ ...attach, [qid]: "" }); if (upload?.qid === qid) setUpload(null); };
   // a document asked for is the importer's side to give, or to answer another way (an inspection in Kuwait): the answer
   // settles the request, and the one who asked decides what follows
   const answer = (qid: string) => { const v = reply[qid]?.trim(); if (!v) return; answerQuestion(me.actor, s.id, qid, { en: v, ar: v }); setReply({ ...reply, [qid]: "" }); };
@@ -59,6 +68,7 @@ export function Questions({ s, me }: { s: Shipment; me: Me }) {
   return (
     <Card id="questions">
       <DocModal docId={viewing} st={me.st} me={me} onClose={() => setViewing(null)} />
+      {!gov && <AddDocument s={s} me={me} open={!!upload?.open} onClose={() => setUpload((u) => (u ? { ...u, open: false } : u))} />}
       <div className="border-b border-line px-5 py-3.5">
         <h2 className="text-[15px] font-semibold">{me.ws === "customs" ? tx("Customs questions", "أسئلة الجمارك") : me.ws === "agency" ? tx("Questions", "الأسئلة") : tx("Government questions", "أسئلة الجهات الحكومية")}{qs.length > 0 && <span className="ms-2 font-normal text-faint">{tx(`${qs.filter((q) => q.state === "open").length} open of ${qs.length}`, `${qs.filter((q) => q.state === "open").length} مفتوحة من ${qs.length}`)}</span>}</h2>
       </div>
@@ -94,7 +104,8 @@ export function Questions({ s, me }: { s: Shipment; me: Me }) {
                 <form onSubmit={(e) => { e.preventDefault(); send(q.id); }} className="mt-2.5 flex gap-2">
                   <input value={reply[q.id] ?? ""} onChange={(e) => setReply({ ...reply, [q.id]: e.target.value })} aria-label={tx("Reply", "ردّ")}
                     placeholder={gov ? tx("Reply", "ردّ") : q.type ? tx("Reply, or send the document from the checklist", "ردّوا، أو أرسلوا المستند من القائمة") : tx("Your answer", "إجابتكم")} className={cx(field, "py-2")} />
-                  {!gov && <AttachDoc s={s} st={me.st} org={me.org.id} value={attach[q.id] ?? ""} onChange={(id) => setAttach({ ...attach, [q.id]: id })} />}
+                  {!gov && <AttachDoc s={s} st={me.st} org={me.org.id} value={picked(q.id)} onChange={(id) => { setAttach({ ...attach, [q.id]: id }); if (upload?.qid === q.id) setUpload(null); }} />}
+                  {!gov && <button type="button" onClick={() => setUpload({ qid: q.id, had: seen, open: true })} title={L(uploadForAnswerWords.hint)} className={cx(btn.secondary, "shrink-0 py-2")}><Paperclip className="size-4" />{L(uploadForAnswerWords.button)}</button>}
                   <button disabled={!reply[q.id]?.trim()} className={cx(btn.primary, "py-2")}><Send className="size-4 rtl:-scale-x-100" />{tx("Send", "أرسلوا")}</button>
                   {!gov && q.state === "open" && s.checklist.some((i) => i.question === q.id && isOpen(i)) && (
                     <button type="button" disabled={!reply[q.id]?.trim()} onClick={() => answer(q.id)} className={cx(btn.secondary, "shrink-0 py-2")}>{tx("Answer without it", "أجيبوا دونه")}</button>

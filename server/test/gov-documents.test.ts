@@ -6,7 +6,7 @@ import { filingDocs } from "@core/filing";
 import { govNeeds } from "@core/gov";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
-import { CUSTOMS, seesDoc, toRelease, viewFor } from "@core/view";
+import { CUSTOMS, docsOn, seesDoc, toRelease, viewFor } from "@core/view";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
 // Customs and each agency get the documents they use under Kuwait's import procedure, and nothing else: not the credit
@@ -89,6 +89,24 @@ describe("what customs and the agencies get from a file", () => {
     const { id, doc } = opened();
     file(id).releases = [...(file(id).releases ?? []), { id: "RL-OLD", at: AT, org: "gulf", by: "p-fatima", to: [CUSTOMS], docs: [doc("LC")] }];
     expect(seesDoc(st, file(id), CUSTOMS, doc("LC"))).toBe(false);
+  });
+
+  it("the importer answers customs with a document not on the file yet: added, then sent with the answer (owner, 8 Nov, Y11)", () => {
+    // (Y11: customs asked for the sales contract, which wasn't on the file; the answer could attach only what was)
+    const { id, doc } = opened();
+    COMMANDS.setShared(st, imp, id, true);
+    COMMANDS.releaseDocuments(st, imp, id, [CUSTOMS], [doc("INV")]);
+    const officer = { org: CUSTOMS, person: Object.values(st.people).find((p) => p.org === CUSTOMS)!.id };
+    COMMANDS.askQuestion(st, officer, id, { en: "The sales contract, please", ar: "عقد البيع من فضلكم" });
+    const q = file(id).customs.questions.at(-1)!;
+    const before = docsOn(file(id));
+    COMMANDS.addDocument(st, imp, id, "OTHER", { name: "sales-contract.pdf", size: 1000 });
+    const added = docsOn(file(id)).find((d) => !before.includes(d))!;
+    expect(added).toBeDefined();
+    expect(seesDoc(st, file(id), CUSTOMS, added)).toBe(false);
+    COMMANDS.replyQuestion(st, imp, id, q.id, { en: "Attached", ar: "مرفق" }, added);
+    expect(seesDoc(st, file(id), CUSTOMS, added)).toBe(true);
+    expect(file(id).customs.questions.find((x) => x.id === q.id)!.state).toBe("answered");
   });
 
   it("an agency doesn't see the row of a question customs asked", () => {

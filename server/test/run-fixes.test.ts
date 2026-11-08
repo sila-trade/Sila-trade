@@ -15,7 +15,8 @@ import { shipmentsAskedOf } from "@core/requests-card";
 import { dueAcross } from "@core/desk-card";
 import { declarationCard } from "@core/declaration-card";
 import { ownWarnings, packingAskedWords, versionChanges, wrongTitleWords } from "@core/doc-words";
-import { presetAct, setGoods } from "@core/bank";
+import { askVsInvoice, presetAct, setGoods } from "@core/bank";
+import { askVsInvoiceWords } from "@core/bank-words";
 import { customsValue } from "@core/value";
 import { declarationCardWords, supplierClearsWords } from "@core/file-words";
 import { govChecks } from "@core/filing";
@@ -683,5 +684,32 @@ describe("a D-term price's duty and delivery after import come off the customs v
     COMMANDS.submitDocument(st, supplier, id, inv.key, { name: "inv.pdf", size: 1000, sha256: "e".repeat(64) }, "link", undefined,
       { number: "INV-CIF", currency: "USD", total: 1000, incoterm: "CIF Shuwaikh", afterImport: 100, marks: "M", lines: [{ desc: b("LED lamps"), hs: "940542000000", qty: 10, unit: "pcs", unitPrice: 100, value: 1000, netKg: 5, grossKg: 6, packages: 1, origin: "CN" }] });
     expect(customsValue(st, file(id)).afterImport).toBeUndefined();
+  });
+});
+
+describe("a collection asking another amount than the invoice is noted for the importer and the seller (owner, 8 Nov, Y7)", () => {
+  // (Y7: the draft and the bank's request for acceptance were for USD 29,600 on an invoice of USD 29,800; all ten checks
+  // passed and nothing said so)
+  const docs = {
+    inv: { id: "inv", type: "INV", total: 29800, currency: "USD" },
+    boe: { id: "boe", type: "BOE", total: 29600, currency: "USD" },
+    boeSame: { id: "boeSame", type: "BOE", total: 29800, currency: "USD" },
+    invEur: { id: "invEur", type: "INV", total: 29800, currency: "EUR" },
+  } as never;
+  const advice = (amount: number, currency = "USD") => ({ amount, currency, at: "2026-11-08T08:00:00.000Z", by: "p" });
+  it("the bank's request, else the draft, against the set's invoices: noted when it differs, silent when it agrees", () => {
+    expect(askVsInvoice({ docs }, { docs: ["inv", "boe"], advice: advice(29600) })).toEqual({ asked: "USD 29,600", invoiced: "USD 29,800" });
+    expect(askVsInvoice({ docs }, { docs: ["inv", "boe"] })).toEqual({ asked: "USD 29,600", invoiced: "USD 29,800" });
+    expect(askVsInvoice({ docs }, { docs: ["inv", "boeSame"], advice: advice(29800) })).toBeUndefined();
+    // (another currency, or the seller's new terms, is not a difference this note can state)
+    expect(askVsInvoice({ docs }, { docs: ["invEur", "boe"], advice: advice(29600) })).toBeUndefined();
+    expect(askVsInvoice({ docs }, { docs: ["inv", "boe"], advice: advice(29600), amended: { amount: 29600 } as never })).toBeUndefined();
+  });
+  it("the importer is told to settle the difference with its seller before accepting; the seller, what its buyer is asked", () => {
+    const d = { asked: "USD 29,600", invoiced: "USD 29,800" }, req = { en: "request for acceptance", ar: "طلب القبول" };
+    expect(askVsInvoiceWords(d, req, "Delta Lighting", "importer", true)).toEqual({
+      en: "The invoice is for USD 29,800, the request for acceptance for USD 29,600: check the difference with Delta Lighting before you accept.",
+      ar: "الفاتورة بمبلغ USD 29,800، وطلب القبول بمبلغ USD 29,600: تحقّقوا من الفرق مع Delta Lighting قبل القبول." });
+    expect(askVsInvoiceWords(d, req, "Sila Test Bank", "seller", true).en).toBe("Sila Test Bank's request for acceptance is for USD 29,600, your invoice for USD 29,800.");
   });
 });

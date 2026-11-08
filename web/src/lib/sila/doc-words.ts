@@ -130,3 +130,12 @@ export function ownWarnings(s: Pick<Shipment, "checks" | "checklist">, it: Pick<
     .map((c) => c.key === "proforma" ? proformaDiffWords(c)
       : b(`${upperFirst(c.detail.en.trim().replace(/\.$/, ""))}. If it's a mistake, send a corrected version`, `${c.detail.ar.trim().replace(/\.$/, "")}. إن كان ذلك خطأ، أرسلوا نسخة مصححة`));
 }
+
+/**
+ * Answering a question from customs or an agency with a document not on the file yet (the owner, 8 November: any
+ * party sends any document): the answer uploads it, adds it to the file, and sends it with the answer.
+ */
+export const uploadForAnswerWords = {
+  button: b("Upload a document", "ارفعوا مستنداً"),
+  hint: b("It is added to the file and sent with your answer.", "يُضاف إلى الملف ويُرسل مع إجابتكم."),
+};

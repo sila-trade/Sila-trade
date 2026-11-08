@@ -868,3 +868,15 @@ export function eblCardWords(st: Pick<State, "orgs">, s: Shipment, doc: Doc, org
     sub,
   };
 }
+
+/**
+ * The note when a collection asks another amount than the invoice (bank.ts askVsInvoice): to the importer, before it
+ * accepts or pays, to settle the difference with its seller; to the seller, what its buyer is asked against its invoice.
+ */
+export function askVsInvoiceWords(d: { asked: string; invoiced: string }, req: Bi, other: string, to: "importer" | "seller", da: boolean): Bi {
+  return to === "importer"
+    ? b(`The invoice is for ${d.invoiced}, the ${req.en} for ${d.asked}: check the difference with ${other} before you ${da ? "accept" : "pay"}.`,
+      `الفاتورة بمبلغ ${d.invoiced}، و${req.ar} بمبلغ ${d.asked}: تحقّقوا من الفرق مع ${other} قبل ${da ? "القبول" : "السداد"}.`)
+    : b(`${upperFirst(owns(other))} ${req.en} is for ${d.asked}, your invoice for ${d.invoiced}.`,
+      `${req.ar} من ${other} بمبلغ ${d.asked}، وفاتورتكم بمبلغ ${d.invoiced}.`);
+}
