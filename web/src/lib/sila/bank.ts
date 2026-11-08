@@ -523,6 +523,13 @@ export function maturityFrom(st: Pick<State, "docs">, s: Shipment, acceptedAt: s
   const from = t.from === "bl" ? TRANSPORT.map((x) => docOf(st, s, x)).find(Boolean)?.date : acceptedAt;
   return from ? addDays(from, t.days) : undefined;
 }
+/** What the tenor in the seller's instruction gives for a draft accepted at `at`, where the maturity the bank gives
+ * differs from it: flagged as it signs (actions.ts acceptedMaturity), and shown to it under the date before it does (B3,
+ * 8 Nov: it was only written in the history afterwards). The bank types the date itself; nothing is filled in for it. */
+export function maturityDiffers(st: Pick<State, "docs">, s: Shipment, maturity: string, at: string): Bi | undefined {
+  const due = maturityFrom(st, s, at);
+  return due && kwDay(due) !== kwDay(maturity) ? b(`The tenor in the collection instruction gives ${fmtDate(due, "en")}`, `يعطي أجل الكمبيالة في تعليمات التحصيل ${fmtDate(due, "ar")}`) : undefined;
+}
 /** The tenor in words: "60 days after sight". */
 export const tenorText = (t: { days: number; from: "sight" | "bl" }): Bi => b(`${t.days} days after ${t.from === "bl" ? "the transport document's date" : "sight"}`, `${t.days} يوماً من ${t.from === "bl" ? "تاريخ مستند النقل" : "الاطلاع"}`);
 /** A bank's own reference, where it gave one (it is optional): " (QB-12)", or nothing. */

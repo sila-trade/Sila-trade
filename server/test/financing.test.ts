@@ -3,6 +3,7 @@ import { COMMANDS, type NewShipment } from "@core/actions";
 import { dueFrom } from "@core/bank";
 import { financingWords } from "@core/acts-words";
 import { anotherBankFor } from "@core/policy";
+import { originalsOwed } from "@core/originals";
 import { docOn } from "@core/catalog";
 import { resetEnv, setEnv } from "@core/env";
 import { planFor } from "@core/plan";
@@ -284,6 +285,18 @@ describe("financing by the importer's bank", () => {
     for (const r of st.reviews) if (r.shipment === FILE) r.state = "done" as never;
     COMMANDS.setCollectionTerms(st, seller, FILE, { account: "TH12 3456", charges: "drawee", protest: true, onUnpaid: "hold", tenor: { days: 30, from: "bl" } });
     expect(planOf("siam")?.body).toMatch(/^Your documents are in\. They go to Qibla Bank for collection once it agrees to handle it, and it presents them to Kuwait Auto Parts for acceptance of your draft\.$/);
+  });
+
+  it("under a collection with no bank named yet, the seller's documents wait on the bank the importer names, never 'the importer takes it from here' (B2)", () => {
+    Object.assign(file(), { payment: "cad", collection: "da", bank: undefined, collecting: undefined, order: { org: "siam", answer: "accepted", at: AT, by: "p-somchai" } });
+    for (const i of file().checklist) if (i.owner === "siam" && i.state !== "checked") Object.assign(i, { state: "checked" });
+    for (const r of st.reviews) if (r.shipment === FILE) r.state = "done" as never;
+    // the bill is in: its originals go through the bank, never by courier to the buyer before one is named
+    expect(itemOf("BL").doc).toBeTruthy();
+    expect(originalsOwed(st, file(), "siam")).toBeUndefined();
+    expect(planOf("siam")?.body).toBe("Your documents are in. They go for collection, with your collection instruction, to the bank Kuwait Auto Parts names, once it agrees to handle it. It presents them to Kuwait Auto Parts for acceptance of your draft.");
+    // and the importer's lead names the act it does at the bank: under D/A it accepts the draft, it doesn't "settle"
+    expect(planOf("kap")?.title).toBe("Accept the draft at your bank to receive the documents");
   });
 
   it("only through the banks against payment, and only the importer asks", () => {

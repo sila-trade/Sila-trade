@@ -1,7 +1,7 @@
 import { agencyDecides, deciders, isRefusal, outcomeName } from "./agency";
 import { endingOf, stepNow } from "./ending";
 import { afterFilingOn } from "./env";
-import { financedBy, bankCalls, bankOpen, titleNextNow, actName, adviceDue, adviceLine, payByOf, requestName, adviceTotal, money, refIn, collectionDue, instructionWhat, maturityOf, returnFreeFrom, tenorText, unpaidInstruction, creditConfirmed, creditOf, DISPOSAL, askVsInvoice, advancePending, heldBack, heldForAdvance, heldForCredit, heldForProforma, nextActs, presentationDue, presentBy, proformaPending, shortDue, shortList, shortOwed } from "./bank";
+import { financedBy, bankCalls, bankOpen, titleNextNow, actName, adviceDue, adviceLine, payByOf, requestName, adviceTotal, money, refIn, collectionDue, instructionWhat, maturityOf, returnFreeFrom, tenorText, unpaidCalls, unpaidInstruction, creditConfirmed, creditOf, DISPOSAL, askVsInvoice, advancePending, heldBack, heldForAdvance, heldForCredit, heldForProforma, nextActs, presentationDue, presentBy, proformaPending, shortDue, shortList, shortOwed } from "./bank";
 import { fmtDate, fmtWhen, kwDay, relDays, sentences } from "../format";
 import { AGENT_NAME, CARRIAGE_TYPES, DOC, docOn, docsNamed, dueWords, hasAgent, incotermOf, POSTS, readField, sellerCarries, TRANSPORT_ITEMS } from "./catalog";
 import { sheetAs, whoTo } from "./guide";
@@ -1103,7 +1103,8 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
       // the seller's instruction, or acts on the one its collection instruction gave (URC 522 Art. 26(c)(iii))
       if (s.payment === "cad" && (last.kind === "unpaid" || last.kind === "dishonoured")) {
         const why = (last.kind === "dishonoured" ? mySet.atMaturity?.reason : mySet.drawee?.reason) ?? last.note;
-        const given = unpaidInstruction(mySet), standing = s.collectionTerms?.onUnpaid, until = returnFreeFrom(mySet);
+        // (the instruction that stands: at maturity, the accepted draft's protest, not the one for non-acceptance)
+        const given = unpaidInstruction(mySet), standing = unpaidCalls(s, mySet), until = returnFreeFrom(mySet);
         const title = last.kind === "dishonoured" ? tx(`${name(s.importer)} didn't pay the draft at maturity`, `لم يسدّد المستورد ${name(s.importer)} الكمبيالة عند الاستحقاق`) : s.collection === "da" ? tx(`${name(s.importer)} didn't accept the draft`, `لم يقبل المستورد ${name(s.importer)} الكمبيالة`) : tx(`${name(s.importer)} didn't pay`, `لم يسدّد المستورد ${name(s.importer)}`);
         // who recorded it and when, then the importer's own reason, quoted
         const imp = name(s.importer);
@@ -1116,7 +1117,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
         if (given) return { tone: "wait", title, body: `${head}${tx(`You asked the bank on ${day(given.at, "en")} to hold ${last.kind === "dishonoured" ? "the accepted draft" : "the documents"} while ${name(s.importer)} may still pay. When you decide, tell it: ${options}.`, `طلبتم من البنك في ${day(given.at, "ar")} الاحتفاظ ${last.kind === "dishonoured" ? "بالكمبيالة المقبولة" : "بالمستندات"} ما دام ${name(s.importer)} قد يسدّد. وعندما تقرّرون أعطوه تعليماتكم: ${options}.`)}`, primary: instruct, secondary: message(s.importer) };
         const said = standing ? instructionWhat(st, s, mySet, { kind: standing, at: "", by: "" }) : undefined;
         return { tone: standing === "return" || standing === "protest" ? "wait" : "fix", title,
-          body: `${head}${said ? tx(`Your collection instruction tells the bank to ${said.en}. `, `تطلب تعليمات التحصيل من البنك ${said.ar}. `) : ""}${tx(`Tell ${at} what to do now: ${options}.${until ? ` If you give no instruction by ${day(until, "en")}, ${at} may return the documents.` : ""}`, `أبلغوا ${at} بما يفعله الآن: ${options}.${until ? ` وإن لم تصله تعليماتكم بحلول ${day(until, "ar")} فله إعادة المستندات.` : ""}`)}`,
+          body: `${head}${said ? tx(`Your collection instruction tells the bank to ${said.en}. `, `تطلب تعليمات التحصيل من البنك ${said.ar}. `) : ""}${tx(`Tell ${at} what to do now: ${options}.${until ? ` If you give no instruction by ${day(until, "en")}, ${at} may return ${last.kind === "dishonoured" ? "the accepted draft" : "the documents"}.` : ""}`, `أبلغوا ${at} بما يفعله الآن: ${options}.${until ? ` وإن لم تصله تعليماتكم بحلول ${day(until, "ar")} فله إعادة ${last.kind === "dishonoured" ? "الكمبيالة المقبولة" : "المستندات"}.` : ""}`)}`,
           primary: instruct, secondary: message(s.importer) };
       }
       // released to the party the seller named: against payment, the proceeds follow; free of it, the collection ended
@@ -1618,7 +1619,9 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
       : s.collection === "da" ? tx("you accept the bill of exchange there", "تقبلوا الكمبيالة لديه") : tx("you pay it", "تدفعوا له");
     if (isImporter && canRecordBankRelease(st, s, me.actor)) return outsideBank();
     return isImporter
-      ? offerGuarantee({ tone: "do", title: tx(`Settle with ${bank} to receive the documents`, `سوّوا مع ${bank} لاستلام المستندات`), body: sg ? `${tx(`The original documents come to you through ${bank} once ${how}.`, `تصلكم المستندات الأصلية عبر ${bank} بعد أن ${how}.`)}${againstSg}`
+      // (the act the bank awaits, as the lead names it once a bank holds the documents: a collection's draft is accepted
+      // or its documents paid, never "settled"; B2, 8 Nov)
+      ? offerGuarantee({ tone: "do", title: s.payment === "lc" ? tx(`Settle with ${bank} to receive the documents`, `سوّوا مع ${bank} لاستلام المستندات`) : s.collection === "da" ? tx(`Accept the draft at ${bank} to receive the documents`, `اقبلوا الكمبيالة لدى ${bank} لاستلام المستندات`) : tx(`Pay ${bank} to receive the documents`, `ادفعوا لـ${bank} لاستلام المستندات`), body: sg ? `${tx(`The original documents come to you through ${bank} once ${how}.`, `تصلكم المستندات الأصلية عبر ${bank} بعد أن ${how}.`)}${againstSg}`
         : tx(`The original documents${s.bankHold ? " and the release of the goods" : ""} come to you through ${bank} once ${how}.${s.mode === "land" ? "" : " The delivery order follows."}`, `تصلكم المستندات الأصلية${s.bankHold ? " والإفراج عن البضاعة" : ""} عبر ${bank} بعد أن ${how}.${s.mode === "land" ? "" : " ويتبعها إذن التسليم."}`), primary: bankId ? message(bankId) : { kind: "bank", label: tx("Name your bank", "سمّوا بنككم") } })
       : { tone: "wait", title: tx(`Waiting for ${owns(bank)} release`, `بانتظار إفراج ${bank}`), body: lastAct?.kind === "returned"
         ? tx(`${bank} returned ${owns(name(s.exporter))} documents${refIn(lastAct.ref)}. The goods stay consigned to it until ${name(s.importer)} and ${name(s.exporter)} agree how they are paid. ${s.mode === "land" ? "The declaration follows its release" : "The delivery order follows its release"}.`, `أعاد ${bank} مستندات ${name(s.exporter)}${refIn(lastAct.ref)}. وتبقى البضاعة مرسلة إليه حتى يتفق المستورد ${name(s.importer)} والمورد ${name(s.exporter)} على طريقة الدفع، ${s.mode === "land" ? "ويُعتمد البيان بعد إفراجه" : "ويتبع إذن التسليم إفراجه"}.`)
@@ -2341,6 +2344,10 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
         ?? (me.org.id === s.exporter && s.payment === "cad" && s.bank && !collectingOf(s)
           ? tx(`Your documents are in. They go to ${name(s.bank)} for collection once it agrees to handle it, and it presents them to ${name(s.importer)} ${s.collection === "da" ? "for acceptance of your draft" : "for payment"}.`,
             `مستنداتكم مقدّمة، وتُرسل إلى ${name(s.bank)} للتحصيل حين يقبل التحصيل، فيقدّمها إلى المستورد ${name(s.importer)} ${s.collection === "da" ? "لقبول كمبيالتكم" : "للسداد"}.`)
+          // (no bank named yet: they go to the one the importer names, with the seller's collection instruction; B2, 8 Nov)
+          : me.org.id === s.exporter && s.payment === "cad" && !s.bank
+            ? tx(`Your documents are in. They go for collection, with your collection instruction, to the bank ${name(s.importer)} names, once it agrees to handle it. It presents them to ${name(s.importer)} ${s.collection === "da" ? "for acceptance of your draft" : "for payment"}.`,
+              `مستنداتكم مقدّمة، وتُرسل للتحصيل مع تعليمات التحصيل إلى البنك الذي يسمّيه المستورد ${name(s.importer)} حين يقبل التحصيل، فيقدّمها إليه ${s.collection === "da" ? "لقبول كمبيالتكم" : "للسداد"}.`)
           : undefined)
         ?? tx(`Your documents are in. ${name(s.importer)} and ${s.broker ? broker : "its broker"} take it from here.`, `مستنداتكم مقدّمة، ويتابع المستورد ${name(s.importer)} و${s.broker ? broker : "مخلّصه"} من هنا.`),
     primary: message(askedOnly(s, me.org.id) ? askersOf(s, me.org.id)[0] : s.importer),

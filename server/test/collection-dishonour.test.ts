@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
-import { dueFrom } from "@core/bank";
+import { dueFrom, maturityDiffers } from "@core/bank";
+import { fmtDate } from "../../web/src/lib/format";
 import { resetEnv, setEnv } from "@core/env";
 import { planFor } from "@core/plan";
 import { seed } from "@core/seed";
@@ -62,5 +63,52 @@ describe("an accepted draft unpaid at maturity, protested and returned", () => {
     expect(planOf("qibla")?.title).toBe("Draft protested, documents returned to the seller");
     expect(planOf("siam")?.body).toMatch(/^Qibla Bank \(QB-PRT\), .*\. The draft was protested for non-payment\. The goods are still yours/);
     expect(planOf("kap")?.body).toMatch(/^Reference QB-PRT, .*\. The draft was protested for non-payment\. The collection has ended\./);
+  });
+});
+
+describe("the accepted draft's maturity against the tenor in the seller's instruction", () => {
+  it("a date other than the tenor gives is shown to the bank under the date it types, before it signs, and flagged as it does (B3 by hand on Test, 8 November)", () => {
+    Object.assign(file(), { payment: "cad", collection: "da", collecting: undefined, order: { org: "siam", answer: "accepted", at: AT, by: "p-somchai" } });
+    for (const r of st.reviews) if (r.shipment === FILE) r.state = "done" as never;
+    COMMANDS.answerCollection(st, bank, FILE, true, "QB-COL");
+    COMMANDS.setCollectionTerms(st, seller, FILE, { account: "TH12", charges: "drawee", protest: true, onUnpaid: "hold", tenor: { days: 60, from: "sight" } });
+    const set = COMMANDS.makeBankSet(st, seller, FILE, [itemOf("INV").doc!, itemOf("BL").doc!], { bank: "Siam Commercial Bank", ref: "" })!;
+    COMMANDS.presentBankSet(st, seller, FILE, set, "");
+    COMMANDS.receiveOriginals(st, bank, FILE, set, "QB-IN");
+    const x = (st.bankSets ?? []).find((y) => y.id === set)!, d = dueFrom(st, x);
+    COMMANDS.sendAdvice(st, bank, FILE, set, undefined, { number: "ACC-1", currency: (d?.currency ?? "USD").toUpperCase(), total: d?.total ?? 1000 });
+    const today = new Date(now).toISOString(), tenor = new Date(now + 60 * 864e5).toISOString();
+    // the date the tenor gives: nothing to say; any other: what the tenor gives, under the date, before signing
+    expect(maturityDiffers(st, file(), tenor, today)).toBeUndefined();
+    const shown = maturityDiffers(st, file(), today, today);
+    expect(shown?.en).toBe(`The tenor in the collection instruction gives ${fmtDate(tenor, "en")}`);
+    // the bank may still record the date on the draft: the same words are flagged on the file as it signs
+    COMMANDS.recordBankAct(st, bank, FILE, set, "accepted", "QB-ACC", "", [], { maturity: today });
+    expect(file().wentAhead?.find((w) => w.step === "bank:maturity")?.open).toEqual([{ code: "maturity_differs", reason: shown }]);
+  });
+
+  it("unpaid at maturity, the seller reads the instruction for the accepted draft (its protest), not the one for non-acceptance: the documents went to the importer on its acceptance (B3 by hand on Test, 8 November)", () => {
+    Object.assign(file(), { payment: "cad", collection: "da", collecting: undefined, order: { org: "siam", answer: "accepted", at: AT, by: "p-somchai" } });
+    for (const r of st.reviews) if (r.shipment === FILE) r.state = "done" as never;
+    COMMANDS.answerCollection(st, bank, FILE, true, "QB-COL");
+    // if the draft isn't accepted, return the documents; at maturity, protest it
+    COMMANDS.setCollectionTerms(st, seller, FILE, { account: "TH12", charges: "drawee", protest: true, onUnpaid: "return", tenor: { days: 30, from: "sight" } });
+    const set = COMMANDS.makeBankSet(st, seller, FILE, [itemOf("INV").doc!, itemOf("BL").doc!], { bank: "Siam Commercial Bank", ref: "" })!;
+    COMMANDS.presentBankSet(st, seller, FILE, set, "");
+    COMMANDS.receiveOriginals(st, bank, FILE, set, "QB-IN");
+    const x = (st.bankSets ?? []).find((y) => y.id === set)!, d = dueFrom(st, x);
+    COMMANDS.sendAdvice(st, bank, FILE, set, undefined, { number: "ACC-1", currency: (d?.currency ?? "USD").toUpperCase(), total: d?.total ?? 1000 });
+    COMMANDS.recordBankAct(st, bank, FILE, set, "accepted", "QB-ACC", "", [], { maturity: new Date(now + 30 * 864e5).toISOString() });
+    now += 30 * 864e5;
+    COMMANDS.recordBankAct(st, bank, FILE, set, "dishonoured", "QB-DSH");
+    // (what Sila tells the seller: its notice, and the e-mail that carries it)
+    const told = [...st.notices.filter((n) => n.org === "siam").map((n) => ({ title: n.title, body: n.body })), ...st.mails.filter((m) => m.to === "siam").map((m) => ({ title: m.subject, body: m.body }))]
+      .find((n) => /draft not paid at maturity/i.test(n.title.en))!.body!;
+    for (const said of [told.en, String(planOf("siam")?.body)]) {
+      expect(said).toMatch(/Your collection instruction tells the bank to have the draft protested and return it\./);
+      expect(said).toMatch(/may return the accepted draft\.$/);
+      expect(said).not.toMatch(/the documents/);
+    }
+    expect(told.ar).toMatch(/فله إعادة الكمبيالة المقبولة\.$/);
   });
 });

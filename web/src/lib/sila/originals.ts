@@ -53,6 +53,10 @@ export function originalsOwed(st: Pick<State, "docs"> & Partial<Pick<State, "ban
   // (under an eUCP credit the bank waits for no paper: the bills and the certificates go to the importer direct, unless
   // the seller sent paper originals to the bank beside the presentation, where they go through it as under UCP 600)
   const viaBank = (st.bankSets ?? []).some((x) => x.shipment === s.id && x.to === s.bank && !x.replacedBy && !!x.originalsSent);
+  // paid through the banks with no bank named yet: nothing goes anywhere until the importer names it, the originals
+  // travelling through it, never to the importer direct (URC 522 Art. 4; B2, 8 Nov: a D/A seller was told to courier
+  // the bills to the buyer)
+  if ((s.payment === "lc" || s.payment === "cad") && !s.bank) return undefined;
   if (s.payment === "lc" && eucp(st, s) && !viaBank) { const direct = certs.filter((t) => t !== "BOE"); return bills || direct.length ? { bills, certs: direct, how: s.mode === "land" && !(bills && s.multimodal) ? "truck" : "courier", to: s.importer, from: bills ? holder! : certFrom(direct) } : undefined; }
   if ((s.payment === "lc" || s.payment === "cad") && s.bank) {
     const calls = bankCalls(st, s), direct = certs.filter((t) => !calls.includes(t) && t !== "BOE"), bill2 = bills && s.originals!.how !== "bank";

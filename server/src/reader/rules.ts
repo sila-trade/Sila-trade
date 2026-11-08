@@ -134,6 +134,8 @@ const LABEL: Partial<Record<Scalar, RegExp>> = {
   marks: /^(marks|shipping marks|marks (&|and) (nos?\.?|numbers)|marks ?\/ ?nos?\.?|marks & no\.?|marques|marques et numéros|markierungen?|marcas|العلامات|علامات الشحن)$/,
 };
 /** The voyage an insurance document covers, as it words it: "Voyage: from Ningbo to Shuwaikh", "From", "To". */
+/** A port or airport of loading by its own name, read before a place of receipt or of taking over where both are printed. */
+const POL_PORT = /^(port of loading|loading port|pol|airport of departure|port de chargement|verladehafen|puerto de carga|yükleme limanı|ميناء الشحن)$/;
 const VOYAGE: Record<"pol" | "pod", RegExp> = {
   pol: /^(from|voyage from|sailing from|shipped from|conveyance from|voyage at and from|at and from|place of loading|port of loading)$/,
   pod: /^(to|voyage to|destination|final destination|place of destination|port of discharge|port of destination)$/,
@@ -146,7 +148,7 @@ const NUMBER: Record<EntryKind, RegExp> = {
   // (and a weight certificate's or weight list's own number: in bulk it stands for the packing list)
   packing: /^(packing list (no|nr|number)\.?|p\/l no\.?|packing list ref\.?|(weight (certificate|list|note) |certificate )(no|nr|number)\.?|رقم قائمة التعبئة|رقم القائمة|رقم الشهادة)$/,
   origin: /^((certificate|reference) (no|number)\.?|no\.?|certificate no|رقم الشهادة)$/,
-  transport: /^((b\/l|bl|bill of lading|awb|air waybill|waybill|cmr|(cmr |international |road )?consignment note|sea waybill|hawb|mawb|fbl|mtd|multimodal (transport )?(bill of lading|document)) ?(no|nr|number|#)\.?|b\/l|awb|mawb|hawb|رقم البوليصة|رقم بوليصة الشحن|رقم سند الشحن|رقم السند|رقم سند النقل)$/,
+  transport: /^((b\/l|bl|bill of lading|house b\/l|house bill of lading|hb\/l|hbl|awb|air waybill|waybill|cmr|(cmr |international |road )?consignment note|sea waybill|hawb|mawb|fbl|mtd|multimodal (transport )?(bill of lading|document)) ?(no|nr|number|#)\.?|b\/l|awb|mawb|hawb|رقم البوليصة|رقم بوليصة الشحن|رقم سند الشحن|رقم السند|رقم سند النقل)$/,
   certificate: /^((certificate|report|permit|licence|license) (no|number)\.?|no\.?|number|رقم الشهادة|رقم التصريح|رقم الإذن|رقم التقرير|الرقم)$/,
   paper: /^((licence|license|registration|certificate|membership) (no|number)\.?|no\.?|number|الرقم)$/,
   credit: /^((documentary )?credit (no|number)\.?|l\/c (no|number)\.?|lc (no|number)\.?)$/,
@@ -1098,7 +1100,10 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
   // (an insurance document words the voyage it covers "from" and "to", in two boxes or in one)
   const voyage = kind === "charges" ? labeled(rows, VOYAGE_ONE, true, (x) => !!voyageSplit(x)) : undefined, both = voyage && voyageSplit(voyage.s);
   for (const k of ["pol", "pod"] as const) if (asked(k)) {
-    const f = labeled(rows, kind === "charges" ? VOYAGE[k] : LABEL[k]!, true);
+    // (a bill that prints both a place of receipt and a port of loading loads at the port: the place of receipt is where
+    // the carrier took the goods in, a CMR's "taking over" its only place; B2, 8 Nov: "Ningbo CFS" was read for the port)
+    const port = k === "pol" && kind !== "charges" ? labeled(rows, POL_PORT, true) : undefined;
+    const f = port ?? labeled(rows, kind === "charges" ? VOYAGE[k] : LABEL[k]!, true);
     if (f) put(k, f.s, f.conf);
     else if (both) put(k, both[k], Math.min(0.85, voyage!.conf));
     else { const m = new RegExp(`${k === "pol" ? "port of loading" : "port of discharge"}[:\\s]+([^.;\\n]{3,60})`, "i").exec(text); if (m) put(k, m[1].trim(), 0.8); }

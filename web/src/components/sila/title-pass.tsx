@@ -11,7 +11,7 @@ import { SellerBankLine } from "./bank-space";
 import { RulebookNote, useRulebookField } from "./rulebook";
 import { canPresentNow, eblReady } from "@/lib/sila/policy";
 import { byHand, rulebookAccepted, type TitleStep } from "@/lib/sila/parties";
-import { eblWithPresentation, presentationDue, titleNextNow } from "@/lib/sila/bank";
+import { eblWithPresentation, maturityDiffers, presentationDue, titleNextNow } from "@/lib/sila/bank";
 import { clock } from "@/lib/sila/env";
 import { transferEbl } from "@/lib/sila/store";
 import type { Me } from "@/lib/sila/me";
@@ -54,6 +54,8 @@ export function TitlePass({ s, doc, me }: { s: Shipment; doc: Doc; me: Me }) {
   const ready = (id: string) => eblReady(me.st, id);
   // against acceptance, endorsing the eBL to the buyer records its acceptance of the draft, with the day it falls due
   const accepting = !!pick && pick.kind !== "return" && pick.to === s.importer && me.org.kind === "bank" && s.payment === "cad" && s.collection === "da";
+  // the date typed against the tenor in the seller's instruction, before the bank signs (bank.ts maturityDiffers)
+  const differs = accepting && maturity ? maturityDiffers(me.st, s, `${maturity}T12:00:00Z`, new Date(clock()).toISOString()) : undefined;
   // (on its link, a holder not registered on Sila registers first: the server refuses the act until then)
   const unregistered = !!next[0] && titleStepWords(me.st, doc, next[0], me.org.id, s).notRegistered;
   const ok = !!pick && !unregistered && ready(me.org.id) && ready(pick.to) && (pick.kind !== "return" || !!note.trim()) && (!accepting || !!maturity);
@@ -91,6 +93,7 @@ export function TitlePass({ s, doc, me }: { s: Shipment; doc: Doc; me: Me }) {
           {pick.ref && <div><label htmlFor="tp-ref" className={label}>{tx("Your reference for it (optional)", "مرجعكم لها (اختياري)")}</label><input id="tp-ref" value={ref} onChange={(x) => setRef(x.target.value)} className={cx(field, "ltr")} /></div>}
           {pick.kind === "return" && <div><label htmlFor="tp-note" className={label}>{tx("The discrepancies", "أوجه عدم المطابقة")}</label><textarea id="tp-note" rows={2} value={note} onChange={(x) => setNote(x.target.value)} className={field} /></div>}
           {accepting && <div><label htmlFor="tp-mat" className={label}>{tx("Maturity date of the draft the buyer accepted", "تاريخ استحقاق الكمبيالة التي قبلها المشتري")}</label><input id="tp-mat" type="date" value={maturity} onChange={(x) => setMaturity(x.target.value)} className={cx(field, "ltr")} /></div>}
+          {differs && <p className="text-[12.5px] text-warn">{say(differs)}</p>}
           <RulebookNote org={me.org} />
           {!ready(me.org.id) && <p className="text-[12px] text-warn">{tx("Your company isn't verified on Sila yet.", "شركتكم غير موثّقة في صلة بعد.")}</p>}
           <div className="flex flex-wrap gap-2">
