@@ -1,4 +1,4 @@
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomInt } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { FastifyInstance } from "fastify";
 import type { Pool } from "pg";
@@ -129,10 +129,11 @@ describe("the reader in Sila", () => {
 
   it("with the model out of reach, reads the file by Sila's own rules for the sender's Autofill", async () => {
     // (a first-time run read "Sila doesn't read this kind of document" when the model couldn't be reached, 7 November)
+    // (a reference holds a digit, so the number is digits: a random hex suffix without one, about one run in fifty, read none, 8 November)
     answer = () => { throw new TypeError("fetch failed"); };
     const d = await PDFDocument.create(), font = await d.embedFont(StandardFonts.Helvetica), page = d.addPage([595, 842]);
     page.drawText("PACKING LIST", { x: 60, y: 780, size: 14, font });
-    page.drawText(`Packing list No.: NB-PL-${randomBytes(2).toString("hex").toUpperCase()}`, { x: 60, y: 750, size: 10, font });
+    page.drawText(`Packing list No.: NB-PL-${randomInt(1000, 10000)}`, { x: 60, y: 750, size: 10, font });
     page.drawText("Date: 2026-10-01", { x: 60, y: 735, size: 10, font });
     const f = await sup.upload(Buffer.from(await d.save()));
     const res = await sup.call("POST", "/api/reader/read", { sha256: f.sha256, type: "PL" });
