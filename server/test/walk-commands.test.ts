@@ -5,7 +5,8 @@ import os from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Pool } from "pg";
-import { COMMANDS, type CommandName } from "@core/actions";
+import { COMMANDS, type CommandName, noteWork } from "@core/actions";
+import { inReleaseOrder } from "@core/engine";
 import { resetEnv, setEnv } from "@core/env";
 import type { Actor } from "@core/policy";
 import type { State, Ws } from "@core/types";
@@ -125,9 +126,13 @@ describe("every command the walks use, run by the server from its database as by
       run++;
       const start = await dbState(pool);
       const memory = structuredClone(start);
+      // (the rules as the server hands them out, in the release's order: projection.ts, slice.ts)
+      memory.rules = inReleaseOrder(memory.rules);
       n = 0;
       const ref = nextRef;
       const expected = (COMMANDS[parsed.name] as (st: State, a: Actor | null, ...x: unknown[]) => unknown)(memory, caller.actor, ...parsed.args);
+      // (and, as the server does after a person's command, who works the file it named: execute.ts)
+      if (caller.kind === "seat") noteWork(memory, caller.actor, [parsed.args[0], expected]);
       nextRef = ref;
       const out = await execute(pool, caller, parsed.name as CommandName, parsed.args, `w${run}`);
       expect(out.result ?? null).toEqual(JSON.parse(JSON.stringify(expected ?? null)));

@@ -73,6 +73,6 @@ export function titleOf(ws: Ws, p: Person): Bi {
  */
 export function partnersName(org: { kind: string; profile?: string }): Bi {
   if (org.profile === "importer") return b("Partners and broker", "الشركاء والمخلّص");
-  if (org.kind === "carrier") return b("Customers and partners", "العملاء والشركاء");
+  if (org.kind === "carrier" || org.profile === "forwarder") return b("Customers and partners", "العملاء والشركاء");
   return b("Buyers and partners", "المشترون والشركاء");
 }
