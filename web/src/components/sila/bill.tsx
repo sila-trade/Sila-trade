@@ -13,7 +13,7 @@ import { PortPicker } from "./place-picker";
 import { onDay } from "./sailing";
 
 /** What each way of issuing means, in a line: an eBL to order along the banks the file names (parties.ts eblOrderHint). */
-export function useKinds(s: Pick<Shipment, "payment" | "collection" | "sellerBank" | "bank">, consignee?: string) {
+export function useKinds(s: Pick<Shipment, "payment" | "collection" | "sellerBank" | "bank" | "exporter">, consignee?: string) {
   const tx = useTx();
   const { L } = useT();
   const pay = s.payment;

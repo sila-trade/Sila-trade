@@ -1999,7 +1999,7 @@ export function startBl(st: State, a: Actor, shipId: string, source: BlForm["sou
 }
 
 /** What the issuer edits on a draft bill: the rest (who issues it, its state, its history) is the rules'. */
-export const BL_EDITABLE = ["number", "vessel", "voyage", "pol", "pod", "onBoard", "eta", "containers", "shared", "goods", "marks", "freight", "originals", "consignee", "toOrder", "notify", "booking", "terms", "receipt", "delivery"] as const;
+export const BL_EDITABLE = ["number", "vessel", "voyage", "pol", "polCode", "pod", "onBoard", "eta", "containers", "shared", "goods", "marks", "freight", "originals", "consignee", "toOrder", "notify", "booking", "terms", "receipt", "delivery"] as const;
 export const blEdits = (f: BlForm): Partial<BlForm> => Object.fromEntries(BL_EDITABLE.filter((k) => f[k] !== undefined).map((k) => [k, f[k]]));
 
 /** The issuer saves the draft (or the amendment). */

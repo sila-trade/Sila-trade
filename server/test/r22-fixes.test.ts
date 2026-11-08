@@ -1,5 +1,5 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { COMMANDS } from "@core/actions";
+import { COMMANDS, blEdits } from "@core/actions";
 import { planFor } from "@core/plan";
 import { viewFor } from "@core/view";
 import { resetEnv, setEnv } from "@core/env";
@@ -90,6 +90,20 @@ describe("a file whose eBL the line is drafting on a vessel reads booked on it (
   });
 });
 
+describe("the eBL draft keeps the port of loading picked from the list, with its code (Y12)", () => {
+  it("the draft's save sends the place's code with its name, and the bill keeps both", () => {
+    // (the line picked Ningbo, CNNBO, from the list; the draft saved the name alone, and the issued eBL carried no code, 8 November)
+    const id = COMMANDS.createShipment(st, imp, { mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CFR Shuwaikh",
+      codes: ["851610100002"], share: true, broker: "mirqab", payment: "advance", billKind: "ebl" } as never) as string;
+    COMMANDS.answerOrder(st, sup, id, true);
+    COMMANDS.askLine(st, sup, id, "pearl");
+    const line = actor("pearl");
+    COMMANDS.startBl(st, line, id, "form");
+    COMMANDS.saveBl(st, line, id, blEdits({ ...file(id).bl!, number: "EBL-9", booking: "BK-9", vessel: "GULF PEARL", voyage: "1", pol: "Ningbo", polCode: "CNNBO" }));
+    expect(file(id).bl).toMatchObject({ pol: "Ningbo", polCode: "CNNBO" });
+  });
+});
+
 describe("the eBL issue form says how title passes on this file, along its banks (R22a)", () => {
   it("with no seller's bank, the bill to the issuing bank's order is handed to that bank, never between the banks", () => {
     const k = { payment: "lc" as const, bank: "nbk" };
@@ -146,7 +160,15 @@ describe("the eBL to order's line on every path the file's banks give (R22a, eve
     expect(h({ payment: "cad", collection: "dp", bank: "nbk" }, "nbk")).toMatch(/^Made out to the order of the collecting bank: .* on payment\.$/);
     expect(h({ payment: "cad", collection: "dp", bank: "nbk" }, "gulf")).toMatch(/^Title passes by endorsement in Sila: the shipper to the collecting bank .* on payment\.$/);
     expect(h({ payment: "lc", bank: "nbk" })).toMatch(/the shipper to the issuing bank/);
-    for (const payment of ["open", "advance"]) expect(h({ payment })).toBe("Title passes by endorsement in Sila: the shipper holds it until paid, then endorses it to the buyer.");
+    // with no bank, as the shipper's step says: on open account it doesn't wait to be paid (Y12, 8 Nov); a bill to the
+    // buyer's order is handed over, one to the shipper's own order endorsed (the hand-over wording)
+    expect(h({ payment: "open", exporter: "ningbo" }, "gulf")).toBe("Made out to the buyer's order: on open account, the shipper hands it over to the buyer in Sila with its documents, and is paid on the date agreed.");
+    expect(h({ payment: "open", exporter: "ningbo" }, "ningbo")).toBe("Made out to the shipper's order: on open account, the shipper endorses it to the buyer in Sila with its documents, and is paid on the date agreed.");
+    expect(h({ payment: "advance", exporter: "ningbo" }, "gulf")).toBe("Made out to the buyer's order: paid in advance, the shipper hands it over to the buyer in Sila.");
+    expect(h({ payment: "advance", exporter: "ningbo" }, "ningbo")).toBe("Made out to the shipper's order: paid in advance, the shipper endorses it to the buyer in Sila.");
+    expect(h({ payment: "ncv", exporter: "ningbo" }, "gulf")).toBe("Made out to the buyer's order: the shipper hands it over to the buyer in Sila.");
+    for (const payment of ["open", "advance", "ncv"]) expect(h({ payment, exporter: "ningbo" }, "gulf")).not.toMatch(/until paid/);
+    expect(eblOrderHint({ payment: "open", exporter: "ningbo" } as never, "gulf").ar).toBe("صادر لأمر المشتري: في الحساب المفتوح يسلّمه الشاحن إلى المشتري في صلة مع مستنداته، ويُدفع له في الموعد المتفق عليه.");
     // and in Arabic, each with its own words
     expect(eblOrderHint({ payment: "cad", collection: "da", bank: "nbk" } as never, "nbk").ar).toMatch(/^صادر لأمر البنك المحصِّل/);
   });

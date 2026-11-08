@@ -1,6 +1,6 @@
 // Every kind of party, one food import paid on open account, from an empty database: rice from India by sea. The
 // supplier and its forwarder finish sign-up from their links and Sila verifies them, so the bill of lading is issued
-// in Sila as an eBL to order: the supplier holds it until paid, then endorses it to the importer, whose broker
+// in Sila as an eBL to the importer's order: the supplier hands it over to the importer with its documents, whose broker
 // surrenders it to the forwarder for the delivery order. PAFN checks the documents and plans its sample before
 // arrival; the licensed broker approves the declaration, Sila's last step. BASE=http://localhost:8080 node tests/e2e-live/everyone-ebl.cjs
 const { start, acceptOrder } = require("./lib.cjs");
