@@ -981,6 +981,12 @@ export type Shipment = {
   openElsewhere?: boolean;
   /** in a party's view: a document of the file went to someone in a release or a bank's set it doesn't see */
   sentAway?: boolean;
+  /**
+   * Documents a company on the file sent another company on it (actions.ts sendDoc; the owner, 8 November: "anyone should
+   * be able to send any document or request any document from anyone"): the document, the item it fills, if any (its
+   * later versions go too), who it went to, and who sent it. In a party's view, only what it sent or was sent.
+   */
+  sent?: { doc: string; key?: string; to: string; org: string; by: string; at: string }[];
   /** Paid through the banks: the importer's bank, named by the importer, that issues its credit or collects against documents. */
   bank?: string;
   /** The seller's bank on Sila, named by the seller: the bank its credit nominates, or its remitting bank for a collection. */

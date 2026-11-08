@@ -87,11 +87,16 @@ export const bankKeeps = (st: Pick<State, "docs" | "orgs" | "requests">, s: Ship
   || docsOn(s).some((id) => st.docs[id]?.ebl?.state === "active" && st.docs[id].ebl!.holder === bank)
   || (s.guarantee?.bank === bank && !s.guarantee.cancelled && !(s.guarantee.returned && !st.orgs[bank]?.member && !st.requests.some((r) => r.shipment === s.id && r.to === bank && !!r.opened)));
 
+/** Whether a company on the file sent `org` this document, or an earlier version of the item it fills (sendDoc). */
+export const sentTo = (s: Pick<Shipment, "sent" | "checklist">, org: string, id: string) =>
+  !!s.sent?.some((x) => x.to === org && (x.doc === id || (!!x.key && s.checklist.some((i) => i.key === x.key && i.doc === id))));
 /** Does `org` see this document on this file? */
 export function seesDoc(st: St, s: Shipment, org: string, id: string): boolean {
   const d = st.docs[id];
   if (!d) return false;
   if (st.orgs[org]?.kind === "operator") return true;
+  // a document a company on the file sent it (actions.ts sendDoc): that version, and the later ones of the same document
+  if (sentTo(s, org, id)) return true;
   // the bank's financing approval: between the importer and its bank (its price and profit are theirs)
   if (d.type === "FINLETTER") return org === s.importer || org === s.bank;
   // a document a company on the file asked for: its asker's and its sender's, and whoever either shared it with
@@ -139,7 +144,7 @@ export function seesDoc(st: St, s: Shipment, org: string, id: string): boolean {
 }
 
 /** The banks' own papers on a file: the credit, the draft drawn under it, and the payment and settlement records. */
-const BANK_PAPERS: DocType[] = ["LC", "BOE", "PN", "GUARANTEE", "PAYREQ", "REMIT", "SETTLE", "DCA", "BANKADV", "BANKREF", "FINLETTER"];
+export const BANK_PAPERS: DocType[] = ["LC", "BOE", "PN", "GUARANTEE", "PAYREQ", "REMIT", "SETTLE", "DCA", "BANKADV", "BANKREF", "FINLETTER"];
 
 /** Every document on a file: the ones sent into it and the ones its checklist points at (company papers). */
 export const docsOn = (s: Shipment) => [...new Set([...s.docs, ...s.checklist.map((i) => i.doc).filter((x): x is string => !!x)])];
@@ -555,6 +560,8 @@ function releasedTo(st: State, org: string): State {
       ...s,
       docs: s.docs.filter(ok),
       creditCancel: cancelHidden ? undefined : s.creditCancel,
+      // what it sent and was sent, never what others sent each other
+      sent: s.sent?.some((x) => x.org === org || x.to === org) ? s.sent.filter((x) => x.org === org || x.to === org) : undefined,
       // the financing the importer asked of its bank is between the two of them (and Sila's); the bank's shipping guarantee
       // is the importer's, its bank's, the agent's that delivers against it and the broker's that collects the delivery
       // order on it (without the bank's name: below)

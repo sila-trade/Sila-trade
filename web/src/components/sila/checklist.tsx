@@ -431,7 +431,11 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, onBroker, re
           {/* its sender corrects a document already in, of its own accord: a new version, the earlier one kept */}
           {!readOnly && !!onSubmit && !correcting && correctable(me.st, s, me.actor, it) && <button onClick={() => onSubmit(it.key)} className={cx(btn.ghost, "px-2 py-1.5")} title={tx("Send a corrected version", "أرسلوا نسخة مصحّحة")} aria-label={tx("Send a corrected version", "أرسلوا نسخة مصحّحة")}><FileUp className="size-4" /><span className="hidden sm:inline">{tx("Correct", "تصحيح")}</span></button>}
           {!readOnly && (me.ws === "broker" || me.org.id === s.importer) && onReturn && doc && it.state === "checked" && !it.fromPapers && it.type !== "MANDATE" && it.owner !== me.org.id && (
-            <button onClick={() => onReturn(it.key)} className={cx(btn.ghost, "px-2 py-1.5")} title={amendable(me, it) ? tx("Ask for an amendment", "اطلبوا تعديلاً") : tx("Return for correction", "إعادة للتصحيح")} aria-label={amendable(me, it) ? tx("Ask for an amendment", "اطلبوا تعديلاً") : tx("Return for correction", "إعادة للتصحيح")}><RotateCcw className="size-4" /></button>
+            // (a credit's amendment, the importer's to ask of its bank, named on the button: an icon alone hid it, the
+            // owner, 8 November)
+            amendable(me, it)
+              ? <button onClick={() => onReturn(it.key)} className={cx(btn.secondary, "px-2.5 py-1.5 text-[12.5px]")}><RotateCcw className="size-4" />{tx("Ask for an amendment", "اطلبوا تعديلاً")}</button>
+              : <button onClick={() => onReturn(it.key)} className={cx(btn.ghost, "px-2 py-1.5")} title={tx("Return for correction", "إعادة للتصحيح")} aria-label={tx("Return for correction", "إعادة للتصحيح")}><RotateCcw className="size-4" /></button>
           )}
         </div>
       </div>

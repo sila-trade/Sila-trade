@@ -17,6 +17,7 @@ import { SignDrawer } from "../sign-drawer";
 import { useT } from "../i18n-provider";
 import { btn, cx, field, Layer, useFocusTrap } from "../ui";
 import { useSay, useTx } from "./bits";
+import { SendDoc } from "./send-doc";
 import { docDetailsWords, mandateForWords, originWords, verifyAtWords, weightsWords } from "@/lib/sila/doc-words";
 import { consigneeBox, eblElsewhereWords, eblHolderWords, eblStepWords, eblTitleWords } from "@/lib/sila/ebl-words";
 import { verifyHost } from "../verify-host";
@@ -389,6 +390,8 @@ export function DocModal({ docId, st, onClose, me }: { docId: string | null; st:
               : <button onClick={() => setPrinting((n) => n + 1)} className={btn.ghost}><FileDown className="size-4" />{tx("Download", "تنزيل")}</button>}
             {original && <button onClick={() => setReadOf(read ? null : docId)} className={btn.ghost}>{read ? tx("Show the original", "اعرضوا الأصل") : tx("What Sila read from it", "ما قرأته صلة منه")}</button>}
           </div>
+          {/* any company on the file sends what it sees on to another (the owner, 8 November) */}
+          {me && s && <SendDoc key={doc.id} s={s} me={me} docId={doc.id} />}
           {doc.lowConfidence && (
             <p className="mt-4 rounded-lg bg-info-soft px-3 py-2 text-[12px] text-info">{say(dd.waiting)}</p>
           )}

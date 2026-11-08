@@ -371,6 +371,19 @@ export function shareTargets(st: St, s: Shipment, a: Actor, it: Pick<ChecklistIt
   return fileParties(s).filter((o) => o !== it.asker && o !== it.owner && !it.sharedWith?.includes(o) && !!st.orgs[o] && !st.orgs[o].removed && !gov(st, o));
 }
 /**
+ * Sending a document on (the owner, 8 November: "anyone should be able to send any document or request any document from
+ * anyone"): any company on the file sends any document it sees to any other company on it that doesn't see it yet. A
+ * company on the file only by what it was asked sends only to those who asked it, the only ones it knows there; customs
+ * and the agencies read what the file shares with them and answer through their questions, so they neither send nor are
+ * sent here. sendDoc takes only these.
+ */
+export function sendRecipients(st: St, s: Shipment, a: Actor, id: string): string[] {
+  if (s.cancelled || !st.docs[id] || !person(st, a) || gov(st, a.org) || !fileParties(s).includes(a.org) || !seesDoc(st, s, a.org, id)) return [];
+  return (askedOnly(s, a.org) ? askersOf(s, a.org) : fileParties(s)).filter((o) => o !== a.org && !!st.orgs[o] && !st.orgs[o].removed && !gov(st, o));
+}
+/** Those the choice offers: the companies it may send to that don't see it yet, as far as the sender's own view tells. */
+export const sendTargets = (st: St, s: Shipment, a: Actor, id: string) => sendRecipients(st, s, a, id).filter((o) => !seesDoc(st, s, o, id));
+/**
  * Why a company on the file may not ask `from` for a document of `type` now, in its words; undefined where it may.
  * "Request a document" offers only what this allows, and askDocument checks the same: a person never reads a refusal
  * after pressing (the owner, 31 October, from hosted: "It is already asked of them on this file").

@@ -261,6 +261,7 @@ export const TYPED = {
   withdrawAsk: spec(t(id, text(40)), onFile, { ws: ["trade", "broker"], link: true }),
   // shared with other companies on the file, by its sender or its asker (policy.ts shareTargets)
   shareAsk: spec(t(id, text(40), z.array(id).min(1).max(20)), (a) => ({ files: [a[0] as string], orgs: a[2] as unknown as string[] }), { ws: ["trade", "broker"], link: true }),
+  sendDoc: spec(t(id, id, z.array(id).min(1).max(20)), (a) => ({ files: [a[0] as string], orgs: a[2] as unknown as string[] }), { ws: ["trade", "broker"], link: true }),
   // how the goods travel, after opening; the bill released by telex at release; the clearance left to another party
   setCarriage: spec(t(id, z.object({ mode: z.enum(MODES).optional(), post: id.optional(), bulk: z.boolean().optional(), multimodal: z.boolean().optional() }).strict()), onFile, { link: true }),
   releaseByTelex: spec(t(id, text(80).optional()), onFile, { link: true }),
