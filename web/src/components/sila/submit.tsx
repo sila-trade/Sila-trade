@@ -76,8 +76,10 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
   // a transport document's date is the day it left (shipped on board, the flight's, taken over): the sailing follows it,
   // read or typed, until the sender sets a day of their own
   const onEntered = (read: Entered) => {
-    // the arrival the document prints (read by Autofill) goes to the sailing, not the document's own fields
-    const { eta, ...e } = read as Entered & { eta?: string };
+    // the arrival the document prints (read by Autofill) goes to the sailing, not the document's own fields; the originals
+    // a paper bill states go to its count, where the sender hasn't given one
+    const { eta, originals, ...e } = read as Entered & { eta?: string; originals?: number };
+    if (paperBill && originals && Number.isInteger(originals) && originals >= 1 && originals <= 9) setIssued((v) => v ?? originals);
     const d = e.date?.slice(0, 10);
     if (transport && d && /^\d{4}-\d{2}-\d{2}$/.test(d) && d !== entered?.date?.slice(0, 10))
       setSail((v) => (!v.etd || v.etd === kwDayOf(s.etd) || v.etd === entered?.date?.slice(0, 10) ? { ...v, etd: d } : v));

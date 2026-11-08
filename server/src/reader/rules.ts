@@ -39,7 +39,11 @@ function cellsOf(l: TextLine): Cell[] {
     const before = figure(out[out.length - 1]?.s.split(" ").pop()), after = figure(w.s.trim().split(" ")[0]);
     // an OCR's boxes are its own phrases: two of them beside a figure are two cells, even close ("020712000002" and
     // "54,000" under narrow headings), and two figures even touching, as a scan's slight tilt sets them ("5,400" "54,000")
-    const apart = phrase ? (before && after ? gap > -w.h : gap > 2 && (before || after)) : gap > Math.max(3, w.h * 0.6) && (before || after);
+    // (a word's own height on a photo is its letters' ("x" stands lower than "2"): the line's type is the taller of the two;
+    // a figure and a word beside it part only further than a space, "2 x 6 kg cartons" staying one description: C1 by
+    // hand on Test, 8 November)
+    const H = Math.max(w.h, prev?.h ?? 0);
+    const apart = phrase ? (before && after ? gap > -w.h : gap > 2 && (before || after)) : gap > Math.max(3, H * 0.6) && (before && after || ((before || after) && gap > H * 0.9));
     if (!prev || gap > cellGap || apart) out.push({ s: w.s.trim(), x0: w.x, x1: w.x + w.w, c: w.c ?? 1 });
     else { const c = out[out.length - 1]; c.s = `${c.s}${gap > w.h * 0.15 && !c.s.endsWith(" ") ? " " : ""}${w.s}`.replace(/\s+/g, " ").trim(); c.x1 = w.x + w.w; c.c = Math.min(c.c, w.c ?? 1); }
   });
@@ -103,8 +107,8 @@ const LABEL: Partial<Record<Scalar, RegExp>> = {
   incoterm: /^(terms|incoterms?( 20(10|20))?|delivery terms|terms of delivery|trade terms|price terms|terms of sale|terms of sale \(incoterms?\)|shipping terms|price basis|delivery basis|conditions de livraison|lieferbedingungen|condiciones de entrega|teslim şekli|شروط التسليم|شرط التسليم|شروط البيع|شرط البيع)$/,
   total: /^(total amount|invoice total|total for this invoice|total facture|somme à payer|total à payer|invoice total amount|total invoice amount|total invoice value|grand total|total value|total due|amount due|total amount due|balance due|total payable|amount payable|net amount payable|total \(incl\.? vat\)|total incl\.? vat|total ttc|montant total|montant ttc|net à payer|gesamtbetrag|rechnungsbetrag|endbetrag|gesamtsumme|importe total|total a pagar|genel toplam|toplam tutar|الإجمالي|المجموع|المبلغ الإجمالي|الإجمالي المستحق)$/,
   packages: either(/^(packages|total packages|no\.? of packages|number of packages|total number of packages|pieces|no\.? of pieces|number of pieces|cartons|total cartons|pkgs|no\.? of pkgs|colis|nombre de colis|packstücke|anzahl packstücke|bultos|koli|kap adedi|عدد الطرود)$/, KIND_LABEL),
-  grossKg: /^(gross kg|gross weight|gross weight \(kgs?\)|gross wt\.?|g\.? ?w\.?|total gross weight|gross weight kgs|poids brut|bruttogewicht|peso bruto|brüt ağırlık|الوزن القائم)$/,
-  netKg: /^(net kg|net weight|net weight \(kgs?\)|net wt\.?|n\.? ?w\.?|total net weight|poids net|nettogewicht|peso neto|net ağırlık|الوزن الصافي)$/,
+  grossKg: /^(gross ?kgs?|gross weight|gross weight \(kgs?\)|gross wt\.?|g\.? ?w\.?|total gross weight|gross weight kgs|poids brut|bruttogewicht|peso bruto|brüt ağırlık|الوزن القائم)$/,
+  netKg: /^(net ?kgs?|net weight|net weight \(kgs?\)|net wt\.?|n\.? ?w\.?|total net weight|poids net|nettogewicht|peso neto|net ağırlık|الوزن الصافي)$/,
   vessel: /^(vessel|vessel name|ocean vessel|vessel \/ voyage|vessel and voyage|vessel voy\.? no\.?|vessel \/ voy\.?|navire|schiff|buque|gemi|السفينة|اسم السفينة|السفينة \/ الرحلة|السفينة والرحلة)$/,
   voyage: /^(voyage|voyage no\.?|voy\.? no\.?|voy\.?|voyage number|رقم الرحلة)$/,
   flight: /^(flights?|flight no\.?|flight number|flight \/ date|requested flight|routing \/ flights?|routing and flights?)$/,
@@ -131,6 +135,7 @@ const LABEL: Partial<Record<Scalar, RegExp>> = {
   effective: /^(effective (date|from)|cover (effective|commences)( from)?|insurance effective( from)?|attachment date|risk attaches( from)?|date cover attaches|period of cover from)$/,
   buyerName: /^(sold to|bill to|billed to|invoice to|invoiced to|buyer|the buyer|messrs\.?|customer|importer|acheteur|käufer|comprador|alıcı|المشتري|المستورد|اسم المستورد|العميل|السادة)$/,
   creditRef: /^((documentary )?credit (no|number|ref)\.?|l\/c (no|number|ref)\.?|lc (no|number)\.?|letter of credit (no|number)\.?|documentary credit|l\/c|credit ref(erence)?\.?)$/,
+  originals: /^(originals issued|originals|no\.? of originals?( issued)?|number of originals?( issued)?|no\.? of original (b\/?ls?|bs\/l|bills?( of lading)?)( issued)?|number of original (b\/?ls?|bs\/l|bills?( of lading)?)( issued)?|original (b\/?ls?|bills? of lading) issued|عدد الأصول|عدد النسخ الأصلية|عدد السندات الأصلية)$/,
   marks: /^(marks|shipping marks|marks (&|and) (nos?\.?|numbers)|marks ?\/ ?nos?\.?|marks & no\.?|marques|marques et numéros|markierungen?|marcas|العلامات|علامات الشحن)$/,
 };
 /** The voyage an insurance document covers, as it words it: "Voyage: from Ningbo to Shuwaikh", "From", "To". */
@@ -416,8 +421,8 @@ const COLUMNS: [keyof ReadLine, RegExp][] = [
   ["qty", /^(qty|quantity|qty\.|quantities|no\.? units|no\.? of units|number of units|quantité|qté|menge|anzahl|cantidad|miktar|adet|الكمية|العدد)$/],
   ["unit", /^(unit|uom|u\/m|units|unit of measure|unité|einheit|unidad|birim|الوحدة)$/],
   ["packages", /^(packages|pkgs|cartons|ctns|pieces|no\.? of packages|number of packages|no\.? of pkgs|colis|packstücke|bultos|koli|الطرود|عدد الطرود)$/],
-  ["netKg", /^(net|net kg|net weight|net wt\.?|n\.? ?w\.?|poids net|nettogewicht|peso neto|net ağırlık|الوزن الصافي|الصافي)( \((kgs?|كغ|كجم)\)| (kgs?|كغ|كجم))?$/],
-  ["grossKg", /^(gross|gross kg|gross weight|gross weight in kg|gross wt\.?|g\.? ?w\.?|poids brut|bruttogewicht|peso bruto|brüt ağırlık|الوزن القائم|القائم|الوزن الإجمالي)( \((kgs?|كغ|كجم)\)| (kgs?|كغ|كجم))?$/],
+  ["netKg", /^(net|net ?kgs?|net weight|net wt\.?|n\.? ?w\.?|poids net|nettogewicht|peso neto|net ağırlık|الوزن الصافي|الصافي)( \((kgs?|كغ|كجم)\)| (kgs?|كغ|كجم))?$/],
+  ["grossKg", /^(gross|gross ?kgs?|gross weight|gross weight in kg|gross wt\.?|g\.? ?w\.?|poids brut|bruttogewicht|peso bruto|brüt ağırlık|الوزن القائم|القائم|الوزن الإجمالي)( \((kgs?|كغ|كجم)\)| (kgs?|كغ|كجم))?$/],
   ["origin", /^(origin|country of origin|coo|c\/o|origin country|made in|pays d'origine|origine|ursprung|ursprungsland|origen|país de origen|menşe|المنشأ|بلد المنشأ)$/],
   ["kind", /^(kind|kind of packages?|type of packages?|package type|packing|packaging|type of packing|pkg\.? type|nature of packages|emballage|verpackung|embalaje|ambalaj|نوع الطرود|نوع التعبئة|التعبئة)$/],
   ["batch", /^(batch|lot|batch no\.?|lot no\.?|lot number|batch number|التشغيلة|رقم التشغيلة|الدفعة|رقم الدفعة|اللوط)$/],
@@ -1484,8 +1489,23 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
       if (n !== undefined && asked(k) && !(k in r)) put(k, n, 0.7);
     }
   }
+  // a paper bill's originals issued, the full set its own box states ("3 (three)", "THREE (3)", "3/3")
+  if (asked("originals")) {
+    const f = labeled(rows, LABEL.originals!, false, (x) => originalsIn(x) !== undefined), n = f && originalsIn(f.s);
+    if (n) put("originals", n, Math.min(0.95, f!.conf));
+  }
   for (const k of ["packages", "grossKg", "netKg"] as const) if (asked(k) && !(k in r)) { const f = labeled(rows, LABEL[k]!, false, figureFirst), n = f && (k === "packages" ? countIn : kgIn)(f.s); if (n !== undefined) put(k, n, Math.min(0.9, f!.conf)); }
   return Object.fromEntries(Object.entries(r).filter(([k]) => k === "lines" || k === "covers" || asked(k as Scalar))) as Reading;
+}
+
+/** The number of originals a bill's box states, one to nine: as a figure ("3", "3 (three)", "3/3") or a word ("THREE"). */
+const ORIGINAL_WORDS: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, "واحد": 1, "اثنان": 2, "ثلاثة": 3, "ثلاث": 3, "أربعة": 4 };
+export function originalsIn(s: string): number | undefined {
+  const t = s.trim().toLowerCase();
+  const d = /^0?([1-9])(?:\s*\/\s*\1)?(?!\d)/.exec(t) ?? /^[^\d(]{0,12}\(\s*0?([1-9])\s*\)/.exec(t);
+  if (d) return Number(d[1]);
+  const w = /^\(?\s*([a-z]+|[\u0600-\u06ff]+)/.exec(t);
+  return w ? ORIGINAL_WORDS[w[1]] : undefined;
 }
 
 /** The fields each kind of form asks (reader/fields.ts), and the goods lines' fields. */

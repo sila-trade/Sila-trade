@@ -77,6 +77,26 @@ describe("the tariff search", () => {
     expect(codes("fibreglass cups").some((c) => c.startsWith("7013"))).toBe(false);
   });
 
+  it("finds towels, filing cabinets and shelving where the HS notes put them (B6, Y1 by hand on Test, 8 November)", () => {
+    // terry bath towels, the common kind, are 6302.60; Kuwait's "ordinary towels and bath towels" (6302.91.20) are the other weaves
+    expect(codes("bath towels").slice(0, 2)).toEqual(["630260000000", "630291200000"]);
+    expect(codes("مناشف حمام")[0]).toBe("630260000000");
+    expect(codes("towels")).toContain("630260000000");
+    // a filing cabinet standing on the floor is office furniture (9403.10), the desk-top kind 8304; never a pile of metal filings
+    for (const q of ["filing cabinets", "file cabinet", "خزانة ملفات"]) {
+      expect(codes(q)[0]).toBe("940310900000");
+      expect(codes(q)).toContain("830400100000");
+      expect(codes(q).some((c) => c.startsWith("7204"))).toBe(false);
+    }
+    // shelving standing on its own is metal furniture (9403.20), large shelving built into a store a structure (7308.90.20);
+    // never toxins, insulating glass or chiller units
+    for (const q of ["steel shelving", "shelving units", "storage racks", "metal shelves", "رفوف معدنية"]) {
+      expect(codes(q)[0]).toBe("940320909999");
+      expect(codes(q)).toContain("730890200003");
+      expect(codes(q).some((c) => /^(2934|7008|8418)/.test(c))).toBe(false);
+    }
+  });
+
   it("finds everyday goods by the Arabic words an importer types, never a word one letter away", () => {
     // (a first-time run in Arabic, 7 November: "مقلاة" found fire hoses, "سخان ماء" fish livers, "هاتف نقال" telephone poles)
     const first: [string, RegExp][] = [

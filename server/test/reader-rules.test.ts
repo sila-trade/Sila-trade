@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { PDFDocument, StandardFonts, type PDFFont, type PDFPage } from "pdf-lib";
-import { amountIn, awbOk, backToFront, containerOk, countryIn, dateIn, payByIn, readRows, readWithRules, titleOf } from "../src/reader/rules";
+import { amountIn, awbOk, backToFront, containerOk, countryIn, dateIn, originalsIn, payByIn, readRows, readWithRules, titleOf } from "../src/reader/rules";
 import { callsIn } from "../src/reader/fields";
 import { arabicText, garbled, linesOf, pdfText, readingOrder, type Word } from "../src/reader/text";
 import { mended, ocrText } from "../src/reader/ocr";
@@ -1100,6 +1100,35 @@ describe("a scan, read through Sila's OCR", () => {
       [84, 260, "Sanayi A.Ş."], [84, 400, "Bank"],
     ]));
     expect(r).toMatchObject({ consigneeName: { value: "To the order of Sila Test Bank" } });
+  });
+
+  it("a photo's packing list: a heading read as one word (\"Netkg\") still names its column, and \"2 x 6 kg\" stays in the description (C1 by hand on Test, 8 November)", () => {
+    // (Sila's own OCR: each word where it stands, its letters' height its own; the words as the photo's were, [top, x0, x1, text, height])
+    const at: [number, number, number, string, number?][] = [
+      [40, 18, 80, "Packing"], [40, 84, 100, "list"], [40, 104, 120, "no."], [52, 18, 80, "SG-PL-26-1209"],
+      [100, 18, 62, "Description"], [100, 268, 280, "HS"], [100, 283, 300, "code"], [100, 333, 356, "Batch"], [100, 498, 526, "Cartons"], [100, 535, 553, "Netkg"], [100, 565, 586, "Gross"], [100, 589, 598, "kg"],
+      [120, 18, 43, "Frozen"], [120, 46, 79, "boneless"], [120, 82, 110, "chicken"], [120, 114, 142, "breasts,"], [120, 146, 159, "IQF,"], [120, 162, 181, "halal,"],
+      [120, 185, 188, "2"], [120, 192, 196, "x", 4], [120, 199, 203, "6"], [120, 206, 214, "kg"], [120, 217, 245, "cartons"],
+      [120, 268, 322, "020714000015"], [120, 333, 368, "SG-2610-14"], [120, 496, 517, "1,000"], [120, 527, 553, "12,000"], [120, 563, 589, "12,800"],
+    ];
+    const r = readRows("packing", linesOf(1, at.map(([top, x0, x1, s, h]) => ({ s, x: x0, y: 842 - top - (h ?? 6), w: x1 - x0, h: h ?? 6, c: 0.95, word: true }))));
+    expect(r.lines?.[0]).toMatchObject({ desc: { value: "Frozen boneless chicken breasts, IQF, halal, 2 x 6 kg cartons" }, packages: { value: 1000 }, netKg: { value: 12000 }, grossKg: { value: 12800 } });
+  });
+
+  it("a paper bill's originals issued, as its box states them, fill its count; a sea waybill states none (B2, B4 by hand on Test, 8 November)", () => {
+    const bill = (label: string, value: string) => readRows("transport", ocr([
+      [40, 40, "Bill of lading"],
+      [60, 40, "B/L no."], [60, 160, "Shipped on board"], [60, 260, "Freight"], [60, 400, label],
+      [72, 40, "ASCL26MER01215"], [72, 160, "2026-11-07"], [72, 260, "Prepaid"], [72, 400, value],
+    ]), undefined, ["originals"]);
+    expect(bill("Originals issued", "3 (three)")).toMatchObject({ originals: { value: 3 } });
+    expect(bill("No. of original B/L", "THREE (3)")).toMatchObject({ originals: { value: 3 } });
+    expect(bill("Number of original Bs/L", "2/2")).toMatchObject({ originals: { value: 2 } });
+    // (a box that doesn't state a count reads nothing)
+    expect(bill("Originals issued", "by courier")).not.toHaveProperty("originals");
+    // only where the bill's form asks it: a sea waybill's isn't asked
+    expect(readRows("transport", ocr([[60, 400, "Originals issued"], [72, 400, "3 (three)"]]))).not.toHaveProperty("originals");
+    expect([originalsIn("3"), originalsIn("03"), originalsIn("Three originals"), originalsIn("10"), originalsIn("ثلاثة")]).toEqual([3, 3, 3, undefined, 3]);
   });
 
   it("a bill to the shipper's order is read without the next box's label under it", () => {

@@ -14,7 +14,7 @@ export type Reading = Partial<Record<Scalar, ReadValue>> & { lines?: ReadLine[];
 type Scalar = "number" | "date" | "currency" | "incoterm" | "total" | "packages" | "grossKg" | "netKg" | "vessel" | "voyage" | "flight" | "plate" | "container"
   | "pol" | "pod" | "consigneeName" | "producerName" | "issuingBody" | "validUntil" | "issuedIn" | "legalised" | "verifyRef" | "produced" | "latestShipment" | "creditBy" | "freeUntil" | "premium" | "marks"
   | "creditRef" | "calls" | "cover" | "availableWith" | "rules" | "amendment" | "eta" | "bic" | "payBank" | "payBic" | "payAccount" | "effective" | "buyerName"
-  | "presentationDays" | "tolerance" | "partials" | "consigneeAsked" | "entitlement" | "customsOffice";
+  | "presentationDays" | "tolerance" | "partials" | "consigneeAsked" | "entitlement" | "customsOffice" | "originals";
 type Spec = { type: "string" | "number" | "boolean"; about: string; format?: string };
 
 const F: Record<Scalar, Spec> = {
@@ -65,6 +65,7 @@ const F: Record<Scalar, Spec> = {
   payAccount: { type: "string", about: "the seller's account number or IBAN at that bank, as printed" },
   entitlement: { type: "string", about: "on a customs declaration at the first point of entry: its entitlement number, printed with its barcode" },
   customsOffice: { type: "string", about: "on a customs declaration at the first point of entry: the customs office (port or border post) it was filed at, as printed" },
+  originals: { type: "number", about: "on a bill of lading: the number of original bills issued (the full set), as its own box states it (\"3 (three)\", \"THREE\"), only when it prints one; never on a sea waybill" },
 };
 const SCALARS: Record<EntryKind, Scalar[]> = {
   invoice: ["number", "date", "currency", "incoterm", "total", "issuingBody", "creditRef", "buyerName", "payBank", "payBic", "payAccount", "marks"],
@@ -82,6 +83,8 @@ const SCALARS: Record<EntryKind, Scalar[]> = {
 // the proforma uses: 32A, 59)
 export const EXTRA: Partial<Record<DocType, Scalar[]>> = { DO: ["freeUntil", "issuingBody"], BANKADV: ["currency", "total", "validUntil"], SETTLE: ["currency", "total", "payAccount"],
   INSCERT: ["pol", "pod", "effective"], INSPOL: ["pol", "pod", "effective"],
+  // (a paper bill's originals issued, the full set it states: UCP 600 Art. 20(a)(iv))
+  BL: ["originals"], HBL: ["originals"],
   // (the declaration at the first point of entry: the GCC country, its customs office, and the entitlement number its form asks)
   ENTRYDECL: ["issuedIn", "customsOffice", "entitlement"] };
 /** A field the reader reads under its own name that a type's form keeps under another: the declaration at the first point

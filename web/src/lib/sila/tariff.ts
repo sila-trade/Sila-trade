@@ -176,7 +176,15 @@ export function codeName(prefix: string): Bi | null | undefined {
 const COOKWARE = ["732393", "761510900006", "732391", "732392", "732394", "732399", "761510909999"];
 // an electric kettle is among the other electro-thermic appliances (8516.79); a stove-top one, a household article
 const KETTLE = ["851679909999", "732393", "761510909999"];
-const TOWELS = ["630291200000", "630260", "63029"];
+// (terry towels, the common kind of bath and hand towel, are 6302.60; Kuwait's "ordinary towels and bath towels", 6302.91.20,
+// are the cotton ones of other weaves)
+const TOWELS = ["630260", "630291200000", "63029"];
+// filing cabinets standing on the floor are office furniture (9403.10 of metal, 9403.30 of wood: the HS notes to 83.04 leave
+// them to 94.03); 8304.00 holds the desk-top ones
+const FILING = ["940310900000", "940310300000", "940330900000", "940330300000", "830400100000"];
+// shelving standing on its own is furniture (9403.20 of metal); large shelving built into shops, workshops and stores is a
+// structure (7308.90.20, the HS notes to 73.08)
+const SHELVING = ["940320909999", "940320900001", "940320900002", "940320500002", "730890200003", "730890200002", "730890200001"];
 const FOOTWEAR = ["6402", "6403", "6404"];
 // refined sunflower, soya, palm and corn oil, then the crude
 const COOKING_OIL = ["151219", "150790", "151190", "151529", "1512", "1507", "1511", "1515"];
@@ -220,7 +228,7 @@ const TRADE_NAMES: Record<string, string[]> = {
   tiles: ["6907"], cement: ["252329", "252321"], paint: ["3208", "3209"], paints: ["3208", "3209"], rebar: ["721420"], rebars: ["721420"],
   sugar: ["170199"], rice: ["100630"], juice: ["2009"], juices: ["2009"],
   tableware: TABLEWARE, dinnerware: TABLEWARE, crockery: TABLEWARE, mug: ["691110", "6912"], mugs: ["691110", "6912"],
-  cutlery: ["8215", "8211"], furniture: ["9403", "9401"],
+  cutlery: ["8215", "8211"], furniture: ["9403", "9401"], shelving: SHELVING, racking: SHELVING,
 };
 /** Names of two words or more that mean one line or heading together (porcelain tiles are 6907.21: water absorption at most 0.5 %). */
 const TRADE_PHRASES: Record<string, string[]> = {
@@ -261,6 +269,12 @@ const TRADE_PHRASES: Record<string, string[]> = {
   "car part": ["8708"], "auto part": ["8708"], "car spare part": ["8708"], "vehicle part": ["8708"],
   "cooking oil": COOKING_OIL, "vegetable oil": COOKING_OIL,
   "canned tuna": ["160414"], "tinned tuna": ["160414"], "tuna can": ["160414"], "dining table": ["940360", "940320"],
+  // (a run in which "bath towels" found only the non-terry line, and "filing cabinets" and "shelving units" the desk-top
+  // articles of 83.04, toxins and chiller units: B6 and Y1 by hand on Test, 8 November)
+  "bath towel": TOWELS, "hand towel": TOWELS, "face towel": TOWELS, "beach towel": TOWELS, "terry towel": TOWELS,
+  "filing cabinet": FILING, "file cabinet": FILING, "office cabinet": FILING,
+  "shelving unit": SHELVING, "steel shelving": SHELVING, "metal shelving": SHELVING, "steel shelf": SHELVING, "metal shelf": SHELVING,
+  "steel shelves": SHELVING, "metal shelves": SHELVING, "storage rack": SHELVING, "steel rack": SHELVING, "metal rack": SHELVING, "pallet rack": SHELVING, "warehouse rack": SHELVING,
 };
 
 /**
@@ -293,6 +307,8 @@ const AR_NAMES: Record<string, string[]> = {
 };
 /** Arabic phrases of two words or more that mean one line or heading together. */
 const AR_PHRASES: Record<string, string[]> = {
+  "مناشف حمام": TOWELS, "منشفة حمام": TOWELS, "خزانة ملفات": FILING, "خزائن ملفات": FILING, "دولاب ملفات": FILING,
+  "رفوف معدنية": SHELVING, "أرفف معدنية": SHELVING, "رفوف حديد": SHELVING, "رفوف تخزين": SHELVING, "أرفف تخزين": SHELVING,
   "قدر طبخ": COOKWARE, "قدور طبخ": COOKWARE, "أواني طبخ": COOKWARE, "أواني الطبخ": COOKWARE, "أدوات مطبخ": [...COOKWARE, "392410", "8215"], "أدوات المطبخ": [...COOKWARE, "392410", "8215"],
   "قدر ضغط": ["732393", "761510909999", "851660"], "قلاية هوائية": ["851660", "851679900002"], "غلاية كهربائية": ["851679909999"],
   "ماكينة قهوة": ["851671"], "مكينة قهوة": ["851671"], "صانعة قهوة": ["851671"], "مكواة بخار": ["851640"],
