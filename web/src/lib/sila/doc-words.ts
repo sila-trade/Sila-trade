@@ -78,6 +78,10 @@ export function versionChanges(was: Doc, now: Doc): Bi | undefined {
   add("packages", "الطرود", n(was.packages), n(now.packages));
   add("gross weight", "الوزن القائم", n(was.grossKg), n(now.grossKg));
   add("vessel", "السفينة", [was.vessel, was.voyage].filter(Boolean).join(" "), [now.vessel, now.voyage].filter(Boolean).join(" "));
+  // (the flight or the truck the goods travel on: a truck changed on the way is a new version of its CMR)
+  add("flight", "الرحلة", was.flight ?? "", now.flight ?? "");
+  add("truck", "الشاحنة", was.plate ?? "", now.plate ?? "");
+  add("loaded at", "مكان الشحن", was.pol?.en ?? "", now.pol?.en ?? "");
   add("containers", "الحاويات", was.container ?? "", now.container ?? "");
   if (!out.length) return undefined;
   const more = out.length - 4;

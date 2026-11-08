@@ -430,11 +430,17 @@ describe("the invoice against the proforma (owner, 7 Nov)", () => {
     return { id, send };
   };
   const check = (id: string) => file(id).checks.find((c) => c.key === "proforma");
+  // Y1-h (8 Nov): "unit price USD 1.25 on the invoice, 1.1 on the proforma", the two written differently
+  it("writes both prices alike, each with its currency and its cents", () => {
+    const { id, send } = setUp();
+    send(0.8, "f");
+    expect(check(id)?.detail.en).toBe("Unit price USD 0.80 on the invoice, USD 0.85 on the proforma");
+  });
   it("flags a unit price that differs, with both figures, and never sends the invoice back", () => {
     const { id, send } = setUp();
     send(0.58, "d");
     expect(check(id)?.state).toBe("warn");
-    expect(check(id)?.detail.en).toBe("Unit price USD 0.58 on the invoice, 0.85 on the proforma");
+    expect(check(id)?.detail.en).toBe("Unit price USD 0.58 on the invoice, USD 0.85 on the proforma");
     expect(file(id).checklist.find((i) => i.type === "INV")!.state).not.toBe("needs_correction");
     // the broker sees it before signing; customs never does
     expect(govChecks(file(id)).some((c) => c.key === "proforma")).toBe(false);
@@ -465,7 +471,7 @@ describe("the invoice against the proforma (owner, 7 Nov)", () => {
     send(245, 310, "d");
     expect(check(id)?.state).toBe("pass");
     send(245, 290, "e");
-    expect(check(id)?.detail.en).toBe("Line 2: unit price USD 290 on the invoice, 310 on the proforma");
+    expect(check(id)?.detail.en).toBe("Line 2: unit price USD 290.00 on the invoice, USD 310.00 on the proforma");
   });
   it("tells the supplier the warnings on its own documents, and only those it can correct (owner, 7 Nov)", () => {
     const { id, send } = setUp();
@@ -473,7 +479,7 @@ describe("the invoice against the proforma (owner, 7 Nov)", () => {
     // as the supplier's own screen has the file
     const s = viewFor(st, "ningbo").shipments.find((x) => x.id === id)!;
     const inv = s.checklist.find((i) => i.type === "INV")!;
-    expect(ownWarnings(s, inv, "ningbo").map((w) => w.en)).toEqual(["Differs from your proforma: unit price USD 0.58 on the invoice, 0.85 on the proforma. If it's a mistake, send a corrected version"]);
+    expect(ownWarnings(s, inv, "ningbo").map((w) => w.en)).toEqual(["Differs from your proforma: unit price USD 0.58 on the invoice, USD 0.85 on the proforma. If it's a mistake, send a corrected version"]);
     // any other warning on its own document, said the same way; none on another's, none on who signed
     const terms = { key: "terms", label: { en: "x", ar: "x" }, state: "warn" as const, docs: [inv.doc!], detail: { en: "The invoice doesn't state its delivery terms, so the file's CIF Shuwaikh applies", ar: "لا تذكر الفاتورة شرط التسليم" } };
     const signed = { ...terms, key: "issuer", detail: { en: "Verification still pending", ar: "لم يكتمل" } };
@@ -514,6 +520,16 @@ describe("a corrected version, said as one (owner, 7 Nov: small)", () => {
     const told = st.notices.filter((x) => x.org === "gulf" && /corrected/.test(x.title.en));
     expect(told.at(-1)?.title.en).toMatch(/^Commercial invoice corrected · /);
     expect(told.at(-1)?.body.en).toMatch(/: unit price 5\.8 → 8\.5, total 58 → 85$/);
+  });
+
+  // Y5 (8 Nov): a truck changed on the way, the CMR's new version naming the new one, read "a new copy, the same details",
+  // and the e-mail to the importer was held as a copy
+  it("tells what changed when the truck, the flight or the place of loading does", () => {
+    const base = { id: "D1", type: "CMR", shipment: "SF-1", number: "NRF-1", packages: 42, grossKg: 4860 } as unknown as Parameters<typeof versionChanges>[0];
+    expect(versionChanges({ ...base, plate: "Truck ABC 4417" }, { ...base, plate: "Truck XYZ 9020" })?.en).toBe("truck Truck ABC 4417 → Truck XYZ 9020");
+    expect(versionChanges({ ...base, flight: "CL 741" }, { ...base, flight: "CL 743" })?.en).toBe("flight CL 741 → CL 743");
+    expect(versionChanges({ ...base, pol: b("Riyadh") }, { ...base, pol: b("Dammam") })?.en).toBe("loaded at Riyadh → Dammam");
+    expect(versionChanges({ ...base, plate: "Truck ABC 4417" }, { ...base, plate: "Truck ABC 4417" })).toBeUndefined();
   });
 });
 

@@ -1652,7 +1652,8 @@ export function proformaCheck(st: Pick<State, "docs"> & Partial<Pick<State, "pap
   const pf = docOf(st, s, "PROFORMA");
   if (!pf || !invs.length || (!pf.lines?.some((l) => l.unitPrice > 0) && !pf.total)) return undefined;
   const label = b("Invoice agrees with the proforma", "الفاتورة تطابق الفاتورة المبدئية");
-  const money = (n: number) => n.toLocaleString("en-GB", { maximumFractionDigits: 4 });
+  // (both prices written alike, each with its currency: "USD 1.25 on the invoice, USD 1.10 on the proforma")
+  const money = (n: number) => n.toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 4 });
   const cur = (pf.currency ?? "").trim().toUpperCase();
   const said: Bi[] = [];
   for (const inv of invs) {
@@ -1671,8 +1672,8 @@ export function proformaCheck(st: Pick<State, "docs"> & Partial<Pick<State, "pap
       used.add(p); matched++;
       if (Math.abs(p.unitPrice - l.unitPrice) > 0.00005) {
         const n = il.length > 1 ? `line ${i + 1}: ` : "", na = il.length > 1 ? `البند ${i + 1}: ` : "";
-        said.push(b(`${n}unit price ${ic} ${money(l.unitPrice)} on the invoice, ${money(p.unitPrice)} on the proforma`,
-          `${na}سعر الوحدة ${ic} ${money(l.unitPrice)} في الفاتورة، و${money(p.unitPrice)} في الفاتورة المبدئية`));
+        said.push(b(`${n}unit price ${ic} ${money(l.unitPrice)} on the invoice, ${ic} ${money(p.unitPrice)} on the proforma`,
+          `${na}سعر الوحدة ${ic} ${money(l.unitPrice)} في الفاتورة، و${ic} ${money(p.unitPrice)} في الفاتورة المبدئية`));
       }
     });
     // (nothing to match line by line: the totals, the one figure both give)
