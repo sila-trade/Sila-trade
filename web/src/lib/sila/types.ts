@@ -584,6 +584,10 @@ export type ChecklistItem = {
    * "bank" or "asked"): it goes to that bank once uploaded */
   askedBy?: string;
   askedAt?: string;
+  /** when its sender was first asked for it, where that came once the file was under way (another supplier's invoice
+   * and what its goods call for, a certificate moved to another supplier): nothing of it is due before that day
+   * (engine.ts owedFrom) */
+  owedSince?: string;
   reason?: Bi; // why it needs correction, or the customs question
   question?: string; // customs question id that created it
   /** asked for by customs or an agency, with the importer to decide: who issues it (the supplier abroad), until the

@@ -5,7 +5,7 @@ import { type Bi, lowerFirst, arDaysOf, arDocs, arDocsOf, arFem, arLateDocs, arF
 import { originGroup } from "./catalog";
 import { againName, AGENT_NAME, agentRole, BILL_KINDS, CARRIAGE_TYPES, WAYBILLS, COUNTRY, DOC, DOC_GROUPS, billOn, docAs, docOn, FROM_ABROAD, hasAgent, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, readField, RULES, sellerCarries, TRANSPORT_ITEMS, paymentOf } from "./catalog";
 import { INCOTERM_RULES } from "./incoterms";
-import { codesAt, isActionable, isAsk, isDone, isReleased, joinBi, packingKept, packingListOwed, repack, reorigin, ruleApplies, wanted, ruleDueAt, hasArrived, invoiceCurrency, originalsHow, inParts, partDocs, shippedInvoice, barredOrigin, addDays, canonRule, paperOf, addEvent, ruleNote, orderOf, kybNeed, containerList, creditDoc, isClosed, isDeclared, blComplete, blDraft, buildChecklist, exemptible, goodToAdd, itemFor, DAY, docOf, dueAt, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, fileParties, namedParties, readDocument, goodsCallFor, recheck, repay, rerule, reterms, retariff, recarry, nameItems, handable, suppliersOf, land, shipped, rulesAt, stage, standInLines, uid, creditBank, orderBill, postNotice } from "./engine";
+import { codesAt, isActionable, isAsk, isDone, isReleased, joinBi, packingKept, packingListOwed, repack, reorigin, ruleApplies, wanted, ruleDueAt, hasArrived, invoiceCurrency, originalsHow, inParts, partDocs, shippedInvoice, barredOrigin, addDays, canonRule, paperOf, addEvent, ruleNote, orderOf, kybNeed, containerList, creditDoc, isClosed, isDeclared, blComplete, blDraft, buildChecklist, exemptible, goodToAdd, itemFor, DAY, docOf, dueAt, owedFrom, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, fileParties, namedParties, readDocument, goodsCallFor, recheck, repay, rerule, reterms, retariff, recarry, nameItems, handable, suppliersOf, land, shipped, rulesAt, stage, standInLines, uid, creditBank, orderBill, postNotice } from "./engine";
 import { barredBy, goodsName, type KwLine, linesUnder, tariffLines, tariffReady } from "./tariff";
 import { filesUnder } from "./regulation/impact";
 import { type CircularReading, proposes, readCircular } from "./regulation/circular";
@@ -360,6 +360,7 @@ export function addInvoice(st: State, a: Actor, shipId: string, from?: string | 
   // (with its own certificate of origin, where the file asks one: a chamber certifies each invoice)
   // (its packing list only where owed whatever its invoice gives: else the invoice decides it once in, repack)
   const added = [next(inv!), ...(packingKept(st, s) ? [next(pl!)] : []), ...(coo ? [next(coo)] : [])];
+  const before = new Map(s.checklist.map((i) => [i.key, i.owner]));
   s.checklist.push(...added);
   if (sup) {
     if (sup !== s.exporter && !s.suppliers?.includes(sup)) s.suppliers = [...(s.suppliers ?? []), sup];
@@ -374,6 +375,8 @@ export function addInvoice(st: State, a: Actor, shipId: string, from?: string | 
     // the certificates its goods call for are its own to send (goodsSender), with its invoice
     const certs = goodsSender(st, s, s.checklist);
     const mine = [...added, ...s.checklist.filter((i) => i.owner === sup && !added.includes(i) && isOpen(i) && !i.doc)];
+    // (asked of it now: nothing of it was due before, though the first supplier's may be late)
+    for (const i of mine) if (before.get(i.key) !== sup) owedFrom(i, now());
     // the other supplier is asked at once: its own deal with the importer is outside the file's terms
     requestOf(st, s, sup, s.importer, mine.map((i) => i.key));
     // (another further supplier whose goods call for one too, where the file has three or more: told it is also needed)
@@ -419,6 +422,7 @@ export function chooseSender(st: State, a: Actor, shipId: string, key: string, t
   need(sups.includes(to) && to !== it!.owner, "not_a_supplier", "Choose another supplier on this file", "اختاروا مورداً آخر في هذا الملف");
   const was = it!.owner;
   it!.owner = to;
+  owedFrom(it!, now());
   for (const r of st.requests) if (r.shipment === s.id && r.to === was) r.keys = r.keys.filter((k) => k !== key);
   if (!heldBack(st, s, it!)) requestOf(st, s, to, s.importer, [key]);
   notify(st, wsOf(st, to), to, b(`${orgName(st, s.importer).en} needs 1 document`, `${orgName(st, s.importer).ar} تطلب مستنداً واحداً`), b(`${s.id} · ${s.goods.en}`, `${s.id} · ${s.goods.ar}`), fileHref(wsOf(st, to), s.id), { mail: "documents_asked" });
@@ -6979,6 +6983,8 @@ export function askOptional(st: State, a: Actor, shipId: string, ruleId: string)
   need(r, "not_optional", "That document isn't one to add to this file", "ليس هذا المستند مما يُضاف إلى هذا الملف");
   s.asked = [...(s.asked ?? []), r.id];
   const it = itemFor(r, s, tariffLines(s.lines));
+  // (asked now: not due before, though the file's other documents may be late)
+  owedFrom(it, now());
   s.checklist.push(it);
   // (its own document, the importer's insurance certificate: it adds it)
   addEvent(s, now(), it.owner === a.org ? b(`${orgName(st, a.org).en} added the ${lowerFirst(it.label.en)} to its documents`, `أضافت ${orgName(st, a.org).ar} ${it.label.ar} إلى مستنداتها`)

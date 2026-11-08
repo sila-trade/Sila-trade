@@ -387,8 +387,9 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, onBroker, re
             <Explain title={it.label} body={[...(docHelp(it.type, s)?.body ?? []), ...(rule ? [ruleNote(rule, s)] : []), ...(it.addedBy === "credit" ? [{ en: "The letter of credit calls for it: the supplier presents it to the bank to be paid.", ar: "يطلبه الاعتماد المستندي: يقدّمه المورد إلى البنك ليُدفع له." }] : [])]} className="-ms-1" />
           </div>
           <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-muted">
-            {owner && (choosing
-              // several suppliers on the file: which of them sends it, the importer's to say
+            {(owner || choosing) && (choosing
+              // several suppliers on the file: which of them sends it, the importer's to say (also under a supplier's
+              // heading, which names the sender but can't change it)
               ? <select aria-label={tx("Who sends it", "من يرسله")} value={it.owner} onChange={(e) => chooseSender(me.actor, s.id, it.key, e.target.value)} className="rounded-md border border-line bg-surface px-1.5 py-0.5 text-[12px]">
                   {suppliersOf(s).map((o) => <option key={o} value={o}>{L(me.st.orgs[o]?.short ?? { en: o, ar: o })}</option>)}
                 </select>

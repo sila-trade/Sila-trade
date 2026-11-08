@@ -41,7 +41,18 @@ export function dueAt(m: Milestone, s: Pick<Shipment, "etd" | "eta" | "mode" | "
  * issues it on accepting the order, which no rule times (the owner's decision A1, 16 October). A credit's opening day
  * and a payment's validity, which the proforma states, are set from it (actions.ts paymentDates).
  */
-export const ruleDueAt = (it: Pick<ChecklistItem, "type" | "due">, s: Parameters<typeof dueAt>[1]) => (it.type === "PROFORMA" ? undefined : dueAt(it.due, s));
+export const ruleDueAt = (it: Pick<ChecklistItem, "type" | "due"> & Partial<Pick<ChecklistItem, "owedSince">>, s: Parameters<typeof dueAt>[1]) =>
+  (it.type === "PROFORMA" ? undefined : notBefore(dueAt(it.due, s), it.owedSince));
+const notBefore = (t: string | undefined, since: string | undefined) => (t && since && kwDay(t) < kwDay(since) ? since : t);
+/**
+ * An item asked of its sender once the file is under way (another supplier's invoice and what its goods call for, a
+ * certificate moved to another supplier): as on a file opened after shipping, nothing is due from before that sender
+ * was asked. Kept on the item, so that a date the file's dates set again (ruleDueAt) keeps to it.
+ */
+export function owedFrom(it: ChecklistItem, at: string) {
+  it.owedSince = at;
+  it.dueAt = notBefore(it.dueAt, at);
+}
 function dueBy(m: Milestone, s: Pick<Shipment, "etd" | "eta" | "mode" | "freeUntil">): string | undefined {
   if (m === "before_shipping") return s.etd;
   // counting from the arrival, which isn't known yet
@@ -669,7 +680,7 @@ export function rerule(st: Pick<State, "docs" | "rules" | "posts">, s: Shipment,
     const next = now.get(it.rule) ?? [...now.values()].find((r) => r.type === it.type);
     if (!next) { s.checklist = s.checklist.filter((i) => i !== it); out.dropped.push(it); continue; }
     const fresh = itemFor(next, s, kw), had = { ...it };
-    Object.assign(it, { rule: fresh.rule, layer: fresh.layer, label: fresh.label, owner: fresh.owner, due: fresh.due, ...(fresh.due !== it.due ? { dueAt: fresh.dueAt } : {}), agencies: fresh.agencies });
+    Object.assign(it, { rule: fresh.rule, layer: fresh.layer, label: fresh.label, owner: fresh.owner, due: fresh.due, ...(fresh.due !== it.due ? { dueAt: notBefore(fresh.dueAt, it.owedSince) } : {}), agencies: fresh.agencies });
     if (!fresh.agencies) delete it.agencies;
     if (JSON.stringify(had) !== JSON.stringify(it)) out.changed.push({ it, was: had });
   }

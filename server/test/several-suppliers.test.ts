@@ -6,6 +6,7 @@ import type { Line, State } from "@core/types";
 import { seesDoc, viewFor } from "@core/view";
 import { planFor } from "@core/plan";
 import { senderChoosable } from "@core/policy";
+import { goodToAdd, isOverdue } from "@core/engine";
 import { originalsFor, originalsOwed, originalsSentBy } from "@core/originals";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
@@ -166,6 +167,37 @@ describe("several suppliers in one shipment", () => {
     expect(originalsSentBy(file(id), "ningbo")).toBeUndefined();
     // by road its certificates travel with the truck
     expect(originalsOwed(st, { ...file(id), mode: "land" }, b)?.how).toBe("truck");
+  });
+
+  it("another supplier asked once the goods have shipped: nothing it is asked for is due before the day it was asked (audit C2)", () => {
+    const id = open();
+    // (a week after the ship date, the first supplier's invoice not in: rightly late)
+    const later = "2026-10-17T09:00:00.000Z";
+    setEnv({ now: () => Date.parse(later) });
+    expect(isOverdue(item(id, "INV"), Date.parse(later))).toBe(true);
+    // ceiling fans, which call for a Gulf type-examination certificate from their supplier
+    COMMANDS.addInvoice(st, imp, id, { name: "Foshan Ever-Breeze Electrical Co., Ltd.", email: "sales@ever-breeze.example", country: "CN" }, ["841451100005"]);
+    const b = other(id);
+    const asked = file(id).checklist.filter((i) => i.owner === b);
+    expect(asked.map((i) => i.type)).toEqual(expect.arrayContaining(["INV", "GTEC"]));
+    for (const i of asked) expect([i.type, isOverdue(i, Date.parse(later))]).toEqual([i.type, false]);
+    // and stays so when the dates move
+    COMMANDS.updateDates(st, imp, id, undefined, "2026-11-02");
+    for (const i of file(id).checklist.filter((x) => x.owner === b)) expect([i.type, isOverdue(i, Date.parse(later))]).toEqual([i.type, false]);
+    expect(isOverdue(item(id, "INV"), Date.parse(later))).toBe(true);
+    // a certificate the first supplier was late with, moved to the other: due from the day it is asked of it
+    setEnv({ now: () => Date.parse(AT) });
+    const bis = open({ codes: ["190531000000"] });
+    setEnv({ now: () => Date.parse(later) });
+    second(bis);
+    const late = file(bis).checklist.find((i) => i.owner === "ningbo" && senderChoosable(file(bis), i))!;
+    expect(late && isOverdue(late, Date.parse(later))).toBe(true);
+    COMMANDS.chooseSender(st, imp, bis, late.key, other(bis));
+    expect(isOverdue(file(bis).checklist.find((i) => i.key === late.key)!, Date.parse(later))).toBe(false);
+    // and a document added to the list once the goods have shipped (the KUCAS report on lights): due from that day
+    const kucas = goodToAdd(st, file(id)).find((r) => r.type === "KTIR")!;
+    COMMANDS.askOptional(st, imp, id, kucas.id);
+    expect(isOverdue(item(id, "KTIR"), Date.parse(later))).toBe(false);
   });
 
   it("its invoice taken off before anything is sent: the other supplier leaves the file and its link stops working", () => {
