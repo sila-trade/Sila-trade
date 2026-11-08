@@ -4730,8 +4730,8 @@
    ]
   },
   {
-   "en": "The document rules changed · {file}",
-   "ar": "تغيّرت قواعد المستندات · {file}",
+   "en": "Documents needed changed · {file}",
+   "ar": "تغيّرت المستندات المطلوبة · {file}",
    "to": [
     "broker",
     "importer"

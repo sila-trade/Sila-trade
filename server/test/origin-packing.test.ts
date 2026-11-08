@@ -146,10 +146,10 @@ describe("the release that carries Customs Instruction 43/2024", () => {
     const told = st.notices.length;
     COMMANDS.publishRules(st, sila);
     expect([item(id, "COO"), item(id, "PL")]).toEqual([undefined, undefined]);
-    expect(file(id).events.some((e) => e.action.en === "No longer asked by the document rules: Certificate of origin")).toBe(true);
+    expect(file(id).events.some((e) => e.action.en === "No longer needed: Certificate of origin")).toBe(true);
     expect(file(id).events.some((e) => e.action.en.startsWith("No longer needed: Packing list"))).toBe(true);
-    const imported = st.notices.slice(0, st.notices.length - told).find((x) => x.org === "gulf" && x.title.en === `The document rules changed · ${id}`);
-    expect(imported?.body.en).toBe("Certificate of origin, Packing list");
+    const imported = st.notices.slice(0, st.notices.length - told).find((x) => x.org === "gulf" && x.title.en === `Documents needed changed · ${id}`);
+    expect(imported?.body.en).toBe("The certificate of origin is no longer needed. The packing list is no longer needed.");
     // a new tariff version later asks nothing again
     const later = st.notices.length;
     COMMANDS.retariffFiles(st, sila);

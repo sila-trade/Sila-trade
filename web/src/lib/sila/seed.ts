@@ -520,7 +520,7 @@ function buildShipment(st: State, d: Def, at: (days: number, hour?: number) => s
   s.asked = s.asked.filter((r) => s.checklist.some((i) => i.rule === r));
   if (!s.asked.length) delete s.asked;
   const imp = st.orgs[d.importer];
-  addEvent(s, s.createdAt, b("Shipment file opened; checklist built from Kuwait's document rules", "فُتح ملف الشحنة وبُنيت القائمة من قواعد المستندات"), imp.short);
+  addEvent(s, s.createdAt, b("Shipment file opened, with its list of documents", "فُتح ملف الشحنة مع قائمة مستنداته"), imp.short);
   // the importer's appointment of its broker, in force: one signature covers every shipment it gives that broker, and the
   // file holds a copy of it (actions.ts attachAppointment)
   const mandate = d.broker ? st.mandates.find((m) => m.importer === d.importer && m.broker === d.broker && m.state === "active") : undefined;

@@ -191,7 +191,7 @@ for the file's particulars.
 | Shipping guarantee for the delivery order · {file} | ضمان ملاحي لإذن التسليم · {file} | update |
 | Supplier: {name} · {file} | المورد: {name} · {file} | notice only |
 | The delivery order changed after the declaration was prepared · {file} | تغيّرت إذن التسليم بعد إعداد البيان · {file} | update |
-| The document rules changed · {file} | تغيّرت قواعد المستندات · {file} | notice only |
+| Documents needed changed · {file} | تغيّرت المستندات المطلوبة · {file} | notice only |
 
 ## To the clearance (4)
 
@@ -557,7 +557,7 @@ for the file's particulars.
 | Temperature records corrected · {file} | صُحّحت سجلات درجات الحرارة · {file} | update |
 | Temperature records sent back to {name} · {file} | إعادة سجلات الحرارة إلى {name} للتصحيح · {file} | notice only |
 | Temperature records submitted · {file} | قُدّم سجلات درجات الحرارة · {file} | received |
-| The document rules changed · {file} | تغيّرت قواعد المستندات · {file} | notice only |
+| Documents needed changed · {file} | تغيّرت المستندات المطلوبة · {file} | notice only |
 | The draft for USD {n}{ref} falls due on {date} · {file} | تستحق الكمبيالة بمبلغ USD {n}{ref} في {date} · {file} | reminder |
 | The draft for USD {ref} falls due on {date} · {file} | تستحق الكمبيالة بمبلغ USD {ref} في {date} · {file} | reminder |
 | Veterinary certificate submitted · {file} | قُدّم الشهادة البيطرية · {file} | notice only |

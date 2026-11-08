@@ -118,7 +118,7 @@ function applyGoods(st: State, s: Shipment, quiet?: string) {
  * The document rules changed: each running file takes the change where nothing happened yet on the step it changes
  * (rerule). Its history says what changed; whoever owes a document added is asked for it on its request (once it was
  * asked anything on the file, and unless the document waits for a later step), and the importer and its broker hear
- * what changed on the file.
+ * of a document now needed, no longer needed or now from another company, and of nothing else.
  */
 export function applyRules(st: State, s: Shipment, before: Rule[]) {
   const { added, dropped, changed } = rerule(st, s, before);
@@ -133,18 +133,40 @@ export function applyRules(st: State, s: Shipment, before: Rule[]) {
   const ask = (it: ChecklistItem) => {
     if (onImporterSide(s, it.owner) || heldBack(st, s, it) || !st.requests.some((r) => r.shipment === s.id && r.to === it.owner && !r.until)) return;
     askOwner(st, s, it.owner, [it.key], s.importer);
-    notify(st, wsOf(st, it.owner), it.owner, b(`Also needed: ${it.label.en} · ${s.id}`, `مطلوب أيضاً: ${it.label.ar} · ${s.id}`), b("Kuwait's document rules now ask for it on this shipment", "تطلبه قواعد المستندات الكويتية الآن لهذه الشحنة"), fileHref(wsOf(st, it.owner), s.id), { mail: "documents_asked" });
+    notify(st, wsOf(st, it.owner), it.owner, b(`Also needed: ${it.label.en} · ${s.id}`, `مطلوب أيضاً: ${it.label.ar} · ${s.id}`), b("This shipment now needs it too. Upload it in the file.", arFem(it.label.ar) ? "تحتاجها هذه الشحنة الآن أيضاً. ارفعوها في الملف." : "تحتاجه هذه الشحنة الآن أيضاً. ارفعوه في الملف."), fileHref(wsOf(st, it.owner), s.id), { mail: "documents_asked" });
   };
-  for (const it of asked) { addEvent(s, t, b(`Now asked by the document rules: ${it.label.en}, from ${orgName(st, it.owner).en}`, `تطلبه قواعد المستندات الآن: ${it.label.ar}، من ${orgName(st, it.owner).ar}`), sila); ask(it); }
-  for (const it of dropped) { addEvent(s, t, b(`No longer asked by the document rules: ${it.label.en}`, `لم تعد قواعد المستندات تطلب ${it.label.ar}`), sila); unask(it.key); }
+  // (said as what the file now needs, never as "the rules": the owner, 9 November, of a morning e-mail listing "The
+  // document rules changed" on four files where nothing had changed for its reader)
+  // (the Arabic agrees with the document's name: «مطلوبة الآن أيضاً: الشهادة…», «لم تعد مطلوبة: الشهادة…»)
+  const nowNeeded = (it: ChecklistItem, from: Bi) => b(`Now also needed: ${it.label.en}, from ${from.en}`, `${arFem(it.label.ar) ? "مطلوبة" : "مطلوب"} الآن أيضاً: ${it.label.ar}، من ${from.ar}`);
+  const noLonger = (it: ChecklistItem) => b(`No longer needed: ${it.label.en}`, `${arFem(it.label.ar) ? "لم تعد مطلوبة" : "لم يعد مطلوباً"}: ${it.label.ar}`);
+  const nowFrom = (it: ChecklistItem, from: Bi) => b(`${it.label.en} now comes from ${from.en}`, `${it.label.ar}: الآن من ${from.ar}`);
+  for (const it of asked) { addEvent(s, t, nowNeeded(it, orgName(st, it.owner)), sila); ask(it); }
+  for (const it of dropped) { addEvent(s, t, noLonger(it), sila); unask(it.key); }
+  const moved: ChecklistItem[] = [];
   for (const { it, was } of changed) {
-    addEvent(s, t, b(`The document rules changed: ${it.label.en}${was.owner !== it.owner ? `, now from ${orgName(st, it.owner).en}` : ""}`, `تغيّرت قواعد المستندات: ${it.label.ar}${was.owner !== it.owner ? `، الآن من ${orgName(st, it.owner).ar}` : ""}`), sila);
-    if (was.owner !== it.owner) { unask(it.key, was.owner); ask(it); }
+    // (a change that leaves who sends it as it was asks nothing of anyone: the file's history keeps it)
+    addEvent(s, t, was.owner !== it.owner ? nowFrom(it, orgName(st, it.owner))
+      : b(`What is asked for the ${lowerFirst(it.label.en)} was updated`, `حُدّث المطلوب في ${it.label.ar}`), sila);
+    if (was.owner !== it.owner) { unask(it.key, was.owner); ask(it); moved.push(it); }
   }
-  const all = [...asked, ...dropped, ...changed.map((c) => c.it), ...packed.added, ...packed.dropped];
-  const what = b(all.map((i) => i.label.en).join(", "), all.map((i) => i.label.ar).join("، "));
-  for (const p of new Set([s.importer, s.broker].filter((x): x is string => !!x && !!st.orgs[x])))
-    notify(st, wsOf(st, p), p, b(`The document rules changed · ${s.id}`, `تغيّرت قواعد المستندات · ${s.id}`), what, fileHref(wsOf(st, p), s.id));
+  // the importer and its broker hear only what changes what someone sends: a document now needed, one no longer needed,
+  // or one now from another company; nothing where the change asks nothing of anyone
+  const more = [...asked, ...packed.added], fewer = [...dropped, ...packed.dropped];
+  if (more.length || fewer.length || moved.length) {
+    for (const p of new Set([s.importer, s.broker].filter((x): x is string => !!x && !!st.orgs[x]))) {
+      const from = (it: ChecklistItem) => (it.owner === p ? b("you", "أنتم") : orgName(st, it.owner));
+      // (whole sentences: the morning e-mail reads "<title>: <these>")
+      const the = (it: ChecklistItem) => `The ${lowerFirst(it.label.en)}`;
+      const lines = [
+        ...more.map((it) => b(`${the(it)} is now also needed, from ${from(it).en}`, `${it.label.ar} ${arFem(it.label.ar) ? "مطلوبة" : "مطلوب"} الآن أيضاً من ${from(it).ar}`)),
+        ...fewer.map((it) => b(`${the(it)} is no longer needed`, `${it.label.ar} ${arFem(it.label.ar) ? "لم تعد مطلوبة" : "لم يعد مطلوباً"}`)),
+        ...moved.map((it) => b(`${the(it)} now comes from ${from(it).en}`, `${it.label.ar} الآن من ${from(it).ar}`)),
+      ];
+      notify(st, wsOf(st, p), p, b(`Documents needed changed · ${s.id}`, `تغيّرت المستندات المطلوبة · ${s.id}`),
+        b(`${lines.map((l) => l.en).join(". ")}.`, `${lines.map((l) => l.ar).join(". ")}.`), fileHref(wsOf(st, p), s.id));
+    }
+  }
   // (what the payment sets the day for keeps its day: under a credit, by the last day to present)
   paymentDates(st, s);
   recheck(st, s);
@@ -957,7 +979,7 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
   applyInvoice(st, s, [...s.checklist]);
   paymentDates(st, s);
   if (s.asked) { s.asked = s.asked.filter((r) => s.checklist.some((i) => i.rule === r)); if (!s.asked.length) delete s.asked; }
-  addEvent(s, now(), b("Shipment file opened; checklist built from Kuwait's document rules", "فُتح ملف الشحنة وبُنيت القائمة من قواعد المستندات"), nameOf(st, a));
+  addEvent(s, now(), b("Shipment file opened, with its list of documents", "فُتح ملف الشحنة مع قائمة مستنداته"), nameOf(st, a));
   // the file's appointment item holds the importer's appointment of its broker in force once the broker takes the file
   // (attachAppointment): one signature covers every shipment given to that broker
   if (d.share && s.broker) shareOpened(st, s, a);

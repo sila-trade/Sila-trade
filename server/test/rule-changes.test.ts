@@ -16,7 +16,7 @@ const imp = { org: "gulf", person: "p-fatima" }, editor = { org: OPERATOR, perso
 let st: State;
 const file = (id: string) => st.shipments.find((s) => s.id === id)!;
 const item = (id: string, t: string) => file(id).checklist.find((i) => i.type === t);
-const told = (org: string, id: string) => st.notices.filter((n) => n.org === org && n.title.en === `The document rules changed · ${id}`);
+const told = (org: string, id: string) => st.notices.filter((n) => n.org === org && n.title.en === `Documents needed changed · ${id}`);
 const said = (id: string, what: RegExp) => file(id).events.some((e) => what.test(e.action.en));
 const open = () => {
   const id = COMMANDS.createShipment(st, imp, {
@@ -39,8 +39,10 @@ describe("a change to the document rules on running files", () => {
     COMMANDS.addRule(st, editor, sds("baseline"));
     expect(item(id, "SDS")).toMatchObject({ owner: "ningbo", state: "to_submit", addedBy: "rules" });
     expect(item(done, "SDS")).toBeUndefined();
-    expect(said(id, /^Now asked by the document rules: Safety data sheet/)).toBe(true);
+    expect(said(id, /^Now also needed: Safety data sheet \(SDS\), from /)).toBe(true);
     expect(told("gulf", id)).toHaveLength(1);
+    // said in a whole sentence, who sends it named (the owner, 9 November: never "the document rules")
+    expect(told("gulf", id)[0].body.en).toBe(`The safety data sheet (SDS) is now also needed, from ${st.orgs.ningbo.short.en}.`);
     expect(told("mirqab", id)).toHaveLength(1);
     expect(told("gulf", done)).toHaveLength(0);
     // the supplier gives its proforma first: the new document waits on its list until the rest is asked
@@ -53,7 +55,8 @@ describe("a change to the document rules on running files", () => {
     Object.assign(ins, { doc: "D-INS", state: "checked" });
     COMMANDS.toggleRule(st, editor, "T-INSCERT");
     expect(item(id, "INSCERT")).toBeUndefined();
-    expect(said(id, /^No longer asked by the document rules: Insurance certificate/)).toBe(true);
+    expect(said(id, /^No longer needed: Insurance certificate/)).toBe(true);
+    expect(told("gulf", id)[0].body.en).toBe("The insurance certificate is no longer needed.");
     expect(item(sent, "INSCERT")).toMatchObject({ doc: "D-INS" });
     expect(told("gulf", sent)).toHaveLength(0);
     // and on again, it is asked again where it went
@@ -69,7 +72,11 @@ describe("a change to the document rules on running files", () => {
     expect(item(id, "DO")?.due).toBe("before_arrival");
     COMMANDS.publishRules(st, { org: OPERATOR, person: "" });
     expect(item(id, "DO")?.due).toBe("before_declaration");
-    expect(said(id, /^The document rules changed: Delivery order/)).toBe(true);
+    expect(said(id, /^What is asked for the delivery order was updated/)).toBe(true);
+    // a change that leaves who sends it as it was asks nothing of anyone: no notice, so no line in a morning e-mail (the
+    // owner, 9 November: four "The document rules changed" lines where nothing had changed for their reader)
+    expect(told("gulf", id)).toHaveLength(0);
+    expect(told("mirqab", id)).toHaveLength(0);
   });
 
   it("a rule Sila adds reaches the files at every post at once: a post's head sets only its notice", () => {
