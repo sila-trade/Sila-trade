@@ -38,7 +38,11 @@ export function originalsOwed(st: Pick<State, "docs"> & Partial<Pick<State, "ban
   const shipper = (by?: string) => (!by || by === s.importer || by === s.exporter || s.handedTo?.some((h) => h.from === s.exporter && h.to === by) ? by : s.exporter);
   const holder = paper ? (paper.holder === s.importer ? paper.carrier : paper.holder) : shipper(bill?.submittedBy);
   // (a bill the importer's own carrier issued to it, under EXW, is in its hands already: Incoterms 2020 EXW B6)
-  const bills = !!bill && (!bill.ebl || !!paper) && s.billKind !== "swb" && !!s.originals && s.originals.how !== "telex" && holder !== s.importer;
+  // (a bill found wrong before its originals go out, its consignee not the licence holder or sent back, is corrected first:
+  // its set goes once the carrier issues the corrected bill, never a set it must take back. Already out, the set goes
+  // back to its sender for the corrected bill: actions.ts returnItem, B5 by hand on Test, 8 Nov)
+  const correcting = bl?.state === "needs_correction" && !s.originalsSent;
+  const bills = !!bill && (!bill.ebl || !!paper) && s.billKind !== "swb" && !!s.originals && s.originals.how !== "telex" && holder !== s.importer && !correcting;
   // (the original certificates the file's own sender has: another supplier sends its own, above)
   // (the draft only through the banks, where it is presented: under an eUCP credit, sent beside the presentation)
   const certs = (s.bank && (s.payment === "lc" || s.payment === "cad") ? PAPER_ONLY : ORIGINAL_CERTS).filter((t) => s.checklist.some((i) => i.type === t && !!i.doc && !s.suppliers?.includes(i.owner)));

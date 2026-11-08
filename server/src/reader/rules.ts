@@ -485,6 +485,11 @@ function table(rows: Row[]): { cols: Col[]; body: Row[]; total?: Row } | undefin
     const last = body[body.length - 1];
     if (last && desc && last === rows[r - 1] && row.cells.every((c) => !/\d/.test(c.s)) && last.y - row.y <= 1.6 * Math.max(row.h, last.h)
       && row.cells.some((c) => colOf(cols, c)?.k === "desc" && last.cells.some((p) => Math.abs(p.x0 - c.x0) < 4 && colOf(cols, p)?.k === "desc"))) { body.push(row); continue; }
+    // the line's units wrapped under its figures ("1,100" over "boxes", under the quantity and the packages), its
+    // description running on beside them: the line goes on, though "boxes" names a heading too (B4 by hand on Test, 8 Nov:
+    // the table ended there, and every line after the first was lost)
+    if (last && last === rows[r - 1] && last.y - row.y <= 1.6 * Math.max(row.h, last.h) && row.cells.some((c) => column(c.s))
+      && row.cells.filter((c) => column(c.s)).every((c) => ["qty", "unit", "packages", "kind"].includes(colOf(cols, c)?.k ?? "") && /^[A-Za-z]{2,10}\.?$/.test(c.s.trim()))) { body.push(row); continue; }
     // prose under the table: one run of words from the description's side across the next heading
     if (row.cells.length === 1 && row.cells[0].x0 < edge - 6 && row.cells[0].x1 > edge + 6 && !TOTAL_ROW.test(row.cells[0].s)) break;
     // or one starting under a heading left of the description and running across it (a certificate's attestation under

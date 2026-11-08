@@ -243,11 +243,14 @@ function asksOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Ask[]
     // still waiting on its broker says this too: before shipment, the money is what the supplier waits on)
     const sent = s.advanceSent, transfer = s.checklist.find((i) => i.type === "SETTLE" && i.rule === "P-SETTLE" && !!i.doc), mt = transfer ? st.docs[transfer.doc!] : undefined;
     const paidWait = tx(`Waiting for ${name(s.exporter)} to confirm your payment arrived`, `بانتظار تأكيد ${name(s.exporter)} وصول دفعتكم`), seenPaid = (t: string) => /payment|paid|money|دفع|مدفوع|المبلغ/i.test(t);
+    // (a transfer that differs from the proforma, in another account or currency, said here as the seller reads it: the
+    // importer's money may have gone where a forged e-mail sent it, B4 by hand on Test, 8 Nov)
+    const off = s.checks.find((c) => c.key === "transfer" && c.state !== "pass"), differs = off ? `${L(off.detail).replace(/[.\s]+$/, "")}. ` : "";
     if (sent && !s.advanceReceived) add(sent.at, paidWait,
         tx(`You marked it paid on ${fmtDate(sent.on, "en")}. ${name(s.exporter)} confirms once the money reaches its account.`, `علّمتموه مدفوعاً في ${fmtDate(sent.on, "ar")}. ويؤكده المورد ${name(s.exporter)} عند وصول المبلغ إلى حسابه.`),
         on(sent.at, "marked paid", "عُلّم مدفوعاً"), s.exporter, seenPaid);
     else if (mt && s.payment === "advance" && !s.advanceReceived) add(mt.at, paidWait,
-        tx(`${name(s.exporter)} has your bank's transfer confirmation${mt.number ? ` ${mt.number}` : ""}. It confirms here once the money reaches its account.`, `تأكيد التحويل من بنككم${mt.number ? ` ${mt.number}` : ""} لدى المورد ${name(s.exporter)}. ويؤكّد هنا وصول المبلغ إلى حسابه.`),
+        `${differs}${tx(`${name(s.exporter)} has your bank's transfer confirmation${mt.number ? ` ${mt.number}` : ""}. It confirms here once the money reaches its account.`, `تأكيد التحويل من بنككم${mt.number ? ` ${mt.number}` : ""} لدى المورد ${name(s.exporter)}. ويؤكّد هنا وصول المبلغ إلى حسابه.`)}`,
         on(mt.at, "sent", "أُرسل"), s.exporter, seenPaid);
   }
   // a change to the order, made after the supplier accepted it, until the supplier answers it

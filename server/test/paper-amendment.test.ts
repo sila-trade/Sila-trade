@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
+import { originalsOwed } from "@core/originals";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
@@ -66,5 +67,23 @@ describe("a paper bill corrected once its originals were out", () => {
       .toThrow(expect.objectContaining({ code: "originals_at_bank" }));
     expect(bill(id).returnedBy).toBeUndefined();
     expect(file(id).originalsBack).toBeUndefined();
+  });
+});
+
+describe("a paper bill found wrong before its originals go out", () => {
+  it("asks for no originals until it is corrected: the seller doesn't courier a set the carrier must take back (B5 by hand on Test, 8 November)", () => {
+    const id = open();
+    // a bill naming another consignee than the importer holding the licence: sent back for correction as it comes in
+    COMMANDS.submitDocument(st, sender(id), id, bill(id).key, { name: "BL-1.pdf", size: 1000 }, "member",
+      { dates: { etd: "2026-10-05", eta: "2026-10-25" }, originals: { issued: 3 } }, { number: "BL-1", consigneeName: "Hawalli Office Supplies Co." } as never);
+    expect(bill(id).state).toBe("needs_correction");
+    expect(originalsOwed(st, file(id))).toBeUndefined();
+    expect(() => COMMANDS.sendOriginals(st, sender(id), id, "DHL", "D-1")).toThrow(expect.objectContaining({ code: "not_yours" }));
+    // corrected, its originals travel
+    issue(id, "BL-1");
+    expect(bill(id).state).toBe("checked");
+    expect(originalsOwed(st, file(id))).toMatchObject({ bills: true, to: "gulf" });
+    COMMANDS.sendOriginals(st, sender(id), id, "DHL", "D-2");
+    expect(file(id).originalsSent).toMatchObject({ courier: "DHL", ref: "D-2" });
   });
 });
