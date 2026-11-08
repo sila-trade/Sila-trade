@@ -210,7 +210,7 @@ describe("payment and title, every combination", () => {
     if (byBank) {
       const set = sets()[0];
       if (sets().length !== 1 || set.to !== "qibla" || JSON.stringify(set.docs.map((x) => st.docs[x].type).sort()) !== JSON.stringify(expected)) fail("presented", `sets ${JSON.stringify(sets().map((x) => [x.to, x.docs.map((y) => st.docs[y].type)]))}, expected one of ${expected}`);
-      if (!short && !file().events.some((e) => /are all in: presented to Qibla Bank/.test(e.action.en))) fail("presented", "not presented by Sila with the last document");
+      if (!short && !file().events.some((e) => /are all in: (presented|sent for collection) to Qibla Bank/.test(e.action.en))) fail("presented", "not presented by Sila with the last document");
       // the scans are in; the seller sends the originals, and the bank examines or presents them once it holds them; an
       // eBL goes on the register, never by courier: the set is received once the eBL reaches the bank (below)
       // (against acceptance the draft is the exception: a bill of exchange is signed, presented and protested on paper,

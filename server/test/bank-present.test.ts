@@ -70,8 +70,8 @@ describe("the documents under a credit", () => {
     // the importer moves the arrival: nothing goes to the bank, nobody is told of a presentation
     COMMANDS.updateDates(st, { org: "kap", person: "p-kap" }, FILE, undefined, new Date(Date.parse(AT) + 6 * 86_400_000).toISOString());
     expect(sets()).toHaveLength(0);
-    expect(file().events.some((e) => /presented to/.test(e.action.en))).toBe(false);
-    expect([...st.mails.slice(mails).map((m) => m.subject.en), ...st.notices.slice(notices).map((n) => n.title.en)].some((t) => /present/i.test(t))).toBe(false);
+    expect(file().events.some((e) => /presented to|sent for collection to/.test(e.action.en))).toBe(false);
+    expect([...st.mails.slice(mails).map((m) => m.subject.en), ...st.notices.slice(notices).map((n) => n.title.en)].some((t) => /present|sent for collection/i.test(t))).toBe(false);
     // presenting is the seller's step, on its card
     COMMANDS.presentAsTheyAre(st, seller, FILE);
     expect(sets()[0]).toMatchObject({ org: "siam", to: "qibla" });

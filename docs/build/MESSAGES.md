@@ -609,8 +609,8 @@ for the file's particulars.
 | {name}: release the documents to Al Rawdah Foods, Kuwait, free of payment · {file} | {name}: الإفراج عن المستندات إلى Al Rawdah Foods, Kuwait، دون سداد · {file} | bank_act |
 | {name}: return the documents · {file} | {name}: إعادة المستندات · {file} | bank_act |
 | Cancelled · {file} | أُلغي · {file} | update |
-| Documents presented for collection · {file} | مستندات مقدّمة للتحصيل · {file} | bank_act |
 | Documents presented under the letter of credit · {file} | مستندات مقدّمة بموجب الاعتماد المستندي · {file} | bank_act |
+| Documents sent for collection · {file} | مستندات مرسلة للتحصيل · {file} | bank_act |
 | eBL switched to paper · {file} | حُوّل سند الشحن الإلكتروني إلى سند ورقي · {file} | bank |
 | No instruction on the unpaid documents · {file} | لا تعليمات على المستندات غير المسددة · {file} | bank_act |
 | Original bill of lading handed in · {file} | سُلّم أصل بوليصة الشحن · {file} | update |
@@ -641,7 +641,7 @@ for the file's particulars.
 | The goods changed: revise the draft bill of lading · {file} | تغيّرت البضاعة: عدّلوا مسودة بوليصة الشحن · {file} | bill_of_lading |
 | The goods changed: revise the draft sea waybill · {file} | تغيّرت البضاعة: عدّلوا مسودة البوليصة البحرية غير القابلة للتداول · {file} | bill_of_lading |
 
-## To the supplier (129)
+## To the supplier (130)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -774,6 +774,7 @@ for the file's particulars.
 | Your acceptance of the order is now firm · {file} | أصبح قبولكم للطلب نهائياً · {file} | update |
 | Your company is verified on {name} · {file} | وُثّقت شركتكم في {name} · {file} | verification |
 | Your documents are presented to {name} · {file} | قُدّمت مستنداتكم إلى {name} · {file} | update |
+| Your documents are sent for collection to {name} · {file} | أُرسلت مستنداتكم للتحصيل إلى {name} · {file} | update |
 
 ## To the supplier's agent (1)
 
@@ -781,7 +782,7 @@ for the file's particulars.
 |---|---|---|
 | {name} asks you to send its documents · {file} | تطلب منكم {name} إرسال مستنداتها · {file} | documents_asked |
 
-## To the supplier's bank (14)
+## To the supplier's bank (15)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -796,6 +797,7 @@ for the file's particulars.
 | {name}: proceeds remitted to the seller · {file} | {name}: حُوّلت الحصيلة إلى البائع · {file} | update |
 | Cancelled · {file} | أُلغي · {file} | update |
 | Documents presented through you under the letter of credit · {file} | مستندات مقدّمة عبركم بموجب الاعتماد المستندي · {file} | update |
+| Documents sent for collection through you · {file} | مستندات مرسلة للتحصيل عبركم · {file} | update |
 | eBL switched to paper · {file} | حُوّل سند الشحن الإلكتروني إلى سند ورقي · {file} | bank |
 | Paper originals asked · {file} | طُلبت أصول ورقية · {file} | bank |
 | You hold the eBL · {file} | لديكم البوليصة الإلكترونية · {file} | bank, ebl |

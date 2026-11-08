@@ -82,12 +82,24 @@ export function setStandingWords(st: Pick<State, "orgs" | "docs">, s: Shipment, 
   const orig = set.received ? b("", "") : onReg ? b(". Received once the eBL reaches it", "، وتُعدّ مستلمة حين يصله سند الشحن الإلكتروني")
     : set.originalsSent ? b(`. Originals sent by ${set.originalsSent.courier ?? ""} on ${fmtDate(set.originalsSent.at, "en")}`, `، وأُرسلت الأصول عبر ${set.originalsSent.courier ?? ""} ${fmtDate(set.originalsSent.at, "ar")}`)
     : b(". Originals not sent yet", "، ولم تُرسل الأصول بعد");
-  if (!last) return set.to === org ? b(`Presented to you on ${fmtDate(set.presentedAt, "en")}${orig.en}`, `قُدّمت إليكم ${fmtDate(set.presentedAt, "ar")}${orig.ar}`)
-    : b(`Presented to ${bank.en} on ${fmtDate(set.presentedAt, "en")}${orig.en}`, `قُدّمت إلى ${bank.ar} ${fmtDate(set.presentedAt, "ar")}${orig.ar}`);
+  if (!last) { const w = set.to === org ? toBankYou(s) : toBank(s, bank); return b(`${w.en} on ${fmtDate(set.presentedAt, "en")}${orig.en}`, `${w.ar} ${fmtDate(set.presentedAt, "ar")}${orig.ar}`); }
   const reader = org === s.importer ? "importer" as const : org === s.exporter ? "seller" as const : undefined;
   const act = actTo(actName(s, last.kind, set.acts), reader);
   return both((l) => `${set.to === org ? "" : `${bank[l]}: `}${act[l]}${last.ref ? ` · ${last.ref}` : ""}`);
 }
+
+/**
+ * The seller's documents reaching the buyer's bank, in the trade's words: under a credit the seller presents them to it
+ * (UCP 600 Art. 2); under a collection it sends them to it for collection, and only the bank presents them, to the
+ * importer (URC 522 Art. 3, 5; the owner, 8 November: "if wording needs fixing then fix it").
+ */
+export const toBank = (s: Pick<Shipment, "payment">, to: Bi): Bi =>
+  s.payment === "lc" ? b(`Presented to ${to.en}`, `قُدّمت إلى ${to.ar}`) : b(`Sent for collection to ${to.en}`, `أُرسلت للتحصيل إلى ${to.ar}`);
+/** The label for the buyer's bank on the seller's set: the bank presented to, under a credit; the collecting bank. */
+export const toBankLabel = (s: Pick<Shipment, "payment">): Bi => s.payment === "lc" ? b("Presented to", "يُقدَّم إلى") : b("Collecting bank", "البنك المحصِّل");
+/** The same, to the bank itself. */
+export const toBankYou = (s: Pick<Shipment, "payment">): Bi =>
+  s.payment === "lc" ? b("Presented to you", "قُدّمت إليكم") : b("Sent to you for collection", "أُرسلت إليكم للتحصيل");
 
 /**
  * A set's way through the banks as one party reads it (bank-acts.tsx SetAtBank): presented to the buyer's bank, its
@@ -99,9 +111,11 @@ export function setAtBankWords(st: Readable, s: Shipment, set: BankSet, org: str
   const onReg = s.docs.some((id) => !!st.docs[id]?.ebl) && !certsToBank(st, s, set.docs).length;
   return {
     // (before it is presented: where it goes)
-    sub: set.to ? undefined : s.bank ? b(`Present it to ${bank.en}, ${owns(imp.en)} bank for this ${credit ? "credit" : "collection"}.`, `قدّموها إلى ${bank.ar}، بنك ${imp.ar} لهذا ${credit ? "الاعتماد" : "التحصيل"}.`)
+    sub: set.to ? undefined : s.bank ? credit ? b(`Present it to ${bank.en}, ${owns(imp.en)} bank for this credit.`, `قدّموها إلى ${bank.ar}، بنك ${imp.ar} لهذا الاعتماد.`)
+        : b(`Send it for collection to ${bank.en}, ${owns(imp.en)} bank for this collection.`, `أرسلوها للتحصيل إلى ${bank.ar}، بنك ${imp.ar} لهذا التحصيل.`)
+      : !credit ? b(`${s.importer && st.orgs[s.importer] ? imp.en : "The buyer"} hasn't named its bank yet. You send the set once it has.`, `لم يسمِّ المستورد ${imp.ar} بنكه بعد، وترسلون المجموعة بعد أن يسمّيه.`)
       : b(`${s.importer && st.orgs[s.importer] ? imp.en : "The buyer"} hasn't named its bank yet. You present the set once it has.`, `لم يسمِّ المستورد ${imp.ar} بنكه بعد، وتقدّمون المجموعة بعد أن يسمّيه.`),
-    presentedTo: b(`Presented to ${to.en}`, `قُدّمت إلى ${to.ar}`),
+    presentedTo: toBank(s, to),
     presentedBy: both((l) => `${short(st, set.org)[l]}${set.through ? (l === "en" ? `, through ${set.through}` : `، عبر ${set.through}`) : ""}`),
     originalsSent: set.originalsSent ? b(`Originals sent by ${set.originalsSent.courier ?? ""}`, `أُرسلت الأصول عبر ${set.originalsSent.courier ?? ""}`) : undefined,
     // (under eUCP the presentation in Sila is received at once: the paper, if sent beside it, is its own step)
@@ -428,8 +442,8 @@ export function presentSetWords(st: Pick<State, "orgs" | "docs">, s: Shipment, s
   const bank = short(st, s.bank), last = s.payment === "lc" ? presentBy(st, s) : undefined;
   const own = s.sellerBank ? st.orgs[s.sellerBank]?.name ?? b("", "") : undefined;
   return {
-    button: b(`Present to ${bank.en}`, `قدّموها إلى ${bank.ar}`),
-    title: b(`Present ${set.id} to ${bank.en}`, `قدّموا ${set.id} إلى ${bank.ar}`),
+    button: s.payment === "lc" ? b(`Present to ${bank.en}`, `قدّموها إلى ${bank.ar}`) : b(`Send for collection to ${bank.en}`, `أرسلوها للتحصيل إلى ${bank.ar}`),
+    title: s.payment === "lc" ? b(`Present ${set.id} to ${bank.en}`, `قدّموا ${set.id} إلى ${bank.ar}`) : b(`Send ${set.id} for collection to ${bank.en}`, `أرسلوا ${set.id} للتحصيل إلى ${bank.ar}`),
     body: s.payment === "lc" ? b(`${bank.en} examines the documents against the credit and records its decision here, with its reference.`, `يفحص ${bank.ar} المستندات مقابل الاعتماد ويسجّل قراره هنا بمرجعه.`)
       : s.collection === "da" ? b(`${bank.en} presents the documents to the buyer and releases them against its acceptance of the bill of exchange, recording each step here with its reference.`, `يقدّم ${bank.ar} المستندات إلى المشتري ويفرج عنها مقابل قبوله الكمبيالة، ويسجّل كل خطوة هنا بمرجعها.`)
       : b(`${bank.en} presents the documents to the buyer and releases them against payment, recording each step here with its reference.`, `يقدّم ${bank.ar} المستندات إلى المشتري ويفرج عنها مقابل السداد، ويسجّل كل خطوة هنا بمرجعها.`),
@@ -437,7 +451,7 @@ export function presentSetWords(st: Pick<State, "orgs" | "docs">, s: Shipment, s
     by: last ? b(`Present by ${fmtDate(last, "en")}.`, `قدّموها حتى ${fmtDate(last, "ar")}.`) : undefined,
     // (the bank it gave when it made the set isn't asked again)
     through: own ? b(`Through ${own.en}.`, `عبر ${own.ar}.`) : set.bank ? b(`Through ${set.bank}.`, `عبر ${set.bank}.`) : undefined,
-    signTitle: b(`Present document set ${set.id} to ${bank.en}`, `تقديم مجموعة المستندات ${set.id} إلى ${bank.ar}`),
+    signTitle: s.payment === "lc" ? b(`Present document set ${set.id} to ${bank.en}`, `تقديم مجموعة المستندات ${set.id} إلى ${bank.ar}`) : b(`Send document set ${set.id} for collection to ${bank.en}`, `إرسال مجموعة المستندات ${set.id} للتحصيل إلى ${bank.ar}`),
     docs: docsCount(set.docs.length),
   };
 }
@@ -553,7 +567,7 @@ export function presentToBankWords(st: Pick<State, "orgs" | "docs" | "bankSets">
     const standing = setStandingWords(st, s, set, org);
     return {
       presented: true as const,
-      title: b(`Presented to ${bank.en}`, `قُدّمت إلى ${bank.ar}`),
+      title: toBank(s, bank),
       // (once the bank acted, the step above says what it did: here, when they went to it)
       sub: set.acts?.length && set.presentedAt && !set.replacedBy ? b(`On ${fmtDate(set.presentedAt, "en")}`, `في ${fmtDate(set.presentedAt, "ar")}`)
         : standing,
@@ -569,15 +583,18 @@ export function presentToBankWords(st: Pick<State, "orgs" | "docs" | "bankSets">
       : !lc && collectingOf(s)?.answer !== "accepted" ? b(`They go to ${bank.en} once it agrees to handle the collection.`, `تُرسل إلى ${bank.ar} بعد أن يقبل التحصيل.`)
       // (a collection's documents go with the seller's instruction, URC 522 Art. 4)
       : !lc && !s.collectionTerms ? b(`They go to ${bank.en} with your collection instruction, below.`, `تُرسل إلى ${bank.ar} مع تعليمات التحصيل أدناه.`)
-      : b(`Each goes to ${bank.en} as it comes in. With the last one they are presented${lc ? ` under ${ref ?? "the credit"}` : " for collection"}, and ${lc ? "it checks them" : "it presents them to the buyer"}.${last ? ` Last day: ${fmtDate(last, "en")}.` : ""}`,
-        `يصل كل مستند إلى ${bank.ar} عند وروده، ومع آخرها تُقدَّم ${lc ? `بموجب ${ref ?? "الاعتماد"}` : "للتحصيل"}، ${lc ? "فيفحصها" : "فيقدّمها إلى المشتري"}.${last ? ` آخر يوم: ${fmtDate(last, "ar")}.` : ""}`),
+      : b(`Each goes to ${bank.en} as it comes in. With the last one they are ${lc ? `presented under ${ref ?? "the credit"}` : "sent for collection"}, and ${lc ? "it checks them" : "it presents them to the buyer"}.${last ? ` Last day: ${fmtDate(last, "en")}.` : ""}`,
+        `يصل كل مستند إلى ${bank.ar} عند وروده، ومع آخرها ${lc ? `تُقدَّم بموجب ${ref ?? "الاعتماد"}` : "تُرسل للتحصيل"}، ${lc ? "فيفحصها" : "فيقدّمها إلى المشتري"}.${last ? ` آخر يوم: ${fmtDate(last, "ar")}.` : ""}`),
     // held by the pre-check: correct, have the credit amended, or present them as they are (the bank decides)
     heldWhat: !held.length ? undefined : held.every((r) => r.credit) ? b(`Once the credit is amended they go to ${bank.en}. Or present them as they are: ${bank.en} decides whether to take them up.`, `بعد تعديل الاعتماد تُرسل إلى ${bank.ar}. أو قدّموها كما هي، ويقرّر ${bank.ar} قبولها.`)
       : held.some((r) => r.credit) ? b(`Correct the document, and ask ${buyer.en} to have the credit amended for the rest. Then they go to ${bank.en}. Or present them as they are: ${bank.en} decides whether to take them up.`, `صحّحوا المستند، واطلبوا من ${buyer.ar} تعديل الاعتماد في الباقي، ثم تُرسل إلى ${bank.ar}. أو قدّموها كما هي، ويقرّر ${bank.ar} قبولها.`)
       : b(`Correct the document and they go to ${bank.en} as corrected. Or present them as they are: ${bank.en} decides whether to take them up.`, `صحّحوا المستند فتُرسل إلى ${bank.ar} مصحّحة. أو قدّموها كما هي، ويقرّر ${bank.ar} قبولها.`),
-    button: held.length ? (eblGoes ? b("Present them as they are, with the eBL", "قدّموها كما هي مع سند الشحن الإلكتروني") : b("Present them as they are", "قدّموها كما هي"))
+    button: !lc ? held.length ? (eblGoes ? b("Send them as they are, with the eBL", "أرسلوها كما هي مع سند الشحن الإلكتروني") : b("Send them as they are", "أرسلوها كما هي"))
+        : eblGoes ? b(`Send them for collection to ${bank.en} with the eBL`, `أرسلوها للتحصيل إلى ${bank.ar} مع سند الشحن الإلكتروني`) : b(`Send them for collection to ${bank.en}`, `أرسلوها للتحصيل إلى ${bank.ar}`)
+      : held.length ? (eblGoes ? b("Present them as they are, with the eBL", "قدّموها كما هي مع سند الشحن الإلكتروني") : b("Present them as they are", "قدّموها كما هي"))
       : eblGoes ? b(`Present them to ${bank.en} with the eBL`, `قدّموها إلى ${bank.ar} مع سند الشحن الإلكتروني`) : b(`Present them to ${bank.en}`, `قدّموها إلى ${bank.ar}`),
-    signTitle: held.length ? b(`Present the documents to ${bank.en} as they are`, `تقديم المستندات إلى ${bank.ar} كما هي`) : b(`Present the documents to ${bank.en}`, `تقديم المستندات إلى ${bank.ar}`),
+    signTitle: !lc ? held.length ? b(`Send the documents for collection to ${bank.en} as they are`, `إرسال المستندات للتحصيل إلى ${bank.ar} كما هي`) : b(`Send the documents for collection to ${bank.en}`, `إرسال المستندات للتحصيل إلى ${bank.ar}`)
+      : held.length ? b(`Present the documents to ${bank.en} as they are`, `تقديم المستندات إلى ${bank.ar} كما هي`) : b(`Present the documents to ${bank.en}`, `تقديم المستندات إلى ${bank.ar}`),
   };
 }
 
@@ -586,7 +603,8 @@ export function comingToBankWords(st: Pick<State, "docs">, s: Shipment) {
   const calls = callsOnFile(st, s), inNow = calls.filter((c) => c.in).length, lc = s.payment === "lc";
   return {
     title: lc ? b("Documents under the credit", "المستندات بموجب الاعتماد") : b("Documents for collection", "مستندات التحصيل"),
-    sub: b(`${inNow} of ${calls.length} in. Each reaches you as it comes in. With the last, they are presented to you${lc ? ", and your examination runs from then" : ""}.`, `وصل ${inNow} من ${calls.length}. يصلكم كل مستند عند وروده، ومع آخرها تُقدَّم إليكم${lc ? "، ويبدأ فحصكم من حينها" : ""}.`),
+    sub: lc ? b(`${inNow} of ${calls.length} in. Each reaches you as it comes in. With the last, they are presented to you, and your examination runs from then.`, `وصل ${inNow} من ${calls.length}. يصلكم كل مستند عند وروده، ومع آخرها تُقدَّم إليكم، ويبدأ فحصكم من حينها.`)
+      : b(`${inNow} of ${calls.length} in. Each reaches you as it comes in. With the last, they are sent to you for collection.`, `وصل ${inNow} من ${calls.length}. يصلكم كل مستند عند وروده، ومع آخرها تُرسل إليكم للتحصيل.`),
   };
 }
 

@@ -5,7 +5,7 @@ import { Fragment, useState } from "react";
 import { Check, Circle, FileStack, FileText, FileUp, Landmark, PackageCheck, Printer, Send } from "lucide-react";
 import { fmtDate, kwDay } from "@/lib/format";
 import { clock } from "@/lib/sila/env";
-import { actMatures, adviceWords,  answerCollectionWords,   collectionTermsLine, collectionTermsWords, decisionWords,  draweeSaidWords, goodsAtBankWords, instructBankWords, instructionLine, presentationAnswerWords, presentSetWords, recordActWords, sendAdviceWords, sendOriginalsWords,  setStandingWords, unpaidDo, waiverAnswerWords } from "@/lib/sila/bank-words";
+import { actMatures, adviceWords,  answerCollectionWords,   collectionTermsLine, collectionTermsWords, decisionWords,  draweeSaidWords, goodsAtBankWords, instructBankWords, instructionLine, presentationAnswerWords, presentSetWords, recordActWords, sendAdviceWords, sendOriginalsWords,  setStandingWords, toBankLabel, unpaidDo, waiverAnswerWords } from "@/lib/sila/bank-words";
 import { actName, protestOnReturn, callsOnFile,  DISPOSAL, dueFrom, importerAsk, maturityDiffers, nextActs, presetAct, SHORT, shortDue, shortList, shortOwed, tenorText, unpaidAdvice, unpaidInstruction, eucp } from "@/lib/sila/bank";
 import { docAs, docOn } from "@/lib/sila/catalog";
 import { collectingOf } from "@/lib/sila/engine";
@@ -544,7 +544,7 @@ function PresentButton({ s, me, set }: { s: Shipment; me: Me; set: BankSet }) {
         fields={[
           { label: tx("Set", "المجموعة"), value: set.id, mono: true },
           { label: tx("Documents", "المستندات"), value: say(w.docs) },
-          { label: tx("Presented to", "يُقدَّم إلى"), value: bank },
+          { label: say(toBankLabel(s)), value: bank },
           ...(s.sellerBank ? [{ label: tx("Through", "عبر"), value: L(me.st.orgs[s.sellerBank]?.name ?? { en: "", ar: "" }) }] : through.trim() ? [{ label: tx("Through", "عبر"), value: through.trim() }] : []),
           { label: tx("Under", "بموجب"), value: s.payment === "lc" ? tx("Letter of credit", "اعتماد مستندي") : tx("Documentary collection", "تحصيل مستندي") },
         ]}

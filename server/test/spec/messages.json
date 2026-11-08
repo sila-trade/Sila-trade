@@ -3287,16 +3287,6 @@
    ]
   },
   {
-   "en": "Documents presented for collection · {file}",
-   "ar": "مستندات مقدّمة للتحصيل · {file}",
-   "to": [
-    "importer's bank"
-   ],
-   "mail": [
-    "bank_act"
-   ]
-  },
-  {
    "en": "Documents presented through you under the letter of credit · {file}",
    "ar": "مستندات مقدّمة عبركم بموجب الاعتماد المستندي · {file}",
    "to": [
@@ -3314,6 +3304,26 @@
    ],
    "mail": [
     "bank_act"
+   ]
+  },
+  {
+   "en": "Documents sent for collection · {file}",
+   "ar": "مستندات مرسلة للتحصيل · {file}",
+   "to": [
+    "importer's bank"
+   ],
+   "mail": [
+    "bank_act"
+   ]
+  },
+  {
+   "en": "Documents sent for collection through you · {file}",
+   "ar": "مستندات مرسلة للتحصيل عبركم · {file}",
+   "to": [
+    "supplier's bank"
+   ],
+   "mail": [
+    "update"
    ]
   },
   {
@@ -4842,6 +4852,16 @@
   {
    "en": "Your documents are presented to {name} · {file}",
    "ar": "قُدّمت مستنداتكم إلى {name} · {file}",
+   "to": [
+    "supplier"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "Your documents are sent for collection to {name} · {file}",
+   "ar": "أُرسلت مستنداتكم للتحصيل إلى {name} · {file}",
    "to": [
     "supplier"
    ],

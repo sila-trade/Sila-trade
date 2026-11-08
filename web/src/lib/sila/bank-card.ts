@@ -148,7 +148,7 @@ export function presentedCard(st: State, s: Shipment, org: string) {
   if (!sets.length) return undefined;
   const through = sets.every((x) => x.via === org);
   return {
-    title: through ? b("Presented through you", "مقدّمة عبركم") : s.payment === "lc" ? b("Presented under the credit", "مقدّمة بموجب الاعتماد") : b("For collection", "للتحصيل"),
+    title: through ? s.payment === "lc" ? b("Presented through you", "مقدّمة عبركم") : b("Sent for collection through you", "مرسلة للتحصيل عبركم") : s.payment === "lc" ? b("Presented under the credit", "مقدّمة بموجب الاعتماد") : b("For collection", "للتحصيل"),
     sets: sets.map((x) => {
       const todo = x.to === org && bankOpen(s, x, st.bankSets), next = todo ? nextActs(s, x, st.bankSets) : [];
       const deciding = next.includes("complying") || next.includes("discrepant"), waiting = !next.length && awaitingOriginals(x);

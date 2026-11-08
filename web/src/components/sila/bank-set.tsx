@@ -20,7 +20,7 @@ import { verifyHost } from "../verify-host";
 import { btn, Card, CardHeader, cx, Empty, field, label } from "../ui";
 import { HasOwnBack } from "../shell";
 import { OrgLine, useSay, useTx } from "./bits";
-import { calledForBy, docOfSet,  notToPick, pageNo, pickedOf, replacedSince, sentByOrg,  setPageWords } from "@/lib/sila/bank-words";
+import { calledForBy, docOfSet,  notToPick, pageNo, pickedOf, replacedSince, sentByOrg,  setPageWords, toBankLabel } from "@/lib/sila/bank-words";
 import { Paper } from "./paper";
 import { Original } from "../live/original";
 import { SetAtBank } from "./bank-acts";
@@ -148,10 +148,10 @@ export function BankSetMaker({ s, me, token, back }: { s: Shipment; me: Me; toke
                 {k.availableWith && <div className="flex justify-between gap-3"><dt className="text-muted">{tx("Available with", "متاح لدى")}</dt><dd className="text-end">{k.availableWith}</dd></div>}
               </dl>
             )}
-            {s.bank && me.org.id === s.exporter && <div className="flex justify-between gap-3 text-[12.5px]"><span className="text-muted">{tx("Presented to", "يُقدَّم إلى")}</span><span className="text-end">{L(st.orgs[s.bank]?.short ?? { en: "", ar: "" })}</span></div>}
+            {s.bank && me.org.id === s.exporter && <div className="flex justify-between gap-3 text-[12.5px]"><span className="text-muted">{say(toBankLabel(s))}</span><span className="text-end">{L(st.orgs[s.bank]?.short ?? { en: "", ar: "" })}</span></div>}
             {/* the seller's own bank, if it presents through one, is asked once, when it presents the set */}
             {own ? <div className="flex justify-between gap-3 text-[12.5px]"><span className="text-muted">{tx("Through your bank", "عبر بنككم")}</span><span className="text-end">{L(own.short)}</span></div>
-              : me.org.id !== s.exporter && <div><label className={label} htmlFor="bs-bank">{tx("Presented to", "يُقدَّم إلى")}</label><input id="bs-bank" value={bank} onChange={(e) => setBank(e.target.value)} placeholder={tx("Your bank", "بنككم")} className={field} /></div>}
+              : me.org.id !== s.exporter && <div><label className={label} htmlFor="bs-bank">{say(toBankLabel(s))}</label><input id="bs-bank" value={bank} onChange={(e) => setBank(e.target.value)} placeholder={tx("Your bank", "بنككم")} className={field} /></div>}
             {!k && <div><label className={label} htmlFor="bs-ref">{lc ? tx("Credit number", "رقم الاعتماد") : tx("Collection reference, if you have it", "مرجع التحصيل، إن وُجد")}</label><input id="bs-ref" value={ref} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr")} /></div>}
             <button disabled={!picked.length} onClick={make} className={cx(btn.primary, "w-full")}><FileStack className="size-4" />{tx("Make the set", "أعدّوا المجموعة")}</button>
             <p className="text-[12px] text-muted">{me.org.id === s.exporter && s.bank ? tx("The set keeps each document at the version picked. You present it from the next page.", "تحتفظ المجموعة بكل مستند بالإصدار المختار، وتقدّمونها من الصفحة التالية.") : tx("The set keeps each document at the version picked. It is recorded in the file's history.", "تحتفظ المجموعة بكل مستند بالإصدار المختار، وتُسجَّل في سجل الملف.")}</p>
@@ -195,7 +195,7 @@ export function BankSetPrint({ s, me, set, token, back }: { s: Shipment; me: Me;
     [lc ? tx("Letter of credit", "الاعتماد المستندي") : tx("Collection reference", "مرجع التحصيل"), (k?.ref ?? (set.ref || colRef)) ? <span key="r" className="ltr font-mono">{k?.ref ?? (set.ref || colRef)}</span> : "—"],
     ...(k?.bank ? [[tx("Issuing bank", "البنك المصدر"), L(k.bank)] as [string, React.ReactNode]] : []),
     // the seller's set goes to the buyer's bank on the file, through the seller's own bank (named when it made the set)
-    [tx("Presented to", "يُقدَّم إلى"), to ? L(st.orgs[to]?.name ?? { en: "—", ar: "—" }) : set.bank ?? "—"],
+    [say(toBankLabel(s)), to ? L(st.orgs[to]?.name ?? { en: "—", ar: "—" }) : set.bank ?? "—"],
     ...(to && (set.through ?? set.bank) ? [[tx("Through", "عبر"), set.through ?? set.bank] as [string, React.ReactNode]] : []),
     [lc ? tx("Applicant", "طالب الاعتماد") : tx("Drawee", "المسحوب عليه"), <OrgLine key="a" org={st.orgs[s.importer]} />],
     [lc ? tx("Beneficiary", "المستفيد") : tx("Drawer", "الساحب"), <OrgLine key="b" org={st.orgs[s.exporter]} />],

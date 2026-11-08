@@ -1,6 +1,7 @@
 import { type Bi, arDocs, owns, upperFirst } from "../i18n";
 import { fmtDate } from "../format";
 import { actName, actTo, adviceTotal, collectionDue, presentationDue, presentBy, refIn, requestName } from "./bank";
+import { toBank, toBankYou } from "./bank-words";
 import { originalsLine } from "./bills";
 import { availableFrom, collectingOf, isLater, isOpen } from "./engine";
 import { DUTY_BASIS, inSentence } from "./exemptions";
@@ -115,6 +116,6 @@ export function paymentStepWords(st: State, s: Shipment, org: string, nowIso: st
   // (the bank reading it is "you": its own acts need no name; and the importer or the seller its act names reads "you")
   const mine = org === s.bank, reader = org === s.importer ? "importer" as const : org === s.exporter ? "seller" as const : undefined;
   if (act) { const n = actTo(actName(s, act.kind, last.acts), reader); return { text: b(`${mine ? "" : `${bank.en}: `}${n.en}${refIn(act.ref)}`, `${mine ? "" : `${bank.ar}: `}${n.ar}${refIn(act.ref)}`) }; }
-  return { text: mine ? b(`Presented to you on ${fmtDate(last.presentedAt!, "en")}`, `قُدّمت إليكم في ${fmtDate(last.presentedAt!, "ar")}`)
-    : b(`Presented to ${bank.en} on ${fmtDate(last.presentedAt!, "en")}`, `قُدّمت إلى ${bank.ar} في ${fmtDate(last.presentedAt!, "ar")}`) };
+  const w = mine ? toBankYou(s) : toBank(s, bank);
+  return { text: b(`${w.en} on ${fmtDate(last.presentedAt!, "en")}`, `${w.ar} في ${fmtDate(last.presentedAt!, "ar")}`) };
 }

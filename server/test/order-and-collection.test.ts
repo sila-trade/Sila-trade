@@ -7,6 +7,7 @@ import { askRefusal, bankJoined, canAnswerCollection, canAnswerPresentation, can
 import { bankSpace, seesDoc, viewFor } from "@core/view";
 import { approveBlockers, submitBlockers } from "@core/procedure";
 import { planFor } from "@core/plan";
+import { presentToBankWords, setStandingWords } from "@core/bank-words";
 import { extrasFor } from "@core/library";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
@@ -126,6 +127,15 @@ describe("the collecting bank", () => {
     expect(set).toMatchObject({ to: desk.org, auto: true });
     expect(st.notices.some((n) => n.org === "gulf" && /agreed to handle the collection/.test(n.title.en))).toBe(true);
     expect(canAnswerCollection(st, file(id), desk)).toBe(false);
+    // in the trade's words (URC 522): the seller's documents are sent for collection to the bank, and only the bank
+    // presents them, to the importer; "presented to" the bank is a credit's (the owner, 8 November)
+    const mine = (org: string) => [...st.notices.filter((n) => n.org === org).map((n) => n.title.en), ...st.mails.filter((m) => m.to === org).map((m) => m.subject.en)];
+    expect(file(id).events.some((e) => /^The documents the collection lists are all in: sent for collection to Sila Test Bank \(set /.test(e.action.en))).toBe(true);
+    expect(mine("ningbo").some((x) => /^Your documents are sent for collection to Sila Test Bank · /.test(x))).toBe(true);
+    expect(mine(desk.org).some((x) => /^Documents sent for collection · /.test(x))).toBe(true);
+    expect([...mine("ningbo"), ...mine(desk.org), ...file(id).events.map((e) => e.action.en)].some((x) => /presented to Sila Test Bank|Documents presented for collection/.test(x))).toBe(false);
+    expect(presentToBankWords(st, file(id), "ningbo", undefined, false).title).toEqual({ en: "Sent for collection to Sila Test Bank", ar: expect.stringMatching(/^أُرسلت للتحصيل إلى /) });
+    expect(setStandingWords(st, file(id), set, desk.org).en).toMatch(/^Sent to you for collection on /);
     // working on the file from its link, it has joined it: Sila e-mails it the documents presented
     expect(st.mails.some((m) => m.to === desk.org && m.shipment === id)).toBe(true);
     COMMANDS.receiveOriginals(st, desk, id, set.id);

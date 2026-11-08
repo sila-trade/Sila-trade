@@ -457,7 +457,7 @@ function matrix(k) {
       R.log(who, "sends the originals to the buyer, and records it");
       return true;
     }
-    for (const name of [/^Approve the draft$/, /^Accept the surrender$/, /^Present them/]) {
+    for (const name of [/^Approve the draft$/, /^Accept the surrender$/, /^(Present them|Send them as they are|Send them for collection)/]) {
       const b = p.getByRole("button", { name });
       if (await b.count() && await b.first().isEnabled()) { const l = (await b.first().innerText()).trim(); await b.first().click(); await p.waitForTimeout(500); await signIfAsked(p, who); R.log(who, l); return true; }
     }

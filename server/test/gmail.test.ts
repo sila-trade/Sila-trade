@@ -169,7 +169,7 @@ describe("the workflow's e-mails", () => {
     expect(r.html).toContain("This link is for Ningbo Brightway");
   });
   it("a bank on its link opens the exchange space; a bank working in Sila opens the file", () => {
-    const d = { kind: "bank" as const, subject: { en: "Documents presented for collection · SF-26-00412", ar: "مستندات مقدّمة للتحصيل · SF-26-00412" }, to: { en: "Burgan Bank", ar: "بنك برقان" } };
+    const d = { kind: "bank" as const, subject: { en: "Documents sent for collection · SF-26-00412", ar: "مستندات مرسلة للتحصيل · SF-26-00412" }, to: { en: "Burgan Bank", ar: "بنك برقان" } };
     const onLink = workflowMail({ ...d, url: "https://sila.example/request/?t=abc", link: true }, "en");
     expect(onLink.text).toContain("Open the exchange space: https://sila.example/request/?t=abc");
     const seat = workflowMail({ ...d, url: "https://sila.example/trade/shipment/?id=SF-26-00412", link: false }, "en");
