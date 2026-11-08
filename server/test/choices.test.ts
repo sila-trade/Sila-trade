@@ -399,6 +399,15 @@ describe("documents beyond the law's", () => {
     const seen = viewFor(st, insp.id).shipments.find((x) => x.id === id)!.events.map((e) => e.action.en);
     expect(seen.some((e) => /Mirqab|Wafra|Qibla/.test(e))).toBe(false);
     expect(seen.length).toBeGreaterThan(2);
+    // a document asked by the name the asker types opens its sentence with a capital, and goods cut short end on their
+    // "…" alone (C1 by hand on Test, 8 November: "inspection, for frozen ... Gallus….")
+    file(id).goods = { en: "Frozen uncut fowls (broilers) and frozen breasts of fowls of the species Gallus…", ar: "دجاج لاحم غير مقطع مجمد…" };
+    COMMANDS.askDocument(st, imp, id, "OTHER", { name: "Sul Survey Co", email: "ops@sul-survey.example", country: "BR" }, "temperature log");
+    const sul = Object.values(st.orgs).find((o) => o.email === "ops@sul-survey.example")!;
+    // (a company not on Sila is told by e-mail)
+    const said = st.mails.filter((m) => m.to === sul.id).map((m) => m.body).at(-1)!;
+    expect(said.en).toBe("Temperature log, for frozen uncut fowls (broilers) and frozen breasts of fowls of the species Gallus… Upload it in the file.");
+    expect(said.ar).toBe("temperature log، لـدجاج لاحم غير مقطع مجمد… ارفعوه في الملف.");
   });
 
   it("a document a company asks for is shown to it and to whoever sends it, nobody else (owner, 1 November)", () => {

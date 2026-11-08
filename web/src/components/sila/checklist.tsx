@@ -328,7 +328,8 @@ export function ShareAsked({ s, me, it, pick }: { s: Shipment; me: Me; it: Check
           </label>
         ); })}
       </div>
-      <p className="mt-1.5 text-[12px] text-muted">{tx("They see it as you do, and are told once it is in. Nobody else sees it.", "يرونه كما ترونه، ويصلهم إشعار حين يصل. ولا يراه غيرهم.")}</p>
+      {/* (sent along as it is sent, they are told once it is in; shared once in, they are told now) */}
+      <p className="mt-1.5 text-[12px] text-muted">{pick ? tx("They see it as you do, and are told once it is in. Nobody else sees it.", "يرونه كما ترونه، ويصلهم إشعار حين يصل. ولا يراه غيرهم.") : tx("They see it as you do from now on, and are told. Nobody else sees it.", "يرونه كما ترونه من الآن، ويصلهم إشعار. ولا يراه غيرهم.")}</p>
     </fieldset>
   );
   if (pick) return <div className="mt-4">{boxes}</div>;

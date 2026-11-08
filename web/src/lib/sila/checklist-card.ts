@@ -39,7 +39,8 @@ export function checklistCard(st: State, s: Shipment, org: string, now: number, 
     ownerOf,
     words: checklistHeadWords(st, s, { in: done.length + held.length, open: open.length, toConfirm: toConfirm.length, mineNow: mineNow.length }),
     // nothing waits on the reader (the importer with goods to release has that to do, on its own card)
-    nothingForYou: party && !mineNow.length && !(org === s.importer && releasePlan(st, s)),
+    // (the importer's decision on an invoice priced off its proforma is its to do too: plan.ts)
+    nothingForYou: party && !mineNow.length && !(org === s.importer && releasePlan(st, s)) && !(org === s.importer && s.checks.some((c) => c.key === "proforma" && c.state === "warn")),
     // who each document good to add is asked of: the reader adds it itself, or asks its owner for it
     asks: extra.map((r) => { const by = ruleOwner(r.owner, s); return by === org ? undefined : askForWords(st, by); }),
   };

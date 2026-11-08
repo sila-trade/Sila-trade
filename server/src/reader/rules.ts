@@ -1466,7 +1466,16 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     const p = labeled(rows, either(/^(packages|number of packages|quantity|no\.? of packages|number and kind of packages)$/, KIND_LABEL));
     const mass = p && /^\s*([\d][\d,.]*)\s*(kg|kgs|kilograms?|tonnes?|t|mt|metric tons?)\b/i.exec(p.s);
     const pn = p && !mass ? countIn(p.s) : undefined;
-    if (pn !== undefined) cov.packages = rv(pn, Math.min(0.9, p!.conf));
+    // (a goods table of several lines with their packages: all of them, never the first line's under the heading: C1 by
+    // hand on Test, 8 November, a health certificate read as 1,350 cartons of 2,350)
+    const lines = tb ? goodsLines(tb, origin) : [];
+    const tp = lines.length > 1 && lines.every((l) => l.packages) ? lines.reduce((t, l) => t + Number(l.packages!.value), 0) : undefined;
+    if (tp !== undefined) cov.packages = rv(tp, 0.85);
+    else if (pn !== undefined) cov.packages = rv(pn, Math.min(0.9, p!.conf));
+    // the latest production date it covers: the latest of its lines', never the first line's under the heading
+    const made = lines.map((l) => l.produced?.value).filter((x): x is string => typeof x === "string" && /^\d{4}-\d{2}-\d{2}/.test(x)).sort();
+    // (in place of the date read under the heading)
+    if (asked("produced") && made.length > 1) (r as Record<string, ReadValue>).produced = rv(made[made.length - 1], 0.85);
     const net = /([\d][\d,.]*)\s*kg\s*net\b|net(?: weight)?[:\s]+([\d][\d,.]*)\s*kg/i.exec(text.replace(/\s+/g, " "));
     // (else a table of the goods it covers: the sum of its lines' net weights)
     //  (a line's quantity in kilograms is its weight: "18,000 kg" under Quantity)

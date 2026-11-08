@@ -17,9 +17,9 @@ import { ORIGINAL_CERTS, originalsFor, originalsOwed, originalsSentBy, originals
 import { eblReady } from "./kyb";
 import { CONTACT } from "./home";
 import { isLicensed, teamOf } from "./roles";
-import { eblLive, messageable, amends, releaseDue, onImporterSide, partDone, bankJoined, collectedForBank, canRecordSale, canAcceptOrder, canAnswerOrderChange, remindable, canAnswerFinancing, saleBeforeRelease, awaitsVerification, canNameBroker, canRecordGuarantee, canReturnGuarantee, canReturnGuaranteeToBank, canCancelGuarantee, clearanceOpen, brokerAsked, byLink, papersMissing, canRecordBankRelease, canRecordBankReleaseFromNotice, canAnswerAmendment, canReceiveBills, canConfirmPayment, canMarkPaid, canRecordRelease, canAnswerCollection, canAnswerWaiver, canNameBank, canNameSupplier, canPresentSet, canSetCollectionTerms, canShare } from "./policy";
+import { canConfirmPriceChange, eblLive, messageable, amends, releaseDue, onImporterSide, partDone, bankJoined, collectedForBank, canRecordSale, canAcceptOrder, canAnswerOrderChange, remindable, canAnswerFinancing, saleBeforeRelease, awaitsVerification, canNameBroker, canRecordGuarantee, canReturnGuarantee, canReturnGuaranteeToBank, canCancelGuarantee, clearanceOpen, brokerAsked, byLink, papersMissing, canRecordBankRelease, canRecordBankReleaseFromNotice, canAnswerAmendment, canReceiveBills, canConfirmPayment, canMarkPaid, canRecordRelease, canAnswerCollection, canAnswerWaiver, canNameBank, canNameSupplier, canPresentSet, canSetCollectionTerms, canShare } from "./policy";
 import { dutyOnFiling } from "./filing";
-import { type Bi, lowerFirst, owns, tidy, upperFirst, arDocs, arDocsOf, arFor, enDocs } from "../i18n";
+import { type Bi, lowerFirst, noStop, owns, tidy, upperFirst, arDocs, arDocsOf, arFor, enDocs } from "../i18n";
 import { type ChecklistItem, type Org, type Shipment, type State, type Me } from "./types";
 import { guaranteeLine, guaranteeStage } from "./bills";
 import type { Term } from "./terms";
@@ -280,6 +280,18 @@ export function planFor(s: Shipment, me: Me, now: number, words: Words): Plan {
       ? { kind: "message" as const, org: first.with, label: words.tx(`Message ${words.L(me.st.orgs[first.with].short)}`, `راسلوا ${words.L(me.st.orgs[first.with].short)}`) } : undefined;
     p = { tone: "wait", title: first.title, body: first.body, ...(write ? { primary: write } : p.primary ? { primary: p.primary } : {}), ...(p.auto ? { auto: true as const } : {}),
       also: [...rest.map((x) => read(x.line)), ...(p.tone === "wait" ? [read(p.title)] : [])] };
+  }
+  // the invoice's prices against the proforma, the importer's to settle (engine.ts proformaCheck, never a hold): where it
+  // would only wait, its decision leads, what it waits on under it; with a step of its own, a line under that (C1 by hand
+  // on Test, 8 November: the decision sat in the checks alone, and Documents said "nothing for you to do")
+  const priced = canConfirmPriceChange(me.st, s, me.actor) ? s.checks.find((c) => c.key === "proforma") : undefined;
+  if (priced) {
+    const sup = words.L(me.st.orgs[s.exporter]?.short ?? { en: "the supplier", ar: "المورد" });
+    const title = words.tx("The invoice's prices differ from the proforma", "أسعار الفاتورة تختلف عن الفاتورة المبدئية");
+    const ask = words.tx(`If the change was agreed with ${sup}, confirm it; if not, ask for a corrected commercial invoice.`, `إن اتُّفق على التغيير مع ${sup} فأكّدوه، وإلا فاطلبوا فاتورة تجارية مصحّحة.`);
+    p = p.tone === "wait" && !p.hold
+      ? { tone: "do", title, body: `${noStop(words.L(priced.detail))}. ${ask}`, primary: { kind: "link", href: "#documents", label: words.tx("Review the prices", "راجعوا الأسعار") }, also: [read(p.title), ...(p.also ?? [])] }
+      : { ...p, also: [...(p.also ?? []), read(`${title}: ${noStop(words.L(priced.detail))}. ${ask}`)] };
   }
   // under Murabaha the importer took delivery against the bank's shipping guarantee as its agent: whatever it does next
   // (the delivery order to customs, the declaration), the goods are the bank's until it sells them (the owner, 3 November)

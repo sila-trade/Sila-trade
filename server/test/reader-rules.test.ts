@@ -1115,6 +1115,18 @@ describe("a scan, read through Sila's OCR", () => {
     expect(r.lines?.[0]).toMatchObject({ desc: { value: "Frozen boneless chicken breasts, IQF, halal, 2 x 6 kg cartons" }, packages: { value: 1000 }, netKg: { value: 12000 }, grossKg: { value: 12800 } });
   });
 
+  it("a certificate's goods table: it covers all its lines' packages and its latest production date, never the first line's (C1 by hand on Test, 8 November)", () => {
+    const r = readRows("certificate", ocr([
+      [40, 40, "International veterinary health certificate"],
+      [60, 40, "Certificate no."], [60, 220, "Date"], [72, 40, "BR-SIF-VET-26-118804-R1"], [72, 220, "2026-11-06"],
+      [100, 40, "Product"], [100, 220, "Batch"], [100, 320, "Production date"], [100, 440, "Cartons"], [100, 520, "Net kg"],
+      [112, 40, "Frozen whole broiler chickens"], [112, 220, "SG-2610-11"], [112, 320, "2026-10-21"], [112, 440, "1,350"], [112, 520, "13,500"],
+      [124, 40, "Frozen boneless chicken breasts"], [124, 220, "SG-2610-14"], [124, 320, "2026-10-24"], [124, 440, "1,000"], [124, 520, "12,000"],
+      [136, 40, "Total"], [136, 440, "2,350"], [136, 520, "25,500"],
+    ]));
+    expect(r).toMatchObject({ produced: { value: "2026-10-24" }, covers: { packages: { value: 2350 }, netKg: { value: 25500 }, batches: { value: "SG-2610-11, SG-2610-14" } } });
+  });
+
   it("a paper bill's originals issued, as its box states them, fill its count; a sea waybill states none (B2, B4 by hand on Test, 8 November)", () => {
     const bill = (label: string, value: string) => readRows("transport", ocr([
       [40, 40, "Bill of lading"],

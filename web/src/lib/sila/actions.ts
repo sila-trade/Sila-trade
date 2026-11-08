@@ -7024,7 +7024,8 @@ export function askDocument(st: State, a: Actor, shipId: string, type: DocType, 
   if (heldBack(st, s, it)) return;
   askOwner(st, s, from, [it.key], a.org);
   notify(st, wsOf(st, from), from, b(`${by.en} asks you for a document · ${s.id}`, `يطلب ${subjAr(st, s, a.org)} منكم مستنداً · ${s.id}`),
-    b(`${label.en}, for ${lowerFirst(s.goods.en)}. Upload it in the file.`, `${label.ar}، لـ${s.goods.ar}. ارفعوه في الملف.`), fileHref(wsOf(st, from), s.id), { mail: "documents_asked" });
+    // (the name as the asker typed it opens the sentence; goods cut short end on their "…", not "….")
+    b(`${upperFirst(label.en)}, for ${lowerFirst(s.goods.en)}${/[.…]$/.test(s.goods.en) ? "" : "."} Upload it in the file.`, `${label.ar}، لـ${s.goods.ar}${/[.…]$/.test(s.goods.ar) ? "" : "."} ارفعوه في الملف.`), fileHref(wsOf(st, from), s.id), { mail: "documents_asked" });
 }
 
 /**

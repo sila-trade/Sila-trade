@@ -27,6 +27,7 @@ import { planFor } from "@core/plan";
 import { seed } from "@core/seed";
 import type { Line, Org, State } from "@core/types";
 import { viewFor } from "@core/view";
+import { checklistCard } from "@core/checklist-card";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 import { placeOn } from "@core/places";
 
@@ -456,7 +457,26 @@ describe("the invoice against the proforma (owner, 7 Nov)", () => {
     expect(check(id)?.state).toBe("pass");
     send(0.80, "e");
     expect(check(id)?.state).toBe("warn");
+    // the importer's to settle: its file leads with it where it would only wait, and Documents doesn't say there is
+    // nothing for it to do (C1 by hand on Test, 8 November)
+    const lead = () => {
+      const v = viewFor(st, "gulf"), s = v.shipments.find((x) => x.id === id)!, p = Object.values(v.people).find((x) => x.org === "gulf" && !x.left)!;
+      return planFor(s, { ws: "trade", org: v.orgs.gulf, person: p, actor: { org: "gulf", person: p.id }, admin: true, licensed: true, st: v } as never, Date.parse(AT), words as never);
+    };
+    const priced = lead();
+    expect([priced.title, ...(priced.also ?? [])].some((x) => /^The invoice's prices differ from the proforma/.test(x))).toBe(true);
+    // (with a step of its own, a line under it)
+    expect(priced.also).toContain("The invoice's prices differ from the proforma: Unit price USD 0.80 on the invoice, USD 0.85 on the proforma. If the change was agreed with Ningbo Everbright Lighting, confirm it; if not, ask for a corrected commercial invoice.");
+    // (with nothing else of its own, it leads, what it waits on under it)
+    const sendable = file(id).checklist.filter((i) => i.doc).map((i) => i.doc!);
+    COMMANDS.releaseDocuments(st, imp, id, ["mirqab", "kgac"], sendable);
+    const leads = lead();
+    expect(leads).toMatchObject({ tone: "do", title: "The invoice's prices differ from the proforma", primary: { kind: "link", href: "#documents" } });
+    expect(leads.body).toBe("Unit price USD 0.80 on the invoice, USD 0.85 on the proforma. If the change was agreed with Ningbo Everbright Lighting, confirm it; if not, ask for a corrected commercial invoice.");
+    expect(leads.also?.length).toBeGreaterThan(0);
+    expect(checklistCard(st, file(id), "gulf", Date.parse(AT)).nothingForYou).toBe(false);
     COMMANDS.confirmPriceChange(st, imp, id);
+    expect([lead().title, ...(lead().also ?? [])].some((x) => /prices differ from the proforma/.test(x))).toBe(false);
     expect(check(id)?.state).toBe("pass");
     expect(check(id)?.detail.en).toMatch(/the importer confirmed the change was agreed/);
     expect(() => COMMANDS.confirmPriceChange(st, imp, id)).toThrow();
