@@ -1,6 +1,6 @@
 import type { Bi } from "../i18n";
 import { awaitingOriginals, bankOpen, bankSetDocs, callsOnFile, creditConfirmed, eblWithPresentation, nextActs, presentationDue } from "./bank";
-import { actMatures, adviceWords, amendmentWords, answerCollectionWords, callStatus, collectionSetOf, collectionStepsWords, collectionTermsLine, comingToBankWords, docsCount, draweeSaidWords, goodsAtBankWords, importerBankRow, importerBanksSub, instructBankWords, presentationAnswerWords, presentedSetOf, presentSetWords, presentToBankWords, recordActWords, replacedSince, sellerBankWords, setCardSub, setPageWords, sendAdviceWords, sendOriginalsWords, setAtBankWords, setStandingWords, waiverAnswerWords } from "./bank-words";
+import { actMatures, adviceWords, amendmentWords, creditChanges, answerCollectionWords, callStatus, collectionSetOf, collectionStepsWords, collectionTermsLine, comingToBankWords, docsCount, draweeSaidWords, goodsAtBankWords, importerBankRow, importerBanksSub, instructBankWords, presentationAnswerWords, presentedSetOf, presentSetWords, presentToBankWords, recordActWords, replacedSince, sellerBankWords, setCardSub, setPageWords, sendAdviceWords, sendOriginalsWords, setAtBankWords, setStandingWords, waiverAnswerWords } from "./bank-words";
 import { collectingOf, isOpen } from "./engine";
 import { eblReady } from "./kyb";
 import { type Actor, bankJoined, billNotHeld, canAskAnotherBank, canActOnSet, canAnswerAmendment, canAnswerCollection, canMakeBankSet, onImporterSide, canAnswerPresentation, canAnswerWaiver, canInstructCollection, canNameBank, canPresentNow, canPresentSet, canReceiveOriginals, canReleaseGoods, canSendAdvice, canSendSetOriginals, eblActive, saleBeforeRelease } from "./policy";
@@ -138,7 +138,7 @@ export function amendmentCard(st: State, s: Shipment, a: Actor) {
   // what it changes, against the credit in force: an amendment the beneficiary rejected never changed it (UCP 600, Art. 10)
   let was = d.supersedes ? st.docs[d.supersedes] : undefined;
   while (was?.amendment && was.amendment.state !== "accepted") was = was.supersedes ? st.docs[was.supersedes] : undefined;
-  return { doc: d, was, words: amendmentWords(st, d) };
+  return { doc: d, was, words: amendmentWords(st, d), changes: was ? creditChanges(was, d) : [] };
 }
 
 /** On the bank's link: the sets presented to it, or (the seller's bank) those that went through it (bank-acts.tsx

@@ -1,6 +1,8 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
 import { creditOf } from "@core/bank";
+import { amendmentCard } from "@core/bank-card";
+import { askedItemLine } from "@core/link-words";
 import { isActionable } from "@core/engine";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
@@ -168,6 +170,24 @@ describe("under a letter of credit", () => {
       .toThrow(expect.objectContaining({ code: "amendment_open" }));
     COMMANDS.answerAmendment(st, supplier, id, item(id, "LC").doc!, false);
     expect(creditOf(st, file(id))?.amount).toBe(30000);
+  });
+
+  it("an amendment that only allows partial shipments: an amendment, never a correction, and the supplier reads what it changes (B1)", () => {
+    setEnv({ sandbox: true });
+    const id = open();
+    const { bank, desk } = bankOn(id);
+    st.orgs[bank].verified = "verified";
+    const lc = { number: "STB-ILC-5", currency: "USD", total: 37400, tolerance: 5, partials: "not allowed" as const };
+    COMMANDS.submitDocument(st, desk, id, item(id, "LC").key, pdf("lc"), "link", undefined, lc);
+    // the same credit with partial shipments allowed changes its terms (field 43P): it goes as an amendment
+    expect(() => COMMANDS.submitDocument(st, desk, id, item(id, "LC").key, pdf("lc2"), "link", undefined, { ...lc, partials: "allowed" }))
+      .toThrow(expect.objectContaining({ code: "terms_changed" }));
+    COMMANDS.submitDocument(st, desk, id, item(id, "LC").key, pdf("lc2"), "link", undefined, { ...lc, partials: "allowed", amendment: "01" });
+    const card = amendmentCard(st, file(id), supplier)!;
+    expect(card.changes.map((c) => `${c.label.en}: ${c.was.en} → ${c.now.en}`)).toEqual(["Partial shipments: Not allowed → Allowed"]);
+    // on the bank's own row it reads as amended, not corrected
+    const row = askedItemLine(st, file(id), item(id, "LC"), st.orgs[bank], { open: false, now: Date.parse(AT) });
+    expect(row?.en).toMatch(/^Amended /);
   });
 
   it("a credit its bank took up the documents under and released is used: nothing of it is amended after", () => {

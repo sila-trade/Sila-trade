@@ -101,6 +101,8 @@ export function askedItemLine(st: Pick<State, "orgs" | "docs">, s: Shipment, it:
     // the importer or its broker added it, as it had it from this party outside Sila
     ? b(`Added by ${short(st, d.submittedBy).en} ${fmtDate(d.at, "en")}, as received outside Sila`, `${fem ? "أضافها" : "أضافه"} ${short(st, d.submittedBy).ar} في ${fmtDate(d.at, "ar")} ${fem ? "كما استلمها" : "كما استلمه"} خارج صلة`)
     // (the verb agrees with the document's Arabic name: «الفاتورة التجارية · أُرسلت»)
+    // a credit's new version that amends it, by its bank: amended, not corrected (UCP 600 Art. 10)
+    : d.amendment ? b(`Amended ${fmtDate(d.at, "en")}${d.number ? ` · ${d.number}` : ""}`, `${fem ? "عُدّلت" : "عُدّل"} ${fmtDate(d.at, "ar")}${d.number ? ` · ${d.number}` : ""}`)
     : d.version > 1 ? b(`Corrected ${fmtDate(d.at, "en")}${d.number ? ` · ${d.number}` : ""}`, `${fem ? "صُحّحت" : "صُحّح"} ${fmtDate(d.at, "ar")}${d.number ? ` · ${d.number}` : ""}`)
     : b(`Sent ${fmtDate(d.at, "en")}${d.number ? ` · ${d.number}` : ""}`, `${fem ? "أُرسلت" : "أُرسل"} ${fmtDate(d.at, "ar")}${d.number ? ` · ${d.number}` : ""}`);
   // one the letter of credit calls for: presented to the bank, by the last day to present

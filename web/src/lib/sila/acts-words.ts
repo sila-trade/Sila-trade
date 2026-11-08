@@ -33,14 +33,21 @@ export function surrenderAnswerWords(st: Pick<State, "orgs">, s: Shipment, doc: 
 /** The importer's request to cancel the credit, where it stands (credit-cancel.tsx): asked, sent by the issuing bank to the
  * beneficiary, and the beneficiary's answer; and each act's title. A credit stands until cancelled with the beneficiary's
  * agreement (UCP 600 Art. 10(a)). */
-export function creditCancelWords(st: Pick<State, "orgs" | "docs">, s: Shipment) {
+export function creditCancelWords(st: Pick<State, "orgs" | "docs">, s: Shipment, viewer?: string) {
   const cc = s.creditCancel, k = creditOf(st, s);
   if (!cc || !k) return undefined;
-  const bank = short(st, st.docs[k.doc]?.submittedBy), buyer = short(st, s.importer), seller = short(st, s.exporter);
-  const parts = [b(`${buyer.en} asked on ${fmtDate(cc.at, "en")}: "${trim(cc.reason.en)}."`, `طلب المستورد ${buyer.ar} في ${fmtDate(cc.at, "ar")}: «${trim(cc.reason.ar)}».`)];
-  if (cc.sent) parts.push(b(`${bank.en} sent it to ${seller.en} on ${fmtDate(cc.sent.at, "en")}${cc.sent.ref ? ` (${cc.sent.ref})` : ""}.`, `أرسله ${bank.ar} إلى ${seller.ar} في ${fmtDate(cc.sent.at, "ar")}${cc.sent.ref ? ` (${cc.sent.ref})` : ""}.`));
-  if (cc.answer) parts.push(cc.answer.accept ? b(`${seller.en} agreed on ${fmtDate(cc.answer.at, "en")}.`, `وافق المورد ${seller.ar} في ${fmtDate(cc.answer.at, "ar")}.`)
-    : b(`${seller.en} keeps the credit${cc.answer.why ? `: "${trim(cc.answer.why.en)}"` : ""}.`, `يُبقي المورد ${seller.ar} الاعتماد${cc.answer.why ? `: «${trim(cc.answer.why.ar)}»` : ""}.`));
+  const issuer = st.docs[k.doc]?.submittedBy, bank = short(st, issuer), buyer = short(st, s.importer), seller = short(st, s.exporter);
+  // (each said to whoever reads it: its own company is "you")
+  const parts = [viewer === s.importer ? b(`You asked on ${fmtDate(cc.at, "en")}: "${trim(cc.reason.en)}."`, `طلبتم في ${fmtDate(cc.at, "ar")}: «${trim(cc.reason.ar)}».`)
+    : b(`${buyer.en} asked on ${fmtDate(cc.at, "en")}: "${trim(cc.reason.en)}."`, `طلب المستورد ${buyer.ar} في ${fmtDate(cc.at, "ar")}: «${trim(cc.reason.ar)}».`)];
+  const sentRef = cc.sent?.ref ? ` (${cc.sent.ref})` : "";
+  if (cc.sent) parts.push(viewer && viewer === issuer ? b(`You sent it to ${seller.en} on ${fmtDate(cc.sent.at, "en")}${sentRef}.`, `أرسلتموه إلى ${seller.ar} في ${fmtDate(cc.sent.at, "ar")}${sentRef}.`)
+    : viewer === s.exporter ? b(`${bank.en} sent it to you on ${fmtDate(cc.sent.at, "en")}${sentRef}.`, `أرسله ${bank.ar} إليكم في ${fmtDate(cc.sent.at, "ar")}${sentRef}.`)
+    : b(`${bank.en} sent it to ${seller.en} on ${fmtDate(cc.sent.at, "en")}${sentRef}.`, `أرسله ${bank.ar} إلى ${seller.ar} في ${fmtDate(cc.sent.at, "ar")}${sentRef}.`));
+  const why = cc.answer?.why ? b(`: "${trim(cc.answer.why.en)}"`, `: «${trim(cc.answer.why.ar)}»`) : b("", "");
+  if (cc.answer) parts.push(viewer === s.exporter ? (cc.answer.accept ? b(`You agreed on ${fmtDate(cc.answer.at, "en")}.`, `وافقتم في ${fmtDate(cc.answer.at, "ar")}.`) : b(`You keep the credit${why.en}.`, `أبقيتم الاعتماد${why.ar}.`))
+    : cc.answer.accept ? b(`${seller.en} agreed on ${fmtDate(cc.answer.at, "en")}.`, `وافق المورد ${seller.ar} في ${fmtDate(cc.answer.at, "ar")}.`)
+    : b(`${seller.en} keeps the credit${why.en}.`, `يُبقي المورد ${seller.ar} الاعتماد${why.ar}.`));
   return {
     title: b(`Cancellation of letter of credit ${k.ref}`, `إلغاء الاعتماد ${k.ref}`),
     where: b(parts.map((x) => x.en).join(" "), parts.map((x) => x.ar).join(" ")),
@@ -52,13 +59,19 @@ export function creditCancelWords(st: Pick<State, "orgs" | "docs">, s: Shipment)
 
 /** The financing asked with the file (financing.tsx): where it stands with the bank, said once, and what the importer
  * records from the bank's letter or contract where the bank doesn't work on Sila. */
-export function financingWords(st: Pick<State, "orgs">, s: Shipment) {
+export function financingWords(st: Pick<State, "orgs">, s: Shipment, viewer?: string) {
   const f = s.financing, bank = short(st, s.bank, b("your bank", "بنككم")), a = f?.answer;
+  // (said to the bank itself, its own decision is "you"; the bank's reference with it, granted or declined)
+  const own = !!viewer && viewer === s.bank, ref = a?.ref ? ` (${a.ref})` : "";
+  const kind = f?.kind === "murabaha" ? b("Murabaha", "مرابحة") : b("Import loan against a trust receipt", "قرض استيراد مقابل إيصال أمانة");
   return {
-    where: !f ? undefined : !a ? (!s.bank ? b(`Asked on ${fmtDate(f.at, "en")}: it goes to your bank once you name it.`, `طُلب في ${fmtDate(f.at, "ar")}، ويصل إلى بنككم عند تسميته.`) : b(`Asked of ${bank.en} on ${fmtDate(f.at, "en")}.`, `طُلب من ${bank.ar} في ${fmtDate(f.at, "ar")}.`))
-      : a.granted ? b(`Granted by ${bank.en}, reference ${a.ref}${a.due ? `, ${f.kind === "murabaha" ? "its price payable by" : "repaid by"} ${fmtDate(a.due, "en")}` : ""}.${f.sold ? ` Sold to ${short(st, s.importer).en} under contract ${f.sold.ref} on ${fmtDate(f.sold.at, "en")}.` : ""}`,
-        `منحه ${bank.ar}، المرجع ${a.ref}${a.due ? `، ${f.kind === "murabaha" ? "وثمنها مستحق بحلول" : "ويُسدَّد بحلول"} ${fmtDate(a.due, "ar")}` : ""}.${f.sold ? ` بِيعت البضاعة بموجب العقد ${f.sold.ref} في ${fmtDate(f.sold.at, "ar")}.` : ""}`)
-      : b(`Declined by ${bank.en}: ${a.reason ?? ""}.`, `اعتذر ${bank.ar}: ${a.reason ?? ""}.`),
+    where: !f ? undefined : !a ? (!s.bank ? b(`Asked on ${fmtDate(f.at, "en")}: it goes to your bank once you name it.`, `طُلب في ${fmtDate(f.at, "ar")}، ويصل إلى بنككم عند تسميته.`)
+      : own ? b(`Asked of you on ${fmtDate(f.at, "en")}.`, `طُلب منكم في ${fmtDate(f.at, "ar")}.`) : b(`Asked of ${bank.en} on ${fmtDate(f.at, "en")}.`, `طُلب من ${bank.ar} في ${fmtDate(f.at, "ar")}.`))
+      : a.granted ? b(`${own ? "You granted it" : `Granted by ${bank.en}`}, reference ${a.ref}${a.due ? `, ${f.kind === "murabaha" ? "its price payable by" : "repaid by"} ${fmtDate(a.due, "en")}` : ""}.${f.sold ? ` Sold to ${short(st, s.importer).en} under contract ${f.sold.ref} on ${fmtDate(f.sold.at, "en")}.` : ""}`,
+        `${own ? "منحتموه" : `منحه ${bank.ar}`}، المرجع ${a.ref}${a.due ? `، ${f.kind === "murabaha" ? "وثمنها مستحق بحلول" : "ويُسدَّد بحلول"} ${fmtDate(a.due, "ar")}` : ""}.${f.sold ? ` بِيعت البضاعة بموجب العقد ${f.sold.ref} في ${fmtDate(f.sold.at, "ar")}.` : ""}`)
+      : own ? b(`You declined it${ref}: ${trim(a.reason ?? "")}.`, `اعتذرتم عنه${ref}: ${trim(a.reason ?? "")}.`) : b(`Declined by ${bank.en}${ref}: ${trim(a.reason ?? "")}.`, `اعتذر ${bank.ar}${ref}: ${trim(a.reason ?? "")}.`),
+    // the file's key fact: what was asked, and the bank's decision once it is in
+    fact: !f ? undefined : !a ? kind : a.granted ? b(`${kind.en} · granted by ${bank.en}${ref}`, `${kind.ar} · منحه ${bank.ar}${ref}`) : b(`${kind.en} · declined by ${bank.en}`, `${kind.ar} · اعتذر عنه ${bank.ar}`),
     decided: b(`Has ${bank.en} decided? Record it from its letter, under its reference.`, `هل قرّر ${bank.ar}؟ سجّلوا قراره من خطابه بمرجعه.`),
     letterFirst: b(`Add ${owns(bank.en)} letter granting it first: only you and the bank see it.`, `أضيفوا أولاً خطاب ${bank.ar} بمنحه، ولا يراه غيركم وغير البنك.`),
     sold: b(`Has ${bank.en} sold you the goods under its Murabaha contract? Record it from the contract.`, `هل باعكم ${bank.ar} البضاعة بموجب عقد المرابحة؟ سجّلوا ذلك من العقد.`),

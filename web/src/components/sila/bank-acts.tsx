@@ -744,14 +744,13 @@ export function AmendmentAnswer({ s, me }: { s: Shipment; me: Me }) {
   // the amendment, the credit in force it changes, and what it says: the rules core decides (bank-card.ts amendmentCard)
   const m = amendmentCard(st, s, me.actor);
   if (!m) return null;
-  const { doc: d, was, words: w } = m;
+  const { doc: d, words: w, changes } = m;
   const bank = L(st.orgs[d.submittedBy]?.short ?? { en: "", ar: "" });
-  const changed = was ? creditChanges(was, d, L, lang) : [];
   return (
     <Card id="amendment" className="mt-6 px-5 py-4">
       <h2 className="text-[15px] font-semibold">{say(w.title)}</h2>
       <p className="mt-1 text-[13px] text-muted">{say(w.body)}</p>
-      {changed.length > 0 && <ul className="mt-2 space-y-0.5 text-[13px]">{changed.map((c) => <li key={c.label}><span className="text-muted">{c.label}:</span> {c.was} → <span className="font-medium">{c.now}</span></li>)}</ul>}
+      {changes.length > 0 && <ul className="mt-2 space-y-0.5 text-[13px]">{changes.map((c) => <li key={c.label.en}><span className="text-muted">{L(c.label)}:</span> {L(c.was)} → <span className="font-medium">{L(c.now)}</span></li>)}</ul>}
       <div className="mt-3 flex flex-wrap gap-2">
         <button onClick={() => setAccept(true)} className={btn.primary}>{tx("Accept", "قبول")}</button>
         <button onClick={() => setAccept(false)} className={btn.secondary}>{tx("Reject", "رفض")}</button>
@@ -950,26 +949,4 @@ function AnswerCollection({ s, me }: { s: Shipment; me: Me }) {
   );
 }
 
-/** What an amended credit changes against the credit as it stood, field by field as the documents state them. */
-/** Who a credit asks the transport document to be made out to (field 46A), in words. */
-const CONSIGNEE_ASKED = { order_issuing_bank: { en: "To the order of the issuing bank", ar: "لأمر البنك المصدر" }, issuing_bank: { en: "The issuing bank", ar: "البنك المصدر" }, applicant: { en: "The applicant", ar: "طالب فتح الاعتماد" } } as const;
-function creditChanges(was: Doc, now: Doc, L: (b: { en: string; ar: string }) => string, lang: "en" | "ar") {
-  const ar = lang === "ar";
-  const amount = (x: Doc) => (x.total === undefined ? "" : `${x.currency ?? ""} ${x.total.toLocaleString("en", { minimumFractionDigits: 2 })}`.trim());
-  const calls = (x: Doc) => (x.calls ?? []).map((t) => L(docOn(null, t))).join(", ");
-  const rows: [string, (x: Doc) => string][] = [
-    [ar ? "المبلغ" : "Amount", amount],
-    [ar ? "القواعد" : "Rules", (x) => x.rules ?? ""],
-    [ar ? "آخر موعد للشحن" : "Latest shipment", (x) => (x.latestShipment ? fmtDate(x.latestShipment, lang) : "")],
-    [ar ? "الانتهاء" : "Expiry", (x) => (x.validUntil ? fmtDate(x.validUntil, lang) : "")],
-    [ar ? "متاح لدى" : "Available with", (x) => x.availableWith ?? ""],
-    [ar ? "المستندات المطلوبة" : "Documents called for", calls],
-    [ar ? "التغطية التأمينية" : "Insurance cover", (x) => (x.cover ? `${x.cover}%` : "")],
-    [ar ? "أيام التقديم" : "Days to present", (x) => (x.presentationDays ? String(x.presentationDays) : "")],
-    [ar ? "المرسل إليه المطلوب" : "Consignee asked for", (x) => (x.consigneeAsked ? (ar ? CONSIGNEE_ASKED[x.consigneeAsked].ar : CONSIGNEE_ASKED[x.consigneeAsked].en) : "")],
-  ];
-  // the documents called for are a set: the same ones in another order change nothing
-  const same = (f: (x: Doc) => string) => (f === calls ? [...(was.calls ?? [])].sort().join() === [...(now.calls ?? [])].sort().join() : f(was) === f(now));
-  return rows.filter(([, f]) => !same(f)).map(([label, f]) => ({ label, was: f(was) || "—", now: f(now) || "—" }));
-}
 

@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS, type NewShipment } from "@core/actions";
 import { dueFrom } from "@core/bank";
+import { financingWords } from "@core/acts-words";
+import { anotherBankFor } from "@core/policy";
 import { docOn } from "@core/catalog";
 import { resetEnv, setEnv } from "@core/env";
 import { planFor } from "@core/plan";
@@ -193,6 +195,37 @@ describe("financing by the importer's bank", () => {
     expect(file().bank).toBe("burgan");
     expect(file().financing).toMatchObject({ kind: "murabaha" });
     expect(file().financing?.answer).toBeUndefined();
+  });
+
+  it("declined under the bank's reference: every line gives it, the key fact says it, another bank only while none is bound (B1)", () => {
+    financed("trust_receipt");
+    COMMANDS.answerFinancing(st, bank, FILE, false, "QB-FIN-0877", undefined, "No import loan on this facility.");
+    // the reference the bank gave is on the history, the importer's notice and the card, as a declined credit's is
+    expect(file().events.at(-1)?.action.en).toBe("Qibla Bank declined an import loan against a trust receipt (QB-FIN-0877): No import loan on this facility.");
+    expect(st.notices.find((n) => n.org === "kap" && /declines the financing/.test(n.title.en))?.body.en).toBe("Reference QB-FIN-0877: No import loan on this facility. You settle with the bank yourselves.");
+    expect(financingWords(st, file(), "kap").where?.en).toBe("Declined by Qibla Bank (QB-FIN-0877): No import loan on this facility.");
+    // said to the bank, its own decision is its own
+    expect(financingWords(st, file(), "qibla").where?.en).toBe("You declined it (QB-FIN-0877): No import loan on this facility.");
+    // the file's key fact says where it stands, not only what was asked
+    expect(financingWords(st, file(), "kap").fact?.en).toBe("Import loan against a trust receipt · declined by Qibla Bank");
+    // the credit Qibla issued binds it (UCP 600 Art. 7(b)): no other bank is offered, and naming one says why
+    expect(anotherBankFor(st, file(), imp)).toBeUndefined();
+    st.orgs.burgan = { ...st.orgs.qibla, id: "burgan", email: "tf@burgan.com", name: { en: "Burgan Bank K.S.C.", ar: "بنك برقان" }, short: { en: "Burgan Bank", ar: "بنك برقان" } };
+    expect(code(() => COMMANDS.nameBank(st, imp, FILE, "burgan"))).toBe("credit_issued");
+    // before the credit is issued, with the request still out with Qibla: asked afresh of another bank, the first withdrawn
+    const lc = itemOf("LC"); file().docs = file().docs.filter((id) => id !== lc.doc); delete lc.doc; lc.state = "to_submit";
+    expect(anotherBankFor(st, file(), imp)).toBe("ask");
+    // with no request out, a bank is simply named
+    lc.owner = "kap";
+    expect(anotherBankFor(st, file(), imp)).toBe("name");
+  });
+
+  it("granted: the key fact gives the bank's reference", () => {
+    financed("trust_receipt");
+    expect(financingWords(st, file(), "kap").fact?.en).toBe("Import loan against a trust receipt");
+    COMMANDS.answerFinancing(st, bank, FILE, true, "QB-TR-2610", "2027-01-29");
+    expect(financingWords(st, file(), "kap").fact?.en).toBe("Import loan against a trust receipt · granted by Qibla Bank (QB-TR-2610)");
+    expect(financingWords(st, file(), "qibla").where?.en).toBe("You granted it, reference QB-TR-2610, repaid by 29 Jan 2027.");
   });
 
   it("chosen once: as the file opens, or on a file its broker opened, by the importer before the supplier answers the order", () => {

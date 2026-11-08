@@ -75,8 +75,15 @@ export function creditDetails(st: Pick<State, "docs" | "orgs" | "papers">, s: Sh
   const rule = incotermOf(term).rule;
   const call = (d: DocType, i: number): Bi => {
     const name = b(i ? lowerFirst(docOn(s, d).en) : docOn(s, d).en, docOn(s, d).ar);
+    // a bill to the issuing bank's order, as practice words it: its freight marking from who pays the carriage under the
+    // delivery terms (C and D rules: prepaid; E and F: collect), and the applicant as the party the carrier notifies
+    // (ISBP 821 E25-E26; B1, 8 Nov: the line gave neither)
     if (TRANSPORT.includes(d) && bank) return bill
-      ? b(`${name.en} to the order of ${bank.en}`, `${name.ar} لأمر ${bank.ar}`)
+      ? (() => {
+        const paid = term ? (termsOf(term)?.carriage === "seller" ? b("marked freight prepaid", "مؤشراً عليه أن أجرة الشحن مدفوعة مقدماً") : b("marked freight collect", "مؤشراً عليه أن أجرة الشحن تُدفع عند الوصول")) : undefined;
+        const notify = b(`notify ${imp?.short.en ?? "the applicant"}`, `مع إخطار ${imp?.short.ar ?? "طالب الاعتماد"}`);
+        return b([`${name.en} to the order of ${bank.en}`, paid?.en, notify.en].filter(Boolean).join(", "), [`${name.ar} لأمر ${bank.ar}`, paid?.ar, notify.ar].filter(Boolean).join("، "));
+      })()
       : b(`${name.en} consigned to ${bank.en}, ${imp?.short.en ?? "the applicant"} notified`, `${name.ar} باسم ${bank.ar} مرسلاً إليه، مع إخطار ${imp?.short.ar ?? "طالب الاعتماد"}`);
     if (d === "INSCERT") return b(`${name.en} for at least 110% of the ${rule || "CIF"} value`, `${name.ar} بما لا يقل عن 110% من قيمة ${rule || "CIF"}`);
     // the commercial invoice giving what stands for the certificate of origin and the packing list at customs (Customs

@@ -1306,7 +1306,8 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   // stand until the beneficiary accepts it (UCP 600, Art. 10(a)-(c))
   if (type === "LC" && prev && !amends && st.orgs[prev.submittedBy]?.kind === "bank") {
     const was = creditDoc(st, s) ?? prev;
-    const terms = (d: Doc) => JSON.stringify([d.total, d.currency?.trim().toUpperCase(), d.validUntil?.slice(0, 10), d.latestShipment?.slice(0, 10), d.tolerance ?? 0, d.presentationDays, [...(d.calls ?? [])].sort()]);
+    // (partial shipments too: field 43P is a term of the credit, B1)
+    const terms = (d: Doc) => JSON.stringify([d.total, d.currency?.trim().toUpperCase(), d.validUntil?.slice(0, 10), d.latestShipment?.slice(0, 10), d.tolerance ?? 0, d.presentationDays, [...(d.calls ?? [])].sort(), d.partials ?? ""]);
     need(terms(doc) === terms(was), "terms_changed", "This changes the credit's terms: send it as an amendment, with its number, for the beneficiary to accept", "هذا يغيّر شروط الاعتماد: أرسلوه تعديلاً برقمه ليقبله المستفيد");
   }
   // one amendment at a time: each is accepted or rejected on its own before the next (UCP 600, Art. 10(c), (e))
@@ -3716,7 +3717,8 @@ export function shareWithBank(st: State, a: Actor, shipId: string, bank: string 
   const list = (xs: Bi[]) => ({ en: xs.map((x) => x.en).join(", "), ar: xs.map((x) => x.ar).join("، ") });
   const shared = list(ids.map((d) => docOn(s, st.docs[d].type))), asked = list(items.map((i) => i!.label));
   // one sentence: "Shared the invoice with X; asked it for the letter of credit", or "Asked X for the letter of credit"
-  const lower = (x: Bi) => ({ en: x.en.split(", ").map((n) => `the ${lowerFirst(n)}`).join(", "), ar: x.ar });
+  // ("the proforma invoice and the import licence": the last of a list joined by "and")
+  const lower = (x: Bi) => { const ns = x.en.split(", ").map((n) => `the ${lowerFirst(n)}`); return { en: ns.length > 1 ? `${ns.slice(0, -1).join(", ")} and ${ns.at(-1)}` : ns.join(""), ar: x.ar }; };
   addEvent(s, now(), b([ids.length && `Sent ${lower(shared).en} to ${bankName.en}`, keys.length && (ids.length ? `asked it for ${lower(asked).en}` : `Asked ${bankName.en} for ${lower(asked).en}`)].filter(Boolean).join("; "),
     [ids.length && `أرسل ${shared.ar} إلى ${bankName.ar}`, keys.length && `طلب من ${bankName.ar} ${asked.ar}`].filter(Boolean).join("؛ ")), nameOf(st, a), "applicant");
   if (lcAsk && !proforma) goneAhead(st, s, a, "bank:lc", [flag("no_proforma", "The credit was asked for without the supplier's proforma invoice", "طُلب الاعتماد دون فاتورة المورد المبدئية")], "applicant");
@@ -3829,6 +3831,11 @@ export function returnOriginals(st: State, a: Actor, shipId: string, courier: st
 }
 export function nameBank(st: State, a: Actor, shipId: string, bank: string | NewParty) {
   const s = ship(st, shipId);
+  // a credit issued binds its bank until it is cancelled with the beneficiary's agreement (UCP 600, Art. 7(b), 10(a))
+  const issued = s.payment === "lc" && s.bank ? creditOf(st, s) : undefined;
+  need(!(issued && a.org === s.importer && st.docs[issued.doc]?.submittedBy === s.bank), "credit_issued",
+    `Letter of credit ${issued?.ref ?? ""} is issued by ${orgName(st, s.bank).en}: it binds it until it is cancelled with ${orgName(st, s.exporter).en}'s agreement, and only then can another bank be named`,
+    `صدر الاعتماد ${issued?.ref ?? ""} من ${orgName(st, s.bank).ar}: يلزمه حتى يُلغى بموافقة ${orgName(st, s.exporter).ar}، ولا يُسمّى بنك آخر إلا بعد ذلك`);
   need(canNameBank(st, s, a), "not_importer", "Only the importer names its bank, on a file paid through the banks", "لا يسمّي البنك إلا المستورد، في ملف يُدفع عبر البنوك");
   need(typeof bank !== "string" || st.orgs[bank]?.kind === "bank", "not_a_bank", "Name the bank by its trade finance e-mail", "اذكر البنك ببريد تمويل التجارة لديه");
   licensedBank(st, a, bank);
@@ -3943,10 +3950,10 @@ export function answerFinancing(st: State, a: Actor, shipId: string, granted: bo
   f.answer = { granted, ref: theirs, at: t, by: a.person, recordedBy: a.org, ...(granted && due ? { due: new Date(due).toISOString() } : {}), ...(!granted ? { reason: reason.trim().slice(0, 300) } : {}) };
   const by = a.org === s.importer ? b(`, as recorded by ${imp.en} from its letter`, `، كما سجّله المستورد ${imp.ar} من خطابه`) : b("", "");
   addEvent(s, t, granted ? b(`${bank.en} granted ${what.en}${refIn(theirs)}${due ? `, ${until.en} ${fmtDate(due, "en")}` : ""}${by.en}`, `منح ${bank.ar} ${what.ar}${refIn(theirs)}${due ? `، ${until.ar} ${fmtDate(due, "ar")}` : ""}${by.ar}`)
-    : b(`${bank.en} declined ${what.en}: ${reason.trim()}${by.en}`, `اعتذر ${bank.ar} عن ${what.ar}: ${reason.trim()}${by.ar}`), nameOf(st, a), "applicant");
+    : b(`${bank.en} declined ${what.en}${refIn(theirs)}: ${reason.trim()}${by.en}`, `اعتذر ${bank.ar} عن ${what.ar}${refIn(theirs)}: ${reason.trim()}${by.ar}`), nameOf(st, a), "applicant");
   if (a.org === s.bank) notify(st, "trade", s.importer, granted ? b(`${bank.en} grants the financing · ${s.id}`, `يمنح ${bank.ar} التمويل · ${s.id}`) : b(`${bank.en} declines the financing · ${s.id}`, `يعتذر ${bank.ar} عن التمويل · ${s.id}`),
     granted ? b(`${upperFirst(what.en)}${refIn(theirs)}${due ? `, ${until.en} ${fmtDate(due, "en")}` : ""}.`, `${what.ar}${refIn(theirs)}${due ? `، ${until.ar} ${fmtDate(due, "ar")}` : ""}.`)
-      : b(`${reason.trim()}. You settle with the bank yourselves.`, `${reason.trim()}. وتسوّون مع البنك بأنفسكم.`), fileHref("trade", s.id), { mail: "update" });
+      : b(`${theirs ? `Reference ${theirs}: ` : ""}${reason.trim().replace(/[.\s]+$/, "")}. You settle with the bank yourselves.`, `${theirs ? `المرجع ${theirs}: ` : ""}${reason.trim().replace(/[.\s]+$/, "")}. وتسوّون مع البنك بأنفسكم.`), fileHref("trade", s.id), { mail: "update" });
   audit(st, a, wsOf(st, a.org), b(`Recorded the bank's decision on the financing on ${s.id}${refIn(theirs)}`, `سجّل قرار البنك في التمويل في ${s.id}${refIn(theirs)}`));
   // under Murabaha, the order the supplier accepted subject to the bank's financing now stands firm: the purchase is made
   // through the bank (the supplier hears only that, never the bank's terms)

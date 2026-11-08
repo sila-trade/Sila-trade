@@ -4,10 +4,10 @@ import { useT } from "../i18n-provider";
 import { btn, Card, CardHeader, cx, field, label } from "../ui";
 import { useSay, useTx } from "./bits";
 import { financingWords } from "@/lib/sila/acts-words";
-import { canAnswerFinancing, canAskFinancing, canRecordSale, financeable } from "@/lib/sila/policy";
+import { anotherBankFor, canAnswerFinancing, canAskFinancing, canRecordSale, financeable } from "@/lib/sila/policy";
 import { addDocument, answerFinancing, askFinancing, recordMurabahaSale } from "@/lib/sila/store";
 import { AddDocument } from "./add-document";
-import { NameBank } from "./bank-space";
+import { AnotherBank, NameBank } from "./bank-space";
 import type { Me } from "@/lib/sila/me";
 import type { Financing, Shipment } from "@/lib/sila/types";
 
@@ -23,14 +23,16 @@ export function FinancingCard({ s, me, className }: { s: Shipment; me: Me; class
   const tx = useTx(), say = useSay();
   const [letter, setLetter] = useState(false);
   const [naming, setNaming] = useState(false);
+  const [asking, setAsking] = useState(false);
   const [deciding, setDeciding] = useState<"" | "grant" | "decline">("");
   const [ref, setRef] = useState("");
   const [due, setDue] = useState("");
   const [why, setWhy] = useState("");
   const [sale, setSale] = useState("");
-  const f = s.financing, bankOrg = s.bank ? me.st.orgs[s.bank] : undefined, fw = financingWords(me.st, s);
+  const f = s.financing, bankOrg = s.bank ? me.st.orgs[s.bank] : undefined, fw = financingWords(me.st, s, me.org.id);
   const bank = L(bankOrg?.short ?? { en: "your bank", ar: "بنككم" });
   const isBank = me.org.id === s.bank;
+  const other = anotherBankFor(me.st, s, me.actor);
   if (!financeable(s) || (!f && !canAskFinancing(me.st, s, me.actor))) return null;
   const kinds: [Financing, string][] = [["trust_receipt", tx("Import loan against a trust receipt", "قرض استيراد مقابل إيصال أمانة")], ["murabaha", tx("Murabaha", "مرابحة")]];
   const name = (k: Financing) => kinds.find(([x]) => x === k)![1];
@@ -49,9 +51,11 @@ export function FinancingCard({ s, me, className }: { s: Shipment; me: Me; class
             {kinds.map(([k, n]) => <button key={k} onClick={() => askFinancing(me.actor, s.id, k)} className={cx(btn.secondary, "px-3 py-1.5")}>{n}</button>)}
           </div>)}
         {/* declined: another bank is asked afresh, or (Murabaha) a new file */}
-        {!isBank && f && a && !a.granted && me.org.id === s.importer && (
+        {/* (asked afresh while the first bank's credit request is out; named where none is bound; never once a credit is
+            issued, which binds its bank) */}
+        {!isBank && f && a && !a.granted && me.org.id === s.importer && other && (
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <button onClick={() => setNaming(true)} className={cx(btn.secondary, "px-3 py-1.5")}>{tx("Name another bank", "سمّوا بنكاً آخر")}</button>
+            <button onClick={() => other === "ask" ? setAsking(true) : setNaming(true)} className={cx(btn.secondary, "px-3 py-1.5")}>{tx("Name another bank", "سمّوا بنكاً آخر")}</button>
             {f.kind === "murabaha" && <span className="text-muted">{tx("Or close this file and open a new one.", "أو أغلقوا هذا الملف وافتحوا ملفاً جديداً.")}</span>}
           </div>)}
         {/* the bank's decision: by the bank, or by the importer from the bank's letter */}
@@ -96,6 +100,7 @@ export function FinancingCard({ s, me, className }: { s: Shipment; me: Me; class
         fields: [{ label: tx("Shipment", "الشحنة"), value: s.id, mono: true }, { label: tx("From", "من"), value: bank }],
         run: (file, entered) => addDocument(me.actor, s.id, "FINLETTER", file, entered) }} />}
       <NameBank s={s} me={me} open={naming} onClose={() => setNaming(false)} />
+      {asking && <AnotherBank s={s} me={me} onClose={() => setAsking(false)} />}
     </Card>
   );
 }

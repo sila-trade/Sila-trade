@@ -524,6 +524,13 @@ export const canAskAnotherBank = (st: St & Partial<Pick<State, "bankSets">>, s: 
   && !(st.docs[creditOf(st, s)?.doc ?? ""]?.submittedBy === s.bank)
   && s.checklist.some((i) => i.type === "LC" && i.owner === s.bank && isOpen(i))
   && !(st.bankSets ?? []).some((x) => x.shipment === s.id && x.to === s.bank);
+/**
+ * Where the importer's bank declined the financing, how the file goes to another bank: asked afresh while the first
+ * bank's credit request is out (askAnotherBank, which withdraws it), named where no bank is bound yet (nameBank), or not at
+ * all once a credit is issued: it binds its bank until cancelled (UCP 600, Art. 7(b)).
+ */
+export const anotherBankFor = (st: St & Partial<Pick<State, "bankSets">>, s: Shipment, a: Actor): "ask" | "name" | undefined =>
+  canAskAnotherBank(st, s, a) ? "ask" : canNameBank(st, s, a) ? "name" : undefined;
 /** Naming the seller's own bank on a file paid through the banks: the seller, from the banks verified on Sila. */
 export const canNameSellerBank = (st: St, s: Shipment, a: Actor) =>
   bankingLive(s) && (s.payment === "lc" || s.payment === "cad") && a.org === s.exporter && !!person(st, a);

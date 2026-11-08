@@ -35,6 +35,7 @@ import { BankSetCard } from "./bank-set";
 import { CreditRequest } from "./credit-request";
 import { BankSpaceCard } from "./bank-space";
 import { creditOf } from "@/lib/sila/bank";
+import { financingWords } from "@/lib/sila/acts-words";
 import { amendable, Checklist, RequestDocument } from "./checklist";
 import { Checks } from "./checks";
 import { AddDocument } from "./add-document";
@@ -367,7 +368,7 @@ function Facts({ s, me }: { s: Shipment; me: Me }) {
     [<>{tx("Terms", "الشروط")}<IncotermHelp terms={s.incoterm} className="ms-1" /></>, termsIn(s.incoterm, lang)],
     [<>{tx("Payment", "الدفع")}{pay && <Explain title={pay.name} body={[pay.hint, ...(s.payment === "lc" ? [TERM.lc.body] : s.payment === "cad" ? [TERM.collection.body] : [])]} className="ms-1" />}</>, pay && L(pay.name)],
     // the financing chosen with the file: the importer's and its bank's only (a party's view never carries another's)
-    [tx("Financing", "التمويل"), s.financing && (me.org.id === s.importer || me.org.id === s.bank) && (s.financing.kind === "murabaha" ? tx("Murabaha", "مرابحة") : tx("Import loan against a trust receipt", "قرض استيراد مقابل إيصال أمانة"))],
+    [tx("Financing", "التمويل"), s.financing && (me.org.id === s.importer || me.org.id === s.bank) && say(financingWords(me.st, s).fact!)],
     [tx("Letter of credit", "الاعتماد المستندي"), credit && <><span className="ltr font-mono">{credit.ref}</span>{credit.bank ? ` · ${L(credit.bank)}` : ""}{ov.creditExpires && <span className="block text-muted">{say(ov.creditExpires)}</span>}</>],
     // (a transport document covering several invoices: each one's number)
     // (and one whose goods ship in parts: this file carries one of them)
@@ -971,7 +972,7 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
           <button disabled={!reason.trim()} onClick={() => { const v = reason.trim(); returnItem(me.actor, s.id, returnKey!, { en: v, ar: v }); setReturnKey(null); setReason(""); }} className={btn.danger}>{returning && amendable(me, returning) ? tx("Ask for it", "اطلبوه") : tx("Send back", "إعادة")}</button>
         </>}>
         <p className="mb-3 text-[12.5px] text-muted">{returning && amendable(me, returning)
-          ? tx("Your bank sees what you ask and issues the amendment. The supplier accepts or rejects it before it counts.", "يرى بنككم طلبكم ويصدر التعديل، ويقبله المورد أو يرفضه قبل أن يُعتدّ به.")
+          ? tx("Your bank sees what you ask, and issues the amendment or declines it. The supplier accepts or rejects it before it counts.", "يرى بنككم طلبكم ويصدر التعديل أو يعتذر عنه، ويقبله المورد أو يرفضه قبل أن يُعتدّ به.")
           : returning ? say(returnReasonWords(me.st, returning, me.org.id)) : ""}</p>
         <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={3} className={field} aria-label={returning && amendable(me, returning) ? tx("The change to the credit", "التغيير المطلوب في الاعتماد") : tx("What needs correcting", "ما المطلوب تصحيحه")} placeholder={returning && amendable(me, returning) ? tx("The change to the credit", "التغيير المطلوب في الاعتماد") : tx("What needs correcting", "ما المطلوب تصحيحه")} />
       </Modal>

@@ -458,12 +458,12 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
         body: cc.answer.accept ? tx(`${seller} agreed on ${day(cc.answer.at, "en")}. Record the cancellation with your reference, and the file closes.`, `وافق المورد ${seller} في ${day(cc.answer.at, "ar")}. سجّلوا الإلغاء بمرجعكم، فيُغلق الملف.`)
           : tx(`${seller} keeps the credit${cc.answer.why ? `: "${L(cc.answer.why).replace(/[.\s]+$/, "")}"` : ""}. Record it as standing with your reference. It runs until it expires${until("en")}.`, `يُبقي المورد ${seller} الاعتماد${cc.answer.why ? `: «${L(cc.answer.why).replace(/[.\s]+$/, "")}»` : ""}. سجّلوه قائماً بمرجعكم، ويسري حتى انتهاء صلاحيته${until("ar")}.`),
         primary: card({ en: "Record it", ar: "سجّلوه" }) };
-    if (me.org.id === s.exporter && cc.sent) return !cc.answer ? { tone: "do", title: tx(`Agree to cancel credit ${ck.ref}, or keep it`, `وافقوا على إلغاء الاعتماد ${ck.ref} أو أبقوه`),
+    // (a seller that kept the credit ships and presents under it: its own documents lead, not the bank's record of it)
+    if (me.org.id === s.exporter && cc.sent && cc.answer?.accept !== false) return !cc.answer ? { tone: "do", title: tx(`Agree to cancel credit ${ck.ref}, or keep it`, `وافقوا على إلغاء الاعتماد ${ck.ref} أو أبقوه`),
         body: tx(`${bank} asks on behalf of ${buyer}: "${reason}." If you agree, the credit ends. If you keep it, it stands until it expires${until("en")} and you may still ship and present documents under it.`, `يطلب ${bank} نيابةً عن ${buyer}: «${reason}». إن وافقتم ينتهي الاعتماد، وإن أبقيتموه يبقى قائماً حتى انتهاء صلاحيته${until("ar")} ويجوز لكم الشحن وتقديم المستندات بموجبه.`),
         primary: card({ en: "Answer", ar: "أجيبوا" }), secondary: message(s.importer) }
       : { tone: "wait", title: tx(`Waiting for ${bank} to record the outcome`, `بانتظار تسجيل ${bank} للنتيجة`),
-        body: cc.answer.accept ? tx(`You agreed on ${day(cc.answer.at, "en")}. The file closes once ${bank} records the credit cancelled.`, `وافقتم في ${day(cc.answer.at, "ar")}. ويُغلق الملف حين يسجّل ${bank} إلغاء الاعتماد.`)
-          : tx(`You kept the credit, so it stands until it expires${until("en")}. ${bank} records this.`, `أبقيتم الاعتماد، فيبقى قائماً حتى انتهاء صلاحيته${until("ar")}. ويسجّل ${bank} ذلك.`),
+        body: tx(`You agreed on ${day(cc.answer.at, "en")}. The file closes once ${bank} records the credit cancelled.`, `وافقتم في ${day(cc.answer.at, "ar")}. ويُغلق الملف حين يسجّل ${bank} إلغاء الاعتماد.`),
         primary: message(s.importer) };
   }
   // ---- a ban a body put on these goods from their origin (its circular, recorded with its reference): where the file

@@ -237,7 +237,7 @@ function BankChoice({ id, known, me, bank, setBank, name, setName, email, setEma
 }
 
 /** The credit asked of another bank before one is issued: the first bank's request is withdrawn (askAnotherBank). */
-function AnotherBank({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => void }) {
+export function AnotherBank({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => void }) {
   const tx = useTx(), say = useSay();
   const known = banksOf(me).filter((o) => o !== s.bank);
   const [bank, setBank] = useState(known[0] ?? "__new");

@@ -15,6 +15,7 @@ import { fileContacts, planFor, type Plan } from "@core/plan";
 import { originalsOwed } from "@core/originals";
 import { guaranteeStage, originalsAt } from "@core/bills";
 import { screenWords } from "@core/screen-words";
+import { creditCancelWords } from "@core/acts-words";
 import { agencyChecks, agencyItems, agencyScope, checkSummary, finalFor, isRefusal, needsBooking, outcomesOf, suggestPath } from "@core/agency";
 import { applicationComplete, atCustoms, canAnswerPresentation, canDate, canDeclineOrder, canSendAdvice, creditStands, declinableAs } from "@core/policy";
 import * as rules from "@core/policy";
@@ -3168,6 +3169,13 @@ on("paths")("the paths that go wrong", () => {
     COMMANDS.cancelShipment(st, actor("gulf"), id, "The order fell through");
     COMMANDS.sendCreditCancel(st, actor("qibla"), id);
     COMMANDS.answerCreditCancel(st, actor("ningbo"), id, false, "The goods are made; we ship as agreed");
+    // each reads the cancellation's card as it concerns it: its own company is "you" (B1)
+    const card = (org: string) => creditCancelWords(st, file(), org)!.where.en;
+    expect(card("qibla")).toMatch(/You sent it to Ningbo .* on /);
+    expect(card("ningbo")).toMatch(/Qibla Bank sent it to you on .*You keep the credit: "The goods are made; we ship as agreed"\.$/);
+    expect(card("gulf")).toMatch(/^You asked on /);
+    // the seller that kept it ships and presents under it: its own documents lead, not the bank's record (B1)
+    expect(planOf("ningbo")?.title).not.toMatch(/record the outcome/);
     // a beneficiary that kept the credit isn't recorded as agreeing
     expect(() => COMMANDS.recordCreditCancel(st, actor("qibla"), id, true)).toThrow(expect.objectContaining({ code: "not_now" }));
     COMMANDS.recordCreditCancel(st, actor("qibla"), id, false, "QB-CX-3");

@@ -471,6 +471,35 @@ export function decisionWords(st: Pick<State, "orgs">, s: Shipment, acts: BankAc
   return { title: b("Your decision on the documents", "قراركم بشأن المستندات"), options };
 }
 
+/** Who a credit asks the transport document to be made out to (field 46A), in words. */
+const CONSIGNEE_ASKED = { order_issuing_bank: b("To the order of the issuing bank", "لأمر البنك المصدر"), issuing_bank: b("The issuing bank", "البنك المصدر"), applicant: b("The applicant", "طالب فتح الاعتماد") } as const;
+/**
+ * What an amended credit changes against the credit as it stood, field by field as the documents state them, its
+ * partial shipments (field 43P) and its tolerance on the amount (39A) included (B1, 8 Nov: an amendment allowing
+ * partial shipments listed nothing).
+ */
+export function creditChanges(was: Doc, now: Doc): { label: Bi; was: Bi; now: Bi }[] {
+  const same = (x: string) => b(x, x), none = b("—", "—");
+  const amount = (x: Doc) => (x.total === undefined ? none : same(`${x.currency ?? ""} ${x.total.toLocaleString("en", { minimumFractionDigits: 2 })}`.trim()));
+  const day = (v?: string) => (v ? b(fmtDate(v, "en"), fmtDate(v, "ar")) : none);
+  const calls = (x: Doc) => (x.calls?.length ? b(x.calls.map((t) => docOn(null, t).en).join(", "), x.calls.map((t) => docOn(null, t).ar).join("، ")) : none);
+  const rows: [Bi, (x: Doc) => Bi, (x: Doc) => string][] = [
+    [b("Amount", "المبلغ"), amount, (x) => `${x.currency ?? ""}${x.total ?? ""}`],
+    [b("Tolerance on the amount", "التفاوت في المبلغ"), (x) => (x.tolerance ? same(`±${x.tolerance}%`) : none), (x) => String(x.tolerance ?? "")],
+    [b("Rules", "القواعد"), (x) => (x.rules ? same(x.rules) : none), (x) => x.rules ?? ""],
+    [b("Latest shipment", "آخر موعد للشحن"), (x) => day(x.latestShipment), (x) => x.latestShipment?.slice(0, 10) ?? ""],
+    [b("Expiry", "الانتهاء"), (x) => day(x.validUntil), (x) => x.validUntil?.slice(0, 10) ?? ""],
+    [b("Partial shipments", "الشحن الجزئي"), (x) => (x.partials === "allowed" ? b("Allowed", "مسموح") : x.partials === "not allowed" ? b("Not allowed", "غير مسموح") : none), (x) => x.partials ?? ""],
+    [b("Available with", "متاح لدى"), (x) => (x.availableWith ? same(x.availableWith) : none), (x) => x.availableWith ?? ""],
+    // (the documents called for are a set: the same ones in another order change nothing)
+    [b("Documents called for", "المستندات المطلوبة"), calls, (x) => [...(x.calls ?? [])].sort().join()],
+    [b("Insurance cover", "التغطية التأمينية"), (x) => (x.cover ? same(`${x.cover}%`) : none), (x) => String(x.cover ?? "")],
+    [b("Days to present", "أيام التقديم"), (x) => (x.presentationDays ? same(String(x.presentationDays)) : none), (x) => String(x.presentationDays ?? "")],
+    [b("Consignee asked for", "المرسل إليه المطلوب"), (x) => (x.consigneeAsked ? CONSIGNEE_ASKED[x.consigneeAsked] : none), (x) => x.consigneeAsked ?? ""],
+  ];
+  return rows.filter(([, , key]) => key(was) !== key(now)).map(([label, f]) => ({ label, was: f(was), now: f(now) }));
+}
+
 /** The beneficiary answers an amendment to its credit (bank-acts.tsx AmendmentAnswer, UCP 600 Art. 10). */
 export function amendmentWords(st: Pick<State, "orgs">, d: Doc) {
   const bank = short(st, d.submittedBy), no = d.amendment?.no ?? "";

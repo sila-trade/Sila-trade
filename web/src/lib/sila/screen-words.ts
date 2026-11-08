@@ -162,8 +162,8 @@ export function screenWords(st: State, s: Shipment, org: string, a: Actor): { sc
   if (s.bl && s.bl.issuer === org) add("the bill's issue screen", blIssueWords(st, { ...s, bl: s.bl }, org));
   // the cards for single acts: a surrender asked of this party, the credit's cancellation, the financing, the advance
   for (const doc of s.docs.map((id) => st.docs[id]).filter((d) => d?.ebl?.ask && canAnswerSurrender(st, a, d))) add("answering the eBL's holder", surrenderAnswerWords(st, s, doc));
-  if (s.creditCancel && !s.creditCancel.outcome && (org === s.importer || org === s.exporter || org === st.docs[creditOf(st, s)?.doc ?? ""]?.submittedBy)) add("the credit's cancellation", creditCancelWords(st, s));
-  if (s.financing && (org === s.importer || org === s.bank)) add("the financing", financingWords(st, s));
+  if (s.creditCancel && !s.creditCancel.outcome && (org === s.importer || org === s.exporter || org === st.docs[creditOf(st, s)?.doc ?? ""]?.submittedBy)) add("the credit's cancellation", creditCancelWords(st, s, org));
+  if (s.financing && (org === s.importer || org === s.bank)) add("the financing", financingWords(st, s, org));
   if (s.payment === "advance" && (org === s.importer || org === s.exporter)) add("the payment in advance", advanceWords(st, s));
   // the broker's declaration sheet (broker/declaration/page.tsx)
   if (org === s.broker) add("the declaration sheet", declarationCard(st, s, a));
