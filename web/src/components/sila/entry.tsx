@@ -441,7 +441,7 @@ function LinesEditor({ kind, type, lines, onChange, origin, currency, codes, foo
               {/* a code that differs from the file's: the sender sees what the file declares before signing */}
               {codes[i] && askCode && l.hs.length >= 6 && <p className="mt-1.5 text-[12px] text-muted">{(() => { const f = lineOf(codes[i]), n = f ? lineName(f) : undefined;
                 return tx(`The file declares ${codes[i]}${n ? `, ${n.en}` : ""}. A different code here is flagged on the file.`, `يصرّح الملف بالرمز ${codes[i]}${n ? `، ${n.ar}` : ""}. ويُنبَّه في الملف إلى أي رمز مختلف هنا.`); })()}</p>}
-              {!codes[i] && l.hs.length >= 6 && <p className="mt-1.5 text-[12px] text-muted">{kw ? L(kw.desc) : l.hs.length === 12 && tariffReady() ? tx("Not a line of Kuwait's tariff", "ليس بنداً في التعرفة الكويتية") : tx("Kuwait's tariff uses 12 digits", "تستخدم التعرفة الكويتية 12 رقماً")}</p>}
+              {!codes[i] && l.hs.length >= 6 && <p className="mt-1.5 text-[12px] text-muted">{kw ? L(lineName(kw)) : l.hs.length === 12 && tariffReady() ? tx("Not a line of Kuwait's tariff", "ليس بنداً في التعرفة الكويتية") : tx("Kuwait's tariff uses 12 digits", "تستخدم التعرفة الكويتية 12 رقماً")}</p>}
               {kind === "invoice" && <div className="mt-3 grid gap-3 sm:grid-cols-4">
                 {numIn(i, "qty", tx("Quantity", "الكمية"))}
                 <div><label htmlFor={`l${i}-unit`} className={label}>{tx("Unit", "الوحدة")}</label><input id={`l${i}-unit`} value={l.unit} onChange={(e) => put(i, { unit: e.target.value })} className={cx(field, "ltr", mark(`lines.${i}.unit`))} /><Check k={`lines.${i}.unit`} /></div>

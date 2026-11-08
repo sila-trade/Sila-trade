@@ -2083,7 +2083,10 @@ function originCheck(st: Pick<State, "docs" | "orgs">, s: Shipment, inv?: Doc): 
   // 43/2024; one asked for anyway, by an agency, a credit or a party, is waited for)
   const owed = !coo && s.checklist.some((i) => i.type === "COO" && !i.question && !isAsk(i) && isOpen(i));
   const label = coo || owed ? b("Origin agrees and is certified", "المنشأ متطابق وموثّق بشهادة") : b("Origin agrees", "المنشأ متطابق");
-  const file = s.lines.length ? s.lines : inv?.lines ?? [];
+  // (a line its invoice gives no origin keeps the one the file opened with, where the importer said the goods are made:
+  // the certificate standing for the invoice's statement is checked against it; audit C3)
+  const madeIn = (l: Line) => l.origin || s.opened?.find((o) => (o.part ?? 1) === (l.part ?? 1) && !!o.origin)?.origin || ((l.part ?? 1) === 1 ? s.origin.country : "");
+  const file = (s.lines.length ? s.lines : inv?.lines ?? []).map((l) => (l.origin ? l : { ...l, origin: madeIn(l) }));
   const origins = new Set([...file, ...(inv?.lines ?? []), ...(coo?.lines ?? [])].map((l) => l.origin));
   const barred = BARRED_ORIGINS.find((x) => x.countries.some((c) => origins.has(c)));
   if (barred) return { key: "origin", label, state: "fail", docs: [],

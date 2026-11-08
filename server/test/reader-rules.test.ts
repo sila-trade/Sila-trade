@@ -367,6 +367,36 @@ describe("a document's fields and goods, read where they are printed", () => {
     expect(r.lines![0]).toMatchObject({ desc: { value: "Amoxicillin and clavulanic acid 875/125 mg tablets, packs of 14" }, qty: { value: 60000 }, unit: { value: "pack" }, unitPrice: { value: 2.15 }, value: { value: 129000 } });
   });
 
+  it("a certificate of origin whose origin cell wraps over two lines takes the country it states for the whole document (audit C3)", async () => {
+    const coo = await pdf([
+      { x: 48, y: 50, s: "Bursa Chamber of Commerce and Industry", size: 14 },
+      { x: 48, y: 80, s: "Certificate of origin", size: 12 },
+      ...row(100, [[48, "Certificate no."], [160, "Date"], [250, "Country of origin"], [420, "Invoice"]]),
+      ...row(114, [[48, "BTSO-26-118207"], [160, "2026-11-09"], [250, "People's Republic of China"], [420, "BK-INV-26-3311"]]),
+      ...row(160, [[48, "Description"], [260, "HS code"], [340, "Quantity"], [400, "Gross kg"], [460, "Origin"]]),
+      ...row(178, [[48, "Office swivel chairs, mesh back"], [260, "940139000000"], [340, "420 pcs"], [400, "6,300"], [460, "People's Republic of"]]),
+      ...row(189, [[460, "China"]]),
+      ...row(206, [[48, "Executive swivel chairs, PU leather"], [260, "940139000000"], [340, "80 pcs"], [400, "1,760"], [460, "People's Republic of"]]),
+      ...row(217, [[460, "China"]]),
+      ...row(240, [[40, "The undersigned chamber certifies that the goods described above originate in People's Republic of China."]]),
+    ]);
+    const { reading: r } = await readWithRules("COO", coo);
+    expect(r.lines?.map((l) => l.origin?.value)).toEqual(["CN", "CN"]);
+    // and with no box for it, the country the chamber's attestation names
+    const bare = await pdf([
+      { x: 48, y: 50, s: "Bursa Chamber of Commerce and Industry", size: 14 },
+      { x: 48, y: 80, s: "Certificate of origin", size: 12 },
+      ...row(100, [[48, "Certificate no."], [250, "Date"]]),
+      ...row(114, [[48, "BTSO-26-118214"], [250, "2026-11-09"]]),
+      ...row(160, [[48, "Description"], [260, "HS code"], [340, "Quantity"], [460, "Origin"]]),
+      ...row(178, [[48, "Office swivel chairs, mesh back"], [260, "940139000000"], [340, "420 pcs"], [460, "Republic of"]]),
+      ...row(189, [[460, "Turkiye"]]),
+      ...row(212, [[40, "The undersigned chamber certifies that the goods described above originate in Republic of Turkiye."]]),
+    ]);
+    const { reading: t } = await readWithRules("COO", bare);
+    expect(t.lines?.map((l) => l.origin?.value)).toEqual(["TR"]);
+  });
+
   it("a certificate of origin's attestation under its goods table ends the table, and a certificate's models are read", async () => {
     const coo = await pdf([
       { x: 48, y: 50, s: "China Council for the Promotion of International Trade", size: 14 },

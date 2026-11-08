@@ -181,6 +181,19 @@ describe("an invoice that doesn't give each line's origin, under Customs Instruc
     expect(file(id).events.some((e) => e.action.en === "No longer needed: Certificate of origin; the invoice gives each line's origin (Customs Instruction 43/2024)")).toBe(true);
   });
 
+  it("a certificate standing for an invoice that states no origin is checked against the origin the file opened with (audit C3)", () => {
+    const id = open();
+    invoice(id, [fans({ ...weighed, ...unstated })]);
+    // another country than the goods are made in, by the file: the certificate differs, and goes back
+    COMMANDS.submitDocument(st, seller, id, item(id, "COO")!.key, pdf(`CO-${id}`), "link", undefined, { number: `CO-${id}`, issuedIn: "CN", issuingBody: "CCPIT Ningbo", lines: [fans({ qty: 0, unitPrice: 0, value: 0, origin: "VN" })] } as Entered);
+    const c = runChecks(st, file(id)).find((x) => x.key === "origin")!;
+    expect([c.state, c.detail?.en]).toEqual(["fail", "Table fans: China on the file, Vietnam on the certificate of origin"]);
+    // the right one passes, naming the country
+    COMMANDS.submitDocument(st, seller, id, item(id, "COO")!.key, pdf(`CO2-${id}`), "link", undefined, { number: `CO2-${id}`, issuedIn: "CN", issuingBody: "CCPIT Ningbo", lines: [fans({ qty: 0, unitPrice: 0, value: 0, origin: "CN" })] } as Entered);
+    const ok = runChecks(st, file(id)).find((x) => x.key === "origin")!;
+    expect([ok.state, ok.detail?.en]).toEqual(["pass", "China on the file, the invoice and the certificate (CCPIT Ningbo)"]);
+  });
+
   it("an invoice that gives each line's origin asks nothing, even as the rules are published", () => {
     const id = open();
     invoice(id, [fans(weighed)]);

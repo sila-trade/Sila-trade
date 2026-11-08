@@ -686,6 +686,9 @@ function releasedTo(st: State, org: string): State {
     if (askedOnly(s, org)) return false;
     // (a supplier of several holds nothing of the other suppliers' requests)
     if (strangersOn(s, org).some((o) => r.to === o || r.from === o)) return false;
+    // (a company on the file only by what another asked of it: the request is theirs, and theirs the ask was shared with;
+    // the owner, 1 November, audit C1-h)
+    if (askedOnly(s, r.to) && !s.checklist.some((i) => isAsk(i) && i.owner === r.to && (i.asker === org || !!i.sharedWith?.includes(org)))) return false;
     if (st.orgs[r.to]?.kind !== "bank" && st.orgs[r.from]?.kind !== "bank") return true;
     return r.from === s.importer ? org === s.importer : banking(st, s, org);
   });

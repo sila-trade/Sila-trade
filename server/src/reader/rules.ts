@@ -625,8 +625,11 @@ function goodsLines(t: NonNullable<ReturnType<typeof table>>, origin?: string): 
     const per = !l.kind && l.packages && descText ? /\bper\s+([a-z]+)\b/i.exec(descText)?.[1] : undefined;
     const perKind = per ? kindIn(per) : undefined;
     if (perKind) l.kind = rv(perKind, 0.8);
-    if (by.has("origin")) { const c = countryIn(by.get("origin")!); if (c) l.origin = rvc("origin", c, 0.95); }
-    else if (origin) l.origin = rv(origin, 0.9);
+    // (a cell that names no country it reads, as one wrapped over two lines, "People's Republic of" / "China": the
+    // country the document states for all its goods, a little less sure)
+    const own = by.has("origin") ? countryIn(by.get("origin")!) : undefined;
+    if (own) l.origin = rvc("origin", own, 0.95);
+    else if (origin) l.origin = rv(origin, by.has("origin") ? 0.8 : 0.9);
     raw.set(l, { batch: by.get("batch"), produced: by.get("produced"), expires: by.get("expires") });
     for (const k of ["batch", "produced", "expires"] as const) if (by.has(k)) sure.set(k, sure.get(k) ?? 1);
     conf.set(l, (k) => Math.min(0.9, sure.get(k) ?? 1));
@@ -1266,7 +1269,14 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
   if (asked("premium")) { const f = labeled(rows, LABEL.premium!), n = f && amountIn(f.s); if (n !== undefined) put("premium", n, f!.conf); }
 
   // the goods table, and its totals checked against its lines
-  const origin = (() => { const f = labeled(rows, ORIGIN_LABEL); return f ? countryIn(f.s) : undefined; })();
+  // the country the document states for all its goods: under its own label (one that names a country: a goods table's
+  // "Origin" heading over a wrapped cell names none), or a certificate's attestation ("... originate in China.")
+  const origin = (() => {
+    const f = labeled(rows, ORIGIN_LABEL, false, (x) => countryIn(x) !== undefined);
+    if (f) return countryIn(f.s);
+    for (const row of rows) { const m = /\boriginat(?:e|es|ing) in (?:the )?([^.;]{3,60})/i.exec(row.cells.map((c) => c.s).join(" ")); const c = m ? countryIn(m[1]) : undefined; if (c) return c; }
+    return undefined;
+  })();
   const tb = table(rows);
   if (tb && (kind === "invoice" || kind === "packing" || kind === "origin")) {
     const lines = goodsLines(tb, origin);

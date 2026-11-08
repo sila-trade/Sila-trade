@@ -408,6 +408,19 @@ describe("documents beyond the law's", () => {
     const said = st.mails.filter((m) => m.to === sul.id).map((m) => m.body).at(-1)!;
     expect(said.en).toBe("Temperature log, for frozen uncut fowls (broilers) and frozen breasts of fowls of the species Gallus… Upload it in the file.");
     expect(said.ar).toBe("temperature log، لـدجاج لاحم غير مقطع مجمد… ارفعوه في الملف.");
+    // the importer's broker doesn't learn of a company the importer asked on its own, its request or its e-mail, until
+    // the importer shares what it asked with it (audit C1-h; the owner, 1 November: shown to whoever asked and sent it)
+    const ask = file(id).checklist.find((i) => i.owner === sul.id)!;
+    // (the broker takes the file on)
+    const fb = file(id);
+    if (fb.awaitingBroker && fb.brokerAskedAt) COMMANDS.acceptShipment(st, as(fb.awaitingBroker), id);
+    if (file(id).broker !== "mirqab") COMMANDS.appointBroker(st, imp, "mirqab", true, id);
+    const brokerKnows = () => viewFor(st, "mirqab").requests.some((r) => r.shipment === id && r.to === sul.id);
+    expect(brokerKnows()).toBe(false);
+    COMMANDS.submitDocument(st, as(sul.id), id, ask.key, pdf("templog"), "link", undefined, { number: "TL-26-0417" } as never);
+    expect(brokerKnows()).toBe(false);
+    COMMANDS.shareAsk(st, imp, id, ask.key, ["mirqab"]);
+    expect(brokerKnows()).toBe(true);
   });
 
   it("a document a company asks for is shown to it and to whoever sends it, nobody else (owner, 1 November)", () => {
