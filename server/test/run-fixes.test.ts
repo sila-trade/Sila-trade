@@ -16,7 +16,7 @@ import { dueAcross } from "@core/desk-card";
 import { declarationCard } from "@core/declaration-card";
 import { ownWarnings, packingAskedWords, versionChanges, wrongTitleWords } from "@core/doc-words";
 import { presetAct, setGoods } from "@core/bank";
-import { declarationCardWords } from "@core/file-words";
+import { declarationCardWords, supplierClearsWords } from "@core/file-words";
 import { govChecks } from "@core/filing";
 import { billCarrier } from "@core/carrier";
 import { decisionWords } from "@core/bank-words";
@@ -647,5 +647,15 @@ describe("samples of no commercial value: the supplier's proforma in the invoice
   it("the packing list's note names the proforma invoice, the file having no commercial invoice", () => {
     expect(packingAskedWords({ payment: "ncv" }).en).toBe("Asked only if the proforma invoice doesn't give each line's packages and weights, and the shipping marks");
     expect(packingAskedWords({ payment: "open" }).en).toMatch(/^Asked only if the commercial invoice/);
+  });
+});
+
+describe("the supplier arranging the clearance, by the D rule (owner, 8 Nov)", () => {
+  it("under DAP and DPU its forwarder clears the goods as a service, the importer staying the importer; under DDP it clears them", () => {
+    for (const rule of ["DAP", "DPU"]) {
+      expect(supplierClearsWords(rule).en).toBe("Your supplier's forwarder clears the goods for you, and names the broker. You remain the importer and pay the duty");
+      expect(supplierClearsWords(rule).en).not.toMatch(/^Delivering under/);
+    }
+    expect(supplierClearsWords("DDP").en).toBe("Delivering under DDP, it has the goods cleared here through its forwarder, and names the broker");
   });
 });

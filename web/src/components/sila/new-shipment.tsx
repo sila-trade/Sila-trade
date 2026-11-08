@@ -25,6 +25,7 @@ import { permitsFirst } from "@/lib/sila/process";
 import { partyLabel } from "./release";
 import { HOME } from "@/lib/sila/home";
 import { packingAskedWords } from "@/lib/sila/doc-words";
+import { supplierClearsWords } from "@/lib/sila/file-words";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 const MODES: { k: Mode; icon: typeof Ship; name: Bi }[] = [
@@ -753,7 +754,7 @@ function Wizard() {
                 <div className="mt-2 grid gap-2 sm:grid-cols-2">
                   <button onClick={() => set({ broker: "arr:forwarder", clrOrg: "" })} aria-pressed={arranging === "forwarder"} className={choice(arranging === "forwarder")}><span className="block font-medium text-fg">{tx("Your forwarder", "وكيل شحنكم")}</span><span className="mt-0.5 block text-[12px] text-muted">{tx("It collects the delivery order and has the goods cleared and delivered: it names the broker", "يستلم إذن التسليم ويتولى تخليص البضاعة وتوصيلها: يسمّي المخلّص")}</span></button>
                   {mode === "sea" && <button onClick={() => set({ broker: "arr:line", clrOrg: "" })} aria-pressed={arranging === "line"} className={choice(arranging === "line")}><span className="block font-medium text-fg">{tx("The shipping line or its agent", "الخط الملاحي أو وكيله")}</span><span className="mt-0.5 block text-[12px] text-muted">{tx("Door delivery: the line has the goods cleared and delivered, and names the broker", "التوصيل إلى المستودع: يتولى الخط تخليص البضاعة وتوصيلها ويسمّي المخلّص")}</span></button>}
-                  {/^D/.test(incoterm) && <button onClick={() => set({ broker: "arr:supplier" })} aria-pressed={arranging === "supplier"} className={choice(arranging === "supplier")}><span className="block font-medium text-fg">{tx("The supplier", "المورد")}</span><span className="mt-0.5 block text-[12px] text-muted">{tx(`Delivering under ${incoterm}, it has the goods cleared here through its forwarder, and names the broker`, `يسلّم بموجب ${incoterm}، فيتولى تخليص البضاعة هنا عبر وكيل شحنه، ويسمّي المخلّص`)}</span></button>}
+                  {/^D/.test(incoterm) && <button onClick={() => set({ broker: "arr:supplier" })} aria-pressed={arranging === "supplier"} className={choice(arranging === "supplier")}><span className="block font-medium text-fg">{tx("The supplier", "المورد")}</span><span className="mt-0.5 block text-[12px] text-muted">{L(supplierClearsWords(incoterm))}</span></button>}
                 </div>
                 {(arranging === "forwarder" || arranging === "line") && (
                   <div className="mt-3 max-w-sm space-y-2">

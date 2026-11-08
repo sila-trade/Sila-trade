@@ -293,6 +293,17 @@ describe("payment and title, every combination", () => {
       if (pay === "lc") COMMANDS.recordBankAct(st, actor("qibla"), id, live()[0].id, "complying", "QB-1");
       COMMANDS.sendAdvice(st, actor("qibla"), id, live()[0].id, { name: "advice.pdf", size: 10 }, { number: "QB-ADV-1", currency: "USD", total: 1000 });
       plan("gulf", "taken up", pay === "lc" ? /^Settle USD 1,000 with Qibla Bank$/ : pay === "dp" ? /^Pay Qibla Bank USD 1,000 for the documents$/ : /^Accept the draft for USD 1,000 at Qibla Bank$/, "do");
+      // a document waiting for the importer to send on as the bank asks to be paid: the bank's request leads, the
+      // sending under it (the owner, 8 November: Y2 led with "Send 3 documents", the settlement second)
+      if (pay === "lc" || pay === "dp") {
+        const keep = structuredClone(st);
+        delete file().autoRelease;
+        COMMANDS.addDocument(st, actor("ningbo"), id, "INSPECTION", { name: "insp-w.pdf", size: 10 }, { number: "INSP-W" });
+        const p = planOf("gulf");
+        if (!p || !(pay === "lc" ? /^Settle USD 1,000 with Qibla Bank$/ : /^Pay Qibla Bank USD 1,000 for the documents$/).test(p.title) || !/ Then send /.test(String(p.body)))
+          fail("taken up, a document to send", `the importer's step: "${p?.title}" | …${String(p?.body).slice(-140)}`);
+        st = keep;
+      }
       // (the bank waits for the importer's answer; releasing is its step once the importer has paid, settled or accepted)
       plan("qibla", "taken up", pay === "lc" ? /^Waiting for Gulf Horizon Trading to settle USD 1,000$/ : pay === "dp" ? /^Waiting for Gulf Horizon Trading to pay USD 1,000$/ : /^Waiting for Gulf Horizon Trading to accept the draft$/, "wait");
       // taken up: never presented again, whatever changes on the file

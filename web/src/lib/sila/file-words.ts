@@ -170,9 +170,19 @@ export function brokerModalWords(st: Pick<State, "orgs">, s: Shipment, { changin
     // (a broker the importer appointed already: its appointment covers the shipment, nothing to sign)
     namedYours: named && by ? b(`Named by ${byName.en}, and your broker already: this shipment goes to it once it accepts`, `سمّاه ${partAr(s, by, st.orgs[by]?.kind)} ${byName.ar}، وهو مخلّصكم بالفعل: تُسلَّم إليه هذه الشحنة عند قبوله`) : undefined,
     invited: invited ? b(`Sila e-mailed ${invited} an invitation. Your signed appointment, and this shipment with it, wait for their answer once they register. To reach them faster, send them the link yourself:`, `أرسلت صلة دعوة إلى ${invited} بالبريد، وينتظر تفويضكم الموقّع ومعه هذه الشحنة ردّهم عند تسجيلهم. لتصلهم أسرع، أرسلوا لهم الرابط بأنفسكم:`) : undefined,
-    supplier: b(`Delivering under ${rule}, it has the goods cleared here through its forwarder, and names the broker`, `يسلّم بموجب ${rule}، فيتولى تخليص البضاعة هنا عبر وكيل شحنه، ويسمّي المخلّص`),
+    supplier: supplierClearsWords(rule),
   };
 }
+
+/**
+ * The supplier arranging the clearance, where the terms are a D rule (the importer's form and the broker window). Under
+ * DDP the seller clears the goods for import and pays the duty; under DAP and DPU import clearance is the buyer's
+ * (Incoterms 2020 B7): the supplier's forwarder clears them as a service, the importer stays the importer of record and
+ * pays the duty (the owner, 8 November).
+ */
+export const supplierClearsWords = (rule: string): Bi => /^(DAP|DPU)\b/i.test(rule)
+  ? b("Your supplier's forwarder clears the goods for you, and names the broker. You remain the importer and pay the duty", "يخلّص وكيل شحن المورد البضاعة لكم، ويسمّي المخلّص. وتبقون أنتم المستورد وتدفعون الرسوم")
+  : b(`Delivering under ${rule}, it has the goods cleared here through its forwarder, and names the broker`, `يسلّم بموجب ${rule}، فيتولى تخليص البضاعة هنا عبر وكيل شحنه، ويسمّي المخلّص`);
 
 /** Correcting the file's details (file-view.tsx DetailsModal): what is fixed and why, and the choices that name the file. */
 export function amendWords(st: Pick<State, "orgs">, s: Shipment, { rule, place }: { rule: string; place?: string }) {

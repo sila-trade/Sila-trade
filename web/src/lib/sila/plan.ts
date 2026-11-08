@@ -870,6 +870,10 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
       // (under financing, the day on the bank's document is the day the loan is repaid: not a day to act by)
       const next = bankPlan(), by = financedBy(s) ? undefined : atBank?.advice?.payBy;
       const then = next?.tone === "do" ? tx(` Then ${lowerFirst(next.title)}${by && !next.title.includes(day(by, "en")) ? ` by ${day(by, "en")}` : ""}.`, ` ثم ${next.title}${by && !next.title.includes(day(by, "ar")) ? ` بحلول ${day(by, "ar")}` : ""}.`) : "";
+      // the bank's request in, its payment or settlement leads and the documents to send follow under it (the owner, 8
+      // November: the bank waits on it, and the documents are a click)
+      if (next?.tone === "do" && atBank?.advice)
+        return { ...next, body: `${next.body} ${tx(`Then send ${enDocs(docs.length)} to the parties that use ${them}.`, `ثم أرسلوا ${arDocsOf(docs.length, true)} إلى الأطراف التي تستخدمها.`)}` };
       return {
         // (to whom, in the title: it is read alone in the importer's list of what needs it)
         tone: "do", title: same
