@@ -14,7 +14,7 @@ import type { Me } from "@/lib/sila/me";
 import { requestChat, requestMessage } from "@/lib/sila/request-message";
 import { InvitationLink, InvitationShare, ShareLink } from "./share-link";
 import { brokerageAt } from "@/lib/sila/actions";
-import { appointBroker, appointBrokerByEmail, arrangeClearance, cancelShipment, correctDetails, withdrawOrderChange, setCarriage, deleteShipment, inviteOrg, releaseDocuments, requestItems, returnItem, returnOriginals, setDistribution, setShared, unreadFor, untouched, updateDates } from "@/lib/sila/store";
+import { appointBroker, appointBrokerByEmail, arrangeClearance, cancelShipment, chooseBroker, correctDetails, withdrawOrderChange, setCarriage, deleteShipment, inviteOrg, releaseDocuments, requestItems, returnItem, returnOriginals, setDistribution, setShared, unreadFor, untouched, updateDates } from "@/lib/sila/store";
 import { SignDrawer } from "../sign-drawer";
 import { problemText } from "@/components/live/auth";
 import { paymentFixed, atCustoms,    creditsToDraw, brokerAsked,  canReturnOriginals, canWithdrawOrderChange, canSetDistribution, onImporterSide,  canAmend as mayAmend, canClose, canDate as mayDate,  canReplace, canShare as mayShare } from "@/lib/sila/policy";
@@ -507,7 +507,7 @@ function BrokerModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => v
   const [sign, setSign] = useState(false);
   const [invite, setInvite] = useState("");
   const [invited_, setInvited] = useState("");
-  const bw = brokerModalWords(st, s, { changing, named: !!namedBy, invited: invited_ || undefined }), namedNote = say(bw.named);
+  const bw = brokerModalWords(st, s, { changing, named: !!namedBy, invited: invited_ || undefined }), namedNote = say(bw.named), namedYours = say(bw.namedYours);
   const [invitedOrg, setInvitedOrg] = useState("");
   const on = (p: Pick) => !arr && !!pick && pick.how === p.how && (!("id" in p) || ("id" in pick && pick.id === p.id));
   // or the clearance left to another party, which names the broker: the importer's forwarder, the shipping line (by
@@ -532,18 +532,20 @@ function BrokerModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => v
       <span className="mt-0.5 block text-[12px] text-muted">{note}</span>
     </button>
   );
-  // each shipment's appointment is signed on it: for a broker the importer appointed already, as for one it appoints now
-  const signing = pick?.how === "sign" || pick?.how === "give" ? pick.id : "";
+  // a broker the importer appointed already takes the shipment under its appointment, nothing signed (the owner, 7
+  // November); one it appoints now is signed for, once
+  const signing = pick?.how === "sign" ? pick.id : "";
   // added by its e-mail: appointed by it, signed (one not on Sila yet is invited, and this shipment waits for it)
   const byEmail = pick?.how === "invite" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(invite.trim()) ? invite.trim().toLowerCase() : "";
   const at = byEmail ? brokerageAt(st, byEmail) : undefined;
   const waitingNow = pick?.how === "wait" && pick.id === s.awaitingBroker;
   const go = () => {
     if (!pick) return;
-    if (pick.how === "give" || pick.how === "sign" || byEmail) setSign(true);
+    if (pick.how === "give") { chooseBroker(me.actor, s.id, pick.id, share); onClose(); }
+    else if (pick.how === "sign" || byEmail) setSign(true);
     else if (pick.how === "wait") { correctDetails(me.actor, s.id, { awaiting: pick.id }); onClose(); }
   };
-  const action = !pick ? "" : pick.how === "give" || pick.how === "sign" ? tx("Sign the appointment", "وقّعوا التفويض")
+  const action = !pick ? "" : pick.how === "give" ? tx("Ask them to clear it", "اطلبوا منهم تخليصها") : pick.how === "sign" ? tx("Sign the appointment", "وقّعوا التفويض")
     : pick.how === "wait" ? tx("This shipment waits for them", "تنتظرهم هذه الشحنة") : tx("Add and sign the appointment", "أضيفوا ووقّعوا التفويض");
   const ready = !!pick && !invited_ && !waitingNow && (pick.how !== "invite" || !!byEmail);
   return (
@@ -551,7 +553,7 @@ function BrokerModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => v
       footer={<>
         <button onClick={onClose} className={btn.secondary}>{invited_ ? tx("Done", "تم") : tx("Close", "إغلاق")}</button>
         {!invited_ && arr && <button disabled={!arrOk} onClick={leave} className={btn.primary}>{tx("Ask them to arrange it", "اطلبوا منهم ترتيبه")}</button>}
-        {!invited_ && !arr && pick && !waitingNow && <button disabled={!ready} onClick={go} className={btn.primary}>{pick.how === "sign" || pick.how === "give" ? <FileSignature className="size-4" /> : pick.how === "invite" ? <Mail className="size-4" /> : null}{action}</button>}
+        {!invited_ && !arr && pick && !waitingNow && <button disabled={!ready} onClick={go} className={btn.primary}>{pick.how === "sign" ? <FileSignature className="size-4" /> : pick.how === "invite" ? <Mail className="size-4" /> : null}{action}</button>}
       </>}>
       {invited_ ? (
         <div className="space-y-3">
@@ -562,7 +564,7 @@ function BrokerModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => v
       <div className="space-y-2">
         <p className="mb-3 text-[12.5px] text-muted">{L(s.goods)} {tx("from", "من")} {L(st.orgs[s.exporter]?.short ?? { en: "", ar: "" })}</p>
         {[
-          ...appointed.map((id) => ({ p: { how: "give" as const, id }, note: id === namedBy ? namedNote : tx("Your broker: sign its appointment for this shipment. It goes to it once it accepts", "مخلّصكم: وقّعوا تفويضه لهذه الشحنة، وتُسلَّم إليه عند قبوله") })),
+          ...appointed.map((id) => ({ p: { how: "give" as const, id }, note: id === namedBy ? namedYours : tx("Your broker: your appointment covers this shipment, nothing to sign. It goes to it once it accepts", "مخلّصكم: يغطّي تفويضكم هذه الشحنة دون توقيع. وتُسلَّم إليه عند قبوله") })),
           ...asked.map((id) => ({ p: { how: "wait" as const, id }, note: id === s.awaitingBroker
             ? tx("Asked: this shipment goes to it once it accepts", "طُلب: تُسلَّم إليه هذه الشحنة عند قبوله")
             : tx("Asked: this shipment can wait for their answer too", "طُلب: يمكن أن تنتظر هذه الشحنة ردّه أيضاً") })),
@@ -614,11 +616,11 @@ function BrokerModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => v
           )}
         </>}
         {!arr && (pick?.how === "sign" || pick?.how === "give" || byEmail) && !s.customs.shared && (
-          <label className="flex items-center gap-2 pt-2 text-[12.5px] text-muted"><input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} className="size-4 accent-[#0e2a4f]" />{tx("Send my files to customs before arrival", "إرسال ملفاتنا إلى الجمارك قبل الوصول")}</label>
+          <label className="flex items-center gap-2 pt-2 text-[12.5px] text-muted"><input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} className="size-4 accent-[#0e2a4f]" />{pick?.how === "give" ? tx("Send this shipment to customs before arrival", "إرسال هذه الشحنة إلى الجمارك قبل الوصول") : tx("Send my files to customs before arrival", "إرسال ملفاتنا إلى الجمارك قبل الوصول")}</label>
         )}
       </div>
       )}
-      <SignDrawer open={sign} onClose={() => setSign(false)} act={byEmail ? { name: "appointBrokerByEmail", subject: byEmail } : { name: "appointBroker", subject: signing }} title={tx("Customs broker appointment for this shipment", "تفويض المخلّص الجمركي لهذه الشحنة")}
+      <SignDrawer open={sign} onClose={() => setSign(false)} act={byEmail ? { name: "appointBrokerByEmail", subject: byEmail } : { name: "appointBroker", subject: signing }} title={tx("Customs broker appointment", "تفويض المخلّص الجمركي")}
         fields={[{ label: tx("Customs broker", "المخلّص الجمركي"), value: signing ? L(st.orgs[signing].name) : at?.member ? L(at.name) : byEmail },
           { label: tx("Licence", "الرخصة"), value: signing ? st.orgs[signing].ids.brokerLicence ?? "" : at?.member ? at.ids.brokerLicence ?? "" : tx("Checked by Sila as they register", "تتحقق منها صلة عند تسجيلهم") },
           { label: tx("Shipment", "الشحنة"), value: `${s.id} · ${L(s.goods)}` }, ...(s.customs.shared ? [] : [{ label: tx("Send to customs before arrival", "إرسال إلى الجمارك قبل الوصول"), value: share ? tx("Yes", "نعم") : tx("No", "لا") }])]}

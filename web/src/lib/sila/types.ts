@@ -889,6 +889,9 @@ export type Shipment = {
   /** by agency org id */
   agencies?: Record<string, AgencySide>;
   events: LedgerEvent[];
+  /** the people of each company who have worked the file in Sila (actions.ts noteWork): their morning e-mail is about
+   * their own files. Each company sees only its own (view.ts) */
+  workers?: Record<string, string[]>;
   createdAt: string;
   createdBy: string;
   demoFlaws?: string[]; // sample documents carry these until corrected (demo only)
@@ -1091,6 +1094,9 @@ export type Mandate = {
   shareWithCustoms: boolean; // importer's consent for files on the pilot lane
   /** the company-wide appointment paper signed before each shipment's own (Doc.shipment) */
   doc?: string;
+  /** who signed it for the importer, and when: one signature covers every shipment given to the broker (the owner, 7
+   * November); each file it covers holds a copy of it (attachAppointment) */
+  signed?: { by: string; at: string };
 };
 
 /** A shipment an importer asks a broker to clear, as the broker sees it before answering: what it is, from whom, when. */

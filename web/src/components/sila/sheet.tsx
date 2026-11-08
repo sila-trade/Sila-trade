@@ -13,7 +13,6 @@ import type { Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { btn, cx, Modal } from "../ui";
 import { correctable, ItemBadge, notYet, OrgLine, submitOpen, submitWhy, useNow, useSay, useTx } from "./bits";
-import { AppointButton } from "./appoint";
 import { sheetWords } from "@/lib/sila/sheet-words";
 import { askForWords } from "@/lib/sila/checklist-words";
 
@@ -65,7 +64,7 @@ export function RequirementSheet({ s, me, itemKey, onClose, onSubmit, onRemind, 
   const appointing = isImporter && !!onBroker && (appoint === "choose" || appoint === "sign");
   const steps = sw.steps.map((x) => ({ text: say(x.text), when: x.when && say(x.when), state: x.state }));
   const nowText = say(sw.now);
-  const tone = !open ? "border-ok/25 bg-ok-soft/60" : mine && !later && (!appoint || appointing || (isImporter && appoint === "file")) ? "border-sea-300 bg-ice-100" : it.state === "needs_correction" || isOverdue(it, now) ? "border-warn/30 bg-warn-soft/60" : "border-line bg-surface-2";
+  const tone = !open ? "border-ok/25 bg-ok-soft/60" : mine && !later && (!appoint || appointing) ? "border-sea-300 bg-ice-100" : it.state === "needs_correction" || isOverdue(it, now) ? "border-warn/30 bg-warn-soft/60" : "border-line bg-surface-2";
 
   return (
     <Modal open onClose={onClose} title={L(it.label)} footer={<button onClick={onClose} className={btn.ghost}>{tx("Close", "إغلاق")}</button>}>
@@ -76,7 +75,6 @@ export function RequirementSheet({ s, me, itemKey, onClose, onSubmit, onRemind, 
           {it.state === "needs_correction" && it.reason && <p className="mt-2 flex items-start gap-2 text-[13px] text-bad"><Wrench className="mt-0.5 size-4 shrink-0" />{L(it.reason)}</p>}
           <div className="mt-3 flex flex-wrap gap-2">
             {!appoint && mine && open && (why ?? still?.reason) && <p className="w-full text-[12.5px] text-muted">{L((why ?? still?.reason)!)}</p>}
-            {isImporter && appoint === "file" && s.broker && <AppointButton me={me} broker={s.broker} file={s.id} />}
             {appointing && <button onClick={() => { onClose(); onBroker!(); }} className={btn.primary}><Handshake className="size-4" />{appoint === "sign" ? tx("Sign the appointment", "وقّعوا التفويض") : tx("Choose the broker", "اختاروا المخلّص")}</button>}
             {canPassOn(s, me.actor, it) && <button onClick={() => { passOn(me.actor, s.id, [it.key]); onClose(); }} className={btn.primary}><Send className="size-4 rtl:-scale-x-100" />{say(askForWords(me.st, it.from))}</button>}
             {askable && !asking && <button onClick={() => setAsking(true)} className={btn.primary}><Send className="size-4 rtl:-scale-x-100" />{say(sw.askAgent)}</button>}

@@ -329,6 +329,8 @@ export const TYPED = {
   appointBrokerByEmail: spec(t(email, z.boolean(), id.optional()), (a, actor) => ({ ...(a[2] ? { files: [a[2] as string] } : {}), mandatesOf: [actor.org], papersOf: [actor.org],
     partyEmails: [{ email: a[0] as string, kind: "broker" as const }],
     filesWhere: [{ where: "importer = $1 and awaiting_broker in (select id from orgs where kind = 'broker' and lower(email) = lower($2) union select org from people where lower(email) = lower($2) and not \"left\")", params: [actor.org, a[0] as string] }] }), { ws: ["trade"] }),
+  // a shipment given to a broker the importer appointed: its appointment in force covers it, nothing is signed
+  chooseBroker: spec(t(id, id, z.boolean()), (a, actor) => ({ files: [a[0] as string], orgs: [a[1] as string], mandatesOf: [actor.org] }), { ws: ["trade"] }),
   setMandateSharing: spec(t(id, z.boolean()), (a) => ({ mandates: [a[0] as string] }), { ws: ["trade"] }),
   // (with the client's files the brokerage has or is asked for that aren't declared: they come back to the client, D260)
   endMandate: spec(t(id), (a) => ({ mandates: [a[0] as string], filesWhere: [{ where: `not cancelled and decl_state not in ${DECLARED} and importer = (select importer from mandates where id = $1) and (broker = (select broker from mandates where id = $1) or awaiting_broker = (select broker from mandates where id = $1))`, params: [a[0]] }] }), { ws: ["trade", "broker"] }),

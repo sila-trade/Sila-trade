@@ -13,7 +13,7 @@ const KEY = "gmail";
 const SCOPES = ["openid", "email", "https://www.googleapis.com/auth/gmail.send"];
 type Q = Pool | PoolClient;
 export type GmailLink = { email: string; at: string };
-export type Out = { to: string; subject: string; text: string; html: string };
+export type Out = { to: string; subject: string; text: string; html: string; thread?: string };
 
 const cipherKey = (c: Config) => createHash("sha256").update(`gmail|${c.APP_SECRET}`).digest();
 function lock(c: Config, text: string) {
@@ -111,7 +111,9 @@ export function gmailSender(q: Q, c: Config, name: string) {
   return async (m: Out) => {
     const [link, refresh] = [await gmailLink(q), await refreshToken(q, c)];
     if (!link || !refresh) throw new Error("No Gmail account is connected yet: Sila's admin connects one on the admin home page (E-mail)");
-    const raw = await new MailComposer({ from: { name, address: link.email }, to: m.to, ...(c.MAIL_REPLY_TO ? { replyTo: c.MAIL_REPLY_TO } : {}), subject: m.subject, text: m.text, html: m.html }).compile().build();
+    const raw = await new MailComposer({ from: { name, address: link.email }, to: m.to, ...(c.MAIL_REPLY_TO ? { replyTo: c.MAIL_REPLY_TO } : {}), subject: m.subject, text: m.text, html: m.html,
+      // (a shipment's step: in its conversation, outbox.ts threadOf)
+      ...(m.thread ? { inReplyTo: m.thread, references: [m.thread] } : {}) }).compile().build();
     const token = await accessToken(c, refresh);
     const r = await sendOnce(`${c.GMAIL_API_BASE.replace(/\/$/, "")}/gmail/v1/users/me/messages/send`, {
       method: "POST", signal: AbortSignal.timeout(30_000),

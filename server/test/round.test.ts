@@ -57,7 +57,8 @@ describe("the daily round", () => {
     const fresh = st.mails.filter((m) => !before.mails.some((x) => x.id === m.id));
     expect(fresh.length).toBeGreaterThan(0);
     for (const m of fresh) {
-      expect(m.subject.en).toMatch(/^What's new for you on Sila \(\d+\)$/);
+      // (what is the person's to do today leads it where there is any: the owner, 7 November)
+      expect(m.subject.en).toMatch(/^(What's new for you on Sila \(\d+\)|For you today on Sila: \d+ due(, \d+ new)?)$/);
       expect(m.lines?.length).toBeGreaterThan(0);
       expect(m.href).toMatch(/^\/(trade|broker|customs|agency|admin)\/$/);
       expect(m.token).toBeUndefined();

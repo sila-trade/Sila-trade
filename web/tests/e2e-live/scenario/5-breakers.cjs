@@ -32,10 +32,10 @@ stage("breakers", async (k) => {
   ok(o.s?.importer === fanarId && o.s?.mode === "air" && o.s?.post === "airport" && o.s?.payment === "cad", `Al-Fanar opens ${id}: by air to the airport, paid cash against documents`);
   const s0 = F.fileOf(await k.state(fan), id);
   ok(!!F.fileOf(await k.state(brk), id), "its broker sees the file");
-  // the broker declares under the client's appointment for this shipment (GCC Common Customs Law Arts. 110–111), signed
-  // as the client opened the file naming it
+  // the broker declares under the client's appointment in force (GCC Common Customs Law Arts. 110–111), signed once: the
+  // file holds a copy of it once the broker has it (the owner, 7 November)
   const appointed = await until(fan, (st) => F.item(st, id, "MANDATE")?.state === "checked");
-  ok(F.item(appointed, id, "MANDATE")?.state === "checked", "the client signed its broker's appointment for this shipment as it opened the file: the file's own paper");
+  ok(F.item(appointed, id, "MANDATE")?.state === "checked", "the file holds the client's appointment of its broker in force: nothing signed for the shipment");
   ok(!!s0?.checklist.some((i) => i.type === "KTIR") && !s0?.checklist.some((i) => i.type === "COC"), `Al-Fanar asked for the KUCAS inspection report it wants (good to add, not required); PAI's certificate follows in its own system: ${s0?.checklist.map((i) => i.type).join(", ")}`);
 
   // ---------------------------------------------------------------- the supplier, on its link (an account is optional; it stays on the link)

@@ -274,10 +274,8 @@ export function approveBlockers(st: St, s: Shipment, a: Actor): Blocker[] {
   if (s.declaration.state === "not_ready") out.push(blocker("not_prepared", "The declaration isn't prepared yet", "لم يُعدّ البيان بعد"));
   else if (s.declaration.state !== "draft") out.push(blocker("already_approved", "The declaration is already approved", "البيان معتمد بالفعل"));
   else {
-    // the importer's appointment of this broker for this shipment: a broker declares only on the owner's authorisation
-    // (GCC Common Customs Law Art. 111), so the declaration is approved once it is signed
-    const appointment = s.checklist.find((i) => i.type === "MANDATE");
-    if (appointment && isOpen(appointment)) out.push(blocker("no_appointment", `${short(st, s.importer, { en: "The importer", ar: "المستورد" }).en} hasn't signed your appointment for this shipment yet. Approve the declaration once it has`, `لم يوقّع ${short(st, s.importer, { en: "", ar: "المستورد" }).ar} تفويضكم لهذه الشحنة بعد. ويُعتمد البيان بعد توقيعه`));
+    // (the importer's appointment in force is the owner's authorisation the broker declares on, GCC Common Customs Law
+    // Art. 111: checked above, and on the file as its copy since the broker took it)
     // a document the declaration is made from that a person sent back for correction (the broker, the importer, customs):
     // approved once the corrected one is in (the value and the goods declared come from it; WTO Valuation Agreement Art. 1)
     for (const it of correctionsOpen(st, s, a.org)) {

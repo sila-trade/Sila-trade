@@ -18,11 +18,10 @@ export const toAppoint = (me: Me) => me.org.profile !== "importer" ? [] : me.st.
 // a brokerage's requests (requests-card.ts)
 export { invitationsOf, requestsOf, shipmentsAskedOf } from "@/lib/sila/requests-card";
 /**
- * Where a file's broker appointment stands. It is never uploaded: the importer chooses the broker and signs its
- * appointment for this shipment in Sila, and a broker not yet its own accepts or declines it. "invited": the broker
- * isn't on Sila yet; "sign": it is, and the importer signs next; "asked": signed, the broker answers next; "file": the
- * file is the broker's (it opened it, or had it given), and the importer signs its appointment for this shipment; "in":
- * signed for this shipment, and the file is the broker's.
+ * Where a file's broker appointment stands. It is never uploaded: the importer signs a broker's appointment in Sila
+ * once, and it covers every shipment the importer gives that broker (the owner, 7 November). "invited": the broker
+ * isn't on Sila yet; "sign": it is, and the importer signs next; "asked": the broker answers next; "in": the file is the
+ * broker's, under the appointment in force.
  */
 export { appointStage, type AppointStage } from "@/lib/sila/checklist-words";
 /** The files waiting for a brokerage the importer invited. */
@@ -32,30 +31,27 @@ export const toAppointAlone = (me: Me) => toAppoint(me).filter((m) => !waitingFo
 
 /**
  * Signing a brokerage's appointment where the importer is asked to: its details and the files that go to it, then the
- * importer's signature. `file`: signed from that file, as that shipment's appointment.
+ * importer's signature, once for every shipment it gives that broker.
  */
-export function AppointButton({ me, broker, file, className }: { me: Me; broker: string; file?: string; className?: string }) {
+export function AppointButton({ me, broker, className }: { me: Me; broker: string; className?: string }) {
   const { L } = useT();
   const tx = useTx();
   const [open, setOpen] = useState(false);
   const o = me.st.orgs[broker];
-  const files = file ? me.st.shipments.filter((s) => s.id === file) : waitingFor(me, broker);
-  // whether files through this broker go to customs before arrival is the importer's choice, made before it signs (ticked
-  // unless it said no on the file it signs for)
-  const [share, setShare] = useState(!(file && files[0]?.customs.declined));
-  // a file on its way to customs already: nothing left to consent to
-  const sent = !!file && !!files[0]?.customs.shared;
+  const files = waitingFor(me, broker);
+  // whether files through this broker go to customs before arrival is the importer's choice, made before it signs
+  const [share, setShare] = useState(true);
   return (
     <>
       <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-2">
-        {!sent && <label className="flex items-center gap-2 text-[12.5px] text-muted"><input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} className="size-4 accent-[#0e2a4f]" />{tx("Send my files to customs before arrival", "إرسال ملفاتنا إلى الجمارك قبل الوصول")}</label>}
+        <label className="flex items-center gap-2 text-[12.5px] text-muted"><input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} className="size-4 accent-[#0e2a4f]" />{tx("Send my files to customs before arrival", "إرسال ملفاتنا إلى الجمارك قبل الوصول")}</label>
         <button onClick={() => setOpen(true)} className={className ?? cx(btn.primary, "px-3 py-1.5")}><Handshake className="size-4" />{tx("Sign the appointment", "وقّعوا التفويض")}</button>
       </span>
-      <SignDrawer open={open} onClose={() => setOpen(false)} act={{ name: "appointBroker", subject: broker }} title={file ? tx("Customs broker appointment for this shipment", "تفويض المخلّص الجمركي لهذه الشحنة") : tx("Customs broker appointment", "تفويض المخلّص الجمركي")}
+      <SignDrawer open={open} onClose={() => setOpen(false)} act={{ name: "appointBroker", subject: broker }} title={tx("Customs broker appointment", "تفويض المخلّص الجمركي")}
         fields={[{ label: tx("Customs broker", "المخلّص الجمركي"), value: o ? L(o.name) : "" }, { label: tx("Licence", "الرخصة"), value: o?.ids.brokerLicence ?? "" },
           ...(files.length ? [{ label: files.length === 1 ? tx("Shipment", "الشحنة") : tx("Shipments", "الشحنات"), value: files.map((s) => `${L(s.goods)} · ${s.id}`).join(", ") }] : []),
-          ...(sent ? [] : [{ label: tx("Send to customs before arrival", "إرسال إلى الجمارك قبل الوصول"), value: share ? tx("Yes", "نعم") : tx("No", "لا") }])]}
-        confirmLabel={tx("Sign appointment", "توقيع التفويض")} onSigned={() => appointBroker(me.actor, broker, share && !sent, file)} />
+          { label: tx("Send to customs before arrival", "إرسال إلى الجمارك قبل الوصول"), value: share ? tx("Yes", "نعم") : tx("No", "لا") }]}
+        confirmLabel={tx("Sign appointment", "توقيع التفويض")} onSigned={() => appointBroker(me.actor, broker, share)} />
     </>
   );
 }

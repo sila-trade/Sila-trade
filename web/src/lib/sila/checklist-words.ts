@@ -18,10 +18,14 @@ import type { ChecklistItem, Shipment, State } from "./types";
 const b = (en: string, ar: string): Bi => ({ en, ar });
 const short = (st: Pick<State, "orgs">, id: string | undefined, or: Bi = b("", "")): Bi => (id && st.orgs[id]?.short) || or;
 
-/** Where the broker's appointment stands: the broker chosen, invited, on Sila to sign, asked, or on the file to sign. */
-export type AppointStage = "choose" | "invited" | "sign" | "asked" | "file" | "in";
+/**
+ * Where the broker's appointment stands for the file: the broker to choose, invited, on Sila with its appointment to
+ * sign, asked, or in (the file is the broker's, under the appointment in force: one signature covers every shipment the
+ * importer gives it, the owner, 7 November).
+ */
+export type AppointStage = "choose" | "invited" | "sign" | "asked" | "in";
 export function appointStage(st: Pick<State, "orgs" | "mandates">, s: Shipment): AppointStage {
-  if (s.broker) return s.checklist.some((i) => i.type === "MANDATE" && isOpen(i)) ? "file" : "in";
+  if (s.broker) return "in";
   const br = s.awaitingBroker;
   if (!br) return "choose";
   if (s.brokerAskedAt || st.mandates.some((m) => m.importer === s.importer && m.broker === br && m.state === "requested")) return "asked";
@@ -38,18 +42,18 @@ export const seenByOrgs = (st: State, s: Shipment, a: Actor, doc: string) => rel
  */
 export function checklistRowWords(st: State, s: Shipment, it: ChecklistItem, a: Actor, { later, surrender }: { later?: boolean; surrender?: string } = {}) {
   const org = a.org, doc = it.doc ? st.docs[it.doc] : undefined, isImporter = org === s.importer;
-  const importer = short(st, s.importer, b("the importer", "المستورد")), awaited = short(st, s.awaitingBroker, b("the broker", "المخلّص")), broker = short(st, s.broker, b("the broker", "المخلّص"));
+  const importer = short(st, s.importer, b("the importer", "المستورد")), awaited = short(st, s.awaitingBroker, b("the broker", "المخلّص"));
   // the broker's appointment is signed in Sila, never uploaded: where it stands, and the importer's step on it
   const stage = it.type === "MANDATE" && isOpen(it) ? appointStage(st, s) : undefined;
   const signedOn = stage === "asked" ? st.mandates.find((m) => m.importer === s.importer && m.broker === s.awaitingBroker && m.state === "requested")?.from : undefined;
-  const status = doc && !isOpen(it) ? b(`${it.type === "MANDATE" ? "Signed" : "Submitted"} ${fmtDate(doc.at, "en")}`, `${it.type === "MANDATE" ? "وُقّع" : "قُدّم"} ${fmtDate(doc.at, "ar")}`)
+  // (the appointment's copy on the file is dated as the appointment was signed)
+  const status = doc && !isOpen(it) ? b(`${it.type === "MANDATE" ? "Signed" : "Submitted"} ${fmtDate(it.type === "MANDATE" ? doc.date : doc.at, "en")}`, `${it.type === "MANDATE" ? "وُقّع" : "قُدّم"} ${fmtDate(it.type === "MANDATE" ? doc.date : doc.at, "ar")}`)
     // with the importer, not sent on yet: a party it isn't sent to sees only that its sender is correcting it
     : it.held ? (it.state === "needs_correction" ? b("Being corrected by its sender", "يصحّحه مرسله") : undefined)
-    : stage === "choose" ? (isImporter ? b("Signed in Sila as you choose your broker", "يوقَّع في صلة عند اختيار مخلّصكم") : b(`Waiting for ${importer.en} to choose the broker`, `بانتظار اختيار ${importer.ar} المخلّص`))
+    : stage === "choose" ? (isImporter ? b("Your appointment of the broker you choose covers it", "يغطّيه تفويضكم للمخلّص الذي تختارونه") : b(`Waiting for ${importer.en} to choose the broker`, `بانتظار اختيار ${importer.ar} المخلّص`))
     : stage === "invited" ? b(`Waiting for ${awaited.en} to register on Sila`, `بانتظار تسجيل ${awaited.ar} في صلة`)
     : stage === "sign" ? (isImporter ? b(`${awaited.en} is on Sila: sign their appointment`, `${awaited.ar} في صلة: وقّعوا تفويضه`) : b(`Waiting for ${importer.en} to sign the appointment`, `بانتظار توقيع ${importer.ar} للتفويض`))
     : stage === "asked" ? b(`${signedOn ? `Signed ${fmtDate(signedOn, "en")}. ` : ""}Waiting for ${awaited.en} to accept`, `${signedOn ? `وُقّع ${fmtDate(signedOn, "ar")}، ` : ""}بانتظار قبول ${awaited.ar}`)
-    : stage === "file" ? (isImporter ? b(`Sign ${owns(broker.en)} appointment for this shipment`, `وقّعوا تفويض ${broker.ar} لهذه الشحنة`) : b(`Waiting for ${importer.en} to sign it for this shipment`, `بانتظار توقيع ${importer.ar} له لهذه الشحنة`))
     : later ? laterWords(it, s, st) : undefined;
   const e = doc?.ebl, holder = e ? (e.holder === org ? undefined : short(st, e.holder)) : undefined, platform = e?.dcsa?.to?.platform;
   const ebl = !e ? undefined : e.state === "active" ? b(`eBL · title held by ${holder ? holder.en : "you"}`, `سند شحن إلكتروني · الملكية ${holder ? `لدى ${holder.ar}` : "لديكم"}`)

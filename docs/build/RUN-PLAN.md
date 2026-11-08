@@ -393,7 +393,7 @@ beside how that party works today:
 
 | Party | Its acts in Sila | Today | Only Sila's? |
 |---|---|---|---|
-| Importer | open the file (the order); give it to its broker, signing the appointment for the shipment; send documents on to the broker and customs; answer questions; mark released | the order by e-mail, the documents to the broker on WhatsApp, the broker's standing authorisation | the signature per shipment (question 10) |
+| Importer | open the file (the order); give it to its broker (under its standing appointment since 7 Nov: no signature per shipment); send documents on to the broker and customs; answer questions; mark released | the order by e-mail, the documents to the broker on WhatsApp, the broker's standing authorisation | none since question 10 |
 | Supplier | accept the order; proforma; commercial invoice; transport document (or name the line); insurance under CIF | the same documents by e-mail, the originals by courier | the proforma on a file opened after the goods shipped (question 11) |
 | Broker | accept the shipment; confirm the codes; prepare and approve the declaration, file it in MicroClear, record its number and the release | the same work, from documents on WhatsApp; the filing in MicroClear | accepting each shipment, which records who answers for it: kept |
 | Line or agent | issue the bill (or sea waybill), the delivery order once the goods are in | the same, by its own system and e-mail | none |
@@ -410,6 +410,25 @@ For the owner (C):
     insurance certificate, the sea waybill and the proforma invoice"). The proforma is the offer before the order; once
     the goods have shipped and the invoice is in, it serves nothing on open account. Recommend: on such a file the
     proforma is not asked (the supplier may still add it), as under advance payment or a credit it stays asked.
+
+**The owner's answers to 8–11 (7 Nov), built on wip:**
+- 8: "classify by matters ... so that one matter has mails coming under one chain": every e-mail about one shipment to
+  one person is one conversation in their inbox. The subject names the shipment and its other side ("Shipment SF-26-01164
+  from Foshan Mingtai Ceramics" to the importer, "to {importer}" to its supplier, "· {importer}" to anyone else), the
+  news is the e-mail's first line, and each message replies to the shipment's conversation for that person (In-Reply-To
+  and References), as code-review notices do. Goods are left out of the subject: a file's goods are named from the
+  invoice once it is in, which would split the conversation. Invitations and the morning e-mail stay on their own.
+- 9: "it should be attached to people individually ... unless there is 1": each person's morning e-mail is about their
+  own files, those they worked on in Sila, and those nobody at their company has touched yet (everyone's there); a
+  company of one gets all. It leads with what is theirs today (a document their company owes that is due today or
+  overdue, goods arriving today), then what is new; once a day. Sila records who works each file as they act, and each
+  company sees only its own people on a file.
+- 10: "No broker appointment per shipment so that they can use multiple comfortably": the importer signs a broker's
+  appointment once, and it covers every shipment given to that broker until either ends it. A file goes to any broker it
+  appointed without a signature ("Ask them to clear it"); the broker accepts or declines the shipment; the file then
+  holds a copy of the appointment in force for customs. A broker named by the forwarder or the line that the importer
+  appointed already is asked at once. A broker not yet appointed is signed for, once.
+- 11: "leave as is".
 
 ## Question for the owner from the S pass (5 Nov)
 

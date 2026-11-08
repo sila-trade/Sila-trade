@@ -1,14 +1,14 @@
 // Who arranges the customs clearance (docs/build/WORKFLOW-GAPS.md §1), from an empty database: the importer opens a
 // shipment by sea under CFR and leaves the clearance to its forwarder in Kuwait, new to Sila; the forwarder names the
-// brokerage from its link; the importer signs the brokerage's appointment, as the goods owner; the broker takes the
-// shipment. BASE=http://localhost:8080 node tests/e2e-live/clearance.cjs
+// brokerage from its link, the importer's broker already: its appointment in force covers the shipment, which is asked
+// of it at once with nothing for the importer to sign (the owner, 7 November); the broker takes the shipment. BASE=http://localhost:8080 node tests/e2e-live/clearance.cjs
 const { start } = require("./lib.cjs");
-const { parties, PW } = require("./parties.cjs");
+const { parties } = require("./parties.cjs");
 
 let t;
 (async () => {
   t = await start();
-  const { B, ok, page, main, signHere, until } = t;
+  const { B, ok, page, main, until } = t;
   const { brk, col, brokerOrg } = await parties(t);
 
   // ---- the importer opens the shipment and leaves the clearance to its forwarder
@@ -31,7 +31,7 @@ let t;
   await col.getByRole("button", { name: /^Your forwarder/ }).click();
   await col.selectOption("#clr-org", "__new");
   await col.fill("#clr-name", "Shuwaikh Clearing & Delivery"); await col.fill("#clr-email", "ops@shuwaikh-cd.example"); await col.selectOption("#clr-country", "KW");
-  ok(/Shuwaikh Clearing & Delivery is asked to name the customs broker/.test(await main(col)), "the summary says the forwarder names the broker, and the importer signs");
+  ok(/Shuwaikh Clearing & Delivery is asked to name the customs broker/.test(await main(col)), "the summary says the forwarder names the broker");
   await col.getByRole("button", { name: /^Open the file/ }).click();
   await col.waitForURL(/trade\/shipment/, { timeout: 15000 }); await col.waitForTimeout(1500);
   const fileId = new URL(col.url()).searchParams.get("id");
@@ -49,15 +49,12 @@ let t;
   await fp.selectOption("#nb-broker", brokerOrg.id);
   await fp.getByRole("dialog").getByRole("button", { name: /^Name the broker$/ }).click(); await fp.waitForTimeout(1200);
   const named = await until(col, (st) => !!st.shipments.find((x) => x.id === fileId)?.clearance?.named);
-  ok(named.shipments.find((x) => x.id === fileId)?.awaitingBroker === brokerOrg.id, "the forwarder names the brokerage; the file waits for the importer's signature");
+  const asked = named.shipments.find((x) => x.id === fileId);
+  ok(asked?.awaitingBroker === brokerOrg.id && !!asked?.brokerAskedAt, "the forwarder names the brokerage, the importer's broker already: the shipment is asked of it at once");
 
-  // ---- the importer signs the named brokerage's appointment, as the goods owner
+  // ---- nothing for the importer to sign: its appointment of the brokerage covers the shipment
   await col.goto("about:blank"); await col.goto(`${B}/trade/shipment/?id=${fileId}`); await col.waitForTimeout(1800);
-  ok(/named .+ to clear it/.test(await main(col)), "the importer's next step says who named the broker, and asks it to sign");
-  await col.getByLabel("Next step").getByRole("button", { name: /^Confirm the broker$/ }).click(); await col.waitForTimeout(500);
-  ok(/Named by Shuwaikh Clearing & Delivery/.test(await col.getByRole("dialog").innerText()), "the broker the forwarder named is the one offered, first");
-  await col.getByRole("dialog").getByRole("button", { name: /^Sign the appointment$/ }).click();
-  await signHere(col, PW.colleague, /^Sign appointment/);
+  ok(!/Confirm the broker|Sign the appointment/.test(await main(col)), "the importer has nothing to sign: its appointment in force covers the shipment");
   await t.takeShipment(brk, fileId);
   const done = await until(col, (st) => st.shipments.find((x) => x.id === fileId)?.broker === brokerOrg.id);
   ok(done.shipments.find((x) => x.id === fileId)?.broker === brokerOrg.id, "the broker takes the shipment: the file is its to declare");

@@ -4,7 +4,8 @@ import { MAIL, type MailKind } from "@core/mail";
 // Every e-mail Sila sends, in Arabic and English together (the reader's language first when known). Plain and short:
 // what happened, the one link, and who it is for. E-mails carry links, never documents.
 
-export type Rendered = { subject: string; text: string; html: string };
+/** `news`: what happened, as the e-mail's first line says it, where the subject names the shipment's conversation. */
+export type Rendered = { subject: string; text: string; html: string; news?: string };
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
@@ -85,11 +86,25 @@ export type Template = keyof typeof TEMPLATES;
 export type FileFacts = { id: string; goods: Bi; arrives?: Bi; at?: Bi };
 
 /**
+ * The conversation an e-mail about a shipment belongs to, the same for every e-mail to one person about it (the owner, 7
+ * November: one shipment, one conversation in the inbox): the shipment's number and the other side of it, from the
+ * importer's supplier or to the supplier's buyer, or the importer's name for anyone else on the file. Never what changes
+ * as the file goes on (its goods are named from the supplier's invoice once it is in), which would split the conversation.
+ */
+export function fileTopic(id: string, side: "from" | "to" | "of", other?: Bi): Bi {
+  const name = other && (other.en.trim() || other.ar.trim()) ? { en: other.en.trim() || other.ar.trim(), ar: other.ar.trim() || other.en.trim() } : undefined;
+  if (!name) return b(`Shipment ${id}`, `الشحنة ${id}`);
+  return side === "from" ? b(`Shipment ${id} from ${name.en}`, `الشحنة ${id} من ${name.ar}`)
+    : side === "to" ? b(`Shipment ${id} to ${name.en}`, `الشحنة ${id} إلى ${name.ar}`)
+    : b(`Shipment ${id} · ${name.en}`, `الشحنة ${id} · ${name.ar}`);
+}
+
+/**
  * A workflow e-mail (mail.ts): who it is for, what happened (the subject and its line), the file it is about, what the
  * reader is asked to do, and the one button. A request link's e-mail is for a party without an account; the others
  * are for someone working in Sila.
  */
-export function workflowMail(d: { kind: MailKind; subject: Bi; body?: Bi; lines?: Bi[]; url: string; to: Bi; link: boolean; file?: FileFacts; many?: boolean }, lang: "en" | "ar"): Rendered {
+export function workflowMail(d: { kind: MailKind; subject: Bi; body?: Bi; lines?: Bi[]; url: string; to: Bi; link: boolean; file?: FileFacts; many?: boolean; topic?: Bi }, lang: "en" | "ar"): Rendered {
   // someone working in Sila gets the seat's wording where the kind has one; a link party the link's; several events in
   // one e-mail (`many`) are asked nothing beyond the button, as each kind's ask is about one
   const k = !d.link && MAIL[d.kind].seat ? MAIL[d.kind].seat! : MAIL[d.kind];
@@ -129,5 +144,7 @@ ${foot ? `<p style="margin:16px 0 0;color:#5b6b82;font-size:13px">${esc(foot[l])
 <p style="font-family:Inter,Arial,sans-serif;font-weight:600;font-size:18px;color:#0b1b33;margin:0 0 20px">Sila · صلة</p>
 ${order.map(block).join('<hr style="border:none;border-top:1px solid #dbe5f0;margin:0 0 24px">')}
 </div></body></html>`;
-  return { subject: lang === "ar" ? `${d.subject.ar} · ${d.subject.en}` : `${d.subject.en} · ${d.subject.ar}`, text: tidy(text), html: tidy(html) };
+  // (about a shipment, its conversation names it: the news is the e-mail's first line under the greeting)
+  const both = (x: Bi) => (lang === "ar" ? `${x.ar} · ${x.en}` : `${x.en} · ${x.ar}`);
+  return { subject: both(d.topic ?? d.subject), text: tidy(text), html: tidy(html), news: both(d.subject) };
 }

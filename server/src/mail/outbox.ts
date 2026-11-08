@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import type { Pool, PoolClient } from "pg";
 import nodemailer from "nodemailer";
 import type { Doc, Mail, Org, Person, Shipment } from "@core/types";
@@ -10,9 +11,9 @@ import type { Bi } from "../../../web/src/lib/i18n";
 import { arDocs, arN } from "../../../web/src/lib/i18n";
 import type { Config } from "../config";
 import { fmtDate } from "../../../web/src/lib/format";
-import { gmailLink, gmailSender } from "./gmail";
+import { gmailLink, gmailSender, type Out as GmailOut } from "./gmail";
 import { Later, laterUntil, MaybeSent, sendOnce } from "./once";
-import { TEMPLATES, workflowMail, type Rendered, type Template } from "./templates";
+import { fileTopic, TEMPLATES, workflowMail, type Rendered, type Template } from "./templates";
 import { openRow } from "../core/sealed";
 
 // The outbox: every e-mail is a row written in the same transaction as the change that caused it, then sent here,
@@ -30,8 +31,13 @@ export async function queueMail(q: { query: PoolClient["query"] } | Pool, to: st
 
 type Row = { id: number; kind: string; ref: string | null; payload: Record<string, unknown>; attempts: number };
 
-type Out = { to: string; subject: string; text: string; html: string };
+/** `thread`: the conversation it belongs to (a shipment's, to one person): sent as the message it replies to and
+ * references, as the e-mail of every other step of that shipment to that person is, so their mail program keeps them
+ * together under the one subject (fileTopic). */
+type Out = GmailOut;
 type Send = (m: Out) => Promise<void>;
+/** The headers that put a message in its conversation. */
+export const threadHeaders = (thread?: string) => (thread ? { "In-Reply-To": thread, References: thread } : undefined);
 
 /** "Sila <team@example.org>" as a name and an address. */
 export function addressOf(x: string): { name?: string; email: string } {
@@ -48,7 +54,8 @@ function transport(c: Config, q: Pool | PoolClient): Send | null {
       // connection the same way before the message and during it, so once past here only the server's refusal is sure
       await smtp.verify();
       try {
-        await smtp.sendMail({ from: c.MAIL_FROM, ...(c.MAIL_REPLY_TO ? { replyTo: c.MAIL_REPLY_TO } : {}), ...m });
+        const { thread, ...mail } = m;
+        await smtp.sendMail({ from: c.MAIL_FROM, ...(c.MAIL_REPLY_TO ? { replyTo: c.MAIL_REPLY_TO } : {}), ...mail, ...(thread ? { inReplyTo: thread, references: [thread] } : {}) });
       } catch (e) {
         const err = e as Error & { responseCode?: number; code?: string };
         if (err.responseCode || ["EENVELOPE", "EMESSAGE", "EAUTH"].includes(err.code ?? "")) throw e;
@@ -62,7 +69,7 @@ function transport(c: Config, q: Pool | PoolClient): Send | null {
       const r = await sendOnce(`${c.BREVO_BASE.replace(/\/$/, "")}/v3/smtp/email`, {
         method: "POST", signal: AbortSignal.timeout(30_000),
         headers: { "api-key": c.BREVO_API_KEY!, "content-type": "application/json", accept: "application/json" },
-        body: JSON.stringify({ sender, to: [{ email: m.to }], subject: m.subject, textContent: m.text, htmlContent: m.html, ...(replyTo ? { replyTo } : {}) }),
+        body: JSON.stringify({ sender, to: [{ email: m.to }], subject: m.subject, textContent: m.text, htmlContent: m.html, ...(replyTo ? { replyTo } : {}), ...(m.thread ? { headers: threadHeaders(m.thread) } : {}) }),
       });
       // a refusal (a bad key, a sender Brevo doesn't know) is kept on the row and tried again later, like any failure
       if (!r.ok) {
@@ -76,7 +83,7 @@ function transport(c: Config, q: Pool | PoolClient): Send | null {
   return null;
 }
 
-async function renderRow(pool: Pool | PoolClient, c: Config, r: Row): Promise<{ to: string; mail: Rendered } | null> {
+async function renderRow(pool: Pool | PoolClient, c: Config, r: Row): Promise<{ to: string; mail: Rendered; thread?: string } | null> {
   if (r.kind === "account") {
     const p = r.payload as { to: string; template: Template; data: Record<string, unknown>; lang: "en" | "ar" };
     return { to: p.to, mail: (TEMPLATES[p.template] as (d: unknown, l: "en" | "ar") => Rendered)(p.data, p.lang) };
@@ -92,7 +99,20 @@ async function renderRow(pool: Pool | PoolClient, c: Config, r: Row): Promise<{ 
  * One e-mail from a file's e-mails to one address (`ms`, newest first): itself when it is one; several that waited
  * together (burst.ts) as one listing each, under the newest's link, with the button of the one that asks most.
  */
-async function renderMails(pool: Pool | PoolClient, c: Config, ms: Mail[]): Promise<{ to: string; mail: Rendered } | null> {
+/**
+ * The conversation of a shipment's e-mails to one address: one made-up message every e-mail about it replies to (never
+ * itself sent: mail programs keep a conversation by the message its e-mails reference, as they do for a code review's
+ * notices), named on Sila's own address.
+ */
+export function threadOf(c: Pick<Config, "PUBLIC_URL">, shipment: string, email: string) {
+  let host = "sila.invalid";
+  try { host = new URL(c.PUBLIC_URL).hostname || host; } catch { /* the default */ }
+  return `<shipment.${shipment}.${createHash("sha256").update(email.trim().toLowerCase()).digest("hex").slice(0, 16)}@${host}>`;
+}
+/** (an invitation is a first word to a company new to Sila, read on its own: not a step in a conversation) */
+const ON_ITS_OWN = new Set(["invite_broker", "invite_client", "digest"]);
+
+async function renderMails(pool: Pool | PoolClient, c: Config, ms: Mail[]): Promise<{ to: string; mail: Rendered; thread?: string } | null> {
   {
     const m = ms[0];
     if (!m || !m.email) return null;
@@ -112,8 +132,14 @@ async function renderMails(pool: Pool | PoolClient, c: Config, ms: Mail[]): Prom
     const file = ship ? { id: ship.id, goods: goodsSeenBy({ docs }, ship, m.to), arrives: POSTS[ship.post]?.name,
       // the arrival day as the app shows it, in each language (Arabic months, Western digits)
       at: ship.eta ? { en: fmtDate(ship.eta, "en"), ar: fmtDate(ship.eta, "ar") } : undefined } : undefined;
-    if (ms.length === 1) return { to: m.email, mail: workflowMail({ kind: mailKind(m), subject: m.subject, body: m.body, lines: m.lines, url, to, link: !!m.token, file }, lang) };
-    return { to: m.email, mail: workflowMail({ ...together(ms), url, to, link: !!m.token, file }, lang) };
+    // the shipment's conversation for this person: from the importer's supplier, to the supplier's buyer, else the importer's
+    const threaded = !!ship && !ON_ITS_OWN.has(mailKind(m));
+    const side = !ship ? "of" : m.to === ship.importer ? "from" : m.to === ship.exporter || ship.suppliers?.includes(m.to) ? "to" : "of";
+    const other = !threaded ? undefined : (await pool.query<{ data: Org }>("select data from orgs where id = $1", [side === "from" ? ship!.exporter : ship!.importer])).rows[0]?.data;
+    const topic = threaded ? fileTopic(ship!.id, side, other?.short) : undefined;
+    const thread = threaded ? threadOf(c, ship!.id, m.email) : undefined;
+    if (ms.length === 1) return { to: m.email, thread, mail: workflowMail({ kind: mailKind(m), subject: m.subject, body: m.body, lines: m.lines, url, to, link: !!m.token, file, topic }, lang) };
+    return { to: m.email, thread, mail: workflowMail({ ...together(ms), url, to, link: !!m.token, file, topic }, lang) };
   }
 }
 
@@ -242,12 +268,12 @@ async function deliver(pool: Pool, c: Config, send: Send | null, rows: Row[], ke
   if (r.kind === "mail" && typeof r.payload.batch === "string") return sendGroup(pool, c, send, rows, kept, done, log, out);
   const o = await renderRow(pool, c, r);
   if (!o) { await done(r, "skipped", null); return false; }
-  const rendered = { rendered: { to: o.to, subject: o.mail.subject, text: kept(o.mail.text) } };
+  const rendered = { rendered: { to: o.to, subject: o.mail.subject, text: kept(o.mail.text), ...(o.mail.news ? { news: o.mail.news } : {}), ...(o.thread ? { thread: o.thread } : {}) } };
   // an address no mailbox can have (example.com, .example, .test): kept, for the sandbox's mail view, never sent
   if (send && reserved(o.to)) { await done(r, "skipped", rendered); return false; }
   // one recipient, exactly the address on record: never a list a mail library could read as several
   if (!/^[^\s@,;<>"()]+@[^\s@,;<>"()]+\.[^\s@,;<>"()]+$/.test(o.to.trim())) { await done(r, "skipped", rendered); return false; }
-  if (send) await send({ to: o.to, subject: o.mail.subject, text: o.mail.text, html: o.mail.html });
+  if (send) await send({ to: o.to, subject: o.mail.subject, text: o.mail.text, html: o.mail.html, thread: o.thread });
   else log.info({ to: o.to, subject: o.mail.subject }, "e-mail (log transport: not sent)");
   out.gone = true;
   await done(r, "sent", rendered);
@@ -270,7 +296,7 @@ async function sendGroup(q: Pool, c: Config, send: Send | null, group: Row[], ke
   const lead = live[live.length - 1];
   const o = await renderMails(q, c, [...live].reverse().map((g) => mail.get(g.ref!)!));
   if (!o) { for (const g of live) await done(g, "skipped", null); return false; }
-  const rendered = { rendered: { to: o.to, subject: o.mail.subject, text: kept(o.mail.text) }, ...(live.length > 1 ? { together: live.length } : {}) };
+  const rendered = { rendered: { to: o.to, subject: o.mail.subject, text: kept(o.mail.text), ...(o.mail.news ? { news: o.mail.news } : {}), ...(o.thread ? { thread: o.thread } : {}) }, ...(live.length > 1 ? { together: live.length } : {}) };
   const others = live.filter((g) => g !== lead);
   // an address no mailbox can have, or not exactly one address: kept for the sandbox's mail view, never sent
   if ((send && reserved(o.to)) || !/^[^\s@,;<>"()]+@[^\s@,;<>"()]+\.[^\s@,;<>"()]+$/.test(o.to.trim())) {
@@ -278,7 +304,7 @@ async function sendGroup(q: Pool, c: Config, send: Send | null, group: Row[], ke
     for (const g of others) await q.query("update outbox set status = 'skipped', sent_at = now(), payload = payload || $2 where id = $1", [g.id, { into: lead.id }]);
     return false;
   }
-  if (send) await send({ to: o.to, subject: o.mail.subject, text: o.mail.text, html: o.mail.html });
+  if (send) await send({ to: o.to, subject: o.mail.subject, text: o.mail.text, html: o.mail.html, thread: o.thread });
   else log.info({ to: o.to, subject: o.mail.subject }, "e-mail (log transport: not sent)");
   out.gone = true;
   await done(lead, "sent", rendered);

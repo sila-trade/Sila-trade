@@ -369,7 +369,7 @@ export const RULES: Rule[] = [
     note: b("The weight shipped in bulk, by draft survey or weighbridge, signed by whoever weighed it", "الوزن المشحون سائباً، بمسح الغاطس أو الميزان، موقّعة ممن وزنه") },
   // the importer's commercial registration, import licence and signatory are its account's, given when it registered
   { id: "B-MANDATE", layer: "baseline", type: "MANDATE", owner: "importer", due: "before_declaration", when: {}, active: true, source: S.mandate,
-    note: b("Letter of representation for this shipment, signed in Sila (GCC Common Customs Law Arts. 110–111)", "خطاب التمثيل لهذه الشحنة، يُوقَّع في صلة (قانون الجمارك الموحد لدول مجلس التعاون، المادتان 110–111)") },
+    note: b("The importer's letter of representation for its broker, signed once in Sila; it covers each shipment given to that broker (GCC Common Customs Law Arts. 110–111)", "خطاب تمثيل المستورد لمخلّصه، يُوقَّع مرة واحدة في صلة ويغطّي كل شحنة تُسلَّم لذلك المخلّص (قانون الجمارك الموحد لدول مجلس التعاون، المادتان 110–111)") },
   // origin
   // (customs needs none for goods of other origins: the invoice states each line's origin, its exporter's signature
   // certifying it, Customs Instruction 43/2024; one names the producer, whose own anti-dumping rate is lower than the rate for the others: on

@@ -63,7 +63,7 @@ function flows(k) {
     }
     await shot(p, `${opts.tag}-new-file-review`);
     await p.getByRole("button", { name: /^Open the file/ }).click();
-    // opening the file with a broker signs its appointment for this shipment (GCC Common Customs Law Art. 111)
+    // a broker not yet appointed is signed for as the file opens; one appointed already takes it unsigned (the owner, 7 November)
     if (await p.getByLabel("Review and sign").waitFor({ timeout: 4000 }).then(() => true).catch(() => false)) await signHere(p, PW);
     await p.waitForURL(/(trade\/shipment|broker\/file)/, { timeout: 15000 }); await p.waitForTimeout(1500);
     const id = new URL(p.url()).searchParams.get("id");

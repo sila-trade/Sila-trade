@@ -141,7 +141,7 @@ const out = [];
     await tick.check(); }
   await imp.screenshot({ path: `${OUT}/empty-3-new.png`, fullPage: true });
   await imp.getByRole("button", { name: /^Open the file/ }).click();
-  // opening the file with a broker signs its appointment for this shipment (GCC Common Customs Law Art. 111)
+  // a broker not yet appointed is signed for as the file opens; one appointed already takes it unsigned (the owner, 7 November)
   if (await imp.getByLabel("Review and sign").waitFor({ timeout: 4000 }).then(() => true).catch(() => false)) await signHere(imp, IMP, /^Sign appointment/);
   await imp.waitForURL(/trade\/shipment/, { timeout: 15000 }); await imp.waitForTimeout(1500);
   const fileId = new URL(imp.url()).searchParams.get("id");

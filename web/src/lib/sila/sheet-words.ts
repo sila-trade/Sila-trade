@@ -93,29 +93,30 @@ export function sheetWords(st: State, s: Shipment, it: ChecklistItem, a: Actor, 
   };
   const use = uses[it.type] ?? declares;
 
-  // the broker's appointment is never uploaded: the importer chooses the broker and signs it in Sila, and the broker
-  // accepts the shipment
+  // the broker's appointment is never uploaded: the importer signs it in Sila once per broker, and it covers every
+  // shipment the importer gives that broker, who accepts each (the owner, 7 November)
   const appoint = it.type === "MANDATE" ? appointStage(st, s) : undefined;
   const named = s.broker ?? s.awaitingBroker;
   const bName = st.orgs[named ?? ""]?.short ?? b("the broker", "المخلّص");
   const impName = st.orgs[s.importer]?.short ?? b("the importer", "المستورد");
-  const mandate = named ? st.mandates.find((m) => m.importer === s.importer && m.broker === named) : undefined;
-  const signedOn = doc?.at ?? (appoint === "asked" ? s.brokerAskedAt ?? mandate?.from : undefined);
+  const mandate = named ? st.mandates.find((m) => m.importer === s.importer && m.broker === named && m.state !== "ended") : undefined;
+  // signed: the copy on the file is dated as the appointment was; one asked and not answered yet, as it was signed
+  const signedOn = doc?.date ?? (mandate?.state === "active" || mandate?.state === "requested" ? mandate.signed?.at ?? mandate.from : undefined);
   const appointSteps: { text: Bi; when?: Bi; state: SheetStepState }[] = [
-    { text: isImporter ? b("You choose your broker and sign its appointment for this shipment in Sila", "تختارون مخلّصكم وتوقّعون تفويضه لهذه الشحنة في صلة") : b(`${impName.en} chooses the broker and signs the appointment for this shipment in Sila`, `تختار ${impName.ar} المخلّص وتوقّع التفويض لهذه الشحنة في صلة`),
+    { text: isImporter ? b("You appoint the broker in Sila, once: it covers every shipment you give them", "تفوّضون المخلّص في صلة مرة واحدة، ويغطّي التفويض كل شحنة تسلّمونها له") : b(`${impName.en} appoints the broker in Sila, once for all its shipments`, `تفوّض ${impName.ar} المخلّص في صلة مرة واحدة لكل شحناتها`),
       when: signedOn ? day(signedOn) : undefined, state: signedOn ? "done" : appoint === "invited" ? "next" : "now" },
-    // the broker accepts each shipment (one it opened itself is its own)
-    ...(appoint === "file" || appoint === "in" ? [] : [{ text: named ? b(`${bName.en} accepts it`, `يقبله ${bName.ar}`) : b("The broker accepts it", "يقبله المخلّص"), state: appoint === "asked" ? "now" as const : "next" as const }]),
+    // the broker accepts each shipment
+    ...(appoint === "in" ? [] : [{ text: named ? b(`${bName.en} accepts this shipment`, `يقبل ${bName.ar} هذه الشحنة`) : b("The broker accepts this shipment", "يقبل المخلّص هذه الشحنة"), state: appoint === "asked" ? "now" as const : "next" as const }]),
     { text: named ? (brokerIsMe ? b("You declare with it in the customs system", "تقدّمون البيان بموجبه في النظام الجمركي") : b(`${bName.en} declares with it in the customs system`, `يقدّم ${bName.ar} البيان بموجبه في النظام الجمركي`)) : b("The broker declares with it in the customs system", "يقدّم المخلّص البيان بموجبه في النظام الجمركي"), state: isDeclared(s) ? "done" : "next" },
   ];
-  const appointNow = appoint === "in" ? b(`Signed for this shipment ${day(doc?.at).en}. Nothing to do.`, `وُقّع لهذه الشحنة ${day(doc?.at).ar}. لا شيء مطلوب.`)
-    : appoint === "file" ? isImporter ? b(`Your step: sign ${owns(bName.en)} appointment for this shipment.`, `خطوتكم: وقّعوا تفويض ${bName.ar} لهذه الشحنة.`)
-      : b(`Waiting for ${impName.en} to sign ${owns(bName.en)} appointment for this shipment.`, `بانتظار توقيع ${impName.ar} لتفويض ${bName.ar} لهذه الشحنة.`)
-    : appoint === "asked" ? b(`Signed ${day(signedOn).en}. Waiting for ${bName.en} to accept it${isImporter ? ". You're told when it answers" : ""}.`, `وُقّع ${day(signedOn).ar}، وبانتظار قبول ${bName.ar}${isImporter ? "، ويصلكم ردّهم" : ""}.`)
+  const appointNow = appoint === "in" ? b(`Signed ${day(signedOn).en}. It covers every shipment given to ${bName.en}. Nothing to do.`, `وُقّع ${day(signedOn).ar}، ويغطّي كل شحنة تُسلَّم إلى ${bName.ar}. لا شيء مطلوب.`)
+    : appoint === "asked" ? mandate?.state === "requested"
+      ? b(`Signed ${day(signedOn).en}. Waiting for ${bName.en} to accept it${isImporter ? ". You're told when it answers" : ""}.`, `وُقّع ${day(signedOn).ar}، وبانتظار قبول ${bName.ar}${isImporter ? "، ويصلكم ردّهم" : ""}.`)
+      : b(`Waiting for ${bName.en} to accept this shipment${isImporter ? ". You're told when it answers" : ""}.`, `بانتظار قبول ${bName.ar} لهذه الشحنة${isImporter ? "، ويصلكم ردّهم" : ""}.`)
     : appoint === "sign" ? isImporter ? b(`Your step: sign ${owns(bName.en)} appointment. They accept or decline this shipment in Sila.`, `خطوتكم: وقّعوا تفويض ${bName.ar}، ويقبلون هذه الشحنة أو يعتذرون عنها في صلة.`)
       : b(`Waiting for ${impName.en} to sign ${owns(bName.en)} appointment.`, `بانتظار توقيع ${impName.ar} لتفويض ${bName.ar}.`)
     : appoint === "invited" ? b(`Waiting for ${bName.en} to register on Sila.${isImporter ? " You sign its appointment once it has." : ""}`, `بانتظار تسجيل ${bName.ar} في صلة.${isImporter ? " توقّع تفويضه بعد تسجيله." : ""}`)
-    : isImporter ? b("Your step: choose your broker. You sign its appointment in Sila as you do. There is nothing to upload.", "خطوتكم: اختاروا مخلّصكم، وتوقّعون تفويضه في صلة عند اختياره، دون رفع أي مستند.")
+    : isImporter ? b("Your step: choose your broker. One you appointed takes it without a new signature; one new to you, you appoint in Sila as you choose it. There is nothing to upload.", "خطوتكم: اختاروا مخلّصكم. يتسلّمها مخلّص فوّضتموه دون توقيع جديد، ومخلّص جديد عليكم تفوّضونه في صلة عند اختياره، دون رفع أي مستند.")
       : b(`Waiting for ${impName.en} to choose the broker.`, `بانتظار أن تختار ${impName.ar} المخلّص.`);
 
   const steps: { text: Bi; when?: Bi; state: SheetStepState }[] = appoint ? appointSteps : [
@@ -148,7 +149,7 @@ export function sheetWords(st: State, s: Shipment, it: ChecklistItem, a: Actor, 
             : b(`Waiting for ${ownerName.en}${it.dueAt ? `, due by ${day(it.dueAt).en}` : ""}. There is nothing for you to do until then.`, `بانتظار ${ownerName.ar}${it.dueAt ? `، وموعده ${day(it.dueAt).ar}` : ""}. لا شيء مطلوب منكم حتى ذلك الحين.`);
   // the appointment's line to the importer: signed once it is, waiting on the broker's acceptance as much as after it
   // (a first-time run read "Yours to sign" over "Signed 7 Nov 2026. Waiting for … to accept it", 7 November)
-  const appointLine = appoint ? (open && appoint !== "asked" ? b("Yours to sign", "عليكم توقيعه") : b("Signed by you", "وقّعتموه")) : undefined;
+  const appointLine = appoint ? (open && appoint === "choose" ? b("Yours: choose the broker", "عليكم اختيار المخلّص") : open && appoint !== "asked" ? b("Yours to sign", "عليكم توقيعه") : b("Signed by you", "وقّعتموه")) : undefined;
   return {
     appoint, appointLine, later, steps, now: nowText,
     remind: b(`Remind ${ownerName.en}`, `ذكّروا ${ownerName.ar}`),

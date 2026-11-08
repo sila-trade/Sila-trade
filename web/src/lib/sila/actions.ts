@@ -5,7 +5,7 @@ import { type Bi, lowerFirst, arDaysOf, arDocs, arDocsOf, arFem, arLateDocs, arF
 import { originGroup } from "./catalog";
 import { againName, AGENT_NAME, agentRole, BILL_KINDS, CARRIAGE_TYPES, WAYBILLS, COUNTRY, DOC, DOC_GROUPS, billOn, docOn, FROM_ABROAD, hasAgent, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, readField, RULES, sellerCarries, TRANSPORT_ITEMS, paymentOf } from "./catalog";
 import { INCOTERM_RULES } from "./incoterms";
-import { codesAt, isAsk, isDone, isReleased, joinBi, packingKept, packingListOwed, repack, reorigin, ruleApplies, wanted, ruleDueAt, hasArrived, invoiceCurrency, originalsHow, inParts, partDocs, shippedInvoice, barredOrigin, addDays, canonRule, paperOf, addEvent, ruleNote, orderOf, kybNeed, containerList, creditDoc, isClosed, isDeclared, blComplete, blDraft, buildChecklist, exemptible, goodToAdd, itemFor, DAY, docOf, dueAt, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, fileParties, namedParties, readDocument, goodsCallFor, recheck, repay, rerule, reterms, retariff, recarry, nameItems, handable, suppliersOf, land, shipped, rulesAt, stage, standInLines, uid, creditBank, orderBill, postNotice } from "./engine";
+import { codesAt, isActionable, isAsk, isDone, isReleased, joinBi, packingKept, packingListOwed, repack, reorigin, ruleApplies, wanted, ruleDueAt, hasArrived, invoiceCurrency, originalsHow, inParts, partDocs, shippedInvoice, barredOrigin, addDays, canonRule, paperOf, addEvent, ruleNote, orderOf, kybNeed, containerList, creditDoc, isClosed, isDeclared, blComplete, blDraft, buildChecklist, exemptible, goodToAdd, itemFor, DAY, docOf, dueAt, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, fileParties, namedParties, readDocument, goodsCallFor, recheck, repay, rerule, reterms, retariff, recarry, nameItems, handable, suppliersOf, land, shipped, rulesAt, stage, standInLines, uid, creditBank, orderBill, postNotice } from "./engine";
 import { barredBy, goodsName, type KwLine, linesUnder, tariffLines, tariffReady } from "./tariff";
 import { filesUnder } from "./regulation/impact";
 import { type CircularReading, proposes, readCircular } from "./regulation/circular";
@@ -949,13 +949,15 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
   paymentDates(st, s);
   if (s.asked) { s.asked = s.asked.filter((r) => s.checklist.some((i) => i.rule === r)); if (!s.asked.length) delete s.asked; }
   addEvent(s, now(), b("Shipment file opened; checklist built from Kuwait's document rules", "فُتح ملف الشحنة وبُنيت القائمة من قواعد المستندات"), nameOf(st, a));
-  // the broker's appointment for this shipment is signed on it by the importer (appointBroker with the file): until
-  // then the file's appointment item waits for that signature
+  // the file's appointment item holds the importer's appointment of its broker in force once the broker takes the file
+  // (attachAppointment): one signature covers every shipment given to that broker
   if (d.share && s.broker) shareOpened(st, s, a);
-  // the broker hasn't accepted yet: the file goes to customs with it, as the importer consented now
-  else if (d.share && (d.awaitingBroker || asking)) s.customs.shareOnAccept = true;
-  // (asked with its broker named, and said no)
-  else if (!d.share && (s.broker || d.awaitingBroker || asking)) s.customs.declined = true;
+  // the broker hasn't accepted yet: the file goes to customs with it, as the importer consented now; with the clearance
+  // left to another party, once the broker it names takes the file (no signature then for one the importer appointed
+  // already, which would have carried the answer: the owner, 7 November)
+  else if (d.share && (d.awaitingBroker || asking || arranger)) s.customs.shareOnAccept = true;
+  // (asked with its broker named, or the party to name one, and said no)
+  else if (!d.share && (s.broker || d.awaitingBroker || asking || arranger)) s.customs.declined = true;
   st.shipments.unshift(s);
   if (asking) askBroker(st, a, s, d.broker!);
   recheck(st, s);
@@ -4932,9 +4934,11 @@ export function closeBankSpace(st: State, a: Actor, shipId: string, bank: string
  * An importer signs a customs broker's appointment. The broker answers it (acceptAppointment, declineAppointment): until
  * then the shipments it was signed for wait for them, and the broker sees it in its requests. A brokerage that invited
  * the importer asked for it already, and an appointment in force is signed again: both take effect as signed. It runs
- * until the importer or the broker ends it: no law sets a period. Signed from a file (`file`), it is that shipment's
- * appointment too, the file's own paper: the owner's authorisation for its customs procedures is per shipment (GCC
- * Common Customs Law Arts. 110–111, the delivery order endorsed to the broker's name).
+ * until the importer or the broker ends it: no law sets a period. One signature covers every shipment the importer gives
+ * the broker (the owner, 7 November: no appointment per shipment, so an importer works with several brokers as it
+ * likes); each file the broker takes holds a copy of it, the owner's authorisation for the shipment's customs procedures
+ * (GCC Common Customs Law Arts. 110–111). Signed from a file (`file`), the file goes to the broker with it; one already
+ * in force is chosen for a file without a signature (chooseBroker).
  */
 export function appointBroker(st: State, a: Actor, broker: string, shareWithCustoms: boolean, file?: string): "active" | "requested" {
   need(st.orgs[a.org]?.kind === "trading", "not_importer", "Only a trading company appoints a customs broker", "لا يفوّض المخلّص الجمركي إلا شركة تجارية");
@@ -4951,14 +4955,15 @@ export function appointBroker(st: State, a: Actor, broker: string, shareWithCust
   const inForce = m?.state === "active" || (m?.state === "pending" && m.invitedBy === broker);
   const state = inForce ? "active" as const : "requested" as const;
   // signed for one shipment under an appointment in force, the consent is that shipment's: the appointment keeps its own
-  if (m) { Object.assign(m, { state, from: m.state === "active" ? m.from : now(), ...(s0 && m.state === "active" ? {} : { shareWithCustoms }) }); delete m.declined; delete m.until; }
-  else st.mandates.push({ id, importer: a.org, broker, state, from: now(), shareWithCustoms });
-  if (s0) appointedFor(st, a, s0, broker, id);
+  // (signed again for a file under an appointment in force: the file is given to the broker, as chooseBroker gives it,
+  // and the appointment keeps its own signature)
+  const again = !!s0 && m?.state === "active";
+  if (m) { Object.assign(m, { state, from: m.state === "active" ? m.from : now(), ...(again ? {} : { shareWithCustoms, signed: { by: a.person, at: now() } }) }); delete m.declined; delete m.until; }
+  else st.mandates.push({ id, importer: a.org, broker, state, from: now(), shareWithCustoms, signed: { by: a.person, at: now() } });
   // the answer this signature gives for the file, where it isn't on its way to customs already
   if (s0 && !s0.customs.shared) { if (shareWithCustoms) delete s0.customs.declined; else s0.customs.declined = true; }
   audit(st, a, "trade", s0 ? b(`Appointed ${orgName(st, broker).en} as customs broker for ${s0.id}`, `فوّض ${orgName(st, broker).ar} مخلّصاً جمركياً للشحنة ${s0.id}`) : b(`Appointed ${orgName(st, broker).en} as customs broker`, `فوّض ${orgName(st, broker).ar} مخلّصاً جمركياً`));
-  // signed for a file that is the broker's already (the broker opened it, or it was given before): its appointment is
-  // on it now, and it goes to customs where this signature consents
+  // signed for a file that is the broker's already: it goes to customs where this signature consents
   if (inForce && s0?.broker === broker) { if (shareWithCustoms && !s0.customs.shared) shareOpened(st, s0, a); return "active"; }
   // appointed from a file, and the open files that were waiting for this brokerage: each shipment is the broker's to
   // accept or decline, under an appointment in force as under a new one, so each waits for its answer
@@ -4991,6 +4996,29 @@ export function appointBroker(st: State, a: Actor, broker: string, shareWithCust
   if (ahead) return "requested";
   appointmentAsked(st, a.org, broker, asked);
   return "requested";
+}
+
+/**
+ * The importer gives a shipment to one of the brokers it appointed: no signature, the appointment in force covers it (the
+ * owner, 7 November: an importer works with several brokers, each file with whichever it chooses). The broker accepts or
+ * declines the shipment, and the file is theirs once they accept. `share`: the importer's answer on sending this file to
+ * customs before arrival, where it isn't on its way already. A file with its broker goes to the other one once it accepts.
+ */
+export function chooseBroker(st: State, a: Actor, shipId: string, broker: string, share: boolean) {
+  const s = ship(st, shipId);
+  need(a.org === s.importer && st.people[a.person]?.org === a.org, "importer_chooses", "Only the importer chooses its shipment's broker", "لا يختار مخلّصَ الشحنة إلا المستورد");
+  need(!s.cancelled && !isDeclared(s), "not_your_file", "Choose the broker for your open shipment", "اختاروا المخلّص لشحنتكم المفتوحة");
+  need(engaged(st, a.org, broker), "not_appointed", "Appoint the brokerage first: your appointment then covers each shipment you give them", "فوّضوا مكتب التخليص أولاً، ثم يغطّي تفويضكم كل شحنة تسلّمونها له");
+  need(!st.orgs[broker]?.suspended, "broker_suspended", "This brokerage's account is suspended", "حساب مكتب التخليص هذا معلّق");
+  // the importer's answer on this file, where it isn't on its way to customs already
+  if (!s.customs.shared) { if (share) delete s.customs.declined; else s.customs.declined = true; }
+  if (s.broker === broker) { if (share && !s.customs.shared) shareOpened(st, s, a); return; }
+  needAmend(st, s, a);
+  // to customs once the broker accepts, where the importer consents
+  if (share && !s.customs.shared) s.customs.shareOnAccept = true; else delete s.customs.shareOnAccept;
+  delete s.clearance?.named;
+  if (!(s.awaitingBroker === broker && s.brokerAskedAt)) askBroker(st, a, s, broker);
+  audit(st, a, "trade", b(`Chose ${orgName(st, broker).en} as customs broker for ${s.id}`, `اختار ${orgName(st, broker).ar} مخلّصاً جمركياً للشحنة ${s.id}`));
 }
 
 /** The appointment a client signed, asked of its broker: accept or decline, with the shipments that wait on it. */
@@ -5067,17 +5095,24 @@ export function nameBroker(st: State, a: Actor, shipId: string, pick: string | {
   }
   if (!known?.member) st.mails.unshift({ id: uid("ML"), at: now(), to: id, email: known?.email ?? email, shipment: s.id,
     subject: b(`${orgName(st, a.org).en} named you to clear ${owns(orgName(st, s.importer).en)} shipment on Sila`, `سمّتكم ${orgName(st, a.org).ar} لتخليص شحنة ${orgName(st, s.importer).ar} في صلة`), href: `/register/?invite=${id}`, kind: "invite_broker" });
-  // the importer's appointment of it, for its signature (one in force already is signed again for the shipment)
-  if (!st.mandates.some((m) => m.importer === s.importer && m.broker === id && m.state !== "ended"))
+  // the importer's broker already: its appointment covers the shipment, which is asked of it at once (the owner, 7
+  // November); any other waits for the importer to sign its appointment
+  const appointed = engaged(st, s.importer, id);
+  if (!appointed && !st.mandates.some((m) => m.importer === s.importer && m.broker === id && m.state !== "ended"))
     st.mandates.push({ id: uid("MDT"), importer: s.importer, broker: id, state: "pending", file: s.id, from: now(), shareWithCustoms: false });
   s.awaitingBroker = id;
   delete s.brokerAskedAt;
   s.clearance!.named = { broker: id, by: a.person, at: now() };
   closeRequest(st, s, a.org);
-  addEvent(s, now(), b(`${orgName(st, id).en} named as the customs broker, for ${owns(orgName(st, s.importer).en)} signature`, `سُمّي ${orgName(st, id).ar} مخلّصاً جمركياً، لتوقيع ${orgName(st, s.importer).ar}`), nameOf(st, a));
+  if (appointed) {
+    addEvent(s, now(), b(`${orgName(st, id).en} named as the customs broker`, `سُمّي ${orgName(st, id).ar} مخلّصاً جمركياً`), nameOf(st, a));
+    // (whether the file goes to customs stays the importer's answer on the file: sendDocs, setShared)
+    askBroker(st, a, s, id);
+  } else addEvent(s, now(), b(`${orgName(st, id).en} named as the customs broker, for ${owns(orgName(st, s.importer).en)} signature`, `سُمّي ${orgName(st, id).ar} مخلّصاً جمركياً، لتوقيع ${orgName(st, s.importer).ar}`), nameOf(st, a));
   audit(st, a, wsOf(st, a.org), b(`Named ${orgName(st, id).en} as customs broker for ${s.id}`, `سمّى ${orgName(st, id).ar} مخلّصاً جمركياً للشحنة ${s.id}`));
   notify(st, "trade", s.importer, b(`${orgName(st, a.org).en} named ${orgName(st, id).en} to clear the shipment`, `سمّى ${subjAr(st, s, a.org)} ${orgName(st, id).ar} لتخليص الشحنة`),
-    st.orgs[id].member ? b("Sign its appointment for this shipment: the shipment goes to it once it accepts.", "وقّعوا تفويضه لهذه الشحنة، وتُسلَّم إليه الشحنة عند قبوله.")
+    appointed ? b("They are your broker already: the shipment goes to them once they accept.", "هو مخلّصكم بالفعل، وتُسلَّم إليه الشحنة عند قبوله.")
+      : st.orgs[id].member ? b("Sign its appointment: the shipment goes to it once it accepts.", "وقّعوا تفويضه، وتُسلَّم إليه الشحنة عند قبوله.")
       : b("It isn't on Sila yet: Sila invited it. Once it registers, you sign its appointment.", "ليس في صلة بعد، وقد دعته صلة. وعند تسجيله توقّعون تفويضه."),
     fileHref("trade", s.id), { mail: "broker_named" });
 }
@@ -5229,30 +5264,24 @@ export function declineShipment(st: State, a: Actor, shipId: string, reason?: st
 }
 
 /**
- * The importer's appointment of `broker` for this one shipment, signed on it: the file's paper for its customs
- * procedures (GCC Common Customs Law Arts. 110–111). On the file at once where the broker has it; otherwise as the file
- * goes to them (giveToBroker).
+ * The file's appointment item holds the importer's appointment of its broker, in force: signed once, it covers every
+ * shipment given to the broker (the owner, 7 November), and the file takes a copy of it as the broker takes the file,
+ * the shipment's paper for its customs procedures (GCC Common Customs Law Arts. 110–111). With none in force it waits.
  */
-function appointedFor(st: State, a: Actor, s: Shipment, broker: string, mandate: string) {
-  const docId = `DOC-${mandate}-${s.id}`, old = st.docs[docId];
-  st.docs[docId] = { id: docId, type: "MANDATE", number: `${mandate}/${s.id}`, shipment: s.id, issuer: a.org, submittedBy: a.org, person: a.person, at: now(), version: (old?.version ?? 0) + 1,
-    ...(old ? { supersedes: old.id } : {}), fingerprint: digest(`${docId}|${now()}`), source: "member", date: now(), holder: broker };
-  addEvent(s, now(), b(`Appointment of ${orgName(st, broker).en} for this shipment signed`, `وُقّع تفويض ${orgName(st, broker).ar} لهذه الشحنة`), nameOf(st, a));
-  if (s.broker === broker) attachAppointment(st, s, broker);
-}
-/** The appointment signed for this shipment and broker, if the importer signed one. */
-const appointmentOn = (st: State, s: Shipment, broker: string) =>
-  Object.values(st.docs).filter((d) => d.type === "MANDATE" && d.shipment === s.id && d.holder === broker).sort((x, y) => y.at.localeCompare(x.at))[0];
-/** The file's appointment item holds the appointment signed for its broker, or waits for the importer to sign one. */
 function attachAppointment(st: State, s: Shipment, broker: string) {
   const it = s.checklist.find((i) => i.type === "MANDATE");
   if (!it) return;
-  const doc = appointmentOn(st, s, broker);
-  if (doc) { it.doc = doc.id; it.state = "checked"; delete it.reason; if (!s.docs.includes(doc.id)) s.docs.push(doc.id); }
-  else if (it.doc) { delete it.doc; it.state = "to_submit"; }
+  const m = st.mandates.find((x) => x.importer === s.importer && x.broker === broker && x.state === "active");
+  if (!m) { if (it.doc) { delete it.doc; it.state = "to_submit"; } return; }
+  // (a copy signed on the file before one appointment covered every shipment keeps its id)
+  const docId = `DOC-${m.id}-${s.id}`;
+  if (!st.docs[docId]) st.docs[docId] = { id: docId, type: "MANDATE", number: m.id, shipment: s.id, issuer: s.importer, submittedBy: s.importer, person: m.signed?.by ?? "", at: now(), version: 1,
+    fingerprint: digest(`${docId}|${now()}`), source: "member", date: m.signed?.at ?? m.from, holder: broker };
+  it.doc = docId; it.state = "checked"; delete it.reason;
+  if (!s.docs.includes(docId)) s.docs.push(docId);
 }
 
-/** A file goes to its broker: what the one before owed on it moves to them, and its appointment for this shipment is the file's paper. */
+/** A file goes to its broker: what the one before owed on it moves to them, and a copy of its appointment in force is the file's paper. */
 function giveToBroker(st: State, s: Shipment, broker: string) {
   delete s.brokerDeclined;
   if (s.broker && s.broker !== broker) swapParty(st, s, s.broker, broker);
@@ -6668,19 +6697,72 @@ export function remindDue(st: State, _a: Actor, page?: string[], first = true) {
  */
 /** how far back the day's e-mail looks for news (core/slice.ts digests reads the same) */
 export const DIGEST_DAYS = 3;
+/**
+ * A person's own files, for their morning e-mail (the owner, 7 November): those they worked on in Sila (noteWork), and
+ * those nobody at their company has worked on yet, which are everyone's there. A company of one has all of its own.
+ */
+export function ownFile(st: Pick<State, "people">, s: Pick<Shipment, "workers">, p: Pick<Person, "id" | "org">) {
+  const by = (s.workers?.[p.org] ?? []).filter((id) => !!st.people[id] && !st.people[id].left);
+  return !by.length || by.includes(p.id);
+}
+
+/**
+ * The people of a company who work a file, by their acts on it in Sila: each person's morning e-mail is about their own
+ * files (ownFile). Run after a command someone takes in their seat (server/src/core/execute.ts) with the file it names
+ * (or the one it opened): the person is on it under their company, when their company is one of the file's parties. What
+ * an act does to other files besides (a renewed paper rechecks every file) is no one's work there. Each company sees
+ * only its own people on a file (view.ts).
+ */
+export function noteWork(st: State, a: Actor | null, files: unknown[]) {
+  const p = a ? st.people[a.person] : undefined;
+  if (!a || !p || p.org !== a.org || p.left) return;
+  for (const id of files) {
+    const s = typeof id === "string" ? st.shipments.find((x) => x.id === id) : undefined;
+    if (!s || s.workers?.[a.org]?.includes(a.person) || !partiesOf(s).includes(a.org)) continue;
+    s.workers = { ...s.workers, [a.org]: [...(s.workers?.[a.org] ?? []), a.person] };
+  }
+}
+
+/** The file a notice is about, by the link it carries (fileHref: `?id=`), where the file is at hand. */
+const noticeFile = (st: Pick<State, "shipments">, n: Pick<Notice, "href">) => {
+  const id = /[?&]id=([^&#]+)/.exec(n.href)?.[1];
+  return id ? st.shipments.find((s) => s.id === decodeURIComponent(id)) : undefined;
+};
+
+/**
+ * Each person's morning e-mail: first what is theirs to do today (the documents their company owes on their own files
+ * that are due today or overdue, and their goods arriving today), then what is new for them since the last one (the
+ * owner, 7 November: per person, about their own work). A company's news about a file goes to the people who work it.
+ */
 export function sendDigests(st: State, _a: Actor) {
-  const at = now(), day = clock();
+  const at = now(), day = clock(), today = kwDay(at);
   for (const p of Object.values(st.people)) {
     if (p.left || !p.email || p.daily === false || !st.orgs[p.org] || byLink(st, p.org) || (st.orgs[p.org].kind === "agency" && !agenciesOn())) continue;
     const ws = wsOf(st, p.org);
+    // (a company's files are its people's own in a trading company and a brokerage; customs and the agencies work as one desk)
+    const own = (s: Shipment | undefined) => !s || !(ws === "trade" || ws === "broker") || ownFile(st, s, p);
     // (the last three days' news, as the server reads it for the day's e-mail: core/slice.ts digests; older news went in
     // an earlier day's)
     const fresh = st.notices.filter((n) => n.org === p.org && n.ws === ws && !n.read && !n.mailed && !n.desk && (!p.digestAt || n.at > p.digestAt) && Date.parse(n.at) > day - DIGEST_DAYS * 86_400_000
-      && (!n.person || n.person === p.id) && (!n.post || !p.post || n.post === p.post));
+      && (n.person ? n.person === p.id : own(noticeFile(st, n))) && (!n.post || !p.post || n.post === p.post));
     // (the same news twice, a check run again with the same finding, says it once)
     const said = new Set<string>();
     const news = fresh.map((n) => b(`${n.title.en}: ${n.body.en}`, `${n.title.ar}: ${n.body.ar}`)).filter((x) => !said.has(x.en) && !!said.add(x.en));
-    const lines = news.slice(0, 12);
+    // what is the person's to do today, first: their company's documents due today or overdue on their own files, then
+    // their goods arriving today
+    // (once a day: a second round the same day tells only what is new since)
+    const due: Bi[] = [];
+    if ((ws === "trade" || ws === "broker") && (!p.digestAt || kwDay(p.digestAt) < today)) {
+      const files = st.shipments.filter((s) => !s.cancelled && !isDeclared(s) && partiesOf(s).includes(p.org) && own(s));
+      const owed = files.flatMap((s) => s.checklist.filter((i) => i.owner === p.org && isOpen(i) && !!i.dueAt && kwDay(i.dueAt) <= today && isActionable(i, s, day) && !heldBack(st, s, i)).map((i) => ({ s, i })))
+        .sort((x, y) => x.i.dueAt!.localeCompare(y.i.dueAt!));
+      for (const { s, i } of owed) due.push(kwDay(i.dueAt!) < today
+        ? b(`Overdue since ${fmtDate(i.dueAt, "en")}: ${i.label.en} · ${s.id}`, `متأخر منذ ${fmtDate(i.dueAt, "ar")}: ${i.label.ar} · ${s.id}`)
+        : b(`Due today: ${i.label.en} · ${s.id}`, `مستحق اليوم: ${i.label.ar} · ${s.id}`));
+      for (const s of files.filter((x) => !!x.eta && kwDay(x.eta) === today && (x.importer === p.org || x.broker === p.org)))
+        due.push(b(`Arriving today: ${s.id} · ${s.goods.en}`, `يصل اليوم: ${s.id} · ${s.goods.ar}`));
+    }
+    const lines = [...due.slice(0, 10), ...(due.length > 10 ? [b(`and ${due.length - 10} more due`, `و${due.length - 10} أخرى مستحقة`)] : []), ...news.slice(0, 12)];
     if (news.length > 12) lines.push(b(`and ${news.length - 12} more`, `و${news.length - 12} أخرى`));
     // the count says how many things are new, the ones counted in "and N more" too
     let count = news.length;
@@ -6695,7 +6777,11 @@ export function sendDigests(st: State, _a: Actor) {
       }
     }
     if (!lines.length) continue;
-    st.mails.unshift({ id: uid("ML"), at, to: p.org, person: p.id, email: p.email, subject: b(`What's new for you on Sila (${count})`, `الجديد لكم في صلة (${count})`), href: HOME_OF[ws], lines, kind: "digest" });
+    // what is due leads the subject too, where there is any
+    const subject = !due.length ? b(`What's new for you on Sila (${count})`, `الجديد لكم في صلة (${count})`)
+      : count ? b(`For you today on Sila: ${due.length} due, ${count} new`, `لكم اليوم في صلة: ${due.length} مستحقة، ${count} جديدة`)
+      : b(`For you today on Sila: ${due.length} due`, `لكم اليوم في صلة: ${due.length} مستحقة`);
+    st.mails.unshift({ id: uid("ML"), at, to: p.org, person: p.id, email: p.email, subject, href: HOME_OF[ws], lines, kind: "digest" });
     p.digestAt = at;
   }
 }
@@ -8033,7 +8119,7 @@ export const isSigned = (name: string) => (SIGNED as readonly string[]).includes
 const RAW = {
   openedLink, createShipment, submitDocument, surrenderEbl, eblToPaper, answerSurrender, sendEblAway, surrenderElsewhere, eblAnswered, askSurrender, surrenderAnswered, receiveEbl, eblIssuedByCarrier, attachEbl, askLine, askForOrder, nameForwarder, nameSupplier, startBl, saveBl, sendBlForCheck,
   answerBl, issueBl, endorseEbl, transferEbl, nameSellerBank, askAmendment, endBlAmendment, addDocument, confirmCodes, requestItems, updateDates, addInvoice, dropInvoice,
-  cancelShipment, sendCreditCancel, answerCreditCancel, recordCreditCancel, deleteShipment, clearFiles, recordExemption, correctDetails, answerOrder, answerOrderChange, withdrawOrderChange, declineRequest, answerCollection, confirmPayment, markPaid, confirmPriceChange, recordRelease, openAsked, sendAdvice, sendSetOriginals, receiveOriginals, setShared, releaseDocuments, shareWithBank, closeBankSpace, releaseGoods, appointBroker, appointBrokerByEmail, setMandateSharing, renewPaper, addPaper, endMandate, inviteOrg,
+  cancelShipment, sendCreditCancel, answerCreditCancel, recordCreditCancel, deleteShipment, clearFiles, recordExemption, correctDetails, answerOrder, answerOrderChange, withdrawOrderChange, declineRequest, answerCollection, confirmPayment, markPaid, confirmPriceChange, recordRelease, openAsked, sendAdvice, sendSetOriginals, receiveOriginals, setShared, releaseDocuments, shareWithBank, closeBankSpace, releaseGoods, appointBroker, appointBrokerByEmail, chooseBroker, setMandateSharing, renewPaper, addPaper, endMandate, inviteOrg,
   papersToAccounts, recheckFiles, retariffFiles, inviteClient, inviteBroker, changeEmail, setContact, setCustomsCode, setOwnEmail, acceptAppointment, declineAppointment, acceptShipment, declineShipment, nameBroker, claimAccount, registerCompany, addMember, addPersonAt, renamePersonAt, addOrg, setAccess, removeMember, closeAccount, deleteAccountOf, closeCompany, joined, openJoinLink, closeJoinLink, askToJoin, decideJoin, returnItem,
   prepareDeclaration, approveDeclaration, recordFiled, recordAfterFiling,
   makeBankSet, nameBank, askFinancing, answerFinancing, recordMurabahaSale, sendOriginals, receiveBills, handOver, takeBack, chooseSender, returnOriginals, setCarriage, releaseByTelex, arrangeClearance, askDocument, withdrawAsk, shareAsk, setCollectionTerms, instructCollection, declineAmendment, presentBankSet, presentAsTheyAre, recordBankAct, answerAmendment, answerWaiver, honourCollection, refuseCollection, recordBankRelease, recordGuarantee, returnGuarantee, returnGuaranteeToBank, cancelGuarantee, askAnotherBank, setIndustry, recordIndustry, recordDutyExempt, declineCredit, recordSetPdf, recordPackagePdf, recordBrief, opsAlert, answerQuestion, replyQuestion, viewPack, setDigest, setPostConfig, setBackstop, recordStep,

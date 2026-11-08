@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import type { Pool } from "pg";
-import { COMMANDS, type CommandName, Missing, Refused } from "@core/actions";
+import { COMMANDS, type CommandName, Missing, noteWork, Refused } from "@core/actions";
 import { agencySees, customsSees, isParty, mustRegister, type Actor } from "@core/policy";
 import type { State, Ws } from "@core/types";
 import type { Bi } from "../../../web/src/lib/i18n";
@@ -162,6 +162,8 @@ export async function execute(pool: Pool, caller: Caller, name: CommandName, arg
           pristine = structuredClone(slice.st);
         }
 
+        // the files a person changed are theirs to hear of in their morning e-mail (the owner, 7 November)
+        if (caller.kind === "seat") noteWork(work!, caller.actor, [args[0], result]);
         // someone acting through a link in a sandbox: the audit says who was at the keys
         if (caller.kind === "link" && caller.sandbox) {
           const had = new Set(pristine.audit.map((x) => x.id));

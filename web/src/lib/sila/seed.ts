@@ -328,7 +328,7 @@ function seedWorld(nowIso: string): State {
     st.papers.push({ org: p.org, type: p.type, number: p.number, issuedBy: p.by, validUntil: doc.validUntil, doc: id });
   }
   for (const m of MANDATES)
-    st.mandates.push({ id: `MDT-${m.importer.toUpperCase()}-${m.broker.toUpperCase()}`, importer: m.importer, broker: m.broker, state: "active", from: at(m.from), shareWithCustoms: m.share } as Mandate);
+    st.mandates.push({ id: `MDT-${m.importer.toUpperCase()}-${m.broker.toUpperCase()}`, importer: m.importer, broker: m.broker, state: "active", from: at(m.from), shareWithCustoms: m.share, signed: { by: signer(m.importer), at: at(m.from) } } as Mandate);
   st.mandates.push({ id: "MDT-KAP-MIRQAB", importer: "kap", broker: "mirqab", state: "pending", from: at(0), shareWithCustoms: true });
 
   // PAFN's precautionary measures: Indian chillies sampled for aflatoxins since Mumbai Spice Exports' consignment was
@@ -521,15 +521,15 @@ function buildShipment(st: State, d: Def, at: (days: number, hour?: number) => s
   if (!s.asked.length) delete s.asked;
   const imp = st.orgs[d.importer];
   addEvent(s, s.createdAt, b("Shipment file opened; checklist built from Kuwait's document rules", "فُتح ملف الشحنة وبُنيت القائمة من قواعد المستندات"), imp.short);
-  // the broker's appointment for this shipment, signed by the importer as it gave the file to its broker
+  // the importer's appointment of its broker, in force: one signature covers every shipment it gives that broker, and the
+  // file holds a copy of it (actions.ts attachAppointment)
   const mandate = d.broker ? st.mandates.find((m) => m.importer === d.importer && m.broker === d.broker && m.state === "active") : undefined;
   const appointment = s.checklist.find((i) => i.type === "MANDATE");
   if (mandate && appointment) {
     const docId = `DOC-${mandate.id}-${s.id}`;
-    st.docs[docId] = { id: docId, type: "MANDATE", number: `${mandate.id}/${s.id}`, shipment: s.id, issuer: d.importer, submittedBy: d.importer, person: signer(d.importer), at: s.createdAt, version: 1, fingerprint: hash(docId), source: "member", date: s.createdAt, holder: mandate.broker };
+    st.docs[docId] = { id: docId, type: "MANDATE", number: mandate.id, shipment: s.id, issuer: d.importer, submittedBy: d.importer, person: mandate.signed?.by ?? signer(d.importer), at: s.createdAt, version: 1, fingerprint: hash(docId), source: "member", date: mandate.signed?.at ?? mandate.from, holder: mandate.broker };
     Object.assign(appointment, { doc: docId, state: "checked" });
     s.docs.push(docId);
-    addEvent(s, s.createdAt, b(`Appointment of ${st.orgs[mandate.broker].short.en} for this shipment signed`, `وُقّع تفويض ${st.orgs[mandate.broker].short.ar} لهذه الشحنة`), imp.short);
   }
   // paid through the banks: the paper originals go through them
   if (d.payment === "lc" || d.payment === "cad") s.originals = { how: "bank" };

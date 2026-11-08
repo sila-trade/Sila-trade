@@ -254,8 +254,9 @@ describe("sharing a file with customs", () => {
     COMMANDS.addDocument(st, imp, id, "PO", { name: "po.pdf", size: 1000, sha256: "f".repeat(64) }, { number: "PO-5" });
     const share = govShare(st, file(id), imp.org);
     const types = share.docs.map((d) => st.docs[d].type).sort();
-    // the invoice, the packing list and the freight invoice (the value), never the purchase order
-    expect(types).toEqual(["FREIGHT", "INV", "PL"]);
+    // the invoice, the packing list and the freight invoice (the value), and the broker's appointment it declares under
+    // (a copy of the importer's appointment in force, on the file once the broker took it), never the purchase order
+    expect(types).toEqual(["FREIGHT", "INV", "MANDATE", "PL"]);
     expect(share.to).toContain(CUSTOMS);
     COMMANDS.releaseDocuments(st, imp, id, share.to, share.docs);
     expect(file(id).customs.shared).toBe(true);

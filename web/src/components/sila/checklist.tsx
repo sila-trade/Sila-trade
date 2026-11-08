@@ -26,7 +26,7 @@ import { agenciesOn } from "@/lib/sila/env";
 import { Explain } from "./explain";
 import { docHelp } from "@/lib/sila/terms";
 import { partyLabel, roleOn } from "./release";
-import { AppointButton, appointStage } from "./appoint";
+import { appointStage } from "./appoint";
 import { GoodsPicker } from "./tariff-codes";
 import { brokerTurn, checklistCard } from "@/lib/sila/checklist-card";
 import { askForWords,  checklistRowWords, dropInvoiceWords, exemptionLine, exemptWords, nameAgentWords, readToConfirmWords, shareTitle } from "@/lib/sila/checklist-words";
@@ -435,7 +435,6 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, onBroker, re
           )}
         </div>
       </div>
-      {!readOnly && isImporter && stage === "file" && s.broker && <div className="mt-2"><AppointButton me={me} broker={s.broker} file={s.id} /></div>}
       {appointing && (
         <div className="mt-2 flex flex-wrap gap-2">
           <button onClick={onBroker} className={cx(btn.primary, "px-3 py-1.5")}><Handshake className="size-4" />{stage === "sign" ? tx("Sign the appointment", "وقّعوا التفويض") : tx("Choose the broker", "اختاروا المخلّص")}</button>

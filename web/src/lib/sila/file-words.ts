@@ -167,6 +167,8 @@ export function brokerModalWords(st: Pick<State, "orgs">, s: Shipment, { changin
   return {
     title: changing ? b(`Change the broker for shipment ${s.id}`, `تغيير المخلّص للشحنة ${s.id}`) : b(`Broker for shipment ${s.id}`, `المخلّص للشحنة ${s.id}`),
     named: named && by ? b(`Named by ${byName.en}: sign its appointment. This shipment goes to it once it accepts`, `سمّاه ${partAr(s, by, st.orgs[by]?.kind)} ${byName.ar}: وقّعوا تفويضه، وتُسلَّم إليه هذه الشحنة عند قبوله`) : undefined,
+    // (a broker the importer appointed already: its appointment covers the shipment, nothing to sign)
+    namedYours: named && by ? b(`Named by ${byName.en}, and your broker already: this shipment goes to it once it accepts`, `سمّاه ${partAr(s, by, st.orgs[by]?.kind)} ${byName.ar}، وهو مخلّصكم بالفعل: تُسلَّم إليه هذه الشحنة عند قبوله`) : undefined,
     invited: invited ? b(`Sila e-mailed ${invited} an invitation. Your signed appointment, and this shipment with it, wait for their answer once they register. To reach them faster, send them the link yourself:`, `أرسلت صلة دعوة إلى ${invited} بالبريد، وينتظر تفويضكم الموقّع ومعه هذه الشحنة ردّهم عند تسجيلهم. لتصلهم أسرع، أرسلوا لهم الرابط بأنفسكم:`) : undefined,
     supplier: b(`Delivering under ${rule}, it has the goods cleared here through its forwarder, and names the broker`, `يسلّم بموجب ${rule}، فيتولى تخليص البضاعة هنا عبر وكيل شحنه، ويسمّي المخلّص`),
   };

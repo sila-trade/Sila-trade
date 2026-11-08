@@ -31,7 +31,7 @@ export function NameBroker({ s, me, open, onClose }: { s: Shipment; me: Me; open
       footer={<><button onClick={onClose} className={btn.secondary}>{tx("Cancel", "إلغاء")}</button>
         <button disabled={!ok} onClick={go} className={btn.primary}>{tx("Name the broker", "سمّوا المخلّص")}</button></>}>
       <div className="space-y-3">
-        <p className="text-[13px] text-muted">{tx(`${importer} signs the brokerage's appointment for this shipment, and the shipment goes to it once it accepts.`, `توقّع ${importer} تفويض مكتب التخليص لهذه الشحنة، وتُسلَّم إليه الشحنة عند قبوله.`)}</p>
+        <p className="text-[13px] text-muted">{tx(`A brokerage ${importer} appointed already takes the shipment once it accepts; one new to ${importer} is appointed by it first.`, `يتسلّم الشحنة عند قبوله مكتبُ تخليص فوّضته ${importer} من قبل، ومكتب جديد عليها تفوّضه أولاً.`)}</p>
         <div>
           <label className={label} htmlFor="nb-broker">{tx("Customs brokerage", "مكتب التخليص الجمركي")}</label>
           <select id="nb-broker" value={pick} onChange={(e) => setPick(e.target.value)} className={field}>

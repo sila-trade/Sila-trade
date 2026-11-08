@@ -2270,14 +2270,15 @@ function moveOnce(): boolean {
     if (how.broker === "waits" && !s.awaitingBroker && invited && !declined.size) { doing(imp, "has the file wait for the brokerage it invited", () => COMMANDS.correctDetails(st, actor(imp), id, { awaiting: invited })); return true; }
     // the brokerage it invited, once registered; else one it appointed before (another, where that one declined)
     const b = s.awaitingBroker && st.orgs[s.awaitingBroker]?.member ? s.awaitingBroker : declined.has("mirqab") ? "bahar" : "mirqab";
-    doing(imp, b === s.awaitingBroker ? "signs the appointment of the brokerage it invited" : declined.size ? "asks another broker to take the shipment on" : `appoints ${nm(b)} for the shipment`, () => COMMANDS.appointBroker(st, actor(imp), b, how.share && !s.customs.declined, id)); return true;
+    // (one it appointed already takes the shipment under that appointment, nothing signed: the owner, 7 November)
+    if (st.mandates.some((m) => m.importer === imp && m.broker === b && m.state === "active")) { doing(imp, declined.size ? "asks another broker to take the shipment on" : `gives the shipment to ${nm(b)}, its broker`, () => COMMANDS.chooseBroker(st, actor(imp), id, b, how.share && !s.customs.declined)); return true; }
+    doing(imp, b === s.awaitingBroker ? "signs the appointment of the brokerage it invited" : `appoints ${nm(b)}`, () => COMMANDS.appointBroker(st, actor(imp), b, how.share && !s.customs.declined, id)); return true;
   }
   // it sends the supplier's invoice back for correction, once it is in
   const inv = s.checklist.find((i) => i.type === "INV");
   if (pace === "returns-invoice" && !turned && inv?.doc && inv.state === "checked") { taking(imp, "sends the commercial invoice back for correction", () => COMMANDS.returnItem(st, actor(imp), id, inv.key, { en: "The unit price differs from the proforma", ar: "سعر الوحدة يختلف عن الفاتورة المبدئية" })); return true; }
   // customs asks a question on the file sent to it before arrival
   if (pace === "customs-asks" && !turned && atCustoms(s) && s.declaration.state === "not_ready") { taking(CUSTOMS, "asks the importer a question", () => COMMANDS.askQuestion(st, actor(CUSTOMS), id, { en: "What is the unit price before the discount?", ar: "ما سعر الوحدة قبل الخصم؟" })); return true; }
-  if (signing?.tone === "do" && signing.primary?.kind === "sheet" && s.checklist.find((i) => i.key === (signing.primary as { key: string }).key)?.type === "MANDATE") { doing(imp, "signs its broker's appointment for this shipment", () => COMMANDS.appointBroker(st, actor(imp), s.broker!, how.share && !s.customs.declined && !s.customs.shared, id)); return true; }
   // and, once its bank issues the credit, asks the bank to amend it where it reads something to change (its own reading:
   // Sila compares nothing), by sending it back with its reason, once
   const credit = s.checklist.find((i) => i.type === "LC"), issued = credit?.doc ? st.docs[credit.doc] : undefined;
@@ -2808,7 +2809,8 @@ function walk(name: string, opening: Partial<NewShipment>, p: Pace, setup: Setup
   // its client: the owner, 3 November)
   else if (setup.broker === "client") { by = client ?? "gulf"; Object.assign(o, { broker: "mirqab", share: setup.share && !!st.mandates.find((m) => m.importer === by && m.broker === "mirqab")?.shareWithCustoms }); }
   // signed as the file opens, or chosen later: the opening names no broker, so nothing goes to customs until one is
-  if (["signed", "later", "in-file", "known-in-file", "waits", "forwarder-names", "line-names", "supplier-names"].includes(setup.broker)) o.share = false;
+  // (left to another party to name, the opening asks it, for the broker it names: the owner, 7 November)
+  if (["signed", "later", "in-file", "known-in-file", "waits"].includes(setup.broker)) o.share = false;
   // a paper bill surrendered at origin (a telex release), as the importer agreed it with the supplier at opening
   if (p === "telex") o.telex = true;
   if (p === "bulk") o.bulk = true;
@@ -2836,7 +2838,7 @@ function walk(name: string, opening: Partial<NewShipment>, p: Pace, setup: Setup
   if (p === "multimodal" && file().multimodal) turned = true;
   if (p === "opened-arrived" || p === "opened-shipped") { askedAtOnce(); turned = !!file().shippedAtOpening; }
   handsOver();
-  if (setup.broker === "signed") COMMANDS.appointBroker(st, actor("gulf"), "mirqab", setup.share, id);
+  if (setup.broker === "signed") COMMANDS.chooseBroker(st, actor("gulf"), id, "mirqab", setup.share);
   log.push(`# ${name}`, `checklist: ${file().checklist.map((i) => `${i.type}(${nm(i.owner)})`).join(", ")}`);
   snapshot(`${nm(by)} opens the file`);
   let guard = 0;
@@ -3079,8 +3081,7 @@ const bodyOf = (org: string) => planOf(org)?.body ?? "";
 function openFile(pay: Pay, form: Form) {
   const { label: _l, ...d } = FORMS[form];
   id = COMMANDS.createShipment(st, actor("gulf"), { share: true, broker: "mirqab", currency: "USD", autoRelease: true, etd: iso(AT + 10 * DAY), eta: iso(ETA), ...PAYS[pay], ...d } as NewShipment) as string;
-  // the broker's appointment for this shipment, signed as the file opens, and the broker takes the shipment on
-  COMMANDS.appointBroker(st, actor("gulf"), "mirqab", true, id);
+  // the importer's broker takes the shipment on, under its appointment in force
   COMMANDS.acceptShipment(st, actor("mirqab"), id);
 }
 const presented = () => { const x = sets()[0]; return !!x?.to && !!x.received && !x.acts?.length; };

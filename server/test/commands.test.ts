@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Pool } from "pg";
-import { COMMANDS, type CommandName } from "@core/actions";
+import { COMMANDS, type CommandName, noteWork } from "@core/actions";
 import { setEnv } from "@core/env";
 import { leftFile, type Actor } from "@core/policy";
 import type { State, Ws } from "@core/types";
@@ -63,6 +63,8 @@ async function both(caller: Caller, name: string, args: unknown[]) {
   n = 0;
   const ref = nextRef;
   const expected = (COMMANDS[parsed.name] as (st: State, a: Actor | null, ...r: unknown[]) => unknown)(memory, caller.actor, ...parsed.args);
+  // (and, as the server does after a person's command, who works the file it named: execute.ts)
+  if (caller.kind === "seat") noteWork(memory, caller.actor, [parsed.args[0], expected]);
   nextRef = ref;
   const out = await execute(pool, caller, parsed.name as CommandName, parsed.args, `k${key++}`);
   const after = await dbState(pool);

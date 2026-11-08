@@ -1784,12 +1784,6 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
       ? tx(`${name(awaited)} invited you. Sign its appointment, and the shipment goes to it once it accepts.`, `دعاكم ${name(awaited)}. وقّعوا تفويضه، وتُسلَّم إليه الشحنة عند قبوله لها.`)
       : tx(`${name(awaited)} registered on Sila. Sign its appointment, and the shipment goes to it once it accepts.`, `سجّل ${name(awaited)} في صلة. وقّعوا تفويضه، وتُسلَّم إليه الشحنة عند قبوله.`),
     primary: { kind: "broker", label: tx("Confirm the broker", "أكّدوا المخلّص") } };
-  // the broker has the file (it opened it, or had it given) and the importer hasn't signed its appointment for this
-  // shipment: the declaration is made under it (GCC Common Customs Law Arts. 110–111)
-  const unsigned = s.broker && s.importer === me.org.id ? s.checklist.find((i) => i.type === "MANDATE" && isOpen(i)) : undefined;
-  if (unsigned && s.broker) return { tone: "do", title: tx(`Sign ${owns(name(s.broker))} appointment for shipment ${s.id}`, `وقّعوا تفويض ${name(s.broker)} للشحنة ${s.id}`),
-    body: tx(`${name(s.broker)} declares this shipment under your appointment for it.`, `يقدّم ${name(s.broker)} بيان هذه الشحنة بموجب تفويضكم لها.`),
-    primary: { kind: "sheet", key: unsigned.key, label: tx("Sign the appointment", "وقّعوا التفويض") } };
   // the appointment is signed, or the shipment put to its broker, and the broker hasn't answered: the shipment goes to
   // them once they accept
   const asking = s.importer === me.org.id && brokerAsked(st, s) ? s.awaitingBroker! : "";
