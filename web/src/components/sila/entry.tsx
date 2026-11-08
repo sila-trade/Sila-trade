@@ -321,6 +321,7 @@ function Fields({ type, value, onChange, s, st, doubt, filled, by, part }: { typ
               <option value="order_issuing_bank">{tx("To the order of the issuing bank", "لأمر البنك المصدر")}</option>
               <option value="issuing_bank">{tx("The issuing bank", "البنك المصدر")}</option>
               <option value="applicant">{tx("The applicant (the importer)", "طالب فتح الاعتماد (المستورد)")}</option>
+              <option value="order_shipper">{tx("To the shipper's order, endorsed", "لأمر الشاحن، مظهَّراً")}</option>
             </select><Check k="consigneeAsked" /></div>
           {num("presentationDays", tx(`Days after shipment to present the documents (${PERIODS.presentationDays} if it doesn't say)`, `أيام تقديم المستندات بعد الشحن (${PERIODS.presentationDays} إن لم يذكرها)`))}
           {num("cover", tx("Insurance cover it calls for, % of the CIF or CIP value (110 if it doesn't say)", "تغطية التأمين التي يطلبها، % من قيمة CIF أو CIP (110 إن لم يذكرها)"))}

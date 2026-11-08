@@ -397,7 +397,7 @@ export type Doc = {
   partials?: "allowed" | "not allowed";
   /** a letter of credit: who its documents-required clause (field 46A of the MT700) asks the transport document to be
    * made out to: to the order of the issuing bank, the issuing bank, or the applicant (ISBP 821 E5, E6) */
-  consigneeAsked?: "order_issuing_bank" | "issuing_bank" | "applicant";
+  consigneeAsked?: "order_issuing_bank" | "issuing_bank" | "applicant" | "order_shipper";
   vessel?: string;
   voyage?: string;
   /** a bill of lading subject to a charter party: the charter party's date, as the bill states it ("freight payable as

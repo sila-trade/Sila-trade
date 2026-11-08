@@ -2,7 +2,8 @@
 import { useT } from "../i18n-provider";
 import { agentRole } from "@/lib/sila/catalog";
 import { Badge, Flag, Modal } from "../ui";
-import { countryName, useTx } from "./bits";
+import { countryName, useSay, useTx } from "./bits";
+import { onSilaWords } from "@/lib/sila/bank-words";
 import { EmailLine } from "./change-email";
 import { KYB_STATUS, kybStatus, kybTone } from "@/lib/sila/kyb";
 import type { Me } from "@/lib/sila/me";
@@ -15,7 +16,7 @@ import type { Shipment } from "@/lib/sila/types";
  */
 export function PartyModal({ id, s, me, onClose }: { id: string; s: Shipment; me: Me; onClose: () => void }) {
   const { L } = useT();
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const o = me.st.orgs[id];
   if (!o) return null;
   const roles = ([
@@ -25,10 +26,11 @@ export function PartyModal({ id, s, me, onClose }: { id: string; s: Shipment; me
   const status = kybStatus(o);
   const people = Object.values(me.st.people).filter((p) => p.org === id && !p.left && p.email);
   const city = L(o.city);
+  const onSila = onSilaWords(me.st, s, id, me.org.id);
   const rows = ([
     [tx("On this shipment", "في هذه الشحنة"), roles.join(tx(", ", "، "))],
     [tx("Where", "المكان"), o.country ? <span className="inline-flex items-center gap-1.5"><Flag cc={o.country} />{countryName(o.country, L)}{city ? tx(`, ${city}`, `، ${city}`) : ""}</span> : city],
-    [tx("On Sila", "في صلة"), o.member ? tx("Yes", "نعم") : tx("Not yet: works from the links Sila e-mails", "ليس بعد: يعمل من الروابط التي ترسلها صلة")],
+    [tx("On Sila", "في صلة"), say(onSila.on)],
     [tx("Commercial registration", "السجل التجاري"), o.ids.cr],
     [tx("Import licence", "رخصة الاستيراد"), o.ids.importLicence],
     [tx("Customs broker licence", "رخصة التخليص الجمركي"), o.ids.brokerLicence],
@@ -46,7 +48,7 @@ export function PartyModal({ id, s, me, onClose }: { id: string; s: Shipment; me
         ))}
         {(o.member ? people.length > 0 : !!o.email) && (
           <div className="py-2.5">
-            <dt className="text-muted">{tx("Sila e-mails", "تراسل صلة")}</dt>
+            <dt className="text-muted">{say(onSila.email)}</dt>
             <dd className="mt-1 space-y-1">
               {o.member
                 ? people.map((p) => <div key={p.id} className="flex min-w-0 flex-wrap items-baseline gap-x-2 text-[13px]">{!p.unnamed && <span className="font-medium text-fg">{L(p.name)}</span>}<span className="ltr break-all text-muted">{p.email}</span></div>)

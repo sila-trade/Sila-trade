@@ -722,14 +722,20 @@ const TITLES: [RegExp, DocType][] = [
   [/^certificate of origin\b/, "COO"], [/^شهادة (ال)?منشأ/, "COO"],
   [/^air waybill\b/, "AWB"], [/^sea waybill\b/, "SWB"],
   [/^bill of lading\b/, "BL"], [/^(بوليصة|سند) (ال)?شحن/, "BL"],
-  [/^insurance (certificate|policy)\b/, "INSCERT"], [/^(شهادة|وثيقة) (ال)?تأمين/, "INSCERT"],
+  [/^(marine (cargo )?)?insurance (certificate|policy)\b/, "INSCERT"], [/^(شهادة|وثيقة) (ال)?تأمين/, "INSCERT"],
   [/^delivery order\b/, "DO"], [/^إذن (ال)?تسليم/, "DO"],
 ];
-export function titleOf(lines: Pick<TextLine, "text" | "page">[]): DocType | undefined {
+export function titleOf(lines: (Pick<TextLine, "text" | "page"> & { words?: Pick<TextLine["words"][number], "h">[] })[]): DocType | undefined {
   const first = lines.filter((l) => l.page === 1).slice(0, 15);
+  // (a title is set in the page's large type: a document a table names in body type is no title, as the invoice a
+  // bank's trust receipt lists among the documents it releases; B6, 8 November)
+  const size = (l: (typeof first)[number]) => (l.words?.length ? Math.max(...l.words.map((w) => w.h)) : undefined);
+  const top = Math.max(0, ...first.map((l) => size(l) ?? 0));
   for (const l of first) {
     const t = l.text.toLowerCase().replace(/[^\p{L}\p{N}\s-]+/gu, " ").replace(/\s+/g, " ").trim();
     if (!t || t.split(" ").length > 7) continue;
+    const h = size(l);
+    if (h !== undefined && top > 0 && h < 0.8 * top) continue;
     const hit = TITLES.find(([re]) => re.test(t));
     if (hit) return hit[1];
   }
@@ -909,10 +915,12 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     const end = String.raw`(?=\s+(?:MARKED|NOTIFY|NOTIFYING|SHOWING|AND|FREIGHT|INDICATING|BLANK|ENDORSED)\b|[,;.]|$)`;
     const orderOf = new RegExp(String.raw`\bTO (?:THE )?ORDER OF (?:THE )?(.+?)${end}`).exec(made)?.[1];
     const consigned = new RegExp(String.raw`\b(?:CONSIGNED|MADE OUT) TO (?!(?:THE )?ORDER\b)(?:THE )?(.+?)${end}`).exec(made)?.[1];
-    const whom = (t?: string) => (!t ? undefined : /\bAPPLICANT\b/.test(t) || (!!applicant && applicant.length > 3 && t.startsWith(applicant.slice(0, 16))) ? "applicant" as const
+    const whom = (t?: string) => (!t ? undefined : /^(?:THE )?SHIPPERS?\b/.test(t) ? "shipper" as const : /\bAPPLICANT\b/.test(t) || (!!applicant && applicant.length > 3 && t.startsWith(applicant.slice(0, 16))) ? "applicant" as const
       : /\b(?:ISSUING|OPENING) BANK\b|\bISSUER\b|\bOURSELVES\b|^US$|\bBANK\b|\bBANCO\b|\bBANQUE\b/.test(t) ? "bank" as const : undefined);
     const o = whom(orderOf), c = whom(consigned), plain = /\b(?:ISSUING|OPENING) BANK\b|\bAPPLICANT\b/.test(orderOf ?? consigned ?? "");
-    put("consigneeAsked", o === "bank" ? "order_issuing_bank" : o === "applicant" || c === "applicant" ? "applicant" : c === "bank" ? "issuing_bank" : undefined, plain ? 0.9 : 0.8);
+    // (to the shipper's order, or plainly "to order", the shipper endorsing it on: in blank or to the bank, ISBP 821 E5)
+    const toOrder = !orderOf && new RegExp(String.raw`\b(?:MADE OUT |ISSUED |CONSIGNED )?TO ORDER${end}`).test(made);
+    put("consigneeAsked", o === "bank" ? "order_issuing_bank" : o === "shipper" || toOrder ? "order_shipper" : o === "applicant" || c === "applicant" ? "applicant" : c === "bank" ? "issuing_bank" : undefined, plain || o === "shipper" ? 0.9 : 0.8);
   }
 
   // a reference (or its first word, when the value runs on: "562044387 du 02 Juillet 2015")

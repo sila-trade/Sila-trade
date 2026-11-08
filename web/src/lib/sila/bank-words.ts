@@ -5,7 +5,7 @@ import { guaranteeLine, guaranteeStage } from "./bills";
 import { DOC, docAs, docOn } from "./catalog";
 import { collectingOf, docOf, isOpen, orderBill } from "./engine";
 import { certsToBank } from "./originals";
-import { billNotHeld, canAnswerCollection, eblActive, mustRegister, saleBeforeRelease, unpaidEnded, type Actor } from "./policy";
+import { bankJoined, billNotHeld, canAnswerCollection, eblActive, mustRegister, saleBeforeRelease, unpaidEnded, type Actor } from "./policy";
 import { eblReady } from "./kyb";
 import { byHand, surrenderee } from "./parties";
 import type { BankAct, BankActKind, BankSet, ChecklistItem, Doc, DocType, Shipment, State } from "./types";
@@ -97,6 +97,18 @@ export const toBank = (s: Pick<Shipment, "payment">, to: Bi): Bi =>
   s.payment === "lc" ? b(`Presented to ${to.en}`, `قُدّمت إلى ${to.ar}`) : b(`Sent for collection to ${to.en}`, `أُرسلت للتحصيل إلى ${to.ar}`);
 /** The label for the buyer's bank on the seller's set: the bank presented to, under a credit; the collecting bank. */
 export const toBankLabel = (s: Pick<Shipment, "payment">): Bi => s.payment === "lc" ? b("Presented to", "يُقدَّم إلى") : b("Collecting bank", "البنك المحصِّل");
+/**
+ * Whether a company on the file works on Sila, as its card says it (party.tsx): a bank that hasn't joined the file is
+ * never e-mailed by Sila, and works from the link its customer sends it (B7, 8 November: its card said Sila e-mailed it).
+ */
+export function onSilaWords(st: Pick<State, "orgs" | "requests" | "bankSets" | "docs">, s: Shipment, id: string, viewer: string): { on: Bi; email: Bi } {
+  const o = st.orgs[id];
+  if (o?.kind === "bank" && !o.member && !bankJoined(st, s, id)) return {
+    on: viewer === s.importer ? b("Not yet: works from the link you send it", "ليس بعد: يعمل من الرابط الذي ترسلونه إليه")
+      : b(`Not yet: works from the link ${short(st, s.importer).en} sends it`, `ليس بعد: يعمل من الرابط الذي يرسله إليه ${short(st, s.importer).ar}`),
+    email: b("Its e-mail", "بريده") };
+  return { on: o?.member ? b("Yes", "نعم") : b("Not yet: works from the links Sila e-mails", "ليس بعد: يعمل من الروابط التي ترسلها صلة"), email: b("Sila e-mails", "تراسل صلة") };
+}
 /** The same, to the bank itself. */
 export const toBankYou = (s: Pick<Shipment, "payment">): Bi =>
   s.payment === "lc" ? b("Presented to you", "قُدّمت إليكم") : b("Sent to you for collection", "أُرسلت إليكم للتحصيل");
@@ -486,7 +498,7 @@ export function decisionWords(st: Pick<State, "orgs">, s: Shipment, acts: BankAc
 }
 
 /** Who a credit asks the transport document to be made out to (field 46A), in words. */
-const CONSIGNEE_ASKED = { order_issuing_bank: b("To the order of the issuing bank", "لأمر البنك المصدر"), issuing_bank: b("The issuing bank", "البنك المصدر"), applicant: b("The applicant", "طالب فتح الاعتماد") } as const;
+const CONSIGNEE_ASKED = { order_issuing_bank: b("To the order of the issuing bank", "لأمر البنك المصدر"), issuing_bank: b("The issuing bank", "البنك المصدر"), applicant: b("The applicant", "طالب فتح الاعتماد"), order_shipper: b("To the shipper's order, endorsed", "لأمر الشاحن، مظهَّراً") } as const;
 /**
  * What an amended credit changes against the credit as it stood, field by field as the documents state them, its
  * partial shipments (field 43P) and its tolerance on the amount (39A) included (B1, 8 Nov: an amendment allowing

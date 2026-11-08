@@ -848,9 +848,10 @@ function OriginalsCard({ s, me }: { s: Shipment; me: Me }) {
   const [ref, setRef] = useState("");
   const [err, setErr] = useState("");
   const [telex, setTelex] = useState(false);
-  const owed = originalsFor(st, s, me.org.id);
-  if (!owed || owed.from !== me.org.id || owed.how === "bank") return null;
-  const w = originalsCardWords(st, s, me.org.id)!, sent = originalsSentBy(s, me.org.id);
+  const owed = originalsFor(st, s, me.org.id), w = originalsCardWords(st, s, me.org.id);
+  if (w?.telex) return <Card id="originals" className="mt-6 px-5 py-4"><h2 className="text-[13.5px] font-semibold">{say(w.title)}</h2><p className="mt-0.5 text-[12.5px] text-muted">{say(w.sent)}</p></Card>;
+  if (!owed || owed.from !== me.org.id || owed.how === "bank" || !w) return null;
+  const sent = originalsSentBy(s, me.org.id);
   return (
     <Card id="originals" className="mt-6 px-5 py-4">
       {/* (unsent, the step above asks for them: here, the originals themselves and how they go) */}

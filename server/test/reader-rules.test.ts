@@ -198,6 +198,13 @@ describe("a document's fields and goods, read where they are printed", () => {
     const { reading: r } = await readWithRules("LC", bytes);
     expect(r).toMatchObject({ number: { value: "STB-ILC-26-1161" }, latestShipment: { value: "2026-12-10" }, validUntil: { value: "2026-12-31" }, total: { value: 42000 },
       availableWith: { value: "Any bank" }, partials: { value: "not allowed" }, tolerance: { value: 5 }, presentationDays: { value: 21 }, consigneeAsked: { value: "order_issuing_bank" } });
+    // (B6, 8 Nov: an eBL to the shipper's order, endorsed to the bank, and a plain "to order" bill, are the shipper's order)
+    for (const [clause, want] of [["+ELECTRONIC BILL OF LADING MADE OUT TO THE ORDER OF THE SHIPPER AND ENDORSED TO SILA TEST BANK", "order_shipper"],
+      ["+FULL SET 3/3 CLEAN ON BOARD OCEAN BILLS OF LADING MADE OUT TO ORDER AND BLANK ENDORSED, MARKED FREIGHT PREPAID", "order_shipper"],
+      ["+FULL SET OF BILLS OF LADING MADE OUT TO THE ORDER OF SHIPPER, BLANK ENDORSED, NOTIFY APPLICANT", "order_shipper"]] as const) {
+      const other = await pdf([{ x: 48, y: 50, s: "Issue of a documentary credit", size: 13 }, ...lines.map((s) => (/MADE OUT TO THE ORDER OF SILA TEST BANK/.test(s) ? clause : s)).map((s, i) => ({ x: 48, y: 80 + i * 13, s, size: 9 }))]);
+      expect((await readWithRules("LC", other)).reading.consigneeAsked?.value).toBe(want);
+    }
     // each document its own item, as SWIFT marks them "+" (no space after it)
     expect(r.calls?.value).toBe("+SIGNED COMMERCIAL INVOICE IN 3 ORIGINALS; +FULL SET 3/3 CLEAN ON BOARD OCEAN BILLS OF LADING MADE OUT TO THE ORDER OF SILA TEST BANK");
     // and the form ticks both (only the invoice was ticked, the two read as one), however the items were run together
@@ -1246,5 +1253,13 @@ describe("the document's own title (owner, 7 Nov: W5, a bill of lading uploaded 
     expect(titleOf(page("+SIGNED COMMERCIAL INVOICE IN 3 ORIGINALS STATING THE HS CODE, THE ORIGIN OF THE GOODS"))).toBeUndefined();
     expect(titleOf(page("Issue of a documentary credit", "MT700 · copy for the applicant"))).toBeUndefined();
     expect(titleOf([{ text: "Bill of lading", page: 2 }])).toBeUndefined();
+  });
+  it("never takes a document a table names in body type under a larger title it doesn't know (B6: a bank's trust receipt listing the invoice)", () => {
+    const at = (text: string, h: number) => ({ text, page: 1, words: [{ h }] });
+    const trust = [at("Sila Test Bank", 12.3), at("Trade Finance Department, Sharq", 14.8), at("Trust receipt", 14.8), at("Our reference\tDate\tCredit no.", 7.3),
+      at("Document\tNumber", 7.5), at("Commercial invoice\tHJS-INV-26-1230", 9.1), at("Electronic bill of lading\tASCL26NSA01230", 9.1)];
+    expect(titleOf(trust)).toBeUndefined();
+    // (the invoice's own title, in its large type, still read)
+    expect(titleOf([at("Foshan Hongji Steel Shelving Co., Ltd.", 12.3), at("Commercial invoice", 14.8), at("Invoice no.\tDate", 7.3)])).toBe("INV");
   });
 });

@@ -68,3 +68,22 @@ describe("a sentence that ends on an amount", () => {
     expect(tidy("Wait... then go.")).toBe("Wait... then go.");
   });
 });
+
+describe("a payment record's own use (B4, 8 Nov: an MT103 read \"the broker declares with it\")", () => {
+  it("the transfer confirmation is the seller's to trace the payment with, and the proforma is what the buyer pays against", async () => {
+    const { installServerEnv, loadTariffFile, tariffPath } = await import("../src/core/env");
+    const { resetEnv } = await import("@core/env");
+    const { seed } = await import("@core/seed");
+    const { COMMANDS } = await import("@core/actions");
+    const { sheetWords } = await import("@core/sheet-words");
+    installServerEnv(); loadTariffFile(tariffPath()); resetEnv();
+    const AT = "2026-10-01T09:00:00.000Z", st = seed(AT), imp = { org: "gulf", person: "p-fatima" }, seller = { org: "ningbo", person: "p-chen" };
+    const id = COMMANDS.createShipment(st, imp, { mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CFR Shuwaikh", codes: ["940330100000"], payment: "advance", billKind: "paper", share: false, broker: "mirqab" }) as string;
+    const s = st.shipments.find((x) => x.id === id)!;
+    const use = (type: string, a: { org: string; person: string }) => sheetWords(st, s, s.checklist.find((i) => i.type === type)!, a, Date.parse(AT)).steps.at(-1)!.text;
+    expect(use("SETTLE", imp).en).toMatch(/^.+ traces the payment with it, and ships once the money is in$/);
+    expect(use("SETTLE", seller).en).toBe("You trace the payment with it, and ship once the money is in");
+    expect(use("SETTLE", imp).en).not.toMatch(/declares/);
+    expect(use("PROFORMA", imp).en).toBe("You pay against it before the goods ship");
+  });
+});

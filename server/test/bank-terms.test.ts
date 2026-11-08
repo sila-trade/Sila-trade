@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
 import { againstTerms, creditOf, examineBy, nextActs, presentBy, presentation, dueFrom } from "@core/bank";
-import { runChecks } from "@core/engine";
+import { blDraft, runChecks } from "@core/engine";
 import { sameCompany } from "@core/parties";
 import { planFor } from "@core/plan";
 import { canReceiveOriginals, canSendSetOriginals } from "@core/policy";
@@ -253,6 +253,17 @@ describe("a presentation", () => {
     credit().consigneeAsked = "issuing_bank";
     bl.consignee = bank;
     expect(row()?.ok).toBe(true);
+    // to the shipper's order, endorsed on (ISBP 821 E5; B6, 8 Nov): the bill to the bank's order isn't what it asks
+    credit().consigneeAsked = "order_shipper";
+    expect(row()?.ok).toBe(false);
+    expect(row()?.detail.en).toMatch(/asks for the bill of lading made out to the shipper's order and endorsed; it is made out to the order of .+\. The bank may refuse it/);
+    bl.consignee = file().exporter;
+    expect(row()?.ok).toBe(true);
+    expect(row()?.detail.en).toMatch(/^Made out to the shipper's order and endorsed, as .+ asks$/);
+    // the carrier's draft follows what the credit asks: to the shipper's order, to be endorsed on
+    expect(blDraft(st, file(), "line")).toMatchObject({ consignee: file().exporter, toOrder: true });
+    credit().consigneeAsked = "order_issuing_bank";
+    expect(blDraft(st, file(), "line").consignee).toBe(bank);
   });
 
   it("counts the bank's five banking days, the weekend aside; a refusal after them is recorded as it is, with no mark: how long the bank takes is its own to answer for (the owner, 6 November)", () => {

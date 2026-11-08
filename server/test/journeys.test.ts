@@ -3364,7 +3364,7 @@ on("paths")("the paths that go wrong", () => {
     upTo(() => sets()[0]?.to !== undefined && !!sets()[0]?.received && (sets()[0]?.acts?.length ?? 0) === 0 && file().collecting?.answer === "accepted");
     const set = sets()[0];
     expect(planOf("qibla")).toMatchObject({ tone: "do", title: as("Present the documents to Gulf Horizon Trading") });
-    expect(planOf("qibla")?.primary).toMatchObject({ kind: "link", label: "Send your request" });
+    expect(planOf("qibla")?.primary).toMatchObject({ kind: "link", label: "Send the request for payment" });
     expect((planOf("qibla")?.primary as { href: string }).href).toMatch(/#advice$/);
     expect(() => COMMANDS.recordBankAct(st, actor("qibla"), id, set.id, "presented", "QB-P")).toThrow(expect.objectContaining({ code: "advice_first" }));
     // its number and what it asks, as the bank confirmed them; the importer can't send it

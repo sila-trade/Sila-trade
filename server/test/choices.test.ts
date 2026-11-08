@@ -7,6 +7,7 @@ import { fileContacts } from "@core/plan";
 import { stepsOf } from "@core/process";
 import { resetEnv, setEnv } from "@core/env";
 import { originalsOwed } from "@core/originals";
+import { originalsCardWords } from "@core/link-words";
 import { Refused } from "@core/refuse";
 import { seed } from "@core/seed";
 import { DOC_TYPES, type DocType, type State } from "@core/types";
@@ -150,6 +151,8 @@ describe("the telex release, after opening", () => {
     expect(file(id).originals).toMatchObject({ how: "telex", ref: "TLX-88" });
     expect(originalsOwed(st, file(id))?.bills ?? false).toBe(false);
     expect(told("gulf", /released by telex/)).toBe(true);
+    // the shipper's own card says where its originals went, with the carrier's reference (B4, 8 Nov: it simply vanished)
+    expect(originalsCardWords(st, file(id), "ningbo")?.sent?.en).toBe("Surrendered at origin and released by telex (TLX-88). The carrier's agent releases the goods without them.");
     expect(refusal(() => COMMANDS.releaseByTelex(st, sup, id, "TLX-88"))).toBe("not_yours");
     // sent by courier already, the originals are on their way
     const sent = open();

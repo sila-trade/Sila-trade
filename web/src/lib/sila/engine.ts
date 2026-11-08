@@ -2404,12 +2404,14 @@ export function blDraft(st: Pick<State, "orgs" | "docs">, s: Shipment, issuer: s
   const kind = suggestKind(s, (b) => eblReady(st, b));
   // under FOB and FAS the named place is the port the goods are loaded at
   const terms = incotermOf(s.incoterm), atPort = /^(FOB|FAS)$/.test(terms.rule) ? terms.place : "";
+  const asked = s.payment === "lc" ? creditDoc(st, s)?.consigneeAsked : undefined;
   return {
     issuer, house, source, state: "draft", number: fabricating() ? `${initials}${house ? "H" : ""}${s.id.slice(-4)}26` : "",
     // under a letter of credit, to the order of the bank that issued it (it endorses the bill to the importer once paid);
     // under a collection, to the shipper's own order, endorsed through the banks (a bank is consignee only with its
     // agreement, URC 522, Art. 10(a)); the parties may agree otherwise, and the issuer writes what they instructed
-    shipper: s.exporter, consignee: s.payment === "lc" ? creditBank(st, s) ?? s.importer : s.payment === "cad" && kind !== "swb" ? s.exporter : s.importer, toOrder: kind !== "swb",
+    // (or as the credit asks it, field 46A: to the shipper's order, or the applicant; B6, 8 November)
+    shipper: s.exporter, consignee: s.payment === "lc" ? (asked === "order_shipper" && kind !== "swb" ? s.exporter : asked === "applicant" ? s.importer : creditBank(st, s) ?? s.importer) : s.payment === "cad" && kind !== "swb" ? s.exporter : s.importer, toOrder: kind !== "swb",
     // a credit's bill notifies the applicant, as credits ask ("notify applicant"); otherwise whoever clears the goods
     notify: s.payment === "lc" ? s.importer : s.broker ?? s.importer,
     vessel: s.refs.vessel ?? "", voyage: s.refs.voyage ?? "", pol: s.origin.place?.en || atPort || "", ...(s.origin.locode ? { polCode: s.origin.locode } : atPort && s.termsCode ? { polCode: s.termsCode } : {}), pod: s.post, onBoard: s.etd ?? "", eta: s.eta ?? "",

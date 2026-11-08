@@ -1,6 +1,6 @@
 import { type Bi, arDocs, owns, upperFirst } from "../i18n";
 import { fmtDate } from "../format";
-import { actName, actTo, adviceTotal, collectionDue, presentationDue, presentBy, refIn, requestName } from "./bank";
+import { actName, actTo, adviceTotal, collectionDue, financedBy, presentationDue, presentBy, refIn, requestName } from "./bank";
 import { toBank, toBankYou } from "./bank-words";
 import { originalsLine } from "./bills";
 import { availableFrom, collectingOf, isLater, isOpen } from "./engine";
@@ -71,6 +71,14 @@ export function guideItemLine(st: State, s: Shipment, it: ChecklistItem, org: st
  * settles is its next step's at the top of the file: a status shows once); `ask`: what the bank asks the importer, with
  * the documents to open beside it.
  */
+/** Financed by the bank, the importer pays nothing now: what it marked is the trust receipt signed, or the Murabaha sale agreed. */
+function financedWords(s: Shipment, bank: Bi, said: { on?: string; at: string }): Bi | undefined {
+  const fin = financedBy(s), on = said.on ?? said.at;
+  return fin === "trust_receipt" ? b(`You marked its trust receipt signed on ${fmtDate(on, "en")}. ${upperFirst(bank.en)} releases the documents against it`, `علّمتم إيصال الأمانة موقّعاً في ${fmtDate(on, "ar")}، ويفرج ${bank.ar} عن المستندات مقابله`)
+    : fin === "murabaha" ? b(`You marked its Murabaha sale agreed on ${fmtDate(on, "en")}. ${upperFirst(bank.en)} records its sale to you, then releases the documents`, `علّمتم بيع المرابحة موافقاً عليه في ${fmtDate(on, "ar")}، ويسجّل ${bank.ar} بيعه لكم ثم يفرج عن المستندات`)
+    : undefined;
+}
+
 export function paymentStepWords(st: State, s: Shipment, org: string, nowIso: string): { text?: Bi; open?: string; ask?: string } | undefined {
   const seller = short(st, s.exporter), bank = short(st, s.bank, org === s.importer ? b("your bank", "بنككم") : b("the importer's bank", "بنك المستورد"));
   const importer = short(st, s.importer, b("the importer", "المستورد"));
@@ -96,7 +104,7 @@ export function paymentStepWords(st: State, s: Shipment, org: string, nowIso: st
   // a credit's complying documents, or an accepted draft falling due: to the importer, what it pays and where it stands
   if (act && org === s.importer && ((s.payment === "lc" && act.kind === "complying") || (s.payment === "cad" && s.collection === "da" && act.kind === "accepted"))) {
     const lc = s.payment === "lc", said = lc ? last.drawee : last.atMaturity;
-    if (said?.pay) return { text: b(`You marked it paid. ${upperFirst(bank.en)} confirms it${lc ? " and releases the documents" : ""}`, `علّمتموه مسدّداً، ويؤكّده ${bank.ar}${lc ? " ويفرج عن المستندات" : ""}`) };
+    if (said?.pay) return { text: financedWords(s, bank, said) ?? b(`You marked it paid. ${upperFirst(bank.en)} confirms it${lc ? " and releases the documents" : ""}`, `علّمتموه مسدّداً، ويؤكّده ${bank.ar}${lc ? " ويفرج عن المستندات" : ""}`) };
     if (!last.advice && lc) return { text: b(`Waiting for ${owns(bank.en)} ${requestName(s).en}`, `بانتظار ${requestName(s).ar} من ${bank.ar}`) };
     if (said) return { text: b(`You told ${bank.en} you won't pay the draft`, `أبلغتم ${bank.ar} أنكم لن تسدّدوا الكمبيالة`) };
     return { open: last.id };
@@ -104,8 +112,8 @@ export function paymentStepWords(st: State, s: Shipment, org: string, nowIso: st
   // a collection presented to the importer: to it, what it pays and where its answer stands
   if (act && s.payment === "cad" && org === s.importer && (act.kind === "presented" || act.kind === "unpaid")) {
     const da = s.collection === "da", said = last.drawee;
-    if (said?.pay) return { text: da ? b(`You marked the draft accepted on ${fmtDate(said.on ?? said.at, "en")}. ${upperFirst(bank.en)} releases the documents`, `علّمتم الكمبيالة مقبولة في ${fmtDate(said.on ?? said.at, "ar")}، ويفرج ${bank.ar} عن المستندات`)
-      : b(`You marked it paid on ${fmtDate(said.on ?? said.at, "en")}. ${upperFirst(bank.en)} releases the documents once it has the funds`, `علّمتموه مسدّداً في ${fmtDate(said.on ?? said.at, "ar")}، ويفرج ${bank.ar} عن المستندات بعد وصول المبلغ`) };
+    if (said?.pay) return { text: (da ? undefined : financedWords(s, bank, said)) ?? (da ? b(`You marked the draft accepted on ${fmtDate(said.on ?? said.at, "en")}. ${upperFirst(bank.en)} releases the documents`, `علّمتم الكمبيالة مقبولة في ${fmtDate(said.on ?? said.at, "ar")}، ويفرج ${bank.ar} عن المستندات`)
+      : b(`You marked it paid on ${fmtDate(said.on ?? said.at, "en")}. ${upperFirst(bank.en)} releases the documents once it has the funds`, `علّمتموه مسدّداً في ${fmtDate(said.on ?? said.at, "ar")}، ويفرج ${bank.ar} عن المستندات بعد وصول المبلغ`)) };
     if (!last.advice && act.kind === "presented") return { text: b(`Waiting for ${owns(bank.en)} ${requestName(s).en}`, `بانتظار ${requestName(s).ar} من ${bank.ar}`) };
     if (act.kind === "unpaid") { const n = actTo(actName(s, act.kind), "importer"); return { text: b(`${bank.en}: ${n.en}${refIn(act.ref)}`, `${bank.ar}: ${n.ar}${refIn(act.ref)}`) }; }
     if (said) return { text: da ? b("You refused to accept the draft", "رفضتم قبول الكمبيالة") : b("You refused the documents", "رفضتم المستندات") };

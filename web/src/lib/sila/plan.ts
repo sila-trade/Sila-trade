@@ -1133,8 +1133,9 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
       if (last.kind === "returned" && mySet.acts?.some((x) => x.kind === "dishonoured")) {
         const protest = last.protested || mySet.instruction?.kind === "protest" || (!mySet.instruction && s.collectionTerms?.protest);
         return { tone: "done", title: tx(`${at} returned the accepted draft unpaid`, `أعاد ${at} الكمبيالة المقبولة دون سداد`),
-          body: tx(`${at}${ref}, ${day(last.at, "en")}${protest ? ", protested" : ""}. ${name(s.importer)} took the documents on its acceptance, so your claim on the draft is pursued outside Sila.`,
-            `${at}${ref}، ${day(last.at, "ar")}${protest ? "، مع الاحتجاج" : ""}. تسلّم المستورد ${name(s.importer)} المستندات بقبوله، فمطالبتكم بالكمبيالة تجري خارج صلة.`),
+          // (B3, 8 Nov: "Sila Test Bank (STB-PRT-26-1202), 8 Nov 2026, protested." said what happened in a list of fragments)
+          body: tx(`${at} ${protest ? "had it protested and returned it" : "returned it"} on ${day(last.at, "en")}${ref}. ${name(s.importer)} took the documents on its acceptance, so your claim on the draft is pursued outside Sila.`,
+            `${protest ? `أعادها ${at} بعد الاحتجاج عليها` : `أعادها ${at}`} في ${day(last.at, "ar")}${ref}. تسلّم المستورد ${name(s.importer)} المستندات بقبوله، فمطالبتكم بالكمبيالة تجري خارج صلة.`),
           primary: message(s.importer), secondary: open };
       }
       // the collection ended with the documents back with the seller: the goods are still its own, to settle with the
@@ -1167,7 +1168,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     const seller = name(s.exporter), buyer = name(s.importer), da = s.collection === "da";
     const open = set ? { kind: "link" as const, href: bankSetHref(me, s, set.id), label: tx("Open the documents", "افتحوا المستندات") } : undefined;
     // the bank's advice is its own document, uploaded on the set's page
-    const advise = set ? { kind: "link" as const, href: `${bankSetHref(me, s, set.id)}#advice`, label: tx("Send your request", "أرسلوا طلبكم") } : undefined;
+    const advise = set ? { kind: "link" as const, href: `${bankSetHref(me, s, set.id)}#advice`, label: tx(`Send the ${requestName(s).en}`, `أرسلوا ${requestName(s).ar}`) } : undefined;
     const last = set?.acts?.[set.acts.length - 1];
     const titlePass = { kind: "link" as const, href: "/trade/#titles", label: tx("Open the eBL", "افتحوا سند الشحن") };
     // its shipping guarantee to the carrier stands until an original bill is handed in in its place and it is back with

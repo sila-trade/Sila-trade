@@ -241,6 +241,11 @@ export function datesNowWords(s: Shipment, { ship, arrive, today, saved }: { shi
 
 /** The originals on paper this party sends (party-screen.tsx OriginalsCard): to whom, and how they went or go. */
 export function originalsCardWords(st: Pick<State, "orgs" | "docs" | "bankSets">, s: Shipment, org: string) {
+  // surrendered at origin and released by telex: the shipper's card says so, with the carrier's reference, where it had
+  // simply gone (B4, 8 November)
+  if (s.originals?.how === "telex" && org === s.exporter) return { telex: true as const, title: b("The original bills of lading", "أصول سندات الشحن"),
+    sent: b(`Surrendered at origin and released by telex${refIn(s.originals.ref)}. The carrier's agent releases the goods without them.`, `سُلّمت في بلد الشحن وأُفرج عنها برقياً${refIn(s.originals.ref)}، ويسلّم وكيل الناقل البضاعة دونها.`),
+    how: b("", "") };
   const owed = originalsFor(st, s, org);
   if (!owed || owed.from !== org || owed.how === "bank") return undefined;
   const what = originalsWhat(s, owed), sent = originalsSentBy(s, org), to = short(st, owed.to);

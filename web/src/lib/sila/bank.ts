@@ -408,8 +408,10 @@ export function againstTerms(st: Pick<State, "docs"> & Partial<Pick<State, "orgs
     const bankName = nm(bank) ?? k.bank ?? b("the issuing bank", "البنك المصدر"), imp = nm(s.importer) ?? b("the applicant", "طالب فتح الاعتماد");
     const order = orderBill(tr, s) && (tr.ebl ? tr.ebl.form === "to_order" : s.bl?.doc === tr.id ? s.bl.toOrder !== false : true);
     const want = k.consignee === "order_issuing_bank" ? b(`made out to the order of ${bankName.en}`, `لأمر ${bankName.ar}`)
-      : k.consignee === "issuing_bank" ? b(`consigned to ${bankName.en}`, `مرسلاً إلى ${bankName.ar}`) : b(`consigned to ${imp.en}`, `مرسلاً إلى ${imp.ar}`);
+      : k.consignee === "issuing_bank" ? b(`consigned to ${bankName.en}`, `مرسلاً إلى ${bankName.ar}`)
+      : k.consignee === "order_shipper" ? b("made out to the shipper's order and endorsed", "لأمر الشاحن ومظهَّراً") : b(`consigned to ${imp.en}`, `مرسلاً إلى ${imp.ar}`);
     const ok = !tr.consignee ? null : k.consignee === "applicant" ? tr.consignee === s.importer
+      : k.consignee === "order_shipper" ? tr.consignee === s.exporter && order
       : !bank ? null : tr.consignee === bank && (k.consignee !== "order_issuing_bank" || order);
     const named = nm(tr.consignee) ?? (tr.consignee ? b(tr.consignee, tr.consignee) : undefined);
     const has = named ? (order ? b(`to the order of ${named.en}`, `لأمر ${named.ar}`) : b(`consigned to ${named.en}`, `مرسلاً إلى ${named.ar}`)) : undefined;
@@ -442,7 +444,9 @@ export function heldBy(st: Pick<State, "orgs" | "bankSets">, s: Shipment, holder
   if (st.orgs[holder]?.kind === "bank" && s.payment === "cad") return b(`Held by ${h.en} for ${n(s.exporter).en}`, `لدى ${h.ar} لحساب ${n(s.exporter).ar}`);
   if (st.orgs[holder]?.kind === "bank" && s.payment === "lc" && holder === s.bank
     && (st.bankSets ?? []).some((x) => x.shipment === s.id && x.to === holder && !x.replacedBy && x.acts?.some((a) => a.kind === "complying")))
-    return b(`Held by ${h.en} until ${n(s.importer).en} reimburses it`, `لدى ${h.ar} حتى يسدّد له ${n(s.importer).ar}`);
+    // (financed, it releases them against the trust receipt or the Murabaha sale, before it is repaid; B6, 8 November)
+    return financedBy(s) ? b(`Held by ${h.en} until it releases the documents to ${n(s.importer).en}`, `لدى ${h.ar} حتى يفرج عن المستندات لـ${n(s.importer).ar}`)
+      : b(`Held by ${h.en} until ${n(s.importer).en} reimburses it`, `لدى ${h.ar} حتى يسدّد له ${n(s.importer).ar}`);
   return b(`Held by ${h.en}`, `لدى ${h.ar}`);
 }
 

@@ -1,12 +1,13 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS, type NewShipment } from "@core/actions";
-import { dueFrom } from "@core/bank";
+import { dueFrom, heldBy } from "@core/bank";
 import { financingWords } from "@core/acts-words";
 import { anotherBankFor } from "@core/policy";
 import { originalsOwed } from "@core/originals";
 import { docOn } from "@core/catalog";
 import { resetEnv, setEnv } from "@core/env";
 import { planFor } from "@core/plan";
+import { paymentStepWords } from "@core/guide-words";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
 import { seesDoc, viewFor } from "@core/view";
@@ -46,6 +47,16 @@ const takenUp = () => {
 beforeEach(() => { resetEnv(); st = seed(AT); });
 
 describe("financing by the importer's bank", () => {
+  it("honoured, the bank is asked for its trust receipt by that name (B6, 8 Nov: not \"Send your request\")", () => {
+    financed("trust_receipt");
+    COMMANDS.answerFinancing(st, bank, FILE, true, "QB-TR-2610", "2027-01-29");
+    const set = COMMANDS.makeBankSet(st, seller, FILE, [itemOf("INV").doc!, itemOf("BL").doc!], { bank: "Siam Commercial Bank", ref: "" })!;
+    COMMANDS.presentBankSet(st, seller, FILE, set, "");
+    COMMANDS.receiveOriginals(st, bank, FILE, set, "QB-IN-1");
+    COMMANDS.recordBankAct(st, bank, FILE, set, "complying", "QB-EX-1");
+    expect(planOf("qibla")?.primary).toMatchObject({ kind: "link", label: "Send the trust receipt" });
+  });
+
   it("an import loan against a trust receipt: asked, granted under the bank's reference, the documents released against it", () => {
     financed("trust_receipt");
     expect(file().financing).toMatchObject({ kind: "trust_receipt", by: "p-kap" });
@@ -65,6 +76,11 @@ describe("financing by the importer's bank", () => {
     expect(planOf("qibla")).toMatchObject({ tone: "do", title: "Release the documents to Kuwait Auto Parts" });
     expect(planOf("qibla")?.body).toMatch(/marked your trust receipt signed on .*against the trust receipt/);
     expect(planOf("qibla")?.body).not.toMatch(/funds|paid/);
+    // the bank holds the documents until it releases them against the trust receipt, not until it is repaid (B6, 8 Nov)
+    expect(heldBy(st, file(), "qibla").en).toBe("Held by Qibla Bank until it releases the documents to Kuwait Auto Parts");
+    // the importer's step reads what it marked: the trust receipt signed, never a payment (B6, 8 Nov)
+    expect(paymentStepWords(st, file(), "kap", AT)?.text?.en).toMatch(/^You marked its trust receipt signed on .*\. Qibla Bank releases the documents against it$/);
+    expect(paymentStepWords(st, file(), "kap", AT)?.text?.ar).toMatch(/^علّمتم إيصال الأمانة موقّعاً في /);
     COMMANDS.recordBankAct(st, bank, FILE, set, "released", "QB-REL-1");
     expect(file().bankSettled).toBeTruthy();
   });

@@ -41,7 +41,7 @@ describe("an accepted draft unpaid at maturity, protested and returned", () => {
     COMMANDS.recordBankAct(st, bank, FILE, set, "dishonoured", "QB-DSH");
     COMMANDS.recordBankAct(st, bank, FILE, set, "returned", "QB-RET");
     expect(planOf("siam")).toMatchObject({ tone: "done", title: "Qibla Bank returned the accepted draft unpaid" });
-    expect(planOf("siam")?.body).toMatch(/protested\. Kuwait Auto Parts took the documents on its acceptance, so your claim on the draft is pursued outside Sila\.$/);
+    expect(planOf("siam")?.body).toMatch(/^Qibla Bank had it protested and returned it on .+ \(QB-RET\)\. Kuwait Auto Parts took the documents on its acceptance, so your claim on the draft is pursued outside Sila\.$/);
     expect(planOf("kap")).toMatchObject({ tone: "wait", title: "The accepted draft went back to Siam Tyre Industry unpaid" });
     expect(planOf("kap")?.body).toMatch(/^Qibla Bank returned it on .*, protested, reference QB-RET\. You took the documents on your acceptance, so Siam Tyre Industry pursues the draft with you outside Sila\.$/);
   });

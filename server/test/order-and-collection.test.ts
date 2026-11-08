@@ -7,7 +7,7 @@ import { askRefusal, bankJoined, canAnswerCollection, canAnswerPresentation, can
 import { bankSpace, seesDoc, viewFor } from "@core/view";
 import { approveBlockers, submitBlockers } from "@core/procedure";
 import { planFor } from "@core/plan";
-import { presentToBankWords, setStandingWords } from "@core/bank-words";
+import { onSilaWords, presentToBankWords, setStandingWords } from "@core/bank-words";
 import { extrasFor } from "@core/library";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
@@ -202,8 +202,12 @@ describe("the collecting bank", () => {
     expect(planOf(id, "gulf")).toMatchObject({ tone: "do", title: "Send Sila Test Bank the link to this file", primary: { kind: "share", request: space.id }, body: expect.stringMatching(/It sends the letter of credit there\.$/) });
     // the broker reads that the importer sends it; no reminder goes to a bank Sila doesn't e-mail
     expect(() => COMMANDS.requestItems(st, imp, id, bank, [item(id, "LC")!.key])).toThrow(expect.objectContaining({ code: "send_the_link" }));
+    // its card says so too: it works from the link the importer sends it, and Sila doesn't write to it (B7, 8 Nov)
+    expect(onSilaWords(st, file(id), bank, "gulf")).toMatchObject({ on: { en: "Not yet: works from the link you send it" }, email: { en: "Its e-mail" } });
+    expect(onSilaWords(st, file(id), bank, "ningbo").on.en).toBe("Not yet: works from the link Gulf Horizon Trading sends it");
     // the bank opens it: Sila e-mails it from now on, and the importer waits on its credit
     COMMANDS.openedLink(st, { org: bank, person: "" }, space.token);
+    expect(onSilaWords(st, file(id), bank, "gulf")).toMatchObject({ on: { en: "Not yet: works from the links Sila e-mails" }, email: { en: "Sila e-mails" } });
     expect(planOf(id, "gulf").title).not.toMatch(/the link to this file/);
     COMMANDS.requestItems(st, imp, id, bank, [item(id, "LC")!.key]);
     expect(st.mails.some((m) => m.to === bank && m.token === space.token)).toBe(true);

@@ -27,6 +27,7 @@ export function sheetWords(st: State, s: Shipment, it: ChecklistItem, a: Actor, 
   const doc = it.doc ? st.docs[it.doc] : undefined;
   const day = (iso: string | undefined) => b(fmtDate(iso, "en"), fmtDate(iso, "ar"));
   const brokerName = st.orgs[s.broker ?? ""]?.short ?? b("the broker", "المخلّص");
+  const sup = st.orgs[s.exporter]?.short ?? b("the supplier", "المورد"), impName0 = st.orgs[s.importer]?.short ?? b("the importer", "المستورد");
 
   // how whoever owes it gets it, before it reaches the file: as "you" (the reader owes it) and as a third person
   const group = originGroup(s.origin.country);
@@ -89,6 +90,12 @@ export function sheetWords(st: State, s: Shipment, it: ChecklistItem, a: Actor, 
     CMR: b("Presented at the border post when the truck arrives", "يُقدَّم في المنفذ البري عند وصول الشاحنة"),
     PRE: b("The truck clears the border without waiting", "تعبر الشاحنة المنفذ دون انتظار"),
     LC: b("The bank examines the supplier's documents against it before paying", "يفحص البنك مستندات المورد مقابله قبل الدفع"),
+    // (payment records are the sale's, not the declaration's: B4, 8 November, an MT103 read "the broker declares with it")
+    SETTLE: org === s.exporter ? b("You trace the payment with it, and ship once the money is in", "تتتبّعون الدفعة بموجبه، وتشحنون بعد وصول المبلغ")
+      : b(`${sup.en} traces the payment with it, and ships once the money is in`, `يتتبّع ${sup.ar} الدفعة بموجبه، ويشحن بعد وصول المبلغ`),
+    PROFORMA: s.payment === "lc" ? b("The bank issues the credit against it", "يصدر البنك الاعتماد بموجبها")
+      : s.payment === "advance" ? b(`${isImporter ? "You pay" : `${impName0.en} pays`} against it before the goods ship`, `${isImporter ? "تدفعون" : `يدفع ${impName0.ar}`} بموجبها قبل الشحن`)
+      : b("The commercial invoice follows it when the goods ship", "تتبعها الفاتورة التجارية عند الشحن"),
     KTIR: b(`${declares.en}. PAI's certificate of conformity is applied for with it in KUCAS`, `${declares.ar}، ويُطلب به شهادة المطابقة من هيئة الصناعة في KUCAS`),
   };
   const use = uses[it.type] ?? declares;
