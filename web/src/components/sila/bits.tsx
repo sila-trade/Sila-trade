@@ -8,7 +8,7 @@ import { CircleAlert, FileText, Plane, Ship, Truck, type LucideIcon } from "luci
 import { type Bi, type Lang, isolateNames, tidy, lowerFirst } from "@/lib/i18n";
 import { COUNTRY, ITEM_STATE, OVERDUE, POSTS, STAGE, agentRole, stageName } from "@/lib/sila/catalog";
 import { PARTY } from "@/lib/sila/parties";
-import { gateOf, hasArrived, isDeclared,  isOpen, isOverdue, isReleased, kybNeed, leavesFrom, progress, stage } from "@/lib/sila/engine";
+import { gateOf, hasArrived, isAsk, isDeclared,  isOpen, isOverdue, isReleased, kybNeed, leavesFrom, progress, stage } from "@/lib/sila/engine";
 import type { ChecklistItem, Mode, Org, Shipment, State } from "@/lib/sila/types";
 import { KYB_STATUS, kybStatus } from "@/lib/sila/kyb";
 import { awaitsVerification, partDone, papersWhy } from "@/lib/sila/policy";
@@ -234,6 +234,8 @@ export function ItemBadge({ it, arrives, quiet }: { it: ChecklistItem; arrives?:
   if (it.state === "needs_correction" && it.returnedBy) return it.type === "LC" ? <Badge tone="warn">{tx("Amendment asked", "طُلب تعديل")}</Badge> : <Badge tone="bad">{tx("Returned for correction", "أُعيد للتصحيح")}</Badge>;
   // a bank's own paper (the credit it issued) isn't Sila's to check: it is in, as the bank issued it
   if (it.state === "checked" && BANK_DOCS.includes(it.type)) return <span className="text-[12px] text-muted">{tx("In", "ورد")}</span>;
+  // nor a document asked beyond the checklist: no check reads it, it is received (the owner, 9 November)
+  if (it.state === "checked" && isAsk(it)) return <span className="text-[12px] text-muted">{tx("Received", "ورد")}</span>;
   // an agency's release applied for: with the agency now, not waiting to be submitted
   return <Badge tone={ITEM_STATE[it.state].tone}>{L(ITEM_STATE[it.state].label)}</Badge>;
 }

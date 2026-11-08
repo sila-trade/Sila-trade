@@ -194,6 +194,32 @@ describe("an invoice that doesn't give each line's origin, under Customs Instruc
     expect([ok.state, ok.detail?.en]).toEqual(["pass", "China on the file, the invoice and the certificate (CCPIT Ningbo)"]);
   });
 
+  it("a certificate a party asked for is in once received: no check reads it, nor sends it back with the file's own (owner, 9 November)", async () => {
+    // (C1 by hand on Test: a certificate asked beyond the rules named Argentina, the file Brazil, and read "Checked",
+    // "Checked against the rest of the file", though no check had read it. The owner: what a party asks beyond the
+    // mandatory documents isn't checked, Sila can't tell what it is for)
+    const { sheetWords } = await import("@core/sheet-words");
+    const id = open();
+    COMMANDS.askDocument(st, imp, id, "COO", "ningbo");
+    invoice(id, [fans({ ...weighed, ...unstated })]);
+    const asked = () => file(id).checklist.find((i) => i.type === "COO" && i.addedBy === "asked")!;
+    const ruled = () => file(id).checklist.find((i) => i.type === "COO" && i.addedBy === "rules")!;
+    // the one asked names another country, and ran out before the goods arrive
+    COMMANDS.submitDocument(st, seller, id, asked().key, pdf(`CA-${id}`), "link", undefined, { number: `CA-${id}`, issuedIn: "AR", issuingBody: "Camara Argentina", validUntil: "2026-09-01", lines: [fans({ qty: 0, unitPrice: 0, value: 0, origin: "AR" })] } as Entered);
+    // the file's own differs too: it alone goes back
+    COMMANDS.submitDocument(st, seller, id, ruled().key, pdf(`CO-${id}`), "link", undefined, { number: `CO-${id}`, issuedIn: "CN", issuingBody: "CCPIT Ningbo", lines: [fans({ qty: 0, unitPrice: 0, value: 0, origin: "VN" })] } as Entered);
+    const checks = runChecks(st, file(id));
+    expect(checks.flatMap((c) => c.docs)).not.toContain(asked().doc);
+    expect(checks.map((c) => c.detail?.en ?? "").join(" ")).not.toMatch(/Argentina|CA-/);
+    expect([ruled().state, asked().state, asked().reason]).toEqual(["needs_correction", "checked", undefined]);
+    // its sheet claims no check, nor the declaration: whoever asked receives it, and shares it where it is needed
+    const steps = (a: typeof imp) => sheetWords(st, file(id), asked(), a, Date.parse(AT)).steps.map((x) => x.text.en);
+    expect(steps(imp)).toHaveLength(2);
+    expect(steps(imp)[1]).toBe("You receive it and share it where it is needed");
+    expect(steps(seller)[1]).toBe(`${st.orgs.gulf.short!.en} receives it and shares it where it is needed`);
+    expect(steps(seller).join(" ")).not.toMatch(/Checked against|declares with it/);
+  });
+
   it("an invoice that gives each line's origin asks nothing, even as the rules are published", () => {
     const id = open();
     invoice(id, [fans(weighed)]);

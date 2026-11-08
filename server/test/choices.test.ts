@@ -290,7 +290,8 @@ describe("documents beyond the law's", () => {
     for (const i of s.checklist) if (i.addedBy !== "asked") i.state = "checked";
     expect(stage(s)).toBe("ready");
     // one Sila doesn't know, by its name; not twice, not a company's papers, not by the supplier
-    COMMANDS.askDocument(st, imp, id, "OTHER", "ningbo", "Photos of the loading");
+    // (as typed, its first letter a capital: C1 by hand on Test, 9 November, a row titled "inspection")
+    COMMANDS.askDocument(st, imp, id, "OTHER", "ningbo", "photos of the loading");
     expect(file(id).checklist.some((i) => i.label.en === "Photos of the loading")).toBe(true);
     expect(refusal(() => COMMANDS.askDocument(st, imp, id, "INSPECTION", "ningbo"))).toBe("already_asked");
     expect(refusal(() => COMMANDS.askDocument(st, imp, id, "CR", "ningbo"))).toBe("company_paper");
@@ -407,7 +408,7 @@ describe("documents beyond the law's", () => {
     // (a company not on Sila is told by e-mail)
     const said = st.mails.filter((m) => m.to === sul.id).map((m) => m.body).at(-1)!;
     expect(said.en).toBe("Temperature log, for frozen uncut fowls (broilers) and frozen breasts of fowls of the species Gallus… Upload it in the file.");
-    expect(said.ar).toBe("temperature log، لـدجاج لاحم غير مقطع مجمد… ارفعوه في الملف.");
+    expect(said.ar).toBe("Temperature log، لـدجاج لاحم غير مقطع مجمد… ارفعوه في الملف.");
     // the importer's broker doesn't learn of a company the importer asked on its own, its request or its e-mail, until
     // the importer shares what it asked with it (audit C1-h; the owner, 1 November: shown to whoever asked and sent it)
     const ask = file(id).checklist.find((i) => i.owner === sul.id)!;

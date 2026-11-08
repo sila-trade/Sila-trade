@@ -1334,7 +1334,7 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
   // 5b. every certificate on the file in force when the goods arrive (through its last day), or today while the arrival
   //     isn't known: one that has run out is no certificate for these goods
   {
-    const certs = s.checklist.filter((i) => i.doc && entryKind(i.type) === "certificate").map((i) => st.docs[i.doc!]).filter((d): d is Doc => !!d?.validUntil);
+    const certs = s.checklist.filter((i) => i.doc && !isAsk(i) && entryKind(i.type) === "certificate").map((i) => st.docs[i.doc!]).filter((d): d is Doc => !!d?.validUntil);
     if (certs.length) {
       const by = kwDay(s.eta ?? clock());
       const out = certs.filter((d) => kwDay(d.validUntil!) < by);
@@ -1387,7 +1387,7 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
   //     One document may carry the certificates of several batches
   {
     // (each as last sent: a corrected one stands in place of the first, which stays on the record)
-    const on = [...new Set([...s.docs, ...s.checklist.map((i) => i.doc)])].filter((id): id is string => !!id);
+    const on = [...new Set([...s.docs, ...s.checklist.filter((i) => !isAsk(i)).map((i) => i.doc)])].filter((id): id is string => !!id);
     const coas = on.filter((id) => !on.some((o) => st.docs[o]?.supersedes === id)).map((id) => st.docs[id]).filter((d): d is Doc => !!d && d.type === "COA");
     const packed = [...new Set(batched.lines.map((l) => l.batch?.trim()).filter((x): x is string => !!x))];
     const named = new Set(coas.flatMap((d) => (d.covers?.batches ?? []).map((x) => x.trim()).filter(Boolean)));
@@ -1619,7 +1619,7 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
   }
   // 10. issuers verified, documents signed and unaltered
   {
-    const ds = s.checklist.filter((i) => i.doc).map((i) => st.docs[i.doc!]).filter(Boolean);
+    const ds = s.checklist.filter((i) => i.doc && !isAsk(i)).map((i) => st.docs[i.doc!]).filter(Boolean);
     // a sender this file needs verified: the importer's side, a company its eBL passes through (kybNeed). Any other
     // sender signs its documents in Sila and isn't asked to verify: a duty-free origin rests on the certificate of origin,
     // which the chamber that issued it vouches for, not on the producer's papers.
@@ -1774,11 +1774,11 @@ export function reusedOn(st: Pick<State, "docs" | "shipments">, s: Shipment): { 
   const out: { item: ChecklistItem; doc: Doc; other: Shipment }[] = [];
   for (const item of s.checklist) {
     const doc = item.doc ? st.docs[item.doc] : undefined;
-    if (!doc || !ONCE.includes(item.type) || !refOf(doc.number)) continue;
+    if (!doc || isAsk(item) || !ONCE.includes(item.type) || !refOf(doc.number)) continue;
     const body = refOf(doc.issuingBody?.en);
     const other = st.shipments.find((o) => o.id !== s.id && !o.cancelled && o.createdAt < s.createdAt && o.checklist.some((i) => {
       const d = i.doc ? st.docs[i.doc] : undefined;
-      if (!d || !sameKind(i.type, item.type) || refOf(d.number) !== refOf(doc.number)) return false;
+      if (!d || isAsk(i) || !sameKind(i.type, item.type) || refOf(d.number) !== refOf(doc.number)) return false;
       if (item.type === "INV" && doc.partial && d.partial) return false;
       return o.exporter === s.exporter || (!!body && refOf(d.issuingBody?.en) === body);
     }));
@@ -1824,7 +1824,7 @@ const onOther = (s: Shipment, other: Shipment, what: Bi, many: boolean): Bi => o
 
 function reuseCheck(st: Pick<State, "docs" | "shipments">, s: Shipment): Check {
   const label = b("Documents not used on another file", "المستندات غير مستخدمة في ملف آخر");
-  const mine = s.checklist.filter((i) => i.doc && ONCE.includes(i.type) && refOf(st.docs[i.doc]?.number)).map((i) => st.docs[i.doc!]!);
+  const mine = s.checklist.filter((i) => i.doc && !isAsk(i) && ONCE.includes(i.type) && refOf(st.docs[i.doc]?.number)).map((i) => st.docs[i.doc!]!);
   if (!mine.length) return { key: "duplicate", label, state: "pending", detail: b("Waiting for the invoice", "بانتظار الفاتورة"), docs: [] };
   const found = reusedOn(st, s), over = lotsOver(st, s);
   // an invoice this file ships part of: what its parts come to so far
@@ -2302,6 +2302,9 @@ export function recheck(st: Pick<State, "docs" | "orgs" | "shipments" | "papers"
     if (!it.doc) continue;
     if (it.state === "in_review") continue;
     if (it.returnedBy && it.state === "needs_correction") continue; // returned by the broker by hand
+    // a document asked beyond the checklist is in once received: no check reads it, nor sends it back with the file's own
+    // of its kind (the owner, 9 November)
+    if (isAsk(it)) { it.state = "checked"; it.reason = undefined; continue; }
     const scope = only.get(it.type);
     const r = scope === "all" || scope?.has(it.doc) ? reasons.get(it.type) : undefined;
     if (r) { it.state = "needs_correction"; it.reason = r; }

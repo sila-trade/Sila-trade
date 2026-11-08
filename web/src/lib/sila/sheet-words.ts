@@ -3,7 +3,7 @@ import { fmtDate, kwDay } from "../format";
 import { APPROVED_BODIES } from "./agency";
 import { AGENT_NAME, originGroup } from "./catalog";
 import { appointStage } from "./checklist-words";
-import { availableFrom, deliveredAgainst, isDeclared, isLater, isOpen, isOverdue, reusedHere, waitsFor } from "./engine";
+import { availableFrom, deliveredAgainst, isAsk, isDeclared, isLater, isOpen, isOverdue, reusedHere, waitsFor } from "./engine";
 import { laterWords, notYet } from "./item-words";
 import type { Actor } from "./policy";
 import { agencyOf, isApproval } from "./process";
@@ -126,6 +126,11 @@ export function sheetWords(st: State, s: Shipment, it: ChecklistItem, a: Actor, 
     : isImporter ? b("Your step: choose your broker. One you appointed takes it without a new signature; one new to you, you appoint in Sila as you choose it. There is nothing to upload.", "خطوتكم: اختاروا مخلّصكم. يتسلّمها مخلّص فوّضتموه دون توقيع جديد، ومخلّص جديد عليكم تفوّضونه في صلة عند اختياره، دون رفع أي مستند.")
       : b(`Waiting for ${impName.en} to choose the broker.`, `بانتظار أن تختار ${impName.ar} المخلّص.`);
 
+  // a document asked beyond the checklist is neither checked against the file nor declared with: Sila can't tell what it
+  // is for (the owner, 9 November). It reaches whoever asked for it, who shares it where it is needed
+  const asker = isAsk(it) ? (it.asker === org ? undefined : st.orgs[it.asker ?? ""]?.short ?? b("", "")) : null;
+  const askedUse: Bi = asker ? b(`${asker.en} receives it and shares it where it is needed`, `يتسلّمه ${asker.ar} ويشاركه حيث يلزم`)
+    : b("You receive it and share it where it is needed", "تتسلّمونه وتشاركونه حيث يلزم");
   const steps: { text: Bi; when?: Bi; state: SheetStepState }[] = appoint ? appointSteps : [
     {
       text: it.fromPapers ? b("Attached from company papers", "أُرفقت من أوراق الشركة") : mine ? b(`You ${how.you.en}${submit.you}`, `${how.you.ar}${submit.youAr}`) : b(`${ownerName.en} ${how.they.en}${submit.they}`, `${ownerName.ar} ${how.they.ar}${submit.theyAr}`),
@@ -133,10 +138,10 @@ export function sheetWords(st: State, s: Shipment, it: ChecklistItem, a: Actor, 
       state: doc ? "done" : later ? "next" : "now",
     },
     {
-      text: it.state === "needs_correction" ? b(`Returned to ${mine ? "you" : ownerName.en} for correction`, `أُعيد ${mine ? "إليكم" : `إلى ${ownerName.ar}`} للتصحيح`) : b("Checked against the rest of the file", "يُفحص مقابل بقية الملف"),
+      text: it.state === "needs_correction" ? b(`Returned to ${mine ? "you" : ownerName.en} for correction`, `أُعيد ${mine ? "إليكم" : `إلى ${ownerName.ar}`} للتصحيح`) : asker !== null ? askedUse : b("Checked against the rest of the file", "يُفحص مقابل بقية الملف"),
       state: it.state === "checked" ? "done" : it.state === "in_review" ? "now" : it.state === "needs_correction" ? "problem" : "next",
     },
-    { text: use, state: isDeclared(s) ? "done" : "next" },
+    ...(asker !== null ? [] : [{ text: use, state: (isDeclared(s) ? "done" : "next") as SheetStepState }]),
   ];
 
   // the deadline, once the file's dates give it one

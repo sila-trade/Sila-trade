@@ -7026,7 +7026,8 @@ export function askDocument(st: State, a: Actor, shipId: string, type: DocType, 
   const no = askRefusal(st, s, a, type, onFile, named, typeof to !== "string");
   need(!no, no?.code ?? "", no?.en ?? "", no?.ar ?? "");
   const from = onFile ?? inviteOrg(st, a, (to as NewParty).name.trim().slice(0, 200), (to as NewParty).country, email, null);
-  const label = named ? b(named, named) : { ...docOn(s, type) };
+  // (the name as typed, its first letter a capital: "Inspection report", whoever typed "inspection report")
+  const label = named ? b(upperFirst(named), upperFirst(named)) : { ...docOn(s, type) };
   const it: ChecklistItem = { key: `A-${uid("K")}`, type, label, owner: from, due: "before_arrival", state: "to_submit", addedBy: "asked", asker: a.org, askedAt: now() };
   s.checklist.push(it);
   const by = orgName(st, a.org), them = orgName(st, from);
