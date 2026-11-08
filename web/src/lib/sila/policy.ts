@@ -3,7 +3,7 @@ import { isHome } from "./home";
 import { advancePending, adviceDue, awaitingOriginals, creditConfirmed, creditOf, docsWithBank, eucp, importerAsk, proformaPending, shortDue, shortOwed, unpaidInstruction } from "./bank";
 import { DOC_GROUPS, hasAgent, PAPER_TYPES, papersFor, sellerCarries, TRANSPORT_ITEMS } from "./catalog";
 import { LIBRARY } from "./library";
-import { askedOnly, askersOf, billsOut, isAsk, collectingOf, docOf, exemptible, fileParties, namedParties, handable, hasArrived, isClosed, isDeclared, isDone, isOpen, isReleased, orderBill, orderOf, partiesOf } from "./engine";
+import { askedOnly, askersOf, strangersOn, billsOut, isAsk, collectingOf, docOf, exemptible, fileParties, namedParties, handable, hasArrived, isClosed, isDeclared, isDone, isOpen, isReleased, orderBill, orderOf, partiesOf } from "./engine";
 import { afterFilingOn, agenciesAct, clock, inSandbox } from "./env";
 import { kwDay } from "../format";
 import type { Bi } from "../i18n";
@@ -325,7 +325,7 @@ export const canHandOver = (st: St, s: Shipment, a: Actor) => isLive(s) && isPar
 /** The companies on the file a party may hand its documents to: the supplier's and carrier's side (the importer and its
  * broker add what they receive outside Sila themselves), never a bank, customs or an agency. */
 export const handTargets = (st: St, s: Shipment, a: Actor) =>
-  namedParties(s).filter((o) => o !== a.org && !onImporterSide(s, o) && o !== s.awaitingBroker && ["trading", "carrier"].includes(st.orgs[o]?.kind ?? "") && !st.orgs[o]?.removed);
+  namedParties(s).filter((o) => o !== a.org && !onImporterSide(s, o) && o !== s.awaitingBroker && ["trading", "carrier"].includes(st.orgs[o]?.kind ?? "") && !st.orgs[o]?.removed).filter(known(s, a.org));
 export const canNameForwarder = (s: Shipment, a: Actor) => isLive(s) && a.org === s.exporter && !declinedOrder(s, a) && !s.forwarder && sellerCarries(s.incoterm)
   && s.checklist.some((i) => TRANSPORT_TYPES.includes(i.type) && i.owner === s.exporter && !i.doc && (i.state === "to_submit" || i.state === "needs_correction"));
 /**
@@ -363,7 +363,10 @@ export function paymentFixed(st: Pick<State, "docs" | "bankSets">, s: Shipment):
   return undefined;
 }
 /** Whom a company on the file asks for a document: any other company on it; one on it only by what it was asked, those who asked it. */
-export const askableOf = (st: St, s: Shipment, a: Actor) => (askedOnly(s, a.org) ? askersOf(s, a.org) : fileParties(s)).filter((o) => o !== a.org && !!st.orgs[o] && !st.orgs[o].removed && !gov(st, o));
+/** The companies on a file `org` deals with there: all but the suppliers it is a stranger to, and their forwarders
+ *  (engine.ts strangersOn; the owner, 9 November), whatever a request names. */
+const known = (s: Shipment, org: string) => { const apart = strangersOn(s, org); return (o: string) => !apart.includes(o); };
+export const askableOf = (st: St, s: Shipment, a: Actor) => (askedOnly(s, a.org) ? askersOf(s, a.org) : fileParties(s)).filter((o) => o !== a.org && !!st.orgs[o] && !st.orgs[o].removed && !gov(st, o)).filter(known(s, a.org));
 /**
  * Whom a document a party asked for may be shared with (the owner, 31 October: "when received maybe share with option,
  * and when sending too"): by its sender, as it sends it or after, or by its asker once it is in, with any other company
@@ -372,7 +375,7 @@ export const askableOf = (st: St, s: Shipment, a: Actor) => (askedOnly(s, a.org)
  */
 export function shareTargets(st: St, s: Shipment, a: Actor, it: Pick<ChecklistItem, "addedBy" | "question" | "asker" | "owner" | "sharedWith" | "doc">): string[] {
   if (!isAsk(it) || s.cancelled || askedOnly(s, a.org) || !(a.org === it.owner || (a.org === it.asker && !!it.doc))) return [];
-  return fileParties(s).filter((o) => o !== it.asker && o !== it.owner && !it.sharedWith?.includes(o) && !!st.orgs[o] && !st.orgs[o].removed && !gov(st, o));
+  return fileParties(s).filter((o) => o !== it.asker && o !== it.owner && !it.sharedWith?.includes(o) && !!st.orgs[o] && !st.orgs[o].removed && !gov(st, o)).filter(known(s, a.org));
 }
 /**
  * Sending a document on (the owner, 8 November: "anyone should be able to send any document or request any document from
@@ -383,7 +386,7 @@ export function shareTargets(st: St, s: Shipment, a: Actor, it: Pick<ChecklistIt
  */
 export function sendRecipients(st: St, s: Shipment, a: Actor, id: string): string[] {
   if (s.cancelled || !st.docs[id] || !person(st, a) || gov(st, a.org) || !fileParties(s).includes(a.org) || !seesDoc(st, s, a.org, id)) return [];
-  return (askedOnly(s, a.org) ? askersOf(s, a.org) : fileParties(s)).filter((o) => o !== a.org && !!st.orgs[o] && !st.orgs[o].removed && !gov(st, o));
+  return (askedOnly(s, a.org) ? askersOf(s, a.org) : fileParties(s)).filter((o) => o !== a.org && !!st.orgs[o] && !st.orgs[o].removed && !gov(st, o)).filter(known(s, a.org));
 }
 /** Those the choice offers: the companies it may send to that don't see it yet, as far as the sender's own view tells. */
 export const sendTargets = (st: St, s: Shipment, a: Actor, id: string) => sendRecipients(st, s, a, id).filter((o) => !seesDoc(st, s, o, id));
@@ -420,11 +423,11 @@ export function askRefusal(st: St, s: Shipment, a: Actor, type: DocType, from: s
  */
 export function messageable(st: Pick<State, "shipments" | "mandates" | "orgs" | "requests" | "bankSets" | "docs">, from: string, to: string, s?: Shipment): boolean {
   if (from === to) return false;
-  if (!s) return st.shipments.some((x) => isParty(x, from) && isParty(x, to)) || st.mandates.some((m) => m.state !== "ended" && ((m.importer === from && m.broker === to) || (m.broker === from && m.importer === to)));
+  if (!s) return st.shipments.some((x) => isParty(x, from) && isParty(x, to) && !strangersOn(x, from).includes(to)) || st.mandates.some((m) => m.state !== "ended" && ((m.importer === from && m.broker === to) || (m.broker === from && m.importer === to)));
   const banking = [from, to].includes(s.importer) && [from, to].some((o) => st.orgs[o]?.kind === "bank" && !!bankSpace(st as State, s, o));
   const awaiting = !!s.awaitingBroker && [from, to].includes(s.importer) && [from, to].includes(s.awaitingBroker);
   const askedHere = (askedOnly(s, from) && askersOf(s, from).includes(to)) || (askedOnly(s, to) && askersOf(s, to).includes(from));
-  return (isParty(s, from) && isParty(s, to)) || banking || awaiting || askedHere;
+  return (isParty(s, from) && isParty(s, to) && !strangersOn(s, from).includes(to)) || banking || awaiting || askedHere;
 }
 /** Cancelling or correcting the file: the importer, or the broker who opened it, until it is declared. */
 /** The importer changes its file; the broker that opened it does too, only while it is still the file's appointed broker. */

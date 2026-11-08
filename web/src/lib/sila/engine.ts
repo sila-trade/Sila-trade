@@ -899,8 +899,10 @@ function together(ds: Doc[]): Doc {
   // own rate (the customs value, the duty)
   const oneCurrency = new Set(ds.map((d) => d.currency?.trim().toUpperCase()).filter(Boolean)).size <= 1;
   const lines = ds.flatMap((d) => (d.lines ?? []).map((l) => (oneCurrency || !d.currency ? l : { ...l, currency: d.currency.trim().toUpperCase() })));
+  // (what D-term prices show after import, each invoice's own: value.ts afterImport; one currency, as the total)
+  const after = oneCurrency && ds.some((d) => (d.afterImport ?? 0) > 0) ? Math.round(ds.reduce((n, d) => n + (d.afterImport ?? 0), 0) * 100) / 100 : undefined;
   return { ...ds[0], number: ds.map((d) => d.number).join(", "), lines, total: oneCurrency ? sum("total") : undefined,
-    packages: sum("packages"), grossKg: sum("grossKg"), netKg: sum("netKg") };
+    packages: sum("packages"), grossKg: sum("grossKg"), netKg: sum("netKg"), afterImport: after };
 }
 
 /** The file's document of a type to compare with the others: of one in several parts (invoices), once every part is in. */
@@ -957,8 +959,11 @@ export function shippedInvoice(st: Pick<State, "docs"> & Partial<Pick<State, "pa
   const parts = pairs.map((p) => (p.inv.partial ? lotOf(p.inv, p.pl)?.map((x) => x.line) : p.inv.lines ?? []));
   if (parts.some((x) => !x)) return undefined;
   const sum = (ls: Line[]) => ls.reduce((n, l) => n + (l.value || 0), 0);
-  const total = pairs.reduce((n, p, i) => n + (p.inv.partial ? sum(parts[i]!) : p.inv.total ?? sum(p.inv.lines ?? [])), 0);
-  return { ...inv, lines: parts.flat() as Line[], total: Math.round(total * 100) / 100 };
+  const whole = (d: Doc) => d.total ?? sum(d.lines ?? []);
+  const total = pairs.reduce((n, p, i) => n + (p.inv.partial ? sum(parts[i]!) : whole(p.inv)), 0);
+  // (what a D-term price shows after import, the part's share of it: the file carries that part of the invoice)
+  const after = pairs.reduce((n, p, i) => n + (!p.inv.afterImport ? 0 : !p.inv.partial ? p.inv.afterImport : whole(p.inv) > 0 ? p.inv.afterImport * sum(parts[i]!) / whole(p.inv) : 0), 0);
+  return { ...inv, lines: parts.flat() as Line[], total: Math.round(total * 100) / 100, afterImport: after > 0 ? Math.round(after * 100) / 100 : undefined };
 }
 
 /**

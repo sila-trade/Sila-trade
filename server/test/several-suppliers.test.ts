@@ -5,7 +5,7 @@ import { seed } from "@core/seed";
 import type { Line, State } from "@core/types";
 import { seesDoc, viewFor } from "@core/view";
 import { planFor } from "@core/plan";
-import { senderChoosable } from "@core/policy";
+import { askableOf, handTargets, messageable, senderChoosable, sendRecipients, shareTargets } from "@core/policy";
 import { goodToAdd, isOverdue } from "@core/engine";
 import { originalsFor, originalsOwed, originalsSentBy } from "@core/originals";
 import { releasedDocWords } from "@core/link-words";
@@ -228,6 +228,37 @@ describe("several suppliers in one shipment", () => {
     // and the two never become each other's partners
     expect([st.orgs.ningbo.partners ?? [], st.orgs[b].partners ?? []].map((x) => x.includes(b) || x.includes("ningbo"))).toEqual([false, false]);
     expect(st.orgs[b].partners ?? []).toContain("gulf");
+  });
+
+  it("strangers stay strangers on the server too: no check names the other, and nothing is sent, shared, handed, asked or written across (review, 9 Nov)", () => {
+    // (the screens offered none of these, the views leaving the other supplier out; the rules on the server let them
+    // through, and the issuers check named the other supplier and its forwarder)
+    const id = open();
+    second(id);
+    const b = other(id);
+    // the first supplier's forwarder sends its invoice for it, received outside Sila: the issuers check names both
+    COMMANDS.handOver(st, sup, id, { name: "Ningbo Harbour Forwarding Co.", email: "ops@nb-harbour.example", country: "CN" });
+    const fwd = file(id).handedTo![0].to;
+    COMMANDS.submitDocument(st, as(fwd), id, item(id, "INV").key, pdf("inv1"), "link", undefined, { number: "NE-INV-1", currency: "USD", total: 9000 });
+    COMMANDS.submitDocument(st, as(b), id, item(id, "INV", 2).key, pdf("inv2"), "link", undefined, { number: "SR-INV-1", currency: "USD", total: 4000 });
+    const names = [st.orgs.ningbo.name.en, st.orgs.ningbo.short.en, st.orgs[fwd].name.en, st.orgs[fwd].short.en];
+    expect(file(id).checks.find((c) => c.key === "issuer")?.detail.en).toContain(st.orgs[fwd].short.en);
+    const vb = viewFor(st, b).shipments.find((x) => x.id === id)!;
+    expect(vb.checks.filter((c) => names.some((n) => c.detail.en.includes(n))).map((c) => c.key)).toEqual([]);
+    // the importer's side still reads it whole
+    expect(viewFor(st, "gulf").shipments.find((x) => x.id === id)!.checks.find((c) => c.key === "issuer")?.detail.en).toContain(st.orgs[fwd].short.en);
+    // nothing across, whatever a request names
+    const s = file(id), mine = item(id, "INV", 2).doc!, apart = ["ningbo", fwd];
+    expect(sendRecipients(st, s, as(b), mine).filter((o) => apart.includes(o))).toEqual([]);
+    expect(code(() => COMMANDS.sendDoc(st, as(b), id, mine, ["ningbo"]))).toBe("not_on_file");
+    expect(handTargets(st, s, as(b)).filter((o) => apart.includes(o))).toEqual([]);
+    expect(askableOf(st, s, as(b)).filter((o) => apart.includes(o))).toEqual([]);
+    expect(askableOf(st, s, sup)).not.toContain(b);
+    expect([messageable(st, b, "ningbo", s), messageable(st, b, fwd, s), messageable(st, "ningbo", b)]).toEqual([false, false, false]);
+    expect(shareTargets(st, s, sup, { addedBy: "asked", asker: "gulf", owner: "ningbo", doc: "x" })).not.toContain(b);
+    // and everyone else on the file as before
+    expect(sendRecipients(st, s, as(b), mine)).toContain("gulf");
+    expect(messageable(st, b, "gulf", s)).toBe(true);
   });
 
   it("the first supplier can't take the other supplier's invoice off; the importer's side can (audit C2)", () => {

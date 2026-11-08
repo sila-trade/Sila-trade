@@ -2,6 +2,7 @@ import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
 import { resetEnv, setEnv } from "@core/env";
 import { goodsLines, originClaim, recheck, shippedInvoice } from "@core/engine";
+import { customsValue } from "@core/value";
 import { ownDuty, sheetDuty } from "@core/filing";
 import { seed } from "@core/seed";
 import { attentionOf, dutyAtStake, signalsOf, valueReview } from "@core/signals";
@@ -105,6 +106,23 @@ describe("the duty at stake, as the file pays duty", () => {
     expect(shippedInvoice(st, file(id))!.total).toBe(4000);
     expect(goodsLines(st, file(id)).map((l) => l.qty)).toEqual([400]);
     expect(sheetDuty(st, file(id)).kwd).toBe(61.4);
+  });
+
+  it("a D-term price shipped in parts takes off its part's share of what it shows after import; two suppliers' invoices each their own (review, 9 Nov)", () => {
+    const ddp = (n: string, total: number, after: number, qty: number, partial = false) => ({ number: n, currency: "USD", incoterm: "DDP Hawalli", total, afterImport: after, grossKg: qty * 2, packages: qty / 10, partial,
+      lines: [{ ...fans("CN"), qty, unitPrice: 10, value: total, netKg: qty * 1.8, grossKg: qty * 2, packages: qty / 10 }] });
+    // 400 of the invoice's 1,000 fans: USD 4,000 of its USD 10,000, and so USD 400 of the USD 1,000 it shows after import
+    const id = open({ incoterm: "DDP Hawalli" });
+    send(id, "INV", ddp(`NB-INV-${id}`, 10000, 1000, 1000, true)); packing(id, 400);
+    expect(shippedInvoice(st, file(id))!.total).toBe(4000);
+    expect(customsValue(st, file(id)).afterImport?.amount).toBe(400);
+    // two suppliers, each invoice showing its own: both come off
+    const two = open({ incoterm: "DDP Hawalli" });
+    send(two, "INV", ddp(`NB-INV-${two}`, 10000, 1000, 1000));
+    COMMANDS.addInvoice(st, imp, two, { name: "Yiwu Sunrise Toys Co., Ltd.", email: "sales@sunrise-toys.example", country: "CN" });
+    const o = file(two).suppliers![0], it2 = file(two).checklist.find((i) => i.type === "INV" && i.part === 2)!;
+    COMMANDS.submitDocument(st, { org: o, person: Object.values(st.people).find((p) => p.org === o)!.id }, two, it2.key, pdf(`SR-${two}`), "link", undefined, ddp("SR-INV-1", 5000, 500, 500));
+    expect(customsValue(st, file(two)).afterImport?.amount).toBe(1500);
   });
 });
 

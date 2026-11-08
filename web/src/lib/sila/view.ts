@@ -604,6 +604,9 @@ function releasedTo(st: State, org: string): State {
       // (the invoice against the seller's proforma is the sale's parties' and the importer's broker's: never customs', an
       // agency's or a bank's)
       checks: s.checks.filter((c) => !SALE_CHECKS.includes(c.key) || org === s.importer || org === s.exporter || org === s.broker)
+        // (nor a check that names a supplier it is a stranger to, or that one's forwarder: the issuers check names who
+        // added a document for whom; the file's review, 9 November)
+        .filter((c) => !apartNames.some((n) => c.detail.en.includes(n)))
         .flatMap((c) => (c.docs.every(ok) ? [c] : c.key === "issuer" ? [{ ...c, docs: c.docs.filter(ok) }] : [])),
       lines: (ownLines?.length ? ownLines : s.opened && invoice && hide.has(invoice) ? s.opened : s.lines).map((l) => (only ? { ...l, unitPrice: 0, value: 0 } : l)),
       // (a supplier of several: the lines the file opened with are its own too, never another supplier's codes; D252)
