@@ -1,6 +1,8 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
 import { originalsOwed } from "@core/originals";
+import { planFor } from "@core/plan";
+import { viewFor } from "@core/view";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
@@ -23,6 +25,10 @@ const open = () => {
   if (file(id).awaitingBroker) COMMANDS.acceptShipment(st, { org: "mirqab", person: "p-khalid" }, id);
   return id;
 };
+const planOf = (id: string, org: string) => {
+  const v = viewFor(st, org), s = v.shipments.find((x) => x.id === id)!, p = Object.values(v.people).find((x) => x.org === org)!;
+  return planFor(s, { ws: "trade", org: v.orgs[org], person: p, actor: { org, person: p.id }, admin: true, licensed: false, st: v } as never, Date.parse(AT), { L: (x: { en: string }) => x.en, lang: "en", tx: (en: string) => en } as never);
+};
 const sender = (id: string) => ({ org: bill(id).owner, person: Object.values(st.people).find((p) => p.org === bill(id).owner)!.id });
 const issue = (id: string, number: string) => COMMANDS.submitDocument(st, sender(id), id, bill(id).key, { name: `${number}.pdf`, size: 1000 }, "member",
   { dates: { etd: "2026-10-05", eta: "2026-10-25" }, originals: { issued: 3 } }, { number, consignee: "gulf" });
@@ -37,6 +43,9 @@ describe("a paper bill corrected once its originals were out", () => {
     file(id).originalsSent = { by: sender(id).person, at: AT, courier: "DHL", ref: "D-1" };
     COMMANDS.returnItem(st, imp, id, bill(id).key, { en: "The notify party is not ours", ar: "طرف الإشعار ليس لنا" });
     expect(file(id).originalsBack).toMatchObject({ from: "gulf", to: bill(id).owner });
+    // the importer is told to send the set back, not to record it received for the delivery order (B5 by hand on Test,
+    // 8 November: the set still on its way when the bill went back)
+    expect(planOf(id, "gulf")).toMatchObject({ tone: "do", title: expect.stringMatching(/^Send the original bills of lading back to /) });
     // the corrected bill waits for the set
     expect(() => issue(id, "BL-2")).toThrow(expect.objectContaining({ code: "originals_out" }));
     // only the importer, which holds it, sends it back, naming the courier

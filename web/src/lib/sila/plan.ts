@@ -924,7 +924,8 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     }
     // outside the banks, the original bills sent by courier: the importer records them received; the delivery order is
     // collected with one (the goods in first, its bank's shipping guarantee may stand in)
-    if (s.originalsSent && dlv && isOpen(dlv) && canReceiveBills(st, s, me.actor)) {
+    // (not while the set is due back to the bill's sender for a corrected bill: it goes back, below, B5 by hand on Test)
+    if (s.originalsSent && !(s.originalsBack && !s.originalsBack.sent) && dlv && isOpen(dlv) && canReceiveBills(st, s, me.actor)) {
       const owed = originalsOwed(st, s)!, sent = s.originalsSent, by = sent.courier ? tx(` by ${sent.courier}`, ` عبر ${sent.courier}`) : "";
       const track = sent.ref?.trim() ? tx(`, tracking number ${sent.ref.trim()}`, `، رقم التتبع ${sent.ref.trim()}`) : "";
       return offerGuarantee({ tone: "do", offline: true, title: tx("Record the original bills of lading received", "سجّلوا استلام أصول سند الشحن"),
