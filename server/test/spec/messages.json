@@ -361,7 +361,9 @@
    "to": [
     "broker"
    ],
-   "mail": []
+   "mail": [
+    "appointment_asked"
+   ]
   },
   {
    "en": "{name} asks you to finance the goods · {file}",
@@ -1076,7 +1078,8 @@
     "importer"
    ],
    "mail": [
-    "broker_named"
+    "broker_named",
+    "update"
    ]
   },
   {

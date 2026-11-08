@@ -49,6 +49,7 @@ export function AppointButton({ me, broker, className }: { me: Me; broker: strin
       </span>
       <SignDrawer open={open} onClose={() => setOpen(false)} act={{ name: "appointBroker", subject: broker }} title={tx("Customs broker appointment", "تفويض المخلّص الجمركي")}
         fields={[{ label: tx("Customs broker", "المخلّص الجمركي"), value: o ? L(o.name) : "" }, { label: tx("Licence", "الرخصة"), value: o?.ids.brokerLicence ?? "" },
+          { label: tx("Covers", "يغطّي"), value: tx("Every shipment you give them, until either of you ends it", "كل شحنة تسلّمونها إليه، حتى ينهيه أحد الطرفين") },
           ...(files.length ? [{ label: files.length === 1 ? tx("Shipment", "الشحنة") : tx("Shipments", "الشحنات"), value: files.map((s) => `${L(s.goods)} · ${s.id}`).join(", ") }] : []),
           { label: tx("Send to customs before arrival", "إرسال إلى الجمارك قبل الوصول"), value: share ? tx("Yes", "نعم") : tx("No", "لا") }]}
         confirmLabel={tx("Sign appointment", "توقيع التفويض")} onSigned={() => appointBroker(me.actor, broker, share)} />

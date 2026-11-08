@@ -1,10 +1,13 @@
+import fs from "node:fs";
+import path from "node:path";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
 import { isOpen } from "@core/engine";
 import { resetEnv } from "@core/env";
 import { checklistRowWords } from "@core/checklist-words";
 import { docDetailsWords } from "@core/doc-words";
-import { inForce } from "@core/view";
+import { inForce, viewFor } from "@core/view";
+import { planFor } from "@core/plan";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
@@ -129,5 +132,69 @@ describe("a broker's appointment, signed once for every shipment", () => {
     // the client opens it, naming the broker it appointed
     const id = COMMANDS.createShipment(st, imp, { ...FILE, broker: "mirqab" }) as string;
     expect(file(id)).toMatchObject({ importer: "gulf", createdBy: "gulf" });
+  });
+});
+
+// What each party reads of the standing appointment, as the by-hand runs of 8 November read it on Test (findings Y1-a,
+// Y1-c, Y1-f, Y3-a, Y3-d, Y3-e, Y4-a, Y4-e): nothing tells an importer to sign for a broker it appointed already, and
+// a broker only asked hears of the shipment once, in its conversation.
+describe("the words around a standing appointment (the runs of 8 November)", () => {
+  const mailsTo = (org: string) => st.mails.filter((m) => m.to === org);
+  const planOf = (org: string, person: string, id: string) => {
+    const v = viewFor(st, org), p = v.people[person];
+    const me = { ws: v.orgs[org].kind === "broker" ? "broker" : "trade", org: v.orgs[org], person: p, actor: { org, person }, admin: true, licensed: true, st: v } as unknown as Parameters<typeof planFor>[1];
+    return planFor(v.shipments.find((s) => s.id === id)!, me, Date.parse(AT), { L: (x: { en: string }) => x.en, lang: "en" as const, tx: (en: string) => en } as never);
+  };
+
+  it("a broker only asked is told once, in the ask, which joins its shipment's conversation (Y1-f)", () => {
+    const before = mailsTo("mirqab").length;
+    const id = COMMANDS.createShipment(st, imp, { ...FILE, broker: "mirqab" }) as string;
+    const sent = mailsTo("mirqab").slice(0, mailsTo("mirqab").length - before);
+    expect(sent.length).toBeGreaterThan(0);
+    expect(sent.map((m) => m.kind)).not.toContain("new_file");
+    expect(sent.every((m) => m.kind === "appointment_asked" && m.shipment === id)).toBe(true);
+    expect(st.notices.filter((n) => n.org === "mirqab" && n.href.includes(id) && /^New file from/.test(n.title.en))).toHaveLength(0);
+  });
+
+  it("an importer whose own broker is named by the arranger is told so, not asked to sign (Y4-e)", () => {
+    const id = COMMANDS.createShipment(st, imp, { ...FILE, clearance: { as: "forwarder", org: "wafra" } }) as string;
+    COMMANDS.nameBroker(st, { org: "wafra", person: "p-bader" }, id, "mirqab");
+    const told = mailsTo("gulf").filter((m) => m.shipment === id && /named Mirqab|named .*to clear/.test(m.subject.en));
+    expect(told.length).toBeGreaterThan(0);
+    expect(told.map((m) => m.kind)).not.toContain("broker_named");
+  });
+
+  it("the arranger reads that a broker the importer appointed takes the shipment at once, and a reason typed with its stop ends once (Y3-d, Y3-e)", () => {
+    const id = COMMANDS.createShipment(st, imp, { ...FILE, clearance: { as: "forwarder", org: "wafra" } }) as string;
+    const asked = planOf("wafra", "p-bader", id);
+    expect(asked.body).not.toMatch(/signs its appointment/);
+    expect(asked.body).toMatch(/appointed already takes the shipment once it accepts/);
+    COMMANDS.nameBroker(st, { org: "wafra", person: "p-bader" }, id, "mirqab");
+    COMMANDS.declineShipment(st, broker, id, "No capacity that week.");
+    const after = planOf("wafra", "p-bader", id);
+    expect(after.body).toMatch(/^"No capacity that week\." Name another brokerage\./);
+    const notice = st.notices.find((n) => n.org === "gulf" && /declined shipment/.test(n.title.en))!;
+    expect(notice.body.en).toMatch(/Their reason: No capacity that week\.$/);
+    // the importer, waiting on the arranger: nothing said of signing for a broker it appointed
+    expect(planOf("gulf", "p-fatima", id).body).not.toMatch(/you sign its appointment for this shipment/);
+  });
+
+  it("a seller left the clearance under DDP hears of it with its order, in one e-mail (Y4-a)", () => {
+    const before = mailsTo("ningbo").length;
+    const id = COMMANDS.createShipment(st, imp, { ...FILE, incoterm: "DDP Kuwait", clearance: { as: "supplier" } }) as string;
+    const sent = mailsTo("ningbo").slice(0, mailsTo("ningbo").length - before).filter((m) => m.shipment === id);
+    const people = new Set(sent.map((m) => m.person));
+    expect(sent.length).toBe(people.size);
+    expect(sent.every((m) => m.kind === "order")).toBe(true);
+    expect(sent[0].lines?.map((l) => l.en).join(" ")).toMatch(/You arrange the customs clearance too/);
+  });
+
+  it("the screens say what a standing appointment covers, never that it is signed per shipment (Y1-a, Y1-c, Y3-a)", () => {
+    const src = (f: string) => fs.readFileSync(path.join(import.meta.dirname, "../../web/src/components/sila", f), "utf8");
+    const form = src("new-shipment.tsx");
+    expect(form).not.toMatch(/Covered by your appointment of them/);
+    expect(form).not.toMatch(/Your broker: you sign their appointment as you open the file/);
+    expect(form).toMatch(/Your broker: your appointment covers this shipment, nothing to sign/);
+    for (const f of ["new-shipment.tsx", "file-view.tsx", "appoint.tsx"]) expect(src(f), f).toMatch(/tx\("Covers", "يغطّي"\), value: tx\("Every shipment you give them, until either of you ends it"/);
   });
 });

@@ -2,7 +2,7 @@ import { agencyDecides, deciders, isRefusal, outcomeName } from "./agency";
 import { endingOf, stepNow } from "./ending";
 import { afterFilingOn } from "./env";
 import { financedBy, bankCalls, bankOpen, titleNextNow, actName, adviceDue, adviceLine, payByOf, requestName, adviceTotal, money, refIn, collectionDue, instructionWhat, maturityOf, returnFreeFrom, tenorText, unpaidInstruction, creditConfirmed, creditOf, DISPOSAL, advancePending, heldBack, heldForAdvance, heldForCredit, heldForProforma, nextActs, presentationDue, presentBy, proformaPending, shortDue, shortList, shortOwed } from "./bank";
-import { fmtDate, fmtWhen, kwDay, relDays } from "../format";
+import { fmtDate, fmtWhen, kwDay, relDays, sentences } from "../format";
 import { AGENT_NAME, CARRIAGE_TYPES, DOC, docOn, docsNamed, dueWords, hasAgent, incotermOf, POSTS, readField, sellerCarries, TRANSPORT_ITEMS } from "./catalog";
 import { sheetAs, whoTo } from "./guide";
 import { fileParties, askedOnly, askersOf, cmpDate, billsAwaited, DAY, collectingOf, handable, handOf, deliveredAgainst, hasArrived, heldByBank, isActionable, isClosed, isDeclared, isDueSoon, isLater, isOpen, isOverdue, askedRecently, orderOf, preparable, reusedHere, remindedToday as askedToday, ruleNote, waitsFor } from "./engine";
@@ -529,9 +529,9 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
   // (the brokerage it named declined: said first, with its reason)
   if (canNameBroker(s, me.actor)) { const no = s.brokerDeclined;
     return { tone: "do", title: no ? tx(`${name(no.org)} declined to clear shipment ${s.id}`, `اعتذر ${whoAr(no.org)} عن تخليص الشحنة ${s.id}`) : tx(`Name the customs broker for shipment ${s.id}`, `سمّوا المخلّص الجمركي للشحنة ${s.id}`),
-      body: `${no?.reason ? tx(`"${no.reason}." `, `«${no.reason}». `) : ""}${no ? tx(`Name another brokerage, then ${name(s.importer)} signs its appointment and the shipment goes to it once it accepts.`, `سمّوا مكتب تخليص آخر، ثم يوقّع المستورد ${name(s.importer)} تفويضه وتُسلَّم إليه الشحنة عند قبوله.`)
-        : tx(`${name(s.importer)} asked you to arrange the customs clearance. Name the brokerage, then ${name(s.importer)} signs its appointment and the shipment goes to it once it accepts.`,
-          `طلب المستورد ${name(s.importer)} أن ترتّبوا التخليص الجمركي. سمّوا مكتب التخليص، ثم يوقّع المستورد تفويضه وتُسلَّم إليه الشحنة عند قبوله.`)}`,
+      body: `${no?.reason ? tx(`"${sentences([no.reason])}" `, `«${sentences([no.reason])}» `) : ""}${no ? tx(`Name another brokerage. One ${name(s.importer)} appointed already takes the shipment once it accepts; one new to ${name(s.importer)} is appointed by it first.`, `سمّوا مكتب تخليص آخر. يتسلّم الشحنة عند قبوله مكتبُ تخليص فوّضه المستورد ${name(s.importer)} من قبل، ومكتب جديد عليه يفوّضه أولاً.`)
+        : tx(`${name(s.importer)} asked you to arrange the customs clearance. Name the brokerage: one ${name(s.importer)} appointed already takes the shipment once it accepts; one new to ${name(s.importer)} is appointed by it first.`,
+          `طلب المستورد ${name(s.importer)} أن ترتّبوا التخليص الجمركي. سمّوا مكتب التخليص: يتسلّم الشحنة عند قبوله مكتبٌ فوّضه المستورد من قبل، ومكتب جديد عليه يفوّضه أولاً.`)}`,
       primary: { kind: "nameBroker", label: no ? tx("Name another broker", "سمّوا مخلّصاً آخر") : tx("Name the broker", "سمّوا المخلّص") }, secondary: message(s.importer) }; }
   // ---- what customs or an agency asks of the importer or its broker leads, whatever else the file waits on: its
   // deadline runs, and the declaration or the agency's decision waits on it (before and after the declaration alike)
@@ -2396,7 +2396,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
   // the importer left the clearance to another party, which hasn't named the brokerage yet (the importer may still choose
   // one itself)
   if (isImporter && clearanceOpen(s) && !othersNow.length) return { tone: "wait", title: tx(`Waiting for ${name(s.clearance!.by)} to name the customs broker`, `بانتظار أن يسمّي ${whoAr(s.clearance!.by)} المخلّص الجمركي`),
-    body: tx(`You left the customs clearance to ${name(s.clearance!.by)}. Once it names the brokerage, you sign its appointment for this shipment. You can still choose a broker yourself.`, `تركتم التخليص الجمركي لـ${name(s.clearance!.by)}. وعندما يسمّي مكتبَ التخليص توقّعون تفويضه لهذه الشحنة. ويمكنكم أيضاً اختيار مخلّص بأنفسكم.`),
+    body: tx(`You left the customs clearance to ${name(s.clearance!.by)}. A brokerage it names that you appointed already takes the shipment once it accepts; one new to you, you appoint first. You can still choose a broker yourself.`, `تركتم التخليص الجمركي لـ${name(s.clearance!.by)}. يتسلّم الشحنة عند قبوله مكتبُ تخليص يسمّيه وفوّضتموه من قبل، ومكتب جديد عليكم تفوّضونه أولاً. ويمكنكم أيضاً اختيار مخلّص بأنفسكم.`),
     primary: message(s.clearance!.by), secondary: { kind: "broker", label: tx("Choose a broker yourself", "اختاروا مخلّصاً بأنفسكم") } };
   if (othersNow.length) {
     const owner = othersNow[0].owner;

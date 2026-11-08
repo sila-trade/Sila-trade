@@ -1,4 +1,4 @@
-import { dateFormat, fmtDate, kwDay, kwDays } from "../format";
+import { dateFormat, fmtDate, kwDay, kwDays, sentences } from "../format";
 import { versionChanges } from "./doc-words";
 import { CONTACT, HOME, isHome } from "./home";
 import { type Bi, lowerFirst, arDaysOf, arDocs, arDocsOf, arFem, arLateDocs, arFiles, arFor, arN, enDays, noStop, owns, side, termsIn, upperFirst } from "../i18n";
@@ -270,8 +270,11 @@ function askUnderCredit(st: State, s: Shipment) {
 const orderAwaited = (s: Shipment) => !!s.exporter && !orderOf(s) && !s.shippedAtOpening;
 /** The supplier is told it has an order to read, and to accept or decline (its link opens on it). */
 function orderSent(st: State, s: Shipment) {
+  // (a seller delivering under D terms that the importer left the clearance to hears of it with the order, in one e-mail)
+  const clears = s.clearance?.by === s.exporter;
   notify(st, wsOf(st, s.exporter), s.exporter, b(`${orgName(st, s.importer).en} sends you an order`, `${orgName(st, s.importer).ar} ترسل إليكم طلباً`),
-    b(`${s.id} · ${s.goods.en}`, `${s.id} · ${s.goods.ar}`), fileHref(wsOf(st, s.exporter), s.id), { mail: "order" });
+    b(`${s.id} · ${s.goods.en}`, `${s.id} · ${s.goods.ar}`), fileHref(wsOf(st, s.exporter), s.id),
+    { mail: "order", ...(clears ? { lines: [b("You arrange the customs clearance too: once you accept the order, you name the customs broker", "وترتّبون التخليص الجمركي أيضاً: بعد قبولكم الطلب تسمّون المخلّص الجمركي")] } : {}) });
 }
 
 /**
@@ -571,12 +574,13 @@ const subjAr = (st: State, s: Parameters<typeof partAr>[0], org: string) => `${p
  * e-mailed only what is for one of their people (the answer to an officer's question, the head's brief and rules to
  * sign): their files, thousands at a post, stay on their desk and out of every e-mail.
  */
-function notify(st: State, ws: Ws, org: string, title: Bi, body: Bi, href: string, to?: { post?: string; person?: string; mail?: MailKind; lines?: Bi[] }) {
+function notify(st: State, ws: Ws, org: string, title: Bi, body: Bi, href: string, to?: { post?: string; person?: string; mail?: MailKind; lines?: Bi[]; shipment?: string }) {
   // a company Sila removed hears nothing more; nor does an agency's desk while agencies are set aside (none opens: it
   // would only gather notices, and its people e-mails, from the files it was on before)
   if (st.orgs[org]?.removed || (st.orgs[org]?.kind === "agency" && !agenciesOn())) return;
   // the shipment it is about, when the link is to one (a link to a client or a company is not)
-  const id = href.match(/[?&]id=([^&]+)/)?.[1];
+  // (or the one named, for a link to a list: a broker's requests)
+  const id = to?.shipment ?? href.match(/[?&]id=([^&]+)/)?.[1];
   const shipment = id && st.shipments.some((x) => x.id === id) ? id : undefined;
   const subject = shipment && !title.en.includes(shipment) ? b(`${title.en} · ${shipment}`, `${title.ar} · ${shipment}`) : title;
   if (byLink(st, org)) {
@@ -592,7 +596,7 @@ function notify(st: State, ws: Ws, org: string, title: Bi, body: Bi, href: strin
     if (req && !req.sent) req.sent = now();
     return;
   }
-  const said = to?.lines?.length ? b(`${body.en} ${to.lines.map((x) => x.en).join(". ")}.`.trim(), `${body.ar} ${to.lines.map((x) => x.ar).join(". ")}.`.trim()) : body;
+  const said = to?.lines?.length ? b(`${body.en} ${sentences(to.lines.map((x) => x.en))}`.trim(), `${body.ar} ${sentences(to.lines.map((x) => x.ar))}`.trim()) : body;
   const desk = (ws === "customs" || ws === "agency") && !to?.person;
   const n: Notice = { id: uid("N"), ws, org, at: now(), title, body: said, href, read: false, ...(to?.post ? { post: to.post } : {}), ...(to?.person ? { person: to.person } : {}), ...(desk ? { desk: true as const } : {}) };
   st.notices.unshift(n);
@@ -992,7 +996,8 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
       notify(st, "trade", d.forwarder, b(`${orgName(st, a.org).en} needs ${fw.length} document${fw.length > 1 ? "s" : ""}`, `${orgName(st, a.org).ar} تطلب ${arDocsOf(fw.length, true)}`), b(`${id} · ${goods.en}`, `${id} · ${goods.ar}`), `/trade/shipment/?id=${id}`, { mail: "documents_asked" });
     }
   }
-  if (d.broker && d.broker !== a.org) notify(st, "broker", d.broker, b(`New file from ${orgName(st, a.org).en}`, `ملف جديد من ${orgName(st, a.org).ar}`), b(`${id} · ${goods.en}`, `${id} · ${goods.ar}`), `/broker/file/?id=${id}`, { mail: "new_file" });
+  // (the file given to a broker at once: one only asked hears of it in the ask, and gets it once it accepts)
+  if (s.broker && s.broker !== a.org) notify(st, "broker", s.broker, b(`New file from ${orgName(st, a.org).en}`, `ملف جديد من ${orgName(st, a.org).ar}`), b(`${id} · ${goods.en}`, `${id} · ${goods.ar}`), `/broker/file/?id=${id}`, { mail: "new_file" });
   if (importer !== a.org) notify(st, "trade", importer, b(`${orgName(st, a.org).en} opened a file for you: name your supplier`, `فتح ${orgName(st, a.org).ar} ملفاً لكم: سمّوا مورّدكم`), b(`${id} · ${goods.en}`, `${id} · ${goods.ar}`), `/trade/shipment/?id=${id}`, { mail: "new_file" });
   audit(st, a, wsOf(st, a.org), b(`Opened ${id}${importer !== a.org ? ` for ${orgName(st, importer).en}` : ""}`, `فتح الملف ${id}${importer !== a.org ? ` ${arFor(orgName(st, importer).ar)}` : ""}`));
   return id;
@@ -5069,6 +5074,8 @@ function clearanceAsked(st: State, s: Shipment, a: Actor) {
   const by = s.clearance!.by;
   requestOf(st, s, by, a.org);
   addEvent(s, now(), b(`${orgName(st, by).en} arranges the customs clearance and names the broker`, `يرتّب ${orgName(st, by).ar} التخليص الجمركي ويسمّي المخلّص`), nameOf(st, a));
+  // (the seller whose order is still to be read hears of it with the order: orderSent)
+  if (by === s.exporter && orderAwaited(s)) return;
   notify(st, wsOf(st, by), by, b(`${orgName(st, a.org).en} asks you to arrange the customs clearance`, `يطلب المستورد ${orgName(st, a.org).ar} أن ترتّبوا التخليص الجمركي`),
     b(`${s.id} · ${s.goods.en}`, `${s.id} · ${s.goods.ar}`), fileHref(wsOf(st, by), s.id), { mail: "clearance_asked" });
 }
@@ -5114,7 +5121,8 @@ export function nameBroker(st: State, a: Actor, shipId: string, pick: string | {
     appointed ? b("They are your broker already: the shipment goes to them once they accept.", "هو مخلّصكم بالفعل، وتُسلَّم إليه الشحنة عند قبوله.")
       : st.orgs[id].member ? b("Sign its appointment: the shipment goes to it once it accepts.", "وقّعوا تفويضه، وتُسلَّم إليه الشحنة عند قبوله.")
       : b("It isn't on Sila yet: Sila invited it. Once it registers, you sign its appointment.", "ليس في صلة بعد، وقد دعته صلة. وعند تسجيله توقّعون تفويضه."),
-    fileHref("trade", s.id), { mail: "broker_named" });
+    // (news for a broker of the importer's own: there is nothing to sign)
+    fileHref("trade", s.id), { mail: appointed ? "update" : "broker_named" });
 }
 
 /**
@@ -5224,7 +5232,7 @@ function askBroker(st: State, a: Actor, s: Shipment, broker: string) {
   const from = s.exporter ? b(` from ${orgName(st, s.exporter).en}`, ` من ${orgName(st, s.exporter).ar}`) : b("", "");
   notify(st, "broker", broker, b(`${orgName(st, s.importer).en} asks you to clear shipment ${s.id}`, `يطلب المستورد ${orgName(st, s.importer).ar} أن تخلّصوا الشحنة ${s.id}`),
     b("Accept or decline it in Sila. The file goes to you once you accept.", "اقبلوها أو اعتذروا عنها في صلة، ويصلكم الملف عند قبولكم."),
-    "/broker/requests/", { mail: "appointment_asked", lines: [b(`Shipment ${s.id}: ${s.goods.en}${from.en}`, `الشحنة ${s.id}: ${s.goods.ar}${from.ar}`)] });
+    "/broker/requests/", { mail: "appointment_asked", shipment: s.id, lines: [b(`Shipment ${s.id}: ${s.goods.en}${from.en}`, `الشحنة ${s.id}: ${s.goods.ar}${from.ar}`)] });
 }
 
 /** The broker accepts a shipment its client asked it to clear: the file is the broker's, with its appointment for it. */

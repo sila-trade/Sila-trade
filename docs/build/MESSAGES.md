@@ -82,7 +82,7 @@ for the file's particulars.
 | {name} asks for {n} documents · {file} | {name} تطلب مستندين · {file} | question |
 | {name} asks for the amended commercial invoice | {name} تطلب نسخة معدّلة من الفاتورة التجارية | notice only |
 | {name} asks for the amended commercial invoice · {file} | {name} تطلب نسخة معدّلة من الفاتورة التجارية · {file} | question |
-| {name} asks you to clear shipment {file} | تطلب {name} أن تخلّصوا الشحنة {file} | notice only |
+| {name} asks you to clear shipment {file} | تطلب {name} أن تخلّصوا الشحنة {file} | appointment_asked |
 | {name} declined the bill of lading · {file} | اعتذرت {name} عن بوليصة الشحن · {file} | correction |
 | {name} declined the booking · {file} | اعتذرت {name} عن الحجز · {file} | correction |
 | {name} declined the change to the order · {file} | اعتذرت {name} عن التغيير في الطلب · {file} | decision |
@@ -382,7 +382,7 @@ for the file's particulars.
 | {name} is suspended on {name} · {file} | عُلّق {name} في {name} · {file} | update |
 | {name} keeps letter of credit {ref} · {file} | تبقي {name} الاعتماد {ref} · {file} | decision |
 | {name} named {name} to clear the shipment | سمّت {name} {name} لتخليص الشحنة | notice only |
-| {name} named {name} to clear the shipment · {file} | سمّت {name} {name} لتخليص الشحنة · {file} | broker_named |
+| {name} named {name} to clear the shipment · {file} | سمّت {name} {name} لتخليص الشحنة · {file} | broker_named, update |
 | {name} opened a file for you: name your supplier | فتح {name} ملفاً لكم: سمّوا مورّدكم | notice only |
 | {name} opened a file for you: name your supplier · {file} | فتح {name} ملفاً لكم: سمّوا مورّدكم · {file} | new_file |
 | {name} pays for {name}' documents: sign its trust receipt for EUR {n}{ref} · {file} | يدفع {name} قيمة مستندات {name}: وقّعوا إيصال الأمانة بمبلغ EUR {n}{ref} · {file} | presented |

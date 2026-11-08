@@ -133,3 +133,9 @@ export function relDays(iso: string | undefined, lang: "en" | "ar", now: number)
   }
   return d === 0 ? "today" : d === 1 ? "tomorrow" : d === -1 ? "yesterday" : d > 0 ? `in ${d} days` : `${-d} days ago`;
 }
+
+/** lines run on as sentences, each ended once: a line that ends a sentence of its own (a reason someone typed, "…week.")
+ * takes no second stop */
+export function sentences(lines: string[]): string {
+  return lines.map((x) => x.trim()).filter(Boolean).map((x) => (/[.!?؟。]$/.test(x) ? x : `${x}.`)).join(" ");
+}
