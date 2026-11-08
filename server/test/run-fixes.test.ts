@@ -28,6 +28,7 @@ import { seed } from "@core/seed";
 import type { Line, Org, State } from "@core/types";
 import { viewFor } from "@core/view";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
+import { placeOn } from "@core/places";
 
 // Fixes from the by-hand runs of 5 November whose rule is in the core, each held here (docs/build/RUN-PLAN.md, D206,
 // D207, D217, D232 to D236): what a party that declined reads, who another company sends documents for, what a weight
@@ -711,5 +712,14 @@ describe("a collection asking another amount than the invoice is noted for the i
       en: "The invoice is for USD 29,800, the request for acceptance for USD 29,600: check the difference with Delta Lighting before you accept.",
       ar: "الفاتورة بمبلغ USD 29,800، وطلب القبول بمبلغ USD 29,600: تحقّقوا من الفرق مع Delta Lighting قبل القبول." });
     expect(askVsInvoiceWords(d, req, "Sila Test Bank", "seller", true).en).toBe("Sila Test Bank's request for acceptance is for USD 29,600, your invoice for USD 29,800.");
+  });
+});
+
+describe("China's big ports by the codes carriers print, by sea; the airports by air (owner, 8 Nov)", () => {
+  it("CNTAO, CNXMN, CNDLC and CNSZX on a sea or road document are the ports; on an air waybill, UN/LOCODE's airports", () => {
+    for (const [code, port] of [["CNSHA", "Shanghai"], ["CNNGB", "Ningbo"], ["CNTAO", "Qingdao"], ["CNXMN", "Xiamen"], ["CNDLC", "Dalian"], ["CNSZX", "Shenzhen"]]) {
+      expect(placeOn(code, false)).toMatchObject({ code, name: port, fn: "s" });
+      expect(placeOn(code, true)?.name).toMatch(/Airport|Apt/);
+    }
   });
 });

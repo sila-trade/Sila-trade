@@ -103,7 +103,9 @@ export const placeCheck = (code: string): Place | null | undefined => (isLocode(
  * Codes carriers still print for a seaport that UN/LOCODE now gives the city's airport (Shanghai Hongqiao, Ningbo
  * Lishe), listing the port under another code. A document of the sea or the road means the port, as its carrier prints it.
  */
-export const CARRIER_PORTS: Record<string, string> = { CNSHA: "Shanghai", CNNGB: "Ningbo" };
+// (Qingdao, Xiamen, Dalian and Shenzhen alike, the owner, 8 November: carriers print CNTAO, CNXMN, CNDLC and CNSZX for
+// their ports, which UN/LOCODE lists under CNQDG, CNXMG, CNDAG and CNSZP)
+export const CARRIER_PORTS: Record<string, string> = { CNSHA: "Shanghai", CNNGB: "Ningbo", CNTAO: "Qingdao", CNXMN: "Xiamen", CNDLC: "Dalian", CNSZX: "Shenzhen" };
 /** The place a code names on a document: by air, UN/LOCODE's; otherwise a code its carrier prints for a port is that port. */
 export const placeOn = (code: string, air: boolean): Place | null | undefined =>
   !air && CARRIER_PORTS[code] ? { code, name: CARRIER_PORTS[code], fn: "s" } : placeCheck(code);
