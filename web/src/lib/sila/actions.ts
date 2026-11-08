@@ -7332,15 +7332,16 @@ function accountsByRules(st: State, o: Org, read: (LetterRead & { id: string })[
     if (acc.check.state === "ok") continue;
     const ask = (source: Bi, severity: "high" | "medium") => { acc.check = { state: "missing", at: now(), source, severity }; };
     const at = accountOf(acc.iban, acc.bank);
-    if (accountProblem(acc.iban, o.country) || at.problem || !at.country) { ask(at.problem ?? b(`${acc.iban}: not a valid account number`, `${acc.iban}: رقم حساب غير صالح`), "high"); continue; }
+    if (accountProblem(acc.iban, o.country) || at.problem || !at.country) { ask(at.problem ?? b("Not a valid account number", "رقم حساب غير صالح"), "high"); continue; }
     const letter = read.find((x) => x.id === acc.id);
     if (!letter) continue;
     if (papers?.items?.some((i) => i.paper === "BANKREF" && i.doc === acc.letter && (i.finding === "made" || i.finding === "copied"))) { ask(b("The bank's letter is a file Sila made, or another company's", "خطاب البنك ملف أنشأته صلة أو يخص شركة أخرى"), "high"); continue; }
     if (!letter.read) { ask(b("Sila couldn't read the bank's letter (a scan or a photo): give the PDF the bank issued", "تعذّر على صلة قراءة خطاب البنك (صورة أو مسح ضوئي): قدّموا ملف PDF الذي أصدره البنك"), "medium"); continue; }
-    if (!letter.account) { ask(b(`The account given, ${acc.iban}, isn't on the bank's letter`, `الحساب المقدَّم، ${acc.iban}، غير موجود في خطاب البنك`), "high"); continue; }
+    if (!letter.account) { ask(b("This account isn't on the bank's letter", "هذا الحساب غير موجود في خطاب البنك"), "high"); continue; }
     if (!letter.name) { ask(b(`The bank's letter doesn't name ${o.name.en}`, `لا يذكر خطاب البنك اسم ${o.name.ar}`), "high"); continue; }
     const c = COUNTRY[at.country] ?? b(at.country, at.country);
-    acc.check = { state: "ok", at: now(), ref: acc.iban, source: b(`${acc.iban}${at.bic ? ` · ${at.bic}` : ""}: an account in ${c.en} in the company's name, on its bank's letter`, `${acc.iban}${at.bic ? ` · ${at.bic}` : ""}: حساب في ${c.ar} باسم الشركة، في خطاب بنكها`) };
+    // (its row names the account: the check says only what Sila found)
+    acc.check = { state: "ok", at: now(), ref: acc.iban, source: b(`${at.bic ? `${at.bic}: an` : "An"} account in ${c.en} in the company's name, on its bank's letter`, `${at.bic ? `${at.bic}: ` : ""}حساب في ${c.ar} باسم الشركة، في خطاب بنكها`) };
     st.audit.unshift({ at: now(), who: AUTO, what: b(`Checked ${owns(o.short.en)} added account ${acc.iban} against its bank's letter`, `تحققت صلة من الحساب ${acc.iban} الذي أضافه ${o.short.ar} مقابل خطاب بنكه`), ws: "admin", org: OPERATOR, id: uid("AU") });
   }
 }
@@ -7363,7 +7364,7 @@ export function addAccount(st: State, a: Actor, account: string, bank: string, l
   need(plainAccount(o.kyb.given?.iban) !== acct && !(o.kyb.accounts ?? []).some((x) => plainAccount(x.iban) === acct), "already_given", "That account is already on your record", "هذا الحساب مسجّل لديكم بالفعل");
   const letter = bankLetter(st, a, o, acct, bank, letterFile);
   (o.kyb.accounts ??= []).push({ id: uid("AC"), iban: acct, bank: bank.trim() || undefined, letter, at: now(), by: a.person,
-    check: { state: "pending", at: now(), source: b(`${acct}${bank.trim() ? ` (${bank.trim()})` : ""}: to be checked against the bank's letter`, `${acct}${bank.trim() ? ` (${bank.trim()})` : ""}: للتحقق مقابل خطاب البنك`) } });
+    check: { state: "pending", at: now(), source: b("To be checked against the bank's letter", "للتحقق مقابل خطاب البنك") } });
   audit(st, a, wsOf(st, a.org), b(`Added account ${acct} with its bank's letter`, `أضاف الحساب ${acct} مع خطاب بنكه`));
 }
 

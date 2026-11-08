@@ -199,6 +199,13 @@ export function collectionStepsWords(st: Readable & Partial<Pick<State, "bankSet
   const n = set?.docs.length ?? 0;
   const due = set?.atMaturity;
   const maturity = set ? maturityOf(set) : undefined;
+  // what ended the collection, said on the step it ended: the documents returned unpaid, or the accepted draft unpaid
+  // at maturity and what went back (actName: protested, where it was)
+  const take = da ? "accepted" : "released", back = act("returned"), acts = set?.acts ?? [];
+  const settleEnded = !act(take) && back ? actName(s, "returned", acts) : undefined;
+  const draftEnded = !act("dishonoured") ? undefined : back
+    ? b(`${actName(s, "dishonoured").en}. ${actName(s, "returned", acts).en}`, `${actName(s, "dishonoured").ar}. ${actName(s, "returned", acts).ar}`)
+    : actName(s, "dishonoured");
   return {
     title: da ? b("Documents against acceptance", "المستندات مقابل القبول") : b("Documents against payment", "المستندات مقابل الدفع"),
     answer, instructed,
@@ -232,18 +239,18 @@ export function collectionStepsWords(st: Readable & Partial<Pick<State, "bankSet
     settle: da ? {
       name: b(`${owns(imp.en)} acceptance of the draft`, `قبول ${imp.ar} للكمبيالة`), done: b("Draft accepted, documents released", "قُبلت الكمبيالة وأُفرج عن المستندات"),
       hint: b("You release the documents against the importer's acceptance of the draft, with its maturity date.", "تفرجون عن المستندات مقابل قبول المستورد للكمبيالة، مع تاريخ استحقاقها."),
-      recorded: b("Recorded not accepted", "سُجّلت غير مقبولة"),
+      recorded: b("Recorded not accepted", "سُجّلت غير مقبولة"), ended: settleEnded,
       record: viaEbl ? b(`Record ${owns(imp.en)} refusal`, `سجّلوا رفض ${imp.ar}`) : b(`Record ${owns(imp.en)} acceptance or refusal`, `سجّلوا قبول ${imp.ar} أو رفضها`),
     } : {
       name: fin === "murabaha" ? b(`Your Murabaha sale to ${imp.en}, and the documents released`, `بيع المرابحة إلى ${imp.ar} والإفراج عن المستندات`) : fin === "trust_receipt" ? b(`${owns(imp.en)} trust receipt, and the documents released`, `إيصال أمانة ${imp.ar} والإفراج عن المستندات`) : b(`${owns(imp.en)} payment, and the documents released`, `سداد ${imp.ar} والإفراج عن المستندات`),
       done: fin === "murabaha" ? b(`Sold, documents released to ${imp.en}`, `بِيعت وأُفرج عن المستندات إلى ${imp.ar}`) : fin === "trust_receipt" ? b(`Released to ${imp.en} against its trust receipt`, `أُفرج عنها إلى ${imp.ar} مقابل إيصال الأمانة`) : b(`Paid, documents released to ${imp.en}`, `سُدّدت وأُفرج عن المستندات إلى ${imp.ar}`),
       hint: fin === "murabaha" ? b("You release the documents once you have sold the goods to the importer.", "تفرجون عن المستندات بعد بيعكم البضاعة إلى المستورد.") : fin === "trust_receipt" ? b("You release the documents against the importer's signed trust receipt.", "تفرجون عن المستندات مقابل إيصال الأمانة الذي وقّعه المستورد.") : b("You hand over the documents once the importer pays.", "تسلّمون المستندات عند سداد المستورد."),
-      recorded: b("Recorded unpaid", "سُجّلت غير مسددة"),
+      recorded: b("Recorded unpaid", "سُجّلت غير مسددة"), ended: settleEnded,
       record: viaEbl ? b(`Record ${owns(imp.en)} refusal`, `سجّلوا رفض ${imp.ar}`) : b(`Record ${owns(imp.en)} payment or refusal`, `سجّلوا سداد ${imp.ar} أو رفضها`),
     },
     // (D/A) the accepted draft at maturity: paid, or dishonoured
     draft: !da ? undefined : {
-      name: b("Payment of the draft", "سداد الكمبيالة"), done: b("Draft paid", "سُدّدت الكمبيالة"), recorded: b("Recorded dishonoured", "سُجّلت غير مسدّدة"),
+      name: b("Payment of the draft", "سداد الكمبيالة"), done: b("Draft paid", "سُدّدت الكمبيالة"), recorded: b("Recorded dishonoured", "سُجّلت غير مسدّدة"), ended: draftEnded,
       body: act("dishonoured") ? undefined
         : due ? due.pay ? b(`${imp.en} marked it paid on ${fmtDate(due.on ?? due.at, "en")}${due.ref ? `, its reference ${due.ref}` : ""}. Once the funds are with you, record the payment.`, `علّمها المستورد ${imp.ar} مسدّدة في ${fmtDate(due.on ?? due.at, "ar")}${due.ref ? `، مرجعها ${due.ref}` : ""}. بعد وصول المبلغ إليكم سجّلوا السداد.`)
           : b(`${imp.en} won't pay it: ${due.reason ?? ""}`, `لن يسدّدها المستورد ${imp.ar}: ${due.reason ?? ""}`)

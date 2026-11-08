@@ -176,6 +176,7 @@ export function collectionCard(st: State, s: Shipment, org: string, a: Actor) {
   // (a bank already acting on documents presented before banks answered a collection took it on by acting)
   const tookOn = answer?.answer === "accepted" || acts.length > 0;
   const state = (done: boolean, now: boolean) => (done ? "done" as const : tookOn && now ? "current" as const : ended ? "skipped" as const : "later" as const);
+  const remit = state(!!act("remitted"), next.includes("remitted"));
   return {
     words, set, take, ended, tookOn,
     /** the importer answers the bank's request: nothing to record before it is sent (a presentation recorded before the
@@ -191,7 +192,8 @@ export function collectionCard(st: State, s: Shipment, org: string, a: Actor) {
       present: state(!!act("presented"), next.includes("presented")),
       settle: state(!!act(take), next.includes(take)),
       draft: words.draft ? state(!!act("paid"), next.includes("paid")) : undefined,
-      remit: state(!!act("remitted"), next.includes("remitted")),
+      // (dropped once it can no longer happen: the documents, or the accepted draft, went back unpaid)
+      remit: remit === "skipped" ? undefined : remit,
     },
     answerCollection: canAnswerCollection(st, s, a) ? answerCollectionWords(st, s) : undefined,
     receiveOriginals: !!set && canReceiveOriginals(st, s, a, set),

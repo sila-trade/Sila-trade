@@ -892,17 +892,17 @@ export function CollectionSteps({ s, me, token }: { s: Shipment; me: Me; token?:
     // (D/A) the draft accepted; (D/P) paid, or the bank's financing in place of the payment
     { name: say(w.settle.name), done: say(w.settle.done),
       state: m.steps.settle,
-      meta: line(act(take) ?? ended), hint: say(w.settle.hint),
+      meta: !act(take) && w.settle.ended ? <>{say(w.settle.ended)} · {line(ended)}</> : line(act(take) ?? ended), hint: say(w.settle.hint),
       body: answerStep("unpaid") },
     ...(w.draft ? [{ name: say(w.draft.name), done: say(w.draft.done),
-      state: m.steps.draft ?? "later", meta: line(act("paid") ?? act("dishonoured")),
+      state: m.steps.draft ?? "later", meta: !act("paid") && w.draft.ended ? <>{say(w.draft.ended)} · {line(act("returned") ?? act("dishonoured"))}</> : line(act("paid")),
       body: set && <>{act("dishonoured") ? <p className="text-muted">{say(w.draft.recorded)} · {line(act("dishonoured"))}</p> : w.draft.body ? <p className="text-fg">{say(w.draft.body)}</p>
         : w.draft.fallsDue ? <p className="text-muted">{say(w.draft.fallsDue)}</p> : null}
         <RecordAct key={`${set.atMaturity?.at ?? "-"}${act("dishonoured")?.at ?? ""}`} s={s} me={me} set={set} acts={next} bare initial={set.atMaturity && !act("dishonoured") ? { kind: set.atMaturity.pay ? "paid" : "dishonoured", note: set.atMaturity.pay ? "" : set.atMaturity.reason ?? "" } : undefined} /></> }] : []),
-    { name: say(w.remit.name), done: say(w.remit.done),
+    ...(m.steps.remit ? [{ name: say(w.remit.name), done: say(w.remit.done),
       state: m.steps.remit, meta: line(act("remitted")),
       hint: say(w.remit.hint),
-      body: set && <RecordAct s={s} me={me} set={set} acts={["remitted"]} bare /> },
+      body: set && <RecordAct s={s} me={me} set={set} acts={["remitted"]} bare /> }] : []),
   ];
   // (where it stands is the bank's step, leading its page: the list is the order it runs in)
   return (

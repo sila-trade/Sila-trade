@@ -80,6 +80,10 @@ let t;
   st = await until(col, (x) => !!fileOf(x, lc)?.bank);
   const burgan = fileOf(st, lc)?.bank;
   const burganLink = await t.bankLink(col, lc, "tradefinance@burgan.example");
+  // beside the letter of credit step on the file's overview too, not only on the bank's card (the owner, 8 November)
+  await col.goto("about:blank"); await col.goto(`${B}/trade/shipment/?id=${lc}`); await col.waitForTimeout(1800);
+  const guide = col.getByRole("heading", { name: /^How this import goes$/ }).locator("xpath=ancestor::div[contains(@class,'glass')][1]");
+  ok(await guide.getByRole("button", { name: /^Ask another bank for the credit$/ }).count() > 0, "the overview offers another bank beside the letter of credit step");
   await col.goto("about:blank"); await col.goto(`${B}/trade/shipment/?id=${lc}#documents`); await col.waitForTimeout(1800);
   const another = col.locator("#bank").getByRole("button", { name: /^Ask another bank for the credit$/ });
   ok(await another.count() > 0, "the credit not issued yet, the importer may ask another bank for it");

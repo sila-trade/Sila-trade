@@ -232,14 +232,16 @@ describe("a supplier's three checks, made by the rules", () => {
     COMMANDS.addAccount(st, chen, "6222 0210 0998 7654 321", "Bank of Hangzhou, HZCBCN2H", pdf("l2.pdf"));
     const acc = nb().kyb!.accounts![0];
     expect(acc).toMatchObject({ iban: "6222021009987654321", check: { state: "pending" } });
+    // its row names the account and its bank: the check below it doesn't repeat the number (audit B2, 8 Nov)
+    expect(acc.check.source.en).toBe("To be checked against the bank's letter");
     // not used until its letter stands
     expect(verifiedAccounts(nb()).map((x) => x.iban)).toEqual([first]);
     // its letter, read: the number isn't on it
     ran({ letter: { read: true, account: true, name: true }, accounts: [{ id: acc.id, read: true, account: false, name: true }] });
-    expect(nb().kyb!.accounts![0].check).toMatchObject({ state: "missing", severity: "high" });
+    expect(nb().kyb!.accounts![0].check).toMatchObject({ state: "missing", severity: "high", source: { en: "This account isn't on the bank's letter" } });
     // a letter that shows it
     ran({ letter: { read: true, account: true, name: true }, accounts: [{ id: acc.id, read: true, account: true, name: true }] });
-    expect(nb().kyb!.accounts![0].check).toMatchObject({ state: "ok", ref: "6222021009987654321" });
+    expect(nb().kyb!.accounts![0].check).toMatchObject({ state: "ok", ref: "6222021009987654321", source: { en: "HZCBCN2H: an account in China in the company's name, on its bank's letter" } });
     expect(verifiedAccounts(nb()).map((x) => x.iban)).toEqual([first, "6222021009987654321"]);
     expect(kybStatus(nb())).toBe("verified");
     expect(st.notices.length).toBe(notices);

@@ -8,7 +8,7 @@ import { clock } from "@/lib/sila/env";
 import { askedAgain, hasAgent } from "@/lib/sila/catalog";
 import {   docOf, isDeclared,  isOpen } from "@/lib/sila/engine";
 import { sheetDuty } from "@/lib/sila/filing";
-import { canAmend, canRecordDutyExempt, canRecordGuarantee, canRecordIndustry, canReturnGuarantee, industryLines } from "@/lib/sila/policy";
+import { canAmend, canAskAnotherBank, canRecordDutyExempt, canRecordGuarantee, canRecordIndustry, canReturnGuarantee, industryLines } from "@/lib/sila/policy";
 import type { Me } from "@/lib/sila/me";
 import { stepDetail, stepsOf, stepTitle, UNNAMED_AGENT, type Step } from "@/lib/sila/process";
 import { bankSetHref, planFor } from "@/lib/sila/plan";
@@ -19,8 +19,9 @@ import { useT } from "../i18n-provider";
 import { Card, CardHeader, cx } from "../ui";
 import { ItemBadge, notYet, useNow, useSay, useTx } from "./bits";
 import { NameAgent } from "./checklist";
-import { RecordGuarantee, ReturnGuarantee } from "./bank-space";
+import { AnotherBank, RecordGuarantee, ReturnGuarantee } from "./bank-space";
 import { RecordIndustry } from "./industry";
+import { anotherBankWords } from "@/lib/sila/bank-words";
 import { arrivedWords, brokerWaitsWords, dutyExemptWords, guideItemLine, industryCoverWords, paymentStepWords, stepDocsWords } from "@/lib/sila/guide-words";
 
 /**
@@ -39,6 +40,7 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
   const [shown, setShown] = useState<Record<string, boolean>>({});
   const [returning, setReturning] = useState(false);
   const [guaranteeing, setGuaranteeing] = useState(false);
+  const [asking, setAsking] = useState(false);
   // (PAI's, where the importer's certificate covers the goods; any other body's, chosen in it)
   const [exempting, setExempting] = useState<"industry" | "any" | null>(null);
   const d = s.declaration;
@@ -59,6 +61,8 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
   const originalsWhere = () => say(arrivedWords(me.st, s, me.org.id));
   const status = (st: Step): React.ReactNode => {
     if (st.key === "payment") return paying(st);
+    // the credit asked of a bank and not issued yet: the importer may ask another instead, from the step itself
+    if (st.key === "credit") return canAskAnotherBank(me.st, s, me.actor) ? <button onClick={() => setAsking(true)} className="font-medium text-sea-700 underline-offset-2 hover:underline">{say(anotherBankWords(me.st, s).title)}</button> : null;
     if (st.key === "arrival" && s.guarantee) return guaranteed();
     // the goods in, the original bills still with the bank: the importer may take them against its bank's guarantee
     if (st.key === "arrival" && canRecordGuarantee(me.st, s, me.actor)) return <>{originalsWhere()} <button onClick={() => setGuaranteeing(true)} className="font-medium text-sea-700 underline-offset-2 hover:underline">{tx("Record a shipping guarantee", "سجّلوا ضماناً ملاحياً")}</button></>;
@@ -184,6 +188,7 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
         })}
       </ol>
       <ReturnGuarantee s={s} me={me} open={returning} onClose={() => setReturning(false)} />
+      {asking && <AnotherBank s={s} me={me} onClose={() => setAsking(false)} />}
       {canRecordGuarantee(me.st, s, me.actor) && <RecordGuarantee s={s} me={me} open={guaranteeing} onClose={() => setGuaranteeing(false)} />}
       {canRecordDutyExempt(me.st, s, me.actor) && exempting && <RecordIndustry s={s} me={me} open onClose={() => setExempting(null)} basis={exempting === "industry" ? "industry" : undefined} />}
     </Card>

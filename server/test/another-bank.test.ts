@@ -3,6 +3,8 @@ import { COMMANDS } from "@core/actions";
 import { itemFor } from "@core/engine";
 import { resetEnv } from "@core/env";
 import { importerBanksCard } from "@core/bank-card";
+import { creditPending } from "@core/bank";
+import { stepsOf } from "@core/process";
 import { canAskAnotherBank } from "@core/policy";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
@@ -39,6 +41,8 @@ describe("asking another bank for the credit", () => {
     expect(credit().owner).toBe(first);
     expect(canAskAnotherBank(st, file(), imp)).toBe(true);
     expect(importerBanksCard(st, file(), "gulf", imp)!.banks.find((x) => x.bank === first)?.another).toBe(true);
+    // and beside the letter of credit step, under way, in "How this import goes" (guide.tsx; the owner, 8 November)
+    expect(stepsOf(file(), Date.parse(AT), !creditPending(st, file()), st.bankSets ?? [], st.docs).find((x) => x.key === "credit")?.state).toBe("now");
     // the same bank again is no move
     expect(() => COMMANDS.askAnotherBank(st, imp, FILE, first)).toThrow(expect.objectContaining({ code: "same_bank" }));
     COMMANDS.askAnotherBank(st, imp, FILE, OTHER);
