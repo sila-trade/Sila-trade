@@ -1927,7 +1927,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
   // a company a party handed its documents to: the party's documents, sent for it as it gives them over
   if (mineNow.length && mineNow[0].owner !== me.org.id && sendsMine(mineNow[0])) {
     const i = mineNow[0], from = name(i.owner);
-    return { tone: "do", title: tx(`Send ${lowerFirst(L(i.label))} for ${from}`, `أرسلوا ${L(i.label)} عن ${from}`),
+    return { tone: "do", title: tx(`Send the ${lowerFirst(L(i.label))} for ${from}`, `أرسلوا ${L(i.label)} عن ${from}`),
       body: `${tx(`${from} handed you its documents. Send each one for it as it gives it to you.`, `سلّمكم ${from} مستنداته. أرسلوا كلاً منها عنه كما يسلّمه إليكم.`)}${moreDocs(mineNow.slice(1))}`,
       primary: { kind: "submit", key: i.key, label: tx("Submit", "قدّموا") }, secondary: message(i.owner) };
   }

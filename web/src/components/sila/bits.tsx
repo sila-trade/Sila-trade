@@ -7,6 +7,7 @@ import { useCallback, useSyncExternalStore } from "react";
 import { CircleAlert, FileText, Plane, Ship, Truck, type LucideIcon } from "lucide-react";
 import { type Bi, type Lang, isolateNames, tidy, lowerFirst } from "@/lib/i18n";
 import { COUNTRY, ITEM_STATE, OVERDUE, POSTS, STAGE, agentRole, stageName } from "@/lib/sila/catalog";
+import { PARTY } from "@/lib/sila/parties";
 import { gateOf, hasArrived, isDeclared,  isOpen, isOverdue, isReleased, kybNeed, leavesFrom, progress, stage } from "@/lib/sila/engine";
 import type { ChecklistItem, Mode, Org, Shipment, State } from "@/lib/sila/types";
 import { KYB_STATUS, kybStatus } from "@/lib/sila/kyb";
@@ -279,7 +280,8 @@ function PartyName({ o, self, onParty }: { o?: Org; self?: string; onParty?: (id
 export function ShipSide({ s, st, side, self, extra, onParty }: { s: Shipment; st: Pick<State, "orgs">; side: "from" | "to"; self?: string; extra?: React.ReactNode; onParty?: (id: string) => void }) {
   const { L } = useT();
   const Icon = MODE_ICON[s.mode];
-  const o = st.orgs[side === "from" ? s.exporter : s.importer];
+  // (a further supplier, whose view leaves the first supplier's place empty, sends its own goods: view.ts strangersLeft)
+  const o = st.orgs[side === "from" ? s.exporter || (self && s.suppliers?.includes(self) ? self : "") : s.importer];
   return (
     <div className="min-w-0 text-[12px]">
       <div className="flex min-w-0 items-start gap-1 text-[12.5px] font-medium leading-snug text-fg"><span className="min-w-0 break-words"><PartyName o={o} self={self} onParty={onParty} /></span>{o?.id !== self && <TrustMark org={o} className="mt-0.5" />}</div>
@@ -304,9 +306,9 @@ export function FromTo({ s, st, self, extra, onParty }: { s: Shipment; st: Pick<
 }
 
 /** The two sides in one line, for narrow lists: "Ningbo Everbright Lighting → You". */
-export function PartiesLine({ s, st, self, className }: { s: Shipment; st: Pick<State, "orgs">; self?: string; className?: string }) {
+export function PartiesLine({ s, st, self, className }: { s: Pick<Shipment, "exporter" | "importer"> & Partial<Pick<Shipment, "suppliers">>; st: Pick<State, "orgs">; self?: string; className?: string }) {
   const { L, lang } = useT();
-  const exp = st.orgs[s.exporter], imp = st.orgs[s.importer];
+  const exp = st.orgs[s.exporter || (self && s.suppliers?.includes(self) ? self : "")], imp = st.orgs[s.importer];
   return (
     <span className={cx("flex min-w-0 flex-wrap items-center gap-x-1.5 text-[12.5px] leading-snug text-muted", className)}>
       <span className="inline-flex items-center gap-1">{partyName(exp, self, L, lang)}{exp?.id !== self && <TrustMark org={exp} />}</span>
@@ -337,9 +339,12 @@ export function OrgLine({ org, className, flag = true }: { org?: Org; className?
  */
 export function Parties({ s, st, self, onParty }: { s: Shipment; st: State; self?: string; onParty?: (id: string) => void }) {
   const tx = useTx();
+  const { L } = useT();
   // a forwarder that also handles the arrival is one row, not two
   const both = !!s.forwarder && s.agent === s.forwarder;
   const others: [string, string | undefined][] = [
+    // the other suppliers whose goods go in the shipment (each sees only itself: view.ts strangersLeft)
+    ...(s.suppliers ?? []).filter((o) => o !== self || !!s.exporter).map((o): [string, string] => [L(PARTY.exporter.name), o]),
     [both ? tx(`Forwarder and ${lowerFirst(agentRole(s.mode).en)}`, `وكيل الشحن و${agentRole(s.mode).ar}`) : tx("Forwarder", "وكيل الشحن"), s.forwarder],
     // the line the supplier named for the bill, where it isn't also the agent at arrival
     [tx("Shipping line", "الخط الملاحي"), s.line !== s.agent ? s.line : undefined],
@@ -354,7 +359,7 @@ export function Parties({ s, st, self, onParty }: { s: Shipment; st: State; self
       {shown.length > 0 && (
         <dl className="mt-3.5 space-y-1.5 border-t border-line pt-3 text-[12.5px]">
           {shown.map(([k, id]) => (
-            <div key={k} className="flex min-w-0 items-baseline gap-3">
+            <div key={`${k}-${id}`} className="flex min-w-0 items-baseline gap-3">
               <dt className="w-28 shrink-0 text-muted">{k}</dt>
               <dd className="flex min-w-0 items-center gap-1 font-medium text-fg"><span className="min-w-0 break-words"><PartyName o={st.orgs[id!]} self={self} onParty={onParty} /></span>{id !== self && <TrustMark org={st.orgs[id!]} />}</dd>
             </div>

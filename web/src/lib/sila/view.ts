@@ -1,6 +1,6 @@
 import { agencyDue, bodyOf, forAgency } from "./agency";
 import { authority } from "./law";
-import { askedOnly, askerOfDoc, askersOf, askOfDoc, inAsk, isAsk, fileParties, fromFiling, gateOf, isDeclared, isOpen, isReleased, partiesOf, RELEASED_BY } from "./engine";
+import { askedOnly, askerOfDoc, askersOf, askOfDoc, inAsk, isAsk, fileParties, fromFiling, gateOf, isDeclared, isOpen, isReleased, partiesOf, RELEASED_BY, strangersOn } from "./engine";
 import { answersFor, CUSTOMS, govNeeds, govSkips, govUses, isGov } from "./gov";
 import { valuationUses } from "./value";
 import { clock } from "./env";
@@ -43,12 +43,14 @@ export const released = (s: Shipment, org: string, id: string) =>
  * still owes, or documents sent to it that it still holds) until the file is declared; after that, only while it still
  * owes a document or holds the eBL.
  */
-export function linkLive(s: Shipment, r: Pick<Request, "to" | "state" | "until" | "withdrawn" | "declined">, at = clock(), holdsTitle = false): "live" | "cancelled" | "closed" | "done" | "withdrawn" | "declined" {
+export function linkLive(s: Shipment, r: Pick<Request, "to" | "state" | "until" | "withdrawn" | "declined"> & Partial<Pick<Request, "takenBack">>, at = clock(), holdsTitle = false): "live" | "cancelled" | "closed" | "done" | "withdrawn" | "declined" | "taken_back" {
   if (s.cancelled) return "cancelled";
   // (withdrawn by whoever asked it, the importer asking another bank for the credit: the link says so, D244)
   if (r.withdrawn && r.state !== "open" && !holdsTitle) return "withdrawn";
   // (declined by the party itself: the link, opened again, says so, D247)
   if (r.declined && r.state !== "open" && !holdsTitle) return "declined";
+  // (closed because the party it sent documents for took them back: the link says so, audit C2)
+  if (r.takenBack && r.state !== "open" && !holdsTitle) return "taken_back";
   if (r.until) return (r.state === "open" && (Date.parse(r.until) > at || bankRole(s, r.to))) || (s.bankHold?.bank === r.to && !s.bankHold.released) || holdsTitle ? "live" : "closed";
   const on = [...partiesOf(s), s.line, s.bank, s.bl?.issuer, s.bl?.shipper, s.clearance?.by, ...s.checklist.map((i) => i.owner),
     ...(s.releases ?? []).filter((x) => !x.until || Date.parse(x.until) > at).flatMap((x) => x.to)];
@@ -97,6 +99,10 @@ export function seesDoc(st: St, s: Shipment, org: string, id: string): boolean {
   if (st.orgs[org]?.kind === "operator") return true;
   // a document a company on the file sent it (actions.ts sendDoc): that version, and the later ones of the same document
   if (sentTo(s, org, id)) return true;
+  // a supplier of several sees nothing another supplier sent or issued, nor whoever sends that one's documents for it
+  // (strangersOn: the owner, 9 November)
+  const apart = strangersOn(s, org);
+  if (apart.length && [d.submittedBy, d.issuer, d.addedFor].some((x) => !!x && apart.includes(x))) return false;
   // the bank's financing approval: between the importer and its bank (its price and profit are theirs)
   if (d.type === "FINLETTER") return org === s.importer || org === s.bank;
   // a document a company on the file asked for: its asker's and its sender's, and whoever either shared it with
@@ -120,9 +126,9 @@ export function seesDoc(st: St, s: Shipment, org: string, id: string): boolean {
   // the buyer's bank sees the documents its credit (or the collection) calls for as they come into the file: they are
   // presented to it with the last of them, and it examines them from then (UCP 600 Art. 14 b)
   if (org === s.bank && bankRole(s, org) && (s.payment === "lc" ? creditConfirmed(st, s) : true) && !notForBank(d) && bankSetDefault(st, s).includes(id)) return true;
-  // the transport document, to its shipper as the carrier issued it: it presents it, or sends it on, itself
-  // (and to each other supplier whose goods it carries: its proof of export)
-  if ((org === s.exporter || !!s.suppliers?.includes(org)) && CARRIAGE.includes(d.type)) return true;
+  // the transport document, to its shipper as the carrier issued it: it presents it, or sends it on, itself (never to
+  // another supplier whose goods it carries: it names the shipper, a stranger to it; the owner, 9 November)
+  if (org === s.exporter && CARRIAGE.includes(d.type)) return true;
   // under C and D terms the seller's own forwarder books the carriage from the seller's shipping papers, as the seller
   // sends them (S5, S8): the buyer has no part in it
   if (org === s.forwarder && sellerCarries(s.incoterm) && d.submittedBy === s.exporter && SHIPPER_PAPERS.includes(d.type)) return true;
@@ -406,6 +412,12 @@ const askedOnlyParties = (s: Shipment, org: string): Partial<Shipment> => {
   return { importer: k(s.importer) ?? "", exporter: k(s.exporter) ?? "", forwarder: k(s.forwarder), agent: k(s.agent), broker: k(s.broker), bank: k(s.bank), sellerBank: k(s.sellerBank),
     suppliers: s.suppliers?.filter((o) => keep.has(o)), createdBy: k(s.createdBy) ?? "", handedTo: undefined, clearance: undefined, guarantee: undefined };
 };
+/** A file without the companies `apart` from the viewer (strangersOn): their places on it left empty. */
+const strangersLeft = (s: Shipment, apart: string[]): Partial<Shipment> => {
+  const sups = s.suppliers?.filter((o) => !apart.includes(o)), handed = s.handedTo?.filter((h) => !apart.includes(h.from) && !apart.includes(h.to));
+  return { suppliers: sups?.length ? sups : undefined, handedTo: handed?.length ? handed : undefined,
+    ...(apart.includes(s.exporter) ? { exporter: "", order: undefined } : {}) };
+};
 /** Whether the documents are still with the importer's bank, and what releases them, without the bank's records. */
 const bankDocsOf = (st: Pick<State, "bankSets">, s: Shipment): Shipment["bankDocs"] => {
   const w = docsWithBank(st, s);
@@ -495,6 +507,11 @@ function releasedTo(st: State, org: string): State {
     // a company on the file only by a document asked of it (an inspection company, an insurer, named by its e-mail):
     // what it was asked and sent, what it asked itself, the steps it took part in, and no price; nothing else of the file
     const only = askedOnly(s, org) && !isGov(st, org) && st.orgs[org]?.kind !== "operator";
+    // a supplier of several (or whoever sends one's documents for it): nothing of the other suppliers, nor their names
+    // (strangersOn: the owner, 9 November)
+    const apart = strangersOn(s, org);
+    const apartNames = apart.flatMap((o) => [st.orgs[o]?.name.en, st.orgs[o]?.short.en]).filter((n): n is string => !!n && n.length > 2);
+    const apartStep = (x: LedgerEvent) => (!!x.by && apart.includes(x.by)) || apartNames.some((n) => x.action.en.includes(n) || x.actor.en === n);
     // (the steps it took, and those naming it that name no other company on the file but whoever asked it; a name another
     // company's contains, in part, names nothing for certain)
     const named = (o: string) => [st.orgs[o]?.name.en, st.orgs[o]?.short.en].filter((n): n is string => !!n && n.length > 2);
@@ -513,7 +530,7 @@ function releasedTo(st: State, org: string): State {
     const ownOne = (i: ChecklistItem) => !!i.part && i.owner === org && (org === s.exporter || !!s.suppliers?.includes(org))
       && s.checklist.filter((x) => x.type === i.type && x.owner === org && !x.question).length === 1;
     const numbered = s.checklist.some(ownOne);
-    if (!only && !away && !gov && !broker && !kept && !refused && !banks && !asked && !bankAsked && !theirs && !cancelHidden && !numbered && !hide.size && mine.length === (s.releases ?? []).length && draft === s.bl) return s;
+    if (!only && !apart.length && !away && !gov && !broker && !kept && !refused && !banks && !asked && !bankAsked && !theirs && !cancelHidden && !numbered && !hide.size && mine.length === (s.releases ?? []).length && draft === s.bl) return s;
     changed = true;
     const ok = (id: string) => !hide.has(id);
     // who asked a question on the file (customs, unless an agency did)
@@ -535,7 +552,7 @@ function releasedTo(st: State, org: string): State {
         && !(away && i.addedBy === "customs" && i.owner !== org) && !(gov && !!i.question && askerOf(i.question) !== org)
         // what the importer's bank asked the importer for is between the two of them
         && !(i.askedBy && i.askedBy !== org)
-        && (!only || i.owner === org || i.asker === org) && inAsk(i, org))
+        && (!only || i.owner === org || i.asker === org) && inAsk(i, org) && !apart.includes(i.owner))
       // a bank's refusal stays with the sale's parties and their banks: to the others the document stands as it was sent,
       // but to its issuer, which the seller asks for an amended copy (without the bank's words)
       .map((i) => (outside && bankReturned(st, i) ? (i.owner === org
@@ -578,7 +595,7 @@ function releasedTo(st: State, org: string): State {
       checklist,
       // a step it doesn't see is left out; the next one it sees carries that step's fingerprint, so its history checks
       events: s.events.flatMap((e, n) => {
-        const shown = (x: LedgerEvent) => (!only || own(x)) && !(away && govStep(names, x)) && !(gov && x.audience === "gov" && otherBody(x)) && !(bankStep(st, s, x) && !banking(st, s, org, x)) && (!x.docType || !(gov || broker) || checklist.some((i) => i.type === x.docType));
+        const shown = (x: LedgerEvent) => (!only || own(x)) && !apartStep(x) && !(away && govStep(names, x)) && !(gov && x.audience === "gov" && otherBody(x)) && !(bankStep(st, s, x) && !banking(st, s, org, x)) && (!x.docType || !(gov || broker) || checklist.some((i) => i.type === x.docType));
         if (!shown(e)) return [];
         return n > 0 && !shown(s.events[n - 1]) ? [{ ...e, prev: s.events[n - 1].hash }] : [e];
       }),
@@ -651,6 +668,9 @@ function releasedTo(st: State, org: string): State {
       // owner, 1 November))
       ...(only ? { opened: s.opened?.map((l) => ({ ...l, unitPrice: 0, value: 0 })), order: undefined, financing: undefined, dutyExempt: undefined, payment: undefined, originals: undefined,
         ...askedOnlyParties(s, org) } : {}),
+      // (the other suppliers' places on the file left empty, so their names never reach its screen; to a further
+      // supplier, the first supplier's order is that supplier's)
+      ...(apart.length && !only ? strangersLeft(s, apart) : {}),
     };
   });
   // company papers: the viewer's own, a broker's clients', and any other only where the viewer sees it on a file
@@ -664,6 +684,8 @@ function releasedTo(st: State, org: string): State {
     if (!s || r.from === org || r.to === org) return true;
     // (one on the file only by what it was asked holds its own requests alone)
     if (askedOnly(s, org)) return false;
+    // (a supplier of several holds nothing of the other suppliers' requests)
+    if (strangersOn(s, org).some((o) => r.to === o || r.from === o)) return false;
     if (st.orgs[r.to]?.kind !== "bank" && st.orgs[r.from]?.kind !== "bank") return true;
     return r.from === s.importer ? org === s.importer : banking(st, s, org);
   });

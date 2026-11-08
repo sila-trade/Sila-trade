@@ -1,7 +1,7 @@
 import type { Pool } from "pg";
 import { onImporterSide } from "@core/policy";
 import { plainAccount, usListsOnly, verifiedAccounts } from "@core/kyb";
-import { askedOnly, askersOf, inReleaseOrder, nameGoods, nameItems, partiesOf } from "@core/engine";
+import { askedOnly, askersOf, inReleaseOrder, nameGoods, nameItems, partiesOf, strangersOn } from "@core/engine";
 import { askedBrief, seesDoc, seesGovSide, viewFor } from "@core/view";
 import { carries, lookupKey, registered } from "@core/lookup";
 import { VERSION } from "@core/seed";
@@ -297,7 +297,7 @@ async function project(q: Q, v: Viewer, reach: Reach = {}): Promise<State> {
   const people = admin ? await rows<Person>(q, "people", "true", []) : await rows<Person>(q, "people", "org = any($1)", [Object.keys(st.orgs)]);
   // the companies the viewer works with: on its shipments, or under an appointment. Their people's work addresses are
   // the viewer's to see (who Sila writes to there); a government body's officers, and anyone else's, are not
-  const partners = new Set([...(light ? light.flatMap((r) => [r.exporter, r.forwarder, r.agent, r.importer, r.broker, r.line, r.awaiting]) : files.flatMap((s) => (only.has(s.id) ? askersOf(s, v.org) : [...partiesOf(s), s.line, s.awaitingBroker]))),
+  const partners = new Set([...(light ? light.flatMap((r) => [r.exporter, r.forwarder, r.agent, r.importer, r.broker, r.line, r.awaiting]) : files.flatMap((s) => (only.has(s.id) ? askersOf(s, v.org) : [...partiesOf(s), s.line, s.awaitingBroker].filter((x) => !x || !strangersOn(s, v.org).includes(x))))),
     ...st.mandates.flatMap((m) => [m.importer, m.broker]), ...known]
     .filter((x): x is string => !!x && x !== v.org && !shared(st.orgs[x])));
   // a government body's officers are known to those who work with it on a file: the importer's side and the bodies

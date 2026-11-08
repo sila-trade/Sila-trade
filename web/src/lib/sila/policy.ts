@@ -109,6 +109,10 @@ const CERTIFICATES = new Set(LIBRARY.filter((e) => e.family === "certificates").
 export const canChooseSender = (st: St, a: Actor, s: Shipment) => !s.cancelled && !isClosed(s) && onImporterSide(s, a.org) && !!person(st, a) && (s.suppliers?.length ?? 0) > 0;
 export const canAddInvoice = (st: St, a: Actor, s: Shipment) => !s.cancelled && !isClosed(s) && ["not_ready", "draft"].includes(s.declaration.state)
   && [s.importer, s.broker, s.exporter].includes(a.org) && (!!person(st, a) || a.org === s.exporter);
+/** An added invoice taken off: by the importer's side, or by the supplier its own (never another supplier's: engine.ts
+ * strangersOn), while nothing is sent for it (actions.ts dropInvoice). */
+export const canDropInvoice = (st: St, a: Actor, s: Shipment, part: number) => canAddInvoice(st, a, s)
+  && (a.org !== s.exporter || s.checklist.filter((i) => i.part === part).every((i) => i.owner === a.org));
 export const canRecordStep = (st: St, a: Actor, s: Shipment) => afterFilingOn() && s.declaration.state !== "approved" && isDeclaredState(s) && !s.cancelled && !!person(st, a) && (a.org === s.importer || a.org === s.broker);
 const isDeclaredState = (s: Shipment) => ["filed", "audited", "released"].includes(s.declaration.state);
 

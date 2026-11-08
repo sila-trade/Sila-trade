@@ -11,7 +11,7 @@ import { countriesBy, originGroup, PAPER_TYPES } from "@/lib/sila/catalog";
 import { otherSuppliersWords } from "@/lib/sila/goods-words";
 import { HOME } from "@/lib/sila/home";
 import { askedOnly, suppliersOf } from "@/lib/sila/engine";
-import { askableOf, askRefusal, canAddInvoice, canAddSupplier, canAmend, canAskDocument, canChooseSender, canPassOn, canRecordExemption, senderChoosable, shareTargets } from "@/lib/sila/policy";
+import { askableOf, askRefusal, canAddInvoice, canAddSupplier, canDropInvoice, canAmend, canAskDocument, canChooseSender, canPassOn, canRecordExemption, senderChoosable, shareTargets } from "@/lib/sila/policy";
 import { hasAgent } from "@/lib/sila/catalog";
 import type { NewParty } from "@/lib/sila/actions";
 import { AgentPicker, partyOk } from "./sailing";
@@ -197,7 +197,7 @@ export function MoreInvoices({ s, me }: { s: Shipment; me: Me }) {
   const [origin, setOrigin] = useState("");
   const ow = otherSuppliersWords("");
   const parts = [...new Set(s.checklist.filter((i) => i.part).map((i) => i.part!))];
-  const unsent = parts.filter((n) => s.checklist.filter((i) => i.part === n).every((i) => !i.doc && i.state === "to_submit"));
+  const unsent = parts.filter((n) => s.checklist.filter((i) => i.part === n).every((i) => !i.doc && i.state === "to_submit") && canDropInvoice(me.st, me.actor, s, n));
   const others = canAddSupplier(me.st, me.actor, s);
   // the suppliers the importer knows, besides the file's own
   const known = Object.values(me.st.orgs).filter((o) => o.kind === "trading" && o.profile === "exporter" && !o.removed && o.id !== s.exporter);

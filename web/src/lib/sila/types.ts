@@ -751,6 +751,8 @@ export type Request = {
   withdrawn?: string;
   /** Declined by the party asked, from its link or account: its link, opened again, says so and opens nothing (D247). */
   declined?: string;
+  /** Closed because the party whose documents it sent for took them back (actions.ts takeBack): its link says so. */
+  takenBack?: string;
 };
 
 /**

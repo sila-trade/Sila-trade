@@ -19,7 +19,7 @@ import { Logo } from "@/components/logo";
 import { amendmentNote, correctable, FromTo, ItemBadge,  rel, TermsLine, useNow, useSay, useTx, WithRefs } from "@/components/sila/bits";
 import { eblCardWords } from "@/lib/sila/bank-words";
 import { releasedCard } from "@/lib/sila/link-card";
-import { askedItemLine, askedWords, cameInWords, claimedWords, datesNowWords, draftCheckWords, forwarderSendsLine, originalsCardWords, packagesWeight, questionByWords,  requestedLine,   declineAskedWords, declinedWords, issuerWords, lineIssuesWords, linkClosedWords, linkHeadWords, orderAnswerWords, orderChangeWords , withdrawnWords, declinedLinkWords } from "@/lib/sila/link-words";
+import { askedItemLine, askedWords, cameInWords, claimedWords, datesNowWords, draftCheckWords, forwarderSendsLine, originalsCardWords, packagesWeight, questionByWords,  requestedLine,   declineAskedWords, declinedWords, issuerWords, lineIssuesWords, linkClosedWords, linkHeadWords, orderAnswerWords, orderChangeWords , withdrawnWords, declinedLinkWords, takenBackWords, handedRowWords } from "@/lib/sila/link-words";
 import { usuallyWords } from "@/lib/sila/item-words";
 import { submitBlockers } from "@/lib/sila/procedure";
 import { messageable, canAcceptOrder, canAnswerOrderChange, canAddInvoice, canDate, canDeclineOrder, canNameForwarder, canReleaseByTelex, canReplace, canSetCarriage, declinableAs, declinedOrder, mustRegister } from "@/lib/sila/policy";
@@ -133,6 +133,7 @@ export function PartyScreen({ token, seat, onDeclined }: { token: string; seat?:
   if (link.failed === "link_done") return frame(<Card><Empty icon="inbox" title={tx("Nothing more is needed from you", "لا شيء مطلوب منكم بعد الآن")} sub={tx("This shipment is declared, and this link has closed.", "قُدّم البيان لهذه الشحنة، وأُغلق هذا الرابط.")} /></Card>);
   if (link.failed === "link_withdrawn") { const w = withdrawnWords(); return frame(<Card><Empty icon="inbox" title={say(w.title)} sub={say(w.sub)} /></Card>); }
   if (link.failed === "link_declined") { const w = declinedLinkWords(); return frame(<Card><Empty icon="inbox" title={say(w.title)} sub={say(w.sub)} /></Card>); }
+  if (link.failed === "link_taken_back") { const w = takenBackWords(); return frame(<Card><Empty icon="inbox" title={say(w.title)} sub={say(w.sub)} /></Card>); }
   if (link.failed === "link_closed") return frame(<Card><Empty icon="inbox" title={tx("This link no longer works", "لم يعد هذا الرابط يعمل")} sub={tx("You are no longer on this shipment, or its exchange space has closed.", "لم تعودوا طرفاً في هذه الشحنة، أو أُغلقت مساحة التبادل.")} /></Card>);
   // declined from here just now: the file left this party's view at once, and the page says what it declined (from the
   // file's record, which outlives the screen's own state)
@@ -311,6 +312,8 @@ export function PartyScreen({ token, seat, onDeclined }: { token: string; seat?:
             const rule = st.rules.find((r) => r.id === it.rule);
             // a document in that customs or an agency asked for again, amended or replaced: its new row carries the status
             const correcting = (x: typeof it) => !x.question && !isOpen(x) && s.checklist.some((y) => y.question && y.type === x.type && isOpen(y));
+            // its own document it handed to another company, still to send: that company sends it (audit C2)
+            const handed = isOpen(it) && !it.doc && it.owner === org.id && handable(s, it) ? handOf(s, it) : undefined;
             return (
               <li key={it.key} id={`item-${it.key}`} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-4">
                 <div className="min-w-0 flex-1 basis-64">
@@ -334,7 +337,7 @@ export function PartyScreen({ token, seat, onDeclined }: { token: string; seat?:
                     </>
                   )}
                   {(it.type === "BL" || it.type === "EBL") && isOpen(it) && s.billKind === "ebl" && <div className="mt-2"><SellerBankLine s={s} me={me} /></div>}
-                  {isOpen(it) && TRANSPORT_TYPES.includes(it.type) && (asksLine(it) || canNameForwarder(s, me.actor)) && <WhoSends s={s} me={me} line={asksLine(it)} forwarder={canNameForwarder(s, me.actor)} />}
+                  {isOpen(it) && !handed && TRANSPORT_TYPES.includes(it.type) && (asksLine(it) || canNameForwarder(s, me.actor)) && <WhoSends s={s} me={me} line={asksLine(it)} forwarder={canNameForwarder(s, me.actor)} />}
                   {it.amendAsked && <div className="mt-2 flex items-start gap-2 rounded-lg bg-mark-soft px-3 py-2 text-[12.5px] text-mark"><Wrench className="mt-px size-3.5 shrink-0" /><span>{L(it.amendAsked.reason)}</span></div>}
                   {/* a warning on its own document: said to it, the one that corrects a mistake (doc-words.ts ownWarnings) */}
                   {ownWarnings(s, it, me.org.id).map((w) => <div key={w.en} className="mt-2 flex items-start gap-2 rounded-lg bg-mark-soft px-3 py-2 text-[12.5px] text-mark"><Wrench className="mt-px size-3.5 shrink-0" /><span>{L(w)}</span></div>)}
@@ -347,6 +350,7 @@ export function PartyScreen({ token, seat, onDeclined }: { token: string; seat?:
                 {/* the line or forwarder issues an eBL in Sila, and amends there a bill it issued in Sila */}
                 {(it.type === "BL" || it.type === "EBL") && isOpen(it) && (issuesEbl || amendsBl) ? <BlAction s={s} href={seat ? `/trade/bl/?id=${encodeURIComponent(s.id)}` : `/request/bl/?t=${token}`} />
                   : isOpen(it) && refused(it) ? <span className="text-[12.5px] text-muted">{L(refused(it)!.reason)}</span>
+                  : handed ? <span className="text-[12.5px] text-muted">{say(handedRowWords(st, handed.to))}</span>
                   : isOpen(it) ? <span className="flex flex-wrap items-center justify-end gap-2">
                     {usually(it) && <span className="text-[12.5px] text-muted">{usually(it)}</span>}
                     {it.type === "LC" && bank && <DeclineCredit s={s} me={me} />}

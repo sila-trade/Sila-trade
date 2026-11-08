@@ -203,6 +203,21 @@ export const partiesOf = (s: Pick<Shipment, "importer" | "exporter" | "forwarder
 /** The file's suppliers: the one the file was opened with, then any other whose goods go in the shipment. */
 export const suppliersOf = (s: Pick<Shipment, "exporter"> & Partial<Pick<Shipment, "suppliers">>) => [s.exporter, ...(s.suppliers ?? [])].filter((x) => !!x);
 /**
+ * On a file of several suppliers, the companies `org` never learns of: to a supplier, each other supplier and whoever
+ * sends that supplier's documents for it; to a company sending one supplier's documents, the other suppliers and theirs.
+ * Each deals with the importer alone, which buys from each (the owner, 9 November: "why would random parties to each
+ * other see each other?"). Empty on a file of one supplier, and to everyone else on the file.
+ */
+export function strangersOn(s: Pick<Shipment, "exporter"> & Partial<Pick<Shipment, "suppliers" | "handedTo">>, org: string): string[] {
+  const sups = suppliersOf(s);
+  if (sups.length < 2) return [];
+  const agentsOf = (o: string) => (s.handedTo ?? []).filter((h) => h.from === o).map((h) => h.to);
+  const mine = sups.includes(org) ? [org] : [...new Set((s.handedTo ?? []).filter((h) => h.to === org).map((h) => h.from))];
+  if (!mine.length) return [];
+  const others = sups.filter((o) => !mine.includes(o));
+  return [...new Set([...others, ...others.flatMap(agentsOf)])].filter((o) => o !== org && !mine.flatMap(agentsOf).includes(o));
+}
+/**
  * The companies a file is shown to in their workspace: its parties, the line asked to issue its bill, the bill's
  * issuer, and the banks on it (the buyer's, the seller's, the one the goods are consigned to). The server indexes
  * files by the same list.
@@ -220,7 +235,7 @@ export const askedOnly = (s: Shipment, org: string) => !namedParties(s).includes
 export const askersOf = (s: Shipment, org: string) => [...new Set(s.checklist.filter((i) => i.addedBy === "asked" && i.owner === org && !!i.asker).map((i) => i.asker!))];
 /** The companies `org` works with: on its files, and on files since deleted or cleared (kept on its account). */
 export const partnersOf = (st: Pick<State, "shipments" | "orgs">, org: string) =>
-  new Set([...(st.orgs[org]?.partners ?? []), ...st.shipments.filter((s) => fileParties(s).includes(org)).flatMap(fileParties)].filter((x) => x !== org));
+  new Set([...(st.orgs[org]?.partners ?? []), ...st.shipments.filter((s) => fileParties(s).includes(org)).flatMap((s) => fileParties(s).filter((x) => !strangersOn(s, org).includes(x)))].filter((x) => x !== org));
 
 /**
  * The suppliers an importer picks from, opening a file or naming one: those it has shipped with (there is no public
@@ -1589,8 +1604,11 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
   //     difference is a flag for the importer, its seller and its broker, never a hold: prices change by agreement, and
   //     the importer confirms one it agreed (the owner, 7 November: W5, an invoice at USD 0.58 a cup for the
   //     proforma's 0.85 passed every check, and the declaration would have carried it)
+  //     (the proforma is the first supplier's: another supplier's invoice, under its own deal with the importer, has none
+  //     to agree with; audit C2)
   {
-    const c = proformaCheck(st, s, partDocs(st, s, "INV"));
+    const others = new Set(s.suppliers ?? []);
+    const c = proformaCheck(st, s, partDocs(st, s, "INV").filter((d) => !s.checklist.some((i) => i.doc === d.id && others.has(i.owner))));
     if (c) checks.push(c);
   }
   // 9. under a letter of credit, each document against the credit's terms as it arrives: the invoice within the credit's

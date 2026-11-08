@@ -117,7 +117,7 @@ function Explain({ c, s, st, me }: { c: Check; s: Shipment; st: State; me?: Me }
       {c.key === "proforma" && me && canConfirmPriceChange(st, s, me.actor) && (
         <div className="flex flex-wrap gap-x-4 gap-y-1.5 border-t border-line px-3.5 py-2.5">
           {s.checklist.filter((i) => !!i.doc && c.docs.includes(i.doc) && canReturn(st, me.actor, s, i)).map((i) => (
-            <button key={i.key} onClick={() => returnItem(me.actor, s.id, i.key, c.detail)} className="inline-flex items-center gap-1.5 font-medium text-accent-text hover:underline"><FileText className="size-3.5" />{say(askCorrectedWords(docOn(s, i.type)))}</button>
+            <button key={i.key} onClick={() => returnItem(me.actor, s.id, i.key, c.detail)} className="inline-flex items-center gap-1.5 font-medium text-accent-text hover:underline"><FileText className="size-3.5" />{say(askCorrectedWords(i.part ? i.label : docOn(s, i.type)))}</button>
           ))}
           <button onClick={() => confirmPriceChange(me.actor, s.id)} className="inline-flex items-center gap-1.5 font-medium text-accent-text hover:underline"><CircleCheck className="size-3.5" />{tx("The change was agreed", "التغيير متفق عليه")}</button>
         </div>
@@ -128,7 +128,7 @@ function Explain({ c, s, st, me }: { c: Check; s: Shipment; st: State; me?: Me }
       {c.key === "declared" && c.state === "warn" && me && me.ws !== "customs" && s.checklist.some((i) => !!i.doc && c.docs.includes(i.doc) && canReturn(st, me.actor, s, i)) && (
         <div className="flex flex-wrap gap-x-4 gap-y-1.5 border-t border-line px-3.5 py-2.5">
           {s.checklist.filter((i) => !!i.doc && c.docs.includes(i.doc) && canReturn(st, me.actor, s, i)).map((i) => (
-            <button key={i.key} onClick={() => returnItem(me.actor, s.id, i.key, c.detail)} className="inline-flex items-center gap-1.5 font-medium text-accent-text hover:underline"><FileText className="size-3.5" />{say(askCorrectedWords(docOn(s, i.type)))}</button>
+            <button key={i.key} onClick={() => returnItem(me.actor, s.id, i.key, c.detail)} className="inline-flex items-center gap-1.5 font-medium text-accent-text hover:underline"><FileText className="size-3.5" />{say(askCorrectedWords(i.part ? i.label : docOn(s, i.type)))}</button>
           ))}
         </div>
       )}

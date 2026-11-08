@@ -1,6 +1,6 @@
 import { type Bi, arFem, lowerFirst, owns, upperFirst } from "../i18n";
 import { fmtDate, kwDay, relDays } from "../format";
-import { billOn, COUNTRY, docOn, MODE, POSTS } from "./catalog";
+import { billOn, COUNTRY, docOn, MODE, POSTS, TRANSPORT_ITEMS } from "./catalog";
 import { sellerCarries } from "./incoterms";
 import { govName } from "./law";
 import { originalsFor, originalsSentBy, originalsWhat } from "./originals";
@@ -221,7 +221,9 @@ export function releasedDocWords(st: Pick<State, "orgs">, s: Shipment, d: Doc, f
   const by = d.issuer && d.issuer !== from && st.orgs[d.issuer] ? short(st, d.issuer) : undefined;
   const when = b(fmtDate(at, "en"), fmtDate(at, "ar"));
   return {
-    line: by ? b(`${d.number ? "issued" : "Issued"} by ${by.en} · ${when.en}`, `أصدرها ${partAr(s, d.issuer, st.orgs[d.issuer!]?.kind)} ${by.ar} · ${when.ar}`) : when,
+    // (a transport document is the carrier's: the company it was sent for is its shipper, never its issuer)
+    line: by && TRANSPORT_ITEMS.includes(d.type) ? b(`${d.number ? "for" : "For"} ${by.en} · ${when.en}`, `عن ${partAr(s, d.issuer, st.orgs[d.issuer!]?.kind)} ${by.ar} · ${when.ar}`)
+      : by ? b(`${d.number ? "issued" : "Issued"} by ${by.en} · ${when.en}`, `أصدرها ${partAr(s, d.issuer, st.orgs[d.issuer!]?.kind)} ${by.ar} · ${when.ar}`) : when,
     // sent back to its sender for correction: this copy is the one being put right
     returned: s.checklist.some((i) => i.doc === d.id && i.state === "needs_correction") ? b(`Returned to ${short(st, d.submittedBy).en} for correction`, `أُعيد إلى ${short(st, d.submittedBy).ar} للتصحيح`) : undefined,
     // the credit, to its beneficiary: a copy for reference; the operative one is what its own bank advised (UCP 600, Art. 9)
@@ -312,6 +314,16 @@ export function declinedLinkWords(): { title: Bi; sub: Bi } {
     sub: b("Your reason went to whoever asked you, and this link has closed. Nothing more is needed from you on this shipment.",
       "وصل سببكم إلى من طلب منكم، وأُغلق هذا الرابط. لا شيء مطلوب منكم بعد الآن لهذه الشحنة.") };
 }
+
+/** A link closed because the company it sent documents for took them back (actions.ts takeBack): it says so. */
+export function takenBackWords(): { title: Bi; sub: Bi } {
+  return { title: b("The documents were taken back", "استُعيدت المستندات"),
+    sub: b("The company you sent documents for took them back and sends them itself, and this link has closed. Nothing more is needed from you on this shipment.",
+      "استعادت الشركة التي كنتم ترسلون مستنداتها عنها مستنداتها وترسلها بنفسها، وأُغلق هذا الرابط. لا شيء مطلوب منكم بعد الآن لهذه الشحنة.") };
+}
+
+/** A party's own document it handed to another company (handOver): that company sends it for it. */
+export const handedRowWords = (st: Pick<State, "orgs">, to: string): Bi => { const n = short(st, to); return b(`${n.en} sends it for you`, `يرسله ${n.ar} عنكم`); };
 
 /** A link whose request was withdrawn by whoever asked it (D244): the importer asked another bank for the credit. */
 export function withdrawnWords(): { title: Bi; sub: Bi } {

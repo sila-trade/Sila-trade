@@ -5,7 +5,7 @@ import { type Bi, lowerFirst, arDaysOf, arDocs, arDocsOf, arFem, arLateDocs, arF
 import { originGroup } from "./catalog";
 import { againName, AGENT_NAME, agentRole, BILL_KINDS, CARRIAGE_TYPES, WAYBILLS, COUNTRY, DOC, DOC_GROUPS, billOn, docAs, docOn, FROM_ABROAD, hasAgent, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, readField, RULES, sellerCarries, TRANSPORT_ITEMS, paymentOf } from "./catalog";
 import { INCOTERM_RULES } from "./incoterms";
-import { codesAt, isActionable, isAsk, isDone, isReleased, joinBi, packingKept, packingListOwed, repack, reorigin, ruleApplies, wanted, ruleDueAt, hasArrived, invoiceCurrency, originalsHow, inParts, partDocs, shippedInvoice, barredOrigin, addDays, canonRule, paperOf, addEvent, ruleNote, orderOf, kybNeed, containerList, creditDoc, isClosed, isDeclared, blComplete, blDraft, buildChecklist, exemptible, goodToAdd, itemFor, DAY, docOf, dueAt, owedFrom, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, fileParties, namedParties, readDocument, goodsCallFor, recheck, repay, rerule, reterms, retariff, recarry, nameItems, handable, suppliersOf, land, shipped, rulesAt, stage, standInLines, uid, creditBank, orderBill, postNotice } from "./engine";
+import { codesAt, isActionable, isAsk, isDone, isReleased, joinBi, packingKept, packingListOwed, repack, reorigin, ruleApplies, wanted, ruleDueAt, hasArrived, invoiceCurrency, originalsHow, inParts, partDocs, shippedInvoice, barredOrigin, addDays, canonRule, paperOf, addEvent, ruleNote, orderOf, kybNeed, containerList, creditDoc, isClosed, isDeclared, blComplete, blDraft, buildChecklist, exemptible, goodToAdd, itemFor, DAY, docOf, dueAt, owedFrom, strangersOn, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, fileParties, namedParties, readDocument, goodsCallFor, recheck, repay, rerule, reterms, retariff, recarry, nameItems, handable, suppliersOf, land, shipped, rulesAt, stage, standInLines, uid, creditBank, orderBill, postNotice } from "./engine";
 import { barredBy, goodsName, type KwLine, linesUnder, tariffLines, tariffReady } from "./tariff";
 import { filesUnder } from "./regulation/impact";
 import { type CircularReading, proposes, readCircular } from "./regulation/circular";
@@ -26,7 +26,7 @@ import { type BriefFigures, monthName } from "./brief";
 import { isAdmin, isLicensed } from "./roles";
 import { sendsFor, addsFor, approveBlockers, fileBlockers, outcomeBlockers, prepareBlockers, submitBlockers } from "./procedure";
 import { flag, need, needNone, type Blocker } from "./refuse";
-import { eblLive, messageable, canWithdrawBlAmendment, askRefusal, canUndoReview, shareTargets, canAskDocument, canAddSupplier, canChooseSender, senderChoosable, canAskFinancing, canAnswerFinancing, canRecordSale, financeable, saleBeforeRelease, canHandOver, handTargets, canReleaseByTelex, canSetCarriage, bankJoined, creditsToDraw, remindable, canRecordGuarantee, canAskAnotherBank, canReturnGuarantee, canReturnGuaranteeToBank, canCancelGuarantee, canReceiveBills, canRecordDutyExempt, exemptLines, canReturnOriginals, canRecordAfterFiling, canConfirmPayment, canMarkPaid, canConfirmPriceChange, releaseDue, goodsHere, takesDelivery, canOpenAsked, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canPlanAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, claimsAccount, canClearFiles, canRecordExemption, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canCloseCompany, seatEndBlock, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canAnswerShipment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, eblActive, canSendEblAway, canAnswerSurrender, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerOrderChange, canWithdrawOrderChange, canAnswerCollection, canReleaseGoods, billNotHeld, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment, declinableAs, bankHolds, creditStands, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel, canRecordBankReleaseFromNotice, canSetBackstop, canRecordStep, canAddInvoice, canNameBroker, canOpenJoinLink, canCloseJoinLink, canDecideJoin, joinLinkOpen, sendRecipients } from "./policy";
+import { eblLive, messageable, canWithdrawBlAmendment, askRefusal, canUndoReview, shareTargets, canAskDocument, canAddSupplier, canChooseSender, senderChoosable, canAskFinancing, canAnswerFinancing, canRecordSale, financeable, saleBeforeRelease, canHandOver, handTargets, canReleaseByTelex, canSetCarriage, bankJoined, creditsToDraw, remindable, canRecordGuarantee, canAskAnotherBank, canReturnGuarantee, canReturnGuaranteeToBank, canCancelGuarantee, canReceiveBills, canRecordDutyExempt, exemptLines, canReturnOriginals, canRecordAfterFiling, canConfirmPayment, canMarkPaid, canConfirmPriceChange, releaseDue, goodsHere, takesDelivery, canOpenAsked, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canPlanAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, claimsAccount, canClearFiles, canRecordExemption, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canCloseCompany, seatEndBlock, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canAnswerShipment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, eblActive, canSendEblAway, canAnswerSurrender, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerOrderChange, canWithdrawOrderChange, canAnswerCollection, canReleaseGoods, billNotHeld, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment, declinableAs, bankHolds, creditStands, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel, canRecordBankReleaseFromNotice, canSetBackstop, canRecordStep, canAddInvoice, canDropInvoice, canNameBroker, canOpenJoinLink, canCloseJoinLink, canDecideJoin, joinLinkOpen, sendRecipients } from "./policy";
 import { acceptRulebook, byHand, entitledHolder, NAMES_SIGNERS, rulebookAccepted, namedAs, partAr, surrenderee, validBic, validCarrierCode, validLei } from "./parties";
 import { BANK_PAPERS, bankAtWork, bankSpace, commercialSet, CUSTOMS, docsOn, inForce, needsDoc, releasePlan, seesChecklist, seesDoc, toRelease, usersOf, getsLater } from "./view";
 import type { MailKind } from "./mail";
@@ -434,6 +434,7 @@ export function chooseSender(st: State, a: Actor, shipId: string, key: string, t
 export function dropInvoice(st: State, a: Actor, shipId: string, part: number) {
   const s = ship(st, shipId);
   need(canAddInvoice(st, a, s), "not_now", "The importer, its broker or the supplier takes an invoice off, before the declaration is approved", "يحذف الفاتورةَ المستوردُ أو مخلّصه أو المورد، قبل اعتماد البيان");
+  need(canDropInvoice(st, a, s, part), "not_yours", "Another supplier's invoice is taken off by the importer or its broker", "يحذف فاتورةَ مورد آخر المستوردُ أو مخلّصه");
   const pair = s.checklist.filter((i) => i.part === part);
   need(pair.length > 0, "no_such_invoice", "There is no such invoice on this file", "لا توجد هذه الفاتورة في هذا الملف");
   need(pair.every((i) => !i.doc && i.state === "to_submit"), "already_sent", "Something was sent for this invoice: correct it instead", "أُرسل شيء لهذه الفاتورة: صحّحوه بدلاً من ذلك");
@@ -1948,7 +1949,7 @@ export function takeBack(st: State, a: Actor, shipId: string) {
   // the company's request keeps what is its own to send, or another party's it still sends for
   for (const r of st.requests) if (r.shipment === s.id && r.to === h!.to && r.state === "open") {
     r.keys = r.keys.filter((k) => { const i = s.checklist.find((x) => x.key === k); return !!i && (i.owner === h!.to || sendsFor(s, { org: h!.to, person: "" }, i)); });
-    if (!r.keys.length) r.state = "done";
+    if (!r.keys.length) { r.state = "done"; r.takenBack = now(); }
   }
   const from = orgName(st, a.org);
   notify(st, wsOf(st, h!.to), h!.to, b(`${from.en} took its documents back · ${s.id}`, `استعاد ${subjAr(st, s, a.org)} مستنداته · ${s.id}`), b("It sends the rest itself.", "ترسل الباقي بنفسها."), fileHref(wsOf(st, h!.to), s.id), { mail: "update" });
@@ -6986,15 +6987,21 @@ export function askOptional(st: State, a: Actor, shipId: string, ruleId: string)
   // (asked now: not due before, though the file's other documents may be late)
   owedFrom(it, now());
   s.checklist.push(it);
+  // (with several suppliers, each whose goods call for it sends its own, for its own goods: a KUCAS technical inspection
+  // report is issued for one shipment invoice, after an inspection at the exporter's; goodsSender)
+  const each = [it, ...goodsSender(st, s, [it]).filter((x) => x !== it)];
+  for (const x of each) owedFrom(x, now());
   // (its own document, the importer's insurance certificate: it adds it)
-  addEvent(s, now(), it.owner === a.org ? b(`${orgName(st, a.org).en} added the ${lowerFirst(it.label.en)} to its documents`, `أضافت ${orgName(st, a.org).ar} ${it.label.ar} إلى مستنداتها`)
-    : b(`${orgName(st, a.org).en} asked ${orgName(st, it.owner).en} for the ${lowerFirst(it.label.en)}`, `طلب ${subjAr(st, s, a.org)} من ${orgName(st, it.owner).ar} ${it.label.ar}`), nameOf(st, a));
+  for (const x of each) addEvent(s, now(), x.owner === a.org ? b(`${orgName(st, a.org).en} added the ${lowerFirst(x.label.en)} to its documents`, `أضافت ${orgName(st, a.org).ar} ${x.label.ar} إلى مستنداتها`)
+    : b(`${orgName(st, a.org).en} asked ${orgName(st, x.owner).en} for the ${lowerFirst(x.label.en)}`, `طلب ${subjAr(st, s, a.org)} من ${orgName(st, x.owner).ar} ${x.label.ar}`), nameOf(st, a));
   // (what the seller makes for the shipment waits, like its other documents, for the deal, the credit or the payment
   // in advance: it is asked with them then)
-  if (onImporterSide(s, it.owner) || heldBack(st, s, it)) return;
-  askOwner(st, s, it.owner, [it.key], a.org);
-  notify(st, wsOf(st, it.owner), it.owner, b(`${orgName(st, s.importer).en} asks for the ${lowerFirst(it.label.en)}`, `${orgName(st, s.importer).ar} تطلب ${it.label.ar}`),
-    b(`${ruleNote(r, s).en.replace(/[.。\s]+$/, "")}.`, `${ruleNote(r, s).ar.replace(/[.。\s]+$/, "")}.`), fileHref(wsOf(st, it.owner), s.id), { mail: "documents_asked" });
+  for (const x of each) {
+    if (onImporterSide(s, x.owner) || heldBack(st, s, x)) continue;
+    askOwner(st, s, x.owner, [x.key], a.org);
+    notify(st, wsOf(st, x.owner), x.owner, b(`${orgName(st, s.importer).en} asks for the ${lowerFirst(x.label.en)}`, `${orgName(st, s.importer).ar} تطلب ${x.label.ar}`),
+      b(`${ruleNote(r, s).en.replace(/[.。\s]+$/, "")}.`, `${ruleNote(r, s).ar.replace(/[.。\s]+$/, "")}.`), fileHref(wsOf(st, x.owner), s.id), { mail: "documents_asked" });
+  }
 }
 
 /**
@@ -8206,7 +8213,9 @@ function meet(st: State, s: Shipment) {
   // (a company on the file only by a document asked of it meets nobody by it)
   const on = namedParties(s).filter((o) => TRADE_KINDS.includes(st.orgs[o]?.kind ?? ""));
   for (const o of on) {
-    const org = st.orgs[o], add = on.filter((x) => x !== o && !org.partners?.includes(x));
+    // (suppliers on one file don't meet each other, nor whoever sends another's documents for it: strangersOn)
+    const apart = strangersOn(s, o);
+    const org = st.orgs[o], add = on.filter((x) => x !== o && !apart.includes(x) && !org.partners?.includes(x));
     if (add.length) org.partners = [...(org.partners ?? []), ...add];
   }
 }

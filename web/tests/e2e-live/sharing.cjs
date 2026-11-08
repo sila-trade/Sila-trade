@@ -55,7 +55,14 @@ let t;
   const fl = await t.mailTo("ops@oceanlink.example");
   ok(!!fl && /\/request\/\?t=/.test(fl), `the forwarder gets its own link by e-mail (${fl})`);
   const fp = await page("forwarder"); await fp.goto(t.local(fl)); await fp.waitForTimeout(1800);
-  ok(/for Ningbo Brightway/.test(await t.main(fp)), "the forwarder is told to send the supplier's documents for it");
+  const fwdMain = await t.main(fp);
+  ok(/Send the .* for Ningbo Brightway/.test(fwdMain), `the forwarder is told to send the supplier's documents for it (${fwdMain.slice(0, 120).replace(/\s+/g, " ")})`);
+  // the supplier's rows it handed over say who sends them, with nothing to upload or reassign (audit C2)
+  await sp.goto("about:blank"); await sp.goto(`${B}/request/?t=${link}`); await sp.waitForTimeout(1800);
+  const handedRow = sp.locator("#asked li", { hasText: "Commercial invoice" }).first();
+  const rowText = await handedRow.innerText().catch(() => "");
+  ok(/Ningbo Ocean Link Logistics sends it for you/.test(rowText) && !(await handedRow.getByRole("button", { name: /^Upload$/ }).count()) && !/Who sends it/.test(await t.main(sp)),
+    `the supplier's handed-over rows say the forwarder sends them, without Upload or "Who sends it?" (${rowText.replace(/\s+/g, " ").slice(0, 160)})`);
   await sp.screenshot({ path: `${t.OUT}/sharing-1-handed.png`, fullPage: true });
 
   // ---- the importer adds a second supplier's invoice on the same file
@@ -80,6 +87,17 @@ let t;
   if (await who.count()) await who.selectOption(b2);
   st = await until(col, (x) => fileOf(x, leds)?.checklist?.find((i) => i.type === "KTIR")?.owner === b2);
   ok(fileOf(st, leds)?.checklist?.find((i) => i.type === "KTIR")?.owner === b2 && st.requests.some((r) => r.shipment === leds && r.to === b2 && r.keys.includes(fileOf(st, leds).checklist.find((i) => i.type === "KTIR").key)), "the second supplier is asked for the KUCAS report instead");
+  // suppliers on one file are strangers (the owner, 9 November): the importer sees both; neither supplier sees the other,
+  // its documents or the bill naming the first as shipper, and only the importer's side takes the other's invoice off
+  await col.goto("about:blank"); await col.goto(`${B}/trade/shipment/?id=${leds}`); await col.waitForTimeout(1800);
+  ok(/Supplier\s+Yiwu Sunrise Trading/.test(await t.main(col)), "the importer's Who's on this file names the second supplier");
+  await sp.goto("about:blank"); await sp.goto(`${B}/request/?t=${link}`); await sp.waitForTimeout(1800);
+  const first = await t.main(sp);
+  ok(!/Yiwu Sunrise|Take invoice 2 off/.test(first), "the first supplier's link shows nothing of the second supplier, and can't take its invoice off");
+  const l2 = st.requests.find((r) => r.shipment === leds && r.to === b2 && r.state === "open")?.token;
+  const p2 = await page("supplier2"); await p2.goto(`${B}/request/?t=${l2}`); await p2.waitForTimeout(1800);
+  const second2 = await t.main(p2);
+  ok(!!l2 && /Asked of you/.test(second2) && !/Ningbo|Oceanlink|bill of lading/i.test(second2), `the second supplier's link shows nothing of the first supplier, its forwarder or the bill (${second2.slice(0, 160).replace(/\s+/g, " ")})`);
 
   // ---- financed by Murabaha on a credit; the bank's decision recorded from its letter
   const desks = await opening({ name: "Foshan Grand Office Furniture Co., Ltd.", email: "export@grandoffice.example", country: "CN", codes: ["940330100000"], terms: /^CFR/, pay: /^Letter of credit/, finance: /^Murabaha/ });

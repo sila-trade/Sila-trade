@@ -4,7 +4,7 @@ import { resetEnv, setEnv } from "@core/env";
 import { planFor } from "@core/plan";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
-import { viewFor } from "@core/view";
+import { linkLive, viewFor } from "@core/view";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
 // Another company sending a party's documents for it (docs/build/WORKFLOW-GAPS.md §5.2, row 17; READY-PLAN step 3): the
@@ -47,7 +47,7 @@ describe("another company sending a party's documents for it", () => {
     expect(req(id, fwd)?.keys).toEqual(expect.arrayContaining([item(id, "INV").key, item(id, "BL").key]));
     expect(planOf("ningbo", id)).toMatchObject({ tone: "wait", title: "Ningbo Ocean Link Logistics sends your documents for you" });
     expect(planOf(fwd, id)).toMatchObject({ tone: "do" });
-    expect(planOf(fwd, id).title).toMatch(/for Ningbo Everbright Lighting$/);
+    expect(planOf(fwd, id).title).toMatch(/^Send the .* for Ningbo Everbright Lighting$/);
     // sent by the forwarder, the invoice stays the supplier's: issued by it, sent for it
     const by = { org: fwd, person: Object.values(st.people).find((p) => p.org === fwd)!.id };
     COMMANDS.submitDocument(st, by, id, item(id, "INV").key, pdf("inv"), "link", undefined, { number: "INV-1", currency: "USD", total: 9000 });
@@ -64,6 +64,8 @@ describe("another company sending a party's documents for it", () => {
     COMMANDS.takeBack(st, sup, id);
     expect(file(id).handedTo).toBeUndefined();
     expect(req(id, fwd)?.keys ?? []).not.toContain(item(id, "INV").key);
+    // its link, opened again, says the documents were taken back (audit C2)
+    expect(linkLive(file(id), st.requests.find((r) => r.shipment === id && r.to === fwd)!)).toBe("taken_back");
     expect(planOf("ningbo", id).tone).toBe("do");
     const by = { org: fwd, person: Object.values(st.people).find((p) => p.org === fwd)!.id };
     expect(() => COMMANDS.submitDocument(st, by, id, item(id, "INV").key, pdf("inv"), "link")).toThrow(expect.objectContaining({ code: "not_yours" }));

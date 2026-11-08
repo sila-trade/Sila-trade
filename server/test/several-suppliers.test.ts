@@ -8,6 +8,7 @@ import { planFor } from "@core/plan";
 import { senderChoosable } from "@core/policy";
 import { goodToAdd, isOverdue } from "@core/engine";
 import { originalsFor, originalsOwed, originalsSentBy } from "@core/originals";
+import { releasedDocWords } from "@core/link-words";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
 // Several suppliers in one shipment (docs/build/READY-PLAN.md step 5): goods bought from more than one supplier and
@@ -198,6 +199,77 @@ describe("several suppliers in one shipment", () => {
     const kucas = goodToAdd(st, file(id)).find((r) => r.type === "KTIR")!;
     COMMANDS.askOptional(st, imp, id, kucas.id);
     expect(isOverdue(item(id, "KTIR"), Date.parse(later))).toBe(false);
+  });
+
+  it("suppliers on one file are strangers: neither sees the other's documents, rows, name or steps, nor the bill; they don't become partners (owner, 9 Nov)", () => {
+    const id = open();
+    second(id);
+    const b = other(id);
+    COMMANDS.submitDocument(st, sup, id, item(id, "INV").key, pdf("inv1"), "link", undefined, { number: "NE-INV-1", currency: "USD", total: 9000 });
+    COMMANDS.submitDocument(st, sup, id, item(id, "BL").key, pdf("bl1"), "link", undefined, { number: "NBO-BL-1" });
+    COMMANDS.submitDocument(st, as(b), id, item(id, "INV", 2).key, pdf("inv2"), "link", undefined, { number: "SR-INV-1", currency: "USD", total: 4000 });
+    const names = (o: string) => [st.orgs[o].name.en, st.orgs[o].short.en];
+    const seenBy = (org: string) => viewFor(st, org).shipments.find((x) => x.id === id)!;
+    // the further supplier: none of the first's documents (the bill names it as shipper), rows, requests or steps
+    const vb = seenBy(b);
+    expect(vb.docs).toEqual([item(id, "INV", 2).doc]);
+    expect(seesDoc(st, file(id), b, item(id, "BL").doc!)).toBe(false);
+    expect(vb.checklist.filter((i) => i.owner === "ningbo")).toEqual([]);
+    expect([vb.exporter, vb.suppliers]).toEqual(["", [b]]);
+    expect(vb.events.filter((e) => names("ningbo").some((n) => e.action.en.includes(n)))).toEqual([]);
+    expect(viewFor(st, b).requests.filter((r) => r.shipment === id && r.to === "ningbo")).toEqual([]);
+    // the first supplier: nothing of the further one's
+    const va = seenBy("ningbo");
+    expect(va.docs).not.toContain(item(id, "INV", 2).doc);
+    expect([va.checklist.filter((i) => i.owner === b), va.suppliers]).toEqual([[], undefined]);
+    expect(va.events.filter((e) => names(b).some((n) => e.action.en.includes(n)))).toEqual([]);
+    // the importer's side sees both
+    expect(seenBy("gulf").suppliers).toEqual([b]);
+    // and the two never become each other's partners
+    expect([st.orgs.ningbo.partners ?? [], st.orgs[b].partners ?? []].map((x) => x.includes(b) || x.includes("ningbo"))).toEqual([false, false]);
+    expect(st.orgs[b].partners ?? []).toContain("gulf");
+  });
+
+  it("the first supplier can't take the other supplier's invoice off; the importer's side can (audit C2)", () => {
+    const id = open();
+    second(id);
+    expect(code(() => COMMANDS.dropInvoice(st, sup, id, 2))).toBe("not_yours");
+    expect(file(id).suppliers?.length).toBe(1);
+    COMMANDS.addInvoice(st, sup, id);
+    expect(code(() => COMMANDS.dropInvoice(st, sup, id, 3))).toBe("none");
+    expect(code(() => COMMANDS.dropInvoice(st, imp, id, 2))).toBe("none");
+  });
+
+  it("the proforma is checked against its own supplier's invoices, never the other supplier's (audit C2)", () => {
+    const id = open();
+    second(id);
+    const b = other(id);
+    COMMANDS.submitDocument(st, sup, id, item(id, "INV").key, pdf("inv1"), "link", undefined, { number: "NE-INV-1", currency: "USD", total: 9000 });
+    COMMANDS.submitDocument(st, as(b), id, item(id, "INV", 2).key, pdf("inv2"), "link", undefined, { number: "SR-INV-1", currency: "USD", total: 4000 });
+    const c = file(id).checks.find((x) => x.key === "proforma")!;
+    expect([c.state, c.docs]).toEqual(["pass", [item(id, "INV").doc]]);
+  });
+
+  it("each supplier whose goods call for it sends its own KUCAS report: one per shipment invoice (owner, 9 Nov; TÜV KUCAS exporter's guide)", () => {
+    // LED lamps from the first supplier, ceiling fans from the second: both under KUCAS
+    const id = open({ codes: ["853952000001"] });
+    COMMANDS.addInvoice(st, imp, id, { name: "Foshan Ever-Breeze Electrical Co., Ltd.", email: "sales@ever-breeze.example", country: "CN" }, ["841451100005"]);
+    const b = other(id);
+    const kucas = goodToAdd(st, file(id)).find((r) => r.type === "KTIR")!;
+    COMMANDS.askOptional(st, imp, id, kucas.id);
+    const reports = file(id).checklist.filter((i) => i.type === "KTIR");
+    expect(reports.map((i) => i.owner).sort()).toEqual(["ningbo", b].sort());
+    // each asked of its own supplier
+    for (const r of reports) expect(st.requests.some((q) => q.shipment === id && q.to === r.owner && q.keys.includes(r.key))).toBe(true);
+  });
+
+  it("a transport document sent on for its shipper names it as that, never as its issuer (audit C2)", () => {
+    const id = open();
+    COMMANDS.submitDocument(st, sup, id, item(id, "BL").key, pdf("bl1"), "link", undefined, { number: "NBO-BL-1" });
+    const d = { ...st.docs[item(id, "BL").doc!], issuer: "ningbo" };
+    const w = releasedDocWords(st, file(id), d, "gulf", AT);
+    expect(w.line.en).toMatch(/^for Ningbo/);
+    expect(w.line.en).not.toMatch(/issued by/);
   });
 
   it("its invoice taken off before anything is sent: the other supplier leaves the file and its link stops working", () => {
