@@ -533,6 +533,49 @@ describe("a corrected version, said as one (owner, 7 Nov: small)", () => {
   });
 });
 
+// Y1 (8 Nov): an invoice coding its towels 6302.60 against the file's 6302.91 went straight back to the supplier; the
+// classification is the importer's and its broker's, so a code that differs is flagged and nothing goes back for it
+// (the owner, 8 November). A quantity that differs still goes back, told only its own error.
+describe("a code on the invoice that differs from the file's (owner, 8 Nov)", () => {
+  const send = (id: string, hs: string, qty: number, sha: string) => {
+    const pi = file(id).checklist.find((i) => i.type === "PROFORMA");
+    if (pi && !pi.doc) COMMANDS.submitDocument(st, supplier, id, pi.key, { name: "pi.pdf", size: 1000, sha256: "c".repeat(64) }, "link", undefined, { number: "PI-1", currency: "USD", total: 100 });
+    const inv = file(id).checklist.find((i) => i.type === "INV")!;
+    COMMANDS.submitDocument(st, supplier, id, inv.key, { name: "inv.pdf", size: 1000, sha256: sha.repeat(64) }, "link", undefined,
+      { number: "INV-1", currency: "USD", total: qty * 2, incoterm: "CIF Shuwaikh", marks: "GULF / KUWAIT", date: AT,
+        lines: [{ desc: b("LED lamps"), hs, qty, unit: "pcs", unitPrice: 2, value: qty * 2, netKg: 5, grossKg: 6, packages: 1, origin: "CN" }] } as never);
+    return file(id).checklist.find((i) => i.key === inv.key)!;
+  };
+  const declared = (id: string) => file(id).checks.find((c) => c.key === "declared")!;
+
+  it("is flagged for the importer and its broker, and the invoice isn't sent back", () => {
+    const id = open();
+    const qty = file(id).lines[0].qty;
+    const inv = send(id, "940549900000", qty, "f");
+    expect(inv.state).toBe("checked");
+    expect(declared(id)).toMatchObject({ state: "warn", detail: { en: expect.stringMatching(/HS 940542 on the file, 940549 on the commercial invoice/) } });
+    // the supplier is shown it on its own invoice, to send a corrected one if the code is its mistake
+    expect(ownWarnings(file(id), inv, "ningbo").map((w) => w.en)).toEqual([expect.stringMatching(/HS 940542 on the file, 940549 on the commercial invoice\. If it's a mistake, send a corrected version$/)]);
+    // and the importer, or its broker, can ask for a corrected invoice from the flag: it goes back with the difference
+    COMMANDS.returnItem(st, imp, id, inv.key, declared(id).detail);
+    expect(file(id).checklist.find((i) => i.key === inv.key)).toMatchObject({ state: "needs_correction", reason: { en: expect.stringMatching(/HS 940542 on the file, 940549/) } });
+    const screen = fs.readFileSync(path.join(import.meta.dirname, "../../web/src/components/sila/checks.tsx"), "utf8");
+    expect(screen).toMatch(/c\.key === "declared" && c\.state === "warn" && me && me\.ws !== "customs"[^\n]*canReturn/);
+  });
+
+  it("a quantity that differs still goes back, told its own error and not the code", () => {
+    // (the importer stated the quantity on opening: estimates are compared with nothing)
+    const id = open({ codes: undefined, lines: [{ desc: b("LED lamps"), hs: "940542000000", qty: 100, unit: "pcs", unitPrice: 2, value: 200 }] });
+    expect(file(id).lines[0]).toMatchObject({ qty: 100 });
+    const inv = send(id, "940549900000", 105, "b");
+    expect(inv.state).toBe("needs_correction");
+    expect(inv.reason?.en).toMatch(/on the file, .* on the commercial invoice/);
+    expect(inv.reason?.en).not.toMatch(/HS /);
+    expect(declared(id).state).toBe("fail");
+    expect(declared(id).detail.en).toMatch(/HS 940542 on the file, 940549/);
+  });
+});
+
 describe("a file whose title names another document (owner, 7 Nov)", () => {
   it("is said on the form before signing; the same kind of document isn't", () => {
     const sea = { mode: "sea" as const, billKind: "paper" as const };

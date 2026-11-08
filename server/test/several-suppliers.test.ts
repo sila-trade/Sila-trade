@@ -100,11 +100,13 @@ describe("several suppliers in one shipment", () => {
     COMMANDS.submitDocument(st, as(b), id, item(id, "PL", 2).key, pdf("pl2"), "link", undefined, { number: "SR-PL-1", ...pl("Table fans") });
     expect(st.docs[item(id, "PL", 2).doc!].lines?.[0].hs).toBe("841451100001");
     expect([item(id, "PL").state, item(id, "PL", 2).state]).toEqual(["checked", "checked"]);
-    // one that prints another heading goes back to its own supplier only
+    // one that prints another heading is flagged, naming its own supplier's packing list, and goes back to nobody: the
+    // classification is the importer's and its broker's (the owner, 8 November)
     COMMANDS.submitDocument(st, as(b), id, item(id, "PL", 2).key, pdf("pl2b"), "link", undefined, { number: "SR-PL-1", ...pl("Table fans", "8414.59") });
-    expect(item(id, "PL", 2).state).toBe("needs_correction");
-    expect(item(id, "PL", 2).reason?.en).toMatch(/HS 841451 on the file, 841459 on the packing list/);
-    expect(item(id, "PL").state).toBe("checked");
+    expect([item(id, "PL").state, item(id, "PL", 2).state]).toEqual(["checked", "checked"]);
+    const c = file(id).checks.find((x) => x.key === "declared")!;
+    expect(c).toMatchObject({ state: "warn", detail: { en: expect.stringMatching(/HS 841451 on the file, 841459 on the packing list/) } });
+    expect(c.docs).toEqual([item(id, "PL", 2).doc]);
   });
 
   it("under a credit or a collection the file keeps its one supplier", () => {

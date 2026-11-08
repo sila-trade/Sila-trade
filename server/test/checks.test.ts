@@ -71,17 +71,19 @@ describe("the checks on a file's documents", () => {
     expect(s().lines[0].hs).toBe("380892900000");
     expect(s().lines[0].qty).toBe(8000);
     expect(s().checklist.some((i) => i.type === "COA")).toBe(false);
+    // (flagged for the importer and its broker, whose classification it is; nothing goes back for it: the owner, 8 November)
     const c = runChecks(st, s()).find((x) => x.key === "declared")!;
-    expect(c.state).toBe("fail");
+    expect(c.state).toBe("warn");
+    expect(s().checklist.find((i) => i.type === "INV")!.state).toBe("checked");
     expect(c.detail.en).toContain("380891");
     expect(c.detail.en).toContain("380892");
-    // the same invoice on another file too: its sender is told both at once, not one correction after the other
+    // the same invoice on another file too: it goes back for that alone, the code staying a flag
     const again = COMMANDS.createShipment(st, importer, { mode: "sea", country: "DE", post: "shuwaikh", exporter: "ningbo", currency: "EUR", incoterm: "CIF", payment: "open", billKind: "swb", share: true, codes: ["380892900000"] }) as string;
     const it2 = st.shipments.find((x) => x.id === again)!.checklist.find((i) => i.type === "INV")!;
     COMMANDS.submitDocument(st, supplier, again, it2.key, { name: "inv2.pdf", size: 1000 }, "link", undefined, { number: "RAC-INV-1", currency: "EUR", incoterm: "CIF Shuwaikh", lines: [{ ...fungicide, hs: "380891990001" }] });
     const reason = st.shipments.find((x) => x.id === again)!.checklist.find((i) => i.type === "INV")!.reason!.en;
     expect(reason).toContain(id);
-    expect(reason).toContain("380891");
+    expect(reason).not.toContain("380891");
   });
 
   it("sending or correcting one document never changes another", () => {
@@ -252,8 +254,9 @@ describe("the checks on a file's documents", () => {
     send("PL", PL); send("INV", INV); askCoo(); send("COO", COO);
     expect(check("declared").state).toBe("pass");
     resend("COO", { ...COO, lines: [{ ...COO.lines![0], hs: "940541" }, ...COO.lines!.slice(1)] });
+    // (a code is flagged, naming the certificate, and nothing goes back for it: the owner, 8 November)
     const c = check("declared");
-    expect(c.state).toBe("fail");
+    expect(c.state).toBe("warn");
     expect(c.docs).toEqual([docOf("COO").id]);
   });
 

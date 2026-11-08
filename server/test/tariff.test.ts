@@ -92,7 +92,9 @@ describe("the supplier's invoice decides the approvals", () => {
     const coded = await fileOf(id);
     expect(coded.lines.map((l) => l.hs)).toEqual(["851660000001"]);
     expect(coded.lines[0].desc.en).toBe("Stainless-steel cookware sets, 10 pieces");
-    expect(coded.checks.find((c) => c.key === "declared")).toMatchObject({ state: "fail", detail: { en: expect.stringMatching(/HS 851660 on the file, 732393 on/) } });
+    // (flagged for the importer and its broker, whose classification it is, and nothing sent back: the owner, 8 November)
+    expect(coded.checks.find((c) => c.key === "declared")).toMatchObject({ state: "warn", detail: { en: expect.stringMatching(/HS 851660 on the file, 732393 on/) } });
+    expect(coded.checklist.find((i) => i.type === "INV")!.state).toBe("checked");
     expect(types(coded)).toContain("KTIR");
     // a new code for each of the invoice's lines, or none
     await expect(run(seat("trade", "sahara", "p-hamad"), "correctDetails", [id, { codes: ["732393000000", "851660000001"] }])).rejects.toMatchObject({ status: 409, refused: "invoice_lists_goods" });

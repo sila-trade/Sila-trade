@@ -1528,7 +1528,9 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
     else if (!shippedInvoice(st, s)) checks.push({ key: "declared", label, state: "pending", detail: b("Waiting for the packing list: it lists the part of the invoice this shipment carries", "بانتظار قائمة التعبئة: تذكر جزء الفاتورة الذي تحمله هذه الشحنة"), docs: [] });
     else {
       const six = (hs: string) => hs.replace(/\D/g, "").slice(0, 6);
-      const diffs: { text: Bi; doc: string; also?: string[] }[] = [];
+      // (a code that differs is the importer's and its broker's to weigh, never the supplier's to correct: the
+      // classification is theirs, so it is flagged and nothing is sent back for it, the owner, 8 November)
+      const diffs: { text: Bi; doc: string; also?: string[]; code?: true }[] = [];
       for (const d of ds) {
         const on = b(`the ${lowerFirst(docOn(s, d.type).en)}`, docOn(s, d.type).ar);
         // (several invoices or packing lists read as one: a line's difference is the part's that lists it, a
@@ -1546,15 +1548,20 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
           if (!x) return;
           const g = b(noStop(l.desc.en), noStop(l.desc.ar));
           // (a packing list that gives no code for a line has nothing to compare)
-          if (x.hs && six(x.hs) !== six(l.hs)) diffs.push({ doc: own ? d.id : from(i), text: b(`${g.en}: HS ${six(l.hs)} on the file, ${six(x.hs)} on ${on.en}`, `${g.ar}: الرمز ${six(l.hs)} في الملف و${six(x.hs)} في ${on.ar}`) });
+          if (x.hs && six(x.hs) !== six(l.hs)) diffs.push({ code: true, doc: own ? d.id : from(i), text: b(`${g.en}: HS ${six(l.hs)} on the file, ${six(x.hs)} on ${on.en}`, `${g.ar}: الرمز ${six(l.hs)} في الملف و${six(x.hs)} في ${on.ar}`) });
           if (!l.estimate && d.id === inv.id && x.qty !== l.qty) diffs.push({ doc: from(i), text: b(`${g.en}: ${fmt(l.qty)} ${l.unit} on the file, ${fmt(x.qty)} on ${on.en}`, `${g.ar}: ${fmt(l.qty)} ${l.unit} في الملف و${fmt(x.qty)} في ${on.ar}`) });
         });
       }
-      const shown = diffs.slice(0, 2), more = diffs.length - shown.length;
-      checks.push({ key: "declared", label, state: diffs.length ? "fail" : "pass",
-        detail: diffs.length ? b(`${shown.map((x) => x.text.en).join("; ")}${more ? `; and ${more} more` : ""}`, `${shown.map((x) => x.text.ar).join("؛ ")}${more ? `؛ و${more} أخرى` : ""}`)
+      // what goes back is only what its sender puts right (a quantity, a line); the codes that differ are said too
+      const errs = diffs.filter((x) => !x.code), ordered = [...errs, ...diffs.filter((x) => x.code)];
+      const said = (xs: typeof diffs) => { const shown = xs.slice(0, 2), more = xs.length - shown.length; return b(`${shown.map((x) => x.text.en).join("; ")}${more ? `; and ${more} more` : ""}`, `${shown.map((x) => x.text.ar).join("؛ ")}${more ? `؛ و${more} أخرى` : ""}`); };
+      const sent = [...new Set(errs.flatMap((x) => [x.doc, ...(x.also ?? [])]))];
+      checks.push({ key: "declared", label, state: errs.length ? "fail" : diffs.length ? "warn" : "pass",
+        detail: diffs.length ? said(ordered)
           : b(`Codes and quantities agree on ${joinBi(ds.map((d) => b(`the ${lowerFirst(docOn(s, d.type).en)}`, docOn(s, d.type).ar))).en}`, `الرموز والكميات متطابقة في ${ds.map((d) => docOn(s, d.type).ar).join("، و")}`),
-        docs: diffs.length ? [...new Set(diffs.flatMap((x) => [x.doc, ...(x.also ?? [])]))] : ds.map((d) => d.id) });
+        docs: errs.length ? sent : diffs.length ? [...new Set(diffs.flatMap((x) => [x.doc, ...(x.also ?? [])]))] : ds.map((d) => d.id),
+        // (each document sent back is told its own errors, not the codes)
+        ...(errs.length && errs.length < diffs.length ? { why: Object.fromEntries(sent.map((id) => [id, said(errs.filter((x) => x.doc === id || x.also?.includes(id)))])) } : {}) });
     }
   }
   // 7. origin: the file, the invoice and the certificate of origin name the same country for each line; a duty-free
