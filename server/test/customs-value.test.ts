@@ -85,7 +85,7 @@ describe("the duty at stake, as the file pays duty", () => {
     COMMANDS.submitDocument(st, seller, id, itemOf(id, "ENTRYDECL").key, pdf(`E-${id}`), "link", undefined, { number: "SA-DMM-26-778812", issuedIn: "SA", issuingBody: "Dammam port customs", dutyPaid: true });
     expect(valuation(id)).toBeUndefined();
     expect(sheetDuty(st, file(id)).kwd).toBe(0);
-    expect(ownDuty(st, file(id), words)).toBe("None: paid at the first point of entry, Saudi Arabia, declaration SA-DMM-26-778812");
+    expect(ownDuty(st, file(id), words)).toBe("None, paid at the first point of entry, Saudi Arabia, declaration SA-DMM-26-778812");
   });
 
   it("a duty-free origin claim the certificate doesn't back: the tariff's duty at stake, none under the file's exemption", () => {

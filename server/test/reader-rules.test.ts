@@ -590,6 +590,20 @@ describe("a document's fields and goods, read where they are printed", () => {
     expect(r.freeUntil?.value).toBe("2026-11-12");
   });
 
+  it("a GCC import declaration's own number, under 'Declaration no.' (Y7, 8 Nov)", async () => {
+    const d = await pdf([
+      { x: 48, y: 50, s: "Dubai Customs", size: 14 },
+      { x: 48, y: 74, s: "Import declaration", size: 12 },
+      ...row(100, [[48, "Declaration no."], [180, "Date"], [300, "Port of entry"]]),
+      ...row(114, [[48, "101-26-0473321"], [180, "2026-09-14"], [300, "Jebel Ali Port (AEJEA)"]]),
+      ...row(140, [[48, "Bill of entry no."], [180, "Customs duty paid"]]),
+      ...row(154, [[48, "BE-26-55102"], [180, "AED 5,812.50 (5%), receipt DC-R-26-7731904"]]),
+    ]);
+    const { reading: r } = await readWithRules("ENTRYDECL", d);
+    expect(r.number?.value).toBe("101-26-0473321");
+    expect(r.date?.value).toBe("2026-09-14");
+  });
+
   it("a bank advice in prose: the first amount with its currency, to confirm", async () => {
     const bytes = await pdf([
       { x: 48, y: 50, s: "Sila Test Bank K.S.C.P.", size: 14 },

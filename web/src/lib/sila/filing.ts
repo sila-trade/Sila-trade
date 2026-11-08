@@ -84,7 +84,7 @@ export const ownDuty = (st: State, s: Shipment, w: Words): string | undefined =>
 export function dutySaid(st: State, s: Shipment, { tx, lang }: Words): string | undefined {
   const entry = paidAtEntry(st, s);
   if (entry) { const at = entry.issuedIn ? COUNTRY[entry.issuedIn] : undefined;
-    return tx(`None: paid at the first point of entry${at ? `, ${at.en}` : ""}, declaration ${entry.number}`, `لا رسوم: سُدّدت في منفذ الدخول الأول${at ? `، ${at.ar}` : ""}، البيان ${entry.number}`); }
+    return tx(`None, paid at the first point of entry${at ? `, ${at.en}` : ""}, declaration ${entry.number}`, `لا رسوم: سُدّدت في منفذ الدخول الأول${at ? `، ${at.ar}` : ""}، البيان ${entry.number}`); }
   const est = sheetDuty(st, s);
   if (!est.each.length) return undefined;
   // a body's duty exemption for the shipment: none on the lines it covers (customs applies it on the declaration); goods

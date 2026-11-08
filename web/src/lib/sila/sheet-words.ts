@@ -1,4 +1,4 @@
-import { type Bi, owns } from "../i18n";
+import { type Bi, arFem, owns } from "../i18n";
 import { fmtDate, kwDay } from "../format";
 import { APPROVED_BODIES } from "./agency";
 import { AGENT_NAME, originGroup } from "./catalog";
@@ -136,8 +136,10 @@ export function sheetWords(st: State, s: Shipment, it: ChecklistItem, a: Actor, 
   const by = it.dueAt ? { en: ` by ${day(it.dueAt).en}`, ar: ` بحلول ${day(it.dueAt).ar}` } : { en: "", ar: "" };
   const youDo = { en: `${how.you.en}${submit.you.replace(" here", "")}`, ar: `${how.you.ar}${submit.youAr.replace(" هنا", "")}` };
   // what happens now, for the person reading; closed, only when it came (or what's left to confirm)
+  const fem = arFem(it.label.ar), sent = fem ? "أُرسلت" : "أُرسل";
   const nowText: Bi | undefined = appoint ? appointNow : !open
-    ? (it.state === "in_review" ? b(`Sent${doc ? ` ${day(doc.at).en}` : ""}. A field to confirm by the sender.`, `أُرسل${doc ? ` ${day(doc.at).ar}` : ""}، وبانتظار تأكيد المرسل لحقل فيه.`) : doc ? (doc.version > 1 ? b(`Corrected ${day(doc.at).en}.`, `صُحّح ${day(doc.at).ar}.`) : b(`Sent ${day(doc.at).en}.`, `أُرسل ${day(doc.at).ar}.`)) : undefined)
+    // (the verb agrees with the document's Arabic name: «الفاتورة التجارية · أُرسلت»)
+    ? (it.state === "in_review" ? b(`Sent${doc ? ` ${day(doc.at).en}` : ""}. A field to confirm by the sender.`, `${sent}${doc ? ` ${day(doc.at).ar}` : ""}، وبانتظار تأكيد المرسل لحقل فيه.`) : doc ? (doc.version > 1 ? b(`Corrected ${day(doc.at).en}.`, `${fem ? "صُحّحت" : "صُحّح"} ${day(doc.at).ar}.`) : b(`Sent ${day(doc.at).en}.`, `${sent} ${day(doc.at).ar}.`)) : undefined)
     : mine
       ? it.state === "needs_correction" ? reusedHere(s, it) ? b("Returned to you: it is on another file. Send the one issued for this shipment.", "أُعيد إليكم لأنه في ملف آخر. أرسلوا المستند الصادر لهذه الشحنة.") : b("Returned to you. Send a corrected version.", "أُعيد إليكم. أرسلوا نسخة مصحّحة.")
         : later && after ? b(`Your step, ${after.en}: ${youDo.en}${by.en}.`, `خطوتكم، ${after.ar}: ${youDo.ar}${by.ar}.`)

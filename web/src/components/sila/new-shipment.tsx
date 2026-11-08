@@ -24,6 +24,7 @@ import { autoRoute } from "@/lib/sila/view";
 import { permitsFirst } from "@/lib/sila/process";
 import { partyLabel } from "./release";
 import { HOME } from "@/lib/sila/home";
+import { packingAskedWords } from "@/lib/sila/doc-words";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 const MODES: { k: Mode; icon: typeof Ship; name: Bi }[] = [
@@ -899,7 +900,7 @@ function Wizard() {
                         <li key={i.key} className="flex items-center justify-between gap-3 px-5 py-2.5 text-[12.5px]">
                           <span className="min-w-0"><span className="block truncate font-medium">{L(i.label)}</span><span className="block truncate text-[12px] text-muted">{i.type === "MANDATE" && covering ? <>{tx("Covered by your appointment of", "يغطّيه تفويضكم لـ")} {L(st.orgs[covering].short)}</> : <>{dueWords(i) && <>{L(dueWords(i)!)} · </>}{agentRules.has(i.rule ?? "") ? (mode === "air" ? tx("The airline's cargo agent", "وكيل الشحن الجوي لشركة الطيران") : mode === "sea" && fwdName ? fwdName : tx("The carrier's shipping agent", "الوكيل الملاحي للناقل")) : f.forwarder && i.owner === draft.forwarder ? (fwdName || tx("Your forwarder", "وكيل شحنكم")) : i.owner === me.org.id ? tx("You", "أنتم") : i.owner.startsWith("__other_") ? say(ow.owner(otherName(+i.owner.slice(8)))) : !st.orgs[i.owner] ? (supplierName || tx("Your supplier", "المورد")) : <OrgLine org={st.orgs[i.owner]} />}</>}</span>
                             {/* (the commercial invoice decides it, Customs Instruction 43/2024: not for food, whose batches and expiry it gives) */}
-                            {i.type === "PL" && !packingKept(pst, pv) && <span className="block text-[12px] text-muted">{tx("Asked only if the commercial invoice doesn't give each line's packages and weights, and the shipping marks", "تُطلب فقط إذا لم تذكر الفاتورة التجارية طرود كل بند ووزنه، وعلامات الشحن")}</span>}</span>
+                            {i.type === "PL" && !packingKept(pst, pv) && <span className="block text-[12px] text-muted">{L(packingAskedWords(draft))}</span>}</span>
                           {i.type === "MANDATE" && (signs || byEmail) && <span className="shrink-0 text-[12px] text-muted">{tx("Signed as the file opens", "يوقَّع عند فتح الملف")}</span>}
                                                   </li>
                       ))}

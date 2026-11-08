@@ -9,7 +9,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowUpRight, BellRing, CalendarClock, Check, Eye, FileSignature, History, Mail, MessagesSquare, PencilLine, Plus, Share2, ShieldCheck, ShieldOff, XCircle } from "lucide-react";
 import { fmtDate,  kwDay, kwDayOf, kwStart } from "@/lib/format";
-import {  BILL_KINDS, billChoices, countriesBy, DECL_STATE,  docOn, GOODS, hasAgent, incotermOf, INCOTERMS, MODE, paymentOf, PAYMENTS, POSTS, TRANSPORT_ITEMS } from "@/lib/sila/catalog";
+import {  BILL_KINDS, billChoices, countriesBy,  docOn, GOODS, hasAgent, incotermOf, INCOTERMS, MODE, paymentOf, PAYMENTS, POSTS, TRANSPORT_ITEMS } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
 import { requestChat, requestMessage } from "@/lib/sila/request-message";
 import { InvitationLink, InvitationShare, ShareLink } from "./share-link";
@@ -58,7 +58,7 @@ import { Explain, IncotermHelp, TermHelp } from "./explain";
 import { TERM } from "@/lib/sila/terms";
 import { HOME } from "@/lib/sila/home";
 import { FinancingCard } from "./financing";
-import { amendWords, brokerLineWords, brokerModalWords, brokerMovingWords, closeOf, closeWords, creditDrawWords, customsCardWords, customsSwitchWords, dutyAboutWords, historyTitle, originalsBackWords, overviewWords,   returnReasonWords,  versionNote } from "@/lib/sila/file-words";
+import { amendWords, brokerLineWords, brokerModalWords, brokerMovingWords, closeOf, closeWords, creditDrawWords, customsCardWords, declarationCardWords, customsSwitchWords, dutyAboutWords, historyTitle, originalsBackWords, overviewWords,   returnReasonWords,  versionNote } from "@/lib/sila/file-words";
 
 /** The file's identity: back link, number, goods, stage and route, then the stage tracker. Kept short so the tabs sit high. */
 export function FileHeader({ s, me, back, actions }: { s: Shipment; me?: Me; back?: { href: string; label: React.ReactNode }; actions?: React.ReactNode }) {
@@ -198,14 +198,14 @@ export function CustomsSwitch({ s, me }: { s: Shipment; me: Me }) {
 export function DeclarationCard({ s, me }: { s: Shipment; me: Me }) {
   const { L } = useT();
   const tx = useTx();
-  const d = s.declaration;
+  const d = s.declaration, words = declarationCardWords(s);
   return (
     <Card>
-      <CardHeader title={tx("Declaration", "البيان الجمركي")} sub={<><span className="font-medium text-fg">{L(DECL_STATE[d.state].label)}</span> · {tx("Filed by the licensed broker in the customs system", "يقدّمه المخلّص المرخّص في النظام الجمركي")}</>} action={me.ws === "broker" ? <Link href={`/broker/declaration/?id=${s.id}`} className={cx(btn.secondary, "px-3 py-1.5")}><FileSignature className="size-4" />{tx("Sheet", "ورقة البيان")}</Link> : undefined} />
+      <CardHeader title={tx("Declaration", "البيان الجمركي")} sub={<><span className="font-medium text-fg">{L(words.label)}</span> · {tx("Filed by the licensed broker in the customs system", "يقدّمه المخلّص المرخّص في النظام الجمركي")}</>} action={me.ws === "broker" ? <Link href={`/broker/declaration/?id=${s.id}`} className={cx(btn.secondary, "px-3 py-1.5")}><FileSignature className="size-4" />{tx("Sheet", "ورقة البيان")}</Link> : undefined} />
       <dl className="divide-y divide-line text-[12.5px]">
         {d.preparedBy && <div className="flex justify-between gap-3 px-5 py-2.5"><dt className="text-muted">{tx("Prepared", "أعدّه")}</dt><dd>{L(me.st.people[d.preparedBy]?.name ?? { en: "", ar: "" })}</dd></div>}
         {d.approvedBy && <div className="flex justify-between gap-3 px-5 py-2.5"><dt className="text-muted">{tx("Approved", "اعتمده")}</dt><dd>{L(me.st.people[d.approvedBy]?.name ?? { en: "", ar: "" })}</dd></div>}
-        {d.state === "not_ready" && <div className="px-5 py-3 text-muted">{tx("Starts when every checklist item is checked.", "يبدأ عند التحقق من جميع بنود القائمة.")}</div>}
+        {words.note && <div className="px-5 py-3 text-muted">{L(words.note)}</div>}
       </dl>
     </Card>
   );

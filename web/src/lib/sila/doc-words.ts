@@ -95,11 +95,22 @@ const kindOf = (t: DocType) => KIND[t] ?? t;
  * The file the sender chose names another document by its own title (server reader/rules.ts titleOf): said on the form
  * before signing, the sender deciding (the owner, 7 November: W5, a bill of lading uploaded as a proforma).
  */
-export function wrongTitleWords(s: Pick<Shipment, "mode" | "billKind"> | undefined, read: DocType | undefined, slot: DocType): Bi | undefined {
+export function wrongTitleWords(s: (Pick<Shipment, "mode" | "billKind"> & { payment?: Shipment["payment"] }) | undefined, read: DocType | undefined, slot: DocType): Bi | undefined {
   if (!read || kindOf(read) === kindOf(slot)) return undefined;
+  // (goods of no commercial value: the invoice's place is the supplier's proforma invoice, stating their value for customs)
+  if (s?.payment === "ncv" && slot === "INV" && read === "PROFORMA") return undefined;
   const r = docOn(s, read), w = docOn(s, slot);
   return b(`This file is titled "${r.en}", but this is for the ${lowerFirst(w.en)}. Check you chose the right file.`, `عنوان هذا الملف «${r.ar}»، وهذا الموضع لـ${w.ar}. تأكدوا من اختيار الملف الصحيح.`);
 }
+
+/**
+ * The packing list's note where a file opens: asked only if the invoice that stands in for it doesn't give each line's
+ * packages and weights, and the shipping marks (Customs Instruction 43/2024). For goods of no commercial value that
+ * invoice is the supplier's proforma (Y8, 8 Nov: it said "the commercial invoice", which such a file never has).
+ */
+export const packingAskedWords = (s: { payment?: Shipment["payment"] }): Bi => s.payment === "ncv"
+  ? b("Asked only if the proforma invoice doesn't give each line's packages and weights, and the shipping marks", "تُطلب فقط إذا لم تذكر الفاتورة المبدئية طرود كل بند ووزنه، وعلامات الشحن")
+  : b("Asked only if the commercial invoice doesn't give each line's packages and weights, and the shipping marks", "تُطلب فقط إذا لم تذكر الفاتورة التجارية طرود كل بند ووزنه، وعلامات الشحن");
 
 /** An invoice's prices that differ from its proforma's (engine.ts proformaCheck), said to the supplier that sent both. */
 export const proformaDiffWords = (c: Check): Bi => b(`Differs from your proforma: ${lowerFirst(c.detail.en)}. If it's a mistake, send a corrected version`, `تختلف عن فاتورتكم المبدئية: ${c.detail.ar}. إن كان ذلك خطأ، أرسلوا نسخة مصححة`);

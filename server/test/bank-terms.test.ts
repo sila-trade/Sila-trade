@@ -352,3 +352,19 @@ describe("a collection's documents not as its instruction lists them", () => {
     expect(() => COMMANDS.receiveOriginals(st, bank, FILE, id, "QB-IN-4", [{ doc: inv, how: "missing" }])).toThrow(expect.objectContaining({ code: "not_collection" }));
   });
 });
+
+describe("the seller's collection instruction step, against acceptance (Y7, 8 Nov)", () => {
+  it("names the draft's tenor among what it gives, in one list with one 'and'", () => {
+    const f = file();
+    f.payment = "cad"; f.collection = "da"; delete f.collectionTerms;
+    COMMANDS.answerOrder(st, seller, FILE, true);
+    COMMANDS.answerCollection(st, bank, FILE, true, "QB-COL-Y7");
+    // (the seller's other documents in and checked: the instruction is what is left)
+    for (const i of f.checklist) if (i.owner === f.exporter) i.state = "checked";
+    st.reviews = st.reviews.filter((r) => r.shipment !== FILE);
+    const p = planOf("siam");
+    expect(String(p.title)).toMatch(/your collection instruction$/);
+    expect(String(p.body)).toMatch(/who bears the charges, the draft's tenor, whether it is protested, and what the bank does if .* doesn't accept\.$/);
+    expect(String(p.body)).not.toMatch(/, and the draft's tenor/);
+  });
+});

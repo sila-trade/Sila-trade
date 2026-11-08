@@ -41,7 +41,7 @@ describe("foreign goods by road from another GCC state", () => {
   it("puts no duty on goods whose first point of entry collected it, and the usual duty on goods in transit", () => {
     const paid = open("nuwaiseeb");
     COMMANDS.submitDocument(st, seller, paid, entry(paid)!.key, pdf(`E-${paid}`), "link", undefined, { number: "SA-DMM-26-778812", issuedIn: "SA", issuingBody: "Dammam port customs", dutyPaid: true });
-    expect(dutySaid(st, file(paid), words)).toBe("None: paid at the first point of entry, Saudi Arabia, declaration SA-DMM-26-778812");
+    expect(dutySaid(st, file(paid), words)).toBe("None, paid at the first point of entry, Saudi Arabia, declaration SA-DMM-26-778812");
     expect(dutyOnFiling(st, file(paid)).en).toMatch(/paid at the goods' first point of entry/);
     const transit = open("nuwaiseeb");
     COMMANDS.submitDocument(st, seller, transit, entry(transit)!.key, pdf(`T-${transit}`), "link", undefined, { number: "SA-TR-26-1102", issuedIn: "SA", dutyPaid: false });
@@ -73,7 +73,7 @@ describe("foreign goods by sea or air from another GCC country", () => {
     expect(entry(id)).toMatchObject({ owner: "najd", rule: "M-ENTRY-GCC" });
     expect(file(id).events.some((e) => /^Added for where the goods leave from: /.test(e.action.en))).toBe(true);
     COMMANDS.submitDocument(st, najd, id, entry(id)!.key, pdf(`E-${id}`), "link", undefined, { number: "SA-DMM-26-55120", issuedIn: "SA", issuingBody: "Dammam port customs", dutyPaid: true } as never);
-    expect(dutySaid(st, file(id), words)).toBe("None: paid at the first point of entry, Saudi Arabia, declaration SA-DMM-26-55120");
+    expect(dutySaid(st, file(id), words)).toBe("None, paid at the first point of entry, Saudi Arabia, declaration SA-DMM-26-55120");
     // opened as from the seller's stock, the bill loading in China drops the declaration nobody sent yet
     const back = bySea({ from: "SA" });
     COMMANDS.submitDocument(st, najd, back, bill(back).key, pdf(`B-${back}`), "link", undefined, { number: "SHA-KWI-26-0098", pol: "Shanghai", polCode: "CNSHA", consignee: "gulf" } as never);

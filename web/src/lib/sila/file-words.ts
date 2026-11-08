@@ -2,8 +2,8 @@ import { type Bi, arDocs, arN, upperFirst } from "../i18n";
 import { fmtDate, fmtFils, relDays } from "../format";
 import { agencyWhen, forAgency } from "./agency";
 import { creditOf } from "./bank";
-import { AGENT_NAME, DOC, docOn, incotermOf, POSTS } from "./catalog";
-import { hasArrived, isOpen, orderOf } from "./engine";
+import { AGENT_NAME, DECL_STATE, DOC, docOn, incotermOf, POSTS } from "./catalog";
+import { hasArrived, isOpen, orderOf, preparable } from "./engine";
 import { govName } from "./law";
 import { partAr } from "./parties";
 import { atCustoms, bankHolds, closeDeletes, creditStands, eblLive, type Actor } from "./policy";
@@ -229,3 +229,16 @@ export function returnReasonWords(st: Pick<State, "orgs">, it: ChecklistItem, or
   return b(`${by.en} sees your reason on the checklist and sends a corrected version.`, `يرى ${by.ar} السبب في قائمة المستندات ويرسل نسخة مصححة.`);
 }
 
+
+/**
+ * The declaration card's state and its line under it: before the broker prepares it, "Not ready" while documents are
+ * still to come or to check; once everything it is made from is in and checked, ready to prepare from the sheet (Y7, 8
+ * Nov: it kept saying it starts when every item is checked, every item being checked).
+ */
+export function declarationCardWords(s: Shipment): { label: Bi; note?: Bi } {
+  const d = s.declaration;
+  if (d.state !== "not_ready") return { label: DECL_STATE[d.state].label };
+  return preparable(s)
+    ? { label: { en: "Ready to prepare", ar: "جاهز للإعداد" }, note: { en: "Every document it is made from is in and checked: the broker prepares it from the sheet.", ar: "وصلت كل المستندات التي يُعدّ منها وتم التحقق منها: يُعدّه المخلّص من ورقة البيان." } }
+    : { label: DECL_STATE.not_ready.label, note: { en: "Starts when every checklist item is checked.", ar: "يبدأ عند التحقق من جميع بنود القائمة." } };
+}

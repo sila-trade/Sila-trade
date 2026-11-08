@@ -1,6 +1,6 @@
 import { type Bi, arDaysOf, enDays, lowerFirst, upperFirst } from "../i18n";
-import { CARRIAGE_TYPES, DOC_GROUPS, docOn, incotermOf, ORIGINAL_CERTS, PAPER_TYPES, sellerCarries } from "./catalog";
-import { addDays, shippedOn, bankDocsFor, collectingOf, creditBank, creditDoc, DAY, docOf, drawnElsewhere, insuranceAgainst, insuranceDoc, isDeclared, madeOutTo, orderBill } from "./engine";
+import { CARRIAGE_TYPES, DOC_GROUPS, docOn, incotermOf, ORIGINAL_CERTS, PAPER_TYPES, POSTS, sellerCarries } from "./catalog";
+import { addDays, shippedOn, bankDocsFor, collectingOf, creditBank, creditDoc, DAY, docOf, drawnElsewhere, insuranceAgainst, insuranceDoc, isDeclared, land, leavesFrom, madeOutTo, orderBill } from "./engine";
 import type { Advice, BankActKind, BankSet, ChecklistItem, Disposal, Doc, DocType, Shipment, Short, State } from "./types";
 import { fmtDate, kwDay, kwDays } from "../format";
 import { nowIso } from "./env";
@@ -744,6 +744,15 @@ export function bankOpen(s: Parameters<typeof nextActs>[0], set: Parameters<type
 }
 
 /** A bank set's transport document: the bill of lading or sea waybill in it, if any. */
+/**
+ * The goods line on a set's cover: the goods, where they leave from and the post they arrive at; goods made in another
+ * country than the one they leave from say where they were made ("Luminaires…, made in China · Dubai to Nuwaiseeb border").
+ */
+export function setGoods(s: Pick<Shipment, "goods" | "origin" | "post">): Bi {
+  const from = leavesFrom(s as Shipment), to = POSTS[s.post]?.name ?? { en: s.post, ar: s.post };
+  const made = s.origin.from && s.origin.from !== s.origin.country ? land(s.origin.country) : undefined;
+  return { en: `${s.goods.en}${made ? `, made in ${made.en}` : ""} · ${from.en} to ${to.en}`, ar: `${s.goods.ar}${made ? `، منشؤها ${made.ar}` : ""} · ${from.ar} إلى ${to.ar}` };
+}
 export const setTransport = (docs: Doc[]) => docs.find((d) => (DOC_GROUPS.sea as DocType[]).includes(d.type));
 
 /**

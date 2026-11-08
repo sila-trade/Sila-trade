@@ -8,14 +8,15 @@ import { entryMissing, entryProblem, voyagePlaces } from "@core/entry-rules";
 import { dutyCard } from "@core/goods-card";
 import { goodsWaitingWords } from "@core/goods-words";
 import { resetEnv, setEnv } from "@core/env";
-import { declineAskedWords, declinedWords, emailCorrectedWords, handOverAskWords, leftWords } from "@core/link-words";
+import { askedItemLine, declineAskedWords, declinedWords, emailCorrectedWords, handOverAskWords, leftWords } from "@core/link-words";
 import { byArrival, proformaCheck, reasonNow } from "@core/engine";
 import { askedBriefWords, askedDeskLine, askedLine } from "@core/requests-words";
 import { shipmentsAskedOf } from "@core/requests-card";
 import { dueAcross } from "@core/desk-card";
 import { declarationCard } from "@core/declaration-card";
-import { ownWarnings, versionChanges, wrongTitleWords } from "@core/doc-words";
-import { presetAct } from "@core/bank";
+import { ownWarnings, packingAskedWords, versionChanges, wrongTitleWords } from "@core/doc-words";
+import { presetAct, setGoods } from "@core/bank";
+import { declarationCardWords } from "@core/file-words";
 import { govChecks } from "@core/filing";
 import { billCarrier } from "@core/carrier";
 import { decisionWords } from "@core/bank-words";
@@ -583,5 +584,68 @@ describe("a file whose title names another document (owner, 7 Nov)", () => {
     expect(wrongTitleWords(sea, "SWB", "BL")).toBeUndefined();
     expect(wrongTitleWords(sea, "INV", "INV")).toBeUndefined();
     expect(wrongTitleWords(sea, undefined, "INV")).toBeUndefined();
+  });
+});
+
+describe("a collection set's cover names where the goods leave from, not where they were made (Y7, 8 Nov)", () => {
+  const goods = { en: "Luminaires and lighting fittings", ar: "وحدات إنارة" };
+  it("Chinese goods from a Dubai stock, by road: from Dubai, made in China", () => {
+    const w = setGoods({ goods, post: "nuwaiseeb", origin: { country: "CN", from: "AE", place: { en: "Dubai", ar: "دبي" } } } as never);
+    expect(w.en).toBe("Luminaires and lighting fittings, made in China · Dubai to Nuwaiseeb border");
+    expect(w.en).not.toMatch(/China to/);
+    expect(w.ar).toContain("منشؤها الصين");
+  });
+  it("goods leaving from the country they were made in: that country, nothing more", () => {
+    const w = setGoods({ goods, post: "shuwaikh", origin: { country: "CN" } } as never);
+    expect(w.en).toBe("Luminaires and lighting fittings · China to Shuwaikh Port");
+  });
+});
+
+describe("the declaration card once every document is checked (Y7, 8 Nov)", () => {
+  it("says it is ready to prepare, not that it starts when every item is checked", () => {
+    const id = open();
+    expect(declarationCardWords(file(id)).note?.en).toBe("Starts when every checklist item is checked.");
+    expect(declarationCardWords(file(id)).label.en).toBe("Not ready");
+    for (const i of file(id).checklist) i.state = "checked";
+    const w = declarationCardWords(file(id));
+    expect(w.label.en).toBe("Ready to prepare");
+    expect(w.note?.en).not.toMatch(/Starts when/);
+  });
+});
+
+describe("the sent line agrees with a document's Arabic name (owner, 8 Nov: «أُرسلت» for a feminine one)", () => {
+  it("the invoice (feminine) was «أُرسلت», the proforma's line stays as its name asks", () => {
+    const id = open();
+    const pi = file(id).checklist.find((i) => i.type === "PROFORMA");
+    if (pi && !pi.doc) COMMANDS.submitDocument(st, supplier, id, pi.key, { name: "pi.pdf", size: 1000, sha256: "c".repeat(64) }, "link", undefined, { number: "PI-1", currency: "USD", total: 100 });
+    const inv = file(id).checklist.find((i) => i.type === "INV")!;
+    COMMANDS.submitDocument(st, supplier, id, inv.key, { name: "inv.pdf", size: 1000, sha256: "d".repeat(64) }, "link", undefined,
+      { number: "INV-1", currency: "USD", total: 100, incoterm: "CIF Shuwaikh", marks: "GULF / KUWAIT", lines: [{ desc: b("LED lamps"), hs: "940542000000", qty: 10, unit: "pcs", unitPrice: 10, value: 100, netKg: 5, grossKg: 6, packages: 1, origin: "CN" }] });
+    const line = (t: string) => { const i = file(id).checklist.find((x) => x.type === t)!; return askedItemLine(st, file(id), i, st.orgs.ningbo, { open: false, now: Date.parse(AT) }); };
+    expect(line("INV")?.ar).toMatch(/^أُرسلت /);
+    expect(line("INV")?.en).toMatch(/^Sent /);
+  });
+});
+
+describe("the tariff's Arabic spells «أرفف» (owner, 8 Nov)", () => {
+  it("kitchen shelves and the other shelf lines carry the hamza; the meaning and the search are unchanged", async () => {
+    const { lineOf, lineName } = await import("@core/tariff");
+    const l = lineOf("940320500002")!;
+    expect(lineName(l).ar).toContain("أرفف المطبخ");
+    expect(lineName(l).ar).not.toMatch(/(^|\s)ارفف/);
+  });
+});
+
+describe("samples of no commercial value: the supplier's proforma in the invoice's place is the right file (Y8, 8 Nov)", () => {
+  it("no wrong-file warning for a proforma there; one for a bill of lading still", () => {
+    const ncv = { mode: "air", payment: "ncv" } as never;
+    expect(wrongTitleWords(ncv, "PROFORMA", "INV")).toBeUndefined();
+    expect(wrongTitleWords(ncv, "AWB", "INV")?.en).toMatch(/^This file is titled "Air waybill", but this is for the proforma invoice \(no commercial value\)/);
+    // on a sale, a proforma in the commercial invoice's place is still the wrong file
+    expect(wrongTitleWords({ mode: "air", payment: "open" } as never, "PROFORMA", "INV")?.en).toMatch(/but this is for the commercial invoice/);
+  });
+  it("the packing list's note names the proforma invoice, the file having no commercial invoice", () => {
+    expect(packingAskedWords({ payment: "ncv" }).en).toBe("Asked only if the proforma invoice doesn't give each line's packages and weights, and the shipping marks");
+    expect(packingAskedWords({ payment: "open" }).en).toMatch(/^Asked only if the commercial invoice/);
   });
 });

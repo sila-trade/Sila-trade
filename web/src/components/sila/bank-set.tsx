@@ -5,8 +5,8 @@ import { useState } from "react";
 import { ArrowLeft, CircleCheck, CircleX, FileDown, FileStack, Minus, Plus } from "lucide-react";
 import { fmtDate, short as shortHash } from "@/lib/format";
 import { termsIn } from "@/lib/i18n";
-import { bankCalls, bankSetDefault, bankSetDocs, creditCurrency, creditOf, notIn, setFooter, setTransport } from "@/lib/sila/bank";
-import { CARRIAGE_TYPES, COUNTRY, docAs, docOn, POSTS } from "@/lib/sila/catalog";
+import { bankCalls, bankSetDefault, bankSetDocs, creditCurrency, creditOf, notIn, setFooter, setGoods, setTransport } from "@/lib/sila/bank";
+import { CARRIAGE_TYPES, docAs, docOn } from "@/lib/sila/catalog";
 import { collectingOf, docOf } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import { canMakeBankSet } from "@/lib/sila/policy";
@@ -204,7 +204,7 @@ export function BankSetPrint({ s, me, set, token, back }: { s: Shipment; me: Me;
     [tx("Terms of sale", "شروط البيع"), termsIn(inv?.incoterm ?? s.incoterm, lang)],
     ...(k?.latestShipment ? [[tx("Latest shipment", "آخر موعد للشحن"), fmtDate(k.latestShipment, lang)] as [string, React.ReactNode]] : []),
     ...(k?.expiry ? [[tx("Expiry", "انتهاء الصلاحية"), fmtDate(k.expiry, lang)] as [string, React.ReactNode]] : []),
-    [tx("Goods", "البضاعة"), <>{L(s.goods)} · {L(COUNTRY[s.origin.country] ?? { en: s.origin.country, ar: s.origin.country })} {tx("to", "إلى")} {L(POSTS[s.post].name)}</>],
+    [tx("Goods", "البضاعة"), L(setGoods(s))],
     [tx("Made by", "أعدّها"), <>{L(st.people[set.by]?.name ?? { en: "—", ar: "—" })}, {L(maker?.short ?? { en: "", ar: "" })}<span className="text-muted"> · {fmtDate(set.at, lang, true)}</span></>],
   ];
   return (
