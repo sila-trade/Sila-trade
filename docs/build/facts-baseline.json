@@ -2,11 +2,10 @@
  "note": "Facts about a file still worked out by hand outside the function that holds them (server/scripts/check-facts.mjs): each count may only fall.",
  "kinds": {
   "doc-lists": {
-   "total": 11,
+   "total": 10,
    "files": {
     "web/src/lib/sila/engine.ts": 3,
     "web/src/lib/sila/guide.ts": 2,
-    "web/src/components/sila/bank-set.tsx": 1,
     "web/src/lib/sila/actions.ts": 1,
     "web/src/lib/sila/bank.ts": 1,
     "web/src/lib/sila/filing.ts": 1,
@@ -33,12 +32,8 @@
    "files": {}
   },
   "local-facts": {
-   "total": 3,
-   "files": {
-    "web/src/components/sila/party-screen.tsx": 1,
-    "web/src/lib/sila/actions.ts": 1,
-    "web/src/lib/sila/bank.ts": 1
-   }
+   "total": 0,
+   "files": {}
   }
  }
 }

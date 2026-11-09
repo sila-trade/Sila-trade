@@ -56,7 +56,7 @@ const rules = {
   arrival: (src, f) => f === ENGINE || f === ARRIVAL ? 0 : [...src.matchAll(/kwDays?\([^()\n]*\)\s*(<=|>=|<|>)\s*kwDays?\([^()\n]*\beta\b[^()\n]*\)|kwDays?\([^()\n]*\beta\b[^()\n]*\)\s*(<=|>=|<|>)\s*kwDays?\(/g)].length,
   "who-inline": (src, f) => f !== ACTIONS ? 0 : [...src.matchAll(/need\(([^\n]*?), "([a-z_]+)"/g)].filter((m) => WHO.test(m[2]) && !callsPolicy(m[1])).length,
   "no-policy": (src, f) => { if (f !== ACTIONS) return 0; const ok = covered(src); return actionBodies(src).filter((x) => !SYSTEM.has(x.name) && !ok(x.body)).length; },
-  "local-facts": (src, f) => f === ENGINE ? 0 : [...src.matchAll(/\bconst (shipped|arrived|landed) = (?![^;\n]*\b(shippedBy|hasArrived|shipped|transportIn)\()/g)].length,
+  "local-facts": (src, f) => f === ENGINE ? 0 : [...src.matchAll(/\bconst (shipped|arrived|landed) = (?![^;\n]*\b(shippedBy|shippedOn|hasArrived|shipped|transportIn)\()/g)].length,
 };
 
 const now = Object.fromEntries(Object.keys(rules).map((k) => [k, {}]));

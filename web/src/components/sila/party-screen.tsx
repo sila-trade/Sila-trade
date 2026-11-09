@@ -464,8 +464,9 @@ function OrderAnswer({ s, me }: { s: Shipment; me: Me }) {
   const [declining, setDeclining] = useState(false);
   const [why, setWhy] = useState("");
   const o = me.st.orgs[s.importer];
-  const shipped = !!s.shippedAtOpening;
-  if (shipped ? !canDeclineOrder(s, me.actor) : !canAcceptOrder(s, me.actor)) return null;
+  // goods shipped before the order: the supplier can only decline it
+  const shippedFirst = !!s.shippedAtOpening;
+  if (shippedFirst ? !canDeclineOrder(s, me.actor) : !canAcceptOrder(s, me.actor)) return null;
   // (a city that names its country already, "Shuwaikh Industrial, Kuwait", isn't followed by it again)
   const city = o ? L(o.city) : "", land = o && COUNTRY[o.country] ? L(COUNTRY[o.country]) : "";
   const place = [o?.address?.street, o?.address?.postCode, city, land && !city.endsWith(land) ? land : ""].filter(Boolean).join(", ");
@@ -487,7 +488,7 @@ function OrderAnswer({ s, me }: { s: Shipment; me: Me }) {
   ] as [string, React.ReactNode][]).filter(([, v]) => !!v);
   return (
     <Card id="order" className="mt-4 scroll-mt-20 border-sea-300 px-5 py-4">
-      {shipped
+      {shippedFirst
         ? <p className="text-[13px] text-muted">{say(w.shipped)}</p>
         : <>
           <h2 className="text-[15px] font-semibold">{say(w.title)}</h2>
@@ -503,7 +504,7 @@ function OrderAnswer({ s, me }: { s: Shipment; me: Me }) {
         </>}
       {!declining ? (
         <div className="mt-3 flex flex-wrap gap-2">
-          {!shipped && <button onClick={() => answerOrder(me.actor, s.id, true)} className={btn.primary}><Check className="size-4" />{tx("Accept the order", "اقبلوا الطلب")}</button>}
+          {!shippedFirst && <button onClick={() => answerOrder(me.actor, s.id, true)} className={btn.primary}><Check className="size-4" />{tx("Accept the order", "اقبلوا الطلب")}</button>}
           {canDeclineOrder(s, me.actor) && <button onClick={() => setDeclining(true)} className={btn.secondary}>{tx("Decline it", "اعتذروا عنه")}</button>}
         </div>
       ) : (

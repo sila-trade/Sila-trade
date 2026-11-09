@@ -5,7 +5,7 @@ import { useState } from "react";
 import { ArrowLeft, CircleCheck, CircleX, FileDown, FileStack, Minus, Plus } from "lucide-react";
 import { fmtDate, short as shortHash } from "@/lib/format";
 import { termsIn } from "@/lib/i18n";
-import { bankCalls, bankSetDefault, bankSetDocs, creditCurrency, creditOf, notIn, setFooter, setGoods, setTransport } from "@/lib/sila/bank";
+import { answersCall, bankCalls, bankSetDefault, bankSetDocs, creditCurrency, creditOf, notIn, setFooter, setGoods, setTransport } from "@/lib/sila/bank";
 import { CARRIAGE_TYPES, docAs, docOn } from "@/lib/sila/catalog";
 import { collectingOf, docOf } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
@@ -112,7 +112,7 @@ export function BankSetMaker({ s, me, token, back }: { s: Shipment; me: Me; toke
           <ul className="divide-y divide-line">
             {docs.map((d) => {
               const on = picked.includes(d.id);
-              const called = bankCalls(st, s).some((t) => t === d.type || (t === "BL" && d.type === "EBL"));
+              const called = bankCalls(st, s).some((t) => answersCall(t, d.type));
               return (
                 <li key={d.id}>
                   <label className="flex cursor-pointer items-center gap-3 px-5 py-3 hover:bg-surface-2">

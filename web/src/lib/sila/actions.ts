@@ -8074,7 +8074,7 @@ const sameRule = (x: Omit<Rule, "active">, y: Omit<Rule, "active">) => canonRule
  */
 export function publishRules(st: State, a: Actor) {
   const added: string[] = [], changed: string[] = [], retired: string[] = [], back: string[] = [];
-  const shipped = new Set(RULES.map((r) => r.id));
+  const released = new Set(RULES.map((r) => r.id));
   // the running files take the release as they take any change to the rules (applyRules)
   changingRules(st, () => {
     for (const r of RULES) {
@@ -8085,7 +8085,7 @@ export function publishRules(st: State, a: Actor) {
       const again = !on && !offByAdmin && active;
       if (!sameRule(was, next) || again) { st.rules[i] = { ...next, active: on || again, ...(offByAdmin ? { offByAdmin } : {}) }; (again ? back : changed).push(r.id); }
     }
-    for (const r of st.rules) if (!shipped.has(r.id) && !r.id.startsWith("R-") && r.active) { r.active = false; retired.push(r.id); }
+    for (const r of st.rules) if (!released.has(r.id) && !r.id.startsWith("R-") && r.active) { r.active = false; retired.push(r.id); }
   });
   const parts = [[added, "added", "أُضيفت"], [changed, "updated", "حُدّثت"], [back, "turned back on", "أُعيد تفعيلها"], [retired, "retired", "أُوقفت"]] as const;
   const said = parts.filter(([ids]) => ids.length);
