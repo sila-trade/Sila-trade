@@ -8,7 +8,8 @@ import type { BlForm, BlKind, Shipment, State } from "@/lib/sila/types";
 import type { Bi } from "@/lib/i18n";
 import { useT } from "../i18n-provider";
 import { btn, cx, field, label } from "../ui";
-import { useTx } from "./bits";
+import { useSay, useTx } from "./bits";
+import { billVersionWords, eblClauseWords, freightByTermsWords, originalsWords, packagesWords, shipperOrderWords } from "@/lib/sila/bl-words";
 import { PortPicker } from "./place-picker";
 import { onDay } from "./sailing";
 
@@ -25,12 +26,11 @@ export function useKinds(s: Pick<Shipment, "payment" | "collection" | "sellerBan
 }
 
 // the originals issued, in words as a bill states them
-const COUNT = { en: ["One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine"], ar: ["واحد", "اثنان", "ثلاثة", "أربعة", "خمسة", "ستة", "سبعة", "ثمانية", "تسعة"] };
 
 /** The bill of lading as it will be issued: the paper the issuer, the shipper and later the holder see. */
 export function BlPaper({ f, st, kind, className }: { f: BlForm; st: State; kind?: BlKind; className?: string }) {
   const { L, lang } = useT();
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const n = (x: number) => fmtNum(x, lang);
   const org = (id: string) => st.orgs[id];
   const party = (id: string, order = false) => {
@@ -54,7 +54,7 @@ export function BlPaper({ f, st, kind, className }: { f: BlForm; st: State; kind
           {/* the bill names its carrier and is signed as carrier: the line's own, or a forwarder's house bill issued as carrier (UCP 600 Art. 14(l), 20(a)(i)) */}
           <div className="text-[12px] text-muted">{L(org(f.issuer)?.name ?? { en: "", ar: "" })}{tx(", as carrier", "، بصفته الناقل")}</div>
         </div>
-        <div className="text-end"><div className="text-[10.5px] text-muted">{tx("Number", "الرقم")}</div><div className="ltr font-mono text-[12.5px] font-semibold">{f.number}</div>{f.version > 1 && <div className="text-[10.5px] text-muted">{tx(`Version ${f.version}`, `الإصدار ${f.version}`)}</div>}</div>
+        <div className="text-end"><div className="text-[10.5px] text-muted">{tx("Number", "الرقم")}</div><div className="ltr font-mono text-[12.5px] font-semibold">{f.number}</div>{f.version > 1 && <div className="text-[10.5px] text-muted">{say(billVersionWords(f.version))}</div>}</div>
       </div>
       <div className="grid grid-cols-2 divide-x divide-y divide-line-strong border-b border-line-strong rtl:divide-x-reverse [&>*]:border-line-strong">
         {box(tx("Shipper", "الشاحن"), party(f.shipper), true)}
@@ -84,15 +84,15 @@ export function BlPaper({ f, st, kind, className }: { f: BlForm; st: State; kind
               </tr>
             ))}
           </tbody>
-          <tfoot className="border-t border-line-strong font-semibold"><tr><td className="px-3 py-1.5" /><td className="px-3 py-1.5">{tx(`${n(pkgs)} packages`, `الطرود: ${n(pkgs)}`)}</td><td className="px-3 py-1.5 text-end tabular-nums">{n(gross)}</td><td /></tr></tfoot>
+          <tfoot className="border-t border-line-strong font-semibold"><tr><td className="px-3 py-1.5" /><td className="px-3 py-1.5">{say(packagesWords(n(pkgs)))}</td><td className="px-3 py-1.5 text-end tabular-nums">{n(gross)}</td><td /></tr></tfoot>
         </table>
       </div>
       <div className="grid grid-cols-2 divide-x divide-line-strong border-t border-line-strong rtl:divide-x-reverse">
         {box(tx("Freight", "أجرة الشحن"), f.freight === "prepaid" ? tx("Prepaid", "مدفوعة مقدماً") : tx("Collect", "تُدفع عند الوصول"))}
-        {box(tx("Originals", "الأصول"), k === "ebl" ? tx("One electronic original, held in Sila", "أصل إلكتروني واحد محفوظ في صلة") : k === "swb" ? tx("None: non-negotiable", "لا يوجد: غير قابلة للتداول") : f.originals ? tx(`${COUNT.en[f.originals - 1]} (${f.originals})`, `${COUNT.ar[f.originals - 1]} (${f.originals})`) : "—")}
+        {box(tx("Originals", "الأصول"), k === "ebl" ? tx("One electronic original, held in Sila", "أصل إلكتروني واحد محفوظ في صلة") : k === "swb" ? tx("None: non-negotiable", "لا يوجد: غير قابلة للتداول") : f.originals ? say(originalsWords(f.originals)) : "—")}
       </div>
       <div className="border-t border-line-strong px-3 py-2 text-[10.5px] leading-relaxed text-muted">
-        {k === "ebl" ? tx(`Issued electronically in Sila under Sila's eBL Rulebook, version ${EBL_RULEBOOK_VERSION}. Not valid on paper unless switched to paper by the carrier.`, `صدر إلكترونياً في صلة وفق قواعد صلة لسند الشحن الإلكتروني، الإصدار ${EBL_RULEBOOK_VERSION}، ولا يصح ورقياً ما لم يحوّله الناقل.`)
+        {k === "ebl" ? say(eblClauseWords(EBL_RULEBOOK_VERSION))
           : k === "swb" ? tx("Non-negotiable. Goods are delivered to the named consignee without surrender of an original.", "غير قابلة للتداول، وتُسلَّم البضاعة للمرسل إليه المسمّى دون تسليم أصل.")
           : tx("Shipped on board in apparent good order. One original, duly endorsed, to be surrendered for delivery.", "شُحنت على متن السفينة بحالة ظاهرية سليمة، ويُسلَّم أصل واحد مظهّر لاستلام البضاعة.")}
       </div>
@@ -103,7 +103,7 @@ export function BlPaper({ f, st, kind, className }: { f: BlForm; st: State; kind
 /** The issuer's form: pre-filled from the file; the issuer adds the vessel, containers and seals and checks the rest. */
 export function BlFields({ f, set, s, st, readOnly, titleFixed }: { f: BlForm; set: (p: Partial<BlForm>) => void; s: Shipment; st: State; readOnly?: boolean; titleFixed?: boolean }) {
   const { L } = useT();
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   // the issuer says whether the goods have containers of their own or share one: never assumed from a gap
   const shared = f.shared === true;
   const parties = [s.importer, ...(s.broker ? [s.broker] : [])];
@@ -133,7 +133,7 @@ export function BlFields({ f, set, s, st, readOnly, titleFixed }: { f: BlForm; s
             {titleFixed
               // (an amendment keeps the consignee as issued: shown fixed, as the shipper is)
               ? <div id="bl-consignee" className="rounded-lg border border-line bg-surface-2 px-3 py-2 text-[13.5px]">{L(st.orgs[f.consignee]?.name ?? { en: "", ar: "" })}</div>
-              : <select id="bl-consignee" value={f.consignee} onChange={(e) => set({ consignee: e.target.value, ...(e.target.value === s.exporter ? { toOrder: true } : {}) })} className={field}>{consignees.map((id) => <option key={id} value={id}>{id === s.exporter ? tx(`To the shipper's order (${L(st.orgs[id].short)})`, `لأمر الشاحن (${L(st.orgs[id].short)})`) : L(st.orgs[id].name)}{id === bank ? (s.payment === "lc" ? tx(" (the credit's bank)", " (بنك الاعتماد)") : tx(" (the collecting bank)", " (البنك المحصِّل)")) : ""}</option>)}</select>}
+              : <select id="bl-consignee" value={f.consignee} onChange={(e) => set({ consignee: e.target.value, ...(e.target.value === s.exporter ? { toOrder: true } : {}) })} className={field}>{consignees.map((id) => <option key={id} value={id}>{id === s.exporter ? say(shipperOrderWords(st.orgs[id].short)) : L(st.orgs[id].name)}{id === bank ? (s.payment === "lc" ? tx(" (the credit's bank)", " (بنك الاعتماد)") : tx(" (the collecting bank)", " (البنك المحصِّل)")) : ""}</option>)}</select>}
             {f.consignee === s.exporter ? <p className="mt-2 text-[12.5px] text-muted">{tx("Endorsed by the shipper through the banks to the importer.", "يظهّرها الشاحن عبر البنوك إلى المستورد.")}</p>
               : <label className="mt-2 flex items-center gap-2 text-[12.5px] text-muted"><input type="checkbox" disabled={titleFixed} checked={f.toOrder} onChange={(e) => set({ toOrder: e.target.checked })} className="size-4 accent-sea-500" />{tx("To the order of the consignee (transferable)", "لأمر المرسل إليه (قابلة للنقل)")}</label>}
             {/* (an amendment of an issued bill keeps its consignee and form: title passes as issued) */}
@@ -209,8 +209,8 @@ export function BlFields({ f, set, s, st, readOnly, titleFixed }: { f: BlForm; s
             <div><label className={label} htmlFor="bl-freight">{tx("Freight", "أجرة الشحن")}</label>
               <select id="bl-freight" value={f.freight} onChange={(e) => set({ freight: e.target.value as BlForm["freight"] })} className={field}><option value="prepaid">{tx("Prepaid", "مدفوعة مقدماً")}</option><option value="collect">{tx("Collect", "تُدفع عند الوصول")}</option></select>
               {f.freight === "collect" && sellerCarries(s.incoterm)
-                ? <p className="mt-1 text-[12px] text-warn">{tx(`Under ${s.incoterm} the seller pays the carriage: freight prepaid`, `بموجب ${s.incoterm} يدفع البائع أجرة النقل: الأجرة مدفوعة مسبقاً`)}</p>
-                : <p className="mt-1 text-[12px] text-faint">{tx(`From the terms: ${s.incoterm}`, `من شرط التسليم: ${s.incoterm}`)}</p>}</div>
+                ? <p className="mt-1 text-[12px] text-warn">{say(freightByTermsWords(s.incoterm, true))}</p>
+                : <p className="mt-1 text-[12px] text-faint">{say(freightByTermsWords(s.incoterm, false))}</p>}</div>
             {s.billKind !== "ebl" && s.billKind !== "swb" && <OriginalsCount id="bl-orig" disabled={readOnly} value={f.originals} onChange={(v) => set({ originals: v })} />}
           </div>
         </div>
@@ -233,7 +233,7 @@ export function OriginalsCount({ id, value, onChange, disabled }: { id: string; 
   return (
     <div><label className={label} htmlFor={id}>{tx("Originals issued", "الأصول الصادرة")}</label>
       <select id={id} disabled={disabled} value={value ?? ""} onChange={(e) => onChange(Number(e.target.value) || undefined)} className={field}>
-        <option value="">—</option>{COUNT.en.map((_, i) => <option key={i} value={i + 1}>{i + 1}</option>)}
+        <option value="">—</option>{Array.from({ length: 9 }, (_, i) => <option key={i} value={i + 1}>{i + 1}</option>)}
       </select></div>
   );
 }

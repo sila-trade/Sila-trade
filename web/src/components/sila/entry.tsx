@@ -1,5 +1,4 @@
 "use client";
-import { PERIODS } from "@/lib/sila/periods";
 import { createContext, useContext, useState } from "react";
 import { CircleCheck, CircleDashed, Plus, Trash2 } from "lucide-react";
 import type { Entered } from "@/lib/sila/actions";
@@ -12,7 +11,8 @@ import { type Bi } from "@/lib/i18n";
 import { type DocType, type Line, type Mode, type Shipment, type State } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { btn, cx, field, label } from "../ui";
-import { useTx } from "./bits";
+import { useSay, useTx } from "./bits";
+import { callsForWords, fileDeclaresWords, lineNoWords, namesProducerWords, presentationDaysWords, removeLineWords, toShipperOrderWords } from "@/lib/sila/entry-words";
 import { PortPicker } from "./place-picker";
 import { HOME } from "@/lib/sila/home";
 import { afterImportField } from "@/lib/sila/goods-words";
@@ -103,7 +103,7 @@ export function changedFields(a: Entered, b: Entered): string[] {
 }
 
 function Fields({ type, value, onChange, s, st, doubt, filled, by, part }: { type: DocType; value: Entered; onChange: (e: Entered) => void; s?: Shipment; st: Pick<State, "orgs" | "docs">; doubt: string[]; filled: string[]; by?: string; part?: number }) {
-  const tx = useTx(), { L } = useT();
+  const tx = useTx(), say = useSay(), { L } = useT();
   const missing = useContext(Missing), law = useContext(Law);
   const d = (k: string) => (missing.includes(k) ? required : doubt.includes(k) ? doubtful : filled.includes(k) && autofilled);
   const set = (p: Partial<Entered>) => onChange({ ...value, ...p });
@@ -205,7 +205,7 @@ function Fields({ type, value, onChange, s, st, doubt, filled, by, part }: { typ
             <select id="e-consignee" value={value.consignee === undefined ? "" : value.consignee || "__other"} onChange={(e) => set({ consignee: e.target.value === "__other" ? "" : e.target.value || undefined })} className={cx(field, d("consignee"))}>
               <option value="">—</option>
               {/* a bill made out "to order" is to the shipper's order, endorsed on (URC 522, UCP 600 Art. 20) */}
-              {parties.map((p) => <option key={p} value={p}>{p === s?.exporter && isBill(type) ? tx(`To order of the shipper, ${st.orgs[p]?.name.en ?? p}`, `لأمر الشاحن، ${st.orgs[p]?.name.ar ?? p}`) : tx(st.orgs[p]?.name.en ?? p, st.orgs[p]?.name.ar ?? p)}</option>)}
+              {parties.map((p) => <option key={p} value={p}>{p === s?.exporter && isBill(type) ? say(toShipperOrderWords(st.orgs[p]?.name ?? { en: p, ar: p })) : tx(st.orgs[p]?.name.en ?? p, st.orgs[p]?.name.ar ?? p)}</option>)}
               <option value="__other">{tx("Someone else", "طرف آخر")}</option>
             </select><Check k="consignee" /></div>
         </>}
@@ -234,7 +234,7 @@ function Fields({ type, value, onChange, s, st, doubt, filled, by, part }: { typ
             </select><Check k="issuedIn" /></div>
           {text("issuingBody", tx("Issued by (the chamber)", "الجهة المصدرة (الغرفة)"))}
           {/* a duty-free origin: the producer the certificate names (the supplier, when it made the goods) */}
-          {s && (value.form === "gcc" || value.form === "arab") && <label className="flex items-center gap-2 self-end pb-2 text-[13px] sm:col-span-2"><input type="checkbox" checked={value.producer === s.exporter} onChange={(e) => set({ producer: e.target.checked ? s.exporter : undefined, ...(e.target.checked ? { producerName: "" } : {}) })} />{tx(`It names ${st.orgs[s.exporter]?.name.en ?? "the supplier"} as the producer`, `تذكر ${st.orgs[s.exporter]?.name.ar ?? "المورد"} منتِجاً`)}</label>}
+          {s && (value.form === "gcc" || value.form === "arab") && <label className="flex items-center gap-2 self-end pb-2 text-[13px] sm:col-span-2"><input type="checkbox" checked={value.producer === s.exporter} onChange={(e) => set({ producer: e.target.checked ? s.exporter : undefined, ...(e.target.checked ? { producerName: "" } : {}) })} />{say(namesProducerWords(st.orgs[s.exporter]?.name))}</label>}
           {/* another producer: its name as the certificate prints it (customs checks it with the chamber) */}
           {s && (value.form === "gcc" || value.form === "arab") && value.producer !== s.exporter && <div className="sm:col-span-2">{text("producerName", tx("Producer, as the certificate names it", "المنتِج كما تذكره الشهادة"))}</div>}
           <label className="flex items-center gap-2 self-end pb-2 text-[13px]"><input type="checkbox" checked={!!value.legalised} onChange={(e) => set({ legalised: e.target.checked })} />{tx("Stamped and legalised", "مختومة ومصدّقة")}</label>
@@ -323,7 +323,7 @@ function Fields({ type, value, onChange, s, st, doubt, filled, by, part }: { typ
               <option value="applicant">{tx("The applicant (the importer)", "طالب فتح الاعتماد (المستورد)")}</option>
               <option value="order_shipper">{tx("To the shipper's order, endorsed", "لأمر الشاحن، مظهَّراً")}</option>
             </select><Check k="consigneeAsked" /></div>
-          {num("presentationDays", tx(`Days after shipment to present the documents (${PERIODS.presentationDays} if it doesn't say)`, `أيام تقديم المستندات بعد الشحن (${PERIODS.presentationDays} إن لم يذكرها)`))}
+          {num("presentationDays", say(presentationDaysWords()))}
           {num("cover", tx("Insurance cover it calls for, % of the CIF or CIP value (110 if it doesn't say)", "تغطية التأمين التي يطلبها، % من قيمة CIF أو CIP (110 إن لم يذكرها)"))}
         </>}
       </div>
@@ -378,7 +378,7 @@ function Fields({ type, value, onChange, s, st, doubt, filled, by, part }: { typ
 
 /** The goods lines a document lists: one card per line, each code looked up in Kuwait's tariff as it is typed. */
 function LinesEditor({ kind, type, lines, onChange, origin, currency, codes, foodGoods }: { kind: Kind; type: DocType; lines: Line[]; onChange: (l: Line[]) => void; origin: string; currency: string; codes: string[]; foodGoods: boolean }) {
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const doubt = useContext(Doubt), filled = useContext(Filled), missing = useContext(Missing), law = useContext(Law);
   const mark = (k: string) => (missing.includes(k) ? required : doubt.includes(k) ? doubtful : filled.includes(k) && autofilled);
   const { L } = useT();
@@ -423,8 +423,8 @@ function LinesEditor({ kind, type, lines, onChange, origin, currency, codes, foo
           return (
             <li key={i} className="rounded-xl border border-line bg-surface-solid/80 p-3">
               <div className="mb-2 flex items-center justify-between text-[12.5px] text-muted">
-                <span>{tx(`Line ${i + 1}`, `البند ${i + 1}`)}</span>
-                {lines.length > 1 && <button type="button" onClick={() => onChange(lines.filter((_, j) => j !== i))} aria-label={tx(`Remove line ${i + 1}`, `احذفوا البند ${i + 1}`)} className="rounded p-1 hover:bg-surface-2 hover:text-fg"><Trash2 className="size-4" /></button>}
+                <span>{say(lineNoWords(i + 1))}</span>
+                {lines.length > 1 && <button type="button" onClick={() => onChange(lines.filter((_, j) => j !== i))} aria-label={say(removeLineWords(i + 1))} className="rounded p-1 hover:bg-surface-2 hover:text-fg"><Trash2 className="size-4" /></button>}
               </div>
               <div className="grid gap-3 sm:grid-cols-4">
                 <div className={span}><label htmlFor={`l${i}-desc`} className={label}>{tx("Description", "الوصف")}</label>
@@ -440,7 +440,7 @@ function LinesEditor({ kind, type, lines, onChange, origin, currency, codes, foo
               </div>
               {/* a code that differs from the file's: the sender sees what the file declares before signing */}
               {codes[i] && askCode && l.hs.length >= 6 && <p className="mt-1.5 text-[12px] text-muted">{(() => { const f = lineOf(codes[i]), n = f ? lineName(f) : undefined;
-                return tx(`The file declares ${codes[i]}${n ? `, ${n.en}` : ""}. A different code here is flagged on the file.`, `يصرّح الملف بالرمز ${codes[i]}${n ? `، ${n.ar}` : ""}. ويُنبَّه في الملف إلى أي رمز مختلف هنا.`); })()}</p>}
+                return say(fileDeclaresWords(codes[i], n)); })()}</p>}
               {!codes[i] && l.hs.length >= 6 && <p className="mt-1.5 text-[12px] text-muted">{kw ? L(lineName(kw)) : l.hs.length === 12 && tariffReady() ? tx("Not a line of Kuwait's tariff", "ليس بنداً في التعرفة الكويتية") : tx("Kuwait's tariff uses 12 digits", "تستخدم التعرفة الكويتية 12 رقماً")}</p>}
               {kind === "invoice" && <div className="mt-3 grid gap-3 sm:grid-cols-4">
                 {numIn(i, "qty", tx("Quantity", "الكمية"))}
@@ -544,7 +544,7 @@ function StandsIn({ value, s, st }: { value: Entered; s: Shipment; st: Pick<Stat
 
 /** The documents a credit calls for, ticked as it lists them: the usual ones first, the rest on demand. */
 function Calls({ value, usual, names, seller, onChange }: { value: Entered["calls"] & {}; usual: Entered["calls"] & {}; names: Partial<Record<DocType, Bi>>; seller?: Bi; onChange: (v: NonNullable<Entered["calls"]>) => void }) {
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const { L } = useT();
   const [more, setMore] = useState(false);
   // (not one the file's own document already stands for under its name: its sea waybill)
@@ -560,7 +560,7 @@ function Calls({ value, usual, names, seller, onChange }: { value: Entered["call
     <fieldset>
       <legend className={label}>{tx("Documents it calls for", "المستندات التي يطلبها")}</legend>
       {/* what they are: the beneficiary's presentation, later; Sila asks for them once the credit is in */}
-      <p className="-mt-0.5 mb-2 text-[12px] text-muted">{tx(`What ${seller ? L(seller) : "the beneficiary"} presents to you after shipment. Sila asks ${seller ? L(seller) : "it"} for them once the credit is in.`, `ما يقدّمه ${seller ? L(seller) : "المستفيد"} إليكم بعد الشحن. وتطلبها صلة منه بعد ورود الاعتماد.`)}</p>
+      <p className="-mt-0.5 mb-2 text-[12px] text-muted">{say(callsForWords(seller))}</p>
       <div className="grid gap-1.5 sm:grid-cols-2">{shown.map(box)}</div>
       {!more && rest.some((t) => !value.includes(t)) && <button type="button" onClick={() => setMore(true)} className="mt-2 text-[12.5px] font-medium text-accent-text">{tx("Other documents", "مستندات أخرى")}</button>}
     </fieldset>

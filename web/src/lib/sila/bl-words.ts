@@ -61,3 +61,20 @@ export function blIssueWords(st: Pick<State, "orgs" | "docs">, s: Shipment & { b
     notApproved: b(`Not approved by ${shipper.en}`, `لم يعتمدها ${shipper.ar}`),
   };
 }
+
+// The bill as the carrier drafts and shows it (bill.tsx): its version, totals, originals and the clause it carries.
+const COUNT = { en: ["One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine"], ar: ["واحد", "اثنان", "ثلاثة", "أربعة", "خمسة", "ستة", "سبعة", "ثمانية", "تسعة"] };
+/** A bill's version, past the first. */
+export const billVersionWords = (v: number): Bi => b(`Version ${v}`, `الإصدار ${v}`);
+/** The packages the bill covers, in total (the figure as the bill prints it). */
+export const packagesWords = (n: string): Bi => b(`${n} packages`, `الطرود: ${n}`);
+/** The originals of a paper bill, in words and figures as bills state them ("Three (3)"). */
+export const originalsWords = (n: number): Bi => b(`${COUNT.en[n - 1] ?? n} (${n})`, `${COUNT.ar[n - 1] ?? n} (${n})`);
+/** The clause an eBL carries: issued in Sila under its rulebook, not valid on paper unless the carrier switches it. */
+export const eblClauseWords = (version: string): Bi => b(`Issued electronically in Sila under Sila's eBL Rulebook, version ${version}. Not valid on paper unless switched to paper by the carrier.`, `صدر إلكترونياً في صلة وفق قواعد صلة لسند الشحن الإلكتروني، الإصدار ${version}، ولا يصح ورقياً ما لم يحوّله الناقل.`);
+/** A bill made out to the shipper's order (its short name). */
+export const shipperOrderWords = (shipper: Bi): Bi => b(`To the shipper's order (${shipper.en})`, `لأمر الشاحن (${shipper.ar})`);
+/** Freight as the terms set it: prepaid where the seller pays the carriage, else as the terms say. */
+export const freightByTermsWords = (incoterm: string, sellerPays: boolean): Bi => sellerPays
+  ? b(`Under ${incoterm} the seller pays the carriage: freight prepaid`, `بموجب ${incoterm} يدفع البائع أجرة النقل: الأجرة مدفوعة مسبقاً`)
+  : b(`From the terms: ${incoterm}`, `من شرط التسليم: ${incoterm}`);
