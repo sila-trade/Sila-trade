@@ -1,11 +1,13 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
-import { brokerFiles, brokerNextStep } from "@core/broker-words";
+import { brokerFiles, brokerNextStep, clientsOf, pastFile } from "@core/broker-words";
+import { liveFiles } from "@core/desk-card";
 import { isOpen } from "@core/engine";
 import { resetEnv } from "@core/env";
 import { incotermChoices } from "@core/incoterm-words";
 import { buyerCarries, INCOTERMS } from "@core/incoterms";
 import { seatWords } from "@core/org-words";
+import { bankCredit, fromBank } from "@core/policy";
 import { seed } from "@core/seed";
 import type { Me, State } from "@core/types";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
@@ -31,6 +33,12 @@ describe("the broker's desk", () => {
     if (s.awaitingBroker) COMMANDS.acceptShipment(st, { org: "mirqab", person: "p-khalid" }, id);
     expect(brokerFiles(st, "mirqab").map((x) => x.id)).toContain(id);
     expect(brokerFiles(st, "gulf")).toEqual([]);
+    // the importer is the brokerage's client, its file open on the client's card; and the file is live for both
+    const client = clientsOf({ st, org: st.orgs.mirqab }, Date.parse(AT)).find((c) => c.id === "gulf")!;
+    expect(client.open.map((x) => x.id)).toContain(id);
+    expect(pastFile(file(id))).toBe(false);
+    expect(liveFiles({ st, org: st.orgs.gulf }).map((x) => x.id)).toContain(id);
+    expect(liveFiles({ st, org: st.orgs.mirqab }).map((x) => x.id)).toContain(id);
     const next = brokerNextStep(file(id), st, "mirqab", Date.parse(AT));
     const others = file(id).checklist.filter((i) => i.owner !== "mirqab" && isOpen(i));
     expect(next.tone).toBe(others.length ? "neutral" : "warn");
@@ -78,5 +86,19 @@ describe("a seat under its company's name", () => {
     expect(seatWords(seat("kgac", "customs", { ...officer, post: "shuwaikh" })).en).toBe("Shuwaikh Port customs");
     expect(seatWords(seat("kgac", "customs", { ...officer, post: undefined })).en).toBe("Pre-arrival desk · all posts");
     expect(seatWords(seat("ningbo", "trade")).en).toBe("Supplier");
+  });
+});
+
+describe("a credit its bank issued", () => {
+  it("is amended, never corrected: the bank's own credit, not one the importer uploaded, nor another document", () => {
+    const bank = Object.values(st.orgs).find((o) => o.kind === "bank")!.id;
+    st.docs["D-LC-BANK"] = { id: "D-LC-BANK", submittedBy: bank } as never;
+    st.docs["D-LC-IMP"] = { id: "D-LC-IMP", submittedBy: "gulf" } as never;
+    expect(fromBank(st, "D-LC-BANK")).toBe(true);
+    expect(fromBank(st, undefined)).toBe(false);
+    expect(bankCredit(st, { type: "LC", doc: "D-LC-BANK" })).toBe(true);
+    expect(bankCredit(st, { type: "LC", doc: "D-LC-IMP" })).toBe(false);
+    expect(bankCredit(st, { type: "LC" })).toBe(false);
+    expect(bankCredit(st, { type: "INV", doc: "D-LC-BANK" })).toBe(false);
   });
 });

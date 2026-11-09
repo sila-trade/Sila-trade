@@ -2,9 +2,10 @@ import { type Bi, lowerFirst } from "../i18n";
 import { fmtDate, kwDay, relDays } from "../format";
 import { heldBack } from "./bank";
 import { docOn } from "./catalog";
-import { cmpDate, isActionable, isOverdue, shippedBy, hasArrived } from "./engine";
-import { type Actor, canAcceptOrder } from "./policy";
-import type { ChecklistItem, Shipment, State } from "./types";
+import { cmpDate, fileParties, isActionable, isDone, isOverdue, shippedBy, hasArrived } from "./engine";
+import { planFor, type Words } from "./plan";
+import { type Actor, canAcceptOrder, guaranteeKeeps } from "./policy";
+import type { ChecklistItem, Me, Shipment, State } from "./types";
 
 // A file's lines on a desk's lists (overview.tsx Arriving, DueSoon), as one reader sees them: where the goods are, and
 // the documents still owed on it with a due date, by who owes them. The lists lay them out and decide nothing; the walks
@@ -54,3 +55,21 @@ export function dueOn(st: State, s: Shipment, org: string, a: Actor, now: number
 export const dueAcross = (st: State, files: Shipment[], org: string, a: Actor, now: number, own = false) =>
   files.flatMap((s) => dueOn(st, s, org, a, now, own).map((g) => ({ s, ...g })))
     .sort((x, y) => cmpDate(x.data.at ? kwDay(x.data.at) : undefined, y.data.at ? kwDay(y.data.at) : undefined) || cmpDate(x.s.eta, y.s.eta));
+
+// The home screens' lists (components/sila/overview.tsx, the menu's count): the files an organisation is on, and the
+// ones whose next step is this person's.
+/** The files this organisation is on that aren't done: until they are cancelled or their goods released (engine.ts isDone). */
+// (a company off the importer's side keeps a file too until the goods are released, in case more is asked of it: the
+// owner, 1 November; it reads its own part on it, never the clearance: bits.tsx PartBadge)
+// (the bank's shipping guarantee still out keeps it, released or not: policy.ts guaranteeKeeps)
+export const liveFiles = (me: Pick<Me, "st" | "org">) => me.st.shipments.filter((s) => fileParties(s).includes(me.org.id) && (!isDone(s) || guaranteeKeeps(me.st, s, me.org.id)));
+
+/**
+ * What needs this person now, across every file: the next step of each file where it is theirs to take, one line
+ * each, with the button. Everything else stays out of the way.
+ */
+/** The files whose next step is this person's to take: the same list the overview shows and the menu counts. */
+export const needsYou = (me: Me, files: Shipment[], now: number, w: Words) =>
+  files.map((s) => ({ s, p: planFor(s, me, now, w) })).filter(({ p }) => yours(p)).sort((a, b) => cmpDate(a.s.eta, b.s.eta));
+/** a next step that is this person's to take: listed under "Needs you" */
+export const yours = (p: ReturnType<typeof planFor>) => p.tone === "do" || (p.tone === "fix" && p.primary?.kind === "submit");

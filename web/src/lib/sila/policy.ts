@@ -158,6 +158,10 @@ export const canEndMandate = (m: { importer: string; broker: string }, a: Actor)
 export const canShareAsk = (it: Pick<ChecklistItem, "owner" | "asker" | "doc">, a: Actor) => a.org === it.owner || (a.org === it.asker && !!it.doc);
 /** Withdraws a document it asked of a company: whoever asked, while it isn't sent. */
 export const canWithdrawAsk = (it: Pick<ChecklistItem, "addedBy" | "asker" | "doc" | "state">, a: Actor) => it.addedBy === "asked" && it.asker === a.org && !it.doc && isOpen(it as ChecklistItem);
+/** A document a bank put on the file: a credit its bank issued, an advice, a guarantee. */
+export const fromBank = (st: Pick<State, "orgs" | "docs">, docId?: string) => !!docId && st.orgs[st.docs[docId]?.submittedBy ?? ""]?.kind === "bank";
+/** A credit its bank issued: what the applicant asks of it is an amendment, never a correction (UCP 600, Art. 10). */
+export const bankCredit = (st: Pick<State, "orgs" | "docs">, it: Pick<ChecklistItem, "type" | "doc">) => it.type === "LC" && fromBank(st, it.doc);
 /** Surrenders, passes on, attaches or asks paper for an eBL: its holder. */
 export const holdsEbl = (d: Pick<Doc, "ebl">, a: Actor) => d.ebl?.holder === a.org;
 /** Works on the bill of lading drafted in Sila, and issues it: its issuer. */
@@ -690,7 +694,7 @@ export const bankHolds = (st: { bankSets?: { shipment: string; to?: string; repl
 export const creditStands = (st: St, s: Shipment, at = clock()) => {
   const k = creditOf(st, s), d = k ? st.docs[k.doc] : undefined;
   // (drawn and settled, it is used: nothing is left under it to cancel)
-  return !!k && !!d && st.orgs[d.submittedBy]?.kind === "bank" && !s.creditCancel?.outcome?.cancelled && !s.bankSettled
+  return !!k && !!d && fromBank(st, k.doc) && !s.creditCancel?.outcome?.cancelled && !s.bankSettled
     && (!k.expiry || kwDay(k.expiry) >= kwDay(new Date(at).toISOString()));
 };
 /** The bank that issued the file's credit (its last version in force). */

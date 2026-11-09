@@ -11,7 +11,7 @@ import { countriesBy, originGroup, PAPER_TYPES } from "@/lib/sila/catalog";
 import { otherSuppliersWords } from "@/lib/sila/goods-words";
 import { HOME } from "@/lib/sila/home";
 import { askedOnly, suppliersOf } from "@/lib/sila/engine";
-import { canWithdrawAsk, askableOf, askRefusal, canAddInvoice, canAddSupplier, canDropInvoice, canAmend, canAskDocument, canChooseSender, canPassOn, canRecordExemption, senderChoosable, shareTargets } from "@/lib/sila/policy";
+import { bankCredit, canWithdrawAsk, askableOf, askRefusal, canAddInvoice, canAddSupplier, canDropInvoice, canAmend, canAskDocument, canChooseSender, canPassOn, canRecordExemption, senderChoosable, shareTargets } from "@/lib/sila/policy";
 import { hasAgent } from "@/lib/sila/catalog";
 import type { NewParty } from "@/lib/sila/actions";
 import { AgentPicker, partyOk } from "./sailing";
@@ -345,8 +345,8 @@ export function ShareAsked({ s, me, it, pick }: { s: Shipment; me: Me; it: Check
   );
 }
 
-/** A credit its bank issued: what the importer asks of it is an amendment, never a correction (UCP 600, Art. 10). */
-export const amendable = (me: Me, it: ChecklistItem) => it.type === "LC" && !!it.doc && me.st.orgs[me.st.docs[it.doc]?.submittedBy ?? ""]?.kind === "bank";
+/** A credit its bank issued: what the importer asks of it is an amendment, never a correction (policy.ts bankCredit). */
+export const amendable = (me: Me, it: ChecklistItem) => bankCredit(me.st, it);
 function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, onBroker, readOnly, lang, later, owner, surrender }: {
   it: ChecklistItem; s: Shipment; me: Me; rule?: Me["st"]["rules"][number]; onSubmit?: (k: string) => void; onReturn?: (k: string) => void; onView: (d: string) => void; onOpen?: (k: string) => void; onBroker?: () => void; readOnly?: boolean; lang: "en" | "ar"; later?: boolean; owner?: boolean; surrender?: string;
 }) {

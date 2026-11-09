@@ -5,14 +5,12 @@ import { ChevronRight, CircleCheck, FileUp } from "lucide-react";
 import { dateFormat } from "@/lib/format";
 import {  onImporterSide } from "@/lib/sila/policy";
 import {  POSTS } from "@/lib/sila/catalog";
-import { fileParties,  isDone,  cmpDate } from "@/lib/sila/engine";
-import { guaranteeKeeps } from "@/lib/sila/policy";
 import type { Me } from "@/lib/sila/me";
 import type {  Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { btn, Card, CardHeader, cx } from "../ui";
 import { MODE_ICON, PartBadge, PartiesLine, rel, StageBadge, useNow, useSay, useTx } from "./bits";
-import { planFor, type Words } from "@/lib/sila/plan";
+import { planFor } from "@/lib/sila/plan";
 import { dueAcross, whereNow } from "@/lib/sila/desk-card";
 import { SubmitModal } from "./submit";
 import { HOME } from "@/lib/sila/home";
@@ -28,21 +26,9 @@ function withRef(text: string, id: string) {
   return <>{text.slice(0, i)}<span className="ltr text-sea-600 underline decoration-sea-300 underline-offset-2">{id}</span>{text.slice(i + id.length)}</>;
 }
 
-/** The files this organisation is on that aren't done: until they are cancelled or their goods released (engine.ts isDone). */
-// (a company off the importer's side keeps a file too until the goods are released, in case more is asked of it: the
-// owner, 1 November; it reads its own part on it, never the clearance: bits.tsx PartBadge)
-// (the bank's shipping guarantee still out keeps it, released or not: policy.ts guaranteeKeeps)
-export const liveFiles = (me: Me) => me.st.shipments.filter((s) => fileParties(s).includes(me.org.id) && (!isDone(s) || guaranteeKeeps(me.st, s, me.org.id)));
-
-/**
- * What needs this person now, across every file: the next step of each file where it is theirs to take, one line
- * each, with the button. Everything else stays out of the way.
- */
-/** The files whose next step is this person's to take: the same list the overview shows and the menu counts. */
-export const needsYou = (me: Me, files: Shipment[], now: number, w: Words) =>
-  files.map((s) => ({ s, p: planFor(s, me, now, w) })).filter(({ p }) => yours(p)).sort((a, b) => cmpDate(a.s.eta, b.s.eta));
-/** a next step that is this person's to take: listed under "Needs you" */
-const yours = (p: ReturnType<typeof planFor>) => p.tone === "do" || (p.tone === "fix" && p.primary?.kind === "submit");
+import { liveFiles, needsYou, yours } from "@/lib/sila/desk-card";
+import { cmpDate } from "@/lib/sila/engine";
+export { liveFiles, needsYou };
 
 export function NeedsYou({ me, files, lead, extra }: { me: Me; files: Shipment[]; lead?: React.ReactNode[]; extra?: React.ReactNode[] }) {
   const { L, lang } = useT();

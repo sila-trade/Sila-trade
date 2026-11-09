@@ -4,38 +4,19 @@ import { useState } from "react";
 import { ChevronDown, FileUp, Wrench } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
 import { btn, cx } from "@/components/ui";
-import { ARCHIVED, POSTS } from "@/lib/sila/catalog";
-import { isLater, isOpen, isOverdue, leavesFrom, owedNow, stage, cmpDate } from "@/lib/sila/engine";
+import { POSTS } from "@/lib/sila/catalog";
+import { isOpen, isOverdue, leavesFrom } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
-import type { ChecklistItem, Mandate, Shipment, Stage } from "@/lib/sila/types";
+import type { ChecklistItem, Shipment } from "@/lib/sila/types";
 import { laterText, MODE_ICON, notYet, nowMinute, rel, StageBadge, submitWhy, useNow, useTx, useSay } from "./bits";
 import { dueWords, issuedByWords, pastFilesWords } from "@/lib/sila/broker-words";
-import { brokerFiles, brokerNextStep } from "@/lib/sila/broker-words";
+import { brokerNextStep } from "@/lib/sila/broker-words";
 
 const TONE = { neutral: "text-muted", warn: "text-warn", bad: "text-bad", ok: "text-ok", mark: "text-mark" } as const;
-/** Files that need someone first: problems, then the broker's own documents, then ready, collecting, declared. */
-/** A client's past files, declared (Sila's part done) or cancelled: folded away under the open ones. */
-const DONE: Stage[] = ARCHIVED;
-/** Past: cancelled, or declared and filed (an approved declaration is still the broker's to file in MicroClear). */
-const past = (s: Shipment) => DONE.includes(stage(s)) && s.declaration.state !== "approved";
-const RANK = { problems: 0, held: 0, ready: 2, collecting: 3, declared: 4, cancelled: 7 } as const;
-
-export type Client = { id: string; files: Shipment[]; open: Shipment[]; urgent: boolean; mandate?: Mandate };
-
-/** Every client of this brokerage: anyone who appointed it, or has a file with it. Those that need the broker first. */
-export function clientsOf(me: Me): Client[] {
-  const st = me.st;
-  const files = brokerFiles(st, me.org.id);
-  const owes = (s: Shipment) => owedNow([s], me.org.id, nowMinute()).length > 0;
-  const rank = (s: Shipment) => (owes(s) && stage(s) !== "problems" ? 1 : RANK[stage(s)]);
-  // an appointment not answered yet is a request, not a client, and so is an importer's invitation it hasn't signed
-  const mandates = st.mandates.filter((m) => m.broker === me.org.id && m.state !== "requested" && !(m.state === "pending" && m.invitedBy !== me.org.id));
-  const ids = [...new Set([...files.map((s) => s.importer), ...mandates.map((m) => m.importer)])];
-  return ids.map((id) => {
-    const mine = files.filter((s) => s.importer === id).sort((a, b) => rank(a) - rank(b) || cmpDate(a.eta, b.eta));
-    return { id, files: mine, open: mine.filter((s) => !past(s)), urgent: mine.some((s) => rank(s) <= 1), mandate: mandates.find((m) => m.importer === id) };
-  }).sort((a, b) => Number(b.urgent) - Number(a.urgent) || b.open.length - a.open.length);
-}
+import { clientsOf as clientsAt, pastFile as past } from "@/lib/sila/broker-words";
+export type { Client } from "@/lib/sila/broker-words";
+/** Every client of this brokerage, as of the screen's minute (broker-words.ts clientsOf). */
+export const clientsOf = (me: Me) => clientsAt(me, nowMinute());
 
 /** A client's files: the open ones with what each still needs, and the past ones folded away (open when nothing else is). */
 export function ClientFiles({ me, files, onSubmit }: { me: Me; files: Shipment[]; onSubmit: (file: string, key: string) => void }) {

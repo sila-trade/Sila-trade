@@ -1,9 +1,9 @@
 import { type Bi, arDocs, arDocsOf, arN } from "../i18n";
 import { HOME } from "./home";
-import { docOn } from "./catalog";
-import { agentOf, isActionable, isOpen, stage } from "./engine";
+import { ARCHIVED, docOn } from "./catalog";
+import { agentOf, cmpDate, isActionable, isOpen, owedNow, stage } from "./engine";
 import { docsWithBank } from "./bank";
-import type { DocType, Shipment, State } from "./types";
+import type { DocType, Mandate, Me, Shipment, Stage, State } from "./types";
 
 // What the broker's declaration sheet says (broker/declaration/page.tsx): where the declaration stands and who acts next,
 // what holds it, and the filing package, as functions of the file and of who reads it (the owner, 5 November: every
@@ -122,3 +122,27 @@ export function brokerNextStep(s: Shipment, st: State, me: string, now = Date.no
 
 /** The broker's client files (files where this brokerage is the broker). */
 export const brokerFiles = (st: State, broker: string) => st.shipments.filter((s) => s.broker === broker);
+
+/** Files that need someone first: problems, then the broker's own documents, then ready, collecting, declared. */
+/** A client's past files, declared (Sila's part done) or cancelled: folded away under the open ones. */
+const DONE: Stage[] = ARCHIVED;
+/** Past: cancelled, or declared and filed (an approved declaration is still the broker's to file in MicroClear). */
+export const pastFile = (s: Shipment) => DONE.includes(stage(s)) && s.declaration.state !== "approved";
+const RANK = { problems: 0, held: 0, ready: 2, collecting: 3, declared: 4, cancelled: 7 } as const;
+
+export type Client = { id: string; files: Shipment[]; open: Shipment[]; urgent: boolean; mandate?: Mandate };
+
+/** Every client of this brokerage: anyone who appointed it, or has a file with it. Those that need the broker first. */
+export function clientsOf(me: Pick<Me, "st" | "org">, now = Date.now()): Client[] {
+  const st = me.st;
+  const files = brokerFiles(st, me.org.id);
+  const owes = (s: Shipment) => owedNow([s], me.org.id, now).length > 0;
+  const rank = (s: Shipment) => (owes(s) && stage(s) !== "problems" ? 1 : RANK[stage(s)]);
+  // an appointment not answered yet is a request, not a client, and so is an importer's invitation it hasn't signed
+  const mandates = st.mandates.filter((m) => m.broker === me.org.id && m.state !== "requested" && !(m.state === "pending" && m.invitedBy !== me.org.id));
+  const ids = [...new Set([...files.map((s) => s.importer), ...mandates.map((m) => m.importer)])];
+  return ids.map((id) => {
+    const mine = files.filter((s) => s.importer === id).sort((a, b) => rank(a) - rank(b) || cmpDate(a.eta, b.eta));
+    return { id, files: mine, open: mine.filter((s) => !pastFile(s)), urgent: mine.some((s) => rank(s) <= 1), mandate: mandates.find((m) => m.importer === id) };
+  }).sort((a, b) => Number(b.urgent) - Number(a.urgent) || b.open.length - a.open.length);
+}
