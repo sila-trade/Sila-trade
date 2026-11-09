@@ -21,6 +21,9 @@ import path from "node:path";
 //   who-inline   in the actions (actions.ts), a refusal of who may act written on the spot ("not_yours", "not_party"...)
 //                rather than by a rule of the policy (policy.ts can*, the one its button reads too)
 //   no-policy    an action of the commands that reads no rule of the policy at all (the system's own aside)
+//   screen-decides  a function a screen file exports that works something out from the file's state (takes Me, a
+//                Shipment, the State, a checklist row, a bank set or a company): it belongs in the rules core, where the
+//                walks and the tests read it; what is left are thin wrappers over a core function, held to their count
 //   button-rule  a screen calling an action (store.ts) while reading none of the rules that action checks: its button
 //                shows to whoever the rule refuses, and only the refusal tells them (the rules reached through the core's
 //                own functions count; the workspace's guard stands for isSila on Sila's own pages, app/admin)
@@ -101,6 +104,8 @@ const rules = {
   "who-inline": (src, f) => f !== ACTIONS ? 0 : [...src.matchAll(/need\(([^\n]*?), "([a-z_]+)"/g)].filter((m) => WHO.test(m[2]) && !callsPolicy(m[1])).length,
   "no-policy": (src, f) => { if (f !== ACTIONS) return 0; const ok = covered(src); return actionBodies(src).filter((x) => !SYSTEM.has(x.name) && !ok(x.body)).length; },
   "button-rule": buttonRule,
+  "screen-decides": (src, f) => !/^web\/src\/(components|app)\/.*\.tsx$/.test(f) ? 0
+    : [...src.matchAll(/^export (?:const ([a-z]\w*) = \(|function ([a-z]\w*)\()[^)\n]*\b(Me|Shipment|State|ChecklistItem|BankSet|Org)\b/gm)].filter((m) => !/^use[A-Z]/.test(m[1] ?? m[2])).length,
   "local-facts": (src, f) => f === ENGINE ? 0 : [...src.matchAll(/\bconst (shipped|arrived|landed) = (?![^;\n]*\b(shippedBy|shippedOn|hasArrived|shipped|transportIn)\()/g)].length,
 };
 
@@ -114,7 +119,7 @@ const was = fs.existsSync(BASELINE) ? JSON.parse(fs.readFileSync(BASELINE, "utf8
 // (a kind the baseline doesn't hold yet is recorded as it stands by --update, and counts from then on)
 const fresh = (k) => process.argv.includes("--update") && !was?.kinds?.[k];
 const over = Object.entries(now).flatMap(([k, o]) => Object.entries(o).filter(([f, n]) => was && !fresh(k) && n > (was.kinds?.[k]?.files?.[f] ?? 0)).map(([f, n]) => ({ k, f, n, allowed: was.kinds?.[k]?.files?.[f] ?? 0 })));
-const say = { "who-inline": "refusals of who may act written in the action: put the rule in policy.ts and have the action and its button read it", "no-policy": "actions reading no rule of the policy: say who may take it in policy.ts", "doc-lists": "lists of transport documents written by hand: use the catalogue's (catalog.ts)", "check-picks": "checks picked by name: read what the check says it means", arrival: "arrival compared from the expected date: use hasArrived", "local-facts": "shipped or arrived worked out on the spot: use shippedBy, shipped or hasArrived", "button-rule": "actions called by a screen that reads none of their rules: show the button by the rule its action checks (policy.ts)" };
+const say = { "who-inline": "refusals of who may act written in the action: put the rule in policy.ts and have the action and its button read it", "no-policy": "actions reading no rule of the policy: say who may take it in policy.ts", "doc-lists": "lists of transport documents written by hand: use the catalogue's (catalog.ts)", "check-picks": "checks picked by name: read what the check says it means", arrival: "arrival compared from the expected date: use hasArrived", "local-facts": "shipped or arrived worked out on the spot: use shippedBy, shipped or hasArrived", "button-rule": "actions called by a screen that reads none of their rules: show the button by the rule its action checks (policy.ts)", "screen-decides": "functions a screen exports that work something out from the file's state: put them in the rules core (web/src/lib/sila) and have the screen call them" };
 
 const sort = (o) => Object.fromEntries(Object.entries(o).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])));
 if (process.argv.includes("--update")) {

@@ -17,7 +17,7 @@ import { HOME } from "@/lib/sila/home";
 import { usePages } from "./pages";
 
 /** Where a file opens for this workspace. */
-export const fileLink = (me: Me, id: string) => (me.ws === "broker" ? `/broker/file/?id=${id}` : `/trade/shipment/?id=${id}`);
+export const fileLink = (me: Pick<Me, "ws">, id: string) => fileHref(me.ws, id);
 
 /** A line that names a shipment by its number: the number shows as the link to the shipment that the line is. */
 function withRef(text: string, id: string) {
@@ -28,6 +28,7 @@ function withRef(text: string, id: string) {
 
 import { liveFiles, needsYou, yours } from "@/lib/sila/desk-card";
 import { cmpDate } from "@/lib/sila/engine";
+import { fileHref } from "@/lib/sila/actions";
 export { liveFiles, needsYou };
 
 export function NeedsYou({ me, files, lead, extra }: { me: Me; files: Shipment[]; lead?: React.ReactNode[]; extra?: React.ReactNode[] }) {

@@ -1,5 +1,5 @@
 import { type Bi, lowerFirst } from "../i18n";
-import { termsWords } from "./catalog";
+import { POSTS, termsWords } from "./catalog";
 import { fmtDate, relDays } from "../format";
 import { deciders, decisionOf, forAgency, outcomeName, pathName, regimeOf } from "./agency";
 import { atStakeWords, claimStakeWords, customsNotesWords, docsInWords, dutyAtStakeWords, exportDeclWords, freeZoneWords, lineAtStakeWords, noSignalsWords, noticeDaysWords, packWords, remitAskedWords, signalsStakeWords, signalStakeWords } from "./customs-words";
@@ -10,7 +10,7 @@ import { docOf, exportGaps, fromFiling, gateOf, hasArrived, isDeclared, isOpen, 
 import { govName } from "./law";
 import { type Actor, atCustoms, canUndoReview } from "./policy";
 import { attentionOf, dutyAtStake, signalsOf, valueReview } from "./signals";
-import type { DocType, Shipment, State } from "./types";
+import type { DocType, Shipment, State, Me } from "./types";
 
 // Customs' cards on a shared file (customs.tsx, customs/pack/page.tsx), each as customs reads it: whether it shows, what
 // it holds and what it says. The screens lay them out and decide nothing; the walks read the same (screen-words.ts), so
@@ -195,3 +195,13 @@ export function signalsCard(st: State, s: Shipment) {
     none: sig.length ? undefined : noSignalsWords(checks.filter((c) => c.state === "pending").length, checks.length, checks.filter((c) => c.state === "warn").map((c) => c.detail)),
   };
 }
+
+/** Every customs post: every officer sees the files sent to any of them. */
+export const ALL_POSTS = Object.keys(POSTS);
+/**
+ * The posts an officer answers for: their own post, or every post for the pre-arrival desk (no post). Where their desk
+ * opens, what they are told of, and, for a head, the post's brief and settings.
+ */
+export const ownPosts = (me: Pick<Me, "person">) => (me.person.post ? [me.person.post] : ALL_POSTS);
+/** The first post an officer answers for (the head's post for the monthly brief). */
+export const postOf = (me: Pick<Me, "person">) => ownPosts(me)[0];

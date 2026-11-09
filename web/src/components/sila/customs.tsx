@@ -25,15 +25,9 @@ import { ValueAndDuty } from "./goods";
 import { LIVE } from "@/lib/mode";
 import { postCounts, wantPosts } from "@/lib/live/state";
 
-/** Every customs post: every officer sees the files sent to any of them. */
-export const ALL_POSTS = Object.keys(POSTS);
-/**
- * The posts an officer answers for: their own post, or every post for the pre-arrival desk (no post). Where their desk
- * opens, what they are told of, and, for a head, the post's brief and settings.
- */
-export const ownPosts = (me: Me) => (me.person.post ? [me.person.post] : ALL_POSTS);
-/** The first post an officer answers for (the head's post for the monthly brief). */
-export const postOf = (me: Me) => ownPosts(me)[0];
+// every customs post, and the posts an officer answers for (customs-card.ts)
+export { ALL_POSTS, ownPosts, postOf } from "@/lib/sila/customs-card";
+import { ALL_POSTS } from "@/lib/sila/customs-card";
 
 export { sharedAt };
 

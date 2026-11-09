@@ -9,7 +9,7 @@ import { hash, partiesOf, stage } from "@/lib/sila/engine";
 import { messageable } from "@/lib/sila/policy";
 import type { Me } from "@/lib/sila/me";
 import { byLink, messagesBetween, readMessages, sendMessage } from "@/lib/sila/store";
-import { GENERAL } from "@/lib/sila/actions";
+import { fileHref as hrefOf, GENERAL } from "@/lib/sila/actions";
 import { OPERATOR } from "@/lib/sila/gov";
 import type { DocType, Message, Org, Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
@@ -33,7 +33,7 @@ import { fileContacts } from "@/lib/sila/plan";
 import { leftWords } from "@/lib/sila/link-words";
 export { fileContacts };
 
-export const fileHref = (me: Me, id: string) => (me.ws === "broker" ? `/broker/file/?id=${id}` : `/trade/shipment/?id=${id}`);
+export const fileHref = (me: Pick<Me, "ws">, id: string) => hrefOf(me.ws, id);
 
 // ------------------------------------------------------------------ avatar
 

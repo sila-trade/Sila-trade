@@ -35,6 +35,20 @@
    "total": 0,
    "files": {}
   },
+  "screen-decides": {
+   "total": 10,
+   "files": {
+    "web/src/components/sila/release.tsx": 2,
+    "web/src/components/sila/bank-acts.tsx": 1,
+    "web/src/components/sila/bank-set.tsx": 1,
+    "web/src/components/sila/bits.tsx": 1,
+    "web/src/components/sila/checklist.tsx": 1,
+    "web/src/components/sila/client.tsx": 1,
+    "web/src/components/sila/messages.tsx": 1,
+    "web/src/components/sila/overview.tsx": 1,
+    "web/src/components/sila/verify-company.tsx": 1
+   }
+  },
   "local-facts": {
    "total": 0,
    "files": {}

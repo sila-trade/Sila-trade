@@ -1,6 +1,7 @@
 import { type Bi, lowerFirst } from "../i18n";
 import { bankCalls, eucp } from "./bank";
 import { billOn, CARRIAGE_TYPES, docOn, ORIGINAL_CERTS, ORIGINALS_BILLS } from "./catalog";
+import { originalsHow } from "./engine";
 import type { DocType, Shipment, State } from "./types";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
@@ -87,3 +88,11 @@ export function originalsWhat(s: Shipment, owed: { bills: boolean; certs: DocTyp
   for (const t of owed.certs) parts.push(b(`the original ${lowerFirst(docOn(s, t).en)}`, `أصل ${docOn(s, t).ar}`));
   return b(parts.map((x) => x.en).join(parts.length > 2 ? ", " : " and ").replace(/, ([^,]*)$/, " and $1"), parts.map((x) => x.ar).join(" و"));
 }
+
+/** How a paper bill's originals travel, as the file has it (actions.ts originalsHow): through the banks under a credit
+ * or a collection, else by courier or, as the importer agreed with the supplier, surrendered at origin. */
+export const originalsRoute = (s: Pick<Shipment, "payment" | "originals">): Bi => ({
+  bank: { en: "Sent through the banks, under the file's payment terms", ar: "تُرسل عبر البنوك، وفق شروط الدفع في الملف" },
+  courier: { en: "Sent by courier, as agreed on the file", ar: "تُرسل بالبريد السريع، كما اتُّفق في الملف" },
+  telex: { en: "Surrendered at origin (telex release), as agreed on the file", ar: "تُسلَّم في بلد الشحن (إفراج برقي)، كما اتُّفق في الملف" },
+})[originalsHow(s)];

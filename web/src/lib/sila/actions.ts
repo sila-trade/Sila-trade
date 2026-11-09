@@ -675,7 +675,8 @@ const wsOf = (st: State, org: string): Ws => {
   const k = st.orgs[org]?.kind;
   return k === "broker" ? "broker" : k === "customs" ? "customs" : k === "agency" ? "agency" : k === "operator" ? "admin" : "trade";
 };
-const fileHref = (ws: Ws, id: string) => (ws === "broker" ? `/broker/file/?id=${id}` : ws === "customs" ? `/customs/pack/?id=${id}` : ws === "agency" ? `/agency/file/?id=${id}` : `/trade/shipment/?id=${id}`);
+/** Where a file opens for a workspace: the one link every notice, e-mail and screen points to. */
+export const fileHref = (ws: Ws, id: string) => (ws === "broker" ? `/broker/file/?id=${id}` : ws === "customs" ? `/customs/pack/?id=${id}` : ws === "agency" ? `/agency/file/?id=${id}` : `/trade/shipment/?id=${id}`);
 
 /**
  * The file reaches the post with the first documents customs is sent (the supplier's invoice among them: view.ts
