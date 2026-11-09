@@ -615,7 +615,11 @@ export type CheckState = "pass" | "warn" | "fail" | "pending";
 /** `why`: a failed check's reason for each document it sends back, where each has its own (document id → reason). */
 /** `reused`: of its documents, the ones already on another file (the duplicate check), to be replaced by the one issued
  * for this shipment rather than corrected. */
-export type Check = { key: string; label: Bi; state: CheckState; detail: Bi; docs: string[]; why?: Record<string, Bi>; reused?: string[] };
+export type Check = { key: string; label: Bi; state: CheckState; detail: Bi; docs: string[]; why?: Record<string, Bi>; reused?: string[];
+  /** The law or a body bars the goods as they stand (a barred origin, a body's ban, the vehicle age limit): what lifts it,
+   * said where the check is made. Every reader takes the bar from here, never from a list of check names: the importer's
+   * next step flags it, customs' signals weigh it (the owner, 9 November: a new bar reaches every reader by itself). */
+  bars?: Bi };
 
 export type DeclState = "not_ready" | "draft" | "approved" | "filed" | "audited" | "released";
 export type Declaration = {

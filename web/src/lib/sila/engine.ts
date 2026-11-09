@@ -1182,6 +1182,7 @@ function lawBars(st: Pick<State, "docs" | "orgs"> & Partial<Pick<State, "measure
         detail: b(`Line ${num(old)}: made in ${made(old)}, more than ${max} years before ${by}, exempted by the Ministry of Commerce and Industry, decision ${ex.number} (${law.en})`, `البند ${num(old)}: صُنع في ${made(old)}، قبل ${by} بأكثر من ${max} سنوات، واستثنته وزارة التجارة والصناعة بالقرار ${ex.number} (${law.ar})`) }
       : old.length
       ? { key: "vehicle-age", label, state: "fail", docs: [inv.id],
+        bars: b("The Ministry of Commerce and Industry's exemption lifts it, recorded with its decision; an invoice that states the year wrongly is corrected by the supplier.", "يرفعه استثناء وزارة التجارة والصناعة مسجلاً بقرارها، ويصحح المورد الفاتورة إن ذكرت سنة الصنع خطأً."),
         detail: b(`Line ${num(old)}: made in ${made(old)}, more than ${max} years before ${by}. ${r.unmet?.what.en ?? ""} (${law.en})`, `البند ${num(old)}: صُنع في ${made(old)}، قبل ${by} بأكثر من ${max} سنوات. ${r.unmet?.what.ar ?? ""} (${law.ar})`) }
       : unknown.length
         ? { key: "vehicle-age", label, state: "pending", docs: [inv.id], detail: b(`The invoice gives no year of manufacture for line ${num(unknown)}`, `لا تذكر الفاتورة سنة الصنع للبند ${num(unknown)}`) }
@@ -1192,7 +1193,7 @@ function lawBars(st: Pick<State, "docs" | "orgs"> & Partial<Pick<State, "measure
   if (bans.length) {
     const said = bans.map((m) => { const o = st.orgs[m.org]?.short ?? b("An agency", "جهة"), p = lowerFirst(m.product.en), where = m.country ? COUNTRY[m.country] ?? b(m.country, m.country) : b("any country", "أي بلد");
       return b(`${o.en} ${m.ref}: imports of ${p} from ${where.en} are suspended (${m.hazard.en}).`, `${o.ar} ${m.ref}: استيراد ${m.product.ar} من ${where.ar} موقوف (${m.hazard.ar}).`); });
-    out.push({ key: "measures", label: b("No ban on these goods", "لا حظر على هذه البضاعة"), state: "fail", docs: [], detail: { en: [...new Set(said.map((x) => x.en))].join(" "), ar: [...new Set(said.map((x) => x.ar))].join(" ") } });
+    out.push({ key: "measures", label: b("No ban on these goods", "لا حظر على هذه البضاعة"), state: "fail", docs: [], bars: b("Only the body that imposed it can lift it.", "لا يرفعه إلا الجهة التي فرضته."), detail: { en: [...new Set(said.map((x) => x.en))].join(" "), ar: [...new Set(said.map((x) => x.ar))].join(" ") } });
   }
   if (conditions.length) out.push({ key: "conditions", label: b("Conditions the law sets on these goods", "شروط القانون على هذه البضاعة"), state: "warn", docs: [],
     detail: { en: conditions.map((r) => `${r.what.en.replace(/[.\s]+$/, "")} (${citeText(r.cite).en}).`).join(" "), ar: conditions.map((r) => `${r.what.ar.replace(/[.\s]+$/, "")} (${citeText(r.cite).ar}).`).join(" ") } });
@@ -2110,7 +2111,8 @@ function originCheck(st: Pick<State, "docs" | "orgs">, s: Shipment, inv?: Doc): 
   const origins = new Set([...file, ...(inv?.lines ?? []), ...(coo?.lines ?? [])].map((l) => l.origin));
   const barred = BARRED_ORIGINS.find((x) => x.countries.some((c) => origins.has(c)));
   if (barred) return { key: "origin", label, state: "fail", docs: [],
-    detail: b(`${barred.r.what.en} (${citeText(barred.r.cite).en})`, `${barred.r.what.ar} (${citeText(barred.r.cite).ar})`) };
+    detail: b(`${barred.r.what.en} (${citeText(barred.r.cite).en})`, `${barred.r.what.ar} (${citeText(barred.r.cite).ar})`),
+    bars: b("Only a document that states the origin wrongly, corrected by the supplier, lifts it.", "لا يرفعه إلا تصحيح المورد لمستند يذكر المنشأ خطأً.") };
   if (!inv || owed) return { key: "origin", label, state: "pending", docs: [],
     detail: !inv && owed ? b("Waiting for the invoice and the certificate of origin", "بانتظار الفاتورة وشهادة المنشأ") : owed ? b("Waiting for the certificate of origin", "بانتظار شهادة المنشأ") : b("Waiting for the invoice", "بانتظار الفاتورة") };
   // where the sources part: "Germany on the file and the invoice, Austria on the certificate of origin"

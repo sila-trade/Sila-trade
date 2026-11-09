@@ -3,6 +3,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { COMMANDS, type Entered } from "@core/actions";
 import { goodToAdd, plainError, runChecks } from "@core/engine";
+import { planFor } from "@core/plan";
+import { signalsOf } from "@core/signals";
+import { viewFor } from "@core/view";
 import { resetEnv } from "@core/env";
 import { INSTRUMENT } from "@core/law";
 import { meets } from "@core/regulation";
@@ -145,5 +148,39 @@ describe("the triggers on the goods' country and the day an instrument comes int
     expect(meets({ country: ["CN"] }, undefined, {})).toBeUndefined();
     expect(meets({ from: "2027-01-01" }, undefined, { on: "2026-12-31" })).toBe(false);
     expect(meets({ from: "2027-01-01" }, undefined, { on: "2027-01-01" })).toBe(true);
+  });
+});
+
+describe("a bar on the goods is the check's to say: every reader takes it from there (the owner, 9 Nov)", () => {
+  const words = { L: (b: { en: string }) => b.en, lang: "en" as const, tx: (en: string) => en };
+  const planOf = (org: string, id: string) => {
+    const v = viewFor(st, org), s = v.shipments.find((x) => x.id === id)!, o = v.orgs[org], p = Object.values(v.people).find((x) => x.org === org)!;
+    const me = { ws: o.kind === "broker" ? "broker" : "trade", org: o, person: p, actor: { org, person: p.id }, admin: true, licensed: true, st: v } as unknown as Parameters<typeof planFor>[1];
+    return planFor(s, me, Date.now(), words as never);
+  };
+  it("the car past the age limit leads the importer's file as a flag, with what lifts it; nothing is held", () => {
+    const id = open(["870322120000"]);
+    invoice(id, [car({ year: 2012 })]);
+    const c = file(id).checks.find((x) => x.key === "vehicle-age")!;
+    expect(c.state).toBe("fail");
+    expect(c.bars?.en).toMatch(/Ministry of Commerce and Industry's exemption lifts it/);
+    const p = planOf("gulf", id);
+    expect(p.title).toBe("Some of these goods can't be imported as they stand");
+    expect(p.body).toContain("2012");
+    expect(p.body).toContain("exemption lifts it");
+    expect(p.hold).toBeFalsy();
+  });
+  it("customs weighs it high, from the start, as a bar and not as a check that failed", () => {
+    const id = open(["870322120000"]);
+    invoice(id, [car({ year: 2012 })]);
+    const sig = signalsOf(st, file(id)).find((x) => x.key === "check-vehicle-age")!;
+    expect(sig.level).toBe("high");
+    expect(sig.why.en).toBe("Because the law bars these goods as they stand");
+  });
+  it("a newer car carries no bar and leads nothing", () => {
+    const id = open(["870322120000"]);
+    invoice(id, [car({ year: 2020 })]);
+    expect(file(id).checks.find((x) => x.key === "vehicle-age")?.bars).toBeUndefined();
+    expect(planOf("gulf", id).title).not.toBe("Some of these goods can't be imported as they stand");
   });
 });

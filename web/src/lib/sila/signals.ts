@@ -152,7 +152,8 @@ export function signalsOf(st: State, s: Shipment, now = clock()): Signal[] {
     // (a ban is told below, measure by measure, with the body that decided it; the check against the credit is the
     // parties' and their banks', on a document customs doesn't see)
     if (c.key === "measures" || c.key === "credit") continue;
-    if (!shipped(s) && !RISK_CHECKS.includes(c.key)) continue;
+    // (a bar on the goods is told from the start, as soon as the file's codes and invoice show it)
+    if (!shipped(s) && !RISK_CHECKS.includes(c.key) && !c.bars) continue;
     // (an origin flag is the duty-free claim's, goods no certificate of origin covers, or an invoice not stating the origin)
     const found = c.key === "origin" ? originClaim(st, s) : undefined;
     const claim = found?.state === "fail" || found?.state === "warn" ? found : undefined;
@@ -163,6 +164,8 @@ export function signalsOf(st: State, s: Shipment, now = clock()): Signal[] {
         // (without a certificate, the invoice states the origin: Customs Instruction 43/2024)
         : c.state === "warn" && c.key === "origin" && !docOf(st, s, "COO") ? ["medium", b("Because the invoice doesn't state the goods' origin", "لأن الفاتورة لا تذكر منشأ البضاعة")]
         : c.state === "warn" ? ["medium", b("Because no certificate of origin on the file covers these goods", "لأن هذه البضائع لا تغطيها شهادة منشأ في الملف")]
+        // (what the check says it is: a bar on the goods, whichever check finds it)
+        : c.bars ? ["high", b("Because the law bars these goods as they stand", "لأن القانون يمنع هذه البضاعة كما هي")]
         : c.key === "duplicate" ? ["high", b("Because the same document is on another file", "لأن المستند نفسه في ملف آخر")]
           : c.key === "math" ? ["high", b("Because the document's own figures do not add up", "لأن أرقام المستند نفسه لا تتطابق")]
             : stake > 0 ? ["high", b("Because duty is at stake on it", "لأن الرسوم معرّضة للخطر بسببه")]

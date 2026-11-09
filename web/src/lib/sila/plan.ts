@@ -499,6 +499,15 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
   if (barred) return { tone: "wait", title: tx("These goods can't be imported", "لا يمكن استيراد هذه البضاعة"),
     body: `${sentence(L(barred.detail))}${tx(`The declaration can't be approved until ${name(s.importer)} has the document corrected or closes the file.`, `لا يمكن اعتماد البيان حتى يطلب المستورد ${name(s.importer)} تصحيح المستند أو يغلق الملف.`)}`,
     primary: message(s.importer) };
+  // ---- any other bar a check states (the vehicle age limit, and any bar to come): flagged where the file stands, with
+  // what lifts it, taken from the check itself (types.ts Check.bars), never from a list of check names. Shipping stays
+  // the importer's call (the owner, 9 November: "flag such a case"): nothing is held
+  const bar = (isImporter || isBroker) && !isDeclared(s) ? s.checks.find((c) => c.state === "fail" && !!c.bars) : undefined;
+  if (bar?.bars && isImporter) return { tone: "fix", title: tx("Some of these goods can't be imported as they stand", "بعض هذه البضاعة لا يمكن استيرادها كما هي"),
+    body: `${sentence(L(bar.detail))}${L(bar.bars)}`,
+    primary: { kind: "link", href: "#documents", label: tx("See the documents", "اعرضوا المستندات") }, secondary: message(s.exporter) };
+  if (bar?.bars) return { tone: "wait", title: tx("Some of these goods can't be imported as they stand", "بعض هذه البضاعة لا يمكن استيرادها كما هي"),
+    body: `${sentence(L(bar.detail))}${L(bar.bars)}`, primary: message(s.importer) };
   // ---- the supplier declined the order: the importer names another supplier, or cancels the file
   const answer = orderOf(s);
   if (answer?.answer === "declined") {
