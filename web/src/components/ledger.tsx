@@ -1,5 +1,5 @@
 "use client";
-import { tidy, arN, arSteps } from "@/lib/i18n";
+import { tidy } from "@/lib/i18n";
 import { useEffect, useRef, useState } from "react";
 import { Check, Clock3, Copy, LoaderCircle, ShieldCheck, ShieldAlert } from "lucide-react";
 import { hash as fakeHash } from "@/lib/sila/engine";
@@ -10,6 +10,7 @@ import { fmtDate, short } from "@/lib/format";
 import { useT } from "./i18n-provider";
 import { useNow } from "./sila/bits";
 import { cx } from "./ui";
+import { keptByIssuerWords, linkUpWords, recomputedWords, stepsCheckedWords, stepsStampedWords, stepsWords } from "@/lib/sila/chain-words";
 
 // Evidence ledger / chain of custody. Each event carries the hash of its predecessor, so the list
 // forms a hash chain; anchored events have been sealed into a batch time-stamped by two authorities.
@@ -48,7 +49,7 @@ export function LedgerTimeline({ events, history }: { events: LedgerEvent[]; his
   const now = useNow();
   const sealed = (e: LedgerEvent) => real || e.anchored || now - new Date(e.at).getTime() > 30 * 60 * 1000;
   const [found, setFound] = useState<HistoryCheck | null>(null);
-  const tx = (en: string, ar: string) => tidy(lang === "ar" ? ar : en);
+  const tx = (en: string, ar: string) => tidy(lang === "ar" ? ar : en), say = (w: { en: string; ar: string }) => tx(w.en, w.ar);
   const [phase, setPhase] = useState<"idle" | "checking" | "ok" | "broken">("idle");
   const [cursor, setCursor] = useState(-1);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -103,8 +104,8 @@ export function LedgerTimeline({ events, history }: { events: LedgerEvent[]; his
   return (
     <div>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line px-5 py-2.5 text-[12.5px] text-muted">
-        {real ? <span>{tx(`${events.length} ${events.length === 1 ? "step" : "steps"}`, `${arSteps(events.length)}`)}</span>
-          : <span>{tx(`${events.length} steps · ${anchored} time-stamped`, `${arSteps(events.length)} · المختومة بالوقت ${anchored}`)}{pending > 0 && tx(` · ${pending} waiting`, ` · ${pending} بالانتظار`)}</span>}
+        {real ? <span>{say(stepsWords(events.length))}</span>
+          : <span>{say(stepsStampedWords(events.length, anchored, pending))}</span>}
         <button
           type="button"
           onClick={verify}
@@ -120,10 +121,9 @@ export function LedgerTimeline({ events, history }: { events: LedgerEvent[]; his
         <div className="rise flex items-start gap-2.5 border-b border-line bg-ok-soft px-5 py-3 text-[12.5px] text-ok">
           <ShieldCheck className="mt-0.5 size-4 shrink-0" />
           <div className="min-w-0">
-            <div className="font-semibold">{tx(`Nothing changed or removed: ${found.shown} steps recomputed in this browser`, `لم يُغيَّر أو يُحذف شيء: أُعيد حساب ${arSteps(found.shown)} في هذا المتصفح`)}</div>
+            <div className="font-semibold">{say(recomputedWords(found.shown))}</div>
             <div className="mt-0.5 opacity-90">
-              {tx(`${found.recorded} recorded events link up, and ${found.anchored} of them are anchored on the public chain${found.waiting ? `, ${found.waiting} waiting for the next anchor` : ""}.`,
-                `الأحداث المسجّلة (${found.recorded}) مترابطة؛ ${found.anchored} منها مثبتة على السلسلة العامة${found.waiting ? `، و${found.waiting} بانتظار التثبيت التالي` : ""}.`)}
+              {say(linkUpWords(found.recorded, found.anchored, found.waiting))}
               {found.chain?.ok && found.tx && <> {tx("The chain itself confirms the newest anchor", "تؤكد السلسلة نفسها أحدث تثبيت")}{found.explorer ? <> · <a href={`${found.explorer.replace(/\/$/, "")}/tx/${found.tx}`} target="_blank" rel="noreferrer" className="underline">{tx("transaction", "المعاملة")}</a></> : null}.</>}
             </div>
           </div>
@@ -133,7 +133,7 @@ export function LedgerTimeline({ events, history }: { events: LedgerEvent[]; his
         <div className="rise flex items-start gap-2.5 border-b border-line bg-ok-soft px-5 py-3 text-[12.5px] text-ok">
           <ShieldCheck className="mt-0.5 size-4 shrink-0" />
           <div className="min-w-0">
-            <div className="font-semibold">{tx(`Nothing changed or removed: ${events.length} steps checked`, `لم يُغيَّر أو يُحذف شيء: تُحقّق من ${arN(events.length, ["خطوة واحدة", "خطوتين", "خطوات", "خطوة"])}`)}</div>
+            <div className="font-semibold">{say(stepsCheckedWords(events.length))}</div>
             <div className="ltr mt-0.5 truncate text-start font-mono text-[12px] opacity-80">root {short(root)}</div>
           </div>
         </div>
@@ -150,7 +150,7 @@ export function LedgerTimeline({ events, history }: { events: LedgerEvent[]; his
             <span aria-hidden className="absolute start-[3.5px] top-4 bottom-0 w-px border-s border-dashed border-line-strong" />
             <span className="mt-1.5 size-2 shrink-0 rounded-full border border-line-strong bg-surface-solid" />
             <p className="text-[12.5px] text-muted">
-              {tx(`Steps 1–${firstSeq - 1} are kept by the platform that issued it.`, `الخطوات 1–${firstSeq - 1} تحفظها المنصة التي أصدرتها.`)}
+              {say(keptByIssuerWords(firstSeq))}
             </p>
           </li>
         )}

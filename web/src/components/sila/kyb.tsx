@@ -11,7 +11,8 @@ import { uploadChosen } from "@/lib/live/state";
 import type { KybAlert, KybCheck, Org, SanctionMatch, Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { Badge, btn, Card, CardHeader, cx, field, label, More } from "../ui";
-import { useNow, useTx } from "./bits";
+import { useNow, useSay, useTx } from "./bits";
+import { changedItsWords, showMatchesWords, unmatchedWords } from "@/lib/sila/screening-words";
 
 /** One check's mark: made, waiting to be made, or held after a change. */
 export function CheckMark({ c, className }: { c: KybCheck; className?: string }) {
@@ -77,18 +78,18 @@ export function Monitoring({ o, className }: { o: Org; className?: string }) {
  * that matched and how (the same word, or the same name in another spelling), with those left over. */
 export function Matches({ a, matches }: { a?: KybAlert; matches?: SanctionMatch[] }) {
   const { L } = useT();
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const ms = matches ?? a?.matches;
   if (!ms?.length) return null;
   return (
-    <More show={tx(`Show the ${ms.length === 1 ? "match" : `${ms.length} matches`}`, `اعرضوا ${ms.length === 1 ? "التطابق" : `التطابقات (${ms.length})`}`)} hide={tx("Hide the matches", "أخفوا التطابقات")} className="mt-1">
+    <More show={say(showMatchesWords(ms.length))} hide={tx("Hide the matches", "أخفوا التطابقات")} className="mt-1">
       <ul className="mt-2 space-y-1.5 rounded-lg border border-line px-3 py-2 text-[12.5px]">
         {ms.map((m) => (
           <li key={`${m.list}:${m.ref}`}>
             <span className="font-medium">{m.listed}</span>
             <span className="text-muted"> · {L(SANCTION_LIST[m.list])} <span className="ltr font-mono">{m.ref}</span></span>
             {m.words?.length ? <span className="block text-[12px] text-muted">{tx("Matched: ", "تطابق: ")}{m.words.map((w, i) => <span key={i}>{i > 0 && " · "}<bdi>{w.ours}</bdi>{w.how === "same" ? tx(", the same word", "، الكلمة نفسها") : <> = <bdi>{w.listed}</bdi>{tx(", another spelling", "، بتهجئة أخرى")}</>}</span>)}</span> : null}
-            {m.unmatched && (m.unmatched.ours.length || m.unmatched.listed.length) ? <span className="block text-[12px] text-muted">{tx("Not matched: ", "دون تطابق: ")}{[...m.unmatched.ours.map((w) => tx(`${w} (ours)`, `${w} (لدينا)`)), ...m.unmatched.listed.map((w) => tx(`${w} (listed)`, `${w} (في القائمة)`))].join(" · ")}</span> : null}
+            {m.unmatched && (m.unmatched.ours.length || m.unmatched.listed.length) ? <span className="block text-[12px] text-muted">{tx("Not matched: ", "دون تطابق: ")}{say(unmatchedWords(m.unmatched.ours, m.unmatched.listed))}</span> : null}
             {(m.countries?.length || m.programs?.length) ? <span className="block text-[12px] text-faint">{[...(m.countries ?? []), ...(m.programs ?? [])].join(" · ")}</span> : null}
           </li>
         ))}
@@ -99,13 +100,12 @@ export function Matches({ a, matches }: { a?: KybAlert; matches?: SanctionMatch[
 
 /** What a verified supplier last changed in what verifies it, when and from where, and whether Sila is still checking it. */
 function Changed({ o }: { o: Org }) {
-  const tx = useTx();
+  const say = useSay();
   const c = o.kyb?.changed;
   if (!c) return null;
   const what = (l: "en" | "ar") => c.what.map((k) => (l === "en" ? KYB_NAME[k].en.toLowerCase() : KYB_NAME[k].ar)).join(l === "ar" ? "، " : ", ");
   const checking = c.what.some((k) => o.kyb!.checks[k].state !== "ok");
-  const from = c.from === "link" ? tx("from its request link", "من رابط الطلب") : tx("in its workspace", "من مساحة عملها");
-  return <p className="mt-1 text-[12px] text-muted">{tx(`Changed its ${what("en")} on ${fmtDate(c.at, "en")} ${from}`, `غيّرت ${what("ar")} في ${fmtDate(c.at, "ar")} ${from}`)}{checking ? tx(". Sila is checking the new details.", ". تتحقق صلة من البيانات الجديدة.") : "."}</p>;
+  return <p className="mt-1 text-[12px] text-muted">{say(changedItsWords({ en: what("en"), ar: what("ar") }, c.at, c.from === "link", checking))}</p>;
 }
 
 /** For a buyer: where its supplier stands, in one line, with a warning when the bank account on its invoices changed. */

@@ -3,10 +3,11 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { ChevronDown, MapPin, Search } from "lucide-react";
 import { useT } from "../i18n-provider";
 import { cx, field, label as labelCls } from "../ui";
-import { useTx } from "./bits";
+import { useSay, useTx } from "./bits";
 import { COUNTRY, countriesBy } from "@/lib/sila/catalog";
 import { loadPlaces, placeGroups, placesOf, placesVersion, searchPlaces, subscribePlaces, type Place } from "@/lib/sila/places";
 import type { Mode } from "@/lib/sila/types";
+import { countryOfWords, noPlaceWords, placeInWords, placesInWords } from "@/lib/sila/place-words";
 
 export type PickedPlace = { code: string; name: string };
 
@@ -23,7 +24,7 @@ function useServes() {
  */
 export function PlacePicker({ id, country, mode, value, onChange, label, seed, onType }: { id: string; country: string; mode: Mode; value: PickedPlace | null; onChange: (p: PickedPlace | null) => void; label: string; seed?: string; onType?: (q: string) => void }) {
   const { L } = useT();
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const serves = useServes();
   // a name already read off the document starts the search, for the sender to pick its place
   const [q, setQ] = useState(seed ?? "");
@@ -42,7 +43,7 @@ export function PlacePicker({ id, country, mode, value, onChange, label, seed, o
   const groups = list && !searching && focused ? placeGroups(list, mode) : [];
   const many = groups.reduce((n, g) => n + g.places.length, 0) > 60;
   const where = L(COUNTRY[country] ?? { en: country, ar: country });
-  const inWhere = tx(`Places in ${where}`, `أماكن في ${where}`);
+  const inWhere = say(placesInWords(where));
   // a place to pick: its name and code, the other names it goes by, its region where the list isn't grouped by it
   const row = (p: Place, region: boolean) => (
     <button type="button" onClick={() => { onChange({ code: p.code, name: p.name }); setQ(""); }} className="flex w-full items-baseline gap-2 px-3 py-2 text-start hover:bg-ice-100/60">
@@ -68,7 +69,7 @@ export function PlacePicker({ id, country, mode, value, onChange, label, seed, o
         <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-faint" />
         <input id={id} value={q} onChange={(e) => { setQ(e.target.value); onType?.(e.target.value); }} disabled={!list} autoComplete="off" className={cx(field, "ps-9")}
           onFocus={() => setFocused(true)} onBlur={() => setTimeout(() => setFocused(false), 200)}
-          placeholder={list ? tx(`A place in ${where}, by name or code`, `مكان في ${where}، بالاسم أو الرمز`) : tx("Loading places…", "جارٍ تحميل الأماكن…")} />
+          placeholder={list ? say(placeInWords(where)) : tx("Loading places…", "جارٍ تحميل الأماكن…")} />
       </div>
       {found.length > 0 && (
         <ul className="mt-1 max-h-64 divide-y divide-line overflow-y-auto rounded-xl border border-line bg-white text-[13px]" aria-label={inWhere}>
@@ -95,7 +96,7 @@ export function PlacePicker({ id, country, mode, value, onChange, label, seed, o
           })}
         </div>
       )}
-      {list && q.trim().length > 1 && !found.length && <p className="mt-1 text-[12px] text-faint">{tx(`No place in ${where} by that name or code.`, `لا يوجد مكان في ${where} بهذا الاسم أو الرمز.`)}</p>}
+      {list && q.trim().length > 1 && !found.length && <p className="mt-1 text-[12px] text-faint">{say(noPlaceWords(where))}</p>}
     </div>
   );
 }
@@ -106,7 +107,7 @@ export function PlacePicker({ id, country, mode, value, onChange, label, seed, o
  */
 /** `onType`: what is typed before a place is picked, so a form can ask for the pick instead of losing it. */
 export function PortPicker({ id, label, mode, from, also, code, name, onChange, onType }: { id: string; label: string; mode: Mode; from: string; also?: string; code?: string; name?: string; onChange: (p: PickedPlace | null) => void; onType?: (q: string) => void }) {
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const [country, setCountry] = useState(code?.slice(0, 2) ?? from);
   // `also`: the country the goods are made in, where they may leave from instead (flown straight from the factory): a
   // place read off the document that isn't in the first country but is there is looked for there
@@ -122,7 +123,7 @@ export function PortPicker({ id, label, mode, from, also, code, name, onChange, 
     <div className="min-w-0">
       <PlacePicker id={id} country={country} mode={mode} label={label} seed={code ? undefined : name} value={code ? { code, name: name || code } : null} onChange={onChange} onType={onType} />
       {!code && (
-        <select aria-label={tx(`Country: ${label}`, `البلد: ${label}`)} value={country} onChange={(e) => setCountry(e.target.value)} className={cx(field, "mt-1.5")}>
+        <select aria-label={say(countryOfWords(label))} value={country} onChange={(e) => setCountry(e.target.value)} className={cx(field, "mt-1.5")}>
           {countriesBy((n) => tx(n.en, n.ar)).map(([c, n]) => <option key={c} value={c}>{tx(n.en, n.ar)}</option>)}
         </select>
       )}

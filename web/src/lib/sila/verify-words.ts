@@ -64,3 +64,5 @@ export const setReplacedWords = (n: number): Tri => t(`Found. ${n} document${n >
 export const setMadeByWords = (maker: string): Tri => t(`made by ${maker}`, `من إعداد ${maker}`, `сформирован: ${maker}`);
 /** A document of a set replaced since, by which version and when. */
 export const replacedByWords = (newer: { version: number; at: string }): Tri => t(`replaced by v${newer.version} on ${fmtDate(newer.at, "en")}`, `حلّ محله الإصدار ${newer.version} في ${fmtDate(newer.at, "ar")}`, `заменён версией v${newer.version} ${ruDay(newer.at)}`);
+/** An eBL now on another platform (by its name where known). */
+export const onPlatformWords = (platform?: string): Tri => t(`On ${platform ?? "another platform"}`, `على ${platform ?? "منصة أخرى"}`, `На ${platform ?? "другой платформе"}`);

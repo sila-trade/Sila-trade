@@ -1,4 +1,4 @@
-import { type Bi, arN } from "../i18n";
+import { type Bi, arN, owns } from "../i18n";
 import { fmtDate, fmtTime } from "../format";
 import { DD_NAME } from "./diligence";
 import { usListsOf } from "./kyb";
@@ -37,3 +37,18 @@ export const listingMeansWords = (a: KybAlert): Bi => {
 export const screenedWords = (screened: number, hits: number): Bi => b(`${screened} companies and signatories screened · ${hits} possible matches raised`, `فُحص ${screened} من الشركات والمفوضين بالتوقيع · ${arN(hits, ["تطابق محتمل واحد", "تطابقان محتملان", "تطابقات محتملة", "تطابقاً محتملاً"])}`);
 /** How many entries a sanctions list holds. */
 export const listedWords = (n: number): Bi => b(`${n.toLocaleString("en")} listed`, `القيود المدرجة: ${n.toLocaleString("ar")}`);
+
+// A supplier's own verification (verify-company.tsx) and its matches (kyb.tsx).
+/** The registry extract, given and under review; what it is; the registry it comes from. */
+export const givenOnWords = (at: string): Bi => b(`Given on ${fmtDate(at, "en")}. Sila is reviewing it.`, `قُدّم في ${fmtDate(at, "ar")}. تراجعه صلة.`);
+export const extractFromWords = (country: string): Bi => b(`The extract from ${owns(country)} company registry, issued in the last six months.`, `المستخرج من سجل الشركات في ${country}، صادر خلال الأشهر الستة الماضية.`);
+export const registryOfWords = (country: string): Bi => b(`Company registry, ${country}`, `سجل الشركات، ${country}`);
+/** A sanctions match, on demand; the words on each side that didn't match. */
+export const showMatchesWords = (n: number): Bi => b(`Show the ${n === 1 ? "match" : `${n} matches`}`, `اعرضوا ${n === 1 ? "التطابق" : `التطابقات (${n})`}`);
+export const unmatchedWords = (ours: string[], listed: string[]): Bi => b([...ours.map((w) => `${w} (ours)`), ...listed.map((w) => `${w} (listed)`)].join(" · "), [...ours.map((w) => `${w} (لدينا)`), ...listed.map((w) => `${w} (في القائمة)`)].join(" · "));
+/** What a verified supplier changed in what verifies it, when, from where, and whether Sila is checking it. */
+export const changedItsWords = (what: Bi, at: string, fromLink: boolean, checking: boolean): Bi => {
+  const from = fromLink ? b("from its request link", "من رابط الطلب") : b("in its workspace", "من مساحة عملها");
+  const end = checking ? b(". Sila is checking the new details.", ". تتحقق صلة من البيانات الجديدة.") : b(".", ".");
+  return b(`Changed its ${what.en} on ${fmtDate(at, "en")} ${from.en}${end.en}`, `غيّرت ${what.ar} في ${fmtDate(at, "ar")} ${from.ar}${end.ar}`);
+};

@@ -1,7 +1,7 @@
 "use client";
 import { useMemo, useState } from "react";
 import { useT } from "@/components/i18n-provider";
-import { useTx } from "@/components/sila/bits";
+import { useSay, useTx } from "@/components/sila/bits";
 import { btn, Card, CardHeader, cx, field, label, Modal } from "@/components/ui";
 import { fmtDate, kwDay } from "@/lib/format";
 import { upperFirst } from "@/lib/i18n";
@@ -16,6 +16,7 @@ import { useMe } from "@/lib/sila/me";
 import { liftBan, publishBan } from "@/lib/sila/store";
 import { dotted } from "@/lib/sila/tariff";
 import type { Measure, RegChange, State } from "@/lib/sila/types";
+import { couldntReadWords, fromCountriesWords, liftingCircularWords, liftsWords, removeCountryWords } from "@/lib/sila/watch-words";
 
 // A body's circulars on Sila's rules page (docs/build/REGULATORY-GAPS.md): what a text touches, read by fixed rules
 // (the codes and goods it names, the countries, the requirements and the open files); the measure it orders, which Sila
@@ -64,17 +65,17 @@ const missingOf = (r: CircularReading, m: CircularReading["missing"][number]) =>
 /** What Sila read in a circular, in one line, and what it couldn't read. */
 export function ReadingOf({ st, r }: { st: State; r: CircularReading }) {
   const { L, lang } = useT();
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const o = r.body ? st.orgs[r.body] : undefined;
   const head = [o ? L(o.short) : "", r.ref ?? ""].filter(Boolean).join(" ");
-  const what = r.action === "lift" ? tx(`lifts ${(r.lifts ?? []).join(", ")}`, `يرفع ${(r.lifts ?? []).join("، ")}`)
+  const what = r.action === "lift" ? say(liftsWords(r.lifts ?? []))
     : [r.action === "test" ? tx("Every consignment sampled", "سحب عينات من كل إرسالية") : r.action === "ban" ? tx("Imports suspended", "إيقاف الاستيراد") : "",
-      r.product ? L(r.product) : "", r.countries.length ? tx(`from ${r.countries.map((c) => country(c).en).join(", ")}`, `من ${r.countries.map((c) => country(c).ar).join("، ")}`) : "", r.hazard ? upperFirst(L(r.hazard)) : ""].filter(Boolean).join(" · ");
+      r.product ? L(r.product) : "", r.countries.length ? say(fromCountriesWords(r.countries.map(country))) : "", r.hazard ? upperFirst(L(r.hazard)) : ""].filter(Boolean).join(" · ");
   return (
     <div className="rounded-lg border border-line bg-surface-2/60 px-3 py-2.5 text-[12.5px]">
       <div className="font-medium">{tx("Sila read", "قرأت صلة")}: {head}{head && r.issued ? `, ${fmtDate(r.issued, lang)}` : ""}{head || r.issued ? ": " : ""}{what}</div>
       {r.action !== "lift" && r.hs.length > 0 && <div className="mt-0.5 text-faint"><span className="ltr font-mono">{r.hs.map(dotted).join(", ")}</span></div>}
-      {r.missing.length > 0 && <div className="mt-0.5 text-muted">{tx(`Sila couldn't read ${r.missing.map((m) => missingOf(r, m).en).join(", ")}: give them before you record it.`, `لم تقرأ صلة ${r.missing.map((m) => missingOf(r, m).ar).join("، ")}: أدخلوها قبل التسجيل.`)}</div>}
+      {r.missing.length > 0 && <div className="mt-0.5 text-muted">{say(couldntReadWords(r.missing.map((m) => missingOf(r, m))))}</div>}
     </div>
   );
 }
@@ -91,7 +92,7 @@ export function approveReading(actor: { org: string; person: string }, r: Circul
 export function BanForm({ st, open, onClose, text, change }: { st: State; open: boolean; onClose: () => void; text: string; change?: RegChange }) {
   const me = useMe();
   const { L } = useT();
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const r = useMemo(() => change?.proposal ?? readCircular(st, text, change?.source), [st, text, change]);
   const bodies = Object.values(st.orgs).filter((o) => isGov(st, o.id));
   const [f, setF] = useState(() => ({ body: r.body ?? "kgac", ref: r.ref ?? "", issued: r.issued ?? kwDay(clock()), url: change?.url ?? "", action: (r.action === "test" ? "test" : "ban") as Measure["action"],
@@ -142,7 +143,7 @@ export function BanForm({ st, open, onClose, text, change }: { st: State; open: 
           {Object.entries(COUNTRY).sort((a, b) => L(a[1]).localeCompare(L(b[1]))).map(([cc, n]) => <option key={cc} value={cc}>{L(n)}</option>)}
         </select>
         <div className="mt-2 flex flex-wrap gap-1.5">
-          {f.countries.map((cc) => <button key={cc} type="button" onClick={() => setF({ ...f, countries: f.countries.filter((y) => y !== cc) })} className="rounded-full border border-line px-2.5 py-0.5 text-[12px] hover:bg-surface-2" aria-label={tx(`Remove ${country(cc).en}`, `إزالة ${country(cc).ar}`)}>{L(country(cc))} ×</button>)}
+          {f.countries.map((cc) => <button key={cc} type="button" onClick={() => setF({ ...f, countries: f.countries.filter((y) => y !== cc) })} className="rounded-full border border-line px-2.5 py-0.5 text-[12px] hover:bg-surface-2" aria-label={say(removeCountryWords(country(cc)))}>{L(country(cc))} ×</button>)}
         </div>
         {!f.countries.length && <p className="mt-1 text-[12px] text-muted">{tx("None: it covers the goods from any country.", "لا شيء: يشمل البضاعة من أي بلد.")}</p>}
       </fieldset>
@@ -155,7 +156,7 @@ export function BanForm({ st, open, onClose, text, change }: { st: State; open: 
 export function LiftForm({ st, body, lifts, reading, change, onClose }: { st: State; body: string; lifts: string[]; reading?: CircularReading; change?: RegChange; onClose: () => void }) {
   const me = useMe();
   const { L } = useT();
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const inForce = [...new Set((st.measures ?? []).filter((m) => m.circular && !m.lifted && m.org === body).map((m) => m.ref))];
   const [f, setF] = useState(() => ({ ref: reading?.ref ?? "", issued: reading?.issued ?? kwDay(clock()), url: change?.url ?? "", lifts }));
   const ok = !!f.ref.trim() && f.lifts.length > 0;
@@ -166,7 +167,7 @@ export function LiftForm({ st, body, lifts, reading, change, onClose }: { st: St
   };
   const o = st.orgs[body];
   return (
-    <Modal open onClose={onClose} title={tx(`${o ? L(o.short) : body}: the circular that lifts it`, `${o ? L(o.short) : body}: التعميم الذي يرفعه`)}
+    <Modal open onClose={onClose} title={say(liftingCircularWords(o ? L(o.short) : body))}
       footer={<><button onClick={onClose} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button><button disabled={!ok} onClick={save} className={btn.primary}>{tx("Record the lift", "سجّلوا الرفع")}</button></>}>
       <div className="grid gap-3 sm:grid-cols-2">
         <div><label htmlFor="lift-ref" className={label}>{tx("Circular number", "رقم التعميم")}</label><input id="lift-ref" value={f.ref} onChange={(e) => setF({ ...f, ref: e.target.value })} className={field} /></div>

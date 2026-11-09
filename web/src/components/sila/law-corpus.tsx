@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { ExternalLink } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
-import { useTx } from "@/components/sila/bits";
+import { useSay, useTx } from "@/components/sila/bits";
 import { Card, CardHeader, Tabs } from "@/components/ui";
 import { BODIES, BODY, bodyName, type BodyId, cite, type Instrument, INSTRUMENTS } from "@/lib/sila/law";
 import { DOC } from "@/lib/sila/catalog";
@@ -10,6 +10,7 @@ import { REQUIREMENTS, type Requirement, triggerText } from "@/lib/sila/regulati
 import type { Bi } from "@/lib/i18n";
 import { GroupBack, GroupList } from "./groups";
 import { Cites } from "./law";
+import { heldWords, instrumentsHeldWords, kgacAgencyWords, requirementsWords, withDepartmentsWords } from "@/lib/sila/watch-words";
 
 // Sila's regulatory corpus on the admin's rules page (docs/adr/0025): the bodies that take part in an import, the
 // instruments they act under (the texts Sila holds, article by article, and those it only cites), and the requirements
@@ -36,7 +37,7 @@ const kindOf = (i: Instrument) => KINDS.find((k) => k.holds(i))?.key ?? "other";
 
 export function LawCorpus() {
   const { L } = useT();
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const [view, setView] = useState<"requirements" | "instruments" | "bodies">("requirements");
   // the body or the kind open, one at a time
   const [open, setOpen] = useState("");
@@ -62,7 +63,7 @@ export function LawCorpus() {
           <CardHeader title={tx("Requirements by body", "المتطلبات حسب الجهة")} count={REQUIREMENTS.length} />
           <GroupList label={tx("Bodies", "الجهات")} onOpen={setOpen} groups={authorities.map((a) => {
             const deps = within(a).filter(([x]) => x !== a).length;
-            return { key: a as string, name: L(bodyName(a)), count: within(a).reduce((n, [, rs]) => n + rs.length, 0), sub: deps ? tx(`With ${deps} of its departments`, `مع ${deps} من إداراتها`) : undefined };
+            return { key: a as string, name: L(bodyName(a)), count: within(a).reduce((n, [, rs]) => n + rs.length, 0), sub: deps ? say(withDepartmentsWords(deps)) : undefined };
           })} />
         </Card>
       )}
@@ -90,10 +91,10 @@ export function LawCorpus() {
       )}
       {view === "instruments" && !open && (
         <Card>
-          <CardHeader title={tx("Instruments", "التشريعات")} count={INSTRUMENTS.length} sub={tx(`${held.length} held article by article. The rest cited from their publisher`, `${held.length} محفوظة مادةً مادة، والباقي مذكور من ناشره`)} />
+          <CardHeader title={tx("Instruments", "التشريعات")} count={INSTRUMENTS.length} sub={say(instrumentsHeldWords(held.length))} />
           <GroupList label={tx("Kinds of instrument", "أنواع التشريعات")} onOpen={setOpen} groups={kinds.map((k) => {
             const n = k.of.filter((i) => i.text !== "reference").length;
-            return { key: k.key, name: L(k.name), count: k.of.length, sub: n ? tx(`${n} held article by article`, `${n} محفوظة مادةً مادة`) : undefined };
+            return { key: k.key, name: L(k.name), count: k.of.length, sub: n ? say(heldWords(n)) : undefined };
           })} />
         </Card>
       )}
@@ -126,7 +127,7 @@ export function LawCorpus() {
               <li key={x.id} className="px-5 py-3 text-[12.5px]">
                 <div className="font-medium text-fg">{L(bodyName(x.id))}</div>
                 <div className="mt-0.5 text-muted">{L(x.role)}</div>
-                <div className="text-faint">{x.kgac?.length ? tx(`KGAC agency ${x.kgac.join(", ")}`, `جهة الجمارك رقم ${x.kgac.join("، ")}`) : ""}{x.systems?.length ? `${x.kgac?.length ? " · " : ""}${x.systems.map((s) => L(s)).join(" · ")}` : ""} · {tx(`${(by.get(x.id) ?? []).length} requirements`, `${(by.get(x.id) ?? []).length} متطلبات`)}</div>
+                <div className="text-faint">{x.kgac?.length ? say(kgacAgencyWords(x.kgac)) : ""}{x.systems?.length ? `${x.kgac?.length ? " · " : ""}${x.systems.map((s) => L(s)).join(" · ")}` : ""} · {say(requirementsWords((by.get(x.id) ?? []).length))}</div>
               </li>
             ))}
           </ul>

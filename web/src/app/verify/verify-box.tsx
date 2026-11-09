@@ -8,6 +8,7 @@ import { DOC } from "@/lib/sila/catalog";
 import { useSila } from "@/lib/sila/store";
 import type { BankSet, Doc } from "@/lib/sila/types";
 import { TermHelp } from "@/components/sila/explain";
+import { eblHandedWords, onPlatformWords, replacedByWords, setMadeByWords, setReplacedWords, versionWords } from "@/lib/sila/verify-words";
 
 async function sha256(file: File) {
   const buf = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());
@@ -18,7 +19,7 @@ async function sha256(file: File) {
 export function VerifyBox({ initial = "" }: { initial?: string }) {
   const st = useSila();
   const { L, lang } = useT();
-  const tx = (en: string, ar: string) => (lang === "ar" ? ar : en);
+  const tx = (en: string, ar: string) => (lang === "ar" ? ar : en), say = (w: { en: string; ar: string }) => tx(w.en, w.ar);
   const [q, setQ] = useState(initial);
   const [phase, setPhase] = useState<"idle" | "checking" | "done">(initial ? "checking" : "idle");
   const [hit, setHit] = useState<Doc | null>(null);
@@ -98,14 +99,14 @@ export function VerifyBox({ initial = "" }: { initial?: string }) {
               {newer ? tx("Found, but a newer version exists", "موجود، لكن توجد نسخة أحدث") : byPrint ? tx("Genuine and unchanged", "أصلي ولم يتغير") : tx("Found on Sila", "موجود في صلة")}
             </div>
             <div className="title mt-3 text-[20px] text-fg">{L(DOC[hit.type].name)}</div>
-            <div className="mt-1 text-[12px] text-muted"><span className="ltr font-mono">{hit.number}</span>{hit.version > 1 ? tx(` · v${hit.version}`, ` · الإصدار ${hit.version}`) : ""}</div>
+            <div className="mt-1 text-[12px] text-muted"><span className="ltr font-mono">{hit.number}</span>{hit.version > 1 ? ` · ${say(versionWords(hit.version))}` : ""}</div>
             <dl className="mt-5 divide-y divide-line rounded-xl border border-line bg-white text-[12.5px]">
               <div className="flex justify-between gap-3 px-4 py-2.5"><dt className="text-muted">{tx("Sent by", "أرسله")}</dt><dd className="inline-flex items-center gap-1.5 font-medium">{L(issuer?.short ?? { en: "—", ar: "—" })}{issuer?.verified === "verified" ? <BadgeCheck className="size-3.5 text-sea-500" /> : <CircleAlert className="size-3.5 text-warn" />}</dd></div>
               <div className="flex justify-between gap-3 px-4 py-2.5"><dt className="text-muted">{tx("Company checked by Sila", "تحققت صلة من الشركة")}</dt><dd>{issuer?.verified === "verified" ? tx("Yes", "نعم") : tx("Not yet", "ليس بعد")}</dd></div>
               <div className="flex justify-between gap-3 px-4 py-2.5"><dt className="text-muted">{tx("Signed by", "الموقّع")}</dt><dd>{L(st.people[hit.person]?.name ?? { en: "—", ar: "—" })}</dd></div>
               <div className="flex justify-between gap-3 px-4 py-2.5"><dt className="text-muted">{tx("When", "التاريخ")}</dt><dd>{fmtDate(hit.at, lang, true)}</dd></div>
-              {hit.ebl && <div className="flex justify-between gap-3 px-4 py-2.5"><dt className="text-muted">{tx("Bill of lading held by", "حامل سند الشحن")}</dt><dd className="text-end">{hit.ebl.state === "active" ? tx(`${st.orgs[hit.ebl.holder]?.short.en}`, `${st.orgs[hit.ebl.holder]?.short.ar}`) : hit.ebl.state === "surrendered" ? tx(`Handed to ${st.orgs[hit.ebl.holder]?.short.en} for delivery`, `سُلّمت إلى ${st.orgs[hit.ebl.holder]?.short.ar} لاستلام البضاعة`) : hit.ebl.state === "transferring" || hit.ebl.state === "elsewhere" ? tx(`On ${hit.ebl.dcsa?.to?.platform ?? "another platform"}`, `على ${hit.ebl.dcsa?.to?.platform ?? "منصة أخرى"}`) : tx("Switched to paper", "حُوّلت إلى ورقية")}</dd></div>}
-              {newer && <div className="flex justify-between gap-3 px-4 py-2.5"><dt className="text-muted">{tx("Newest version", "أحدث نسخة")}</dt><dd>{tx(`v${newer.version}`, `الإصدار ${newer.version}`)} · {fmtDate(newer.at, lang)}</dd></div>}
+              {hit.ebl && <div className="flex justify-between gap-3 px-4 py-2.5"><dt className="text-muted">{tx("Bill of lading held by", "حامل سند الشحن")}</dt><dd className="text-end">{hit.ebl.state === "active" ? L(st.orgs[hit.ebl.holder]?.short ?? { en: "", ar: "" }) : hit.ebl.state === "surrendered" ? say(eblHandedWords(st.orgs[hit.ebl.holder]?.short ?? null)) : hit.ebl.state === "transferring" || hit.ebl.state === "elsewhere" ? say(onPlatformWords(hit.ebl.dcsa?.to?.platform)) : tx("Switched to paper", "حُوّلت إلى ورقية")}</dd></div>}
+              {newer && <div className="flex justify-between gap-3 px-4 py-2.5"><dt className="text-muted">{tx("Newest version", "أحدث نسخة")}</dt><dd>{say(versionWords(newer.version))} · {fmtDate(newer.at, lang)}</dd></div>}
             </dl>
             <div className="mt-5">
               <p className="text-start text-[12px] text-muted"><span className="flex items-center gap-1 font-medium text-fg">{tx("Digital fingerprint", "البصمة الرقمية")}<TermHelp term="fingerprint" /></span><span className="ltr mt-0.5 block break-all font-mono text-[10.5px]">{hit.fingerprint}</span></p>
@@ -125,7 +126,7 @@ export function VerifyBox({ initial = "" }: { initial?: string }) {
 function SetResult({ set }: { set: BankSet }) {
   const st = useSila();
   const { L, lang } = useT();
-  const tx = (en: string, ar: string) => (lang === "ar" ? ar : en);
+  const tx = (en: string, ar: string) => (lang === "ar" ? ar : en), say = (w: { en: string; ar: string }) => tx(w.en, w.ar);
   const all = Object.values(st.docs);
   const docs = set.docs.map((id) => st.docs[id]).filter(Boolean);
   const replaced = docs.filter((d) => all.some((x) => x.supersedes === d.id)).length;
@@ -133,10 +134,10 @@ function SetResult({ set }: { set: BankSet }) {
     <div className="rise">
       <div className={cx("flex items-center gap-2 text-[13px] font-semibold", replaced ? "text-warn" : "text-ok")}>
         {replaced ? <History className="size-5" /> : <ShieldCheck className="size-5" />}
-        {replaced ? tx(`Found. ${replaced} document${replaced > 1 ? "s have" : " has"} a newer version`, `موجودة، ولـ${replaced} من مستنداتها إصدار أحدث`) : tx("Found on Sila", "موجودة في صلة")}
+        {replaced ? say(setReplacedWords(replaced)) : tx("Found on Sila", "موجودة في صلة")}
       </div>
       <div className="title mt-3 text-[20px] text-fg">{tx("Document set for a bank", "مجموعة مستندات لبنك")}</div>
-      <div className="mt-1 text-[12px] text-muted"><span className="ltr font-mono">{set.id}</span> · {tx(`made by ${L(st.orgs[set.org]?.short ?? { en: "—", ar: "—" })}`, `من إعداد ${L(st.orgs[set.org]?.short ?? { en: "—", ar: "—" })}`)} · {fmtDate(set.at, lang, true)}</div>
+      <div className="mt-1 text-[12px] text-muted"><span className="ltr font-mono">{set.id}</span> · {say(setMadeByWords(L(st.orgs[set.org]?.short ?? { en: "—", ar: "—" })))} · {fmtDate(set.at, lang, true)}</div>
       <ul className="mt-5 divide-y divide-line rounded-xl border border-line bg-white text-[12.5px]">
         {docs.map((d) => {
           const newer = all.find((x) => x.supersedes === d.id);
@@ -146,7 +147,7 @@ function SetResult({ set }: { set: BankSet }) {
               <div className="flex items-baseline justify-between gap-3"><span className="font-medium">{L(DOC[d.type].name)}{d.version > 1 ? ` v${d.version}` : ""}</span><span className="ltr shrink-0 font-mono text-[11.5px] text-muted">{short(d.fingerprint)}</span></div>
               <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[12px] text-muted">
                 <span className="ltr font-mono">{d.number}</span> · <span className="inline-flex items-center gap-1">{L(by?.short ?? { en: "—", ar: "—" })}{by?.verified === "verified" && <BadgeCheck className="size-3.5 text-sea-500" />}</span> · {fmtDate(d.at, lang)}
-                {newer && <span className="text-warn"> · {tx(`replaced by v${newer.version} on ${fmtDate(newer.at, "en")}`, `حلّ محله الإصدار ${newer.version} في ${fmtDate(newer.at, "ar")}`)}</span>}
+                {newer && <span className="text-warn"> · {say(replacedByWords(newer))}</span>}
               </div>
             </li>
           );

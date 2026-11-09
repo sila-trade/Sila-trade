@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ChevronRight, ExternalLink, Search } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
-import { useTx } from "@/components/sila/bits";
+import { useSay, useTx } from "@/components/sila/bits";
 import { Card, CardHeader, PageHeader, Tabs } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
 import { COUNTRY, DOC } from "@/lib/sila/catalog";
@@ -18,6 +18,7 @@ import { LawCorpus } from "./law-corpus";
 import { GroupBack, GroupList } from "./groups";
 import { usePages } from "./pages";
 import { TariffBrowser, TariffCrumbs, type TariffAt, useLineFacts, useTariff } from "./tariff-codes";
+import { latestWords, notALineWords, specificDutyWords } from "@/lib/sila/watch-words";
 
 // The library (docs/build/LEGAL-LIBRARY-PLAN.md), for brokers, Kuwaiti importers and customs: the tariff's lines with
 // everything Sila applies to each, the regulations (the requirements by body, the laws and instructions, the bodies),
@@ -108,9 +109,9 @@ function Goods() {
 
 function Line({ code }: { code: string }) {
   const { L, lang } = useT();
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const r = lineReference(code);
-  if (!r) return <Card className="p-5"><p className="text-[13px] text-muted">{tx(`${dotted(code)} isn't a line of Kuwait's tariff.`, `${dotted(code)} ليس بنداً في التعرفة الكويتية.`)}</p></Card>;
+  if (!r) return <Card className="p-5"><p className="text-[13px] text-muted">{say(notALineWords(dotted(code)))}</p></Card>;
   const { line } = r;
   // the heading, then the subheading where the tariff words it apart (its Arabic is the heading's)
   const heading = codeName(line.code.slice(0, 4)), sub = codeName(line.code.slice(0, 6));
@@ -139,7 +140,7 @@ function Line({ code }: { code: string }) {
         <dl className="grid gap-x-6 gap-y-3 px-5 pb-5 text-[13px] sm:grid-cols-2">
           <div>
             <dt className="text-muted">{tx("Customs duty", "الرسوم الجمركية")}</dt>
-            <dd className="text-fg">{line.rate === null ? tx(`Specific: ${line.note}`, `نوعية: ${line.note}`) : `${line.rate}%`}{line.rate !== null ? tx(" of the CIF value", " من القيمة (CIF)") : ""}</dd>
+            <dd className="text-fg">{line.rate === null ? say(specificDutyWords(line.note)) : `${line.rate}%`}{line.rate !== null ? tx(" of the CIF value", " من القيمة (CIF)") : ""}</dd>
             {r.postponed && <dd className="mt-1 text-warn">{L(postponedSaid(r.postponed, line.rate))}</dd>}
             <dd className="mt-1 text-[12px] text-faint">{tx("None on goods of GCC origin, nor on goods of Arab origin with their certificate (GAFTA).", "لا رسوم على البضائع ذات المنشأ الخليجي، ولا على ذات المنشأ العربي بشهادتها (منطقة التجارة الحرة العربية الكبرى).")}</dd>
           </div>
@@ -215,8 +216,8 @@ function Line({ code }: { code: string }) {
 const SUBJECTS = ["bans", "duty", "agencies", "documents", "transit", "exports", "zones", "narcotics", "permits", "admin", "other"];
 
 function CircularList() {
-  const { L, lang } = useT();
-  const tx = useTx();
+  const { L } = useT();
+  const tx = useTx(), say = useSay();
   const sp = useSearchParams();
   const router = useRouter();
   const [data, setData] = useState<Circulars | null | undefined>(undefined);
@@ -247,7 +248,7 @@ function CircularList() {
           <CardHeader title={tx("Circulars and instructions", "التعاميم والتعليمات")} count={data.items.length} />
           <GroupList label={tx("Subjects", "المواضيع")} onOpen={openSubject} groups={subjects.map((k) => {
             const newest = of(k).reduce((a, c) => (c.date > a ? c.date : a), "");
-            return { key: k, name: name(k), count: of(k).length, sub: tx(`Latest ${fmtDate(newest, "en")}`, `آخرها ${fmtDate(newest, lang)}`) };
+            return { key: k, name: name(k), count: of(k).length, sub: say(latestWords(newest)) };
           })} />
         </Card>
       ) : (

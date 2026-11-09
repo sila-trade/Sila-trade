@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { ExternalLink } from "lucide-react";
 import { useT } from "../i18n-provider";
 import { Card, CardHeader, More } from "../ui";
-import { useTx } from "./bits";
+import { useSay, useTx } from "./bits";
 import { TermHelp } from "./explain";
 import { fmtDate, short } from "@/lib/format";
 import type { Bi } from "@/lib/i18n";
@@ -12,6 +12,7 @@ import type { ChainRecord, ChainRecords } from "@/lib/ledger/records";
 import { docOn } from "@/lib/sila/catalog";
 import { LIVE } from "@/lib/mode";
 import type { DocType, Shipment, State } from "@/lib/sila/types";
+import { deliveredWords, eblActWords, nextRoundWords, showAllWords } from "@/lib/sila/chain-words";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
@@ -36,7 +37,7 @@ const ACTION: Record<string, Bi> = {
  */
 export function OnChain({ s, st }: { s: Shipment; st: State }) {
   const { L, lang } = useT();
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const [r, setR] = useState<ChainRecords | null>(null);
   const steps = s.events.length;
   useEffect(() => {
@@ -54,8 +55,8 @@ export function OnChain({ s, st }: { s: Shipment; st: State }) {
   const link = (h: string) => (r.explorer ? `${r.explorer.replace(/\/$/, "")}/tx/${h}` : null);
   const row = (a: ChainRecord, i: number) => {
     const title = a.kind === "delivery"
-      ? tx(`${a.docs.map((d) => docName(d.type)).join(", ")} to ${a.to.map(name).join(", ")}`, `${a.docs.map((d) => docName(d.type)).join("، ")} إلى ${a.to.map(name).join("، ")}`)
-      : `${tx("eBL", "سند الشحن الإلكتروني")}${ebl(a.doc) ? ` ${ebl(a.doc)}` : ""}: ${L(ACTION[a.action] ?? b(a.action, a.action))}${a.to && a.action === "TRANSFER_POSSESSION" ? tx(` to ${name(a.to)}`, ` إلى ${name(a.to)}`) : ""}`;
+      ? say(deliveredWords(a.docs.map((d) => docName(d.type)), a.to.map(name)))
+      : say(eblActWords(ebl(a.doc), ACTION[a.action] ?? b(a.action, a.action), a.to && a.action === "TRANSFER_POSSESSION" ? name(a.to) : undefined));
     const by = a.kind === "delivery" ? name(a.from) : name(a.by);
     const href = a.tx ? link(a.tx) : null;
     return (
@@ -71,11 +72,11 @@ export function OnChain({ s, st }: { s: Shipment; st: State }) {
   return (
     <Card className="min-w-0 max-w-4xl">
       <CardHeader title={<span className="inline-flex items-center gap-1">{tx("On the public chain", "على السلسلة العامة")}<TermHelp term="onChain" /></span>} count={acts.length}
-        sub={waiting ? tx(`${waiting} waiting for the next round, within minutes`, `${waiting} بانتظار الجولة التالية، خلال دقائق`) : undefined} />
+        sub={waiting ? say(nextRoundWords(waiting)) : undefined} />
       <ul className="divide-y divide-line">{acts.slice(0, 6).map(row)}</ul>
       {acts.length > 6 && (
         <div className="border-t border-line px-5 py-2.5">
-          <More show={tx(`Show all ${acts.length}`, `اعرضوا الكل (${acts.length})`)} hide={tx("Show fewer", "اعرضوا أقل")}>
+          <More show={say(showAllWords(acts.length))} hide={tx("Show fewer", "اعرضوا أقل")}>
             <ul className="-mx-5 mb-2 divide-y divide-line">{acts.slice(6).map((a, i) => row(a, i + 6))}</ul>
           </More>
         </div>
