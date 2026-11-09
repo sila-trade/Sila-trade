@@ -4,12 +4,13 @@ import { BadgeCheck, CircleAlert, CircleCheck, CircleDashed, CircleX, Download, 
 import { useT } from "@/components/i18n-provider";
 import { btn, cx, field } from "@/components/ui";
 import { fmtDate, short } from "@/lib/format";
-import type { Bi } from "@/lib/i18n";
+import type { Bi, Tri } from "@/lib/i18n";
 import { api } from "@/lib/live/api";
 import { downloadBundle, proveFile, type Proven } from "@/lib/live/ledger";
 import { monthName } from "@/lib/sila/brief";
 import { DOC, POSTS } from "@/lib/sila/catalog";
 import type { DocType } from "@/lib/sila/types";
+import { eblHandedWords, onChainWords, proofBroken, proofCheckWords, proofLineWords, replacedByWords, setMadeByWords, setReplacedWords, versionWords } from "@/lib/sila/verify-words";
 import { TermHelp } from "@/components/sila/explain";
 
 // Sila Verify in the real product: the server's public look-up, and the ledger proof checked here in the browser, with
@@ -29,15 +30,21 @@ type Resp = {
   brief?: { id: string; post: string; month: string; pages: number; at: string };
 };
 
+/** The public site's own words: Russian too, where the site is in Russian. */
+function useSite() {
+  const { site } = useT();
+  const tx = (en: string, ar: string, ru?: string) => (site === "ar" ? ar : site === "ru" ? ru ?? en : en);
+  return { tx, say: (w: Tri) => tx(w.en, w.ar, w.ru) };
+}
+
 async function sha256(file: File) {
   const buf = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());
   return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
 export function LiveVerifyBox({ initial = "" }: { initial?: string }) {
-  const { L, lang, site } = useT();
-  // (a public site page: Russian too, where the site is in Russian)
-  const tx = (en: string, ar: string, ru?: string) => (site === "ar" ? ar : site === "ru" ? ru ?? en : en);
+  const { L, lang } = useT();
+  const { tx, say } = useSite();
   const [q, setQ] = useState(initial);
   const [phase, setPhase] = useState<"idle" | "checking" | "done">(initial ? "checking" : "idle");
   const [asked, setAsked] = useState(initial);
@@ -119,15 +126,15 @@ export function LiveVerifyBox({ initial = "" }: { initial?: string }) {
               {hit.newer ? tx("Found, but a newer version exists", "موجود، لكن توجد نسخة أحدث", "Найден, но есть более новая версия") : byFile ? tx("Genuine and unchanged", "أصلي ولم يتغير", "Подлинный и не изменён") : tx("Found on Sila", "موجود في صلة", "Найден в Sila")}
             </div>
             <div className="title mt-3 text-[20px] text-fg">{L(hit.name ?? DOC[hit.type]?.name ?? { en: hit.type, ar: hit.type })}</div>
-            <div className="mt-1 text-[12px] text-muted"><span className="ltr font-mono">{hit.number}</span>{hit.version > 1 ? tx(` · v${hit.version}`, ` · الإصدار ${hit.version}`, ` · v${hit.version}`) : ""}</div>
+            <div className="mt-1 text-[12px] text-muted"><span className="ltr font-mono">{hit.number}</span>{hit.version > 1 ? ` · ${say(versionWords(hit.version))}` : ""}</div>
             <dl className="mt-5 divide-y divide-line rounded-xl border border-line bg-white text-[12.5px]">
               <div className="flex justify-between gap-3 px-4 py-2.5"><dt className="text-muted">{tx("Sent by", "أرسله", "Отправитель")}</dt><dd className="inline-flex items-center gap-1.5 font-medium">{L(hit.sender.name)}{hit.sender.verified ? <BadgeCheck className="size-3.5 text-sea-500" /> : <CircleAlert className="size-3.5 text-warn" />}</dd></div>
               <div className="flex justify-between gap-3 px-4 py-2.5"><dt className="text-muted">{tx("Company checked by Sila", "تحققت صلة من الشركة", "Компания проверена Sila")}</dt><dd>{hit.sender.verified ? tx("Yes", "نعم", "Да") : tx("Not yet", "ليس بعد", "Пока нет")}</dd></div>
               {hit.signer && <div className="flex justify-between gap-3 px-4 py-2.5"><dt className="text-muted">{tx("Signed by", "الموقّع", "Подписал")}</dt><dd>{L(hit.signer)}</dd></div>}
               <div className="flex justify-between gap-3 px-4 py-2.5"><dt className="text-muted">{tx("When", "التاريخ", "Когда")}</dt><dd>{fmtDate(hit.at, lang, true)}</dd></div>
-              {hit.ebl && <div className="flex justify-between gap-3 px-4 py-2.5"><dt className="text-muted">{tx("Bill of lading held by", "حامل سند الشحن", "Держатель коносамента")}</dt><dd className="text-end">{hit.ebl.state === "active" ? L(hit.ebl.holder ?? { en: "—", ar: "—" }) : hit.ebl.state === "surrendered" ? tx(`Handed to ${hit.ebl.holder?.en ?? ""} for delivery`, `سُلّمت إلى ${hit.ebl.holder?.ar ?? ""} لاستلام البضاعة`, `Передан ${hit.ebl.holder?.en ?? ""} для выдачи груза`) : hit.ebl.state === "transferring" || hit.ebl.state === "elsewhere" ? tx("On another eBL platform", "على منصة سندات شحن إلكترونية أخرى", "На другой платформе электронных коносаментов") : tx("Switched to paper", "حُوّلت إلى ورقية", "Переведён на бумажный носитель")}</dd></div>}
+              {hit.ebl && <div className="flex justify-between gap-3 px-4 py-2.5"><dt className="text-muted">{tx("Bill of lading held by", "حامل سند الشحن", "Держатель коносамента")}</dt><dd className="text-end">{hit.ebl.state === "active" ? L(hit.ebl.holder ?? { en: "—", ar: "—" }) : hit.ebl.state === "surrendered" ? say(eblHandedWords(hit.ebl.holder)) : hit.ebl.state === "transferring" || hit.ebl.state === "elsewhere" ? tx("On another eBL platform", "على منصة سندات شحن إلكترونية أخرى", "На другой платформе электронных коносаментов") : tx("Switched to paper", "حُوّلت إلى ورقية", "Переведён на бумажный носитель")}</dd></div>}
               {hit.chain && <OnChainRow c={hit.chain} explorer={proof?.explorer ?? null} />}
-              {hit.newer && <div className="flex justify-between gap-3 px-4 py-2.5"><dt className="text-muted">{tx("Newest version", "أحدث نسخة", "Новейшая версия")}</dt><dd>{tx(`v${hit.newer.version}`, `الإصدار ${hit.newer.version}`, `v${hit.newer.version}`)} · {fmtDate(hit.newer.at, lang)}</dd></div>}
+              {hit.newer && <div className="flex justify-between gap-3 px-4 py-2.5"><dt className="text-muted">{tx("Newest version", "أحدث نسخة", "Новейшая версия")}</dt><dd>{say(versionWords(hit.newer.version))} · {fmtDate(hit.newer.at, lang)}</dd></div>}
             </dl>
             {hit.fingerprint && (
               <div className="mt-5">
@@ -145,16 +152,13 @@ export function LiveVerifyBox({ initial = "" }: { initial?: string }) {
 
 /** Where the document is on the public chain: the companies it was delivered to there, an eBL's title moves, the transaction. */
 function OnChainRow({ c, explorer }: { c: NonNullable<Found["chain"]>; explorer: string | null }) {
-  const { site } = useT();
-  const tx = (en: string, ar: string, ru?: string) => (site === "ar" ? ar : site === "ru" ? ru ?? en : en);
-  const n = c.deliveries, m = c.title?.moves ?? 0;
-  const companies = site === "ar" ? (n === 1 ? "شركة واحدة" : n === 2 ? "شركتين" : n <= 10 ? `${n} شركات` : `${n} شركة`) : site === "ru" ? (n === 1 ? "одной компании" : `${n} компаниям`) : `${n} compan${n === 1 ? "y" : "ies"}`;
-  const parts = [n ? tx(`Delivered to ${companies}`, `سُلّم إلى ${companies}`, `Доставлен ${companies}`) : "", m ? tx(`title moved ${m} time${m === 1 ? "" : "s"}`, `نُقلت الملكية ${m} ${m === 1 ? "مرة" : "مرات"}`, `право собственности переходило ${m} ${[2, 3, 4].includes(m % 10) && ![12, 13, 14].includes(m % 100) ? "раза" : "раз"}`) : ""].filter(Boolean);
+  const { tx, say } = useSite();
+  const where = onChainWords(c.deliveries, c.title?.moves ?? 0);
   const h = c.title?.tx ?? c.tx;
   return (
     <div className="flex justify-between gap-3 px-4 py-2.5">
       <dt className="inline-flex items-center gap-1 text-muted">{tx("On the public chain", "على السلسلة العامة", "В публичном блокчейне")}<TermHelp term="onChain" /></dt>
-      <dd className="text-end">{parts.join(tx("; ", "، ", "; "))}{" · "}{explorer
+      <dd className="text-end">{where ? `${say(where)} · ` : ""}{explorer
         ? <a href={`${explorer.replace(/\/$/, "")}/tx/${h}`} target="_blank" rel="noreferrer noopener" className="ltr font-mono text-[11.5px] text-accent-text hover:underline">{short(h)}</a>
         : <span className="ltr font-mono text-[11.5px]">{short(h)}</span>}</dd>
     </div>
@@ -163,27 +167,13 @@ function OnChainRow({ c, explorer }: { c: NonNullable<Found["chain"]>; explorer:
 
 /** The ledger proof in one line; how it is proven, and the proof itself, on demand. */
 function LedgerProof({ proof, name }: { proof: Proven; name: string }) {
-  const { site } = useT();
-  const tx = (en: string, ar: string, ru?: string) => (site === "ar" ? ar : site === "ru" ? ru ?? en : en);
+  const { tx, say: sayT } = useSite();
   const b = proof.bundle;
-  const broken = proof.checks.find((c) => c.ok === false) ?? (proof.chain?.ok === false ? { detail: proof.chain.detail } : undefined);
-  const line = !b
-    ? (proof.pending ? tx("Recorded in Sila's ledger. It joins the next batch within minutes.", "مسجّل في سجل صلة، ويدخل الدفعة التالية خلال دقائق.", "Записано в реестре Sila. Войдёт в следующий пакет в течение нескольких минут.") : tx("Not in Sila's ledger.", "غير مسجّل في سجل صلة.", "В реестре Sila не найдено."))
-    : broken ? tx(`The ledger proof doesn't hold: ${broken.detail}.`, `إثبات السجل لا يصح: ${broken.detail}.`, `Доказательство по реестру не сходится: ${broken.detail}.`)
-    : proof.chain?.ok ? tx(`Recorded in Sila's ledger and anchored on a public blockchain${proof.chain.at ? ` on ${fmtDate(proof.chain.at, "en", true)}` : ""}.`, `مسجّل في سجل صلة ومثبّت على سلسلة كتل عامة${proof.chain.at ? ` في ${fmtDate(proof.chain.at, "ar", true)}` : ""}.`, `Записано в реестре Sila и закреплено в публичном блокчейне${proof.chain.at ? ` ${new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "long", year: "numeric" }).format(new Date(proof.chain.at))}` : ""}.`)
-    : b.batch.anchor ? tx(`Recorded in Sila's ledger, batch ${b.batch.n}, anchored on chain ${b.batch.anchor.chainId}.`, `مسجّل في سجل صلة، الدفعة ${b.batch.n}، ومثبّت على السلسلة ${b.batch.anchor.chainId}.`, `Записано в реестре Sila, пакет ${b.batch.n}, закреплено в сети ${b.batch.anchor.chainId}.`)
-    : tx(`Recorded in Sila's ledger, batch ${b.batch.n}. Anchoring on a public blockchain follows.`, `مسجّل في سجل صلة، الدفعة ${b.batch.n}، ويليه التثبيت على سلسلة كتل عامة.`, `Записано в реестре Sila, пакет ${b.batch.n}. Закрепление в публичном блокчейне последует.`);
+  const broken = proofBroken(proof);
+  const line = sayT(proofLineWords(proof));
   const label: Record<string, string> = { file: tx("The file", "الملف", "Файл"), event: tx("Its event", "الحدث", "Его событие"), batch: tx("The batch", "الدفعة", "Пакет"), anchor: tx("The anchor", "التثبيت", "Закрепление") };
   // each check in the reader's language; a failure the chain explains keeps its own words
-  const say = (key: string, ok: boolean | null, detail: string) => {
-    if (!b) return detail;
-    if (key === "file") return ok ? tx("Sila's ledger records this very file", "يسجّل سجل صلة هذا الملف بعينه", "Реестр Sila содержит запись именно об этом файле") : tx("The ledger doesn't record this file", "لا يسجّل السجل هذا الملف", "Реестр не содержит записи об этом файле");
-    if (key === "event") return ok ? tx("The event's content gives its hash", "محتوى الحدث يعطي بصمته", "Содержание события даёт его хеш") : tx("The event's content doesn't give its hash", "محتوى الحدث لا يعطي بصمته", "Содержание события не даёт его хеш");
-    if (key === "batch") return ok ? tx(`The Merkle path leads to batch ${b.batch.n}'s root`, `مسار ميركل يقود إلى جذر الدفعة ${b.batch.n}`, `Путь Меркла ведёт к корню пакета ${b.batch.n}`) : tx(`The Merkle path doesn't lead to batch ${b.batch.n}'s root`, `مسار ميركل لا يقود إلى جذر الدفعة ${b.batch.n}`, `Путь Меркла не ведёт к корню пакета ${b.batch.n}`);
-    if (ok && proof.chain?.block !== undefined) return tx(`The contract holds the root, anchored in block ${proof.chain.block} on chain ${b.batch.anchor?.chainId}`, `يحفظ العقد الجذر، المثبّت في الكتلة ${proof.chain.block} على السلسلة ${b.batch.anchor?.chainId}`, `Контракт хранит корень, закреплённый в блоке ${proof.chain.block} в сети ${b.batch.anchor?.chainId}`);
-    if (ok === null && !b.batch.anchor) return tx("Not anchored yet", "لم يُثبّت بعد", "Пока не закреплено");
-    return detail;
-  };
+  const say = (key: string, ok: boolean | null, detail: string) => { const w = proofCheckWords(proof, key, ok); return w ? sayT(w) : detail; };
   const rows = b ? [...proof.checks.filter((c) => c.key !== "anchor"), { key: "anchor", ok: proof.chain?.ok ?? null, detail: proof.chain?.detail ?? proof.checks.find((c) => c.key === "anchor")?.detail ?? "" }] : [];
   return (
     <details className="mt-5 rounded-xl border border-line bg-surface-solid/60 text-[12.5px]">
@@ -208,9 +198,8 @@ function LedgerProof({ proof, name }: { proof: Proven; name: string }) {
 
 /** A PDF Sila made itself (a filing package, a post's brief): which it is, and when Sila made it. */
 function LiveMade({ res }: { res: Resp }) {
-  const { L, lang, site } = useT();
-  // (a public site page: Russian too, where the site is in Russian)
-  const tx = (en: string, ar: string, ru?: string) => (site === "ar" ? ar : site === "ru" ? ru ?? en : en);
+  const { L, lang } = useT();
+  const { tx } = useSite();
   const p = res.package, br = res.brief;
   const made = p ?? br!;
   return (
@@ -234,26 +223,25 @@ function LiveMade({ res }: { res: Resp }) {
 }
 
 function LiveSet({ set, asked }: { set: NonNullable<Resp["set"]>; asked: string }) {
-  const { L, lang, site } = useT();
-  // (a public site page: Russian too, where the site is in Russian)
-  const tx = (en: string, ar: string, ru?: string) => (site === "ar" ? ar : site === "ru" ? ru ?? en : en);
+  const { L, lang } = useT();
+  const { tx, say } = useSite();
   const replaced = set.docs.filter((d) => d.newer).length;
   return (
     <div className="rise">
       <div className={cx("flex items-center gap-2 text-[13px] font-semibold", replaced ? "text-warn" : "text-ok")}>
         {replaced ? <History className="size-5" /> : <ShieldCheck className="size-5" />}
-        {replaced ? tx(`Found. ${replaced} document${replaced > 1 ? "s have" : " has"} a newer version`, `موجودة، ولـ${replaced} من مستنداتها إصدار أحدث`, `Найдено; более новая версия есть у документов: ${replaced}`)
+        {replaced ? say(setReplacedWords(replaced))
           : set.pdf?.sha256 === asked.toLowerCase() ? tx("Genuine and unchanged: the PDF Sila made of this set", "أصلي ولم يتغير: ملف PDF الذي أعدّته صلة لهذه المجموعة", "Подлинный и не изменён: PDF этого комплекта, сформированный Sila") : tx("Found on Sila", "موجودة في صلة", "Найдено в Sila")}
       </div>
       <div className="title mt-3 text-[20px] text-fg">{tx("Document set for a bank", "مجموعة مستندات لبنك", "Комплект документов для банка")}</div>
-      <div className="mt-1 text-[12px] text-muted"><span className="ltr font-mono">{set.id}</span> · {tx(`made by ${L(set.maker.name)}`, `من إعداد ${L(set.maker.name)}`, `сформирован: ${L(set.maker.name)}`)} · {fmtDate(set.at, lang, true)}</div>
+      <div className="mt-1 text-[12px] text-muted"><span className="ltr font-mono">{set.id}</span> · {say(setMadeByWords(L(set.maker.name)))} · {fmtDate(set.at, lang, true)}</div>
       <ul className="mt-5 divide-y divide-line rounded-xl border border-line bg-white text-[12.5px]">
         {set.docs.map((d) => (
           <li key={`${d.type}-${d.number}-${d.version}`} className="px-4 py-2.5">
             <div className="flex items-baseline justify-between gap-3"><span className="font-medium">{L(d.name ?? DOC[d.type]?.name ?? { en: d.type, ar: d.type })}{d.version > 1 ? ` v${d.version}` : ""}</span>{d.fingerprint && <span className="ltr shrink-0 font-mono text-[11.5px] text-muted">{short(d.fingerprint)}</span>}</div>
             <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[12px] text-muted">
               <span className="ltr font-mono">{d.number}</span> · <span className="inline-flex items-center gap-1">{L(d.sender.name)}{d.sender.verified && <BadgeCheck className="size-3.5 text-sea-500" />}</span> · {fmtDate(d.at, lang)}
-              {d.newer && <span className="text-warn"> · {tx(`replaced by v${d.newer.version} on ${fmtDate(d.newer.at, "en")}`, `حلّ محله الإصدار ${d.newer.version} في ${fmtDate(d.newer.at, "ar")}`, `заменён версией v${d.newer.version} ${new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "long", year: "numeric" }).format(new Date(d.newer.at))}`)}</span>}
+              {d.newer && <span className="text-warn"> · {say(replacedByWords(d.newer))}</span>}
             </div>
           </li>
         ))}
