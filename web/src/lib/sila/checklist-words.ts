@@ -6,7 +6,7 @@ import { laterWords } from "./item-words";
 import { bodyShort, type BodyId } from "./law";
 import { partAr } from "./parties";
 import { partyLabel } from "./plan";
-import { isLive, releaseTargets, type Actor } from "./policy";
+import { clearanceOpen, isLive, releaseTargets, type Actor } from "./policy";
 import { agencyOf } from "./process";
 import { seesDoc } from "./view";
 import type { ChecklistItem, Shipment, State } from "./types";
@@ -43,6 +43,7 @@ export const seenByOrgs = (st: State, s: Shipment, a: Actor, doc: string) => rel
 export function checklistRowWords(st: State, s: Shipment, it: ChecklistItem, a: Actor, { later, surrender }: { later?: boolean; surrender?: string } = {}) {
   const org = a.org, doc = it.doc ? st.docs[it.doc] : undefined, isImporter = org === s.importer;
   const importer = short(st, s.importer, b("the importer", "المستورد")), awaited = short(st, s.awaitingBroker, b("the broker", "المخلّص"));
+  const arranger = short(st, s.clearance?.by, b("the party arranging the clearance", "الجهة التي تتولى التخليص"));
   // the broker's appointment is signed in Sila, never uploaded: where it stands, and the importer's step on it
   const stage = it.type === "MANDATE" && isOpen(it) ? appointStage(st, s) : undefined;
   const signedOn = stage === "asked" ? st.mandates.find((m) => m.importer === s.importer && m.broker === s.awaitingBroker && m.state === "requested")?.from : undefined;
@@ -50,6 +51,10 @@ export function checklistRowWords(st: State, s: Shipment, it: ChecklistItem, a: 
   const status = doc && !isOpen(it) ? b(`${it.type === "MANDATE" ? "Signed" : "Submitted"} ${fmtDate(it.type === "MANDATE" ? doc.date : doc.at, "en")}`, `${it.type === "MANDATE" ? "وُقّع" : "قُدّم"} ${fmtDate(it.type === "MANDATE" ? doc.date : doc.at, "ar")}`)
     // with the importer, not sent on yet: a party it isn't sent to sees only that its sender is correcting it
     : it.held ? (it.state === "needs_correction" ? b("Being corrected by its sender", "يصحّحه مرسله") : undefined)
+    // (left to another party until it names the brokerage: the importer may still choose one itself)
+    : stage === "choose" && clearanceOpen(s) ? (org === s.clearance!.by ? b("Name the customs broker for this shipment", "سمّوا المخلّص الجمركي لهذه الشحنة")
+      : isImporter ? b(`Waiting for ${arranger.en} to name the broker. You can still choose one yourself`, `بانتظار أن يسمّي ${arranger.ar} المخلّص، ويمكنكم اختيار مخلّص بأنفسكم`)
+      : b(`Waiting for ${arranger.en} to name the broker`, `بانتظار أن يسمّي ${arranger.ar} المخلّص`))
     : stage === "choose" ? (isImporter ? b("Your appointment of the broker you choose covers it", "يغطّيه تفويضكم للمخلّص الذي تختارونه") : b(`Waiting for ${importer.en} to choose the broker`, `بانتظار اختيار ${importer.ar} المخلّص`))
     : stage === "invited" ? b(`Waiting for ${awaited.en} to register on Sila`, `بانتظار تسجيل ${awaited.ar} في صلة`)
     : stage === "sign" ? (isImporter ? b(`${awaited.en} is on Sila: sign their appointment`, `${awaited.ar} في صلة: وقّعوا تفويضه`) : b(`Waiting for ${importer.en} to sign the appointment`, `بانتظار توقيع ${importer.ar} للتفويض`))

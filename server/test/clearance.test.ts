@@ -3,6 +3,8 @@ import { COMMANDS, type NewShipment } from "@core/actions";
 import { resetEnv } from "@core/env";
 import { canNameBroker, clearanceOpen, isParty } from "@core/policy";
 import { linkLive } from "@core/view";
+import { checklistCard } from "@core/checklist-card";
+import { checklistRowWords } from "@core/checklist-words";
 import { askedWords } from "@core/link-words";
 import { Refused } from "@core/refuse";
 import { seed } from "@core/seed";
@@ -111,6 +113,20 @@ describe("the shipping line and the supplier", () => {
     const id = COMMANDS.createShipment(st, gulf, opening({ clearance: { as: "line", org: "gma" } }));
     COMMANDS.nameBroker(st, as("gma", personOf("gma")), id, "bahar");
     expect(file(id).awaitingBroker).toBe("bahar");
+  });
+
+  it("until the line names the broker, the appointment waits on it, not on the importer (audit K4, 9 Nov)", () => {
+    const id = COMMANDS.createShipment(st, gulf, opening({ clearance: { as: "line", org: "gma" } }));
+    const mandate = file(id).checklist.find((i) => i.type === "MANDATE")!;
+    const card = checklistCard(st, file(id), "gulf", Date.parse(AT));
+    expect(card.data.mineNow.map((i) => i.type)).not.toContain("MANDATE");
+    expect(card.data.othersNow.map((i) => i.type)).toContain("MANDATE");
+    expect(card.ownerOf(mandate)).toBe("gma");
+    expect(checklistRowWords(st, file(id), mandate, gulf).status?.en).toMatch(/^Waiting for .+ to name the broker\. You can still choose one yourself$/);
+    expect(checklistRowWords(st, file(id), mandate, as("gma", personOf("gma"))).status?.en).toBe("Name the customs broker for this shipment");
+    // once it names one, the appointment is the importer's to sign, or the broker's to accept, as ever
+    COMMANDS.nameBroker(st, as("gma", personOf("gma")), id, "bahar");
+    expect(checklistCard(st, file(id), "gulf", Date.parse(AT)).ownerOf(mandate)).not.toBe("gma");
   });
 
   it("the supplier arranges it under D terms only", () => {

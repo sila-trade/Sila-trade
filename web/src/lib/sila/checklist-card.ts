@@ -1,7 +1,7 @@
 import { appointStage, askForWords, checklistHeadWords } from "./checklist-words";
 import { cmpDate, goodToAdd, isActionable, isOpen, ownerOf as ruleOwner } from "./engine";
 import { notYet } from "./item-words";
-import { onImporterSide } from "./policy";
+import { clearanceOpen, onImporterSide } from "./policy";
 import type { ChecklistItem, Shipment, State } from "./types";
 import { releasePlan } from "./view";
 
@@ -27,7 +27,8 @@ export function checklistCard(st: State, s: Shipment, org: string, now: number, 
   const blItem = s.checklist.find((i) => i.type === "BL" || i.type === "EBL");
   const ebl = blItem?.doc ? st.docs[blItem.doc]?.ebl : undefined;
   const surrender = party && ebl?.state === "active" && ebl.holder === org ? blItem!.doc : undefined;
-  const ownerOf = (i: ChecklistItem) => (brokerTurn(st, s, i) ? s.awaitingBroker! : i.owner);
+  // (left to another party, the forwarder, the line or the supplier, the appointment waits on it to name the brokerage)
+  const ownerOf = (i: ChecklistItem) => (brokerTurn(st, s, i) ? s.awaitingBroker! : i.type === "MANDATE" && isOpen(i) && clearanceOpen(s) ? s.clearance!.by ?? i.owner : i.owner);
   const mine = (i: ChecklistItem) => ownerOf(i) === org || (!!surrender && i.type === "DO" && i.owner === s.agent);
   const mineNow = party ? open.filter((i) => mine(i) && isActionable(i, s, now) && !notYet(st, s, i, now)).sort((x, y) => Number(y.state === "needs_correction") - Number(x.state === "needs_correction") || cmpDate(x.dueAt, y.dueAt) || Number(y.type === "INV") - Number(x.type === "INV")) : [];
   const othersNow = [...open.filter((i) => !mineNow.includes(i) && isActionable(i, s, now) && !notYet(st, s, i, now)), ...confirming.filter((i) => !toConfirm.includes(i))].sort((x, y) => cmpDate(x.dueAt, y.dueAt) || Number(y.type === "INV") - Number(x.type === "INV"));
