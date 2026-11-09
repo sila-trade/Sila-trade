@@ -22,7 +22,7 @@ import { releasedCard } from "@/lib/sila/link-card";
 import { askedItemLine, askedWords, cameInWords, claimedWords, datesNowWords, draftCheckWords, forwarderSendsLine, originalsCardWords, packagesWeight, questionByWords,  requestedLine,   declineAskedWords, declinedWords, issuerWords, lineIssuesWords, linkClosedWords, linkHeadWords, orderAnswerWords, orderChangeWords , withdrawnWords, declinedLinkWords, takenBackWords, handedRowWords } from "@/lib/sila/link-words";
 import { usuallyWords } from "@/lib/sila/item-words";
 import { submitBlockers } from "@/lib/sila/procedure";
-import { canWithdrawAsk, messageable, canAcceptOrder, canAnswerOrderChange, canAddInvoice, canDate, canDeclineOrder, canNameForwarder, canReleaseByTelex, canReplace, canSetCarriage, declinableAs, declinedOrder, mustRegister } from "@/lib/sila/policy";
+import { canSendOriginals, canWithdrawAsk, messageable, canAcceptOrder, canAnswerOrderChange, canAddInvoice, canDate, canDeclineOrder, canNameForwarder, canReleaseByTelex, canReplace, canSetCarriage, declinableAs, declinedOrder, mustRegister } from "@/lib/sila/policy";
 import { sendsFor } from "@/lib/sila/procedure";
 import { MoreInvoices, RequestDocument, ShareAsked } from "./checklist";
 import { Suggestions } from "./suggestions";
@@ -854,7 +854,7 @@ function OriginalsCard({ s, me }: { s: Shipment; me: Me }) {
   const [telex, setTelex] = useState(false);
   const owed = originalsFor(st, s, me.org.id), w = originalsCardWords(st, s, me.org.id);
   if (w?.telex) return <Card id="originals" className="mt-6 px-5 py-4"><h2 className="text-[13.5px] font-semibold">{say(w.title)}</h2><p className="mt-0.5 text-[12.5px] text-muted">{say(w.sent)}</p></Card>;
-  if (!owed || owed.from !== me.org.id || owed.how === "bank" || !w) return null;
+  if (!owed || !canSendOriginals(st, s, me.actor) || owed.how === "bank" || !w) return null;
   const sent = originalsSentBy(s, me.org.id);
   return (
     <Card id="originals" className="mt-6 px-5 py-4">

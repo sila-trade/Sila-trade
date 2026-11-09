@@ -11,7 +11,7 @@ import { leavesFrom, statesOrigin } from "@/lib/sila/engine";
 import { LIVE } from "@/lib/mode";
 import { AGENT, askAmendment, askSurrender, endBlAmendment, eblToPaper, surrenderElsewhere, surrenderEbl } from "@/lib/sila/store";
 import {  entitledHolder, surrenderee } from "@/lib/sila/parties";
-import { takesDelivery } from "@/lib/sila/policy";
+import { asksBillAmendment, canWithdrawBlAmendment, takesDelivery } from "@/lib/sila/policy";
 import type { Doc,   State } from "@/lib/sila/types";
 import { SignDrawer } from "../sign-drawer";
 import { useT } from "../i18n-provider";
@@ -270,8 +270,8 @@ export function EblTitle({ doc, st, me }: { doc: Doc; st: State; me?: Me }) {
           <SendElsewhere doc={doc} ship={ship} me={me} />
           {ship.bl?.doc === doc.id && (ship.bl.amend
             ? <div className="flex items-start justify-between gap-3 text-[12px] text-muted"><span>{say(hw!.amendAsked)}</span>
-                <button onClick={() => endBlAmendment(me.actor, ship.id)} className="shrink-0 font-medium text-accent-text">{tx("Withdraw", "اسحبوا الطلب")}</button></div>
-            : amend === null
+                {canWithdrawBlAmendment(st, ship, me.actor) && <button onClick={() => endBlAmendment(me.actor, ship.id)} className="shrink-0 font-medium text-accent-text">{tx("Withdraw", "اسحبوا الطلب")}</button>}</div>
+            : !asksBillAmendment(st, ship, me.actor) ? null : amend === null
               ? <button onClick={() => setAmend("")} className={cx(btn.ghost, "w-full")}>{tx("Ask for an amendment", "اطلبوا تعديلاً")}</button>
               : <div className="space-y-2"><textarea aria-label={tx("What should change", "ما الذي يجب تعديله")} rows={2} value={amend} onChange={(x) => setAmend(x.target.value)} className={field} placeholder={tx("e.g. The notify party should be our broker", "مثال: يجب أن تكون جهة الإخطار مخلّصنا")} />
                   <div className="flex gap-2"><button disabled={!amend.trim()} onClick={() => { askAmendment(me.actor, ship.id, amend); setAmend(null); }} className={btn.primary}>{tx("Send to the issuer", "أرسلوا إلى المُصدِر")}</button><button onClick={() => setAmend(null)} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button></div></div>)}
