@@ -97,3 +97,13 @@ What the Kuwaiti plan's figures become in Russia, each with its source. Gathered
   domain services among its examples) and widened secondary-sanctions risk for foreign financial institutions (b1.ru;
   strtrade.com). A company from Kuwait working in Russia needs its own legal opinion before it enters; the Russian
   plan assumes a separate Russian legal entity, Russian hosting and Russian counsel.
+
+## 7. Added for the rewrite (9 Nov, evening)
+
+- **Fictitious imports (Bank of Russia):** in 2025 transfers abroad flagged as suspicious fell about 5%, to **RUB 24.3bn**;
+  they were made mainly through **advance payments for imports where the goods never entered Russia**. Suspicious
+  operations overall RUB 72.6bn (−19%). cbr.ru, ПОД/ФТ reviews 2025 (resist_sub/2025_2 and the 2025 annual figures).
+- **VAT:** the base rate rose from 20% to **22% from 1 Jan 2026** (Federal Law 425-ФЗ of 28 Nov 2025; НК ст. 164 п. 3).
+- **Electronic archive of the declarant (ЭАД):** the documents a declaration rests on are placed in the declarant's
+  archive in ЕАИС ФТС and referenced in box 44 (alta.ru; Kontur.Declarant). They are uploaded by the declarant, as copies.
+- **Customs value:** the transaction value remains the basis (ТК ЕАЭС ст. 38–39); post-release control: ТК ЕАЭС ch. 50.
