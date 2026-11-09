@@ -112,8 +112,8 @@ export type KybStatus = "verified" | "hold" | "review" | "none" | "refused";
  */
 /** What verifying gives a supplier that nothing requires to verify (engine.ts verifyAsk "offered"). */
 export const verifyOfferWords = b(
-  "Optional. Your buyers see your documents as from a verified company, and an electronic bill of lading can pass through you: give your registry extract, who signs for the company and the account your invoices are paid to.",
-  "اختياري. يرى مشتروكم مستنداتكم صادرة عن شركة موثّقة، ويمكن أن يمرّ سند الشحن الإلكتروني عبركم: قدّموا مستخرج سجلكم التجاري والمفوض بالتوقيع والحساب الذي تُدفع إليه فواتيركم.");
+  "Optional: once Sila verifies your company, your buyers see your documents as from a verified company.",
+  "اختياري: بعد أن توثّق صلة شركتكم، يرى مشتروكم مستنداتكم صادرة عن شركة موثّقة.");
 
 export function kybStatus(o?: Org): KybStatus {
   if (!o) return "none";

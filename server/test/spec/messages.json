@@ -4143,6 +4143,226 @@
    ]
   },
   {
+   "en": "No longer needed: Approval from another agency · {file}",
+   "ar": "لم تعد مطلوبة: موافقة جهة حكومية أخرى · {file}",
+   "to": [
+    "supplier"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "No longer needed: Arab certificate of origin (GAFTA) · {file}",
+   "ar": "لم تعد مطلوبة: شهادة المنشأ العربية (منطقة التجارة الحرة العربية) · {file}",
+   "to": [
+    "supplier"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "No longer needed: Certificate of analysis · {file}",
+   "ar": "لم تعد مطلوبة: شهادة التحليل · {file}",
+   "to": [
+    "supplier"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "No longer needed: Certificate of origin · {file}",
+   "ar": "لم تعد مطلوبة: شهادة المنشأ · {file}",
+   "to": [
+    "supplier"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "No longer needed: CITES permit · {file}",
+   "ar": "لم يعد مطلوباً: تصريح سايتس · {file}",
+   "to": [
+    "supplier"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "No longer needed: Exemption from the vehicle age limit (Ministry of Commerce and Industry) · {file}",
+   "ar": "لم يعد مطلوباً: استثناء من حد عمر المركبة (وزارة التجارة والصناعة) · {file}",
+   "to": [
+    "supplier"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "No longer needed: GCC certificate of origin · {file}",
+   "ar": "لم تعد مطلوبة: شهادة المنشأ الخليجية · {file}",
+   "to": [
+    "supplier"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "No longer needed: Gulf type-examination certificate (G-mark) · {file}",
+   "ar": "لم تعد مطلوبة: شهادة فحص النوع الخليجية (علامة G) · {file}",
+   "to": [
+    "supplier"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "No longer needed: Halal certificate · {file}",
+   "ar": "لم تعد مطلوبة: شهادة الحلال · {file}",
+   "to": [
+    "supplier"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "No longer needed: Health certificate · {file}",
+   "ar": "لم تعد مطلوبة: الشهادة الصحية · {file}",
+   "to": [
+    "supplier"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "No longer needed: Import approval (EPA) · {file}",
+   "ar": "لم تعد مطلوبة: موافقة استيراد (الهيئة العامة للبيئة) · {file}",
+   "to": [
+    "supplier"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "No longer needed: Import permit (PAAF) · {file}",
+   "ar": "لم يعد مطلوباً: إذن استيراد (الهيئة العامة للزراعة) · {file}",
+   "to": [
+    "supplier"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "No longer needed: Master's report on live animals · {file}",
+   "ar": "لم يعد مطلوباً: تقرير الربان عن الحيوانات الحية · {file}",
+   "to": [
+    "supplier"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "No longer needed: Packing list · {file}",
+   "ar": "لم تعد مطلوبة: قائمة التعبئة · {file}",
+   "to": [
+    "supplier"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "No longer needed: Phytosanitary certificate · {file}",
+   "ar": "لم تعد مطلوبة: شهادة الصحة النباتية · {file}",
+   "to": [
+    "supplier"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "No longer needed: Release request letter (Ministry of Health) · {file}",
+   "ar": "لم يعد مطلوباً: كتاب طلب الإفراج (وزارة الصحة) · {file}",
+   "to": [
+    "supplier"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "No longer needed: Safety data sheet (SDS) · {file}",
+   "ar": "لم تعد مطلوبة: صحيفة بيانات السلامة · {file}",
+   "to": [
+    "supplier"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "No longer needed: Technical inspection report (KUCAS) · {file}",
+   "ar": "لم يعد مطلوباً: تقرير الفحص الفني (KUCAS) · {file}",
+   "to": [
+    "supplier"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "No longer needed: Temperature records · {file}",
+   "ar": "لم تعد مطلوبة: سجلات درجات الحرارة · {file}",
+   "to": [
+    "supplier"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "No longer needed: Type approval (CITRA) · {file}",
+   "ar": "لم يعد مطلوباً: اعتماد النوع (هيئة الاتصالات) · {file}",
+   "to": [
+    "supplier"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "No longer needed: Undertaking not to dispose (chemicals) · {file}",
+   "ar": "لم يعد مطلوباً: تعهد بعدم التصرف (المواد الكيميائية) · {file}",
+   "to": [
+    "supplier"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "No longer needed: Veterinary certificate · {file}",
+   "ar": "لم تعد مطلوبة: الشهادة البيطرية · {file}",
+   "to": [
+    "supplier"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
    "en": "Original bill of lading handed in · {file}",
    "ar": "سُلّم أصل بوليصة الشحن · {file}",
    "to": [

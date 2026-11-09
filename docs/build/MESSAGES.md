@@ -645,7 +645,7 @@ for the file's particulars.
 | The goods changed: revise the draft bill of lading · {file} | تغيّرت البضاعة: عدّلوا مسودة بوليصة الشحن · {file} | bill_of_lading |
 | The goods changed: revise the draft sea waybill · {file} | تغيّرت البضاعة: عدّلوا مسودة البوليصة البحرية غير القابلة للتداول · {file} | bill_of_lading |
 
-## To the supplier (130)
+## To the supplier (152)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -769,6 +769,28 @@ for the file's particulars.
 | Letter of credit {ref} stands · {file} | الاعتماد {ref} قائم · {file} | decision |
 | Message from {name} · {file} | رسالة من {name} · {file} | message |
 | New dates · {file} | مواعيد جديدة · {file} | update |
+| No longer needed: Approval from another agency · {file} | لم تعد مطلوبة: موافقة جهة حكومية أخرى · {file} | update |
+| No longer needed: Arab certificate of origin (GAFTA) · {file} | لم تعد مطلوبة: شهادة المنشأ العربية (منطقة التجارة الحرة العربية) · {file} | update |
+| No longer needed: Certificate of analysis · {file} | لم تعد مطلوبة: شهادة التحليل · {file} | update |
+| No longer needed: Certificate of origin · {file} | لم تعد مطلوبة: شهادة المنشأ · {file} | update |
+| No longer needed: CITES permit · {file} | لم يعد مطلوباً: تصريح سايتس · {file} | update |
+| No longer needed: Exemption from the vehicle age limit (Ministry of Commerce and Industry) · {file} | لم يعد مطلوباً: استثناء من حد عمر المركبة (وزارة التجارة والصناعة) · {file} | update |
+| No longer needed: GCC certificate of origin · {file} | لم تعد مطلوبة: شهادة المنشأ الخليجية · {file} | update |
+| No longer needed: Gulf type-examination certificate (G-mark) · {file} | لم تعد مطلوبة: شهادة فحص النوع الخليجية (علامة G) · {file} | update |
+| No longer needed: Halal certificate · {file} | لم تعد مطلوبة: شهادة الحلال · {file} | update |
+| No longer needed: Health certificate · {file} | لم تعد مطلوبة: الشهادة الصحية · {file} | update |
+| No longer needed: Import approval (EPA) · {file} | لم تعد مطلوبة: موافقة استيراد (الهيئة العامة للبيئة) · {file} | update |
+| No longer needed: Import permit (PAAF) · {file} | لم يعد مطلوباً: إذن استيراد (الهيئة العامة للزراعة) · {file} | update |
+| No longer needed: Master's report on live animals · {file} | لم يعد مطلوباً: تقرير الربان عن الحيوانات الحية · {file} | update |
+| No longer needed: Packing list · {file} | لم تعد مطلوبة: قائمة التعبئة · {file} | update |
+| No longer needed: Phytosanitary certificate · {file} | لم تعد مطلوبة: شهادة الصحة النباتية · {file} | update |
+| No longer needed: Release request letter (Ministry of Health) · {file} | لم يعد مطلوباً: كتاب طلب الإفراج (وزارة الصحة) · {file} | update |
+| No longer needed: Safety data sheet (SDS) · {file} | لم تعد مطلوبة: صحيفة بيانات السلامة · {file} | update |
+| No longer needed: Technical inspection report (KUCAS) · {file} | لم يعد مطلوباً: تقرير الفحص الفني (KUCAS) · {file} | update |
+| No longer needed: Temperature records · {file} | لم تعد مطلوبة: سجلات درجات الحرارة · {file} | update |
+| No longer needed: Type approval (CITRA) · {file} | لم يعد مطلوباً: اعتماد النوع (هيئة الاتصالات) · {file} | update |
+| No longer needed: Undertaking not to dispose (chemicals) · {file} | لم يعد مطلوباً: تعهد بعدم التصرف (المواد الكيميائية) · {file} | update |
+| No longer needed: Veterinary certificate · {file} | لم تعد مطلوبة: الشهادة البيطرية · {file} | update |
 | Packing list needs correction · {file} | قائمة التعبئة بحاجة إلى تصحيح · {file} | correction, update |
 | Paper originals asked · {file} | طُلبت أصول ورقية · {file} | bank |
 | Phytosanitary certificate needs correction · {file} | شهادة الصحة النباتية بحاجة إلى تصحيح · {file} | correction, update |
