@@ -31,7 +31,9 @@ if (!jobs.length) stop("No jobs found in ci.yml");
 /** A check run of this job: the job itself, or one of its matrix's parts ("live (features)"). */
 const ofJob = (name, job) => name === job || name.startsWith(`${job} (`);
 
-const repo = /github\.com[/:]([^/]+\/[^/.]+)/.exec(git("remote", "get-url", "origin"))?.[1] ?? stop("origin is not a GitHub repository");
+// (GH_REPO names it where origin still has the repository's old address: GitHub redirects a moved repository, and the
+// session proxy refuses the redirect)
+const repo = process.env.GH_REPO || (/github\.com[/:]([^/]+\/[^/.]+)/.exec(git("remote", "get-url", "origin"))?.[1] ?? stop("origin is not a GitHub repository"));
 const sha = git("rev-parse", `${commit}^{commit}`);
 
 /** The commit whose CI run decides this one's: itself, or the nearest before it when only skipped paths changed since. */

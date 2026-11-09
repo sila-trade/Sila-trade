@@ -41,16 +41,16 @@
 - ✔ Invoice price differs from the proforma (Y1, W5).
 - ✔ Packages or weight differ between documents (Y5).
 - ✔ Tariff code corrected by the broker (Y1).
-- The importer confirms a price change was agreed.
-- A certificate names a batch that isn't on the packing list.
-- An expired certificate.
-- An origin that differs between documents, and a missing certificate of origin.
-- The supplier's forwarder sends documents for it, then hands them back.
-- With several suppliers, choosing which one sends a certificate.
-- A field Sila read with low confidence, corrected by its sender.
-- A requested document shared on with others.
-- A document asked of a company not on the file.
-- A document sent late (reminders).
+- ✔ The importer confirms a price change was agreed (C1).
+- ✔ A certificate names a batch that isn't on the packing list (C1).
+- ✔ An expired certificate (C1).
+- ✔ An origin that differs between documents, and a missing certificate of origin (C1, C3; C3's corrected certificate after the 9 Nov release).
+- ✔ The supplier's forwarder sends documents for it, then hands them back (C2).
+- ✔ With several suppliers, choosing which one sends a certificate (C2).
+- ✔ A field Sila read with low confidence, corrected by its sender (C1).
+- ✔ A requested document shared on with others (C1).
+- ✔ A document asked of a company not on the file (C1).
+- ✔ A document sent late (reminders) (C1).
 
 ### Order and parties
 
@@ -72,18 +72,18 @@
 - ✔ D/P unpaid, protested and returned (R7).
 - ✔ Murabaha (R1).
 - ✔ Shipping guarantee (R1, R3).
-- The bank declines to issue the credit, and the importer applies elsewhere.
-- The bank declines a credit amendment.
-- A credit cancelled: asked, sent, agreed or refused by the beneficiary, recorded.
-- D/A not accepted.
-- An accepted draft unpaid at maturity.
-- The bank refuses financing.
-- A trust receipt.
-- The seller picks which verified account it is paid to.
-- The importer pays into a different account than the proforma's.
-- Paper originals sent back for correction.
-- Telex release.
-- An eBL to the shipper's order, endorsed on.
+- ✔ The bank declines to issue the credit, and the importer applies elsewhere (B1, B7).
+- ✔ The bank declines a credit amendment (B1).
+- ✔ A credit cancelled: asked, sent, refused by the beneficiary, recorded (B1).
+- ✔ D/A not accepted (B2).
+- ✔ An accepted draft unpaid at maturity (B3).
+- ✔ The bank refuses financing (B1).
+- ✔ A trust receipt (B6).
+- ✔ The seller picks which verified account it is paid to (B2).
+- ✔ The importer pays into a different account than the proforma's (B4).
+- ✔ Paper originals sent back for correction (B5c).
+- ✔ Telex release (B4).
+- ✔ An eBL to the shipper's order, endorsed on (B6).
 
 ### Customs
 
@@ -105,13 +105,13 @@
 ### Carriage
 
 - ✔ Paper bill, eBL, air waybill, CMR.
-- House bill from a forwarder.
+- ✔ House bill from a forwarder (B2).
 - Multimodal bill.
 - Bulk on a chartered vessel.
 - Shared container.
 - Transshipment.
-- The four posts never used: Shuaiba, Doha, Salmi, Abdali.
-- The four Incoterms never used: FCA, FAS, CIP, DPU.
+- The three posts never used: Doha, Salmi, Abdali (Shuaiba walked in B2).
+- The two Incoterms never used: FAS, DPU (FCA walked in B2, CIP in B4).
 - Door delivery by the line.
 
 ### Accounts
