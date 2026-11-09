@@ -641,6 +641,11 @@ function goodsLines(t: NonNullable<ReturnType<typeof table>>, origin?: string): 
     if (Object.keys(l).length >= 1) out.push(l);
   }
   for (const l of out) {
+    // a vehicle's year as its description gives it, its wrapped rows included ("…, year of manufacture 2014", "model
+    // year 2019"), where no column of its own gave it (or the year ran into another cell): the sender confirms it (a car
+    // invoice left Kuwait's required year empty, 9 November)
+    const said = l.desc && !l.year ? /\b(?:year of (?:manufacture|make)|manufacturing year|model year|make year|yom)\s*[:.-]?\s*((?:19|20)\d\d)\b|سنة الصنع\s*[:.-]?\s*((?:19|20)\d\d)/i.exec(String(l.desc.value)) : null;
+    if (said) l.year = rv(Number(said[1] ?? said[2]), Math.min(0.85, l.desc!.confidence));
     const r = raw.get(l), c = conf.get(l);
     if (!r || !c) continue;
     const bt = r.batch ? batchOf(r.batch, c("batch")) : undefined;
@@ -1539,7 +1544,8 @@ const FIELDS: Record<EntryKind, Scalar[]> = {
   charges: ["number", "date", "issuingBody", "currency", "total", "premium"],
 };
 const LINE: Record<"invoice" | "packing" | "origin", (keyof ReadLine)[]> = {
-  invoice: ["desc", "hs", "qty", "unit", "unitPrice", "value", "origin", "packages", "netKg", "grossKg", "model"],
+  // (a vehicle's year too: read, then dropped here, so a car invoice left Kuwait's required year empty, 9 November)
+  invoice: ["desc", "hs", "qty", "unit", "unitPrice", "value", "origin", "packages", "netKg", "grossKg", "model", "year"],
   packing: ["desc", "hs", "packages", "kind", "netKg", "grossKg", "batch", "produced", "expires", "model"],
   origin: ["desc", "hs", "origin"],
 };

@@ -350,6 +350,24 @@ describe("a document's fields and goods, read where they are printed", () => {
     expect(r.lines![0]).toMatchObject({ desc: { value: "Split air conditioner 18,000 BTU" }, model: { value: "HX-AC-18R32" } });
   });
 
+  it("a vehicle's year of manufacture, in its own column or as its description gives it, stays on the invoice's line", async () => {
+    // (read, then dropped from the invoice's lines: a car invoice left Kuwait's required year empty, 9 November)
+    const bytes = await pdf([
+      { x: 48, y: 50, s: "Yokohama Auto Trading Co., Ltd.", size: 14 },
+      ...row(100, [[48, "Invoice no."], [200, "Date"], [320, "Currency"]]),
+      ...row(114, [[48, "YAT-INV-26-4412"], [200, "9 November 2026"], [320, "USD"]]),
+      ...row(160, [[48, "Description"], [330, "HS code"], [410, "Year"], [445, "Qty"], [480, "Unit price"], [540, "Amount"]]),
+      ...row(178, [[48, "Toyota Camry 2.5 sedan, used"], [330, "870323129999"], [410, "2019"], [445, "1 unit"], [480, "14,800.00"], [540, "14,800.00"]]),
+      ...row(196, [[48, "Nissan Altima, used, year of manufacture 2014"], [330, "870323129999"], [445, "1 unit"], [480, "6,200.00"], [540, "6,200.00"]]),
+      ...row(214, [[48, "Total"], [540, "21,000.00"]]),
+    ]);
+    const { reading: r } = await readWithRules("INV", bytes);
+    expect(r.lines![0].year).toMatchObject({ value: 2019 });
+    expect(r.lines![1].year).toMatchObject({ value: 2014 });
+    // (as the description gives it, for the sender to confirm)
+    expect(r.lines![1].year!.confidence).toBeLessThan(0.9);
+  });
+
   it("a goods row whose unit names a kind of package is a row, not a heading set over lines", async () => {
     const bytes = await pdf([
       { x: 48, y: 50, s: "Levant Pharma Manufacturing Co.", size: 14 },
