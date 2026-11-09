@@ -1,14 +1,15 @@
 import { type Bi, arDocs, arDocsOf, arN, lowerFirst, upperFirst } from "../i18n";
 import { fmtDate, fmtFils, relDays } from "../format";
 import { agencyWhen, forAgency } from "./agency";
-import { creditOf } from "./bank";
+import { answersCall, bankCalls, creditConfirmed, creditOf } from "./bank";
 import { DECL_STATE, DOC, docOn, incotermOf, POSTS } from "./catalog";
 import { agentOf, hasArrived, isOpen, orderOf, postNotice, preparable } from "./engine";
 import { govName } from "./law";
 import { partAr } from "./parties";
-import { atCustoms, bankHolds, closeDeletes, creditStands, eblLive, type Actor } from "./policy";
-import { commercialSet } from "./view";
-import type { ChecklistItem, Doc, Shipment, State } from "./types";
+import { atCustoms, bankHolds, closeDeletes, creditStands, eblLive, releaseTargets, type Actor } from "./policy";
+import { partyLabel } from "./plan";
+import { commercialSet, seesDoc, usersOf } from "./view";
+import type { ChecklistItem, Doc, DocType, Shipment, State } from "./types";
 
 // What the importer's (and its broker's) view of a file says (file-view.tsx), as functions of the file and of who reads
 // it: the screen lays these out and composes none of its own (the owner, 5 November). The walks call them at every step
@@ -291,3 +292,19 @@ export const forwarderAndAgentWords = (agent: Bi): Bi => b(`Forwarder and ${lowe
 export const aboutDocWords = (doc: Bi): Bi => b(`About the ${lowerFirst(doc.en)}`, `بخصوص ${doc.ar}`);
 /** The container numbers, as the bill states them. */
 export const containersAsOnWords = (bill: Bi): Bi => b(`Container numbers, as on the ${bill.en}`, "أرقام الحاويات كما في سند الشحن");
+
+/**
+ * Who a document goes to as its sender signs it into the file, for the signing panel: the seller's under a credit or a
+ * collection reach the buyer's bank with the last of them; the importer's own reach the parties that use it. Nothing for
+ * anyone else's (it waits for the importer's release, docs/adr/0014).
+ */
+export function sharedWithWords(st: State, a: Actor, s: Shipment, type: DocType): { label: Bi; value: Bi }[] {
+  if (a.org === s.exporter && s.bank && (s.payment === "lc" ? creditConfirmed(st, s) : s.payment === "cad") && bankCalls(st, s).some((t) => answersCall(t, type)))
+    return [{ label: b("Also goes to", "ويصل أيضاً إلى"), value: alsoToBankWords(st, s) }];
+  if (a.org !== s.importer) return [];
+  const targets = releaseTargets(st, a, s);
+  const to = usersOf(st, s, type).filter((o) => targets.includes(o)).map((o) => partyLabel(st, s, o));
+  return to.length ? [{ label: b("Then seen by", "ثم يطّلع عليه"), value: b(to.map((x) => x.en).join(", "), to.map((x) => x.ar).join("، ")) }] : [];
+}
+/** Who, besides the importer, sees a document on the file. */
+export const seenByOf = (st: State, s: Shipment, docId: string, a: Actor) => releaseTargets(st, a, s).filter((o) => seesDoc(st, s, o, docId));

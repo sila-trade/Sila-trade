@@ -3,7 +3,7 @@ import { useState } from "react";
 import { UserPlus } from "lucide-react";
 import { POSTS } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
-import { ACCESS, isAdmin, teamOf, titleOf } from "@/lib/sila/roles";
+import { ACCESS, isAdmin, titleOf } from "@/lib/sila/roles";
 import { addMember, removeMember, setAccess } from "@/lib/sila/store";
 import { changesAccess, isTeamAdmin } from "@/lib/sila/policy";
 import { useT } from "../i18n-provider";
@@ -11,14 +11,8 @@ import { Badge, btn, Card, CardHeader, cx, field, label, useConfirm } from "../u
 import { useSay, useTx, WithRefs } from "./bits";
 import { invitationSentWords, isAdminWords, isLicensedWords, officersAtWords, removeWho } from "@/lib/sila/org-words";
 
-/**
- * The people a team card lists: the person's team, and for a head at a customs post also the officers at no post (those
- * who joined from a colleague's link, who may work at headquarters; Sila doesn't place them).
- */
-export function teamShown(me: Me) {
-  const unplaced = me.ws === "customs" && me.admin && me.person.post ? Object.values(me.st.people).filter((x) => x.org === me.org.id && !x.left && !x.post && !isAdmin(x)) : [];
-  return [...teamOf(me.st, me.person), ...unplaced];
-}
+export { teamShown } from "@/lib/sila/roles";
+import { teamShown } from "@/lib/sila/roles";
 
 /**
  * The people who work together in Sila: a company's team, or for customs the officers of one post. Everyone works all

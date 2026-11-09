@@ -1,5 +1,5 @@
 import type { Bi } from "../i18n";
-import type { Person, State, Ws } from "./types";
+import type { Me, Person, State, Ws } from "./types";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
@@ -75,4 +75,13 @@ export function partnersName(org: { kind: string; profile?: string }): Bi {
   if (org.profile === "importer") return b("Partners and broker", "الشركاء والمخلّص");
   if (org.kind === "carrier" || org.profile === "forwarder") return b("Customers and partners", "العملاء والشركاء");
   return b("Buyers and partners", "المشترون والشركاء");
+}
+
+/**
+ * The people a team card lists: the person's team, and for a head at a customs post also the officers at no post (those
+ * who joined from a colleague's link, who may work at headquarters; Sila doesn't place them).
+ */
+export function teamShown(me: Pick<Me, "ws" | "admin" | "person" | "st" | "org">) {
+  const unplaced = me.ws === "customs" && me.admin && me.person.post ? Object.values(me.st.people).filter((x) => x.org === me.org.id && !x.left && !x.post && !isAdmin(x)) : [];
+  return [...teamOf(me.st, me.person), ...unplaced];
 }

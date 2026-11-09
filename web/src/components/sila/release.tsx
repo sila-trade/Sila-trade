@@ -1,5 +1,4 @@
 "use client";
-import { answersCall, bankCalls, creditConfirmed } from "@/lib/sila/bank";
 import { useState } from "react";
 import { fmtDate } from "@/lib/format";
 import {  docOn } from "@/lib/sila/catalog";
@@ -8,11 +7,11 @@ import { releaseTargets } from "@/lib/sila/policy";
 import { releaseDocuments } from "@/lib/sila/store";
 import type { Bi } from "@/lib/i18n";
 import type { DocType, Shipment, State } from "@/lib/sila/types";
-import {  currentDocs, needsDoc, releasePlan, seesDoc, usersOf } from "@/lib/sila/view";
+import { currentDocs, needsDoc, releasePlan, seesDoc } from "@/lib/sila/view";
 import { useT } from "../i18n-provider";
 import { btn, cx, Modal } from "../ui";
 import { useTx, useSay } from "./bits";
-import { alsoToBankWords, seenByWords, toPartiesWords } from "@/lib/sila/file-words";
+import { seenByOf, seenByWords, sharedWithWords, toPartiesWords } from "@/lib/sila/file-words";
 
 import { roleOn } from "@/lib/sila/parties-card";
 export { roleOn };
@@ -20,24 +19,12 @@ export { roleOn };
 import { partyLabel } from "@/lib/sila/plan";
 export { partyLabel };
 
-/**
- * The importer's own document goes, as it signs it into the file, to the parties that use it: the signing panel says
- * who. Nothing for anyone else's (it waits for the importer's release).
- */
-export function sharedWith(me: Me, s: Shipment, type: DocType, L: (b: Bi) => string, tx: (en: string, ar: string) => string): { label: string; value: string }[] {
-  // the seller's documents under a credit or a collection reach the buyer's bank, presented with the last of them
-  if (me.org.id === s.exporter && s.bank && (s.payment === "lc" ? creditConfirmed(me.st, s) : s.payment === "cad") && bankCalls(me.st, s).some((t) => answersCall(t, type)))
-    return [{ label: tx("Also goes to", "ويصل أيضاً إلى"), value: tx(alsoToBankWords(me.st, s).en, alsoToBankWords(me.st, s).ar) }];
-  if (me.org.id !== s.importer) return [];
-  const targets = releaseTargets(me.st, me.actor, s);
-  const to = usersOf(me.st, s, type).filter((o) => targets.includes(o));
-  return to.length ? [{ label: tx("Then seen by", "ثم يطّلع عليه"), value: to.map((o) => L(partyLabel(me.st, s, o))).join(tx(", ", "، ")) }] : [];
+/** Who an act's signing panel says the document goes to (file-words.ts sharedWithWords), in the reader's language. */
+export function sharedWith(me: Me, s: Shipment, type: DocType, L: (b: Bi) => string): { label: string; value: string }[] {
+  return sharedWithWords(me.st, me.actor, s, type).map((x) => ({ label: L(x.label), value: L(x.value) }));
 }
-
-/** Who, besides the importer, sees a document on the file. */
-export function seenBy(st: State, s: Shipment, docId: string, me: Me): string[] {
-  return releaseTargets(st, me.actor, s).filter((o) => seesDoc(st, s, o, docId));
-}
+/** Who, besides the importer, sees a document on the file (file-words.ts seenByOf). */
+export const seenBy = (st: State, s: Shipment, docId: string, me: Me) => seenByOf(st, s, docId, me.actor);
 
 /**
  * Sending documents on (docs/adr/0014): what is waiting, each document to the parties that use it, in one go; or

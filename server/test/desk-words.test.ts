@@ -2,6 +2,7 @@ import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
 import { brokerFiles, brokerNextStep, clientsOf, pastFile } from "@core/broker-words";
 import { liveFiles } from "@core/desk-card";
+import { seenByOf, sharedWithWords } from "@core/file-words";
 import { isOpen } from "@core/engine";
 import { resetEnv } from "@core/env";
 import { incotermChoices } from "@core/incoterm-words";
@@ -100,5 +101,19 @@ describe("a credit its bank issued", () => {
     expect(bankCredit(st, { type: "LC", doc: "D-LC-IMP" })).toBe(false);
     expect(bankCredit(st, { type: "LC" })).toBe(false);
     expect(bankCredit(st, { type: "INV", doc: "D-LC-BANK" })).toBe(false);
+  });
+});
+
+describe("who a document goes to as it is signed into the file", () => {
+  it("names the parties that use the importer's own document; nothing for another party's", () => {
+    const id = COMMANDS.createShipment(st, imp, { ...OPEN, share: false, broker: "mirqab" }) as string;
+    if (file(id).awaitingBroker) COMMANDS.acceptShipment(st, { org: "mirqab", person: "p-khalid" }, id);
+    const mine = sharedWithWords(st, imp, file(id), "INV");
+    expect(mine).toHaveLength(1);
+    expect(mine[0].label).toEqual({ en: "Then seen by", ar: "ثم يطّلع عليه" });
+    expect(mine[0].value.en).toContain(st.orgs.mirqab.short.en);
+    expect(sharedWithWords(st, { org: "mirqab", person: "p-khalid" }, file(id), "INV")).toEqual([]);
+    // a document nobody has yet is seen by nobody else
+    expect(seenByOf(st, file(id), "NO-SUCH-DOC", imp)).toEqual([]);
   });
 });
