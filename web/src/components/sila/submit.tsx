@@ -11,7 +11,8 @@ import type { Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { SignDrawer } from "../sign-drawer";
 import { btn, cx, label, Modal } from "../ui";
-import { submitOpen, useTx } from "./bits";
+import { submitOpen, useTx, useSay } from "./bits";
+import { addedForWords, docForFileWords, pagesWords } from "@/lib/sila/upload-words";
 import { onDay, partyOk, readContainers, SailingFields, type SailingValue } from "./sailing";
 import { OriginalsCount, originalsRoute } from "./bill";
 import { LIVE } from "@/lib/mode";
@@ -23,7 +24,6 @@ import { AutofillForm, autofillWidth, useAutofill } from "./autofill";
 import { entryProblem, entryOut, fromPrevious, lawMissing, startEntry } from "./entry";
 import { lawRequires } from "@/lib/sila/agency";
 import { sharedWith } from "./release";
-import { owns } from "@/lib/i18n";
 
 const FLAW: Record<string, string> = { INV: "hs", PL: "weight" };
 
@@ -34,7 +34,7 @@ const FLAW: Record<string, string> = { INV: "hs", PL: "weight" };
  */
 export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Shipment; itemKey: string | null; me: Me; onClose: () => void; via?: "member" | "link" }) {
   const { L, lang } = useT();
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const it = s.checklist.find((i) => i.key === itemKey);
   const [file, setFile] = useState<DocFile | null>(null);
   const [entered, setEntered] = useState<Entered | null>(null);
@@ -129,7 +129,7 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
             {rule && <div className="mt-1 text-[12px]">{L(ruleNote(rule, s))}</div>}
             {reasonNow(it) && <div className="mt-1.5 text-[12px] font-medium text-bad">{L(reasonNow(it)!)}</div>}
             {/* another party's document, added because it won't send it in Sila: recorded as received from it outside Sila */}
-            {it.owner !== me.org.id && <div className="mt-1.5 text-[12px] font-medium text-fg">{tx(`${owns(L(me.st.orgs[it.owner]?.short ?? { en: "Its sender", ar: "مرسله" }))} document, as you received it outside Sila. It is recorded as added by you for them, not signed by them.`, `مستند ${L(me.st.orgs[it.owner]?.short ?? { en: "", ar: "مرسله" })} كما استلمتموه خارج صلة. يُسجَّل أنكم أضفتموه عنهم، دون توقيعهم.`)}</div>}
+            {it.owner !== me.org.id && <div className="mt-1.5 text-[12px] font-medium text-fg">{say(addedForWords(me.st.orgs[it.owner]?.short))}</div>}
             {/* what is still open before this document (procedure.ts flags): sending it now is the sender's call */}
             {submitOpen(me.st, s, me.actor, it).map((x, i) => <div key={i} className="mt-1.5 text-[12px] font-medium text-warn">{L(x.reason)}. {tx("You can send it now. The file records this.", "يمكنكم إرساله الآن، ويسجّل الملف ذلك.")}</div>)}
           </div>
@@ -146,7 +146,7 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
                 const fs = Array.from(e.target.files ?? []);
                 e.target.value = "";
                 if (!fs.length) return;
-                if (!LIVE) { setFile({ name: fs.length > 1 ? tx(`${fs.length} pages`, `${fs.length} صفحات`) : fs[0].name, size: fs.reduce((n, f) => n + f.size, 0) }); setPhase("reading"); return; }
+                if (!LIVE) { setFile({ name: fs.length > 1 ? say(pagesWords(fs.length)) : fs[0].name, size: fs.reduce((n, f) => n + f.size, 0) }); setPhase("reading"); return; }
                 setUploadProblem(null); setPhase("reading");
                 try {
                   // a correction starts from the version it replaces; so does a document asked for again in a question
@@ -208,7 +208,7 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
         </div>
       </Modal>
       <SignDrawer open={sign} onClose={() => setSign(false)} tone="company" act={{ name: "submitDocument", subject: s.id }} certify
-        title={tx(`${it.label.en} for ${s.id}`, `${it.label.ar} للملف ${s.id}`)}
+        title={say(docForFileWords(it.label, s.id))}
         fields={[{ label: tx("Document", "المستند"), value: L(it.label) }, { label: tx("Number", "الرقم"), value: (LIVE ? entered?.number : undefined) || preview.number, mono: true }, { label: tx("Shipment", "الشحنة"), value: s.id, mono: true }, { label: tx("Into the file of", "إلى ملف"), value: L((me.st.orgs[s.importer] ?? me.st.orgs[it.asker ?? ""])?.short ?? { en: "", ar: "" }) }, ...sharedWith(me, s, it.type, L, tx)]}
         confirmLabel={tx("Sign and send", "وقّعوا وأرسلوا")} signer={{ name: me.person.name, role: me.person.role, org: me.org.name, unnamed: me.person.unnamed }}
         onSigned={() => { if (shareTo.length) shareAsk(me.actor, s.id, it.key, shareTo); submitDocument(me.actor, s.id, it.key, file ?? undefined, via, confirmed, LIVE && entered ? entryOut(entered, it.type, s.payment) : undefined); onClose(); }} />

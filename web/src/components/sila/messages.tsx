@@ -14,7 +14,8 @@ import { OPERATOR } from "@/lib/sila/gov";
 import type { DocType, Message, Org, Shipment, State } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { btn, Card, cx, Empty, Modal } from "../ui";
-import { useNow, useTx } from "./bits";
+import { useNow, useTx, useSay } from "./bits";
+import { messageToWords, noMessagesWords, peopleAtWords, startWithWords } from "@/lib/sila/talk-words";
 
 /** The files an organisation is a party to. */
 const partyTo = (s: Shipment, org: string) => partiesOf(s).includes(org);
@@ -150,7 +151,7 @@ export function Thread({ me, other, person: asked, shipment, files, types, class
 }) {
   const general = shipment === GENERAL;
   const { L, lang } = useT();
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const now = useNow();
   const [text, setText] = useState("");
   const [file, setFile] = useState("");
@@ -204,7 +205,7 @@ export function Thread({ me, other, person: asked, shipment, files, types, class
     <div className={cx("flex min-h-0 flex-col", className)}>
       {/* who at the company: one conversation each, read only by the two people in it */}
       {chips.length > 1 && (
-        <div className="scroll-row flex shrink-0 gap-1.5 overflow-x-auto border-b border-line px-3 py-2 sm:px-4" role="tablist" aria-label={tx(`People at ${name(o?.short)}`, `الأشخاص في ${name(o?.short)}`)}>
+        <div className="scroll-row flex shrink-0 gap-1.5 overflow-x-auto border-b border-line px-3 py-2 sm:px-4" role="tablist" aria-label={say(peopleAtWords(name(o?.short)))}>
           {chips.map((p) => (
             <button key={p.id} type="button" role="tab" aria-selected={p.id === to?.id} onClick={() => setChosen(p.id)}
               className={cx("flex shrink-0 items-center gap-2 rounded-full py-1 pe-3 ps-1 text-[12.5px] transition", p.id === to?.id ? "bg-ice-100 font-medium text-fg" : "text-muted hover:bg-surface-2")}>
@@ -219,8 +220,8 @@ export function Thread({ me, other, person: asked, shipment, files, types, class
         {msgs.length === 0 && (
           <div className="flex h-full flex-col items-center justify-center px-6 py-10 text-center">
             {to ? <Avatar id={to.id} name={to.name} className="size-12 text-[15px]" /> : o && <Avatar id={o.id} name={o.short} className="size-12 text-[15px]" />}
-            {shut ? <p className="mt-3 text-[14px] font-medium text-fg">{tx(`No messages with ${toName} about this file`, `لا رسائل مع ${toName} عن هذا الملف`)}</p> : <>
-            <p className="mt-3 text-[14px] font-medium text-fg">{tx(`Start a conversation with ${toName}`, `ابدأوا محادثة مع ${toName}`)}</p>
+            {shut ? <p className="mt-3 text-[14px] font-medium text-fg">{say(noMessagesWords(toName))}</p> : <>
+            <p className="mt-3 text-[14px] font-medium text-fg">{say(startWithWords(toName))}</p>
             {to && <p className="mt-0.5 text-[12.5px] text-muted">{[to.role && L(to.role), L(o?.short ?? { en: "", ar: "" })].filter(Boolean).join(" · ")}</p>}
             <p className="mt-1 max-w-xs text-[12.5px] text-muted">{tx("Documents go into the file, where they are signed and checked.", "تُرفق المستندات بالملف، حيث تُوقّع وتُفحص.")}</p></>}
           </div>
@@ -280,7 +281,7 @@ export function Thread({ me, other, person: asked, shipment, files, types, class
           )}
           <textarea ref={box} value={text} onChange={(e) => setText(e.target.value)} rows={1}
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(); } }}
-            placeholder={tx(`Message ${toName}`, `رسالة إلى ${toName}`)} aria-label={tx(`Message ${toName}`, `رسالة إلى ${toName}`)} style={{ outline: "none" }}
+            placeholder={say(messageToWords(toName))} aria-label={say(messageToWords(toName))} style={{ outline: "none" }}
             className="block w-full resize-none bg-transparent px-3.5 pb-1 pt-2.5 text-[14px] text-fg outline-none placeholder:text-faint max-sm:text-[16px]" />
           <div className="flex items-center justify-between gap-2 px-1.5 pb-1.5">
             <LinkMenu files={openFiles} file={file} setFile={setFile} types={docTypes} setType={setType} oneFile={oneFile} />

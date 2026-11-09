@@ -106,3 +106,29 @@ export function eblHolderWords(st: Pick<State, "orgs">, doc: Doc, ship: Shipment
     signTitle: (act: "surrender" | "paper") => act === "surrender" ? b(`Surrender the eBL for ${ship.id} for delivery`, `تسليم سند الشحن الإلكتروني للملف ${ship.id} لاستلام البضاعة`) : b(`Ask for paper originals in place of the eBL for ${ship.id}`, `طلب أصول ورقية بدلاً من سند الشحن الإلكتروني للملف ${ship.id}`),
   };
 }
+
+// Sending an eBL to a party on another platform (send-elsewhere.tsx), and the carrier's bills (titles.tsx).
+/** The other platform doesn't know the code given. */
+export const unknownCodeWords = (platform: string): Bi => b(`${platform} doesn't know a party with this code that can receive eBLs.`, `لا تعرف ${platform} طرفاً بهذا الرمز يمكنه استلام سندات الشحن الإلكترونية.`);
+/** The name the other platform gives the code. */
+export const namesCodeWords = (platform: string, party: string): Bi => b(`${platform} names this code ${party}.`, `تعرّف ${platform} هذا الرمز باسم ${party}.`);
+export const sendToWords = (party: string): Bi => b(`Send to ${party}`, `أرسلوا إلى ${party}`);
+export const sendEblTitleWords = (id: string, party: string, platform: string): Bi => b(`Send the eBL for ${id} to ${party} on ${platform}`, `إرسال سند الشحن الإلكتروني للملف ${id} إلى ${party} على ${platform}`);
+
+/** A bill the carrier is to issue, in one line: the shipper, an eBL, and where its draft stands. */
+export function toIssueWords(st: Pick<State, "orgs">, s: Pick<Shipment, "exporter" | "billKind" | "bl">): Bi {
+  const shipper = nameOf(st, s.bl?.shipper ?? s.exporter);
+  const ebl = s.billKind === "ebl" ? b(" · eBL", " · سند شحن إلكتروني") : b("", "");
+  const st8 = s.bl?.state && !s.bl.doc ? (s.bl.state === "approved" ? b("draft approved", "المسودة معتمدة") : s.bl.state === "checking" ? b("draft with the shipper", "المسودة لدى الشاحن")
+    : s.bl.state === "changes" ? b("changes asked by the shipper", "طلب الشاحن تعديلات") : b("draft", "مسودة")) : undefined;
+  return b(`Shipper ${shipper.en}${ebl.en}${st8 ? ` · ${st8.en}` : ""}`, `الشاحن ${shipper.ar}${ebl.ar}${st8 ? ` · ${st8.ar}` : ""}`);
+}
+/** Where an issued eBL is now: with its holder, being surrendered, surrendered, switched to paper, or on another platform. */
+export function eblWhereWords(st: Pick<State, "orgs">, e: NonNullable<Doc["ebl"]>): Bi {
+  const n = (id?: string) => nameOf(st, id ?? "");
+  if (e.state === "active") return b(`with ${n(e.holder).en}`, `لدى ${n(e.holder).ar}`);
+  if (e.state === "surrendering") { const to = n(e.ask?.to ?? e.carrier), paper = e.ask?.why === "paper";
+    return b(`with ${n(e.holder).en}, ${paper ? "paper originals" : "surrender"} asked of ${to.en}`, `لدى ${n(e.holder).ar}، ${paper ? "طُلبت أصول ورقية" : "طُلب التسليم"} من ${to.ar}`); }
+  if (e.state === "surrendered") return b(`surrendered to ${n(e.holder).en}`, `سُلّمت إلى ${n(e.holder).ar}`);
+  return e.state === "paper" ? b("switched to paper", "حُوّلت إلى ورقية") : b("on another platform", "على منصة أخرى");
+}

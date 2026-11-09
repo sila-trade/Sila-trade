@@ -1,8 +1,8 @@
 "use client";
 import Link from "next/link";
 import { ChevronRight, FilePlus2 } from "lucide-react";
-import { useT } from "@/components/i18n-provider";
-import { useNow, useTx } from "@/components/sila/bits";
+import { useNow, useTx, useSay } from "@/components/sila/bits";
+import { paperExpiresWords, papersNeededWords, renewPaperWords } from "@/lib/sila/account-words";
 import { Arriving, DueSoon, liveFiles, NeedsYou } from "@/components/sila/overview";
 import { AppointRow, toAppointAlone } from "@/components/sila/appoint";
 import { BankDesk, TitlesDesk } from "@/components/sila/titles";
@@ -10,11 +10,9 @@ import { papersMissing, papersWhy, holdsEbl } from "@/lib/sila/policy";
 import { docsOn } from "@/lib/sila/view";
 import type { Me } from "@/lib/sila/me";
 import { btn, cx, PageHeader } from "@/components/ui";
-import { fmtDate } from "@/lib/format";
 import { DOC } from "@/lib/sila/catalog";
 import { DAY } from "@/lib/sila/engine";
 import { useMe } from "@/lib/sila/me";
-import { lowerFirst } from "@/lib/i18n";
 import { PERIODS } from "@/lib/sila/periods";
 
 /**
@@ -23,8 +21,7 @@ import { PERIODS } from "@/lib/sila/periods";
  */
 export default function TradeHome() {
   const me = useMe();
-  const { L } = useT();
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const now = useNow();
   if (!me) return null;
   // a bank: the files it is named on, with its credits, what was presented and its decisions; any eBL it holds after
@@ -71,8 +68,8 @@ export default function TradeHome() {
   const extra = expiring.map((p) => (
     <li key={p.doc} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3.5">
       <Link href="/trade/papers/" className="group min-w-0 flex-1 basis-60">
-        <span className="block text-[14px] font-semibold text-fg group-hover:underline">{tx(`Renew your ${lowerFirst(L(DOC[p.type].name))}`, `جدّد ${L(DOC[p.type].name)}`)}</span>
-        <span className="mt-0.5 block text-[12.5px] text-muted">{tx(`Expires ${fmtDate(p.validUntil!, "en")}. Every new file uses it`, `تنتهي ${fmtDate(p.validUntil!, "ar")}، وتُستخدم في كل ملف جديد`)}</span>
+        <span className="block text-[14px] font-semibold text-fg group-hover:underline">{say(renewPaperWords(DOC[p.type].name))}</span>
+        <span className="mt-0.5 block text-[12.5px] text-muted">{say(paperExpiresWords(p.validUntil!))}</span>
       </Link>
       <Link href="/trade/papers/" className={cx(btn.secondary, "px-3 py-1.5")}>{tx("Open", "افتحوا")}<ChevronRight className="size-4 rtl:-scale-x-100" /></Link>
     </li>
@@ -102,16 +99,13 @@ export default function TradeHome() {
  * counts once Sila has confirmed the bank. Once given, one line while Sila checks them.
  */
 function PapersNeeded({ me }: { me: Me }) {
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const why = papersWhy(me.st, me.org.id);
   if (!why) return null;
   const missing = papersMissing(me.st, me.org.id).length > 0;
-  const reason = why === "ebl"
-    ? tx("An electronic bill of lading passes only between verified companies", "لا ينتقل سند الشحن الإلكتروني إلا بين شركات موثّقة")
-    : tx("Sila confirms a credit comes from your bank before the supplier is asked under it", "تتحقق صلة من صدور الاعتماد عن بنككم قبل أن يُطلب من المورد بموجبه");
   return (
     <div className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-surface-solid px-5 py-4">
-      <p className="min-w-0 flex-1 basis-60 text-[13px]">{missing ? tx(`${reason}: add your company's papers.`, `${reason}: أضيفوا أوراق شركتكم.`) : tx(`${reason}. Sila is checking your papers.`, `${reason}. تراجع صلة أوراقكم.`)}</p>
+      <p className="min-w-0 flex-1 basis-60 text-[13px]">{say(papersNeededWords(why, missing))}</p>
       {missing && <Link href="/trade/papers/" className={cx(btn.primary, "px-3 py-1.5")}>{tx("Add papers", "أضيفوا الأوراق")}</Link>}
     </div>
   );

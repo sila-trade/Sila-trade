@@ -8,7 +8,8 @@ import { ARCHIVED, POSTS } from "@/lib/sila/catalog";
 import { isLater, isOpen, isOverdue, leavesFrom, owedNow, stage, cmpDate } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import type { ChecklistItem, Mandate, Shipment, Stage } from "@/lib/sila/types";
-import { laterText, MODE_ICON, notYet, nowMinute, rel, StageBadge, submitWhy, useNow, useTx } from "./bits";
+import { laterText, MODE_ICON, notYet, nowMinute, rel, StageBadge, submitWhy, useNow, useTx, useSay } from "./bits";
+import { dueWords, issuedByWords, pastFilesWords } from "@/lib/sila/broker-words";
 import { brokerFiles, nextStep } from "./broker";
 
 const TONE = { neutral: "text-muted", warn: "text-warn", bad: "text-bad", ok: "text-ok", mark: "text-mark" } as const;
@@ -38,7 +39,7 @@ export function clientsOf(me: Me): Client[] {
 
 /** A client's files: the open ones with what each still needs, and the past ones folded away (open when nothing else is). */
 export function ClientFiles({ me, files, onSubmit }: { me: Me; files: Shipment[]; onSubmit: (file: string, key: string) => void }) {
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const open = files.filter((s) => !past(s));
   const done = files.filter(past);
   const [showDone, setShowDone] = useState(open.length === 0);
@@ -51,7 +52,7 @@ export function ClientFiles({ me, files, onSubmit }: { me: Me; files: Shipment[]
       {done.length > 0 && (
         <div className="border-t border-line">
           <button onClick={() => setShowDone(!showDone)} aria-expanded={showDone} className="flex w-full items-center justify-between gap-3 px-5 py-3 text-[12.5px] font-medium text-muted hover:text-fg">
-            {tx(`Past files · ${done.length}`, `الملفات السابقة · ${done.length}`)}<ChevronDown className={cx("size-4 transition", showDone && "rotate-180")} />
+            {say(pastFilesWords(done.length))}<ChevronDown className={cx("size-4 transition", showDone && "rotate-180")} />
           </button>
           {showDone && <ul className="divide-y divide-line border-t border-line">{done.map((s) => <FileRow key={s.id} me={me} s={s} onSubmit={onSubmit} />)}</ul>}
         </div>
@@ -62,7 +63,7 @@ export function ClientFiles({ me, files, onSubmit }: { me: Me; files: Shipment[]
 
 function FileRow({ me, s, onSubmit }: { me: Me; s: Shipment; onSubmit: (file: string, key: string) => void }) {
   const { L, lang } = useT();
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const now = useNow();
   const st = me.st;
   const Icon = MODE_ICON[s.mode];
@@ -99,9 +100,9 @@ function FileRow({ me, s, onSubmit }: { me: Me; s: Shipment; onSubmit: (file: st
                       const late = isOverdue(it, now), fix = it.state === "needs_correction", wait = notYet(st, s, it, now);
                       return (
                         <li key={it.key} className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                          <span className="min-w-0 text-fg">{L(it.label)}{it.from && st.orgs[it.from] && <span className="text-muted"> · {tx(`issued by ${st.orgs[it.from].short.en}`, `تصدره ${st.orgs[it.from].short.ar}`)}</span>}</span>
+                          <span className="min-w-0 text-fg">{L(it.label)}{it.from && st.orgs[it.from] && <span className="text-muted"> · {say(issuedByWords(st.orgs[it.from].short))}</span>}</span>
                           {fix && <span className="inline-flex items-center gap-1 rounded-md bg-bad-soft px-1.5 py-0.5 text-[12px] font-medium text-bad"><Wrench className="size-3" />{tx("To correct", "للتصحيح")}</span>}
-                          {(wait || late || it.dueAt) && <span className={cx(late ? "font-medium text-warn" : "text-faint")}>{wait ? laterText(it, s, st, lang, true) : late ? tx("overdue", "متأخر") : tx(`due ${rel(it.dueAt, lang)}`, `الموعد ${rel(it.dueAt, lang)}`)}</span>}
+                          {(wait || late || it.dueAt) && <span className={cx(late ? "font-medium text-warn" : "text-faint")}>{wait ? laterText(it, s, st, lang, true) : late ? tx("overdue", "متأخر") : say(dueWords({ en: rel(it.dueAt, "en"), ar: rel(it.dueAt, "ar") }))}</span>}
                           {mine && !wait && !submitWhy(st, s, me.actor, it) && <button onClick={() => onSubmit(s.id, it.key)} className={cx(btn.primary, "ms-auto px-2.5 py-1 text-[12px]")}><FileUp className="size-3.5" />{fix ? tx("Send a correction", "أرسلوا التصحيح") : tx("Submit", "تقديم")}</button>}
                           {fix && it.reason && <span className="basis-full text-[12px] text-bad">{L(it.reason)}</span>}
                         </li>

@@ -946,3 +946,8 @@ export function askVsInvoiceWords(d: { asked: string; invoiced: string }, req: B
     : b(`${upperFirst(owns(other))} ${req.en} is for ${d.asked}, your invoice for ${d.invoiced}.`,
       `${req.ar} من ${other} بمبلغ ${d.asked}، وفاتورتكم بمبلغ ${d.invoiced}.`);
 }
+
+/** The credit the importer asks for, to its bank; and what the bank asked the importer for, and when. */
+export const creditAskedByWords = (importer: Bi): Bi => b(`The credit ${importer.en} asks for`, `الاعتماد الذي يطلبه المستورد ${importer.ar}`);
+export const askedByWords = (bank: Bi): Bi => b(`Asked by ${bank.en}`, `بطلب من ${bank.ar}`);
+export const askedOnWords = (at: string): Bi => b(`Asked ${fmtDate(at, "en")}`, `طُلب ${fmtDate(at, "ar")}`);

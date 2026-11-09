@@ -6,6 +6,7 @@ import { ChevronDown, ChevronUp } from "lucide-react";
 import { useT } from "../i18n-provider";
 import { btn, Card, CardHeader, cx, Empty } from "../ui";
 import { useSay, useTx } from "./bits";
+import { eblWhereWords, toIssueWords } from "@/lib/sila/ebl-words";
 import { bankDeskTodo, bankFileLine, toActOn } from "@/lib/sila/bank-words";
 import { TitlePass } from "./title-pass";
 import { SurrenderAnswer } from "./surrender";
@@ -107,7 +108,7 @@ export function BankDesk({ me }: { me: Me }) {
  */
 export function TitlesDesk({ me }: { me: Me }) {
   const { L, lang } = useT();
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const [open, setOpen] = useState<string | null>(null);
   const [past, setPast] = useState(false);
   const st = me.st, org = me.org.id;
@@ -134,7 +135,7 @@ export function TitlesDesk({ me }: { me: Me }) {
               <li key={s.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3.5">
                 <div className="min-w-0 flex-1 basis-60">
                   <div className="text-[14px] font-semibold">{s.id} · {L(s.goods)}</div>
-                  <div className="mt-0.5 text-[12.5px] text-muted">{tx(`Shipper ${name(s.bl?.shipper ?? s.exporter)}`, `الشاحن ${name(s.bl?.shipper ?? s.exporter)}`)}{s.billKind === "ebl" ? tx(" · eBL", " · سند شحن إلكتروني") : ""}{s.bl?.state && !s.bl.doc ? ` · ${s.bl.state === "approved" ? tx("draft approved", "المسودة معتمدة") : s.bl.state === "checking" ? tx("draft with the shipper", "المسودة لدى الشاحن") : s.bl.state === "changes" ? tx("changes asked by the shipper", "طلب الشاحن تعديلات") : tx("draft", "مسودة")}` : ""}</div>
+                  <div className="mt-0.5 text-[12.5px] text-muted">{say(toIssueWords(st, s))}</div>
                 </div>
                 {token && (s.billKind === "ebl"
                   ? <Link href={`/trade/bl/?id=${encodeURIComponent(s.id)}`} className={cx(btn.primary, "px-3 py-1.5")}>{s.bl ? tx("Open the eBL", "افتحوا سند الشحن") : tx("Issue the eBL", "أصدروا سند الشحن")}</Link>
@@ -193,9 +194,7 @@ export function TitlesDesk({ me }: { me: Me }) {
             <ul className="divide-y divide-line border-t border-line">
               {rest.map(({ s, d }) => {
                 const e = d.ebl!;
-                const where = e.state === "active" ? tx(`with ${name(e.holder)}`, `لدى ${name(e.holder)}`)
-                  : e.state === "surrendering" ? tx(`with ${name(e.holder)}, ${e.ask?.why === "paper" ? "paper originals" : "surrender"} asked of ${name(e.ask?.to ?? e.carrier)}`, `لدى ${name(e.holder)}، ${e.ask?.why === "paper" ? "طُلبت أصول ورقية" : "طُلب التسليم"} من ${name(e.ask?.to ?? e.carrier)}`)
-                  : e.state === "surrendered" ? tx(`surrendered to ${name(e.holder)}`, `سُلّمت إلى ${name(e.holder)}`) : e.state === "paper" ? tx("switched to paper", "حُوّلت إلى ورقية") : tx("on another platform", "على منصة أخرى");
+                const where = say(eblWhereWords(st, e));
                 return <li key={d.id} className="px-5 py-3 text-[13px]"><span className="ltr font-medium">{d.number}</span> · {s.id} · <span className="text-muted">{where}</span></li>;
               })}
             </ul>

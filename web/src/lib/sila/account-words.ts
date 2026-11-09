@@ -1,4 +1,4 @@
-import type { Bi } from "../i18n";
+import { type Bi, lowerFirst } from "../i18n";
 import { fmtDate } from "../format";
 
 // What a person's own account page says (app/account/page.tsx): their company's papers, how they sign in, their API
@@ -40,4 +40,14 @@ export const emailUntilWords = (current: string): Bi => b(`Until then Sila write
 export const deviceZoneWords = (device?: string | null): Bi => {
   const z = device ? ` (${device.replace(/_/g, " ")})` : "";
   return b(`Your device's${z}`, `منطقة جهازكم${z}`);
+};
+
+/** A company paper about to expire: renew it, as every new file uses it. */
+export const renewPaperWords = (doc: Bi): Bi => b(`Renew your ${lowerFirst(doc.en)}`, `جدّد ${doc.ar}`);
+export const paperExpiresWords = (at: string): Bi => b(`Expires ${on(at).en}. Every new file uses it`, `تنتهي ${on(at).ar}، وتُستخدم في كل ملف جديد`);
+/** Why the company's papers are needed now, and whether they are missing or being checked. */
+export const papersNeededWords = (why: "ebl" | string, missing: boolean): Bi => {
+  const r = why === "ebl" ? b("An electronic bill of lading passes only between verified companies", "لا ينتقل سند الشحن الإلكتروني إلا بين شركات موثّقة")
+    : b("Sila confirms a credit comes from your bank before the supplier is asked under it", "تتحقق صلة من صدور الاعتماد عن بنككم قبل أن يُطلب من المورد بموجبه");
+  return missing ? b(`${r.en}: add your company's papers.`, `${r.ar}: أضيفوا أوراق شركتكم.`) : b(`${r.en}. Sila is checking your papers.`, `${r.ar}. تراجع صلة أوراقكم.`);
 };

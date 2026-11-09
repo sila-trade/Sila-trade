@@ -11,7 +11,8 @@ import type { Doc, DocType, Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { SignDrawer } from "../sign-drawer";
 import { btn, cx, Modal } from "../ui";
-import { ItemBadge, rel, submitOpen, submitWhy, useNow, useTx } from "./bits";
+import { ItemBadge, rel, submitOpen, submitWhy, useNow, useTx, useSay } from "./bits";
+import { docForFileWords, exampleFileWords, newVersionWords, pagesWords, replacesWords } from "@/lib/sila/upload-words";
 import { LIVE } from "@/lib/mode";
 import { uploadChosen, uploadTrouble } from "@/lib/live/state";
 import type { Entered } from "@/lib/sila/actions";
@@ -20,7 +21,6 @@ import { AutofillForm, autofillWidth, useAutofill } from "./autofill";
 import { entryOut, entryProblem, fileCodes, lawMissing, startEntry } from "./entry";
 import { lawRequires } from "@/lib/sila/agency";
 import { sharedWith } from "./release";
-import { lowerFirst } from "@/lib/i18n";
 
 /** The role the signed-in company plays on this file, if it adds documents to it. */
 function roleOn(s: Shipment, me: Me): FileRole | undefined {
@@ -41,7 +41,7 @@ function roleOn(s: Shipment, me: Me): FileRole | undefined {
 export type SendAs = { type: DocType; act: string; title: string; /** the document as this file names it, and what it is, where the type's own words don't fit */ name?: string; about?: string; fields: { label: string; value: string; mono?: boolean }[]; run: (file?: DocFile, entered?: Entered) => void };
 export function AddDocument({ s, me, open, onClose, onSubmit, replace, send }: { s: Shipment; me: Me; open: boolean; onClose: () => void; onSubmit?: (key: string) => void; replace?: Doc; send?: SendAs }) {
   const { L, lang } = useT();
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const now = useNow();
   const role = roleOn(s, me);
   const owed = s.checklist.filter((i) => i.owner === me.org.id && isOpen(i)).sort((a, c) => cmpDate(a.dueAt, c.dueAt));
@@ -68,7 +68,7 @@ export function AddDocument({ s, me, open, onClose, onSubmit, replace, send }: {
 
   return (
     <>
-      <Modal open={open && !sign} onClose={close} wide={LIVE && ready ? autofillWidth(auto) : false} title={send ? send.title : replace ? tx(`New version · ${docOn(s, replace.type).en}`, `إصدار جديد · ${docOn(s, replace.type).ar}`) : tx("Add a document", "إضافة مستند")}
+      <Modal open={open && !sign} onClose={close} wide={LIVE && ready ? autofillWidth(auto) : false} title={send ? send.title : replace ? say(newVersionWords(docOn(s, replace.type))) : tx("Add a document", "إضافة مستند")}
         footer={entry ? <>
           {entryWrong && <span className="me-auto self-center text-[12px] text-muted">{entryWrong}</span>}
           <button onClick={back} className={btn.ghost}>{send ? tx("Cancel", "إلغاء") : tx("Back", "رجوع")}</button>
@@ -133,14 +133,14 @@ export function AddDocument({ s, me, open, onClose, onSubmit, replace, send }: {
             {!replace && !send && <button onClick={back} className="inline-flex items-center gap-1 text-[12.5px] font-medium text-accent-text"><ArrowLeft className="size-3.5 rtl:-scale-x-100" />{tx("All documents", "كل المستندات")}</button>}
             <div>
               <h3 className="text-[15px] font-semibold">{send?.name ?? L(entry.name)}</h3>
-              <p className="mt-1 text-[12.5px] text-muted">{replace ? tx(`Replaces ${replace.number} (version ${replace.version}). Whoever had it gets the new one.`, `يحلّ محل ${replace.number} (الإصدار ${replace.version}). يصل الجديد إلى من كان لديه السابق.`) : send?.about ?? L(entry.desc)}</p>
+              <p className="mt-1 text-[12.5px] text-muted">{replace ? say(replacesWords(replace.number, replace.version)) : send?.about ?? L(entry.desc)}</p>
               {entry.kuwait && <p className="mt-1 text-[12.5px] text-muted">{L(entry.kuwait)}</p>}
             </div>
             {ready && LIVE && entered ? (
               <AutofillForm a={auto} type={entry.type} value={entered} onChange={setEntered} s={s} st={me.st} law={law} by={me.org.id} parties={partiesOf(s).map((id) => ({ id, name: me.st.orgs[id]?.name.en ?? "" }))} />
             ) : ready ? (
               <div className="rounded-xl border border-line bg-surface-2 px-4 py-3 text-[13px]">
-                <span className="font-medium">{file?.name ?? tx(`Example ${lowerFirst(L(docOn(s, entry.type)))}`, `${L(docOn(s, entry.type))} (مثال)`)}</span>
+                <span className="font-medium">{file?.name ?? say(exampleFileWords(docOn(s, entry.type)))}</span>
                 <span className="block text-[12px] text-muted">{tx("Ready to sign.", "جاهز للتوقيع.")}</span>
               </div>
             ) : (
@@ -153,7 +153,7 @@ export function AddDocument({ s, me, open, onClose, onSubmit, replace, send }: {
                   const fs = Array.from(e.target.files ?? []);
                   e.target.value = "";
                   if (!fs.length) return;
-                  if (!LIVE) { setFile({ name: fs.length > 1 ? tx(`${fs.length} pages`, `${fs.length} صفحات`) : fs[0].name, size: fs.reduce((n, f) => n + f.size, 0) }); setReady(true); return; }
+                  if (!LIVE) { setFile({ name: fs.length > 1 ? say(pagesWords(fs.length)) : fs[0].name, size: fs.reduce((n, f) => n + f.size, 0) }); setReady(true); return; }
                   setUploading("yes"); setTrouble("");
                   try {
                     const { file: f, up } = await uploadChosen(fs), start = startEntry(entry.type, s, me.st, me.org.id);
@@ -169,7 +169,7 @@ export function AddDocument({ s, me, open, onClose, onSubmit, replace, send }: {
       </Modal>
       {entry && (
         <SignDrawer open={sign} onClose={() => setSign(false)} tone="company" act={{ name: send?.act ?? "addDocument", subject: s.id }} certify
-          title={send?.title ?? tx(`${docOn(s, entry.type).en} for ${s.id}`, `${docOn(s, entry.type).ar} للملف ${s.id}`)}
+          title={send?.title ?? say(docForFileWords(docOn(s, entry.type), s.id))}
           fields={send ? [...send.fields, ...(LIVE && entered?.number ? [{ label: tx("Its number", "رقمه"), value: entered.number, mono: true }] : []),
             // a bank's request: what it asks, and by when, as signed
             ...(LIVE && entry.type === "BANKADV" && entered?.total && entered.currency ? [{ label: tx("Amount", "المبلغ"), value: `${entered.currency} ${Number(entered.total).toLocaleString("en-GB", { maximumFractionDigits: 3 })}`, mono: true }] : []),

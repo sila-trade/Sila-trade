@@ -261,3 +261,12 @@ export function declarationCardWords(s: Shipment): { label: Bi; note?: Bi } {
     ? { label: { en: "Ready to prepare", ar: "جاهز للإعداد" }, note: { en: "Every document it is made from is in and checked: the broker prepares it from the sheet.", ar: "وصلت كل المستندات التي يُعدّ منها وتم التحقق منها: يُعدّه المخلّص من ورقة البيان." } }
     : { label: DECL_STATE.not_ready.label, note: { en: "Starts when every checklist item is checked.", ar: "يبدأ عند التحقق من جميع بنود القائمة." } };
 }
+
+/** Under a credit or a collection, the seller's document also reaches the buyer's bank, with the last of them. */
+export const alsoToBankWords = (st: Pick<State, "orgs">, s: Pick<Shipment, "bank" | "payment">): Bi => {
+  const bank = st.orgs[s.bank ?? ""]?.short ?? b("", ""), lc = s.payment === "lc";
+  return b(`${bank.en}, presented with the last of the ${lc ? "credit's" : "collection's"} documents`, `${bank.ar}، ويُقدَّم مع آخر مستندات ${lc ? "الاعتماد" : "التحصيل"}`);
+};
+/** Whom a document goes to, and who sees it already. */
+export const toPartiesWords = (names: Bi[]): Bi => b(`To ${names.map((x) => x.en).join(", ")}`, `إلى ${names.map((x) => x.ar).join("، ")}`);
+export const seenByWords = (names: Bi[]): Bi => names.length ? b(`Seen by ${names.map((x) => x.en).join(", ")}`, `يطّلع عليه ${names.map((x) => x.ar).join("، ")}`) : b("Not sent on yet", "لم يُرسل بعد");

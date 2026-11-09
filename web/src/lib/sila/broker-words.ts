@@ -1,4 +1,5 @@
-import type { Bi } from "../i18n";
+import { type Bi, arN } from "../i18n";
+import { HOME } from "./home";
 import { docOn } from "./catalog";
 import { agentOf } from "./engine";
 import type { DocType, Shipment, State } from "./types";
@@ -57,3 +58,14 @@ export const askedOfYouWords = (id: string) => ({
   sub: b("Your client asked you to take it on. Accept it in your requests to open its file.", "طلب منكم عميلكم تولّيها. اقبلوها في طلباتكم لتفتحوا ملفها."),
   open: b("Open your requests", "افتحوا طلباتكم"),
 });
+
+/** A client's past files, folded; who issues a document; when it is due (the relative day as the reader reads it). */
+export const pastFilesWords = (n: number): Bi => b(`Past files · ${n}`, `الملفات السابقة · ${n}`);
+export const issuedByWords = (org: Bi): Bi => b(`issued by ${org.en}`, `تصدره ${org.ar}`);
+export const dueWords = (when: Bi): Bi => b(`due ${when.en}`, `الموعد ${when.ar}`);
+/** The customs system's printout the declaration number was taken from. */
+export const printoutWords = (name: string): Bi => b(`Printout: ${name}`, `المطبوع: ${name}`);
+/** The estimated duty column, in the home currency. */
+export const dutyEstWords = (): Bi => b(`Duty, est. (${HOME.currency.code})`, `الرسوم التقديرية (${HOME.currency.ar})`);
+/** A tariff code the brokerage used on earlier files. */
+export const usedBeforeWords = (n: number): Bi => b(`used on ${n} earlier file${n > 1 ? "s" : ""}`, `استُخدم في ${arN(n, ["ملف سابق واحد", "ملفين سابقين", "ملفات سابقة", "ملفاً سابقاً"])}`);

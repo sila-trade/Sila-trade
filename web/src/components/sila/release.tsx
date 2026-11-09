@@ -11,7 +11,8 @@ import type { DocType, Shipment, State } from "@/lib/sila/types";
 import {  currentDocs, needsDoc, releasePlan, seesDoc, usersOf } from "@/lib/sila/view";
 import { useT } from "../i18n-provider";
 import { btn, cx, Modal } from "../ui";
-import { useTx } from "./bits";
+import { useTx, useSay } from "./bits";
+import { alsoToBankWords, seenByWords, toPartiesWords } from "@/lib/sila/file-words";
 
 import { roleOn } from "@/lib/sila/parties-card";
 export { roleOn };
@@ -26,7 +27,7 @@ export { partyLabel };
 export function sharedWith(me: Me, s: Shipment, type: DocType, L: (b: Bi) => string, tx: (en: string, ar: string) => string): { label: string; value: string }[] {
   // the seller's documents under a credit or a collection reach the buyer's bank, presented with the last of them
   if (me.org.id === s.exporter && s.bank && (s.payment === "lc" ? creditConfirmed(me.st, s) : s.payment === "cad") && bankCalls(me.st, s).some((t) => answersCall(t, type)))
-    return [{ label: tx("Also goes to", "ويصل أيضاً إلى"), value: tx(`${L(me.st.orgs[s.bank]?.short ?? { en: "", ar: "" })}, presented with the last of the ${s.payment === "lc" ? "credit's" : "collection's"} documents`, `${L(me.st.orgs[s.bank]?.short ?? { en: "", ar: "" })}، ويُقدَّم مع آخر مستندات ${s.payment === "lc" ? "الاعتماد" : "التحصيل"}`) }];
+    return [{ label: tx("Also goes to", "ويصل أيضاً إلى"), value: tx(alsoToBankWords(me.st, s).en, alsoToBankWords(me.st, s).ar) }];
   if (me.org.id !== s.importer) return [];
   const targets = releaseTargets(me.st, me.actor, s);
   const to = usersOf(me.st, s, type).filter((o) => targets.includes(o));
@@ -49,7 +50,7 @@ export function ReleaseModal({ s, me, open, onClose }: { s: Shipment; me: Me; op
 
 function Picker({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => void }) {
   const { L, lang } = useT();
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const st = me.st;
   const targets = releaseTargets(st, me.actor, s);
   // it opens on everything waiting, each document to the parties that use it; or, chosen by hand
@@ -60,7 +61,7 @@ function Picker({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => void }
   // a party unticked keeps none of the picked documents; every party that uses one is ticked to begin with
   const [held, setHeld] = useState<string[]>([]);
   const toggle = (xs: string[], set: (v: string[]) => void, x: string) => set(xs.includes(x) ? xs.filter((y) => y !== x) : [...xs, x]);
-  const name = (org: string) => L(partyLabel(st, s, org));
+  const name = (org: string) => L(partyLabel(st, s, org)), bi = (org: string) => partyLabel(st, s, org);
   const join = (xs: string[]) => (lang === "ar" ? xs.join("، ") : xs.join(", "));
   const docName = (id: string) => L(docOn(s, st.docs[id].type));
   // each picked document to the parties that use it (or had its earlier version) and don't have it yet
@@ -87,7 +88,7 @@ function Picker({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => void }
               <li key={id} className="px-3.5 py-2.5">
                 <span className="block text-[13px] font-medium">{docName(id)}{d.version > 1 && <span className="text-faint"> · v{d.version}</span>}</span>
                 <span className="block text-[12px] text-muted"><span className="ltr font-mono">{d.number}</span> · {L(st.orgs[d.submittedBy]?.short ?? { en: "", ar: "" })}</span>
-                <span className="mt-0.5 block text-[12.5px] text-fg">{tx(`To ${join(to.map(name))}`, `إلى ${join(to.map(name))}`)}</span>
+                <span className="mt-0.5 block text-[12.5px] text-fg">{say(toPartiesWords(to.map(bi)))}</span>
               </li>
             );
           })}
@@ -119,7 +120,7 @@ function Picker({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => void }
                     <span className="min-w-0 flex-1">
                       <span className="block text-[13px] font-medium">{docName(d.id)}{d.version > 1 && <span className="text-faint"> · v{d.version}</span>}</span>
                       <span className="block text-[12px] text-muted"><span className="ltr font-mono">{d.number}</span> · {L(st.orgs[d.submittedBy]?.short ?? { en: "", ar: "" })} · {fmtDate(d.at, lang)}</span>
-                      <span className="block text-[12px] text-faint">{has.length ? tx(`Seen by ${join(has.map(name))}`, `يطّلع عليه ${join(has.map(name))}`) : tx("Not sent on yet", "لم يُرسل بعد")}</span>
+                      <span className="block text-[12px] text-faint">{say(seenByWords(has.map(bi)))}</span>
                     </span>
                   </label>
                 </li>

@@ -8,7 +8,8 @@ import { sendEblAway } from "@/lib/sila/store";
 import type { Doc, Shipment } from "@/lib/sila/types";
 import { SignDrawer } from "../sign-drawer";
 import { btn, cx, field } from "../ui";
-import { useTx } from "./bits";
+import { useTx, useSay } from "./bits";
+import { namesCodeWords, sendEblTitleWords, sendToWords, unknownCodeWords } from "@/lib/sila/ebl-words";
 
 type Platform = { platform: string; name: string };
 /** How the receiving party is named: the other platform's own code, or a code every platform knows. */
@@ -49,7 +50,7 @@ export function useSilaPlatform(): string | null {
 }
 
 export function SendElsewhere({ doc, ship, me }: { doc: Doc; ship: Shipment; me: Me }) {
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const platforms = usePlatforms();
   const [open, setOpen] = useState(false);
   const [problems, setProblems] = useState<string[] | null>(null);
@@ -74,7 +75,7 @@ export function SendElsewhere({ doc, ship, me }: { doc: Doc; ship: Shipment; me:
       const r = await api<{ partyName: string }>("POST", "/api/dcsa/receiver", { platform, code: code.trim(), ...listOf(list, platform) });
       setFound(r.partyName);
     } catch (e) {
-      setErr(e instanceof ApiError && e.status === 404 ? tx(`${platform} doesn't know a party with this code that can receive eBLs.`, `لا تعرف ${platform} طرفاً بهذا الرمز يمكنه استلام سندات الشحن الإلكترونية.`) : (e as Error).message);
+      setErr(e instanceof ApiError && e.status === 404 ? say(unknownCodeWords(platform)) : (e as Error).message);
     } finally { setBusy(false); }
   };
   const platformName = platforms.find((p) => p.platform === platform)?.name ?? platform;
@@ -110,20 +111,20 @@ export function SendElsewhere({ doc, ship, me }: { doc: Doc; ship: Shipment; me:
                   </label>
                 </div>
                 {found
-                  ? <p className="text-[12.5px]">{tx(`${platformName} names this code ${found}.`, `تعرّف ${platformName} هذا الرمز باسم ${found}.`)}</p>
+                  ? <p className="text-[12.5px]">{say(namesCodeWords(platformName, found))}</p>
                   : err && <p role="alert" className="text-[12.5px] text-bad">{err}</p>}
               </>
             )}
           <div className="flex flex-wrap gap-2">
             {problems?.length === 0 && (found
-              ? <button onClick={() => setSigning(true)} className={btn.primary}><Send className="size-4" />{tx(`Send to ${found}`, `أرسلوا إلى ${found}`)}</button>
+              ? <button onClick={() => setSigning(true)} className={btn.primary}><Send className="size-4" />{say(sendToWords(found))}</button>
               : <button disabled={!code.trim() || busy} onClick={check} className={btn.primary}>{busy ? tx("Asking…", "جارٍ السؤال…") : tx("Check the party", "تحققوا من الطرف")}</button>)}
             <button onClick={() => setOpen(false)} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>
           </div>
         </div>
       )}
       <SignDrawer open={signing} onClose={() => setSigning(false)} tone="company" act={{ name: "sendEblAway", subject: ship.id }}
-        title={tx(`Send the eBL for ${ship.id} to ${found ?? ""} on ${platformName}`, `إرسال سند الشحن الإلكتروني للملف ${ship.id} إلى ${found ?? ""} على ${platformName}`)}
+        title={say(sendEblTitleWords(ship.id, found ?? "", platformName))}
         fields={[{ label: tx("eBL", "سند الشحن"), value: doc.number, mono: true }, { label: tx("To", "إلى"), value: found ?? "" }, { label: tx("Platform", "المنصة"), value: `${platformName} (${platform})` }, { label: tx("Code", "الرمز"), value: code.trim(), mono: true }]}
         confirmLabel={tx("Send the eBL", "أرسلوا سند الشحن")}
         onSigned={() => { sendEblAway(me.actor, ship.id, doc.id, { name: found ?? "", platform, code: code.trim(), ...listOf(list, platform) }); setOpen(false); }} />
