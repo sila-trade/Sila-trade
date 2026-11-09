@@ -6,7 +6,7 @@ import { useNow, useTx } from "@/components/sila/bits";
 import { Arriving, DueSoon, liveFiles, NeedsYou } from "@/components/sila/overview";
 import { AppointRow, toAppointAlone } from "@/components/sila/appoint";
 import { BankDesk, TitlesDesk } from "@/components/sila/titles";
-import { papersMissing, papersWhy } from "@/lib/sila/policy";
+import { papersMissing, papersWhy, holdsEbl } from "@/lib/sila/policy";
 import { docsOn } from "@/lib/sila/view";
 import type { Me } from "@/lib/sila/me";
 import { btn, cx, PageHeader } from "@/components/ui";
@@ -86,7 +86,7 @@ export default function TradeHome() {
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="min-w-0 space-y-6">
           <NeedsYou me={me} files={files} lead={lead} extra={extra} />
-          {!importer && me.st.shipments.some((s) => docsOn(s).some((id) => me.st.docs[id]?.ebl?.holder === me.org.id)) && <TitlesDesk me={me} />}
+          {!importer && me.st.shipments.some((s) => docsOn(s).some((id) => !!me.st.docs[id] && holdsEbl(me.st.docs[id], me.actor))) && <TitlesDesk me={me} />}
           <Arriving me={me} files={files} title={importer ? undefined : tx("Your shipments, by arrival", "شحناتكم حسب الوصول")} />
         </div>
         <div className="space-y-6">

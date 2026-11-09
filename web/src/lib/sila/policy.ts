@@ -158,6 +158,34 @@ export const canEndMandate = (m: { importer: string; broker: string }, a: Actor)
 export const canShareAsk = (it: Pick<ChecklistItem, "owner" | "asker" | "doc">, a: Actor) => a.org === it.owner || (a.org === it.asker && !!it.doc);
 /** Withdraws a document it asked of a company: whoever asked, while it isn't sent. */
 export const canWithdrawAsk = (it: Pick<ChecklistItem, "addedBy" | "asker" | "doc" | "state">, a: Actor) => it.addedBy === "asked" && it.asker === a.org && !it.doc && isOpen(it as ChecklistItem);
+/** Surrenders, passes on, attaches or asks paper for an eBL: its holder. */
+export const holdsEbl = (d: Pick<Doc, "ebl">, a: Actor) => d.ebl?.holder === a.org;
+/** Works on the bill of lading drafted in Sila, and issues it: its issuer. */
+export const issuesTheBill = (s: Pick<Shipment, "bl">, a: Actor) => s.bl?.issuer === a.org;
+/** Checks the draft bill of lading: its shipper. */
+export const checksDraftBill = (s: Pick<Shipment, "bl">, a: Actor) => s.bl?.shipper === a.org;
+/** Asks the issuer to amend an issued bill: the active eBL's holder, or on paper the importer or its broker. */
+export const asksBillAmendment = (st: St, s: Shipment, a: Actor) => {
+  const d = s.bl?.doc ? st.docs[s.bl.doc] : undefined;
+  return !!d && (d.ebl ? d.ebl.state === "active" && d.ebl.holder === a.org : a.org === s.importer || a.org === s.broker);
+};
+/** Confirms the goods' codes for the declaration: the file's broker. */
+export const isFileBroker = (s: Pick<Shipment, "broker">, a: Actor) => !!s.broker && a.org === s.broker;
+/** Takes back sending its own documents from a company it handed them to: the company that handed them, by its people. */
+export const takesBack = (st: St, s: Pick<Shipment, "handedTo">, a: Actor) => !!person(st, a) && !!s.handedTo?.some((x) => x.from === a.org);
+/** Changes its company's team (adds, changes access, removes) or closes its account: an admin of the company. */
+export const isTeamAdmin = (st: St, a: Actor) => isAdmin(person(st, a));
+/** Someone on the actor's own team, still on it. */
+export const onTeam = (st: St, a: Actor, personId: string) => { const p = st.people[personId]; return !!p && !p.left && p.org === a.org; };
+/** Changes a colleague's access or removes them: an admin, for someone else on the team (never its own access). */
+export const changesAccess = (st: St, a: Actor, personId: string) => isTeamAdmin(st, a) && onTeam(st, a, personId) && personId !== a.person;
+/** Sets a customs post's notice: the head of that post. */
+export const headsPost = (st: St, a: Actor, post: string) => { const p = person(st, a); return isAdmin(p) && p?.post === post; };
+/** Confirms or corrects what Sila read on a document: its sender. */
+export const confirmsReading = (d: Pick<Doc, "submittedBy">, a: Actor) => d.submittedBy === a.org;
+/** Keeps its accounts and gives what verifies it on Sila: a foreign supplier, which Sila verifies this way. */
+export const verifiedAsSupplier = (st: St, a: Actor) => !!st.orgs[a.org]?.kyb;
+
 /** Sends a document on the file to another company on it: one that sees the document. */
 export const canSendDoc = (st: St, s: Shipment, a: Actor, doc: string) => seesDoc(st, s, a.org, doc);
 

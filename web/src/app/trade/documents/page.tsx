@@ -1,4 +1,5 @@
 "use client";
+import { holdsEbl } from "@/lib/sila/policy";
 import Link from "next/link";
 import { useState } from "react";
 import { Eye } from "lucide-react";
@@ -38,7 +39,7 @@ function Sent({ me }: { me: Me }) {
     .filter(({ s, d }) => { const t = docOn(s, d.type), o = other(s, d); return found(q, t.en, t.ar, d.number, s.id, s.goods.en, s.goods.ar, o?.name.en, o?.name.ar); })
     .sort((a, b) => b.d.at.localeCompare(a.d.at));
   // eBLs other platforms sent to this company that no file has claimed yet
-  const loose = Object.values(st.docs).filter((d) => d.type === "EBL" && !d.shipment && d.ebl?.holder === me.org.id);
+  const loose = Object.values(st.docs).filter((d) => d.type === "EBL" && !d.shipment && holdsEbl(d, me.actor));
   const open = files.filter((s) => !s.cancelled && s.mode === "sea");
   // in pages that fit the screen
   const { shown, top, pager } = usePages(list, `${tab}|${q}`);

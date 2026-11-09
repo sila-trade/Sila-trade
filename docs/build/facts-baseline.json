@@ -29,9 +29,9 @@
    "files": {}
   },
   "no-policy": {
-   "total": 29,
+   "total": 10,
    "files": {
-    "web/src/lib/sila/actions.ts": 29
+    "web/src/lib/sila/actions.ts": 10
    }
   },
   "local-facts": {

@@ -25,7 +25,7 @@ import { type BriefFigures, monthName } from "./brief";
 import { isAdmin, isLicensed } from "./roles";
 import { sendsFor, addsFor, approveBlockers, fileBlockers, outcomeBlockers, prepareBlockers, submitBlockers } from "./procedure";
 import { flag, need, needNone, type Blocker } from "./refuse";
-import { actsAsImporter, actsAsSeller, ownsBill, issuesEbl, canSendOriginals, appointsBroker, invitesBroker, invitesClients, canSetMandateSharing, canEndMandate, canShareAsk, canWithdrawAsk, canSendDoc, eblLive, messageable, canWithdrawBlAmendment, askRefusal, canUndoReview, shareTargets, canAskDocument, canAddSupplier, canChooseSender, senderChoosable, canAskFinancing, canAnswerFinancing, canRecordSale, financeable, saleBeforeRelease, canHandOver, handTargets, canReleaseByTelex, canSetCarriage, bankJoined, creditsToDraw, remindable, canRecordGuarantee, canAskAnotherBank, canReturnGuarantee, canReturnGuaranteeToBank, canCancelGuarantee, canReceiveBills, canRecordDutyExempt, exemptLines, canReturnOriginals, canRecordAfterFiling, canConfirmPayment, canMarkPaid, canConfirmPriceChange, releaseDue, goodsHere, takesDelivery, canOpenAsked, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canPlanAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, claimsAccount, canClearFiles, canRecordExemption, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canCloseCompany, seatEndBlock, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canAnswerShipment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, eblActive, canSendEblAway, canAnswerSurrender, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerOrderChange, canWithdrawOrderChange, canAnswerCollection, canReleaseGoods, billNotHeld, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment, declinableAs, bankHolds, creditStands, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel, canRecordBankReleaseFromNotice, canSetBackstop, canRecordStep, canAddInvoice, canDropInvoice, canNameBroker, canOpenJoinLink, canCloseJoinLink, canDecideJoin, joinLinkOpen, sendRecipients } from "./policy";
+import { holdsEbl, issuesTheBill, checksDraftBill, asksBillAmendment, isFileBroker, takesBack, isTeamAdmin, onTeam, changesAccess, headsPost, confirmsReading, verifiedAsSupplier, actsAsImporter, actsAsSeller, ownsBill, issuesEbl, canSendOriginals, appointsBroker, invitesBroker, invitesClients, canSetMandateSharing, canEndMandate, canShareAsk, canWithdrawAsk, canSendDoc, eblLive, messageable, canWithdrawBlAmendment, askRefusal, canUndoReview, shareTargets, canAskDocument, canAddSupplier, canChooseSender, senderChoosable, canAskFinancing, canAnswerFinancing, canRecordSale, financeable, saleBeforeRelease, canHandOver, handTargets, canReleaseByTelex, canSetCarriage, bankJoined, creditsToDraw, remindable, canRecordGuarantee, canAskAnotherBank, canReturnGuarantee, canReturnGuaranteeToBank, canCancelGuarantee, canReceiveBills, canRecordDutyExempt, exemptLines, canReturnOriginals, canRecordAfterFiling, canConfirmPayment, canMarkPaid, canConfirmPriceChange, releaseDue, goodsHere, takesDelivery, canOpenAsked, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canPlanAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, claimsAccount, canClearFiles, canRecordExemption, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canCloseCompany, seatEndBlock, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canAnswerShipment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, eblActive, canSendEblAway, canAnswerSurrender, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerOrderChange, canWithdrawOrderChange, canAnswerCollection, canReleaseGoods, billNotHeld, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment, declinableAs, bankHolds, creditStands, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel, canRecordBankReleaseFromNotice, canSetBackstop, canRecordStep, canAddInvoice, canDropInvoice, canNameBroker, canOpenJoinLink, canCloseJoinLink, canDecideJoin, joinLinkOpen, sendRecipients } from "./policy";
 import { acceptRulebook, byHand, entitledHolder, NAMES_SIGNERS, rulebookAccepted, namedAs, partAr, surrenderee, validBic, validCarrierCode, validLei } from "./parties";
 import { BANK_PAPERS, bankAtWork, bankSpace, commercialSet, CUSTOMS, docsOn, inForce, needsDoc, releasePlan, seesChecklist, seesDoc, toRelease, usersOf, getsLater } from "./view";
 import type { MailKind } from "./mail";
@@ -898,7 +898,7 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
   need(!d.awaitingBroker || (!d.broker && st.mandates.some((m) => m.importer === importer && m.broker === d.awaitingBroker && (m.state === "pending" || m.state === "requested"))), "not_invited",
     "Invite or appoint the brokerage before a file waits for it", "ادعوا مكتب التخليص أو فوّضه قبل أن ينتظره ملف");
   // the supplier is the importer's to name: a broker opening a file for a client leaves it to the client (nameSupplier)
-  need(importer === a.org || !d.exporter, "client_names_supplier", "The client names its own supplier", "يسمّي العميل مورّده بنفسه");
+  need(actsAsImporter(st, { importer }, a) || !d.exporter, "client_names_supplier", "The client names its own supplier", "يسمّي العميل مورّده بنفسه");
   // the supplier and the forwarder are companies of their kind in the importer's world, as the screens offer them
   need(importer !== a.org || (!!d.exporter && nameable(st, d.exporter, "exporter")), "not_a_supplier", "Pick the supplier from your list, or invite it by its e-mail", "اختاروا المورد من قائمتكم، أو ادعوه ببريده الإلكتروني");
   need(!d.forwarder || nameable(st, d.forwarder, "forwarder"), "not_a_forwarder", "Pick the forwarder from the list, or name it by its e-mail", "اختاروا وكيل الشحن من القائمة، أو اذكروه ببريده الإلكتروني");
@@ -949,7 +949,7 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
   // sign): the importer's forwarder, whatever the delivery terms; the shipping line or its agent selling door delivery,
   // by sea; or the supplier delivering under D terms through its forwarder's agent here
   const arranging = d.clearance;
-  need(!arranging || importer === a.org, "importer_arranges", "Only the importer leaves the clearance to another party", "لا يترك التخليصَ لطرف آخر إلا المستورد");
+  need(!arranging || actsAsImporter(st, { importer }, a), "importer_arranges", "Only the importer leaves the clearance to another party", "لا يترك التخليصَ لطرف آخر إلا المستورد");
   need(!arranging || (!d.broker && !d.awaitingBroker), "has_broker", "The shipment has its broker: the clearance isn't left to another party", "للشحنة مخلّصها: لا يُترك التخليص لطرف آخر");
   const arranger = arranging ? arrangerOf(st, a, arranging, { exporter: d.exporter, incoterm: d.incoterm, mode: d.mode }) : undefined;
   // a further shipment under a letter of credit already on another of the importer's files, to this supplier, that
@@ -1118,7 +1118,7 @@ function askAfterProforma(st: State, s: Shipment) {
  */
 export function nameSupplier(st: State, a: Actor, shipId: string, pick: string | NewParty) {
   const s = ship(st, shipId);
-  need(a.org === s.importer, "client_names_supplier", "The client names its own supplier", "يسمّي العميل مورّده بنفسه");
+  need(actsAsImporter(st, s, a), "client_names_supplier", "The client names its own supplier", "يسمّي العميل مورّده بنفسه");
   need(!s.exporter && !s.cancelled, "has_supplier", "This file has its supplier: correct the details to change it", "لهذا الملف مورّده: صحّحوا التفاصيل لتغييره");
   const id = typeof pick === "string" ? (nameable(st, pick, "exporter") ? pick : undefined)
     : pick.name.trim() && pick.email.includes("@") && pick.country ? inviteOrg(st, a, pick.name.trim(), pick.country, pick.email.trim()) : undefined;
@@ -1569,7 +1569,7 @@ export function surrenderEbl(st: State, a: Actor, shipId: string, docId: string)
   const s = ship(st, shipId);
   const doc = st.docs[docId];
   need(doc?.ebl, "no_ebl", "There is no such eBL", "لا توجد هذه سند الشحن الإلكتروني");
-  need(doc.ebl.holder === a.org, "not_holder", "Only the eBL's holder surrenders it", "لا يسلّم سند الشحن الإلكتروني إلا حامله");
+  need(holdsEbl(doc, a), "not_holder", "Only the eBL's holder surrenders it", "لا يسلّم سند الشحن الإلكتروني إلا حامله");
   need(doc.ebl.state === "active", "ebl_not_active", "The eBL isn't active: it was surrendered, switched to paper, or is on another platform", "سند الشحن الإلكتروني غير سارٍ: سُلّم أو حُوّل إلى سند ورقي أو هو على منصة أخرى");
   // asked to be amended, it is with its issuer until reissued (as for passing it on)
   need(!(s.bl?.amend && s.bl.doc === doc.id), "amendment_open", "An amendment is asked: the eBL is surrendered once its issuer has reissued it", "طُلب تعديل سند الشحن: يُسلَّم بعد أن يعيد مُصدِره إصداره");
@@ -1588,7 +1588,7 @@ export function eblToPaper(st: State, a: Actor, shipId: string, docId: string) {
   const s = ship(st, shipId);
   const doc = st.docs[docId];
   need(doc?.ebl, "no_ebl", "There is no such eBL", "لا توجد هذه سند الشحن الإلكتروني");
-  need(doc.ebl.holder === a.org, "not_holder", "Only the eBL's holder asks for paper originals", "لا يطلب الأصول الورقية إلا حامل سند الشحن الإلكتروني");
+  need(holdsEbl(doc, a), "not_holder", "Only the eBL's holder asks for paper originals", "لا يطلب الأصول الورقية إلا حامل سند الشحن الإلكتروني");
   need(doc.ebl.state === "active", "ebl_not_active", "The eBL isn't active: it was surrendered, switched to paper, or is on another platform", "سند الشحن الإلكتروني غير سارٍ: سُلّم أو حُوّل إلى سند ورقي أو هو على منصة أخرى");
   if (doc.ebl.dcsa?.api) return askSurrender(st, a, shipId, docId, "paper");
   const to = surrenderee(st, s, doc.ebl, "paper");
@@ -1905,7 +1905,7 @@ export function attachEbl(st: State, a: Actor, docId: string, shipId: string) {
   const doc = st.docs[docId];
   need(doc?.ebl, "no_ebl", "There is no such eBL", "لا توجد هذه سند الشحن الإلكتروني");
   need(!doc.shipment, "already_attached", "The eBL is already on a file", "سند الشحن الإلكتروني مرفق بملف بالفعل");
-  need(doc.ebl.holder === a.org, "not_holder", "Only the eBL's holder attaches it to a file", "لا يرفق سند الشحن الإلكتروني بملف إلا حامله");
+  need(holdsEbl(doc, a), "not_holder", "Only the eBL's holder attaches it to a file", "لا يرفق سند الشحن الإلكتروني بملف إلا حامله");
   need([s.importer, s.exporter, s.broker].includes(a.org), "not_on_file", "Attach it to a file you are on as its importer, supplier or broker", "أرفقوها بملف أنتم فيه مستورداً أو مورداً أو مخلّصاً");
   attachTo(st, s, doc);
   audit(st, a, wsOf(st, a.org), b(`Attached eBL ${doc.number} to ${s.id}`, `أرفق سند الشحن الإلكتروني ${doc.number} بالملف ${s.id}`));
@@ -1982,7 +1982,7 @@ export function handOver(st: State, a: Actor, shipId: string, to: string | NewPa
 export function takeBack(st: State, a: Actor, shipId: string) {
   const s = ship(st, shipId);
   const h = s.handedTo?.find((x) => x.from === a.org);
-  need(st.people[a.person]?.org === a.org && h, "not_handed", "No other company sends your documents", "لا ترسل مستنداتكم شركة أخرى");
+  need(takesBack(st, s, a) && h, "not_handed", "No other company sends your documents", "لا ترسل مستنداتكم شركة أخرى");
   s.handedTo = s.handedTo!.filter((x) => x !== h);
   if (!s.handedTo.length) delete s.handedTo;
   // the company's request keeps what is its own to send, or another party's it still sends for
@@ -2051,7 +2051,7 @@ export const blEdits = (f: BlForm): Partial<BlForm> => Object.fromEntries(BL_EDI
 export function saveBl(st: State, a: Actor, shipId: string, patch: Partial<BlForm>) {
   const s = ship(st, shipId);
   need(s.bl, "no_bill", `The ${billOn(s).en} isn't started yet`, `لم يبدأ إعداد ${billOn(s).ar} بعد`);
-  need(s.bl.issuer === a.org, "not_issuer", "Only the bill's issuer works on it", "لا يعمل على سند الشحن إلا مُصدِره");
+  need(issuesTheBill(s, a), "not_issuer", "Only the bill's issuer works on it", "لا يعمل على سند الشحن إلا مُصدِره");
   need(s.bl.state === "draft" || s.bl.state === "changes", "bill_locked", "The bill changes only as a draft, or when a change was asked", "لا يُعدّل سند الشحن إلا مسودةً أو عند طلب تعديل");
   const { number, vessel, voyage, onBoard, eta, containers, shared, goods, marks, freight, originals, consignee, toOrder, notify: to, booking, terms, receipt, delivery } = patch;
   need(originals === undefined || (Number.isInteger(originals) && originals >= 1 && originals <= 9), "bad_originals", "The originals issued are a whole number, one to nine", "عدد الأصول الصادرة عدد صحيح من واحد إلى تسعة");
@@ -2086,7 +2086,7 @@ export function saveBl(st: State, a: Actor, shipId: string, patch: Partial<BlFor
 export function sendBlForCheck(st: State, a: Actor, shipId: string) {
   const s = ship(st, shipId);
   need(s.bl, "no_bill", `The ${billOn(s).en} isn't started yet`, `لم يبدأ إعداد ${billOn(s).ar} بعد`);
-  need(s.bl.issuer === a.org, "not_issuer", "Only the bill's issuer works on it", "لا يعمل على سند الشحن إلا مُصدِره");
+  need(issuesTheBill(s, a), "not_issuer", "Only the bill's issuer works on it", "لا يعمل على سند الشحن إلا مُصدِره");
   need(s.bl.state === "draft" || s.bl.state === "changes", "bill_locked", "The bill changes only as a draft, or when a change was asked", "لا يُعدّل سند الشحن إلا مسودةً أو عند طلب تعديل");
   need(blComplete(s.bl), "bill_incomplete", "The bill isn't complete: its number, booking, vessel, voyage, port of loading, date on board, expected arrival, the goods, and the containers with their seals or that the goods share one", "سند الشحن غير مكتمل: رقمه والحجز والسفينة والرحلة وميناء الشحن وتاريخ الشحن وموعد الوصول المتوقع والبضاعة والحاويات بأختامها أو أنها ضمن حاوية مشتركة");
   s.bl.state = "checking";
@@ -2098,7 +2098,7 @@ export function sendBlForCheck(st: State, a: Actor, shipId: string) {
 export function answerBl(st: State, a: Actor, shipId: string, approve: boolean, note = "") {
   const s = ship(st, shipId);
   need(s.bl, "no_bill", `The ${billOn(s).en} isn't started yet`, `لم يبدأ إعداد ${billOn(s).ar} بعد`);
-  need(s.bl.shipper === a.org, "not_shipper", "Only the shipper checks the draft bill", "لا يراجع مسودة سند الشحن إلا الشاحن");
+  need(checksDraftBill(s, a), "not_shipper", "Only the shipper checks the draft bill", "لا يراجع مسودة سند الشحن إلا الشاحن");
   need(s.bl.state === "checking", "not_with_you", "The draft isn't with you to check", "المسودة ليست لديكم للمراجعة");
   s.bl.state = approve ? "approved" : "changes";
   if (note.trim()) s.bl.notes.push({ at: now(), by: a.person, text: note.trim() });
@@ -2173,7 +2173,7 @@ export function issueBl(st: State, a: Actor, shipId: string, kind: BlKind, accep
   const bl = s.bl;
   const it = blItemOf(s);
   need(bl && it, "no_bill", `The ${billOn(s).en} isn't started yet`, `لم يبدأ إعداد ${billOn(s).ar} بعد`);
-  need(bl.issuer === a.org, "not_issuer", "Only the bill's issuer issues it", "لا يصدر سند الشحن إلا مُصدِره");
+  need(issuesTheBill(s, a), "not_issuer", "Only the bill's issuer issues it", "لا يصدر سند الشحن إلا مُصدِره");
   // the day the goods actually went on board, which the carrier states as it issues: the draft's day was planned, and
   // the on-board notation is the carrier's own (UCP 600 Art. 20(a)(ii)). Not a day still to come
   if (onBoard && !(!!bl.doc && bl.state !== "issued")) {
@@ -2278,7 +2278,7 @@ export function transferEbl(st: State, a: Actor, shipId: string, docId: string, 
   const doc = st.docs[docId];
   need(doc?.ebl, "no_ebl", "There is no such eBL", "لا توجد هذه سند الشحن الإلكتروني");
   need(doc.shipment === s.id, "not_on_file", "This eBL isn't on this file", "سند الشحن الإلكتروني ليست على هذا الملف");
-  need(doc.ebl.holder === a.org, "not_holder", "Only the eBL's holder passes it on", "لا ينقل سند الشحن الإلكتروني إلا حامله");
+  need(holdsEbl(doc, a), "not_holder", "Only the eBL's holder passes it on", "لا ينقل سند الشحن الإلكتروني إلا حامله");
   need(doc.ebl.state === "active", "ebl_not_active", "The eBL isn't active: it was surrendered, switched to paper, or is on another platform", "سند الشحن الإلكتروني غير سارٍ: سُلّم أو حُوّل إلى سند ورقي أو هو على منصة أخرى");
   need(canTransferEbl(st, a, doc.ebl), "not_holder", "Only the eBL's holder passes it on", "لا ينقل سند الشحن الإلكتروني إلا حامله");
   // asked to be amended, it is with its issuer until reissued: it doesn't move meanwhile (DCSA, surrender for amendment)
@@ -2403,8 +2403,7 @@ export function askAmendment(st: State, a: Actor, shipId: string, text: string) 
   need(s.bl && doc, "not_issued", `The ${billOn(s).en} isn't issued yet`, `لم تصدر ${billOn(s).ar} بعد`);
   need(!s.bl.amend, "amendment_open", "An amendment is already asked and waits for the issuer", "طُلب تعديل بالفعل وهو بانتظار المُصدِر");
   need(text.trim(), "no_text", "Say what to amend", "اذكروا التعديل المطلوب");
-  const holder = doc.ebl ? doc.ebl.state === "active" && doc.ebl.holder === a.org : a.org === s.importer || a.org === s.broker;
-  need(holder, "not_holder", "Only the bill's holder asks for an amendment", "لا يطلب التعديل إلا حامل سند الشحن");
+  need(asksBillAmendment(st, s, a), "not_holder", "Only the bill's holder asks for an amendment", "لا يطلب التعديل إلا حامل سند الشحن");
   const { amend: _a, notes: _n, ...was } = s.bl;
   s.bl.amend = { at: now(), by: a.person, text: text.trim(), was: structuredClone(was) };
   s.bl.notes.push({ at: now(), by: a.person, text: text.trim() });
@@ -2603,7 +2602,7 @@ export function addDocument(st: State, a: Actor, shipId: string, type: DocType, 
 /** The broker confirms the HS codes on the invoice against the tariff; the importer sees who confirmed them and when. */
 export function confirmCodes(st: State, a: Actor, shipId: string) {
   const s = ship(st, shipId);
-  need(a.org === s.broker, "not_the_broker", "Only the file's broker confirms the codes", "لا يؤكد الرموز إلا مخلّص الملف");
+  need(isFileBroker(s, a), "not_the_broker", "Only the file's broker confirms the codes", "لا يؤكد الرموز إلا مخلّص الملف");
   if (s.codes) return;
   s.codes = { by: a.person, at: now() };
   addEvent(s, now(), b("HS codes confirmed against Kuwait's tariff", "أُكّدت رموز النظام المنسق مقابل التعرفة الكويتية"), nameOf(st, a));
@@ -3154,7 +3153,7 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
   need(eblOn() || c.billKind !== "ebl", "ebl_off", EBL_OFF.en, EBL_OFF.ar);
   const s = ship(st, shipId);
   needAmend(st, s, a);
-  need(!c.exporter || c.exporter === s.exporter || a.org === s.importer, "client_names_supplier", "The client names its own supplier", "يسمّي العميل مورّده بنفسه");
+  need(!c.exporter || c.exporter === s.exporter || actsAsImporter(st, s, a), "client_names_supplier", "The client names its own supplier", "يسمّي العميل مورّده بنفسه");
   // (one Sila removed from the platform is replaced whatever it sent)
   const gone = (org?: string) => !!org && !!st.orgs[org]?.removed;
   need(!c.exporter || c.exporter === s.exporter || untouched(s, s.exporter) || gone(s.exporter), "supplier_sent", "The supplier has sent documents on this file already: it stays", "أرسل المورد مستندات في هذا الملف بالفعل: يبقى كما هو");
@@ -5020,7 +5019,7 @@ export function appointBroker(st: State, a: Actor, broker: string, shareWithCust
   needPapers(st, a.org);
   const m = st.mandates.find((x) => x.importer === a.org && x.broker === broker);
   const s0 = file ? ship(st, file) : undefined;
-  need(!s0 || (s0.importer === a.org && !s0.cancelled && !isDeclared(s0)), "not_your_file", "Sign the appointment on your own open shipment", "وقّعوا التفويض على شحنتكم المفتوحة");
+  need(!s0 || (actsAsImporter(st, s0, a) && !s0.cancelled && !isDeclared(s0)), "not_your_file", "Sign the appointment on your own open shipment", "وقّعوا التفويض على شحنتكم المفتوحة");
   // one appointment per importer and broker; its reference made from the two companies in the demo, a new identifier in the real product
   const id = m?.id ?? (fabricating() ? `MDT-${a.org.toUpperCase()}-${broker.toUpperCase()}` : uid("MDT"));
   const inForce = m?.state === "active" || (m?.state === "pending" && m.invitedBy === broker);
@@ -5077,7 +5076,7 @@ export function appointBroker(st: State, a: Actor, broker: string, shareWithCust
  */
 export function chooseBroker(st: State, a: Actor, shipId: string, broker: string, share: boolean) {
   const s = ship(st, shipId);
-  need(a.org === s.importer && st.people[a.person]?.org === a.org, "importer_chooses", "Only the importer chooses its shipment's broker", "لا يختار مخلّصَ الشحنة إلا المستورد");
+  need(actsAsImporter(st, s, a), "importer_chooses", "Only the importer chooses its shipment's broker", "لا يختار مخلّصَ الشحنة إلا المستورد");
   need(!s.cancelled && !isDeclared(s), "not_your_file", "Choose the broker for your open shipment", "اختاروا المخلّص لشحنتكم المفتوحة");
   need(engaged(st, a.org, broker), "not_appointed", "Appoint the brokerage first: your appointment then covers each shipment you give them", "فوّضوا مكتب التخليص أولاً، ثم يغطّي تفويضكم كل شحنة تسلّمونها له");
   need(!st.orgs[broker]?.suspended, "broker_suspended", "This brokerage's account is suspended", "حساب مكتب التخليص هذا معلّق");
@@ -5122,7 +5121,7 @@ function arrangerOf(st: State, a: Actor, arranging: { as: ClearanceBy; org?: str
 export function arrangeClearance(st: State, a: Actor, shipId: string, arranging: { as: ClearanceBy; org?: string | NewParty }) {
   const s = ship(st, shipId);
   stillOpen(s);
-  need(a.org === s.importer && st.people[a.person]?.org === a.org, "importer_arranges", "Only the importer leaves the clearance to another party", "لا يترك التخليصَ لطرف آخر إلا المستورد");
+  need(actsAsImporter(st, s, a), "importer_arranges", "Only the importer leaves the clearance to another party", "لا يترك التخليصَ لطرف آخر إلا المستورد");
   need(!s.clearance, "arranged", "The clearance is already left to another party", "التخليص متروك بالفعل لطرف آخر");
   need(!s.broker && !s.awaitingBroker, "has_broker", "The shipment has its broker: the clearance isn't left to another party", "للشحنة مخلّصها: لا يُترك التخليص لطرف آخر");
   const by = arrangerOf(st, a, arranging, { exporter: s.exporter, incoterm: s.incoterm, mode: s.mode });
@@ -6008,7 +6007,7 @@ export function addMember(st: State, a: Actor, m: NewMember): string | undefined
   {
     const by = st.people[a.person];
     const ws = wsOf(st, a.org);
-    need(isAdmin(by) && by.org === a.org, "not_admin", "Only an admin of the company changes its team", "لا يغيّر فريق الشركة إلا مسؤولها");
+    need(isTeamAdmin(st, a), "not_admin", "Only an admin of the company changes its team", "لا يغيّر فريق الشركة إلا مسؤولها");
     const email = m.email.trim().toLowerCase();
     need(!Object.values(st.people).some((x) => x.org === a.org && !x.left && x.email?.trim().toLowerCase() === email), "already_on_team", "Someone on the team already has this e-mail", "لدى أحد أعضاء الفريق هذا البريد بالفعل");
     const name = { en: m.name.trim(), ar: m.name.trim() };
@@ -6215,11 +6214,11 @@ export function addOrg(st: State, a: Actor, d: NewOrg): string | undefined {
 
 /** Turning someone's admin or licence on or off. Admins change others, not themselves; customs heads are appointed. */
 export function setAccess(st: State, a: Actor, personId: string, change: { admin?: boolean; licence?: string | null }) {
-  const by = st.people[a.person], p = st.people[personId];
+  const p = st.people[personId];
   const ws = wsOf(st, a.org);
-  need(isAdmin(by) && by.org === a.org, "not_admin", "Only an admin of the company changes its team", "لا يغيّر فريق الشركة إلا مسؤولها");
-  need(p && !p.left && p.org === a.org, "not_colleague", "That person isn't on your team", "هذا الشخص ليس في فريقكم");
-  need(p.id !== by.id, "own_access", "Admins change others' access, not their own", "يغيّر المسؤول صلاحيات غيره لا صلاحياته");
+  need(isTeamAdmin(st, a), "not_admin", "Only an admin of the company changes its team", "لا يغيّر فريق الشركة إلا مسؤولها");
+  need(onTeam(st, a, personId), "not_colleague", "That person isn't on your team", "هذا الشخص ليس في فريقكم");
+  need(changesAccess(st, a, personId), "own_access", "Admins change others' access, not their own", "يغيّر المسؤول صلاحيات غيره لا صلاحياته");
   need(ws !== "customs", "appointed", "At customs, the heads of post are appointed, not switched on here", "رؤساء المراكز الجمركية يُعيَّنون ولا تُمنح صلاحيتهم هنا");
   if (change.admin !== undefined) {
     p.admin = change.admin || undefined;
@@ -6237,9 +6236,9 @@ export function setAccess(st: State, a: Actor, personId: string, change: { admin
 export function removeMember(st: State, a: Actor, personId: string) {
   const by = st.people[a.person], p = st.people[personId];
   const ws = wsOf(st, a.org);
-  need(isAdmin(by) && by.org === a.org, "not_admin", "Only an admin of the company changes its team", "لا يغيّر فريق الشركة إلا مسؤولها");
-  need(p && !p.left && p.org === a.org, "not_colleague", "That person isn't on your team", "هذا الشخص ليس في فريقكم");
-  need(p.id !== by.id, "own_access", "Admins change others' access, not their own", "يغيّر المسؤول صلاحيات غيره لا صلاحياته");
+  need(isTeamAdmin(st, a), "not_admin", "Only an admin of the company changes its team", "لا يغيّر فريق الشركة إلا مسؤولها");
+  need(onTeam(st, a, personId), "not_colleague", "That person isn't on your team", "هذا الشخص ليس في فريقكم");
+  need(changesAccess(st, a, personId), "own_access", "Admins change others' access, not their own", "يغيّر المسؤول صلاحيات غيره لا صلاحياته");
   // (a head removes the officers of its post, and those at no post: who joined from a link, not placed at one)
   need(ws !== "customs" || ((p.post === by.post || !p.post) && !p.admin), "other_post", "A head of post removes officers of that post, or at no post, only", "لا يزيل رئيس المركز إلا موظفي مركزه أو من ليسوا في مركز");
   leavesBehind(st, p, "theirs");
@@ -6259,7 +6258,7 @@ function leavesBehind(st: State, p: Person, who: "own" | "theirs") {
  */
 export function closeAccount(st: State, a: Actor) {
   const p = st.people[a.person];
-  need(p && !p.left && p.org === a.org, "not_colleague", "That person isn't on your team", "هذا الشخص ليس في فريقكم");
+  need(onTeam(st, a, a.person), "not_colleague", "That person isn't on your team", "هذا الشخص ليس في فريقكم");
   leavesBehind(st, p, "own");
   seatEnds(st, p);
   audit(st, a, wsOf(st, a.org), b("Deleted their account", "حذف الحساب"), p.post);
@@ -6286,8 +6285,8 @@ export function deleteAccountOf(st: State, a: Actor, personId: string, reason: s
  * waiting on it. Its declared and cancelled files stay, as the record the law keeps.
  */
 export function closeCompany(st: State, a: Actor) {
-  const o = st.orgs[a.org], by = st.people[a.person];
-  need(by && !by.left && by.org === a.org && isAdmin(by), "not_admin", "Only an admin of the company closes its account", "لا يغلق حساب الشركة إلا مسؤولها");
+  const o = st.orgs[a.org];
+  need(isTeamAdmin(st, a), "not_admin", "Only an admin of the company closes its account", "لا يغلق حساب الشركة إلا مسؤولها");
   need(canCloseCompany(st, a), "not_closable", "This account is closed by Sila's team", "يغلق فريق صلة هذا الحساب");
   const open = st.shipments.filter((s) => !s.cancelled && !isDeclared(s) && (partiesOf(s).includes(a.org) || s.line === a.org || s.awaitingBroker === a.org));
   need(!open.length, "files_in_progress", `Finish or cancel these files first: ${open.map((s) => s.id).join(", ")}`, `أكملوا هذه الملفات أو ألغوها أولاً: ${open.map((s) => s.id).join("، ")}`);
@@ -6887,8 +6886,7 @@ export function setDigest(st: State, a: Actor, on: boolean, what: "arrivals" | "
  * needs isn't the post's (the documents are the law's, the same at every post; rulesAt).
  */
 export function setPostConfig(st: State, a: Actor, post: string, c: { notice: number }) {
-  const by = st.people[a.person];
-  need(isAdmin(by) && by.post === post, "not_head", "Only the head of that post sets its notice", "لا يحدّد الإشعار المسبق للمركز إلا رئيسه");
+  need(headsPost(st, a, post), "not_head", "Only the head of that post sets its notice", "لا يحدّد الإشعار المسبق للمركز إلا رئيسه");
   // the notice is the head's to set, or to clear (0); nothing else is kept on the post
   st.posts[post] = c.notice ? { notice: c.notice, noticeBy: { at: now(), by: a.person } } : {};
 }
@@ -7431,7 +7429,7 @@ function accountsByRules(st: State, o: Org, read: (LetterRead & { id: string })[
  */
 export function addAccount(st: State, a: Actor, account: string, bank: string, letterFile: DocFile) {
   const o = st.orgs[a.org];
-  need(o?.kyb, "not_monitored", "Only a foreign supplier keeps the accounts its invoices are paid to on Sila", "لا يحفظ الحسابات التي تُدفع إليها الفواتير في صلة إلا المورد الأجنبي");
+  need(verifiedAsSupplier(st, a) && o?.kyb, "not_monitored", "Only a foreign supplier keeps the accounts its invoices are paid to on Sila", "لا يحفظ الحسابات التي تُدفع إليها الفواتير في صلة إلا المورد الأجنبي");
   need(!!o.kyb.since, "not_verified", "Give your account with your company's verification first", "قدّموا حسابكم مع توثيق شركتكم أولاً");
   const acct = plainAccount(account);
   need(acct, "no_detail", "Give the account number", "أدخلوا رقم الحساب");
@@ -7760,7 +7758,7 @@ export function kybCarried(st: State, _a: Actor | null, org: string) {
  */
 export function giveKyb(st: State, a: Actor, g: Omit<KybGiven, "at" | "extract" | "letter">, file?: DocFile, letterFile?: DocFile) {
   const o = st.orgs[a.org];
-  need(o?.kyb, "not_monitored", "Sila verifies foreign suppliers this way; your company has nothing to give", "توثّق صلة الموردين الأجانب بهذه الطريقة، ولا شيء على شركتكم تقديمه");
+  need(verifiedAsSupplier(st, a) && o?.kyb, "not_monitored", "Sila verifies foreign suppliers this way; your company has nothing to give", "توثّق صلة الموردين الأجانب بهذه الطريقة، ولا شيء على شركتكم تقديمه");
   need(!!file || !!o.kyb.given?.extract, "no_extract", "Upload your company's registry extract", "ارفعوا مستخرج السجل التجاري لشركتكم");
   need(g.registryNo?.trim() && g.authority?.trim(), "no_registry", "Give the registration number and the registry that keeps it", "أدخلوا رقم التسجيل والجهة التي تحفظ السجل");
   need(g.signatory?.trim(), "no_signatory", "Name the person who signs for the company", "اذكروا اسم المفوض بالتوقيع عن الشركة");
@@ -7949,7 +7947,7 @@ export function resolveReview(st: State, a: Actor, id: string, value?: string) {
   const r = st.reviews.find((x) => x.id === id);
   const d = r ? st.docs[r.doc] : undefined;
   need(r && d, "no_review", "There is no such field to confirm", "لا يوجد هذا الحقل لتأكيده");
-  need(d.submittedBy === a.org, "not_sender", "Only the document's sender confirms what Sila read", "لا يؤكد ما قرأته صلة إلا مرسل المستند");
+  need(confirmsReading(d, a), "not_sender", "Only the document's sender confirms what Sila read", "لا يؤكد ما قرأته صلة إلا مرسل المستند");
   need(r.state === "open", "already_confirmed", "The field is already confirmed", "أُكّد الحقل بالفعل");
   const v = value?.trim() || r.read;
   r.state = v !== r.read ? "corrected" : "confirmed"; r.value = v; r.by = a.person; r.resolvedAt = now();

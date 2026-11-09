@@ -37,7 +37,7 @@ const CHECK_KEYS = new Set([...read(ENGINE).matchAll(/\bkey: "([a-z][a-z0-9-]*)"
 // the policy's rules (policy.ts), and the refusals that say who may act
 const POLICY = [...read("web/src/lib/sila/policy.ts").matchAll(/^export (?:const|function) ([a-zA-Z0-9_]+)/gm)].map((m) => m[1]);
 const callsPolicy = (x) => POLICY.some((p) => new RegExp(`\\b${p}\\(`).test(x));
-const WHO = /^(not_yours|not_party|not_sila|not_visible|not_member|not_owner|not_allowed|not_carrier|not_bank|not_importer|not_broker|not_seller|only_[a-z_]+)$/;
+const WHO = /^(not_yours|not_party|not_sila|not_visible|not_member|not_owner|not_allowed|not_carrier|not_bank|not_importer|not_broker|not_seller|not_holder|not_issuer|not_shipper|not_the_broker|not_admin|not_colleague|own_access|not_head|not_sender|not_monitored|not_handed|importer_chooses|importer_arranges|client_names_supplier|only_[a-z_]+)$/;
 // the commands the system runs, or anyone signed in runs on their own account, with no party to weigh
 const SYSTEM = new Set(["publishRules", "regulationChanged", "markRead", "joined", "openedLink", "setDigest", "noteWork"]);
 const actionBodies = (src) => [...src.matchAll(/^export function ([a-zA-Z0-9_]+)\(st: State, a: Actor[^\n]*\n([\s\S]*?)^\}$/gm)].map((m) => ({ name: m[1], body: m[2] }));
