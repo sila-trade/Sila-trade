@@ -5,11 +5,11 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, Check, ChevronDown, FilePlus2, Plane, Ship, Truck } from "lucide-react";
 import { useT } from "../i18n-provider";
 import { OrgLine, useSay, useTx } from "./bits";
-import { autoSendWords, dealMeansWords, openingWords, orderGoesWords, otherSuppliersWords, supplierPickWords, SUPPLIERS_SHOWN } from "@/lib/sila/goods-words";
+import { autoSendWords, dealMeansWords, openingWords, wizardWords, orderGoesWords, otherSuppliersWords, supplierPickWords, SUPPLIERS_SHOWN } from "@/lib/sila/goods-words";
 import { GoodsPicker, useTariff } from "./tariff-codes";
 import { btn, Card, CardHeader, cx, field, label, PageHeader } from "../ui";
 import { type Bi, lowerFirst } from "@/lib/i18n";
-import { billChoices, billHint, billOn, countriesBy, COUNTRY, DOC, docOn, dueWords, GCC, MODE, originGroup, PAYMENTS, POSTS, RULES } from "@/lib/sila/catalog";
+import { billChoices, billHint, billOn, countriesBy, COUNTRY, DOC, docOn, dueWords, GCC, MODE, MODE_WAY, originGroup, PAYMENTS, POSTS, RULES } from "@/lib/sila/catalog";
 import { creditsToDraw } from "@/lib/sila/policy";
 import { barredOrigin, buildChecklist, goodsOf, landIn, packingKept, partnersOf, ruleApplies, rulesAt, standInLines, supplierChoices } from "@/lib/sila/engine";
 import { citeText } from "@/lib/sila/law";
@@ -269,7 +269,6 @@ function Wizard() {
   const supplierName = f.exporter === "__new" ? f.newName.trim() : L(st.orgs[f.exporter]?.short ?? { en: "", ar: "" });
   // where the request goes, for a supplier not on Sila: the address shows before the file opens
   const supplierEmail = f.exporter === "__new" ? f.newEmail.trim() : st.orgs[f.exporter]?.member ? "" : st.orgs[f.exporter]?.email ?? "";
-  const supplier = supplierName || tx("the supplier", "المورد");
 
   const draft: Shipment = {
     id: "draft", goods, category, mode: mode ?? "sea", payment: f.payment || undefined, ...(f.payment === "cad" ? { collection: f.collection ?? "dp" } : {}),
@@ -287,8 +286,8 @@ function Wizard() {
   const kindKnown = !!kw;
   // only what the answers so far decide: a layer shows once what it follows is given
   // the payment by the name the trade gives it (a collection by its terms, URC 522)
-  const payName = f.payment === "cad" ? tx(`Documentary collection, documents against ${f.collection === "da" ? "acceptance" : "payment"}`, `التحصيل المستندي، المستندات مقابل ${f.collection === "da" ? "القبول" : "الدفع"}`)
-    : f.payment ? L(PAYMENTS.find((p) => p.k === f.payment)!.name) : undefined;
+  const payBi = f.payment === "cad" ? wizardWords.collection(f.collection === "da") : f.payment ? PAYMENTS.find((p) => p.k === f.payment)!.name : undefined;
+  const payName = payBi ? L(payBi) : undefined;
   const known: Record<Layer, boolean> = { baseline: true, origin: !!country, goods: kindKnown, mode: !!mode, terms: !!incoterm, payment: !!f.payment };
   // each further supplier owes its own invoice, numbered on from the first's, asked as the file opens (actions.ts
   // createShipment, addInvoice; D248): under a stand-in id each, so the preview names its supplier
@@ -304,7 +303,7 @@ function Wizard() {
   const sections: { key: Layer; title: string; empty?: string }[] = [
     { key: "baseline", title: tx("Basic documents", "المستندات الأساسية") },
     country
-      ? { key: "origin", title: tx(`Made in ${L(COUNTRY[country] ?? { en: country, ar: country })}`, `صُنع في ${L(COUNTRY[country] ?? { en: country, ar: country })}`) }
+      ? { key: "origin", title: L(wizardWords.madeIn(COUNTRY[country] ?? { en: country, ar: country })) }
       : { key: "origin", title: tx("Where the goods are made", "بلد المنشأ"), empty: tx("Added when you say where the goods are made.", "تُضاف عند تحديد بلد المنشأ.") },
     // one heading for what every line needs (permits, certificates, product papers such as the SDS): a shipment's lines
     // can fall to several bodies (laptops and air conditioners)
@@ -313,7 +312,7 @@ function Wizard() {
     mode
       ? { key: "mode", title: mode === "sea" ? tx("By sea", "بحراً") : mode === "air" ? tx("By air", "جواً") : tx("By road", "براً") }
       : { key: "mode", title: tx("Transport documents", "مستندات النقل"), empty: tx("Added when you choose how the goods travel.", "تُضاف عند اختيار وسيلة النقل.") },
-    { key: "terms", title: tx(`${incoterm} terms`, `شرط التسليم ${incoterm}`) },
+    { key: "terms", title: L(wizardWords.terms(incoterm)) },
     { key: "payment", title: payName ?? tx("Payment", "الدفع") },
   ];
   // everything the supplier's request asks for, the transport document too when the seller ships it
@@ -439,11 +438,11 @@ function Wizard() {
           {!leaves && <option value="" disabled>{tx("Choose", "اختاروا")}</option>}
           {countriesBy(L, [HOME.country]).map(([k, n]) => <option key={k} value={k}>{L(n)}</option>)}
         </select>
-        {zone && <p className="text-[12px] text-muted">{tx(`From the ${zone.en}.`, `من ${zone.ar}.`)}</p>}
+        {zone && <p className="text-[12px] text-muted">{say(wizardWords.fromZone(zone))}</p>}
         {/* foreign goods in a GCC country: in its local market, or in a free zone there */}
         {asksMarket && <div className="mt-1.5 grid gap-2 sm:grid-cols-2">
-          {([["local", tx("Local market", "السوق المحلية"), tx(`Imported into ${L(COUNTRY[leaves])}, the duty paid there.`, `مستوردة إلى ${L(COUNTRY[leaves])} وسُدّدت رسومها هناك.`)],
-            ["fz", tx("Free zone", "منطقة حرة"), tx(`Held in a free zone in ${L(COUNTRY[leaves])}, not imported there.`, `محفوظة في منطقة حرة في ${L(COUNTRY[leaves])} دون استيرادها.`)]] as const).map(([k, n, h]) => (
+          {([["local", tx("Local market", "السوق المحلية"), L(wizardWords.localMarket(COUNTRY[leaves]))],
+            ["fz", tx("Free zone", "منطقة حرة"), L(wizardWords.freeZone(COUNTRY[leaves]))]] as const).map(([k, n, h]) => (
             <button key={k} onClick={() => set({ market: k })} aria-pressed={market === k} className={choice(market === k)}>
               <span className="block font-medium text-fg">{n}</span><span className="mt-0.5 block text-[12px] text-muted">{h}</span>
             </button>
@@ -452,7 +451,7 @@ function Wizard() {
         {/* goods from a free zone never entered the GCC: imports from outside, charged in Kuwait (the GCC customs union, item 4) */}
         {fromZone && <p className="text-[12px] text-muted">{tx("Goods from a free zone are treated as imported from outside the GCC: Kuwait charges the duty.", "تُعامل البضاعة الخارجة من منطقة حرة معاملة المستوردة من خارج دول المجلس: تُحصّل الكويت الرسوم.")}</p>}
         {/* goods made outside the GCC that leave from a GCC country entered the customs union there (GCC single point of entry) */}
-        {market === "local" && <p className="text-[12px] text-muted">{tx(`The goods entered the GCC in ${L(COUNTRY[leaves])}: its customs declaration is asked. Where it shows the duty paid there, Kuwait doesn't charge it again.`, `دخلت البضاعة دول المجلس في ${L(COUNTRY[leaves])}: يُطلب بيانها الجمركي هناك. وإذا أثبت سداد الرسوم، لا تُحصّل مرة أخرى في الكويت.`)}</p>}
+        {market === "local" && <p className="text-[12px] text-muted">{say(wizardWords.enteredGcc(COUNTRY[leaves]))}</p>}
       </div>}
     </div>
   );
@@ -462,8 +461,9 @@ function Wizard() {
       {resumed && (
         <p className="-mt-2 mb-4 text-[13px] text-muted">{(() => {
           // what is already chosen, so the draft picked up is the one meant
-          const chosen = [supplierName, f.codes.length ? L(goods) : "", mode ? (mode === "sea" ? tx("by sea", "بحراً") : mode === "air" ? tx("by air", "جواً") : tx("by road", "براً")) : "", incoterm, payName ?? ""].filter(Boolean);
-          return chosen.length ? tx(`Carrying on with the shipment you started: ${chosen.join(", ")}.`, `متابعة الشحنة التي بدأتموها: ${chosen.join("، ")}.`) : tx("Carrying on with the shipment you started.", "متابعة الشحنة التي بدأتموها.");
+          const named = (x: string): Bi => ({ en: x, ar: x });
+          const chosen = [supplierBi?.en.trim() ? supplierBi : undefined, f.codes.length ? goods : undefined, mode ? MODE_WAY[mode] : undefined, incoterm ? named(incoterm) : undefined, payBi].filter((x): x is Bi => !!x);
+          return say(wizardWords.carryingOn(chosen));
         })()}{" "}
           <button onClick={() => { clearDraft(me.org.id); setF(empty()); setStep(0); setResumed(false); }} className="font-medium text-accent-text hover:underline">{tx("Start over", "ابدأوا من جديد")}</button></p>
       )}
@@ -583,7 +583,7 @@ function Wizard() {
                   <div className="mt-2 grid gap-2 sm:grid-cols-2">{terms.filter((t) => !youBook(t.k)).map(termButton)}</div>
                 </div>
                 {incoterm && <div>
-                  <h2 className="text-[17px] font-semibold">{tx(`How do you pay ${supplier}?`, `كيف تدفعون إلى ${supplier}؟`)}</h2>
+                  <h2 className="text-[17px] font-semibold">{say(wizardWords.howPay(supplierBi))}</h2>
                   <p className="mt-1 text-[13px] text-muted">{tx("It decides when the supplier is paid and how the original documents reach you.", "يحدد متى يُدفع للمورد وكيف تصلكم المستندات الأصلية.")}</p>
                   <div className="mt-3 grid gap-2 sm:grid-cols-2">
                     {PAYMENTS.filter((p) => !others.length || SEVERAL.includes(p.k)).map((p) => (
@@ -599,7 +599,7 @@ function Wizard() {
                     </button>
                     {credits.map((k) => (
                       <button key={k.file} onClick={() => set({ credit: k.file })} className={cx(choice(drawing?.file === k.file), "flex-1 basis-56")}>
-                        <span className="block font-medium text-fg">{tx(`Under letter of credit ${k.ref}`, `بموجب الاعتماد ${k.ref}`)}</span><span className="mt-0.5 block text-[12px] text-muted">{tx(`Already issued, first drawn on ${k.file}: it allows partial shipments.`, `صادر بالفعل، وسُحب أولاً على ${k.file}: ويجيز الشحن الجزئي.`)}</span>
+                        <span className="block font-medium text-fg">{say(wizardWords.underCredit(k.ref))}</span><span className="mt-0.5 block text-[12px] text-muted">{say(wizardWords.creditDrawn(k.file))}</span>
                       </button>
                     ))}
                   </div>}
@@ -645,7 +645,7 @@ function Wizard() {
                   <h2 className="text-[17px] font-semibold">{tx("Which transport document?", "أي مستند نقل؟")}</h2>
                   <p className="mt-1 text-[13px] text-muted">{youBook(incoterm)
                     ? tx("As agreed with the supplier. You ask the carrier or your forwarder for it when booking.", "كما اتُّفق مع المورد، وتطلبونها من الناقل أو وكيل شحنكم عند الحجز.")
-                    : tx(`As agreed with ${supplier}, who asks its carrier for it.`, `كما اتُّفق مع ${supplier}، ويطلبه المورد من ناقله.`)}</p>
+                    : say(wizardWords.asAgreed(supplierBi))}</p>
                   <div className="mt-3 grid gap-2 sm:grid-cols-3">
                     {billChoices().map((k) => (
                       <button key={k.k} onClick={() => set({ bill: k.k })} aria-pressed={f.bill === k.k} className={choice(f.bill === k.k)}>
@@ -798,13 +798,11 @@ function Wizard() {
                     : tx("No broker yet: choose one from the file before the goods arrive.", "لا مخلّص بعد: اختاروا مخلّصكم من الملف قبل وصول البضاعة.")}</li>
                   {/* paid by a credit: the bank's part comes from the file, through its own link */}
                   {/* a further shipment under a credit already issued: the importer's copy of it goes on the file, with its bank */}
-                  {f.payment === "lc" && drawing && <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{tx(`Your copy of letter of credit ${drawing.ref} goes on the file from ${drawing.file}, with the bank that issued it. What that file drew on it comes off what it has left.`, `تُضاف نسختكم من الاعتماد ${drawing.ref} إلى الملف من ${drawing.file} مع البنك الذي أصدره، ويُخصم مما تبقّى منه ما سُحب عليه في ذلك الملف.`)}</li>}
+                  {f.payment === "lc" && drawing && <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{say(openingWords.creditCopy(drawing.ref, drawing.file))}</li>}
                   {f.payment === "lc" && !drawing && (() => {
                     // the permits the goods need before they ship are applied for with the proforma, before the credit
                     const permits = permitsFirst({ payment: f.payment, checklist }).map((i) => i.label);
-                    const en = permits.map((x) => lowerFirst(x.en)).join(" and "), ar = permits.map((x) => x.ar).join(" و");
-                    return <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{permits.length ? tx(`With the supplier's proforma invoice, apply for the ${en}, then ask your bank for the letter of credit from the file: it uploads it through its own link.`, `بفاتورة المورد المبدئية اطلبوا ${ar}، ثم اطلبوا من بنككم الاعتماد المستندي من الملف، فيرفعه عبر رابطه الخاص.`)
-                        : tx("With the supplier's proforma invoice, ask your bank for the letter of credit from the file: it uploads it through its own link.", "بفاتورة المورد المبدئية اطلبوا من بنككم الاعتماد المستندي من الملف، فيرفعه عبر رابطه الخاص.")}</li>;
+                    return <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{say(openingWords.creditAsked(permits))}</li>;
                   })()}
                   <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{tx("Deadlines that count from departure start once the booking sets its dates.", "تبدأ المهل التي تُحسب من موعد الشحن عندما يحدد الحجز مواعيده.")}</li>
                 </ul>

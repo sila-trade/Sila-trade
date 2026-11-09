@@ -155,6 +155,8 @@ export const DECL_STATE: Record<DeclState, { label: Bi; tone: Tone }> = {
 };
 
 export const MODE: Record<Mode, Bi> = { sea: b("Sea", "بحري"), air: b("Air", "جوي"), land: b("Land", "بري") };
+/** How the goods travel, as a sentence says it ("by sea"). */
+export const MODE_WAY: Record<Mode, Bi> = { sea: b("by sea", "بحراً"), air: b("by air", "جواً"), land: b("by road", "براً") };
 /** Who issues the delivery order at arrival, by mode: the line's shipping agent at the port, the airline's cargo agent
  * at the airport; by land the truck delivers to the consignee, with no agent. */
 export const AGENT_NAME: Record<Exclude<Mode, "land">, Bi> = { sea: b("the shipping agent", "الوكيل الملاحي"), air: b("the airline's cargo agent", "وكيل الشحن لشركة الطيران") };

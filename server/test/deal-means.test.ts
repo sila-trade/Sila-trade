@@ -43,3 +43,14 @@ describe("what happens when the file opens, from the core", () => {
     expect(openingWords.papers(true).ar).toBe("أوراق شركتكم من حسابكم، وتفويض المخلّص يكتمل تلقائياً، ولا حاجة لإرسالها.");
   });
 });
+
+describe("the wizard's choices, from the core", () => {
+  it("names the payment, the terms and the draft being carried on", async () => {
+    const { wizardWords } = await import("@core/goods-words");
+    expect(wizardWords.collection(true).en).toBe("Documentary collection, documents against acceptance");
+    expect(wizardWords.terms("CIF")).toEqual({ en: "CIF terms", ar: "شرط التسليم CIF" });
+    expect(wizardWords.carryingOn([{ en: "Ningbo Everbright", ar: "نينغبو" }, { en: "by sea", ar: "بحراً" }]).en).toBe("Carrying on with the shipment you started: Ningbo Everbright, by sea.");
+    expect(wizardWords.carryingOn([]).en).toBe("Carrying on with the shipment you started.");
+    expect(wizardWords.howPay().ar).toBe("كيف تدفعون إلى المورد؟");
+  });
+});

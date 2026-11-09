@@ -210,5 +210,28 @@ export const openingWords = {
     return b(`${upperFirst(w.en)} is asked to name the customs broker. One you appointed gets the file once it accepts; one new to you, you appoint first.`, `يُطلب من ${w.ar} تسمية المخلّص الجمركي. يصل الملف إلى مخلّص فوّضتموه عند قبوله، ومخلّص جديد عليكم تفوّضونه أولاً.`);
   },
   awaited: (broker: string): Bi => b(`The file waits for ${broker}.`, `ينتظر الملف ${broker}.`),
+  /** a further shipment under a credit already issued: the importer's copy of it goes on the file, with its bank */
+  creditCopy: (ref: string, file: string): Bi => b(`Your copy of letter of credit ${ref} goes on the file from ${file}, with the bank that issued it. What that file drew on it comes off what it has left.`, `تُضاف نسختكم من الاعتماد ${ref} إلى الملف من ${file} مع البنك الذي أصدره، ويُخصم مما تبقّى منه ما سُحب عليه في ذلك الملف.`),
+  /** the credit asked for with the proforma; the permits the goods need before they ship applied for first */
+  creditAsked: (permits: Bi[]): Bi => permits.length
+    ? b(`With the supplier's proforma invoice, apply for the ${permits.map((x) => lowerFirst(x.en)).join(" and ")}, then ask your bank for the letter of credit from the file: it uploads it through its own link.`, `بفاتورة المورد المبدئية اطلبوا ${permits.map((x) => x.ar).join(" و")}، ثم اطلبوا من بنككم الاعتماد المستندي من الملف، فيرفعه عبر رابطه الخاص.`)
+    : b("With the supplier's proforma invoice, ask your bank for the letter of credit from the file: it uploads it through its own link.", "بفاتورة المورد المبدئية اطلبوا من بنككم الاعتماد المستندي من الملف، فيرفعه عبر رابطه الخاص."),
   appointed: (broker: string): Bi => b(`Your appointment of ${broker} covers this shipment. Once they accept, they get the file and prepare the declaration from the checked documents.`, `يغطّي تفويضكم لـ${broker} هذه الشحنة، وعند قبوله يصله الملف ويُعدّ البيان من المستندات المفحوصة.`),
+};
+
+/** The new-file wizard's questions and choices that name the deal (new-shipment.tsx). */
+export const wizardWords = {
+  collection: (da: boolean): Bi => b(`Documentary collection, documents against ${da ? "acceptance" : "payment"}`, `التحصيل المستندي، المستندات مقابل ${da ? "القبول" : "الدفع"}`),
+  madeIn: (country: Bi): Bi => b(`Made in ${country.en}`, `صُنع في ${country.ar}`),
+  terms: (rule: string): Bi => b(`${rule} terms`, `شرط التسليم ${rule}`),
+  fromZone: (zone: Bi): Bi => b(`From the ${zone.en}.`, `من ${zone.ar}.`),
+  /** goods leaving another GCC state: from its local market (duty paid there) or a free zone there */
+  localMarket: (country: Bi): Bi => b(`Imported into ${country.en}, the duty paid there.`, `مستوردة إلى ${country.ar} وسُدّدت رسومها هناك.`),
+  freeZone: (country: Bi): Bi => b(`Held in a free zone in ${country.en}, not imported there.`, `محفوظة في منطقة حرة في ${country.ar} دون استيرادها.`),
+  enteredGcc: (country: Bi): Bi => b(`The goods entered the GCC in ${country.en}: its customs declaration is asked. Where it shows the duty paid there, Kuwait doesn't charge it again.`, `دخلت البضاعة دول المجلس في ${country.ar}: يُطلب بيانها الجمركي هناك. وإذا أثبت سداد الرسوم، لا تُحصّل مرة أخرى في الكويت.`),
+  carryingOn: (chosen: Bi[]): Bi => chosen.length ? b(`Carrying on with the shipment you started: ${chosen.map((x) => x.en).join(", ")}.`, `متابعة الشحنة التي بدأتموها: ${chosen.map((x) => x.ar).join("، ")}.`) : b("Carrying on with the shipment you started.", "متابعة الشحنة التي بدأتموها."),
+  howPay: (supplier?: Bi): Bi => { const sup = supplier?.en.trim() ? supplier : b("the supplier", "المورد"); return b(`How do you pay ${sup.en}?`, `كيف تدفعون إلى ${sup.ar}؟`); },
+  underCredit: (ref: string): Bi => b(`Under letter of credit ${ref}`, `بموجب الاعتماد ${ref}`),
+  creditDrawn: (file: string): Bi => b(`Already issued, first drawn on ${file}: it allows partial shipments.`, `صادر بالفعل، وسُحب أولاً على ${file}: ويجيز الشحن الجزئي.`),
+  asAgreed: (supplier?: Bi): Bi => { const sup = supplier?.en.trim() ? supplier : b("the supplier", "المورد"); return b(`As agreed with ${sup.en}, who asks its carrier for it.`, `كما اتُّفق مع ${sup.ar}، ويطلبه المورد من ناقله.`); },
 };
