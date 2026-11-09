@@ -25,7 +25,7 @@ type Option = { ws: Ws; title: Bi; desc: Bi; icon: LucideIcon };
 const OPTIONS: Option[] = [
   { ws: "trade", icon: Building2, title: b("Trading company", "شركة تجارية"),
     desc: b("The importing company. Open a shipment, get every document from the supplier, forwarder and shipping agent by request link, and appoint a broker.", "الشركة المستوردة. افتحوا شحنة، واستلموا كل مستند من المورد ووكيل الشحن والوكيل الملاحي برابط طلب، وفوّضوا مخلّصاً.") },
-  { ws: "broker", icon: BriefcaseBusiness, title: b("Customs broker", "مخلّص جمركي"),
+  { ws: "broker", icon: BriefcaseBusiness, title: PARTY.broker.name,
     desc: b("Licensed brokerages. Client files that fill themselves, and a declaration sheet ready for the customs system.", "مكاتب التخليص المرخّصة. ملفات عملاء تكتمل تلقائياً وورقة بيان جاهزة للنظام الجمركي.") },
   { ws: "customs", icon: Landmark, title: b("Customs", "الجمارك"),
     desc: b("Files sent before arrival, questions to the importer's side and the post's numbers, post by post.", "الملفات المرسلة قبل الوصول والأسئلة للمستورد ومخلّصه وأرقام المركز، مركزاً بمركز.") },

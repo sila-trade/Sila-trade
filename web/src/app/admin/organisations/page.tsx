@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Search } from "lucide-react";
 import { Badge, btn, Card, cx, Empty, field, label, Modal, PageHeader, Tabs, Td, Th } from "@/components/ui";
 import { OrgLine, useSay, useTx } from "@/components/sila/bits";
-import { countriesBy, COUNTRY, MODE, POSTS, PROFILE } from "@/lib/sila/catalog";
+import { countriesBy, COUNTRY, DOC, MODE, POSTS, PROFILE } from "@/lib/sila/catalog";
 import { useMe } from "@/lib/sila/me";
 import { api, ApiError } from "@/lib/live/api";
 import { problemText } from "@/components/live/auth";
@@ -20,6 +20,7 @@ import { AGENCY_BODIES, authority, bodyName } from "@/lib/sila/law";
 import { addPersonAtWords, editWho, orgCountsWords, removeFromSilaWords, suspendWho, whyDeletedWords } from "@/lib/sila/org-words";
 import { peopleAtWords } from "@/lib/sila/talk-words";
 import { opensAccountWords } from "@/lib/sila/org-words";
+import { PARTY } from "@/lib/sila/parties";
 
 /** Every organisation on Sila: trading companies, brokerages, customs and the operator. */
 export default function Organisations() {
@@ -61,7 +62,7 @@ export default function Organisations() {
   const { shown: list, top, pager } = usePages(all, `${tab}|${q}`);
   if (!me) return null;
   const st = me.st;
-  const kind = (k: OrgKind) => ({ trading: tx("Trading company", "شركة تجارية"), broker: tx("Customs broker", "مخلّص جمركي"), customs: tx("Customs", "الجمارك"), agency: tx("Government agency", "جهة حكومية"), operator: tx("Operator", "المشغّل"), carrier: tx("Carrier or shipping agent", "ناقل أو وكيل ملاحي"), bank: tx("Bank", "بنك") })[k];
+  const kind = (k: OrgKind) => ({ trading: tx("Trading company", "شركة تجارية"), broker: say(PARTY.broker.name), customs: tx("Customs", "الجمارك"), agency: tx("Government agency", "جهة حكومية"), operator: tx("Operator", "المشغّل"), carrier: tx("Carrier or shipping agent", "ناقل أو وكيل ملاحي"), bank: say(PARTY.bank.name) })[k];
   const emailOk = (x: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x.trim());
   const people = (id: string) => Object.values(st.people).filter((p) => p.org === id && !p.left).length;
   // (Sila's own staff are made apart: admin:create)
@@ -150,10 +151,10 @@ export default function Organisations() {
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="sm:col-span-2"><label className={label} htmlFor="o-name">{tx("Legal name", "الاسم القانوني")}</label><input id="o-name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} className={field} /></div>
           <div className="sm:col-span-2"><label className={label} htmlFor="o-email">{tx("Contact e-mail", "بريد التواصل")}</label><input id="o-email" type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} className={cx(field, "ltr")} /></div>
-          <div><label className={label} htmlFor="o-cr">{tx("Commercial registration", "السجل التجاري")}</label><input id="o-cr" value={f.cr} onChange={(e) => setF({ ...f, cr: e.target.value })} className={cx(field, "ltr")} /></div>
+          <div><label className={label} htmlFor="o-cr">{say(DOC.CR.name)}</label><input id="o-cr" value={f.cr} onChange={(e) => setF({ ...f, cr: e.target.value })} className={cx(field, "ltr")} /></div>
           {edit?.kind === "broker"
-            ? <div><label className={label} htmlFor="o-bl">{tx("Broker licence", "رخصة التخليص")}</label><input id="o-bl" value={f.brokerLicence} onChange={(e) => setF({ ...f, brokerLicence: e.target.value })} className={cx(field, "ltr")} /></div>
-            : edit?.kind === "trading" && <div><label className={label} htmlFor="o-il">{tx("Import licence", "رخصة الاستيراد")}</label><input id="o-il" value={f.importLicence} onChange={(e) => setF({ ...f, importLicence: e.target.value })} className={cx(field, "ltr")} /></div>}
+            ? <div><label className={label} htmlFor="o-bl">{say(DOC.CBL.short)}</label><input id="o-bl" value={f.brokerLicence} onChange={(e) => setF({ ...f, brokerLicence: e.target.value })} className={cx(field, "ltr")} /></div>
+            : edit?.kind === "trading" && <div><label className={label} htmlFor="o-il">{say(DOC.IL.name)}</label><input id="o-il" value={f.importLicence} onChange={(e) => setF({ ...f, importLicence: e.target.value })} className={cx(field, "ltr")} /></div>}
           {edit?.kind === "trading" && <div><label className={label} htmlFor="o-cc">{tx("Customs code", "الكود الجمركي")}</label><input id="o-cc" value={f.customsCode} onChange={(e) => setF({ ...f, customsCode: e.target.value })} className={cx(field, "ltr")} /></div>}
           <div><label className={label} htmlFor="o-street">{tx("Street address", "العنوان")}</label><input id="o-street" value={f.street} onChange={(e) => setF({ ...f, street: e.target.value })} className={field} /></div>
           <div><label className={label} htmlFor="o-post">{tx("Postcode", "الرمز البريدي")}</label><input id="o-post" value={f.postCode} onChange={(e) => setF({ ...f, postCode: e.target.value })} className={cx(field, "ltr")} /></div>

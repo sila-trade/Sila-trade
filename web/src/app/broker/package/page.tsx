@@ -14,7 +14,7 @@ import { Paper } from "@/components/sila/paper";
 import { btn, Card, cx, Empty } from "@/components/ui";
 import { HasOwnBack } from "@/components/shell";
 import { fmtDate, fmtNum, short } from "@/lib/format";
-import { COUNTRY, docOn, MODE, packagesIn, POSTS } from "@/lib/sila/catalog";
+import { COUNTRY, DOC, docOn, MODE, packagesIn, POSTS } from "@/lib/sila/catalog";
 import { docOf } from "@/lib/sila/engine";
 import { useMe } from "@/lib/sila/me";
 import { useFileById } from "@/lib/live/state";
@@ -102,7 +102,7 @@ function Inner() {
           <div className="flex items-start justify-between gap-6 border-b border-line pb-4">
             <div className="min-w-0">
               <Logo lang={lang} size="sm" />
-              <h2 className="mt-3 text-[21px] font-semibold">{tx("Check report", "تقرير الفحص")}</h2>
+              <h2 className="mt-3 text-[21px] font-semibold">{say(DOC.CHECKREP.short)}</h2>
               <div className="ltr mt-1 font-mono text-[13px] text-muted">{reportId}</div>
             </div>
           </div>

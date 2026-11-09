@@ -9,6 +9,7 @@ import { SignDrawer } from "../sign-drawer";
 import { btn, Card, cx, field, label } from "../ui";
 import { useSay, useTx } from "./bits";
 import { creditCancelWords } from "@/lib/sila/acts-words";
+import { DOC } from "@/lib/sila/catalog";
 
 const signer = (me: Me) => ({ name: me.person.name, role: me.person.role, org: me.org.name, unnamed: me.person.unnamed });
 
@@ -47,7 +48,7 @@ export function CreditCancel({ s, me }: { s: Shipment; me: Me }) {
         act={{ name: act?.kind === "send" ? "sendCreditCancel" : act?.kind === "answer" ? "answerCreditCancel" : "recordCreditCancel", subject: s.id }}
         title={act ? say(cw.act(act)) : ""}
         fields={[
-          { label: tx("Letter of credit", "الاعتماد المستندي"), value: k.ref, mono: true },
+          { label: say(DOC.LC.name), value: k.ref, mono: true },
           ...(act?.kind !== "answer" && ref.trim() ? [{ label: tx("Your reference", "مرجعكم"), value: ref.trim(), mono: true }] : []),
           ...(act?.kind === "answer" && !act.accept && why.trim() ? [{ label: tx("Why", "السبب"), value: why.trim() }] : []),
         ]}

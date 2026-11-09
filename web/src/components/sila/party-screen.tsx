@@ -30,7 +30,7 @@ import { Thread } from "@/components/sila/messages";
 import { SubmitModal } from "@/components/sila/submit";
 import { btn, Card, CardHeader, cx, Empty, field, label } from "@/components/ui";
 import { fmtDate, fmtNum, kwDay, kwDayOf } from "@/lib/format";
-import { askedAgain, termsWords, COUNTRY, DOC_GROUPS, docOn, dueWords, MODE, paymentOf, sellerCarries, TRANSPORT_ITEMS, isBill, billRow } from "@/lib/sila/catalog";
+import { askedAgain, billRow, COUNTRY, DOC, DOC_GROUPS, docOn, dueWords, isBill, MODE, paymentOf, sellerCarries, termsWords, TRANSPORT_ITEMS } from "@/lib/sila/catalog";
 import { dotted, lineName, lineOf } from "@/lib/sila/tariff";
 import { useTariff } from "@/components/sila/tariff-codes";
 import {  collectingOf,  handable, handOf, hasArrived,  isOpen, orderOf, ruleNote, shipped } from "@/lib/sila/engine";
@@ -479,8 +479,8 @@ function OrderAnswer({ s, me }: { s: Shipment; me: Me }) {
   const rows: [string, React.ReactNode][] = ([
     [tx("Buyer", "المشتري"), o && <>{L(o.name)}{o.verified === "verified" && <span className="text-muted">{tx(" · verified by Sila", " · وثّقتها صلة")}</span>}</>],
     [tx("Registered address", "العنوان المسجّل"), place],
-    [tx("Commercial registration", "السجل التجاري"), o?.ids.cr && <span className="ltr">{o.ids.cr}</span>],
-    [tx("Import licence", "رخصة الاستيراد"), o?.ids.importLicence && <span className="ltr">{o.ids.importLicence}</span>],
+    [say(DOC.CR.name), o?.ids.cr && <span className="ltr">{o.ids.cr}</span>],
+    [say(DOC.IL.name), o?.ids.importLicence && <span className="ltr">{o.ids.importLicence}</span>],
     [tx("Terms", "الشروط"), L(termsWords(s))],
     [tx("Payment", "الدفع"), pay ? L(pay.name) : ""],
     [tx("Route", "المسار"), say(w.route)],

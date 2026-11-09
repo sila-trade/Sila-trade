@@ -9,7 +9,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowUpRight, BellRing, CalendarClock, Check, Eye, FileSignature, History, Mail, MessagesSquare, PencilLine, Plus, Share2, ShieldCheck, ShieldOff, XCircle } from "lucide-react";
 import { fmtDate,  kwDay, kwDayOf, kwStart } from "@/lib/format";
-import { termsWords, BILL_KINDS, billChoices, countriesBy, docOn, GOODS, hasAgent, incotermOf, INCOTERMS, MODE, paymentOf, PAYMENTS, POSTS, isBill, billRow, BILLS } from "@/lib/sila/catalog";
+import { BILL_KINDS, billChoices, billRow, BILLS, countriesBy, DOC, docOn, GOODS, hasAgent, incotermOf, INCOTERMS, isBill, MODE, paymentOf, PAYMENTS, POSTS, termsWords } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
 import { requestChat, requestMessage } from "@/lib/sila/request-message";
 import { InvitationLink, InvitationShare, ShareLink } from "./share-link";
@@ -369,21 +369,21 @@ function Facts({ s, me }: { s: Shipment; me: Me }) {
     [<>{tx("Payment", "الدفع")}{pay && <Explain title={pay.name} body={[pay.hint, ...(s.payment === "lc" ? [TERM.lc.body] : s.payment === "cad" ? [TERM.collection.body] : [])]} className="ms-1" />}</>, pay && L(pay.name)],
     // the financing chosen with the file: the importer's and its bank's only (a party's view never carries another's)
     [tx("Financing", "التمويل"), s.financing && (me.org.id === s.importer || me.org.id === s.bank) && say(financingWords(me.st, s).fact!)],
-    [tx("Letter of credit", "الاعتماد المستندي"), credit && <><span className="ltr font-mono">{credit.ref}</span>{credit.bank ? ` · ${L(credit.bank)}` : ""}{ov.creditExpires && <span className="block text-muted">{say(ov.creditExpires)}</span>}</>],
+    [say(DOC.LC.name), credit && <><span className="ltr font-mono">{credit.ref}</span>{credit.bank ? ` · ${L(credit.bank)}` : ""}{ov.creditExpires && <span className="block text-muted">{say(ov.creditExpires)}</span>}</>],
     // (a transport document covering several invoices: each one's number)
     // (and one whose goods ship in parts: this file carries one of them)
     [invNos.length > 1 ? tx("Invoices", "الفواتير") : L(docOn(s, "INV", "short")), sent("INV") && <>{mono(invNos.length > 1 ? invNos.join(", ") : s.refs.invoice)}{partial && tx(" · partial shipment", " · شحنة جزئية")}</>],
     // by sea, the form agreed until the bill is in, then its number
     [sent(...BILLS) ? L(docOn(s, "BL")) : tx("Transport document", "مستند النقل"), sent(...BILLS) ? mono(s.refs.bl) : s.mode === "sea" && billAgreed && L(billAgreed.name)],
-    [tx("Air waybill", "وثيقة الشحن الجوي"), sent("AWB") && mono(s.refs.awb)],
-    [tx("Road consignment note", "سند النقل البري"), sent("CMR") && mono(s.refs.cmr)],
+    [say(DOC.AWB.name), sent("AWB") && mono(s.refs.awb)],
+    [say(DOC.CMR.short), sent("CMR") && mono(s.refs.cmr)],
     [<>{tx("Originals", "الأصول")}<TermHelp term={s.originals?.how === "telex" ? "telex" : "originals"} className="ms-1" /></>, ov.originals && say(ov.originals)],
     [tx("Vessel", "السفينة"), blDoc?.vessel && `${blDoc.vessel}${blDoc.voyage ? ` · ${blDoc.voyage}` : ""}`],
     [tx("Containers", "الحاويات"), sent(...BILLS) && mono(s.refs.container)],
     // the declaration's number in the customs system, for the importer and its broker: filed, then released (the owner, 2 November)
-    [tx("Customs declaration", "البيان الجمركي"), onImporterSide(s, me.org.id) && (s.declaration.tempNo || s.declaration.release) && <>{s.declaration.tempNo && <>{mono(s.declaration.tempNo)} · </>}{say(ov.declaration)}</>],
+    [say(DOC.DECL.name), onImporterSide(s, me.org.id) && (s.declaration.tempNo || s.declaration.release) && <>{s.declaration.tempNo && <>{mono(s.declaration.tempNo)} · </>}{say(ov.declaration)}</>],
     [tx("Truck plate", "لوحة الشاحنة"), sent("CMR") && mono(s.refs.plate)],
-    [<>{tx("Delivery order", "إذن التسليم")}<TermHelp term="deliveryOrder" className="ms-1" /></>, sent("DO") && mono(s.refs.do)],
+    [<>{say(DOC.DO.name)}<TermHelp term="deliveryOrder" className="ms-1" /></>, sent("DO") && mono(s.refs.do)],
     [<>{tx("Duty", "الرسوم الجمركية")}{est?.rated && <TermHelp term="dutyEstimate" className="ms-1" />}</>, govSide && (est?.rated || said) && <a href="#customs" className="text-accent-text hover:underline">{said ? said : say(dutyAboutWords({ kwd: est!.kwd, inPrice: !!cv.dutyInPrice, failed: claim?.state === "fail", unbacked }))}</a>],
   ] as [React.ReactNode, React.ReactNode][]).filter(([, v]) => v);
   return (
@@ -767,7 +767,7 @@ function DetailsModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => 
           {way.mode === "land" && sel("cd-multimodal", tx("Transport document", "مستند النقل"), way.multimodal ? "fbl" : "cmr", (v) => setWay({ ...way, multimodal: v === "fbl" }), [{ v: "cmr", l: tx("Road consignment note (CMR)", "إشعار الشحن البري (CMR)") }, { v: "fbl", l: tx("Multimodal bill of lading from origin", "سند شحن متعدد الوسائط من بلد الشحن") }], wayFixed)}
           {way.mode === "sea" && sel("cd-bill", tx("Transport document", "مستند النقل"), bill, (v) => setBill(v as BlKind), [...(s.billKind ? [] : [{ v: "", l: "—" }]), ...billChoices(s.billKind).map((k) => ({ v: k.k, l: L(k.name) }))], billFixed ? tx("It's in the file, so it stays as issued.", "وصلت إلى الملف، فتبقى كما صدرت.") : undefined)}
           {telexOpen && sel("cd-originals", tx("Original bills of lading", "أصول سند الشحن"), telex ? "telex" : "courier", (v) => setTelex(v === "telex"), [{ v: "courier", l: tx("Sent by courier", "تُرسل بالبريد السريع") }, { v: "telex", l: tx("Released by telex at origin", "إفراج برقي في بلد الشحن") }])}
-          {f.payment === "lc" && draws.length > 0 && sel("cd-credit", tx("Letter of credit", "الاعتماد المستندي"), credit, setCredit, [{ v: "", l: tx("A new credit for this file", "اعتماد جديد لهذا الملف") }, ...draws.map((k) => ({ v: k.file, l: say(creditDrawWords(k)) }))])}
+          {f.payment === "lc" && draws.length > 0 && sel("cd-credit", say(DOC.LC.name), credit, setCredit, [{ v: "", l: tx("A new credit for this file", "اعتماد جديد لهذا الملف") }, ...draws.map((k) => ({ v: k.file, l: say(creditDrawWords(k)) }))])}
           {ownSupplier && sel("cd-supplier", tx("Supplier", "المورد"), f.exporter, (v) => setF({ ...f, exporter: v }), [...exporters.map((o) => ({ v: o.id, l: L(o.short) })), { v: "__new", l: tx("A new supplier", "مورد جديد") }], supplierFixed ? tx("They've already sent documents, so they stay.", "أرسلوا مستندات بالفعل، فيبقون.") : undefined)}
           {ownSupplier && f.exporter === "__new" && <NewCompany id="cd-sup" k="sup" what={tx("Supplier's company name", "اسم شركة المورد")} fresh={fresh} setFresh={setFresh} home={false} />}
           {sel("cd-forwarder", tx("Forwarder", "وكيل الشحن"), f.forwarder, (v) => setF({ ...f, forwarder: v }), [{ v: "", l: tx("None", "لا يوجد") }, ...forwarders.map((o) => ({ v: o.id, l: L(o.short) })), { v: "__new", l: tx("A new forwarder", "وكيل شحن جديد") }], forwarderFixed ? tx("They've already sent documents, so they stay.", "أرسلوا مستندات بالفعل، فيبقون.") : undefined)}

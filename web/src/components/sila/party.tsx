@@ -1,6 +1,6 @@
 "use client";
 import { useT } from "../i18n-provider";
-import { agentRole } from "@/lib/sila/catalog";
+import { agentRole, DOC } from "@/lib/sila/catalog";
 import { Badge, Flag, Modal } from "../ui";
 import { countryName, useSay, useTx } from "./bits";
 import { onSilaWords } from "@/lib/sila/bank-words";
@@ -31,9 +31,9 @@ export function PartyModal({ id, s, me, onClose }: { id: string; s: Shipment; me
     [tx("On this shipment", "في هذه الشحنة"), roles.join(tx(", ", "، "))],
     [tx("Where", "المكان"), o.country ? <span className="inline-flex items-center gap-1.5"><Flag cc={o.country} />{countryName(o.country, L)}{city ? <>{tx(", ", "، ")}{city}</> : ""}</span> : city],
     [tx("On Sila", "في صلة"), say(onSila.on)],
-    [tx("Commercial registration", "السجل التجاري"), o.ids.cr],
-    [tx("Import licence", "رخصة الاستيراد"), o.ids.importLicence],
-    [tx("Customs broker licence", "رخصة التخليص الجمركي"), o.ids.brokerLicence],
+    [say(DOC.CR.name), o.ids.cr],
+    [say(DOC.IL.name), o.ids.importLicence],
+    [say(DOC.CBL.name), o.ids.brokerLicence],
     [tx("Carrier code", "رمز الناقل"), o.carrier?.code],
   ] as [string, React.ReactNode][]).filter(([, v]) => v);
   return (

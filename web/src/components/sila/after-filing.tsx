@@ -9,6 +9,7 @@ import type { Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { btn, cx, field, label, More } from "../ui";
 import { useTx } from "./bits";
+import { DOC } from "@/lib/sila/catalog";
 
 /**
  * After the filing: what customs decided as MicroClear shows it (the physical examination, the release), as recorded on
@@ -53,7 +54,7 @@ function RecordForm({ s, me }: { s: Shipment; me: Me }) {
         {kinds.map((k) => (
           <label key={k} className={cx("flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-1.5", kind === k ? "border-sea-400 bg-accent-soft" : "border-line")}>
             <input type="radio" name="after" checked={kind === k} onChange={() => setKind(k)} className="size-4" />
-            {{ examination: tx("Physical examination", "المعاينة"), release: tx("Release", "الإفراج"), reexport: tx("Re-export declared", "بيان إعادة التصدير"), destroy: tx("Destruction", "الإتلاف") }[k]}
+            {{ examination: tx("Physical examination", "المعاينة"), release: tx(DOC.RELEASE.short.en, DOC.RELEASE.short.ar), reexport: tx("Re-export declared", "بيان إعادة التصدير"), destroy: tx("Destruction", "الإتلاف") }[k]}
           </label>
         ))}
       </fieldset>

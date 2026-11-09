@@ -8,6 +8,7 @@ import { useMe } from "@/lib/sila/me";
 import { teamOf } from "@/lib/sila/roles";
 import { useT } from "@/components/i18n-provider";
 import { preparedApprovedWords } from "@/lib/sila/broker-words";
+import { DOC } from "@/lib/sila/catalog";
 
 
 /** The brokerage team: everyone prepares, a licensed broker approves (maker and checker). */
@@ -29,8 +30,8 @@ export default function Team() {
           <dl className="divide-y divide-line text-[13px]">
             {([
               [tx("Address", "العنوان"), <PaperDetail key="address" me={me} type="CR" value={L(me.org.city)} />],
-              [tx("Commercial registration", "السجل التجاري"), me.org.ids.cr && <PaperDetail key="cr" me={me} type="CR" value={<span className="ltr">{me.org.ids.cr}</span>} />],
-              [tx("Customs broker licence", "رخصة التخليص الجمركي"), me.org.ids.brokerLicence && <PaperDetail key="cbl" me={me} type="CBL" value={<span className="ltr">{me.org.ids.brokerLicence}</span>} />],
+              [say(DOC.CR.name), me.org.ids.cr && <PaperDetail key="cr" me={me} type="CR" value={<span className="ltr">{me.org.ids.cr}</span>} />],
+              [say(DOC.CBL.name), me.org.ids.brokerLicence && <PaperDetail key="cbl" me={me} type="CBL" value={<span className="ltr">{me.org.ids.brokerLicence}</span>} />],
               [tx("Contact", "التواصل"), <ContactLine key="contact" me={me} />],
             ] as [string, React.ReactNode][]).filter(([, v]) => v).map(([k, v]) => <div key={k} className="grid grid-cols-[minmax(0,8rem)_minmax(0,1fr)] gap-3 px-5 py-3 sm:grid-cols-[11rem_minmax(0,1fr)]"><dt className="text-muted">{k}</dt><dd className="break-words font-medium">{v}</dd></div>)}
           </dl>

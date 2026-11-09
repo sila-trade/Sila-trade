@@ -15,6 +15,7 @@ import { Done, PasswordField, Problem, problemText } from "@/components/live/aut
 import type { Bi } from "@/lib/i18n";
 import { TermsLine, WithRefs } from "@/components/sila/bits";
 import { appointedYouWords, confirmLinkSentWords, invitedBrokerageWords, invitedToAppointWords, invitedYouAsBrokerWords, passwordForWords, passwordShortWords, stillNeededWords } from "@/lib/sila/org-words";
+import { DOC } from "@/lib/sila/catalog";
 
 type Kind = "trading" | "broker";
 
@@ -73,8 +74,8 @@ function Inner() {
 
   // the papers the next step asks for, as Kuwait issues them (catalog: papersFor)
   const needs = kind === "broker"
-    ? [tx("Commercial registration", "السجل التجاري"), tx("Customs broker licence (General Administration of Customs)", "رخصة التخليص الجمركي (الإدارة العامة للجمارك)"), tx("Signature authentication (Public Authority for Manpower)", "اعتماد التوقيع (الهيئة العامة للقوى العاملة)"), tx("Chamber membership (KCCI)", "عضوية غرفة التجارة")]
-    : [tx("Commercial registration", "السجل التجاري"), tx("Import licence (Ministry of Commerce and Industry)", "رخصة الاستيراد (وزارة التجارة والصناعة)"), tx("Signature authentication (Public Authority for Manpower)", "اعتماد التوقيع (الهيئة العامة للقوى العاملة)"), tx("Chamber membership (KCCI)", "عضوية غرفة التجارة")];
+    ? [tx(DOC.CR.name.en, DOC.CR.name.ar), tx("Customs broker licence (General Administration of Customs)", "رخصة التخليص الجمركي (الإدارة العامة للجمارك)"), tx("Signature authentication (Public Authority for Manpower)", "اعتماد التوقيع (الهيئة العامة للقوى العاملة)"), tx(DOC.KCCI.name.en, DOC.KCCI.name.ar)]
+    : [tx(DOC.CR.name.en, DOC.CR.name.ar), tx("Import licence (Ministry of Commerce and Industry)", "رخصة الاستيراد (وزارة التجارة والصناعة)"), tx("Signature authentication (Public Authority for Manpower)", "اعتماد التوقيع (الهيئة العامة للقوى العاملة)"), tx(DOC.KCCI.name.en, DOC.KCCI.name.ar)];
   // what's still missing, said beside the button rather than a button that does nothing
   const missing = [
     !kind && tx("the kind of company", "نوع الشركة"),

@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import { Check, CircleAlert, Copy, FileDown, PackageCheck, ShieldCheck, X } from "lucide-react";
 import { fmtDate, fmtNum, short } from "@/lib/format";
 import { type Bi } from "@/lib/i18n";
-import { COUNTRY, docOn, POSTS, CARRIAGE_TYPES } from "@/lib/sila/catalog";
+import { CARRIAGE_TYPES, COUNTRY, DOC, docOn, POSTS } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
 import { leavesFrom, statesOrigin } from "@/lib/sila/engine";
 import { LIVE } from "@/lib/mode";
@@ -96,7 +96,7 @@ export function Paper({ doc, st }: { doc: Doc; st: State }) {
       <div className="mx-4 grid grid-cols-1 border-s border-t border-line-strong @md:grid-cols-2 @xl:mx-7">
         {isGoods && <>
           <Box label={tx("Exporter / seller", "المصدّر / البائع")}>{L(st.orgs[ship?.exporter ?? doc.issuer]?.name ?? { en: "—", ar: "—" })}</Box>
-          <Box label={tx("Consignee / buyer", "المرسل إليه / المشتري")}>{L(imp?.name ?? { en: "—", ar: "—" })}{imp?.ids.importLicence && <div className="text-[11.5px] text-muted">{tx("Import licence", "رخصة الاستيراد")} {imp.ids.importLicence}</div>}</Box>
+          <Box label={tx("Consignee / buyer", "المرسل إليه / المشتري")}>{L(imp?.name ?? { en: "—", ar: "—" })}{imp?.ids.importLicence && <div className="text-[11.5px] text-muted">{say(DOC.IL.name)} {imp.ids.importLicence}</div>}</Box>
           {/* the origin as the invoice states it: on each line, it stands for the certificate of origin (Customs Instruction
               43/2024) */}
           {doc.type === "INV" && lines.length > 0 && <Box label={tx("Origin", "المنشأ")}>{said.length ? said.map((cc) => L(COUNTRY[cc] ?? { en: cc, ar: cc })).join(lang === "ar" ? "، " : ", ") : tx("Not stated", "غير مذكور")}{said.length > 0 && !statesOrigin(doc) && <div className="text-[11.5px] text-muted">{tx("Not on every line", "ليس في كل بند")}</div>}</Box>}

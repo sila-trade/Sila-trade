@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Check, CircleAlert, CircleCheck, CircleDashed, CircleX, FileSearch, FileText, Scale, ShieldAlert, ShieldCheck } from "lucide-react";
 import { fmtDate, fmtNum } from "@/lib/format";
-import { POSTS } from "@/lib/sila/catalog";
+import { DOC, POSTS } from "@/lib/sila/catalog";
 import { docOf, land, partDocs, shippedInvoice } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import { askDocuments, askQuestion } from "@/lib/sila/store";
@@ -272,7 +272,7 @@ export function OriginCard({ s, st }: { s: Shipment; st: State }) {
             <li key={i} className="px-5 py-2.5">
               <span className="block truncate">{L(l.desc)}</span>
               <span className="mt-0.5 flex flex-wrap gap-x-3 text-[12px] text-muted">
-                {[tx("File", "الملف"), tx("Invoice", "الفاتورة"), tx("Certificate", "الشهادة")].slice(0, certified ? 3 : 2).map((k, j) => (
+                {[tx("File", "الملف"), say(DOC.INV.short), tx("Certificate", "الشهادة")].slice(0, certified ? 3 : 2).map((k, j) => (
                   <span key={k} className={cx(said[j] && said[j] !== l.origin && "font-medium text-bad")}>{k}: {name(said[j])}</span>
                 ))}
               </span>
@@ -282,7 +282,7 @@ export function OriginCard({ s, st }: { s: Shipment; st: State }) {
       </ul>
       <dl className="divide-y divide-line border-t border-line text-[12.5px]">
         {/* (an invoice that doesn't give each line's origin is why a certificate is asked) */}
-        {m.noLineOrigin && <Fact k={tx("Invoice", "الفاتورة")}>{tx("Doesn't give each line's origin", "لا تذكر منشأ كل بند")}</Fact>}
+        {m.noLineOrigin && <Fact k={say(DOC.INV.short)}>{tx("Doesn't give each line's origin", "لا تذكر منشأ كل بند")}</Fact>}
         {coo && <Fact k={tx("Certificate", "الشهادة")}>{say(m.form)} · <span className="ltr whitespace-nowrap">{coo.number}</span><span className="block text-[12px] text-faint">{L(coo.issuingBody ?? { en: "", ar: "" })}</span></Fact>}
         {m.producer && <Fact k={tx("Producer named", "المنتِج المذكور")}>{L(m.producer.org.short)}<span className="block text-[12px] text-faint">{say(m.producer.activity)}{m.producer.freeZone ? say(m.producer.freeZone) : ""}{m.producer.org.kyb?.checks.registry.ref ? <> · <span className="ltr whitespace-nowrap">{m.producer.org.kyb.checks.registry.ref}</span></> : ""}</span></Fact>}
         {m.shippedFrom && <Fact k={tx("Shipped from", "شُحنت من")}>{L(m.shippedFrom)}{s.origin.place && <> · {L(s.origin.place)}</>}</Fact>}
@@ -327,14 +327,14 @@ export function ExportCard({ s, st, me }: { s: Shipment; st: State; me?: Me }) {
   const ask = () => me && m.ask && askQuestion(me.actor, s.id, m.ask, "EXPORTDECL");
   if (!g) return (
     <Card>
-      <CardHeader title={tx("Export declaration", "بيان التصدير")} sub={m.sub && say(m.sub)}
+      <CardHeader title={say(DOC.EXPORTDECL.name)} sub={m.sub && say(m.sub)}
         action={m.ask ? <button onClick={ask} className={cx(btn.secondary, "shrink-0 whitespace-nowrap")}><FileSearch className="size-4" />{tx("Ask the importer for it", "اطلبوه من المستورد")}</button> : undefined} />
     </Card>
   );
   const money = (v: number, cur?: string) => `${cur ?? s.currency} ${fmtNum(Math.round(v), lang)}`;
   return (
     <Card>
-      <CardHeader title={<>{tx("Export declaration", "بيان التصدير")} · <span className="ltr whitespace-nowrap">{g.doc.number}</span></>} sub={<>{L(g.doc.issuingBody ?? { en: "", ar: "" })} · {fmtDate(g.doc.date, lang)}</>}
+      <CardHeader title={<>{say(DOC.EXPORTDECL.name)} · <span className="ltr whitespace-nowrap">{g.doc.number}</span></>} sub={<>{L(g.doc.issuingBody ?? { en: "", ar: "" })} · {fmtDate(g.doc.date, lang)}</>}
         action={m.badge ? <Badge tone={m.badge.tone}>{say(m.badge.words)}</Badge> : undefined} />
       <ul className="divide-y divide-line border-t border-line text-[12.5px]">
         {m.lines.map(({ data: { x }, under, stake }) => {
@@ -343,7 +343,7 @@ export function ExportCard({ s, st, me }: { s: Shipment; st: State; me?: Me }) {
               <span className="block truncate">{L(x.desc)} <span className="ltr font-mono text-[12px] text-faint">{x.hs}</span></span>
               <span className="mt-0.5 flex flex-wrap gap-x-3 text-[12px] text-muted">
                 <span>{tx("Export", "التصدير")}: {fmtNum(x.exportQty, lang)} {x.unit} · <span className="ltr">{money(x.exportValue, g.doc.currency)}</span></span>
-                <span className={cx(under && "font-medium text-bad")}>{tx("Invoice", "الفاتورة")}: {fmtNum(x.invoiceQty, lang)} {x.unit} · <span className="ltr">{money(x.invoiceValue, g.inv.currency)}</span></span>
+                <span className={cx(under && "font-medium text-bad")}>{say(DOC.INV.short)}: {fmtNum(x.invoiceQty, lang)} {x.unit} · <span className="ltr">{money(x.invoiceValue, g.inv.currency)}</span></span>
                 {stake && <span className="font-medium text-warn">{say(stake)}</span>}
               </span>
             </li>

@@ -346,7 +346,7 @@ export function Shell({ me, children }: { me: Me; children: React.ReactNode }) {
   }, [open]);
   const isActive = (it: Item) => (it.also ?? []).some((p) => path === p || path.startsWith(p + "/"))
     || (it.exact ? path === it.href : path === it.href || path.startsWith(it.href + "/") || (it.href !== `/${me.ws}` && path.startsWith(it.href)));
-  const sub = me.ws === "trade" && me.org.profile === "importer" ? (me.org.verified === "verified" ? b("Importer · verified", "مستورد · موثّق") : b("Importer", "مستورد"))
+  const sub = me.ws === "trade" && me.org.profile === "importer" ? (me.org.verified === "verified" ? b("Importer · verified", "مستورد · موثّق") : PARTY.importer.name)
     : me.ws === "broker" ? b(me.org.ids.brokerLicence ? `Broker licence ${me.org.ids.brokerLicence}` : "Licensed brokerage", me.org.ids.brokerLicence ? `رخصة تخليص ${me.org.ids.brokerLicence}` : "مكتب تخليص مرخّص")
     : me.ws === "customs" ? (me.person.post ? b(`${POSTS[me.person.post].name.en} customs`, `جمارك ${POSTS[me.person.post].name.ar}`) : b("Pre-arrival desk · all posts", "مكتب ما قبل الوصول · كل المراكز"))
     : me.ws === "agency" ? (regimeOf(me.org)?.desk ?? me.org.short)

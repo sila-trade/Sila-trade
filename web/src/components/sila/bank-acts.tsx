@@ -7,12 +7,12 @@ import { fmtDate, kwDay } from "@/lib/format";
 import { clock } from "@/lib/sila/env";
 import { actMatures, adviceWords,  answerCollectionWords,   collectionTermsLine, collectionTermsWords, decisionWords,  draweeSaidWords, goodsAtBankWords, instructBankWords, instructionLine, presentationAnswerWords, presentSetWords, recordActWords, sendAdviceWords, sendOriginalsWords,  setStandingWords, toBankLabel, unpaidDo, waiverAnswerWords } from "@/lib/sila/bank-words";
 import { actName, protestOnReturn, callsOnFile,  DISPOSAL, dueFrom, importerAsk, maturityDiffers, nextActs, presetAct, SHORT, shortDue, shortList, shortOwed, tenorText, unpaidAdvice, unpaidInstruction, eucp } from "@/lib/sila/bank";
-import { docAs, docOn } from "@/lib/sila/catalog";
+import { DOC, docAs } from "@/lib/sila/catalog";
 import { collectingOf } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import {      canAnswerCollection,   canDeclineAmendment, canDeclineCredit,   canReleaseGoods, canSetCollectionTerms } from "@/lib/sila/policy";
 import { sendAdvice, sendSetOriginals, receiveOriginals, answerAmendment, answerCollection, answerWaiver, declineAmendment, declineCredit, honourCollection, instructCollection, presentBankSet, recordBankAct, refuseCollection, releaseGoods, setCollectionTerms } from "@/lib/sila/store";
-import { SHORTS, type BankAct, type BankActKind, type BankSet, type CollectionInstruction, type Disposal, type Doc, type Shipment, type Short, type UnpaidInstruction } from "@/lib/sila/types";
+import { SHORTS, type BankAct, type BankActKind, type BankSet, type CollectionInstruction, type Disposal, type Shipment, type Short, type UnpaidInstruction } from "@/lib/sila/types";
 import { SignDrawer } from "../sign-drawer";
 import { useT } from "../i18n-provider";
 import { Badge, btn, Card, CardHeader, cx, field, label, Modal } from "../ui";
@@ -740,7 +740,7 @@ export function GoodsAtBank({ s, me }: { s: Shipment; me: Me }) {
  * credit stands as it was (UCP 600, Art. 10).
  */
 export function AmendmentAnswer({ s, me }: { s: Shipment; me: Me }) {
-  const { L, lang } = useT();
+  const { L } = useT();
   const tx = useTx(), say = useSay();
   const [accept, setAccept] = useState<boolean | null>(null);
   const st = me.st;
@@ -761,7 +761,7 @@ export function AmendmentAnswer({ s, me }: { s: Shipment; me: Me }) {
       <SignDrawer open={accept !== null} onClose={() => setAccept(null)} tone="company" signer={signer(me)} act={{ name: "answerAmendment", subject: s.id }}
         title={say(accept ? w.accept : w.reject)}
         fields={[
-          { label: tx("Letter of credit", "الاعتماد المستندي"), value: d.number, mono: true },
+          { label: say(DOC.LC.name), value: d.number, mono: true },
           { label: tx("Amendment", "التعديل"), value: d.amendment!.no, mono: true },
           { label: tx("From", "من"), value: bank },
           { label: tx("Your answer", "إجابتكم"), value: accept ? tx("Accept", "قبول") : tx("Reject", "رفض") },

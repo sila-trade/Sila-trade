@@ -6,7 +6,7 @@ import { ArrowLeft, CircleCheck, CircleX, FileDown, FileStack, Minus, Plus } fro
 import { fmtDate, short as shortHash } from "@/lib/format";
 import { termsIn } from "@/lib/i18n";
 import { answersCall, bankCalls, bankSetDefault, bankSetDocs, creditCurrency, creditOf, notIn, setFooter, setGoods, setTransport } from "@/lib/sila/bank";
-import { CARRIAGE_TYPES, docAs, docOn } from "@/lib/sila/catalog";
+import { CARRIAGE_TYPES, DOC, docAs, docOn } from "@/lib/sila/catalog";
 import { collectingOf, docOf } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import { canMakeBankSet } from "@/lib/sila/policy";
@@ -137,7 +137,7 @@ export function BankSetMaker({ s, me, token, back }: { s: Shipment; me: Me; toke
         </Card>
 
         <Card className="lg:sticky lg:top-6">
-          <CardHeader title={k ? tx("Letter of credit", "الاعتماد المستندي") : tx("The bank", "البنك")} />
+          <CardHeader title={k ? say(DOC.LC.name) : tx("The bank", "البنك")} />
           <div className="space-y-3 px-5 py-4 text-[13px]">
             {k && (
               <dl className="space-y-2 text-[12.5px]">
@@ -192,7 +192,7 @@ export function BankSetPrint({ s, me, set, token, back }: { s: Shipment; me: Me;
   // a collection's reference is the collecting bank's own: given when it took it on, or with its presentation
   const colRef = s.payment === "cad" && set.to === s.bank ? (collectingOf(s)?.ref || set.acts?.find((x) => x.kind === "presented")?.ref) : undefined;
   const facts: [string, React.ReactNode][] = [
-    [lc ? tx("Letter of credit", "الاعتماد المستندي") : tx("Collection reference", "مرجع التحصيل"), (k?.ref ?? (set.ref || colRef)) ? <span key="r" className="ltr font-mono">{k?.ref ?? (set.ref || colRef)}</span> : "—"],
+    [lc ? say(DOC.LC.name) : tx("Collection reference", "مرجع التحصيل"), (k?.ref ?? (set.ref || colRef)) ? <span key="r" className="ltr font-mono">{k?.ref ?? (set.ref || colRef)}</span> : "—"],
     ...(k?.bank ? [[tx("Issuing bank", "البنك المصدر"), L(k.bank)] as [string, React.ReactNode]] : []),
     // the seller's set goes to the buyer's bank on the file, through the seller's own bank (named when it made the set)
     [say(toBankLabel(s)), to ? L(st.orgs[to]?.name ?? { en: "—", ar: "—" }) : set.bank ?? "—"],

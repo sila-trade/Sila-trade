@@ -632,7 +632,7 @@ function Wizard() {
                 {mode === "land" && incoterm && f.payment && <div>
                   <h2 className="text-[17px] font-semibold">{tx("Which transport document?", "أي مستند نقل؟")}</h2>
                   <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                    {([[false, tx("Road consignment note (CMR)", "سند النقل البري (CMR)"), tx("The truck's own document, from wherever it is loaded.", "مستند الشاحنة نفسها، من حيث تُحمَّل.")],
+                    {([[false, say(DOC.CMR.name), tx("The truck's own document, from wherever it is loaded.", "مستند الشاحنة نفسها، من حيث تُحمَّل.")],
                       [true, tx("Multimodal bill of lading", "سند الشحن متعدد الوسائط"), tx("One bill from origin: by sea to a GCC port, then on by truck. Usually a FIATA FBL.", "سند شحن واحد من بلد المنشأ: بحراً إلى ميناء خليجي ثم بالشاحنة. وغالباً سند شحن فياتا FBL.")]] as const).map(([k, n, h]) => (
                       <button key={String(k)} onClick={() => set({ multimodal: k })} aria-pressed={!!f.multimodal === k} className={choice(!!f.multimodal === k)}>
                         <span className="block font-medium text-fg">{n}</span><span className="mt-0.5 block text-[12px] text-muted">{h}</span>

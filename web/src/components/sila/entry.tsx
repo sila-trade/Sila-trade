@@ -530,10 +530,10 @@ function StandsIn({ value, s, st }: { value: Entered; s: Shipment; st: Pick<Stat
         <p className="text-[12px] text-muted">{tx("The invoice can stand in for either (Customs Instruction 43/2024).", "يمكن أن تقوم الفاتورة مقام أيٍّ منهما (التعليمات الجمركية 43/2024).")}</p>
       </div>
       <ul className="divide-y divide-line">
-        {origin && row(tx("Certificate of origin", "شهادة المنشأ"), stated,
+        {origin && row(tx(DOC.COO.name.en, DOC.COO.name.ar), stated,
           stated ? tx("Not needed: every line gives its origin, and your signature certifies it.", "لا تلزم: يذكر كل بند منشأه، ويصدّق عليه توقيعكم.")
             : tx("Needed, unless every line above gives its origin.", "تلزم، ما لم يذكر كل بند أعلاه منشأه."))}
-        {packing && row(tx("Packing list", "قائمة التعبئة"), !kept && weighed,
+        {packing && row(tx(DOC.PL.name.en, DOC.PL.name.ar), !kept && weighed,
           kept ? `${tx("Needed:", "تلزم:")} ${kept}.`
             : weighed ? tx("Not needed: every line gives its packages and weights, and the invoice its shipping marks.", "لا تلزم: يذكر كل بند طروده وأوزانه، وتذكر الفاتورة علامات الشحن.")
             : tx("Needed, unless every line above gives its packages, net weight and gross weight, and the invoice its shipping marks.", "تلزم، ما لم يذكر كل بند أعلاه طروده ووزنه الصافي والقائم، وتذكر الفاتورة علامات الشحن."))}

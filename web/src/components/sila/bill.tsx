@@ -2,7 +2,7 @@
 import { Minus, Plus } from "lucide-react";
 import { EBL_RULEBOOK_VERSION, eblOrderHint } from "@/lib/sila/parties";
 import { fmtDate, fmtNum, kwDay } from "@/lib/format";
-import { billHint, COUNTRY, POSTS, sellerCarries } from "@/lib/sila/catalog";
+import { billHint, COUNTRY, DOC, POSTS, sellerCarries } from "@/lib/sila/catalog";
 import { blDraft, creditBank, originalsHow } from "@/lib/sila/engine";
 import type { BlForm, BlKind, Shipment, State } from "@/lib/sila/types";
 import type { Bi } from "@/lib/i18n";
@@ -20,7 +20,7 @@ export function useKinds(s: Pick<Shipment, "payment" | "collection" | "sellerBan
   const pay = s.payment;
   return {
     ebl: { name: tx("eBL to order", "سند شحن إلكتروني لأمر"), hint: L(eblOrderHint(s, consignee)) },
-    swb: { name: tx("Sea waybill", "مستند الشحن البحري غير القابل للتداول"), hint: pay === "lc" || pay === "cad" ? L(billHint("swb", pay)) : tx("No title and no originals: the agent releases to the named consignee. For goods already paid for.", "لا ملكية ولا أصول: يسلّم الوكيل البضاعة إلى المرسل إليه المسمّى. للبضاعة المدفوعة مسبقاً.") },
+    swb: { name: L(DOC.SWB.name), hint: pay === "lc" || pay === "cad" ? L(billHint("swb", pay)) : tx("No title and no originals: the agent releases to the named consignee. For goods already paid for.", "لا ملكية ولا أصول: يسلّم الوكيل البضاعة إلى المرسل إليه المسمّى. للبضاعة المدفوعة مسبقاً.") },
     paper: { name: tx("Paper bill of lading", "سند شحن ورقي"), hint: tx("Printed for you to sign. The originals travel by courier or through the banks, or are surrendered at origin, tracked in the file.", "تُطبع لتوقّعها، وتنتقل الأصول بالبريد السريع أو عبر البنوك أو تُسلَّم في بلد الشحن، ويتابعها الملف.") },
   } satisfies Record<BlKind, { name: string; hint: string }>;
 }
@@ -41,7 +41,7 @@ export function BlPaper({ f, st, kind, className }: { f: BlForm; st: State; kind
     return `${order ? tx("To the order of ", "لأمر ") : ""}${L(o.name)}${city ? `, ${city}` : ""}${country && !city.includes(country) ? `, ${country}` : ""}`;
   };
   const k = kind ?? f.kind ?? "ebl";
-  const title = k === "swb" ? tx("Sea waybill", "مستند الشحن البحري غير القابل للتداول") : f.house ? tx("House bill of lading", "سند شحن فرعي") : tx("Bill of lading", "سند شحن");
+  const title = k === "swb" ? say(DOC.SWB.name) : f.house ? tx("House bill of lading", "سند شحن فرعي") : tx("Bill of lading", "سند شحن");
   const box = (head: string, body: React.ReactNode, wide = false) => (
     <div className={cx("border-line-strong px-3 py-2", wide && "col-span-2")}><div className="text-[10.5px] font-medium text-muted">{head}</div><div className="mt-0.5 text-[12px] leading-snug text-fg">{body}</div></div>
   );

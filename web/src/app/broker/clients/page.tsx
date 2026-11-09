@@ -79,7 +79,7 @@ function Profile() {
           </div>
         )}
         <div className="mt-1.5 text-[13px] text-muted">
-          {[org.ids.cr && (/^CR\b/i.test(org.ids.cr) ? org.ids.cr : `${tx("CR", "السجل التجاري")} ${org.ids.cr}`), org.ids.importLicence && `${tx("Import licence", "رخصة الاستيراد")} ${org.ids.importLicence}`, L(org.city ?? { en: "", ar: "" })].filter(Boolean).join(" · ")}
+          {[org.ids.cr && (/^CR\b/i.test(org.ids.cr) ? org.ids.cr : `${tx("CR", "السجل التجاري")} ${org.ids.cr}`), org.ids.importLicence && `${say(DOC.IL.name)} ${org.ids.importLicence}`, L(org.city ?? { en: "", ar: "" })].filter(Boolean).join(" · ")}
         </div>
         <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-[13.5px] text-muted">
           <span>{c.open.length === 0 ? tx("No open files", "لا ملفات مفتوحة") : say(openFilesWords(c.open.length))}{outstanding > 0 && <> · {say(stillNeededDocsWords(outstanding))}</>}</span>

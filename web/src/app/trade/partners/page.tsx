@@ -10,7 +10,7 @@ import { SupplierLine } from "@/components/sila/kyb";
 import { InvitationLink, InvitationShare } from "@/components/sila/share-link";
 import { SignDrawer } from "@/components/sign-drawer";
 import { Badge, btn, Card, CardHeader, cx, Empty, field, PageHeader } from "@/components/ui";
-import { COUNTRY, PROFILE } from "@/lib/sila/catalog";
+import { COUNTRY, DOC, PROFILE } from "@/lib/sila/catalog";
 import { partiesOf, stage } from "@/lib/sila/engine";
 import { useMe, type Me } from "@/lib/sila/me";
 import { usePages } from "@/components/sila/pages";
@@ -22,6 +22,7 @@ import { brokerageAt } from "@/lib/sila/actions";
 import { hasDraft } from "@/lib/drafts";
 import { filesWords, openFilesWords, sinceWords } from "@/lib/sila/count-words";
 import { appointmentSignedOnWords, invitationEmailedWords, invitedOnWords, onSilaSignWords } from "@/lib/sila/org-words";
+import { PARTY } from "@/lib/sila/parties";
 
 /** Partners: the broker appointment (client mandate) and the companies you trade with. */
 export default function Partners() {
@@ -127,7 +128,7 @@ export default function Partners() {
         // by e-mail: the brokerage on Sila at that address, if there is one (else it is named by its address until it registers)
         const at = byEmail ? brokerageAt(st, byEmail) : undefined, to = byEmail ? (at?.member ? at : undefined) : st.orgs[pick];
         return (
-          <SignDrawer open={sign} onClose={() => { setSign(false); setByEmail(""); }} act={byEmail ? { name: "appointBrokerByEmail", subject: byEmail } : { name: "appointBroker", subject: pick }} title={tx("Broker appointment", "تفويض المخلّص الجمركي")}
+          <SignDrawer open={sign} onClose={() => { setSign(false); setByEmail(""); }} act={byEmail ? { name: "appointBrokerByEmail", subject: byEmail } : { name: "appointBroker", subject: pick }} title={say(DOC.MANDATE.name)}
             fields={[{ label: tx("Broker", "المخلّص"), value: to ? L(to.name) : byEmail }, { label: tx("Licence", "الرخصة"), value: to?.ids.brokerLicence ?? (byEmail ? tx("Checked by Sila as they register", "تتحقق منها صلة عند تسجيلهم") : "") }, { label: tx("Send files to customs", "إرسال الملفات إلى الجمارك"), value: share ? tx("Yes", "نعم") : tx("No", "لا") }]}
             confirmLabel={tx("Sign appointment", "توقيع التفويض")} onSigned={async () => {
               if (byEmail) { const r = await appointBrokerByEmail(me.actor, byEmail, share); setInvite(null); setByEmail(""); if (r && !st.orgs[r.broker]?.member) setSent(r.broker); }
@@ -156,7 +157,7 @@ function TradingPartners({ me, files, others }: { me: Me; files: Shipment[]; oth
           <li key={o.id} data-row className="flex items-center gap-4 px-5 py-3.5">
             <div className="min-w-0 flex-1">
               <OrgLine org={o} className="text-[13.5px] font-semibold" />
-              <div className="mt-0.5 text-[12px] text-muted">{[o.kind === "broker" ? tx("Customs broker", "مخلّص جمركي") : o.profile ? L(PROFILE[o.profile]) : o.kind === "carrier" ? (files.some((s) => s.agent === o.id) ? tx("Shipping agent", "وكيل ملاحي") : tx("Shipping line", "خط ملاحي")) : o.kind === "bank" ? tx("Bank", "بنك") : "", L(COUNTRY[o.country] ?? { en: o.country, ar: o.country })].filter(Boolean).join(" · ")}</div>
+              <div className="mt-0.5 text-[12px] text-muted">{[o.kind === "broker" ? say(PARTY.broker.name) : o.profile ? L(PROFILE[o.profile]) : o.kind === "carrier" ? (files.some((s) => s.agent === o.id) ? say(PARTY.agent.name) : say(PARTY.line.name)) : o.kind === "bank" ? say(PARTY.bank.name) : "", L(COUNTRY[o.country] ?? { en: o.country, ar: o.country })].filter(Boolean).join(" · ")}</div>
               <SupplierLine o={o} />
               <EmailLine org={o} me={me} className="mt-0.5" />
             </div>
