@@ -107,3 +107,32 @@ What the Kuwaiti plan's figures become in Russia, each with its source. Gathered
 - **Electronic archive of the declarant (ЭАД):** the documents a declaration rests on are placed in the declarant's
   archive in ЕАИС ФТС and referenced in box 44 (alta.ru; Kontur.Declarant). They are uploaded by the declarant, as copies.
 - **Customs value:** the transaction value remains the basis (ТК ЕАЭС ст. 38–39); post-release control: ТК ЕАЭС ch. 50.
+
+## 8. Re-checked for the third version (9 Nov, night; owner's comments)
+
+- **Imports 2025, confirmed:** USD 279.0bn (−1.4%), exports 418.3bn, turnover 697.3bn, from FCS data ("Коммерсантъ",
+  11 Feb 2026, via finance.mail.ru). FCS's January–November figure was 249.0bn (1prime.ru, 15 Jan 2026).
+- **Declarations 2025:** 3.88m, 86.4% registered and 27.9% released automatically, as Optimalog summarises FCS's final
+  report; post-release control charged an extra RUB 49.3bn in 2025 (same summary). FCS publishes no import/export split:
+  2.4m import declarations stays an estimate. 2023: about 3m declarations, ~85% registered and ~27% released
+  automatically; automatic release opened to medium-risk companies on 20 Oct 2024 (102k of 122k active traders are
+  medium risk) (alta.ru).
+- **Bank of Russia, corrected:** suspicious transfers abroad RUB 24.3bn in 2025 (−5%); of them advance payments for
+  imported goods RUB 9.5bn and goods whose import isn't documented RUB 4.0bn (cbr.ru, resist_sub/2025_2). The second
+  version's "mostly through advances for goods never imported" was wrong.
+- **FCS head on false documents:** forged invoices, certificates and contracts understate value "в десятки раз"; ending
+  the schemes could bring "по скромным подсчетам" up to RUB 300bn over five years (RBC interview, pravo.ru, 5 Aug 2025);
+  post-release checks found RUB 56.4bn of violations in 2024, +58% (same).
+- **Additional charges after checks:** RUB 35.2bn in H1 2026, RUB 28.1bn in H1 2025 (+25%) (FCS via «Ведомости»,
+  tks.ru 19 Aug 2026).
+- **Grey brokers:** "about 20% of import declarations" is market participants' estimate, not FCS's; FCS opened over
+  1,000 cases under КоАП 16.23 in H1 2026, +52% (tks.ru, 5 Aug 2026).
+- **How a declaration is checked (ТК ЕАЭС):** documents behind the declaration are placed in the declarant's electronic
+  archive before filing and listed in box 44 (Контур.Декларант); art. 80(2): documents customs can get from its own or
+  other state systems need not be submitted; art. 119: release within 4 hours, 1 working day when documents are
+  requested, extendable to 10 working days; art. 121: release before checks end against security (customs value);
+  art. 114: declaration before arrival allowed; ch. 50: post-release control.
+- **Electronic transport documents:** 140-ФЗ of 7 Jun 2025 in force 1 Sep 2026; over 50m documents and 38,000
+  organisations by early September (Mintrans, tks.ru 23 Sep 2026); fines only from 1 Mar 2027.
+- **Broker fees:** 12–26 thousand RUB a declaration comes from one source (selsup.ru, Aug 2026), labelled as open
+  price lists; no second source found.
