@@ -2,7 +2,7 @@ import { dateFormat, fmtDate, kwDay, kwDays, sentences } from "../format";
 import { versionChanges } from "./doc-words";
 import { CONTACT, HOME, isHome } from "./home";
 import { type Bi, lowerFirst, arDaysOf, arDocs, arDocsOf, arFem, arLateDocs, arFiles, arFor, arN, enDays, noStop, owns, side, termsIn, upperFirst } from "../i18n";
-import { originGroup, isBill, billRow, transportRow, transportRowType, transportDocType, LADING_DOCS, ORIGINALS_BILLS, billOfTitle, CARRIAGE_TYPES, againName, AGENT_NAME, agentRole, BILL_KINDS, WAYBILLS, COUNTRY, DOC, DOC_GROUPS, billOn, docAs, docOn, FROM_ABROAD, hasAgent, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, readField, RULES, sellerCarries, TRANSPORT_ITEMS, paymentOf, givesSailing } from "./catalog";
+import { openingPlace, termsWords, originGroup, isBill, billRow, transportRow, transportRowType, transportDocType, LADING_DOCS, ORIGINALS_BILLS, billOfTitle, CARRIAGE_TYPES, againName, AGENT_NAME, agentRole, BILL_KINDS, WAYBILLS, COUNTRY, DOC, DOC_GROUPS, billOn, docAs, docOn, FROM_ABROAD, hasAgent, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, readField, RULES, sellerCarries, TRANSPORT_ITEMS, paymentOf, givesSailing } from "./catalog";
 import { INCOTERM_RULES } from "./incoterms";
 import { codesAt, isActionable, isAsk, isDone, isReleased, joinBi, packingKept, packingListOwed, repack, reorigin, ruleApplies, wanted, ruleDueAt, hasArrived, invoiceCurrency, originalsHow, inParts, partDocs, shippedInvoice, barredOrigin, addDays, canonRule, paperOf, addEvent, ruleNote, orderOf, kybNeed, containerList, creditDoc, isClosed, isDeclared, blComplete, blDraft, buildChecklist, exemptible, goodToAdd, itemFor, DAY, docOf, dueAt, owedFrom, strangersOn, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, fileParties, namedParties, readDocument, goodsCallFor, recheck, repay, rerule, reterms, retariff, recarry, nameItems, handable, suppliersOf, land, shipped, rulesAt, stage, standInLines, uid, creditBank, orderBill, postNotice, transportDoc, priceDecision, arrivalCome, datesInOrder } from "./engine";
 import { barredBy, goodsName, type KwLine, linesUnder, tariffLines, tariffReady } from "./tariff";
@@ -861,6 +861,14 @@ function needPapers(st: State, org: string) {
 /** Where eBLs are off (env.ts): a bill is on paper or a sea waybill. */
 const EBL_OFF = b("eBLs aren't issued in Sila yet: the bill is on paper or a sea waybill", "لا تصدر سندات الشحن الإلكترونية في صلة بعد: يكون مستند النقل سند شحن ورقياً أو مستند شحن بحرياً غير قابل للتداول");
 
+/** The order's delivery terms as the file opens: the rule and the place the importer named, or else the place Sila
+ * fills by the rule (catalog.ts openingPlace), marked so the invoice's own place or a change of carriage replaces it. */
+function termsAtOpening(st: State, d: Pick<NewShipment, "incoterm" | "termsCode" | "mode" | "post">, importer: string): Pick<Shipment, "incoterm" | "termsCode" | "termsFrom" | "termsPlace"> {
+  const terms = incotermOf(d.incoterm), at = terms.place ? undefined : openingPlace(d.incoterm, d.mode, d.post, st.orgs[importer]);
+  if (!at) return { incoterm: d.incoterm.trim(), ...(d.termsCode ? { termsCode: d.termsCode } : {}) };
+  return { incoterm: `${terms.rule} ${at.place.en}`, ...(at.locode ? { termsCode: at.locode } : {}), termsFrom: "opening", termsPlace: at.place };
+}
+
 export function createShipment(st: State, a: Actor, d: NewShipment): string {
   let id = "";
   need(eblOn() || d.billKind !== "ebl", "ebl_off", EBL_OFF.en, EBL_OFF.ar);
@@ -951,7 +959,7 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
     id, goods, category: kw ? goodsOf(kw) : d.category ?? "general", mode: d.mode, origin: { country: d.country, ...(at ? { place: { en: at.name, ar: at.name }, locode: at.code } : {}), ...(d.from && d.from !== d.country ? { from: d.from } : {}),
       ...(d.from && d.from !== d.country && (d.freeZone || (!!d.exporter && !!st.orgs[d.exporter]?.freeZone && st.orgs[d.exporter].country === d.from)) ? { freeZone: true as const } : {}) }, post: d.post,
     ...(d.etd ? { etd: d.etd } : {}), ...(d.eta ? { eta: d.eta } : {}),
-    importer, exporter: d.exporter ?? "", forwarder: d.forwarder, broker: asking ? undefined : d.broker, ...(d.awaitingBroker ? { awaitingBroker: d.awaitingBroker } : {}), currency: d.currency, incoterm: d.incoterm.trim(), ...(d.termsCode ? { termsCode: d.termsCode } : {}), payment: d.payment, ...(d.payment === "cad" ? { collection: d.collection ?? "dp" } : {}), ...(d.billKind ? { billKind: d.billKind } : {}),
+    importer, exporter: d.exporter ?? "", forwarder: d.forwarder, broker: asking ? undefined : d.broker, ...(d.awaitingBroker ? { awaitingBroker: d.awaitingBroker } : {}), currency: d.currency, ...termsAtOpening(st, d, importer), payment: d.payment, ...(d.payment === "cad" ? { collection: d.collection ?? "dp" } : {}), ...(d.billKind ? { billKind: d.billKind } : {}),
     // (each further supplier's goods stand in for its invoice too, under that invoice's number: addInvoice numbers them so)
     lines: [...(d.lines ?? (d.codes?.length ? standInLines(id, goods, d.country, d.codes, d.value) : [])),
       ...others.flatMap((o, k) => standInLines(id, goods, madeIn(o), o.codes).map((l) => ({ ...l, part: k + 2 })))],
@@ -3303,7 +3311,7 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
   if (c.terms) {
     const { rule, code, next } = termsNamed(s, c.terms);
     if (next !== s.incoterm) {
-      s.incoterm = next; delete s.termsFrom;
+      s.incoterm = next; delete s.termsFrom; delete s.termsPlace;
       if (code) s.termsCode = code; else delete s.termsCode;
       const moved = reterms(st, s);
       // (who sends the transport document follows: under EXW the buyer's own carrier issues it to the buyer)
@@ -3461,11 +3469,16 @@ export function setCarriage(st: State, a: Actor, shipId: string, c: Carriage) {
     }
   }
   s.post = post;
-  // terms that name the place the goods arrive at, as filled from the post, follow the post (a place the parties named
-  // stays theirs)
+  // a place Sila filled when the file opened (files before 9 November: the post's name) follows the carriage, by the
+  // rule's place (catalog.ts openingPlace); a place the parties named stays theirs
   const terms = incotermOf(s.incoterm), oldAt = POSTS[was.post];
-  const termsMoved = post !== was.post && !!oldAt && /^[CD]/.test(terms.rule) && terms.place === oldAt.name.en;
-  if (termsMoved) { s.incoterm = `${terms.rule} ${at.name.en}`; if (at.locode) s.termsCode = at.locode; else delete s.termsCode; }
+  const filled = s.termsFrom === "opening" || (!s.termsFrom && !!oldAt && /^[CD]/.test(terms.rule) && terms.place === oldAt.name.en);
+  const place = filled && (post !== was.post || mode !== was.mode) ? openingPlace(s.incoterm, mode, post, st.orgs[s.importer]) : undefined;
+  const termsMoved = !!place && place.place.en !== terms.place, termsWere = termsWords(s);
+  if (termsMoved) {
+    s.incoterm = `${terms.rule} ${place.place.en}`; s.termsFrom = "opening"; s.termsPlace = place.place;
+    if (place.locode) s.termsCode = place.locode; else delete s.termsCode;
+  }
   if (bulk) s.bulk = true; else delete s.bulk;
   if (multimodal) s.multimodal = true; else delete s.multimodal;
   const moved = recarry(st, s), goods = retariff(st, s);
@@ -3480,7 +3493,7 @@ export function setCarriage(st: State, a: Actor, shipId: string, c: Carriage) {
   const lines = [
     (was.mode !== s.mode || was.post !== s.post) && b(`Arrives: ${POSTS[was.post]?.name.en ?? was.post} → ${POSTS[s.post].name.en}`, `الوصول: ${side(POSTS[was.post]?.name.ar ?? was.post)} ← ${side(POSTS[s.post].name.ar)}`),
     way.en !== was.way.en && b(`${was.way.en} → ${way.en}`, `${side(was.way.ar)} ← ${side(way.ar)}`),
-    termsMoved && b(`Terms: ${terms.rule} ${oldAt.name.en} → ${s.incoterm}`, `الشروط: ${side(`${terms.rule} ${oldAt.name.ar}`)} ← ${side(`${terms.rule} ${at.name.ar}`)}`),
+    termsMoved && b(`Terms: ${termsWere.en} → ${s.incoterm}`, `الشروط: ${side(termsWere.ar)} ← ${side(termsWords(s).ar)}`),
   ].filter((x): x is Bi => !!x);
   addEvent(s, now(), b(`How the goods travel: ${lines.map((x) => x.en).join("; ")}`, `طريقة نقل البضاعة: ${lines.map((x) => x.ar).join("؛ ")}`), nameOf(st, a));
   for (const p of new Set(partiesOf(s))) if (p !== a.org && !doneOnLink(st, s, p))

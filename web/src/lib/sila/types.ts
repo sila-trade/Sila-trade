@@ -827,8 +827,12 @@ export type Shipment = {
   incoterm: string;
   /** the named place's UN/LOCODE, when it was picked from the list */
   termsCode?: string;
-  /** the named place came from the supplier's invoice (the importer didn't name one): a corrected invoice updates it */
-  termsFrom?: "invoice";
+  /** the named place came from the supplier's invoice (the importer didn't name one): a corrected invoice updates it; or
+   * Sila filled it when the file opened (catalog.ts openingPlace): the invoice's own place under a rule naming a place
+   * of destination replaces it, and a change of carriage moves it */
+  termsFrom?: "invoice" | "opening";
+  /** the place Sila filled, in both languages (the incoterm holds its English) */
+  termsPlace?: Bi;
   lines: Line[]; // the true goods (seed only; documents carry what was read)
   refs: { bl?: string; awb?: string; cmr?: string; invoice?: string; do?: string; container?: string; plate?: string; pre?: string; vessel?: string; voyage?: string; flight?: string };
   /** the last day of the carrier's free time, as this shipment's delivery order states it: the documents the declaration
@@ -1138,7 +1142,7 @@ export type Mandate = {
  * the importer consented to customs seeing it before arrival. The documents themselves reach the broker once it accepts.
  */
 export type Asked = { id: string; importer: string; exporter: string; goods: Bi; mode: Mode; post: string; eta?: string; askedAt?: string;
-  etd?: string; origin?: Shipment["origin"]; incoterm?: string; lines?: { hs: string; desc: Bi }[]; docs?: { owner: string; items: Bi[] }[]; customs?: boolean };
+  etd?: string; origin?: Shipment["origin"]; incoterm?: string; termsPlace?: Bi; lines?: { hs: string; desc: Bi }[]; docs?: { owner: string; items: Bi[] }[]; customs?: boolean };
 
 export type Verification = {
   id: string;

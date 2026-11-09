@@ -1,6 +1,6 @@
 import { spellOut } from "./spell";
 import { eblOn } from "./env";
-import { type Bi, lowerFirst } from "../i18n";
+import { type Bi, lowerFirst, termsIn } from "../i18n";
 import { ISO_COUNTRIES } from "./countries";
 import { LIBRARY } from "./library";
 import type { Tone } from "../labels";
@@ -213,7 +213,7 @@ export const PROFILE: Record<Profile, Bi> = {
 };
 
 export { BUYER_CARRIES, INCOTERM_RULES, INCOTERMS, incotermOf, insuranceInPrice, sellerCarries, termsOf } from "./incoterms";
-import { BUYER_CARRIES, INCOTERM_RULES, INCOTERMS } from "./incoterms";
+import { BUYER_CARRIES, INCOTERM_RULES, INCOTERMS, incotermOf } from "./incoterms";
 
 /** Kuwait's customs posts: how goods arrive at each, and (a land border) the neighbour it faces. */
 export const POSTS: Record<string, { name: Bi; mode: Mode; pilot: boolean; locode?: string; faces?: string }> = {
@@ -227,6 +227,27 @@ export const POSTS: Record<string, { name: Bi; mode: Mode; pilot: boolean; locod
   // at the first customs office they reach (Common Customs Law, Art. 36)
   salmi: { name: b("Salmi border", "منفذ السالمي"), mode: "land", pilot: false, faces: "SA" },
   abdali: { name: b("Abdali border", "منفذ العبدلي"), mode: "land", pilot: false, faces: "IQ" },
+};
+
+/**
+ * The named place an order states when the importer names none, as Incoterms 2020 sets each rule's place: under E and F
+ * rules where the seller hands the goods over, which its invoice gives; under CFR and CIF the port of destination, the
+ * post the goods arrive at; under CPT, CIP, DAP and DPU the place of destination, the port or airport the goods arrive
+ * at or, by road, the importer's own premises (a border post is where road goods are declared, no place to deliver or
+ * unload them); under DDP the importer's premises, past the import clearance the seller makes. Nothing where the place
+ * isn't known: the supplier's invoice names it.
+ */
+export function openingPlace(terms: string, mode: Mode, post: string, importer?: Pick<Org, "city">): { place: Bi; locode?: string } | undefined {
+  const { rule } = incotermOf(terms), at = POSTS[post];
+  if (INCOTERM_RULES[rule as keyof typeof INCOTERM_RULES]?.carriage !== "seller") return undefined;
+  if (rule === "DDP" || mode === "land") return importer?.city?.en.trim() ? { place: importer.city } : undefined;
+  return at && at.mode === mode ? { place: at.name, ...(at.locode ? { locode: at.locode } : {}) } : undefined;
+}
+/** The file's delivery terms as each reader reads them: a place Sila filled in both languages, any other as written. */
+export const termsWords = (s: { incoterm?: string; termsPlace?: Bi }): Bi => {
+  const t = s.incoterm ?? "", { rule, place } = incotermOf(t);
+  // (the terms as the contract writes them: not spelt out as a sentence is)
+  return { en: t, ar: s.termsPlace && rule && place === s.termsPlace.en ? `${rule} ${s.termsPlace.ar}` : termsIn(t, "ar") };
 };
 
 /** Every country in ISO 3166-1, with the short names Sila uses for the ones it sees most. */

@@ -181,7 +181,7 @@ const PLACE_AR: Record<string, string> = { Shuwaikh: "الشويخ", Shuaiba: "�
 /** Terms of sale with a Kuwaiti place in Arabic ("CFR Shuwaikh" → "CFR الشويخ"); foreign places stay as written. */
 const PLACES_AR: [RegExp, string][] = [
   [/\bShuwaikh Port\b/g, "ميناء الشويخ"], [/\bShuaiba Port\b/g, "ميناء الشعيبة"], [/\bKuwait (International )?Airport\b/g, "مطار الكويت الدولي"],
-  [/\bNuwaiseeb border\b/gi, "منفذ النويصيب"], [/\bAbdali border\b/gi, "منفذ العبدلي"],
+  [/\bNuwaiseeb border\b/gi, "منفذ النويصيب"], [/\bAbdali border\b/gi, "منفذ العبدلي"], [/\bSalmi border\b/gi, "منفذ السالمي"], [/\bDoha Port\b/g, "ميناء الدوحة"],
 ];
 export const termsIn = (terms: string, lang: Lang) => (lang === "ar"
   ? PLACES_AR.reduce((t, [re, ar]) => t.replace(re, ar), terms).replace(/\b(Shuwaikh|Shuaiba|Kuwait|Nuwaiseeb|Abdali)\b/g, (m) => PLACE_AR[m])

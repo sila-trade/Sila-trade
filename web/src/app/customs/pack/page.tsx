@@ -5,7 +5,6 @@ import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { CheckCheck, ChevronRight, Eye } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
-import { termsIn } from "@/lib/i18n";
 import { LedgerTimeline } from "@/components/ledger";
 import { OnChain } from "@/components/sila/on-chain";
 import { Parties,  useNow, useSay, useTx, WithRefs } from "@/components/sila/bits";
@@ -145,7 +144,6 @@ function StandsCard({ s, me }: { s: Shipment; me: Me }) {
 
 /** The facts an officer weighs: how complete the file is, how much notice the post had, and who is on it. */
 function PackFacts({ s, me }: { s: Shipment; me: Me }) {
-  const { lang } = useT();
   const tx = useTx(), say = useSay();
   const now = useNow();
   // how complete the file is, the notice the post had, the terms, the tests still owed (customs-card.ts)
@@ -154,7 +152,7 @@ function PackFacts({ s, me }: { s: Shipment; me: Me }) {
     [say(f.arrival.label), say(f.arrival.value)],
     [tx("Documents in", "المستندات المقدّمة"), say(f.docsIn)],
     [tx("Notice given", "مدة الإشعار المسبق"), <>{say(f.notice)}{f.sent ? <span className="text-faint"> · {say(f.sent)}</span> : null}</>],
-    [tx("Terms", "الشروط"), termsIn(f.data.terms, lang)],
+    [tx("Terms", "الشروط"), say(f.data.terms)],
   ];
   return (
     <Card>

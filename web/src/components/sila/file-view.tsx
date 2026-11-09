@@ -9,7 +9,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowUpRight, BellRing, CalendarClock, Check, Eye, FileSignature, History, Mail, MessagesSquare, PencilLine, Plus, Share2, ShieldCheck, ShieldOff, XCircle } from "lucide-react";
 import { fmtDate,  kwDay, kwDayOf, kwStart } from "@/lib/format";
-import { BILL_KINDS, billChoices, countriesBy, docOn, GOODS, hasAgent, incotermOf, INCOTERMS, MODE, paymentOf, PAYMENTS, POSTS, isBill, billRow, BILLS } from "@/lib/sila/catalog";
+import { termsWords, BILL_KINDS, billChoices, countriesBy, docOn, GOODS, hasAgent, incotermOf, INCOTERMS, MODE, paymentOf, PAYMENTS, POSTS, isBill, billRow, BILLS } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
 import { requestChat, requestMessage } from "@/lib/sila/request-message";
 import { InvitationLink, InvitationShare, ShareLink } from "./share-link";
@@ -22,7 +22,6 @@ import { INCOTERM_RULES } from "@/lib/sila/incoterms";
 import { MODES, type BlKind, type Doc, type DocType, type Mode, type Payment, type Shipment } from "@/lib/sila/types";
 import { LedgerTimeline } from "../ledger";
 import { OnChain } from "./on-chain";
-import {  termsIn } from "@/lib/i18n";
 import { useT } from "../i18n-provider";
 import { Badge, btn, Card, CardHeader, cx, field, label, Modal, Switch, TabBar } from "../ui";
 import { EmailLine } from "./change-email";
@@ -365,7 +364,7 @@ function Facts({ s, me }: { s: Shipment; me: Me }) {
     // the agencies whose approval the goods need, by their tariff lines (the kind of goods until the tariff is in)
     // (not in the MVP, with no agency on Sila: the approvals the law asks for are documents on the checklist)
     [tx("Approvals", "الموافقات"), govSide && agenciesOn() && (approvals ? (approvals.length ? approvals.map(L).join(" · ") : tx("None needed", "لا تحتاج إلى موافقات")) : L(GOODS[s.category].name))],
-    [<>{tx("Terms", "الشروط")}<IncotermHelp terms={s.incoterm} className="ms-1" /></>, termsIn(s.incoterm, lang)],
+    [<>{tx("Terms", "الشروط")}<IncotermHelp terms={s.incoterm} className="ms-1" /></>, L(termsWords(s))],
     [<>{tx("Payment", "الدفع")}{pay && <Explain title={pay.name} body={[pay.hint, ...(s.payment === "lc" ? [TERM.lc.body] : s.payment === "cad" ? [TERM.collection.body] : [])]} className="ms-1" />}</>, pay && L(pay.name)],
     // the financing chosen with the file: the importer's and its bank's only (a party's view never carries another's)
     [tx("Financing", "التمويل"), s.financing && (me.org.id === s.importer || me.org.id === s.bank) && say(financingWords(me.st, s).fact!)],

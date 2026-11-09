@@ -30,7 +30,7 @@ import { Thread } from "@/components/sila/messages";
 import { SubmitModal } from "@/components/sila/submit";
 import { btn, Card, CardHeader, cx, Empty, field, label } from "@/components/ui";
 import { fmtDate, fmtNum, kwDay, kwDayOf } from "@/lib/format";
-import { askedAgain, COUNTRY, DOC_GROUPS, docOn, dueWords, MODE, paymentOf, sellerCarries, TRANSPORT_ITEMS, isBill, billRow } from "@/lib/sila/catalog";
+import { askedAgain, termsWords, COUNTRY, DOC_GROUPS, docOn, dueWords, MODE, paymentOf, sellerCarries, TRANSPORT_ITEMS, isBill, billRow } from "@/lib/sila/catalog";
 import { dotted, lineName, lineOf } from "@/lib/sila/tariff";
 import { useTariff } from "@/components/sila/tariff-codes";
 import {  collectingOf,  handable, handOf, hasArrived,  isOpen, orderOf, ruleNote, shipped } from "@/lib/sila/engine";
@@ -56,7 +56,7 @@ import { DocModal } from "@/components/sila/paper";
 import { bankKeeps, bankRole, bankSpace,  seesDoc, viewFor } from "@/lib/sila/view";
 import { HOME, useSession } from "@/lib/auth";
 import { useT } from "@/components/i18n-provider";
-import { type Bi, termsIn, tidy } from "@/lib/i18n";
+import { type Bi, tidy } from "@/lib/i18n";
 import { DocHelp } from "@/components/sila/explain";
 import { NextStep } from "@/components/sila/next-step";
 import { CreditCancel } from "@/components/sila/credit-cancel";
@@ -480,7 +480,7 @@ function OrderAnswer({ s, me }: { s: Shipment; me: Me }) {
     [tx("Registered address", "العنوان المسجّل"), place],
     [tx("Commercial registration", "السجل التجاري"), o?.ids.cr && <span className="ltr">{o.ids.cr}</span>],
     [tx("Import licence", "رخصة الاستيراد"), o?.ids.importLicence && <span className="ltr">{o.ids.importLicence}</span>],
-    [tx("Terms", "الشروط"), termsIn(s.incoterm, lang)],
+    [tx("Terms", "الشروط"), L(termsWords(s))],
     [tx("Payment", "الدفع"), pay ? L(pay.name) : ""],
     [tx("Route", "المسار"), say(w.route)],
     [tx("Approximate value", "القيمة التقريبية"), estimate > 0 ? <span className="ltr">{s.currency} {fmtNum(estimate, lang)}</span> : ""],

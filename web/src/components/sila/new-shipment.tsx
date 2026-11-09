@@ -335,10 +335,6 @@ function Wizard() {
   // `appointing`: the brokerage whose appointment was just signed, given the file as it opens (or the
   // file waits for its answer)
   const open = async (appointing?: { broker?: string; email?: string; share: boolean }) => {
-    // the named place, asked once: under C and D terms where the goods arrive (the next step's place); under E and F
-    // terms the supplier's invoice gives it (where the supplier hands the goods over)
-    const arrival = /^[CD]/.test(incoterm) ? POSTS[post] : undefined;
-    const named = arrival?.name.en ?? "";
     const exporter = f.exporter === "__new" ? await inviteOrg(me.actor, f.newName.trim(), f.newCountry, f.newEmail.trim()) : f.exporter;
     const forwarder = fwdPick === "__new" ? await inviteOrg(me.actor, f.fwdName.trim(), f.fwdCountry, f.fwdEmail.trim(), "forwarder") : fwdPick || undefined;
     // further suppliers: a new one invited by its e-mail, as the first
@@ -351,7 +347,8 @@ function Wizard() {
     // the goods' lines stand in for the invoice's until the supplier sends it; their name and kind come from the tariff
     const id = await createShipment(me.actor, {
       mode: mode!, country, from: leaves || undefined, ...(fromZone ? { freeZone: true } : {}), post, exporter, forwarder, broker: to, ...(!to && waiting ? { awaitingBroker: waiting } : {}),
-      currency: f.currency, incoterm: `${incoterm} ${named}`.trim(), ...(arrival?.locode ? { termsCode: arrival.locode } : {}), codes: f.codes, value: Number(f.value) || undefined,
+      // (the rule alone: the place follows from it as the file opens, catalog.ts openingPlace)
+      currency: f.currency, incoterm, codes: f.codes, value: Number(f.value) || undefined,
       // with a broker still to accept, the file is shared once they do
       // (a broker invited now: its appointment, signed once it registers, carries the consent)
       // (the clearance left to another party: the importer's own answer, for the broker it names)

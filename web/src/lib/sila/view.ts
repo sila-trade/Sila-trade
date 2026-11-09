@@ -169,7 +169,7 @@ export function askedBrief(st: Pick<State, "docs" | "orgs">, s: Shipment): Asked
   // between the two of them)
   for (const i of s.checklist) if (i.type !== "MANDATE" && !i.askedBy && brokerUses(st, s, i.type)) by.set(i.owner, [...(by.get(i.owner) ?? []), i.label]);
   return { id: s.id, importer: s.importer, exporter: s.exporter, goods: s.goods, mode: s.mode, post: s.post, eta: s.eta, ...(s.brokerAskedAt ? { askedAt: s.brokerAskedAt } : {}),
-    etd: s.etd, origin: s.origin, incoterm: s.incoterm, lines: s.lines.map((l) => ({ hs: l.hs, desc: l.desc })),
+    etd: s.etd, origin: s.origin, incoterm: s.incoterm, ...(s.termsPlace ? { termsPlace: s.termsPlace } : {}), lines: s.lines.map((l) => ({ hs: l.hs, desc: l.desc })),
     docs: [...by].map(([owner, items]) => ({ owner, items })), customs: s.customs.shared || !!s.customs.shareOnAccept };
 }
 

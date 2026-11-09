@@ -457,12 +457,12 @@ export function retariff(st: Pick<State, "docs" | "rules" | "posts">, s: Shipmen
   const out = { added: [] as ChecklistItem[], dropped: [] as ChecklistItem[] };
   if (isClosed(s)) return out;
   const inv = docOf(st, s, "INV");
-  // the delivery terms' named place, when the importer didn't name one (or has only the post the goods arrive at, under a rule
-  // naming a place of destination), is the invoice's (a corrected invoice updates it)
+  // the delivery terms' named place, when the importer didn't name one (or has only the place Sila filled as the file
+  // opened, under a rule naming a place of destination), is the invoice's (a corrected invoice updates it)
   if (inv?.incoterm) {
     const f = incotermOf(s.incoterm), i = incotermOf(inv.incoterm);
     if (i.rule && i.rule === f.rule && i.place && invoiceNamesPlace(s, i.place) && i.place !== f.place) {
-      s.incoterm = `${f.rule} ${i.place}`; s.termsFrom = "invoice"; delete s.termsCode;
+      s.incoterm = `${f.rule} ${i.place}`; s.termsFrom = "invoice"; delete s.termsCode; delete s.termsPlace;
     }
   }
   const kw = tariffLines(goodsLines(st, s));
@@ -1705,15 +1705,16 @@ const countryNamed = (x: string) => {
 const isCountry = (x: string) => !!countryNamed(x);
 /**
  * The rules that name a place of destination, which can be the buyer's own door (Incoterms 2020: CPT, CIP, DAP, DPU,
- * DDP), against CFR and CIF, which name a port. Under them, a place the file has only from the post the goods arrive at
- * (filled in when it opened) is no place the importer named: the invoice's own place is the deal's ("DDP Hawally,
+ * DDP), against CFR and CIF, which name a port. Under them, a place Sila filled when the file opened (catalog.ts
+ * openingPlace) is no place the importer named: the invoice's own place is the deal's ("DDP Hawally,
  * Block 4"), unless it lies in another country (a delivery abroad, which leaves the carriage to Kuwait to the buyer).
  */
 const DESTINATION_PLACE = /^(CPT|CIP|DAP|DPU|DDP)$/;
 function invoiceNamesPlace(s: Pick<Shipment, "incoterm" | "post" | "termsFrom">, invoicePlace: string): boolean {
   const f = incotermOf(s.incoterm);
   if (!f.place || s.termsFrom === "invoice") return true;
-  if (!DESTINATION_PLACE.test(f.rule) || f.place !== POSTS[s.post]?.name.en) return false;
+  // (a file opened before 9 November holds the post's name, unmarked)
+  if (!DESTINATION_PLACE.test(f.rule) || (s.termsFrom !== "opening" && f.place !== POSTS[s.post]?.name.en)) return false;
   return !invoicePlace.split(",").some((x) => { const c = countryNamed(x); return !!c && c !== "KW"; });
 }
 /**

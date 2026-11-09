@@ -2,8 +2,7 @@
 import { atAgency } from "@/lib/sila/policy";
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { termsIn } from "@/lib/i18n";
-import { useT } from "@/components/i18n-provider";
+import { termsWords } from "@/lib/sila/catalog";
 import { LedgerTimeline } from "@/components/ledger";
 import { OnChain } from "@/components/sila/on-chain";
 import { AgencyGoods, AgencyConformity, AgencyReview, AgencySteps, AgencyViews, SupplierRecord } from "@/components/sila/agency";
@@ -91,11 +90,10 @@ function Inner() {
 
 /** Who is on the file, and the supplier's record with this agency (the route and the dates are already on the page). */
 function Facts({ s, me }: { s: Shipment; me: Me }) {
-  const { lang } = useT();
   const tx = useTx();
   return (
     <Card>
-      <CardHeader title={tx("Who's on the file", "أطراف الملف")} sub={tx(`Terms of sale: ${termsIn(s.incoterm, "en")}`, `شروط البيع: ${termsIn(s.incoterm, lang)}`)} />
+      <CardHeader title={tx("Who's on the file", "أطراف الملف")} sub={tx(`Terms of sale: ${termsWords(s).en}`, `شروط البيع: ${termsWords(s).ar}`)} />
       <div className="px-5 py-4"><Parties s={s} st={me.st} /></div>
       <SupplierRecord s={s} me={me} />
     </Card>

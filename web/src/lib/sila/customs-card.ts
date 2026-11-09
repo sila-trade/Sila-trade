@@ -1,4 +1,5 @@
 import { type Bi, lowerFirst } from "../i18n";
+import { termsWords } from "./catalog";
 import { fmtDate, relDays } from "../format";
 import { deciders, decisionOf, forAgency, outcomeName, pathName, regimeOf } from "./agency";
 import { atStakeWords, claimStakeWords, customsNotesWords, docsInWords, dutyAtStakeWords, exportDeclWords, freeZoneWords, lineAtStakeWords, noSignalsWords, noticeDaysWords, packWords, remitAskedWords, signalsStakeWords, signalStakeWords } from "./customs-words";
@@ -153,7 +154,7 @@ export function packFactsCard(st: State, s: Shipment, now: number) {
       : notice === 1 ? b("1 day", "يوم واحد") : notice === 2 ? b("2 days", "يومان") : noticeDaysWords(notice),
     sent: s.customs.sharedAt ? b(`sent ${fmtDate(s.customs.sharedAt, "en")}`, `أُرسل ${fmtDate(s.customs.sharedAt, "ar")}`) : undefined,
     // (the terms of sale as the contract gives them, a foreign place as written: data, as a name is)
-    data: { terms: s.incoterm },
+    data: { terms: termsWords(s) },
     // the tests an agency still makes in Kuwait that no document on the file answers, while the agencies aren't on Sila
     tests: testsOwed(st, s),
   };
