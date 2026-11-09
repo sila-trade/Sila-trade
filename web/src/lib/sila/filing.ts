@@ -2,13 +2,13 @@ import { fmtDate, fmtFils, fmtNum } from "../format";
 import { HOME } from "./home";
 import { termsIn, unitIn, type Bi, type Lang } from "../i18n";
 import { DUTY_BASIS, inSentence } from "./exemptions";
-import { agentRole, COUNTRY, docOn, MODE, packagesIn, paymentOf, POSTS, termsOf, TRANSPORT_ITEMS } from "./catalog";
+import { agentRole, CARRIAGE_TYPES, COUNTRY, docOn, MODE, packagesIn, paymentOf, POSTS, termsOf, TRANSPORT_ITEMS } from "./catalog";
 import { docOf, goodsLines, hash, inParts, originClaim, paidAtEntry, shippedInvoice } from "./engine";
 export { paidAtEntry } from "./engine";
 import { CUSTOMS, govNeeds, govUses } from "./gov";
 import { currentDocs, SALE_CHECKS } from "./view";
 import { clock } from "./env";
-import type { Doc, Line, Org, Shipment, State } from "./types";
+import type { Doc, DocType, Line, Org, Shipment, State } from "./types";
 import { dutyEstimate, FX_CBK, hasRate, lineOf, ratesAsOf, toKwd, type Who } from "./tariff";
 import { customsValue, valueUplift, type ValuePart } from "./value";
 
@@ -109,6 +109,10 @@ export function dutySaid(st: State, s: Shipment, { tx, lang }: Words): string | 
     : tx(`None once the certificate of origin backs the duty-free claim. About ${fmtFils(owed, "en")} otherwise`, `لا رسوم بعد أن تثبت شهادة المنشأ الإعفاء، ونحو ${fmtFils(owed, "ar")} دونها`);
 }
 
+/** What the declaration sheet's certificates and permits never list besides the transport documents (catalog.ts
+ * CARRIAGE_TYPES), each with a row of its own or no place on a declaration: the invoice and packing list, the delivery
+ * order and pre-clearance, the freight and insurance, the credit, the appointment, Sila's own and the payment's papers. */
+const NOT_PAPERS: DocType[] = ["INV", "PL", "DO", "PRE", "FREIGHT", "INSCERT", "INSPOL", "LC", "MANDATE", "DECL", "CHECKREP", "BOE", "PROFORMA"];
 /**
  * The declaration's values, grouped as the customs declaration groups them, each from a checked document: the same
  * rows on the sheet, in the filing package and in its PDF.
@@ -145,7 +149,7 @@ export function sheetRows(st: State, s: Shipment, broker: Org, { L, tx, lang }: 
   // (and the certificates an agency reviews the declaration on, the health certificate for the food authority)
   const forAgency = currentDocs(st, s).map((id) => st.docs[id]).filter((d): d is Doc => !!d && Object.values(st.orgs).some((o) => o.kind === "agency" && govUses(st, o.id).includes(d.type)));
   const papers = [...new Map([...filingDocs(st, s), ...forAgency].map((d) => [d.id, d])).values()]
-    .filter((d) => !["INV", "PL", "BL", "EBL", "SWB", "AWB", "CMR", "FBL", "DO", "PRE", "FREIGHT", "INS", "INSCERT", "INSPOL", "LC", "MANDATE", "DECL", "CHECKREP", "BOE", "PROFORMA"].includes(d.type));
+    .filter((d) => !CARRIAGE_TYPES.includes(d.type) && !NOT_PAPERS.includes(d.type));
   const rows: Omit<SheetRow, "group">[][] = [
     [
       { k: tx("Declaration type", "نوع البيان"), v: tx("Import for home use", "استيراد للاستهلاك المحلي") },

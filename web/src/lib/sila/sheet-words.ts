@@ -1,7 +1,7 @@
 import { type Bi, arFem, owns } from "../i18n";
 import { fmtDate, kwDay } from "../format";
 import { APPROVED_BODIES } from "./agency";
-import { originGroup } from "./catalog";
+import { eblBill, originGroup } from "./catalog";
 import { appointStage } from "./checklist-words";
 import { agentOf, availableFrom, deliveredAgainst, isAsk, isDeclared, isLater, isOpen, isOverdue, reusedHere, waitsFor } from "./engine";
 import { laterWords, notYet } from "./item-words";
@@ -70,7 +70,7 @@ export function sheetWords(st: State, s: Shipment, it: ChecklistItem, a: Actor, 
   const agency = agencyOf(it) ?? b("the agency", "الجهة");
   // an eBL file's bill: issued here by the line, never fetched and uploaded (the supplier names the line, where it holds
   // the item); its holder surrenders it for the delivery order
-  const eblHere = it.type === "BL" && s.billKind === "ebl";
+  const eblHere = eblBill(s, it.type);
   if (eblHere) GETS.BL = it.owner === s.line
     ? v("issue the eBL here once the goods are on board", "أصدروا سند الشحن الإلكتروني هنا بعد شحن البضاعة على متن السفينة", "issues the eBL here once the goods are on board", "يصدر سند الشحن الإلكتروني هنا بعد شحن البضاعة على متن السفينة")
     : v("name the shipping line, which issues the eBL here once the goods are on board", "سمّوا الخط الملاحي الذي يصدر سند الشحن الإلكتروني هنا بعد شحن البضاعة على متن السفينة", "names the shipping line, which issues the eBL here once the goods are on board", "يسمّي الخط الملاحي الذي يصدر سند الشحن الإلكتروني هنا بعد شحن البضاعة على متن السفينة");

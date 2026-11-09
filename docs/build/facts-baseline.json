@@ -2,15 +2,9 @@
  "note": "Facts about a file still worked out by hand outside the function that holds them (server/scripts/check-facts.mjs): each count may only fall.",
  "kinds": {
   "doc-lists": {
-   "total": 10,
+   "total": 3,
    "files": {
-    "web/src/lib/sila/engine.ts": 3,
-    "web/src/lib/sila/guide.ts": 2,
-    "web/src/lib/sila/actions.ts": 1,
-    "web/src/lib/sila/bank.ts": 1,
-    "web/src/lib/sila/filing.ts": 1,
-    "web/src/lib/sila/procedure.ts": 1,
-    "web/src/lib/sila/types.ts": 1
+    "web/src/lib/sila/engine.ts": 3
    }
   },
   "check-picks": {

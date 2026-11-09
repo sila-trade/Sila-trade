@@ -542,6 +542,14 @@ export function tariffCodes(text: string): string[] {
 export const HOUSE_BILLS: DocType[] = ["HBL", "HAWB"];
 /** The transport document a file's checklist asks for, one per mode: the bill of lading (or eBL, or sea waybill), the air
  * waybill, the road consignment note. */
+/** The consignment notes goods travel under by land: the road's (CMR) and the rail's (CIM / SMGS). */
+export const CONSIGNMENT_NOTES: DocType[] = ["CMR", "CIM"];
+/** The bill on an eBL file: the eBL itself, or the bill of lading's row on a file whose bill is an eBL. Issued in Sila by
+ * the carrier's side, passed on in Sila, never uploaded or handed to someone to send. */
+export const eblBill = (s: Pick<Shipment, "billKind">, type: DocType) => type === "EBL" || (type === "BL" && s.billKind === "ebl");
+/** A sea file's bill by the form the parties agreed for it: a sea waybill, an eBL, else the paper bill of lading. */
+export const billForm = (s: Pick<Shipment, "mode" | "billKind">, type: DocType): DocType =>
+  type === "BL" && s.mode === "sea" ? (s.billKind === "swb" ? "SWB" : s.billKind === "ebl" ? "EBL" : "BL") : type;
 export const TRANSPORT_ITEMS: DocType[] = ["BL", "EBL", "SWB", "AWB", "CMR", "FBL"];
 /**
  * A transport document comes with its sailing, from the carrier's schedule: when the goods left and when they are

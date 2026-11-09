@@ -9,7 +9,8 @@ import path from "node:path";
 // name (the car-age bar never reached the importer's lead). A copy grows stale the day the rule moves on without it.
 //
 // This ratchet holds what is left of each, per file: it may only fall, as each copy gives way to the function.
-//   doc-lists    a condition or a list naming two or more transport documents, outside the catalogue (catalog.ts:
+//   doc-lists    a condition or a list naming two or more transport documents, outside the catalogue (types.ts defines
+//                every document type; catalog.ts:
 //                TRANSPORT_ITEMS, BILLS, TITLE_BILLS, SEA_BILLS, LADING_DOCS, ORIGINALS_BILLS, CARRIAGE_TYPES and the
 //                functions on them)
 //   check-picks  a check of the file picked by a name written out, or a list of names, outside the engine that makes
@@ -33,7 +34,7 @@ import path from "node:path";
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "../..");
 const BASELINE = path.join(root, "docs/build/facts-baseline.json");
 const DIRS = ["web/src/lib", "web/src/components", "web/src/app"];
-const CATALOG = "web/src/lib/sila/catalog.ts", ENGINE = "web/src/lib/sila/engine.ts", ARRIVAL = "web/src/lib/sila/arrival.ts", ACTIONS = "web/src/lib/sila/actions.ts";
+const CATALOG = "web/src/lib/sila/catalog.ts", TYPES = "web/src/lib/sila/types.ts", ENGINE = "web/src/lib/sila/engine.ts", ARRIVAL = "web/src/lib/sila/arrival.ts", ACTIONS = "web/src/lib/sila/actions.ts";
 
 const files = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? files(path.join(d, e.name)) : /\.tsx?$/.test(e.name) ? [path.join(d, e.name)] : []);
 const read = (f) => fs.readFileSync(path.join(root, f), "utf8");
@@ -97,7 +98,7 @@ const buttonRule = (src, f) => {
 };
 
 const rules = {
-  "doc-lists": (src, f) => f === CATALOG ? 0 : src.split("\n").filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l) && new Set([...l.matchAll(TRANSPORT)].map((m) => m[1])).size >= 2).length,
+  "doc-lists": (src, f) => f === CATALOG || f === TYPES ? 0 : src.split("\n").filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l) && new Set([...l.matchAll(TRANSPORT)].map((m) => m[1])).size >= 2).length,
   "check-picks": (src, f) => f === ENGINE ? 0 : [...src.matchAll(/\.key [!=]== "([a-z][a-z0-9-]*)"/g)].filter((m) => CHECK_KEYS.has(m[1])).length
     + [...src.matchAll(/\[("[a-z][a-z0-9-]*"(?:, "[a-z][a-z0-9-]*")+)\]/g)].filter((m) => m[1].split(", ").every((k) => CHECK_KEYS.has(k.slice(1, -1)))).length,
   arrival: (src, f) => f === ENGINE || f === ARRIVAL ? 0 : [...src.matchAll(/kwDays?\([^()\n]*\)\s*(<=|>=|<|>)\s*kwDays?\([^()\n]*\beta\b[^()\n]*\)|kwDays?\([^()\n]*\beta\b[^()\n]*\)\s*(<=|>=|<|>)\s*kwDays?\(/g)].length,

@@ -2,7 +2,7 @@ import { hasArrived } from "./arrival";
 import type { Bi } from "../i18n";
 import { HOME } from "./home";
 import { clock, demoHash, digest, eblOn, fabricating, newId } from "./env";
-import { agentName, HOUSE_BILLS, approvedBody, APPROVED_BODIES, CARRIAGE_TYPES, TITLE_BILLS, SEA_BILLS, LADING_DOCS, transportRow, transportRowType, transportDocType, COUNTRY, DOC, docOn, entryKind, GCC, GMARK_LIST2, GOODS, incotermOf, MEAT_HS, onList, originGroup, PAPER_TYPES, POSTS, RULES, sellerCarries, termsOf, TRANSPORT_ITEMS } from "./catalog";
+import { agentName, eblBill, HOUSE_BILLS, approvedBody, APPROVED_BODIES, CARRIAGE_TYPES, TITLE_BILLS, SEA_BILLS, LADING_DOCS, transportRow, transportRowType, transportDocType, COUNTRY, DOC, docOn, entryKind, GCC, GMARK_LIST2, GOODS, incotermOf, MEAT_HS, onList, originGroup, PAPER_TYPES, POSTS, RULES, sellerCarries, termsOf, TRANSPORT_ITEMS } from "./catalog";
 import { agencyName, agencyRef, barredBy, dutyLine, goodsName, hasRate, type KwLine, lineName, lineOf, tariffLines, tariffReady, toKwd } from "./tariff";
 import type { BlForm, BlKind, Check, ChecklistItem, Collection, Doc, DocType, Goods, ItemState, LedgerEvent, Line, Measure, Milestone, Org, Originals, Payment, Request, Rule, Shipment, Stage, State } from "./types";
 import { lowerFirst, arDocs, enDocs, noStop, owns, upperFirst } from "../i18n";
@@ -193,7 +193,7 @@ export const collectingOf = (s: Pick<Shipment, "collecting" | "bank">) => (s.col
  */
 const OWN_ONLY: ChecklistItem["type"][] = ["PROFORMA", "BOE", "PN", "MANDATE", "LC", "SETTLE", "REMIT", "PAYREQ", "EBL"];
 export const handable = (s: Pick<Shipment, "billKind">, it: Pick<ChecklistItem, "type" | "question">) =>
-  !OWN_ONLY.includes(it.type) && !it.question && !((it.type === "BL" || it.type === "DO") && s.billKind === "ebl");
+  !OWN_ONLY.includes(it.type) && !it.question && !eblBill(s, it.type) && !(it.type === "DO" && s.billKind === "ebl");
 /** The hand-over a document falls under: its owner's, covering all it owes or this one. */
 export const handOf = (s: Pick<Shipment, "handedTo">, it: Pick<ChecklistItem, "owner" | "key">) =>
   s.handedTo?.find((h) => h.from === it.owner && (!h.keys || h.keys.includes(it.key)));

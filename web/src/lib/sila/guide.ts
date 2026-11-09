@@ -1,7 +1,7 @@
 import { spellOut } from "./spell";
 import { BODY, type Cite, citeText } from "./law";
 import type { Bi } from "../i18n";
-import { DOC_GROUPS, RULES } from "./catalog";
+import { billForm, DOC_GROUPS, RULES } from "./catalog";
 import { askedHere, creditBank, factsOf } from "./engine";
 import { fileMeets } from "./regulation/trigger";
 import { tariffLines } from "./tariff";
@@ -414,11 +414,14 @@ const carriedOn = (s: Pick<Shipment, "mode" | "billKind">): Bi =>
 export function sheetAs(s: (Pick<Shipment, "mode" | "billKind" | "originals" | "forwarder"> & Partial<Pick<Shipment, "lines" | "origin">>) | undefined, type: DocType): Sheet | undefined {
   if (!s) return SHEET[type];
   const sea = s.mode === "sea";
-  const g0 = type === "BL" && sea && s.billKind === "swb" ? sheetFor("SWB", s.mode)
-    : type === "BL" && sea && s.billKind === "ebl" && SHEET.BL && SHEET.EBL ? { ...SHEET.BL, ...SHEET.EBL, shows: SHEET.SWB?.shows } : sheetFor(type, s.mode);
+  // the bill by the form the parties agreed for it (catalog.ts billForm)
+  const kind = billForm(s, type);
+  // (a sea waybill has its own sheet; an eBL's adds to the bill's, showing what a waybill shows)
+  const g0 = kind === type ? sheetFor(type, s.mode)
+    : kind === "SWB" ? sheetFor(kind, s.mode)
+    : SHEET[type] && SHEET[kind] ? { ...SHEET[type], ...SHEET[kind], shows: SHEET.SWB?.shows } : sheetFor(type, s.mode);
   if (!g0) return g0;
   const g: Sheet = { ...g0 };
-  const kind = type === "BL" && sea && s.billKind === "swb" ? "SWB" : type === "BL" && sea && s.billKind === "ebl" ? "EBL" : type;
   if (!s.forwarder && ISSUER[kind]) g.who = ISSUER[kind]!;
   if (type === "BL" && sea && s.billKind) {
     // the form is agreed: no advice on the others

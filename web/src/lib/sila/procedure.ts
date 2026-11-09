@@ -10,7 +10,7 @@ import type { ChecklistItem, Shipment, State } from "./types";
 import { dateFormat } from "../format";
 import { fabricating } from "./env";
 import { inForce, seesDoc, usersOf } from "./view";
-import { docOn, TRANSPORT_ITEMS, isBill } from "./catalog";
+import { docOn, eblBill, TRANSPORT_ITEMS, isBill } from "./catalog";
 import { permitsFirst } from "./process";
 import { lowerFirst, owns, upperFirst } from "../i18n";
 import { partAr } from "./parties";
@@ -97,7 +97,7 @@ export const sendsFor = (s: Pick<Shipment, "handedTo" | "billKind">, a: Actor, i
   it.owner !== a.org && handable(s, it) && handOf(s, it)?.to === a.org;
 export const addsFor = (st: Pick<State, "orgs">, s: Shipment, a: Actor, it: ChecklistItem) =>
   (a.org === s.importer || (!!s.broker && a.org === s.broker)) && it.owner !== a.org && it.owner !== s.importer && it.owner !== s.broker
-  && inChain(st, it.owner) && it.type !== "MANDATE" && it.type !== "EBL" && !(it.type === "BL" && s.billKind === "ebl");
+  && inChain(st, it.owner) && it.type !== "MANDATE" && !eblBill(s, it.type);
 
 /**
  * A document its sender corrects of its own accord: a new version takes its place and the earlier one stays on the

@@ -145,7 +145,8 @@ export const creditCurrency = (st: Pick<State, "docs">, s: Shipment) => creditOf
  * draft). A credit may call for any document (UCP 600 Art. 14(f)): whatever one calls for goes to the bank too
  * (bankSetDocs), these are the ones offered to tick.
  */
-export const BANK_TYPES: DocType[] = ["INV", "PL", "WEIGHT", "COO", "BL", "EBL", "HBL", "FBL", "SWB", "AWB", "HAWB", "CMR", "CIM", "INSCERT", "INSPOL", "BOE",
+// (every transport document, the charter-party bill among them: UCP 600 Arts. 19-25)
+export const BANK_TYPES: DocType[] = ["INV", "PL", "WEIGHT", "COO", ...CARRIAGE_TYPES, "INSCERT", "INSPOL", "BOE",
   "INSPECTION", "KTIR", "GTEC", "COA", "COC", "HEALTH", "PHYTO", "VET", "HALAL", "FUMIGATION", "FREESALE", "BENCERT", "SHIPADV"];
 /** Never sent to a bank: the broker's appointment, and a company's own papers (the bank knows its customer itself). */
 export const notForBank = (d: Pick<Doc, "type" | "source">) => d.type === "MANDATE" || PAPER_TYPES.includes(d.type) || d.source === "papers";
