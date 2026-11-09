@@ -7,6 +7,7 @@ import { ApiError } from "@/lib/live/api";
 import { beginSigning, finishSigning, holdSignature, type Begun, type Method } from "@/lib/live/sign";
 import { LIVE } from "@/lib/mode";
 import { hash as fakeHash } from "@/lib/sila/engine";
+import { signKindWords } from "@/lib/sila/acts-words";
 import { useMe } from "@/lib/sila/me";
 import { fmtDate, fmtTime, short } from "@/lib/format";
 import { useT } from "./i18n-provider";
@@ -143,13 +144,10 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
     }, method === "mobileid" ? 2600 : 1500);
   };
 
-  // an agency's official act is its own, not customs'
-  const agency = me?.org.kind === "agency" ? me.org.short : undefined;
-  const kind = tone === "gov" || tone === "danger"
-    ? agency ? tx(`Official act · ${agency.en}`, `إجراء رسمي · ${agency.ar}`) : tx("Official act · Customs", "إجراء رسمي · الجمارك")
-    : tone === "admin" ? tx("Operator act · Sila operations", "إجراء تشغيلي · عمليات صلة")
-    : tone === "broker" ? tx("Licensed broker's signature", "توقيع المخلّص المرخّص")
-    : tx("Company signature", "توقيع الشركة");
+  // what the act is called, by who signs it: an agency's official act is its own, not customs'; a company's own act is
+  // its company signature (acts-words.ts signKindWords)
+  const named = signKindWords(tone, me?.org);
+  const kind = tx(named.kind.en, named.kind.ar);
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end">
@@ -205,10 +203,10 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
                 </dl>
               </details>
 
-              {tone === "danger" && (
+              {named.warn && (
                 <div className="flex items-start gap-2.5 rounded-xl border border-bad/25 bg-bad-soft px-3.5 py-3 text-[12.5px] text-bad">
                   <TriangleAlert className="mt-0.5 size-4 shrink-0" />
-                  {tx("This is a negative decision. The affected party is notified with the reason you gave.", "هذا قرار سلبي. سيُبلَّغ الطرف المعني بالسبب الذي ذكرتموه.")}
+                  {tx(named.warn.en, named.warn.ar)}
                 </div>
               )}
 

@@ -1,6 +1,6 @@
 {
  "note": "Sentences the screens still compose from a file's data, and texts that still name a document, role or mode themselves (server/scripts/check-wording.mjs): each count may only fall, as each moves into the rules core and the catalogue.",
- "total": 388,
+ "total": 387,
  "files": {
   "web/src/components/sila/agency.tsx": 33,
   "web/src/components/sila/new-shipment.tsx": 32,
@@ -17,10 +17,10 @@
   "web/src/components/sila/regulation.tsx": 8,
   "web/src/app/trade/partners/page.tsx": 7,
   "web/src/components/ledger.tsx": 7,
-  "web/src/components/sign-drawer.tsx": 7,
   "web/src/components/sila/bill.tsx": 7,
   "web/src/components/sila/entry.tsx": 7,
   "web/src/app/admin/page.tsx": 6,
+  "web/src/components/sign-drawer.tsx": 6,
   "web/src/components/sila/circulars.tsx": 6,
   "web/src/app/broker/clients/page.tsx": 5,
   "web/src/components/sila/add-document.tsx": 5,

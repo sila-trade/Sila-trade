@@ -92,3 +92,20 @@ export function advanceWords(st: Pick<State, "orgs" | "docs">, s: Shipment) {
       : s.advanceSent ? b(`${imp.en} said on ${fmtDate(s.advanceSent.on, "en")} that it has paid. ${after.en}`, `ذكر المستورد ${imp.ar} في ${fmtDate(s.advanceSent.on, "ar")} أنه دفع. ${after.ar}`) : after,
   };
 }
+
+/**
+ * What the signing box calls an act, by who signs it (sign-drawer.tsx): an official act only when customs or an agency
+ * decides, and a decision against another party (`danger`) says that party is told with the reason; a company's own act
+ * that can't be undone (closing its account) is its company signature, with that warning (audit A6, 9 November: closing a
+ * trading company's account read "Official act · Customs" and "a negative decision").
+ */
+export function signKindWords(tone: "company" | "broker" | "gov" | "admin" | "danger", org?: { kind?: string; short?: Bi }): { kind: Bi; warn?: Bi } {
+  const gov = org?.kind === "customs" || org?.kind === "agency";
+  const official = org?.kind === "agency" && org.short ? b(`Official act · ${org.short.en}`, `إجراء رسمي · ${org.short.ar}`) : b("Official act · Customs", "إجراء رسمي · الجمارك");
+  if (tone === "danger") return gov ? { kind: official, warn: b("This is a negative decision. The affected party is notified with the reason you gave.", "هذا قرار سلبي. سيُبلَّغ الطرف المعني بالسبب الذي ذكرتموه.") }
+    : { kind: b("Company signature", "توقيع الشركة"), warn: b("This can't be undone.", "لا يمكن التراجع عن ذلك.") };
+  if (tone === "gov") return { kind: official };
+  if (tone === "admin") return { kind: b("Operator act · Sila operations", "إجراء تشغيلي · عمليات صلة") };
+  if (tone === "broker") return { kind: b("Licensed broker's signature", "توقيع المخلّص المرخّص") };
+  return { kind: b("Company signature", "توقيع الشركة") };
+}
