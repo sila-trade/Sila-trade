@@ -1,3 +1,4 @@
+import { exemptWords } from "@core/checklist-words";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
 import { exemptible, plainError, recheck, runChecks } from "@core/engine";
@@ -132,6 +133,8 @@ describe("PAAF may lift the plant import permit for goods it judges low-risk (Ar
     const id = open({ codes: [TOMATOES], country: "JO" });
     const permit = file(id).checklist.find((i) => i.rule === "G-PAAF")!;
     expect(exemptible(st, file(id), permit)?.id).toBe("plant-permit");
+    // the button asks: the body's decision is the importer's to record, not yet a fact (it read as one, 9 November)
+    expect(exemptWords(exemptible(st, file(id), permit)!.body).button.en).toMatch(/^Exempted by .+\? Record it$/);
     // only the importer's side records it, with the reference
     expect(() => COMMANDS.recordExemption(st, supplier, id, permit.key, "PAAF/EX/2026/114")).toThrow(expect.objectContaining({ code: "not_exemptible" }));
     expect(() => COMMANDS.recordExemption(st, imp, id, permit.key, "  ")).toThrow(expect.objectContaining({ code: "no_ref" }));

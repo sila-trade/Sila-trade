@@ -103,7 +103,9 @@ export const dropInvoiceWords = (n: string | number): Bi => b(`Take invoice ${n}
 export const shareTitle = (label: Bi): Bi => b(`Share the ${lowerFirst(label.en)}`, `شاركوا ${label.ar}`);
 
 /** A document its body may lift for these goods, and the body's decisions recorded on the file: who, when, the reference. */
-export const exemptWords = (body: BodyId) => { const n = bodyShort(body); return { button: b(`${n.en} exempted these goods from it`, `أعفت ${n.ar} هذه البضاعة منه`), ref: b(`${owns(n.en)} reference`, `مرجع ${n.ar}`) }; };
+// (the button asks, as the body's decision is the importer's to record: "PAAF exempted these goods from it" under a
+// document still asked read as if it already had, 9 November)
+export const exemptWords = (body: BodyId) => { const n = bodyShort(body); return { button: b(`Exempted by ${n.en}? Record it`, `أعفت ${n.ar} هذه البضاعة منه؟ سجّلوا ذلك`), ref: b(`${owns(n.en)} reference`, `مرجع ${n.ar}`) }; };
 export const exemptionLine = (x: { label: Bi; body: string; on: string; ref: string }): Bi => { const n = bodyShort(x.body as BodyId); return b(`${x.label.en}: ${n.en} exempted these goods on ${fmtDate(x.on, "en")}, reference ${x.ref}`, `${x.label.ar}: أعفت ${n.ar} هذه البضاعة في ${fmtDate(x.on, "ar")}، المرجع ${x.ref}`); };
 
 /** A field Sila read with low confidence: whom it waits on, and to the company that uploaded it, what it read. Only the
