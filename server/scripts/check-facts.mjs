@@ -12,16 +12,18 @@ import path from "node:path";
 //   doc-lists    a condition or a list naming two or more transport documents, outside the catalogue (catalog.ts:
 //                TRANSPORT_ITEMS, BILLS, TITLE_BILLS, SEA_BILLS, LADING_DOCS, ORIGINALS_BILLS, CARRIAGE_TYPES and the
 //                functions on them)
-//   check-picks  a check of the file picked by its name outside the engine that makes it (engine.ts): what a check
-//                means is the check's to say, not each reader's list
-//   arrival      the goods' arrival compared from the expected date outside the engine (engine.ts hasArrived)
+//   check-picks  a check of the file picked by a name written out, or a list of names, outside the engine that makes
+//                it (engine.ts): what a kind of check means is the check's to say (types.ts Check), and a reader of one
+//                check's own panel names it from engine.ts CHECK, so a check renamed or gone fails to compile
+//   arrival      the goods' arrival compared from the expected date outside arrival.ts (hasArrived, arrivalCome,
+//                arrivalAhead, datesInOrder)
 //   local-facts  "shipped", "arrived" or "landed" worked out on the spot rather than by the engine's function
 //   node server/scripts/check-facts.mjs            fail if a file holds more than it did
 //   node server/scripts/check-facts.mjs --update   record the counts once they fell (never raises one)
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "../..");
 const BASELINE = path.join(root, "docs/build/facts-baseline.json");
 const DIRS = ["web/src/lib", "web/src/components", "web/src/app"];
-const CATALOG = "web/src/lib/sila/catalog.ts", ENGINE = "web/src/lib/sila/engine.ts";
+const CATALOG = "web/src/lib/sila/catalog.ts", ENGINE = "web/src/lib/sila/engine.ts", ARRIVAL = "web/src/lib/sila/arrival.ts";
 
 const files = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? files(path.join(d, e.name)) : /\.tsx?$/.test(e.name) ? [path.join(d, e.name)] : []);
 const read = (f) => fs.readFileSync(path.join(root, f), "utf8");
@@ -31,8 +33,9 @@ const CHECK_KEYS = new Set([...read(ENGINE).matchAll(/\bkey: "([a-z][a-z0-9-]*)"
 
 const rules = {
   "doc-lists": (src, f) => f === CATALOG ? 0 : src.split("\n").filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l) && new Set([...l.matchAll(TRANSPORT)].map((m) => m[1])).size >= 2).length,
-  "check-picks": (src, f) => f === ENGINE ? 0 : [...src.matchAll(/\.key === "([a-z][a-z0-9-]*)"/g)].filter((m) => CHECK_KEYS.has(m[1])).length,
-  arrival: (src, f) => f === ENGINE ? 0 : [...src.matchAll(/kwDays?\([^()\n]*\)\s*(<=|>=|<|>)\s*kwDays?\([^()\n]*\beta\b[^()\n]*\)|kwDays?\([^()\n]*\beta\b[^()\n]*\)\s*(<=|>=|<|>)\s*kwDays?\(/g)].length,
+  "check-picks": (src, f) => f === ENGINE ? 0 : [...src.matchAll(/\.key [!=]== "([a-z][a-z0-9-]*)"/g)].filter((m) => CHECK_KEYS.has(m[1])).length
+    + [...src.matchAll(/\[("[a-z][a-z0-9-]*"(?:, "[a-z][a-z0-9-]*")+)\]/g)].filter((m) => m[1].split(", ").every((k) => CHECK_KEYS.has(k.slice(1, -1)))).length,
+  arrival: (src, f) => f === ENGINE || f === ARRIVAL ? 0 : [...src.matchAll(/kwDays?\([^()\n]*\)\s*(<=|>=|<|>)\s*kwDays?\([^()\n]*\beta\b[^()\n]*\)|kwDays?\([^()\n]*\beta\b[^()\n]*\)\s*(<=|>=|<|>)\s*kwDays?\(/g)].length,
   "local-facts": (src, f) => f === ENGINE ? 0 : [...src.matchAll(/\bconst (shipped|arrived|landed) = (?![^;\n]*\b(shippedBy|hasArrived|shipped|transportIn)\()/g)].length,
 };
 

@@ -3,7 +3,7 @@ import { isHome } from "./home";
 import { advancePending, adviceDue, awaitingOriginals, creditConfirmed, creditOf, docsWithBank, eucp, importerAsk, proformaPending, shortDue, shortOwed, unpaidInstruction } from "./bank";
 import { DOC_GROUPS, hasAgent, PAPER_TYPES, papersFor, sellerCarries, TRANSPORT_ITEMS, billRow } from "./catalog";
 import { LIBRARY } from "./library";
-import { askedOnly, askersOf, strangersOn, billsOut, isAsk, collectingOf, docOf, exemptible, fileParties, namedParties, handable, hasArrived, isClosed, isDeclared, isDone, isOpen, isReleased, orderBill, orderOf, partiesOf } from "./engine";
+import { askedOnly, askersOf, strangersOn, billsOut, isAsk, collectingOf, docOf, exemptible, fileParties, namedParties, handable, hasArrived, isClosed, isDeclared, isDone, isOpen, isReleased, orderBill, orderOf, partiesOf, priceDecision } from "./engine";
 import { afterFilingOn, agenciesAct, clock, inSandbox } from "./env";
 import { kwDay } from "../format";
 import type { Bi } from "../i18n";
@@ -837,7 +837,7 @@ export const canOpenAsked = (st: St, s: Shipment, a: Actor, key: string) =>
 /** The importer says the invoice's prices differ from its seller's proforma by agreement: while the check against the
  * proforma flags them (engine.ts proformaCheck), on a file still being worked. */
 export const canConfirmPriceChange = (st: St, s: Shipment, a: Actor) =>
-  a.org === s.importer && !!person(st, a) && !isClosed(s) && !s.cancelled && s.checks.some((c) => c.key === "proforma" && c.state === "warn");
+  a.org === s.importer && !!person(st, a) && !isClosed(s) && !s.cancelled && !!priceDecision(s);
 export const canMarkPaid = (st: St, s: Shipment, a: Actor) =>
   a.org === s.importer && !!person(st, a) && !isClosed(s) && s.payment === "advance" && advancePending(s) && !s.advanceSent
   // (it pays against the proforma: until that is in there is nothing to have paid against)

@@ -1,8 +1,9 @@
+import { arrivalCome } from "./arrival";
 import { spellOut } from "./spell";
 import type { Bi } from "../i18n";
 import { sellerCarries, termsOf } from "./incoterms";
 import type { DocType, Goods, Mode, Shipment } from "./types";
-import { kwDay, kwDays } from "../format";
+import { kwDays } from "../format";
 
 // initials of a body spelled out the first time a text uses them (spell.ts)
 const b = (en: string, ar: string): Bi => ({ en: spellOut(en), ar });
@@ -370,7 +371,7 @@ function inTime(t: DocType, s: Shipment, role: FileRole, now: number) {
   const d = s.declaration;
   if (t === "DECL" || t === "DUTY") return !!d.tempNo;
   if (t === "RELEASE" || t === "GATE") return !!(d.releasedAt || d.finalNo);
-  if (t === "DMG" || t === "SURVEY" || t === "CLAIM") return !!s.eta && kwDay(s.eta) <= kwDay(now);
+  if (t === "DMG" || t === "SURVEY" || t === "CLAIM") return arrivalCome(s.eta, now);
   // who insures: the buyer, unless the seller does under CIF or CIP
   const sellerInsures = termsOf(s.incoterm)?.insures === "seller";
   if (t === "INSPOL" || t === "INSCERT") return role === "importer" ? !sellerInsures : sellerInsures;

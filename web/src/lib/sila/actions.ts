@@ -4,7 +4,7 @@ import { CONTACT, HOME, isHome } from "./home";
 import { type Bi, lowerFirst, arDaysOf, arDocs, arDocsOf, arFem, arLateDocs, arFiles, arFor, arN, enDays, noStop, owns, side, termsIn, upperFirst } from "../i18n";
 import { originGroup, isBill, billRow, transportRow, transportRowType, transportDocType, LADING_DOCS, ORIGINALS_BILLS, billOfTitle, CARRIAGE_TYPES, againName, AGENT_NAME, agentRole, BILL_KINDS, WAYBILLS, COUNTRY, DOC, DOC_GROUPS, billOn, docAs, docOn, FROM_ABROAD, hasAgent, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, readField, RULES, sellerCarries, TRANSPORT_ITEMS, paymentOf, givesSailing } from "./catalog";
 import { INCOTERM_RULES } from "./incoterms";
-import { codesAt, isActionable, isAsk, isDone, isReleased, joinBi, packingKept, packingListOwed, repack, reorigin, ruleApplies, wanted, ruleDueAt, hasArrived, invoiceCurrency, originalsHow, inParts, partDocs, shippedInvoice, barredOrigin, addDays, canonRule, paperOf, addEvent, ruleNote, orderOf, kybNeed, containerList, creditDoc, isClosed, isDeclared, blComplete, blDraft, buildChecklist, exemptible, goodToAdd, itemFor, DAY, docOf, dueAt, owedFrom, strangersOn, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, fileParties, namedParties, readDocument, goodsCallFor, recheck, repay, rerule, reterms, retariff, recarry, nameItems, handable, suppliersOf, land, shipped, rulesAt, stage, standInLines, uid, creditBank, orderBill, postNotice, transportDoc } from "./engine";
+import { codesAt, isActionable, isAsk, isDone, isReleased, joinBi, packingKept, packingListOwed, repack, reorigin, ruleApplies, wanted, ruleDueAt, hasArrived, invoiceCurrency, originalsHow, inParts, partDocs, shippedInvoice, barredOrigin, addDays, canonRule, paperOf, addEvent, ruleNote, orderOf, kybNeed, containerList, creditDoc, isClosed, isDeclared, blComplete, blDraft, buildChecklist, exemptible, goodToAdd, itemFor, DAY, docOf, dueAt, owedFrom, strangersOn, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, fileParties, namedParties, readDocument, goodsCallFor, recheck, repay, rerule, reterms, retariff, recarry, nameItems, handable, suppliersOf, land, shipped, rulesAt, stage, standInLines, uid, creditBank, orderBill, postNotice, transportDoc, priceDecision, arrivalCome, datesInOrder } from "./engine";
 import { barredBy, goodsName, type KwLine, linesUnder, tariffLines, tariffReady } from "./tariff";
 import { filesUnder } from "./regulation/impact";
 import { type CircularReading, proposes, readCircular } from "./regulation/circular";
@@ -884,7 +884,7 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
   // the supplier and the forwarder are companies of their kind in the importer's world, as the screens offer them
   need(importer !== a.org || (!!d.exporter && nameable(st, d.exporter, "exporter")), "not_a_supplier", "Pick the supplier from your list, or invite it by its e-mail", "اختاروا المورد من قائمتكم، أو ادعوه ببريده الإلكتروني");
   need(!d.forwarder || nameable(st, d.forwarder, "forwarder"), "not_a_forwarder", "Pick the forwarder from the list, or name it by its e-mail", "اختاروا وكيل الشحن من القائمة، أو اذكروه ببريده الإلكتروني");
-  need(!d.etd || !d.eta || kwDay(d.etd) <= kwDay(d.eta), "dates_order", "The goods arrive after they leave: the arrival date is after the departure", "تصل البضاعة بعد مغادرتها: تاريخ الوصول بعد تاريخ المغادرة");
+  need(datesInOrder(d.etd, d.eta), "dates_order", "The goods arrive after they leave: the arrival date is after the departure", "تصل البضاعة بعد مغادرتها: تاريخ الوصول بعد تاريخ المغادرة");
   // what the goods are is what Kuwait's tariff says about their lines: their name, their kind, the approvals they need
   const others = d.others ?? [];
   need(!others.length || ["open", "advance", "ncv"].includes(d.payment ?? ""), "not_now", "Goods from several suppliers go on a file paid on open account, in advance or of no commercial value: under a credit or a collection, one supplier",
@@ -961,7 +961,7 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
     ...(d.autoRelease && importer === a.org ? { autoRelease: { by: a.person, at: now() } } : {}),
     ...(d.telex ? { originals: { how: "telex" as const } } : {}),
     // (opened once the goods had left: the deal and its payment are behind it)
-    ...((d.etd && kwDay(d.etd) < kwDay(now())) || (d.eta && kwDay(d.eta) <= kwDay(now())) ? { shippedAtOpening: true as const } : {}),
+    ...((d.etd && kwDay(d.etd) < kwDay(now())) || arrivalCome(d.eta, now()) ? { shippedAtOpening: true as const } : {}),
     ...(d.financing && importer === a.org && (d.payment === "lc" || (d.payment === "cad" && d.collection !== "da")) ? { financing: { kind: d.financing, at: now(), by: a.person } } : {}),
     ...(d.bulk && d.mode === "sea" ? { bulk: true as const } : {}),
     ...(d.multimodal && d.mode === "land" ? { multimodal: true as const } : {}),
@@ -2037,7 +2037,7 @@ export function saveBl(st: State, a: Actor, shipId: string, patch: Partial<BlFor
   need(s.bl.state === "draft" || s.bl.state === "changes", "bill_locked", "The bill changes only as a draft, or when a change was asked", "لا يُعدّل سند الشحن إلا مسودةً أو عند طلب تعديل");
   const { number, vessel, voyage, onBoard, eta, containers, shared, goods, marks, freight, originals, consignee, toOrder, notify: to, booking, terms, receipt, delivery } = patch;
   need(originals === undefined || (Number.isInteger(originals) && originals >= 1 && originals <= 9), "bad_originals", "The originals issued are a whole number, one to nine", "عدد الأصول الصادرة عدد صحيح من واحد إلى تسعة");
-  need(!eta || !(onBoard ?? s.bl.onBoard) || kwDay(eta) >= kwDay((onBoard ?? s.bl.onBoard)!), "arrives_before_loading", "The goods arrive after they are loaded", "تصل البضاعة بعد شحنها");
+  need(datesInOrder(onBoard ?? s.bl.onBoard, eta), "arrives_before_loading", "The goods arrive after they are loaded", "تصل البضاعة بعد شحنها");
   // consigned to the importer, to the shipper's own order (under any terms: the seller keeps control until it endorses
   // it on), or to the order of the bank a credit or collection goes through, as the parties instructed (a bank only with
   // its agreement, URC 522, Art. 10(a)); notify the importer or its broker
@@ -2626,7 +2626,7 @@ function agenciesOnArrival(st: State, s: Shipment, was?: string) {
   const eta = s.eta;
   if (!eta || !was || kwDay(was) === kwDay(eta)) return;
   for (const [o, side] of Object.entries(s.agencies ?? {})) if (side.booked && !side.outcome) {
-    const k = BOOKING[side.booked.kind], late = kwDay(side.booked.on) < kwDay(eta), on = b(fmtDate(eta, "en"), fmtDate(eta, "ar")), then = b(fmtDate(side.booked.on, "en"), fmtDate(side.booked.on, "ar"));
+    const k = BOOKING[side.booked.kind], late = !datesInOrder(eta, side.booked.on), on = b(fmtDate(eta, "en"), fmtDate(eta, "ar")), then = b(fmtDate(side.booked.on, "en"), fmtDate(side.booked.on, "ar"));
     notify(st, wsOf(st, o), o, late ? b(`The goods now arrive after your planned ${lowerFirst(k.en)}`, `تصل البضاعة بعد موعد ${k.ar} المخطط`) : b(`New arrival date: ${on.en}`, `موعد وصول جديد: ${on.ar}`),
       late ? b(`Arriving ${on.en}; your ${lowerFirst(k.en)} was planned for ${then.en}. Change the plan on the file.`, `الوصول ${on.ar}، وكان موعد ${k.ar} ${then.ar}. غيّروا الخطة في الملف.`)
         : b(`Your ${lowerFirst(k.en)} stays planned for ${then.en} unless you change it on the file.`, `يبقى موعد ${k.ar} ${then.ar} ما لم تغيّروه في الملف.`), fileHref(wsOf(st, o), s.id));
@@ -2646,7 +2646,7 @@ export function updateDates(st: State, a: Actor, shipId: string, setEtd?: string
   need(!isReleased(s), "released", "The goods are released: the dates stand as they were", "أُفرج عن البضاعة: تبقى المواعيد كما كانت");
   const etd = setEtd ?? s.etd, eta = setEta ?? s.eta;
   need(!!etd || !!eta, "no_dates", "Give the date the goods ship or arrive", "حدّدوا موعد الشحن أو الوصول");
-  need(!etd || !eta || kwDay(etd) <= kwDay(eta), "dates_order", "The goods arrive after they leave: the arrival date is after the departure", "تصل البضاعة بعد مغادرتها: تاريخ الوصول بعد تاريخ المغادرة");
+  need(datesInOrder(etd, eta), "dates_order", "The goods arrive after they leave: the arrival date is after the departure", "تصل البضاعة بعد مغادرتها: تاريخ الوصول بعد تاريخ المغادرة");
   if (s.etd === etd && s.eta === eta) return;
   const was = { etd: s.etd, eta: s.eta };
   s.etd = etd; s.eta = eta;
@@ -4565,7 +4565,7 @@ export function confirmPriceChange(st: State, a: Actor, shipId: string) {
   stillOpen(s);
   need(canConfirmPriceChange(st, s, a), "not_now", "Only the importer confirms a price change it agreed with its seller, while the invoice's prices differ from the proforma's",
     "لا يؤكد تغيير السعر المتفق عليه إلا المستورد، ما دامت أسعار الفاتورة تختلف عن الفاتورة المبدئية");
-  const c = s.checks.find((x) => x.key === "proforma" && x.state === "warn")!;
+  const c = priceDecision(s)!;
   s.priceAgreed = { at: now(), by: a.person, invoices: [...c.docs] };
   addEvent(s, now(), b(`Confirmed the invoice's prices were agreed with ${orgName(st, s.exporter).en}`, `أكّد أن أسعار الفاتورة متفق عليها مع ${orgName(st, s.exporter).ar}`), nameOf(st, a), "applicant");
   recheck(st, s);
@@ -6722,7 +6722,7 @@ export function remindDue(st: State, _a: Actor, page?: string[], first = true) {
       if (!isOpen(it) || !it.owner || !st.orgs[it.owner] || !it.dueAt || Date.parse(it.dueAt) - at > soon) continue;
       if (it.remindedAt && at - Date.parse(it.remindedAt) < again) continue;
       // the delivery order is issued once the goods have arrived: no reminder before
-      if (it.type === "DO" && (!s.eta || kwDay(now()) < kwDay(s.eta))) continue;
+      if (it.type === "DO" && !arrivalCome(s.eta, now())) continue;
       // under a credit still to count, the supplier owes only its proforma; paid in advance, what comes before the order
       if (heldBack(st, s, it)) continue;
       owed.set(it.owner, [...(owed.get(it.owner) ?? []), it]);

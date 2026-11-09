@@ -1,6 +1,6 @@
 import { type Bi, arDaysOf, enDays, lowerFirst, upperFirst } from "../i18n";
 import { CARRIAGE_TYPES, DOC_GROUPS, docOn, incotermOf, ORIGINAL_CERTS, PAPER_TYPES, POSTS, sellerCarries } from "./catalog";
-import { addDays, shippedOn, bankDocsFor, collectingOf, creditBank, creditDoc, DAY, docOf, drawnElsewhere, insuranceAgainst, insuranceDoc, isDeclared, land, leavesFrom, madeOutTo, orderBill } from "./engine";
+import { addDays, shippedOn, bankDocsFor, collectingOf, creditBank, creditDoc, DAY, docOf, drawnElsewhere, insuranceAgainst, insuranceDoc, isDeclared, land, leavesFrom, madeOutTo, orderBill, CHECK, meant } from "./engine";
 import type { Advice, BankActKind, BankSet, ChecklistItem, Disposal, Doc, DocType, Shipment, Short, State } from "./types";
 import { fmtDate, kwDay, kwDays } from "../format";
 import { nowIso } from "./env";
@@ -396,7 +396,7 @@ export function againstTerms(st: Pick<State, "docs"> & Partial<Pick<State, "orgs
         : !inv?.total ? b("Waiting for the invoice", "بانتظار الفاتورة") : b("The sum insured isn't given", "مبلغ التأمين غير مذكور"), docs: [ins.id] });
   }
   // the buyer must be the consignee (or notify party) on the transport document
-  const consignee = s.checks.find((c) => c.key === "consignee");
+  const consignee = s.checks.find((c) => c.key === CHECK.consignee);
   rows.push(set && !tr
     ? { label: b("Buyer on the transport document", "المشتري في مستند النقل"), ok: null, detail: b("No transport document in this set", "لا مستند نقل في هذه المجموعة"), docs: [] }
     : { label: b("Buyer on the transport document", "المشتري في مستند النقل"), ok: consignee ? (consignee.state === "pending" ? null : consignee.state === "pass") : null, detail: consignee?.detail ?? b("Waiting for the transport document", "بانتظار مستند النقل"), docs: consignee?.docs ?? [] });
@@ -426,11 +426,11 @@ export function againstTerms(st: Pick<State, "docs"> & Partial<Pick<State, "orgs
   // the documents agree with one another: Sila's own checks (over a set, those that touch its documents)
   const touches = (docs: string[]) => !set || docs.some((id) => set.docs.includes(id));
   // (the file's credit check is the rows above, said once)
-  const fails = s.checks.filter((c) => c.state === "fail" && c.key !== "consignee" && c.key !== "credit" && touches(c.docs));
+  const fails = s.checks.filter((c) => c.state === "fail" && c.key !== CHECK.consignee && !meant(c).parties && touches(c.docs));
   const pending = s.checks.some((c) => c.state === "pending");
   rows.push({ label: b("Documents agree with each other", "اتساق المستندات فيما بينها"), ok: fails.length ? false : pending ? null : true,
     detail: fails.length ? { en: fails.map((c) => c.detail.en).join("; "), ar: fails.map((c) => c.detail.ar).join("؛ ") } : pending ? b("Some checks wait for documents", "بعض الفحوصات بانتظار مستندات") : b("Weights, packages, codes and arithmetic agree", "الأوزان والطرود والرموز والحسابات متطابقة"),
-    docs: [...new Set((fails.length ? fails : s.checks.filter((c) => c.key === "weights" || c.key === "math")).flatMap((c) => c.docs))] });
+    docs: [...new Set((fails.length ? fails : s.checks.filter((c) => c.key === CHECK.weights || c.key === CHECK.math)).flatMap((c) => c.docs))] });
   return rows;
 }
 

@@ -1,7 +1,6 @@
 import { type Bi } from "../i18n";
 import { atCustoms } from "./policy";
-import { DAY, docOf, isDone, stage } from "./engine";
-import { clock } from "./env";
+import { DAY, docOf, isDone, stage, arrivalAhead } from "./engine";
 import { kybStatus } from "./kyb";
 import { dutyAtStake, signalsOf } from "./signals";
 import type { Shipment, Stage, State } from "./types";
@@ -107,7 +106,7 @@ export const sharedAt = (st: State, posts: string | string[]) => {
  * not in yet (arriving today or later, or no arrival date yet). Once they are in it leaves the desk; look-up still finds
  * it. The server counts the same (core/projection.ts postCounts).
  */
-export const isOpenForCustoms = (s: Shipment) => !isDone(s) && (!s.eta || kwDay(s.eta) >= kwDay(new Date(clock()).toISOString()));
+export const isOpenForCustoms = (s: Shipment) => !isDone(s) && arrivalAhead(s.eta);
 
 /** The month a moment falls in, at home, as YYYY-MM. */
 export const monthOf = (at: string | number) => kwDay(at).slice(0, 7);

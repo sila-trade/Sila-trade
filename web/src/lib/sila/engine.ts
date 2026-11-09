@@ -1,3 +1,4 @@
+import { hasArrived } from "./arrival";
 import type { Bi } from "../i18n";
 import { HOME } from "./home";
 import { clock, demoHash, digest, eblOn, fabricating, newId } from "./env";
@@ -805,7 +806,7 @@ export function stage(s: Shipment): Stage {
   // party's view, a document it hasn't been sent that went back for correction is the importer's and its sender's to
   // put right: for that party it is still to come, as the checks on it are left out of its view)
   // Sila's check against the credit is the sale's too: the bank decides on the presentation, and a waiver ends it
-  const fixes = s.checklist.some((i) => i.state === "needs_correction" && !i.bankReturn && !i.held), failing = s.checks.filter((c) => c.state === "fail" && c.key !== "credit");
+  const fixes = s.checklist.some((i) => i.state === "needs_correction" && !i.bankReturn && !i.held), failing = s.checks.filter((c) => c.state === "fail" && !meant(c).parties);
   // (a body's ban on the goods, and nothing else wrong: the file is held until that body lifts it, not one to fix)
   if (!fixes && failing.length && failing.every((c) => c.key === "measures")) return "held";
   if (fixes || failing.length) return "problems";
@@ -1204,6 +1205,32 @@ function lawBars(st: Pick<State, "docs" | "orgs"> & Partial<Pick<State, "measure
 export function minorUnits(currency: string) {
   try { return new Intl.NumberFormat("en", { style: "currency", currency: currency.trim().toUpperCase() }).resolvedOptions().maximumFractionDigits ?? 2; } catch { return 2; }
 }
+
+/**
+ * The checks the engine makes, by name. A reader that shows one check's own panel names it from here, so a check renamed
+ * or gone fails to compile; what a kind of check means for every reader (a bar, customs' weight, the parties' own) is
+ * a property of the check, set below where the checks are made, never a list of names in each reader (the owner, 9 Nov).
+ */
+export const CHECK = { analysisBatches: "analysis-batches", certificateGoods: "certificate-goods", conditions: "conditions", consignee: "consignee", credit: "credit", declared: "declared", duplicate: "duplicate", entry: "entry", export: "export", form: "form", gmark: "gmark", hs: "hs", inspectionReport: "inspection-report", invoiceMaker: "invoice-maker", issued: "issued", issuer: "issuer", licence: "licence", maker: "maker", math: "math", measures: "measures", origin: "origin", producer: "producer", proforma: "proforma", references: "references", shelfLife: "shelf-life", terms: "terms", typeApproval: "type-approval", validity: "validity", vehicleAge: "vehicle-age", weights: "weights", zone: "zone" } as const;
+export type CheckKey = (typeof CHECK)[keyof typeof CHECK];
+export const checkOf = (s: Pick<Shipment, "checks">, k: CheckKey) => s.checks.find((c) => c.key === k);
+/** The invoice's price against the proforma's, waiting on the importer's decision: it agreed the change, or asks the
+ * supplier for a corrected invoice. */
+export const priceDecision = (s: Pick<Shipment, "checks">) => s.checks.find((c) => c.key === CHECK.proforma && c.state === "warn");
+/** What each kind of check means beyond its own words, said once beside the checks (types.ts Check). */
+const MEANING: Partial<Record<CheckKey, Pick<Check, "early" | "parties" | "apart" | "weighs" | "warnSignals">>> = {
+  origin: { early: true, warnSignals: true },
+  export: { early: true },
+  duplicate: { early: true, weighs: { level: "high", why: b("Because the same document is on another file", "لأن المستند نفسه في ملف آخر") } },
+  math: { weighs: { level: "high", why: b("Because the document's own figures do not add up", "لأن أرقام المستند نفسه لا تتطابق") } },
+  credit: { parties: true },
+  measures: { apart: true },
+};
+/** What a kind of check means (the same properties every check of its kind carries). */
+export const checkMeaning = (k: CheckKey) => MEANING[k] ?? {};
+/** A check with what its kind means, read when it is read: a check stored before its kind's meaning was said (a file
+ * checked under an earlier release) means the same. */
+export const meant = (c: Check): Check => ({ ...checkMeaning(c.key as CheckKey), ...c });
 
 export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "papers">, s: Shipment): Check[] {
   const inv = docOf(st, s, "INV");
@@ -2305,7 +2332,7 @@ export function recheck(st: Pick<State, "docs" | "orgs" | "shipments" | "papers"
   if (isDeclared(s)) return; // the file's history stays as it was
   // what the checks catch before the declaration stays on the file once put right (not the check against the credit:
   // that is the sale's parties' and their banks', view.ts)
-  for (const c of s.checks) if (c.state === "fail" && c.key !== "credit" && !s.caught?.[c.key]) s.caught = { ...s.caught, [c.key]: new Date(clock()).toISOString() };
+  for (const c of s.checks) if (c.state === "fail" && !meant(c).parties && !s.caught?.[c.key]) s.caught = { ...s.caught, [c.key]: new Date(clock()).toISOString() };
   const reasons = new Map<DocType, Bi>();
   // a check that sends several documents back gives each its own reason where it has one
   const whyOf = (c: Check, t: DocType) => { const id = c.docs.find((d) => s.checklist.some((i) => i.doc === d && i.type === t)); return (id && c.why?.[id]) || c.detail; };
@@ -2495,16 +2522,7 @@ export const askedRecently = (requests: Request[], s: Shipment, org: string, now
 export const remindedToday = (requests: Request[], s: Shipment, org: string, now = clock()) =>
   requests.some((r) => r.shipment === s.id && r.to === org && !!r.reminded && now - new Date(r.reminded).getTime() < 864e5);
 
-/**
- * The goods are in: their arrival day has come in Kuwait. Only while the file knows no arrival date does the delivery
- * order stand for it: an agent may issue one before the ship berths, once the bill is surrendered and its charges paid,
- * and the arrival date its carrier or agent gave is the better word.
- */
-export function hasArrived(s: Shipment, now = clock()) {
-  if (s.eta) return kwDay(s.eta) <= kwDay(now);
-  const order = s.checklist.find((i) => i.type === "DO");
-  return !!order && (order.state === "checked" || order.state === "in_review");
-}
+export { arrivalAhead, arrivalCome, datesInOrder, hasArrived } from "./arrival";
 
 export const uid = (p: string) => newId(p);
 

@@ -1,3 +1,4 @@
+import { CHECK } from "./engine";
 import { type Bi, lowerFirst, upperFirst } from "../i18n";
 import { fmtDate, fmtNum } from "../format";
 import { docOn, readField } from "./catalog";
@@ -127,7 +128,7 @@ export function ownWarnings(s: Pick<Shipment, "checks" | "checklist">, it: Pick<
   if (!it.doc || it.owner !== org) return [];
   const mine = (id: string) => s.checklist.some((i) => i.doc === id && i.owner === org);
   return s.checks.filter((c) => c.state === "warn" && c.docs.includes(it.doc!) && c.docs.every(mine) && !NOT_THE_SENDERS.includes(c.key))
-    .map((c) => c.key === "proforma" ? proformaDiffWords(c)
+    .map((c) => c.key === CHECK.proforma ? proformaDiffWords(c)
       : b(`${upperFirst(c.detail.en.trim().replace(/\.$/, ""))}. If it's a mistake, send a corrected version`, `${c.detail.ar.trim().replace(/\.$/, "")}. إن كان ذلك خطأ، أرسلوا نسخة مصححة`));
 }
 

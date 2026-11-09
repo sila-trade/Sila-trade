@@ -3,7 +3,7 @@ import { fmtDate } from "../format";
 import { HOME } from "./home";
 import { atCustoms } from "./policy";
 import { clock } from "./env";
-import { DAY, docOf, exportGaps, gateOf, goodsLines, invoiceCurrency, isOpen, land, originClaim, paidAtEntry, postNotice, shipped, shippedInvoice, stakeRate, withOrigin } from "./engine";
+import { DAY, docOf, exportGaps, gateOf, goodsLines, invoiceCurrency, isOpen, land, originClaim, paidAtEntry, postNotice, shipped, shippedInvoice, stakeRate, withOrigin, CHECK, meant } from "./engine";
 import { isApproval } from "./process";
 import { dutyLine, hasRate, lineOf } from "./tariff";
 import type { Line, Shipment, State } from "./types";
@@ -19,7 +19,6 @@ const b = (en: string, ar: string): Bi => ({ en, ar });
 /** The checks that are risk, not a document's own correctness: the duty-free origin claim, the export declaration, a
  * document already used on another file. Before the goods ship only these rank a file; the rest are the trade's to
  * put right, and rank it once the goods ship with them. */
-const RISK_CHECKS = ["origin", "export", "duplicate"];
 
 /**
  * Sila's signals on a file shared with customs (research/10 A7): what its checks found, plus what an officer would
@@ -146,31 +145,30 @@ export function signalsOf(st: State, s: Shipment, now = clock()): Signal[] {
   // what the checks found; a duty-free origin that isn't backed, or an invoice under the export declaration, with the
   // duty at stake
   const exported = exportGaps(st, s);
-  for (const c of s.checks) {
+  for (const c of s.checks.map(meant)) {
     // (a duty-free origin sold out of a free zone is worth a check even when the check only warns)
-    if (c.state !== "fail" && !(c.state === "warn" && c.key === "origin")) continue;
+    if (c.state !== "fail" && !(c.state === "warn" && c.warnSignals)) continue;
     // (a ban is told below, measure by measure, with the body that decided it; the check against the credit is the
     // parties' and their banks', on a document customs doesn't see)
-    if (c.key === "measures" || c.key === "credit") continue;
+    if (c.apart || c.parties) continue;
     // (a bar on the goods is told from the start, as soon as the file's codes and invoice show it)
-    if (!shipped(s) && !RISK_CHECKS.includes(c.key) && !c.bars) continue;
+    if (!shipped(s) && !c.early && !c.bars) continue;
     // (an origin flag is the duty-free claim's, goods no certificate of origin covers, or an invoice not stating the origin)
-    const found = c.key === "origin" ? originClaim(st, s) : undefined;
+    const found = c.key === CHECK.origin ? originClaim(st, s) : undefined;
     const claim = found?.state === "fail" || found?.state === "warn" ? found : undefined;
-    const stake = claim ? claim.stake : c.key === "export" ? Math.round((exported?.under.reduce((a, g) => a + g.stake, 0) ?? 0) * 1000) / 1000 : 0;
+    const stake = claim ? claim.stake : c.key === CHECK.export ? Math.round((exported?.under.reduce((a, g) => a + g.stake, 0) ?? 0) * 1000) / 1000 : 0;
     // a duty-free claim the certificate doesn't back weighs as a failed check, though it only flags
     const [level, why]: [Level, Bi] = claim?.state === "fail" ? ["high", b("Because the certificate does not back the duty-free claim: the duty is at stake", "لأن الشهادة لا تُثبت الإعفاء المطلوب: الرسوم معرّضة للخطر")]
       : c.state === "warn" && claim ? ["medium", b("Because the claim is not shown yet, not disproved", "لأن الإعفاء لم يُثبت بعد، ولم يُنفَ")]
         // (without a certificate, the invoice states the origin: Customs Instruction 43/2024)
-        : c.state === "warn" && c.key === "origin" && !docOf(st, s, "COO") ? ["medium", b("Because the invoice doesn't state the goods' origin", "لأن الفاتورة لا تذكر منشأ البضاعة")]
+        : c.state === "warn" && c.key === CHECK.origin && !docOf(st, s, "COO") ? ["medium", b("Because the invoice doesn't state the goods' origin", "لأن الفاتورة لا تذكر منشأ البضاعة")]
         : c.state === "warn" ? ["medium", b("Because no certificate of origin on the file covers these goods", "لأن هذه البضائع لا تغطيها شهادة منشأ في الملف")]
         // (what the check says it is: a bar on the goods, whichever check finds it)
         : c.bars ? ["high", b("Because the law bars these goods as they stand", "لأن القانون يمنع هذه البضاعة كما هي")]
-        : c.key === "duplicate" ? ["high", b("Because the same document is on another file", "لأن المستند نفسه في ملف آخر")]
-          : c.key === "math" ? ["high", b("Because the document's own figures do not add up", "لأن أرقام المستند نفسه لا تتطابق")]
+        : c.weighs ? [c.weighs.level, c.weighs.why]
             : stake > 0 ? ["high", b("Because duty is at stake on it", "لأن الرسوم معرّضة للخطر بسببه")]
               // (without a rate for the invoice's currency the duty at stake can't be counted: it isn't said to be none)
-              : c.key === "export" && !hasRate(invoiceCurrency(st, s)) ? ["medium", b("Because a check failed", "لأن فحصاً لم يُجتز")]
+              : c.key === CHECK.export && !hasRate(invoiceCurrency(st, s)) ? ["medium", b("Because a check failed", "لأن فحصاً لم يُجتز")]
               : ["medium", b("Because a check failed, with no duty at stake on it", "لأن فحصاً لم يُجتز، دون رسوم معرّضة للخطر")];
     // a duty-free claim reads in one line; what isn't met, and why in law, is on the file
     const head = claim ? (claim.state === "fail" ? b("Duty-free origin claim not met", "لم يثبت الإعفاء بالمنشأ") : b("Duty-free origin claim not shown", "الإعفاء بالمنشأ غير مُثبت")) : undefined;

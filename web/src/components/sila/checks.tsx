@@ -6,7 +6,7 @@ import { useState } from "react";
 import { ArrowUpRight, CircleCheck, CircleDashed, CircleX, FileText, MessageSquareText, TriangleAlert, ChevronDown } from "lucide-react";
 import { fmtDate, fmtNum } from "@/lib/format";
 import { CHECK_STATE, docOn, STAGE, stageName } from "@/lib/sila/catalog";
-import { docOf, reusedOn, stage } from "@/lib/sila/engine";
+import { docOf, reusedOn, stage, CHECK } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import { askDocuments, confirmPriceChange, returnItem } from "@/lib/sila/store";
 import { CHECK_LAW } from "@/lib/sila/check-law";
@@ -90,7 +90,7 @@ function Explain({ c, s, st, me }: { c: Check; s: Shipment; st: State; me?: Me }
   const tx = useTx(), say = useSay();
   // who has to act: the checklist items this check sent back
   const owners = [...new Set(s.checklist.filter((i) => i.state === "needs_correction" && (i.reason?.en === c.detail.en || (!!i.doc && c.why?.[i.doc]?.en === i.reason?.en))).map((i) => i.owner))];
-  const other = c.key === "duplicate" ? reusedOn(st, s)[0]?.other : undefined;
+  const other = c.key === CHECK.duplicate ? reusedOn(st, s)[0]?.other : undefined;
   const returned = c.state === "fail" && owners.length > 0;
   const [by, setBy] = useState("");
   // the documents the check is on: customs asks for a corrected one, which the importer sends or passes on; not one
@@ -104,7 +104,7 @@ function Explain({ c, s, st, me }: { c: Check; s: Shipment; st: State; me?: Me }
       <dl className="divide-y divide-line">
         {/* the rule the check applies, and the law it rests on (check-law.ts) */}
         {CHECK_LAW[c.key] && <Fact k={tx("Rule", "القاعدة")}>{L(CHECK_LAW[c.key].rule)} {CHECK_LAW[c.key].cite.length > 0 && <Cites cs={CHECK_LAW[c.key].cite} />}{CHECK_LAW[c.key].practice && <span className="block text-muted">{tx("Practice: ", "العرف: ")}{L(CHECK_LAW[c.key].practice!)}</span>}</Fact>}
-        {(returned || c.key === "issuer") && (
+        {(returned || c.key === CHECK.issuer) && (
           <Fact k={tx("Status", "الحالة")}>
             {returned
               ? <span className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-1 text-fg">{tx("Returned for correction to", "أُعيد للتصحيح إلى")} {owners.map((o, i) => <span key={o} className="inline-flex min-w-0 max-w-full items-center gap-1">{i > 0 && <span className="text-faint">·</span>}<OrgLine org={st.orgs[o]} className="font-medium" /></span>)}</span>
@@ -114,7 +114,7 @@ function Explain({ c, s, st, me }: { c: Check; s: Shipment; st: State; me?: Me }
       </dl>
       {/* the invoice's prices differ from the proforma's: the importer asks its supplier for a corrected invoice, or says the
           change was agreed (engine.ts proformaCheck; never a hold) */}
-      {c.key === "proforma" && me && canConfirmPriceChange(st, s, me.actor) && (
+      {c.key === CHECK.proforma && me && canConfirmPriceChange(st, s, me.actor) && (
         <div className="flex flex-wrap gap-x-4 gap-y-1.5 border-t border-line px-3.5 py-2.5">
           {s.checklist.filter((i) => !!i.doc && c.docs.includes(i.doc) && canReturn(st, me.actor, s, i)).map((i) => (
             <button key={i.key} onClick={() => returnItem(me.actor, s.id, i.key, c.detail)} className="inline-flex items-center gap-1.5 font-medium text-accent-text hover:underline"><FileText className="size-3.5" />{say(askCorrectedWords(i.part ? i.label : docOn(s, i.type)))}</button>
@@ -125,7 +125,7 @@ function Explain({ c, s, st, me }: { c: Check; s: Shipment; st: State; me?: Me }
       {/* a code on a document that differs from the file's: flagged, nothing sent back on its own; the importer or its
           broker asks for a corrected one when the document is wrong, or corrects the file's line when it is right (the
           owner, 8 November) */}
-      {c.key === "declared" && c.state === "warn" && me && me.ws !== "customs" && s.checklist.some((i) => !!i.doc && c.docs.includes(i.doc) && canReturn(st, me.actor, s, i)) && (
+      {c.key === CHECK.declared && c.state === "warn" && me && me.ws !== "customs" && s.checklist.some((i) => !!i.doc && c.docs.includes(i.doc) && canReturn(st, me.actor, s, i)) && (
         <div className="flex flex-wrap gap-x-4 gap-y-1.5 border-t border-line px-3.5 py-2.5">
           {s.checklist.filter((i) => !!i.doc && c.docs.includes(i.doc) && canReturn(st, me.actor, s, i)).map((i) => (
             <button key={i.key} onClick={() => returnItem(me.actor, s.id, i.key, c.detail)} className="inline-flex items-center gap-1.5 font-medium text-accent-text hover:underline"><FileText className="size-3.5" />{say(askCorrectedWords(i.part ? i.label : docOn(s, i.type)))}</button>

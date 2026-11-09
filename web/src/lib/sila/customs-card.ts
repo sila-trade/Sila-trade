@@ -5,7 +5,7 @@ import { atStakeWords, claimStakeWords, customsNotesWords, docsInWords, dutyAtSt
 import { testsOwed } from "./conformity";
 import { afterFilingOn } from "./env";
 import { govChecks } from "./filing";
-import { docOf, exportGaps, fromFiling, gateOf, hasArrived, isDeclared, isOpen, land, originClaim, progress, statesOrigin } from "./engine";
+import { docOf, exportGaps, fromFiling, gateOf, hasArrived, isDeclared, isOpen, land, originClaim, progress, statesOrigin, CHECK } from "./engine";
 import { govName } from "./law";
 import { type Actor, atCustoms, canUndoReview } from "./policy";
 import { attentionOf, dutyAtStake, signalsOf, valueReview } from "./signals";
@@ -64,7 +64,7 @@ export function valueCard(st: State, s: Shipment, ws?: string) {
 export function originCard(st: State, s: Shipment) {
   // (a certificate only a credit called for comes to customs beyond its checklist: the latest sent counts all the same)
   const inv = docOf(st, s, "INV"), coo = docOf(st, s, "COO") ?? s.docs.map((id) => st.docs[id]).filter((d) => d?.type === "COO").sort((x, y) => y.at.localeCompare(x.at))[0];
-  const check = s.checks.find((c) => c.key === "origin"), claim = originClaim(st, s);
+  const check = s.checks.find((c) => c.key === CHECK.origin), claim = originClaim(st, s);
   const known = !!claim && Number.isFinite(claim.stake);
   const file = s.lines.length ? s.lines : inv?.lines ?? [];
   const mismatch = file.some((l, i) => [inv?.lines?.[i]?.origin, coo?.lines?.[i]?.origin].some((x) => x && x !== l.origin));
@@ -92,7 +92,7 @@ export function originCard(st: State, s: Shipment) {
 /** The exporting country's export declaration against the invoice (customs.tsx ExportCard), for customs or another
  * reader (`ws`). */
 export function exportCard(st: State, s: Shipment, ws?: string) {
-  const g = exportGaps(st, s), check = s.checks.find((c) => c.key === "export");
+  const g = exportGaps(st, s), check = s.checks.find((c) => c.key === CHECK.export);
   const asked = s.customs.questions.find((q) => q.type === "EXPORTDECL" && q.state === "open");
   // customs asks the importer's side, which passes the request to the supplier who filed it
   const passed = !!asked && s.checklist.some((i) => i.question === asked.id && i.owner === s.exporter);

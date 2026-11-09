@@ -2,7 +2,7 @@ import { spellOut } from "./spell";
 import { fmtDate, kwDay, kwDays } from "../format";
 import { agenciesAct, agenciesOn, clock } from "./env";
 import { type Bi, arN, enDays, lowerFirst } from "../i18n";
-import { docOf, hasArrived, isDeclared, isOpen, landIn, measuresOn, RELEASED_BY, shipped } from "./engine";
+import { docOf, hasArrived, isDeclared, isOpen, landIn, measuresOn, RELEASED_BY, shipped, CHECK } from "./engine";
 import { PERIODS } from "./periods";
 import { DESK, type Desk, type DeskCheck, GERMPLASM, MEDICAL_DEVICES, PLAN_RULES, type Step, VET_POSTS } from "./desk";
 export { PLAN_RULES } from "./desk";
@@ -693,7 +693,7 @@ const STEPS: Record<string, (x: Ctx, step: Step) => PlanCall | undefined> = {
   },
   // ---- PAI (KUCAS)
   "pai-gmark": (x) => {
-    const g = paiChecks(x.st, x.s, x.o).find((c) => c.key === "gmark");
+    const g = paiChecks(x.st, x.s, x.o).find((c) => c.key === CHECK.gmark);
     return g && g.state !== "pass" ? { path: "inspection", set: true, why: b("No valid G-mark certificate for List 2 goods: they can't be placed on the market without it", "لا شهادة علامة G سارية لسلع القائمة 2: لا يجوز طرحها في السوق دونها"), basis: PLAN_RULES.pai[0].basis, cite: cite("gso-lvd"),
       required: PAI_LOCAL, triggers: [{ text: b(`${g.label.en}: ${lc(g.detail.en)}`, `${g.label.ar}: ${g.detail.ar}`), cite: g.cite }], always: x.d.always } : undefined;
   },

@@ -619,7 +619,19 @@ export type Check = { key: string; label: Bi; state: CheckState; detail: Bi; doc
   /** The law or a body bars the goods as they stand (a barred origin, a body's ban, the vehicle age limit): what lifts it,
    * said where the check is made. Every reader takes the bar from here, never from a list of check names: the importer's
    * next step flags it, customs' signals weigh it (the owner, 9 November: a new bar reaches every reader by itself). */
-  bars?: Bi };
+  bars?: Bi;
+  /** Told to customs from the file's opening, before the goods ship (a duty-free claim, an export declaration, a document
+   * on another file). */
+  early?: true;
+  /** The sale's parties' and their banks' own check, on documents customs doesn't see (the credit): never customs'
+   * signal, nor kept as caught before the declaration. */
+  parties?: true;
+  /** Told to customs apart, by its own signal (a body's ban, measure by measure). */
+  apart?: true;
+  /** What customs' signal weighs when it fails, and why, where the check's own words say more than a failure. */
+  weighs?: { level: "high" | "medium"; why: Bi };
+  /** Its warning is a signal to customs too (an origin no certificate covers). */
+  warnSignals?: true };
 
 export type DeclState = "not_ready" | "draft" | "approved" | "filed" | "audited" | "released";
 export type Declaration = {

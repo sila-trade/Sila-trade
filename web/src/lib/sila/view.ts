@@ -1,7 +1,7 @@
 import { CARRIAGE_TYPES, isBill } from "./catalog";
 import { agencyDue, bodyOf, forAgency } from "./agency";
 import { authority } from "./law";
-import { askedOnly, askerOfDoc, askersOf, askOfDoc, inAsk, isAsk, fileParties, fromFiling, gateOf, isDeclared, isOpen, isReleased, partiesOf, RELEASED_BY, strangersOn } from "./engine";
+import { askedOnly, askerOfDoc, askersOf, askOfDoc, inAsk, isAsk, fileParties, fromFiling, gateOf, isDeclared, isOpen, isReleased, partiesOf, RELEASED_BY, strangersOn, CHECK } from "./engine";
 import { answersFor, CUSTOMS, govNeeds, govSkips, govUses, isGov } from "./gov";
 import { valuationUses } from "./value";
 import { clock } from "./env";
@@ -607,7 +607,7 @@ function releasedTo(st: State, org: string): State {
         // (nor a check that names a supplier it is a stranger to, or that one's forwarder: the issuers check names who
         // added a document for whom; the file's review, 9 November)
         .filter((c) => !apartNames.some((n) => c.detail.en.includes(n)))
-        .flatMap((c) => (c.docs.every(ok) ? [c] : c.key === "issuer" ? [{ ...c, docs: c.docs.filter(ok) }] : [])),
+        .flatMap((c) => (c.docs.every(ok) ? [c] : c.key === CHECK.issuer ? [{ ...c, docs: c.docs.filter(ok) }] : [])),
       lines: (ownLines?.length ? ownLines : s.opened && invoice && hide.has(invoice) ? s.opened : s.lines).map((l) => (only ? { ...l, unitPrice: 0, value: 0 } : l)),
       // (a supplier of several: the lines the file opened with are its own too, never another supplier's codes; D252)
       opened: ownLines?.length && s.opened ? ownLines : s.opened,

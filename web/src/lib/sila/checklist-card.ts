@@ -1,6 +1,6 @@
 import { billRow } from "./catalog";
 import { appointStage, askForWords, checklistHeadWords } from "./checklist-words";
-import { cmpDate, goodToAdd, isActionable, isOpen, ownerOf as ruleOwner } from "./engine";
+import { cmpDate, goodToAdd, isActionable, isOpen, ownerOf as ruleOwner, priceDecision } from "./engine";
 import { notYet } from "./item-words";
 import { clearanceOpen, onImporterSide } from "./policy";
 import type { ChecklistItem, Shipment, State } from "./types";
@@ -42,7 +42,7 @@ export function checklistCard(st: State, s: Shipment, org: string, now: number, 
     words: checklistHeadWords(st, s, { in: done.length + held.length, open: open.length, toConfirm: toConfirm.length, mineNow: mineNow.length }),
     // nothing waits on the reader (the importer with goods to release has that to do, on its own card)
     // (the importer's decision on an invoice priced off its proforma is its to do too: plan.ts)
-    nothingForYou: party && !mineNow.length && !(org === s.importer && releasePlan(st, s)) && !(org === s.importer && s.checks.some((c) => c.key === "proforma" && c.state === "warn")),
+    nothingForYou: party && !mineNow.length && !(org === s.importer && releasePlan(st, s)) && !(org === s.importer && !!priceDecision(s)),
     // who each document good to add is asked of: the reader adds it itself, or asks its owner for it
     asks: extra.map((r) => { const by = ruleOwner(r.owner, s); return by === org ? undefined : askForWords(st, by); }),
   };

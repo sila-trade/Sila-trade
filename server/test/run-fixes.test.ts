@@ -584,7 +584,7 @@ describe("a code on the invoice that differs from the file's (owner, 8 Nov)", ()
     COMMANDS.returnItem(st, imp, id, inv.key, declared(id).detail);
     expect(file(id).checklist.find((i) => i.key === inv.key)).toMatchObject({ state: "needs_correction", reason: { en: expect.stringMatching(/HS 940542 on the file, 940549/) } });
     const screen = fs.readFileSync(path.join(import.meta.dirname, "../../web/src/components/sila/checks.tsx"), "utf8");
-    expect(screen).toMatch(/c\.key === "declared" && c\.state === "warn" && me && me\.ws !== "customs"[^\n]*canReturn/);
+    expect(screen).toMatch(/c\.key === CHECK\.declared && c\.state === "warn" && me && me\.ws !== "customs"[^\n]*canReturn/);
   });
 
   it("a quantity that differs still goes back, told its own error and not the code", () => {

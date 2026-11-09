@@ -1,3 +1,4 @@
+import { arrivalCome } from "./engine";
 import type { Bi } from "../i18n";
 import { kwDay } from "../format";
 import { agenciesOn } from "./env";
@@ -67,7 +68,7 @@ export function briefCard(st: State, x: Asked, now: number) {
       { label: b("Terms", "الشروط"), data: { terms: x.incoterm } },
       { label: b("Approvals", "الموافقات"), value: approvals && agenciesOn() ? (approvals.length ? b(approvals.map((a) => a.en).join(" · "), approvals.map((a) => a.ar).join(" · ")) : b("None needed", "لا تحتاج إلى موافقات")) : undefined },
       // (once the goods are in, the review before arrival is past: nothing to say of it)
-      { label: b("Customs before arrival", "الجمارك قبل الوصول"), value: x.eta && kwDay(x.eta) <= kwDay(now) ? undefined : w.customs },
+      { label: b("Customs before arrival", "الجمارك قبل الوصول"), value: arrivalCome(x.eta, now) ? undefined : w.customs },
     ] as { label: Bi; value?: Bi; data?: { terms?: string } }[]).filter((r) => !!(r.value?.en || r.data?.terms)),
     goods: (x.lines ?? []).map((l) => { const kw = lineOf(l.hs); return { data: { hs: l.hs }, name: kw ? lineName(kw) : l.desc }; }),
     docs: (x.docs ?? []).map((d) => ({ data: { owner: d.owner }, who: name(d.owner), items: b(d.items.map((i) => i.en).join(", "), d.items.map((i) => i.ar).join("، ")) })),

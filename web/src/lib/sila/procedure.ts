@@ -3,11 +3,11 @@ import { HOME } from "./home";
 import { finalFor, outcomeName } from "./agency";
 import { againstTerms, docsWithBank, heldForAdvance, heldForCredit, heldForProforma } from "./bank";
 import { originalsLine } from "./bills";
-import { askedOfImporter, bankReleasedAt, fromFiling, gateOf, handable, handOf, hasArrived, ON_ARRIVAL, heldByBank, holdsApproval, isAsk, isOpen, orderOf, plainError, waitsFor } from "./engine";
+import { askedOfImporter, bankReleasedAt, fromFiling, gateOf, handable, handOf, hasArrived, ON_ARRIVAL, heldByBank, holdsApproval, isAsk, isOpen, orderOf, plainError, waitsFor, priceDecision, CHECK, arrivalCome, datesInOrder, meant } from "./engine";
 import { inChain, isLicensedOn, type Actor } from "./policy";
 import { blocker, flag, refusals, flags, type Blocker } from "./refuse";
 import type { ChecklistItem, Shipment, State } from "./types";
-import { dateFormat, kwDay } from "../format";
+import { dateFormat } from "../format";
 import { fabricating } from "./env";
 import { inForce, seesDoc, usersOf } from "./view";
 import { docOn, TRANSPORT_ITEMS, isBill } from "./catalog";
@@ -253,7 +253,7 @@ export function prepareBlockers(st: St, s: Shipment, a: Actor): Blocker[] {
   }
   // a check on the credit is the sale's and its banks' (it never holds up, or reaches, the declaration), and the broker
   // is flagged only on checks of documents it sees
-  for (const c of s.checks) if (c.state === "fail" && c.key !== "credit" && c.docs.every((d) => seesDoc(st, s, a.org, d))) out.push(flag("check_fails", c.detail.en, c.detail.ar));
+  for (const c of s.checks) if (c.state === "fail" && !meant(c).parties && c.docs.every((d) => seesDoc(st, s, a.org, d))) out.push(flag("check_fails", c.detail.en, c.detail.ar));
   return out;
 }
 
@@ -313,10 +313,10 @@ export function approveBlockers(st: St, s: Shipment, a: Actor): Blocker[] {
       out.push(flag("flagged", `${why.en.replace(/\.?$/, ".")} Sila asked ${owner.en} for a corrected ${lower(it.label.en)}`, `${why.ar.replace(/\.?$/, ".")} وطلبت صلة من ${owner.ar} تصحيح ${it.label.ar}`));
     }
     // an invoice whose prices differ from the seller's proforma, unconfirmed by the importer: the value it declares
-    for (const c of s.checks.filter((x) => x.key === "proforma" && x.state === "warn")) out.push(flag("flagged", c.detail.en, c.detail.ar));
+    for (const c of [priceDecision(s)].filter((x): x is NonNullable<typeof x> => !!x)) out.push(flag("flagged", c.detail.en, c.detail.ar));
     // a reference the declaration carries that fails its own check digit (the air waybill's, a container's): keyed into
     // MicroClear as it stands it won't match the carrier's manifest, so the licensed broker sees it before signing
-    for (const c of s.checks.filter((x) => x.key === "references" && x.state === "warn"))
+    for (const c of s.checks.filter((x) => x.key === CHECK.references && x.state === "warn"))
       if (!asked.some((it) => !!it.doc && c.docs.includes(it.doc))) out.push(flag("flagged", c.detail.en, c.detail.ar));
   }
   // MicroClear takes a declaration against the carrier's manifest, which carries the arrival: not before it's known. The
@@ -469,9 +469,9 @@ export function outOfOrder(st: Pick<State, "shipments" | "docs" | "orgs">): OutO
     /** the goods were here at `when`: their delivery order was in, or their arrival date had come */
     const hereAt = (when: string) => {
       const w = Date.parse(when), o = t(docAt(order));
-      return (o !== undefined && o <= w) || (!!s.eta && kwDay(s.eta) <= kwDay(when));
+      return (o !== undefined && o <= w) || arrivalCome(s.eta, when);
     };
-    if (s.etd && s.eta && kwDay(s.etd) > kwDay(s.eta)) bad(blocker("dates_order", "The goods arrive before they leave", "تصل البضاعة قبل مغادرتها"));
+    if (!datesInOrder(s.etd, s.eta)) bad(blocker("dates_order", "The goods arrive before they leave", "تصل البضاعة قبل مغادرتها"));
 
     // the declaration: prepared (past what was open, at the broker's call), then approved by a licensed broker
     if (d.state === "draft" || d.state === "approved")
