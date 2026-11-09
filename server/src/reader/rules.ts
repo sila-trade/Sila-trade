@@ -1228,7 +1228,9 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
   // (nor the document's own title: "Marine Cargo Insurance Certificate" names what it is, not who issued it)
   const nameCell = (c: Cell) => /^(?!\p{Ll})[\p{L}\d]/u.test(c.s.trim()) && c.s.length <= 90 && !titleCell(c.s);
   if (asked("issuingBody") && !r.issuingBody) {
-    const COMPANY = /\b(co\.?|company|ltd\.?|limited|llc|l\.l\.c\.?|inc\.?|corp\.?|gmbh|ag|s\.a\.?|a\.s\.?|fze|fzco|w\.l\.l\.?|plc|line|lines|shipping|logistics|chamber|cargo|freight|forwarding|transport|airlines|airways)\b/i;
+    // (an insurer's letterhead names it by its trade, "Property & Casualty", "Assurance": else a subtitle under it saying
+    // what the document covers, "Marine cargo · ORIGINAL", was taken for its name; review after batch AC, D317)
+    const COMPANY = /\b(co\.?|company|ltd\.?|limited|llc|l\.l\.c\.?|inc\.?|corp\.?|gmbh|ag|s\.a\.?|a\.s\.?|fze|fzco|w\.l\.l\.?|plc|line|lines|shipping|logistics|chamber|cargo|freight|forwarding|transport|airlines|airways|insurance|assurance|casualty|underwriters|takaful)\b/i;
     const SIDE = /^(shipper|sender|consignor|exporter|seller|consignee|notify|notify party|applicant|beneficiary|buyer|importer)$/;
     const beside = (c: Cell) => rows.some((row) => row.cells.includes(c) && row.cells.some((u) => u.x1 <= c.x0 + 2 && fits(SIDE, u.s)));
     // a heading that only says "Company" is a label, not a name

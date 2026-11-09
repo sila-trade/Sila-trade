@@ -2275,7 +2275,7 @@
   },
   {
    "en": "{name}: complying presentation, honoured · {file}",
-   "ar": "{name}: تقديم مطابق، يُسدَّد · {file}",
+   "ar": "{name}: تقديم مطابق، تم الوفاء به · {file}",
    "to": [
     "supplier",
     "supplier's bank"

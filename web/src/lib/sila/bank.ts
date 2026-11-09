@@ -35,12 +35,16 @@ export type Credit = { doc: string; ref: string; amount?: number; currency: stri
   cover?: number;
   /** who it asks the transport document to be made out to (field 46A), where it says */
   consignee?: Doc["consigneeAsked"] };
-export function creditOf(st: Pick<State, "docs">, s: Shipment): Credit | undefined {
+export function creditOf(st: Pick<State, "docs"> & Partial<Pick<State, "orgs">>, s: Shipment): Credit | undefined {
   if (s.payment !== "lc") return undefined;
   const d = creditDoc(st, s);
   if (!d) return undefined;
+  // (issued by the file's own bank, which sent it in: named as that bank is everywhere else, never as the credit happened
+  // to print it, a page listing "Sila Test Bank" as issuer over "بنك صلة التجريبي" as the bank presented to; review after
+  // batch AC, D318)
+  const own = s.bank && d.submittedBy === s.bank ? st.orgs?.[s.bank]?.name : undefined;
   return { doc: d.id, ref: d.number, amount: d.total, currency: d.currency?.trim().toUpperCase() || s.currency, latestShipment: d.latestShipment, expiry: d.validUntil,
-    calls: d.calls?.length ? d.calls : undefined, bank: d.issuingBody, availableWith: d.availableWith, rules: d.rules?.trim() || undefined,
+    calls: d.calls?.length ? d.calls : undefined, bank: own ?? d.issuingBody, availableWith: d.availableWith, rules: d.rules?.trim() || undefined,
     presentationDays: d.presentationDays ?? PERIODS.presentationDays, tolerance: d.tolerance ?? 0, partials: d.partials !== "not allowed", ...(d.cover ? { cover: d.cover } : {}), ...(d.consigneeAsked ? { consignee: d.consigneeAsked } : {}) };
 }
 /**
@@ -453,7 +457,7 @@ export function heldBy(st: Pick<State, "orgs" | "bankSets">, s: Shipment, holder
 
 /** What a bank records on a set presented to it, by what the file is paid under (the decision is the bank's). */
 export const BANK_ACT: Record<BankActKind, { name: Bi; lc?: Bi; cad?: Bi; da?: Bi }> = {
-  complying: { name: b("Complying presentation, honoured", "تقديم مطابق، يُسدَّد") },
+  complying: { name: b("Complying presentation, honoured", "تقديم مطابق، تم الوفاء به") },
   discrepant: { name: b("Discrepant, refused", "غير مطابق، مرفوض") },
   presented: { name: b("Presented to the importer for payment", "قُدّمت إلى المستورد للسداد"), da: b("Presented to the importer for acceptance", "قُدّمت إلى المستورد للقبول") },
   released: { name: b("Documents released to the importer", "أُفرج عن المستندات للمستورد"), cad: b("Paid, documents released to the importer", "سُدّدت وأُفرج عن المستندات للمستورد") },

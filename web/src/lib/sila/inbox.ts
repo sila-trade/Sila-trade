@@ -30,12 +30,13 @@ export function contactsOf(me: Pick<Me, "st" | "org">): Org[] {
  * a broker and its client, those it has written to, and `other`, a company it chose to write to), the latest
  * conversation first, then the newest shipments.
  */
-export function foldersOf(me: Pick<Me, "st" | "org">, other?: string): Folder[] {
+export function foldersOf(me: Pick<Me, "st" | "org">, other?: string, file?: string): Folder[] {
   const st = me.st, mine = me.org.id;
   const ours = st.messages.filter((m) => m.from === mine || m.to === mine);
   const summary = (ms: Message[]) => ({ unread: ms.filter((m) => m.to === mine && !m.read).length, last: [...ms].sort((a, b) => a.at.localeCompare(b.at)).pop() });
-  // a closed (archived) or cancelled file keeps its folder only for the conversations it has
-  const files = st.shipments.filter((s) => ((partyTo(s, mine) || s.awaitingBroker === mine) && isLive(s)) || ours.some((m) => m.shipment === s.id))
+  // a closed (archived) or cancelled file keeps its folder only for the conversations it has, and while its page asks for
+  // it (`file`): its "Messages" opened on nothing once the goods were marked released (review after batch AC, D320)
+  const files = st.shipments.filter((s) => ((partyTo(s, mine) || s.awaitingBroker === mine) && (isLive(s) || s.id === file)) || ours.some((m) => m.shipment === s.id))
     .map((s) => ({ id: s.id, s, parties: fileContacts(st, s, mine), ...summary(ours.filter((m) => m.shipment === s.id)) }))
     .filter((f) => f.parties.length || f.last);
   const loose = ours.filter((m) => !m.shipment);

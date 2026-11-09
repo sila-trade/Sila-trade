@@ -337,7 +337,7 @@ export function Inbox({ me, base, file, other, person }: { me: Me; base: string;
   const tx = useTx();
   const [q, setQ] = useState("");
   const [writing, setWriting] = useState(false);
-  const folders = foldersOf(me, file === GENERAL ? other : undefined);
+  const folders = foldersOf(me, file === GENERAL ? other : undefined, file);
   const sel = folders.find((f) => f.id === file);
   const shown = folders.filter((f) => !q.trim() || `${f.id} ${f.s ? `${f.s.goods.en} ${f.s.goods.ar}` : tx("General", "عام")} ${f.parties.map((o) => `${o.short.en} ${o.short.ar}`).join(" ")}`.toLowerCase().includes(q.trim().toLowerCase()));
   const mine = me.org.id;

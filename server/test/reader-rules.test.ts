@@ -1296,6 +1296,12 @@ describe("a scan, read through Sila's OCR", () => {
     expect(dhl.issuingBody?.value).toBe("DHL Global Forwarding Co.");
   });
 
+  it("an insurer named by its trade, never the subtitle saying what its certificate covers (review after batch AC, D317)", () => {
+    const ins = readRows("charges", ocr([[30, 40, "Ping An Property & Casualty, Foshan Branch"], [42, 40, "PA 88 Jihua 5th Road"], [53, 40, "Foshan, Guangdong, China"],
+      [88, 40, "Insurance certificate"], [102, 40, "Marine cargo · ORIGINAL"]]));
+    expect(ins.issuingBody?.value).toBe("Ping An Property & Casualty, Foshan Branch");
+  });
+
   it("a waybill whose narrow vessel box prints the voyage under the vessel's name", () => {
     const r = readRows("transport", ocr([
       [30, 60, "Hapag-Lloyd AG"], [60, 60, "Sea waybill no."], [72, 60, "HLCUHAM260418"],

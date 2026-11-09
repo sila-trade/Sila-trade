@@ -3,6 +3,10 @@ import { COMMANDS } from "@core/actions";
 import { standsCard } from "@core/customs-card";
 import { resetEnv, setEnv } from "@core/env";
 import { stepsOf } from "@core/process";
+import { releasedDocWords } from "@core/link-words";
+import { creditOf } from "@core/bank";
+import { foldersOf } from "@core/inbox";
+import { fmtDate } from "../../web/src/lib/format";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
 import { viewFor } from "@core/view";
@@ -64,5 +68,42 @@ describe("review after batch AC, run A", () => {
     const after = standsCard(st, s, { org: "customs-shuwaikh", person: "" } as never);
     expect(after.title.en).toBe("Released · SHW/2026/IM/0001");
     expect(after.after).toBeUndefined();
+  });
+
+  it("a document passed on is dated by its issuer, and the day it came reads as sent, never as the day it was issued (run B, D316)", () => {
+    const id = runA();
+    const d = st.docs[item(id, "PROFORMA").doc!];
+    const later = new Date(now + 26 * HOUR).toISOString();
+    // (the supplier's proforma, as the importer passed it to its bank a day later)
+    const w = releasedDocWords(st, file(id), { ...d, date: "2026-10-01" }, "gulf", later);
+    expect(w.line.en).toBe(`issued by Ningbo Everbright Lighting on ${fmtDate("2026-10-01", "en")} · sent ${fmtDate(later, "en")}`);
+    // (a document its sender issued itself: the day it was sent, said as that)
+    expect(releasedDocWords(st, file(id), d, "ningbo", later).line.en).toBe(`sent ${fmtDate(later, "en")}`);
+  });
+
+  it("a credit its bank sent in names that bank as the bank names itself, not as the credit printed it (run B, D318)", () => {
+    const id = COMMANDS.createShipment(st, imp, { mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CIF Shuwaikh",
+      codes: [SHELVES.hs], share: true, broker: "mirqab", payment: "lc", billKind: "paper" }) as string;
+    COMMANDS.shareWithBank(st, imp, id, { name: "Sila Test Bank", email: "tester@example.com", country: "KW" }, [], [item(id, "LC").key]);
+    const bank = file(id).bank!;
+    st.orgs[bank].verified = "verified";
+    st.orgs[bank].name = { en: "Sila Test Bank", ar: "بنك صلة التجريبي" };
+    const desk = { org: bank, person: Object.values(st.people).find((p) => p.org === bank)!.id };
+    COMMANDS.submitDocument(st, desk, id, item(id, "LC").key, pdf("lc-b"), "link", undefined, { number: "STB-ILC-26-1226", currency: "USD", total: 26_400, issuingBody: "Sila Test Bank" });
+    expect(creditOf(st, file(id))?.bank).toEqual({ en: "Sila Test Bank", ar: "بنك صلة التجريبي" });
+    // (a credit the importer uploaded, its bank not on Sila: as the credit prints it)
+    expect(creditOf({ docs: st.docs, orgs: st.orgs }, { ...file(id), bank: undefined })?.bank).toEqual({ en: "Sila Test Bank", ar: "Sila Test Bank" });
+  });
+
+  it("a file closed by its declaration still opens its folder from its own page's Messages (run B, D320)", () => {
+    const id = runA();
+    const s = file(id);
+    s.declaration = { ...s.declaration, state: "approved", approvedAt: new Date(now).toISOString(), approvedBy: "p-khalid" };
+    const me = { st, org: st.orgs.gulf };
+    // (in the list, a closed file with no conversation is put away)
+    expect(foldersOf(me).some((f) => f.id === id)).toBe(false);
+    // (asked for by its page, its folder opens with the file's parties)
+    const f = foldersOf(me, undefined, id).find((x) => x.id === id);
+    expect(f?.parties.map((o) => o.id)).toEqual(expect.arrayContaining(["ningbo", "mirqab"]));
   });
 });

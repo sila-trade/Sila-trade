@@ -222,8 +222,12 @@ export function releasedDocWords(st: Pick<State, "orgs">, s: Shipment, d: Doc, f
   const when = b(fmtDate(at, "en"), fmtDate(at, "ar"));
   return {
     // (a transport document is the carrier's: the company it was sent for is its shipper, never its issuer)
-    line: by && TRANSPORT_ITEMS.includes(d.type) ? b(`${d.number ? "for" : "For"} ${by.en} · ${when.en}`, `عن ${partAr(s, d.issuer, st.orgs[d.issuer!]?.kind)} ${by.ar} · ${when.ar}`)
-      : by ? b(`${d.number ? "issued" : "Issued"} by ${by.en} · ${when.en}`, `أصدرها ${partAr(s, d.issuer, st.orgs[d.issuer!]?.kind)} ${by.ar} · ${when.ar}`) : when,
+    line: by && TRANSPORT_ITEMS.includes(d.type) ? b(`${d.number ? "for" : "For"} ${by.en} · sent ${when.en}`, `عن ${partAr(s, d.issuer, st.orgs[d.issuer!]?.kind)} ${by.ar} · تاريخ الإرسال ${when.ar}`)
+      // (dated by its issuer: the day it came here reads "sent", never as the day it was issued, as a credit's copy dated the
+      // day its bank sent it did, a day after it issued it; review after batch AC, D316)
+      : by && d.date ? b(`${d.number ? "issued" : "Issued"} by ${by.en} on ${fmtDate(d.date, "en")} · sent ${when.en}`, `أصدرها ${partAr(s, d.issuer, st.orgs[d.issuer!]?.kind)} ${by.ar} في ${fmtDate(d.date, "ar")} · تاريخ الإرسال ${when.ar}`)
+      : by ? b(`${d.number ? "issued" : "Issued"} by ${by.en} · sent ${when.en}`, `أصدرها ${partAr(s, d.issuer, st.orgs[d.issuer!]?.kind)} ${by.ar} · تاريخ الإرسال ${when.ar}`)
+      : b(`${d.number ? "sent" : "Sent"} ${when.en}`, `تاريخ الإرسال ${when.ar}`),
     // sent back to its sender for correction: this copy is the one being put right
     returned: s.checklist.some((i) => i.doc === d.id && i.state === "needs_correction") ? b(`Returned to ${short(st, d.submittedBy).en} for correction`, `أُعيد إلى ${short(st, d.submittedBy).ar} للتصحيح`) : undefined,
     // the credit, to its beneficiary: a copy for reference; the operative one is what its own bank advised (UCP 600, Art. 9)
