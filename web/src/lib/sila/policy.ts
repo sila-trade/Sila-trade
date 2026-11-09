@@ -132,6 +132,35 @@ export const isParty = (s: Shipment, org: string) => partiesOf(s).includes(org) 
  */
 export const clearanceOpen = (s: Shipment) => !!s.clearance && !s.clearance.named && !s.broker && !s.awaitingBroker && !s.cancelled && !isDeclared(s);
 /** That party names the brokerage that clears the shipment (actions.ts nameBroker). */
+// ---- who may act: one rule each, read by the action and by the button that offers it (server/scripts/check-facts.mjs
+// who-inline: a refusal of who may act is never written in the action itself)
+/** The importer, by one of its own people: who opens, shares, cancels and closes on its file. */
+export const actsAsImporter = (st: St, s: Pick<Shipment, "importer">, a: Actor) => a.org === s.importer && !!person(st, a);
+/** The seller, by one of its own people: who gives its collection instruction and names the account it is paid to. */
+export const actsAsSeller = (st: St, s: Pick<Shipment, "exporter">, a: Actor) => a.org === s.exporter && !!person(st, a);
+/** The bill of lading is the party's to arrange and issue: its row on the file is asked of it. */
+export const ownsBill = (s: Shipment, a: Actor) => billRow(s)?.owner === a.org;
+/** Issues an eBL in Sila: a shipping line, or a forwarder for its own house bill. */
+export const issuesEbl = (st: St, a: Actor) => kind(st, a) === "carrier" || st.orgs[a.org]?.profile === "forwarder";
+/** Records sending the originals: whoever holds them, by one of its own people. */
+export const canSendOriginals = (st: St & Partial<Pick<State, "bankSets">>, s: Shipment, a: Actor) => originalsOwed(st, s, a.org)?.from === a.org && !!person(st, a);
+/** Appoints a customs broker, for one file or for all: a trading company. */
+export const appointsBroker = (st: St, a: Actor) => kind(st, a) === "trading";
+/** Invites its customs broker by e-mail: an importer. */
+export const invitesBroker = (st: St, a: Actor) => kind(st, a) === "trading" && st.orgs[a.org]?.profile === "importer";
+/** Invites its clients: a customs brokerage. */
+export const invitesClients = (st: St, a: Actor) => kind(st, a) === "broker";
+/** Changes what a standing appointment consents to: its importer. */
+export const canSetMandateSharing = (m: { importer: string }, a: Actor) => m.importer === a.org;
+/** Ends a standing appointment, or withdraws or declines one asked: either side of it. */
+export const canEndMandate = (m: { importer: string; broker: string }, a: Actor) => m.importer === a.org || m.broker === a.org;
+/** Shares a document asked of a company: whoever sends it, or whoever asked for it once it is in. */
+export const canShareAsk = (it: Pick<ChecklistItem, "owner" | "asker" | "doc">, a: Actor) => a.org === it.owner || (a.org === it.asker && !!it.doc);
+/** Withdraws a document it asked of a company: whoever asked, while it isn't sent. */
+export const canWithdrawAsk = (it: Pick<ChecklistItem, "addedBy" | "asker" | "doc" | "state">, a: Actor) => it.addedBy === "asked" && it.asker === a.org && !it.doc && isOpen(it as ChecklistItem);
+/** Sends a document on the file to another company on it: one that sees the document. */
+export const canSendDoc = (st: St, s: Shipment, a: Actor, doc: string) => seesDoc(st, s, a.org, doc);
+
 export const canNameBroker = (s: Shipment, a: Actor) => clearanceOpen(s) && s.clearance!.by === a.org;
 /** The buyer's side of the file: the importer and its broker. */
 export const onImporterSide = (s: Shipment, org: string) => org === s.importer || org === s.broker;

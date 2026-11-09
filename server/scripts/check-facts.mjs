@@ -18,12 +18,15 @@ import path from "node:path";
 //   arrival      the goods' arrival compared from the expected date outside arrival.ts (hasArrived, arrivalCome,
 //                arrivalAhead, datesInOrder)
 //   local-facts  "shipped", "arrived" or "landed" worked out on the spot rather than by the engine's function
+//   who-inline   in the actions (actions.ts), a refusal of who may act written on the spot ("not_yours", "not_party"...)
+//                rather than by a rule of the policy (policy.ts can*, the one its button reads too)
+//   no-policy    an action of the commands that reads no rule of the policy at all (the system's own aside)
 //   node server/scripts/check-facts.mjs            fail if a file holds more than it did
 //   node server/scripts/check-facts.mjs --update   record the counts once they fell (never raises one)
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "../..");
 const BASELINE = path.join(root, "docs/build/facts-baseline.json");
 const DIRS = ["web/src/lib", "web/src/components", "web/src/app"];
-const CATALOG = "web/src/lib/sila/catalog.ts", ENGINE = "web/src/lib/sila/engine.ts", ARRIVAL = "web/src/lib/sila/arrival.ts";
+const CATALOG = "web/src/lib/sila/catalog.ts", ENGINE = "web/src/lib/sila/engine.ts", ARRIVAL = "web/src/lib/sila/arrival.ts", ACTIONS = "web/src/lib/sila/actions.ts";
 
 const files = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? files(path.join(d, e.name)) : /\.tsx?$/.test(e.name) ? [path.join(d, e.name)] : []);
 const read = (f) => fs.readFileSync(path.join(root, f), "utf8");
@@ -31,11 +34,21 @@ const TRANSPORT = /"(BL|EBL|SWB|AWB|HAWB|HBL|CMR|CIM|FBL|BIMCO)"/g;
 // the check keys the engine makes (lower-case, as `key: "vehicle-age"`; a checklist row's key is a document type)
 const CHECK_KEYS = new Set([...read(ENGINE).matchAll(/\bkey: "([a-z][a-z0-9-]*)"/g)].map((m) => m[1]));
 
+// the policy's rules (policy.ts), and the refusals that say who may act
+const POLICY = [...read("web/src/lib/sila/policy.ts").matchAll(/^export (?:const|function) ([a-zA-Z0-9_]+)/gm)].map((m) => m[1]);
+const callsPolicy = (x) => POLICY.some((p) => new RegExp(`\\b${p}\\(`).test(x));
+const WHO = /^(not_yours|not_party|not_sila|not_visible|not_member|not_owner|not_allowed|not_carrier|not_bank|not_importer|not_broker|not_seller|only_[a-z_]+)$/;
+// the commands the system runs, or anyone signed in runs on their own account, with no party to weigh
+const SYSTEM = new Set(["publishRules", "regulationChanged", "markRead", "joined", "openedLink", "setDigest", "noteWork"]);
+const actionBodies = (src) => [...src.matchAll(/^export function ([a-zA-Z0-9_]+)\(st: State, a: Actor[^\n]*\n([\s\S]*?)^\}$/gm)].map((m) => ({ name: m[1], body: m[2] }));
+
 const rules = {
   "doc-lists": (src, f) => f === CATALOG ? 0 : src.split("\n").filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l) && new Set([...l.matchAll(TRANSPORT)].map((m) => m[1])).size >= 2).length,
   "check-picks": (src, f) => f === ENGINE ? 0 : [...src.matchAll(/\.key [!=]== "([a-z][a-z0-9-]*)"/g)].filter((m) => CHECK_KEYS.has(m[1])).length
     + [...src.matchAll(/\[("[a-z][a-z0-9-]*"(?:, "[a-z][a-z0-9-]*")+)\]/g)].filter((m) => m[1].split(", ").every((k) => CHECK_KEYS.has(k.slice(1, -1)))).length,
   arrival: (src, f) => f === ENGINE || f === ARRIVAL ? 0 : [...src.matchAll(/kwDays?\([^()\n]*\)\s*(<=|>=|<|>)\s*kwDays?\([^()\n]*\beta\b[^()\n]*\)|kwDays?\([^()\n]*\beta\b[^()\n]*\)\s*(<=|>=|<|>)\s*kwDays?\(/g)].length,
+  "who-inline": (src, f) => f !== ACTIONS ? 0 : [...src.matchAll(/need\(([^\n]*?), "([a-z_]+)"/g)].filter((m) => WHO.test(m[2]) && !callsPolicy(m[1])).length,
+  "no-policy": (src, f) => f !== ACTIONS ? 0 : actionBodies(src).filter((x) => !SYSTEM.has(x.name) && !callsPolicy(x.body)).length,
   "local-facts": (src, f) => f === ENGINE ? 0 : [...src.matchAll(/\bconst (shipped|arrived|landed) = (?![^;\n]*\b(shippedBy|hasArrived|shipped|transportIn)\()/g)].length,
 };
 
@@ -46,8 +59,10 @@ for (const d of DIRS) for (const abs of files(path.join(root, d))) {
 }
 const total = (o) => Object.values(o).reduce((a, b) => a + b, 0);
 const was = fs.existsSync(BASELINE) ? JSON.parse(fs.readFileSync(BASELINE, "utf8")) : undefined;
-const over = Object.entries(now).flatMap(([k, o]) => Object.entries(o).filter(([f, n]) => was && n > (was.kinds?.[k]?.files?.[f] ?? 0)).map(([f, n]) => ({ k, f, n, allowed: was.kinds?.[k]?.files?.[f] ?? 0 })));
-const say = { "doc-lists": "lists of transport documents written by hand: use the catalogue's (catalog.ts)", "check-picks": "checks picked by name: read what the check says it means", arrival: "arrival compared from the expected date: use hasArrived", "local-facts": "shipped or arrived worked out on the spot: use shippedBy, shipped or hasArrived" };
+// (a kind the baseline doesn't hold yet is recorded as it stands by --update, and counts from then on)
+const fresh = (k) => process.argv.includes("--update") && !was?.kinds?.[k];
+const over = Object.entries(now).flatMap(([k, o]) => Object.entries(o).filter(([f, n]) => was && !fresh(k) && n > (was.kinds?.[k]?.files?.[f] ?? 0)).map(([f, n]) => ({ k, f, n, allowed: was.kinds?.[k]?.files?.[f] ?? 0 })));
+const say = { "who-inline": "refusals of who may act written in the action: put the rule in policy.ts and have the action and its button read it", "no-policy": "actions reading no rule of the policy: say who may take it in policy.ts", "doc-lists": "lists of transport documents written by hand: use the catalogue's (catalog.ts)", "check-picks": "checks picked by name: read what the check says it means", arrival: "arrival compared from the expected date: use hasArrived", "local-facts": "shipped or arrived worked out on the spot: use shippedBy, shipped or hasArrived" };
 
 const sort = (o) => Object.fromEntries(Object.entries(o).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])));
 if (process.argv.includes("--update")) {

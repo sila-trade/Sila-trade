@@ -24,6 +24,16 @@
    "total": 0,
    "files": {}
   },
+  "who-inline": {
+   "total": 0,
+   "files": {}
+  },
+  "no-policy": {
+   "total": 29,
+   "files": {
+    "web/src/lib/sila/actions.ts": 29
+   }
+  },
   "local-facts": {
    "total": 3,
    "files": {
