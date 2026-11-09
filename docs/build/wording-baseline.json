@@ -1,8 +1,7 @@
 {
  "note": "Sentences the screens still compose from a file's data, and texts that still name a document, role or mode themselves (server/scripts/check-wording.mjs): each count may only fall, as each moves into the rules core and the catalogue.",
- "total": 355,
+ "total": 322,
  "files": {
-  "web/src/components/sila/agency.tsx": 33,
   "web/src/components/sila/platform.tsx": 18,
   "web/src/app/verify/live-verify.tsx": 15,
   "web/src/app/account/page.tsx": 13,
@@ -88,7 +87,7 @@
   "web/src/components/sila/table.tsx": 1
  },
  "named": {
-  "total": 628,
+  "total": 624,
   "files": {
    "web/src/components/sila/new-shipment.tsx": 70,
    "web/src/components/sila/file-view.tsx": 35,
@@ -105,7 +104,6 @@
    "web/src/app/solutions/banks/page.tsx": 11,
    "web/src/app/verify/live-verify.tsx": 11,
    "web/src/app/verify/verify-box.tsx": 11,
-   "web/src/components/sila/agency.tsx": 11,
    "web/src/app/admin/organisations/page.tsx": 10,
    "web/src/app/broker/declaration/page.tsx": 10,
    "web/src/app/solutions/government/page.tsx": 8,
@@ -113,6 +111,7 @@
    "web/src/app/admin/rules/page.tsx": 7,
    "web/src/app/admin/verifications/page.tsx": 7,
    "web/src/app/broker/package/page.tsx": 7,
+   "web/src/components/sila/agency.tsx": 7,
    "web/src/components/sila/autofill.tsx": 7,
    "web/src/components/sila/party.tsx": 7,
    "web/src/app/solutions/importers/page.tsx": 6,
