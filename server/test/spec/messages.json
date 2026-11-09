@@ -461,7 +461,7 @@
     "agent"
    ],
    "mail": [
-    "bill_of_lading"
+    "documents_asked"
    ]
   },
   {
@@ -479,7 +479,7 @@
     "agent"
    ],
    "mail": [
-    "bill_of_lading"
+    "documents_asked"
    ]
   },
   {
@@ -489,7 +489,7 @@
     "agent"
    ],
    "mail": [
-    "bill_of_lading"
+    "documents_asked"
    ]
   },
   {
@@ -507,7 +507,7 @@
     "agent"
    ],
    "mail": [
-    "bill_of_lading"
+    "documents_asked"
    ]
   },
   {
@@ -627,7 +627,7 @@
     "supplier"
    ],
    "mail": [
-    "correction"
+    "declined"
    ]
   },
   {
@@ -638,7 +638,7 @@
     "importer"
    ],
    "mail": [
-    "correction"
+    "declined"
    ]
   },
   {
@@ -671,7 +671,7 @@
     "importer"
    ],
    "mail": [
-    "correction"
+    "declined"
    ]
   },
   {
@@ -694,8 +694,8 @@
     "importer"
    ],
    "mail": [
-    "correction",
-    "decision"
+    "decision",
+    "declined"
    ]
   },
   {
@@ -707,7 +707,7 @@
     "supplier"
    ],
    "mail": [
-    "correction"
+    "declined"
    ]
   },
   {

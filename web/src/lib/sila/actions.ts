@@ -1919,10 +1919,11 @@ export function askLine(st: State, a: Actor, shipId: string, line: string | NewP
   if (order) { s.agent = id; for (const i of s.checklist) if (isOpen(i) && !i.doc && agentItem(st, i)) i.owner = id; }
   closeRequest(st, s, a.org);
   requestOf(st, s, id, a.org, s.checklist.filter((i) => i.owner === id && isOpen(i)).map((i) => i.key));
-  // an eBL the line issues in Sila; a paper bill or a sea waybill it sends as it issued it
+  // an eBL the line issues in Sila; a paper bill or a sea waybill it sends as it issued it (its e-mail asks it to send
+  // the documents: "Open the transport document" asked it to open one it hadn't sent, 9 November)
   const ebl = s.billKind === "ebl";
   const act = ebl ? b("issue", "إصدار") : b("send", "إرسال");
-  notify(st, "trade", id, b(`${orgName(st, a.org).en} asks you to ${act.en} the ${billOn(s).en}${ebl ? " in Sila" : ""}${order ? (hasArrived(s) ? ", and to issue the delivery order now that the goods are in" : ", and to issue the delivery order once the goods arrive") : ""}`, `يطلب ${orgName(st, a.org).ar} ${act.ar} ${billOn(s).ar}${ebl ? " في صلة" : ""}${order ? (hasArrived(s) ? "، وإصدار إذن التسليم وقد وصلت البضاعة" : "، وإصدار إذن التسليم عند وصول البضاعة") : ""}`), b(`${s.id} · ${s.goods.en}`, `${s.id} · ${s.goods.ar}`), `/trade/shipment/?id=${s.id}`, { mail: "bill_of_lading" });
+  notify(st, "trade", id, b(`${orgName(st, a.org).en} asks you to ${act.en} the ${billOn(s).en}${ebl ? " in Sila" : ""}${order ? (hasArrived(s) ? ", and to issue the delivery order now that the goods are in" : ", and to issue the delivery order once the goods arrive") : ""}`, `يطلب ${orgName(st, a.org).ar} ${act.ar} ${billOn(s).ar}${ebl ? " في صلة" : ""}${order ? (hasArrived(s) ? "، وإصدار إذن التسليم وقد وصلت البضاعة" : "، وإصدار إذن التسليم عند وصول البضاعة") : ""}`), b(`${s.id} · ${s.goods.en}`, `${s.id} · ${s.goods.ar}`), `/trade/shipment/?id=${s.id}`, { mail: ebl ? "bill_of_lading" : "documents_asked" });
   addEvent(s, now(), b(`${orgName(st, id).en} asked to ${act.en} the ${billOn(s).en}`, `طُلب من ${orgName(st, id).ar} ${act.ar} ${billOn(s).ar}`), nameOf(st, a));
   tellParties(st, s, [a.org, id], ebl ? b(`${upperFirst(billOn(s).en)}: ${orgName(st, id).en} issues it in Sila · ${s.id}`, `${billOn(s).ar}: يصدره ${orgName(st, id).ar} في صلة · ${s.id}`)
     : b(`${upperFirst(billOn(s).en)}: ${orgName(st, id).en} sends it · ${s.id}`, `${billOn(s).ar}: يرسلها ${orgName(st, id).ar} · ${s.id}`), b(`Named by ${orgName(st, a.org).en}`, `سمّاه ${orgName(st, a.org).ar}`));
@@ -2704,7 +2705,7 @@ export function answerOrder(st: State, a: Actor, shipId: string, accept: boolean
     ? b(`, subject to ${s.bank ? owns(orgName(st, s.bank).en) : `${owns(orgName(st, s.importer).en)} bank's`} financing`, `، رهناً بتمويل ${s.bank ? orgName(st, s.bank).ar : `بنك ${orgName(st, s.importer).ar}`}`) : b("", "");
   addEvent(s, t, accept ? b(`${sup.en} accepted the order${subject.en}`, `قبل المورد ${sup.ar} الطلب${subject.ar}`) : b(`${sup.en} declined the order: ${why}`, `اعتذر المورد ${sup.ar} عن الطلب: ${why}`), nameOf(st, a));
   for (const o of [s.importer, s.broker].filter((x): x is string => !!x && !!st.orgs[x]))
-    notify(st, wsOf(st, o), o, title, body, fileHref(wsOf(st, o), s.id), { mail: accept ? "update" : "correction" });
+    notify(st, wsOf(st, o), o, title, body, fileHref(wsOf(st, o), s.id), { mail: accept ? "update" : "declined" });
   // declined: the forwarder and the agent already asked hold off until the importer names another supplier or cancels
   if (!accept) for (const o of [...new Set([s.forwarder, s.agent])].filter((x): x is string => !!x && !!st.orgs[x] && x !== a.org))
     notify(st, wsOf(st, o), o, title, b(`${orgName(st, s.importer).en} names another supplier or cancels the file: hold any booking for it until then.`, `يسمّي المستورد ${orgName(st, s.importer).ar} مورّداً آخر أو يلغي الملف: أوقفوا أي حجز له حتى ذلك الحين.`), fileHref(wsOf(st, o), s.id), { mail: "decision" });
@@ -2806,7 +2807,7 @@ export function declineRequest(st: State, a: Actor, shipId: string, reason: stri
   addEvent(s, t, b(`${who.en} declined ${what.en}: ${why}`, `اعتذر ${subjAr(st, s, a.org)} عن ${what.ar}: ${why}`), nameOf(st, a));
   for (const o of [...new Set([namer, s.importer, s.broker])].filter((x): x is string => !!x && !!st.orgs[x] && x !== a.org))
     notify(st, wsOf(st, o), o, title, o === namer || (as === "agent" && o === s.broker) ? b(`${why}. ${next.en}`, `${why}. ${next.ar}`)
-      : b(`${why}. ${orgName(st, namer).en} names another.`, `${why}. يسمّي ${subjAr(st, s, namer)} غيره.`), fileHref(wsOf(st, o), s.id), { mail: "correction" });
+      : b(`${why}. ${orgName(st, namer).en} names another.`, `${why}. يسمّي ${subjAr(st, s, namer)} غيره.`), fileHref(wsOf(st, o), s.id), { mail: "declined" });
   audit(st, a, wsOf(st, a.org), b(`Declined ${what.en} on ${s.id}`, `اعتذر عن ${what.ar} في ${s.id}`));
 }
 

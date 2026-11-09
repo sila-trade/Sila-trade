@@ -8,6 +8,8 @@ import { seed } from "@core/seed";
 import type { State } from "@core/types";
 import { askedBrief, linkLive, viewFor } from "@core/view";
 import { declinedLinkWords } from "@core/link-words";
+import { AT_ONCE, MAIL } from "@core/mail";
+import { linesFor } from "@core/parties";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
 // The forwarder, the shipping line and the agent at arrival may each turn down what they are asked for on a file, with
@@ -63,15 +65,34 @@ describe("a forwarder, line or agent declines what it was asked for", () => {
     expect(planOf(id, "gulf").title).not.toMatch(/declined/);
   });
 
+  it("the supplier declining the order is news to the importer, e-mailed at once: there is nothing to correct", () => {
+    const id = open();
+    COMMANDS.answerOrder(st, supplier, id, false, "We can't make the goods by the date asked");
+    const told = st.mails.filter((m) => m.shipment === id && m.to === "gulf" && /declined the order/.test(m.subject.en));
+    expect(told.length).toBeGreaterThan(0);
+    expect(told.every((m) => m.kind === "declined")).toBe(true);
+  });
+
   it("the line the supplier named declines the waybill: it comes back to the supplier, who names the line or uploads it", () => {
     const id = open();
+    expect(linesFor(st, file(id)).map((o) => o.id)).toContain("pearl");
     COMMANDS.askLine(st, supplier, id, "pearl");
     expect(item(id, "BL").owner).toBe("pearl");
+    // asked to send a waybill it issued in its own system: the documents it sends, not a transport document to open
+    expect(st.mails.filter((m) => m.to === "pearl" && m.shipment === id).map((m) => m.kind)).toEqual(["documents_asked"]);
     COMMANDS.declineRequest(st, actor("pearl"), id, "We don't carry this cargo");
     const s = file(id);
+    // the supplier names another: the line that declined isn't offered again
+    expect(linesFor(st, s).map((o) => o.id)).not.toContain("pearl");
     expect(s.line).toBeUndefined();
     expect(item(id, "BL").owner).toBe("ningbo");
     expect(st.notices.some((x) => x.org === "ningbo" && /declined the sea waybill/.test(x.title.en))).toBe(true);
+    // e-mailed at once, as news of the file: nothing was sent to correct (they went as correction e-mails, 9 November)
+    const told = st.mails.filter((m) => m.shipment === id && /declined the sea waybill/.test(m.subject.en));
+    expect(told.length).toBeGreaterThan(0);
+    expect(told.every((m) => m.kind === "declined")).toBe(true);
+    expect(MAIL.declined.ask).toBeUndefined();
+    expect(AT_ONCE.has("declined")).toBe(true);
     const p = planOf(id, "ningbo");
     expect(p.title).toBe("Pearl Gulf Line declined the sea waybill");
     expect(p.body).toMatch(/We don't carry this cargo/);

@@ -319,6 +319,8 @@ export function partAr(s: Partial<Pick<Shipment, "mode" | "importer" | "exporter
 }
 
 /** The lines a supplier may name for its transport document: carriers abroad that carry the file's way (a line named for
- *  one mode is offered on that mode's files only), none picked until it picks one. */
-export const linesFor = (st: Pick<State, "orgs">, s: Pick<Shipment, "mode">): Org[] =>
-  Object.values(st.orgs).filter((o) => o.kind === "carrier" && !o.removed && !isHome(o.country) && (!o.modes || o.modes.includes(s.mode)));
+ *  one mode is offered on that mode's files only), none picked until it picks one, and not one that declined it on this
+ *  file (it was offered again right after it declined, 9 November). */
+export const linesFor = (st: Pick<State, "orgs">, s: Pick<Shipment, "mode" | "turnedDown">): Org[] =>
+  Object.values(st.orgs).filter((o) => o.kind === "carrier" && !o.removed && !isHome(o.country) && (!o.modes || o.modes.includes(s.mode))
+    && !s.turnedDown?.some((t) => t.org === o.id && t.as === "line"));

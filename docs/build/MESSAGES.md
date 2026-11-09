@@ -23,13 +23,13 @@ for the file's particulars.
 | {name} asks you to issue the bill of lading in {name}, and to issue the delivery order once the goods arrive | يطلب {name} إصدار بوليصة الشحن في {name}، وإصدار إذن التسليم عند وصول البضاعة | notice only |
 | {name} asks you to issue the bill of lading in {name}, and to issue the delivery order once the goods arrive · {file} | يطلب {name} إصدار بوليصة الشحن في {name}، وإصدار إذن التسليم عند وصول البضاعة · {file} | bill_of_lading |
 | {name} asks you to send the bill of lading, and to issue the delivery order once the goods arrive | يطلب {name} إرسال بوليصة الشحن، وإصدار إذن التسليم عند وصول البضاعة | notice only |
-| {name} asks you to send the bill of lading, and to issue the delivery order once the goods arrive · {file} | يطلب {name} إرسال بوليصة الشحن، وإصدار إذن التسليم عند وصول البضاعة · {file} | bill_of_lading |
+| {name} asks you to send the bill of lading, and to issue the delivery order once the goods arrive · {file} | يطلب {name} إرسال بوليصة الشحن، وإصدار إذن التسليم عند وصول البضاعة · {file} | documents_asked |
 | {name} asks you to send the charter party bill of lading, and to issue the delivery order once the goods arrive | يطلب {name} إرسال بوليصة شحن مشارطة الإيجار، وإصدار إذن التسليم عند وصول البضاعة | notice only |
-| {name} asks you to send the charter party bill of lading, and to issue the delivery order once the goods arrive · {file} | يطلب {name} إرسال بوليصة شحن مشارطة الإيجار، وإصدار إذن التسليم عند وصول البضاعة · {file} | bill_of_lading |
-| {name} asks you to send the sea waybill, and to issue the delivery order now that the goods are in · {file} | يطلب {name} إرسال البوليصة البحرية غير القابلة للتداول، وإصدار إذن التسليم وقد وصلت البضاعة · {file} | bill_of_lading |
+| {name} asks you to send the charter party bill of lading, and to issue the delivery order once the goods arrive · {file} | يطلب {name} إرسال بوليصة شحن مشارطة الإيجار، وإصدار إذن التسليم عند وصول البضاعة · {file} | documents_asked |
+| {name} asks you to send the sea waybill, and to issue the delivery order now that the goods are in · {file} | يطلب {name} إرسال البوليصة البحرية غير القابلة للتداول، وإصدار إذن التسليم وقد وصلت البضاعة · {file} | documents_asked |
 | {name} asks you to send the sea waybill, and to issue the delivery order once the goods arrive | يطلب {name} إرسال البوليصة البحرية غير القابلة للتداول، وإصدار إذن التسليم عند وصول البضاعة | notice only |
-| {name} asks you to send the sea waybill, and to issue the delivery order once the goods arrive · {file} | يطلب {name} إرسال البوليصة البحرية غير القابلة للتداول، وإصدار إذن التسليم عند وصول البضاعة · {file} | bill_of_lading |
-| {name} declined the order · {file} | اعتذرت {name} عن الطلب · {file} | correction, decision |
+| {name} asks you to send the sea waybill, and to issue the delivery order once the goods arrive · {file} | يطلب {name} إرسال البوليصة البحرية غير القابلة للتداول، وإصدار إذن التسليم عند وصول البضاعة · {file} | documents_asked |
+| {name} declined the order · {file} | اعتذرت {name} عن الطلب · {file} | decision, declined |
 | {name} gave its release · {file} | أعطى {name} إفراجه · {file} | update |
 | {name} had the bill of lading released by telex · {file} | طلبت {name} الإفراج البرقي عن بوليصة الشحن · {file} | update |
 | {name} has the bill of lading released by telex · {file} | تطلب {name} الإفراج البرقي عن بوليصة الشحن · {file} | update |
@@ -83,12 +83,12 @@ for the file's particulars.
 | {name} asks for the amended commercial invoice | {name} تطلب نسخة معدّلة من الفاتورة التجارية | notice only |
 | {name} asks for the amended commercial invoice · {file} | {name} تطلب نسخة معدّلة من الفاتورة التجارية · {file} | question |
 | {name} asks you to clear shipment {file} | تطلب {name} أن تخلّصوا الشحنة {file} | appointment_asked |
-| {name} declined the bill of lading · {file} | اعتذرت {name} عن بوليصة الشحن · {file} | correction |
-| {name} declined the booking · {file} | اعتذرت {name} عن الحجز · {file} | correction |
+| {name} declined the bill of lading · {file} | اعتذرت {name} عن بوليصة الشحن · {file} | declined |
+| {name} declined the booking · {file} | اعتذرت {name} عن الحجز · {file} | declined |
 | {name} declined the change to the order · {file} | اعتذرت {name} عن التغيير في الطلب · {file} | decision |
-| {name} declined the delivery order · {file} | اعتذرت {name} عن إذن التسليم · {file} | correction |
-| {name} declined the order · {file} | اعتذرت {name} عن الطلب · {file} | correction, decision |
-| {name} declined the sea waybill · {file} | اعتذرت {name} عن البوليصة البحرية غير القابلة للتداول · {file} | correction |
+| {name} declined the delivery order · {file} | اعتذرت {name} عن إذن التسليم · {file} | declined |
+| {name} declined the order · {file} | اعتذرت {name} عن الطلب · {file} | decision, declined |
+| {name} declined the sea waybill · {file} | اعتذرت {name} عن البوليصة البحرية غير القابلة للتداول · {file} | declined |
 | {name} had the bill of lading released by telex · {file} | طلبت {name} الإفراج البرقي عن بوليصة الشحن · {file} | update |
 | {name} is active on {name} again · {file} | أُعيد تفعيل حساب {name} في {name} · {file} | update |
 | {name} is suspended on {name} · {file} | عُلّق {name} في {name} · {file} | update |
@@ -245,7 +245,7 @@ for the file's particulars.
 | {n} overdue on {file} | {n} متأخر في {file} | reminder |
 | {name} asks you to arrange the customs clearance | تطلب {name} أن ترتّبوا التخليص الجمركي | notice only |
 | {name} asks you to arrange the customs clearance · {file} | تطلب {name} أن ترتّبوا التخليص الجمركي · {file} | clearance_asked |
-| {name} declined the order · {file} | اعتذرت {name} عن الطلب · {file} | correction, decision |
+| {name} declined the order · {file} | اعتذرت {name} عن الطلب · {file} | decision, declined |
 | {name} declined to clear shipment {file} | اعتذر {name} عن تخليص الشحنة {file} | update |
 | {name} gave its release · {file} | أعطى {name} إفراجه · {file} | update |
 | {name} had the bill of lading released by telex · {file} | طلبت {name} الإفراج البرقي عن بوليصة الشحن · {file} | update |
@@ -351,14 +351,14 @@ for the file's particulars.
 | {name} declaration at the first point of entry submitted · {file} | قُدّم البيان الجمركي في منفذ الدخول الأول · {file} | received |
 | {name} declined shipment {file} | اعتذرت {name} عن الشحنة {file} | appointment_answered |
 | {name} declined the amendment to the letter of credit · {file} | اعتذر {name} عن تعديل الاعتماد المستندي · {file} | decision |
-| {name} declined the bill of lading · {file} | اعتذرت {name} عن بوليصة الشحن · {file} | correction |
-| {name} declined the booking · {file} | اعتذرت {name} عن الحجز · {file} | correction |
+| {name} declined the bill of lading · {file} | اعتذرت {name} عن بوليصة الشحن · {file} | declined |
+| {name} declined the booking · {file} | اعتذرت {name} عن الحجز · {file} | declined |
 | {name} declined the change to the order · {file} | اعتذرت {name} عن التغيير في الطلب · {file} | decision |
 | {name} declined the collection · {file} | اعتذر {name} عن التحصيل · {file} | update |
-| {name} declined the delivery order · {file} | اعتذرت {name} عن إذن التسليم · {file} | correction |
+| {name} declined the delivery order · {file} | اعتذرت {name} عن إذن التسليم · {file} | declined |
 | {name} declined the letter of credit · {file} | اعتذر {name} عن الاعتماد المستندي · {file} | update |
-| {name} declined the order · {file} | اعتذرت {name} عن الطلب · {file} | correction, decision |
-| {name} declined the sea waybill · {file} | اعتذرت {name} عن البوليصة البحرية غير القابلة للتداول · {file} | correction |
+| {name} declined the order · {file} | اعتذرت {name} عن الطلب · {file} | decision, declined |
+| {name} declined the sea waybill · {file} | اعتذرت {name} عن البوليصة البحرية غير القابلة للتداول · {file} | declined |
 | {name} declined your appointment | اعتذرت {name} عن تفويضكم | notice only |
 | {name} declined your appointment · {file} | اعتذرت {name} عن تفويضكم · {file} | appointment_answered |
 | {name} gave its release · {file} | أعطى {name} إفراجه · {file} | update |
@@ -657,9 +657,9 @@ for the file's particulars.
 | {name} asks you to arrange the customs clearance · {file} | تطلب {name} أن ترتّبوا التخليص الجمركي · {file} | clearance_asked |
 | {name} changed its order · {file} | غيّرت {name} طلبها · {file} | order_change |
 | {name} couldn't verify your company · {file} | تعذّر على {name} توثيق شركتكم · {file} | verification |
-| {name} declined the bill of lading · {file} | اعتذرت {name} عن بوليصة الشحن · {file} | correction |
+| {name} declined the bill of lading · {file} | اعتذرت {name} عن بوليصة الشحن · {file} | declined |
 | {name} declined the collection · {file} | اعتذر {name} عن التحصيل · {file} | update |
-| {name} declined the sea waybill · {file} | اعتذرت {name} عن البوليصة البحرية غير القابلة للتداول · {file} | correction |
+| {name} declined the sea waybill · {file} | اعتذرت {name} عن البوليصة البحرية غير القابلة للتداول · {file} | declined |
 | {name} declined to clear shipment {file} | اعتذر {name} عن تخليص الشحنة {file} | update |
 | {name} doesn't waive the discrepancies · {file} | لا تتنازل {name} عن أوجه عدم المطابقة · {file} | bank_act, decision |
 | {name} has your proforma: send your shipping documents · {file} | وصلت فاتورتكم المبدئية إلى {name}: أرسلوا مستندات الشحن · {file} | documents_asked |

@@ -9,7 +9,7 @@ const b = (en: string, ar: string): Bi => ({ en, ar });
 export type MailKind =
   | "request" | "invite_client" | "invite_broker" | "registered" | "appointed" | "appointment_asked" | "appointment_answered" | "new_file" | "order" | "order_change" | "documents_asked" | "reminder"
   | "received" | "released" | "correction" | "ready" | "bill_of_lading" | "ebl" | "bank" | "bank_act" | "collection_asked" | "presented" | "paid" | "decision" | "customs_file"
-  | "question" | "answered" | "agency_file" | "message" | "verification" | "account" | "update" | "digest" | "clearance_asked" | "broker_named";
+  | "question" | "answered" | "agency_file" | "message" | "verification" | "account" | "update" | "digest" | "clearance_asked" | "broker_named" | "declined";
 
 /** `seat`: what someone working in Sila is asked instead, where a link party is asked something else. */
 export type MailTemplate = { ask?: Bi; cta: Bi; seat?: { ask?: Bi; cta: Bi } };
@@ -51,6 +51,9 @@ export const MAIL: Record<MailKind, MailTemplate> = {
   verification: { cta: b("Open Sila", "افتحوا صلة") },
   account: { cta: b("Open Sila", "افتحوا صلة") },
   update: { cta: b("Open the file", "افتحوا الملف") },
+  // a party declined what it was asked on the file (the order, a booking, a bill, a delivery order): the notice says why
+  // and who names the next one; nothing was sent to correct (they went as "correction" e-mails, 9 November)
+  declined: { cta: b("Open the file", "افتحوا الملف") },
   digest: { cta: b("Open Sila", "افتحوا صلة") },
 };
 
@@ -63,10 +66,10 @@ export const MAIL: Record<MailKind, MailTemplate> = {
  * e-mailed about files (actions.ts notify): customs_file and agency_file only name e-mails sent before that.
  */
 export const AT_ONCE: ReadonlySet<MailKind> = new Set<MailKind>(["order", "order_change", "documents_asked", "correction", "question", "ready", "bank", "bank_act", "collection_asked", "presented", "paid", "decision", "bill_of_lading", "ebl",
-  "new_file", "customs_file", "agency_file", "reminder", "invite_client", "invite_broker", "registered", "appointed", "appointment_asked", "appointment_answered", "verification", "account", "digest", "clearance_asked", "broker_named"]);
+  "new_file", "customs_file", "agency_file", "reminder", "declined", "invite_client", "invite_broker", "registered", "appointed", "appointment_asked", "appointment_answered", "verification", "account", "digest", "clearance_asked", "broker_named"]);
 
 /** Of several e-mails sent as one, the kind whose ask and button lead it: what asks the reader to act, before news. */
-export const LEADS: readonly MailKind[] = ["correction", "question", "order", "order_change", "documents_asked", "received", "bank_act", "collection_asked", "presented", "paid", "decision", "ready", "bill_of_lading", "ebl", "bank", "request", "released", "customs_file", "agency_file", "answered", "message", "new_file", "update"];
+export const LEADS: readonly MailKind[] = ["correction", "declined", "question", "order", "order_change", "documents_asked", "received", "bank_act", "collection_asked", "presented", "paid", "decision", "ready", "bill_of_lading", "ebl", "bank", "request", "released", "customs_file", "agency_file", "answered", "message", "new_file", "update"];
 
 /** The kind of an e-mail written before kinds existed: a request link, or a link into Sila. */
 export const mailKind = (m: { kind?: MailKind; token?: string; lines?: Bi[] }): MailKind => m.kind ?? (m.token ? "request" : m.lines?.length ? "digest" : "update");
