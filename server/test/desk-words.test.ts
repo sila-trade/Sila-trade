@@ -7,6 +7,7 @@ import { isOpen } from "@core/engine";
 import { resetEnv } from "@core/env";
 import { incotermChoices, incotermTitle } from "@core/incoterm-words";
 import { questionTag } from "@core/item-words";
+import { originalsRoute } from "@core/originals";
 import { nthOf } from "@core/catalog";
 import { buyerCarries, INCOTERMS } from "@core/incoterms";
 import { seatWords } from "@core/org-words";
@@ -117,6 +118,15 @@ describe("who a document goes to as it is signed into the file", () => {
     expect(sharedWithWords(st, { org: "mirqab", person: "p-khalid" }, file(id), "INV")).toEqual([]);
     // a document nobody has yet is seen by nobody else
     expect(seenByOf(st, file(id), "NO-SUCH-DOC", imp)).toEqual([]);
+  });
+});
+
+describe("how a paper bill's originals travel, as the file has it", () => {
+  it("through the banks under a credit or a collection, else by courier or surrendered at origin as agreed", () => {
+    expect(originalsRoute({ payment: "lc" }).en).toBe("Sent through the banks, under the file's payment terms");
+    expect(originalsRoute({ payment: "cad", originals: { how: "telex" } as never }).en).toBe("Sent through the banks, under the file's payment terms");
+    expect(originalsRoute({ payment: "open" })).toEqual({ en: "Sent by courier, as agreed on the file", ar: "تُرسل بالبريد السريع، كما اتُّفق في الملف" });
+    expect(originalsRoute({ payment: "advance", originals: { how: "telex" } as never }).en).toBe("Surrendered at origin (telex release), as agreed on the file");
   });
 });
 
