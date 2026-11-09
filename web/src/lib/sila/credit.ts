@@ -1,13 +1,13 @@
 import { fmtDate, fmtNum } from "../format";
 import { type Bi, lowerFirst } from "../i18n";
-import { COUNTRY, docOn, MODE, POSTS } from "./catalog";
+import { COUNTRY, docOn, MODE, POSTS, CARRIAGE_TYPES } from "./catalog";
 import { creditCallsFor, docOf, paperOf } from "./engine";
 import { incotermOf, termsOf } from "./incoterms";
 import type { DocType, Shipment, State } from "./types";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 /** The transport documents a credit calls for, one per mode. */
-const TRANSPORT: DocType[] = ["BL", "SWB", "AWB", "CMR", "FBL"];
+const TRANSPORT: DocType[] = CARRIAGE_TYPES;
 
 /** The file's delivery terms: the pro-forma invoice's, else the file's. */
 const termOf = (st: Pick<State, "docs">, s: Shipment) => docOf(st, s, "PROFORMA")?.incoterm?.trim() || s.incoterm;

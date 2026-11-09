@@ -5,7 +5,7 @@ import { CircleCheck, CircleDashed, Plus, Trash2 } from "lucide-react";
 import type { Entered } from "@/lib/sila/actions";
 import { APPROVED_BODIES } from "@/lib/sila/agency";
 import { BANK_TYPES, financedBy } from "@/lib/sila/bank";
-import { CARRIAGE_TYPES, countriesBy, COUNTRY, DOC, GCC, INCOTERMS, incotermOf, onList, originGroup, PACKAGE_KINDS, POSTS, TRANSPORT_ITEMS, VEHICLES } from "@/lib/sila/catalog";
+import { CARRIAGE_TYPES, countriesBy, COUNTRY, DOC, GCC, INCOTERMS, incotermOf, onList, originGroup, PACKAGE_KINDS, POSTS, TRANSPORT_ITEMS, VEHICLES, isBill } from "@/lib/sila/catalog";
 import { asksBank, codesAt, creditCallsFor, detailedInvoice, isAsk, packingKept, statesOrigin } from "@/lib/sila/engine";
 import { currencies, lineName, lineOf, tariffReady } from "@/lib/sila/tariff";
 import { type Bi } from "@/lib/i18n";
@@ -205,7 +205,7 @@ function Fields({ type, value, onChange, s, st, doubt, filled, by, part }: { typ
             <select id="e-consignee" value={value.consignee === undefined ? "" : value.consignee || "__other"} onChange={(e) => set({ consignee: e.target.value === "__other" ? "" : e.target.value || undefined })} className={cx(field, d("consignee"))}>
               <option value="">—</option>
               {/* a bill made out "to order" is to the shipper's order, endorsed on (URC 522, UCP 600 Art. 20) */}
-              {parties.map((p) => <option key={p} value={p}>{p === s?.exporter && (type === "BL" || type === "EBL") ? tx(`To order of the shipper, ${st.orgs[p]?.name.en ?? p}`, `لأمر الشاحن، ${st.orgs[p]?.name.ar ?? p}`) : tx(st.orgs[p]?.name.en ?? p, st.orgs[p]?.name.ar ?? p)}</option>)}
+              {parties.map((p) => <option key={p} value={p}>{p === s?.exporter && isBill(type) ? tx(`To order of the shipper, ${st.orgs[p]?.name.en ?? p}`, `لأمر الشاحن، ${st.orgs[p]?.name.ar ?? p}`) : tx(st.orgs[p]?.name.en ?? p, st.orgs[p]?.name.ar ?? p)}</option>)}
               <option value="__other">{tx("Someone else", "طرف آخر")}</option>
             </select><Check k="consignee" /></div>
         </>}

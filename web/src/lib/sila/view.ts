@@ -1,3 +1,4 @@
+import { CARRIAGE_TYPES, isBill } from "./catalog";
 import { agencyDue, bodyOf, forAgency } from "./agency";
 import { authority } from "./law";
 import { askedOnly, askerOfDoc, askersOf, askOfDoc, inAsk, isAsk, fileParties, fromFiling, gateOf, isDeclared, isOpen, isReleased, partiesOf, RELEASED_BY, strangersOn } from "./engine";
@@ -20,7 +21,6 @@ export { CUSTOMS };
 type St = Pick<State, "docs" | "orgs" | "mandates">;
 
 /** Transport documents a credit or a collection is presented with (an eBL passes by its holders instead). */
-const CARRIAGE: DocType[] = ["BL", "HBL", "FBL", "SWB", "AWB", "HAWB", "CMR", "CIM"];
 
 /** The importer's appointment of a broker is in force: signed (active) and not ended. */
 export const inForce = (st: Pick<State, "mandates">, importer: string, broker: string) =>
@@ -128,13 +128,13 @@ export function seesDoc(st: St, s: Shipment, org: string, id: string): boolean {
   if (org === s.bank && bankRole(s, org) && (s.payment === "lc" ? creditConfirmed(st, s) : true) && !notForBank(d) && bankSetDefault(st, s).includes(id)) return true;
   // the transport document, to its shipper as the carrier issued it: it presents it, or sends it on, itself (never to
   // another supplier whose goods it carries: it names the shipper, a stranger to it; the owner, 9 November)
-  if (org === s.exporter && CARRIAGE.includes(d.type)) return true;
+  if (org === s.exporter && CARRIAGE_TYPES.includes(d.type)) return true;
   // under C and D terms the seller's own forwarder books the carriage from the seller's shipping papers, as the seller
   // sends them (S5, S8): the buyer has no part in it
   if (org === s.forwarder && sellerCarries(s.incoterm) && d.submittedBy === s.exporter && SHIPPER_PAPERS.includes(d.type)) return true;
   // the line (or forwarder) drafting the eBL in Sila works from the shipper's packing papers, as its shipping
   // instructions: the packages, weights and marks, never the prices
-  if (s.billKind === "ebl" && d.submittedBy === s.exporter && PACKING_PAPERS.includes(d.type) && s.checklist.some((i) => (i.type === "EBL" || i.type === "BL") && i.owner === org && isOpen(i))) return true;
+  if (s.billKind === "ebl" && d.submittedBy === s.exporter && PACKING_PAPERS.includes(d.type) && s.checklist.some((i) => isBill(i.type) && i.owner === org && isOpen(i))) return true;
   // a bill of lading prepared in Sila: its shipper checked the draft
   if (s.bl?.doc === id && s.bl.shipper === org) return true;
   // the appointment shares the importer's company papers with its broker
@@ -218,7 +218,7 @@ export function usersOf(st: St, s: Shipment, type: DocType, id?: string, known?:
   if (type === "LC") return [];
   const agencies = known ?? fileAgencies(st, s);
   // the forwarder drafts the transport document from the shipper's papers: until it has issued it
-  const issuesBl = !!s.forwarder && s.checklist.some((i) => (i.type === "EBL" || CARRIAGE.includes(i.type)) && i.owner === s.forwarder && isOpen(i));
+  const issuesBl = !!s.forwarder && s.checklist.some((i) => CARRIAGE_TYPES.includes(i.type) && i.owner === s.forwarder && isOpen(i));
   // what only the credit calls for stays between the sale's parties and their banks: never customs' or an agency's
   const creditOnly = s.checklist.some((i) => i.type === type && i.addedBy === "credit");
   const gov = s.customs.shared && !isDeclared(s) && !creditOnly ? [CUSTOMS, ...agencies].filter((o) => (id ? govNeeds(st, s, o, id) : !govSkips(st, s, o, type))) : [];

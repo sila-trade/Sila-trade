@@ -2,10 +2,9 @@ import { dateFormat, fmtDate, kwDay, kwDays, sentences } from "../format";
 import { versionChanges } from "./doc-words";
 import { CONTACT, HOME, isHome } from "./home";
 import { type Bi, lowerFirst, arDaysOf, arDocs, arDocsOf, arFem, arLateDocs, arFiles, arFor, arN, enDays, noStop, owns, side, termsIn, upperFirst } from "../i18n";
-import { originGroup } from "./catalog";
-import { againName, AGENT_NAME, agentRole, BILL_KINDS, CARRIAGE_TYPES, WAYBILLS, COUNTRY, DOC, DOC_GROUPS, billOn, docAs, docOn, FROM_ABROAD, hasAgent, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, readField, RULES, sellerCarries, TRANSPORT_ITEMS, paymentOf, givesSailing } from "./catalog";
+import { originGroup, isBill, billRow, transportRow, transportRowType, transportDocType, LADING_DOCS, ORIGINALS_BILLS, billOfTitle, CARRIAGE_TYPES, againName, AGENT_NAME, agentRole, BILL_KINDS, WAYBILLS, COUNTRY, DOC, DOC_GROUPS, billOn, docAs, docOn, FROM_ABROAD, hasAgent, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, readField, RULES, sellerCarries, TRANSPORT_ITEMS, paymentOf, givesSailing } from "./catalog";
 import { INCOTERM_RULES } from "./incoterms";
-import { codesAt, isActionable, isAsk, isDone, isReleased, joinBi, packingKept, packingListOwed, repack, reorigin, ruleApplies, wanted, ruleDueAt, hasArrived, invoiceCurrency, originalsHow, inParts, partDocs, shippedInvoice, barredOrigin, addDays, canonRule, paperOf, addEvent, ruleNote, orderOf, kybNeed, containerList, creditDoc, isClosed, isDeclared, blComplete, blDraft, buildChecklist, exemptible, goodToAdd, itemFor, DAY, docOf, dueAt, owedFrom, strangersOn, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, fileParties, namedParties, readDocument, goodsCallFor, recheck, repay, rerule, reterms, retariff, recarry, nameItems, handable, suppliersOf, land, shipped, rulesAt, stage, standInLines, uid, creditBank, orderBill, postNotice } from "./engine";
+import { codesAt, isActionable, isAsk, isDone, isReleased, joinBi, packingKept, packingListOwed, repack, reorigin, ruleApplies, wanted, ruleDueAt, hasArrived, invoiceCurrency, originalsHow, inParts, partDocs, shippedInvoice, barredOrigin, addDays, canonRule, paperOf, addEvent, ruleNote, orderOf, kybNeed, containerList, creditDoc, isClosed, isDeclared, blComplete, blDraft, buildChecklist, exemptible, goodToAdd, itemFor, DAY, docOf, dueAt, owedFrom, strangersOn, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, fileParties, namedParties, readDocument, goodsCallFor, recheck, repay, rerule, reterms, retariff, recarry, nameItems, handable, suppliersOf, land, shipped, rulesAt, stage, standInLines, uid, creditBank, orderBill, postNotice, transportDoc } from "./engine";
 import { barredBy, goodsName, type KwLine, linesUnder, tariffLines, tariffReady } from "./tariff";
 import { filesUnder } from "./regulation/impact";
 import { type CircularReading, proposes, readCircular } from "./regulation/circular";
@@ -531,11 +530,11 @@ function bankReleased(st: State, s: Shipment, a: Actor, ref: string, other?: str
   // by sea it endorses the bill of lading to the importer; by air and road it gives its release to the carrier's agent
   const bank = orgName(st, a.org), imp = other ? b(other, other) : orgName(st, s.importer), agent = s.agent ? orgName(st, s.agent) : undefined;
   // (the goods themselves are the carrier's to deliver and customs' to release: the bank gives only its own release)
-  const tr = docOf(st, s, s.mode === "air" ? "AWB" : s.mode === "land" ? (s.multimodal ? "FBL" : "CMR") : "BL");
+  const tr = transportDoc(st, s);
   // (said to each as it reads it: the importer it is released to as "you", the agent it goes through as "you")
   const howFor = (p?: string) => {
     const i = !other && p === s.importer ? b("you", "إليكم") : b(imp.en, `إلى ${imp.ar}`), forI = !other && p === s.importer ? b("you", "لصالحكم") : b(imp.en, `لصالح ${imp.ar}`);
-    return s.mode === "sea" && (!tr || orderBill(tr, s)) ? b(`endorsed the bill of lading to ${i.en}`, `ظهّر سند الشحن ${i.ar}`)
+    return (tr ? orderBill(tr, s) : billOfTitle(s)) ? b(`endorsed the bill of lading to ${i.en}`, `ظهّر سند الشحن ${i.ar}`)
       : agent ? b(`gave its release to ${p === s.agent ? "you" : agent.en} for ${forI.en}`, `أعطى إفراجه ${p === s.agent ? "إليكم" : `إلى ${agent.ar}`} ${forI.ar}`) : b(`gave the carrier its release for ${forI.en}`, `أعطى الناقل إفراجه ${forI.ar}`);
   };
   const how = howFor();
@@ -1309,7 +1308,7 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   // (it replaces the line, asked for the delivery order until its agent was known)
   if (confirmed?.agent) { const ag = partyFor(st, confirmed.agent, "carrier", s.mode); if (ag && (!s.agent || (s.agent === s.line && ag !== s.line))) moveAgent(st, s, ag, s.importer, a.org); }
   // a sea waybill sent for the bill of lading is one, named as one wherever the document shows
-  const type: DocType = it.type === "BL" && s.billKind === "swb" ? "SWB" : it.type;
+  const type: DocType = it.type === "BL" ? transportDocType(s) : it.type;
   // an invoice from a supplier Sila made up the number for reads as the supplier's own: its initials, the year, the file
   const initials = (orgName(st, s.exporter).en.match(/\b[A-Za-z]/g) ?? ["S"]).slice(0, 3).join("").toUpperCase();
   const number = (type === "INV" || type === "PL") && !s.refs.invoice && s.exporter.startsWith("org-") ? `${initials}-${type}-26-${s.id.slice(-4)}` : undefined;
@@ -1362,7 +1361,7 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
     addEvent(s, now(), b(`The corrected bill of lading replaces the earlier one, whose originals went back to ${back.en}`, `حلّ سند الشحن المصحح محل السابق، الذي أُعيدت أصوله إلى ${back.ar}`), nameOf(st, a));
   }
   // the bill is uploaded as the line issued it: a draft started in Sila before, never issued, goes
-  if ((it.type === "BL" || it.type === "EBL") && s.bl && !s.bl.doc) delete s.bl;
+  if (isBill(it.type) && s.bl && !s.bl.doc) delete s.bl;
   // the supplier's invoice fills in what the importer didn't have when it opened the file
   // (a partial shipment's goods are the part of the invoice its packing list lists: they come in with whichever is last)
   if (type === "INV" || (type === "PL" && inParts(st, s))) {
@@ -1401,10 +1400,10 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   const ref = (k: "bl" | "awb" | "cmr" | "plate" | "flight" | "vessel" | "voyage" | "container", v?: string) => {
     if (v?.trim() && (!s.refs[k] || s.refs[k] === (prev ? (k === "bl" || k === "awb" || k === "cmr" ? prev.number : prev[k]) : undefined))) s.refs[k] = v.trim();
   };
-  if (["BL", "EBL", "SWB", "FBL"].includes(type)) ref("bl", doc.number);
+  if (LADING_DOCS.includes(type)) ref("bl", doc.number);
   if (type === "AWB") ref("awb", doc.number);
   if (type === "CMR" || type === "CIM") ref("cmr", doc.number);
-  if (["BL", "EBL", "SWB", "AWB", "CMR", "CIM", "FBL"].includes(type)) { ref("plate", doc.plate); ref("flight", doc.flight); ref("vessel", doc.vessel); ref("voyage", doc.voyage); ref("container", doc.container); }
+  if (CARRIAGE_TYPES.includes(type)) { ref("plate", doc.plate); ref("flight", doc.flight); ref("vessel", doc.vessel); ref("voyage", doc.voyage); ref("container", doc.container); }
   // goods consigned to a bank wait for its release; the forwarder bills its freight once they are loaded
   if (CARRIAGE_TYPES.includes(type)) { holdFor(st, s, doc.consignee); askFreight(st, s); }
   // a credit the bank uploaded itself: that bank is the file's
@@ -1414,7 +1413,7 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   // A sea waybill, as the parties agreed, has none
   // (a paper bill of lading, or by road the multimodal bill from origin: a document of title, issued in originals)
   // (a bill the importer's own carrier issued to it, under EXW, is in its hands as it sends it: Incoterms 2020 EXW B6)
-  if ((type === "BL" && s.billKind !== "swb") || (type === "FBL" && s.multimodal)) {
+  if (ORIGINALS_BILLS.includes(type) && billOfTitle(s)) {
     const how = originalsHow(s), held = a.org === s.importer && !doc.addedFor && how === "courier";
     s.originals = { how, ...(issued ? { issued } : {}), ...(held ? { receivedAt: now() } : {}) };
   }
@@ -1896,7 +1895,7 @@ export function attachEbl(st: State, a: Actor, docId: string, shipId: string) {
 
 // ------------------------------------------------------------------ bills of lading issued in Sila (research/13)
 
-const blItemOf = (s: Shipment) => s.checklist.find((i) => i.type === "BL" || i.type === "EBL");
+const blItemOf = (s: Shipment) => billRow(s);
 
 /**
  * The supplier names the shipping line that sends the bill of lading (when no forwarder does): the line's documentation
@@ -3271,7 +3270,7 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
     // (bulk on a chartered vessel stays on its charter party bill of lading)
     need(!s.bulk || c.billKind === "paper", "bulk_paper", "Bulk on a chartered vessel goes under a charter party bill of lading on paper", "تُنقل البضاعة السائبة بسند شحن ورقي صادر بموجب مشارطة إيجار");
     s.billKind = c.billKind;
-    if (bill) bill.label = { ...DOC[c.billKind === "swb" ? "SWB" : "BL"].name };
+    if (bill) bill.label = { ...DOC[transportDocType(s)].name };
     // a draft in the making follows: a sea waybill is straight to its consignee, never the shipper's order; a bill of
     // lading to order, as drafted
     // a draft eBL in the making goes: a paper bill or a sea waybill is uploaded as the line or forwarder issued it
@@ -4629,7 +4628,7 @@ export function confirmPayment(st: State, a: Actor, shipId: string) {
 }
 
 /** The file's transport document by name: the bill of lading (or sea waybill), the air waybill, the consignment note. */
-const transportName = (s: Shipment): Bi => docOn(s, s.checklist.find((i) => TRANSPORT_ITEMS.includes(i.type))?.type ?? (s.mode === "air" ? "AWB" : s.mode === "land" ? (s.multimodal ? "FBL" : "CMR") : "BL"));
+const transportName = (s: Shipment): Bi => docOn(s, transportRow(s)?.type ?? transportRowType(s));
 
 /**
  * The credit's bank declines the applicant's request to amend it, with its reference and reason: the credit stands as

@@ -1,3 +1,4 @@
+import { billRow } from "./catalog";
 import { appointStage, askForWords, checklistHeadWords } from "./checklist-words";
 import { cmpDate, goodToAdd, isActionable, isOpen, ownerOf as ruleOwner } from "./engine";
 import { notYet } from "./item-words";
@@ -24,7 +25,7 @@ export function checklistCard(st: State, s: Shipment, org: string, now: number, 
   const confirming = s.checklist.filter((i) => i.state === "in_review");
   const toConfirm = party ? confirming.filter((i) => uploader(i) === org) : [];
   // the delivery order waits on the eBL its holder has to surrender: that makes it the holder's turn
-  const blItem = s.checklist.find((i) => i.type === "BL" || i.type === "EBL");
+  const blItem = billRow(s);
   const ebl = blItem?.doc ? st.docs[blItem.doc]?.ebl : undefined;
   const surrender = party && ebl?.state === "active" && ebl.holder === org ? blItem!.doc : undefined;
   // (left to another party, the forwarder, the line or the supplier, the appointment waits on it to name the brokerage)

@@ -1,4 +1,5 @@
 "use client";
+import { isBill } from "@/lib/sila/catalog";
 import { useState } from "react";
 import Link from "next/link";
 import { ChevronDown, ChevronUp } from "lucide-react";
@@ -120,7 +121,7 @@ export function TitlesDesk({ me }: { me: Me }) {
   // a carrier asked for a file's bill of lading, from its link to the file: an eBL it issues in Sila (drafted there,
   // checked by the shipper), a paper bill or a sea waybill it uploads as it issued it
   const toIssue = me.org.kind === "carrier"
-    ? st.shipments.filter((s) => !s.cancelled && s.checklist.some((i) => (i.type === "BL" || i.type === "EBL") && i.owner === org && isOpen(i)))
+    ? st.shipments.filter((s) => !s.cancelled && s.checklist.some((i) => isBill(i.type) && i.owner === org && isOpen(i)))
       .map((s) => ({ s, token: st.requests.find((r) => r.shipment === s.id && r.to === org && r.state === "open")?.token }))
     : [];
   return (

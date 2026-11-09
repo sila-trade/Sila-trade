@@ -9,7 +9,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowUpRight, BellRing, CalendarClock, Check, Eye, FileSignature, History, Mail, MessagesSquare, PencilLine, Plus, Share2, ShieldCheck, ShieldOff, XCircle } from "lucide-react";
 import { fmtDate,  kwDay, kwDayOf, kwStart } from "@/lib/format";
-import {  BILL_KINDS, billChoices, countriesBy,  docOn, GOODS, hasAgent, incotermOf, INCOTERMS, MODE, paymentOf, PAYMENTS, POSTS, TRANSPORT_ITEMS } from "@/lib/sila/catalog";
+import { BILL_KINDS, billChoices, countriesBy, docOn, GOODS, hasAgent, incotermOf, INCOTERMS, MODE, paymentOf, PAYMENTS, POSTS, isBill, billRow, BILLS } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
 import { requestChat, requestMessage } from "@/lib/sila/request-message";
 import { InvitationLink, InvitationShare, ShareLink } from "./share-link";
@@ -329,7 +329,7 @@ function Facts({ s, me }: { s: Shipment; me: Me }) {
   const sent = (...types: DocType[]) => s.checklist.some((i) => types.includes(i.type) && !!i.doc);
   const pay = paymentOf(s);
   const billAgreed = BILL_KINDS.find((k) => k.k === s.billKind);
-  const blItem = s.checklist.find((i) => (i.type === "BL" || i.type === "EBL") && i.doc);
+  const blItem = s.checklist.find((i) => isBill(i.type) && i.doc);
   const blDoc = blItem ? me.st.docs[blItem.doc!] : undefined;
   // the letter of credit, as its copy in the file states it
   const credit = creditOf(me.st, s), ov = overviewWords(me.st, s);
@@ -374,12 +374,12 @@ function Facts({ s, me }: { s: Shipment; me: Me }) {
     // (and one whose goods ship in parts: this file carries one of them)
     [invNos.length > 1 ? tx("Invoices", "الفواتير") : L(docOn(s, "INV", "short")), sent("INV") && <>{mono(invNos.length > 1 ? invNos.join(", ") : s.refs.invoice)}{partial && tx(" · partial shipment", " · شحنة جزئية")}</>],
     // by sea, the form agreed until the bill is in, then its number
-    [sent("BL", "EBL") ? L(docOn(s, "BL")) : tx("Transport document", "مستند النقل"), sent("BL", "EBL") ? mono(s.refs.bl) : s.mode === "sea" && billAgreed && L(billAgreed.name)],
+    [sent(...BILLS) ? L(docOn(s, "BL")) : tx("Transport document", "مستند النقل"), sent(...BILLS) ? mono(s.refs.bl) : s.mode === "sea" && billAgreed && L(billAgreed.name)],
     [tx("Air waybill", "وثيقة الشحن الجوي"), sent("AWB") && mono(s.refs.awb)],
     [tx("Road consignment note", "سند النقل البري"), sent("CMR") && mono(s.refs.cmr)],
     [<>{tx("Originals", "الأصول")}<TermHelp term={s.originals?.how === "telex" ? "telex" : "originals"} className="ms-1" /></>, ov.originals && say(ov.originals)],
     [tx("Vessel", "السفينة"), blDoc?.vessel && `${blDoc.vessel}${blDoc.voyage ? ` · ${blDoc.voyage}` : ""}`],
-    [tx("Containers", "الحاويات"), sent("BL", "EBL") && mono(s.refs.container)],
+    [tx("Containers", "الحاويات"), sent(...BILLS) && mono(s.refs.container)],
     // the declaration's number in the customs system, for the importer and its broker: filed, then released (the owner, 2 November)
     [tx("Customs declaration", "البيان الجمركي"), onImporterSide(s, me.org.id) && (s.declaration.tempNo || s.declaration.release) && <>{s.declaration.tempNo && <>{mono(s.declaration.tempNo)} · </>}{say(ov.declaration)}</>],
     [tx("Truck plate", "لوحة الشاحنة"), sent("CMR") && mono(s.refs.plate)],
@@ -456,7 +456,7 @@ function DatesModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => vo
   // a date moved keeps its time of day; one set for the first time starts that day in Kuwait
   const shift = (iso: string | undefined, day: string) => (iso ? addDays(iso, Math.round((new Date(day).getTime() - new Date(kwDay(iso)).getTime()) / DAY)) : kwStart(day));
   const ok = !!etd && !!eta && eta >= etd;
-  const shipped = s.checklist.some((i) => TRANSPORT_ITEMS.includes(i.type) && !!i.doc);
+  const left = shipped(s);
   return (
     <Modal open onClose={onClose} title={tx("Change dates", "غيّروا المواعيد")}
       footer={<>
@@ -465,7 +465,7 @@ function DatesModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => vo
       </>}>
       <div className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-2">
-          <div><label className={label}>{shipped ? tx("Left on", "غادرت في") : tx("Leaves around", "تغادر نحو")}</label><input type="date" aria-label={shipped ? tx("Left on", "غادرت في") : tx("Leaves around", "تغادر نحو")} value={etd} onChange={(e) => setEtd(e.target.value)} className={field} /></div>
+          <div><label className={label}>{left ? tx("Left on", "غادرت في") : tx("Leaves around", "تغادر نحو")}</label><input type="date" aria-label={left ? tx("Left on", "غادرت في") : tx("Leaves around", "تغادر نحو")} value={etd} onChange={(e) => setEtd(e.target.value)} className={field} /></div>
           <div><label className={label}>{tx("Arrives around", "تصل نحو")}</label><input type="date" aria-label={tx("Arrives around", "تصل نحو")} min={etd} value={eta} onChange={(e) => setEta(e.target.value)} className={field} /></div>
         </div>
         <p className="text-[13px] leading-relaxed text-muted">{tx("The deadlines for each document move with the dates, and everyone on the file is told.", "تتحرك مواعيد المستندات مع التواريخ، ويُبلَّغ كل أطراف الملف.")}</p>
@@ -703,7 +703,7 @@ function DetailsModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => 
   const termsChanged = !!terms.rule && (terms.rule !== was.rule || (!!terms.place && terms.place.code !== s.termsCode));
   // by sea, the bill of lading the buyer and seller agreed, until it is issued
   const [bill, setBill] = useState<BlKind | "">(s.billKind ?? "");
-  const billFixed = !!s.checklist.find((i) => i.type === "BL" || i.type === "EBL")?.doc || s.bl?.state === "issued";
+  const billFixed = !!billRow(s)?.doc || s.bl?.state === "issued";
   // how the goods travel, until the transport document is in (under a credit already in, the credit states it)
   const [way, setWay] = useState({ mode: s.mode as Mode, post: s.post, bulk: !!s.bulk, multimodal: !!s.multimodal });
   const wayFixed = shipped(s) || s.bl?.state === "issued" ? tx("The transport document is in, so the goods travel as it says.", "وصل مستند النقل، فتُنقل البضاعة كما يذكر.")

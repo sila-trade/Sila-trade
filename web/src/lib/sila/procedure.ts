@@ -10,7 +10,7 @@ import type { ChecklistItem, Shipment, State } from "./types";
 import { dateFormat, kwDay } from "../format";
 import { fabricating } from "./env";
 import { inForce, seesDoc, usersOf } from "./view";
-import { docOn, TRANSPORT_ITEMS } from "./catalog";
+import { docOn, TRANSPORT_ITEMS, isBill } from "./catalog";
 import { permitsFirst } from "./process";
 import { lowerFirst, owns, upperFirst } from "../i18n";
 import { partAr } from "./parties";
@@ -142,7 +142,7 @@ export function submitBlockers(st: St, s: Shipment, a: Actor, it: ChecklistItem)
     `يصدر سند الشحن المصحح مقابل المجموعة الكاملة من الأصول: يعيدها ${partAr(s, s.originalsBack.from, st.orgs[s.originalsBack.from]?.kind)} ${short(st, s.originalsBack.from, { en: "", ar: "" }).ar} أولاً`));
   // an eBL is issued in Sila by the line or forwarder, and its title passes on Sila's register: never uploaded (a bill
   // the line won't issue in Sila is paper or a sea waybill: the importer changes the form on the file)
-  if ((it.type === "BL" || it.type === "EBL") && s.billKind === "ebl") out.push(s.forwarder
+  if (isBill(it.type) && s.billKind === "ebl") out.push(s.forwarder
     ? blocker("ebl_in_sila", "An eBL is issued in Sila by the line or forwarder, not uploaded", "يصدر سند الشحن الإلكتروني في صلة من الخط أو وكيل الشحن، ولا يُرفع")
     : blocker("ebl_in_sila", "An eBL is issued in Sila by the shipping line, not uploaded", "يصدر سند الشحن الإلكتروني في صلة من الخط الملاحي، ولا يُرفع"));
   // the broker's appointment is signed in Sila as the importer chooses its broker, and the broker accepts it: never uploaded

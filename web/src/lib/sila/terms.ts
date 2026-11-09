@@ -1,3 +1,4 @@
+import { transportDocType } from "./catalog";
 import { spellOut } from "./spell";
 import type { Bi } from "../i18n";
 import { SHEET, sheetAs } from "./guide";
@@ -71,7 +72,7 @@ export const TERM: Record<Term, { title: Bi; body: Bi }> = {
  * as the file has it: its sea waybill as a sea waybill, its issuer as the file books the transport.
  */
 export function docHelp(type: DocType, s?: Pick<Shipment, "mode" | "billKind" | "originals" | "forwarder">): { title: Bi; body: Bi[] } | undefined {
-  const as = s?.mode === "sea" && s.billKind === "swb" && type === "BL" ? "SWB" : type;
+  const as = s && type === "BL" ? transportDocType(s) : type;
   const e = LIBRARY.find((x) => x.type === as);
   if (!e) return undefined;
   const who = (s ? sheetAs(s, type) : SHEET[type])?.who;

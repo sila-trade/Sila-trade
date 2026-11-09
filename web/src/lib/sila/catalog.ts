@@ -507,6 +507,39 @@ export const TRANSPORT_ITEMS: DocType[] = ["BL", "EBL", "SWB", "AWB", "CMR", "FB
  */
 export const givesSailing = (t: DocType) => TRANSPORT_ITEMS.includes(t);
 /**
+ * The facts every reader of a file takes from here, never from a list of its own (the owner, 9 November: "everything
+ * should be part of functions so it adjusts automatically and doesn't grow stale"). The audit of 9 November found the
+ * transport document written out by hand in 32 places, in 11 versions: the multimodal bill missing from the journey's
+ * "Shipped", the desks and a bank's release, the eBL from a credit's call. server/scripts/check-facts.mjs holds the count.
+ */
+/** The row of the file's checklist for its transport document: the bill of lading (paper, eBL or sea waybill: one row,
+ * its document says which), the multimodal bill, the air waybill or the road consignment note. */
+export const transportRow = <I extends { type: DocType; question?: string }>(s: { checklist: I[] }): I | undefined =>
+  s.checklist.find((i) => TRANSPORT_ITEMS.includes(i.type) && !i.question);
+/** The type of that row, by the file's mode, before it is on the checklist or found. */
+export const transportRowType = (s: Pick<Shipment, "mode" | "multimodal">): DocType =>
+  s.mode === "air" ? "AWB" : s.mode === "land" ? (s.multimodal ? "FBL" : "CMR") : "BL";
+/** The type of the transport document itself, as a bank's call or its name has it: the bill's row by sea is filled by a
+ * sea waybill where the parties chose one. */
+export const transportDocType = (s: Pick<Shipment, "mode" | "multimodal" | "billKind">): DocType =>
+  s.mode === "sea" && s.billKind === "swb" ? "SWB" : transportRowType(s);
+/** The bill of lading's row by sea, paper or eBL (a sea waybill sent for it fills the same row). */
+export const BILLS: DocType[] = ["BL", "EBL"];
+export const isBill = (t: DocType) => BILLS.includes(t);
+export const billRow = <I extends { type: DocType }>(s: { checklist: I[] } | null | undefined): I | undefined => s?.checklist.find((i) => isBill(i.type));
+/** The documents of title a bill made out to order can be: the bill of lading (paper or eBL) and the multimodal bill
+ * (UCP 600 Art. 19-20; originals.ts sends both as the full set). */
+export const TITLE_BILLS: DocType[] = ["BL", "EBL", "FBL"];
+/** The bills of lading by sea, as documents, an eBL first (the sea waybill included: it is filed in the bill's row). */
+export const SEA_BILLS: DocType[] = ["EBL", "BL", "SWB"];
+/** The bills that carry the file's bill reference and its containers: by sea, and the multimodal bill from origin. */
+export const LADING_DOCS: DocType[] = [...SEA_BILLS, "FBL"];
+/** The bills issued as a paper set of originals: the paper bill of lading and the multimodal bill (originals.ts). */
+export const ORIGINALS_BILLS: DocType[] = ["BL", "FBL"];
+/** The file's transport document passes title by endorsement (unless made out straight to a consignee): a bill of lading
+ * by sea, not a sea waybill, or the multimodal bill from origin. Before it is in, by what the file asks. */
+export const billOfTitle = (s: Pick<Shipment, "mode" | "multimodal" | "billKind">) => (s.mode === "sea" && s.billKind !== "swb") || (s.mode === "land" && !!s.multimodal);
+/**
  * A document asked for again, by who can put it right: a certificate is replaced by the authority or body that issued
  * it; the supplier's own papers (the invoice, the packing list) are amended.
  */

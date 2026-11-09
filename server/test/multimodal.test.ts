@@ -1,9 +1,10 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS, type NewShipment } from "@core/actions";
-import { billOn, givesSailing } from "@core/catalog";
+import { billOfTitle, billOn, givesSailing, transportRow, transportRowType } from "@core/catalog";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { bankDocsFor } from "@core/engine";
+import { bankDocsFor, orderBill, shippedBy, transportDoc } from "@core/engine";
+import { whereNow } from "@core/desk-card";
 import { resetEnv, setEnv } from "@core/env";
 import { originalsOwed } from "@core/originals";
 import { seed } from "@core/seed";
@@ -72,5 +73,39 @@ describe("one multimodal bill from origin", () => {
     COMMANDS.submitDocument(st, ningbo, id, fbl.key, pdf("fbl"), "link", { dates: { etd: "2026-11-09", eta: "2026-12-02" } }, doc);
     expect(item(id, "FBL")!.doc).toBeTruthy();
     expect(file(id).eta?.slice(0, 10)).toBe("2026-12-02");
+  });
+});
+
+describe("the multimodal bill is the transport document every reader takes (audit of 9 Nov: one function each)", () => {
+  it("the journey and the desks see the goods gone once it is in, before the sailing date", () => {
+    // (sailing after today, so the file opens before the goods leave)
+    const ahead = (d: number) => new Date(Date.now() + d * 864e5).toISOString().slice(0, 10);
+    const id = open({ etd: ahead(30), eta: ahead(60) }), early = Date.now() + 864e5;
+    expect(transportRow(file(id))?.type).toBe("FBL");
+    expect(transportRowType(file(id))).toBe("FBL");
+    expect(shippedBy(file(id), early)).toBe(false);
+    expect(whereNow(file(id), early).en).toMatch(/^Ships /);
+    COMMANDS.submitDocument(st, { org: "ningbo", person: "p-chen" }, id, item(id, "FBL")!.key, pdf("fbl"), "link", undefined,
+      { number: "FBL-26-0412", date: ahead(0), consignee: "gulf", vessel: "Maersk Dammam", voyage: "642W", plate: "SA 4417", grossKg: 3200, packages: 120 });
+    // (the bar and the desks read it alike: they had a copy each, both without the multimodal bill)
+    expect(shippedBy(file(id), early)).toBe(true);
+    expect(whereNow(file(id), early).en).toBe("On the road");
+  });
+  it("a bank holding the goods endorses it, as a bill of lading to order: the multimodal bill carries title", () => {
+    const id = open();
+    expect(billOfTitle(file(id))).toBe(true);
+    COMMANDS.submitDocument(st, { org: "ningbo", person: "p-chen" }, id, item(id, "FBL")!.key, pdf("fbl"), "link", undefined,
+      { number: "FBL-26-0412", date: "2026-10-06", consignee: "gulf", vessel: "Maersk Dammam", voyage: "642W", plate: "SA 4417", grossKg: 3200, packages: 120 });
+    const tr = transportDoc(st, file(id))!;
+    expect(tr.type).toBe("FBL");
+    expect(orderBill(tr, file(id))).toBe(true);
+    // a road file under the truck's consignment note has neither
+    const r = open({ multimodal: false, country: "SA", exporter: "najd" });
+    expect(billOfTitle(file(r))).toBe(false);
+  });
+  it("the printed page and a credit's call take the catalogue's carriage documents", () => {
+    const src = (f: string) => readFileSync(join(__dirname, "../../web/src", f), "utf8");
+    expect(src("components/sila/paper.tsx")).toMatch(/const isTransport = CARRIAGE_TYPES\.includes\(doc\.type\);/);
+    expect(src("lib/sila/credit.ts")).toMatch(/const TRANSPORT: DocType\[\] = CARRIAGE_TYPES;/);
   });
 });

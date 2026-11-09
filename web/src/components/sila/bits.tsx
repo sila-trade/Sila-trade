@@ -9,7 +9,7 @@ import { CircleAlert, FileText, Plane, Ship, Truck, type LucideIcon } from "luci
 import { type Bi, type Lang, isolateNames, tidy, lowerFirst } from "@/lib/i18n";
 import { COUNTRY, ITEM_STATE, OVERDUE, POSTS, STAGE, agentRole, stageName } from "@/lib/sila/catalog";
 import { PARTY } from "@/lib/sila/parties";
-import { gateOf, hasArrived, isAsk, isDeclared,  isOpen, isOverdue, isReleased, kybNeed, leavesFrom, progress, stage } from "@/lib/sila/engine";
+import { gateOf, hasArrived, isAsk, isDeclared, isOpen, isOverdue, isReleased, kybNeed, leavesFrom, progress, stage, shippedBy } from "@/lib/sila/engine";
 import type { ChecklistItem, Mode, Org, Shipment, State } from "@/lib/sila/types";
 import { KYB_STATUS, kybStatus } from "@/lib/sila/kyb";
 import { awaitsVerification, partDone, papersWhy } from "@/lib/sila/policy";
@@ -143,12 +143,12 @@ export function Journey({ s }: { s: Shipment }) {
   const d = s.declaration;
   const day = (iso?: string) => (iso ? dateFormat(HOME.locale[lang], { day: "numeric", month: "short", timeZone: HOME.timeZone }).format(new Date(iso)) : "");
   const past = (iso?: string) => !!iso && new Date(iso).getTime() <= now;
-  const transport = s.checklist.find((i) => i.type === "BL" || i.type === "AWB" || i.type === "CMR");
   const declared = isDeclared(s);
   // declared isn't arrived: a declaration can go in before the ship does
   const arrived = hasArrived(s, now);
   // (a file opened once the goods had left, or that has seen them arrive, has them shipped, the bill in or not)
-  const shipped = declared || !!s.shippedAtOpening || arrived || (transport ? !!transport.doc || !isOpenItem(transport) : past(s.etd));
+  // (the same reading as the desks and every other reader: engine.ts shippedBy)
+  const shipped = shippedBy(s, now);
   const t = (en: string, ar: string) => (lang === "ar" ? ar : en);
   // here before the arrival date: the day on the delivery order, issued once the goods are in (the day it came into the
   // file when it states none)
@@ -177,7 +177,6 @@ export function Journey({ s }: { s: Shipment }) {
     </ol>
   );
 }
-const isOpenItem = (it: ChecklistItem) => it.state === "to_submit" || it.state === "needs_correction";
 
 export function Progress({ s, className }: { s: Shipment; className?: string }) {
   const { done, total } = progress(s);

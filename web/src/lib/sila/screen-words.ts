@@ -1,3 +1,4 @@
+import { isBill, billRow } from "./catalog";
 import { type Bi, tidy } from "../i18n";
 import {  bankDeskTodo, eblCardWords, bankFileLine, bankReleaseWords, titlePassWords, titleStepWords,     recordGuaranteeWords, returnGuaranteeWords, anotherBankWords } from "./bank-words";
 import { canAnswerSurrender, brokerAsked, canAmend, canReturnOriginals, canShare, onImporterSide,   canPresentNow, canRecordBankRelease, canRecordGuarantee,  canReturnGuarantee, canReturnGuaranteeToBank, canCancelGuarantee, canAskAnotherBank, guaranteeKeeps, type Actor } from "./policy";
@@ -101,7 +102,7 @@ export function screenWords(st: State, s: Shipment, org: string, a: Actor): { sc
   }
   if (bankRole(s, org)) add("the bank's desk", [bankDeskTodo(st, s, org, a), bankFileLine(st, s, org)]);
   // the eBL's card on the file, for every party it concerns (party-screen.tsx EblHeld)
-  const bill = s.checklist.find((i) => (i.type === "BL" || i.type === "EBL") && i.doc), eblDoc = bill?.doc ? st.docs[bill.doc] : undefined;
+  const bill = s.checklist.find((i) => isBill(i.type) && i.doc), eblDoc = bill?.doc ? st.docs[bill.doc] : undefined;
   if (eblDoc?.ebl) add("card for the eBL", eblCardWords(st, s, eblDoc, org));
   // a party's own page on the file (party-screen.tsx): its head, and each document asked of it with its line
   const o = st.orgs[org], now = Date.parse(nowIso());
@@ -146,7 +147,7 @@ export function screenWords(st: State, s: Shipment, org: string, a: Actor): { sc
     if (canReturnOriginals(st, a, s)) add("sending the original bills back", originalsBackWords(st, s));
     if (canAmend(st, s, a)) add("closing the file", closeWords(st, s, a));
     // the checklist (checklist.tsx): each row under its document's name, and what Sila waits for its sender to confirm
-    const blDoc = s.checklist.find((i) => i.type === "BL" || i.type === "EBL")?.doc, e = blDoc ? st.docs[blDoc]?.ebl : undefined;
+    const blDoc = billRow(s)?.doc, e = blDoc ? st.docs[blDoc]?.ebl : undefined;
     const surrender = e?.state === "active" && e.holder === org ? blDoc : undefined;
     add("the checklist", checklistCard(st, s, org, now));
     add("the checklist", s.checklist.map((i) => checklistRowWords(st, s, i, a, { later: notYet(st, s, i, now), surrender: i.type === "DO" && i.owner === s.agent ? surrender : undefined })));

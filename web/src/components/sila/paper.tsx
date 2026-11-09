@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import { Check, CircleAlert, Copy, FileDown, PackageCheck, ShieldCheck, X } from "lucide-react";
 import { fmtDate, fmtNum, short } from "@/lib/format";
 import { type Bi } from "@/lib/i18n";
-import { COUNTRY, docOn, POSTS } from "@/lib/sila/catalog";
+import { COUNTRY, docOn, POSTS, CARRIAGE_TYPES } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
 import { leavesFrom, statesOrigin } from "@/lib/sila/engine";
 import { LIVE } from "@/lib/mode";
@@ -67,7 +67,9 @@ export function Paper({ doc, st }: { doc: Doc; st: State }) {
   const isGoods = doc.type === "INV" || doc.type === "PL" || doc.type === "COO";
   // the countries the invoice's lines state as the goods' origin
   const said = [...new Set((doc.lines ?? []).map((l) => l.origin).filter((cc): cc is string => !!cc))];
-  const isTransport = doc.type === "BL" || doc.type === "EBL" || doc.type === "SWB" || doc.type === "AWB" || doc.type === "CMR";
+  const isTransport = CARRIAGE_TYPES.includes(doc.type);
+  // (the leg its carrier box names, from what the document states: a multimodal bill names its vessel)
+  const leg = doc.vessel ? "sea" : doc.flight ? "air" : doc.plate ? "land" : ship?.mode;
   /** an eBL that came from another platform: its issuer signed there, not in Sila */
   const elsewhere = !!doc.ebl?.dcsa?.td && ship?.bl?.doc !== doc.id;
   const n = (x: number) => fmtNum(x, lang), say = useSay(), dw = docDetailsWords(st, doc, elsewhere);
@@ -106,7 +108,7 @@ export function Paper({ doc, st }: { doc: Doc; st: State }) {
         {isTransport && <>
           <Box label={tx("Shipper", "الشاحن")}>{doc.ebl?.dcsa?.shipper ?? L(st.orgs[ship?.exporter ?? doc.issuer]?.name ?? { en: "—", ar: "—" })}</Box>
           <Box label={tx("Consignee", "المرسل إليه")}>{L(consigneeBox(st, doc) ?? { en: "—", ar: "—" })}</Box>
-          <Box label={doc.type === "BL" || doc.type === "EBL" || doc.type === "SWB" ? tx("Vessel", "السفينة") : doc.type === "AWB" ? tx("Flight", "الرحلة") : tx("Truck plate", "لوحة الشاحنة")}><span className="ltr">{doc.vessel ?? doc.flight ?? doc.plate ?? "—"}</span></Box>
+          <Box label={leg === "air" ? tx("Flight", "الرحلة") : leg === "land" ? tx("Truck plate", "لوحة الشاحنة") : tx("Vessel", "السفينة")}><span className="ltr">{doc.vessel ?? doc.flight ?? doc.plate ?? "—"}</span></Box>
           <Box label={tx("From → to", "من / إلى")}>{L(doc.pol ?? { en: "—", ar: "—" })} <span className="inline-block rtl:-scale-x-100">→</span> {ship ? L(POSTS[ship.post].name) : "—"}</Box>
           {doc.container && <Box label={tx("Containers", "الحاويات")} className="@md:col-span-2"><span className="ltr font-mono text-[12px]">{doc.container}</span></Box>}
           <Box label={tx("Packages", "الطرود")}>{n(doc.packages ?? 0)}</Box>

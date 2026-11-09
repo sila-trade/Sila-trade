@@ -3,10 +3,10 @@ import { endingOf, stepNow } from "./ending";
 import { afterFilingOn } from "./env";
 import { financedBy, bankCalls, bankOpen, titleNextNow, actName, adviceDue, adviceLine, payByOf, requestName, adviceTotal, money, refIn, collectionDue, instructionWhat, maturityOf, returnFreeFrom, tenorText, unpaidCalls, unpaidInstruction, creditConfirmed, creditOf, DISPOSAL, askVsInvoice, advancePending, heldBack, heldForAdvance, heldForCredit, heldForProforma, nextActs, presentationDue, presentBy, proformaPending, shortDue, shortList, shortOwed } from "./bank";
 import { fmtDate, fmtWhen, kwDay, relDays, sentences } from "../format";
-import { AGENT_NAME, CARRIAGE_TYPES, DOC, docOn, docsNamed, dueWords, hasAgent, incotermOf, POSTS, readField, sellerCarries, TRANSPORT_ITEMS } from "./catalog";
+import { AGENT_NAME, CARRIAGE_TYPES, DOC, docOn, docsNamed, dueWords, hasAgent, incotermOf, POSTS, readField, sellerCarries, TRANSPORT_ITEMS, isBill, billRow, transportRowType } from "./catalog";
 import { sheetAs, whoTo } from "./guide";
 import { askVsInvoiceWords } from "./bank-words";
-import { fileParties, askedOnly, askersOf, cmpDate, billsAwaited, DAY, collectingOf, handable, handOf, deliveredAgainst, hasArrived, heldByBank, isActionable, isClosed, isDeclared, isDueSoon, isLater, isOpen, isOverdue, askedRecently, orderOf, preparable, reusedHere, remindedToday as askedToday, ruleNote, waitsFor } from "./engine";
+import { fileParties, askedOnly, askersOf, cmpDate, billsAwaited, DAY, collectingOf, handable, handOf, deliveredAgainst, hasArrived, heldByBank, isActionable, isClosed, isDeclared, isDueSoon, isLater, isOpen, isOverdue, askedRecently, orderOf, preparable, reusedHere, remindedToday as askedToday, ruleNote, waitsFor, shipped as transportIn } from "./engine";
 import { permitsFirst, stepRank } from "./process";
 import { addsFor, approveBlockers, billAtBank, correctionsOpen, eblHeld, flags, prepareBlockers, refusals, sendsFor, submitBlockers } from "./procedure";
 import type { Blocker } from "./refuse";
@@ -609,7 +609,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
 
   // ---- the delivery order, when the shipping agent issues it into the file
   const dlv = s.checklist.find((i) => i.type === "DO");
-  const blItem = s.checklist.find((i) => i.type === "BL" || i.type === "EBL");
+  const blItem = billRow(s);
   const bl = blItem?.doc ? st.docs[blItem.doc] : undefined;
   /**
    * The importer holding an active eBL surrenders it for the delivery order: to the shipping agent at the port once it
@@ -1664,7 +1664,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     // consignedToBank: the documents released, that bank still holds the goods. No walk consigns them so; with the
     // file's own bank, its release gives the goods' too, and the bank's step above leads until then)
     if (heldByBank(s)) {
-      const bank = name(s.bankHold!.bank), tr = L(docOn(s, bl?.type ?? (s.mode === "air" ? "AWB" : s.mode === "land" ? "CMR" : "BL"), "short") ?? { en: "", ar: "" });
+      const bank = name(s.bankHold!.bank), tr = L(docOn(s, bl?.type ?? transportRowType(s), "short") ?? { en: "", ar: "" });
       const after = isImporter ? tx(`, after you ${s.payment === "lc" ? "settle under the credit" : s.collection === "da" ? "accept the bill of exchange" : "pay against the documents"}`, s.payment === "lc" ? "، بعد السداد بموجب الاعتماد" : s.collection === "da" ? "، بعد قبول الكمبيالة" : "، بعد السداد مقابل المستندات") : "";
       const to = isImporter ? tx("you", "لكم") : name(s.importer);
       return { tone: "wait", title: tx(`Waiting for ${owns(bank)} release`, `بانتظار إفراج ${bank}`),
@@ -2065,7 +2065,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     const credit = me.org.id === s.exporter && s.payment === "lc" && creditConfirmed(st, s) ? creditOf(st, s) : undefined;
     // before it ships, the beneficiary checks it can meet the credit's terms, and asks the buyer for an amendment if not
     // (sailed: its transport document is in, or the day it ships has come)
-    const shipped = s.checklist.some((x) => CARRIAGE_TYPES.includes(x.type) && !!x.doc) || (!!s.etd && kwDay(s.etd) <= kwDay(new Date(now).toISOString()));
+    const shipped = transportIn(s) || (!!s.etd && kwDay(s.etd) <= kwDay(now));
     const lateShip = credit?.latestShipment && s.etd && kwDay(s.etd) > kwDay(credit.latestShipment)
       ? tx(` The goods are due to ship on ${day(s.etd, "en")}, after the credit's latest shipment date of ${day(credit.latestShipment, "en")}, so ask ${name(s.importer)} for an amendment.`, ` موعد شحن البضاعة ${day(s.etd, "ar")}، بعد آخر موعد للشحن في الاعتماد وهو ${day(credit.latestShipment, "ar")}، فاطلبوا من ${name(s.importer)} تعديله.`)
       : credit?.latestShipment && !shipped && kwDay(credit.latestShipment) < kwDay(new Date(now).toISOString())
@@ -2371,7 +2371,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
   };
   // the eBL being prepared or amended in Sila: where it stands, while it's the only thing outstanding from others
   const blf = s.bl;
-  if ((isImporter || isBroker) && blf && blf.state !== "issued" && othersNow.every((i) => i.type === "BL" || i.type === "EBL")) {
+  if ((isImporter || isBroker) && blf && blf.state !== "issued" && othersNow.every((i) => isBill(i.type))) {
     const issuer = name(blf.issuer), shipper = name(blf.shipper);
     const amending = !!blf.doc;
     // (nothing goes by courier but the certificates an agency takes as originals)
@@ -2515,7 +2515,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
       body: tx(`${i.owner === me.org.id ? "You apply" : `${name(i.owner)} applies`} for it with ${owns(name(pre.owner))} ${lowerFirst(L(pre.label))} once that is in. ${due(i.dueAt, true, i.due)}.`, `${i.owner === me.org.id ? "تتقدّم" : `يتقدّم ${name(i.owner)}`} بطلبها بموجب ${L(pre.label)} من ${name(pre.owner)} بعد وصوله. ${due(i.dueAt, true, i.due)}.`),
       primary: message(pre.owner),
     };
-    const transport = i.type === "BL" || i.type === "AWB" || i.type === "CMR" || i.type === "EBL" || i.type === "FBL";
+    const transport = TRANSPORT_ITEMS.includes(i.type);
     return {
       tone: "wait",
       title: tx(`Waiting for ${doc(i)}`, `بانتظار ${doc(i)}`),
@@ -2528,7 +2528,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
             ? tx(`Issued by the airline when the goods are booked on a flight${s.etd ? `, around ${fmtDate(s.etd, "en")}` : ""}. ${name(i.owner)} adds it here. There is nothing for you to do until then.`, `تصدرها شركة الطيران عند حجز البضاعة على رحلة${s.etd ? ` نحو ${fmtDate(s.etd, "ar")}` : ""}، ويضيفها ${name(i.owner)} هنا. لا شيء مطلوب منكم حتى ذلك الحين.`)
           : i.type === "CMR"
             ? tx(`Made out when the truck is loaded${s.etd ? `, around ${fmtDate(s.etd, "en")}` : ""}. ${name(i.owner)} adds it here. There is nothing for you to do until then.`, `يُحرَّر عند تحميل الشاحنة${s.etd ? ` نحو ${fmtDate(s.etd, "ar")}` : ""}، ويضيفه ${name(i.owner)} هنا. لا شيء مطلوب منكم حتى ذلك الحين.`)
-          : s.billKind === "ebl" && (i.type === "BL" || i.type === "EBL")
+          : s.billKind === "ebl" && isBill(i.type)
             ? tx(`Issued when the goods are loaded${s.etd ? `, around ${fmtDate(s.etd, "en")}` : ""}. ${name(i.owner)} names the shipping line or its forwarder, which issues it in Sila. There is nothing for you to do until then.`, `يصدر عند تحميل البضاعة${s.etd ? ` نحو ${fmtDate(s.etd, "ar")}` : ""}. يسمّي ${name(i.owner)} الخط الملاحي أو وكيل شحنه ليصدره في صلة. لا شيء مطلوب منكم حتى ذلك الحين.`)
           : tx(`Issued when the goods are loaded${s.etd ? `, around ${fmtDate(s.etd, "en")}` : ""}. ${name(i.owner)} sends it, or names the shipping line or its forwarder to send it. There is nothing for you to do until then.`, `يصدر عند تحميل البضاعة${s.etd ? ` نحو ${fmtDate(s.etd, "ar")}` : ""}. يرسله ${name(i.owner)}، أو يسمّي الخط الملاحي أو وكيل شحنه ليرسله. لا شيء مطلوب منكم حتى ذلك الحين.`))
         : i.type === "DO" && i.owner === s.agent

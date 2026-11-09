@@ -2,7 +2,7 @@ import { type Bi, lowerFirst } from "../i18n";
 import { fmtDate, kwDay, relDays } from "../format";
 import { heldBack } from "./bank";
 import { docOn } from "./catalog";
-import { cmpDate, isActionable, isOverdue } from "./engine";
+import { cmpDate, isActionable, isOverdue, shippedBy } from "./engine";
 import { type Actor, canAcceptOrder } from "./policy";
 import type { ChecklistItem, Shipment, State } from "./types";
 
@@ -21,9 +21,8 @@ export function bookedOn(s: Shipment): Bi | undefined {
 
 /** Where the goods are: the journey step a file is at, in a word or two. `now`: the moment it is read. */
 export function whereNow(s: Shipment, now: number): Bi {
-  const transport = s.checklist.find((i) => i.type === "BL" || i.type === "AWB" || i.type === "CMR");
-  // (in, whether this party sees the document or not: the journey bar reads it the same way)
-  const shipped = transport ? !!transport.doc || (transport.state !== "to_submit" && transport.state !== "needs_correction") : !!s.etd && kwDay(s.etd) <= kwDay(now);
+  // (in, whether this party sees the document or not: the journey bar reads it the same way, engine.ts shippedBy)
+  const shipped = shippedBy(s, now);
   if (s.eta && kwDay(s.eta) <= kwDay(now)) return b("Arrived", "وصلت");
   if (shipped) return s.mode === "sea" ? b("At sea", "في البحر") : s.mode === "air" ? b("In the air", "في الجو") : b("On the road", "على الطريق");
   if (!s.etd) return bookedOn(s) ?? b("Not booked yet", "لم تُحجز بعد");

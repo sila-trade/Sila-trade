@@ -1,3 +1,4 @@
+import { CARRIAGE_TYPES } from "../catalog";
 import { authority } from "../law";
 import { CUSTOMS, docsOn, seesDoc } from "../view";
 import type { DocType, Shipment, State } from "../types";
@@ -13,7 +14,7 @@ export type Role = "importer" | "broker" | "supplier" | "buyerBank" | "sellerBan
 export type Never = { types: DocType[]; roles: Role[]; why: string; ref: string; except?: string[] };
 
 /** The documents of carriage, by every mode. */
-const CARRIAGE: DocType[] = ["BL", "EBL", "SWB", "HBL", "FBL", "TELEX", "AWB", "HAWB", "CMR", "CIM"];
+const CARRIAGE: DocType[] = [...CARRIAGE_TYPES, "TELEX"];
 /** The banks' and the payment's own papers. */
 const BANK_PAPERS: DocType[] = ["LC", "BOE", "PN", "GUARANTEE", "PAYREQ", "REMIT", "SETTLE", "DCA", "BANKADV", "BANKREF"];
 /** What the declaration and the agencies' decisions on it are: the importer's side and the authorities' business. */

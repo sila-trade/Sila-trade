@@ -1,7 +1,6 @@
 import { type Bi, lowerFirst } from "../i18n";
-import { kwDay } from "../format";
 import { triggerText } from "./regulation/words";
-import { fromFiling, isActionable, isDeclared, isOpen, orderOf, preparable } from "./engine";
+import { fromFiling, isActionable, isDeclared, isOpen, orderOf, preparable, hasArrived } from "./engine";
 import { agencyNames, agencyRef } from "./tariff";
 import { GOODS, MODE, TRANSPORT_ITEMS } from "./catalog";
 import type { BankSet, ChecklistItem, ClearanceBy, Doc, DocType, Financing, Mode, Rule, Shipment } from "./types";
@@ -203,7 +202,7 @@ export function stepsOf(s: Shipment, now: number, creditIn = true, sets: Pick<Ba
   // the carrier's agent gives what arrives with the goods; until the file names it, the items wait with the importer or its
   // broker, but the step is still the agent's to take
   // (once the goods are in, the step is under way, whatever its documents still wait on)
-  const landed = !!s.eta && kwDay(new Date(now).toISOString()) >= kwDay(s.eta);
+  const landed = !!s.eta && hasArrived(s, now);
   if (arrival.length) steps.push({ key: "arrival", who: s.agent || arrival.every((i) => i.doc) ? owners(arrival) : [UNNAMED_AGENT], items: arrival, state: docState(arrival) === "upcoming" && landed ? "now" : docState(arrival), when: s.eta });
   // the broker's appointment: any time once the broker is named, and before it declares (where it was signed at
   // opening, the file's first step; not signed yet, where it is due)

@@ -1,7 +1,7 @@
 import { agencyScope, forAgency } from "./agency";
 import { isHome } from "./home";
 import { advancePending, adviceDue, awaitingOriginals, creditConfirmed, creditOf, docsWithBank, eucp, importerAsk, proformaPending, shortDue, shortOwed, unpaidInstruction } from "./bank";
-import { DOC_GROUPS, hasAgent, PAPER_TYPES, papersFor, sellerCarries, TRANSPORT_ITEMS } from "./catalog";
+import { DOC_GROUPS, hasAgent, PAPER_TYPES, papersFor, sellerCarries, TRANSPORT_ITEMS, billRow } from "./catalog";
 import { LIBRARY } from "./library";
 import { askedOnly, askersOf, strangersOn, billsOut, isAsk, collectingOf, docOf, exemptible, fileParties, namedParties, handable, hasArrived, isClosed, isDeclared, isDone, isOpen, isReleased, orderBill, orderOf, partiesOf } from "./engine";
 import { afterFilingOn, agenciesAct, clock, inSandbox } from "./env";
@@ -980,7 +980,7 @@ export const givesPapers = (o?: Pick<State["orgs"][string], "kind" | "profile" |
 export function eblFile(st: Pick<State, "docs">, s: Shipment): boolean {
   if (docsOn(s).some((id) => !!st.docs[id]?.ebl)) return true;
   if (s.mode !== "sea" || s.billKind !== "ebl") return false;
-  const bill = s.checklist.find((i) => i.type === "BL" || i.type === "EBL");
+  const bill = billRow(s);
   if (bill?.doc || (s.bl?.state === "issued" && s.bl.kind !== "ebl")) return false;
   return true;
 }
@@ -991,7 +991,7 @@ export function eblFile(st: Pick<State, "docs">, s: Shipment): boolean {
  * credit or a collection takes it through, and the shipping agent it is surrendered to for delivery (research/26).
  */
 export function eblParties(s: Shipment): string[] {
-  const bill = s.checklist.find((i) => i.type === "BL" || i.type === "EBL");
+  const bill = billRow(s);
   const issuer = s.bl?.issuer ?? (bill && bill.owner !== s.exporter && bill.owner !== s.importer ? bill.owner : undefined);
   // (the shipper it is issued to: a straight eBL's too, which it transfers to the consignee it names, R22b)
   const shipper = s.bl?.shipper ?? s.exporter;

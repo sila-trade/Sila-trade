@@ -2,8 +2,8 @@ import { type Bi, arDocs, arFor, lowerFirst, owns, upperFirst } from "../i18n";
 import { fmtDate } from "../format";
 import { actName, actTo, adviceTotal, bankOpen, callsOnFile, creditNames, creditOf, dueFrom, eucp, financedBy, importerAsk, instructionWhat, maturityOf, nextActs, payByOf, presentBy, protestOnReturn, requestName, shortList, shortOwed, tenorText, unpaidAdvice, unpaidInstruction } from "./bank";
 import { guaranteeLine, guaranteeStage } from "./bills";
-import { DOC, docAs, docOn } from "./catalog";
-import { collectingOf, docOf, isOpen, orderBill } from "./engine";
+import { DOC, docAs, docOn, billOfTitle, CARRIAGE_TYPES } from "./catalog";
+import { collectingOf, isOpen, orderBill, transportDoc } from "./engine";
 import { certsToBank } from "./originals";
 import { bankJoined, billNotHeld, canAnswerCollection, eblActive, mustRegister, saleBeforeRelease, unpaidEnded, type Actor } from "./policy";
 import { eblReady } from "./kyb";
@@ -31,8 +31,8 @@ export function goodsAtBankWords(st: Pick<State, "orgs" | "docs"> & Partial<Pick
   const ended = unpaidEnded({ bankSets: st.bankSets ?? [] }, s, org);
   const imp0 = short(st, s.importer), imp = to?.trim() ? b(to.trim(), to.trim()) : imp0, seller = short(st, s.exporter);
   // a bill of lading to order is endorsed; a waybill or a road or air consignment note takes the bank's release
-  const tr = docOf(st, s, s.mode === "air" ? "AWB" : s.mode === "land" ? "CMR" : "BL");
-  const endorse = s.mode === "sea" && (!tr || orderBill(tr, s));
+  const tr = transportDoc(st, s);
+  const endorse = tr ? orderBill(tr, s) : billOfTitle(s);
   // the goods taken first against this bank's own shipping guarantee: where it stands, said once (bills.ts)
   const guar = s.guarantee?.bank === org && !!guaranteeStage(s) ? guaranteeLine(st, s, org) : undefined;
   const agent = (s.agent && st.orgs[s.agent]?.short) || b("the shipping agent", "الوكيل الملاحي");
@@ -176,7 +176,7 @@ export function collectionStepsWords(st: Readable & Partial<Pick<State, "bankSet
   const names = listed.map((c) => (c.item ? c.item.label : docAs(s, c.doc, c.type)));
   const inCount = listed.filter((c) => c.in).length;
   // a waybill (or a bill made out straight to the importer) gives the bank no hold on the goods: the carrier delivers to the consignee
-  const tr = set ? set.docs.map((id) => st.docs[id]).find((d) => !!d && ["BL", "EBL", "SWB", "AWB", "CMR"].includes(d.type)) : docOf(st, s, s.mode === "air" ? "AWB" : s.mode === "land" ? "CMR" : "BL");
+  const tr = set ? set.docs.map((id) => st.docs[id]).find((d) => !!d && CARRIAGE_TYPES.includes(d.type)) : transportDoc(st, s);
   const noHold = !!tr && !orderBill(tr, s) && (!tr.consignee || tr.consignee === s.importer) && s.bankHold?.bank !== bank;
   const toPay = da ? b("for acceptance of the draft", "لقبول الكمبيالة") : b("for payment", "للسداد");
   // the importer's record of what it did at the bank (it pays there, or signs the draft there; never in Sila), or its

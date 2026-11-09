@@ -23,7 +23,7 @@ import { useSay, useTx } from "@/components/sila/bits";
 import { blIssueWords, blStartWords } from "@/lib/sila/bl-words";
 import { btn, Card, CardHeader, cx, Empty, field, label } from "@/components/ui";
 import { fmtDate, kwDay } from "@/lib/format";
-import {  docOn, paymentOf } from "@/lib/sila/catalog";
+import { docOn, paymentOf, billRow } from "@/lib/sila/catalog";
 import { blComplete, suggestKind } from "@/lib/sila/engine";
 import { eblOn } from "@/lib/sila/env";
 import { eblReady, endBlAmendment, issueBl, onBoardYet, saveBl, sendBlForCheck, startBl, useSila } from "@/lib/sila/store";
@@ -51,7 +51,7 @@ export function BlScreen({ token, seat }: { token: string; seat?: Me }) {
   const req = st.requests.find((r) => r.token === token);
   const s = req ? st.shipments.find((x) => x.id === req.shipment) : undefined;
   const org = req ? st.orgs[req.to] : undefined;
-  const item = s?.checklist.find((i) => i.type === "BL" || i.type === "EBL");
+  const item = billRow(s);
   // an issuer with an account works in it: its link opens the bill there, at its seat at the company
   const mine = LIVE && !seat && !!org?.member && session ? currentMe()?.seats.find((x) => x.org === org!.id) : undefined;
   useEffect(() => {

@@ -30,7 +30,7 @@ import { Thread } from "@/components/sila/messages";
 import { SubmitModal } from "@/components/sila/submit";
 import { btn, Card, CardHeader, cx, Empty, field, label } from "@/components/ui";
 import { fmtDate, fmtNum, kwDay, kwDayOf } from "@/lib/format";
-import { askedAgain,  COUNTRY, DOC_GROUPS, docOn, dueWords, MODE, paymentOf, sellerCarries, TRANSPORT_ITEMS } from "@/lib/sila/catalog";
+import { askedAgain, COUNTRY, DOC_GROUPS, docOn, dueWords, MODE, paymentOf, sellerCarries, TRANSPORT_ITEMS, isBill, billRow } from "@/lib/sila/catalog";
 import { dotted, lineName, lineOf } from "@/lib/sila/tariff";
 import { useTariff } from "@/components/sila/tariff-codes";
 import {  collectingOf,  handable, handOf, hasArrived,  isOpen, orderOf, ruleNote, shipped } from "@/lib/sila/engine";
@@ -192,7 +192,7 @@ export function PartyScreen({ token, seat, onDeclined }: { token: string; seat?:
   // a forwarder that also handles arrival owes the transport document first
   // (titled by the delivery order only while that is all it is asked: a forwarder giving it too has its freight invoice)
   const issuing = org.id === s.agent && items.some((i) => i.type === "DO" || i.type === "ARRIVAL") && !items.some((i) => TRANSPORT_TYPES.includes(i.type) && isOpen(i)) && items.filter((i) => isOpen(i)).every((i) => i.type === "DO" || i.type === "ARRIVAL");
-  const blItem = s.checklist.find((i) => i.type === "BL" || i.type === "EBL");
+  const blItem = billRow(s);
   // the ship date moves until the goods are loaded: the forwarder's, and the supplier's where it books the carriage (C and
   // D terms); under E and F terms the buyer books it, itself or through its forwarder, and the supplier only hands the
   // goods over; the forwarder and the agent move the arrival (a file opened after the goods left, or once they are in,
@@ -206,7 +206,7 @@ export function PartyScreen({ token, seat, onDeclined }: { token: string; seat?:
   const issuesEbl = s.billKind === "ebl" && org.id !== s.exporter && (org.kind === "carrier" || org.profile === "forwarder");
   const amendsBl = org.id !== s.exporter && s.bl?.issuer === org.id && !!s.bl.doc;
   // the supplier names the shipping line, which sends the bill of lading from its own link
-  const asksLine = (it: ChecklistItem) => (it.type === "BL" || it.type === "EBL") && org.id === s.exporter && it.owner === org.id;
+  const asksLine = (it: ChecklistItem) => isBill(it.type) && org.id === s.exporter && it.owner === org.id;
   // what refuses sending an item (the file cancelled), and what is usually done first: its date, or what the procedure
   // still has open (procedure.ts), said beside it. The party may send it now all the same; the file records what was open
   const holds = (it: ChecklistItem) => submitBlockers(st, s, { org: org.id, person: person.id }, it).filter((x) => x.code !== "already_in");
@@ -336,7 +336,7 @@ export function PartyScreen({ token, seat, onDeclined }: { token: string; seat?:
                       </>}
                     </>
                   )}
-                  {(it.type === "BL" || it.type === "EBL") && isOpen(it) && s.billKind === "ebl" && <div className="mt-2"><SellerBankLine s={s} me={me} /></div>}
+                  {isBill(it.type) && isOpen(it) && s.billKind === "ebl" && <div className="mt-2"><SellerBankLine s={s} me={me} /></div>}
                   {isOpen(it) && !handed && TRANSPORT_TYPES.includes(it.type) && (asksLine(it) || canNameForwarder(s, me.actor)) && <WhoSends s={s} me={me} line={asksLine(it)} forwarder={canNameForwarder(s, me.actor)} />}
                   {it.amendAsked && <div className="mt-2 flex items-start gap-2 rounded-lg bg-mark-soft px-3 py-2 text-[12.5px] text-mark"><Wrench className="mt-px size-3.5 shrink-0" /><span>{L(it.amendAsked.reason)}</span></div>}
                   {/* a warning on its own document: said to it, the one that corrects a mistake (doc-words.ts ownWarnings) */}
@@ -348,7 +348,7 @@ export function PartyScreen({ token, seat, onDeclined }: { token: string; seat?:
                   ? <span className="text-[12px] text-muted">{L(askedAgain(it.type))}</span>
                   : isOpen(it) && <ItemBadge it={it} quiet />}
                 {/* the line or forwarder issues an eBL in Sila, and amends there a bill it issued in Sila */}
-                {(it.type === "BL" || it.type === "EBL") && isOpen(it) && (issuesEbl || amendsBl) ? <BlAction s={s} href={seat ? `/trade/bl/?id=${encodeURIComponent(s.id)}` : `/request/bl/?t=${token}`} />
+                {isBill(it.type) && isOpen(it) && (issuesEbl || amendsBl) ? <BlAction s={s} href={seat ? `/trade/bl/?id=${encodeURIComponent(s.id)}` : `/request/bl/?t=${token}`} />
                   : isOpen(it) && refused(it) ? <span className="text-[12.5px] text-muted">{L(refused(it)!.reason)}</span>
                   : handed ? <span className="text-[12.5px] text-muted">{say(handedRowWords(st, handed.to))}</span>
                   : isOpen(it) ? <span className="flex flex-wrap items-center justify-end gap-2">
@@ -1042,7 +1042,7 @@ function EblHeld({ s, me }: { s: Shipment; me: Me }) {
   const tx = useTx(), say = useSay();
   // the eBL itself, as issued: what its holder holds, with the holder's own acts on it (an amendment asked of its issuer)
   const [viewing, setViewing] = useState(false);
-  const it = s.checklist.find((i) => (i.type === "BL" || i.type === "EBL") && i.doc);
+  const it = s.checklist.find((i) => isBill(i.type) && i.doc);
   const doc = it?.doc ? me.st.docs[it.doc] : undefined;
   if (!doc?.ebl) return null;
   const e = doc.ebl, org = me.org.id;

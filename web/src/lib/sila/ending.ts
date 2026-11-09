@@ -1,11 +1,11 @@
 import { spellOut } from "./spell";
 import type { Bi } from "../i18n";
-import { kwDay, kwDays } from "../format";
+import { kwDay } from "../format";
 import { afterFilingOn, agenciesAct, clock } from "./env";
 import { deciders, decisionOf, finalAt, isRefusal, outcomeAt } from "./agency";
 import { DESK } from "./desk";
 import { type Cite, cite } from "./law";
-import { addDays, isDeclared } from "./engine";
+import { addDays, isDeclared, hasArrived } from "./engine";
 import { lineOf } from "./tariff";
 import type { Outcome, Shipment, State } from "./types";
 
@@ -151,7 +151,7 @@ export function endingOf(st: Pick<State, "docs" | "orgs" | "people">, s: Shipmen
 
   // the dated obligations of the bodies that act once the goods are here
   const n = numbersOn(s);
-  const arrived = s.eta && kwDays(now, s.eta) >= 0 ? s.eta : undefined;
+  const arrived = s.eta && hasArrived(s, now) ? s.eta : undefined;
   if (n.has(7)) {
     const from = after.delivered?.on;
     out.push({ id: "deposit", name: b("Deposit the printed matter", "إيداع المطبوعات"), done: b("Printed matter deposited", "أُودعت المطبوعات"), who: "importer",

@@ -1,6 +1,6 @@
 import { type Bi, lowerFirst, owns, upperFirst } from "../i18n";
 import { fmtDate } from "../format";
-import { AGENT_NAME, readField } from "./catalog";
+import { AGENT_NAME, readField, isBill } from "./catalog";
 import { isOpen } from "./engine";
 import { laterWords } from "./item-words";
 import { bodyShort, type BodyId } from "./law";
@@ -70,7 +70,7 @@ export function checklistRowWords(st: State, s: Shipment, it: ChecklistItem, a: 
   // cancelled file sends nothing on, and its documents say nothing of it)
   const seen = doc && isImporter && !isOpen(it) && isLive(s) ? seenByOrgs(st, s, a, doc.id).map((o) => partyLabel(st, s, o)) : undefined;
   // the bill prepared in Sila, where it stands: drafted, with the shipper, approved, or being amended by its issuer
-  const bl = (it.type === "BL" || it.type === "EBL") && s.bl && s.bl.state !== "issued" ? s.bl : undefined;
+  const bl = isBill(it.type) && s.bl && s.bl.state !== "issued" ? s.bl : undefined;
   const who = (id: string) => (id === org ? b("you", "أنتم") : short(st, id));
   const owner = short(st, it.owner);
   return {

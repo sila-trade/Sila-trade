@@ -1,7 +1,7 @@
 import type { Bi } from "../i18n";
 import { HOME } from "./home";
 import { clock, demoHash, digest, eblOn, fabricating, newId } from "./env";
-import { approvedBody, APPROVED_BODIES, CARRIAGE_TYPES, COUNTRY, DOC, docOn, entryKind, GCC, GMARK_LIST2, GOODS, incotermOf, MEAT_HS, onList, originGroup, PAPER_TYPES, POSTS, RULES, sellerCarries, termsOf, TRANSPORT_ITEMS } from "./catalog";
+import { approvedBody, APPROVED_BODIES, CARRIAGE_TYPES, TITLE_BILLS, SEA_BILLS, LADING_DOCS, transportRow, transportRowType, transportDocType, COUNTRY, DOC, docOn, entryKind, GCC, GMARK_LIST2, GOODS, incotermOf, MEAT_HS, onList, originGroup, PAPER_TYPES, POSTS, RULES, sellerCarries, termsOf, TRANSPORT_ITEMS } from "./catalog";
 import { agencyName, agencyRef, barredBy, dutyLine, goodsName, hasRate, type KwLine, lineName, lineOf, tariffLines, tariffReady, toKwd } from "./tariff";
 import type { BlForm, BlKind, Check, ChecklistItem, Collection, Doc, DocType, Goods, ItemState, LedgerEvent, Line, Measure, Milestone, Org, Originals, Payment, Request, Rule, Shipment, Stage, State } from "./types";
 import { lowerFirst, arDocs, enDocs, noStop, owns, upperFirst } from "../i18n";
@@ -718,6 +718,17 @@ export const isOpen = (it: ChecklistItem) => it.state === "to_submit" || it.stat
 export const reasonNow = (it: ChecklistItem) => (it.reason && (it.state === "needs_correction" || (it.addedBy === "customs" && isOpen(it))) ? it.reason : undefined);
 /** The goods have shipped: a transport document is on the file (the bill of lading, the air waybill, the consignment note). */
 export const shipped = (s: Shipment) => s.checklist.some((i) => CARRIAGE_TYPES.includes(i.type) && !i.question && (!!i.doc || !!i.held));
+/**
+ * Where the goods stand as the journey shows them, for every reader alike (the file's bar, the desks, the morning
+ * e-mail): shipped once the transport document is in or no longer asked, once the file opened after they left, or once
+ * they are declared or here; a file with no transport document to ask goes by its sailing date. One reading: the bar
+ * and the desks had a copy each, and both missed the multimodal bill (the audit of 9 November).
+ */
+export const shippedBy = (s: Shipment, now = clock()) => {
+  if (isDeclared(s) || !!s.shippedAtOpening || hasArrived(s, now)) return true;
+  const row = transportRow(s);
+  return row ? !!row.doc || !isOpen(row) : !!s.etd && kwDay(s.etd) <= kwDay(now);
+};
 export const progress = (s: Shipment) => ({ done: s.checklist.filter((i) => i.state === "checked").length, total: s.checklist.length });
 
 /** The notice a post's head set, in days before arrival; none until a head sets one. */
@@ -825,11 +836,12 @@ const TRANSPORT = TRANSPORT_ITEMS;
 const fmt = (n: number) => n.toLocaleString("en-GB");
 
 /**
- * A bill of lading made out to order: the one transport document that passes by endorsement and carries title. A sea
- * waybill (or a bill the parties chose as one), an air waybill and a road or rail consignment note don't.
+ * A bill of lading made out to order: the one transport document that passes by endorsement and carries title, by sea
+ * or as the multimodal bill from origin (catalog TITLE_BILLS, the set originals.ts sends). A sea waybill (or a bill the
+ * parties chose as one), an air waybill and a road or rail consignment note don't.
  */
 export const orderBill = (tr: Pick<Doc, "type" | "ebl">, s: Pick<Shipment, "billKind">) =>
-  (tr.type === "BL" || tr.type === "EBL") && s.billKind !== "swb" && (!tr.ebl || tr.ebl.form === "to_order");
+  TITLE_BILLS.includes(tr.type) && s.billKind !== "swb" && (!tr.ebl || tr.ebl.form === "to_order");
 
 /** The bank behind the file's letter of credit: the bank that sent the credit into the file. */
 /**
@@ -861,6 +873,9 @@ export function docOf(st: Pick<State, "docs"> & Partial<Pick<State, "papers">>, 
   }
   return oneDocOf(st, s, type);
 }
+
+/** The file's transport document, from its row (catalog transportRow), else from the type its mode asks. */
+export const transportDoc = (st: Pick<State, "docs"> & Partial<Pick<State, "papers">>, s: Shipment) => docOf(st, s, transportRow(s)?.type ?? transportRowType(s));
 
 /** Where an invoice's goods start among the file's lines: after each earlier invoice's (the goods the importer gave when
  *  opening the file standing for an invoice not in yet, by its part: Line.part, the first's carry none). */
@@ -1057,7 +1072,7 @@ export function deliveredAgainst(s: Shipment, st: Pick<State, "docs">): Bi {
     if (s.payment === "lc" || s.payment === "cad") return b(`the identity of the consignee the ${note.en} names, or the release of the bank it names`, `إثبات هوية المرسل إليه المذكور في ${note.ar}، أو إفراج البنك إن كان هو المذكور`);
     return b(`the identity of the consignee the ${note.en} names`, `إثبات هوية المرسل إليه المذكور في ${note.ar}`);
   }
-  const bl = (["EBL", "BL", "SWB"] as DocType[]).map((t) => docOf(st, s, t)).find(Boolean);
+  const bl = SEA_BILLS.map((t) => docOf(st, s, t)).find(Boolean);
   // an eBL held on another platform is surrendered there, to the carrier; one switched to paper is a paper bill now
   if (bl?.ebl?.state === "elsewhere" || (bl?.ebl?.state === "surrendered" && bl.ebl.dcsa?.purpose === "surrender")) return b(`the eBL surrendered to the carrier on ${bl.ebl.dcsa?.to?.platform ?? "its platform"}`, `تسليم سند الشحن الإلكتروني إلى الناقل على ${bl.ebl.dcsa?.to?.platform ?? "منصته"}`);
   if ((bl?.ebl && bl.ebl.state !== "paper") || (!bl && s.billKind === "ebl")) return b("the eBL surrendered to it", "تسليم سند الشحن الإلكتروني إليه");
@@ -1279,7 +1294,7 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
     const awb = tr.type === "AWB" ? (tr.number ?? "").replace(/\D/g, "") : "";
     const serial = awb.length === 11 ? awb.slice(3) : "";
     const badAwb = !!serial && Number(serial.slice(0, 7)) % 7 !== Number(serial[7]);
-    const boxes = tr.type === "BL" || tr.type === "SWB" || tr.type === "EBL" ? containerList(s.refs.container).filter((c) => /^[A-Z]{4}\d{7}$/.test(c)) : [];
+    const boxes = LADING_DOCS.includes(tr.type) ? containerList(s.refs.container).filter((c) => /^[A-Z]{4}\d{7}$/.test(c)) : [];
     const badBoxes = boxes.filter((c) => !containerOk(c));
     if (serial || boxes.length) {
       const name = docOn(s, tr.type, "short");
@@ -2511,13 +2526,13 @@ export const asksBank = (type: DocType, payment?: Payment) => (type === "PROFORM
  * (the GCC's, the Arab one), a packing list only for food, each owed whatever the invoice gives (the owner, 31 October).
  */
 export function creditCallsFor(st: Pick<State, "docs"> | undefined, s: Pick<Shipment, "mode" | "incoterm" | "origin" | "billKind" | "payment" | "collection" | "lines" | "checklist" | "category" | "id"> & { multimodal?: true }): DocType[] {
-  const transport: DocType = s.mode === "sea" ? (s.billKind === "swb" ? "SWB" : "BL") : s.mode === "air" ? "AWB" : s.multimodal ? "FBL" : "CMR";
+  const transport = transportDocType(s);
   const food = st ? foodOnFile(st, s as Shipment) : s.category === "food" || s.category === "meat";
   return ["INV", ...(food ? ["PL" as DocType] : []), ...(originGroup(s.origin.country) !== "other" ? ["COO" as DocType] : []), transport, ...(termsOf(s.incoterm)?.insures === "seller" ? ["INSCERT" as DocType] : [])];
 }
 /** The documents a collection usually lists, or a credit may call for: the commercial set and the transport document. */
 export function bankDocsFor(s: Pick<Shipment, "mode" | "incoterm" | "origin" | "billKind" | "payment" | "collection"> & { multimodal?: true }): DocType[] {
-  const transport: DocType = s.mode === "sea" ? (s.billKind === "swb" ? "SWB" : "BL") : s.mode === "air" ? "AWB" : s.multimodal ? "FBL" : "CMR";
+  const transport = transportDocType(s);
   // against acceptance, the draft the buyer accepts goes with the documents (URC 522 Art. 7); against payment, the sight
   // draft, where the seller drew one (a collection lists only what is on its file: bank.ts bankCalls)
   return ["INV", "PL", "COO", transport, ...(termsOf(s.incoterm)?.insures === "seller" ? ["INSCERT" as DocType] : []), ...(s.payment === "cad" ? ["BOE" as DocType] : [])];

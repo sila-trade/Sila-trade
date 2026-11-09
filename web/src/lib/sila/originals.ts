@@ -1,6 +1,6 @@
 import { type Bi, lowerFirst } from "../i18n";
 import { bankCalls, eucp } from "./bank";
-import { billOn, CARRIAGE_TYPES, docOn, ORIGINAL_CERTS } from "./catalog";
+import { billOn, CARRIAGE_TYPES, docOn, ORIGINAL_CERTS, ORIGINALS_BILLS } from "./catalog";
 import type { DocType, Shipment, State } from "./types";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
@@ -29,7 +29,7 @@ export function originalsOwed(st: Pick<State, "docs"> & Partial<Pick<State, "ban
     return { bills: false, certs: own, how: s.mode === "land" ? "truck" : "courier", to: s.importer, from: by };
   }
   // (a bill of lading, or by road the multimodal bill from origin)
-  const bl = s.checklist.find((i) => (i.type === "BL" || (i.type === "FBL" && s.multimodal)) && !!i.doc);
+  const bl = s.checklist.find((i) => ORIGINALS_BILLS.includes(i.type) && !!i.doc);
   const bill = bl?.doc ? st.docs[bl.doc] : undefined;
   // (an eBL switched to paper: the line issues the paper set to its holder, which sends it on unless it is the importer)
   const paper = bill?.ebl?.state === "paper" ? bill.ebl : undefined;
