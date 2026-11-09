@@ -136,3 +136,48 @@ What the Kuwaiti plan's figures become in Russia, each with its source. Gathered
   organisations by early September (Mintrans, tks.ru 23 Sep 2026); fines only from 1 Mar 2027.
 - **Broker fees:** 12–26 thousand RUB a declaration comes from one source (selsup.ru, Aug 2026), labelled as open
   price lists; no second source found.
+
+## 9. What Russia already has before arrival, and the gap (10 Nov; owner: "check if they got competing pre-clearance tools")
+
+Every tool found works on **data declared by the carrier, the importer or the declarant**. None receives the trade
+documents from their issuers (supplier, carrier, certifying body, insurer) before the goods leave and checks them against
+each other. That is the gap Sila fills, and it is real.
+
+- **Preliminary information (ТК ЕАЭС ст. 11):** required for every mode; transport and consignment data filed by the
+  carrier or a representative. Not the documents; not checked against their issuers (§2).
+- **New road checkpoint technology, FCS Order 455 of 27 May 2026 (in force 1 Oct 2026; replaces Order 1896 of 2018):**
+  preliminary information checked automatically before the truck arrives (format, signature; bans, permits via the
+  agencies within an hour: «Ввоз разрешен» or «Необходимо предъявить документы»); automatic arrival processing where no
+  risk profile fires and no paper document is required. The documents themselves are not verified with their issuers.
+  tks.ru, 1 Oct 2026.
+- **Automatic release before the declaration, FCS Order 640 of 17 Jul 2026 (in force 24 Dec 2026):** release without an
+  officer on an electronic application filed before the declaration, when the checks find no discrepancy and no
+  originals are needed. ppt.ru.
+- **СПОТ (FNS), Federal Laws 101-ФЗ and 102-ФЗ of 17 Apr 2026:** the importer files a document on the coming delivery
+  (ДОПП) and pays a deposit equal to VAT and excise before goods from the EAEU enter by road; FNS issues a QR code for the
+  border. Commercial operation from 1 Jul 2026 (Belarus deferred to 31 Oct 2026); other modes not before 2027. Tax
+  control of EAEU trade, where there is no customs border; the supplier submits nothing. nalog.gov.ru; buhexpert8.ru;
+  ilex.by.
+- **Electronic transport documents (ГИС ЭПД):** domestic road, rail and air documents electronic from 1 Sep 2026 via
+  accredited operators (§4); Mintrans: sending a CMR to ГИС ЭПД is not provided for. e-CMR: first EAEU pilot carriage
+  Kazakhstan–Russia on 15 Oct 2026, results to the EEC Council in December 2026; a Russia–Azerbaijan pilot
+  (Газинформсервис as operator). comnews.ru, 15 Oct 2026; saby.ru.
+- **Certificates and permits:** customs reads conformity documents and veterinary/phyto certificates from the agencies'
+  registries (ТК ЕАЭС ст. 80(2)); electronic exchange of origin certificates works with a few partners, e.g. Azerbaijan
+  from 2 Mar 2026 (alta.ru). Invoices, contracts and foreign carriers' bills have no such channel.
+- **China:** FCS names the exchange of preliminary data with China as a measure (klerk.ru); no source shows a working
+  exchange of invoices or export declarations for value control. Russia–China paperless rail carriage is in pilot
+  (tks.ru, 7 Aug 2026).
+- **Private tools:** declarants' software (Альта-ГТД, Контур.Декларант) fills the declaration from scans; EDI operators
+  (Контур, СБИС, Такском) carry domestic documents; none works with the foreign supplier. CargoX is not in Russia.
+- **What FCS says is missing:** forged invoices, certificates and contracts that understate value "в десятки раз"; up to
+  RUB 300bn over five years (V. Pikalev, Aug 2025; §8). Strategy 2030 (ifcg.ru summary): risk known "ещё не прибывшей
+  партии"; nothing on documents from foreign suppliers.
+- **Russian precedents for a mandate with a private operator:** digital marking: ООО «Оператор-ЦРПТ» (USM 50%, Rostec
+  25%, Elvis-Plus 25%) under a public-private agreement, 50 kopecks a code paid by business (Government Decree 577 of
+  8 May 2019); its 2019 plan: RUB 205bn invested over 15 years (infostart.ru; markirovka.ru). Electronic transport
+  documents: several accredited operators, paid by business (140-ФЗ). СПОТ: a state system (FNS).
+- **Consequence for the plan:** start from the mandate, as CargoX did in Egypt: a trial in 2027, the rule for every
+  import from 2028, the fee paid by the foreign supplier. The risk to name: Russia tends to give such a mandate to a state
+  system (СПОТ) or a state-linked operator (ЦРПТ), so Sila enters as the operator under an agreement with the state,
+  through its Russian company and, most likely, a Russian partner.
