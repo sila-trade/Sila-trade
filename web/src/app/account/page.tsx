@@ -8,7 +8,6 @@ import type { Bi } from "@/lib/i18n";
 import { HOME, logout } from "@/lib/auth";
 import { LIVE } from "@/lib/mode";
 import { api, ApiError } from "@/lib/live/api";
-import { fmtDate } from "@/lib/format";
 import { allZones, chooseZone, chosenZone, deviceZone } from "@/lib/time-zone";
 import { accountStepUrl, currentMe, ensureMe, refreshMe, seatOf, subscribeMe } from "@/lib/live/session";
 import { Done, Problem, problemText, useTx } from "@/components/live/auth";
@@ -17,6 +16,10 @@ import { Logo } from "@/components/logo";
 import { LangToggle } from "@/components/lang-toggle";
 import { Badge, btn, Card, cx, field } from "@/components/ui";
 import { DeleteAccountCard } from "@/components/sila/close-account";
+import { addedOnWords, apiKeysWords, companyPapersWords, deviceZoneWords, emailLinkSentWords, emailUntilWords, keyDatesWords, removePasskeyWords, revokeKeyWords, setUpOnWords, tooManyKeysWords } from "@/lib/sila/account-words";
+
+/** A sentence the rules core says (account-words.ts), in the reader's language. */
+const useSay = () => { const tx = useTx(); return (w: Bi) => tx(w.en, w.ar); };
 
 type Credential = { id: string; name: string; createdAt: string | null };
 type Credentials = { password: boolean; codes: Credential[]; recovery: boolean; passkeys: Credential[] };
@@ -26,7 +29,7 @@ type Credentials = { password: boolean; codes: Credential[]; recovery: boolean; 
  * Keycloak's own steps, opened from here and brought back here.
  */
 export default function Account() {
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const { L, lang } = useT();
   const router = useRouter();
   const me = useSyncExternalStore(subscribeMe, currentMe, () => undefined);
@@ -70,9 +73,7 @@ export default function Account() {
               <FolderOpen className="mt-0.5 size-4 shrink-0 text-sea-600" />
               <div className="min-w-0">
                 <h2 className="text-[15px] font-semibold">{seat.ws === "broker" ? tx("Office papers", "أوراق المكتب") : tx("Company papers", "أوراق الشركة")}</h2>
-                <p className="mt-1 text-[13px] text-muted">{seat.ws === "broker"
-                  ? tx(`${L(seat.orgName)}'s registration, broker licence and signatories, as Sila holds them.`, `سجل ${L(seat.orgName)} ورخصة التخليص والمفوّضون بالتوقيع، كما تحفظها صلة.`)
-                  : tx(`${L(seat.orgName)}'s registration, import licence, signatories and chamber membership, as Sila holds them.`, `سجل ${L(seat.orgName)} ورخصة الاستيراد والمفوّضون بالتوقيع وعضوية الغرفة، كما تحفظها صلة.`)}</p>
+                <p className="mt-1 text-[13px] text-muted">{say(companyPapersWords(seat.ws === "broker", L(seat.orgName)))}</p>
               </div>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -94,7 +95,7 @@ export default function Account() {
               {creds.codes.map((c) => (
                 <li key={c.id} className="flex items-center gap-3 px-4 py-2.5 text-[13px]">
                   <Smartphone className="size-4 shrink-0 text-muted" />
-                  <span className="min-w-0 flex-1"><span className="font-medium">{c.name || tx("Authenticator app", "تطبيق المصادقة")}</span>{c.createdAt && <span className="block text-[12px] text-muted">{tx(`Set up ${fmtDate(c.createdAt, lang)}`, `أُعدّ ${fmtDate(c.createdAt, lang)}`)}</span>}</span>
+                  <span className="min-w-0 flex-1"><span className="font-medium">{c.name || tx("Authenticator app", "تطبيق المصادقة")}</span>{c.createdAt && <span className="block text-[12px] text-muted">{say(setUpOnWords(c.createdAt))}</span>}</span>
                   <a href={step("remove", c.id)} className="rounded-lg p-1.5 text-muted hover:bg-surface-2 hover:text-bad" aria-label={tx("Turn it off", "أوقفوه")}><Trash2 className="size-4" /></a>
                 </li>
               ))}
@@ -118,8 +119,8 @@ export default function Account() {
             <ul className="mt-3 divide-y divide-line rounded-xl border border-line">
               {creds.passkeys.map((k) => (
                 <li key={k.id} className="flex items-center gap-3 px-4 py-2.5 text-[13px]">
-                  <span className="min-w-0 flex-1"><span className="font-medium">{k.name || tx("Passkey", "مفتاح مرور")}</span>{k.createdAt && <span className="block text-[12px] text-muted">{tx(`Added ${fmtDate(k.createdAt, lang)}`, `أُضيف ${fmtDate(k.createdAt, lang)}`)}</span>}</span>
-                  <a href={step("remove", k.id)} className="rounded-lg p-1.5 text-muted hover:bg-surface-2 hover:text-bad" aria-label={tx(`Remove ${k.name || "the passkey"}`, `إزالة ${k.name || "مفتاح المرور"}`)}><Trash2 className="size-4" /></a>
+                  <span className="min-w-0 flex-1"><span className="font-medium">{k.name || tx("Passkey", "مفتاح مرور")}</span>{k.createdAt && <span className="block text-[12px] text-muted">{say(addedOnWords(k.createdAt))}</span>}</span>
+                  <a href={step("remove", k.id)} className="rounded-lg p-1.5 text-muted hover:bg-surface-2 hover:text-bad" aria-label={say(removePasskeyWords(k.name))}><Trash2 className="size-4" /></a>
                 </li>
               ))}
             </ul>
@@ -173,7 +174,7 @@ type ApiKey = { id: string; name: string; access: "read" | "act"; hint: string; 
  * to sign. Making one takes signing in again; back here, the key is made and shown this once.
  */
 function ApiKeysCard({ orgName }: { orgName: string }) {
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const { L, lang } = useT();
   const [keys, setKeys] = useState<ApiKey[] | null>(null);
   const [max, setMax] = useState(10);
@@ -202,7 +203,7 @@ function ApiKeysCard({ orgName }: { orgName: string }) {
     if (!form?.name.trim()) return;
     setProblem(null);
     try { const r = await api<{ reauth: string }>("POST", "/api/auth/api-keys", { name: form.name.trim(), access: form.access, days: form.days }); window.location.assign(withLang(r.reauth, lang)); }
-    catch (e) { setProblem(e instanceof ApiError && e.code === "too_many_keys" ? tx(`You have ${max} keys. Revoke one first.`, `لديكم ${max} مفاتيح. ألغوا أحدها أولاً.`) : problemText(e, tx)); }
+    catch (e) { setProblem(e instanceof ApiError && e.code === "too_many_keys" ? say(tooManyKeysWords(max)) : problemText(e, tx)); }
   };
   const revoke = async (k: ApiKey) => {
     setProblem(null);
@@ -219,7 +220,7 @@ function ApiKeysCard({ orgName }: { orgName: string }) {
         <KeySquare className="size-4 text-sea-600" />
         <h2 className="text-[15px] font-semibold">{tx("API keys", "مفاتيح API")}</h2>
       </div>
-      <p className="mt-1 text-[13px] text-muted">{tx(`Your own systems use Sila as you, at ${orgName}. A key never signs: acts that need your signature stay in Sila.`, `تستخدم أنظمتكم صلة باسمكم لدى ${orgName}. لا يوقّع المفتاح أبداً: الأعمال التي تحتاج توقيعكم تبقى في صلة.`)}</p>
+      <p className="mt-1 text-[13px] text-muted">{say(apiKeysWords(orgName))}</p>
 
       {fresh && (
         <div className="mt-3">
@@ -241,10 +242,10 @@ function ApiKeysCard({ orgName }: { orgName: string }) {
               <span className="min-w-0 flex-1">
                 <span className="font-medium">{k.name}</span> <span className="ltr font-mono text-[12px] text-muted">{k.hint}…</span>
                 <span className="block text-[12px] text-muted">
-                  {accessText(k.access)}{k.orgName ? ` · ${L(k.orgName)}` : ""} · {tx(`until ${fmtDate(k.expiresAt, lang)}`, `حتى ${fmtDate(k.expiresAt, lang)}`)} · {k.lastUsedAt ? tx(`last used ${fmtDate(k.lastUsedAt, lang)}`, `آخر استخدام ${fmtDate(k.lastUsedAt, lang)}`) : tx("not used yet", "لم يُستخدم بعد")}
+                  {accessText(k.access)}{k.orgName ? ` · ${L(k.orgName)}` : ""} · {say(keyDatesWords(k))}
                 </span>
               </span>
-              <button type="button" onClick={() => void revoke(k)} className="rounded-lg p-1.5 text-muted hover:bg-surface-2 hover:text-bad" aria-label={tx(`Revoke ${k.name}`, `إلغاء ${k.name}`)} title={tx("Revoke", "إلغاء")}><Trash2 className="size-4" /></button>
+              <button type="button" onClick={() => void revoke(k)} className="rounded-lg p-1.5 text-muted hover:bg-surface-2 hover:text-bad" aria-label={say(revokeKeyWords(k.name))} title={tx("Revoke", "إلغاء")}><Trash2 className="size-4" /></button>
             </li>
           ))}
         </ul>
@@ -300,7 +301,7 @@ function ApiKeysCard({ orgName }: { orgName: string }) {
 
 /** The person's own address: theirs to change, from here only. A link goes to the new one; nothing changes until it's opened. */
 function EmailCard({ current }: { current: string }) {
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const { lang } = useT();
   const [v, setV] = useState<string | null>(null);
   const [sent, setSent] = useState<string | null>(null);
@@ -334,7 +335,7 @@ function EmailCard({ current }: { current: string }) {
           <button type="button" onClick={() => { setV(null); setProblem(null); }} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>
         </div>
       )}
-      {(sent || back === "sent") && <div className="mt-3"><Done title={sent ? tx(`Open the link sent to ${sent}`, `افتحوا الرابط المرسل إلى ${sent}`) : tx("Open the link sent to the new address", "افتحوا الرابط المرسل إلى العنوان الجديد")}><p className="mt-0.5 text-muted">{tx(`Until then Sila writes to ${current}.`, `حتى ذلك الحين تراسلكم صلة على ${current}.`)}</p></Done></div>}
+      {(sent || back === "sent") && <div className="mt-3"><Done title={say(emailLinkSentWords(sent))}><p className="mt-0.5 text-muted">{say(emailUntilWords(current))}</p></Done></div>}
       {back && back !== "sent" && <div className="mt-3"><Problem text={tx("The e-mail wasn't changed: sign in again as yourself to change it.", "لم يتغيّر البريد: سجّلوا الدخول مجدداً بحسابكم لتغييره.")} /></div>}
       {problem && <div className="mt-3"><Problem text={problem} /></div>}
     </Card>
@@ -345,7 +346,7 @@ const noSub = () => () => {};
 /** The time zone this person reads clock times in: its device's, or one it chooses (kept in this browser). Dates and
  * deadlines stay Kuwait's days, as the rules count them. */
 function TimeZoneCard() {
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   // (read in the browser once shown: the page is built ahead without it)
   const shown = useSyncExternalStore(noSub, () => true, () => false);
   const [picked, setZone] = useState<string | null>(null);
@@ -358,7 +359,7 @@ function TimeZoneCard() {
         <p className="mt-1 text-[13px] text-muted">{tx("Times on Sila show in this zone. Dates and deadlines stay Kuwait's days.", "تظهر الأوقات في صلة بهذه المنطقة. وتبقى التواريخ والمواعيد النهائية بأيام الكويت.")}</p>
       </div>
       <select aria-label={tx("Time zone", "المنطقة الزمنية")} value={zone} onChange={(e) => { setZone(e.target.value); chooseZone(e.target.value || null); }} className={cx(field, "w-auto max-w-full")}>
-        <option value="">{tx(`Your device's${device ? ` (${device.replace(/_/g, " ")})` : ""}`, `منطقة جهازكم${device ? ` (${device.replace(/_/g, " ")})` : ""}`)}</option>
+        <option value="">{say(deviceZoneWords(device))}</option>
         {zones.map((z) => <option key={z} value={z}>{z.replace(/_/g, " ")}</option>)}
       </select>
     </Card>

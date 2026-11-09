@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { CircleAlert, CircleCheck, CircleDashed, CircleX, Eye } from "lucide-react";
 import { Badge, btn, Card, CardHeader, cx, Empty, field, label, Modal, More, PageHeader, Tabs } from "@/components/ui";
-import { OrgLine, useTx } from "@/components/sila/bits";
+import { OrgLine, useSay, useTx } from "@/components/sila/bits";
 import { Matches } from "@/components/sila/kyb";
 import { fmtDate } from "@/lib/format";
 import { COUNTRY, PROFILE } from "@/lib/sila/catalog";
@@ -18,7 +18,7 @@ import { handChecks, highOn, ORDER, reviewed, reviewOf, reviewSummary, sameNameO
 import { applicationComplete } from "@/lib/sila/policy";
 import { papersFor } from "@/lib/sila/catalog";
 import type { State, Verification } from "@/lib/sila/types";
-import { owns } from "@/lib/i18n";
+import { brokerLicenceWords, checkedWithIssuerWords, checkPapersWords, highFindingsWords, passedWords, reviewLineWords, sameNameWords, stillCompletingWords, stillToGiveWords } from "@/lib/sila/review-words";
 
 /**
  * Company and broker verification (KYB), decided by Sila's reviewer. An application comes here once it is complete (a
@@ -28,7 +28,7 @@ import { owns } from "@/lib/i18n";
 export default function Verifications() {
   const me = useMe();
   const { L, lang } = useT();
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const [tab, setTab] = useState<"pending" | "done">("pending");
   const [q, setQ] = useState("");
   const [decide, setDecide] = useState<{ id: string; approve: boolean } | null>(null);
@@ -63,10 +63,10 @@ export default function Verifications() {
         <Tabs value={tab} onChange={setTab} items={[{ value: "pending", label: tx("To review", "للمراجعة"), count: st.verifications.filter(queued).length }, { value: "done", label: tx("Decided", "تم البت"), count: st.verifications.filter((v) => v.state !== "pending_review").length }]} /></div>
       {tab === "pending" && registering.length > 0 && (
         <div className="mb-4 text-[12.5px] text-muted">
-          <More show={tx(`${registering.length} still completing ${registering.length === 1 ? "its application" : "their applications"}`, `${registering.length} ${registering.length === 1 ? "شركة تستكمل طلبها" : "شركات تستكمل طلباتها"}`)} hide={tx("Hide", "إخفاء")}>
+          <More show={say(stillCompletingWords(registering.length))} hide={tx("Hide", "إخفاء")}>
             <ul className="mb-2 space-y-1">{registering.map((v) => {
               const o = st.orgs[v.org], left = missing(v.org);
-              return <li key={v.id} className="flex flex-wrap items-baseline gap-x-2"><OrgLine org={o} className="font-medium text-fg" /><span>{o?.kyb ? tx("hasn't given its checklist yet", "لم تقدّم قائمتها بعد") : tx(`${left.length} ${left.length === 1 ? "paper" : "papers"} still to upload`, `${left.length} ${left.length === 1 ? "ورقة" : "أوراق"} لم تُرفع بعد`)} · {fmtDate(v.at, lang)}</span></li>;
+              return <li key={v.id} className="flex flex-wrap items-baseline gap-x-2"><OrgLine org={o} className="font-medium text-fg" /><span>{say(stillToGiveWords(!!o?.kyb, left.length))} · {fmtDate(v.at, lang)}</span></li>;
             })}</ul>
           </More>
         </div>
@@ -77,12 +77,12 @@ export default function Verifications() {
             const inviter = st.requests.find((r) => r.to === v.org);
             return (
               <div key={v.id} data-row className="grid"><Card>
-                <CardHeader title={<OrgLine org={o} />} sub={[v.person && tx(`${owns(L(st.people[v.person]?.name ?? { en: "", ar: "" }))} broker licence`, `رخصة ${L(st.people[v.person]?.name ?? { en: "", ar: "" })} للتخليص الجمركي`), v.id, fmtDate(v.at, lang),
+                <CardHeader title={<OrgLine org={o} />} sub={[v.person && say(brokerLicenceWords(st.people[v.person]?.name ?? { en: "", ar: "" })), v.id, fmtDate(v.at, lang),
                   o.kind === "broker" ? tx("Customs brokerage", "مكتب تخليص") : o.profile ? L(PROFILE[o.profile]) : o.kind === "carrier" ? (o.carrier?.provider === "SMDG" ? tx("Shipping line", "خط ملاحي") : tx("Carrier or agent", "ناقل أو وكيل")) : o.kind === "bank" ? tx("Bank", "بنك") : "",
                   L(COUNTRY[o.country] ?? { en: o.country, ar: o.country }), o.email].filter(Boolean).join(" · ")} action={v.state !== "pending_review" && <Badge tone={v.state === "verified" ? "ok" : "bad"}>{v.state === "verified" ? tx("Verified", "موثّقة") : tx("Rejected", "مرفوضة")}</Badge>} />
                 {checkedApp(v) ? <Review st={st} checks={reviewOf(st, v)} done={v.state !== "pending_review"} running={LIVE && !!v.ready && !v.checked && v.state === "pending_review"} kw={reviewed(st, v)} onView={setView} onCheck={v.state === "pending_review" ? (key) => checkByHand(me.actor, v.id, key) : undefined} /> : <ul className="divide-y divide-line">
                   {/* another company on Sila by the same name: the same one twice, or one passing as another */}
-                  {!v.person && sameNameOn(st, o) && <li className="flex items-start gap-3 px-5 py-3"><CircleX className="mt-0.5 size-4 shrink-0 text-bad" /><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-x-2 text-[13px] font-medium">{tx("Not on Sila already", "غير مسجّلة في صلة من قبل")}<Badge tone="bad">{tx("High", "عالية")}</Badge></div><div className="text-[12px] text-muted">{tx(`${sameNameOn(st, o)!.name.en} is on Sila already: the same company twice, or one passing as another`, `${sameNameOn(st, o)!.name.ar} في صلة من قبل: الشركة نفسها مرتين، أو شركة تنتحل صفة أخرى`)}</div></div></li>}
+                  {!v.person && sameNameOn(st, o) && <li className="flex items-start gap-3 px-5 py-3"><CircleX className="mt-0.5 size-4 shrink-0 text-bad" /><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-x-2 text-[13px] font-medium">{tx("Not on Sila already", "غير مسجّلة في صلة من قبل")}<Badge tone="bad">{tx("High", "عالية")}</Badge></div><div className="text-[12px] text-muted">{say(sameNameWords(sameNameOn(st, o)!.name))}</div></div></li>}
                   {v.evidence.map((e, i) => {
                     // a paper Sila can't check with its issuer: the reviewer does, and says so here
                     const hand = e.ok === null && !!e.doc, done = hand ? v.handChecked?.[e.label.en] : undefined;
@@ -90,7 +90,7 @@ export default function Verifications() {
                       <li key={i} className="flex items-start gap-3 px-5 py-3">
                         {e.ok === true || done ? <CircleCheck className="mt-0.5 size-4 shrink-0 text-ok" /> : e.ok === false ? <CircleX className="mt-0.5 size-4 shrink-0 text-bad" /> : hand ? <Eye className="mt-0.5 size-4 shrink-0 text-info" /> : <CircleDashed className="mt-0.5 size-4 shrink-0 text-faint" />}
                         <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-x-2 text-[13px] font-medium">{L(e.label)}{hand && !done && <Badge tone="info">{tx("Check by hand", "تحقّق يدوي")}</Badge>}</div>
-                          <div className="text-[12px] text-muted">{done ? tx(`Checked with its issuer by ${st.people[done.by]?.name.en ?? "Sila's reviewer"}, ${fmtDate(done.at, "en")}`, `تحقّق منه ${st.people[done.by]?.name.ar ?? "مراجع صلة"} لدى الجهة المصدرة، ${fmtDate(done.at, "ar")}`) : L(e.note)}</div></div>
+                          <div className="text-[12px] text-muted">{done ? say(checkedWithIssuerWords(st, done)) : L(e.note)}</div></div>
                         <div className="flex shrink-0 flex-wrap justify-end gap-2">
                           {e.doc && st.docs[e.doc] && (LIVE && st.docs[e.doc].file?.sha256
                             ? <OpenFile sha256={st.docs[e.doc].file!.sha256!} label={tx("Open", "فتح")} />
@@ -106,7 +106,7 @@ export default function Verifications() {
                   const unchecked = handChecks(st, v).filter((c) => !c.done);
                   return (
                     <div className="border-t border-line px-5 py-4">
-                      {unchecked.length > 0 && <p className="mb-3 text-[12.5px] text-muted">{tx(`Check each paper with its issuer to verify: ${unchecked.map((c) => L(c.label)).join(", ")}.`, `تحقّقوا من كل ورقة لدى الجهة المصدرة للتوثيق: ${unchecked.map((c) => L(c.label)).join("، ")}.`)}</p>}
+                      {unchecked.length > 0 && <p className="mb-3 text-[12.5px] text-muted">{say(checkPapersWords(unchecked.map((c) => c.label)))}</p>}
                       <div className="flex flex-wrap gap-2">
                         <button disabled={unchecked.length > 0} onClick={() => open(v.id, true)} className={btn.ok}>{v.person ? tx("Confirm", "اعتماد") : tx("Verify", "توثيق")}</button>
                         <button onClick={() => open(v.id, false)} className={btn.danger}>{tx("Reject", "رفض")}</button>
@@ -121,7 +121,7 @@ export default function Verifications() {
       <DocModal docId={view} st={st} onClose={() => setView(null)} />
       <Modal open={!!decide} onClose={() => setDecide(null)} title={target?.person ? (decide?.approve ? tx("Confirm the licence", "اعتماد الرخصة") : tx("Don't confirm the licence", "عدم اعتماد الرخصة")) : decide?.approve ? tx("Verify company", "توثيق الشركة") : tx("Reject verification", "رفض التوثيق")}
         footer={<><button onClick={() => setDecide(null)} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button><button disabled={(!decide?.approve || high > 0) && !note.trim()} onClick={() => { if (decide) decideVerification(me.actor, decide.id, decide.approve, note, supplier && activity ? activity : undefined); setDecide(null); }} className={decide?.approve ? btn.primary : btn.danger}>{decide?.approve ? (target?.person ? tx("Confirm", "اعتماد") : tx("Verify", "توثيق")) : tx("Reject", "رفض")}</button></>}>
-        <p className="mb-3 text-[12.5px] text-muted">{high > 0 ? tx(`${high} ${high === 1 ? "finding weighs" : "findings weigh"} high. Say why you verify it. It stays on the record with your name.`, `${high === 1 ? "نتيجة واحدة وزنها عالٍ" : `${high} نتائج وزنها عالٍ`}. اذكروا سبب التوثيق، ويبقى في السجل باسمكم.`)
+        <p className="mb-3 text-[12.5px] text-muted">{high > 0 ? say(highFindingsWords(high))
           : target?.person ? (decide?.approve ? tx("They can approve declarations from now on.", "يمكنه اعتماد البيانات من الآن.") : tx("They keep working on files without approving declarations, and the company sees your reason.", "يواصل العمل على الملفات دون اعتماد البيانات، وترى الشركة السبب.")) : decide?.approve ? tx("Every document this company signs will show as coming from a verified company.", "ستظهر كل مستندات هذه الشركة صادرة عن شركة موثّقة.") : tx("The company sees your reason and can resubmit.", "ترى الشركة السبب ويمكنها إعادة التقديم.")}</p>
         {supplier && <div className="mb-3"><label htmlFor="v-activity" className={label}>{tx("Its registry extract shows it", "يُظهر مستخرج سجلها أنها")}</label>
           <select id="v-activity" value={activity} onChange={(e) => setActivity(e.target.value as typeof activity)} className={field}>
@@ -141,7 +141,7 @@ export default function Verifications() {
  */
 function Review({ st, checks, done, running, kw, onView, onCheck }: { st: State; checks: ReviewCheck[]; done: boolean; running: boolean; kw: boolean; onView: (doc: string) => void; onCheck?: (key: string) => void }) {
   const { L } = useT();
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const n = reviewSummary(checks);
   const open = checks.filter((c) => c.state !== "pass").sort((a, c) => ORDER(a) - ORDER(c));
   const passed = checks.filter((c) => c.state === "pass");
@@ -161,20 +161,13 @@ function Review({ st, checks, done, running, kw, onView, onCheck }: { st: State;
       </div>
     </li>
   );
-  const parts = [
-    n.high && tx(`${n.high} high`, `${n.high} عالية`),
-    n.medium && tx(`${n.medium} medium`, `${n.medium} متوسطة`),
-    n.manual && tx(`${n.manual} to check by hand`, `${n.manual} للتحقق يدوياً`),
-    n.waiting && tx(`${n.waiting} still coming in`, `${n.waiting} قيد الوصول`),
-    n.pass && tx(`${n.pass} passed`, `${n.pass} اجتاز`),
-  ].filter(Boolean);
   return (
     <div>
-      {!done && <p className={cx("border-b border-line px-5 py-2.5 text-[12.5px]", n.high ? "font-medium text-bad" : n.medium ? "font-medium text-warn" : "text-muted")}>{running ? tx("Sila's checks are running", "فحوص صلة جارية") : `${tx("Sila's checks", "فحوص صلة")}: ${parts.join(" · ")}`}</p>}
+      {!done && <p className={cx("border-b border-line px-5 py-2.5 text-[12.5px]", n.high ? "font-medium text-bad" : n.medium ? "font-medium text-warn" : "text-muted")}>{running ? tx("Sila's checks are running", "فحوص صلة جارية") : say(reviewLineWords(n))}</p>}
       {open.length > 0 && <ul className="divide-y divide-line">{open.map(row)}</ul>}
       {passed.length > 0 && (
         <div className="border-t border-line px-5 py-2.5 text-[12.5px]">
-          <More show={tx(`${passed.length} passed`, `${passed.length} اجتاز`)} hide={tx("Hide", "إخفاء")}>
+          <More show={say(passedWords(passed.length))} hide={tx("Hide", "إخفاء")}>
             <ul className="-mx-5 mt-2 divide-y divide-line border-t border-line">{passed.map(row)}</ul>
           </More>
         </div>
