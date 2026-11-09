@@ -2,16 +2,16 @@
 import { useEffect, useState } from "react";
 import { CircleAlert, CircleCheck } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
-import { OrgLine, useNow, useTx } from "@/components/sila/bits";
+import { OrgLine, useNow, useSay, useTx } from "@/components/sila/bits";
 import { Diligence } from "@/components/sila/diligence";
 import { CheckMark, Matches, Monitoring as Screened, OpenAlerts } from "@/components/sila/kyb";
 import { Badge, btn, Card, CardHeader, cx, Empty, field, Modal, PageHeader, Tabs } from "@/components/ui";
-import { fmtDate, fmtTime } from "@/lib/format";
+import { fmtDate } from "@/lib/format";
 import { api } from "@/lib/live/api";
 import { LIVE } from "@/lib/mode";
 import { COUNTRY } from "@/lib/sila/catalog";
-import { checked as ddChecked, DD_NAME, findingOf, openFindings, riskOf, RULES } from "@/lib/sila/diligence";
-import { ALERT_KIND, alertsOf, KYB_KEYS, KYB_NAME, KYB_STATUS, kybStatus, kybTone, lastScreening, SANCTION_LIST, usListsOf, usListsOnly } from "@/lib/sila/kyb";
+import { checked as ddChecked, findingOf, openFindings, riskOf, RULES } from "@/lib/sila/diligence";
+import { ALERT_KIND, alertsOf, KYB_KEYS, KYB_NAME, KYB_STATUS, kybStatus, kybTone, lastScreening, SANCTION_LIST, usListsOnly } from "@/lib/sila/kyb";
 import { useMe } from "@/lib/sila/me";
 import { OpenFile } from "@/components/live/file";
 import { Paged } from "@/components/sila/pages";
@@ -19,7 +19,7 @@ import { found, SearchBox } from "@/components/sila/search";
 import { DocModal } from "@/components/sila/paper";
 import { decideAlert, reviewFinding } from "@/lib/sila/store";
 import type { DdKey, SanctionList } from "@/lib/sila/types";
-import { arN } from "@/lib/i18n";
+import { askedPapersOnWords, gaveExtractOnWords, lastScreenedWords, listedWords, listingMeansWords, refusedOnWords, screenedWords, screeningActWords } from "@/lib/sila/screening-words";
 
 /**
  * Every party Sila deals with, watched all the time (docs/adr/0021): what monitoring and due diligence found (a possible
@@ -29,7 +29,7 @@ import { arN } from "@/lib/i18n";
 export default function MonitoringPage() {
   const me = useMe();
   const { L, lang } = useT();
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const now = useNow();
   const [tab, setTab] = useState<"alerts" | "decided" | "companies" | "lists">("alerts");
   const [q, setQ] = useState("");
@@ -61,7 +61,7 @@ export default function MonitoringPage() {
   return (
     <>
       <PageHeader title={tx("Screening", "الفحص")} sub={tx("Every party is screened against the sanctions lists each day, and its due diligence checked when it comes into play and each month. What they find waits here for your decision.", "يُفحص كل طرف مقابل قوائم العقوبات يومياً، وتُراجع العناية الواجبة عند دخوله وكل شهر. وما يُعثر عليه ينتظر قراركم هنا.")} />
-      <p className="-mt-2 mb-4 text-[12.5px] text-muted">{checked ? tx(`Last screened ${fmtDate(checked, "en")}, ${fmtTime(checked, "en")}`, `آخر فحص ${fmtDate(checked, "ar")}، ${fmtTime(checked, "ar")}`) : tx("Not screened yet", "لم يُفحص بعد")}</p>
+      <p className="-mt-2 mb-4 text-[12.5px] text-muted">{say(lastScreenedWords(checked))}</p>
       <div className="mb-4"><Tabs value={tab} onChange={setTab} label={tx("Screening", "الفحص")} items={[{ value: "alerts", label: tx("To decide", "للبت"), count: open }, { value: "decided", label: tx("Decided", "تم البت"), count: decided.length },
         { value: "companies", label: tx("Parties", "الأطراف"), count: orgs.length }, ...(LIVE ? [{ value: "lists" as const, label: tx("Sanctions lists", "قوائم العقوبات") }] : [])]} /></div>
 
@@ -127,15 +127,15 @@ export default function MonitoringPage() {
                 {/* why Sila's reviewer rejected it, and what it was asked for */}
                 {o.kyb?.refused ? (
                   <div className="border-b border-line bg-bad-soft/60 px-5 py-3 text-[12.5px] text-bad">
-                    <div className="font-medium">{tx(`Rejected, ${fmtDate(o.kyb.refused.at, "en")}`, `رُفضت، ${fmtDate(o.kyb.refused.at, "ar")}`)}</div>
+                    <div className="font-medium">{say(refusedOnWords(o.kyb.refused.at))}</div>
                     <ul className="mt-1 list-disc ps-5">{o.kyb.refused.reasons.map((r, i) => <li key={i}>{L(r)}</li>)}</ul>
                   </div>
                 ) : o.kyb?.asked && !o.kyb.given && status !== "verified" ? (
-                  <div className="border-b border-line px-5 py-2.5 text-[12.5px] text-muted">{tx(`Asked for its registry extract, signatory and account on ${fmtDate(o.kyb.asked.at, "en")}`, `طُلب منها مستخرج السجل والمفوض والحساب في ${fmtDate(o.kyb.asked.at, "ar")}`)}</div>
+                  <div className="border-b border-line px-5 py-2.5 text-[12.5px] text-muted">{say(askedPapersOnWords(o.kyb.asked.at))}</div>
                 ) : null}
                 {o.kyb?.given?.extract && me.st.docs[o.kyb.given.extract] && (
                   <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-2.5 text-[12.5px]">
-                    <span className="text-muted">{tx(`Gave its registry extract on ${fmtDate(o.kyb.given.at, "en")}`, `قدّمت مستخرج سجلها في ${fmtDate(o.kyb.given.at, "ar")}`)}</span>
+                    <span className="text-muted">{say(gaveExtractOnWords(o.kyb.given.at))}</span>
                     {LIVE && me.st.docs[o.kyb.given.extract].file?.sha256 ? <OpenFile sha256={me.st.docs[o.kyb.given.extract].file!.sha256!} label={tx("Open", "فتح")} /> : <button onClick={() => setView(o.kyb!.given!.extract!)} className={cx(btn.secondary, "px-2.5 py-1 text-[12px]")}>{tx("Open", "فتح")}</button>}
                   </div>
                 )}
@@ -171,10 +171,10 @@ export default function MonitoringPage() {
       </>)}
 
       <Modal open={!!decide || !!review} onClose={close}
-        title={review ? tx(`${DD_NAME[review.key].en}: ${reviewOrg ? reviewOrg.short.en : ""}`, `${DD_NAME[review.key].ar}: ${reviewOrg ? reviewOrg.short.ar : ""}`) : decide?.clear ? tx(`Clear the alert: ${target ? target.o.short.en : ""}`, `إغلاق التنبيه: ${target ? target.o.short.ar : ""}`) : listing ? tx(`Confirm the listing: ${target!.o.short.en}`, `تأكيد الإدراج: ${target!.o.short.ar}`) : tx(`Suspend ${target ? target.o.short.en : "the company"}`, `تعليق ${target ? target.o.short.ar : "الشركة"}`)}
+        title={say(review ? screeningActWords({ review: review.key }, reviewOrg?.short) : screeningActWords(decide?.clear ? "clear" : listing ? "listing" : "suspend", target?.o.short))}
         footer={<><button onClick={close} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button><button disabled={!note.trim()} onClick={save} className={decide && !decide.clear && !listing ? btn.danger : btn.primary}>{decide ? (decide.clear ? tx("Clear the alert", "إغلاق التنبيه") : listing ? tx("Confirm", "تأكيد") : tx("Suspend", "تعليق")) : tx("Save", "حفظ")}</button></>}>
         <p className="mb-3 text-[12.5px] text-muted">{review ? (review.relevant ? tx("Counted as a risk: it raises the party's risk, and enhanced diligence applies.", "يُحتسب خطراً: يرفع مخاطر الطرف، وتنطبق العناية المعزّزة.") : tx("Not a concern: it no longer counts in the party's risk while the finding stays the same.", "لا يُعدّ خطراً: لا يُحتسب في مخاطر الطرف ما دامت النتيجة نفسها.")) : decide?.clear ? tx("Not the listed party: the hold lifts, and the files it is on show it.", "ليست الجهة المدرجة: يُرفع الإيقاف، وتظهر ذلك ملفاتها.")
-          : listing ? tx(`The same company, on ${usListsOf(target!.a).en}. It stays on its record and raises its risk. Nothing is suspended, as US export controls don't bar importing into Kuwait. Its buyers are told on each file.`, `الشركة نفسها، مدرجة في ${usListsOf(target!.a).ar}. يبقى ذلك في سجلها ويرفع مخاطرها، ولا يُعلَّق شيء إذ لا تمنع ضوابط التصدير الأمريكية الاستيراد إلى الكويت. ويُبلَّغ مشتروها في كل ملف.`)
+          : listing ? say(listingMeansWords(target!.a))
           : tx("Its people can't act on Sila, and every file it is on shows the suspension.", "لا يستطيع أفرادها العمل في صلة، وتظهر التعليق كل ملفاتها.")}</p>
         <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={3} aria-label={tx("Note", "ملاحظة")} className={field}
           placeholder={review ? tx("e.g. A different person: date of birth and civil ID don't match", "مثال: شخص آخر: تاريخ الميلاد والرقم المدني لا يتطابقان") : decide?.clear ? tx("e.g. A different company: registration, address and directors don't match", "مثال: شركة أخرى: التسجيل والعنوان والمديرون لا يتطابقون") : listing ? tx("e.g. Same name, address and registration number as the listed entry", "مثال: الاسم والعنوان ورقم التسجيل نفسها في القيد المدرج") : tx("Reason the company and its buyers will see", "السبب الذي ستراه الشركة ومشتروها")} />
@@ -190,7 +190,7 @@ type ListsStatus = { on: boolean; screened: number; matched: number; hits: numbe
 /** The sanctions lists as Sila last fetched them, when each was published and checked, and screening again now. */
 function Lists() {
   const { L, lang } = useT();
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const [s, setS] = useState<ListsStatus | null>(null);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
@@ -198,14 +198,14 @@ function Lists() {
   const run = () => { setBusy(true); setProblem(""); api<ListsStatus>("POST", "/api/screening/run", {}).then(setS).catch((e: Error) => setProblem(e.message)).finally(() => setBusy(false)); };
   return (
     <Card>
-      <CardHeader title={tx("Sanctions lists", "قوائم العقوبات")} sub={s?.on ? tx(`${s.screened} companies and signatories screened · ${s.hits} possible matches raised`, `فُحص ${s.screened} من الشركات والمفوضين بالتوقيع · ${arN(s.hits, ["تطابق محتمل واحد", "تطابقان محتملان", "تطابقات محتملة", "تطابقاً محتملاً"])}`) : s ? tx("Screening is off", "الفحص متوقف") : undefined}
+      <CardHeader title={tx("Sanctions lists", "قوائم العقوبات")} sub={s?.on ? say(screenedWords(s.screened, s.hits)) : s ? tx("Screening is off", "الفحص متوقف") : undefined}
         action={s?.on ? <button onClick={run} disabled={busy} className={cx(btn.secondary, "px-3 py-1.5 text-[12.5px]")}>{busy ? tx("Screening…", "جارٍ الفحص…") : tx("Screen now", "افحص الآن")}</button> : undefined} />
       {problem && <p role="alert" className="px-5 pt-3 text-[12.5px] text-bad">{problem}</p>}
       {s && !s.lists.length ? <Empty icon="verify" title={tx("Not fetched yet", "لم تُجلب بعد")} /> : (
         <ul className="divide-y divide-line">
           {(s?.lists ?? []).map((l) => (
             <li key={l.id} className="px-5 py-3.5">
-              <div className="flex flex-wrap items-baseline justify-between gap-x-3 text-[13.5px] font-semibold">{L(SANCTION_LIST[l.id])}{l.entries ? <span className="text-[12px] font-normal text-muted">{tx(`${l.entries.toLocaleString("en")} listed`, `القيود المدرجة: ${l.entries.toLocaleString("ar")}`)}</span> : null}</div>
+              <div className="flex flex-wrap items-baseline justify-between gap-x-3 text-[13.5px] font-semibold">{L(SANCTION_LIST[l.id])}{l.entries ? <span className="text-[12px] font-normal text-muted">{say(listedWords(l.entries))}</span> : null}</div>
               <div className="mt-0.5 text-[12px] text-muted">
                 {l.published ? <>{tx("Published", "نُشرت")} {fmtDate(l.published, lang)}</> : tx("Never fetched", "لم تُجلب قط")}
                 {l.checked_at ? <> · {tx("checked", "فُحصت")} {fmtDate(l.checked_at, lang, true)}</> : null}

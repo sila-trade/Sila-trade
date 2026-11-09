@@ -2,11 +2,10 @@
 import { useState } from "react";
 import { HOME } from "@/lib/sila/home";
 import { FileDown, Printer } from "lucide-react";
-import { useNow, useTx } from "@/components/sila/bits";
+import { useNow, useSay, useTx } from "@/components/sila/bits";
 import { DailyBars, ShareRows, StackBar } from "@/components/sila/bars";
 import { ownPosts } from "@/components/sila/customs";
 import { btn, Card, CardHeader, cx, Empty, Flag, PageHeader, Stat, TabBar, useHashTab } from "@/components/ui";
-import { fmtDate } from "@/lib/format";
 import { download } from "@/lib/live/api";
 import { briefOf, monthName, PROBLEMS, type Problem, sharedAt, SIGNALS, type SignalKind } from "@/lib/sila/brief";
 import { COUNTRY, POSTS } from "@/lib/sila/catalog";
@@ -15,7 +14,7 @@ import { useMe } from "@/lib/sila/me";
 import type { Brief as Kept } from "@/lib/sila/types";
 import { useT } from "@/components/i18n-provider";
 import { TermHelp } from "@/components/sila/explain";
-import { arDaysOf, arFilesOf, arN, enDays } from "@/lib/i18n";
+import { briefSummaryWords, monthBriefWords, reviewedOfWords, stakeOnWords, thisWeekWords } from "@/lib/sila/brief-words";
 
 /**
  * The integrity brief for the head of the post: numbers Kuwait doesn't have today (07 §8.2). Every figure is counted
@@ -25,7 +24,7 @@ import { arDaysOf, arFilesOf, arN, enDays } from "@/lib/i18n";
 export default function Brief() {
   const me = useMe();
   const { L, lang } = useT();
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const now = useNow();
   const { tab, go, bar } = useHashTab(["overview", "files", "problems", "months"] as const);
   if (!me) return null;
@@ -35,7 +34,7 @@ export default function Brief() {
   const posts = ownPosts(me);
   const files = sharedAt(st, posts);
   const g = briefOf(st, files, now);
-  const live = g.files, reviewed = g.reviewed, avg = g.noticeDays, totalCaught = g.caught, stake = g.stake, staked = g.staked;
+  const live = g.files, reviewed = g.reviewed, totalCaught = g.caught, stake = g.stake, staked = g.staked;
   const counts = (Object.keys(PROBLEMS) as Problem[]).map((k) => ({ k, n: g.problems[k] }));
   // files shared with the post in each of the last eight weeks, oldest first, this week last
   const weekly = Array.from({ length: 8 }, (_, i) => files.filter((s) => {
@@ -45,7 +44,6 @@ export default function Brief() {
   const labels = weekly.map((_, i) => (i === 7 ? tx("This week", "هذا الأسبوع") : lang === "ar" ? `قبل ${7 - i}` : `−${7 - i}w`));
   const sigKinds = (Object.keys(SIGNALS) as SignalKind[]).map((key) => ({ key, label: L(SIGNALS[key]), n: g.signals[key] }));
   const flagged = sigKinds.reduce((n, k) => n + k.n, 0);
-  const onHold = g.onHold.map((id) => st.orgs[id]).filter((o) => !!o);
   // the briefs Sila kept for each month just ended, newest first
   const months = (st.briefs ?? []).filter((x) => !me.person.post || x.post === me.person.post);
 
@@ -64,22 +62,16 @@ export default function Brief() {
       {/* one tab on screen; the whole brief on paper */}
       <section className={cx("space-y-6", tab !== "overview" && "hidden print:block")}>
         <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-          <Stat label={tx("Files sent in, 8 weeks", "ملفات مرسلة، 8 أسابيع")} value={weekly.reduce((a, b) => a + b, 0)} hint={tx(`${weekly[7]} this week`, `${weekly[7]} هذا الأسبوع`)} />
-          <Stat label={tx("Reviewed before arrival", "رُوجعت قبل الوصول")} value={`${Math.round((reviewed / Math.max(1, live)) * 100)}%`} hint={tx(`${reviewed} of ${live} current files`, `${reviewed} من ${arN(live, ["ملف حالي واحد", "ملفين حاليين", "ملفات حالية", "ملفاً حالياً"])}`)} />
-          <Stat label={<span className="inline-flex items-center gap-1">{tx("Duty at stake", "الرسوم المعرّضة للخطر")}<TermHelp term="dutyAtStake" /></span>} value={lang === "ar" ? <>{stake.toLocaleString("en-GB")}<span className="text-[18px] text-muted"> {HOME.currency.ar}</span></> : <><span className="text-[18px] text-muted">{HOME.currency.code} </span>{stake.toLocaleString("en-GB")}</>} hint={tx(`on ${staked} file${staked === 1 ? "" : "s"}, from low values and unbacked duty-free origins`, `في ${arFilesOf(staked)}، من قيم منخفضة ومنشأ معفى غير مُثبت`)} tone={stake ? "warn" : "ok"} />
+          <Stat label={tx("Files sent in, 8 weeks", "ملفات مرسلة، 8 أسابيع")} value={weekly.reduce((a, b) => a + b, 0)} hint={say(thisWeekWords(weekly[7]))} />
+          <Stat label={tx("Reviewed before arrival", "رُوجعت قبل الوصول")} value={`${Math.round((reviewed / Math.max(1, live)) * 100)}%`} hint={say(reviewedOfWords(reviewed, live))} />
+          <Stat label={<span className="inline-flex items-center gap-1">{tx("Duty at stake", "الرسوم المعرّضة للخطر")}<TermHelp term="dutyAtStake" /></span>} value={lang === "ar" ? <>{stake.toLocaleString("en-GB")}<span className="text-[18px] text-muted"> {HOME.currency.ar}</span></> : <><span className="text-[18px] text-muted">{HOME.currency.code} </span>{stake.toLocaleString("en-GB")}</>} hint={say(stakeOnWords(staked))} tone={stake ? "warn" : "ok"} />
           <Stat label={tx("Problems the checks found", "مشكلات وجدتها الفحوص")} value={totalCaught} hint={tx("in the documents, before declaration", "في المستندات، قبل البيان")} tone={totalCaught ? "warn" : "ok"} />
         </div>
         <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
           <Card>
             <CardHeader title={tx("Summary", "الخلاصة")} />
             <ul className="space-y-2 px-5 py-4 text-[13.5px] leading-relaxed text-fg">
-              <li>· {avg > 0 ? tx(`Files were sent ${enDays(avg)} before arrival on average.`, `أُرسلت الملفات قبل الوصول بمتوسط ${arDaysOf(avg)}.`)
-                : avg < 0 ? tx(`Files were sent ${enDays(-avg)} after arrival on average.`, `أُرسلت الملفات بعد الوصول بمتوسط ${arDaysOf(-avg)}.`)
-                : tx("Files were sent on the day of arrival on average.", "أُرسلت الملفات في يوم الوصول في المتوسط.")}</li>
-              <li>· {tx(`The checks found ${totalCaught} document problem${totalCaught === 1 ? "" : "s"} before declaration.`, `كشفت الفحوص قبل البيان عن ${arN(totalCaught, ["مشكلة واحدة", "مشكلتين", "مشكلات", "مشكلة"])} في المستندات.`)}</li>
-              {stake > 0 && <li>· {tx(`About ${HOME.currency.code} ${stake.toLocaleString("en-GB")} of duty rests on ${staked} file${staked === 1 ? "" : "s"}: invoice values well under Kuwait's imports of the same goods (UN Comtrade) or under the export declaration, and duty-free origins the certificate doesn't back.`, `نحو ${stake.toLocaleString("en-GB")} ${HOME.currency.ar} من الرسوم في ${arFilesOf(staked)}: قيم فواتير دون واردات الكويت من السلع نفسها بكثير (UN Comtrade) أو دون بيان التصدير، ومنشأ معفى لا تُثبته الشهادة.`)}</li>}
-              {g.invoices > 0 && <li>· {tx(`${g.signedByVerified} of ${g.invoices} invoices were signed by a verified exporter.`, `${g.signedByVerified} من ${arN(g.invoices, ["فاتورة واحدة", "فاتورتين", "فواتير", "فاتورة"])} وقّعها مصدّر موثّق.`)}</li>}
-              {onHold.length > 0 && <li>· {tx(`Verification on hold: ${onHold.map((o) => o.short.en).join(", ")}, after a change Sila is checking again.`, `التوثيق معلّق: ${onHold.map((o) => o.short.ar).join("، ")}، بعد تغيير تعيد صلة التحقق منه.`)}</li>}
+              {briefSummaryWords(st, g).map((w, i) => <li key={i}>· {say(w)}</li>)}
             </ul>
           </Card>
           <Card>
@@ -126,18 +118,15 @@ export default function Brief() {
 
 /** A month's brief as Sila kept it: the month, its figures in one line, and its PDF. */
 function MonthRow({ m }: { m: Kept }) {
-  const { L, lang } = useT();
-  const tx = useTx();
+  const { lang } = useT();
+  const tx = useTx(), say = useSay();
   const [saving, setSaving] = useState(false), [failed, setFailed] = useState(false);
-  const f = m.figures;
   return (
     <li className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5">
       <div className="min-w-0">
         <div className="text-[13.5px] font-semibold">{monthName(m.month, lang)}</div>
         <div className="mt-0.5 text-[12.5px] text-muted">
-          {tx(`${f.files} file${f.files === 1 ? "" : "s"} sent in · ${f.caught} problem${f.caught === 1 ? "" : "s"} caught`, `${arN(f.files, ["ملف مرسل واحد", "ملفان مرسلان", "ملفات مرسلة", "ملفاً مرسلاً"])} · ${arN(f.caught, ["مشكلة واحدة اكتُشفت", "مشكلتان اكتُشفتا", "مشكلات اكتُشفت", "مشكلة اكتُشفت"])}`)}
-          {f.stake > 0 && tx(` · ${HOME.currency.code} ${f.stake.toLocaleString("en-GB")} at stake`, ` · ${f.stake.toLocaleString("en-GB")} ${HOME.currency.ar} معرّضة للخطر`)}
-          {" · "}{L(POSTS[m.post]?.name ?? { en: m.post, ar: m.post })} · {tx(`made ${fmtDate(m.at, "en")}`, `أُعدّ ${fmtDate(m.at, "ar")}`)}
+          {say(monthBriefWords(m))}
         </div>
         {failed && <p role="alert" className="mt-1 text-[12px] text-bad">{tx("The PDF couldn't be fetched. Try again.", "تعذّر جلب الملف. حاولوا مجدداً.")}</p>}
       </div>
