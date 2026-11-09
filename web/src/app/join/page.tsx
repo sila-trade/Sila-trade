@@ -57,9 +57,9 @@ function Inner() {
     </AuthPage>
   );
   return (
-    <AuthPage title={link ? tx(`Ask to join ${L(link.org)}`, `اطلبوا الانضمام إلى ${L(link.org)}`) : tx("Ask to join", "طلب الانضمام")}
-      sub={link ? link.email ? tx("On Sila. Give your name, and a head then approves or refuses your request.", "في صلة. اذكروا اسمكم، ثم يوافق رئيس على طلبكم أو يرفضه.")
-        : tx("On Sila. Sila sends a link to confirm your address, and a head then approves or refuses your request.", "في صلة. ترسل صلة رابطاً لتأكيد عنوانكم، ثم يوافق رئيس على طلبكم أو يرفضه.") : undefined}>
+    <AuthPage title={link ? tx(`Ask to join ${L(link.org)} on Sila`, `اطلبوا الانضمام إلى ${L(link.org)} في صلة`) : tx("Ask to join", "طلب الانضمام")}
+      sub={link ? link.email ? tx("Give your name, and a head then approves or refuses your request.", "اذكروا اسمكم، ثم يوافق رئيس على طلبكم أو يرفضه.")
+        : tx("Sila sends a link to confirm your address, and a head then approves or refuses your request.", "ترسل صلة رابطاً لتأكيد عنوانكم، ثم يوافق رئيس على طلبكم أو يرفضه.") : undefined}>
       <Problem text={problem} />
       {sent ? (
         <Done title={tx("Check your e-mail", "تحقّقوا من بريدكم")}>

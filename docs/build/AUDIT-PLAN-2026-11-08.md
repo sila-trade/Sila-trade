@@ -89,18 +89,18 @@
 
 - ✔ A question answered with a document (Y11).
 - ✔ The price signal (Y11).
-- A question answered without the document.
-- Customs asks for several documents at once.
-- The officer takes a "reviewed" mark back.
-- A duty exemption recorded.
-- The industrial exemption.
-- The importer's customs code.
-- A post's own settings.
-- An officer joins through the link, and the head approves.
-- Prohibited goods stopped before shipping.
-- The vehicle age limit.
-- Anti-dumping duty.
-- DDP value after the fix.
+- ✔ A question answered without the document (C4a).
+- ✔ Customs asks for several documents at once: one document per question today (C4-g, a question for you).
+- ✔ The officer takes a "reviewed" mark back (C4a).
+- ✔ A duty exemption recorded: PAAF (C4a), KDIPA's investment exemption (C4c).
+- ✔ The industrial exemption (C4a).
+- ✔ The importer's customs code (C4a; on the filing sheet).
+- ✔ A post's own settings: Shuwaikh's notice set, flagged on late files, cleared.
+- ✔ The join link made, read and switched off; no ask sent (it would e-mail every head).
+- ✔ Prohibited goods stopped before shipping (pork: not pickable).
+- ✔ The vehicle age limit (C4b).
+- ✔ Anti-dumping duty (C4a).
+- ✔ DDP value after the fix (C4c).
 
 ### Carriage
 

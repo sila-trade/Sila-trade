@@ -95,7 +95,8 @@ const PUBLIC = ["/", "/about/", "/contact/", "/faq/", "/platform/checks/", "/pla
     ok(/\/join\/\?t=/.test(url ?? ""), "the head makes a link for colleagues to ask to join");
     const officer = await page("en");
     await officer.goto(url); await officer.waitForTimeout(1200);
-    ok(/Ask to join/.test(await officer.locator("main").innerText()), "the colleague opens it: asking to join customs");
+    const joinText = await officer.locator("main").innerText();
+    ok(/Ask to join .+ on Sila/.test(joinText) && !/^On Sila\./m.test(joinText), "the colleague opens it: asking to join customs on Sila, in one heading");
     await officer.fill("#name", "Salem Al-Harbi"); await officer.fill("#email", "s.alharbi@customs.gov.kw"); await officer.fill("#title", "Officer · inspection");
     await officer.getByRole("button", { name: "Send the ask" }).click(); await officer.waitForTimeout(1500);
     ok(/Check your e-mail/.test(await officer.locator("main").innerText()), "and is asked to confirm the address");
