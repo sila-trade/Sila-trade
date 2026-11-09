@@ -5,10 +5,10 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, Check, ChevronDown, FilePlus2, Plane, Ship, Truck } from "lucide-react";
 import { useT } from "../i18n-provider";
 import { OrgLine, useSay, useTx } from "./bits";
-import { autoSendWords, orderGoesWords, otherSuppliersWords, supplierPickWords, SUPPLIERS_SHOWN } from "@/lib/sila/goods-words";
+import { autoSendWords, dealMeansWords, openingWords, orderGoesWords, otherSuppliersWords, supplierPickWords, SUPPLIERS_SHOWN } from "@/lib/sila/goods-words";
 import { GoodsPicker, useTariff } from "./tariff-codes";
 import { btn, Card, CardHeader, cx, field, label, PageHeader } from "../ui";
-import { type Bi, lowerFirst, owns, upperFirst } from "@/lib/i18n";
+import { type Bi, lowerFirst } from "@/lib/i18n";
 import { billChoices, billHint, billOn, countriesBy, COUNTRY, DOC, docOn, dueWords, GCC, MODE, originGroup, PAYMENTS, POSTS, RULES } from "@/lib/sila/catalog";
 import { creditsToDraw } from "@/lib/sila/policy";
 import { barredOrigin, buildChecklist, goodsOf, landIn, packingKept, partnersOf, ruleApplies, rulesAt, standInLines, supplierChoices } from "@/lib/sila/engine";
@@ -320,8 +320,7 @@ function Wizard() {
   const fromSupplier = checklist.filter((i) => i.owner === draft.exporter).length;
   const fwdName = fwdPick === "__new" ? f.fwdName.trim() : fwdPick ? L(st.orgs[fwdPick]?.short ?? { en: "", ar: "" }) : "";
   // what the forwarder is asked for: the transport document, and its freight invoice where the price leaves the freight out
-  const fwdAsk = (m: Mode) => checklist.some((i) => i.type === "FREIGHT")
-    ? tx(`the ${L(transportDoc(m, f.bill, { bulk, multimodal: f.multimodal }))} and its freight invoice`, `${L(transportDoc(m, f.bill, { bulk, multimodal: f.multimodal }))} وفاتورة الشحن`) : tx(`the ${L(transportDoc(m, f.bill, { bulk, multimodal: f.multimodal }))}`, L(transportDoc(m, f.bill, { bulk, multimodal: f.multimodal })));
+  const fwdAsk = (m: Mode): Bi => openingWords.forwarderAsk(transportDoc(m, f.bill, { bulk, multimodal: f.multimodal }), checklist.some((i) => i.type === "FREIGHT"));
 
   const ok: Record<Step, boolean> = {
     supplier: !!f.exporter && (f.exporter !== "__new" || (!!f.newName.trim() && isEmail(f.newEmail) && !!f.newCountry)) && !!country && !barred && (!asksFrom || !!leaves) && (!asksMarket || !!market),
@@ -411,41 +410,11 @@ function Wizard() {
     return exw ? `${h} ${tx("Unusual with EXW: the transport document is issued to your forwarder, not to the supplier.", "غير معتاد مع EXW: يصدر مستند النقل لوكيل شحنكم لا للمورد.")}` : h;
   };
 
-  // what this deal means for the file: who books the transport, whether a bank is in it, how the originals travel
-  const means: string[] = [];
-  if (incoterm) means.push(youBook(incoterm)
-    ? tx("You book and pay the main transport. Name your forwarder on the next step if you have one.", "تحجزون أنتم النقل الرئيسي وتدفعونه. اذكروا وكيل شحنكم في الخطوة التالية إن وُجد.")
-    : incoterm === "DDP" ? tx(`${upperFirst(supplier)} books and pays the transport to Kuwait, the duty and the clearance. Your broker still files the declaration, in your name.`, `يحجز المورد النقل حتى الكويت ويدفعه، ويدفع الرسوم والتخليص، ويقدّم مخلّصكم البيان باسمكم.`)
-    : tx(`${upperFirst(supplier)} books and pays the transport to Kuwait${incoterm === "CIF" || incoterm === "CIP" ? " and insures the goods" : ""}.`, `يحجز المورد النقل حتى الكويت ويدفعه${incoterm === "CIF" || incoterm === "CIP" ? " ويؤمّن البضاعة" : ""}.`));
-  if (f.payment === "lc" && drawing) means.push(tx(`A further shipment under letter of credit ${drawing.ref}: no proforma invoice. ${upperFirst(supplier)} is asked at once for the documents it ships and presents under the credit, and what your other files drew on it comes off what it has left.`,
-    `شحنة أخرى بموجب الاعتماد ${drawing.ref}: لا فاتورة مبدئية. ويُطلب من ${supplier} فوراً ما يشحن به ويقدّمه بموجب الاعتماد، ويُخصم مما تبقّى منه ما سُحب عليه في ملفاتكم الأخرى.`));
-  else if (f.payment === "lc") means.push(tx("The supplier accepts the order and sends its proforma invoice. Your bank issues the credit with it. The banks examine the supplier's documents against the credit before paying.", "يقبل المورد الطلب ويرسل فاتورته المبدئية، ويصدر بنككم الاعتماد بموجبها. وتفحص البنوك مستندات المورد مقابل الاعتماد قبل الدفع."));
-  // the deal first under every payment: the supplier's proforma states it, and its shipping documents follow
-  else if (f.payment === "cad" && f.collection === "da") means.push(tx("The supplier accepts the order and sends its proforma invoice. Its documents then go through the banks with its collection instruction: your bank presents them to you, and hands them over when you accept the draft.", "يقبل المورد الطلب ويرسل فاتورته المبدئية، ثم تُرسل مستنداته عبر البنوك مع تعليمات التحصيل: يقدّمها بنككم إليكم ويسلّمها عند قبولكم الكمبيالة."));
-  else if (f.payment === "cad") means.push(tx("The supplier accepts the order and sends its proforma invoice. Its documents then go through the banks with its collection instruction: your bank presents them to you, and hands them over when you pay.", "يقبل المورد الطلب ويرسل فاتورته المبدئية، ثم تُرسل مستنداته عبر البنوك مع تعليمات التحصيل: يقدّمها بنككم إليكم ويسلّمها عند الدفع."));
-  else if (f.payment === "advance") means.push(tx("The supplier accepts the order and sends its proforma invoice: you pay against it, and the supplier ships once the money is in. No bank handles the documents: the supplier sends them to you.", "يقبل المورد الطلب ويرسل فاتورته المبدئية: تدفعون بموجبها، ويشحن المورد بعد وصول المبلغ. ولا يتولى أي بنك المستندات: يرسلها المورد إليكم."));
-  // (nothing sold: no deal comes first; the supplier sends its proforma invoice for customs with its shipping documents)
-  else if (f.payment === "ncv") means.push(tx("Nothing is paid: the supplier sends its proforma invoice, stating the goods' value for customs, with its shipping documents. Customs charges duty on that value.", "لا يُدفع شيء: يرسل المورد فاتورته المبدئية التي تذكر قيمة البضاعة للجمارك مع مستندات الشحن، وتُحتسب الرسوم الجمركية على تلك القيمة."));
-  else if (f.payment) means.push(tx("The supplier accepts the order and sends its proforma invoice, then its shipping documents. No bank handles the documents: the supplier sends them to you.", "يقبل المورد الطلب ويرسل فاتورته المبدئية، ثم مستندات الشحن. ولا يتولى أي بنك المستندات: يرسلها المورد إليكم."));
-  // financed by the bank, as chosen with the file: what it means in practice, the bank deciding it
-  const financed = f.financing && (f.payment === "lc" || (f.payment === "cad" && f.collection !== "da")) ? f.financing : undefined;
-  if (financed === "murabaha") means.push(tx("With Murabaha, the supplier accepts the order subject to your bank's financing. Your bank decides it, then buys the goods and sells them to you, payable later.", "وفي المرابحة يقبل المورد الطلب رهناً بتمويل بنككم. يقرّر البنك التمويل، ثم يشتري البضاعة ويبيعها لكم بثمن مؤجل."));
-  else if (financed === "trust_receipt") means.push(tx("With the import loan, your bank decides it, then pays for the documents and releases them to you against your trust receipt. You repay the loan later.", "وفي قرض الاستيراد يقرّر بنككم التمويل، ثم يدفع قيمة المستندات ويفرج عنها إليكم مقابل إيصال الأمانة. وتسدّدون القرض لاحقاً."));
-  // by sea, how the bill reaches the importer follows the form agreed
+  // what this deal means for the file: who books the transport, whether a bank is in it, how the originals travel (goods-words.ts)
+  const supplierBi = f.exporter === "__new" ? { en: f.newName.trim(), ar: f.newName.trim() } : st.orgs[f.exporter]?.short;
+  const means = dealMeansWords({ incoterm, payment: f.payment as Payment | "", collection: f.collection, drawing, financing: f.financing || undefined, mode, bill: f.bill, telex, multimodal: f.multimodal, bulk }, supplierBi);
+  // a bank holds title to the goods through the documents: under a credit or a collection
   const banks = f.payment === "lc" || f.payment === "cad";
-  if (f.payment && mode === "sea" && f.bill) means.push(f.bill === "ebl"
-    ? banks ? tx("The eBL passes through the banks in Sila, with nothing to courier.", "يمر سند الشحن الإلكتروني عبر البنوك في صلة دون بريد.")
-      : tx("The eBL passes to you in Sila, with nothing to courier.", "ينتقل سند الشحن الإلكتروني إليكم في صلة دون بريد.")
-    : f.bill === "paper"
-      ? banks ? tx("The paper originals travel through the banks.", "تمر الأصول الورقية عبر البنوك.")
-        : telex ? tx("The supplier surrenders the originals at origin (telex release): the shipping agent releases the goods to you without one.", "يسلّم المورد الأصول في بلد الشحن (إفراج برقي): يسلّم الوكيل الملاحي البضاعة إليكم دون أصل.")
-        : tx("The paper originals come to you by courier.", "تصلكم الأصول الورقية بالبريد السريع.")
-      : tx("No originals: the goods are released to you as named consignee.", "لا أصول: تُسلَّم إليكم البضاعة بصفتكم المرسل إليه المسمّى."));
-
-  if (mode === "land" && f.multimodal) means.push(tx("One multimodal bill of lading from origin covers the sea leg to the GCC port and the road leg to the border. Its originals come by courier or through the banks, not with the truck.",
-    "يغطي سند شحن متعدد الوسائط واحد من بلد المنشأ الرحلة البحرية إلى الميناء الخليجي والرحلة البرية حتى المنفذ، وتصل أصوله بالبريد السريع أو عبر البنوك لا مع الشاحنة."));
-  if (bulk) means.push(tx(`In bulk on a chartered vessel: the transport document is a charter party bill of lading, and ${supplier} sends a weight certificate in place of a packing list.`,
-    `سائبة على سفينة مستأجرة: مستند النقل سند شحن بموجب مشارطة إيجار، ويرسل ${supplier} شهادة وزن بدل قائمة التعبئة.`));
 
   // where the goods were made: from the supplier's country, or (a broker opening the file, with no supplier) stated
   const originField = (
@@ -706,7 +675,7 @@ function Wizard() {
                 {means.length > 0 && (
                   <div className="rounded-xl bg-ice-100/70 px-4 py-4">
                     <h3 className="text-[14px] font-semibold">{tx("What this means for the file", "أثر ذلك على الملف")}</h3>
-                    <ul className="mt-2 space-y-1.5 text-[13.5px] text-fg">{means.map((m) => <li key={m} className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{m}</li>)}</ul>
+                    <ul className="mt-2 space-y-1.5 text-[13.5px] text-fg">{means.map((m) => <li key={m.en} className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{say(m)}</li>)}</ul>
                   </div>
                 )}
               </>}
@@ -718,14 +687,12 @@ function Wizard() {
               <div>
                 <h2 className="text-[17px] font-semibold">{tx("Where the goods arrive", "أين تصل البضاعة")}</h2>
                 <div className="mt-3 max-w-sm"><label className={label} htmlFor="post">{tx("Arriving at", "مكان الوصول")}</label><select id="post" value={post} onChange={(e) => set({ post: e.target.value })} className={field}>{!post && <option value="" disabled>{tx("Choose", "اختاروا")}</option>}{posts.map(([k, p]) => <option key={k} value={k}>{L(p.name)}</option>)}</select></div>
-                <p className="mt-2 text-[12px] text-faint">{youBook(incoterm)
-                  ? tx(`Dates and where the goods leave from come with the booking: your forwarder adds them to the file, and the ${L(transportDoc(mode, f.bill, { bulk, multimodal: f.multimodal }))} confirms them.`, `تأتي المواعيد ومكان المغادرة مع الحجز: يضيفها وكيل شحنكم إلى الملف، ويؤكدها ${L(transportDoc(mode, f.bill, { bulk, multimodal: f.multimodal }))}.`)
-                  : tx(`Dates and where the goods leave from come with the booking: ${supplier} or its forwarder adds them to the file, and the ${L(transportDoc(mode, f.bill, { bulk, multimodal: f.multimodal }))} confirms them.`, `تأتي المواعيد ومكان المغادرة مع الحجز: يضيفها ${supplier} أو وكيل شحنه إلى الملف، ويؤكدها ${L(transportDoc(mode, f.bill, { bulk, multimodal: f.multimodal }))}.`)}</p>
+                <p className="mt-2 text-[12px] text-faint">{say(openingWords.bookingDates(transportDoc(mode, f.bill, { bulk, multimodal: f.multimodal }), youBook(incoterm), supplierBi))}</p>
               </div>
               {youBook(incoterm) && <div className="max-w-sm">
                 <label className={label} htmlFor="forwarder">{tx("Your forwarder, if you've booked one", "وكيل شحنكم، إن كنتم قد حجزتم معه")}</label>
                 <select id="forwarder" value={f.forwarder} onChange={(e) => set({ forwarder: e.target.value })} className={field}><option value="">{tx("None, or not yet", "لا يوجد، أو ليس بعد")}</option>{forwarders.map((o) => <option key={o.id} value={o.id}>{L(o.short)}</option>)}<option value="__new">{tx("A new forwarder", "وكيل شحن جديد")}</option></select>
-                <p className="mt-1 text-[12px] text-faint">{tx(`They get their own request for ${fwdAsk(mode)}.`, `يصلهم طلب خاص بـ${fwdAsk(mode)}.`)}</p>
+                <p className="mt-1 text-[12px] text-faint">{say(openingWords.ownRequest(fwdAsk(mode)))}</p>
                 {f.forwarder === "__new" && <div className="mt-2 grid gap-2">
                   <div><label className={label} htmlFor="fwd-name">{tx("Forwarder's company name", "اسم شركة وكيل الشحن")}</label><input id="fwd-name" autoComplete="off" value={f.fwdName} onChange={(e) => set({ fwdName: e.target.value })} className={field} /></div>
                   <div><label className={label} htmlFor="fwd-email">{tx("Their e-mail", "بريدهم")}</label><input id="fwd-email" autoComplete="off" type="email" value={f.fwdEmail} onChange={(e) => set({ fwdEmail: e.target.value })} className={cx(field, "ltr")} placeholder="ops@forwarder.com" /></div>
@@ -814,24 +781,19 @@ function Wizard() {
                   {/* each further supplier: its own invoice, asked as the file opens, on its own link (D248) */}
                   {others.map((_, k) => <li key={`other-${k}`} className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{say(ow.asked(otherName(k)))}</li>)}
                   {/* the importer's forwarder books once the deal stands: after the proforma, the credit, or the payment in advance */}
-                  {fwdName && mode && <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{f.payment === "lc" ? tx(`The forwarder, ${fwdName}, is asked for ${fwdAsk(mode)} once the letter of credit is in.`, `يُطلب من وكيل الشحن ${fwdName} ${fwdAsk(mode)} بعد ورود الاعتماد المستندي.`)
-                    : f.payment === "advance" ? tx(`The forwarder, ${fwdName}, is asked for ${fwdAsk(mode)} once your payment reaches the supplier.`, `يُطلب من وكيل الشحن ${fwdName} ${fwdAsk(mode)} بعد وصول دفعتكم إلى المورد.`)
-                    : tx(`The forwarder, ${fwdName}, is asked for ${fwdAsk(mode)} once the supplier's proforma invoice is in.`, `يُطلب من وكيل الشحن ${fwdName} ${fwdAsk(mode)} بعد ورود فاتورة المورد المبدئية.`)}</li>}
+                  {fwdName && mode && <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{say(openingWords.forwarderAsked(fwdName, fwdAsk(mode), f.payment))}</li>}
                   {/* an eBL: who it passes through registers from its link (policy: mustRegister); everyone else works from links */}
                   {mode === "sea" && f.bill === "ebl" && <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{f.payment === "lc" || f.payment === "cad"
                     ? tx("The bill of lading is electronic: the supplier, whoever issues the bill, both banks and the shipping agent register on Sila from their links before they take part.", "سند الشحن إلكتروني: يسجّل المورد ومُصدِر سند الشحن والبنكان والوكيل الملاحي في صلة من روابطهم قبل أن يشاركوا.")
                     : tx("The bill of lading is electronic: the supplier, whoever issues the bill and the shipping agent register on Sila from their links before they take part.", "سند الشحن إلكتروني: يسجّل المورد ومُصدِر سند الشحن والوكيل الملاحي في صلة من روابطهم قبل أن يشاركوا.")}</li>}
-                  <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{tx(`Your company papers come from your account${mandate || signing ? ", and the broker's appointment fills itself" : ""}. Nothing to send for them.`, `أوراق شركتكم من حسابكم${mandate || signing ? "، وتفويض المخلّص يكتمل تلقائياً" : ""}، ولا حاجة لإرسالها.`)}</li>
-                  <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{signing ? tx(`You sign ${owns(brokerName)} appointment. Once they accept, they get your company papers and this file.`, `توقّعون تفويض ${brokerName}، وعند قبوله تصله أوراق شركتكم وهذا الملف.`)
-                    : byEmail ? tx(`You sign the appointment of the brokerage at ${brokerName}. Sila e-mails them an invitation. Once they register, it waits for their answer, and this file goes to them when they accept.`, `توقّعون تفويض مكتب التخليص صاحب البريد ${brokerName}. ترسل صلة إليه دعوة، وعند تسجيله ينتظر التفويض ردّه، ويصله هذا الملف عند قبوله.`)
-                    : arranging ? (() => {
-                        const who = arranging === "supplier" ? supplier : clrPick === "__fwd" ? f.fwdName.trim() : clrPick === "__new" && f.clrName?.trim() ? f.clrName.trim() : clrPick && !clrPick.startsWith("__") ? L(st.orgs[clrPick]?.short ?? { en: "", ar: "" })
-                          : arranging === "line" ? tx("the shipping line or its agent", "الخط الملاحي أو وكيله") : tx("your forwarder", "وكيل شحنكم");
-                        return tx(`${upperFirst(who)} is asked to name the customs broker. One you appointed gets the file once it accepts; one new to you, you appoint first.`, `يُطلب من ${who} تسمية المخلّص الجمركي. يصل الملف إلى مخلّص فوّضتموه عند قبوله، ومخلّص جديد عليكم تفوّضونه أولاً.`);
-                      })()
+                  <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{say(openingWords.papers(!!(mandate || signing)))}</li>
+                  <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{signing ? say(openingWords.signing(brokerName))
+                    : byEmail ? say(openingWords.byEmail(brokerName))
+                    : arranging ? say(openingWords.arranging(arranging === "supplier" ? "supplier" : arranging === "line" ? "line" : "forwarder",
+                        arranging === "supplier" ? supplierName : clrPick === "__fwd" ? f.fwdName.trim() : clrPick === "__new" && f.clrName?.trim() ? f.clrName.trim() : clrPick && !clrPick.startsWith("__") ? L(st.orgs[clrPick]?.short ?? { en: "", ar: "" }) : undefined))
                     : pick === "invite" ? tx("Give the brokerage's e-mail.", "اذكروا البريد الإلكتروني لمكتب التخليص.")
-                    : awaited ? tx(`The file waits for ${brokerName}.`, `ينتظر الملف ${brokerName}.`)
-                    : broker ? tx(`Your appointment of ${brokerName} covers this shipment. Once they accept, they get the file and prepare the declaration from the checked documents.`, `يغطّي تفويضكم لـ${brokerName} هذه الشحنة، وعند قبوله يصله الملف ويُعدّ البيان من المستندات المفحوصة.`)
+                    : awaited ? say(openingWords.awaited(brokerName))
+                    : broker ? say(openingWords.appointed(brokerName))
                     : !pick ? tx("Choose which of your brokers clears it.", "اختاروا أيّ مخلّصيكم يخلّصها.")
                     : tx("No broker yet: choose one from the file before the goods arrive.", "لا مخلّص بعد: اختاروا مخلّصكم من الملف قبل وصول البضاعة.")}</li>
                   {/* paid by a credit: the bank's part comes from the file, through its own link */}

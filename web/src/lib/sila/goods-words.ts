@@ -1,7 +1,7 @@
-import { type Bi, arDocs, lowerFirst } from "../i18n";
+import { type Bi, arDocs, lowerFirst, owns, upperFirst } from "../i18n";
 import { fmtDate, fmtFils, fmtNum } from "../format";
 import { partAr } from "./parties";
-import type { Shipment, State } from "./types";
+import type { BlKind, Financing, Mode, Payment, Shipment, State } from "./types";
 
 // What the goods and duty card says (goods.tsx): the invoice it waits for, each line's code and duty, the duty-free claim,
 // the customs system's figure against the estimate, and the codes confirmed, as functions of the file (the owner,
@@ -140,3 +140,75 @@ export function orderGoesWords(o: { name: string; email?: string; payment: strin
     `Your supplier${who} is sent the order now. Once it accepts, it is asked for its proforma invoice, and for its ${others} other document${others === 1 ? "" : "s"}${o.payment === "cad" ? " and its collection instruction" : ""} once that is in.`,
     `يُرسل الطلب إلى مورّدكم${whoAr} الآن، وبعد قبوله تُطلب منه فاتورته المبدئية، ومستنداته الأخرى (${arDocs(others)})${o.payment === "cad" ? " وتعليمات التحصيل" : ""} بعد ورودها.`);
 }
+
+/**
+ * What the deal chosen in the new-file wizard means for the file (new-shipment.tsx), a line each: who books the main
+ * transport (Incoterms 2020: the buyer under E and F rules), the payment's course and any bank's part, a bank's
+ * financing, how the bill reaches the importer, and bulk or multimodal carriage. `supplier`: its name once chosen.
+ */
+export function dealMeansWords(d: { incoterm: string; payment?: Payment | ""; collection?: "dp" | "da"; drawing?: { ref: string }; financing?: Financing;
+  mode?: Mode | ""; bill?: BlKind | ""; telex?: boolean; multimodal?: boolean; bulk?: boolean }, supplier?: Bi): Bi[] {
+  const sup = supplier?.en.trim() ? supplier : b("the supplier", "المورد");
+  const out: Bi[] = [];
+  if (d.incoterm) out.push(/^[EF]/.test(d.incoterm)
+    ? b("You book and pay the main transport. Name your forwarder on the next step if you have one.", "تحجزون أنتم النقل الرئيسي وتدفعونه. اذكروا وكيل شحنكم في الخطوة التالية إن وُجد.")
+    : d.incoterm === "DDP" ? b(`${upperFirst(sup.en)} books and pays the transport to Kuwait, the duty and the clearance. Your broker still files the declaration, in your name.`, "يحجز المورد النقل حتى الكويت ويدفعه، ويدفع الرسوم والتخليص، ويقدّم مخلّصكم البيان باسمكم.")
+    : b(`${upperFirst(sup.en)} books and pays the transport to Kuwait${d.incoterm === "CIF" || d.incoterm === "CIP" ? " and insures the goods" : ""}.`, `يحجز المورد النقل حتى الكويت ويدفعه${d.incoterm === "CIF" || d.incoterm === "CIP" ? " ويؤمّن البضاعة" : ""}.`));
+  if (d.payment === "lc" && d.drawing) out.push(b(`A further shipment under letter of credit ${d.drawing.ref}: no proforma invoice. ${upperFirst(sup.en)} is asked at once for the documents it ships and presents under the credit, and what your other files drew on it comes off what it has left.`,
+    `شحنة أخرى بموجب الاعتماد ${d.drawing.ref}: لا فاتورة مبدئية. ويُطلب من ${sup.ar} فوراً ما يشحن به ويقدّمه بموجب الاعتماد، ويُخصم مما تبقّى منه ما سُحب عليه في ملفاتكم الأخرى.`));
+  else if (d.payment === "lc") out.push(b("The supplier accepts the order and sends its proforma invoice. Your bank issues the credit with it. The banks examine the supplier's documents against the credit before paying.", "يقبل المورد الطلب ويرسل فاتورته المبدئية، ويصدر بنككم الاعتماد بموجبها. وتفحص البنوك مستندات المورد مقابل الاعتماد قبل الدفع."));
+  // the deal first under every payment: the supplier's proforma states it, and its shipping documents follow
+  else if (d.payment === "cad" && d.collection === "da") out.push(b("The supplier accepts the order and sends its proforma invoice. Its documents then go through the banks with its collection instruction: your bank presents them to you, and hands them over when you accept the draft.", "يقبل المورد الطلب ويرسل فاتورته المبدئية، ثم تُرسل مستنداته عبر البنوك مع تعليمات التحصيل: يقدّمها بنككم إليكم ويسلّمها عند قبولكم الكمبيالة."));
+  else if (d.payment === "cad") out.push(b("The supplier accepts the order and sends its proforma invoice. Its documents then go through the banks with its collection instruction: your bank presents them to you, and hands them over when you pay.", "يقبل المورد الطلب ويرسل فاتورته المبدئية، ثم تُرسل مستنداته عبر البنوك مع تعليمات التحصيل: يقدّمها بنككم إليكم ويسلّمها عند الدفع."));
+  else if (d.payment === "advance") out.push(b("The supplier accepts the order and sends its proforma invoice: you pay against it, and the supplier ships once the money is in. No bank handles the documents: the supplier sends them to you.", "يقبل المورد الطلب ويرسل فاتورته المبدئية: تدفعون بموجبها، ويشحن المورد بعد وصول المبلغ. ولا يتولى أي بنك المستندات: يرسلها المورد إليكم."));
+  // (nothing sold: no deal comes first; the supplier sends its proforma invoice for customs with its shipping documents)
+  else if (d.payment === "ncv") out.push(b("Nothing is paid: the supplier sends its proforma invoice, stating the goods' value for customs, with its shipping documents. Customs charges duty on that value.", "لا يُدفع شيء: يرسل المورد فاتورته المبدئية التي تذكر قيمة البضاعة للجمارك مع مستندات الشحن، وتُحتسب الرسوم الجمركية على تلك القيمة."));
+  else if (d.payment) out.push(b("The supplier accepts the order and sends its proforma invoice, then its shipping documents. No bank handles the documents: the supplier sends them to you.", "يقبل المورد الطلب ويرسل فاتورته المبدئية، ثم مستندات الشحن. ولا يتولى أي بنك المستندات: يرسلها المورد إليكم."));
+  // financed by the bank, as chosen with the file: what it means in practice, the bank deciding it
+  const financed = d.financing && (d.payment === "lc" || (d.payment === "cad" && d.collection !== "da")) ? d.financing : undefined;
+  if (financed === "murabaha") out.push(b("With Murabaha, the supplier accepts the order subject to your bank's financing. Your bank decides it, then buys the goods and sells them to you, payable later.", "وفي المرابحة يقبل المورد الطلب رهناً بتمويل بنككم. يقرّر البنك التمويل، ثم يشتري البضاعة ويبيعها لكم بثمن مؤجل."));
+  else if (financed === "trust_receipt") out.push(b("With the import loan, your bank decides it, then pays for the documents and releases them to you against your trust receipt. You repay the loan later.", "وفي قرض الاستيراد يقرّر بنككم التمويل، ثم يدفع قيمة المستندات ويفرج عنها إليكم مقابل إيصال الأمانة. وتسدّدون القرض لاحقاً."));
+  // by sea, how the bill reaches the importer follows the form agreed
+  const banks = d.payment === "lc" || d.payment === "cad";
+  if (d.payment && d.mode === "sea" && d.bill) out.push(d.bill === "ebl"
+    ? banks ? b("The eBL passes through the banks in Sila, with nothing to courier.", "يمر سند الشحن الإلكتروني عبر البنوك في صلة دون بريد.")
+      : b("The eBL passes to you in Sila, with nothing to courier.", "ينتقل سند الشحن الإلكتروني إليكم في صلة دون بريد.")
+    : d.bill === "paper"
+      ? banks ? b("The paper originals travel through the banks.", "تمر الأصول الورقية عبر البنوك.")
+        : d.telex ? b("The supplier surrenders the originals at origin (telex release): the shipping agent releases the goods to you without one.", "يسلّم المورد الأصول في بلد الشحن (إفراج برقي): يسلّم الوكيل الملاحي البضاعة إليكم دون أصل.")
+        : b("The paper originals come to you by courier.", "تصلكم الأصول الورقية بالبريد السريع.")
+      : b("No originals: the goods are released to you as named consignee.", "لا أصول: تُسلَّم إليكم البضاعة بصفتكم المرسل إليه المسمّى."));
+  if (d.mode === "land" && d.multimodal) out.push(b("One multimodal bill of lading from origin covers the sea leg to the GCC port and the road leg to the border. Its originals come by courier or through the banks, not with the truck.",
+    "يغطي سند شحن متعدد الوسائط واحد من بلد المنشأ الرحلة البحرية إلى الميناء الخليجي والرحلة البرية حتى المنفذ، وتصل أصوله بالبريد السريع أو عبر البنوك لا مع الشاحنة."));
+  if (d.bulk) out.push(b(`In bulk on a chartered vessel: the transport document is a charter party bill of lading, and ${sup.en} sends a weight certificate in place of a packing list.`,
+    `سائبة على سفينة مستأجرة: مستند النقل سند شحن بموجب مشارطة إيجار، ويرسل ${sup.ar} شهادة وزن بدل قائمة التعبئة.`));
+  return out;
+}
+
+/** The new-file wizard's "what happens when you open it" and its transport step (new-shipment.tsx), as the core says it. */
+export const openingWords = {
+  /** what the importer's forwarder is asked for: the transport document, and its freight invoice where the price leaves the freight out */
+  forwarderAsk: (doc: Bi, freight: boolean): Bi => (freight ? b(`the ${doc.en} and its freight invoice`, `${doc.ar} وفاتورة الشحن`) : b(`the ${doc.en}`, doc.ar)),
+  ownRequest: (what: Bi): Bi => b(`They get their own request for ${what.en}.`, `يصلهم طلب خاص بـ${what.ar}.`),
+  /** the importer's forwarder books once the deal stands: after the credit, the payment in advance, or the proforma */
+  forwarderAsked: (name: string, what: Bi, payment?: string): Bi => (payment === "lc"
+    ? b(`The forwarder, ${name}, is asked for ${what.en} once the letter of credit is in.`, `يُطلب من وكيل الشحن ${name} ${what.ar} بعد ورود الاعتماد المستندي.`)
+    : payment === "advance" ? b(`The forwarder, ${name}, is asked for ${what.en} once your payment reaches the supplier.`, `يُطلب من وكيل الشحن ${name} ${what.ar} بعد وصول دفعتكم إلى المورد.`)
+    : b(`The forwarder, ${name}, is asked for ${what.en} once the supplier's proforma invoice is in.`, `يُطلب من وكيل الشحن ${name} ${what.ar} بعد ورود فاتورة المورد المبدئية.`)),
+  /** the sailing dates come with the booking, from whoever books (the importer's forwarder, or the supplier's side) */
+  bookingDates: (doc: Bi, youBook: boolean, supplier?: Bi): Bi => {
+    const sup = supplier?.en.trim() ? supplier : b("the supplier", "المورد");
+    return youBook ? b(`Dates and where the goods leave from come with the booking: your forwarder adds them to the file, and the ${doc.en} confirms them.`, `تأتي المواعيد ومكان المغادرة مع الحجز: يضيفها وكيل شحنكم إلى الملف، ويؤكدها ${doc.ar}.`)
+      : b(`Dates and where the goods leave from come with the booking: ${sup.en} or its forwarder adds them to the file, and the ${doc.en} confirms them.`, `تأتي المواعيد ومكان المغادرة مع الحجز: يضيفها ${sup.ar} أو وكيل شحنه إلى الملف، ويؤكدها ${doc.ar}.`);
+  },
+  papers: (fills: boolean): Bi => b(`Your company papers come from your account${fills ? ", and the broker's appointment fills itself" : ""}. Nothing to send for them.`, `أوراق شركتكم من حسابكم${fills ? "، وتفويض المخلّص يكتمل تلقائياً" : ""}، ولا حاجة لإرسالها.`),
+  signing: (broker: string): Bi => b(`You sign ${owns(broker)} appointment. Once they accept, they get your company papers and this file.`, `توقّعون تفويض ${broker}، وعند قبوله تصله أوراق شركتكم وهذا الملف.`),
+  byEmail: (email: string): Bi => b(`You sign the appointment of the brokerage at ${email}. Sila e-mails them an invitation. Once they register, it waits for their answer, and this file goes to them when they accept.`, `توقّعون تفويض مكتب التخليص صاحب البريد ${email}. ترسل صلة إليه دعوة، وعند تسجيله ينتظر التفويض ردّه، ويصله هذا الملف عند قبوله.`),
+  /** the clearance left to another party: it names the broker (`who`: its name; the party's role where it has none yet) */
+  arranging: (as: "supplier" | "line" | "forwarder", who?: string): Bi => {
+    const w = who?.trim() ? b(who, who) : as === "supplier" ? b("the supplier", "المورد") : as === "line" ? b("the shipping line or its agent", "الخط الملاحي أو وكيله") : b("your forwarder", "وكيل شحنكم");
+    return b(`${upperFirst(w.en)} is asked to name the customs broker. One you appointed gets the file once it accepts; one new to you, you appoint first.`, `يُطلب من ${w.ar} تسمية المخلّص الجمركي. يصل الملف إلى مخلّص فوّضتموه عند قبوله، ومخلّص جديد عليكم تفوّضونه أولاً.`);
+  },
+  awaited: (broker: string): Bi => b(`The file waits for ${broker}.`, `ينتظر الملف ${broker}.`),
+  appointed: (broker: string): Bi => b(`Your appointment of ${broker} covers this shipment. Once they accept, they get the file and prepare the declaration from the checked documents.`, `يغطّي تفويضكم لـ${broker} هذه الشحنة، وعند قبوله يصله الملف ويُعدّ البيان من المستندات المفحوصة.`),
+};

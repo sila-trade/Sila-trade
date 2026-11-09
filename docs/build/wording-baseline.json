@@ -1,11 +1,11 @@
 {
  "note": "Sentences the screens still compose from a file's data, and texts that still name a document, role or mode themselves (server/scripts/check-wording.mjs): each count may only fall, as each moves into the rules core and the catalogue.",
- "total": 387,
+ "total": 369,
  "files": {
   "web/src/components/sila/agency.tsx": 33,
-  "web/src/components/sila/new-shipment.tsx": 32,
   "web/src/components/sila/platform.tsx": 18,
   "web/src/app/verify/live-verify.tsx": 15,
+  "web/src/components/sila/new-shipment.tsx": 14,
   "web/src/app/account/page.tsx": 13,
   "web/src/app/admin/verifications/page.tsx": 13,
   "web/src/app/customs/brief/page.tsx": 12,
@@ -89,9 +89,9 @@
   "web/src/components/sila/table.tsx": 1
  },
  "named": {
-  "total": 658,
+  "total": 636,
   "files": {
-   "web/src/components/sila/new-shipment.tsx": 100,
+   "web/src/components/sila/new-shipment.tsx": 78,
    "web/src/components/sila/file-view.tsx": 35,
    "web/src/components/sila/entry.tsx": 34,
    "web/src/components/sila/bank-space.tsx": 29,
