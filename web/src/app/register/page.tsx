@@ -14,6 +14,7 @@ import { api } from "@/lib/live/api";
 import { Done, PasswordField, Problem, problemText } from "@/components/live/auth";
 import type { Bi } from "@/lib/i18n";
 import { TermsLine, WithRefs } from "@/components/sila/bits";
+import { appointedYouWords, confirmLinkSentWords, invitedBrokerageWords, invitedToAppointWords, invitedYouAsBrokerWords, passwordForWords, passwordShortWords, stillNeededWords } from "@/lib/sila/org-words";
 
 type Kind = "trading" | "broker";
 
@@ -32,6 +33,7 @@ function Inner() {
   const { L, lang } = useT();
   const router = useRouter();
   const tx = (en: string, ar: string) => (lang === "ar" ? ar : en);
+  const say = (w: { en: string; ar: string }) => tx(w.en, w.ar);
   // an invitation: the company a broker (its client) or an importer (its broker) created, waiting to be completed
   const st = useSila();
   const params = useSearchParams();
@@ -85,7 +87,7 @@ function Inner() {
     !f.email.includes("@") && tx("the company e-mail", "بريد الشركة"),
     !f.person.trim() && tx(kind === "broker" ? "the licensed broker's name" : "the signatory's name", kind === "broker" ? "اسم المخلّص المرخّص" : "اسم المفوض بالتوقيع"),
     !f.personEmail.includes("@") && tx("their e-mail", "بريده الإلكتروني"),
-    LIVE && pw.a.length < 12 && tx(`a password of at least 12 characters (${pw.a.length} so far)`, `كلمة مرور من 12 حرفاً على الأقل (${pw.a.length} حتى الآن)`),
+    LIVE && pw.a.length < 12 && say(passwordShortWords(pw.a.length)),
     LIVE && pw.a.length >= 12 && pw.a !== pw.b && tx("the same password again", "كلمة المرور نفسها مرة أخرى"),
   ].filter((x): x is string => !!x);
   const ok = missing.length === 0;
@@ -133,19 +135,19 @@ function Inner() {
           : fixed === "trading" ? tx("Your company's papers come next, once. You start while Sila checks them.", "تأتي أوراق شركتكم بعد ذلك، مرة واحدة. وتبدؤون العمل بينما تتحقق منها صلة.")
           : tx("For trading companies and customs brokerages. Your company's papers come next, once. You start while Sila checks them. Customs officers get access from the head of their post.", "للشركات التجارية ومكاتب التخليص. تُقدَّم أوراق شركتكم بعد ذلك مرة واحدة، وتبدؤون العمل أثناء تحقق صلة منها. ويحصل موظفو الجمارك على صلاحية الدخول من رئيس مركزهم.")}</p>
 
-        {inv && by && inv.kind !== "broker" && <p className="mt-4 rounded-xl border border-sea-200 bg-white px-4 py-3 text-[13.5px] leading-relaxed">{tx(`${L(by.name)} invited you to Sila, to appoint them as your customs broker. Register here, then sign the appointment.`, `دعاكم ${L(by.name)} إلى صلة لتفوّضوه مخلّصاً جمركياً لكم. سجّلوا هنا، ثم وقّعوا التفويض.`)}</p>}
-        {inv && by && inv.kind === "broker" && <p className="mt-4 rounded-xl border border-sea-200 bg-white px-4 py-3 text-[13.5px] leading-relaxed">{tx(`${L(by.name)} invited ${L(inv.name)} to Sila as its customs broker. Register your brokerage here. ${L(by.short)} then signs your appointment.`, `دعا المستورد ${L(by.name)} ${L(inv.name)} إلى صلة مخلّصاً جمركياً له. سجّلوا مكتبكم هنا، ثم يوقّع المستورد تفويضكم.`)}</p>}
+        {inv && by && inv.kind !== "broker" && <p className="mt-4 rounded-xl border border-sea-200 bg-white px-4 py-3 text-[13.5px] leading-relaxed">{say(invitedToAppointWords(L(by.name)))}</p>}
+        {inv && by && inv.kind === "broker" && <p className="mt-4 rounded-xl border border-sea-200 bg-white px-4 py-3 text-[13.5px] leading-relaxed">{say(invitedBrokerageWords(L(by.name), L(inv.name), L(by.short)))}</p>}
         {LIVE && liveInv && liveInv.kind !== "broker" && <p className="mt-4 rounded-xl border border-sea-200 bg-white px-4 py-3 text-[13.5px] leading-relaxed">{liveInv.by
-          ? tx(`${L(liveInv.by)} invited you to Sila, to appoint them as your customs broker. Register here, then sign the appointment.`, `دعاكم ${L(liveInv.by)} إلى صلة لتفوّضوه مخلّصاً جمركياً لكم. سجّلوا هنا، ثم وقّعوا التفويض.`)
+          ? say(invitedToAppointWords(L(liveInv.by)))
           : tx("Your customs broker invited you to Sila. Register here, then sign the appointment.", "دعاكم مخلّصكم الجمركي إلى صلة. سجّلوا هنا، ثم وقّعوا التفويض.")}</p>}
         {LIVE && liveInv && liveInv.kind === "broker" && <p className="mt-4 rounded-xl border border-sea-200 bg-white px-4 py-3 text-[13.5px] leading-relaxed">{liveInv.by && liveInv.signed
           // signed as it invited the brokerage: the appointment waits for its answer once it has registered
-          ? tx(`${L(liveInv.by)} has appointed you as its customs broker. Register your brokerage here: the appointment waits for your answer in Sila.`, `فوّضتكم ${L(liveInv.by)} مخلّصاً جمركياً لها. سجّلوا مكتبكم هنا، وينتظر التفويض ردّكم في صلة.`)
+          ? say(appointedYouWords(L(liveInv.by)))
           : liveInv.by
-          ? tx(`${L(liveInv.by)} invited you to Sila as its customs broker. Register your brokerage here. ${L(liveInv.by)} then signs your appointment.`, `دعتكم ${L(liveInv.by)} إلى صلة مخلّصاً جمركياً لها. سجّلوا مكتبكم هنا، ثم توقّع ${L(liveInv.by)} تفويضكم.`)
+          ? say(invitedYouAsBrokerWords(L(liveInv.by)))
           : tx("A client invited you to Sila as its customs broker. Register your brokerage here. Your client then signs your appointment.", "دعاكم أحد العملاء إلى صلة مخلّصاً جمركياً له. سجّلوا مكتبكم هنا، ثم يوقّع عميلكم تفويضكم.")}</p>}
         {LIVE && invite && invState === "bad" && <p className="mt-4 rounded-xl border border-line bg-white px-4 py-3 text-[13.5px] leading-relaxed">{tx("This invitation link is no longer valid: it was used, or a newer one was sent. Ask whoever invited you to send it again, or register below.", "رابط الدعوة هذا لم يعد صالحاً: استُخدم، أو أُرسل رابط أحدث. اطلبوا ممن دعاكم إرساله مجدداً، أو سجّلوا أدناه.")}</p>}
-        {sent ? <Card className="mt-6 p-5 sm:p-6"><Done title={tx("Check your e-mail", "تحققوا من بريدكم")}><p className="mt-1 text-muted"><WithRefs text={tx(`Sila sent a link to ${f.personEmail}. Open it to confirm the address and sign in. Then you add these papers, which finish registering:`, `أرسلت صلة رابطاً إلى ${f.personEmail}. افتحوه لتأكيد العنوان وتسجيل الدخول، ثم أضيفوا هذه الأوراق لإكمال التسجيل:`)} /></p>
+        {sent ? <Card className="mt-6 p-5 sm:p-6"><Done title={tx("Check your e-mail", "تحققوا من بريدكم")}><p className="mt-1 text-muted"><WithRefs text={say(confirmLinkSentWords(f.personEmail))} /></p>
           <ul className="mt-2 list-disc space-y-1 ps-5 text-[13px] text-fg">{needs.map((n) => <li key={n}>{n}</li>)}</ul></Done></Card> :
         <Card className="mt-6 space-y-6 p-5 sm:p-6">
           {!fixed && invState !== "loading" && (
@@ -181,7 +183,7 @@ function Inner() {
             </section>
             {LIVE && <section>
               <h2 className="text-[16px] font-semibold">{tx("Your password", "كلمة المرور")}</h2>
-              <p className="mt-1 text-[13px] text-muted">{tx(`For signing in as ${f.personEmail || "the person above"}. At least 12 characters.`, `للدخول باسم ${f.personEmail || "الشخص أعلاه"}. 12 حرفاً على الأقل.`)}</p>
+              <p className="mt-1 text-[13px] text-muted">{say(passwordForWords(f.personEmail))}</p>
               <div className="mt-3 grid gap-3 sm:grid-cols-2">
                 <div><label htmlFor="r-pw" className={label}>{tx("Password", "كلمة المرور")}</label><PasswordField id="r-pw" auto="new-password" value={pw.a} onChange={(v) => setPw((x) => ({ ...x, a: v }))} /></div>
                 <div><label htmlFor="r-pw2" className={label}>{tx("Again", "مرة أخرى")}</label><PasswordField id="r-pw2" auto="new-password" value={pw.b} onChange={(v) => setPw((x) => ({ ...x, b: v }))} /></div>
@@ -195,7 +197,7 @@ function Inner() {
             {LIVE && <Problem text={problem} />}
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-5">
               <button disabled={!ok || pending} onClick={LIVE ? submitLive : submit} className={btn.primary}>{tx("Register and start", "سجّلوا وابدأوا")}</button>
-              {!ok && <p className="w-full text-[12.5px] text-warn">{tx(`Still needed: ${missing.join(", ")}.`, `ما زال مطلوباً: ${missing.join("، ")}.`)}</p>}
+              {!ok && <p className="w-full text-[12.5px] text-warn">{say(stillNeededWords(missing))}</p>}
               <TermsLine act="register" className="w-full" />
             </div>
           </>}

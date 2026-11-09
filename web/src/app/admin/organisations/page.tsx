@@ -3,7 +3,7 @@ import { agenciesAct, agenciesOn } from "@/lib/sila/env";
 import { useState } from "react";
 import { Search } from "lucide-react";
 import { Badge, btn, Card, cx, Empty, field, label, Modal, PageHeader, Tabs, Td, Th } from "@/components/ui";
-import { OrgLine, useTx } from "@/components/sila/bits";
+import { OrgLine, useSay, useTx } from "@/components/sila/bits";
 import { countriesBy, COUNTRY, MODE, POSTS, PROFILE } from "@/lib/sila/catalog";
 import { useMe } from "@/lib/sila/me";
 import { api, ApiError } from "@/lib/live/api";
@@ -14,16 +14,18 @@ import { MODES, type Mode, type Org, type OrgKind } from "@/lib/sila/types";
 import { usePages } from "@/components/sila/pages";
 import { useT } from "@/components/i18n-provider";
 import { partiesOf } from "@/lib/sila/engine";
-import { arFiles, arN, owns } from "@/lib/i18n";
+import { owns } from "@/lib/i18n";
 import { HOME, isHome } from "@/lib/sila/home";
 import { banksHere, kwBank } from "@/lib/sila/banks";
 import { AGENCY_BODIES, authority, bodyName } from "@/lib/sila/law";
+import { addPersonAtWords, editWho, orgCountsWords, removeFromSilaWords, suspendWho, whyDeletedWords } from "@/lib/sila/org-words";
+import { peopleAtWords } from "@/lib/sila/talk-words";
 
 /** Every organisation on Sila: trading companies, brokerages, customs and the operator. */
 export default function Organisations() {
   const me = useMe();
   const { L } = useT();
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const [tab, setTab] = useState<OrgKind | "all">("all");
   const [q, setQ] = useState("");
   const [edit, setEdit] = useState<Org | null>(null);
@@ -103,7 +105,7 @@ export default function Organisations() {
                 <OrgLine org={o} className="min-w-0 font-medium" />
                 <span className="flex shrink-0 flex-wrap justify-end gap-1">{o.suspended ? <Badge tone="bad">{tx("Suspended", "معلّق")}</Badge> : o.verified !== "verified" && <Badge tone={o.verified === "pending" ? "warn" : "neutral"}>{o.verified === "pending" ? tx("Pending", "قيد المراجعة") : tx("Not verified", "غير موثّقة")}</Badge>}</span>
               </div>
-              <div className="mt-0.5 text-muted">{kind(o.kind)}{o.profile ? ` · ${L(PROFILE[o.profile])}` : ""}{onFiles(o) ? tx(` · ${files(o.id)} ${files(o.id) === 1 ? "file" : "files"}`, ` · ${arFiles(files(o.id))}`) : ""}{staffed(o) ? tx(` · ${people(o.id)} people`, ` · ${arN(people(o.id), ["شخص واحد", "شخصان", "أشخاص", "شخصاً"])}`) : ""}{!o.member ? tx(" · request link only", " · رابط طلب فقط") : ""}</div>
+              <div className="mt-0.5 text-muted">{kind(o.kind)}{o.profile ? ` · ${L(PROFILE[o.profile])}` : ""}{onFiles(o) ? say(orgCountsWords(files(o.id))) : ""}{staffed(o) ? say(orgCountsWords(undefined, people(o.id))) : ""}{!o.member ? tx(" · request link only", " · رابط طلب فقط") : ""}</div>
               {staffed(o) && <div className="mt-1 flex gap-4"><button onClick={() => { setM({ name: "", email: "", title: "", post: Object.keys(POSTS)[0] }); setAt(o); }} className="font-medium text-accent-text">{tx("Add a person", "أضيفوا شخصاً")}</button>
                 {people(o.id) > 0 && <button onClick={() => { setLeaving(""); setCrew(o); }} className="font-medium text-fg hover:text-accent-text">{tx("People", "الأشخاص")}</button>}</div>}
               {o.suspended && <div className="text-muted">{o.suspended.reason}</div>}
@@ -143,7 +145,7 @@ export default function Organisations() {
         </div>
         </>}
       </div>{pager}</Card>
-      <Modal open={!!edit} onClose={() => setEdit(null)} title={tx(`Edit ${edit ? L(edit.short) : ""}`, `تعديل ${edit ? L(edit.short) : ""}`)}
+      <Modal open={!!edit} onClose={() => setEdit(null)} title={say(editWho(edit ? L(edit.short) : ""))}
         footer={<><button onClick={() => setEdit(null)} className={btn.secondary}>{tx("Cancel", "إلغاء")}</button><button disabled={!f.name.trim()} onClick={() => { if (edit) editOrg(me.actor, edit.id, f); setEdit(null); }} className={btn.primary}>{tx("Save", "حفظ")}</button></>}>
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="sm:col-span-2"><label className={label} htmlFor="o-name">{tx("Legal name", "الاسم القانوني")}</label><input id="o-name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} className={field} /></div>
@@ -203,7 +205,7 @@ export default function Organisations() {
           <div><label className={label} htmlFor="b-email">{tx("Its contact e-mail", "بريد التواصل لديها")}</label><input id="b-email" type="email" value={body.email} onChange={(e) => setBody({ ...body, email: e.target.value })} className={cx(field, "ltr")} /></div>
         </div>}
       </Modal>
-      <Modal open={!!at} onClose={() => setAt(null)} title={tx(`Add a person at ${at ? L(at.short) : ""}`, `أضيفوا شخصاً في ${at ? L(at.short) : ""}`)}
+      <Modal open={!!at} onClose={() => setAt(null)} title={say(addPersonAtWords(at ? L(at.short) : ""))}
         footer={<><button onClick={() => setAt(null)} className={btn.secondary}>{tx("Cancel", "إلغاء")}</button><button disabled={!m.name.trim() || !emailOk(m.email)} onClick={() => { if (at) addPersonAt(me.actor, at.id, { name: m.name, email: m.email.trim(), title: m.title || undefined, post: at.kind === "customs" && m.post ? m.post : undefined }); setAt(null); }} className={btn.primary}>{tx("Add and invite", "أضيفوا وادعوا")}</button></>}>
         <p className="mb-3 text-[13px] text-muted">{tx("They get an invitation by e-mail to set their password, and add their own colleagues from then on.", "تصلهم دعوة بالبريد الإلكتروني لتعيين كلمة المرور، ويضيفون زملاءهم بأنفسهم بعد ذلك.")}{(at?.kind === "bank" || at?.kind === "carrier") && (!at.member || at.verified !== "verified") ? tx(` This opens ${owns(at.short.en)} account on Sila.`, ` ويُفتح بذلك حساب ${at.short.ar} في صلة.`) : ""}</p>
         <div className="grid gap-3 sm:grid-cols-2">
@@ -216,13 +218,13 @@ export default function Organisations() {
             </select></div>}
         </div>
       </Modal>
-      <Modal open={!!suspend} onClose={() => setSuspend(null)} title={tx(`Suspend ${suspend ? L(suspend.short) : ""}?`, `تعليق ${suspend ? L(suspend.short) : ""}؟`)}
+      <Modal open={!!suspend} onClose={() => setSuspend(null)} title={say(suspendWho(suspend ? L(suspend.short) : ""))}
         footer={<><button onClick={() => setSuspend(null)} className={btn.secondary}>{tx("Cancel", "إلغاء")}</button><button disabled={!why.trim()} onClick={() => { if (suspend) suspendOrg(me.actor, suspend.id, why); setSuspend(null); }} className={btn.danger}>{tx("Suspend", "تعليق")}</button></>}>
         <p className="mb-3 text-[13px] text-muted">{tx("Its people can't act in Sila until you reinstate it. The company sees the reason.", "لا يستطيع موظفوها العمل في صلة حتى تعيدوا تفعيلها، وترى الشركة السبب.")}</p>
         <label className={label} htmlFor="o-why">{tx("Reason", "السبب")}</label>
         <input id="o-why" value={why} onChange={(e) => setWhy(e.target.value)} className={field} placeholder={tx("e.g. Commercial registration expired", "مثال: انتهى السجل التجاري")} />
       </Modal>
-      <Modal open={!!crew} onClose={() => setCrew(null)} title={tx(`People at ${crew ? L(crew.short) : ""}`, `الأشخاص في ${crew ? L(crew.short) : ""}`)}
+      <Modal open={!!crew} onClose={() => setCrew(null)} title={say(peopleAtWords(crew ? L(crew.short) : ""))}
         footer={<button onClick={() => setCrew(null)} className={btn.secondary}>{tx("Close", "إغلاق")}</button>}>
         <ul className="divide-y divide-line text-[13px]">
           {crew && Object.values(st.people).filter((p) => p.org === crew.id && !p.left).map((p) => (
@@ -236,7 +238,7 @@ export default function Organisations() {
           ))}
           {crew && erasing && st.people[erasing.id]?.org === crew.id && (
             <li className="space-y-2 py-3">
-              <label className={label} htmlFor="p-erase">{tx(`Why ${L(st.people[erasing.id].name)}'s account is deleted`, `سبب حذف حساب ${L(st.people[erasing.id].name)}`)}</label>
+              <label className={label} htmlFor="p-erase">{say(whyDeletedWords(L(st.people[erasing.id].name)))}</label>
               <input id="p-erase" value={erasing.why} onChange={(e) => setErasing({ ...erasing, why: e.target.value, problem: undefined })} className={field} placeholder={tx("e.g. Asked by e-mail on 27 October", "مثال: طلب ذلك بالبريد في 27 أكتوبر")} />
               {erasing.problem && <p role="alert" className="text-[12.5px] text-bad">{erasing.problem}</p>}
               <p className="text-[12px] text-muted">{tx("Every seat the account holds ends, and its sign-in and e-mail address are deleted. The name stays on the files' records.", "تنتهي كل صلاحيات الحساب ويُحذف دخوله وبريده الإلكتروني، ويبقى الاسم على سجلات الملفات.")}</p>
@@ -245,7 +247,7 @@ export default function Organisations() {
           )}
         </ul>
       </Modal>
-      <Modal open={!!remove} onClose={() => setRemove(null)} title={tx(`Remove ${remove ? L(remove.short) : ""} from Sila?`, `إزالة ${remove ? L(remove.short) : ""} من صلة؟`)}
+      <Modal open={!!remove} onClose={() => setRemove(null)} title={say(removeFromSilaWords(remove ? L(remove.short) : ""))}
         footer={<><button onClick={() => setRemove(null)} className={btn.secondary}>{tx("Cancel", "إلغاء")}</button><button disabled={!why.trim()} onClick={() => { if (remove) removeOrg(me.actor, remove.id, why); setRemove(null); }} className={btn.danger}>{tx("Remove", "إزالة")}</button></>}>
         <p className="mb-3 text-[13px] text-muted">{tx("It goes from every list. Its people's access and its links end, and its own files are cancelled. Everyone on them is told. Its e-mail can register again.", "تختفي من كل القوائم، وتنتهي صلاحيات موظفيها وروابطها، وتُلغى ملفاتها ويُبلَّغ كل من عليها. ويمكن لبريدها التسجيل من جديد.")}</p>
         <label className={label} htmlFor="o-rm">{tx("Reason", "السبب")}</label>

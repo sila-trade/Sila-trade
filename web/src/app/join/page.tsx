@@ -4,10 +4,10 @@ import { useSearchParams } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import type { Bi } from "@/lib/i18n";
 import { api } from "@/lib/live/api";
-import { fmtDate } from "@/lib/format";
-import { AuthPage, Done, Problem, problemText, useTx } from "@/components/live/auth";
+import { AuthPage, Done, Problem, problemText, useTx, useSay } from "@/components/live/auth";
 import { useT } from "@/components/i18n-provider";
 import { btn, cx, field, label } from "@/components/ui";
+import { addressesAtWords, askToJoinWords, linkWorksUntilWords, openWithinWords } from "@/lib/sila/org-words";
 
 type Link = { org: Bi; domain: string | null; until: string; email?: string };
 
@@ -16,7 +16,7 @@ type Link = { org: Bi; domain: string | null; until: string; email?: string };
  * (?confirm=), and the ask waits for a head of the post. Nobody joins from the link alone.
  */
 function Inner() {
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const { L, lang } = useT();
   const q = useSearchParams();
   const t = q.get("t") ?? "", confirm = q.get("confirm") ?? "", invite = q.get("invite") ?? "";
@@ -57,13 +57,13 @@ function Inner() {
     </AuthPage>
   );
   return (
-    <AuthPage title={link ? tx(`Ask to join ${L(link.org)} on Sila`, `اطلبوا الانضمام إلى ${L(link.org)} في صلة`) : tx("Ask to join", "طلب الانضمام")}
+    <AuthPage title={link ? say(askToJoinWords(L(link.org))) : tx("Ask to join", "طلب الانضمام")}
       sub={link ? link.email ? tx("Give your name, and a head then approves or refuses your request.", "اذكروا اسمكم، ثم يوافق رئيس على طلبكم أو يرفضه.")
         : tx("Sila sends a link to confirm your address, and a head then approves or refuses your request.", "ترسل صلة رابطاً لتأكيد عنوانكم، ثم يوافق رئيس على طلبكم أو يرفضه.") : undefined}>
       <Problem text={problem} />
       {sent ? (
         <Done title={tx("Check your e-mail", "تحقّقوا من بريدكم")}>
-          <p className="mt-1">{tx(`Open the link Sila sent to ${sent} within 24 hours to send your ask.`, `افتحوا الرابط الذي أرسلته صلة إلى ${sent} خلال 24 ساعة لإرسال طلبكم.`)}</p>
+          <p className="mt-1">{say(openWithinWords(sent))}</p>
         </Done>
       ) : link && (
         <form onSubmit={submit} className="mt-4 space-y-4">
@@ -71,10 +71,10 @@ function Inner() {
           <div><label htmlFor="email" className={label}>{tx("Work e-mail", "بريد العمل")}</label>
             {link.email ? <input id="email" name="email" type="email" value={link.email} readOnly className={cx(field, "ltr bg-surface-2")} />
               : <input id="email" name="email" type="email" required autoComplete="email" placeholder={link.domain ? `name@${link.domain}` : undefined} className={cx(field, "ltr")} />}
-            {link.domain && !link.email && <p className="mt-1 text-[12px] text-muted">{tx(`Addresses at ${link.domain} only.`, `العناوين في ${link.domain} فقط.`)}</p>}</div>
+            {link.domain && !link.email && <p className="mt-1 text-[12px] text-muted">{say(addressesAtWords(link.domain))}</p>}</div>
           <div><label htmlFor="title" className={label}>{tx("Job title (optional)", "المسمى الوظيفي (اختياري)")}</label><input id="title" name="title" maxLength={120} className={field} /></div>
           <button type="submit" disabled={pending} className={cx(btn.primary, "w-full py-2.5")}>{pending && <Loader2 className="size-4 animate-spin" />}{tx("Send the ask", "أرسلوا الطلب")}</button>
-          <p className="text-[12px] text-faint">{tx(`The link works until ${fmtDate(link.until, "en")}.`, `الرابط صالح حتى ${fmtDate(link.until, "ar")}.`)}</p>
+          <p className="text-[12px] text-faint">{say(linkWorksUntilWords(link.until))}</p>
         </form>
       )}
       {!link && !problem && <p className="inline-flex items-center gap-2 text-[13px] text-muted"><Loader2 className="size-4 animate-spin" />{tx("One moment…", "لحظة…")}</p>}

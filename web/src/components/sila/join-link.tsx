@@ -1,14 +1,14 @@
 "use client";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/live/api";
-import { fmtDate } from "@/lib/format";
 import type { Me } from "@/lib/sila/me";
 import { canOpenJoinLink, joinAsksFor, joinLinkOpen } from "@/lib/sila/policy";
 import { closeJoinLink, decideJoin, isLive, openJoinLink } from "@/lib/sila/store";
 import { useT } from "../i18n-provider";
 import { btn, Card, CardHeader, cx, field, label, useConfirm } from "../ui";
-import { useTx } from "./bits";
+import { useSay, useTx } from "./bits";
 import { ShareLink } from "./share-link";
+import { askedJoinWords, joinLinkWords, joinShareWords, refuseWho, sentToWords } from "@/lib/sila/org-words";
 
 const DAYS = [1, 3, 7, 14, 30];
 
@@ -20,7 +20,7 @@ const DAYS = [1, 3, 7, 14, 30];
  */
 export function JoinCards({ me }: { me: Me }) {
   const { L, lang } = useT();
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const [confirming, ask] = useConfirm();
   const [days, setDays] = useState(7);
   const [domain, setDomain] = useState("");
@@ -68,11 +68,11 @@ export function JoinCards({ me }: { me: Me }) {
               <li key={x.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3">
                 <div className="min-w-0 flex-1 basis-56">
                   <div className="text-[13.5px] font-medium">{x.name}{x.title ? <span className="font-normal text-muted"> · {x.title}</span> : null}</div>
-                  <div className="text-[12.5px] text-muted"><span className="ltr">{x.email}</span> · {tx(`asked ${fmtDate(x.at, "en")}`, `طلب في ${fmtDate(x.at, "ar")}`)}{inviter(x.link) ? (me.org.joins?.links.find((l) => l.id === x.link)?.by === me.person.id ? tx(" · from your link", " · من رابطكم") : tx(` · from ${inviter(x.link)}'s link`, ` · من رابط ${inviter(x.link)}`)) : ""}</div>
+                  <div className="text-[12.5px] text-muted"><span className="ltr">{x.email}</span> · {say(askedJoinWords(x.at, me.org.joins?.links.find((l) => l.id === x.link)?.by === me.person.id ? "you" : inviter(x.link) || undefined))}{inviter(x.link) ? (me.org.joins?.links.find((l) => l.id === x.link)?.by === me.person.id ? tx(" · from your link", " · من رابطكم") : tx(` · from ${inviter(x.link)}'s link`, ` · من رابط ${inviter(x.link)}`)) : ""}</div>
                 </div>
                 <div className="flex gap-2">
                   <button onClick={() => decideJoin(me.actor, x.id, true)} className={btn.primary}>{tx("Approve", "موافقة")}</button>
-                  <button onClick={() => ask({ title: tx(`Refuse ${x.name}?`, `رفض ${x.name}؟`), body: tx("Sila tells them by e-mail that you did not approve it.", "تبلغهم صلة بالبريد أنكم لم توافقوا."), confirm: tx("Refuse", "رفض"), danger: true, run: () => decideJoin(me.actor, x.id, false) })}
+                  <button onClick={() => ask({ title: say(refuseWho(x.name)), body: tx("Sila tells them by e-mail that you did not approve it.", "تبلغهم صلة بالبريد أنكم لم توافقوا."), confirm: tx("Refuse", "رفض"), danger: true, run: () => decideJoin(me.actor, x.id, false) })}
                     className={btn.ghost}>{tx("Refuse", "رفض")}</button>
                 </div>
               </li>
@@ -82,13 +82,12 @@ export function JoinCards({ me }: { me: Me }) {
       )}
       <Card className="mb-6">
         <CardHeader title={tx("Invite colleagues", "ادعوا زملاءكم")} sub={link
-          ? tx(`Colleagues who open it can request to join ${where}, and a head approves each one. Open until ${fmtDate(link.until, "en")}${link.domain ? `, for addresses at ${link.domain} only` : ""}.`,
-            `من يفتحه من الزملاء يطلب الانضمام إلى ${where}، ويوافق رئيس على كل طلب. يعمل حتى ${fmtDate(link.until, "ar")}${link.domain ? `، للعناوين في ${link.domain} فقط` : ""}.`)
-          : tx(`Invite colleagues to ${where} with a link. Nobody joins without a head's approval.`, `ادعوا زملاءكم إلى ${where} برابط. لا ينضم أحد دون موافقة رئيس.`)} />
+          ? say(joinLinkWords(where, link))
+          : say(joinLinkWords(where))} />
         <div className="px-5 py-4">
           {link ? (<>
             <div className="flex flex-wrap items-center gap-3">
-              {url && <ShareLink url={url} title={tx(`Join ${where} on Sila`, `الانضمام إلى ${where} في صلة`)} chat={tx(`Ask to join ${where} on Sila: ${url}`, `اطلبوا الانضمام إلى ${where} في صلة: ${url}`)} />}
+              {url && <ShareLink url={url} title={say(joinShareWords(where, url).title)} chat={say(joinShareWords(where, url).chat)} />}
               <button onClick={() => ask({ title: tx("Switch the link off?", "إيقاف الرابط؟"), body: tx("It stops opening. Asks already made still wait for a head.", "يتوقف عن العمل، وتبقى الطلبات المرسلة بانتظار رئيس."), confirm: tx("Switch off", "إيقاف"), danger: true, run: () => closeJoinLink(me.actor, link.id) })}
                 className="text-[12.5px] font-medium text-muted hover:text-danger">{tx("Switch off", "إيقاف")}</button>
             </div>
@@ -100,7 +99,7 @@ export function JoinCards({ me }: { me: Me }) {
               </div>
               <p className="mt-1 text-[12px] text-muted">{tx("Up to 20 addresses. Each gets its own link with the address on it: they give their name, and the ask waits for a head.", "حتى 20 عنواناً. يصل كلاً منهم رابطه بعنوانه: يذكر اسمه، وينتظر طلبه موافقة رئيس.")}</p>
               {result && ("error" in result ? <p role="alert" className="mt-2 text-[12.5px] text-danger">{result.error}</p> : <p role="status" className="mt-2 text-[12.5px]">
-                {result.sent.length > 0 && tx(`Sent to ${result.sent.join(", ")}.`, `أُرسل إلى ${result.sent.join("، ")}.`)}
+                {result.sent.length > 0 && say(sentToWords(result.sent))}
                 {result.skipped.length > 0 && <span className="text-muted"> {tx("Not sent", "لم يُرسل")}: {result.skipped.map((x) => `${x.email} (${why(x.why)})`).join(", ")}</span>}</p>)}
             </div>
           </>) : (

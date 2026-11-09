@@ -6,15 +6,16 @@ import { Loader2 } from "lucide-react";
 import type { Bi } from "@/lib/i18n";
 import { api } from "@/lib/live/api";
 import { withLang } from "@/lib/live/session";
-import { AuthPage, PasswordField, Problem, problemText, useTx } from "@/components/live/auth";
+import { AuthPage, PasswordField, Problem, problemText, useTx, useSay } from "@/components/live/auth";
 import { useT } from "@/components/i18n-provider";
 import { btn, cx, label } from "@/components/ui";
+import { existingAccountWords, joinOrgWords, setPasswordForWords } from "@/lib/sila/org-words";
 
 type Invite = { kind: "colleague" | "client" | "broker"; email: string; name?: Bi | null; org: Bi | null; existing?: boolean };
 
 /** An invitation: a colleague added to a company (or a post, or an agency) sets a password, then signs in. */
 function Inner() {
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const { L, lang } = useT();
   const router = useRouter();
   const token = useSearchParams().get("token") ?? "";
@@ -42,8 +43,8 @@ function Inner() {
     } catch (err) { setProblem(problemText(err, tx)); setPending(false); }
   };
   return (
-    <AuthPage title={invite?.org ? tx(`Join ${L(invite.org)} on Sila`, `انضمّوا إلى ${L(invite.org)} في صلة`) : tx("Your invitation", "دعوتكم")}
-      sub={invite ? (invite.existing ? tx(`${invite.email} already has a Sila account: accept to add this company to it.`, `لدى ${invite.email} حساب في صلة: اقبلوا لإضافة هذه الجهة إليه.`) : tx(`Set a password for ${invite.email}.`, `عيّنوا كلمة مرور لـ${invite.email}.`)) : undefined}>
+    <AuthPage title={invite?.org ? say(joinOrgWords(L(invite.org))) : tx("Your invitation", "دعوتكم")}
+      sub={invite ? (invite.existing ? say(existingAccountWords(invite.email)) : say(setPasswordForWords(invite.email))) : undefined}>
       <Problem text={problem} />
       {invite && (
         <form onSubmit={submit} className="mt-4 space-y-4" noValidate>

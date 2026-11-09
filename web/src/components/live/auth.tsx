@@ -6,6 +6,7 @@ import { useSession } from "@/lib/auth";
 import { api, ApiError } from "@/lib/live/api";
 import { signInUrl, withLang } from "@/lib/live/session";
 import { useT } from "@/components/i18n-provider";
+import type { Bi } from "@/lib/i18n";
 import { Logo } from "@/components/logo";
 import { LangToggle } from "@/components/lang-toggle";
 import { btn, cx, field, label } from "@/components/ui";
@@ -17,6 +18,11 @@ export function useTx() {
   const { lang } = useT();
   // (the same function while the language stays: the account page's effects that use it run once)
   return useCallback((en: string, ar: string) => (lang === "ar" ? ar : en), [lang]);
+}
+/** A sentence the rules core says (its words functions), in the reader's language. */
+export function useSay() {
+  const tx = useTx();
+  return useCallback((w: Bi) => tx(w.en, w.ar), [tx]);
 }
 
 /** The server's password rules (server/src/auth/passwords.ts), in Arabic. */

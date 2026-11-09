@@ -1,5 +1,5 @@
 "use client";
-import { useTx } from "@/components/sila/bits";
+import { useSay, useTx } from "@/components/sila/bits";
 import { postOf, sharedAt } from "@/components/sila/customs";
 import { JoinCards } from "@/components/sila/join-link";
 import { TeamCard, teamShown } from "@/components/sila/team";
@@ -8,14 +8,14 @@ import { fmtDate } from "@/lib/format";
 import { POSTS } from "@/lib/sila/catalog";
 import { useMe } from "@/lib/sila/me";
 import { useT } from "@/components/i18n-provider";
-import { arN } from "@/lib/i18n";
+import { officerCountsWords, postLogWords } from "@/lib/sila/org-words";
 
 
 /** Officers and access, for the head: who may see what, and every view logged (Exec. Regs Arts 3–4). */
 export default function Officers() {
   const me = useMe();
   const { L, lang } = useT();
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const { tab, go, bar } = useHashTab(["officers", "activity", "log"] as const);
   if (!me) return null;
   // an officer invites colleagues and sees who works there; access, activity and the log are the heads'
@@ -33,7 +33,7 @@ export default function Officers() {
   return (
     <>
       <PageHeader title={tx("Officers and access", "الموظفون والصلاحيات")}
-        sub={tx(`${L(POSTS[postOf(me)].name)} · every file sent to customs, every view logged`, `${L(POSTS[postOf(me)].name)} · كل ملف مرسل إلى الجمارك، وكل اطلاع مسجّل`)} />
+        sub={say(postLogWords(L(POSTS[postOf(me)].name)))} />
       <TabBar barRef={bar} label={tx("Officers and access", "الموظفون والصلاحيات")} value={tab} onChange={go} items={[
         { value: "officers", label: tx("Officers", "الموظفون"), count: people.length },
         { value: "activity", label: tx("Activity", "النشاط") },
@@ -51,9 +51,9 @@ export default function Officers() {
               return (
                 <li key={p.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-3">
                   <span className="min-w-0 flex-1 basis-40 truncate font-medium">{L(p.name)}</span>
-                  <span className="text-muted">{tx(`${views} view${views === 1 ? "" : "s"}`, arN(views, ["اطلاع واحد", "اطلاعان", "اطلاعات", "اطلاعاً"]))}</span>
-                  <span className="text-muted">{tx(`${reviews} review${reviews === 1 ? "" : "s"}`, arN(reviews, ["مراجعة واحدة", "مراجعتان", "مراجعات", "مراجعة"]))}</span>
-                  <span className="text-muted">{tx(`${qs} question${qs === 1 ? "" : "s"}`, arN(qs, ["سؤال واحد", "سؤالان", "أسئلة", "سؤالاً"]))}</span>
+                  <span className="text-muted">{say(officerCountsWords(views, reviews, qs)[0])}</span>
+                  <span className="text-muted">{say(officerCountsWords(views, reviews, qs)[1])}</span>
+                  <span className="text-muted">{say(officerCountsWords(views, reviews, qs)[2])}</span>
                 </li>
               );
             })}

@@ -11,7 +11,8 @@ import { Problem, problemText } from "@/components/live/auth";
 import { useT } from "../i18n-provider";
 import { SignDrawer } from "../sign-drawer";
 import { btn, Card, cx } from "../ui";
-import { useTx } from "./bits";
+import { useSay, useTx } from "./bits";
+import { closeAccountWords, closeTitleWords } from "@/lib/sila/org-words";
 
 // Closing what is one's own on Sila: a company's admin closes the company's account (actions.ts closeCompany), and a
 // person deletes their own account (server: auth/account-deletion.ts). Names stay on the files' records; addresses and
@@ -20,7 +21,7 @@ import { useTx } from "./bits";
 /** A company's admin closing its account, signed, once no file it is on is still in progress. */
 export function CloseCompanyCard({ me }: { me: Me }) {
   const { L } = useT();
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const router = useRouter();
   const [sign, setSign] = useState(false);
   if (!canCloseCompany(me.st, me.actor)) return null;
@@ -28,13 +29,13 @@ export function CloseCompanyCard({ me }: { me: Me }) {
   return (
     <Card className="p-5">
       <h2 className="text-[15px] font-semibold">{tx("Close the company's account", "إغلاق حساب الشركة")}</h2>
-      <p className="mt-1 text-[13px] text-muted">{tx(`Everyone at ${L(me.org.short)} loses access, and the company comes off Sila. Its declared and cancelled files stay, as the record the law keeps.`, `يفقد كل من في ${L(me.org.short)} صلاحيته وتخرج الشركة من صلة. تبقى ملفاتها المقدَّم بيانها والملغاة سجلاً كما يقتضي القانون.`)}</p>
+      <p className="mt-1 text-[13px] text-muted">{say(closeAccountWords(L(me.org.short)))}</p>
       {open.length
         ? <p className="mt-3 text-[13px]">{tx("Finish or cancel these files first:", "أكملوا هذه الملفات أو ألغوها أولاً:")} {open.slice(0, 5).map((s, i) => <span key={s.id}>{i > 0 && tx(", ", "، ")}<bdi className="whitespace-nowrap font-mono text-[12.5px]">{s.id}</bdi></span>)}{open.length > 5 && tx(`, and ${open.length - 5} more`, `، و${open.length - 5} غيرها`)}</p>
         : <button onClick={() => setSign(true)} className={cx(btn.secondary, "mt-4 text-bad")}>{tx("Close the account", "أغلقوا الحساب")}</button>}
       <SignDrawer open={sign} onClose={() => setSign(false)} tone="danger" act={{ name: "closeCompany" }}
         signer={{ name: me.person.name, role: me.person.role, org: me.org.name }}
-        title={tx(`Close ${L(me.org.short)}'s account on Sila`, `إغلاق حساب ${L(me.org.short)} في صلة`)}
+        title={say(closeTitleWords(L(me.org.short)))}
         fields={[{ label: tx("Company", "الشركة"), value: L(me.org.name) },
           { label: tx("Access", "الصلاحيات"), value: tx("Ends for everyone at the company", "تنتهي لكل من في الشركة") },
           { label: tx("Files", "الملفات"), value: tx("Declared and cancelled files stay, as the record", "تبقى الملفات المقدَّم بيانها والملغاة سجلاً") }]}

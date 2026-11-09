@@ -7,7 +7,8 @@ import { ACCESS, isAdmin, teamOf, titleOf } from "@/lib/sila/roles";
 import { addMember, removeMember, setAccess } from "@/lib/sila/store";
 import { useT } from "../i18n-provider";
 import { Badge, btn, Card, CardHeader, cx, field, label, useConfirm } from "../ui";
-import { useTx, WithRefs } from "./bits";
+import { useSay, useTx, WithRefs } from "./bits";
+import { invitationSentWords, isAdminWords, isLicensedWords, officersAtWords, removeWho } from "@/lib/sila/org-words";
 
 /**
  * The people a team card lists: the person's team, and for a head at a customs post also the officers at no post (those
@@ -25,7 +26,7 @@ export function teamShown(me: Me) {
  */
 export function TeamCard({ me }: { me: Me }) {
   const { L } = useT();
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const access = ACCESS[me.ws];
   const customs = me.ws === "customs", broker = me.ws === "broker";
   // (a head at a post also sees, and may remove, the officers at no post: those who joined from a colleague's link, who
@@ -49,7 +50,7 @@ export function TeamCard({ me }: { me: Me }) {
   };
 
   const sub = customs
-    ? me.admin ? tx(`The officers at ${post ? L(post.name) : "your post"}${unplaced.length ? ", and those at no post" : ""}. Give or remove their access here. Heads of post are appointed by the customs administration.`, `موظفو ${post ? L(post.name) : "مركزكم"}${unplaced.length ? "، ومن ليسوا في مركز" : ""}. امنحوا صلاحياتهم أو ألغوها من هنا، وتعيّن إدارة الجمارك رؤساء المراكز.`)
+    ? me.admin ? say(officersAtWords(post ? L(post.name) : undefined, unplaced.length > 0))
       : tx("The officers at your post. The head of the post gives and removes access.", "موظفو مركزكم. يمنح رئيس المركز الصلاحيات ويلغيها.")
     : me.admin ? tx("Everyone works all of the company's files. Each person gets an e-mail to set their sign-in.", "يعمل الجميع على كل ملفات الشركة، ويصل كل شخص بريد لإعداد دخوله.")
       : tx("Everyone works all of the company's files. An admin adds and removes people.", "يعمل الجميع على كل ملفات الشركة، ويضيف المسؤول الأشخاص ويزيلهم.");
@@ -87,7 +88,7 @@ export function TeamCard({ me }: { me: Me }) {
           </div>
         </div>
       )}
-      {sent && <div className="border-b border-line px-5 py-2.5 text-[12.5px] text-ok"><WithRefs text={tx(`Invitation sent to ${sent}.`, `أُرسلت الدعوة إلى ${sent}.`)} /></div>}
+      {sent && <div className="border-b border-line px-5 py-2.5 text-[12.5px] text-ok"><WithRefs text={say(invitationSentWords(sent))} /></div>}
 
       <ul className="divide-y divide-line">
         {people.map((p) => {
@@ -109,9 +110,9 @@ export function TeamCard({ me }: { me: Me }) {
                 </span>
                 {(edit || remove) && (
                   <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                    {edit && <label className="flex items-center gap-1.5 text-[12.5px]"><input type="checkbox" checked={!!p.admin} onChange={(e) => setAccess(me.actor, p.id, { admin: e.target.checked })} aria-label={tx(`${L(p.name)} is an admin`, `${L(p.name)} مسؤول`)} className="size-4 accent-sea-500" />{L(access.admin.name)}</label>}
-                    {edit && broker && <label className="flex items-center gap-1.5 text-[12.5px]"><input type="checkbox" checked={!!p.licence || licence?.id === p.id} onChange={(e) => e.target.checked ? setLicence({ id: p.id, value: "" }) : (setLicence(null), setAccess(me.actor, p.id, { licence: null }))} aria-label={tx(`${L(p.name)} is a licensed broker`, `${L(p.name)} مخلّص مرخّص`)} className="size-4 accent-sea-500" />{tx("Licensed", "مرخّص")}</label>}
-                    {remove && <button onClick={() => ask({ title: tx(`Remove ${L(p.name)}?`, `إزالة ${L(p.name)}؟`), body: tx("Their access ends now. Their name stays on what they did.", "تنتهي صلاحيته الآن، ويبقى اسمه على ما قام به."), confirm: tx("Remove", "إزالة"), danger: true, run: () => removeMember(me.actor, p.id) })} className={cx(btn.ghost, "px-2 py-1 text-[12.5px]")}>{tx("Remove", "إزالة")}</button>}
+                    {edit && <label className="flex items-center gap-1.5 text-[12.5px]"><input type="checkbox" checked={!!p.admin} onChange={(e) => setAccess(me.actor, p.id, { admin: e.target.checked })} aria-label={say(isAdminWords(L(p.name)))} className="size-4 accent-sea-500" />{L(access.admin.name)}</label>}
+                    {edit && broker && <label className="flex items-center gap-1.5 text-[12.5px]"><input type="checkbox" checked={!!p.licence || licence?.id === p.id} onChange={(e) => e.target.checked ? setLicence({ id: p.id, value: "" }) : (setLicence(null), setAccess(me.actor, p.id, { licence: null }))} aria-label={say(isLicensedWords(L(p.name)))} className="size-4 accent-sea-500" />{tx("Licensed", "مرخّص")}</label>}
+                    {remove && <button onClick={() => ask({ title: say(removeWho(L(p.name))), body: tx("Their access ends now. Their name stays on what they did.", "تنتهي صلاحيته الآن، ويبقى اسمه على ما قام به."), confirm: tx("Remove", "إزالة"), danger: true, run: () => removeMember(me.actor, p.id) })} className={cx(btn.ghost, "px-2 py-1 text-[12.5px]")}>{tx("Remove", "إزالة")}</button>}
                   </span>
                 )}
               </div>
