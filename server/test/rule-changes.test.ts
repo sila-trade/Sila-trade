@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
+import { tariffCodes } from "@core/catalog";
 import { resetEnv, setEnv } from "@core/env";
 import { OPERATOR } from "@core/gov";
 import { seed } from "@core/seed";
@@ -62,6 +63,29 @@ describe("a change to the document rules on running files", () => {
     // and on again, it is asked again where it went
     COMMANDS.toggleRule(st, editor, "T-INSCERT");
     expect(item(id, "INSCERT")).toMatchObject({ state: "to_submit" });
+  });
+
+  it("a party asked for a document a rule then withdraws hears it no longer owes it; a staff rule may name tariff codes", () => {
+    const id = open();
+    // the supplier accepted the order: its documents are asked on its request link
+    const seller = { org: "ningbo", person: Object.values(st.people).find((p) => p.org === "ningbo" && !p.left)!.id };
+    COMMANDS.answerOrder(st, seller, id, true);
+    const pi = item(id, "PROFORMA");
+    if (pi) COMMANDS.submitDocument(st, seller, id, pi.key, { name: "pi.pdf", size: 1000 }, "link", undefined, { number: "PI-1" });
+    COMMANDS.addRule(st, editor, { ...sds("goods"), type: "COA", when: { hs: tariffCodes("9403, 9403.30") } });
+    const coa = item(id, "COA")!;
+    expect(coa).toMatchObject({ owner: "ningbo", state: "to_submit" });
+    const asked = st.requests.find((r) => r.shipment === id && r.to === "ningbo" && r.keys.includes(coa.key));
+    expect(asked).toBeDefined();
+    COMMANDS.toggleRule(st, editor, coa.rule!);
+    expect(item(id, "COA")).toBeUndefined();
+    expect(asked!.keys).not.toContain(coa.key);
+    const gone = st.notices.filter((n) => n.org === "ningbo" && n.title.en === `No longer needed: Certificate of analysis · ${id}`);
+    expect(gone).toHaveLength(1);
+    expect(gone[0].title.ar).toBe(`لم تعد مطلوبة: شهادة التحليل · ${id}`);
+    // (the importer, on the importer's side, hears it in its own notice, not as one asked)
+    expect(st.notices.some((n) => n.org === "gulf" && n.title.en.startsWith("No longer needed"))).toBe(false);
+    expect(tariffCodes("2523 25x")).toEqual([]);
   });
 
   it("a rule the release changed takes the change on files whose document isn't in", () => {

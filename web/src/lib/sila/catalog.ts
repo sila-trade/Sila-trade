@@ -526,6 +526,14 @@ export const DOC_GROUPS = {
 export const CARRIAGE_TYPES: DocType[] = ["BL", "EBL", "HBL", "FBL", "BIMCO", "SWB", "AWB", "HAWB", "CMR", "CIM"];
 /** The transport documents that carry no title: the carrier delivers to the consignee they name, original or not. */
 export const WAYBILLS: DocType[] = ["SWB", "AWB", "HAWB", "CMR", "CIM"];
+/**
+ * Tariff codes as staff write them for a rule ("2523, 2523.29"): headings or lines of 2 to 12 digits, each once; empty
+ * when any of them isn't one (the command takes 500 at most).
+ */
+export function tariffCodes(text: string): string[] {
+  const parts = text.split(/[\s,;]+/).map((x) => x.replace(/\./g, "")).filter(Boolean);
+  return parts.length <= 500 && parts.every((x) => /^\d{2,12}$/.test(x)) ? [...new Set(parts)] : [];
+}
 /** A forwarder's own transport documents, issued under the carrier's master bill (engine.ts underHouseBill). */
 export const HOUSE_BILLS: DocType[] = ["HBL", "HAWB"];
 /** The transport document a file's checklist asks for, one per mode: the bill of lading (or eBL, or sea waybill), the air

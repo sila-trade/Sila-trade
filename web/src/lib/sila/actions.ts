@@ -128,7 +128,15 @@ export function applyRules(st: State, s: Shipment, before: Rule[]) {
   const asked = added.filter((i) => !gone.has(i)), packed = { added: followed.added, dropped: followed.dropped.filter((i) => !added.includes(i)) };
   if (!asked.length && !dropped.length && !changed.length && !packed.added.length && !packed.dropped.length) return;
   const sila = b("Sila", "صلة"), t = now();
-  const unask = (key: string, org?: string) => { for (const r of st.requests) if (r.shipment === s.id && (!org || r.to === org)) r.keys = r.keys.filter((k) => k !== key); };
+  // a party outside the importer's side asked for a document it no longer owes hears it is withdrawn: it may be getting
+  // one made (the Test walk of 9 November: the supplier e-mailed "Also needed" heard nothing when the rule went off)
+  const withdrawn: { org: string; it: ChecklistItem }[] = [];
+  const unask = (it: ChecklistItem, org?: string) => {
+    for (const r of st.requests) if (r.shipment === s.id && (!org || r.to === org) && r.keys.includes(it.key)) {
+      r.keys = r.keys.filter((k) => k !== it.key);
+      if (!onImporterSide(s, r.to) && !withdrawn.some((x) => x.org === r.to && x.it.key === it.key)) withdrawn.push({ org: r.to, it });
+    }
+  };
   const ask = (it: ChecklistItem) => {
     if (onImporterSide(s, it.owner) || heldBack(st, s, it) || !st.requests.some((r) => r.shipment === s.id && r.to === it.owner && !r.until)) return;
     askOwner(st, s, it.owner, [it.key], s.importer);
@@ -141,14 +149,16 @@ export function applyRules(st: State, s: Shipment, before: Rule[]) {
   const noLonger = (it: ChecklistItem) => b(`No longer needed: ${it.label.en}`, `${arFem(it.label.ar) ? "لم تعد مطلوبة" : "لم يعد مطلوباً"}: ${it.label.ar}`);
   const nowFrom = (it: ChecklistItem, from: Bi) => b(`${it.label.en} now comes from ${from.en}`, `${it.label.ar}: الآن من ${from.ar}`);
   for (const it of asked) { addEvent(s, t, nowNeeded(it, orgName(st, it.owner)), sila); ask(it); }
-  for (const it of dropped) { addEvent(s, t, noLonger(it), sila); unask(it.key); }
+  for (const it of dropped) { addEvent(s, t, noLonger(it), sila); unask(it); }
   const moved: ChecklistItem[] = [];
   for (const { it, was } of changed) {
     // (a change that leaves who sends it as it was asks nothing of anyone: the file's history keeps it)
     addEvent(s, t, was.owner !== it.owner ? nowFrom(it, orgName(st, it.owner))
       : b(`What is asked for the ${lowerFirst(it.label.en)} was updated`, `حُدّث المطلوب في ${it.label.ar}`), sila);
-    if (was.owner !== it.owner) { unask(it.key, was.owner); ask(it); moved.push(it); }
+    if (was.owner !== it.owner) { unask(it, was.owner); ask(it); moved.push(it); }
   }
+  for (const { org, it } of withdrawn) notify(st, wsOf(st, org), org, b(`No longer needed: ${it.label.en} · ${s.id}`, `${arFem(it.label.ar) ? "لم تعد مطلوبة" : "لم يعد مطلوباً"}: ${it.label.ar} · ${s.id}`),
+    b("This shipment no longer needs it from you: there is nothing to send for it.", arFem(it.label.ar) ? "لم تعد هذه الشحنة تحتاجها منكم: لا شيء لإرساله." : "لم تعد هذه الشحنة تحتاجه منكم: لا شيء لإرساله."), fileHref(wsOf(st, org), s.id), { mail: "update" });
   // the importer and its broker hear only what changes what someone sends: a document now needed, one no longer needed,
   // or one now from another company; nothing where the change asks nothing of anyone
   const more = [...asked, ...packed.added], fewer = [...dropped, ...packed.dropped];

@@ -7,7 +7,7 @@ import { Circulars } from "@/components/sila/circulars";
 import { LawCorpus } from "@/components/sila/law-corpus";
 import { LIVE } from "@/lib/mode";
 import { useTx } from "@/components/sila/bits";
-import { DOC, GOODS, GOODS_ORDER, LAYER, MILESTONE, MILESTONES, MODE, PROFILE } from "@/lib/sila/catalog";
+import { DOC, GOODS, GOODS_ORDER, LAYER, MILESTONE, MILESTONES, MODE, PROFILE, tariffCodes } from "@/lib/sila/catalog";
 import { useMe } from "@/lib/sila/me";
 import { whenOf } from "@/lib/sila/process";
 import { addRule, toggleRule } from "@/lib/sila/store";
@@ -34,12 +34,14 @@ export default function Rules() {
   const [adding, setAdding] = useState(false);
   const [layer, setLayer] = useState<Layer>("baseline");
   const [view, setView] = useState<"rules" | "sources" | "law">("rules");
-  const blank = { type: "HEALTH" as DocType, layer: "goods" as Layer, mode: "sea" as Mode, origin: "non_gcc" as "gcc" | "non_gcc", goods: "food" as Goods, owner: "exporter" as Rule["owner"], due: "before_arrival" as Milestone, note: "", source: "" };
+  const blank = { type: "HEALTH" as DocType, layer: "goods" as Layer, mode: "sea" as Mode, origin: "non_gcc" as "gcc" | "non_gcc", goods: "food" as Goods, owner: "exporter" as Rule["owner"], due: "before_arrival" as Milestone, note: "", source: "", hs: "" };
   const [f, setF] = useState(blank);
   if (!me) return null;
   const st = me.st;
   const save = () => {
-    const when: Rule["when"] = f.layer === "mode" ? { modes: [f.mode] } : f.layer === "origin" ? { origin: f.origin } : f.layer === "goods" ? { goods: [f.goods] } : {};
+    // a goods rule limited to tariff codes (headings or lines) is weighed on those codes alone, else on the kind of goods
+    const codes = tariffCodes(f.hs);
+    const when: Rule["when"] = f.layer === "mode" ? { modes: [f.mode] } : f.layer === "origin" ? { origin: f.origin } : f.layer === "goods" ? (codes.length ? { hs: codes } : { goods: [f.goods] }) : {};
     addRule(me.actor, { layer: f.layer, type: f.type, owner: f.owner, due: f.due, when, note: { en: f.note.trim(), ar: f.note.trim() }, source: { en: f.source.trim(), ar: f.source.trim() } });
     setLayer(f.layer); setF(blank); setAdding(false);
   };
@@ -56,13 +58,14 @@ export default function Rules() {
         sub={tx("A baseline for every import, then layers for origin, transport and goods type, each written from the law it cites and the same at every post. Changes apply to new files and to open ones, where the document isn't in yet.", "أساس لكل استيراد، ثم طبقات للمنشأ والنقل ونوع البضاعة، كلٌّ منها مستمد من القانون الذي يذكره، وهي واحدة في كل المراكز. وتنطبق التغييرات على الملفات الجديدة وعلى المفتوحة ما لم يرد المستند بعد.")}
         actions={<button onClick={() => setAdding(true)} className={btn.primary}><Plus className="size-4" />{tx("Add a rule", "أضيفوا قاعدة")}</button>} />
       <Modal open={adding} onClose={() => setAdding(false)} title={tx("Add a rule", "أضيفوا قاعدة")} wide
-        footer={<><button onClick={() => setAdding(false)} className={btn.secondary}>{tx("Cancel", "إلغاء")}</button><button disabled={!f.note.trim() || !f.source.trim()} onClick={save} className={btn.primary}>{tx("Add the rule", "أضيفوا القاعدة")}</button></>}>
+        footer={<><button onClick={() => setAdding(false)} className={btn.secondary}>{tx("Cancel", "إلغاء")}</button><button disabled={!f.note.trim() || !f.source.trim() || (!!f.hs.trim() && !tariffCodes(f.hs).length)} onClick={save} className={btn.primary}>{tx("Add the rule", "أضيفوا القاعدة")}</button></>}>
         <div className="grid gap-3 sm:grid-cols-2">
           {sel("ru-type", tx("Document", "المستند"), f.type, (v) => setF({ ...f, type: v as DocType }), DOC_TYPES.map((t) => ({ v: t, l: L(DOC[t].name) })))}
           {sel("ru-layer", tx("Applies to", "ينطبق على"), f.layer, (v) => setF({ ...f, layer: v as Layer }), (["baseline", "origin", "mode", "goods"] as Layer[]).map((x) => ({ v: x, l: L(LAYER[x]) })))}
           {f.layer === "mode" && sel("ru-mode", tx("Transport", "النقل"), f.mode, (v) => setF({ ...f, mode: v as Mode }), (["sea", "air", "land"] as Mode[]).map((m) => ({ v: m, l: L(MODE[m]) })))}
           {f.layer === "origin" && sel("ru-origin", tx("Origin", "المنشأ"), f.origin, (v) => setF({ ...f, origin: v as "gcc" | "non_gcc" }), [{ v: "non_gcc", l: tx("Non-GCC origin", "منشأ غير خليجي") }, { v: "gcc", l: tx("GCC origin", "منشأ خليجي") }])}
           {f.layer === "goods" && sel("ru-goods", tx("Goods", "البضاعة"), f.goods, (v) => setF({ ...f, goods: v as Goods }), GOODS_ORDER.map((g) => ({ v: g, l: L(GOODS[g].name) })))}
+          {f.layer === "goods" && <div className="sm:col-span-2"><label className={label} htmlFor="ru-hs">{tx("Only these tariff codes (optional)", "بنود التعرفة هذه فقط (اختياري)")}</label><input id="ru-hs" value={f.hs} onChange={(e) => setF({ ...f, hs: e.target.value })} placeholder="2523, 252329" className={cx(field, "ltr")} /></div>}
           {sel("ru-owner", tx("Who provides it", "من يقدّمه"), f.owner, (v) => setF({ ...f, owner: v as Rule["owner"] }), owners.map((o) => ({ v: o, l: ownerName(o) })))}
           {sel("ru-due", tx("When", "متى"), f.due, (v) => setF({ ...f, due: v as Milestone }), MILESTONES.map((m) => ({ v: m, l: L(MILESTONE[m].label) })))}
           <div className="sm:col-span-2"><label className={label} htmlFor="ru-note">{tx("What it must show, in one line", "ما يجب أن يتضمنه، في سطر")}</label><input id="ru-note" value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} className={field} /></div>
