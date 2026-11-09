@@ -565,7 +565,7 @@ function BrokerModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => v
       <div className="space-y-2">
         <p className="mb-3 text-[12.5px] text-muted">{L(s.goods)} {tx("from", "من")} {L(st.orgs[s.exporter]?.short ?? { en: "", ar: "" })}</p>
         {[
-          ...appointed.map((id) => ({ p: { how: "give" as const, id }, note: id === namedBy ? namedYours : tx("Your broker: your appointment covers this shipment, nothing to sign. It goes to it once it accepts", "مخلّصكم: يغطّي تفويضكم هذه الشحنة دون توقيع. وتُسلَّم إليه عند قبوله") })),
+          ...appointed.map((id) => ({ p: { how: "give" as const, id }, note: id === namedBy ? namedYours : tx("Your broker: your appointment covers this shipment, nothing to sign. This shipment goes to it once it accepts", "مخلّصكم: يغطّي تفويضكم هذه الشحنة دون توقيع. وتُسلَّم إليه عند قبوله") })),
           ...asked.map((id) => ({ p: { how: "wait" as const, id }, note: id === s.awaitingBroker
             ? tx("Asked: this shipment goes to it once it accepts", "طُلب: تُسلَّم إليه هذه الشحنة عند قبوله")
             : tx("Asked: this shipment can wait for their answer too", "طُلب: يمكن أن تنتظر هذه الشحنة ردّه أيضاً") })),

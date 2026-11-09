@@ -3403,11 +3403,14 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
     which === "all" && reprepare && b("Declaration: prepared → to prepare again, from the corrected file", "البيان: مُعَدّ ← يُعَدّ مجدداً من الملف المصحّح"),
   ].filter((x): x is Bi => !!x);
   const shared = changed.filter((x) => x.en !== "broker"), brokers = [...new Set([was, s.broker].filter((x): x is string => !!x))];
-  // only the broker changed: the broker it was taken from reads that, not a correction
-  const moved = !shared.length && !!was && was !== s.broker;
-  const title = moved ? b(`Shipment ${s.id} went to another broker`, `انتقلت الشحنة ${s.id} إلى مخلّص آخر`) : b(`Details corrected · ${s.id}`, `صُحّحت التفاصيل · ${s.id}`);
-  const by = moved ? b(`${orgName(st, a.org).en} gave the shipment to another broker.`, `سلّم ${subjAr(st, s, a.org)} الشحنة إلى مخلّص آخر.`) : b(`${orgName(st, a.org).en} corrected the shipment's details.`, `صحّح ${subjAr(st, s, a.org)} تفاصيل الشحنة.`);
-  const tell = (org: string, which: "shared" | "all") => { if (!doneOnLink(st, s, org)) notify(st, wsOf(st, org), org, title, by, fileHref(wsOf(st, org), s.id), { mail: "update", lines: lines(which) }); };
+  const title = b(`Details corrected · ${s.id}`, `صُحّحت التفاصيل · ${s.id}`);
+  const by = b(`${orgName(st, a.org).en} corrected the shipment's details.`, `صحّح ${subjAr(st, s, a.org)} تفاصيل الشحنة.`);
+  const tell = (org: string, which: "shared" | "all") => {
+    if (doneOnLink(st, s, org)) return;
+    // the broker it was taken from reads that, not the correction: the file is no longer its to read
+    if (org === was && was !== s.broker) toldTaken(st, s, org, b(`${orgName(st, a.org).en} gave the shipment to another broker.`, `سلّم ${subjAr(st, s, a.org)} الشحنة إلى مخلّص آخر.`));
+    else notify(st, wsOf(st, org), org, title, by, fileHref(wsOf(st, org), s.id), { mail: "update", lines: lines(which) });
+  };
   if (shared.length) for (const p of new Set(partiesOf(s))) if (p !== a.org && !brokers.includes(p) && !fresh.has(p) && !(via === "agreed" && p === s.exporter)) tell(p, "shared");
   for (const p of brokers) if (p !== a.org && (p === was || shared.length)) tell(p, "all");
   audit(st, a, wsOf(st, a.org), b(`Corrected ${list.en} on ${s.id}`, `صحّح ${list.ar} في ${s.id}`));
@@ -5289,8 +5292,15 @@ export function acceptShipment(st: State, a: Actor, shipId: string) {
   notify(st, "trade", s.importer, b(`${orgName(st, a.org).en} accepted shipment ${s.id}`, `قبل ${subjAr(st, s, a.org)} الشحنة ${s.id}`),
     b("The file is with them now.", "الملف لديهم الآن."), `/trade/shipment/?id=${s.id}`, { mail: "appointment_answered" });
   // the broker it was taken from reads that it went to another
-  if (was) notify(st, "broker", was, b(`Shipment ${s.id} went to another broker`, `انتقلت الشحنة ${s.id} إلى مخلّص آخر`),
-    b(`${orgName(st, s.importer).en} gave the shipment to another broker.`, `سلّم المستورد ${orgName(st, s.importer).ar} الشحنة إلى مخلّص آخر.`), "/broker/", { mail: "update" });
+  if (was) toldTaken(st, s, was, b(`${orgName(st, s.importer).en} gave the shipment to another broker.`, `سلّم المستورد ${orgName(st, s.importer).ar} الشحنة إلى مخلّص آخر.`));
+}
+
+/**
+ * The broker a file was taken from reads that it went to another, in the shipment's own e-mails: sent to its desk, as
+ * the file is no longer its to open (its e-mail said "Open the file", 9 November).
+ */
+function toldTaken(st: State, s: Shipment, was: string, by: Bi) {
+  notify(st, "broker", was, b(`Shipment ${s.id} went to another broker`, `انتقلت الشحنة ${s.id} إلى مخلّص آخر`), by, "/broker/", { mail: "appointment_answered", shipment: s.id });
 }
 
 /** The broker declines a shipment its client asked it to clear: the client chooses another broker for it. */
@@ -5320,9 +5330,16 @@ function attachAppointment(st: State, s: Shipment, broker: string) {
   if (!it) return;
   const m = st.mandates.find((x) => x.importer === s.importer && x.broker === broker && x.state === "active");
   if (!m) { if (it.doc) { delete it.doc; it.state = "to_submit"; } return; }
-  // (a copy signed on the file before one appointment covered every shipment keeps its id)
-  const docId = `DOC-${m.id}-${s.id}`;
-  if (!st.docs[docId]) st.docs[docId] = { id: docId, type: "MANDATE", number: m.id, shipment: s.id, issuer: s.importer, submittedBy: s.importer, person: m.signed?.by ?? "", at: now(), version: 1,
+  // the appointment of the broker the file had before is replaced by this one: the file sends on the latest only, to
+  // whoever had the earlier one (a broker changed after the first had accepted: both went to customs, 9 November)
+  const replaced = (id: string) => s.docs.some((x) => st.docs[x]?.supersedes === id);
+  const before = s.docs.map((x) => st.docs[x]).find((d) => d?.type === "MANDATE" && d.source !== "papers" && !replaced(d.id));
+  // (a copy signed on the file before one appointment covered every shipment keeps its id; back to a broker it had
+  // before, a new copy, the earlier one staying replaced)
+  let docId = `DOC-${m.id}-${s.id}`;
+  for (let n = 2; st.docs[docId] && replaced(docId); n++) docId = `DOC-${m.id}-${s.id}-${n}`;
+  if (!st.docs[docId]) st.docs[docId] = { id: docId, type: "MANDATE", number: m.id, shipment: s.id, issuer: s.importer, submittedBy: s.importer, person: m.signed?.by ?? "", at: now(),
+    version: before ? before.version + 1 : 1, ...(before ? { supersedes: before.id } : {}),
     fingerprint: digest(`${docId}|${now()}`), source: "member", date: m.signed?.at ?? m.from, holder: broker };
   it.doc = docId; it.state = "checked"; delete it.reason;
   if (!s.docs.includes(docId)) s.docs.push(docId);

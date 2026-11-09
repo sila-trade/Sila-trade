@@ -6,7 +6,7 @@ import { isOpen } from "@core/engine";
 import { resetEnv } from "@core/env";
 import { checklistRowWords } from "@core/checklist-words";
 import { docDetailsWords } from "@core/doc-words";
-import { inForce, viewFor } from "@core/view";
+import { currentDocs, inForce, releasePlan, viewFor } from "@core/view";
 import { planFor } from "@core/plan";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
@@ -103,6 +103,42 @@ describe("a broker's appointment, signed once for every shipment", () => {
     COMMANDS.acceptShipment(st, { org: "bahar", person: Object.values(st.people).find((p) => p.org === "bahar")!.id }, a);
     expect(file(a).broker).toBe("bahar");
     expect(st.docs[appointment(a).doc!]).toMatchObject({ holder: "bahar", number: st.mandates.find((m) => m.importer === "sahara" && m.broker === "bahar")!.id });
+  });
+
+  it("a file shared with customs that changes broker sends on the new broker's appointment only, the earlier one replaced", () => {
+    // (a broker changed after the first had accepted: both appointments went to customs, 9 November)
+    const bahar = { org: "bahar", person: Object.values(st.people).find((p) => p.org === "bahar")!.id };
+    const a = COMMANDS.createShipment(st, sahara, { ...FILE, broker: "mirqab", share: true }) as string;
+    COMMANDS.acceptShipment(st, { org: "mirqab", person: "p-mona" }, a);
+    // (the file has reached customs: it is sent what it uses as it comes)
+    file(a).customs = { ...file(a).customs, shared: true, reachedAt: AT };
+    const first = appointment(a).doc!;
+    COMMANDS.chooseBroker(st, sahara, a, "bahar", true);
+    COMMANDS.acceptShipment(st, bahar, a);
+    const second = appointment(a).doc!;
+    expect(st.docs[second]).toMatchObject({ holder: "bahar", supersedes: first, version: 2 });
+    const sent = (releasePlan(st, file(a))?.docs ?? []).filter((d) => st.docs[d].type === "MANDATE");
+    expect(sent).toEqual([second]);
+    expect(currentDocs(st, file(a))).not.toContain(first);
+    // back to the broker it had before: a new copy of its appointment, the two before it replaced
+    COMMANDS.chooseBroker(st, sahara, a, "mirqab", true);
+    COMMANDS.acceptShipment(st, { org: "mirqab", person: "p-mona" }, a);
+    const third = appointment(a).doc!;
+    expect(third).not.toBe(first);
+    expect(st.docs[third]).toMatchObject({ holder: "mirqab", supersedes: second, version: 3 });
+    expect(currentDocs(st, file(a)).filter((d) => st.docs[d].type === "MANDATE")).toEqual([third]);
+  });
+
+  it("the broker the file was taken from is told in the shipment's own e-mails, sent to its desk, not to a file it no longer opens", () => {
+    const bahar = { org: "bahar", person: Object.values(st.people).find((p) => p.org === "bahar")!.id };
+    const a = COMMANDS.createShipment(st, sahara, { ...FILE, broker: "mirqab" }) as string;
+    COMMANDS.acceptShipment(st, { org: "mirqab", person: "p-mona" }, a);
+    COMMANDS.chooseBroker(st, sahara, a, "bahar", false);
+    const n = st.mails.length;
+    COMMANDS.acceptShipment(st, bahar, a);
+    const told = st.mails.slice(0, st.mails.length - n).filter((m) => m.to === "mirqab");
+    expect(told.length).toBeGreaterThan(0);
+    expect(told.every((m) => m.shipment === a && m.href === "/broker/" && m.kind === "appointment_answered" && /went to another broker/.test(m.subject.en))).toBe(true);
   });
 
   it("a broker named by the party arranging the clearance that is the importer's broker already is asked at once", () => {

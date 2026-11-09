@@ -187,7 +187,7 @@ for the file's particulars.
 | Returned after repair abroad · {file} | معادة بعد الإصلاح في الخارج · {file} | update |
 | Reviewed by customs · {file} | راجعته {name} · {file} | notice only |
 | Sea waybill: {name} sends it · {file} | البوليصة البحرية غير القابلة للتداول: يرسلها {name} · {file} | notice only |
-| Shipment {file} went to another broker | انتقلت الشحنة {file} إلى مخلّص آخر | notice only |
+| Shipment {file} went to another broker | انتقلت الشحنة {file} إلى مخلّص آخر | appointment_answered |
 | Shipping guarantee for the delivery order · {file} | ضمان ملاحي لإذن التسليم · {file} | update |
 | Supplier: {name} · {file} | المورد: {name} · {file} | notice only |
 | The delivery order changed after the declaration was prepared · {file} | تغيّرت إذن التسليم بعد إعداد البيان · {file} | update |

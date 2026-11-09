@@ -4607,7 +4607,9 @@
    "to": [
     "broker"
    ],
-   "mail": []
+   "mail": [
+    "appointment_answered"
+   ]
   },
   {
    "en": "Shipping guarantee cancelled · {file}",
