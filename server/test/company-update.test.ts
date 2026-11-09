@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
+import { verifyingWords } from "@core/kyb";
 import type { State } from "@core/types";
 
 // A company updates its details from its own profile with the paper that shows them: the details follow the paper,
@@ -39,5 +40,25 @@ describe("updating the company's details", () => {
     const v = st.verifications.find((x) => x.org === "gulf" && x.state === "pending_review")!;
     COMMANDS.decideVerification(st, { org: "sila", person: "p-mariam" }, v.id, false, "The licence isn't on the ministry's register");
     expect(st.orgs.gulf.verified).toBe("unverified");
+  });
+  it("turned down, every page says so with the reason, until a paper is given again (audit A6, 9 Nov)", () => {
+    COMMANDS.addPaper(st, gulf, "IL", file("il4"), { number: "IL-2027-000779" });
+    const v = st.verifications.find((x) => x.org === "gulf" && x.state === "pending_review")!;
+    expect(verifyingWords(st, st.orgs.gulf).title.en).toBe("Verification pending");
+    COMMANDS.decideVerification(st, { org: "sila", person: "p-mariam" }, v.id, false, "The licence isn't on the ministry's register");
+    const w = verifyingWords(st, st.orgs.gulf);
+    expect(w.title.en).toBe("Sila couldn't verify your company");
+    expect(w.banner.en).toMatch(/^Sila couldn't verify your company\. Upload the corrected paper/);
+    expect(w.why?.map((x) => x.en)).toEqual(["The licence isn't on the ministry's register"]);
+    // the corrected paper opens a new review: being checked again
+    COMMANDS.addPaper(st, gulf, "IL", file("il5"), { number: "IL-2027-000780" });
+    expect(st.orgs.gulf.verified).toBe("pending");
+    expect(verifyingWords(st, st.orgs.gulf).title.en).toBe("Verification pending");
+  });
+  it("the screens take the status from that one place (audit A6)", () => {
+    const read = (f: string) => require("node:fs").readFileSync(require("node:path").join(__dirname, "../../web/src", f), "utf8");
+    expect(read("components/shell.tsx")).toMatch(/verifyingWords\(me\.st, me\.org\)\.banner/);
+    expect(read("app/trade/papers/page.tsx")).toMatch(/L\(verifyingWords\(st, me\.org\)\.title\)/);
+    expect(read("app/trade/papers/page.tsx")).not.toMatch(/tx\("Verification pending"/);
   });
 });

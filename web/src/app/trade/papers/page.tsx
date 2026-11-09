@@ -15,6 +15,7 @@ import { PAPER_BASIS } from "@/lib/sila/parties";
 import { Cites } from "@/components/sila/law";
 import type { DocType } from "@/lib/sila/types";
 import { isHome } from "@/lib/sila/home";
+import { verifyingWords } from "@/lib/sila/kyb";
 import { PERIODS } from "@/lib/sila/periods";
 
 /**
@@ -82,7 +83,7 @@ export default function Papers() {
         </Card>
         <div className="space-y-6">
           {(me.org.verified === "verified" || registersPapers(me.org) || !!why) && <Card>
-            <CardHeader title={me.org.verified === "verified" ? tx("Verified by Sila", "موثّقة لدى صلة") : tx("Verification pending", "التوثيق قيد المراجعة")} action={me.org.verified === "verified" ? <BadgeCheck className="size-5 text-sea-500" /> : <CircleAlert className="size-5 text-warn" />} />
+            <CardHeader title={me.org.verified === "verified" ? tx("Verified by Sila", "موثّقة لدى صلة") : L(verifyingWords(st, me.org).title)} action={me.org.verified === "verified" ? <BadgeCheck className="size-5 text-sea-500" /> : <CircleAlert className="size-5 text-warn" />} />
             <p className="px-5 py-4 text-[12.5px] leading-relaxed text-muted">{(() => {
               // what Sila's reviewer did, as the record shows it: each paper checked with its issuer, or the papers read
               const verified = me.org.verified === "verified";
@@ -90,6 +91,9 @@ export default function Papers() {
               // a bank is verified by Sila's team, which opened its account
               if (me.org.kind === "bank" && verified) return tx("Verified by Sila's team, which opened your bank's account.", "وثّقها فريق صلة عند فتح حساب بنككم.");
               if (!isHome(me.org.country) && me.org.kind !== "bank") return verified ? tx("Your documents show as coming from a verified company.", "تظهر مستنداتكم صادرة عن شركة موثّقة.") : tx("Sila's reviewer checks what you gave before verifying the company.", "يراجع مراجع صلة ما قدّمتموه قبل توثيق الشركة.");
+              // turned down: the reviewer's reason, and what to do (the same words as the banner: kyb.ts verifyingWords)
+              const turned = verified ? undefined : verifyingWords(st, me.org);
+              if (turned?.why) return `${turned.why.map(L).join(" ")} ${L(turned.banner)}`;
               if (!verified) return tx("Sila's reviewer checks each paper with its issuer before verifying the company.", "يتحقق مراجع صلة من كل ورقة لدى الجهة المصدرة لها قبل توثيق الشركة.");
               return decided?.handChecked && Object.keys(decided.handChecked).length ? tx("Sila's reviewer checked each paper with its issuer.", "تحقّق مراجع صلة من كل ورقة لدى الجهة المصدرة لها.") : tx("Verified by Sila's reviewer from these papers.", "وثّقها مراجع صلة من هذه الأوراق.");
             })()}</p>

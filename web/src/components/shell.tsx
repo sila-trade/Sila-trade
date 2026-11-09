@@ -1,6 +1,6 @@
 "use client";
 import { openFindings } from "@/lib/sila/diligence";
-import { alertsOf } from "@/lib/sila/kyb";
+import { alertsOf, turnedDown, verifyingWords } from "@/lib/sila/kyb";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore } from "react";
@@ -435,7 +435,7 @@ export function Shell({ me, children }: { me: Me; children: React.ReactNode }) {
           {verifying && ownPages && (
             <div className="mb-5 flex items-start gap-2.5 rounded-xl border border-line bg-surface-solid/80 px-4 py-3 text-[13px] text-muted">
               <ShieldCheck className="mt-0.5 size-4 shrink-0 text-sea-600" />
-              <span>{lang === "ar" ? "تتحقق صلة من شركتكم. تعمل على الشحنات بعد توثيقها." : "Sila is verifying your company. You work on shipments once it is verified."}</span>
+              <span>{lang === "ar" ? verifyingWords(me.st, me.org).banner.ar : verifyingWords(me.st, me.org).banner.en}</span>
             </div>
           )}
           {me.org.suspended ? (
@@ -461,7 +461,7 @@ export function Shell({ me, children }: { me: Me; children: React.ReactNode }) {
 function BeingVerified({ me }: { me: Me }) {
   const { lang } = useT();
   const tx = (en: string, ar: string) => (lang === "ar" ? ar : en);
-  const turned = me.org.verified === "unverified" ? me.st.verifications.filter((v) => v.org === me.org.id && v.state === "rejected").sort((a, b) => (b.decidedAt ?? "").localeCompare(a.decidedAt ?? ""))[0] : undefined;
+  const turned = turnedDown(me.st, me.org);
   const team = me.ws === "broker" ? "/broker/team/" : "/trade/settings/";
   const papers = me.ws === "broker" ? "/broker/papers/" : "/trade/papers/";
   return (

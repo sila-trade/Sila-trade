@@ -1,5 +1,5 @@
 import type { Bi } from "../i18n";
-import type { KybAlert, KybKey, Org, SanctionMatch, State } from "./types";
+import type { KybAlert, KybKey, Org, SanctionMatch, State, Verification } from "./types";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
@@ -167,3 +167,26 @@ export const UNCHECKED = (): Record<KybKey, { state: "missing"; source: Bi }> =>
 
 /** A company title can go to or come from: verified by Sila, and not suspended. */
 export const eblReady = (st: Pick<State, "orgs">, org: string) => { const o = st.orgs[org]; return o?.verified === "verified" && kybStatus(o) !== "hold"; };
+
+/**
+ * The company's own verification, turned down by Sila's reviewer and not given again yet: the latest refusal (a person's
+ * licence check aside). Once it uploads a paper again, a new review opens (actions.ts attachToVerification).
+ */
+export function turnedDown(st: Pick<State, "verifications">, o: Pick<Org, "id" | "verified">): Verification | undefined {
+  if (o.verified !== "unverified") return undefined;
+  return st.verifications.filter((v) => v.org === o.id && !v.person && v.state === "rejected").sort((a, c) => (c.decidedAt ?? "").localeCompare(a.decidedAt ?? ""))[0];
+}
+
+/**
+ * Where a company's own verification stands, the same on every page that says it (the banner on its own pages, its
+ * papers' card, the card it sees until it is verified): being checked, or turned down with the reviewer's reason and
+ * what to do (audit A6, 9 November: the papers still read "Verification pending" after a refusal).
+ */
+export function verifyingWords(st: Pick<State, "verifications">, o: Pick<Org, "id" | "verified">): { title: Bi; banner: Bi; why?: Bi[] } {
+  const t = turnedDown(st, o);
+  if (!t) return { title: b("Verification pending", "التوثيق قيد المراجعة"), banner: b("Sila is verifying your company. You work on shipments once it is verified.", "تتحقق صلة من شركتكم. تعملون على الشحنات بعد توثيقها.") };
+  const why = t.reasons?.length ? t.reasons : t.note?.trim() ? [b(t.note.trim(), t.note.trim())] : undefined;
+  return { title: b("Sila couldn't verify your company", "لم تتمكن صلة من توثيق شركتكم"),
+    banner: b("Sila couldn't verify your company. Upload the corrected paper on its row: Sila checks the company again.", "لم تتمكن صلة من توثيق شركتكم. ارفعوا الورقة المصحّحة في سطرها، فتراجع صلة الشركة مجدداً."),
+    ...(why ? { why } : {}) };
+}
