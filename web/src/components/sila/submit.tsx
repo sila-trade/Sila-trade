@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { FileUp, LoaderCircle, ScanText, Sparkles } from "lucide-react";
 import { fmtNum, kwDayOf } from "@/lib/format";
 import { readDocument } from "@/lib/sila/engine";
-import { DOC_GROUPS } from "@/lib/sila/catalog";
+import { DOC_GROUPS, givesSailing } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
 import { shareAsk, submitDocument } from "@/lib/sila/store";
 import { ShareAsked } from "./checklist";
@@ -72,7 +72,8 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
   }, [phase]);
 
   if (!it || !preview) return null;
-  const transport = it.type === "BL" || it.type === "AWB" || it.type === "CMR";
+  // (the multimodal bill and the sea waybill too: the core takes none without the arrival)
+  const transport = givesSailing(it.type);
   // a transport document's date is the day it left (shipped on board, the flight's, taken over): the sailing follows it,
   // read or typed, until the sender sets a day of their own
   const onEntered = (read: Entered) => {

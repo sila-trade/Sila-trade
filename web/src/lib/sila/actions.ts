@@ -3,7 +3,7 @@ import { versionChanges } from "./doc-words";
 import { CONTACT, HOME, isHome } from "./home";
 import { type Bi, lowerFirst, arDaysOf, arDocs, arDocsOf, arFem, arLateDocs, arFiles, arFor, arN, enDays, noStop, owns, side, termsIn, upperFirst } from "../i18n";
 import { originGroup } from "./catalog";
-import { againName, AGENT_NAME, agentRole, BILL_KINDS, CARRIAGE_TYPES, WAYBILLS, COUNTRY, DOC, DOC_GROUPS, billOn, docAs, docOn, FROM_ABROAD, hasAgent, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, readField, RULES, sellerCarries, TRANSPORT_ITEMS, paymentOf } from "./catalog";
+import { againName, AGENT_NAME, agentRole, BILL_KINDS, CARRIAGE_TYPES, WAYBILLS, COUNTRY, DOC, DOC_GROUPS, billOn, docAs, docOn, FROM_ABROAD, hasAgent, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, readField, RULES, sellerCarries, TRANSPORT_ITEMS, paymentOf, givesSailing } from "./catalog";
 import { INCOTERM_RULES } from "./incoterms";
 import { codesAt, isActionable, isAsk, isDone, isReleased, joinBi, packingKept, packingListOwed, repack, reorigin, ruleApplies, wanted, ruleDueAt, hasArrived, invoiceCurrency, originalsHow, inParts, partDocs, shippedInvoice, barredOrigin, addDays, canonRule, paperOf, addEvent, ruleNote, orderOf, kybNeed, containerList, creditDoc, isClosed, isDeclared, blComplete, blDraft, buildChecklist, exemptible, goodToAdd, itemFor, DAY, docOf, dueAt, owedFrom, strangersOn, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, fileParties, namedParties, readDocument, goodsCallFor, recheck, repay, rerule, reterms, retariff, recarry, nameItems, handable, suppliersOf, land, shipped, rulesAt, stage, standInLines, uid, creditBank, orderBill, postNotice } from "./engine";
 import { barredBy, goodsName, type KwLine, linesUnder, tariffLines, tariffReady } from "./tariff";
@@ -1239,7 +1239,6 @@ function moveAgent(st: State, s: Shipment, next: string, from: string, by = from
 }
 
 /** The documents that carry the goods' sailing: their sender gives the departure and the expected arrival. */
-const TRANSPORT_DOCS = TRANSPORT_ITEMS;
 
 /** The transport document's port of loading is where the goods leave from, where the file didn't know it yet: the
  * country they leave from is the port's (a seller in one country shipping from another's port). A new country changes
@@ -1291,7 +1290,7 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   // the transport document comes with the expected arrival: whoever books the carriage under the terms (the supplier
   // under C and D terms, the importer's side under E and F) gives it, from the carrier's schedule; customs and the
   // declaration work from it
-  need(fabricating() || !TRANSPORT_DOCS.includes(it.type) || !!(confirmed?.dates?.eta ?? s.eta), "no_arrival",
+  need(fabricating() || !givesSailing(it.type) || !!(confirmed?.dates?.eta ?? s.eta), "no_arrival",
     "Give the date the goods are expected to arrive, from the carrier's schedule", "أدخلوا موعد وصول البضاعة المتوقع، من جدول الناقل");
   // a paper bill states how many originals were issued (UCP 600 Art. 20(a)(iv)): one to nine
   const issued = confirmed?.originals?.issued;

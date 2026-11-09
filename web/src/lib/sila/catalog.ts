@@ -501,6 +501,12 @@ export const WAYBILLS: DocType[] = ["SWB", "AWB", "HAWB", "CMR", "CIM"];
  * waybill, the road consignment note. */
 export const TRANSPORT_ITEMS: DocType[] = ["BL", "EBL", "SWB", "AWB", "CMR", "FBL"];
 /**
+ * A transport document comes with its sailing, from the carrier's schedule: when the goods left and when they are
+ * expected. Its form asks them (submit.tsx), and the file takes it only with the arrival (actions.ts submitDocument):
+ * one rule for both, the multimodal bill and the sea waybill as much as the bill of lading.
+ */
+export const givesSailing = (t: DocType) => TRANSPORT_ITEMS.includes(t);
+/**
  * A document asked for again, by who can put it right: a certificate is replaced by the authority or body that issued
  * it; the supplier's own papers (the invoice, the packing list) are amended.
  */

@@ -1,6 +1,8 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS, type NewShipment } from "@core/actions";
-import { billOn } from "@core/catalog";
+import { billOn, givesSailing } from "@core/catalog";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { bankDocsFor } from "@core/engine";
 import { resetEnv, setEnv } from "@core/env";
 import { originalsOwed } from "@core/originals";
@@ -53,5 +55,22 @@ describe("one multimodal bill from origin", () => {
     const lc = open({ payment: "lc" });
     expect(bankDocsFor(file(lc))).toContain("FBL");
     expect(bankDocsFor(file(lc))).not.toContain("CMR");
+  });
+  it("comes with its sailing: the form asks the arrival the file takes it only with (audit K1, 9 Nov)", () => {
+    // opened as the wizard opens it, with no dates: they come with the booking and the transport document
+    const id = open({ etd: undefined, eta: undefined });
+    const fbl = item(id, "FBL")!, ningbo = { org: "ningbo", person: "p-chen" };
+    const doc = { number: "FBL-26-0911", date: "2026-11-09", consignee: "gulf", vessel: "Orient Star", voyage: "2611W", plate: "SA 4417", grossKg: 13600, packages: 400 };
+    expect(() => COMMANDS.submitDocument(st, ningbo, id, fbl.key, pdf("fbl"), "link", undefined, doc)).toThrow(expect.objectContaining({ code: "no_arrival" }));
+    // one rule for both: the multimodal bill (and the sea waybill) is a document whose form asks its sailing
+    expect(givesSailing("FBL")).toBe(true);
+    expect(givesSailing("SWB")).toBe(true);
+    expect(givesSailing("INV")).toBe(false);
+    const form = readFileSync(join(__dirname, "../../web/src/components/sila/submit.tsx"), "utf8");
+    expect(form).toMatch(/const transport = givesSailing\(it\.type\);/);
+    // with the sailing given on the form, it goes in, and the file takes the dates
+    COMMANDS.submitDocument(st, ningbo, id, fbl.key, pdf("fbl"), "link", { dates: { etd: "2026-11-09", eta: "2026-12-02" } }, doc);
+    expect(item(id, "FBL")!.doc).toBeTruthy();
+    expect(file(id).eta?.slice(0, 10)).toBe("2026-12-02");
   });
 });
