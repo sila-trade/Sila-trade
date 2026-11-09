@@ -1,6 +1,7 @@
 "use client";
 import { BANK_DOCS, docsWithBank } from "@/lib/sila/bank";
 import { spellOut } from "@/lib/sila/spell";
+import { refParts } from "@/lib/sila/bidi";
 import { laterWords } from "@/lib/sila/item-words";
 import Link from "next/link";
 import { useCallback, useSyncExternalStore } from "react";
@@ -28,16 +29,12 @@ function subscribeNow(cb: () => void) {
 }
 /**
  * A sentence with references in it ("CL-2026-0871", "EUR", an e-mail address): in Arabic each reference keeps its own left-to-right order
- * and stays on one line. Plain numbers ("60,480", "27%") read left to right already and are left alone.
+ * and stays on one line, and a phrase of several Latin words keeps its words in order and may wrap (lib/sila/bidi.ts).
  */
 export function WithRefs({ text, numbered }: { text: string; numbered?: boolean }) {
   const { lang } = useT();
   if (lang !== "ar") return <>{text}</>;
-  const parts = text.split(/([A-Za-z0-9][A-Za-z0-9\-/.@_+]*[A-Za-z0-9]|[A-Za-z])/g);
-  // `numbered`: a sentence that names companies too keeps only references with a number in them whole ("TD-26-0417");
-  // a name of several words is left to the reading order around it, which keeps its words in order
-  const ref = (x: string) => /[A-Za-z]/.test(x) && (!numbered || /\d/.test(x));
-  return <>{parts.map((x, i) => (i % 2 && ref(x) ? <bdi key={i} dir="ltr" className="whitespace-nowrap">{x}</bdi> : x))}</>;
+  return <>{refParts(text, numbered).map((x, i) => (x.ltr ? <bdi key={i} dir="ltr" className={x.ltr === "ref" ? "whitespace-nowrap" : undefined}>{x.text}</bdi> : x.text))}</>;
 }
 
 export function useNow() {
