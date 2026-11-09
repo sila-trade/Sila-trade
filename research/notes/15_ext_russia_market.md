@@ -177,8 +177,8 @@ each other. That is the gap Sila fills, and it is real.
   25%, Elvis-Plus 25%) under a public-private agreement, 50 kopecks a code paid by business (Government Decree 577 of
   8 May 2019); its 2019 plan: RUB 205bn invested over 15 years (infostart.ru; markirovka.ru). Electronic transport
   documents: several accredited operators, paid by business (140-ФЗ). СПОТ: a state system (FNS).
-- **Consequence for the plan:** start from the mandate, as CargoX did in Egypt: a trial in 2027, the rule for every
-  import from 2028. The fee is the importer's, in roubles (owner, 10 Nov), where Egypt's is the foreign exporter's: the
+- **Consequence for the plan:** start from the mandate, as CargoX did in Egypt: the rule for every import from 2027,
+  with no trial (owner, 10 Nov: mandatory use straight off the bat; only Sila's share of declarations grows). The fee is the importer's, in roubles (owner, 10 Nov), where Egypt's is the foreign exporter's: the
   party the rule binds, with no payment from abroad. The risk to name: Russia tends to give such a mandate to a state
   system (СПОТ) or a state-linked operator (ЦРПТ), so Sila enters as the operator under an agreement with the state,
   through its Russian company and, most likely, a Russian partner.
