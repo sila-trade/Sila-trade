@@ -1,0 +1,56 @@
+{
+ "note": "Facts about a file still worked out by hand outside the function that holds them (server/scripts/check-facts.mjs): each count may only fall.",
+ "kinds": {
+  "doc-lists": {
+   "total": 11,
+   "files": {
+    "web/src/lib/sila/engine.ts": 3,
+    "web/src/lib/sila/guide.ts": 2,
+    "web/src/components/sila/bank-set.tsx": 1,
+    "web/src/lib/sila/actions.ts": 1,
+    "web/src/lib/sila/bank.ts": 1,
+    "web/src/lib/sila/filing.ts": 1,
+    "web/src/lib/sila/procedure.ts": 1,
+    "web/src/lib/sila/types.ts": 1
+   }
+  },
+  "check-picks": {
+   "total": 31,
+   "files": {
+    "web/src/lib/sila/signals.ts": 9,
+    "web/src/components/sila/checks.tsx": 4,
+    "web/src/lib/sila/plan.ts": 4,
+    "web/src/lib/sila/bank.ts": 3,
+    "web/src/lib/sila/customs-card.ts": 2,
+    "web/src/lib/sila/procedure.ts": 2,
+    "web/src/components/sila/guide.tsx": 1,
+    "web/src/lib/sila/actions.ts": 1,
+    "web/src/lib/sila/agency.ts": 1,
+    "web/src/lib/sila/checklist-card.ts": 1,
+    "web/src/lib/sila/doc-words.ts": 1,
+    "web/src/lib/sila/policy.ts": 1,
+    "web/src/lib/sila/view.ts": 1
+   }
+  },
+  "arrival": {
+   "total": 13,
+   "files": {
+    "web/src/lib/sila/actions.ts": 5,
+    "web/src/lib/sila/plan.ts": 2,
+    "web/src/lib/sila/procedure.ts": 2,
+    "web/src/lib/sila/brief.ts": 1,
+    "web/src/lib/sila/desk-card.ts": 1,
+    "web/src/lib/sila/library.ts": 1,
+    "web/src/lib/sila/requests-card.ts": 1
+   }
+  },
+  "local-facts": {
+   "total": 3,
+   "files": {
+    "web/src/components/sila/party-screen.tsx": 1,
+    "web/src/lib/sila/actions.ts": 1,
+    "web/src/lib/sila/bank.ts": 1
+   }
+  }
+ }
+}
