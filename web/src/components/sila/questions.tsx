@@ -5,13 +5,15 @@ import { fmtDate } from "@/lib/format";
 import { docOn } from "@/lib/sila/catalog";
 import { currentDocs, seesDoc } from "@/lib/sila/view";
 import type { Me } from "@/lib/sila/me";
-import { answerQuestion, askQuestion, replyQuestion } from "@/lib/sila/store";
+import { answerQuestion, askDocuments, askQuestion, replyQuestion } from "@/lib/sila/store";
 import { isOpen } from "@/lib/sila/engine";
 import { canReplyQuestion, onImporterSide } from "@/lib/sila/policy";
-import type { Shipment, State } from "@/lib/sila/types";
+import type { DocType, Shipment, State } from "@/lib/sila/types";
+import { askableDocs } from "@/lib/sila/customs-card";
+import { askSendWords } from "@/lib/sila/customs-words";
 import { useT } from "../i18n-provider";
 import { Badge, btn, Card, cx, field } from "../ui";
-import { useTx } from "./bits";
+import { AnswerBy, byOf, useSay, useTx } from "./bits";
 import { DocModal } from "./paper";
 import { lowerFirst } from "@/lib/i18n";
 import { uploadForAnswerWords } from "@/lib/sila/doc-words";
@@ -44,8 +46,12 @@ export function AttachDoc({ s, st, org, value, onChange }: { s: Shipment; st: St
 
 export function Questions({ s, me }: { s: Shipment; me: Me }) {
   const { L, lang } = useT();
+  const say = useSay();
   const tx = useTx();
   const [text, setText] = useState("");
+  // the documents the officer asks for with it, and the day to answer by (its own to give)
+  const [asking, setAsking] = useState<DocType[]>([]);
+  const [by, setBy] = useState("");
   const [reply, setReply] = useState<Record<string, string>>({});
   const [attach, setAttach] = useState<Record<string, string>>({});
   const [viewing, setViewing] = useState<string | null>(null);
@@ -120,9 +126,24 @@ export function Questions({ s, me }: { s: Shipment; me: Me }) {
         <div className="space-y-2 border-t border-line px-5 py-4">
           <div className="text-[13px] font-semibold">{tx("Ask the importer and its broker", "اسألوا المستورد ومخلّصه")}</div>
           <textarea value={text} onChange={(e) => setText(e.target.value)} rows={2} placeholder={tx("e.g. The invoice doesn't state the goods' origin", "مثال: لا تذكر الفاتورة منشأ البضاعة")} className={field} />
-          <div className="flex justify-end">
-            <button disabled={!text.trim()} onClick={() => { const v = text.trim(); askQuestion(me.actor, s.id, { en: v, ar: v }); setText(""); }} className={btn.primary}>
-              <Send className="size-4 rtl:-scale-x-100" />{tx("Send", "أرسلوا")}
+          <div>
+            <div className="mb-1.5 text-[12.5px] text-muted">{tx("Documents to send with the answer (optional)", "مستندات تُرسل مع الإجابة (اختياري)")}</div>
+            <div className="flex flex-wrap gap-1.5">
+              {askableDocs(s).map((t) => {
+                const on = asking.includes(t);
+                return <button key={t} type="button" aria-pressed={on} onClick={() => setAsking(on ? asking.filter((x) => x !== t) : [...asking, t])}
+                  className={cx("rounded-full border px-2.5 py-1 text-[12px]", on ? "border-accent bg-accent-soft text-accent-text" : "border-line text-muted hover:text-fg")}>{L(docOn(s, t, "short"))}</button>;
+              })}
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-2">
+            {asking.length > 0 && <AnswerBy id="ask-by" value={by} onChange={setBy} />}
+            <button disabled={!text.trim()} onClick={() => {
+              const v = { en: text.trim(), ar: text.trim() };
+              if (asking.length) askDocuments(me.actor, s.id, asking.map((type) => ({ type, text: v })), byOf(by)); else askQuestion(me.actor, s.id, v);
+              setText(""); setAsking([]); setBy("");
+            }} className={btn.primary}>
+              <Send className="size-4 rtl:-scale-x-100" />{say(askSendWords(asking.length))}
             </button>
           </div>
         </div>

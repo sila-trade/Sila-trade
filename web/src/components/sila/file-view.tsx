@@ -182,6 +182,7 @@ export function CustomsSwitch({ s, me }: { s: Shipment; me: Me }) {
       <div className="min-w-0">
         <div className="font-medium text-fg">{hasArrived(s) ? tx("Customs sees this file", "تطّلع الجمارك على الملف") : tx("Customs sees this file before arrival", "تطّلع الجمارك على الملف قبل الوصول")}</div>
         <div className="text-muted">{say(w.state)}</div>
+        {w.notice && <div className="mt-1 text-muted">{say(w.notice)}</div>}
       </div>
       <Switch checked={s.customs.shared || pending} onChange={(on) => (on ? turnOn() : setAsking(true))} label={hasArrived(s) ? tx("Customs sees this file", "تطّلع الجمارك على الملف") : tx("Customs sees this file before arrival", "تطّلع الجمارك على الملف قبل الوصول")} />
       <Modal open={asking} onClose={() => setAsking(false)} title={tx("Stop customs seeing this file?", "إيقاف اطّلاع الجمارك على الملف؟")}

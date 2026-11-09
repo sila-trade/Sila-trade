@@ -5,8 +5,8 @@ import { fmtDate, kwDay } from "@/lib/format";
 import { LIVE } from "@/lib/mode";
 import { uploadChosen } from "@/lib/live/state";
 import { COUNTRY } from "@/lib/sila/catalog";
-import { kybNeed } from "@/lib/sila/engine";
-import { KYB_KEYS, kybStatus } from "@/lib/sila/kyb";
+import { verifyAsk } from "@/lib/sila/engine";
+import { KYB_KEYS, verifyOfferWords } from "@/lib/sila/kyb";
 import type { Me } from "@/lib/sila/me";
 import { giveKyb } from "@/lib/sila/store";
 import { useT } from "../i18n-provider";
@@ -18,11 +18,8 @@ import { owns } from "@/lib/i18n";
 
 type File = { name: string; size?: number; sha256?: string; mime?: string };
 
-/**
- * Whether a supplier is shown "Verify your company": a file requires it (kybNeed), or it gave something or was refused.
- * Any other supplier is asked nothing.
- */
-export const asksVerify = (st: Me["st"], o: Me["org"]) => !!o.kyb && kybStatus(o) !== "verified" && (!!kybNeed(st, o.id) || !!o.kyb.given || !!o.kyb.refused);
+/** Whether a supplier is asked to verify its company: a file requires it, or it gave something or was refused (engine.ts verifyAsk). */
+export const asksVerify = (st: Me["st"], o: Me["org"]) => verifyAsk(st, o) === "needed";
 
 /**
  * A foreign supplier verifies its company once, when a file requires it, from its link or its workspace: its registry extract, who signs for
@@ -46,7 +43,9 @@ export function VerifyCompany({ me, className, onLink, footer }: { me: Me; class
   const [f, setF] = useState({ registryNo: "", authority: "", issued: "", signatory: "", title: "", iban: "", bank: "" });
   const input = useRef<HTMLInputElement>(null);
   const letterInput = useRef<HTMLInputElement>(null);
-  if (!k || !asksVerify(me.st, o)) return null;
+  // asked where a file requires it; otherwise offered, for the supplier to give of its own accord (engine.ts verifyAsk)
+  const ask = verifyAsk(me.st, o);
+  if (!k || !ask) return null;
   const set = (x: Partial<typeof f>) => setF((v) => ({ ...v, ...x }));
   const given = k.given;
   const needsFile = !file && !given?.extract;
@@ -62,6 +61,7 @@ export function VerifyCompany({ me, className, onLink, footer }: { me: Me; class
   const again = !!k.refused && !!given && given.at > k.refused.at;
   const sub = k.refused && !again ? ta("Sila couldn't verify your company. Correct what is below and give it again.", "تعذّر على صلة توثيق شركتكم. صحّحوا ما يلي وقدّموه مجدداً.", "تعذّر على صلة توثيق شركتكم. صحّح ما يلي وقدّمه مجدداً.")
     : given ? tx(`Given on ${fmtDate(given.at, "en")}. Sila is reviewing it.`, `قُدّم في ${fmtDate(given.at, "ar")}. تراجعه صلة.`)
+      : ask === "offered" ? L(verifyOfferWords)
       : tx(`An electronic bill of lading passes only between verified companies: your registry extract, who signs for the company and the account your invoices are paid to.`, `لا ينتقل سند الشحن الإلكتروني إلا بين شركات موثّقة: مستخرج سجلكم التجاري والمفوض بالتوقيع والحساب الذي تُدفع إليه فواتيركم.`);
   return (
     <>

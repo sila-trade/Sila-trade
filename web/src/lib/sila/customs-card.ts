@@ -10,7 +10,7 @@ import { docOf, exportGaps, fromFiling, gateOf, hasArrived, isDeclared, isOpen, 
 import { govName } from "./law";
 import { type Actor, atCustoms, canUndoReview } from "./policy";
 import { attentionOf, dutyAtStake, signalsOf, valueReview } from "./signals";
-import type { Shipment, State } from "./types";
+import type { DocType, Shipment, State } from "./types";
 
 // Customs' cards on a shared file (customs.tsx, customs/pack/page.tsx), each as customs reads it: whether it shows, what
 // it holds and what it says. The screens lay them out and decide nothing; the walks read the same (screen-words.ts), so
@@ -159,6 +159,17 @@ export function packFactsCard(st: State, s: Shipment, now: number) {
     tests: testsOwed(st, s),
   };
 }
+
+/**
+ * What customs or an agency can ask the importer's side for on a file, several at once (askDocuments): every document
+ * on its checklist, which may be asked again amended or replaced, and those an officer asks of a declaration in practice
+ * beyond it (GCC Common Customs Law Art. 27(1)): the sales contract and purchase order, the packing list, the
+ * certificate of origin, the freight and insurance documents, the proof of the price paid, and an inspection or
+ * analysis report or a safety data sheet.
+ */
+export const GOV_ASKS: DocType[] = ["CONTRACT", "PO", "PL", "COO", "FREIGHT", "INSCERT", "REMIT", "INSPECTION", "COA", "SDS"];
+export const askableDocs = (s: Pick<Shipment, "checklist">): DocType[] =>
+  [...new Set([...s.checklist.filter((i) => !i.question && i.type !== "OTHER").map((i) => i.type), ...GOV_ASKS])];
 
 /** Sila's signals on the file for customs, most serious first, each with where its evidence is (customs/pack/page.tsx
  * SignalsCard). Advisory. */

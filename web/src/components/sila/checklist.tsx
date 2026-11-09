@@ -29,7 +29,7 @@ import { partyLabel, roleOn } from "./release";
 import { appointStage } from "./appoint";
 import { GoodsPicker } from "./tariff-codes";
 import { brokerTurn, checklistCard } from "@/lib/sila/checklist-card";
-import { askForWords,  checklistRowWords, dropInvoiceWords, exemptionLine, exemptWords, nameAgentWords, readToConfirmWords, shareTitle } from "@/lib/sila/checklist-words";
+import { askForWords,  checklistRowWords, dropInvoiceWords, exemptionLine, exemptWords, agentPickerWords, nameAgentWords, readToConfirmWords, shareTitle } from "@/lib/sila/checklist-words";
 
 type Props = {
   s: Shipment;
@@ -550,13 +550,13 @@ export function NameAgent({ s, me }: { s: Shipment; me: Me }) {
   const [agent, setAgent] = useState<string | NewParty | undefined>(undefined);
   if (!open) return (
     <div className="mt-2 flex flex-wrap items-center gap-2">
-      <button onClick={() => setOpen(true)} className={cx(btn.primary, "px-3 py-1.5")}><Send className="size-4 rtl:-scale-x-100" />{say(nameAgentWords(s))}</button>
+      <button onClick={() => setOpen(true)} className={cx(btn.primary, "px-3 py-1.5")}><Send className="size-4 rtl:-scale-x-100" />{say(nameAgentWords(me.st, s))}</button>
       <span className="text-[12.5px] text-muted">{tx("It issues the delivery order here, from its own link.", "يصدر إذن التسليم هنا، من رابطه الخاص.")}</span>
     </div>
   );
   return (
     <div className="mt-2 max-w-md space-y-2 rounded-xl border border-line bg-surface-solid/70 p-3">
-      <AgentPicker id={`agent-${s.id}`} mode={s.mode} s={s} value={agent} onChange={setAgent} st={me.st} title={s.mode === "air" ? tx("The airline's cargo agent at the arrival airport", "وكيل الشحن لشركة الطيران في مطار الوصول") : tx("The shipping line's agent at the port of discharge", "وكيل الخط الملاحي في ميناء التفريغ")} />
+      <AgentPicker id={`agent-${s.id}`} mode={s.mode} s={s} value={agent} onChange={setAgent} st={me.st} title={say(agentPickerWords(me.st, s))} />
       <div className="flex gap-2">
         <button disabled={!agent || !partyOk(agent)} onClick={() => { correctDetails(me.actor, s.id, { agent: agent! }); setOpen(false); }} className={cx(btn.primary, "px-3 py-1.5")}><Send className="size-4 rtl:-scale-x-100" />{tx("Send its link", "أرسلوا رابطه")}</button>
         <button onClick={() => setOpen(false)} className={cx(btn.ghost, "px-3 py-1.5")}>{tx("Cancel", "إلغاء")}</button>

@@ -65,6 +65,9 @@ export function packWords(st: Pick<State, "orgs">, s: Shipment, { arrived, revie
 }
 /** How many of the file's documents are in. */
 export const docsInWords = (done: number, total: number): Bi => b(`${done} of ${total}`, `${done} من ${total}`);
+/** The officer's ask (questions.tsx): a question in words, or with it the documents picked (askDocuments). */
+export const askSendWords = (n: number): Bi => (n === 0 ? b("Send", "أرسلوا") : n === 1 ? b("Ask for this document", "اطلبوا هذا المستند")
+  : b(`Ask for these ${n} documents`, `اطلبوا هذه المستندات (${n})`));
 /** The notice customs had before arrival, in days. */
 export const noticeDaysWords = (n: number): Bi => b(`${n} days`, n <= 10 ? `${n} أيام` : `${n} يوماً`);
 /** The duty at stake across the signals, and a signal's own beside others'. */

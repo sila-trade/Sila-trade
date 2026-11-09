@@ -2,7 +2,7 @@ import { hasArrived } from "./arrival";
 import type { Bi } from "../i18n";
 import { HOME } from "./home";
 import { clock, demoHash, digest, eblOn, fabricating, newId } from "./env";
-import { approvedBody, APPROVED_BODIES, CARRIAGE_TYPES, TITLE_BILLS, SEA_BILLS, LADING_DOCS, transportRow, transportRowType, transportDocType, COUNTRY, DOC, docOn, entryKind, GCC, GMARK_LIST2, GOODS, incotermOf, MEAT_HS, onList, originGroup, PAPER_TYPES, POSTS, RULES, sellerCarries, termsOf, TRANSPORT_ITEMS } from "./catalog";
+import { agentName, HOUSE_BILLS, approvedBody, APPROVED_BODIES, CARRIAGE_TYPES, TITLE_BILLS, SEA_BILLS, LADING_DOCS, transportRow, transportRowType, transportDocType, COUNTRY, DOC, docOn, entryKind, GCC, GMARK_LIST2, GOODS, incotermOf, MEAT_HS, onList, originGroup, PAPER_TYPES, POSTS, RULES, sellerCarries, termsOf, TRANSPORT_ITEMS } from "./catalog";
 import { agencyName, agencyRef, barredBy, dutyLine, goodsName, hasRate, type KwLine, lineName, lineOf, tariffLines, tariffReady, toKwd } from "./tariff";
 import type { BlForm, BlKind, Check, ChecklistItem, Collection, Doc, DocType, Goods, ItemState, LedgerEvent, Line, Measure, Milestone, Org, Originals, Payment, Request, Rule, Shipment, Stage, State } from "./types";
 import { lowerFirst, arDocs, enDocs, noStop, owns, upperFirst } from "../i18n";
@@ -10,7 +10,7 @@ import { dayStart, fmtDate, kwDay, kwDays } from "../format";
 import { authorityOf, BODY, BODY_BY_KGAC, type BodyId, bodyName, type Cite, cite, citeText, goodsOfNumber, isFoodBy, numbersOf } from "./law";
 import { agenciesNamed, type FileFacts, fileMeets, linesMeeting, meets, readsLines } from "./regulation/trigger";
 import { REQUIREMENTS, type Requirement } from "./regulation/requirements";
-import { eblReady } from "./kyb";
+import { eblReady, kybStatus } from "./kyb";
 import { PERIODS } from "./periods";
 import { VET_POSTS } from "./desk";
 import { LIVE_ANIMALS } from "./regulation/lists";
@@ -2043,6 +2043,15 @@ export function kybNeed(st: Pick<State, "shipments" | "docs" | "orgs">, org: str
   const files = st.shipments.filter((s) => s.exporter === org && !s.cancelled);
   if (files.some((s) => s.billKind === "ebl")) return "ebl";
 }
+/**
+ * Whether a foreign supplier is shown "Verify your company": needed where a file requires it (kybNeed), or once it gave
+ * something or was refused; otherwise offered, never asked: it may verify of its own accord, and its buyers then see its
+ * documents as from a verified company. Nothing for a company that isn't verified this way, or already is.
+ */
+export function verifyAsk(st: Pick<State, "shipments" | "docs" | "orgs">, o: Org): "needed" | "offered" | undefined {
+  if (!o.kyb || kybStatus(o) === "verified") return undefined;
+  return kybNeed(st, o.id) || o.kyb.given || o.kyb.refused ? "needed" : "offered";
+}
 
 export function originClaim(st: Pick<State, "docs" | "orgs">, s: Shipment) {
   // (of an invoice shipped in parts, the part this file carries)
@@ -2524,6 +2533,19 @@ export const remindedToday = (requests: Request[], s: Shipment, org: string, now
   requests.some((r) => r.shipment === s.id && r.to === org && !!r.reminded && now - new Date(r.reminded).getTime() < 864e5);
 
 export { arrivalAhead, arrivalCome, datesInOrder, hasArrived } from "./arrival";
+
+/**
+ * The goods travel under a forwarder's house bill (a house air waybill by air): the forwarder's agent at arrival takes
+ * them from the carrier against the master bill and releases them to the consignee against the house bill, so the
+ * delivery order is its to issue, not the carrier's agent's. Known once the bill is in, or drafted in Sila.
+ */
+export function underHouseBill(st: Pick<State, "docs" | "orgs">, s: Pick<Shipment, "bl" | "checklist">): boolean {
+  if (s.bl) return s.bl.house;
+  const row = transportRow(s), d = row?.doc ? st.docs[row.doc] : undefined, by = d ? st.orgs[d.issuer] : undefined;
+  return !!d && (HOUSE_BILLS.includes(d.type) || (by?.kind === "trading" && by.profile === "forwarder"));
+}
+/** Who issues the file's delivery order at arrival, by role (catalog.ts agentName). */
+export const agentOf = (st: Pick<State, "docs" | "orgs">, s: Pick<Shipment, "bl" | "checklist" | "mode">): Bi => agentName(s.mode, underHouseBill(st, s));
 
 export const uid = (p: string) => newId(p);
 

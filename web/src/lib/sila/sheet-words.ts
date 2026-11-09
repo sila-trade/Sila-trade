@@ -1,9 +1,9 @@
 import { type Bi, arFem, owns } from "../i18n";
 import { fmtDate, kwDay } from "../format";
 import { APPROVED_BODIES } from "./agency";
-import { AGENT_NAME, originGroup } from "./catalog";
+import { originGroup } from "./catalog";
 import { appointStage } from "./checklist-words";
-import { availableFrom, deliveredAgainst, isAsk, isDeclared, isLater, isOpen, isOverdue, reusedHere, waitsFor } from "./engine";
+import { agentOf, availableFrom, deliveredAgainst, isAsk, isDeclared, isLater, isOpen, isOverdue, reusedHere, waitsFor } from "./engine";
 import { laterWords, notYet } from "./item-words";
 import { type Actor, canAskForOrder } from "./policy";
 import { agencyOf, isApproval } from "./process";
@@ -33,7 +33,7 @@ export function sheetWords(st: State, s: Shipment, it: ChecklistItem, a: Actor, 
   const group = originGroup(s.origin.country);
   const v = (youEn: string, youAr: string, theyEn: string, theyAr: string) => ({ you: b(youEn, youAr), they: b(theyEn, theyAr) });
   const against = deliveredAgainst(s, st);
-  const agentName = AGENT_NAME[s.mode === "air" ? "air" : "sea"];
+  const agentName = agentOf(st, s);
   const issuer = it.owner === s.agent;
   // the goods on board a day or more ago (the file's ship date): what follows their loading is no longer to come
   const loaded = !!s.etd && kwDay(new Date(now).toISOString()) > kwDay(s.etd);

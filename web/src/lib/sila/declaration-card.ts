@@ -52,7 +52,7 @@ export function declarationCard(st: State, s: Shipment, a: Actor) {
     sign: licensed ? {
       lead: refused.length ? refused[0].reason : !toPrepare.length ? b("Every document is in and checked. Review what you sign: the values and the documents as filed.", "اكتملت المستندات وفُحصت كلها. راجعوا ما توقّعونه: القيم والمستندات كما تُقدَّم.") : b("What's still open is listed on this sheet: sign once it's in.", "ما لم يكتمل مذكور في هذه الورقة: وقّعوا بعد اكتماله."),
       held: held.map((x) => x.reason), flagged: flagged.map((x) => x.reason),
-      orderFirst: !held.length && noOrder ? deliveryOrderFirstWords(s, hasArrived(s)) : undefined,
+      orderFirst: !held.length && noOrder ? deliveryOrderFirstWords(st, s, hasArrived(s)) : undefined,
     } : undefined,
     unlicensed: licensed ? undefined : d.state === "draft" ? onlyLicensedWords(approver?.name) : b("Only a licensed broker approves and signs it.", "لا يعتمده ويوقّعه إلا مخلّص مرخّص."),
     // the filing package: the documents attached, the checks that pass and those to note

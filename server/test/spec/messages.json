@@ -1131,6 +1131,42 @@
    ]
   },
   {
+   "en": "{name} names you as the forwarder's agent at the airport",
+   "ar": "سمّتكم {name} بصفة وكيل الشحن في المطار",
+   "to": [
+    "agent"
+   ],
+   "mail": []
+  },
+  {
+   "en": "{name} names you as the forwarder's agent at the airport · {file}",
+   "ar": "سمّتكم {name} بصفة وكيل الشحن في المطار · {file}",
+   "to": [
+    "agent"
+   ],
+   "mail": [
+    "documents_asked"
+   ]
+  },
+  {
+   "en": "{name} names you as the forwarder's agent at the port",
+   "ar": "سمّتكم {name} بصفة وكيل الشحن في ميناء الوصول",
+   "to": [
+    "agent"
+   ],
+   "mail": []
+  },
+  {
+   "en": "{name} names you as the forwarder's agent at the port · {file}",
+   "ar": "سمّتكم {name} بصفة وكيل الشحن في ميناء الوصول · {file}",
+   "to": [
+    "agent"
+   ],
+   "mail": [
+    "documents_asked"
+   ]
+  },
+  {
    "en": "{name} names you as the shipping agent",
    "ar": "سمّتكم {name} بصفة الوكيل الملاحي",
    "to": [
@@ -3287,6 +3323,15 @@
    ]
   },
   {
+   "en": "Documents needed changed · {file}",
+   "ar": "تغيّرت المستندات المطلوبة · {file}",
+   "to": [
+    "broker",
+    "importer"
+   ],
+   "mail": []
+  },
+  {
    "en": "Documents presented through you under the letter of credit · {file}",
    "ar": "مستندات مقدّمة عبركم بموجب الاعتماد المستندي · {file}",
    "to": [
@@ -4730,15 +4775,6 @@
    "mail": [
     "update"
    ]
-  },
-  {
-   "en": "Documents needed changed · {file}",
-   "ar": "تغيّرت المستندات المطلوبة · {file}",
-   "to": [
-    "broker",
-    "importer"
-   ],
-   "mail": []
   },
   {
    "en": "The document you asked for is in",

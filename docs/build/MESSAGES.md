@@ -14,7 +14,7 @@ for the file's particulars.
 | New file for you: {goods} | ملف جديد لكم: {goods} | notice only |
 | Sent in again · {file} | أُرسل مجدداً · {file} | notice only |
 
-## To the agent (40)
+## To the agent (44)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -37,6 +37,10 @@ for the file's particulars.
 | {name} is waiting for {n} document · {file} | {name} بانتظار مستند واحد · {file} | reminder |
 | {name} names you as the airline's cargo agent | سمّتكم {name} بصفة وكيل الشحن لشركة الطيران | notice only |
 | {name} names you as the airline's cargo agent · {file} | سمّتكم {name} بصفة وكيل الشحن لشركة الطيران · {file} | documents_asked |
+| {name} names you as the forwarder's agent at the airport | سمّتكم {name} بصفة وكيل الشحن في المطار | notice only |
+| {name} names you as the forwarder's agent at the airport · {file} | سمّتكم {name} بصفة وكيل الشحن في المطار · {file} | documents_asked |
+| {name} names you as the forwarder's agent at the port | سمّتكم {name} بصفة وكيل الشحن في ميناء الوصول | notice only |
+| {name} names you as the forwarder's agent at the port · {file} | سمّتكم {name} بصفة وكيل الشحن في ميناء الوصول · {file} | documents_asked |
 | {name} names you as the shipping agent | سمّتكم {name} بصفة الوكيل الملاحي | notice only |
 | {name} names you as the shipping agent · {file} | سمّتكم {name} بصفة الوكيل الملاحي · {file} | documents_asked |
 | Bill of lading amended · {file} | عُدّلت بوليصة الشحن · {file} | bill_of_lading |
@@ -149,6 +153,7 @@ for the file's particulars.
 | Charter party bill of lading: {name} sends it · {file} | بوليصة شحن مشارطة الإيجار: يرسلها {name} · {file} | notice only |
 | Details corrected · {file} | صُحّحت التفاصيل · {file} | update |
 | Diplomatic exemption · {file} | الإعفاء الدبلوماسي · {file} | update |
+| Documents needed changed · {file} | تغيّرت المستندات المطلوبة · {file} | notice only |
 | Duty paid · {file} | سُدّدت الرسوم · {file} | update |
 | eBL endorsed · {file} | ظُهّر سند الشحن الإلكتروني · {file} | notice only |
 | eBL handed over · {file} | سُلّم سند الشحن الإلكتروني · {file} | notice only |
@@ -191,7 +196,6 @@ for the file's particulars.
 | Shipping guarantee for the delivery order · {file} | ضمان ملاحي لإذن التسليم · {file} | update |
 | Supplier: {name} · {file} | المورد: {name} · {file} | notice only |
 | The delivery order changed after the declaration was prepared · {file} | تغيّرت إذن التسليم بعد إعداد البيان · {file} | update |
-| Documents needed changed · {file} | تغيّرت المستندات المطلوبة · {file} | notice only |
 
 ## To the clearance (4)
 
@@ -460,6 +464,7 @@ for the file's particulars.
 | Delivery order sent back to {name} · {file} | إعادة إذن التسليم إلى {name} للتصحيح · {file} | notice only |
 | Delivery order submitted · {file} | قُدّم إذن التسليم · {file} | received |
 | Directorate General of Civil Aviation (DGCA): Released · {file} | الإدارة العامة للطيران المدني: أُفرج عنها · {file} | update |
+| Documents needed changed · {file} | تغيّرت المستندات المطلوبة · {file} | notice only |
 | eBL {ref} from {name} | بوليصة إلكترونية {ref} من {name} | notice only |
 | eBL {ref} from {name} · {file} | بوليصة إلكترونية {ref} من {name} · {file} | ebl |
 | eBL endorsed · {file} | ظُهّر سند الشحن الإلكتروني · {file} | notice only |
@@ -557,7 +562,6 @@ for the file's particulars.
 | Temperature records corrected · {file} | صُحّحت سجلات درجات الحرارة · {file} | update |
 | Temperature records sent back to {name} · {file} | إعادة سجلات الحرارة إلى {name} للتصحيح · {file} | notice only |
 | Temperature records submitted · {file} | قُدّم سجلات درجات الحرارة · {file} | received |
-| Documents needed changed · {file} | تغيّرت المستندات المطلوبة · {file} | notice only |
 | The draft for USD {n}{ref} falls due on {date} · {file} | تستحق الكمبيالة بمبلغ USD {n}{ref} في {date} · {file} | reminder |
 | The draft for USD {ref} falls due on {date} · {file} | تستحق الكمبيالة بمبلغ USD {ref} في {date} · {file} | reminder |
 | Veterinary certificate submitted · {file} | قُدّم الشهادة البيطرية · {file} | notice only |

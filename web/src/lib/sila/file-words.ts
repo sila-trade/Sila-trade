@@ -2,8 +2,8 @@ import { type Bi, arDocs, arN, upperFirst } from "../i18n";
 import { fmtDate, fmtFils, relDays } from "../format";
 import { agencyWhen, forAgency } from "./agency";
 import { creditOf } from "./bank";
-import { AGENT_NAME, DECL_STATE, DOC, docOn, incotermOf, POSTS } from "./catalog";
-import { hasArrived, isOpen, orderOf, preparable } from "./engine";
+import { DECL_STATE, DOC, docOn, incotermOf, POSTS } from "./catalog";
+import { agentOf, hasArrived, isOpen, orderOf, postNotice, preparable } from "./engine";
 import { govName } from "./law";
 import { partAr } from "./parties";
 import { atCustoms, bankHolds, closeDeletes, creditStands, eblLive, type Actor } from "./policy";
@@ -53,7 +53,13 @@ export function customsCardWords(st: Pick<State, "orgs" | "docs">, s: Shipment, 
 
 /** The importer's switch for customs seeing the file before arrival (file-view.tsx CustomsSwitch): who sees it, where it
  * stands, and what stopping means, said before it does. */
-export function customsSwitchWords(st: Pick<State, "orgs" | "docs">, s: Shipment, org: string) {
+/** How many days before the goods arrive the post's customs asks to see a file, as its head set it (none set: nothing).
+ * Customs reads a file sent later as sent late (signals.ts). */
+export const noticeAskedWords = (post: Bi, n: number): Bi => b(
+  `Customs at ${post.en} asks to see the file at least ${n === 1 ? "1 day" : `${n} days`} before the goods arrive.`,
+  `تطلب جمارك ${post.ar} الاطّلاع على الملف قبل وصول البضاعة ${n === 1 ? "بيوم واحد" : n === 2 ? "بيومين" : n <= 10 ? `بـ${n} أيام` : `بـ${n} يوماً`} على الأقل.`);
+
+export function customsSwitchWords(st: Pick<State, "orgs" | "docs" | "posts">, s: Shipment, org: string) {
   // consented as the file opened, with its broker still to accept: it goes to customs as they do
   const pending = !s.customs.shared && !!s.customs.shareOnAccept, arrived = hasArrived(s);
   const post = POSTS[s.post].name, agencies = agenciesFor(st, s).map(govName);
@@ -61,8 +67,11 @@ export function customsSwitchWords(st: Pick<State, "orgs" | "docs">, s: Shipment
   const decl = org === s.importer ? b("your broker's declaration", "بيان مخلّصكم") : org === s.broker ? b("your declaration", "بيانكم") : b("the broker's declaration", "بيان المخلّص");
   const all = [`Customs at ${post.en}`, ...agencies.map((x) => x.en)];
   const who = b(all.length > 1 ? `${all.slice(0, -1).join(", ")} and ${all[all.length - 1]}` : all[0], [`جمارك ${post.ar}`, ...agencies.map((x) => x.ar)].join(" و"));
+  // the notice the post asks, while the goods are still to come and the file goes to customs
+  const days = postNotice(st, s.post);
   return {
     pending,
+    notice: days && !arrived && (s.customs.shared || pending) ? noticeAskedWords(post, days) : undefined,
     state: s.customs.shared && !atCustoms(s)
       // (documents the importer sends itself reach them when it sends them, not as they come in)
       ? s.autoRelease ? b(`${who.en} see it from the supplier's invoice, with the documents they use. Turn off to stop.`, `${who.ar} تطّلع عليه ابتداءً من فاتورة المورد، مع المستندات التي تستخدمها. أوقفوه لإنهاء ذلك.`)
@@ -185,14 +194,14 @@ export const supplierClearsWords = (rule: string): Bi => /^(DAP|DPU)\b/i.test(ru
   : b(`Delivering under ${rule}, it has the goods cleared here through its forwarder, and names the broker`, `يسلّم بموجب ${rule}، فيتولى تخليص البضاعة هنا عبر وكيل شحنه، ويسمّي المخلّص`);
 
 /** Correcting the file's details (file-view.tsx DetailsModal): what is fixed and why, and the choices that name the file. */
-export function amendWords(st: Pick<State, "orgs">, s: Shipment, { rule, place }: { rule: string; place?: string }) {
+export function amendWords(st: Pick<State, "orgs" | "docs">, s: Shipment, { rule, place }: { rule: string; place?: string }) {
   const seller = short(st, s.exporter, b("the supplier", "المورد")), agent = short(st, s.agent);
   return {
     seaOnly: b(`Under ${rule} the goods go by sea: change the delivery terms first.`, `بموجب ${rule} تُنقل البضاعة بحراً: غيّروا شروط التسليم أولاً.`),
     // the order the supplier accepted changes only as it agrees
     toSupplier: b(`A change to the goods, the delivery terms, the payment or the transport document goes to ${seller.en} to accept. The order stands as accepted until it does.`, `يُعرض أي تغيير في البضاعة أو شروط التسليم أو الدفع أو مستند النقل على ${seller.ar} لتقبله، ويبقى الطلب كما قُبل حتى تقبله.`),
     place: place ? b(`Its place: ${place}`, `مكانه: ${place}`) : b("Its place, if the contract names it", "مكانه، إن ذكره العقد"),
-    agentStays: s.mode === "land" ? undefined : b(`${upperFirst(AGENT_NAME[s.mode].en)}: ${agent.en}. It has sent documents, so it stays.`, `${AGENT_NAME[s.mode].ar}: ${agent.ar}. أرسل مستندات، فيبقى.`),
+    agentStays: s.mode === "land" ? undefined : b(`${upperFirst(agentOf(st, s).en)}: ${agent.en}. It has sent documents, so it stays.`, `${agentOf(st, s).ar}: ${agent.ar}. أرسل مستندات، فيبقى.`),
   };
 }
 /** A credit the importer already drew under on another file, offered for this one. */

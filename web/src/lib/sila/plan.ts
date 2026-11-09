@@ -3,10 +3,10 @@ import { endingOf, stepNow } from "./ending";
 import { afterFilingOn } from "./env";
 import { financedBy, bankCalls, bankOpen, titleNextNow, actName, adviceDue, adviceLine, payByOf, requestName, adviceTotal, money, refIn, collectionDue, instructionWhat, maturityOf, returnFreeFrom, tenorText, unpaidCalls, unpaidInstruction, creditConfirmed, creditOf, DISPOSAL, askVsInvoice, advancePending, heldBack, heldForAdvance, heldForCredit, heldForProforma, nextActs, presentationDue, presentBy, proformaPending, shortDue, shortList, shortOwed } from "./bank";
 import { fmtDate, fmtWhen, kwDay, relDays, sentences } from "../format";
-import { AGENT_NAME, CARRIAGE_TYPES, DOC, docOn, docsNamed, dueWords, hasAgent, incotermOf, POSTS, readField, sellerCarries, TRANSPORT_ITEMS, isBill, billRow, transportRowType } from "./catalog";
+import { CARRIAGE_TYPES, DOC, docOn, docsNamed, dueWords, hasAgent, incotermOf, POSTS, readField, sellerCarries, TRANSPORT_ITEMS, isBill, billRow, transportRowType } from "./catalog";
 import { sheetAs, whoTo } from "./guide";
 import { askVsInvoiceWords } from "./bank-words";
-import { fileParties, askedOnly, askersOf, cmpDate, billsAwaited, DAY, collectingOf, handable, handOf, deliveredAgainst, hasArrived, heldByBank, isActionable, isClosed, isDeclared, isDueSoon, isLater, isOpen, isOverdue, askedRecently, orderOf, preparable, reusedHere, remindedToday as askedToday, ruleNote, waitsFor, shipped as transportIn, CHECK, arrivalCome } from "./engine";
+import { agentOf, underHouseBill, fileParties, askedOnly, askersOf, cmpDate, billsAwaited, DAY, collectingOf, handable, handOf, deliveredAgainst, hasArrived, heldByBank, isActionable, isClosed, isDeclared, isDueSoon, isLater, isOpen, isOverdue, askedRecently, orderOf, preparable, reusedHere, remindedToday as askedToday, ruleNote, waitsFor, shipped as transportIn, CHECK, arrivalCome } from "./engine";
 import { permitsFirst, stepRank } from "./process";
 import { addsFor, approveBlockers, billAtBank, correctionsOpen, eblHeld, flags, prepareBlockers, refusals, sendsFor, submitBlockers } from "./procedure";
 import type { Blocker } from "./refuse";
@@ -594,7 +594,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     }
   }
   // (by land there is none: the truck delivers)
-  const agentName = s.agent ? name(s.agent) : hasAgent(s.mode) ? L(AGENT_NAME[s.mode]) : "";
+  const agentName = s.agent ? name(s.agent) : hasAgent(s.mode) ? L(agentOf(me.st, s)) : "";
   // (as the subject of an Arabic sentence: its part on the file, then its name)
   const agentWho = s.agent ? whoAr(s.agent) : agentName;
   // the bank's shipping guarantee the delivery order is issued against, while it stands (the broker isn't told the bank)
@@ -1922,7 +1922,8 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     if (empty && left && (me.org.id === namer || (down.as === "agent" && me.org.id === s.broker)) && !(down.as === "line" && s.billKind === "ebl")) {
       const why = tx(`"${down.reason}." `, `«${down.reason}». `);
       if (down.as === "agent") return { tone: "do", title: tx(`${name(down.org)} declined the delivery order`, `اعتذر ${whoAr(down.org)} عن إذن التسليم`),
-        body: `${why}${tx(`Ask the ${AGENT_NAME[hasAgent(s.mode) ? s.mode : "sea"].en.replace(/^the /, "")} that acts for the carrier.`, `اطلبوه من ${AGENT_NAME[hasAgent(s.mode) ? s.mode : "sea"].ar} الذي يمثّل الناقل.`)}`,
+        body: `${why}${underHouseBill(me.st, s) ? tx(`Ask ${agentOf(me.st, s).en}, which releases the goods against the house bill.`, `اطلبوه من ${agentOf(me.st, s).ar}، الذي يسلّم البضاعة مقابل سند الشحن الفرعي.`)
+          : tx(`Ask the ${agentOf(me.st, s).en.replace(/^the /, "")} that acts for the carrier.`, `اطلبوه من ${agentOf(me.st, s).ar} الذي يمثّل الناقل.`)}`,
         primary: { kind: "sheet", key: left.key, label: tx("Ask another agent", "اطلبوه من وكيل آخر") } };
       if (me.org.id === s.exporter) return { tone: "do", title: down.as === "line" ? tx(`${name(down.org)} declined the ${lowerFirst(L(docOn(s, left.type)))}`, `اعتذر ${whoAr(down.org)} عن ${L(docOn(s, left.type))}`) : tx(`${name(down.org)} declined the booking`, `اعتذر ${whoAr(down.org)} عن الحجز`),
         body: `${why}${down.as === "line" ? tx("Name the line that carries the goods, or upload the bill yourself.", "سمّوا الخط الذي ينقل البضاعة، أو ارفعوا سند الشحن بأنفسكم.") : tx("Name another forwarder or the line, or upload the transport document yourself.", "سمّوا وكيل شحن آخر أو الخط، أو ارفعوا مستند النقل بأنفسكم.")}`,
@@ -2543,7 +2544,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
         : i.type === "DO" && i.owner === s.agent
           ? tx(`${name(s.agent)} issues it when the goods arrive${s.eta ? `, around ${fmtDate(s.eta, "en")}` : ""}, once its charges are settled. It is issued against ${deliveredAgainst(s, st).en}.`, `يصدره ${whoAr(s.agent)} عند وصول البضاعة${s.eta ? ` نحو ${fmtDate(s.eta, "ar")}` : ""}، بعد تسوية رسومه. ويُصدَر مقابل ${deliveredAgainst(s, st).ar}.`)
         : i.type === "DO"
-          ? tx(`${upperFirst((s.mode === "air" ? AGENT_NAME.air : AGENT_NAME.sea).en)} issues it when the goods arrive${s.eta ? `, around ${fmtDate(s.eta, "en")}` : ""}. ${isBroker ? "Collect it then and add it here." : `${broker} collects it.`}`, `يصدره ${(s.mode === "air" ? AGENT_NAME.air : AGENT_NAME.sea).ar} عند وصول البضاعة${s.eta ? ` نحو ${fmtDate(s.eta, "ar")}` : ""}. ${isBroker ? "استلموه حينها وأضيفوه هنا." : `يستلمه ${broker}.`}`)
+          ? tx(`${upperFirst(agentOf(me.st, s).en)} issues it when the goods arrive${s.eta ? `, around ${fmtDate(s.eta, "en")}` : ""}. ${isBroker ? "Collect it then and add it here." : `${broker} collects it.`}`, `يصدره ${agentOf(me.st, s).ar} عند وصول البضاعة${s.eta ? ` نحو ${fmtDate(s.eta, "ar")}` : ""}. ${isBroker ? "استلموه حينها وأضيفوه هنا." : `يستلمه ${broker}.`}`)
           : `${note(i)}${dueWords(i) ? `${due(i.dueAt, true, i.due)}.` : ""}`.trim(),
       // (whoever it is waited for, where it can be reached on the file; else the importer's own side)
       primary: message(i.owner) ?? (isBroker ? message(s.importer) : message(s.broker)),

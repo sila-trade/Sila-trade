@@ -159,6 +159,14 @@ export const MODE: Record<Mode, Bi> = { sea: b("Sea", "بحري"), air: b("Air",
  * at the airport; by land the truck delivers to the consignee, with no agent. */
 export const AGENT_NAME: Record<Exclude<Mode, "land">, Bi> = { sea: b("the shipping agent", "الوكيل الملاحي"), air: b("the airline's cargo agent", "وكيل الشحن لشركة الطيران") };
 export const hasAgent = (m: Mode): m is "sea" | "air" => m !== "land";
+/**
+ * Who issues the delivery order at arrival, by role: the carrier's agent (the line's shipping agent at a port, the
+ * airline's cargo agent at the airport) or, under a forwarder's house bill, the forwarder's own agent there, which takes
+ * the goods from the carrier against the master bill and releases them against the house bill (engine.ts underHouseBill).
+ */
+export const agentName = (m: Mode, house = false): Bi => (house
+  ? (m === "air" ? b("the forwarder's agent at the airport", "وكيل الشحن في المطار") : b("the forwarder's agent at the port", "وكيل الشحن في ميناء الوصول"))
+  : AGENT_NAME[m === "air" ? "air" : "sea"]);
 /** The agent's role on a file, as a party list names it: the line's shipping agent at a port, the airline's cargo agent at the airport. */
 export const agentRole = (m: Mode): Bi => (m === "air" ? b("Airline's cargo agent", "وكيل الشحن لشركة الطيران") : b("Shipping agent", "الوكيل الملاحي"));
 
@@ -518,6 +526,8 @@ export const DOC_GROUPS = {
 export const CARRIAGE_TYPES: DocType[] = ["BL", "EBL", "HBL", "FBL", "BIMCO", "SWB", "AWB", "HAWB", "CMR", "CIM"];
 /** The transport documents that carry no title: the carrier delivers to the consignee they name, original or not. */
 export const WAYBILLS: DocType[] = ["SWB", "AWB", "HAWB", "CMR", "CIM"];
+/** A forwarder's own transport documents, issued under the carrier's master bill (engine.ts underHouseBill). */
+export const HOUSE_BILLS: DocType[] = ["HBL", "HAWB"];
 /** The transport document a file's checklist asks for, one per mode: the bill of lading (or eBL, or sea waybill), the air
  * waybill, the road consignment note. */
 export const TRANSPORT_ITEMS: DocType[] = ["BL", "EBL", "SWB", "AWB", "CMR", "FBL"];

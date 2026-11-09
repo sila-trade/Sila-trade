@@ -110,6 +110,11 @@ export type KybStatus = "verified" | "hold" | "review" | "none" | "refused";
  * possible match on a sanctions list is for Sila's reviewer alone, who decides it with the company's application before
  * it is verified, and on its own after; nobody else sees it, and nothing waits on it (the owner, 3 November).
  */
+/** What verifying gives a supplier that nothing requires to verify (engine.ts verifyAsk "offered"). */
+export const verifyOfferWords = b(
+  "Optional. Your buyers see your documents as from a verified company, and an electronic bill of lading can pass through you: give your registry extract, who signs for the company and the account your invoices are paid to.",
+  "اختياري. يرى مشتروكم مستنداتكم صادرة عن شركة موثّقة، ويمكن أن يمرّ سند الشحن الإلكتروني عبركم: قدّموا مستخرج سجلكم التجاري والمفوض بالتوقيع والحساب الذي تُدفع إليه فواتيركم.");
+
 export function kybStatus(o?: Org): KybStatus {
   if (!o) return "none";
   if (o.suspended) return "hold";

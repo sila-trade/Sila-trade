@@ -10,9 +10,8 @@ import { useT } from "../i18n-provider";
 import { cx, field, label } from "../ui";
 import { useTx } from "./bits";
 import { RequiredNote, required } from "./entry";
-import { isHome } from "@/lib/sila/home";
 import { HOME } from "@/lib/sila/home";
-import { billCarrier, carrierOptionWords } from "@/lib/sila/carrier";
+import { agentsFor } from "@/lib/sila/carrier";
 
 /** Move a timestamp to another day in Kuwait, keeping its time of day. */
 /** A day picked for a date, keeping its time of day; a date not known before starts that day in Kuwait. */
@@ -30,22 +29,18 @@ export const partyOk = (x: string | NewParty | undefined) => typeof x !== "objec
 export function AgentPicker({ id, value, onChange, st, title, mode, s }: { id: string; value: string | NewParty | undefined; onChange: (v: string | NewParty | undefined) => void; st: Pick<State, "orgs"> & Partial<Pick<State, "shipments" | "docs">>; title: string; mode: Mode; s?: Shipment }) {
   const { L } = useT();
   const tx = useTx();
-  // Sila's directory of shipping agents in Kuwait, the agents registered on Sila, the ones already named on the files
-  // this party sees, and the one the file names now if it isn't one of them; an agent listed for other modes isn't offered
-  const named = new Set((st.shipments ?? []).map((x) => x.agent).filter((x): x is string => !!x));
-  const listed = Object.values(st.orgs).filter((o) => o.kind === "carrier" && !o.removed && isHome(o.country) && (!o.modes?.length || o.modes.includes(mode)) && (o.verified === "verified" || !!o.member || named.has(o.id)));
-  // the carrier the transport document names, where it is on Sila, first: its own office at the port often issues the
-  // delivery order (carrier.ts billCarrier)
-  const carrier = s && st.docs ? billCarrier({ orgs: st.orgs, docs: st.docs }, s) : undefined;
-  const now = typeof value === "string" && st.orgs[value] && !listed.some((o) => o.id === value) && value !== carrier?.id ? [st.orgs[value]] : [];
-  const agents = [...(carrier ? [carrier] : []), ...now, ...listed.filter((o) => o.id !== carrier?.id)];
+  // the likeliest agent first, then the agents here (carrier.ts agentsFor), and the one the file names now if it isn't
+  // one of them
+  const listed = agentsFor(st, mode, s);
+  const now = typeof value === "string" && st.orgs[value] && !listed.some((x) => x.org.id === value) ? [{ org: st.orgs[value], label: st.orgs[value].short }] : [];
+  const agents = [...listed.slice(0, 1), ...now, ...listed.slice(1)];
   const other = typeof value === "object";
   return (
     <div className="space-y-2">
       <label className={label} htmlFor={id}>{title}</label>
       <select id={id} value={other ? "__new" : value ?? ""} onChange={(e) => onChange(e.target.value === "__new" ? { name: "", email: "", country: HOME.country } : e.target.value || undefined)} className={field}>
         <option value="">{tx("Not known yet", "غير معروف بعد")}</option>
-        {agents.map((o) => <option key={o.id} value={o.id}>{o.id === carrier?.id ? L(carrierOptionWords(o)) : L(o.short)}</option>)}
+        {agents.map((x) => <option key={x.org.id} value={x.org.id}>{L(x.label)}</option>)}
         <option value="__new">{tx("Someone else", "جهة أخرى")}</option>
       </select>
       {other && (

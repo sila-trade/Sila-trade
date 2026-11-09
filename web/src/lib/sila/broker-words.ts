@@ -1,6 +1,7 @@
 import type { Bi } from "../i18n";
-import { AGENT_NAME, docOn } from "./catalog";
-import type { DocType, Shipment } from "./types";
+import { docOn } from "./catalog";
+import { agentOf } from "./engine";
+import type { DocType, Shipment, State } from "./types";
 
 // What the broker's declaration sheet says (broker/declaration/page.tsx): where the declaration stands and who acts next,
 // what holds it, and the filing package, as functions of the file and of who reads it (the owner, 5 November: every
@@ -26,8 +27,8 @@ export function declarationStatusWords(s: Shipment, { licensed, held, toPrepare,
 }
 
 /** By sea and air the customs system files it against the delivery order, which the agent at arrival issues. */
-export const deliveryOrderFirstWords = (s: Pick<Shipment, "mode">, arrived = false): Bi => {
-  const a = AGENT_NAME[s.mode === "air" ? "air" : "sea"];
+export const deliveryOrderFirstWords = (st: Pick<State, "docs" | "orgs">, s: Pick<Shipment, "mode" | "bl" | "checklist">, arrived = false): Bi => {
+  const a = agentOf(st, s);
   // (once the goods are in, the order is the agent's to issue now: no "when the goods arrive")
   return arrived ? b(`The customs system files it against the delivery order, which ${a.en} issues: approve it once the order is in.`, `يُقدَّم في النظام الجمركي مقابل إذن التسليم الذي يصدره ${a.ar}: اعتمدوه بعد وروده.`)
     : b(`The customs system files it against the delivery order, which ${a.en} issues when the goods arrive: approve it once the order is in.`, `يُقدَّم في النظام الجمركي مقابل إذن التسليم الذي يصدره ${a.ar} عند وصول البضاعة: اعتمدوه بعد وروده.`);

@@ -1,7 +1,7 @@
 import { type Bi, lowerFirst, owns, upperFirst } from "../i18n";
 import { fmtDate } from "../format";
-import { AGENT_NAME, readField, isBill } from "./catalog";
-import { isOpen } from "./engine";
+import { readField, isBill } from "./catalog";
+import { agentOf, isOpen, underHouseBill } from "./engine";
 import { laterWords } from "./item-words";
 import { bodyShort, type BodyId } from "./law";
 import { partAr } from "./parties";
@@ -126,4 +126,8 @@ export function readToConfirmWords(st: Pick<State, "orgs" | "docs">, r: { field:
 }
 
 /** Naming the agent at arrival that issues the delivery order. */
-export const nameAgentWords = (s: Pick<Shipment, "mode">): Bi => { const as = AGENT_NAME[s.mode === "air" ? "air" : "sea"]; return b(`Name ${as.en}`, `سمّوا ${as.ar}`); };
+export const nameAgentWords = (st: Pick<State, "docs" | "orgs">, s: Pick<Shipment, "mode" | "bl" | "checklist">): Bi => { const as = agentOf(st, s); return b(`Name ${as.en}`, `سمّوا ${as.ar}`); };
+/** The agent picker's heading on the delivery order's row: the carrier's agent, or the forwarder's under its house bill. */
+export const agentPickerWords = (st: Pick<State, "docs" | "orgs">, s: Pick<Shipment, "mode" | "bl" | "checklist">): Bi => (underHouseBill(st, s)
+  ? (s.mode === "air" ? b("The forwarder's agent at the arrival airport", "وكيل الشحن في مطار الوصول") : b("The forwarder's agent at the port of discharge", "وكيل الشحن في ميناء التفريغ"))
+  : s.mode === "air" ? b("The airline's cargo agent at the arrival airport", "وكيل الشحن لشركة الطيران في مطار الوصول") : b("The shipping line's agent at the port of discharge", "وكيل الخط الملاحي في ميناء التفريغ"));
