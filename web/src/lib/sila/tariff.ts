@@ -484,12 +484,16 @@ const fittedOnly = (x: string) => /^((specially|electrically)\s+)?(fitted|equipp
  * What a line is, in words: its own name, under its subheading or heading when the name alone says little ("Other").
  * `underHeading`: shown in a list already under its heading, so the heading is left out.
  */
+/** A line's words that are only a participle and how, naming no goods: "Agglomerated with resins", "Non-agglomerated"
+ *  (of particle board: a file read "Ceramic sinks and agglomerated with resins of wood", 9 November). */
+const participial = (x: string) => /^(non-)?[a-z]{4,}ed(\s+(with|by|in|on)\s.*)?$/i.test(x);
 export function lineName(l: KwLine, underHeading = false): Bi {
   // a name that says little alone: "Other", a state ("Fresh", "Crushed or ground"), or a fragment that continues
   // its parent ("of a kind used for…")
   // ("Other electric heating appliances" names its goods, where "Other" and "Other, of steel" don't)
   const othersNamed = (x: string) => /^others?\s+(?!(of|in|for|with|than|not|whether|kinds?|types?|parts?)\b)\p{L}{3,}\s+\p{L}{3,}/iu.test(x);
-  const vague = (x?: string) => !x || /^others?\b/i.test(x) || /^[a-z(\d]/.test(x) || /^(of|in|for|with|not|neither|containing|weighing|measuring|exceeding|having|put up)\b/i.test(x) || /^\S+-type\b/i.test(x) || onlyState(x) || fittedOnly(x);
+  const vague = (x?: string) => !x || /^others?\b/i.test(x) || /^[a-z(\d]/.test(x) || /^(of|in|for|with|not|neither|containing|weighing|measuring|exceeding|having|put up)\b/i.test(x) || /^\S+-type\b/i.test(x) || onlyState(x) || fittedOnly(x)
+    || participial(x);
   // a state and nothing else ("Frozen", "Fresh or chilled", "Dried, whether or not sliced"); "Frozen uncut fowls" names its goods
   const onlyState = (x: string) => /^(fresh|frozen|chilled|dried|crushed|ground|pressed|mixed|whole|dyed|bleached|unbleached|printed|plain|single|multiple|boneless)\b/i.test(x)
     && (x.toLowerCase().match(/[a-z]+/g) ?? []).every((w) => /ed$/.test(w) || /^(fresh|frozen|chilled|ground|whole|plain|single|multiple|uncut|cut|boneless|bone|or|and|nor|whether|not|neither|in|the|of|a|an|but|than)$/.test(w));
@@ -778,7 +782,7 @@ function nameOf(kw: KwLine[]): Bi {
     const othersAr = /^(غيرها|غيره)\s+من\s+(\S+\s+\S+.*)$/.exec(a);
     if (othersAr && /;/.test(l.heading.en) && /^others?\s+(?!(of|in|for|with|than|not|whether|kinds?|types?|parts?)\b)\p{L}{3,}\s+\p{L}{3,}/iu.test(noStop(l.desc.en.trim())))
       return { en, ar: short(othersAr[2].replace(/\s+(أخر|أُخر|أخرى|اخر)\.?$/, "")) };
-    const vagueAr = arVague(a) || arState(a) || (fittedOnly(noStop(l.desc.en.trim())) && (a.length <= 40 || /^(معد|مصمم|مزود|مجهز|تعمل|يعمل|المستعمل|مستعمل|صالح|متحد|تتضمن|تزود|مهيأ)/.test(a)));
+    const vagueAr = arVague(a) || arState(a) || participial(noStop(l.desc.en.trim())) || (fittedOnly(noStop(l.desc.en.trim())) && (a.length <= 40 || /^(معد|مصمم|مزود|مجهز|تعمل|يعمل|المستعمل|مستعمل|صالح|متحد|تتضمن|تزود|مهيأ)/.test(a)));
     const byWords = vagueAr ? fromHeading(l, said) : undefined;
     // (the second only in a heading that is one list, "Dates, figs, pineapples…": where its parts are set apart by "؛", the
     // Arabic parts don't always run in the English order)
