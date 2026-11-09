@@ -23,7 +23,7 @@ import type { DocFile } from "@/lib/sila/types";
 import { AutofillForm, autofillWidth, useAutofill } from "./autofill";
 import { entryProblem, entryOut, fromPrevious, lawMissing, startEntry } from "./entry";
 import { lawRequires } from "@/lib/sila/agency";
-import { sharedWith } from "./release";
+import { sharedWithWords } from "@/lib/sila/file-words";
 
 const FLAW: Record<string, string> = { INV: "hs", PL: "weight" };
 
@@ -209,7 +209,7 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
       </Modal>
       <SignDrawer open={sign} onClose={() => setSign(false)} tone="company" act={{ name: "submitDocument", subject: s.id }} certify
         title={say(docForFileWords(it.label, s.id))}
-        fields={[{ label: tx("Document", "المستند"), value: L(it.label) }, { label: tx("Number", "الرقم"), value: (LIVE ? entered?.number : undefined) || preview.number, mono: true }, { label: tx("Shipment", "الشحنة"), value: s.id, mono: true }, { label: tx("Into the file of", "إلى ملف"), value: L((me.st.orgs[s.importer] ?? me.st.orgs[it.asker ?? ""])?.short ?? { en: "", ar: "" }) }, ...sharedWith(me, s, it.type, L)]}
+        fields={[{ label: tx("Document", "المستند"), value: L(it.label) }, { label: tx("Number", "الرقم"), value: (LIVE ? entered?.number : undefined) || preview.number, mono: true }, { label: tx("Shipment", "الشحنة"), value: s.id, mono: true }, { label: tx("Into the file of", "إلى ملف"), value: L((me.st.orgs[s.importer] ?? me.st.orgs[it.asker ?? ""])?.short ?? { en: "", ar: "" }) }, ...sharedWithWords(me.st, me.actor, s, it.type).map((x) => ({ label: L(x.label), value: L(x.value) }))]}
         confirmLabel={tx("Sign and send", "وقّعوا وأرسلوا")} signer={{ name: me.person.name, role: me.person.role, org: me.org.name, unnamed: me.person.unnamed }}
         onSigned={() => { if (shareTo.length) shareAsk(me.actor, s.id, it.key, shareTo); submitDocument(me.actor, s.id, it.key, file ?? undefined, via, confirmed, LIVE && entered ? entryOut(entered, it.type, s.payment) : undefined); onClose(); }} />
     </>

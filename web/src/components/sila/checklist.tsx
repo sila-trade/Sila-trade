@@ -345,8 +345,6 @@ export function ShareAsked({ s, me, it, pick }: { s: Shipment; me: Me; it: Check
   );
 }
 
-/** A credit its bank issued: what the importer asks of it is an amendment, never a correction (policy.ts bankCredit). */
-export const amendable = (me: Me, it: ChecklistItem) => bankCredit(me.st, it);
 function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, onBroker, readOnly, lang, later, owner, surrender }: {
   it: ChecklistItem; s: Shipment; me: Me; rule?: Me["st"]["rules"][number]; onSubmit?: (k: string) => void; onReturn?: (k: string) => void; onView: (d: string) => void; onOpen?: (k: string) => void; onBroker?: () => void; readOnly?: boolean; lang: "en" | "ar"; later?: boolean; owner?: boolean; surrender?: string;
 }) {
@@ -435,7 +433,7 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, onBroker, re
           {!readOnly && (me.ws === "broker" || me.org.id === s.importer) && onReturn && doc && it.state === "checked" && !it.fromPapers && it.type !== "MANDATE" && it.owner !== me.org.id && (
             // (a credit's amendment, the importer's to ask of its bank, named on the button: an icon alone hid it, the
             // owner, 8 November)
-            amendable(me, it)
+            bankCredit(me.st, it)
               ? <button onClick={() => onReturn(it.key)} className={cx(btn.secondary, "px-2.5 py-1.5 text-[12.5px]")}><RotateCcw className="size-4" />{tx("Ask for an amendment", "اطلبوا تعديلاً")}</button>
               : <button onClick={() => onReturn(it.key)} className={cx(btn.ghost, "px-2 py-1.5")} title={tx("Return for correction", "إعادة للتصحيح")} aria-label={tx("Return for correction", "إعادة للتصحيح")}><RotateCcw className="size-4" /></button>
           )}

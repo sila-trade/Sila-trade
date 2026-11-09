@@ -5,13 +5,12 @@ import {  docOn } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
 import { releaseTargets } from "@/lib/sila/policy";
 import { releaseDocuments } from "@/lib/sila/store";
-import type { Bi } from "@/lib/i18n";
-import type { DocType, Shipment } from "@/lib/sila/types";
+import type { Shipment } from "@/lib/sila/types";
 import { currentDocs, needsDoc, releasePlan, seesDoc } from "@/lib/sila/view";
 import { useT } from "../i18n-provider";
 import { btn, cx, Modal } from "../ui";
 import { useTx, useSay } from "./bits";
-import { seenByOf, seenByWords, sharedWithWords, toPartiesWords } from "@/lib/sila/file-words";
+import { seenByOf, seenByWords, toPartiesWords } from "@/lib/sila/file-words";
 
 import { roleOn } from "@/lib/sila/parties-card";
 export { roleOn };
@@ -19,10 +18,6 @@ export { roleOn };
 import { partyLabel } from "@/lib/sila/plan";
 export { partyLabel };
 
-/** Who an act's signing panel says the document goes to (file-words.ts sharedWithWords), in the reader's language. */
-export function sharedWith(me: Me, s: Shipment, type: DocType, L: (b: Bi) => string): { label: string; value: string }[] {
-  return sharedWithWords(me.st, me.actor, s, type).map((x) => ({ label: L(x.label), value: L(x.value) }));
-}
 
 /**
  * Sending documents on (docs/adr/0014): what is waiting, each document to the parties that use it, in one go; or

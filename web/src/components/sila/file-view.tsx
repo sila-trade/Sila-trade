@@ -35,7 +35,8 @@ import { CreditRequest } from "./credit-request";
 import { BankSpaceCard } from "./bank-space";
 import { creditOf } from "@/lib/sila/bank";
 import { financingWords } from "@/lib/sila/acts-words";
-import { amendable, Checklist, RequestDocument } from "./checklist";
+import { Checklist, RequestDocument } from "./checklist";
+import { bankCredit } from "@/lib/sila/policy";
 import { Checks } from "./checks";
 import { AddDocument } from "./add-document";
 import { GoodsCard } from "./goods";
@@ -966,15 +967,15 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
       {choosing && <BrokerModal s={s} me={me} onClose={closeChoosing} />}
       {details && <DetailsModal s={s} me={me} onClose={() => setDetails(false)} />}
       <DocModal docId={viewDoc} st={me.st} me={me} onClose={() => setViewDoc(null)} />
-      <Modal open={!!returning} onClose={() => setReturnKey(null)} title={<>{returning && amendable(me, returning) ? tx("Ask for an amendment", "اطلبوا تعديلاً") : tx("Return for correction", "إعادة للتصحيح")} · {returning ? L(docOn(s, returning.type)) : ""}</>}
+      <Modal open={!!returning} onClose={() => setReturnKey(null)} title={<>{returning && bankCredit(me.st, returning) ? tx("Ask for an amendment", "اطلبوا تعديلاً") : tx("Return for correction", "إعادة للتصحيح")} · {returning ? L(docOn(s, returning.type)) : ""}</>}
         footer={<>
           <button onClick={() => setReturnKey(null)} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>
-          <button disabled={!reason.trim()} onClick={() => { const v = reason.trim(); returnItem(me.actor, s.id, returnKey!, { en: v, ar: v }); setReturnKey(null); setReason(""); }} className={btn.danger}>{returning && amendable(me, returning) ? tx("Ask for it", "اطلبوه") : tx("Send back", "إعادة")}</button>
+          <button disabled={!reason.trim()} onClick={() => { const v = reason.trim(); returnItem(me.actor, s.id, returnKey!, { en: v, ar: v }); setReturnKey(null); setReason(""); }} className={btn.danger}>{returning && bankCredit(me.st, returning) ? tx("Ask for it", "اطلبوه") : tx("Send back", "إعادة")}</button>
         </>}>
-        <p className="mb-3 text-[12.5px] text-muted">{returning && amendable(me, returning)
+        <p className="mb-3 text-[12.5px] text-muted">{returning && bankCredit(me.st, returning)
           ? tx("Your bank sees what you ask, and issues the amendment or declines it. The supplier accepts or rejects it before it counts.", "يرى بنككم طلبكم ويصدر التعديل أو يعتذر عنه، ويقبله المورد أو يرفضه قبل أن يُعتدّ به.")
           : returning ? say(returnReasonWords(me.st, returning, me.org.id)) : ""}</p>
-        <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={3} className={field} aria-label={returning && amendable(me, returning) ? tx("The change to the credit", "التغيير المطلوب في الاعتماد") : tx("What needs correcting", "ما المطلوب تصحيحه")} placeholder={returning && amendable(me, returning) ? tx("The change to the credit", "التغيير المطلوب في الاعتماد") : tx("What needs correcting", "ما المطلوب تصحيحه")} />
+        <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={3} className={field} aria-label={returning && bankCredit(me.st, returning) ? tx("The change to the credit", "التغيير المطلوب في الاعتماد") : tx("What needs correcting", "ما المطلوب تصحيحه")} placeholder={returning && bankCredit(me.st, returning) ? tx("The change to the credit", "التغيير المطلوب في الاعتماد") : tx("What needs correcting", "ما المطلوب تصحيحه")} />
       </Modal>
     </>
   );

@@ -33,7 +33,6 @@ import { fileContacts } from "@/lib/sila/plan";
 import { leftWords } from "@/lib/sila/link-words";
 export { fileContacts };
 
-export const fileHref = (me: Pick<Me, "ws">, id: string) => hrefOf(me.ws, id);
 
 // ------------------------------------------------------------------ avatar
 
@@ -86,7 +85,7 @@ function CtxChip({ ctx, me }: { ctx: Ctx; me: Me }) {
   const s = ctx.shipment ? me.st.shipments.find((x) => x.id === ctx.shipment) : undefined;
   const body = <><FileText className="size-3.5 shrink-0" />{s && <><span className="ltr shrink-0 whitespace-nowrap font-mono">{s.id}</span><span className="truncate">{L(s.goods)}</span></>}{s && ctx.type && <span aria-hidden className="shrink-0">·</span>}{ctx.type && <span className="min-w-0 truncate">{L(s ? docOn(s, ctx.type, "short") : docOn(s, ctx.type))}</span>}</>;
   const cls = "mb-1 inline-flex max-w-full items-center gap-1.5 rounded-full border border-line bg-surface-solid px-2.5 py-1 text-[12px] text-muted";
-  return s ? <Link href={fileHref(me, s.id)} className={cx(cls, "hover:border-sea-300 hover:text-fg")}>{body}</Link> : <span className={cls}>{body}</span>;
+  return s ? <Link href={hrefOf(me.ws, s.id)} className={cx(cls, "hover:border-sea-300 hover:text-fg")}>{body}</Link> : <span className={cls}>{body}</span>;
 }
 
 /** Pick the file (in the inbox) and the document a message is about, from a small menu above the box. */
@@ -384,7 +383,7 @@ export function Inbox({ me, base, file, other, person }: { me: Me; base: string;
                 <div className="truncate text-[14.5px] font-semibold text-fg">{sel.s ? <><span className="ltr font-mono text-[13.5px]">{sel.s.id}</span> · {L(sel.s.goods)}</> : tx("General", "عام")}</div>
                 {sel.s && <div className="truncate text-[12px] text-muted">{L(me.st.orgs[sel.s.exporter]?.short ?? { en: "", ar: "" })} → {L(me.st.orgs[sel.s.importer]?.short ?? { en: "", ar: "" })}</div>}
               </div>
-              {sel.s && <Link href={fileHref(me, sel.s.id)} className={cx(btn.ghost, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}>{tx("Open the shipment", "افتحوا الشحنة")}</Link>}
+              {sel.s && <Link href={hrefOf(me.ws, sel.s.id)} className={cx(btn.ghost, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}>{tx("Open the shipment", "افتحوا الشحنة")}</Link>}
             </div>
             {/* the parties in this folder, one conversation each */}
             <div className="scroll-row -mx-1 mt-2 flex gap-1.5 overflow-x-auto px-1" role="tablist" aria-label={tx("Parties", "الأطراف")}>

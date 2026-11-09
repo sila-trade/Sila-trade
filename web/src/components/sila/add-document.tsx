@@ -20,7 +20,7 @@ import type { DocFile } from "@/lib/sila/types";
 import { AutofillForm, autofillWidth, useAutofill } from "./autofill";
 import { entryOut, entryProblem, fileCodes, lawMissing, startEntry } from "./entry";
 import { lawRequires } from "@/lib/sila/agency";
-import { sharedWith } from "./release";
+import { sharedWithWords } from "@/lib/sila/file-words";
 
 /** The role the signed-in company plays on this file, if it adds documents to it. */
 function roleOn(s: Shipment, me: Me): FileRole | undefined {
@@ -174,7 +174,7 @@ export function AddDocument({ s, me, open, onClose, onSubmit, replace, send }: {
             // a bank's request: what it asks, and by when, as signed
             ...(LIVE && entry.type === "BANKADV" && entered?.total && entered.currency ? [{ label: tx("Amount", "المبلغ"), value: `${entered.currency} ${Number(entered.total).toLocaleString("en-GB", { maximumFractionDigits: 3 })}`, mono: true }] : []),
             ...(LIVE && entry.type === "BANKADV" && entered?.validUntil ? [{ label: tx("By", "بحلول"), value: fmtDate(entered.validUntil, lang) }] : [])]
-            : [{ label: tx("Document", "المستند"), value: L(docOn(s, entry.type)) }, { label: tx("Shipment", "الشحنة"), value: s.id, mono: true }, { label: tx("Into the file of", "إلى ملف"), value: L(me.st.orgs[s.importer].short) }, ...sharedWith(me, s, entry.type, L)]}
+            : [{ label: tx("Document", "المستند"), value: L(docOn(s, entry.type)) }, { label: tx("Shipment", "الشحنة"), value: s.id, mono: true }, { label: tx("Into the file of", "إلى ملف"), value: L(me.st.orgs[s.importer].short) }, ...sharedWithWords(me.st, me.actor, s, entry.type).map((x) => ({ label: L(x.label), value: L(x.value) }))]}
           confirmLabel={send ? tx("Sign and send", "وقّعوا وأرسلوا") : tx("Sign and add", "وقّعوا وأضيفوا")} signer={{ name: me.person.name, role: me.person.role, org: me.org.name, unnamed: me.person.unnamed }}
           onSigned={() => { const out = LIVE && entered ? entryOut(entered, entry.type, s.payment) : undefined; if (send) send.run(file ?? undefined, out); else addDocument(me.actor, s.id, entry.type, file ?? undefined, out, replace?.id); close(); }} />
       )}

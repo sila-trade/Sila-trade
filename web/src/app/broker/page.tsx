@@ -6,7 +6,8 @@ import { useT } from "@/components/i18n-provider";
 import { OrgLine,  useNow, useSay, useTx } from "@/components/sila/bits";
 import { appointmentAskWords, askedDeskLine, askedFilesWords, clearAskWords, clientCardWords, inviteSentWords, oweLabel, unreadLabel } from "@/lib/sila/requests-words";
 import { brokerFiles } from "@/lib/sila/broker-words";
-import { type Client, clientsOf } from "@/components/sila/client";
+import { type Client, clientsOf } from "@/lib/sila/broker-words";
+import { nowMinute } from "@/components/sila/bits";
 import { Arriving, DueSoon, NeedsYou } from "@/components/sila/overview";
 import { btn, Card, cx, Empty, field, label, Modal, PageHeader, TabBar } from "@/components/ui";
 import { isActionable, isDone, isOpen, owedNow, stage } from "@/lib/sila/engine";
@@ -25,7 +26,6 @@ import { heldBack } from "@/lib/sila/bank";
  */
 export default function Desk() {
   const me = useMe();
-  const { L } = useT();
   const tx = useTx(), say = useSay();
   const now = useNow();
   const [inviting, setInviting] = useState(false);
@@ -37,7 +37,7 @@ export default function Desk() {
   if (!me) return null;
   // still moving, and an approved declaration until its MicroClear number is recorded (filing it is the broker's step)
   const live = brokerFiles(me.st, me.org.id).filter((s) => !isDone(s));
-  const clients = clientsOf(me);
+  const clients = clientsOf(me, nowMinute());
   const count = (k: ReturnType<typeof stage>) => live.filter((s) => stage(s) === k).length;
   const myItems = owedNow(live, me.org.id, now).length;
   const dueCount = live.flatMap((s) => s.checklist.filter((i) => isActionable(i, s, now) && !heldBack(me.st, s, i) && !!i.dueAt)).length;

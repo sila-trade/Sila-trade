@@ -16,8 +16,6 @@ import { SubmitModal } from "./submit";
 import { HOME } from "@/lib/sila/home";
 import { usePages } from "./pages";
 
-/** Where a file opens for this workspace. */
-export const fileLink = (me: Pick<Me, "ws">, id: string) => fileHref(me.ws, id);
 
 /** A line that names a shipment by its number: the number shows as the link to the shipment that the line is. */
 function withRef(text: string, id: string) {
@@ -50,7 +48,7 @@ export function NeedsYou({ me, files, lead, extra }: { me: Me; files: Shipment[]
         <div ref={top}><ul className="divide-y divide-line">
           {shown.map((x) => "node" in x ? (isValidElement(x.node) ? cloneElement(x.node as React.ReactElement<{ "data-row"?: boolean }>, { "data-row": true }) : x.node) : (({ s, p }) => (
             <li key={s.id} data-row className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3.5">
-              <Link href={fileLink(me, s.id)} className="group min-w-0 flex-1 basis-60">
+              <Link href={fileHref(me.ws, s.id)} className="group min-w-0 flex-1 basis-60">
                 <span className="block text-[14px] font-semibold text-fg group-hover:underline">{withRef(p.title, s.id)}</span>
                 {/* a line that names its shipment says what it carries and from whom instead */}
                 {p.title.includes(s.id)
@@ -61,10 +59,10 @@ export function NeedsYou({ me, files, lead, extra }: { me: Me; files: Shipment[]
               {p.primary?.kind === "submit"
                 ? <button onClick={() => setSel({ s, key: (p.primary as { key: string }).key })} className={cx(btn.primary, "px-3 py-1.5")}><FileUp className="size-4" />{p.primary.label}</button>
                 // the broker is chosen on the shipment itself
-                : p.primary?.kind === "broker" ? <Link href={`${fileLink(me, s.id)}#broker`} className={cx(btn.primary, "px-3 py-1.5")}>{p.primary.label}<ChevronRight className="size-4 rtl:-scale-x-100" /></Link>
+                : p.primary?.kind === "broker" ? <Link href={`${fileHref(me.ws, s.id)}#broker`} className={cx(btn.primary, "px-3 py-1.5")}>{p.primary.label}<ChevronRight className="size-4 rtl:-scale-x-100" /></Link>
                 // a card on the file's own page (the order to answer): the file, opened at it
-                : p.primary?.kind === "link" && p.primary.href.startsWith("#") ? <Link href={`${fileLink(me, s.id)}${p.primary.href}`} className={cx(btn.primary, "px-3 py-1.5")}>{p.primary.label}<ChevronRight className="size-4 rtl:-scale-x-100" /></Link>
-                : <Link href={fileLink(me, s.id)} className={cx(btn.secondary, "px-3 py-1.5")}>{tx("Open", "افتحوا")}<ChevronRight className="size-4 rtl:-scale-x-100" /></Link>}
+                : p.primary?.kind === "link" && p.primary.href.startsWith("#") ? <Link href={`${fileHref(me.ws, s.id)}${p.primary.href}`} className={cx(btn.primary, "px-3 py-1.5")}>{p.primary.label}<ChevronRight className="size-4 rtl:-scale-x-100" /></Link>
+                : <Link href={fileHref(me.ws, s.id)} className={cx(btn.secondary, "px-3 py-1.5")}>{tx("Open", "افتحوا")}<ChevronRight className="size-4 rtl:-scale-x-100" /></Link>}
             </li>
           ))(x.r))}
         </ul></div>
@@ -92,7 +90,7 @@ export function Arriving({ me, files, title }: { me: Me; files: Shipment[]; titl
             const p = planFor(s, me, now, { L, lang, tx });
             return (
               <li key={s.id} data-row>
-                <Link href={fileLink(me, s.id)} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3.5 hover:bg-surface-2">
+                <Link href={fileHref(me.ws, s.id)} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3.5 hover:bg-surface-2">
                   <span className="w-14 shrink-0 text-center">
                     <span className="block text-[17px] font-semibold leading-none tabular-nums text-fg">{s.eta ? dateFormat(HOME.locale[lang], { day: "numeric", timeZone: HOME.timeZone }).format(new Date(s.eta)) : "—"}</span>
                     <span className="mt-1 block text-[12px] text-muted">{s.eta ? dateFormat(HOME.locale[lang as "en" | "ar"], { month: "short", timeZone: HOME.timeZone }).format(new Date(s.eta)) : null}</span>
@@ -138,7 +136,7 @@ export function DueSoon({ me, files, own }: { me: Me; files: Shipment[]; own?: b
           {shown.map(({ s, data: { owner }, who, names, late, when }) => {
             return (
               <li key={s.id + owner} data-row>
-                <Link href={`${fileLink(me, s.id)}#documents`} className="block px-5 py-3 hover:bg-surface-2">
+                <Link href={`${fileHref(me.ws, s.id)}#documents`} className="block px-5 py-3 hover:bg-surface-2">
                   <span className="flex items-baseline justify-between gap-3">
                     <span className="min-w-0 truncate text-[13px] font-medium text-fg">{say(who)}<span className="font-normal text-muted"> · {L(s.goods)}</span></span>
                     <span className={cx("shrink-0 text-[12px]", late ? "font-medium text-warn" : "text-faint")}>{say(when)}</span>

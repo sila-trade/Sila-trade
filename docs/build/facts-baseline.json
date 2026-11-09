@@ -36,14 +36,8 @@
    "files": {}
   },
   "screen-decides": {
-   "total": 5,
-   "files": {
-    "web/src/components/sila/checklist.tsx": 1,
-    "web/src/components/sila/client.tsx": 1,
-    "web/src/components/sila/messages.tsx": 1,
-    "web/src/components/sila/overview.tsx": 1,
-    "web/src/components/sila/release.tsx": 1
-   }
+   "total": 0,
+   "files": {}
   },
   "local-facts": {
    "total": 0,

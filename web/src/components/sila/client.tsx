@@ -8,16 +8,13 @@ import { POSTS } from "@/lib/sila/catalog";
 import { isOpen, isOverdue, leavesFrom } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import type { ChecklistItem, Shipment } from "@/lib/sila/types";
-import { MODE_ICON, notYet, nowMinute, rel, StageBadge, submitWhy, useNow, useTx, useSay } from "./bits";
+import { MODE_ICON, notYet, rel, StageBadge, submitWhy, useNow, useTx, useSay } from "./bits";
 import { dueWords, issuedByWords, pastFilesWords } from "@/lib/sila/broker-words";
 import { brokerNextStep } from "@/lib/sila/broker-words";
 import { laterWords } from "@/lib/sila/item-words";
 
 const TONE = { neutral: "text-muted", warn: "text-warn", bad: "text-bad", ok: "text-ok", mark: "text-mark" } as const;
-import { clientsOf as clientsAt, pastFile as past } from "@/lib/sila/broker-words";
-export type { Client } from "@/lib/sila/broker-words";
-/** Every client of this brokerage, as of the screen's minute (broker-words.ts clientsOf). */
-export const clientsOf = (me: Me) => clientsAt(me, nowMinute());
+import { pastFile as past } from "@/lib/sila/broker-words";
 
 /** A client's files: the open ones with what each still needs, and the past ones folded away (open when nothing else is). */
 export function ClientFiles({ me, files, onSubmit }: { me: Me; files: Shipment[]; onSubmit: (file: string, key: string) => void }) {
