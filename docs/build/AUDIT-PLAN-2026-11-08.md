@@ -58,12 +58,12 @@
 - ✔ The order changed after acceptance.
 - ✔ The broker declines (Y3).
 - ✔ A colleague invited and removed (Y10).
-- The broker changed in the middle of a file.
-- The line declines the bill, and the supplier names another.
-- The agent declines the delivery order.
-- The file deleted as it opens.
-- The file cancelled once shipped, once the declaration is prepared, and once an eBL is issued.
-- The sailing moved, and a late arrival.
+- ✔ The broker changed in the middle of a file (P1).
+- ✔ The line declines the bill, and the supplier names another (P2).
+- ✔ The agent declines the delivery order (P3).
+- ✔ The file deleted as it opens (P4).
+- ✔ The file cancelled once shipped (P5); with the declaration filed, Close isn't offered; with a live eBL it is refused (R8).
+- ✔ The sailing moved (P6); a late arrival is left to the walks (it needs the clock).
 
 ### Payment and banks
 
