@@ -27,13 +27,11 @@ import { SetAtBank } from "./bank-acts";
 
 import { bankSetHref } from "@/lib/sila/plan";
 import { HOME } from "@/lib/sila/home";
-import { bankSetsCard, seesSet, setPage, setsSeen } from "@/lib/sila/bank-card";
+import { bankSetsCard, seesSet, setPage } from "@/lib/sila/bank-card";
 export { bankSetHref };
 
 // (who sees a set, and the sets one company sees: the rules core's, bank-card.ts)
 export { seesSet };
-export const setsOn = (me: Me, s: Shipment) => setsSeen(me.st, s, me.org.id);
-
 // (an amount in its own currency: a credit's in the credit's, an invoice's in the invoice's, which the file's needn't be)
 const money = (st: Me["st"], s: Shipment, n: number, lang: string, currency?: string) => `${currency ?? creditCurrency(st, s)} ${n.toLocaleString(HOME.locale[lang as "en" | "ar"], { maximumFractionDigits: 2, numberingSystem: "latn" } as Intl.NumberFormatOptions)}`;
 

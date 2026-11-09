@@ -8,9 +8,10 @@ import { POSTS } from "@/lib/sila/catalog";
 import { isOpen, isOverdue, leavesFrom } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import type { ChecklistItem, Shipment } from "@/lib/sila/types";
-import { laterText, MODE_ICON, notYet, nowMinute, rel, StageBadge, submitWhy, useNow, useTx, useSay } from "./bits";
+import { MODE_ICON, notYet, nowMinute, rel, StageBadge, submitWhy, useNow, useTx, useSay } from "./bits";
 import { dueWords, issuedByWords, pastFilesWords } from "@/lib/sila/broker-words";
 import { brokerNextStep } from "@/lib/sila/broker-words";
+import { laterWords } from "@/lib/sila/item-words";
 
 const TONE = { neutral: "text-muted", warn: "text-warn", bad: "text-bad", ok: "text-ok", mark: "text-mark" } as const;
 import { clientsOf as clientsAt, pastFile as past } from "@/lib/sila/broker-words";
@@ -83,7 +84,7 @@ function FileRow({ me, s, onSubmit }: { me: Me; s: Shipment; onSubmit: (file: st
                         <li key={it.key} className="flex flex-wrap items-center gap-x-3 gap-y-1">
                           <span className="min-w-0 text-fg">{L(it.label)}{it.from && st.orgs[it.from] && <span className="text-muted"> · {say(issuedByWords(st.orgs[it.from].short))}</span>}</span>
                           {fix && <span className="inline-flex items-center gap-1 rounded-md bg-bad-soft px-1.5 py-0.5 text-[12px] font-medium text-bad"><Wrench className="size-3" />{tx("To correct", "للتصحيح")}</span>}
-                          {(wait || late || it.dueAt) && <span className={cx(late ? "font-medium text-warn" : "text-faint")}>{wait ? laterText(it, s, st, lang, true) : late ? tx("overdue", "متأخر") : say(dueWords({ en: rel(it.dueAt, "en"), ar: rel(it.dueAt, "ar") }))}</span>}
+                          {(wait || late || it.dueAt) && <span className={cx(late ? "font-medium text-warn" : "text-faint")}>{wait ? laterWords(it, s, st, true)[lang] : late ? tx("overdue", "متأخر") : say(dueWords({ en: rel(it.dueAt, "en"), ar: rel(it.dueAt, "ar") }))}</span>}
                           {mine && !wait && !submitWhy(st, s, me.actor, it) && <button onClick={() => onSubmit(s.id, it.key)} className={cx(btn.primary, "ms-auto px-2.5 py-1 text-[12px]")}><FileUp className="size-3.5" />{fix ? tx("Send a correction", "أرسلوا التصحيح") : tx("Submit", "تقديم")}</button>}
                           {fix && it.reason && <span className="basis-full text-[12px] text-bad">{L(it.reason)}</span>}
                         </li>

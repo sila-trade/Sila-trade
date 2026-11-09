@@ -2,7 +2,8 @@
 import { OwnChecks } from "@/components/sila/kyb";
 import { kybStatus } from "@/lib/sila/kyb";
 import { SellerBankLine } from "@/components/sila/bank-space";
-import { asksVerify, VerifyCompany } from "@/components/sila/verify-company";
+import { VerifyCompany } from "@/components/sila/verify-company";
+import { verifyAsk } from "@/lib/sila/engine";
 import { AddDocument } from "@/components/sila/add-document";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
@@ -412,7 +413,7 @@ export function PartyScreen({ token, seat, onDeclined }: { token: string; seat?:
 
       {/* any party may work from an account instead of a link for each file: a supplier, a line, a bank holding eBLs
           across many files */}
-      {!org.member && !register && !asksVerify(me.st, org) && <Card className="mt-6 px-5 py-4"><AccountLine org={org} token={token} /></Card>}
+      {!org.member && !register && verifyAsk(me.st, org) !== "needed" && <Card className="mt-6 px-5 py-4"><AccountLine org={org} token={token} /></Card>}
       <SubmitModal key={key ?? "none"} s={s} itemKey={key} me={me} via={org.member ? "member" : "link"} onClose={() => setKey(null)} />
     </fieldset>,
   );

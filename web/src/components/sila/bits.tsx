@@ -2,7 +2,6 @@
 import { BANK_DOCS, docsWithBank } from "@/lib/sila/bank";
 import { spellOut } from "@/lib/sila/spell";
 import { refParts } from "@/lib/sila/bidi";
-import { laterWords } from "@/lib/sila/item-words";
 import Link from "next/link";
 import { useCallback, useSyncExternalStore } from "react";
 import { CircleAlert, FileText, Plane, Ship, Truck, type LucideIcon } from "lucide-react";
@@ -43,11 +42,6 @@ export function useNow() {
 }
 /** The same minute clock, read once: for counts worked out outside a component (menu badges). */
 export const nowMinute = () => nowCache;
-
-/** When a document that can't be sent yet can be, in the reader's language (item-words.ts laterWords). */
-export function laterText(it: ChecklistItem, s: Shipment, st: Pick<State, "orgs" | "docs">, lang: Lang, short = false) {
-  return laterWords(it, s, st, short)[lang];
-}
 
 /** Not for now: it can't be sent yet, or it isn't asked yet (item-words.ts notYet). */
 export { notYet } from "@/lib/sila/item-words";

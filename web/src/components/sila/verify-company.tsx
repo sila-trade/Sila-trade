@@ -20,8 +20,6 @@ import { pagesWords } from "@/lib/sila/upload-words";
 
 type File = { name: string; size?: number; sha256?: string; mime?: string };
 
-/** Whether a supplier is asked to verify its company: a file requires it, or it gave something or was refused (engine.ts verifyAsk). */
-export const asksVerify = (st: Me["st"], o: Me["org"]) => verifyAsk(st, o) === "needed";
 
 /**
  * A foreign supplier verifies its company once, when a file requires it, from its link or its workspace: its registry extract, who signs for

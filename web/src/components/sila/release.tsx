@@ -6,7 +6,7 @@ import type { Me } from "@/lib/sila/me";
 import { releaseTargets } from "@/lib/sila/policy";
 import { releaseDocuments } from "@/lib/sila/store";
 import type { Bi } from "@/lib/i18n";
-import type { DocType, Shipment, State } from "@/lib/sila/types";
+import type { DocType, Shipment } from "@/lib/sila/types";
 import { currentDocs, needsDoc, releasePlan, seesDoc } from "@/lib/sila/view";
 import { useT } from "../i18n-provider";
 import { btn, cx, Modal } from "../ui";
@@ -23,8 +23,6 @@ export { partyLabel };
 export function sharedWith(me: Me, s: Shipment, type: DocType, L: (b: Bi) => string): { label: string; value: string }[] {
   return sharedWithWords(me.st, me.actor, s, type).map((x) => ({ label: L(x.label), value: L(x.value) }));
 }
-/** Who, besides the importer, sees a document on the file (file-words.ts seenByOf). */
-export const seenBy = (st: State, s: Shipment, docId: string, me: Me) => seenByOf(st, s, docId, me.actor);
 
 /**
  * Sending documents on (docs/adr/0014): what is waiting, each document to the parties that use it, in one go; or
@@ -99,7 +97,7 @@ function Picker({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => void }
           <h3 className="mb-1.5 text-[13px] font-semibold text-fg">{tx("Documents", "المستندات")}</h3>
           <ul className="divide-y divide-line rounded-xl border border-line">
             {docs.map((d) => {
-              const has = seenBy(st, s, d.id, me);
+              const has = seenByOf(st, s, d.id, me.actor);
               return (
                 <li key={d.id}>
                   <label className="flex cursor-pointer items-start gap-3 px-3.5 py-2.5 hover:bg-surface-2">

@@ -13,7 +13,7 @@ import { SurrenderAnswer } from "./surrender";
 import { fmtDate } from "@/lib/format";
 import { type Bi } from "@/lib/i18n";
 import { bankSetHref } from "./bank-set";
-import { setStanding } from "./bank-acts";
+import { setStandingWords } from "@/lib/sila/bank-words";
 import { isOpen } from "@/lib/sila/engine";
 import { creditOf, titleNextNow } from "@/lib/sila/bank";
 import { docsOn } from "@/lib/sila/view";
@@ -45,7 +45,7 @@ function BankFacts({ s, me }: { s: Shipment; me: Me }) {
     <div className="mt-1 space-y-0.5 text-[12px] text-muted">
       {k && <div>{tx("Credit", "الاعتماد")} <span className="ltr font-mono">{k.ref}</span>{k.amount !== undefined ? ` · ${k.currency} ${amount(k.amount)}` : ""}{say(line.expires)}</div>}
       {sets.map((x) => (
-        <div key={x.id}>{s.payment === "lc" ? (x.to === org ? tx("Presented to you", "مقدّمة إليكم") : tx("Presented through you", "مقدّمة عبركم")) : x.to === org ? tx("Sent to you for collection", "مرسلة إليكم للتحصيل") : tx("Sent for collection through you", "مرسلة للتحصيل عبركم")}: <Link href={bankSetHref(me, s, x.id)} className="ltr font-mono font-medium text-accent-text">{x.id}</Link>{x.acts?.length ? ` · ${setStanding(me, s, x, lang)}` : ""}</div>
+        <div key={x.id}>{s.payment === "lc" ? (x.to === org ? tx("Presented to you", "مقدّمة إليكم") : tx("Presented through you", "مقدّمة عبركم")) : x.to === org ? tx("Sent to you for collection", "مرسلة إليكم للتحصيل") : tx("Sent for collection through you", "مرسلة للتحصيل عبركم")}: <Link href={bankSetHref(me, s, x.id)} className="ltr font-mono font-medium text-accent-text">{x.id}</Link>{x.acts?.length ? ` · ${setStandingWords(me.st, s, x, me.org.id)[lang]}` : ""}</div>
       ))}
       {line.released && <div>{say(line.released)}</div>}
     </div>

@@ -5,7 +5,7 @@ import { Fragment, useState } from "react";
 import { Check, Circle, FileStack, FileText, FileUp, Landmark, PackageCheck, Printer, Send } from "lucide-react";
 import { fmtDate, kwDay } from "@/lib/format";
 import { clock } from "@/lib/sila/env";
-import { actMatures, adviceWords,  answerCollectionWords,   collectionTermsLine, collectionTermsWords, decisionWords,  draweeSaidWords, goodsAtBankWords, instructBankWords, instructionLine, presentationAnswerWords, presentSetWords, recordActWords, sendAdviceWords, sendOriginalsWords,  setStandingWords, toBankLabel, unpaidDo, waiverAnswerWords } from "@/lib/sila/bank-words";
+import { actMatures, adviceWords,  answerCollectionWords,   collectionTermsLine, collectionTermsWords, decisionWords,  draweeSaidWords, goodsAtBankWords, instructBankWords, instructionLine, presentationAnswerWords, presentSetWords, recordActWords, sendAdviceWords, sendOriginalsWords,  toBankLabel, unpaidDo, waiverAnswerWords } from "@/lib/sila/bank-words";
 import { actName, protestOnReturn, callsOnFile,  DISPOSAL, dueFrom, importerAsk, maturityDiffers, nextActs, presetAct, SHORT, shortDue, shortList, shortOwed, tenorText, unpaidAdvice, unpaidInstruction, eucp } from "@/lib/sila/bank";
 import { DOC, docAs } from "@/lib/sila/catalog";
 import { collectingOf } from "@/lib/sila/engine";
@@ -25,11 +25,6 @@ import { TermHelp } from "./explain";
 import { AddDocument } from "./add-document";
 
 const signer = (me: Me) => ({ name: me.person.name, role: me.person.role, org: me.org.name, unnamed: me.person.unnamed });
-
-/** Where a presented set stands, in one line: the bank, and its latest act with its reference (bank-words.ts). */
-export function setStanding(me: Me, s: Shipment, set: BankSet, lang: "en" | "ar") {
-  return setStandingWords(me.st, s, set, me.org.id)[lang];
-}
 
 /**
  * A set's way through the banks, for everyone who sees it: presented to the buyer's bank (through the seller's own),
