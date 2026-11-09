@@ -63,11 +63,18 @@ export function VerifyCompany({ me, className, onLink, footer }: { me: Me; class
   const again = !!k.refused && !!given && given.at > k.refused.at;
   const sub = k.refused && !again ? ta("Sila couldn't verify your company. Correct what is below and give it again.", "تعذّر على صلة توثيق شركتكم. صحّحوا ما يلي وقدّموه مجدداً.", "تعذّر على صلة توثيق شركتكم. صحّح ما يلي وقدّمه مجدداً.")
     : given ? say(givenOnWords(given.at))
-      : ask === "offered" ? L(verifyOfferWords)
       : tx(`An electronic bill of lading passes only between verified companies: your registry extract, who signs for the company and the account your invoices are paid to.`, `لا ينتقل سند الشحن الإلكتروني إلا بين شركات موثّقة: مستخرج سجلكم التجاري والمفوض بالتوقيع والحساب الذي تُدفع إليه فواتيركم.`);
+  // offered, never asked: one quiet line under the party's own work, not a card with a call to act (the owner: a GCC
+  // producer, or any supplier nothing requires it of, is asked for its documents, not its company's details)
+  const offer = ask === "offered" && !given;
   return (
     <>
-      <Card className={cx(className, k.refused && !again && "border-bad/40")}>
+      {offer ? (
+        <p className={cx(className, "rounded-lg bg-ice-50 px-4 py-3 text-[12.5px]")}>
+          <span className="text-muted">{L(verifyOfferWords)}</span>{" "}
+          <button onClick={start} className="font-medium text-accent-text">{ta("Verify your company", "وثّقوا شركتكم", "وثّق شركتكم")}</button>
+        </p>
+      ) : <Card className={cx(className, k.refused && !again && "border-bad/40")}>
         <CardHeader title={ta("Verify your company", "وثّقوا شركتكم", "وثّق شركتكم")} sub={sub}
           action={(!given || (k.refused && !again) || asked) && <button onClick={start} className={cx(btn.primary, "shrink-0 px-3 py-1.5 text-[12.5px]")}><ShieldCheck className="size-4" />{given ? ta("Give it again", "قدّموه مجدداً", "قدّمه مجدداً") : ta("Give the details", "قدّموا البيانات", "قدّم البيانات")}</button>} />
         {k.refused && !again && (
@@ -77,7 +84,7 @@ export function VerifyCompany({ me, className, onLink, footer }: { me: Me; class
         )}
         {given && (!k.refused || again) && <div className="py-1.5"><KybChecks o={o} /></div>}
         {footer && <div className="border-t border-line px-5 py-4">{footer}</div>}
-      </Card>
+      </Card>}
       <Modal open={open && !sign} onClose={() => setOpen(false)} wide title={ta("Verify your company", "وثّقوا شركتكم", "وثّق شركتكم")}
         footer={<><button onClick={() => setOpen(false)} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button><button disabled={!ready} onClick={() => setSign(true)} className={btn.primary}>{ta("Review and sign", "راجعوا ووقّعوا", "راجعوا ووقّعوا")}</button></>}>
         <div className="space-y-5 text-[13px]">
