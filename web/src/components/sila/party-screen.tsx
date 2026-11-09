@@ -435,7 +435,7 @@ function DeclineAsked({ s, me, onDone }: { s: Shipment; me: Me; onDone: (w: { ti
       {!open ? (
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="min-w-0 text-[13px] text-muted">{body}</p>
-          <button onClick={() => setOpen(true)} className={cx(btn.secondary, "shrink-0 px-3 py-1.5")}>{title}</button>
+          <button onClick={() => setOpen(true)} className={cx(btn.secondary, "max-w-full px-3 py-1.5 text-start")}>{title}</button>
         </div>
       ) : (
         <div className="space-y-2">

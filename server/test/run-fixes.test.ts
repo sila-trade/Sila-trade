@@ -743,3 +743,14 @@ describe("China's big ports by the codes carriers print, by sea; the airports by
     }
   });
 });
+
+describe("A button named after a company wraps on a phone (phone pass, 9 Nov)", () => {
+  it("the Good to add ask and the decline-it button may not be wider than their row", () => {
+    const src = (f: string) => fs.readFileSync(path.join(import.meta.dirname, "../../web/src/components/sila", f), "utf8");
+    // "Ask Foshan Hengli Sanitary Ware Co., Ltd. (Test) for it" was 375 px wide in a 356 px row: shrink-0 kept it whole
+    expect(src("checklist.tsx")).toMatch(/askOptional\(me\.actor, s\.id, r\.id\)\} className=\{cx\(btn\.secondary, "max-w-full [^"]*"\)\}/);
+    expect(src("party-screen.tsx")).toMatch(/setOpen\(true\)\} className=\{cx\(btn\.secondary, "max-w-full [^"]*"\)\}>\{title\}/);
+    expect(src("checklist.tsx")).not.toMatch(/askOptional\(me\.actor, s\.id, r\.id\)\} className=\{cx\(btn\.secondary, "shrink-0/);
+    expect(src("party-screen.tsx")).not.toMatch(/className=\{cx\(btn\.secondary, "shrink-0[^"]*"\)\}>\{title\}/);
+  });
+});

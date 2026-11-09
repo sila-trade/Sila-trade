@@ -148,7 +148,7 @@ export function Checklist({ s, me, onSubmit, onReturn, onRemind, onView, onOpen,
                   <div className="text-[13.5px] font-semibold text-fg">{L(r.label ?? DOC[r.type].name)}</div>
                   <p className="mt-0.5 text-[12.5px] text-muted">{L(r.optional!)}</p>
                 </div>
-                <button onClick={() => askOptional(me.actor, s.id, r.id)} className={cx(btn.secondary, "shrink-0 px-3 py-1.5")}>
+                <button onClick={() => askOptional(me.actor, s.id, r.id)} className={cx(btn.secondary, "max-w-full px-3 py-1.5 text-start")}>
                   {ask ? say(ask) : tx("Add it to the list", "أضيفوه إلى القائمة")}
                 </button>
               </li>
