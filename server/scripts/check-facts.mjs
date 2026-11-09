@@ -35,12 +35,19 @@ const TRANSPORT = /"(BL|EBL|SWB|AWB|HAWB|HBL|CMR|CIM|FBL|BIMCO)"/g;
 const CHECK_KEYS = new Set([...read(ENGINE).matchAll(/\bkey: "([a-z][a-z0-9-]*)"/g)].map((m) => m[1]));
 
 // the policy's rules (policy.ts), and the refusals that say who may act
-const POLICY = [...read("web/src/lib/sila/policy.ts").matchAll(/^export (?:const|function) ([a-zA-Z0-9_]+)/gm)].map((m) => m[1]);
+// (the procedure's blockers, procedure.ts, are its rules for the declaration's steps)
+const POLICY = ["web/src/lib/sila/policy.ts", "web/src/lib/sila/procedure.ts"].flatMap((f) => [...read(f).matchAll(/^export (?:const|function) ([a-zA-Z0-9_]+)/gm)].map((m) => m[1]));
 const callsPolicy = (x) => POLICY.some((p) => new RegExp(`\\b${p}\\(`).test(x));
 const WHO = /^(not_yours|not_party|not_sila|not_visible|not_member|not_owner|not_allowed|not_carrier|not_bank|not_importer|not_broker|not_seller|not_holder|not_issuer|not_shipper|not_the_broker|not_admin|not_colleague|own_access|not_head|not_sender|not_monitored|not_handed|importer_chooses|importer_arranges|client_names_supplier|only_[a-z_]+)$/;
 // the commands the system runs, or anyone signed in runs on their own account, with no party to weigh
 const SYSTEM = new Set(["publishRules", "regulationChanged", "markRead", "joined", "openedLink", "setDigest", "noteWork"]);
 const actionBodies = (src) => [...src.matchAll(/^export function ([a-zA-Z0-9_]+)\(st: State, a: Actor[^\n]*\n([\s\S]*?)^\}$/gm)].map((m) => ({ name: m[1], body: m[2] }));
+// an action handing over to another function of the actions that reads a rule (endorseEbl to transferEbl) reads it too
+const covered = (src) => {
+  const fns = new Map([...src.matchAll(/^(?:export )?function ([a-zA-Z0-9_]+)\([^\n]*\n([\s\S]*?)^\}$/gm)].map((m) => [m[1], m[2]]));
+  const direct = new Set([...fns].filter(([, b]) => callsPolicy(b)).map(([n]) => n));
+  return (body) => callsPolicy(body) || [...direct].some((n) => new RegExp(`\\b${n}\\(st\\b`).test(body));
+};
 
 const rules = {
   "doc-lists": (src, f) => f === CATALOG ? 0 : src.split("\n").filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l) && new Set([...l.matchAll(TRANSPORT)].map((m) => m[1])).size >= 2).length,
@@ -48,7 +55,7 @@ const rules = {
     + [...src.matchAll(/\[("[a-z][a-z0-9-]*"(?:, "[a-z][a-z0-9-]*")+)\]/g)].filter((m) => m[1].split(", ").every((k) => CHECK_KEYS.has(k.slice(1, -1)))).length,
   arrival: (src, f) => f === ENGINE || f === ARRIVAL ? 0 : [...src.matchAll(/kwDays?\([^()\n]*\)\s*(<=|>=|<|>)\s*kwDays?\([^()\n]*\beta\b[^()\n]*\)|kwDays?\([^()\n]*\beta\b[^()\n]*\)\s*(<=|>=|<|>)\s*kwDays?\(/g)].length,
   "who-inline": (src, f) => f !== ACTIONS ? 0 : [...src.matchAll(/need\(([^\n]*?), "([a-z_]+)"/g)].filter((m) => WHO.test(m[2]) && !callsPolicy(m[1])).length,
-  "no-policy": (src, f) => f !== ACTIONS ? 0 : actionBodies(src).filter((x) => !SYSTEM.has(x.name) && !callsPolicy(x.body)).length,
+  "no-policy": (src, f) => { if (f !== ACTIONS) return 0; const ok = covered(src); return actionBodies(src).filter((x) => !SYSTEM.has(x.name) && !ok(x.body)).length; },
   "local-facts": (src, f) => f === ENGINE ? 0 : [...src.matchAll(/\bconst (shipped|arrived|landed) = (?![^;\n]*\b(shippedBy|hasArrived|shipped|transportIn)\()/g)].length,
 };
 

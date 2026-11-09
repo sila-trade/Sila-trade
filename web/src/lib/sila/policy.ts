@@ -186,6 +186,10 @@ export const confirmsReading = (d: Pick<Doc, "submittedBy">, a: Actor) => d.subm
 /** Keeps its accounts and gives what verifies it on Sila: a foreign supplier, which Sila verifies this way. */
 export const verifiedAsSupplier = (st: St, a: Actor) => !!st.orgs[a.org]?.kyb;
 
+/** Names another company by its e-mail (a new supplier, forwarder, or a company asked for a document): someone working at a
+ * company in the trade, never customs, an agency or Sila's own team. */
+export const namesCompany = (st: St, a: Actor) => !!person(st, a) && !["customs", "agency", "operator"].includes(kind(st, a) ?? "");
+
 /** Sends a document on the file to another company on it: one that sees the document. */
 export const canSendDoc = (st: St, s: Shipment, a: Actor, doc: string) => seesDoc(st, s, a.org, doc);
 
