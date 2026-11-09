@@ -1,0 +1,99 @@
+# Russia: the market, for the Russian business plan (research, 9 Nov 2026)
+
+What the Kuwaiti plan's figures become in Russia, each with its source. Gathered for brand/deck/plan_ru.py.
+
+## 1. Trade and customs, 2025
+
+- **Foreign trade, 2025 (FCS):** turnover USD 697.3bn (−2.8%); exports USD 418.3bn; **imports USD 279.0bn** (−1.4%).
+  Lognews, "ФТС предоставила отчет по таможенной статистике…" (Feb 2026); iep.ru, Мониторинг №3(217), March 2026;
+  russian-trade.com, итоги 2025.
+- **Declarations, 2025 (FCS final report):** more than **3.88m electronic goods declarations** released; **86.4%
+  registered automatically** (3.3m), **27.9% released automatically** (1.08m). 2024: 84.5% and 29%. optimalog.ru,
+  "Итоговый доклад ФТС за 2025 год"; portnews.ru 369588.
+- **Customs revenue, 2025:** **RUB 5.911 trn** to the federal budget (FCS head V. Pikalev, extended board); about 20% down
+  on 2024; the budget had first counted on about RUB 8 trn. finance.mail.ru; alta.ru 126551; The Moscow Times 15 Jan 2026.
+- **Grey brokers:** FCS opened over 1,000 cases under КоАП 16.23 (unlicensed customs activity) in H1 2026, +52%; market
+  estimate: about 20% of import declarations go through intermediaries outside the register. tks.ru, 5 Aug 2026.
+- **Who declares (ТК ЕАЭС art. 104):** a customs representative (таможенный представитель) is a legal entity in FCS's
+  register; the register's rules: FCS Order 216 of 19 Mar 2026 (in force 9 Oct 2026). ppt.ru.
+
+## 2. Pre-arrival and the strategy
+
+- **Preliminary information (предварительное информирование)** is required for every mode under the EAEU Customs Code
+  (in force 1 Jan 2018): road (EEC Decision 56 of 17 Apr 2018, from 1 Oct 2018), air (Decision 62 of 24 Apr 2018), rail
+  (a Customs Union decision), sea. It carries transport and consignment data to customs; it is not a check of the
+  trade documents against each other or their issuers. ucsol.ru; trans.info; neg.by.
+- **Since 1 Apr 2026:** mandatory prior notice of goods from the EAEU by road into Russia; other modes not before 2027.
+  forbes.kz.
+- **Customs strategy to 2030 (Government Order 1388-р, 23 May 2020; amended by 2401-р, 7 Sep 2026):** the headline
+  target is **100% of customs operations automated by 2030** (50% by 2024). garant.ru 1376639; ppt.ru.
+
+## 3. Who is in the trade
+
+- **Customs representatives:** the FCS register copy of 2 Oct 2026 (alta.ru, tamdoc 19bn0132) holds **1,479 entries, of
+  which about 681 are active** (the page's own count; FCS publishes no figure). The EAEU common register: 1,443 entries
+  (customs.eaeunion.org, undated). About 20% of import declarations are thought to go through unregistered "grey
+  brokers" (tks.ru, 5 Aug 2026).
+- **Importers:** no official count of companies found. Sberbank (A. Vedyakhin): the number of Russian companies in
+  foreign trade grew about 10% in a year (bfm/ Sber, undated). Parallel imports fell by about half in 2025.
+- **China:** about **39% of Russia's imports** in 2025 (Gaidar Institute, monreo 2026 №3); Russia–China trade USD 228bn,
+  −7%. On USD 279bn of imports: about USD 109bn from China.
+- **Containers, 2025:** Russia's sea ports handled about **5.35m TEU** (−4.9%), as Delo Group reported the market
+  (alta.ru logistics 125317; Morcenter-TEK's H1: 2.71m TEU). Vladivostok (VMTP, FESCO) 805k TEU, first in Russia.
+- **Banks and currency control:** an import contract of RUB 3m or more is registered with the importer's bank (Bank of
+  Russia Instruction 181-И); the bank asks for the contract, invoices, transport documents and the declaration. Payments
+  to China are refused or returned by Chinese banks' compliance; "hardly a quarter of payments go direct" (The Moscow
+  Times, 3 Jun 2024); 2025 tightened the documents banks ask (sostav.ru, 2026).
+
+## 4. Electronic documents already mandated by the state
+
+- **ГИС ЭПД (Ministry of Transport):** electronic transport documents. Voluntary from 2022; from **1 Sep 2026** road
+  consignment notes and orders, rail and air waybills and part of the forwarders' documents must be electronic (Federal
+  Law 140-ФЗ of 7 Jun 2025). Documents go only through **accredited operators: 14 on 1 Jul 2026**. Over 45m documents
+  and 25,000 companies by Aug 2026 (15m in Jun 2025). mintrans.gov.ru; kontur.ru press 87235; tks.ru 27 Aug 2026.
+- **Declarants' software:** Alta-Soft (Альта-ГТД, 30+ years), Kontur.Declarant (SKB Kontur), and others; no market
+  shares published.
+- **Letters of credit:** Sber: in 2025 its international letters of credit exceeded its domestic ones, and demand for
+  financing under them grew over 50% (sber.pro, "Как аккредитивы помогают…"). VTB: 1.5× more international credits
+  for SMEs in H1 2026 than in H1 2025; its clients' contracts with Chinese partners +82% in 2025 (altapress.ru;
+  evening-kazan.ru). Importers' accounts frozen at VTB in July 2025 disrupted China trade (The Moscow Times, 16 Jul 2025).
+- **Broker fees:** not published as a tariff; quoted case by case by post, procedure and goods. A declaration prepared
+  "from RUB 2,000" (ucsol.ru), a full clearance with warehouse and fees much more; selsup.ru puts a representative's
+  fee at 4–9% on top of the payments to the state (an illustration). No sourced average: the deck shows a range only
+  where a source gives one.
+- **Broker fees, open price lists (Aug 2026):** about **RUB 12,000–26,000 a declaration**, plus the representative's
+  4–9% on the payments to the state in some offers (selsup.ru, "Таможенный брокер: зачем нужен, сколько стоит"). The
+  register had **1,437 entries on 19 Aug 2026** (same source).
+- **Customs fees from 1 Jan 2026** (Government Decree 1637 as amended by 1638 of 23 Oct 2025): **RUB 1,231** a
+  declaration up to RUB 200,000 of customs value, rising by steps to **RUB 73,860** above RUB 10m. ppt.ru; tks.ru 27 Oct
+  2025; ifcg.ru.
+- **Electronic transport documents' operators charge about RUB 6–7.6 a document** (Tochka: 7 / 6.5 / 6; Kontur.Logistika
+  RUB 1,900 for 250). kontur.ru/logistika; toolfox.ru.
+
+## 5. What customs loses
+
+- **Fictitious invoices:** FCS head V. Pikalev (Aug 2025): stopping schemes with fictitious invoices could bring the
+  budget "by modest count" up to **RUB 300bn over five years**; FCS is preparing new digital tools. pravo.ru 259894.
+- **Additional charges after checks:** RUB 9.3bn in Q2 2025 alone (habr.com 946378, citing FCS); additional charges in
+  H1 2026 +25% (tks.ru, 19 Aug 2026).
+- **Certificates of origin:** case А78-2989/2024 (Supreme Court, May 2026): customs asked for paper originals a year
+  after release and charged anti-dumping duty when they came late; the courts held the request must be reasoned and
+  that doubts call for verification with the issuing body or electronic databases (tks.ru, Bernev column, 27 May 2026).
+- **Electronic declaration centres:** 16 ЦЭД; from 1 Dec 2025 declarations are dispatched between 14 of them without an
+  inspector (Minfin Order 45н, 8 Apr 2025; 19н, 2 Mar 2026). Central e-customs alone released 418k declarations in
+  2025, 264k of them imports (63%). tks.ru practicum 13 Nov 2025; tks.ru 2 Sep 2026.
+- **Import declarations, estimated:** 3.88m declarations × 63% import share (Central e-customs' mix) ≈ **2.4m import
+  declarations a year**. An estimate: FCS publishes no national split in the sources found.
+
+## 6. Conditions of entry
+
+- **Personal data:** Federal Law 152-ФЗ art. 18(5): Russian citizens' personal data are recorded and stored in
+  databases located in Russia. Sila would run on Russian hosting, as it runs on Kuwait hosting for Kuwait.
+- **Signatures:** a legally binding electronic document in Russia is signed with a qualified electronic signature (КЭП,
+  Federal Law 63-ФЗ); Sila's own signing would sit beside it, as it sits beside the issuers' seals in Kuwait.
+- **Critical information infrastructure:** Federal Law 325-ФЗ of 31 Jul 2025 (in force 1 Mar 2026) sets new duties for
+  CII entities (b1.ru Law Messenger). Customs and banks are in scope; a vendor to them meets their requirements.
+- **Sanctions:** the US restricted IT services to Russia from 12 Sep 2024 (OFAC; web hosting, authentication and
+  domain services among its examples) and widened secondary-sanctions risk for foreign financial institutions (b1.ru;
+  strtrade.com). A company from Kuwait working in Russia needs its own legal opinion before it enters; the Russian
+  plan assumes a separate Russian legal entity, Russian hosting and Russian counsel.
