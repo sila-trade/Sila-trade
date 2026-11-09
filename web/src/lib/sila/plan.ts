@@ -2301,7 +2301,8 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
   // the file, the booking is made
   const toBook = isImporter && !s.forwarder && !sellerCarries(s.incoterm) && !s.etd ? othersNow.find((i) => TRANSPORT_ITEMS.includes(i.type) && !i.doc) : undefined;
   if (toBook) return bookCarriage();
-  if (asking) return { tone: "wait", title: tx(`Waiting for ${name(asking)} to accept shipment ${s.id}`, `بانتظار قبول ${name(asking)} للشحنة ${s.id}`),
+  // (the file's own page and its row in a list both name the file already: the line doesn't repeat its number)
+  if (asking) return { tone: "wait", title: tx(`Waiting for ${name(asking)} to accept the shipment`, `بانتظار قبول ${name(asking)} للشحنة`),
     body: s.brokerAskedAt ? tx("The shipment is in its requests. You're told when it answers.", "الشحنة في طلباته، ويصلكم ردّه حين يجيب.") : tx("Your appointment is in its requests. You're told when it answers.", "تفويضكم في طلباته، ويصلكم ردّه حين يجيب."), primary: message(asking) };
   // the seller paid through the banks: its documents went to the buyer's bank with the last of them; held only when
   // Sila's pre-check found something, which is the seller's to decide (correct the document, or present as they are)

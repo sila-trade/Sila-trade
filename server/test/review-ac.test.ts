@@ -1,0 +1,68 @@
+import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { COMMANDS } from "@core/actions";
+import { standsCard } from "@core/customs-card";
+import { resetEnv, setEnv } from "@core/env";
+import { stepsOf } from "@core/process";
+import { seed } from "@core/seed";
+import type { State } from "@core/types";
+import { viewFor } from "@core/view";
+import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
+
+// The by-hand review on Test after batch AC (9 Nov, run A, SF-26-01225: open account by sea on a sea waybill, the
+// importer sending each document on by hand). What the screens read wrongly, held here.
+
+const AT = "2026-10-01T09:00:00.000Z", HOUR = 3_600_000;
+const imp = { org: "gulf", person: "p-fatima" }, seller = { org: "ningbo", person: "p-chen" }, broker = { org: "mirqab", person: "p-khalid" };
+let st: State, now = Date.parse(AT);
+const file = (id: string) => st.shipments.find((s) => s.id === id)!;
+const item = (id: string, t: string) => file(id).checklist.find((i) => i.type === t)!;
+const pdf = (n: string) => ({ name: `${n}.pdf`, size: 1000, sha256: n.split("").map((c) => c.charCodeAt(0).toString(16)).join("").padEnd(64, "0").slice(0, 64) });
+const send = (id: string, t: string, by = seller, extra: Record<string, unknown> = {}) =>
+  COMMANDS.submitDocument(st, by, id, item(id, t).key, pdf(`${t}-${id}`), "link", undefined, { number: `${t}-1`, currency: "USD", total: 18_400, ...extra });
+
+beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
+beforeEach(() => { resetEnv(); now = Date.parse(AT); setEnv({ fabricate: false, sandbox: true, now: () => now }); st = seed(AT); });
+
+const SHELVES = { hs: "940320900001", desc: { en: "Fixed steel shelving units for shops", ar: "أرفف فولاذية ثابتة للمحلات" }, qty: 400, unit: "PCE", unitPrice: 46, value: 18_400, origin: "CN", packages: 160, grossKg: 9600, netKg: 8960 };
+/** Run A's file: shipping the day it opens, so the supplier's documents fall due before it accepts the order. */
+function runA() {
+  const id = COMMANDS.createShipment(st, imp, { mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CFR Shuwaikh",
+    codes: [SHELVES.hs], share: false, broker: "mirqab", payment: "open", billKind: "swb", etd: "2026-10-01", eta: "2026-10-20" }) as string;
+  COMMANDS.appointBroker(st, imp, "mirqab", true, id);
+  COMMANDS.acceptShipment(st, broker, id);
+  now += 6 * HOUR;
+  COMMANDS.answerOrder(st, seller, id, true);
+  now += HOUR;
+  send(id, "PROFORMA");
+  // (each line with its origin, packages and weights, and the marks: no packing list or certificate of origin asked)
+  send(id, "INV", seller, { incoterm: "CFR Shuwaikh", marks: "SALMIYA HOME / KUWAIT / 1-160", lines: [SHELVES] });
+  return id;
+}
+
+describe("review after batch AC, run A", () => {
+  it("to a party that doesn't hold the supplier's documents yet, the order still comes before them (D312)", () => {
+    const id = runA();
+    const v = viewFor(st, "mirqab"), s = v.shipments.find((x) => x.id === id)!;
+    // (sent by hand: the broker holds none of the supplier's documents yet)
+    expect(s.checklist.filter((i) => i.type === "INV").every((i) => !i.doc || !v.docs[i.doc])).toBe(true);
+    const keys = stepsOf(s, now, true, [], v.docs).map((x) => x.key);
+    expect(keys.indexOf("order")).toBeGreaterThanOrEqual(0);
+    expect(keys.indexOf("order")).toBeLessThan(keys.indexOf("supplier"));
+    // and the importer, who holds them, reads the same order
+    const mine = viewFor(st, "gulf"), f = mine.shipments.find((x) => x.id === id)!;
+    const own = stepsOf(f, now, true, [], mine.docs).map((x) => x.key);
+    expect(own.indexOf("order")).toBeLessThan(own.indexOf("supplier"));
+  });
+
+  it("customs' card, once the importer marks the goods released, no longer says the broker files it (D311)", () => {
+    const id = runA();
+    const s = file(id);
+    s.declaration = { ...s.declaration, state: "approved", approvedAt: new Date(now).toISOString(), approvedBy: "p-khalid" };
+    const before = standsCard(st, s, { org: "customs-shuwaikh", person: "" } as never);
+    expect(before.after?.en).toMatch(/files it in the customs system/);
+    s.declaration = { ...s.declaration, release: { on: "2026-10-01", by: "p-fatima", org: "gulf", at: new Date(now).toISOString(), ref: "SHW/2026/IM/0001" } };
+    const after = standsCard(st, s, { org: "customs-shuwaikh", person: "" } as never);
+    expect(after.title.en).toBe("Released · SHW/2026/IM/0001");
+    expect(after.after).toBeUndefined();
+  });
+});

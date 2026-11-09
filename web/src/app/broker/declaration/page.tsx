@@ -184,7 +184,8 @@ function Inner() {
       // the file stays open until the importer marks its goods released (the owner, 6 November)
       now: tx("Released by customs", "إفراج الجمارك"), done: tx("Released by customs", "أفرجت الجمارك عن البضاعة"),
       hint: L(releaseByImporterWords()),
-      meta: d.release && <>{L(st.orgs[d.release.org]?.short ?? { en: "", ar: "" })} · {when(d.release.on)}</>,
+      // (the day customs released them, as the importer recorded it: a day, never a time)
+      meta: d.release && <>{L(st.orgs[d.release.org]?.short ?? { en: "", ar: "" })} · {fmtDate(d.release.on, lang)}</>,
       // (the broker's, while it waits: who marks it, as the step's hint says before it is the step in hand)
       body: canRecordRelease(st, me.actor, s) ? <MarkReleasedButton s={s} me={me} className={cx(btn.primary, "w-full")} />
         : !d.release ? <p className="text-muted">{L(releaseByImporterWords())}</p> : undefined,
@@ -344,7 +345,7 @@ function Inner() {
         )}
       </Card>
       <SignDrawer open={sign} onClose={() => setSign(false)} tone="broker" act={{ name: "approveDeclaration", subject: s.id }} title={say(approveTitle(s))}
-        fields={[{ label: tx("File", "الملف"), value: s.id, mono: true }, { label: tx("Importer", "المستورد"), value: L(imp.name) }, { label: tx("Lines", "البنود"), value: String(lines.length) }, { label: tx("HS codes", "الرموز"), value: lines.map((l) => l.hs).join(", "), mono: true }, { label: tx("Invoice total", "إجمالي الفاتورة"), value: `${inv?.currency ?? ""} ${n(shipped?.total ?? 0)}` }]}
+        fields={[{ label: tx("File", "الملف"), value: s.id, mono: true }, { label: tx("Importer", "المستورد"), value: L(imp.name) }, { label: tx("Lines", "البنود"), value: String(lines.length) }, { label: tx("HS codes", "الرموز"), value: [...new Set(lines.map((l) => l.hs))].join(", "), mono: true }, { label: tx("Invoice total", "إجمالي الفاتورة"), value: `${inv?.currency ?? ""} ${n(shipped?.total ?? 0)}` }]}
         confirmLabel={tx("Approve declaration", "اعتمدوا البيان")} onSigned={() => void (async () => { if (d.state === "not_ready") await prepareDeclaration(me.actor, s.id); await approveDeclaration(me.actor, s.id); })()} />
     </>
   );

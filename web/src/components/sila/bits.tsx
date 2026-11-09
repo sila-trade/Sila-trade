@@ -153,7 +153,9 @@ export function Journey({ s }: { s: Shipment }) {
     { label: shipped ? t("Shipped", "شُحنت") : past(s.etd) ? t("Due to ship", "موعد الشحن") : t("Ships", "تُشحن"), when: day(s.etd), done: shipped, late: !shipped && past(s.etd), at: s.etd },
     { label: arrived ? t("Arrived", "وصلت") : t("Arrives", "تصل"), when: day(arrivedOn), done: arrived, at: arrivedOn },
     // (named as a step until it happens, so it never reads as a status the file hasn't reached)
-    { label: !declared ? t("Declaration", "البيان الجمركي") : d.state === "approved" ? t("Approved", "اعتُمد") : t("Declared", "قُدّم"), when: declared ? day(d.state === "approved" ? d.approvedAt : d.filedAt ?? d.approvedAt) : "", done: declared },
+    // (and once the importer marks the goods released, the day customs released them, as the file's status says)
+    { label: !declared ? t("Declaration", "البيان الجمركي") : d.release ? t("Released", "أُفرج عنها") : d.state === "approved" ? t("Approved", "اعتُمد") : t("Declared", "قُدّم"),
+      when: declared ? day(d.release ? d.release.on : d.state === "approved" ? d.approvedAt : d.filedAt ?? d.approvedAt) : "", done: declared },
   ];
   // a file opened once the goods had left, or arrived, has those stages before its opening: in the order they happened
   let k = 1;

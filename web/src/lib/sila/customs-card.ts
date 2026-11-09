@@ -135,7 +135,8 @@ export function standsCard(st: State, s: Shipment, a: Actor) {
     // what the licensed broker signed it past: what to weigh against the declaration in the customs system
     past: (s.wentAhead ?? []).filter((w) => w.step === "approve").flatMap((w) => w.open).map((x) => x.reason),
     // (in the MVP the file's part ends at the filing: what customs decides after it is the customs system's)
-    after: declared && (!d.tempNo || afterFilingOn()) ? (d.tempNo ? b("Customs decides in its own system and the agencies in theirs. What they decide can be recorded here, by choice, for the importer and its broker to see.", "تقرّر الجمارك في نظامها والجهات في أنظمتها. ويمكن تسجيل ما تقرّره هنا اختيارياً، ليراه المستورد ومخلّصه.") : pw.files) : undefined,
+    // (and once released, nothing more: the title says it, with customs' reference)
+    after: declared && !d.release && (!d.tempNo || afterFilingOn()) ? (d.tempNo ? b("Customs decides in its own system and the agencies in theirs. What they decide can be recorded here, by choice, for the importer and its broker to see.", "تقرّر الجمارك في نظامها والجهات في أنظمتها. ويمكن تسجيل ما تقرّره هنا اختيارياً، ليراه المستورد ومخلّصه.") : pw.files) : undefined,
   };
 }
 

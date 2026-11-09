@@ -208,9 +208,12 @@ export function stepsOf(s: Shipment, now: number, creditIn = true, sets: Pick<Ba
   // opening, the file's first step; not signed yet, where it is due)
   // (signed and waiting on the broker named to accept it, the step is the broker's: a first-time run read "By you", 7 November)
   steps.push({ key: "papers", who: !s.broker && s.awaitingBroker && s.brokerAskedAt ? [s.awaitingBroker] : [s.importer], items: papers, state: docState(papers), when: firstDue(papers) });
-  // a finished step is dated by when it finished: its last document in
+  // a finished step is dated by when it finished: its last document in (to a party that doesn't hold the documents, the
+  // broker before the importer sends them on, when their senders sent them, as the file's history has it: never the day
+  // they were due, which put the order after the documents it came before; review after batch AC, D312)
+  const sentAt = (i: ChecklistItem) => s.events.filter((e) => e.docType === i.type && e.by === i.owner).map((e) => e.at).sort().at(-1);
   if (docs) for (const x of steps) {
-    const last = x.state === "done" ? x.items.map((i) => (i.doc ? docs[i.doc]?.at : undefined)).filter((t): t is string => !!t).sort().at(-1) : undefined;
+    const last = x.state === "done" ? x.items.map((i) => (i.doc ? docs[i.doc]?.at : undefined) ?? sentAt(i)).filter((t): t is string => !!t).sort().at(-1) : undefined;
     if (last) x.when = last;
   }
   const arranged = arrange(s, steps);
