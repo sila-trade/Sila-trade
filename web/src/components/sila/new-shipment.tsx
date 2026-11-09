@@ -9,7 +9,7 @@ import { autoSendWords, dealMeansWords, openingWords, wizardWords, orderGoesWord
 import { GoodsPicker, useTariff } from "./tariff-codes";
 import { btn, Card, CardHeader, cx, field, label, PageHeader } from "../ui";
 import { type Bi, lowerFirst } from "@/lib/i18n";
-import { billChoices, billHint, billOn, countriesBy, COUNTRY, DOC, docOn, dueWords, GCC, MODE, MODE_WAY, originGroup, PAYMENTS, POSTS, RULES } from "@/lib/sila/catalog";
+import { billChoices, billHint, billOn, countriesBy, COUNTRY, DOC, docOn, dueWords, GCC, MODE, MODE_WAY, nthOf, originGroup, PAYMENTS, POSTS, RULES } from "@/lib/sila/catalog";
 import { creditsToDraw } from "@/lib/sila/policy";
 import { barredOrigin, buildChecklist, goodsOf, packingKept, partnersOf, ruleApplies, rulesAt, standInLines, supplierChoices } from "@/lib/sila/engine";
 import { citeText } from "@/lib/sila/law";
@@ -260,7 +260,7 @@ function Wizard() {
   const otherName = (k: number) => { const o = others[k]; return !o ? "" : o.exporter === "__new" ? o.newName.trim() : L(st.orgs[o.exporter]?.short ?? { en: "", ar: "" }); };
   const firstList = buildChecklist(draft, rulesAt(st)).filter((i) => !i.layer || known[i.layer]);
   const inv1 = firstList.find((i) => i.type === "INV" && !i.question);
-  const checklist = [...firstList, ...(inv1 ? others.map((_, k) => ({ ...inv1, key: `${inv1.key}-${k + 2}`, owner: `__other_${k}`, part: k + 2, label: { en: `${inv1.label.en} ${k + 2}`, ar: `${inv1.label.ar} ${k + 2}` } })) : [])];
+  const checklist = [...firstList, ...(inv1 ? others.map((_, k) => ({ ...inv1, key: `${inv1.key}-${k + 2}`, owner: `__other_${k}`, part: k + 2, label: nthOf(inv1.label, k + 2) })) : [])];
   // documents no rule requires that would help these goods through: the importer ticks the ones to ask for too
   const optional = rulesAt(st).filter((r) => r.optional && known[r.layer] && ruleApplies(r, draft, kw ?? undefined));
   const asking = (id: string) => (f.asked ?? []).includes(id);

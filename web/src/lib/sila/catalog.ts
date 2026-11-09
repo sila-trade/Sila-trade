@@ -13,6 +13,8 @@ import type { BlKind, CheckState, DeclState, DocType, Goods, ItemState, Layer, M
 const b = (en: string, ar: string): Bi => ({ en: spellOut(en), ar });
 
 /** Names for every document type, from the library (research/08 §3). */
+/** The nth of a document a file asks several of ("Commercial invoice 2"): a further supplier's, numbered on the file. */
+export const nthOf = (label: Bi, n: number): Bi => ({ en: `${label.en} ${n}`, ar: `${label.ar} ${n}` });
 export const DOC = Object.fromEntries(LIBRARY.map((e) => [e.type, { name: e.name, short: e.short }])) as Record<DocType, { name: Bi; short: Bi }>;
 
 /**

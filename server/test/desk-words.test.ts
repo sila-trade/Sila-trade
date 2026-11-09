@@ -5,7 +5,9 @@ import { liveFiles } from "@core/desk-card";
 import { seenByOf, sharedWithWords } from "@core/file-words";
 import { isOpen } from "@core/engine";
 import { resetEnv } from "@core/env";
-import { incotermChoices } from "@core/incoterm-words";
+import { incotermChoices, incotermTitle } from "@core/incoterm-words";
+import { questionTag } from "@core/item-words";
+import { nthOf } from "@core/catalog";
 import { buyerCarries, INCOTERMS } from "@core/incoterms";
 import { seatWords } from "@core/org-words";
 import { bankCredit, fromBank } from "@core/policy";
@@ -115,5 +117,16 @@ describe("who a document goes to as it is signed into the file", () => {
     expect(sharedWithWords(st, { org: "mirqab", person: "p-khalid" }, file(id), "INV")).toEqual([]);
     // a document nobody has yet is seen by nobody else
     expect(seenByOf(st, file(id), "NO-SUCH-DOC", imp)).toEqual([]);
+  });
+});
+
+describe("small names the screens composed", () => {
+  it("numbers a further supplier's document, titles a rule's help, and tags what customs or an agency asked for", () => {
+    expect(nthOf({ en: "Commercial invoice", ar: "الفاتورة التجارية" }, 2)).toEqual({ en: "Commercial invoice 2", ar: "الفاتورة التجارية 2" });
+    expect(incotermTitle("FOB")).toEqual({ en: "FOB (Incoterms 2020)", ar: "FOB (إنكوترمز 2020)" });
+    const pafn = Object.values(st.orgs).find((o) => o.kind === "agency")!;
+    const s = { customs: { questions: [{ id: "q1", org: pafn.id }, { id: "q2" }] } } as never;
+    expect(questionTag(s, st, { question: "q1" })).toEqual({ en: `Requested by ${pafn.short.en}`, ar: `بطلب من ${pafn.short.ar}` });
+    expect(questionTag(s, st, { question: "q2" })).toEqual({ en: "Requested by customs", ar: "بطلب من الجمارك" });
   });
 });

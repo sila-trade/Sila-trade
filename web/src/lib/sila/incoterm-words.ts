@@ -41,3 +41,6 @@ const HINTS: Record<(typeof INCOTERMS)[number], (m: Mode) => Bi> = {
 };
 /** The rules a file may be opened on, in the table's order: all of them, by any transport. */
 export const incotermChoices = (m: Mode) => INCOTERMS.map((k) => ({ k: k as string, hint: HINTS[k](m) }));
+
+/** A rule as its help names it: "FOB (Incoterms 2020)". */
+export const incotermTitle = (rule: string): Bi => b(`${rule} (Incoterms 2020)`, `${rule} (إنكوترمز 2020)`);

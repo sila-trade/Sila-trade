@@ -62,3 +62,10 @@ export function usuallyWords(st: State, s: Shipment, a: Actor, it: ChecklistItem
   // (what a bank asked the importer for and is still out is said once, at the top)
   return submitBlockers(st, s, a, it).find((x) => x.code !== "already_in" && x.flag && x.code !== "asks_open")?.reason;
 }
+
+/** The tag on a document customs or an agency asked for: "Requested by customs", or by the agency ("Requested by PAFN"). */
+export function questionTag(s: Pick<Shipment, "customs">, st: Pick<State, "orgs">, it: Pick<ChecklistItem, "question">): Bi {
+  const org = s.customs.questions.find((q) => q.id === it.question)?.org;
+  const a = org ? st.orgs[org]?.short : undefined;
+  return a ? { en: `Requested by ${a.en}`, ar: `بطلب من ${a.ar}` } : { en: "Requested by customs", ar: "بطلب من الجمارك" };
+}

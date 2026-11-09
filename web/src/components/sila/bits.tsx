@@ -240,12 +240,8 @@ export function ItemBadge({ it, arrives, quiet }: { it: ChecklistItem; arrives?:
 // where a credit's latest amendment stands (doc-words.ts)
 export { amendmentNote } from "@/lib/sila/doc-words";
 
-/** The tag on a document customs or an agency asked for: "Requested by customs", or by the agency ("Requested by PAFN"). */
-export function questionTag(s: Shipment, st: State, it: ChecklistItem): Bi {
-  const org = s.customs.questions.find((q) => q.id === it.question)?.org;
-  const a = org ? st.orgs[org]?.short : undefined;
-  return a ? { en: `Requested by ${a.en}`, ar: `بطلب من ${a.ar}` } : { en: "Requested by customs", ar: "بطلب من الجمارك" };
-}
+// the tag on a document customs or an agency asked for (item-words.ts)
+export { questionTag } from "@/lib/sila/item-words";
 
 /** A mark next to a company that isn't fully verified: amber while checks are still to make, red when on hold or refused. */
 export function TrustMark({ org, className }: { org?: Org; className?: string }) {

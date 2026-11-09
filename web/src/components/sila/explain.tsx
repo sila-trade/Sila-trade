@@ -6,6 +6,7 @@ import { useT } from "../i18n-provider";
 import { cx } from "../ui";
 import { docHelp, INCOTERM_HELP, TERM, VALUE_NOTE, type Term } from "@/lib/sila/terms";
 import { incotermOf } from "@/lib/sila/catalog";
+import { incotermTitle } from "@/lib/sila/incoterm-words";
 import type { Bi } from "@/lib/i18n";
 import type { DocType, Shipment } from "@/lib/sila/types";
 
@@ -79,5 +80,5 @@ export function TermHelp({ term, className }: { term: Term; className?: string }
 export function IncotermHelp({ terms, className }: { terms?: string; className?: string }) {
   const rule = incotermOf(terms).rule;
   if (!rule || !INCOTERM_HELP[rule]) return null;
-  return <Explain title={{ en: `${rule} (Incoterms 2020)`, ar: `${rule} (إنكوترمز 2020)` }} body={[INCOTERM_HELP[rule], VALUE_NOTE]} className={className} />;
+  return <Explain title={incotermTitle(rule)} body={[INCOTERM_HELP[rule], VALUE_NOTE]} className={className} />;
 }
