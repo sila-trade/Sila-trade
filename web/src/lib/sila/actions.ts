@@ -2780,6 +2780,8 @@ export function declineRequest(st: State, a: Actor, shipId: string, reason: stri
   need(as, "not_asked", "Nothing asked of you on this file is left to decline, or you have sent documents on it: write to the importer instead", "لم يبقَ ما تعتذرون عنه في هذا الملف، أو أرسلتم مستندات فيه: راسلوا المستورد بدلاً من ذلك");
   need(reason.trim(), "no_reason", "Say why you decline it", "اذكروا سبب الاعتذار");
   const t = now(), who = orgName(st, a.org), why = reason.trim().slice(0, 500).replace(/[.\s]+$/, "");
+  // (named in Arabic by the part it declines: "اعتذر الناقل" read for an agent once its part had ended, 9 November)
+  const subj = `${partAr({ mode: s.mode, [as]: a.org }, a.org)} ${orgName(st, a.org).ar}`;
   // whoever names the next one: the supplier books the carriage under its terms and names its line; the importer names
   // its own forwarder, and it or its broker asks the agent at arrival
   const namer = as === "line" || (as === "forwarder" && sellerCarries(s.incoterm)) ? s.exporter : s.importer;
@@ -2803,8 +2805,8 @@ export function declineRequest(st: State, a: Actor, shipId: string, reason: stri
   const what = as === "forwarder" ? b("the booking", "الحجز") : as === "line" ? b(`the ${billOn(s).en}`, billOn(s).ar) : b("the delivery order", "إذن التسليم");
   const next = as === "forwarder" ? b("Name another forwarder.", "سمّوا وكيل شحن آخر.") : as === "line" ? b("Name the line that carries the goods.", "سمّوا الخط الذي ينقل البضاعة.")
     : b(`Ask the ${lowerAgent(s.mode).en} that acts for the carrier.`, `اطلبوه من ${lowerAgent(s.mode).ar} الذي يمثّل الناقل.`);
-  const title = b(`${who.en} declined ${what.en} · ${s.id}`, `اعتذر ${subjAr(st, s, a.org)} عن ${what.ar} · ${s.id}`);
-  addEvent(s, t, b(`${who.en} declined ${what.en}: ${why}`, `اعتذر ${subjAr(st, s, a.org)} عن ${what.ar}: ${why}`), nameOf(st, a));
+  const title = b(`${who.en} declined ${what.en} · ${s.id}`, `اعتذر ${subj} عن ${what.ar} · ${s.id}`);
+  addEvent(s, t, b(`${who.en} declined ${what.en}: ${why}`, `اعتذر ${subj} عن ${what.ar}: ${why}`), nameOf(st, a));
   for (const o of [...new Set([namer, s.importer, s.broker])].filter((x): x is string => !!x && !!st.orgs[x] && x !== a.org))
     notify(st, wsOf(st, o), o, title, o === namer || (as === "agent" && o === s.broker) ? b(`${why}. ${next.en}`, `${why}. ${next.ar}`)
       : b(`${why}. ${orgName(st, namer).en} names another.`, `${why}. يسمّي ${subjAr(st, s, namer)} غيره.`), fileHref(wsOf(st, o), s.id), { mail: "declined" });

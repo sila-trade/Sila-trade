@@ -88,6 +88,7 @@ describe("a forwarder, line or agent declines what it was asked for", () => {
     expect(s.line).toBeUndefined();
     expect(item(id, "BL").owner).toBe("ningbo");
     expect(st.notices.some((x) => x.org === "ningbo" && /declined the sea waybill/.test(x.title.en))).toBe(true);
+    expect(st.notices.find((x) => x.org === "gulf" && /declined the sea waybill/.test(x.title.en))!.title.ar).toMatch(/^اعتذر الخط الملاحي /);
     // e-mailed at once, as news of the file: nothing was sent to correct (they went as correction e-mails, 9 November)
     const told = st.mails.filter((m) => m.shipment === id && /declined the sea waybill/.test(m.subject.en));
     expect(told.length).toBeGreaterThan(0);
@@ -110,6 +111,8 @@ describe("a forwarder, line or agent declines what it was asked for", () => {
     COMMANDS.askForOrder(st, imp, id, "gma");
     expect(item(id, "DO").owner).toBe("gma");
     COMMANDS.declineRequest(st, actor("gma"), id, "We don't act for this line");
+    // named in Arabic by the part it declined, the shipping agent, not "the carrier"
+    expect(st.notices.find((x) => x.org === "gulf" && /declined the delivery order/.test(x.title.en))!.title.ar).toMatch(/^اعتذر الوكيل الملاحي /);
     expect(file(id).agent).toBeUndefined();
     expect(item(id, "DO").owner).not.toBe("gma");
     for (const org of ["gulf", "mirqab"]) {
