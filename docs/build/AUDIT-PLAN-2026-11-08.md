@@ -106,23 +106,23 @@
 
 - ✔ Paper bill, eBL, air waybill, CMR.
 - ✔ House bill from a forwarder (B2).
-- Multimodal bill.
-- Bulk on a chartered vessel.
-- Shared container.
-- Transshipment.
-- The three posts never used: Doha, Salmi, Abdali (Shuaiba walked in B2).
-- The two Incoterms never used: FAS, DPU (FCA walked in B2, CIP in B4).
-- Door delivery by the line.
+- ✔ Multimodal bill: by sea to Dammam, by road through Salmi (K1; its form now asks the arrival).
+- ✔ Bulk on a chartered vessel: charter party bill, weight certificate, FAS (K2).
+- ✔ Shared container under a forwarder's house bill, DPU (K5).
+- ✔ Transshipment at Jebel Ali: loaded at Nhava Sheva as the bill states (K4).
+- ✔ The posts never used: Doha (K3, from Iran by dhow), Salmi (K1), Abdali (K6, from Iraq); Shuaiba in B2 and K2.
+- ✔ The Incoterms never used: FAS (K2), DPU (K1, K5); FCA in B2 and K6, CIP in B4.
+- ✔ Door delivery by the line: the line names the broker from its file (K4).
 
 ### Accounts
 
-- Verification rejected, then given again.
-- Closing an account and a company.
-- Deleting an account.
-- Changing one's own e-mail.
-- Morning e-mail settings.
-- Sila staff adding and switching off a document rule.
-- A change in the law reviewed.
+- ✔ Verification rejected, then given again: a6 registered, refused with a reason, the corrected paper uploaded, verified.
+- ✔ Closing a company: a6 closed its own account (the signing box now names it as the company's act).
+- ✔ Deleting an account: a colleague invited to a6, then deleting her own account.
+- ✔ Changing one's own e-mail: sign in again, link to the new address, the old one told.
+- ✔ Morning e-mail settings: off, kept after a reload, back on.
+- Sila staff adding and switching off a document rule: in the core walks only; on Test a rule reaches every open file of its layer, others' included.
+- ✔ A change in the law reviewed: the food authority's news page recorded as no change to the rules.
 
 **Out of scope (switched off in the MVP):** the agencies, what follows the filing, and eBL exchange with other platforms. They make up about a dozen of the 54 unused actions.
 
