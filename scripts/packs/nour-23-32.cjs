@@ -562,7 +562,7 @@ const shipments = [
   ] },
 ];
 
-module.exports = { SUPPLIER, IMPORTER, BANK, ...D };
+module.exports = { SUPPLIER, IMPORTER, BANK, ...D, OPEN, ADVANCE, DP, DA, LC, entryDeclaration, billOfExchange, transferCopy, cmrOf, awbOf, banksRow, creditRow, proformaRow, cooRow, brokerRow };
 if (require.main === module) {
   const OUT = path.resolve(process.argv[2] ?? "Sila-run-pack-Nour-23-32");
   writePack({ out: OUT, readme: README, shipments }).then((zip) => console.log(zip)).catch((e) => { console.error(e.message ?? e); process.exit(1); });
