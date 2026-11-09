@@ -5,7 +5,7 @@ import { AGENT_NAME, originGroup } from "./catalog";
 import { appointStage } from "./checklist-words";
 import { availableFrom, deliveredAgainst, isAsk, isDeclared, isLater, isOpen, isOverdue, reusedHere, waitsFor } from "./engine";
 import { laterWords, notYet } from "./item-words";
-import type { Actor } from "./policy";
+import { type Actor, canAskForOrder } from "./policy";
 import { agencyOf, isApproval } from "./process";
 import type { ChecklistItem, Shipment, State } from "./types";
 
@@ -167,6 +167,11 @@ export function sheetWords(st: State, s: Shipment, it: ChecklistItem, a: Actor, 
   return {
     appoint, appointLine, later, steps, now: nowText,
     remind: b(`Remind ${ownerName.en}`, `ذكّروا ${ownerName.ar}`),
-    askAgent: b(`Ask ${agentName.en} for it`, `اطلبوه من ${agentName.ar}`),
+    // the delivery order still to come, to the importer or its broker: they ask the agent at arrival for it, or another
+    // in place of the one asked (the line abroad, by default, until its agent at the port is named: the broker had no
+    // way to name it, 9 November)
+    askAgent: it.type === "DO" && open && !it.doc && canAskForOrder(s, a)
+      ? it.owner === s.agent ? b("Ask another agent for it", "اطلبوه من وكيل آخر") : b(`Ask ${agentName.en} for it`, `اطلبوه من ${agentName.ar}`)
+      : undefined,
   };
 }

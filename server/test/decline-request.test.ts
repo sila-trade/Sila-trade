@@ -10,6 +10,7 @@ import { askedBrief, linkLive, viewFor } from "@core/view";
 import { declinedLinkWords } from "@core/link-words";
 import { AT_ONCE, MAIL } from "@core/mail";
 import { linesFor } from "@core/parties";
+import { sheetWords } from "@core/sheet-words";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
 // The forwarder, the shipping line and the agent at arrival may each turn down what they are asked for on a file, with
@@ -116,6 +117,23 @@ describe("a forwarder, line or agent declines what it was asked for", () => {
       expect(p.title).toBe("Gulf Maritime Agencies declined the delivery order");
       expect(p.primary?.kind).toBe("sheet");
     }
+  });
+
+  it("the line asked for the delivery order until its agent at the port is named: the broker or the importer asks another in its place", () => {
+    // (a broker reading "the line submits it from 21 Nov, nothing for you to do" had no way to name the line's agent in
+    // Kuwait, though the rules let it ask: 9 November)
+    const id = open({ incoterm: "CFR Shuwaikh", forwarder: undefined });
+    COMMANDS.askLine(st, supplier, id, "pearl");
+    expect(item(id, "DO").owner).toBe("pearl");
+    const offer = (org: string) => sheetWords(st, file(id), item(id, "DO"), actor(org), Date.parse(AT)).askAgent?.en;
+    expect(offer("mirqab")).toBe("Ask another agent for it");
+    expect(offer("gulf")).toBe("Ask another agent for it");
+    expect(offer("pearl")).toBeUndefined();
+    COMMANDS.askForOrder(st, actor("mirqab"), id, "gma");
+    expect(item(id, "DO").owner).toBe("gma");
+    // the one asked declines: the delivery order is the broker's to collect, and it asks the agent that acts for the line
+    COMMANDS.declineRequest(st, actor("gma"), id, "We don't act for this line");
+    expect(offer("mirqab")).toBe("Ask the shipping agent for it");
   });
 
   it("an agent named by its company and e-mail is listed for the mode of the file it was named on (R13)", () => {

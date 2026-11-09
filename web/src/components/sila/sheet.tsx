@@ -3,7 +3,7 @@ import { useState } from "react";
 import { BellRing, Check, ChevronDown, Eye, FileUp, Handshake, MessagesSquare, Send, Wrench } from "lucide-react";
 import {    isDueSoon,  isOpen, isOverdue,  ruleNote } from "@/lib/sila/engine";
 import { askForOrder, passOn } from "@/lib/sila/store";
-import { canAskForOrder, canPassOn } from "@/lib/sila/policy";
+import { canPassOn } from "@/lib/sila/policy";
 import { addsFor } from "@/lib/sila/procedure";
 import type { NewParty } from "@/lib/sila/actions";
 import { AgentPicker, partyOk } from "./sailing";
@@ -55,10 +55,9 @@ export function RequirementSheet({ s, me, itemKey, onClose, onSubmit, onRemind, 
   const forThem = !mine && open && !it.held && addsFor(me.st, s, me.actor, it) && !why;
   // what it says, from the rules core (sheet-words.ts): how it is got, who uses it, where it stands for the reader
   const sw = sheetWords(me.st, s, it, me.actor, now);
-  const issuer = it.owner === s.agent;
-  // the delivery order with the broker or the importer: they can ask the agent at arrival for it instead (the line on the
-  // file by default, or another agent by its company and e-mail)
-  const askable = it.type === "DO" && open && !issuer && canAskForOrder(s, me.actor);
+  // the delivery order still to come: the broker or the importer asks the agent at arrival for it, or another in place of
+  // the one asked (the line on the file by default, or another agent by its company and e-mail: sheet-words.ts)
+  const askable = !!sw.askAgent;
   const appoint = sw.appoint;
   const isImporter = me.org.id === s.importer;
   const appointing = isImporter && !!onBroker && (appoint === "choose" || appoint === "sign");
@@ -77,7 +76,7 @@ export function RequirementSheet({ s, me, itemKey, onClose, onSubmit, onRemind, 
             {!appoint && mine && open && (why ?? still?.reason) && <p className="w-full text-[12.5px] text-muted">{L((why ?? still?.reason)!)}</p>}
             {appointing && <button onClick={() => { onClose(); onBroker!(); }} className={btn.primary}><Handshake className="size-4" />{appoint === "sign" ? tx("Sign the appointment", "وقّعوا التفويض") : tx("Choose the broker", "اختاروا المخلّص")}</button>}
             {canPassOn(s, me.actor, it) && <button onClick={() => { passOn(me.actor, s.id, [it.key]); onClose(); }} className={btn.primary}><Send className="size-4 rtl:-scale-x-100" />{say(askForWords(me.st, it.from))}</button>}
-            {askable && !asking && <button onClick={() => setAsking(true)} className={btn.primary}><Send className="size-4 rtl:-scale-x-100" />{say(sw.askAgent)}</button>}
+            {askable && !asking && <button onClick={() => setAsking(true)} className={btn.primary}><Send className="size-4 rtl:-scale-x-100" />{say(sw.askAgent!)}</button>}
             {!appoint && mine && open && !why && <button onClick={() => { onClose(); onSubmit(it.key); }} className={later || canPassOn(s, me.actor, it) || askable ? btn.secondary : btn.primary}>{it.state === "needs_correction" ? <><Wrench className="size-4" />{tx("Send a correction", "أرسلوا التصحيح")}</> : <><FileUp className="size-4" />{tx("Submit", "قدّموا")}</>}</button>}
             {/* its sender corrects a document already in, of its own accord: a new version, the earlier one kept */}
             {!appoint && !open && correctable(me.st, s, me.actor, it) && <button onClick={() => { onClose(); onSubmit(it.key); }} className={btn.secondary}><FileUp className="size-4" />{tx("Send a corrected version", "أرسلوا نسخة مصحّحة")}</button>}
