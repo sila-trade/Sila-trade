@@ -9,6 +9,7 @@ import { askableOf, handTargets, messageable, senderChoosable, sendRecipients, s
 import { goodToAdd, isOverdue } from "@core/engine";
 import { originalsFor, originalsOwed, originalsSentBy } from "@core/originals";
 import { releasedDocWords } from "@core/link-words";
+import { contactsOf } from "@core/inbox";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
 // Several suppliers in one shipment (docs/build/READY-PLAN.md step 5): goods bought from more than one supplier and
@@ -311,5 +312,20 @@ describe("several suppliers in one shipment", () => {
     expect(file(id).suppliers).toBeUndefined();
     expect(st.requests.find((r) => r.shipment === id && r.to === b)!.token).not.toBe(token);
     expect(req(id, b)).toBeUndefined();
+  });
+});
+
+describe("suppliers on one file are strangers in the messages too", () => {
+  it("offers neither supplier the other to write to, as sending refuses it; the importer has both", () => {
+    const id = open();
+    second(id);
+    const b2 = other(id);
+    // (both with accounts: a company working from a link reads only a file's messages)
+    st.orgs[b2].member = true;
+    const names = (org: string) => contactsOf({ st, org: st.orgs[org] }).map((o) => o.id);
+    expect(names("ningbo")).not.toContain(b2);
+    expect(names(b2)).not.toContain("ningbo");
+    expect(messageable(st, "ningbo", b2)).toBe(false);
+    expect(names("gulf")).toEqual(expect.arrayContaining(["ningbo", b2]));
   });
 });

@@ -5,7 +5,7 @@ import { kwDay } from "../format";
 import { agenciesOn } from "./env";
 import { appointmentAskedWords, askedBriefWords, askedLine } from "./requests-words";
 import { approvalsOf, lineName, lineOf } from "./tariff";
-import type { Asked, Mandate, State } from "./types";
+import type { Asked, Mandate, Me, State } from "./types";
 import { askedBrief } from "./view";
 
 // The broker's requests (broker/requests/page.tsx), as the brokerage reads them: the shipments its clients asked it to
@@ -75,3 +75,14 @@ export function briefCard(st: State, x: Asked, now: number) {
     docs: (x.docs ?? []).map((d) => ({ data: { owner: d.owner }, who: name(d.owner), items: b(d.items.map((i) => i.en).join(", "), d.items.map((i) => i.ar).join("، ")) })),
   };
 }
+
+// The importer's side: brokerages waiting for its signature (components/sila/appoint.tsx).
+/**
+ * Brokerages the importer invited that have registered since: their appointment waits for the importer's signature,
+ * and the files waiting for them go to them as it is signed.
+ */
+export const toAppoint = (me: Pick<Me, "st" | "org">) => me.org.profile !== "importer" ? [] : me.st.mandates.filter((m) => m.importer === me.org.id && m.state === "pending" && me.st.orgs[m.broker]?.member);
+/** The files waiting for a brokerage the importer invited. */
+export const waitingFor = (me: Pick<Me, "st" | "org">, broker: string) => me.st.shipments.filter((s) => s.importer === me.org.id && s.awaitingBroker === broker && !s.broker && !s.cancelled);
+/** Brokerages to sign with no file waiting for them (one waiting for a file shows under that file instead). */
+export const toAppointAlone = (me: Pick<Me, "st" | "org">) => toAppoint(me).filter((m) => !waitingFor(me, m.broker).length);

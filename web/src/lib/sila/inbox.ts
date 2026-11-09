@@ -1,0 +1,48 @@
+import { GENERAL } from "./actions";
+import { partiesOf } from "./engine";
+import { OPERATOR } from "./gov";
+import { fileContacts, reachable } from "./plan";
+import { isLive, isParty, messageable } from "./policy";
+import type { Me, Message, Org, Shipment } from "./types";
+
+// The messages screen's lists (components/sila/messages.tsx): the companies an organisation can write to about no
+// shipment, and its folders of conversations, as sendMessage allows them (policy.ts messageable).
+
+const partyTo = (s: Shipment, org: string) => partiesOf(s).includes(org);
+
+/** A folder of conversations: a shipment's, with its parties, or the general one (about no shipment). */
+export type Folder = { id: string; s?: Shipment; parties: Org[]; unread: number; last?: Message };
+
+/**
+ * The companies this organisation can write to about no shipment, as sendMessage allows it: those with an account it
+ * works with on a file, and its broker or client. A company working from a request link reads only a file's messages.
+ */
+export function contactsOf(me: Pick<Me, "st" | "org">): Org[] {
+  const st = me.st, mine = me.org.id;
+  const ids = new Set([...st.shipments.filter((s) => isParty(s, mine)).flatMap((s) => [...partiesOf(s), s.line, s.clearance?.by].filter((x): x is string => !!x && isParty(s, x))),
+    ...st.mandates.filter((m) => m.state !== "ended" && (m.broker === mine || m.importer === mine)).map((m) => (m.broker === mine ? m.importer : m.broker))]);
+  return [...ids].map((id) => st.orgs[id]).filter((o): o is Org => !!o && o.id !== mine && o.id !== OPERATOR && !!o.member && !o.removed && messageable(st, mine, o.id))
+    .sort((a, b) => a.short.en.localeCompare(b.short.en));
+}
+
+/**
+ * Every shipment this organisation is on that it can message someone about, and the general folder (about no shipment:
+ * a broker and its client, those it has written to, and `other`, a company it chose to write to), the latest
+ * conversation first, then the newest shipments.
+ */
+export function foldersOf(me: Pick<Me, "st" | "org">, other?: string): Folder[] {
+  const st = me.st, mine = me.org.id;
+  const ours = st.messages.filter((m) => m.from === mine || m.to === mine);
+  const summary = (ms: Message[]) => ({ unread: ms.filter((m) => m.to === mine && !m.read).length, last: [...ms].sort((a, b) => a.at.localeCompare(b.at)).pop() });
+  // a closed (archived) or cancelled file keeps its folder only for the conversations it has
+  const files = st.shipments.filter((s) => ((partyTo(s, mine) || s.awaitingBroker === mine) && isLive(s)) || ours.some((m) => m.shipment === s.id))
+    .map((s) => ({ id: s.id, s, parties: fileContacts(st, s, mine), ...summary(ours.filter((m) => m.shipment === s.id)) }))
+    .filter((f) => f.parties.length || f.last);
+  const loose = ours.filter((m) => !m.shipment);
+  const others = new Set([...loose.map((m) => (m.from === mine ? m.to : m.from)),
+    ...st.mandates.filter((m) => m.state !== "ended" && (m.broker === mine || m.importer === mine)).map((m) => (m.broker === mine ? m.importer : m.broker)),
+    ...(other && contactsOf(me).some((o) => o.id === other) ? [other] : [])]);
+  const general: Folder[] = others.size ? [{ id: GENERAL, parties: [...others].map((id) => st.orgs[id]).filter((o): o is Org => !!o && reachable(st, o)), ...summary(loose) }] : [];
+  return [...files, ...general].filter((f) => f.parties.length || f.last)
+    .sort((a, b) => (b.last?.at ?? "").localeCompare(a.last?.at ?? "") || (b.s?.createdAt ?? "").localeCompare(a.s?.createdAt ?? ""));
+}

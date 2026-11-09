@@ -10,11 +10,6 @@ import { appointBroker, endMandate } from "@/lib/sila/store";
 import { appointsBroker, canEndMandate } from "@/lib/sila/policy";
 import { signAppointmentWords } from "@/lib/sila/org-words";
 
-/**
- * Brokerages the importer invited that have registered since: their appointment waits for the importer's signature,
- * and the files waiting for them go to them as it is signed.
- */
-export const toAppoint = (me: Me) => me.org.profile !== "importer" ? [] : me.st.mandates.filter((m) => m.importer === me.org.id && m.state === "pending" && me.st.orgs[m.broker]?.member);
 // a brokerage's requests (requests-card.ts)
 export { invitationsOf, requestsOf, shipmentsAskedOf } from "@/lib/sila/requests-card";
 /**
@@ -24,10 +19,9 @@ export { invitationsOf, requestsOf, shipmentsAskedOf } from "@/lib/sila/requests
  * broker's, under the appointment in force.
  */
 export { appointStage, type AppointStage } from "@/lib/sila/checklist-words";
-/** The files waiting for a brokerage the importer invited. */
-export const waitingFor = (me: Me, broker: string) => me.st.shipments.filter((s) => s.importer === me.org.id && s.awaitingBroker === broker && !s.broker && !s.cancelled);
-/** Brokerages to sign with no file waiting for them (one waiting for a file shows under that file instead). */
-export const toAppointAlone = (me: Me) => toAppoint(me).filter((m) => !waitingFor(me, m.broker).length);
+// the brokerages waiting for the importer's signature, and the files waiting for each (requests-card.ts)
+export { toAppoint, toAppointAlone, waitingFor } from "@/lib/sila/requests-card";
+import { waitingFor } from "@/lib/sila/requests-card";
 
 /**
  * Signing a brokerage's appointment where the importer is asked to: its details and the files that go to it, then the
