@@ -5,7 +5,7 @@ import { ChevronRight, UserPlus } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
 import { OrgLine,  useNow, useSay, useTx } from "@/components/sila/bits";
 import { appointmentAskWords, askedDeskLine, askedFilesWords, clearAskWords, clientCardWords, inviteSentWords, oweLabel, unreadLabel } from "@/lib/sila/requests-words";
-import { brokerFiles } from "@/components/sila/broker";
+import { brokerFiles } from "@/lib/sila/broker-words";
 import { type Client, clientsOf } from "@/components/sila/client";
 import { Arriving, DueSoon, NeedsYou } from "@/components/sila/overview";
 import { btn, Card, cx, Empty, field, label, Modal, PageHeader, TabBar } from "@/components/ui";

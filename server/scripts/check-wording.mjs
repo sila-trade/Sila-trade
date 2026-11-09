@@ -8,7 +8,7 @@ import path from "node:path";
 // for every party at every step, never saw the ones the screens composed.
 //
 // The screens' own sentences are moved into the core file by file. Until they all are, this ratchet holds the count:
-// a sentence composed in a screen from the file's data, a `tx(` template with `${...}` in it, may only go, never come.
+// a sentence composed in a screen from the file's data, a `tx(` or `b(` template with `${...}` in it, may only go, never come.
 // Fixed labels ("Cancel", "Your reference") say nothing of the file and stay where they are.
 //   node server/scripts/check-wording.mjs            fail if a screen composes more than it did
 //   node server/scripts/check-wording.mjs --update   record the counts once they fell (never raises one)
@@ -17,8 +17,8 @@ const BASELINE = path.join(root, "docs/build/wording-baseline.json");
 const DIRS = ["web/src/components", "web/src/app"];
 
 const files = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? files(path.join(d, e.name)) : /\.tsx?$/.test(e.name) ? [path.join(d, e.name)] : []);
-/** sentences a screen composes from the file's data: a `tx(` template literal with an interpolation in it */
-const composed = (src) => [...src.matchAll(/\btx\(\s*`((?:[^`\\]|\\.)*)`/g)].filter((m) => m[1].includes("${")).length;
+/** sentences a screen composes from the file's data: a `tx(` or `b(` template literal with an interpolation in it */
+const composed = (src) => [...src.matchAll(/\b(?:tx|b)\(\s*`((?:[^`\\]|\\.)*)`/g)].filter((m) => m[1].includes("${")).length;
 
 // A document's, a party's or a mode's name is the catalogue's (the owner, 6 November): a screen shows DOC, PARTY and
 // MODE's names, or a core function's words, and never writes one itself. Its texts that still name one (a `tx(` or a

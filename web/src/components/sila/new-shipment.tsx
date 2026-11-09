@@ -11,9 +11,10 @@ import { btn, Card, CardHeader, cx, field, label, PageHeader } from "../ui";
 import { type Bi, lowerFirst } from "@/lib/i18n";
 import { billChoices, billHint, billOn, countriesBy, COUNTRY, DOC, docOn, dueWords, GCC, MODE, MODE_WAY, originGroup, PAYMENTS, POSTS, RULES } from "@/lib/sila/catalog";
 import { creditsToDraw } from "@/lib/sila/policy";
-import { barredOrigin, buildChecklist, goodsOf, landIn, packingKept, partnersOf, ruleApplies, rulesAt, standInLines, supplierChoices } from "@/lib/sila/engine";
+import { barredOrigin, buildChecklist, goodsOf, packingKept, partnersOf, ruleApplies, rulesAt, standInLines, supplierChoices } from "@/lib/sila/engine";
 import { citeText } from "@/lib/sila/law";
-import { INCOTERMS } from "@/lib/sila/incoterms";
+import { buyerCarries } from "@/lib/sila/incoterms";
+import { incotermChoices } from "@/lib/sila/incoterm-words";
 import { currencies, goodsName, tariffLines } from "@/lib/sila/tariff";
 import { useMe } from "@/lib/sila/me";
 import { clearDraft, loadDraft, saveDraft } from "@/lib/drafts";
@@ -31,41 +32,6 @@ const b = (en: string, ar: string): Bi => ({ en, ar });
 const MODES: { k: Mode; icon: typeof Ship; name: Bi }[] = [
   { k: "sea", icon: Ship, name: MODE.sea }, { k: "air", icon: Plane, name: MODE.air }, { k: "land", icon: Truck, name: MODE.land },
 ];
-/**
- * Every Incoterms 2020 rule, whatever the way the goods travel, each in a line, by who books and pays the main
- * transport: the importer under E and F terms, the supplier under C and D terms. A sea rule chosen for air or road
- * says so, and names the rule ICC gives for that transport; the contract still decides.
- */
-const CARRIAGE_NOUN: Record<Mode, Bi> = { sea: b("sea freight", "الشحن البحري"), air: b("air freight", "الشحن الجوي"), land: b("trucking", "النقل البري") };
-const BY: Record<Mode, Bi> = { sea: b("sea", "البحري"), air: b("air transport", "النقل الجوي"), land: b("road transport", "النقل البري") };
-const home = landIn(HOME.country);
-/** a sea rule on a file by air or road: said to be one, with the rule for any transport in its place */
-const seaRule = (m: Mode, h: Bi, instead: string): Bi => m === "sea" ? h
-  : b(`${h.en}. A sea rule: ${instead} fits ${BY[m].en}`, `${h.ar}. قاعدة للنقل البحري، وتناسب ${instead} ${BY[m].ar}`);
-const HINTS: Record<(typeof INCOTERMS)[number], (m: Mode) => Bi> = {
-  EXW: () => b("You collect the goods at the supplier's premises", "تستلمون البضاعة من مقر المورد"),
-  FCA: (m) => m === "sea" ? b("The supplier hands the goods to your forwarder in its country", "يسلّم المورد البضاعة لوكيل شحنكم في بلده")
-    : m === "air" ? b("The supplier hands the goods to your forwarder or airline", "يسلّم المورد البضاعة لوكيل شحنكم أو شركة الطيران")
-      : b("The supplier hands the goods to your trucking company", "يسلّم المورد البضاعة لشركة النقل التي تختارونها"),
-  FAS: (m) => seaRule(m, m === "sea" ? b("The supplier places the goods alongside the ship you book", "يضع المورد البضاعة بجانب السفينة التي تحجزونها")
-    : b("The supplier places the goods alongside the transport you book", "يضع المورد البضاعة بجانب النقل الذي تحجزونه"), "FCA"),
-  FOB: (m) => seaRule(m, m === "sea" ? b("The supplier loads the goods on the ship you book", "يحمّل المورد البضاعة على السفينة التي تحجزونها")
-    : b("The supplier loads the goods on the transport you book", "يحمّل المورد البضاعة على النقل الذي تحجزونه"), "FCA"),
-  CFR: (m) => seaRule(m, b(`The supplier pays the ${CARRIAGE_NOUN[m].en} to ${home.en}, and you insure the goods`, `يدفع المورد ${CARRIAGE_NOUN[m].ar} حتى ${home.ar}، وتؤمّنون أنتم البضاعة`), "CPT"),
-  CIF: (m) => seaRule(m, b(`The supplier pays the ${CARRIAGE_NOUN[m].en} and the insurance to ${home.en}`, `يدفع المورد ${CARRIAGE_NOUN[m].ar} والتأمين حتى ${home.ar}`), "CIP"),
-  // by sea, the C rules for any transport pass the risk when the goods reach the first carrier, not on board
-  CPT: (m) => m === "sea" ? b(`The supplier hands the goods to the carrier at its terminal and pays the sea freight to ${home.en}. You insure the goods`, `يدفع المورد الشحن البحري حتى ${home.ar} ويسلّم البضاعة للناقل في محطته، وتؤمّنون أنتم البضاعة`)
-    : b(`The supplier pays the ${CARRIAGE_NOUN[m].en} to ${home.en}, and you insure the goods`, `يدفع المورد ${CARRIAGE_NOUN[m].ar} حتى ${home.ar}، وتؤمّنون أنتم البضاعة`),
-  CIP: (m) => m === "sea" ? b(`The supplier pays the sea freight and the insurance to ${home.en}, handing the goods to the carrier at its terminal`, `يدفع المورد الشحن البحري والتأمين حتى ${home.ar} ويسلّم البضاعة للناقل في محطته`)
-    : b(`The supplier pays the ${CARRIAGE_NOUN[m].en} and the insurance to ${home.en}`, `يدفع المورد ${CARRIAGE_NOUN[m].ar} والتأمين حتى ${home.ar}`),
-  DAP: () => b(`The supplier delivers to ${home.en}, and you clear customs`, `يسلّم المورد البضاعة في ${home.ar}، وتخلّصونها أنتم جمركياً`),
-  DPU: () => b(`The supplier delivers and unloads the goods in ${home.en}, and you clear customs`, `يسلّم المورد البضاعة في ${home.ar} ويفرّغها، وتخلّصونها أنتم جمركياً`),
-  DDP: () => b(`The supplier delivers to ${home.en}, cleared and with the duty paid`, `يسلّم المورد البضاعة في ${home.ar} مخلّصة ومدفوعة الرسوم`),
-};
-/** The rules a file may be opened on, in the table's order: all of them, by any transport. */
-const termsFor = (m: Mode) => INCOTERMS.map((k) => ({ k: k as string, hint: HINTS[k](m) }));
-/** E and F terms: the importer books the main transport. */
-const youBook = (term: string) => /^[EF]/.test(term);
 const TRANSPORT_DOC: Record<Mode, Bi> = { sea: b("bill of lading", "سند الشحن"), air: b("air waybill", "وثيقة الشحن الجوي"), land: b("CMR consignment note", "سند النقل البري (CMR)") };
 /** The transport document as the form has it so far: by sea, the bill the importer chose (a sea waybill is not a bill of lading). */
 /** The transport document by name: a sea waybill, a charter party bill in bulk, a multimodal bill by road, as the file
@@ -243,14 +209,14 @@ function Wizard() {
   const posts = Object.entries(POSTS).filter(([, p]) => p.mode === mode);
   // a mode with one customs post arrives there; by sea the importer says which port
   const post = POSTS[f.post]?.mode === mode ? f.post : posts.length === 1 ? posts[0][0] : "";
-  const terms = mode ? termsFor(mode) : [];
+  const terms = mode ? incotermChoices(mode) : [];
   const incoterm = terms.some((t) => t.k === f.incoterm) ? f.incoterm : "";
   // the customs clearance left to another party, which names the broker: the importer's forwarder (whatever the terms),
   // the shipping line or its agent selling door delivery (by sea), or the supplier delivering under D terms
   const arranging = pick.startsWith("arr:") ? pick.slice(4) as "forwarder" | "line" | "supplier" : undefined;
   const carriers = Object.values(st.orgs).filter((o) => o.kind === "carrier" && !o.removed && (!o.modes || o.modes.includes("sea")));
   // the forwarder named for the transport, a new one included ("__fwd": the one being named above, invited as the file opens)
-  const newFwd = youBook(incoterm) && f.forwarder === "__new" && !!f.fwdName.trim();
+  const newFwd = buyerCarries(incoterm) && f.forwarder === "__new" && !!f.fwdName.trim();
   const clrPick = arranging === "forwarder" ? f.clrOrg || (newFwd ? "__fwd" : f.forwarder && f.forwarder !== "__new" ? f.forwarder : "") : arranging === "line" ? f.clrOrg ?? "" : "";
   const clrNew = clrPick === "__new" && !!f.clrName?.trim() && isEmail(f.clrEmail ?? "") && !!f.clrCountry;
   const arrangeOk = !arranging || (arranging === "supplier" ? /^D/.test(incoterm) : arranging === "line" && mode !== "sea" ? false : !!clrPick && (clrPick !== "__new" || clrNew) && (clrPick !== "__fwd" || newFwd));
@@ -263,7 +229,7 @@ function Wizard() {
   const drawing = f.payment === "lc" ? credits.find((k) => k.file === f.credit) : undefined;
   // the forwarder is named by whoever books the main transport: the importer under E and F terms; under C and D terms the
   // supplier books it and sends the transport document itself (or names its line from its own link)
-  const fwdPick = youBook(incoterm) ? f.forwarder : "";
+  const fwdPick = buyerCarries(incoterm) ? f.forwarder : "";
   // a forwarder not on Sila yet is named by its e-mail: it gets its own request link, like the supplier
   const fwdOk = fwdPick !== "__new" || (!!f.fwdName.trim() && isEmail(f.fwdEmail) && !!f.fwdCountry);
   const supplierName = f.exporter === "__new" ? f.newName.trim() : L(st.orgs[f.exporter]?.short ?? { en: "", ar: "" });
@@ -578,9 +544,9 @@ function Wizard() {
                   <h2 className="text-[17px] font-semibold">{tx("Delivery terms", "شروط التسليم")}</h2>
                   <p className="mt-1 text-[13px] text-muted">{tx("As on the supplier's proforma or your contract (Incoterms 2020). They decide who books and pays the transport.", "كما في فاتورة المورد المبدئية أو عقدكم (إنكوترمز 2020)، وتحدد من يحجز النقل ويدفعه.")}</p>
                   <h3 className="mt-4 text-[13px] font-semibold text-muted">{tx("You book the transport", "تحجزون أنتم النقل")}</h3>
-                  <div className="mt-2 grid gap-2 sm:grid-cols-2">{terms.filter((t) => youBook(t.k)).map(termButton)}</div>
+                  <div className="mt-2 grid gap-2 sm:grid-cols-2">{terms.filter((t) => buyerCarries(t.k)).map(termButton)}</div>
                   <h3 className="mt-4 text-[13px] font-semibold text-muted">{tx("The supplier books the transport", "يحجز المورد النقل")}</h3>
-                  <div className="mt-2 grid gap-2 sm:grid-cols-2">{terms.filter((t) => !youBook(t.k)).map(termButton)}</div>
+                  <div className="mt-2 grid gap-2 sm:grid-cols-2">{terms.filter((t) => !buyerCarries(t.k)).map(termButton)}</div>
                 </div>
                 {incoterm && <div>
                   <h2 className="text-[17px] font-semibold">{say(wizardWords.howPay(supplierBi))}</h2>
@@ -643,7 +609,7 @@ function Wizard() {
                 {/* by sea, the bill the buyer and seller agreed on: whoever books the transport asks the carrier for it */}
                 {mode === "sea" && incoterm && f.payment && <div>
                   <h2 className="text-[17px] font-semibold">{tx("Which transport document?", "أي مستند نقل؟")}</h2>
-                  <p className="mt-1 text-[13px] text-muted">{youBook(incoterm)
+                  <p className="mt-1 text-[13px] text-muted">{buyerCarries(incoterm)
                     ? tx("As agreed with the supplier. You ask the carrier or your forwarder for it when booking.", "كما اتُّفق مع المورد، وتطلبونها من الناقل أو وكيل شحنكم عند الحجز.")
                     : say(wizardWords.asAgreed(supplierBi))}</p>
                   <div className="mt-3 grid gap-2 sm:grid-cols-3">
@@ -687,9 +653,9 @@ function Wizard() {
               <div>
                 <h2 className="text-[17px] font-semibold">{tx("Where the goods arrive", "أين تصل البضاعة")}</h2>
                 <div className="mt-3 max-w-sm"><label className={label} htmlFor="post">{tx("Arriving at", "مكان الوصول")}</label><select id="post" value={post} onChange={(e) => set({ post: e.target.value })} className={field}>{!post && <option value="" disabled>{tx("Choose", "اختاروا")}</option>}{posts.map(([k, p]) => <option key={k} value={k}>{L(p.name)}</option>)}</select></div>
-                <p className="mt-2 text-[12px] text-faint">{say(openingWords.bookingDates(transportDoc(mode, f.bill, { bulk, multimodal: f.multimodal }), youBook(incoterm), supplierBi))}</p>
+                <p className="mt-2 text-[12px] text-faint">{say(openingWords.bookingDates(transportDoc(mode, f.bill, { bulk, multimodal: f.multimodal }), buyerCarries(incoterm), supplierBi))}</p>
               </div>
-              {youBook(incoterm) && <div className="max-w-sm">
+              {buyerCarries(incoterm) && <div className="max-w-sm">
                 <label className={label} htmlFor="forwarder">{tx("Your forwarder, if you've booked one", "وكيل شحنكم، إن كنتم قد حجزتم معه")}</label>
                 <select id="forwarder" value={f.forwarder} onChange={(e) => set({ forwarder: e.target.value })} className={field}><option value="">{tx("None, or not yet", "لا يوجد، أو ليس بعد")}</option>{forwarders.map((o) => <option key={o.id} value={o.id}>{L(o.short)}</option>)}<option value="__new">{tx("A new forwarder", "وكيل شحن جديد")}</option></select>
                 <p className="mt-1 text-[12px] text-faint">{say(openingWords.ownRequest(fwdAsk(mode)))}</p>

@@ -1,6 +1,6 @@
 "use client";
 import { useTx } from "@/components/sila/bits";
-import { brokerFiles } from "@/components/sila/broker";
+import { brokerFiles } from "@/lib/sila/broker-words";
 import { OlderFiles, ShipmentTable } from "@/components/sila/table";
 import { PageHeader } from "@/components/ui";
 import { useMe } from "@/lib/sila/me";

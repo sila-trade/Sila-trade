@@ -1,5 +1,9 @@
 import { type Bi, arFiles, arN, owns } from "../i18n";
 import { fmtDate } from "../format";
+import { regimeOf } from "./agency";
+import { POSTS } from "./catalog";
+import { PARTY, roleOf } from "./parties";
+import type { Me } from "./types";
 
 // What registering, joining and running a team say (register, accept, join, join-link, team, close-account,
 // finish-registering, admin/organisations, customs/officers): invitations, links, people and their access, as functions
@@ -112,3 +116,16 @@ export const domainOnlyWords = (detail: string): Bi => b(`${detail}.`, "لا ي�
 /** Naming the broker for a shipment: one appointed already takes it on accepting; one new is appointed first. */
 export const nameBrokerForWords = (id: string): Bi => b(`Name the customs broker for shipment ${id}`, `سمّوا المخلّص الجمركي للشحنة ${id}`);
 export const brokerageTakesWords = (importer: string): Bi => b(`A brokerage ${importer} appointed already takes the shipment once it accepts; one new to ${importer} is appointed by it first.`, `يتسلّم الشحنة عند قبوله مكتبُ تخليص فوّضته ${importer} من قبل، ومكتب جديد عليها تفوّضه أولاً.`);
+
+/** What a seat is, under its company's name in the workspace's header (components/shell.tsx): an importer and whether
+ * it is verified, a brokerage by its licence, a customs officer by their post, an agency by its desk, any other trade
+ * company by its role. */
+export function seatWords(me: Pick<Me, "ws" | "org" | "person">): Bi {
+  return me.ws === "trade" && me.org.profile === "importer" ? (me.org.verified === "verified" ? b("Importer · verified", "مستورد · موثّق") : PARTY.importer.name)
+    : me.ws === "broker" ? b(me.org.ids.brokerLicence ? `Broker licence ${me.org.ids.brokerLicence}` : "Licensed brokerage", me.org.ids.brokerLicence ? `رخصة تخليص ${me.org.ids.brokerLicence}` : "مكتب تخليص مرخّص")
+    : me.ws === "customs" ? (me.person.post ? b(`${POSTS[me.person.post].name.en} customs`, `جمارك ${POSTS[me.person.post].name.ar}`) : b("Pre-arrival desk · all posts", "مكتب ما قبل الوصول · كل المراكز"))
+    : me.ws === "agency" ? (regimeOf(me.org)?.desk ?? me.org.short)
+    // a supplier, a forwarder, a bank, a shipping line or a ship agent in the trade workspace: what it is, named as on its seat
+    : me.ws === "trade" ? (() => { const r = roleOf(me.org); return r ? PARTY[r].name : b("", ""); })()
+    : b("Platform operator", "مشغّل المنصة");
+}

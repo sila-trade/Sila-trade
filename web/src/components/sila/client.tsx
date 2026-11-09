@@ -10,7 +10,7 @@ import type { Me } from "@/lib/sila/me";
 import type { ChecklistItem, Mandate, Shipment, Stage } from "@/lib/sila/types";
 import { laterText, MODE_ICON, notYet, nowMinute, rel, StageBadge, submitWhy, useNow, useTx, useSay } from "./bits";
 import { dueWords, issuedByWords, pastFilesWords } from "@/lib/sila/broker-words";
-import { brokerFiles, nextStep } from "./broker";
+import { brokerFiles, brokerNextStep } from "@/lib/sila/broker-words";
 
 const TONE = { neutral: "text-muted", warn: "text-warn", bad: "text-bad", ok: "text-ok", mark: "text-mark" } as const;
 /** Files that need someone first: problems, then the broker's own documents, then ready, collecting, declared. */
@@ -71,7 +71,7 @@ function FileRow({ me, s, onSubmit }: { me: Me; s: Shipment; onSubmit: (file: st
   const groups = new Map<string, ChecklistItem[]>();
   for (const it of items) groups.set(it.owner, [...(groups.get(it.owner) ?? []), it]);
   const order = [...groups.keys()].sort((a, b) => Number(b === me.org.id) - Number(a === me.org.id));
-  const n = nextStep(s, st, me.org.id);
+  const n = brokerNextStep(s, st, me.org.id);
   const href = `/broker/file/?id=${s.id}`;
   return (
     <li className="px-5 py-4">

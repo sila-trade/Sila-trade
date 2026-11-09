@@ -2,6 +2,7 @@ import { type Bi, arDocs, lowerFirst, owns, upperFirst } from "../i18n";
 import { fmtDate, fmtFils, fmtNum } from "../format";
 import { partAr } from "./parties";
 import type { BlKind, Financing, Mode, Payment, Shipment, State } from "./types";
+import { buyerCarries } from "./incoterms";
 
 // What the goods and duty card says (goods.tsx): the invoice it waits for, each line's code and duty, the duty-free claim,
 // the customs system's figure against the estimate, and the codes confirmed, as functions of the file (the owner,
@@ -150,7 +151,7 @@ export function dealMeansWords(d: { incoterm: string; payment?: Payment | ""; co
   mode?: Mode | ""; bill?: BlKind | ""; telex?: boolean; multimodal?: boolean; bulk?: boolean }, supplier?: Bi): Bi[] {
   const sup = supplier?.en.trim() ? supplier : b("the supplier", "المورد");
   const out: Bi[] = [];
-  if (d.incoterm) out.push(/^[EF]/.test(d.incoterm)
+  if (d.incoterm) out.push(buyerCarries(d.incoterm)
     ? b("You book and pay the main transport. Name your forwarder on the next step if you have one.", "تحجزون أنتم النقل الرئيسي وتدفعونه. اذكروا وكيل شحنكم في الخطوة التالية إن وُجد.")
     : d.incoterm === "DDP" ? b(`${upperFirst(sup.en)} books and pays the transport to Kuwait, the duty and the clearance. Your broker still files the declaration, in your name.`, "يحجز المورد النقل حتى الكويت ويدفعه، ويدفع الرسوم والتخليص، ويقدّم مخلّصكم البيان باسمكم.")
     : b(`${upperFirst(sup.en)} books and pays the transport to Kuwait${d.incoterm === "CIF" || d.incoterm === "CIP" ? " and insures the goods" : ""}.`, `يحجز المورد النقل حتى الكويت ويدفعه${d.incoterm === "CIF" || d.incoterm === "CIP" ? " ويؤمّن البضاعة" : ""}.`));

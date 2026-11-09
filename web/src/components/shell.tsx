@@ -33,13 +33,13 @@ import { nowMinute } from "./sila/bits";
 import { HelpButton } from "./sila/help";
 import { Suggestions } from "./sila/suggestions";
 import { isOpenForCustoms, ownPosts } from "./sila/customs";
-import { agencyFiles, deskTab, regimeOf, takesMeasures } from "@/lib/sila/agency";
+import { agencyFiles, deskTab, takesMeasures } from "@/lib/sila/agency";
 import type { Words } from "@/lib/sila/plan";
 import { liveFiles, needsYou } from "./sila/overview";
 import { requestsOf, shipmentsAskedOf, toAppointAlone } from "./sila/appoint";
 import { FinishRegistering } from "./sila/finish-registering";
 import { atCustoms, awaitsVerification, papersMissing, registersPapers, reviewQueue } from "@/lib/sila/policy";
-import { PARTY, roleOf } from "@/lib/sila/parties";
+import { seatWords } from "@/lib/sila/org-words";
 import { cx, useFocusTrap } from "./ui";
 import { PERIODS } from "@/lib/sila/periods";
 import { papersTurnedWords } from "@/lib/sila/org-words";
@@ -346,13 +346,7 @@ export function Shell({ me, children }: { me: Me; children: React.ReactNode }) {
   }, [open]);
   const isActive = (it: Item) => (it.also ?? []).some((p) => path === p || path.startsWith(p + "/"))
     || (it.exact ? path === it.href : path === it.href || path.startsWith(it.href + "/") || (it.href !== `/${me.ws}` && path.startsWith(it.href)));
-  const sub = me.ws === "trade" && me.org.profile === "importer" ? (me.org.verified === "verified" ? b("Importer · verified", "مستورد · موثّق") : PARTY.importer.name)
-    : me.ws === "broker" ? b(me.org.ids.brokerLicence ? `Broker licence ${me.org.ids.brokerLicence}` : "Licensed brokerage", me.org.ids.brokerLicence ? `رخصة تخليص ${me.org.ids.brokerLicence}` : "مكتب تخليص مرخّص")
-    : me.ws === "customs" ? (me.person.post ? b(`${POSTS[me.person.post].name.en} customs`, `جمارك ${POSTS[me.person.post].name.ar}`) : b("Pre-arrival desk · all posts", "مكتب ما قبل الوصول · كل المراكز"))
-    : me.ws === "agency" ? (regimeOf(me.org)?.desk ?? me.org.short)
-    // a supplier, a forwarder, a bank, a shipping line or a ship agent in the trade workspace: what it is, named as on its seat
-    : me.ws === "trade" ? (() => { const r = roleOf(me.org); return r ? PARTY[r].name : b("", ""); })()
-    : b("Platform operator", "مشغّل المنصة");
+  const sub = seatWords(me);
 
   // an importer or a brokerage finishes registering with its papers before anything else (policy: papersMissing)
   const registering = (me.ws === "trade" || me.ws === "broker") && registersPapers(me.org) && papersMissing(me.st, me.org.id).length > 0;
