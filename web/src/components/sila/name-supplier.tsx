@@ -9,6 +9,7 @@ import { supplierPickWords, SUPPLIERS_SHOWN } from "@/lib/sila/goods-words";
 import { HOME } from "@/lib/sila/home";
 import type { Me } from "@/lib/sila/me";
 import { nameSupplier } from "@/lib/sila/store";
+import { actsAsImporter } from "@/lib/sila/policy";
 import type { Shipment } from "@/lib/sila/types";
 
 const isEmail = (x: string) => /^\S+@\S+\.\S+$/.test(x.trim());
@@ -33,6 +34,7 @@ export function NameSupplier({ s, me, open, onClose }: { s: Shipment; me: Me; op
   const pw = supplierPickWords(all.length), say = useSay();
   const [n, setN] = useState({ name: "", email: "", country: "" });
   const ok = pick !== "__new" || (!!n.name.trim() && isEmail(n.email) && !!n.country);
+  if (!actsAsImporter(me.st, s, me.actor)) return null;
   const go = () => { nameSupplier(me.actor, s.id, pick === "__new" ? { name: n.name.trim(), email: n.email.trim(), country: n.country } : pick); onClose(); };
   return (
     <Modal open={open} onClose={onClose} title={tx("Name your supplier", "سمّوا مورّدكم")}

@@ -6,8 +6,8 @@ import { useT } from "../i18n-provider";
 import { btn, cx } from "../ui";
 import { useSay, useTx } from "./bits";
 import type { Me } from "@/lib/sila/me";
-import type {  } from "@/lib/sila/types";
 import { appointBroker, endMandate } from "@/lib/sila/store";
+import { appointsBroker, canEndMandate } from "@/lib/sila/policy";
 import { signAppointmentWords } from "@/lib/sila/org-words";
 
 /**
@@ -41,6 +41,7 @@ export function AppointButton({ me, broker, className }: { me: Me; broker: strin
   const files = waitingFor(me, broker);
   // whether files through this broker go to customs before arrival is the importer's choice, made before it signs
   const [share, setShare] = useState(true);
+  if (!appointsBroker(me.st, me.actor)) return null;
   return (
     <>
       <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -73,7 +74,7 @@ export function AppointRow({ me, broker }: { me: Me; broker: string }) {
         </span>
         <AppointButton me={me} broker={broker} />
         {/* not wanted after all (named on a file since closed, or by mistake): withdrawn, as nothing was signed */}
-        {pending && <button onClick={() => endMandate(me.actor, pending.id)} className={cx(btn.ghost, "px-3 py-1.5 text-[12.5px]")}>{invitedUs ? tx("Decline", "اعتذروا عنه") : tx("Withdraw", "اسحبوه")}</button>}
+        {pending && canEndMandate(pending, me.actor) && <button onClick={() => endMandate(me.actor, pending.id)} className={cx(btn.ghost, "px-3 py-1.5 text-[12.5px]")}>{invitedUs ? tx("Decline", "اعتذروا عنه") : tx("Withdraw", "اسحبوه")}</button>}
       </li>
   );
 }

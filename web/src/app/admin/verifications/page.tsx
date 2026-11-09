@@ -15,7 +15,7 @@ import { OpenFile } from "@/components/live/file";
 import { DocModal } from "@/components/sila/paper";
 import { useT } from "@/components/i18n-provider";
 import { handChecks, highOn, ORDER, reviewed, reviewOf, reviewSummary, sameNameOn, supplierApplication, type ReviewCheck } from "@/lib/sila/review";
-import { applicationComplete } from "@/lib/sila/policy";
+import { applicationComplete, canCheckByHand } from "@/lib/sila/policy";
 import { papersFor } from "@/lib/sila/catalog";
 import type { State, Verification } from "@/lib/sila/types";
 import { brokerLicenceWords, checkedWithIssuerWords, checkPapersWords, highFindingsWords, passedWords, reviewLineWords, sameNameWords, stillCompletingWords, stillToGiveWords } from "@/lib/sila/review-words";
@@ -80,7 +80,7 @@ export default function Verifications() {
                 <CardHeader title={<OrgLine org={o} />} sub={[v.person && say(brokerLicenceWords(st.people[v.person]?.name ?? { en: "", ar: "" })), v.id, fmtDate(v.at, lang),
                   o.kind === "broker" ? tx("Customs brokerage", "مكتب تخليص") : o.profile ? L(PROFILE[o.profile]) : o.kind === "carrier" ? (o.carrier?.provider === "SMDG" ? tx("Shipping line", "خط ملاحي") : tx("Carrier or agent", "ناقل أو وكيل")) : o.kind === "bank" ? tx("Bank", "بنك") : "",
                   L(COUNTRY[o.country] ?? { en: o.country, ar: o.country }), o.email].filter(Boolean).join(" · ")} action={v.state !== "pending_review" && <Badge tone={v.state === "verified" ? "ok" : "bad"}>{v.state === "verified" ? tx("Verified", "موثّقة") : tx("Rejected", "مرفوضة")}</Badge>} />
-                {checkedApp(v) ? <Review st={st} checks={reviewOf(st, v)} done={v.state !== "pending_review"} running={LIVE && !!v.ready && !v.checked && v.state === "pending_review"} kw={reviewed(st, v)} onView={setView} onCheck={v.state === "pending_review" ? (key) => checkByHand(me.actor, v.id, key) : undefined} /> : <ul className="divide-y divide-line">
+                {checkedApp(v) ? <Review st={st} checks={reviewOf(st, v)} done={v.state !== "pending_review"} running={LIVE && !!v.ready && !v.checked && v.state === "pending_review"} kw={reviewed(st, v)} onView={setView} onCheck={canCheckByHand(st, me.actor, v) ? (key) => checkByHand(me.actor, v.id, key) : undefined} /> : <ul className="divide-y divide-line">
                   {/* another company on Sila by the same name: the same one twice, or one passing as another */}
                   {!v.person && sameNameOn(st, o) && <li className="flex items-start gap-3 px-5 py-3"><CircleX className="mt-0.5 size-4 shrink-0 text-bad" /><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-x-2 text-[13px] font-medium">{tx("Not on Sila already", "غير مسجّلة في صلة من قبل")}<Badge tone="bad">{tx("High", "عالية")}</Badge></div><div className="text-[12px] text-muted">{say(sameNameWords(sameNameOn(st, o)!.name))}</div></div></li>}
                   {v.evidence.map((e, i) => {
@@ -95,7 +95,7 @@ export default function Verifications() {
                           {e.doc && st.docs[e.doc] && (LIVE && st.docs[e.doc].file?.sha256
                             ? <OpenFile sha256={st.docs[e.doc].file!.sha256!} label={tx("Open", "فتح")} />
                             : <button onClick={() => setView(e.doc!)} className={btn.secondary}>{tx("Open", "فتح")}</button>)}
-                          {hand && !done && v.state === "pending_review" && <button onClick={() => checkByHand(me.actor, v.id, e.label.en)} className={btn.secondary}>{tx("Checked with the issuer", "تم التحقق لدى المصدر")}</button>}
+                          {hand && !done && canCheckByHand(st, me.actor, v) && <button onClick={() => checkByHand(me.actor, v.id, e.label.en)} className={btn.secondary}>{tx("Checked with the issuer", "تم التحقق لدى المصدر")}</button>}
                         </div>
                       </li>
                     );

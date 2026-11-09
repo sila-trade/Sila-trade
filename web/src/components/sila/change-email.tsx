@@ -4,7 +4,7 @@ import { useT } from "../i18n-provider";
 import { btn, cx, field } from "../ui";
 import { useSay, useTx } from "./bits";
 import type { Me } from "@/lib/sila/me";
-import { canChangeEmail, canKeepPapers, canSetContact, canSetCustomsCode } from "@/lib/sila/policy";
+import { canChangeEmail, canKeepPapers, canSetContact, canSetCustomsCode, invitesBroker, onImporterSide, remindable } from "@/lib/sila/policy";
 import { papersFor } from "@/lib/sila/catalog";
 import type { DocType } from "@/lib/sila/types";
 import { PaperUpload } from "./paper-upload";
@@ -131,10 +131,10 @@ export function EmailLine({ org, me, s, className }: { org: Org; me: Me; s?: Shi
   // once corrected, what went to the old address goes again only when asked: this shipment's request, or the invitation
   // (what waits for the proforma, the credit or the payment in advance is asked when its time comes, not again now)
   const owed = s ? s.checklist.filter((i) => i.owner === org.id && isOpen(i) && !heldBack(me.st, s, i)).map((i) => i.key) : [];
-  const invite = org.kind === "broker" && me.st.mandates.some((m) => m.state === "pending" && m.broker === org.id && m.importer === me.org.id);
+  const invite = org.kind === "broker" && invitesBroker(me.st, me.actor) && me.st.mandates.some((m) => m.state === "pending" && m.broker === org.id && m.importer === me.org.id);
   // (an order not yet answered went again by itself: said, with nothing more to send, link-words.ts)
   const resent = emailCorrectedWords(s, org.id);
-  const again = resent ? undefined : s && owed.length ? { label: tx("Send the request again", "أرسلوا الطلب مجدداً"), go: () => requestItems(me.actor, s.id, org.id, owed) }
+  const again = resent ? undefined : s && owed.length && onImporterSide(s, me.org.id) && remindable(me.st, s, org.id) ? { label: tx("Send the request again", "أرسلوا الطلب مجدداً"), go: () => requestItems(me.actor, s.id, org.id, owed) }
     : invite ? { label: tx("Send the invitation again", "أرسلوا الدعوة مجدداً"), go: () => inviteBroker(me.actor, L(org.name), org.email) } : undefined;
   if (v === null) return (
     <span className={cx("flex min-w-0 flex-wrap items-baseline gap-x-2 text-[12px] text-muted", className)}>

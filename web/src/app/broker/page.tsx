@@ -14,6 +14,7 @@ import { useMe, type Me } from "@/lib/sila/me";
 import { usePages } from "@/components/sila/pages";
 import { found, SearchBox } from "@/components/sila/search";
 import { inviteClient } from "@/lib/sila/store";
+import { invitesClients } from "@/lib/sila/policy";
 import { requestsOf, shipmentsAskedOf } from "@/components/sila/appoint";
 import { InvitationLink } from "@/components/sila/share-link";
 import { heldBack } from "@/lib/sila/bank";
@@ -52,7 +53,7 @@ export default function Desk() {
     <>
       <PageHeader title={tx("Desk", "المكتب")} 
         // (a broker opens no shipment for its client: it invites the client, which opens its own and names it; the owner, 3 November)
-        actions={<button onClick={() => setInviting(true)} className={btn.primary}><UserPlus className="size-4" />{tx("Invite a client", "ادعوا عميلاً")}</button>} />
+        actions={invitesClients(me.st, me.actor) ? <button onClick={() => setInviting(true)} className={btn.primary}><UserPlus className="size-4" />{tx("Invite a client", "ادعوا عميلاً")}</button> : undefined} />
 
       <div className="-mt-1 mb-6 flex flex-wrap gap-x-5 gap-y-1.5 text-[13.5px] text-muted">
         {summary.filter(([n]) => n > 0).map(([n, label, tone]) => <span key={label}><span className={cx("font-semibold tabular-nums", tone)}>{n}</span> {label}</span>)}

@@ -5,6 +5,7 @@ import { useSay, useTx } from "./bits";
 import { btn, cx, field, label, Modal } from "../ui";
 import type { Me } from "@/lib/sila/me";
 import { nameBroker } from "@/lib/sila/store";
+import { canNameBroker } from "@/lib/sila/policy";
 import type { Shipment } from "@/lib/sila/types";
 import { brokerageTakesWords, nameBrokerForWords } from "@/lib/sila/org-words";
 
@@ -26,6 +27,7 @@ export function NameBroker({ s, me, open, onClose }: { s: Shipment; me: Me; open
   const [name, setName] = useState("");
   const byEmail = pick === "__email";
   const ok = byEmail ? isEmail(email) : !!pick;
+  if (!canNameBroker(s, me.actor)) return null;
   const go = () => { nameBroker(me.actor, s.id, byEmail ? { email: email.trim(), ...(name.trim() ? { name: name.trim() } : {}) } : pick); onClose(); };
   return (
     <Modal open={open} onClose={onClose} title={say(nameBrokerForWords(s.id))}

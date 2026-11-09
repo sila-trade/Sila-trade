@@ -11,7 +11,7 @@ import { leavesFrom, statesOrigin } from "@/lib/sila/engine";
 import { LIVE } from "@/lib/mode";
 import { AGENT, askAmendment, askSurrender, endBlAmendment, eblToPaper, surrenderElsewhere, surrenderEbl } from "@/lib/sila/store";
 import {  entitledHolder, surrenderee } from "@/lib/sila/parties";
-import { asksBillAmendment, canWithdrawBlAmendment, takesDelivery } from "@/lib/sila/policy";
+import { asksBillAmendment, canSendEblAway, canWithdrawBlAmendment, holdsEbl, takesDelivery } from "@/lib/sila/policy";
 import type { Doc,   State } from "@/lib/sila/types";
 import { SignDrawer } from "../sign-drawer";
 import { useT } from "../i18n-provider";
@@ -221,7 +221,9 @@ export function EblTitle({ doc, st, me }: { doc: Doc; st: State; me?: Me }) {
   const elsewhere = !!e.dcsa?.td && !e.dcsa.api && st.shipments.find((s) => s.id === doc.shipment)?.bl?.doc !== doc.id;
   const platforms = usePlatforms();
   const reach = elsewhere && e.dcsa?.carrier && platforms.some((p) => p.platform === e.dcsa!.carrier!.platform) ? e.dcsa.carrier : undefined;
-  const holder = me && e.holder === me.org.id && e.state === "active";
+  // the holder of an active eBL (policy.ts holdsEbl); one sent back to its carrier on another platform, or asked of a
+  // carrier that issued it into Sila, needs its holder verified on Sila too, as the action does (canSendEblAway)
+  const holder = me && e.state === "active" && holdsEbl(doc, me.actor) && (!(e.dcsa?.api || reach) || canSendEblAway(st, me.actor, doc));
   const ship = st.shipments.find((s) => s.id === doc.shipment);
   /** whom a surrender goes to: the carrier's agent in Kuwait, which accepts it and issues the delivery order; with no
    * agent on the file, the line that issued it */

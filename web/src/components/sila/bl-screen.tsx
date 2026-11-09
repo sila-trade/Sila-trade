@@ -27,6 +27,7 @@ import { docOn, paymentOf, billRow } from "@/lib/sila/catalog";
 import { blComplete, suggestKind } from "@/lib/sila/engine";
 import { eblOn } from "@/lib/sila/env";
 import { eblReady, endBlAmendment, issueBl, onBoardYet, saveBl, sendBlForCheck, startBl, useSila } from "@/lib/sila/store";
+import { issuesTheBill } from "@/lib/sila/policy";
 import { blEdits } from "@/lib/sila/actions";
 import type { BlForm, BlKind, Me, Shipment, State } from "@/lib/sila/types";
 import { isHome } from "@/lib/sila/home";
@@ -162,7 +163,7 @@ function Editor({ s, st, org, person }: { s: Shipment; st: State; org: string; p
   const set = (p: Partial<BlForm>) => { edited.current = true; setF((x) => ({ ...x, ...p })); setSaved(false); };
   const bw = blIssueWords(st, { ...s, bl }, org);
   const amending = !!bl.doc && bl.state === "draft";
-  const editable = bl.state === "draft" || bl.state === "changes";
+  const editable = issuesTheBill(s, actor) && (bl.state === "draft" || bl.state === "changes");
   // the approved draft as it will be issued: with the day on board the issuer states at issue
   const shown = !editable && !amending && boarded !== bl.onBoard ? { ...f, onBoard: boarded ?? f.onBoard } : f;
   const ok = blComplete(f);

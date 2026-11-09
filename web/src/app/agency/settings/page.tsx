@@ -6,6 +6,7 @@ import { agencyWhen, backstopDays } from "@/lib/sila/agency";
 import { useMe } from "@/lib/sila/me";
 import { PERIODS } from "@/lib/sila/periods";
 import { setBackstop } from "@/lib/sila/store";
+import { canSetBackstop } from "@/lib/sila/policy";
 import { agenciesAct } from "@/lib/sila/env";
 import { backstopDefaultWords, backstopSetWords } from "@/lib/sila/agency-words";
 
@@ -18,9 +19,11 @@ export default function DeskSettings() {
   const { L } = useT();
   const tx = useTx(), say = useSay();
   if (!me) return null;
-  if (!me.admin) return <Card className="p-8 text-center text-muted">{tx("For the head of the desk.", "لرئيس المكتب.")}</Card>;
+  const head = <Card className="p-8 text-center text-muted">{tx("For the head of the desk.", "لرئيس المكتب.")}</Card>;
+  if (!me.admin) return head;
   // (agencies only view on Sila: nothing to set, the timing stands as the law and Sila give it)
   if (!agenciesAct()) return <PageHeader title={tx("Desk settings", "إعدادات المكتب")} sub={L(agencyWhen(me.org))} />;
+  if (!canSetBackstop(me.st, me.actor)) return head;
   const set = me.org.backstop?.days;
   return (
     <>

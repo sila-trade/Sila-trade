@@ -9,6 +9,7 @@ import { verifyAsk } from "@/lib/sila/engine";
 import { KYB_KEYS, verifyOfferWords } from "@/lib/sila/kyb";
 import type { Me } from "@/lib/sila/me";
 import { giveKyb } from "@/lib/sila/store";
+import { verifiedAsSupplier } from "@/lib/sila/policy";
 import { useT } from "../i18n-provider";
 import { SignDrawer } from "../sign-drawer";
 import { btn, Card, CardHeader, cx, field, label, Modal } from "../ui";
@@ -46,7 +47,7 @@ export function VerifyCompany({ me, className, onLink, footer }: { me: Me; class
   const letterInput = useRef<HTMLInputElement>(null);
   // asked where a file requires it; otherwise offered, for the supplier to give of its own accord (engine.ts verifyAsk)
   const ask = verifyAsk(me.st, o);
-  if (!k || !ask) return null;
+  if (!verifiedAsSupplier(me.st, me.actor) || !k || !ask) return null;
   const set = (x: Partial<typeof f>) => setF((v) => ({ ...v, ...x }));
   const given = k.given;
   const needsFile = !file && !given?.extract;

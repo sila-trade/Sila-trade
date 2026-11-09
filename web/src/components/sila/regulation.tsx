@@ -9,6 +9,7 @@ import { api } from "@/lib/live/api";
 import { DOC } from "@/lib/sila/catalog";
 import { useMe } from "@/lib/sila/me";
 import { decideRegChange } from "@/lib/sila/store";
+import { canReviewRegulation } from "@/lib/sila/policy";
 import type { RegChange, State } from "@/lib/sila/types";
 import { approveReading, BanFormFor, ImpactOf, LiftForm, ReadingOf } from "./circulars";
 import { changeDecidedWords, linesChangedWords, moreAtSourceWords, readEveryWords, readFoundWords } from "@/lib/sila/watch-words";
@@ -29,7 +30,7 @@ export function RegChanges({ st }: { st: State }) {
   const [rules, setRules] = useState<string[]>([]);
   const [banning, setBanning] = useState<RegChange | null>(null);
   const [lifting, setLifting] = useState<RegChange | null>(null);
-  if (!me || !open.length) return null;
+  if (!me || !open.length || !canReviewRegulation(me.st, me.actor)) return null;
   const close = () => { setDeciding(null); setNote(""); setRules([]); };
   const ruleName = (id: string) => { const r = st.rules.find((x) => x.id === id); return r ? `${id} · ${L(r.label ?? DOC[r.type].name)}` : id; };
   const ok = !!note.trim() && (deciding?.outcome !== "rules_changed" || rules.length > 0);

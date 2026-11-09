@@ -21,8 +21,12 @@ import path from "node:path";
 //   who-inline   in the actions (actions.ts), a refusal of who may act written on the spot ("not_yours", "not_party"...)
 //                rather than by a rule of the policy (policy.ts can*, the one its button reads too)
 //   no-policy    an action of the commands that reads no rule of the policy at all (the system's own aside)
+//   button-rule  a screen calling an action (store.ts) while reading none of the rules that action checks: its button
+//                shows to whoever the rule refuses, and only the refusal tells them (the rules reached through the core's
+//                own functions count; the workspace's guard stands for isSila on Sila's own pages, app/admin)
 //   node server/scripts/check-facts.mjs            fail if a file holds more than it did
 //   node server/scripts/check-facts.mjs --update   record the counts once they fell (never raises one)
+//   BUTTONS=1 node server/scripts/check-facts.mjs  list each screen and action button-rule counts
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "../..");
 const BASELINE = path.join(root, "docs/build/facts-baseline.json");
 const DIRS = ["web/src/lib", "web/src/components", "web/src/app"];
@@ -49,6 +53,46 @@ const covered = (src) => {
   return (body) => callsPolicy(body) || [...direct].some((n) => new RegExp(`\\b${n}\\(st\\b`).test(body));
 };
 
+// the rules each action checks, through whatever core function it calls; those that say only which branch a party
+// takes, or what may be picked, aren't who may act
+const GENERIC = new Set(["byLink", "inChain", "bankJoined", "sendsFor", "releaseTargets", "remindable", "papersMissing", "amends", "onBanksSide", "isParty", "customsSees", "agencySees", "eblActive", "saleBeforeRelease", "atCustoms", "seatEndBlock", "addsFor", "senderChoosable", "shareTargets", "sendRecipients", "submitBlockers", "leftFile", "messageable", "agencyDecides"]);
+let reach;
+const reachOf = () => {
+  if (reach) return reach;
+  const bodies = new Map();
+  // (the core's own files, not its subfolders: a helper there of the same name would join rules that never meet)
+  for (const f of fs.readdirSync(path.join(root, "web/src/lib/sila")).filter((x) => x.endsWith(".ts"))) {
+    const s = read(`web/src/lib/sila/${f}`);
+    for (const m of s.matchAll(/^export const ([a-zA-Z0-9_]+) = [^\n]*(?:\n(?!export |\/\*\*|\/\/ )[^\n]*)*/gm)) bodies.set(m[1], (bodies.get(m[1]) ?? "") + m[0]);
+    for (const m of s.matchAll(/^(?:export )?function ([a-zA-Z0-9_]+)\([^\n]*\n([\s\S]*?)^\}$/gm)) bodies.set(m[1], (bodies.get(m[1]) ?? "") + m[2]);
+  }
+  const names = [...bodies.keys()], re = new Map(names.map((n) => [n, new RegExp(`\\b${n}\\b`)]));
+  const calls = new Map(names.map((n) => [n, names.filter((m) => m !== n && re.get(m).test(bodies.get(n)))]));
+  // every rule a function reaches, however deep (walked in full each time: a cut at a cycle would remember too little)
+  const policy = new Set(POLICY), memo = new Map();
+  const go = (n) => {
+    if (memo.has(n)) return memo.get(n);
+    const seen = new Set([n]), todo = [n];
+    while (todo.length) for (const m of calls.get(todo.pop()) ?? []) if (!seen.has(m)) { seen.add(m); todo.push(m); }
+    const r = new Set([...seen].filter((x) => policy.has(x)));
+    memo.set(n, r);
+    return r;
+  };
+  const acts = new Set([...read(ACTIONS).matchAll(/^(?:export )?function ([a-zA-Z0-9_]+)\(/gm)].map((m) => m[1]));
+  const storeActs = [...read("web/src/lib/sila/store.ts").matchAll(/^export (?:const|function) ([a-zA-Z0-9_]+)/gm)].map((m) => m[1]).filter((n) => acts.has(n));
+  reach = { names: names.filter((n) => !acts.has(n)), re, of: go, actions: storeActs.map((a) => ({ a, call: new RegExp(`\\b${a}\\(`), rules: [...go(a)].filter((r) => !GENERIC.has(r)) })).filter((x) => x.rules.length) };
+  return reach;
+};
+const buttonRule = (src, f) => {
+  if (!/\.tsx$/.test(f) || !/from "@\/lib\/sila\/store"/.test(src)) return 0;
+  const r = reachOf();
+  const reads = new Set(r.names.filter((n) => r.re.get(n).test(src)).flatMap((n) => [...r.of(n)]));
+  if (f.startsWith("web/src/app/admin/")) reads.add("isSila");
+  const miss = r.actions.filter((x) => x.call.test(src) && !x.rules.some((y) => reads.has(y)));
+  if (process.env.BUTTONS) for (const x of miss) console.log(`${f}\t${x.a}\t${x.rules.join(",")}`);
+  return miss.length;
+};
+
 const rules = {
   "doc-lists": (src, f) => f === CATALOG ? 0 : src.split("\n").filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l) && new Set([...l.matchAll(TRANSPORT)].map((m) => m[1])).size >= 2).length,
   "check-picks": (src, f) => f === ENGINE ? 0 : [...src.matchAll(/\.key [!=]== "([a-z][a-z0-9-]*)"/g)].filter((m) => CHECK_KEYS.has(m[1])).length
@@ -56,6 +100,7 @@ const rules = {
   arrival: (src, f) => f === ENGINE || f === ARRIVAL ? 0 : [...src.matchAll(/kwDays?\([^()\n]*\)\s*(<=|>=|<|>)\s*kwDays?\([^()\n]*\beta\b[^()\n]*\)|kwDays?\([^()\n]*\beta\b[^()\n]*\)\s*(<=|>=|<|>)\s*kwDays?\(/g)].length,
   "who-inline": (src, f) => f !== ACTIONS ? 0 : [...src.matchAll(/need\(([^\n]*?), "([a-z_]+)"/g)].filter((m) => WHO.test(m[2]) && !callsPolicy(m[1])).length,
   "no-policy": (src, f) => { if (f !== ACTIONS) return 0; const ok = covered(src); return actionBodies(src).filter((x) => !SYSTEM.has(x.name) && !ok(x.body)).length; },
+  "button-rule": buttonRule,
   "local-facts": (src, f) => f === ENGINE ? 0 : [...src.matchAll(/\bconst (shipped|arrived|landed) = (?![^;\n]*\b(shippedBy|shippedOn|hasArrived|shipped|transportIn)\()/g)].length,
 };
 
@@ -69,7 +114,7 @@ const was = fs.existsSync(BASELINE) ? JSON.parse(fs.readFileSync(BASELINE, "utf8
 // (a kind the baseline doesn't hold yet is recorded as it stands by --update, and counts from then on)
 const fresh = (k) => process.argv.includes("--update") && !was?.kinds?.[k];
 const over = Object.entries(now).flatMap(([k, o]) => Object.entries(o).filter(([f, n]) => was && !fresh(k) && n > (was.kinds?.[k]?.files?.[f] ?? 0)).map(([f, n]) => ({ k, f, n, allowed: was.kinds?.[k]?.files?.[f] ?? 0 })));
-const say = { "who-inline": "refusals of who may act written in the action: put the rule in policy.ts and have the action and its button read it", "no-policy": "actions reading no rule of the policy: say who may take it in policy.ts", "doc-lists": "lists of transport documents written by hand: use the catalogue's (catalog.ts)", "check-picks": "checks picked by name: read what the check says it means", arrival: "arrival compared from the expected date: use hasArrived", "local-facts": "shipped or arrived worked out on the spot: use shippedBy, shipped or hasArrived" };
+const say = { "who-inline": "refusals of who may act written in the action: put the rule in policy.ts and have the action and its button read it", "no-policy": "actions reading no rule of the policy: say who may take it in policy.ts", "doc-lists": "lists of transport documents written by hand: use the catalogue's (catalog.ts)", "check-picks": "checks picked by name: read what the check says it means", arrival: "arrival compared from the expected date: use hasArrived", "local-facts": "shipped or arrived worked out on the spot: use shippedBy, shipped or hasArrived", "button-rule": "actions called by a screen that reads none of their rules: show the button by the rule its action checks (policy.ts)" };
 
 const sort = (o) => Object.fromEntries(Object.entries(o).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])));
 if (process.argv.includes("--update")) {

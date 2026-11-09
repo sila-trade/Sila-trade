@@ -4,6 +4,7 @@ import { Send } from "lucide-react";
 import { api, ApiError } from "@/lib/live/api";
 import { LIVE } from "@/lib/mode";
 import type { Me } from "@/lib/sila/me";
+import { canSendEblAway } from "@/lib/sila/policy";
 import { sendEblAway } from "@/lib/sila/store";
 import type { Doc, Shipment } from "@/lib/sila/types";
 import { SignDrawer } from "../sign-drawer";
@@ -62,7 +63,8 @@ export function SendElsewhere({ doc, ship, me }: { doc: Doc; ship: Shipment; me:
   const [busy, setBusy] = useState(false);
   const [signing, setSigning] = useState(false);
 
-  if (!LIVE || !platforms.length) return null;
+  // (only the holder of an active eBL, verified on Sila, sends it on: the action's own rule)
+  if (!LIVE || !platforms.length || !canSendEblAway(me.st, me.actor, doc)) return null;
 
   const start = () => {
     setOpen(true); setProblems(null); setFound(null); setErr("");

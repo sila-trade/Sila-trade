@@ -7,6 +7,7 @@ import { fmtDate } from "@/lib/format";
 import { ALERT_KIND, KYB_KEYS, KYB_NAME, KYB_STATUS, kybStatus, kybTone, openAlerts, SANCTION_LIST, screenedOn, verifiedAccounts } from "@/lib/sila/kyb";
 import { useMe, type Me } from "@/lib/sila/me";
 import { addAccount, pickAccount } from "@/lib/sila/store";
+import { actsAsSeller, verifiedAsSupplier } from "@/lib/sila/policy";
 import { uploadChosen } from "@/lib/live/state";
 import type { KybAlert, KybCheck, Org, SanctionMatch, Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
@@ -162,7 +163,7 @@ export function OwnChecks({ me, onLink, s }: { me: Me; onLink?: boolean; s?: Shi
         </ul>
       )}
       {/* on a file: which verified account this file's payments go to, when it has more than one */}
-      {s && onFile && verified.length > 1 && (
+      {s && onFile && verified.length > 1 && actsAsSeller(me.st, s, me.actor) && (
         <div className="border-t border-line px-5 py-3.5">
           <label htmlFor="file-account" className={label}>{tx("This file's payments go to", "تُدفع مدفوعات هذا الملف إلى")}</label>
           <select id="file-account" value={onFile} onChange={(e) => pickAccount(me.actor, s.id, e.target.value)} className={cx(field, "ltr")}>
@@ -170,7 +171,7 @@ export function OwnChecks({ me, onLink, s }: { me: Me; onLink?: boolean; s?: Shi
           </select>
         </div>
       )}
-      {o.kyb.since && <div className="border-t border-line px-5 py-4">
+      {o.kyb.since && verifiedAsSupplier(me.st, me.actor) && <div className="border-t border-line px-5 py-4">
         {open ? (
           <div className="space-y-3">
             <div className="grid gap-3 sm:grid-cols-2">

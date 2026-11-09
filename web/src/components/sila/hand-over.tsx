@@ -6,7 +6,7 @@ import { btn, cx, field } from "../ui";
 import { useSay, useTx } from "./bits";
 import { handOverAskWords } from "@/lib/sila/link-words";
 import { handable, isOpen } from "@/lib/sila/engine";
-import { canHandOver, handTargets } from "@/lib/sila/policy";
+import { canHandOver, handTargets, takesBack } from "@/lib/sila/policy";
 import { handOver, takeBack } from "@/lib/sila/store";
 import type { Me } from "@/lib/sila/me";
 import type { Shipment } from "@/lib/sila/types";
@@ -33,7 +33,7 @@ export function HandOver({ s, me, back = true, className }: { s: Shipment; me: M
         <span className="text-muted">{mine.keys
           ? say(sendsForYouWords({ en: them, ar: themAr }, mine.at, mine.keys.length))
           : say(sendsForYouWords({ en: them, ar: themAr }, mine.at))}</span>{" "}
-        <button onClick={() => takeBack(me.actor, s.id)} className="font-medium text-accent-text">{tx("Take them back", "استعيدوها")}</button>
+        {takesBack(me.st, s, me.actor) && <button onClick={() => takeBack(me.actor, s.id)} className="font-medium text-accent-text">{tx("Take them back", "استعيدوها")}</button>}
       </div>
     );
   }

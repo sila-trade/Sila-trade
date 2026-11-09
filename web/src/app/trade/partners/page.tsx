@@ -17,6 +17,7 @@ import { usePages } from "@/components/sila/pages";
 import { found, SearchBox } from "@/components/sila/search";
 import type { Org, Shipment } from "@/lib/sila/types";
 import { appointBroker, appointBrokerByEmail, endMandate, setMandateSharing } from "@/lib/sila/store";
+import { canEndMandate, canSetMandateSharing } from "@/lib/sila/policy";
 import { brokerageAt } from "@/lib/sila/actions";
 import { hasDraft } from "@/lib/drafts";
 import { filesWords, openFilesWords, sinceWords } from "@/lib/sila/count-words";
@@ -75,8 +76,8 @@ export default function Partners() {
                           {m.state === "active" && <div className="mt-0.5 text-[12px] text-faint">{(() => { const n = files.filter((s) => s.broker === m.broker && stage(s) !== "declared" && stage(s) !== "cancelled").length; return say(openFilesWords(n)); })()}</div>}
                         </div>
                         {b.member && <Badge tone={m.state === "active" ? "ok" : m.state === "ended" ? "neutral" : "warn"}>{m.state === "active" ? tx("Active", "فعّال") : m.state === "requested" ? tx("Waiting for their answer", "بانتظار ردّه") : m.state === "pending" ? tx("Pending", "قيد الانتظار") : m.declined ? tx("Declined", "اعتذر") : tx("Ended", "منتهٍ")}</Badge>}
-                        {m.state === "requested" && <button onClick={() => endMandate(me.actor, m.id)} className={cx(btn.ghost, "px-3 py-1.5 text-[12px]")}>{tx("Withdraw", "اسحب")}</button>}
-                        {m.state === "active" && (
+                        {m.state === "requested" && canEndMandate(m, me.actor) && <button onClick={() => endMandate(me.actor, m.id)} className={cx(btn.ghost, "px-3 py-1.5 text-[12px]")}>{tx("Withdraw", "اسحب")}</button>}
+                        {m.state === "active" && canSetMandateSharing(m, me.actor) && (
                           <label className="flex cursor-pointer items-center gap-2 text-[12px] text-muted">
                             <input type="checkbox" checked={m.shareWithCustoms} onChange={(e) => setMandateSharing(me.actor, m.id, e.target.checked)} className="size-4 accent-[#0e2a4f]" />
                             <ShieldCheck className="size-3.5" />{tx("Send files to customs", "إرسال الملفات إلى الجمارك")}

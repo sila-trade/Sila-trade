@@ -22,7 +22,7 @@ import { releasedCard } from "@/lib/sila/link-card";
 import { askedItemLine, askedWords, cameInWords, claimedWords, datesNowWords, draftCheckWords, forwarderSendsLine, originalsCardWords, packagesWeight, questionByWords,  requestedLine,   declineAskedWords, declinedWords, issuerWords, lineIssuesWords, linkClosedWords, linkHeadWords, orderAnswerWords, orderChangeWords , withdrawnWords, declinedLinkWords, takenBackWords, handedRowWords } from "@/lib/sila/link-words";
 import { usuallyWords } from "@/lib/sila/item-words";
 import { submitBlockers } from "@/lib/sila/procedure";
-import { canSendOriginals, canWithdrawAsk, messageable, canAcceptOrder, canAnswerOrderChange, canAddInvoice, canDate, canDeclineOrder, canNameForwarder, canReleaseByTelex, canReplace, canSetCarriage, declinableAs, declinedOrder, mustRegister } from "@/lib/sila/policy";
+import { canOpenAsked, canSendOriginals, canWithdrawAsk, messageable, canAcceptOrder, canAnswerOrderChange, canAddInvoice, canDate, canDeclineOrder, canNameForwarder, canReleaseByTelex, canReplace, canSetCarriage, declinableAs, declinedOrder, mustRegister } from "@/lib/sila/policy";
 import { sendsFor } from "@/lib/sila/procedure";
 import { MoreInvoices, RequestDocument, ShareAsked } from "./checklist";
 import { Suggestions } from "./suggestions";
@@ -667,7 +667,7 @@ function AccountCard({ org, token }: { org: Org; token: string }) {
 function CameIn({ s, me }: { s: Shipment; me: Me }) {
   const tx = useTx(), say = useSay();
   const [view, setView] = useState<string | null>(null);
-  const came = s.checklist.filter((i) => i.addedBy === "asked" && i.asker === me.org.id && !!i.doc && !i.opened && i.state !== "needs_correction" && !!me.st.docs[i.doc]);
+  const came = s.checklist.filter((i) => canOpenAsked(me.st, s, me.actor, i.key) && i.state !== "needs_correction" && !!me.st.docs[i.doc!]);
   if (!came.length && !view) return null;
   return (
     <div className="mt-4 space-y-2">
@@ -714,7 +714,7 @@ function RequestedByYou({ s, me }: { s: Shipment; me: Me }) {
                 <span className="block truncate text-[12px] text-muted">{say(requestedLine(me.st, i))}</span>
               </span>
               {d ? <>
-                <button onClick={() => { setView(d.id); if (!i.opened) openAsked(me.actor, s.id, i.key); }} className="shrink-0 text-[12.5px] font-medium text-accent-text">{tx("View", "عرض")}</button>
+                <button onClick={() => { setView(d.id); if (canOpenAsked(me.st, s, me.actor, i.key)) openAsked(me.actor, s.id, i.key); }} className="shrink-0 text-[12.5px] font-medium text-accent-text">{tx("View", "عرض")}</button>
                 <ShareAsked s={s} me={me} it={i} />
               </> : canWithdrawAsk(i, me.actor) && <button onClick={() => withdrawAsk(me.actor, s.id, i.key)} className="shrink-0 text-[12.5px] font-medium text-accent-text">{tx("Withdraw", "اسحبوا الطلب")}</button>}
             </li>

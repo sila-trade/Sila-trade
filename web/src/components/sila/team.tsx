@@ -5,6 +5,7 @@ import { POSTS } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
 import { ACCESS, isAdmin, teamOf, titleOf } from "@/lib/sila/roles";
 import { addMember, removeMember, setAccess } from "@/lib/sila/store";
+import { changesAccess, isTeamAdmin } from "@/lib/sila/policy";
 import { useT } from "../i18n-provider";
 import { Badge, btn, Card, CardHeader, cx, field, label, useConfirm } from "../ui";
 import { useSay, useTx, WithRefs } from "./bits";
@@ -66,7 +67,7 @@ export function TeamCard({ me }: { me: Me }) {
     <Card>
       {confirming}
       <CardHeader title={customs ? tx("Officers", "الموظفون") : tx("Team", "الفريق")} count={people.length} sub={sub}
-        action={me.admin && !adding ? <button onClick={() => { setAdding(true); setSent(""); }} className={cx(btn.secondary, "shrink-0 whitespace-nowrap px-3 py-1.5")}><UserPlus className="size-4" />{customs ? tx("Add an officer", "أضيفوا موظفاً") : tx("Add a person", "أضيفوا شخصاً")}</button> : undefined} />
+        action={isTeamAdmin(me.st, me.actor) && !adding ? <button onClick={() => { setAdding(true); setSent(""); }} className={cx(btn.secondary, "shrink-0 whitespace-nowrap px-3 py-1.5")}><UserPlus className="size-4" />{customs ? tx("Add an officer", "أضيفوا موظفاً") : tx("Add a person", "أضيفوا شخصاً")}</button> : undefined} />
 
       {adding && (
         <div className="space-y-3 border-b border-line bg-ice-50/60 px-5 py-4">
@@ -93,8 +94,8 @@ export function TeamCard({ me }: { me: Me }) {
       <ul className="divide-y divide-line">
         {people.map((p) => {
           const you = p.id === me.person.id;
-          const edit = me.admin && !you && !customs;
-          const remove = me.admin && !you && (!customs || !isAdmin(p));
+          const edit = changesAccess(me.st, me.actor, p.id) && !customs;
+          const remove = changesAccess(me.st, me.actor, p.id) && (!customs || !isAdmin(p));
           return (
             <li key={p.id} className="px-5 py-3.5">
               <div className="flex flex-wrap items-center gap-x-3 gap-y-2">

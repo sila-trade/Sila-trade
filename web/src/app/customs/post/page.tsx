@@ -8,6 +8,7 @@ import { DOC, LAYER, POSTS } from "@/lib/sila/catalog";
 import { useMe } from "@/lib/sila/me";
 import { whenOf } from "@/lib/sila/process";
 import { setPostConfig } from "@/lib/sila/store";
+import { headsPost } from "@/lib/sila/policy";
 import type { Layer } from "@/lib/sila/types";
 import { postNotice } from "@/lib/sila/engine";
 import { postSettingsWords } from "@/lib/sila/org-words";
@@ -50,7 +51,7 @@ export default function PostSettings() {
             <CardHeader title={tx("Notice", "الإشعار المسبق")} />
             <div className="px-5 py-4 text-[13px]">
               <label className={label} htmlFor="notice">{tx("Days before arrival a file should be sent, if you set them", "عدد الأيام قبل الوصول لإرسال الملف، إن حدّدتموها")}</label>
-              <input id="notice" type="number" min={0} max={30} value={notice ?? ""} placeholder={tx("None", "لا شيء")} onChange={(e) => setPostConfig(me.actor, post, { notice: Math.max(0, Math.min(30, Math.round(Number(e.target.value) || 0))) })} className={cx(field, "w-28")} />
+              <input id="notice" type="number" min={0} max={30} value={notice ?? ""} placeholder={tx("None", "لا شيء")} disabled={!headsPost(st, me.actor, post)} onChange={(e) => setPostConfig(me.actor, post, { notice: Math.max(0, Math.min(30, Math.round(Number(e.target.value) || 0))) })} className={cx(field, "w-28")} />
               <p className="mt-2 text-[12.5px] text-muted">{notice
                 ? tx("Files sent later are flagged.", "تُعلَّم الملفات المرسلة بعد ذلك.")
                 : tx("None set: no file is flagged as sent late.", "لم تُحدَّد: لا يُعلَّم أي ملف بأنه أُرسل متأخراً.")}</p>
