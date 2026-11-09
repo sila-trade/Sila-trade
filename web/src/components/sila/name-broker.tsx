@@ -1,11 +1,12 @@
 "use client";
 import { useState } from "react";
 import { useT } from "../i18n-provider";
-import { useTx } from "./bits";
+import { useSay, useTx } from "./bits";
 import { btn, cx, field, label, Modal } from "../ui";
 import type { Me } from "@/lib/sila/me";
 import { nameBroker } from "@/lib/sila/store";
 import type { Shipment } from "@/lib/sila/types";
+import { brokerageTakesWords, nameBrokerForWords } from "@/lib/sila/org-words";
 
 const isEmail = (x: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x.trim());
 
@@ -15,7 +16,7 @@ const isEmail = (x: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x.trim());
  */
 export function NameBroker({ s, me, open, onClose }: { s: Shipment; me: Me; open: boolean; onClose: () => void }) {
   const { L } = useT();
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const st = me.st;
   const importer = L(st.orgs[s.importer]?.short ?? { en: "", ar: "" });
   const onSila = Object.values(st.orgs).filter((o) => o.kind === "broker" && o.member && !o.removed && !o.suspended)
@@ -27,11 +28,11 @@ export function NameBroker({ s, me, open, onClose }: { s: Shipment; me: Me; open
   const ok = byEmail ? isEmail(email) : !!pick;
   const go = () => { nameBroker(me.actor, s.id, byEmail ? { email: email.trim(), ...(name.trim() ? { name: name.trim() } : {}) } : pick); onClose(); };
   return (
-    <Modal open={open} onClose={onClose} title={tx(`Name the customs broker for shipment ${s.id}`, `سمّوا المخلّص الجمركي للشحنة ${s.id}`)}
+    <Modal open={open} onClose={onClose} title={say(nameBrokerForWords(s.id))}
       footer={<><button onClick={onClose} className={btn.secondary}>{tx("Cancel", "إلغاء")}</button>
         <button disabled={!ok} onClick={go} className={btn.primary}>{tx("Name the broker", "سمّوا المخلّص")}</button></>}>
       <div className="space-y-3">
-        <p className="text-[13px] text-muted">{tx(`A brokerage ${importer} appointed already takes the shipment once it accepts; one new to ${importer} is appointed by it first.`, `يتسلّم الشحنة عند قبوله مكتبُ تخليص فوّضته ${importer} من قبل، ومكتب جديد عليها تفوّضه أولاً.`)}</p>
+        <p className="text-[13px] text-muted">{say(brokerageTakesWords(importer))}</p>
         <div>
           <label className={label} htmlFor="nb-broker">{tx("Customs brokerage", "مكتب التخليص الجمركي")}</label>
           <select id="nb-broker" value={pick} onChange={(e) => setPick(e.target.value)} className={field}>

@@ -4,13 +4,14 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { api, ApiError } from "@/lib/live/api";
-import { AuthPage, Done, Problem, problemText, useTx } from "@/components/live/auth";
+import { AuthPage, Done, Problem, problemText, useSay, useTx } from "@/components/live/auth";
 import { useT } from "@/components/i18n-provider";
 import { withLang } from "@/lib/live/session";
 import { btn, cx } from "@/components/ui";
+import { accountBackWords, emailNowWords } from "@/lib/sila/org-words";
 
 function Inner() {
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const { lang } = useT();
   const params = useSearchParams();
   const token = params.get("token") ?? "", change = params.get("change") ?? "", revert = params.get("revert") ?? "";
@@ -46,7 +47,7 @@ function Inner() {
   }, [token, change, tx, lang]);
   if (revert) return (
     <AuthPage title={tx("Take your account back", "استعيدوا حسابكم")}>
-      {back ? <Done title={tx(`Your account is back on ${back}`, `حسابكم عاد إلى ${back}`)}><p className="mt-0.5 text-muted">{tx("Every session was signed out. Set a new password from the link Sila sent there.", "أُنهيت كل الجلسات. عيّنوا كلمة مرور جديدة من الرابط الذي أرسلته صلة إليه.")}</p></Done>
+      {back ? <Done title={say(accountBackWords(back))}><p className="mt-0.5 text-muted">{tx("Every session was signed out. Set a new password from the link Sila sent there.", "أُنهيت كل الجلسات. عيّنوا كلمة مرور جديدة من الرابط الذي أرسلته صلة إليه.")}</p></Done>
         : <>
           <p className="text-[13.5px] text-muted">{tx("Your Sila sign-in e-mail was changed. If it wasn't you, take the account back to this address: every session ends, and you set a new password.", "تغيّر بريد الدخول إلى صلة. إن لم تكونوا أنتم فاستعيدوا الحساب إلى هذا العنوان: تنتهي كل الجلسات وتعيّنون كلمة مرور جديدة.")}</p>
           <button type="button" disabled={busy} onClick={takeBack} className={cx(btn.primary, "mt-4")}>{busy && <Loader2 className="size-4 animate-spin" />}{tx("Take the account back", "استعيدوا الحساب")}</button>
@@ -57,7 +58,7 @@ function Inner() {
   return (
     <AuthPage title={tx("Confirming your e-mail", "تأكيد بريدكم الإلكتروني")}>
       {confirmed ? <><Done title={tx("Your e-mail is confirmed", "تأكّد بريدكم الإلكتروني")}><p className="mt-0.5 text-muted">{tx("Sign in to continue.", "سجّلوا الدخول للمتابعة.")}</p></Done><a href={confirmed} className={cx(btn.primary, "mt-4")}>{tx("Sign in", "تسجيل الدخول")}</a></>
-        : moved ? <><Done title={tx(`Your e-mail is now ${moved}`, `بريدكم الآن ${moved}`)}><p className="mt-0.5 text-muted">{tx("Sign in with it from now on.", "سجّلوا الدخول به من الآن.")}</p></Done><p className="mt-4 text-[13px]"><Link href="/account/" className="font-medium text-accent-text">{tx("Open your account", "افتحوا حسابكم")}</Link></p></>
+        : moved ? <><Done title={say(emailNowWords(moved))}><p className="mt-0.5 text-muted">{tx("Sign in with it from now on.", "سجّلوا الدخول به من الآن.")}</p></Done><p className="mt-4 text-[13px]"><Link href="/account/" className="font-medium text-accent-text">{tx("Open your account", "افتحوا حسابكم")}</Link></p></>
         : problem ? <><Problem text={problem} /><p className="mt-4 text-[13px]"><Link href="/login/" className="font-medium text-accent-text">{tx("Sign in", "تسجيل الدخول")}</Link></p></>
         : <p className="inline-flex items-center gap-2 text-[13px] text-muted"><Loader2 className="size-4 animate-spin" />{tx("One moment…", "لحظة…")}</p>}
     </AuthPage>

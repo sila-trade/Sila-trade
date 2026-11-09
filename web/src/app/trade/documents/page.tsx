@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { Eye } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
-import { OrgLine, useTx } from "@/components/sila/bits";
+import { OrgLine, useSay, useTx } from "@/components/sila/bits";
 import { DocModal } from "@/components/sila/paper";
 import { btn, Card, cx, Empty, field, PageHeader, Tabs, Td, Th } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
@@ -15,6 +15,7 @@ import { found, SearchBox } from "@/components/sila/search";
 import { partiesOf } from "@/lib/sila/engine";
 import { attachEbl } from "@/lib/sila/store";
 import type { Doc, Shipment } from "@/lib/sila/types";
+import { fromPlatformVesselWords, issuedByVesselWords } from "@/lib/sila/ebl-words";
 
 /** Everything this company sent into files and received from others (CargoX's inbox and sent, by shipment). */
 export default function Documents() {
@@ -103,7 +104,7 @@ function Sent({ me }: { me: Me }) {
 function Loose({ d, files, onView }: { d: Doc; files: Shipment[]; onView: () => void }) {
   const me = useMe();
   const { L } = useT();
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const [file, setFile] = useState("");
   if (!me) return null;
   return (
@@ -112,8 +113,8 @@ function Loose({ d, files, onView }: { d: Doc; files: Shipment[]; onView: () => 
         <div className="ltr text-start font-mono text-[13px]">{d.number}</div>
         {/* its carrier issued it into Sila from its own system, or it came from another platform */}
         <div className="text-[12px] text-muted">{d.ebl!.dcsa?.api
-          ? tx(`Issued by ${L(me.st.orgs[d.ebl!.carrier]?.name ?? d.ebl!.platform)} · ${d.vessel ?? ""}`, `أصدرها ${L(me.st.orgs[d.ebl!.carrier]?.name ?? d.ebl!.platform)} · ${d.vessel ?? ""}`)
-          : tx(`From ${L(d.ebl!.platform)} · ${d.vessel ?? ""}`, `من ${L(d.ebl!.platform)} · ${d.vessel ?? ""}`)}</div>
+          ? say(issuedByVesselWords(L(me.st.orgs[d.ebl!.carrier]?.name ?? d.ebl!.platform), d.vessel))
+          : say(fromPlatformVesselWords(L(d.ebl!.platform), d.vessel))}</div>
       </button>
       <select aria-label={tx("Shipment file", "ملف الشحنة")} value={file} onChange={(e) => setFile(e.target.value)} className={cx(field, "w-auto min-w-[220px]")}>
         <option value="">{tx("Choose its shipment file", "اختاروا ملف شحنتها")}</option>

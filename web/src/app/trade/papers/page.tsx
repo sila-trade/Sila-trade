@@ -3,7 +3,7 @@ import { papersWhy, registersPapers } from "@/lib/sila/policy";
 import { useState } from "react";
 import { BadgeCheck, CircleAlert, Eye, FileUp, RefreshCcw } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
-import { OrgLine, rel, useNow, useTx } from "@/components/sila/bits";
+import { OrgLine, rel, useNow, useSay, useTx } from "@/components/sila/bits";
 import { DocModal } from "@/components/sila/paper";
 import { PaperUpload } from "@/components/sila/paper-upload";
 import { Badge, btn, Card, CardHeader, cx, Empty, PageHeader } from "@/components/ui";
@@ -17,6 +17,8 @@ import type { DocType } from "@/lib/sila/types";
 import { isHome } from "@/lib/sila/home";
 import { verifyingWords } from "@/lib/sila/kyb";
 import { PERIODS } from "@/lib/sila/periods";
+import { sinceWords } from "@/lib/sila/count-words";
+import { shipmentsUseWords } from "@/lib/sila/account-words";
 
 /**
  * The company's papers: given when it registered, kept on its account, used by every shipment, its broker and
@@ -25,7 +27,7 @@ import { PERIODS } from "@/lib/sila/periods";
 export default function Papers() {
   const me = useMe();
   const { L, lang } = useT();
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const [view, setView] = useState<string | null>(null);
   const [adding, setAdding] = useState<DocType | null>(null);
   const now = useNow();
@@ -101,10 +103,10 @@ export default function Papers() {
           {mandates.length > 0 && (
             <Card>
               <CardHeader title={tx("Your broker sees these", "يراها مخلّصكم")} />
-              <ul className="divide-y divide-line">{mandates.map((m) => <li key={m.id} className="px-5 py-3 text-[13px]"><OrgLine org={st.orgs[m.broker]} /><div className="text-[12px] text-muted">{tx(`since ${fmtDate(m.from, "en")}`, `منذ ${fmtDate(m.from, "ar")}`)}</div></li>)}</ul>
+              <ul className="divide-y divide-line">{mandates.map((m) => <li key={m.id} className="px-5 py-3 text-[13px]"><OrgLine org={st.orgs[m.broker]} /><div className="text-[12px] text-muted">{say(sinceWords(m.from))}</div></li>)}</ul>
             </Card>
           )}
-          {me.ws === "trade" && used(me.org.id) > 0 && <p className="px-1 text-[12.5px] text-muted">{tx(`Your ${used(me.org.id)} shipment${used(me.org.id) === 1 ? "" : "s"} use them from here.`, `تستخدمها شحناتكم (${used(me.org.id)}) من هنا.`)}</p>}
+          {me.ws === "trade" && used(me.org.id) > 0 && <p className="px-1 text-[12.5px] text-muted">{say(shipmentsUseWords(used(me.org.id)))}</p>}
         </div>
       </div>
       <DocModal docId={view} st={st} onClose={() => setView(null)} />

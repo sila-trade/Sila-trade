@@ -11,22 +11,22 @@ import { byArrival, isDone, stage } from "@/lib/sila/engine";
 import type { Shipment, Stage, State } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { Card, cx, Empty, Tabs, Td, Th } from "../ui";
-import { FromTo, PartBadge, Progress, ShipSide, StageBadge, rel, useTx } from "./bits";
+import { FromTo, PartBadge, Progress, ShipSide, StageBadge, rel, useSay, useTx } from "./bits";
 import { guaranteeKeeps, onImporterSide } from "@/lib/sila/policy";
-import { arN } from "@/lib/i18n";
+import { finishedLongAgoWords } from "@/lib/sila/count-words";
 
 /**
  * The viewer's files finished more than 90 days ago: the state leaves them out until asked for, and this says how many
  * there are and brings them in.
  */
 export function OlderFiles({ className }: { className?: string }) {
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const [n, setN] = useState(() => (LIVE ? olderFiles() : 0));
   const [busy, setBusy] = useState(false);
   if (!n) return null;
   return (
     <p className={cx("text-[12.5px] text-muted", className)}>
-      {tx(`${n} more ${n === 1 ? "file" : "files"} finished more than 90 days ago.`, `أُنجز ${arN(n, ["ملف آخر", "ملفان آخران", "ملفات أخرى", "ملفاً آخر"])} قبل أكثر من 90 يوماً.`)}{" "}
+      {say(finishedLongAgoWords(n))}{" "}
       <button disabled={busy} onClick={() => { setBusy(true); void wantHistory().catch(() => {}).finally(() => { setBusy(false); setN(0); }); }} className="font-medium text-accent-text hover:underline">
         {busy ? tx("Loading…", "جارٍ التحميل…") : tx("Show them", "اعرضوها")}
       </button>

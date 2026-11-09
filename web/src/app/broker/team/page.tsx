@@ -1,19 +1,20 @@
 "use client";
 import { Card, CardHeader, PageHeader } from "@/components/ui";
-import { useTx } from "@/components/sila/bits";
+import { useSay, useTx } from "@/components/sila/bits";
 import { TeamCard } from "@/components/sila/team";
 import { CloseCompanyCard } from "@/components/sila/close-account";
 import { ContactLine, PaperDetail } from "@/components/sila/change-email";
 import { useMe } from "@/lib/sila/me";
 import { teamOf } from "@/lib/sila/roles";
 import { useT } from "@/components/i18n-provider";
+import { preparedApprovedWords } from "@/lib/sila/broker-words";
 
 
 /** The brokerage team: everyone prepares, a licensed broker approves (maker and checker). */
 export default function Team() {
   const me = useMe();
   const { L, lang } = useT();
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   if (!me) return null;
   const st = me.st;
   const files = st.shipments.filter((s) => s.broker === me.org.id);
@@ -45,7 +46,7 @@ export default function Team() {
               const clients = [...new Set(prepared.map((s) => s.importer))];
               return (
                 <li key={p.id} className="px-5 py-3.5">
-                  <div className="flex items-center justify-between gap-3"><span className="text-[13.5px] font-semibold">{L(p.name)}</span><span className="text-[12px] text-muted">{tx(`${prepared.length} prepared · ${approved.length} approved`, `${prepared.length} معدّة · ${approved.length} معتمدة`)}</span></div>
+                  <div className="flex items-center justify-between gap-3"><span className="text-[13.5px] font-semibold">{L(p.name)}</span><span className="text-[12px] text-muted">{say(preparedApprovedWords(prepared.length, approved.length))}</span></div>
                   {clients.length > 0 && <div className="mt-0.5 text-[12.5px] text-muted">{tx("Clients", "العملاء")}: {clients.map((c) => L(st.orgs[c].short)).join(lang === "ar" ? "، " : ", ")}</div>}
                 </li>
               );

@@ -1,4 +1,4 @@
-import { type Bi, arDocs, arN, upperFirst } from "../i18n";
+import { type Bi, arDocs, arDocsOf, arN, lowerFirst, upperFirst } from "../i18n";
 import { fmtDate, fmtFils, relDays } from "../format";
 import { agencyWhen, forAgency } from "./agency";
 import { creditOf } from "./bank";
@@ -270,3 +270,24 @@ export const alsoToBankWords = (st: Pick<State, "orgs">, s: Pick<Shipment, "bank
 /** Whom a document goes to, and who sees it already. */
 export const toPartiesWords = (names: Bi[]): Bi => b(`To ${names.map((x) => x.en).join(", ")}`, `إلى ${names.map((x) => x.ar).join("، ")}`);
 export const seenByWords = (names: Bi[]): Bi => names.length ? b(`Seen by ${names.map((x) => x.en).join(", ")}`, `يطّلع عليه ${names.map((x) => x.ar).join("، ")}`) : b("Not sent on yet", "لم يُرسل بعد");
+
+/** Documents sent on as they come in: to whom, and when customs (and the agencies) get theirs. */
+export const sentOnToWords = (who: string[], gov: "share" | "invoice" | "", govName: Bi): Bi => b(`To ${who.join(", ")}${gov === "share" ? `. ${govName.en} once you share the file` : gov === "invoice" ? `. ${govName.en} from the supplier's invoice` : ""}`,
+  `إلى ${who.join("، ")}${gov === "share" ? `. و${govName.ar} بعد مشاركة الملف` : gov === "invoice" ? `. و${govName.ar} ابتداءً من فاتورة المورد` : ""}`);
+/** After the filing: the step the goods are at now, or what holds them. */
+export const nowWords = (step: Bi): Bi => b(`Now: ${step.en.toLowerCase()}`, `الآن: ${step.ar}`);
+export const heldByWords = (steps: Bi[]): Bi => b(`Held: ${steps.map((x) => x.en.toLowerCase()).join(", ")}`, `محتجزة: ${steps.map((x) => x.ar).join("، ")}`);
+/** A party that sends the reader's documents for it, since when (some of them, or all). */
+export const sendsForYouWords = (them: Bi, at: string, n?: number): Bi => n !== undefined
+  ? b(`${them.en} sends ${n} of your documents for you, since ${fmtDate(at, "en")}.`, `يرسل ${them.ar} ${arDocsOf(n, true)} من مستنداتكم عنكم منذ ${fmtDate(at, "ar")}.`)
+  : b(`${them.en} sends your documents for you, since ${fmtDate(at, "en")}.`, `يرسل ${them.ar} مستنداتكم عنكم منذ ${fmtDate(at, "ar")}.`);
+/** Original bills that reached the reader: what, by which courier and reference, from whom. */
+export const billsReachedWords = (what: Bi, from: string, sent?: { courier?: string; ref?: string }): Bi => b(
+  `${upperFirst(what.en)}${sent?.courier ? `, sent by ${sent.courier}${sent.ref ? ` (${sent.ref})` : ""}` : ""}, reached you from ${from}.`,
+  `وصلتكم ${what.ar}${sent?.courier ? `، المرسلة عبر ${sent.courier}${sent.ref ? ` (${sent.ref})` : ""}` : ""}، من ${from}.`);
+/** One company that is both the forwarder and the agent at arrival. */
+export const forwarderAndAgentWords = (agent: Bi): Bi => b(`Forwarder and ${lowerFirst(agent.en)}`, `وكيل الشحن و${agent.ar}`);
+/** A question about a document of the file. */
+export const aboutDocWords = (doc: Bi): Bi => b(`About the ${lowerFirst(doc.en)}`, `بخصوص ${doc.ar}`);
+/** The container numbers, as the bill states them. */
+export const containersAsOnWords = (bill: Bi): Bi => b(`Container numbers, as on the ${bill.en}`, "أرقام الحاويات كما في سند الشحن");

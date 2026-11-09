@@ -1,11 +1,11 @@
 "use client";
 import { ExternalLink } from "lucide-react";
 import { MeasureRow } from "@/components/sila/agency";
-import { useTx } from "@/components/sila/bits";
+import { useSay, useTx } from "@/components/sila/bits";
 import { Card, CardHeader, Empty, PageHeader } from "@/components/ui";
 import { agencyFiles, measuresFor } from "@/lib/sila/agency";
 import { useMe } from "@/lib/sila/me";
-import { arFiles } from "@/lib/i18n";
+import { filesWords } from "@/lib/sila/count-words";
 
 /**
  * The measures of the agency's own circulars (a ban on goods from an origin, or every consignment sampled: PAFN
@@ -15,7 +15,7 @@ import { arFiles } from "@/lib/i18n";
  */
 export default function Measures() {
   const me = useMe();
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   if (!me) return null;
   const all = (me.st.measures ?? []).filter((m) => m.org === me.org.id);
   const active = all.filter((m) => !m.lifted).sort((a, b) => b.since.localeCompare(a.since));
@@ -31,7 +31,7 @@ export default function Measures() {
         <CardHeader title={tx("In force", "سارية")} count={active.length} />
         {active.length ? (
           <ul className="divide-y divide-line">
-            {active.map((m) => { const n = covered(m.id); return <MeasureRow key={m.id} m={m} st={me.st} action={<span className="flex shrink-0 flex-col items-end gap-1.5"><span className="text-[12px] text-muted">{tx(`${n} file${n === 1 ? "" : "s"}`, arFiles(n))}</span>{source(m.circular?.url)}</span>} />; })}
+            {active.map((m) => { const n = covered(m.id); return <MeasureRow key={m.id} m={m} st={me.st} action={<span className="flex shrink-0 flex-col items-end gap-1.5"><span className="text-[12px] text-muted">{say(filesWords(n))}</span>{source(m.circular?.url)}</span>} />; })}
           </ul>
         ) : <Empty icon="verify" title={tx("No measures in force", "لا إجراءات سارية")} sub={tx("A measure you publish in a circular is recorded here, with the circular's number.", "يُسجَّل هنا كل إجراء تنشرونه في تعميم، برقم التعميم.")} />}
       </Card>

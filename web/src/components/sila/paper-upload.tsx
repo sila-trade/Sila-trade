@@ -4,11 +4,10 @@ import { FileUp, Sparkles } from "lucide-react";
 import { useT } from "../i18n-provider";
 import { SignDrawer } from "../sign-drawer";
 import { btn, field, label as labelCls, Modal } from "../ui";
-import { useTx } from "./bits";
+import { useSay, useTx } from "./bits";
 import { AutofillForm, autofillWidth, useAutofill } from "./autofill";
 import { entryOut, entryProblem } from "./entry";
 import { LIVE } from "@/lib/mode";
-import { kwDay } from "@/lib/format";
 import { uploadChosen, uploadTrouble } from "@/lib/live/state";
 import { byLink, type Entered, type PaperDetails } from "@/lib/sila/actions";
 import { DOC } from "@/lib/sila/catalog";
@@ -17,6 +16,7 @@ import { Cites } from "./law";
 import type { Me } from "@/lib/sila/me";
 import { addPaper, renewPaper } from "@/lib/sila/store";
 import type { DocType } from "@/lib/sila/types";
+import { newPaperWords, pagesWords } from "@/lib/sila/upload-words";
 
 /** Who issues each of a company's papers in Kuwait, and how long it runs. */
 export const ISSUER: Partial<Record<DocType, { en: string; ar: string; years?: number }>> = {
@@ -43,7 +43,7 @@ function example(me: Me, type: DocType): Entered {
  */
 export function PaperUpload({ me, type, onClose }: { me: Me; type: DocType; onClose: () => void }) {
   const { L } = useT();
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const st = me.st;
   const [file, setFile] = useState<{ name: string; size?: number; sha256?: string; mime?: string } | null>(null);
   const [entered, setEntered] = useState<Entered | null>(null);
@@ -69,7 +69,7 @@ export function PaperUpload({ me, type, onClose }: { me: Me; type: DocType; onCl
   const isNew = !cur || !st.docs[cur.doc]?.file;
   const name = L(DOC[type].name);
   const entryWrong = LIVE && file ? (entered ? entryProblem(type, entered, tx) : null) : null;
-  const title = isNew ? name : tx(`New ${name.toLowerCase()}`, `${name} الجديدة`);
+  const title = isNew ? name : say(newPaperWords(name));
   return (
     <>
       <Modal open={!sign} onClose={onClose} wide={file && LIVE ? autofillWidth(auto) : false} title={title}
@@ -94,7 +94,7 @@ export function PaperUpload({ me, type, onClose }: { me: Me; type: DocType; onCl
               const fs = Array.from(e.target.files ?? []);
               e.target.value = "";
               if (!fs.length) return;
-              if (!LIVE) { setFile({ name: fs.length > 1 ? tx(`${fs.length} pages`, `${fs.length} صفحات`) : fs[0].name }); setEntered(example(me, type)); return; }
+              if (!LIVE) { setFile({ name: fs.length > 1 ? say(pagesWords(fs.length)) : fs[0].name }); setEntered(example(me, type)); return; }
               setFailed("");
               try {
                 const { file: f, up } = await uploadChosen(fs);

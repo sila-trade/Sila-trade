@@ -8,9 +8,9 @@ import { DD_NAME, findingOf, LEVEL_ASKS, LEVEL_NAME, RISK_NAME, riskOf, riskTone
 import type { DdCheck, DdKey, Org } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { Badge, btn, cx } from "../ui";
-import { useTx } from "./bits";
+import { useSay, useTx } from "./bits";
 import { TermHelp } from "./explain";
-import { arN } from "@/lib/i18n";
+import { quietChecksWords } from "@/lib/sila/count-words";
 
 /** A check's mark: nothing found, something to review, nothing held there, or the source couldn't be read. */
 function Mark({ c }: { c: DdCheck }) {
@@ -43,7 +43,7 @@ function Items({ c }: { c: DdCheck }) {
  */
 export function Diligence({ o, onReview }: { o: Org; onReview: (key: DdKey, relevant: boolean) => void }) {
   const { L, lang } = useT();
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const [busy, setBusy] = useState(false);
   const [asked, setAsked] = useState<string | null>(null);
   const r = riskOf(o);
@@ -102,8 +102,8 @@ export function Diligence({ o, onReview }: { o: Org; onReview: (key: DdKey, rele
         <details className="group mt-2">
           <summary className="cursor-pointer list-none text-[12px] text-muted hover:text-fg [&::-webkit-details-marker]:hidden">
             {attention.length
-              ? tx(`${quiet.length} more ${quiet.length === 1 ? "check" : "checks"}: nothing found`, `${arN(quiet.length, ["فحص آخر", "فحصان آخران", "فحوص أخرى", "فحصاً آخر"])}: لم يُعثر على شيء`)
-              : tx(`${quiet.length} ${quiet.length === 1 ? "check" : "checks"}: nothing found`, `${arN(quiet.length, ["فحص واحد", "فحصان", "فحوص", "فحصاً"])}: لم يُعثر على شيء`)}
+              ? say(quietChecksWords(quiet.length, true))
+              : say(quietChecksWords(quiet.length, false))}
           </summary>
           <ul className="mt-1.5 space-y-1.5">
             {quiet.map((c) => (

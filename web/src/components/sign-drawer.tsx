@@ -9,9 +9,10 @@ import { LIVE } from "@/lib/mode";
 import { hash as fakeHash } from "@/lib/sila/engine";
 import { signKindWords } from "@/lib/sila/acts-words";
 import { useMe } from "@/lib/sila/me";
-import { fmtDate, fmtTime, short } from "@/lib/format";
+import { fmtDate, short } from "@/lib/format";
 import { useT } from "./i18n-provider";
 import { btn, cx, field, Layer, useFocusTrap } from "./ui";
+import { codeConfirmedWords, codeSentToWords, mobileIdCodeWords, notAskedUntilWords, passwordConfirmedWords } from "@/lib/sila/sign-words";
 
 export type SignField = { label: string; value: string; mono?: boolean };
 export type SignTone = "company" | "broker" | "gov" | "admin" | "danger";
@@ -51,7 +52,7 @@ export function SignDrawer(props: Props) {
 
 function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabel, signer, act, certify }: Props) {
   const { t, L, lang } = useT();
-  const tx = (en: string, ar: string) => tidy(lang === "ar" ? ar : en);
+  const tx = (en: string, ar: string) => tidy(lang === "ar" ? ar : en), say = (w: { en: string; ar: string }) => tx(w.en, w.ar);
   const me = useMe();
   const [method, setMethod] = useState<"passkey" | "mobileid" | Method>("passkey");
   const [begun, setBegun] = useState<Begun | null>(null);
@@ -216,9 +217,9 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
                 <div className="grid gap-2">
                   {methods.map((k) => {
                     const [Icon, label, sub] = k === "mobileid" ? [Smartphone, t("signingMobileId"), tx("Qualified certificate · PACI", "شهادة معتمدة · الهيئة العامة للمعلومات المدنية")] as const
-                      : LIVE && k === "code" && begun?.confirmed ? [LIVE_METHODS.code[0], tx(`Code confirmed at ${fmtTime(begun.confirmed.at, "en")}`, `أُكّد الرمز عند ${fmtTime(begun.confirmed.at, "ar")}`), tx(`Not asked again until ${fmtTime(begun.confirmed.until, "en")}`, `لا يُطلب مجدداً قبل ${fmtTime(begun.confirmed.until, "ar")}`)] as const
-                      : LIVE && k === "code" && begun?.to ? [LIVE_METHODS.code[0], L(LIVE_METHODS.code[1]), tx(`Sent to ${begun.to}, then not asked again for 15 minutes`, `أُرسل إلى ${begun.to}، ثم لا يُطلب مجدداً لمدة 15 دقيقة`)] as const
-                      : LIVE && k === "idp" && begun?.confirmed ? [LIVE_METHODS.idp[0], tx(`Password confirmed at ${fmtTime(begun.confirmed.at, "en")}`, `أُكّدت كلمة المرور عند ${fmtTime(begun.confirmed.at, "ar")}`), tx(`Not asked again until ${fmtTime(begun.confirmed.until, "en")}`, `لا تُطلب مجدداً قبل ${fmtTime(begun.confirmed.until, "ar")}`)] as const
+                      : LIVE && k === "code" && begun?.confirmed ? [LIVE_METHODS.code[0], say(codeConfirmedWords(begun.confirmed.at)), say(notAskedUntilWords(begun.confirmed.until))] as const
+                      : LIVE && k === "code" && begun?.to ? [LIVE_METHODS.code[0], L(LIVE_METHODS.code[1]), say(codeSentToWords(begun.to))] as const
+                      : LIVE && k === "idp" && begun?.confirmed ? [LIVE_METHODS.idp[0], say(passwordConfirmedWords(begun.confirmed.at)), say(notAskedUntilWords(begun.confirmed.until, true))] as const
                       : LIVE && k === "name" && begun?.signatories?.length ? [LIVE_METHODS.name[0], L(LIVE_METHODS.name[1]), tx("One of your company's authorised signatories", "أحد المفوضين بالتوقيع لدى شركتكم")] as const
                       : LIVE && k !== "passkey" ? [LIVE_METHODS[k][0], L(LIVE_METHODS[k][1]), L(LIVE_METHODS[k][2])] as const
                       : [Fingerprint, t("signingPasskey"), tx("FIDO2 · bound to this device", "FIDO2 · مرتبط بهذا الجهاز")] as const;
@@ -283,7 +284,7 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
                   : method === "passkey"
                   ? tx("Confirm with your fingerprint, face or device PIN.", "أكّدوا باستخدام البصمة أو الوجه أو رمز الجهاز.")
                   : LIVE ? tx("Checking…", "جارٍ التحقق…")
-                  : tx(`Open Kuwait Mobile ID on your phone and confirm the code ${code}.`, `افتحوا تطبيق هويتي على هاتفكم وأكّدوا الرمز ${code}.`)}
+                  : say(mobileIdCodeWords(code))}
               </p>
               {!LIVE && <>
                 <div className="mt-6 h-1 w-48 overflow-hidden rounded-full bg-surface-2">

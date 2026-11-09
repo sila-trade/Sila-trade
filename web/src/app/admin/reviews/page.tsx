@@ -4,12 +4,12 @@ import { Eye, ScanText } from "lucide-react";
 import { api } from "@/lib/live/api";
 import { LIVE } from "@/lib/mode";
 import { Badge, btn, Card, CardHeader, cx, Empty, PageHeader } from "@/components/ui";
-import { OrgLine, rel, useTx } from "@/components/sila/bits";
+import { OrgLine, rel, useSay, useTx } from "@/components/sila/bits";
 import { DocModal } from "@/components/sila/paper";
 import { DOC, readField } from "@/lib/sila/catalog";
 import { useMe } from "@/lib/sila/me";
 import { useT } from "@/components/i18n-provider";
-import { arDocs, arN } from "@/lib/i18n";
+import { readAgreedWords } from "@/lib/sila/admin-words";
 
 /**
  * Fields Sila read with low confidence, for Sila to see how its reading performs. The company that uploaded each
@@ -28,7 +28,7 @@ type Stats = { on: boolean; reader: string | null; bar: number; min: number; typ
  */
 function Performance() {
   const { L } = useT();
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const [st, setSt] = useState<Stats | null>(null);
   const [problem, setProblem] = useState("");
   useEffect(() => { api<Stats>("GET", "/api/reader/stats").then(setSt).catch((e: Error) => setProblem(e.message)); }, []);
@@ -48,7 +48,7 @@ function Performance() {
                 <ScanText className="size-5 shrink-0 text-sea-500" strokeWidth={1.5} />
                 <div className="min-w-0 flex-1 basis-56">
                   <div className="text-[13.5px] font-semibold">{L(DOC[t.type]?.name ?? { en: t.type, ar: t.type })}</div>
-                  <div className="mt-0.5 text-[12px] text-muted">{tx(`${t.documents} ${t.documents === 1 ? "document" : "documents"} · ${t.agreed} of ${t.total} fields as senders stated them`, `${arDocs(t.documents)} · ${t.agreed} من ${arN(t.total, ["حقل واحد", "حقلين", "حقول", "حقلاً"])} كما ذكرها المرسلون`)}</div>
+                  <div className="mt-0.5 text-[12px] text-muted">{say(readAgreedWords(t.documents, t.agreed, t.total))}</div>
                 </div>
                 {t.rate !== null && <span className="ltr text-[13px] font-semibold tabular-nums">{pct(t.rate)}</span>}
                 {t.mode === "prefill" ? <Badge tone="ok">{tx("Fills forms", "يملأ النماذج")}</Badge> : null}

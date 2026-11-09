@@ -132,3 +132,6 @@ export function eblWhereWords(st: Pick<State, "orgs">, e: NonNullable<Doc["ebl"]
   if (e.state === "surrendered") return b(`surrendered to ${n(e.holder).en}`, `سُلّمت إلى ${n(e.holder).ar}`);
   return e.state === "paper" ? b("switched to paper", "حُوّلت إلى ورقية") : b("on another platform", "على منصة أخرى");
 }
+/** An eBL in the importer's documents: who issued it (or the platform it came from), and the vessel. */
+export const issuedByVesselWords = (issuer: string, vessel?: string): Bi => b(`Issued by ${issuer} · ${vessel ?? ""}`, `أصدرها ${issuer} · ${vessel ?? ""}`);
+export const fromPlatformVesselWords = (platform: string, vessel?: string): Bi => b(`From ${platform} · ${vessel ?? ""}`, `من ${platform} · ${vessel ?? ""}`);

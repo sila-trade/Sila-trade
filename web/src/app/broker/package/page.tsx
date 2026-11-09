@@ -1,13 +1,12 @@
 "use client";
 import Link from "next/link";
-import { HOME } from "@/lib/sila/home";
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { ArrowLeft, CircleCheck, CircleX, FileDown, ShieldAlert } from "lucide-react";
 import { unitIn } from "@/lib/i18n";
 import { useT } from "@/components/i18n-provider";
 import { Logo } from "@/components/logo";
-import { useTx } from "@/components/sila/bits";
+import { useSay, useTx } from "@/components/sila/bits";
 import { filingChecks, filingLeftOut, filingDocs, reportIdOf, SHEET_GROUPS, sheetDuty, sheetRows, tariffQty } from "@/lib/sila/filing";
 import { useTariff } from "@/components/sila/tariff-codes";
 import { Original } from "@/components/live/original";
@@ -22,6 +21,7 @@ import { useFileById } from "@/lib/live/state";
 import { download } from "@/lib/live/api";
 import { LIVE } from "@/lib/mode";
 import { verifyHost } from "@/components/verify-host";
+import { attachmentOfWords, dutyEstWords, packageIntroWords, packageVerifyWords } from "@/lib/sila/broker-words";
 
 /** One printed page of the package: a white A4 sheet on screen, a page of its own on paper. */
 function Page({ children, className }: { children: React.ReactNode; className?: string }) {
@@ -43,7 +43,7 @@ function Inner() {
   const [failed, setFailed] = useState(false);
   const me = useMe();
   const { L, lang } = useT();
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   if (!me) return null;
   const st = me.st;
   const s = st.shipments.find((x) => x.id === id && x.broker === me.org.id);
@@ -81,7 +81,7 @@ function Inner() {
         <div className="min-w-0 max-w-2xl">
           <div className="mb-1 text-[13px] text-muted">{tx("Shipment file", "ملف الشحنة")} <span className="ltr font-mono text-[12.5px]">{s.id}</span></div>
           <h1 className="title text-[22px] text-fg sm:text-[26px]">{tx("Filing package", "ملف التقديم")}</h1>
-          <p className="mt-1.5 text-[13.5px] text-muted">{tx(`The check report, the declaration values and the ${docs.length === 1 ? "signed document" : `${docs.length} signed documents`}, as one PDF to attach to the declaration in the customs system.`, `تقرير الفحص وقيم البيان ${docs.length === 1 ? "والمستند الموقّع" : `والمستندات الموقّعة (${docs.length})`}، في ملف PDF واحد يُرفق بالبيان في النظام الجمركي.`)}</p>
+          <p className="mt-1.5 text-[13.5px] text-muted">{say(packageIntroWords(docs.length))}</p>
           {failed && <p role="alert" className="mt-1 text-[13px] text-bad">{tx("The PDF couldn't be prepared. Try again in a moment.", "تعذّر تجهيز ملف PDF. حاولوا مجدداً بعد قليل.")}</p>}
         </div>
         <div className="flex flex-wrap gap-2">
@@ -160,8 +160,7 @@ function Inner() {
             </table>
           </div>
           <p className="mt-4 border-t border-line pt-2.5 text-[10.5px] leading-relaxed text-muted">
-            {tx(`Each document is signed by the company that sent it and can be verified at ${verifyHost()} by its number or verification code. The cross-checks compare the documents with each other. They do not certify compliance.`,
-              `كل مستند موقّع من الشركة التي أرسلته، ويمكن التحقق منه على ${verifyHost()} برقمه أو رمز التحقق. وتقارن المطابقات المستندات ببعضها، ولا تشهد بالمطابقة للقواعد.`)}
+            {say(packageVerifyWords(verifyHost()))}
           </p>
         </Page>
 
@@ -183,7 +182,7 @@ function Inner() {
           <div className="mt-2 overflow-x-auto">
             <table className="w-full min-w-[720px] text-[11.5px]">
               <thead className="border-b border-line text-muted"><tr>
-                {["#", tx("Description", "الوصف"), tx("HS code", "الرمز"), tx("Origin", "المنشأ"), tx("Packages", "الطرود"), tx("Quantity", "الكمية"), tx("Net kg", "الصافي كغ"), tx("Gross kg", "القائم كغ"), `${tx("Value", "القيمة")} (${inv?.currency ?? ""})`, tx("Rate", "النسبة"), tx(`Duty, est. (${HOME.currency.code})`, `الرسوم التقديرية (${HOME.currency.ar})`)].map((h, i) => <th key={i} className={cx("py-1.5 pe-2 font-medium", i >= 4 ? "text-end" : "text-start")}>{h}</th>)}
+                {["#", tx("Description", "الوصف"), tx("HS code", "الرمز"), tx("Origin", "المنشأ"), tx("Packages", "الطرود"), tx("Quantity", "الكمية"), tx("Net kg", "الصافي كغ"), tx("Gross kg", "القائم كغ"), `${tx("Value", "القيمة")} (${inv?.currency ?? ""})`, tx("Rate", "النسبة"), say(dutyEstWords())].map((h, i) => <th key={i} className={cx("py-1.5 pe-2 font-medium", i >= 4 ? "text-end" : "text-start")}>{h}</th>)}
               </tr></thead>
               <tbody className="divide-y divide-line">
                 {lines.map((l, i) => (
@@ -221,7 +220,7 @@ function Inner() {
         {docs.map((doc, i) => (
           <section key={doc.id} className="pkg-page mx-auto w-full max-w-[794px]">
             <div className="mb-2 flex justify-between gap-3 text-[11.5px] text-muted print:mb-3">
-              <span>{tx(`Attachment ${i + 1} of ${docs.length}`, `المرفق ${i + 1} من ${docs.length}`)} · {L(docOn(s, doc.type))}</span>
+              <span>{say(attachmentOfWords(i + 1, docs.length))} · {L(docOn(s, doc.type))}</span>
               <span className="ltr font-mono">{doc.number}</span>
             </div>
             {LIVE && doc.file?.sha256 ? <Original sha256={doc.file.sha256} fallback={<Paper doc={doc} st={st} />} /> : <Paper doc={doc} st={st} />}

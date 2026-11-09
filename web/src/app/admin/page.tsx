@@ -3,7 +3,7 @@ import { agenciesOn } from "@/lib/sila/env";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ArrowUpRight, Building2, CircleCheck, Files, Radar, ShieldCheck, type LucideIcon } from "lucide-react";
-import { useTx } from "@/components/sila/bits";
+import { useSay, useTx } from "@/components/sila/bits";
 import { DailyBars, ShareRows } from "@/components/sila/bars";
 import { checkName, type Ops } from "@/components/sila/platform";
 import { btn, Card, CardHeader, cx, PageHeader, Stat } from "@/components/ui";
@@ -16,6 +16,7 @@ import { alertsOf } from "@/lib/sila/kyb";
 import { useMe } from "@/lib/sila/me";
 import { atCustoms, reviewQueue } from "@/lib/sila/policy";
 import { useT } from "@/components/i18n-provider";
+import { jobsBehindWords, screeningToDecideWords, sentToCustomsWords, sourceChangesWords, verifyQueueWords, waitingSinceWords } from "@/lib/sila/admin-words";
 
 type Need = { key: string; icon: LucideIcon; what: string; when?: string; href: string; act: string };
 
@@ -23,7 +24,7 @@ type Need = { key: string; icon: LucideIcon; what: string; when?: string; href: 
 export default function AdminHome() {
   const me = useMe();
   const { L, lang } = useT();
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   // what Sila does by itself that is behind (the server's own checks; the platform health page lists them all)
   const [ops, setOps] = useState<Ops | null>(null);
   useEffect(() => { if (LIVE) api<Ops>("GET", "/api/ops").then(setOps).catch(() => {}); }, []);
@@ -37,14 +38,14 @@ export default function AdminHome() {
   const behind = (ops?.checks ?? []).filter((c) => !c.ok);
   const needs: Need[] = [
     ...(queue.length ? [{ key: "verify", icon: ShieldCheck, href: "/admin/verifications/", act: tx("Review", "راجعوا"),
-      what: tx(`${queue.length} ${queue.length === 1 ? "company waits" : "companies wait"} for verification`, `${queue.length === 1 ? "شركة واحدة تنتظر" : `${queue.length} شركات تنتظر`} التوثيق`),
-      when: oldest ? tx(`waiting since ${fmtDate(oldest, "en")}`, `بالانتظار منذ ${fmtDate(oldest, "ar")}`) : undefined }] : []),
+      what: say(verifyQueueWords(queue.length)),
+      when: oldest ? say(waitingSinceWords(oldest)) : undefined }] : []),
     ...(toDecide ? [{ key: "screen", icon: Radar, href: "/admin/monitoring/", act: tx("Decide", "قرّروا"),
-      what: tx(`${toDecide} screening ${toDecide === 1 ? "result" : "results"} to decide: a possible sanctions match or a due diligence finding`, `${toDecide === 1 ? "نتيجة فحص واحدة" : `${toDecide} نتائج فحص`} للبت: تطابق محتمل مع قوائم العقوبات أو نتيجة من العناية الواجبة`) }] : []),
+      what: say(screeningToDecideWords(toDecide)) }] : []),
     ...(changes ? [{ key: "rules", icon: Files, href: "/admin/rules/", act: tx("Review", "راجعوا"),
-      what: tx(`${changes} ${changes === 1 ? "change" : "changes"} at a government source the document rules rest on`, `${changes === 1 ? "تغيير واحد" : `${changes} تغييرات`} في مصدر حكومي تستند إليه قواعد المستندات`) }] : []),
+      what: say(sourceChangesWords(changes)) }] : []),
     ...(behind.length ? [{ key: "health", icon: Building2, href: "/admin/health/", act: tx("Open", "افتحوا"),
-      what: tx(`${behind.length} of Sila's own jobs ${behind.length === 1 ? "is" : "are"} behind`, `${behind.length === 1 ? "مهمة واحدة" : `${behind.length} مهام`} من مهام صلة متأخرة`) }] : []),
+      what: say(jobsBehindWords(behind.length)) }] : []),
   ];
   const docs = Object.values(st.docs).filter((d) => d.source !== "papers");
   const direct = docs.filter((d) => st.orgs[d.submittedBy]?.profile === "exporter" || st.orgs[d.submittedBy]?.profile === "forwarder").length;
@@ -83,7 +84,7 @@ export default function AdminHome() {
         )}
       </Card>
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-3">
-        <Stat label={tx("Open shipment files", "ملفات شحن مفتوحة")} value={live.length} hint={tx(`${shared} sent to customs`, `${shared} مرسلة إلى الجمارك`)} />
+        <Stat label={tx("Open shipment files", "ملفات شحن مفتوحة")} value={live.length} hint={say(sentToCustomsWords(shared))} />
         <Stat label={tx("Documents in the last 14 days", "المستندات في آخر 14 يوماً")} value={perDay.reduce((a, b) => a + b, 0)} hint={tx("signed into shipment files", "موقّعة في ملفات الشحن")} />
         <Stat label={tx("Sent by the parties abroad", "أرسلتها الأطراف في الخارج")} value={`${Math.round((direct / Math.max(1, docs.length)) * 100)}%`} hint={tx("of documents, by their suppliers and forwarders themselves", "من المستندات، من الموردين ووكلاء الشحن أنفسهم")} />
       </div>

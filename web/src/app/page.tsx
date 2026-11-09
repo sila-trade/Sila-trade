@@ -6,6 +6,7 @@ import { ArrowLink, SitePage, useTx } from "@/components/site/shell";
 import { ScreenMini } from "@/components/site/product-shot";
 import { btnLg } from "@/components/ui";
 import type { SceneId } from "@/lib/scenes";
+import { learnMoreWords } from "@/lib/sila/site-words";
 
 /**
  * The public home page. The sea film fills the first screen on its own and the site slides up over it
@@ -64,7 +65,7 @@ export default function Home() {
                 <h2 className="hx-2 text-fg">{f.title}</h2>
                 <p className="mt-3 max-w-3xl text-body text-muted">{f.line}</p>
                 <ScreenMini scene={f.scene} className="mt-7 max-w-[760px]" />
-                <ArrowLink href={f.href} className="mt-6" label={tx(`Learn more: ${f.title}`, `اعرفوا المزيد: ${f.title}`, `Подробнее: ${f.title}`)}>{tx("Learn more", "اعرفوا المزيد", "Подробнее")}</ArrowLink>
+                <ArrowLink href={f.href} className="mt-6" label={((w) => tx(w.en, w.ar, w.ru))(learnMoreWords(f.title))}>{tx("Learn more", "اعرفوا المزيد", "Подробнее")}</ArrowLink>
               </section>
             ))}
           </div>

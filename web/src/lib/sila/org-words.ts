@@ -82,3 +82,33 @@ export const officerCountsWords = (views: number, reviews: number, questions: nu
   b(`${reviews} review${reviews === 1 ? "" : "s"}`, arN(reviews, ["مراجعة واحدة", "مراجعتان", "مراجعات", "مراجعة"])),
   b(`${questions} question${questions === 1 ? "" : "s"}`, arN(questions, ["سؤال واحد", "سؤالان", "أسئلة", "سؤالاً"])),
 ];
+
+/** Adding the first person at a company opens its account. */
+export const opensAccountWords = (org: Bi): Bi => b(` This opens ${owns(org.en)} account on Sila.`, ` ويُفتح بذلك حساب ${org.ar} في صلة.`);
+/** Signing a brokerage's appointment. */
+export const signAppointmentWords = (broker: string): Bi => b(`Sign ${owns(broker)} appointment as your customs broker`, `وقّعوا تفويض ${broker} مخلّصاً جمركياً لكم`);
+/** A broker the importer invited or appointed, until it registers; then, on Sila, its appointment to sign. */
+export const invitedOnWords = (at: string): Bi => b(`Invited ${day(at).en}. Waiting for them to register.`, `دُعي في ${day(at).ar}. بانتظار تسجيله.`);
+export const appointmentSignedOnWords = (at: string): Bi => b(`Appointment signed ${day(at).en}. It waits for them to register and accept.`, `وُقّع التفويض في ${day(at).ar}. ينتظر تسجيلهم وقبولهم.`);
+export const onSilaSignWords = (broker: string): Bi => b(`${broker} is on Sila: sign their appointment.`, `${broker} مسجّل في صلة: وقّعوا تفويضه.`);
+export const invitationEmailedWords = (broker: string): Bi => b(`Sila e-mailed ${broker} the invitation. Once they register, they can accept your signed appointment. You can also send them the link yourself:`, `أرسلت صلة الدعوة إلى ${broker} بالبريد. وبعد تسجيلهم يمكنهم قبول تفويضكم الموقّع. ويمكنكم أيضاً إرسال الرابط إليهم بأنفسكم:`);
+/** A brokerage's conversation with a client, each message tied to its file. */
+export const conversationWithWords = (org: string): Bi => b(`Your conversation with ${org}, each message tied to its file.`, `محادثتكم مع ${org}، وكل رسالة مرتبطة بملفها.`);
+/** A company's e-mail, and a person's address moved or back. */
+export const orgEmailWords = (org: string): Bi => b(`${owns(org)} e-mail`, `بريد ${org}`);
+export const accountBackWords = (email: string): Bi => b(`Your account is back on ${email}`, `حسابكم عاد إلى ${email}`);
+export const emailNowWords = (email: string): Bi => b(`Your e-mail is now ${email}`, `بريدكم الآن ${email}`);
+/** A post's settings, and its morning e-mail. */
+export const postSettingsWords = (post: string): Bi => b(`${post}: post settings`, `${post}: إعدادات المركز`);
+export const morningMailWords = (post: string): Bi => b(`E-mail me each morning how many files arrive soon at ${post}`, `بريد كل صباح بعدد الملفات التي تصل قريباً إلى ${post}`);
+/** Papers turned down with a note: the note, then what to do. */
+export const papersTurnedWords = (note?: string): Bi => {
+  const n = note ? `${note.replace(/[.\s]+$/, "")}. ` : "";
+  return b(`${n}Correct your papers, or write to sila.team.kw@gmail.com.`, `${n}صحّحوا أوراقكم، أو راسلونا على sila.team.kw@gmail.com.`);
+};
+/** Errors the server explains in its own words. */
+export const weakPasswordWords = (detail: string, ar?: string): Bi => b(`Choose a stronger password: ${detail}.`, `اختاروا كلمة مرور أقوى: ${ar ?? "لا تقبلها قواعد كلمات المرور"}.`);
+export const domainOnlyWords = (detail: string): Bi => b(`${detail}.`, "لا يقبل هذا الرابط إلا عناوين نطاق الجهة.");
+/** Naming the broker for a shipment: one appointed already takes it on accepting; one new is appointed first. */
+export const nameBrokerForWords = (id: string): Bi => b(`Name the customs broker for shipment ${id}`, `سمّوا المخلّص الجمركي للشحنة ${id}`);
+export const brokerageTakesWords = (importer: string): Bi => b(`A brokerage ${importer} appointed already takes the shipment once it accepts; one new to ${importer} is appointed by it first.`, `يتسلّم الشحنة عند قبوله مكتبُ تخليص فوّضته ${importer} من قبل، ومكتب جديد عليها تفوّضه أولاً.`);

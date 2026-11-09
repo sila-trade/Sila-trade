@@ -68,7 +68,7 @@ export function JoinCards({ me }: { me: Me }) {
               <li key={x.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3">
                 <div className="min-w-0 flex-1 basis-56">
                   <div className="text-[13.5px] font-medium">{x.name}{x.title ? <span className="font-normal text-muted"> · {x.title}</span> : null}</div>
-                  <div className="text-[12.5px] text-muted"><span className="ltr">{x.email}</span> · {say(askedJoinWords(x.at, me.org.joins?.links.find((l) => l.id === x.link)?.by === me.person.id ? "you" : inviter(x.link) || undefined))}{inviter(x.link) ? (me.org.joins?.links.find((l) => l.id === x.link)?.by === me.person.id ? tx(" · from your link", " · من رابطكم") : tx(` · from ${inviter(x.link)}'s link`, ` · من رابط ${inviter(x.link)}`)) : ""}</div>
+                  <div className="text-[12.5px] text-muted"><span className="ltr">{x.email}</span> · {say(askedJoinWords(x.at, me.org.joins?.links.find((l) => l.id === x.link)?.by === me.person.id ? "you" : inviter(x.link) || undefined))}</div>
                 </div>
                 <div className="flex gap-2">
                   <button onClick={() => decideJoin(me.actor, x.id, true)} className={btn.primary}>{tx("Approve", "موافقة")}</button>

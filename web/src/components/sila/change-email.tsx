@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { useT } from "../i18n-provider";
 import { btn, cx, field } from "../ui";
-import { useTx } from "./bits";
+import { useSay, useTx } from "./bits";
 import type { Me } from "@/lib/sila/me";
 import { canChangeEmail, canKeepPapers, canSetContact, canSetCustomsCode } from "@/lib/sila/policy";
 import { papersFor } from "@/lib/sila/catalog";
@@ -15,7 +15,8 @@ import { isOpen } from "@/lib/sila/engine";
 import { heldBack } from "@/lib/sila/bank";
 import { emailCorrectedWords } from "@/lib/sila/link-words";
 import type { Org, Shipment } from "@/lib/sila/types";
-import { owns } from "@/lib/i18n";
+import { tariffCodesWords } from "@/lib/sila/watch-words";
+import { orgEmailWords } from "@/lib/sila/org-words";
 
 const isEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim());
 
@@ -86,14 +87,14 @@ export function CustomsCodeLine({ me }: { me: Me }) {
  */
 export function IndustryLine({ me }: { me: Me }) {
   const { lang } = useT();
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const c = me.org.industry;
   const may = canSetCustomsCode(me.st, me.actor);
   const today = kwDay(clock());
   const [v, setV] = useState<{ ref: string; on: string; codes: string } | null>(null);
   if (v === null) return (
     <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
-      <span>{c ? <><span className="ltr">{c.ref}</span> · {fmtDate(c.on, lang)} · {tx(`${c.codes.length} tariff ${c.codes.length === 1 ? "code" : "codes"}`, `${c.codes.length} من البنود الجمركية`)}</> : may ? tx("None given", "لم تُقدَّم") : "—"}</span>
+      <span>{c ? <><span className="ltr">{c.ref}</span> · {fmtDate(c.on, lang)} · {say(tariffCodesWords(c.codes.length))}</> : may ? tx("None given", "لم تُقدَّم") : "—"}</span>
       {may && <button type="button" onClick={() => setV(c ? { ref: c.ref, on: kwDay(c.on), codes: c.codes.join(", ") } : { ref: "", on: today, codes: "" })} className="text-[12.5px] font-medium text-accent-text hover:underline">{c ? tx("Change", "غيّروا") : tx("Add", "أضيفوا")}</button>}
       {may && c && <button type="button" onClick={() => setIndustry(me.actor, null)} className="text-[12.5px] font-medium text-muted hover:underline">{tx("Remove", "احذفوا")}</button>}
     </span>
@@ -122,7 +123,7 @@ export function IndustryLine({ me }: { me: Me }) {
  */
 export function EmailLine({ org, me, s, className }: { org: Org; me: Me; s?: Shipment; className?: string }) {
   const { L } = useT();
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const [v, setV] = useState<string | null>(null);
   const [saved, setSaved] = useState<"" | "changed" | "sent">("");
   if (org.member || !org.email) return null;
@@ -147,7 +148,7 @@ export function EmailLine({ org, me, s, className }: { org: Org; me: Me; s?: Shi
   const ok = isEmail(v) && v.trim().toLowerCase() !== org.email.trim().toLowerCase();
   return (
     <span className={cx("mt-1 flex flex-wrap items-center gap-2", className)}>
-      <input type="email" value={v} onChange={(e) => setV(e.target.value)} autoComplete="off" autoFocus aria-label={tx(`${owns(L(org.short))} e-mail`, `بريد ${L(org.short)}`)}
+      <input type="email" value={v} onChange={(e) => setV(e.target.value)} autoComplete="off" autoFocus aria-label={say(orgEmailWords(L(org.short)))}
         className={cx(field, "ltr min-w-[220px] flex-1 py-1.5 text-[13px]")} />
       <button type="button" disabled={!ok} onClick={async () => { await changeEmail(me.actor, org.id, v.trim()); setV(null); setSaved("changed"); }} className={cx(btn.primary, "px-3 py-1.5 text-[12.5px]")}>
         {tx("Save", "حفظ")}

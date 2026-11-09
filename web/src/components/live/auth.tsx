@@ -10,6 +10,7 @@ import type { Bi } from "@/lib/i18n";
 import { Logo } from "@/components/logo";
 import { LangToggle } from "@/components/lang-toggle";
 import { btn, cx, field, label } from "@/components/ui";
+import { domainOnlyWords, weakPasswordWords } from "@/lib/sila/org-words";
 
 // Live mode's account screens: confirming an e-mail, a forgotten password, an invitation, and where Keycloak's
 // sign-in sends people back with a reason (docs/adr/0015). Plain, short, one thing per screen.
@@ -41,7 +42,7 @@ export function problemText(e: unknown, tx: (en: string, ar: string) => string):
     case "email_not_verified": return tx("Confirm your e-mail address first: use the link Sila sent you.", "أكّدوا بريدكم الإلكتروني أولاً من الرابط الذي أرسلته صلة.");
     case "too_many_attempts": return tx("Too many attempts. Wait a few minutes and try again.", "محاولات كثيرة. انتظروا بضع دقائق ثم حاولوا مجدداً.");
     case "disabled": return tx("This account is switched off. Contact Sila.", "هذا الحساب موقوف. تواصلوا مع صلة.");
-    case "weak_password": return tx(`Choose a stronger password: ${detail}.`, `اختاروا كلمة مرور أقوى: ${WEAK_AR[detail] ?? "لا تقبلها قواعد كلمات المرور"}.`);
+    case "weak_password": return tx(weakPasswordWords(detail, WEAK_AR[detail]).en, weakPasswordWords(detail, WEAK_AR[detail]).ar);
     case "email_taken": return tx("An account with this e-mail address already exists. Sign in instead.", "يوجد حساب بهذا البريد الإلكتروني. سجّلوا الدخول بدلاً من ذلك.");
     case "link_expired": case "invitation_expired": return tx("This link has expired or was already used.", "انتهت صلاحية هذا الرابط أو استُخدم من قبل.");
     case "licence_needed": return tx("Give the licence number: the import licence for a trading company, the customs broker licence for a brokerage.", "أدخلوا رقم الرخصة: رخصة الاستيراد للشركة التجارية، ورخصة التخليص الجمركي لمكتب التخليص.");
@@ -53,7 +54,7 @@ export function problemText(e: unknown, tx: (en: string, ar: string) => string):
     case "link_not_found": return tx("This link isn't right. Ask for it again.", "هذا الرابط غير صحيح. اطلبوه مجدداً.");
     case "join_closed": return tx("This link no longer opens: ask the head for a new one.", "لم يعد هذا الرابط يعمل: اطلبوا من الرئيس رابطاً جديداً.");
     case "join_expired": return tx("This link has expired or was already used. Ask to join again from the head's link.", "انتهت صلاحية هذا الرابط أو استُخدم من قبل. اطلبوا الانضمام مجدداً من رابط الرئيس.");
-    case "join_domain_only": return tx(`${detail}.`, "لا يقبل هذا الرابط إلا عناوين نطاق الجهة.");
+    case "join_domain_only": return tx(domainOnlyWords(detail).en, domainOnlyWords(detail).ar);
     case "already_on_team": return tx("Someone there already has this e-mail.", "لدى أحد العاملين هناك هذا البريد الإلكتروني.");
     case "join_waiting": return tx("You have already asked: the head decides.", "سبق أن طلبتم: والقرار للرئيس.");
     case "join_full": return tx("Too many are waiting on this link: speak to the head.", "ينتظر كثيرون على هذا الرابط: راجعوا الرئيس.");

@@ -4,11 +4,11 @@ import { Handshake } from "lucide-react";
 import { SignDrawer } from "../sign-drawer";
 import { useT } from "../i18n-provider";
 import { btn, cx } from "../ui";
-import { useTx } from "./bits";
+import { useSay, useTx } from "./bits";
 import type { Me } from "@/lib/sila/me";
 import type {  } from "@/lib/sila/types";
 import { appointBroker, endMandate } from "@/lib/sila/store";
-import { owns } from "@/lib/i18n";
+import { signAppointmentWords } from "@/lib/sila/org-words";
 
 /**
  * Brokerages the importer invited that have registered since: their appointment waits for the importer's signature,
@@ -60,7 +60,7 @@ export function AppointButton({ me, broker, className }: { me: Me; broker: strin
 /** A brokerage waiting for the importer's signature with no file, on a line: who, how it came, and the button. */
 export function AppointRow({ me, broker }: { me: Me; broker: string }) {
   const { L } = useT();
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const name = L(me.st.orgs[broker].short);
   // the brokerage that invited this client to Sila, or one the client invited that has registered since
   const pending = me.st.mandates.find((m) => m.importer === me.org.id && m.broker === broker && m.state === "pending");
@@ -68,7 +68,7 @@ export function AppointRow({ me, broker }: { me: Me; broker: string }) {
   return (
       <li className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3.5">
         <span className="min-w-0 flex-1 basis-60">
-          <span className="block text-[14px] font-semibold text-fg">{tx(`Sign ${owns(name)} appointment as your customs broker`, `وقّعوا تفويض ${name} مخلّصاً جمركياً لكم`)}</span>
+          <span className="block text-[14px] font-semibold text-fg">{say(signAppointmentWords(name))}</span>
           <span className="mt-0.5 block text-[12.5px] text-muted">{invitedUs ? tx("They invited you to Sila.", "دعوكم إلى صلة.") : tx("They registered on Sila.", "سجّلوا في صلة.")}</span>
         </span>
         <AppointButton me={me} broker={broker} />

@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Search, ShieldCheck } from "lucide-react";
 import { useT } from "../i18n-provider";
-import { useTx } from "./bits";
+import { useSay, useTx } from "./bits";
 import { DocModal } from "./paper";
 import { OlderFiles } from "./table";
 import { btn, Card, CardHeader, cx, PageHeader } from "../ui";
@@ -12,8 +12,8 @@ import { useMe } from "@/lib/sila/me";
 import { LIVE } from "@/lib/mode";
 import { lookUp } from "@/lib/live/state";
 import type { Shipment, State } from "@/lib/sila/types";
-import { arN } from "@/lib/i18n";
 import { carries, lookupKey, registered } from "@/lib/sila/lookup";
+import { matchesForWords } from "@/lib/sila/count-words";
 
 /**
  * One search box for every identifier customs already uses: a file's references and its documents' numbers. Customs and
@@ -23,7 +23,7 @@ export function Lookup({ files: visible, Row, examples }: { files: Shipment[]; R
   const sp = useSearchParams();
   const me = useMe();
   const { L } = useT();
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const [q, setQ] = useState(sp.get("q") ?? "");
   // an agency's desk looks up the files sent to it, customs' the files sent to customs
   const agency = me?.ws === "agency";
@@ -70,7 +70,7 @@ export function Lookup({ files: visible, Row, examples }: { files: Shipment[]; R
       {k && (
         <div className="space-y-6">
           <Card>
-            <CardHeader title={tx(`${files.length} match${files.length === 1 ? "" : "es"} for "${ran}"`, `${arN(files.length, ["نتيجة واحدة", "نتيجتان", "نتائج", "نتيجة"])} لـ"${ran}"`)} />
+            <CardHeader title={say(matchesForWords(files.length, ran))} />
             {files.length ? <div className="divide-y divide-line">{files.map((s) => <Row key={s.id} s={s} st={st} />)}</div> : <div className="space-y-1 px-5 py-4"><p className="text-[12.5px] text-muted">{agency ? tx("No file sent to you carries this number.", "لا يحمل أي ملف مرسل إليكم هذا الرقم.") : tx("No file sent to customs carries this number.", "لا يحمل أي ملف مرسل إلى الجمارك هذا الرقم.")}</p><OlderFiles /></div>}
           </Card>
           {docs.length > 0 && (

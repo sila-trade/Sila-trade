@@ -8,9 +8,10 @@ import { recordStep } from "@/lib/sila/store";
 import type { Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { btn, cx, field, label } from "../ui";
-import { useNow, useTx } from "./bits";
+import { useNow, useSay, useTx } from "./bits";
 import { Cites } from "./law";
 import { StepList } from "./steps";
+import { heldByWords, nowWords } from "@/lib/sila/file-words";
 
 /**
  * What follows the declaration, to the goods free to sell (ending.ts): the duty, each body's decision, customs' release
@@ -20,7 +21,7 @@ import { StepList } from "./steps";
  */
 export function EndingCard({ s, me, className }: { s: Shipment; me: Me; className?: string }) {
   const { L, lang } = useT();
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const now = useNow();
   const steps = endingOf(me.st, s, now);
   if (!steps.length) return null;
@@ -29,8 +30,8 @@ export function EndingCard({ s, me, className }: { s: Shipment; me: Me; classNam
   const free = steps.find((x) => x.id === "free")?.state === "done";
   const held = steps.filter((x) => x.state === "held");
   const who = (p?: string, org?: string) => L(me.st.people[p ?? ""]?.name ?? me.st.orgs[org ?? ""]?.short ?? { en: "", ar: "" });
-  const status = free ? tx("Free to sell", "حرة للبيع") : cur ? tx(`Now: ${cur.name.en.toLowerCase()}`, `الآن: ${cur.name.ar}`)
-    : held.length ? tx(`Held: ${held.map((x) => x.name.en.toLowerCase()).join(", ")}`, `محتجزة: ${held.map((x) => x.name.ar).join("، ")}`)
+  const status = free ? tx("Free to sell", "حرة للبيع") : cur ? say(nowWords(cur.name))
+    : held.length ? say(heldByWords(held.map((x) => x.name)))
       : tx("After the filing", "بعد التقديم");
   return (
     <StepList className={className} title={tx("To the goods free to sell", "حتى تصبح البضاعة حرة للبيع")} status={status}

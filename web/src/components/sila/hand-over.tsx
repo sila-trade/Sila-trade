@@ -5,13 +5,12 @@ import { useT } from "../i18n-provider";
 import { btn, cx, field } from "../ui";
 import { useSay, useTx } from "./bits";
 import { handOverAskWords } from "@/lib/sila/link-words";
-import { fmtDate } from "@/lib/format";
-import { arDocsOf } from "@/lib/i18n";
 import { handable, isOpen } from "@/lib/sila/engine";
 import { canHandOver, handTargets } from "@/lib/sila/policy";
 import { handOver, takeBack } from "@/lib/sila/store";
 import type { Me } from "@/lib/sila/me";
 import type { Shipment } from "@/lib/sila/types";
+import { sendsForYouWords } from "@/lib/sila/file-words";
 
 /**
  * A party hands its documents on this file to another company, which sends them for it: one on the file, or a forwarder
@@ -32,8 +31,8 @@ export function HandOver({ s, me, back = true, className }: { s: Shipment; me: M
     return (
       <div id="hand-over" className={cx("rounded-lg bg-ice-50 px-4 py-3 text-[12.5px]", className)}>
         <span className="text-muted">{mine.keys
-          ? tx(`${them} sends ${mine.keys.length} of your documents for you, since ${fmtDate(mine.at, "en")}.`, `يرسل ${themAr} ${arDocsOf(mine.keys.length, true)} من مستنداتكم عنكم منذ ${fmtDate(mine.at, "ar")}.`)
-          : tx(`${them} sends your documents for you, since ${fmtDate(mine.at, "en")}.`, `يرسل ${themAr} مستنداتكم عنكم منذ ${fmtDate(mine.at, "ar")}.`)}</span>{" "}
+          ? say(sendsForYouWords({ en: them, ar: themAr }, mine.at, mine.keys.length))
+          : say(sendsForYouWords({ en: them, ar: themAr }, mine.at))}</span>{" "}
         <button onClick={() => takeBack(me.actor, s.id)} className="font-medium text-accent-text">{tx("Take them back", "استعيدوها")}</button>
       </div>
     );

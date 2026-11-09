@@ -4,7 +4,7 @@ import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, ShieldCheck, ShieldOff } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
-import { OrgLine, useNow, useTx } from "@/components/sila/bits";
+import { OrgLine, useNow, useSay, useTx } from "@/components/sila/bits";
 import { ClientFiles, clientsOf } from "@/components/sila/client";
 import { Thread } from "@/components/sila/messages";
 import { InvitationShare } from "@/components/sila/share-link";
@@ -18,8 +18,10 @@ import { lineName, lineOf } from "@/lib/sila/tariff";
 import { dotted, useTariff } from "@/components/sila/tariff-codes";
 import { DAY, isOpen, owedNow, stage } from "@/lib/sila/engine";
 import { useMe } from "@/lib/sila/me";
-import { arDocs, arFiles, arOpenFiles } from "@/lib/i18n";
 import { PERIODS } from "@/lib/sila/periods";
+import { filesWords, openFilesWords } from "@/lib/sila/count-words";
+import { stillNeededDocsWords, youOweWords } from "@/lib/sila/broker-words";
+import { conversationWithWords } from "@/lib/sila/org-words";
 
 /**
  * A client's profile: who they are and what they signed, their files with what each still needs (worked from here),
@@ -30,7 +32,7 @@ function Profile() {
   const router = useRouter();
   const me = useMe();
   const { L, lang } = useT();
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const now = useNow();
   useTariff();
   const [sel, setSel] = useState<{ id: string; key: string } | null>(null);
@@ -54,7 +56,7 @@ function Profile() {
   const owe = owedNow(c.open, me.org.id, now).length;
   const summary: [number, string, string][] = [
     [count("problems"), tx("to fix", "للتصحيح"), "text-bad"],
-    [owe, tx(`document${owe === 1 ? "" : "s"} you owe`, owe === 1 ? "مستند عليكم" : "مستندات عليكم"), "text-warn"],
+    [owe, say(youOweWords(owe)), "text-warn"],
     [count("ready"), tx("ready to declare", "جاهز للبيان"), "text-ok"],
     [count("collecting"), tx("collecting", "قيد جمع المستندات"), "text-fg"],
     [count("declared"), tx("declared", "قُدّم البيان"), "text-fg"],
@@ -80,7 +82,7 @@ function Profile() {
           {[org.ids.cr && (/^CR\b/i.test(org.ids.cr) ? org.ids.cr : `${tx("CR", "السجل التجاري")} ${org.ids.cr}`), org.ids.importLicence && `${tx("Import licence", "رخصة الاستيراد")} ${org.ids.importLicence}`, L(org.city ?? { en: "", ar: "" })].filter(Boolean).join(" · ")}
         </div>
         <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-[13.5px] text-muted">
-          <span>{c.open.length === 0 ? tx("No open files", "لا ملفات مفتوحة") : tx(`${c.open.length} open file${c.open.length === 1 ? "" : "s"}`, `${arOpenFiles(c.open.length)}`)}{outstanding > 0 && <> · {tx(`${outstanding} document${outstanding === 1 ? "" : "s"} still needed`, `مطلوب بعد: ${arDocs(outstanding)}`)}</>}</span>
+          <span>{c.open.length === 0 ? tx("No open files", "لا ملفات مفتوحة") : say(openFilesWords(c.open.length))}{outstanding > 0 && <> · {say(stillNeededDocsWords(outstanding))}</>}</span>
           {summary.filter(([n]) => n > 0).map(([n, label, tone]) => <span key={label}><span className={cx("font-semibold tabular-nums", tone)}>{n}</span> {label}</span>)}
         </div>
       </div>
@@ -101,7 +103,7 @@ function Profile() {
           {org.member && (
             <div id="messages" className={cx("scroll-mt-20", view !== "messages" && "max-xl:hidden")}>
               <Card className="overflow-hidden">
-                <CardHeader title={tx("Messages", "الرسائل")} count={unread || undefined} sub={tx(`Your conversation with ${L(org.short)}, each message tied to its file.`, `محادثتكم مع ${L(org.short)}، وكل رسالة مرتبطة بملفها.`)} />
+                <CardHeader title={tx("Messages", "الرسائل")} count={unread || undefined} sub={say(conversationWithWords(L(org.short)))} />
                 <Thread key={id} me={me} other={id} files={c.files} className="h-[460px]" />
               </Card>
             </div>
@@ -157,7 +159,7 @@ function Profile() {
                 {[...hs].map(([code, n]) => (
                   <li key={code} className="flex items-center justify-between gap-3 px-5 py-2.5">
                     <span className="min-w-0"><span className="ltr font-mono text-[12px]">{dotted(code)}</span> <span className="text-muted">{L(lineOf(code) ? lineName(lineOf(code)!) : HS_NAME[code.slice(0, 4)] ?? { en: "", ar: "" })}</span></span>
-                    <span className="shrink-0 text-faint">{tx(`${n} file${n === 1 ? "" : "s"}`, `${arFiles(n)}`)}</span>
+                    <span className="shrink-0 text-faint">{say(filesWords(n))}</span>
                   </li>
                 ))}
               </ul>

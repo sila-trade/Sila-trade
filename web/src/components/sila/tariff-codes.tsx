@@ -8,7 +8,8 @@ import { HS_CHAPTERS, HS_SECTIONS } from "@/lib/sila/hs-chapters";
 import type { Bi } from "@/lib/i18n";
 import { useT } from "../i18n-provider";
 import { cx, field, label } from "../ui";
-import { useTx } from "./bits";
+import { useSay, useTx } from "./bits";
+import { rateDutyWords, removeCodeWords } from "@/lib/sila/watch-words";
 
 /** Kuwait's tariff, loading once in the background. True once the whole tariff is in. */
 export function useTariff() {
@@ -24,9 +25,9 @@ export { dotted };
 /** One line's duty and releases, in a sentence. */
 export function useLineFacts() {
   const { L } = useT();
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   return (l: KwLine) => [
-    l.rate === null ? tx("specific duty", "رسوم نوعية") : l.rate === 0 ? tx("free of duty", "معفاة من الرسوم") : tx(`${l.rate}% duty`, `رسوم ${l.rate}%`),
+    l.rate === null ? tx("specific duty", "رسوم نوعية") : l.rate === 0 ? tx("free of duty", "معفاة من الرسوم") : say(rateDutyWords(l.rate)),
     // (which agencies release the goods: not in the MVP, with no agency on Sila)
     agenciesOn() && l.agencies.length ? `${tx("released by", "تُفرج عنه")} ${agencyNames(l.agencies).map(L).join(tx("; ", "، "))}` : "",
     conformityOf(l) ? L(conformityOf(l)!) : "",
@@ -42,7 +43,7 @@ export function useLineFacts() {
  */
 export function GoodsPicker({ id = "goods-search", codes, onChange, label: lab }: { id?: string; codes: string[]; onChange: (codes: string[]) => void; label: string }) {
   const { L } = useT();
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const ready = useTariff();
   const facts = useLineFacts();
   const [q, setQ] = useState("");
@@ -68,7 +69,7 @@ export function GoodsPicker({ id = "goods-search", codes, onChange, label: lab }
                   {l && !banned(l) && <span className="block text-[12px] text-muted">{facts(l)}</span>}
                   {l && banned(l) && <span className="block text-[12px] font-medium text-bad">{tx("Import prohibited", "الاستيراد ممنوع")} ({barredBy(l).map(L).join(tx(", ", "، "))})</span>}
                 </span>
-                <button type="button" onClick={() => onChange(codes.filter((x) => x !== c))} className="rounded-lg p-1 text-muted hover:bg-surface-2 hover:text-fg" aria-label={tx(`Remove ${dotted(c)}`, `إزالة ${dotted(c)}`)}><X className="size-4" /></button>
+                <button type="button" onClick={() => onChange(codes.filter((x) => x !== c))} className="rounded-lg p-1 text-muted hover:bg-surface-2 hover:text-fg" aria-label={say(removeCodeWords(dotted(c)))}><X className="size-4" /></button>
               </li>
             );
           })}

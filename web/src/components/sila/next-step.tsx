@@ -21,9 +21,10 @@ import { tidy } from "@/lib/i18n";
 import type { Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { btn, cx, Switch } from "../ui";
-import { useNow, useTx, WithRefs } from "./bits";
+import { useNow, useSay, useTx, WithRefs } from "./bits";
 import { TermHelp } from "./explain";
 import { ReceiveBills } from "./bills-in";
+import { sentOnToWords } from "@/lib/sila/file-words";
 
 /**
  * What to do now on this file, for the person looking at it: where it stands, the one thing to do (or that there is
@@ -162,7 +163,7 @@ function sendWaiting(me: Me, s: Shipment) {
  */
 function AutoSend({ s, me }: { s: Shipment; me: Me }) {
   const { L } = useT();
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const on = !!s.autoRelease;
   const route = autoRoute(me.st, s, releaseTargets(me.st, me.actor, s));
   const who = route.map((x) => L(partyLabel(me.st, s, x.org)));
@@ -175,7 +176,7 @@ function AutoSend({ s, me }: { s: Shipment; me: Me }) {
         <div className="min-w-0">
           <div className="font-medium text-fg">{label}</div>
           {/* one sentence, so a name ending in a full stop ("W.L.L.") doesn't get a second one */}
-          {who.length > 0 && <div className="text-muted">{(({ en, ar }) => tx(`To ${who.join(", ")}${gov === "share" ? `. ${en} once you share the file` : gov === "invoice" ? `. ${en} from the supplier's invoice` : ""}`, `إلى ${who.join("، ")}${gov === "share" ? `. و${ar} بعد مشاركة الملف` : gov === "invoice" ? `. و${ar} ابتداءً من فاتورة المورد` : ""}`))(agenciesOn() ? { en: "Customs and the agencies", ar: "الجمارك والجهات" } : { en: "Customs", ar: "الجمارك" })}</div>}
+          {who.length > 0 && <div className="text-muted">{say(sentOnToWords(who, gov, agenciesOn() ? { en: "Customs and the agencies", ar: "الجمارك والجهات" } : { en: "Customs", ar: "الجمارك" }))}</div>}
           {route.length > 0 && (
             <details className="mt-1">
               <summary className="cursor-pointer text-accent-text">{tx("What each gets", "ما يصل إلى كل طرف")}</summary>

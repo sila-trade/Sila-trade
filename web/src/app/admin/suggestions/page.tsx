@@ -2,13 +2,14 @@
 import { useCallback, useEffect, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
-import { useTx } from "@/components/sila/bits";
+import { useSay, useTx } from "@/components/sila/bits";
 import { btn, Card, CardHeader, cx, Empty, PageHeader } from "@/components/ui";
 import { api } from "@/lib/live/api";
 import { fmtDate } from "@/lib/format";
 import type { Bi } from "@/lib/i18n";
 import { LIVE } from "@/lib/mode";
 import { useMe } from "@/lib/sila/me";
+import { handledByWords } from "@/lib/sila/admin-words";
 
 /** One suggestion as the server lists it (routes/suggestions.ts). */
 type Row = { id: number; text: string; page: string; org: string; viaLink: boolean; file: string | null; at: string; handledAt: string | null; orgName: Bi | null; personName: Bi | null; handledBy: Bi | null };
@@ -19,7 +20,7 @@ type Row = { id: number; text: string; page: string; org: string; viaLink: boole
  */
 export default function Page() {
   const me = useMe();
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const { L, lang } = useT();
   const [rows, setRows] = useState<Row[] | null>(null);
   const [failed, setFailed] = useState(false);
@@ -60,7 +61,7 @@ export default function Page() {
               <ul className="divide-y divide-line">
                 {done.map((r) => (
                   <li key={r.id} className="flex items-center gap-3 px-5 py-2.5 text-[12.5px]">
-                    <span className="min-w-0 flex-1 truncate text-muted" dir="auto"><span className="text-fg">{r.text}</span> · {who(r)} · {tx(`handled by ${r.handledBy ? L(r.handledBy) : "Sila"}`, `عالجها ${r.handledBy ? L(r.handledBy) : "صلة"}`)} {fmtDate(r.handledAt!, lang)}</span>
+                    <span className="min-w-0 flex-1 truncate text-muted" dir="auto"><span className="text-fg">{r.text}</span> · {who(r)} · {say(handledByWords(r.handledBy ? L(r.handledBy) : undefined))} {fmtDate(r.handledAt!, lang)}</span>
                     <button onClick={() => mark(r.id, false)} className="shrink-0 font-medium text-accent-text">{tx("Reopen", "إعادة فتح")}</button>
                   </li>
                 ))}

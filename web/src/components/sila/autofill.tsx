@@ -12,6 +12,7 @@ import { changedFields, EntryFields, withoutFields, type LawField } from "./entr
 import { DOC_GROUPS } from "@/lib/sila/catalog";
 import { voyagePlaces } from "@/lib/sila/entry-rules";
 import { Chosen } from "../live/original";
+import { autofillWords } from "@/lib/sila/upload-words";
 
 // Autofill, the same on every form a sender states an uploaded document on: Sila reads the file as it uploads, and
 // fills the form only when the sender presses Autofill. Each field it filled stays tinted until the sender changes it,
@@ -121,11 +122,9 @@ export function AutofillForm({ a, type, value, onChange, s, st, parties, title, 
       </div>
       <p className="mb-3 text-[12px] text-muted">
         {a.fill === "done" ? (n
-          ? tx(`Sila filled ${n} ${n === 1 ? "field" : "fields"} from the document. Check each one against it and edit any that differ.${m ? ` ${m} ${m === 1 ? "is" : "are"} marked where Sila isn't sure.` : ""}`,
-            `ملأت صلة ${n} من الحقول من المستند. راجعوا كل حقل مقابله وعدّلوا ما يختلف.${m ? ` ${m} منها مؤشَّرة حيث لا تتأكد صلة.` : ""}`)
+          ? say(autofillWords(n, m))
           : a.stated || m
-          ? tx(`What Sila read matches the form. Check each field against the document and edit any that differ.${m ? ` ${m} ${m === 1 ? "is" : "are"} marked where Sila isn't sure.` : ""}`,
-            `ما قرأته صلة يطابق النموذج. راجعوا كل حقل مقابل المستند وعدّلوا ما يختلف.${m ? ` ${m} منها مؤشَّرة حيث لا تتأكد صلة.` : ""}`)
+          ? say(autofillWords(0, m))
           : tx("Sila found nothing to fill on this document. Type its details.", "لم تجد صلة ما تملؤه من هذا المستند. اكتبوا بياناته."))
           : a.fill === "unreadable" ? tx("Sila couldn't read this file. Type its details from it.", "تعذّر على صلة قراءة هذا الملف. اكتبوا بياناته منه.")
           : a.fill === "off" ? tx("Sila doesn't read this kind of document. Type its details.", "لا تقرأ صلة هذا النوع من المستندات. اكتبوا بياناته.")

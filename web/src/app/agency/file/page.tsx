@@ -7,7 +7,7 @@ import { LedgerTimeline } from "@/components/ledger";
 import { OnChain } from "@/components/sila/on-chain";
 import { AgencyGoods, AgencyConformity, AgencyReview, AgencySteps, AgencyViews, SupplierRecord } from "@/components/sila/agency";
 import { agenciesAct } from "@/lib/sila/env";
-import { Parties, useTx } from "@/components/sila/bits";
+import { Parties, useSay, useTx } from "@/components/sila/bits";
 import { Checklist } from "@/components/sila/checklist";
 import { FileHeader } from "@/components/sila/file-view";
 import { DocModal } from "@/components/sila/paper";
@@ -20,6 +20,7 @@ import { viewAgencyFile } from "@/lib/sila/store";
 import type { Me } from "@/lib/sila/me";
 import type { Shipment } from "@/lib/sila/types";
 import { useFileById } from "@/lib/live/state";
+import { termsOfSaleWords } from "@/lib/sila/agency-words";
 
 type Tab = "review" | "documents" | "goods" | "questions" | "history";
 const TABS: Tab[] = ["review", "documents", "goods", "questions", "history"];
@@ -90,10 +91,10 @@ function Inner() {
 
 /** Who is on the file, and the supplier's record with this agency (the route and the dates are already on the page). */
 function Facts({ s, me }: { s: Shipment; me: Me }) {
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   return (
     <Card>
-      <CardHeader title={tx("Who's on the file", "أطراف الملف")} sub={tx(`Terms of sale: ${termsWords(s).en}`, `شروط البيع: ${termsWords(s).ar}`)} />
+      <CardHeader title={tx("Who's on the file", "أطراف الملف")} sub={say(termsOfSaleWords(termsWords(s)))} />
       <div className="px-5 py-4"><Parties s={s} st={me.st} /></div>
       <SupplierRecord s={s} me={me} />
     </Card>

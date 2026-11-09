@@ -17,6 +17,7 @@ import { liftBan, publishBan } from "@/lib/sila/store";
 import { dotted } from "@/lib/sila/tariff";
 import type { Measure, RegChange, State } from "@/lib/sila/types";
 import { couldntReadWords, fromCountriesWords, liftingCircularWords, liftsWords, removeCountryWords } from "@/lib/sila/watch-words";
+import { measureReachesWords } from "@/lib/sila/watch-words";
 
 // A body's circulars on Sila's rules page (docs/build/REGULATORY-GAPS.md): what a text touches, read by fixed rules
 // (the codes and goods it names, the countries, the requirements and the open files); the measure it orders, which Sila
@@ -147,7 +148,7 @@ export function BanForm({ st, open, onClose, text, change }: { st: State; open: 
         </div>
         {!f.countries.length && <p className="mt-1 text-[12px] text-muted">{tx("None: it covers the goods from any country.", "لا شيء: يشمل البضاعة من أي بلد.")}</p>}
       </fieldset>
-      <p className="mt-3 text-[12.5px] text-muted">{reaches === 1 ? tx("1 open file has these goods: it shows the measure, and its importer and broker are told.", "ملف مفتوح واحد فيه هذه البضاعة: يظهر فيه الإجراء ويُبلَّغ مستورده ومخلّصه.") : tx(`${reaches} open files have these goods: each shows the measure, and their importers and brokers are told.`, `${reaches} من الملفات المفتوحة فيها هذه البضاعة: يظهر الإجراء في كل منها ويُبلَّغ المستوردون والمخلّصون.`)}</p>
+      <p className="mt-3 text-[12.5px] text-muted">{reaches === 1 ? tx("1 open file has these goods: it shows the measure, and its importer and broker are told.", "ملف مفتوح واحد فيه هذه البضاعة: يظهر فيه الإجراء ويُبلَّغ مستورده ومخلّصه.") : say(measureReachesWords(reaches))}</p>
     </Modal>
   );
 }

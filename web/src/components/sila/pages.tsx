@@ -1,8 +1,9 @@
 "use client";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useTx } from "./bits";
+import { useSay, useTx } from "./bits";
 import { cx } from "../ui";
+import { pageRangeWords } from "@/lib/sila/count-words";
 
 /** the fewest and the most rows a page shows, and what is kept under the list for its page numbers: at least 10 rows,
  * the page scrolling where the screen is shorter (the owner, 3 November: a laptop showed 4 rows a page) */
@@ -16,7 +17,7 @@ const FEWEST = 10, MOST = 20, UNDER = 88;
  * to a line, and may show fewer (`fewest`: a line of tall cards).
  */
 export function usePages<T>(rows: T[], resetOn: unknown, apart = false, fewest = FEWEST) {
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const top = useRef<HTMLDivElement>(null);
   const [per, setPer] = useState(MOST);
   const [page, setPage] = useState(0);
@@ -45,7 +46,7 @@ export function usePages<T>(rows: T[], resetOn: unknown, apart = false, fewest =
   const go = (p: number) => { setPage(p); top.current?.scrollIntoView({ block: "nearest" }); };
   const pager: ReactNode = pages > 1 && (
     <nav aria-label={tx("Pages", "الصفحات")} className={cx("flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-[12.5px] text-muted", apart ? "mt-4" : "border-t border-line")}>
-      <span className="tabular-nums">{tx(`${at * per + 1}–${at * per + shown.length} of ${rows.length}`, `${at * per + 1}–${at * per + shown.length} من ${rows.length}`)}</span>
+      <span className="tabular-nums">{say(pageRangeWords(at * per + 1, at * per + shown.length, rows.length))}</span>
       <span className="flex items-center gap-1">
         <button aria-label={tx("Previous page", "الصفحة السابقة")} disabled={at === 0} onClick={() => go(at - 1)} className="rounded-lg p-1.5 hover:bg-surface-2 disabled:opacity-40"><ChevronLeft className="size-4 rtl:-scale-x-100" /></button>
         {numbers(at, pages).map((p, i) => p === null

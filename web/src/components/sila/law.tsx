@@ -3,10 +3,11 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { ExternalLink } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
-import { useTx } from "@/components/sila/bits";
+import { useSay, useTx } from "@/components/sila/bits";
 import { cx, Modal } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
 import { articleName, BODY, bodyName, type Cite, citeText, INSTRUMENT, lawFile, type LawText } from "@/lib/sila/law";
+import { citedWholeWords, itemsWords } from "@/lib/sila/watch-words";
 
 // Citations on the screens that show a rule: the instrument and its articles in words, and on a press, the articles
 // themselves as the corpus holds them (web/public/law/<id>.json), with where and when the text was read.
@@ -55,7 +56,7 @@ export function Cites({ cs, className }: { cs?: Cite[]; className?: string }) {
 /** An instrument's cited articles, verbatim, in a panel. */
 export function LawView({ law, cs, onClose }: { law: string; cs: Cite[]; onClose: () => void }) {
   const { L, lang } = useT();
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const inst = INSTRUMENT[law];
   const text = useLaw(inst && inst.text !== "reference" ? law : undefined);
   const arts = [...new Set(cs.map((c) => c.art).filter(Boolean) as string[])];
@@ -77,7 +78,7 @@ export function LawView({ law, cs, onClose }: { law: string; cs: Cite[]; onClose
                   const its = items(p.id);
                   return (
                     <li key={p.id} className="rounded-xl border border-line bg-surface-solid px-4 py-3">
-                      <div className="font-semibold">{L(articleName(p.id, law))}{its.length ? <span className="font-normal text-muted"> · {tx(`item ${its.join(", ")}`, `البند ${its.join("، ")}`)}</span> : null}</div>
+                      <div className="font-semibold">{L(articleName(p.id, law))}{its.length ? <span className="font-normal text-muted"> · {say(itemsWords(its))}</span> : null}</div>
                       {p.chapter && <div className="text-[12px] text-faint">{p.chapter}</div>}
                       {p.blank ? <p className="mt-2 text-muted">{tx("The publisher prints this article's number with no text: repealed, or not published.", "ينشر الناشر رقم هذه المادة دون نص: ملغاة أو غير منشورة.")}</p>
                         : <div dir={own ? (lang === "ar" ? "rtl" : "ltr") : ar ? "rtl" : "ltr"} className="mt-2 whitespace-pre-line leading-relaxed text-fg">{own ?? ar ?? en}</div>}
@@ -86,7 +87,7 @@ export function LawView({ law, cs, onClose }: { law: string; cs: Cite[]; onClose
                     </li>
                   );
                 })}
-                {!provs.length && <li className="text-muted">{arts.length ? tx("The cited article isn't in the text Sila holds.", "المادة المذكورة ليست في النص الذي تحتفظ به صلة.") : tx(`Cited as a whole: ${text.provisions.length} articles.`, `مذكورة كاملة: ${text.provisions.length} مادة.`)}</li>}
+                {!provs.length && <li className="text-muted">{arts.length ? tx("The cited article isn't in the text Sila holds.", "المادة المذكورة ليست في النص الذي تحتفظ به صلة.") : say(citedWholeWords(text.provisions.length))}</li>}
               </ol>
             )}
           {inst.note && <p className="text-[12px] text-muted">{L(inst.note)}</p>}

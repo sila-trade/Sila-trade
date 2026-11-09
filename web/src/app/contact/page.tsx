@@ -4,6 +4,7 @@ import { Mail, Send } from "lucide-react";
 import { PageHero, Section, SitePage, useTx } from "@/components/site/shell";
 import { btnLg, cx, field, label } from "@/components/ui";
 import { CONTACT_EMAIL } from "@/lib/site";
+import { mailAppWords } from "@/lib/sila/site-words";
 
 type Role = "broker" | "importer" | "exporter" | "forwarder" | "bank" | "customs" | "other";
 
@@ -84,7 +85,7 @@ export default function Contact() {
             <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-5">
               <button type="submit" className={btnLg.primary}><Send className="size-4 rtl:-scale-x-100" />{tx("Send message", "أرسلوا الرسالة", "Отправить сообщение")}</button>
               <p className="text-caption text-faint">{sent
-                ? tx(`Your e-mail app should now be open with the message. If it didn't open, write to ${CONTACT_EMAIL}.`, `يُفترض أن يكون تطبيق البريد قد فُتح بالرسالة. وإن لم يُفتح فراسلنا على ${CONTACT_EMAIL}.`, `Сейчас должна открыться ваша почтовая программа с сообщением. Если она не открылась, напишите на ${CONTACT_EMAIL}.`)
+                ? ((w) => tx(w.en, w.ar, w.ru))(mailAppWords(CONTACT_EMAIL))
                 : tx("Opens your e-mail app with the message ready to send.", "يفتح تطبيق البريد لديكم والرسالة جاهزة للإرسال.", "Откроет вашу почтовую программу с готовым к отправке сообщением.")}</p>
             </div>
           </form>

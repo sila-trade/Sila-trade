@@ -3,14 +3,13 @@ import { useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Handshake, Send, ShieldCheck } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
-import { OrgLine, useTx } from "@/components/sila/bits";
+import { OrgLine, useSay, useTx } from "@/components/sila/bits";
 import { partnersName } from "@/lib/sila/roles";
 import { EmailLine } from "@/components/sila/change-email";
 import { SupplierLine } from "@/components/sila/kyb";
 import { InvitationLink, InvitationShare } from "@/components/sila/share-link";
 import { SignDrawer } from "@/components/sign-drawer";
 import { Badge, btn, Card, CardHeader, cx, Empty, field, PageHeader } from "@/components/ui";
-import { fmtDate } from "@/lib/format";
 import { COUNTRY, PROFILE } from "@/lib/sila/catalog";
 import { partiesOf, stage } from "@/lib/sila/engine";
 import { useMe, type Me } from "@/lib/sila/me";
@@ -20,13 +19,14 @@ import type { Org, Shipment } from "@/lib/sila/types";
 import { appointBroker, appointBrokerByEmail, endMandate, setMandateSharing } from "@/lib/sila/store";
 import { brokerageAt } from "@/lib/sila/actions";
 import { hasDraft } from "@/lib/drafts";
-import { arOpenFiles } from "@/lib/i18n";
+import { filesWords, openFilesWords, sinceWords } from "@/lib/sila/count-words";
+import { appointmentSignedOnWords, invitationEmailedWords, invitedOnWords, onSilaSignWords } from "@/lib/sila/org-words";
 
 /** Partners: the broker appointment (client mandate) and the companies you trade with. */
 export default function Partners() {
   const me = useMe();
   const { L } = useT();
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const [pick, setPick] = useState("");
   // an appointment sends the importer's files to customs before arrival by default; its row turns that off
   const share = true;
@@ -70,9 +70,9 @@ export default function Partners() {
                       <li key={m.id} className="flex flex-wrap items-center gap-4 px-5 py-4">
                         <div className="min-w-0 flex-1 basis-56">
                           <OrgLine org={b} className="text-[14px] font-semibold" />
-                          {b.member && <div className="mt-0.5 text-[12px] text-muted">{tx("Licence", "رخصة")} <span className="ltr">{b.ids.brokerLicence}</span> · {tx(`since ${fmtDate(m.from, "en")}`, `منذ ${fmtDate(m.from, "ar")}`)}</div>}
+                          {b.member && <div className="mt-0.5 text-[12px] text-muted">{tx("Licence", "رخصة")} <span className="ltr">{b.ids.brokerLicence}</span> · {say(sinceWords(m.from))}</div>}
                           {!b.member && m.state === "pending" && <EmailLine org={b} me={me} className="mt-0.5" />}
-                          {m.state === "active" && <div className="mt-0.5 text-[12px] text-faint">{(() => { const n = files.filter((s) => s.broker === m.broker && stage(s) !== "declared" && stage(s) !== "cancelled").length; return tx(`${n} open file${n === 1 ? "" : "s"}`, `${arOpenFiles(n)}`); })()}</div>}
+                          {m.state === "active" && <div className="mt-0.5 text-[12px] text-faint">{(() => { const n = files.filter((s) => s.broker === m.broker && stage(s) !== "declared" && stage(s) !== "cancelled").length; return say(openFilesWords(n)); })()}</div>}
                         </div>
                         {b.member && <Badge tone={m.state === "active" ? "ok" : m.state === "ended" ? "neutral" : "warn"}>{m.state === "active" ? tx("Active", "فعّال") : m.state === "requested" ? tx("Waiting for their answer", "بانتظار ردّه") : m.state === "pending" ? tx("Pending", "قيد الانتظار") : m.declined ? tx("Declined", "اعتذر") : tx("Ended", "منتهٍ")}</Badge>}
                         {m.state === "requested" && <button onClick={() => endMandate(me.actor, m.id)} className={cx(btn.ghost, "px-3 py-1.5 text-[12px]")}>{tx("Withdraw", "اسحب")}</button>}
@@ -86,10 +86,10 @@ export default function Partners() {
                         {m.state === "ended" && again(m.broker) && [...mandates].reverse().find((x) => x.broker === m.broker)?.id === m.id && <button onClick={() => { setPick(m.broker); setSign(true); }} className={cx(btn.secondary, "px-3 py-1.5 text-[12.5px]")}><Handshake className="size-4" />{tx("Appoint again", "فوّضوه مجدداً")}</button>}
                         {m.state === "pending" && (b.member
                           ? <button onClick={() => { setPick(m.broker); setSign(true); }} className={cx(btn.primary, "px-3 py-1.5 text-[12.5px]")}><Handshake className="size-4" />{tx("Sign the appointment", "وقّعوا التفويض")}</button>
-                          : <div className="flex flex-col items-start gap-1.5"><span className="text-[12px] text-muted">{tx(`Invited ${fmtDate(m.from, "en")}. Waiting for them to register.`, `دُعي في ${fmtDate(m.from, "ar")}. بانتظار تسجيله.`)}</span>{b.id !== sent && <InvitationShare st={me.st} from={me.org.id} org={b.id} />}</div>)}
+                          : <div className="flex flex-col items-start gap-1.5"><span className="text-[12px] text-muted">{say(invitedOnWords(m.from))}</span>{b.id !== sent && <InvitationShare st={me.st} from={me.org.id} org={b.id} />}</div>)}
                         {/* nothing signed yet: withdrawn, not ended */}
                         {m.state === "pending" && <button onClick={() => endMandate(me.actor, m.id)} className={cx(btn.ghost, "px-3 py-1.5 text-[12px]")}>{tx("Withdraw", "اسحب")}</button>}
-                        {m.state === "requested" && !b.member && <div className="flex flex-col items-start gap-1.5"><span className="text-[12px] text-muted">{tx(`Appointment signed ${fmtDate(m.from, "en")}. It waits for them to register and accept.`, `وُقّع التفويض في ${fmtDate(m.from, "ar")}. ينتظر تسجيلهم وقبولهم.`)}</span>{b.id !== sent && <InvitationShare st={me.st} from={me.org.id} org={b.id} />}</div>}
+                        {m.state === "requested" && !b.member && <div className="flex flex-col items-start gap-1.5"><span className="text-[12px] text-muted">{say(appointmentSignedOnWords(m.from))}</span>{b.id !== sent && <InvitationShare st={me.st} from={me.org.id} org={b.id} />}</div>}
                       </li>
                     );
                   })}
@@ -98,12 +98,12 @@ export default function Partners() {
               <div className="border-t border-line px-5 py-4">
                 {sent && st.orgs[sent]?.member ? (
                   <div className="flex flex-wrap items-center gap-3">
-                    <p className="min-w-0 flex-1 text-[13px] text-muted">{tx(`${L(st.orgs[sent].short)} is on Sila: sign their appointment.`, `${L(st.orgs[sent].short)} مسجّل في صلة: وقّعوا تفويضه.`)}</p>
+                    <p className="min-w-0 flex-1 text-[13px] text-muted">{say(onSilaSignWords(L(st.orgs[sent].short)))}</p>
                     <button onClick={() => { setPick(sent); setSent(""); setSign(true); }} className={cx(btn.primary, "px-3 py-1.5 text-[12.5px]")}><Handshake className="size-4" />{tx("Sign the appointment", "وقّعوا التفويض")}</button>
                   </div>
                 ) : sent ? (
                   <div className="space-y-2.5">
-                    <p className="text-[13px] text-muted">{tx(`Sila e-mailed ${L(me.st.orgs[sent]?.short ?? { en: "", ar: "" })} the invitation. Once they register, they can accept your signed appointment. You can also send them the link yourself:`, `أرسلت صلة الدعوة إلى ${L(me.st.orgs[sent]?.short ?? { en: "", ar: "" })} بالبريد. وبعد تسجيلهم يمكنهم قبول تفويضكم الموقّع. ويمكنكم أيضاً إرسال الرابط إليهم بأنفسكم:`)}</p>
+                    <p className="text-[13px] text-muted">{say(invitationEmailedWords(L(me.st.orgs[sent]?.short ?? { en: "", ar: "" })))}</p>
                     <div className="flex flex-wrap items-center gap-2"><InvitationLink st={me.st} from={me.org.id} org={sent} /><button onClick={() => setSent("")} className={cx(btn.ghost, "px-3 py-1.5 text-[12.5px]")}>{tx("Done", "تم")}</button></div>
                   </div>
                 ) : invite !== null ? (
@@ -141,7 +141,7 @@ export default function Partners() {
 /** The companies the viewer's files share with it, in pages, found by name, e-mail or country. */
 function TradingPartners({ me, files, others }: { me: Me; files: Shipment[]; others: Org[] }) {
   const { L } = useT();
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const [q, setQ] = useState("");
   const listed = others.filter((o) => found(q, o.name.en, o.name.ar, o.short.en, o.short.ar, o.email, COUNTRY[o.country]?.en, COUNTRY[o.country]?.ar));
   const { shown, top, pager } = usePages(listed, `${others.length}|${q}`);
@@ -159,7 +159,7 @@ function TradingPartners({ me, files, others }: { me: Me; files: Shipment[]; oth
               <SupplierLine o={o} />
               <EmailLine org={o} me={me} className="mt-0.5" />
             </div>
-            <span className="text-[12px] text-muted">{(() => { const n = files.filter((s) => partiesOf(s).includes(o.id)).length; return tx(`${n} file${n === 1 ? "" : "s"}`, n === 1 ? "ملف واحد" : `${n} ملفات`); })()}</span>
+            <span className="text-[12px] text-muted">{(() => { const n = files.filter((s) => partiesOf(s).includes(o.id)).length; return say(filesWords(n)); })()}</span>
             {!o.member && <Badge tone="warn">{tx("Not on Sila yet", "غير مسجّل في صلة بعد")}</Badge>}
           </li>
         ))}

@@ -12,3 +12,5 @@ export const peopleAtWords = (org: string): Bi => b(`People at ${org}`, `الأ�
 export const noMessagesWords = (to: string): Bi => b(`No messages with ${to} about this file`, `لا رسائل مع ${to} عن هذا الملف`);
 export const startWithWords = (to: string): Bi => b(`Start a conversation with ${to}`, `ابدأوا محادثة مع ${to}`);
 export const messageToWords = (to: string): Bi => b(`Message ${to}`, `رسالة إلى ${to}`);
+/** A question to Sila asked from a file names it first. */
+export const aboutFileWords = (id: string): Bi => b(`About ${id}: `, `بخصوص ${id}: `);

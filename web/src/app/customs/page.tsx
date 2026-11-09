@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Search } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
-import { useNow, useTx } from "@/components/sila/bits";
+import { useNow, useSay, useTx } from "@/components/sila/bits";
 import { ALL_POSTS, isOpenForCustoms, LocationPicker, PackRow, sharedAt, useLocation } from "@/components/sila/customs";
 import { useGroupPages } from "@/components/sila/pages";
 import { attentionOf, signalsOf } from "@/lib/sila/signals";
@@ -14,6 +14,7 @@ import { cmpDate } from "@/lib/sila/engine";
 import { useMe } from "@/lib/sila/me";
 import { setDigest } from "@/lib/sila/store";
 import type { Shipment } from "@/lib/sila/types";
+import { morningMailWords } from "@/lib/sila/org-words";
 
 /** Look up any number. */
 function QuickLookup() {
@@ -60,7 +61,7 @@ function useWindow(): [Window, (w: Window) => void] {
 export default function CustomsDesk() {
   const me = useMe();
   const { L } = useT();
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const now = useNow();
   const [post, setPost] = useLocation(me);
   const [win, setWin] = useWindow();
@@ -137,7 +138,7 @@ export default function CustomsDesk() {
       <label className="mt-5 flex cursor-pointer items-center gap-2 text-[12.5px] text-muted">
         <input type="checkbox" checked={!!me.person.digest} onChange={(e) => setDigest(me.actor, e.target.checked)} className="size-4 accent-sea-500" />
         {me.person.post
-          ? tx(`E-mail me each morning how many files arrive soon at ${L(POSTS[me.person.post].name)}`, `بريد كل صباح بعدد الملفات التي تصل قريباً إلى ${L(POSTS[me.person.post].name)}`)
+          ? say(morningMailWords(L(POSTS[me.person.post].name)))
           : tx("E-mail me each morning how many files arrive soon, post by post", "بريد كل صباح بعدد الملفات التي تصل قريباً، مركزاً بمركز")}
       </label>
     </>

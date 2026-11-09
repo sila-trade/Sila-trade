@@ -1,7 +1,7 @@
 "use client";
 import { ChevronRight } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
-import { useTx } from "@/components/sila/bits";
+import { useSay, useTx } from "@/components/sila/bits";
 import { postOf } from "@/components/sila/customs";
 import { Card, CardHeader, cx, field, label, PageHeader, TabBar, useHashTab } from "@/components/ui";
 import { DOC, LAYER, POSTS } from "@/lib/sila/catalog";
@@ -10,6 +10,7 @@ import { whenOf } from "@/lib/sila/process";
 import { setPostConfig } from "@/lib/sila/store";
 import type { Layer } from "@/lib/sila/types";
 import { postNotice } from "@/lib/sila/engine";
+import { postSettingsWords } from "@/lib/sila/org-words";
 
 const LAYERS: Layer[] = ["baseline", "origin", "mode", "goods", "terms"];
 
@@ -21,7 +22,7 @@ const LAYERS: Layer[] = ["baseline", "origin", "mode", "goods", "terms"];
 export default function PostSettings() {
   const me = useMe();
   const { L } = useT();
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const { tab, go, bar } = useHashTab(["overview", ...LAYERS] as const);
   if (!me) return null;
   if (!me.admin) return <Card className="p-8 text-center text-muted">{tx("For the head of the post.", "لرئيس المركز.")}</Card>;
@@ -37,7 +38,7 @@ export default function PostSettings() {
 
   return (
     <>
-      <PageHeader title={tx(`${L(POSTS[post].name)}: post settings`, `${L(POSTS[post].name)}: إعدادات المركز`)}
+      <PageHeader title={say(postSettingsWords(L(POSTS[post].name)))}
         sub={tx("Your notice before arrival, and the document rules that apply here: written from the law each cites, the same at every post",
           "الإشعار المسبق قبل الوصول، وقواعد المستندات المنطبقة هنا: مستمدة من القانون الذي تذكره كلٌّ منها، وهي واحدة في كل المراكز")} />
       <TabBar barRef={bar} label={tx("Post settings", "إعدادات المركز")} value={shown ?? "overview"} onChange={go}

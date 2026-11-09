@@ -51,3 +51,5 @@ export const papersNeededWords = (why: "ebl" | string, missing: boolean): Bi => 
     : b("Sila confirms a credit comes from your bank before the supplier is asked under it", "تتحقق صلة من صدور الاعتماد عن بنككم قبل أن يُطلب من المورد بموجبه");
   return missing ? b(`${r.en}: add your company's papers.`, `${r.ar}: أضيفوا أوراق شركتكم.`) : b(`${r.en}. Sila is checking your papers.`, `${r.ar}. تراجع صلة أوراقكم.`);
 };
+/** The company's papers, used by its shipments from here. */
+export const shipmentsUseWords = (n: number): Bi => b(`Your ${n} shipment${n === 1 ? "" : "s"} use them from here.`, `تستخدمها شحناتكم (${n}) من هنا.`);

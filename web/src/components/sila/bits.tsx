@@ -6,7 +6,7 @@ import { laterWords } from "@/lib/sila/item-words";
 import Link from "next/link";
 import { useCallback, useSyncExternalStore } from "react";
 import { CircleAlert, FileText, Plane, Ship, Truck, type LucideIcon } from "lucide-react";
-import { type Bi, type Lang, isolateNames, tidy, lowerFirst } from "@/lib/i18n";
+import { type Bi, type Lang, isolateNames, tidy } from "@/lib/i18n";
 import { COUNTRY, ITEM_STATE, OVERDUE, POSTS, STAGE, agentRole, stageName } from "@/lib/sila/catalog";
 import { PARTY } from "@/lib/sila/parties";
 import { gateOf, hasArrived, isAsk, isDeclared, isOpen, isOverdue, isReleased, kybNeed, leavesFrom, progress, stage, shippedBy } from "@/lib/sila/engine";
@@ -19,6 +19,7 @@ import { dateFormat, fmtDate, homeAt, kwDay, relDays } from "@/lib/format";
 import { useT } from "../i18n-provider";
 import { Badge, cx, Flag } from "../ui";
 import { HOME } from "@/lib/sila/home";
+import { forwarderAndAgentWords } from "@/lib/sila/file-words";
 
 // A clock that ticks once a minute, so renders stay pure (React compiler) and "overdue" stays current.
 const minute = () => Math.floor(Date.now() / 60_000) * 60_000;
@@ -336,14 +337,14 @@ export function OrgLine({ org, className, flag = true }: { org?: Org; className?
  * each by role. `self` is the company looking, shown as "You".
  */
 export function Parties({ s, st, self, onParty }: { s: Shipment; st: State; self?: string; onParty?: (id: string) => void }) {
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const { L } = useT();
   // a forwarder that also handles the arrival is one row, not two
   const both = !!s.forwarder && s.agent === s.forwarder;
   const others: [string, string | undefined][] = [
     // the other suppliers whose goods go in the shipment (each sees only itself: view.ts strangersLeft)
     ...(s.suppliers ?? []).filter((o) => o !== self || !!s.exporter).map((o): [string, string] => [L(PARTY.exporter.name), o]),
-    [both ? tx(`Forwarder and ${lowerFirst(agentRole(s.mode).en)}`, `وكيل الشحن و${agentRole(s.mode).ar}`) : tx("Forwarder", "وكيل الشحن"), s.forwarder],
+    [both ? say(forwarderAndAgentWords(agentRole(s.mode))) : tx("Forwarder", "وكيل الشحن"), s.forwarder],
     // the line the supplier named for the bill, where it isn't also the agent at arrival
     [tx("Shipping line", "الخط الملاحي"), s.line !== s.agent ? s.line : undefined],
     [tx(agentRole(s.mode).en, agentRole(s.mode).ar), both ? undefined : s.agent], [tx("Broker", "المخلّص"), s.broker],

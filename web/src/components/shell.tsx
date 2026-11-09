@@ -42,6 +42,7 @@ import { atCustoms, awaitsVerification, papersMissing, registersPapers, reviewQu
 import { PARTY, roleOf } from "@/lib/sila/parties";
 import { cx, useFocusTrap } from "./ui";
 import { PERIODS } from "@/lib/sila/periods";
+import { papersTurnedWords } from "@/lib/sila/org-words";
 
 /** `also`: other paths this item stands for (a client's profile belongs to the desk) */
 type Item = { href: string; label: Bi | ((me: Me) => Bi); icon: LucideIcon; count?: (me: Me, w: Words) => number; exact?: boolean; also?: string[]; show?: (me: Me) => boolean };
@@ -460,7 +461,7 @@ export function Shell({ me, children }: { me: Me; children: React.ReactNode }) {
  */
 function BeingVerified({ me }: { me: Me }) {
   const { lang } = useT();
-  const tx = (en: string, ar: string) => (lang === "ar" ? ar : en);
+  const tx = (en: string, ar: string) => (lang === "ar" ? ar : en), say = (w: { en: string; ar: string }) => tx(w.en, w.ar);
   const turned = turnedDown(me.st, me.org);
   const team = me.ws === "broker" ? "/broker/team/" : "/trade/settings/";
   const papers = me.ws === "broker" ? "/broker/papers/" : "/trade/papers/";
@@ -472,7 +473,7 @@ function BeingVerified({ me }: { me: Me }) {
         {turned?.reasons?.length ? <ul className="mt-3 list-disc space-y-1 ps-5 text-[14px] text-bad">{turned.reasons.map((r, i) => <li key={i}>{lang === "ar" ? r.ar : r.en}</li>)}</ul> : null}
         <p className="mt-2 text-[14px] text-muted">{turned
           ? turned.reasons?.length ? tx("Correct this and give your papers again, or write to sila.team.kw@gmail.com.", "صحّحوا ذلك وقدّموا أوراقكم مجدداً، أو راسلونا على sila.team.kw@gmail.com.")
-            : tx(`${turned.note ? `${turned.note.replace(/[.\s]+$/, "")}. ` : ""}Correct your papers, or write to sila.team.kw@gmail.com.`, `${turned.note ? `${turned.note.replace(/[.\s]+$/, "")}. ` : ""}صحّحوا أوراقكم، أو راسلونا على sila.team.kw@gmail.com.`)
+            : say(papersTurnedWords(turned.note))
           : me.ws === "broker"
             ? tx("Sila's reviewer checks your papers. Your clients' appointments and shipments reach you once your brokerage is verified; Sila e-mails you when it is.", "يراجع مراجع صلة أوراقكم. تصلكم تفويضات عملائكم وشحناتهم بعد توثيق مكتبكم، وتبلغكم صلة بالبريد عند ذلك.")
             : tx("Sila's reviewer checks your papers. You open shipments and appoint your broker once your company is verified; Sila e-mails you when it is.", "يراجع مراجع صلة أوراقكم. تفتحون الشحنات وتفوّضون مخلّصكم بعد توثيق شركتكم، وتبلغكم صلة بالبريد عند ذلك.")}</p>

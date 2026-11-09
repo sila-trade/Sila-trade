@@ -13,6 +13,7 @@ import { SignDrawer } from "../sign-drawer";
 import { btn, Card, cx } from "../ui";
 import { useSay, useTx } from "./bits";
 import { closeAccountWords, closeTitleWords } from "@/lib/sila/org-words";
+import { andMoreWords } from "@/lib/sila/count-words";
 
 // Closing what is one's own on Sila: a company's admin closes the company's account (actions.ts closeCompany), and a
 // person deletes their own account (server: auth/account-deletion.ts). Names stay on the files' records; addresses and
@@ -31,7 +32,7 @@ export function CloseCompanyCard({ me }: { me: Me }) {
       <h2 className="text-[15px] font-semibold">{tx("Close the company's account", "إغلاق حساب الشركة")}</h2>
       <p className="mt-1 text-[13px] text-muted">{say(closeAccountWords(L(me.org.short)))}</p>
       {open.length
-        ? <p className="mt-3 text-[13px]">{tx("Finish or cancel these files first:", "أكملوا هذه الملفات أو ألغوها أولاً:")} {open.slice(0, 5).map((s, i) => <span key={s.id}>{i > 0 && tx(", ", "، ")}<bdi className="whitespace-nowrap font-mono text-[12.5px]">{s.id}</bdi></span>)}{open.length > 5 && tx(`, and ${open.length - 5} more`, `، و${open.length - 5} غيرها`)}</p>
+        ? <p className="mt-3 text-[13px]">{tx("Finish or cancel these files first:", "أكملوا هذه الملفات أو ألغوها أولاً:")} {open.slice(0, 5).map((s, i) => <span key={s.id}>{i > 0 && tx(", ", "، ")}<bdi className="whitespace-nowrap font-mono text-[12.5px]">{s.id}</bdi></span>)}{open.length > 5 && say(andMoreWords(open.length - 5))}</p>
         : <button onClick={() => setSign(true)} className={cx(btn.secondary, "mt-4 text-bad")}>{tx("Close the account", "أغلقوا الحساب")}</button>}
       <SignDrawer open={sign} onClose={() => setSign(false)} tone="danger" act={{ name: "closeCompany" }}
         signer={{ name: me.person.name, role: me.person.role, org: me.org.name }}

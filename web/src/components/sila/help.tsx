@@ -9,7 +9,8 @@ import type { Me } from "@/lib/sila/me";
 import { sendMessage } from "@/lib/sila/store";
 import { useT } from "../i18n-provider";
 import { btn, cx, field, label, Modal } from "../ui";
-import { useTx } from "./bits";
+import { useSay, useTx } from "./bits";
+import { aboutFileWords } from "@/lib/sila/talk-words";
 
 // Help inside the product, for companies and brokerages: a question goes to Sila's team as a message (actions.ts
 // sendMessage), naming the file it is about when asked from one; the answer comes back in their Messages and by e-mail.
@@ -18,7 +19,7 @@ import { useTx } from "./bits";
 
 /** The header's Help: ask Sila's team, or read the common questions. */
 export function HelpButton({ me }: { me: Me }) {
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const { lang } = useT();
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
@@ -29,7 +30,7 @@ export function HelpButton({ me }: { me: Me }) {
   const start = () => {
     const q = new URLSearchParams(window.location.search);
     const file = q.get("id") ?? q.get("file");
-    const first = file && /^SF-/.test(file) ? tx(`About ${file}: `, `بخصوص ${file}: `) : "";
+    const first = file && /^SF-/.test(file) ? say(aboutFileWords(file)) : "";
     setStart0(first.trim()); setText(first); setSent(false); setOpen(true);
   };
   const send = () => {

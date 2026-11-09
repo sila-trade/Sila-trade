@@ -7,10 +7,10 @@ import type { Me } from "@/lib/sila/me";
 import { exemptLines } from "@/lib/sila/policy";
 import { recordDutyExempt } from "@/lib/sila/store";
 import { DUTY_BASES, type DutyBasis, type Shipment } from "@/lib/sila/types";
-import { arFor } from "@/lib/i18n";
 import { useT } from "../i18n-provider";
 import { btn, cx, field, label, Modal } from "../ui";
-import { useTx } from "./bits";
+import { useSay, useTx } from "./bits";
+import { bodyDecidesWords, certCoversWords } from "@/lib/sila/watch-words";
 
 /**
  * A body's duty exemption for this shipment: the importer applied to the body (PAI under its certificate, KDIPA, the
@@ -20,7 +20,7 @@ import { useTx } from "./bits";
  * declaration. `basis` "industry": PAI's, offered where the importer's certificate covers the goods.
  */
 export function RecordIndustry({ s, me, open, onClose, basis: fixed }: { s: Shipment; me: Me; open: boolean; onClose: () => void; basis?: DutyBasis }) {
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const { L } = useT();
   const today = kwDay(clock()), opened = kwDay(s.createdAt);
   const [basis, setBasis] = useState<DutyBasis | "">(fixed ?? "");
@@ -49,11 +49,10 @@ export function RecordIndustry({ s, me, open, onClose, basis: fixed }: { s: Ship
             {DUTY_BASES.filter((b) => exemptLines(me.st, s, b).length > 0).map((b) => <option key={b} value={b}>{L(DUTY_BASIS[b].row)}</option>)}
           </select></div>}
         {k === "industry"
-          ? <p className="text-[13px] text-muted">{tx(`Your certificate ${cert} covers ${lines.length} of the shipment's ${s.lines.length} lines. Apply to PAI with the shipment's documents. It sends the exemption to the customs system. Give its reference here: your broker claims it on the declaration.`,
-            `تشمل شهادتكم ${cert} ${lines.length} من بنود الشحنة الـ${s.lines.length}. تقدّموا إلى الهيئة بمستندات الشحنة، فترسل الإعفاء إلى النظام الجمركي. أدخلوا مرجعه هنا: ويطلبه مخلّصكم في البيان.`)}</p>
+          ? <p className="text-[13px] text-muted">{say(certCoversWords(cert, lines.length, s.lines.length))}</p>
           : x && <p className="text-[13px] text-muted">{L(x.hint)} {returned
             ? tx("Customs decides it on the export declaration. Give its number and day here: your broker claims it on the declaration.", "تقرّره الجمارك بموجب بيان التصدير. أدخلوا رقمه وتاريخه هنا: ويطلبه مخلّصكم في البيان.")
-            : tx(`${L(x.body).charAt(0).toUpperCase()}${L(x.body).slice(1)} decides it and sends it to the customs system. Give its reference here: your broker claims it on the declaration.`, `القرار فيه ${arFor(x.body.ar)}، ويُرسل إلى النظام الجمركي. أدخلوا مرجعه هنا: ويطلبه مخلّصكم في البيان.`)} <span className="text-faint">{L(x.law)}</span></p>}
+            : say(bodyDecidesWords(x.body))} <span className="text-faint">{L(x.law)}</span></p>}
         {k && <div className="grid gap-3 sm:grid-cols-2">
           <div><label className={label} htmlFor="ie-ref">{L(x!.ref)}</label><input id="ie-ref" value={ref} maxLength={80} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr")} /></div>
           <div><label className={label} htmlFor="ie-on">{returned ? tx("Exported on", "تاريخ التصدير") : tx("Issued on", "تاريخ الإصدار")}</label><input id="ie-on" type="date" value={on} min={from} max={today} onChange={(e) => setOn(e.target.value)} className={cx(field, "ltr")} /></div>

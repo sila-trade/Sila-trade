@@ -174,3 +174,9 @@ export const refusedTimesWords = (n: number): Bi => b(`Refused by you ${n === 1 
 export const liftedWords = (lifted: NonNullable<Measure["lifted"]>): Bi => lifted.circular
   ? b(`lifted by ${lifted.circular.ref}, ${fmtDate(lifted.circular.issued ?? lifted.at, "en")}`, `رُفع بالتعميم ${lifted.circular.ref}، ${fmtDate(lifted.circular.issued ?? lifted.at, "ar")}`)
   : b(`lifted ${fmtDate(lifted.at, "en")}`, `رُفع ${fmtDate(lifted.at, "ar")}`);
+
+/** The days the agency waits before its backstop: set, or the default. */
+export const backstopSetWords = (days: number, dflt: number): Bi => b(`Set to ${days}. Clear it to go back to ${dflt}.`, `محدَّد بـ${days}. امسحوه للعودة إلى ${dflt}.`);
+export const backstopDefaultWords = (dflt: number): Bi => b(`Not set: ${dflt} days.`, `غير محدَّد: ${dflt} أيام.`);
+/** The terms of sale, with their named place. */
+export const termsOfSaleWords = (terms: Bi): Bi => b(`Terms of sale: ${terms.en}`, `شروط البيع: ${terms.ar}`);

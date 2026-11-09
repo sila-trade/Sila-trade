@@ -6,14 +6,14 @@ import { RegChanges, RegSources } from "@/components/sila/regulation";
 import { Circulars } from "@/components/sila/circulars";
 import { LawCorpus } from "@/components/sila/law-corpus";
 import { LIVE } from "@/lib/mode";
-import { useTx } from "@/components/sila/bits";
+import { useSay, useTx } from "@/components/sila/bits";
 import { DOC, GOODS, GOODS_ORDER, LAYER, MILESTONE, MILESTONES, MODE, PROFILE, tariffCodes } from "@/lib/sila/catalog";
 import { useMe } from "@/lib/sila/me";
 import { whenOf } from "@/lib/sila/process";
 import { addRule, toggleRule } from "@/lib/sila/store";
 import { DOC_TYPES, type DocType, type Goods, type Layer, type Milestone, type Mode, type Rule } from "@/lib/sila/types";
 import { useT } from "@/components/i18n-provider";
-import { arFiles } from "@/lib/i18n";
+import { filesWords } from "@/lib/sila/count-words";
 
 const LAYERS: Layer[] = ["baseline", "origin", "mode", "goods", "terms", "payment"];
 /** What each layer adds to a file's checklist. */
@@ -30,7 +30,7 @@ const LAYER_HINT: Record<Layer, { en: string; ar: string }> = {
 export default function Rules() {
   const me = useMe();
   const { L } = useT();
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const [adding, setAdding] = useState(false);
   const [layer, setLayer] = useState<Layer>("baseline");
   const [view, setView] = useState<"rules" | "sources" | "law">("rules");
@@ -97,7 +97,7 @@ export default function Rules() {
                       <div className="mt-0.5 text-[12px] text-faint">{L(r.source)}</div>
                     </div>
                     <div className="w-56 text-[12px] text-muted"><div>{when(r)}</div><div className="text-faint">{ownerName(r.owner)} · {L(MILESTONE[r.due].label)}</div></div>
-                    <span className="w-16 text-[12.5px] tabular-nums text-muted">{tx(`${used(r.id)} file${used(r.id) === 1 ? "" : "s"}`, `${arFiles(used(r.id))}`)}</span>
+                    <span className="w-16 text-[12.5px] tabular-nums text-muted">{say(filesWords(used(r.id)))}</span>
                     <label className="flex cursor-pointer items-center gap-2 text-[12px] text-muted">
                       <input type="checkbox" checked={r.active} onChange={() => toggleRule(me.actor, r.id)} className="size-4 accent-[#0e2a4f]" />{r.active ? tx("On", "مفعّلة") : tx("Off", "متوقفة")}
                     </label>

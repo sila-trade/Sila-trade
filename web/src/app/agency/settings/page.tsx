@@ -1,12 +1,13 @@
 "use client";
 import { useT } from "@/components/i18n-provider";
-import { useTx } from "@/components/sila/bits";
+import { useSay, useTx } from "@/components/sila/bits";
 import { Card, CardHeader, cx, field, label, PageHeader } from "@/components/ui";
 import { agencyWhen, backstopDays } from "@/lib/sila/agency";
 import { useMe } from "@/lib/sila/me";
 import { PERIODS } from "@/lib/sila/periods";
 import { setBackstop } from "@/lib/sila/store";
 import { agenciesAct } from "@/lib/sila/env";
+import { backstopDefaultWords, backstopSetWords } from "@/lib/sila/agency-words";
 
 /**
  * The desk's own way of working, for its head: how many days before arrival it gets a file at the latest, where the
@@ -15,7 +16,7 @@ import { agenciesAct } from "@/lib/sila/env";
 export default function DeskSettings() {
   const me = useMe();
   const { L } = useT();
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   if (!me) return null;
   if (!me.admin) return <Card className="p-8 text-center text-muted">{tx("For the head of the desk.", "لرئيس المكتب.")}</Card>;
   // (agencies only view on Sila: nothing to set, the timing stands as the law and Sila give it)
@@ -31,8 +32,8 @@ export default function DeskSettings() {
           <input id="backstop" type="number" min={1} max={30} value={set ?? ""} placeholder={String(PERIODS.agencyBackstopDays)}
             onChange={(e) => setBackstop(me.actor, Math.max(0, Math.min(30, Math.round(Number(e.target.value) || 0))))} className={cx(field, "mt-1 w-32")} />
           <p className="mt-2 text-[12.5px] text-muted">{set
-            ? tx(`Set to ${backstopDays(me.org)}. Clear it to go back to ${PERIODS.agencyBackstopDays}.`, `محدَّد بـ${backstopDays(me.org)}. امسحوه للعودة إلى ${PERIODS.agencyBackstopDays}.`)
-            : tx(`Not set: ${PERIODS.agencyBackstopDays} days.`, `غير محدَّد: ${PERIODS.agencyBackstopDays} أيام.`)}</p>
+            ? say(backstopSetWords(backstopDays(me.org), PERIODS.agencyBackstopDays))
+            : say(backstopDefaultWords(PERIODS.agencyBackstopDays))}</p>
         </div>
       </Card>
     </>

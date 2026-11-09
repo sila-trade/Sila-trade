@@ -1,4 +1,4 @@
-import { type Bi, arN } from "../i18n";
+import { type Bi, arFor, arN, upperFirst } from "../i18n";
 import { fmtDate } from "../format";
 
 // What the rules library says (regulation.tsx, circulars.tsx, law-corpus.tsx, kb.tsx): what the regulation watcher read
@@ -47,3 +47,17 @@ export const latestWords = (at: string): Bi => b(`Latest ${fmtDate(at, "en")}`, 
 /** A code that isn't a line of the tariff; a line's specific duty. */
 export const notALineWords = (code: string): Bi => b(`${code} isn't a line of Kuwait's tariff.`, `${code} ليس بنداً في التعرفة الكويتية.`);
 export const specificDutyWords = (note: string): Bi => b(`Specific: ${note}`, `نوعية: ${note}`);
+
+/** A law's item numbers cited, and a law cited as a whole. */
+export const itemsWords = (items: (string | number)[]): Bi => b(`item ${items.join(", ")}`, `البند ${items.join("، ")}`);
+export const citedWholeWords = (n: number): Bi => b(`Cited as a whole: ${n} articles.`, `مذكورة كاملة: ${n} مادة.`);
+/** The open files a measure reaches (more than one). */
+export const measureReachesWords = (n: number): Bi => b(`${n} open files have these goods: each shows the measure, and their importers and brokers are told.`, `${n} من الملفات المفتوحة فيها هذه البضاعة: يظهر الإجراء في كل منها ويُبلَّغ المستوردون والمخلّصون.`);
+/** A tariff line's ad valorem duty; removing a code; how many codes. */
+export const rateDutyWords = (rate: number): Bi => b(`${rate}% duty`, `رسوم ${rate}%`);
+export const removeCodeWords = (code: string): Bi => b(`Remove ${code}`, `إزالة ${code}`);
+export const tariffCodesWords = (n: number): Bi => b(`${n} tariff ${n === 1 ? "code" : "codes"}`, `${n} من البنود الجمركية`);
+/** A duty exemption: the industrial certificate's lines, or the body that decides it, sending it to the customs system. */
+export const certCoversWords = (cert: string, n: number, total: number): Bi => b(`Your certificate ${cert} covers ${n} of the shipment's ${total} lines. Apply to PAI with the shipment's documents. It sends the exemption to the customs system. Give its reference here: your broker claims it on the declaration.`,
+  `تشمل شهادتكم ${cert} ${n} من بنود الشحنة الـ${total}. تقدّموا إلى الهيئة بمستندات الشحنة، فترسل الإعفاء إلى النظام الجمركي. أدخلوا مرجعه هنا: ويطلبه مخلّصكم في البيان.`);
+export const bodyDecidesWords = (body: Bi): Bi => b(`${upperFirst(body.en)} decides it and sends it to the customs system. Give its reference here: your broker claims it on the declaration.`, `القرار فيه ${arFor(body.ar)}، ويُرسل إلى النظام الجمركي. أدخلوا مرجعه هنا: ويطلبه مخلّصكم في البيان.`);

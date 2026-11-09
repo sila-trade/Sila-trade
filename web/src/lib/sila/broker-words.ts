@@ -1,4 +1,4 @@
-import { type Bi, arN } from "../i18n";
+import { type Bi, arDocs, arN } from "../i18n";
 import { HOME } from "./home";
 import { docOn } from "./catalog";
 import { agentOf } from "./engine";
@@ -69,3 +69,14 @@ export const printoutWords = (name: string): Bi => b(`Printout: ${name}`, `ال�
 export const dutyEstWords = (): Bi => b(`Duty, est. (${HOME.currency.code})`, `الرسوم التقديرية (${HOME.currency.ar})`);
 /** A tariff code the brokerage used on earlier files. */
 export const usedBeforeWords = (n: number): Bi => b(`used on ${n} earlier file${n > 1 ? "s" : ""}`, `استُخدم في ${arN(n, ["ملف سابق واحد", "ملفين سابقين", "ملفات سابقة", "ملفاً سابقاً"])}`);
+
+/** The filing package: one PDF with the check report, the values and the signed documents. */
+export const packageIntroWords = (n: number): Bi => b(`The check report, the declaration values and the ${n === 1 ? "signed document" : `${n} signed documents`}, as one PDF to attach to the declaration in the customs system.`, `تقرير الفحص وقيم البيان ${n === 1 ? "والمستند الموقّع" : `والمستندات الموقّعة (${n})`}، في ملف PDF واحد يُرفق بالبيان في النظام الجمركي.`);
+export const packageVerifyWords = (host: string): Bi => b(`Each document is signed by the company that sent it and can be verified at ${host} by its number or verification code. The cross-checks compare the documents with each other. They do not certify compliance.`,
+  `كل مستند موقّع من الشركة التي أرسلته، ويمكن التحقق منه على ${host} برقمه أو رمز التحقق. وتقارن المطابقات المستندات ببعضها، ولا تشهد بالمطابقة للقواعد.`);
+export const attachmentOfWords = (i: number, n: number): Bi => b(`Attachment ${i} of ${n}`, `المرفق ${i} من ${n}`);
+/** Who owes what was asked; what a client owes the brokerage; what its declarations stand at. */
+export const waitingOnWords = (org: string): Bi => b(`Waiting on ${org}`, `بانتظار ${org}`);
+export const youOweWords = (n: number): Bi => b(`document${n === 1 ? "" : "s"} you owe`, n === 1 ? "مستند عليكم" : "مستندات عليكم");
+export const stillNeededDocsWords = (n: number): Bi => b(`${n} document${n === 1 ? "" : "s"} still needed`, `مطلوب بعد: ${arDocs(n)}`);
+export const preparedApprovedWords = (prepared: number, approved: number): Bi => b(`${prepared} prepared · ${approved} approved`, `${prepared} معدّة · ${approved} معتمدة`);

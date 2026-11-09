@@ -8,10 +8,11 @@ import type { Me } from "@/lib/sila/me";
 import type { Mode, Shipment, State } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { cx, field, label } from "../ui";
-import { useTx } from "./bits";
+import { useSay, useTx } from "./bits";
 import { RequiredNote, required } from "./entry";
 import { HOME } from "@/lib/sila/home";
 import { agentsFor } from "@/lib/sila/carrier";
+import { containersAsOnWords } from "@/lib/sila/file-words";
 
 /** Move a timestamp to another day in Kuwait, keeping its time of day. */
 /** A day picked for a date, keeping its time of day; a date not known before starts that day in Kuwait. */
@@ -60,14 +61,14 @@ export function AgentPicker({ id, value, onChange, st, title, mode, s }: { id: s
  * numbers are asked here unless the document's own form already asks them.
  */
 export function SailingFields({ s, me, value, onChange, containers = true }: { s: Shipment; me: Me; value: SailingValue; onChange: (v: SailingValue) => void; containers?: boolean }) {
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   return (
     <div className="grid gap-3 sm:grid-cols-2">
       <div><label className={label} htmlFor="sail-etd">{s.mode === "sea" ? tx("Sailed on", "أبحرت في") : s.mode === "air" ? tx("Flight date", "تاريخ الرحلة") : tx("Left on", "غادرت في")}</label><input id="sail-etd" type="date" value={value.etd} onChange={(e) => onChange({ ...value, etd: e.target.value })} className={cx(field, !value.etd && required)} />{!value.etd && <RequiredNote />}</div>
       <div><label className={label} htmlFor="sail-eta">{s.mode === "land" ? tx("Expected at the border (carrier's schedule)", "الوصول المتوقع إلى المنفذ (من جدول الناقل)") : tx("Expected to arrive (carrier's schedule)", "الوصول المتوقع (من جدول الناقل)")}</label><input id="sail-eta" type="date" min={value.etd} value={value.eta} onChange={(e) => onChange({ ...value, eta: e.target.value })} className={cx(field, !value.eta && required)} />{!value.eta && <RequiredNote />}</div>
       {s.mode === "sea" && containers && (
         <div className="sm:col-span-2">
-          <label className={label} htmlFor="sail-containers">{tx(`Container numbers, as on the ${billOn(s).en}`, "أرقام الحاويات كما في سند الشحن")}</label>
+          <label className={label} htmlFor="sail-containers">{say(containersAsOnWords(billOn(s)))}</label>
           <input id="sail-containers" value={value.containers ?? ""} onChange={(e) => onChange({ ...value, containers: e.target.value.toUpperCase() })} className={cx(field, "ltr font-mono")} placeholder={tx("None: shared container", "لا يوجد: حاوية مشتركة")} />
           <p className="mt-1 text-[12px] text-faint">{tx("The importer returns each one empty after collecting the goods. Leave it blank for cargo in a shared container.", "يعيد المستورد كل حاوية فارغة بعد استلام البضاعة. اتركه فارغاً للبضاعة في حاوية مشتركة.")}</p>
         </div>

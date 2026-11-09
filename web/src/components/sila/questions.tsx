@@ -15,9 +15,10 @@ import { useT } from "../i18n-provider";
 import { Badge, btn, Card, cx, field } from "../ui";
 import { AnswerBy, byOf, useSay, useTx } from "./bits";
 import { DocModal } from "./paper";
-import { lowerFirst } from "@/lib/i18n";
 import { uploadForAnswerWords } from "@/lib/sila/doc-words";
 import { AddDocument } from "./add-document";
+import { openOfWords } from "@/lib/sila/count-words";
+import { aboutDocWords } from "@/lib/sila/file-words";
 
 /**
  * Questions from customs and the agencies on a file, each a conversation: the officer asks, the importer or its broker
@@ -76,7 +77,7 @@ export function Questions({ s, me }: { s: Shipment; me: Me }) {
       <DocModal docId={viewing} st={me.st} me={me} onClose={() => setViewing(null)} />
       {!gov && <AddDocument s={s} me={me} open={!!upload?.open} onClose={() => setUpload((u) => (u ? { ...u, open: false } : u))} />}
       <div className="border-b border-line px-5 py-3.5">
-        <h2 className="text-[15px] font-semibold">{me.ws === "customs" ? tx("Customs questions", "أسئلة الجمارك") : me.ws === "agency" ? tx("Questions", "الأسئلة") : tx("Government questions", "أسئلة الجهات الحكومية")}{qs.length > 0 && <span className="ms-2 font-normal text-faint">{tx(`${qs.filter((q) => q.state === "open").length} open of ${qs.length}`, `${qs.filter((q) => q.state === "open").length} مفتوحة من ${qs.length}`)}</span>}</h2>
+        <h2 className="text-[15px] font-semibold">{me.ws === "customs" ? tx("Customs questions", "أسئلة الجمارك") : me.ws === "agency" ? tx("Questions", "الأسئلة") : tx("Government questions", "أسئلة الجهات الحكومية")}{qs.length > 0 && <span className="ms-2 font-normal text-faint">{say(openOfWords(qs.filter((q) => q.state === "open").length, qs.length))}</span>}</h2>
       </div>
       <ul className="divide-y divide-line">
         {qs.map((q) => {
@@ -88,7 +89,7 @@ export function Questions({ s, me }: { s: Shipment; me: Me }) {
               <div className="flex flex-wrap items-center gap-2 text-[12px] text-muted">
                 <ShieldQuestion className="size-4 text-mark" />
                 {!gov && <span className="font-medium text-fg">{asker(q)}</span>}
-                {q.type && <span>{gov ? "" : "· "}{tx(`About the ${lowerFirst(L(docOn(s, q.type)))}`, `بخصوص ${L(docOn(s, q.type))}`)}</span>}
+                {q.type && <span>{gov ? "" : "· "}{say(aboutDocWords(docOn(s, q.type)))}</span>}
                 <Badge tone={q.state === "open" ? "warn" : "ok"} className="ms-auto">{q.state === "open" ? tx("Open", "مفتوح") : tx("Answered", "تمت الإجابة")}</Badge>
               </div>
               <ol className="mt-2 space-y-1.5">

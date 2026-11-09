@@ -29,7 +29,7 @@ export function PartyModal({ id, s, me, onClose }: { id: string; s: Shipment; me
   const onSila = onSilaWords(me.st, s, id, me.org.id);
   const rows = ([
     [tx("On this shipment", "في هذه الشحنة"), roles.join(tx(", ", "، "))],
-    [tx("Where", "المكان"), o.country ? <span className="inline-flex items-center gap-1.5"><Flag cc={o.country} />{countryName(o.country, L)}{city ? tx(`, ${city}`, `، ${city}`) : ""}</span> : city],
+    [tx("Where", "المكان"), o.country ? <span className="inline-flex items-center gap-1.5"><Flag cc={o.country} />{countryName(o.country, L)}{city ? <>{tx(", ", "، ")}{city}</> : ""}</span> : city],
     [tx("On Sila", "في صلة"), say(onSila.on)],
     [tx("Commercial registration", "السجل التجاري"), o.ids.cr],
     [tx("Import licence", "رخصة الاستيراد"), o.ids.importLicence],

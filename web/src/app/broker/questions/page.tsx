@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { MessageSquareReply, ShieldQuestion } from "lucide-react";
 import { Badge, btn, Card, cx, Empty, field, PageHeader } from "@/components/ui";
-import { useTx } from "@/components/sila/bits";
+import { useSay, useTx } from "@/components/sila/bits";
 import { fmtDate } from "@/lib/format";
 import { docOn, questionTexts } from "@/lib/sila/catalog";
 import { isOpen } from "@/lib/sila/engine";
@@ -14,6 +14,8 @@ import { found, SearchBox } from "@/components/sila/search";
 import { AttachDoc } from "@/components/sila/questions";
 import { replyQuestion } from "@/lib/sila/store";
 import { useT } from "@/components/i18n-provider";
+import { waitingOnWords } from "@/lib/sila/broker-words";
+import { dueOnWords } from "@/lib/sila/count-words";
 
 /** Questions from customs officers and the agencies across this brokerage's files. Answer in words, or the owner submits the document. */
 export default function BrokerQuestions() {
@@ -23,7 +25,7 @@ export default function BrokerQuestions() {
 
 function Questions({ me }: { me: Me }) {
   const { L, lang } = useT();
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const [reply, setReply] = useState<Record<string, string>>({});
   const [attach, setAttach] = useState<Record<string, string>>({});
   const st = me.st;
@@ -54,7 +56,7 @@ function Questions({ me }: { me: Me }) {
                     <Badge tone={q.state === "open" ? "warn" : "ok"} className="ms-auto">{q.state === "open" ? tx("Open", "مفتوح") : tx("Answered", "تمت الإجابة")}</Badge>
                   </div>
                   <p className="mt-1.5 text-[13.5px]">{L(q.text)}</p>
-                  {owed && <p className="mt-1 text-[12px] text-muted">{item.owner === me.org.id ? tx("From you", "منكم") : tx(`Waiting on ${L(st.orgs[item.owner]?.short ?? { en: "", ar: "" })}`, `بانتظار ${L(st.orgs[item.owner]?.short ?? { en: "", ar: "" })}`)}{item.dueAt && <> · {tx(`due ${fmtDate(item.dueAt, "en")}`, `الموعد ${fmtDate(item.dueAt, "ar")}`)}</>}</p>}
+                  {owed && <p className="mt-1 text-[12px] text-muted">{item.owner === me.org.id ? tx("From you", "منكم") : say(waitingOnWords(L(st.orgs[item.owner]?.short ?? { en: "", ar: "" })))}{item.dueAt && <> · {say(dueOnWords(item.dueAt))}</>}</p>}
                   {q.answer && <p className="mt-2 rounded-xl bg-ok-soft px-3 py-2 text-[12.5px]"><span className="font-medium text-ok">{L(st.people[q.answer.by]?.name ?? { en: "", ar: "" })}:</span> {L(q.answer.text)}{q.answer.doc && st.docs[q.answer.doc] && <span className="text-muted"> · {L(docOn(s, st.docs[q.answer.doc].type))} <span className="ltr font-mono">{st.docs[q.answer.doc].number}</span></span>}</p>}
                   {q.state === "open" && (
                     <div className="mt-2 flex gap-2">
