@@ -1028,7 +1028,7 @@ function WhoSends({ s, me, line, forwarder }: { s: Shipment; me: Me; line: boole
             <input aria-label={who === "line" ? L(issuer.name) : tx("Forwarder's company name", "اسم شركة وكيل الشحن")} placeholder={who === "line" ? L(issuer.name) : tx("Forwarder's company name", "اسم شركة وكيل الشحن")} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} className={field} />
             <input aria-label={tx("Its e-mail", "بريدها الإلكتروني")} placeholder={tx("Its e-mail", "بريدها الإلكتروني")} type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} className={cx(field, "ltr")} />
           </>}
-          <button disabled={!ok} onClick={send} className={cx(btn.primary, "sm:col-span-2")}>{s.billKind === "ebl" ? tx("Ask them to issue it in Sila", "اطلبوا منهم إصدارها في صلة") : tx("Ask them to send it", "اطلبوا منهم إرساله")}</button>
+          <button disabled={!ok} onClick={send} className={cx(btn.primary, "sm:col-span-2")}>{L(issuer.ask(who, s.billKind === "ebl"))}</button>
         </div>
       )}
     </div>

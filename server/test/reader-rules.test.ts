@@ -281,6 +281,17 @@ describe("a document's fields and goods, read where they are printed", () => {
       currency: { value: "EUR" }, total: { value: 13000 }, payAccount: { value: "DE89370400440532013000", confidence: 1 } });
   });
 
+  it("an MT103 printed with each field's name after its tag and the value under it: never the name as the value (D378)", async () => {
+    // (run H, 10 November: ":20: Sender's Reference" read the transfer's number as "Sender's", and ":32A: Value Date,
+    // Currency, Amount" gave no amount)
+    const swift = [":20: Sender's Reference", "STB-TT-26-1232", ":23B: Bank Operation Code", "CRED", ":32A: Value Date, Currency, Amount", "261110USD12600,00",
+      ":50K: Ordering Customer", "/KW81SILT0000000000001232000001", "HAWALLI OFFICE FURNITURE CO. W.L.L. W6", ":57A: Account With Institution", "BKNBCN2N",
+      ":59: Beneficiary Customer", "/33010122000419866", "NINGBO KAIDA KITCHENWARE CO., LTD.", ":70: Remittance Information", "PROFORMA NKK-PI-26-1232 ADVANCE PAYMENT", ":71A: Details of Charges", "SHA"];
+    const bytes = await pdf([{ x: 48, y: 50, s: "Customer credit transfer", size: 14 }, ...swift.map((s, i) => ({ x: 48, y: 100 + i * 12, s, size: 9 }))]);
+    expect((await readWithRules("SETTLE", bytes)).reading).toMatchObject({ number: { value: "STB-TT-26-1232", confidence: 1 }, date: { value: "2026-11-10" },
+      currency: { value: "USD" }, total: { value: 12600 }, payAccount: { value: "33010122000419866", confidence: 1 } });
+  });
+
   it("a freight invoice in prose: the amount it calls the total, never the rate per kilo before it (R9, 5 Nov)", async () => {
     const bytes = await pdf([
       { x: 48, y: 50, s: "Freight invoice", size: 14 },

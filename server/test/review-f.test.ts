@@ -7,6 +7,7 @@ import { viewFor } from "@core/view";
 import { issueDeliveryWords } from "@core/sheet-words";
 import { deliveredAgainst } from "@core/engine";
 import { goodsName, lineOf } from "@core/tariff";
+import { DOC } from "@core/catalog";
 import { kwDay } from "../../web/src/lib/format";
 import { eblIssuerOf } from "@core/policy";
 import { STEP, stepsOf } from "@core/process";
@@ -40,6 +41,9 @@ describe("run F", () => {
     const order = stepsOf(s, Date.parse(AT)).find((x) => x.key === "order")!;
     expect(order.who).toEqual([s.exporter]);
     expect(STEP.order.title).toEqual({ en: "Order acceptance", ar: "قبول الطلب" });
+    // the broker's step isn't named as its one row, the appointment (D377)
+    expect(STEP.papers.title.en).not.toBe(DOC.MANDATE.name.en);
+    expect(STEP.papers.title).toEqual({ en: "The customs broker", ar: "المخلّص الجمركي" });
   });
 
   it("under a credit, a document it calls for is due by the credit's last day to present, said so: never 'Before shipping' beside a day after the goods ship", () => {

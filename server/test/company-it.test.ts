@@ -14,7 +14,7 @@ const COMPANY_THEY = [
   /\bTheir e-mail\b|\b(Their|their) (answer|appointment|shipments|files|company|invitation link|own link|own request)\b/,
   /\b(appoint|of) them (as your customs broker|is with)\b/,
   /\bonce they (register|accept)\b|\bwaiting for them to register\b|\bgoes to them once\b|\bsend them the link\b|\bsends? (it|them) to them\b/,
-  /\bdon't know them\b|\bevery shipment you give them\b|\bwhen they (answer|pass it on)\b/,
+  /\bdon't know them\b|\bevery shipment you give them\b|\bwhen they (answer|pass it on)\b|\bAsk them to (send|issue)\b/,
   // (and never "who": "X, which asks its carrier", "Y, which now holds it")
   /\$\{[^}]*\.en\}, who (asks|now holds)\b/,
 ];
@@ -22,6 +22,13 @@ const sentences = (src: string) => [...src.matchAll(/\b(?:b|tx)\(\s*(`(?:[^`\\]|
   .flatMap((m) => m[1].slice(1, -1).split(/(?<=[.:;?])\s+/).map((x) => ({ x, line: src.slice(0, m.index).split("\n").length })));
 
 describe("a company is it, never they (D374)", () => {
+  it("the supplier's button names whom it asks for the transport document (D379)", async () => {
+    const { issuerWords } = await import("@core/link-words");
+    expect(issuerWords({}).ask("line", false)).toEqual({ en: "Ask the shipping line to send it", ar: "اطلبوا من الخط الملاحي إرساله" });
+    expect(issuerWords({}).ask("forwarder", true).en).toBe("Ask your forwarder to issue it in Sila");
+    expect(issuerWords({ bulk: true }).ask("line", false).en).toBe("Ask the owners or their agent to send it");
+  });
+
   it("no sentence on any screen, card, e-mail or notice calls a company they", () => {
     const found = [...walk(path.join(root, "web/src")), ...walk(path.join(root, "server/src"))].flatMap((f) => {
       const src = fs.readFileSync(f, "utf8");

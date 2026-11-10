@@ -342,9 +342,15 @@ export function leftWords(person: Bi, org: Bi) {
  * loading (UCP 600 Art. 22: signed by the master, the owner or the charterer, or their agent).
  */
 export function issuerWords(s: Pick<Shipment, "bulk">) {
-  return s.bulk
+  const words = s.bulk
     ? { who: b("The owners or their agent", "ملاك السفينة أو وكيلهم"), list: b("Owners or their agent", "ملاك السفينة أو وكيلهم"), other: b("Others", "آخرون"), name: b("Company name", "اسم الشركة") }
     : { who: b("The shipping line", "الخط الملاحي"), list: b("Shipping line", "الخط الملاحي"), other: b("Another line", "خط آخر"), name: b("Line's name", "اسم الخط") };
+  // (the button names whom it asks, the issuer or the supplier's forwarder: a company is never "them", run H, D379)
+  const ask = (by: "line" | "forwarder", ebl: boolean): Bi => {
+    const to = by === "line" ? b(lowerFirst(words.who.en), words.who.ar) : b("your forwarder", "وكيل شحنكم");
+    return ebl ? b(`Ask ${to.en} to issue it in Sila`, `اطلبوا من ${to.ar} إصدارها في صلة`) : b(`Ask ${to.en} to send it`, `اطلبوا من ${to.ar} إرساله`);
+  };
+  return { ...words, ask };
 }
 
 /** A link its party declined, opened again (D247): it says so, and opens nothing of the file. */

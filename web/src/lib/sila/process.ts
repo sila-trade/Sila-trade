@@ -310,7 +310,9 @@ export const STEP: Record<StepKey, { title: Bi; sea?: Bi; air?: Bi; land?: Bi; s
     detail: b("The supplier reads the order and accepts it, or declines it with its reason. Once it accepts, its proforma invoice follows.", "يطّلع المورد على الطلب فيقبله، أو يعتذر عنه مع ذكر السبب. وبعد قبوله تأتي فاتورته المبدئية."),
   },
   papers: {
-    title: b("Broker appointment", "تفويض المخلّص"),
+    // (the step is the broker's, "By" it, and its one row is the appointment: named for the party, never the row's own
+    // name, which read twice on the importer's file, run H, 10 November)
+    title: b("The customs broker", "المخلّص الجمركي"),
     detail: b("Your appointment of your broker, signed once in Sila, covers this shipment; the broker accepts the shipment. Your company's own papers are on your account; customs and your broker use them from there.", "تفويضكم لمخلّصكم، يُوقَّع مرة واحدة في صلة ويغطّي هذه الشحنة، ويقبل المخلّص الشحنة. أوراق شركتكم في حسابكم، وتستخدمها الجمارك ومخلّصكم من هناك."),
   },
   proforma: {

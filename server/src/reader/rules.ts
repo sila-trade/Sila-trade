@@ -845,8 +845,8 @@ function nearOrder(x: string) {
 /** A SWIFT field's tag at a line's start (":20:", "31C:", ":41D:"), and what follows it on that line. */
 const SWIFT_TAG = /^\s*:?(\d{2}[A-Za-z]?):\s*(.*)$/;
 /** the field's name a print may give after its tag ("31C: Date of issue"), before its value */
-// (MT700's and MT707's field names as SWIFT prints them, "Available With ... By ..." with its dots)
-const SWIFT_NAME = /^(documentary credit number|sender'?s reference|receiver'?s reference|reference to pre-advice|date of issue|date of amendment|date and place of expiry|new date of expiry|currency code,? amount|available with( \.{3})? by( \.{3})?|latest date of shipment|shipment period|documents required|number of amendment|applicable rules|form of documentary credit|sequence of total|applicant( bank)?|beneficiary|percentage credit amount tolerance|additional amounts covered|drafts at( \.{3})?|drawee|mixed payment details|negotiation\/deferred payment details|partial shipments|transhipment|place of taking in charge\/dispatch from( \.{3})?\/place of receipt|port of loading\/airport of departure|port of discharge\/airport of destination|place of final destination\/for transportation to( \.{3})?\/place of delivery|description of goods and\/or services|additional conditions|special payment conditions for (beneficiary|bank only)|charges|period for presentation( in days)?|confirmation instructions|requested confirmation party|reimbursing bank|instructions to the paying\/accepting\/negotiating bank|"?advise through"? bank|sender to receiver information)(?![\p{L}\d])\s*:?\s*/iu;
+// (MT700's, MT707's and MT103's field names as SWIFT prints them, "Available With ... By ..." with its dots)
+const SWIFT_NAME = /^(documentary credit number|sender'?s reference|bank operation code|value date,? currency( code)?,? (interbank settled )?amount|currency\/instructed amount|instructed amount|ordering (customer|institution)|account with institution|beneficiary customer|remittance information|details of charges|sender'?s charges|receiver'?s charges|exchange rate|intermediary( institution)?|sender'?s correspondent|receiver'?s correspondent|instruction code|regulatory reporting|receiver'?s reference|reference to pre-advice|date of issue|date of amendment|date and place of expiry|new date of expiry|currency code,? amount|available with( \.{3})? by( \.{3})?|latest date of shipment|shipment period|documents required|number of amendment|applicable rules|form of documentary credit|sequence of total|applicant( bank)?|beneficiary|percentage credit amount tolerance|additional amounts covered|drafts at( \.{3})?|drawee|mixed payment details|negotiation\/deferred payment details|partial shipments|transhipment|place of taking in charge\/dispatch from( \.{3})?\/place of receipt|port of loading\/airport of departure|port of discharge\/airport of destination|place of final destination\/for transportation to( \.{3})?\/place of delivery|description of goods and\/or services|additional conditions|special payment conditions for (beneficiary|bank only)|charges|period for presentation( in days)?|confirmation instructions|requested confirmation party|reimbursing bank|instructions to the paying\/accepting\/negotiating bank|"?advise through"? bank|sender to receiver information)(?![\p{L}\d])\s*:?\s*/iu;
 /**
  * A credit as its bank's system prints the SWIFT message (an MT700, or its amendment, an MT707): each field by its tag,
  * its value on the tag's line or under it, through the lines up to the next tag. Only a credit's own message: its
@@ -869,7 +869,9 @@ export function swiftMessage(texts: string[], needs: string[]): Map<string, stri
   let tag: string | undefined;
   for (const t of texts) {
     const m = SWIFT_TAG.exec(t);
-    if (m) { tag = m[1].toUpperCase(); out.set(tag, m[2].trim()); continue; }
+    // (the field's name a print gives after its tag, ":20: Sender's Reference", is no part of its value: run H,
+    // 10 November, read the transfer's number as "Sender's" and found no amount: D378)
+    if (m) { tag = m[1].toUpperCase(); out.set(tag, m[2].replace(SWIFT_NAME, "").trim()); continue; }
     if (tag && t.trim()) out.set(tag, `${out.get(tag)}\n${t.trim()}`.trim());
   }
   return needs.every((x) => out.has(x)) ? out : undefined;
