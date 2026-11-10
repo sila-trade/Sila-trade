@@ -20,7 +20,7 @@ import { Logo } from "@/components/logo";
 import { amendmentNote, correctable, FromTo, ItemBadge,  rel, TermsLine, useNow, useSay, useTx, WithRefs } from "@/components/sila/bits";
 import { eblCardWords } from "@/lib/sila/bank-words";
 import { releasedCard } from "@/lib/sila/link-card";
-import { askedItemLine, askedWords, cameInWords, claimedWords, datesNowWords, draftCheckWords, forwarderSendsLine, originalsCardWords, packagesWeight, questionByWords,  requestedLine,   declineAskedWords, declinedWords, issuerWords, lineIssuesWords, linkClosedWords, linkHeadWords, orderAnswerWords, orderChangeWords , withdrawnWords, declinedLinkWords, takenBackWords, handedRowWords } from "@/lib/sila/link-words";
+import { askedItemLine, askedWords, cameInWords, claimedWords, datesNowWords, draftCheckWords, forwarderSendsLine, originalsCardWords, packagesWeight, questionByWords,  requestedLine,   declineAskedWords, declinedWords, issuerWords, lineIssuesWords, linkClosedWords, linkHeadWords, orderAnswerWords, orderChangeWords , withdrawnWords, declinedLinkWords, takenBackWords, handedRowWords, eblRegisterWords, askedDueWords } from "@/lib/sila/link-words";
 import { usuallyWords } from "@/lib/sila/item-words";
 import { submitBlockers } from "@/lib/sila/procedure";
 import { canOpenAsked, canSendOriginals, canWithdrawAsk, messageable, canAcceptOrder, canAnswerOrderChange, canAddInvoice, canDate, canDeclineOrder, canNameForwarder, canReleaseByTelex, canReplace, canSetCarriage, declinableAs, declinedOrder, mustRegister } from "@/lib/sila/policy";
@@ -31,7 +31,7 @@ import { Thread } from "@/components/sila/messages";
 import { SubmitModal } from "@/components/sila/submit";
 import { btn, Card, CardHeader, cx, Empty, field, label } from "@/components/ui";
 import { fmtDate, fmtNum, kwDay, kwDayOf } from "@/lib/format";
-import { askedAgain, billRow, COUNTRY, DOC, DOC_GROUPS, docOn, dueWords, isBill, MODE, paymentOf, sellerCarries, termsWords, TRANSPORT_ITEMS } from "@/lib/sila/catalog";
+import { askedAgain, billRow, COUNTRY, DOC, DOC_GROUPS, docOn, isBill, MODE, paymentOf, sellerCarries, termsWords, TRANSPORT_ITEMS } from "@/lib/sila/catalog";
 import { dotted, lineName, lineOf } from "@/lib/sila/tariff";
 import { useTariff } from "@/components/sila/tariff-codes";
 import {  collectingOf,  handable, handOf, hasArrived,  isOpen, orderOf, ruleNote, shipped } from "@/lib/sila/engine";
@@ -322,7 +322,7 @@ export function PartyScreen({ token, seat, onDeclined }: { token: string; seat?:
                   {/* sent: when; still to send: when it's due, once the dates that set it are known */}
                   <div className="mt-0.5 text-[12px] text-muted">{line(it) ? <>{say(line(it))}{!isOpen(it) && it.doc && st.docs[it.doc] && st.docs[it.doc].addedFor !== org.id && amendmentNote(st.docs[it.doc]) && ` · ${L(amendmentNote(st.docs[it.doc])!)}`}</>
                     : oneDue && it.dueAt === oneDue ? null
-                    : <>{[dueWords(it) ? L(dueWords(it)!) : "", it.dueAt ? `${fmtDate(it.dueAt, lang)} (${rel(it.dueAt, lang)})` : ""].filter(Boolean).join(" · ")}</>}</div>
+                    : L(askedDueWords(st, s, it, now) ?? { en: "", ar: "" })}</div>
                   {/* what the document must show and how to get it, on demand */}
                   {isOpen(it) && (rule || sheetOn(st, s, it.type)) && (
                     <>
@@ -401,7 +401,7 @@ export function PartyScreen({ token, seat, onDeclined }: { token: string; seat?:
       <SentByYou s={s} me={me} />
       {/* the company's setup, after what is asked of it on this file: the account an eBL passing through it needs, then
           verification (once it's given, the account it may work from instead) */}
-      {register && <AccountCard org={org} token={token} />}
+      {register && <AccountCard s={s} org={org} token={token} />}
       {!org.kyb?.refused && <div id="verify"><VerifyCompany me={me} className="mt-6" onLink footer={!org.member && !register && org.kyb?.given ? <AccountLine org={org} token={token} /> : undefined} /></div>}
       <ReleasedToYou s={s} me={me} />
       {org.id === s.exporter && !presentFirst && <PresentToBank s={s} me={me} token={seat ? undefined : token} className="mt-6" />}
@@ -629,7 +629,7 @@ function AccountLine({ org, token }: { org: Org; token: string }) {
  * A party the file's eBL passes through registers its company first: the eBL passes only between companies on Sila.
  */
 /** Registering before the eBL reaches this party: it is issued, held and passed only between companies on Sila. */
-function AccountCard({ org, token }: { org: Org; token: string }) {
+function AccountCard({ s, org, token }: { s: Shipment; org: Org; token: string }) {
   const { L } = useT();
   const tx = useTx();
   const [name, setName] = useState("");
@@ -646,7 +646,7 @@ function AccountCard({ org, token }: { org: Org; token: string }) {
       {claimed ? <Claimed org={org} c={c} /> : (
         <>
           <h2 className="text-[15px] font-semibold">{tx("Register for the electronic bill of lading", "سجّلوا لسند الشحن الإلكتروني")}</h2>
-          <p className="mt-1 text-[12.5px] text-muted">{tx("This shipment's bill of lading is electronic (an eBL): it is issued, held and passed only between companies registered on Sila. Send your documents here now. Register before you issue, hold or pass the eBL.", "سند شحن هذه الشحنة إلكتروني: لا يُصدر ولا يُحمل ولا ينتقل إلا بين شركات مسجّلة في صلة. أرسلوا مستنداتكم هنا الآن، وسجّلوا قبل أن تصدروا سند الشحن أو تحملوه أو تنقلوه.")}</p>
+          <p className="mt-1 text-[12.5px] text-muted">{L(eblRegisterWords(s, org.id))}</p>
           <div className="mt-4 grid gap-3 sm:grid-cols-3">
             <div><label className={label}>{tx("Company", "الشركة")}</label><input readOnly aria-label={tx("Company", "الشركة")} value={L(org.name)} className={cx(field, "bg-surface-2")} /></div>
             <div><label className={label}>{tx("E-mail", "البريد")}</label><input readOnly aria-label={tx("E-mail", "البريد")} value={org.email} className={cx(field, "ltr bg-surface-2")} /></div>

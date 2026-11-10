@@ -1,11 +1,11 @@
 import { type Bi, arFem, lowerFirst, owns, upperFirst } from "../i18n";
 import { fmtDate, kwDay, relDays } from "../format";
-import { billOn, COUNTRY, docOn, MODE, POSTS, TRANSPORT_ITEMS } from "./catalog";
+import { billOn, COUNTRY, docOn, dueWords, MODE, POSTS, TRANSPORT_ITEMS } from "./catalog";
 import { sellerCarries } from "./incoterms";
 import { govName } from "./law";
 import { originalsFor, originalsSentBy, originalsWhat } from "./originals";
 import { partAr } from "./parties";
-import { declinableAs } from "./policy";
+import { declinableAs, eblIssuerOf } from "./policy";
 import { creditOf, presentBy, refIn } from "./bank";
 import { docOf, orderOf } from "./engine";
 import { CUSTOMS } from "./gov";
@@ -17,6 +17,20 @@ import type { ChecklistItem, Doc, Org, Shipment, State } from "./types";
 // every step and hold them to what the file says (server/test/journeys.test.ts).
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
+
+/**
+ * Why a party the file's eBL passes through registers, by what it does with the eBL: its issuer issues it, the shipper
+ * has it issued to it, any other receives it (run F, 10 November: a supplier read "before you issue" an eBL the line
+ * issues).
+ */
+export function eblRegisterWords(s: Shipment, org: string): Bi {
+  const lead = b("This shipment's bill of lading is electronic (an eBL): it is issued, held and passed only between companies registered on Sila. Send your documents here now.",
+    "سند شحن هذه الشحنة إلكتروني: لا يُصدر ولا يُحمل ولا ينتقل إلا بين شركات مسجّلة في صلة. أرسلوا مستنداتكم هنا الآن،");
+  const act = org === eblIssuerOf(s) ? b("Register before you issue the eBL.", "وسجّلوا قبل أن تصدروا سند الشحن.")
+    : org === (s.bl?.shipper ?? s.exporter) ? b("Register before the eBL is issued to you.", "وسجّلوا قبل أن يصدر سند الشحن إليكم.")
+      : b("Register before the eBL reaches you.", "وسجّلوا قبل أن يصل إليكم سند الشحن.");
+  return b(`${lead.en} ${act.en}`, `${lead.ar} ${act.ar}`);
+}
 const short = (st: Pick<State, "orgs">, id: string | undefined, or: Bi = b("", "")): Bi => (id && st.orgs[id]?.short) || or;
 
 /** The page when it can't open on the file: the company suspended, the file cancelled, or the company signed out. */
@@ -118,6 +132,20 @@ export function askedItemLine(st: Pick<State, "orgs" | "docs">, s: Shipment, it:
       `${fem ? "أعادها" : "أعاده"} ${by.ar}${last ? ` · ${fem ? "تُقدَّم" : "يُقدَّم"} مجدداً بحلول ${fmtDate(last, "ar")} (${relDays(last, "ar", now)})` : ""}`);
   }
   return undefined;
+}
+
+/**
+ * When a document still to send is due, on its row: what a credit calls for by the credit's last day to present (UCP 600
+ * Art. 14(c)), said so, never "Before shipping" beside a day after the goods ship (run F, 10 November: the insurance
+ * certificate read "Before shipping · 21 Jan 2027" under a credit to ship by 31 Dec); any other by its milestone and day.
+ */
+export function askedDueWords(st: Pick<State, "docs">, s: Shipment, it: ChecklistItem, now: number): Bi | undefined {
+  const at = it.dueAt, by = s.payment === "lc" ? presentBy(st, s) : undefined;
+  const day = (l: "en" | "ar") => (at ? `${fmtDate(at, l)} (${relDays(at, l, now)})` : "");
+  if (at && by && kwDay(at) === kwDay(by)) return b(`Present by ${day("en")}`, `${arFem(it.label.ar) ? "تُقدَّم" : "يُقدَّم"} بحلول ${day("ar")}`);
+  const m = dueWords(it);
+  const parts = (l: "en" | "ar") => [m?.[l] ?? "", day(l)].filter(Boolean).join(" · ");
+  return m || at ? b(parts("en"), parts("ar")) : undefined;
 }
 
 /** A forwarder, line or agent asked on a file declines what it was asked, saying why (party-screen.tsx DeclineAsked):

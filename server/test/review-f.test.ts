@@ -1,0 +1,66 @@
+import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { resetEnv, setEnv } from "@core/env";
+import { askedDueWords, eblRegisterWords } from "@core/link-words";
+import { presentBy } from "@core/bank";
+import { bankDeskTodo } from "@core/bank-words";
+import { kwDay } from "../../web/src/lib/format";
+import { eblIssuerOf } from "@core/policy";
+import { STEP, stepsOf } from "@core/process";
+import { seed } from "@core/seed";
+import type { Shipment, State } from "@core/types";
+import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
+
+// The by-hand run on Test after batch AF, run F (10 Nov, SF-26-01231: cookware and sinks from a new Chinese supplier,
+// CIF Shuwaikh Port, a letter of credit, an electronic bill of lading to the bank's order). What the screens did wrongly,
+// held here.
+
+const AT = "2026-11-10T09:00:00.000Z";
+let st: State;
+beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
+beforeEach(() => { resetEnv(); setEnv({ fabricate: false, sandbox: true, now: () => Date.parse(AT) }); st = seed(AT); });
+
+describe("run F", () => {
+  it("each party an eBL passes through reads its own act when it registers: the shipper never reads that it issues the eBL", () => {
+    const base = st.shipments[0];
+    const s = { ...base, exporter: "sup-x", bl: { ...(base.bl ?? {}), kind: "ebl", issuer: "line-x" } } as unknown as Shipment;
+    expect(eblIssuerOf(s)).toBe("line-x");
+    expect(eblRegisterWords(s, "line-x").en).toMatch(/ Register before you issue the eBL\.$/);
+    expect(eblRegisterWords(s, "sup-x").en).toMatch(/ Register before the eBL is issued to you\.$/);
+    expect(eblRegisterWords(s, "agent-x").en).toMatch(/ Register before the eBL reaches you\.$/);
+    expect(eblRegisterWords(s, "sup-x").ar).toMatch(/وسجّلوا قبل أن يصدر سند الشحن إليكم\.$/);
+    for (const org of ["sup-x", "agent-x"]) expect(eblRegisterWords(s, org).en).not.toMatch(/you issue/);
+  });
+
+  it("the order's step is the supplier's, named for its act: never 'The purchase order' by the supplier", () => {
+    const s = st.shipments.find((x) => x.exporter && !x.shippedAtOpening)!;
+    const order = stepsOf(s, Date.parse(AT)).find((x) => x.key === "order")!;
+    expect(order.who).toEqual([s.exporter]);
+    expect(STEP.order.title).toEqual({ en: "Order acceptance", ar: "قبول الطلب" });
+  });
+
+  it("under a credit, a document it calls for is due by the credit's last day to present, said so: never 'Before shipping' beside a day after the goods ship", () => {
+    const s = st.shipments.find((x) => x.payment === "lc" && presentBy(st, x))!;
+    const by = presentBy(st, s)!, now = Date.parse(AT);
+    const ins = { key: "x-ins", type: "INSCERT", label: { en: "Insurance certificate", ar: "شهادة التأمين" }, owner: s.exporter, due: "before_shipping", dueAt: by, state: "to_submit" } as const;
+    const w = askedDueWords(st, s, ins as never, now)!;
+    expect(w.en).toMatch(/^Present by \d{1,2} \w{3} \d{4} \(/);
+    expect(w.en).not.toMatch(/Before shipping/);
+    expect(w.ar).toMatch(/^تُقدَّم بحلول /);
+    // a day that isn't the credit's: its milestone and its day, as before
+    const early = { ...ins, dueAt: new Date(Date.parse(by) - 5 * 86_400_000).toISOString() };
+    expect(kwDay(early.dueAt)).not.toBe(kwDay(by));
+    expect(askedDueWords(st, s, early as never, now)!.en).toMatch(/^Before shipping · /);
+  });
+
+  it("the collecting bank's desk counts nothing to act on for a draft accepted and not due yet; due, it records the payment", () => {
+    const banks = Object.values(st.orgs).filter((o) => o.kind === "bank");
+    const s = { ...st.shipments[0], payment: "cad", collection: "da", bank: banks[0].id } as Shipment;
+    const bank = s.bank!, person = Object.values(st.people).find((p) => p.org === bank)!;
+    const maturity = "2027-01-09T00:00:00.000Z";
+    st.bankSets = [...(st.bankSets ?? []), { id: "BS-F1", shipment: s.id, to: bank, from: s.exporter, docs: [], at: AT, presentedAt: AT, received: true,
+      acts: [{ kind: "accepted", at: AT, ref: "STB-ACC-F1", maturity }] } as never];
+    const a = { org: bank, person: person?.id ?? "" };
+    expect(bankDeskTodo(st, s, bank, a, Date.parse(AT))).toBeUndefined();
+    expect(bankDeskTodo(st, s, bank, a, Date.parse("2027-01-09T09:00:00.000Z"))?.en).toMatch(/^Record whether the draft that fell due 9 Jan 2027 was paid$/);
+  });
+});

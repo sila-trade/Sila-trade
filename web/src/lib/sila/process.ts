@@ -299,7 +299,9 @@ function arrange(s: Shipment, steps: Step[]): Step[] {
 /** Each step in plain words: its name, and what happens in it. `{x}` placeholders are filled by the screen. */
 export const STEP: Record<StepKey, { title: Bi; sea?: Bi; air?: Bi; land?: Bi; swb?: Bi; telex?: Bi; paper?: Bi; ebl?: Bi; detail: Bi; detailBy?: Partial<Record<Mode, Bi>> }> = {
   order: {
-    title: b("The purchase order", "أمر الشراء"),
+    // (the step is the supplier's, "By" it: named for its act, the order's acceptance, never "The purchase order", which
+    // read as the supplier's own order, run F, 10 November)
+    title: b("Order acceptance", "قبول الطلب"),
     detail: b("The supplier reads the order and accepts it, or declines it with its reason. Once it accepts, its proforma invoice follows.", "يطّلع المورد على الطلب فيقبله، أو يعتذر عنه مع ذكر السبب. وبعد قبوله تأتي فاتورته المبدئية."),
   },
   papers: {
