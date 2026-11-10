@@ -3234,6 +3234,9 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
     notify(st, wsOf(st, to), to, b(`${orgName(st, a.org).en} needs ${keys.length} document${keys.length > 1 ? "s" : ""}`, `${orgName(st, a.org).ar} تطلب ${arDocsOf(keys.length, true)}`), b(`${s.id} · ${s.goods.en}`, `${s.id} · ${s.goods.ar}`), fileHref(wsOf(st, to), s.id), { mail: "documents_asked" });
   };
   const codes = c.codes?.map((x) => x.replace(/\D/g, ""));
+  // (the goods as the supplier's invoice lists them, given other lines of Kuwait's tariff: a classification, the importer's
+  // side's alone; run G, 10 November: the supplier was told its goods were "corrected")
+  let classified = false;
   if (codes?.length && codes.join() !== s.lines.map((l) => l.hs).join()) {
     // once the supplier's invoice lists the goods, its lines stay as listed: each is given its line of Kuwait's tariff
     // (the declared check shows where that differs from the invoice), and the codes are confirmed again
@@ -3241,7 +3244,7 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
     const value = s.lines.reduce((n, l) => n + (l.value || 0), 0);
     if (kw) s.goods = goodsName(kw);
     // (the file's broker giving the codes classifies the goods itself: they stand confirmed by it)
-    if (listed) { s.lines = s.lines.map((l, i) => ({ ...l, hs: codes[i] })); if (isFileBroker(s, a)) s.codes = { by: a.person, at: now() }; else delete s.codes; }
+    if (listed) { classified = true; s.lines = s.lines.map((l, i) => ({ ...l, hs: codes[i] })); if (isFileBroker(s, a)) s.codes = { by: a.person, at: now() }; else delete s.codes; }
     else s.lines = standInLines(s.id, s.goods, s.origin.country, codes, value || undefined);
     const moved = retariff(st, s);
     for (const it of moved.added) if (!it.doc) { const paper = st.papers.find((p) => p.org === s.importer && p.type === it.type); if (paper?.doc) { it.doc = paper.doc; it.state = "checked"; } }
@@ -3448,7 +3451,9 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
     if (org === was && was !== s.broker) toldTaken(st, s, org, b(`${orgName(st, a.org).en} gave the shipment to another broker.`, `سلّم ${subjAr(st, s, a.org)} الشحنة إلى مخلّص آخر.`));
     else notify(st, wsOf(st, org), org, title, by, fileHref(wsOf(st, org), s.id), { mail: "update", lines: lines(which) });
   };
-  if (shared.length) for (const p of new Set(partiesOf(s))) if (p !== a.org && !brokers.includes(p) && !fresh.has(p) && !(via === "agreed" && p === s.exporter)) tell(p, "shared");
+  // (a classification alone is told on the importer's side: the supplier, its forwarder and the carrier send nothing new)
+  const onlyClassified = classified && changed.every((x) => x.en === "goods");
+  if (shared.length) for (const p of new Set(partiesOf(s))) if (p !== a.org && !brokers.includes(p) && !fresh.has(p) && !(via === "agreed" && p === s.exporter) && !(onlyClassified && p !== s.importer)) tell(p, "shared");
   for (const p of brokers) if (p !== a.org && (p === was || shared.length)) tell(p, "all");
   audit(st, a, wsOf(st, a.org), b(`Corrected ${list.en} on ${s.id}`, `صحّح ${list.ar} في ${s.id}`));
 }

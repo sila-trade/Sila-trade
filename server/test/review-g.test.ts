@@ -28,5 +28,7 @@ describe("run G", () => {
     expect(f.events.at(-1)!.action.en).toBe(`Details corrected: goods; code ${dot(was)} → ${dot(to)}`);
     const told = st.mails.find((m) => m.to === s.importer && m.shipment === s.id && /^Details corrected/.test(m.subject.en))!;
     expect(told.lines?.map((l) => l.en)).toContain(`Tariff code: ${dot(was)} → ${dot(to)}`);
+    // a classification is the importer's side's: the supplier, whose invoice stays as it is, isn't told its goods changed
+    expect(st.mails.some((m) => m.to === s.exporter && m.shipment === s.id && /^Details corrected/.test(m.subject.en))).toBe(false);
   });
 });
