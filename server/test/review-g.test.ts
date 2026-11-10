@@ -34,10 +34,10 @@ describe("run G", () => {
     COMMANDS.correctDetails(st, broker, s.id, { codes: [to, ...s.lines.slice(1).map((l) => l.hs)] });
     const f = st.shipments.find((x) => x.id === s.id)!;
     expect(f.events.at(-1)!.action.en).toBe(`Details corrected: goods; code ${dot(was)} → ${dot(to)}`);
-    const told = st.mails.find((m) => m.to === s.importer && m.shipment === s.id && /^Details corrected/.test(m.subject.en))!;
+    const told = st.mails.find((m) => m.to === s.importer && m.shipment === s.id && /corrected the shipment.s details · /.test(m.subject.en))!;
     expect(told.lines?.map((l) => l.en)).toContain(`Tariff code: ${dot(was)} → ${dot(to)}`);
     // a classification is the importer's side's: the supplier, whose invoice stays as it is, isn't told its goods changed
-    expect(st.mails.some((m) => m.to === s.exporter && m.shipment === s.id && /^Details corrected/.test(m.subject.en))).toBe(false);
+    expect(st.mails.some((m) => m.to === s.exporter && m.shipment === s.id && /corrected the shipment.s details · /.test(m.subject.en))).toBe(false);
   });
 
   it("a licensed broker signing in one go sees what the checks only flag before it signs: a container whose check digit fails", () => {

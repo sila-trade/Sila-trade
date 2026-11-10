@@ -27,7 +27,7 @@ describe("a correction after the declaration was prepared", () => {
     expect(now.declaration.state).toBe("not_ready");
     expect(now.declaration.preparedBy).toBeUndefined();
     expect(now.events.some((e) => e.action.en === "The declaration is to be prepared again: the file's details changed after it was prepared")).toBe(true);
-    const told = st.notices.find((n) => n.org === s.broker && n.title.en === `Details corrected · ${s.id}`);
+    const told = st.notices.find((n) => n.org === s.broker && /corrected the shipment's details · /.test(n.title.en));
     expect(told?.body.en).toMatch(/Declaration: prepared → to prepare again, from the corrected file/);
   });
 });

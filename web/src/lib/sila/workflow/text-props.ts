@@ -1,0 +1,126 @@
+import type { Shipment, State } from "../types";
+import { partOf } from "./messages";
+
+// What every text a party reads must hold, whatever the step, the file or the words that wrote it: checked on every
+// screen, notice and e-mail of every generated walk (journeys.test.ts), so a class of defect is found everywhere at
+// once rather than on the one path a run by hand takes (the owner, 10 November).
+
+const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+const kuwaitDay = (t: number) => new Date(t + 3 * 3_600_000).toISOString().slice(0, 10);
+
+/** A text's sentences, each line and each sentence on its own; list lines ("- …") and facts ("File: …") left out. */
+function sentences(text: string): string[] {
+  // (never inside brackets: "(Decree 24. Stockholm Convention)" is one sentence's reference, not two sentences)
+  const split = (l: string) => { const out: string[] = []; let depth = 0, from = 0;
+    for (let i = 0; i < l.length; i++) { const c = l[i]; depth += c === "(" ? 1 : c === ")" && depth > 0 ? -1 : 0;
+      if (!depth && /[.!?؟]/.test(c) && /\s/.test(l[i + 1] ?? "")) { out.push(l.slice(from, i + 1)); from = i + 1; } }
+    return [...out, l.slice(from)]; };
+  return text.split(/\n+/).filter((l) => !/^\s*[-•]\s/.test(l) && !/^\s*[\p{L} ]{2,24}:\s/u.test(l))
+    .flatMap(split).map((x) => x.trim()).filter(Boolean);
+}
+// (words that carry nothing alone: a sentence is the same as another by what it says, not by its names, dates and stops)
+const LIGHT = new Set(["co", "a", "an", "to", "of", "on", "in", "at", "for", "by", "and", "or", "it", "its", "is", "was", "are", "be", "you", "your", "once", "with", "from", "this", "that", "has", "have", "then",
+  "jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "sept", "oct", "nov", "dec", "في", "من", "إلى", "على", "عن", "أو", "و", "ثم", "بعد", "قبل"]);
+
+/**
+ * A sentence a text says twice, word for word or nearly (the bank's e-mail on a collection said "Agree to handle it,
+ * or decline it; the documents come to you once you agree" in its line and again as its request, run K, 10 November).
+ * Companies' names count as one word, so "Ningbo Kaida's documents come to you once…" and "The seller's documents come
+ * to you once…" are the same sentence. `names`: the companies' names the text may hold.
+ */
+export function repeatedSentence(raw: string, rawNames: string[] = []): string | undefined {
+  const { text, names } = shielded(raw, rawNames);
+  const ss = sentences(text).map((x) => ({ x, w: wordsOf(x, names) })).filter((y) => y.w.length >= 2);
+  for (let i = 0; i < ss.length; i++) for (let j = i + 1; j < ss.length; j++)
+    if (alike(ss[i].w, ss[j].w)) return `"${ss[i].x.slice(0, 120)}" and "${ss[j].x.slice(0, 120)}"`;
+  return undefined;
+}
+/** A text with its companies' names kept whole: the stop in "Kuwait Shipping Agencies Co." ends no sentence. */
+function shielded(text: string, names: string[]): { text: string; names: string[] } {
+  const whole = (x: string) => x.replace(/\./g, "\u2024");
+  let t = text;
+  for (const n of [...new Set(names)].filter((y) => y.includes(".")).sort((a, b) => b.length - a.length)) t = t.split(n).join(whole(n));
+  return { text: t, names: names.map(whole) };
+}
+/** A sentence's words, a company's name (and "the seller", "the importer"…) counting as one. */
+function wordsOf(x: string, names: string[] = []): string[] {
+  let t = x;
+  for (const n of [...new Set(names.filter((y) => y.length >= 3))].sort((a, b) => b.length - a.length)) t = t.split(n).join(" co ");
+  const all = t.toLowerCase().replace(/['’]s\b/g, "").replace(/[^\p{L}\p{N}\s]/gu, " ").split(/\s+/).filter(Boolean)
+    .map((w) => (w === "the" || w === "seller" || w === "buyer" || w === "importer" || w === "supplier" ? "co" : w));
+  // (what the sentence says: its words that carry something, each once; numbers and dates aside)
+  return [...new Set(all.filter((w) => !LIGHT.has(w) && !/^\d+$/.test(w) && !/^sf$/.test(w)))];
+}
+/** Two sentences that say the same: the shorter's words, four in five of them at least, in the longer. */
+function alike(x: string[], y: string[]): boolean {
+  const [a, b] = x.length <= y.length ? [x, y] : [y, x];
+  const inB = new Set(b);
+  // (two words at least, all of them in the other where it has three or fewer, four in five where more)
+  const shared = a.filter((w) => inB.has(w)).length;
+  return a.length >= 2 && (a.length <= 3 ? shared === a.length : shared / a.length >= 0.8);
+}
+/**
+ * The sentences of `extra` that `said` doesn't say already, in other words or the same (`extra` and `said` each in
+ * one language): what an e-mail's request adds to the event's own line (mail/templates.ts).
+ */
+export function notSaid(rawExtra: string, rawSaid: string, rawNames: string[] = []): number[] {
+  const { text: extra, names } = shielded(rawExtra, rawNames), said = shielded(rawSaid, rawNames).text;
+  const told = sentences(said).map((x) => wordsOf(x, names)).filter((w) => w.length >= 2);
+  // (a request sentence goes only where the line says all it says: "Agree under your reference, or decline it with your
+  // reason" stays beside "Handle it, or decline it", as it says more)
+  const covered = (w: string[], t: string[]) => { const inT = new Set(t); return w.filter((x) => inT.has(x)).length / w.length >= 0.8; };
+  return sentences(extra).map((x, i) => ({ i, w: wordsOf(x, names) })).filter((y) => y.w.length < 2 || !told.some((t) => covered(y.w, t))).map((y) => y.i);
+}
+/** A text's sentences, as notSaid counts them. */
+export const sentencesOf = (text: string) => sentences(text);
+
+/**
+ * A day said in the wrong tense for today: "arrives 10 Nov" once the tenth has come, "arrived 28 Nov" before it
+ * (the dates card and the e-mail's arrival line read "Arrives" on the day the goods came in, run K, 10 November).
+ */
+export function tenseSlips(text: string, now: number): string[] {
+  const out: string[] = [], today = kuwaitDay(now), year = Number(today.slice(0, 4));
+  const day = (d: string, m: string, y?: string) => `${y ?? year}-${String(MONTHS.indexOf(m.slice(0, 3).toLowerCase()) + 1).padStart(2, "0")}-${d.padStart(2, "0")}`;
+  const date = "(\\d{1,2}) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)[a-z]*\\.?(?: (\\d{4}))?";
+  // (the verb and its own day: "Arrives: Shuwaikh Port · 10 Nov 2026", "ships around 8 Nov"; never past another verb to
+  // its day, as "Left 1 Oct · arrives 31 Oct")
+  const verbs = "arrives|ships|sails|departs|leaves port|arrived|shipped|sailed|departed|left";
+  const span = `(?:(?!\\b(?:${verbs})\\b)[^.;\\n]){0,40}?`;
+  for (const m of text.matchAll(new RegExp(`\\b(arrives|ships|sails|departs|leaves port)\\b${span}\\b${date}`, "gi")))
+    if (day(m[2], m[3], m[4]) < today) out.push(`says "${m[0]}" after that day`);
+  for (const m of text.matchAll(new RegExp(`\\b(arrived|shipped|sailed|departed|left)\\b${span}\\b${date}`, "gi")))
+    if (day(m[2], m[3], m[4]) > today) out.push(`says "${m[0]}" before that day`);
+  // (and in Arabic: "تصل في 10 نوفمبر" once it has come, "وصلت في 28 نوفمبر" before it)
+  const AR = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
+  const arDate = `(\\d{1,2}) (${AR.join("|")})(?: (\\d{4}))?`;
+  const arDay = (d: string, m: string, y?: string) => `${y ?? year}-${String(AR.indexOf(m) + 1).padStart(2, "0")}-${d.padStart(2, "0")}`;
+  const arVerbs = "تصل|يصل|تُشحن|يُشحن|تبحر|تغادر|وصلت|وصل|شُحنت|شُحن|أبحرت|غادرت";
+  const arSpan = `(?:\\s(?:(?!(?:^|\\s)(?:${arVerbs})(?:\\s|$))[^.؛\\n]){0,40}?)??`;
+  for (const m of text.matchAll(new RegExp(`(?:^|\\s)(تصل|يصل|تُشحن|يُشحن|تبحر|تغادر)${arSpan}\\s${arDate}`, "g")))
+    if (arDay(m[2], m[3], m[4]) < today) out.push(`says "${m[0].trim()}" after that day`);
+  for (const m of text.matchAll(new RegExp(`(?:^|\\s)(وصلت|وصل|شُحنت|شُحن|أبحرت|غادرت)${arSpan}\\s${arDate}`, "g")))
+    if (arDay(m[2], m[3], m[4]) > today) out.push(`says "${m[0].trim()}" before that day`);
+  return out;
+}
+
+/**
+ * Companies a text about the file names that have never had a part in it (`ever`: every company that has, at any step):
+ * a text names the file's own parties, never another file's or another account's.
+ */
+export function strangersNamed(st: Pick<State, "orgs" | "docs">, s: Shipment, text: string, ever: Set<string>): string[] {
+  const out: string[] = [];
+  const all = Object.values(st.orgs);
+  for (const o of all) {
+    if (o.kind === "operator" || o.kind === "customs" || o.kind === "agency" || ever.has(o.id) || partOf(st, s, o.id)) continue;
+    for (const n of [o.name.en, o.short.en, o.name.ar, o.short.ar]) {
+      if (!n || n.length < 8) continue;
+      const i = text.indexOf(n);
+      if (i < 0 || /[\p{L}\d]$/u.test(text.slice(0, i)) || /^[\p{L}\d]/u.test(text.slice(i + n.length))) continue;
+      // (a longer name that holds it is another company's: its own)
+      if (all.some((x) => x.id !== o.id && [x.name.en, x.short.en, x.name.ar, x.short.ar].some((y) => y && y.length > n.length && y.includes(n) && text.includes(y)))) continue;
+      out.push(o.name.en);
+      break;
+    }
+  }
+  return out;
+}

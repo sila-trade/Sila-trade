@@ -333,7 +333,7 @@ describe("found on a live run", () => {
     expect(st.requests.some((r) => r.shipment === id && r.to === agent && r.state === "open")).toBe(true);
     expect(st.requests.filter((r) => r.shipment === id && r.to === abroad && r.state === "open").every((r) => !r.keys.some((k) => s.checklist.find((i) => i.key === k)?.owner === agent))).toBe(true);
     // the agent hears of the file from its request, not as a correction
-    expect(st.notices.filter((n) => n.org === agent).map((n) => n.title.en)).not.toContainEqual(expect.stringMatching(/^Details corrected/));
+    expect(st.notices.filter((n) => n.org === agent).map((n) => n.title.en)).not.toContainEqual(expect.stringMatching(/corrected the shipment.s details/));
   });
   it("a shipped bill of lading is issued once the goods are on board, not before", () => {
     // days as Kuwait counts them, as the rule does (a UTC date is a day behind Kuwait's for three hours each night)

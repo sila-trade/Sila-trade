@@ -66,7 +66,7 @@ describe("the bank's shipping guarantee", () => {
     // the workflow reads it as what the delivery order and the approval may follow
     expect([...observe(st, file(), ARRIVED)]).toContain("guarantee");
     // the broker is told, without the bank's name, and sees the guarantee without it
-    const told = st.notices.find((n) => n.org === "bahar" && n.title.en === `Shipping guarantee for the delivery order · ${FILE}`);
+    const told = st.notices.find((n) => n.org === "bahar" && n.title.en.endsWith(`bank issued a shipping guarantee · ${FILE}`));
     expect(told?.body.en).toMatch(/QB-SG-77/);
     expect(told?.body.en).not.toMatch(/Qibla/);
     const seen = viewFor(st, "bahar").shipments.find((s) => s.id === FILE)!;
@@ -111,7 +111,7 @@ describe("the bank's shipping guarantee", () => {
     expect(() => COMMANDS.cancelGuarantee(st, imp, FILE)).toThrow(expect.objectContaining({ code: "not_now" }));
     COMMANDS.cancelGuarantee(st, { org: "qibla", person: "p-dalal" }, FILE);
     expect(file().guarantee?.cancelled?.by).toBe("p-dalal");
-    expect(st.notices.some((n) => n.org === "kap" && n.title.en === `Shipping guarantee cancelled · ${FILE}`)).toBe(true);
+    expect(st.notices.some((n) => n.org === "kap" && n.title.en === `Qibla Bank cancelled its shipping guarantee · ${FILE}`)).toBe(true);
     expect(() => COMMANDS.cancelGuarantee(st, { org: "qibla", person: "p-dalal" }, FILE)).toThrow(expect.objectContaining({ code: "not_now" }));
   });
 
@@ -159,8 +159,8 @@ describe("the bank's shipping guarantee", () => {
     const dlv = file().checklist.find((i) => i.type === "DO")!;
     dlv.owner = "gma";
     COMMANDS.recordGuarantee(st, imp, FILE, "QB-SG-77");
-    const told = st.notices.find((n) => n.org === "gma" && n.title.en === `Shipping guarantee for the delivery order · ${FILE}`);
-    expect(told?.body.en).toMatch(/Qibla Bank's shipping guarantee QB-SG-77 stands in for an original bill of lading/);
+    const told = st.notices.find((n) => n.org === "gma" && /^Qibla Bank issued a shipping guarantee for .+ · /.test(n.title.en));
+    expect(told?.body.en).toMatch(/Guarantee QB-SG-77 stands in for an original bill of lading/);
     const p = planOf("gma");
     expect(p.title).toMatch(/^Issue the delivery order for/);
     expect(p.body).toMatch(/against Qibla Bank's shipping guarantee QB-SG-77, in place of an original bill of lading/);
@@ -178,7 +178,7 @@ describe("the bank's shipping guarantee", () => {
     expect(canReturnGuarantee(st, file(), agent)).toBe(true);
     expect(planOf("gma").primary?.kind).toBe("guaranteeBack");
     COMMANDS.returnGuarantee(st, agent, FILE);
-    expect(st.notices.some((n) => n.org === "kap" && n.title.en === `Original bill of lading handed in · ${FILE}` && /gave Qibla Bank's shipping guarantee QB-SG-77 back to you: return it to the bank, which cancels it/.test(n.body.en))).toBe(true);
+    expect(st.notices.some((n) => n.org === "kap" && n.title.en.endsWith(`gave the shipping guarantee back to you · ${FILE}`) && /took an original bill of lading for Qibla Bank's guarantee QB-SG-77: return the guarantee to the bank, which cancels it/.test(n.body.en))).toBe(true);
     // its part done, said so with the guarantee it gave back, never "nothing needed"
     const back = planOf("gma");
     expect([back.tone, back.title]).toEqual(["done", "An original bill of lading was handed in"]);

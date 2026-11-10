@@ -54,8 +54,9 @@ describe("a change to the order the supplier accepted", () => {
     expect(orderOf(file(id))?.change).toBeUndefined();
     expect(orderOf(file(id))?.answer).toBe("accepted");
     expect(heard("gulf", id)).toContain(`Ningbo Everbright Lighting accepted the change to the order · ${id}`);
-    expect(heard("mirqab", id)).toContain(`Details corrected · ${id}`);
-    expect(heard("ningbo", id).slice(0, heard("ningbo", id).length - before).filter((t) => /Details corrected/.test(t))).toEqual([]);
+    // (the change is the importer's, made once the supplier accepted it)
+    expect(heard("mirqab", id)).toContain(`Gulf Horizon Trading corrected the shipment's details · ${id}`);
+    expect(heard("ningbo", id).slice(0, heard("ningbo", id).length - before).filter((t) => /corrected the shipment's details/.test(t))).toEqual([]);
     // the file's history: the supplier's answer, then what it made (seen on hosted, SF-26-01054: the other way round)
     const said = file(id).events.map((e) => e.action.en);
     expect(said.findIndex((x) => /accepted the change to the order/.test(x))).toBeLessThan(said.findIndex((x) => /^Details corrected/.test(x)));

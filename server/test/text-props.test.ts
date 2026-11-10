@@ -1,0 +1,83 @@
+import { describe, expect, it } from "vitest";
+import { repeatedSentence, strangersNamed, tenseSlips } from "@core/workflow/text-props";
+import { workflowMail } from "../src/mail/templates";
+import { MAIL } from "@core/mail";
+import { sentencesOf } from "@core/workflow/text-props";
+
+// What every text a party reads must hold, checked on every screen, notice and e-mail of every walk (journeys.test.ts):
+// here each check on its own, and the e-mail that broke the first (the owner, 10 November: "why do we need manual runs
+// to find these").
+
+describe("nothing said twice", () => {
+  it("finds a sentence said again in other words, a company's name or 'the seller' counting as one word", () => {
+    const text = "Ningbo Kaida's documents come to you once you agree to handle it.\nAgree to handle the collection under your reference. The seller's documents come to you once you agree to handle it.";
+    expect(repeatedSentence(text, ["Ningbo Kaida"])).toMatch(/documents come to you/);
+    expect(repeatedSentence("Your documents are asked once you accept it. Read the order in Sila, then accept it or decline it.")).toBeUndefined();
+  });
+  it("the bank named for a collection reads that its documents come once it agrees once, whatever the line says", () => {
+    // (the line as it was, saying what the request says too: run K, 10 November)
+    const m = workflowMail({ kind: "collection_asked", subject: { en: "Qurain names you as its bank for the collection · SF-1", ar: "تسمّيكم · SF-1" },
+      body: { en: "Handle it, or decline it. Qurain Industrial's documents come to you once you agree to handle it.", ar: "اقبلوه أو اعتذروا عنه. تصلكم مستندات Qurain Industrial بعد قبولكم." },
+      url: "https://sila.example/r", to: { en: "Sila Test Bank", ar: "بنك صلة التجريبي" }, link: true }, "en");
+    expect(m.text.match(/documents come to you once you agree/g)).toHaveLength(1);
+    // (and with the line as it is now, what comes, never what to do: actions.ts nameBank)
+    const now = workflowMail({ kind: "collection_asked", subject: { en: "Qurain names you as its bank for the collection · SF-1", ar: "تسمّيكم · SF-1" },
+      body: { en: "Qurain Industrial's documents come to you for collection once you agree to handle it.", ar: "تصلكم مستندات Qurain Industrial للتحصيل بعد قبولكم." },
+      url: "https://sila.example/r", to: { en: "Sila Test Bank", ar: "بنك صلة التجريبي" }, link: true }, "en");
+    for (const block of now.text.split("— — —")) expect(repeatedSentence(block, ["Qurain Industrial", "Qurain"])).toBeUndefined();
+    expect(m.text).toMatch(/Agree to handle the collection under your reference, or decline it with your reason\./);
+  });
+  it("every e-mail's request has as many sentences in Arabic as in English, so both are cut alike", () => {
+    for (const [k, t] of Object.entries(MAIL)) for (const x of [t.ask, t.seat?.ask]) if (x) expect(sentencesOf(x.ar).length, k).toBe(sentencesOf(x.en).length);
+  });
+  it("an e-mail's request leaves out what the event's line says in other words, and keeps what it adds", () => {
+    const m = workflowMail({ kind: "paid", subject: { en: "Salmiya paid against your proforma invoice", ar: "دفع المستورد" },
+      body: { en: "Its transfer confirmation is on the file. Confirm in Sila once the money has reached your account.", ar: "تأكيد التحويل في الملف. أكّدوا في صلة بعد أن يصل المبلغ إلى حسابكم." },
+      url: "https://sila.example/r", to: { en: "Ningbo Kaida", ar: "Ningbo Kaida" }, link: true }, "en");
+    expect(m.text).not.toMatch(/Confirm in Sila once the money reaches your account/);
+    expect(m.text).toMatch(/You are then asked for your shipping documents\./);
+  });
+});
+
+describe("a day in its tense", () => {
+  const now = Date.parse("2026-11-10T09:00:00Z");
+  it("finds 'arrives' with a day that has come and 'arrived' with one to come", () => {
+    expect(tenseSlips("Arrives: Shuwaikh Port · 10 Nov 2026", Date.parse("2026-11-11T09:00:00Z"))).toHaveLength(1);
+    expect(tenseSlips("New dates · arrives 9 Nov", now)).toHaveLength(1);
+    expect(tenseSlips("arrived 28 Nov 2026", now)).toHaveLength(1);
+    expect(tenseSlips("Arrives 28 Nov 2026 · arrived 10 Nov · shipped 8 Nov", now)).toEqual([]);
+    expect(tenseSlips("تصل في 9 نوفمبر 2026", now)).toHaveLength(1);
+    expect(tenseSlips("وصلت في 28 نوفمبر 2026", now)).toHaveLength(1);
+    expect(tenseSlips("تصل في 28 نوفمبر 2026 · وصلت في 9 نوفمبر", now)).toEqual([]);
+  });
+});
+
+describe("no stranger named", () => {
+  it("finds a company that has never had a part in the file, not one inside a longer name", () => {
+    const orgs = {
+      a: { id: "a", kind: "carrier", name: { en: "Humoud Shipping Agency", ar: "وكالة حمود" }, short: { en: "Humoud Shipping Agency", ar: "وكالة حمود" } },
+      b: { id: "b", kind: "carrier", name: { en: "Qurain Shipping Agency k1", ar: "وكالة القرين" }, short: { en: "Qurain Shipping Agency k1", ar: "وكالة القرين" } },
+    } as never;
+    const s = { id: "SF-1", importer: "i", exporter: "e", agent: "b", checklist: [], docs: [] } as never;
+    expect(strangersNamed({ orgs, docs: {} }, s, "Humoud Shipping Agency issues the delivery order", new Set())).toEqual(["Humoud Shipping Agency"]);
+    expect(strangersNamed({ orgs, docs: {} }, s, "Qurain Shipping Agency k1 issues the delivery order", new Set())).toEqual([]);
+    expect(strangersNamed({ orgs, docs: {} }, s, "Humoud Shipping Agency issued it before", new Set(["a"]))).toEqual([]);
+  });
+});
+
+describe("a day in its tense, each verb with its own day", () => {
+  it("reads 'left' and 'arrives' each with the day after it, never the next one's", () => {
+    const now = Date.parse("2026-10-05T10:00:00Z");
+    expect(tenseSlips("غادرت 1 أكتوبر 2026 · تصل 31 أكتوبر 2026", now)).toEqual([]);
+    expect(tenseSlips("Left 1 Oct 2026 · arrives 31 Oct 2026", now)).toEqual([]);
+    expect(tenseSlips("Left 9 Oct 2026 · arrives 31 Oct 2026", now)).toHaveLength(1);
+  });
+});
+
+describe("a company's name kept whole", () => {
+  it("reads 'Kuwait Shipping Agencies Co.' as one name, never as the end of a sentence", () => {
+    const names = ["Kuwait Shipping Agencies Co."];
+    expect(repeatedSentence("اعتذر وكيل الشحن لشركة الطيران Kuwait Shipping Agencies Co. عن إذن التسليم · SF-26-0417. لا يمثّل الناقل. اطلبوه من وكيل الشحن لشركة الطيران الذي يمثّل الناقل.", names)).toBeUndefined();
+    expect(repeatedSentence("Kuwait Shipping Agencies Co. declined the delivery order. Kuwait Shipping Agencies Co. declined the delivery order for you.", names)).toBeDefined();
+  });
+});

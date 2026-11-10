@@ -39,7 +39,7 @@ describe("a body's duty exemption for a shipment", () => {
     COMMANDS.recordDutyExempt(st, imp, FILE, "military", "MOD-1");
     expect(file().dutyExempt).toMatchObject({ basis: "military", ref: "MOD-1", codes: [...new Set(hs())], by: imp.person });
     expect(file().events.some((e) => /recorded the military exemption MOD-1 for this shipment/.test(e.action.en))).toBe(true);
-    const told = st.notices.find((n) => n.org === "bahar" && n.title.en === `Military exemption · ${FILE}`);
+    const told = st.notices.find((n) => n.org === "bahar" && n.title.en.endsWith(`recorded the military exemption · ${FILE}`));
     expect(told?.body.en).toMatch(/which the duty estimate leaves out: claim it on the declaration/);
     // once
     expect(() => COMMANDS.recordDutyExempt(st, imp, FILE, "charity", "MOSA-1")).toThrow(expect.objectContaining({ code: "not_now" }));

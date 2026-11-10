@@ -40,6 +40,9 @@ import { choicesOf, observe } from "@core/workflow/trace";
 import { type Combo, type Valid, complete, every, pairwise, unmet } from "@core/workflow/combos";
 import { leaks } from "@core/workflow/sees";
 import { messageProblems } from "@core/workflow/messages";
+import { repeatedSentence, strangersNamed, tenseSlips } from "@core/workflow/text-props";
+import { mailKind } from "@core/mail";
+import { workflowMail } from "../src/mail/templates";
 import { catalogueProblems, flushRecorded } from "./catalogue";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
@@ -656,6 +659,8 @@ let once = new Set<string>();
 let failed = new Set<string>(), warned = new Set<string>();
 /** the companies on the file before the step just taken (one it took off the file may hear so) */
 let wasParties: string[] = [];
+/** every company that has had a part in the file at any step: a text may name it */
+let everParties = new Set<string>();
 /** a document the walk's party added beyond the checklist, or an eBL it received to attach */
 let extra = "";
 /** a supplier new to Sila, in the seller's country, named by its e-mail */
@@ -1005,7 +1010,13 @@ function screenProps(where: string, who: string, words: { screen: string; words:
   const askedAs = [...new Set(s.checklist.map((i) => i.type))].map((t) => [t, { specific: docOn(s, t).en, plain: DOC[t]?.name.en ?? "" }] as const)
     .filter(([, n]) => n.plain && n.specific !== n.plain && n.specific.toLowerCase().endsWith(n.plain.toLowerCase()));
   const twice = (t: string) => { const parts = t.split(/[,;·،]\s*|\s+and\s+/).map((x) => x.trim()).filter((x) => x.length >= 4); return parts.find((x, i) => i > 0 && x === parts[i - 1]); };
+  const names = Object.values(st.orgs).filter((o) => o.kind !== "operator").flatMap((o) => [o.name.en, o.short.en]);
   for (const w of words) {
+    // what every text must hold (workflow/text-props.ts): nothing said twice, a day in its tense, no stranger named
+    const again = repeatedSentence(w.words.en, names);
+    if (again) problems.push(`${where}: ${who} ${w.screen} says one thing twice: ${again}`);
+    for (const x of [...tenseSlips(w.words.en, now), ...tenseSlips(w.words.ar, now)]) problems.push(`${where}: ${who} ${w.screen} ${x}: "${w.words.en.slice(0, 200)}"`);
+    for (const x of strangersNamed(st, s, `${w.words.en}\n${w.words.ar}`, everParties)) problems.push(`${where}: ${who} ${w.screen} names ${x}, which has no part in the file: "${w.words.en.slice(0, 200)}"`);
     for (const o of named) for (const n of [o.name.en, o.short.en].filter((x) => x.length >= 6 && !/[\u0600-\u06FF]/.test(x)))
       if (w.words.ar.includes(n) && !w.words.ar.includes(o.name.ar) && !w.words.ar.includes(o.short.ar)) problems.push(`${where}: ${who} ${w.screen} names ${n} in English on its Arabic screen, where it has an Arabic name: "${w.words.ar.slice(0, 200)}"`);
     for (const lang of ["en", "ar"] as const) { const d = twice(w.words[lang]); if (d) problems.push(`${where}: ${who} ${w.screen} lists "${d}" twice running: "${w.words[lang].slice(0, 200)}"`); }
@@ -1154,8 +1165,29 @@ function snapshotOf(where: string) {
     plans: Object.fromEntries(parties().map((o) => [o, { ...stepOf(o, now), today: stepOf(o, today) }])), st }));
   const notices = st.notices.slice(0, st.notices.length - seenNotices).reverse(), mails = st.mails.slice(0, st.mails.length - seenMails).reverse();
   seenNotices = st.notices.length; seenMails = st.mails.length;
+  for (const o of [...parties(), ...wasParties]) everParties.add(o);
   // each goes once, to a company with a part in the file, and is true for the one it tells (workflow/messages.ts)
   for (const x of messageProblems(st, s, notices, mails, wasParties)) problems.push(`${where}: ${x}`);
+  // and holds what every text holds (workflow/text-props.ts), the e-mail as its reader gets it: its line, its facts and
+  // the request its kind adds (mail/templates.ts), in each language
+  // (the companies' names count as one word; Sila's own is a word of the text: "verified on Sila")
+  const orgNames = Object.values(st.orgs).filter((o) => o.kind !== "operator").flatMap((o) => [o.name.en, o.short.en, o.name.ar, o.short.ar]);
+  for (const x of notices.filter((y) => y.href.includes(id) || y.title.en.includes(id) || y.body.en.includes(id))) {
+    const text = `${x.title.en}. ${x.body.en}`, again = repeatedSentence(text, orgNames);
+    if (again) problems.push(`${where}: a notice to ${nm(x.org)} says one thing twice: ${again}`);
+    for (const w of [...tenseSlips(text, now), ...tenseSlips(`${x.title.ar}. ${x.body.ar}`, now)]) problems.push(`${where}: a notice to ${nm(x.org)} ${w}`);
+    for (const w of strangersNamed(st, s, `${text}\n${x.title.ar} ${x.body.ar}`, everParties)) problems.push(`${where}: a notice to ${nm(x.org)} names ${w}, which has no part in the file: "${text.slice(0, 200)}"`);
+  }
+  for (const m of mails.filter((y) => y.shipment === id)) {
+    const to = st.orgs[m.to]?.name ?? { en: "", ar: "" };
+    const r = workflowMail({ kind: mailKind(m), subject: m.subject, body: m.body, lines: m.lines, url: "https://sila.example/x", to, link: !!m.token }, "en");
+    for (const block of r.text.split("— — —")) {
+      const again = repeatedSentence(block, orgNames);
+      if (again) problems.push(`${where}: an e-mail to ${nm(m.to)} (${mailKind(m)}) says one thing twice: ${again}`);
+    }
+    for (const w of tenseSlips(r.text, now)) problems.push(`${where}: an e-mail to ${nm(m.to)} ${w}`);
+    for (const w of strangersNamed(st, s, r.text, everParties)) problems.push(`${where}: an e-mail to ${nm(m.to)} names ${w}, which has no part in the file: "${m.subject.en}"`);
+  }
   // each is one the message catalogue lists, to a part it names, in both languages (catalogue.ts)
   for (const x of catalogueProblems(st, s, notices, mails)) problems.push(`${where}: ${x}`);
   // and true on the day it is sent
@@ -2785,7 +2817,7 @@ beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); if (OUT) fs.
 afterAll(() => flushRecorded());
 beforeEach(() => {
   if (tariffMoved) { loadTariffFile(tariffPath()); tariffMoved = false; }
-  resetEnv(); now = AT; n = 1; step = 0; changes = 0; viewsOf = { changes: -1, now: -1 }; views = new Map(); plans = new Map(); log = []; texts = []; problems = []; seenPlans = {}; trace = new Map(); pace = "as-told"; turned = false; how = SETUP; lineOrigin = undefined; supplier = undefined; client = undefined; earlier = undefined; ncvUntil = undefined; declined = new Set(); once = new Set(); failed = new Set(); warned = new Set(); wasParties = []; extra = ""; setEnv({ fabricate: false, now: () => now });
+  resetEnv(); now = AT; n = 1; step = 0; changes = 0; viewsOf = { changes: -1, now: -1 }; views = new Map(); plans = new Map(); log = []; texts = []; problems = []; seenPlans = {}; trace = new Map(); pace = "as-told"; turned = false; how = SETUP; lineOrigin = undefined; supplier = undefined; client = undefined; earlier = undefined; ncvUntil = undefined; declined = new Set(); once = new Set(); failed = new Set(); warned = new Set(); wasParties = []; everParties = new Set(); extra = ""; setEnv({ fabricate: false, now: () => now });
   st = seed(iso(AT));
   if (process.env.SILA_CAST === "other") recast(st);
   st.orgs.qibla = { ...st.orgs.qibla, member: true };
@@ -3380,7 +3412,7 @@ on("paths")("the paths that go wrong", () => {
     submit(swb.key);
     expect(file().bankHold?.bank).toBe("qibla");
     // the seller and the importer hear it plainly: the bank agrees by taking on the collection
-    expect(st.mails.some((m) => m.to === "ningbo" && asRe(/Goods consigned to Qibla Bank/).test(m.subject.en) && /agrees by taking on the collection/.test(m.body?.en ?? ""))).toBe(true);
+    expect(st.mails.some((m) => m.to === "ningbo" && asRe(/consigns the goods to Qibla Bank/).test(m.subject.en) && /agrees by taking on the collection/.test(m.body?.en ?? ""))).toBe(true);
     expect(bodyOf("qibla")).toMatch(/The goods are consigned to you, so the carrier delivers them only on your release, and handling the collection means agreeing to that\./);
     // it declines: the goods stay consigned to a bank that hasn't agreed, and the seller has the carrier change it
     COMMANDS.answerCollection(st, actor("qibla"), id, false, "", "Not our customer");

@@ -138,7 +138,7 @@ describe("a broker's appointment, signed once for every shipment", () => {
     COMMANDS.acceptShipment(st, bahar, a);
     const told = st.mails.slice(0, st.mails.length - n).filter((m) => m.to === "mirqab");
     expect(told.length).toBeGreaterThan(0);
-    expect(told.every((m) => m.shipment === a && m.href === "/broker/" && m.kind === "appointment_answered" && /went to another broker/.test(m.subject.en))).toBe(true);
+    expect(told.every((m) => m.shipment === a && m.href === "/broker/" && m.kind === "appointment_answered" && /gave the shipment to another broker · /.test(m.subject.en))).toBe(true);
   });
 
   it("a broker named by the party arranging the clearance that is the importer's broker already is asked at once", () => {

@@ -169,7 +169,7 @@ describe("the goods are their lines in Kuwait's tariff", () => {
     expect(types(s)).toContain("PHYTO");
     expect(s.events.map((e) => e.action.en)).toEqual(expect.arrayContaining([expect.stringMatching(/^Details corrected: goods/)]));
     // the parties are told what changed, from what to what
-    const told = (await pool.query<{ data: { to: string; subject: { en: string }; lines?: { en: string }[] } }>("select data from mails where data->>'shipment' = $1", [id])).rows.map((r) => r.data).filter((m) => /^Details corrected/.test(m.subject.en));
+    const told = (await pool.query<{ data: { to: string; subject: { en: string }; lines?: { en: string }[] } }>("select data from mails where data->>'shipment' = $1", [id])).rows.map((r) => r.data).filter((m) => /corrected the shipment.s details · /.test(m.subject.en));
     expect(told.find((m) => m.to === "najd")?.lines?.map((l) => l.en)).toEqual([`Goods: ${goodsName(tariffLines([{ hs: "200989110000" }])!).en} → ${s.goods.en}`]);
     // the supplier's invoice lists the goods: from then on they are its lines, one code for each
     const supplier = await supplierOf(id, "najd", "p-qahtani");

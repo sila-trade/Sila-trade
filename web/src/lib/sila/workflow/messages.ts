@@ -8,12 +8,12 @@ import type { Mail, Notice, Shipment, State } from "../types";
 // e-mail to customs or an agency (their desks show the file), and what it says has happened has, for the one it tells.
 
 /** A company with a part in the file: its parties, Sila's staff, customs, the agencies the file reaches. */
-function partOf(st: Pick<State, "orgs" | "docs">, s: Shipment, org: string): boolean {
+export function partOf(st: Pick<State, "orgs" | "docs">, s: Shipment, org: string): boolean {
   const o = st.orgs[org];
   if (!o) return false;
   if (o.kind === "operator" || org === CUSTOMS || o.kind === "agency") return true;
   return [s.importer, s.broker, s.awaitingBroker, s.exporter, ...(s.suppliers ?? []), s.forwarder, ...(s.handedTo ?? []).map((h) => h.to), s.bank, s.sellerBank, s.bankHold?.bank, s.line, s.agent, s.bl?.issuer, s.clearance?.by].includes(org)
-    || docsOn(s).some((d) => st.docs[d]?.ebl?.steps.some((x) => x.to === org || x.by === org))
+    || docsOn(s).some((d) => st.docs[d]?.ebl?.carrier === org || st.docs[d]?.ebl?.steps.some((x) => x.to === org || x.by === org))
     // (a company asked for a document on the file, named by its e-mail: on it by that)
     || s.checklist.some((i) => i.addedBy === "asked" && i.owner === org);
 }

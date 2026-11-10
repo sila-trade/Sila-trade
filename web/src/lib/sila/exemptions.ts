@@ -41,7 +41,5 @@ export const DUTY_BASIS: Record<DutyBasis, { name: Bi; row: Bi; body: Bi; ref: B
 };
 /** A basis's name inside a sentence ("the military exemption", "goods returned"); one led by a body's initials stays. */
 export const inSentence = (x: string) => (/^[A-Z]{2,}/.test(x) ? x : `${x.charAt(0).toLowerCase()}${x.slice(1)}`);
-/** A basis's name as a notice's title: its sheet line without the body's initials ("Industrial exemption"). */
-export const titleOf = (x: Bi): Bi => ({ en: x.en.replace(/ \([^)]*\)$/, ""), ar: x.ar.replace(/ \([^)]*\)$/, "") });
 /** The bases that read an export declaration: its day is the export's, before the file. */
 export const RETURNED: DutyBasis[] = ["returned", "repaired"];

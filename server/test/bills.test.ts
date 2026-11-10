@@ -130,7 +130,7 @@ describe("where the bank's shipping guarantee stands", () => {
     expect(planOf("qibla")).toMatchObject({ tone: "do", title: "Record shipping guarantee QB-SG-77 cancelled", primary: { kind: "guaranteeCancel" } });
     COMMANDS.cancelGuarantee(st, { org: "qibla", person: "p-dalal" }, FILE);
     expect(planOf("qibla").primary?.kind).not.toBe("guaranteeCancel");
-    expect(st.notices.some((n) => n.org === "kap" && /Shipping guarantee cancelled/.test(n.title.en))).toBe(true);
+    expect(st.notices.some((n) => n.org === "kap" && /cancelled its shipping guarantee · /.test(n.title.en))).toBe(true);
   });
 
   it("none without a guarantee", () => {

@@ -1,3 +1,4 @@
+import { notSaid, sentencesOf } from "@core/workflow/text-props";
 import { type Bi, tidy } from "../../../web/src/lib/i18n";
 import { MAIL, type MailKind } from "@core/mail";
 
@@ -105,6 +106,15 @@ export function fileTopic(id: string, side: "from" | "to" | "of", other?: Bi): B
  * reader is asked to do, and the one button. A request link's e-mail is for a party without an account; the others
  * are for someone working in Sila.
  */
+/** The request's sentences the line doesn't say: all of it where the two languages don't have as many sentences. */
+function askLeft(ask: Bi, said: Bi): Bi | undefined {
+  const en = sentencesOf(ask.en), ar = sentencesOf(ask.ar), keep = notSaid(ask.en, said.en);
+  if (keep.length === en.length) return ask;
+  // (each language on its own where they don't have as many: mail-templates.test.ts keeps them in step)
+  if (en.length !== ar.length) { const k = notSaid(ask.ar, said.ar); return keep.length || k.length ? { en: keep.map((i) => en[i]).join(" "), ar: k.map((i) => ar[i]).join(" ") } : undefined; }
+  return keep.length ? { en: keep.map((i) => en[i]).join(" "), ar: keep.map((i) => ar[i]).join(" ") } : undefined;
+}
+
 export function workflowMail(d: { kind: MailKind; subject: Bi; body?: Bi; lines?: Bi[]; url: string; to: Bi; link: boolean; file?: FileFacts; many?: boolean; topic?: Bi; account?: boolean }, lang: "en" | "ar"): Rendered {
   // someone working in Sila gets the seat's wording where the kind has one; a link party the link's; several events in
   // one e-mail (`many`) are asked nothing beyond the button, as each kind's ask is about one
@@ -115,10 +125,10 @@ export function workflowMail(d: { kind: MailKind; subject: Bi; body?: Bi; lines?
   const hello = b(d.to.en.trim() ? `Hello ${d.to.en.trim()},` : "Hello,", d.to.ar.trim() ? `مرحباً ${d.to.ar.trim()}،` : "مرحباً،");
   // the event's own line, unless it only repeats the subject or the file (its reference and goods are in the box below)
   const said = d.body && d.body.en.trim() && d.body.en !== d.subject.en && !(d.file && d.body.en.startsWith(d.file.id)) ? d.body : undefined;
-  // what the reader is asked, unless the event's line says it already (a supplier was told twice to confirm the money
-  // arrived, 7 November): the same words, whatever the stops between them
-  const words = (x: string) => x.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
-  const ask = t.ask && !(said && words(said.en).includes(words(t.ask.en))) ? t.ask : undefined;
+  // what the reader is asked, less what the event's line says already, in its words or in others (a supplier was told
+  // twice to confirm the money arrived, 7 November; a bank twice that the documents come once it agrees, 10 November):
+  // sentence by sentence, the English deciding for both languages where they have as many
+  const ask = t.ask && said ? askLeft(t.ask, said) : t.ask;
   const foot = d.kind === "invite_broker" || d.kind === "invite_client" ? b("You get this e-mail because a company named you on Sila. If you don't know it, you can ignore this e-mail.", "تصلكم هذه الرسالة لأن شركة سمّتكم في صلة. إن لم تعرفوها فتجاهلوا الرسالة.")
     : d.kind === "digest" ? b("You get this e-mail once a day when there is something new for you in Sila. You can turn it off in your settings.", "تصلكم هذه الرسالة مرة في اليوم عند وجود جديد لكم في صلة، ويمكنكم إيقافها من إعداداتكم.")
     // (what Sila is, to a party that may never have heard of it: a supplier abroad's first e-mail was a link from an

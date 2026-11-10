@@ -63,7 +63,7 @@ describe("the industrial exemption", () => {
     const said = dutySaid(st, file(), words);
     expect(said).toMatch(/PAI's industrial exemption B9-2026-55101/);
     // the broker is told and claims it on the declaration, from the sheet
-    expect(st.notices.some((n) => n.org === "bahar" && n.title.en === `Industrial exemption · ${FILE}` && /claim it on the declaration/.test(n.body.en))).toBe(true);
+    expect(st.notices.some((n) => n.org === "bahar" && n.title.en.endsWith(`recorded PAI's industrial exemption · ${FILE}`) && /claim it on the declaration/.test(n.body.en))).toBe(true);
     const row = sheetRows(st, file(), st.orgs.bahar, words).find((r) => r.k === "Industrial exemption (PAI)");
     expect(row).toMatchObject({ v: expect.stringMatching(/^B9-2026-55101 · .* · certificate PAI-IE-1$/), group: "documents" });
     // once

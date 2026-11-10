@@ -95,7 +95,7 @@ describe("marking the goods released", () => {
     expect(d.state).toBe("filed");
     expect(awaitingRelease(file())).toBe(false);
     expect(file().events.at(-1)?.action.en).toBe("Released by customs");
-    expect(st.notices.some((n) => n.org === "mirqab" && n.title.en === `Released by customs · ${OPEN}`)).toBe(true);
+    expect(st.notices.some((n) => n.org === "mirqab" && /marked the goods released by customs · /.test(n.title.en) && n.title.en.endsWith(OPEN))).toBe(true);
     expect(canRecordRelease(st, owner, file())).toBe(false);
     expect(() => COMMANDS.recordRelease(st, owner, OPEN)).toThrow(expect.objectContaining({ code: "not_now" }));
   });

@@ -94,7 +94,7 @@ describe("a file's e-mails to one address, as one", () => {
     const shared = "shared@batch.example.org";
     const ids = await queue([
       { shipment: "SF-26-0909", subject: "Documents presented under the letter of credit · SF-26-0909", to: "qibla", email: shared },
-      { shipment: "SF-26-0909", subject: "Details corrected · SF-26-0909", to: "gulf", email: shared },
+      { shipment: "SF-26-0909", subject: "Gulf Horizon Trading corrected the shipment's details · SF-26-0909", to: "gulf", email: shared },
       { shipment: "SF-26-0909", subject: "New dates · SF-26-0909", to: "gulf", email: shared },
     ]);
     const r = await rows(ids);
@@ -104,7 +104,7 @@ describe("a file's e-mails to one address, as one", () => {
     expect(await drainOutbox(pool, config(), quiet)).toBe(2);
     const out = (await rows(ids)).filter((x) => x.payload.rendered).map((x) => x.payload.rendered as { to: string; subject: string; text: string });
     const bank = out.find((x) => /letter of credit/.test(x.subject))!, gulf = out.find((x) => /^New dates, and 1 more update · SF-26-0909/.test(x.subject))!;
-    expect(bank.text).not.toMatch(/Details corrected|New dates/);
+    expect(bank.text).not.toMatch(/corrected the shipment's details|New dates/);
     expect(gulf.text).not.toMatch(/letter of credit/);
     expect(out.every((x) => x.to === shared)).toBe(true);
   });

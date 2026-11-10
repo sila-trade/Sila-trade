@@ -3,15 +3,15 @@
  "total": 0,
  "files": {},
  "named": {
-  "total": 509,
+  "total": 507,
   "files": {
    "web/src/components/sila/new-shipment.tsx": 50,
-   "web/src/components/sila/entry.tsx": 31,
+   "web/src/components/sila/entry.tsx": 30,
    "web/src/components/sila/bank-space.tsx": 29,
    "web/src/components/sila/file-view.tsx": 27,
    "web/src/components/sila/bank-acts.tsx": 26,
-   "web/src/components/sila/party-screen.tsx": 16,
    "web/src/app/register/page.tsx": 15,
+   "web/src/components/sila/party-screen.tsx": 15,
    "web/src/components/sila/checklist.tsx": 14,
    "web/src/components/sila/bank-set.tsx": 13,
    "web/src/app/platform/checks/page.tsx": 11,
