@@ -202,8 +202,10 @@ export const openingWords = {
     return youBook ? b(`Dates and where the goods leave from come with the booking: your forwarder adds them to the file, and the ${doc.en} confirms them.`, `تأتي المواعيد ومكان المغادرة مع الحجز: يضيفها وكيل شحنكم إلى الملف، ويؤكدها ${doc.ar}.`)
       : b(`Dates and where the goods leave from come with the booking: ${sup.en} or its forwarder adds them to the file, and the ${doc.en} confirms them.`, `تأتي المواعيد ومكان المغادرة مع الحجز: يضيفها ${sup.ar} أو وكيل شحنه إلى الملف، ويؤكدها ${doc.ar}.`);
   },
-  /** what the importer needn't send: its company papers, from its account, and the broker's appointment, already signed */
-  papers: (fills: boolean): Bi => b(`Your company papers come from your account${fills ? ", and the broker's appointment is the one you have already signed" : ""}. Nothing to send for them.`, `أوراق شركتكم من حسابكم${fills ? "، وتفويض المخلّص هو الذي وقّعتموه من قبل" : ""}، ولا حاجة لإرسالها.`),
+  /** what the importer needn't send: its company papers, from its account, and the broker's appointment, signed before
+   * or signed now as the file opens (never "already signed" before it is: run K, 10 November) */
+  papers: (appointment?: "signed" | "signing"): Bi => b(`Your company papers come from your account${appointment === "signed" ? ", and the broker's appointment is the one you have already signed" : appointment === "signing" ? ", and the broker's appointment is the one you sign as you open it" : ""}. Nothing to send for them.`,
+    `أوراق شركتكم من حسابكم${appointment === "signed" ? "، وتفويض المخلّص هو الذي وقّعتموه من قبل" : appointment === "signing" ? "، وتفويض المخلّص هو الذي توقّعونه عند فتح الملف" : ""}، ولا حاجة لإرسالها.`),
   signing: (broker: string): Bi => b(`You sign ${owns(broker)} appointment. Once it accepts, it gets your company papers and this file.`, `توقّعون تفويض ${broker}، وعند قبوله تصله أوراق شركتكم وهذا الملف.`),
   byEmail: (email: string): Bi => b(`You sign the appointment of the brokerage at ${email}. Sila e-mails it an invitation. Once it registers, the appointment waits for its answer, and this file goes to it when it accepts.`, `توقّعون تفويض مكتب التخليص صاحب البريد ${email}. ترسل صلة إليه دعوة، وعند تسجيله ينتظر التفويض ردّه، ويصله هذا الملف عند قبوله.`),
   /** the clearance left to another party: it names the broker (`who`: its name; the party's role where it has none yet) */

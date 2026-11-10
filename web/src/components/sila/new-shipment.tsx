@@ -761,7 +761,7 @@ function Wizard() {
                   {mode === "sea" && f.bill === "ebl" && <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{f.payment === "lc" || f.payment === "cad"
                     ? tx("The bill of lading is electronic: the supplier, whoever issues the bill, both banks and the shipping agent register on Sila from their links before they take part.", "سند الشحن إلكتروني: يسجّل المورد ومُصدِر سند الشحن والبنكان والوكيل الملاحي في صلة من روابطهم قبل أن يشاركوا.")
                     : tx("The bill of lading is electronic: the supplier, whoever issues the bill and the shipping agent register on Sila from their links before they take part.", "سند الشحن إلكتروني: يسجّل المورد ومُصدِر سند الشحن والوكيل الملاحي في صلة من روابطهم قبل أن يشاركوا.")}</li>}
-                  <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{say(openingWords.papers(!!(mandate || signing)))}</li>
+                  <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{say(openingWords.papers(signing ? "signing" : mandate ? "signed" : undefined))}</li>
                   <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{signing ? say(openingWords.signing(brokerName))
                     : byEmail ? say(openingWords.byEmail(brokerName))
                     : arranging ? say(openingWords.arranging(arranging === "supplier" ? "supplier" : arranging === "line" ? "line" : "forwarder",

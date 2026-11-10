@@ -41,8 +41,11 @@ describe("what happens when the file opens, from the core", () => {
     expect(openingWords.bookingDates(bill, false).en).toBe("Dates and where the goods leave from come with the booking: the supplier or its forwarder adds them to the file, and the bill of lading confirms them.");
     expect(openingWords.arranging("line").en).toBe("The shipping line or its agent is asked to name the customs broker. One you appointed gets the file once it accepts; one new to you, you appoint first.");
     // (an appointment doesn't "fill itself": it is the one already signed: D375)
-    expect(openingWords.papers(true).en).toBe("Your company papers come from your account, and the broker's appointment is the one you have already signed. Nothing to send for them.");
-    expect(openingWords.papers(true).ar).toBe("أوراق شركتكم من حسابكم، وتفويض المخلّص هو الذي وقّعتموه من قبل، ولا حاجة لإرسالها.");
+    expect(openingWords.papers("signed").en).toBe("Your company papers come from your account, and the broker's appointment is the one you have already signed. Nothing to send for them.");
+    expect(openingWords.papers("signed").ar).toBe("أوراق شركتكم من حسابكم، وتفويض المخلّص هو الذي وقّعتموه من قبل، ولا حاجة لإرسالها.");
+    // (run K, 10 November: an appointment signed as the file opens isn't "already signed" before it is)
+    expect(openingWords.papers("signing").en).toBe("Your company papers come from your account, and the broker's appointment is the one you sign as you open it. Nothing to send for them.");
+    expect(openingWords.papers("signing").ar).toBe("أوراق شركتكم من حسابكم، وتفويض المخلّص هو الذي توقّعونه عند فتح الملف، ولا حاجة لإرسالها.");
   });
 });
 

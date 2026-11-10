@@ -7,7 +7,7 @@ import { originalsFor, originalsSentBy, originalsWhat } from "./originals";
 import { partAr } from "./parties";
 import { declinableAs, eblIssuerOf } from "./policy";
 import { creditOf, presentBy, refIn } from "./bank";
-import { agentOf, docOf, orderOf, underHouseBill } from "./engine";
+import { agentOf, docOf, houseBillExpected, orderOf, underHouseBill } from "./engine";
 import { CUSTOMS } from "./gov";
 import { bookedOn } from "./desk-card";
 import type { ChecklistItem, Doc, Org, Shipment, State } from "./types";
@@ -154,14 +154,18 @@ export function askedDueWords(st: Pick<State, "docs">, s: Shipment, it: Checklis
 
 /** A forwarder, line or agent asked on a file declines what it was asked, saying why (party-screen.tsx DeclineAsked):
  * the party that names it (the seller where it contracts the carriage, the importer otherwise) names another. */
-export function declineAskedWords(st: Pick<State, "orgs">, s: Shipment, org: string) {
+export function declineAskedWords(st: Pick<State, "orgs" | "docs">, s: Shipment, org: string) {
   const as = declinableAs(s, org);
   if (!as) return undefined;
   const { them, themAr } = namerOf(st, s, as);
+  // the agent acts for whoever issues the bill: the carrier, or under a forwarder's own house bill the forwarder (run J,
+  // 10 November: "If you don't act for the carrier of these goods" to the agent a forwarder's air waybill named)
+  const fwd = as !== "forwarder" && as !== "line" && s.forwarder && houseBillExpected(st, s) ? st.orgs[s.forwarder]?.short : undefined;
   return {
     title: as === "forwarder" ? b("Decline the booking", "اعتذروا عن الحجز") : as === "line" ? b(`Decline the ${billOn(s).en}`, `اعتذروا عن ${billOn(s).ar}`) : b("Decline the delivery order", "اعتذروا عن إذن التسليم"),
     body: as === "forwarder" ? b(`If you can't take this shipment on, decline it and say why: ${them.en} names another forwarder.`, `إن لم تتمكنوا من تولّي هذه الشحنة فاعتذروا عنها واذكروا السبب، ويسمّي ${themAr} وكيل شحن آخر.`)
       : as === "line" ? b(`If you don't carry these goods, decline and say why: ${them.en} names the line that does.`, `إن لم تكونوا ناقل هذه البضاعة فاعتذروا واذكروا السبب، ويسمّي ${themAr} الخط الذي ينقلها.`)
+      : fwd ? b(`If you don't act for ${fwd.en} on these goods, decline and say why: ${them.en} asks the agent that does.`, `إن لم تكونوا وكلاء ${fwd.ar} في هذه البضاعة فاعتذروا واذكروا السبب، ويطلبه ${themAr} من الوكيل المعني.`)
       : b(`If you don't act for the carrier of these goods, decline and say why: ${them.en} asks the agent that does.`, `إن لم تكونوا وكلاء ناقل هذه البضاعة فاعتذروا واذكروا السبب، ويطلبه ${themAr} من الوكيل المعني.`),
     why: b(`Why you decline it (${them.en} reads this)`, `سبب الاعتذار (يقرؤه ${themAr})`),
     // once declined: the link closes, and the page says so instead of the link's end

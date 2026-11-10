@@ -83,7 +83,8 @@ export const TEMPLATES = {
 export type Template = keyof typeof TEMPLATES;
 
 /** What a workflow e-mail is about: the file, as its parties know it. */
-export type FileFacts = { id: string; goods: Bi; arrives?: Bi; at?: Bi };
+/** `arrived`: the goods are in, so the arrival line reads "Arrived" (run K, 10 November: "Arrives: … 10 Nov" once they had) */
+export type FileFacts = { id: string; goods: Bi; arrives?: Bi; at?: Bi; arrived?: boolean };
 
 /**
  * The conversation an e-mail about a shipment belongs to, the same for every e-mail to one person about it (the owner, 7
@@ -128,7 +129,7 @@ export function workflowMail(d: { kind: MailKind; subject: Bi; body?: Bi; lines?
   const facts = (l: "en" | "ar"): [string, string][] => d.file ? [
     [l === "ar" ? "الملف" : "File", d.file.id],
     [l === "ar" ? "البضاعة" : "Goods", d.file.goods[l]],
-    ...(d.file.arrives ? [[l === "ar" ? "الوصول" : "Arrives", `${d.file.arrives[l]}${d.file.at ? ` · ${d.file.at[l]}` : ""}`] as [string, string]] : []),
+    ...(d.file.arrives ? [[l === "ar" ? "الوصول" : d.file.arrived ? "Arrived" : "Arrives", `${d.file.arrives[l]}${d.file.at ? ` · ${d.file.at[l]}` : ""}`] as [string, string]] : []),
   ] : [];
   const text = order.map((l) => [hello[l], "", d.subject[l], ...(said ? [said[l]] : []), ...facts(l).map(([k, v]) => `${k}: ${v}`), ...(d.lines ?? []).map((x) => `- ${x[l]}`),
     ...(ask ? ["", ask[l]] : []), "", `${t.cta[l]}: ${d.url}`, "", foot[l]].join("\n")).join("\n\n— — —\n\n");
