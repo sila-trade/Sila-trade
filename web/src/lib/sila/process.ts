@@ -199,7 +199,9 @@ export function stepsOf(s: Shipment, now: number, creditIn = true, sets: Pick<Ba
     const acts = last?.acts ?? [], maturity = acts.find((x) => x.kind === "accepted")?.maturity;
     const when = state === "done" ? s.bankRelease?.on ?? acts.at(-1)?.at ?? last?.presentedAt : maturity ?? last?.presentedAt;
     const out = acts.some((x) => x.kind === "released" || x.kind === "accepted");
-    steps.push({ key: "payment", who: s.bank ? [s.exporter, s.bank] : [s.exporter], items: [], state, when, ...(out ? { released: true as const } : {}) });
+    // (the supplier presents, the bank decides, and the importer settles, pays or accepts: all three are the step's, run
+    // F, 10 November: "By Ningbo Kaida and Sila Test Bank" while the importer's step was to settle)
+    steps.push({ key: "payment", who: s.bank ? [s.exporter, s.bank, s.importer] : [s.exporter, s.importer], items: [], state, when, ...(out ? { released: true as const } : {}) });
   }
   // the carrier's agent gives what arrives with the goods; until the file names it, the items wait with the importer or its
   // broker, but the step is still the agent's to take

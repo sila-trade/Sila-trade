@@ -3,6 +3,7 @@ import type { Pool, PoolClient } from "pg";
 import nodemailer from "nodemailer";
 import type { Doc, Mail, Org, Person, Shipment } from "@core/types";
 import { goodsSeenBy } from "@core/view";
+import { worksWithoutAccount } from "@core/policy";
 import { reservedEmail } from "@core/banks";
 import { langOfCountry } from "@core/countries";
 import { POSTS } from "@core/catalog";
@@ -138,8 +139,9 @@ async function renderMails(pool: Pool | PoolClient, c: Config, ms: Mail[]): Prom
     const other = !threaded ? undefined : (await pool.query<{ data: Org }>("select data from orgs where id = $1", [side === "from" ? ship!.exporter : ship!.importer])).rows[0]?.data;
     const topic = threaded ? fileTopic(ship!.id, side, other?.short) : undefined;
     const thread = threaded ? threadOf(c, ship!.id, m.email) : undefined;
-    if (ms.length === 1) return { to: m.email, thread, mail: workflowMail({ kind: mailKind(m), subject: m.subject, body: m.body, lines: m.lines, url, to, link: !!m.token, file, topic }, lang) };
-    return { to: m.email, thread, mail: workflowMail({ ...together(ms), url, to, link: !!m.token, file, topic }, lang) };
+    const account = !!m.token && !worksWithoutAccount(org, ship);
+    if (ms.length === 1) return { to: m.email, thread, mail: workflowMail({ kind: mailKind(m), subject: m.subject, body: m.body, lines: m.lines, url, to, link: !!m.token, file, topic, account }, lang) };
+    return { to: m.email, thread, mail: workflowMail({ ...together(ms), url, to, link: !!m.token, file, topic, account }, lang) };
   }
 }
 

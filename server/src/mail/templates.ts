@@ -104,7 +104,7 @@ export function fileTopic(id: string, side: "from" | "to" | "of", other?: Bi): B
  * reader is asked to do, and the one button. A request link's e-mail is for a party without an account; the others
  * are for someone working in Sila.
  */
-export function workflowMail(d: { kind: MailKind; subject: Bi; body?: Bi; lines?: Bi[]; url: string; to: Bi; link: boolean; file?: FileFacts; many?: boolean; topic?: Bi }, lang: "en" | "ar"): Rendered {
+export function workflowMail(d: { kind: MailKind; subject: Bi; body?: Bi; lines?: Bi[]; url: string; to: Bi; link: boolean; file?: FileFacts; many?: boolean; topic?: Bi; account?: boolean }, lang: "en" | "ar"): Rendered {
   // someone working in Sila gets the seat's wording where the kind has one; a link party the link's; several events in
   // one e-mail (`many`) are asked nothing beyond the button, as each kind's ask is about one
   const k = !d.link && MAIL[d.kind].seat ? MAIL[d.kind].seat! : MAIL[d.kind];
@@ -122,7 +122,8 @@ export function workflowMail(d: { kind: MailKind; subject: Bi; body?: Bi; lines?
     : d.kind === "digest" ? b("You get this e-mail once a day when there is something new for you in Sila. You can turn it off in your settings.", "تصلكم هذه الرسالة مرة في اليوم عند وجود جديد لكم في صلة، ويمكنكم إيقافها من إعداداتكم.")
     // (what Sila is, to a party that may never have heard of it: a supplier abroad's first e-mail was a link from an
     // unknown platform, 7 November)
-    : d.link ? b(`Sila is the platform this shipment's documents are handled on, and you need no account. This link is for ${d.to.en}. Sila carries documents inside the platform only: this e-mail holds the link, never a document.`, `صلة هي المنصة التي تُدار فيها مستندات هذه الشحنة، ولا تحتاجون إلى حساب. هذا الرابط لـ${d.to.ar}. تنقل صلة المستندات داخل المنصة فقط: هذه الرسالة تحمل الرابط ولا تحمل أي مستند.`)
+    // (an account is needed by a company that has one or that an eBL passes through: policy.ts worksWithoutAccount)
+    : d.link ? b(`Sila is the platform this shipment's documents are handled on${d.account ? "" : ", and you need no account"}. This link is for ${d.to.en}. Sila carries documents inside the platform only: this e-mail holds the link, never a document.`, `صلة هي المنصة التي تُدار فيها مستندات هذه الشحنة${d.account ? "" : "، ولا تحتاجون إلى حساب"}. هذا الرابط لـ${d.to.ar}. تنقل صلة المستندات داخل المنصة فقط: هذه الرسالة تحمل الرابط ولا تحمل أي مستند.`)
     : b("You get this e-mail because you work on this in Sila. Sila carries documents inside the platform only, never by e-mail.", "تصلكم هذه الرسالة لأنكم تعملون على ذلك في صلة. تنقل صلة المستندات داخل المنصة فقط، ولا ترسلها بالبريد أبداً.");
   const facts = (l: "en" | "ar"): [string, string][] => d.file ? [
     [l === "ar" ? "الملف" : "File", d.file.id],

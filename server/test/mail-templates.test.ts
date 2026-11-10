@@ -76,6 +76,18 @@ describe("an e-mail with a link", () => {
     expect(m.text).toMatch(/Sila is the platform this shipment's documents are handled on, and you need no account/);
     expect(m.text).toMatch(/صلة هي المنصة التي تُدار فيها مستندات هذه الشحنة/);
   });
+  it("to a party that has an account, or that an eBL passes through, never says no account is needed (run F, 10 November)", async () => {
+    const { workflowMail } = await import("../src/mail/templates");
+    const { worksWithoutAccount } = await import("@core/policy");
+    const m = workflowMail({ kind: "order", subject: { en: "Your company is verified on Sila", ar: "وُثّقت شركتكم في صلة" }, url: "https://sila-trading.com/request/?t=x", to: { en: "Ningbo Kaida Kitchenware Co., Ltd.", ar: "Ningbo Kaida Kitchenware Co., Ltd." }, link: true, account: true }, "en");
+    expect(m.text).toMatch(/Sila is the platform this shipment's documents are handled on\. This link is for Ningbo Kaida/);
+    expect(m.text).not.toMatch(/no account|لا تحتاجون إلى حساب/);
+    // who needs one: a company with an account; a party the file's eBL passes through; not a supplier on a paper bill
+    const s = { mode: "sea", billKind: "ebl", exporter: "sup", importer: "imp", checklist: [], docs: [] } as never;
+    expect(worksWithoutAccount({ id: "sup", member: true }, s)).toBe(false);
+    expect(worksWithoutAccount({ id: "sup", member: false }, s)).toBe(false);
+    expect(worksWithoutAccount({ id: "sup", member: false }, { ...(s as object), billKind: "paper" } as never)).toBe(true);
+  });
 });
 
 describe("what the reader is asked, said once", () => {

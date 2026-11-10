@@ -63,7 +63,8 @@ describe("goods that need an import permit before they ship, under a credit", ()
     expect(steps.find((x) => x.key === "supplier")!.items.map((i) => i.type)).not.toContain("FREIGHT");
     expect(file(id).bank).toBeUndefined();
     expect(keys.indexOf("shipping")).toBeLessThan(keys.indexOf("payment"));
-    expect(steps.find((x) => x.key === "payment")!.who).toEqual(["ningbo"]);
+    // (the supplier presents, and the importer settles: run F, 10 November)
+    expect(steps.find((x) => x.key === "payment")!.who).toEqual(["ningbo", file(id).importer]);
   });
 
   it("the permit goes to the supplier: its country's certificate is issued to the permit's conditions", () => {
@@ -158,7 +159,7 @@ describe("the credit's payment and insurance", () => {
     const { id, bank } = asked();
     const at = (s: ReturnType<typeof file>) => stepsOf(s, Date.parse(AT), true, sets).find((x) => x.key === "payment")!;
     let sets: Parameters<typeof stepsOf>[3] = [];
-    expect(at(file(id))).toMatchObject({ state: "upcoming", who: ["ningbo", bank], items: [] });
+    expect(at(file(id))).toMatchObject({ state: "upcoming", who: ["ningbo", bank, file(id).importer], items: [] });
     // everything in: the supplier's turn to present
     const all = { ...file(id), checklist: file(id).checklist.map((i) => ({ ...i, state: "checked" as const })) };
     expect(at(all).state).toBe("now");

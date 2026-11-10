@@ -278,11 +278,8 @@ function SendAdvice({ s, me, set, bare }: { s: Shipment; me: Me; set: BankSet; b
 function PresentationAnswer({ s, me, set }: { s: Shipment; me: Me; set: BankSet }) {
   const tx = useTx(), say = useSay();
   const st = me.st, ask = importerAsk(s, set);
-  const asked = [...(set.acts ?? [])].reverse().find((x) => x.kind === "presented" || x.kind === "complying" || x.kind === "accepted");
-  const today = kwDay(clock());
   const [mode, setMode] = useState<"" | "done" | "refuse">("");
   const [why, setWhy] = useState("");
-  const [on, setOn] = useState(today);
   const w = presentationAnswerWords(st, s, set);
   if (!ask || !w) return null;
   const said = ask === "maturity" ? set.atMaturity : set.drawee;
@@ -302,19 +299,18 @@ function PresentationAnswer({ s, me, set }: { s: Shipment; me: Me; set: BankSet 
       {refusable && <div className="mt-3 flex flex-wrap gap-2">{mode === "refuse" ? refuseButtons : <button onClick={() => setMode("refuse")} className={btn.secondary}>{refuse}</button>}</div>}
     </div>
   );
-  const min = asked ? kwDay(asked.at) : undefined;
+  // (no day asked: the day the importer marks it is the day recorded, the owner's decision of 5 November, RUN-PLAN 6)
   return (
     <div className="border-t border-line px-5 py-4">
       {w.refused && <p className="mb-2 text-[13px] font-medium">{say(w.refused)}</p>}
       <p className="text-[13px]">{say(w.what)}</p>
-      {mode === "done" && <div className="mt-3 max-w-xs"><label className={label} htmlFor={`on-${set.id}`}>{say(w.on)}</label><input id={`on-${set.id}`} type="date" value={on} min={min} max={today} onChange={(e) => setOn(e.target.value)} className={cx(field, "ltr")} /></div>}
       {refuseBox}
       <div className="mt-3 flex flex-wrap gap-2">
         {mode === "" ? <>
           <button onClick={() => setMode("done")} className={btn.primary}>{mark}</button>
           {refusable && <button onClick={() => setMode("refuse")} className={btn.secondary}>{refuse}</button>}
         </> : mode === "refuse" ? refuseButtons : <>
-          <button disabled={!on || on > today || (!!min && on < min)} onClick={() => { honourCollection(me.actor, s.id, set.id, new Date(`${on}T12:00:00Z`).toISOString()); setMode(""); }} className={btn.primary}>{tx("Confirm", "تأكيد")}</button>
+          <button onClick={() => { honourCollection(me.actor, s.id, set.id); setMode(""); }} className={btn.primary}>{tx("Confirm", "تأكيد")}</button>
           <button onClick={() => setMode("")} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>
         </>}
       </div>

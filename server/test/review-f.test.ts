@@ -46,6 +46,9 @@ describe("run F", () => {
     expect(w.en).toMatch(/^Present by \d{1,2} \w{3} \d{4} \(/);
     expect(w.en).not.toMatch(/Before shipping/);
     expect(w.ar).toMatch(/^تُقدَّم بحلول /);
+    // a line issuing the bill for the seller: needed by then, never "Before arrival" beside a day after the goods arrive
+    const bl = { ...ins, key: "x-bl", type: "BL", label: { en: "Bill of lading", ar: "سند الشحن" }, owner: "line-x", due: "before_arrival" };
+    expect(askedDueWords(st, s, bl as never, now)!.en).toMatch(/^Needed by \d{1,2} \w{3} \d{4} \(/);
     // a day that isn't the credit's: its milestone and its day, as before
     const early = { ...ins, dueAt: new Date(Date.parse(by) - 5 * 86_400_000).toISOString() };
     expect(kwDay(early.dueAt)).not.toBe(kwDay(by));
@@ -62,5 +65,11 @@ describe("run F", () => {
     const a = { org: bank, person: person?.id ?? "" };
     expect(bankDeskTodo(st, s, bank, a, Date.parse(AT))).toBeUndefined();
     expect(bankDeskTodo(st, s, bank, a, Date.parse("2027-01-09T09:00:00.000Z"))?.en).toMatch(/^Record whether the draft that fell due 9 Jan 2027 was paid$/);
+  });
+
+  it("the payment step under a credit is the supplier's, the bank's and the importer's: the importer settles", () => {
+    const s = { ...st.shipments.find((x) => x.payment === "lc")!, bank: Object.values(st.orgs).find((o) => o.kind === "bank")!.id };
+    const pay = stepsOf(s, Date.parse(AT)).find((x) => x.key === "payment")!;
+    expect(pay.who).toEqual([s.exporter, s.bank, s.importer]);
   });
 });

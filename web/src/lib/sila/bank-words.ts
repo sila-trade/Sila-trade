@@ -392,7 +392,6 @@ export function presentationAnswerWords(st: Pick<State, "orgs">, s: Shipment, se
     // (refused before: under acceptance the documents went to the importer with its acceptance, the bank holds the accepted draft)
     refused: !said || said.pay ? undefined : ask === "maturity" ? b(`You said on ${fmtDate(said.at, "en")} that you won't pay it. While ${bank.en} holds the accepted draft you can still pay it.`, `أبلغتم في ${fmtDate(said.at, "ar")} أنكم لن تسدّدوها. وما دام ${bank.ar} يحتفظ بالكمبيالة المقبولة يمكنكم سدادها.`)
       : b(`You refused on ${fmtDate(said.at, "en")}. While ${bank.en} holds the documents you can still ${ask === "accept" ? "accept the draft" : "pay"}.`, `رفضتم في ${fmtDate(said.at, "ar")}. وما دام ${bank.ar} يحتفظ بالمستندات يمكنكم ${ask === "accept" ? "قبول الكمبيالة" : "السداد"}.`),
-    on: ask === "accept" || fin ? b("Signed on", "تاريخ التوقيع") : b("Paid on", "تاريخ السداد"),
   };
 }
 

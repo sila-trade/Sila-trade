@@ -1085,6 +1085,14 @@ export const mustRegister = (st: Pick<State, "orgs" | "docs">, s: Shipment, org:
   !!st.orgs[org] && !st.orgs[org].member && eblFile(st, s) && eblParties(s).includes(org);
 
 /**
+ * A party a link is for works without an account: unless its company has one, or the file's eBL passes through it and it
+ * registers first (mustRegister). Its e-mails say so only then (run F, 10 November: a supplier that had just registered
+ * for the eBL read "you need no account").
+ */
+export const worksWithoutAccount = (o: Pick<Org, "id" | "member"> | undefined, s?: Shipment) =>
+  !o?.member && !(s && eblFile({ docs: {} }, s) && eblParties(s).includes(o?.id ?? ""));
+
+/**
  * Why a carrier or a forwarder with an account gives its papers, when it must: an eBL on one of its files passes through
  * it (only between verified companies). Otherwise it works from its account without them.
  */

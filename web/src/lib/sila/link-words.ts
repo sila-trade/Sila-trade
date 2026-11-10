@@ -142,7 +142,11 @@ export function askedItemLine(st: Pick<State, "orgs" | "docs">, s: Shipment, it:
 export function askedDueWords(st: Pick<State, "docs">, s: Shipment, it: ChecklistItem, now: number): Bi | undefined {
   const at = it.dueAt, by = s.payment === "lc" ? presentBy(st, s) : undefined;
   const day = (l: "en" | "ar") => (at ? `${fmtDate(at, l)} (${relDays(at, l, now)})` : "");
-  if (at && by && kwDay(at) === kwDay(by)) return b(`Present by ${day("en")}`, `${arFem(it.label.ar) ? "تُقدَّم" : "يُقدَّم"} بحلول ${day("ar")}`);
+  // (the seller presents it; a line or forwarder issuing it for the seller has it ready by then, never "Before arrival"
+  // beside it: the line's bill row read "Before arrival · 21 Jan 2027" for goods arriving 2 Dec)
+  const fem = arFem(it.label.ar);
+  if (at && by && kwDay(at) === kwDay(by)) return it.owner === s.exporter ? b(`Present by ${day("en")}`, `${fem ? "تُقدَّم" : "يُقدَّم"} بحلول ${day("ar")}`)
+    : b(`Needed by ${day("en")}`, `${fem ? "مطلوبة" : "مطلوب"} بحلول ${day("ar")}`);
   const m = dueWords(it);
   const parts = (l: "en" | "ar") => [m?.[l] ?? "", day(l)].filter(Boolean).join(" · ");
   return m || at ? b(parts("en"), parts("ar")) : undefined;

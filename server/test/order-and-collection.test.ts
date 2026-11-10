@@ -7,7 +7,7 @@ import { askRefusal, bankJoined, canAnswerCollection, canAnswerPresentation, can
 import { bankSpace, seesDoc, viewFor } from "@core/view";
 import { approveBlockers, submitBlockers } from "@core/procedure";
 import { planFor } from "@core/plan";
-import { onSilaWords, presentToBankWords, setStandingWords } from "@core/bank-words";
+import { onSilaWords, presentationAnswerWords, presentToBankWords, setStandingWords } from "@core/bank-words";
 import { extrasFor } from "@core/library";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
@@ -296,6 +296,8 @@ describe("the collecting bank", () => {
     expect(heard.some((n) => n.to === "ningbo" && /not paid by the importer/i.test(n.title) && /arrived short/.test(n.body))).toBe(true);
     // it may still pay at the bank while the bank holds the documents, and records it: the bank confirms and releases them
     expect(canAnswerPresentation(st, file(id), imp, sets(id)[0])).toBe(true);
+    // no day asked: the day it marks it is the day recorded (the owner, 5 November; run F asked "Paid on")
+    expect(presentationAnswerWords(st, file(id), sets(id)[0])).not.toHaveProperty("on");
     COMMANDS.honourCollection(st, imp, id, set.id);
     expect(sets(id)[0].drawee).toMatchObject({ pay: true, by: "p-fatima" });
     expect(st.mails.some((m) => m.to === desk.org && m.kind === "bank_act" && /marked your request STB-P-4 as paid/.test(m.subject.en))).toBe(true);
