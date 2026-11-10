@@ -4,7 +4,7 @@ import { docsAsked } from "./regulation";
 import { lineOf } from "./tariff";
 import type { DocType, Org, Shipment, State } from "./types";
 import { valuationUses } from "./value";
-import { CARRIAGE_TYPES, originGroup } from "./catalog";
+import { CARRIAGE_TYPES, originGroup, PERMIT_DOCS } from "./catalog";
 import { askerOfDoc } from "./engine";
 import { agenciesOn } from "./env";
 
@@ -28,8 +28,9 @@ export const OPERATOR = "sila";
 /** The documents of carriage (each mode's). */
 export const CARRIAGE: DocType[] = [...CARRIAGE_TYPES, "TELEX"];
 
-/** The Kuwaiti approvals and releases customs checks before it releases the goods. */
-const APPROVALS: DocType[] = ["COC", "FOOD", "MOH", "PAAF", "TYPE", "CHEM", "AGENCY", "DUALUSE", "DGD"];
+/** The Kuwaiti approvals and releases customs checks before it releases the goods: the importer's permits (catalog.ts
+ * PERMIT_DOCS), the exporter's dual-use statement and the shipper's dangerous goods declaration. */
+const APPROVALS: DocType[] = [...PERMIT_DOCS, "DUALUSE", "DGD"];
 
 const CUSTOMS_USES: DocType[] = [
   "INV", "PL", "WEIGHT", "COO", ...CARRIAGE, "MANIFEST", "DO",

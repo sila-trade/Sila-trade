@@ -2,7 +2,7 @@ import { type Bi, lowerFirst } from "../i18n";
 import { triggerText } from "./regulation/words";
 import { fromFiling, isActionable, isDeclared, isOpen, orderOf, preparable, hasArrived } from "./engine";
 import { agencyNames, agencyRef } from "./tariff";
-import { GOODS, MODE, TRANSPORT_ITEMS } from "./catalog";
+import { GOODS, MODE, PERMIT_DOCS, TRANSPORT_ITEMS } from "./catalog";
 import type { BankSet, ChecklistItem, ClearanceBy, Doc, DocType, Financing, Mode, Rule, Shipment } from "./types";
 import { advancePending, BEFORE_PAYMENT, bankOpen, docsWithBank, proformaPending } from "./bank";
 import { choicesOf, holds, ORDERS } from "./workflow/flows";
@@ -21,7 +21,7 @@ export const UNNAMED_AGENT = "~agent";
 /** the broker's appointment (the company's own papers are its account's, not a file's) */
 const PAPERS: DocType[] = ["MANDATE"];
 const TRANSPORT = TRANSPORT_ITEMS;
-const APPROVALS: DocType[] = ["COC", "TYPE", "CHEM", "FOOD", "PAAF", "MOH", "AGENCY"];
+const APPROVALS: DocType[] = PERMIT_DOCS;
 /** the payment's own documents: a letter of credit */
 const CREDIT: DocType[] = ["PROFORMA", "LC"];
 /** An approval from another agency: applied for, sometimes inspected or sampled, then a certificate. */

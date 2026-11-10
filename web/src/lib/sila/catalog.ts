@@ -49,6 +49,14 @@ const NAMED_RULES = new Map<string, Bi>();
  * A document's name on a file, as the file was opened: by sea the transport document is the one the parties agreed on
  * it (a sea waybill is not a bill of lading), so every screen, e-mail and PDF names it the way the file does.
  */
+/**
+ * The importer's permits, approvals and undertakings for the goods themselves, which the authorities check before they
+ * release them: one list for the file's steps ("Permits and approvals", process.ts) and for what customs uses (gov.ts).
+ * (the undertaking not to dispose of chemicals goes with the customs declaration, Customs Instruction 1/2025; run G,
+ * 10 November: it sat among the supplier's documents and customs' list left it out)
+ */
+export const PERMIT_DOCS: DocType[] = ["COC", "TYPE", "CHEM", "FOOD", "PAAF", "MOH", "AGENCY", "NODISPOSE"];
+
 /** A document by its name and its number, "Inspection report KTIR-1102"; by its name alone where it carries no number, never
  * "Inspection report : …" (run G, 10 November). */
 export const docRef = (name: Bi, number?: string): Bi => (number?.trim() ? { en: `${name.en} ${number.trim()}`, ar: `${name.ar} ${number.trim()}` } : name);
