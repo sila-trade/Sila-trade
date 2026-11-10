@@ -4,12 +4,12 @@ Two platforms since 2 November. **Production** (`sila-trading.com`) runs `main`;
 runs `sila-redesign`; work collects on the work branch first. This page says what each one runs and what waits, and is
 updated with every release.
 
-## Now (10 November, Production at batch W, Test at batch AF)
+## Now (10 November, Production at batch W, Test at batch AG)
 
 | | Branch | Commit live | What it carries |
 |---|---|---|---|
 | **Production** | `main` (at 97d60f53) | 97d60f53 (app); sign-in 90c77dda | Test's version: batches A–W, shipped on the owner's command (7 Nov, after release run 278) |
-| **Test** | `sila-redesign` | 8591015e (app); sign-in 6e46dfbc | Batches A–AF, with SANDBOX on |
+| **Test** | `sila-redesign` | c3fce3ab (app); sign-in 6e46dfbc | Batches A–AG, with SANDBOX on |
 | **Work branch** | `wip/library-2026-10-30` | (not deployed) | Test's, and Fawaz's packs 33–42 with their replay test (no app change) |
 
 ## Batches, in order (nothing waits for Production)
@@ -45,6 +45,7 @@ updated with every release.
 | AD | 2b055ada | The by-hand runs A to E on Test after batch AC (RUN-PLAN D310–D346, 10 Nov) and the root-cause checks they led to: one vocabulary per mode that every form and rule takes the journey, places and agent from (an air file never names a port); a sentence never names its reader as someone else; notice counted in Kuwait days; the same act pressed twice running goes once (two files opened by one double press); a document a rule names (the GCC's certificate of origin, a charter party bill) named so on every screen; a list of a file's documents names several of one kind once; a recorded party named in the reader's language; a supplier's own tariff code flagged, never sent back; the reader takes a wrapped country and an "Exporter / producer" block; packing list lines under one code count against their own invoice line. The walks now fail any screen naming a document otherwise than the file asks it, a reader as someone else, or a word of another mode. Release runs 300, 302 and 304 failed on those new checks (fixed), 306 passed | run 306 | 10 Nov, 05:50 | waits |
 | AE | 729cec4b | Run C's leftovers and run E on batch AD (RUN-PLAN D347–D353, 10 Nov): the bill of exchange asked after the transport document it is drawn with; the airline's own agent never asked whether "your agent" sends its documents; a supplier's own twelve-digit code never becomes the file's goods code; a document goes back to its sender only when a failing check names it; a goods line outside Kuwait's tariff leads the importer to correct the file's details, its broker waiting on it; a brokerage's request names the goods as its file does (one reading of the goods a party sees); goods names without the tariff's "n.e.s.". The walks now fail any document sent back that no failing check names, and any step telling the importer all is done while a check holds the file. Release run 310 failed on those two new walk rules (a cancelled file; a sea waybill on the bill's row), fixed; 308 cancelled to fold D351 in; 312 passed | run 312 | 10 Nov, 07:25 | waits |
 | AF | 8591015e | The owner's answer of 10 Nov (RUN-PLAN D354): the importer's broker changes a goods line's tariff code itself while it prepares the declaration, once the supplier's invoice lists the goods, and before it files; its change is recorded as its confirmation of the codes; it may also ask the importer to change them. Only the codes: the file's other details stay the importer's | run 314 | 10 Nov, 07:51 | waits |
+| AG | c3fce3ab | The owner's decision of 10 Nov (RUN-PLAN D355): a supplier's bank account and its bank's letter are optional in its verification; it is verified on its registry extract and signatory, an eBL included, and an account it gives is checked as before; an account not given is never asked for, waited on or shown | run 316 | 10 Nov, 09:14 | waits |
 
 Each batch includes the ones above it. Production takes one commit, never a mix.
 
