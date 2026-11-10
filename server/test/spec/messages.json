@@ -1609,7 +1609,7 @@
   },
   {
    "en": "{name} sends you an order",
-   "ar": "{name} ترسل إليكم طلباً",
+   "ar": "يرسل إليكم المستورد {name} طلباً",
    "to": [
     "supplier"
    ],
@@ -1617,7 +1617,7 @@
   },
   {
    "en": "{name} sends you an order · {file}",
-   "ar": "{name} ترسل إليكم طلباً · {file}",
+   "ar": "يرسل إليكم المستورد {name} طلباً · {file}",
    "to": [
     "supplier"
    ],

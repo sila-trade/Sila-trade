@@ -709,8 +709,8 @@ for the file's particulars.
 | {name} refused the documents · {file} | رفض {name} المستندات · {file} | correction, presented |
 | {name} says it paid · {file} | تذكر {name} أنها دفعت · {file} | update |
 | {name} sends the documents for {name} · {file} | ترسل {name} المستندات عن {name} · {file} | notice only |
-| {name} sends you an order | {name} ترسل إليكم طلباً | notice only |
-| {name} sends you an order · {file} | {name} ترسل إليكم طلباً · {file} | order |
+| {name} sends you an order | يرسل إليكم المستورد {name} طلباً | notice only |
+| {name} sends you an order · {file} | يرسل إليكم المستورد {name} طلباً · {file} | order |
 | {name} sent the {named} you asked for · {file} | أرسلت {name} ما طلبتموه: {named} · {file} | update |
 | {name} sent the original bills of lading back · {file} | أعادت {name} أصول بوليصة الشحن · {file} | update |
 | {name} sent you the import permit ({name}) · {file} | أرسلت {name} إليكم إذن استيراد (الهيئة العامة للزراعة) · {file} | released |

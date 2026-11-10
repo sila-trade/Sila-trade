@@ -11,6 +11,7 @@ import { seed } from "@core/seed";
 import type { State } from "@core/types";
 import { seesDoc, viewFor } from "@core/view";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
+import { MAIL } from "@core/mail";
 
 // Paid in advance, as in practice: the seller's proforma first, with the product's own papers the buyer checks before
 // paying; the importer pays against it through its bank, never in Sila, and uploads its bank's transfer confirmation
@@ -157,6 +158,22 @@ describe("advance payment, in the order practice runs it", () => {
     const steps = stepsOf(s, now, true);
     expect(steps.find((x) => x.key === "advance")?.state).toBe("done");
     expect(steps.find((x) => x.key === "supplier")?.state).not.toBe("upcoming");
+  });
+
+  it("the Arabic of what each side is told agrees with the company it names, \"the supplier\" or \"the importer\" (D382)", () => {
+    // (run H, 10 November: "قبل المورد … الطلب · تصل مستنداتها", "تأكيد التحويل من بنكها", "تجهّز البضاعة وتشحنها")
+    const id = COMMANDS.createShipment(st, imp, { mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CIF Shuwaikh",
+      codes: ["841451100001"], share: true, broker: "mirqab", payment: "advance", billKind: "swb" }) as string;
+    const told = (org: string, re: RegExp) => st.notices.filter((n) => n.org === org && n.href.includes(id)).find((n) => re.test(n.title.en))!;
+    expect(told("ningbo", /sends you an order/).title.ar).toMatch(/^يرسل إليكم المستورد /);
+    COMMANDS.answerOrder(st, seller, id, true);
+    expect(told("gulf", /accepted the order/).body.ar).toBe("تصل مستنداته إلى الملف عند إرسالها.");
+    send(id, "PROFORMA");
+    send(id, "SETTLE", imp, { number: "STB-TT-1" });
+    expect(told("ningbo", /paid against your proforma/).body.ar).toMatch(/^تأكيد التحويل من بنكه STB-TT-1 /);
+    COMMANDS.confirmPayment(st, seller, id);
+    expect(told("gulf", /confirmed your payment arrived/).body.ar).toBe("يجهّز البضاعة ويشحنها الآن، ويرسل مستندات الشحن إلى الملف.");    // (and the e-mail on a document come in names the document, whatever its gender: "راجعوه" read for an invoice)
+    expect(MAIL.received.ask?.ar).toBe("راجعوا المستند ثم أرسلوه إلى الأطراف التي تستخدمه.");
   });
 
   it("the order and the payment, open on a file just opened, show no date: the day it opened is no deadline (D376)", () => {

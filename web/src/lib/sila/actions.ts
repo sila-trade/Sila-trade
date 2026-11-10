@@ -304,7 +304,7 @@ const orderAwaited = (s: Shipment) => !!s.exporter && !orderOf(s) && !s.shippedA
 function orderSent(st: State, s: Shipment) {
   // (a seller delivering under D terms that the importer left the clearance to hears of it with the order, in one e-mail)
   const clears = s.clearance?.by === s.exporter;
-  notify(st, wsOf(st, s.exporter), s.exporter, b(`${orgName(st, s.importer).en} sends you an order`, `${orgName(st, s.importer).ar} ترسل إليكم طلباً`),
+  notify(st, wsOf(st, s.exporter), s.exporter, b(`${orgName(st, s.importer).en} sends you an order`, `يرسل إليكم ${subjAr(st, s, s.importer)} طلباً`),
     b(`${s.id} · ${s.goods.en}`, `${s.id} · ${s.goods.ar}`), fileHref(wsOf(st, s.exporter), s.id),
     { mail: "order", ...(clears ? { lines: [b("You arrange the customs clearance too: once you accept the order, you name the customs broker", "وترتّبون التخليص الجمركي أيضاً: بعد قبولكم الطلب تسمّون المخلّص الجمركي")] } : {}) });
 }
@@ -1497,7 +1497,7 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   // and confirms here once the money is in its account
   if (type === "SETTLE" && s.payment === "advance" && a.org === s.importer && advancePending(s) && st.orgs[s.exporter])
     notify(st, wsOf(st, s.exporter), s.exporter, b(`${orgName(st, a.org).en} paid against your proforma invoice`, `دفع ${subjAr(st, s, a.org)} بموجب فاتورتكم المبدئية`),
-      b(`Its bank's transfer confirmation${doc.number ? ` ${doc.number}` : ""} is on the file. Confirm in Sila once the money reaches your account: you are then asked for your shipping documents.`, `تأكيد التحويل من بنكها${doc.number ? ` ${doc.number}` : ""} في الملف. أكّدوا في صلة بعد وصول المبلغ إلى حسابكم، ثم تُطلب منكم مستندات الشحن.`),
+      b(`Its bank's transfer confirmation${doc.number ? ` ${doc.number}` : ""} is on the file. Confirm in Sila once the money reaches your account: you are then asked for your shipping documents.`, `تأكيد التحويل من بنكه${doc.number ? ` ${doc.number}` : ""} في الملف. أكّدوا في صلة بعد وصول المبلغ إلى حسابكم، ثم تُطلب منكم مستندات الشحن.`),
       fileHref(wsOf(st, s.exporter), s.id), { mail: "paid" });
   // the owner's request closes once everything on it is in, whoever added the last of it
   const req = st.requests.find((r) => r.shipment === s.id && r.to === it.owner && r.state === "open");
@@ -2719,7 +2719,7 @@ export function answerOrder(st: State, a: Actor, shipId: string, accept: boolean
   s.order = { org: a.org, answer: accept ? "accepted" : "declined", at: t, by: a.person, ...(accept ? {} : { reason: why }) };
   if (!accept) for (const r of st.requests) if (r.shipment === s.id && r.to === a.org && r.state === "open") r.state = "done";
   const title = accept ? b(`${sup.en} accepted the order · ${s.id}`, `قبل المورد ${sup.ar} الطلب · ${s.id}`) : b(`${sup.en} declined the order · ${s.id}`, `اعتذر المورد ${sup.ar} عن الطلب · ${s.id}`);
-  const body = accept ? b(`Its documents come to the file as it sends them.`, `تصل مستنداتها إلى الملف عند إرسالها.`)
+  const body = accept ? b(`Its documents come to the file as it sends them.`, `تصل مستنداته إلى الملف عند إرسالها.`)
     : b(`${why}. Name another supplier, or close the file.`, `${why}. سمّوا مورّداً آخر، أو أغلقوا الملف.`);
   // under Murabaha the purchase is made through the importer's bank once it agrees: accepted before then, subject to it
   // (the owner, 3 November)
@@ -4669,7 +4669,7 @@ export function confirmPayment(st: State, a: Actor, shipId: string) {
       b(`${s.id} · ${s.goods.en}`, `${s.id} · ${s.goods.ar}`), fileHref(wsOf(st, s.forwarder!), s.id), { mail: "documents_asked" });
   }
   notify(st, "trade", s.importer, b(`${seller.en} confirmed your payment arrived · ${s.id}`, `أكّد المورد ${seller.ar} وصول دفعتكم · ${s.id}`),
-    b(`It makes and ships the goods now, and sends its shipping documents into the file.`, `تجهّز البضاعة وتشحنها الآن، وترسل مستندات الشحن إلى الملف.`), `/trade/shipment/?id=${s.id}`, { mail: "update" });
+    b(`It makes and ships the goods now, and sends its shipping documents into the file.`, `يجهّز البضاعة ويشحنها الآن، ويرسل مستندات الشحن إلى الملف.`), `/trade/shipment/?id=${s.id}`, { mail: "update" });
   audit(st, a, wsOf(st, a.org), b(`Confirmed the payment on ${s.id} reached its account`, `أكّد وصول الدفعة في ${s.id} إلى حسابه`));
 }
 
@@ -5284,7 +5284,7 @@ export function acceptAppointment(st: State, a: Actor, importer: string) {
   audit(st, a, "broker", b(`Accepted ${owns(orgName(st, importer).en)} appointment`, `قبل تفويض ${orgName(st, importer).ar}`));
   const ids = files.map((s) => s.id).join(", ");
   notify(st, "trade", importer, b(`${orgName(st, a.org).en} accepted your appointment`, `قبل المخلّص ${orgName(st, a.org).ar} تفويضكم`),
-    files.length ? b(`${files.length === 1 ? "Shipment" : "Shipments"} ${ids} ${files.length === 1 ? "is" : "are"} with them now.`, `${files.length === 1 ? "الشحنة" : "الشحنات"} ${ids} لديهم الآن.`) : b("Your shipments reach them from now.", "تصلهم شحناتكم من الآن."),
+    files.length ? b(`${files.length === 1 ? "Shipment" : "Shipments"} ${ids} ${files.length === 1 ? "is" : "are"} with it now.`, `${files.length === 1 ? "الشحنة" : "الشحنات"} ${ids} لديه الآن.`) : b("Your shipments reach it from now.", "تصله شحناتكم من الآن."),
     files.length === 1 ? `/trade/shipment/?id=${files[0].id}` : "/trade/partners/", { mail: "appointment_answered" });
 }
 
@@ -5337,7 +5337,7 @@ export function acceptShipment(st: State, a: Actor, shipId: string) {
   recheck(st, s);
   audit(st, a, "broker", b(`Accepted shipment ${s.id} from ${orgName(st, s.importer).en}`, `قبل الشحنة ${s.id} من ${orgName(st, s.importer).ar}`));
   notify(st, "trade", s.importer, b(`${orgName(st, a.org).en} accepted shipment ${s.id}`, `قبل ${subjAr(st, s, a.org)} الشحنة ${s.id}`),
-    b("The file is with them now.", "الملف لديهم الآن."), `/trade/shipment/?id=${s.id}`, { mail: "appointment_answered" });
+    b("The file is with it now.", "الملف لديه الآن."), `/trade/shipment/?id=${s.id}`, { mail: "appointment_answered" });
   // the broker it was taken from reads that it went to another
   if (was) toldTaken(st, s, was, b(`${orgName(st, s.importer).en} gave the shipment to another broker.`, `سلّم المستورد ${orgName(st, s.importer).ar} الشحنة إلى مخلّص آخر.`));
 }

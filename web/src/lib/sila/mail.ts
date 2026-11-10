@@ -32,7 +32,7 @@ export const MAIL: Record<MailKind, MailTemplate> = {
   // with nothing to upload, the review of 10 November)
   documents_asked: { ask: b("Upload what is asked above to the file in Sila. Sila checks each document as it comes in.", "ارفعوا المطلوب أعلاه إلى الملف في صلة، وتفحص صلة كل مستند عند وصوله."), cta: b("Send the documents", "أرسلوا المستندات") },
   reminder: { ask: b("Send them in Sila so the shipment isn't held up.", "أرسلوها في صلة كي لا تتأخر الشحنة."), cta: b("Send the documents", "أرسلوا المستندات") },
-  received: { ask: b("Review it, then send it on to the parties who use it.", "راجعوه ثم أرسلوه إلى الأطراف التي تستخدمه."), cta: b("Review and send", "راجعوا وأرسلوا") },
+  received: { ask: b("Review it, then send it on to the parties who use it.", "راجعوا المستند ثم أرسلوه إلى الأطراف التي تستخدمه."), cta: b("Review and send", "راجعوا وأرسلوا") },
   released: { ask: b("The documents are in the file for you now.", "المستندات في الملف لكم الآن."), cta: b("Open the documents", "افتحوا المستندات") },
   correction: { ask: b("Send a corrected version to the file. The earlier one stays on the record.", "أرسلوا نسخة مصححة إلى الملف، وتبقى السابقة في السجل."), cta: b("Send the correction", "أرسلوا التصحيح") },
   ready: { ask: b("Prepare the declaration from the file's declaration sheet, then file it in the customs system.", "أعدّوا البيان من ورقة البيان في الملف، ثم قدّموه في النظام الجمركي."), cta: b("Open the declaration sheet", "افتحوا ورقة البيان") },
