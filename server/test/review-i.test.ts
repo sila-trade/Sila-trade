@@ -8,6 +8,7 @@ import { declarationCard } from "@core/declaration-card";
 import { originalsCardWords } from "@core/link-words";
 import { planFor } from "@core/plan";
 import { tariffQty, tariffUnitWord } from "@core/filing";
+import { overviewWords } from "@core/file-words";
 import { lineOf } from "@core/tariff";
 import { OTHER_MODES_WORDS, orderIssuerField } from "@core/mode-words";
 import { sheetWords } from "@core/sheet-words";
@@ -97,6 +98,17 @@ describe("run I", () => {
     const bstep = planFor(bs, bme, Date.parse(AT), { L: (x: { en: string }) => x.en, lang: "en", tx: (en: string) => en } as never);
     expect(String(bstep.title)).toBe("Add the delivery order from the forwarder's agent at the port");
     expect(String(bstep.body)).toMatch(/^The forwarder's agent at the port gives it once the goods have arrived\./);
+    // (the broker adds the order; one issued for another file is sent back, and the corrected one's number is the file's,
+    // never the first one in the key facts)
+    const doKey = file().checklist.find((x) => x.type === "DO")!.key;
+    COMMANDS.submitDocument(st, { org: "mirqab", person: "p-khalid" }, id, doKey, pdf(`${id}-do-1`), "member", undefined, { number: "PRFL-DO-26-1232", date: "2026-11-10", issuingBody: "Al-Wafra Logistics" } as never);
+    expect(file().refs.do).toBe("PRFL-DO-26-1232");
+    file().checklist.find((x) => x.type === "DO")!.state = "needs_correction";
+    COMMANDS.submitDocument(st, { org: "mirqab", person: "p-khalid" }, id, doKey, pdf(`${id}-do-2`), "member", undefined, { number: "SFL-DO-26-1233", date: "2026-11-10", issuingBody: "Al-Wafra Logistics" } as never);
+    expect(file().refs.do).toBe("SFL-DO-26-1233");
+    // (released, the Arabic overview says the goods were: "أُفرج عن البضاعة", never "أُفرج عنها" under the declaration's row)
+    file().declaration = { ...file().declaration, release: { on: "2026-11-10", at: AT, by: "p-fatima" } } as never;
+    expect(overviewWords(st, file()).declaration?.ar).toBe("أُفرج عن البضاعة في 10 نوفمبر 2026");
     // (and the bill's "What it needs" says whom it is presented to)
     const sw = JSON.stringify(sheetWords(st, file(), file().checklist.find((x) => x.type === "BL")!, imp, Date.parse(AT)));
     expect(sw).toContain("presents it to the forwarder's agent at the port for the delivery order");

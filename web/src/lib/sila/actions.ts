@@ -1406,7 +1406,6 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
     // an agency the file reached whose goods this invoice no longer lists hears so
     agenciesLeft(st, s);
   }
-  if (type === "DO") s.refs.do ??= doc.number;
   // issued against the bank's shipping guarantee: the goods delivered so, a fact the bank sees (under Murabaha its sale is
   // then due: the importer holds them as its agent)
   if (type === "DO" && s.guarantee && !s.guarantee.delivered) s.guarantee.delivered = doc.at ?? now();
@@ -1416,9 +1415,12 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
     for (const x of s.checklist) if (x.addedBy === "rules") x.dueAt = ruleDueAt(x, s);
   }
   // the transport document's numbers find the file (customs looks it up by them); a corrected one's replace its own
-  const ref = (k: "bl" | "awb" | "cmr" | "plate" | "flight" | "vessel" | "voyage" | "container", v?: string) => {
-    if (v?.trim() && (!s.refs[k] || s.refs[k] === (prev ? (k === "bl" || k === "awb" || k === "cmr" ? prev.number : prev[k]) : undefined))) s.refs[k] = v.trim();
+  // (the delivery order's too: a corrected one replaces the number it was sent back for, run I, 10 November: the importer's
+  // key facts kept the first, a delivery order issued for another file)
+  const ref = (k: "bl" | "awb" | "cmr" | "do" | "plate" | "flight" | "vessel" | "voyage" | "container", v?: string) => {
+    if (v?.trim() && (!s.refs[k] || s.refs[k] === (prev ? (k === "bl" || k === "awb" || k === "cmr" || k === "do" ? prev.number : prev[k]) : undefined))) s.refs[k] = v.trim();
   };
+  if (type === "DO") ref("do", doc.number);
   if (LADING_DOCS.includes(type)) ref("bl", doc.number);
   if (type === "AWB") ref("awb", doc.number);
   if (CONSIGNMENT_NOTES.includes(type)) ref("cmr", doc.number);
