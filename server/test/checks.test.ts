@@ -238,7 +238,7 @@ describe("the checks on a file's documents", () => {
     expect(check("math").state).toBe("fail");
   });
 
-  it("HS codes: a line the invoice gives no code for, or the same goods' shorter code, keeps the file's; another code fails", () => {
+  it("HS codes: a line the invoice gives no code for, or the same goods' shorter code, keeps the file's; another code is flagged, never sent back", () => {
     send("INV", INV);
     expect(check("hs").state).toBe("pass");
     const code = INV.lines![0].hs;
@@ -246,8 +246,13 @@ describe("the checks on a file's documents", () => {
     expect(check("hs").state).toBe("pass");
     resend("INV", { ...INV, lines: [line(GOODS[0], { hs: code.slice(0, 10) }), ...INV.lines!.slice(1)] });
     expect(check("hs").state).toBe("pass");
+    // a supplier's own code that isn't a line of Kuwait's tariff (its country's national digits): the file declares its
+    // own line, so it is flagged and the invoice isn't sent back (the owner, 8 November; run E on Test, 10 November)
     resend("INV", { ...INV, lines: [line(GOODS[0], { hs: "999999999999" }), ...INV.lines!.slice(1)] });
-    expect(check("hs").state).toBe("fail");
+    expect(check("hs").state).toBe("warn");
+    expect(check("hs").detail.en).toMatch(/^999999999999 on the invoice isn't a line of Kuwait's tariff: the file declares its own/);
+    expect(itemOf("INV").state).not.toBe("needs_correction");
+    expect(file().lines[0].hs).toBe(code);
   });
 
   it("declared: the packing list and the certificate of origin name the codes the invoice does", () => {

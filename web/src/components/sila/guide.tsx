@@ -6,6 +6,7 @@ import { fmtDate } from "@/lib/format";
 import {     creditPending } from "@/lib/sila/bank";
 import { clock } from "@/lib/sila/env";
 import { askedAgain, hasAgent } from "@/lib/sila/catalog";
+import { modeTerms } from "@/lib/sila/mode-words";
 import {   docOf, isDeclared,  isOpen } from "@/lib/sila/engine";
 import { sheetDuty } from "@/lib/sila/filing";
 import { canAmend, canAskAnotherBank, canRecordDutyExempt, canRecordGuarantee, canRecordIndustry, canReturnGuarantee, industryLines } from "@/lib/sila/policy";
@@ -44,8 +45,8 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
   // (PAI's, where the importer's certificate covers the goods; any other body's, chosen in it)
   const [exempting, setExempting] = useState<"industry" | "any" | null>(null);
   const d = s.declaration;
-  // (by road no agent acts: the carrier brings the truck to the border)
-  const unnamed = s.mode === "air" ? tx("the airline's cargo agent", "وكيل الشحن الجوي لشركة الطيران") : s.mode === "land" ? tx("the carrier", "الناقل") : tx("the carrier's shipping agent", "الوكيل الملاحي للناقل");
+  // (the carrier's agent where the goods arrive, before the file names it, in the file's mode's words: mode-words.ts)
+  const unnamed = L(modeTerms(s.mode).theAgent);
   // (a party not named yet, the supplier of a file a broker opened, is no one to show)
   // (a list read as one: "Ningbo Brightway and you")
   const who = (st: Step) => {

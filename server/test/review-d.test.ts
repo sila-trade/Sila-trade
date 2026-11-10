@@ -1,6 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { DOC, docAs, docOn } from "@core/catalog";
-import { originWaitWords } from "@core/engine";
+import { originWaitWords, runChecks } from "@core/engine";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { ChecklistItem, Shipment, State } from "@core/types";
@@ -21,6 +21,17 @@ const gcc = (): Shipment => {
   const coo = { id: "c-1", type: "COO", owner: s.exporter, rule: "O-COO-GCC", label: { en: "GCC certificate of origin", ar: "شهادة المنشأ الخليجية" } } as unknown as ChecklistItem;
   return { ...s, checklist: [...s.checklist.filter((i) => i.type !== "COO"), coo] };
 };
+
+describe("run E", () => {
+  it("a file line that isn't one of Kuwait's tariff holds the declaration, and nothing goes back to the supplier (D345)", () => {
+    const s = st.shipments.find((x) => runChecks(st, x).find((c) => c.key === "hs")?.state === "pass")!;
+    const bad = { ...s, lines: s.lines.map((l, i) => (i === 0 ? { ...l, hs: "999999999999", estimate: undefined } : l)) };
+    const c = runChecks(st, bad).find((x) => x.key === "hs")!;
+    expect(c.state).toBe("fail");
+    expect(c.docs).toEqual([]);
+    expect(c.detail.en).toMatch(/^999999999999 on the file isn't a line of Kuwait's tariff: correct the file's goods/);
+  });
+});
 
 describe("run D", () => {
   it("the same act pressed twice running goes once: the second press carries the first one's key (D336)", () => {

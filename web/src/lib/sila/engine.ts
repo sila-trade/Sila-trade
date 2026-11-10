@@ -1099,8 +1099,10 @@ export function deliveredAgainst(s: Shipment, st: Pick<State, "docs">): Bi {
   if (s.originals?.how === "telex") return b("the origin office's surrender of the bill (telex release)", "تسليم سند الشحن في مكتب بلد الشحن (إفراج برقي)");
   // a straight bill names its consignee and is not to order: an original handed in by it, with no endorsement
   // (Maritime Commercial Law, Art. 178(1), 185)
-  if (s.bl?.state === "issued" && !s.bl.toOrder) return b("an original bill of lading handed in by the consignee it names", "تسليم أصل سند الشحن من المرسل إليه المذكور فيه");
-  return b("an endorsed original bill of lading handed in", "تسليم أصل سند الشحن مظهّراً");
+  // (the bill by the name the file gives it: a charter party bill of lading on a bulk file; release run 304)
+  const named = docOn(s, bl?.type ?? "BL");
+  if (s.bl?.state === "issued" && !s.bl.toOrder) return b(`an original ${lowerFirst(named.en)} handed in by the consignee it names`, `تسليم أصل ${named.ar} من المرسل إليه المذكور فيه`);
+  return b(`an endorsed original ${lowerFirst(named.en)} handed in`, `تسليم أصل ${named.ar} مظهّراً`);
 }
 
 /** A company's paper of a kind, as its account holds it now. */
@@ -1287,18 +1289,27 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
       const short = lines.filter((l) => !/^\d{12}$/.test(l.hs));
       const unknown = tariffReady() ? lines.filter((l) => /^\d{12}$/.test(l.hs) && !lineOf(l.hs)) : [];
       const banned = tariffReady() ? lines.filter((l) => (lineOf(l.hs)?.prohibited.length ?? 0) > 0) : [];
+      // The classification is the importer's and its broker's: a supplier printing its own country's code, or a shorter
+      // one, is flagged and nothing goes back for it, while the file declares its own line of Kuwait's tariff (the owner,
+      // 8 November; run E on Test, 10 November: 9403.20.90.00.00 printed by a Chinese supplier sent its invoice back). Only
+      // a file line that isn't one of Kuwait's holds the declaration, for the importer or its broker to correct.
+      const fileBad = s.lines.filter((l) => !l.estimate && (!/^\d{12}$/.test(l.hs) || (tariffReady() && !lineOf(l.hs))));
       const n = lines.length;
-      const detail = short.length
-        ? b(`${short.map((l) => `${l.hs} (${l.hs.length} digits)`).join(", ")} on the invoice: Kuwait's tariff has 12-digit lines`, `${short.map((l) => `${l.hs} (${l.hs.length} أرقام)`).join("، ")} في الفاتورة: بنود التعرفة الكويتية من 12 رقماً`)
+      const detail = fileBad.length
+        ? b(`${fileBad.map((l) => l.hs || "No code").join(", ")} on the file ${fileBad.length === 1 ? "isn't a line" : "aren't lines"} of Kuwait's tariff: correct the file's goods`, `${fileBad.map((l) => l.hs || "بلا رمز").join("، ")} في الملف ${fileBad.length === 1 ? "ليس بنداً" : "ليست بنوداً"} في التعرفة الكويتية: صحّحوا بضاعة الملف`)
+        : short.length
+        ? b(`${short.map((l) => `${l.hs} (${l.hs.length} digits)`).join(", ")} on the invoice: the file declares its own 12-digit line of Kuwait's tariff`, `${short.map((l) => `${l.hs} (${l.hs.length} أرقام)`).join("، ")} في الفاتورة: يصرّح الملف ببنده من التعرفة الكويتية المؤلف من 12 رقماً`)
         : unknown.length
-          ? b(`${unknown.map((l) => l.hs).join(", ")} ${unknown.length === 1 ? "isn't a line" : "aren't lines"} in Kuwait's tariff`, `${unknown.map((l) => l.hs).join("، ")} ${unknown.length === 1 ? "ليس بنداً" : "ليست بنوداً"} في التعرفة الكويتية`)
+          ? b(`${unknown.map((l) => l.hs).join(", ")} on the invoice ${unknown.length === 1 ? "isn't a line" : "aren't lines"} of Kuwait's tariff: the file declares its own`, `${unknown.map((l) => l.hs).join("، ")} في الفاتورة ${unknown.length === 1 ? "ليس بنداً" : "ليست بنوداً"} في التعرفة الكويتية: يصرّح الملف ببنده`)
           : banned.length
             ? (() => { const by = [...new Map(banned.flatMap((l) => barredBy(lineOf(l.hs)!)).map((x) => [x.en, x])).values()];
               return b(`${banned.map((l) => l.hs).join(", ")}: import prohibited (${by.map((x) => x.en).join(", ")})`, `${banned.map((l) => l.hs).join("، ")}: الاستيراد ممنوع (${by.map((x) => x.ar).join("، ")})`); })()
             : tariffReady()
               ? b(n === 1 ? "1 line, found in Kuwait's tariff" : `${n} lines, all found in Kuwait's tariff`, n === 1 ? "بند واحد، موجود في التعرفة الكويتية" : n === 2 ? "بندان، كلاهما في التعرفة الكويتية" : `${n} بنود، جميعها في التعرفة الكويتية`)
               : b(n === 1 ? "1 line, 12 digits" : `${n} lines, all 12 digits`, n === 1 ? "بند واحد، 12 رقماً" : n === 2 ? "بندان، كلاهما 12 رقماً" : `${n} بنود، جميعها 12 رقماً`);
-      checks.push({ key: "hs", label, state: short.length || unknown.length || banned.length ? "fail" : "pass", detail, docs: [inv.id] });
+      checks.push({ key: "hs", label, state: fileBad.length || banned.length ? "fail" : short.length || unknown.length ? "warn" : "pass", detail,
+        // (a file line to correct sends nothing back: the classification is the file's)
+        docs: fileBad.length ? [] : [inv.id] });
     }
   }
   // 2b. what the law bars on these goods beyond the tariff's own marks: a vehicle's age, from the invoice's year of

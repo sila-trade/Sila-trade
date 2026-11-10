@@ -2946,6 +2946,9 @@ function walk(name: string, opening: Partial<NewShipment>, p: Pace, setup: Setup
     const of: Record<string, string[]> = { INV: ["math", "hs", "terms"], PL: ["weights"], HEALTH: once.has("flaw-HEALTH-batch") ? ["certificate-goods"] : ["certificate-goods", "validity"], "HEALTH-batch": [], COA: once.has("flaw-COA-batch") ? ["analysis-batches"] : ["analysis-batches", "validity"], "COA-batch": [], COO: ["origin"] };
     const keys = [...new Set([...once].filter((x) => x.startsWith("flaw-")).map((x) => x.slice(5)).flatMap((t) => of[t] ?? (TRANSPORT.includes(t) ? ["consignee"] : ["validity"])))];
     for (const k of keys) {
+      // (a supplier's code that isn't a line of Kuwait's tariff is flagged, never sent back: the file declares its own,
+      // the owner, 8 November; run E on Test, 10 November)
+      if (k === "hs") { if (!warned.has(k) && !failed.has(k)) problems.push(`the code planted on the invoice was never flagged`); continue; }
       if (!failed.has(k)) problems.push(`the defect planted for "${k}" never failed its check`);
       // (and the file keeps what was caught, for the post's integrity brief)
       else if (k !== "credit" && !s.caught?.[k]) problems.push(`the defect caught by "${k}" isn't kept on the file once put right`);

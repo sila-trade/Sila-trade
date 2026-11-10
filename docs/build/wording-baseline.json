@@ -3,9 +3,9 @@
  "total": 0,
  "files": {},
  "named": {
-  "total": 512,
+  "total": 510,
   "files": {
-   "web/src/components/sila/new-shipment.tsx": 51,
+   "web/src/components/sila/new-shipment.tsx": 50,
    "web/src/components/sila/entry.tsx": 31,
    "web/src/components/sila/bank-space.tsx": 29,
    "web/src/components/sila/file-view.tsx": 27,
@@ -62,7 +62,6 @@
    "web/src/app/platform/security/page.tsx": 2,
    "web/src/components/sila/appoint.tsx": 2,
    "web/src/components/sila/checks.tsx": 2,
-   "web/src/components/sila/guide.tsx": 2,
    "web/src/components/sila/industry.tsx": 2,
    "web/src/components/sila/paper.tsx": 2,
    "web/src/components/sila/regulation.tsx": 2,
@@ -86,6 +85,7 @@
    "web/src/components/sign-drawer.tsx": 1,
    "web/src/components/sila/circulars.tsx": 1,
    "web/src/components/sila/credit-request.tsx": 1,
+   "web/src/components/sila/guide.tsx": 1,
    "web/src/components/sila/law-corpus.tsx": 1,
    "web/src/components/sila/lookup.tsx": 1,
    "web/src/components/sila/release.tsx": 1,
