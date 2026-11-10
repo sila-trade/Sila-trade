@@ -599,6 +599,9 @@ function nameOf(kw: KwLine[]): Bi {
   const short = (x: string, first = 0) => {
     // (an Arabic "و" written apart from its word, "اسفنجات و وسيدات" as the tariff spells it, joined to it)
     x = x.replace(/(^|\s)و\s+(?=[\u0621-\u064A])/g, "$1و");
+    // ("n.e.s." / "n.e.c.", the tariff's "not elsewhere specified", only narrows the name: "Metal furniture", never
+    // "Metal furniture n.e.s"; run E, D353)
+    x = x.replace(/\s+n\.\s?e\.\s?[sc]\.?(?=[\s,;:]|$)/gi, "");
     let t = x.split(/[;؛]\s?|:\s/)[0].replace(/\s*\(([A-Z][a-z]+ [a-z]+|other than|excluding|for example|e\.g\.|عدا|باستثناء|مثل|مثلاً)[^)]*\)?/g, "")
       .replace(/,\s*(other than|whether or not|not |excluding|except|including|of a kind|in containers|in packings|in immediate)[^,]*.*$/i, "")
       .replace(/،\s*(عدا|باستثناء|بخلاف|سواء|وإن|لا |بما في)[^،]*.*$/, "")

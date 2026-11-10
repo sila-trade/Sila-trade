@@ -5,7 +5,8 @@ import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { ChecklistItem, Shipment, State } from "@core/types";
 import { planFor } from "@core/plan";
-import { viewFor } from "@core/view";
+import { askedBrief, goodsSeen, viewFor } from "@core/view";
+import { goodsName, lineOf } from "@core/tariff";
 import { keyFor } from "../../web/src/lib/live/keys";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
@@ -64,6 +65,26 @@ describe("run E on batch AD", () => {
     const brk = step(s, s.broker!);
     expect(brk.tone).toBe("wait");
     expect(brk.title, JSON.stringify(brk)).toBe(`Waiting for ${st.orgs[s.importer].short.en} to correct the file`);
+  });
+});
+
+describe("run E, the goods a brokerage reads", () => {
+  it("the request a client's brokerage answers names the goods as the file opened, as its file does until the invoice is sent on (D352)", () => {
+    const s = st.shipments.find((x) => x.checklist.some((i) => i.type === "INV" && !!i.doc))!;
+    const opened = [{ ...s.lines[0], hs: "940320900001", desc: { en: "Fixed shelves", ar: "رفوف ثابتة" } }];
+    Object.assign(s, { opened, goods: { en: "Fixed shelves for shops and metal furniture n.e.s", ar: "x" } });
+    const seen = goodsSeen(s, false);
+    expect(seen.lines).toEqual(opened);
+    expect(seen.goods.en).not.toBe(s.goods.en);
+    expect(askedBrief(st, s).goods).toEqual(seen.goods);
+    expect(askedBrief(st, s).lines?.map((l) => l.hs)).toEqual(["940320900001"]);
+    // whoever sees the invoice reads its goods
+    expect(goodsSeen(s, true).goods).toEqual(s.goods);
+  });
+
+  it("a goods name drops the tariff's \"n.e.s.\", which only narrows it (D353)", () => {
+    expect(goodsName([lineOf("940320909999")!]).en).toBe("Metal furniture");
+    expect(goodsName([lineOf("940320909999")!, lineOf("940320900001")!]).en).toBe("Metal furniture and fixed shelves for shops");
   });
 });
 

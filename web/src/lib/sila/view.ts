@@ -168,8 +168,10 @@ export function askedBrief(st: Pick<State, "docs" | "orgs">, s: Shipment): Asked
   // papers or the bank's (the appointment is the broker's own answer, and what the importer's bank asks it for is
   // between the two of them)
   for (const i of s.checklist) if (i.type !== "MANDATE" && !i.askedBy && brokerUses(st, s, i.type)) by.set(i.owner, [...(by.get(i.owner) ?? []), i.label]);
-  return { id: s.id, importer: s.importer, exporter: s.exporter, goods: s.goods, mode: s.mode, post: s.post, eta: s.eta, ...(s.brokerAskedAt ? { askedAt: s.brokerAskedAt } : {}),
-    etd: s.etd, origin: s.origin, incoterm: s.incoterm, ...(s.termsPlace ? { termsPlace: s.termsPlace } : {}), lines: s.lines.map((l) => ({ hs: l.hs, desc: l.desc })),
+  // (the goods as the file opened: the supplier's invoice isn't the brokerage's until the importer sends it on; D352)
+  const seen = goodsSeen(s, false);
+  return { id: s.id, importer: s.importer, exporter: s.exporter, goods: seen.goods, mode: s.mode, post: s.post, eta: s.eta, ...(s.brokerAskedAt ? { askedAt: s.brokerAskedAt } : {}),
+    etd: s.etd, origin: s.origin, incoterm: s.incoterm, ...(s.termsPlace ? { termsPlace: s.termsPlace } : {}), lines: seen.lines.map((l) => ({ hs: l.hs, desc: l.desc })),
     docs: [...by].map(([owner, items]) => ({ owner, items })), customs: s.customs.shared || !!s.customs.shareOnAccept };
 }
 
@@ -608,11 +610,11 @@ function releasedTo(st: State, org: string): State {
         // added a document for whom; the file's review, 9 November)
         .filter((c) => !apartNames.some((n) => c.detail.en.includes(n)))
         .flatMap((c) => (c.docs.every(ok) ? [c] : c.key === CHECK.issuer ? [{ ...c, docs: c.docs.filter(ok) }] : [])),
-      lines: (ownLines?.length ? ownLines : s.opened && invoice && hide.has(invoice) ? s.opened : s.lines).map((l) => (only ? { ...l, unitPrice: 0, value: 0 } : l)),
+      lines: (ownLines?.length ? ownLines : goodsSeen(s, !(invoice && hide.has(invoice))).lines).map((l) => (only ? { ...l, unitPrice: 0, value: 0 } : l)),
       // (a supplier of several: the lines the file opened with are its own too, never another supplier's codes; D252)
       opened: ownLines?.length && s.opened ? ownLines : s.opened,
       // named from the lines the file opened with where the invoice isn't seen
-      goods: ownLines?.length ? openedName(ownLines) ?? s.goods : s.opened && invoice && hide.has(invoice) ? openedName(s.opened) ?? s.goods : s.goods,
+      goods: ownLines?.length ? openedName(ownLines) ?? s.goods : goodsSeen(s, !(invoice && hide.has(invoice))).goods,
       bl: draft,
       eblHeldBy: unseenEbl?.ebl?.holder ?? s.eblHeldBy,
       releases: mine,
@@ -711,6 +713,14 @@ function releasedTo(st: State, org: string): State {
 
 /** The tariff's name for the lines a file opened with. */
 const openedName = (lines: { hs: string }[]) => { const kw = tariffLines(lines); return kw ? goodsName(kw) : undefined; };
+/**
+ * The goods a party reads on a file: the supplier's invoice's lines and their name where it sees that invoice, else the
+ * lines the file opened with, named from them. One reading for a party's file and the request a client's brokerage
+ * answers before it is on the file (run E on Test, D352: the request named the invoice's goods, the file the opened ones).
+ */
+export function goodsSeen(s: Pick<Shipment, "goods" | "lines" | "opened">, seesInvoice: boolean): { goods: Shipment["goods"]; lines: Shipment["lines"] } {
+  return !seesInvoice && s.opened ? { goods: openedName(s.opened) ?? s.goods, lines: s.opened } : { goods: s.goods, lines: s.lines };
+}
 
 /** A supplier of several: the goods it sells on the file, its invoices' lines or, until it sends one, the importer's
  * lines for those goods; never another supplier's (Shipment.suppliers). Undefined on a file of one supplier. */
