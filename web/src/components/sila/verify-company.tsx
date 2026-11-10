@@ -6,7 +6,7 @@ import { LIVE } from "@/lib/mode";
 import { uploadChosen } from "@/lib/live/state";
 import { COUNTRY } from "@/lib/sila/catalog";
 import { verifyAsk } from "@/lib/sila/engine";
-import { KYB_KEYS, verifyOfferWords } from "@/lib/sila/kyb";
+import { kybKeysOf, verifyOfferWords } from "@/lib/sila/kyb";
 import type { Me } from "@/lib/sila/me";
 import { giveKyb } from "@/lib/sila/store";
 import { verifiedAsSupplier } from "@/lib/sila/policy";
@@ -22,8 +22,8 @@ type File = { name: string; size?: number; sha256?: string; mime?: string };
 
 
 /**
- * A foreign supplier verifies its company once, when a file requires it, from its link or its workspace: its registry extract, who signs for
- * it and the account its invoices are paid to, with its bank's letter. Sila's fixed rules check it at once (actions.ts
+ * A foreign supplier verifies its company once, when a file requires it, from its link or its workspace: its registry extract and who signs for
+ * it; the account its invoices are paid to, with its bank's letter, if it chooses (the owner, 10 November). Sila's fixed rules check it at once (actions.ts
  * kybByRules), each check saying where it was made, or what would settle it; Sila's reviewer decides the application.
  * Its buyers see its documents as from a verified company once the reviewer verifies it.
  */
@@ -49,10 +49,11 @@ export function VerifyCompany({ me, className, onLink, footer }: { me: Me; class
   const set = (x: Partial<typeof f>) => setF((v) => ({ ...v, ...x }));
   const given = k.given;
   const needsFile = !file && !given?.extract;
-  const ready = !needsFile && f.registryNo.trim() && f.authority.trim() && f.signatory.trim() && f.iban.trim();
+  // the account is optional (the owner, 10 November)
+  const ready = !needsFile && f.registryNo.trim() && f.authority.trim() && f.signatory.trim();
   const country = L(COUNTRY[o.country] ?? { en: o.country, ar: o.country });
   // a check the rules couldn't make from what was given says what to give instead
-  const asked = !!given && KYB_KEYS.some((x) => k.checks[x].state === "missing");
+  const asked = !!given && kybKeysOf(o).some((x) => k.checks[x].state === "missing");
   const start = () => {
     setF({ registryNo: given?.registryNo ?? "", authority: given?.authority ?? "", issued: given?.issued?.slice(0, 10) ?? "", signatory: given?.signatory ?? "", title: given?.title ?? "", iban: given?.iban ?? "", bank: given?.bank ?? "" });
     setFile(null); setLetter(null); setOpen(true);
@@ -61,7 +62,7 @@ export function VerifyCompany({ me, className, onLink, footer }: { me: Me; class
   const again = !!k.refused && !!given && given.at > k.refused.at;
   const sub = k.refused && !again ? ta("Sila couldn't verify your company. Correct what is below and give it again.", "تعذّر على صلة توثيق شركتكم. صحّحوا ما يلي وقدّموه مجدداً.", "تعذّر على صلة توثيق شركتكم. صحّح ما يلي وقدّمه مجدداً.")
     : given ? say(givenOnWords(given.at))
-      : tx(`An electronic bill of lading passes only between verified companies: your registry extract, who signs for the company and the account your invoices are paid to.`, `لا ينتقل سند الشحن الإلكتروني إلا بين شركات موثّقة: مستخرج سجلكم التجاري والمفوض بالتوقيع والحساب الذي تُدفع إليه فواتيركم.`);
+      : tx(`An electronic bill of lading passes only between verified companies: your registry extract and who signs for the company.`, `لا ينتقل سند الشحن الإلكتروني إلا بين شركات موثّقة: مستخرج سجلكم التجاري والمفوض بالتوقيع.`);
   // offered, never asked: one quiet line under the party's own work, not a card with a call to act (the owner: a GCC
   // producer, or any supplier nothing requires it of, is asked for its documents, not its company's details)
   const offer = ask === "offered" && !given;
@@ -122,7 +123,7 @@ export function VerifyCompany({ me, className, onLink, footer }: { me: Me; class
             </div>
           </fieldset>
           <fieldset>
-            <legend className="mb-2 font-medium">{ta("The account your invoices are paid to", "الحساب الذي تُدفع إليه فواتيركم", "الحساب الذي تُدفع إليه فواتيركم")}</legend>
+            <legend className="mb-2 font-medium">{ta("The account your invoices are paid to (optional)", "الحساب الذي تُدفع إليه فواتيركم (اختياري)", "الحساب الذي تُدفع إليه فواتيركم (اختياري)")}</legend>
             <div className="grid gap-3 sm:grid-cols-2">
               <div><label htmlFor="vc-iban" className={label}>{tx("IBAN or account number", "رقم الآيبان أو رقم الحساب")}</label><input id="vc-iban" value={f.iban} onChange={(e) => set({ iban: e.target.value })} className={cx(field, "ltr")} /></div>
               <div><label htmlFor="vc-bank" className={label}>{tx("Bank and SWIFT code", "البنك ورمز السويفت")}</label><input id="vc-bank" value={f.bank} onChange={(e) => set({ bank: e.target.value })} className={field} /></div>
@@ -148,11 +149,11 @@ export function VerifyCompany({ me, className, onLink, footer }: { me: Me; class
           { label: tx("Company", "الشركة"), value: L(o.name) },
           { label: tx("Registry", "السجل"), value: `${f.authority} · ${f.registryNo}` },
           { label: tx("Signs for it", "المفوض بالتوقيع"), value: f.title ? `${f.signatory}, ${f.title}` : f.signatory },
-          { label: tx("Account", "الحساب"), value: f.bank ? `${f.iban} · ${f.bank}` : f.iban },
+          ...(f.iban.trim() ? [{ label: tx("Account", "الحساب"), value: f.bank ? `${f.iban} · ${f.bank}` : f.iban }] : []),
         ]}
         onSigned={async () => {
           const asDoc = (x: File | null) => (x ? { name: x.name, size: x.size ?? 48_000, ...(x.sha256 ? { sha256: x.sha256, mime: x.mime } : {}) } : undefined);
-          await giveKyb(me.actor, { registryNo: f.registryNo.trim(), authority: f.authority.trim(), issued: f.issued ? new Date(f.issued).toISOString() : undefined, signatory: f.signatory.trim(), title: f.title.trim() || undefined, iban: f.iban.trim(), bank: f.bank.trim() || undefined }, asDoc(file), asDoc(letter));
+          await giveKyb(me.actor, { registryNo: f.registryNo.trim(), authority: f.authority.trim(), issued: f.issued ? new Date(f.issued).toISOString() : undefined, signatory: f.signatory.trim(), title: f.title.trim() || undefined, iban: f.iban.trim() || undefined, bank: (f.iban.trim() && f.bank.trim()) || undefined }, asDoc(file), f.iban.trim() ? asDoc(letter) : undefined);
           setSign(false); setOpen(false);
         }} />
     </>

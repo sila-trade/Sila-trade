@@ -4,7 +4,7 @@ import { LIVE } from "@/lib/mode";
 import { useRef, useState } from "react";
 import { CircleAlert, CircleCheck, CircleDashed, CirclePause } from "lucide-react";
 import { fmtDate } from "@/lib/format";
-import { ALERT_KIND, KYB_KEYS, KYB_NAME, KYB_STATUS, kybStatus, kybTone, openAlerts, SANCTION_LIST, screenedOn, verifiedAccounts } from "@/lib/sila/kyb";
+import { ALERT_KIND, kybKeysOf, KYB_NAME, KYB_STATUS, kybStatus, kybTone, openAlerts, SANCTION_LIST, screenedOn, verifiedAccounts } from "@/lib/sila/kyb";
 import { useMe, type Me } from "@/lib/sila/me";
 import { addAccount, pickAccount } from "@/lib/sila/store";
 import { actsAsSeller, verifiedAsSupplier } from "@/lib/sila/policy";
@@ -21,13 +21,13 @@ export function CheckMark({ c, className }: { c: KybCheck; className?: string })
   return c.state === "ok" ? <CircleCheck className={cx(cls, "text-ok")} /> : c.state === "suspended" ? <CirclePause className={cx(cls, "text-bad")} /> : <CircleDashed className={cx(cls, "text-faint")} />;
 }
 
-/** The three checks on a company, each with where it was made and when. */
+/** The checks on a company, each with where it was made and when: its account only where it gave one (kybKeysOf). */
 export function KybChecks({ o }: { o: Org }) {
   const { L, lang } = useT();
   if (!o.kyb) return null;
   return (
     <ul className="divide-y divide-line">
-      {KYB_KEYS.map((k) => {
+      {kybKeysOf(o).map((k) => {
         const c = o.kyb!.checks[k];
         return (
           <li key={k} className="flex items-start gap-3 px-5 py-2.5">
@@ -192,7 +192,7 @@ export function OwnChecks({ me, onLink, s }: { me: Me; onLink?: boolean; s?: Shi
               try { setLetter((await uploadChosen(xs)).up); } catch { setFailed(true); }
             }} />
             {failed && <p className="text-[12px] text-bad">{tx("The file didn't upload. Try again.", "لم يُرفع الملف. حاولوا مرة أخرى.")}</p>}
-            <p className="text-[12px] text-muted">{tx("Sila checks the letter as it checked your first account's. The account is used once it stands. The one you were verified with stays.", "تتحقق صلة من الخطاب كما تحققت من خطاب حسابكم الأول، ويُستخدم الحساب بعد ثبوته. ويبقى الحساب الذي وُثّقتم به.")}</p>
+            <p className="text-[12px] text-muted">{tx("Sila checks the letter. The account is used once it stands, beside any account you gave before.", "تتحقق صلة من الخطاب، ويُستخدم الحساب بعد ثبوته، إلى جانب أي حساب قدّمتموه من قبل.")}</p>
             <div className="flex flex-wrap gap-2">
               <button disabled={!iban.trim() || !letter} onClick={() => { addAccount(me.actor, iban.trim(), bank.trim(), asDoc(letter!)); setOpen(false); setIban(""); setBank(""); setLetter(null); }} className={btn.primary}>{tx("Add the account", "أضيفوا الحساب")}</button>
               <button onClick={() => setOpen(false)} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>

@@ -13,7 +13,7 @@ import { agenciesAct, agenciesOn, clock, digest, eblOn, fabricating, fileRef, he
 import { agencyOf, permitsFirst } from "./process";
 import { agencyDecides, agencyDue, agencyScope, agencyWhen, bodyOf, BOOKING, bookingKind, finalFor, forAgency, isRefusal, lawRequires, measuresFor, measureText, outcomeName, outcomesOf, pathName } from "./agency";
 import { citeText, AGENCY_BODIES, authority, bodyShort, DESKS } from "./law";
-import { closerMatch, kybByHand, KYB_KEYS, KYB_NAME, plainAccount, SANCTION_LIST, UNCHECKED, usListsOf, usListsOnly, verifiedAccounts } from "./kyb";
+import { closerMatch, kybByHand, KYB_KEYS, kybKeysOf, KYB_NAME, plainAccount, SANCTION_LIST, UNCHECKED, usListsOf, usListsOnly, verifiedAccounts } from "./kyb";
 import { accountOf, accountProblem, checked as ddChecked, DD_NAME, findingKey } from "./diligence";
 import { isGov, OPERATOR } from "./gov";
 import { handChecks, highOn, reviewOf, reviewSummary } from "./review";
@@ -7673,7 +7673,7 @@ function kybByRules(st: State, o: Org, r: Diligenced) {
   made.push(...bankByRules(st, o, r.letter));
   if (made.length) kybChecked(st, o, made);
   // what the rules newly ask of the supplier, told to it once, with its link
-  const asks = (["registry", "signatory", "bank"] as const).filter((key) => (k.checks[key].state === "missing" || k.checks[key].state === "suspended") && !!k.checks[key].source.en);
+  const asks = kybKeysOf(o).filter((key) => (k.checks[key].state === "missing" || k.checks[key].state === "suspended") && !!k.checks[key].source.en);
   if (asks.some((key) => k.checks[key].source.en !== before[key])) {
     const file = lastFileOf(st, o.id);
     notify(st, wsOf(st, o.id), o.id, b("What Sila needs to verify your company", "ما تحتاجه صلة لتوثيق شركتكم"), sentence(asks.map((key) => k.checks[key].source)),
@@ -7766,9 +7766,9 @@ export function kybCarried(st: State, _a: Actor | null, org: string) {
 
 /**
  * A foreign supplier gives Sila what verifies it, on its link or in its workspace: its registry extract (a document, with
- * the number, the authority that keeps the registry and the day it was issued), who signs for it, and the bank account
- * its invoices are paid to, with its bank's letter. That is its application: Sila's checks run on it (the rules, the
- * screening, the due diligence) and Sila's reviewer decides it with what they found.
+ * the number, the authority that keeps the registry and the day it was issued) and who signs for it; and, if it chooses
+ * (the owner, 10 November), the bank account its invoices are paid to, with its bank's letter. That is its application:
+ * Sila's checks run on it (the rules, the screening, the due diligence) and Sila's reviewer decides it with what they found.
  */
 export function giveKyb(st: State, a: Actor, g: Omit<KybGiven, "at" | "extract" | "letter">, file?: DocFile, letterFile?: DocFile) {
   const o = st.orgs[a.org];
@@ -7776,25 +7776,25 @@ export function giveKyb(st: State, a: Actor, g: Omit<KybGiven, "at" | "extract" 
   need(!!file || !!o.kyb.given?.extract, "no_extract", "Upload your company's registry extract", "ارفعوا مستخرج السجل التجاري لشركتكم");
   need(g.registryNo?.trim() && g.authority?.trim(), "no_registry", "Give the registration number and the registry that keeps it", "أدخلوا رقم التسجيل والجهة التي تحفظ السجل");
   need(g.signatory?.trim(), "no_signatory", "Name the person who signs for the company", "اذكروا اسم المفوض بالتوقيع عن الشركة");
-  need(g.iban?.trim(), "no_account", "Give the account your invoices are paid to", "أدخلوا الحساب الذي تُدفع إليه فواتيركم");
-  // an account that isn't an IBAN comes with its bank's SWIFT code (one in another country than the IBAN's is a finding)
-  const held = accountOf(g.iban!, g.bank);
-  need(!held.problem || !!held.country, "account_bank", held.problem?.en ?? "", held.problem?.ar ?? "");
+  // the account is optional; one given that isn't an IBAN comes with its bank's SWIFT code (one in another country than
+  // the IBAN's is a finding)
+  const iban = g.iban?.trim() ? g.iban.replace(/\s+/g, "").toUpperCase() : undefined;
+  const held = iban ? accountOf(g.iban!, g.bank) : undefined;
+  need(!held?.problem || !!held.country, "account_bank", held?.problem?.en ?? "", held?.problem?.ar ?? "");
   let extract = o.kyb.given?.extract;
   if (file) {
     extract = uid("DOC");
     st.docs[extract] = { id: extract, type: "EXTRACT", number: g.registryNo!.trim(), issuer: o.id, submittedBy: o.id, person: a.person, at: now(), version: 1, fingerprint: file.sha256 ?? digest(extract), source: byLink(st, o.id) ? "link" : "member", date: g.issued || now(), issuingBody: { en: g.authority!.trim(), ar: g.authority!.trim() }, holder: o.id, file };
   }
   const prev = o.kyb.given;
-  const iban = g.iban!.replace(/\s+/g, "").toUpperCase();
   // what changed from what the company gave before: a check made on the earlier value says nothing of the new one
   const moved = {
     registry: !!prev && (prev.registryNo !== g.registryNo!.trim() || prev.authority !== g.authority!.trim() || !!file),
     signatory: !!prev && (prev.signatory !== g.signatory!.trim() || (prev.title ?? "") !== (g.title?.trim() ?? "")),
-    bank: !!prev && (prev.iban !== iban || (prev.bank ?? "") !== (g.bank?.trim() ?? "")),
+    bank: !!prev && (prev.iban !== iban || (prev.bank ?? "") !== ((iban && g.bank?.trim()) || "")),
   };
-  const letter = letterFile ? bankLetter(st, a, o, g.iban!, g.bank, letterFile) : moved.bank ? undefined : prev?.letter;
-  const given: KybGiven = { at: now(), extract, ...(letter ? { letter } : {}), registryNo: g.registryNo!.trim(), authority: g.authority!.trim(), issued: g.issued || undefined, signatory: g.signatory!.trim(), title: g.title?.trim() || undefined, iban, bank: g.bank?.trim() || undefined };
+  const letter = !iban ? undefined : letterFile ? bankLetter(st, a, o, g.iban!, g.bank, letterFile) : moved.bank ? undefined : prev?.letter;
+  const given: KybGiven = { at: now(), extract, ...(letter ? { letter } : {}), registryNo: g.registryNo!.trim(), authority: g.authority!.trim(), issued: g.issued || undefined, signatory: g.signatory!.trim(), title: g.title?.trim() || undefined, ...(iban ? { iban, bank: g.bank?.trim() || undefined } : {}) };
   o.kyb.given = given;
   // given again after Sila's reviewer refused it: a new application, the refusal kept on the one it decided
   const again = !!o.kyb.refused;
@@ -7802,7 +7802,9 @@ export function giveKyb(st: State, a: Actor, g: Omit<KybGiven, "at" | "extract" 
   const waiting = (en: string, ar: string): KybCheck => ({ state: "pending", at: now(), source: b(en, ar) });
   if (o.kyb.checks.registry.state !== "ok" || moved.registry) o.kyb.checks.registry = waiting(`${given.authority}, no. ${given.registryNo}: given by the company, to be checked`, `${given.authority}، رقم ${given.registryNo}: قدّمته الشركة، للتحقق`);
   if (o.kyb.checks.signatory.state !== "ok" || moved.signatory) o.kyb.checks.signatory = waiting(`${given.signatory}${given.title ? `, ${given.title}` : ""}: to be checked against the extract`, `${given.signatory}${given.title ? `، ${given.title}` : ""}: للتحقق مقابل المستخرج`);
-  if (o.kyb.checks.bank.state !== "ok" || moved.bank) o.kyb.checks.bank = waiting(`${given.iban}${given.bank ? ` (${given.bank})` : ""}: to be checked against the bank's letter`, `${given.iban}${given.bank ? ` (${given.bank})` : ""}: للتحقق مقابل خطاب البنك`);
+  // no account given: none is checked, asked for or waited on (kybKeysOf)
+  if (!iban) o.kyb.checks.bank = UNCHECKED().bank;
+  else if (o.kyb.checks.bank.state !== "ok" || moved.bank) o.kyb.checks.bank = waiting(`${given.iban}${given.bank ? ` (${given.bank})` : ""}: to be checked against the bank's letter`, `${given.iban}${given.bank ? ` (${given.bank})` : ""}: للتحقق مقابل خطاب البنك`);
   // a verified company's details changed: Sila checks them again, and the record says what changed and when. From a
   // link (whoever holds it may not be the company) its buyers and the company itself hear of it too: kybCarried tells
   // them, with every file of the company before it
@@ -7837,7 +7839,7 @@ function askKyb(st: State, o: Org, mail = true) {
   const file = lastFileOf(st, o.id);
   const reason = b("An electronic bill of lading passes only between verified companies", "لا ينتقل سند الشحن الإلكتروني إلا بين شركات موثّقة");
   if (mail && file) notify(st, wsOf(st, o.id), o.id, b("Verify your company on Sila", "وثّقوا شركتكم في صلة"),
-    b(`${reason.en}: give your registry extract, who signs for the company and the account your invoices are paid to, from your link.`, `${reason.ar}: قدّموا مستخرج سجلكم التجاري والمفوض بالتوقيع والحساب الذي تُدفع إليه فواتيركم، من رابطكم.`),
+    b(`${reason.en}: give your registry extract and who signs for the company, from your link.`, `${reason.ar}: قدّموا مستخرج سجلكم التجاري والمفوض بالتوقيع، من رابطكم.`),
     fileHref("trade", file), { mail: "verification" });
 }
 

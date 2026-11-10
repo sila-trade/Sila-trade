@@ -3,11 +3,20 @@ import type { KybAlert, KybKey, Org, SanctionMatch, State, Verification } from "
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
-// A foreign company's verification (research/18 §6): three checks from what it gave (its registry, its signatory, its
-// bank account), each with where it was made, and a sanctions screening every morning; Sila's reviewer verifies it. The
-// account its invoices are paid to is its own to change: where and how its buyers pay is between them and their banks.
+// A foreign company's verification (research/18 §6): checks from what it gave (its registry, its signatory, and the bank
+// account its invoices are paid to where it gave one), each with where it was made, and a sanctions screening every
+// morning; Sila's reviewer verifies it. The account is optional (the owner, 10 November): the registry extract and the
+// signatory verify the company, an eBL included. The account is its own to change: where and how its buyers pay is
+// between them and their banks.
 
 export const KYB_KEYS: KybKey[] = ["registry", "signatory", "bank"];
+
+/**
+ * The checks that apply to a company: its registry and its signatory always, its bank account only where it gave one.
+ * Every list of a company's checks (its card, the reviewer's application, monitoring, what Sila asks of it) reads this,
+ * so an account not given is never asked for, waited on or shown.
+ */
+export const kybKeysOf = (o?: Pick<Org, "kyb">): KybKey[] => (o?.kyb?.given?.iban ? KYB_KEYS : ["registry", "signatory"]);
 
 export const KYB_NAME: Record<KybKey, Bi> = {
   registry: b("Company registry", "السجل التجاري"),
@@ -163,7 +172,7 @@ export const plainAccount = (x?: string) => (x ?? "").replace(/[\s-]/g, "").toUp
 /** Monitoring covers foreign companies on Sila: exporters, whether they signed up or answer by link. */
 export const monitored = (o: Org) => !!o.kyb;
 
-/** The three checks of a foreign company Sila hasn't checked yet (a supplier the importer just added). */
+/** The checks of a foreign company Sila hasn't checked yet (a supplier the importer just added); its account, if it gives one. */
 export const UNCHECKED = (): Record<KybKey, { state: "missing"; source: Bi }> => ({
   registry: { state: "missing", source: b("Not checked yet", "لم يُتحقق بعد") },
   signatory: { state: "missing", source: b("Not checked yet", "لم يُتحقق بعد") },

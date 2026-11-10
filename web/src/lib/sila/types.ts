@@ -86,9 +86,9 @@ export type Org = {
 };
 
 /**
- * The three things Sila checks about a foreign company from what it gave: that it exists in its country's registry,
- * that the person signing may sign for it, and that the bank account on its invoices is its own. Each check keeps where
- * it was made.
+ * The things Sila checks about a foreign company from what it gave: that it exists in its country's registry, that the
+ * person signing may sign for it, and, where it gave one (optional: the owner, 10 November), that the bank account on its
+ * invoices is its own (kyb.ts kybKeysOf). Each check keeps where it was made.
  */
 export type KybKey = "registry" | "signatory" | "bank";
 /** `severity`: what a check that didn't pass found, for Sila's reviewer (high: can't be right as given; medium: look at it). */
@@ -127,7 +127,7 @@ export type Kyb = { checks: Record<KybKey, KybCheck>; since?: string; alerts: Ky
   accounts?: KybAccount[] };
 /** An account a verified supplier added: the number as it entered it, its bank, its bank's letter, and Sila's check of it. */
 export type KybAccount = { id: string; iban: string; bank?: string; letter: string; at: string; by: string; check: KybCheck };
-/** What a foreign supplier gives Sila to verify it: its registry extract (a document) and what it states, who signs, the account. */
+/** What a foreign supplier gives Sila to verify it: its registry extract (a document) and what it states, who signs, and the account if it chooses. */
 export type KybGiven = { at: string; extract?: string; letter?: string; registryNo?: string; authority?: string; issued?: string; signatory?: string; title?: string; iban?: string; bank?: string };
 
 /**

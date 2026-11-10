@@ -11,7 +11,7 @@ import { api } from "@/lib/live/api";
 import { LIVE } from "@/lib/mode";
 import { COUNTRY } from "@/lib/sila/catalog";
 import { checked as ddChecked, findingOf, openFindings, riskOf, RULES } from "@/lib/sila/diligence";
-import { ALERT_KIND, alertsOf, KYB_KEYS, KYB_NAME, KYB_STATUS, kybStatus, kybTone, lastScreening, SANCTION_LIST, usListsOnly } from "@/lib/sila/kyb";
+import { ALERT_KIND, alertsOf, kybKeysOf, KYB_NAME, KYB_STATUS, kybStatus, kybTone, lastScreening, SANCTION_LIST, usListsOnly } from "@/lib/sila/kyb";
 import { useMe } from "@/lib/sila/me";
 import { OpenFile } from "@/components/live/file";
 import { Paged } from "@/components/sila/pages";
@@ -142,7 +142,7 @@ export default function MonitoringPage() {
                 <OpenAlerts o={o} />
                 <Diligence o={o} onReview={(key, relevant) => { setNote(""); setReview({ org: o.id, key, relevant }); }} />
                 {o.kyb && <ul className="divide-y divide-line border-t border-line py-1.5">
-                  {KYB_KEYS.map((k) => {
+                  {kybKeysOf(o).map((k) => {
                     const c = o.kyb!.checks[k];
                     return (
                       <li key={k} className="flex items-start gap-3 px-5 py-2.5">

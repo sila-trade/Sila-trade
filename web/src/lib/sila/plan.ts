@@ -1011,7 +1011,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
       if (kyb?.given) return { tone: "wait", title: tx("Sila is verifying your company", "تتحقق صلة من شركتكم"),
         body: tx("An eBL passes only between verified companies: you pass it on once Sila's reviewer has verified yours.", "لا ينتقل سند الشحن الإلكتروني إلا بين شركات موثّقة: تنقلونه بعد أن يتحقق مراجع صلة من شركتكم."), primary: message(s.importer) };
       return { tone: "do", title: tx("Verify your company on Sila", "وثّقوا شركتكم في صلة"),
-        body: tx("An eBL passes only between verified companies. Give your registry extract, who signs for the company and the account your invoices are paid to, and you pass it on once Sila has verified your company.", "لا ينتقل سند الشحن الإلكتروني إلا بين شركات موثّقة. قدّموا مستخرج السجل التجاري ومن يوقّع عن الشركة والحساب الذي تُدفع إليه فواتيركم، وتنقلونه بعد أن توثّق صلة شركتكم."),
+        body: tx("An eBL passes only between verified companies. Give your registry extract and who signs for the company, and you pass it on once Sila has verified your company.", "لا ينتقل سند الشحن الإلكتروني إلا بين شركات موثّقة. قدّموا مستخرج السجل التجاري ومن يوقّع عن الشركة، وتنقلونه بعد أن توثّق صلة شركتكم."),
         ...(give ? { primary: give } : {}), secondary: message(s.importer) };
     }
     const bank = s.payment === "lc" || s.payment === "cad" ? s.sellerBank ?? s.bank : undefined;
@@ -2265,7 +2265,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     if (me.org.kyb.given) return { tone: "wait", title: tx("Sila is verifying your company", "تتحقق صلة من شركتكم"),
       body: tx("The eBL is issued to you once Sila's reviewer has verified it.", "يصدر سند الشحن الإلكتروني إليكم بعد أن يتحقق منها مراجع صلة."), primary: message(s.importer) };
     return { tone: "do", title: tx("Verify your company on Sila", "وثّقوا شركتكم في صلة"),
-      body: tx("The eBL is issued to you only once Sila has verified your company. Give your registry extract, who signs for the company and the account your invoices are paid to.", "لا يصدر سند الشحن الإلكتروني إليكم إلا بعد أن توثّق صلة شركتكم. قدّموا مستخرج السجل التجاري ومن يوقّع عنها والحساب الذي تُدفع إليه فواتيركم."),
+      body: tx("The eBL is issued to you only once Sila has verified your company. Give your registry extract and who signs for the company.", "لا يصدر سند الشحن الإلكتروني إليكم إلا بعد أن توثّق صلة شركتكم. قدّموا مستخرج السجل التجاري ومن يوقّع عنها."),
       ...(req ? { primary: { kind: "link" as const, href: `/request/?t=${req.token}#verify`, label: tx("Give the details", "قدّموا البيانات") } } : {}), secondary: message(s.importer) };
   }
   // the seller's documents are in, but the goods aren't loaded yet: its part isn't over, as the originals follow the

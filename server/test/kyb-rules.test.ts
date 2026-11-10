@@ -3,7 +3,7 @@ import { COMMANDS, onBoardYet, type Diligenced } from "@core/actions";
 import { docOf, runChecks } from "@core/engine";
 import { accountOf, bicOf } from "@core/diligence";
 import { clock, resetEnv } from "@core/env";
-import { eblReady, kybStatus, UNCHECKED, verifiedAccounts } from "@core/kyb";
+import { eblReady, kybKeysOf, kybStatus, UNCHECKED, verifiedAccounts } from "@core/kyb";
 import { handChecks, reviewOf, reviewSummary } from "@core/review";
 import { seed } from "@core/seed";
 import type { DdCheck, State } from "@core/types";
@@ -68,6 +68,52 @@ describe("the registers' and the banks' own forms", () => {
     expect(accountOf("6222 0210 0112 3456 789", "Bank of Ningbo").problem?.en).toBe("Give the bank's SWIFT code beside an account number that isn't an IBAN");
     expect(accountOf("TR33 0006 1005 1978 6457 8413 26", "Ziraat Bankasi, TCZBTR2A")).toMatchObject({ country: "TR" });
     expect(accountOf("TR33 0006 1005 1978 6457 8413 26", "Barclays, BARCGB22").problem?.en).toMatch(/^The SWIFT code BARCGB22 is a bank in/);
+  });
+});
+
+describe("the bank account is optional (the owner, 10 November)", () => {
+  const { iban: _iban, bank: _bank, ...noAccount } = given;
+  const asked = () => st.mails.filter((m) => m.to === "ningbo" && /^What Sila needs to verify your company/.test(m.subject.en));
+
+  it("its registry extract and signatory alone: nothing asks for, waits on or shows an account; Sila's reviewer verifies it, and an eBL may pass through it", () => {
+    COMMANDS.giveKyb(st, chen, noAccount, pdf("extract.pdf"));
+    const k = nb().kyb!;
+    expect(k.given).not.toHaveProperty("iban");
+    expect(k.given).not.toHaveProperty("letter");
+    expect(Object.values(st.docs).some((d) => d.type === "BANKREF" && d.issuer === "ningbo")).toBe(false);
+    expect(kybKeysOf(nb())).toEqual(["registry", "signatory"]);
+    expect(application()).toMatchObject({ ready: expect.any(String) });
+    ran({ extract: { read: true, number: true, name: true, signatory: true } });
+    const lines = reviewOf(st, application()!);
+    expect(lines.some((c) => c.key === "bank")).toBe(false);
+    expect(reviewSummary(lines)).toMatchObject({ high: 0, medium: 0 });
+    expect(asked()).toHaveLength(0);
+    COMMANDS.decideVerification(st, mariam, application()!.id, true, "", "maker");
+    expect(kybStatus(nb())).toBe("verified");
+    expect(eblReady(st, "ningbo")).toBe(true);
+    expect(verifiedAccounts(nb())).toEqual([]);
+  });
+
+  it("an account given with it is checked as before", () => {
+    COMMANDS.giveKyb(st, chen, given, pdf("extract.pdf"), pdf("letter.pdf"));
+    expect(kybKeysOf(nb())).toEqual(["registry", "signatory", "bank"]);
+    ran({ extract: { read: true, number: true, name: true, signatory: true }, letter: { read: true, account: true, name: true } });
+    expect(nb().kyb!.checks.bank.state).toBe("ok");
+    expect(verifiedAccounts(nb()).map((x) => x.iban)).toEqual(["6222021001123456789"]);
+  });
+
+  it("an account given before and left out when it gives again: none stays on the record, and none is asked for", () => {
+    COMMANDS.giveKyb(st, chen, given, pdf("extract.pdf"), pdf("letter.pdf"));
+    ran({ extract: { read: true, number: true, name: true, signatory: true }, letter: { read: true, account: true, name: true } });
+    COMMANDS.giveKyb(st, chen, noAccount);
+    const k = nb().kyb!;
+    expect(k.given).not.toHaveProperty("iban");
+    expect(k.given).not.toHaveProperty("letter");
+    expect(k.checks.bank.state).toBe("missing");
+    expect(verifiedAccounts(nb())).toEqual([]);
+    expect(kybKeysOf(nb())).toEqual(["registry", "signatory"]);
+    ran({ extract: { read: true, number: true, name: true, signatory: true } });
+    expect(asked()).toHaveLength(0);
   });
 });
 

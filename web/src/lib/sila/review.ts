@@ -3,7 +3,7 @@ import { isHome } from "./home";
 import { type Bi, lowerFirst, owns } from "../i18n";
 import { DOC, papersFor } from "./catalog";
 import { checked as ddChecked, DD_NAME, givenProblems, paperNote, riskOf } from "./diligence";
-import { alertsOf, kybByHand, KYB_NAME, screenedOn, usListsOnly } from "./kyb";
+import { alertsOf, kybByHand, kybKeysOf, KYB_NAME, screenedOn, usListsOnly } from "./kyb";
 import type { DocType, Org, SanctionMatch, Severity, State, Verification } from "./types";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
@@ -206,7 +206,7 @@ function diligenceLines(o: Org): ReviewCheck[] {
 function supplierLines(st: State, o: Org, now: number, v?: Verification): ReviewCheck[] {
   const k = o.kyb!, out: ReviewCheck[] = [], given = givenProblems(o);
   const doc = { registry: k.given?.extract, signatory: k.given?.extract, bank: k.given?.letter } as const;
-  for (const key of ["registry", "signatory", "bank"] as const) {
+  for (const key of kybKeysOf(o)) {
     const c = k.checks[key], label = KYB_NAME[key], wrong = key === "registry" ? given.registry : key === "bank" ? given.bank : undefined;
     // given, and not made by the rules (yet): the reviewer's to check with its issuer before verifying, as any other
     // application's papers; done, it says who and when
