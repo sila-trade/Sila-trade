@@ -10,7 +10,7 @@ updated with every release.
 |---|---|---|---|
 | **Production** | `main` (at 97d60f53) | 97d60f53 (app); sign-in 90c77dda | Test's version: batches A–W, shipped on the owner's command (7 Nov, after release run 278) |
 | **Test** | `sila-redesign` | 99f05505 (app); sign-in 6e46dfbc | Batches A–AJ, with SANDBOX on |
-| **Work branch** | `wip/library-2026-10-30` | (not deployed) | Test's, and D385–D388 (next batch) |
+| **Work branch** | `wip/library-2026-10-30` | (not deployed) | Test's, and D385–D389 (next batch) |
 
 ## Batches, in order (nothing waits for Production)
 

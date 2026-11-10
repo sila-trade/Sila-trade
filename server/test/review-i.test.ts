@@ -7,6 +7,7 @@ import { join } from "path";
 import { declarationCard } from "@core/declaration-card";
 import { originalsCardWords } from "@core/link-words";
 import { planFor } from "@core/plan";
+import { OTHER_MODES_WORDS, orderIssuerField } from "@core/mode-words";
 import { sheetWords } from "@core/sheet-words";
 import { releasePlan, viewFor } from "@core/view";
 import { isLicensed, titleOf } from "@core/roles";
@@ -110,5 +111,15 @@ describe("run I", () => {
     const own = /\/(mode-words|catalog|process)\.ts$/;
     const by = files(root).filter((p) => !own.test(p) && /\.theAgent\b/.test(readFileSync(p, "utf8")));
     expect(by.map((p) => p.slice(root.length + 1))).toEqual([]);
+  });
+
+  it("the delivery order form's \"Issued by\" speaks the file's mode, the forwarder's agent among them: never the airline on a sea file", () => {
+    for (const m of ["sea", "air", "land"] as const) {
+      const f = orderIssuerField(m);
+      expect(f.en).not.toMatch(OTHER_MODES_WORDS[m]);
+      expect(f.en).toMatch(/forwarder's agent/);
+      expect(f.ar).toMatch(/وكيل الشحن بموجب/);
+    }
+    expect(orderIssuerField("sea").en).toBe("Issued by (the shipping agent, or the forwarder's agent under its house bill)");
   });
 });

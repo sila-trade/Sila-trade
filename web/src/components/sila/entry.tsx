@@ -5,6 +5,7 @@ import type { Entered } from "@/lib/sila/actions";
 import { APPROVED_BODIES } from "@/lib/sila/agency";
 import { BANK_TYPES, financedBy } from "@/lib/sila/bank";
 import { CARRIAGE_TYPES, countriesBy, COUNTRY, DOC, GCC, INCOTERMS, incotermOf, onList, originGroup, PACKAGE_KINDS, POSTS, TRANSPORT_ITEMS, VEHICLES, isBill } from "@/lib/sila/catalog";
+import { orderIssuerField } from "@/lib/sila/mode-words";
 import { asksBank, codesAt, creditCallsFor, detailedInvoice, isAsk, packingKept, statesOrigin } from "@/lib/sila/engine";
 import { currencies, lineName, lineOf, tariffReady } from "@/lib/sila/tariff";
 import { type Bi } from "@/lib/i18n";
@@ -161,7 +162,7 @@ function Fields({ type, value, onChange, s, st, doubt, filled, by, part }: { typ
         {type === "DO" && date("freeUntil", tx("Last day of free time, if the order states it", "آخر يوم في المهلة المجانية، إن ذكره الإذن"))}
         {/* uploaded by the importer's side as received, the delivery order names who issued it (the agent or the cargo
             terminal), for the filing package to say */}
-        {type === "DO" && st.orgs[by ?? ""]?.kind !== "carrier" && <div className="sm:col-span-2">{text("issuingBody", tx("Issued by (the shipping agent, the airline's handling agent or the cargo terminal)", "الجهة المصدرة (الوكيل الملاحي أو وكيل المناولة لشركة الطيران أو محطة الشحن)"))}</div>}
+        {type === "DO" && st.orgs[by ?? ""]?.kind !== "carrier" && <div className="sm:col-span-2">{text("issuingBody", L(orderIssuerField(carriedBy)))}</div>}
         {/* an export declaration states its goods' value line by line, in the currency it declares them in */}
         {type === "EXPORTDECL" && currency(tx("Currency", "العملة"))}
         {/* the marks printed on the packages: the declaration's "marks and numbers" */}

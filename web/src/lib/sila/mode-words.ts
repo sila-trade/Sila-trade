@@ -50,6 +50,13 @@ export const OTHER_MODES_WORDS: Record<Mode, RegExp> = {
   land: /\b(arrival port|port of (?:loading|discharge)|the port\b|at the port\b|vessel|sailing|shipping line|flight|airline|air waybill|airport)\b/,
 };
 
+/** The delivery order form's "Issued by" field, in the file's mode's words: who issues one there, the forwarder's agent
+ * under its house bill among them (run I: a sea file's form named the airline's handling agent) */
+export const orderIssuerField = (m?: Mode): Bi => m === "air"
+  ? b("Issued by (the airline's handling agent or the cargo terminal, or the forwarder's agent under its house air waybill)", "الجهة المصدرة (وكيل المناولة لشركة الطيران أو محطة الشحن، أو وكيل الشحن بموجب وثيقة الشحن الجوي الفرعية)")
+  : m === "sea" ? b("Issued by (the shipping agent, or the forwarder's agent under its house bill)", "الجهة المصدرة (الوكيل الملاحي، أو وكيل الشحن بموجب سند الشحن الفرعي)")
+  : b("Issued by (the carrier's agent, or the forwarder's agent under its house bill)", "الجهة المصدرة (وكيل الناقل، أو وكيل الشحن بموجب سند الشحن الفرعي)");
+
 /** The form's ask for the day the goods leave: "Give the flight date." */
 export const departureDateAsk = (m?: Mode): Bi => { const t = modeTerms(m).departureDate; return b(`Give ${t.en}.`, `أدخلوا ${t.ar}.`); };
 /** The form's ask for the carrier's agent where the goods arrive: "Name the agent at the arrival airport, with an e-mail." */
