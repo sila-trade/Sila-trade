@@ -1,6 +1,7 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
-import { agentOf, houseBillExpected, isOpen, underHouseBill } from "@core/engine";
+import { agentOf, agentRoleOf, houseBillExpected, isOpen, underHouseBill } from "@core/engine";
+import { roleOn } from "@core/parties-card";
 import { stepDetail } from "@core/process";
 import { readdirSync, readFileSync, statSync } from "fs";
 import { join } from "path";
@@ -77,6 +78,9 @@ describe("run I", () => {
     expect(underHouseBill(st, file())).toBe(true);
     // (its agent at the port not named yet, as the forwarder's bill on Test left it)
     file().agent = undefined;
+    // (the parties list the agent by the role the bill gives it: the forwarder's, never "Shipping agent"; run J)
+    expect(agentRoleOf(st, file()).en).toBe("Forwarder's agent");
+    expect(roleOn(st, { ...file(), agent: "x-agent" }, "x-agent").ar).toBe("وكيل الشحن في ميناء الوصول");
     const v = viewFor(st, "ningbo"), s = v.shipments.find((x) => x.id === id)!;
     const me = { ws: "trade", org: v.orgs.ningbo, person: v.people["p-chen"], actor: sup, admin: true, licensed: false, st: v } as unknown as Parameters<typeof planFor>[1];
     const step = planFor(s, me, Date.parse(AT), { L: (x: { en: string }) => x.en, lang: "en", tx: (en: string) => en } as never);
@@ -122,9 +126,9 @@ describe("run I", () => {
     const root = join(__dirname, "../../web/src");
     const files = (d: string): string[] => readdirSync(d).flatMap((f) => { const p = join(d, f); return statSync(p).isDirectory() ? files(p) : /\.tsx?$/.test(f) ? [p] : []; });
     // (the vocabulary itself, the agent's name by role, and the step details that read it)
-    const own = /\/(mode-words|catalog|process)\.ts$/;
+    const own = /\/(mode-words|catalog|process|engine)\.ts$/;
     // (nor a form's agent field by the mode alone: agentFieldFor, run J)
-    const by = files(root).filter((p) => !own.test(p) && /\.(theAgent|agentField)\b/.test(readFileSync(p, "utf8")));
+    const by = files(root).filter((p) => !own.test(p) && /\.(theAgent|agentField)\b|\bagentRole\(s\.mode\)/.test(readFileSync(p, "utf8")));
     expect(by.map((p) => p.slice(root.length + 1))).toEqual([]);
   });
 

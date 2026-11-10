@@ -2,8 +2,8 @@ import { fmtDate, fmtFils, fmtNum } from "../format";
 import { HOME } from "./home";
 import { termsIn, unitIn, type Bi, type Lang } from "../i18n";
 import { DUTY_BASIS, inSentence } from "./exemptions";
-import { agentRole, CARRIAGE_TYPES, COUNTRY, docOn, MODE, packagesIn, paymentOf, POSTS, termsOf, TRANSPORT_ITEMS } from "./catalog";
-import { docOf, goodsLines, hash, inParts, originClaim, paidAtEntry, shippedInvoice } from "./engine";
+import { CARRIAGE_TYPES, COUNTRY, docOn, MODE, packagesIn, paymentOf, POSTS, termsOf, TRANSPORT_ITEMS } from "./catalog";
+import { agentRoleOf, docOf, goodsLines, hash, inParts, originClaim, paidAtEntry, shippedInvoice } from "./engine";
 export { paidAtEntry } from "./engine";
 import { CUSTOMS, govNeeds, govUses } from "./gov";
 import { currentDocs, SALE_CHECKS } from "./view";
@@ -166,7 +166,7 @@ export function sheetRows(st: State, s: Shipment, broker: Org, { L, tx, lang }: 
       { k: tx("Exporter", "المصدّر"), v: exp ? `${L(exp.name)} · ${country(exp.country)}` : "—", from: inv },
       { k: tx("Customs broker", "المخلّص الجمركي"), v: L(broker.name) },
       { k: tx("Broker licence", "رخصة المخلّص"), v: broker.ids.brokerLicence ?? "—", id: true },
-      ...(s.agent && st.orgs[s.agent] ? [{ k: tx(agentRole(s.mode).en, agentRole(s.mode).ar), v: L(st.orgs[s.agent].name) }] : []),
+      ...(s.agent && st.orgs[s.agent] ? [{ k: tx(agentRoleOf(st, s).en, agentRoleOf(st, s).ar), v: L(st.orgs[s.agent].name) }] : []),
       ...(s.mode === "land" && tr?.issuingBody?.en ? [{ k: tx("Carrier", "الناقل"), v: L(tr.issuingBody), from: tr }] : []),
     ],
     [

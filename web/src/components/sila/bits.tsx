@@ -6,9 +6,9 @@ import Link from "next/link";
 import { useCallback, useSyncExternalStore } from "react";
 import { CircleAlert, FileText, Plane, Ship, Truck, type LucideIcon } from "lucide-react";
 import { type Bi, type Lang, isolateNames, tidy } from "@/lib/i18n";
-import { COUNTRY, ITEM_STATE, OVERDUE, POSTS, STAGE, agentRole, stageName } from "@/lib/sila/catalog";
+import { COUNTRY, ITEM_STATE, OVERDUE, POSTS, STAGE, stageName } from "@/lib/sila/catalog";
 import { PARTY } from "@/lib/sila/parties";
-import { gateOf, hasArrived, isAsk, isOpen, isOverdue, isReleased, kybNeed, leavesFrom, progress, stage } from "@/lib/sila/engine";
+import { agentRoleOf, gateOf, hasArrived, isAsk, isOpen, isOverdue, isReleased, kybNeed, leavesFrom, progress, stage } from "@/lib/sila/engine";
 import type { ChecklistItem, Mode, Org, Shipment, State } from "@/lib/sila/types";
 import { KYB_STATUS, kybStatus } from "@/lib/sila/kyb";
 import { awaitsVerification, partDone, papersWhy } from "@/lib/sila/policy";
@@ -315,10 +315,10 @@ export function Parties({ s, st, self, onParty }: { s: Shipment; st: State; self
   const others: [string, string | undefined][] = [
     // the other suppliers whose goods go in the shipment (each sees only itself: view.ts strangersLeft)
     ...(s.suppliers ?? []).filter((o) => o !== self || !!s.exporter).map((o): [string, string] => [L(PARTY.exporter.name), o]),
-    [both ? say(forwarderAndAgentWords(agentRole(s.mode))) : tx("Forwarder", "وكيل الشحن"), s.forwarder],
+    [both ? say(forwarderAndAgentWords(agentRoleOf(st, s))) : tx("Forwarder", "وكيل الشحن"), s.forwarder],
     // the line the supplier named for the bill, where it isn't also the agent at arrival
     [tx("Shipping line", "الخط الملاحي"), s.line !== s.agent ? s.line : undefined],
-    [tx(agentRole(s.mode).en, agentRole(s.mode).ar), both ? undefined : s.agent], [tx("Broker", "المخلّص"), s.broker],
+    [tx(agentRoleOf(st, s).en, agentRoleOf(st, s).ar), both ? undefined : s.agent], [tx("Broker", "المخلّص"), s.broker],
     // the importer's bank, under a credit or a collection
     [s.payment === "lc" ? tx("Issuing bank", "البنك المُصدِر") : tx("Collecting bank", "البنك المحصِّل"), s.payment === "lc" || s.payment === "cad" ? s.bank : undefined],
   ];

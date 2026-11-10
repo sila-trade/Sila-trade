@@ -1,8 +1,7 @@
 import type { Bi } from "../i18n";
 import { kwDay } from "../format";
 import { heldBack } from "./bank";
-import { agentRole } from "./catalog";
-import { isActionable, isOpen, orderOf } from "./engine";
+import { agentRoleOf, isActionable, isOpen, orderOf } from "./engine";
 import { partyLinkWords, partyOwesWords, sentCountWords, waitingWords } from "./file-words";
 import { partyLabel } from "./plan";
 import { type Actor, byLink, releaseTargets } from "./policy";
@@ -17,14 +16,14 @@ import { CUSTOMS, currentDocs, releasePlan, seesDoc, toRelease, usersOf } from "
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
 /** A party's role on the file, as a release names it. */
-export function roleOn(st: Pick<State, "orgs">, s: Shipment, org: string): Bi {
+export function roleOn(st: Pick<State, "orgs" | "docs">, s: Shipment, org: string): Bi {
   if (org === CUSTOMS) return b("", "");
   if (org === s.importer) return b("Importer", "المستورد");
   if (org === s.broker) return b("Customs broker", "المخلّص الجمركي");
   if (org === s.exporter) return b("Supplier", "المورد");
   if (org === s.forwarder && org === s.agent) return s.mode === "air" ? b("Forwarder and agent at the airport", "وكيل الشحن والوكيل في المطار") : b("Forwarder and agent at the port", "وكيل الشحن والوكيل الملاحي في الميناء");
   if (org === s.forwarder) return b("Forwarder", "وكيل الشحن");
-  if (org === s.agent) return agentRole(s.mode);
+  if (org === s.agent) return agentRoleOf(st, s);
   if (org === s.line) return b("Shipping line", "الخط الملاحي");
   // the party the importer left the customs clearance to (only that, where it has no other part on the file)
   if (org === s.clearance?.by) return b("Arranges the customs clearance", "يرتّب التخليص الجمركي");

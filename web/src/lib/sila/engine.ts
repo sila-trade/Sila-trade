@@ -2,7 +2,7 @@ import { hasArrived } from "./arrival";
 import type { Bi } from "../i18n";
 import { HOME } from "./home";
 import { clock, demoHash, digest, eblOn, fabricating, newId } from "./env";
-import { agentName, docRef, eblBill, HOUSE_BILLS, approvedBody, APPROVED_BODIES, CARRIAGE_TYPES, TITLE_BILLS, SEA_BILLS, LADING_DOCS, transportRow, transportRowType, transportDocType, COUNTRY, DOC, docOn, entryKind, GCC, GMARK_LIST2, GOODS, incotermOf, MEAT_HS, onList, originGroup, PAPER_TYPES, POSTS, RULES, sellerCarries, termsOf, TRANSPORT_ITEMS } from "./catalog";
+import { agentName, agentRole, docRef, eblBill, HOUSE_BILLS, approvedBody, APPROVED_BODIES, CARRIAGE_TYPES, TITLE_BILLS, SEA_BILLS, LADING_DOCS, transportRow, transportRowType, transportDocType, COUNTRY, DOC, docOn, entryKind, GCC, GMARK_LIST2, GOODS, incotermOf, MEAT_HS, onList, originGroup, PAPER_TYPES, POSTS, RULES, sellerCarries, termsOf, TRANSPORT_ITEMS } from "./catalog";
 import { agencyName, agencyRef, barredBy, dutyLine, goodsName, hasRate, type KwLine, lineName, lineOf, tariffLines, tariffReady, toKwd } from "./tariff";
 import type { BlForm, BlKind, Check, ChecklistItem, Collection, Doc, DocType, Goods, ItemState, LedgerEvent, Line, Measure, Milestone, Org, Originals, Payment, Request, Rule, Shipment, Stage, State } from "./types";
 import { lowerFirst, arDocs, enDocs, noStop, owns, upperFirst } from "../i18n";
@@ -2599,6 +2599,10 @@ export function houseBillExpected(st: Pick<State, "docs" | "orgs">, s: Pick<Ship
 }
 /** Who issues the file's delivery order at arrival, by role (catalog.ts agentName). */
 export const agentOf = (st: Pick<State, "docs" | "orgs">, s: Pick<Shipment, "bl" | "checklist" | "mode">): Bi => agentName(s.mode, underHouseBill(st, s));
+/** The file's agent at arrival as a role, as the parties are listed: under a forwarder's house bill the forwarder's agent,
+ * else the carrier's ("Airline's cargo agent", "Shipping agent"); run J, 10 November. */
+export const agentRoleOf = (st: Pick<State, "docs" | "orgs">, s: Pick<Shipment, "bl" | "checklist" | "mode">): Bi =>
+  s.mode !== "land" && underHouseBill(st, s) ? b("Forwarder's agent", s.mode === "air" ? "وكيل الشحن في مطار الوصول" : "وكيل الشحن في ميناء الوصول") : agentRole(s.mode);
 
 export const uid = (p: string) => newId(p);
 

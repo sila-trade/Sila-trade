@@ -1,6 +1,7 @@
 "use client";
 import { useT } from "../i18n-provider";
-import { agentRole, DOC } from "@/lib/sila/catalog";
+import { DOC } from "@/lib/sila/catalog";
+import { agentRoleOf } from "@/lib/sila/engine";
 import { Badge, Flag, Modal } from "../ui";
 import { countryName, useSay, useTx } from "./bits";
 import { onSilaWords } from "@/lib/sila/bank-words";
@@ -20,7 +21,7 @@ export function PartyModal({ id, s, me, onClose }: { id: string; s: Shipment; me
   const o = me.st.orgs[id];
   if (!o) return null;
   const roles = ([
-    [s.exporter, tx("Supplier", "المورد")], [s.forwarder, tx("Forwarder", "وكيل الشحن")], [s.agent, L(agentRole(s.mode))],
+    [s.exporter, tx("Supplier", "المورد")], [s.forwarder, tx("Forwarder", "وكيل الشحن")], [s.agent, L(agentRoleOf(me.st, s))],
     [s.line, tx("Shipping line", "الخط الملاحي")], [s.broker ?? s.awaitingBroker, tx("Customs broker", "المخلّص الجمركي")], [s.importer, tx("Importer", "المستورد")],
   ] as [string | undefined, string][]).filter(([x]) => x === id).map(([, r]) => r);
   const status = kybStatus(o);

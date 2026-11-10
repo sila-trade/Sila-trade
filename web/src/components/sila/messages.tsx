@@ -4,8 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowUp, Check, CheckCheck, FileText, Link2, MessageSquarePlus, Search, X } from "lucide-react";
 import { fmtTime, fmtWhen, homeAt, kwDay } from "@/lib/format";
 import type { Bi } from "@/lib/i18n";
-import { agentRole, docOn, PROFILE } from "@/lib/sila/catalog";
-import { hash, partiesOf, stage } from "@/lib/sila/engine";
+import { docOn, PROFILE } from "@/lib/sila/catalog";
+import { agentRoleOf, hash, partiesOf, stage } from "@/lib/sila/engine";
 import { messageable } from "@/lib/sila/policy";
 import type { Me } from "@/lib/sila/me";
 import { byLink, messagesBetween, readMessages, sendMessage } from "@/lib/sila/store";
@@ -354,7 +354,7 @@ export function Inbox({ me, base, file, other, person }: { me: Me; base: string;
   // without a file: Sila's team (help.tsx), a broker's client, or the company by what it is
   const role = (s: Shipment | undefined, id: string) => !s ? (id === OPERATOR ? tx("Sila's team", "فريق صلة") : client(id) ? tx("Client", "العميل") : kindOf(id))
     : id === s.importer ? tx("Importer", "المستورد") : id === s.exporter ? tx("Supplier", "المورد") : id === s.forwarder ? tx("Forwarder", "وكيل الشحن")
-    : id === s.agent ? tx(agentRole(s.mode).en, agentRole(s.mode).ar) : me.st.orgs[id]?.kind === "bank" ? tx("Bank", "البنك") : tx("Customs broker", "المخلّص الجمركي");
+    : id === s.agent ? tx(agentRoleOf(me.st, s).en, agentRoleOf(me.st, s).ar) : me.st.orgs[id]?.kind === "bank" ? tx("Bank", "البنك") : tx("Customs broker", "المخلّص الجمركي");
 
   if (folders.length === 0 && !contacts.length) return <Card><Empty icon="inbox" title={tx("No conversations yet", "لا محادثات بعد")} sub={mine === OPERATOR ? tx("What companies ask from Help comes here.", "يصل هنا ما تسأله الشركات من المساعدة.") : tx("Each shipment has its own folder here, with its parties.", "لكل شحنة مجلدها هنا مع أطرافها.")} /></Card>;
   return (
