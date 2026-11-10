@@ -95,6 +95,9 @@ describe("a document sent into a file", () => {
     expect(pending.length).toBeGreaterThan(0);
     expect(pending.every((p) => p.to.includes("mirqab") || seesDoc(st, file(), "mirqab", p.doc)), JSON.stringify(pending.map((p) => [st.docs[p.doc].type, p.to]))).toBe(true);
     COMMANDS.releaseDocuments(st, imp, FILE, ["mirqab"], pending.map((p) => p.doc));
+    // listed as one sentence lists them: "Commercial invoice, bill of lading", never "…, Bill of lading" (run K3's e-mails)
+    const sent = st.notices.find((n) => n.org === "mirqab" && /sent you \d+ documents/.test(n.title.en))!;
+    expect(sent.body.en.split(", ").slice(1).filter((x) => /^[A-Z][a-z]/.test(x)), sent.body.en).toEqual([]);
     expect(prepareBlockers(st, file(), broker)).toEqual([]);
     expect(stage(file())).toBe("ready");
     expect(st.notices.find((n) => n.org === "mirqab" && n.title.en.startsWith("Ready to declare"))).toBeDefined();

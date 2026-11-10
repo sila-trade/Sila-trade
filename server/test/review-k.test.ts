@@ -72,9 +72,9 @@ describe("run K2", () => {
       codes: ["732393000000"], share: true, broker: "mirqab", payment: "advance", billKind: "swb" } as never) as string;
     const told = () => st.notices.filter((x) => x.title.en === `New dates · ${id}`).map((x) => x.body.en);
     COMMANDS.updateDates(st, imp, id, undefined, "2026-11-28T06:00:00.000Z");
-    expect(told()).toContain("arrives 28 Nov");
+    expect(told()).toContain("Arrives 28 Nov");
     COMMANDS.updateDates(st, imp, id, undefined, "2026-11-10T06:00:00.000Z");
-    expect(told()).toContain("arrived 10 Nov");
-    expect(told()).not.toContain("arrives 10 Nov");
+    expect(told()).toContain("Arrived 10 Nov");
+    expect(told()).not.toContain("Arrives 10 Nov");
   });
 });

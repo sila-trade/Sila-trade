@@ -40,7 +40,7 @@ import { choicesOf, observe } from "@core/workflow/trace";
 import { type Combo, type Valid, complete, every, pairwise, unmet } from "@core/workflow/combos";
 import { leaks } from "@core/workflow/sees";
 import { messageProblems } from "@core/workflow/messages";
-import { repeatedSentence, strangersNamed, tenseSlips } from "@core/workflow/text-props";
+import { lowerStart, repeatedSentence, strangersNamed, tenseSlips } from "@core/workflow/text-props";
 import { mailKind } from "@core/mail";
 import { workflowMail } from "../src/mail/templates";
 import { catalogueProblems, flushRecorded } from "./catalogue";
@@ -1000,7 +1000,7 @@ function offered(where: string) {
  * - a file travelling one way never reads in another's words (an air waybill's form asked for "the agent at the arrival
  *   port"; the review of 10 November): mode-words.ts holds each mode's.
  */
-function screenProps(where: string, who: string, words: { screen: string; words: { en: string; ar: string } }[], self?: string, lead?: { title: string; body: string }) {
+function screenProps(where: string, who: string, words: { screen: string; words: { en: string; ar: string } }[], self?: string) {
   const s = file();
   // a party reads its own acts as "you": its bank set's page said "Hawalli Office Furniture marked the draft accepted"
   // to Hawalli while its file said "You marked the draft accepted" (the review of 10 November)
@@ -1011,9 +1011,6 @@ function screenProps(where: string, who: string, words: { screen: string; words:
     .filter(([, n]) => n.plain && n.specific !== n.plain && n.specific.toLowerCase().endsWith(n.plain.toLowerCase()));
   const twice = (t: string) => { const parts = t.split(/[,;·،]\s*|\s+and\s+/).map((x) => x.trim()).filter((x) => x.length >= 4); return parts.find((x, i) => i > 0 && x === parts[i - 1]); };
   const names = Object.values(st.orgs).filter((o) => o.kind !== "operator").flatMap((o) => [o.name.en, o.short.en]);
-  // the step that leads the file says nothing twice either, its title included: "Remit the proceeds to Ningbo Kaida" over
-  // "… paid. Remit the proceeds to Ningbo Kaida, account …" (run K3 on Test, 10 November)
-  if (lead) { const again = repeatedSentence(`${lead.title}.\n${lead.body}`, names, true); if (again) problems.push(`${where}: ${who} step says one thing twice: ${again}`); }
   for (const w of words) {
     // what every text must hold (workflow/text-props.ts): nothing said twice, a day in its tense, no stranger named
     const again = repeatedSentence(w.words.en, names, w.screen.endsWith(", its heading and line"));
@@ -1054,7 +1051,7 @@ function screens(where: string, notices: State["notices"], mails: State["mails"]
     if (org === s.agent && guaranteeStage(s) === "handedIn" && p && !/guarantee/.test(`${p.title} ${typeof p.body === "string" ? p.body : ""}`)) problems.push(`${where}: ${owns(nm(org))} step leaves out the bank's guarantee it gave back: "${p.title} | ${String(p.body).slice(0, 200)}"`);
     // and every other sentence its screens say about the file, from the rules core (screen-words.ts)
     { const v = view(org), seen = v.shipments.find((x) => x.id === s.id);
-      if (seen) { const ws = screenWords(v, seen, org, actor(org)); screenProps(where, owns(nm(org)), ws, org, p ? { title: p.title, body: typeof p.body === "string" ? p.body : "" } : undefined); for (const w of ws) for (const x of staleWords(s, org, w.words.en)) problems.push(`${where}: ${owns(nm(org))} ${w.screen} ${x}: "${w.words.en.slice(0, 200)}"`); } }
+      if (seen) { const ws = screenWords(v, seen, org, actor(org)); screenProps(where, owns(nm(org)), ws, org); for (const w of ws) for (const x of staleWords(s, org, w.words.en)) problems.push(`${where}: ${owns(nm(org))} ${w.screen} ${x}: "${w.words.en.slice(0, 200)}"`); } }
     // what the importer still waits on or owes is on its file, said one way (run C, 10 November): the broker it named
     // and hasn't heard from (D321), its bank's answer to the collection (D323), the draft it accepted until it is paid,
     // whatever leads (D332)
@@ -1180,6 +1177,7 @@ function snapshotOf(where: string) {
     if (again) problems.push(`${where}: a notice to ${nm(x.org)} says one thing twice: ${again}`);
     for (const w of [...tenseSlips(text, now), ...tenseSlips(`${x.title.ar}. ${x.body.ar}`, now)]) problems.push(`${where}: a notice to ${nm(x.org)} ${w}`);
     for (const w of strangersNamed(st, s, `${text}\n${x.title.ar} ${x.body.ar}`, everParties)) problems.push(`${where}: a notice to ${nm(x.org)} names ${w}, which has no part in the file: "${text.slice(0, 200)}"`);
+    { const w = lowerStart(x.body.en); if (w) problems.push(`${where}: a notice to ${nm(x.org)} "${x.title.en}" ${w}`); }
   }
   for (const m of mails.filter((y) => y.shipment === id)) {
     const to = st.orgs[m.to]?.name ?? { en: "", ar: "" };
@@ -1190,6 +1188,7 @@ function snapshotOf(where: string) {
     }
     for (const w of tenseSlips(r.text, now)) problems.push(`${where}: an e-mail to ${nm(m.to)} ${w}`);
     for (const w of strangersNamed(st, s, r.text, everParties)) problems.push(`${where}: an e-mail to ${nm(m.to)} names ${w}, which has no part in the file: "${m.subject.en}"`);
+    { const w = m.body?.en ? lowerStart(m.body.en) : undefined; if (w) problems.push(`${where}: an e-mail to ${nm(m.to)} "${m.subject.en}" ${w}`); }
   }
   // each is one the message catalogue lists, to a part it names, in both languages (catalogue.ts)
   for (const x of catalogueProblems(st, s, notices, mails)) problems.push(`${where}: ${x}`);

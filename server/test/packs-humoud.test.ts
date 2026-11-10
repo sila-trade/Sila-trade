@@ -9,6 +9,7 @@ import { planFor } from "@core/plan";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
 import { viewFor } from "@core/view";
+import { lowerStart } from "@core/workflow/text-props";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
 // Humoud's first three shipments (scripts/packs/humoud-1-3.cjs) replayed through Sila's rules, as the other packs are:
@@ -135,5 +136,7 @@ describe("Humoud's first three shipments through Sila's rules", () => {
     expect(stepOf(id, "ningbo")?.title).toBe("Proceeds remitted to you");
     expect(stepOf(id, "qibla")?.tone).not.toBe("do");
     expect(failing(id)).toEqual([]);
+    // no message's line starts in lower case ("arrived 11 Nov", "by …"; run K3's e-mails)
+    for (const n of st.notices.filter((x) => x.title.en.includes(id))) expect(lowerStart(n.body.en), `${n.title.en} | ${n.body.en}`).toBeUndefined();
   });
 });

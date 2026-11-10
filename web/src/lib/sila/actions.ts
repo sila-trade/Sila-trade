@@ -1542,10 +1542,10 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
     // (an ask's document goes on to nobody)
     // a corrected version replacing one the importer had: said as a correction, with what it changed (the owner, 7 Nov)
     else if (importers && corrected) tellImporterOf(st, s, a, b(`${what.en} corrected · ${s.id}`, `${fem ? "صُحّحت" : "صُحّح"} ${what.ar} · ${s.id}`),
-      changed ? b(`by ${by.en}: ${changed.en}`, `من ${by.ar}: ${changed.ar}`) : b(`by ${by.en}: a new copy, the same details`, `من ${by.ar}: نسخة جديدة بالتفاصيل نفسها`), "update");
+      changed ? b(`By ${by.en}: ${changed.en}`, `من ${by.ar}: ${changed.ar}`) : b(`By ${by.en}: a new copy, the same details`, `من ${by.ar}: نسخة جديدة بالتفاصيل نفسها`), "update");
     else if (importers && s.autoRelease && !isAsk(it)) tellImporterOf(st, s, a, b(`${what.en} submitted · ${s.id}`, `${fem ? "قُدّمت" : "قُدّم"} ${what.ar} · ${s.id}`),
-      b(`by ${by.en}, and sent on to the parties who use it`, `من ${by.ar}، ${fem ? "وأُرسلت إلى الأطراف التي تستخدمها" : "وأُرسل إلى الأطراف التي تستخدمه"}`));
-    else if (importers) tellImporterOf(st, s, a, b(`${what.en} submitted · ${s.id}`, `${fem ? "قُدّمت" : "قُدّم"} ${what.ar} · ${s.id}`), b(`by ${by.en}`, `من ${by.ar}`), "received");
+      b(`By ${by.en}, and sent on to the parties who use it`, `من ${by.ar}، ${fem ? "وأُرسلت إلى الأطراف التي تستخدمها" : "وأُرسل إلى الأطراف التي تستخدمه"}`));
+    else if (importers) tellImporterOf(st, s, a, b(`${what.en} submitted · ${s.id}`, `${fem ? "قُدّمت" : "قُدّم"} ${what.ar} · ${s.id}`), b(`By ${by.en}`, `من ${by.ar}`), "received");
   }
   tellBrokerIfReady(st, s);
   // the supplier's first document takes the order on, when it hadn't answered it
@@ -1752,7 +1752,7 @@ export function eblAnswered(st: State, _a: Actor | null, docId: string, received
       : b(`eBL not taken by ${to?.platform ?? ""}: ${why.en}; it stays with the holder`, `لم تقبل ${to?.platform ?? ""} سند الشحن الإلكتروني: ${why.ar}؛ يبقى لدى حامله`), b("Sila", "صلة"));
     tellParties(st, s, OPERATOR, received
       ? surrender ? b(`eBL surrendered to ${to?.name ?? ""} · ${s.id}`, `سُلّم سند الشحن الإلكتروني إلى ${to?.name ?? ""} · ${s.id}`) : b(`eBL now held on ${to?.platform ?? ""} · ${s.id}`, `سند الشحن الإلكتروني الآن على ${to?.platform ?? ""} · ${s.id}`)
-      : b(`eBL not taken by ${to?.platform ?? ""} · ${s.id}`, `لم تقبل ${to?.platform ?? ""} سند الشحن الإلكتروني · ${s.id}`), received ? b(`On ${to?.platform ?? ""}`, `على ${to?.platform ?? ""}`) : why);
+      : b(`eBL not taken by ${to?.platform ?? ""} · ${s.id}`, `لم تقبل ${to?.platform ?? ""} سند الشحن الإلكتروني · ${s.id}`), received ? b(`On ${to?.platform ?? ""}`, `على ${to?.platform ?? ""}`) : b(`${upperFirst(why.en)}. It stays with the holder.`, `${why.ar}. ويبقى لدى حامله.`));
   }
 }
 
@@ -2606,7 +2606,7 @@ export function addDocument(st: State, a: Actor, shipId: string, type: DocType, 
   recheck(st, s); // an export declaration is checked against the invoice
   shareOwn(st, a, s, doc.id);
   tellImporterOf(st, s, a, old ? b(`New version of the ${lowerFirst(docOn(s, type).en)} · ${s.id}`, `إصدار جديد من ${docOn(s, type).ar} · ${s.id}`) : b(`${docOn(s, type).en} added · ${s.id}`, `أُضيف ${docOn(s, type).ar} · ${s.id}`),
-    b(`by ${orgName(st, a.org).en}`, `من ${orgName(st, a.org).ar}`), "received");
+    b(`By ${orgName(st, a.org).en}`, `من ${orgName(st, a.org).ar}`), "received");
   audit(st, a, wsOf(st, a.org), b(`Added ${docOn(s, type).en} to ${s.id}`, `أضاف ${docOn(s, type).ar} إلى ${s.id}`));
 }
 
@@ -2617,7 +2617,7 @@ export function confirmCodes(st: State, a: Actor, shipId: string) {
   if (s.codes) return;
   s.codes = { by: a.person, at: now() };
   addEvent(s, now(), b("HS codes confirmed against Kuwait's tariff", "أُكّدت رموز النظام المنسق مقابل التعرفة الكويتية"), nameOf(st, a));
-  tellParties(st, s, a.org, b(`Codes confirmed · ${s.id}`, `أُكّدت الرموز · ${s.id}`), b(`by ${orgName(st, a.org).en}`, `من ${orgName(st, a.org).ar}`));
+  tellParties(st, s, a.org, b(`Codes confirmed · ${s.id}`, `أُكّدت الرموز · ${s.id}`), b(`By ${orgName(st, a.org).en}`, `من ${orgName(st, a.org).ar}`));
   audit(st, a, wsOf(st, a.org), b(`Confirmed the HS codes on ${s.id}`, `أكّد رموز النظام المنسق في ${s.id}`));
 }
 
@@ -2690,7 +2690,7 @@ export function updateDates(st: State, a: Actor, shipId: string, setEtd?: string
     [etd && was.etd !== etd && `الشحن ${day(etd, "ar")}`, eta && was.eta !== eta && `الوصول ${day(eta, "ar")}`].filter(Boolean).join("، "),
   );
   addEvent(s, now(), was.etd || was.eta ? b(`Dates changed: ${what.en}`, `تغيّرت المواعيد: ${what.ar}`) : b(`Dates set: ${what.en}`, `حُدّدت المواعيد: ${what.ar}`), nameOf(st, a));
-  tellParties(st, s, a.org, b(`New dates · ${s.id}`, `مواعيد جديدة · ${s.id}`), what, "update");
+  tellParties(st, s, a.org, b(`New dates · ${s.id}`, `مواعيد جديدة · ${s.id}`), b(upperFirst(what.en), what.ar), "update");
   agenciesOnArrival(st, s, was.eta);
   audit(st, a, wsOf(st, a.org), b(`Changed the dates on ${s.id}`, `غيّر المواعيد في ${s.id}`));
 }
@@ -3655,7 +3655,8 @@ function sendDocs(st: State, a: Actor, s: Shipment, to: string[], docs: string[]
     const n = st.docs[d].type === "OTHER" ? s.checklist.find((i) => i.doc === d)?.label ?? docOn(s, "OTHER") : docOn(s, st.docs[d].type), o = to ? st.orgs[to] : undefined;
     return o && [o.short.en, o.name.en].some((x) => n.en.endsWith(` (${x})`)) ? b(n.en.replace(/ \([^)]*\)$/, ""), n.ar.replace(/ \([^)]*\)$/, "")) : n;
   };
-  const names = (xs: string[], to?: string) => ({ en: xs.map((d) => named(d, to).en).join(", "), ar: xs.map((d) => named(d, to).ar).join("، ") });
+  // (a list in one sentence: "Commercial invoice, bill of lading", never "…, Bill of lading", run K3's e-mails)
+  const names = (xs: string[], to?: string) => ({ en: xs.map((d, i) => (i ? lowerFirst(named(d, to).en) : named(d, to).en)).join(", "), ar: xs.map((d) => named(d, to).ar).join("، ") });
   const parties = { en: tags.map((o) => partyName(st, s, o).en).join(", "), ar: tags.map((o) => partyName(st, s, o).ar).join("، ") };
   // what went out: only the documents someone received
   const out = [...new Set([...groups.values()].flatMap((g) => g.docs))];

@@ -39,6 +39,15 @@ export function repeatedSentence(raw: string, rawNames: string[] = [], strict = 
     if (same(ss[i].w, ss[j].w)) return `"${ss[i].x.slice(0, 120)}" and "${ss[j].x.slice(0, 120)}"`;
   return undefined;
 }
+/**
+ * A message's line that starts in lower case, a fragment read as it stands under its title: "arrived 11 Nov" under "New
+ * dates", "by Qurain Shipping Agency" under "Delivery order submitted" (run K3's e-mails, 10 November). A name that
+ * starts so ("eBL EBL-4 issued") is its own.
+ */
+export function lowerStart(text: string): string | undefined {
+  const t = text.trim();
+  return /^[a-z]/.test(t) && !/^(eBL|eUCP|e-mail)\b/.test(t) ? `starts in lower case: "${t.slice(0, 80)}"` : undefined;
+}
 /** A text with its companies' names kept whole: the stop in "Kuwait Shipping Agencies Co." ends no sentence. */
 function shielded(text: string, names: string[]): { text: string; names: string[] } {
   const whole = (x: string) => x.replace(/\./g, "\u2024");
