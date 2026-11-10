@@ -159,6 +159,19 @@ describe("advance payment, in the order practice runs it", () => {
     expect(steps.find((x) => x.key === "supplier")?.state).not.toBe("upcoming");
   });
 
+  it("the order and the payment, open on a file just opened, show no date: the day it opened is no deadline (D376)", () => {
+    const id = open();
+    const steps = stepsOf(file(id), now, true);
+    for (const k of ["order", "advance"] as const) {
+      const x = steps.find((y) => y.key === k)!;
+      expect(x.state).toBe("now");
+      expect(x.when).toBeUndefined();
+      // (it keeps its place in the order by the day the file opened)
+      expect(x.since).toBe(file(id).createdAt);
+    }
+    expect(steps.map((x) => x.key).indexOf("order")).toBeLessThan(steps.map((x) => x.key).indexOf("advance"));
+  });
+
   it("confirmed without the proforma or the transfer confirmation in Sila: neither is asked for any more", () => {
     const id = open();
     COMMANDS.confirmPayment(st, seller, id);

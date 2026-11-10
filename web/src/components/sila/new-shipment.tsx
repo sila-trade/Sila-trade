@@ -438,9 +438,7 @@ function Wizard() {
       {resumed && (
         <p className="-mt-2 mb-4 text-[13px] text-muted">{(() => {
           // what is already chosen, so the draft picked up is the one meant
-          const named = (x: string): Bi => ({ en: x, ar: x });
-          const chosen = [supplierBi?.en.trim() ? supplierBi : undefined, f.codes.length ? goods : undefined, mode ? MODE_WAY[mode] : undefined, incoterm ? named(incoterm) : undefined, payBi].filter((x): x is Bi => !!x);
-          return say(wizardWords.carryingOn(chosen));
+          return say(wizardWords.carryingOn({ supplier: supplierBi, goods: f.codes.length ? goods : undefined, way: mode ? MODE_WAY[mode] : undefined, terms: incoterm || undefined, payment: payBi }));
         })()}{" "}
           <button onClick={() => { clearDraft(me.org.id); setF(empty()); setStep(0); setResumed(false); }} className="font-medium text-accent-text hover:underline">{tx("Start over", "ابدأوا من جديد")}</button></p>
       )}

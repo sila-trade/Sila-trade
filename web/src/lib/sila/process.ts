@@ -14,7 +14,10 @@ export type StepState = "done" | "now" | "upcoming";
 /** One step of the import, in the order it happens: who acts, which documents belong to it, and where it stands. */
 /** `released`: the documents it holds are out (released, or against a draft accepted while it is still to pay): what
  * follows their release no longer waits on the step, which stands by its own date. */
-export type Step = { key: StepKey; who: string[]; items: ChecklistItem[]; state: StepState; when?: string; released?: true };
+/** A step; `when` is the date it shows (when it finished, or when it is due), `since` only where it stands in the order
+ *  when it has no such date: the order sent and the payment asked for on opening the file, still open, carry no date of
+ *  their own, and the day the file opened read as a deadline beside them (run H, 10 November: D376). */
+export type Step = { key: StepKey; who: string[]; items: ChecklistItem[]; state: StepState; when?: string; since?: string; released?: true };
 /** A step's party when the file doesn't name it yet: the carrier's shipping agent, before the booking names one. */
 export const UNNAMED_AGENT = "~agent";
 
@@ -173,12 +176,12 @@ export function stepsOf(s: Shipment, now: number, creditIn = true, sets: Pick<Ba
   // an order long accepted; declined, it stays open until the importer names another supplier
   const answer = orderOf(s);
   const steps: Step[] = [
-    ...(s.exporter && !s.shippedAtOpening ? [{ key: "order" as const, who: [s.exporter], items: [], state: filed || answer?.answer === "accepted" ? "done" as const : "now" as const, when: answer?.at ?? s.createdAt }] : []),
+    ...(s.exporter && !s.shippedAtOpening ? [{ key: "order" as const, who: [s.exporter], items: [], state: filed || answer?.answer === "accepted" ? "done" as const : "now" as const, when: answer?.at, since: s.createdAt }] : []),
     ...(proforma.length ? [{ key: "proforma" as const, who: owners(proforma), items: proforma, state: unnamed ? "upcoming" as const : docState(proforma), when: firstDue(proforma) }] : []),
     ...(permitsBefore ? [approvalsStep] : []),
     // (the importer applies for the credit, with the supplier's proforma, and its bank issues it)
     ...(after(credit).length ? [{ key: "credit" as const, who: [...new Set([s.importer, ...owners(after(credit).filter((i) => i.type !== "PROFORMA"))])], items: after(credit), state: docState(after(credit).filter((i) => !bankAsk(i))), when: firstDue(after(credit)) }] : []),
-    ...(prepaid ? [{ key: "advance" as const, who: [s.exporter, s.importer], items: after(advance), state: paying ? "now" as const : "done" as const, when: firstDue(after(advance)) ?? s.createdAt }] : []),
+    ...(prepaid ? [{ key: "advance" as const, who: [s.exporter, s.importer], items: after(advance), state: paying ? "now" as const : "done" as const, when: firstDue(after(advance)), since: s.createdAt }] : []),
     // under a credit the supplier is asked for the rest once the credit is in (what its bank asks the importer for
     // doesn't hold the supplier back)
     { key: "supplier", who: owners(supplier).length ? owners(supplier) : [s.exporter], items: supplier, state: held ? "upcoming" : docState(supplier), when: firstDue(supplier) ?? s.etd },
@@ -284,7 +287,7 @@ export function stepsAfter(s: Shipment, steps: (Pick<Step, "key" | "items"> & Pa
 function arrange(s: Shipment, steps: Step[]): Step[] {
   const next = stepsAfter(s, steps);
   let last = 0;
-  const at = new Map(steps.map((x) => { last = x.when ? Date.parse(x.when) || last : last; return [x.key, last] as const; }));
+  const at = new Map(steps.map((x) => { const t = x.when ?? x.since; last = t ? Date.parse(t) || last : last; return [x.key, last] as const; }));
   const place = new Map(steps.map((x, i) => [x.key, i]));
   const out: Step[] = [], left = [...steps];
   while (left.length) {

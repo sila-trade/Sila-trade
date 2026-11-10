@@ -40,7 +40,9 @@ describe("what happens when the file opens, from the core", () => {
     expect(openingWords.forwarderAsked("Al-Wafra", openingWords.forwarderAsk(bill, false), "lc").en).toBe("The forwarder, Al-Wafra, is asked for the bill of lading once the letter of credit is in.");
     expect(openingWords.bookingDates(bill, false).en).toBe("Dates and where the goods leave from come with the booking: the supplier or its forwarder adds them to the file, and the bill of lading confirms them.");
     expect(openingWords.arranging("line").en).toBe("The shipping line or its agent is asked to name the customs broker. One you appointed gets the file once it accepts; one new to you, you appoint first.");
-    expect(openingWords.papers(true).ar).toBe("أوراق شركتكم من حسابكم، وتفويض المخلّص يكتمل تلقائياً، ولا حاجة لإرسالها.");
+    // (an appointment doesn't "fill itself": it is the one already signed: D375)
+    expect(openingWords.papers(true).en).toBe("Your company papers come from your account, and the broker's appointment is the one you have already signed. Nothing to send for them.");
+    expect(openingWords.papers(true).ar).toBe("أوراق شركتكم من حسابكم، وتفويض المخلّص هو الذي وقّعتموه من قبل، ولا حاجة لإرسالها.");
   });
 });
 
@@ -49,8 +51,13 @@ describe("the wizard's choices, from the core", () => {
     const { wizardWords } = await import("@core/goods-words");
     expect(wizardWords.collection(true).en).toBe("Documentary collection, documents against acceptance");
     expect(wizardWords.terms("CIF")).toEqual({ en: "CIF terms", ar: "شرط التسليم CIF" });
-    expect(wizardWords.carryingOn([{ en: "Ningbo Everbright", ar: "نينغبو" }, { en: "by sea", ar: "بحراً" }]).en).toBe("Carrying on with the shipment you started: Ningbo Everbright, by sea.");
-    expect(wizardWords.carryingOn([]).en).toBe("Carrying on with the shipment you started.");
+    expect(wizardWords.carryingOn({ supplier: { en: "Ningbo Everbright", ar: "نينغبو" }, way: { en: "by sea", ar: "بحراً" } }).en).toBe("Carrying on with the shipment you started: Ningbo Everbright; by sea.");
+    expect(wizardWords.carryingOn({}).en).toBe("Carrying on with the shipment you started.");
+    // names that hold commas of their own, kept apart; the goods and the payment in the sentence's case (D375)
+    const all = wizardWords.carryingOn({ supplier: { en: "Ningbo Kaida Kitchenware Co., Ltd.", ar: "نينغبو كايدا" }, goods: { en: "Table, kitchen or other household articles", ar: "أدوات مائدة" },
+      way: { en: "by sea", ar: "بحراً" }, terms: "CFR", payment: { en: "Advance payment", ar: "دفع مقدّم" } });
+    expect(all.en).toBe("Carrying on with the shipment you started: Ningbo Kaida Kitchenware Co., Ltd.; table, kitchen or other household articles; by sea; CFR; advance payment.");
+    expect(all.ar).toBe("متابعة الشحنة التي بدأتموها: نينغبو كايدا؛ أدوات مائدة؛ بحراً؛ CFR؛ دفع مقدّم.");
     expect(wizardWords.howPay().ar).toBe("كيف تدفعون إلى المورد؟");
   });
 });

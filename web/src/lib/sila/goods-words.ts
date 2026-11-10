@@ -202,7 +202,8 @@ export const openingWords = {
     return youBook ? b(`Dates and where the goods leave from come with the booking: your forwarder adds them to the file, and the ${doc.en} confirms them.`, `تأتي المواعيد ومكان المغادرة مع الحجز: يضيفها وكيل شحنكم إلى الملف، ويؤكدها ${doc.ar}.`)
       : b(`Dates and where the goods leave from come with the booking: ${sup.en} or its forwarder adds them to the file, and the ${doc.en} confirms them.`, `تأتي المواعيد ومكان المغادرة مع الحجز: يضيفها ${sup.ar} أو وكيل شحنه إلى الملف، ويؤكدها ${doc.ar}.`);
   },
-  papers: (fills: boolean): Bi => b(`Your company papers come from your account${fills ? ", and the broker's appointment fills itself" : ""}. Nothing to send for them.`, `أوراق شركتكم من حسابكم${fills ? "، وتفويض المخلّص يكتمل تلقائياً" : ""}، ولا حاجة لإرسالها.`),
+  /** what the importer needn't send: its company papers, from its account, and the broker's appointment, already signed */
+  papers: (fills: boolean): Bi => b(`Your company papers come from your account${fills ? ", and the broker's appointment is the one you have already signed" : ""}. Nothing to send for them.`, `أوراق شركتكم من حسابكم${fills ? "، وتفويض المخلّص هو الذي وقّعتموه من قبل" : ""}، ولا حاجة لإرسالها.`),
   signing: (broker: string): Bi => b(`You sign ${owns(broker)} appointment. Once it accepts, it gets your company papers and this file.`, `توقّعون تفويض ${broker}، وعند قبوله تصله أوراق شركتكم وهذا الملف.`),
   byEmail: (email: string): Bi => b(`You sign the appointment of the brokerage at ${email}. Sila e-mails it an invitation. Once it registers, the appointment waits for its answer, and this file goes to it when it accepts.`, `توقّعون تفويض مكتب التخليص صاحب البريد ${email}. ترسل صلة إليه دعوة، وعند تسجيله ينتظر التفويض ردّه، ويصله هذا الملف عند قبوله.`),
   /** the clearance left to another party: it names the broker (`who`: its name; the party's role where it has none yet) */
@@ -230,7 +231,13 @@ export const wizardWords = {
   localMarket: (country: Bi): Bi => b(`Imported into ${country.en}, the duty paid there.`, `مستوردة إلى ${country.ar} وسُدّدت رسومها هناك.`),
   freeZone: (country: Bi): Bi => b(`Held in a free zone in ${country.en}, not imported there.`, `محفوظة في منطقة حرة في ${country.ar} دون استيرادها.`),
   enteredGcc: (country: Bi): Bi => b(`The goods entered the GCC in ${country.en}: its customs declaration is asked. Where it shows the duty paid there, Kuwait doesn't charge it again.`, `دخلت البضاعة دول المجلس في ${country.ar}: يُطلب بيانها الجمركي هناك. وإذا أثبت سداد الرسوم، لا تُحصّل مرة أخرى في الكويت.`),
-  carryingOn: (chosen: Bi[]): Bi => chosen.length ? b(`Carrying on with the shipment you started: ${chosen.map((x) => x.en).join(", ")}.`, `متابعة الشحنة التي بدأتموها: ${chosen.map((x) => x.ar).join("، ")}.`) : b("Carrying on with the shipment you started.", "متابعة الشحنة التي بدأتموها."),
+  /** what the draft picked up already has, so the one meant is recognised: a list of names that hold commas of their
+   * own ("Co., Ltd."; "Table, kitchen or other household articles"), so semicolons between them, the goods and the
+   * payment in the sentence's own case (the run of 10 November) */
+  carryingOn: (x: { supplier?: Bi; goods?: Bi; way?: Bi; terms?: string; payment?: Bi }): Bi => {
+    const chosen = [x.supplier, x.goods && b(lowerFirst(x.goods.en), x.goods.ar), x.way, x.terms ? b(x.terms, x.terms) : undefined, x.payment && b(lowerFirst(x.payment.en), x.payment.ar)].filter((y): y is Bi => !!y?.en.trim());
+    return chosen.length ? b(`Carrying on with the shipment you started: ${chosen.map((y) => y.en).join("; ")}.`, `متابعة الشحنة التي بدأتموها: ${chosen.map((y) => y.ar).join("؛ ")}.`) : b("Carrying on with the shipment you started.", "متابعة الشحنة التي بدأتموها.");
+  },
   howPay: (supplier?: Bi): Bi => { const sup = supplier?.en.trim() ? supplier : b("the supplier", "المورد"); return b(`How do you pay ${sup.en}?`, `كيف تدفعون إلى ${sup.ar}؟`); },
   underCredit: (ref: string): Bi => b(`Under letter of credit ${ref}`, `بموجب الاعتماد ${ref}`),
   creditDrawn: (file: string): Bi => b(`Already issued, first drawn on ${file}: it allows partial shipments.`, `صادر بالفعل، وسُحب أولاً على ${file}: ويجيز الشحن الجزئي.`),
