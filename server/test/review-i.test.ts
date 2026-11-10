@@ -7,7 +7,7 @@ import { join } from "path";
 import { declarationCard } from "@core/declaration-card";
 import { originalsCardWords } from "@core/link-words";
 import { planFor } from "@core/plan";
-import { viewFor } from "@core/view";
+import { releasePlan, viewFor } from "@core/view";
 import { isLicensed, titleOf } from "@core/roles";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
@@ -80,6 +80,19 @@ describe("run I", () => {
     // (and the step list's "what happens" says the same agent: never "the shipping agent" under a house bill; D388)
     expect(stepDetail(file(), "arrival", agentOf(st, file())).en).toMatch(/^When the goods arrive, the forwarder's agent at the port issues the delivery order/);
     expect(stepDetail(file(), "arrival", agentOf(st, file())).ar).toContain("وكيل الشحن في ميناء الوصول");
+    // (once the goods are in, the broker collects the delivery order from that agent: never "from the carrier's agent")
+    if (file().awaitingBroker) COMMANDS.acceptShipment(st, { org: "mirqab", person: "p-khalid" }, id);
+    // (the supplier couriers the original bills, and the importer has them: one is handed in for the order)
+    COMMANDS.sendOriginals(st, sup, id, "DHL Express", "1234567890");
+    COMMANDS.receiveBills(st, imp, id);
+    // (the order with the broker to collect, its agent not on the file, as on Test)
+    const f = file(); f.eta = "2026-11-09T09:00:00.000Z"; f.checklist = f.checklist.map((x) => (x.type === "DO" ? { ...x, owner: "mirqab" } : { ...x, state: "checked" }));
+    const rp = releasePlan(st, f)!; COMMANDS.releaseDocuments(st, imp, id, rp.to, rp.docs, rp.plan);
+    const bv = viewFor(st, "mirqab"), bs = bv.shipments.find((x) => x.id === id)!, bp = Object.values(bv.people).find((x) => x.org === "mirqab" && !x.left)!;
+    const bme = { ws: "broker", org: bv.orgs.mirqab, person: bp, actor: { org: "mirqab", person: bp.id }, admin: true, licensed: true, st: bv } as unknown as Parameters<typeof planFor>[1];
+    const bstep = planFor(bs, bme, Date.parse(AT), { L: (x: { en: string }) => x.en, lang: "en", tx: (en: string) => en } as never);
+    expect(String(bstep.title)).toBe("Add the delivery order from the forwarder's agent at the port");
+    expect(String(bstep.body)).toMatch(/^The forwarder's agent at the port gives it once the goods have arrived\./);
     const w = originalsCardWords(st, file(), "ningbo")!;
     expect(w.surrender?.en).toBe("Or surrender them at the forwarder's office at origin.");
     expect(w.releaseRef?.en).toBe("Forwarder's release reference (optional)");
