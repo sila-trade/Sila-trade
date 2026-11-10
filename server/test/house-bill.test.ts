@@ -37,7 +37,9 @@ describe("the delivery order under a forwarder's house bill", () => {
     const id = COMMANDS.createShipment(st, imp, { mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", forwarder: "nbcon", currency: "USD", incoterm: "FOB Ningbo",
       codes: ["940542000000"], share: true, broker: "mirqab", payment: "open", billKind: "paper", etd: "2026-12-05", eta: "2026-12-30" } as NewShipment) as string;
     expect(underHouseBill(st, file(id))).toBe(false);
-    expect(agentOf(st, file(id)).en).toBe("the shipping agent");
+    // (the bill is the forwarder's to send: its own house bill is expected, and the agent it names is told so as it
+    // comes in; run J, 10 November, where the agent was told "the airline's cargo agent")
+    expect(agentOf(st, file(id)).en).toBe("the forwarder's agent at the port");
     COMMANDS.submitDocument(st, { org: "nbcon", person: "p-nbcon" }, id, item(id, "BL").key, pdf("hbl"), "link", undefined, { number: "NBCHB2611" });
     expect(underHouseBill(st, file(id))).toBe(true);
     expect(agentOf(st, file(id))).toEqual({ en: "the forwarder's agent at the port", ar: "وكيل الشحن في ميناء الوصول" });

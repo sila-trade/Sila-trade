@@ -2592,17 +2592,18 @@ export function underHouseBill(st: Pick<State, "docs" | "orgs">, s: Pick<Shipmen
  * forwarder's to send (a forwarder issuing its own bill; run J: the forwarder's air waybill form asked it for the
  * airline's cargo agent, where the delivery order comes from its own agent at the airport).
  */
-export function houseBillExpected(st: Pick<State, "docs" | "orgs">, s: Pick<Shipment, "bl" | "checklist" | "forwarder">): boolean {
+export function houseBillExpected(st: Pick<State, "docs" | "orgs">, s: Pick<Shipment, "bl" | "checklist"> & Partial<Pick<Shipment, "forwarder">>): boolean {
   if (underHouseBill(st, s)) return true;
   const row = transportRow(s), by = row ? st.orgs[row.owner] : undefined;
   return !!row && !row.doc && !!s.forwarder && row.owner === s.forwarder && by?.kind === "trading" && by.profile === "forwarder";
 }
 /** Who issues the file's delivery order at arrival, by role (catalog.ts agentName). */
-export const agentOf = (st: Pick<State, "docs" | "orgs">, s: Pick<Shipment, "bl" | "checklist" | "mode">): Bi => agentName(s.mode, underHouseBill(st, s));
+// (a forwarder's own bill counts as one before it is in: the agent it names is told so as the bill comes in, run J)
+export const agentOf = (st: Pick<State, "docs" | "orgs">, s: Pick<Shipment, "bl" | "checklist" | "mode"> & Partial<Pick<Shipment, "forwarder">>): Bi => agentName(s.mode, houseBillExpected(st, s));
 /** The file's agent at arrival as a role, as the parties are listed: under a forwarder's house bill the forwarder's agent,
  * else the carrier's ("Airline's cargo agent", "Shipping agent"); run J, 10 November. */
-export const agentRoleOf = (st: Pick<State, "docs" | "orgs">, s: Pick<Shipment, "bl" | "checklist" | "mode">): Bi =>
-  s.mode !== "land" && underHouseBill(st, s) ? b("Forwarder's agent", s.mode === "air" ? "وكيل الشحن في مطار الوصول" : "وكيل الشحن في ميناء الوصول") : agentRole(s.mode);
+export const agentRoleOf = (st: Pick<State, "docs" | "orgs">, s: Pick<Shipment, "bl" | "checklist" | "mode"> & Partial<Pick<Shipment, "forwarder">>): Bi =>
+  s.mode !== "land" && houseBillExpected(st, s) ? b("Forwarder's agent", s.mode === "air" ? "وكيل الشحن في مطار الوصول" : "وكيل الشحن في ميناء الوصول") : agentRole(s.mode);
 
 export const uid = (p: string) => newId(p);
 
