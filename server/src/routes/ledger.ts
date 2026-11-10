@@ -7,7 +7,7 @@ import { HttpError } from "../core/execute";
 import { sendError, sessionOf, who } from "../http/caller";
 import { buildBatch, listBatches, proofForEvent, proofsForFile } from "../ledger/batch";
 import { checkLedger } from "../ledger/check";
-import { anchoringFrom, anchorPending } from "../ledger/anchor";
+import { anchoringFrom, anchorPending, lastAnchored } from "../ledger/anchor";
 import type { Viewer } from "../core/projection";
 import type { ChainRecord, ChainRecords } from "@ledger/records";
 import type { Org } from "@core/types";
@@ -145,6 +145,9 @@ export function ledgerRoutes(app: FastifyInstance, pool: Pool, config: Config) {
     await admin(req);
     const a = anchoringFrom(config);
     if (!a) throw new HttpError(409, "anchoring_off", "anchoring isn't configured");
-    return { anchored: await anchorPending(pool, a) };
+    // (waiting for a round already sending, and saying what the chain holds after: the minute's round may have anchored
+    // the batch while this waited)
+    const anchored = await anchorPending(pool, a, undefined, 20, 60_000);
+    return { anchored, last: await lastAnchored(pool) };
   });
 }

@@ -8,7 +8,7 @@ import { checkOnChain, httpRpc, SILA_ANCHOR_ABI, verifyBundle, type ProofBundle 
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 import { loadScenario } from "../src/core/fixtures";
 import { execute, parseArgs, type Caller } from "../src/core/execute";
-import { anchorPending, clients, type Anchoring } from "../src/ledger/anchor";
+import { anchorPending, clients, lastAnchored, LOCK, type Anchoring } from "../src/ledger/anchor";
 import { buildBatch, proofsForFile } from "../src/ledger/batch";
 import { checkLedger } from "../src/ledger/check";
 import { freshDb } from "./db";
@@ -83,14 +83,26 @@ describe.skipIf(!RPC)("anchoring on a chain", () => {
     expect((await checkLedger(pool)).problems.filter((x) => x.kind === "batch")).toEqual([]);
   });
 
+  it("waits for a round already sending from the key, and says what the chain holds after it", async () => {
+    // (release run 330, 10 November: an "anchor now" asked while the minute's round held the key reported nothing)
+    await change();
+    const b = await buildBatch(pool);
+    const other = await pool.connect();
+    await other.query("select pg_advisory_lock($1)", [LOCK]);
+    expect(await anchorPending(pool, a)).toBe(0);
+    setTimeout(() => void other.query("select pg_advisory_unlock($1)", [LOCK]).then(() => other.release()), 600);
+    expect(await anchorPending(pool, a, undefined, 20, 10_000)).toBe(1);
+    expect(await lastAnchored(pool)).toBe(b!.n);
+  });
+
   it("refuses to go on when the chain holds a different root for a batch", async () => {
-    // a third batch is anchored by hand with another root: the ledger's batch 3 can't be anchored, and it says so
+    // the next batch is anchored by hand with another root: the ledger's own can't be anchored, and it says so
     await change();
     const b3 = await buildBatch(pool);
-    const b2 = (await pool.query<{ root: string }>("select root from ledger_batches where n = 2")).rows[0];
+    const prev = (await pool.query<{ root: string }>("select root from ledger_batches where n = $1", [b3!.n - 1])).rows[0];
     const { wallet, pub } = clients(a);
-    await pub.waitForTransactionReceipt({ hash: await wallet.writeContract({ address: a.contract, abi: SILA_ANCHOR_ABI, functionName: "anchor", args: [3n, `0x${"ab".repeat(32)}`, `0x${b2.root}`, 1n, 1n, 1] }) });
-    await expect(anchorPending(pool, a)).rejects.toThrow(/batch 3: the contract holds/);
+    await pub.waitForTransactionReceipt({ hash: await wallet.writeContract({ address: a.contract, abi: SILA_ANCHOR_ABI, functionName: "anchor", args: [BigInt(b3!.n), `0x${"ab".repeat(32)}`, `0x${prev.root}`, 1n, 1n, 1] }) });
+    await expect(anchorPending(pool, a)).rejects.toThrow(new RegExp(`batch ${b3!.n}: the contract holds`));
     expect((await pool.query("select state from ledger_batches where n = $1", [b3!.n])).rows[0].state).not.toBe("anchored");
   });
 });

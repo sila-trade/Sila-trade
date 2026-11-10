@@ -32,14 +32,28 @@ export function clients(a: Anchoring) {
   };
 }
 
-/** Anchor every batch that isn't yet, in order; returns how many were anchored (or found anchored) this round. */
-export async function anchorPending(pool: Pool, a: Anchoring, log?: Log, max = 20): Promise<number> {
+/**
+ * Anchor every batch that isn't yet, in order; returns how many were anchored (or found anchored) this round. `wait`:
+ * how long to wait, in ms, for the round already sending from the key (the minute's round, or the chain worker that
+ * shares it) instead of leaving at once: an "anchor now" asked during one reported nothing anchored, though that round
+ * anchored the batch a moment later (release run 330, 10 November).
+ */
+export async function anchorPending(pool: Pool, a: Anchoring, log?: Log, max = 20, wait = 0): Promise<number> {
   const lock: PoolClient = await pool.connect();
   try {
-    if (!(await lock.query<{ ok: boolean }>("select pg_try_advisory_lock($1) as ok", [LOCK])).rows[0].ok) return 0;
+    const until = Date.now() + wait;
+    while (!(await lock.query<{ ok: boolean }>("select pg_try_advisory_lock($1) as ok", [LOCK])).rows[0].ok) {
+      if (Date.now() >= until) return 0;
+      await new Promise((r) => setTimeout(r, 250));
+    }
     try { return await round(pool, a, log, max); }
     finally { await lock.query("select pg_advisory_unlock($1)", [LOCK]); }
   } finally { lock.release(); }
+}
+
+/** The last batch whose root is on the chain (0 before the first): what holds, whichever round anchored it. */
+export async function lastAnchored(pool: Pool): Promise<number> {
+  return Number((await pool.query<{ n: number | null }>("select max(n) as n from ledger_batches where state = 'anchored'")).rows[0].n ?? 0);
 }
 
 async function round(pool: Pool, a: Anchoring, log: Log | undefined, max: number): Promise<number> {

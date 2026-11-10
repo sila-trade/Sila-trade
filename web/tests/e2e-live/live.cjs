@@ -250,7 +250,8 @@ const photo = (shade) => {
   const built = await adminCall("/api/ledger/batch");
   ok(built.status === 200 && built.body.batch?.n >= 1, `the waiting events go into batch ${built.body.batch?.n}`);
   const anchored = await adminCall("/api/ledger/anchor");
-  ok(RPC ? anchored.body.anchored >= 1 : anchored.status === 409, RPC ? "its root is anchored on the chain" : "anchoring is off without a chain");
+  // (the batch built is on the chain, whichever round anchored it: the server's own round may have taken it first)
+  ok(RPC ? anchored.body.last >= built.body.batch?.n : anchored.status === 409, RPC ? "its root is anchored on the chain" : "anchoring is off without a chain");
   const pub = await page();
   await pub.goto(`${B}/verify/`); await pub.waitForTimeout(800);
   await pub.locator("input[type=file]").setInputFiles(path.join(OUT, "coc.pdf"));
