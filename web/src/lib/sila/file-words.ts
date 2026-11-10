@@ -2,7 +2,7 @@ import { type Bi, arDocs, arDocsOf, arN, lowerFirst, upperFirst } from "../i18n"
 import { fmtDate, fmtFils, relDays } from "../format";
 import { agencyWhen, forAgency } from "./agency";
 import { answersCall, bankCalls, creditConfirmed, creditOf } from "./bank";
-import { DECL_STATE, DOC, docOn, incotermOf, POSTS } from "./catalog";
+import { DECL_STATE, docOn, incotermOf, itemsNamed, POSTS } from "./catalog";
 import { agentOf, hasArrived, isOpen, orderOf, postNotice, preparable } from "./engine";
 import { govName } from "./law";
 import { partAr } from "./parties";
@@ -91,7 +91,7 @@ export function customsSwitchWords(st: Pick<State, "orgs" | "docs" | "posts">, s
 export const waitingWords = (n: number): Bi | undefined => (n ? b(`${n} document${n > 1 ? "s" : ""} not sent on yet`, `لم يُرسل بعد: ${arDocs(n)}`) : undefined);
 export function partyOwesWords(st: Pick<State, "orgs">, s: Shipment, o: string): Bi {
   const owed = s.checklist.filter((i) => i.owner === o && isOpen(i));
-  if (owed.length) { const names = owed.map((i) => (DOC[i.type] && i.type !== "OTHER" ? docOn(s, i.type) : i.label)); return b(names.map((x) => x.en).join(" · "), names.map((x) => x.ar).join(" · ")); }
+  if (owed.length) { const names = itemsNamed(s, owed); return b(names.map((x) => x.en).join(" · "), names.map((x) => x.ar).join(" · ")); }
   // (the party arranging the clearance owes the broker's name, not a document)
   if (o === s.clearance?.by) {
     if (s.clearance.named) { const n = short(st, s.clearance.named.broker); return b(`Named ${n.en} as the customs broker`, `سمّى ${n.ar} مخلّصاً جمركياً`); }

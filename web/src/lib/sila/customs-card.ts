@@ -1,12 +1,12 @@
 import { type Bi, lowerFirst } from "../i18n";
-import { POSTS, termsWords } from "./catalog";
+import { docAs, POSTS, termsWords } from "./catalog";
 import { fmtDate, relDays } from "../format";
 import { deciders, decisionOf, forAgency, outcomeName, pathName, regimeOf } from "./agency";
 import { atStakeWords, claimStakeWords, customsNotesWords, docsInWords, dutyAtStakeWords, exportDeclWords, freeZoneWords, lineAtStakeWords, noSignalsWords, noticeDaysWords, packWords, remitAskedWords, signalsStakeWords, signalStakeWords } from "./customs-words";
 import { testsOwed } from "./conformity";
 import { afterFilingOn } from "./env";
 import { govChecks } from "./filing";
-import { docOf, exportGaps, noticeDays, fromFiling, gateOf, hasArrived, isDeclared, isOpen, land, originClaim, progress, statesOrigin, CHECK } from "./engine";
+import { docOf, exportGaps, noticeDays, fromFiling, gateOf, hasArrived, isDeclared, isOpen, land, originClaim, originWaitWords, progress, statesOrigin, CHECK } from "./engine";
 import { govName } from "./law";
 import { type Actor, atCustoms, canUndoReview } from "./policy";
 import { attentionOf, dutyAtStake, signalsOf, valueReview } from "./signals";
@@ -78,10 +78,11 @@ export function originCard(st: State, s: Shipment) {
     badge: check && check.state !== "pending" ? { tone: check.state === "pass" ? "ok" as const : check.state === "warn" ? "warn" as const : "bad" as const,
       words: check.state === "pass" ? b("Agrees", "متطابق") : claim?.state === "fail" && !mismatch ? b("Not backed", "غير مُثبت") : check.state === "warn" ? b("Worth a check", "يستحق التحقق") : b("Doesn't agree", "غير متطابق") } : undefined,
     // (a duty-free claim the file doesn't back says so below, proof by proof)
-    status: failing ? undefined : check && check.state !== "pending" ? check.detail : certified ? b("Waiting for the invoice and the certificate of origin", "بانتظار الفاتورة وشهادة المنشأ") : b("Waiting for the invoice", "بانتظار الفاتورة"),
+    status: failing ? undefined : check && check.state !== "pending" ? check.detail : originWaitWords(s, !inv, certified && !coo),
     // (an invoice that doesn't give each line's origin is why a certificate is asked)
     noLineOrigin: !!inv && !statesOrigin(inv),
-    form: coo?.form === "gcc" ? b("GCC certificate of origin", "شهادة منشأ خليجية") : coo?.form === "arab" ? b("Arab certificate of origin", "شهادة منشأ عربية") : b("Certificate of origin", "شهادة منشأ"),
+    // (the copy by its own form; before one is in, by the name the file asks it)
+    form: docAs(s, coo, "COO"),
     producer: producer && !claim ? { org: producer, activity: producer.activity === "maker" ? b("Registered to make goods", "مسجّلة للتصنيع") : producer.activity === "trader" ? b("Registered to trade goods", "مسجّلة للتجارة") : b("Activity not stated", "النشاط غير مذكور"),
       freeZone: producer.freeZone ? freeZoneWords(producer.freeZone) : undefined } : undefined,
     shippedFrom: s.origin.from && s.origin.from !== s.origin.country ? land(s.origin.from) : undefined,

@@ -8,7 +8,7 @@ import { partyPapers, roleOf } from "./parties";
 import { goodsRules } from "./regulation/checklist";
 import { modeTerms } from "./mode-words";
 import { ANTI_DUMPING } from "./regulation/antidumping";
-import type { BlKind, CheckState, DeclState, DocType, Goods, ItemState, Layer, Milestone, Mode, Org, Payment, Profile, Question, Rule, Shipment, Stage } from "./types";
+import type { BlKind, CheckState, ChecklistItem, DeclState, DocType, Goods, ItemState, Layer, Milestone, Mode, Org, Payment, Profile, Question, Rule, Shipment, Stage } from "./types";
 
 // initials of a body spelled out the first time a text uses them (spell.ts)
 const b = (en: string, ar: string): Bi => ({ en: spellOut(en), ar });
@@ -26,14 +26,35 @@ export const DOC = Object.fromEntries(LIBRARY.map((e) => [e.type, { name: e.name
  */
 export function docAs(s: Parameters<typeof docOn>[0], d: { type: DocType; form?: "gcc" | "arab" | "general" } | undefined, t: DocType = "OTHER"): Bi {
   const rule = d?.type === "COO" ? (d.form === "gcc" ? "O-COO-GCC" : d.form === "arab" ? "O-COO-ARAB" : undefined) : undefined;
-  return (rule && RULES.find((r) => r.id === rule)?.label) || docOn(s, d?.type ?? t);
+  // (a certificate not stated to be the GCC's or the Arab one is a general one, whatever the file asked for)
+  if (d?.type === "COO") return (rule && RULES.find((r) => r.id === rule)?.label) || DOC.COO.name;
+  return docOn(s, d?.type ?? t);
 }
+
+/** A checklist item's document by the name its rule gives it (the GCC certificate of origin), else by its kind: what a
+ * further supplier's copy of it is numbered from ("GCC certificate of origin 2"). */
+export const ruleName = (i: Pick<ChecklistItem, "type" | "rule">): Bi => (i.rule ? NAMED_RULES.get(i.rule) : undefined) ?? DOC[i.type].name;
+
+/** The name a file's rules give a document of type `t` when every rule asking for one names it the same specific way
+ * (the GCC's or the Arab certificate of origin); none when no rule names it, or two rules name it differently. */
+function askedName(list: Pick<ChecklistItem, "type" | "rule">[] | undefined, t: DocType): Bi | undefined {
+  if (!list || t === "OTHER" || t === "AGENCY") return undefined;
+  const named = [...new Set(list.filter((i) => i.type === t).map((i) => (i.rule ? NAMED_RULES.get(i.rule) : undefined) ?? null))];
+  return named.length === 1 && named[0] ? named[0] : undefined;
+}
+// (filled once RULES is defined below)
+const NAMED_RULES = new Map<string, Bi>();
 
 /**
  * A document's name on a file, as the file was opened: by sea the transport document is the one the parties agreed on
  * it (a sea waybill is not a bill of lading), so every screen, e-mail and PDF names it the way the file does.
  */
-export function docOn(s: (Pick<Shipment, "mode" | "billKind"> & { collection?: Shipment["collection"]; payment?: Shipment["payment"]; bulk?: true; multimodal?: true; financing?: Shipment["financing"] }) | null | undefined, t: DocType, form: "name" | "short" = "name"): Bi {
+export function docOn(s: (Pick<Shipment, "mode" | "billKind"> & { collection?: Shipment["collection"]; payment?: Shipment["payment"]; bulk?: true; multimodal?: true; financing?: Shipment["financing"]; checklist?: Pick<ChecklistItem, "type" | "rule">[] }) | null | undefined, t: DocType, form: "name" | "short" = "name"): Bi {
+  // a document the file's rules ask for by its own name (a GCC certificate of origin) is named so wherever the file
+  // names its type, the opening form's send-on list included (run D, 10 November: "GCC certificate of origin" in the list
+  // of what the shipment needs, "Certificate of origin" in the list of what goes to the broker, on one screen)
+  const asked = askedName(s?.checklist, t);
+  if (asked) return asked;
   if (s?.mode === "sea" && s.billKind === "swb" && (t === "BL" || t === "EBL")) return DOC.SWB[form];
   // bulk on a chartered vessel: the bill of lading is subject to the charter party (UCP 600 Art. 22)
   // by road under one bill from origin: whatever form the forwarder issues it on (FIATA's FBL, usually)
@@ -65,6 +86,24 @@ export function docsNamed(s: Parameters<typeof docOn>[0], t: DocType, n: number,
   if (t === "INV" && s?.payment === "ncv") return { en: "Proforma invoices", ar: "الفواتير المبدئية" };
   return PLURAL[t]?.[form] ?? docOn(s, t, form);
 }
+/**
+ * Checklist items named in a list: each by its document's name on the file, several of one kind once and in the plural
+ * ("Commercial invoices"), so a list never names one document twice running (release run 302: "Commercial invoice ·
+ * Commercial invoice" on a file with two suppliers' invoices). A document asked by name, or one Sila doesn't know by its
+ * kind, keeps its own name. Every list of a file's documents in a sentence or a row takes its names from here.
+ */
+export function itemsNamed(s: Parameters<typeof docOn>[0], items: Pick<ChecklistItem, "type" | "label" | "question">[], form: "name" | "short" = "name"): Bi[] {
+  const own = (i: (typeof items)[number]) => i.type === "OTHER" || !!i.question || !DOC[i.type];
+  const out: Bi[] = [], done = new Set<DocType>();
+  for (const i of items) {
+    if (own(i)) { if (!out.some((x) => x.en === i.label.en)) out.push(i.label); continue; }
+    if (done.has(i.type)) continue;
+    done.add(i.type);
+    out.push(docsNamed(s, i.type, items.filter((x) => x.type === i.type && !own(x)).length, form));
+  }
+  return out;
+}
+
 /**
  * What a question on a file is found by in the officers' and brokers' questions lists: the file, its goods and
  * invoice, the document asked about, the question, its answer and the conversation after it, in both languages.
@@ -493,6 +532,7 @@ export const RULES: Rule[] = [
   // the goods each agency's law covers; the type of goods until the codes are known
   ...goodsRules(),
 ];
+for (const r of RULES) if (r.label) NAMED_RULES.set(r.id, r.label);
 
 export const HS_NAME: Record<string, Bi> = {
   "9405": b("Lamps and lighting fittings", "مصابيح وتركيبات إنارة"),

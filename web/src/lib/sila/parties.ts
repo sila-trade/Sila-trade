@@ -96,6 +96,16 @@ export function partyPapers(role: PartyRole, country: string = HOME.country): Do
  */
 /** Whether a name on a document (the shipper on a transport document, by its legal name) is this company's: its legal
  * or short name, case, spacing and punctuation aside. */
+/**
+ * A party a record names, in the reader's language: a company on Sila by its id; a name written by hand (the party a
+ * seller has the goods delivered to), or an older record that kept a company's English name, as that company's name
+ * where one on Sila bears it, else as written. Release run 302: a bank's Arabic card read "أُفرج عنها إلى Ningbo
+ * Everbright Lighting", the release having kept the seller's English name.
+ */
+export function partyNamed(st: Pick<State, "orgs">, x: string): Bi {
+  const o = st.orgs[x] ?? Object.values(st.orgs).find((y) => namedAs(y, x));
+  return o ? o.short : { en: x, ar: x };
+}
 export const namedAs = (o: Pick<Org, "name" | "short"> | undefined, name?: string) => {
   const plain = (x?: string) => (x ?? "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
   return !!o && !!plain(name) && [o.name.en, o.short.en, o.name.ar, o.short.ar].some((x) => plain(x) === plain(name));

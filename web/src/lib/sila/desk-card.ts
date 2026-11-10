@@ -1,7 +1,7 @@
 import { type Bi, lowerFirst } from "../i18n";
 import { fmtDate, kwDay, relDays } from "../format";
 import { heldBack } from "./bank";
-import { docOn } from "./catalog";
+import { itemsNamed } from "./catalog";
 import { cmpDate, fileParties, isActionable, isDone, isOverdue, shippedBy, hasArrived } from "./engine";
 import { planFor, type Words } from "./plan";
 import { type Actor, canAcceptOrder, guaranteeKeeps } from "./policy";
@@ -39,12 +39,13 @@ export function dueOn(st: State, s: Shipment, org: string, a: Actor, now: number
   const groups: { owner: string; items: ChecklistItem[] }[] = [];
   for (const i of items) { const g = groups.find((x) => x.owner === i.owner); if (g) g.items.push(i); else groups.push({ owner: i.owner, items: [i] }); }
   return groups.map((g) => {
-    const label = (i: ChecklistItem) => (g.items.length > 1 && !i.question ? docOn(s, i.type, "short") : i.label);
+    // (several by their short names, one kind once: "Invoices, packing lists"; one by its own)
+    const named = g.items.length > 1 ? itemsNamed(s, g.items, "short") : [g.items[0].label];
     const late = g.items.some((i) => isOverdue(i, now));
     return {
       data: { owner: g.owner, items: g.items, at: g.items[0].dueAt },
       who: g.owner === org ? b("You", "أنتم") : st.orgs[g.owner]?.short ?? b("", ""),
-      names: b(g.items.map((i, n) => (n > 0 ? lowerFirst(label(i).en) : label(i).en)).join(", "), g.items.map((i) => label(i).ar).join("، ")),
+      names: b(named.map((x, n) => (n > 0 ? lowerFirst(x.en) : x.en)).join(", "), named.map((x) => x.ar).join("، ")),
       late, when: late ? b("overdue", "متأخر") : b(relDays(g.items[0].dueAt, "en", now), relDays(g.items[0].dueAt, "ar", now)),
     };
   });

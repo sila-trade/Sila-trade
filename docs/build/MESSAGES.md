@@ -75,7 +75,7 @@ for the file's particulars.
 |---|---|---|
 | Credit request withdrawn · {file} | سُحب طلب الاعتماد · {file} | bank |
 
-## To the broker (117)
+## To the broker (120)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -106,6 +106,7 @@ for the file's particulars.
 | {name} sent you the {named} · {file} | أرسلت {name} إليكم {named} · {file} | released |
 | {name} sent you the air waybill · {file} | أرسلت {name} إليكم بوليصة الشحن الجوي · {file} | bank, released |
 | {name} sent you the approval from another agency · {file} | أرسلت {name} إليكم موافقة جهة حكومية أخرى · {file} | released |
+| {name} sent you the Arab certificate of origin (GAFTA) · {file} | أرسل المستورد {name} إليكم شهادة المنشأ العربية (منطقة التجارة الحرة العربية) · {file} | released |
 | {name} sent you the bill of lading · {file} | أرسلت {name} إليكم بوليصة الشحن · {file} | bank, released |
 | {name} sent you the certificate of analysis · {file} | أرسلت {name} إليكم شهادة التحليل · {file} | released |
 | {name} sent you the certificate of origin · {file} | أرسلت {name} إليكم شهادة المنشأ · {file} | released |
@@ -115,6 +116,7 @@ for the file's particulars.
 | {name} sent you the customs declaration at the first point of entry · {file} | أرسلت {name} إليكم البيان الجمركي في منفذ الدخول الأول · {file} | released |
 | {name} sent you the electronic bill of lading (eBL) · {file} | أرسلت {name} إليكم بوليصة الشحن الإلكترونية · {file} | released |
 | {name} sent you the freight invoice · {file} | أرسلت {name} إليكم فاتورة الشحن · {file} | released |
+| {name} sent you the GCC certificate of origin · {file} | أرسل المستورد {name} إليكم شهادة المنشأ الخليجية · {file} | released |
 | {name} sent you the Gulf type-examination certificate (G-mark) · {file} | أرسلت {name} إليكم شهادة فحص النوع الخليجية (علامة G) · {file} | released |
 | {name} sent you the halal certificate · {file} | أرسلت {name} إليكم شهادة الحلال · {file} | released |
 | {name} sent you the health certificate · {file} | أرسلت {name} إليكم الشهادة الصحية · {file} | released |
@@ -124,6 +126,7 @@ for the file's particulars.
 | {name} sent you the import permit (PAAF) · {file} | أرسلت {name} إليكم إذن استيراد (الهيئة العامة للزراعة) · {file} | released |
 | {name} sent you the inspection certificate · {file} | أرسلت {name} إليكم شهادة الفحص · {file} | released |
 | {name} sent you the insurance certificate · {file} | أرسلت {name} إليكم شهادة التأمين · {file} | released |
+| {name} sent you the insurance certificate or policy · {file} | أرسل المستورد {name} إليكم شهادة التأمين أو وثيقة التأمين · {file} | released |
 | {name} sent you the insurance policy · {file} | أرسلت {name} إليكم وثيقة التأمين · {file} | released |
 | {name} sent you the master's report on live animals · {file} | أرسلت {name} إليكم تقرير الربان عن الحيوانات الحية · {file} | released |
 | {name} sent you the multimodal bill of lading · {file} | أرسلت {name} إليكم بوليصة الشحن متعددة الوسائط · {file} | released |
@@ -313,7 +316,7 @@ for the file's particulars.
 |---|---|---|
 | {name} asks you to send its documents · {file} | تطلب منكم {name} إرسال مستنداتها · {file} | documents_asked |
 
-## To the importer (251)
+## To the importer (259)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -429,6 +432,10 @@ for the file's particulars.
 | Air waybill submitted · {file} | قُدّم بوليصة الشحن الجوي · {file} | received |
 | Amendment {n} to letter of credit {ref} from {name} · {file} | التعديل {n} على الاعتماد {ref} من {name} · {file} | update |
 | Another government agency: Released · {file} | جهة حكومية أخرى: أُفرج عنها · {file} | update |
+| Arab certificate of origin (GAFTA) corrected · {file} | صُحّحت شهادة المنشأ العربية (منطقة التجارة الحرة العربية) · {file} | update |
+| Arab certificate of origin (GAFTA) needs correction · {file} | شهادة المنشأ العربية (منطقة التجارة الحرة العربية) بحاجة إلى تصحيح · {file} | correction, update |
+| Arab certificate of origin (GAFTA) sent back to {name} · {file} | إعادة شهادة المنشأ العربية (منطقة التجارة الحرة العربية) إلى {name} للتصحيح · {file} | notice only |
+| Arab certificate of origin (GAFTA) submitted · {file} | قُدّمت شهادة المنشأ العربية (منطقة التجارة الحرة العربية) · {file} | received |
 | B/L sent back to {name} · {file} | إعادة البوليصة إلى {name} للتصحيح · {file} | notice only |
 | Beneficiary's certificate submitted · {file} | قُدّم شهادة المستفيد · {file} | received |
 | Bill of exchange corrected · {file} | صُحّحت الكمبيالة · {file} | update |
@@ -483,6 +490,10 @@ for the file's particulars.
 | Freight invoice sent back to {name} · {file} | إعادة فاتورة الشحن إلى {name} للتصحيح · {file} | notice only |
 | Freight invoice submitted · {file} | قُدّم فاتورة الشحن · {file} | received |
 | Gate pass issued · {file} | صدر تصريح الخروج · {file} | update |
+| GCC certificate of origin corrected · {file} | صُحّحت شهادة المنشأ الخليجية · {file} | update |
+| GCC certificate of origin needs correction · {file} | شهادة المنشأ الخليجية بحاجة إلى تصحيح · {file} | correction, update |
+| GCC certificate of origin sent back to {name} · {file} | إعادة شهادة المنشأ الخليجية إلى {name} للتصحيح · {file} | notice only |
+| GCC certificate of origin submitted · {file} | قُدّمت شهادة المنشأ الخليجية · {file} | received |
 | Goods consigned to {name} · {file} | بضاعة مرسلة إلى {name} · {file} | update |
 | Gulf type-examination certificate (G-mark) submitted · {file} | قُدّم شهادة فحص النوع الخليجية (علامة G) · {file} | notice only |
 | Halal certificate corrected · {file} | صُحّحت شهادة الحلال · {file} | update |
@@ -569,7 +580,7 @@ for the file's particulars.
 | Weight certificate submitted · {file} | قُدّم شهادة الوزن · {file} | received |
 | You hold the eBL · {file} | لديكم البوليصة الإلكترونية · {file} | bank, ebl |
 
-## To the importer's bank (49)
+## To the importer's bank (50)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -646,7 +657,7 @@ for the file's particulars.
 | The goods changed: revise the draft bill of lading · {file} | تغيّرت البضاعة: عدّلوا مسودة بوليصة الشحن · {file} | bill_of_lading |
 | The goods changed: revise the draft sea waybill · {file} | تغيّرت البضاعة: عدّلوا مسودة البوليصة البحرية غير القابلة للتداول · {file} | bill_of_lading |
 
-## To the supplier (152)
+## To the supplier (154)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -709,7 +720,7 @@ for the file's particulars.
 | {name} withdrew its change to the order · {file} | سحبت {name} التغيير في طلبها · {file} | update |
 | {name}: accepted draft protested and returned to you · {file} | {name}: احتُجّ على الكمبيالة المقبولة وأُعيدت إليكم · {file} | update |
 | {name}: accepted draft returned to you · {file} | {name}: أُعيدت الكمبيالة المقبولة إليكم · {file} | update |
-| {name}: complying presentation, honoured · {file} | {name}: تقديم مطابق، يُسدَّد · {file} | update |
+| {name}: complying presentation, honoured · {file} | {name}: تقديم مطابق، تم الوفاء به · {file} | update |
 | {name}: documents not as listed · {file} | {name}: مستندات لم ترد كما في القائمة · {file} | correction |
 | {name}: documents released to the importer · {file} | {name}: أُفرج عن المستندات للمستورد · {file} | update |
 | {name}: documents returned to the presenter · {file} | {name}: أُعيدت المستندات إلى مقدّمها · {file} | update |
@@ -739,6 +750,7 @@ for the file's particulars.
 | Amendment {n} to letter of credit {ref} · {file} | التعديل {n} على الاعتماد {ref} · {file} | documents_asked |
 | Amendment {n} to letter of credit {ref}, corrected | التعديل {n} على الاعتماد {ref}، مصحّحاً | notice only |
 | Amendment {n} to letter of credit {ref}, corrected · {file} | التعديل {n} على الاعتماد {ref}، مصحّحاً · {file} | documents_asked |
+| Arab certificate of origin (GAFTA) needs correction · {file} | شهادة المنشأ العربية (منطقة التجارة الحرة العربية) بحاجة إلى تصحيح · {file} | correction, update |
 | B/L needs correction · {file} | البوليصة بحاجة إلى تصحيح · {file} | correction |
 | Bill of exchange needs correction · {file} | الكمبيالة بحاجة إلى تصحيح · {file} | correction |
 | Bill of lading amended · {file} | عُدّلت بوليصة الشحن · {file} | bill_of_lading |
@@ -761,6 +773,7 @@ for the file's particulars.
 | eBL surrendered to {name} · {file} | سُلّمت البوليصة الإلكترونية إلى {name} · {file} | notice only |
 | eBL switched to paper · {file} | حُوّل سند الشحن الإلكتروني إلى سند ورقي · {file} | bank |
 | First entry declaration needs correction · {file} | بيان منفذ الدخول الأول بحاجة إلى تصحيح · {file} | correction |
+| GCC certificate of origin needs correction · {file} | شهادة المنشأ الخليجية بحاجة إلى تصحيح · {file} | correction, update |
 | Goods consigned to {name} · {file} | بضاعة مرسلة إلى {name} · {file} | update |
 | Halal certificate needs correction · {file} | شهادة الحلال بحاجة إلى تصحيح · {file} | correction, update |
 | Health certificate needs correction · {file} | الشهادة الصحية بحاجة إلى تصحيح · {file} | correction, update |
@@ -815,7 +828,7 @@ for the file's particulars.
 |---|---|---|
 | {name} names you as the bank the credit nominates · {file} | {name} تسمّيكم البنك الذي يسمّيه الاعتماد · {file} | bank |
 | {name} received the originals · {file} | تسلّم {name} الأصول · {file} | update |
-| {name}: complying presentation, honoured · {file} | {name}: تقديم مطابق، يُسدَّد · {file} | update |
+| {name}: complying presentation, honoured · {file} | {name}: تقديم مطابق، تم الوفاء به · {file} | update |
 | {name}: discrepant, refused · {file} | {name}: غير مطابق، مرفوض · {file} | update |
 | {name}: draft paid · {file} | {name}: سُدّدت الكمبيالة · {file} | update |
 | {name}: honoured on the applicant's waiver · {file} | {name}: سُدّدت بناءً على تنازل طالب الاعتماد · {file} | update |

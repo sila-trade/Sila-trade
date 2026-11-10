@@ -10,6 +10,7 @@ import type { Bi } from "../i18n";
 import { api, ApiError, linkToken, readHeaders } from "./api";
 import { preview } from "./preview";
 import { takeSignature } from "./sign";
+import { keyFor } from "./keys";
 
 // The viewer's slice of Sila, from the server. Each action runs on this copy first (instant), then on the server, whose
 // answer replaces it; changes others make arrive as server-sent events and refresh it (docs/architecture §3, §5).
@@ -227,7 +228,6 @@ const said = (e: ApiError): Bi => SAID[e.code] ?? { en: "Sila couldn't save this
 /** the commands on their way to the server, in order */
 let queue: Promise<unknown> = Promise.resolve();
 
-const newKey = () => `${Date.now().toString(36)}-${crypto.getRandomValues(new Uint32Array(2)).join("")}`;
 
 /** Fetch the slice, install it as the store's source, and start listening. Again after signing in as someone else. */
 export function ensureState(force = false): Promise<void> {
@@ -241,10 +241,12 @@ export function ensureState(force = false): Promise<void> {
       send: (name: CommandName, args: unknown[]) => {
         // a signed act goes with the signature the signer just made for it (taken before anything waits)
         const signature = takeSignature(name);
+        // (taken as the screen makes the act, before it waits its turn)
+        const key = keyFor(name, args);
         // one at a time, in the order the screen made them: a save and then a send must reach Sila in that order
         const run = async () => {
           try {
-            const out = await api<{ result: unknown; changed: boolean; refresh?: Refresh }>("POST", `/api/commands/${name}`, { args, key: newKey(), ...(signature ? { signature } : {}) });
+            const out = await api<{ result: unknown; changed: boolean; refresh?: Refresh }>("POST", `/api/commands/${name}`, { args, key, ...(signature ? { signature } : {}) });
             // done: what changed is fetched, and a fetch that fails after it (a link the act itself closed, a dropped
             // connection) leaves the act done, never reported as not done
             await refetchChanged(out.refresh ?? { all: true }).catch(() => {});

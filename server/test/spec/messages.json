@@ -1777,6 +1777,16 @@
    ]
   },
   {
+   "en": "{name} sent you the Arab certificate of origin (GAFTA) · {file}",
+   "ar": "أرسل المستورد {name} إليكم شهادة المنشأ العربية (منطقة التجارة الحرة العربية) · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
    "en": "{name} sent you the bill of lading · {file}",
    "ar": "أرسلت {name} إليكم بوليصة الشحن · {file}",
    "to": [
@@ -1870,6 +1880,16 @@
    ]
   },
   {
+   "en": "{name} sent you the GCC certificate of origin · {file}",
+   "ar": "أرسل المستورد {name} إليكم شهادة المنشأ الخليجية · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
    "en": "{name} sent you the Gulf type-examination certificate (G-mark) · {file}",
    "ar": "أرسلت {name} إليكم شهادة فحص النوع الخليجية (علامة G) · {file}",
    "to": [
@@ -1954,6 +1974,16 @@
   {
    "en": "{name} sent you the insurance certificate · {file}",
    "ar": "أرسلت {name} إليكم شهادة التأمين · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
+   "en": "{name} sent you the insurance certificate or policy · {file}",
+   "ar": "أرسل المستورد {name} إليكم شهادة التأمين أو وثيقة التأمين · {file}",
    "to": [
     "broker"
    ],
@@ -2877,6 +2907,46 @@
    ]
   },
   {
+   "en": "Arab certificate of origin (GAFTA) corrected · {file}",
+   "ar": "صُحّحت شهادة المنشأ العربية (منطقة التجارة الحرة العربية) · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "Arab certificate of origin (GAFTA) needs correction · {file}",
+   "ar": "شهادة المنشأ العربية (منطقة التجارة الحرة العربية) بحاجة إلى تصحيح · {file}",
+   "to": [
+    "importer",
+    "supplier"
+   ],
+   "mail": [
+    "correction",
+    "update"
+   ]
+  },
+  {
+   "en": "Arab certificate of origin (GAFTA) sent back to {name} · {file}",
+   "ar": "إعادة شهادة المنشأ العربية (منطقة التجارة الحرة العربية) إلى {name} للتصحيح · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": []
+  },
+  {
+   "en": "Arab certificate of origin (GAFTA) submitted · {file}",
+   "ar": "قُدّمت شهادة المنشأ العربية (منطقة التجارة الحرة العربية) · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "received"
+   ]
+  },
+  {
    "en": "B/L needs correction · {file}",
    "ar": "البوليصة بحاجة إلى تصحيح · {file}",
    "to": [
@@ -3669,6 +3739,46 @@
    ],
    "mail": [
     "update"
+   ]
+  },
+  {
+   "en": "GCC certificate of origin corrected · {file}",
+   "ar": "صُحّحت شهادة المنشأ الخليجية · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "GCC certificate of origin needs correction · {file}",
+   "ar": "شهادة المنشأ الخليجية بحاجة إلى تصحيح · {file}",
+   "to": [
+    "importer",
+    "supplier"
+   ],
+   "mail": [
+    "correction",
+    "update"
+   ]
+  },
+  {
+   "en": "GCC certificate of origin sent back to {name} · {file}",
+   "ar": "إعادة شهادة المنشأ الخليجية إلى {name} للتصحيح · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": []
+  },
+  {
+   "en": "GCC certificate of origin submitted · {file}",
+   "ar": "قُدّمت شهادة المنشأ الخليجية · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "received"
    ]
   },
   {

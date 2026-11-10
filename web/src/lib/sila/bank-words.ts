@@ -2,12 +2,12 @@ import { type Bi, arDocs, arFor, lowerFirst, owns, upperFirst } from "../i18n";
 import { fmtDate } from "../format";
 import { actName, actTo, adviceTotal, bankOpen, callsOnFile, creditNames, creditOf, dueFrom, eucp, financedBy, importerAsk, instructionWhat, maturityOf, nextActs, payByOf, presentBy, protestOnReturn, requestName, shortList, shortOwed, tenorText, unpaidAdvice, unpaidInstruction } from "./bank";
 import { guaranteeLine, guaranteeStage } from "./bills";
-import { DOC, docAs, docOn, billOfTitle, CARRIAGE_TYPES } from "./catalog";
+import { docAs, docOn, billOfTitle, CARRIAGE_TYPES, itemsNamed } from "./catalog";
 import { collectingOf, isOpen, orderBill, transportDoc } from "./engine";
 import { certsToBank } from "./originals";
 import { bankJoined, billNotHeld, canAnswerCollection, eblActive, mustRegister, saleBeforeRelease, unpaidEnded, type Actor } from "./policy";
 import { eblReady } from "./kyb";
-import { byHand, surrenderee } from "./parties";
+import { byHand, partyNamed, surrenderee } from "./parties";
 import type { BankAct, BankActKind, BankSet, ChecklistItem, Doc, DocType, Shipment, State } from "./types";
 import { PERIODS, periodText } from "./periods";
 import { permitsFirst } from "./process";
@@ -60,7 +60,7 @@ export function goodsAtBankWords(st: Pick<State, "orgs" | "docs"> & Partial<Pick
   return {
     ended, endorse,
     body,
-    released: hold.released ? b(`Released to ${hold.released.to ?? imp0.en}`, `أُفرج عنها إلى ${hold.released.to ?? imp0.ar}`) : undefined,
+    released: hold.released ? ((to: Bi) => b(`Released to ${to.en}`, `أُفرج عنها إلى ${to.ar}`))(hold.released.to ? partyNamed(st, hold.released.to) : imp0) : undefined,
     toImporter: b(`To ${imp0.en}`, `إلى ${imp0.ar}`),
     button: endorse ? b(`Endorse the bill to ${imp.en}`, `ظهّروا سند الشحن إلى ${imp.ar}`) : b(`Give your release for ${imp.en}`, `أعطوا إفراجكم لصالح ${imp.ar}`),
     signTitle: endorse ? b(`Endorse the bill of lading on ${s.id} to ${imp.en}`, `تظهير سند الشحن في ${s.id} إلى ${imp.ar}`) : b(`Your release on ${s.id} for ${imp.en}`, `إفراجكم في ${s.id} لصالح ${imp.ar}`),
@@ -700,7 +700,7 @@ export function importerBankRow(st: Pick<State, "orgs" | "docs" | "requests">, s
   const finished = bank === s.bank && !!s.bankSettled;
   const last = st.requests.filter((r) => r.shipment === s.id && r.to === bank).sort((a, z) => z.at.localeCompare(a.at))[0];
   const shared = currentDocs(st, s).filter((d) => released(s, bank, d)).length;
-  const owed = s.checklist.filter((i) => i.owner === bank && isOpen(i)).map((i) => (DOC[i.type] && i.type !== "OTHER" ? docOn(s, i.type, "short") : i.label));
+  const owed = itemsNamed(s, s.checklist.filter((i) => i.owner === bank && isOpen(i)), "short");
   const parts = [shared ? b(`${shared} sent`, `${shared} مرسلة`) : undefined, owed.length ? b(`Waiting for ${owed.map((x) => x.en).join(", ")}`, `بانتظار ${owed.map((x) => x.ar).join("، ")}`) : undefined].filter((x): x is Bi => !!x);
   return {
     state: finished ? b(`Finished ${fmtDate(s.bankSettled, "en")}`, `انتهت ${fmtDate(s.bankSettled, "ar")}`) : !space ? b("Closed", "مغلقة")

@@ -1,6 +1,6 @@
 import { type Bi, arDocs, arDocsOf, arN } from "../i18n";
 import { HOME } from "./home";
-import { ARCHIVED, docOn } from "./catalog";
+import { ARCHIVED, docOn, itemsNamed } from "./catalog";
 import { agentOf, cmpDate, isActionable, isOpen, owedNow, stage } from "./engine";
 import { docsWithBank } from "./bank";
 import type { DocType, Mandate, Me, Shipment, Stage, State } from "./types";
@@ -108,7 +108,7 @@ export function brokerNextStep(s: Shipment, st: State, me: string, now = Date.no
   }
   const mine = s.checklist.filter((i) => i.owner === me && isActionable(i, s, now));
   const others = s.checklist.filter((i) => i.owner !== me && isOpen(i));
-  if (mine.length && !others.length) return { text: b(`You owe: ${mine.map((i) => docOn(s, i.type, "short").en).join(", ")}`, `عليكم: ${mine.map((i) => docOn(s, i.type, "short").ar).join("، ")}`), tone: "warn" };
+  if (mine.length && !others.length) { const n = itemsNamed(s, mine, "short"); return { text: b(`You owe: ${n.map((x) => x.en).join(", ")}`, `عليكم: ${n.map((x) => x.ar).join("، ")}`), tone: "warn" }; }
   const owners = [...new Set(others.map((i) => i.owner))];
   const first = st.orgs[owners[0]]?.short;
   const n = others.length, more = owners.length - 1;

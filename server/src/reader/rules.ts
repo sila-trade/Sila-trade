@@ -16,7 +16,7 @@ import { garbled, hasText, pdfText, type TextLine } from "./text";
 // without a label, a date that could be read two ways, or one the OCR wasn't sure of, is marked for the sender to check.
 // Without the OCR a scan is unreadable and the sender types it. The sender checks every field either way.
 
-export const RULES_VERSION = "r33";
+export const RULES_VERSION = "r35";
 
 /** a cell's text, where it stands, and how sure the text itself is (1 for a PDF's own text; an OCR's own score for a scan) */
 type Cell = { s: string; x0: number; x1: number; c: number };
@@ -115,7 +115,8 @@ const LABEL: Partial<Record<Scalar, RegExp>> = {
   plate: /^(truck|truck no\.?|truck plate( no\.?)?|plate|plate no\.?|plate number|vehicle|vehicle no\.?|vehicle plate|vehicle registration|registration no\.?|registration plate|trailer no\.?|رقم اللوحة|رقم الشاحنة)$/,
   pol: /^(port of loading|airport of departure|place of loading|place of receipt|place of taking over|place and date of taking over|taking over|place of taking over of the goods|loading port|pol|port de chargement|verladehafen|puerto de carga|yükleme limanı|ميناء الشحن)$/,
   pod: /^(port of discharge|airport of destination|place of discharge|place of delivery|place designated for delivery|place of delivery of the goods|discharge port|destination|pod|port of destination|port de déchargement|löschhafen|puerto de descarga|boşaltma limanı|ميناء التفريغ|ميناء الوصول)$/,
-  producerName: /^(producer|producer and exporter|exporter and producer|producer \/ exporter|name of producer|producer's name|producer's name and address|name and address of producer|manufacturer|manufacturer's name|name of manufacturer|name and address of manufacturer|fabricant|hersteller|productor|fabricante|üretici|المنتج|المنتِج|اسم المنتج|اسم المنتج وعنوانه|المنتج والمصدر|المصنع|الشركة المصنعة)$/,
+  // (a block for both: "Exporter / producer", "Producer & exporter", "Exporter and manufacturer"; run D on Test, 10 November)
+  producerName: /^(producer|(?:exporter|shipper)\s*(?:\/|&|and)\s*(?:producer|manufacturer)|(?:producer|manufacturer)\s*(?:\/|&|and)\s*(?:exporter|shipper)|name of producer|producer's name|producer's name and address|name and address of producer|manufacturer|manufacturer's name|name of manufacturer|name and address of manufacturer|fabricant|hersteller|productor|fabricante|üretici|المنتج|المنتِج|اسم المنتج|اسم المنتج وعنوانه|المنتج والمصدر|المصنع|الشركة المصنعة)$/,
   consigneeName: /^(consignee|buyer \/ consignee|consigned to|consigned to (the )?order of|(to )?(the )?order of|consignee \(name and address\)|consignee name|destinataire|empfänger|consignatario|alıcı|المرسل إليه)$/,
   issuingBody: /^(issued by|issuing authority|issuing body|issuer|certifying authority|carrier|name of carrier|issuing bank|issuing bank name)$/,
   customsOffice: /^(customs office|customs post|port of entry|point of entry|المركز الجمركي|المنفذ الجمركي|منفذ الدخول)$/,
@@ -554,7 +555,7 @@ function goodsLines(t: NonNullable<ReturnType<typeof table>>, origin?: string): 
   // the unit the quantity's heading names: "Qty (pcs)", "Quantity (kg)"
   const headUnit = /\(([a-z]{1,8})\.?\)$/i.exec(t.cols.find((c) => c.k === "qty")?.cell.s.trim() ?? "")?.[1]?.toLowerCase();
   // a line's batch and dates as printed, which a wrapped cell continues on the row under it, read once the rows are in
-  const raw = new Map<ReadLine, Partial<Record<"batch" | "produced" | "expires", string>>>(), conf = new Map<ReadLine, (k: keyof ReadLine) => number>();
+  const raw = new Map<ReadLine, Partial<Record<"batch" | "produced" | "expires" | "origin", string>>>(), conf = new Map<ReadLine, (k: keyof ReadLine) => number>();
   for (const row of t.body) {
     const by = new Map<keyof ReadLine, string>(), sure = new Map<keyof ReadLine, number>();
     for (const c of row.cells) { const col = colOf(t.cols, c); if (col) { by.set(col.k, by.has(col.k) ? `${by.get(col.k)} ${c.s}` : c.s); sure.set(col.k, Math.min(sure.get(col.k) ?? 1, c.c)); } }
@@ -578,6 +579,13 @@ function goodsLines(t: NonNullable<ReturnType<typeof table>>, origin?: string): 
       for (const k of ["batch", "produced", "expires"] as const) {
         const more = by.get(k), was = raw.get(prev)?.[k];
         if (more && was !== undefined) raw.get(prev)![k] = /[-/.]$/.test(was) ? `${was}${more}` : `${was} ${more}`;
+      }
+      // a country's name the cell wrapped ("Saudi" over "Arabia", run D on Test, 10 November) is read whole
+      const moreOrigin = by.get("origin"), wasOrigin = raw.get(prev)?.origin;
+      if (moreOrigin && wasOrigin !== undefined) {
+        const joined = `${wasOrigin} ${moreOrigin}`, c = countryIn(joined);
+        raw.get(prev)!.origin = joined;
+        if (c && (!prev.origin || prev.origin.confidence < 0.95)) prev.origin = rv(c, Math.min(0.95, sure.get("origin") ?? 1));
       }
       const u = by.get("unit") ?? by.get("qty");
       if (u && (/^[A-Za-z]{1,8}$/.test(u) || UNIT_FIGURE.test(u.trim())) && prev.qty && !prev.unit) prev.unit = rv(u.trim().toLowerCase(), 0.9);
@@ -630,7 +638,7 @@ function goodsLines(t: NonNullable<ReturnType<typeof table>>, origin?: string): 
     const own = by.has("origin") ? countryIn(by.get("origin")!) : undefined;
     if (own) l.origin = rvc("origin", own, 0.95);
     else if (origin) l.origin = rv(origin, by.has("origin") ? 0.8 : 0.9);
-    raw.set(l, { batch: by.get("batch"), produced: by.get("produced"), expires: by.get("expires") });
+    raw.set(l, { batch: by.get("batch"), produced: by.get("produced"), expires: by.get("expires"), origin: by.get("origin") });
     for (const k of ["batch", "produced", "expires"] as const) if (by.has(k)) sure.set(k, sure.get(k) ?? 1);
     conf.set(l, (k) => Math.min(0.9, sure.get(k) ?? 1));
     // the line's own sum checks its quantity, price and amount: sure when they agree, to check when they don't

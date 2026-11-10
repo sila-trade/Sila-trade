@@ -2140,16 +2140,26 @@ export function originClaim(st: Pick<State, "docs" | "orgs">, s: Shipment) {
  * findings; the origin card shows each proof).
  */
 export function originLine(c: NonNullable<ReturnType<typeof originClaim>>): Bi {
+  // (the country before the goods, and the goods apart by semicolons: a description has commas of its own, "tank, 1,000
+  // litres, vertical, tank, 2,000 litres" read as one; run D on Test, 10 November)
   const names = c.lines.slice(0, 2).map((l) => l.desc), more = c.lines.length - names.length;
-  const what = b(`${names.map((x) => lowerFirst(x.en)).join(", ")}${more ? ` and ${more} more` : ""}`, `${names.map((x) => x.ar).join("، ")}${more ? ` و${more} أخرى` : ""}`);
+  const what = b(`${names.map((x) => lowerFirst(x.en)).join("; ")}${more ? `; and ${more} more` : ""}`, `${names.map((x) => x.ar).join("؛ ")}${more ? `؛ و${more} أخرى` : ""}`);
   const as = c.group === "gcc" ? b("GCC national products", "منتجات وطنية خليجية") : b("Arab goods under GAFTA", "سلع عربية ضمن منطقة التجارة الحرة العربية");
   const open = c.proofs.filter((p) => p.state !== "ok");
-  const head = b(`Duty-free as ${as.en}: ${what.en}, of ${landIn(c.country).en}`, `إعفاء من الرسوم بوصفها ${as.ar}: ${what.ar}، منشؤها ${land(c.country).ar}`);
+  const head = b(`Duty-free as ${as.en} of ${landIn(c.country).en}: ${what.en}`, `إعفاء من الرسوم بوصفها ${as.ar} منشؤها ${land(c.country).ar}: ${what.ar}`);
   if (!open.length) return head;
   const lead = open.some((p) => p.state === "fails") ? b("not met", "غير مستوفى") : b("not shown", "غير مُثبت");
   // (a detail can open with a company's name: it keeps its capital)
   const parts = open.map((p) => b(`${lowerFirst(p.need.en)}${p.detail ? ` (${p.detail.en})` : ""}, ${citeText(p.cite).en}`, `${p.need.ar}${p.detail ? ` (${p.detail.ar})` : ""}، ${citeText(p.cite).ar}`));
   return b(`${head.en}. ${lead.en.charAt(0).toUpperCase()}${lead.en.slice(1)}: ${parts.map((x) => x.en).join("; ")}`, `${head.ar}. ${lead.ar}: ${parts.map((x) => x.ar).join("؛ ")}`);
+}
+
+/** What the origin check waits for: the invoice, the certificate of origin by the name the file asks it (the GCC's, the
+ * Arab one), or both (the origin card on customs' page says the same, customs-card.ts). */
+export function originWaitWords(s: Parameters<typeof docOn>[0], invoice: boolean, certificate: boolean): Bi {
+  const c = docOn(s, "COO");
+  return invoice && certificate ? b(`Waiting for the invoice and the ${lowerFirst(c.en)}`, `بانتظار الفاتورة و${c.ar}`)
+    : certificate ? b(`Waiting for the ${lowerFirst(c.en)}`, `بانتظار ${c.ar}`) : b("Waiting for the invoice", "بانتظار الفاتورة");
 }
 
 /** Each line's origin on the file, the invoice and the certificate of origin; the documents that differ from the file. */
@@ -2169,7 +2179,7 @@ function originCheck(st: Pick<State, "docs" | "orgs">, s: Shipment, inv?: Doc): 
     detail: b(`${barred.r.what.en} (${citeText(barred.r.cite).en})`, `${barred.r.what.ar} (${citeText(barred.r.cite).ar})`),
     bars: b("Only a document that states the origin wrongly, corrected by the supplier, lifts it.", "لا يرفعه إلا تصحيح المورد لمستند يذكر المنشأ خطأً.") };
   if (!inv || owed) return { key: "origin", label, state: "pending", docs: [],
-    detail: !inv && owed ? b("Waiting for the invoice and the certificate of origin", "بانتظار الفاتورة وشهادة المنشأ") : owed ? b("Waiting for the certificate of origin", "بانتظار شهادة المنشأ") : b("Waiting for the invoice", "بانتظار الفاتورة") };
+    detail: originWaitWords(s, !inv, owed) };
   // where the sources part: "Germany on the file and the invoice, Austria on the certificate of origin"
   const diffs: { text: Bi; docs: string[] }[] = [];
   const onCoo = coo ? cooLines(coo, file) : [];

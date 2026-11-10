@@ -9,6 +9,7 @@ import { type Actor, canAskForOrder } from "./policy";
 import { agencyOf, isApproval } from "./process";
 import type { ChecklistItem, Shipment, State } from "./types";
 import { modeTerms } from "./mode-words";
+import { partyNamed } from "./parties";
 
 // A document's requirement sheet (sheet.tsx): how whoever owes it gets it, who uses it next and for what, where it stands
 // now for the reader, and the broker's appointment at its stage, as functions of the file and of who reads it (the owner,
@@ -27,7 +28,7 @@ export type SheetStepState = "done" | "now" | "next" | "problem";
 export function issueDeliveryWords(st: Pick<State, "orgs" | "docs">, s: Shipment): Bi {
   const hold = s.bankHold, r = hold?.released, bank = hold ? st.orgs[hold.bank]?.short : undefined;
   if (s.mode !== "sea" && hold && r && bank) {
-    const to = st.orgs[r.to ?? s.importer]?.short ?? b("the importer", "المستورد"), ref = r.ref ? ` (${r.ref})` : "";
+    const to = r.to ? partyNamed(st, r.to) : st.orgs[s.importer]?.short ?? b("the importer", "المستورد"), ref = r.ref ? ` (${r.ref})` : "";
     return b(`${bank.en}, the consignee, released the goods to ${to.en} on ${fmtDate(r.at, "en")}${ref}. You issue it on that release, once your charges are paid.`,
       `أفرج ${bank.ar}، المرسل إليه، عن البضاعة لصالح ${to.ar} في ${fmtDate(r.at, "ar")}${ref}. تصدرونه بناءً على هذا الإفراج بعد دفع رسومكم.`);
   }

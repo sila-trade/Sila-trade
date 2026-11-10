@@ -12,7 +12,7 @@ import { addsFor, approveBlockers, billAtBank, correctionsOpen, eblHeld, flags, 
 import type { Blocker } from "./refuse";
 import { mustRegister, type Actor } from "./policy";
 import { bankSpace, CUSTOMS, docsOn, hadEarlier, releasePlan, seesDoc, usersOf } from "./view";
-import { byHand, namedAs, partAr } from "./parties";
+import { byHand, namedAs, partAr, partyNamed } from "./parties";
 import { ORIGINAL_CERTS, originalsFor, originalsOwed, originalsSentBy, originalsWhat, certsToBank } from "./originals";
 import { eblReady } from "./kyb";
 import { CONTACT } from "./home";
@@ -1163,8 +1163,8 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
       }
       // released to the party the seller named: against payment, the proceeds follow; free of it, the collection ended
       if (last.kind === "delivered") return mySet.instruction?.against
-        ? { tone: "wait", title: tx(`Released to ${mySet.instruction.to}`, `أُفرج عنها إلى ${mySet.instruction.to}`), body: tx(`${at}${ref}, ${day(last.at, "en")}, on your instruction. The bank remits the proceeds to you and records it here.`, `${at}${ref}، ${day(last.at, "ar")}، بتعليماتكم. ويحوّل البنك الحصيلة إليكم ويسجّل ذلك هنا.`), primary: open }
-        : { tone: "done", title: tx(`Released to ${mySet.instruction?.to ?? ""}`, `أُفرج عنها إلى ${mySet.instruction?.to ?? ""}`), body: tx(`${at}${ref}, ${day(last.at, "en")}, free of payment, on your instruction.`, `${at}${ref}، ${day(last.at, "ar")}، دون سداد، بتعليماتكم.`), primary: open };
+        ? { tone: "wait", title: tx(`Released to ${partyNamed(st, mySet.instruction.to!).en}`, `أُفرج عنها إلى ${partyNamed(st, mySet.instruction.to!).ar}`), body: tx(`${at}${ref}, ${day(last.at, "en")}, on your instruction. The bank remits the proceeds to you and records it here.`, `${at}${ref}، ${day(last.at, "ar")}، بتعليماتكم. ويحوّل البنك الحصيلة إليكم ويسجّل ذلك هنا.`), primary: open }
+        : { tone: "done", title: tx(`Released to ${partyNamed(st, mySet.instruction?.to ?? "").en}`, `أُفرج عنها إلى ${partyNamed(st, mySet.instruction?.to ?? "").ar}`), body: tx(`${at}${ref}, ${day(last.at, "en")}, free of payment, on your instruction.`, `${at}${ref}، ${day(last.at, "ar")}، دون سداد، بتعليماتكم.`), primary: open };
       // the accepted draft back with the seller, unpaid at maturity (protested where it instructed): the importer took the
       // documents, and the goods, on its acceptance; the seller's claim on the draft is pursued outside Sila (URC 522 Art. 24, 26)
       if (last.kind === "returned" && mySet.acts?.some((x) => x.kind === "dishonoured")) {

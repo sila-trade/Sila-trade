@@ -20,7 +20,7 @@ import { creditCancelWords } from "@core/acts-words";
 import { agencyChecks, agencyItems, agencyScope, checkSummary, finalFor, isRefusal, needsBooking, outcomesOf, suggestPath } from "@core/agency";
 import { applicationComplete, atCustoms, canAnswerPresentation, canDate, canDeclineOrder, canSendAdvice, creditStands, declinableAs } from "@core/policy";
 import * as rules from "@core/policy";
-import { papersFor, POSTS, RULES, TRANSPORT_ITEMS } from "@core/catalog";
+import { DOC, docAs, docOn, papersFor, POSTS, RULES, TRANSPORT_ITEMS } from "@core/catalog";
 import { AGENCY_BODIES, authority } from "@core/law";
 import { handChecks, highOn } from "@core/review";
 import { isLicensed } from "@core/roles";
@@ -1002,11 +1002,17 @@ function screenProps(where: string, who: string, words: { screen: string; words:
   const own = self ? [st.orgs[self]?.name.en, st.orgs[self]?.short.en].filter((x): x is string => !!x && x.length >= 4) : [];
   const opensWithSelf = (t: string) => t.split(/(?<=[.:!?])\s+/).find((x) => own.some((n) => x.startsWith(`${n} `) && /^[a-z]/.test(x.slice(n.length + 1))));
   const named = [...new Set([...fileParties(s), s.bank, s.agent, s.forwarder].filter((x): x is string => !!x))].map((id) => st.orgs[id]).filter((o) => !!o && /[\u0600-\u06FF]/.test(o.name.ar));
+  const askedAs = [...new Set(s.checklist.map((i) => i.type))].map((t) => [t, { specific: docOn(s, t).en, plain: DOC[t]?.name.en ?? "" }] as const)
+    .filter(([, n]) => n.plain && n.specific !== n.plain && n.specific.toLowerCase().endsWith(n.plain.toLowerCase()));
   const twice = (t: string) => { const parts = t.split(/[,;·،]\s*|\s+and\s+/).map((x) => x.trim()).filter((x) => x.length >= 4); return parts.find((x, i) => i > 0 && x === parts[i - 1]); };
   for (const w of words) {
     for (const o of named) for (const n of [o.name.en, o.short.en].filter((x) => x.length >= 6 && !/[\u0600-\u06FF]/.test(x)))
       if (w.words.ar.includes(n) && !w.words.ar.includes(o.name.ar) && !w.words.ar.includes(o.short.ar)) problems.push(`${where}: ${who} ${w.screen} names ${n} in English on its Arabic screen, where it has an Arabic name: "${w.words.ar.slice(0, 200)}"`);
     for (const lang of ["en", "ar"] as const) { const d = twice(w.words[lang]); if (d) problems.push(`${where}: ${who} ${w.screen} lists "${d}" twice running: "${w.words[lang].slice(0, 200)}"`); }
+    // a document the file's rules ask for by its own name is called that on every screen (run D, 10 November: "GCC
+    // certificate of origin" and "Certificate of origin" on the opening form), unless a copy sent under the plain name is there
+    for (const [t, n] of askedAs) { const bare = w.words.en.replace(new RegExp(n.specific, "gi"), "").match(new RegExp(`\\b${n.plain}\\b`, "i"));
+      if (bare && !Object.values(st.docs).some((d) => d.shipment === s.id && d.type === t && docAs(s, d).en !== n.specific)) problems.push(`${where}: ${who} ${w.screen} names the ${n.specific} "${bare[0]}": "${w.words.en.slice(0, 200)}"`); }
     const other = OTHER_MODES_WORDS[s.mode]?.exec(w.words.en);
     if (other) problems.push(`${where}: ${who} ${w.screen} says "${other[0]}" on a file by ${s.mode}: "${w.words.en.slice(0, 200)}"`);
     // (a record that names every party by name, the reader too: the eBL's chain of title, as printed with it)

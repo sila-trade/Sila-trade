@@ -1,7 +1,7 @@
 "use client";
 import { agenciesOn } from "@/lib/sila/env";
 import { knownLaterWords } from "@/lib/sila/mode-words";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, Check, ChevronDown, FilePlus2, Plane, Ship, Truck } from "lucide-react";
 import { useT } from "../i18n-provider";
@@ -111,6 +111,8 @@ function Wizard() {
   const tx = useTx(), say = useSay();
   const router = useRouter();
   const [saved] = useState(() => (me ? loadDraft<Form>(me.org.id) : null));
+  const opening = useRef(false);
+  const [busy, setBusy] = useState(false);
   const [resumed, setResumed] = useState(!!saved);
   const [step, setStep] = useState(saved?.step ?? 0);
   const [needs, setNeeds] = useState(false);
@@ -299,7 +301,14 @@ function Wizard() {
 
   // `appointing`: the brokerage whose appointment was just signed, given the file as it opens (or the
   // file waits for its answer)
+  // (once: a second press while the file is opening does nothing, and the draft goes as the file is asked for, so a page
+  // closed before Sila answers doesn't offer the same shipment to open again; the test platform, 10 November)
   const open = async (appointing?: { broker?: string; email?: string; share: boolean }) => {
+    if (opening.current) return;
+    opening.current = true; setBusy(true);
+    try { await opened(appointing); } finally { opening.current = false; setBusy(false); }
+  };
+  const opened = async (appointing?: { broker?: string; email?: string; share: boolean }) => {
     const exporter = f.exporter === "__new" ? await inviteOrg(me.actor, f.newName.trim(), f.newCountry, f.newEmail.trim()) : f.exporter;
     const forwarder = fwdPick === "__new" ? await inviteOrg(me.actor, f.fwdName.trim(), f.fwdCountry, f.fwdEmail.trim(), "forwarder") : fwdPick || undefined;
     // further suppliers: a new one invited by its e-mail, as the first
@@ -310,6 +319,7 @@ function Wizard() {
     const waiting = appointing ? undefined : awaited || undefined;
     const to = appointing ? undefined : broker || (mailedYours ? onSila : "") || undefined;
     // the goods' lines stand in for the invoice's until the supplier sends it; their name and kind come from the tariff
+    clearDraft(me.org.id);
     const id = await createShipment(me.actor, {
       mode: mode!, country, from: leaves || undefined, ...(fromZone ? { freeZone: true } : {}), post, exporter, forwarder, broker: to, ...(!to && waiting ? { awaitingBroker: waiting } : {}),
       // (the rule alone: the place follows from it as the file opens, catalog.ts openingPlace)
@@ -331,7 +341,8 @@ function Wizard() {
       // the clearance left to another party: a forwarder or line on Sila by its id, a new one by its e-mail
       ...(arranging ? { clearance: { as: arranging, ...(arranging === "supplier" ? {} : { org: clrPick === "__fwd" ? forwarder! : clrPick === "__new" ? { name: f.clrName!.trim(), email: f.clrEmail!.trim(), country: f.clrCountry! } : clrPick }) } } : {}),
     });
-    if (!id) return;
+    // (not opened: the draft is kept, to try again)
+    if (!id) { saveDraft(me.org.id, { f, step }); return; }
     if (appointing?.email) await appointBrokerByEmail(me.actor, appointing.email, appointing.share, id);
     else if (appointing?.broker) await appointBroker(me.actor, appointing.broker, appointing.share, id);
     clearDraft(me.org.id);
@@ -788,7 +799,7 @@ function Wizard() {
                       <span className="min-w-0"><span className="font-medium text-fg">{tx("Send them on automatically", "أرسلوها تلقائياً")}</span>
                         <span className="block text-[12.5px] text-muted">{say(autoSendWords(sendsTo.length))}</span>
                         <ul className="mt-1 space-y-0.5 text-[12.5px] text-muted">
-                          {sendsTo.map((x) => <li key={x.org}><span className="text-fg">{L(partyLabel(pst, pv, x.org))}</span>: {x.types.map((t) => L(docOn(draft, t))).join(tx(", ", "، "))}</li>)}
+                          {sendsTo.map((x) => <li key={x.org}><span className="text-fg">{L(partyLabel(pst, pv, x.org))}</span>: {x.types.map((t) => L(docOn(pv, t))).join(tx(", ", "، "))}</li>)}
                         </ul>
                       </span>
                     </label>
@@ -801,7 +812,7 @@ function Wizard() {
             {step > 0 ? <button onClick={() => setStep(step - 1)} className={btn.ghost}><ArrowLeft className="size-4 rtl:-scale-x-100" />{tx("Back", "رجوع")}</button> : <span />}
             {step < last
               ? <button disabled={!valid[step]} onClick={() => setStep(step + 1)} className={btn.primary}>{tx("Continue", "متابعة")}<ArrowRight className="size-4 rtl:-scale-x-100" /></button>
-              : <button disabled={!valid.every(Boolean)} onClick={submit} className={btn.primary}><FilePlus2 className="size-4" />{tx("Open the file and ask your supplier", "افتحوا الملف واطلبوا من مورّدكم")}</button>}
+              : <button disabled={!valid.every(Boolean) || busy} onClick={submit} className={btn.primary}><FilePlus2 className="size-4" />{busy ? tx("Opening the file…", "يُفتح الملف…") : tx("Open the file and ask your supplier", "افتحوا الملف واطلبوا من مورّدكم")}</button>}
           </div>
         </Card>
 

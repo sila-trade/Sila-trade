@@ -2,7 +2,7 @@ import { dateFormat, fmtDate, kwDay, kwDays, sentences } from "../format";
 import { versionChanges } from "./doc-words";
 import { CONTACT, HOME, isHome } from "./home";
 import { type Bi, lowerFirst, arDaysOf, arDocs, arDocsOf, arFem, arLateDocs, arFiles, arFor, arN, enDays, noStop, owns, side, termsIn, upperFirst } from "../i18n";
-import { CONSIGNMENT_NOTES, nthOf, openingPlace, termsWords, originGroup, isBill, billRow, transportRow, transportRowType, transportDocType, LADING_DOCS, ORIGINALS_BILLS, billOfTitle, CARRIAGE_TYPES, againName, AGENT_NAME, agentRole, BILL_KINDS, WAYBILLS, COUNTRY, DOC, DOC_GROUPS, billOn, docAs, docOn, FROM_ABROAD, hasAgent, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, readField, RULES, sellerCarries, TRANSPORT_ITEMS, paymentOf, givesSailing } from "./catalog";
+import { CONSIGNMENT_NOTES, itemsNamed, ruleName, nthOf, openingPlace, termsWords, originGroup, isBill, billRow, transportRow, transportRowType, transportDocType, LADING_DOCS, ORIGINALS_BILLS, billOfTitle, CARRIAGE_TYPES, againName, AGENT_NAME, agentRole, BILL_KINDS, WAYBILLS, COUNTRY, DOC, DOC_GROUPS, billOn, docAs, docOn, FROM_ABROAD, hasAgent, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, readField, RULES, sellerCarries, TRANSPORT_ITEMS, paymentOf, givesSailing } from "./catalog";
 import { INCOTERM_RULES } from "./incoterms";
 import { agentOf, codesAt, isActionable, isAsk, isDone, isReleased, joinBi, packingKept, packingListOwed, repack, reorigin, ruleApplies, wanted, ruleDueAt, hasArrived, invoiceCurrency, originalsHow, inParts, partDocs, shippedInvoice, barredOrigin, addDays, canonRule, paperOf, addEvent, ruleNote, orderOf, kybNeed, containerList, creditDoc, isClosed, isDeclared, blComplete, blDraft, buildChecklist, exemptible, goodToAdd, itemFor, DAY, docOf, dueAt, owedFrom, strangersOn, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, fileParties, namedParties, readDocument, goodsCallFor, recheck, repay, rerule, reterms, retariff, recarry, nameItems, handable, suppliersOf, land, shipped, rulesAt, stage, standInLines, uid, creditBank, orderBill, postNotice, transportDoc, priceDecision, arrivalCome, datesInOrder } from "./engine";
 import { barredBy, goodsName, type KwLine, linesUnder, tariffLines, tariffReady } from "./tariff";
@@ -386,7 +386,7 @@ export function addInvoice(st: State, a: Actor, shipId: string, from?: string | 
   const inv = first("INV"), pl = first("PL") ?? (r && ruleApplies(r, s) && wanted(r, s) ? itemFor(r, s) : undefined), coo = first("COO")?.rule === "O-COO-INV" ? undefined : first("COO");
   need(!!inv && !!pl, "no_invoice", "This file has no invoice and packing list to add to", "لا فاتورة ولا قائمة تعبئة في هذا الملف للإضافة إليهما");
   const n = Math.max(1, ...s.checklist.map((i) => i.part ?? 1)) + 1;
-  const next = (base: ChecklistItem): ChecklistItem => ({ key: `${base.key}-${n}`, type: base.type, label: b(`${DOC[base.type].name.en} ${n}`, `${DOC[base.type].name.ar} ${n}`),
+  const next = (base: ChecklistItem): ChecklistItem => ({ key: `${base.key}-${n}`, type: base.type, label: nthOf(ruleName(base), n),
     owner: sup ?? base.owner, due: base.due, ...(base.dueAt ? { dueAt: base.dueAt } : {}), state: "to_submit", ...(base.rule ? { rule: base.rule } : {}), ...(base.layer ? { layer: base.layer } : {}),
     addedBy: base.addedBy, part: n });
   // (with its own certificate of origin, where the file asks one: a chamber certifies each invoice)
@@ -2338,7 +2338,7 @@ export function transferEbl(st: State, a: Actor, shipId: string, docId: string, 
   if (step.kind === "return" && st.orgs[a.org]?.kind === "bank") for (const set of (st.bankSets ?? []).filter((x) => x.shipment === s.id && x.to === a.org && nextActs(s, x, st.bankSets).includes("returned"))) {
     set.acts = [...(set.acts ?? []), { kind: "returned", ref: ref.trim() || doc.number, at: t, by: a.person, ...(note.trim() ? { note: note.trim() } : {}), ...(protestOnReturn(s, set) ? { protested: true as const } : {}) }];
     addEvent(s, t, b(`${orgName(st, a.org).en}: documents of set ${set.id} returned to ${orgName(st, to).en} with the eBL, reference ${ref.trim() || doc.number}`, `${orgName(st, a.org).ar}: أُعيدت مستندات المجموعة ${set.id} إلى ${orgName(st, to).ar} مع سند الشحن الإلكتروني، المرجع ${ref.trim() || doc.number}`), orgName(st, a.org), "banks");
-    bankReleased(st, s, a, ref.trim() || doc.number, orgName(st, to).en);
+    bankReleased(st, s, a, ref.trim() || doc.number, to);
   }
   const from = orgName(st, a.org), toName = orgName(st, to);
   const said = step.kind === "return"
@@ -2632,7 +2632,8 @@ export function requestItems(st: State, a: Actor, shipId: string, to: string, ke
     "These are asked for once the supplier's proforma invoice is in", "تُطلب هذه المستندات بعد ورود الفاتورة المبدئية من المورد");
   // one request per party on the file: a reminder adds to it (and the e-mail carries the same link)
   requestOf(st, s, to, a.org, keys).reminded = now();
-  const names = keys.map((k) => s.checklist.find((i) => i.key === k)).filter((i): i is ChecklistItem => !!i).map((i) => (DOC[i.type] && i.type !== "OTHER" ? docOn(s, i.type, "short") : i.label));
+  const listed = keys.map((k) => s.checklist.find((i) => i.key === k)).filter((i): i is ChecklistItem => !!i);
+  const names = itemsNamed(s, listed, "short");
   notify(st, wsOf(st, to), to, b(`${orgName(st, a.org).en} is waiting for ${keys.length} document${keys.length > 1 ? "s" : ""}`, `${orgName(st, a.org).ar} بانتظار ${arDocsOf(keys.length)}`), b(`${s.id} · ${names.map((n, i) => (i ? lowerFirst(n.en) : n.en)).join(", ")}`, `${s.id} · ${names.map((n) => n.ar).join("، ")}`), fileHref(wsOf(st, to), s.id), { mail: "reminder" });
   addEvent(s, now(), b(`Reminder sent to ${orgName(st, to).en}`, `أُرسل تذكير إلى ${orgName(st, to).ar}`), nameOf(st, a));
 }
@@ -3778,7 +3779,7 @@ export function shareWithBank(st: State, a: Actor, shipId: string, bank: string 
     [ids.length && `أرسل ${shared.ar} إلى ${bankName.ar}`, keys.length && `طلب من ${bankName.ar} ${asked.ar}`].filter(Boolean).join("؛ ")), nameOf(st, a), "applicant");
   if (lcAsk && !proforma) goneAhead(st, s, a, "bank:lc", [flag("no_proforma", "The credit was asked for without the supplier's proforma invoice", "طُلب الاعتماد دون فاتورة المورد المبدئية")], "applicant");
   const missing = permits.filter(isOpen);
-  if (missing.length) goneAhead(st, s, a, "bank:permit", [flag("no_permit", `The credit was asked for before ${missing.map((i) => `the ${lowerFirst(docOn(s, i.type).en)}`).join(", ")} was in`, `طُلب الاعتماد قبل ورود ${missing.map((i) => docOn(s, i.type).ar).join("، ")}`)], "applicant");
+  if (missing.length) goneAhead(st, s, a, "bank:permit", [flag("no_permit", `The credit was asked for before ${itemsNamed(s, missing).map((x) => `the ${lowerFirst(x.en)}`).join(", ")} was in`, `طُلب الاعتماد قبل ورود ${itemsNamed(s, missing).map((x) => x.ar).join("، ")}`)], "applicant");
   const against = lcAsk && proforma ? b(`, against proforma invoice ${proforma.number}`, `، مقابل الفاتورة المبدئية ${proforma.number}`) : b("", "");
   notify(st, "trade", id, keys.length ? b(`${orgName(st, a.org).en} asks you for ${items.map((i) => `the ${lowerFirst(i!.label.en)}`).join(", ")}${against.en}`, `${orgName(st, a.org).ar} تطلب منكم ${asked.ar}${against.ar}`) : b(`${orgName(st, a.org).en} sent you documents`, `أرسلت إليكم ${orgName(st, a.org).ar} مستندات`),
     ids.length ? shared : asked, `/trade/shipment/?id=${s.id}`, { mail: "bank" });
@@ -4240,7 +4241,7 @@ function bankAct(st: State, a: Actor, s: Shipment, setId: string, kind: BankActK
     addEvent(s, t, b(`eBL returned by ${bank.en} to ${orgName(st, from).en} with the documents${refIn(ref.trim())}`, `أعاد ${bank.ar} سند الشحن الإلكتروني إلى ${orgName(st, from).ar} مع المستندات${refIn(ref.trim())}`), bank, "banks");
     notify(st, wsOf(st, from), from, b(`eBL returned to you · ${s.id}`, `أُعيد إليكم سند الشحن الإلكتروني · ${s.id}`), b(`${title.number}, from ${bank.en}`, `${title.number}، من ${bank.ar}`), fileHref(wsOf(st, from), s.id), { mail: "ebl" });
     // (passing title back, the bank the goods are consigned to gives them up with it: the eBL's holder controls them)
-    bankReleased(st, s, a, ref.trim(), orgName(st, from).en);
+    bankReleased(st, s, a, ref.trim(), from);
   }
   const also = kind === "discrepant" && extra.disposal ? b(`. ${DISPOSAL[extra.disposal].en}`, `. ${DISPOSAL[extra.disposal].ar}`) : kind === "accepted" && extra.maturity ? b(`, maturing ${fmtDate(extra.maturity, "en")}`, `، تستحق في ${fmtDate(extra.maturity, "ar")}`) : b("", "");
   addEvent(s, t, b(`${bank.en}: ${lowerFirst(what.en)}${refIn(ref.trim())}${also.en}${note.trim() ? `. ${note.trim()}` : ""}`, `${bank.ar}: ${what.ar}${refIn(ref.trim())}${also.ar}${note.trim() ? `. ${note.trim()}` : ""}`), bank, "banks");
@@ -4256,7 +4257,7 @@ function bankAct(st: State, a: Actor, s: Shipment, setId: string, kind: BankActK
   for (const owner of [...new Set(others.map((i) => i.owner))]) {
     const mine = others.filter((i) => i.owner === owner), seller = orgName(st, s.exporter);
     askOwner(st, s, owner, mine.map((i) => i.key), s.exporter);
-    notify(st, wsOf(st, owner), owner, b(`${mine.map((i) => docOn(s, i.type, "short").en).join(", ")}: an amended copy is asked · ${s.id}`, `${mine.map((i) => docOn(s, i.type, "short").ar).join("، ")}: مطلوب نسخة معدّلة · ${s.id}`),
+    notify(st, wsOf(st, owner), owner, b(`${itemsNamed(s, mine, "short").map((x) => x.en).join(", ")}: an amended copy is asked · ${s.id}`, `${itemsNamed(s, mine, "short").map((x) => x.ar).join("، ")}: مطلوب نسخة معدّلة · ${s.id}`),
       b(`${seller.en} asks for an amended copy.`, `يطلب المورد ${seller.ar} نسخة معدّلة.`), fileHref(wsOf(st, owner), s.id), { mail: "correction" });
   }
   if (kind === "discrepant" && st.orgs[s.exporter]) {
@@ -6752,7 +6753,7 @@ export function remindDue(st: State, _a: Actor, page?: string[], first = true) {
       owed.set(it.owner, [...(owed.get(it.owner) ?? []), it]);
     }
     for (const [org, items] of owed) {
-      const names = items.map((i) => (DOC[i.type] && i.type !== "OTHER" ? docOn(s, i.type, "short") : i.label));
+      const names = itemsNamed(s, items, "short");
       // the deal's and the banks' papers are the sale's: the reminder for them is kept with the banks' steps
       const sale = items.filter((i) => BANK_DOCS.includes(i.type) || i.type === "PROFORMA" || i.addedBy === "credit");
       const rest = items.filter((i) => !sale.includes(i));
@@ -6765,7 +6766,7 @@ export function remindDue(st: State, _a: Actor, page?: string[], first = true) {
       notify(st, wsOf(st, org), org, title, b(`${names.map((n, i) => (i ? lowerFirst(n.en) : n.en)).join(", ")} · ${s.goods.en}`, `${names.map((n) => n.ar).join("، ")} · ${s.goods.ar}`), fileHref(wsOf(st, org), s.id), { mail: "reminder" });
       for (const it of items) it.remindedAt = now();
       for (const [its, audience] of [[rest, undefined], [sale, "banks"]] as const) {
-        const ns = its.map((i) => (DOC[i.type] && i.type !== "OTHER" ? docOn(s, i.type, "short") : i.label));
+        const ns = itemsNamed(s, its, "short");
         if (ns.length) addEvent(s, now(), b(`Sila reminded ${orgName(st, org).en}: ${ns.map((n, i) => (i ? lowerFirst(n.en) : n.en)).join(", ")}`, `ذكّرت صلة ${orgName(st, org).ar}: ${ns.map((n) => n.ar).join("، ")}`), b("Sila", "صلة"), audience);
       }
     }

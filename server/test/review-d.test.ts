@@ -1,0 +1,54 @@
+import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { DOC, docAs, docOn } from "@core/catalog";
+import { originWaitWords } from "@core/engine";
+import { resetEnv, setEnv } from "@core/env";
+import { seed } from "@core/seed";
+import type { ChecklistItem, Shipment, State } from "@core/types";
+import { keyFor } from "../../web/src/lib/live/keys";
+import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
+
+// The by-hand run on Test after batch AD, run D (10 Nov, SF-26-01229: reservoirs from Saudi Arabia by road through
+// Nuwaiseeb, DAP, open account, a new supplier by its link). What the screens did wrongly, held here; the walks hold the
+// document names on every party's screens at every step.
+
+const AT = "2026-11-09T09:00:00.000Z";
+let st: State;
+beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
+beforeEach(() => { resetEnv(); setEnv({ fabricate: false, sandbox: true, now: () => Date.parse(AT) }); st = seed(AT); });
+
+const gcc = (): Shipment => {
+  const s = st.shipments.find((x) => x.origin.country === "SA")!;
+  const coo = { id: "c-1", type: "COO", owner: s.exporter, rule: "O-COO-GCC", label: { en: "GCC certificate of origin", ar: "شهادة المنشأ الخليجية" } } as unknown as ChecklistItem;
+  return { ...s, checklist: [...s.checklist.filter((i) => i.type !== "COO"), coo] };
+};
+
+describe("run D", () => {
+  it("the same act pressed twice running goes once: the second press carries the first one's key (D336)", () => {
+    const args = [{ mode: "land", codes: ["392510000000"], exporter: "o-1" }];
+    const a = keyFor("createShipment", args, 1_000);
+    expect(keyFor("createShipment", args, 2_500)).toBe(a);
+    // another act between them, or seconds later: a new act
+    keyFor("inviteOrg", ["Qassim"], 3_000);
+    expect(keyFor("createShipment", args, 3_500)).not.toBe(a);
+    const b = keyFor("createShipment", args, 4_000);
+    expect(keyFor("createShipment", args, 10_000)).not.toBe(b);
+    // the same act with other details is another act
+    expect(keyFor("createShipment", [{ ...args[0], codes: ["392590000000"] }], 10_500)).not.toBe(keyFor("createShipment", args, 10_400));
+  });
+
+  it("a GCC file names its certificate of origin the GCC's everywhere, until a general one is sent (D337)", () => {
+    const s = gcc();
+    expect(docOn(s, "COO").en).toBe("GCC certificate of origin");
+    expect(docAs(s, undefined, "COO").en).toBe("GCC certificate of origin");
+    // the copy as it is: a general certificate sent where the GCC's was asked
+    expect(docAs(s, { type: "COO", form: "general" }).en).toBe(DOC.COO.name.en);
+    expect(docAs(s, { type: "COO" }).en).toBe(DOC.COO.name.en);
+    expect(docAs(s, { type: "COO", form: "gcc" }).en).toBe("GCC certificate of origin");
+    // the origin check and customs' origin card wait for it by that name
+    expect(originWaitWords(s, true, true).en).toBe("Waiting for the invoice and the GCC certificate of origin");
+    expect(originWaitWords(s, false, true).ar).toBe("بانتظار شهادة المنشأ الخليجية");
+    // two rules asking it in two ways: its plain name
+    const both = { ...s, checklist: [...s.checklist, { id: "c-2", type: "COO", rule: "O-COO-ARAB" } as unknown as ChecklistItem] };
+    expect(docOn(both, "COO").en).toBe(DOC.COO.name.en);
+  });
+});
