@@ -2322,7 +2322,9 @@ function exportCheck(st: Pick<State, "docs">, s: Shipment, inv?: Doc): Check | u
 /** Which checklist item a failed check sends back for correction. */
 function blame(st: Pick<State, "docs">, s: Shipment, c: Check): DocType[] {
   if (c.state !== "fail") return [];
-  if (c.key === "hs" || c.key === "math" || c.key === "terms") return ["INV"];
+  // (the invoice's own checks send it back only where they name it: a file line that isn't one of Kuwait's is the
+  // importer's and its broker's to correct, never the supplier's; run E on Test, D350)
+  if (c.key === "hs" || c.key === "math" || c.key === "terms") return c.docs.length ? ["INV"] : [];
   // each paper used on another file, back to whoever sent it: by the row it is on (a sea waybill on the transport row)
   if (c.key === "duplicate") return c.docs.map((id) => s.checklist.find((i) => i.doc === id)?.type).filter((t): t is DocType => !!t);
   if (c.key === "consignee") return TRANSPORT.filter((t) => s.checklist.some((i) => i.type === t));

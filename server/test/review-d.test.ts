@@ -1,6 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { DOC, docAs, docOn } from "@core/catalog";
-import { originWaitWords, runChecks } from "@core/engine";
+import { originWaitWords, reasonNow, recheck, runChecks } from "@core/engine";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { ChecklistItem, Shipment, State } from "@core/types";
@@ -30,6 +30,16 @@ describe("run E", () => {
     expect(c.state).toBe("fail");
     expect(c.docs).toEqual([]);
     expect(c.detail.en).toMatch(/^999999999999 on the file isn't a line of Kuwait's tariff: correct the file's goods/);
+  });
+
+  it("the supplier's invoice isn't sent back for the file's own line: the check names no document, and nothing goes back (D350)", () => {
+    const s = st.shipments.find((x) => runChecks(st, x).find((c) => c.key === "hs")?.state === "pass" && x.checklist.some((i) => i.type === "INV" && !!i.doc))!;
+    s.lines = s.lines.map((l, i) => (i === 0 ? { ...l, hs: "999999999999", estimate: undefined } : l));
+    recheck(st, s);
+    const inv = s.checklist.find((i) => i.type === "INV" && !!i.doc)!;
+    expect(s.checks.find((c) => c.key === "hs")!.state).toBe("fail");
+    expect(inv.state).not.toBe("needs_correction");
+    expect(reasonNow(inv)).toBeUndefined();
   });
 });
 

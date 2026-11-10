@@ -5,7 +5,7 @@ import { type Bi, lowerFirst, arDaysOf, arDocs, arDocsOf, arFem, arLateDocs, arF
 import { CONSIGNMENT_NOTES, itemsNamed, ruleName, nthOf, openingPlace, termsWords, originGroup, isBill, billRow, transportRow, transportRowType, transportDocType, LADING_DOCS, ORIGINALS_BILLS, billOfTitle, CARRIAGE_TYPES, againName, AGENT_NAME, agentRole, BILL_KINDS, WAYBILLS, COUNTRY, DOC, DOC_GROUPS, billOn, docAs, docOn, FROM_ABROAD, hasAgent, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, readField, RULES, sellerCarries, TRANSPORT_ITEMS, paymentOf, givesSailing } from "./catalog";
 import { INCOTERM_RULES } from "./incoterms";
 import { agentOf, codesAt, isActionable, isAsk, isDone, isReleased, joinBi, packingKept, packingListOwed, repack, reorigin, ruleApplies, wanted, ruleDueAt, hasArrived, invoiceCurrency, originalsHow, inParts, partDocs, shippedInvoice, barredOrigin, addDays, canonRule, paperOf, addEvent, ruleNote, orderOf, kybNeed, containerList, creditDoc, isClosed, isDeclared, blComplete, blDraft, buildChecklist, exemptible, goodToAdd, itemFor, DAY, docOf, dueAt, owedFrom, strangersOn, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, fileParties, namedParties, readDocument, goodsCallFor, recheck, repay, rerule, reterms, retariff, recarry, nameItems, handable, suppliersOf, land, shipped, rulesAt, stage, standInLines, uid, creditBank, orderBill, postNotice, transportDoc, priceDecision, arrivalCome, datesInOrder } from "./engine";
-import { barredBy, goodsName, type KwLine, linesUnder, tariffLines, tariffReady } from "./tariff";
+import { barredBy, goodsName, type KwLine, lineOf, linesUnder, tariffLines, tariffReady } from "./tariff";
 import { filesUnder } from "./regulation/impact";
 import { type CircularReading, proposes, readCircular } from "./regulation/circular";
 import { placeCheck, placeOf, placeOn } from "./places";
@@ -2478,8 +2478,12 @@ function keepFileCodes(st: State, s: Shipment, doc: ReturnType<typeof readDocume
   // (a line with no goods line of the file at its place, coded under the heading of one the file has: that line's code,
   // where the file codes the heading one way only: a further invoice of the same goods)
   const under = (hs: string) => { const f = [...new Set(s.lines.map((x) => x.hs).filter((x) => /^\d{12}$/.test(x) && x.slice(0, 6) === hs.slice(0, 6)))]; return f.length === 1 ? f[0] : undefined; };
+  // (a supplier's code that isn't one of Kuwait's lines, shorter or its own country's twelve digits, classifies nothing:
+  // the file's code under its heading, never the supplier's on the file's goods; run E, 9403.20.90.00.00 printed by a
+  // Chinese supplier for a second kind of shelving, D349)
+  const kuwaits = (hs: string) => /^\d{12}$/.test(hs) && (!tariffReady() || !!lineOf(hs));
   doc.lines = doc.lines.map((l, i) => {
-    const f = codes[i] || (/^\d{6,11}$/.test(l.hs) ? under(l.hs) : undefined);
+    const f = codes[i] || (/^\d{6,12}$/.test(l.hs) && !kuwaits(l.hs) ? under(l.hs) : undefined);
     return f && (!l.hs || l.hs.slice(0, 6) === f.slice(0, 6)) ? { ...l, hs: f } : l;
   });
 }

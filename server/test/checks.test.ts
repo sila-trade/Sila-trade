@@ -255,6 +255,20 @@ describe("the checks on a file's documents", () => {
     expect(file().lines[0].hs).toBe(code);
   });
 
+  it("an invoice line the file has none for, coded by the supplier's own twelve digits, takes the file's line under its heading (D349)", () => {
+    // run E on Test: the file opened with one line (shop shelving); the invoice lists two kinds of shelving, both printed
+    // 9403.20.90.00.00 by the Chinese supplier, which is no line of Kuwait's tariff
+    const own = `${GOODS[0].hs.slice(0, 6)}999999`;
+    // (the importer's lines, as it gave them opening the file: estimates the invoice's lines replace)
+    file().lines = file().lines.map((l) => ({ ...l, estimate: true as const }));
+    send("INV", { ...INV, lines: [...INV.lines!, line(GOODS[0], { desc: { en: "LED panel lights 300x1200 mm, 36 W", ar: "LED panel lights 300x1200 mm, 36 W" }, hs: own, qty: 100, unitPrice: 10, value: 1000 })] });
+    expect(file().lines.map((l) => l.hs)).toEqual([...GOODS.map((g) => g.hs), GOODS[0].hs]);
+    // as a shorter code of the same goods: the invoice's line reads the file's code, nothing goes back, nothing is held
+    expect(docOf("INV").lines!.at(-1)!.hs).toBe(GOODS[0].hs);
+    expect(check("hs").state).toBe("pass");
+    expect(itemOf("INV").state).not.toBe("needs_correction");
+  });
+
   it("declared: the packing list and the certificate of origin name the codes the invoice does", () => {
     send("PL", PL); send("INV", INV); askCoo(); send("COO", COO);
     expect(check("declared").state).toBe("pass");

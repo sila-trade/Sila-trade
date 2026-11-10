@@ -1023,6 +1023,12 @@ function screenProps(where: string, who: string, words: { screen: string; words:
 function screens(where: string, notices: State["notices"], mails: State["mails"]) {
   if (OFFERED) offered(where);
   const s = file();
+  // a document the checks send back is one a failing check names: never a supplier's for what is the file's own to
+  // correct (run E on Test, D350: the invoice sent back for the file's goods line)
+  for (const it of s.checklist) {
+    if (it.state !== "needs_correction" || !it.doc || it.returnedBy || it.bankReturn || it.question || it.addedBy === "customs") continue;
+    if (!s.checks.some((c) => c.state === "fail" && c.docs.some((id) => st.docs[id]?.type === it.type))) problems.push(`${where}: the ${it.type} is sent back to its sender ("${it.reason?.en.slice(0, 160) ?? ""}"), and no failing check names it`);
+  }
   // customs' own cards on a file shared with it (customs-card.ts), held to the file as every party's are
   { const c = customsSeen(); if (c) { const ws = screenWords(c.v, c.seen, CUSTOMS, c.a); screenProps(where, "customs'", ws); for (const w of ws) for (const x of staleWords(s, CUSTOMS, w.words.en)) problems.push(`${where}: customs' ${w.screen} ${x}: "${w.words.en.slice(0, 200)}"`); } }
   for (const org of parties()) {
