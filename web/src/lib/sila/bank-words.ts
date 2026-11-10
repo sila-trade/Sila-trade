@@ -3,7 +3,7 @@ import { fmtDate } from "../format";
 import { actName, actTo, adviceTotal, callsOnFile, creditNames, creditOf, dueFrom, eucp, financedBy, importerAsk, instructionWhat, maturityOf, nextActs, payByOf, presentBy, protestOnReturn, requestName, shortList, shortOwed, tenorText, unpaidAdvice, unpaidInstruction } from "./bank";
 import { guaranteeLine, guaranteeStage } from "./bills";
 import { docAs, docOn, billOfTitle, CARRIAGE_TYPES, itemsNamed } from "./catalog";
-import { collectingOf, isOpen, orderBill, transportDoc } from "./engine";
+import { agentOf, collectingOf, isOpen, orderBill, transportDoc } from "./engine";
 import { certsToBank } from "./originals";
 import { bankJoined, billNotHeld, eblActive, mustRegister, saleBeforeRelease, unpaidEnded } from "./policy";
 import { eblReady } from "./kyb";
@@ -12,7 +12,6 @@ import type { BankAct, BankActKind, BankSet, ChecklistItem, Doc, DocType, Shipme
 import { PERIODS, periodText } from "./periods";
 import { permitsFirst } from "./process";
 import { bankRole, bankSpace, currentDocs, released } from "./view";
-import { modeTerms } from "./mode-words";
 
 // What the bank's screens say, as functions of the file and of the bank reading it: the screens lay these out and
 // compose none of their own (the owner, 5 November: every sentence about a file is a function in the rules core). The
@@ -36,7 +35,7 @@ export function goodsAtBankWords(st: Pick<State, "orgs" | "docs"> & Partial<Pick
   const endorse = tr ? orderBill(tr, s) : billOfTitle(s);
   // the goods taken first against this bank's own shipping guarantee: where it stands, said once (bills.ts)
   const guar = s.guarantee?.bank === org && !!guaranteeStage(s) ? guaranteeLine(st, s, org) : undefined;
-  const agent = (s.agent && st.orgs[s.agent]?.short) || modeTerms(s.mode).theAgent;
+  const agent = (s.agent && st.orgs[s.agent]?.short) || agentOf(st, s);
   const body = hold.released ? undefined
     // (under Murabaha the goods are the bank's until it sells them: released once sold)
     : !saleBeforeRelease(s) && !ended ? b(`They go to ${imp0.en} once you have sold them to it under your Murabaha: record the sale, then release them.`, `تذهب إلى ${imp0.ar} بعد بيعكم إياها لها مرابحةً: سجّلوا البيع ثم أفرجوا عنها.`)
@@ -740,9 +739,9 @@ export function bankReleaseWords(st: Pick<State, "orgs">, s: Shipment) {
 
 /** The importer records its bank's shipping guarantee (bank-space.tsx RecordGuarantee). (Where the originals are, with the
  * bank or not sent to it yet, the step that opens it says already.) */
-export function recordGuaranteeWords(st: Pick<State, "orgs">, s: Shipment) {
+export function recordGuaranteeWords(st: Pick<State, "orgs" | "docs">, s: Shipment) {
   const bank = (s.bank && st.orgs[s.bank]?.short) || b("your bank", "بنككم");
-  const agent = (s.agent && st.orgs[s.agent]?.short) || modeTerms(s.mode).theAgent;
+  const agent = (s.agent && st.orgs[s.agent]?.short) || agentOf(st, s);
   return {
     body: b(`The goods are in and you don't hold an original bill of lading. ${upperFirst(owns(bank.en))} shipping guarantee to the carrier lets ${agent.en} issue the delivery order without one. Give the bank's reference for it, as on the guarantee.`, `وصلت البضاعة ولا تحملون أصلاً لسند الشحن. ويتيح الضمان الملاحي من ${bank.ar} للناقل أن يصدر ${s.agent ? `الوكيل الملاحي ${agent.ar}` : agent.ar} إذن التسليم دون أصل. أدخلوا مرجع البنك له كما في الضمان.`),
     signTitle: b(`Shipping guarantee from ${bank.en}`, `الضمان الملاحي من ${bank.ar}`),
@@ -753,11 +752,11 @@ export function recordGuaranteeWords(st: Pick<State, "orgs">, s: Shipment) {
  * The shipping guarantee's next record, as `org` makes it (bank-space.tsx GuaranteeStep): an original handed in for it,
  * by the importer or the agent; the guarantee returned to the bank, by the importer; cancelled, by the bank.
  */
-export function returnGuaranteeWords(st: Pick<State, "orgs">, s: Shipment, org: string): { title: Bi; body: Bi } | undefined {
+export function returnGuaranteeWords(st: Pick<State, "orgs" | "docs">, s: Shipment, org: string): { title: Bi; body: Bi } | undefined {
   const g = s.guarantee;
   if (!g) return undefined;
   const bank = (g.bank && st.orgs[g.bank]?.short) || b("the bank", "البنك");
-  const agent = (s.agent && st.orgs[s.agent]?.short) || modeTerms(s.mode).theAgent;
+  const agent = (s.agent && st.orgs[s.agent]?.short) || agentOf(st, s);
   const imp = st.orgs[s.importer]?.short ?? b("the importer", "المستورد");
   if (g.back && org === g.bank) return { title: b("Record the shipping guarantee cancelled", "سجّلوا إلغاء الضمان الملاحي"),
     body: b(`You cancel your shipping guarantee ${g.ref}, and your liability under it ends.`, `تلغون ضمانكم الملاحي ${g.ref}، فتنتهي مسؤوليتكم عنه.`) };

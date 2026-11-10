@@ -1,6 +1,9 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
-import { isOpen, underHouseBill } from "@core/engine";
+import { agentOf, isOpen, underHouseBill } from "@core/engine";
+import { stepDetail } from "@core/process";
+import { readdirSync, readFileSync, statSync } from "fs";
+import { join } from "path";
 import { declarationCard } from "@core/declaration-card";
 import { originalsCardWords } from "@core/link-words";
 import { planFor } from "@core/plan";
@@ -74,8 +77,20 @@ describe("run I", () => {
     const step = planFor(s, me, Date.parse(AT), { L: (x: { en: string }) => x.en, lang: "en", tx: (en: string) => en } as never);
     expect(String(step.title)).toMatch(/^Send the originals to /);
     expect(String(step.body)).toContain("one is handed to the forwarder's agent at the port for the delivery order");
+    // (and the step list's "what happens" says the same agent: never "the shipping agent" under a house bill; D388)
+    expect(stepDetail(file(), "arrival", agentOf(st, file())).en).toMatch(/^When the goods arrive, the forwarder's agent at the port issues the delivery order/);
+    expect(stepDetail(file(), "arrival", agentOf(st, file())).ar).toContain("وكيل الشحن في ميناء الوصول");
     const w = originalsCardWords(st, file(), "ningbo")!;
     expect(w.surrender?.en).toBe("Or surrender them at the forwarder's office at origin.");
     expect(w.releaseRef?.en).toBe("Forwarder's release reference (optional)");
+  });
+
+  it("no screen or sentence names the unnamed agent by the mode alone: it is the one the file's bill makes it (agentOf)", () => {
+    const root = join(__dirname, "../../web/src");
+    const files = (d: string): string[] => readdirSync(d).flatMap((f) => { const p = join(d, f); return statSync(p).isDirectory() ? files(p) : /\.tsx?$/.test(f) ? [p] : []; });
+    // (the vocabulary itself, the agent's name by role, and the step details that read it)
+    const own = /\/(mode-words|catalog|process)\.ts$/;
+    const by = files(root).filter((p) => !own.test(p) && /\.theAgent\b/.test(readFileSync(p, "utf8")));
+    expect(by.map((p) => p.slice(root.length + 1))).toEqual([]);
   });
 });

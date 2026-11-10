@@ -35,7 +35,6 @@ import { checkLabel } from "./monitoring";
 import { endingOf, type Recorded, recordable } from "./ending";
 import { originalsFor, originalsOwed, originalsSentBy, originalsWhat, certsToBank } from "./originals";
 import type { DutyBasis, AgencyPath, BankActKind, Financing, BankSet, BlForm, ClearanceBy, Disposal, DdCheck, DdKey, KybGiven, BlKind, ChecklistItem, Doc, DocFile, DocType, Ebl, EblElsewhere, EblStep, Goods, LedgerEvent, Org, KybCheck, KybKey, Line, Measure, Message, Mode, Notice, OtherPlatformParty, Outcome, Question, PaperFinding, Payment, Person, RegChange, Rule, SanctionMatch, Shipment, State, Verification, Ws, Collection, CollectionInstruction, Short, UnpaidInstruction, OrderTerms } from "./types";
-import { modeTerms } from "./mode-words";
 
 // Every change Sila makes, as a pure function of the state: `(st, actor, ...args)`. Each checks who may act (policy.ts)
 // and what has to happen first (procedure.ts) before it changes anything, and refuses with the reason when it can't
@@ -3553,7 +3552,7 @@ export function releaseByTelex(st: State, a: Actor, shipId: string, ref = "") {
     "لا يطلب الإفراج البرقي إلا حامل أصول سند الشحن، ما دامت لديه ولا يحمله بنك");
   const no = ref.trim().slice(0, 80);
   s.originals = { ...s.originals!, how: "telex", ...(no ? { ref: no } : {}) };
-  const from = orgName(st, a.org), imp = orgName(st, s.importer), agent = s.agent ? orgName(st, s.agent) : modeTerms(s.mode).theAgent;
+  const from = orgName(st, a.org), imp = orgName(st, s.importer), agent = s.agent ? orgName(st, s.agent) : agentOf(st, s);
   addEvent(s, now(), b(`${from.en} surrendered the original bills of lading at origin: the bill is released by telex${refIn(no)}`, `سلّم ${subjAr(st, s, a.org)} أصول سند الشحن في بلد الشحن: يُفرج عن سند الشحن برقياً${refIn(no)}`), nameOf(st, a));
   const title = b(`${from.en} had the bill of lading released by telex · ${s.id}`, `طلب ${subjAr(st, s, a.org)} الإفراج البرقي عن سند الشحن · ${s.id}`);
   for (const p of [...new Set([s.importer, s.broker].filter((x): x is string => !!x && !!st.orgs[x] && x !== a.org))])
@@ -3880,7 +3879,7 @@ export function receiveBills(st: State, a: Actor, shipId: string) {
   addEvent(s, t, b(`${imp.en} received ${what.en}${sent?.courier ? ` sent by ${sent.courier}${refIn(sent.ref ?? "")}` : ""}`, `تسلّم المستورد ${imp.ar} ${what.ar}${sent?.courier ? ` المرسلة عبر ${sent.courier}${refIn(sent.ref ?? "")}` : ""}`), nameOf(st, a));
   audit(st, a, "trade", b(`Recorded the original bills of lading received on ${s.id}`, `سجّل استلام أصول سند الشحن في ${s.id}`));
   // whoever collects the delivery order with one hears it, and the agent that issues it
-  const agent = s.agent ? orgName(st, s.agent) : modeTerms(s.mode).theAgent;
+  const agent = s.agent ? orgName(st, s.agent) : agentOf(st, s);
   if (s.broker && st.orgs[s.broker]) notify(st, "broker", s.broker, b(`Original bills of lading received · ${s.id}`, `استُلمت أصول سند الشحن · ${s.id}`),
     s.guarantee && !s.guarantee.back ? b(`${imp.en} has them now: one goes to ${agent.en} in exchange for the bank's shipping guarantee.`, `أصبحت لدى ${imp.ar}: ويُسلَّم أحدها إلى ${agent.ar} مقابل استرداد الضمان الملاحي.`)
       : b(`${imp.en} gives you one, endorsed, to collect the delivery order from ${agent.en.replace(/\.$/, "")}.`, `يعطيكم المستورد ${imp.ar} أحدها مظهّراً لاستلام إذن التسليم من ${agent.ar.replace(/\.$/, "")}.`), fileHref("broker", s.id), { mail: "update" });
@@ -4816,7 +4815,7 @@ export function recordGuarantee(st: State, a: Actor, shipId: string, ref: string
   const day = on ? new Date(on).toISOString() : t;
   s.guarantee = { ...(s.bank ? { bank: s.bank } : {}), ref: theirs, on: day, at: t, by: a.person };
   const imp = orgName(st, a.org), bank = s.bank ? orgName(st, s.bank) : b(`${owns(imp.en)} bank`, `بنك ${imp.ar}`);
-  const agent = s.agent ? orgName(st, s.agent) : modeTerms(s.mode).theAgent;
+  const agent = s.agent ? orgName(st, s.agent) : agentOf(st, s);
   // under Murabaha the importer takes delivery as the bank's agent, the goods the bank's until it sells them (the owner, 3 November)
   const murabahaAgent = s.financing?.kind === "murabaha" && s.financing.answer?.granted && !s.financing.sold
     ? b(`. ${imp.en} takes delivery as ${owns(bank.en)} agent: the goods are the bank's until it sells them to ${imp.en}`, `. ويستلم المستورد ${imp.ar} البضاعة بصفته وكيلاً عن ${bank.ar}، وهي ملك البنك حتى يبيعها له`) : b("", "");
@@ -4840,7 +4839,7 @@ export function returnGuarantee(st: State, a: Actor, shipId: string) {
   const g = s.guarantee!, t = now();
   g.back = { at: t, by: a.person };
   const imp = orgName(st, s.importer), bank = g.bank ? orgName(st, g.bank) : b(`${owns(imp.en)} bank`, `بنك ${imp.ar}`);
-  const agent = s.agent ? orgName(st, s.agent) : modeTerms(s.mode).theAgent;
+  const agent = s.agent ? orgName(st, s.agent) : agentOf(st, s);
   addEvent(s, t, b(`An original bill of lading was handed to ${agent.en}, which gave ${owns(bank.en)} shipping guarantee${refIn(g.ref)} back to ${imp.en}`, `سُلّم أصل سند الشحن إلى ${agent.ar}، فأعاد الضمان الملاحي${refIn(g.ref)} من ${bank.ar} إلى ${imp.ar}`), nameOf(st, a), "banks");
   audit(st, a, wsOf(st, a.org), b(`Recorded an original bill of lading handed in against the shipping guarantee on ${s.id}${refIn(g.ref)}`, `سجّل تسليم أصل سند الشحن مقابل الضمان الملاحي في ${s.id}${refIn(g.ref)}`));
   const title = b(`Original bill of lading handed in · ${s.id}`, `سُلّم أصل سند الشحن · ${s.id}`);

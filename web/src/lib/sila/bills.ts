@@ -1,9 +1,8 @@
 import { type Bi, owns, upperFirst } from "../i18n";
 import { fmtDate } from "../format";
 import { docsWithBank } from "./bank";
-import { billsOut } from "./engine";
+import { agentOf, billsOut } from "./engine";
 import type { BankSet, Shipment, State } from "./types";
-import { modeTerms } from "./mode-words";
 
 // Where the original bills of lading stand, and where the bank's shipping guarantee in their place stands: one answer
 // each, that every screen, form, notice and check reads. The run of 5 November found the two told seven ways, each from
@@ -41,14 +40,14 @@ const readerOf = (s: Shipment, org: string): Reader =>
 const nameOf = (st: Pick<State, "orgs">, id: string | undefined, fallback: Bi): Bi => (id && st.orgs[id]?.short) || fallback;
 
 /** Where the originals are, as `org` reads it: a sentence's middle ("the original bills of lading are with your bank"). */
-export function originalsLine(st: Pick<State, "orgs"> & { bankSets?: BankSet[] }, s: Shipment, org: string): Bi | undefined {
+export function originalsLine(st: Pick<State, "orgs" | "docs"> & { bankSets?: BankSet[] }, s: Shipment, org: string): Bi | undefined {
   const at = originalsAt(st, s);
   if (!at) return undefined;
   const r = readerOf(s, org), imp = nameOf(st, s.importer, b("the importer", "المستورد"));
   // (the importer reads "your bank"; another party, the importer's bank by name where its view keeps it)
   const bank = r === "importer" ? b("your bank", "بنككم") : nameOf(st, s.bank, b(`${owns(imp.en)} bank`, `بنك ${imp.ar}`));
   const to = r === "importer" ? b("you", "إليكم") : imp;
-  const agent = nameOf(st, s.agent, modeTerms(s.mode).theAgent);
+  const agent = nameOf(st, s.agent, agentOf(st, s));
   switch (at) {
     case "seller": return r === "bank" ? b("the original bills of lading haven't been sent to you yet", "لم تُرسل إليكم أصول سند الشحن بعد") : b(`the original bills of lading haven't been sent to ${bank.en} yet`, `لم تُرسل أصول سند الشحن إلى ${bank.ar} بعد`);
     case "toBank": return r === "bank" ? b("the original bills of lading are on their way to you", "أصول سند الشحن في طريقها إليكم") : b(`the original bills of lading are on their way to ${bank.en}`, `أصول سند الشحن في طريقها إلى ${bank.ar}`);
@@ -71,12 +70,12 @@ export const guaranteeStage = (s: Pick<Shipment, "guarantee" | "checklist">): Gu
     : s.guarantee.delivered || s.checklist.some((i) => i.type === "DO" && !!i.doc) ? "delivered" : "recorded";
 
 /** The guarantee where it stands, as `org` reads it: one whole sentence. The broker's view doesn't carry the bank. */
-export function guaranteeLine(st: Pick<State, "orgs">, s: Shipment, org: string): Bi | undefined {
+export function guaranteeLine(st: Pick<State, "orgs" | "docs">, s: Shipment, org: string): Bi | undefined {
   const g = s.guarantee, stage = guaranteeStage(s);
   if (!g || !stage) return undefined;
   const r = readerOf(s, org), imp = nameOf(st, s.importer, b("the importer", "المستورد"));
   const bank = r === "importer" ? (g.bank ? nameOf(st, g.bank, b("your bank", "بنككم")) : b("your bank", "بنككم")) : nameOf(st, g.bank, b(`${owns(imp.en)} bank`, `بنك ${imp.ar}`));
-  const agent = nameOf(st, s.agent, modeTerms(s.mode).theAgent);
+  const agent = nameOf(st, s.agent, agentOf(st, s));
   const on = { en: fmtDate(g.on, "en"), ar: fmtDate(g.on, "ar") };
   const dated = (at: string) => ({ en: fmtDate(at, "en"), ar: fmtDate(at, "ar") });
   // (the agent's part ends with the original in its hands and the guarantee given back: what the bank does after is not its)

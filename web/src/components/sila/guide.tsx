@@ -6,8 +6,7 @@ import { fmtDate } from "@/lib/format";
 import {     creditPending } from "@/lib/sila/bank";
 import { clock } from "@/lib/sila/env";
 import { askedAgain, hasAgent } from "@/lib/sila/catalog";
-import { modeTerms } from "@/lib/sila/mode-words";
-import {   docOf, isDeclared,  isOpen } from "@/lib/sila/engine";
+import { agentOf, docOf, isDeclared, isOpen } from "@/lib/sila/engine";
 import { sheetDuty } from "@/lib/sila/filing";
 import { canAmend, canAskAnotherBank, canRecordDutyExempt, canRecordGuarantee, canRecordIndustry, canReturnGuarantee, industryLines } from "@/lib/sila/policy";
 import type { Me } from "@/lib/sila/me";
@@ -45,8 +44,9 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
   // (PAI's, where the importer's certificate covers the goods; any other body's, chosen in it)
   const [exempting, setExempting] = useState<"industry" | "any" | null>(null);
   const d = s.declaration;
-  // (the carrier's agent where the goods arrive, before the file names it, in the file's mode's words: mode-words.ts)
-  const unnamed = L(modeTerms(s.mode).theAgent);
+  // (the agent where the goods arrive, before the file names it, as the file's bill makes it: the carrier's, or the
+  // forwarder's under its house bill; engine.ts agentOf)
+  const agentIs = agentOf(me.st, s), unnamed = L(agentIs);
   // (a party not named yet, the supplier of a file a broker opened, is no one to show)
   // (a list read as one: "Ningbo Brightway and you")
   const who = (st: Step) => {
@@ -159,7 +159,7 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
                     )}
                   </div>
                   {line && <p className="mt-1.5 text-[13px] font-medium text-fg">{line}</p>}
-                  {explained && <p className="mt-1.5 text-[13px] leading-relaxed text-muted">{L(stepDetail(s, st.key))}</p>}
+                  {explained && <p className="mt-1.5 text-[13px] leading-relaxed text-muted">{L(stepDetail(s, st.key, agentIs))}</p>}
                   {st.items.length > 0 && !folded && (
                     <ul className="mt-2.5 overflow-hidden rounded-xl border border-line bg-white">
                       {st.items.map((it) => {

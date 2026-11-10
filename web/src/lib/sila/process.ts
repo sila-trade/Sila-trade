@@ -3,6 +3,7 @@ import { triggerText } from "./regulation/words";
 import { fromFiling, isActionable, isDeclared, isOpen, orderOf, preparable, hasArrived } from "./engine";
 import { agencyNames, agencyRef } from "./tariff";
 import { GOODS, MODE, PERMIT_DOCS, TRANSPORT_ITEMS } from "./catalog";
+import { modeTerms } from "./mode-words";
 import type { BankSet, ChecklistItem, ClearanceBy, Doc, DocType, Financing, Mode, Rule, Shipment } from "./types";
 import { advancePending, BEFORE_PAYMENT, bankOpen, docsWithBank, proformaPending } from "./bank";
 import { choicesOf, holds, ORDERS } from "./workflow/flows";
@@ -430,7 +431,7 @@ export const stepTitle = (s: Pick<Shipment, "mode" | "billKind" | "payment"> & P
  * documents due by its presentation date) and financed, who arranges the clearance, and
  * whether the goods had shipped when the file was opened.
  */
-export function stepDetail(s: Pick<Shipment, "mode" | "billKind" | "originals" | "payment"> & Partial<Pick<Shipment, "financing" | "clearance" | "shippedAtOpening" | "collection" | "multimodal">>, k: StepKey): Bi {
+export function stepDetail(s: Pick<Shipment, "mode" | "billKind" | "originals" | "payment"> & Partial<Pick<Shipment, "financing" | "clearance" | "shippedAtOpening" | "collection" | "multimodal">>, k: StepKey, agent?: Bi): Bi {
   const banks = s.payment === "lc" || s.payment === "cad";
   const base = (k === "payment" && s.payment === "cad" && ((s.collection && COLLECTION[s.collection]) || COLLECTION.detail)) || (k === "proforma" && s.payment === "advance" && PROFORMA_ADVANCE) || (k === "proforma" && s.payment === "cad" && PROFORMA_COLLECTION) || (k === "proforma" && s.payment === "open" && PROFORMA_DEAL)
     || (k === "papers" && s.clearance && PAPERS_ARRANGED[s.clearance.as]) || (k === "shipping" && s.multimodal && MULTIMODAL.detail)
@@ -438,5 +439,8 @@ export function stepDetail(s: Pick<Shipment, "mode" | "billKind" | "originals" |
     || (s.mode === "sea" && k === "arrival" && ((s.billKind === "swb" && STEP[k].swb) || (s.originals?.how === "telex" && STEP[k].telex) || (s.billKind === "paper" && (banks ? ARRIVAL_BANKS : ARRIVAL_COURIER)) || (s.billKind === "ebl" && STEP[k].ebl)))
     || STEP[k].detailBy?.[s.mode] || STEP[k].detail;
   const financed = k === "payment" && s.financing ? FINANCED[s.financing.kind] : undefined;
-  return financed ? { en: `${base.en} ${financed.en}`, ar: `${base.ar} ${financed.ar}` } : base;
+  // (the agent that issues the delivery order as the file's bill makes it, where it isn't the carrier's: under a
+  // forwarder's house bill, the forwarder's agent at the port; run I, D388)
+  const by = modeTerms(s.mode).theAgent, said = agent && agent.en !== by.en ? { en: base.en.split(by.en).join(agent.en), ar: base.ar.split(by.ar).join(agent.ar) } : base;
+  return financed ? { en: `${said.en} ${financed.en}`, ar: `${said.ar} ${financed.ar}` } : said;
 }
