@@ -49,7 +49,8 @@ describe("what a collection calls for, as it stands on the file", () => {
     expect(w.docs.count?.en).toBe(inCount === listed.length ? expect.stringMatching(/^All \d+ documents are in\./) : `${inCount} of ${listed.length} documents are in. They reach you with the last of them, and Siam Tyre Industry's collection instruction: you're told when they arrive.`);
     expect(w.docs.list).toHaveLength(listed.length);
     expect(w.present.name.en).toBe("Present them to Kuwait Auto Parts for payment");
-    expect(w.answer).toBeUndefined();
+    // (the importer's answer is the bank's step that leads the file, never this card's: D421)
+    expect(w).not.toHaveProperty("answer");
     expect(collectionStepsWords(st, file(), "siam")).toBeUndefined();
   });
 });

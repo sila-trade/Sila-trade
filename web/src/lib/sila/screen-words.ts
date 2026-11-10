@@ -51,7 +51,14 @@ export function screenWords(st: State, s: Shipment, org: string, a: Actor): { sc
     else if (Array.isArray(w)) for (const x of w) add(screen, x);
     // (a record the card carries to lay itself out, a set or a company, is data, not words: it has an id, or the card
     // holds it under `data`)
-    else if (w && typeof w === "object" && !("id" in w)) for (const [k, x] of Object.entries(w)) if (k !== "data") add(screen, x);
+    else if (w && typeof w === "object" && !("id" in w)) {
+      // (a heading and the line under it read together, as on the screen: a line that says its heading again is said
+      // twice, the seller's "Sent for collection to Sila Test Bank" over "Sent for collection to Sila Test Bank on
+      // 10 Nov", run K3 on Test, 11 November)
+      const o = w as Record<string, unknown>, line = [o.sub, o.body, o.line, o.detail].find(isBi);
+      if (isBi(o.title) && line && o.title.en && line.en) out.push({ screen: `${screen}, its heading and line`, words: { en: tidy(`${o.title.en}\n${line.en}`), ar: tidy(`${o.title.ar}\n${line.ar}`) } });
+      for (const [k, x] of Object.entries(w)) if (k !== "data") add(screen, x);
+    }
   };
   // customs' own cards on a file shared with it: its row on the arrivals, the value, the origin, the export declaration
   // (customs.tsx; customs-card.ts)

@@ -1272,8 +1272,10 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
 
   // amounts: the credit's or the charges' amount, the premium
   if (asked("total") && kind !== "invoice") {
-    // (a transfer's amount is its "Amount", the field 32A of its message: "USD 9,000.00")
-    const f = labeled(rows, LABEL.total!) ?? (transfer ? labeled(rows, /^(amount|transfer amount|amount transferred|instructed amount|amount sent)$/, false, (x) => amountIn(x) !== undefined) : undefined), n = f && amountIn(f.s);
+    // (a bank's own form states its one amount under "Amount": a transfer's, the field 32A of its message, "USD 9,000.00";
+    // a request for payment's, the collection's or the drawing's, "USD 35,000.00" under "Amount" beside its reference)
+    const bankForm = extra.includes("total");
+    const f = labeled(rows, LABEL.total!) ?? (bankForm ? labeled(rows, /^(amount|transfer amount|amount transferred|instructed amount|amount sent|collection amount|amount of (the )?collection|bill amount|amount claimed|amount to pay|المبلغ|المبلغ المطلوب|مبلغ التحصيل)$/, false, (x) => amountIn(x) !== undefined) : undefined), n = f && amountIn(f.s);
     if (n !== undefined) put("total", n, f!.conf);
     const cur = f && /\b([A-Z]{3})\b/.exec(f.s)?.[1];
     if (cur && CURRENCIES.has(cur)) { delete r.currency; put("currency", cur, 1); }

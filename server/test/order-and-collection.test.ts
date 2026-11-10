@@ -298,6 +298,8 @@ describe("the collecting bank", () => {
     expect(canAnswerPresentation(st, file(id), imp, sets(id)[0])).toBe(true);
     // no day asked: the day it marks it is the day recorded (the owner, 5 November; run F asked "Paid on")
     expect(presentationAnswerWords(st, file(id), sets(id)[0])).not.toHaveProperty("on");
+    // asked before the mark goes: what it says it did, never a bare "Confirm" under the instruction (run K3 on Test, 10 November)
+    expect(presentationAnswerWords(st, file(id), sets(id)[0])!.confirm.en).toMatch(/^Have you paid [A-Z]{3} [\d,.]+ through .+\? The bank releases the documents to you once it has the funds\.$/);
     COMMANDS.honourCollection(st, imp, id, set.id);
     expect(sets(id)[0].drawee).toMatchObject({ pay: true, by: "p-fatima" });
     expect(st.mails.some((m) => m.to === desk.org && m.kind === "bank_act" && /marked your request STB-P-4 as paid/.test(m.subject.en))).toBe(true);

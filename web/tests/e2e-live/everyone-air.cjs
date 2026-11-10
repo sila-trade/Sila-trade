@@ -168,7 +168,7 @@ let t;
     ok(/asks you to pay USD 46,200|Pay .*USD 46,200 for the documents/.test(asked2), `presented, the importer sees the amount the bank's request asks (${asked2.split("\n").filter((l) => /asks you to pay|Pay Burgan/.test(l)).join(" / ")})`);
     await col.getByRole("link", { name: /^Open the request$|^Open$/ }).first().click(); await col.waitForTimeout(1800);
     const set2 = await main(col);
-    ok(/Documents presented to you/.test(set2) && /Commercial invoice/.test(set2), "the importer opens the documents presented to it");
+    ok(/presented \d+ documents? to you/.test(set2) && /Commercial invoice/.test(set2), "the importer opens the documents presented to it");
     ok(/request for payment/i.test(set2) && /BB-P-1/.test(set2) && /USD 46,200/.test(set2) && /through Burgan/.test(set2) && !/IBAN|debit authorisation/i.test(set2), `the importer reads the bank's request for payment: its number and what it asks, paid through the bank (${set2.split("\n").filter((l) => /request|USD|through/i.test(l)).slice(0, 4).join(" / ")})`);
     // (it pays through the bank, outside Sila, and marks the advice paid here)
     await col.getByRole("button", { name: /^Mark it paid$/ }).click();

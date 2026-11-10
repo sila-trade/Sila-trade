@@ -28,11 +28,15 @@ const LIGHT = new Set(["co", "a", "an", "to", "of", "on", "in", "at", "for", "by
  * Companies' names count as one word, so "Ningbo Kaida's documents come to you once…" and "The seller's documents come
  * to you once…" are the same sentence. `names`: the companies' names the text may hold.
  */
-export function repeatedSentence(raw: string, rawNames: string[] = []): string | undefined {
+export function repeatedSentence(raw: string, rawNames: string[] = [], strict = false): string | undefined {
   const { text, names } = shielded(raw, rawNames);
   const ss = sentences(text).map((x) => ({ x, w: wordsOf(x, names) })).filter((y) => y.w.length >= 2);
+  // (strict: a heading and the line under it, a step's title and its body: the line goes on from its heading, so only
+  // the same sentence again counts, "Mark the goods released once customs releases them" over "Once customs releases
+  // the goods, mark it here", never one that details it)
+  const same = strict ? (x: string[], y: string[]) => { const inY = new Set(y); return x.filter((w) => inY.has(w)).length / Math.max(x.length, y.length) >= 0.75; } : alike;
   for (let i = 0; i < ss.length; i++) for (let j = i + 1; j < ss.length; j++)
-    if (alike(ss[i].w, ss[j].w)) return `"${ss[i].x.slice(0, 120)}" and "${ss[j].x.slice(0, 120)}"`;
+    if (same(ss[i].w, ss[j].w)) return `"${ss[i].x.slice(0, 120)}" and "${ss[j].x.slice(0, 120)}"`;
   return undefined;
 }
 /** A text with its companies' names kept whole: the stop in "Kuwait Shipping Agencies Co." ends no sentence. */

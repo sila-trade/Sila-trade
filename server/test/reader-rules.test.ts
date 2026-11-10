@@ -938,6 +938,20 @@ describe("a document's fields and goods, read where they are printed", () => {
     expect(r.number?.value).toBe("NOT-CMR-26-45210");
   });
 
+  it("a bank's request for payment: the amount under its \"Amount\" heading, sure, with its currency (run K3, 10 Nov)", async () => {
+    // (the pack's request: the amount in its own cell beside the reference, and again in the sentence under it)
+    const bytes = await pdf([
+      { x: 48, y: 50, s: "Sila Test Bank", size: 14 },
+      { x: 48, y: 76, s: "Request for payment", size: 12 },
+      ...row(100, [[48, "Our reference"], [200, "Date"], [330, "Amount"], [460, "Terms"]]),
+      ...row(114, [[48, "STB-IC-26-0103"], [200, "7 Nov 2026"], [330, "USD 35,000.00"], [460, "D/P at sight"]]),
+      ...row(150, [[48, "Commercial invoice HIC-INV-26-0103; bill of lading HMDL26NGB00103. Released to you against payment of USD 35,000.00."]]),
+    ]);
+    const { reading: r } = await readWithRules("BANKADV", bytes);
+    expect(r).toMatchObject({ number: { value: "STB-IC-26-0103" }, date: { value: "2026-11-07" }, total: { value: 35000 }, currency: { value: "USD", confidence: 1 } });
+    expect(r.total!.confidence).toBeGreaterThanOrEqual(0.9);
+  });
+
   it("a bank's request for payment: the day to pay by, as its text states it", async () => {
     const bytes = await pdf([
       { x: 48, y: 50, s: "Sila Test Bank, Trade Finance", size: 14 },

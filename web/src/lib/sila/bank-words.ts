@@ -70,6 +70,15 @@ export function goodsAtBankWords(st: Pick<State, "orgs" | "docs"> & Partial<Pick
 type Readable = Pick<State, "orgs" | "docs" | "people">;
 const both = (f: (l: "en" | "ar") => string): Bi => ({ en: f("en"), ar: f("ar") });
 
+/** Where a set's originals are before the bank holds them, to follow a line ("…. Originals not sent yet"); nothing once it does. */
+function originalsWords(st: Pick<State, "docs">, s: Shipment, set: BankSet): Bi {
+  // (an eBL on the register with no certificate on paper: the eBL reaching the bank is the set received)
+  const onReg = s.docs.some((id) => !!st.docs[id]?.ebl) && !certsToBank(st, s, set.docs).length;
+  return set.received ? b("", "") : onReg ? b(". Received once the eBL reaches it", "، وتُعدّ مستلمة حين يصله سند الشحن الإلكتروني")
+    : set.originalsSent ? b(`. Originals sent by ${set.originalsSent.courier ?? ""} on ${fmtDate(set.originalsSent.at, "en")}`, `، وأُرسلت الأصول عبر ${set.originalsSent.courier ?? ""} ${fmtDate(set.originalsSent.at, "ar")}`)
+    : b(". Originals not sent yet", "، ولم تُرسل الأصول بعد");
+}
+
 /** Where a presented set stands, in one line: the bank, and its latest act with its reference (bank-acts.tsx setStanding). */
 export function setStandingWords(st: Pick<State, "orgs" | "docs">, s: Shipment, set: BankSet, org: string): Bi {
   if (!set.to) return b("", "");
@@ -78,10 +87,7 @@ export function setStandingWords(st: Pick<State, "orgs" | "docs">, s: Shipment, 
   const last = set.acts?.[set.acts.length - 1];
   // before the bank holds the originals: where they are
   // (an eBL on the register with no certificate on paper: the eBL reaching the bank is the set received)
-  const onReg = s.docs.some((id) => !!st.docs[id]?.ebl) && !certsToBank(st, s, set.docs).length;
-  const orig = set.received ? b("", "") : onReg ? b(". Received once the eBL reaches it", "، وتُعدّ مستلمة حين يصله سند الشحن الإلكتروني")
-    : set.originalsSent ? b(`. Originals sent by ${set.originalsSent.courier ?? ""} on ${fmtDate(set.originalsSent.at, "en")}`, `، وأُرسلت الأصول عبر ${set.originalsSent.courier ?? ""} ${fmtDate(set.originalsSent.at, "ar")}`)
-    : b(". Originals not sent yet", "، ولم تُرسل الأصول بعد");
+  const orig = originalsWords(st, s, set);
   if (!last) { const w = set.to === org ? toBankYou(s) : toBank(s, bank); return b(`${w.en} on ${fmtDate(set.presentedAt, "en")}${orig.en}`, `${w.ar} ${fmtDate(set.presentedAt, "ar")}${orig.ar}`); }
   const reader = org === s.importer ? "importer" as const : org === s.exporter ? "seller" as const : undefined;
   const act = actTo(actName(s, last.kind, set.acts), reader);
@@ -182,19 +188,11 @@ export function collectionStepsWords(st: Readable & Partial<Pick<State, "bankSet
   const tr = set ? set.docs.map((id) => st.docs[id]).find((d) => !!d && CARRIAGE_TYPES.includes(d.type)) : transportDoc(st, s);
   const noHold = !!tr && !orderBill(tr, s) && (!tr.consignee || tr.consignee === s.importer) && s.bankHold?.bank !== bank;
   const toPay = da ? b("for acceptance of the draft", "لقبول الكمبيالة") : b("for payment", "للسداد");
-  // the importer's record of what it did at the bank (it pays there, or signs the draft there; never in Sila), or its
-  // refusal with its reasons; and the seller's instruction once it went unpaid
-  const said = set?.drawee, ins = set ? unpaidInstruction(set) : undefined;
+  // the seller's instruction once it went unpaid (the importer's own answer, paid or refused, is the bank's step that
+  // leads the file: said there once, never again on this card, run K3 on Test, 10 November)
+  const ins = set ? unpaidInstruction(set) : undefined;
   // with an eBL on the file, endorsing it to the importer is the release (and records the acceptance): never apart from it
   const viaEbl = eblActive(st, s);
-  const theirs = said?.ref ? b(`, its reference ${said.ref}`, `، مرجعها ${said.ref}`) : b("", "");
-  const on = (l: "en" | "ar") => fmtDate(said?.on ?? said?.at, l);
-  const answer = !said ? undefined
-    : said.pay && viaEbl ? da ? b(`${imp.en} marked the draft accepted on ${on("en")}. Endorse the eBL to it below with the draft's maturity: that records the acceptance and releases the documents and the goods.`, `علّم المستورد ${imp.ar} الكمبيالة مقبولة في ${on("ar")}. ظهّروا سند الشحن الإلكتروني إليه أدناه مع تاريخ استحقاق الكمبيالة: بذلك يُسجَّل القبول وتُفرج المستندات والبضاعة.`)
-      : b(`${imp.en} marked your request as paid on ${on("en")}${theirs.en}. Once the funds are with you, endorse the eBL to it below: that releases the documents and the goods.`, `علّم المستورد ${imp.ar} طلبكم مسدّداً في ${on("ar")}${theirs.ar}. بعد وصول المبلغ إليكم ظهّروا سند الشحن الإلكتروني إليه أدناه: بذلك تُفرج المستندات والبضاعة.`)
-    : said.pay ? da ? b(`${imp.en} marked the draft accepted on ${on("en")}. Record the acceptance with its maturity date.`, `علّم المستورد ${imp.ar} الكمبيالة مقبولة في ${on("ar")}. سجّلوا القبول مع تاريخ استحقاقها.`)
-      : b(`${imp.en} marked your request as paid on ${on("en")}${theirs.en}. Once the funds are with you, record the payment.`, `علّم المستورد ${imp.ar} طلبكم مسدّداً في ${on("ar")}${theirs.ar}. بعد وصول المبلغ إليكم سجّلوا السداد.`)
-    : b(`${imp.en} refuses ${da ? "to accept the draft" : "the documents"}: ${said.reason ?? ""}`, `يرفض المستورد ${imp.ar} ${da ? "قبول الكمبيالة" : "المستندات"}: ${said.reason ?? ""}`);
   const note = ins?.note ? `. ${ins.note}` : "";
   const instructed = ins && set ? b(`${owns(sel.en)} instruction, ${fmtDate(ins.at, "en")}: ${instructionWhat(st, s, set, ins).en}${note}.`, `تعليمات ${sel.ar}، ${fmtDate(ins.at, "ar")}: ${instructionWhat(st, s, set, ins).ar}${note}.`) : undefined;
   // financed by the bank: its Murabaha sale, or the importer's trust receipt, in place of the payment
@@ -211,7 +209,7 @@ export function collectionStepsWords(st: Readable & Partial<Pick<State, "bankSet
     : actName(s, "dishonoured");
   return {
     title: da ? b("Documents against acceptance", "المستندات مقابل القبول") : b("Documents against payment", "المستندات مقابل الدفع"),
-    answer, instructed,
+    instructed,
     // the set as it came in: who sent it, and when
     sentBy: !set ? undefined : presentedBySila(s, set) ? b(`Sila sent them for ${sel.en} on ${fmtDate(set.presentedAt, "en")}, when the last listed document came in. ${sel.en} signed each.`, `أرسلتها صلة باسم ${sel.ar} في ${fmtDate(set.presentedAt, "ar")} عند ورود آخر مستند مذكور، وقد وقّع المورد ${sel.ar} كلاً منها.`)
       : b(`${sel.en} sent them on ${fmtDate(set.presentedAt, "en")}${set.through ? `, through ${set.through}` : ""}.`, `أرسلها المورد ${sel.ar} في ${fmtDate(set.presentedAt, "ar")}${set.through ? `، عبر ${set.through}` : ""}.`),
@@ -291,18 +289,21 @@ export function draweeSaidWords(st: Pick<State, "orgs">, s: Shipment, set: BankS
   const d = due ? set.atMaturity : set.drawee;
   if (!d) return undefined;
   const imp = short(st, s.importer), da = s.collection === "da" && !due, lc = s.payment === "lc", fin = financedBy(s);
-  const on = (l: "en" | "ar") => fmtDate(d.on ?? d.at, l), theirs = d.ref ? b(`, its reference ${d.ref}`, `، مرجعها ${d.ref}`) : b("", "");
+  // the day it says it did it, only where that isn't the day it marked it: its row's line gives who marked it and when
+  // (run K3 on Test, 10 November: "You marked the request as paid on 11 Nov 2026" over "Karim Al-Qurain · 11 Nov 2026, 01:56")
+  const onDay = !!d.on && fmtDate(d.on, "en") !== fmtDate(d.at, "en");
+  const on = (l: "en" | "ar") => (!onDay ? "" : l === "en" ? ` on ${fmtDate(d.on!, "en")}` : ` في ${fmtDate(d.on!, "ar")}`), theirs = d.ref ? b(`, its reference ${d.ref}`, `، مرجعها ${d.ref}`) : b("", "");
   const you = org === s.importer;
   // who marked it, refuses or won't pay: the importer by name, or "you" on its own screens
   const marked = (en: string, ar: string) => b(`${you ? "You" : imp.en} marked ${en}`, `${you ? "علّمتم" : `علّم المستورد ${imp.ar}`} ${ar}`);
   const refuses = (en: string, ar: string) => b(`${you ? "You refuse" : `${imp.en} refuses`} ${en}`, `${you ? "ترفضون" : `يرفض المستورد ${imp.ar}`} ${ar}`);
   return d.pay
-    ? due ? marked(`the draft paid on ${on("en")}${theirs.en}`, `الكمبيالة مسدّدة في ${on("ar")}${theirs.ar}`)
-      : da ? marked(`the draft accepted on ${on("en")}`, `الكمبيالة مقبولة في ${on("ar")}`)
-      : fin === "trust_receipt" ? marked(`the trust receipt signed on ${on("en")}${theirs.en}`, `إيصال الأمانة موقّعاً في ${on("ar")}${theirs.ar}`)
-      : fin ? marked(`the Murabaha sale agreed on ${on("en")}${theirs.en}`, `بيع المرابحة موافقاً عليه في ${on("ar")}${theirs.ar}`)
-      : lc ? marked(`the request as settled on ${on("en")}${theirs.en}`, `الطلب مسوّى في ${on("ar")}${theirs.ar}`)
-      : marked(`the request as paid on ${on("en")}${theirs.en}`, `الطلب مسدّداً في ${on("ar")}${theirs.ar}`)
+    ? due ? marked(`the draft paid${on("en")}${theirs.en}`, `الكمبيالة مسدّدة${on("ar")}${theirs.ar}`)
+      : da ? marked(`the draft accepted${on("en")}`, `الكمبيالة مقبولة${on("ar")}`)
+      : fin === "trust_receipt" ? marked(`the trust receipt signed${on("en")}${theirs.en}`, `إيصال الأمانة موقّعاً${on("ar")}${theirs.ar}`)
+      : fin ? marked(`the Murabaha sale agreed${on("en")}${theirs.en}`, `بيع المرابحة موافقاً عليه${on("ar")}${theirs.ar}`)
+      : lc ? marked(`the request as settled${on("en")}${theirs.en}`, `الطلب مسوّى${on("ar")}${theirs.ar}`)
+      : marked(`the request as paid${on("en")}${theirs.en}`, `الطلب مسدّداً${on("ar")}${theirs.ar}`)
     : due ? b(`${you ? "You" : imp.en} won't pay the accepted draft`, `${you ? "لن تسدّدوا" : `لن يسدّد المستورد ${imp.ar}`} الكمبيالة المقبولة`)
       : da ? refuses("to accept the draft", "قبول الكمبيالة") : refuses("the documents", "المستندات");
 }
@@ -340,8 +341,9 @@ export function sendAdviceWords(st: Pick<State, "orgs" | "bankSets">, s: Shipmen
     title: presenting ? again ? b(`Present the documents to ${buyer.en} again`, `قدّموا المستندات إلى ${buyer.ar} مجدداً`) : b(`Present the documents to ${buyer.en}`, `قدّموا المستندات إلى ${buyer.ar}`)
       : set.advice ? (fin ? b(`Send a new ${what.en}`, `أرسلوا ${what.ar} الجديد`) : b("Send a new request", "أرسلوا طلباً جديداً")) : b(`Send ${buyer.en} your ${what.en}`, `أرسلوا ${what.ar} إلى ${buyer.ar}`),
     sub: presenting ? b(`Upload your ${what.en} as your system issues it. It goes to ${buyer.en} with the documents.`, `ارفعوا ${what.ar} كما يصدره نظامكم. يصل إلى المستورد ${buyer.ar} مع المستندات.`)
-      : set.advice ? (fin ? b(`A new ${what.en} takes the place of ${set.advice.ref ?? "yours"} while ${buyer.en} hasn't answered it.`, `يحلّ ${what.ar} الجديد محل ${set.advice.ref ?? "السابق"} ما دام المستورد ${buyer.ar} لم يجب عليه.`)
-        : b(`A new request takes the place of ${set.advice.ref ?? "yours"} while ${buyer.en} hasn't answered it.`, `يحلّ الطلب الجديد محل ${set.advice.ref ?? "طلبكم"} ما دام المستورد ${buyer.ar} لم يجب عليه.`))
+      // (until the importer answers it, a new one can replace the last)
+      : set.advice ? b(`Until ${buyer.en} answers ${set.advice.ref ?? `your ${fin ? what.en : "request"}`}, you can send a new ${fin ? what.en : "request"} in its place.`,
+        `إلى أن يجيب المستورد ${buyer.ar} على ${set.advice.ref ?? (fin ? what.ar : "طلبكم")}، يمكنكم إرسال ${fin ? what.ar : "طلب جديد"} بديلاً عنه.`)
       : fin === "trust_receipt" ? b(`Upload it as your system issues it. ${buyer.en} signs it with you and marks it here, then you release the documents against it.`, `ارفعوه كما يصدره نظامكم. يوقّعه المستورد ${buyer.ar} لديكم ويعلّمه هنا، ثم تفرجون عن المستندات مقابله.`)
       : fin === "murabaha" ? b(`Upload it as your system issues it. ${buyer.en} agrees it with you here, then you record the sale and release the documents.`, `ارفعوه كما يصدره نظامكم. يوافق عليه المستورد ${buyer.ar} معكم هنا، ثم تسجّلون البيع وتفرجون عن المستندات.`)
       : b(`Upload it as your system issues it. ${buyer.en} ${lc ? "settles" : da ? "accepts the draft" : "pays"} on it through you, and marks it here.`, `ارفعوه كما يصدره نظامكم. ${lc ? "يسوّي" : da ? "يقبل" : "يسدّد"} المستورد ${buyer.ar}${da ? " الكمبيالة" : ""} بناءً عليه عبركم، ويعلّم ذلك هنا.`),
@@ -377,6 +379,14 @@ export function presentationAnswerWords(st: Pick<State, "orgs">, s: Shipment, se
     refuse: ask === "maturity" ? b("Tell the bank you won't pay", "أبلغوا البنك أنكم لن تسدّدوا") : ask === "accept" ? b("Refuse to accept", "ارفضوا القبول") : b("Refuse the documents", "ارفضوا المستندات"),
     mark: fin0 === "murabaha" ? b("Mark it agreed", "علّموه موافقاً عليه") : fin0 === "trust_receipt" ? b("Mark it signed", "علّموه موقّعاً")
       : ask === "accept" ? b("Mark it accepted", "علّموها مقبولة") : ask === "settle" ? b("Mark it settled", "علّموه مسوّى") : b("Mark it paid", "علّموه مسدّداً"),
+    // asked before the mark goes, in place of what it is asked (the bank acts on it): what was done, and what follows (run
+    // K3 on Test, 10 November: a bare "Confirm" under the same instruction)
+    confirm: fin0 === "murabaha" ? b(`Have you agreed ${owns(bank.en)} Murabaha sale? The bank then records its sale to you and releases the documents.`, `هل وافقتم على بيع المرابحة من ${bank.ar}؟ عندها يسجّل البنك بيعه إليكم ويفرج عن المستندات.`)
+      : fin0 === "trust_receipt" ? b(`Have you signed ${owns(bank.en)} trust receipt? The bank then releases the documents to you against it.`, `هل وقّعتم إيصال الأمانة لدى ${bank.ar}؟ عندها يفرج البنك عن المستندات إليكم مقابله.`)
+      : ask === "accept" ? b(`Have you signed your acceptance on the draft at ${bank.en}? The bank then releases the documents to you against it.`, `هل وقّعتم قبولكم على الكمبيالة لدى ${bank.ar}؟ عندها يفرج البنك عن المستندات إليكم مقابله.`)
+      : ask === "maturity" ? b(`Have you paid the accepted draft${adv ? ` for ${total}` : ""} through ${bank.en}?`, `هل سدّدتم الكمبيالة المقبولة${adv ? ` بمبلغ ${total}` : ""} عبر ${bank.ar}؟`)
+      : ask === "settle" ? b(`Have you settled ${total} with ${bank.en}? The bank releases the documents to you once it has the funds.`, `هل سوّيتم ${total} مع ${bank.ar}؟ يفرج البنك عن المستندات إليكم بعد وصول المبلغ إليه.`)
+      : b(`Have you paid ${total} through ${bank.en}? The bank releases the documents to you once it has the funds.`, `هل سدّدتم ${total} عبر ${bank.ar}؟ يفرج البنك عن المستندات إليكم بعد وصول المبلغ إليه.`),
     why: b(`Why (${bank.en} and ${seller.en} read this)`, `السبب (يقرؤه ${bank.ar} و${seller.ar})`),
     sendTo: b(`Send to ${bank.en}`, `أرسلوا إلى ${bank.ar}`),
     // no advice yet: nothing to pay against (the accepted draft at maturity is paid on the advice given with it)
@@ -594,9 +604,9 @@ export function presentToBankWords(st: Pick<State, "orgs" | "docs" | "bankSets">
     return {
       presented: true as const,
       title: toBank(s, bank),
-      // (once the bank acted, the step above says what it did: here, when they went to it)
-      sub: set.acts?.length && set.presentedAt && !set.replacedBy ? b(`On ${fmtDate(set.presentedAt, "en")}`, `في ${fmtDate(set.presentedAt, "ar")}`)
-        : standing,
+      // (when they went to it: the title says where, and the step above where they stand, the originals and the bank's
+      // acts; the line said both again, run K3 on Test, 11 November)
+      sub: set.presentedAt && !set.replacedBy ? b(`On ${fmtDate(set.presentedAt, "en")}`, `في ${fmtDate(set.presentedAt, "ar")}`) : standing,
     };
   }
   const held = due?.held ?? [];
@@ -657,15 +667,17 @@ export function notToPick(st: Pick<State, "orgs">, s: Shipment, t: DocType): Bi 
     : b("Not in the file yet", "لم يصل إلى الملف بعد");
 }
 
+const docsEn = (n: number) => `${n} document${n === 1 ? "" : "s"}`;
 /** A set's page (bank-set.tsx): what it is, for the importer it was presented to or for the others who see it. `org`: the reader. */
 export function setPageWords(st: Pick<State, "orgs">, s: Shipment, set: BankSet, docs: number, org: string) {
   const name = (id?: string) => (id && st.orgs[id]?.short) || b("—", "—");
   // to the importer, a collection's documents its bank presented to it, to pay for
   const toDrawee = s.payment === "cad" && org === s.importer && set.to === s.bank ? set.acts?.find((x) => x.kind === "presented") : undefined;
   return {
-    title: toDrawee ? b("Documents presented to you", "مستندات مقدّمة إليكم") : b("Document set for the bank", "مجموعة مستندات للبنك"),
-    sub: toDrawee ? b(`${docs} documents from ${name(set.org).en}, presented by ${name(set.to).en} on ${fmtDate(toDrawee.at, "en")}.`, `${arDocs(docs)} من ${name(set.org).ar}، قدّمها ${name(set.to).ar} في ${fmtDate(toDrawee.at, "ar")}.`)
-      : b(`${docs} documents, made ${fmtDate(set.at, "en")} by ${name(set.org).en}.`, `${arDocs(docs)}، من إعداد ${name(set.org).ar} في ${fmtDate(set.at, "ar")}.`),
+    // (the act whole in the title, the line what it adds: the line said "presented" again, the walks' heading check)
+    title: toDrawee ? b(`${name(set.to).en} presented ${docsEn(docs)} to you`, `قدّم ${name(set.to).ar} إليكم ${arDocs(docs)}`) : b("Document set for the bank", "مجموعة مستندات للبنك"),
+    sub: toDrawee ? b(`From ${name(set.org).en}, on ${fmtDate(toDrawee.at, "en")}.`, `من ${name(set.org).ar}، في ${fmtDate(toDrawee.at, "ar")}.`)
+      : b(`${upperFirst(docsEn(docs))}, made ${fmtDate(set.at, "en")} by ${name(set.org).en}.`, `${arDocs(docs)}، من إعداد ${name(set.org).ar} في ${fmtDate(set.at, "ar")}.`),
   };
 }
 

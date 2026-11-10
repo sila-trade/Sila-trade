@@ -58,11 +58,15 @@ describe("review after batch AC, run C", () => {
 
   it("the importer reads its own acts at the bank as its own (D325)", () => {
     const s = air(), set = { id: "set-1", shipment: s.id, docs: [], drawee: { pay: true, at: AT, on: AT, by: "p-fatima" } } as unknown as BankSet;
-    expect(draweeSaidWords(st, s, set, false, s.importer)!.en).toMatch(/^You marked the draft accepted on /);
-    expect(draweeSaidWords(st, s, set, false, s.importer)!.ar).toMatch(/^علّمتم الكمبيالة مقبولة/);
+    // (the day it marked it is on the row's line under it, with who: not said again in its heading, run K3 on Test)
+    expect(draweeSaidWords(st, s, set, false, s.importer)!.en).toBe("You marked the draft accepted");
+    expect(draweeSaidWords(st, s, set, false, s.importer)!.ar).toBe("علّمتم الكمبيالة مقبولة");
     // the bank reads the importer by name
-    expect(draweeSaidWords(st, s, set, false, "qibla")!.en).toMatch(/marked the draft accepted on /);
+    expect(draweeSaidWords(st, s, set, false, "qibla")!.en).toMatch(/marked the draft accepted$/);
     expect(draweeSaidWords(st, s, set, false, "qibla")!.en).not.toMatch(/^You/);
+    // a day it says it did it, other than the day it marked it: said
+    const earlier = { ...set, drawee: { ...set.drawee!, on: "2026-09-01T09:00:00.000Z" } } as BankSet;
+    expect(draweeSaidWords(st, s, earlier, false, s.importer)!.en).toMatch(/^You marked the draft accepted on 1 Sept? 2026$/);
   });
 
   it("a company's link page, signed out, never names the company as someone else (D326)", () => {

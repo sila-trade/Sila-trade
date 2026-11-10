@@ -3,7 +3,7 @@ import Link from "next/link";
 import { verifiedAccounts } from "@/lib/sila/kyb";
 import { Fragment, useState } from "react";
 import { Check, Circle, FileStack, FileText, FileUp, Landmark, PackageCheck, Printer, Send } from "lucide-react";
-import { fmtDate, kwDay } from "@/lib/format";
+import { fmtDate } from "@/lib/format";
 import { clock } from "@/lib/sila/env";
 import { actMatures, adviceWords,  answerCollectionWords,   collectionTermsLine, collectionTermsWords, decisionWords,  draweeSaidWords, goodsAtBankWords, instructBankWords, instructionLine, presentationAnswerWords, presentSetWords, recordActWords, sendAdviceWords, sendOriginalsWords,  toBankLabel, unpaidDo, waiverAnswerWords } from "@/lib/sila/bank-words";
 import { actName, protestOnReturn, callsOnFile,  DISPOSAL, dueFrom, importerAsk, maturityDiffers, nextActs, presetAct, SHORT, shortDue, shortList, shortOwed, tenorText, unpaidAdvice, unpaidInstruction, eucp } from "@/lib/sila/bank";
@@ -303,7 +303,7 @@ function PresentationAnswer({ s, me, set }: { s: Shipment; me: Me; set: BankSet 
   return (
     <div className="border-t border-line px-5 py-4">
       {w.refused && <p className="mb-2 text-[13px] font-medium">{say(w.refused)}</p>}
-      <p className="text-[13px]">{say(w.what)}</p>
+      <p className="text-[13px]">{say(mode === "done" ? w.confirm : w.what)}</p>
       {refuseBox}
       <div className="mt-3 flex flex-wrap gap-2">
         {mode === "" ? <>
@@ -853,7 +853,6 @@ export function CollectionSteps({ s, me, token }: { s: Shipment; me: Me; token?:
   const listed = callsOnFile(st, s);
   const named = (id: string) => L(docAs(s, st.docs[id]));
   const said = set?.drawee, ins = set ? unpaidInstruction(set) : undefined;
-  const answer2 = w.answer && <p className="text-fg">{say(w.answer)}</p>;
   const instructed = w.instructed && <p className="text-fg">{say(w.instructed)}</p>;
   const setInfo = set && <div className="space-y-1.5">
     <ul className="flex flex-wrap gap-x-3 gap-y-1">{set.docs.map((id) => <li key={id}><button onClick={() => setView(id)} className="font-medium text-accent-text hover:underline">{named(id)}</button></li>)}</ul>
@@ -861,7 +860,7 @@ export function CollectionSteps({ s, me, token }: { s: Shipment; me: Me; token?:
       <Link href={bankSetHref(me, s, set.id, token)} className="inline-flex items-center gap-1 font-medium text-accent-text"><Printer className="size-3.5" />{say(w.printSet)}</Link></div>
     {w.noHold && <div className="text-fg">{say(w.noHold)}</div>}
   </div>;
-  const answerStep = (recorded: BankActKind) => set && <>{act(recorded) && <p className="text-muted">{say(w.settle.recorded)} · {line(act(recorded))}</p>}{act("presented") && m.sendAdvice && <SendAdvice s={s} me={me} set={set} bare />}{instructed}{answering && <>{!act(recorded) && answer2}<RecordAnswer key={`${said?.at ?? "-"}${ins?.at ?? ""}`} s={s} me={me} set={set} acts={answerActs} initial={act(recorded) ? undefined : pointed} answered={!!said || !!act(recorded)} label={say(w.settle.record)} /></>}</>;
+  const answerStep = (recorded: BankActKind) => set && <>{act(recorded) && <p className="text-muted">{say(w.settle.recorded)} · {line(act(recorded))}</p>}{act("presented") && m.sendAdvice && <SendAdvice s={s} me={me} set={set} bare />}{instructed}{answering && <><RecordAnswer key={`${said?.at ?? "-"}${ins?.at ?? ""}`} s={s} me={me} set={set} acts={answerActs} initial={act(recorded) ? undefined : pointed} answered={!!said || !!act(recorded)} label={say(w.settle.record)} /></>}</>;
   const steps: Step[] = [
     { name: say(w.agree.name), done: say(w.agree.done),
       state: m.steps.agree, meta: answer ? <>{answer.ref && <><span className="ltr font-mono">{answer.ref}</span> · </>}{fmtDate(answer.at, lang)}</> : undefined,

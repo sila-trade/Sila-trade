@@ -1000,7 +1000,7 @@ function offered(where: string) {
  * - a file travelling one way never reads in another's words (an air waybill's form asked for "the agent at the arrival
  *   port"; the review of 10 November): mode-words.ts holds each mode's.
  */
-function screenProps(where: string, who: string, words: { screen: string; words: { en: string; ar: string } }[], self?: string) {
+function screenProps(where: string, who: string, words: { screen: string; words: { en: string; ar: string } }[], self?: string, lead?: { title: string; body: string }) {
   const s = file();
   // a party reads its own acts as "you": its bank set's page said "Hawalli Office Furniture marked the draft accepted"
   // to Hawalli while its file said "You marked the draft accepted" (the review of 10 November)
@@ -1011,9 +1011,12 @@ function screenProps(where: string, who: string, words: { screen: string; words:
     .filter(([, n]) => n.plain && n.specific !== n.plain && n.specific.toLowerCase().endsWith(n.plain.toLowerCase()));
   const twice = (t: string) => { const parts = t.split(/[,;·،]\s*|\s+and\s+/).map((x) => x.trim()).filter((x) => x.length >= 4); return parts.find((x, i) => i > 0 && x === parts[i - 1]); };
   const names = Object.values(st.orgs).filter((o) => o.kind !== "operator").flatMap((o) => [o.name.en, o.short.en]);
+  // the step that leads the file says nothing twice either, its title included: "Remit the proceeds to Ningbo Kaida" over
+  // "… paid. Remit the proceeds to Ningbo Kaida, account …" (run K3 on Test, 10 November)
+  if (lead) { const again = repeatedSentence(`${lead.title}.\n${lead.body}`, names, true); if (again) problems.push(`${where}: ${who} step says one thing twice: ${again}`); }
   for (const w of words) {
     // what every text must hold (workflow/text-props.ts): nothing said twice, a day in its tense, no stranger named
-    const again = repeatedSentence(w.words.en, names);
+    const again = repeatedSentence(w.words.en, names, w.screen.endsWith(", its heading and line"));
     if (again) problems.push(`${where}: ${who} ${w.screen} says one thing twice: ${again}`);
     for (const x of [...tenseSlips(w.words.en, now), ...tenseSlips(w.words.ar, now)]) problems.push(`${where}: ${who} ${w.screen} ${x}: "${w.words.en.slice(0, 200)}"`);
     for (const x of strangersNamed(st, s, `${w.words.en}\n${w.words.ar}`, everParties)) problems.push(`${where}: ${who} ${w.screen} names ${x}, which has no part in the file: "${w.words.en.slice(0, 200)}"`);
@@ -1051,7 +1054,7 @@ function screens(where: string, notices: State["notices"], mails: State["mails"]
     if (org === s.agent && guaranteeStage(s) === "handedIn" && p && !/guarantee/.test(`${p.title} ${typeof p.body === "string" ? p.body : ""}`)) problems.push(`${where}: ${owns(nm(org))} step leaves out the bank's guarantee it gave back: "${p.title} | ${String(p.body).slice(0, 200)}"`);
     // and every other sentence its screens say about the file, from the rules core (screen-words.ts)
     { const v = view(org), seen = v.shipments.find((x) => x.id === s.id);
-      if (seen) { const ws = screenWords(v, seen, org, actor(org)); screenProps(where, owns(nm(org)), ws, org); for (const w of ws) for (const x of staleWords(s, org, w.words.en)) problems.push(`${where}: ${owns(nm(org))} ${w.screen} ${x}: "${w.words.en.slice(0, 200)}"`); } }
+      if (seen) { const ws = screenWords(v, seen, org, actor(org)); screenProps(where, owns(nm(org)), ws, org, p ? { title: p.title, body: typeof p.body === "string" ? p.body : "" } : undefined); for (const w of ws) for (const x of staleWords(s, org, w.words.en)) problems.push(`${where}: ${owns(nm(org))} ${w.screen} ${x}: "${w.words.en.slice(0, 200)}"`); } }
     // what the importer still waits on or owes is on its file, said one way (run C, 10 November): the broker it named
     // and hasn't heard from (D321), its bank's answer to the collection (D323), the draft it accepted until it is paid,
     // whatever leads (D332)

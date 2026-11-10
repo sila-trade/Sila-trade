@@ -2,6 +2,7 @@ import { appendFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS, type NewShipment } from "@core/actions";
+import { collectionCard } from "@core/bank-card";
 import { resetEnv, setEnv } from "@core/env";
 import { runChecks } from "@core/engine";
 import { planFor } from "@core/plan";
@@ -105,9 +106,21 @@ describe("Humoud's first three shipments through Sila's rules", () => {
         COMMANDS.sendSetOriginals(st, sup, id, setOf(), "DHL", "DHL-1234567890");
       }],
       ["18", "Bank", /^Record the originals received/, () => COMMANDS.receiveOriginals(st, bank, id, setOf(), f.collection.ref)],
-      ["19", "Bank", /^Present the documents to Gulf Horizon Trading/, () => COMMANDS.sendAdvice(st, bank, id, setOf(), pdf(`${id}-advice`) as never, { number: f.collection.ref, currency: "USD", total: f.total } as never)],
+      ["19", "Bank", /^Present the documents to Gulf Horizon Trading/, () => {
+        COMMANDS.sendAdvice(st, bank, id, setOf(), pdf(`${id}-advice`) as never, { number: f.collection.ref, currency: "USD", total: f.total } as never);
+        // until the importer answers it, the bank may send a new request in its place, said plainly (run K3, 10 Nov)
+        expect(collectionCard(st, file(id), "qibla", bank)?.sendAdvice?.sub).toEqual({
+          en: `Until Gulf Horizon Trading answers ${f.collection.ref}, you can send a new request in its place.`,
+          ar: `إلى أن يجيب المستورد الأفق الخليجي على ${f.collection.ref}، يمكنكم إرسال طلب جديد بديلاً عنه.` });
+      }],
       ["20", "Importer", /^Pay Qibla Bank USD 35,000 for the documents/, () => COMMANDS.honourCollection(st, imp, id, setOf())],
-      ["21", "Bank", /^Confirm Gulf Horizon Trading's payment and release the documents/, () => COMMANDS.recordBankAct(st, bank, id, setOf(), "released", f.collection.ref)],
+      ["21", "Bank", /^Confirm Gulf Horizon Trading's payment and release the documents/, () => {
+        // the importer's mark is said once on the bank's file, by its step: the collecting card under it doesn't say it
+        // again (run K3 on Test, 10 November)
+        expect(String(stepOf(id, "qibla")?.body)).toMatch(/^Gulf Horizon Trading marked your request as paid/);
+        expect(JSON.stringify(collectionCard(st, file(id), "qibla", bank)!.words)).not.toMatch(/marked your request as paid/);
+        COMMANDS.recordBankAct(st, bank, id, setOf(), "released", f.collection.ref);
+      }],
       ["22", "Bank", /^Remit the proceeds to Ningbo Everbright Lighting/, () => COMMANDS.recordBankAct(st, bank, id, setOf(), "remitted", f.collection.ref)],
     ];
     // the sheet names the same party at each of these steps, in the same order

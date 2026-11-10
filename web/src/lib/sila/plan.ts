@@ -935,16 +935,19 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
       // (under financing, the day on the bank's document is the day the loan is repaid: not a day to act by)
       const next = bankPlan(), by = financedBy(s) ? undefined : atBank?.advice?.payBy;
       const then = next?.tone === "do" ? tx(` Then ${lowerFirst(next.title)}${by && !next.title.includes(day(by, "en")) ? ` by ${day(by, "en")}` : ""}.`, ` ثم ${next.title}${by && !next.title.includes(day(by, "ar")) ? ` بحلول ${day(by, "ar")}` : ""}.`) : "";
+      // what goes to whom, as the step's title says it and as the bank's step names it under its own (to whom: it is read
+      // alone in the importer's list of what needs it)
+      const sending = same
+        ? (kinds.length <= 2 ? tx(`the ${lowerFirst(names(kinds.map((k, n) => { const v = L(docsNamed(s, k.t, k.n)); return n > 0 ? lowerFirst(v) : v; })))} to ${names(to.map((o) => L(partyLabel(st, s, o))))}`, `${names(kinds.map((k) => L(docsNamed(s, k.t, k.n))))} إلى ${names(to.map((o) => L(partyLabel(st, s, o))))}`)
+          : tx(`${docs.length} documents to ${names(to.map((o) => L(partyLabel(st, s, o))))}`, `${arDocsOf(docs.length, true)} إلى ${names(to.map((o) => L(partyLabel(st, s, o))))}`))
+        : tx(`${enDocs(docs.length)} to the parties that use them`, `${arDocsOf(docs.length, true)} إلى الأطراف التي تستخدمها`);
       // the bank's request in, its payment or settlement leads and the documents to send follow under it (the owner, 8
-      // November: the bank waits on it, and the documents are a click)
+      // November: the bank waits on it, and the documents are a click), named as their own step names them: they go
+      // whatever the bank's answer, so "also", never "then" (run K3 on Test, 10 November)
       if (next?.tone === "do" && atBank?.advice)
-        return { ...next, body: `${next.body} ${tx(`Then send ${enDocs(docs.length)} to the parties that use ${them}.`, `ثم أرسلوا ${arDocsOf(docs.length, true)} إلى الأطراف التي تستخدمها.`)}` };
+        return { ...next, body: `${next.body} ${tx(`Also send ${sending}.`, `وأرسلوا أيضاً ${sending}.`)}` };
       return {
-        // (to whom, in the title: it is read alone in the importer's list of what needs it)
-        tone: "do", title: same
-          ? (kinds.length <= 2 ? tx(`Send the ${lowerFirst(names(kinds.map((k, n) => { const v = L(docsNamed(s, k.t, k.n)); return n > 0 ? lowerFirst(v) : v; })))} to ${names(to.map((o) => L(partyLabel(st, s, o))))}`, `أرسلوا ${names(kinds.map((k) => L(docsNamed(s, k.t, k.n))))} إلى ${names(to.map((o) => L(partyLabel(st, s, o))))}`)
-            : tx(`Send ${docs.length} documents to ${names(to.map((o) => L(partyLabel(st, s, o))))}`, `أرسلوا ${arDocsOf(docs.length, true)} إلى ${names(to.map((o) => L(partyLabel(st, s, o))))}`))
-          : tx(`Send ${enDocs(docs.length)} to the parties that use them`, `أرسلوا ${arDocsOf(docs.length, true)} إلى الأطراف التي تستخدمها`),
+        tone: "do", title: tx(`Send ${sending}`, `أرسلوا ${sending}`),
         body: `${from.length ? tx(`${upperFirst(lang === "en" ? (from.length > 1 ? `the ${lowerFirst(what)} from ${names(from.map(name))}` : `${owns(names(from.map(name)))} ${lowerFirst(what)}`) : what)} ${docs.length > 1 ? "are" : "is"} in. `, `${what} من ${names(from.map(name))} لديكم الآن. `) : tx(`${upperFirst(what)} ${docs.length > 1 ? "are" : "is"} ready to send. `, `لديكم ${what} للإرسال. `)}${same
           ? sendTo(to, them)
           // (each party by its role on the file where it has one: partiesUsingWords)
@@ -1553,9 +1556,10 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
         ...(isBroker ? { primary: { kind: "link" as const, href: sheet, label: tx("Open the declaration sheet", "افتحوا ورقة البيان") } } : {}) };
       if (toArrive) return { tone: "wait", title: tx("Waiting for the goods to arrive", "بانتظار وصول البضاعة"),
         body: `${tx(`${broker} filed it in the customs system${at}${no ? `, temporary declaration ${no}` : ""}.`, `قدّمه ${broker} في النظام الجمركي${at}${no ? `، البيان المؤقت ${no}` : ""}.`)} ${arrival}` };
-      // filed: the file stays open until the importer marks its goods released (the owner, 6 November)
+      // filed: the file stays open until the importer marks its goods released (the owner, 6 November); the title says
+      // what to do, the body where it stands, never the title again (the walks' step check, 10 November)
       if (ours && canRecordRelease(st, me.actor, s)) return { tone: "do", title: tx("Mark the goods released once customs releases them", "سجّلوا الإفراج حين تفرج الجمارك عن البضاعة"),
-        body: tx(`${broker} filed it in the customs system${at}${no ? `, temporary declaration ${no}` : ""}. Once customs releases the goods, mark it here.`, `قدّمه ${broker} في النظام الجمركي${at}${no ? `، البيان المؤقت ${no}` : ""}. وحين تفرج الجمارك عن البضاعة سجّلوا ذلك هنا.`),
+        body: tx(`${broker} filed it in the customs system${at}${no ? `, temporary declaration ${no}` : ""}.`, `قدّمه ${broker} في النظام الجمركي${at}${no ? `، البيان المؤقت ${no}` : ""}.`),
         primary: { kind: "released", label: tx("Mark as released", "سجّلوا الإفراج") } };
       return isBroker && s.broker === me.org.id
         ? { tone: "done", title: tx("Filed in the customs system", "قُدّم في النظام الجمركي"), body: tx(`Temporary declaration ${no}${at}. ${name(s.importer)} marks the goods released once customs releases them.`, `البيان المؤقت ${no}${at}. ويسجّل ${name(s.importer)} الإفراج حين تفرج الجمارك عن البضاعة.`), primary: { kind: "link", href: sheet, label: tx("Open the declaration sheet", "افتحوا ورقة البيان") } }
@@ -1570,7 +1574,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
       : toArrive ? { tone: "wait", title: tx("Waiting for the goods to arrive", "بانتظار وصول البضاعة"),
         body: `${by === broker ? tx(`${broker} approved the declaration${on} and files it in the customs system.`, `اعتمد ${broker} البيان${on} ويقدّمه في النظام الجمركي.`) : tx(`${by} approved the declaration${on}, and ${broker} files it in the customs system.`, `اعتُمد البيان${on} بتوقيع ${by}، ويقدّمه ${broker} في النظام الجمركي.`)} ${arrival}` }
       : canRecordRelease(st, me.actor, s) ? { tone: "do", title: tx("Mark the goods released once customs releases them", "سجّلوا الإفراج حين تفرج الجمارك عن البضاعة"),
-        body: `${by === broker ? tx(`${broker} approved the declaration${on} and files it in the customs system.`, `اعتمد ${broker} البيان${on} ويقدّمه في النظام الجمركي.`) : tx(`${by} approved the declaration${on}, and ${broker} files it in the customs system.`, `اعتُمد البيان${on} بتوقيع ${by}، ويقدّمه ${broker} في النظام الجمركي.`)} ${L(agencyDecides(st, s))} ${tx("Once customs releases the goods, mark it here.", "وحين تفرج الجمارك عن البضاعة سجّلوا ذلك هنا.")}`.replace(/\s+/g, " ").trim(),
+        body: `${by === broker ? tx(`${broker} approved the declaration${on} and files it in the customs system.`, `اعتمد ${broker} البيان${on} ويقدّمه في النظام الجمركي.`) : tx(`${by} approved the declaration${on}, and ${broker} files it in the customs system.`, `اعتُمد البيان${on} بتوقيع ${by}، ويقدّمه ${broker} في النظام الجمركي.`)} ${L(agencyDecides(st, s))}`.replace(/\s+/g, " ").trim().trim(),
         primary: { kind: "released", label: tx("Mark as released", "سجّلوا الإفراج") } }
       : { tone: "done", title: tx("Declaration approved", "اعتُمد البيان"), body: `${(by === broker ? tx(`${broker} approved the declaration${on} and files it in the customs system.`, `اعتمد ${broker} البيان${on} ويقدّمه في النظام الجمركي.`) : tx(`${by} approved the declaration${on}, and ${broker} files it in the customs system.`, `اعتُمد البيان${on} بتوقيع ${by}، ويقدّمه ${broker} في النظام الجمركي.`))} ${isImporter ? `${L(agencyDecides(st, s))} ` : ""}${isImporter && afterFilingOn() ? "" : tx("Nothing more is needed from you on Sila.", "لا شيء مطلوب منكم بعد ذلك على صلة.")}`.replace(/\s+/g, " ").trim() };
   }
