@@ -1027,7 +1027,8 @@ function screens(where: string, notices: State["notices"], mails: State["mails"]
   // correct (run E on Test, D350: the invoice sent back for the file's goods line)
   for (const it of s.checklist) {
     if (it.state !== "needs_correction" || !it.doc || it.returnedBy || it.bankReturn || it.question || it.addedBy === "customs") continue;
-    if (!s.checks.some((c) => c.state === "fail" && c.docs.some((id) => st.docs[id]?.type === it.type))) problems.push(`${where}: the ${it.type} is sent back to its sender ("${it.reason?.en.slice(0, 160) ?? ""}"), and no failing check names it`);
+    // (by the row a named document is on: a sea waybill sent on the bill of lading's row is that row's)
+    if (!s.checks.some((c) => c.state === "fail" && c.docs.some((id) => id === it.doc || s.checklist.find((i) => i.doc === id)?.type === it.type || st.docs[id]?.type === it.type))) problems.push(`${where}: the ${it.type} is sent back to its sender ("${it.reason?.en.slice(0, 160) ?? ""}"), and no failing check names it`);
   }
   // customs' own cards on a file shared with it (customs-card.ts), held to the file as every party's are
   { const c = customsSeen(); if (c) { const ws = screenWords(c.v, c.seen, CUSTOMS, c.a); screenProps(where, "customs'", ws); for (const w of ws) for (const x of staleWords(s, CUSTOMS, w.words.en)) problems.push(`${where}: customs' ${w.screen} ${x}: "${w.words.en.slice(0, 200)}"`); } }
@@ -1058,7 +1059,7 @@ function screens(where: string, notices: State["notices"], mails: State["mails"]
     for (const o of meanwhile ? parties().filter((x) => meanwhile[1].includes(nm(x))) : [])
       if (!s.checklist.some((i) => i.owner === o && isOpen(i) && i.type !== "DO" && i.type !== "MANDATE")) problems.push(`${where}: ${owns(nm(org))} step says ${nm(o)} is sending its documents, with none to send but the delivery order: "${String(p!.body).slice(0, 200)}"`);
     // (the importer told all is done while a check holds the file: D351)
-    if (p?.tone === "done" && org === s.importer && !isDeclared(s) && s.checks.some((c) => c.state === "fail" && plainError(c) && !meant(c).parties)) problems.push(`${where}: the importer is told "${p.title}" while ${s.checks.filter((c) => c.state === "fail" && plainError(c)).map((c) => c.key).join(", ")} fails: "${String(p.body).slice(0, 200)}"`);
+    if (p?.tone === "done" && org === s.importer && !isDeclared(s) && !s.cancelled && s.checks.some((c) => c.state === "fail" && plainError(c) && !meant(c).parties)) problems.push(`${where}: the importer is told "${p.title}" while ${s.checks.filter((c) => c.state === "fail" && plainError(c)).map((c) => c.key).join(", ")} fails: "${String(p.body).slice(0, 200)}"`);
     if (p && (p.tone === "wait" || p.tone === "done") && p.primary && ACTING.includes(p.primary.kind)) problems.push(`${where}: ${nm(org)} is told "${p.tone} | ${p.title}" but its step leads with "${act(p.primary)}"`);
     if (p?.primary && p.secondary && p.primary.label === p.secondary.label && p.primary.kind === p.secondary.kind) problems.push(`${where}: ${owns(nm(org))} step offers "${act(p.primary)}" twice`);
     // the broker told to approve and sign can: its sheet holds nothing its step doesn't say (the test platform, 2
