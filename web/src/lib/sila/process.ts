@@ -287,7 +287,11 @@ export function stepsAfter(s: Shipment, steps: (Pick<Step, "key" | "items"> & Pa
 function arrange(s: Shipment, steps: Step[]): Step[] {
   const next = stepsAfter(s, steps);
   let last = 0;
-  const at = new Map(steps.map((x) => { const t = x.when ?? x.since; last = t ? Date.parse(t) || last : last; return [x.key, last] as const; }));
+  // (a step dated by a day alone, the sailing day of a transport document whose arrival this reader can't see, happened
+  // some time that day: after that day's acts of the hour, never at its midnight, which put "Loading and the sea
+  // waybill" above the order's acceptance on the broker's file, run H, D380)
+  const instant = (t: string) => (/^\d{4}-\d{2}-\d{2}$/.test(t) ? Date.parse(`${t}T23:59:59+03:00`) : Date.parse(t));
+  const at = new Map(steps.map((x) => { const t = x.when ?? x.since; last = t ? instant(t) || last : last; return [x.key, last] as const; }));
   const place = new Map(steps.map((x, i) => [x.key, i]));
   const out: Step[] = [], left = [...steps];
   while (left.length) {

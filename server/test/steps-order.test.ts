@@ -41,6 +41,21 @@ beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
 beforeEach(() => { resetEnv(); now = Date.parse(AT); setEnv({ fabricate: false, now: () => now }); st = seed(AT); });
 
 describe("the file's steps, in the order the trade runs its choices", () => {
+  it("a reader who can't see when the transport document came in still reads the loading after the order and the supplier's documents done that day (D380)", () => {
+    // (run H: the broker, before the importer sent the documents on, read "Loading and the sea waybill" first, dated by
+    // the sailing day alone, above the order's acceptance and the supplier's documents done that same day)
+    const id = open({ etd: AT.slice(0, 10), payment: "advance", incoterm: "CFR Shuwaikh Port" });
+    later(0.01);
+    COMMANDS.answerOrder(st, sup, id, true);
+    // (the supplier's documents and the bill in, as the broker sees them: without the sale's payment papers, and with
+    // none of the documents in hand, nor their history)
+    const s = { ...file(id), events: [], checklist: file(id).checklist.filter((i) => !["PROFORMA", "SETTLE"].includes(i.type))
+      .map((i) => (["INV", "PL", "BL", "FREIGHT", "INS"].includes(i.type) ? { ...i, state: "checked" as const } : i)) };
+    const done = stepsOf(s, now, true, [], {}).filter((x) => x.state === "done").map((x) => x.key);
+    expect(done.indexOf("shipping")).toBeGreaterThan(done.indexOf("order"));
+    expect(done.indexOf("order")).toBeGreaterThanOrEqual(0);
+  });
+
   it("the broker's appointment stands where it is due until signed: just before the declaration, not first", () => {
     const id = open();
     expect(keys(id).at(-2)).toBe("papers");
