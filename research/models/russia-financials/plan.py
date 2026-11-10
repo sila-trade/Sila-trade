@@ -17,14 +17,15 @@
 #                        importer, on every import from 2027.
 #   declarations         Sila in FCS's register of customs representatives (no change of rule needed), filing from the
 #                        checked documents it already holds for every import, at the bottom of today's open price lists
-#                        (RUB 12,000 a declaration; RUB 12,000-26,000 quoted, Aug 2026): 2% of import declarations in
-#                        2027, rising to 20% by 2035.
+#                        (RUB 12,000 a declaration; RUB 12,000-26,000 quoted, Aug 2026): 4% of import declarations in
+#                        2027, the yearly growth of 2027-2031 twice the earlier plan's (owner, 10 Nov: 4, 8, 12, 16, 22%),
+#                        then as before (+3, +2, +2, +2 points): 31% by 2035.
 # The banks and the imports of other countries are not in these figures.
 YEARS = list(range(2027, 2036))
 IMPORT_DECL = 2.4e6
 CHECK_FEE, DECL_FEE = 3000.0, 12000.0
 # Sila's own declarations: the one share that grows
-DECL = {2027: .02, 2028: .04, 2029: .06, 2030: .08, 2031: .11, 2032: .14, 2033: .16, 2034: .18, 2035: .20}
+DECL = {2027: .04, 2028: .08, 2029: .12, 2030: .16, 2031: .22, 2032: .25, 2033: .27, 2034: .29, 2035: .31}
 CHECK, DECLARING = "Предварительная проверка", "Декларирование"
 
 
