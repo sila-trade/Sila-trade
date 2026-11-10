@@ -7,7 +7,7 @@ import { creditPending, actName, docsWithBank, againstTerms, bankSetDocs, credit
 import { EBL_RULEBOOK_VERSION } from "@core/parties";
 import { entryKind } from "@core/catalog";
 import { extrasFor } from "@core/library";
-import { askedOnly, collectingOf, containerDigit, docOf, fileParties, goodToAdd, handable, hasArrived, isActionable, isDeclared, isOpen, isReleased, shippedOn as boardedOn } from "@core/engine";
+import { askedOnly, collectingOf, meant, plainError, containerDigit, docOf, fileParties, goodToAdd, handable, hasArrived, isActionable, isDeclared, isOpen, isReleased, shippedOn as boardedOn } from "@core/engine";
 import { fileMeets, REQUIREMENTS } from "@core/regulation";
 import { lineOf, setTariff, tariffLines, type TariffData } from "@core/tariff";
 import { agenciesAct, resetEnv, setEnv, withEnv } from "@core/env";
@@ -1057,6 +1057,8 @@ function screens(where: string, notices: State["notices"], mails: State["mails"]
     const meanwhile = p && typeof p.body === "string" ? /Meanwhile (.+?) (?:is|are) sending/.exec(p.body) : null;
     for (const o of meanwhile ? parties().filter((x) => meanwhile[1].includes(nm(x))) : [])
       if (!s.checklist.some((i) => i.owner === o && isOpen(i) && i.type !== "DO" && i.type !== "MANDATE")) problems.push(`${where}: ${owns(nm(org))} step says ${nm(o)} is sending its documents, with none to send but the delivery order: "${String(p!.body).slice(0, 200)}"`);
+    // (the importer told all is done while a check holds the file: D351)
+    if (p?.tone === "done" && org === s.importer && !isDeclared(s) && s.checks.some((c) => c.state === "fail" && plainError(c) && !meant(c).parties)) problems.push(`${where}: the importer is told "${p.title}" while ${s.checks.filter((c) => c.state === "fail" && plainError(c)).map((c) => c.key).join(", ")} fails: "${String(p.body).slice(0, 200)}"`);
     if (p && (p.tone === "wait" || p.tone === "done") && p.primary && ACTING.includes(p.primary.kind)) problems.push(`${where}: ${nm(org)} is told "${p.tone} | ${p.title}" but its step leads with "${act(p.primary)}"`);
     if (p?.primary && p.secondary && p.primary.label === p.secondary.label && p.primary.kind === p.secondary.kind) problems.push(`${where}: ${owns(nm(org))} step offers "${act(p.primary)}" twice`);
     // the broker told to approve and sign can: its sheet holds nothing its step doesn't say (the test platform, 2

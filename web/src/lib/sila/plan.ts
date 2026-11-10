@@ -524,6 +524,15 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     primary: { kind: "link", href: "#documents", label: tx("See the documents", "اعرضوا المستندات") }, secondary: message(s.exporter) };
   if (bar?.bars) return { tone: "wait", title: tx("Some of these goods can't be imported as they stand", "بعض هذه البضاعة لا يمكن استيرادها كما هي"),
     body: `${sentence(L(bar.detail))}${L(bar.bars)}`, primary: message(s.importer) };
+  // ---- a goods line of the file that isn't one of Kuwait's tariff lines (the tariff check failing and naming no
+  // document): nothing went back to anyone who sent one; the importer gives the line its code in the file's details, and
+  // its broker waits on it (run E on Test, D351: the importer read "Every document is in" and the broker "Not ready to
+  // approve yet"). A lapsed licence has its own step, once nothing else is the importer's to do (planFor's caller)
+  const own = (isImporter || isBroker) && !isDeclared(s) ? s.checks.find((c) => c.key === CHECK.hs && c.state === "fail" && !c.docs.length) : undefined;
+  if (own && amends(st, s, me.actor)) return { tone: "fix", title: tx("Correct the file's details", "صحّحوا تفاصيل الملف"), body: sentence(L(own.detail)).trim(),
+    primary: { kind: "details", label: tx("Correct the details", "صحّحوا التفاصيل") }, ...(s.broker && s.broker !== me.org.id ? { secondary: message(s.broker) } : {}) };
+  if (own) return { tone: "wait", title: tx(`Waiting for ${name(s.importer)} to correct the file`, `بانتظار تصحيح ${name(s.importer)} للملف`), body: sentence(L(own.detail)).trim(),
+    primary: message(s.importer) };
   // ---- the supplier declined the order: the importer names another supplier, or cancels the file
   const answer = orderOf(s);
   if (answer?.answer === "declined") {

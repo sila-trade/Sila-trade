@@ -1,9 +1,11 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { DOC, docAs, docOn } from "@core/catalog";
-import { originWaitWords, reasonNow, recheck, runChecks } from "@core/engine";
+import { isDeclared, originWaitWords, reasonNow, recheck, runChecks } from "@core/engine";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { ChecklistItem, Shipment, State } from "@core/types";
+import { planFor } from "@core/plan";
+import { viewFor } from "@core/view";
 import { keyFor } from "../../web/src/lib/live/keys";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
@@ -40,6 +42,28 @@ describe("run E", () => {
     expect(s.checks.find((c) => c.key === "hs")!.state).toBe("fail");
     expect(inv.state).not.toBe("needs_correction");
     expect(reasonNow(inv)).toBeUndefined();
+  });
+});
+
+describe("run E on batch AD", () => {
+  const step = (s: Shipment, org: string) => {
+    const v = viewFor(st, org), o = v.orgs[org], p = Object.values(v.people).find((x) => x.org === org && !x.left)!;
+    return planFor(v.shipments.find((x) => x.id === s.id)!, { ws: o.kind === "broker" ? "broker" : "trade", org: o, person: p, actor: { org, person: p.id }, admin: true, licensed: true, st: v } as never,
+      Date.parse(AT), { L: (x: { en: string }) => x.en, lang: "en", tx: (en: string) => en } as never);
+  };
+  it("a file line that isn't one of Kuwait's leads the importer's step to correct the file, and its broker waits on it (D351)", () => {
+    // (a file with nothing else open, so this alone leads)
+    const s = st.shipments.find((x) => !!x.broker && !isDeclared(x) && x.checklist.some((i) => i.type === "INV" && !!i.doc) && !x.checklist.some((i) => i.state === "needs_correction") && runChecks(st, x).every((c) => c.state !== "fail"))!;
+    s.lines = s.lines.map((l, i) => (i === 0 ? { ...l, hs: "940320900000", estimate: undefined } : l));
+    recheck(st, s);
+    const imp = step(s, s.importer);
+    expect(imp.tone).toBe("fix");
+    expect(imp.title).toBe("Correct the file's details");
+    expect(imp.body).toMatch(/^940320900000 on the file isn't a line of Kuwait's tariff/);
+    expect(imp.primary?.kind).toBe("details");
+    const brk = step(s, s.broker!);
+    expect(brk.tone).toBe("wait");
+    expect(brk.title, JSON.stringify(brk)).toBe(`Waiting for ${st.orgs[s.importer].short.en} to correct the file`);
   });
 });
 
