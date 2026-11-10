@@ -4,9 +4,10 @@ import { packFactsCard } from "@core/customs-card";
 import { lotOf, noticeDays } from "@core/engine";
 import { resetEnv, setEnv } from "@core/env";
 import { stepDocsWords } from "@core/guide-words";
-import { linkClosedWords } from "@core/link-words";
+import { handOverAskWords, linkClosedWords } from "@core/link-words";
 import { MAIL } from "@core/mail";
 import { modeTerms, OTHER_MODES_WORDS } from "@core/mode-words";
+import { stepRank } from "@core/process";
 import { seed } from "@core/seed";
 import { issueDeliveryWords } from "@core/sheet-words";
 import type { BankSet, Doc, Line, Mode, Shipment, State } from "@core/types";
@@ -24,6 +25,12 @@ beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
 beforeEach(() => { resetEnv(); setEnv({ fabricate: false, sandbox: true, now: () => Date.parse(AT) }); st = seed(AT); });
 
 describe("review after batch AC, run C", () => {
+  it("the supplier is asked for the bill of exchange after the transport document it is drawn with (D347)", () => {
+    for (const t of ["AWB", "BL", "CMR", "SWB", "FBL"] as const) expect(stepRank({ type: "BOE" })).toBeGreaterThan(stepRank({ type: t }));
+    expect(stepRank({ type: "BOE" })).toBeGreaterThan(stepRank({ type: "INV" }));
+    expect(stepRank({ type: "BOE" })).toBeLessThan(stepRank({ type: "DO" }));
+  });
+
   it("each mode's words never name another mode's places (D322, D324)", () => {
     for (const m of ["sea", "air", "land"] as Mode[]) {
       const t = modeTerms(m);
@@ -40,6 +47,13 @@ describe("review after batch AC, run C", () => {
     expect(w).not.toMatch(/air waybill is presented/);
     // before the release: what the air waybill calls for, its bank's release named
     expect(issueDeliveryWords(st, air({ bankHold: { bank: "qibla" } })).en).toMatch(/release of the bank the air waybill names as consignee/);
+  });
+
+  it("the airline's cargo agent is never asked whether its agent sends its documents (D348)", () => {
+    const s = air({ agent: "kac", forwarder: "fwd" });
+    expect(handOverAskWords(s, "kac").en).toBe("Does another company send your documents for you?");
+    expect(handOverAskWords(s, "fwd").en).toMatch(/such as your agent\?$/);
+    expect(handOverAskWords(s, s.exporter).en).toMatch(/such as your forwarder\?$/);
   });
 
   it("the importer reads its own acts at the bank as its own (D325)", () => {

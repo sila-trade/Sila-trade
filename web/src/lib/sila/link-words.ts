@@ -290,9 +290,11 @@ export const packagesWeight = (d: Pick<Doc, "packages" | "grossKg">): Bi => b(
 export const claimedWords = (org: Pick<Org, "email">): Bi => b(`Sila sent a link to ${org.email} to set the account's password. It works for 7 days.`, `أرسلت صلة رابطاً إلى ${org.email} لتعيين كلمة مرور الحساب، وهو صالح لمدة 7 أيام.`);
 
 /** The question that offers a party to hand its documents to another company (hand-over.tsx): the supplier's usually
- * go through its forwarder, a further supplier's too (D250); a forwarder's or carrier's through its agent. */
+ * go through its forwarder, a further supplier's too (D250); a forwarder's or carrier's through its agent. The carrier's
+ * agent on the file, when it isn't the forwarder too, is that agent: no example (run C, D348). */
 export const handOverAskWords = (s: Shipment, org: string): Bi => org === s.exporter || !!s.suppliers?.includes(org)
   ? b("Does another company send your documents for you, such as your forwarder?", "هل ترسل شركة أخرى مستنداتكم نيابة عنكم، كوكيل الشحن؟")
+  : org === s.agent && org !== s.forwarder ? b("Does another company send your documents for you?", "هل ترسل شركة أخرى مستنداتكم نيابة عنكم؟")
   : b("Does another company send your documents for you, such as your agent?", "هل ترسل شركة أخرى مستنداتكم نيابة عنكم، كوكيلكم؟");
 
 /** A person at another company, gone from it, in a conversation with them (messages.tsx): what was written stays, and one

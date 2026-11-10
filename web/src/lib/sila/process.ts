@@ -95,11 +95,13 @@ const ARRIVAL: DocType[] = ["ARRIVAL", "DO", "PRE", "TEMP", "MASTER"];
  * Where a document falls in the import's order (stepsOf): of two with no due date, the earlier step's comes first. The
  * supplier's proforma comes first, then the permits the goods need before they ship (PAAF's import permit is applied
  * for with the proforma, and a bank opens a credit against it), then the credit. The broker's appointment is due before
- * the declaration: of two due the same day, it comes last, as in the steps.
+ * the declaration: of two due the same day, it comes last, as in the steps. The bill of exchange is drawn once the goods
+ * are shipped, with the transport document, and goes with the documents for collection (URC 522 Art. 2): after the
+ * transport document (run C, D347).
  */
 export const stepRank = (i: Pick<ChecklistItem, "type"> & Partial<Pick<ChecklistItem, "addedBy" | "due">>): number =>
   PAPERS.includes(i.type) ? 8 : i.type === "PROFORMA" ? 1 : APPROVALS.includes(i.type) && i.due === "before_shipping" ? 2
-    : CREDIT.includes(i.type) || i.addedBy === "bank" ? 3 : APPROVALS.includes(i.type) ? 5 : TRANSPORT.includes(i.type) || i.type === "FREIGHT" ? 6 : ARRIVAL.includes(i.type) ? 7 : 4;
+    : CREDIT.includes(i.type) || i.addedBy === "bank" ? 3 : APPROVALS.includes(i.type) ? 5 : TRANSPORT.includes(i.type) || i.type === "FREIGHT" ? 6 : i.type === "BOE" ? 6.5 : ARRIVAL.includes(i.type) ? 7 : 4;
 /**
  * Under a credit or paid in advance, the permits the goods need before they ship: the importer gets them, with the
  * seller's proforma, before it asks its bank for the credit or sends the money.
