@@ -5,6 +5,7 @@ import { declarationCard } from "@core/declaration-card";
 import { isLicensed } from "@core/roles";
 import { docRef } from "@core/catalog";
 import { stepsOf } from "@core/process";
+import { partiesUsingWords } from "@core/plan";
 import { govUses } from "@core/gov";
 import { CUSTOMS } from "@core/view";
 import { resetEnv, setEnv } from "@core/env";
@@ -66,5 +67,13 @@ describe("run G", () => {
     expect(steps.find((x) => x.key === "approvals")?.items.map((i) => i.key)).toContain("x-nodispose");
     expect(steps.find((x) => x.key === "supplier")?.items.map((i) => i.key) ?? []).not.toContain("x-nodispose");
     expect(govUses(st, CUSTOMS)).toContain("NODISPOSE");
+  });
+
+  it("the parties a document goes to name the broker by its role without a comma: never three parties to the eye", () => {
+    const s = st.shipments.find((x) => !!x.broker)!;
+    const w = partiesUsingWords(st, s, [CUSTOMS, s.broker!]);
+    expect(w.en).toBe(`Customs (${w.en.match(/^Customs \(([^)]+)\)/)![1]}) and your broker ${st.orgs[s.broker!].short.en}`);
+    expect(w.en).not.toMatch(/your broker,/);
+    expect(w.ar).toMatch(/ ومخلّصكم /);
   });
 });

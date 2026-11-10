@@ -54,6 +54,15 @@ export function fileContacts(st: State, s: Shipment, mine: string): Org[] {
 export const partyLabel = (st: Pick<State, "orgs">, s: Shipment, org: string): Bi =>
   org === CUSTOMS ? { en: `Customs (${POSTS[s.post]?.name.en ?? ""})`, ar: `الجمارك (${POSTS[s.post]?.name.ar ?? ""})` } : st.orgs[org]?.short ?? { en: org, ar: org };
 
+/** The parties a document goes to, each by its role on the file where it has one: "Customs (Shuwaikh Port) and your broker
+ * Al-Mirqab Brokerage", never "your broker, Al-Mirqab Brokerage", which in a list reads as one more party (run G, 10
+ * November). */
+export function partiesUsingWords(st: Pick<State, "orgs">, s: Shipment, to: string[]): Bi {
+  const one = (o: string, l: "en" | "ar") => (o === s.broker ? (l === "en" ? `your broker ${partyLabel(st, s, o).en}` : `مخلّصكم ${partyLabel(st, s, o).ar}`) : partyLabel(st, s, o)[l]);
+  const en = to.map((o) => one(o, "en")), ar = to.map((o) => one(o, "ar"));
+  return { en: en.length < 2 ? en.join("") : `${en.slice(0, -1).join(", ")} and ${en[en.length - 1]}`, ar: ar.join(" و") };
+}
+
 /** The file's bill is an eBL issued in Sila: it travels on the register, never by courier. */
 const eblOn = (st: Pick<State, "docs">, s: Shipment) => docsOn(s).some((id) => !!st.docs[id]?.ebl);
 
@@ -938,8 +947,8 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
           : tx(`Send ${enDocs(docs.length)} to the parties that use them`, `أرسلوا ${arDocsOf(docs.length, true)} إلى الأطراف التي تستخدمها`),
         body: `${from.length ? tx(`${upperFirst(lang === "en" ? (from.length > 1 ? `the ${lowerFirst(what)} from ${names(from.map(name))}` : `${owns(names(from.map(name)))} ${lowerFirst(what)}`) : what)} ${docs.length > 1 ? "are" : "is"} in. `, `${what} من ${names(from.map(name))} لديكم الآن. `) : tx(`${upperFirst(what)} ${docs.length > 1 ? "are" : "is"} ready to send. `, `لديكم ${what} للإرسال. `)}${same
           ? sendTo(to, them)
-          // (each party by its role on the file where it has one: "your broker, Doha Port Clearance")
-          : tx(`Each goes only to the parties that use it: ${names(to.map((o) => o === s.broker ? `your broker, ${L(partyLabel(st, s, o))}` : L(partyLabel(st, s, o))))}.`, `ولا يذهب كلٌّ منها إلا إلى الأطراف التي تستخدمه: ${names(to.map((o) => o === s.broker ? `مخلّصكم ${L(partyLabel(st, s, o))}` : L(partyLabel(st, s, o))))}.`)}${then}`,
+          // (each party by its role on the file where it has one: partiesUsingWords)
+          : tx(`Each goes only to the parties that use it: ${L(partiesUsingWords(st, s, to))}.`, `ولا يذهب كلٌّ منها إلا إلى الأطراف التي تستخدمه: ${L(partiesUsingWords(st, s, to))}.`)}${then}`,
         primary: { kind: "send", label: tx("Send", "أرسلوا") }, secondary: { kind: "release", label: tx("Choose documents", "اختاروا المستندات") }, help: "release",
       };
     }
