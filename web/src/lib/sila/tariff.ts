@@ -819,8 +819,12 @@ function nameOf(kw: KwLine[]): Bi {
     const m = at.exec(x), n = at.exec(y);
     return m && n && m[2] === n[2] && m[1] && n[1] ? `${m[1]}${and}${n[1]} ${m[2]}` : undefined;
   };
+  // (a first name that is a plain pair, "Spades and shovels", joins the second as one list: "Spades, shovels, mattocks,
+  // picks, hoes and rakes", never "Spades and shovels and mattocks, picks, hoes and rakes"; run G, 10 November)
+  const pair = /^([^,]+?) and ([A-Za-z-]+)$/.exec(names[0].en);
+  const listed = (y: string) => (pair ? `${pair[1]}, ${pair[2]}${/,| and /.test(y) ? ", " : " and "}${y}` : undefined);
   if (names.length === 2) return {
-    en: alike(names[0].en, names[1].en) ? `${names[0].en} and 1 more` : both(names[0].en, lowerFirst(names[1].en), /^(.*?)\s(of\s[^,]+)$/, " and ") ?? `${names[0].en} and ${lowerFirst(names[1].en)}`,
+    en: alike(names[0].en, names[1].en) ? `${names[0].en} and 1 more` : both(names[0].en, lowerFirst(names[1].en), /^(.*?)\s(of\s[^,]+)$/, " and ") ?? listed(lowerFirst(names[1].en)) ?? `${names[0].en} and ${lowerFirst(names[1].en)}`,
     ar: alike(names[0].ar, names[1].ar) ? `${names[0].ar} وصنف آخر` : both(names[0].ar, names[1].ar, /^(.*?)\s(من\s[^،]+)$/, " و") ?? `${names[0].ar} و${names[1].ar}`,
   };
   return { en: `${names[0].en} and ${names.length - 1} more`, ar: `${names[0].ar} و${arN(names.length - 1, ["صنف آخر", "صنفان آخران", "أصناف أخرى", "صنفاً آخر"])}` };

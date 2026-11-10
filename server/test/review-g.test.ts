@@ -6,6 +6,7 @@ import { isLicensed } from "@core/roles";
 import { docRef } from "@core/catalog";
 import { stepsOf } from "@core/process";
 import { partiesUsingWords } from "@core/plan";
+import { goodsName, lineOf } from "@core/tariff";
 import { govUses } from "@core/gov";
 import { CUSTOMS } from "@core/view";
 import { resetEnv, setEnv } from "@core/env";
@@ -75,5 +76,12 @@ describe("run G", () => {
     expect(w.en).toBe(`Customs (${w.en.match(/^Customs \(([^)]+)\)/)![1]}) and your broker ${st.orgs[s.broker!].short.en}`);
     expect(w.en).not.toMatch(/your broker,/);
     expect(w.ar).toMatch(/ ومخلّصكم /);
+  });
+
+  it("two goods names, the first a plain pair, read as one list: never \"Spades and shovels and mattocks…\"", () => {
+    expect(goodsName([lineOf("820110000000")!, lineOf("820130000000")!]).en).toBe("Spades, shovels, mattocks, picks, hoes and rakes");
+    expect(goodsName([lineOf("820110000000")!, lineOf("820140000000")!]).en).toBe("Spades, shovels, axes, bill hooks and similar hewing tools");
+    // (a first name that isn't a plain pair joins as before)
+    expect(goodsName([lineOf("940320900001")!, lineOf("940320909999")!]).en).toBe("Fixed shelves for shops and metal furniture");
   });
 });
