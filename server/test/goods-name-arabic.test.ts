@@ -39,7 +39,10 @@ describe("the Arabic names the goods the English names", () => {
     expect(goodsName([lineOf("830140200000")!]).en).toMatch(/^Electrically operated locks/);
   });
   it("never a lone Arabic word for an English name of three words or more, nor an adjective list cut to its first", () => {
-    expect(ar("841510109999")).toMatch(/^آلات وأجهزة تكييف الهواء/);
+    // (a line naming its own goods after its "Other" is named by them in both: "Air conditioners of a capacity of 70 000
+    // BTU or less", "أجهزة تكييف الهواء سعتها 70 ألف وحدة حرارية…", D400)
+    expect(goodsName([lineOf("841510109999")!]).en).toMatch(/^Air conditioners of a capacity of 70 000 BTU/);
+    expect(ar("841510109999")).toMatch(/^أجهزة تكييف الهواء سعتها 70 ألف وحدة/);
     expect(ar("842890900000")).toMatch(/^آلات وأجهزة/);
     expect(goodsName([lineOf("940521000000")!]).en).toBe("Electric table, desk, bedside or floor-standing luminaires");
     expect(goodsName([lineOf("930320000000")!]).en).toBe("Sporting, hunting or target-shooting shotguns");
@@ -69,8 +72,9 @@ describe("a capacity the English name leaves out goes from the Arabic too (R22a)
     expect(ar("841510200001")).toBe("أجهزة تكييف هواء تعمل بغاز (فريون)");
     expect(ar("761290100001")).toBe("علب للمشروبات الغازية");
     expect(ar("841451100005")).toBe("مراوح اسقف ذات محرك كهربائي مندمج بها");
-    // (a name that says nothing without it keeps it; the first of a list is still taken whole)
-    expect(ar("220421000000")).toMatch(/سعتها 2 لتر/);
+    // (a line whose own words are only its containers, "في أوعية سعتها 2 لتر أو أقل", is named by its goods, as the
+    // English "Wine of fresh grapes", D400; the first of a list is still taken whole)
+    expect(ar("220421000000")).toBe("نبيذ من عنب طازج");
     expect(ar("392510000000")).toBe("صهاريج");
     // (an English name that states the capacity keeps it in the Arabic)
     for (const hs of ["841510100001", "220421000000"]) expect(goodsName([lineOf(hs)!]).ar).not.toMatch(/\d\s*(ألف|لتر)…$/);
@@ -91,7 +95,62 @@ describe("the Arabic names the goods by the same level as the English (run J, D3
   });
   it("never another item of the GCC text's list than the heading's words name", () => {
     expect(ar("441700909999")).not.toMatch(/مقابض/);
-    expect(ar("481830900000")).not.toMatch(/أغطية المناضد/);
+    // (the GCC copy's own Arabic for the line, "أغطية المناضد من عجائن الورق…" for its "Serviettes of paper pulp", is its
+    // name; never the heading's first goods, toilet paper, D400)
+    expect(ar("481830900000")).not.toMatch(/ورق صحي/);
     expect(ar("870899000000")).not.toMatch(/مكابح/);
+  });
+});
+
+// D400 (run K, 10 November): the two languages name the goods from the same source. A line's own words that only state
+// ("بقشره", "مفردة"), point back ("Their parts"), name a qualifier ("Numerically controlled", "Plain weave") or a
+// heading's first goods ("Waters" for a milk drink, "بدل" suits for trousers) named nothing, or the wrong goods.
+describe("both languages name the goods from the same source (D400)", () => {
+  const both = (hs: string) => goodsName([lineOf(hs)!]);
+  it("a state alone names nothing in Arabic either: the whole description's goods", () => {
+    expect(ar("080121000000")).toBe("جوز البرازيل، طازجة أو جافة، بقشره");
+    expect(ar("530610000000")).toBe("خيوط كتان، مفردة");
+    expect(ar("911011000000")).not.toBe("كاملة");
+    expect(ar("271312000001")).toBe("مجمر (كوك) نفط");
+  });
+  it("the Arabic names the English's goods, never the heading's first ones", () => {
+    expect(both("610349009999")).toEqual({ en: "Men's or boys' trousers", ar: "بنطلونات عادية" });
+    expect(ar("441700909999")).toBe("قوالب للأحذية");
+    expect(both("220299130000").en).toMatch(/^Beverages with milk or milk substitutes/);
+    expect(both("220299130000").ar).toMatch(/^مشروبات أساسها الحليب/);
+  });
+  it("words that point back say of what", () => {
+    expect(both("870894200000")).toEqual({ en: "Parts of steering wheels", ar: "أجزاء طارات التوجيه (دركسون)" });
+    expect(both("880400000004")).toEqual({ en: "Parts and accessories of parachutes", ar: "أجزاء ولوازم مظلات هبوط (باراشوت)" });
+    expect(both("870891200000").en).toMatch(/^Radiators parts for motor vehicles/);
+  });
+  it("a GCC line written in lower case is a name, in both languages", () => {
+    expect(both("283919000001")).toEqual({ en: "Potassium silicate", ar: "سيلكات البوتاسيوم" });
+    expect(both("210690990003")).toEqual({ en: "Coffee whitener", ar: "مبيض قهوة" });
+    expect(both("010612000006")).toEqual({ en: "Walruses", ar: "فظ" });
+    expect(lineName(lineOf("283919000001")!).en).toBe("Potassium silicate");
+  });
+  it("a qualifier alone is no name: the goods it qualifies", () => {
+    expect(both("845811000000").en).toMatch(/^Horizontal lathes/);
+    expect(both("520811000000")).toEqual({ en: "Woven fabrics of cotton", ar: "أقمشة منسوجة من قطن" });
+    expect(both("721410300000").en).toBe("Bars and rods of iron or non-alloy steel");
+    expect(both("470311000000").en).not.toBe("Coniferous");
+    // (an adjective before its goods stays: "Unmanned aircraft", "Flat-rolled products…", "Electrically operated locks")
+    expect(both("880621100000").en).toBe("Unmanned aircraft");
+    expect(both("720990000000").en).toBe("Flat-rolled products of iron or non-alloy steel");
+  });
+  it("the Arabic says what the English says, no more and no less", () => {
+    // (its "other" goes where the English drops it, stays where it keeps it)
+    expect(ar("300259100000")).toBe("خلايا مزروعة");
+    expect(ar("730900999999")).toMatch(/لاستخدامات اخر/);
+    // (the material after a comma or an exclusion stays: "من حديد", "من لدائن")
+    expect(ar("720990000000")).toMatch(/^منتجات مسطحة بالتجليخ من حديد/);
+    expect(ar("392410909999")).toBe("أدوات مائدة ومطبخ من لدائن");
+    // (the tariff's own spelling, never the GCC copy's slips or its stretching marks)
+    expect(ar("551611000000")).toMatch(/^أقمشة منسوجة/);
+    expect(ar("300449100000")).toBe("أدوية");
+    // (an idiom keeps its last word: "with bone in"; a hanging "of" goes)
+    expect(both("020312000000").en).toMatch(/with bone in$/);
+    expect(both("040719000000").en).toBe("Fertilised birds eggs");
   });
 });
