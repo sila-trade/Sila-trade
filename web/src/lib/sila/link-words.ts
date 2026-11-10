@@ -7,7 +7,7 @@ import { originalsFor, originalsSentBy, originalsWhat } from "./originals";
 import { partAr } from "./parties";
 import { declinableAs, eblIssuerOf } from "./policy";
 import { creditOf, presentBy, refIn } from "./bank";
-import { docOf, orderOf } from "./engine";
+import { agentOf, docOf, orderOf, underHouseBill } from "./engine";
 import { CUSTOMS } from "./gov";
 import { bookedOn } from "./desk-card";
 import type { ChecklistItem, Doc, Org, Shipment, State } from "./types";
@@ -283,7 +283,7 @@ export function originalsCardWords(st: Pick<State, "orgs" | "docs" | "bankSets">
   // surrendered at origin and released by telex: the shipper's card says so, with the carrier's reference, where it had
   // simply gone (B4, 8 November)
   if (s.originals?.how === "telex" && org === s.exporter) return { telex: true as const, title: b("The original bills of lading", "أصول سندات الشحن"),
-    sent: b(`Surrendered at origin and released by telex${refIn(s.originals.ref)}. The carrier's agent releases the goods without them.`, `سُلّمت في بلد الشحن وأُفرج عنها برقياً${refIn(s.originals.ref)}، ويسلّم وكيل الناقل البضاعة دونها.`),
+    sent: b(`Surrendered at origin and released by telex${refIn(s.originals.ref)}. ${upperFirst(agentOf(st, s).en)} releases the goods without them.`, `سُلّمت في بلد الشحن وأُفرج عنها برقياً${refIn(s.originals.ref)}، ويسلّم ${agentOf(st, s).ar} البضاعة دونها.`),
     how: b("", "") };
   const owed = originalsFor(st, s, org);
   if (!owed || owed.from !== org || owed.how === "bank") return undefined;
@@ -292,6 +292,11 @@ export function originalsCardWords(st: Pick<State, "orgs" | "docs" | "bankSets">
     title: b(`The originals for ${to.en}`, `الأصول إلى ${to.ar}`),
     sent: sent ? b(`Sent${sent.courier ? ` by ${sent.courier}` : ""}${refIn(sent.ref)} on ${fmtDate(sent.at, "en")}.`, `أُرسلت${sent.courier ? ` عبر ${sent.courier}` : ""}${refIn(sent.ref)} في ${fmtDate(sent.at, "ar")}.`) : undefined,
     how: b(`${upperFirst(what.en)}${owed.how === "truck" ? ", with the truck." : ", by courier."}`, `${what.ar}${owed.how === "truck" ? "، مع الشاحنة." : "، بالبريد السريع."}`),
+    // a paper bill surrendered at origin instead, at the office of whoever issued it: under a forwarder's house bill the
+    // forwarder's, which releases it to its own agent at the port (run I, 10 November: "the carrier's office")
+    ...(underHouseBill(st, s)
+      ? { surrender: b("Or surrender them at the forwarder's office at origin.", "أو سلّموها في مكتب وكيل الشحن في بلد الشحن."), releaseRef: b("Forwarder's release reference (optional)", "مرجع إفراج وكيل الشحن (اختياري)") }
+      : { surrender: b("Or surrender them at the carrier's office at origin.", "أو سلّموها في مكتب الناقل في بلد الشحن."), releaseRef: b("Carrier's release reference (optional)", "مرجع إفراج الناقل (اختياري)") }),
   };
 }
 

@@ -152,7 +152,9 @@ describe("the telex release, after opening", () => {
     expect(originalsOwed(st, file(id))?.bills ?? false).toBe(false);
     expect(told("gulf", /released by telex/)).toBe(true);
     // the shipper's own card says where its originals went, with the carrier's reference (B4, 8 Nov: it simply vanished)
-    expect(originalsCardWords(st, file(id), "ningbo")?.sent?.en).toBe("Surrendered at origin and released by telex (TLX-88). The carrier's agent releases the goods without them.");
+    // (the agent named as the file's bill makes it, as every other screen names it: the line's shipping agent here, the
+    // forwarder's agent at the port under a house bill; D387)
+    expect(originalsCardWords(st, file(id), "ningbo")?.sent?.en).toBe("Surrendered at origin and released by telex (TLX-88). The shipping agent releases the goods without them.");
     expect(refusal(() => COMMANDS.releaseByTelex(st, sup, id, "TLX-88"))).toBe("not_yours");
     // sent by courier already, the originals are on their way
     const sent = open();

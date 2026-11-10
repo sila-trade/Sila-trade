@@ -872,10 +872,10 @@ function OriginalsCard({ s, me }: { s: Shipment; me: Me }) {
         {/* a paper bill no bank holds title through: surrendered at origin instead, the carrier releasing it by telex */}
         {owed.bills && canReleaseByTelex(st, s, me.actor) && (telex
           ? <div className="mt-3 flex flex-wrap items-end gap-3 border-t border-line pt-3">
-              <div className="w-48"><label htmlFor="telex-ref" className={label}>{tx("Carrier's release reference (optional)", "مرجع إفراج الناقل (اختياري)")}</label><input id="telex-ref" value={ref} onChange={(e) => setRef(e.target.value)} maxLength={80} className={field} /></div>
+              <div className="w-48"><label htmlFor="telex-ref" className={label}>{say(w.releaseRef)}</label><input id="telex-ref" value={ref} onChange={(e) => setRef(e.target.value)} maxLength={80} className={field} /></div>
               <button onClick={() => { try { setErr(""); releaseByTelex(me.actor, s.id, ref); } catch (e) { setErr(problemText(e, tx)); } }} className={btn.secondary}>{tx("Record the telex release", "سجّلوا الإفراج البرقي")}</button>
             </div>
-          : <p className="mt-3 text-[12.5px] text-muted">{tx("Or surrender them at the carrier's office at origin. ", "أو سلّموها في مكتب الناقل في بلد الشحن. ")}<button onClick={() => setTelex(true)} className="font-medium text-accent-text">{tx("Released by telex", "إفراج برقي")}</button></p>)}
+          : <p className="mt-3 text-[12.5px] text-muted">{say(w.surrender)} <button onClick={() => setTelex(true)} className="font-medium text-accent-text">{tx("Released by telex", "إفراج برقي")}</button></p>)}
         {err && <p className="mt-2 text-[12.5px] text-bad">{err}</p>}
       </>}
     </Card>

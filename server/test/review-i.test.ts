@@ -1,6 +1,10 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { isOpen } from "@core/engine";
+import { COMMANDS } from "@core/actions";
+import { isOpen, underHouseBill } from "@core/engine";
 import { declarationCard } from "@core/declaration-card";
+import { originalsCardWords } from "@core/link-words";
+import { planFor } from "@core/plan";
+import { viewFor } from "@core/view";
 import { isLicensed, titleOf } from "@core/roles";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
@@ -44,5 +48,34 @@ describe("run I", () => {
     const after = declarationCard(st, s, { org: s.broker!, person: who.id });
     expect(after.open).toBeUndefined();
     expect(after.status?.en).toBe("Approve and sign once the delivery order is in");
+  });
+
+  it("under a forwarder's house bill the supplier hands the originals for the forwarder's agent, and surrenders them at the forwarder's office", () => {
+    const imp = { org: "gulf", person: "p-fatima" }, sup = { org: "ningbo", person: "p-chen" };
+    const actor = (org: string) => ({ org, person: Object.values(st.people).find((p) => p.org === org && !p.left)!.id });
+    const id = COMMANDS.createShipment(st, imp, { mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", forwarder: "wafra", currency: "USD", incoterm: "FOB Ningbo",
+      codes: ["940320909999"], share: true, broker: "mirqab", payment: "open", billKind: "paper" } as never) as string;
+    COMMANDS.answerOrder(st, sup, id, true);
+    const file = () => st.shipments.find((x) => x.id === id)!;
+    const item = (t: string) => file().checklist.find((x) => x.type === t)!;
+    const pdf = (n: string) => ({ name: `${n}.pdf`, size: 1000, sha256: [...n].map((c) => c.charCodeAt(0).toString(16)).join("").padEnd(64, "0").slice(0, 64) });
+    const lines = [{ desc: { en: "Metal shelving", ar: "رفوف معدنية" }, hs: "940320909999", qty: 500, unit: "pcs", unitPrice: 30, value: 15000, netKg: 2000, grossKg: 2400, packages: 50, origin: "CN" }];
+    const send = (a: { org: string; person: string }, t: string, e: Record<string, unknown>, dates?: { etd?: string; eta: string }) =>
+      COMMANDS.submitDocument(st, a, id, item(t).key, pdf(`${id}-${t}`), "member", dates ? { dates } as never : undefined, e as never);
+    if (item("PROFORMA")) send(sup, "PROFORMA", { number: "PI-1", date: "2026-11-08", currency: "USD", incoterm: "FOB", total: 15000, lines });
+    send(sup, "INV", { number: "INV-1", date: "2026-11-09", currency: "USD", incoterm: "FOB", total: 15000, lines });
+    if (item("PL")) send(sup, "PL", { number: "PL-1", date: "2026-11-09", lines });
+    send(actor(item("BL").owner), "BL", { number: "HBL-1", date: "2026-11-10", vessel: "PEARL RIVER STAR", voyage: "2648W", container: "SFLU4812330", packages: 50, grossKg: 2400, pol: "Ningbo", polCode: "CNNGB", pod: "Shuwaikh Port", podCode: "KWSWK", consignee: "gulf", originals: 3 }, { etd: "2026-11-10", eta: "2026-12-03" });
+    expect(underHouseBill(st, file())).toBe(true);
+    // (its agent at the port not named yet, as the forwarder's bill on Test left it)
+    file().agent = undefined;
+    const v = viewFor(st, "ningbo"), s = v.shipments.find((x) => x.id === id)!;
+    const me = { ws: "trade", org: v.orgs.ningbo, person: v.people["p-chen"], actor: sup, admin: true, licensed: false, st: v } as unknown as Parameters<typeof planFor>[1];
+    const step = planFor(s, me, Date.parse(AT), { L: (x: { en: string }) => x.en, lang: "en", tx: (en: string) => en } as never);
+    expect(String(step.title)).toMatch(/^Send the originals to /);
+    expect(String(step.body)).toContain("one is handed to the forwarder's agent at the port for the delivery order");
+    const w = originalsCardWords(st, file(), "ningbo")!;
+    expect(w.surrender?.en).toBe("Or surrender them at the forwarder's office at origin.");
+    expect(w.releaseRef?.en).toBe("Forwarder's release reference (optional)");
   });
 });
