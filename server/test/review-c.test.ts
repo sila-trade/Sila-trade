@@ -1,7 +1,7 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { draweeSaidWords } from "@core/bank-words";
 import { packFactsCard } from "@core/customs-card";
-import { noticeDays } from "@core/engine";
+import { lotOf, noticeDays } from "@core/engine";
 import { resetEnv, setEnv } from "@core/env";
 import { stepDocsWords } from "@core/guide-words";
 import { linkClosedWords } from "@core/link-words";
@@ -9,7 +9,7 @@ import { MAIL } from "@core/mail";
 import { modeTerms, OTHER_MODES_WORDS } from "@core/mode-words";
 import { seed } from "@core/seed";
 import { issueDeliveryWords } from "@core/sheet-words";
-import type { BankSet, Mode, Shipment, State } from "@core/types";
+import type { BankSet, Doc, Line, Mode, Shipment, State } from "@core/types";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
 // The by-hand review on Test after batch AC, run C (10 Nov, SF-26-01227: documents against acceptance of a 60-day draft
@@ -69,6 +69,17 @@ describe("review after batch AC, run C", () => {
     const early = air({ eta: "2026-11-12T08:00:00.000Z", customs: { ...st.shipments[0].customs, sharedAt: "2026-11-09T22:00:00.000Z" } });
     expect(noticeDays(early)).toBe(2);
     expect(packFactsCard(st, early, Date.parse(AT)).sent?.en).toBe("sent 10 Nov 2026");
+  });
+
+  it("packing list lines under one code count against their own invoice line, not the first (#216)", () => {
+    const line = (desc: string, qty: number, unitPrice: number) => ({ hs: "830242000000", desc: { en: desc, ar: desc }, qty, unit: "PCE", unitPrice, value: qty * unitPrice, origin: "CN" }) as unknown as Line;
+    const inv = { lines: [line("Steel shelf brackets, adjustable, zinc plated", 2400, 2.1), line("Steel cabinet hinges and drawer runners", 1800, 2.52)] } as unknown as Doc;
+    // named by its description
+    const pl = { lines: [line("Steel cabinet hinges and drawer runners", 900, 0), line("Steel shelf brackets, adjustable, zinc plated", 1200, 0)] } as unknown as Doc;
+    expect(lotOf(inv, pl)!.map((x) => [x.of, x.line.qty, x.line.value])).toEqual([[1, 900, 2268], [0, 1200, 2520]]);
+    // no description in common: by its place among the lines under that code
+    const plain = { lines: [line("Item A", 100, 0), line("Item B", 50, 0)] } as unknown as Doc;
+    expect(lotOf(inv, plain)!.map((x) => x.of)).toEqual([0, 1]);
   });
 
   it("the e-mail asking for documents says what to upload (D329)", () => {

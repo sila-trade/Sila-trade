@@ -956,10 +956,22 @@ export function lotOf(inv: Doc, pl?: Doc): { of: number; line: Line }[] | undefi
   if (!il.length || !pls.length) return undefined;
   const code = (hs?: string) => (hs ?? "").replace(/\D/g, "");
   const words = (l: Line) => new Set(l.desc.en.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 3));
+  const shared = (y: Line, mine: Set<string>) => [...words(y)].filter((w) => mine.has(w)).length;
+  // the invoice's lines under a code: its own, else its heading's six digits
+  const under = (c: string) => { const all = il.map((_, k) => k); const full = all.filter((k) => code(il[k].hs) === c); return full.length ? full : all.filter((k) => code(il[k].hs).slice(0, 6) === c.slice(0, 6)); };
   return pls.flatMap((x, i) => {
     const c = code(x.hs), mine = words(x);
-    const j = c ? [il.findIndex((y) => code(y.hs) === c), il.findIndex((y) => code(y.hs).slice(0, 6) === c.slice(0, 6))].find((k) => k >= 0) ?? -1
-      : [mine.size ? il.findIndex((y) => [...words(y)].filter((w) => mine.has(w)).length >= Math.min(2, mine.size)) : -1, il.length === pls.length ? i : -1].find((k) => k >= 0) ?? -1;
+    // (several invoice lines under one code, the shelf brackets and the hinges of run C: the one its description names,
+    // else the one in the same place among them; each packing list line counted against the first of them was a fault)
+    const pick = (ks: number[]) => {
+      if (ks.length < 2) return ks[0] ?? -1;
+      const best = Math.max(...ks.map((k) => shared(il[k], mine))), named = ks.filter((k) => shared(il[k], mine) === best);
+      if (mine.size && best >= Math.min(2, mine.size) && named.length === 1) return named[0];
+      const nth = pls.slice(0, i).filter((y) => code(y.hs) === c).length;
+      return ks[nth] ?? ks[0];
+    };
+    const j = c ? pick(under(c))
+      : [mine.size ? il.findIndex((y) => shared(y, mine) >= Math.min(2, mine.size)) : -1, il.length === pls.length ? i : -1].find((k) => k >= 0) ?? -1;
     if (j < 0) return [];
     const l = il[j];
     return [{ of: j, line: { ...l, qty: x.qty, value: Math.round(x.qty * l.unitPrice * 100) / 100, netKg: x.netKg, grossKg: x.grossKg, packages: x.packages, kind: x.kind ?? l.kind,

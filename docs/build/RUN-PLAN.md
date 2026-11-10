@@ -898,6 +898,7 @@ Numbered on from D66. Each: the run, what happened, the rule, the fix, its state
 | D330 | Run C, the airport officer's file | "Notice given: None: sent on or after arrival · sent 10 Nov 2026": the notice counted from hours, not Kuwait days, in the officer's card, the notice signal and the monthly brief | Fixed: one count in Kuwait days (engine.ts noticeDays) for all three; "None" said once, with the day it reached the post | fixed, on wip |
 | D331 | Run C, the importer's steps in Arabic | "مستندان، كلها مقدّمة" for two documents | Fixed: "مستندان، كلاهما مقدّم" (guide-words.ts) | fixed, on wip |
 | D332 | Run C, the importer's file once customs released the goods | The lead read "Released by customs" alone; the draft it accepted, due 9 Jan 2027, was only in the steps below | Fixed: the accepted draft stays among the importer's standing lines until it is paid, under whatever leads (plan.ts asksOf) | fixed, on wip |
+| D333 | Run C's invoice, two lines under one tariff code (shelf brackets and hinges, 8302.42), and an invoice shipped in parts | Each packing list line under that code counted against the invoice's first line: the part a file carries, and the check on parts shipped beyond the invoice, read the wrong line (task 216) | Fixed: the line its description names, else the one in the same place among the lines under that code (engine.ts lotOf; test review-c) | fixed, on wip |
 
 ## Questions for the owner, answered from practice (3 Nov, night)
 
