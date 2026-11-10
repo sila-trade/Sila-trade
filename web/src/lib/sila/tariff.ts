@@ -487,6 +487,21 @@ const fittedOnly = (x: string) => /^((specially|electrically)\s+)?(fitted|equipp
 /** A line's words that are only a participle and how, naming no goods: "Agglomerated with resins", "Non-agglomerated"
  *  (of particle board: a file read "Ceramic sinks and agglomerated with resins of wood", 9 November). */
 const participial = (x: string) => /^(non-)?[a-z]{4,}ed(\s+(with|by|in|on)\s.*)?$/i.test(x);
+/**
+ * The GCC tariff's whole description, written as its levels ("Coal, other than anthracite… - coal powder"): the first
+ * level's first clause, then the line's own words. (lineName names a line by it where its own words say too little, and
+ * the goods' Arabic name follows it there: nameOf.)
+ */
+export function wholeDescription(x: string, arabic = false): string {
+  const clip = (t: string, n: number) => (t.length > n ? `${t.slice(0, n).replace(/[\s,،]+\S*$/, "")}…` : t);
+  // (and the GCC text's spelling slips: 7323.99's "artciles")
+  const parts = x.replace(/\s&\s/g, arabic ? " و" : " and ").replace(/\bartciles\b/g, "articles").replace(/[.]\s*$/, "").split(/\s+-\s+/).map((p) => p.trim()).filter(Boolean);
+  // (without the brackets that only point at the lines beside it: "(excluding high speed and silicon-manganese steel)")
+  const top = clip(parts[0].split(arabic ? "؛" : ";")[0].replace(/\s*\((excluding|other than|except)\b[^)]*\)?/gi, "").replace(/[.;:,،؛]\s*$/, "").trim(), parts.length > 1 ? 70 : 90);
+  const own = clip(parts[parts.length - 1], 70);
+  return parts.length > 1 ? `${top}: ${arabic ? own : lowerFirst(own)}` : top;
+}
+
 export function lineName(l: KwLine, underHeading = false): Bi {
   // a name that says little alone: "Other", a state ("Fresh", "Crushed or ground"), or a fragment that continues
   // its parent ("of a kind used for…")
@@ -502,16 +517,7 @@ export function lineName(l: KwLine, underHeading = false): Bi {
   // a level's first clause, without the exclusions that only point at other subheadings ("other than those of 6907.30")
   const first = (x: string) => clip(x.split(";")[0].replace(/,\s*other than those\b[^:]*$/i, "").replace(/[.;:,]\s*$/, "").trim(), 70);
   const lower = lowerFirst;
-  // the GCC tariff's whole description, written as its levels ("Coal, other than anthracite… - coal powder"): the first
-  // level's first clause, then the line's own words
-  const whole = (x: string, arabic = false) => {
-    // (and the GCC text's spelling slips: 7323.99's "artciles")
-    const parts = x.replace(/\s&\s/g, arabic ? " و" : " and ").replace(/\bartciles\b/g, "articles").replace(/[.]\s*$/, "").split(/\s+-\s+/).map((p) => p.trim()).filter(Boolean);
-    // (without the brackets that only point at the lines beside it: "(excluding high speed and silicon-manganese steel)")
-    const top = clip(parts[0].split(arabic ? "؛" : ";")[0].replace(/\s*\((excluding|other than|except)\b[^)]*\)?/gi, "").replace(/[.;:,،؛]\s*$/, "").trim(), parts.length > 1 ? 70 : 90);
-    const own = clip(parts[parts.length - 1], 70);
-    return parts.length > 1 ? `${top}: ${arabic ? own : lower(own)}` : top;
-  };
+  const whole = wholeDescription;
   // (a name, without the full stop the tariff's description ends on)
   const d = noStop(l.desc.en.trim());
   let en = d;
@@ -740,7 +746,8 @@ function nameOf(kw: KwLine[]): Bi {
   // it; and no comma before what it is made of, "أحواض غسيل من صلب", as the English "Washing sinks of stainless steel":
   // run F, 10 November)
   // (and a space after its comma, "بياضات أُخر للأسرة، من قطن" never "للأسرة،من قطن")
-  const asName = (x: string) => x.replace(/(^|\s)و\s+(?=[\u0621-\u064A])/g, "$1و").replace(/\s*،\s*(?=من\s)/g, " ").replace(/،(?=[^\s\d])/g, "، ");
+  // (and the tariff's slips: "أوصيني" for "or china", "أو صيني"; "ادوات" for "أدوات")
+  const asName = (x: string) => x.replace(/(^|\s)أوصيني(?=[\s،,.]|$)/g, "$1أو صيني").replace(/(^|\s)(و?)ادوات(?=\s)/g, "$1$2أدوات").replace(/(^|\s)و\s+(?=[\u0621-\u064A])/g, "$1و").replace(/\s*،\s*(?=من\s)/g, " ").replace(/،(?=[^\s\d])/g, "، ");
   const name = (l: KwLine): Bi => {
     const x = named(l), en = madeWhole(x.en), ar = asName(madeWhole(x.ar));
     // ("Parts" alone, its heading's parts: "أجزاء عنفات (توربينات) هيدروليكية…")
@@ -791,19 +798,37 @@ function nameOf(kw: KwLine[]): Bi {
     if (othersAr && /;/.test(l.heading.en) && /^others?\s+(?!(of|in|for|with|than|not|whether|kinds?|types?|parts?)\b)\p{L}{3,}\s+\p{L}{3,}/iu.test(noStop(l.desc.en.trim())))
       return { en, ar: short(othersAr[2].replace(/\s+(أخر|أُخر|أخرى|اخر)\.?$/, "")) };
     const vagueAr = arVague(a) || arState(a) || participial(noStop(l.desc.en.trim())) || (fittedOnly(noStop(l.desc.en.trim())) && (a.length <= 40 || /^(معد|مصمم|مزود|مجهز|تعمل|يعمل|المستعمل|مستعمل|صالح|متحد|تتضمن|تزود|مهيأ)/.test(a)));
+    // a line the English names by the GCC tariff's whole description (lineName) and by what its goods are made of,
+    // "Tableware and kitchenware, of porcelain or china" for 6911.10's "Other": where the heading's Arabic leaves the
+    // material out ("أواني وأدوات للمائدة أو المطبخ وأدوات منزلية أخر"), the whole description's, which says it (run J,
+    // 10 November)
+    // (only where the whole description names the same goods as the heading's words it narrows, by their first word:
+    // "أثاث من لدائن" for "أثاث أُخر وأجزاؤه", never another item of the GCC text's list, "مقابض فراجين" for boot trees;
+    // its "(غ.م.ك)", the Arabic "n.e.s.", and a clause that only excludes, "عدا …", left out as the English leaves them;
+    // and a word the GCC text runs on after its "ة", "مسطحةبالتجليخ", set apart)
+    const head1 = (x: string) => (x.trim().split(/\s+/)[0] ?? "").replace(/^و?(ال)?/, "").replace(/[،,.:]+$/, "");
+    const material = (ar: string): string => {
+      if (!vagueAr || !l.full?.en || !l.full.ar || n.en !== wholeDescription(l.full.en) || !/(^|,\s|\s)of\s+[a-z]/i.test(en) || /(^|\s)من(\s|…|$)/.test(ar)) return ar;
+      const top = arAbove(l, said).replace(/ة(?=[\u0621-\u064A])/g, "ة ").replace(/لا(?=(يزيد|تزيد|يتجاوز|تتجاوز|يقل|تقل)(\s|$))/g, " لا ")
+        .replace(/\s*\(?\s*غ\s*\.?\s*م\s*\.?\s*ك\s*\.?\s*\)?/g, "").replace(/\s*[،,]?\s+(عدا|باستثناء)\s.*$/, "")
+        .replace(/(?<=[\u0621-\u064A])\s*,\s*(?=[\u0621-\u064A])/g, "، ").replace(/(،\s*)+،/g, "،").replace(/\s*،\s*(?=من\s)/g, " ").replace(/\s{2,}/g, " ").trim();
+      if (/^(من|غيرها|غيره|أخرى|أخر)(\s|$)/.test(top) || head1(top) !== head1(ar)) return ar;
+      const with_ = short(asEnglish(top, en)).replace(/،(\s*،)+/g, "،").replace(/\s*[،,]\s*$/, "");
+      return /(^|\s)من\s/.test(with_) ? with_ : ar;
+    };
     const byWords = vagueAr ? fromHeading(l, said) : undefined;
     // (the second only in a heading that is one list, "Dates, figs, pineapples…": where its parts are set apart by "؛", the
     // Arabic parts don't always run in the English order)
     const again = byWords && !byWords.item && byWords.ar === l.heading.ar && en !== said && !l.heading.ar.includes("؛") ? fromHeading(l, en) : undefined;
     const up = again?.item ? again : byWords;
-    if (up?.item) return { en, ar: short(up.item) };
+    if (up?.item) return { en, ar: material(short(up.item)) };
     // the English named by the first item of the list the Arabic comes from
     const from = up ? up.en : l.desc.en;
     const head = (x: string) => x.split(/[,;:(]/)[0].replace(/\.\s*$/, "").trim().toLowerCase();
     const first = /,/.test(from) && said.toLowerCase() === head(from) ? 1 + (said.match(/ and /g) ?? []).length : 0;
     // (never a lone word for a name of three or more: "آلات" of "آلات وأجهزة تكييف الهواء…" for "Air conditioning machines")
     const ar = short(asEnglish(up ? up.ar : a, en, first > 0), first);
-    return { en, ar: first && !/\s/.test(ar) && said.split(/\s+/).length >= 3 ? short(asEnglish(up ? up.ar : a, en)) : ar };
+    return { en, ar: material(first && !/\s/.test(ar) && said.split(/\s+/).length >= 3 ? short(asEnglish(up ? up.ar : a, en)) : ar) };
   };
   // one name for lines one of whose names takes in the other's ("Cinnamon" in "Cinnamon and cinnamon-tree flowers")
   const all = [...new Map(kw.map((l) => { const m = name(l); return [m.en, m] as const; })).values()];

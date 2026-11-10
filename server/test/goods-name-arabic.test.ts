@@ -76,3 +76,22 @@ describe("a capacity the English name leaves out goes from the Arabic too (R22a)
     for (const hs of ["841510100001", "220421000000"]) expect(goodsName([lineOf(hs)!]).ar).not.toMatch(/\d\s*(ألف|لتر)…$/);
   });
 });
+
+describe("the Arabic names the goods by the same level as the English (run J, D399)", () => {
+  it("a line the English names by the GCC tariff's whole description and its material says the material in Arabic too", () => {
+    // (run J, 10 November: "Tableware and kitchenware, of porcelain or china" read "أواني وأدوات للمائدة أو المطبخ وأدوات منزلية
+    // أخر", with other household articles and no porcelain)
+    expect(ar("691110009999")).toBe("أواني وأدوات للمائدة أو المطبخ من بورسلين أو صيني");
+    expect(ar("940370009999")).toBe("أثاث من لدائن");
+    expect(ar("940330900000")).toBe("أثاث من خشب من النوع المستخدم في المكاتب");
+    expect(ar("740829000000")).toBe("أسلاك من خلائط نحاس");
+    // (no comma left doubled or trailing, no "(غ.م.ك)", no clause that only excludes)
+    expect(ar("020329000000")).toBe("لحوم من فصيلة الخنازير، مجمدة");
+    for (const hs of ["640520009999", "290319909999", "940389009999", "720429000000", "120991990000"]) expect(ar(hs)).not.toMatch(/[،,]\s*$|،\s*،|غ\.?\s?م\.?\s?ك|\sعدا\s|\sباستثناء\s/);
+  });
+  it("never another item of the GCC text's list than the heading's words name", () => {
+    expect(ar("441700909999")).not.toMatch(/مقابض/);
+    expect(ar("481830900000")).not.toMatch(/أغطية المناضد/);
+    expect(ar("870899000000")).not.toMatch(/مكابح/);
+  });
+});
