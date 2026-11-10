@@ -20,7 +20,9 @@ export function need(ok: unknown, code: string, en: string, ar: string): asserts
  * something still open (a document out for correction, the goods not here yet, an agency's release not in) that whoever
  * takes the step may go past, at their discretion: the step then records what was open (docs/adr/0018).
  */
-export type Blocker = { code: string; reason: Bi; flag?: true };
+// (`on`: the checklist item it is about, where it is about one, so a screen listing what is open and what holds the
+// signing says each document once)
+export type Blocker = { code: string; reason: Bi; flag?: true; on?: string };
 export const blocker = (code: string, en: string, ar: string): Blocker => ({ code, reason: { en, ar } });
 export const flag = (code: string, en: string, ar: string): Blocker => ({ code, reason: { en, ar }, flag: true });
 

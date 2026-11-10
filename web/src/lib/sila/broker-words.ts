@@ -20,7 +20,9 @@ export function declarationStatusWords(s: Shipment, { licensed, held, toPrepare,
   const d = s.declaration;
   if (d.state === "not_ready" || d.state === "draft") {
     if (!licensed) { const n = approver ?? b("a licensed broker", "مخلّص مرخّص"); return b(`Waiting for ${n.en} to approve and sign`, `بانتظار اعتماد ${n.ar} وتوقيعه`); }
-    return held.includes("no_delivery_order") ? b("Approve and sign once the delivery order is in", "اعتمدوه ووقّعوه بعد ورود إذن التسليم")
+    // (the delivery order named only when nothing else holds it: never "once the delivery order is in" while documents
+    // are still to come, run I)
+    return held.length && held.every((x) => x === "no_delivery_order") ? b("Approve and sign once the delivery order is in", "اعتمدوه ووقّعوه بعد ورود إذن التسليم")
       : held.length ? b("Not ready to sign yet", "لا يوقَّع بعد")
       : !toPrepare ? b("Ready for you to approve and sign", "جاهز لاعتمادكم وتوقيعكم") : b(`Ready to sign once ${toPrepare} more ${toPrepare === 1 ? "is" : "are"} in`, `جاهز للتوقيع بعد اكتمال ${toPrepare}`);
   }

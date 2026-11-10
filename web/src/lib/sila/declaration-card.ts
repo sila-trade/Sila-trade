@@ -38,6 +38,12 @@ export function declarationCard(st: State, s: Shipment, a: Actor) {
   const noOrder = (d.state === "draft" || d.state === "not_ready") && s.mode !== "land" && s.checklist.some((i) => i.type === "DO" && isOpen(i));
   const refused = refusals(toPrepare);
   const checks = govChecks(s);
+  // the documents the sheet lists as still open, and those of them that hold the signing: each said once, there (run I,
+  // 10 November: three documents with the importer read twice, "you can approve and sign it now" above them while the
+  // signing waited for them)
+  const listed = new Set(toPrepare.map((x) => x.on).filter(Boolean));
+  const holding = new Set(held.map((x) => x.on).filter(Boolean));
+  const listedHold = toPrepare.some((x) => !!x.on && holding.has(x.on));
   return {
     data: { toPrepare, held, flagged },
     licensed,
@@ -45,8 +51,8 @@ export function declarationCard(st: State, s: Shipment, a: Actor) {
     status: declarationStatusWords(s, { licensed, held: held.map((x) => x.code), toPrepare: toPrepare.length, approver: approver?.name }),
     // what is still open before it is prepared, and what that means for this person
     open: toPrepare.length ? {
-      sub: b(`${refused.length ? "Signing waits for these." : licensed ? "You can approve and sign it now, or once these are in." : "You can send it to a licensed broker now, or once these are in."}${agenciesOn() ? " An agency's release comes after the declaration." : ""}`,
-        `${refused.length ? "ينتظر التوقيع ما يلي." : licensed ? "يمكنكم اعتماد البيان وتوقيعه الآن أو بعد ورود ما يلي." : "يمكنكم إرساله إلى مخلّص مرخّص الآن أو بعد ورود ما يلي."}${agenciesOn() ? " ويأتي إفراج الجهات بعد البيان." : ""}`),
+      sub: b(`${refused.length || (licensed && listedHold) ? "Signing waits for these." : licensed && held.length ? "Signing doesn't wait for these." : licensed ? "You can approve and sign it now, or once these are in." : "You can send it to a licensed broker now, or once these are in."}${agenciesOn() ? " An agency's release comes after the declaration." : ""}`,
+        `${refused.length || (licensed && listedHold) ? "ينتظر التوقيع ما يلي." : licensed && held.length ? "لا ينتظر التوقيع ما يلي." : licensed ? "يمكنكم اعتماد البيان وتوقيعه الآن أو بعد ورود ما يلي." : "يمكنكم إرساله إلى مخلّص مرخّص الآن أو بعد ورود ما يلي."}${agenciesOn() ? " ويأتي إفراج الجهات بعد البيان." : ""}`),
       reasons: toPrepare.map((x) => x.reason),
     } : undefined,
     // the step to approve and sign: to a licensed broker, what holds it and what only flags; to a colleague without the
@@ -56,7 +62,7 @@ export function declarationCard(st: State, s: Shipment, a: Actor) {
       // D381)
       lead: refused.length ? refused[0].reason : !toPrepare.length && !held.length ? b("Every document is in and checked. Review what you sign: the values and the documents as filed.", "اكتملت المستندات وفُحصت كلها. راجعوا ما توقّعونه: القيم والمستندات كما تُقدَّم.")
         : !toPrepare.length ? b("The other documents are in and checked. Review what you sign: the values and the documents as filed.", "وردت المستندات الأخرى وفُحصت. راجعوا ما توقّعونه: القيم والمستندات كما تُقدَّم.") : b("What's still open is listed on this sheet: sign once it's in.", "ما لم يكتمل مذكور في هذه الورقة: وقّعوا بعد اكتماله."),
-      held: held.map((x) => x.reason), flagged: flagged.map((x) => x.reason),
+      held: held.filter((x) => !x.on || !listed.has(x.on)).map((x) => x.reason), flagged: flagged.filter((x) => !x.on || !listed.has(x.on)).map((x) => x.reason),
       orderFirst: !held.length && noOrder ? deliveryOrderFirstWords(st, s, hasArrived(s)) : undefined,
     } : undefined,
     unlicensed: licensed ? undefined : d.state === "draft" ? onlyLicensedWords(approver?.name) : b("Only a licensed broker approves and signs it.", "لا يعتمده ويوقّعه إلا مخلّص مرخّص."),

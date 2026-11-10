@@ -234,7 +234,7 @@ export function prepareBlockers(st: St, s: Shipment, a: Actor): Blocker[] {
   if (!inForce(st, s.importer, a.org)) return [...out, NOT_APPOINTED];
   if (s.declaration.state !== "not_ready") return [...out, blocker("already_prepared", "The declaration is already prepared", "البيان مُعدّ بالفعل")];
   for (const it of s.checklist) {
-    const owner = short(st, it.owner, { en: "its sender", ar: "المرسل" });
+    const owner = short(st, it.owner, { en: "its sender", ar: "المرسل" }), n = out.length;
     // only what the broker declares from: a document it has no use for (the letter of credit, the bank's papers) never
     // holds it up, nor a bank's refusal of a document in the seller's presentation (the sale's matter, not customs')
     if (it.owner !== a.org && !usersOf(st, s, it.type).includes(a.org)) continue;
@@ -250,6 +250,7 @@ export function prepareBlockers(st: St, s: Shipment, a: Actor): Blocker[] {
     else if (it.held || (it.doc && !seesDoc(st, s, a.org, it.doc))) out.push(flag("not_released", `The ${lower(it.label.en)} is in, with ${short(st, s.importer, { en: "the importer", ar: "المستورد" }).en} to send to you`, `${it.label.ar} مقدّمة، وتنتظر أن يرسلها ${short(st, s.importer, { en: "", ar: "المستورد" }).ar} إليكم`));
     else if (it.state === "in_review") out.push(flag("to_confirm", `The ${lower(it.label.en)} waits for ${owner.en} to confirm what Sila read`, `${it.label.ar} بانتظار أن يؤكد ${owner.ar} ما قرأته صلة`));
     else if (it.state !== "checked") out.push(flag("missing", `The ${lower(it.label.en)} isn't in yet (${owner.en})`, `${it.label.ar} لم تُقدَّم بعد (${owner.ar})`));
+    for (const x of out.slice(n)) x.on = it.key;
   }
   // a check on the credit is the sale's and its banks' (it never holds up, or reaches, the declaration), and the broker
   // is flagged only on checks of documents it sees
@@ -280,17 +281,18 @@ export function approveBlockers(st: St, s: Shipment, a: Actor): Blocker[] {
     // approved once the corrected one is in (the value and the goods declared come from it; WTO Valuation Agreement Art. 1)
     for (const it of correctionsOpen(st, s, a.org)) {
       const owner = short(st, it.owner, { en: "its sender", ar: "مرسله" });
-      out.push(blocker("correction_open", `The ${lower(it.label.en)} is back with ${owner.en} for correction. Approve the declaration once the corrected one is in`, `${it.label.ar} لدى ${owner.ar} للتصحيح. ويُعتمد البيان بعد ورود المصحّح`));
+      out.push({ ...blocker("correction_open", `The ${lower(it.label.en)} is back with ${owner.en} for correction. Approve the declaration once the corrected one is in`, `${it.label.ar} لدى ${owner.ar} للتصحيح. ويُعتمد البيان بعد ورود المصحّح`), on: it.key });
     }
     // a required document the declaration is made from that isn't in, or isn't with the broker: approved once it is
     for (const it of declaredFrom(st, s, a.org)) {
       if (it.state === "needs_correction" || gateOf(it) === "release" || fromFiling(it)) continue;
-      const owner = short(st, it.owner, { en: "its sender", ar: "مرسله" });
+      const owner = short(st, it.owner, { en: "its sender", ar: "مرسله" }), n = out.length;
       // a document no rule requires, that the importer chose to add, flags only
       const optional = !!it.rule && !!s.asked?.includes(it.rule);
       if (it.held || (it.doc && !seesDoc(st, s, a.org, it.doc))) out.push((optional ? flag : blocker)("not_released", `The ${lower(it.label.en)} is in, and ${short(st, s.importer, { en: "the importer", ar: "المستورد" }).en} still has to send it to you. Approve the declaration once you have it`, `${it.label.ar} مقدّمة، وما زال على ${short(st, s.importer, { en: "", ar: "المستورد" }).ar} إرسالها إليكم. ويُعتمد البيان بعد وصولها`));
       else if (it.state === "in_review") out.push(flag("to_confirm", `The ${lower(it.label.en)} waits for ${owner.en} to confirm what Sila read`, `${it.label.ar} بانتظار أن يؤكد ${owner.ar} ما قرأته صلة`));
       else if (it.state !== "checked") out.push((optional ? flag : blocker)("missing", `${it.owner === a.org ? "You haven't" : `${upperFirst(owner.en)} hasn't`} sent the ${lower(it.label.en)} yet. Approve the declaration once it is in`, `${it.owner === a.org ? "لم ترسلوا" : `لم يرسل ${owner.ar}`} ${it.label.ar} بعد. ويُعتمد البيان بعد ورودها`));
+      for (const x of out.slice(n)) x.on = it.key;
     }
     // a plain error a check found (the invoice doesn't add up, another consignee, a document used on another file, a
     // code not in the tariff or prohibited goods): approved once it is put right

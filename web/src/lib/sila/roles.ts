@@ -57,9 +57,11 @@ export function titleOf(ws: Ws, p: Person): Bi {
   if (ws === "customs" && p.role.en) return p.role;
   const parts = (lang: "en" | "ar") => [...p.role[lang].split(" · "), ...accessOf(ws, p)[lang].split(" · ")].map((x) => x.trim()).filter(Boolean);
   const en = parts("en"), ar = parts("ar");
-  // a part said twice goes, by its English: the Arabic may differ in gender ("رئيسة" and "رئيس" are one "Head")
-  const seen = new Set<string>();
-  const keep = en.map((x) => { const k = x.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; });
+  // a part said twice goes, by its English: the Arabic may differ in gender ("رئيسة" and "رئيس" are one "Head"); so
+  // does a part an earlier one already says in more words ("Licensed customs broker · Licensed broker", "Head of
+  // post · Head")
+  const words = (x: string) => x.toLowerCase().split(/\s+/).filter(Boolean);
+  const keep = en.map((x, i) => !en.slice(0, i).some((y) => words(x).every((w) => words(y).includes(w))));
   // "Member" only when there's nothing else to say
   const kept = keep.filter(Boolean).length;
   const pick = (xs: string[], lang: "en" | "ar") => xs.filter((x, i) => (xs.length === en.length ? keep[i] : true) && !(kept > 1 && x === (lang === "en" ? "Member" : "عضو")));
