@@ -1,12 +1,11 @@
 import { type Bi, arDocs, arFor, lowerFirst, owns, upperFirst } from "../i18n";
-import { fmtDate, kwDay } from "../format";
-import { clock } from "./env";
-import { actName, actTo, adviceTotal, bankOpen, callsOnFile, creditNames, creditOf, dueFrom, eucp, financedBy, importerAsk, instructionWhat, maturityOf, nextActs, payByOf, presentBy, protestOnReturn, requestName, shortList, shortOwed, tenorText, unpaidAdvice, unpaidInstruction } from "./bank";
+import { fmtDate } from "../format";
+import { actName, actTo, adviceTotal, callsOnFile, creditNames, creditOf, dueFrom, eucp, financedBy, importerAsk, instructionWhat, maturityOf, nextActs, payByOf, presentBy, protestOnReturn, requestName, shortList, shortOwed, tenorText, unpaidAdvice, unpaidInstruction } from "./bank";
 import { guaranteeLine, guaranteeStage } from "./bills";
 import { docAs, docOn, billOfTitle, CARRIAGE_TYPES, itemsNamed } from "./catalog";
 import { collectingOf, isOpen, orderBill, transportDoc } from "./engine";
 import { certsToBank } from "./originals";
-import { bankJoined, billNotHeld, canAnswerCollection, eblActive, mustRegister, saleBeforeRelease, unpaidEnded, type Actor } from "./policy";
+import { bankJoined, billNotHeld, eblActive, mustRegister, saleBeforeRelease, unpaidEnded } from "./policy";
 import { eblReady } from "./kyb";
 import { byHand, partyNamed, surrenderee } from "./parties";
 import type { BankAct, BankActKind, BankSet, ChecklistItem, Doc, DocType, Shipment, State } from "./types";
@@ -848,35 +847,6 @@ export function titleStepWords(st: Pick<State, "orgs" | "docs">, doc: Doc, x: { 
 }
 
 // ---- The bank's desk and a file's line for a bank (titles.tsx).
-
-/** What is the bank's to do now on a file, in one line on its desk (titles.tsx BankDesk): a collection to take on, a
- * document asked of it, its next step on documents presented to it, or its release of goods consigned to it. */
-export function bankDeskTodo(st: Pick<State, "orgs" | "people" | "mandates" | "docs" | "bankSets">, s: Shipment, org: string, a: Actor, now = clock()): Bi | undefined {
-  if (canAnswerCollection(st, s, a)) return b("Handle the collection, or decline it", "اقبلوا التحصيل أو اعتذروا عنه");
-  const owed = s.checklist.find((i) => i.owner === org && isOpen(i));
-  if (owed) return b(`Send the ${lowerFirst(owed.label.en)}`, `أرسلوا ${owed.label.ar}`);
-  const set = (st.bankSets ?? []).find((x) => x.shipment === s.id && x.to === org && !x.replacedBy && bankOpen(s, x, st.bankSets));
-  const imp = short(st, s.importer), sel = short(st, s.exporter);
-  if (set) {
-    // a credit's documents are examined, within five banking days; a collection's are only presented to the importer (URC 522)
-    const at = set.presentedAt ?? set.at, last = set.acts?.at(-1);
-    // a draft accepted and not due yet: nothing for the bank until it matures, as its step on the file says (plan.ts:
-    // "The draft matures on…"); due, it records whether it was paid (run F, 10 November: the desk counted it to act on)
-    const maturing = last?.kind === "accepted" && !!last.maturity;
-    if (maturing && kwDay(new Date(now).toISOString()) < kwDay(last.maturity!)) return undefined;
-    return nextActs(s, set, st.bankSets).includes("remitted") ? b(`Remit the proceeds to ${sel.en}`, `حوّلوا الحصيلة إلى ${sel.ar}`)
-      : maturing ? b(`Record whether the draft that fell due ${fmtDate(last.maturity!, "en")} was paid`, `سجّلوا هل سُدّدت الكمبيالة التي استحقت في ${fmtDate(last.maturity!, "ar")}`)
-      : set.acts?.length ? b(`Record your next step on the documents presented ${fmtDate(at, "en")}`, `سجّلوا خطوتكم التالية على المستندات المقدّمة ${fmtDate(at, "ar")}`)
-      // (with an eBL and no certificate on paper, the set is in hand once the eBL reaches the bank: only between verified companies)
-      : !set.received && s.docs.some((id) => !!st.docs[id]?.ebl) && !certsToBank(st, s, set.docs).length ? (eblReady(st, org) ? undefined : b("Add your company's papers: the eBL reaches you once Sila has verified you", "أضيفوا أوراق شركتكم: يصلكم سند الشحن الإلكتروني بعد أن توثّقكم صلة"))
-      : !set.received ? b(`Record the originals presented ${fmtDate(at, "en")} when they reach you`, `سجّلوا استلام أصول المستندات المقدّمة ${fmtDate(at, "ar")} عند وصولها`)
-      : s.payment === "cad" ? b(`Present the documents to ${imp.en}`, `قدّموا المستندات إلى ${imp.ar}`)
-      : b(`Examine the documents presented ${fmtDate(at, "en")}`, `افحصوا المستندات المقدّمة ${fmtDate(at, "ar")}`);
-  }
-  // goods consigned to this bank, not released yet: its release, or the eBL endorsed on, is what the importer waits for
-  if (s.bankHold?.bank === org && !s.bankHold.released) return b(`Give your release of the goods to ${imp.en}`, `أعطوا إفراجكم عن البضاعة إلى ${imp.ar}`);
-  return undefined;
-}
 
 /** A count of files with something to act on, for a client's card on the bank's desk. */
 export const toActOn = (n: number): Bi => b(`${n} to act on`, `${n} بانتظار إجرائكم`);

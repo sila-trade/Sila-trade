@@ -1,6 +1,6 @@
 import { isBill, billRow } from "./catalog";
 import { type Bi, tidy } from "../i18n";
-import {  bankDeskTodo, eblCardWords, bankFileLine, bankReleaseWords, titlePassWords, titleStepWords,     recordGuaranteeWords, returnGuaranteeWords, anotherBankWords } from "./bank-words";
+import { eblCardWords, bankFileLine, bankReleaseWords, titlePassWords, titleStepWords,     recordGuaranteeWords, returnGuaranteeWords, anotherBankWords } from "./bank-words";
 import { canAnswerSurrender, brokerAsked, canAmend, canReturnOriginals, canShare, onImporterSide,   canPresentNow, canRecordBankRelease, canRecordGuarantee,  canReturnGuarantee, canReturnGuaranteeToBank, canCancelGuarantee, canAskAnotherBank, guaranteeKeeps, type Actor } from "./policy";
 import { creditOf, creditPending,   eblWithPresentation,  presentationDue, titleNextNow } from "./bank";
 import { bankRole, CUSTOMS, govShare, seesDoc } from "./view";
@@ -103,7 +103,7 @@ export function screenWords(st: State, s: Shipment, org: string, a: Actor): { sc
     add("the eBL's next holder", titlePassWords(st, s, doc, org, goes ? withDocs!.to : undefined));
     add("the eBL's next holder", titleNextNow(st, s, doc.ebl!, doc.consignee).map((x) => titleStepWords(st, doc, x, org, s)));
   }
-  if (bankRole(s, org)) add("the bank's desk", [bankDeskTodo(st, s, org, a), bankFileLine(st, s, org)]);
+  if (bankRole(s, org)) add("the bank's desk", [bankFileLine(st, s, org)]);
   // the eBL's card on the file, for every party it concerns (party-screen.tsx EblHeld)
   const bill = s.checklist.find((i) => isBill(i.type) && i.doc), eblDoc = bill?.doc ? st.docs[bill.doc] : undefined;
   if (eblDoc?.ebl) add("card for the eBL", eblCardWords(st, s, eblDoc, org));

@@ -5,9 +5,10 @@ import Link from "next/link";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { useT } from "../i18n-provider";
 import { btn, Card, CardHeader, cx, Empty } from "../ui";
-import { useSay, useTx } from "./bits";
+import { useNow, useSay, useTx } from "./bits";
 import { eblWhereWords, toIssueWords } from "@/lib/sila/ebl-words";
-import { bankDeskTodo, bankFileLine, toActOn } from "@/lib/sila/bank-words";
+import { bankFileLine, toActOn } from "@/lib/sila/bank-words";
+import { deskStep } from "@/lib/sila/desk-card";
 import { TitlePass } from "./title-pass";
 import { SurrenderAnswer } from "./surrender";
 import { fmtDate } from "@/lib/format";
@@ -62,12 +63,12 @@ const clientOf = (s: Shipment, org: string) => (s.sellerBank === org && s.bank !
  * in its space on the file.
  */
 export function BankDesk({ me }: { me: Me }) {
-  const { L } = useT();
-  const tx = useTx(), say = useSay();
+  const { L, lang } = useT();
+  const tx = useTx(), say = useSay(), now = useNow();
   const st = me.st, org = me.org.id;
   const nm = (id: string) => L(st.orgs[id]?.short ?? { en: "", ar: "" });
-  // what is the bank's to do on each file, from the rules core (bank-words.ts)
-  const todo = (s: Shipment): string | undefined => { const w = bankDeskTodo(st, s, org, me.actor); return w && say(w); };
+  // what is the bank's to do on each file: its step on the file, when it is the bank's to take (desk-card.ts deskStep)
+  const todo = (s: Shipment) => deskStep(s, me, now, { L, lang, tx });
   const files = st.shipments.filter((s) => !s.cancelled && !!bankRole(s, org))
     .map((s) => ({ s, now: todo(s) }))
     .sort((a, b) => Number(!!b.now) - Number(!!a.now));

@@ -2,7 +2,8 @@ import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { resetEnv, setEnv } from "@core/env";
 import { askedDueWords, eblRegisterWords } from "@core/link-words";
 import { presentBy } from "@core/bank";
-import { bankDeskTodo } from "@core/bank-words";
+import { deskStep } from "@core/desk-card";
+import { viewFor } from "@core/view";
 import { kwDay } from "../../web/src/lib/format";
 import { eblIssuerOf } from "@core/policy";
 import { STEP, stepsOf } from "@core/process";
@@ -55,16 +56,28 @@ describe("run F", () => {
     expect(askedDueWords(st, s, early as never, now)!.en).toMatch(/^Before shipping · /);
   });
 
-  it("the collecting bank's desk counts nothing to act on for a draft accepted and not due yet; due, it records the payment", () => {
-    const banks = Object.values(st.orgs).filter((o) => o.kind === "bank");
-    const s = { ...st.shipments[0], payment: "cad", collection: "da", bank: banks[0].id } as Shipment;
-    const bank = s.bank!, person = Object.values(st.people).find((p) => p.org === bank)!;
-    const maturity = "2027-01-09T00:00:00.000Z";
+  // a bank's line on its desk for a file (titles.tsx BankDesk), as one of its people reads it at `at`
+  const desk = (s: Shipment, at: number) => {
+    const bank = s.bank!, person = Object.values(st.people).find((p) => p.org === bank && !p.left)!, v = viewFor(st, bank);
+    return deskStep(v.shipments.find((x) => x.id === s.id)!, { ws: "trade", org: v.orgs[bank], person: v.people[person.id], actor: { org: bank, person: person.id }, admin: true, licensed: true, st: v } as never,
+      at, { L: (x: { en: string }) => x.en, lang: "en", tx: (en: string) => en } as never);
+  };
+
+  it("the bank's desk reads its step on the file: the credit settled, it releases the documents; nothing else of its own", () => {
+    const bank = Object.values(st.orgs).find((o) => o.kind === "bank")!.id;
+    const s = Object.assign(st.shipments[0], { payment: "lc", bank }) as Shipment;
+    st.bankSets = [...(st.bankSets ?? []), { id: "BS-F2", shipment: s.id, to: bank, from: s.exporter, docs: [], at: AT, presentedAt: AT, received: true,
+      acts: [{ kind: "complying", at: AT, ref: "STB-HON-F2" }], advice: { at: AT, ref: "STB-PAY-F2", currency: "USD", amount: 33900 }, drawee: { pay: true, at: AT, by: "p-x" } } as never];
+    expect(desk(s, Date.parse(AT))).toBe(`Release the documents to ${st.orgs[s.importer].short.en}`);
+  });
+
+  it("the collecting bank's desk: nothing to act on for a draft accepted and not due yet; due, it records the payment", () => {
+    const bank = Object.values(st.orgs).find((o) => o.kind === "bank")!.id;
+    const s = Object.assign(st.shipments[0], { payment: "cad", collection: "da", bank }) as Shipment;
     st.bankSets = [...(st.bankSets ?? []), { id: "BS-F1", shipment: s.id, to: bank, from: s.exporter, docs: [], at: AT, presentedAt: AT, received: true,
-      acts: [{ kind: "accepted", at: AT, ref: "STB-ACC-F1", maturity }] } as never];
-    const a = { org: bank, person: person?.id ?? "" };
-    expect(bankDeskTodo(st, s, bank, a, Date.parse(AT))).toBeUndefined();
-    expect(bankDeskTodo(st, s, bank, a, Date.parse("2027-01-09T09:00:00.000Z"))?.en).toMatch(/^Record whether the draft that fell due 9 Jan 2027 was paid$/);
+      acts: [{ kind: "accepted", at: AT, ref: "STB-ACC-F1", maturity: "2027-01-09T00:00:00.000Z" }] } as never];
+    expect(desk(s, Date.parse(AT))).toBeUndefined();
+    expect(desk(s, Date.parse("2027-01-09T09:00:00.000Z"))).toBe("Record the draft's payment");
   });
 
   it("the payment step under a credit is the supplier's, the bank's and the importer's: the importer settles", () => {

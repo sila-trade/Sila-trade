@@ -74,3 +74,7 @@ export const needsYou = (me: Me, files: Shipment[], now: number, w: Words) =>
   files.map((s) => ({ s, p: planFor(s, me, now, w) })).filter(({ p }) => yours(p)).sort((a, b) => cmpDate(a.s.eta, b.s.eta));
 /** a next step that is this person's to take: listed under "Needs you" */
 export const yours = (p: ReturnType<typeof planFor>) => p.tone === "do" || (p.tone === "fix" && p.primary?.kind === "submit");
+/** A file's line of what to do on a desk that lists files by client (titles.tsx BankDesk): its step on the file when it is
+ * this person's to take, the same the file leads with and the menu counts; else nothing (run F, 10 November: the bank's
+ * desk worded its own, "Record your next step on the documents presented", while its file read "Release the documents"). */
+export const deskStep = (s: Shipment, me: Me, now: number, w: Words): string | undefined => { const p = planFor(s, me, now, w); return yours(p) ? p.title : undefined; };
