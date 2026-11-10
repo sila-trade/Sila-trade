@@ -2587,6 +2587,16 @@ export function underHouseBill(st: Pick<State, "docs" | "orgs">, s: Pick<Shipmen
   const row = transportRow(s), d = row?.doc ? st.docs[row.doc] : undefined, by = d ? st.orgs[d.issuer] : undefined;
   return !!d && (HOUSE_BILLS.includes(d.type) || (by?.kind === "trading" && by.profile === "forwarder"));
 }
+/**
+ * The file's transport document will be a forwarder's house bill: it is under one already, or its row is the file's
+ * forwarder's to send (a forwarder issuing its own bill; run J: the forwarder's air waybill form asked it for the
+ * airline's cargo agent, where the delivery order comes from its own agent at the airport).
+ */
+export function houseBillExpected(st: Pick<State, "docs" | "orgs">, s: Pick<Shipment, "bl" | "checklist" | "forwarder">): boolean {
+  if (underHouseBill(st, s)) return true;
+  const row = transportRow(s), by = row ? st.orgs[row.owner] : undefined;
+  return !!row && !row.doc && !!s.forwarder && row.owner === s.forwarder && by?.kind === "trading" && by.profile === "forwarder";
+}
 /** Who issues the file's delivery order at arrival, by role (catalog.ts agentName). */
 export const agentOf = (st: Pick<State, "docs" | "orgs">, s: Pick<Shipment, "bl" | "checklist" | "mode">): Bi => agentName(s.mode, underHouseBill(st, s));
 

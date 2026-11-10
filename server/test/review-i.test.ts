@@ -1,6 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
-import { agentOf, isOpen, underHouseBill } from "@core/engine";
+import { agentOf, houseBillExpected, isOpen, underHouseBill } from "@core/engine";
 import { stepDetail } from "@core/process";
 import { readdirSync, readFileSync, statSync } from "fs";
 import { join } from "path";
@@ -10,7 +10,7 @@ import { planFor } from "@core/plan";
 import { tariffQty, tariffUnitWord } from "@core/filing";
 import { overviewWords } from "@core/file-words";
 import { lineOf } from "@core/tariff";
-import { OTHER_MODES_WORDS, orderIssuerField } from "@core/mode-words";
+import { agentFieldFor, modeTerms, OTHER_MODES_WORDS, orderIssuerField } from "@core/mode-words";
 import { sheetWords } from "@core/sheet-words";
 import { releasePlan, viewFor } from "@core/view";
 import { isLicensed, titleOf } from "@core/roles";
@@ -123,7 +123,8 @@ describe("run I", () => {
     const files = (d: string): string[] => readdirSync(d).flatMap((f) => { const p = join(d, f); return statSync(p).isDirectory() ? files(p) : /\.tsx?$/.test(f) ? [p] : []; });
     // (the vocabulary itself, the agent's name by role, and the step details that read it)
     const own = /\/(mode-words|catalog|process)\.ts$/;
-    const by = files(root).filter((p) => !own.test(p) && /\.theAgent\b/.test(readFileSync(p, "utf8")));
+    // (nor a form's agent field by the mode alone: agentFieldFor, run J)
+    const by = files(root).filter((p) => !own.test(p) && /\.(theAgent|agentField)\b/.test(readFileSync(p, "utf8")));
     expect(by.map((p) => p.slice(root.length + 1))).toEqual([]);
   });
 
@@ -147,5 +148,19 @@ describe("run I", () => {
     expect(tariffUnitWord(1890, { en: "kg", ar: "الكيلوجرام" })).toEqual({ en: "kg", ar: "كغ" });
     expect(tariffUnitWord(3, { en: "pairs", ar: "وحدتين" }).ar).toBe("زوج");
     expect(lineOf("851671000000")?.unit.en).toBe("unit");
+  });
+
+  it("run J: the forwarder sending its own air waybill is asked for its own agent at the airport, not the airline's", () => {
+    const imp = { org: "gulf", person: "p-fatima" }, sup = { org: "ningbo", person: "p-chen" };
+    const id = COMMANDS.createShipment(st, imp, { mode: "air", country: "CN", post: "airport", exporter: "ningbo", forwarder: "wafra", currency: "USD", incoterm: "FCA Ningbo",
+      codes: ["691110009999"], share: true, broker: "mirqab", payment: "open" } as never) as string;
+    COMMANDS.answerOrder(st, sup, id, true);
+    const s = st.shipments.find((x) => x.id === id)!;
+    expect(s.checklist.find((x) => x.type === "AWB")?.owner).toBe("wafra");
+    expect(underHouseBill(st, s)).toBe(false);
+    expect(houseBillExpected(st, s)).toBe(true);
+    expect(agentFieldFor(s.mode, houseBillExpected(st, s)).en).toBe("The forwarder's agent at the arrival airport (issues the delivery order)");
+    // (the line's own bill, no forwarder: the carrier's agent, as before)
+    expect(agentFieldFor("air", false)).toEqual(modeTerms("air").agentField);
   });
 });

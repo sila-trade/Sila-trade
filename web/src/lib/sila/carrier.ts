@@ -1,5 +1,5 @@
 import { TRANSPORT_ITEMS } from "./catalog";
-import { docOf, underHouseBill } from "./engine";
+import { docOf, houseBillExpected } from "./engine";
 import { isHome } from "./home";
 import { nameKey } from "./review";
 import type { Bi } from "../i18n";
@@ -38,7 +38,7 @@ export const forwarderOptionWords = (o: Org): Bi => ({ en: `${o.short.en} (issue
  */
 export function agentsFor(st: Pick<State, "orgs"> & Partial<Pick<State, "shipments" | "docs">>, mode: Mode, s?: Shipment): { org: Org; label: Bi }[] {
   const named = new Set((st.shipments ?? []).map((x) => x.agent).filter((x): x is string => !!x));
-  const house = !!s && !!st.docs && underHouseBill({ orgs: st.orgs, docs: st.docs }, s);
+  const house = !!s && !!st.docs && houseBillExpected({ orgs: st.orgs, docs: st.docs }, s);
   const here = (o: Org) => !o.removed && isHome(o.country) && (o.verified === "verified" || !!o.member || named.has(o.id));
   const listed = Object.values(st.orgs).filter((o) => here(o) && (o.kind === "carrier" ? !o.modes?.length || o.modes.includes(mode) : house && o.kind === "trading" && o.profile === "forwarder"));
   const fwd = house && s?.forwarder ? st.orgs[s.forwarder] : undefined;

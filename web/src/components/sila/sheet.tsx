@@ -1,8 +1,8 @@
 "use client";
 import { useState } from "react";
 import { BellRing, Check, ChevronDown, Eye, FileUp, Handshake, MessagesSquare, Send, Wrench } from "lucide-react";
-import {    isDueSoon,  isOpen, isOverdue,  ruleNote } from "@/lib/sila/engine";
-import { modeTerms } from "@/lib/sila/mode-words";
+import { houseBillExpected, isDueSoon, isOpen, isOverdue, ruleNote } from "@/lib/sila/engine";
+import { agentFieldFor } from "@/lib/sila/mode-words";
 import { askForOrder, passOn } from "@/lib/sila/store";
 import { canPassOn } from "@/lib/sila/policy";
 import { addsFor } from "@/lib/sila/procedure";
@@ -88,7 +88,7 @@ export function RequirementSheet({ s, me, itemKey, onClose, onSubmit, onRemind, 
           </div>
           {askable && asking && (
             <div className="mt-3 space-y-3 border-t border-line pt-3">
-              <AgentPicker id="ask-agent" mode={s.mode} s={s} value={agent} onChange={setAgent} st={me.st} title={tx(modeTerms(s.mode).agentField.en, modeTerms(s.mode).agentField.ar)} />
+              <AgentPicker id="ask-agent" mode={s.mode} s={s} value={agent} onChange={setAgent} st={me.st} title={((f) => tx(f.en, f.ar))(agentFieldFor(s.mode, houseBillExpected(me.st, s)))} />
               <div className="flex flex-wrap gap-2">
                 <button disabled={!agent || !partyOk(agent)} onClick={() => { askForOrder(me.actor, s.id, agent!); setAsking(false); onClose(); }} className={btn.primary}><Send className="size-4 rtl:-scale-x-100" />{tx("Ask for the delivery order", "اطلبوا إذن التسليم")}</button>
                 <button onClick={() => setAsking(false)} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>

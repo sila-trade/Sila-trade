@@ -1,6 +1,6 @@
 "use client";
 import { agenciesOn } from "@/lib/sila/env";
-import { modeTerms } from "@/lib/sila/mode-words";
+import { agentFieldFor } from "@/lib/sila/mode-words";
 import { openingWords } from "@/lib/sila/goods-words";
 import { isGov } from "@/lib/sila/gov";
 import { AgenciesCard } from "./agency";
@@ -29,7 +29,7 @@ import { Badge, btn, Card, CardHeader, cx, field, label, Modal, Switch, TabBar }
 import { EmailLine } from "./change-email";
 import { PartyModal } from "./party";
 import { DocIcon, Journey, OrgLine, Parties, RouteLine, StageBadge,  useNow, useSay, useTx } from "./bits";
-import { addDays, DAY, docOf, goodsLines, hasArrived, shipped, inParts,  isOpen, orderOf, originClaim, partDocs, partiesOf, partnersOf } from "@/lib/sila/engine";
+import { addDays, DAY, docOf, houseBillExpected, goodsLines, hasArrived, shipped, inParts,  isOpen, orderOf, originClaim, partDocs, partiesOf, partnersOf } from "@/lib/sila/engine";
 import { approvalsOf, lineOf, tariffLines, tariffReady } from "@/lib/sila/tariff";
 import { dotted, GoodsPicker, useTariff } from "./tariff-codes";
 import { BankSetCard } from "./bank-set";
@@ -789,7 +789,7 @@ function DetailsModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => 
         </div>
         {hasAgent(s.mode) && (agentFixed
           ? <p className="text-[13px] text-muted">{say(aw.agentStays)}</p>
-          : <AgentPicker id="cd-agent" mode={s.mode} s={s} value={agent} onChange={setAgent} st={st} title={tx(modeTerms(s.mode).agentField.en, modeTerms(s.mode).agentField.ar)} />)}
+          : <AgentPicker id="cd-agent" mode={s.mode} s={s} value={agent} onChange={setAgent} st={st} title={((f) => tx(f.en, f.ar))(agentFieldFor(s.mode, houseBillExpected(st, s)))} />)}
         <p className="text-[13px] leading-relaxed text-muted">{tx("A new supplier or forwarder gets its own link and the old one stops working. Other goods bring the approvals they need, and everything already sent stays. Everyone on the file is told.", "يصل إلى المورد أو وكيل الشحن الجديد رابطه الخاص ويتوقف الرابط القديم. وتأتي البضاعة الأخرى بالموافقات التي تحتاجها، ويبقى كل ما أُرسل. ويُبلَّغ كل أطراف الملف.")}</p>
         </>}
       </div>
