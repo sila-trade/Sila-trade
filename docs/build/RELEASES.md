@@ -4,13 +4,13 @@ Two platforms since 2 November. **Production** (`sila-trading.com`) runs `main`;
 runs `sila-redesign`; work collects on the work branch first. This page says what each one runs and what waits, and is
 updated with every release.
 
-## Now (10 November, Production at batch W, Test at batch AK)
+## Now (10 November, Production at batch W, Test at batch AL)
 
 | | Branch | Commit live | What it carries |
 |---|---|---|---|
 | **Production** | `main` (at 97d60f53) | 97d60f53 (app); sign-in 90c77dda | Test's version: batches A–W, shipped on the owner's command (7 Nov, after release run 278) |
-| **Test** | `sila-redesign` | fed3a774 (app); sign-in 6e46dfbc | Batches A–AK, with SANDBOX on |
-| **Work branch** | `wip/library-2026-10-30` | (not deployed) | Test's, and D393–D395 (next batch) |
+| **Test** | `sila-redesign` | 9abb0868 (app); sign-in 6e46dfbc | Batches A–AL, with SANDBOX on |
+| **Work branch** | `wip/library-2026-10-30` | (not deployed) | Test's |
 
 ## Batches, in order (nothing waits for Production)
 
@@ -50,6 +50,7 @@ updated with every release.
 | AI | 5dcec5b9 | Run G's fixes (RUN-PLAN D366's comma case, D367–D372): a broker's change of a goods code is on record by its codes, from what to what, and told on the importer's side only; a licensed broker signing in one go sees what the checks only flag (a container whose check digit fails); a document with no number is named by its name alone ("Inspection report : …" gone; the text audit's gated rule catches a space before a colon, semicolon or comma); one list of the importer's permits for the steps and customs, the chemicals undertaking in it; "your broker Kuwait Bay …" with no comma in a list; an Arabic comma gets its space in goods names | run 320 | 10 Nov, 11:40 | waits |
 | AJ | 99f05505 | Run H's fixes and the company-as-it sweep (RUN-PLAN D373–D384): a company is "it" on every screen and in every e-mail, with a guard; the wizard's carrying-on line reads as one list; the papers step names the broker's appointment you signed; the order and advance steps are dated by the file's opening, an arrival day counts to its end in Kuwait; the step is "The customs broker"; the reader drops MT103 field names from what it reads; the shipping line's ask button names whom it asks; a licensed broker held by the delivery order reads "The other documents are in and checked"; the Arabic order e-mails agree with the company named; the wizard's goods section shows "Nothing more" only when it lists nothing; release run 322's walk exception and live-suite labels follow the rewording | run 324 | 10 Nov, 14:20 | waits |
 | AK | fed3a774 | Run I's fixes (RUN-PLAN D385–D392): a title names a role once ("Broker", not "Customs broker Broker"); a document still open is said once on the declaration sheet, and the line above it says whether the signing waits for it; the delivery order status only when the order alone holds the signing; the originals, the telex release and "Add … from" name the file's own agent; each step's detail names that agent; the order's issuer field by mode; the tariff's unit word for a count ("12 units", "١٢ وحدة"); a corrected delivery order's number is the file's; the Arabic released line names the goods | run 326 | 10 Nov, 17:50 | waits |
+| AL | 9abb0868 | Runs J and K and the owner's word of 10 November (RUN-PLAN D393–D415): a forwarder's own waybill asks for its own agent at arrival and names it so on every party list; the opening line, the arrival words and the forwarder's agent say what is so; the goods' Arabic name is the government tariff's published text, word for word, and the English names the same goods; the picker names the bill's carrier first; checks every walk now makes on every party's screen, notice and e-mail (a sentence said twice, a day in the wrong tense, a company named with no part in the file) and what they found: about twenty notices and e-mails whose title and line said one thing twice, an e-mail's request repeating its line; Humoud's three packs replayed through the rules, sheet 3 given the bank's two missing steps; the goods-name tests in the lane run before every commit; "anchor now" waits for the round already anchoring; the demo's dates hold just after midnight in Kuwait. Release run 328 failed on four goods-name tests still expecting the old Arabic (moved and corrected), 330 on the ledger's anchor check (a race, fixed), 332 on a customs desk test built just after Kuwait's midnight (the demo's dates, fixed), 334 passed | run 334 | 10 Nov, 22:40 | waits |
 
 Each batch includes the ones above it. Production takes one commit, never a mix.
 
