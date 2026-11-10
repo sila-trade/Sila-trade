@@ -16,7 +16,7 @@ import { declarationCard } from "@/lib/sila/declaration-card";
 import { StepList } from "@/components/sila/steps";
 import { AfterFiling } from "@/components/sila/after-filing";
 import { EndingCard } from "@/components/sila/ending";
-import { dutySaid, filingDocs, gccClaimUnmet, govChecks, reportIdOf, SHEET_GROUPS, sheetDuty, sheetRows, tariffQty } from "@/lib/sila/filing";
+import { dutySaid, filingDocs, gccClaimUnmet, govChecks, reportIdOf, SHEET_GROUPS, sheetDuty, sheetRows, tariffQty, tariffUnitWord } from "@/lib/sila/filing";
 import { SignDrawer } from "@/components/sign-drawer";
 import { fmtDate, fmtFils, fmtFilsNum, fmtNum } from "@/lib/format";
 import { lineName, lineOf } from "@/lib/sila/tariff";
@@ -290,7 +290,7 @@ function Inner() {
                   <div className="flex items-start justify-between gap-2"><span className="font-medium"><span className="text-faint">{i + 1}. </span>{L(l.desc)}</span><CopyBtn value={L(l.desc)} /></div>
                   {kw && <div className="text-[12px] text-muted">{tx("Tariff", "التعرفة")}: {L(lineName(kw))}</div>}
                   <div className="flex items-center justify-between gap-2"><span className="text-muted">{tx("HS code", "الرمز")} · {L(COUNTRY[l.origin] ?? { en: l.origin, ar: l.origin })}</span><span className="flex items-center gap-1"><span className={cx("ltr font-mono", l.hs.length !== 12 && "text-bad")}>{l.hs}</span><CopyBtn value={l.hs} /></span></div>
-                  <div className="flex items-center justify-between gap-2"><span className="text-muted">{tx("Packages · tariff quantity", "الطرود · الكمية بوحدة التعرفة")}</span><span className="flex items-center gap-1 tabular-nums">{packagesIn(n(plLine?.packages || l.packages), plLine?.kind, L, lang)} · {tq ? `${n(tq.qty)} ${L(tq.unit)}` : "—"}{tq && <CopyBtn value={String(tq.qty)} />}</span></div>
+                  <div className="flex items-center justify-between gap-2"><span className="text-muted">{tx("Packages · tariff quantity", "الطرود · الكمية بوحدة التعرفة")}</span><span className="flex items-center gap-1 tabular-nums">{packagesIn(n(plLine?.packages || l.packages), plLine?.kind, L, lang)} · {tq ? `${n(tq.qty)} ${L(tariffUnitWord(tq.qty, tq.unit))}` : "—"}{tq && <CopyBtn value={String(tq.qty)} />}</span></div>
                   <div className="flex items-center justify-between gap-2"><span className="text-muted">{tx("Quantity · net · gross", "الكمية · الصافي · القائم")}</span><span className="tabular-nums">{n(l.qty)} {unitIn(l.unit, lang)} · {n(plLine?.netKg ?? l.netKg)} · {n(plLine?.grossKg ?? l.grossKg)} kg</span></div>
                   <div className="flex items-center justify-between gap-2"><span className="text-muted">{tx("Value", "القيمة")} ({inv?.currency})</span><span className="flex items-center gap-1 tabular-nums">{n(l.value)}<CopyBtn value={String(l.value)} /></span></div>
                   <div className="flex items-center justify-between gap-2"><span className="text-muted">{tx("Rate · duty, est.", "النسبة · الرسوم التقديرية")}</span><span className={cx("tabular-nums", ((!e.free && (!e.tariff || e.specific)) || (e.gcc && unmet)) && "text-warn")}>{e.gcc ? gccRate : `${e.rate}%${!e.tariff || e.specific ? "?" : ""}`} · {fmtFils(e.kwd, lang)}</span></div>
@@ -320,7 +320,7 @@ function Inner() {
                       <td className="px-3 py-3">{L(COUNTRY[l.origin] ?? { en: l.origin, ar: l.origin })}</td>
                       <td className="px-3 py-3 text-end tabular-nums">{packagesIn(n(plLine?.packages || l.packages), plLine?.kind, L, lang)}</td>
                       <td className="px-3 py-3 text-end tabular-nums">{n(l.qty)} {unitIn(l.unit, lang)}</td>
-                      <td className="px-3 py-3 text-end tabular-nums">{tq ? <div className="flex items-center justify-end gap-1">{n(tq.qty)} {L(tq.unit)}<CopyBtn value={String(tq.qty)} /></div> : "—"}</td>
+                      <td className="px-3 py-3 text-end tabular-nums">{tq ? <div className="flex items-center justify-end gap-1">{n(tq.qty)} {L(tariffUnitWord(tq.qty, tq.unit))}<CopyBtn value={String(tq.qty)} /></div> : "—"}</td>
                       <td className="px-3 py-3 text-end tabular-nums">{n(plLine?.netKg ?? l.netKg)}</td>
                       <td className="px-3 py-3 text-end tabular-nums">{n(plLine?.grossKg ?? l.grossKg)}</td>
                       <td className="px-3 py-3 text-end tabular-nums"><div className="flex items-center justify-end gap-1">{n(l.value)}<CopyBtn value={String(l.value)} /></div></td>

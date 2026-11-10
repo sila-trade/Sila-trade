@@ -7,6 +7,8 @@ import { join } from "path";
 import { declarationCard } from "@core/declaration-card";
 import { originalsCardWords } from "@core/link-words";
 import { planFor } from "@core/plan";
+import { tariffQty, tariffUnitWord } from "@core/filing";
+import { lineOf } from "@core/tariff";
 import { OTHER_MODES_WORDS, orderIssuerField } from "@core/mode-words";
 import { sheetWords } from "@core/sheet-words";
 import { releasePlan, viewFor } from "@core/view";
@@ -99,7 +101,7 @@ describe("run I", () => {
     const sw = JSON.stringify(sheetWords(st, file(), file().checklist.find((x) => x.type === "BL")!, imp, Date.parse(AT)));
     expect(sw).toContain("presents it to the forwarder's agent at the port for the delivery order");
     expect(sw).not.toMatch(/shipping agent/);
-    const w = originalsCardWords(st, file(), "ningbo")!;
+    const w = originalsCardWords(st, file(), "ningbo") as { surrender?: { en: string }; releaseRef?: { en: string } };
     expect(w.surrender?.en).toBe("Or surrender them at the forwarder's office at origin.");
     expect(w.releaseRef?.en).toBe("Forwarder's release reference (optional)");
   });
@@ -121,5 +123,17 @@ describe("run I", () => {
       expect(f.ar).toMatch(/وكيل الشحن بموجب/);
     }
     expect(orderIssuerField("sea").en).toBe("Issued by (the shipping agent, or the forwarder's agent under its house bill)");
+  });
+
+  it("a tariff quantity's unit agrees with its count: \"700 units\", never \"700 unit\"", () => {
+    const line = { desc: { en: "Electric drip coffee makers", ar: "" }, hs: "851671000000", qty: 700, unit: "pcs", unitPrice: 14, value: 9800, netKg: 1890, grossKg: 2240, packages: 140, origin: "CN" } as never;
+    const q = tariffQty(line)!;
+    expect(q.unit.en).toBe("unit"); // (the tariff's own unit, the code the declaration data carries)
+    expect(tariffUnitWord(q.qty, q.unit)).toEqual({ en: "units", ar: "وحدة" });
+    expect(tariffUnitWord(1, q.unit).en).toBe("unit");
+    expect(tariffUnitWord(12.5, { en: "litre", ar: "لتر" }).en).toBe("litres");
+    expect(tariffUnitWord(1890, { en: "kg", ar: "الكيلوجرام" })).toEqual({ en: "kg", ar: "كغ" });
+    expect(tariffUnitWord(3, { en: "pairs", ar: "وحدتين" }).ar).toBe("زوج");
+    expect(lineOf("851671000000")?.unit.en).toBe("unit");
   });
 });
