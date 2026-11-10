@@ -207,6 +207,9 @@ export const openingWords = {
   signing: (broker: string): Bi => b(`You sign ${owns(broker)} appointment. Once it accepts, it gets your company papers and this file.`, `توقّعون تفويض ${broker}، وعند قبوله تصله أوراق شركتكم وهذا الملف.`),
   byEmail: (email: string): Bi => b(`You sign the appointment of the brokerage at ${email}. Sila e-mails it an invitation. Once it registers, the appointment waits for its answer, and this file goes to it when it accepts.`, `توقّعون تفويض مكتب التخليص صاحب البريد ${email}. ترسل صلة إليه دعوة، وعند تسجيله ينتظر التفويض ردّه، ويصله هذا الملف عند قبوله.`),
   /** the clearance left to another party: it names the broker (`who`: its name; the party's role where it has none yet) */
+  /** the button that asks whoever arranges the clearance: named, never "them" (run H, D384) */
+  askArrange: (as: "supplier" | "line" | "forwarder"): Bi => (as === "forwarder" ? b("Ask your forwarder to arrange it", "اطلبوا من وكيل شحنكم ترتيبه")
+    : as === "line" ? b("Ask the shipping line to arrange it", "اطلبوا من الخط الملاحي ترتيبه") : b("Ask the supplier to arrange it", "اطلبوا من المورد ترتيبه")),
   arranging: (as: "supplier" | "line" | "forwarder", who?: string): Bi => {
     const w = who?.trim() ? b(who, who) : as === "supplier" ? b("the supplier", "المورد") : as === "line" ? b("the shipping line or its agent", "الخط الملاحي أو وكيله") : b("your forwarder", "وكيل شحنكم");
     return b(`${upperFirst(w.en)} is asked to name the customs broker. One you appointed gets the file once it accepts; one new to you, you appoint first.`, `يُطلب من ${w.ar} تسمية المخلّص الجمركي. يصل الملف إلى مخلّص فوّضتموه عند قبوله، ومخلّص جديد عليكم تفوّضونه أولاً.`);

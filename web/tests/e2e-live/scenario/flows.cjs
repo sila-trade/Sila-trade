@@ -109,7 +109,7 @@ function flows(k) {
     await viaLink(sp, supTok, f.supplier.email);
     await sp.getByRole("button", { name: "Your forwarder" }).first().click();
     await sp.getByLabel("Forwarder's company name").fill(f.forwarder.name); await sp.getByLabel("Its e-mail").fill(f.forwarder.email);
-    await sp.getByRole("button", { name: /^Ask them to (issue it in Sila|send it)$/ }).click(); await sp.waitForTimeout(1500);
+    await sp.getByRole("button", { name: /^Ask (the shipping line|your forwarder|the owners or their agent) to (issue it in Sila|send it)$/ }).click(); await sp.waitForTimeout(1500);
     const st = await until(p, (s) => s.requests.some((r) => r.shipment === id && s.orgs[r.to]?.name.en === f.forwarder.name));
     const theirs = await until(sp, (s) => s.requests.filter((r) => r.shipment === id && r.token).length >= 2, 30000);
     ok(st.requests.some((r) => r.shipment === id && st.orgs[r.to]?.name.en === f.forwarder.name), `${f.supplier.name} books the transport: it names its forwarder, ${f.forwarder.name}, from its link`);

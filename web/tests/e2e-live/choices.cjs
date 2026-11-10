@@ -143,7 +143,7 @@ let t;
   await dlg.getByRole("button", { name: /^Your forwarder/ }).click(); await col.waitForTimeout(300);
   await col.selectOption("#clr-org", "__new");
   await col.fill("#clr-name", "Al-Wafra Logistics & Freight"); await col.fill("#clr-email", "air@alwafra-freight.example"); await col.selectOption("#clr-country", "KW");
-  await dlg.getByRole("button", { name: /^Ask them to arrange it$/ }).click(); await col.waitForTimeout(1500);
+  await dlg.getByRole("button", { name: /^Ask (your forwarder|the shipping line|the supplier) to arrange it$/ }).click(); await col.waitForTimeout(1500);
   st = await until(col, (x) => !!fileOf(x, clr)?.clearance);
   ok(fileOf(st, clr)?.clearance?.as === "forwarder" && st.orgs[fileOf(st, clr)?.clearance?.by]?.email === "air@alwafra-freight.example", `the importer leaves the clearance to its forwarder, which names the broker (${JSON.stringify(fileOf(st, clr)?.clearance)})`);
   await col.screenshot({ path: `${t.OUT}/choices-4-arranges.png`, fullPage: true });

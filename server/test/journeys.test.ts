@@ -821,7 +821,7 @@ function staleWords(s: Shipment, org: string, text: string): string[] {
   if (arrived && /(when|once) the goods arrive|عند وصول البضاعة|بعد وصول البضاعة/.test(text)) out.push("speaks of the goods arriving after they arrived");
   if (s.etd && kw(now) > kw(Date.parse(s.etd)) && /(when|once) the goods are loaded|عند تحميل البضاعة|بعد تحميل البضاعة/.test(text)) out.push("speaks of the goods being loaded a day after they were");
   // (a review done before arrival is a record; a client's consent on its appointment speaks of its files in general)
-  if (arrived && /before (the goods )?arriv|before the truck reaches/i.test(text) && !/reviewed[^.]*before arrival|\btheir files\b[^.]*before arrival/i.test(text)) out.push("speaks of before arrival after it");
+  if (arrived && /before (the goods )?arriv|before the truck reaches/i.test(text) && !/reviewed[^.]*before arrival|\b(their|its) files\b[^.]*before arrival/i.test(text)) out.push("speaks of before arrival after it");
   if (org !== s.importer && /your broker|مخلّصكم/.test(text)) out.push(`says "your broker" to a party whose broker it isn't`);
   // how long a bank takes to examine is its own to answer for under its credit, not Sila's to time (the owner, 6 November)
   if (/\b(examines?|examined|Examine|Decide|decision here,?) (them |the documents |presented [^,.]*)?by \d|بحلول[^.،]*(يُفحص|يفحص|تفحص)|(يفحصها|تفحصونها|يُفحص|قرّروا) بحلول/.test(text)) out.push("prints a day for the bank to examine by");

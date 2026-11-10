@@ -1,6 +1,7 @@
 "use client";
 import { agenciesOn } from "@/lib/sila/env";
 import { modeTerms } from "@/lib/sila/mode-words";
+import { openingWords } from "@/lib/sila/goods-words";
 import { isGov } from "@/lib/sila/gov";
 import { AgenciesCard } from "./agency";
 import { EndingCard } from "./ending";
@@ -554,14 +555,14 @@ function BrokerModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => v
     else if (pick.how === "sign" || byEmail) setSign(true);
     else if (pick.how === "wait") { correctDetails(me.actor, s.id, { awaiting: pick.id }); onClose(); }
   };
-  const action = !pick ? "" : pick.how === "give" ? tx("Ask them to clear it", "اطلبوا منهم تخليصها") : pick.how === "sign" ? tx("Sign the appointment", "وقّعوا التفويض")
-    : pick.how === "wait" ? tx("This shipment waits for them", "تنتظرهم هذه الشحنة") : tx("Add and sign the appointment", "أضيفوا ووقّعوا التفويض");
+  const action = !pick ? "" : pick.how === "give" ? tx("Ask the broker to clear it", "اطلبوا من المخلّص تخليصها") : pick.how === "sign" ? tx("Sign the appointment", "وقّعوا التفويض")
+    : pick.how === "wait" ? tx("This shipment waits for the broker", "تنتظر هذه الشحنة المخلّص") : tx("Add and sign the appointment", "أضيفوا ووقّعوا التفويض");
   const ready = !!pick && !invited_ && !waitingNow && (pick.how !== "invite" || !!byEmail);
   return (
     <Modal open onClose={onClose} title={say(bw.title)}
       footer={<>
         <button onClick={onClose} className={btn.secondary}>{invited_ ? tx("Done", "تم") : tx("Close", "إغلاق")}</button>
-        {!invited_ && arr && <button disabled={!arrOk} onClick={leave} className={btn.primary}>{tx("Ask them to arrange it", "اطلبوا منهم ترتيبه")}</button>}
+        {!invited_ && arr && <button disabled={!arrOk} onClick={leave} className={btn.primary}>{arr && say(openingWords.askArrange(arr))}</button>}
         {!invited_ && !arr && pick && !waitingNow && <button disabled={!ready} onClick={go} className={btn.primary}>{pick.how === "sign" ? <FileSignature className="size-4" /> : pick.how === "invite" ? <Mail className="size-4" /> : null}{action}</button>}
       </>}>
       {invited_ ? (

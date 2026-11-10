@@ -14,7 +14,7 @@ const COMPANY_THEY = [
   /\bTheir e-mail\b|\b(Their|their) (answer|appointment|shipments|files|company|invitation link|own link|own request)\b/,
   /\b(appoint|of) them (as your customs broker|is with)\b/,
   /\bonce they (register|accept)\b|\bwaiting for them to register\b|\bgoes to them once\b|\bsend them the link\b|\bsends? (it|them) to them\b/,
-  /\bdon't know them\b|\bevery shipment you give them\b|\bwhen they (answer|pass it on)\b|\bAsk them to (send|issue)\b|\b(is|are) with them now\b|\breach them from now\b/,
+  /\bdon't know them\b|\bevery shipment you give them\b|\bwhen they (answer|pass it on)\b|\bAsk them to\b|\bwaits for them\b|\b(is|are) with them now\b|\breach them from now\b/,
   // (and never "who": "X, which asks its carrier", "Y, which now holds it")
   /\$\{[^}]*\.en\}, who (asks|now holds)\b/,
 ];
@@ -27,6 +27,10 @@ describe("a company is it, never they (D374)", () => {
     expect(issuerWords({}).ask("line", false)).toEqual({ en: "Ask the shipping line to send it", ar: "اطلبوا من الخط الملاحي إرساله" });
     expect(issuerWords({}).ask("forwarder", true).en).toBe("Ask your forwarder to issue it in Sila");
     expect(issuerWords({ bulk: true }).ask("line", false).en).toBe("Ask the owners or their agent to send it");
+    // (and whoever the importer asks to arrange the clearance: D384)
+    const { openingWords } = await import("@core/goods-words");
+    expect(openingWords.askArrange("forwarder")).toEqual({ en: "Ask your forwarder to arrange it", ar: "اطلبوا من وكيل شحنكم ترتيبه" });
+    expect(openingWords.askArrange("line").en).toBe("Ask the shipping line to arrange it");
   });
 
   it("no sentence on any screen, card, e-mail or notice calls a company they", () => {

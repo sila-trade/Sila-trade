@@ -547,7 +547,7 @@ async function onPagesImpl(p, text) {
  */
 async function addBrokerImpl(p, base, org) {
   await p.goto(`${base}/trade/partners/`); await p.waitForTimeout(1500);
-  await p.getByRole("button", { name: /^Add (your|another) broker by their e-mail$/ }).click();
+  await p.getByRole("button", { name: /^Add (your|another) broker by its e-mail$/ }).click();
   await p.fill("#ib-email", org.email);
   await p.getByRole("button", { name: "Add the broker" }).click(); await p.waitForTimeout(400);
 }
