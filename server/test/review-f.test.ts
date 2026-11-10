@@ -4,6 +4,8 @@ import { askedDueWords, eblRegisterWords } from "@core/link-words";
 import { presentBy } from "@core/bank";
 import { deskStep } from "@core/desk-card";
 import { viewFor } from "@core/view";
+import { issueDeliveryWords } from "@core/sheet-words";
+import { deliveredAgainst } from "@core/engine";
 import { kwDay } from "../../web/src/lib/format";
 import { eblIssuerOf } from "@core/policy";
 import { STEP, stepsOf } from "@core/process";
@@ -84,5 +86,12 @@ describe("run F", () => {
     const s = { ...st.shipments.find((x) => x.payment === "lc")!, bank: Object.values(st.orgs).find((o) => o.kind === "bank")!.id };
     const pay = stepsOf(s, Date.parse(AT)).find((x) => x.key === "payment")!;
     expect(pay.who).toEqual([s.exporter, s.bank, s.importer]);
+  });
+
+  it("the line issuing the delivery order reads the eBL surrendered to it as surrendered to you; everyone else, to it", () => {
+    const s = { ...st.shipments[0], mode: "sea", billKind: "ebl", docs: [], bankHold: undefined } as Shipment;
+    expect(issueDeliveryWords(st, s).en).toBe("You issue it against the eBL surrendered to you, once your charges are paid.");
+    expect(issueDeliveryWords(st, s).ar).toMatch(/إليكم/);
+    expect(deliveredAgainst(s, st).en).toBe("the eBL surrendered to it");
   });
 });

@@ -32,7 +32,7 @@ export function issueDeliveryWords(st: Pick<State, "orgs" | "docs">, s: Shipment
     return b(`${bank.en}, the consignee, released the goods to ${to.en} on ${fmtDate(r.at, "en")}${ref}. You issue it on that release, once your charges are paid.`,
       `أفرج ${bank.ar}، المرسل إليه، عن البضاعة لصالح ${to.ar} في ${fmtDate(r.at, "ar")}${ref}. تصدرونه بناءً على هذا الإفراج بعد دفع رسومكم.`);
   }
-  const against = deliveredAgainst(s, st);
+  const against = deliveredAgainst(s, st, true);
   return b(`You issue it against ${against.en}, once your charges are paid.`, `تصدرونه مقابل ${against.ar} بعد دفع رسومكم.`);
 }
 
@@ -51,7 +51,7 @@ export function sheetWords(st: State, s: Shipment, it: ChecklistItem, a: Actor, 
   // how whoever owes it gets it, before it reaches the file: as "you" (the reader owes it) and as a third person
   const group = originGroup(s.origin.country);
   const v = (youEn: string, youAr: string, theyEn: string, theyAr: string) => ({ you: b(youEn, youAr), they: b(theyEn, theyAr) });
-  const against = deliveredAgainst(s, st);
+  const against = deliveredAgainst(s, st), againstYou = deliveredAgainst(s, st, true);
   const agentName = agentOf(st, s);
   const issuer = it.owner === s.agent;
   // the goods on board a day or more ago (the file's ship date): what follows their loading is no longer to come
@@ -76,7 +76,7 @@ export function sheetWords(st: State, s: Shipment, it: ChecklistItem, a: Actor, 
     // against what the file's transport document calls for: the bill surrendered, a waybill's named consignee, the
     // origin office's telex release, the air waybill's consignee, or the bank's release; the agent issues it, and the
     // broker or the importer, with no agent asked for it, collects it from the agent
-    DO: issuer ? v(`issue it against ${against.en}, once the charges are paid`, `أصدروه مقابل ${against.ar} بعد دفع الرسوم`, `issues it against ${against.en}, once the charges are paid`, `يصدره مقابل ${against.ar} بعد دفع الرسوم`)
+    DO: issuer ? v(`issue it against ${againstYou.en}, once the charges are paid`, `أصدروه مقابل ${againstYou.ar} بعد دفع الرسوم`, `issues it against ${against.en}, once the charges are paid`, `يصدره مقابل ${against.ar} بعد دفع الرسوم`)
       : v(`collect it from ${agentName.en}, which issues it against ${against.en} once the charges are paid,`, `استلموه من ${agentName.ar} الذي يصدره مقابل ${against.ar} بعد دفع الرسوم،`,
         `collects it from ${agentName.en}, which issues it against ${against.en} once the charges are paid,`, `يستلمه من ${agentName.ar} الذي يصدره مقابل ${against.ar} بعد دفع الرسوم،`),
     INSCERT: v("insure the goods and get the certificate", "أمّنوا البضاعة واحصلوا على الشهادة", "insures the goods and sends the certificate", "يؤمّن البضاعة ويرسل الشهادة"),
