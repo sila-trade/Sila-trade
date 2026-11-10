@@ -2,36 +2,40 @@
 module.exports = ({ SITE, SIGN_IN, SUPPLIER, IMPORTER, BROKER, LINE, AGENT, MAIL, S1, S2, S3, num }) => {
   const IMP = `${IMPORTER.name} (Importer)`, SUP = `${SUPPLIER.name} (Supplier)`, BRK = `${BROKER} (Customs brokerage)`, AGT = `${AGENT.name} (Shipping agent)`, BNK = "Sila Test Bank (Bank)";
   const go = (who) => `Press "← Choose company" (top left), then Open beside ${who}.`;
-  const tip = "Lost? On every page the box at the top says what to do next. Press the button in that box.";
+  const tip = "Lost? On every page the box at the top says what to do next. Press the button in that box. If the importer's file ever says \"Send … documents to the parties that use them\", press Send there.";
   const start = [
     ["1", "Sign in", `Go to ${SITE}. Sign in: username ${SIGN_IN.user}, password ${SIGN_IN.password}. You see "Choose where to work".`],
     ["2", "Importer", `Press Open beside ${IMP}.`],
   ];
   const wizard = (f, { pay, doc, firstTime }) => [
     ["3", "Importer", 'Press "New shipment".'],
-    ["4", "Importer", `Who is your supplier? Press "A new supplier". Name: ${SUPPLIER.name}. E-mail: ${MAIL("supplier")}. Country: China. Goods made in: China. Press Continue.`],
+    ["4", "Importer", firstTime
+      ? `Who is your supplier? Press "A new supplier". Name: ${SUPPLIER.name}. E-mail: ${MAIL("supplier")}. Country: China. Goods made in: China. Press Continue.`
+      : `Who is your supplier? Press ${SUPPLIER.name} in the list. Press Continue.`],
     ["5", "Importer", `What are you importing? Type "${f.search}" in the search box and pick ${f.code}. Approximate value: ${num(f.total, 0)}, currency USD. Press Continue.`],
     ["6", "Importer", `How do the goods travel? Sea. Delivery terms: CFR. How do you pay? ${pay}. Which transport document? ${doc}. Press Continue.`],
     ["7", "Importer", "Arriving at: Shuwaikh Port. Press Continue."],
     ["8", "Importer", firstTime
       ? `Who arranges the customs clearance? Press "Add my broker" and type its e-mail: ${MAIL("broker").replace(/\+broker@/, "@")}. Sila finds ${BROKER}.`
-      : `Who arranges the customs clearance? Press ${BROKER}.`],
-    ["9", "Importer", `When documents come in: "Send them on automatically". Press "Open the file and ask your supplier".${firstTime ? ` Sign the broker's appointment: tick the box, press "Sign appointment" (password ${SIGN_IN.password} if asked).` : ""}`],
+      : `Who arranges the customs clearance? Press ${BROKER} ("Your broker").`],
+    ["9", "Importer", `When documents come in: tick "Send them on automatically". Press "Open the file and ask your supplier".${firstTime ? ` Sign the broker's appointment: tick the box, press "Sign appointment" (password ${SIGN_IN.password} if asked).` : ""}`],
   ];
-  const brokerAccepts = (n) => [[n, "Broker", `${go(BRK)} Under "Needs you" press Answer, then Accept.`]];
+  const brokerAccepts = (n) => [[n, "Broker", `${go(BRK)} Under "Needs you" press Answer, then Accept (sign if asked).`]];
   const supplierStarts = (n) => [
     [n, "Supplier", `${go(SUP)} Under "Needs you" press "Read the order", then "Accept the order".`],
-    [`${+n + 1}`, "Supplier", `Press "Upload the proforma invoice", choose 01 Proforma invoice.pdf. Sila reads it and fills the form: check the numbers against the PDF. Press "Sign and send", tick the box, sign (password ${SIGN_IN.password} if asked).`],
+    [`${+n + 1}`, "Supplier", `Press "Upload the proforma invoice", choose 01 Proforma invoice.pdf. Sila reads it and fills the form: check the numbers against the PDF. Press "Sign and send into the file", tick the box, sign (password ${SIGN_IN.password} if asked).`],
   ];
-  const upload = (n, who, file, extra = "") => [n, who, `On the file, press Upload beside ${file.replace(/\.pdf$/, "").replace(/^\d\d /, "").replace(/ \(.*\)$/, "")}, choose "${file}". Check what Sila read, press "Sign and send", tick the box, sign.${extra}`];
+  const upload = (n, who, file, extra = "") => [n, who, `On the file, press Upload beside ${file.replace(/\.pdf$/, "").replace(/^\d\d /, "").replace(/ \(.*\)$/, "")}, choose "${file}". Check what Sila read against the PDF.${extra} Press "Sign and send into the file", tick the box, sign.`];
+  // the waybill or bill: its form ends with the arrival date and the agent who gives the delivery order (run K)
+  const bill = (n, f, file) => upload(n, "Supplier", file, ` At the bottom of the form: "Expected to arrive" ${f.dates.eta}; "The shipping agent at the arrival port" ${AGENT.name}.`);
   const delivery = (n, f, doNo) => [
-    [n, "Importer", `${go(IMP)} Open the shipment (Shipments). Where it asks for the shipping agent, choose ${AGENT.name} (or give its e-mail ${MAIL("agent")}).`],
-    [`${+n + 1}`, "Shipping agent", `${go(AGT)} Open the shipment. The ship arrives: under "The arrival date changed?" put today's date and press Update.`],
-    upload(`${+n + 2}`, "Shipping agent", `${doNo} Delivery order.pdf`),
+    [n, "Shipping agent", `${go(AGT)} Open the shipment under "Your files". The ship arrives: under "The arrival date changed?" put today's date and press Update.`],
+    [`${+n + 1}`, "Shipping agent", `In the top box press Submit (or Upload beside Delivery order), choose "${doNo} Delivery order.pdf". Number ${f.doNo}; date: today. Press "Sign and send into the file", tick the box, sign.`],
   ];
   const declare = (n) => [
-    [n, "Broker", `${go(BRK)} Open the shipment, then its declaration sheet. Everything is in: press the button to approve and sign the declaration (password ${SIGN_IN.password} if asked).`],
-    [`${+n + 1}`, "Broker", "Record that it was filed: give any number, for example 2026/SHW/000123. When customs releases the goods, record the release. Done."],
+    [n, "Broker", `${go(BRK)} Open the shipment. In the top box press "Approve and sign the declaration". On the declaration sheet press "Approve and sign", tick the box, press "Approve declaration" (password ${SIGN_IN.password} if asked).`],
+    [`${+n + 1}`, "Broker", 'Under "Temporary declaration number in the customs system" type any number, for example 2026/SHW/000123, and press "Record as filed".'],
+    [`${+n + 2}`, "Importer", `${go(IMP)} Open the shipment. Press "Mark as released", keep today's date, press "Mark as released" (sign if asked). Done.`],
   ];
 
   const s1 = {
@@ -42,9 +46,9 @@ module.exports = ({ SITE, SIGN_IN, SUPPLIER, IMPORTER, BROKER, LINE, AGENT, MAIL
         ...start, ...wizard({ ...S1, search: "food containers", code: "3924.10.10.00.02 Containers for keeping food" }, { pay: "Open account", doc: "Sea waybill", firstTime: true }),
         ...brokerAccepts("10"), ...supplierStarts("11"),
         upload("13", "Supplier", "02 Commercial invoice.pdf"),
-        upload("14", "Supplier", "03 Sea waybill.pdf", " It sets the ship and arrival dates."),
+        bill("14", S1, "03 Sea waybill.pdf"),
         ...delivery("15", S1, "04"),
-        ...declare("18"),
+        ...declare("17"),
       ] },
       { heading: `New shipment, as ${IMPORTER.name}`, rows: [
         ["Supplier", "Who is your supplier?", `A new supplier: ${SUPPLIER.name}, ${MAIL("supplier")}, China, made in China`],
@@ -66,7 +70,8 @@ module.exports = ({ SITE, SIGN_IN, SUPPLIER, IMPORTER, BROKER, LINE, AGENT, MAIL
       { heading: "Who uploads which file", rows: [
         [SUPPLIER.name, "01 Proforma invoice, 02 Commercial invoice, 03 Sea waybill"],
         [AGENT.name, "04 Delivery order"],
-        [BROKER, "Accepts, approves and signs the declaration, records it filed and released"],
+        [BROKER, "Accepts, approves and signs the declaration, records it filed"],
+        [IMPORTER.name, "Marks the goods released"],
       ] },
       { heading: "What Sila should catch", rows: [["Nothing", "Every check passes: this one shows the normal road."]] },
     ],
@@ -79,16 +84,16 @@ module.exports = ({ SITE, SIGN_IN, SUPPLIER, IMPORTER, BROKER, LINE, AGENT, MAIL
       { heading: "Step by step", rows: [
         ...start, ...wizard({ ...S2, search: "stainless steel", code: "7323.93 (household articles of stainless steel)" }, { pay: "Advance payment", doc: "Sea waybill" }),
         ...brokerAccepts("10"), ...supplierStarts("11"),
-        ["13", "Importer", `${go(IMP)} Open the shipment. You pay before shipping: record the payment and upload "02 Bank transfer copy.pdf" (sign).`],
-        ["14", "Supplier", `${go(SUP)} Open the shipment and confirm the money arrived.`],
-        upload("15", "Supplier", "03 Commercial invoice (DEFECT - line 2 amount).pdf", " Sila now shows a red check on the invoice: line 2's amount is wrong."),
-        ["16", "Supplier", 'On the invoice press "Send a corrected version", choose "03 Commercial invoice (corrected).pdf", sign. The red check turns green.'],
-        upload("17", "Supplier", "04 Sea waybill.pdf"),
+        ["13", "Importer", `${go(IMP)} Open the shipment. In the top box press "Upload the transfer confirmation", choose "02 Bank transfer copy.pdf", check it, press "Sign and send into the file", tick the box, sign.`],
+        ["14", "Supplier", `${go(SUP)} Open the shipment. In the top box press "Confirm the payment arrived", then Confirm.`],
+        upload("15", "Supplier", "03 Commercial invoice (DEFECT - line 2 amount).pdf", " After you sign, Sila shows: line 2 is 2,000 × 6.8 = 13,600, the invoice says 16,300."),
+        ["16", "Supplier", 'Press "Send a correction", choose "03 Commercial invoice (corrected).pdf", press "Sign and send into the file", tick the box, sign. The warning goes.'],
+        bill("17", S2, "04 Sea waybill.pdf"),
         ...delivery("18", S2, "05"),
-        ...declare("21"),
+        ...declare("20"),
       ] },
       { heading: `New shipment, as ${IMPORTER.name}`, rows: [
-        ["Supplier", "Who is your supplier?", `A new supplier: ${SUPPLIER.name}, ${MAIL("supplier")} (Sila matches it to the same supplier)`],
+        ["Supplier", "Who is your supplier?", `${SUPPLIER.name}, from the list`],
         ["Goods", "Find the goods", "7323.93, household articles of stainless steel"],
         ["Goods", "Approximate value", `${num(S2.total, 0)} USD`],
         ["Deal", "Sea / Delivery terms / How do you pay? / Transport document", "Sea / CFR / Advance payment / Sea waybill"],
@@ -107,7 +112,8 @@ module.exports = ({ SITE, SIGN_IN, SUPPLIER, IMPORTER, BROKER, LINE, AGENT, MAIL
         [IMPORTER.name, "02 Bank transfer copy"],
         [SUPPLIER.name, "01 Proforma invoice, 03 Commercial invoice (first the DEFECT copy, then the corrected one), 04 Sea waybill"],
         [AGENT.name, "05 Delivery order"],
-        [BROKER, "Accepts, approves and signs the declaration, records it filed and released"],
+        [BROKER, "Accepts, approves and signs the declaration, records it filed"],
+        [IMPORTER.name, "Marks the goods released"],
       ] },
       { heading: "What Sila should catch", rows: [
         ["03 invoice (DEFECT)", `The invoice's arithmetic check fails: line 2 is 2,000 × 6.80 = 13,600, the invoice says ${num(S2.badAmount)}`],
@@ -123,20 +129,20 @@ module.exports = ({ SITE, SIGN_IN, SUPPLIER, IMPORTER, BROKER, LINE, AGENT, MAIL
       { heading: "Step by step", rows: [
         ...start, ...wizard({ ...S3, search: "towels", code: "6302.60 (toilet linen of terry towelling, of cotton)" }, { pay: "Documentary collection, against payment (D/P)", doc: "Paper bill of lading" }),
         ...brokerAccepts("10"),
-        ["11", "Importer", `${go(IMP)} Open the shipment. Where it asks for your bank, choose Sila Test Bank and give its e-mail: ${MAIL("bank")}.`],
-        ...supplierStarts("12"),
-        upload("14", "Supplier", "02 Commercial invoice.pdf"),
-        upload("15", "Supplier", "03 Bill of lading.pdf"),
-        ["16", "Supplier", "Send the documents to the bank (the button in the top box), and record the originals sent by courier (any courier and tracking number)."],
-        ["17", "Bank", `${go(BNK)} Open the shipment. Record the documents received, then ask the importer to pay (the buttons in the top box).`],
-        ["18", "Importer", `${go(IMP)} Open the shipment. Pay the bank: record the payment.`],
-        ["19", "Bank", `${go(BNK)} Record the payment and release the documents to the importer.`],
-        ["20", "Importer", `${go(IMP)} Record that you received the original bill of lading.`],
-        ...delivery("21", S3, "04"),
-        ...declare("24"),
+        ["11", "Importer", `${go(IMP)} Open the shipment. In the top box press "Name your bank": Bank, pick Sila Test Bank; "Your contact's e-mail there": ${MAIL("bank")}. Press "Name the bank".`],
+        ["12", "Bank", `${go(BNK)} Press Open beside the shipment. Under "Your reference for the collection" type ${S3.collection.ref}, press "Handle the collection".`],
+        ...supplierStarts("13"),
+        upload("15", "Supplier", "02 Commercial invoice.pdf"),
+        bill("16", S3, "03 Bill of lading.pdf"),
+        ["17", "Supplier", `Give the collection instruction to Sila Test Bank: the button in the top box, then sign. It sends your documents to the bank. Record the originals sent by courier when it asks (any courier and tracking number).`],
+        ["18", "Bank", `${go(BNK)} Open the shipment. Present the documents to the importer: in the top box, upload "04 Bank's request for payment.pdf", sign.`],
+        ["19", "Importer", `${go(IMP)} Open the shipment. The bank asks you to pay: mark it paid in the top box (sign if asked).`],
+        ["20", "Bank", `${go(BNK)} Open the shipment. Record the payment and release the documents to the importer: the buttons in the top box.`],
+        ...delivery("21", S3, "05"),
+        ...declare("23"),
       ] },
       { heading: `New shipment, as ${IMPORTER.name}`, rows: [
-        ["Supplier", "Who is your supplier?", `A new supplier: ${SUPPLIER.name}, ${MAIL("supplier")}`],
+        ["Supplier", "Who is your supplier?", `${SUPPLIER.name}, from the list`],
         ["Goods", "Find the goods", "6302.60, towels of cotton terry"],
         ["Goods", "Approximate value", `${num(S3.total, 0)} USD`],
         ["Deal", "Sea / Delivery terms / How do you pay? / Transport document", "Sea / CFR / Documentary collection, against payment (D/P) / Paper bill of lading"],
@@ -150,16 +156,20 @@ module.exports = ({ SITE, SIGN_IN, SUPPLIER, IMPORTER, BROKER, LINE, AGENT, MAIL
         ["Commercial invoice", `${S3.invoiceNo}; 6,000 × 3.90 = 23,400; 8,000 × 1.45 = 11,600; total 35,000; 500 cartons`],
         ["Bill of lading", `${S3.bl}; to the order of the shipper; container ${S3.container}; shipped ${S3.dates.bl}; 3 originals`],
         ["Bank's references", `Any, for example ${S3.collection.ref}`],
+        ["Bank's request for payment", `${S3.collection.ref}, USD ${num(S3.total)}`],
         ["Delivery order", `${S3.doNo} (date: today)`],
       ] },
       { heading: "Who uploads which file", rows: [
         [SUPPLIER.name, "01 Proforma invoice, 02 Commercial invoice, 03 Bill of lading; sends them to the bank"],
-        ["Sila Test Bank", "Records the documents in, the payment, and their release to you"],
-        [AGENT.name, "04 Delivery order"],
-        [BROKER, "Accepts, approves and signs the declaration, records it filed and released"],
+        ["Sila Test Bank", "04 Bank's request for payment; records the payment and releases the documents to you"],
+        [AGENT.name, "05 Delivery order"],
+        [BROKER, "Accepts, approves and signs the declaration, records it filed"],
+        [IMPORTER.name, "Names the bank, pays it, marks the goods released"],
       ] },
       { heading: "What Sila should catch", rows: [["Nothing", "Every check passes: this one shows the bank's part."]] },
     ],
   };
-  return { s1, s2, s3 };
+  // a name that ends in a full stop ("Co., Ltd.") ends its sentence too: never two
+  const tidy = (x) => (typeof x === "string" ? x.replace(/\.\./g, ".") : Array.isArray(x) ? x.map(tidy) : x && typeof x === "object" ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, tidy(v)])) : x);
+  return tidy({ s1, s2, s3 });
 };

@@ -15,40 +15,51 @@ const { C, num, container, sum, party, writePack } = require("./kit.cjs");
 
 // ------------------------------------------------------------------ the parties (his seats on Test)
 
-const TWIN = process.env.TWIN === "k1";
-const tw = (name, twin) => (TWIN ? twin : name);
+// CAST picks whose seats the pack is printed for: "humoud" (default), "test" (the owner's Test sign-in), or "k1" (the
+// twin companies run K used to walk every step on Test first; TWIN=k1 still works). The address a cast's mail comes to
+// is never in the repository: PACK_EMAIL gives it (Humoud's takes a tag per seat; the Test one's alias takes none).
+const CAST = process.env.CAST || (process.env.TWIN === "k1" ? "k1" : "humoud");
+const CASTS = {
+  humoud: { sign: { user: "Humoud", password: "1234" }, who: "Humoud", sup: "Humoud Industrial Co., Ltd.", imp: "Humoud General Trading Co. W.L.L.", cr: "CR 731522", lic: "IL-2026-731522",
+    brk: "Humoud Customs Clearance Co. W.L.L.", line: "Humoud Shipping Line", agent: "Humoud Shipping Agency", brand: "HUMOUD", code: "HMDL", box: "HMDU", tag: true },
+  test: { sign: { user: "Test", password: "Test" }, who: "Test", sup: "Test Industrial Co., Ltd.", imp: "Test General Trading Co. W.L.L.", cr: "CR 731655", lic: "IL-2026-731655",
+    brk: "Test Customs Clearance Co. W.L.L.", line: "Test Shipping Line", agent: "Test Shipping Agency", brand: "TEST", code: "TSTL", box: "TSTU", tag: false },
+  k1: { sign: { user: "k1run", password: "(run K's)" }, who: "Karim", sup: "Qurain Industrial Co., Ltd. k1", imp: "Qurain General Trading Co. W.L.L. k1", cr: "CR 731933", lic: "IL-2026-731933",
+    brk: "Qurain Customs Clearance Co. W.L.L. k1", line: "Qurain Shipping Line k1", agent: "Qurain Shipping Agency k1", brand: "QURAIN", code: "HMDL", box: "HMDU", tag: true, email: "sila.team.kw+k1@gmail.com" },
+};
+const K = CASTS[CAST];
+if (!K) throw new Error(`CAST is one of ${Object.keys(CASTS).join(", ")}`);
+const EMAIL = K.email ?? process.env.PACK_EMAIL;
+if (!EMAIL && require.main === module) throw new Error("PACK_EMAIL: the address the cast's seats get their mail at");
 const SITE = "https://sila-iyj8.onrender.com";
-const SIGN_IN = TWIN ? { user: "k1run", password: "(run K's)" } : { user: "Humoud", password: "1234" };
+const SIGN_IN = K.sign;
 const SUPPLIER = {
-  name: tw("Humoud Industrial Co., Ltd.", "Qurain Industrial Co., Ltd. k1"), email: "export@humoud-industrial.example", country: "CN",
+  name: K.sup, email: "export@industrial.example", country: "CN",
   contact: "Li Wei", role: "Sales manager", color: "#7a3b12", addr: ["No. 88 Jiangnan Road, Beilun District", "Ningbo, Zhejiang 315800, China"], reg: "USCC 91330206MA2H7K3X1Q",
   bank: { name: "Ningbo Harbour Commercial Bank, Beilun Branch", bic: "NHCBCNBN", account: "3301 0400 2117 5508 912" },
 };
-const IMPORTER = {
-  name: tw("Humoud General Trading Co. W.L.L.", "Qurain General Trading Co. W.L.L. k1"), addr: ["Kuwait City, Block 3, Street 12, Building 7", "Kuwait"],
-  cr: tw("CR 731522", "CR 731933"), licence: tw("IL-2026-731522", "IL-2026-731933"),
-};
-const BROKER = tw("Humoud Customs Clearance Co. W.L.L.", "Qurain Customs Clearance Co. W.L.L. k1");
-const LINE = { name: tw("Humoud Shipping Line", "Qurain Shipping Line k1"), addr: ["Shuwaikh Port, Gate 1", "Kuwait"], color: "#12436b", mark: "HL" };
-const AGENT = { name: tw("Humoud Shipping Agency", "Qurain Shipping Agency k1"), addr: ["Shuwaikh Port, Gate 3", "Kuwait"], color: "#0f5c4c" };
+const IMPORTER = { name: K.imp, addr: ["Kuwait City, Block 3, Street 12, Building 7", "Kuwait"], cr: K.cr, licence: K.lic };
+const BROKER = K.brk;
+const LINE = { name: K.line, addr: ["Shuwaikh Port, Gate 1", "Kuwait"], color: "#12436b", mark: K.brand.slice(0, 1) + "L" };
+const AGENT = { name: K.agent, addr: ["Shuwaikh Port, Gate 3", "Kuwait"], color: "#0f5c4c" };
 const BANK = { name: "Sila Test Bank", addr: ["Trade Finance Department", "Kuwait City, Kuwait"], color: "#1d3557", bic: "SILTKWKW" };
-// the addresses his seats' mail comes to: his own Gmail with a tag (every one reaches his inbox)
-const MAIL = (tag) => (TWIN ? `sila.team.kw+k1-${tag}@gmail.com` : `humoudfhalsabah+${tag}@gmail.com`);
+// the address a seat's mail comes to: the cast's own, with the seat's tag where its mailbox takes one
+const MAIL = (tag) => (EMAIL && K.tag ? EMAIL.replace("@", `${CAST === "k1" ? "-" : "+"}${tag}@`) : EMAIL ?? "");
 
 // ------------------------------------------------------------------ the shipments
 
 const ship = (f) => ({ supplier: SUPPLIER, importer: IMPORTER, pol: "Ningbo, China (CNNGB)", pod: "Shuwaikh Port, Kuwait (KWSWK)", place: "Ningbo", currency: "USD", carrier: LINE, ...f });
 const S1 = ship({
   key: "1-food-containers-sea-pay-later", title: "1. Plastic food containers by sea, pay later (the easiest)", goods: "Plastic food containers",
-  incoterm: "CFR Shuwaikh Port", vessel: "HUMOUD PEARL", voyage: "2611W", container: container("HMDU", "261101"), seal: "HL2611041", bl: "HMDL26NGB00101",
-  invoiceNo: "HIC-INV-26-0101", proformaNo: "HIC-PI-26-0101", marks: `${tw("HUMOUD", "QURAIN")} / KUWAIT / HIC-0101 / 1-400`,
+  incoterm: "CFR Shuwaikh Port", vessel: `${K.brand} PEARL`, voyage: "2611W", container: container(K.box, "261101"), seal: "HL2611041", bl: `${K.code}26NGB00101`,
+  invoiceNo: "HIC-INV-26-0101", proformaNo: "HIC-PI-26-0101", marks: `${K.brand} / KUWAIT / HIC-0101 / 1-400`,
   lines: [{ desc: "Plastic food storage containers, set of 5", hs: "392410100002", unit: "sets", qty: 4000, price: 3.2, origin: "CN", packages: 400, net: 3200, gross: 3600 }],
   dates: { pi: "2026-11-03", inv: "2026-11-07", bl: "2026-11-08", eta: "2026-11-28" }, doNo: "HSA-DO-26-0101",
 });
 const S2 = ship({
   key: "2-cookware-sea-paid-in-advance", title: "2. Stainless steel cookware by sea, paid in advance (one mistake to catch)", goods: "Stainless steel cookware",
-  incoterm: "CFR Shuwaikh Port", vessel: "HUMOUD PEARL", voyage: "2612W", container: container("HMDU", "261202"), seal: "HL2612077", bl: "HMDL26NGB00102",
-  invoiceNo: "HIC-INV-26-0102", proformaNo: "HIC-PI-26-0102", marks: `${tw("HUMOUD", "QURAIN")} / KUWAIT / HIC-0102 / 1-320`,
+  incoterm: "CFR Shuwaikh Port", vessel: `${K.brand} PEARL`, voyage: "2612W", container: container(K.box, "261202"), seal: "HL2612077", bl: `${K.code}26NGB00102`,
+  invoiceNo: "HIC-INV-26-0102", proformaNo: "HIC-PI-26-0102", marks: `${K.brand} / KUWAIT / HIC-0102 / 1-320`,
   lines: [
     { desc: "Stainless steel cooking pot set, 6 pieces", hs: "732393000000", unit: "sets", qty: 1200, price: 14.5, origin: "CN", packages: 200, net: 4800, gross: 5300 },
     { desc: "Stainless steel frying pan, 28 cm", hs: "732393000000", unit: "pcs", qty: 2000, price: 6.8, origin: "CN", packages: 120, net: 2600, gross: 2900 },
@@ -60,8 +71,8 @@ const S2 = ship({
 });
 const S3 = ship({
   key: "3-towels-sea-through-your-bank", title: "3. Cotton towels by sea, documents against payment through your bank", goods: "Cotton towels",
-  incoterm: "CFR Shuwaikh Port", vessel: "HUMOUD PEARL", voyage: "2613W", container: container("HMDU", "261303"), seal: "HL2613102", bl: "HMDL26NGB00103",
-  invoiceNo: "HIC-INV-26-0103", proformaNo: "HIC-PI-26-0103", marks: `${tw("HUMOUD", "QURAIN")} / KUWAIT / HIC-0103 / 1-500`,
+  incoterm: "CFR Shuwaikh Port", vessel: `${K.brand} PEARL`, voyage: "2613W", container: container(K.box, "261303"), seal: "HL2613102", bl: `${K.code}26NGB00103`,
+  invoiceNo: "HIC-INV-26-0103", proformaNo: "HIC-PI-26-0103", marks: `${K.brand} / KUWAIT / HIC-0103 / 1-500`,
   lines: [
     { desc: "Cotton bath towels, 70 x 140 cm", hs: "630260000000", unit: "pcs", qty: 6000, price: 3.9, origin: "CN", packages: 300, net: 3900, gross: 4200 },
     { desc: "Cotton hand towels, 40 x 70 cm", hs: "630260000000", unit: "pcs", qty: 8000, price: 1.45, origin: "CN", packages: 200, net: 1680, gross: 1850 },
@@ -129,6 +140,18 @@ function deliveryOrder(f) {
     signer: { name: "Operations desk", role: AGENT.name }, stamp: { text: `${AGENT.name.toUpperCase()} · RELEASED`, color: AGENT.color }, place: "Kuwait",
   };
 }
+/** The collecting bank's request for payment to the importer (URC 522 art. 5: presentation), with the documents held. */
+function payRequest(f) {
+  return {
+    issuer: { name: BANK.name, lines: BANK.addr, color: BANK.color, mark: "SB" },
+    title: "Request for payment", subtitle: "Documentary collection, documents against payment (URC 522)",
+    meta: [["Our reference", f.collection.ref], ["Date", day(f.dates.bl)], ["Amount", `USD ${num(f.total)}`], ["Terms", "D/P at sight"]],
+    parties: [{ label: "Drawee", lines: party(IMPORTER) }, { label: "Drawer", lines: [SUPPLIER.name, ...SUPPLIER.addr] }, { label: "Collecting bank", lines: [BANK.name, `SWIFT ${BANK.bic}`] }],
+    blocks: [{ heading: "Documents held for you", text: `Commercial invoice ${f.invoiceNo}; bill of lading ${f.bl}, full set of 3 originals. Released to you against payment of USD ${num(f.total)}.` }],
+    cert: "We hold the documents above under the drawer's collection instruction and release them to you against payment.",
+    signer: { name: "Trade finance", role: BANK.name }, stamp: { text: `${BANK.name.toUpperCase()} · COLLECTIONS`, color: BANK.color }, place: "Kuwait City", date: f.dates.bl,
+  };
+}
 function transfer(f) {
   return {
     issuer: { name: BANK.name, lines: BANK.addr, color: BANK.color, mark: "SB" },
@@ -143,7 +166,7 @@ function transfer(f) {
 // ------------------------------------------------------------------ the select sheets (his step list first)
 
 /** Open a seat: the sign-in's "Choose where to work" list, by its company */
-const OPEN_AS = (who, what) => `Top right, your name → "Switch" (or go to ${SITE}/workspaces/). Press Open beside "${who}"${what ? ` (${what})` : ""}.`;
+const OPEN_AS = (who, what) => `Press "← Choose company" at the top left (or go to ${SITE}/workspaces/). Press Open beside "${who}"${what ? ` (${what})` : ""}.`;
 const SHEETS = require("./humoud-1-3-steps.cjs")({ SITE, SIGN_IN, SUPPLIER, IMPORTER, BROKER, LINE, AGENT, BANK, MAIL, OPEN_AS, S1, S2, S3, num, day });
 
 const docs1 = [
@@ -164,15 +187,16 @@ const docs3 = [
   ["01 Proforma invoice.pdf", proforma(S3, DP)],
   ["02 Commercial invoice.pdf", invoice(S3, DP)],
   ["03 Bill of lading.pdf", transport(S3, { waybill: false })],
-  ["04 Delivery order.pdf", deliveryOrder(S3)],
+  ["04 Bank's request for payment.pdf", payRequest(S3)],
+  ["05 Delivery order.pdf", deliveryOrder(S3)],
 ];
 
-const README = `# Sila on Test: Humoud's first three shipments
+const README = `# Sila on Test: your first three shipments
 
 Site: ${SITE} · Sign in: **${SIGN_IN.user}** / **${SIGN_IN.password}**
 
 One sign-in holds every company in these shipments: you play each part yourself. Before each step, the sheet says
-which company to open ("Switch" at the top right, then Open beside it), then what to press. Start with shipment 1.
+which company to open ("← Choose company" at the top left, then Open beside it), then what to press. Start with shipment 1.
 
 | Company on your sign-in | Its part |
 |---|---|
@@ -201,7 +225,8 @@ invoice's check; the supplier then sends "03 Commercial invoice (corrected)".
 ## ${S3.title}
 
 ${S3.goods} from Ningbo, ${num(S3.total)} USD. The supplier's documents go through the banks: your Sila Test Bank
-holds them until you pay, then releases them to you. A paper bill of lading (its originals travel by courier).
+holds them until you pay, then releases them to you. A paper bill of lading (its originals travel by courier). 04 is
+the bank's request for payment, uploaded from the bank's seat.
 `;
 
 const SHIPMENTS = [
