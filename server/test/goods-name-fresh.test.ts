@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { nameGoods } from "@core/engine";
-import { goodsName, tariffLines } from "@core/tariff";
+import { goodsName, tariffLines, lineOf, officialAr } from "@core/tariff";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 import { scenarioState } from "../src/core/fixtures";
 
@@ -23,7 +23,9 @@ describe("a file's goods name, derived again", () => {
 describe("a line that only says how its goods are made", () => {
   beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
   it("is named by the goods above it", () => {
-    expect(goodsName(tariffLines([{ hs: "441011000002" }])!)).toEqual({ en: "Particle board", ar: "ألواح من دقائق" });
+    expect(goodsName(tariffLines([{ hs: "441011000002" }])!).en).toBe("Particle board");
+    // (the Arabic as the government publishes it: officialAr, goods-name-arabic.test.ts)
+    expect(goodsName(tariffLines([{ hs: "441011000002" }])!).ar).toBe(officialAr(lineOf("441011000002")!));
     expect(goodsName(tariffLines([{ hs: "691010000000" }, { hs: "441011000002" }])!).en).toBe("Ceramic sinks and particle board");
     expect(goodsName(tariffLines([{ hs: "090122000000" }])!).en).toBe("Coffee roasted, decaffeinated");
   });

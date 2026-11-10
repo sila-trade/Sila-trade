@@ -6,7 +6,7 @@ import { deskStep } from "@core/desk-card";
 import { viewFor } from "@core/view";
 import { issueDeliveryWords } from "@core/sheet-words";
 import { deliveredAgainst } from "@core/engine";
-import { goodsName, lineOf } from "@core/tariff";
+import { goodsName, lineOf, officialAr } from "@core/tariff";
 import { DOC } from "@core/catalog";
 import { kwDay } from "../../web/src/lib/format";
 import { eblIssuerOf } from "@core/policy";
@@ -100,13 +100,13 @@ describe("run F", () => {
     expect(deliveredAgainst(s, st).en).toBe("the eBL surrendered to it");
   });
 
-  it("the Arabic goods name reads as a name: its \"و\" joined, no comma before the material, the shared material said once", () => {
+  it("the Arabic goods name is the government's published text, never reworded; two lines' names set apart whole", () => {
+    // (the owner, 10 November: the Arabic comes from the government's own tariff; run F's rewording, "و" joined and the
+    // material said once, is withdrawn)
     const pots = lineOf("732393000000")!, sinks = lineOf("732410000002")!;
-    expect(goodsName([pots]).ar).toBe("أدوات مائدة وأدوات مطبخ… من صلب مقاوم للصدأ");
-    expect(goodsName([sinks]).ar).toBe("أحواض غسيل من صلب مقاوم للصدأ");
-    expect(goodsName([pots, sinks]).ar).toBe("أدوات مائدة وأدوات مطبخ… وأحواض غسيل من صلب مقاوم للصدأ");
+    expect(goodsName([pots]).ar).toBe(officialAr(pots));
+    expect(goodsName([sinks]).ar).toBe(officialAr(sinks));
+    expect(goodsName([pots, sinks]).ar).toBe(`${officialAr(pots)}؛ ${officialAr(sinks)}`);
     expect(goodsName([pots, sinks]).en).toBe("Table, kitchen or other household articles and washing sinks of stainless steel");
-    // (a comma the tariff writes with no space after it, "للأسرة،من قطن")
-    expect(goodsName([lineOf("630231000000")!]).ar).toBe("بياضات أُخر للأسرة من قطن");
   });
 });

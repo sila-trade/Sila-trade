@@ -145,7 +145,7 @@ describe("the tariff's line names", () => {
   it("a line named only \"Other\" reads as the GCC tariff's whole description, or under the level that names it", () => {
     expect(lineName(lineOf("940139000000")!).en).toBe("Other of swivel seats with variable height adjustment, excluding of wood");
     expect(lineName(lineOf("761699990000")!).en).toBe("Other articles of aluminium");
-    expect(lineName(lineOf("030359900000")!).ar).toMatch(/^اسماك مجمدة.*: غيرها$/);
+    expect(lineName(lineOf("030359900000")!).ar).toMatch(/^اسماك مجمدة.* - غيرها$/);
     // (the GCC text's spelling slips mended)
     expect(lineName(lineOf("732399000000")!).en).toMatch(/household articles/);
   });

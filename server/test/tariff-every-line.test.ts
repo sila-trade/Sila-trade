@@ -4,7 +4,8 @@ import fs from "node:fs";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
 // Every line of Kuwait's tariff, named (MVP-PLAN Step 3.3): a file's goods read as the tariff names them, in English and
-// in Arabic, so no line may come out as a word that names nothing ("Other", "غيرها"), without Arabic, or cut mid-bracket.
+// in Arabic, so no line may come out as a word that names nothing ("Other", "غيرها"), without Arabic, or (in English) cut
+// mid-bracket. The Arabic is the government's published text (officialAr).
 
 const VAGUE_EN = /^(other|others|other than .{0,3}|solid|liquid|in aqueous solution|n\.?e\.?s\.?|parts?|of a kind used .{0,20})$/i;
 const VAGUE_AR = /^(غيرها|غيره|أخرى|أخر|غير ذلك|سواها|أجزاء|جامدة?|سائلة?)$/;
@@ -24,7 +25,8 @@ describe("every line of the tariff", () => {
       const n = goodsName([l]), en = n.en.trim(), ar = n.ar.trim();
       if (!en || VAGUE_EN.test(en)) bad.push(`${code}: "${en}"`);
       if (!/[؀-ۿ]/.test(ar) || VAGUE_AR.test(ar)) bad.push(`${code}: "${ar}"`);
-      for (const x of [en, ar]) if ((x.match(/\(/g)?.length ?? 0) !== (x.match(/\)/g)?.length ?? 0)) bad.push(`${code}: unbalanced "${x}"`);
+      // (the English's brackets balanced; the Arabic is the government's text as published, its brackets with it)
+      if ((en.match(/\(/g)?.length ?? 0) !== (en.match(/\)/g)?.length ?? 0)) bad.push(`${code}: unbalanced "${en}"`);
     }
     expect(bad.slice(0, 60), `${bad.length} lines`).toEqual([]);
   });

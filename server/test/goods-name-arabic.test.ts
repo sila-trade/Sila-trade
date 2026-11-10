@@ -1,156 +1,80 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import fs from "node:fs";
-import { goodsName, lineName, lineOf } from "@core/tariff";
+import { goodsName, lineName, lineOf, officialAr } from "@core/tariff";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
-// Finding 74 (fix F8): a file's goods named in Arabic as in English. The English takes what a line's own words leave
-// out from the level above ("Of cotton" under "Women's briefs", "Frozen breasts" under "Of fowls…"); the Arabic, which
-// the tariff gives for the line and its heading only, read the line's own words alone: "قطن" for women's briefs,
-// "صدور مجمدة" for chicken breasts, "مجروشه أو مسحوقة" for ground chillies.
+// The Arabic goods names are the government's own words (the owner, 10 November: "they come from literally government
+// documents"): the GCC tariff's whole description of the line where Sila has it, else the line's own published words
+// where they say what the goods are, else the heading's and then the line's, joined as the GCC tariff joins its levels.
+// Nothing reworded, cut, respelled or dropped. The English is Sila's own rendering and keeps its short names.
 
 const ar = (hs: string) => goodsName([lineOf(hs)!]).ar;
+const clean = (x?: string) => (x ?? "").replace(/\s+/g, " ").trim().replace(/\s*\.$/, "");
 beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
 
-describe("the Arabic names the goods the English names", () => {
-  it("a cut says of what, as the English does", () => {
-    expect(ar("020714000015")).toMatch(/^صدور مجمدة من ديوك أو دجاجات/);
-    expect(ar("020621000000")).toBe("ألسنة من فصيلة الأبقار");
-  });
-  it("a line that only says what its goods are made of names the goods, then the material", () => {
-    expect(ar("610821000000")).toMatch(/^سـ?راويل داخلية .*من قطن$/);
-    expect(ar("020610000000")).toBe("أحشاء وأطراف صالحة للأكل من فصيلة الأبقار");
-    expect(ar("830400210000")).toMatch(/^لوازم طاولات المكاتب… من حديد$/);
-    // (the words above that name it already stand alone: no "zinc chlorides of zinc")
-    expect(ar("282739300000")).toBe("كلوريدات الزنك");
-  });
-  it("a line that only says what its goods are for names the goods, then the use", () => {
-    expect(ar("071335100000")).toBe("لوبيا (فيجنا أنجويكيولاتا) للبذار");
-    expect(ar("900691000000")).toBe("أجزاء ولوازم لأجهزة التصوير");
-  });
-  it("a state spelt with ه reads as a state: the goods from the heading's part the English names", () => {
-    expect(ar("090422000000")).toMatch(/^ثمار من جنس كابسكوم/);
-    expect(lineName(lineOf("090422000000")!).ar).not.toMatch(/بيبر/);
-  });
-  // finding 81 (fix F15): seen on hosted, SF-26-01053, camera drones read "Fitted with a camera"
-  it("a line whose own words only say how its goods are fitted or worked is named from above it, in both languages", () => {
-    expect(goodsName([lineOf("880621100000")!])).toEqual({ en: "Unmanned aircraft", ar: "مركبات جوية بدون طيار" });
-    expect(goodsName([lineOf("847021000000")!]).en).toBe("Calculating machines and pocket-size data…");
-    // ("Electrically operated locks" names its goods)
-    expect(goodsName([lineOf("830140200000")!]).en).toMatch(/^Electrically operated locks/);
-  });
-  it("never a lone Arabic word for an English name of three words or more, nor an adjective list cut to its first", () => {
-    // (a line naming its own goods after its "Other" is named by them in both: "Air conditioners of a capacity of 70 000
-    // BTU or less", "أجهزة تكييف الهواء سعتها 70 ألف وحدة حرارية…", D400)
-    expect(goodsName([lineOf("841510109999")!]).en).toMatch(/^Air conditioners of a capacity of 70 000 BTU/);
-    expect(ar("841510109999")).toMatch(/^أجهزة تكييف الهواء سعتها 70 ألف وحدة/);
-    expect(ar("842890900000")).toMatch(/^آلات وأجهزة/);
-    expect(goodsName([lineOf("940521000000")!]).en).toBe("Electric table, desk, bedside or floor-standing luminaires");
-    expect(goodsName([lineOf("930320000000")!]).en).toBe("Sporting, hunting or target-shooting shotguns");
-  });
-  it("leaves alone a line whose own words name its goods, an \"of\" before them or not", () => {
-    expect(ar("852589100000")).toBe("كاميرات فيديو");
-    expect(ar("850811000000")).toBe("مكانس كهربائية");
-    expect(ar("091030100000")).toBe("كركم");
-  });
-  it("names no line of the tariff by the material or the use alone", () => {
-    const bare: string[] = [];
+describe("the Arabic goods name is the government's published text, word for word", () => {
+  it("every line of the tariff, named alone, reads as one of its published texts, never words Sila wrote", () => {
+    const off: string[] = [];
     for (const [c] of JSON.parse(fs.readFileSync(tariffPath(), "utf8")).lines as [string][]) {
-      const l = lineOf(c)!, own = l.desc.ar.trim().replace(/\.\s*$/, "");
-      if (!/^(of|for)\s/i.test(l.desc.en.trim()) || !/^(من\s|ل(?!ا\s))/.test(own)) continue;
-      const g = goodsName([l]).ar;
-      if (g === own || g === own.replace(/^من\s+/, "")) bare.push(`${c}: ${g}`);
+      const l = lineOf(c)!, own = clean(l.desc.ar), full = clean(l.full?.ar), head = clean(l.heading.ar);
+      const g = ar(c);
+      if (![full, own, `${head} - ${own}`, head].filter(Boolean).includes(g)) off.push(`${c}: ${g}`);
+      if (lineName(l).ar !== g) off.push(`${c} (line): ${lineName(l).ar}`);
     }
-    // (tropical wood is the goods itself: "أخشاب استوائية", the GCC's own words)
-    expect(bare).toEqual(["440922000000: أخشاب استوائية"]);
+    expect(off.slice(0, 10)).toEqual([]);
+  });
+  it("keeps the published words where Sila used to rework them", () => {
+    // (the GCC copy's spelling and its "other", once respelled "أدوية" and cut)
+    expect(ar("300449100000")).toContain("ادويه اخر، تحتوي على أشباه قلويات");
+    // (the tariff's stretching marks and its "(غ.م.ك)" stay as printed)
+    expect(ar("610821000000")).toBe("سـراويل داخلية قصيرة وسـراويل داخلية من قطن، للنساء أو البنات، من مصنرات أو كروشيه");
+    // (a line's own words that name its goods, whole: never cut to their first item or capacity)
+    expect(ar("630260000000")).toBe("بياضات للتواليت (الحمام) أو للمطبخ، من أقمشة مزردة من النوع الإسفنجي، (أقمشة المناشف وما يماثلها, تيري, )، من قطن");
+    expect(ar("841510109999")).toBe("غيرها من أجهزة تكييف الهواء سعتها 70 ألف وحدة حرارية أو أقل");
+  });
+  it("names a line whose own words say little by the GCC tariff's whole description, with its levels as published", () => {
+    expect(ar("020714000015")).toBe("قطع وأحشاء وأطراف صالحة للأكل من ديوك أو دجاجات من جنس جالوس دوميستكوس، مجمدة. - صدور مجمدة");
+    expect(ar("610349009999")).toMatch(/^بنطلونات عادية وبنطلونات بصدرية.* - غيرها$/);
+  });
+  it("names a line whose own words only qualify, and that has no whole description, by its heading and then its own words", () => {
+    const l = lineOf("091030100000")!;
+    expect(l.full).toBeUndefined();
+    expect(ar("091030100000")).toBe(`${clean(l.heading.ar)} - غير مجروش ولا مسحوق`);
+  });
+  it("sets two lines' published names apart, each whole", () => {
+    expect(goodsName([lineOf("630260000000")!, lineOf("841510109999")!]).ar).toBe(`${ar("630260000000")}؛ ${ar("841510109999")}`);
+    expect(officialAr(lineOf("841510109999")!)).toBe(ar("841510109999"));
   });
 });
 
-describe("a capacity the English name leaves out goes from the Arabic too (R22a)", () => {
-  it("air conditioners are named without the capacity cut to a figure with no unit", () => {
-    // (the order e-mail of 6 November read "سعتها 70 ألف…": seventy thousand, of what?)
-    expect(ar("841510100001")).toBe("أجهزة تكييف هواء تعمل بغاز (فريون)");
-    expect(ar("841510200001")).toBe("أجهزة تكييف هواء تعمل بغاز (فريون)");
-    expect(ar("761290100001")).toBe("علب للمشروبات الغازية");
-    expect(ar("841451100005")).toBe("مراوح اسقف ذات محرك كهربائي مندمج بها");
-    // (a line whose own words are only its containers, "في أوعية سعتها 2 لتر أو أقل", is named by its goods, as the
-    // English "Wine of fresh grapes", D400; the first of a list is still taken whole)
-    expect(ar("220421000000")).toBe("نبيذ من عنب طازج");
-    expect(ar("392510000000")).toBe("صهاريج");
-    // (an English name that states the capacity keeps it in the Arabic)
-    for (const hs of ["841510100001", "220421000000"]) expect(goodsName([lineOf(hs)!]).ar).not.toMatch(/\d\s*(ألف|لتر)…$/);
+describe("the English names the goods", () => {
+  const en = (hs: string) => goodsName([lineOf(hs)!]).en;
+  it("a line whose own words only say how its goods are fitted or worked is named from above it", () => {
+    expect(en("880621100000")).toBe("Unmanned aircraft");
+    expect(en("847021000000")).toBe("Calculating machines and pocket-size data…");
+    expect(en("830140200000")).toMatch(/^Electrically operated locks/);
   });
-});
-
-describe("the Arabic names the goods by the same level as the English (run J, D399)", () => {
-  it("a line the English names by the GCC tariff's whole description and its material says the material in Arabic too", () => {
-    // (run J, 10 November: "Tableware and kitchenware, of porcelain or china" read "أواني وأدوات للمائدة أو المطبخ وأدوات منزلية
-    // أخر", with other household articles and no porcelain)
-    expect(ar("691110009999")).toBe("أواني وأدوات للمائدة أو المطبخ من بورسلين أو صيني");
-    expect(ar("940370009999")).toBe("أثاث من لدائن");
-    expect(ar("940330900000")).toBe("أثاث من خشب من النوع المستخدم في المكاتب");
-    expect(ar("740829000000")).toBe("أسلاك من خلائط نحاس");
-    // (no comma left doubled or trailing, no "(غ.م.ك)", no clause that only excludes)
-    expect(ar("020329000000")).toBe("لحوم من فصيلة الخنازير، مجمدة");
-    for (const hs of ["640520009999", "290319909999", "940389009999", "720429000000", "120991990000"]) expect(ar(hs)).not.toMatch(/[،,]\s*$|،\s*،|غ\.?\s?م\.?\s?ك|\sعدا\s|\sباستثناء\s/);
+  it("never an adjective list cut to its first", () => {
+    expect(en("841510109999")).toMatch(/^Air conditioners of a capacity of 70 000 BTU/);
+    expect(en("940521000000")).toBe("Electric table, desk, bedside or floor-standing luminaires");
+    expect(en("930320000000")).toBe("Sporting, hunting or target-shooting shotguns");
   });
-  it("never another item of the GCC text's list than the heading's words name", () => {
-    expect(ar("441700909999")).not.toMatch(/مقابض/);
-    // (the GCC copy's own Arabic for the line, "أغطية المناضد من عجائن الورق…" for its "Serviettes of paper pulp", is its
-    // name; never the heading's first goods, toilet paper, D400)
-    expect(ar("481830900000")).not.toMatch(/ورق صحي/);
-    expect(ar("870899000000")).not.toMatch(/مكابح/);
-  });
-});
-
-// D400 (run K, 10 November): the two languages name the goods from the same source. A line's own words that only state
-// ("بقشره", "مفردة"), point back ("Their parts"), name a qualifier ("Numerically controlled", "Plain weave") or a
-// heading's first goods ("Waters" for a milk drink, "بدل" suits for trousers) named nothing, or the wrong goods.
-describe("both languages name the goods from the same source (D400)", () => {
-  const both = (hs: string) => goodsName([lineOf(hs)!]);
-  it("a state alone names nothing in Arabic either: the whole description's goods", () => {
-    expect(ar("080121000000")).toBe("جوز البرازيل، طازجة أو جافة، بقشره");
-    expect(ar("530610000000")).toBe("خيوط كتان، مفردة");
-    expect(ar("911011000000")).not.toBe("كاملة");
-    expect(ar("271312000001")).toBe("مجمر (كوك) نفط");
-  });
-  it("the Arabic names the English's goods, never the heading's first ones", () => {
-    expect(both("610349009999")).toEqual({ en: "Men's or boys' trousers", ar: "بنطلونات عادية" });
-    expect(ar("441700909999")).toBe("قوالب للأحذية");
-    expect(both("220299130000").en).toMatch(/^Beverages with milk or milk substitutes/);
-    expect(both("220299130000").ar).toMatch(/^مشروبات أساسها الحليب/);
-  });
-  it("words that point back say of what", () => {
-    expect(both("870894200000")).toEqual({ en: "Parts of steering wheels", ar: "أجزاء طارات التوجيه (دركسون)" });
-    expect(both("880400000004")).toEqual({ en: "Parts and accessories of parachutes", ar: "أجزاء ولوازم مظلات هبوط (باراشوت)" });
-    expect(both("870891200000").en).toMatch(/^Radiators parts for motor vehicles/);
-  });
-  it("a GCC line written in lower case is a name, in both languages", () => {
-    expect(both("283919000001")).toEqual({ en: "Potassium silicate", ar: "سيلكات البوتاسيوم" });
-    expect(both("210690990003")).toEqual({ en: "Coffee whitener", ar: "مبيض قهوة" });
-    expect(both("010612000006")).toEqual({ en: "Walruses", ar: "فظ" });
+  it("names the goods, never the heading's first ones, a state, a pointer or a qualifier", () => {
+    expect(en("610349009999")).toBe("Men's or boys' trousers");
+    expect(en("220299130000")).toMatch(/^Beverages with milk or milk substitutes/);
+    expect(en("870894200000")).toBe("Parts of steering wheels");
+    expect(en("880400000004")).toBe("Parts and accessories of parachutes");
+    expect(en("870891200000")).toMatch(/^Radiators parts for motor vehicles/);
+    expect(en("283919000001")).toBe("Potassium silicate");
+    expect(en("210690990003")).toBe("Coffee whitener");
+    expect(en("010612000006")).toBe("Walruses");
     expect(lineName(lineOf("283919000001")!).en).toBe("Potassium silicate");
-  });
-  it("a qualifier alone is no name: the goods it qualifies", () => {
-    expect(both("845811000000").en).toMatch(/^Horizontal lathes/);
-    expect(both("520811000000")).toEqual({ en: "Woven fabrics of cotton", ar: "أقمشة منسوجة من قطن" });
-    expect(both("721410300000").en).toBe("Bars and rods of iron or non-alloy steel");
-    expect(both("470311000000").en).not.toBe("Coniferous");
-    // (an adjective before its goods stays: "Unmanned aircraft", "Flat-rolled products…", "Electrically operated locks")
-    expect(both("880621100000").en).toBe("Unmanned aircraft");
-    expect(both("720990000000").en).toBe("Flat-rolled products of iron or non-alloy steel");
-  });
-  it("the Arabic says what the English says, no more and no less", () => {
-    // (its "other" goes where the English drops it, stays where it keeps it)
-    expect(ar("300259100000")).toBe("خلايا مزروعة");
-    expect(ar("730900999999")).toMatch(/لاستخدامات اخر/);
-    // (the material after a comma or an exclusion stays: "من حديد", "من لدائن")
-    expect(ar("720990000000")).toMatch(/^منتجات مسطحة بالتجليخ من حديد/);
-    expect(ar("392410909999")).toBe("أدوات مائدة ومطبخ من لدائن");
-    // (the tariff's own spelling, never the GCC copy's slips or its stretching marks)
-    expect(ar("551611000000")).toMatch(/^أقمشة منسوجة/);
-    expect(ar("300449100000")).toBe("أدوية");
-    // (an idiom keeps its last word: "with bone in"; a hanging "of" goes)
-    expect(both("020312000000").en).toMatch(/with bone in$/);
-    expect(both("040719000000").en).toBe("Fertilised birds eggs");
+    expect(en("845811000000")).toMatch(/^Horizontal lathes/);
+    expect(en("520811000000")).toBe("Woven fabrics of cotton");
+    expect(en("721410300000")).toBe("Bars and rods of iron or non-alloy steel");
+    expect(en("470311000000")).not.toBe("Coniferous");
+    expect(en("720990000000")).toBe("Flat-rolled products of iron or non-alloy steel");
+    expect(en("020312000000")).toMatch(/with bone in$/);
+    expect(en("040719000000")).toBe("Fertilised birds eggs");
   });
 });
