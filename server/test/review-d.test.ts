@@ -1,5 +1,7 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { COMMANDS } from "@core/actions";
 import { DOC, docAs, docOn } from "@core/catalog";
+import { canReclassify } from "@core/policy";
 import { isDeclared, originWaitWords, reasonNow, recheck, runChecks } from "@core/engine";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
@@ -65,6 +67,47 @@ describe("run E on batch AD", () => {
     const brk = step(s, s.broker!);
     expect(brk.tone).toBe("wait");
     expect(brk.title, JSON.stringify(brk)).toBe(`Waiting for ${st.orgs[s.importer].short.en} to correct the file`);
+  });
+});
+
+describe("the broker gives the goods their codes (the owner, 10 Nov)", () => {
+  // (a file with nothing else open, its supplier's invoice listing the goods)
+  const clean = () => {
+    const s = st.shipments.find((x) => !!x.broker && !isDeclared(x) && x.checklist.some((i) => i.type === "INV" && !!i.doc) && !x.checklist.some((i) => i.state === "needs_correction") && runChecks(st, x).every((c) => c.state !== "fail"))!;
+    const inv = st.docs[s.checklist.find((i) => i.type === "INV" && !!i.doc)!.doc!];
+    inv.lines ??= s.lines.map((l) => ({ ...l }));
+    return s;
+  };
+  const as = (org: string) => ({ org, person: Object.values(st.people).find((p) => p.org === org && !p.left)!.id });
+  it("the file's broker changes a line's code, its own classification, confirmed by it; nothing else of the file (D354)", () => {
+    const s = clean(), broker = as(s.broker!);
+    expect(canReclassify(st, s, broker)).toBe(true);
+    const codes = s.lines.map((l) => l.hs);
+    const next = [...codes]; next[0] = codes[0] === "940320909999" ? "940320900001" : "940320909999";
+    COMMANDS.correctDetails(st, broker, s.id, { codes: next });
+    const f = st.shipments.find((x) => x.id === s.id)!;
+    expect(f.lines[0].hs).toBe(next[0]);
+    expect(f.codes?.by).toBe(broker.person);
+    // anything more than the codes is the importer's
+    expect(() => COMMANDS.correctDetails(st, broker, s.id, { codes, payment: "open" })).toThrow();
+  });
+  it("before the supplier's invoice lists the goods, a code is the order's: never the broker's to change (D354)", () => {
+    const s = clean();
+    const noInvoice = { ...s, checklist: s.checklist.map((i) => (i.type === "INV" ? { ...i, doc: undefined } : i)) };
+    expect(canReclassify(st, noInvoice, as(s.broker!))).toBe(false);
+    expect(canReclassify(st, s, as(s.exporter))).toBe(false);
+  });
+  it("a file line outside Kuwait's tariff: the broker's step is to correct the codes, or ask the importer (D354)", () => {
+    const s = clean();
+    s.lines = s.lines.map((l, i) => (i === 0 ? { ...l, hs: "940320900000", estimate: undefined } : l));
+    recheck(st, s);
+    const v = viewFor(st, s.broker!), o = v.orgs[s.broker!], p = Object.values(v.people).find((x) => x.org === s.broker && !x.left)!;
+    const plan = planFor(v.shipments.find((x) => x.id === s.id)!, { ws: "broker", org: o, person: p, actor: { org: s.broker!, person: p.id }, admin: true, licensed: true, st: v } as never,
+      Date.parse(AT), { L: (x: { en: string }) => x.en, lang: "en", tx: (en: string) => en } as never);
+    expect(plan.tone).toBe("fix");
+    expect(plan.title).toBe("Correct the goods' codes");
+    expect(plan.primary?.kind).toBe("details");
+    expect(plan.secondary?.kind).toBe("message");
   });
 });
 

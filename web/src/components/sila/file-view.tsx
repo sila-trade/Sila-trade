@@ -18,7 +18,7 @@ import { brokerageAt } from "@/lib/sila/actions";
 import { appointBroker, appointBrokerByEmail, arrangeClearance, cancelShipment, chooseBroker, correctDetails, withdrawOrderChange, setCarriage, deleteShipment, inviteOrg, releaseDocuments, requestItems, returnItem, returnOriginals, setDistribution, setShared, unreadFor, untouched, updateDates } from "@/lib/sila/store";
 import { SignDrawer } from "../sign-drawer";
 import { problemText } from "@/components/live/auth";
-import { paymentFixed, atCustoms,    creditsToDraw, brokerAsked,  canReturnOriginals, canWithdrawOrderChange, canSetDistribution, onImporterSide,  canAmend as mayAmend, canClose, canDate as mayDate,  canReplace, canShare as mayShare } from "@/lib/sila/policy";
+import { paymentFixed, atCustoms,    creditsToDraw, brokerAsked,  canReturnOriginals, canWithdrawOrderChange, canSetDistribution, onImporterSide,  canAmend as mayAmend, canReclassify, canClose, canDate as mayDate,  canReplace, canShare as mayShare } from "@/lib/sila/policy";
 import { INCOTERM_RULES } from "@/lib/sila/incoterms";
 import { MODES, type BlKind, type Doc, type DocType, type Mode, type Payment, type Shipment } from "@/lib/sila/types";
 import { LedgerTimeline } from "../ledger";
@@ -434,6 +434,12 @@ function Facts({ s, me }: { s: Shipment; me: Me }) {
         <dl className="divide-y divide-line text-[12.5px]">
           {rows.map(([k, v], i) => <div key={i} className="flex justify-between gap-4 px-5 py-2.5"><dt className="inline-flex shrink-0 items-center text-muted">{k}</dt><dd className="min-w-0 text-end">{v}</dd></div>)}
         </dl>
+        {/* (the file's broker gives the goods their codes, nothing else of the file) */}
+        {!canAmend && canReclassify(me.st, s, me.actor) && (
+          <div className="flex flex-wrap gap-x-4 gap-y-1 border-t border-line px-5 py-3 text-[12.5px]">
+            <button onClick={() => setFix("details")} className="inline-flex items-center gap-1.5 font-medium text-fg hover:text-accent-text"><PencilLine className="size-3.5" />{tx("Change the codes", "غيّروا الرموز")}</button>
+          </div>
+        )}
         {canAmend && (
           <div className="flex flex-wrap gap-x-4 gap-y-1 border-t border-line px-5 py-3 text-[12.5px]">
             <button onClick={() => setFix("details")} className="inline-flex items-center gap-1.5 font-medium text-fg hover:text-accent-text"><PencilLine className="size-3.5" />{tx("Correct the details", "صحّحوا التفاصيل")}</button>
@@ -677,6 +683,8 @@ function DetailsModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => 
   // once the supplier's invoice lists the goods, they are its lines: each keeps its place, under the line of Kuwait's
   // tariff it is classified in
   const fromInvoice = !!docOf(st, s, "INV")?.lines?.length;
+  // (the file's broker, who doesn't correct the file, gives its goods their codes and nothing else: policy.ts canReclassify)
+  const codesOnly = !mayAmend(st, s, me.actor);
   const kw = tariffLines(f.codes.map((hs) => ({ hs })));
   const recoded = f.codes.join() !== s.lines.map((l) => l.hs).join();
   const goodsOk = (fromInvoice && !recoded) || (!!kw && !kw.some((l) => l.prohibited.length));
@@ -727,6 +735,7 @@ function DetailsModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => 
   const draws = !s.drawnUnder && !s.checklist.some((i) => i.type === "LC" && !!i.doc) && me.org.id === s.importer ? creditsToDraw(st, s.importer, s.exporter).filter((x) => x.file !== s.id) : [];
   const [credit, setCredit] = useState("");
   const save = async () => {
+    if (codesOnly) { if (recoded) correctDetails(me.actor, s.id, { codes: f.codes }); onClose(); return; }
     if (wayChanged) setCarriage(me.actor, s.id, { ...(way.mode !== s.mode ? { mode: way.mode } : {}), ...(way.post !== s.post ? { post: way.post } : {}), ...(way.bulk !== !!s.bulk ? { bulk: way.bulk } : {}), ...(way.multimodal !== !!s.multimodal ? { multimodal: way.multimodal } : {}) });
     const invite = (k: "sup" | "fwd") => inviteOrg(me.actor, fresh[k].name.trim(), fresh[k].country, fresh[k].email.trim(), k === "fwd" ? "forwarder" : "exporter");
     const exporter = f.exporter === "__new" ? await invite("sup") : f.exporter;
@@ -744,17 +753,18 @@ function DetailsModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => 
       {fixed && <p className="mt-1 text-[12px] text-faint">{fixed}</p>}</div>
   );
   return (
-    <Modal open onClose={onClose} title={tx("Correct the details", "صحّحوا التفاصيل")}
-      footer={<><button onClick={onClose} className={btn.secondary}>{tx("Cancel", "إلغاء")}</button><button disabled={!goodsOk || !partyOk(agent) || !newOk} onClick={save} className={btn.primary}>{tx("Save the corrections", "احفظوا التصحيحات")}</button></>}>
+    <Modal open onClose={onClose} title={codesOnly ? tx("Change the codes", "غيّروا الرموز") : tx("Correct the details", "صحّحوا التفاصيل")}
+      footer={<><button onClick={onClose} className={btn.secondary}>{tx("Cancel", "إلغاء")}</button><button disabled={!goodsOk || !partyOk(agent) || !newOk || (codesOnly && !recoded)} onClick={save} className={btn.primary}>{tx("Save the corrections", "احفظوا التصحيحات")}</button></>}>
       <div className="space-y-4">
         {/* the order the supplier accepted changes only as it agrees */}
-        {orderOf(s)?.answer === "accepted" && !s.shippedAtOpening && <p className="text-[13px] text-muted">{say(aw.toSupplier)}</p>}
+        {!codesOnly && orderOf(s)?.answer === "accepted" && !s.shippedAtOpening && <p className="text-[13px] text-muted">{say(aw.toSupplier)}</p>}
         {fromInvoice
           ? <div className="space-y-2">
               <p className="text-[13px] text-muted">{tx("The goods as the supplier's invoice lists them, each under its line of Kuwait's tariff.", "البضاعة كما تذكرها فاتورة المورد، كلٌّ تحت بنده في التعرفة الكويتية.")}</p>
               {s.lines.map((l, i) => <LineCode key={i} desc={L(l.desc)} code={f.codes[i]} onChange={(code) => setF({ ...f, codes: f.codes.map((x, j) => (j === i ? code : x)) })} />)}
             </div>
           : <GoodsPicker codes={f.codes} onChange={(codes) => setF({ ...f, codes })} label={tx("Add goods", "أضيفوا بضاعة")} />}
+        {!codesOnly && <>
         <div className="grid gap-4 sm:grid-cols-2">
           {/* (FAS, FOB, CFR and CIF by sea only, Incoterms 2020) */}
           {sel("cd-terms", tx("Delivery terms", "شروط التسليم"), terms.rule, (v) => setTerms({ rule: v, place: null }), INCOTERMS.filter((t) => s.mode === "sea" || !INCOTERM_RULES[t].seaOnly || t === was.rule).map((t) => ({ v: t, l: t })))}
@@ -780,6 +790,7 @@ function DetailsModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => 
           ? <p className="text-[13px] text-muted">{say(aw.agentStays)}</p>
           : <AgentPicker id="cd-agent" mode={s.mode} s={s} value={agent} onChange={setAgent} st={st} title={tx(modeTerms(s.mode).agentField.en, modeTerms(s.mode).agentField.ar)} />)}
         <p className="text-[13px] leading-relaxed text-muted">{tx("A new supplier or forwarder gets its own link and the old one stops working. Other goods bring the approvals they need, and everything already sent stays. Everyone on the file is told.", "يصل إلى المورد أو وكيل الشحن الجديد رابطه الخاص ويتوقف الرابط القديم. وتأتي البضاعة الأخرى بالموافقات التي تحتاجها، ويبقى كل ما أُرسل. ويُبلَّغ كل أطراف الملف.")}</p>
+        </>}
       </div>
     </Modal>
   );

@@ -501,6 +501,13 @@ export const amends = (st: Pick<State, "mandates">, s: Shipment, a: Actor) =>
 export const canAmend = (st: Pick<State, "mandates">, s: Shipment, a: Actor) =>
   amends(st, s, a) && !s.cancelled && (s.declaration.state === "not_ready" || s.declaration.state === "draft");
 /**
+ * Gives a goods line of the file its line of Kuwait's tariff: whoever corrects the file, and the file's broker, who
+ * classifies the goods it declares (the owner, 10 November: "they can change when they file"), once the supplier's
+ * invoice lists them, so that it is a classification and never a change to the order; until the declaration is approved.
+ */
+export const canReclassify = (st: Pick<State, "mandates" | "docs">, s: Shipment, a: Actor) => canAmend(st, s, a)
+  || (isFileBroker(s, a) && !s.cancelled && (s.declaration.state === "not_ready" || s.declaration.state === "draft") && !!docOf(st, s, "INV")?.lines?.length);
+/**
  * Something on the file reached another party: a document sent on (by hand or automatically), a set presented to a bank,
  * or the file shared with customs or an agency. Their records of it stay: the file can be cancelled, never deleted.
  */

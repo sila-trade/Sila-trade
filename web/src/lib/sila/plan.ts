@@ -17,7 +17,7 @@ import { ORIGINAL_CERTS, originalsFor, originalsOwed, originalsSentBy, originals
 import { eblReady } from "./kyb";
 import { CONTACT } from "./home";
 import { isLicensed, teamOf } from "./roles";
-import { canConfirmPriceChange, eblLive, messageable, amends, releaseDue, onImporterSide, partDone, bankJoined, collectedForBank, canRecordSale, canAcceptOrder, canAnswerOrderChange, remindable, canAnswerFinancing, saleBeforeRelease, awaitsVerification, canNameBroker, canRecordGuarantee, canReturnGuarantee, canReturnGuaranteeToBank, canCancelGuarantee, clearanceOpen, brokerAsked, byLink, papersMissing, canRecordBankRelease, canRecordBankReleaseFromNotice, canAnswerAmendment, canReceiveBills, canConfirmPayment, canMarkPaid, canRecordRelease, canAnswerCollection, canAnswerWaiver, canNameBank, canNameSupplier, canPresentSet, canSetCollectionTerms, canShare } from "./policy";
+import { canConfirmPriceChange, eblLive, messageable, amends, releaseDue, onImporterSide, partDone, bankJoined, collectedForBank, canRecordSale, canAcceptOrder, canAnswerOrderChange, remindable, canAnswerFinancing, saleBeforeRelease, awaitsVerification, canNameBroker, canRecordGuarantee, canReturnGuarantee, canReturnGuaranteeToBank, canCancelGuarantee, clearanceOpen, brokerAsked, byLink, papersMissing, canRecordBankRelease, canRecordBankReleaseFromNotice, canAnswerAmendment, canReceiveBills, canConfirmPayment, canMarkPaid, canRecordRelease, canAnswerCollection, canAnswerWaiver, canNameBank, canNameSupplier, canPresentSet, canSetCollectionTerms, canShare, canReclassify } from "./policy";
 import { dutyOnFiling } from "./filing";
 import { type Bi, lowerFirst, noStop, owns, tidy, upperFirst, arDocs, arDocsOf, arFor, enDocs } from "../i18n";
 import { type ChecklistItem, type Org, type Shipment, type State, type Me } from "./types";
@@ -531,6 +531,10 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
   const own = (isImporter || isBroker) && !isDeclared(s) ? s.checks.find((c) => c.key === CHECK.hs && c.state === "fail" && !c.docs.length) : undefined;
   if (own && amends(st, s, me.actor)) return { tone: "fix", title: tx("Correct the file's details", "صحّحوا تفاصيل الملف"), body: sentence(L(own.detail)).trim(),
     primary: { kind: "details", label: tx("Correct the details", "صحّحوا التفاصيل") }, ...(s.broker && s.broker !== me.org.id ? { secondary: message(s.broker) } : {}) };
+  // (the file's broker classifies the goods it declares: it gives the line its code itself, or asks the importer to; the
+  // owner, 10 November)
+  if (own && canReclassify(st, s, me.actor)) return { tone: "fix", title: tx("Correct the goods' codes", "صحّحوا رموز البضاعة"), body: sentence(L(own.detail)).trim(),
+    primary: { kind: "details", label: tx("Change the codes", "غيّروا الرموز") }, ...(message(s.importer) ? { secondary: message(s.importer) } : {}) };
   if (own) return { tone: "wait", title: tx(`Waiting for ${name(s.importer)} to correct the file`, `بانتظار تصحيح ${name(s.importer)} للملف`), body: sentence(L(own.detail)).trim(),
     primary: message(s.importer) };
   // ---- the supplier declined the order: the importer names another supplier, or cancels the file
