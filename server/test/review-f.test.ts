@@ -102,5 +102,7 @@ describe("run F", () => {
     expect(goodsName([sinks]).ar).toBe("أحواض غسيل من صلب مقاوم للصدأ");
     expect(goodsName([pots, sinks]).ar).toBe("أدوات مائدة وأدوات مطبخ… وأحواض غسيل من صلب مقاوم للصدأ");
     expect(goodsName([pots, sinks]).en).toBe("Table, kitchen or other household articles and washing sinks of stainless steel");
+    // (a comma the tariff writes with no space after it, "للأسرة،من قطن")
+    expect(goodsName([lineOf("630231000000")!]).ar).toBe("بياضات أُخر للأسرة من قطن");
   });
 });

@@ -739,7 +739,8 @@ function nameOf(kw: KwLine[]): Bi {
   // (the Arabic as a name reads: its "و" joined to its word, "أدوات مائدة وأدوات مطبخ", never "و أدوات" as the tariff spells
   // it; and no comma before what it is made of, "أحواض غسيل من صلب", as the English "Washing sinks of stainless steel":
   // run F, 10 November)
-  const asName = (x: string) => x.replace(/(^|\s)و\s+(?=[\u0621-\u064A])/g, "$1و").replace(/\s*،\s+(?=من\s)/g, " ");
+  // (and a space after its comma, "بياضات أُخر للأسرة، من قطن" never "للأسرة،من قطن")
+  const asName = (x: string) => x.replace(/(^|\s)و\s+(?=[\u0621-\u064A])/g, "$1و").replace(/\s*،\s*(?=من\s)/g, " ").replace(/،(?=[^\s\d])/g, "، ");
   const name = (l: KwLine): Bi => {
     const x = named(l), en = madeWhole(x.en), ar = asName(madeWhole(x.ar));
     // ("Parts" alone, its heading's parts: "أجزاء عنفات (توربينات) هيدروليكية…")
