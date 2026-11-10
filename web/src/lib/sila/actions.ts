@@ -5,7 +5,7 @@ import { type Bi, lowerFirst, arDaysOf, arDocs, arDocsOf, arFem, arLateDocs, arF
 import { CONSIGNMENT_NOTES, itemsNamed, ruleName, nthOf, openingPlace, termsWords, originGroup, isBill, billRow, transportRow, transportRowType, transportDocType, LADING_DOCS, ORIGINALS_BILLS, billOfTitle, CARRIAGE_TYPES, againName, AGENT_NAME, agentRole, BILL_KINDS, WAYBILLS, COUNTRY, DOC, DOC_GROUPS, billOn, docAs, docOn, FROM_ABROAD, hasAgent, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, readField, RULES, sellerCarries, TRANSPORT_ITEMS, paymentOf, givesSailing } from "./catalog";
 import { INCOTERM_RULES } from "./incoterms";
 import { agentOf, codesAt, isActionable, isAsk, isDone, isReleased, joinBi, packingKept, packingListOwed, repack, reorigin, ruleApplies, wanted, ruleDueAt, hasArrived, invoiceCurrency, originalsHow, inParts, partDocs, shippedInvoice, barredOrigin, addDays, canonRule, paperOf, addEvent, ruleNote, orderOf, kybNeed, containerList, creditDoc, isClosed, isDeclared, blComplete, blDraft, buildChecklist, exemptible, goodToAdd, itemFor, DAY, docOf, dueAt, owedFrom, strangersOn, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, fileParties, namedParties, readDocument, goodsCallFor, recheck, repay, rerule, reterms, retariff, recarry, nameItems, handable, suppliersOf, land, shipped, rulesAt, stage, standInLines, uid, creditBank, orderBill, postNotice, transportDoc, priceDecision, arrivalCome, datesInOrder } from "./engine";
-import { barredBy, goodsName, type KwLine, lineOf, linesUnder, tariffLines, tariffReady } from "./tariff";
+import { barredBy, dotted, goodsName, type KwLine, lineOf, linesUnder, tariffLines, tariffReady } from "./tariff";
 import { filesUnder } from "./regulation/impact";
 import { type CircularReading, proposes, readCircular } from "./regulation/circular";
 import { placeCheck, placeOf, placeOn } from "./places";
@@ -3219,7 +3219,7 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
   }
   const changed: Bi[] = [];
   // what it was, to say each change from what to what
-  const before = { goods: s.goods, payment: s.payment, billKind: s.billKind, exporter: s.exporter, forwarder: s.forwarder, agent: s.agent, broker: s.broker ?? s.awaitingBroker, origin: s.origin.country, telex: s.originals?.how === "telex" };
+  const before = { goods: s.goods, codes: s.lines.map((l) => l.hs), payment: s.payment, billKind: s.billKind, exporter: s.exporter, forwarder: s.forwarder, agent: s.agent, broker: s.broker ?? s.awaitingBroker, origin: s.origin.country, telex: s.originals?.how === "telex" };
   const swap = (from: string, to: string) => swapParty(st, s, from, to);
   // a party the correction brings in hears of the file from its own request, not as a correction
   const fresh = new Set<string>();
@@ -3412,8 +3412,13 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
     s.declaration = { ...s.declaration, state: "not_ready", preparedBy: undefined, preparedAt: undefined };
     addEvent(s, now(), b("The declaration is to be prepared again: the file's details changed after it was prepared", "يُعَدّ البيان مجدداً: تغيّرت تفاصيل الملف بعد إعداده"), b("Sila", "صلة"), "gov");
   }
+  // (the goods' codes, each one changed from what to what: a classification is on record by its codes, never only by the
+  // goods' new name; run G, 10 November: the broker's change read "Details corrected: goods")
+  const recoded = before.codes.length === s.lines.length ? s.lines.map((l, i) => [before.codes[i], l.hs] as const).filter(([x, y]) => x !== y) : [];
+  const codesWas = recoded.map(([x]) => dotted(x)).join(", "), codesNow = recoded.map(([, y]) => dotted(y)).join(", ");
   const list = { en: changed.map((x) => x.en).join(", "), ar: changed.map((x) => x.ar).join("، ") };
-  addEvent(s, now(), b(`Details corrected: ${list.en}`, `صُحّحت التفاصيل: ${list.ar}`), nameOf(st, a));
+  const recodedIn = recoded.length ? b(`; ${recoded.length > 1 ? "codes" : "code"} ${codesWas} → ${codesNow}`, `؛ ${recoded.length > 1 ? "الرموز" : "الرمز"} ${side(codesWas)} ← ${side(codesNow)}`) : b("", "");
+  addEvent(s, now(), b(`Details corrected: ${list.en}${recodedIn.en}`, `صُحّحت التفاصيل: ${list.ar}${recodedIn.ar}`), nameOf(st, a));
   // each party hears what concerns it, each change from what to what: the goods, the terms and the parties go to
   // everyone on the file, the importer's choice of broker to the brokers alone (the one it goes to hears of the file)
   const none = b("none", "لا أحد"), name = (id?: string) => (id ? orgName(st, id) : none);
@@ -3422,6 +3427,7 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
   const line = (what: Bi, from: Bi, to: Bi) => b(`${what.en}: ${from.en} → ${to.en}`, `${what.ar}: ${side(from.ar)} ← ${side(to.ar)}`);
   const lines = (which: "shared" | "all") => [
     changed.some((x) => x.en === "goods") && line(b("Goods", "البضاعة"), before.goods, s.goods),
+    recoded.length > 0 && line(b(recoded.length > 1 ? "Tariff codes" : "Tariff code", recoded.length > 1 ? "رموز التعرفة" : "رمز التعرفة"), b(codesWas, codesWas), b(codesNow, codesNow)),
     changed.some((x) => x.en === "payment") && line(b("Payment", "الدفع"), pay(before.payment), pay(s.payment)),
     changed.some((x) => x.en === "transport document") && line(b("Transport document", "مستند النقل"), billName(before.billKind), billName(s.billKind)),
     changed.some((x) => x.en === "originals") && line(b("Original bills of lading", "أصول سند الشحن"), before.telex ? TELEX : b("by courier", "بالبريد السريع"), s.originals?.how === "telex" ? TELEX : b("by courier", "بالبريد السريع")),
