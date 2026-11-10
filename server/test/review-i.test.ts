@@ -7,6 +7,7 @@ import { join } from "path";
 import { declarationCard } from "@core/declaration-card";
 import { originalsCardWords } from "@core/link-words";
 import { planFor } from "@core/plan";
+import { sheetWords } from "@core/sheet-words";
 import { releasePlan, viewFor } from "@core/view";
 import { isLicensed, titleOf } from "@core/roles";
 import { resetEnv, setEnv } from "@core/env";
@@ -93,6 +94,10 @@ describe("run I", () => {
     const bstep = planFor(bs, bme, Date.parse(AT), { L: (x: { en: string }) => x.en, lang: "en", tx: (en: string) => en } as never);
     expect(String(bstep.title)).toBe("Add the delivery order from the forwarder's agent at the port");
     expect(String(bstep.body)).toMatch(/^The forwarder's agent at the port gives it once the goods have arrived\./);
+    // (and the bill's "What it needs" says whom it is presented to)
+    const sw = JSON.stringify(sheetWords(st, file(), file().checklist.find((x) => x.type === "BL")!, imp, Date.parse(AT)));
+    expect(sw).toContain("presents it to the forwarder's agent at the port for the delivery order");
+    expect(sw).not.toMatch(/shipping agent/);
     const w = originalsCardWords(st, file(), "ningbo")!;
     expect(w.surrender?.en).toBe("Or surrender them at the forwarder's office at origin.");
     expect(w.releaseRef?.en).toBe("Forwarder's release reference (optional)");

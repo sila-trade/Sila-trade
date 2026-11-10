@@ -1,4 +1,4 @@
-import { type Bi, arFem, owns } from "../i18n";
+import { type Bi, arFem, owns, upperFirst } from "../i18n";
 import { fmtDate, kwDay } from "../format";
 import { APPROVED_BODIES } from "./agency";
 import { eblBill, originGroup } from "./catalog";
@@ -98,13 +98,15 @@ export function sheetWords(st: State, s: Shipment, it: ChecklistItem, a: Actor, 
   const how = GETS[it.type] ?? (isApproval(it.type) ? v(`get it from ${agency.en}`, `احصلوا عليه من ${agency.ar}`, `gets it from ${agency.en}`, `يحصل عليه من ${agency.ar}`) : v("get it", "احصلوا عليه", "provides it", "يقدّمه"));
   // who uses it next, and for what
   const declares = brokerIsMe ? b("You declare with it in the customs system", "تقدّمون البيان بموجبه في النظام الجمركي") : b(`${brokerName.en} declares with it in the customs system`, `يقدّم ${brokerName.ar} البيان بموجبه في النظام الجمركي`);
+  const agentIs = (s.agent && st.orgs[s.agent]?.short) || agentOf(st, s);
   const uses: Partial<Record<string, Bi>> = {
     // a sea waybill or a bill surrendered at origin is never handed in: the agent releases on the consignee's identity or
     // the origin office's word
-    BL: eblHere ? b("Surrendered to the shipping agent for the delivery order", "تُسلَّم للوكيل الملاحي مقابل إذن التسليم")
-      : s.billKind === "swb" || s.originals?.how === "telex" ? b(`The shipping agent gives the delivery order against ${against.en}`, `يصدر الوكيل الملاحي إذن التسليم مقابل ${against.ar}`)
-      : brokerIsMe ? b("You present it to the shipping agent for the delivery order", "تقدّمونها للوكيل الملاحي مقابل إذن التسليم") : b(`${brokerName.en} presents it to the shipping agent for the delivery order`, `يقدّمها ${brokerName.ar} للوكيل الملاحي مقابل إذن التسليم`),
-    EBL: b("Surrendered to the shipping agent for the delivery order", "تُسلَّم للوكيل الملاحي مقابل إذن التسليم"),
+    // (to the agent the file names, or the one its bill makes it: the forwarder's at the port under its house bill, run I)
+    BL: eblHere ? b(`Surrendered to ${agentIs.en} for the delivery order`, `تُسلَّم إلى ${agentIs.ar} مقابل إذن التسليم`)
+      : s.billKind === "swb" || s.originals?.how === "telex" ? b(`${upperFirst(agentIs.en)} gives the delivery order against ${against.en}`, `يصدر ${agentIs.ar} إذن التسليم مقابل ${against.ar}`)
+      : brokerIsMe ? b(`You present it to ${agentIs.en} for the delivery order`, `تقدّمونها إلى ${agentIs.ar} مقابل إذن التسليم`) : b(`${brokerName.en} presents it to ${agentIs.en} for the delivery order`, `يقدّمها ${brokerName.ar} إلى ${agentIs.ar} مقابل إذن التسليم`),
+    EBL: b(`Surrendered to ${agentIs.en} for the delivery order`, `تُسلَّم إلى ${agentIs.ar} مقابل إذن التسليم`),
     DO: b(`${declares.en}. The goods are collected from ${modeTerms(s.mode).arrivalAt.en} with it`, `${declares.ar}، وتُستلم البضاعة من ${modeTerms(s.mode).arrivalAt.ar} بموجبه`),
     CMR: b("Presented at the border post when the truck arrives", "يُقدَّم في المنفذ البري عند وصول الشاحنة"),
     PRE: b("The truck clears the border without waiting", "تعبر الشاحنة المنفذ دون انتظار"),

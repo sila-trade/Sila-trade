@@ -4865,7 +4865,7 @@ export function returnGuaranteeToBank(st: State, a: Actor, shipId: string) {
   addEvent(s, t, b(`${imp.en} returned ${owns(bank.en)} shipping guarantee${refIn(g.ref)} to the bank`, `أعاد المستورد ${imp.ar} الضمان الملاحي${refIn(g.ref)} إلى ${bank.ar}`), nameOf(st, a), "banks");
   audit(st, a, "trade", b(`Recorded the shipping guarantee returned to ${bank.en} on ${s.id}${refIn(g.ref)}`, `سجّل إعادة الضمان الملاحي إلى ${bank.ar} في ${s.id}${refIn(g.ref)}`));
   if (g.bank && st.orgs[g.bank] && remindable(st, s, g.bank)) notify(st, wsOf(st, g.bank), g.bank, b(`Shipping guarantee returned · ${s.id}`, `أُعيد الضمان الملاحي · ${s.id}`),
-    b(`${imp.en} returned your shipping guarantee ${g.ref}: an original bill of lading was handed to the shipping agent in its place. Record it cancelled.`, `أعاد المستورد ${imp.ar} ضمانكم الملاحي ${g.ref}، بعد أن سُلّم أصل من سند الشحن إلى الوكيل الملاحي بدلاً منه. سجّلوا إلغاءه.`), fileHref(wsOf(st, g.bank), s.id), { mail: "update" });
+    b(`${imp.en} returned your shipping guarantee ${g.ref}: an original bill of lading was handed to ${(s.agent ? orgName(st, s.agent) : agentOf(st, s)).en} in its place. Record it cancelled.`, `أعاد المستورد ${imp.ar} ضمانكم الملاحي ${g.ref}، بعد أن سُلّم أصل من سند الشحن إلى ${(s.agent ? orgName(st, s.agent) : agentOf(st, s)).ar} بدلاً منه. سجّلوا إلغاءه.`), fileHref(wsOf(st, g.bank), s.id), { mail: "update" });
 }
 
 /**
