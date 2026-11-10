@@ -106,10 +106,10 @@ export default function Desk() {
             <InvitationLink st={me.st} from={me.org.id} org={sent.org} />
           </div>
         ) : <>
-        <p className="mb-3 text-[13px] text-muted">{tx("They get a link to register their company and appoint you.", "يصلهم رابط لتسجيل شركتهم وتفويضكم.")}</p>
+        <p className="mb-3 text-[13px] text-muted">{tx("It gets a link to register and appoint you.", "يصلها رابط لتسجيلها وتفويضكم.")}</p>
         <div className="space-y-3">
           <div><label className={label} htmlFor="inv-name">{tx("Company name", "اسم الشركة")}</label><input id="inv-name" value={inv.name} onChange={(e) => setInv({ ...inv, name: e.target.value })} className={field} /></div>
-          <div><label className={label} htmlFor="inv-email">{tx("Their e-mail", "بريدهم")}</label><input id="inv-email" type="email" value={inv.email} onChange={(e) => setInv({ ...inv, email: e.target.value })} className={cx(field, "ltr")} /></div>
+          <div><label className={label} htmlFor="inv-email">{tx("Its e-mail", "بريدها الإلكتروني")}</label><input id="inv-email" type="email" value={inv.email} onChange={(e) => setInv({ ...inv, email: e.target.value })} className={cx(field, "ltr")} /></div>
         </div>
         </>}
       </Modal>

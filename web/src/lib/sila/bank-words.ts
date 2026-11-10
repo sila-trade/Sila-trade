@@ -910,7 +910,7 @@ export function eblCardWords(st: Pick<State, "orgs">, s: Shipment, doc: Doc, org
     : org === e.carrier ? (surrenderee(st, s, e) === org
       ? b(`With ${holder.en}. It comes back to you when surrendered for delivery.`, `لدى ${holder.ar}، وتعود إليكم عند تسليمها لاستلام البضاعة.`)
       : b(`With ${holder.en}.`, `لدى ${holder.ar}.`))
-    : b(`With ${holder.en}: it comes to you when they pass it on.`, `لدى ${holder.ar}: تصلكم عندما ينقلونها.`);
+    : b(`With ${holder.en}: it comes to you once passed on.`, `لدى ${holder.ar}: تصلكم عند نقلها.`);
   return {
     title: held ? b("You hold the eBL for this shipment", "لديكم سند الشحن الإلكتروني لهذه الشحنة")
       : askedMe ? (ask!.why === "paper" ? b("Paper originals asked of you", "طُلبت منكم أصول ورقية") : b("The eBL surrendered to you for delivery", "سند الشحن الإلكتروني المسلّم إليكم لاستلام البضاعة"))

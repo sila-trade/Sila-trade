@@ -92,7 +92,7 @@ describe("an importer bringing its customs broker to Sila", () => {
     expect(sent).toContainEqual(expect.objectContaining({ to: broker, person: reg.person, email: "saleh@najd-clearing.com.kw", kind: "appointment_asked", href: "/broker/requests/",
       lines: [expect.objectContaining({ en: expect.stringContaining(s.id) })] }));
     expect(sent.filter((m) => m.to === "gulf").every((m) => m.kind === "registered")).toBe(true);
-    expect(st.notices.find((x) => x.org === "gulf" && /registered on Sila/.test(x.title.en))?.body.en).toMatch(/with them to accept/);
+    expect(st.notices.find((x) => x.org === "gulf" && /registered on Sila/.test(x.title.en))?.body.en).toMatch(/with the broker to accept: the files waiting for it go to it once it does/);
 
     // verified by Sila, it accepts: in force, and the shipment is its to take on
     givePapers(st, { org: broker, person: reg.person });

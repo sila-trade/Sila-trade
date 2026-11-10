@@ -2344,9 +2344,9 @@ export function transferEbl(st: State, a: Actor, shipId: string, docId: string, 
   const said = step.kind === "return"
     ? b(`eBL returned by ${from.en} to ${toName.en}${ref.trim() ? ` (${ref.trim()})` : ""}: ${note.trim()}`, `أعاد ${from.ar} سند الشحن الإلكتروني إلى ${toName.ar}${ref.trim() ? ` (${ref.trim()})` : ""}: ${note.trim()}`)
     // a straight bill passes by hand, unendorsed
-    : doc.ebl.form === "straight" ? b(`Straight eBL passed by ${from.en} to ${toName.en}, who now holds it${ref.trim() ? ` (${ref.trim()})` : ""}`, `سلّم ${from.ar} سند الشحن الإلكتروني الاسمي إلى ${toName.ar} وأصبح لديه${ref.trim() ? ` (${ref.trim()})` : ""}`)
-    : hand ? b(`eBL handed over by ${from.en} to ${toName.en}, who now holds it${ref.trim() ? ` (${ref.trim()})` : ""}`, `سلّم ${from.ar} سند الشحن الإلكتروني إلى ${toName.ar} وأصبح لديه${ref.trim() ? ` (${ref.trim()})` : ""}`)
-    : b(`eBL endorsed by ${from.en} to ${toName.en}, who now holds title${ref.trim() ? ` (${ref.trim()})` : ""}`, `ظهّر ${from.ar} سند الشحن الإلكتروني إلى ${toName.ar} وأصبحت الملكية لديه${ref.trim() ? ` (${ref.trim()})` : ""}`);
+    : doc.ebl.form === "straight" ? b(`Straight eBL passed by ${from.en} to ${toName.en}, which now holds it${ref.trim() ? ` (${ref.trim()})` : ""}`, `سلّم ${from.ar} سند الشحن الإلكتروني الاسمي إلى ${toName.ar} وأصبح لديه${ref.trim() ? ` (${ref.trim()})` : ""}`)
+    : hand ? b(`eBL handed over by ${from.en} to ${toName.en}, which now holds it${ref.trim() ? ` (${ref.trim()})` : ""}`, `سلّم ${from.ar} سند الشحن الإلكتروني إلى ${toName.ar} وأصبح لديه${ref.trim() ? ` (${ref.trim()})` : ""}`)
+    : b(`eBL endorsed by ${from.en} to ${toName.en}, which now holds title${ref.trim() ? ` (${ref.trim()})` : ""}`, `ظهّر ${from.ar} سند الشحن الإلكتروني إلى ${toName.ar} وأصبحت الملكية لديه${ref.trim() ? ` (${ref.trim()})` : ""}`);
   addEvent(s, t, said, nameOf(st, a), st.orgs[a.org]?.kind === "bank" || st.orgs[to]?.kind === "bank" ? "banks" : undefined);
   notify(st, wsOf(st, to), to, step.kind === "return" ? b(`eBL returned to you · ${s.id}`, `أُعيد إليكم سند الشحن الإلكتروني · ${s.id}`) : b(`You hold the eBL · ${s.id}`, `لديكم سند الشحن الإلكتروني · ${s.id}`), b(`${doc.number}, from ${from.en}`, `${doc.number}، من ${from.ar}`), fileHref(wsOf(st, to), s.id), { mail: "ebl" });
   // the others on the file see where title is in Sila; only the new holder is e-mailed (above): it has to act. Title
@@ -5083,8 +5083,8 @@ export function appointBroker(st: State, a: Actor, broker: string, shareWithCust
     if (s.awaitingBroker === broker && !s.brokerAskedAt) continue;
     s.awaitingBroker = broker;
     delete s.brokerAskedAt;
-    addEvent(s, now(), ahead ? b(`Appointment of ${orgName(st, broker).en} signed: it goes to them once they register`, `وُقّع تفويض ${orgName(st, broker).ar}: يصلهم عند تسجيلهم`)
-      : b(`Sent to ${orgName(st, broker).en}, for their answer`, `أُرسلت إلى ${orgName(st, broker).ar} لينظر فيها`), nameOf(st, a));
+    addEvent(s, now(), ahead ? b(`Appointment of ${orgName(st, broker).en} signed: it reaches it once it registers`, `وُقّع تفويض ${orgName(st, broker).ar}: يصله عند تسجيله`)
+      : b(`Sent to ${orgName(st, broker).en}, for its answer`, `أُرسلت إلى ${orgName(st, broker).ar} لينظر فيها`), nameOf(st, a));
   }
   // not on Sila yet: Sila's invitation is its news; the appointment is asked of it as it registers (registerCompany)
   if (ahead) return "requested";
@@ -5118,7 +5118,7 @@ export function chooseBroker(st: State, a: Actor, shipId: string, broker: string
 /** The appointment a client signed, asked of its broker: accept or decline, with the shipments that wait on it. */
 function appointmentAsked(st: State, importer: string, broker: string, asked: Shipment[]) {
   notify(st, "broker", broker, b(`${orgName(st, importer).en} asks you to be its customs broker`, `يطلب المستورد ${orgName(st, importer).ar} أن تكونوا مخلّصه الجمركي`),
-    asked.length ? b("Accept or decline in Sila. The shipment goes to you once you accept.", "اقبلوا أو اعتذروا في صلة، وتصلكم الشحنة عند قبولكم.") : b("Accept or decline in Sila. Their shipments reach you once you accept.", "اقبلوا أو اعتذروا في صلة، وتصلكم شحناتهم عند قبولكم."),
+    asked.length ? b("Accept or decline in Sila. The shipment goes to you once you accept.", "اقبلوا أو اعتذروا في صلة، وتصلكم الشحنة عند قبولكم.") : b("Accept or decline in Sila. Its shipments reach you once you accept.", "اقبلوا أو اعتذروا في صلة، وتصلكم شحناتهم عند قبولكم."),
     "/broker/requests/", { mail: "appointment_asked", lines: asked.map((s) => b(`Shipment ${s.id}: ${s.goods.en} from ${orgName(st, s.exporter).en}`, `الشحنة ${s.id}: ${s.goods.ar} من ${orgName(st, s.exporter).ar}`)) });
 }
 
@@ -5207,7 +5207,7 @@ export function nameBroker(st: State, a: Actor, shipId: string, pick: string | {
   } else addEvent(s, now(), b(`${orgName(st, id).en} named as the customs broker, for ${owns(orgName(st, s.importer).en)} signature`, `سُمّي ${orgName(st, id).ar} مخلّصاً جمركياً، لتوقيع ${orgName(st, s.importer).ar}`), nameOf(st, a));
   audit(st, a, wsOf(st, a.org), b(`Named ${orgName(st, id).en} as customs broker for ${s.id}`, `سمّى ${orgName(st, id).ar} مخلّصاً جمركياً للشحنة ${s.id}`));
   notify(st, "trade", s.importer, b(`${orgName(st, a.org).en} named ${orgName(st, id).en} to clear the shipment`, `سمّى ${subjAr(st, s, a.org)} ${orgName(st, id).ar} لتخليص الشحنة`),
-    appointed ? b("They are your broker already: the shipment goes to them once they accept.", "هو مخلّصكم بالفعل، وتُسلَّم إليه الشحنة عند قبوله.")
+    appointed ? b("It is your broker already: the shipment goes to it once it accepts.", "هو مخلّصكم بالفعل، وتُسلَّم إليه الشحنة عند قبوله.")
       : st.orgs[id].member ? b("Sign its appointment: the shipment goes to it once it accepts.", "وقّعوا تفويضه، وتُسلَّم إليه الشحنة عند قبوله.")
       : b("It isn't on Sila yet: Sila invited it. Once it registers, you sign its appointment.", "ليس في صلة بعد، وقد دعته صلة. وعند تسجيله توقّعون تفويضه."),
     // (news for a broker of the importer's own: there is nothing to sign)
@@ -5317,7 +5317,7 @@ const engaged = (st: State, importer: string, broker: string) => st.mandates.som
 function askBroker(st: State, a: Actor, s: Shipment, broker: string) {
   s.awaitingBroker = broker;
   s.brokerAskedAt = now();
-  addEvent(s, now(), b(`Sent to ${orgName(st, broker).en}, for their answer`, `أُرسلت إلى ${orgName(st, broker).ar} لينظر فيها`), nameOf(st, a));
+  addEvent(s, now(), b(`Sent to ${orgName(st, broker).en}, for its answer`, `أُرسلت إلى ${orgName(st, broker).ar} لينظر فيها`), nameOf(st, a));
   const from = s.exporter ? b(` from ${orgName(st, s.exporter).en}`, ` من ${orgName(st, s.exporter).ar}`) : b("", "");
   notify(st, "broker", broker, b(`${orgName(st, s.importer).en} asks you to clear shipment ${s.id}`, `يطلب المستورد ${orgName(st, s.importer).ar} أن تخلّصوا الشحنة ${s.id}`),
     b("Accept or decline it in Sila. The file goes to you once you accept.", "اقبلوها أو اعتذروا عنها في صلة، ويصلكم الملف عند قبولكم."),
@@ -5710,7 +5710,7 @@ export function inviteClient(st: State, a: Actor, name: string, email: string): 
     const n = { en: name.trim(), ar: name.trim() };
     st.orgs[id] = { id, kind: "trading", profile: "importer", name: n, short: n, country: HOME.country, city: HOME.city, verified: "unverified", member: false, email: email.trim(), ids: {} };
     st.mandates.push({ id: uid("MDT"), importer: id, broker: a.org, state: "pending", invitedBy: a.org, from: now(), shareWithCustoms: false });
-    st.mails.unshift({ id: uid("ML"), at: now(), to: id, email: email.trim(), subject: b(`${orgName(st, a.org).en} invites you to Sila, to appoint them as your customs broker`, `يدعوكم ${orgName(st, a.org).ar} إلى صلة لتفويضه مخلّصاً جمركياً لكم`), href: `/register/?invite=${id}`, kind: "invite_client" });
+    st.mails.unshift({ id: uid("ML"), at: now(), to: id, email: email.trim(), subject: b(`${orgName(st, a.org).en} invites you to Sila, to appoint it as your customs broker`, `يدعوكم ${orgName(st, a.org).ar} إلى صلة لتفويضه مخلّصاً جمركياً لكم`), href: `/register/?invite=${id}`, kind: "invite_client" });
     audit(st, a, "broker", b(`Invited ${n.en} (${email.trim()}) as a client`, `دعا ${n.ar} (${email.trim()}) عميلاً`));
   }
   return id;
@@ -5976,14 +5976,14 @@ export function registerCompany(st: State, _a: Actor | null, r: Registration, in
     ] });
     // Sila's reviewers hear of it once its papers are all given and Sila's checks are in (applicationReady, checksIn)
     // the broker who invited them hears they're on Sila; the appointment waits for their signature
-    for (const m of st.mandates.filter((x) => x.importer === org && x.state === "pending")) notify(st, "broker", m.broker, b(`${r.name.trim()} registered on Sila`, `اكتمل تسجيل ${r.name.trim()} في صلة`), b("They sign your appointment as their broker once Sila has verified their company.", "يوقّعون تفويضكم مخلّصاً لهم بعد أن توثّق صلة شركتهم."), "/broker/clients/", { mail: "registered" });
+    for (const m of st.mandates.filter((x) => x.importer === org && x.state === "pending")) notify(st, "broker", m.broker, b(`${r.name.trim()} registered on Sila`, `اكتمل تسجيل ${r.name.trim()} في صلة`), b("It signs your appointment as its broker once Sila has verified it.", "يوقّع تفويضكم مخلّصاً له بعد أن توثّقه صلة."), "/broker/clients/", { mail: "registered" });
     // the importer who invited its broker hears it is on Sila: the appointment waits for the importer's signature
-    for (const m of st.mandates.filter((x) => x.broker === org && x.state === "pending")) notify(st, "trade", m.importer, b(`${r.name.trim()} registered on Sila`, `سجّل ${r.name.trim()} في صلة`), b("Sign their appointment as your customs broker: the files waiting for them go to them once they accept.", "وقّعوا تفويضهم مخلّصاً جمركياً لكم، فتصلهم الملفات التي تنتظرهم عند قبولهم."), "/trade/partners/", { mail: "registered" });
+    for (const m of st.mandates.filter((x) => x.broker === org && x.state === "pending")) notify(st, "trade", m.importer, b(`${r.name.trim()} registered on Sila`, `سجّل ${r.name.trim()} في صلة`), b("Sign its appointment as your customs broker: the files waiting for it go to it once it accepts.", "وقّعوا تفويضه مخلّصاً جمركياً لكم، فتصله الملفات التي تنتظره عند قبوله."), "/trade/partners/", { mail: "registered" });
     // one the importer signed as it invited them: the appointment is asked of the brokerage now, with the shipments
     // waiting on it, and the importer hears it is with them
     for (const m of st.mandates.filter((x) => x.broker === org && x.state === "requested")) {
       appointmentAsked(st, m.importer, org, st.shipments.filter((s) => s.importer === m.importer && s.awaitingBroker === org && !s.broker && !s.cancelled));
-      notify(st, "trade", m.importer, b(`${r.name.trim()} registered on Sila`, `سجّل ${r.name.trim()} في صلة`), b("Your appointment of them is with them to accept: the files waiting for them go to them once they do.", "تفويضكم لديهم لقبوله، فتصلهم الملفات التي تنتظرهم عند قبولهم."), "/trade/partners/", { mail: "registered" });
+      notify(st, "trade", m.importer, b(`${r.name.trim()} registered on Sila`, `سجّل ${r.name.trim()} في صلة`), b("Your appointment is with the broker to accept: the files waiting for it go to it once it does.", "تفويضكم لدى المخلّص لقبوله، فتصله الملفات التي تنتظره عند قبوله."), "/trade/partners/", { mail: "registered" });
     }
     st.audit.unshift({ at: t, who: b(`${r.person.name.trim()} (${r.name.trim()})`, `${r.person.name.trim()} (${r.name.trim()})`), what: b("Registered the company", "سجّل الشركة"), ws: r.kind === "broker" ? "broker" : "trade", org, id: uid("AU") });
   }

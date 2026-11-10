@@ -15,7 +15,7 @@ const short = (st: Pick<State, "orgs">, id: string | undefined): Bi => (id && st
 export function brokerAnsweredWords(st: Pick<State, "orgs">, a: { importer: string; file?: string; yes: boolean }): Bi {
   const n = short(st, a.importer);
   if (a.file) return a.yes ? b(`You accepted shipment ${a.file}. `, `قبلتم الشحنة ${a.file}. `) : b(`You declined shipment ${a.file}. ${n.en} was told.`, `اعتذرتم عن الشحنة ${a.file}، وأُبلغت ${n.ar} بذلك.`);
-  return a.yes ? b(`You accepted ${owns(n.en)} appointment. `, `قبلتم تفويض ${n.ar}. `) : b(`You declined ${owns(n.en)} appointment. They were told.`, `اعتذرتم عن تفويض ${n.ar}، وأُبلغوا بذلك.`);
+  return a.yes ? b(`You accepted ${owns(n.en)} appointment. `, `قبلتم تفويض ${n.ar}. `) : b(`You declined ${owns(n.en)} appointment. It was told.`, `اعتذرتم عن تفويض ${n.ar}، وأُبلغ بذلك.`);
 }
 
 /** Declining a shipment, or an importer's appointment. */
@@ -69,13 +69,13 @@ export const askedDeskLine = (x: Pick<Asked, "goods" | "eta">, today = kwDay(clo
   return b(`${x.goods.en} · ${at.en}`, `${x.goods.ar} · ${at.ar}`);
 };
 export const clearAskWords = (st: Pick<State, "orgs">, x: { importer: string; id: string }): Bi => { const n = short(st, x.importer); return b(`${n.en} asks you to clear shipment ${x.id}`, `يطلب المستورد ${n.ar} أن تخلّصوا الشحنة ${x.id}`); };
-export const inviteSentWords = (name: string): Bi => b(`Sila e-mailed ${name} the invitation. To reach them faster, send them the link yourself:`, `أرسلت صلة الدعوة إلى ${name} بالبريد. لتصلهم أسرع، أرسلوا لهم الرابط بأنفسكم:`);
+export const inviteSentWords = (name: string): Bi => b(`Sila e-mailed ${name} the invitation. To reach it faster, send it the link yourself:`, `أرسلت صلة الدعوة إلى ${name} بالبريد. لتصله أسرع، أرسلوا إليه الرابط بأنفسكم:`);
 export function clientCardWords({ open, past, outstanding, invited, now }: { open: number; past: number; outstanding: number; invited?: string; now: number }) {
   return {
     open: open === 0 ? b("No open files", "لا ملفات مفتوحة") : b(`${open} open file${open === 1 ? "" : "s"}`, arOpenFiles(open)),
     past: open === 0 && past > 0 ? b(`${past} past file${past === 1 ? "" : "s"}`, arN(past, ["ملف سابق واحد", "ملفان سابقان", "ملفات سابقة", "ملفاً سابقاً"])) : undefined,
     outstanding: open > 0 ? (outstanding ? b(`${outstanding} document${outstanding === 1 ? "" : "s"} still needed`, `مطلوب بعد: ${arDocs(outstanding)}`) : b("nothing outstanding", "لا شيء مطلوب")) : undefined,
-    invited: invited ? b(`Invited ${relDays(invited, "en", now)}: waiting for them to register and appoint you`, `دُعوا ${relDays(invited, "ar", now)}: بانتظار تسجيلهم وتفويضكم`) : undefined,
+    invited: invited ? b(`Invited ${relDays(invited, "en", now)}: waiting for it to register and appoint you`, `دُعي ${relDays(invited, "ar", now)}: بانتظار تسجيله وتفويضكم`) : undefined,
     more: (n: number) => b(`and ${n} more`, `و${arN(n, ["ملف آخر", "ملفان آخران", "ملفات أخرى", "ملفاً آخر"])}`),
   };
 }

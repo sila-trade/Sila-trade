@@ -43,10 +43,10 @@ export function requestsCard(st: State, broker: string) {
     appointments: requestsOf(st, broker).map(({ m, files }) => ({
       data: { m }, sub: appointmentAskedWords(m.from),
       files: files.map((x) => row(x, false)),
-      none: files.length ? undefined : b("No shipment yet. Their shipments reach you once you accept.", "لا شحنة بعد، وتصلكم شحناتهم عند قبولكم."),
-      consent: m.shareWithCustoms ? b("They consent to sending their files to customs before arrival.", "يوافقون على إرسال ملفاتهم إلى الجمارك قبل الوصول.") : b("Their files aren't sent to customs before arrival.", "لا تُرسل ملفاتهم إلى الجمارك قبل الوصول."),
+      none: files.length ? undefined : b("No shipment yet. Its shipments reach you once you accept.", "لا شحنة بعد، وتصلكم شحناته عند قبولكم."),
+      consent: m.shareWithCustoms ? b("It consents to sending its files to customs before arrival.", "يوافق على إرسال ملفاته إلى الجمارك قبل الوصول.") : b("Its files aren't sent to customs before arrival.", "لا تُرسل ملفاته إلى الجمارك قبل الوصول."),
     })),
-    invites: invitationsOf(st, broker).map((m) => ({ data: { m }, line: b("They invited you as their customs broker and sign your appointment next. You accept or decline it here once they have.", "دعوكم مخلّصاً جمركياً لهم، ويوقّعون تفويضكم تالياً، وتقبلونه أو تعتذرون عنه هنا بعد توقيعهم.") })),
+    invites: invitationsOf(st, broker).map((m) => ({ data: { m }, line: b("It invited you as its customs broker and signs your appointment next. You accept or decline it here once it has.", "دعاكم مخلّصاً جمركياً له، ويوقّع تفويضكم تالياً، وتقبلونه أو تعتذرون عنه هنا بعد توقيعه.") })),
   };
 }
 

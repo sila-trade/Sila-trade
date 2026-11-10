@@ -88,8 +88,8 @@ function registrationLines(st: State, o: Org, today: string, v?: Verification): 
     // reviewer's to check
     const until = p.validUntil ? b(`, valid until ${fmtDate(p.validUntil, "en")}`, `، سارية حتى ${fmtDate(p.validUntil, "ar")}`) : b("", "");
     if (done && checkedNote) return found_(pass(key, name, b(`${p.number}${until.en}. ${checkedNote.en}`, `${p.number}${until.ar}. ${checkedNote.ar}`), p.doc));
-    found_(manual(key, name, b(`${p.number}${registered ? ", as registered" : ""}${until.en}. Sila can't check it with ${who.en}: check the paper with them`,
-      `${p.number}${registered ? " كما سُجّل" : ""}${until.ar}. لا تستطيع صلة التحقق منه لدى ${who.ar}: تحقّقوا من الورقة لديها`), p.doc));
+    found_(manual(key, name, b(`${p.number}${registered ? ", as registered" : ""}${until.en}. Sila can't check it with ${who.en}: confirm the paper with the issuer`,
+      `${p.number}${registered ? " كما سُجّل" : ""}${until.ar}. لا تستطيع صلة التحقق منه لدى ${who.ar}: تحقّقوا من الورقة لدى الجهة المُصدِرة`), p.doc));
   };
   papered("CR", o.ids.cr, "cr");
   // an import licence from a company that imports, not from a forwarder or an exporter on Sila (its role's papers)

@@ -50,7 +50,7 @@ export function NameSupplier({ s, me, open, onClose }: { s: Shipment; me: Me; op
         <div className="grid gap-2 sm:grid-cols-2">
           <button onClick={() => setPick("__new")} aria-pressed={pick === "__new"} className={choice(pick === "__new")}>
             <span className="font-medium text-fg">{tx("A new supplier", "مورد جديد")}</span>
-            <span className="mt-0.5 block text-[12px] text-muted">{s.billKind === "ebl" ? tx("They get a secure link and register on Sila from it to take part in the electronic bill of lading", "يصلهم رابط آمن ويسجّلون منه في صلة للمشاركة في سند الشحن الإلكتروني") : tx("They get a secure link. No account needed", "يصلهم رابط آمن دون حاجة إلى حساب")}</span>
+            <span className="mt-0.5 block text-[12px] text-muted">{s.billKind === "ebl" ? tx("It gets a secure link and registers on Sila from it to take part in the electronic bill of lading", "يصله رابط آمن ويسجّل منه في صلة للمشاركة في سند الشحن الإلكتروني") : tx("It gets a secure link. No account needed", "يصله رابط آمن دون حاجة إلى حساب")}</span>
           </button>
           {known.map((o) => (
             <button key={o.id} onClick={() => setPick(o.id)} aria-pressed={pick === o.id} className={choice(pick === o.id)}>
@@ -62,7 +62,7 @@ export function NameSupplier({ s, me, open, onClose }: { s: Shipment; me: Me; op
         {pick === "__new" && (
           <div className="grid gap-3 sm:grid-cols-3">
             <div><label className={label} htmlFor="ns-name">{tx("Supplier's company name", "اسم شركة المورد")}</label><input id="ns-name" autoComplete="off" value={n.name} onChange={(e) => setN({ ...n, name: e.target.value })} className={field} /></div>
-            <div><label className={label} htmlFor="ns-email">{tx("Their e-mail", "بريدهم")}</label><input id="ns-email" type="email" autoComplete="off" value={n.email} onChange={(e) => setN({ ...n, email: e.target.value })} className={cx(field, "ltr")} placeholder="export@supplier.com" /></div>
+            <div><label className={label} htmlFor="ns-email">{tx("Its e-mail", "بريدها الإلكتروني")}</label><input id="ns-email" type="email" autoComplete="off" value={n.email} onChange={(e) => setN({ ...n, email: e.target.value })} className={cx(field, "ltr")} placeholder="export@supplier.com" /></div>
             <div><label className={label} htmlFor="ns-country">{tx("Country", "الدولة")}</label><select id="ns-country" value={n.country} onChange={(e) => setN({ ...n, country: e.target.value })} className={field}><option value="" disabled>{tx("Choose", "اختاروا")}</option>{countriesBy(L, [HOME.country]).map(([k, v]) => <option key={k} value={k}>{L(v)}</option>)}</select></div>
           </div>
         )}

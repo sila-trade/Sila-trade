@@ -190,7 +190,7 @@ export function dealMeansWords(d: { incoterm: string; payment?: Payment | ""; co
 export const openingWords = {
   /** what the importer's forwarder is asked for: the transport document, and its freight invoice where the price leaves the freight out */
   forwarderAsk: (doc: Bi, freight: boolean): Bi => (freight ? b(`the ${doc.en} and its freight invoice`, `${doc.ar} وفاتورة الشحن`) : b(`the ${doc.en}`, doc.ar)),
-  ownRequest: (what: Bi): Bi => b(`They get their own request for ${what.en}.`, `يصلهم طلب خاص بـ${what.ar}.`),
+  ownRequest: (what: Bi): Bi => b(`It gets its own request for ${what.en}.`, `يصله طلب خاص بـ${what.ar}.`),
   /** the importer's forwarder books once the deal stands: after the credit, the payment in advance, or the proforma */
   forwarderAsked: (name: string, what: Bi, payment?: string): Bi => (payment === "lc"
     ? b(`The forwarder, ${name}, is asked for ${what.en} once the letter of credit is in.`, `يُطلب من وكيل الشحن ${name} ${what.ar} بعد ورود الاعتماد المستندي.`)
@@ -203,8 +203,8 @@ export const openingWords = {
       : b(`Dates and where the goods leave from come with the booking: ${sup.en} or its forwarder adds them to the file, and the ${doc.en} confirms them.`, `تأتي المواعيد ومكان المغادرة مع الحجز: يضيفها ${sup.ar} أو وكيل شحنه إلى الملف، ويؤكدها ${doc.ar}.`);
   },
   papers: (fills: boolean): Bi => b(`Your company papers come from your account${fills ? ", and the broker's appointment fills itself" : ""}. Nothing to send for them.`, `أوراق شركتكم من حسابكم${fills ? "، وتفويض المخلّص يكتمل تلقائياً" : ""}، ولا حاجة لإرسالها.`),
-  signing: (broker: string): Bi => b(`You sign ${owns(broker)} appointment. Once they accept, they get your company papers and this file.`, `توقّعون تفويض ${broker}، وعند قبوله تصله أوراق شركتكم وهذا الملف.`),
-  byEmail: (email: string): Bi => b(`You sign the appointment of the brokerage at ${email}. Sila e-mails them an invitation. Once they register, it waits for their answer, and this file goes to them when they accept.`, `توقّعون تفويض مكتب التخليص صاحب البريد ${email}. ترسل صلة إليه دعوة، وعند تسجيله ينتظر التفويض ردّه، ويصله هذا الملف عند قبوله.`),
+  signing: (broker: string): Bi => b(`You sign ${owns(broker)} appointment. Once it accepts, it gets your company papers and this file.`, `توقّعون تفويض ${broker}، وعند قبوله تصله أوراق شركتكم وهذا الملف.`),
+  byEmail: (email: string): Bi => b(`You sign the appointment of the brokerage at ${email}. Sila e-mails it an invitation. Once it registers, the appointment waits for its answer, and this file goes to it when it accepts.`, `توقّعون تفويض مكتب التخليص صاحب البريد ${email}. ترسل صلة إليه دعوة، وعند تسجيله ينتظر التفويض ردّه، ويصله هذا الملف عند قبوله.`),
   /** the clearance left to another party: it names the broker (`who`: its name; the party's role where it has none yet) */
   arranging: (as: "supplier" | "line" | "forwarder", who?: string): Bi => {
     const w = who?.trim() ? b(who, who) : as === "supplier" ? b("the supplier", "المورد") : as === "line" ? b("the shipping line or its agent", "الخط الملاحي أو وكيله") : b("your forwarder", "وكيل شحنكم");
@@ -217,7 +217,7 @@ export const openingWords = {
   creditAsked: (permits: Bi[]): Bi => permits.length
     ? b(`With the supplier's proforma invoice, apply for the ${permits.map((x) => lowerFirst(x.en)).join(" and ")}, then ask your bank for the letter of credit from the file: it uploads it through its own link.`, `بفاتورة المورد المبدئية اطلبوا ${permits.map((x) => x.ar).join(" و")}، ثم اطلبوا من بنككم الاعتماد المستندي من الملف، فيرفعه عبر رابطه الخاص.`)
     : b("With the supplier's proforma invoice, ask your bank for the letter of credit from the file: it uploads it through its own link.", "بفاتورة المورد المبدئية اطلبوا من بنككم الاعتماد المستندي من الملف، فيرفعه عبر رابطه الخاص."),
-  appointed: (broker: string): Bi => b(`Your appointment of ${broker} covers this shipment. Once they accept, they get the file and prepare the declaration from the checked documents.`, `يغطّي تفويضكم لـ${broker} هذه الشحنة، وعند قبوله يصله الملف ويُعدّ البيان من المستندات المفحوصة.`),
+  appointed: (broker: string): Bi => b(`Your appointment of ${broker} covers this shipment. Once it accepts, it gets the file and prepares the declaration from the checked documents.`, `يغطّي تفويضكم لـ${broker} هذه الشحنة، وعند قبوله يصله الملف ويُعدّ البيان من المستندات المفحوصة.`),
 };
 
 /** The new-file wizard's questions and choices that name the deal (new-shipment.tsx). */
@@ -234,5 +234,5 @@ export const wizardWords = {
   howPay: (supplier?: Bi): Bi => { const sup = supplier?.en.trim() ? supplier : b("the supplier", "المورد"); return b(`How do you pay ${sup.en}?`, `كيف تدفعون إلى ${sup.ar}؟`); },
   underCredit: (ref: string): Bi => b(`Under letter of credit ${ref}`, `بموجب الاعتماد ${ref}`),
   creditDrawn: (file: string): Bi => b(`Already issued, first drawn on ${file}: it allows partial shipments.`, `صادر بالفعل، وسُحب أولاً على ${file}: ويجيز الشحن الجزئي.`),
-  asAgreed: (supplier?: Bi): Bi => { const sup = supplier?.en.trim() ? supplier : b("the supplier", "المورد"); return b(`As agreed with ${sup.en}, who asks its carrier for it.`, `كما اتُّفق مع ${sup.ar}، ويطلبه المورد من ناقله.`); },
+  asAgreed: (supplier?: Bi): Bi => { const sup = supplier?.en.trim() ? supplier : b("the supplier", "المورد"); return b(`As agreed with ${sup.en}, which asks its carrier for it.`, `كما اتُّفق مع ${sup.ar}، ويطلبه المورد من ناقله.`); },
 };

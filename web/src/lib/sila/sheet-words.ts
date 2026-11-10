@@ -129,7 +129,7 @@ export function sheetWords(st: State, s: Shipment, it: ChecklistItem, a: Actor, 
   // signed: the copy on the file is dated as the appointment was; one asked and not answered yet, as it was signed
   const signedOn = doc?.date ?? (mandate?.state === "active" || mandate?.state === "requested" ? mandate.signed?.at ?? mandate.from : undefined);
   const appointSteps: { text: Bi; when?: Bi; state: SheetStepState }[] = [
-    { text: isImporter ? b("You appoint the broker in Sila, once: it covers every shipment you give them", "تفوّضون المخلّص في صلة مرة واحدة، ويغطّي التفويض كل شحنة تسلّمونها له") : b(`${impName.en} appoints the broker in Sila, once for all its shipments`, `تفوّض ${impName.ar} المخلّص في صلة مرة واحدة لكل شحناتها`),
+    { text: isImporter ? b("You appoint the broker in Sila, once: it covers every shipment you give it", "تفوّضون المخلّص في صلة مرة واحدة، ويغطّي التفويض كل شحنة تسلّمونها له") : b(`${impName.en} appoints the broker in Sila, once for all its shipments`, `تفوّض ${impName.ar} المخلّص في صلة مرة واحدة لكل شحناتها`),
       when: signedOn ? day(signedOn) : undefined, state: signedOn ? "done" : appoint === "invited" ? "next" : "now" },
     // the broker accepts each shipment
     ...(appoint === "in" ? [] : [{ text: named ? b(`${bName.en} accepts this shipment`, `يقبل ${bName.ar} هذه الشحنة`) : b("The broker accepts this shipment", "يقبل المخلّص هذه الشحنة"), state: appoint === "asked" ? "now" as const : "next" as const }]),
@@ -137,9 +137,9 @@ export function sheetWords(st: State, s: Shipment, it: ChecklistItem, a: Actor, 
   ];
   const appointNow = appoint === "in" ? b(`Signed ${day(signedOn).en}. It covers every shipment given to ${bName.en}. Nothing to do.`, `وُقّع ${day(signedOn).ar}، ويغطّي كل شحنة تُسلَّم إلى ${bName.ar}. لا شيء مطلوب.`)
     : appoint === "asked" ? mandate?.state === "requested"
-      ? b(`Signed ${day(signedOn).en}. Waiting for ${bName.en} to accept it${isImporter ? ". You're told when it answers" : ""}.`, `وُقّع ${day(signedOn).ar}، وبانتظار قبول ${bName.ar}${isImporter ? "، ويصلكم ردّهم" : ""}.`)
-      : b(`Waiting for ${bName.en} to accept this shipment${isImporter ? ". You're told when it answers" : ""}.`, `بانتظار قبول ${bName.ar} لهذه الشحنة${isImporter ? "، ويصلكم ردّهم" : ""}.`)
-    : appoint === "sign" ? isImporter ? b(`Your step: sign ${owns(bName.en)} appointment. They accept or decline this shipment in Sila.`, `خطوتكم: وقّعوا تفويض ${bName.ar}، ويقبلون هذه الشحنة أو يعتذرون عنها في صلة.`)
+      ? b(`Signed ${day(signedOn).en}. Waiting for ${bName.en} to accept it${isImporter ? ". You're told when it answers" : ""}.`, `وُقّع ${day(signedOn).ar}، وبانتظار قبول ${bName.ar}${isImporter ? "، ويصلكم ردّه" : ""}.`)
+      : b(`Waiting for ${bName.en} to accept this shipment${isImporter ? ". You're told when it answers" : ""}.`, `بانتظار قبول ${bName.ar} لهذه الشحنة${isImporter ? "، ويصلكم ردّه" : ""}.`)
+    : appoint === "sign" ? isImporter ? b(`Your step: sign ${owns(bName.en)} appointment. It accepts or declines this shipment in Sila.`, `خطوتكم: وقّعوا تفويض ${bName.ar}، ويقبل هذه الشحنة أو يعتذر عنها في صلة.`)
       : b(`Waiting for ${impName.en} to sign ${owns(bName.en)} appointment.`, `بانتظار توقيع ${impName.ar} لتفويض ${bName.ar}.`)
     : appoint === "invited" ? b(`Waiting for ${bName.en} to register on Sila.${isImporter ? " You sign its appointment once it has." : ""}`, `بانتظار تسجيل ${bName.ar} في صلة.${isImporter ? " توقّع تفويضه بعد تسجيله." : ""}`)
     : isImporter ? b("Your step: choose your broker. One you appointed takes it without a new signature; one new to you, you appoint in Sila as you choose it. There is nothing to upload.", "خطوتكم: اختاروا مخلّصكم. يتسلّمها مخلّص فوّضتموه دون توقيع جديد، ومخلّص جديد عليكم تفوّضونه في صلة عند اختياره، دون رفع أي مستند.")

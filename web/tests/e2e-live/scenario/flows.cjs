@@ -108,7 +108,7 @@ function flows(k) {
     const sp = await k.page(f.supplier.email); sp.link = supTok;
     await viaLink(sp, supTok, f.supplier.email);
     await sp.getByRole("button", { name: "Your forwarder" }).first().click();
-    await sp.getByLabel("Forwarder's company name").fill(f.forwarder.name); await sp.getByLabel("Their e-mail").fill(f.forwarder.email);
+    await sp.getByLabel("Forwarder's company name").fill(f.forwarder.name); await sp.getByLabel("Its e-mail").fill(f.forwarder.email);
     await sp.getByRole("button", { name: /^Ask them to (issue it in Sila|send it)$/ }).click(); await sp.waitForTimeout(1500);
     const st = await until(p, (s) => s.requests.some((r) => r.shipment === id && s.orgs[r.to]?.name.en === f.forwarder.name));
     const theirs = await until(sp, (s) => s.requests.filter((r) => r.shipment === id && r.token).length >= 2, 30000);

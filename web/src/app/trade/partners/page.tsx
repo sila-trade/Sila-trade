@@ -52,7 +52,7 @@ export default function Partners() {
   return (
     <>
       <PageHeader title={L(partnersName(me.org))}
-        sub={importer ? tx("Appointing a broker sends your company papers to them. You sign their appointment for each shipment on that shipment.", "يرسل تفويضُ المخلّص أوراق شركتكم إليه، وتوقّعون تفويضه لكل شحنة في ملفها.")
+        sub={importer ? tx("Appointing a broker sends your company papers to it. You sign its appointment once, and it covers every shipment you give that broker.", "يرسل تفويضُ المخلّص أوراق شركتكم إليه، وتوقّعون تفويضه مرة واحدة، فيغطّي كل شحنة تسلّمونها إليه.")
           : tx("The Kuwaiti companies you send documents to.", "الشركات الكويتية التي ترسلون إليها المستندات.")} />
       {importer && draft && (
         <Link href="/trade/new/" className="mb-5 flex items-center justify-between gap-3 rounded-xl border border-sea-300 bg-white px-4 py-3 text-[13.5px] font-medium text-fg hover:border-sea-400">
@@ -76,7 +76,7 @@ export default function Partners() {
                           {!b.member && m.state === "pending" && <EmailLine org={b} me={me} className="mt-0.5" />}
                           {m.state === "active" && <div className="mt-0.5 text-[12px] text-faint">{(() => { const n = files.filter((s) => s.broker === m.broker && stage(s) !== "declared" && stage(s) !== "cancelled").length; return say(openFilesWords(n)); })()}</div>}
                         </div>
-                        {b.member && <Badge tone={m.state === "active" ? "ok" : m.state === "ended" ? "neutral" : "warn"}>{m.state === "active" ? tx("Active", "فعّال") : m.state === "requested" ? tx("Waiting for their answer", "بانتظار ردّه") : m.state === "pending" ? tx("Pending", "قيد الانتظار") : m.declined ? tx("Declined", "اعتذر") : tx("Ended", "منتهٍ")}</Badge>}
+                        {b.member && <Badge tone={m.state === "active" ? "ok" : m.state === "ended" ? "neutral" : "warn"}>{m.state === "active" ? tx("Active", "فعّال") : m.state === "requested" ? tx("Waiting for its answer", "بانتظار ردّه") : m.state === "pending" ? tx("Pending", "قيد الانتظار") : m.declined ? tx("Declined", "اعتذر") : tx("Ended", "منتهٍ")}</Badge>}
                         {m.state === "requested" && canEndMandate(m, me.actor) && <button onClick={() => endMandate(me.actor, m.id)} className={cx(btn.ghost, "px-3 py-1.5 text-[12px]")}>{tx("Withdraw", "اسحب")}</button>}
                         {m.state === "active" && canSetMandateSharing(m, me.actor) && (
                           <label className="flex cursor-pointer items-center gap-2 text-[12px] text-muted">
@@ -113,10 +113,10 @@ export default function Partners() {
                     <div className="min-w-[240px] flex-1"><label htmlFor="ib-email" className="mb-1.5 block text-[12.5px] font-medium">{tx("The brokerage's e-mail", "البريد الإلكتروني لمكتب التخليص")}</label><input id="ib-email" autoComplete="off" type="email" value={invite} onChange={(e) => setInvite(e.target.value)} className={cx(field, "ltr")} /></div>
                     <button disabled={!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(invite.trim())} onClick={() => { setByEmail(invite.trim().toLowerCase()); setSign(true); }} className={btn.primary}><Send className="size-4" />{tx("Add the broker", "أضيفوا المخلّص")}</button>
                     <button onClick={() => setInvite(null)} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>
-                    <p className="basis-full text-[12px] text-muted">{tx("You sign their appointment now. If they are on Sila, it reaches them at once. If not, Sila invites them, and they can accept it once they register.", "توقّعون تفويضهم الآن. إن كانوا في صلة يصلهم فوراً، وإلا تدعوهم صلة ويمكنهم قبوله بعد تسجيلهم.")}</p>
+                    <p className="basis-full text-[12px] text-muted">{tx("You sign the broker's appointment now. If the broker is on Sila, the appointment reaches it at once. If not, Sila invites it, and it can accept once it registers.", "توقّعون تفويضه الآن. إن كان في صلة يصله فوراً، وإلا تدعوه صلة ويمكنه قبوله بعد تسجيله.")}</p>
                   </div>
                 ) : (
-                  <button onClick={() => setInvite("")} className="text-[13px] font-medium text-accent-text hover:underline">{mandates.length ? tx("Add another broker by their e-mail", "أضيفوا مخلّصاً آخر ببريده") : tx("Add your broker by their e-mail", "أضيفوا مخلّصكم ببريده")}</button>
+                  <button onClick={() => setInvite("")} className="text-[13px] font-medium text-accent-text hover:underline">{mandates.length ? tx("Add another broker by its e-mail", "أضيفوا مخلّصاً آخر ببريده") : tx("Add your broker by its e-mail", "أضيفوا مخلّصكم ببريده")}</button>
                 )}
               </div>
             </Card>
@@ -129,7 +129,7 @@ export default function Partners() {
         const at = byEmail ? brokerageAt(st, byEmail) : undefined, to = byEmail ? (at?.member ? at : undefined) : st.orgs[pick];
         return (
           <SignDrawer open={sign} onClose={() => { setSign(false); setByEmail(""); }} act={byEmail ? { name: "appointBrokerByEmail", subject: byEmail } : { name: "appointBroker", subject: pick }} title={say(DOC.MANDATE.name)}
-            fields={[{ label: tx("Broker", "المخلّص"), value: to ? L(to.name) : byEmail }, { label: tx("Licence", "الرخصة"), value: to?.ids.brokerLicence ?? (byEmail ? tx("Checked by Sila as they register", "تتحقق منها صلة عند تسجيلهم") : "") }, { label: tx("Send files to customs", "إرسال الملفات إلى الجمارك"), value: share ? tx("Yes", "نعم") : tx("No", "لا") }]}
+            fields={[{ label: tx("Broker", "المخلّص"), value: to ? L(to.name) : byEmail }, { label: tx("Licence", "الرخصة"), value: to?.ids.brokerLicence ?? (byEmail ? tx("Checked by Sila as it registers", "تتحقق منها صلة عند تسجيله") : "") }, { label: tx("Send files to customs", "إرسال الملفات إلى الجمارك"), value: share ? tx("Yes", "نعم") : tx("No", "لا") }]}
             confirmLabel={tx("Sign appointment", "توقيع التفويض")} onSigned={async () => {
               if (byEmail) { const r = await appointBrokerByEmail(me.actor, byEmail, share); setInvite(null); setByEmail(""); if (r && !st.orgs[r.broker]?.member) setSent(r.broker); }
               else { appointBroker(me.actor, pick, share); setPick(""); }

@@ -46,7 +46,7 @@ function Profile() {
   if (!me || !id) return null;
   const st = me.st;
   const c = clientsOf(me, nowMinute()).find((x) => x.id === id);
-  if (!c) return <Card><Empty icon="contacts" title={tx("Client not found", "العميل غير موجود")} sub={tx("They may not have appointed your brokerage.", "ربما لم يفوّض مكتبكم.")} action={<Link href="/broker/" className={btn.secondary}>{tx("Back to the desk", "العودة إلى المكتب")}</Link>} /></Card>;
+  if (!c) return <Card><Empty icon="contacts" title={tx("Client not found", "العميل غير موجود")} sub={tx("It may not have appointed your brokerage.", "ربما لم يفوّض مكتبكم.")} action={<Link href="/broker/" className={btn.secondary}>{tx("Back to the desk", "العودة إلى المكتب")}</Link>} /></Card>;
   const org = st.orgs[id];
   const m = c.mandate;
   const papers = st.papers.filter((p) => p.org === id);
@@ -76,7 +76,7 @@ function Profile() {
         </div>
         {m?.state === "pending" && !org.member && (
           <div className="mt-3">
-            <p className="mb-2 text-[13px] text-muted">{tx("Not registered yet. Send them their invitation link:", "لم يسجّلوا بعد. أرسلوا لهم رابط دعوتهم:")}</p>
+            <p className="mb-2 text-[13px] text-muted">{tx("Not registered yet. Send it its invitation link:", "لم يسجّل بعد. أرسلوا إليه رابط دعوته:")}</p>
             <InvitationShare st={st} from={me.org.id} org={org.id} />
           </div>
         )}

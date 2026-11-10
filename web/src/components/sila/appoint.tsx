@@ -64,7 +64,7 @@ export function AppointRow({ me, broker }: { me: Me; broker: string }) {
       <li className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3.5">
         <span className="min-w-0 flex-1 basis-60">
           <span className="block text-[14px] font-semibold text-fg">{say(signAppointmentWords(name))}</span>
-          <span className="mt-0.5 block text-[12.5px] text-muted">{invitedUs ? tx("They invited you to Sila.", "دعوكم إلى صلة.") : tx("They registered on Sila.", "سجّلوا في صلة.")}</span>
+          <span className="mt-0.5 block text-[12.5px] text-muted">{invitedUs ? tx("It invited you to Sila.", "دعاكم إلى صلة.") : tx("It registered on Sila.", "سجّل في صلة.")}</span>
         </span>
         <AppointButton me={me} broker={broker} />
         {/* not wanted after all (named on a file since closed, or by mistake): withdrawn, as nothing was signed */}

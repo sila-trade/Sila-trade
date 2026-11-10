@@ -21,7 +21,7 @@ export const FAQ: FaqItem[] = [
     link: { href: "/platform/security/", label: b("Security and trust", "الأمان والثقة", "Безопасность и доверие") } },
   { id: "supplier", for: ["importers"],
     q: b("What if my supplier isn't on Sila?", "ماذا لو لم يكن المورد مسجلاً في صلة؟", "Что, если моего поставщика нет в Sila?"),
-    a: b("They receive a secure link by e-mail to that one request and submit inside Sila, with no account. The e-mail carries only the link, never the documents.", "يتلقى رابطاً آمناً بالبريد الإلكتروني لهذا الطلب وحده، ويقدّم المستندات داخل صلة دون حساب. ولا يحمل البريد سوى الرابط، لا المستندات.", "Он получает по электронной почте защищённую ссылку на конкретный запрос и подаёт документы в Sila без учётной записи. Письмо содержит только ссылку, но не документы.") },
+    a: b("It receives a secure link by e-mail to that one request and submits inside Sila, with no account. The e-mail carries only the link, never the documents.", "يتلقى رابطاً آمناً بالبريد الإلكتروني لهذا الطلب وحده، ويقدّم المستندات داخل صلة دون حساب. ولا يحمل البريد سوى الرابط، لا المستندات.", "Он получает по электронной почте защищённую ссылку на конкретный запрос и подаёт документы в Sila без учётной записи. Письмо содержит только ссылку, но не документы.") },
   { id: "cost", for: ["general", "importers", "exporters", "customs"],
     q: b("What does Sila cost?", "ما تكلفة صلة؟", "Сколько стоит Sila?"),
     a: PRICING },

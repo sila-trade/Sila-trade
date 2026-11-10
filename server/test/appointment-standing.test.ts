@@ -229,7 +229,9 @@ describe("the words around a standing appointment (the runs of 8 November)", () 
     const src = (f: string) => fs.readFileSync(path.join(import.meta.dirname, "../../web/src/components/sila", f), "utf8");
     const form = src("new-shipment.tsx");
     expect(form).not.toMatch(/Covered by your appointment of them/);
-    expect(form).not.toMatch(/Your broker: you sign their appointment as you open the file/);
+    expect(form).not.toMatch(/Your broker: you sign (their|its) appointment as you open the file/);
+    // (the partners page said it too, until the run of 10 November: D374)
+    expect(fs.readFileSync(path.join(import.meta.dirname, "../../web/src/app/trade/partners/page.tsx"), "utf8")).not.toMatch(/appointment for each shipment/);
     expect(form).toMatch(/Your broker: your appointment covers this shipment, nothing to sign/);
     for (const f of ["new-shipment.tsx", "file-view.tsx", "appoint.tsx"]) expect(src(f), f).toMatch(/tx\("Covers", "يغطّي"\), value: tx\("Every shipment you give them, until either of you ends it"/);
   });

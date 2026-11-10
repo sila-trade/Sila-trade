@@ -576,7 +576,7 @@ function BrokerModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => v
           ...appointed.map((id) => ({ p: { how: "give" as const, id }, note: id === namedBy ? namedYours : tx("Your broker: your appointment covers this shipment, nothing to sign. This shipment goes to it once it accepts", "مخلّصكم: يغطّي تفويضكم هذه الشحنة دون توقيع. وتُسلَّم إليه عند قبوله") })),
           ...asked.map((id) => ({ p: { how: "wait" as const, id }, note: id === s.awaitingBroker
             ? tx("Asked: this shipment goes to it once it accepts", "طُلب: تُسلَّم إليه هذه الشحنة عند قبوله")
-            : tx("Asked: this shipment can wait for their answer too", "طُلب: يمكن أن تنتظر هذه الشحنة ردّه أيضاً") })),
+            : tx("Asked: this shipment can wait for its answer too", "طُلب: يمكن أن تنتظر هذه الشحنة ردّه أيضاً") })),
           ...toSign.map((id) => ({ p: { how: "sign" as const, id }, note: id === namedBy ? namedNote : mine.some((m) => m.broker === id && m.state === "pending" && m.invitedBy === id)
             ? tx("It invited you: sign its appointment. This shipment goes to it once it accepts", "دعاكم: وقّعوا تفويضه، وتُسلَّم إليه هذه الشحنة عند قبوله")
             : mine.some((m) => m.broker === id && m.state === "pending")
@@ -617,10 +617,10 @@ function BrokerModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => v
               </select>
               {arrPick === "__new" && <>
                 <div><label className={label} htmlFor="clr-name">{tx("Company name", "اسم الشركة")}</label><input id="clr-name" autoComplete="off" value={arrNew.name} onChange={(e) => setArrNew({ ...arrNew, name: e.target.value })} className={field} /></div>
-                <div><label className={label} htmlFor="clr-email">{tx("Their e-mail", "بريدهم")}</label><input id="clr-email" autoComplete="off" type="email" value={arrNew.email} onChange={(e) => setArrNew({ ...arrNew, email: e.target.value })} className={cx(field, "ltr")} /></div>
+                <div><label className={label} htmlFor="clr-email">{tx("Its e-mail", "بريدها الإلكتروني")}</label><input id="clr-email" autoComplete="off" type="email" value={arrNew.email} onChange={(e) => setArrNew({ ...arrNew, email: e.target.value })} className={cx(field, "ltr")} /></div>
                 <div><label className={label} htmlFor="clr-country">{tx("Country", "الدولة")}</label><select id="clr-country" value={arrNew.country} onChange={(e) => setArrNew({ ...arrNew, country: e.target.value })} className={field}><option value="" disabled>{tx("Choose", "اختاروا")}</option>{countriesBy(L).map(([k, v]) => <option key={k} value={k}>{L(v)}</option>)}</select></div>
               </>}
-              <p className="text-[12px] text-faint">{tx("They get their own link to name the broker. No account needed.", "يصلهم رابط خاص لتسمية المخلّص دون حاجة إلى حساب.")}</p>
+              <p className="text-[12px] text-faint">{tx("It gets its own link to name the broker. No account needed.", "يصلها رابط خاص لتسمية المخلّص دون حاجة إلى حساب.")}</p>
             </div>
           )}
         </>}
@@ -631,7 +631,7 @@ function BrokerModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => v
       )}
       <SignDrawer open={sign} onClose={() => setSign(false)} act={byEmail ? { name: "appointBrokerByEmail", subject: byEmail } : { name: "appointBroker", subject: signing }} title={tx("Customs broker appointment", "تفويض المخلّص الجمركي")}
         fields={[{ label: tx("Customs broker", "المخلّص الجمركي"), value: signing ? L(st.orgs[signing].name) : at?.member ? L(at.name) : byEmail },
-          { label: tx("Licence", "الرخصة"), value: signing ? st.orgs[signing].ids.brokerLicence ?? "" : at?.member ? at.ids.brokerLicence ?? "" : tx("Checked by Sila as they register", "تتحقق منها صلة عند تسجيلهم") },
+          { label: tx("Licence", "الرخصة"), value: signing ? st.orgs[signing].ids.brokerLicence ?? "" : at?.member ? at.ids.brokerLicence ?? "" : tx("Checked by Sila as it registers", "تتحقق منها صلة عند تسجيله") },
           { label: tx("Covers", "يغطّي"), value: tx("Every shipment you give them, until either of you ends it", "كل شحنة تسلّمونها إليه، حتى ينهيه أحد الطرفين") }, { label: tx("This shipment", "هذه الشحنة"), value: `${s.id} · ${L(s.goods)}` }, ...(s.customs.shared ? [] : [{ label: tx("Send to customs before arrival", "إرسال إلى الجمارك قبل الوصول"), value: share ? tx("Yes", "نعم") : tx("No", "لا") }])]}
         confirmLabel={tx("Sign appointment", "توقيع التفويض")} onSigned={async () => {
           if (!byEmail) { appointBroker(me.actor, signing, share, s.id); onClose(); return; }
@@ -669,7 +669,7 @@ function NewCompany({ id, k, what, fresh, setFresh, home }: { id: string; k: "su
   return (
     <div className="grid gap-2 sm:col-span-2 sm:grid-cols-3">
       <div><label className={label} htmlFor={`${id}-name`}>{what}</label><input id={`${id}-name`} autoComplete="off" value={v.name} onChange={(e) => set({ name: e.target.value })} className={field} /></div>
-      <div><label className={label} htmlFor={`${id}-email`}>{tx("Their e-mail", "بريدهم")}</label><input id={`${id}-email`} type="email" autoComplete="off" value={v.email} onChange={(e) => set({ email: e.target.value })} className={cx(field, "ltr")} /></div>
+      <div><label className={label} htmlFor={`${id}-email`}>{tx("Its e-mail", "بريدها الإلكتروني")}</label><input id={`${id}-email`} type="email" autoComplete="off" value={v.email} onChange={(e) => set({ email: e.target.value })} className={cx(field, "ltr")} /></div>
       <div><label className={label} htmlFor={`${id}-country`}>{tx("Country", "الدولة")}</label><select id={`${id}-country`} value={v.country} onChange={(e) => set({ country: e.target.value })} className={field}><option value="" disabled>{tx("Choose", "اختاروا")}</option>{countriesBy(L, home ? [] : [HOME.country]).map(([c, n]) => <option key={c} value={c}>{L(n)}</option>)}</select></div>
     </div>
   );

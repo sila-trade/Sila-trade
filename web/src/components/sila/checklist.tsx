@@ -221,7 +221,7 @@ export function MoreInvoices({ s, me }: { s: Shipment; me: Me }) {
           </select>
           {sup === "__new" && <>
             <input id="inv-name" aria-label={tx("Company name", "اسم الشركة")} placeholder={tx("Company name", "اسم الشركة")} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} className={field} />
-            <input id="inv-email" aria-label={tx("Their e-mail", "بريدهم")} placeholder={tx("Their e-mail", "بريدهم")} type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} className={cx(field, "ltr")} />
+            <input id="inv-email" aria-label={tx("Its e-mail", "بريدها الإلكتروني")} placeholder={tx("Its e-mail", "بريدها الإلكتروني")} type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} className={cx(field, "ltr")} />
             <select id="inv-country" aria-label={tx("Country", "الدولة")} value={f.country} onChange={(e) => setF({ ...f, country: e.target.value })} className={cx(field, "sm:col-span-2")}>
               {countriesBy(L, [HOME.country]).map(([k, v]) => <option key={k} value={k}>{L(v)}</option>)}
             </select>
@@ -297,8 +297,8 @@ export function RequestDocument({ s, me }: { s: Shipment; me: Me }) {
           </div>}
           {no ? <p className="text-[12.5px] text-bad">{L(no)}.</p>
             : <p className="text-[12.5px] text-muted">{other
-              ? tx("Sila e-mails them a link to upload it. They see only what they are asked and what they send. It doesn't hold up the declaration.", "ترسل لهم صلة رابطاً لرفعه، ولا يرون إلا ما يُطلب منهم وما يرسلونه. ولا يؤخّر البيان.")
-              : tx("It goes on their list and they are told. It doesn't hold up the declaration.", "يُضاف إلى قائمتهم ويصلهم إشعار به، ولا يؤخّر البيان.")}</p>}
+              ? tx("Sila e-mails the company a link to upload the document. It sees only what it is asked for and what it sends. It doesn't hold up the declaration.", "ترسل صلة إلى الشركة رابطاً لرفع المستند، ولا ترى إلا ما يُطلب منها وما ترسله. ولا يؤخّر البيان.")
+              : tx("It goes on the company's list, and the company is told. It doesn't hold up the declaration.", "يُضاف إلى قائمة الشركة ويصلها إشعار به، ولا يؤخّر البيان.")}</p>}
         </div>
       </Modal>
     </>

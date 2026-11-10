@@ -23,7 +23,7 @@ let t;
       await col.getByRole("button", { name: /^Add another supplier$/ }).click(); await col.waitForTimeout(300);
       await col.getByRole("combobox", { name: "Which supplier" }).nth(k).selectOption("__new");
       await col.getByRole("textbox", { name: "Company name" }).nth(k).fill(o.name);
-      await col.getByRole("textbox", { name: "Their e-mail" }).nth(k).fill(o.email);
+      await col.getByRole("textbox", { name: "Its e-mail" }).nth(k).fill(o.email);
       await col.getByRole("combobox", { name: "Country" }).nth(k).selectOption(o.country);
       if (o.origin) await col.getByRole("combobox", { name: /^Where its goods are made$|^Its own country$/ }).nth(k).selectOption(o.origin);
       await t.pickGoods(col, o.codes, `goods-search-${k + 2}`);

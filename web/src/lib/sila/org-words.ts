@@ -18,7 +18,7 @@ const list = (xs: string[]) => b(xs.join(", "), xs.join("، "));
 /** The password still too short, as typed. */
 export const passwordShortWords = (n: number): Bi => b(`a password of at least 12 characters (${n} so far)`, `كلمة مرور من 12 حرفاً على الأقل (${n} حتى الآن)`);
 /** A broker invited an importer, to be appointed by it. */
-export const invitedToAppointWords = (broker: string): Bi => b(`${broker} invited you to Sila, to appoint them as your customs broker. Register here, then sign the appointment.`, `دعاكم ${broker} إلى صلة لتفوّضوه مخلّصاً جمركياً لكم. سجّلوا هنا، ثم وقّعوا التفويض.`);
+export const invitedToAppointWords = (broker: string): Bi => b(`${broker} invited you to Sila, to appoint it as your customs broker. Register here, then sign the appointment.`, `دعاكم ${broker} إلى صلة لتفوّضوه مخلّصاً جمركياً لكم. سجّلوا هنا، ثم وقّعوا التفويض.`);
 /** An importer invited a brokerage it names (the demo's invitation). */
 export const invitedBrokerageWords = (importer: string, brokerage: string, importerShort: string): Bi => b(`${importer} invited ${brokerage} to Sila as its customs broker. Register your brokerage here. ${importerShort} then signs your appointment.`, `دعا المستورد ${importer} ${brokerage} إلى صلة مخلّصاً جمركياً له. سجّلوا مكتبكم هنا، ثم يوقّع المستورد تفويضكم.`);
 /** An importer appointed a brokerage already: the appointment waits for its answer. */
@@ -92,10 +92,10 @@ export const opensAccountWords = (org: Bi): Bi => b(` This opens ${owns(org.en)}
 /** Signing a brokerage's appointment. */
 export const signAppointmentWords = (broker: string): Bi => b(`Sign ${owns(broker)} appointment as your customs broker`, `وقّعوا تفويض ${broker} مخلّصاً جمركياً لكم`);
 /** A broker the importer invited or appointed, until it registers; then, on Sila, its appointment to sign. */
-export const invitedOnWords = (at: string): Bi => b(`Invited ${day(at).en}. Waiting for them to register.`, `دُعي في ${day(at).ar}. بانتظار تسجيله.`);
-export const appointmentSignedOnWords = (at: string): Bi => b(`Appointment signed ${day(at).en}. It waits for them to register and accept.`, `وُقّع التفويض في ${day(at).ar}. ينتظر تسجيلهم وقبولهم.`);
-export const onSilaSignWords = (broker: string): Bi => b(`${broker} is on Sila: sign their appointment.`, `${broker} مسجّل في صلة: وقّعوا تفويضه.`);
-export const invitationEmailedWords = (broker: string): Bi => b(`Sila e-mailed ${broker} the invitation. Once they register, they can accept your signed appointment. You can also send them the link yourself:`, `أرسلت صلة الدعوة إلى ${broker} بالبريد. وبعد تسجيلهم يمكنهم قبول تفويضكم الموقّع. ويمكنكم أيضاً إرسال الرابط إليهم بأنفسكم:`);
+export const invitedOnWords = (at: string): Bi => b(`Invited ${day(at).en}. Waiting for it to register.`, `دُعي في ${day(at).ar}. بانتظار تسجيله.`);
+export const appointmentSignedOnWords = (at: string): Bi => b(`Appointment signed ${day(at).en}. It waits for the broker to register and accept it.`, `وُقّع التفويض في ${day(at).ar}. ينتظر تسجيل المخلّص وقبوله.`);
+export const onSilaSignWords = (broker: string): Bi => b(`${broker} is on Sila: sign its appointment.`, `${broker} مسجّل في صلة: وقّعوا تفويضه.`);
+export const invitationEmailedWords = (broker: string): Bi => b(`Sila e-mailed ${broker} the invitation. Once it registers, it can accept your signed appointment. You can also send it the link yourself:`, `أرسلت صلة الدعوة إلى ${broker} بالبريد. وبعد تسجيله يمكنه قبول تفويضكم الموقّع. ويمكنكم أيضاً إرسال الرابط إليه بأنفسكم:`);
 /** A brokerage's conversation with a client, each message tied to its file. */
 export const conversationWithWords = (org: string): Bi => b(`Your conversation with ${org}, each message tied to its file.`, `محادثتكم مع ${org}، وكل رسالة مرتبطة بملفها.`);
 /** A company's e-mail, and a person's address moved or back. */

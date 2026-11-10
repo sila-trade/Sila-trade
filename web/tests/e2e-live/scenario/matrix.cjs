@@ -300,13 +300,13 @@ function matrix(k) {
     const p = who.page, f = R.f;
     if (f.forwarder) {
       await p.getByRole("button", { name: "Your forwarder" }).first().click();
-      await p.getByLabel("Forwarder's company name").fill(f.forwarder.name); await p.getByLabel("Their e-mail").fill(f.forwarder.email);
+      await p.getByLabel("Forwarder's company name").fill(f.forwarder.name); await p.getByLabel("Its e-mail").fill(f.forwarder.email);
     } else {
       await p.getByRole("button", { name: "The shipping line" }).first().click();
       const line = p.getByLabel("Shipping line");
       const known = (await line.locator("option").allInnerTexts()).find((t) => /Arabian Sea/.test(t));
       if (known) await line.selectOption({ label: known });
-      else { await line.selectOption("__new"); await p.getByLabel("Line's name").fill(C.LINE.name); await p.getByLabel("Their e-mail").fill(C.LINE.email); }
+      else { await line.selectOption("__new"); await p.getByLabel("Line's name").fill(C.LINE.name); await p.getByLabel("Its e-mail").fill(C.LINE.email); }
     }
     await p.getByRole("button", { name: /^Ask them to (issue it in Sila|send it)$/ }).click(); await p.waitForTimeout(1500);
     await signIfAsked(p, who);

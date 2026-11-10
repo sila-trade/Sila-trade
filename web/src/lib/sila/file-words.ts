@@ -161,7 +161,7 @@ export function brokerLineWords(st: Pick<State, "orgs">, s: Shipment, asked: boo
   if (awaited) {
     if (asked) return brokerMovingWords(awaited.short);
     if (awaited.member && s.clearance?.named?.broker === awaited.id) return b(`${awaited.short.en}, named by ${byName.en}: sign its appointment`, `${awaited.short.ar}، سمّاه ${byAr}: وقّعوا تفويضه`);
-    return awaited.member ? b(`${awaited.short.en}, registered: sign its appointment`, `${awaited.short.ar}، سجّل: وقّعوا تفويضه`) : b(`${awaited.short.en}, invited: waiting for them to register`, `${awaited.short.ar}، مدعو: بانتظار تسجيله`);
+    return awaited.member ? b(`${awaited.short.en}, registered: sign its appointment`, `${awaited.short.ar}، سجّل: وقّعوا تفويضه`) : b(`${awaited.short.en}, invited: waiting for it to register`, `${awaited.short.ar}، مدعو: بانتظار تسجيله`);
   }
   // the clearance left to another party, which names the broker
   if (s.clearance && !s.clearance.named) return b(`${byName.en} names it`, `يسمّيه ${byAr}`);
@@ -179,7 +179,7 @@ export function brokerModalWords(st: Pick<State, "orgs">, s: Shipment, { changin
     named: named && by ? b(`Named by ${byName.en}: sign its appointment. This shipment goes to it once it accepts`, `سمّاه ${partAr(s, by, st.orgs[by]?.kind)} ${byName.ar}: وقّعوا تفويضه، وتُسلَّم إليه هذه الشحنة عند قبوله`) : undefined,
     // (a broker the importer appointed already: its appointment covers the shipment, nothing to sign)
     namedYours: named && by ? b(`Named by ${byName.en}, and your broker already: this shipment goes to it once it accepts`, `سمّاه ${partAr(s, by, st.orgs[by]?.kind)} ${byName.ar}، وهو مخلّصكم بالفعل: تُسلَّم إليه هذه الشحنة عند قبوله`) : undefined,
-    invited: invited ? b(`Sila e-mailed ${invited} an invitation. Your signed appointment, and this shipment with it, wait for their answer once they register. To reach them faster, send them the link yourself:`, `أرسلت صلة دعوة إلى ${invited} بالبريد، وينتظر تفويضكم الموقّع ومعه هذه الشحنة ردّهم عند تسجيلهم. لتصلهم أسرع، أرسلوا لهم الرابط بأنفسكم:`) : undefined,
+    invited: invited ? b(`Sila e-mailed ${invited} an invitation. Your signed appointment, and this shipment with it, wait for its answer once it registers. To reach it faster, send it the link yourself:`, `أرسلت صلة دعوة إلى ${invited} بالبريد، وينتظر تفويضكم الموقّع ومعه هذه الشحنة ردّه عند تسجيله. لتصله أسرع، أرسلوا إليه الرابط بأنفسكم:`) : undefined,
     supplier: supplierClearsWords(rule),
   };
 }

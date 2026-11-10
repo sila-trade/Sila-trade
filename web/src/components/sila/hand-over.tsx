@@ -63,7 +63,7 @@ export function HandOver({ s, me, back = true, className }: { s: Shipment; me: M
           )}
           {pick === "__new" && <>
             <input id="hand-name" aria-label={tx("Company name", "اسم الشركة")} placeholder={tx("Company name", "اسم الشركة")} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} className={field} />
-            <input id="hand-email" aria-label={tx("Their e-mail", "بريدهم")} placeholder={tx("Their e-mail", "بريدهم")} type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} className={cx(field, "ltr")} />
+            <input id="hand-email" aria-label={tx("Its e-mail", "بريدها الإلكتروني")} placeholder={tx("Its e-mail", "بريدها الإلكتروني")} type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} className={cx(field, "ltr")} />
           </>}
           <fieldset className="space-y-1 sm:col-span-2">
             <label className="flex items-center gap-2"><input type="radio" name="hand-which" checked={only === null} onChange={() => setOnly(null)} />{tx("All of them, and any asked of you later", "كلها، وما يُطلب منكم لاحقاً")}</label>

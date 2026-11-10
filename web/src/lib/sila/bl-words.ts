@@ -42,7 +42,7 @@ export function blIssueWords(st: Pick<State, "orgs" | "docs">, s: Shipment & { b
     // the eBL passes only between verified companies: its issuer, and the shipper it is issued to
     eblBlocked: !eblReady(st, org) ? b("Sila is still verifying your company", "ما زالت صلة تتحقق من شركتكم")
       : holder && !eblReady(st, holder) ? b(`${short(st, holder).en} isn't verified on Sila yet`, `${short(st, holder).ar} غير موثّقة في صلة بعد`) : undefined,
-    status: bl.state === "checking" ? b(`With ${shipper.en} to check. You'll get an e-mail when they answer.`, `لدى ${shipper.ar} للمراجعة، ويصلكم بريد عند ردّهم.`)
+    status: bl.state === "checking" ? b(`With ${shipper.en} to check. You'll get an e-mail when it answers.`, `لدى ${shipper.ar} للمراجعة، ويصلكم بريد عند ردّه.`)
       : bl.state === "changes" ? b(`${shipper.en} asked for a change${lastNote ? `: "${lastNote.text}"` : ""}. Edit and send it again.`, `طلب ${shipper.ar} تعديلاً${lastNote ? `: «${lastNote.text}»` : ""}. عدّلوها وأرسلوها مجدداً.`)
       : bl.state === "approved" ? b(`${shipper.en} approved the draft. Choose how to issue it.`, `اعتمد ${shipper.ar} المسودة. اختاروا طريقة الإصدار.`)
       : bl.state === "issued" ? b(`Issued ${issuedAs} on ${fmtDate(issued?.at ?? "", "en")}.${holderNow ? (issued!.ebl!.state === "surrendered" ? ` Surrendered to ${holderNow.en} for delivery.` : ` Held by ${holderNow.en}.`) : ""}`,

@@ -57,7 +57,7 @@ export function checklistRowWords(st: State, s: Shipment, it: ChecklistItem, a: 
       : b(`Waiting for ${arranger.en} to name the broker`, `بانتظار أن يسمّي ${arranger.ar} المخلّص`))
     : stage === "choose" ? (isImporter ? b("Your appointment of the broker you choose covers it", "يغطّيه تفويضكم للمخلّص الذي تختارونه") : b(`Waiting for ${importer.en} to choose the broker`, `بانتظار اختيار ${importer.ar} المخلّص`))
     : stage === "invited" ? b(`Waiting for ${awaited.en} to register on Sila`, `بانتظار تسجيل ${awaited.ar} في صلة`)
-    : stage === "sign" ? (isImporter ? b(`${awaited.en} is on Sila: sign their appointment`, `${awaited.ar} في صلة: وقّعوا تفويضه`) : b(`Waiting for ${importer.en} to sign the appointment`, `بانتظار توقيع ${importer.ar} للتفويض`))
+    : stage === "sign" ? (isImporter ? b(`${awaited.en} is on Sila: sign its appointment`, `${awaited.ar} في صلة: وقّعوا تفويضه`) : b(`Waiting for ${importer.en} to sign the appointment`, `بانتظار توقيع ${importer.ar} للتفويض`))
     : stage === "asked" ? b(`${signedOn ? `Signed ${fmtDate(signedOn, "en")}. ` : ""}Waiting for ${awaited.en} to accept`, `${signedOn ? `وُقّع ${fmtDate(signedOn, "ar")}، ` : ""}بانتظار قبول ${awaited.ar}`)
     : later ? laterWords(it, s, st) : undefined;
   const e = doc?.ebl, holder = e ? (e.holder === org ? undefined : short(st, e.holder)) : undefined, platform = e?.dcsa?.to?.platform;

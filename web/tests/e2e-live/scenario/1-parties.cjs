@@ -134,7 +134,7 @@ stage("parties", async (k) => {
     await inviteBtn.first().click(); await brk.waitForTimeout(300);
     const dlg = brk.getByRole("dialog");
     await dlg.getByLabel("Company name").fill(C.FANAR.name);
-    await dlg.getByLabel("Their e-mail").fill(C.FANAR.personEmail);
+    await dlg.getByLabel("Its e-mail").fill(C.FANAR.personEmail);
     await shot(brk, "broker-invites-client");
     await dlg.getByRole("button", { name: "Send the invitation" }).click(); await brk.waitForTimeout(1500);
     // the broker can send the invitation itself too: a one-time link of its own, copied or shared

@@ -378,8 +378,8 @@ function Wizard() {
   const payHint = (k: Payment): string => {
     const exw = incoterm === "EXW" && (k === "cad" || k === "lc");
     // the heading names the supplier: the options say "the supplier"
-    const h = k === "advance" ? tx("You pay the supplier before the goods ship. They then send you the original documents.", "تدفعون إلى المورد قبل شحن البضاعة، ثم يرسل إليكم المستندات الأصلية.")
-      : k === "open" ? tx("You pay the supplier an agreed time after the goods ship, such as 30 or 60 days. They send you the original documents.", "تدفعون إلى المورد بعد الشحن بمدة متفق عليها، كأن تكون 30 أو 60 يوماً، ويرسل إليكم المستندات الأصلية.")
+    const h = k === "advance" ? tx("You pay the supplier before the goods ship. It then sends you the original documents.", "تدفعون إلى المورد قبل شحن البضاعة، ثم يرسل إليكم المستندات الأصلية.")
+      : k === "open" ? tx("You pay the supplier an agreed time after the goods ship, such as 30 or 60 days. It sends you the original documents.", "تدفعون إلى المورد بعد الشحن بمدة متفق عليها، كأن تكون 30 أو 60 يوماً، ويرسل إليكم المستندات الأصلية.")
       : k === "cad" ? tx("The supplier's bank sends the original documents to your bank. You pay, or accept a draft, there and it hands them to you.", "يرسل بنك المورد المستندات الأصلية إلى بنككم، فتدفعون أو تقبلون كمبيالة لديه ويسلّمها إليكم.")
       : k === "ncv" ? tx("Samples, or goods replaced free of charge: you pay nothing. The supplier's proforma invoice states their value for customs.", "عيّنات، أو بضاعة تُستبدل مجاناً: لا تدفعون شيئاً، وتذكر فاتورة المورد المبدئية قيمتها للجمارك.")
       : tx("Your bank opens a letter of credit. It pays the supplier once the documents match it, then hands them to you.", "يفتح بنككم اعتماداً مستندياً، فيدفع إلى المورد عندما تطابقه المستندات ثم يسلّمها إليكم.");
@@ -462,7 +462,7 @@ function Wizard() {
             <div className="space-y-6">
               <div>
                 <h2 className="text-[17px] font-semibold">{tx("Who is your supplier?", "من مورّدكم؟")}</h2>
-                <p className="mt-1 text-[13px] text-muted">{tx("The company selling you the goods. They get one request for exactly the documents this shipment needs.", "الشركة التي تبيعكم البضاعة. يصلها طلب واحد بالمستندات التي تحتاجها هذه الشحنة بالضبط.")}</p>
+                <p className="mt-1 text-[13px] text-muted">{tx("The company selling you the goods. It gets one request for exactly the documents this shipment needs.", "الشركة التي تبيعكم البضاعة. يصلها طلب واحد بالمستندات التي تحتاجها هذه الشحنة بالضبط.")}</p>
                 {allSuppliers.length > SUPPLIERS_SHOWN && <div className="mt-3">
                   <label className="sr-only" htmlFor="sup-search">{say(pw.search)}</label>
                   <input id="sup-search" type="search" autoComplete="off" value={supQuery} onChange={(e) => setSupQuery(e.target.value)} className={field} placeholder={say(pw.placeholder)} />
@@ -471,7 +471,7 @@ function Wizard() {
                 <div className="mt-3 grid gap-2 sm:grid-cols-2">
                   <button onClick={() => set({ exporter: "__new", origin: "", leaves: "", market: undefined })} aria-pressed={f.exporter === "__new"} className={choice(f.exporter === "__new")}>
                     <span className="font-medium text-fg">{tx("A new supplier", "مورد جديد")}</span>
-                    <span className="mt-0.5 block text-[12px] text-muted">{tx("They get a secure link. No account needed", "يصلهم رابط آمن دون حاجة إلى حساب")}</span>
+                    <span className="mt-0.5 block text-[12px] text-muted">{tx("It gets a secure link. No account needed", "يصله رابط آمن دون حاجة إلى حساب")}</span>
                   </button>
                   {suppliers.map((o) => (
                     <button key={o.id} onClick={() => set({ exporter: o.id, origin: "", leaves: "", market: undefined })} aria-pressed={f.exporter === o.id} className={choice(f.exporter === o.id)}>
@@ -484,7 +484,7 @@ function Wizard() {
                 {f.exporter === "__new" && (
                   <div className="mt-3 grid gap-3 sm:grid-cols-3">
                     <div><label className={label} htmlFor="new-name">{tx("Supplier's company name", "اسم شركة المورد")}</label><input id="new-name" autoComplete="off" value={f.newName} onChange={(e) => set({ newName: e.target.value })} className={field} /></div>
-                    <div><label className={label} htmlFor="new-email">{tx("Their e-mail", "بريدهم")}</label><input id="new-email" type="email" autoComplete="off" value={f.newEmail} onChange={(e) => set({ newEmail: e.target.value })} className={cx(field, "ltr")} placeholder="export@supplier.com" /></div>
+                    <div><label className={label} htmlFor="new-email">{tx("Its e-mail", "بريدها الإلكتروني")}</label><input id="new-email" type="email" autoComplete="off" value={f.newEmail} onChange={(e) => set({ newEmail: e.target.value })} className={cx(field, "ltr")} placeholder="export@supplier.com" /></div>
                     <div><label className={label} htmlFor="new-country">{tx("Country", "الدولة")}</label><select id="new-country" value={f.newCountry} onChange={(e) => set({ newCountry: e.target.value })} className={field}><option value="" disabled>{tx("Choose", "اختاروا")}</option>{countriesBy(L, [HOME.country]).map(([k, v]) => <option key={k} value={k}>{L(v)}</option>)}</select></div>
                   </div>
                 )}
@@ -518,7 +518,7 @@ function Wizard() {
                     {o.exporter === "__new" && (
                       <div className="mt-2 grid gap-2 sm:grid-cols-3">
                         <input aria-label={tx("Company name", "اسم الشركة")} placeholder={tx("Company name", "اسم الشركة")} value={o.newName} onChange={(e) => setOther(k, { newName: e.target.value })} className={field} />
-                        <input aria-label={tx("Their e-mail", "بريدهم")} placeholder={tx("Their e-mail", "بريدهم")} type="email" value={o.newEmail} onChange={(e) => setOther(k, { newEmail: e.target.value })} className={cx(field, "ltr")} />
+                        <input aria-label={tx("Its e-mail", "بريدها الإلكتروني")} placeholder={tx("Its e-mail", "بريدها الإلكتروني")} type="email" value={o.newEmail} onChange={(e) => setOther(k, { newEmail: e.target.value })} className={cx(field, "ltr")} />
                         <select aria-label={tx("Country", "الدولة")} value={o.newCountry} onChange={(e) => setOther(k, { newCountry: e.target.value })} className={field}>
                           <option value="" disabled>{tx("Country", "الدولة")}</option>
                           {countriesBy(L, [HOME.country]).map(([c, n]) => <option key={c} value={c}>{L(n)}</option>)}
@@ -672,7 +672,7 @@ function Wizard() {
                 <p className="mt-1 text-[12px] text-faint">{say(openingWords.ownRequest(fwdAsk(mode)))}</p>
                 {f.forwarder === "__new" && <div className="mt-2 grid gap-2">
                   <div><label className={label} htmlFor="fwd-name">{tx("Forwarder's company name", "اسم شركة وكيل الشحن")}</label><input id="fwd-name" autoComplete="off" value={f.fwdName} onChange={(e) => set({ fwdName: e.target.value })} className={field} /></div>
-                  <div><label className={label} htmlFor="fwd-email">{tx("Their e-mail", "بريدهم")}</label><input id="fwd-email" autoComplete="off" type="email" value={f.fwdEmail} onChange={(e) => set({ fwdEmail: e.target.value })} className={cx(field, "ltr")} placeholder="ops@forwarder.com" /></div>
+                  <div><label className={label} htmlFor="fwd-email">{tx("Its e-mail", "بريدها الإلكتروني")}</label><input id="fwd-email" autoComplete="off" type="email" value={f.fwdEmail} onChange={(e) => set({ fwdEmail: e.target.value })} className={cx(field, "ltr")} placeholder="ops@forwarder.com" /></div>
                   <div><label className={label} htmlFor="fwd-country">{tx("Country", "الدولة")}</label><select id="fwd-country" value={f.fwdCountry} onChange={(e) => set({ fwdCountry: e.target.value })} className={field}><option value="" disabled>{tx("Choose", "اختاروا")}</option>{countriesBy(L).map(([k, v]) => <option key={k} value={k}>{L(v)}</option>)}</select></div>
                 </div>}
               </div>}
@@ -683,12 +683,12 @@ function Wizard() {
             <div className="space-y-6">
               <div>
                 <h2 className="text-[17px] font-semibold">{tx("Who arranges the customs clearance?", "من يرتّب التخليص الجمركي؟")}</h2>
-                <p className="mt-1 text-[13px] text-muted">{tx("A licensed customs broker prepares the declaration from the file and files it in the customs system. You appoint yours once, and the appointment covers every shipment you give it; or leave it to whoever arranges the clearance for you: they name the broker, and one you haven't appointed yet you appoint first.", "يُعدّ مخلّص جمركي مرخّص البيان من الملف ويقدّمه في النظام الجمركي. تفوّضون مخلّصكم مرة واحدة، فيغطّي التفويض كل شحنة تسلّمونها إليه؛ أو اتركوا ذلك لمن يرتّب لكم التخليص: يسمّي المخلّص، ومن لم تفوّضوه بعد تفوّضونه أولاً.")}</p>
+                <p className="mt-1 text-[13px] text-muted">{tx("A licensed customs broker prepares the declaration from the file and files it in the customs system. You appoint yours once, and the appointment covers every shipment you give it; or leave it to the company that arranges the clearance for you: it names the broker, and one you haven't appointed yet you appoint first.", "يُعدّ مخلّص جمركي مرخّص البيان من الملف ويقدّمه في النظام الجمركي. تفوّضون مخلّصكم مرة واحدة، فيغطّي التفويض كل شحنة تسلّمونها إليه؛ أو اتركوا ذلك لمن يرتّب لكم التخليص: يسمّي المخلّص، ومن لم تفوّضوه بعد تفوّضونه أولاً.")}</p>
                 <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                  {brokers.map((m) => <button key={m.broker} onClick={() => set({ broker: m.broker })} aria-pressed={pick === m.broker} className={choice(pick === m.broker)}><OrgLine org={st.orgs[m.broker]} className="font-medium text-fg" /><span className="mt-0.5 block text-[12px] text-muted">{tx("Your broker: your appointment covers this shipment, nothing to sign. It goes to them once they accept", "مخلّصكم: يغطّي تفويضكم هذه الشحنة دون توقيع. وتُسلَّم إليه عند قبوله")}</span></button>)}
-                  {ownBrokers.map((m) => <button key={m.broker} onClick={() => set({ broker: `sign:${m.broker}` })} aria-pressed={pick === `sign:${m.broker}`} className={choice(pick === `sign:${m.broker}`)}><OrgLine org={st.orgs[m.broker]} className="font-medium text-fg" /><span className="mt-0.5 block text-[12px] text-muted">{m.state === "pending" && m.invitedBy === m.broker ? tx("They invited you: you sign their appointment as you open the file. It goes to them once they accept", "دعاكم: توقّعون تفويضه عند فتح الملف، ويصله عند قبوله") : m.state === "pending" ? tx("Registered: you sign their appointment as you open the file. It goes to them once they accept", "سجّل في صلة: توقّعون تفويضه عند فتح الملف، ويصله عند قبوله") : tx("Your broker before: you sign a new appointment as you open the file. It goes to them once they accept", "مخلّصكم سابقاً: توقّعون تفويضاً جديداً عند فتح الملف، ويصله عند قبوله")}</span></button>)}
-                  {invited.map((m) => <button key={m.broker} onClick={() => set({ broker: `wait:${m.broker}` })} aria-pressed={pick === `wait:${m.broker}`} className={choice(pick === `wait:${m.broker}`)}><span className="block font-medium text-fg">{L(st.orgs[m.broker].short)}</span><span className="mt-0.5 block text-[12px] text-muted">{m.state === "requested" ? tx("Asked: the file goes to them once they accept", "طُلب: يصله الملف عند قبوله") : tx("Invited, not on Sila yet: the file waits for them", "مدعو ولم يسجّل في صلة بعد: ينتظره الملف")}</span></button>)}
-                  <button onClick={() => set({ broker: "invite" })} aria-pressed={pick === "invite"} className={choice(pick === "invite")}><span className="block font-medium text-fg">{brokers.length || ownBrokers.length || invited.length ? tx("Add another broker", "أضيفوا مخلّصاً آخر") : tx("Add my broker", "أضيفوا مخلّصكم")}</span><span className="mt-0.5 block text-[12px] text-muted">{tx("By their e-mail: you sign their appointment as you open the file, and Sila finds them on Sila or invites them", "ببريدهم: توقّعون تفويضهم عند فتح الملف، وتجدهم صلة فيها أو تدعوهم")}</span></button>
+                  {brokers.map((m) => <button key={m.broker} onClick={() => set({ broker: m.broker })} aria-pressed={pick === m.broker} className={choice(pick === m.broker)}><OrgLine org={st.orgs[m.broker]} className="font-medium text-fg" /><span className="mt-0.5 block text-[12px] text-muted">{tx("Your broker: your appointment covers this shipment, nothing to sign. The shipment goes to it once it accepts", "مخلّصكم: يغطّي تفويضكم هذه الشحنة دون توقيع. وتُسلَّم إليه عند قبوله")}</span></button>)}
+                  {ownBrokers.map((m) => <button key={m.broker} onClick={() => set({ broker: `sign:${m.broker}` })} aria-pressed={pick === `sign:${m.broker}`} className={choice(pick === `sign:${m.broker}`)}><OrgLine org={st.orgs[m.broker]} className="font-medium text-fg" /><span className="mt-0.5 block text-[12px] text-muted">{m.state === "pending" && m.invitedBy === m.broker ? tx("It invited you: you sign its appointment as you open the file. The shipment goes to it once it accepts", "دعاكم: توقّعون تفويضه عند فتح الملف، ويصله عند قبوله") : m.state === "pending" ? tx("Registered: you sign its appointment as you open the file. The shipment goes to it once it accepts", "سجّل في صلة: توقّعون تفويضه عند فتح الملف، ويصله عند قبوله") : tx("Your broker before: you sign a new appointment as you open the file. The shipment goes to it once it accepts", "مخلّصكم سابقاً: توقّعون تفويضاً جديداً عند فتح الملف، ويصله عند قبوله")}</span></button>)}
+                  {invited.map((m) => <button key={m.broker} onClick={() => set({ broker: `wait:${m.broker}` })} aria-pressed={pick === `wait:${m.broker}`} className={choice(pick === `wait:${m.broker}`)}><span className="block font-medium text-fg">{L(st.orgs[m.broker].short)}</span><span className="mt-0.5 block text-[12px] text-muted">{m.state === "requested" ? tx("Asked: the file goes to it once it accepts", "طُلب: يصله الملف عند قبوله") : tx("Invited, not on Sila yet: the file waits for them", "مدعو ولم يسجّل في صلة بعد: ينتظره الملف")}</span></button>)}
+                  <button onClick={() => set({ broker: "invite" })} aria-pressed={pick === "invite"} className={choice(pick === "invite")}><span className="block font-medium text-fg">{brokers.length || ownBrokers.length || invited.length ? tx("Add another broker", "أضيفوا مخلّصاً آخر") : tx("Add my broker", "أضيفوا مخلّصكم")}</span><span className="mt-0.5 block text-[12px] text-muted">{tx("By its e-mail: you sign its appointment as you open the file, and Sila finds it on Sila or invites it", "ببريده: توقّعون تفويضه عند فتح الملف، وتجده صلة فيها أو تدعوه")}</span></button>
                   <button onClick={() => set({ broker: "later" })} aria-pressed={pick === "later"} className={choice(pick === "later")}><span className="block font-medium text-fg">{tx("Choose later", "اختاروا لاحقاً")}</span><span className="mt-0.5 block text-[12px] text-muted">{tx("From the file, before the goods arrive", "من الملف، قبل وصول البضاعة")}</span></button>
                 </div>
                 <h3 className="mt-5 text-[13px] font-semibold text-muted">{tx("Or another party arranges it", "أو يرتّبه طرف آخر")}</h3>
@@ -708,10 +708,10 @@ function Wizard() {
                     </select>
                     {clrPick === "__new" && <>
                       <div><label className={label} htmlFor="clr-name">{tx("Company name", "اسم الشركة")}</label><input id="clr-name" autoComplete="off" value={f.clrName ?? ""} onChange={(e) => set({ clrName: e.target.value })} className={field} /></div>
-                      <div><label className={label} htmlFor="clr-email">{tx("Their e-mail", "بريدهم")}</label><input id="clr-email" autoComplete="off" type="email" value={f.clrEmail ?? ""} onChange={(e) => set({ clrEmail: e.target.value })} className={cx(field, "ltr")} /></div>
+                      <div><label className={label} htmlFor="clr-email">{tx("Its e-mail", "بريدها الإلكتروني")}</label><input id="clr-email" autoComplete="off" type="email" value={f.clrEmail ?? ""} onChange={(e) => set({ clrEmail: e.target.value })} className={cx(field, "ltr")} /></div>
                       <div><label className={label} htmlFor="clr-country">{tx("Country", "الدولة")}</label><select id="clr-country" value={f.clrCountry ?? ""} onChange={(e) => set({ clrCountry: e.target.value })} className={field}><option value="" disabled>{tx("Choose", "اختاروا")}</option>{countriesBy(L).map(([k, v]) => <option key={k} value={k}>{L(v)}</option>)}</select></div>
                     </>}
-                    <p className="text-[12px] text-faint">{tx("They get their own link to name the broker. No account needed.", "يصلهم رابط خاص لتسمية المخلّص دون حاجة إلى حساب.")}</p>
+                    <p className="text-[12px] text-faint">{tx("It gets its own link to name the broker. No account needed.", "يصلها رابط خاص لتسمية المخلّص دون حاجة إلى حساب.")}</p>
                   </div>
                 )}
                 {/* the clearance left to another party: this file's answer, for the broker it names */}
@@ -734,7 +734,7 @@ function Wizard() {
                 )}
                 {pick === "invite" && (
                   <div className="mt-3 max-w-sm">
-                    <div><label className={label} htmlFor="ib-email">{tx("Their e-mail", "بريدهم")}</label><input id="ib-email" autoComplete="off" type="email" value={f.ibEmail} onChange={(e) => set({ ibEmail: e.target.value })} className={cx(field, "ltr")} /></div>
+                    <div><label className={label} htmlFor="ib-email">{tx("Its e-mail", "بريدها الإلكتروني")}</label><input id="ib-email" autoComplete="off" type="email" value={f.ibEmail} onChange={(e) => set({ ibEmail: e.target.value })} className={cx(field, "ltr")} /></div>
                   </div>
                 )}
               </div>
@@ -857,7 +857,7 @@ function Wizard() {
       </div>
       <SignDrawer open={sign} onClose={() => setSign(false)} act={byEmail ? { name: "appointBrokerByEmail", subject: mail } : { name: "appointBroker", subject: signs }} title={tx("Customs broker appointment", "تفويض المخلّص الجمركي")}
         fields={[{ label: tx("Customs broker", "المخلّص الجمركي"), value: signing || signs ? L(st.orgs[signing || signs]?.name ?? { en: "", ar: "" }) : mail },
-          { label: tx("Licence", "الرخصة"), value: st.orgs[signing || signs]?.ids.brokerLicence ?? (byEmail ? tx("Checked by Sila as they register", "تتحقق منها صلة عند تسجيلهم") : "") },
+          { label: tx("Licence", "الرخصة"), value: st.orgs[signing || signs]?.ids.brokerLicence ?? (byEmail ? tx("Checked by Sila as it registers", "تتحقق منها صلة عند تسجيله") : "") },
           { label: tx("Covers", "يغطّي"), value: tx("Every shipment you give them, until either of you ends it", "كل شحنة تسلّمونها إليه، حتى ينهيه أحد الطرفين") }, { label: tx("This shipment", "هذه الشحنة"), value: `${L(draft.goods)}${supplierName ? ` · ${supplierName}` : ""}` }, { label: tx("Send to customs before arrival", "إرسال إلى الجمارك قبل الوصول"), value: (signing || byEmail ? f.shareNew : willShare) ? tx("Yes", "نعم") : tx("No", "لا") }]}
         confirmLabel={tx("Sign appointment", "توقيع التفويض")} onSigned={() => open(byEmail ? { email: mail, share: f.shareNew } : { broker: signs, share: (signing ? f.shareNew : willShare) })} />
     </>
