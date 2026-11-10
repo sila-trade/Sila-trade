@@ -238,4 +238,4 @@ if (require.main === module) {
   const out = path.resolve(process.argv[2] ?? "humoud-1-3");
   writePack({ out, readme: README, shipments: SHIPMENTS }).then((zip) => console.log(`written ${out} and ${zip}`)).catch((e) => { console.error(e.message); process.exit(1); });
 }
-module.exports = { SUPPLIER, IMPORTER, BROKER, LINE, AGENT, S1, S2, S3, MAIL };
+module.exports = { SUPPLIER, IMPORTER, BROKER, LINE, AGENT, S1, S2, S3, MAIL, SHEETS };
