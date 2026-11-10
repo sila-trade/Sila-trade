@@ -6,6 +6,7 @@ import { deskStep } from "@core/desk-card";
 import { viewFor } from "@core/view";
 import { issueDeliveryWords } from "@core/sheet-words";
 import { deliveredAgainst } from "@core/engine";
+import { goodsName, lineOf } from "@core/tariff";
 import { kwDay } from "../../web/src/lib/format";
 import { eblIssuerOf } from "@core/policy";
 import { STEP, stepsOf } from "@core/process";
@@ -93,5 +94,13 @@ describe("run F", () => {
     expect(issueDeliveryWords(st, s).en).toBe("You issue it against the eBL surrendered to you, once your charges are paid.");
     expect(issueDeliveryWords(st, s).ar).toMatch(/إليكم/);
     expect(deliveredAgainst(s, st).en).toBe("the eBL surrendered to it");
+  });
+
+  it("the Arabic goods name reads as a name: its \"و\" joined, no comma before the material, the shared material said once", () => {
+    const pots = lineOf("732393000000")!, sinks = lineOf("732410000002")!;
+    expect(goodsName([pots]).ar).toBe("أدوات مائدة وأدوات مطبخ… من صلب مقاوم للصدأ");
+    expect(goodsName([sinks]).ar).toBe("أحواض غسيل من صلب مقاوم للصدأ");
+    expect(goodsName([pots, sinks]).ar).toBe("أدوات مائدة وأدوات مطبخ… وأحواض غسيل من صلب مقاوم للصدأ");
+    expect(goodsName([pots, sinks]).en).toBe("Table, kitchen or other household articles and washing sinks of stainless steel");
   });
 });

@@ -736,8 +736,12 @@ function nameOf(kw: KwLine[]): Bi {
     return t.trim() || ar;
   };
   // (a name that comes out with no word of its own, a chemical's numbering or a code, "1", "N", "SPF": its heading's)
+  // (the Arabic as a name reads: its "و" joined to its word, "أدوات مائدة وأدوات مطبخ", never "و أدوات" as the tariff spells
+  // it; and no comma before what it is made of, "أحواض غسيل من صلب", as the English "Washing sinks of stainless steel":
+  // run F, 10 November)
+  const asName = (x: string) => x.replace(/(^|\s)و\s+(?=[\u0621-\u064A])/g, "$1و").replace(/\s*،\s+(?=من\s)/g, " ");
   const name = (l: KwLine): Bi => {
-    const x = named(l), en = madeWhole(x.en), ar = madeWhole(x.ar);
+    const x = named(l), en = madeWhole(x.en), ar = asName(madeWhole(x.ar));
     // ("Parts" alone, its heading's parts: "أجزاء عنفات (توربينات) هيدروليكية…")
     const head = short(l.heading.ar);
     return { en: /^parts?$/i.test(en) ? `Parts of ${lowerFirst(sentence(short(l.heading.en)))}` : (en.match(/[A-Za-z]/g) ?? []).length >= 3 ? en : sentence(short(l.heading.en)),
@@ -808,9 +812,15 @@ function nameOf(kw: KwLine[]): Bi {
   // second is then counted, as three or more are)
   const opens = (x: string) => x.split(/\s+/).slice(0, 2).join(" ");
   const alike = (x: string, y: string) => x === y || ((x.endsWith("…") || y.endsWith("…")) && opens(x) === opens(y));
+  // (two names closing on what both are made of say it once, after both: "Tanks and sinks of stainless steel", "أدوات
+  // مائدة… وأحواض غسيل من صلب مقاوم للصدأ", never "من صلب مقاوم للصدأ" twice; run F, 10 November)
+  const both = (x: string, y: string, at: RegExp, and: string) => {
+    const m = at.exec(x), n = at.exec(y);
+    return m && n && m[2] === n[2] && m[1] && n[1] ? `${m[1]}${and}${n[1]} ${m[2]}` : undefined;
+  };
   if (names.length === 2) return {
-    en: alike(names[0].en, names[1].en) ? `${names[0].en} and 1 more` : `${names[0].en} and ${lowerFirst(names[1].en)}`,
-    ar: alike(names[0].ar, names[1].ar) ? `${names[0].ar} وصنف آخر` : `${names[0].ar} و${names[1].ar}`,
+    en: alike(names[0].en, names[1].en) ? `${names[0].en} and 1 more` : both(names[0].en, lowerFirst(names[1].en), /^(.*?)\s(of\s[^,]+)$/, " and ") ?? `${names[0].en} and ${lowerFirst(names[1].en)}`,
+    ar: alike(names[0].ar, names[1].ar) ? `${names[0].ar} وصنف آخر` : both(names[0].ar, names[1].ar, /^(.*?)\s(من\s[^،]+)$/, " و") ?? `${names[0].ar} و${names[1].ar}`,
   };
   return { en: `${names[0].en} and ${names.length - 1} more`, ar: `${names[0].ar} و${arN(names.length - 1, ["صنف آخر", "صنفان آخران", "أصناف أخرى", "صنفاً آخر"])}` };
 }
