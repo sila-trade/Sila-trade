@@ -1,0 +1,82 @@
+import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { draweeSaidWords } from "@core/bank-words";
+import { packFactsCard } from "@core/customs-card";
+import { noticeDays } from "@core/engine";
+import { resetEnv, setEnv } from "@core/env";
+import { stepDocsWords } from "@core/guide-words";
+import { linkClosedWords } from "@core/link-words";
+import { MAIL } from "@core/mail";
+import { modeTerms, OTHER_MODES_WORDS } from "@core/mode-words";
+import { seed } from "@core/seed";
+import { issueDeliveryWords } from "@core/sheet-words";
+import type { BankSet, Mode, Shipment, State } from "@core/types";
+import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
+
+// The by-hand review on Test after batch AC, run C (10 Nov, SF-26-01227: documents against acceptance of a 60-day draft
+// by air, the air waybill consigned to the collecting bank, the airline's cargo agent by its link, an airport officer).
+// What the screens read wrongly, held here; the walks hold the same on every party's screens at every step.
+
+const AT = "2026-11-09T09:00:00.000Z";
+let st: State;
+const air = (extra: Partial<Shipment> = {}): Shipment => ({ ...st.shipments[0], mode: "air", payment: "cad", collection: "da", bank: "qibla", ...extra });
+
+beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
+beforeEach(() => { resetEnv(); setEnv({ fabricate: false, sandbox: true, now: () => Date.parse(AT) }); st = seed(AT); });
+
+describe("review after batch AC, run C", () => {
+  it("each mode's words never name another mode's places (D322, D324)", () => {
+    for (const m of ["sea", "air", "land"] as Mode[]) {
+      const t = modeTerms(m);
+      for (const w of Object.values(t)) expect(OTHER_MODES_WORDS[m].exec(w.en)?.[0]).toBeUndefined();
+    }
+    expect(modeTerms("air").theAgent.en).toBe("the airline's cargo agent");
+  });
+
+  it("the agent issues the delivery order on the consignee bank's release it recorded, by air (D328)", () => {
+    const released = air({ bankHold: { bank: "qibla", released: { at: "2026-11-09T23:30:00.000Z", ref: "STB-ACC-26-1227", by: "p-x" } } });
+    const w = issueDeliveryWords(st, released).en;
+    expect(w).toContain("released the goods to");
+    expect(w).toContain("STB-ACC-26-1227");
+    expect(w).not.toMatch(/air waybill is presented/);
+    // before the release: what the air waybill calls for, its bank's release named
+    expect(issueDeliveryWords(st, air({ bankHold: { bank: "qibla" } })).en).toMatch(/release of the bank the air waybill names as consignee/);
+  });
+
+  it("the importer reads its own acts at the bank as its own (D325)", () => {
+    const s = air(), set = { id: "set-1", shipment: s.id, docs: [], drawee: { pay: true, at: AT, on: AT, by: "p-fatima" } } as unknown as BankSet;
+    expect(draweeSaidWords(st, s, set, false, s.importer)!.en).toMatch(/^You marked the draft accepted on /);
+    expect(draweeSaidWords(st, s, set, false, s.importer)!.ar).toMatch(/^علّمتم الكمبيالة مقبولة/);
+    // the bank reads the importer by name
+    expect(draweeSaidWords(st, s, set, false, "qibla")!.en).toMatch(/marked the draft accepted on /);
+    expect(draweeSaidWords(st, s, set, false, "qibla")!.en).not.toMatch(/^You/);
+  });
+
+  it("a company's link page, signed out, never names the company as someone else (D326)", () => {
+    const s = st.shipments[0], o = st.orgs[s.exporter];
+    const w = linkClosedWords(st, s, o).signedOut;
+    expect(w.title.en).not.toContain(o.short.en);
+    expect(w.sub.en).toContain(s.id);
+  });
+
+  it("customs' notice is counted in Kuwait days, and none is said once with its day (D330)", () => {
+    // reached the post at 01:00 Kuwait time on the day the goods land at 23:00: 22 hours, the same day
+    const s = air({ eta: "2026-11-10T20:00:00.000Z", customs: { ...st.shipments[0].customs, sharedAt: "2026-11-09T22:00:00.000Z", reachedAt: "2026-11-09T22:00:00.000Z" } });
+    expect(noticeDays(s)).toBe(0);
+    const f = packFactsCard(st, s, Date.parse("2026-11-10T21:00:00.000Z"));
+    expect(f.notice.en).toBe("None: it reached you on 10 Nov 2026, the day the goods arrived");
+    expect(f.sent).toBeUndefined();
+    // two days' notice: the count and the day it was sent
+    const early = air({ eta: "2026-11-12T08:00:00.000Z", customs: { ...st.shipments[0].customs, sharedAt: "2026-11-09T22:00:00.000Z" } });
+    expect(noticeDays(early)).toBe(2);
+    expect(packFactsCard(st, early, Date.parse(AT)).sent?.en).toBe("sent 10 Nov 2026");
+  });
+
+  it("the e-mail asking for documents says what to upload (D329)", () => {
+    expect(MAIL.documents_asked.ask?.en).toMatch(/^Upload what is asked above to the file in Sila\./);
+  });
+
+  it("two documents all in agree in Arabic (D331)", () => {
+    expect(stepDocsWords(2).allIn.ar).toBe("مستندان، كلاهما مقدّم");
+    expect(stepDocsWords(1).allIn.ar).toBe("مستند واحد، مقدّم");
+  });
+});

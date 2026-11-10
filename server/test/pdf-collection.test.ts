@@ -32,7 +32,7 @@ describe("a collection's documents, as Sila's PDF schedules them", () => {
     expect(t).toMatch(/Against acceptance \(D\/A\) of a draft at/);
     expect(t).toMatch(/For the drawee's account/);
     expect(t).toMatch(/Protest for non-acceptance or non-payment/);
-    expect(t).toMatch(/Have the draft protested and return it/);
+    expect(t).toMatch(/Have the draft protested and return the documents/);
     expect(t).toMatch(/Ziraat Bankasi, Izmir, account KW81/);
   });
   it("against payment: no protest, the documents kept or returned as the seller said", async () => {

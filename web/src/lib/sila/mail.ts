@@ -28,7 +28,9 @@ export const MAIL: Record<MailKind, MailTemplate> = {
   order: { ask: b("Read the order in Sila, then accept it or decline it. Your documents are asked once you accept it.", "اقرؤوا الطلب في صلة، ثم اقبلوه أو اعتذروا عنه. وتُطلب منكم مستنداتكم بعد قبوله."), cta: b("Read the order", "اقرؤوا الطلب") },
   // (the notice above it says the order stands until the supplier answers: said once)
   order_change: { ask: b("Read the change in Sila, then accept it or decline it.", "اقرؤوا التغيير في صلة، ثم اقبلوه أو اعتذروا عنه."), cta: b("Read the change", "اقرؤوا التغيير") },
-  documents_asked: { ask: b("Upload to the file in Sila. Sila checks each document as it comes in.", "ارفعوا إلى الملف في صلة، وتفحص صلة كل مستند عند وصوله."), cta: b("Send the documents", "أرسلوا المستندات") },
+  // (the line above it names what is asked: "Issue the delivery order into this file"; the ask said "Upload to the file"
+  // with nothing to upload, the review of 10 November)
+  documents_asked: { ask: b("Upload what is asked above to the file in Sila. Sila checks each document as it comes in.", "ارفعوا المطلوب أعلاه إلى الملف في صلة، وتفحص صلة كل مستند عند وصوله."), cta: b("Send the documents", "أرسلوا المستندات") },
   reminder: { ask: b("Send them in Sila so the shipment isn't held up.", "أرسلوها في صلة كي لا تتأخر الشحنة."), cta: b("Send the documents", "أرسلوا المستندات") },
   received: { ask: b("Review it, then send it on to the parties who use it.", "راجعوه ثم أرسلوه إلى الأطراف التي تستخدمه."), cta: b("Review and send", "راجعوا وأرسلوا") },
   released: { ask: b("The documents are in the file for you now.", "المستندات في الملف لكم الآن."), cta: b("Open the documents", "افتحوا المستندات") },

@@ -12,6 +12,7 @@ import type { BankAct, BankActKind, BankSet, ChecklistItem, Doc, DocType, Shipme
 import { PERIODS, periodText } from "./periods";
 import { permitsFirst } from "./process";
 import { bankRole, bankSpace, currentDocs, released } from "./view";
+import { modeTerms } from "./mode-words";
 
 // What the bank's screens say, as functions of the file and of the bank reading it: the screens lay these out and
 // compose none of their own (the owner, 5 November: every sentence about a file is a function in the rules core). The
@@ -35,7 +36,7 @@ export function goodsAtBankWords(st: Pick<State, "orgs" | "docs"> & Partial<Pick
   const endorse = tr ? orderBill(tr, s) : billOfTitle(s);
   // the goods taken first against this bank's own shipping guarantee: where it stands, said once (bills.ts)
   const guar = s.guarantee?.bank === org && !!guaranteeStage(s) ? guaranteeLine(st, s, org) : undefined;
-  const agent = (s.agent && st.orgs[s.agent]?.short) || b("the shipping agent", "الوكيل الملاحي");
+  const agent = (s.agent && st.orgs[s.agent]?.short) || modeTerms(s.mode).theAgent;
   const body = hold.released ? undefined
     // (under Murabaha the goods are the bank's until it sells them: released once sold)
     : !saleBeforeRelease(s) && !ended ? b(`They go to ${imp0.en} once you have sold them to it under your Murabaha: record the sale, then release them.`, `تذهب إلى ${imp0.ar} بعد بيعكم إياها لها مرابحةً: سجّلوا البيع ثم أفرجوا عنها.`)
@@ -282,21 +283,26 @@ export function sendOriginalsWords(st: Pick<State, "orgs" | "docs">, s: Shipment
 }
 
 /** The importer's record of what it did at the bank (or its refusal), as one line among the bank's acts. `due`: at the
- * accepted draft's maturity. */
-export function draweeSaidWords(st: Pick<State, "orgs">, s: Shipment, set: BankSet, due?: boolean): Bi | undefined {
+ * accepted draft's maturity. Read by the importer, it is its own act ("You marked the draft accepted"): its set's page
+ * named it in the third person while its file said "You" (the review of 10 November). */
+export function draweeSaidWords(st: Pick<State, "orgs">, s: Shipment, set: BankSet, due?: boolean, org?: string): Bi | undefined {
   const d = due ? set.atMaturity : set.drawee;
   if (!d) return undefined;
   const imp = short(st, s.importer), da = s.collection === "da" && !due, lc = s.payment === "lc", fin = financedBy(s);
   const on = (l: "en" | "ar") => fmtDate(d.on ?? d.at, l), theirs = d.ref ? b(`, its reference ${d.ref}`, `، مرجعها ${d.ref}`) : b("", "");
+  const you = org === s.importer;
+  // who marked it, refuses or won't pay: the importer by name, or "you" on its own screens
+  const marked = (en: string, ar: string) => b(`${you ? "You" : imp.en} marked ${en}`, `${you ? "علّمتم" : `علّم المستورد ${imp.ar}`} ${ar}`);
+  const refuses = (en: string, ar: string) => b(`${you ? "You refuse" : `${imp.en} refuses`} ${en}`, `${you ? "ترفضون" : `يرفض المستورد ${imp.ar}`} ${ar}`);
   return d.pay
-    ? due ? b(`${imp.en} marked the draft paid on ${on("en")}${theirs.en}`, `علّم المستورد ${imp.ar} الكمبيالة مسدّدة في ${on("ar")}${theirs.ar}`)
-      : da ? b(`${imp.en} marked the draft accepted on ${on("en")}`, `علّم المستورد ${imp.ar} الكمبيالة مقبولة في ${on("ar")}`)
-      : fin === "trust_receipt" ? b(`${imp.en} marked the trust receipt signed on ${on("en")}${theirs.en}`, `علّم المستورد ${imp.ar} إيصال الأمانة موقّعاً في ${on("ar")}${theirs.ar}`)
-      : fin ? b(`${imp.en} marked the Murabaha sale agreed on ${on("en")}${theirs.en}`, `علّم المستورد ${imp.ar} بيع المرابحة موافقاً عليه في ${on("ar")}${theirs.ar}`)
-      : lc ? b(`${imp.en} marked the request as settled on ${on("en")}${theirs.en}`, `علّم المستورد ${imp.ar} الطلب مسوّى في ${on("ar")}${theirs.ar}`)
-      : b(`${imp.en} marked the request as paid on ${on("en")}${theirs.en}`, `علّم المستورد ${imp.ar} الطلب مسدّداً في ${on("ar")}${theirs.ar}`)
-    : due ? b(`${imp.en} won't pay the accepted draft`, `لن يسدّد المستورد ${imp.ar} الكمبيالة المقبولة`)
-      : da ? b(`${imp.en} refuses to accept the draft`, `يرفض المستورد ${imp.ar} قبول الكمبيالة`) : b(`${imp.en} refuses the documents`, `يرفض المستورد ${imp.ar} المستندات`);
+    ? due ? marked(`the draft paid on ${on("en")}${theirs.en}`, `الكمبيالة مسدّدة في ${on("ar")}${theirs.ar}`)
+      : da ? marked(`the draft accepted on ${on("en")}`, `الكمبيالة مقبولة في ${on("ar")}`)
+      : fin === "trust_receipt" ? marked(`the trust receipt signed on ${on("en")}${theirs.en}`, `إيصال الأمانة موقّعاً في ${on("ar")}${theirs.ar}`)
+      : fin ? marked(`the Murabaha sale agreed on ${on("en")}${theirs.en}`, `بيع المرابحة موافقاً عليه في ${on("ar")}${theirs.ar}`)
+      : lc ? marked(`the request as settled on ${on("en")}${theirs.en}`, `الطلب مسوّى في ${on("ar")}${theirs.ar}`)
+      : marked(`the request as paid on ${on("en")}${theirs.en}`, `الطلب مسدّداً في ${on("ar")}${theirs.ar}`)
+    : due ? b(`${you ? "You" : imp.en} won't pay the accepted draft`, `${you ? "لن تسدّدوا" : `لن يسدّد المستورد ${imp.ar}`} الكمبيالة المقبولة`)
+      : da ? refuses("to accept the draft", "قبول الكمبيالة") : refuses("the documents", "المستندات");
 }
 
 /** The bank's advice on a set, as a line among its acts: what it asks and by when, and the document to open. */
@@ -389,7 +395,7 @@ export function presentationAnswerWords(st: Pick<State, "orgs">, s: Shipment, se
 const UNPAID_DO: Record<NonNullable<Shipment["collectionTerms"]>["onUnpaid"], Bi> = {
   hold: b("Keep holding the documents", "الاحتفاظ بالمستندات"),
   return: b("Return the documents", "إعادة المستندات"),
-  protest: b("Have the draft protested and return it", "الاحتجاج على الكمبيالة وإعادتها"),
+  protest: b("Have the draft protested and return the documents", "الاحتجاج على الكمبيالة وإعادة المستندات"),
 };
 /** What the seller's collection instruction tells the bank to do if unpaid (or the draft not accepted). */
 export const unpaidDo = (k: NonNullable<Shipment["collectionTerms"]>["onUnpaid"]): Bi => UNPAID_DO[k];
@@ -402,8 +408,8 @@ export function collectionTermsLine(s: Shipment, bare?: boolean): Bi | undefined
   const da = s.collection === "da";
   // (one short sentence each; protest only where there is a draft to protest: under D/P what the bank does if unpaid,
   // under D/A if the draft isn't accepted, and apart, at maturity)
-  const en = `proceeds to ${k.account}${k.remitting ? `, ${k.remitting}` : ""}. Charges for the ${k.charges === "drawee" ? "importer" : "seller"}. If ${da ? "the draft isn't accepted" : "unpaid"}, ${lowerFirst(UNPAID_DO[k.onUnpaid].en)}.${k.tenor ? ` Draft at ${tenorText(k.tenor).en}.` : ""}${da ? k.protest ? " The draft is protested if unpaid at maturity." : " No protest at maturity." : ""}`;
-  return b(bare ? upperFirst(en) : en, `الحصيلة إلى ${k.account}${k.remitting ? `، ${k.remitting}` : ""}. الرسوم على ${k.charges === "drawee" ? "المستورد" : "البائع"}. و${da ? "إن لم تُقبل الكمبيالة" : "عند عدم السداد"} ${UNPAID_DO[k.onUnpaid].ar}.${k.tenor ? ` الكمبيالة لأجل ${tenorText(k.tenor).ar}.` : ""}${da ? k.protest ? " ويُحتجّ على الكمبيالة إن لم تُسدَّد عند استحقاقها." : " دون احتجاج عند الاستحقاق." : ""}`);
+  const en = `proceeds to ${k.account}${k.remitting ? `, ${k.remitting}` : ""}. Charges for the ${k.charges === "drawee" ? "importer" : "seller"}.${k.tenor ? ` Draft at ${tenorText(k.tenor).en}.` : ""} If ${da ? "the draft isn't accepted" : "unpaid"}, ${lowerFirst(UNPAID_DO[k.onUnpaid].en)}.${da ? k.protest ? " The draft is protested if unpaid at maturity." : " No protest at maturity." : ""}`;
+  return b(bare ? upperFirst(en) : en, `الحصيلة إلى ${k.account}${k.remitting ? `، ${k.remitting}` : ""}. الرسوم على ${k.charges === "drawee" ? "المستورد" : "البائع"}.${k.tenor ? ` الكمبيالة لأجل ${tenorText(k.tenor).ar}.` : ""} و${da ? "إن لم تُقبل الكمبيالة" : "عند عدم السداد"} ${UNPAID_DO[k.onUnpaid].ar}.${da ? k.protest ? " ويُحتجّ على الكمبيالة إن لم تُسدَّد عند استحقاقها." : " دون احتجاج عند الاستحقاق." : ""}`);
 }
 
 /** The seller's collection instruction, its form and its line (bank-acts.tsx CollectionTerms). `can`: it may still give
@@ -734,7 +740,7 @@ export function bankReleaseWords(st: Pick<State, "orgs">, s: Shipment) {
  * bank or not sent to it yet, the step that opens it says already.) */
 export function recordGuaranteeWords(st: Pick<State, "orgs">, s: Shipment) {
   const bank = (s.bank && st.orgs[s.bank]?.short) || b("your bank", "بنككم");
-  const agent = (s.agent && st.orgs[s.agent]?.short) || b("the shipping agent", "الوكيل الملاحي");
+  const agent = (s.agent && st.orgs[s.agent]?.short) || modeTerms(s.mode).theAgent;
   return {
     body: b(`The goods are in and you don't hold an original bill of lading. ${upperFirst(owns(bank.en))} shipping guarantee to the carrier lets ${agent.en} issue the delivery order without one. Give the bank's reference for it, as on the guarantee.`, `وصلت البضاعة ولا تحملون أصلاً لسند الشحن. ويتيح الضمان الملاحي من ${bank.ar} للناقل أن يصدر ${s.agent ? `الوكيل الملاحي ${agent.ar}` : agent.ar} إذن التسليم دون أصل. أدخلوا مرجع البنك له كما في الضمان.`),
     signTitle: b(`Shipping guarantee from ${bank.en}`, `الضمان الملاحي من ${bank.ar}`),
@@ -749,7 +755,7 @@ export function returnGuaranteeWords(st: Pick<State, "orgs">, s: Shipment, org: 
   const g = s.guarantee;
   if (!g) return undefined;
   const bank = (g.bank && st.orgs[g.bank]?.short) || b("the bank", "البنك");
-  const agent = (s.agent && st.orgs[s.agent]?.short) || b("the shipping agent", "الوكيل الملاحي");
+  const agent = (s.agent && st.orgs[s.agent]?.short) || modeTerms(s.mode).theAgent;
   const imp = st.orgs[s.importer]?.short ?? b("the importer", "المستورد");
   if (g.back && org === g.bank) return { title: b("Record the shipping guarantee cancelled", "سجّلوا إلغاء الضمان الملاحي"),
     body: b(`You cancel your shipping guarantee ${g.ref}, and your liability under it ends.`, `تلغون ضمانكم الملاحي ${g.ref}، فتنتهي مسؤوليتكم عنه.`) };

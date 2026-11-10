@@ -7,7 +7,7 @@ import { creditPending, actName, docsWithBank, againstTerms, bankSetDocs, credit
 import { EBL_RULEBOOK_VERSION } from "@core/parties";
 import { entryKind } from "@core/catalog";
 import { extrasFor } from "@core/library";
-import { askedOnly, containerDigit, docOf, fileParties, goodToAdd, handable, hasArrived, isActionable, isDeclared, isOpen, isReleased, shippedOn as boardedOn } from "@core/engine";
+import { askedOnly, collectingOf, containerDigit, docOf, fileParties, goodToAdd, handable, hasArrived, isActionable, isDeclared, isOpen, isReleased, shippedOn as boardedOn } from "@core/engine";
 import { fileMeets, REQUIREMENTS } from "@core/regulation";
 import { lineOf, setTariff, tariffLines, type TariffData } from "@core/tariff";
 import { agenciesAct, resetEnv, setEnv, withEnv } from "@core/env";
@@ -15,6 +15,7 @@ import { fileContacts, planFor, type Plan } from "@core/plan";
 import { originalsOwed } from "@core/originals";
 import { guaranteeStage, originalsAt } from "@core/bills";
 import { screenWords } from "@core/screen-words";
+import { OTHER_MODES_WORDS } from "@core/mode-words";
 import { creditCancelWords } from "@core/acts-words";
 import { agencyChecks, agencyItems, agencyScope, checkSummary, finalFor, isRefusal, needsBooking, outcomesOf, suggestPath } from "@core/agency";
 import { applicationComplete, atCustoms, canAnswerPresentation, canDate, canDeclineOrder, canSendAdvice, creditStands, declinableAs } from "@core/policy";
@@ -984,11 +985,40 @@ function offered(where: string) {
     try { f(c, actor(org)); } catch (e) { problems.push(`${where}: ${owns(nm(org))} screen offers ${what} and Sila refuses it: ${(e as Error).message}`); }
   }
 }
+/**
+ * What holds on any screen, whatever the file and whatever its state, held to every sentence a party's screens say (not
+ * a list of wrong phrases found before: those catch only what was seen, and the reviews kept finding new ones of the same
+ * kinds; the review of 10 November):
+ * - a company with an Arabic name is named in Arabic on an Arabic screen (the credit's bank read in English beside its
+ *   Arabic name on one sheet, D318);
+ * - nothing is listed twice running (a tariff code once per invoice line under it, D313);
+ * - a file travelling one way never reads in another's words (an air waybill's form asked for "the agent at the arrival
+ *   port"; the review of 10 November): mode-words.ts holds each mode's.
+ */
+function screenProps(where: string, who: string, words: { screen: string; words: { en: string; ar: string } }[], self?: string) {
+  const s = file();
+  // a party reads its own acts as "you": its bank set's page said "Hawalli Office Furniture marked the draft accepted"
+  // to Hawalli while its file said "You marked the draft accepted" (the review of 10 November)
+  const own = self ? [st.orgs[self]?.name.en, st.orgs[self]?.short.en].filter((x): x is string => !!x && x.length >= 4) : [];
+  const opensWithSelf = (t: string) => t.split(/(?<=[.:!?])\s+/).find((x) => own.some((n) => x.startsWith(`${n} `) && /^[a-z]/.test(x.slice(n.length + 1))));
+  const named = [...new Set([...fileParties(s), s.bank, s.agent, s.forwarder].filter((x): x is string => !!x))].map((id) => st.orgs[id]).filter((o) => !!o && /[\u0600-\u06FF]/.test(o.name.ar));
+  const twice = (t: string) => { const parts = t.split(/[,;·،]\s*|\s+and\s+/).map((x) => x.trim()).filter((x) => x.length >= 4); return parts.find((x, i) => i > 0 && x === parts[i - 1]); };
+  for (const w of words) {
+    for (const o of named) for (const n of [o.name.en, o.short.en].filter((x) => x.length >= 6 && !/[\u0600-\u06FF]/.test(x)))
+      if (w.words.ar.includes(n) && !w.words.ar.includes(o.name.ar) && !w.words.ar.includes(o.short.ar)) problems.push(`${where}: ${who} ${w.screen} names ${n} in English on its Arabic screen, where it has an Arabic name: "${w.words.ar.slice(0, 200)}"`);
+    for (const lang of ["en", "ar"] as const) { const d = twice(w.words[lang]); if (d) problems.push(`${where}: ${who} ${w.screen} lists "${d}" twice running: "${w.words[lang].slice(0, 200)}"`); }
+    const other = OTHER_MODES_WORDS[s.mode]?.exec(w.words.en);
+    if (other) problems.push(`${where}: ${who} ${w.screen} says "${other[0]}" on a file by ${s.mode}: "${w.words.en.slice(0, 200)}"`);
+    // (a record that names every party by name, the reader too: the eBL's chain of title, as printed with it)
+    const selfLine = w.screen === "the eBL's chain of title" ? undefined : opensWithSelf(w.words.en);
+    if (selfLine) problems.push(`${where}: ${who} ${w.screen} names its reader as someone else: "${selfLine.slice(0, 200)}"`);
+  }
+}
 function screens(where: string, notices: State["notices"], mails: State["mails"]) {
   if (OFFERED) offered(where);
   const s = file();
   // customs' own cards on a file shared with it (customs-card.ts), held to the file as every party's are
-  { const c = customsSeen(); if (c) for (const w of screenWords(c.v, c.seen, CUSTOMS, c.a)) for (const x of staleWords(s, CUSTOMS, w.words.en)) problems.push(`${where}: customs' ${w.screen} ${x}: "${w.words.en.slice(0, 200)}"`); }
+  { const c = customsSeen(); if (c) { const ws = screenWords(c.v, c.seen, CUSTOMS, c.a); screenProps(where, "customs'", ws); for (const w of ws) for (const x of staleWords(s, CUSTOMS, w.words.en)) problems.push(`${where}: customs' ${w.screen} ${x}: "${w.words.en.slice(0, 200)}"`); } }
   for (const org of parties()) {
     const p = planOf(org);
     for (const x of p ? staleWords(s, org, `${p.title} ${typeof p.body === "string" ? p.body : ""}`) : []) problems.push(`${where}: ${owns(nm(org))} step ${x}: "${p!.title} | ${String(p!.body).slice(0, 200)}"`);
@@ -997,7 +1027,19 @@ function screens(where: string, notices: State["notices"], mails: State["mails"]
     if (org === s.agent && guaranteeStage(s) === "handedIn" && p && !/guarantee/.test(`${p.title} ${typeof p.body === "string" ? p.body : ""}`)) problems.push(`${where}: ${owns(nm(org))} step leaves out the bank's guarantee it gave back: "${p.title} | ${String(p.body).slice(0, 200)}"`);
     // and every other sentence its screens say about the file, from the rules core (screen-words.ts)
     { const v = view(org), seen = v.shipments.find((x) => x.id === s.id);
-      if (seen) for (const w of screenWords(v, seen, org, actor(org))) for (const x of staleWords(s, org, w.words.en)) problems.push(`${where}: ${owns(nm(org))} ${w.screen} ${x}: "${w.words.en.slice(0, 200)}"`); }
+      if (seen) { const ws = screenWords(v, seen, org, actor(org)); screenProps(where, owns(nm(org)), ws, org); for (const w of ws) for (const x of staleWords(s, org, w.words.en)) problems.push(`${where}: ${owns(nm(org))} ${w.screen} ${x}: "${w.words.en.slice(0, 200)}"`); } }
+    // what the importer still waits on or owes is on its file, said one way (run C, 10 November): the broker it named
+    // and hasn't heard from (D321), its bank's answer to the collection (D323), the draft it accepted until it is paid,
+    // whatever leads (D332)
+    if (org === s.importer && p) {
+      const said = [p.title, typeof p.body === "string" ? p.body : "", ...(p.also ?? [])].join(" | ");
+      const named = s.awaitingBroker && !s.broker && st.orgs[s.awaitingBroker]?.member ? nm(s.awaitingBroker) : "";
+      if (named && !said.includes(`Waiting for ${named} to accept the file`)) problems.push(`${where}: the importer's file doesn't say it waits for ${named} to accept the file: "${said.slice(0, 240)}"`);
+      if (s.payment === "cad" && s.bank && !collectingOf(s) && !said.includes(`Waiting for ${nm(s.bank)} to agree to handle the collection`) && !/handle the collection/.test(said))
+        problems.push(`${where}: the importer's file doesn't say it waits for its bank's answer to the collection: "${said.slice(0, 240)}"`);
+      const da = s.collection === "da" ? sets().find((x) => x.to === s.bank) : undefined;
+      if (da && da.acts?.[da.acts.length - 1]?.kind === "accepted" && !da.atMaturity && !/draft/i.test(said)) problems.push(`${where}: the importer's file leaves out the draft it accepted, still to pay: "${said.slice(0, 240)}"`);
+    }
     // "meanwhile" names only parties still sending documents: the delivery order is issued, not sent (finding 33)
     const meanwhile = p && typeof p.body === "string" ? /Meanwhile (.+?) (?:is|are) sending/.exec(p.body) : null;
     for (const o of meanwhile ? parties().filter((x) => meanwhile[1].includes(nm(x))) : [])
@@ -3533,7 +3575,7 @@ on("paths")("the paths that go wrong", () => {
     expect(titleOf("qibla")).toMatch(/Holding the accepted draft/);
     expect(titleOf("ningbo")).toMatch(/didn't pay the draft at maturity/);
     COMMANDS.instructCollection(st, actor("ningbo"), id, set.id, "protest");
-    expect(titleOf("qibla")).toMatch(/^Have the draft protested and return it/);
+    expect(titleOf("qibla")).toMatch(/^Have the accepted draft protested and return it/);
     COMMANDS.recordBankAct(st, actor("qibla"), id, set.id, "returned", "QB-D2");
     expect(file().bankSettled).toBeTruthy();
     expect(planOf("qibla")?.tone).toBe("done");

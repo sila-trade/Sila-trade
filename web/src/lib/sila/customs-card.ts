@@ -6,7 +6,7 @@ import { atStakeWords, claimStakeWords, customsNotesWords, docsInWords, dutyAtSt
 import { testsOwed } from "./conformity";
 import { afterFilingOn } from "./env";
 import { govChecks } from "./filing";
-import { docOf, exportGaps, fromFiling, gateOf, hasArrived, isDeclared, isOpen, land, originClaim, progress, statesOrigin, CHECK } from "./engine";
+import { docOf, exportGaps, noticeDays, fromFiling, gateOf, hasArrived, isDeclared, isOpen, land, originClaim, progress, statesOrigin, CHECK } from "./engine";
 import { govName } from "./law";
 import { type Actor, atCustoms, canUndoReview } from "./policy";
 import { attentionOf, dutyAtStake, signalsOf, valueReview } from "./signals";
@@ -144,16 +144,21 @@ export function standsCard(st: State, s: Shipment, a: Actor) {
  * the terms, and the tests an agency still makes that no document answers. `now`: the moment it is read. */
 export function packFactsCard(st: State, s: Shipment, now: number) {
   const { done, total } = progress(s);
-  const notice = s.eta ? Math.round((new Date(s.eta).getTime() - new Date(s.customs.reachedAt ?? s.customs.sharedAt ?? s.createdAt).getTime()) / 86_400_000) : undefined;
+  // (counted in Kuwait days, as every rule on dates is: a file that reached the post at 02:00 on the day the goods
+  // landed had "None" beside "sent" that day, from hours between the two moments)
+  const at = s.customs.reachedAt ?? s.customs.sharedAt ?? s.createdAt;
+  const notice = noticeDays(s);
   const arrived = hasArrived(s, now);
   const when = s.eta ? b(fmtDate(s.eta, "en"), fmtDate(s.eta, "ar")) : b("", "");
   return {
     arrival: arrived ? { label: b("Arrived", "وصلت"), value: when }
       : { label: b("Arrives", "الوصول"), value: s.eta ? b(`${when.en} · ${relDays(s.eta, "en", now)}`, `${when.ar} · ${relDays(s.eta, "ar", now)}`) : when },
     docsIn: docsInWords(done, total),
-    notice: notice === undefined ? b("Arrival date not known yet", "لم يُعرف موعد الوصول بعد") : notice <= 0 ? b("None: sent on or after arrival", "لا شيء: أُرسل عند الوصول أو بعده")
+    notice: notice === undefined ? b("Arrival date not known yet", "لم يُعرف موعد الوصول بعد")
+      // (none: said once, with the day it reached the post, rather than "None: sent on or after arrival · sent 10 Nov")
+      : notice <= 0 ? b(`None: it reached you on ${fmtDate(at, "en")}, ${notice === 0 ? "the day the goods arrived" : "after the goods arrived"}`, `لا شيء: وصلكم في ${fmtDate(at, "ar")}، ${notice === 0 ? "يوم وصول البضاعة" : "بعد وصول البضاعة"}`)
       : notice === 1 ? b("1 day", "يوم واحد") : notice === 2 ? b("2 days", "يومان") : noticeDaysWords(notice),
-    sent: s.customs.sharedAt ? b(`sent ${fmtDate(s.customs.sharedAt, "en")}`, `أُرسل ${fmtDate(s.customs.sharedAt, "ar")}`) : undefined,
+    sent: s.customs.sharedAt && (notice === undefined || notice > 0) ? b(`sent ${fmtDate(at, "en")}`, `أُرسل ${fmtDate(at, "ar")}`) : undefined,
     // (the terms of sale as the contract gives them, a foreign place as written: data, as a name is)
     data: { terms: termsWords(s) },
     // the tests an agency still makes in Kuwait that no document on the file answers, while the agencies aren't on Sila

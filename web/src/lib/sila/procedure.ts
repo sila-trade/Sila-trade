@@ -290,7 +290,7 @@ export function approveBlockers(st: St, s: Shipment, a: Actor): Blocker[] {
       const optional = !!it.rule && !!s.asked?.includes(it.rule);
       if (it.held || (it.doc && !seesDoc(st, s, a.org, it.doc))) out.push((optional ? flag : blocker)("not_released", `The ${lower(it.label.en)} is in, and ${short(st, s.importer, { en: "the importer", ar: "المستورد" }).en} still has to send it to you. Approve the declaration once you have it`, `${it.label.ar} مقدّمة، وما زال على ${short(st, s.importer, { en: "", ar: "المستورد" }).ar} إرسالها إليكم. ويُعتمد البيان بعد وصولها`));
       else if (it.state === "in_review") out.push(flag("to_confirm", `The ${lower(it.label.en)} waits for ${owner.en} to confirm what Sila read`, `${it.label.ar} بانتظار أن يؤكد ${owner.ar} ما قرأته صلة`));
-      else if (it.state !== "checked") out.push((optional ? flag : blocker)("missing", `${upperFirst(owner.en)} hasn't sent the ${lower(it.label.en)} yet. Approve the declaration once it is in`, `لم يرسل ${owner.ar} ${it.label.ar} بعد. ويُعتمد البيان بعد ورودها`));
+      else if (it.state !== "checked") out.push((optional ? flag : blocker)("missing", `${it.owner === a.org ? "You haven't" : `${upperFirst(owner.en)} hasn't`} sent the ${lower(it.label.en)} yet. Approve the declaration once it is in`, `${it.owner === a.org ? "لم ترسلوا" : `لم يرسل ${owner.ar}`} ${it.label.ar} بعد. ويُعتمد البيان بعد ورودها`));
     }
     // a plain error a check found (the invoice doesn't add up, another consignee, a document used on another file, a
     // code not in the tariff or prohibited goods): approved once it is put right

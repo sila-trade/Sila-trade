@@ -29,6 +29,7 @@ import { advanceWords, creditCancelWords, financingWords, surrenderAnswerWords }
 import { declarationCard } from "./declaration-card";
 import { dueOn, whereNow } from "./desk-card";
 import { stepsOf } from "./process";
+import { journeySteps } from "./journey";
 import type { Shipment, State } from "./types";
 
 /**
@@ -67,6 +68,8 @@ export function screenWords(st: State, s: Shipment, org: string, a: Actor): { sc
     return out;
   }
   add("step rows", { originals: originalsLine(st, s, org), guarantee: guaranteeLine(st, s, org) });
+  // the stages along the top of the file (bits.tsx Journey; journey.ts)
+  add("the stages along the top", journeySteps(st, s, Date.parse(nowIso())).map((x) => x.label));
   // the importer's and its broker's file: the goods and duty, and the checks (goods.tsx, checks.tsx; goods-card.ts)
   if (org === s.importer || org === s.broker) {
     add("the goods and duty card", dutyCard(st, s, org, org === s.broker ? "broker" : "trade"));
@@ -165,14 +168,17 @@ export function screenWords(st: State, s: Shipment, org: string, a: Actor): { sc
   for (const doc of s.docs.map((id) => st.docs[id]).filter((d) => d?.ebl?.ask && canAnswerSurrender(st, a, d))) add("answering the eBL's holder", surrenderAnswerWords(st, s, doc));
   if (s.creditCancel && !s.creditCancel.outcome && (org === s.importer || org === s.exporter || org === st.docs[creditOf(st, s)?.doc ?? ""]?.submittedBy)) add("the credit's cancellation", creditCancelWords(st, s, org));
   if (s.financing && (org === s.importer || org === s.bank)) add("the financing", financingWords(st, s, org));
-  if (s.payment === "advance" && (org === s.importer || org === s.exporter)) add("the payment in advance", advanceWords(st, s));
+  // (as advance-payment.tsx shows it: the importer its line on paying, the seller its payment's state)
+  if (s.payment === "advance" && (org === s.importer || org === s.exporter)) { const aw = advanceWords(st, s); add("the payment in advance", org === s.importer ? [aw.paid] : s.advanceReceived ? [aw.confirmed] : [aw.title, aw.where]); }
   // the broker's declaration sheet (broker/declaration/page.tsx)
   if (org === s.broker) add("the declaration sheet", declarationCard(st, s, a));
   // an eBL's title, its steps and what its holder may do (paper.tsx EblTitle), and each document's details (DocModal)
   for (const doc of s.docs.map((id) => st.docs[id]).filter((d) => !!d && seesDoc(st, s, org, d.id))) {
     add("a document's details", docDetailsWords(st, doc));
     if (!doc.ebl) continue;
-    add("the eBL's title", [eblTitleWords(st, doc, s), doc.ebl.steps.map((x, i) => eblStepWords(st, doc, x, i))]);
+    add("the eBL's title", eblTitleWords(st, doc, s));
+    // (its chain of title is the document's own record, printed with it: every holder by name, the reader too)
+    add("the eBL's chain of title", doc.ebl.steps.map((x, i) => eblStepWords(st, doc, x, i)));
     if (doc.ebl.state === "active" && doc.ebl.holder === org) add("the eBL's title", eblHolderWords(st, doc, s, { agent: surrenderee(st, s, doc.ebl) }));
   }
   // when a document not due yet can be sent, on the importer's checklist and the broker's sheet (item-words.ts)

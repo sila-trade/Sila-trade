@@ -1,5 +1,6 @@
 "use client";
 import { agenciesOn } from "@/lib/sila/env";
+import { modeTerms } from "@/lib/sila/mode-words";
 import { isGov } from "@/lib/sila/gov";
 import { AgenciesCard } from "./agency";
 import { EndingCard } from "./ending";
@@ -777,7 +778,7 @@ function DetailsModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => 
         </div>
         {hasAgent(s.mode) && (agentFixed
           ? <p className="text-[13px] text-muted">{say(aw.agentStays)}</p>
-          : <AgentPicker id="cd-agent" mode={s.mode} s={s} value={agent} onChange={setAgent} st={st} title={s.mode === "air" ? tx("The airline's cargo agent at the arrival airport (issues the delivery order)", "وكيل الشحن لشركة الطيران في مطار الوصول (يصدر إذن التسليم)") : tx("Shipping agent at the port of discharge (issues the delivery order)", "الوكيل الملاحي في ميناء التفريغ (يصدر إذن التسليم)")} />)}
+          : <AgentPicker id="cd-agent" mode={s.mode} s={s} value={agent} onChange={setAgent} st={st} title={tx(modeTerms(s.mode).agentField.en, modeTerms(s.mode).agentField.ar)} />)}
         <p className="text-[13px] leading-relaxed text-muted">{tx("A new supplier or forwarder gets its own link and the old one stops working. Other goods bring the approvals they need, and everything already sent stays. Everyone on the file is told.", "يصل إلى المورد أو وكيل الشحن الجديد رابطه الخاص ويتوقف الرابط القديم. وتأتي البضاعة الأخرى بالموافقات التي تحتاجها، ويبقى كل ما أُرسل. ويُبلَّغ كل أطراف الملف.")}</p>
       </div>
     </Modal>

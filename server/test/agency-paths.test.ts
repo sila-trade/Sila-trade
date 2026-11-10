@@ -98,7 +98,7 @@ describe("PAI: the conformity route", () => {
 
   it("what each path means for the importer and its broker", () => {
     expect(planMeaning(pafn(), "sample").en).toMatch(/^Samples go to the lab/);
-    expect(planMeaning(pai(), "inspection").en).toMatch(/inspected at the port/);
+    expect(planMeaning(pai(), "inspection").en).toMatch(/inspected at the point of entry/);
     expect(planMeaning(pai(), "documents").en).toBeTruthy();
   });
 });

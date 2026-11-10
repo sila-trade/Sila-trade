@@ -118,7 +118,7 @@ export const DESK: Record<string, Desk> = {
     scheme: "conformity", desk: b("Kuwait Conformity Assessment Scheme (KUCAS)", "نظام الكويت لتقييم المطابقة (KUCAS)"),
     uses: ["KTIR", "GTEC", "COC", "INSPECTION"],
     certificates: ["KTIR", "COO"], bookOnDocuments: false, measures: false, decreeLines: true,
-    paths: { documents: b("Clearance on the inspection report", "إفراج على تقرير الفحص"), inspection: b("Technical inspection at the port", "فحص فني في المنفذ"), sample: b("Inspection and samples for the lab", "فحص وعينات للمختبر") },
+    paths: { documents: b("Clearance on the inspection report", "إفراج على تقرير الفحص"), inspection: b("Technical inspection at the point of entry", "فحص فني في المنفذ"), sample: b("Inspection and samples for the lab", "فحص وعينات للمختبر") },
     onDocuments: b("Released on the inspection report, unless picked for a check.", "يُفرج عنها على تقرير الفحص ما لم تُختر للفحص."),
     outcomes: {
       released: { name: RELEASED, final: true },
@@ -127,9 +127,9 @@ export const DESK: Record<string, Desk> = {
       reexport: { name: b("Refused: re-export within 2 weeks", "مرفوضة: إعادة التصدير خلال أسبوعين"), final: true },
     },
     plan: [
-      { if: "pai-gmark", rule: rule(b("Low-voltage goods on List 2 without a valid G-mark certificate", "سلع جهد منخفض في القائمة 2 دون شهادة علامة G سارية"), b("Technical inspection at the port: they can't be placed on the market", "فحص فني في المنفذ: لا يجوز طرحها في السوق"), cite("gso-lvd")) },
+      { if: "pai-gmark", rule: rule(b("Low-voltage goods on List 2 without a valid G-mark certificate", "سلع جهد منخفض في القائمة 2 دون شهادة علامة G سارية"), b("Technical inspection at the point of entry: they can't be placed on the market", "فحص فني في المنفذ: لا يجوز طرحها في السوق"), cite("gso-lvd")) },
       { if: "pai-fails", rule: rule(b("The inspection report fails a check", "تقرير الفحص لا يجتاز فحصاً"), b("Local procedures: technical inspection, and a sample tested in the laboratory of the Public Authority for Industry (PAI)", "الإجراءات المحلية: فحص فني، وعينة تُختبر في مختبر الهيئة"), ks("1", "2", "4")) },
-      { if: "pai-no-report", rule: rule(b("No inspection report from a PAI-approved body, or one not yet checkable", "لا تقرير فحص من جهة معتمدة لدى الهيئة، أو تقرير لم يكتمل فحصه"), b("Local procedures: technical inspection at the port", "الإجراءات المحلية: فحص فني في المنفذ"), ks("1", "3", "4")) },
+      { if: "pai-no-report", rule: rule(b("No inspection report from a PAI-approved body, or one not yet checkable", "لا تقرير فحص من جهة معتمدة لدى الهيئة، أو تقرير لم يكتمل فحصه"), b("Local procedures: technical inspection at the point of entry", "الإجراءات المحلية: فحص فني في المنفذ"), ks("1", "3", "4")) },
       { if: "pai-in-order", rule: rule(b("Inspection report in order", "تقرير الفحص سليم"), b("Clearance Approval on the report; samples where the risk assessment system of the Public Authority for Industry (PAI) selects the consignment: frequently for process products, from time to time for others", "موافقة إفراج على التقرير؛ وعينات حيث يختار نظام تقييم المخاطر لدى الهيئة الإرسالية: كثيراً لمنتجات التصنيع على دفعات، ومن حين لآخر لغيرها"), ks("3", "4")) },
     ],
     always: [{ text: b("Customs refers the consignment to the Conformity Unit of the Public Authority for Industry (PAI); its Certificate of Conformity or Clearance Approval comes before final customs clearance", "تحيل الجمارك الإرسالية إلى وحدة المطابقة بالهيئة؛ وشهادة المطابقة أو موافقة الإفراج شرط للإفراج الجمركي النهائي"), cite: ks("4") }],

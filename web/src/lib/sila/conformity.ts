@@ -9,6 +9,7 @@ import { GROUPS, type Group, requirementsAt, type TariffLine, type TestItem } fr
 import { lineOf } from "./tariff";
 import { agenciesOn, clock } from "./env";
 import type { DocType, Line, Org, Shipment, State } from "./types";
+import { modeTerms } from "./mode-words";
 
 // Proof of conformity: for each kind of regulated goods on a file, the rule Kuwait applies, the proof it accepts in
 // place of testing again, what of it is on the file and what is missing. Testing is the exception: Kuwait accepts the
@@ -169,7 +170,7 @@ export function standingOf(st: State, s: Shipment, o: Org): Conformity {
   const consignment = regimeOf(o)?.scheme !== "conformity" || !all.length ? undefined : tir
     ? { onFile: { doc: "KTIR" as const, what: b(`Inspection report ${tir.number}`, `تقرير الفحص ${tir.number}`),
       ...(tir.body ?? tir.issuingBody ? { detail: b(tir.body ?? tir.issuingBody?.en ?? "", tir.body ?? tir.issuingBody?.ar ?? "") } : {}) } }
-    : { missing: { doc: "KTIR" as const, what: b("Inspection report for this shipment", "تقرير فحص لهذه الشحنة"), detail: b("Without it, PAI inspects at the port", "ومن دونه تفحص هيئة الصناعة في المنفذ") } };
+    : { missing: { doc: "KTIR" as const, what: b("Inspection report for this shipment", "تقرير فحص لهذه الشحنة"), detail: b(`Without it, PAI inspects at ${modeTerms(s.mode).arrivalAt.en}`, `ومن دونه تفحص هيئة الصناعة في ${modeTerms(s.mode).arrivalAt.ar}`) } };
   const groups = all.map(({ group, lines }): Standing => {
     const missing: Proof[] = [], onFile: Proof[] = [];
     const sampled = () => kucasClass(lines[0].hs) === "process"
@@ -253,7 +254,7 @@ export function testsOwed(st: State, s: Shipment): Bi[] {
     const o = { id, kind: "agency", name: bodyName(body), short: who, agencies: numbers, country: "KW", city: { en: "", ar: "" } } as unknown as Org;
     if (!agencyLines(st, s, o).length) continue;
     const { consignment, groups } = standingOf(st, s, o);
-    if (consignment?.missing) out.push(b(`${who.en} inspects the shipment at the port: no inspection report on the file`, `تفحص ${who.ar} الشحنة في المنفذ: لا تقرير فحص في الملف`));
+    if (consignment?.missing) out.push(b(`${who.en} inspects the shipment at ${modeTerms(s.mode).arrivalAt.en}: no inspection report on the file`, `تفحص ${who.ar} الشحنة في ${modeTerms(s.mode).arrivalAt.ar}: لا تقرير فحص في الملف`));
     for (const g of groups) {
       if (g.group.scheme === "food") out.push(g.held ? b(`${who.en} takes samples from this shipment and holds the food until the results`, `تسحب ${who.ar} عينات من هذه الشحنة، ويُتحفّظ على الغذاء حتى ظهور النتائج`)
         : b(`${who.en} inspects the food on arrival, with samples for its laboratory as the risk calls for`, `تفحص ${who.ar} الغذاء عند الوصول، مع عينات لمختبرها بحسب درجة الخطورة`));

@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { FileUp, LoaderCircle, ScanText, Sparkles } from "lucide-react";
 import { fmtNum, kwDayOf } from "@/lib/format";
 import { readDocument } from "@/lib/sila/engine";
+import { agentAsk, departureDateAsk, modeTerms } from "@/lib/sila/mode-words";
 import { DOC_GROUPS, givesSailing } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
 import { shareAsk, submitDocument } from "@/lib/sila/store";
@@ -103,9 +104,9 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
   // what the law asks this document to state on this file: the form stars it, and won't sign while it's empty
   const law = LIVE && entered ? lawRequires(me.st, s, it.type, entered) : [];
   const entryWrong = (LIVE ? (entered ? entryProblem(it.type, entered, tx, codesAt(me.st, s, it.type, it.part), me.org.id === s.exporter, s.payment) ?? (lawMissing(entered, law).length ? tx("Fill the fields marked red.", "املؤوا الحقول المعلّمة بالأحمر.") : null) : tx("Choose the file first.", "اختاروا الملف أولاً.")) : null)
-    ?? (sailOk ? null : !sail.etd ? (s.mode === "sea" ? tx("Give the sailing date.", "أدخلوا تاريخ الإبحار.") : s.mode === "air" ? tx("Give the flight date.", "أدخلوا تاريخ الرحلة.") : tx("Give the departure date.", "أدخلوا تاريخ المغادرة."))
+    ?? (sailOk ? null : !sail.etd ? tx(departureDateAsk(s.mode).en, departureDateAsk(s.mode).ar)
       : !sail.eta ? tx("Give the expected arrival, from the carrier's schedule.", "أدخلوا موعد الوصول المتوقع من جدول الناقل.")
-      : sail.eta < sail.etd ? tx("The arrival can't be before the departure.", "لا يمكن أن يسبق الوصولُ المغادرة.") : tx("Name the agent at the arrival port, with an e-mail.", "سمّوا الوكيل في ميناء الوصول مع بريده الإلكتروني."));
+      : sail.eta < sail.etd ? tx("The arrival can't be before the departure.", "لا يمكن أن يسبق الوصولُ المغادرة.") : tx(agentAsk(s.mode).en, agentAsk(s.mode).ar));
   const rows: [string, string][] = [
     [tx("Number", "الرقم"), preview.number],
     ...(preview.total !== undefined ? [[tx("Total", "الإجمالي"), `${preview.currency} ${n(preview.total)}`] as [string, string]] : []),
@@ -195,7 +196,7 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
               </dl></>}
               {transport && (
                 <div className="mt-4">
-                  <div className="mb-2 text-[13px] font-semibold">{s.mode === "sea" ? tx("The sailing", "الإبحار") : s.mode === "air" ? tx("The flight", "الرحلة الجوية") : tx("The journey", "الرحلة البرية")}</div>
+                  <div className="mb-2 text-[13px] font-semibold">{tx(modeTerms(s.mode).journey.en, modeTerms(s.mode).journey.ar)}</div>
                   <SailingFields s={s} me={me} value={sail} onChange={setSail} containers={entryContainers === undefined} />
                   {paperBill && <div className="mt-3 grid gap-3 sm:grid-cols-2"><OriginalsCount id="sub-count" value={issued} onChange={setIssued} />
                     <div><div className={label}>{tx("The original bills", "أصول سند الشحن")}</div><p className="py-2 text-[13px] text-fg">{L(originalsRoute(s))}</p></div></div>}

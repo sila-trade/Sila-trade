@@ -1,6 +1,6 @@
 import { type Bi } from "../i18n";
 import { atCustoms } from "./policy";
-import { DAY, docOf, isDone, stage, arrivalAhead } from "./engine";
+import { docOf, noticeDays, isDone, stage, arrivalAhead } from "./engine";
 import { kybStatus } from "./kyb";
 import { dutyAtStake, signalsOf } from "./signals";
 import type { Shipment, Stage, State } from "./types";
@@ -68,7 +68,7 @@ export type BriefFigures = {
 /** The brief's figures over the files given (shared with the post), as they stand now. */
 export function briefOf(st: State, files: Shipment[], now: number): BriefFigures {
   // the notice customs had: from sharing to the arrival date, on the files whose arrival date is known
-  const notice = files.filter((s) => !!s.eta).map((s) => (new Date(s.eta!).getTime() - new Date(s.customs.reachedAt ?? s.customs.sharedAt ?? s.createdAt).getTime()) / DAY);
+  const notice = files.map(noticeDays).filter((n): n is number => n !== undefined);
   // a problem the checks found (failed) before the file was declared, put right since or not; not a warning
   const flagged = (k: string) => files.filter((s) => !!s.caught?.[k] || s.checks.some((c) => c.key === k && c.state === "fail")).length;
   const problems = Object.fromEntries(Object.keys(PROBLEMS).map((k) => [k, flagged(k)])) as Record<Problem, number>;

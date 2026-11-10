@@ -791,6 +791,12 @@ export const isActionable = (it: ChecklistItem, s: When, now: number) => {
 /** Open, but its time hasn't come (the delivery order before arrival, a certificate before the report it is made from). */
 export const isLater = (it: ChecklistItem, s: When, now: number) => isOpen(it) && !isActionable(it, s, now);
 /** Due within a week, or overdue: worth a reminder. */
+/** The notice customs had of a file: whole Kuwait days from the day it reached the post (or was shared with it) to the
+ * arrival day; undefined while the arrival date isn't known. The officer's card, the notice signal and the monthly brief
+ * each counted it from raw hours, so a file that reached the post at 02:00 on its arrival day read "None" beside "sent
+ * that day" (the review of 10 November). */
+export const noticeDays = (s: Pick<Shipment, "eta" | "customs" | "createdAt">): number | undefined =>
+  s.eta ? kwDays(s.eta, s.customs.reachedAt ?? s.customs.sharedAt ?? s.createdAt) : undefined;
 export const isDueSoon = (it: ChecklistItem, now: number) => !!it.dueAt && kwDays(it.dueAt, now) < PERIODS.remindWithinDays;
 /** Everything this organisation can act on now, across every file. */
 export const owedNow = (shipments: Shipment[], org: string, now: number) =>

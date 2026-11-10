@@ -23,6 +23,7 @@ import { type Bi, lowerFirst, noStop, owns, tidy, upperFirst, arDocs, arDocsOf, 
 import { type ChecklistItem, type Org, type Shipment, type State, type Me } from "./types";
 import { guaranteeLine, guaranteeStage } from "./bills";
 import type { Term } from "./terms";
+import { issueDeliveryWords } from "./sheet-words";
 
 // Every party's next step on a file, worked out from the file alone: the screens show it, the e-mails and lists can use
 // it, and the server tests it for every party at every stage.
@@ -160,6 +161,10 @@ function unnamed(st: Pick<State, "orgs">, s: Shipment, text: string): string {
 }
 /** the words a decision reads the plan in: English, whatever the screen's language */
 const ENGLISH: Words = { L: (b) => b.en, lang: "en", tx: (en) => en };
+/** What a collection waits on before its bank takes it on, said once for the step and the line under another step alike
+ * (URC 522 Art. 1(c): a bank is never bound to handle a collection). */
+const collectAgreeWait = (tx: Words["tx"], bank: string) => tx(`Waiting for ${bank} to agree to handle the collection`, `بانتظار قبول ${bank} للتحصيل`);
+
 function asksOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Ask[] {
   const st = me.st, mine = me.org.id;
   if (s.cancelled) return [];
@@ -227,7 +232,7 @@ function asksOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Ask[]
     // its bank's answer to the collection: it handles it, or declines it (a bank is never bound to, URC 522 Art. 1(c))
     if (s.payment === "cad" && s.bank && !collectingOf(s)) {
       const bank = name(s.bank);
-      add(undefined, tx(`Waiting for ${bank} to agree to handle the collection`, `بانتظار قبول ${bank} للتحصيل`),
+      add(undefined, collectAgreeWait(tx, bank),
         tx(`${bank} handles it under its own reference, or declines it with its reason.`, `يقبله ${bank} بمرجعه أو يعتذر عنه مع ذكر السبب.`),
         "", s.bank, (t) => /handle the collection|للتحصيل|التحصيل/i.test(t));
     }
@@ -238,6 +243,17 @@ function asksOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Ask[]
       add(s.brokerAskedAt, joined ? tx(`Waiting for ${name(b)} to accept the file`, `بانتظار قبول ${name(b)} للملف`) : tx(`Waiting for ${name(b)} to register on Sila`, `بانتظار تسجيل ${name(b)} في صلة`),
         joined ? tx(`${name(b)} becomes the file's broker once it accepts.`, `يصبح ${name(b)} مخلّص الملف عند قبوله.`) : tx(`Sila e-mailed ${name(b)} your invitation. Once it registers and accepts, it becomes the file's broker.`, `أرسلت صلة دعوتكم إلى ${name(b)} بالبريد. وعندما يسجّل ويقبل يصبح مخلّص الملف.`),
         on(s.brokerAskedAt, "asked", "طُلب"), b, has(name(b)));
+    }
+    // the draft it accepted under a collection against acceptance, until it falls due and is paid: what it still owes,
+    // under whatever leads (run C by hand on Test, 10 November: once customs released the goods, "Released by customs"
+    // led alone, and the draft due on 9 January was nowhere on the importer's file)
+    const daSet = s.payment === "cad" && s.collection === "da" && s.bank ? (st.bankSets ?? []).filter((x) => x.shipment === s.id && x.to === s.bank && !x.replacedBy).sort((a, c) => (c.presentedAt ?? "").localeCompare(a.presentedAt ?? ""))[0] : undefined;
+    const accepted = daSet?.acts?.[daSet.acts.length - 1]?.kind === "accepted" && !daSet.atMaturity ? daSet : undefined;
+    if (accepted) {
+      const amount = collectionDue(st, accepted), matures = maturityOf(accepted), bank = name(s.bank);
+      add(undefined, tx(`Draft accepted${amount ? `: ${amount}` : ""}${matures ? `, due ${fmtDate(matures, "en")}` : ""}`, `قُبلت الكمبيالة${amount ? `: ${amount}` : ""}${matures ? `، تستحق في ${fmtDate(matures, "ar")}` : ""}`),
+        tx(`You accepted it at ${bank}. Pay it through the bank by the day it falls due, then mark it paid here.`, `قبلتموها لدى ${bank}. سدّدوها عبر البنك بحلول تاريخ استحقاقها، ثم علّموها مسدّدة هنا.`),
+        "", s.bank, (t) => /draft|الكمبيالة/i.test(t));
     }
     // its payment, marked sent or its bank's transfer confirmation sent, until the seller confirms it arrived (a file
     // still waiting on its broker says this too: before shipment, the money is what the supplier waits on)
@@ -1421,7 +1437,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
       if (paid) return { tone: "do", title: tx(`Confirm ${owns(buyer)} payment of the accepted draft`, `أكّدوا سداد ${buyer} للكمبيالة المقبولة`),
         body: tx(`It went unpaid at maturity${refIn(last.ref)}, and you held it on ${owns(seller)} instruction. ${buyer} marked it paid on ${day(paid.on ?? paid.at, "en")}. Once the funds are with you, record the payment and remit the proceeds.`, `لم تُسدَّد عند استحقاقها${refIn(last.ref)}، واحتفظتم بها بتعليمات ${seller}. علّمها المستورد ${buyer} مسدّدة في ${day(paid.on ?? paid.at, "ar")}. بعد وصول المبلغ إليكم سجّلوا السداد وحوّلوا الحصيلة.`), primary: open };
       return k === "hold" ? { tone: "wait", title: tx(`Holding the accepted draft for ${seller}`, `تحتفظون بالكمبيالة المقبولة لـ${seller}`), body: tx(`It went unpaid at maturity${refIn(last.ref)}, and ${seller} asks you to keep holding it while ${buyer} may still pay. Record the payment here if ${buyer} pays, or return the draft when ${seller} instructs you.`, `لم تُسدَّد عند استحقاقها${refIn(last.ref)}، ويطلب المورد ${seller} الاحتفاظ بها ما دام المستورد ${buyer} قد يسدّدها. سجّلوا السداد هنا إن سدّدها، أو أعيدوا الكمبيالة عندما يطلب المورد ذلك.`), primary: open }
-        : { tone: "do", title: k === "protest" ? tx(`Have the draft protested and return it to ${seller}`, `احتجّوا على الكمبيالة وأعيدوها إلى ${seller}`) : tx(`Return the accepted draft to ${seller}`, `أعيدوا الكمبيالة المقبولة إلى ${seller}`),
+        : { tone: "do", title: k === "protest" ? tx(`Have the accepted draft protested and return it to ${seller}`, `احتجّوا على الكمبيالة المقبولة وأعيدوها إلى ${seller}`) : tx(`Return the accepted draft to ${seller}`, `أعيدوا الكمبيالة المقبولة إلى ${seller}`),
           body: tx(`It went unpaid at maturity${refIn(last.ref)}. Record its return here with your reference.`, `لم تُسدَّد عند استحقاقها${refIn(last.ref)}. سجّلوا إعادتها هنا بمرجعكم.`), primary: open };
     }
     // the accepted draft falls due: the bank records whether it was paid, with the importer's answer if it gave one
@@ -1627,7 +1643,12 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     // and its release recorded here
     if (canRecordBankRelease(st, s, me.actor) && !s.checklist.some((i) => i.owner === s.exporter && isOpen(i))) return outsideBank();
     const bank = name(s.bank!), seller = name(s.exporter);
-    return offerGuarantee({ tone: "wait", title: s.payment === "lc" ? tx(`Waiting for ${seller} to present its documents`, `بانتظار تقديم ${seller} مستنداته`) : tx(`Waiting for ${owns(seller)} documents to reach ${bank}`, `بانتظار وصول مستندات ${seller} إلى ${bank}`),
+    // (the title names what is waited on now, as the line under it does: the bank's agreement, then the seller's
+    // instruction, then its documents; the review of 10 November read "documents to reach the bank" with all of them in)
+    const cadNow = collectingOf(s)?.answer !== "accepted" ? collectAgreeWait(tx, bank)
+      : !s.collectionTerms ? tx(`Waiting for ${owns(seller)} collection instruction`, `بانتظار تعليمات التحصيل من ${seller}`)
+      : tx(`Waiting for ${owns(seller)} documents to reach ${bank}`, `بانتظار وصول مستندات ${seller} إلى ${bank}`);
+    return offerGuarantee({ tone: "wait", title: s.payment === "lc" ? tx(`Waiting for ${seller} to present its documents`, `بانتظار تقديم ${seller} مستنداته`) : cadNow,
       body: `${s.payment === "lc"
         ? tx(`${seller} presents its documents to ${bank} under the letter of credit once the last one is ready. You settle with the bank after it has examined them.`, `يقدّم المورد ${seller} مستنداته إلى ${bank} بموجب الاعتماد المستندي عند جاهزية آخرها. وتسوّون مع البنك بعد أن يفحصها.`)
         // (a collecting bank takes the collection on first, and the documents go to it only with the seller's collection
@@ -1998,7 +2019,8 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     const waiting = [...new Set(othersNow.filter((x) => x.type !== "DO" && x.type !== "MANDATE" && !unloaded(x)).map((x) => x.owner))].filter((o) => st.orgs[o]?.kind !== "bank");
     const names = (ids: string[]) => (lang === "ar" ? ids.map(name).join(" و") : ids.length < 2 ? ids.map(name).join("") : `${ids.slice(0, -1).map(name).join(", ")} and ${name(ids[ids.length - 1])}`);
     // who issues it, said to this viewer: theirs to issue, obtain or apply for
-    const g0 = sheetAs(s, i.type), how = g0 && whoTo(g0, i.type, me.org);
+    // (the delivery order, to the agent that issues it: against what this file's transport document and banks call for)
+    const g0 = sheetAs(s, i.type), how = i.type === "DO" && i.owner === me.org.id ? issueDeliveryWords(st, s) : g0 && whoTo(g0, i.type, me.org);
     // (each said as it stands: the supplier reads the order it hasn't answered yet; a party correcting a document returned
     // to it is correcting it; the rest are sending theirs)
     // (an order sent and not answered yet counts: the supplier is reading it)
@@ -2302,8 +2324,9 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
   const toBook = isImporter && !s.forwarder && !sellerCarries(s.incoterm) && !s.etd ? othersNow.find((i) => TRANSPORT_ITEMS.includes(i.type) && !i.doc) : undefined;
   if (toBook) return bookCarriage();
   // (the file's own page and its row in a list both name the file already: the line doesn't repeat its number)
-  if (asking) return { tone: "wait", title: tx(`Waiting for ${name(asking)} to accept the shipment`, `بانتظار قبول ${name(asking)} للشحنة`),
-    body: s.brokerAskedAt ? tx("The shipment is in its requests. You're told when it answers.", "الشحنة في طلباته، ويصلكم ردّه حين يجيب.") : tx("Your appointment is in its requests. You're told when it answers.", "تفويضكم في طلباته، ويصلكم ردّه حين يجيب."), primary: message(asking) };
+  // (one wording with the line that waits on it beside another step: the file)
+  if (asking) return { tone: "wait", title: tx(`Waiting for ${name(asking)} to accept the file`, `بانتظار قبول ${name(asking)} للملف`),
+    body: s.brokerAskedAt ? tx("The file is in its requests. You're told when it answers.", "الملف في طلباته، ويصلكم ردّه حين يجيب.") : tx("Your appointment is in its requests. You're told when it answers.", "تفويضكم في طلباته، ويصلكم ردّه حين يجيب."), primary: message(asking) };
   // the seller paid through the banks: its documents went to the buyer's bank with the last of them; held only when
   // Sila's pre-check found something, which is the seller's to decide (correct the document, or present as they are)
   // a collection: the seller's instruction goes with its documents (URC 522 Art. 4); they wait for it

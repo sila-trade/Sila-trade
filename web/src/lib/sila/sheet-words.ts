@@ -8,6 +8,7 @@ import { laterWords, notYet } from "./item-words";
 import { type Actor, canAskForOrder } from "./policy";
 import { agencyOf, isApproval } from "./process";
 import type { ChecklistItem, Shipment, State } from "./types";
+import { modeTerms } from "./mode-words";
 
 // A document's requirement sheet (sheet.tsx): how whoever owes it gets it, who uses it next and for what, where it stands
 // now for the reader, and the broker's appointment at its stage, as functions of the file and of who reads it (the owner,
@@ -16,6 +17,23 @@ import type { ChecklistItem, Shipment, State } from "./types";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 export type SheetStepState = "done" | "now" | "next" | "problem";
+
+/**
+ * What the carrier's agent issues the delivery order against, said to the agent from the file: by air or road, with the
+ * goods consigned to a bank, the release that bank recorded (its date and reference); else what the transport document
+ * calls for (engine.ts deliveredAgainst). The agent's step said "once the air waybill is presented" on an air waybill
+ * consigned to the collecting bank, whose release was on the file (the review of 10 November).
+ */
+export function issueDeliveryWords(st: Pick<State, "orgs" | "docs">, s: Shipment): Bi {
+  const hold = s.bankHold, r = hold?.released, bank = hold ? st.orgs[hold.bank]?.short : undefined;
+  if (s.mode !== "sea" && hold && r && bank) {
+    const to = st.orgs[r.to ?? s.importer]?.short ?? b("the importer", "المستورد"), ref = r.ref ? ` (${r.ref})` : "";
+    return b(`${bank.en}, the consignee, released the goods to ${to.en} on ${fmtDate(r.at, "en")}${ref}. You issue it on that release, once your charges are paid.`,
+      `أفرج ${bank.ar}، المرسل إليه، عن البضاعة لصالح ${to.ar} في ${fmtDate(r.at, "ar")}${ref}. تصدرونه بناءً على هذا الإفراج بعد دفع رسومكم.`);
+  }
+  const against = deliveredAgainst(s, st);
+  return b(`You issue it against ${against.en}, once your charges are paid.`, `تصدرونه مقابل ${against.ar} بعد دفع رسومكم.`);
+}
 
 export function sheetWords(st: State, s: Shipment, it: ChecklistItem, a: Actor, now: number) {
   const org = a.org, mine = it.owner === org, isImporter = org === s.importer, brokerIsMe = s.broker === org;
@@ -86,7 +104,7 @@ export function sheetWords(st: State, s: Shipment, it: ChecklistItem, a: Actor, 
       : s.billKind === "swb" || s.originals?.how === "telex" ? b(`The shipping agent gives the delivery order against ${against.en}`, `يصدر الوكيل الملاحي إذن التسليم مقابل ${against.ar}`)
       : brokerIsMe ? b("You present it to the shipping agent for the delivery order", "تقدّمونها للوكيل الملاحي مقابل إذن التسليم") : b(`${brokerName.en} presents it to the shipping agent for the delivery order`, `يقدّمها ${brokerName.ar} للوكيل الملاحي مقابل إذن التسليم`),
     EBL: b("Surrendered to the shipping agent for the delivery order", "تُسلَّم للوكيل الملاحي مقابل إذن التسليم"),
-    DO: b(`${declares.en}. The goods are collected from the port with it`, `${declares.ar}، وتُستلم البضاعة من الميناء بموجبه`),
+    DO: b(`${declares.en}. The goods are collected from ${modeTerms(s.mode).arrivalAt.en} with it`, `${declares.ar}، وتُستلم البضاعة من ${modeTerms(s.mode).arrivalAt.ar} بموجبه`),
     CMR: b("Presented at the border post when the truck arrives", "يُقدَّم في المنفذ البري عند وصول الشاحنة"),
     PRE: b("The truck clears the border without waiting", "تعبر الشاحنة المنفذ دون انتظار"),
     LC: b("The bank examines the supplier's documents against it before paying", "يفحص البنك مستندات المورد مقابله قبل الدفع"),

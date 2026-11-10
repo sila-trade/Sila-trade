@@ -41,7 +41,7 @@ export const industryCoverWords = (n: number): Bi => b(`Your PAI certificate cov
 
 /** A step's documents, folded: how many, all in; or what happens, with how many. */
 export const stepDocsWords = (n: number) => ({
-  allIn: b(`${n} document${n === 1 ? "" : "s"}, all in`, `${arDocs(n)}، ${n === 1 ? "مقدّم" : "كلها مقدّمة"}`),
+  allIn: b(`${n} document${n === 1 ? "" : "s"}, all in`, `${arDocs(n)}، ${n === 1 ? "مقدّم" : n === 2 ? "كلاهما مقدّم" : "كلها مقدّمة"}`),
   whatHappens: n ? b(`What happens, ${n} document${n === 1 ? "" : "s"}`, `ما يحدث، ${arDocs(n)}`) : b("What happens", "ما يحدث"),
 });
 

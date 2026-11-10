@@ -1,9 +1,9 @@
 import { type Bi, lowerFirst, noStop } from "../i18n";
-import { fmtDate } from "../format";
+import { fmtDate, kwDays } from "../format";
 import { HOME } from "./home";
 import { atCustoms } from "./policy";
 import { clock } from "./env";
-import { DAY, docOf, exportGaps, gateOf, goodsLines, invoiceCurrency, isOpen, land, originClaim, paidAtEntry, postNotice, shipped, shippedInvoice, stakeRate, withOrigin, CHECK, meant } from "./engine";
+import { docOf, noticeDays, exportGaps, gateOf, goodsLines, invoiceCurrency, isOpen, land, originClaim, paidAtEntry, postNotice, shipped, shippedInvoice, stakeRate, withOrigin, CHECK, meant } from "./engine";
 import { isApproval } from "./process";
 import { dutyLine, hasRate, lineOf } from "./tariff";
 import type { Line, Shipment, State } from "./types";
@@ -227,7 +227,7 @@ export function signalsOf(st: State, s: Shipment, now = clock()): Signal[] {
   }
   // an approval still missing close to arrival
   // (only once the arrival date is known)
-  const days = s.eta ? Math.round((new Date(s.eta).getTime() - now) / DAY) : Infinity;
+  const days = s.eta ? kwDays(s.eta, now) : Infinity;
   const when = days < 0 ? b("the goods were due already", "وقد حلّ موعد وصول البضاعة") : days === 0 ? b("the goods arrive today", "والبضاعة تصل اليوم") : days === 1 ? b("the goods arrive tomorrow", "والبضاعة تصل غداً") : b(`the goods arrive in ${count(days).en}`, `والبضاعة تصل خلال ${count(days).ar}`);
   // (not when the agency has booked its inspection or sampling: the approval follows that, after arrival; nor an agency's
   // release, which it gives on the filed declaration, after arrival)
@@ -237,7 +237,7 @@ export function signalsOf(st: State, s: Shipment, now = clock()): Signal[] {
   }
   // less notice than the post's head asks for
   const want = postNotice(st, s.post);
-  const notice = s.eta ? Math.round((new Date(s.eta).getTime() - new Date(s.customs.reachedAt ?? s.customs.sharedAt ?? s.createdAt).getTime()) / DAY) : Infinity;
+  const notice = noticeDays(s) ?? Infinity;
   if (want && atCustoms(s) && notice < want) out.push({ key: "notice", level: "low", why: b("Because it is about notice only, not the goods or their documents", "لأنه يتعلق بالإشعار فقط، لا بالبضاعة ولا بمستنداتها"), text: notice > 0 ? b(`Sent to customs ${count(notice).en} before arrival. The post asks for ${count(want).en}`, `أُرسل إلى الجمارك قبل الوصول بـ${count(notice).ar}، ويطلب المركز ${count(want).ar}`) : b(`Sent to customs on or after arrival. The post asks for it ${count(want).en} before`, `أُرسل إلى الجمارك عند الوصول أو بعده، ويطلب المركز إشعاراً قبل ${count(want).ar}`) });
   return out.sort((a, c) => RANK[a.level] - RANK[c.level]);
 }

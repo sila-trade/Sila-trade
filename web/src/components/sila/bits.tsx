@@ -8,7 +8,7 @@ import { CircleAlert, FileText, Plane, Ship, Truck, type LucideIcon } from "luci
 import { type Bi, type Lang, isolateNames, tidy } from "@/lib/i18n";
 import { COUNTRY, ITEM_STATE, OVERDUE, POSTS, STAGE, agentRole, stageName } from "@/lib/sila/catalog";
 import { PARTY } from "@/lib/sila/parties";
-import { gateOf, hasArrived, isAsk, isDeclared, isOpen, isOverdue, isReleased, kybNeed, leavesFrom, progress, stage, shippedBy } from "@/lib/sila/engine";
+import { gateOf, hasArrived, isAsk, isOpen, isOverdue, isReleased, kybNeed, leavesFrom, progress, stage } from "@/lib/sila/engine";
 import type { ChecklistItem, Mode, Org, Shipment, State } from "@/lib/sila/types";
 import { KYB_STATUS, kybStatus } from "@/lib/sila/kyb";
 import { awaitsVerification, partDone, papersWhy } from "@/lib/sila/policy";
@@ -19,6 +19,7 @@ import { useT } from "../i18n-provider";
 import { Badge, cx, Flag } from "../ui";
 import { HOME } from "@/lib/sila/home";
 import { forwarderAndAgentWords } from "@/lib/sila/file-words";
+import { journeySteps } from "@/lib/sila/journey";
 
 // A clock that ticks once a minute, so renders stay pure (React compiler) and "overdue" stays current.
 const minute = () => Math.floor(Date.now() / 60_000) * 60_000;
@@ -135,32 +136,10 @@ export function Journey({ s }: { s: Shipment }) {
   const { lang } = useT();
   const now = useNow();
   const st = useSila();
-  const d = s.declaration;
   const day = (iso?: string) => (iso ? dateFormat(HOME.locale[lang], { day: "numeric", month: "short", timeZone: HOME.timeZone }).format(new Date(iso)) : "");
-  const past = (iso?: string) => !!iso && new Date(iso).getTime() <= now;
-  const declared = isDeclared(s);
-  // declared isn't arrived: a declaration can go in before the ship does
-  const arrived = hasArrived(s, now);
-  // (a file opened once the goods had left, or that has seen them arrive, has them shipped, the bill in or not)
-  // (the same reading as the desks and every other reader: engine.ts shippedBy)
-  const shipped = shippedBy(s, now);
   const t = (en: string, ar: string) => (lang === "ar" ? ar : en);
-  // here before the arrival date: the day on the delivery order, issued once the goods are in (the day it came into the
-  // file when it states none)
-  const arrivedOn = arrived && !past(s.eta) ? (() => { const o = st.docs[s.checklist.find((i) => i.type === "DO")?.doc ?? ""]; return o?.date || o?.at || s.eta; })() : s.eta;
-  const steps: { label: string; when: string; done: boolean; late?: boolean; at?: string }[] = [
-    { label: t("Opened", "فُتح الملف"), when: day(s.createdAt), done: true, at: s.createdAt },
-    { label: shipped ? t("Shipped", "شُحنت") : past(s.etd) ? t("Due to ship", "موعد الشحن") : t("Ships", "تُشحن"), when: day(s.etd), done: shipped, late: !shipped && past(s.etd), at: s.etd },
-    { label: arrived ? t("Arrived", "وصلت") : t("Arrives", "تصل"), when: day(arrivedOn), done: arrived, at: arrivedOn },
-    // (named as a step until it happens, so it never reads as a status the file hasn't reached)
-    // (and once the importer marks the goods released, the day customs released them, as the file's status says)
-    { label: !declared ? t("Declaration", "البيان الجمركي") : d.release ? t("Released", "أُفرج عنها") : d.state === "approved" ? t("Approved", "اعتُمد") : t("Declared", "قُدّم"),
-      when: declared ? day(d.release ? d.release.on : d.state === "approved" ? d.approvedAt : d.filedAt ?? d.approvedAt) : "", done: declared },
-  ];
-  // a file opened once the goods had left, or arrived, has those stages before its opening: in the order they happened
-  let k = 1;
-  while (k < 3 && steps[k].done && !!steps[k].at && day(steps[k].at) !== day(s.createdAt) && steps[k].at! < s.createdAt) k++;
-  if (k > 1) steps.splice(0, k, ...steps.slice(1, k), steps[0]);
+  // (the stages and their names from the rules core, the walks' reading too: journey.ts)
+  const steps = journeySteps(st, s, now).map((x) => ({ label: x.label[lang], when: day(x.at), done: x.done, late: x.late }));
   const cur = steps.findIndex((x) => !x.done);
   return (
     <ol className="grid grid-cols-4 gap-1.5 sm:gap-2" aria-label={t("Journey", "مسار الشحنة")}>

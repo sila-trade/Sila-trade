@@ -113,7 +113,7 @@ describe("the accepted draft's maturity against the tenor in the seller's instru
     const told = [...st.notices.filter((n) => n.org === "siam").map((n) => ({ title: n.title, body: n.body })), ...st.mails.filter((m) => m.to === "siam").map((m) => ({ title: m.subject, body: m.body }))]
       .find((n) => /draft not paid at maturity/i.test(n.title.en))!.body!;
     for (const said of [told.en, String(planOf("siam")?.body)]) {
-      expect(said).toMatch(/Your collection instruction tells the bank to have the draft protested and return it\./);
+      expect(said).toMatch(/Your collection instruction tells the bank to have the accepted draft protested and return it\./);
       expect(said).toMatch(/may return the accepted draft\.$/);
       expect(said).not.toMatch(/the documents/);
     }

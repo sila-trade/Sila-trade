@@ -38,8 +38,8 @@ export function setCard(st: State, s: Shipment, set: BankSet, org: string, a: Ac
     waiverAfter: set.waiver ? (set.acts ?? []).findLastIndex((x) => x.at <= set.waiver!.at) : -1,
     words: setAtBankWords(st, s, set, org),
     presentWords: present ? presentSetWords(st, s, set) : undefined,
-    drawee: set.drawee ? draweeSaidWords(st, s, set) : undefined,
-    atMaturity: set.atMaturity ? draweeSaidWords(st, s, set, true) : undefined,
+    drawee: set.drawee ? draweeSaidWords(st, s, set, false, org) : undefined,
+    atMaturity: set.atMaturity ? draweeSaidWords(st, s, set, true, org) : undefined,
     advice: seesAdvice ? adviceWords(st, s, set) : undefined,
     // the seller's instruction is for its bank: the importer sees what it is asked (the amount, the charges, the tenor)
     terms: set.to && s.payment === "cad" && s.collectionTerms && org !== s.importer ? collectionTermsLine(s) : undefined,

@@ -1,6 +1,7 @@
 "use client";
 import { kwDay, kwStart } from "@/lib/format";
 import { billOn, hasAgent } from "@/lib/sila/catalog";
+import { modeTerms } from "@/lib/sila/mode-words";
 import { addDays, DAY } from "@/lib/sila/engine";
 export { readContainers } from "@/lib/sila/engine";
 import type { NewParty } from "@/lib/sila/actions";
@@ -75,7 +76,7 @@ export function SailingFields({ s, me, value, onChange, containers = true }: { s
       )}
       {hasAgent(s.mode) && !s.agent && (
         <div className="sm:col-span-2">
-          <AgentPicker id="sail-agent" mode={s.mode} s={s} value={value.agent} onChange={(agent) => onChange({ ...value, agent })} st={me.st} title={s.mode === "air" ? tx("The airline's cargo agent at the arrival airport (issues the delivery order)", "وكيل الشحن لشركة الطيران في مطار الوصول (يصدر إذن التسليم)") : tx("Agent at the arrival port (issues the delivery order)", "الوكيل في ميناء الوصول (يصدر إذن التسليم)")} />
+          <AgentPicker id="sail-agent" mode={s.mode} s={s} value={value.agent} onChange={(agent) => onChange({ ...value, agent })} st={me.st} title={tx(modeTerms(s.mode).agentField.en, modeTerms(s.mode).agentField.ar)} />
         </div>
       )}
     </div>

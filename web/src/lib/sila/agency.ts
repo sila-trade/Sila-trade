@@ -729,7 +729,7 @@ const STEPS: Record<string, (x: Ctx, step: Step) => PlanCall | undefined> = {
 };
 
 /** The local route under KUCAS: the Conformity Unit's inspection at the port. */
-const PAI_LOCAL = b("Technical inspection at the port by the Conformity Unit of the Public Authority for Industry (PAI), which issues the Certificate of Conformity or the Clearance Approval", "فحص فني في المنفذ من وحدة المطابقة بالهيئة، التي تصدر شهادة المطابقة أو موافقة الإفراج");
+const PAI_LOCAL = b("Technical inspection at the point of entry by the Conformity Unit of the Public Authority for Industry (PAI), which issues the Certificate of Conformity or the Clearance Approval", "فحص فني في المنفذ من وحدة المطابقة بالهيئة، التي تصدر شهادة المطابقة أو موافقة الإفراج");
 
 /** What PAFN's steps share: the measures, what it does on every consignment, and the documents that are grounds to seize. */
 function pafnFacts(x: Ctx) {
@@ -756,8 +756,8 @@ function pafnFacts(x: Ctx) {
 
 /** For the importer and broker: what the agency's plan means for them. */
 export function planMeaning(o: Pick<Org, "id" | "agencies">, p: AgencyPath): Bi {
-  if (p === "sample") return b("Samples go to the lab and the goods wait for the results, at the port or in your own licensed warehouse if the agency agrees.", "تذهب العينات إلى المختبر وتنتظر البضاعة النتائج، في الميناء أو في مستودعكم المرخّص إن وافقت الجهة.");
-  if (p === "inspection") return b("The goods are inspected at the port before release.", "تُفحص البضاعة في المنفذ قبل الإفراج.");
+  if (p === "sample") return b("Samples go to the lab and the goods wait for the results, at the point of entry or in your own licensed warehouse if the agency agrees.", "تذهب العينات إلى المختبر وتنتظر البضاعة النتائج، في المنفذ أو في مستودعكم المرخّص إن وافقت الجهة.");
+  if (p === "inspection") return b("The goods are inspected at the point of entry before release.", "تُفحص البضاعة في المنفذ قبل الإفراج.");
   if (p === "quarantine") return b("The animals are held in the veterinary quarantine for the period on the import permit, for observation and tests; you provide their care and feed until they are released.", "تُحجز الحيوانات في المحجر البيطري طوال المدة المحددة في إذن الاستيراد للمراقبة والفحوص، وتتولون رعايتها وإطعامها حتى الإفراج عنها.");
   return regimeOf(o)?.onDocuments ?? b("Released on documents.", "يُفرج عنها على المستندات.");
 }

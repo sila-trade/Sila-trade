@@ -2440,8 +2440,18 @@
    ]
   },
   {
-   "en": "{name}: have the draft protested and return it · {file}",
-   "ar": "{name}: الاحتجاج على الكمبيالة وإعادتها · {file}",
+   "en": "{name}: have the accepted draft protested and return it · {file}",
+   "ar": "{name}: الاحتجاج على الكمبيالة المقبولة وإعادتها · {file}",
+   "to": [
+    "importer's bank"
+   ],
+   "mail": [
+    "bank_act"
+   ]
+  },
+  {
+   "en": "{name}: have the draft protested and return the documents · {file}",
+   "ar": "{name}: الاحتجاج على الكمبيالة وإعادة المستندات · {file}",
    "to": [
     "importer's bank"
    ],

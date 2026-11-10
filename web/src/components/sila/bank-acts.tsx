@@ -203,7 +203,7 @@ function ReceiveOriginalsForm({ s, me, set }: { s: Shipment; me: Me; set: BankSe
 function DraweeSaid({ s, me, set, due }: { s: Shipment; me: Me; set: BankSet; due?: boolean }) {
   const { L, lang } = useT();
   const say = useSay();
-  const d = (due ? set.atMaturity : set.drawee)!, what = say(draweeSaidWords(me.st, s, set, due));
+  const d = (due ? set.atMaturity : set.drawee)!, what = say(draweeSaidWords(me.st, s, set, due, me.org.id));
   return (
     <li className="flex items-start gap-3 px-5 py-3 text-[13px]">
       <Landmark className="mt-0.5 size-4 shrink-0 text-faint" />

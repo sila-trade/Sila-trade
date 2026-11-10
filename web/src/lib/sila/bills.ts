@@ -3,6 +3,7 @@ import { fmtDate } from "../format";
 import { docsWithBank } from "./bank";
 import { billsOut } from "./engine";
 import type { BankSet, Shipment, State } from "./types";
+import { modeTerms } from "./mode-words";
 
 // Where the original bills of lading stand, and where the bank's shipping guarantee in their place stands: one answer
 // each, that every screen, form, notice and check reads. The run of 5 November found the two told seven ways, each from
@@ -47,7 +48,7 @@ export function originalsLine(st: Pick<State, "orgs"> & { bankSets?: BankSet[] }
   // (the importer reads "your bank"; another party, the importer's bank by name where its view keeps it)
   const bank = r === "importer" ? b("your bank", "بنككم") : nameOf(st, s.bank, b(`${owns(imp.en)} bank`, `بنك ${imp.ar}`));
   const to = r === "importer" ? b("you", "إليكم") : imp;
-  const agent = nameOf(st, s.agent, b("the shipping agent", "الوكيل الملاحي"));
+  const agent = nameOf(st, s.agent, modeTerms(s.mode).theAgent);
   switch (at) {
     case "seller": return r === "bank" ? b("the original bills of lading haven't been sent to you yet", "لم تُرسل إليكم أصول سند الشحن بعد") : b(`the original bills of lading haven't been sent to ${bank.en} yet`, `لم تُرسل أصول سند الشحن إلى ${bank.ar} بعد`);
     case "toBank": return r === "bank" ? b("the original bills of lading are on their way to you", "أصول سند الشحن في طريقها إليكم") : b(`the original bills of lading are on their way to ${bank.en}`, `أصول سند الشحن في طريقها إلى ${bank.ar}`);
@@ -75,7 +76,7 @@ export function guaranteeLine(st: Pick<State, "orgs">, s: Shipment, org: string)
   if (!g || !stage) return undefined;
   const r = readerOf(s, org), imp = nameOf(st, s.importer, b("the importer", "المستورد"));
   const bank = r === "importer" ? (g.bank ? nameOf(st, g.bank, b("your bank", "بنككم")) : b("your bank", "بنككم")) : nameOf(st, g.bank, b(`${owns(imp.en)} bank`, `بنك ${imp.ar}`));
-  const agent = nameOf(st, s.agent, b("the shipping agent", "الوكيل الملاحي"));
+  const agent = nameOf(st, s.agent, modeTerms(s.mode).theAgent);
   const on = { en: fmtDate(g.on, "en"), ar: fmtDate(g.on, "ar") };
   const dated = (at: string) => ({ en: fmtDate(at, "en"), ar: fmtDate(at, "ar") });
   // (the agent's part ends with the original in its hands and the guarantee given back: what the bank does after is not its)

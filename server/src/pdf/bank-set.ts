@@ -1,5 +1,6 @@
 import { PDFDocument } from "pdf-lib";
 import { creditCurrency, creditOf, setFooter, setTransport, tenorText } from "@core/bank";
+import { unpaidDo } from "@core/bank-words";
 import { COUNTRY, docOn, POSTS } from "@core/catalog";
 import { docOf } from "@core/engine";
 import type { BankSet, Doc, Shipment, State } from "@core/types";
@@ -15,8 +16,8 @@ import { finish, type Seal } from "./seal";
 function collectionRows(s: Shipment): [string, string][] {
   const t = s.collectionTerms;
   if (s.payment !== "cad" || !t) return [];
-  // (as the seller chose it on its link)
-  const unpaid = { hold: "Keep holding the documents", return: "Return the documents", protest: "Have the draft protested and return it" }[t.onUnpaid];
+  // (as the seller chose it on its link, in the words its screens give it)
+  const unpaid = unpaidDo(t.onUnpaid).en;
   return [
     ["Release of documents", s.collection === "da" ? `Against acceptance (D/A) of a draft at ${t.tenor ? tenorText(t.tenor).en : "the tenor stated"}` : "Against payment (D/P)"],
     ["Charges", t.charges === "drawee" ? "For the drawee's account" : "For the drawer's account"],

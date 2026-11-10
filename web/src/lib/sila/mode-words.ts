@@ -1,0 +1,62 @@
+import type { Bi } from "../i18n";
+import type { Mode } from "./types";
+
+const b = (en: string, ar: string): Bi => ({ en, ar });
+
+/**
+ * What a file's journey is called by how the goods travel: one vocabulary, so no screen or rule names a port on an air
+ * file or a flight on a sea one (the review of 10 November found "the agent at the arrival port" on an air waybill's form,
+ * and "the port of loading" on the new-shipment page whatever the mode). Every text that names where the goods leave
+ * or arrive, the journey, its date or the carrier's agent takes it from here; the screens' guard (check-wording.mjs) and
+ * the walks' check of every screen (journeys.test.ts) hold the rest to it.
+ */
+export type ModeTerms = {
+  /** the journey as a heading: "The sailing" */
+  journey: Bi;
+  /** the day it leaves: "the sailing date" */
+  departureDate: Bi;
+  /** where the goods are loaded: "the port of loading" */
+  loadedAt: Bi;
+  /** where they arrive: "the arrival port" */
+  arrivalAt: Bi;
+  /** the carrier's agent where they arrive, who issues the delivery order, as a label: "Shipping agent" */
+  agent: Bi;
+  /** the same in a sentence, before it is named: "the shipping agent" */
+  theAgent: Bi;
+  /** the agent's field on a form */
+  agentField: Bi;
+};
+
+const TERMS: Record<Mode, ModeTerms> = {
+  sea: { journey: b("The sailing", "الإبحار"), departureDate: b("the sailing date", "تاريخ الإبحار"), loadedAt: b("the port of loading", "ميناء الشحن"), arrivalAt: b("the arrival port", "ميناء الوصول"),
+    agent: b("Shipping agent", "الوكيل الملاحي"), theAgent: b("the shipping agent", "الوكيل الملاحي"), agentField: b("The shipping agent at the arrival port (issues the delivery order)", "الوكيل الملاحي في ميناء الوصول (يصدر إذن التسليم)") },
+  air: { journey: b("The flight", "الرحلة الجوية"), departureDate: b("the flight date", "تاريخ الرحلة"), loadedAt: b("the airport of departure", "مطار المغادرة"), arrivalAt: b("the arrival airport", "مطار الوصول"),
+    agent: b("Airline's cargo agent", "وكيل الشحن لشركة الطيران"), theAgent: b("the airline's cargo agent", "وكيل الشحن لشركة الطيران"), agentField: b("The airline's cargo agent at the arrival airport (issues the delivery order)", "وكيل الشحن لشركة الطيران في مطار الوصول (يصدر إذن التسليم)") },
+  land: { journey: b("The journey", "الرحلة البرية"), departureDate: b("the departure date", "تاريخ المغادرة"), loadedAt: b("the place of loading", "مكان التحميل"), arrivalAt: b("the border post", "منفذ الوصول"),
+    agent: b("Carrier's agent", "وكيل الناقل"), theAgent: b("the carrier's agent", "وكيل الناقل"), agentField: b("The carrier's agent at the border post (issues the delivery order)", "وكيل الناقل في منفذ الوصول (يصدر إذن التسليم)") },
+};
+
+/** A mode's words; before the mode is chosen, words that hold for any ("where the goods leave from"). */
+export const modeTerms = (m?: Mode): ModeTerms => (m ? TERMS[m] : {
+  journey: b("The journey", "الرحلة"), departureDate: b("the departure date", "تاريخ المغادرة"), loadedAt: b("where the goods leave from", "مكان شحن البضاعة"), arrivalAt: b("where the goods arrive", "مكان وصول البضاعة"),
+  agent: b("Carrier's agent", "وكيل الناقل"), theAgent: b("the carrier's agent", "وكيل الناقل"), agentField: b("The carrier's agent where the goods arrive (issues the delivery order)", "وكيل الناقل في مكان الوصول (يصدر إذن التسليم)"),
+});
+
+/** The words that belong to one mode only: a screen of a file travelling another way never says them (the walks hold every
+ * party's screens to it). Proper names ("Shuwaikh Port", "Kuwait International Airport") are capitalised and don't match. */
+export const OTHER_MODES_WORDS: Record<Mode, RegExp> = {
+  sea: /\b(flight|airline|air waybill|airport of departure|arrival airport|border post|consignment note)\b/,
+  air: /\b(arrival port|port of (?:loading|discharge)|the port\b|at the port\b|vessel|sailing|shipping line|bill of lading|container|border post|truck)\b/,
+  land: /\b(arrival port|port of (?:loading|discharge)|the port\b|at the port\b|vessel|sailing|shipping line|flight|airline|air waybill|airport)\b/,
+};
+
+/** The form's ask for the day the goods leave: "Give the flight date." */
+export const departureDateAsk = (m?: Mode): Bi => { const t = modeTerms(m).departureDate; return b(`Give ${t.en}.`, `أدخلوا ${t.ar}.`); };
+/** The form's ask for the carrier's agent where the goods arrive: "Name the agent at the arrival airport, with an e-mail." */
+export const agentAsk = (m?: Mode): Bi => { const t = modeTerms(m).arrivalAt; return b(`Name the agent at ${t.en}, with an e-mail.`, `سمّوا الوكيل في ${t.ar} مع بريده الإلكتروني.`); };
+/** The new-shipment page's line on what comes later, by the mode chosen (or before one is). */
+export const knownLaterWords = (m?: Mode): Bi => {
+  const t = modeTerms(m).loadedAt;
+  return b(`Only what you know today. Dates, ${t.en}, the invoice number, weights and packages come later, from the booking and the supplier's own documents.`,
+    `بما تعرفونه اليوم فقط. المواعيد و${t.ar} ورقم الفاتورة والأوزان والطرود تأتي لاحقاً من الحجز ومن مستندات المورد نفسها.`);
+};

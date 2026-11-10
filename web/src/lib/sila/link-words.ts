@@ -29,7 +29,8 @@ export function linkClosedWords(st: Pick<State, "orgs">, s: Shipment, org: Org) 
       sub: b(`${buyer.en} cancelled this shipment: ${why("en")}. Nothing more is needed from you for it.`, `ألغى المستورد ${buyer.ar} هذه الشحنة: ${why("ar")}. لا شيء مطلوب منكم بعد الآن لهذه الشحنة.`),
     } : undefined,
     // not signed in: the company's account, where this file is
-    signedOut: { title: b(`${org.short.en} works in its Sila account`, `تعمل ${org.short.ar} من حسابها في صلة`), sub: b(`Sign in to open ${s.id} there.`, `سجّلوا الدخول لفتح ${s.id} هناك.`) },
+    // (read by the company the link is for: its own account, never named as someone else's)
+    signedOut: { title: b("Open it in your Sila account", "افتحوه من حسابكم في صلة"), sub: b(`Your company works in Sila: sign in to open ${s.id} there.`, `تعمل شركتكم في صلة: سجّلوا الدخول لفتح ${s.id} هناك.`) },
     // a bank's space closed: the importer may send the file again
     spaceClosed: b(`${buyer.en} can send you the file again.`, `يمكن لـ${buyer.ar} إرسال الملف إليكم مجدداً.`),
   };

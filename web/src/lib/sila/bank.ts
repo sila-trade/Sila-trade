@@ -643,7 +643,7 @@ export function instructionWhat(st: Pick<State, "docs">, s: Pick<Shipment, "bank
   switch (ins.kind) {
     case "hold": return dishonoured ? b("hold the accepted draft while the importer may still pay it", "الاحتفاظ بالكمبيالة المقبولة ما دام المستورد قد يسدّدها") : b("hold the documents while the importer may still pay", "الاحتفاظ بالمستندات ما دام المستورد قد يسدّد");
     case "return": return dishonoured ? b("return the accepted draft", "إعادة الكمبيالة المقبولة") : b("return the documents", "إعادة المستندات");
-    case "protest": return b("have the draft protested and return it", "الاحتجاج على الكمبيالة وإعادتها");
+    case "protest": return dishonoured ? b("have the accepted draft protested and return it", "الاحتجاج على الكمبيالة المقبولة وإعادتها") : b("have the draft protested and return the documents", "الاحتجاج على الكمبيالة وإعادة المستندات");
     case "amend": return b(`present the documents again${amt ? ` for ${amt}` : ""}${ins.waiveCharges ? `${amt ? "," : ""} without the collection charges` : ""}`, `تقديم المستندات مجدداً${amt ? ` بمبلغ ${amt}` : ""}${ins.waiveCharges ? " دون رسوم التحصيل" : ""}`);
     case "deliver": return b(`release the documents${goods ? " and the goods consigned to it" : ""} to ${ins.to}, ${against ? `against payment of ${against}` : "free of payment"}`, `الإفراج عن المستندات${goods ? " والبضاعة المرسلة إليه" : ""} إلى ${ins.to}، ${against ? `مقابل سداد ${against}` : "دون سداد"}`);
   }

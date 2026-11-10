@@ -6,6 +6,7 @@ import { LIBRARY } from "./library";
 import type { Tone } from "../labels";
 import { partyPapers, roleOf } from "./parties";
 import { goodsRules } from "./regulation/checklist";
+import { modeTerms } from "./mode-words";
 import { ANTI_DUMPING } from "./regulation/antidumping";
 import type { BlKind, CheckState, DeclState, DocType, Goods, ItemState, Layer, Milestone, Mode, Org, Payment, Profile, Question, Rule, Shipment, Stage } from "./types";
 
@@ -161,7 +162,7 @@ export const MODE: Record<Mode, Bi> = { sea: b("Sea", "بحري"), air: b("Air",
 export const MODE_WAY: Record<Mode, Bi> = { sea: b("by sea", "بحراً"), air: b("by air", "جواً"), land: b("by road", "براً") };
 /** Who issues the delivery order at arrival, by mode: the line's shipping agent at the port, the airline's cargo agent
  * at the airport; by land the truck delivers to the consignee, with no agent. */
-export const AGENT_NAME: Record<Exclude<Mode, "land">, Bi> = { sea: b("the shipping agent", "الوكيل الملاحي"), air: b("the airline's cargo agent", "وكيل الشحن لشركة الطيران") };
+export const AGENT_NAME: Record<Exclude<Mode, "land">, Bi> = { sea: modeTerms("sea").theAgent, air: modeTerms("air").theAgent };
 export const hasAgent = (m: Mode): m is "sea" | "air" => m !== "land";
 /**
  * Who issues the delivery order at arrival, by role: the carrier's agent (the line's shipping agent at a port, the
@@ -172,7 +173,8 @@ export const agentName = (m: Mode, house = false): Bi => (house
   ? (m === "air" ? b("the forwarder's agent at the airport", "وكيل الشحن في المطار") : b("the forwarder's agent at the port", "وكيل الشحن في ميناء الوصول"))
   : AGENT_NAME[m === "air" ? "air" : "sea"]);
 /** The agent's role on a file, as a party list names it: the line's shipping agent at a port, the airline's cargo agent at the airport. */
-export const agentRole = (m: Mode): Bi => (m === "air" ? b("Airline's cargo agent", "وكيل الشحن لشركة الطيران") : b("Shipping agent", "الوكيل الملاحي"));
+/** The carrier's agent where the goods arrive, by mode (mode-words.ts: one vocabulary). */
+export const agentRole = (m: Mode): Bi => modeTerms(m).agent;
 
 /**
  * The kinds of package goods are counted in, by their UN/ECE Recommendation 21 codes (the codes customs declarations

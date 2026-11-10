@@ -603,7 +603,8 @@ for the file's particulars.
 | {name} sent you the sea waybill · {file} | أرسلت {name} إليكم بوليصة بحرية غير قابلة للتداول · {file} | bank, released |
 | {name} waives the discrepancies · {file} | تتنازل {name} عن أوجه عدم المطابقة · {file} | bank_act, decision |
 | {name} won't pay the accepted draft when it falls due · {file} | لن تسدّد {name} الكمبيالة المقبولة عند استحقاقها · {file} | bank_act |
-| {name}: have the draft protested and return it · {file} | {name}: الاحتجاج على الكمبيالة وإعادتها · {file} | bank_act |
+| {name}: have the accepted draft protested and return it · {file} | {name}: الاحتجاج على الكمبيالة المقبولة وإعادتها · {file} | bank_act |
+| {name}: have the draft protested and return the documents · {file} | {name}: الاحتجاج على الكمبيالة وإعادة المستندات · {file} | bank_act |
 | {name}: hold the accepted draft while the importer may still pay it · {file} | {name}: الاحتفاظ بالكمبيالة المقبولة ما دام المستورد قد يسدّدها · {file} | bank_act |
 | {name}: hold the documents while the importer may still pay · {file} | {name}: الاحتفاظ بالمستندات ما دام المستورد قد يسدّد · {file} | bank_act |
 | {name}: present the documents again for USD {ref} · {file} | {name}: تقديم المستندات مجدداً بمبلغ USD {ref} · {file} | bank_act |
