@@ -96,7 +96,7 @@
   }
  },
  "placed": {
-  "total": 91,
+  "total": 88,
   "files": {
    "web/src/lib/sila/guide.ts": 12,
    "web/src/components/sila/bill.tsx": 7,
@@ -109,7 +109,6 @@
    "web/src/lib/sila/filing.ts": 4,
    "web/src/components/sila/party-screen.tsx": 3,
    "web/src/lib/sila/process.ts": 3,
-   "web/src/lib/sila/regulation/requirements.ts": 3,
    "web/src/lib/sila/seed.ts": 3,
    "web/src/components/sila/entry.tsx": 2,
    "web/src/components/sila/file-view.tsx": 2,

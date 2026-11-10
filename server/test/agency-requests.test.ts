@@ -154,7 +154,7 @@ describe("a document good to add, not required", () => {
     expect(file(id).checklist.some((i) => i.type === "KTIR")).toBe(false);
     // (and, on FOB, the importer's own insurance certificate: its choice whether it insured, T-INSBUYER)
     expect(goodToAdd(st, file(id)).map((r) => r.id).sort()).toEqual(["G-KTIR", "T-INSBUYER"]);
-    expect(goodToAdd(st, file(id)).find((r) => r.id === "G-KTIR")!.optional?.en).toMatch(/clear the goods on the report instead of inspecting them at the port/);
+    expect(goodToAdd(st, file(id)).find((r) => r.id === "G-KTIR")!.optional?.en).toMatch(/clear the goods on the report instead of inspecting them at the point of entry/);
   });
 
   it("asked for later, it goes on the file, and to the supplier with its shipping documents once the deal stands", () => {

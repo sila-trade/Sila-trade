@@ -152,7 +152,11 @@ export function screenWords(st: State, s: Shipment, org: string, a: Actor): { sc
     // the checklist (checklist.tsx): each row under its document's name, and what Sila waits for its sender to confirm
     const blDoc = billRow(s)?.doc, e = blDoc ? st.docs[blDoc]?.ebl : undefined;
     const surrender = e?.state === "active" && e.holder === org ? blDoc : undefined;
-    add("the checklist", checklistCard(st, s, org, now));
+    const list = checklistCard(st, s, org, now);
+    add("the checklist", list);
+    // (and its "good to add" rows: each a rule, a record the gathering skips, its line what the row shows; an air file's
+    // read "inspecting them at the port", 10 November)
+    add("the checklist's good to add", list.data.extra.map((r) => r.optional));
     add("the checklist", s.checklist.map((i) => checklistRowWords(st, s, i, a, { later: notYet(st, s, i, now), surrender: i.type === "DO" && i.owner === s.agent ? surrender : undefined })));
     add("the checklist", st.reviews.filter((r) => r.shipment === s.id && r.state === "open" && st.docs[r.doc]).map((r) => readToConfirmWords(st, r)));
   }

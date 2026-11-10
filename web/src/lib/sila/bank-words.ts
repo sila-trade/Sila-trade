@@ -139,7 +139,10 @@ export function setAtBankWords(st: Readable, s: Shipment, set: BankSet, org: str
         : financedBy(s) === "murabaha" ? b("Presented to you with the bank's Murabaha contract", "قُدّمت إليكم مع عقد المرابحة من البنك")
         : financedBy(s) === "trust_receipt" ? b("Presented to you against a trust receipt", "قُدّمت إليكم مقابل إيصال الأمانة") : b("Presented to you for payment", "قُدّمت إليكم للسداد")
       : actName(s, x.kind, all.slice(0, i + 1))),
-    waiver: set.waiver ? (set.waiver.waive ? b(`${imp.en} waives the discrepancies`, `يتنازل المستورد ${imp.ar} عن أوجه عدم المطابقة`) : b(`${imp.en} doesn't waive the discrepancies`, `لا يتنازل المستورد ${imp.ar} عن أوجه عدم المطابقة`)) : undefined,
+    // (the applicant's own answer, read by it, is its own: "You waive", the full walks of 10 November)
+    waiver: set.waiver ? (org === s.importer
+      ? set.waiver.waive ? b("You waive the discrepancies", "تتنازلون عن أوجه عدم المطابقة") : b("You don't waive the discrepancies", "لا تتنازلون عن أوجه عدم المطابقة")
+      : set.waiver.waive ? b(`${imp.en} waives the discrepancies`, `يتنازل المستورد ${imp.ar} عن أوجه عدم المطابقة`) : b(`${imp.en} doesn't waive the discrepancies`, `لا يتنازل المستورد ${imp.ar} عن أوجه عدم المطابقة`)) : undefined,
     shortSent: set.short?.sent ? b(`Sent by ${set.short.sent.courier}`, `أُرسلت عبر ${set.short.sent.courier}`) : undefined,
     replaced: set.replacedBy ? b(`Replaced by ${set.replacedBy}, presented in its place`, `حلّت محلها ${set.replacedBy}، المقدّمة بدلاً منها`) : undefined,
     instructionBy: set.instruction ? b(`${owns(seller.en)} instruction`, `تعليمات ${seller.ar}`) : undefined,

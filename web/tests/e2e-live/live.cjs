@@ -67,7 +67,7 @@ const photo = (shade) => {
   // ---- the supplier has its account on Sila: its link signs it in and opens the file there, in another browser
   const sup = await page();
   await sup.goto(`${B}/request/?t=t-0412`); await sup.waitForTimeout(1800); await acceptOrder(sup);
-  ok(/works in its Sila account/.test(await main(sup)) && /SF-26-0412/.test(await main(sup)), "the supplier's link: it works in its account, where the link opens the file");
+  ok(/Open it in your Sila account/.test(await main(sup)) && /SF-26-0412/.test(await main(sup)), "the supplier's link: open it in its account, where the link opens the file");
   await sup.getByRole("link", { name: "Sign in" }).click();
   await keycloak(sup, "chen.wei@everbright-light.cn", PW);
   await sup.waitForURL(/\/trade\/shipment\//, { timeout: 20000 }).catch(() => {}); await sup.waitForTimeout(1800); await acceptOrder(sup);

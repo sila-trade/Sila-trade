@@ -47,7 +47,7 @@ let t;
   // the inspection report isn't required: the file shows it as good to add, and the colleague asks the supplier for it
   ok(!s0.checklist.some((i) => i.type === "KTIR"), "the inspection report isn't on the checklist: KUCAS doesn't require it");
   await col.goto(`${B}/trade/shipment/?id=${fileId}#documents`); await col.waitForTimeout(1800);
-  const extra = col.locator("main li").filter({ hasText: "Technical inspection report" }).filter({ hasText: /instead of inspecting them at the port/ });
+  const extra = col.locator("main li").filter({ hasText: "Technical inspection report" }).filter({ hasText: /instead of inspecting them at the point of entry/ });
   ok(await extra.count() > 0, "the Documents tab shows it as good to add, with what it gets the importer");
   await extra.first().getByRole("button", { name: /^Ask Shenzhen Linkwave/ }).click();
   const askedFor = await until(col, (st) => st.shipments.find((x) => x.id === fileId)?.checklist.some((i) => i.type === "KTIR"));

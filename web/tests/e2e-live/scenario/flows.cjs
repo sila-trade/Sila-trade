@@ -135,7 +135,7 @@ function flows(k) {
   async function viaLink(p, token, email) {
     await go(p, `/request/?t=${token}`);
     const signIn = p.getByRole("link", { name: "Sign in" });
-    if (/works in its Sila account/.test(await main(p)) && await signIn.count()) {
+    if (/Open it in your Sila account/.test(await main(p)) && await signIn.count()) {
       await signIn.first().click(); await k.keycloak(p, email, PW);
       await p.waitForURL(/\/trade\/shipment\//, { timeout: 20000 }).catch(() => {}); await p.waitForTimeout(1500);
     }
@@ -213,7 +213,7 @@ function flows(k) {
     // (signing on a link asks the code Sila e-mails the company, read from this link's own state; a company with its
     // account on Sila signs in from the link, and the file opens in its account)
     p.link = token; await go(p, `/request/?t=${token}`);
-    if (email && /works in its Sila account/.test(await main(p))) {
+    if (email && /Open it in your Sila account/.test(await main(p))) {
       const si = p.getByRole("link", { name: "Sign in" });
       if (await si.count()) { await si.first().click(); await k.keycloak(p, email, PW); await p.waitForURL(/\/trade\/shipment\//, { timeout: 20000 }).catch(() => {}); await p.waitForTimeout(1500); }
     }

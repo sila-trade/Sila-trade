@@ -1031,10 +1031,11 @@ function screens(where: string, notices: State["notices"], mails: State["mails"]
     // what the importer still waits on or owes is on its file, said one way (run C, 10 November): the broker it named
     // and hasn't heard from (D321), its bank's answer to the collection (D323), the draft it accepted until it is paid,
     // whatever leads (D332)
-    if (org === s.importer && p) {
+    if (org === s.importer && p && !s.cancelled) {
       const said = [p.title, typeof p.body === "string" ? p.body : "", ...(p.also ?? [])].join(" | ");
       const named = s.awaitingBroker && !s.broker && st.orgs[s.awaitingBroker]?.member ? nm(s.awaitingBroker) : "";
-      if (named && !said.includes(`Waiting for ${named} to accept the file`)) problems.push(`${where}: the importer's file doesn't say it waits for ${named} to accept the file: "${said.slice(0, 240)}"`);
+      // (it waits for it to accept the file, or signs a newly registered brokerage's appointment first: either way, named)
+      if (named && !said.includes(`Waiting for ${named} to accept the file`) && !(said.includes(named) && /appointment/.test(said))) problems.push(`${where}: the importer's file doesn't say it waits for ${named} to accept the file: "${said.slice(0, 240)}"`);
       if (s.payment === "cad" && s.bank && !collectingOf(s) && !said.includes(`Waiting for ${nm(s.bank)} to agree to handle the collection`) && !/handle the collection/.test(said))
         problems.push(`${where}: the importer's file doesn't say it waits for its bank's answer to the collection: "${said.slice(0, 240)}"`);
       const da = s.collection === "da" ? sets().find((x) => x.to === s.bank) : undefined;
