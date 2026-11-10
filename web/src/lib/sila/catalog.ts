@@ -49,6 +49,10 @@ const NAMED_RULES = new Map<string, Bi>();
  * A document's name on a file, as the file was opened: by sea the transport document is the one the parties agreed on
  * it (a sea waybill is not a bill of lading), so every screen, e-mail and PDF names it the way the file does.
  */
+/** A document by its name and its number, "Inspection report KTIR-1102"; by its name alone where it carries no number, never
+ * "Inspection report : …" (run G, 10 November). */
+export const docRef = (name: Bi, number?: string): Bi => (number?.trim() ? { en: `${name.en} ${number.trim()}`, ar: `${name.ar} ${number.trim()}` } : name);
+
 export function docOn(s: (Pick<Shipment, "mode" | "billKind"> & { collection?: Shipment["collection"]; payment?: Shipment["payment"]; bulk?: true; multimodal?: true; financing?: Shipment["financing"]; checklist?: Pick<ChecklistItem, "type" | "rule">[] }) | null | undefined, t: DocType, form: "name" | "short" = "name"): Bi {
   // a document the file's rules ask for by its own name (a GCC certificate of origin) is named so wherever the file
   // names its type, the opening form's send-on list included (run D, 10 November: "GCC certificate of origin" in the list

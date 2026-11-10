@@ -28,10 +28,12 @@ export function declarationCard(st: State, s: Shipment, a: Actor) {
   const toApprove = d.state === "draft" ? approveBlockers(st, s, a) : [];
   // (a licensed broker's signing prepares and approves in one go: what would hold the approval holds the signing, the
   // delivery order by sea and air)
-  const ahead = d.state === "not_ready" && licensed && !refusals(toPrepare).length ? refusals(approveBlockers(st, { ...s, declaration: { ...d, state: "draft" } }, a)) : [];
+  const aheadAll = d.state === "not_ready" && licensed && !refusals(toPrepare).length ? approveBlockers(st, { ...s, declaration: { ...d, state: "draft" } }, a) : [];
+  const ahead = refusals(aheadAll);
   const held = [...refusals(toApprove), ...ahead].filter((x) => x.code !== "not_licensed");
-  // a difference a check only flags: the licensed broker sees it before signing, and may approve past it
-  const flagged = toApprove.filter((x) => x.code === "flagged" || x.code === "to_confirm" || ((x.code === "missing" || x.code === "not_released") && !held.includes(x)));
+  // a difference a check only flags: the licensed broker sees it before signing, and may approve past it, on the one-go
+  // signing too (run G, 10 November: a container whose check digit fails, never shown before the broker signed)
+  const flagged = [...toApprove, ...aheadAll].filter((x) => x.code === "flagged" || x.code === "to_confirm" || ((x.code === "missing" || x.code === "not_released") && !held.includes(x)));
   // by sea and air the customs system files it against the delivery order, which the shipping agent issues after arrival
   const noOrder = (d.state === "draft" || d.state === "not_ready") && s.mode !== "land" && s.checklist.some((i) => i.type === "DO" && isOpen(i));
   const refused = refusals(toPrepare);

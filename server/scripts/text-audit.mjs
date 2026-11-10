@@ -49,7 +49,7 @@ const RULES = [
   ["A4", "address", "Sila as we", (e) => /\b(we|our|us)\b/i.test(e) && !/"[^"]*\b(we|our|us)\b[^"]*"/i.test(e)],
   // mechanics
   ["M1", "mechanics", "an unfilled value", (e, a) => /undefined|NaN|\bnull\b|\[object|\$\{/.test(`${e} ${a}`)],
-  ["M2", "mechanics", "a doubled space or full stop", (e) => /\S {2,}\S|(?<!\.)\.\.(?!\.)/.test(e)],
+  ["M2", "mechanics", "a doubled space or full stop, or a space before a colon, semicolon or comma", (e) => /\S {2,}\S|(?<!\.)\.\.(?!\.)|\S [:;,](?=\s|$)/.test(e)],
   ["M3", "mechanics", "a sentence that starts lower case", (e) => /[.?!] +[a-z]/.test(e.replace(/\b(e\.g|i\.e|No|Art|Co|Ltd|W\.L\.L)\. /g, ""))],
   ["M4", "mechanics", "a proper name in lower case", (e) => /\b(arab|gcc|kuwait|kuwaiti|ucp|urc|incoterms|microclear)\b/.test(e)],
   ["M5", "mechanics", "an abbreviated name", (e) => /\bcert\.|\bdocs\b|\binfo\b|\bqty\b/i.test(e)],

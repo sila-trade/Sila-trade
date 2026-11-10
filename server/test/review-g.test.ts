@@ -1,6 +1,9 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
 import { isDeclared, runChecks } from "@core/engine";
+import { declarationCard } from "@core/declaration-card";
+import { isLicensed } from "@core/roles";
+import { docRef } from "@core/catalog";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
@@ -30,5 +33,25 @@ describe("run G", () => {
     expect(told.lines?.map((l) => l.en)).toContain(`Tariff code: ${dot(was)} → ${dot(to)}`);
     // a classification is the importer's side's: the supplier, whose invoice stays as it is, isn't told its goods changed
     expect(st.mails.some((m) => m.to === s.exporter && m.shipment === s.id && /^Details corrected/.test(m.subject.en))).toBe(false);
+  });
+
+  it("a licensed broker signing in one go sees what the checks only flag before it signs: a container whose check digit fails", () => {
+    const s = st.shipments.find((x) => x.mode === "sea" && !!x.broker && x.declaration.state === "not_ready" && x.checklist.some((i) => ["BL", "SWB"].includes(i.type) && !!i.doc)
+      && Object.values(st.people).some((p) => p.org === x.broker && isLicensed(p)))!;
+    const who = Object.values(st.people).find((p) => p.org === s.broker && isLicensed(p))!;
+    // (nothing out for correction: the bill's container flag is its own, not folded into an ask to correct the bill)
+    s.checklist = s.checklist.map((i) => (i.state === "needs_correction" ? { ...i, state: "checked", reason: undefined } : i));
+    s.refs = { ...s.refs, container: "ASLU1178013" };
+    s.checks = runChecks(st, s);
+    expect(s.checks.find((c) => c.key === "references")?.state).toBe("warn");
+    const card = declarationCard(st, s, { org: s.broker!, person: who.id });
+    expect(card.sign?.flagged.map((x) => x.en)).toContainEqual(expect.stringMatching(/^Container ASLU1178013 on the .+: its check digit should be 8$/));
+  });
+
+  it("a document is named with its number, or by its name alone where it carries none: never \"Inspection report : …\"", () => {
+    const name = { en: "Inspection report", ar: "تقرير الفحص" };
+    expect(docRef(name, "").en).toBe("Inspection report");
+    expect(docRef(name, undefined).ar).toBe("تقرير الفحص");
+    expect(docRef(name, " KTIR-1102 ").en).toBe("Inspection report KTIR-1102");
   });
 });

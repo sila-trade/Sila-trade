@@ -3,7 +3,7 @@ import type { Bi } from "../i18n";
 import { fmtDate, kwDay } from "../format";
 import { agencyLines, kucasClass, lineRisk, measuresFor, regimeOf } from "./agency";
 import { authority, BODY, type BodyId, bodyName, bodyShort, citeText, DESKS, INSTRUMENT } from "./law";
-import { DOC, HALAL_HS, onList } from "./catalog";
+import { DOC, docRef, HALAL_HS, onList } from "./catalog";
 import { docOf, factsOf } from "./engine";
 import { GROUPS, type Group, requirementsAt, type TariffLine, type TestItem } from "./regulation";
 import { lineOf } from "./tariff";
@@ -155,7 +155,7 @@ function askedProofs(st: State, s: Shipment, auth: string, lines: Line[], skip: 
     seen.add(r.doc);
     const name = r.ask.label ?? DOC[r.doc].name;
     const d = docOf(st, s, r.doc);
-    if (d) onFile.push({ doc: r.doc, what: b(`${name.en} ${d.number}`, `${name.ar} ${d.number}`) });
+    if (d) onFile.push({ doc: r.doc, what: b(`${docRef(name, d.number).en}`, `${docRef(name, d.number).ar}`) });
     else missing.push({ doc: r.doc, what: name });
   }
   return { missing, onFile };

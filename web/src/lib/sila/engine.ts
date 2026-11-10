@@ -2,7 +2,7 @@ import { hasArrived } from "./arrival";
 import type { Bi } from "../i18n";
 import { HOME } from "./home";
 import { clock, demoHash, digest, eblOn, fabricating, newId } from "./env";
-import { agentName, eblBill, HOUSE_BILLS, approvedBody, APPROVED_BODIES, CARRIAGE_TYPES, TITLE_BILLS, SEA_BILLS, LADING_DOCS, transportRow, transportRowType, transportDocType, COUNTRY, DOC, docOn, entryKind, GCC, GMARK_LIST2, GOODS, incotermOf, MEAT_HS, onList, originGroup, PAPER_TYPES, POSTS, RULES, sellerCarries, termsOf, TRANSPORT_ITEMS } from "./catalog";
+import { agentName, docRef, eblBill, HOUSE_BILLS, approvedBody, APPROVED_BODIES, CARRIAGE_TYPES, TITLE_BILLS, SEA_BILLS, LADING_DOCS, transportRow, transportRowType, transportDocType, COUNTRY, DOC, docOn, entryKind, GCC, GMARK_LIST2, GOODS, incotermOf, MEAT_HS, onList, originGroup, PAPER_TYPES, POSTS, RULES, sellerCarries, termsOf, TRANSPORT_ITEMS } from "./catalog";
 import { agencyName, agencyRef, barredBy, dutyLine, goodsName, hasRate, type KwLine, lineName, lineOf, tariffLines, tariffReady, toKwd } from "./tariff";
 import type { BlForm, BlKind, Check, ChecklistItem, Collection, Doc, DocType, Goods, ItemState, LedgerEvent, Line, Measure, Milestone, Org, Originals, Payment, Request, Rule, Shipment, Stage, State } from "./types";
 import { lowerFirst, arDocs, enDocs, noStop, owns, upperFirst } from "../i18n";
@@ -1357,7 +1357,7 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
     const badBoxes = boxes.filter((c) => !containerOk(c));
     if (serial || boxes.length) {
       const name = docOn(s, tr.type, "short");
-      const bad = [...(badAwb ? [b(`${name.en} ${tr.number}: its last digit should be ${Number(serial.slice(0, 7)) % 7}`, `${name.ar} ${tr.number}: رقمها الأخير يجب أن يكون ${Number(serial.slice(0, 7)) % 7}`)] : []),
+      const bad = [...(badAwb ? [b(`${docRef(name, tr.number).en}: its last digit should be ${Number(serial.slice(0, 7)) % 7}`, `${docRef(name, tr.number).ar}: رقمها الأخير يجب أن يكون ${Number(serial.slice(0, 7)) % 7}`)] : []),
         ...badBoxes.map((c) => b(`Container ${c} on the ${lowerFirst(name.en)}: its check digit should be ${containerDigit(c)}`, `الحاوية ${c} في ${name.ar}: رقم التحقق يجب أن يكون ${containerDigit(c)}`))];
       checks.push({ key: "references", label: b("Transport references are well formed", "مراجع النقل سليمة"), state: bad.length ? "warn" : "pass",
         detail: bad.length ? b(bad.map((x) => x.en).join("; "), bad.map((x) => x.ar).join("؛ "))
@@ -1447,12 +1447,12 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
       const leftOut = named.length ? foodBatches.filter((x) => !named.some((n) => n.trim() === x)) : [];
       const name = docOn(s, "HEALTH", "short");
       const bad = [
-        ...(other.length ? [b(`${name.en} ${hc.number} names batch${other.length > 1 ? "es" : ""} ${other.join(", ")}, not on ${batched.en} (${packed.join(", ")})`, `${name.ar} ${hc.number} تذكر التشغيلة ${other.join("، ")}، وليست في ${batched.ar} (${packed.join("، ")})`)] : []),
+        ...(other.length ? [b(`${docRef(name, hc.number).en} names batch${other.length > 1 ? "es" : ""} ${other.join(", ")}, not on ${batched.en} (${packed.join(", ")})`, `${docRef(name, hc.number).ar} تذكر التشغيلة ${other.join("، ")}، وليست في ${batched.ar} (${packed.join("، ")})`)] : []),
         ...(late ? [other.length ? b(`dated ${fmtDate(hc.date!, "en")}, after the goods left on ${fmtDate(left!, "en")}`, `ومؤرخة في ${fmtDate(hc.date!, "ar")}، بعد خروج البضاعة في ${fmtDate(left!, "ar")}`)
-          : b(`${name.en} ${hc.number} is dated ${fmtDate(hc.date!, "en")}, after the goods left on ${fmtDate(left!, "en")}`, `${name.ar} ${hc.number} مؤرخة في ${fmtDate(hc.date!, "ar")}، بعد خروج البضاعة في ${fmtDate(left!, "ar")}`)] : []),
+          : b(`${docRef(name, hc.number).en} is dated ${fmtDate(hc.date!, "en")}, after the goods left on ${fmtDate(left!, "en")}`, `${docRef(name, hc.number).ar} مؤرخة في ${fmtDate(hc.date!, "ar")}، بعد خروج البضاعة في ${fmtDate(left!, "ar")}`)] : []),
       ];
       // (the certificate named once: what follows says "it")
-      const it = () => (bad.length ? b("it", "") : b(`${name.en} ${hc.number}`, `${name.ar} ${hc.number}`));
+      const it = () => (bad.length ? b("it", "") : b(`${docRef(name, hc.number).en}`, `${docRef(name, hc.number).ar}`));
       if (early) { const w = it(); bad.push(b(`${w.en} is dated ${fmtDate(hc.date!, "en")}, before the goods were made (${fmtDate(made!, "en")})`, `${w.ar ? `${w.ar} ` : ""}مؤرخة في ${fmtDate(hc.date!, "ar")}، قبل إنتاج البضاعة (${fmtDate(made!, "ar")})`)); }
       if (leftOut.length) { const w = it(); bad.push(b(`${w.en} doesn't name batch${leftOut.length > 1 ? "es" : ""} ${leftOut.join(", ")} on ${batched.en}`, `${w.ar ? `${w.ar} ` : ""}لا تذكر التشغيلة ${leftOut.join("، ")} المذكورة في ${batched.ar}`)); }
       if (packed.length && named.length || left || early) checks.push({ key: "certificate-goods", label: b("Health certificate is for these goods", "الشهادة الصحية لهذه البضاعة"), state: bad.length ? "fail" : "pass",
@@ -1570,8 +1570,8 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
       const after = !!r.inspectedAt && !!s.etd && kwDay(r.inspectedAt) > kwDay(s.etd);
       const name = docOn(s, "KTIR", "short");
       checks.push({ key: "inspection-report", label: b("Inspection report for these goods, from an approved body", "تقرير فحص لهذه البضاعة من جهة معتمدة"), state: bad.length ? "fail" : after ? "warn" : "pass",
-        detail: bad.length ? b(`${name.en} ${r.number}: ${bad.map((x) => x.en).join("; ")}`, `${name.ar} ${r.number}: ${bad.map((x) => x.ar).join("؛ ")}`)
-          : after ? b(`${name.en} ${r.number}: the goods were inspected on ${fmtDate(r.inspectedAt!, "en")}, after they shipped (${fmtDate(s.etd!, "en")})`, `${name.ar} ${r.number}: فُحصت البضاعة في ${fmtDate(r.inspectedAt!, "ar")}، بعد شحنها (${fmtDate(s.etd!, "ar")})`)
+        detail: bad.length ? b(`${docRef(name, r.number).en}: ${bad.map((x) => x.en).join("; ")}`, `${docRef(name, r.number).ar}: ${bad.map((x) => x.ar).join("؛ ")}`)
+          : after ? b(`${docRef(name, r.number).en}: the goods were inspected on ${fmtDate(r.inspectedAt!, "en")}, after they shipped (${fmtDate(s.etd!, "en")})`, `${docRef(name, r.number).ar}: فُحصت البضاعة في ${fmtDate(r.inspectedAt!, "ar")}، بعد شحنها (${fmtDate(s.etd!, "ar")})`)
           : b(`${r.number} · ${approvedBody(r.body)}${r.gcc ? ` · GCC conformity certificate ${r.gcc}` : r.ter ? ` · test report ${r.ter.number}` : ""}`, `${r.number} · ${approvedBody(r.body)}${r.gcc ? ` · شهادة مطابقة خليجية ${r.gcc}` : r.ter ? ` · تقرير الاختبار ${r.ter.number}` : ""}`),
         docs: [r.id] });
     }
@@ -1587,8 +1587,8 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
       const lapsed = !!g.validUntil && kwDay(g.validUntil) < kwDay(s.eta ?? clock());
       const name = docOn(s, "GTEC", "short");
       checks.push({ key: "gmark", label: b("Type-examination certificate for the models, in force on arrival", "شهادة فحص النوع للطرازات، سارية عند الوصول"), state: lapsed || missing.length ? "fail" : "pass",
-        detail: lapsed ? b(`${name.en} ${g.number} runs out on ${fmtDate(g.validUntil!, "en")}, before the goods arrive`, `${name.ar} ${g.number} تنتهي في ${fmtDate(g.validUntil!, "ar")}، قبل وصول البضاعة`)
-          : missing.length ? b(`${name.en} ${g.number} doesn't cover model ${missing.join(", ")}`, `${name.ar} ${g.number} لا تشمل الطراز ${missing.join("، ")}`)
+        detail: lapsed ? b(`${docRef(name, g.number).en} runs out on ${fmtDate(g.validUntil!, "en")}, before the goods arrive`, `${docRef(name, g.number).ar} تنتهي في ${fmtDate(g.validUntil!, "ar")}، قبل وصول البضاعة`)
+          : missing.length ? b(`${docRef(name, g.number).en} doesn't cover model ${missing.join(", ")}`, `${docRef(name, g.number).ar} لا تشمل الطراز ${missing.join("، ")}`)
             : b(`${g.number}${g.validUntil ? `, valid to ${fmtDate(g.validUntil, "en")}` : ""}`, `${g.number}${g.validUntil ? `، سارية حتى ${fmtDate(g.validUntil, "ar")}` : ""}`),
         docs: [g.id] });
     }
@@ -1603,7 +1603,7 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
       const missing = [...new Set(radio.map((l) => l.model).filter((m): m is string => !!m && !approved.includes(m)))];
       const name = docOn(s, "TYPE", "short");
       checks.push({ key: "type-approval", label: b("Type approval for the models", "اعتماد النوع للطرازات"), state: missing.length ? "fail" : "pass",
-        detail: missing.length ? b(`${name.en} ${t.number} doesn't cover model ${missing.join(", ")} on the invoice`, `${name.ar} ${t.number} لا يشمل الطراز ${missing.join("، ")} المذكور في الفاتورة`)
+        detail: missing.length ? b(`${docRef(name, t.number).en} doesn't cover model ${missing.join(", ")} on the invoice`, `${docRef(name, t.number).ar} لا يشمل الطراز ${missing.join("، ")} المذكور في الفاتورة`)
           : b(`${t.number}: ${approved.join(", ")}`, `${t.number}: ${approved.join("، ")}`),
         docs: [t.id] });
     }
@@ -1891,7 +1891,7 @@ export function lotsOver(st: Pick<State, "docs" | "shipments">, s: Shipment): { 
 /** A paper by the name its row has ("Sea waybill" for a waybill on the bill of lading's row), and its number. */
 const paperNamed = (item: ChecklistItem, doc: Doc, first: boolean): Bi => {
   const n = item.type === "INV" ? DOC.INV.short : item.label ?? DOC[item.type].name;
-  return b(`${first ? n.en : lowerFirst(n.en)} ${doc.number}`, `${n.ar} ${doc.number}`);
+  return docRef(first ? n : b(lowerFirst(n.en), n.ar), doc.number);
 };
 const listOf = (xs: Bi[]): Bi => ({
   en: xs.length < 2 ? xs[0]?.en ?? "" : `${xs.slice(0, -1).map((x) => x.en).join(", ")} and ${xs[xs.length - 1].en}`,
