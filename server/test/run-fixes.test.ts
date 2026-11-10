@@ -541,6 +541,10 @@ describe("a corrected version, said as one (owner, 7 Nov: small)", () => {
     send(8.5, "e");
     const now = st.docs[file(id).checklist.find((i) => i.key === inv.key)!.doc!];
     expect(versionChanges(first, now)?.en).toBe("unit price 5.8 → 8.5, total 58 → 85");
+    // (run K, 10 November: a line's amount corrected on its own, 2,000 × 6.80 printed 16,300, is named as such, never as
+    // the sum of the lines, "total 33,700 → 31,000", which the paper never printed)
+    const two = (v: number) => ({ ...first, total: 17400 + v, lines: [{ ...line(14.5), qty: 1200, value: 17400 }, { ...line(6.8), qty: 2000, unitPrice: 6.8, value: v }] }) as typeof first;
+    expect(versionChanges(two(16300), two(13600))).toEqual({ en: "line 2 amount 16,300 → 13,600", ar: "البند 2: القيمة من 16,300 إلى 13,600" });
     const told = st.notices.filter((x) => x.org === "gulf" && /corrected/.test(x.title.en));
     expect(told.at(-1)?.title.en).toMatch(/^Commercial invoice corrected · /);
     expect(told.at(-1)?.body.en).toMatch(/: unit price 5\.8 → 8\.5, total 58 → 85$/);

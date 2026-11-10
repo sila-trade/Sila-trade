@@ -62,3 +62,19 @@ describe("run K", () => {
     expect(mail(false).text).toContain("Arrives: Shuwaikh Port · 10 Nov 2026");
   });
 });
+
+// Run K2 (10 Nov, SF-26-01236: stainless steel cookware by sea, paid in advance, the invoice's line 2 printed 16,300
+// for 2,000 × 6.80, corrected by the supplier; the arrival moved to the day the goods came in).
+describe("run K2", () => {
+  it("a new arrival day that has come reads arrived, never arrives", () => {
+    const imp = { org: "gulf", person: "p-fatima" };
+    const id = COMMANDS.createShipment(st, imp, { mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CFR Shuwaikh",
+      codes: ["732393000000"], share: true, broker: "mirqab", payment: "advance", billKind: "swb" } as never) as string;
+    const told = () => st.notices.filter((x) => x.title.en === `New dates · ${id}`).map((x) => x.body.en);
+    COMMANDS.updateDates(st, imp, id, undefined, "2026-11-28T06:00:00.000Z");
+    expect(told()).toContain("arrives 28 Nov");
+    COMMANDS.updateDates(st, imp, id, undefined, "2026-11-10T06:00:00.000Z");
+    expect(told()).toContain("arrived 10 Nov");
+    expect(told()).not.toContain("arrives 10 Nov");
+  });
+});

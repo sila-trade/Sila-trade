@@ -68,14 +68,21 @@ export function versionChanges(was: Doc, now: Doc): Bi | undefined {
   add("currency", "العملة", (was.currency ?? "").toUpperCase(), (now.currency ?? "").toUpperCase());
   add("delivery terms", "شرط التسليم", was.incoterm ?? "", now.incoterm ?? "");
   const wl = was.lines ?? [], nl = now.lines ?? [], many = Math.max(wl.length, nl.length) > 1;
+  // (a line's amount where it changed on its own, not as its quantity times its price: "line 2 amount 16,300 →
+  // 13,600", the figure the supplier corrected; and then no total that only sums the lines, "total 33,700 → 31,000",
+  // a sum the paper never printed: run K, 10 November)
+  const off = (l: { qty?: number; unitPrice?: number; value?: number }) => l.value !== undefined && l.qty !== undefined && l.unitPrice !== undefined && Math.abs(l.qty * l.unitPrice - l.value) > 0.005;
+  const sums = (d: Doc, ls: typeof wl) => ls.length > 0 && d.total !== undefined && Math.abs(ls.reduce((a, l) => a + (l.value ?? 0), 0) - d.total) <= 0.005;
+  let amounts = false;
   if (wl.length !== nl.length) out.push(b(`lines ${wl.length} → ${nl.length}`, `البنود من ${wl.length} إلى ${nl.length}`));
   else wl.forEach((l, i) => {
     const p = many ? `line ${i + 1} ` : "", pa = many ? `البند ${i + 1}: ` : "";
     add(`${p}HS code`, `${pa}البند الجمركي`, l.hs ?? "", nl[i].hs ?? "");
     add(`${p}quantity`, `${pa}الكمية`, n(l.qty), n(nl[i].qty));
     add(`${p}unit price`, `${pa}سعر الوحدة`, n(l.unitPrice), n(nl[i].unitPrice));
+    if (n(l.value) !== n(nl[i].value) && (off(l) || off(nl[i]))) { add(`${p}amount`, `${pa}القيمة`, n(l.value), n(nl[i].value)); amounts = true; }
   });
-  add("total", "الإجمالي", n(was.total), n(now.total));
+  if (!(amounts && sums(was, wl) && sums(now, nl))) add("total", "الإجمالي", n(was.total), n(now.total));
   add("packages", "الطرود", n(was.packages), n(now.packages));
   add("gross weight", "الوزن القائم", n(was.grossKg), n(now.grossKg));
   add("vessel", "السفينة", [was.vessel, was.voyage].filter(Boolean).join(" "), [now.vessel, now.voyage].filter(Boolean).join(" "));

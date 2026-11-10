@@ -197,7 +197,7 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
               {transport && (
                 <div className="mt-4">
                   <div className="mb-2 text-[13px] font-semibold">{tx(modeTerms(s.mode).journey.en, modeTerms(s.mode).journey.ar)}</div>
-                  <SailingFields s={s} me={me} value={sail} onChange={setSail} containers={entryContainers === undefined} />
+                  <SailingFields s={s} me={me} value={sail} onChange={setSail} containers={entryContainers === undefined} issuer={entered?.issuingBody} />
                   {paperBill && <div className="mt-3 grid gap-3 sm:grid-cols-2"><OriginalsCount id="sub-count" value={issued} onChange={setIssued} />
                     <div><div className={label}>{tx("The original bills", "أصول سند الشحن")}</div><p className="py-2 text-[13px] text-fg">{L(originalsRoute(s))}</p></div></div>}
                 </div>

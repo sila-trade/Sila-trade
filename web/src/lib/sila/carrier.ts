@@ -18,8 +18,12 @@ import type { Mode, Org, Shipment, State } from "./types";
 export function billCarrier(st: Pick<State, "orgs" | "docs">, s: Shipment): Org | undefined {
   if (s.line && st.orgs[s.line] && !st.orgs[s.line].removed) return st.orgs[s.line];
   const tr = TRANSPORT_ITEMS.map((t) => docOf(st, s, t)).find(Boolean);
-  const named = tr?.issuingBody?.en?.trim();
-  const key = named ? nameKey(named) : "";
+  return carrierNamed(st, tr?.issuingBody?.en);
+}
+
+/** The carrier on Sila a transport document names as its issuer, by its name: one only, else none. */
+export function carrierNamed(st: Pick<State, "orgs">, named?: string): Org | undefined {
+  const key = named?.trim() ? nameKey(named.trim()) : "";
   if (!key) return undefined;
   const same = Object.values(st.orgs).filter((o) => o.kind === "carrier" && !o.removed && nameKey(o.name.en) === key);
   return same.length === 1 ? same[0] : undefined;
@@ -36,13 +40,15 @@ export const forwarderOptionWords = (o: Org): Bi => ({ en: `${o.short.en} (issue
  * otherwise the carrier the transport document names, then the shipping agents here. Sila's directory, the ones on
  * Sila and the ones already named on files the reader sees; an agent listed for other modes isn't offered.
  */
-export function agentsFor(st: Pick<State, "orgs"> & Partial<Pick<State, "shipments" | "docs">>, mode: Mode, s?: Shipment): { org: Org; label: Bi }[] {
+export function agentsFor(st: Pick<State, "orgs"> & Partial<Pick<State, "shipments" | "docs">>, mode: Mode, s?: Shipment, issuer?: string): { org: Org; label: Bi }[] {
   const named = new Set((st.shipments ?? []).map((x) => x.agent).filter((x): x is string => !!x));
   const house = !!s && !!st.docs && houseBillExpected({ orgs: st.orgs, docs: st.docs }, s);
   const here = (o: Org) => !o.removed && isHome(o.country) && (o.verified === "verified" || !!o.member || named.has(o.id));
   const listed = Object.values(st.orgs).filter((o) => here(o) && (o.kind === "carrier" ? !o.modes?.length || o.modes.includes(mode) : house && o.kind === "trading" && o.profile === "forwarder"));
   const fwd = house && s?.forwarder ? st.orgs[s.forwarder] : undefined;
-  const first = house ? (fwd && !fwd.removed && isHome(fwd.country) ? fwd : undefined) : s && st.docs ? billCarrier({ orgs: st.orgs, docs: st.docs }, s) : undefined;
+  // (`issuer`: the carrier named on the transport document being entered, before it is on the file: run K, 10 November)
+  const first = house ? (fwd && !fwd.removed && isHome(fwd.country) ? fwd : undefined)
+    : carrierNamed(st, issuer) ?? (s && st.docs ? billCarrier({ orgs: st.orgs, docs: st.docs }, s) : undefined);
   return [...(first ? [{ org: first, label: house ? forwarderOptionWords(first) : carrierOptionWords(first) }] : []),
     ...listed.filter((o) => o.id !== first?.id).map((o) => ({ org: o, label: o.short }))];
 }

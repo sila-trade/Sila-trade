@@ -2679,8 +2679,10 @@ export function updateDates(st: State, a: Actor, shipId: string, setEtd?: string
   // the credit's documents are due by its last day to present, which counts from the ship date
   applyCredit(st, s);
   const day = (iso: string, lang: "en" | "ar") => dateFormat(HOME.locale[lang], { day: "numeric", month: "short", timeZone: HOME.timeZone }).format(new Date(iso));
+  // (a day that has come reads in the past: "arrived 10 Nov", never "arrives 10 Nov" on the day the goods came in; run K,
+  // 10 November)
   const what = b(
-    [etd && was.etd !== etd && `ships ${day(etd, "en")}`, eta && was.eta !== eta && `arrives ${day(eta, "en")}`].filter(Boolean).join(", "),
+    [etd && was.etd !== etd && `${arrivalCome(etd, now()) ? "shipped" : "ships"} ${day(etd, "en")}`, eta && was.eta !== eta && `${arrivalCome(eta, now()) ? "arrived" : "arrives"} ${day(eta, "en")}`].filter(Boolean).join(", "),
     [etd && was.etd !== etd && `الشحن ${day(etd, "ar")}`, eta && was.eta !== eta && `الوصول ${day(eta, "ar")}`].filter(Boolean).join("، "),
   );
   addEvent(s, now(), was.etd || was.eta ? b(`Dates changed: ${what.en}`, `تغيّرت المواعيد: ${what.ar}`) : b(`Dates set: ${what.en}`, `حُدّدت المواعيد: ${what.ar}`), nameOf(st, a));

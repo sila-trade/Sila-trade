@@ -62,4 +62,16 @@ describe("the delivery order under a forwarder's house bill", () => {
     expect(underHouseBill(st, file(line))).toBe(false);
     expect(agentsFor(st, "sea", file(line)).every((x) => x.org.kind === "carrier")).toBe(true);
   });
+  it("puts the carrier named on the bill being entered first, before the bill is on the file (run K)", () => {
+    const line = open();
+    // (a second line here, after the first in the list)
+    const gma = agentsFor(st, "sea", file(line))[0].org;
+    st.orgs.zline = { ...gma, id: "zline", name: { en: "Zubara Container Line", ar: "خط الزبارة للحاويات" }, short: { en: "Zubara Line", ar: "خط الزبارة" } };
+    const listed = agentsFor(st, "sea", file(line));
+    const last = listed[listed.length - 1].org;
+    expect(listed[0].org.id).not.toBe(last.id);
+    expect(agentsFor(st, "sea", file(line), ` ${last.name.en} `)[0]).toEqual({ org: last, label: { en: `${last.short.en} (the carrier)`, ar: `${last.short.ar} (الناقل)` } });
+    // (a name that is no carrier's changes nothing)
+    expect(agentsFor(st, "sea", file(line), "Someone Unknown Lines").map((x) => x.org.id)).toEqual(listed.map((x) => x.org.id));
+  });
 });

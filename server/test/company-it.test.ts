@@ -14,6 +14,8 @@ const COMPANY_THEY = [
   /\bTheir e-mail\b|\b(Their|their) (answer|appointment|shipments|files|company|invitation link|own link|own request)\b/,
   /\b(appoint|of) them (as your customs broker|is with)\b/,
   /\bonce they (register|accept)\b|\bwaiting for them to register\b|\bgoes to them once\b|\bsend them the link\b|\bsends? (it|them) to them\b/,
+  // (and the supplier picker's "you've shipped with them": run K, 10 November)
+  /\b(shipped|worked|traded) with them\b/,
   /\bdon't know them\b|\bevery shipment you give them\b|\bwhen they (answer|pass it on)\b|\bAsk them to\b|\bwaits for them\b|\b(is|are) with them now\b|\breach them from now\b/,
   // (and never "who": "X, which asks its carrier", "Y, which now holds it")
   /\$\{[^}]*\.en\}, who (asks|now holds)\b/,

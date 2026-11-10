@@ -28,12 +28,12 @@ export const partyOk = (x: string | NewParty | undefined) => typeof x !== "objec
  * The shipping agent at the arrival port, who issues the delivery order: one already on Sila, or someone else by name
  * and e-mail (Sila sends them the file's link), or not known yet.
  */
-export function AgentPicker({ id, value, onChange, st, title, mode, s }: { id: string; value: string | NewParty | undefined; onChange: (v: string | NewParty | undefined) => void; st: Pick<State, "orgs"> & Partial<Pick<State, "shipments" | "docs">>; title: string; mode: Mode; s?: Shipment }) {
+export function AgentPicker({ id, value, onChange, st, title, mode, s, issuer }: { id: string; value: string | NewParty | undefined; onChange: (v: string | NewParty | undefined) => void; st: Pick<State, "orgs"> & Partial<Pick<State, "shipments" | "docs">>; title: string; mode: Mode; s?: Shipment; issuer?: string }) {
   const { L } = useT();
   const tx = useTx();
   // the likeliest agent first, then the agents here (carrier.ts agentsFor), and the one the file names now if it isn't
   // one of them
-  const listed = agentsFor(st, mode, s);
+  const listed = agentsFor(st, mode, s, issuer);
   const now = typeof value === "string" && st.orgs[value] && !listed.some((x) => x.org.id === value) ? [{ org: st.orgs[value], label: st.orgs[value].short }] : [];
   const agents = [...listed.slice(0, 1), ...now, ...listed.slice(1)];
   const other = typeof value === "object";
@@ -61,7 +61,7 @@ export function AgentPicker({ id, value, onChange, st, title, mode, s }: { id: s
  * and (by sea or air, if the file doesn't know yet) the agent at arrival who issues the delivery order. The container
  * numbers are asked here unless the document's own form already asks them.
  */
-export function SailingFields({ s, me, value, onChange, containers = true }: { s: Shipment; me: Me; value: SailingValue; onChange: (v: SailingValue) => void; containers?: boolean }) {
+export function SailingFields({ s, me, value, onChange, containers = true, issuer }: { s: Shipment; me: Me; value: SailingValue; onChange: (v: SailingValue) => void; containers?: boolean; issuer?: string }) {
   const tx = useTx(), say = useSay();
   return (
     <div className="grid gap-3 sm:grid-cols-2">
@@ -76,7 +76,7 @@ export function SailingFields({ s, me, value, onChange, containers = true }: { s
       )}
       {hasAgent(s.mode) && !s.agent && (
         <div className="sm:col-span-2">
-          <AgentPicker id="sail-agent" mode={s.mode} s={s} value={value.agent} onChange={(agent) => onChange({ ...value, agent })} st={me.st} title={((f) => tx(f.en, f.ar))(agentFieldFor(s.mode, houseBillExpected(me.st, s)))} />
+          <AgentPicker id="sail-agent" mode={s.mode} s={s} issuer={issuer} value={value.agent} onChange={(agent) => onChange({ ...value, agent })} st={me.st} title={((f) => tx(f.en, f.ar))(agentFieldFor(s.mode, houseBillExpected(me.st, s)))} />
         </div>
       )}
     </div>
