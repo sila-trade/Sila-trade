@@ -282,8 +282,13 @@ function seedWorld(nowIso: string): State {
     // the day in Kuwait (three hours ahead of UTC: from 21:00 UTC it is already tomorrow there), at that hour there
     const k = new Date(now + 3 * 3_600_000 + days * 86_400_000);
     const d = new Date(Date.UTC(k.getUTCFullYear(), k.getUTCMonth(), k.getUTCDate(), hour - 3, (days * 37) % 60, 0, 0)); // Kuwait time
-    // what happened today hasn't happened later than now: early in the morning, today's events are moments ago, in order
-    if (days <= 0 && d.getTime() > now) return new Date(now - (24 - hour) * 120_000).toISOString();
+    // what happened today hasn't happened later than now: early in the morning, today's events are moments ago, in order,
+    // and still today in Kuwait (just after its midnight, "moments ago" was yesterday: a file arriving today read as
+    // arrived, release run 332, 10 November)
+    if (days <= 0 && d.getTime() > now) {
+      const today = Date.UTC(k.getUTCFullYear(), k.getUTCMonth(), k.getUTCDate(), -3, 0, 0, 0);
+      return new Date(Math.min(now, Math.max(today + hour * 1000, now - (24 - hour) * 120_000))).toISOString();
+    }
     return d.toISOString();
   };
   const st: State = {
