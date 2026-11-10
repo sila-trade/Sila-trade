@@ -233,6 +233,8 @@ describe("the words around a standing appointment (the runs of 8 November)", () 
     // (the partners page said it too, until the run of 10 November: D374)
     expect(fs.readFileSync(path.join(import.meta.dirname, "../../web/src/app/trade/partners/page.tsx"), "utf8")).not.toMatch(/appointment for each shipment/);
     expect(form).toMatch(/Your broker: your appointment covers this shipment, nothing to sign/);
+    // (a section's "Nothing more for these goods" only where it lists nothing, not even a document good to add: D383)
+    expect(form).toMatch(/sec\.empty && !extras\.length \?/);
     for (const f of ["new-shipment.tsx", "file-view.tsx", "appoint.tsx"]) expect(src(f), f).toMatch(/tx\("Covers", "يغطّي"\), value: tx\("Every shipment you give them, until either of you ends it"/);
   });
 });

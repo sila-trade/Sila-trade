@@ -827,6 +827,8 @@ function Wizard() {
               return (
                 <div key={sec.key}>
                   <div className="border-b border-line bg-surface-2 px-5 py-2 text-[12.5px] font-semibold">{sec.title}</div>
+                  {/* (a section with nothing required but something good to add lists that, never "Nothing more" above it:
+                      run I, 10 November, D383) */}
                   {items.length ? (
                     <ul className="divide-y divide-line">
                       {items.map((i) => (
@@ -838,7 +840,7 @@ function Wizard() {
                         </li>
                       ))}
                     </ul>
-                  ) : sec.empty ? <p className="border-b border-line px-5 py-2.5 text-[12px] text-muted">{sec.empty}</p> : null}
+                  ) : sec.empty && !extras.length ? <p className="border-b border-line px-5 py-2.5 text-[12px] text-muted">{sec.empty}</p> : null}
                   {extras.map((r) => (
                     <label key={r.id} className="flex cursor-pointer items-start gap-3 border-b border-line px-5 py-2.5 text-[12.5px]">
                       <input type="checkbox" checked={asking(r.id)} onChange={(e) => set({ asked: e.target.checked ? [...(f.asked ?? []), r.id] : (f.asked ?? []).filter((x) => x !== r.id) })} className="mt-0.5 size-4 accent-[#0e2a4f]" />
