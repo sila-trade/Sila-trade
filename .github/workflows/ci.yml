@@ -84,14 +84,33 @@ jobs:
         env:
           SILA_WALKS: quick
           TEST_DATABASE_URL: postgresql://sila:sila@127.0.0.1:5432/sila_test
+      - run: npm run build
+      - run: npm audit --omit=dev --audit-level=high
+
+  # what the core tests reach in the rules core, on a runner of its own beside the database lane: one after the other
+  # they made the server job 18 minutes, the release run's longest once the walks were cut (11 November)
+  coverage:
+    if: github.event_name == 'workflow_dispatch' && inputs.release
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - run: npm ci
+      - name: The reader's OCR
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends tesseract-ocr tesseract-ocr-ara tesseract-ocr-eng poppler-utils > /dev/null
       # (the core lane again with coverage: coverage on every walk with its screens checked would take hours)
       - name: What the core tests reach in the rules core, at or over its floor
-        if: github.event_name == 'workflow_dispatch' && inputs.release
         run: |
           node scripts/test.mjs core --coverage.enabled --coverage.provider=v8 --coverage.allowExternal "--coverage.include=**/web/src/lib/sila/**" --coverage.reporter=json --coverage.reportsDirectory=/tmp/cov
           node scripts/coverage-floor.mjs /tmp/cov
-      - run: npm run build
-      - run: npm audit --omit=dev --audit-level=high
 
   # The release run's core tests, every walk with each party's screens at every step, in four jobs side by side: each takes
   # its share of the test files, the walks dealt in turn (scripts/test.mjs, SILA_PART), and checks what each party is
