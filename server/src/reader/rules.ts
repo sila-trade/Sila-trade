@@ -1092,8 +1092,9 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
   }
   for (const k of ["vessel", "voyage", "flight", "plate", "verifyRef", "issuingBody", "buyerName", "entitlement", "customsOffice"] as const) if (asked(k)) {
     // (a truck's plate has figures: "Truck Terminal, Exit 18" in an address is no plate; so has a voyage's number: "Port
-    // of loading" under its label is none)
-    const f = labeled(rows, LABEL[k]!, false, k === "plate" ? (x) => /\d/.test(x) && !/,/.test(x) : k === "voyage" ? (x) => /\d/.test(x) : undefined);
+    // of loading" under its label is none; a vehicle box that wraps runs on under it, the trailer's plate after the
+    // truck's: "Truck DMM 7319 · trailer" over "DMM 7320", run L9, D459)
+    const f = labeled(rows, LABEL[k]!, k === "plate", k === "plate" ? (x) => /\d/.test(x) && !/,/.test(x) : k === "voyage" ? (x) => /\d/.test(x) : undefined);
     if (!f) continue;
     if (k === "vessel" && /voy/i.test(f.label ?? "") && /^\S*\d\S*$/.test(f.s.trim()) && f.s.trim().length <= 8) {
       // "Vessel voy no. 52W": the figure is the voyage; the vessel's name is printed under the label

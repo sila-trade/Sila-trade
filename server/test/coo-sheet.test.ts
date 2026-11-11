@@ -16,4 +16,14 @@ describe("who issues the certificate of origin, as said to the supplier", () => 
   it("horses the veterinary quarantine releases: the chamber, and Kuwait's embassy attests it", () => {
     expect(sheet("010121100001", "NL").you?.en).toMatch(/Kuwait's embassy/);
   });
+  // D458 (run L9 on Test, 11 November): the Saudi supplier asked for the GCC certificate read "A chamber of commerce in
+  // your country issues it". A GCC state's certificate for its national products comes from the government (in Saudi
+  // Arabia the Ministry of Industry and Mineral Resources), not a chamber.
+  it("goods made in a GCC state: its government issues the GCC certificate, never a chamber", () => {
+    const sa = sheet("392410100002", "SA"), om = sheet("392410100002", "OM");
+    expect(sa.you?.en).toBe("The Ministry of Industry and Mineral Resources issues it, for national products.");
+    expect(sa.you?.ar).toBe("تصدرها وزارة الصناعة والثروة المعدنية للمنتجات الوطنية.");
+    expect(om.you?.en).toMatch(/^Your government issues it/);
+    for (const g of [sa, om]) for (const t of [g.who, g.you, ...(g.shows ?? [])]) { expect(t?.en).not.toMatch(/chamber/i); expect(t?.ar).not.toMatch(/غرفة/); }
+  });
 });

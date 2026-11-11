@@ -1,7 +1,7 @@
 import { spellOut } from "./spell";
 import { BODY, type Cite, citeText } from "./law";
 import type { Bi } from "../i18n";
-import { billForm, DOC_GROUPS, RULES } from "./catalog";
+import { billForm, DOC_GROUPS, GCC, RULES } from "./catalog";
 import { askedHere, creditBank, factsOf } from "./engine";
 import { fileMeets } from "./regulation/trigger";
 import { tariffLines } from "./tariff";
@@ -446,6 +446,15 @@ export function sheetAs(s: (Pick<Shipment, "mode" | "billKind" | "originals" | "
     if (kw && (!vet || fileMeets(vet, kw, factsOf({ mode: s.mode, origin: s.origin })) !== true))
       Object.assign(g, { who: b("A chamber of commerce in the exporting country issues it.", "تصدرها غرفة تجارة في بلد التصدير."), you: b("A chamber of commerce in your country issues it.", "تصدرها غرفة تجارة في بلدكم.") });
   }
+  // (a GCC state's certificate for its national products, the GCC form, comes from its government, not a chamber: in
+  // Saudi Arabia the Ministry of Industry and Mineral Resources; no embassy attests it within the GCC; run L9, D458)
+  const made = (s.origin as { country?: string } | undefined)?.country;
+  if (type === "COO" && made && GCC.includes(made)) Object.assign(g, made === "SA"
+    ? { who: b("Saudi Arabia's Ministry of Industry and Mineral Resources issues it, for national products.", "تصدرها وزارة الصناعة والثروة المعدنية السعودية للمنتجات الوطنية."),
+        you: b("The Ministry of Industry and Mineral Resources issues it, for national products.", "تصدرها وزارة الصناعة والثروة المعدنية للمنتجات الوطنية.") }
+    : { who: b("The exporting state's government issues it, for national products, through its ministry for industry or commerce.", "تصدرها حكومة دولة التصدير للمنتجات الوطنية، عبر الوزارة المختصة بالصناعة أو التجارة."),
+        you: b("Your government issues it, for national products, through its ministry for industry or commerce.", "تصدرها حكومة بلدكم للمنتجات الوطنية، عبر الوزارة المختصة بالصناعة أو التجارة.") },
+  { shows: (g.shows ?? []).map((x) => (/chamber/i.test(x.en) ? b("The issuing ministry's stamp and signature", "ختم الوزارة المصدِرة وتوقيعها") : x)) });
   if (type === "IL" && g.tip) { const on = carriedOn(s); g.tip = b(`The licence holder must be named as consignee on the ${on.en}.`, `يجب ذكر صاحب الرخصة مرسلاً إليه في ${on.ar}.`); }
   return g;
 }

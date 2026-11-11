@@ -1178,6 +1178,19 @@ describe("a scan, read through Sila's OCR", () => {
     expect(bad.payAccount!.confidence).toBeLessThan(0.6);
   });
 
+  it("a road consignment note's vehicle box that wrapped is read whole, the trailer's plate with the truck's (run L9 on Test, 11 November)", () => {
+    // D459: "Truck DMM 7319 · trailer" over "DMM 7320" was read as "Truck DMM 7319 · trailer", sure, and the trailer lost
+    const r = readRows("transport", ocr([
+      [40, 40, "CMR consignment note"],
+      [60, 40, "Consignment note no."], [60, 174, "Date"], [60, 300, "Vehicle"], [60, 450, "Border crossing"],
+      [72, 40, "NLT-CMR-26-0377"], [72, 174, "11 Nov 2026"], [72, 300, "Truck DMM 7319 · trailer"], [72, 450, "Nuwaiseeb border (Al"],
+      [84, 300, "DMM 7320"], [84, 450, "Khafji crossing)"],
+      [110, 40, "Place of taking over"], [110, 174, "Place of delivery"], [110, 300, "Freight"],
+      [122, 40, "Dammam, Saudi Arabia"], [122, 174, "Kuwait City, Kuwait"], [122, 300, "Paid by the sender"],
+    ]));
+    expect(r).toMatchObject({ plate: { value: "Truck DMM 7319 · trailer DMM 7320" } });
+  });
+
   it("a bill to a bank's order whose name wrapped in its box is read whole", () => {
     const r = readRows("transport", ocr([
       [40, 40, "Bill of lading"],
