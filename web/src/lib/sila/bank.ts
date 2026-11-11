@@ -841,7 +841,21 @@ export function eblWithPresentation(st: Pick<State, "orgs" | "bankSets" | "docs"
   return step?.to === s.bank ? { doc: doc.id, to: step.to, hand: byHand(doc.ebl, doc.consignee) } : undefined;
 }
 
+/** The set presented to a bank on the file (its latest), and its decision on it so far: under a credit honoured or refused
+ * (UCP 600 Art. 14–16), under a collection presented to the buyer or unpaid (URC 522 Art. 5). */
+export function titleBankStep(st: Pick<State, "orgs"> & Partial<Pick<State, "bankSets">>, s: Shipment, org: string) {
+  const coll = s.payment === "cad";
+  const set = st.orgs[org]?.kind === "bank" ? (st.bankSets ?? []).filter((x) => x.shipment === s.id && x.to === org && !x.replacedBy && !x.declined).sort((a, z) => (z.presentedAt ?? "").localeCompare(a.presentedAt ?? ""))[0] : undefined;
+  // (a collection the bank declined is none of its: it gives the eBL back, URC 522 Art. 1(c))
+  const decided = set?.acts?.filter((x) => (coll ? x.kind === "presented" || x.kind === "unpaid" : x.kind === "complying" || x.kind === "discrepant")).at(-1)?.kind;
+  return { set, decided };
+}
+
 export function titleNextNow(st: Pick<State, "orgs" | "bankSets">, s: Shipment, e: Parameters<typeof titleNext>[2], consignee?: string): TitleStep[] {
+  // a bank the documents were presented to puts no step on the eBL forward before its decision on them: honoured it
+  // endorses the eBL on, refused it returns it (run L12 on Test, 11 November: it could endorse it to the buyer, title
+  // and all, before examining the documents; D477)
+  if ((s.payment === "lc" || s.payment === "cad") && st.orgs[e.holder]?.kind === "bank") { const { set, decided } = titleBankStep(st, s, e.holder); if (set && !decided) return []; }
   let steps = titleNext(st, s, e, consignee);
   // a bank that honoured the documents presented to it under the credit keeps the eBL for the importer: returning it
   // to the presenter is for documents refused (UCP 600 Art. 16), never once honoured (Art. 15)

@@ -48,7 +48,8 @@ export function TitlePass({ s, doc, me }: { s: Shipment; doc: Doc; me: Me }) {
   const w = titlePassWords(me.st, s, doc, me.org.id, goesTo);
   // asked to be amended, it stays with its holder until its issuer answers (transferEbl refuses meanwhile)
   if (next.length && w.amendAsked) return <p className="text-[12.5px] text-muted">{say(w.amendAsked)}</p>;
-  if (!next.length) return w.withDocs ? <p className="text-[12.5px] text-muted">{say(w.withDocs)}</p> : null;
+  // (no step yet: where the eBL goes with the documents, or, a bank, its decision on them first: D477)
+  if (!next.length) { const t = w.withDocs ?? w.first; return t ? <p className="text-[12.5px] text-muted">{say(t)}</p> : null; }
   const name = (id: string) => L(me.st.orgs[id]?.short ?? { en: id, ar: id });
   const ready = (id: string) => eblReady(me.st, id);
   // against acceptance, endorsing the eBL to the buyer records its acceptance of the draft, with the day it falls due

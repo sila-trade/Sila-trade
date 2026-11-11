@@ -1,7 +1,7 @@
 import { type Bi, arDocs, arFor, lowerFirst, owns, upperFirst } from "../i18n";
 import { fmtDate, kwDay } from "../format";
 import { clock } from "./env";
-import { eblWithPresentation, presentationDue, actName, actTo, adviceTotal, callsOnFile, creditNames, creditOf, dueFrom, eucp, financedBy, importerAsk, instructionWhat, maturityOf, nextActs, payByOf, presentBy, protestOnReturn, requestName, shortDue, shortList, shortOwed, tenorText, unpaidAdvice, unpaidInstruction } from "./bank";
+import { eblWithPresentation, presentationDue, titleBankStep, actName, actTo, adviceTotal, callsOnFile, creditNames, creditOf, dueFrom, eucp, financedBy, importerAsk, instructionWhat, maturityOf, nextActs, payByOf, presentBy, protestOnReturn, requestName, shortDue, shortList, shortOwed, tenorText, unpaidAdvice, unpaidInstruction } from "./bank";
 import { guaranteeLine, guaranteeStage } from "./bills";
 import { docAs, docOn, billOfTitle, CARRIAGE_TYPES, itemsNamed } from "./catalog";
 import { agentOf, collectingOf, isOpen, orderBill, transportDoc } from "./engine";
@@ -829,12 +829,7 @@ export function sellerBankWords(st: Pick<State, "orgs" | "docs">, s: Shipment) {
 
 /** A bank holding an eBL: the set presented to it and its last step on the documents (decided under a credit, presented
  * or unpaid under a collection), which come before any step on the eBL's title. */
-export function titleBankStep(st: Pick<State, "orgs"> & Partial<Pick<State, "bankSets">>, s: Shipment, org: string) {
-  const coll = s.payment === "cad";
-  const set = st.orgs[org]?.kind === "bank" ? (st.bankSets ?? []).filter((x) => x.shipment === s.id && x.to === org && !x.replacedBy).sort((a, z) => (z.presentedAt ?? "").localeCompare(a.presentedAt ?? ""))[0] : undefined;
-  const decided = set?.acts?.filter((x) => (coll ? x.kind === "presented" || x.kind === "unpaid" : x.kind === "complying" || x.kind === "discrepant")).at(-1)?.kind;
-  return { set, decided };
-}
+export { titleBankStep };
 
 /**
  * The holder's lines over its eBL steps (title-pass.tsx TitlePass): an amendment asked of the issuer holds it; the eBL
