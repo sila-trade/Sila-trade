@@ -426,6 +426,41 @@ describe("the credit's bank's page, each stage", () => {
   });
 });
 
+describe("the credit's bank's page once it refused and returned the documents (run 355)", () => {
+  it("its lead says what may still come, never the act its set's row says (D470), and the importer's page says each thing once", () => {
+    setEnv({ sandbox: true, fabricate: false });
+    const id = COMMANDS.createShipment(st, imp, { mode: "sea", country: "IN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CFR Shuwaikh",
+      codes: ["630260000000"], share: true, broker: "mirqab", payment: "lc", billKind: "swb" } as never) as string;
+    COMMANDS.submitDocument(st, supplier, id, item(id, "PROFORMA")!.key, pdf("pi"), "link", undefined, { number: "PI-1", date: AT.slice(0, 10), currency: "USD", total: 30000 } as never);
+    COMMANDS.shareWithBank(st, imp, id, { name: "Sila Test Bank", email: "tester@example.com", country: "KW" }, [], [item(id, "LC")!.key]);
+    const bank = file(id).bank!;
+    st.orgs[bank].verified = "verified";
+    const desk = { org: bank, person: Object.values(st.people).find((p) => p.org === bank)!.id };
+    COMMANDS.submitDocument(st, desk, id, item(id, "LC")!.key, pdf("lc"), "link", undefined, { number: "STB-ILC-13", currency: "USD", total: 30000, calls: ["INV", "BL"] } as never);
+    const line = { desc: { en: "Cotton towels", ar: "مناشف قطنية" }, hs: "630260000000", origin: "IN", qty: 1000, unit: "pcs", unitPrice: 30, value: 30000, packages: 100, netKg: 900, grossKg: 1000 };
+    COMMANDS.submitDocument(st, supplier, id, item(id, "INV")!.key, pdf("inv"), "link", undefined, { number: "INV-1", date: AT.slice(0, 10), currency: "USD", total: 30000, incoterm: "CFR Shuwaikh",
+      marks: "GULF / KUWAIT / 1-100", lines: [line] } as never);
+    for (const i of file(id).checklist.filter((x) => isOpen(x) && x.owner === "ningbo" && !x.doc))
+      COMMANDS.submitDocument(st, supplier, id, i.key, pdf(i.type), "link", { dates: { etd, eta } } as never, { number: `${i.type}-1`, date: AT.slice(0, 10), currency: "USD", total: 30000, ...(i.type === "BL" || i.type === "SWB" ? { consignee: "gulf" } : {}) } as never);
+    file(id).checks = file(id).checks.filter((c) => c.state !== "fail");
+    if (!(st.bankSets ?? []).some((x) => x.shipment === id && x.presentedAt)) COMMANDS.presentAsTheyAre(st, supplier, id);
+    const set = (st.bankSets ?? []).find((x) => x.shipment === id && x.presentedAt)!.id;
+    if (!(st.bankSets ?? []).find((x) => x.id === set)!.received) { COMMANDS.sendSetOriginals(st, supplier, id, set, "DHL Express", "1234567890"); COMMANDS.receiveOriginals(st, desk, id, set, "STB-RCV-2"); }
+    COMMANDS.recordBankAct(st, desk, id, set, "discrepant", "STB-D-1", "Invoice description differs from the credit", [], { disposal: "returning" });
+    // (the importer's page, said once in each language: text-props.test.ts holds its Arabic step, D469)
+    const vi = viewFor(st, "gulf"), si = vi.shipments.find((x) => x.id === id)!;
+    const mi = { ws: "trade", org: vi.orgs.gulf, person: vi.people["p-fatima"], actor: imp, admin: true, licensed: true, st: vi } as unknown as Parameters<typeof planBi>[1];
+    const li = planBi(si, mi, Date.parse(AT)), pi = partyFilePage(vi, si, "gulf", imp, li, Date.parse(AT));
+    for (const lang of ["en", "ar"] as const) expect(saidTwiceOnPage(pageSeen(pi, lang), pageNames(st, si), pageThings(si)), lang).toBeUndefined();
+    COMMANDS.recordBankAct(st, desk, id, set, "returned", "STB-R-1");
+    const { lead, page, twice } = bankPage(id, bank);
+    expect(pageSeen(page, "en").find((x) => x.where === "the sets at the bank: 1")?.lines[0]).toMatch(/Documents returned to the presenter · STB-R-1/);
+    expect(lead.title.en).not.toMatch(/returned/i);
+    expect(`${lead.title.en} ${lead.body.en}`).toMatch(/may present corrected documents/);
+    expect(twice).toEqual([]);
+  });
+});
+
 describe("the supplier's page with a document to correct", () => {
   it("the reason is said once: on the document's row, the lead saying what to do (run L4 on Test)", () => {
     setEnv({ sandbox: true, fabricate: false });

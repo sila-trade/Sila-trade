@@ -101,10 +101,12 @@ function presentedBlock(st: State, s: Shipment, org: string): PageBlock {
 
 /** What the page shows under its lead that the lead doesn't say again (plan.ts): the collecting bank's list, while the
  * lead isn't its step in hand; the amendment the seller answers, and its documents for the bank (run L1 on Test, 11
- * November: the lead said each card's sentences over it). */
+ * November: the lead said each card's sentences over it); the sets presented to a bank (run 355). */
 export function underLead(st: State, s: Shipment, org: string, a: Actor, step?: string, now = clock()): PageBlock[] {
   const list = collectsHere(st, s, org) && !stepsLead(st, s, org, a, step) ? collectionStepList(st, s, org, a) : undefined;
-  return [{ id: "the collection's steps", shown: !!list?.length, steps: list }, amendmentBlock(st, s, org, a), presentBlock(st, s, org, a, now), askedBlock(st, s, org, a, now)].filter((x) => x.shown);
+  // (the sets presented to a bank too, each row with its last act and reference: the lead said a returned set's act
+  // over its row, run 355, D470)
+  return [{ id: "the collection's steps", shown: !!list?.length, steps: list }, amendmentBlock(st, s, org, a), presentBlock(st, s, org, a, now), presentedBlock(st, s, org), askedBlock(st, s, org, a, now)].filter((x) => x.shown);
 }
 
 /** The file's own page (file-view.tsx), for the importer and its broker: the step leading it, then the import step by

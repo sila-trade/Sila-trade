@@ -130,7 +130,9 @@ jobs:
       - name: What the walks found, all of it
         if: failure()
         run: node scripts/problems.mjs /tmp/problems.txt
+      # (after failed walks too, on the texts they wrote: a failed run says all it found at once)
       - name: What each party is told, its mechanics (no unfilled value, doubled stop, missing Arabic, the reader in the singular, Sila deciding)
+        if: ${{ !cancelled() }}
         run: node scripts/text-audit.mjs /tmp/text --gate
 
   contracts:

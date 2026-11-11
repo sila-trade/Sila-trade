@@ -154,21 +154,25 @@ function once<T>(list: string[], k: string, make: () => T): T {
  * a thing's name (a document's) one word of its own, so "The delivery order isn't in yet" and "The commercial invoice
  * isn't in yet" are two sentences, as they say two things (the declaration sheet's first walk, 11 November).
  */
+/** A name as it stands in a text, never as the start of a longer word ("Document" in "Documents"). */
+const wordEnd = (n: string) => new RegExp(`${n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\p{N}\\p{M}])`, "gu");
 function wordsOf(x: string, names: string[] = [], things: string[] = []): string[] {
   let t = x;
   // (each name swapped once, the longest first, for a mark no shorter name can match inside: "الاعتماد" never inside
   // "الاعتماد المستندي"; a document by its own number, the same in each of its spellings)
   // (each thing's number from the whole list, so a thing is the same word in every sentence; only the names the
   // sentence holds swapped, in the list's order: D465)
-  for (const [n, id] of once(things, "marks", () => {
+  // (a name only where it ends a word: the document "مستند" is never inside "المستندات", the documents in general, nor
+  // "Document" inside "Documents"; run 355, D469)
+  for (const [n, id, re] of once(things, "marks", () => {
     const ids = new Map<string, number>(), key = (n: string) => n.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
-    return [...new Set(things.filter((y) => y.length >= 3))].sort((a, b) => b.length - a.length).map((n): [string, number] => {
+    return [...new Set(things.filter((y) => y.length >= 3))].sort((a, b) => b.length - a.length).map((n): [string, number, RegExp] => {
       if (!ids.has(key(n))) ids.set(key(n), ids.size);
-      return [n, ids.get(key(n))!];
+      return [n, ids.get(key(n))!, wordEnd(n)];
     });
-  })) if (t.includes(n)) t = t.split(n).join(`\u0001${id}\u0001`);
-  for (const n of once(names, "longest", () => [...new Set(names.filter((y) => y.length >= 3))].sort((a, b) => b.length - a.length)))
-    if (t.includes(n)) t = t.split(n).join("\u0002");
+  })) if (t.includes(n)) t = t.replace(re, `\u0001${id}\u0001`);
+  for (const [n, re] of once(names, "longest", () => [...new Set(names.filter((y) => y.length >= 3))].sort((a, b) => b.length - a.length).map((n): [string, RegExp] => [n, wordEnd(n)])))
+    if (t.includes(n)) t = t.replace(re, "\u0002");
   t = t.replace(/\u0001(\d+)\u0001/g, " thing$1 ").replace(/\u0002/g, " co ");
   // (Arabic marks, the shadda and the vowels, belong to their word: "قُدّمت" is one word, never three)
   const all = t.toLowerCase().replace(/\p{M}/gu, "").replace(/['’]s\b/g, "").replace(/[^\p{L}\p{N}\s]/gu, " ").split(/\s+/).filter(Boolean)

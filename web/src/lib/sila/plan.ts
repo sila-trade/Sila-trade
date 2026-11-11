@@ -1516,8 +1516,10 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     const end = ended?.acts?.at(-1);
     // returned under a credit still open: the beneficiary may present corrected documents to it again (UCP 600 Art. 16)
     const openTill = s.payment === "lc" && end?.kind === "returned" && !s.cancelled ? presentBy(st, s) : undefined;
-    if (ended && end && openTill && kwDay(new Date(now).toISOString()) <= kwDay(openTill) && !nextActs(s, ended, st.bankSets).length) return { tone: "wait", title: L(actName(s, end.kind, ended.acts)),
-      body: tx(`${end.ref ? `Reference ${end.ref}, ` : ""}${day(end.at, "en")}. ${name(s.exporter)} may present corrected documents until ${day(openTill, "en")}, and they come to you here.`, `${end.ref ? `المرجع ${end.ref}، ` : ""}${day(end.at, "ar")}. يجوز أن يقدّم المورد ${name(s.exporter)} مستندات مصحّحة بموجب الاعتماد حتى ${day(openTill, "ar")}، وتصلكم هنا.`),
+    // (its act, reference and day are on the set's row under the lead: the lead says what may still come, run 355, D470)
+    if (ended && end && openTill && kwDay(new Date(now).toISOString()) <= kwDay(openTill) && !nextActs(s, ended, st.bankSets).length) return { tone: "wait",
+      title: tx(`${name(s.exporter)} may present corrected documents until ${day(openTill, "en")}`, `يجوز أن يقدّم المورد ${name(s.exporter)} مستندات مصحّحة حتى ${day(openTill, "ar")}`),
+      body: tx("Documents it presents again under the credit come to you here.", "تصلكم هنا المستندات التي يقدّمها مجدداً بموجب الاعتماد."),
       primary: { kind: "link", href: bankSetHref(me, s, ended.id), label: tx("Open the documents", "افتحوا المستندات") } };
     // (collecting, each act is on its collection's step list with its reference and day: the page leads with its part
     // done, never with its last act said again above the list)
