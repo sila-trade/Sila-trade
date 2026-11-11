@@ -604,6 +604,13 @@ export const eblBill = (s: Pick<Shipment, "billKind">, type: DocType) => type ==
 /** A sea file's bill by the form the parties agreed for it: a sea waybill, an eBL, else the paper bill of lading. */
 export const billForm = (s: Pick<Shipment, "mode" | "billKind">, type: DocType): DocType =>
   type === "BL" && s.mode === "sea" ? (s.billKind === "swb" ? "SWB" : s.billKind === "ebl" ? "EBL" : "BL") : type;
+/**
+ * A document as the order names it to the supplier, among the terms it accepts: the bill by the form the parties agreed
+ * (an eBL by its own name: the supplier books with a line that issues it in Sila), else as the file lists it. An eBL
+ * order read "Bill of lading" (run L10 on Test, 11 November; D460).
+ */
+export const orderedAs = (s: Pick<Shipment, "mode" | "billKind">, i: { type: DocType; label: Bi }): Bi =>
+  billForm(s, i.type) === "EBL" ? BILL_KINDS.find((x) => x.k === "ebl")!.name : i.label;
 export const TRANSPORT_ITEMS: DocType[] = ["BL", "EBL", "SWB", "AWB", "CMR", "FBL"];
 /**
  * A transport document comes with its sailing, from the carrier's schedule: when the goods left and when they are

@@ -109,7 +109,7 @@ export function BankDesk({ me }: { me: Me }) {
  */
 export function TitlesDesk({ me }: { me: Me }) {
   const { L, lang } = useT();
-  const tx = useTx(), say = useSay();
+  const tx = useTx(), say = useSay(), now = useNow();
   const [open, setOpen] = useState<string | null>(null);
   const [past, setPast] = useState(false);
   const st = me.st, org = me.org.id;
@@ -138,9 +138,11 @@ export function TitlesDesk({ me }: { me: Me }) {
                   <div className="text-[14px] font-semibold">{s.id} · {L(s.goods)}</div>
                   <div className="mt-0.5 text-[12.5px] text-muted">{say(toIssueWords(st, s))}</div>
                 </div>
-                {token && (s.billKind === "ebl"
-                  ? <Link href={`/trade/bl/?id=${encodeURIComponent(s.id)}`} className={cx(btn.primary, "px-3 py-1.5")}>{s.bl ? tx("Open the eBL", "افتحوا سند الشحن") : tx("Issue the eBL", "أصدروا سند الشحن")}</Link>
-                  : <Link href={`/trade/shipment/?id=${encodeURIComponent(s.id)}`} className={cx(btn.primary, "px-3 py-1.5")}>{tx("Upload it", "ارفعوها")}</Link>)}
+                {/* (its act as the line's step on the file has it: a draft to make, or nothing while the shipper's
+                    verification is awaited; the card said "Issue the eBL" under "Nothing needs you", run L10, D461) */}
+                {token && (() => { const step = deskStep(s, me, now, { L, lang, tx });
+                  const href = s.billKind === "ebl" ? `/trade/bl/?id=${encodeURIComponent(s.id)}` : `/trade/shipment/?id=${encodeURIComponent(s.id)}`;
+                  return <Link href={href} className={cx(step ? btn.primary : btn.secondary, "px-3 py-1.5")}>{step ?? tx("Open the file", "افتحوا الملف")}</Link>; })()}
               </li>
             ))}
           </ul>

@@ -30,7 +30,7 @@ import { Thread } from "@/components/sila/messages";
 import { SubmitModal } from "@/components/sila/submit";
 import { btn, Card, CardHeader, cx, Empty, field, label } from "@/components/ui";
 import { fmtDate, fmtNum, kwDay, kwDayOf } from "@/lib/format";
-import { askedAgain, billRow, COUNTRY, DOC, DOC_GROUPS, docOn, isBill, MODE, paymentOf, sellerCarries, termsWords, TRANSPORT_ITEMS } from "@/lib/sila/catalog";
+import { askedAgain, billRow, COUNTRY, DOC, DOC_GROUPS, docOn, isBill, MODE, orderedAs, paymentOf, sellerCarries, termsWords, TRANSPORT_ITEMS } from "@/lib/sila/catalog";
 import { dotted, lineName, lineOf } from "@/lib/sila/tariff";
 import { useTariff } from "@/components/sila/tariff-codes";
 import {  collectingOf,  handable, handOf, hasArrived,  isOpen, orderOf, ruleNote, shipped } from "@/lib/sila/engine";
@@ -481,7 +481,7 @@ function OrderAnswer({ s, me }: { s: Shipment; me: Me }) {
             {rows.map(([k, v]) => <div key={k} className="grid gap-x-4 py-2 sm:grid-cols-[11rem_1fr]"><dt className="text-muted">{k}</dt><dd className="text-fg">{v}</dd></div>)}
             <div className="grid gap-x-4 py-2 sm:grid-cols-[11rem_1fr]"><dt className="text-muted">{tx("Goods", "البضاعة")}</dt>
               <dd><ul className="space-y-1">{s.lines.map((l, i) => { const kw = lineOf(l.hs); return <li key={`${l.hs}-${i}`}><span className="ltr font-mono text-[12.5px] text-muted">{dotted(l.hs)}</span> <bdi className="text-fg">{kw ? L(lineName(kw)) : L(l.desc)}</bdi></li>; })}</ul></dd></div>
-            {mine.length > 0 && <div className="grid gap-x-4 py-2 sm:grid-cols-[11rem_1fr]"><dt className="text-muted">{tx("Your documents", "مستنداتكم")}</dt><dd className="text-fg">{mine.map((i) => L(i.label)).join(tx(", ", "، "))}</dd></div>}
+            {mine.length > 0 && <div className="grid gap-x-4 py-2 sm:grid-cols-[11rem_1fr]"><dt className="text-muted">{tx("Your documents", "مستنداتكم")}</dt><dd className="text-fg">{mine.map((i) => L(orderedAs(s, i))).join(tx(", ", "، "))}</dd></div>}
           </dl>
         </>}
       {!declining ? (

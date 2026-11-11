@@ -3959,6 +3959,14 @@ on("paths")("the eBL's paths that go wrong", () => {
     expect(titleOf("pearl")).toBe("Draft the eBL in Sila");
   });
 
+  it("a supplier Sila hasn't verified: the line drafts meanwhile, the verification holds only the issue (run L10, D461)", () => {
+    // (the line read "Waiting for … verification" before any draft, while its desk offered the draft: SF-26-01247)
+    st.orgs.ningbo = { ...st.orgs.ningbo, verified: "unverified" } as typeof st.orgs.ningbo;
+    openFile("open", "ebl");
+    COMMANDS.askLine(st, actor("ningbo"), id, "pearl");
+    expect(planOf("pearl")).toMatchObject({ tone: "do", title: as("Draft the eBL in Sila") });
+  });
+
   it("a supplier Sila hasn't verified: the line is told it waits for that, not to issue", () => {
     st.orgs.ningbo = { ...st.orgs.ningbo, verified: "unverified" } as typeof st.orgs.ningbo;
     openFile("open", "ebl");

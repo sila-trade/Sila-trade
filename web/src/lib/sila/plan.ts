@@ -2266,8 +2266,10 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
         body: `${no ? tx(`"${no.reason}." `, `«${no.reason}». `) : ""}${tx(`Name the shipping line carrying the goods: Sila sends it a link to issue the eBL here.${due(item.dueAt, false, item.due) ? ` ${due(item.dueAt, true, item.due)}.` : ""}`, `سمّوا الخط الملاحي الذي ينقل البضاعة: ترسل إليه صلة رابطاً لإصدار سند الشحن الإلكتروني هنا.${due(item.dueAt, false, item.due) ? ` ${due(item.dueAt, true, item.due)}.` : ""}`)}${alsoDue ? tx(` ${upperFirst(doc(alsoDue))} is due from you too.`, ` ومطلوب منكم أيضاً: ${doc(alsoDue)}.`) : ""}`,
         ...page("/request/", { en: "Name the line", ar: "سمّوا الخط" }, "#line"), secondary: alsoDue ? { kind: "submit", key: alsoDue.key, label: tx(`Submit ${doc(alsoDue)}`, `قدّموا ${doc(alsoDue)}`) } : message(s.importer) };
       const shipper = f?.shipper ?? s.exporter;
-      // issued only to a company Sila has verified, by one it has verified
-      if (!eblReady(st, shipper) || !eblReady(st, me.org.id)) { const who = !eblReady(st, me.org.id) ? me.org.id : shipper;
+      // issued only to a company Sila has verified, by one it has verified: the line's own verification first; the
+      // shipper's holds only the issue, the draft is made and checked meanwhile (the line read "Waiting for … verification"
+      // while it could draft, and its desk offered "Issue the eBL" under "Nothing needs you": run L10, D461)
+      if (!eblReady(st, me.org.id) || (!eblReady(st, shipper) && f?.state === "approved")) { const who = !eblReady(st, me.org.id) ? me.org.id : shipper;
         // its own papers are this party's step: a Kuwait company gives them on its account's papers page (a foreign one
         // on the file, from the card that asks for them); Sila's reviewer then verifies it
         const papers = who === me.org.id && !st.orgs[me.org.id]?.kyb && st.orgs[me.org.id]?.member;
