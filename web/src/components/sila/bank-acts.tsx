@@ -17,8 +17,9 @@ import { SignDrawer } from "../sign-drawer";
 import { useT } from "../i18n-provider";
 import { Badge, btn, Card, CardHeader, cx, field, label, Modal } from "../ui";
 import { bankSetHref } from "@/lib/sila/plan";
-import { amendmentCard, collectionCard, goodsCard, presentedCard, setCard } from "@/lib/sila/bank-card";
-import { useSay, useTx } from "./bits";
+import { amendmentCard, collectionCard, collectionStepList, goodsCard, presentedCard, setCard } from "@/lib/sila/bank-card";
+import { useSay, useTx, WithRefs } from "./bits";
+import { tidy } from "@/lib/i18n";
 import { StepList, type Step } from "./steps";
 import { DocModal } from "./paper";
 import { TermHelp } from "./explain";
@@ -256,7 +257,7 @@ function SendAdvice({ s, me, set, bare }: { s: Shipment; me: Me; set: BankSet; b
   return (
     <div id={bare ? undefined : "advice"} className={bare ? "mt-2" : "border-t border-line px-5 py-4"}>
       {!bare && <h3 className="text-[13.5px] font-semibold">{say(w.title)}</h3>}
-      {(!bare || (set.advice && !presenting)) && <p className="mt-0.5 text-[12.5px] text-muted">{say(w.sub)}</p>}
+      {(!bare || w.anew) && <p className="mt-0.5 text-[12.5px] text-muted">{say(w.sub)}</p>}
       <button onClick={() => setOpen(true)} className={cx(set.advice && !presenting ? btn.secondary : btn.primary, bare ? "mt-2" : "mt-3")}><FileUp className="size-4" />{say(w.button)}</button>
       <AddDocument s={s} me={me} open={open} onClose={() => setOpen(false)} send={{
         type: "BANKADV", act: "sendAdvice", title: say(w.sheetTitle),
@@ -837,14 +838,20 @@ export function DeclineCredit({ s, me }: { s: Shipment; me: Me }) {
  * documents released, the proceeds remitted to the seller. Each act is the bank's, under its own reference. What it
  * says is the rules core's (bank-words.ts collectionStepsWords): the page lays it out.
  */
-export function CollectionSteps({ s, me, token }: { s: Shipment; me: Me; token?: string }) {
+export function CollectionSteps({ s, me, token, lead }: { s: Shipment; me: Me; token?: string;
+  /** the page's lead step, when it is the step in hand here (file-page.ts stepsLead): the list leads the page with it */
+  lead?: { body: string; also?: string[]; primary?: { kind: string; href?: string; label?: string }; secondary?: { kind: string; href?: string; label?: string } } }) {
   const { L, lang } = useT();
   const say = useSay();
   const [view, setView] = useState<string | null>(null);
   const st = me.st;
   // where each step stands, what it offers and what it says: the rules core decides (bank-card.ts collectionCard)
   const m = collectionCard(st, s, me.org.id, me.actor);
-  if (!m) return null;
+  // (each step's name, done name, state and hint as the page model has them: file-page.ts, what the walks check)
+  const list = collectionStepList(st, s, me.org.id, me.actor);
+  if (!m || !list) return null;
+  const at = (k: string) => list.find((x) => x.key === k)!;
+  const head = (k: string) => { const x = at(k); return { name: say(x.name), done: say(x.done), state: x.state, ...(x.hint ? { hint: say(x.hint) } : {}) }; };
   const { words: w, set, take, ended, answering, pointed, answerActs, next } = m;
   const answer = collectingOf(s);
   const act = (k: BankActKind) => (set?.acts ?? []).find((x) => x.kind === k);
@@ -862,12 +869,9 @@ export function CollectionSteps({ s, me, token }: { s: Shipment; me: Me; token?:
   </div>;
   const answerStep = (recorded: BankActKind) => set && <>{act(recorded) && <p className="text-muted">{say(w.settle.recorded)} · {line(act(recorded))}</p>}{act("presented") && m.sendAdvice && <SendAdvice s={s} me={me} set={set} bare />}{instructed}{answering && <><RecordAnswer key={`${said?.at ?? "-"}${ins?.at ?? ""}`} s={s} me={me} set={set} acts={answerActs} initial={act(recorded) ? undefined : pointed} answered={!!said || !!act(recorded)} label={say(w.settle.record)} /></>}</>;
   const steps: Step[] = [
-    { name: say(w.agree.name), done: say(w.agree.done),
-      state: m.steps.agree, meta: answer ? <>{answer.ref && <><span className="ltr font-mono">{answer.ref}</span> · </>}{fmtDate(answer.at, lang)}</> : undefined,
+    { ...head("agree"), meta: answer ? <>{answer.ref && <><span className="ltr font-mono">{answer.ref}</span> · </>}{fmtDate(answer.at, lang)}</> : undefined,
       body: <AnswerCollection s={s} me={me} /> },
-    { name: say(w.docs.name), done: say(w.docs.done),
-      state: m.steps.docs,
-      hint: say(w.docs.hint),
+    { ...head("docs"),
       meta: setInfo,
       // (while the originals are awaited, what the set holds shows with the form, to check them against)
       body: set ? <>{setInfo}{m.receiveOriginals ? <div className="mt-3"><ReceiveOriginalsForm s={s} me={me} set={set} /></div> : undefined}</>
@@ -875,29 +879,29 @@ export function CollectionSteps({ s, me, token }: { s: Shipment; me: Me; token?:
           <p className="text-fg">{say(w.docs.count)}</p>
           <ul className="space-y-1">{listed.map((c, i) => <li key={c.type} className="flex items-center gap-2">{!c.in ? <Circle className="size-3.5 text-faint" /> : <Check className="size-3.5 text-ok" />}<span className={!c.in ? "text-muted" : "text-fg"}>{say(w.docs.list[i].name)}</span>{w.docs.list[i].from && <span className="text-faint">{say(w.docs.list[i].from)}</span>}</li>)}</ul>
         </> },
-    { name: say(w.present.name), done: say(w.present.done),
-      state: m.steps.present, meta: line(act("presented")),
-      hint: say(w.present.hint),
+    { ...head("present"), meta: line(act("presented")),
       body: set && <><p className="text-muted">{say(w.present.body)}</p>{m.sendAdvice && !act("presented") && <SendAdvice s={s} me={me} set={set} bare />}</> },
     // (D/A) the draft accepted; (D/P) paid, or the bank's financing in place of the payment
-    { name: say(w.settle.name), done: say(w.settle.done),
-      state: m.steps.settle,
-      meta: !act(take) && w.settle.ended ? <>{say(w.settle.ended)} · {line(ended)}</> : line(act(take) ?? ended), hint: say(w.settle.hint),
+    { ...head("settle"),
+      meta: !act(take) && w.settle.ended ? <>{say(w.settle.ended)} · {line(ended)}</> : line(act(take) ?? ended),
       body: answerStep("unpaid") },
-    ...(w.draft ? [{ name: say(w.draft.name), done: say(w.draft.done),
-      state: m.steps.draft ?? "later", meta: !act("paid") && w.draft.ended ? <>{say(w.draft.ended)} · {line(act("returned") ?? act("dishonoured"))}</> : line(act("paid")),
+    ...(w.draft ? [{ ...head("draft"), meta: !act("paid") && w.draft.ended ? <>{say(w.draft.ended)} · {line(act("returned") ?? act("dishonoured"))}</> : line(act("paid")),
       body: set && <>{act("dishonoured") ? <p className="text-muted">{say(w.draft.recorded)} · {line(act("dishonoured"))}</p> : w.draft.body ? <p className="text-fg">{say(w.draft.body)}</p>
         : w.draft.fallsDue ? <p className="text-muted">{say(w.draft.fallsDue)}</p> : null}
         <RecordAct key={`${set.atMaturity?.at ?? "-"}${act("dishonoured")?.at ?? ""}`} s={s} me={me} set={set} acts={next} bare initial={set.atMaturity && !act("dishonoured") ? { kind: set.atMaturity.pay ? "paid" : "dishonoured", note: set.atMaturity.pay ? "" : set.atMaturity.reason ?? "" } : undefined} /></> }] : []),
-    ...(m.steps.remit ? [{ name: say(w.remit.name), done: say(w.remit.done),
-      state: m.steps.remit, meta: line(act("remitted")),
-      hint: say(w.remit.hint),
+    ...(m.steps.remit ? [{ ...head("remit"), meta: line(act("remitted")),
       body: set && <RecordAct s={s} me={me} set={set} acts={["remitted"]} bare /> }] : []),
   ];
-  // (where it stands is the bank's step, leading its page: the list is the order it runs in)
+  // (where it stands is the bank's step: leading its page, or, when it is the step in hand here, its lines open that step
+  // and the list leads the page)
+  const shown = lead ? steps.map((x) => x.state !== "current" ? x : { ...x, body: <>{lead.body && <p className="text-fg"><WithRefs text={tidy(lead.body)} numbered /></p>}
+    {lead.also?.map((t) => <p key={t} className="text-muted">{t}</p>)}{x.body}
+    {/* (where the step's act is taken elsewhere, the eBL passed on the titles page: its link, as the lead step had it) */}
+    {[lead.primary, lead.secondary].some((a) => a?.kind === "link" && a.href) && <div className="flex flex-wrap gap-2">
+      {[lead.primary, lead.secondary].map((a) => a?.kind === "link" && a.href ? <Link key={a.href} href={a.href} className={btn.secondary}>{a.label}</Link> : null)}</div>}</> }) : steps;
   return (
     <>
-      <StepList className="mt-6" title={<>{say(w.title)}<TermHelp term="collection" className="ms-1" /></>} status={null} steps={steps} />
+      <StepList className={lead ? "mt-4" : "mt-6"} title={<>{say(w.title)}<TermHelp term="collection" className="ms-1" /></>} status={null} steps={shown} />
       <DocModal docId={view} st={st} me={me} onClose={() => setView(null)} />
     </>
   );

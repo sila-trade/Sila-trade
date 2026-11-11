@@ -1,10 +1,12 @@
-import type { Bi } from "../i18n";
+import { type Bi, listBi } from "../i18n";
+import { docAs } from "./catalog";
+import type { Meta, PageStep } from "./page";
 import { awaitingOriginals, bankOpen, bankSetDocs, callsOnFile, creditConfirmed, eblWithPresentation, nextActs, presentationDue } from "./bank";
 import { actMatures, adviceWords, amendmentWords, creditChanges, answerCollectionWords, callStatus, collectionSetOf, collectionStepsWords, collectionTermsLine, comingToBankWords, docsCount, draweeSaidWords, goodsAtBankWords, importerBankRow, importerBanksSub, instructBankWords, presentationAnswerWords, presentedSetOf, presentSetWords, presentToBankWords, recordActWords, replacedSince, sellerBankWords, setCardSub, setPageWords, sendAdviceWords, sendOriginalsWords, setAtBankWords, setStandingWords, waiverAnswerWords } from "./bank-words";
 import { collectingOf, isOpen } from "./engine";
 import { eblReady } from "./kyb";
 import { type Actor, bankJoined, billNotHeld, canAskAnotherBank, canActOnSet, canAnswerAmendment, canAnswerCollection, canMakeBankSet, onImporterSide, canAnswerPresentation, canAnswerWaiver, canInstructCollection, canNameBank, canPresentNow, canPresentSet, canReceiveOriginals, canReleaseGoods, canSendAdvice, canSendSetOriginals, eblActive, saleBeforeRelease } from "./policy";
-import type { BankActKind, BankSet, Shipment, State } from "./types";
+import type { BankAct, BankActKind, BankSet, Shipment, State } from "./types";
 import { bankAtWork, bankSpace } from "./view";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
@@ -202,6 +204,38 @@ export function collectionCard(st: State, s: Shipment, org: string, a: Actor) {
     /** each act's maturity, where the bank recorded one */
     matures: acts.map((x) => actMatures(x)),
   };
+}
+
+/**
+ * The collecting bank's step list as its page lays it out (bank-acts.tsx CollectionSteps draws it, adding the forms):
+ * each step's name, done name, state, one line, hint and what it says in hand. The walks read it with the rest of the
+ * page (page.ts), so the page saying a status twice, or a day twice in a row, fails there.
+ */
+export function collectionStepList(st: State, s: Shipment, org: string, a: Actor): PageStep[] | undefined {
+  const m = collectionCard(st, s, org, a);
+  if (!m) return undefined;
+  const { words: w, set, take, ended } = m, acts = set?.acts ?? [], answer = collectingOf(s);
+  const act = (k: BankActKind) => acts.find((x) => x.kind === k);
+  const meta = (x?: BankAct, extra?: Bi): Meta | undefined => x ? { ref: x.ref, at: x.at, extra: extra ?? (x.note || actMatures(x) ? b(`${actMatures(x)?.en ?? ""}${x.note ? ` · ${x.note}` : ""}`.replace(/^ · /, ""), `${actMatures(x)?.ar ?? ""}${x.note ? ` · ${x.note}` : ""}`.replace(/^ · /, "")) : undefined) } : undefined;
+  const docNames = set ? listBi(set.docs.map((id) => docAs(s, st.docs[id])), { things: true, and: false }) : undefined;
+  const setInfo = set ? [docNames!, ...(w.sentBy ? [w.sentBy] : []), ...(w.noHold ? [w.noHold] : [])] : [];
+  // (the form bare in the list: no title, its line only for a new one in the last one's place; bank-acts.tsx SendAdvice)
+  const advice = m.sendAdvice?.anew ? [m.sendAdvice.sub] : [];
+  const steps: PageStep[] = [
+    { key: "agree", name: w.agree.name, done: w.agree.done, state: m.steps.agree, meta: answer ? { ref: answer.ref, at: answer.at } : undefined, text: m.answerCollection ? [m.answerCollection.body] : [] },
+    { key: "docs", name: w.docs.name, done: w.docs.done, state: m.steps.docs, hint: w.docs.hint, meta: set ? { extra: listBi(setInfo, { and: false }) } : undefined,
+      text: set ? setInfo : [...(w.docs.count ? [w.docs.count] : []), ...w.docs.list.map((x) => x.name)] },
+    { key: "present", name: w.present.name, done: w.present.done, state: m.steps.present, meta: meta(act("presented")), hint: w.present.hint,
+      text: set ? [...(w.present.body ? [w.present.body] : []), ...(!act("presented") ? advice : [])] : [] },
+    { key: "settle", name: w.settle.name, done: w.settle.done, state: m.steps.settle, hint: w.settle.hint,
+      meta: !act(take) && w.settle.ended ? meta(ended, w.settle.ended) : meta(act(take) ?? ended),
+      text: set ? [...(act("presented") ? advice : []), ...(w.instructed ? [w.instructed] : [])] : [] },
+    ...(w.draft ? [{ key: "draft", name: w.draft.name, done: w.draft.done, state: m.steps.draft ?? "later" as const,
+      meta: !act("paid") && w.draft.ended ? meta(act("returned") ?? act("dishonoured"), w.draft.ended) : meta(act("paid")),
+      text: set ? [...(act("dishonoured") ? [] : w.draft.body ? [w.draft.body] : w.draft.fallsDue ? [w.draft.fallsDue] : [])] : [] }] : []),
+    ...(m.steps.remit ? [{ key: "remit", name: w.remit.name, done: w.remit.done, state: m.steps.remit, meta: meta(act("remitted")), hint: w.remit.hint, text: [] }] : []),
+  ];
+  return steps;
 }
 
 /** A set is seen by the company that made it, the banks it went to and through, and the importer and its broker (the

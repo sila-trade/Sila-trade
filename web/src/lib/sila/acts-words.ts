@@ -88,6 +88,9 @@ export function advanceWords(st: Pick<State, "orgs" | "docs">, s: Shipment) {
     paid: b(`Once you have paid, say so here. ${seller.en} confirms once the money is in its account.`, `بعد السداد، اذكروا ذلك هنا. ويؤكّد المورد ${seller.ar} ذلك بعد وصول المبلغ إلى حسابه.`),
     confirmed: s.advanceReceived ? b(`You confirmed ${owns(imp.en)} payment arrived, on ${fmtDate(s.advanceReceived.on, "en")}.`, `أكّدتم وصول دفعة ${imp.ar} في ${fmtDate(s.advanceReceived.on, "ar")}.`) : undefined,
     title: b(`${owns(imp.en)} payment`, `دفعة ${imp.ar}`),
+    // (what each confirm asks, never a bare "Confirm": RUN-PLAN D420, D427)
+    askPaid: b(`Have you paid ${seller.en}? ${seller.en} is told, and confirms once the money is in its account.`, `هل دفعتم إلى المورد ${seller.ar}؟ يُبلَّغ المورد بذلك، ويؤكّده بعد وصول المبلغ إلى حسابه.`),
+    askReceived: b(`Is ${owns(imp.en)} payment in your account? ${imp.en} is told, and you are asked for your shipping documents.`, `هل وصلت دفعة ${imp.ar} إلى حسابكم؟ يُبلَّغ المستورد بذلك، وتُطلب منكم مستندات الشحن.`),
     where: d ? b(`${imp.en} sent its bank's transfer confirmation${d.number ? ` ${d.number}` : ""} on ${fmtDate(d.at, "en")}. ${after.en}`, `أرسل المستورد ${imp.ar} تأكيد التحويل من بنكه${d.number ? ` ${d.number}` : ""} في ${fmtDate(d.at, "ar")}. ${after.ar}`)
       : s.advanceSent ? b(`${imp.en} said on ${fmtDate(s.advanceSent.on, "en")} that it has paid. ${after.en}`, `ذكر المستورد ${imp.ar} في ${fmtDate(s.advanceSent.on, "ar")} أنه دفع. ${after.ar}`) : after,
   };

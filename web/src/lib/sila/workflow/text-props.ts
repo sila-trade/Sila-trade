@@ -48,6 +48,42 @@ export function lowerStart(text: string): string | undefined {
   const t = text.trim();
   return /^[a-z]/.test(t) && !/^(eBL|eUCP|e-mail)\b/.test(t) ? `starts in lower case: "${t.slice(0, 80)}"` : undefined;
 }
+/**
+ * A page that says one thing twice (the owner's rule: a status shows once per screen): the same sentence, or nearly, in
+ * two of its blocks or steps as the page shows them (page.ts pageSeen). Run K3 on Test, 10 November: the bank's step
+ * and the collection's step under it both said "Gulf Horizon Trading marked your request as paid on 11 Nov 2026". Only
+ * what is shown counts (a step not yet in hand shows its name and hint, never what it will say), and the same sentence:
+ * "the documents released" heading one step and a sentence that only names it elsewhere is no repeat.
+ */
+export function saidTwiceOnPage(items: { where: string; heading?: string; lines: string[]; named?: boolean }[], rawNames: string[] = []): string | undefined {
+  // (a row headed by a thing's name, a document in a list, names it: it says nothing the page could say again)
+  const all = items.flatMap((it, i) => [it.named ? undefined : it.heading, ...it.lines].filter((t): t is string => !!t).flatMap((t) => {
+    const { text, names } = shielded(t, rawNames);
+    return sentences(text).map((x) => ({ i, where: it.where, x, w: wordsOf(x, names) }));
+  })).filter((y) => y.w.length >= 3);
+  for (let a = 0; a < all.length; a++) for (let b = a + 1; b < all.length; b++)
+    if (all[a].i !== all[b].i && sameOnPage(all[a].w, all[b].w)) return `"${all[a].x.slice(0, 120)}" (${all[a].where}) and "${all[b].x.slice(0, 120)}" (${all[b].where})`;
+  return undefined;
+}
+/** Two sentences of a page that say the same: three in four of the longer's words in both. */
+const sameOnPage = (x: string[], y: string[]) => { const inY = new Set(y); return x.filter((w) => inY.has(w)).length / Math.max(x.length, y.length) >= 0.75; };
+/**
+ * A line, less the sentences `said` says already, by the page check's own measure (saidTwiceOnPage): what a page shows
+ * under a step that leads it, each thing once (file-page.ts guideStatus). Empty when it says nothing more.
+ */
+export function leftToSay(line: string, said: string, rawNames: string[] = []): string {
+  const { text, names } = shielded(said, rawNames), them = sentences(text).map((x) => wordsOf(x, names)).filter((w) => w.length >= 3);
+  const own = shielded(line, rawNames);
+  return sentences(own.text).filter((x) => { const w = wordsOf(x, own.names); return w.length < 3 || !them.some((y) => sameOnPage(w, y)); })
+    .join(" ").replace(/\u2024/g, ".").trim();
+}
+/**
+ * A row that says its day twice: in its heading and again on its line ("You marked the request as paid on 11 Nov 2026"
+ * over "Karim Al-Qurain · 11 Nov 2026, 01:56", run K3 on Test). `day`: the row's day as its line writes it.
+ */
+export function dayTwice(item: { heading?: string; lines: string[] }, day?: string): string | undefined {
+  return day && item.heading?.includes(day) ? `says ${day} in its heading and on its line: "${item.heading.slice(0, 120)}"` : undefined;
+}
 /** A text with its companies' names kept whole: the stop in "Kuwait Shipping Agencies Co." ends no sentence. */
 function shielded(text: string, names: string[]): { text: string; names: string[] } {
   const whole = (x: string) => x.replace(/\./g, "\u2024");

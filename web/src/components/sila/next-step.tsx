@@ -22,6 +22,7 @@ import type { Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { btn, cx, Switch } from "../ui";
 import { useNow, useSay, useTx, WithRefs } from "./bits";
+import { advanceWords } from "@/lib/sila/acts-words";
 import { TermHelp } from "./explain";
 import { ReceiveBills } from "./bills-in";
 import { sentOnToWords } from "@/lib/sila/file-words";
@@ -43,7 +44,7 @@ export function NextStep({ s, me, here, onSubmit, onRemind, onMessage, onOpen, o
   onDetails?: () => void;
 }) {
   const { L, lang } = useT();
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const now = useNow();
   const plan = planFor(s, me, now, { L, lang, tx });
   // surrendering title is signed, as everywhere else
@@ -119,13 +120,15 @@ export function NextStep({ s, me, here, onSubmit, onRemind, onMessage, onOpen, o
           {plan.auto && canSetDistribution(me.st, me.actor, s) && <AutoSend s={s} me={me} />}
         </div>
       </div>
-      {paying ? (
+      {paying ? (<>
+        {/* (the confirm says what it confirms and what follows: acts-words.ts advanceWords) */}
+        <p className="mt-3 text-[13px] text-fg sm:mt-0 sm:basis-full">{say(paying === "paid" ? advanceWords(me.st, s).askPaid : advanceWords(me.st, s).askReceived)}</p>
         <div id="payment" className="mt-3.5 flex flex-col gap-2 sm:mt-0 sm:ms-auto sm:shrink-0 sm:flex-row">
           <button onClick={() => setPaying("")} className={cx(btn.ghost, "w-full justify-center sm:w-auto")}>{tx("Cancel", "إلغاء")}</button>
           <button onClick={() => { if (paying === "paid") markPaid(me.actor, s.id); else confirmPayment(me.actor, s.id); setPaying(""); }}
             className={cx(btn.primary, "w-full justify-center sm:w-auto")}><Check className="size-4" />{tx("Confirm", "تأكيد")}</button>
         </div>
-      ) : (plan.primary || plan.secondary) && (
+      </>) : (plan.primary || plan.secondary) && (
         <div className="mt-3.5 flex flex-col gap-2 sm:mt-0 sm:ms-auto sm:shrink-0 sm:flex-row">
           {plan.secondary && (plan.secondary.kind !== "sheet" || onOpen) && button(plan.secondary, false)}
           {plan.primary && button(plan.primary, true)}

@@ -5,7 +5,7 @@ import { clock, demoHash, digest, eblOn, fabricating, newId } from "./env";
 import { agentName, agentRole, docRef, eblBill, HOUSE_BILLS, approvedBody, APPROVED_BODIES, CARRIAGE_TYPES, TITLE_BILLS, SEA_BILLS, LADING_DOCS, transportRow, transportRowType, transportDocType, COUNTRY, DOC, docOn, entryKind, GCC, GMARK_LIST2, GOODS, incotermOf, MEAT_HS, onList, originGroup, PAPER_TYPES, POSTS, RULES, sellerCarries, termsOf, TRANSPORT_ITEMS } from "./catalog";
 import { agencyName, agencyRef, barredBy, dutyLine, goodsName, hasRate, type KwLine, lineName, lineOf, tariffLines, tariffReady, toKwd } from "./tariff";
 import type { BlForm, BlKind, Check, ChecklistItem, Collection, Doc, DocType, Goods, ItemState, LedgerEvent, Line, Measure, Milestone, Org, Originals, Payment, Request, Rule, Shipment, Stage, State } from "./types";
-import { lowerFirst, arDocs, enDocs, noStop, owns, upperFirst } from "../i18n";
+import { listBi, lowerFirst, arDocs, enDocs, noStop, owns, upperFirst } from "../i18n";
 import { dayStart, fmtDate, kwDay, kwDays } from "../format";
 import { authorityOf, BODY, BODY_BY_KGAC, type BodyId, bodyName, type Cite, cite, citeText, goodsOfNumber, isFoodBy, numbersOf } from "./law";
 import { agenciesNamed, type FileFacts, fileMeets, linesMeeting, meets, readsLines } from "./regulation/trigger";
@@ -2045,10 +2045,8 @@ export const landIn = (cc: string): Bi => (["AE", "GB", "US"].includes(cc) ? b(`
 const BARRED_ORIGINS = REQUIREMENTS.filter((r) => r.kind === "prohibition" && "country" in r.when).map((r) => ({ r, countries: (r.when as { country: string[] }).country }));
 /** The law barring goods of this origin outright (the boycott law), if it does. */
 export const barredOrigin = (cc?: string) => (cc ? BARRED_ORIGINS.find((x) => x.countries.includes(cc))?.r : undefined);
-export const joinBi = (xs: Bi[]): Bi => ({
-  en: xs.length < 2 ? xs[0]?.en ?? "" : `${xs.slice(0, -1).map((x) => x.en).join(", ")} and ${xs[xs.length - 1].en}`,
-  ar: xs.map((x) => x.ar).join(" و"),
-});
+/** A list of names in one sentence: the shared list builder (i18n.ts listBi). */
+export const joinBi = (xs: Bi[]): Bi => listBi(xs);
 
 /**
  * One thing a duty-free origin needs, and where the file stands on it: `ok` shown, `missing` not on the file, `open` not

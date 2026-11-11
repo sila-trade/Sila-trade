@@ -6,15 +6,13 @@ import { fmtDate } from "@/lib/format";
 import {     creditPending } from "@/lib/sila/bank";
 import { clock } from "@/lib/sila/env";
 import { askedAgain, hasAgent } from "@/lib/sila/catalog";
-import { agentOf, docOf, isDeclared, isOpen } from "@/lib/sila/engine";
+import { agentOf, docOf, isOpen } from "@/lib/sila/engine";
 import { sheetDuty } from "@/lib/sila/filing";
-import { canAmend, canAskAnotherBank, canRecordDutyExempt, canRecordGuarantee, canRecordIndustry, canReturnGuarantee, industryLines } from "@/lib/sila/policy";
+import { canAmend, canAskAnotherBank, canRecordDutyExempt, canRecordGuarantee, canRecordIndustry, canReturnGuarantee } from "@/lib/sila/policy";
 import type { Me } from "@/lib/sila/me";
-import { stepDetail, stepsOf, stepTitle, UNNAMED_AGENT, type Step } from "@/lib/sila/process";
-import { bankSetHref, planFor } from "@/lib/sila/plan";
+import { stepDetail, stepsOf, stepTitle, type Step } from "@/lib/sila/process";
+import { bankSetHref, planBi, planFor } from "@/lib/sila/plan";
 import type { Shipment } from "@/lib/sila/types";
-import { guaranteeLine } from "@/lib/sila/bills";
-import { usersOf } from "@/lib/sila/view";
 import { useT } from "../i18n-provider";
 import { Card, CardHeader, cx } from "../ui";
 import { ItemBadge, notYet, useNow, useSay, useTx } from "./bits";
@@ -22,7 +20,8 @@ import { NameAgent } from "./checklist";
 import { AnotherBank, RecordGuarantee, ReturnGuarantee } from "./bank-space";
 import { RecordIndustry } from "./industry";
 import { anotherBankWords } from "@/lib/sila/bank-words";
-import { arrivedWords, brokerWaitsWords, dutyExemptWords, guideItemLine, industryCoverWords, paymentStepWords, stepDocsWords } from "@/lib/sila/guide-words";
+import { guideBy, guideStatus } from "@/lib/sila/file-page";
+import { guideItemLine, paymentStepWords, stepDocsWords } from "@/lib/sila/guide-words";
 
 /**
  * The import, step by step, for this file: what has happened, what is happening now and what comes next, who does
@@ -43,50 +42,37 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
   const [asking, setAsking] = useState(false);
   // (PAI's, where the importer's certificate covers the goods; any other body's, chosen in it)
   const [exempting, setExempting] = useState<"industry" | "any" | null>(null);
-  const d = s.declaration;
   // (the agent where the goods arrive, before the file names it, as the file's bill makes it: the carrier's, or the
   // forwarder's under its house bill; engine.ts agentOf)
-  const agentIs = agentOf(me.st, s), unnamed = L(agentIs);
-  // (a party not named yet, the supplier of a file a broker opened, is no one to show)
-  // (a list read as one: "Ningbo Brightway and you")
-  const who = (st: Step) => {
-    const xs = st.who.filter(Boolean).map((o) => (o === me.org.id ? tx("you", "أنتم") : o === UNNAMED_AGENT ? unnamed : L(me.st.orgs[o]?.short ?? { en: o, ar: o })));
-    return xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(lang === "ar" ? "، " : ", ")}${lang === "ar" ? " و" : " and "}${xs.at(-1)}`;
-  };
+  const agentIs = agentOf(me.st, s);
+  // (who does it, as the page model says it: file-page.ts guideBy, what the walks read)
+  const who = (st: Step) => say(guideBy(me.st, s, me.org.id, st));
   const title = (st: Step) => L(stepTitle(s, st.key));
   // documents in that the importer hasn't sent this broker yet: the declaration starts once they come
   const isBroker = me.org.id === s.broker;
-  // (only what the broker uses: the letter of credit stays between the importer and the banks)
-  const held = s.checklist.filter((i) => i.held && i.state !== "needs_correction" && (!s.broker || usersOf(me.st, s, i.type).includes(s.broker)));
-  // where the original bills of lading are while the goods are in: one answer for every screen (bills.ts)
-  const originalsWhere = () => say(arrivedWords(me.st, s, me.org.id));
+  // (where each step stands, as the page model says it: file-page.ts guideStatus, what the walks read; said once on
+  // the page, a line the step leading it says already left to it; the buttons are the page's own)
+  const lead = planBi(s, me, now);
+  const said = (st: Step) => { const x = guideStatus(me.st, s, me.org.id, me.actor, st, now, lead); return x ? say(x) : null; };
   const status = (st: Step): React.ReactNode => {
     if (st.key === "payment") return paying(st);
     // the credit asked of a bank and not issued yet: the importer may ask another instead, from the step itself
     if (st.key === "credit") return canAskAnotherBank(me.st, s, me.actor) ? <button onClick={() => setAsking(true)} className="font-medium text-sea-700 underline-offset-2 hover:underline">{say(anotherBankWords(me.st, s).title)}</button> : null;
-    if (st.key === "arrival" && s.guarantee) return guaranteed();
+    if (st.key === "arrival" && s.guarantee) return guaranteed(st);
     // the goods in, the original bills still with the bank: the importer may take them against its bank's guarantee
-    if (st.key === "arrival" && canRecordGuarantee(me.st, s, me.actor)) return <>{originalsWhere()} <button onClick={() => setGuaranteeing(true)} className="font-medium text-sea-700 underline-offset-2 hover:underline">{tx("Record a shipping guarantee", "سجّلوا ضماناً ملاحياً")}</button></>;
+    if (st.key === "arrival" && canRecordGuarantee(me.st, s, me.actor)) return <>{said(st)} <button onClick={() => setGuaranteeing(true)} className="font-medium text-sea-700 underline-offset-2 hover:underline">{tx("Record a shipping guarantee", "سجّلوا ضماناً ملاحياً")}</button></>;
     if (st.key !== "declaration") return null;
-    const base = declaring(st), ind = industryNote();
-    return base && ind ? <>{base} {ind}</> : base ?? ind;
-  };
-  const declaring = (st: Step): React.ReactNode => {
-    // (to the broker its next step says it, and leads to the sheet)
-    if (d.state === "draft") return isBroker ? null : tx("Prepared, waiting for the licensed broker's approval.", "مُعدّ، بانتظار اعتماد المخلّص المرخّص.");
-    // approved or filed: the next-step card says where it stands, and the step folds to its date
-    if (d.state === "approved" || isDeclared(s)) return null;
-    if (st.state === "now" && isBroker && held.length) return say(brokerWaitsWords(me.st, s));
-    return null;
+    // (the declaration's state, and a duty exemption where there is one: the model's line; the exemption's button here)
+    const t = said(st), act = exempting_();
+    return t && act ? <>{t} {act}</> : t ?? act;
   };
   // a plant's inputs under PAI's industrial exemption: the importer records the shipment's exemption once PAI has sent
   // it to the customs system, and the broker claims it on the declaration
-  function industryNote(): React.ReactNode {
+  function exempting_(): React.ReactNode {
     const ex = s.dutyExempt;
-    if (ex && (me.org.id === s.importer || isBroker)) return say(dutyExemptWords(s));
+    if (ex && (me.org.id === s.importer || isBroker)) return null;
     if (canRecordIndustry(me.st, s, me.actor)) {
-      const n = s.lines.filter((l) => industryLines(me.st, s).includes(l.hs)).length;
-      return <>{say(industryCoverWords(n))} <button onClick={() => setExempting("industry")} className="font-medium text-sea-700 underline-offset-2 hover:underline">{tx("Record PAI's exemption", "سجّلوا إعفاء الهيئة")}</button></>;
+      return <button onClick={() => setExempting("industry")} className="font-medium text-sea-700 underline-offset-2 hover:underline">{tx("Record PAI's exemption", "سجّلوا إعفاء الهيئة")}</button>;
     }
     // another body's exemption (KDIPA, the military, a mission, a charity) or goods returned: the importer records it
     if (!canRecordDutyExempt(me.st, s, me.actor)) return null;
@@ -98,12 +84,11 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
 
   // the goods in before the original bills: the bank's shipping guarantee where it stands, as this party reads it
   // (bills.ts: one answer for every screen; the broker's view doesn't carry the bank)
-  function guaranteed(): React.ReactNode {
-    const said = L(guaranteeLine(me.st, s, me.org.id) ?? { en: "", ar: "" });
+  function guaranteed(st: Step): React.ReactNode {
     // (the agent records the original it took here; the importer's next step leads it there)
     return me.org.id === s.agent && canReturnGuarantee(me.st, s, me.actor)
-      ? <>{said} <button onClick={() => setReturning(true)} className="font-medium text-sea-700 underline-offset-2 hover:underline">{tx("Record the original taken", "سجّلوا تسلّم الأصل")}</button></>
-      : said;
+      ? <>{said(st)} <button onClick={() => setReturning(true)} className="font-medium text-sea-700 underline-offset-2 hover:underline">{tx("Record the original taken", "سجّلوا تسلّم الأصل")}</button></>
+      : said(st);
   }
   // where the money stands: the supplier's to present, the bank's to decide, or what the bank decided
   function paying(st: Step): React.ReactNode {
@@ -116,9 +101,9 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
     if (w.ask) {
       const href = bankSetHref(me, s, w.ask), lead = planFor(s, me, now, { L, lang, tx });
       if ([lead.primary, lead.secondary].some((x) => x?.kind === "link" && x.href === href)) return <Link href={href} className="text-accent-text hover:underline">{tx("Open the documents", "افتحوا المستندات")}</Link>;
-      return <>{say(w.text)}{" "}<Link href={href} className="whitespace-nowrap text-accent-text hover:underline">{tx("Open", "افتحوا")}</Link></>;
+      return <>{said(st)}{" "}<Link href={href} className="whitespace-nowrap text-accent-text hover:underline">{tx("Open", "افتحوا")}</Link></>;
     }
-    return say(w.text);
+    return said(st);
   }
   return (
     <Card>
@@ -145,7 +130,7 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
                   </div>
                   {/* who does it and, for a finished or later step, what's behind it: one line */}
                   <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[12.5px] text-muted">
-                    {st.who.some(Boolean) && <span>{tx("By", "المسؤول:")} {who(st)}</span>}
+                    {st.who.some(Boolean) && <span>{who(st)}</span>}
                     {st.who.some(Boolean) && st.items.length + (st.state === "done" ? 0 : 1) > 0 && <span aria-hidden className="text-faint">·</span>}
                     {st.state === "done" && st.items.length > 0 && (
                       <button onClick={toggle} aria-expanded={!folded} className="inline-flex items-center gap-1 font-medium text-accent-text">

@@ -28,6 +28,12 @@ import path from "node:path";
 //   button-rule  a screen calling an action (store.ts) while reading none of the rules that action checks: its button
 //                shows to whoever the rule refuses, and only the refusal tells them (the rules reached through the core's
 //                own functions count; the workspace's guard stands for isSila on Sila's own pages, app/admin)
+//   hand-lists   a list joined by hand (", ", "، ", " و"), outside the shared list builder (i18n.ts listBi), which
+//                lower-cases the things after the first and puts "and" before the last, in both languages (run K3's
+//                e-mails, 10 November: "Commercial invoice, Bill of lading")
+//   confirms     a "Confirm" button: each says above it what it confirms and what follows, from the words function
+//                (run K3, 10 November: "Mark it paid" opened a bare "Confirm"; the advance payment's did too, D420,
+//                D427); a new one is added to the baseline by hand, once its question is there
 //   node server/scripts/check-facts.mjs            fail if a file holds more than it did
 //   node server/scripts/check-facts.mjs --update   record the counts once they fell (never raises one)
 //   BUTTONS=1 node server/scripts/check-facts.mjs  list each screen and action button-rule counts
@@ -108,6 +114,8 @@ const rules = {
   "screen-decides": (src, f) => !/^web\/src\/(components|app)\/.*\.tsx$/.test(f) ? 0
     : [...src.matchAll(/^export (?:const ([a-z]\w*) = \(|function ([a-z]\w*)\()[^)\n]*\b(Me|Shipment|State|ChecklistItem|BankSet|Org)\b/gm)].filter((m) => !/^use[A-Z]/.test(m[1] ?? m[2])).length,
   "local-facts": (src, f) => f === ENGINE ? 0 : [...src.matchAll(/\bconst (shipped|arrived|landed) = (?![^;\n]*\b(shippedBy|shippedOn|hasArrived|shipped|transportIn)\()/g)].length,
+  confirms: (src, f) => !/^web\/src\/(components|app)\//.test(f) ? 0 : [...src.matchAll(/tx\("Confirm", /g)].length,
+  "hand-lists": (src, f) => f === "web/src/lib/i18n.ts" ? 0 : src.split("\n").filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l)).map((l) => [...l.matchAll(/\.join\((", "|"، "|" و")\)/g)].length).reduce((a, b) => a + b, 0),
 };
 
 const now = Object.fromEntries(Object.keys(rules).map((k) => [k, {}]));
@@ -120,7 +128,7 @@ const was = fs.existsSync(BASELINE) ? JSON.parse(fs.readFileSync(BASELINE, "utf8
 // (a kind the baseline doesn't hold yet is recorded as it stands by --update, and counts from then on)
 const fresh = (k) => process.argv.includes("--update") && !was?.kinds?.[k];
 const over = Object.entries(now).flatMap(([k, o]) => Object.entries(o).filter(([f, n]) => was && !fresh(k) && n > (was.kinds?.[k]?.files?.[f] ?? 0)).map(([f, n]) => ({ k, f, n, allowed: was.kinds?.[k]?.files?.[f] ?? 0 })));
-const say = { "who-inline": "refusals of who may act written in the action: put the rule in policy.ts and have the action and its button read it", "no-policy": "actions reading no rule of the policy: say who may take it in policy.ts", "doc-lists": "lists of transport documents written by hand: use the catalogue's (catalog.ts)", "check-picks": "checks picked by name: read what the check says it means", arrival: "arrival compared from the expected date: use hasArrived", "local-facts": "shipped or arrived worked out on the spot: use shippedBy, shipped or hasArrived", "button-rule": "actions called by a screen that reads none of their rules: show the button by the rule its action checks (policy.ts)", "screen-decides": "functions a screen exports that work something out from the file's state: put them in the rules core (web/src/lib/sila) and have the screen call them" };
+const say = { "who-inline": "refusals of who may act written in the action: put the rule in policy.ts and have the action and its button read it", "no-policy": "actions reading no rule of the policy: say who may take it in policy.ts", "doc-lists": "lists of transport documents written by hand: use the catalogue's (catalog.ts)", "check-picks": "checks picked by name: read what the check says it means", arrival: "arrival compared from the expected date: use hasArrived", "local-facts": "shipped or arrived worked out on the spot: use shippedBy, shipped or hasArrived", "button-rule": "actions called by a screen that reads none of their rules: show the button by the rule its action checks (policy.ts)", "screen-decides": "functions a screen exports that work something out from the file's state: put them in the rules core (web/src/lib/sila) and have the screen call them", "hand-lists": "lists joined by hand: build them with listBi (i18n.ts)", confirms: "Confirm buttons: say above each what it confirms (a question from its words function), then add it to the baseline by hand" };
 
 const sort = (o) => Object.fromEntries(Object.entries(o).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])));
 if (process.argv.includes("--update")) {

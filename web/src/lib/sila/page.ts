@@ -1,0 +1,47 @@
+import type { Bi } from "../i18n";
+
+// A page as data (the owner, 11 November: "why check screens instead of what produces the screens"): what a party's
+// page shows, in order, each block marked shown or not, each step of a step list as the list lays it out (steps.tsx
+// StepList: a finished step its done name and its one line; the step in hand its name and what it says; a later step
+// its name and its hint). The page draws it; the walks read it at every step of every generated file, so what a page
+// says twice, or a day said in a row's title and again on its line, fails there, wherever the case occurs.
+
+/** A finished step's one line: its reference, its day, and what goes with it. */
+export type Meta = { ref?: string; at?: string; extra?: Bi };
+/** A step of a step list, as the list lays it out. */
+export type PageStep = { key: string; name: Bi; done: Bi; state: "done" | "current" | "later" | "skipped"; meta?: Meta; hint?: Bi; text?: Bi[];
+  /** a day shown beside its name whatever its state (the Guide's steps) */
+  day?: string;
+  /** who does it, one line under its name */
+  by?: Bi;
+  /** its text shown whatever its state (the Guide's line on where a step stands) */
+  always?: boolean;
+  /** what it lists open under it, each headed by its name, with its line (the Guide's documents of the step under way) */
+  rows?: { heading: Bi; line?: Bi }[] };
+/** A block of a page: its heading, its line, its steps or rows, and what it says open. */
+export type PageBlock = { id: string; shown: boolean; title?: Bi; line?: Bi; steps?: PageStep[]; text?: Bi[] };
+
+/** What a reader sees of a step: its name (its done name once done), and its line, its hint or what it says. */
+export function stepSeen(x: PageStep): { heading: Bi; line: Bi[]; meta?: Meta } {
+  const done = x.state === "done", current = x.state === "current";
+  const said = x.always ? x.text ?? [] : done || x.state === "skipped" ? (x.meta?.extra ? [x.meta.extra] : []) : current ? x.text ?? [] : x.hint ? [x.hint] : [];
+  return {
+    heading: done ? x.done : x.name,
+    line: [...(x.by ? [x.by] : []), ...said],
+    meta: done || x.state === "skipped" ? x.meta : x.day ? { at: x.day } : undefined,
+  };
+}
+
+/** Everything a page shows, block by block and step by step, in one language: what the page checks read. */
+export function pageSeen(blocks: PageBlock[], lang: "en" | "ar"): { where: string; heading?: string; lines: string[]; at?: string; named?: boolean }[] {
+  const out: { where: string; heading?: string; lines: string[]; at?: string; named?: boolean }[] = [];
+  for (const b of blocks.filter((x) => x.shown)) {
+    if (b.title || b.line || b.text?.length) out.push({ where: b.id, heading: b.title?.[lang], lines: [b.line?.[lang], ...(b.text ?? []).map((t) => t[lang])].filter((t): t is string => !!t) });
+    for (const x of b.steps ?? []) {
+      const s = stepSeen(x);
+      out.push({ where: `${b.id}: ${x.key}`, heading: s.heading[lang], lines: s.line.map((t) => t[lang]).filter(Boolean), at: s.meta?.at ?? x.day });
+      (x.rows ?? []).forEach((r, i) => out.push({ where: `${b.id}: ${x.key}: ${i + 1}`, heading: r.heading[lang], lines: r.line ? [r.line[lang]] : [], named: true }));
+    }
+  }
+  return out;
+}

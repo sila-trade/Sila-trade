@@ -65,7 +65,8 @@ describe("an accepted draft unpaid at maturity, protested and returned", () => {
     expect(planOf("qibla")?.title).toBe("Have the draft protested and return the documents to Siam Tyre Industry");
     COMMANDS.recordBankAct(st, bank, FILE, set, "returned", "QB-PRT");
     expect(x.acts!.at(-1)).toMatchObject({ kind: "returned", protested: true });
-    expect(planOf("qibla")?.title).toBe("Draft protested, documents returned to the seller");
+    // (the act said once on its page, on its collection's list; the step leading it says its part is done: D425)
+    expect(planOf("qibla")?.title).toBe("Your part on this file is done");
     const card = collectionCard(st, file(), "qibla", bank)!;
     expect(card.words.settle.ended?.en).toBe("Draft protested, documents returned to the seller");
     expect(card.steps.remit).toBeUndefined();

@@ -1,0 +1,92 @@
+import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { COMMANDS } from "@core/actions";
+import { bankCalls, answersCall, dueFrom } from "@core/bank";
+import { resetEnv, setEnv } from "@core/env";
+import { isOpen } from "@core/engine";
+import { partyFilePage, stepsLead } from "@core/file-page";
+import { pageSeen } from "@core/page";
+import { planBi } from "@core/plan";
+import { viewFor } from "@core/view";
+import { saidTwiceOnPage } from "@core/workflow/text-props";
+import { seed } from "@core/seed";
+import type { State } from "@core/types";
+import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
+
+// The collecting bank's page as data (file-page.ts): while its lead step is the collection's step in hand, the list
+// leads the page with it and nothing above names that step again; finished, the lead says its part is done, never its
+// last act a second time (RUN-PLAN D425, found by the walks' file-page check).
+
+const AT = "2026-10-01T09:00:00.000Z";
+const imp = { org: "gulf", person: "p-fatima" }, supplier = { org: "ningbo", person: "p-chen" };
+let st: State;
+const file = (id: string) => st.shipments.find((s) => s.id === id)!;
+const item = (id: string, t: string) => file(id).checklist.find((i) => i.type === t);
+const pdf = (n: string) => ({ name: `${n}.pdf`, size: 1000, sha256: n.split("").map((c) => c.charCodeAt(0).toString(16)).join("").padEnd(64, "0").slice(0, 64) });
+const eta = new Date(Date.parse(AT) + 20 * 86_400_000).toISOString(), etd = new Date(Date.parse(AT) + 2 * 86_400_000).toISOString();
+
+beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
+beforeEach(() => { resetEnv(); setEnv({ fabricate: false, sandbox: true, now: () => Date.parse(AT) }); st = seed(AT); });
+
+/** The collecting bank's page, as the bank reads it now, in both languages. */
+function bankPage(id: string, bank: string) {
+  const v = viewFor(st, bank), p = Object.values(v.people).find((x) => x.org === bank)!, s = v.shipments.find((x) => x.id === id)!;
+  const me = { ws: "trade", org: v.orgs[bank], person: p, actor: { org: bank, person: p.id }, admin: true, licensed: true, st: v } as unknown as Parameters<typeof planBi>[1];
+  const lead = planBi(s, me, Date.parse(AT));
+  const page = partyFilePage(v, s, bank, me.actor, lead);
+  const names = Object.values(st.orgs).flatMap((o) => [o.name.en, o.short.en, o.name.ar, o.short.ar]);
+  return { lead, led: stepsLead(v, s, bank, me.actor, lead.step), page, twice: (["en", "ar"] as const).map((l) => saidTwiceOnPage(pageSeen(page, l), names)).filter(Boolean) };
+}
+
+describe("the collecting bank's page says its step once", () => {
+  it("against acceptance: present, the draft to fall due, remit, and its part done", () => {
+    const id = COMMANDS.createShipment(st, imp, { mode: "sea", country: "IN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CIF Shuwaikh",
+      codes: ["100630000000"], share: true, broker: "mirqab", payment: "cad", collection: "da", billKind: "swb" } as never) as string;
+    const s0 = file(id);
+    if (s0.awaitingBroker && s0.brokerAskedAt) COMMANDS.acceptShipment(st, { org: s0.awaitingBroker, person: Object.values(st.people).find((p) => p.org === s0.awaitingBroker && !p.left)!.id }, id);
+    COMMANDS.submitDocument(st, supplier, id, item(id, "PROFORMA")!.key, pdf("PROFORMA"), "link", undefined, { number: "PI-1", date: AT.slice(0, 10), currency: "USD", total: 30000 } as never);
+    COMMANDS.nameBank(st, imp, id, { name: "Sila Test Bank", email: "tester@example.com", country: "KW" });
+    const bank = file(id).bank!;
+    st.orgs[bank].verified = "verified";
+    const desk = { org: bank, person: Object.values(st.people).find((p) => p.org === bank)!.id };
+    COMMANDS.setCollectionTerms(st, supplier, id, { account: "IN12 3456", charges: "drawer", protest: false, onUnpaid: "hold", tenor: { days: 60, from: "sight" } } as never);
+    COMMANDS.answerCollection(st, desk, id, true, "STB-COL-2");
+    const calls = bankCalls(st, file(id));
+    for (const i of file(id).checklist.filter((x) => (calls.some((t) => answersCall(t, x.type)) || x.type === "BOE") && isOpen(x) && x.owner === "ningbo"))
+      COMMANDS.submitDocument(st, supplier, id, i.key, pdf(i.type), "link", { dates: { etd, eta } } as never, { number: `${i.type}-1`, currency: "USD", total: 30000, ...(i.type === "BL" ? { consignee: "gulf" } : {}), ...(i.type === "HEALTH" ? { verifyRef: "V-1" } : {}) } as never);
+    for (const i of file(id).checklist.filter((x) => calls.some((t) => answersCall(t, x.type)) && x.state === "needs_correction")) { i.state = "checked"; delete i.reason; }
+    file(id).checks = file(id).checks.filter((c) => c.state !== "fail");
+    COMMANDS.presentAsTheyAre(st, supplier, id);
+    const set = (st.bankSets ?? []).find((x) => x.shipment === id)!;
+    COMMANDS.receiveOriginals(st, desk, id, set.id);
+
+    // to present: the list leads with its present step, the lead's lines open it
+    let p = bankPage(id, bank);
+    expect(p.lead.step).toBe("present");
+    expect(p.led).toBe(true);
+    expect(p.page.find((b) => b.id === "the step leading the page")!.shown).toBe(false);
+    expect(p.twice).toEqual([]);
+
+    // accepted: the draft's maturity is the step in hand; nothing above repeats the acceptance
+    const d = dueFrom(st, set);
+    COMMANDS.sendAdvice(st, desk, id, set.id, undefined, { number: "STB-P-2", currency: (d?.currency ?? "USD").toUpperCase(), total: d?.total ?? 30000 } as never);
+    COMMANDS.recordBankAct(st, desk, id, set.id, "accepted", "STB-A-2", "", [], { maturity: new Date(Date.parse(AT) + 60 * 86_400_000).toISOString() } as never);
+    p = bankPage(id, bank);
+    expect(p.lead.step).toBe("draft");
+    expect(p.led).toBe(true);
+    expect(p.twice).toEqual([]);
+
+    // paid at maturity: the remittance is the step in hand
+    setEnv({ now: () => Date.parse(AT) + 61 * 86_400_000 });
+    COMMANDS.recordBankAct(st, desk, id, set.id, "paid", "STB-PD-2");
+    p = bankPage(id, bank);
+    expect(p.lead.step).toBe("remit");
+    expect(p.led).toBe(true);
+    expect(p.twice).toEqual([]);
+
+    // remitted: the lead says the bank's part is done, the list says each act with its reference
+    COMMANDS.recordBankAct(st, desk, id, set.id, "remitted", "STB-REM-2");
+    p = bankPage(id, bank);
+    expect(p.lead.title.en).toBe("Your part on this file is done");
+    expect(p.twice).toEqual([]);
+  });
+});

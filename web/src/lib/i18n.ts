@@ -172,6 +172,18 @@ export const owns = (name: string) => (/s$/i.test(name) ? `${name}'` : `${name}'
 const BODY = /^[A-Z][a-z]+(?: (?:of|and|for|the|[A-Z][a-z]+))* [A-Z][a-z]+ \([A-Z][A-Za-z]+\)/;
 export const lowerFirst = (name: string) => (/^[A-Z][a-z]/.test(name) && !/^(Arab|Kuwait|Islamic|Gulf|European|Chinese|Indian|Saudi|Emirati|Turkish|Egyptian|Iraqi)\b/.test(name) && !BODY.test(name) ? `${name.charAt(0).toLowerCase()}${name.slice(1)}` : name);
 export const upperFirst = (s: string) => (s ? `${s.charAt(0).toUpperCase()}${s.slice(1)}` : s);
+/**
+ * A list as one sentence says it, in both languages: "A, B and C", "A وB وC". `things`: the items are common nouns
+ * (documents, goods, acts), so each after the first starts in lower case ("Commercial invoice, bill of lading", never
+ * "…, Bill of lading": run K3's e-mails, 10 November); a company's or a person's name keeps its capital (leave
+ * `things` off). `and: false`: a bare list, "A, B, C" ("A، B، C"). Every list a sentence or a line holds is built here:
+ * server/scripts/check-facts.mjs counts the ones joined by hand, which may only fall.
+ */
+export function listBi(xs: { en: string; ar: string }[], o: { things?: boolean; and?: boolean } = {}): { en: string; ar: string } {
+  const en = xs.map((x, i) => (i && o.things ? lowerFirst(x.en) : x.en)), ar = xs.map((x) => x.ar);
+  if (o.and === false) return { en: en.join(", "), ar: ar.join("، ") };
+  return { en: en.length < 2 ? en.join("") : `${en.slice(0, -1).join(", ")} and ${en[en.length - 1]}`, ar: ar.join(" و") };
+}
 /** A name as written, without the full stop it may end on (a tariff description), to put before a colon or a comma. */
 export const noStop = (s: string) => s.replace(/\.\s*$/, "");
 /** "for" in Arabic before a noun: "للاعتماد" before the article, "لميناء" before an Arabic word, "لـWafrah" before a Latin name. */

@@ -60,6 +60,8 @@ import { useT } from "@/components/i18n-provider";
 import { type Bi, tidy } from "@/lib/i18n";
 import { DocHelp } from "@/components/sila/explain";
 import { NextStep } from "@/components/sila/next-step";
+import { stepsLead } from "@/lib/sila/file-page";
+import { planFor } from "@/lib/sila/plan";
 import { CreditCancel } from "@/components/sila/credit-cancel";
 import { CONTACT } from "@/lib/sila/home";
 import { linesFor } from "@/lib/sila/parties";
@@ -156,6 +158,9 @@ export function PartyScreen({ token, seat, onDeclined }: { token: string; seat?:
   const space = bank ? bankSpace(st, s, org.id) : undefined;
   // the collecting bank's page is its step list, the order the collection runs in
   const collecting = bank && s.payment === "cad" && s.bank === org.id;
+  // (its lead step the collection's step in hand: the list leads the page with it, the step said once; file-page.ts)
+  const plan = collecting ? planFor(s, me, now, { L, lang, tx }) : undefined;
+  const stepsLed = !!plan && stepsLead(st, s, org.id, me.actor, plan.step);
   // the page's head, from the rules core (link-words.ts): a bank's page is named for the customer and what it runs for it
   const head = linkHeadWords(st, s, org, { from: req.from, space, now });
   // a bank the goods are consigned to still releases them after its space closed, a bank holding the file's eBL still
@@ -241,7 +246,7 @@ export function PartyScreen({ token, seat, onDeclined }: { token: string; seat?:
         </div>
         {/* where it stands for this party and the one thing to do now: the step Sila holds for it, as on every screen;
             for the supplier with the order unanswered, the order itself, read before anything is sent */}
-        {ordering ? <OrderAnswer s={s} me={me} /> : (
+        {ordering ? <OrderAnswer s={s} me={me} /> : stepsLed ? <div id="steps"><CollectionSteps s={s} me={me} token={seat ? undefined : token} lead={plan} /></div> : (
           <div className="mt-4">
             <NextStep s={s} me={me} here={token} onSubmit={setKey} onRemind={() => undefined}
               onMessage={(o) => { setTalk({ org: o }); goTo("messages"); }} onOpen={(k) => { setHow(k); goTo(`item-${k}`); }} />
@@ -271,7 +276,7 @@ export function PartyScreen({ token, seat, onDeclined }: { token: string; seat?:
       {/* the credit's cancellation the importer asked: the bank sends it and records it, the beneficiary answers */}
       <CreditCancel s={s} me={me} />
       {bank && !collecting && <ComingToBank s={s} me={me} />}
-      {collecting ? <div id="steps"><CollectionSteps s={s} me={me} token={seat ? undefined : token} /></div> : bank && <PresentedToYou s={s} me={me} token={seat ? undefined : token} />}
+      {collecting ? !stepsLed && <div id="steps"><CollectionSteps s={s} me={me} token={seat ? undefined : token} /></div> : bank && <PresentedToYou s={s} me={me} token={seat ? undefined : token} />}
       {/* the goods consigned to the bank: released after the documents, never before them on the page */}
       {bank && <GoodsAtBank s={s} me={me} />}
       {/* the shipper checks the draft eBL before it is issued */}

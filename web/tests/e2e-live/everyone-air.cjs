@@ -184,6 +184,11 @@ let t;
     await signHere(bk, "Mona Al-Fadhli");
     const rel = await until(bk, (st) => st.bankSets?.some((x) => x.shipment === fileId && x.acts?.some((a) => a.kind === "released")));
     ok(rel?.bankSets?.some((x) => x.shipment === fileId && x.acts?.some((a) => a.kind === "released" && a.ref === "BB-R-1")), "paid, the bank releases the documents to the importer, under its reference");
+    // its step in hand said once on its page, as the page model has it (file-page.ts stepsLead, RUN-PLAN D425): the
+    // collection's list leads the page with it, nothing above it names it again
+    await openBankFile();
+    { const x = await main(bk); const n = x.split("\n").filter((l) => /^Remit the proceeds to [^,.]+$/.test(l.trim())).length;
+      ok(n === 1, `paid, the collecting bank's page names its step in hand once, at the head of its collection's steps (${n} times)`); }
   }
   const s3 = (await t.state(col)).shipments.find((x) => x.id === fileId);
 

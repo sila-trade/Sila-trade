@@ -29,14 +29,16 @@ export function AdvancePayment({ s, me }: { s: Shipment; me: Me }) {
   const inStep = () => { const p = planFor(s, me, now, { L, lang, tx }); return [p.primary, p.secondary].some((a) => a?.kind === "payment"); };
   const [open, setOpen] = useState(false);
   // (no day to give: the day it is said is the day recorded; the owner, 6 November)
-  const ask = (done: () => void, cta: { en: string; ar: string }) => (
+  // (the confirm says what it confirms and what follows: advanceWords askPaid, askReceived)
+  const ask = (done: () => void, cta: { en: string; ar: string }, q: { en: string; ar: string }) => (<>
+    {open && <p className="mt-3 text-[13px] text-fg">{say(q)}</p>}
     <div className="mt-3 flex flex-wrap gap-2">
       {open ? <>
         <button onClick={() => { done(); setOpen(false); }} className={btn.primary}>{tx("Confirm", "تأكيد")}</button>
         <button onClick={() => setOpen(false)} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>
       </> : <button onClick={() => setOpen(true)} className={btn.primary}>{tx(cta.en, cta.ar)}</button>}
     </div>
-  );
+  </>);
   if (s.payment !== "advance") return null;
   // ---------------------------------------------------------------- the buyer: it says it has paid, with the day
   if (me.org.id === s.importer) {
@@ -47,7 +49,7 @@ export function AdvancePayment({ s, me }: { s: Shipment; me: Me }) {
       <Card id="payment" className="mb-5 px-5 py-4">
         <h2 className="text-[15px] font-semibold">{tx("Your payment", "دفعتكم")}</h2>
         <p className="mt-1 text-[13px] text-muted">{say(aw.paid)}</p>
-        {ask(() => markPaid(me.actor, s.id), { en: "I have paid", ar: "دفعتُ" })}
+        {ask(() => markPaid(me.actor, s.id), { en: "I have paid", ar: "دفعتُ" }, aw.askPaid)}
       </Card>
     );
   }
@@ -61,7 +63,7 @@ export function AdvancePayment({ s, me }: { s: Shipment; me: Me }) {
     <Card id="payment" className="mt-6 px-5 py-4">
       <h2 className="text-[15px] font-semibold">{say(aw.title)}</h2>
       <p className="mt-1 text-[13px] text-muted">{say(aw.where)}</p>
-      {ask(() => confirmPayment(me.actor, s.id), { en: "Confirm the payment arrived", ar: "أكّدوا وصول الدفعة" })}
+      {ask(() => confirmPayment(me.actor, s.id), { en: "Confirm the payment arrived", ar: "أكّدوا وصول الدفعة" }, aw.askReceived)}
     </Card>
   );
 }

@@ -338,6 +338,8 @@ export function sendAdviceWords(st: Pick<State, "orgs" | "bankSets">, s: Shipmen
   // (financed by the bank: what it sends is the trust receipt the importer signs, or the Murabaha contract it agrees)
   const fin = financedBy(s), what = requestName(s), anew = !!set.advice && !presenting;
   return {
+    // (in a step list the form says no title, and its line only when a new one would take the last one's place)
+    anew,
     title: presenting ? again ? b(`Present the documents to ${buyer.en} again`, `قدّموا المستندات إلى ${buyer.ar} مجدداً`) : b(`Present the documents to ${buyer.en}`, `قدّموا المستندات إلى ${buyer.ar}`)
       : set.advice ? (fin ? b(`Send a new ${what.en}`, `أرسلوا ${what.ar} الجديد`) : b("Send a new request", "أرسلوا طلباً جديداً")) : b(`Send ${buyer.en} your ${what.en}`, `أرسلوا ${what.ar} إلى ${buyer.ar}`),
     sub: presenting ? b(`Upload your ${what.en} as your system issues it. It goes to ${buyer.en} with the documents.`, `ارفعوا ${what.ar} كما يصدره نظامكم. يصل إلى المستورد ${buyer.ar} مع المستندات.`)
@@ -385,8 +387,9 @@ export function presentationAnswerWords(st: Pick<State, "orgs">, s: Shipment, se
       : fin0 === "trust_receipt" ? b(`Have you signed ${owns(bank.en)} trust receipt? The bank then releases the documents to you against it.`, `هل وقّعتم إيصال الأمانة لدى ${bank.ar}؟ عندها يفرج البنك عن المستندات إليكم مقابله.`)
       : ask === "accept" ? b(`Have you signed your acceptance on the draft at ${bank.en}? The bank then releases the documents to you against it.`, `هل وقّعتم قبولكم على الكمبيالة لدى ${bank.ar}؟ عندها يفرج البنك عن المستندات إليكم مقابله.`)
       : ask === "maturity" ? b(`Have you paid the accepted draft${adv ? ` for ${total}` : ""} through ${bank.en}?`, `هل سدّدتم الكمبيالة المقبولة${adv ? ` بمبلغ ${total}` : ""} عبر ${bank.ar}؟`)
-      : ask === "settle" ? b(`Have you settled ${total} with ${bank.en}? The bank releases the documents to you once it has the funds.`, `هل سوّيتم ${total} مع ${bank.ar}؟ يفرج البنك عن المستندات إليكم بعد وصول المبلغ إليه.`)
-      : b(`Have you paid ${total} through ${bank.en}? The bank releases the documents to you once it has the funds.`, `هل سدّدتم ${total} عبر ${bank.ar}؟ يفرج البنك عن المستندات إليكم بعد وصول المبلغ إليه.`),
+      // (the amount where the bank's request states it; without one, what it is for)
+      : ask === "settle" ? b(`Have you settled${total ? ` ${total}` : ""} with ${bank.en}? The bank releases the documents to you once it has the funds.`, `هل سوّيتم${total ? ` ${total}` : ""} مع ${bank.ar}؟ يفرج البنك عن المستندات إليكم بعد وصول المبلغ إليه.`)
+      : b(`Have you paid ${total || "for the documents"} through ${bank.en}? The bank releases the documents to you once it has the funds.`, `هل سدّدتم ${total || "قيمة المستندات"} عبر ${bank.ar}؟ يفرج البنك عن المستندات إليكم بعد وصول المبلغ إليه.`),
     why: b(`Why (${bank.en} and ${seller.en} read this)`, `السبب (يقرؤه ${bank.ar} و${seller.ar})`),
     sendTo: b(`Send to ${bank.en}`, `أرسلوا إلى ${bank.ar}`),
     // no advice yet: nothing to pay against (the accepted draft at maturity is paid on the advice given with it)

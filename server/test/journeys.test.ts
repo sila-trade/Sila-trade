@@ -15,6 +15,9 @@ import { fileContacts, planFor, type Plan } from "@core/plan";
 import { originalsOwed } from "@core/originals";
 import { guaranteeStage, originalsAt } from "@core/bills";
 import { screenWords } from "@core/screen-words";
+import { partyFilePage } from "@core/file-page";
+import { pageSeen } from "@core/page";
+import { fmtDate } from "../../web/src/lib/format";
 import { OTHER_MODES_WORDS } from "@core/mode-words";
 import { creditCancelWords } from "@core/acts-words";
 import { agencyChecks, agencyItems, agencyScope, checkSummary, finalFor, isRefusal, needsBooking, outcomesOf, suggestPath } from "@core/agency";
@@ -40,7 +43,7 @@ import { choicesOf, observe } from "@core/workflow/trace";
 import { type Combo, type Valid, complete, every, pairwise, unmet } from "@core/workflow/combos";
 import { leaks } from "@core/workflow/sees";
 import { messageProblems } from "@core/workflow/messages";
-import { lowerStart, repeatedSentence, strangersNamed, tenseSlips } from "@core/workflow/text-props";
+import { dayTwice, lowerStart, repeatedSentence, saidTwiceOnPage, strangersNamed, tenseSlips } from "@core/workflow/text-props";
 import { mailKind } from "@core/mail";
 import { workflowMail } from "../src/mail/templates";
 import { catalogueProblems, flushRecorded } from "./catalogue";
@@ -1052,6 +1055,21 @@ function screens(where: string, notices: State["notices"], mails: State["mails"]
     // and every other sentence its screens say about the file, from the rules core (screen-words.ts)
     { const v = view(org), seen = v.shipments.find((x) => x.id === s.id);
       if (seen) { const ws = screenWords(v, seen, org, actor(org)); screenProps(where, owns(nm(org)), ws, org); for (const w of ws) for (const x of staleWords(s, org, w.words.en)) problems.push(`${where}: ${owns(nm(org))} ${w.screen} ${x}: "${w.words.en.slice(0, 200)}"`); } }
+    // its file's page as data (file-page.ts), as it reads it in each language: nothing said twice on the page, no row
+    // saying its day in its heading and again on its line (run K3 on Test, 10 November)
+    { const pa = planOf(org, arabic), v = view(org), seen = v.shipments.find((x) => x.id === s.id);
+      if (seen && p && pa) {
+        const page = partyFilePage(v, seen, org, actor(org), { title: { en: p.title, ar: pa.title }, body: { en: typeof p.body === "string" ? p.body : "", ar: typeof pa.body === "string" ? pa.body : "" }, step: p.step,
+          links: [p.primary, p.secondary].flatMap((x) => x?.kind === "link" ? [x.href] : []) });
+        // (a company's name, and a document's, each one word: two sentences naming the same document say two things)
+        const names = [...Object.values(st.orgs).filter((o) => o.kind !== "operator").flatMap((o) => [o.name.en, o.short.en, o.name.ar, o.short.ar]),
+          ...[...Object.values(DOC).flatMap((d) => [d.name, d.short]), ...seen.checklist.map((i) => i.label)].flatMap((x) => [x.en, x.en.charAt(0).toLowerCase() + x.en.slice(1), x.ar])];
+        for (const lang of ["en", "ar"] as const) {
+          const items = pageSeen(page, lang), again = saidTwiceOnPage(items, names);
+          if (again) problems.push(`${where}: ${owns(nm(org))} file page says one thing twice (${lang}): ${again}`);
+          for (const it of items) { const d = dayTwice(it, it.at ? fmtDate(it.at, lang) : undefined); if (d) problems.push(`${where}: ${owns(nm(org))} file page, ${it.where}, ${d}`); }
+        }
+      } }
     // what the importer still waits on or owes is on its file, said one way (run C, 10 November): the broker it named
     // and hasn't heard from (D321), its bank's answer to the collection (D323), the draft it accepted until it is paid,
     // whatever leads (D332)

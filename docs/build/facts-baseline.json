@@ -36,6 +36,66 @@
   "local-facts": {
    "total": 0,
    "files": {}
+  },
+  "confirms": {
+   "total": 6,
+   "files": {
+    "web/src/app/admin/verifications/page.tsx": 2,
+    "web/src/app/admin/monitoring/page.tsx": 1,
+    "web/src/components/sila/advance-payment.tsx": 1,
+    "web/src/components/sila/bank-acts.tsx": 1,
+    "web/src/components/sila/next-step.tsx": 1
+   }
+  },
+  "hand-lists": {
+   "total": 336,
+   "files": {
+    "web/src/lib/sila/actions.ts": 85,
+    "web/src/lib/sila/engine.ts": 61,
+    "web/src/lib/sila/plan.ts": 33,
+    "web/src/lib/sila/agency.ts": 26,
+    "web/src/lib/sila/file-words.ts": 15,
+    "web/src/lib/sila/watch-words.ts": 10,
+    "web/src/lib/sila/bank.ts": 9,
+    "web/src/lib/sila/law.ts": 8,
+    "web/src/lib/sila/bank-words.ts": 7,
+    "web/src/lib/sila/credit.ts": 6,
+    "web/src/lib/sila/process.ts": 6,
+    "web/src/components/sila/circulars.tsx": 4,
+    "web/src/lib/sila/agency-words.ts": 4,
+    "web/src/lib/sila/chain-words.ts": 4,
+    "web/src/lib/sila/filing.ts": 4,
+    "web/src/lib/sila/policy.ts": 4,
+    "web/src/lib/sila/regulation/words.ts": 4,
+    "web/src/lib/sila/link-words.ts": 3,
+    "web/src/lib/sila/procedure.ts": 3,
+    "web/src/lib/sila/tariff.ts": 3,
+    "web/src/components/sila/entry.tsx": 2,
+    "web/src/components/sila/regulation.tsx": 2,
+    "web/src/components/sila/release.tsx": 2,
+    "web/src/lib/sila/brief-words.ts": 2,
+    "web/src/lib/sila/broker-words.ts": 2,
+    "web/src/lib/sila/checklist-words.ts": 2,
+    "web/src/lib/sila/desk-card.ts": 2,
+    "web/src/lib/sila/doc-words.ts": 2,
+    "web/src/lib/sila/org-words.ts": 2,
+    "web/src/lib/sila/requests-card.ts": 2,
+    "web/src/lib/sila/review-words.ts": 2,
+    "web/src/lib/sila/seed.ts": 2,
+    "web/src/app/broker/declaration/page.tsx": 1,
+    "web/src/components/sila/appoint.tsx": 1,
+    "web/src/components/sila/change-email.tsx": 1,
+    "web/src/components/sila/file-view.tsx": 1,
+    "web/src/components/sila/join-link.tsx": 1,
+    "web/src/components/sila/paper-upload.tsx": 1,
+    "web/src/components/sila/party-screen.tsx": 1,
+    "web/src/components/sila/submit.tsx": 1,
+    "web/src/lib/sila/goods-words.ts": 1,
+    "web/src/lib/sila/originals.ts": 1,
+    "web/src/lib/sila/sheet-words.ts": 1,
+    "web/src/lib/sila/verify-words.ts": 1,
+    "web/src/lib/sila/workflow/table.ts": 1
+   }
   }
  }
 }
