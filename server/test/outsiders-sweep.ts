@@ -17,6 +17,7 @@ import { outsiders } from "./outsiders";
 type Finding = { command: string; file: string; org: string; kind: string; how: string };
 const findings: Finding[] = [];
 const tried = new Map<string, number>();
+const once = new Set<string>();
 
 for (const [name, fn] of Object.entries(COMMANDS)) {
   const spec = REGISTRY[name as keyof typeof REGISTRY];
@@ -24,11 +25,18 @@ for (const [name, fn] of Object.entries(COMMANDS)) {
   if (!spec || spec.system) continue;
   (COMMANDS as Record<string, unknown>)[name] = (st: State, a: Actor | null, ...rest: unknown[]) => {
     const fileId = typeof rest[0] === "string" ? rest[0] : undefined;
-    if (a && fileId && st.shipments.some((x) => x.id === fileId)) {
+    const file = a && fileId ? st.shipments.find((x) => x.id === fileId) : undefined;
+    if (a && fileId && file) {
       for (const o of outsiders(st, fileId)) {
         const kind = st.orgs[o.org].kind;
         // a command for another workspace is refused before it runs (core/execute.ts parseArgs)
         if (spec.ws && !spec.ws.includes(wsOfKind(kind))) continue;
+        // (once for each company, command and step of the file: a party's screen offers one command many ways at a step
+        // (a document of each kind, from each company), and a rule that forgets who may act fails the first of them; each
+        // way again costs a copy of the whole state per company, which made these files the release run's longest)
+        const step = `${name}|${o.org}|${fileId}|${file.events.length}`;
+        if (once.has(step)) continue;
+        once.add(step);
         tried.set(name, (tried.get(name) ?? 0) + 1);
         const copy = structuredClone(st);
         try {
@@ -47,6 +55,9 @@ for (const [name, fn] of Object.entries(COMMANDS)) {
 // journeys-outsiders-<k>.test.ts), or the walks SILA_OUTSIDERS names ("turns:1/4"): the parties as they act
 if (process.env.SILA_OUTSIDERS) (globalThis as { journeys?: string }).journeys = process.env.SILA_OUTSIDERS;
 const share = (globalThis as { journeys?: string }).journeys?.startsWith("picked:");
+// (every party's screen at every step of these walks is checked where they run on their own, journeys.test.ts: here
+// only who may act; release run 363's four parts took 12 to 25 minutes, these four files the longest)
+(globalThis as { screensElsewhere?: boolean }).screensElsewhere = !process.env.SILA_OUTSIDERS;
 await import("./journeys.test");
 
 it("no company acts on a file it has no part in, whatever command it gives", () => {

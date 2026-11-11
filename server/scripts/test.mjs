@@ -28,9 +28,8 @@ const db = files.filter((f) => /freshDb|from "\.\.\/src\/db\/client"/.test(readF
 // dealt apart from the rest, so each part has its share of both
 const part = /^(\d+)\/(\d+)$/.exec(process.env.SILA_PART ?? "");
 const core = files.map((f) => `test/${f}`).filter((f) => !db.includes(f)).sort();
-// (dealt by what each file takes, test/weights.json: the heaviest first, each to the part with the least so far, so the
-// parts end together; each file runs in one worker and a part ends with its longest. A file not weighed yet counts as
-// the middle weight.)
+// (dealt by what each file takes, test/weights.json written by scripts/weights.mjs from a full run: the heaviest first,
+// each to the part with the least so far, so the parts end together. A file not weighed yet counts as the middle weight.)
 const weights = existsSync(`${here}test/weights.json`) ? JSON.parse(readFileSync(`${here}test/weights.json`, "utf8")) : {};
 const middle = Object.values(weights).sort((a, b) => a - b)[Math.floor(Object.keys(weights).length / 2)] ?? 1;
 const weigh = (f) => weights[f] ?? middle;
@@ -62,9 +61,9 @@ const run = (name, args, env = {}) => new Promise((done) => {
 });
 
 const lanes = [];
-// (a part of CI's release run says which of its files took longest, so the parts can be dealt by what they take: each
-// file runs in one worker, and the part ends with its longest; release run 363 had two parts at 23 and 25 minutes,
-// two at 12)
+// (a part of CI's release run says which of its files took longest, so test/weights.json can be brought up to date: a
+// part runs its files side by side on its cores, so it ends with its longest file or its whole share over its cores;
+// release run 363 had two parts at 23 and 25 minutes, two at 12)
 const timings = part ? `${tmpdir()}/sila-part-${part[1]}.json` : undefined;
 if (lane !== "db") lanes.push(run(`core${process.env.SILA_WALKS === "full" ? ", every step's screens checked" : ""}${part ? `, part ${part[1]} of ${part[2]}` : ""}`,
   ["--fileParallelism", `--maxWorkers=${availableParallelism()}`, ...db.map((f) => `--exclude=${f}`), ...share,

@@ -607,6 +607,9 @@ const STATES = process.env.JOURNEY_STATES;
 // SILA_WALKS=quick (the quick lane before a commit, scripts/test.mjs): every walk and what must hold at its end, without
 // the checks on every party's screen at every step; the release gate (scripts/check.sh --full) and CI run those too
 const QUICK = process.env.SILA_WALKS === "quick";
+// (a file that walks the picked walks again for another check, outsiders-sweep.ts, leaves their screens to this file,
+// which checks every party's screen on every one of them already)
+const SCREENS_ELSEWHERE = (globalThis as { screensElsewhere?: boolean }).screensElsewhere === true;
 /**
  * the generated walks a run takes: all of them at the release gate (scripts/check.sh --full, CI); before a commit, to
  * keep that gate quick, a fixed fifth of them, or one walk for each value of `key` (each turn once). The pairs and the
@@ -1274,7 +1277,10 @@ function snapshotOf(where: string) {
   const opened = new Date(Date.parse(s.createdAt) + 3 * 3_600_000).toISOString().slice(0, 10);
   for (const i of s.checklist.filter((x) => s.shippedAtOpening && isOpen(x) && x.dueAt && new Date(Date.parse(x.dueAt) + 3 * 3_600_000).toISOString().slice(0, 10) < opened))
     problems.push(`${where}: the ${i.type} is due ${i.dueAt!.slice(0, 10)}, before the file was opened (${opened})`);
-  if (!QUICK) screens(where, notices.filter((x) => x.href.includes(id) || x.title.en.includes(id) || x.body.en.includes(id)), mails.filter((m) => m.shipment === id));
+  // (a file that leaves the screens elsewhere still tries every act a party's screen offers it: outsiders-sweep.ts tries
+  // each again by every company with no part in the file, and some commands only a screen offers)
+  if (!QUICK && SCREENS_ELSEWHERE && OFFERED) offered(where);
+  if (!QUICK && !SCREENS_ELSEWHERE) screens(where, notices.filter((x) => x.href.includes(id) || x.title.en.includes(id) || x.body.en.includes(id)), mails.filter((m) => m.shipment === id));
   // the importer's steps follow the order the trade runs this file's choices in, and run forward in time
   for (const x of stepOrderProblems(s)) problems.push(`${where}: ${x}`);
   // a declaration waiting for approval was prepared by the file's own broker: never one an earlier broker's people
