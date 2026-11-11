@@ -88,13 +88,28 @@ export function pageSeen(blocks: PageBlock[], lang: "en" | "ar"): { where: strin
  * saidTwiceOnPage, leftToSay): the companies' (one word, the same for each), and the documents' (pageThings).
  */
 export function pageNames(st: Pick<State, "orgs">, s: Pick<Shipment, "checklist">): string[] {
-  return [...Object.values(st.orgs).filter((o) => o.kind !== "operator").flatMap((o) => [o.name.en, o.short.en, o.name.ar, o.short.ar]), ...pageThings(s)];
+  const orgs = Object.values(st.orgs).filter((o) => o.kind !== "operator").flatMap((o) => [o.name.en, o.short.en, o.name.ar, o.short.ar]);
+  return kept(`${orgs.join("\u0000")}\u0001${thingsKey(s)}`, () => [...orgs, ...pageThings(s)]);
 }
 /** The documents a page may name, each one word of its own as the page measures it (text-props.ts wordsOf): two
  * sentences naming two documents say two things. */
 export function pageThings(s: Pick<Shipment, "checklist">): string[] {
-  const docs = [...Object.values(DOC).flatMap((d) => [d.name, d.short]), ...s.checklist.map((i) => i.label)];
-  return docs.flatMap((x) => [x.en, x.en.charAt(0).toLowerCase() + x.en.slice(1), x.ar]);
+  return kept(`\u0002${thingsKey(s)}`, () => [...catalogThings(), ...spellings(s.checklist.map((i) => i.label))]);
+}
+const spellings = (xs: Bi[]) => xs.flatMap((x) => [x.en, x.en.charAt(0).toLowerCase() + x.en.slice(1), x.ar]);
+let catalog: string[] | undefined;
+const catalogThings = () => (catalog ??= spellings(Object.values(DOC).flatMap((d) => [d.name, d.short])));
+const thingsKey = (s: Pick<Shipment, "checklist">) => s.checklist.map((i) => `${i.label.en}\u0003${i.label.ar}`).join("\u0000");
+/**
+ * The same list for the same names, made once: every page and every plan asks for them, and the page's measure keeps
+ * what it works out by the list (text-props.ts), so a new list each time worked it all out again (the walks, 11
+ * November). The list is never changed by whoever reads it.
+ */
+const lists = new Map<string, string[]>();
+function kept(k: string, make: () => string[]): string[] {
+  let r = lists.get(k);
+  if (!r) { if (lists.size >= 500) lists.clear(); r = make(); lists.set(k, r); }
+  return r;
 }
 
 

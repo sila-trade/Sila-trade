@@ -149,14 +149,39 @@ function once<T>(list: string[], k: string, make: () => T): T {
   mine.set(k, r);
   return r;
 }
+/** A name as it stands in a text, never as the start of a longer word ("Document" in "Documents"). */
+const wordEnd = (n: string) => new RegExp(`${n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\p{N}\\p{M}])`, "gu");
+/** A list's number by what it holds, worked out once for each list (the same names in a new list, the same number). */
+const listIds = new WeakMap<string[], number>(), contentIds = new Map<string, number>();
+let lastListId = 0;
+function listId(list: string[]): number {
+  let id = listIds.get(list);
+  if (id === undefined) {
+    const c = list.join("\u0000");
+    id = contentIds.get(c);
+    if (id === undefined) { if (contentIds.size >= 2000) contentIds.clear(); id = ++lastListId; contentIds.set(c, id); }
+    listIds.set(list, id);
+  }
+  return id;
+}
+// (each sentence's words worked out once for each sentence and lists of names: a page says the same sentences at every
+// step, and each looks for a thousand names; the walks spent a quarter of their time here, 11 November)
+const wordsKept = new Map<string, string[]>();
 /**
  * A sentence's words, a company's name (and "the seller", "the importer"…) counting as one, the same for every company;
  * a thing's name (a document's) one word of its own, so "The delivery order isn't in yet" and "The commercial invoice
  * isn't in yet" are two sentences, as they say two things (the declaration sheet's first walk, 11 November).
  */
-/** A name as it stands in a text, never as the start of a longer word ("Document" in "Documents"). */
-const wordEnd = (n: string) => new RegExp(`${n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\p{N}\\p{M}])`, "gu");
 function wordsOf(x: string, names: string[] = [], things: string[] = []): string[] {
+  const k = `${listId(names)}|${listId(things)}|${x}`;
+  const hit = wordsKept.get(k);
+  if (hit) return hit;
+  const r = wordsOfNow(x, names, things);
+  if (wordsKept.size >= 50000) wordsKept.clear();
+  wordsKept.set(k, r);
+  return r;
+}
+function wordsOfNow(x: string, names: string[], things: string[]): string[] {
   let t = x;
   // (each name swapped once, the longest first, for a mark no shorter name can match inside: "الاعتماد" never inside
   // "الاعتماد المستندي"; a document by its own number, the same in each of its spellings)
@@ -212,32 +237,32 @@ export const eblCalledBill = (text: string): boolean => {
   return (/\beBL\b/.test(text) || /\belectronic bill\b/i.test(t)) && /\bbill of lading\b/i.test(t);
 };
 
+// (the verb and its own day: "Arrives: Shuwaikh Port · 10 Nov 2026", "ships around 8 Nov"; never past another verb to
+// its day, as "Left 1 Oct · arrives 31 Oct"; the patterns made once, not for every text)
+const EN_DATE = "(\\d{1,2}) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)[a-z]*\\.?(?: (\\d{4}))?";
+const EN_SPAN = "(?:(?!\\b(?:arrives|ships|sails|departs|leaves port|arrived|shipped|sailed|departed|left)\\b)[^.;\\n]){0,40}?";
+const EN_COMING = new RegExp(`\\b(arrives|ships|sails|departs|leaves port)\\b${EN_SPAN}\\b${EN_DATE}`, "gi");
+const EN_DONE = new RegExp(`\\b(arrived|shipped|sailed|departed|left)\\b${EN_SPAN}\\b${EN_DATE}`, "gi");
+// (and in Arabic: "تصل في 10 نوفمبر" once it has come, "وصلت في 28 نوفمبر" before it)
+const AR_MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
+const AR_DATE = `(\\d{1,2}) (${AR_MONTHS.join("|")})(?: (\\d{4}))?`;
+const AR_SPAN = "(?:\\s(?:(?!(?:^|\\s)(?:تصل|يصل|تُشحن|يُشحن|تبحر|تغادر|وصلت|وصل|شُحنت|شُحن|أبحرت|غادرت)(?:\\s|$))[^.؛\\n]){0,40}?)??";
+const AR_COMING = new RegExp(`(?:^|\\s)(تصل|يصل|تُشحن|يُشحن|تبحر|تغادر)${AR_SPAN}\\s${AR_DATE}`, "g");
+const AR_DONE = new RegExp(`(?:^|\\s)(وصلت|وصل|شُحنت|شُحن|أبحرت|غادرت)${AR_SPAN}\\s${AR_DATE}`, "g");
 /**
  * A day said in the wrong tense for today: "arrives 10 Nov" once the tenth has come, "arrived 28 Nov" before it
  * (the dates card and the e-mail's arrival line read "Arrives" on the day the goods came in, run K, 10 November).
  */
 export function tenseSlips(text: string, now: number): string[] {
   const out: string[] = [], today = kuwaitDay(now), year = Number(today.slice(0, 4));
+  // (a text with no day in it says no day too early or too late)
+  if (!/\d/.test(text)) return out;
   const day = (d: string, m: string, y?: string) => `${y ?? year}-${String(MONTHS.indexOf(m.slice(0, 3).toLowerCase()) + 1).padStart(2, "0")}-${d.padStart(2, "0")}`;
-  const date = "(\\d{1,2}) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)[a-z]*\\.?(?: (\\d{4}))?";
-  // (the verb and its own day: "Arrives: Shuwaikh Port · 10 Nov 2026", "ships around 8 Nov"; never past another verb to
-  // its day, as "Left 1 Oct · arrives 31 Oct")
-  const verbs = "arrives|ships|sails|departs|leaves port|arrived|shipped|sailed|departed|left";
-  const span = `(?:(?!\\b(?:${verbs})\\b)[^.;\\n]){0,40}?`;
-  for (const m of text.matchAll(new RegExp(`\\b(arrives|ships|sails|departs|leaves port)\\b${span}\\b${date}`, "gi")))
-    if (day(m[2], m[3], m[4]) < today) out.push(`says "${m[0]}" after that day`);
-  for (const m of text.matchAll(new RegExp(`\\b(arrived|shipped|sailed|departed|left)\\b${span}\\b${date}`, "gi")))
-    if (day(m[2], m[3], m[4]) > today) out.push(`says "${m[0]}" before that day`);
-  // (and in Arabic: "تصل في 10 نوفمبر" once it has come, "وصلت في 28 نوفمبر" before it)
-  const AR = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
-  const arDate = `(\\d{1,2}) (${AR.join("|")})(?: (\\d{4}))?`;
-  const arDay = (d: string, m: string, y?: string) => `${y ?? year}-${String(AR.indexOf(m) + 1).padStart(2, "0")}-${d.padStart(2, "0")}`;
-  const arVerbs = "تصل|يصل|تُشحن|يُشحن|تبحر|تغادر|وصلت|وصل|شُحنت|شُحن|أبحرت|غادرت";
-  const arSpan = `(?:\\s(?:(?!(?:^|\\s)(?:${arVerbs})(?:\\s|$))[^.؛\\n]){0,40}?)??`;
-  for (const m of text.matchAll(new RegExp(`(?:^|\\s)(تصل|يصل|تُشحن|يُشحن|تبحر|تغادر)${arSpan}\\s${arDate}`, "g")))
-    if (arDay(m[2], m[3], m[4]) < today) out.push(`says "${m[0].trim()}" after that day`);
-  for (const m of text.matchAll(new RegExp(`(?:^|\\s)(وصلت|وصل|شُحنت|شُحن|أبحرت|غادرت)${arSpan}\\s${arDate}`, "g")))
-    if (arDay(m[2], m[3], m[4]) > today) out.push(`says "${m[0].trim()}" before that day`);
+  const arDay = (d: string, m: string, y?: string) => `${y ?? year}-${String(AR_MONTHS.indexOf(m) + 1).padStart(2, "0")}-${d.padStart(2, "0")}`;
+  for (const m of text.matchAll(EN_COMING)) if (day(m[2], m[3], m[4]) < today) out.push(`says "${m[0]}" after that day`);
+  for (const m of text.matchAll(EN_DONE)) if (day(m[2], m[3], m[4]) > today) out.push(`says "${m[0]}" before that day`);
+  for (const m of text.matchAll(AR_COMING)) if (arDay(m[2], m[3], m[4]) < today) out.push(`says "${m[0].trim()}" after that day`);
+  for (const m of text.matchAll(AR_DONE)) if (arDay(m[2], m[3], m[4]) > today) out.push(`says "${m[0].trim()}" before that day`);
   return out;
 }
 
@@ -249,11 +274,14 @@ export function strangersNamed(st: Pick<State, "orgs" | "docs">, s: Shipment, te
   const out: string[] = [];
   const all = Object.values(st.orgs);
   for (const o of all) {
-    if (o.kind === "operator" || o.kind === "customs" || o.kind === "agency" || ever.has(o.id) || partOf(st, s, o.id)) continue;
+    if (o.kind === "operator" || o.kind === "customs" || o.kind === "agency" || ever.has(o.id)) continue;
+    // (whether it is on the file, asked only of a company the text names: the cheap look first)
+    let part: boolean | undefined;
     for (const n of [o.name.en, o.short.en, o.name.ar, o.short.ar]) {
       if (!n || n.length < 8) continue;
       const i = text.indexOf(n);
       if (i < 0 || /[\p{L}\d]$/u.test(text.slice(0, i)) || /^[\p{L}\d]/u.test(text.slice(i + n.length))) continue;
+      if ((part ??= partOf(st, s, o.id))) break;
       // (a longer name that holds it is another company's: its own)
       if (all.some((x) => x.id !== o.id && [x.name.en, x.short.en, x.name.ar, x.short.ar].some((y) => y && y.length > n.length && y.includes(n) && text.includes(y)))) continue;
       out.push(o.name.en);
