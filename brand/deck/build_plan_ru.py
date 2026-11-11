@@ -22,6 +22,7 @@ research/models/russia-financials/plan.py.
     python3 build_plan_ru.py && NODE_PATH=$(npm root -g) DECK=plan-ru node render.js --previews
 """
 import os
+import re
 import build_plan as P
 from build_plan import (at, title, bubble, item, tick, svg, stat, tile, ic, mix, journey_col, journey_band, comp_card, tl_point,
                         NAVY, INK, BODY, MUTED, FAINT, SEA, SEA_SOFT, LINE, OK, OK_SOFT, BAD, BAD_SOFT, PALE, CARD_LINE, RULE_DARK, IMG)
@@ -49,13 +50,14 @@ def band(text, color=SEA, bg=SEA_SOFT, y=None, x=120, w=1680):
 
 
 def divider(head, line, points):
-    """a section's opening, as in the government deck: dark, its name and promise, and what the section holds"""
-    rows = "".join(f'<p style="font-size:27px;line-height:1.35;font-weight:500;color:#fff;margin-top:{0 if k == 0 else 26}px">{t}</p>'
+    """a section's opening: its name and promise, and what the section holds; light, with dark type (the owner's father,
+    11 Nov: white type is unreadable)"""
+    rows = "".join(f'<p style="font-size:27px;line-height:1.35;font-weight:500;color:{NAVY};margin-top:{0 if k == 0 else 26}px">{t}</p>'
                    for k, t in enumerate(points))
     slide(at(120, 0, 1680, f'<div style="height:1080px;display:grid;grid-template-columns:1fr 1fr;gap:120px;align-items:center">'
-                           f'<div><div style="font-size:84px;font-weight:600;line-height:1.08;color:#fff">{head}</div>'
-                           f'<p style="margin-top:30px;font-size:30px;line-height:1.4;color:{PALE}">{line}</p></div>'
-                           f'<div style="border-left:2px solid {mix("#ffffff", .2, NAVY)};padding:8px 0 8px 56px">{rows}</div></div>'), hero="dark")
+                           f'<div><div style="font-size:84px;font-weight:600;line-height:1.08;color:{NAVY}">{head}</div>'
+                           f'<p style="margin-top:30px;font-size:30px;line-height:1.4;color:{BODY}">{line}</p></div>'
+                           f'<div style="border-left:3px solid {SEA};padding:8px 0 8px 56px">{rows}</div></div>'), hero="light")
 
 
 # Cyrillic from the same Inter (the deck's own files are Latin only): the system's Inter, cut to Cyrillic, ₽ and №
@@ -73,14 +75,14 @@ slide(f"""
 
 # ================================================================================================= 2 резюме
 EXEC = [
-    ("Sila: цифровая экосистема внешней торговли.", "Бизнес, банки и государство работают в единой среде с одними проверенными данными. Искусственный интеллект анализирует каждую сделку и весь импорт: бизнесу даёт аналитику рынка, цен и поставщиков и ответы на вопросы, таможне и ведомствам выявляет признаки нарушений и предлагает профили риска, государству готовит аналитику для решений. Решения остаются за людьми и ведомствами."),
+    ("Sila: цифровая экосистема внешней торговли.", "Бизнес, банки и государство работают в единой среде с одними проверенными данными. Искусственный интеллект собирает и анализирует данные каждой сделки и всего импорта, строит прогнозы и три сценария развития, негативный, базовый и позитивный, и обновляет их в реальном времени, с каждой новой партией. По ним бизнес выбирает поставщиков, цены и сроки, таможня и ведомства планируют контроль, а государство принимает решения по бюджету и торговой политике. Решения принимают сами пользователи."),
     ("Проблема.", "Импорт России составляет 279 млрд $ в год, а документы к нему ходят копиями по почте и в мессенджерах. Таможня видит их только при декларировании, стоимость и происхождение часто проверяются после выпуска, а бизнес теряет время и деньги на простоях и повторных запросах."),
-    ("Ценность.", "Государство получает больше платежей в бюджет, контроль до прибытия товаров и аналитику для планирования и торговой политики, без расходов бюджета. Бизнес получает быстрый выпуск, меньше запросов и доначислений и документы, которым доверяют таможня и банки."),
-    ("Стратегия.", "Сначала предварительная проверка всего импорта через Sila становится обязательной с 2027 года, как в Египте. На этих данных Sila строит декларирование и аналитику для бизнеса и государства. Цель: единая цифровая среда внешней торговли, в которой бизнес и государство работают с одними данными."),
+    ("Ценность.", "Государство получает больше платежей в бюджет, контроль до прибытия товаров и прогнозы для бюджета и торговой политики, без расходов бюджета. Бизнес получает быстрый выпуск, меньше запросов и доначислений и документы, которым доверяют таможня и банки."),
+    ("Стратегия.", "Сначала предварительная проверка всего импорта через Sila становится обязательной с 2027 года, как в Египте. На этих данных Sila строит декларирование, прогнозы и сценарии для бизнеса и государства. Цель: единая цифровая среда внешней торговли, в которой бизнес и государство работают с одними данными."),
 ]
 
 PATH = [("2027: весь импорт в Sila", "Решение Правительства; документы каждой импортной партии проверяются до прибытия"),
-        ("2028–2029: аналитика", "Аналитика и профили риска для ФТС, ведомств и Правительства; банки работают в Sila"),
+        ("2028–2029: прогнозы", "Прогнозы, сценарии и профили риска для ФТС, ведомств и Правительства; банки работают в Sila"),
         ("2030: автоматический выпуск", "Проверенные данные для полной автоматизации выпуска; Sila подаёт 16% деклараций"),
         ("К 2035 году: единая среда", "Единая цифровая среда внешней торговли; Sila подаёт 31% деклараций")]
 
@@ -203,10 +205,12 @@ PLATFORM4 = [("users", "Все участники в одной среде", "К
              ("shield-check", "Проверка до прибытия", "Документы сверяются между собой, с законом и с ценами импорта, пока товар в пути."),
              ("file-text", "Декларирование и выпуск", "Декларация готовится по проверенным данным; решение о выпуске принимает таможня."),
              ("landmark", "Банки и расчёты", "Аккредитивы и инкассо по тому же комплекту документов; оплата сверяется с ввозом.")]
-AI4 = [("gauge", "Анализ торговли", "Цены, страны, маршруты и отклонения по каждой сделке и по всему импорту России."),
-       ("radar", "Профили риска", "ИИ выявляет новые схемы нарушений и предлагает таможне профили риска; применять их решает ФТС."),
-       ("message-circle", "Ответы на вопросы", "Участники и инспекторы спрашивают о партии, требованиях и законе и получают ответ со ссылкой на источник."),
-       ("database", "Отчёты и панели", "Для таможни, ведомств, Правительства, банков и импортёров, по данным каждой партии.")]
+# the owner's father, 11 Nov: analytics alone interests no one; data, analysis, synthesis, then a forecast and scenarios
+# (negative, base, positive) kept up to date, and the user decides by them
+AI4 = [("gauge", "Анализ торговли", "Цены, страны, маршруты, участники и отклонения по каждой сделке и по всему импорту России."),
+       ("trending-up", "Прогнозы", "Платежи, объёмы, цены, сроки выпуска и загрузка портов на недели и месяцы вперёд."),
+       ("split", "Сценарии для решений", "Негативный, базовый и позитивный, с последствиями каждого; обновляются с каждой новой партией."),
+       ("radar", "Риски и ответы на вопросы", "ИИ предлагает таможне профили риска и отвечает участникам со ссылкой на источник; решают ФТС и ведомства.")]
 
 
 def sol_card(head, rows, bg="#fff", border=CARD_LINE, dot=SEA_SOFT):
@@ -218,14 +222,14 @@ slide(f"""
 {title("Sila объединяет бизнес и государство в одной цифровой среде")}
 <div style="position:absolute;left:120px;top:196px;width:1680px;display:grid;grid-template-columns:1fr 1fr;gap:28px">
 {sol_card("Единая среда", PLATFORM4)}
-{sol_card("Аналитика на основе искусственного интеллекта", AI4, SEA_SOFT, mix(SEA, .2, SEA_SOFT), "#fff")}
+{sol_card("Искусственный интеллект: прогнозы и сценарии", AI4, SEA_SOFT, mix(SEA, .2, SEA_SOFT), "#fff")}
 </div>
-{band(B + "Решения остаются за людьми:</b> ИИ анализирует и предлагает, а таможня, ведомства и банки решают в своих системах. Каждая проверка опирается на правило и норму права и даёт одинаковый результат для одинаковых документов.", y=790)}
+{band(B + "Решение принимает пользователь:</b> ИИ анализирует, прогнозирует и предлагает сценарии, а компании, банки, таможня и ведомства решают сами, в своих системах. Каждая проверка опирается на правило и норму права и даёт одинаковый результат для одинаковых документов.", y=790)}
 """, src="Платформа Sila в целевом виде, предлагаемом к запуску в России.")
 
 # ================================================================================================= ДЛЯ ГОСУДАРСТВА
-divider("Для государства", "Больше доходов бюджета, контроль до прибытия товаров и данные для решений, без расходов бюджета",
-        ["Траектория государства и место Sila", "Что получают ФТС, Банк России и разрешительные органы", "Аналитика для решений государства",
+divider("Для государства", "Больше доходов бюджета, контроль до прибытия товаров и прогнозы для решений, без расходов бюджета",
+        ["Траектория государства и место Sila", "Что получают ФТС, Банк России и разрешительные органы", "Прогнозы и сценарии для решений государства",
          "Доходы, планирование и контроль", "Запуск с 2027 года: опыт Египта и российские прецеденты"])
 
 # ================================================================================================= 6 меры ФТС
@@ -331,35 +335,120 @@ slide(f"""
     f'<div><div style="font-size:22px;font-weight:600;color:#fff">{h}</div><p style="font-size:18px;line-height:1.45;color:{PALE};margin-top:6px">{t}</p></div>' for h, t in VALUE_GAIN) + '</div>')}
 """, src="Таможенный кодекс Евразийского экономического союза, ст. 38–39 (метод по стоимости сделки) и гл. 50 (контроль после выпуска); НДС 22% с 01.01.2026 (425-ФЗ). Партия на слайде условная, расчёт иллюстративный.")
 
-# ================================================================================================= гос: аналитика
-# the analytics the state gets from the data of every deal, each area with the bodies it serves (owner, 11 Nov: not a
-# panel of one product's prices; prices, supply chains, links between companies, forecasts, the effect of measures, payments)
-ANALYTICS6 = [("coins", "Цены сделок", "Рыночные цены по каждому товару и стране из реальных контрактов; занижение, демпинг и влияние пошлин на цены.", "ФТС, Минпромторг"),
-              ("route", "Цепочки поставок", "Страна происхождения, страна отправки и маршрут каждой партии; переотправка через третьи страны и схемы обхода пошлин.", "ФТС, Минэкономразвития"),
-              ("network", "Связи участников", "Импортёры, поставщики, перевозчики и банки по всей истории сделок; компании-однодневки и повторяющиеся схемы.", "ФТС, ФНС, Росфинмониторинг"),
-              ("calendar-check", "Прогнозы", "Таможенные платежи по партиям в пути на недели вперёд; загрузка портов и пунктов пропуска; поставки критически важных товаров.", "Минфин, Минтранс, Минпромторг"),
-              ("gauge", "Моделирование мер", "Как новая пошлина или требование скажется на объёмах, ценах, странах и поступлениях; после введения эффект виден по каждой партии.", "Правительство, Евразийская экономическая комиссия"),
-              ("landmark", "Расчёты по импорту", "Валюта и сроки оплаты, авансы без подтверждённого ввоза, доля расчётов в рублях по товарам и странам.", "Банк России")]
-HOW3 = [("Данные каждой сделки", "Документы всего импорта поступают от участников сделки до прибытия товаров, сверенными между собой."),
-        ("Искусственный интеллект", "Находит закономерности и отклонения, строит прогнозы и сценарии, отвечает на вопросы ведомств со ссылкой на данные."),
-        ("Доступ по полномочиям", "Каждое ведомство видит данные в пределах своих полномочий; решения принимает само ведомство.")]
+# ================================================================================================= гос: прогнозы и сценарии
+# not analytics alone (the owner's father, 11 Nov): data, analysis, synthesis, a forecast and three scenarios, negative,
+# base and positive, kept up to date as each consignment comes in; the user decides by them, in its own system
+CHAIN6 = [("database", "Сбор данных", "Документы каждой партии от участников сделки, до прибытия"),
+          ("scan-search", "Анализ", "Сверка документов, цены, отклонения и закономерности"),
+          ("layers", "Синтез", "Партии, участники, маршруты и платежи в одной картине"),
+          ("trending-up", "Прогноз", "Платежи, объёмы, цены и сроки на недели и месяцы вперёд"),
+          ("split", "Сценарии", "Негативный, базовый и позитивный, с последствиями каждого"),
+          ("user-check", "Решение", "Принимает пользователь, в своей системе")]
+FORECAST6 = [("coins", "Платежи в бюджет", "Прогноз таможенных платежей по партиям в пути на недели вперёд; сценарии поступлений на квартал и год.", "Минфин, ФТС"),
+             ("trending-up", "Цены и объёмы", "Прогноз цен и объёмов импорта по каждому товару и стране из реальных контрактов; ранние признаки демпинга и дефицита.", "Минпромторг, Минэкономразвития"),
+             ("scale", "Сценарии мер", "Как новая пошлина или требование скажется на объёмах, ценах, странах и поступлениях: три сценария до введения, факт по каждой партии после.", "Правительство, Евразийская экономическая комиссия"),
+             ("route", "Поставки и логистика", "Прогноз поставок критически важных товаров и загрузки портов и пунктов пропуска; сценарии при закрытии маршрута или страны.", "Минпромторг, Минтранс"),
+             ("network", "Риски и схемы", "Связи импортёров, поставщиков, перевозчиков и банков; прогноз платежей под риском; профили риска для таможни.", "ФТС, ФНС, Росфинмониторинг"),
+             ("landmark", "Расчёты по импорту", "Прогноз оплаты импорта по валютам и срокам; авансы без подтверждённого ввоза; доля расчётов в рублях.", "Банк России")]
 
 
-def analytics_card(icon, head, text, who):
-    return (f'<div class="card" style="padding:24px 28px;height:252px;display:flex;flex-direction:column">'
+def chain6(y=196, h=150, gap=34):
+    """the six steps from the data to the user's decision, the decision set apart"""
+    bw = (1680 - gap * (len(CHAIN6) - 1)) / len(CHAIN6)
+    out = []
+    for i, (icon, head, line) in enumerate(CHAIN6):
+        last = i == len(CHAIN6) - 1
+        bx = 120 + i * (bw + gap)
+        out.append(at(round(bx), y, round(bw), f'<div class="card{" emph" if last else ""}" style="height:{h}px;padding:18px 20px">'
+                                              f'<div class="row" style="align-items:center;gap:10px">{ic(icon, 26, SEA)}<div style="font-size:20px;font-weight:600;color:{NAVY}">{head}</div></div>'
+                                              f'<p style="font-size:16px;line-height:1.4;color:{BODY};margin-top:10px">{line}</p></div>'))
+        if not last:
+            out.append(at(round(bx + bw + 4), y + h // 2 - 13, 26, ic("arrow-right", 26, SEA, 2.2)))
+    return "".join(out)
+
+
+def forecast_card(icon, head, text, who):
+    return (f'<div class="card" style="padding:22px 28px;height:232px;display:flex;flex-direction:column">'
             f'<div class="row" style="align-items:center;gap:14px">{bubble(icon, 44)}<div style="font-size:21px;font-weight:600;color:{NAVY}">{head}</div></div>'
             f'<p style="font-size:17.5px;line-height:1.42;color:{BODY};margin-top:12px">{text}</p>'
             f'<p style="font-size:15.5px;line-height:1.35;color:{SEA};font-weight:600;margin-top:auto;padding-top:10px;border-top:1px solid {LINE}">{who}</p></div>')
 
 
 slide(f"""
-{title("Полная картина импорта: от цены сделки до эффекта каждой меры")}
-<div style="position:absolute;left:120px;top:196px;width:1680px;display:grid;grid-template-columns:repeat(3,1fr);gap:20px 28px">
-{"".join(analytics_card(*a) for a in ANALYTICS6)}
+{title("Прогнозы и сценарии для решений государства в реальном времени")}
+{chain6()}
+<div style="position:absolute;left:120px;top:372px;width:1680px;display:grid;grid-template-columns:repeat(3,1fr);gap:18px 28px">
+{"".join(forecast_card(*a) for a in FORECAST6)}
 </div>
-{at(120, 754, 1680, f'<div class="card dark" style="padding:26px 38px;display:grid;grid-template-columns:repeat(3,1fr);gap:44px">' + "".join(
-    f'<div><div style="font-size:21px;font-weight:600;color:#fff">{h}</div><p style="font-size:17.5px;line-height:1.45;color:{PALE};margin-top:6px">{t}</p></div>' for h, t in HOW3) + '</div>')}
-""", src="Аналитика Sila по документам каждой импортной партии; адресаты указаны по полномочиям ведомств.")
+{band(B + "Прогнозы и сценарии пересчитываются в реальном времени,</b> с каждым новым документом и каждой партией. Каждое ведомство видит данные в пределах своих полномочий и решает само, в своей системе.", y=870)}
+""", src="Прогнозы и сценарии Sila по документам каждой импортной партии; адресаты указаны по полномочиям ведомств.")
+
+# ================================================================================================= гос: пример сценариев
+# an example of the three scenarios for one measure: a duty on a group of goods rises from 5% to 10% (VAT 22% on value and
+# duty); customs payments per unit of value go up by the ratio below, and the import volume and the suppliers' prices
+# settle within about half a year to each scenario's level. Illustrative, and said so on the slide. The cards read the
+# chart's last month, so the two always agree.
+GREEN = "#1e8a52"   # the positive scenario: the deck's OK reads grey beside BAD and SEA in a chart (dataviz chroma check)
+RATE = (.10 + .22 * 1.10) / (.05 + .22 * 1.05)
+SCEN = [("Негативный", BAD, -.25, 0, "+7%", "Ввоз уходит в переотправку через третьи страны и в «серый» импорт; на рынке не хватает товара."),
+        ("Базовый", SEA, -.08, 0, "+5%", "Импорт снижается умеренно; часть спроса переходит к российским производителям."),
+        ("Позитивный", GREEN, -.03, -.015, "+3%", "Спрос устойчив; поставщики снижают цены, чтобы сохранить рынок.")]
+pct = lambda v: f"{v * 100:+.0f}%".replace("-", "−")
+settle = lambda t: 1 - 2.718281828 ** (-t / 2)
+scen_index = lambda vol, pr, t: 100 * RATE * (1 + vol * settle(t)) * (1 + pr * settle(t))
+END = 12
+assert [pct(scen_index(v, p, END) / 100 - 1) for _, _, v, p, *_ in SCEN] == ["−9%", "+12%", "+16%"]
+assert [pct(v * settle(END)) for _, _, v, *_ in SCEN] == ["−25%", "−8%", "−3%"]
+assert abs((1.10 / 1.05 - 1) - .0476) < 1e-3 and abs(1.10 / 1.05 * .985 - 1.0319) < 1e-3   # base +5%, positive +3% on the market
+
+
+def scenario_chart(w=920, h=500):
+    """customs payments on the group, index 100 = the month before; the record to the measure, then the three scenarios"""
+    x0, x1, y0, y1 = 64, w - 150, 16, h - 50
+    lo, hi = 80, 125
+    X = lambda m: x0 + (m + 6) / 18 * (x1 - x0)
+    Y = lambda v: y1 - (v - lo) / (hi - lo) * (y1 - y0)
+    grid = "".join(f'<line x1="{x0}" x2="{x1}" y1="{Y(v):.1f}" y2="{Y(v):.1f}" stroke="{LINE}" stroke-width="1"/>'
+                   f'<text x="{x0 - 12}" y="{Y(v) + 5:.1f}" text-anchor="end" font-size="15" fill="{MUTED}">{v}</text>' for v in (80, 90, 100, 110, 120))
+    ticks = "".join(f'<text x="{X(m):.1f}" y="{y1 + 26}" text-anchor="middle" font-size="15" fill="{MUTED}">{str(m).replace("-", "−")}</text>' for m in (-6, -3, 0, 3, 6, 9, 12))
+    fact = [99, 101, 98, 100, 102, 99, 100]
+    path = lambda pts: "M" + " L".join(f"{X(m):.1f} {Y(v):.1f}" for m, v in pts)
+    months = [k / 4 for k in range(0, END * 4 + 1)]
+    lines = {n: [(0, 100)] + [(m, scen_index(v, p, m)) for m in months if m > 0] for n, _, v, p, *_ in SCEN}
+    area = path(lines["Негативный"]) + " L" + " L".join(f"{X(m):.1f} {Y(v):.1f}" for m, v in reversed(lines["Позитивный"])) + " Z"
+    labels = ""
+    for n, c, *_ in SCEN:
+        m, v = lines[n][-1]
+        labels += (f'<circle cx="{X(m):.1f}" cy="{Y(v):.1f}" r="5" fill="{c}" stroke="#fff" stroke-width="2"/>'
+                   f'<text x="{X(m) + 14:.1f}" y="{Y(v) + 5:.1f}" font-size="16" font-weight="600" fill="{NAVY}">{n} {v:.0f}</text>')
+    return (f'<svg width="{w}" height="{h}" viewBox="0 0 {w} {h}" style="display:block;font-family:Inter">{grid}{ticks}'
+            f'<path d="{area}" fill="{SEA_SOFT}"/>'
+            f'<line x1="{X(0):.1f}" x2="{X(0):.1f}" y1="{y0}" y2="{y1}" stroke="{MUTED}" stroke-width="1.5" stroke-dasharray="5 5"/>'
+            f'<text x="{X(0) + 10:.1f}" y="{y0 + 14}" font-size="15" fill="{BODY}">Введение меры</text>'
+            f'<path d="{path(list(zip(range(-6, 1), fact)))}" fill="none" stroke="{NAVY}" stroke-width="2.5" stroke-linejoin="round"/>'
+            f'<text x="{X(-6):.1f}" y="{Y(101) - 12:.1f}" font-size="15" fill="{BODY}">Факт</text>'
+            + "".join(f'<path d="{path(lines[n])}" fill="none" stroke="{c}" stroke-width="2.5" stroke-linejoin="round"/>' for n, c, *_ in SCEN)
+            + labels
+            + f'<text x="{(x0 + x1) / 2:.1f}" y="{h - 4}" text-anchor="middle" font-size="15" fill="{MUTED}">Месяцы до и после введения меры</text></svg>')
+
+
+def scenario_card(name, color, vol, pr, price, why):
+    pay = pct(scen_index(vol, pr, END) / 100 - 1)
+    cell = lambda big, lab: f'<div><div class="num" style="font-size:30px">{big}</div><div style="font-size:15px;color:{MUTED};margin-top:4px">{lab}</div></div>'
+    return (f'<div class="card" style="height:196px;padding:18px 26px;display:flex;flex-direction:column">'
+            f'<div class="row" style="align-items:center;gap:12px"><span style="width:30px;height:4px;border-radius:2px;background:{color}"></span>'
+            f'<div style="font-size:22px;font-weight:600;color:{NAVY}">{name} сценарий</div></div>'
+            f'<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:12px">{cell(pct(vol * settle(END)), "Импорт")}{cell(pay, "Таможенные платежи")}{cell(price, "Цены на рынке")}</div>'
+            f'<p style="font-size:16px;line-height:1.4;color:{BODY};margin-top:14px">{why}</p></div>')
+
+
+slide(f"""
+{title("Каждая мера оценивается по трём сценариям до её введения")}
+{at(120, 196, 1000, f'<div class="card" style="padding:26px 36px 18px;height:620px"><div class="h3" style="font-size:22px">Условный пример: ввозная пошлина на товарную группу повышается с 5% до 10%</div>'
+    f'<p style="font-size:16px;color:{MUTED};margin:4px 0 14px">Таможенные платежи по группе, индекс: 100 = месяц до введения меры</p>{scenario_chart()}</div>')}
+{at(1150, 196, 650, '<div style="display:flex;flex-direction:column;gap:16px">' + "".join(scenario_card(*c) for c in SCEN) + '</div>')}
+{band(B + "Решение принимает Правительство.</b> Sila показывает последствия каждого сценария; после введения меры прогноз сверяется с фактом по каждой партии и пересчитывается в реальном времени.", y=846)}
+""", src="Условный пример; расчёт иллюстративный: пошлина 5% → 10%, НДС 22% на стоимость и пошлину; объёмы и цены приходят к уровню сценария примерно за полгода.")
 
 # ================================================================================================= гос 4: стратегия ФТС
 NOW = [("server", "Декларирование сегодня", "Декларации подаются электронно, 86% регистрируются автоматически. Автоматически выпускается 28%: система управления рисками оценивает заявленные сведения, а документы к ним остаются копиями декларанта."),
@@ -408,7 +497,7 @@ slide(f"""
 
 # ================================================================================================= гос: что получает государство
 VALUE6 = [("coins", "Доходы бюджета", "≈ 59 млрд ₽", "в год даёт каждый процент роста таможенных поступлений при 5,91&nbsp;трлн&nbsp;₽, перечисленных ФТС; схемы с фиктивными инвойсами глава ФТС оценивает в 300&nbsp;млрд&nbsp;₽ за пять лет", "Недобор выявляется до выпуска, с суммой под риском"),
-          ("gauge", "Аналитика", "Весь импорт", "цены, страны, маршруты и участники каждой сделки; ИИ находит отклонения и отвечает на вопросы ведомств", "Решения опираются на данные о каждой партии"),
+          ("split", "Прогнозы и сценарии", "3 сценария", "негативный, базовый и позитивный: платежи, объёмы, цены и загрузка портов; обновляются с каждой новой партией", "Решения принимаются по прогнозу, а не по отчёту"),
           ("calendar-check", "Планирование", "До прибытия", "платежи по партиям в пути известны заранее; загрузка портов, пунктов пропуска и лабораторий видна заранее", "Поступления в бюджет и ресурсы планируются по фактическим данным"),
           ("shield-check", "Контроль", "28% → 100%", "доля автоматического выпуска сегодня и цель стратегии к 2030 году; ведомства заранее знают, какие проверки нужны партии", "Проверенные данные: то, чего не хватает автоматическому выпуску"),
           ("trending-up", "Торговля", "1% торговли", "теряется за каждый лишний день ожидания отгрузки, по исследованию Всемирного банка; в Египте выпуск сократился с 16–29 до 3–9 дней", "Быстрый выпуск без ослабления контроля"),
@@ -424,7 +513,7 @@ def value_card(icon, area, big, what, sila, h=318):
 
 
 slide(f"""
-{title("Государство получает рост доходов, аналитику и управление импортом")}
+{title("Государство получает рост доходов, прогнозы и управление импортом")}
 <div style="position:absolute;left:120px;top:196px;width:1680px;display:grid;grid-template-columns:repeat(3,1fr);gap:22px 28px">
 {"".join(value_card(*v) for v in VALUE6)}
 </div>
@@ -473,7 +562,7 @@ divider("Для бизнеса", "Быстрый выпуск, меньше за
 BIZ6 = [("timer", "Быстрый выпуск", "16–29 → 3–9 дней", "срок выпуска в Египте после перехода на подачу документов до отгрузки; декларация готова к прибытию товаров", "Меньше хранения и простоя в порту"),
         ("banknote", "Затраты на оформление", "12 000 ₽", "за декларацию, по нижней границе рынка (12–26 тыс. ₽); данные уже проверены, ничего не переносится вручную", "Ниже затраты на каждую партию"),
         ("shield-check", "Меньше доначислений", "35,2 млрд ₽", "доначислено бизнесу по итогам таможенных проверок за первое полугодие 2026 года; в Sila расхождения исправляются до выпуска", "Меньше споров и штрафов после выпуска"),
-        ("gauge", "Аналитика до сделки", "До отгрузки", "требования к товару, цены импорта таких же товаров и проверка поставщика по реестрам и санкционным спискам; ИИ отвечает на вопросы", "Поставщик и цена выбираются по данным"),
+        ("split", "Прогнозы для сделки", "3 сценария", "срок выпуска, платежи и затраты по партии: негативный, базовый и позитивный; цены импорта и проверка поставщика до отгрузки", "Поставщик, цена и сроки выбираются по прогнозу"),
         ("landmark", "Банки и расчёты", "Один комплект", "банк работает с теми же проверенными документами по аккредитиву и инкассо; ничего не пересылается заново", "Быстрее расчёты по сделке"),
         ("users", "Законное оформление", "≈ 20%", "импортных деклараций, по оценке участников рынка, подаётся через «серых» брокеров, а отвечает за них импортёр", "В Sila декларирует таможенный представитель из реестра ФТС")]
 
@@ -756,15 +845,30 @@ slide(f"""
 """, src="Модель: research/models/russia-financials/plan.py; объёмы и цены: research/notes/15_ext_russia_market.md.")
 
 # ================================================================================================= render
+EMPH = f".emph{{background:{SEA_SOFT};border-color:{mix(SEA, .22, SEA_SOFT)}}}"
+
+
+def light(body):
+    """no white or pale type on dark anywhere (the owner's father, 11 Nov: white type is unreadable): the shared helpers'
+    dark boxes become light emphasised ones with dark type"""
+    body = body.replace('class="card dark"', 'class="card emph"')
+    body = re.sub(r'color:#fff(?![0-9a-fA-F])', f'color:{NAVY}', body)
+    body = re.sub(f'stroke="{PALE}" stroke-width="(1.75|2.2)"', lambda m: f'stroke="{SEA}" stroke-width="{m.group(1)}"', body)
+    for a, b_ in ((f"color:{PALE}", f"color:{BODY}"), ("color:#dbe7f6", f"color:{BODY}"), (RULE_DARK, LINE)):
+        body = body.replace(a, b_)
+    assert not re.search(r'class="[^"]*\bdark\b', body) and f"color:{PALE}" not in body and "color:#fff;" not in body, "white type left"
+    return body
+
+
 def html(title="Бизнес-план Sila для России"):
     out = []
     for i, (body, src, hero) in enumerate(SLIDES, 1):
-        back = (f'<div class="hero" style="background:radial-gradient(140% 120% at 0% 0%, {mix("#ffffff", .1, NAVY)} 0%, {NAVY} 55%)"></div>' if hero == "dark"
+        back = (f'<div class="hero" style="background:linear-gradient(135deg, #ffffff 0%, {SEA_SOFT} 100%)"></div>' if hero == "light"
                 else f'<img class="hero" src="{IMG}/{hero}" alt="">' if hero else "")
         foot = "" if hero else f'<div class="foot"><span>{"Источник: " + src if src else ""}</span><span style="flex:none">{i}</span></div>'
-        out.append(f'<section class="slide">{back}{body}{foot}</section>')
+        out.append(f'<section class="slide">{back}{light(body)}{foot}</section>')
     return (f'<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>{title}</title>'
-            f"<style>{CSS}</style></head><body>" + "\n".join(out) + f"<script>{P.TYPESET}</script></body></html>")
+            f"<style>{CSS}{EMPH}</style></head><body>" + "\n".join(out) + f"<script>{P.TYPESET}</script></body></html>")
 
 
 if __name__ == "__main__":
