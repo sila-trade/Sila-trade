@@ -39,6 +39,28 @@ const readerOf = (s: Shipment, org: string): Reader =>
   org === s.importer ? "importer" : org === s.guarantee?.bank || (!!s.bank && org === s.bank) ? "bank" : !!s.agent && org === s.agent ? "agent" : "other";
 const nameOf = (st: Pick<State, "orgs">, id: string | undefined, fallback: Bi): Bi => (id && st.orgs[id]?.short) || fallback;
 
+/**
+ * What the delivery order is collected against while a paper bill's originals are out, as `org` reads it, where no
+ * shipping agent on Sila issues it into the file (plan.ts's agent step says it there): an original bill of lading endorsed
+ * by the importer (guide.ts, the delivery order on a paper bill). Run L5 on Test, 11 November: once the bank released the
+ * documents to the importer, its broker read "Collect it there and add it here", the importer "There is nothing for you
+ * to do until then", and neither that the shipping agent wants an original the importer now held (D451).
+ */
+export function doAgainstWords(st: Pick<State, "orgs" | "docs"> & { bankSets?: BankSet[] }, s: Shipment, org: string): Bi | undefined {
+  const at = originalsAt(st, s), line = originalsLine(st, s, org);
+  // (against the bank's shipping guarantee instead, bills.ts guaranteeLine says it)
+  if (!at || !line || at === "agent" || s.guarantee) return undefined;
+  const r = readerOf(s, org), collector = s.broker ?? s.importer;
+  if (r === "importer" && collector !== s.importer && at === "importer") {
+    const c = nameOf(st, collector, b("your broker", "مخلّصكم"));
+    return b(`Give ${c.en} an original bill of lading endorsed by you: the shipping agent issues the delivery order against it.`,
+      `أعطوا ${c.ar} أصل سند شحن مظهّراً منكم، إذ يصدر الوكيل الملاحي إذن التسليم مقابله.`);
+  }
+  const imp = r === "importer" ? b("you", "منكم") : nameOf(st, s.importer, b("the importer", "المستورد"));
+  return b(`The shipping agent issues it against an original bill of lading endorsed by ${imp.en}, and ${line.en}.`,
+    `يصدره الوكيل الملاحي مقابل أصل سند شحن مظهّر ${r === "importer" ? imp.ar : `من ${imp.ar}`}، و${line.ar}.`);
+}
+
 /** Where the originals are, as `org` reads it: a sentence's middle ("the original bills of lading are with your bank"). */
 export function originalsLine(st: Pick<State, "orgs" | "docs"> & { bankSets?: BankSet[] }, s: Shipment, org: string): Bi | undefined {
   const at = originalsAt(st, s);

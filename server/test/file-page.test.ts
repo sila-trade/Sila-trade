@@ -94,7 +94,7 @@ describe("the collecting bank's page says its step once", () => {
 
   it("the originals on their way: the step in hand says what to do once, the form under it its fields alone (D448, run L5 on Test)", () => {
     const id = COMMANDS.createShipment(st, imp, { mode: "sea", country: "IN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CIF Shuwaikh",
-      codes: ["100630000000"], share: true, broker: "mirqab", payment: "cad", collection: "dp", billKind: "bl" } as never) as string;
+      codes: ["100630000000"], share: true, broker: "mirqab", payment: "cad", collection: "dp", billKind: "paper" } as never) as string;
     const s0 = file(id);
     if (s0.awaitingBroker && s0.brokerAskedAt) COMMANDS.acceptShipment(st, { org: s0.awaitingBroker, person: Object.values(st.people).find((p) => p.org === s0.awaitingBroker && !p.left)!.id }, id);
     COMMANDS.submitDocument(st, supplier, id, item(id, "PROFORMA")!.key, pdf("PROFORMA"), "link", undefined, { number: "PI-1", date: AT.slice(0, 10), currency: "USD", total: 30000 } as never);
@@ -141,6 +141,52 @@ describe("the collecting bank's page says its step once", () => {
     expect(got.state).toBe("done");
     expect(got.meta?.ref).toBe("STB-RCV-5");
     expect(got.meta?.at).toBeTruthy();
+  });
+});
+
+describe("the delivery order on a paper bill, the documents released through the bank", () => {
+  it("the broker reads it is collected against an original endorsed by the importer, which the importer holds and gives it (D451, run L5 on Test)", () => {
+    const id = COMMANDS.createShipment(st, imp, { mode: "sea", country: "IN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CIF Shuwaikh",
+      codes: ["100630000000"], share: true, broker: "mirqab", payment: "cad", collection: "dp", billKind: "paper" } as never) as string;
+    const s0 = file(id);
+    if (s0.awaitingBroker && s0.brokerAskedAt) COMMANDS.acceptShipment(st, { org: s0.awaitingBroker, person: Object.values(st.people).find((p) => p.org === s0.awaitingBroker && !p.left)!.id }, id);
+    COMMANDS.submitDocument(st, supplier, id, item(id, "PROFORMA")!.key, pdf("PROFORMA"), "link", undefined, { number: "PI-1", date: AT.slice(0, 10), currency: "USD", total: 30000 } as never);
+    COMMANDS.nameBank(st, imp, id, { name: "Sila Test Bank", email: "tester@example.com", country: "KW" });
+    const bank = file(id).bank!;
+    st.orgs[bank].verified = "verified";
+    const desk = { org: bank, person: Object.values(st.people).find((p) => p.org === bank)!.id };
+    COMMANDS.setCollectionTerms(st, supplier, id, { account: "IN12 3456", charges: "drawer", protest: false, onUnpaid: "hold" } as never);
+    COMMANDS.answerCollection(st, desk, id, true, "STB-COL-6");
+    const calls = bankCalls(st, file(id));
+    for (const i of file(id).checklist.filter((x) => (calls.some((t) => answersCall(t, x.type)) || x.type === "BOE") && isOpen(x) && x.owner === "ningbo"))
+      COMMANDS.submitDocument(st, supplier, id, i.key, pdf(i.type), "link", { dates: { etd, eta } } as never, { number: `${i.type}-1`, currency: "USD", total: 30000, ...(i.type === "BL" ? { consignee: "gulf" } : {}), ...(i.type === "HEALTH" ? { verifyRef: "V-1" } : {}) } as never);
+    for (const i of file(id).checklist.filter((x) => calls.some((t) => answersCall(t, x.type)) && x.state === "needs_correction")) { i.state = "checked"; delete i.reason; }
+    file(id).checks = file(id).checks.filter((c) => c.state !== "fail");
+    COMMANDS.presentAsTheyAre(st, supplier, id);
+    const set = (st.bankSets ?? []).find((x) => x.shipment === id)!;
+    COMMANDS.sendSetOriginals(st, supplier, id, set.id, "DHL Express", "1234567890");
+    COMMANDS.receiveOriginals(st, desk, id, set.id, "STB-RCV-6");
+    const d = dueFrom(st, set);
+    COMMANDS.sendAdvice(st, desk, id, set.id, undefined, { number: "STB-P-6", currency: (d?.currency ?? "USD").toUpperCase(), total: d?.total ?? 30000 } as never);
+    COMMANDS.recordBankAct(st, desk, id, set.id, "released", "STB-PAY-6");
+    // arrived, the delivery order due: no shipping agent on Sila issues it, the broker adds it as the agent gave it
+    // (the importer's own papers in, and its documents sent on to the parties that use them)
+    for (const i of file(id).checklist.filter((x) => x.owner === "gulf" && isOpen(x))) i.state = "checked";
+    COMMANDS.releaseDocuments(st, imp, id, [file(id).broker!, "kgac"], file(id).checklist.filter((i) => i.doc).map((i) => i.doc!));
+    const later = Date.parse(eta) + 86_400_000;
+    setEnv({ now: () => later });
+    const leadOf = (org: string) => {
+      const v = viewFor(st, org), p = Object.values(v.people).find((x) => x.org === org && !x.left)!, s = v.shipments.find((x) => x.id === id)!;
+      const me = { ws: org === s.broker ? "broker" : "trade", org: v.orgs[org], person: p, actor: { org, person: p.id }, admin: true, licensed: true, st: v } as unknown as Parameters<typeof planBi>[1];
+      return planBi(s, me, later);
+    };
+    const dlv = file(id).checklist.find((x) => x.type === "DO")!;
+    expect(isOpen(dlv)).toBe(true);
+    const broker = leadOf(file(id).broker!), importer = leadOf("gulf");
+    expect(broker.body.en).toMatch(/against an original bill of lading endorsed by .+, and .+ has the original bills of lading\./);
+    expect(importer.body.en).toMatch(/^.*Give .+ an original bill of lading endorsed by you: the shipping agent issues the delivery order against it\./);
+    expect(importer.body.en).not.toMatch(/nothing for you to do/);
+    expect(importer.body.ar).toMatch(/أصل سند شحن مظهّراً منكم/);
   });
 });
 
