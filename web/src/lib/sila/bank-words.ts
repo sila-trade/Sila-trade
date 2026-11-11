@@ -1,7 +1,7 @@
 import { type Bi, arDocs, arFor, lowerFirst, owns, upperFirst } from "../i18n";
 import { fmtDate, kwDay } from "../format";
 import { clock } from "./env";
-import { eblWithPresentation, presentationDue, titleBankStep, actName, actTo, adviceTotal, callsOnFile, creditNames, creditOf, dueFrom, eucp, financedBy, importerAsk, instructionWhat, maturityOf, nextActs, payByOf, presentBy, protestOnReturn, requestName, shortDue, shortList, shortOwed, tenorText, unpaidAdvice, unpaidInstruction } from "./bank";
+import { eblWithPresentation, presentationDue, titleBankStep, titleNextNow, actName, actTo, adviceTotal, callsOnFile, creditNames, creditOf, dueFrom, eucp, financedBy, importerAsk, instructionWhat, maturityOf, nextActs, payByOf, presentBy, protestOnReturn, requestName, shortDue, shortList, shortOwed, tenorText, unpaidAdvice, unpaidInstruction } from "./bank";
 import { guaranteeLine, guaranteeStage } from "./bills";
 import { docAs, docOn, billOfTitle, CARRIAGE_TYPES, itemsNamed } from "./catalog";
 import { agentOf, collectingOf, isOpen, orderBill, transportDoc } from "./engine";
@@ -904,7 +904,7 @@ export function eblGoesTo(st: State, s: Shipment, a: Actor, nowIso: string): str
  * surrendered for delivery, a surrender or paper originals asked of its issuer, or with whom it is. Undefined for a party
  * it never concerned.
  */
-export function eblCardWords(st: Pick<State, "orgs">, s: Shipment, doc: Doc, org: string, goesTo?: string) {
+export function eblCardWords(st: Pick<State, "orgs"> & Partial<Pick<State, "bankSets">>, s: Shipment, doc: Doc, org: string, goesTo?: string) {
   const e = doc.ebl;
   if (!e) return undefined;
   const named = [s.sellerBank, s.bank, s.bankHold?.bank].includes(org);
@@ -923,7 +923,11 @@ export function eblCardWords(st: Pick<State, "orgs">, s: Shipment, doc: Doc, org
   const back = held && !bank ? e.steps.at(-1) : undefined, backFrom = back?.kind === "returned" && back.to === org && st.orgs[back.by]?.kind === "bank" ? back.by : undefined;
   const paperBy = e.steps.findLast((x) => x.kind === "paper" && x.code === "SURR");
   const sub = held
-    ? bank ? b("Pass it on, or return it to whoever presented it, under your own reference.", "انقلوه أو أعيدوه إلى من قدّمه، بمرجعكم.")
+    // (as its steps stand: none before its decision on the documents, the steps say why; honoured it passes it on, refused
+    // it returns it, UCP 600 Art. 15–16: run L12, D480)
+    ? bank ? (() => { const k = new Set(titleNextNow({ orgs: st.orgs, bankSets: st.bankSets ?? [] }, s, e, doc.consignee).map((x) => (x.kind === "return" ? "return" : "on")));
+        return k.has("on") && k.has("return") ? b("Pass it on, or return it to whoever presented it, under your own reference.", "انقلوه أو أعيدوه إلى من قدّمه، بمرجعكم.")
+          : k.has("on") ? b("Pass it on under your own reference.", "انقلوه بمرجعكم.") : k.has("return") ? b("Return it to whoever presented it, under your own reference.", "أعيدوه إلى من قدّمه، بمرجعكم.") : undefined; })()
       : backFrom ? b(`${n(backFrom).en} returned it to you with the documents on ${fmtDate(back!.at, "en")}. Pass it on once you agree with ${imp.en} how the goods are paid for.`, `أعاده ${n(backFrom).ar} إليكم مع المستندات في ${fmtDate(back!.at, "ar")}. انقلوه بعد أن تتفقوا مع ${imp.ar} على طريقة سداد قيمة البضاعة.`)
       // (going with the documents now: the step under the card says to whom and how, D475)
       : banks ? goesTo ? undefined : b("Pass it to the bank with the documents.", "انقلوه إلى البنك مع المستندات.")

@@ -453,7 +453,7 @@ describe("the bank holding the eBL before its decision on the documents (D477, r
     const s = st.shipments.find((x) => x.payment === "lc" && !!x.bank && x.mode === "sea")!;
     const bank = s.bank!, desk = { org: bank, person: Object.values(st.people).find((p) => p.org === bank)!.id };
     st.orgs[bank].verified = "verified"; st.orgs[s.importer].verified = "verified";
-    st.docs["d-ebl-y"] = { id: "d-ebl-y", type: "BL", shipment: s.id, version: 1, consignee: bank, ebl: { state: "active", holder: bank, form: "order", carrier: "pearl", steps: [] } } as never;
+    st.docs["d-ebl-y"] = { id: "d-ebl-y", type: "BL", shipment: s.id, version: 1, consignee: bank, ebl: { state: "active", holder: bank, form: "order", carrier: "pearl", steps: [{ at: AT, kind: "endorsed", by: s.exporter, to: bank, person: "p-chen" }] } } as never;
     s.docs = [...s.docs, "d-ebl-y"]; s.billKind = "ebl";
     const set = { id: "BDS-Y", shipment: s.id, org: s.exporter, to: bank, presentedAt: AT, received: AT, docs: ["d-ebl-y"], acts: [] as { kind: string; at: string; by: string }[] };
     st.bankSets = [...(st.bankSets ?? []).filter((x) => x.shipment !== s.id), set as never];
@@ -461,9 +461,16 @@ describe("the bank holding the eBL before its decision on the documents (D477, r
     expect(titleNextNow(st, s, e, bank)).toEqual([]);
     expect(() => COMMANDS.transferEbl(st, desk, s.id, "d-ebl-y", s.importer, "", "", true)).toThrow();
     expect(st.docs["d-ebl-y"].ebl!.holder).toBe(bank);
-    // (honoured, it endorses the eBL to the buyer)
+    // (and its card says nothing of passing it on or returning it: D480)
+    const doc = st.docs["d-ebl-y"];
+    expect(eblCardWords(st, s, doc, bank)!.sub).toBeUndefined();
+    // (honoured, it endorses the eBL to the buyer, and is never told it may return it, UCP 600 Art. 15)
     set.acts.push({ kind: "complying", at: AT, by: desk.person });
     expect(titleNextNow(st, s, e, bank).map((x) => x.to)).toContain(s.importer);
+    expect(eblCardWords(st, s, doc, bank)!.sub?.en).toBe("Pass it on under your own reference.");
+    // (refused, it returns it)
+    set.acts = [{ kind: "discrepant", at: AT, by: desk.person }];
+    expect(eblCardWords(st, s, doc, bank)!.sub?.en).toBe("Return it to whoever presented it, under your own reference.");
   });
 });
 
