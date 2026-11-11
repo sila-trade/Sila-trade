@@ -94,14 +94,18 @@ export function dayTwice(item: { heading?: string; lines: string[] }, day?: stri
   return day && item.heading?.includes(day) ? `says ${day} in its heading and on its line: "${item.heading.slice(0, 120)}"` : undefined;
 }
 /**
- * A block that gives one day twice: "Due 16 Dec 2026, in 35 days. … present the documents by 16 Dec 2026" in the
- * supplier's lead under a credit (run L1 on Test, 11 November). A day as the pages write it: its number, its month, its
- * year, in either language.
+ * A block that gives one deadline twice: "Due 16 Dec 2026, in 35 days. … present the documents by 16 Dec 2026" in the
+ * supplier's lead under a credit (run L1 on Test, 11 November). A day as the pages write it (its number, its month, its
+ * year, in either language), counted only where it is a deadline ("due", "by", "until", "before"; "بحلول", "قبل",
+ * "حتى", "موعد", "تستحق"): two things that happened on one day each say it ("sent the originals on 1 Oct 2026 …
+ * presented to you on 1 Oct 2026"), which the full walks, all on one day, showed the first count to forbid (D454).
  */
+const DEADLINE = /(?:\b(?:due|by|until|before|expires?|expiry|latest|deadline)\b|بحلول|قبل|حتى|موعد\S*|\S*ستحق\S*|انتهاء\S*)[^.\d،؛:|]{0,12}$/i;
 export function dayRepeated(item: { heading?: string; lines: string[] }): string | undefined {
   const text = [item.heading ?? "", ...item.lines].join("\n"), seen = new Set<string>();
   for (const m of text.matchAll(/(?<!\d)\d{1,2} [^\s\d,.;:()·]+ \d{4}(?!\d)/g)) {
-    if (seen.has(m[0])) return `says ${m[0]} twice: "${text.replace(/\n/g, " | ").slice(0, 240)}"`;
+    if (!DEADLINE.test(text.slice(Math.max(0, m.index! - 30), m.index))) continue;
+    if (seen.has(m[0])) return `says ${m[0]} twice as a deadline: "${text.replace(/\n/g, " | ").slice(0, 240)}"`;
     seen.add(m[0]);
   }
   return undefined;

@@ -42,7 +42,8 @@ export function partyFilePage(st: State, s: Shipment, org: string, a: Actor, lea
   // (the step in hand headed by where it stands, as the lead said it, and opening with its lines)
   // (with the lead's links to where its act is taken elsewhere, unless the step carries its own form: bank-acts.tsx
   // CollectionSteps, D449)
-  const list = led ? steps?.map((x) => x.state === "current" ? { ...x, name: lead!.title, text: [...(lead!.body.en ? [lead!.body] : []), ...(x.text ?? [])], links: x.form ? [] : lead!.links ?? [] } : x) : steps;
+  const list = led ? steps?.map((x) => x.state === "current" ? { ...x, name: lead!.title,
+    text: [...(lead!.body.en ? [lead!.body] : []), ...(x.text ?? []).map((t) => leftUnderLead(st, s, lead!, t)).filter((t): t is Bi => !!t)], links: x.form ? [] : lead!.links ?? [] } : x) : steps;
   const own = fileViewHere(s, org);
   // (a party on its link's page: what it is asked for, unless its order waits on its answer or it declined it)
   const asked = own ? undefined : askedList(st, s, org, now);
@@ -138,6 +139,20 @@ export function guideBy(st: State, s: Shipment, org: string, x: Pick<Step, "who"
   if (!xs.length) return undefined;
   const l = listBi(xs);
   return b(`By ${l.en}`, `المسؤول: ${l.ar}`);
+}
+
+/**
+ * A line of the step in hand, under the lead that heads it (the collecting bank's list, file-page.ts stepsLead): what the
+ * lead says already is left to it, sentence by sentence, by the walks' own measure (text-props.ts leftToSay), as the
+ * Guide's lines are. Run by the full walks, 11 November: "Gulf Horizon Trading marked it paid on 23 Nov 2026" in the
+ * bank's lead and again on the step under it; "Return the documents to …" over "… instruction: return the documents"
+ * (D455). Undefined when nothing is left, in either language.
+ */
+export function leftUnderLead(st: Pick<State, "orgs">, s: Shipment, lead: { title: Bi; body: Bi }, line: Bi): Bi | undefined {
+  const names = pageNames(st, s), things = pageThings(s);
+  const left = (l: "en" | "ar") => leftToSay(line[l], `${lead.title[l]}\n${lead.body[l]}`, names, things);
+  const en = left("en"), ar = left("ar");
+  return en && ar ? { en, ar } : undefined;
 }
 
 /** The line under a step of the Guide on where it stands, where there is one (guide.tsx status). */

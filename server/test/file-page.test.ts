@@ -302,6 +302,13 @@ describe("a day said once in a block", () => {
     expect(dayRepeated({ heading: "Ship by 25 Nov 2026", lines: ["Present the documents by 16 Dec 2026."] })).toBeUndefined();
     expect(dayRepeated({ lines: ["المستحق 16 ديسمبر 2026.", "قدّموا المستندات بحلول 16 ديسمبر 2026."] })).toMatch(/twice/);
   });
+  it("two things that happened on one day each say it: only a deadline said twice is caught (D454, the full walks)", () => {
+    expect(dayRepeated({ heading: "Record the originals received", lines: ["Ningbo sent the originals by DHL on 1 Oct 2026. Record them here.", "Sila sent them on 1 Oct 2026, when the last listed document came in."] })).toBeUndefined();
+    expect(dayRepeated({ lines: ["Gulf Horizon Trading applied for it and needs it by 11 Oct 2026, for the goods to ship on 11 Oct 2026."] })).toBeUndefined();
+    expect(dayRepeated({ lines: ["3 documents · Presented to you on 1 Oct 2026. Originals sent by DHL on 1 Oct 2026"] })).toBeUndefined();
+    expect(dayRepeated({ lines: ["أرسل المورد الأصول في 1 أكتوبر 2026.", "قُدّمت إليكم 1 أكتوبر 2026"] })).toBeUndefined();
+    expect(dayRepeated({ lines: ["It must ship by 15 Oct 2026. Ship by 15 Oct 2026."] })).toMatch(/15 Oct 2026 twice/);
+  });
 });
 
 describe("the seller's page with its documents held before presenting", () => {

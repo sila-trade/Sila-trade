@@ -15,10 +15,11 @@ import { SHORTS, type BankAct, type BankActKind, type BankSet, type CollectionIn
 import { SignDrawer } from "../sign-drawer";
 import { useT } from "../i18n-provider";
 import { Badge, btn, Card, CardHeader, cx, field, label, Modal } from "../ui";
-import { bankSetHref } from "@/lib/sila/plan";
+import { bankSetHref, planBi } from "@/lib/sila/plan";
+import { leftUnderLead } from "@/lib/sila/file-page";
 import { amendmentCard, collectionCard, collectionStepList, goodsCard, presentedCard, receiptOf, setCard } from "@/lib/sila/bank-card";
-import { useSay, useTx, WithRefs } from "./bits";
-import { tidy } from "@/lib/i18n";
+import { useNow, useSay, useTx, WithRefs } from "./bits";
+import { tidy, type Bi } from "@/lib/i18n";
 import { MetaLine, StepList, type Step } from "./steps";
 import { DocModal } from "./paper";
 import { TermHelp } from "./explain";
@@ -845,7 +846,7 @@ export function CollectionSteps({ s, me, token, lead }: { s: Shipment; me: Me; t
   const { L, lang } = useT();
   const say = useSay();
   const [view, setView] = useState<string | null>(null);
-  const st = me.st;
+  const st = me.st, now = useNow();
   // where each step stands, what it offers and what it says: the rules core decides (bank-card.ts collectionCard)
   const m = collectionCard(st, s, me.org.id, me.actor);
   // (each step's name, done name, state and hint as the page model has them: file-page.ts, what the walks check)
@@ -860,7 +861,12 @@ export function CollectionSteps({ s, me, token, lead }: { s: Shipment; me: Me; t
   const listed = callsOnFile(st, s);
   const named = (id: string) => L(docAs(s, st.docs[id]));
   const said = set?.drawee, ins = set ? unpaidInstruction(set) : undefined;
-  const instructed = w.instructed && <p className="text-fg">{say(w.instructed)}</p>;
+  // (the step in hand under the lead heading it: its lines say only what the lead doesn't, as the page model has them,
+  // file-page.ts leftUnderLead, D455)
+  const leadBi = lead ? planBi(s, me, now) : undefined, inHand = list.find((x) => x.state === "current")?.key;
+  const under = (k: string, t?: Bi) => !t ? undefined : leadBi && inHand === k ? leftUnderLead(st, s, leadBi, t) : t;
+  const instructedLine = under("settle", w.instructed);
+  const instructed = instructedLine && <p className="text-fg">{say(instructedLine)}</p>;
   const setInfo = set && <div className="space-y-1.5">
     <ul className="flex flex-wrap gap-x-3 gap-y-1">{set.docs.map((id) => <li key={id}><button onClick={() => setView(id)} className="font-medium text-accent-text hover:underline">{named(id)}</button></li>)}</ul>
     <div>{say(w.sentBy)}{" "}
@@ -889,8 +895,8 @@ export function CollectionSteps({ s, me, token, lead }: { s: Shipment; me: Me; t
       meta: <MetaLine m={at("settle").meta} />,
       body: answerStep("unpaid") },
     ...(w.draft ? [{ ...head("draft"), meta: <MetaLine m={at("draft").meta} />,
-      body: set && <>{act("dishonoured") ? <p className="text-muted">{say(w.draft.recorded)} · {line(act("dishonoured"))}</p> : w.draft.body ? <p className="text-fg">{say(w.draft.body)}</p>
-        : w.draft.fallsDue ? <p className="text-muted">{say(w.draft.fallsDue)}</p> : null}
+      body: set && <>{act("dishonoured") ? <p className="text-muted">{say(w.draft.recorded)} · {line(act("dishonoured"))}</p> : w.draft.body ? under("draft", w.draft.body) && <p className="text-fg">{say(under("draft", w.draft.body)!)}</p>
+        : w.draft.fallsDue ? under("draft", w.draft.fallsDue) && <p className="text-muted">{say(under("draft", w.draft.fallsDue)!)}</p> : null}
         <RecordAct key={`${set.atMaturity?.at ?? "-"}${act("dishonoured")?.at ?? ""}`} s={s} me={me} set={set} acts={next} bare initial={set.atMaturity && !act("dishonoured") ? { kind: set.atMaturity.pay ? "paid" : "dishonoured", note: set.atMaturity.pay ? "" : set.atMaturity.reason ?? "" } : undefined} /></> }] : []),
     ...(m.steps.remit ? [{ ...head("remit"), meta: <MetaLine m={at("remit").meta} />,
       body: set && <RecordAct s={s} me={me} set={set} acts={["remitted"]} bare /> }] : []),
