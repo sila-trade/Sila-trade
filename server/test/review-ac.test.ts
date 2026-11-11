@@ -58,6 +58,19 @@ describe("review after batch AC, run A", () => {
     expect(own.indexOf("order")).toBeLessThan(own.indexOf("supplier"));
   });
 
+  it("the loading reads the same day to the importer and to its broker, the day the goods went on board (run L3 on Test, D445)", () => {
+    const id = runA();
+    // (the waybill comes in days after the goods went on board on 1 October; the importer sends it on by hand later)
+    now += 5 * 24 * HOUR;
+    const t = file(id).checklist.find((i) => ["BL", "SWB"].includes(i.type))!.type;
+    send(id, t, seller, { consignee: "gulf", date: "2026-10-01" });
+    const day = (org: string) => { const v = viewFor(st, org), s = v.shipments.find((x) => x.id === id)!; return stepsOf(s, now, true, [], v.docs).find((x) => x.key === "shipping"); };
+    const mine = day("gulf"), theirs = day("mirqab");
+    expect(mine?.state).toBe("done");
+    expect(mine?.when?.slice(0, 10)).toBe(theirs?.when?.slice(0, 10));
+    expect(mine?.when?.slice(0, 10)).toBe(file(id).etd?.slice(0, 10));
+  });
+
   it("customs' card, once the importer marks the goods released, no longer says the broker files it (D311)", () => {
     const id = runA();
     const s = file(id);

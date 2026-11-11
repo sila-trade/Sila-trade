@@ -220,7 +220,10 @@ export function stepsOf(s: Shipment, now: number, creditIn = true, sets: Pick<Ba
   // broker before the importer sends them on, when their senders sent them, as the file's history has it: never the day
   // they were due, which put the order after the documents it came before; review after batch AC, D312)
   const sentAt = (i: ChecklistItem) => s.events.filter((e) => e.docType === i.type && e.by === i.owner).map((e) => e.at).sort().at(-1);
+  // (the loading is dated by the day the goods went on board, as its transport document states it, to every party alike:
+  // the importer read the day the waybill came in, its broker, not sent it yet, the day on board, run L3 on Test; D445)
   if (docs) for (const x of steps) {
+    if (x.key === "shipping" && s.etd) continue;
     const last = x.state === "done" ? x.items.map((i) => (i.doc ? docs[i.doc]?.at : undefined) ?? sentAt(i)).filter((t): t is string => !!t).sort().at(-1) : undefined;
     if (last) x.when = last;
   }
