@@ -2,18 +2,19 @@ import { listBi, type Bi } from "../i18n";
 import { creditConfirmed, creditPending, heldForAdvance, heldForProforma } from "./bank";
 import { amendmentCard, collectionStepList, comingCard, presentCard, presentedCard } from "./bank-card";
 import { guaranteeLine } from "./bills";
-import { docAs } from "./catalog";
-import { agentOf, isDeclared, isOpen } from "./engine";
+import { docAs, isBill } from "./catalog";
+import { agentOf, isDeclared, isOpen, orderOf } from "./engine";
 import { clock } from "./env";
 import { arrivedWords, brokerWaitsWords, dutyExemptWords, guideItemLine, industryCoverWords, paymentStepWords } from "./guide-words";
 import { pageNames, pageThings, type PageBlock, type PageStep } from "./page";
 export { pageNames, pageThings };
-import { canAcceptOrder, canRecordGuarantee, canRecordIndustry, declinedOrder, industryLines, type Actor } from "./policy";
+import { canAcceptOrder, canAnswerOrderChange, canRecordGuarantee, canRecordIndustry, declinedOrder, industryLines, type Actor } from "./policy";
 import { stepsOf, stepTitle, UNNAMED_AGENT, type Step } from "./process";
 import { amendmentNote, ownWarnings } from "./doc-words";
 import { askedByWords, askedDueWords, askedItemLine, askedWords, draftCheckWords } from "./link-words";
 import { sendsFor } from "./procedure";
-import type { ChecklistItem, Shipment, State } from "./types";
+import type { ChecklistItem, Doc, Shipment, State } from "./types";
+import { eblCardWords, eblGoesTo } from "./bank-words";
 import { bankSpace } from "./view";
 import { usersOf } from "./view";
 import { leftToSay } from "./workflow/text-props";
@@ -58,9 +59,31 @@ export function partyFilePage(st: State, s: Shipment, org: string, a: Actor, lea
     // (its links to a set's documents, as the page reads them: the step leading it already opens them)
     { id: "how this import goes", shown: own, steps: own ? guideStepList(st, s, org, a, now, lead) : undefined },
     draftBlock(st, s, org),
+    eblBlock(st, s, org, a, now),
     askedBlock(st, s, org, a, now, asked),
+    { id: "what it asked for", shown: requestedBy(s, org).length > 0, title: REQUESTED_BY_YOU, rows: requestedBy(s, org).map((i) => ({ heading: i.label })) },
+    { id: "what it sent of its own", shown: sentOfOwn(st, s, org).length > 0, title: ALSO_SENT_BY_YOU, rows: sentOfOwn(st, s, org).map((d) => ({ heading: docAs(s, d, d.type) })) },
   ];
 }
+
+/** The supplier's order changed after it accepted it, for it to answer (party-screen.tsx OrderChange). */
+export const orderChangeToAnswer = (s: Shipment, a: Actor) => { const ch = orderOf(s)?.change; return ch && canAnswerOrderChange(s, a) ? ch : undefined; };
+/** The file's eBL as this party's card shows it (party-screen.tsx EblHeld): the bill issued, and what it says to this
+ * party, or nothing where the party has no part in it. */
+export function eblHeldCard(st: State, s: Shipment, org: string, a: Actor, now = clock()): { doc: Doc; words: NonNullable<ReturnType<typeof eblCardWords>> } | undefined {
+  const it = s.checklist.find((i) => isBill(i.type) && i.doc);
+  const doc = it?.doc ? st.docs[it.doc] : undefined;
+  if (!doc?.ebl) return undefined;
+  const words = eblCardWords(st, s, doc, org, eblGoesTo(st, s, a, new Date(now).toISOString()));
+  return words ? { doc, words } : undefined;
+}
+/** What the party asked another for on the file (party-screen.tsx RequestedByYou): in, or still to come. */
+export const requestedBy = (s: Shipment, org: string) => s.checklist.filter((i) => i.addedBy === "asked" && i.asker === org && (!!i.doc || isOpen(i)));
+/** What the party sent of its own, beyond what it is asked for (party-screen.tsx SentByYou): its latest versions, latest first. */
+export const sentOfOwn = (st: Pick<State, "docs">, s: Shipment, org: string): Doc[] => s.docs.map((id) => st.docs[id]).filter((d): d is Doc => !!d && d.submittedBy === org
+  && !s.checklist.some((i) => i.doc === d.id) && !s.docs.some((x) => st.docs[x]?.supersedes === d.id)).sort((a, z) => z.at.localeCompare(a.at));
+export const REQUESTED_BY_YOU: Bi = b("Requested by you", "طلبتموه");
+export const ALSO_SENT_BY_YOU: Bi = b("Also sent by you", "أرسلتموه أيضاً");
 
 /** An amendment to the credit for the seller to answer (bank-acts.tsx AmendmentAnswer): what it is, what it changes. */
 function amendmentBlock(st: State, s: Shipment, org: string, a: Actor): PageBlock {
@@ -90,6 +113,12 @@ function comingBlock(st: State, s: Shipment, org: string): PageBlock {
 function draftBlock(st: State, s: Shipment, org: string): PageBlock {
   const w = s.bl?.shipper === org && s.bl.state === "checking" ? draftCheckWords(st, s, org) : undefined;
   return { id: "the draft eBL to check", shown: !!w, title: w?.title, line: w?.sub, text: w?.differs.length ? w.differs : undefined };
+}
+
+/** The eBL's card (party-screen.tsx EblHeld): who holds it and what this party does with it. */
+function eblBlock(st: State, s: Shipment, org: string, a: Actor, now: number): PageBlock {
+  const c = eblHeldCard(st, s, org, a, now);
+  return { id: "the eBL", shown: !!c, title: c?.words.title, line: c?.words.sub };
 }
 
 /** "Asked of you" on a party's link (party-screen.tsx): its documents, each with its line and what it says under it. */

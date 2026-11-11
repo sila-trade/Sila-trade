@@ -18,12 +18,11 @@ import { ArrowLeft, BadgeCheck, Check, ChevronDown, CircleCheck, FilePen, FileUp
 import { LangToggle } from "@/components/lang-toggle";
 import { Logo } from "@/components/logo";
 import { correctable, FromTo, ItemBadge,  rel, TermsLine, useNow, useSay, useTx, WithRefs } from "@/components/sila/bits";
-import { eblCardWords, eblGoesTo } from "@/lib/sila/bank-words";
 import { releasedCard } from "@/lib/sila/link-card";
 import { cameInWords, claimedWords, datesNowWords, draftCheckWords, forwarderSendsLine, originalsCardWords, packagesWeight, askedByWords,  requestedLine,   declineAskedWords, declinedWords, issuerWords, lineIssuesWords, linkClosedWords, linkHeadWords, orderAnswerWords, orderChangeWords , withdrawnWords, declinedLinkWords, takenBackWords, handedRowWords, eblRegisterWords, linkDoneWords } from "@/lib/sila/link-words";
 import { usuallyWords } from "@/lib/sila/item-words";
 import { submitBlockers } from "@/lib/sila/procedure";
-import { canOpenAsked, canSendOriginals, canWithdrawAsk, messageable, canAcceptOrder, canAnswerOrderChange, canAddInvoice, canDate, canDeclineOrder, canNameForwarder, canReleaseByTelex, canReplace, canSetCarriage, declinableAs, declinedOrder, mustRegister } from "@/lib/sila/policy";
+import { canOpenAsked, canSendOriginals, canWithdrawAsk, messageable, canAcceptOrder, canAddInvoice, canDate, canDeclineOrder, canNameForwarder, canReleaseByTelex, canReplace, canSetCarriage, declinableAs, declinedOrder, mustRegister } from "@/lib/sila/policy";
 import { MoreInvoices, RequestDocument, ShareAsked } from "./checklist";
 import { Suggestions } from "./suggestions";
 import { Thread } from "@/components/sila/messages";
@@ -33,7 +32,7 @@ import { fmtDate, fmtNum, kwDay, kwDayOf } from "@/lib/format";
 import { askedAgain, billRow, COUNTRY, DOC, DOC_GROUPS, docOn, isBill, MODE, orderedAs, paymentOf, sellerCarries, termsWords, TRANSPORT_ITEMS } from "@/lib/sila/catalog";
 import { dotted, lineName, lineOf } from "@/lib/sila/tariff";
 import { useTariff } from "@/components/sila/tariff-codes";
-import {  collectingOf,  handable, handOf, hasArrived,  isOpen, orderOf, ruleNote, shipped } from "@/lib/sila/engine";
+import {  collectingOf,  handable, handOf, hasArrived,  isOpen, ruleNote, shipped } from "@/lib/sila/engine";
 import { ownWarnings } from "@/lib/sila/doc-words";
 import { HandOver } from "@/components/sila/hand-over";
 import { FinancingCard } from "@/components/sila/financing";
@@ -51,7 +50,7 @@ import { CreditTerms } from "@/components/sila/credit-request";
 import { AdvancePayment } from "@/components/sila/advance-payment";
 import { AmendmentAnswer, CollectionSteps, CollectionTerms, DeclineAmendment, DeclineCredit, GoodsAtBank, PresentedToYou } from "@/components/sila/bank-acts";
 import {  creditConfirmed, creditOf } from "@/lib/sila/bank";
-import { clock, inSandbox } from "@/lib/sila/env";
+import { inSandbox } from "@/lib/sila/env";
 import { DocModal } from "@/components/sila/paper";
 import { bankKeeps, bankRole, bankSpace,  seesDoc, viewFor } from "@/lib/sila/view";
 import { HOME, useSession } from "@/lib/auth";
@@ -59,7 +58,7 @@ import { useT } from "@/components/i18n-provider";
 import { type Bi, tidy } from "@/lib/i18n";
 import { DocHelp } from "@/components/sila/explain";
 import { NextStep } from "@/components/sila/next-step";
-import { askedList, stepsLead } from "@/lib/sila/file-page";
+import { ALSO_SENT_BY_YOU, askedList, eblHeldCard, orderChangeToAnswer, REQUESTED_BY_YOU, requestedBy, sentOfOwn, stepsLead } from "@/lib/sila/file-page";
 import { planFor } from "@/lib/sila/plan";
 import { CreditCancel } from "@/components/sila/credit-cancel";
 import { CONTACT } from "@/lib/sila/home";
@@ -512,8 +511,8 @@ function OrderChange({ s, me }: { s: Shipment; me: Me }) {
   const tx = useTx(), say = useSay();
   const [declining, setDeclining] = useState(false);
   const [why, setWhy] = useState("");
-  const ch = orderOf(s)?.change;
-  if (!ch || !canAnswerOrderChange(s, me.actor)) return null;
+  const ch = orderChangeToAnswer(s, me.actor);
+  if (!ch) return null;
   return (
     <Card id="order-change" className="mt-4 scroll-mt-20 border-sea-300 px-5 py-4">
       {/* (the step above it says the order stands until the supplier answers) */}
@@ -680,11 +679,11 @@ function RequestedByYou({ s, me }: { s: Shipment; me: Me }) {
   const tx = useTx(), say = useSay();
   const [view, setView] = useState<string | null>(null);
   // (and once one is in, it can be shared with another company on the file: ShareAsked)
-  const asks = s.checklist.filter((i) => i.addedBy === "asked" && i.asker === me.org.id && (!!i.doc || isOpen(i)));
+  const asks = requestedBy(s, me.org.id);
   if (!asks.length) return null;
   return (
     <Card className="mt-6">
-      <CardHeader title={tx("Requested by you", "طلبتموه")} count={asks.length} />
+      <CardHeader title={say(REQUESTED_BY_YOU)} count={asks.length} />
       <ul className="divide-y divide-line">
         {asks.map((i) => {
           const d = i.doc ? me.st.docs[i.doc] : undefined;
@@ -714,15 +713,14 @@ function RequestedByYou({ s, me }: { s: Shipment; me: Me }) {
  */
 function SentByYou({ s, me }: { s: Shipment; me: Me }) {
   const { L, lang } = useT();
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const [view, setView] = useState<string | null>(null);
   const [replacing, setReplacing] = useState<Doc | null>(null);
-  const docs = s.docs.map((id) => me.st.docs[id]).filter((d): d is Doc => !!d && d.submittedBy === me.org.id && !s.checklist.some((i) => i.doc === d.id)
-    && !s.docs.some((x) => me.st.docs[x]?.supersedes === d.id)).sort((a, b) => b.at.localeCompare(a.at));
+  const docs = sentOfOwn(me.st, s, me.org.id);
   if (!docs.length) return null;
   return (
     <Card className="mt-6">
-      <CardHeader title={tx("Also sent by you", "أرسلتموه أيضاً")} count={docs.length} />
+      <CardHeader title={say(ALSO_SENT_BY_YOU)} count={docs.length} />
       <ul className="divide-y divide-line">
         {docs.map((d) => (
           <li key={d.id} className="flex items-center">
@@ -1025,13 +1023,10 @@ function EblHeld({ s, me }: { s: Shipment; me: Me }) {
   const tx = useTx(), say = useSay();
   // the eBL itself, as issued: what its holder holds, with the holder's own acts on it (an amendment asked of its issuer)
   const [viewing, setViewing] = useState(false);
-  const it = s.checklist.find((i) => isBill(i.type) && i.doc);
-  const doc = it?.doc ? me.st.docs[it.doc] : undefined;
-  if (!doc?.ebl) return null;
-  const e = doc.ebl, org = me.org.id;
-  // who holds it now and what this party does with it, from the rules core (bank-words.ts)
-  const w = eblCardWords(me.st, s, doc, org, eblGoesTo(me.st, s, me.actor, new Date(clock()).toISOString()));
-  if (!w) return null;
+  // who holds it now and what this party does with it, from the rules core (file-page.ts eblHeldCard, what the walks read)
+  const card = eblHeldCard(me.st, s, me.org.id, me.actor);
+  if (!card) return null;
+  const { doc, words: w } = card, e = doc.ebl!, org = me.org.id;
   const name = (id: string) => L(me.st.orgs[id]?.short ?? { en: "", ar: "" });
   const held = e.holder === org && e.state === "active";
   // the holder asked this agent or line to take it back: for delivery, or for paper originals in its place

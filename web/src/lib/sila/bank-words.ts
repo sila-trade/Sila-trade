@@ -956,7 +956,8 @@ export function eblCardWords(st: Pick<State, "orgs"> & Partial<Pick<State, "bank
     : b(`With ${holder.en}: it comes to you once passed on.`, `لدى ${holder.ar}: يصلكم عند نقله.`);
   return {
     title: held ? b("You hold the eBL for this shipment", "لديكم سند الشحن الإلكتروني لهذه الشحنة")
-      : askedMe ? (ask!.why === "paper" ? b("Paper originals asked of you", "طُلبت منكم أصول ورقية") : b("The eBL surrendered to you for delivery", "سند الشحن الإلكتروني المسلّم إليكم لاستلام البضاعة"))
+      // (surrendered, or paper originals asked, to this party: its step leading the page says so, from whom; the card
+      // is the eBL itself, under its plain name: run 4 of the page model on the eBL card, 11 November: D483)
       : b("The eBL for this shipment", "سند الشحن الإلكتروني لهذه الشحنة"),
     sub,
   };
