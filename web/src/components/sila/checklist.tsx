@@ -34,6 +34,8 @@ import { askForWords,  checklistRowWords, dropInvoiceWords, exemptionLine, exemp
 type Props = {
   s: Shipment;
   me: Me;
+  /** the checklist as the file's page model carries it (own-page.ts); else worked out here */
+  card?: unknown;
   onSubmit?: (key: string) => void;
   onReturn?: (key: string) => void;
   onRemind?: (owner: string, keys: string[]) => void;
@@ -54,7 +56,7 @@ type Props = {
  * Reminders are offered only for what is due within a week and wasn't reminded today. Customs sees the same groups,
  * read-only.
  */
-export function Checklist({ s, me, onSubmit, onReturn, onRemind, onView, onOpen, onBroker, readOnly, initial = "all" }: Props) {
+export function Checklist({ s, me, onSubmit, onReturn, onRemind, onView, onOpen, onBroker, readOnly, initial = "all", card: model }: Props) {
   const { L, lang } = useT();
   const tx = useTx();
   const now = useNow();
@@ -63,7 +65,7 @@ export function Checklist({ s, me, onSubmit, onReturn, onRemind, onView, onOpen,
   const party = !readOnly;
   // which documents are the reader's to do now, which wait on others, which come later: the file's checklist as this
   // reader sees it (checklist-card.ts), the same for every company
-  const card = checklistCard(me.st, s, me.org.id, now, party);
+  const card = (party ? (model as ReturnType<typeof checklistCard> | undefined) : undefined) ?? checklistCard(me.st, s, me.org.id, now, party);
   const { open, done, held, toConfirm, mineNow, othersNow, later, extra, owners, surrender } = card.data, { ownerOf } = card;
   const say = useSay(), hw = card.words;
   const canRemind = party && !!onRemind && (me.ws === "broker" || me.org.id === s.importer);

@@ -23,11 +23,11 @@ const TONE: Record<CheckState, string> = { pass: "text-ok", warn: "text-warn", f
 
 
 /** The checks run on every document of the file, each with its rule, the evidence and, when it fails, where it stands. */
-export function Checks({ s: file, st, me }: { s: Shipment; st?: State; me?: Me; onView?: (docId: string) => void }) {
+export function Checks({ s: file, st, me, card }: { s: Shipment; st?: State; me?: Me; onView?: (docId: string) => void; card?: unknown }) {
   const { L } = useT();
   const tx = useTx(), say = useSay();
   // which checks this reader sees and what the card says of them: the rules core decides (goods-card.ts checksCard)
-  const m = checksCard(file, me?.ws), s = { ...file, checks: m.data.checks };
+  const m = (card as ReturnType<typeof checksCard> | undefined) ?? checksCard(file, me?.ws), s = { ...file, checks: m.data.checks };
   const { fails, warns, waiting } = m;
   // the documents a check compared open in place, under it
   const [open, setOpen] = useState<string | null>(null);

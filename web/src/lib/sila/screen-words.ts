@@ -1,26 +1,26 @@
 import { isBill, billRow } from "./catalog";
-import { type Bi, tidy } from "../i18n";
+import { type Bi } from "../i18n";
 import { eblCardWords, eblGoesTo, bankFileLine, bankReleaseWords, titlePassWords, titleStepWords,     recordGuaranteeWords, returnGuaranteeWords, anotherBankWords } from "./bank-words";
-import { canAnswerSurrender, brokerAsked, canAmend, canReturnOriginals, canShare, onImporterSide,   canRecordBankRelease, canRecordGuarantee,  canReturnGuarantee, canReturnGuaranteeToBank, canCancelGuarantee, canAskAnotherBank, guaranteeKeeps, type Actor } from "./policy";
+import { canAnswerSurrender, brokerAsked, canAmend, canShare, onImporterSide,   canRecordBankRelease, canRecordGuarantee,  canReturnGuarantee, canReturnGuaranteeToBank, canCancelGuarantee, canAskAnotherBank, guaranteeKeeps, type Actor } from "./policy";
 import { creditOf, creditPending,  titleNextNow } from "./bank";
-import { bankRole, CUSTOMS, govShare, seesDoc } from "./view";
+import { bankRole, CUSTOMS, seesDoc } from "./view";
 import { nowIso } from "./env";
 import { guaranteeLine, originalsLine } from "./bills";
 import { fileParties, hasArrived, isDone, isOpen, orderOf } from "./engine";
 import { askedByWords, askedItemLine, askedWords, cameInWords, draftCheckWords, forwarderSendsLine, originalsCardWords, requestedLine, declineAskedWords, linkClosedWords, linkHeadWords, orderAnswerWords, orderChangeWords } from "./link-words";
 import { laterWords, notYet, usuallyWords } from "./item-words";
 import { sellerCarries } from "./incoterms";
-import { brokerLineWords, closeWords, customsCardWords, customsSwitchWords, originalsBackWords, overviewWords } from "./file-words";
+import { brokerLineWords, closeWords, customsSwitchWords, overviewWords } from "./file-words";
 import { checklistRowWords, readToConfirmWords } from "./checklist-words";
 import { docDetailsWords } from "./doc-words";
 import { eblHolderWords, eblStepWords, eblTitleWords } from "./ebl-words";
 import { surrenderee } from "./parties";
 import { exportCard, originCard, packFactsCard, packRowCard, signalsCard, standsCard, valueCard } from "./customs-card";
 import { checklistCard } from "./checklist-card";
-import { partiesCard } from "./parties-card";
+
 import { releasedCard } from "./link-card";
 import { briefCard, requestsCard } from "./requests-card";
-import { checksCard, dutyCard } from "./goods-card";
+import { checksCard } from "./goods-card";
 import { amendmentCard, bankSetsCard, collectionCard, comingCard, goodsCard, importerBanksCard, presentCard, presentedCard, sellerBankCard, setCard, setPage } from "./bank-card";
 import { sheetWords } from "./sheet-words";
 import { arrivedWords, brokerWaitsWords, dutyExemptWords, guideItemLine, paymentStepWords } from "./guide-words";
@@ -30,6 +30,7 @@ import { declarationCard } from "./declaration-card";
 import { dueOn, whereNow } from "./desk-card";
 import { stepsOf } from "./process";
 import { journeySteps } from "./journey";
+import { cardWords } from "./page";
 import type { Shipment, State } from "./types";
 
 /**
@@ -40,26 +41,11 @@ import type { Shipment, State } from "./types";
  */
 export function screenWords(st: State, s: Shipment, org: string, a: Actor): { screen: string; words: Bi }[] {
   const out: { screen: string; words: Bi }[] = [];
-  const isBi = (v: unknown): v is Bi => !!v && typeof v === "object" && "en" in v && "ar" in v;
   // a company's name on its own (who presented a set, who goods are released to) is a name, not a sentence: it reads the
   // same in both languages where the company gave no Arabic one
   const names = new Set(Object.values(st.orgs).flatMap((o) => [o.name.en, o.short.en]));
-  // every sentence in a words function's answer, however nested (its steps, its lists)
-  const add = (screen: string, w: unknown): void => {
-    // (as the screens lay it out: useTx tidies a name's own full stop at a sentence's end, "Co.. There")
-    if (isBi(w)) { if (w.en && !(w.en === w.ar && names.has(w.en))) out.push({ screen, words: { en: tidy(w.en), ar: tidy(w.ar) } }); }
-    else if (Array.isArray(w)) for (const x of w) add(screen, x);
-    // (a record the card carries to lay itself out, a set or a company, is data, not words: it has an id, or the card
-    // holds it under `data`)
-    else if (w && typeof w === "object" && !("id" in w)) {
-      // (a heading and the line under it read together, as on the screen: a line that says its heading again is said
-      // twice, the seller's "Sent for collection to Sila Test Bank" over "Sent for collection to Sila Test Bank on
-      // 10 Nov", run K3 on Test, 11 November)
-      const o = w as Record<string, unknown>, line = [o.sub, o.body, o.line, o.detail].find(isBi);
-      if (isBi(o.title) && line && o.title.en && line.en) out.push({ screen: `${screen}, its heading and line`, words: { en: tidy(`${o.title.en}\n${line.en}`), ar: tidy(`${o.title.ar}\n${line.ar}`) } });
-      for (const [k, x] of Object.entries(w)) if (k !== "data") add(screen, x);
-    }
-  };
+  // every sentence in a words function's answer, however nested (its steps, its lists): page.ts cardWords
+  const add = (screen: string, w: unknown): void => { out.push(...cardWords(screen, w, names)); };
   // customs' own cards on a file shared with it: its row on the arrivals, the value, the origin, the export declaration
   // (customs.tsx; customs-card.ts)
   if (org === CUSTOMS) {
@@ -77,17 +63,16 @@ export function screenWords(st: State, s: Shipment, org: string, a: Actor): { sc
   add("step rows", { originals: originalsLine(st, s, org), guarantee: guaranteeLine(st, s, org) });
   // the stages along the top of the file (bits.tsx Journey; journey.ts)
   add("the stages along the top", journeySteps(st, s, Date.parse(nowIso())).map((x) => x.label));
-  // the importer's and its broker's file: the goods and duty, and the checks (goods.tsx, checks.tsx; goods-card.ts)
-  if (org === s.importer || org === s.broker) {
-    add("the goods and duty card", dutyCard(st, s, org, org === s.broker ? "broker" : "trade"));
-    if (s.checks.length) add("the checks card", checksCard(s, org === s.broker ? "broker" : "trade"));
-  }
+  // (the importer's and its broker's own file carries its cards in its page model, which the walks read with the page:
+  // own-page.ts; the goods and duty, the checks, the parties, the customs card, its bank, the sets for the bank, the
+  // checklist)
+  const ownPage = onImporterSide(s, org);
   add("card for the goods consigned to the bank", goodsCard(st, s, org, a));
   // each set's card at the bank as the screen lays it out, its lines and forms where it shows them (bank-card.ts)
   for (const set of (st.bankSets ?? []).filter((x) => x.shipment === s.id)) add(`card for set ${set.id} at the bank`, setCard(st, s, set, org, a));
   add("collecting bank's steps", collectionCard(st, s, org, a));
   // the sets made for the bank on the file, and each set's own page (bank-set.tsx)
-  add("document sets for the bank", bankSetsCard(st, s, org, a));
+  if (!ownPage) add("document sets for the bank", bankSetsCard(st, s, org, a));
   for (const set of (st.bankSets ?? []).filter((x) => x.shipment === s.id)) { const p = setPage(st, s, set, org); add("a set's page", p); if (p) add("a set's footer", [p.footer("sila.example/verify")]); }
   // the seller's presentation card, the bank's documents to come, the sets on a bank's link, the credit's amendment,
   // the importer's banks and the seller's (bank-present.tsx, bank-acts.tsx, bank-space.tsx; bank-card.ts)
@@ -96,7 +81,7 @@ export function screenWords(st: State, s: Shipment, org: string, a: Actor): { sc
   add("sets presented to the bank", presentedCard(st, s, org));
   add("amendment to the credit", amendmentCard(st, s, a));
   add("the bank the seller presents through", sellerBankCard(st, s, org));
-  add("card for the importer's bank", importerBanksCard(st, s, org, a));
+  if (!ownPage) add("card for the importer's bank", importerBanksCard(st, s, org, a));
   if (canRecordBankRelease(st, s, a)) add("recording the bank's release", bankReleaseWords(st, s));
   if (canRecordGuarantee(st, s, a)) add("recording the shipping guarantee", recordGuaranteeWords(st, s));
   if (canReturnGuarantee(st, s, a)) add("recording the original handed in", returnGuaranteeWords(st, s, org));
@@ -143,22 +128,17 @@ export function screenWords(st: State, s: Shipment, org: string, a: Actor): { sc
     add("documents requested by the party", requestedLine(st, i));
     if (i.doc && !i.opened && i.state !== "needs_correction" && st.docs[i.doc]) add("documents requested by the party", cameInWords(st, s, i));
   }
-  // the importer's (and its broker's) view of the file (file-view.tsx): the customs card and its switch, the parties and
-  // what each still owes, the overview, the broker, the originals sent back, closing the file
+  // the importer's (and its broker's) view of the file (file-view.tsx): the customs card's switch, the overview, the
+  // broker, closing the file (its cards, the originals sent back among them, in its page model: own-page.ts)
   if (onImporterSide(s, org)) {
-    const share = canShare(st, a, s) && !s.customs.shared ? govShare(st, s, org) : undefined;
-    add("the customs card", customsCardWords(st, s, { canShare: canShare(st, a, s), share, now }));
     if (canShare(st, a, s)) add("the customs card", customsSwitchWords(st, s, org));
-    add("the parties card", partiesCard(st, s, org, a, org === s.broker ? "broker" : "trade", now));
     add("the overview", overviewWords(st, s));
     if (org === s.importer && !s.broker) add("the overview", brokerLineWords(st, s, brokerAsked(st, s)));
-    if (canReturnOriginals(st, a, s)) add("sending the original bills back", originalsBackWords(st, s));
     if (canAmend(st, s, a)) add("closing the file", closeWords(st, s, a));
     // the checklist (checklist.tsx): each row under its document's name, and what Sila waits for its sender to confirm
     const blDoc = billRow(s)?.doc, e = blDoc ? st.docs[blDoc]?.ebl : undefined;
     const surrender = e?.state === "active" && e.holder === org ? blDoc : undefined;
     const list = checklistCard(st, s, org, now);
-    add("the checklist", list);
     // (and its "good to add" rows: each a rule, a record the gathering skips, its line what the row shows; an air file's
     // read "inspecting them at the port", 10 November)
     add("the checklist's good to add", list.data.extra.map((r) => r.optional));

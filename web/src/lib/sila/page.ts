@@ -1,4 +1,4 @@
-import type { Bi } from "../i18n";
+import { type Bi, tidy } from "../i18n";
 import { DOC } from "./catalog";
 import type { Shipment, State } from "./types";
 import { leftToSay } from "./workflow/text-props";
@@ -38,6 +38,9 @@ export type PageStep = { key: string; name: Bi; done: Bi; state: "done" | "curre
   warn?: Bi };
 /** A block of a page: its heading, its line, its steps or rows, and what it says open. */
 export type PageBlock = { id: string; shown: boolean; title?: Bi; line?: Bi; steps?: PageStep[]; text?: Bi[];
+  /** the card the block draws, as its model in the rules core gives it (partiesCard, checksCard…): the screen draws
+   * this, and the walks read its words with the page's (pageWords) */
+  card?: unknown;
   /** it carries its own form or button (an upload, a release, a signature): it stays on the page when everything it
    * would say is said above it, and shows the form alone */
   act?: true;
@@ -144,4 +147,55 @@ export function onePage(blocks: PageBlock[], names: string[], things: string[]):
     const shows = !words || !!(title || line || text.length || b.rows?.length || b.steps?.length || b.act);
     return shows ? out : { ...out, shown: false };
   });
+}
+
+/**
+ * Every sentence a page shows, block by block, in both languages, as the walks' text checks read them (journeys.test.ts
+ * screenProps, staleWords): a block's heading and its line (and the two read together), what it says open, each row's
+ * line and what it says under it (its heading too where the row is a sentence), each step as the list shows it. What a
+ * page shows is what is checked: the words a page's model carries need no list of their own (screen-words.ts).
+ */
+export function pageWords(blocks: PageBlock[], page: string, names: Set<string> = new Set()): { screen: string; words: Bi }[] {
+  const out: { screen: string; words: Bi }[] = [];
+  for (const b of blocks.filter((x) => x.shown && x.card !== undefined)) out.push(...cardWords(`${page}, ${b.id}`, b.card, names));
+  const say = (where: string, ...ts: (Bi | undefined)[]) => { for (const t of ts) if (t?.en) out.push({ screen: `${page}, ${where}`, words: t }); };
+  const pair = (where: string, h?: Bi, l?: Bi) => { if (h?.en && l?.en) out.push({ screen: `${page}, ${where}, its heading and line`, words: { en: `${h.en}\n${l.en}`, ar: `${h.ar}\n${l.ar}` } }); };
+  for (const b of blocks.filter((x) => x.shown)) {
+    say(b.id, b.title, b.line, ...(b.text ?? []));
+    pair(b.id, b.title, b.line);
+    for (const r of b.rows ?? []) {
+      say(`${b.id}, a row`, ...(r.sentence ? [r.heading] : []), r.line, ...(r.more ?? []));
+      if (r.sentence) pair(`${b.id}, a row`, r.heading, r.line);
+    }
+    for (const x of b.steps ?? []) {
+      const v = stepSeen(x);
+      say(`${b.id}, step ${x.key}`, v.heading, ...v.line, x.warn, ...(x.rows ?? []).map((r) => r.line));
+      pair(`${b.id}, step ${x.key}`, v.heading, v.line[0]);
+    }
+  }
+  return out;
+}
+
+const isBi = (v: unknown): v is Bi => !!v && typeof v === "object" && "en" in v && "ar" in v;
+/**
+ * Every sentence in a card's model, however nested (its steps, its lists), as the screen lays it out: a heading and the
+ * line under it read together too (a line that says its heading again is said twice: the seller's "Sent for collection
+ * to Sila Test Bank" over "Sent for collection to Sila Test Bank on 10 Nov", run K3 on Test, 11 November). A record the
+ * card carries to lay itself out (a set, a company: it has an id, or the card holds it under `data`) is data, not words;
+ * a company's name on its own (`names`) is a name, not a sentence.
+ */
+export function cardWords(screen: string, card: unknown, names: Set<string> = new Set()): { screen: string; words: Bi }[] {
+  const out: { screen: string; words: Bi }[] = [];
+  const add = (w: unknown): void => {
+    // (as the screens lay it out: useTx tidies a name's own full stop at a sentence's end, "Co.. There")
+    if (isBi(w)) { if (w.en && !(w.en === w.ar && names.has(w.en))) out.push({ screen, words: { en: tidy(w.en), ar: tidy(w.ar) } }); }
+    else if (Array.isArray(w)) for (const x of w) add(x);
+    else if (w && typeof w === "object" && !("id" in w)) {
+      const o = w as Record<string, unknown>, line = [o.sub, o.body, o.line, o.detail].find(isBi);
+      if (isBi(o.title) && line && o.title.en && line.en) out.push({ screen: `${screen}, its heading and line`, words: { en: tidy(`${o.title.en}\n${line.en}`), ar: tidy(`${o.title.ar}\n${line.ar}`) } });
+      for (const [k, x] of Object.entries(w)) if (k !== "data") add(x);
+    }
+  };
+  add(card);
+  return out;
 }

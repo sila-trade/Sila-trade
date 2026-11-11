@@ -31,7 +31,7 @@ const banksOf = (me: Me) => [...new Set([...me.st.requests.filter((r) => r.from 
  * The importer's exchange space with its bank on this file: what it shared and what it asked for, until the space
  * closes. Shown when the file is paid through the banks, or once a space was opened.
  */
-export function BankSpaceCard({ s, me }: { s: Shipment; me: Me }) {
+export function BankSpaceCard({ s, me, card }: { s: Shipment; me: Me; card?: unknown }) {
   const { L } = useT();
   const tx = useTx(), say = useSay();
   const [sharing, setSharing] = useState<string | null>(null);
@@ -39,7 +39,7 @@ export function BankSpaceCard({ s, me }: { s: Shipment; me: Me }) {
   const [asking, setAsking] = useState(false);
   const st = me.st;
   // whether it shows, each bank's row and what it offers: the rules core decides (bank-card.ts importerBanksCard)
-  const m = importerBanksCard(st, s, me.org.id, me.actor);
+  const m = (card as ReturnType<typeof importerBanksCard> | undefined) ?? importerBanksCard(st, s, me.org.id, me.actor);
   if (!m) return null;
   const { unnamed, allDone } = m;
   return (

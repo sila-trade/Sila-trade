@@ -55,6 +55,13 @@ describe("the importer's and its broker's file is drawn from its model", () => {
     const tabs = screen.slice(screen.indexOf("{/* each tab as its model lays it out"), screen.indexOf("<HistoryModal"));
     expect(tabs.match(/<[A-Z][A-Za-z]+/g) ?? []).toEqual([]);
   });
+  it("a card the model carries is the card the screen draws", () => {
+    // (the model's cards, card("…", shown, theCard): the walks read these with the page, in place of a list of the
+    // screen's words; the screen draws each from the block, so what it shows is what was read)
+    const carried = [...model.matchAll(/card\("([^"]+)", [^,()]+(?:\([^()]*\))?[^,()]*, ([^)]|\([^)]*\))+\)/g)].map((m) => m[1]);
+    expect(carried.length).toBeGreaterThanOrEqual(7);
+    for (const id of carried) expect(new RegExp(`case "${id.replace(/'/g, "'")}": return <[A-Za-z]+ [^\\n]*card=\\{b\\.card\\}`).test(fn), id).toBe(true);
+  });
 });
 
 describe("the file as customs reads it is drawn from its model", () => {

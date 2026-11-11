@@ -130,14 +130,14 @@ export function DocumentsCard({ s, me, onView, onSubmit }: { s: Shipment; me: Me
   );
 }
 
-export function CustomsCard({ s, me }: { s: Shipment; me: Me }) {
+export function CustomsCard({ s, me, card }: { s: Shipment; me: Me; card?: unknown }) {
   const { L, lang } = useT();
   const tx = useTx();
   const canShare = mayShare(me.st, me.actor, s);
   // sharing is one step: the documents in now that the post and the agencies use go with it
   const share = canShare && !s.customs.shared ? govShare(me.st, s, me.org.id) : undefined;
   const now = useNow(), say = useSay();
-  const w = customsCardWords(me.st, s, { canShare, share, now });
+  const w = (card as ReturnType<typeof customsCardWords> | undefined) ?? customsCardWords(me.st, s, { canShare, share, now });
   return (
     <Card>
       {/* whoever has the switch reads where things stand on it; anyone else in the header and the card */}
@@ -225,13 +225,14 @@ export function DeclarationCard({ s, me }: { s: Shipment; me: Me }) {
  * a reminder. The parties documents are sent on to (customs, the agencies) show how many of theirs they have, and the
  * documents are sent on from here.
  */
-export function PartiesCard({ s, me }: { s: Shipment; me: Me }) {
+export function PartiesCard({ s, me, card: model }: { s: Shipment; me: Me; card?: unknown }) {
   const tx = useTx(), say = useSay();
   const now = useNow();
   const st = me.st;
   const [sending, setSending] = useState(false);
   // everyone on the file and where each stands, as the reader sees it (parties-card.ts), the same for every company
-  const card = partiesCard(st, s, me.org.id, me.actor, me.ws, now), { targets, ids } = card.data, waiting = card.waiting;
+  // (as the file's page model carries it, own-page.ts; else worked out here)
+  const card = (model as ReturnType<typeof partiesCard> | undefined) ?? partiesCard(st, s, me.org.id, me.actor, me.ws, now), { targets, ids } = card.data, waiting = card.waiting;
   const auto = !!s.autoRelease;
   if (!ids.length) return null;
   return (
@@ -946,17 +947,17 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
       case "how this import goes": return <Guide s={s} me={me} onOpen={setSheetKey} />;
       case "the file's facts": return <Facts s={s} me={me} />;
       case "the originals back": return <OriginalsBackCard s={s} me={me} block={b} />;
-      case "the checklist": return <Checklist s={s} me={me} initial="open" onSubmit={setSubmitKey} onView={setViewDoc} onOpen={setSheetKey} onBroker={choosable ? () => setChoosing(true) : undefined} onReturn={me.ws === "broker" || me.org.id === s.importer ? setReturnKey : undefined} onRemind={remind} />;
-      case "the checks": return <Checks s={s} st={me.st} me={me} onView={setViewDoc} />;
-      case "who is on the file": return <PartiesCard s={s} me={me} />;
+      case "the checklist": return <Checklist s={s} me={me} card={b.card} initial="open" onSubmit={setSubmitKey} onView={setViewDoc} onOpen={setSheetKey} onBroker={choosable ? () => setChoosing(true) : undefined} onReturn={me.ws === "broker" || me.org.id === s.importer ? setReturnKey : undefined} onRemind={remind} />;
+      case "the checks": return <Checks s={s} st={me.st} me={me} onView={setViewDoc} card={b.card} />;
+      case "who is on the file": return <PartiesCard s={s} me={me} card={b.card} />;
       case "other documents": return <DocumentsCard s={s} me={me} onView={setViewDoc} onSubmit={setSubmitKey} />;
-      case "its bank": return <BankSpaceCard s={s} me={me} />;
+      case "its bank": return <BankSpaceCard s={s} me={me} card={b.card} />;
       case "the financing": return <FinancingCard s={s} me={me} />;
       case "the credit it asks for": return <CreditRequest s={s} me={me} />;
-      case "the sets for the bank": return <BankSetCard s={s} me={me} />;
-      case "goods and duty": return <GoodsCard s={s} me={me} />;
+      case "the sets for the bank": return <BankSetCard s={s} me={me} card={b.card} />;
+      case "goods and duty": return <GoodsCard s={s} me={me} card={b.card} />;
       case "the declaration": return <DeclarationCard s={s} me={me} />;
-      case "customs": return <CustomsCard s={s} me={me} />;
+      case "customs": return <CustomsCard s={s} me={me} card={b.card} />;
       case "the agencies": return <AgenciesCard s={s} me={me} />;
       case "how the file ends": return <EndingCard s={s} me={me} />;
       case "customs' questions": return <Questions s={s} me={me} />;

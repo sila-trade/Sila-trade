@@ -39,11 +39,11 @@ export { seesSet };
 const money = (st: Me["st"], s: Shipment, n: number, lang: string, currency?: string) => `${currency ?? creditCurrency(st, s)} ${n.toLocaleString(HOME.locale[lang as "en" | "ar"], { maximumFractionDigits: 2, numberingSystem: "latn" } as Intl.NumberFormatOptions)}`;
 
 /** On the file, for a shipment paid through the banks: make a document set for the bank, and the sets made so far. */
-export function BankSetCard({ s, me, token, className }: { s: Shipment; me: Me; token?: string; className?: string }) {
+export function BankSetCard({ s, me, token, className, card }: { s: Shipment; me: Me; token?: string; className?: string; card?: unknown }) {
   const { L, lang } = useT();
   const tx = useTx(), say = useSay();
   // whether it shows, its sets and where each stands: the rules core decides (bank-card.ts bankSetsCard)
-  const m = bankSetsCard(me.st, s, me.org.id, me.actor);
+  const m = (card as ReturnType<typeof bankSetsCard> | undefined) ?? bankSetsCard(me.st, s, me.org.id, me.actor);
   if (!m) return null;
   const sets = m.sets;
   return (

@@ -69,12 +69,12 @@ export function ValueAndDuty({ v, est, trader, said }: { v: ReturnType<typeof cu
   );
 }
 
-export function GoodsCard({ s, me }: { s: Shipment; me: Me }) {
+export function GoodsCard({ s, me, card }: { s: Shipment; me: Me; card?: unknown }) {
   const { L, lang } = useT();
   const tx = useTx(), say = useSay();
   const ready = useTariff();
   // what it holds and says for this reader: the rules core decides (goods-card.ts dutyCard)
-  const m = dutyCard(me.st, s, me.org.id, me.ws, ready);
+  const m = (ready ? (card as ReturnType<typeof dutyCard> | undefined) : undefined) ?? dutyCard(me.st, s, me.org.id, me.ws, ready);
   if (m.waiting) return (
     <Card>
       <CardHeader title={tx("Goods and duty", "البضاعة والرسوم")} />
