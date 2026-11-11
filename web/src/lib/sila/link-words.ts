@@ -1,4 +1,4 @@
-import { type Bi, arFem, lowerFirst, owns, upperFirst } from "../i18n";
+import { type Bi, arFem, listBi, lowerFirst, owns, upperFirst } from "../i18n";
 import { fmtDate, kwDay, relDays } from "../format";
 import { billOn, COUNTRY, docOn, dueWords, MODE, POSTS, TRANSPORT_ITEMS } from "./catalog";
 import { sellerCarries } from "./incoterms";
@@ -337,8 +337,13 @@ export function draftCheckWords(st: State, s: Shipment, org: string) {
       const ks = (["packages", "grossKg"] as const).filter((k) => docs.some((x) => x.ks.includes(k)));
       const en = (k: "packages" | "grossKg", v: number) => (k === "packages" ? `${n(v)} packages` : `${n(v)} kg gross`);
       const ar = (k: "packages" | "grossKg", v: number) => (k === "packages" ? `عدد الطرود ${n(v)}` : `الوزن الإجمالي ${n(v)} كغ`);
-      return [b(`The draft states ${ks.map((k) => en(k, bill[k])).join(" and ")}, where ${docs.map((x, i) => `${i ? "" : "your "}${lowerFirst(docOn(s, x.d.type, "short").en)} ${x.d.number} states ${x.ks.map((k) => en(k, sum(x.d, k))).join(" and ")}`).join(", and ")}.`,
-        `تذكر المسودة ${ks.map((k) => ar(k, bill[k])).join(" و")}، بينما ${docs.map((x) => `في ${docOn(s, x.d.type, "short").ar} ${x.d.number} لديكم ${x.ks.map((k) => ar(k, sum(x.d, k))).join(" و")}`).join("، و")}.`)];
+      const figures = (f: (k: "packages" | "grossKg") => number, kinds: readonly ("packages" | "grossKg")[]) => listBi(kinds.map((k) => b(en(k, f(k)), ar(k, f(k)))));
+      const theirs = listBi(docs.map((x, i) => {
+        const said = figures((k) => sum(x.d, k), x.ks);
+        return b(`${i ? "" : "your "}${lowerFirst(docOn(s, x.d.type, "short").en)} ${x.d.number} states ${said.en}`, `في ${docOn(s, x.d.type, "short").ar} ${x.d.number} لديكم ${said.ar}`);
+      }));
+      const draft = figures((k) => bill[k], ks);
+      return [b(`The draft states ${draft.en}, where ${theirs.en}.`, `تذكر المسودة ${draft.ar}، بينما ${theirs.ar}.`)];
     })(),
   };
 }
