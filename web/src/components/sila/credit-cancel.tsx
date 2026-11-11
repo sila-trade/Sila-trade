@@ -18,12 +18,12 @@ const signer = (me: Me) => ({ name: me.person.name, role: me.person.role, org: m
  * it to the beneficiary under its reference, the beneficiary agrees or keeps the credit, and the bank records the
  * outcome under its reference. Each act is signed, as the bank's and the beneficiary's other acts on the credit are.
  */
-export function CreditCancel({ s, me }: { s: Shipment; me: Me }) {
+export function CreditCancel({ s, me, card }: { s: Shipment; me: Me; card?: unknown }) {
   const tx = useTx(), say = useSay();
   const [ref, setRef] = useState("");
   const [why, setWhy] = useState("");
   const [act, setAct] = useState<null | { kind: "send" } | { kind: "answer"; accept: boolean } | { kind: "record"; cancelled: boolean }>(null);
-  const st = me.st, cc = s.creditCancel, k = creditOf(st, s), cw = creditCancelWords(st, s, me.org.id)!;
+  const st = me.st, cc = s.creditCancel, k = creditOf(st, s), cw = ((card as ReturnType<typeof creditCancelWords>) ?? creditCancelWords(st, s, me.org.id))!;
   if (!cc || cc.outcome || !k) return null;
   const send = canSendCreditCancel(st, s, me.actor), answer = canAnswerCreditCancel(st, s, me.actor);
   const cancel = canRecordCreditCancel(st, s, me.actor, true), stand = canRecordCreditCancel(st, s, me.actor, false);

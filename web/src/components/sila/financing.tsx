@@ -18,7 +18,7 @@ import type { Financing, Shipment } from "@/lib/sila/types";
  * letters where the bank doesn't work on Sila, adding the bank's letter first. Declined, the importer names another bank
  * (asked afresh) or, under Murabaha, closes the file and opens a new one.
  */
-export function FinancingCard({ s, me, className }: { s: Shipment; me: Me; className?: string }) {
+export function FinancingCard({ s, me, className, card }: { s: Shipment; me: Me; className?: string; card?: unknown }) {
   const { L } = useT();
   const tx = useTx(), say = useSay();
   const [letter, setLetter] = useState(false);
@@ -29,7 +29,7 @@ export function FinancingCard({ s, me, className }: { s: Shipment; me: Me; class
   const [due, setDue] = useState("");
   const [why, setWhy] = useState("");
   const [sale, setSale] = useState("");
-  const f = s.financing, bankOrg = s.bank ? me.st.orgs[s.bank] : undefined, fw = financingWords(me.st, s, me.org.id);
+  const f = s.financing, bankOrg = s.bank ? me.st.orgs[s.bank] : undefined, fw = (card as ReturnType<typeof financingWords> | undefined) ?? financingWords(me.st, s, me.org.id);
   const bank = L(bankOrg?.short ?? { en: "your bank", ar: "بنككم" });
   const isBank = me.org.id === s.bank;
   const other = anotherBankFor(me.st, s, me.actor);

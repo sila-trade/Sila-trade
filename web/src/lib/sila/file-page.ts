@@ -1,5 +1,6 @@
 import { listBi, type Bi } from "../i18n";
-import { creditConfirmed, creditPending, heldForAdvance, heldForProforma } from "./bank";
+import { creditConfirmed, creditOf, creditPending, heldForAdvance, heldForProforma } from "./bank";
+import { creditCancelWords, financingWords } from "./acts-words";
 import { kybStatus } from "./kyb";
 import { amendmentCard, collectionStepList, comingCard, goodsCard, presentCard, presentedCard } from "./bank-card";
 import { guaranteeLine } from "./bills";
@@ -14,7 +15,7 @@ export { pageNames, pageThings };
 import { canAcceptOrder, canAnswerOrderChange, canDate, canHandOver, canOpenAsked, canSendOriginals, canRecordGuarantee, canRecordIndustry, canSetCarriage, declinedOrder, industryLines, mustRegister, type Actor } from "./policy";
 import { stepsOf, stepTitle, UNNAMED_AGENT, type Step } from "./process";
 import { amendmentNote, ownWarnings } from "./doc-words";
-import { askedByWords, askedDueWords, askedItemLine, askedWords, cameInWords, handOverAskWords, draftCheckWords, lineIssuesWords, linkHeadWords, originalsCardWords } from "./link-words";
+import { askedByWords, askedDueWords, askedItemLine, askedWords, cameInWords, declineAskedWords, handOverAskWords, draftCheckWords, lineIssuesWords, linkHeadWords, orderAnswerWords, orderChangeWords, originalsCardWords } from "./link-words";
 import { releasedCard } from "./link-card";
 import { originalsFor, originalsSentBy } from "./originals";
 import { sendsFor } from "./procedure";
@@ -80,15 +81,18 @@ export function partyFilePage(st: State, s: Shipment, org: string, a: Actor, lea
   const register = opts.register ?? mustRegister(st, s, org);
   const head = o && !own ? linkHeadWords(st, s, o, { from: opts.from, space: bankSpace(st, s, org), now }) : undefined;
   const steplist: PageBlock = { id: "the collection's steps", shown: !!list, steps: list };
-  // (a block whose card still says its own words: here by its place on the page and whether it shows)
-  const card = (id: string, shown: boolean): PageBlock => ({ id, shown });
+  // (a block whose card still says its own words: here by its place on the page and whether it shows; one whose card
+  // the model carries, with it: the screen draws that, and the walks read it with the page)
+  const card = (id: string, shown: boolean, model?: () => unknown): PageBlock => { const m = shown && model ? model() : undefined; return { id, shown, ...(m !== undefined ? { card: m } : {}) }; };
+  // (the credit's cancellation to answer, to whoever answers it: the importer, the seller, the bank that issued it)
+  const cancelling = !!s.creditCancel && !s.creditCancel.outcome && (org === s.importer || org === s.exporter || org === st.docs[creditOf(st, s)?.doc ?? ""]?.submittedBy);
   const blocks: PageBlock[] = [
     { id: "the step leading the page", shown: !!lead && !led, title: lead?.title, line: lead?.body },
     ...(led ? [steplist] : []),
     cameInBlock(st, s, a),
-    card("the order to answer", !own && org === s.exporter && !ordering),
-    card("the order change", !own && org === s.exporter && !!orderChangeToAnswer(s, a)),
-    card("the credit's cancellation", !own),
+    card("the order to answer", !own && org === s.exporter && !ordering, () => orderAnswerWords(st, s)),
+    card("the order change", !own && org === s.exporter && !!orderChangeToAnswer(s, a), () => orderChangeWords(st, s)),
+    card("the credit's cancellation", !own, () => cancelling ? creditCancelWords(st, s, org) : undefined),
     comingBlock(st, s, org),
     ...(led ? [] : [steplist]),
     presentedBlock(st, s, org),
@@ -101,7 +105,7 @@ export function partyFilePage(st: State, s: Shipment, org: string, a: Actor, lea
     amendmentBlock(st, s, org, a),
     card("the advance payment", !own && (org === s.exporter || org === s.importer)),
     ...(first ? [present] : []),
-    card("the financing", !own && bank && org === s.bank && !!s.financing),
+    card("the financing", !own && bank && org === s.bank && !!s.financing, () => financingWords(st, s, org)),
     handOverBlock(st, s, org, a),
     // (its links to a set's documents, as the page reads them: the step leading it already opens them)
     { id: "how this import goes", shown: own, steps: own ? guideStepList(st, s, org, a, now, lead) : undefined },
@@ -109,7 +113,7 @@ export function partyFilePage(st: State, s: Shipment, org: string, a: Actor, lea
     askedBlock(st, s, org, a, now, asked),
     creditTermsBlock(st, s, org),
     { id: "the dates it moves", shown: !!datesCard(s, org, a), title: datesCard(s, org, a)?.title, act: true },
-    card("what it declines", !own),
+    card("what it declines", !own, () => declineAskedWords(st, s, org)),
     originalsBlock(st, s, org, a),
     card("the collection instruction", !own && org === s.exporter && s.payment === "cad"),
     { id: "what it asked for", shown: requestedBy(s, org).length > 0, title: REQUESTED_BY_YOU, rows: requestedBy(s, org).map((i) => ({ heading: i.label })) },

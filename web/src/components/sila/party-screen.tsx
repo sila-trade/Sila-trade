@@ -206,10 +206,10 @@ export function PartyScreen({ token, seat, onDeclined }: { token: string; seat?:
   // (each block as its card draws it: the card takes its words from the block, its form and its buttons its own)
   const draw = (b: PageBlock): React.ReactNode => {
     switch (b.id) {
-      case "the order to answer": return <OrderAnswer s={s} me={me} />;
-      case "the order change": return <OrderChange s={s} me={me} />;
+      case "the order to answer": return <OrderAnswer s={s} me={me} card={b.card} />;
+      case "the order change": return <OrderChange s={s} me={me} card={b.card} />;
       // (the credit's cancellation the importer asked: the bank sends it and records it, the beneficiary answers)
-      case "the credit's cancellation": return <CreditCancel s={s} me={me} />;
+      case "the credit's cancellation": return <CreditCancel s={s} me={me} card={b.card} />;
       case "the documents coming to the bank": return <ComingToBank s={s} me={me} block={b} />;
       case "the collection's steps": return <div id="steps"><CollectionSteps s={s} me={me} token={seat ? undefined : token} /></div>;
       case "the sets at the bank": return <PresentedToYou s={s} me={me} token={seat ? undefined : token} block={b} />;
@@ -240,7 +240,7 @@ export function PartyScreen({ token, seat, onDeclined }: { token: string; seat?:
       case "the advance payment": return <AdvancePayment s={s} me={me} />;
       case "the documents for the bank": return <PresentToBank s={s} me={me} token={seat ? undefined : token} className="mt-6" block={b} />;
       // (the importer's bank: the financing it was asked for, and under Murabaha its sale of the goods)
-      case "the financing": return <FinancingCard s={s} me={me} className="mt-6" />;
+      case "the financing": return <FinancingCard s={s} me={me} className="mt-6" card={b.card} />;
       // (another company may send this party's documents for it)
       case "who sends its documents": return <HandOver s={s} me={me} className="mt-6" back={handedBackShown(s, org.id)} block={b} />;
       // (how the goods travel, for the seller contracting the carriage or the forwarder issuing the transport document)
@@ -327,7 +327,7 @@ export function PartyScreen({ token, seat, onDeclined }: { token: string; seat?:
       // (the dates it books, below what it is asked for: the upload comes first)
       case "the dates it moves": return dates && <Card className="mt-6 px-5 py-4"><DatesUpdate key={`${s.etd}|${s.eta}`} s={s} me={me} dates={dates} block={b} /></Card>;
       // (a forwarder, line or agent that can't take on what it is asked for says so, with its reason)
-      case "what it declines": return <DeclineAsked s={s} me={me} onDone={(w) => { setDeclined(w); onDeclined?.(w); }} />;
+      case "what it declines": return <DeclineAsked s={s} me={me} card={b.card} onDone={(w) => { setDeclined(w); onDeclined?.(w); }} />;
       case "the originals it sends": return <OriginalsCard s={s} me={me} block={b} />;
       case "the collection instruction": return <CollectionTerms s={s} me={me} />;
       case "what it asked for": return <RequestedByYou s={s} me={me} block={b} />;
@@ -398,14 +398,14 @@ export function PartyScreen({ token, seat, onDeclined }: { token: string; seat?:
  * The forwarder, the shipping line or the agent at arrival turns down what it was asked for, while it has sent nothing:
  * whoever named it names another.
  */
-function DeclineAsked({ s, me, onDone }: { s: Shipment; me: Me; onDone: (w: { title: Bi; sub: Bi }) => void }) {
+function DeclineAsked({ s, me, onDone, card }: { s: Shipment; me: Me; onDone: (w: { title: Bi; sub: Bi }) => void; card?: unknown }) {
   const tx = useTx(), say = useSay();
   const [open, setOpen] = useState(false);
   const [why, setWhy] = useState("");
   const as = declinableAs(s, me.org.id);
   if (!as) return null;
   // what it says, from the rules core (link-words.ts): the party that names it names another
-  const w = declineAskedWords(me.st, s, me.org.id)!, title = say(w.title), body = say(w.body);
+  const w = ((card as ReturnType<typeof declineAskedWords>) ?? declineAskedWords(me.st, s, me.org.id))!, title = say(w.title), body = say(w.body);
   return (
     <Card className="mt-6 px-5 py-4">
       {!open ? (
@@ -433,7 +433,7 @@ function DeclineAsked({ s, me, onDone }: { s: Shipment; me: Me; onDone: (w: { ti
  * Once accepted it is one line on the file's summary; declined, the file is no longer its. Goods shipped before the
  * file opened: the sale stands, and only a supplier named wrongly declines it.
  */
-function OrderAnswer({ s, me }: { s: Shipment; me: Me }) {
+function OrderAnswer({ s, me, card }: { s: Shipment; me: Me; card?: unknown }) {
   const { L, lang } = useT();
   const tx = useTx(), say = useSay();
   useTariff();
@@ -447,7 +447,7 @@ function OrderAnswer({ s, me }: { s: Shipment; me: Me }) {
   const city = o ? L(o.city) : "", land = o && COUNTRY[o.country] ? L(COUNTRY[o.country]) : "";
   const place = [o?.address?.street, o?.address?.postCode, city, land && !city.endsWith(land) ? land : ""].filter(Boolean).join(", ");
   // what it says about the order, from the rules core (link-words.ts)
-  const w = orderAnswerWords(me.st, s);
+  const w = (card as ReturnType<typeof orderAnswerWords> | undefined) ?? orderAnswerWords(me.st, s);
   const estimate = s.lines.filter((l) => l.estimate).reduce((n, l) => n + l.value, 0);
   const pay = paymentOf(s);
   // (the pro-forma first: it is asked first, the rest once it is in)
@@ -501,17 +501,17 @@ function OrderAnswer({ s, me }: { s: Shipment; me: Me }) {
  * A change to the order the supplier accepted, put to it by the importer's side: each term from what to what. It accepts
  * the change or declines it with the reason the importer reads; the order stands as accepted until it answers.
  */
-function OrderChange({ s, me }: { s: Shipment; me: Me }) {
+function OrderChange({ s, me, card }: { s: Shipment; me: Me; card?: unknown }) {
   const { L } = useT();
   const tx = useTx(), say = useSay();
   const [declining, setDeclining] = useState(false);
   const [why, setWhy] = useState("");
-  const ch = orderChangeToAnswer(s, me.actor);
+  const ch = orderChangeToAnswer(s, me.actor), ow = (card as ReturnType<typeof orderChangeWords> | undefined) ?? orderChangeWords(me.st, s);
   if (!ch) return null;
   return (
     <Card id="order-change" className="mt-4 scroll-mt-20 border-sea-300 px-5 py-4">
       {/* (the step above it says the order stands until the supplier answers) */}
-      <h2 className="text-[15px] font-semibold">{say(orderChangeWords(me.st, s).title)}</h2>
+      <h2 className="text-[15px] font-semibold">{say(ow.title)}</h2>
       <ul className="mt-3 divide-y divide-line text-[13px]">{ch.lines.map((l) => <li key={l.en} className="py-2 text-fg">{L(l)}</li>)}</ul>
       {!declining ? (
         <div className="mt-3 flex flex-wrap gap-2">
@@ -520,7 +520,7 @@ function OrderChange({ s, me }: { s: Shipment; me: Me }) {
         </div>
       ) : (
         <div className="mt-3 space-y-2">
-          <label className={label} htmlFor="change-why">{say(orderChangeWords(me.st, s).why)}</label>
+          <label className={label} htmlFor="change-why">{say(ow.why)}</label>
           <textarea id="change-why" rows={3} value={why} onChange={(e) => setWhy(e.target.value)} maxLength={500} className={field} />
           <div className="flex flex-wrap gap-2">
             <button disabled={!why.trim()} onClick={() => answerOrderChange(me.actor, s.id, false, why.trim())} className={btn.danger}>{tx("Decline the change", "اعتذروا عن التغيير")}</button>

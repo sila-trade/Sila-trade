@@ -34,6 +34,12 @@ describe("the party's page is drawn from its model", () => {
   it("the screen draws no card the model doesn't lay out", () => {
     expect([...drawn, ...top].filter((id) => !ids.has(id))).toEqual([]);
   });
+  it("a card the model carries is the card the screen draws", () => {
+    // (card("…", shown, () => theCard): the walks read these with the page; the screen draws each from the block)
+    const carried = [...fn.matchAll(/card\("([^"]+)",[^\n]*\(\) =>/g)].map((m) => m[1]);
+    expect(carried.length).toBeGreaterThanOrEqual(5);
+    for (const id of carried) expect(new RegExp(`case "${id}": return <[A-Za-z]+ [^\\n]*card=\\{b\\.card\\}`).test(screen), id).toBe(true);
+  });
   it("the screen places no card of its own outside the block list", () => {
     // (between the file's own card and the dialogs, the page is the block list, nothing else)
     const body = screen.slice(screen.indexOf("{/* the page as its model lays it out"), screen.indexOf("<SubmitModal"));

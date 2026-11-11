@@ -2,12 +2,12 @@ import { isBill, billRow } from "./catalog";
 import { type Bi } from "../i18n";
 import { eblCardWords, eblGoesTo, bankFileLine, bankReleaseWords, titlePassWords, titleStepWords,     recordGuaranteeWords, returnGuaranteeWords, anotherBankWords } from "./bank-words";
 import { canAnswerSurrender, brokerAsked, canAmend, canShare, onImporterSide,   canRecordBankRelease, canRecordGuarantee,  canReturnGuarantee, canReturnGuaranteeToBank, canCancelGuarantee, canAskAnotherBank, guaranteeKeeps, type Actor } from "./policy";
-import { creditOf, creditPending,  titleNextNow } from "./bank";
+import { creditPending,  titleNextNow } from "./bank";
 import { bankRole, CUSTOMS, seesDoc } from "./view";
 import { nowIso } from "./env";
 import { guaranteeLine, originalsLine } from "./bills";
-import { fileParties, hasArrived, isDone, isOpen, orderOf } from "./engine";
-import { askedByWords, askedItemLine, askedWords, cameInWords, draftCheckWords, forwarderSendsLine, originalsCardWords, requestedLine, declineAskedWords, linkClosedWords, linkHeadWords, orderAnswerWords, orderChangeWords } from "./link-words";
+import { fileParties, hasArrived, isDone, isOpen } from "./engine";
+import { askedByWords, askedItemLine, askedWords, cameInWords, draftCheckWords, forwarderSendsLine, originalsCardWords, requestedLine, declineAskedWords, linkClosedWords, linkHeadWords } from "./link-words";
 import { laterWords, notYet, usuallyWords } from "./item-words";
 import { sellerCarries } from "./incoterms";
 import { brokerLineWords, closeWords, customsSwitchWords, overviewWords } from "./file-words";
@@ -102,8 +102,8 @@ export function screenWords(st: State, s: Shipment, org: string, a: Actor): { sc
   if (o && org !== s.importer) {
     const mine = s.checklist.filter((i) => i.owner === org);
     add("the party's page on the file", [linkHeadWords(st, s, o, { now }), linkClosedWords(st, s, o)]);
-    add("the party's page on the file", declineAskedWords(st, s, org));
-    if (org === s.exporter) add("the order on the supplier's page", [orderAnswerWords(st, s), orderOf(s)?.change ? orderChangeWords(st, s) : undefined]);
+    // (a party's page carries what it declines and its order to answer in its model: file-page.ts partyFilePage)
+    if (onImporterSide(s, org)) add("the party's page on the file", declineAskedWords(st, s, org));
     if (mine.length) add("documents asked of the party", [askedWords(st, s, o, { items: mine.length, left: mine.filter(isOpen).length, fixes: mine.filter((i) => isOpen(i) && i.state === "needs_correction").length, now }),
       ...mine.map((i) => askedItemLine(st, s, i, o, { open: isOpen(i), now })), ...mine.filter(isOpen).map((i) => [usuallyWords(st, s, a, i, now), askedByWords(st, s, i, o.id)])]);
     // what the seller's forwarder sends for it, the originals it sends on paper, the draft bill it checks
@@ -155,8 +155,9 @@ export function screenWords(st: State, s: Shipment, org: string, a: Actor): { sc
   if (s.bl && s.bl.issuer === org) add("the bill's issue screen", blIssueWords(st, { ...s, bl: s.bl }, org));
   // the cards for single acts: a surrender asked of this party, the credit's cancellation, the financing, the advance
   for (const doc of s.docs.map((id) => st.docs[id]).filter((d) => d?.ebl?.ask && canAnswerSurrender(st, a, d))) add("answering the eBL's holder", surrenderAnswerWords(st, s, doc));
-  if (s.creditCancel && !s.creditCancel.outcome && (org === s.importer || org === s.exporter || org === st.docs[creditOf(st, s)?.doc ?? ""]?.submittedBy)) add("the credit's cancellation", creditCancelWords(st, s, org));
-  if (s.financing && (org === s.importer || org === s.bank)) add("the financing", financingWords(st, s, org));
+  // (the importer's own file; a party's page carries these in its model: file-page.ts partyFilePage)
+  if (onImporterSide(s, org) && s.creditCancel && !s.creditCancel.outcome && org === s.importer) add("the credit's cancellation", creditCancelWords(st, s, org));
+  if (s.financing && org === s.importer) add("the financing", financingWords(st, s, org));
   // (as advance-payment.tsx shows it: the importer its line on paying, the seller its payment's state)
   if (s.payment === "advance" && (org === s.importer || org === s.exporter)) { const aw = advanceWords(st, s); add("the payment in advance", org === s.importer ? [aw.paid] : s.advanceReceived ? [aw.confirmed] : [aw.title, aw.where]); }
   // the broker's declaration sheet (broker/declaration/page.tsx)

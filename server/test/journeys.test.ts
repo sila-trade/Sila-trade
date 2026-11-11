@@ -21,7 +21,7 @@ import { customsFilePage } from "@core/customs-page";
 import { declarationSheetPage } from "@core/declaration-page";
 import { bankSetPage } from "@core/set-page";
 import { agencyFilePage } from "@core/agency-page";
-import { pageSeen, pageWords } from "@core/page";
+import { pageSeen, pageWords, type PageBlock } from "@core/page";
 import { fmtDate } from "../../web/src/lib/format";
 import { OTHER_MODES_WORDS } from "@core/mode-words";
 import { creditCancelWords } from "@core/acts-words";
@@ -1018,19 +1018,21 @@ function offered(where: string) {
  *   port"; the review of 10 November): mode-words.ts holds each mode's.
  */
 /**
- * Every sentence of the importer's or its broker's own file, tab by tab, its cards with them, as file-view.tsx draws it
- * from its page model (own-page.ts; page.ts pageWords): what the walks hold to what every text must hold, in place of a
- * list of the screen's words kept apart (screen-words.ts).
+ * Every sentence of the cards a party's page carries in its model, as the page draws them: the importer's or its broker's
+ * own file, tab by tab (own-page.ts), every other party's page (file-page.ts partyFilePage); page.ts pageWords. What the
+ * walks hold to what every text must hold, in place of a list of the screen's words kept apart (screen-words.ts).
  */
 function ownWords(org: string): { screen: string; words: { en: string; ar: string } }[] {
   const v = view(org), seen = v.shipments.find((x) => x.id === file().id), p = planOf(org), pa = planOf(org, arabic);
-  if (!seen || !fileViewHere(seen, org)) return [];
-  const lead = p && pa ? { title: { en: p.title, ar: pa.title }, body: { en: typeof p.body === "string" ? p.body : "", ar: typeof pa.body === "string" ? pa.body : "" }, links: [p.primary, p.secondary].flatMap((x) => x?.kind === "link" ? [x.href] : []) } : undefined;
-  const own = ownFilePage(v, seen, org, actor(org), lead, undefined, org === seen.broker ? "broker" : "trade");
+  if (!seen) return [];
+  const lead = p && pa ? { title: { en: p.title, ar: pa.title }, body: { en: typeof p.body === "string" ? p.body : "", ar: typeof pa.body === "string" ? pa.body : "" }, step: p.step, links: [p.primary, p.secondary].flatMap((x) => x?.kind === "link" ? [x.href] : []) } : undefined;
   const names = new Set(Object.values(st.orgs).flatMap((o) => [o.name.en, o.short.en]));
   // (its cards, and the originals sent back: what the list of the screen's words held; the step leading the page and the
   // guide's steps are held to the page's own checks, saidTwiceOnPage, and to the file, staleWords, as they were)
-  return (["overview", "documents", "customs"] as const).flatMap((tab) => pageWords(own[tab].filter((b) => b.card !== undefined || b.id === "the originals back"), `its file's ${tab} tab`, names));
+  const carried = (bs: PageBlock[]) => bs.filter((b) => b.card !== undefined || b.id === "the originals back");
+  if (!fileViewHere(seen, org)) return lead ? pageWords(carried(partyFilePage(v, seen, org, actor(org), lead)), "its page on the file", names) : [];
+  const own = ownFilePage(v, seen, org, actor(org), lead, undefined, org === seen.broker ? "broker" : "trade");
+  return (["overview", "documents", "customs"] as const).flatMap((tab) => pageWords(carried(own[tab]), `its file's ${tab} tab`, names));
 }
 function screenProps(where: string, who: string, words: { screen: string; words: { en: string; ar: string } }[], self?: string) {
   const s = file();
