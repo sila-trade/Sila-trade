@@ -26,7 +26,13 @@ export type PageStep = { key: string; name: Bi; done: Bi; state: "done" | "curre
   /** its text shown whatever its state (the Guide's line on where a step stands) */
   always?: boolean;
   /** what it lists open under it, each headed by its name, with its line (the Guide's documents of the step under way) */
-  rows?: { heading: Bi; line?: Bi }[] };
+  rows?: { heading: Bi; line?: Bi }[];
+  /** it carries its act's own form (the originals recorded received, the request uploaded, the act recorded): the lead's
+   * links to where that act is taken elsewhere stay off it, or the step offers its act twice ("Record them received"
+   * over "Open the documents", run L5 on Test, 11 November; D449) */
+  form?: true;
+  /** the links it offers off the page (the lead's, where it leads the page and has no form of its own) */
+  links?: string[] };
 /** A block of a page: its heading, its line, its steps or rows, and what it says open. */
 export type PageBlock = { id: string; shown: boolean; title?: Bi; line?: Bi; steps?: PageStep[]; text?: Bi[];
   /** a list it shows, each row headed by a thing's name, with its line (the documents a party is asked for); a row

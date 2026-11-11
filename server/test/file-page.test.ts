@@ -122,6 +122,25 @@ describe("the collecting bank's page says its step once", () => {
     expect(docs.state).toBe("current");
     expect(docs.text!.map((x) => x.en).join(" ")).not.toMatch(/Record the originals received|Then present them to the importer/);
     expect(p.twice).toEqual([]);
+    // (its form records them: the lead's "Open the documents" stays off the step, D449)
+    expect(docs.form).toBe(true);
+    expect(p.lead.links.length).toBeGreaterThan(0);
+    expect(docs.links).toEqual([]);
+
+    // received: the step in hand uploads the request for payment, and offers no second way to it ("Send the request
+    // for payment" under "Upload the request", D449)
+    COMMANDS.receiveOriginals(st, desk, id, set.id, "STB-RCV-5");
+    const q = bankPage(id, bank), present = q.page.flatMap((b) => b.steps ?? []).find((x) => x.key === "present")!;
+    expect(q.lead.step).toBe("present");
+    expect(present.state).toBe("current");
+    expect(present.form).toBe(true);
+    expect(present.links).toEqual([]);
+    expect(q.twice).toEqual([]);
+    // (the finished step says the bank's own receipt, its reference and day, not only when Sila sent the scans: D450)
+    const got = q.page.flatMap((b) => b.steps ?? []).find((x) => x.key === "docs")!;
+    expect(got.state).toBe("done");
+    expect(got.meta?.ref).toBe("STB-RCV-5");
+    expect(got.meta?.at).toBeTruthy();
   });
 });
 

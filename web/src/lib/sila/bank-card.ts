@@ -206,6 +206,14 @@ export function collectionCard(st: State, s: Shipment, org: string, a: Actor) {
   };
 }
 
+/** The bank's own record of a set's originals received, as its finished step shows it: its reference, and its day where
+ * they came by courier apart from the documents sent through Sila (run L5 on Test, 11 November: the step said when Sila
+ * sent the scans and never the receipt the bank recorded under STB-RCV-L5; D450). */
+export const receiptOf = (set: BankSet): Pick<Meta, "ref" | "at"> => ({
+  ...(set.received?.ref ? { ref: set.received.ref } : {}),
+  ...(set.originalsSent && set.received ? { at: set.received.at } : {}),
+});
+
 /**
  * The collecting bank's step list as its page lays it out (bank-acts.tsx CollectionSteps draws it, adding the forms):
  * each step's name, done name, state, one line, hint and what it says in hand. The walks read it with the rest of the
@@ -222,19 +230,19 @@ export function collectionStepList(st: State, s: Shipment, org: string, a: Actor
   // (the form bare in the list: no title, its line only for a new one in the last one's place; bank-acts.tsx SendAdvice)
   const advice = m.sendAdvice?.anew ? [m.sendAdvice.sub] : [];
   const steps: PageStep[] = [
-    { key: "agree", name: w.agree.name, done: w.agree.done, state: m.steps.agree, meta: answer ? { ref: answer.ref, at: answer.at } : undefined, text: m.answerCollection ? [m.answerCollection.body] : [] },
-    { key: "docs", name: w.docs.name, done: w.docs.done, state: m.steps.docs, hint: w.docs.hint, meta: set ? { extra: listBi(setInfo, { and: false }) } : undefined,
+    { key: "agree", name: w.agree.name, done: w.agree.done, state: m.steps.agree, meta: answer ? { ref: answer.ref, at: answer.at } : undefined, text: m.answerCollection ? [m.answerCollection.body] : [], ...(m.answerCollection ? { form: true as const } : {}) },
+    { key: "docs", name: w.docs.name, done: w.docs.done, state: m.steps.docs, hint: w.docs.hint, meta: set ? { ...receiptOf(set), extra: listBi(setInfo, { and: false }) } : undefined, ...(set && m.receiveOriginals ? { form: true as const } : {}),
       // (with the form to record them received, which says in the list what it draws there: bank-acts.tsx ReceiveOriginalsForm bare)
       text: set ? [...setInfo, ...(m.receiveOriginals ? Object.values(receiveOriginalsWords(st, s, set, true)).filter((x): x is Bi => !!x) : [])] : [...(w.docs.count ? [w.docs.count] : []), ...w.docs.list.map((x) => x.name)] },
-    { key: "present", name: w.present.name, done: w.present.done, state: m.steps.present, meta: meta(act("presented")), hint: w.present.hint,
+    { key: "present", name: w.present.name, done: w.present.done, state: m.steps.present, meta: meta(act("presented")), hint: w.present.hint, ...(set && m.sendAdvice && !act("presented") ? { form: true as const } : {}),
       text: set && !act("presented") ? advice : [] },
-    { key: "settle", name: w.settle.name, done: w.settle.done, state: m.steps.settle, hint: w.settle.hint,
+    { key: "settle", name: w.settle.name, done: w.settle.done, state: m.steps.settle, hint: w.settle.hint, ...(set && (m.answering || (act("presented") && m.sendAdvice)) ? { form: true as const } : {}),
       meta: !act(take) && w.settle.ended && ended ? { ...meta(ended)!, status: w.settle.ended } : meta(act(take) ?? ended),
       text: set ? [...(act("presented") ? advice : []), ...(w.instructed ? [w.instructed] : [])] : [] },
-    ...(w.draft ? [{ key: "draft", name: w.draft.name, done: w.draft.done, state: m.steps.draft ?? "later" as const,
+    ...(w.draft ? [{ key: "draft", name: w.draft.name, done: w.draft.done, state: m.steps.draft ?? "later" as const, ...(set ? { form: true as const } : {}),
       meta: !act("paid") && w.draft.ended && (act("returned") ?? act("dishonoured")) ? { ...meta(act("returned") ?? act("dishonoured"))!, status: w.draft.ended } : meta(act("paid")),
       text: set ? [...(act("dishonoured") ? [] : w.draft.body ? [w.draft.body] : w.draft.fallsDue ? [w.draft.fallsDue] : [])] : [] }] : []),
-    ...(m.steps.remit ? [{ key: "remit", name: w.remit.name, done: w.remit.done, state: m.steps.remit, meta: meta(act("remitted")), hint: w.remit.hint, text: [] }] : []),
+    ...(m.steps.remit ? [{ key: "remit", name: w.remit.name, done: w.remit.done, state: m.steps.remit, meta: meta(act("remitted")), hint: w.remit.hint, text: [], ...(set ? { form: true as const } : {}) }] : []),
   ];
   return steps;
 }

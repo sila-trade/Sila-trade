@@ -16,7 +16,7 @@ import { SignDrawer } from "../sign-drawer";
 import { useT } from "../i18n-provider";
 import { Badge, btn, Card, CardHeader, cx, field, label, Modal } from "../ui";
 import { bankSetHref } from "@/lib/sila/plan";
-import { amendmentCard, collectionCard, collectionStepList, goodsCard, presentedCard, setCard } from "@/lib/sila/bank-card";
+import { amendmentCard, collectionCard, collectionStepList, goodsCard, presentedCard, receiptOf, setCard } from "@/lib/sila/bank-card";
 import { useSay, useTx, WithRefs } from "./bits";
 import { tidy } from "@/lib/i18n";
 import { MetaLine, StepList, type Step } from "./steps";
@@ -868,11 +868,13 @@ export function CollectionSteps({ s, me, token, lead }: { s: Shipment; me: Me; t
     {w.noHold && <div className="text-fg">{say(w.noHold)}</div>}
   </div>;
   const answerStep = (recorded: BankActKind) => set && <>{act(recorded) && <p className="text-muted">{say(w.settle.recorded)} · {line(act(recorded))}</p>}{act("presented") && m.sendAdvice && <SendAdvice s={s} me={me} set={set} bare />}{instructed}{answering && <><RecordAnswer key={`${said?.at ?? "-"}${ins?.at ?? ""}`} s={s} me={me} set={set} acts={answerActs} initial={act(recorded) ? undefined : pointed} answered={!!said || !!act(recorded)} label={say(w.settle.record)} /></>}</>;
+  // (in the order of the page model's list, step for step: `list[i]` is the model of `steps[i]`)
   const steps: Step[] = [
     { ...head("agree"), meta: <MetaLine m={at("agree").meta} />,
       body: <AnswerCollection s={s} me={me} /> },
     { ...head("docs"),
-      meta: setInfo,
+      // (the bank's own record of the originals received, its reference and day, over what Sila sent: D450)
+      meta: <>{set && (receiptOf(set).ref || receiptOf(set).at) && <div><MetaLine m={receiptOf(set)} /></div>}{setInfo}</>,
       // (while the originals are awaited, what the set holds shows with the form, to check them against)
       body: set ? <>{setInfo}{m.receiveOriginals ? <div className="mt-3"><ReceiveOriginalsForm s={s} me={me} set={set} bare /></div> : undefined}</>
         : <>
@@ -895,10 +897,10 @@ export function CollectionSteps({ s, me, token, lead }: { s: Shipment; me: Me; t
   ];
   // (where it stands is the bank's step: leading its page, or, when it is the step in hand here, its lines open that step
   // and the list leads the page)
-  const shown = lead ? steps.map((x) => x.state !== "current" ? x : { ...x, name: lead.title, body: <>{lead.body && <p className="text-fg"><WithRefs text={tidy(lead.body)} numbered /></p>}
+  const shown = lead ? steps.map((x, i) => x.state !== "current" ? x : { ...x, name: lead.title, body: <>{lead.body && <p className="text-fg"><WithRefs text={tidy(lead.body)} numbered /></p>}
     {lead.also?.map((t) => <p key={t} className="text-muted">{t}</p>)}{x.body}
     {/* (where the step's act is taken elsewhere, the eBL passed on the titles page: its link, as the lead step had it) */}
-    {[lead.primary, lead.secondary].some((a) => a?.kind === "link" && a.href) && <div className="flex flex-wrap gap-2">
+    {!list[i]?.form && [lead.primary, lead.secondary].some((a) => a?.kind === "link" && a.href) && <div className="flex flex-wrap gap-2">
       {[lead.primary, lead.secondary].map((a) => a?.kind === "link" && a.href ? <Link key={a.href} href={a.href} className={btn.secondary}>{a.label}</Link> : null)}</div>}</> }) : steps;
   return (
     <>
