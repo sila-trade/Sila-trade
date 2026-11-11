@@ -187,8 +187,10 @@ let t;
     // its step in hand said once on its page, as the page model has it (file-page.ts stepsLead, RUN-PLAN D425): the
     // collection's list leads the page with it, nothing above it names it again
     await openBankFile();
-    { const x = await main(bk); const n = x.split("\n").filter((l) => /^Remit the proceeds to [^,.]+$/.test(l.trim())).length;
-      ok(n === 1, `paid, the collecting bank's page names its step in hand once, at the head of its collection's steps (${n} times)`); }
+    // (a heading is a line of its own; the step's line goes on to the account and the charges: "… paid. Remit the
+    // proceeds to …, account …")
+    { const x = await main(bk); const heads = x.split("\n").map((l) => l.trim()).filter((l) => /^Remit the proceeds to /.test(l));
+      ok(heads.length === 1, `paid, the collecting bank's page names its step in hand once, at the head of its collection's steps (${heads.length} times: ${heads.join(" / ")})`); }
   }
   const s3 = (await t.state(col)).shipments.find((x) => x.id === fileId);
 
