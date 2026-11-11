@@ -1,6 +1,6 @@
 import { listBi, type Bi } from "../i18n";
 import { creditConfirmed, creditPending, heldForAdvance, heldForProforma } from "./bank";
-import { amendmentCard, collectionStepList, presentCard } from "./bank-card";
+import { amendmentCard, collectionStepList, presentCard, presentedCard } from "./bank-card";
 import { guaranteeLine } from "./bills";
 import { agentOf, isDeclared, isOpen } from "./engine";
 import { clock } from "./env";
@@ -50,6 +50,7 @@ export function partyFilePage(st: State, s: Shipment, org: string, a: Actor, lea
     { id: "the collection's steps", shown: !!list, steps: list },
     amendmentBlock(st, s, org, a),
     presentBlock(st, s, org, a, now),
+    presentedBlock(st, s, org),
     // (its links to a set's documents, as the page reads them: the step leading it already opens them)
     { id: "how this import goes", shown: own, steps: own ? guideStepList(st, s, org, a, now, lead) : undefined },
     { id: "what it is asked for", shown: !!asked && (!bank || asked.items.length > 0) && !declinedOrder(s, a) && !(org === s.exporter && canAcceptOrder(s, a)),
@@ -70,6 +71,16 @@ function presentBlock(st: State, s: Shipment, org: string, a: Actor, now: number
   const m = presentCard(st, s, org, a, new Date(now).toISOString()), held = m && !m.words.presented ? m.due?.held ?? [] : [];
   return { id: "the documents for the bank", shown: !!m, title: m?.words.title, line: m?.words.sub,
     rows: held.map((r) => ({ heading: r.label, line: r.detail })), text: m && !m.words.presented && m.words.heldWhat ? [m.words.heldWhat] : undefined };
+}
+
+/** The sets presented to a bank, or through it (bank-acts.tsx PresentedToYou): each by its number, its documents and
+ * where it stands, and what it asks of the bank now. */
+function presentedBlock(st: State, s: Shipment, org: string): PageBlock {
+  // (a collecting bank reads its collection's steps in its place: party-screen.tsx)
+  const m = st.orgs[org]?.kind === "bank" && !collectsHere(st, s, org) ? presentedCard(st, s, org) : undefined;
+  return { id: "the sets at the bank", shown: !!m, title: m?.title,
+    rows: m?.sets.flatMap((x) => [{ heading: b(x.set.id, x.set.id), line: b(`${x.count.en} · ${x.standing.en}`, `${x.count.ar} · ${x.standing.ar}`) },
+      ...(x.todo ? [{ heading: x.todo, sentence: true as const }] : [])]) };
 }
 
 /** What the page shows under its lead that the lead doesn't say again (plan.ts): the collecting bank's list, while the

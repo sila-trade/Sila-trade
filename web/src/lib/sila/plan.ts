@@ -1524,8 +1524,10 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     if (ended && end && !nextActs(s, ended, st.bankSets).length && s.payment === "cad" && s.bank === me.org.id) return { tone: "done", title: tx("Your part on this file is done", "انتهى دوركم في هذا الملف"),
       body: ownSg ? ownSg.trim() : tx(`${name(s.importer)} and ${name(s.exporter)} were told of each of your acts.`, `أُبلغت ${name(s.importer)} و${name(s.exporter)} بكل ما قمتم به.`),
       primary: { kind: "link", href: bankSetHref(me, s, ended.id), label: tx("Open the documents", "افتحوا المستندات") } };
-    if (ended && end && !nextActs(s, ended, st.bankSets).length) return { tone: "done", title: L(actName(s, end.kind, ended.acts)), body: ownSg ? `${tx(`${end.ref ? `Reference ${end.ref}, ` : ""}${day(end.at, "en")}.`, `${end.ref ? `المرجع ${end.ref}، ` : ""}${day(end.at, "ar")}.`)}${ownSg}`
-        : tx(`${end.ref ? `Reference ${end.ref}, ` : ""}${day(end.at, "en")}. Your part on this file is done.`, `${end.ref ? `المرجع ${end.ref}، ` : ""}${day(end.at, "ar")}. انتهى دوركم في هذا الملف.`),
+    // (under a credit too: its last act, reference and day are on its set's row under the lead, which says the part is
+    // done; the lead said the act and its reference again over it, run L1 on Test, D446)
+    if (ended && end && !nextActs(s, ended, st.bankSets).length) return { tone: "done", title: tx("Your part on this file is done", "انتهى دوركم في هذا الملف"),
+      body: ownSg ? ownSg.trim() : tx(`${name(s.importer)} and ${name(s.exporter)} were told of each of your acts.`, `أُبلغت ${name(s.importer)} و${name(s.exporter)} بكل ما قمتم به.`),
       primary: { kind: "link", href: bankSetHref(me, s, ended.id), label: tx("Open the documents", "افتحوا المستندات") } };
     // (its part ended: the clearance that follows is the importer's and its broker's, never the bank's to follow)
     if (s.bankSettled && (s.bank === me.org.id || s.sellerBank === me.org.id)) return { tone: "done", title: tx("Your part on this file is done", "انتهى دوركم في هذا الملف"), body: tx(`${name(s.importer)} and ${name(s.exporter)} were told of each of your acts.`, `أُبلغت ${name(s.importer)} و${name(s.exporter)} بكل ما قمتم به.`) };

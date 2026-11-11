@@ -235,3 +235,46 @@ describe("the seller's page with its documents held before presenting", () => {
     for (const lang of ["en", "ar"] as const) expect(saidTwiceOnPage(pageSeen(page, lang), pageNames(st, s), pageThings(s))).toBeUndefined();
   });
 });
+
+describe("the credit's bank's page, each stage", () => {
+  it("its lead and its sets card say each thing once, from the presentation to the release (run L1 on Test)", () => {
+    setEnv({ sandbox: true, fabricate: false });
+    const id = COMMANDS.createShipment(st, imp, { mode: "sea", country: "IN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CFR Shuwaikh",
+      codes: ["630260000000"], share: true, broker: "mirqab", payment: "lc", billKind: "paper" } as never) as string;
+    COMMANDS.submitDocument(st, supplier, id, item(id, "PROFORMA")!.key, pdf("pi"), "link", undefined, { number: "PI-1", date: AT.slice(0, 10), currency: "USD", total: 30000 } as never);
+    COMMANDS.shareWithBank(st, imp, id, { name: "Sila Test Bank", email: "tester@example.com", country: "KW" }, [], [item(id, "LC")!.key]);
+    const bank = file(id).bank!;
+    st.orgs[bank].verified = "verified";
+    const desk = { org: bank, person: Object.values(st.people).find((p) => p.org === bank)!.id };
+    COMMANDS.submitDocument(st, desk, id, item(id, "LC")!.key, pdf("lc"), "link", undefined, { number: "STB-ILC-12", currency: "USD", total: 30000, calls: ["INV", "BL"] } as never);
+    const line = { desc: { en: "Cotton towels", ar: "مناشف قطنية" }, hs: "630260000000", origin: "IN", qty: 1000, unit: "pcs", unitPrice: 30, value: 30000, packages: 100, netKg: 900, grossKg: 1000 };
+    COMMANDS.submitDocument(st, supplier, id, item(id, "INV")!.key, pdf("inv"), "link", undefined, { number: "INV-1", date: AT.slice(0, 10), currency: "USD", total: 30000, incoterm: "CFR Shuwaikh",
+      marks: "GULF / KUWAIT / 1-100", lines: [line] } as never);
+    for (const i of file(id).checklist.filter((x) => isOpen(x) && x.owner === "ningbo" && !x.doc))
+      COMMANDS.submitDocument(st, supplier, id, i.key, pdf(i.type), "link", { dates: { etd, eta } } as never, { number: `${i.type}-1`, date: AT.slice(0, 10), currency: "USD", total: 30000, ...(i.type === "BL" || i.type === "SWB" ? { consignee: "gulf" } : {}) } as never);
+    file(id).checks = file(id).checks.filter((c) => c.state !== "fail");
+    if (!(st.bankSets ?? []).some((x) => x.shipment === id && x.presentedAt)) COMMANDS.presentAsTheyAre(st, supplier, id);
+    const seen: string[] = [];
+    const look = (when: string) => {
+      const { page, twice } = bankPage(id, bank);
+      expect(page.find((x) => x.id === "the sets at the bank")?.shown, when).toBe(true);
+      seen.push(when);
+      expect(twice, when).toEqual([]);
+    };
+    look("presented, the originals to come");
+    const set = (st.bankSets ?? []).find((x) => x.shipment === id && x.presentedAt)!.id;
+    COMMANDS.sendSetOriginals(st, supplier, id, set, "DHL Express", "1234567890");
+    look("originals sent");
+    COMMANDS.receiveOriginals(st, desk, id, set, "STB-RCV-1");
+    look("originals received");
+    for (const [kind, ref] of [["complying", "STB-EX-1"], ["released", "STB-REL-1"]] as const) {
+      COMMANDS.recordBankAct(st, desk, id, set, kind, ref);
+      look(kind);
+    }
+    expect(seen).toContain("released");
+    // (its part done, the lead says so; the release, its reference and day, are on its set's row: D446)
+    const { lead, page } = bankPage(id, bank);
+    expect(lead.title.en).toBe("Your part on this file is done");
+    expect(pageSeen(page, "en").find((x) => x.where === "the sets at the bank: 1")?.lines[0]).toMatch(/Documents released to the importer/);
+  });
+});
