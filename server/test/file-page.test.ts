@@ -1,7 +1,8 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
 import { bankCalls, answersCall, dueFrom } from "@core/bank";
-import { eblCardWords } from "@core/bank-words";
+import { eblCardWords, setStandingWords } from "@core/bank-words";
+import { presentedCard } from "@core/bank-card";
 import { resetEnv, setEnv } from "@core/env";
 import { isOpen, plainError } from "@core/engine";
 import { linksInStep, pageNames, pageThings, partyFilePage, stepsLead } from "@core/file-page";
@@ -428,6 +429,21 @@ describe("the seller's eBL card while it goes with the documents to the bank (D4
     const doc = { id: "d-ebl", type: "BL", ebl: { state: "active", holder: s.exporter, form: "order", steps: [] } } as never;
     expect(eblCardWords(st, s, doc, s.exporter)!.sub?.en).toBe("Pass it to the bank with the documents.");
     expect(eblCardWords(st, s, doc, s.exporter, s.bank!)!.sub).toBeUndefined();
+  });
+});
+
+describe("a set presented to the bank while the eBL is still to reach it (D476, run L12 on Test)", () => {
+  it("the bank reads the wait once, by the set's status; the seller reads that the bank receives it once the eBL reaches it", () => {
+    const s = st.shipments.find((x) => x.payment === "lc" && !!x.bank && x.mode === "sea")!;
+    const bank = s.bank!;
+    st.docs["d-ebl-x"] = { id: "d-ebl-x", type: "BL", shipment: s.id, version: 1, ebl: { state: "active", holder: s.exporter, form: "order", steps: [] } } as never;
+    s.docs = [...s.docs, "d-ebl-x"];
+    const set = { id: "BDS-X", shipment: s.id, org: s.exporter, to: bank, presentedAt: AT, docs: ["d-ebl-x"] } as never;
+    st.bankSets = [...(st.bankSets ?? []).filter((x) => x.shipment !== s.id), set];
+    const row = presentedCard(st, s, bank)!.sets[0];
+    expect(row.todo?.en).toBe("Waiting for the eBL");
+    for (const l of ["en", "ar"] as const) expect(row.standing[l]).not.toMatch(/Received once|reaches it|تُعدّ مستلمة/);
+    expect(setStandingWords(st, s, set, s.exporter).en).toMatch(/\. Received once the eBL reaches it$/);
   });
 });
 

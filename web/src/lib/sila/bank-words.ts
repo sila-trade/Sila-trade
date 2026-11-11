@@ -72,23 +72,24 @@ type Readable = Pick<State, "orgs" | "docs" | "people">;
 const both = (f: (l: "en" | "ar") => string): Bi => ({ en: f("en"), ar: f("ar") });
 
 /** Where a set's originals are before the bank holds them, to follow a line ("…. Originals not sent yet"); nothing once it does. */
-function originalsWords(st: Pick<State, "docs">, s: Shipment, set: BankSet): Bi {
-  // (an eBL on the register with no certificate on paper: the eBL reaching the bank is the set received)
+function originalsWords(st: Pick<State, "docs">, s: Shipment, set: BankSet, you: boolean, waitSaid: boolean): Bi {
+  // (an eBL on the register with no certificate on paper: the eBL reaching the bank is the set received; the bank reads
+  // it of itself, and not at all beside a status that already says it waits for it: run L12, D476)
   const onReg = s.docs.some((id) => !!st.docs[id]?.ebl) && !certsToBank(st, s, set.docs).length;
-  return set.received ? b("", "") : onReg ? b(". Received once the eBL reaches it", "، وتُعدّ مستلمة حين يصله سند الشحن الإلكتروني")
+  return set.received ? b("", "") : onReg ? waitSaid ? b("", "") : you ? b(". Received once the eBL reaches you", "، وتُعدّ مستلمة حين يصلكم سند الشحن الإلكتروني") : b(". Received once the eBL reaches it", "، وتُعدّ مستلمة حين يصله سند الشحن الإلكتروني")
     : set.originalsSent ? b(`. Originals sent by ${set.originalsSent.courier ?? ""} on ${fmtDate(set.originalsSent.at, "en")}`, `، وأُرسلت الأصول عبر ${set.originalsSent.courier ?? ""} ${fmtDate(set.originalsSent.at, "ar")}`)
-    : b(". Originals not sent yet", "، ولم تُرسل الأصول بعد");
+    : waitSaid ? b("", "") : b(". Originals not sent yet", "، ولم تُرسل الأصول بعد");
 }
 
 /** Where a presented set stands, in one line: the bank, and its latest act with its reference (bank-acts.tsx setStanding). */
-export function setStandingWords(st: Pick<State, "orgs" | "docs">, s: Shipment, set: BankSet, org: string): Bi {
+export function setStandingWords(st: Pick<State, "orgs" | "docs">, s: Shipment, set: BankSet, org: string, waitSaid = false): Bi {
   if (!set.to) return b("", "");
   if (set.replacedBy) return b(`Replaced by ${set.replacedBy}`, `حلّت محلها ${set.replacedBy}`);
   const bank = short(st, set.to);
   const last = set.acts?.[set.acts.length - 1];
   // before the bank holds the originals: where they are
   // (an eBL on the register with no certificate on paper: the eBL reaching the bank is the set received)
-  const orig = originalsWords(st, s, set);
+  const orig = originalsWords(st, s, set, set.to === org, waitSaid);
   if (!last) { const w = set.to === org ? toBankYou(s) : toBank(s, bank); return b(`${w.en} on ${fmtDate(set.presentedAt, "en")}${orig.en}`, `${w.ar} ${fmtDate(set.presentedAt, "ar")}${orig.ar}`); }
   const reader = org === s.importer ? "importer" as const : org === s.exporter ? "seller" as const : undefined;
   const act = actTo(actName(s, last.kind, set.acts), reader);

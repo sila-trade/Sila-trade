@@ -158,7 +158,8 @@ export function presentedCard(st: State, s: Shipment, org: string) {
       // bank's banner's: an act's name is its record, never an order to act)
       const todoLabel = !todo ? undefined
         : !deciding && next.length ? b("Open", "افتحوا") : awaitingOriginals(x) ? (x.docs.some((id) => !!st.docs[id]?.ebl) ? b("Waiting for the eBL", "بانتظار سند الشحن الإلكتروني") : b("Waiting for the originals", "بانتظار الأصول")) : b("Record your decision", "سجّلوا قراركم");
-      return { set: x, count: docsCount(x.docs.length), standing: setStandingWords(st, s, x, org), todo: todoLabel, waiting };
+      // (its status beside it says what it waits for: the line says where the documents are, D476)
+      return { set: x, count: docsCount(x.docs.length), standing: setStandingWords(st, s, x, org, !!todoLabel && awaitingOriginals(x)), todo: todoLabel, waiting };
     }),
   };
 }
