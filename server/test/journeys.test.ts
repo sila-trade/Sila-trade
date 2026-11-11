@@ -44,7 +44,7 @@ import { choicesOf, observe } from "@core/workflow/trace";
 import { type Combo, type Valid, complete, every, pairwise, unmet } from "@core/workflow/combos";
 import { leaks } from "@core/workflow/sees";
 import { messageProblems } from "@core/workflow/messages";
-import { dayRepeated, dayTwice, lowerStart, repeatedSentence, saidTwiceOnPage, strangersNamed, tenseSlips } from "@core/workflow/text-props";
+import { dayRepeated, dayTwice, eblCalledBill, lowerStart, repeatedSentence, saidTwiceOnPage, strangersNamed, tenseSlips } from "@core/workflow/text-props";
 import { mailKind } from "@core/mail";
 import { workflowMail } from "../src/mail/templates";
 import { catalogueProblems, flushRecorded } from "./catalogue";
@@ -1024,6 +1024,10 @@ function screenProps(where: string, who: string, words: { screen: string; words:
     for (const o of named) for (const n of [o.name.en, o.short.en].filter((x) => x.length >= 6 && !/[\u0600-\u06FF]/.test(x)))
       if (w.words.ar.includes(n) && !w.words.ar.includes(o.name.ar) && !w.words.ar.includes(o.short.ar)) problems.push(`${where}: ${who} ${w.screen} names ${n} in English on its Arabic screen, where it has an Arabic name: "${w.words.ar.slice(0, 200)}"`);
     for (const lang of ["en", "ar"] as const) { const d = twice(w.words[lang]); if (d) problems.push(`${where}: ${who} ${w.screen} lists "${d}" twice running: "${w.words[lang].slice(0, 200)}"`); }
+    // an eBL file's bill is the eBL in any one text, never a bill of lading as well (run L12, 11 November: the supplier read
+    // "… issues its bill of lading, Sila sends them to the bank. Then you pass the eBL to the bank", D474)
+    if (s.billKind === "ebl" && eblCalledBill(w.words.en))
+      problems.push(`${where}: ${who} ${w.screen} calls the eBL a bill of lading too: "${w.words.en.slice(0, 220)}"`);
     // a document the file's rules ask for by its own name is called that on every screen (run D, 10 November: "GCC
     // certificate of origin" and "Certificate of origin" on the opening form), unless a copy sent under the plain name is there
     for (const [t, n] of askedAs) { const bare = w.words.en.replace(new RegExp(n.specific, "gi"), "").match(new RegExp(`\\b${n.plain}\\b`, "i"));
@@ -1050,6 +1054,8 @@ function screens(where: string, notices: State["notices"], mails: State["mails"]
   for (const org of parties()) {
     const p = planOf(org);
     for (const x of p ? staleWords(s, org, `${p.title} ${typeof p.body === "string" ? p.body : ""}`) : []) problems.push(`${where}: ${owns(nm(org))} step ${x}: "${p!.title} | ${String(p!.body).slice(0, 200)}"`);
+    // (its step names the eBL as the eBL, never a bill of lading as well: D474)
+    if (p && s.billKind === "ebl" && eblCalledBill(`${p.title}. ${typeof p.body === "string" ? p.body : ""}`)) problems.push(`${where}: ${owns(nm(org))} step calls the eBL a bill of lading too: "${p.title} | ${String(p.body).slice(0, 220)}"`);
     // the agent an original was handed to against the bank's shipping guarantee: its step says it gave the guarantee
     // back, whatever the declaration's state (RUN-PLAN D191: once filed, its page led with the filing instead)
     if (org === s.agent && guaranteeStage(s) === "handedIn" && p && !/guarantee/.test(`${p.title} ${typeof p.body === "string" ? p.body : ""}`)) problems.push(`${where}: ${owns(nm(org))} step leaves out the bank's guarantee it gave back: "${p.title} | ${String(p.body).slice(0, 200)}"`);

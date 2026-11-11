@@ -3,7 +3,7 @@ import { endingOf, stepNow } from "./ending";
 import { afterFilingOn } from "./env";
 import { financedBy, bankCalls, bankOpen, titleNextNow, actName, adviceDue, adviceLine, payByOf, requestName, adviceTotal, money, refIn, collectionDue, instructionWhat, maturityOf, returnFreeFrom, tenorText, unpaidCalls, unpaidInstruction, creditConfirmed, creditOf, DISPOSAL, askVsInvoice, advancePending, heldBack, heldForAdvance, heldForCredit, heldForProforma, nextActs, presentationDue, presentBy, proformaPending, shortDue, shortList, shortOwed } from "./bank";
 import { fmtDate, fmtWhen, kwDay, relDays, sentences } from "../format";
-import { CARRIAGE_TYPES, DOC, docOn, docsNamed, dueWords, hasAgent, incotermOf, POSTS, readField, sellerCarries, TRANSPORT_ITEMS, isBill, billRow, transportRowType } from "./catalog";
+import { billForm, CARRIAGE_TYPES, DOC, docOn, docsNamed, dueWords, hasAgent, incotermOf, POSTS, readField, sellerCarries, TRANSPORT_ITEMS, isBill, billRow, transportRowType } from "./catalog";
 import { sheetAs, whoTo } from "./guide";
 import { askVsInvoiceWords, comingAsReadyWords } from "./bank-words";
 import { agentOf, amendmentWaiting, underHouseBill, fileParties, askedOnly, askersOf, cmpDate, billsAwaited, DAY, collectingOf, handable, handOf, deliveredAgainst, hasArrived, heldByBank, isActionable, isClosed, isDeclared, isDueSoon, isLater, isOpen, isOverdue, askedRecently, orderOf, preparable, reusedHere, remindedToday as askedToday, ruleNote, waitsFor, shipped as transportIn, CHECK, arrivalCome } from "./engine";
@@ -2357,9 +2357,11 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     const direct = also ? { en: `, and send ${name(s.importer)} ${also.en} by courier, as the port accepts only originals`, ar: `، وترسلون إلى ${name(s.importer)} ${also.ar} بالبريد السريع، إذ لا تُقبل في المنفذ إلا أصولاً` } : { en: "", ar: "" };
     // (in the order things happen: what it waits on, what Sila then does, what the seller does after)
     if (banks && s.bank) {
-      const tr = { en: lowerFirst(docOn(s, carriage.type).en), ar: docOn(s, carriage.type).ar };
-      const once = loaded ? { en: `Once ${name(carriage.owner)} issues its ${tr.en}`, ar: `بعد أن يصدر ${name(carriage.owner)} ${tr.ar}` }
-        : { en: `Once the goods are loaded${when} and ${name(carriage.owner)} issues its ${tr.en}`, ar: `بعد تحميل البضاعة${when} وإصدار ${name(carriage.owner)} ${tr.ar}` };
+      // (an eBL by its own name, as the next sentence says it: "issues its bill of lading … pass the eBL", run L12, D474)
+      const ebl = billForm(s, carriage.type) === "EBL";
+      const tr = ebl ? { en: "the eBL", ar: "سند الشحن الإلكتروني" } : { en: `its ${lowerFirst(docOn(s, carriage.type).en)}`, ar: docOn(s, carriage.type).ar };
+      const once = loaded ? { en: `Once ${name(carriage.owner)} issues ${tr.en}`, ar: `بعد أن يصدر ${name(carriage.owner)} ${tr.ar}` }
+        : { en: `Once the goods are loaded${when} and ${name(carriage.owner)} issues ${tr.en}`, ar: `بعد تحميل البضاعة${when} وإصدار ${name(carriage.owner)} ${tr.ar}` };
       const then = s.billKind === "ebl" ? { en: "you pass the eBL to the bank", ar: "تنقلون سند الشحن الإلكتروني إلى البنك" } : { en: "you send the bank your original documents by courier", ar: "ترسلون إلى البنك مستنداتكم الأصلية بالبريد السريع" };
       return s.payment === "lc"
         ? tx(`Your documents are in. ${once.en}, Sila sends them to ${name(s.bank)} under the credit. Then ${then.en}${direct.en}.`, `مستنداتكم مقدّمة. ${once.ar}، ترسلها صلة إلى ${name(s.bank)} بموجب الاعتماد. ثم ${then.ar}${direct.ar}.`)
