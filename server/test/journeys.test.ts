@@ -440,10 +440,11 @@ const SAMPLE = process.env.SILA_WALKS === "quick" && !process.env.TEXT_OUT && !p
 // others would generate the same whole list only to take a share of a fifth of it)
 const sampleElsewhere = SAMPLE && SHARE > 1;
 const PAIRS = running === "pairs" && !sampleElsewhere ? pairwise(DIMS, validCombo, picked) : [];
-// the turns' own walks: each turn with every value of the choices below (pairwise among them), the rest of the opening
-// completed in the order the trade most often has it (CIF or FOB, lamps, the supplier on Sila, ...)
-const TURN_DIMS = { pace: MORE_TURNS, pay: DIMS.pay, carriage: DIMS.carriage, goods: ["lamps", "mixed", "tomatoes"], books: DIMS.books, broker: DIMS.broker, release: DIMS.release, seller: DIMS.seller, supplier: DIMS.supplier,
-  share: DIMS.share, dates: DIMS.dates, bank: DIMS.bank, sellerBank: DIMS.sellerBank, agent: DIMS.agent, line: DIMS.line };
+// the turns' own walks: each turn under every payment and carriage it can be taken with (pairwise among the three), the
+// rest of the opening completed in the order the trade most often has it (CIF or FOB, lamps, the supplier on Sila, ...).
+// The opening's other choices meet each other pair by pair in the pairs' walks; a turn met with each of them too took
+// a thousand walks more for defects no pair missed (the owner, 11 November: a few walks per configuration)
+const TURN_DIMS = { pace: MORE_TURNS, pay: DIMS.pay, carriage: DIMS.carriage };
 const USUAL = { ...DIMS, term: ["CIF", "FOB", "CIP", "FCA", "DAP", "CFR", "CPT", "EXW", "FAS", "DPU", "DDP"] };
 // (a pair counts only where the whole opening can be completed around it: the rules on the choices left out hold too;
 // an opening already found that has the choices answers at once, the latest first, as the generation asks choice by choice)
@@ -464,9 +465,8 @@ const turnValid = (c: Combo) => {
 const TURN_PAIRS = running !== "turns" ? []
   : SAMPLE ? MORE_TURNS.map((pace) => complete(TURN_DIMS, turnValid, { pace })).filter((c): c is Combo => !!c).map((c) => complete(USUAL, validCombo, c)!)
   : pairwise(TURN_DIMS, turnValid).map((c) => complete(USUAL, validCombo, c)!);
-// The deal in full: every payment with every Incoterms rule, every carriage and whoever books it, as far as they go
-// together; and every turn under every payment and every carriage it can be taken with. The rest of each opening is
-// completed as above, so a defect that needs the three together to show is met.
+// The deal: every payment with every Incoterms rule, every carriage and whoever books it, pair by pair, as far as they
+// go together. The rest of each opening is completed as above.
 const DEAL_DIMS = { pay: DIMS.pay, term: TERMS, carriage: DIMS.carriage, books: DIMS.books };
 /** the first valid combination of `xs` for each value of `key`, in order, stopping once each value has one */
 const firstEach = (xs: Combo[], key: (c: Combo) => string, valid: (c: Combo) => boolean, values: number) => {
@@ -477,12 +477,13 @@ const firstEach = (xs: Combo[], key: (c: Combo) => string, valid: (c: Combo) => 
 // (and one multimodal bill, by sea then road, under every Incoterms rule the road goes with: who books the carriage
 // changes who issues it)
 const MULTIMODAL = () => TERMS.filter((t) => !SEA_ONLY.includes(t)).map((term) => complete(USUAL, validCombo, { pay: "open", term, carriage: "land", seller: "ningbo", pace: "multimodal" })).filter((c): c is Combo => !!c);
+// (every pair of them, as for the opening's other choices: walking every combination of the four, and every turn under
+// every payment and carriage, took most of the release run for defects no pair missed; who books, insures and pays
+// under each Incoterms rule is the core spec's table, core-spec.test.ts. The owner, 11 November: a few walks per
+// configuration, the rules in tables)
 const DEALS = running !== "deals" ? []
-  : (SAMPLE ? firstEach(every(DEAL_DIMS).map((c) => ({ ...c, pace: "as-told" })), (c) => c.term, turnValid, TERMS.length) : every(DEAL_DIMS).map((c) => ({ ...c, pace: "as-told" })).filter(turnValid)).map((c) => complete(USUAL, validCombo, c)!)
+  : (SAMPLE ? firstEach(every(DEAL_DIMS).map((c) => ({ ...c, pace: "as-told" })), (c) => c.term, turnValid, TERMS.length) : pairwise(DEAL_DIMS, (c) => turnValid({ ...c, pace: "as-told" })).map((c) => ({ ...c, pace: "as-told" }))).map((c) => complete(USUAL, validCombo, c)!)
     .concat(SAMPLE ? [] : MULTIMODAL());
-const TRIPLE_DIMS = { pay: DIMS.pay, carriage: DIMS.carriage, pace: [...DIMS.pace, ...MORE_TURNS] };
-const TRIPLES = running !== "triples" ? []
-  : (SAMPLE ? firstEach(every(TRIPLE_DIMS), (c) => `${c.pay} ${c.carriage}`, turnValid, DIMS.pay.length * DIMS.carriage.length) : every(TRIPLE_DIMS, turnValid)).map((c) => complete(USUAL, validCombo, c)!);
 // Goods that bring in every requirement of the registry (regulation/requirements.ts), chosen by set cover over the
 // tariff, each walked pairwise with the carriage, the seller's origin, the payment, every agency on Sila or not, and
 // an arrival before or after 1 January 2027 (the Ministry of Health's nicotine rules apply from then); and files that
@@ -3181,7 +3182,7 @@ on("focus")("the walks asked for", () => {
 });
 
 on("deals")("every deal a file can be opened on, walked", () => {
-  (SHARE === 1 && !SAMPLE ? it : it.skip)("the walks take every payment with every Incoterms rule, carriage and way of booking they go with", () => {
+  (SHARE === 1 && !SAMPLE ? it : it.skip)("the walks take every payment with every Incoterms rule, carriage and way of booking they go with, pair by pair", () => {
     expect(DEALS.length).toBeGreaterThan(0);
     expect(DEALS.every((c) => validCombo(c) && Object.keys(DIMS).every((k) => c[k] !== undefined))).toBe(true);
     // every Incoterms rule and every carriage is walked under every payment
@@ -3190,15 +3191,6 @@ on("deals")("every deal a file can be opened on, walked", () => {
     expect(DEALS.filter((c) => c.pace === "multimodal").map((c) => c.term).sort()).toEqual(TERMS.filter((t) => !SEA_ONLY.includes(t)).sort());
   });
   for (const c of sampled(DEALS, (x) => x.term).filter((_, i) => i % SHARES === SHARE - 1)) it(label(c), () => walkCombo(c));
-});
-
-on("triples")("every turn under every payment and carriage it can be taken with, walked", () => {
-  (SHARE === 1 && !SAMPLE ? it : it.skip)("every turn is walked, under every payment and carriage it can be taken with", () => {
-    expect(TRIPLES.every((c) => validCombo(c) && Object.keys(DIMS).every((k) => c[k] !== undefined))).toBe(true);
-    // a turn no file can take is dead
-    expect(TRIPLE_DIMS.pace.filter((p) => !TRIPLES.some((c) => c.pace === p))).toEqual([]);
-  });
-  for (const c of sampled(TRIPLES, (x) => `${x.pay} ${x.carriage}`).filter((_, i) => i % SHARES === SHARE - 1)) it(label(c), () => walkCombo(c));
 });
 
 // ---- the paths that go wrong: a credit's refusal, waiver and return; a collection unpaid, instructed and returned; a

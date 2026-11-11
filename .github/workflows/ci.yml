@@ -212,18 +212,24 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # (the shortest group: also one credit over several shipments, a duty exemption for goods returned, samples
-          # of no commercial value, charter-party and multimodal bills, and the public site with password reset and the
-          # customs join link, none of which ran in CI before the gap audit of 7 November)
+          # eight groups of about twelve minutes each, by the suites' times in release run 357 (the run under twenty
+          # minutes: the owner, 11 November); each suite's time is printed after it ("── <suite>: <s>s"), to keep them even
           - group: features
-            suites: live stale apikeys reader screening regulation empty everyone-exceptions credit-draws exempt samples transport public
-          - group: imports-1
-            suites: everyone everyone-ebl everyone-ebl-credit clearance choices sharing
-          # (and in the shortest of the rest, every step of the account page: new with the gap audit of 7 November)
-          - group: imports-2
-            suites: everyone-air everyone-road everyone-meat plant crawl
+            suites: live stale apikeys reader screening regulation empty credit-draws public
+          - group: ebl
+            suites: everyone-ebl-credit everyone-ebl
+          - group: imports-sea-air
+            suites: everyone everyone-air clearance
+          - group: imports-road-meat
+            suites: everyone-road everyone-meat consolidation
+          - group: imports-plant
+            suites: plant crawl broker-quits account
           - group: defects
-            suites: defects defects-money advance-paper consolidation broker-quits account
+            suites: defects defects-money choices
+          - group: turns
+            suites: advance-paper sharing everyone-exceptions
+          - group: documents
+            suites: exempt samples transport
     name: live (${{ matrix.group }})
     services:
       postgres:
@@ -324,8 +330,10 @@ jobs:
           # failure like a failing check
           : > live.log
           for t in ${{ matrix.suites }}; do
+            s=$SECONDS
             node tests/e2e-live/$t.cjs 2>&1 | tee -a live.log
             code=${PIPESTATUS[0]}
+            echo "── $t: $((SECONDS - s))s"
             [ "$code" = 0 ] || echo "ERROR $t.cjs stopped (exit $code)" | tee -a live.log
           done
           # each failing check as an annotation too (readable without the log)

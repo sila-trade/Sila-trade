@@ -40,8 +40,8 @@ Every product, design and engineering decision should move us toward that goal. 
 - **One release at a time, on the owner's word; Actions minutes are paid for.** Changes collect as commits on a
   work-in-progress branch (pushed, which starts no CI), each with only the tests it touches; never push fixes one by one
   to `sila-redesign`. A push there runs CI's quick checks only (about 12 minutes). Once per release: the batch merges into
-  `sila-redesign`, then CI's release run is started by hand on that commit (Run workflow, about half an hour: every walk
-  in four jobs side by side, the live suites, the contracts; the owner dropped running it on the machine first, 1 November
+  `sila-redesign`, then CI's release run is started by hand on that commit (Run workflow, under twenty minutes: the walks (every
+  pair of the opening's choices, every turn under every payment and carriage) in four jobs, the live suites in eight, the contracts; the owner dropped running it on the machine first, 1 November
   2026), then one deploy (`scripts/deploy.mjs` refuses a commit without a passed release run), with one note of what is
   in it. Only a
   problem on hosted that blocks the owner ships at once.
