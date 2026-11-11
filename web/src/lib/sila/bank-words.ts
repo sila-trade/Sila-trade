@@ -909,32 +909,32 @@ export function eblCardWords(st: Pick<State, "orgs">, s: Shipment, doc: Doc, org
   const back = held && !bank ? e.steps.at(-1) : undefined, backFrom = back?.kind === "returned" && back.to === org && st.orgs[back.by]?.kind === "bank" ? back.by : undefined;
   const paperBy = e.steps.findLast((x) => x.kind === "paper" && x.code === "SURR");
   const sub = held
-    ? bank ? b("Pass it on, or return it to whoever presented it, under your own reference.", "انقلوها أو أعيدوها إلى من قدّمها، بمرجعكم.")
+    ? bank ? b("Pass it on, or return it to whoever presented it, under your own reference.", "انقلوه أو أعيدوه إلى من قدّمه، بمرجعكم.")
       : backFrom ? b(`${n(backFrom).en} returned it to you with the documents on ${fmtDate(back!.at, "en")}. Pass it on once you agree with ${imp.en} how the goods are paid for.`, `أعاده ${n(backFrom).ar} إليكم مع المستندات في ${fmtDate(back!.at, "ar")}. انقلوه بعد أن تتفقوا مع ${imp.ar} على طريقة سداد قيمة البضاعة.`)
-      : banks ? b("Pass it to the bank with the documents.", "انقلوها إلى البنك مع المستندات.")
+      : banks ? b("Pass it to the bank with the documents.", "انقلوه إلى البنك مع المستندات.")
       // paid in advance, or on open account with the documents (a straight eBL passes unendorsed)
-      : e.form === "straight" ? b(`Transfer it to ${imp.en} with your documents.`, `انقلوها إلى ${imp.ar} مع مستنداتكم.`)
+      : e.form === "straight" ? b(`Transfer it to ${imp.en} with your documents.`, `انقلوه إلى ${imp.ar} مع مستنداتكم.`)
       // (made out to the buyer's order, it goes to the buyer by hand, unendorsed: parties.ts byHand)
-      : byHand(e, doc.consignee) ? b(`Hand it over to ${imp.en} with your documents.`, `سلّموها إلى ${imp.ar} مع مستنداتكم.`)
-      : s.payment === "advance" ? b(`You were paid in advance: endorse it to ${imp.en}.`, `دُفع لكم مقدّماً: ظهّروها إلى ${imp.ar}.`)
-      : b(`Endorse it to ${imp.en} with your documents.`, `ظهّروها إلى ${imp.ar} مع مستنداتكم.`)
+      : byHand(e, doc.consignee) ? b(`Hand it over to ${imp.en} with your documents.`, `سلّموه إلى ${imp.ar} مع مستنداتكم.`)
+      : s.payment === "advance" ? b(`You were paid in advance: endorse it to ${imp.en}.`, `دُفع لكم مقدّماً: ظهّروه إلى ${imp.ar}.`)
+      : b(`Endorse it to ${imp.en} with your documents.`, `ظهّروه إلى ${imp.ar} مع مستنداتكم.`)
     : e.state === "surrendered" ? (e.holder === org
-      ? b(`Surrendered to you for delivery by ${n(given?.by).en}, ${fmtDate(given?.at, "en")}.`, `سلّمها إليكم ${n(given?.by).ar} لاستلام البضاعة، ${fmtDate(given?.at, "ar")}.`)
-      : b(`Surrendered to ${holder.en} for delivery.`, `سُلّمت إلى ${holder.ar} لاستلام البضاعة.`))
+      ? b(`Surrendered to you for delivery by ${n(given?.by).en}, ${fmtDate(given?.at, "en")}.`, `سلّمه إليكم ${n(given?.by).ar} لاستلام البضاعة، ${fmtDate(given?.at, "ar")}.`)
+      : b(`Surrendered to ${holder.en} for delivery.`, `سُلّم إلى ${holder.ar} لاستلام البضاعة.`))
     : askedMe ? undefined
     : ask ? (ask.why === "paper" ? b(`Paper originals asked of ${n(ask.to).en}. Waiting for its answer.`, `طُلبت أصول ورقية من ${n(ask.to).ar}، بانتظار ردّه.`) : b(`Surrender asked of ${n(ask.to).en}. Waiting for its answer.`, `طُلب من ${n(ask.to).ar} تسلّم سند الشحن، بانتظار ردّه.`))
     // switched to paper: who issues the originals, and to whom (its last holder, R22b)
     : e.state === "paper" && paperBy ? (paperBy.to === org
-      ? b(`Switched to paper on ${fmtDate(paperBy.at, "en")}: ${n(paperBy.by).en} issued the paper originals to you.`, `حُوّلت إلى ورقية في ${fmtDate(paperBy.at, "ar")}: أصدر ${n(paperBy.by).ar} الأصول الورقية إليكم.`)
-      : paperBy.by === org ? b(`Switched to paper on ${fmtDate(paperBy.at, "en")}: you issued the paper originals to ${n(paperBy.to).en}.`, `حُوّلت إلى ورقية في ${fmtDate(paperBy.at, "ar")}: أصدرتم الأصول الورقية إلى ${n(paperBy.to).ar}.`)
-      : b(`Switched to paper on ${fmtDate(paperBy.at, "en")}: ${n(paperBy.by).en} issued the paper originals to ${n(paperBy.to).en}.`, `حُوّلت إلى ورقية في ${fmtDate(paperBy.at, "ar")}: أصدر ${n(paperBy.by).ar} الأصول الورقية إلى ${n(paperBy.to).ar}.`))
-    : e.state !== "active" ? b("No longer active on Sila.", "لم تعد سارية في صلة.")
-    : had || org === s.exporter ? b(`Passed on. Now with ${holder.en}.`, `نُقلت، وهي الآن لدى ${holder.ar}.`)
+      ? b(`Switched to paper on ${fmtDate(paperBy.at, "en")}: ${n(paperBy.by).en} issued the paper originals to you.`, `حُوّل إلى سند ورقي في ${fmtDate(paperBy.at, "ar")}: أصدر ${n(paperBy.by).ar} الأصول الورقية إليكم.`)
+      : paperBy.by === org ? b(`Switched to paper on ${fmtDate(paperBy.at, "en")}: you issued the paper originals to ${n(paperBy.to).en}.`, `حُوّل إلى سند ورقي في ${fmtDate(paperBy.at, "ar")}: أصدرتم الأصول الورقية إلى ${n(paperBy.to).ar}.`)
+      : b(`Switched to paper on ${fmtDate(paperBy.at, "en")}: ${n(paperBy.by).en} issued the paper originals to ${n(paperBy.to).en}.`, `حُوّل إلى سند ورقي في ${fmtDate(paperBy.at, "ar")}: أصدر ${n(paperBy.by).ar} الأصول الورقية إلى ${n(paperBy.to).ar}.`))
+    : e.state !== "active" ? b("No longer active on Sila.", "لم يعد سارياً في صلة.")
+    : had || org === s.exporter ? b(`Passed on. Now with ${holder.en}.`, `نُقل، وهو الآن لدى ${holder.ar}.`)
     // (its issuer: it comes back to it only on surrender, when no agent of its is on Sila to take it)
     : org === e.carrier ? (surrenderee(st, s, e) === org
-      ? b(`With ${holder.en}. It comes back to you when surrendered for delivery.`, `لدى ${holder.ar}، وتعود إليكم عند تسليمها لاستلام البضاعة.`)
+      ? b(`With ${holder.en}. It comes back to you when surrendered for delivery.`, `لدى ${holder.ar}، ويعود إليكم عند تسليمه لاستلام البضاعة.`)
       : b(`With ${holder.en}.`, `لدى ${holder.ar}.`))
-    : b(`With ${holder.en}: it comes to you once passed on.`, `لدى ${holder.ar}: تصلكم عند نقلها.`);
+    : b(`With ${holder.en}: it comes to you once passed on.`, `لدى ${holder.ar}: يصلكم عند نقله.`);
   return {
     title: held ? b("You hold the eBL for this shipment", "لديكم سند الشحن الإلكتروني لهذه الشحنة")
       : askedMe ? (ask!.why === "paper" ? b("Paper originals asked of you", "طُلبت منكم أصول ورقية") : b("The eBL surrendered to you for delivery", "سند الشحن الإلكتروني المسلّم إليكم لاستلام البضاعة"))

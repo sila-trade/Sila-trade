@@ -46,11 +46,11 @@ export function blIssueWords(st: Pick<State, "orgs" | "docs">, s: Shipment & { b
       : bl.state === "changes" ? b(`${shipper.en} asked for a change${lastNote ? `: "${lastNote.text}"` : ""}. Edit and send it again.`, `طلب ${shipper.ar} تعديلاً${lastNote ? `: «${lastNote.text}»` : ""}. عدّلوها وأرسلوها مجدداً.`)
       : bl.state === "approved" ? b(`${shipper.en} approved the draft. Choose how to issue it.`, `اعتمد ${shipper.ar} المسودة. اختاروا طريقة الإصدار.`)
       : bl.state === "issued" ? b(`Issued ${issuedAs} on ${fmtDate(issued?.at ?? "", "en")}.${holderNow ? (issued!.ebl!.state === "surrendered" ? ` Surrendered to ${holderNow.en} for delivery.` : ` Held by ${holderNow.en}.`) : ""}`,
-        `صدرت ${blKindName(bl.kind ?? "ebl", bl.toOrder).ar} في ${fmtDate(issued?.at ?? "", "ar")}.${holderNow ? (issued!.ebl!.state === "surrendered" ? ` وسُلّمت إلى ${holderNow.ar} لاستلام البضاعة.` : ` لدى ${holderNow.ar}.`) : ""}`)
+        `صدر ${blKindName(bl.kind ?? "ebl", bl.toOrder).ar} في ${fmtDate(issued?.at ?? "", "ar")}.${holderNow ? (issued!.ebl!.state === "surrendered" ? ` وسُلّم إلى ${holderNow.ar} لاستلام البضاعة.` : ` وهو لدى ${holderNow.ar}.`) : ""}`)
       : amending ? b(`${asker?.en ?? "The holder"} asked for this change${bl.amend ? `: "${bl.amend.text.replace(/[.\s]+$/, "")}."` : "."} Make it below and reissue the eBL as version ${bl.version + 1}, or decline it and say why.`, `طلب ${asker?.ar ?? "الحامل"} هذا التعديل${bl.amend ? `: «${bl.amend.text.replace(/[.\s]+$/, "")}».` : "."} أجروه أدناه وأعيدوا إصدار السند بالإصدار ${bl.version + 1}، أو اعتذروا عنه مع ذكر السبب.`)
       : b(`Draft${bl.source === "pdf" ? ", read from your PDF" : ""}. Check it, add the vessel, containers and seals, then send it to ${shipper.en} to check.`, `مسودة${bl.source === "pdf" ? " مقروءة من ملفكم" : ""}. راجعوها وأضيفوا السفينة والحاويات والأختام ثم أرسلوها إلى ${shipper.ar} للمراجعة.`),
     amendTitle: b(`Amend the ${billOn(s).en}`, `عدّلوا ${billOn(s).ar}`),
-    early: b(`Issue without waiting for ${shipper.en}`, `أصدروها دون انتظار ${shipper.ar}`),
+    early: b(`Issue without waiting for ${shipper.en}`, `أصدروه دون انتظار ${shipper.ar}`),
     // the form the deal suggests, when the file doesn't record one agreed
     suggested: (pay: string | undefined, kind: BlKind) => (pay && PAID[pay] ? b(`Suggested for goods ${PAID[pay].en}: ${blKindName(kind, bl.toOrder).en}.`, `المقترح لبضاعة ${PAID[pay].ar}: ${blKindName(kind, bl.toOrder).ar}.`) : undefined),
     // the day the goods actually went on board: the bill is issued once they are (UCP 600 Art. 20(a)(ii))

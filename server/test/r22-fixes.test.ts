@@ -10,6 +10,7 @@ import { whereNow } from "@core/desk-card";
 import { linkHeadWords } from "@core/link-words";
 import { eblOrderHint } from "@core/parties";
 import { eblCardWords, titleStepWords } from "@core/bank-words";
+import { partAr } from "@core/parties";
 import { consigneeBox } from "@core/ebl-words";
 import { submitBlockers } from "@core/procedure";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
@@ -294,6 +295,45 @@ describe("an eBL switched to paper says who issued the originals, and to whom (R
     // (a party named on the file that took no step on it: the seller's bank, were there one)
     file(id).sellerBank = "qibla";
     expect(eblCardWords(st, file(id), doc, "qibla")!.sub?.en).toBe(`Switched to paper on 6 Nov 2026: ${who} issued the paper originals to Ningbo Everbright Lighting.`);
+  });
+});
+
+describe("the documents the seller is asked for once its proforma is in, by when they are due (run L9, D464)", () => {
+  it("the bill, issued at loading, is due before arrival: not counted as due before the goods ship", () => {
+    const id = COMMANDS.createShipment(st, imp, { mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CFR Shuwaikh",
+      codes: ["851610100002"], share: true, broker: "mirqab", payment: "open", billKind: "paper" } as never) as string;
+    COMMANDS.answerOrder(st, sup, id, true);
+    send(id, sup, "PROFORMA", { number: "PI-8", date: "2026-10-01", currency: "USD", incoterm: "CFR", total: 312000, lines });
+    const n = st.notices.filter((x) => x.org === "ningbo" && /has your proforma/.test(x.title.en)).at(-1)!;
+    expect(n.body.en).toMatch(/^\d+ documents to send: \d+ before the goods ship, and \d+ before they arrive\.$/);
+    expect(n.body.ar).toContain("قبل وصولها");
+  });
+});
+
+describe("an eBL is a سند: masculine wherever its lines speak of it, and its line named as the line (run L10, D463)", () => {
+  it("passed on, held, surrendered, issued: no feminine verb for the bill", () => {
+    const id = COMMANDS.createShipment(st, imp, { mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CFR Shuwaikh",
+      codes: ["851610100002"], share: true, broker: "mirqab", payment: "open", billKind: "ebl" } as never) as string;
+    COMMANDS.answerOrder(st, sup, id, true);
+    send(id, sup, "PROFORMA", { number: "PI-9", date: "2026-10-01", currency: "USD", incoterm: "CFR", total: 312000, lines });
+    COMMANDS.askLine(st, sup, id, "pearl");
+    const line = actor("pearl");
+    COMMANDS.startBl(st, line, id, "form");
+    COMMANDS.saveBl(st, line, id, { number: "EBL-9", booking: "BK-9", vessel: "GULF PEARL", voyage: "1", pol: "Ningbo", onBoard: "2026-10-18T08:00:00.000Z", eta: "2026-11-05T08:00:00.000Z",
+      goods: [{ desc: "Combined water heaters, 50 l", packages: 1200, kind: "cartons", grossKg: 24000, cbm: 60, hs: "851610" }], containers: [{ no: "TCLU1234568", seal: "S1" }] } as never);
+    COMMANDS.sendBlForCheck(st, line, id);
+    COMMANDS.answerBl(st, sup, id, true);
+    COMMANDS.issueBl(st, line, id, "ebl", true, "gma");
+    const doc = st.docs[file(id).bl!.doc!];
+    // (held by its shipper: what to do with it)
+    expect(eblCardWords(st, file(id), doc, "ningbo")!.sub?.ar).toMatch(/^(سلّموه|انقلوه|ظهّروه)/);
+    COMMANDS.transferEbl(st, sup, id, doc.id, "gulf", "", "", true);
+    // (passed on: the shipper reads where it is now)
+    expect(eblCardWords(st, file(id), doc, "ningbo")!.sub?.ar).toBe(`نُقل، وهو الآن لدى ${st.orgs.gulf.short.ar}.`);
+    // (the line, its own agent at the port: named as the line, not as a shipping agent)
+    const s = { ...file(id), agent: "pearl", line: "pearl" };
+    expect(partAr(s, "pearl", "carrier")).toBe("الخط الملاحي");
+    for (const o of ["ningbo", "gulf", "pearl"]) { const w = eblCardWords(st, file(id), doc, o); if (w?.sub) expect(w.sub.ar).not.toMatch(/(نُقلت|وهي|سُلّمت|حُوّلت|انقلوها|سلّموها|ظهّروها|تصلكم عند نقلها|لم تعد سارية)/); }
   });
 });
 

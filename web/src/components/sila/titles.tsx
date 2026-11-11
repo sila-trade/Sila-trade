@@ -9,6 +9,7 @@ import { useNow, useSay, useTx } from "./bits";
 import { eblWhereWords, toIssueWords } from "@/lib/sila/ebl-words";
 import { bankFileLine, toActOn } from "@/lib/sila/bank-words";
 import { deskStep } from "@/lib/sila/desk-card";
+import { fileHref } from "@/lib/sila/actions";
 import { TitlePass } from "./title-pass";
 import { SurrenderAnswer } from "./surrender";
 import { fmtDate } from "@/lib/format";
@@ -140,9 +141,12 @@ export function TitlesDesk({ me }: { me: Me }) {
                 </div>
                 {/* (its act as the line's step on the file has it: a draft to make, or nothing while the shipper's
                     verification is awaited; the card said "Issue the eBL" under "Nothing needs you", run L10, D461) */}
+                {/* (the step opens the file, which leads with it and its own button; else the eBL drafted or issued, or
+                    the file: "Open the file" opened the bill's page) */}
                 {token && (() => { const step = deskStep(s, me, now, { L, lang, tx });
-                  const href = s.billKind === "ebl" ? `/trade/bl/?id=${encodeURIComponent(s.id)}` : `/trade/shipment/?id=${encodeURIComponent(s.id)}`;
-                  return <Link href={href} className={cx(step ? btn.primary : btn.secondary, "px-3 py-1.5")}>{step ?? tx("Open the file", "افتحوا الملف")}</Link>; })()}
+                  const bl = !step && s.billKind === "ebl" && !!s.bl;
+                  const href = bl ? `/trade/bl/?id=${encodeURIComponent(s.id)}` : fileHref(me.ws, s.id);
+                  return <Link href={href} className={cx(step ? btn.primary : btn.secondary, "px-3 py-1.5")}>{step ?? (bl ? tx("Open the eBL", "افتحوا سند الشحن") : tx("Open the file", "افتحوا الملف"))}</Link>; })()}
               </li>
             ))}
           </ul>

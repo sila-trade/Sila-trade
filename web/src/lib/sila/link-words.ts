@@ -370,6 +370,14 @@ export function issuerWords(s: Pick<Shipment, "bulk">) {
   return { ...words, ask };
 }
 
+/** A link closed because its party's part is done once the declaration is approved (view.ts linkLive "done"): the
+ * declaration is approved, and the broker still files it in the customs system. It said "declared" ("قُدّم البيان",
+ * filed) on an approved declaration not yet filed (run L9 on Test, 11 November; D462). */
+export function linkDoneWords(): { title: Bi; sub: Bi } {
+  return { title: b("Nothing more is needed from you", "لا شيء مطلوب منكم بعد الآن"),
+    sub: b("The declaration for this shipment is approved, and this link has closed.", "اعتُمد البيان لهذه الشحنة، وأُغلق هذا الرابط.") };
+}
+
 /** A link its party declined, opened again (D247): it says so, and opens nothing of the file. */
 export function declinedLinkWords(): { title: Bi; sub: Bi } {
   return { title: b("You declined this request", "رفضتم هذا الطلب"),

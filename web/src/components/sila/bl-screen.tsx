@@ -1,6 +1,6 @@
 "use client";
 import { viewFor } from "@/lib/sila/view";
-import { declinedLinkWords, withdrawnWords } from "@/lib/sila/link-words";
+import { declinedLinkWords, linkDoneWords, withdrawnWords } from "@/lib/sila/link-words";
 import { LIVE } from "@/lib/mode";
 import { Loading, useLinkState } from "@/components/live";
 import Link from "next/link";
@@ -80,7 +80,7 @@ export function BlScreen({ token, seat }: { token: string; seat?: Me }) {
   if (mine) return <Loading />;
   // a link that ended says why, as a party's own screen does
   if (link.failed === "file_cancelled") return frame(<Card><Empty icon="inbox" title={tx("This shipment was cancelled", "أُلغيت هذه الشحنة")} sub={tx("Nothing more is needed from you for it.", "لا شيء مطلوب منكم بعد الآن لهذه الشحنة.")} /></Card>);
-  if (link.failed === "link_done") return frame(<Card><Empty icon="inbox" title={tx("Nothing more is needed from you", "لا شيء مطلوب منكم بعد الآن")} sub={tx("This shipment is declared, and this link has closed.", "قُدّم البيان لهذه الشحنة، وأُغلق هذا الرابط.")} /></Card>);
+  if (link.failed === "link_done") return frame(<Card><Empty icon="inbox" title={say(linkDoneWords().title)} sub={say(linkDoneWords().sub)} /></Card>);
   if (link.failed === "link_withdrawn") { const w = withdrawnWords(); return frame(<Card><Empty icon="inbox" title={say(w.title)} sub={say(w.sub)} /></Card>); }
   if (link.failed === "link_declined") { const w = declinedLinkWords(); return frame(<Card><Empty icon="inbox" title={say(w.title)} sub={say(w.sub)} /></Card>); }
   if (link.failed === "link_closed") return frame(<Card><Empty icon="inbox" title={tx("This link no longer works", "لم يعد هذا الرابط يعمل")} sub={tx("You are no longer on this shipment, or its exchange space has closed.", "لم تعودوا طرفاً في هذه الشحنة، أو أُغلقت مساحة التبادل.")} /></Card>);
@@ -226,7 +226,7 @@ function Editor({ s, st, org, person }: { s: Shipment; st: State; org: string; p
           </Card>}
         </div>
         <div className="xl:sticky xl:top-6 xl:self-start">
-          <div className="mb-2 text-[13px] font-semibold">{bl.state === "issued" && !amending ? tx("As issued", "كما صدرت") : tx("As it will be issued", "كما ستصدر")}</div>
+          <div className="mb-2 text-[13px] font-semibold">{bl.state === "issued" && !amending ? tx("As issued", "كما صدر") : tx("As it will be issued", "كما سيصدر")}</div>
           <BlPaper f={shown} st={st} kind={bl.state === "approved" || early ? kind : bl.kind ?? kind} />
         </div>
       </div>

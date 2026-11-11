@@ -321,7 +321,8 @@ export function partAr(s: Partial<Pick<Shipment, "mode" | "importer" | "exporter
     if (org === s.exporter || s.suppliers?.includes(org)) return "المورد";
     if (org === s.broker || org === s.awaitingBroker) return "المخلّص";
     if (org === s.forwarder) return "وكيل الشحن";
-    if (org === s.agent) return s.mode === "air" ? "وكيل الشحن لشركة الطيران" : "الوكيل الملاحي";
+    // (a line acting as its own agent at the port of discharge is the line: run L10, D463)
+    if (org === s.agent && org !== s.line) return s.mode === "air" ? "وكيل الشحن لشركة الطيران" : "الوكيل الملاحي";
     if (org === s.line) return s.mode === "air" ? "الناقل الجوي" : s.mode === "land" ? "الناقل" : "الخط الملاحي";
     if (org === s.bank || org === s.sellerBank) return "البنك";
   }

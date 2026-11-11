@@ -1095,6 +1095,16 @@ function askSupplier(st: State, s: Shipment, a: Actor) {
  * documents, and under a collection for its collection instruction to the importer's bank, which they go with (URC 522
  * Art. 4); the importer's forwarder, under E and F terms, books the carriage now and issues its transport document.
  */
+/** What the seller has to send once its proforma is in, by when: before the goods ship, and its transport document,
+ * issued at loading, before they arrive. It read "3 documents to send, before the goods ship" with the CMR among them
+ * (run L9 on Test, 11 November; D464). */
+export function owedWhen(s: Pick<Shipment, "checklist">, keys: string[]): Bi {
+  const items = s.checklist.filter((i) => keys.includes(i.key)), first = items.filter((i) => i.due === "before_shipping").length, later = items.length - first;
+  const n = items.length, docs = (k: number) => `${k} document${k > 1 ? "s" : ""}`;
+  if (!later) return b(`${docs(n)} to send, before the goods ship.`, `${arDocsOf(n, true)} للإرسال قبل شحن البضاعة.`);
+  if (!first) return b(`${docs(n)} to send, before the goods arrive.`, `${arDocsOf(n, true)} للإرسال قبل وصول البضاعة.`);
+  return b(`${docs(n)} to send: ${first} before the goods ship, and ${later} before they arrive.`, `${arDocsOf(n, true)} للإرسال: ${arDocs(first)} قبل شحن البضاعة، و${arDocs(later)} قبل وصولها.`);
+}
 function askAfterProforma(st: State, s: Shipment) {
   const seller = orgName(st, s.exporter), imp = orgName(st, s.importer);
   const owed = s.checklist.filter((i) => i.owner === s.exporter && isOpen(i) && i.type !== "PROFORMA").map((i) => i.key);
@@ -1105,7 +1115,7 @@ function askAfterProforma(st: State, s: Shipment) {
       s.payment === "cad" ? bank
         ? b(`${owed.length} document${owed.length > 1 ? "s" : ""} to send, with your collection instruction to ${bank.en}: they go to it for collection.`, `${arDocsOf(owed.length, true)} للإرسال، مع تعليمات التحصيل إلى ${bank.ar}: تُرسل إليه للتحصيل.`)
         : b(`${owed.length} document${owed.length > 1 ? "s" : ""} to send. Your collection instruction follows once ${imp.en} names its bank: they go to it for collection.`, `${arDocsOf(owed.length, true)} للإرسال. وتأتي تعليمات التحصيل بعد أن يسمّي المستورد ${imp.ar} بنكه: تُرسل إليه للتحصيل.`)
-        : b(`${owed.length} document${owed.length > 1 ? "s" : ""} to send, before the goods ship.`, `${arDocsOf(owed.length, true)} للإرسال قبل شحن البضاعة.`),
+        : owedWhen(s, owed),
       fileHref(wsOf(st, s.exporter), s.id), { mail: "documents_asked" });
   }
   const fw = s.forwarder && s.forwarder !== s.exporter ? s.checklist.filter((i) => i.owner === s.forwarder && isOpen(i) && i.type !== "FREIGHT").map((i) => i.key) : [];
