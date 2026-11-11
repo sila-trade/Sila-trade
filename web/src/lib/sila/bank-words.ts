@@ -1,5 +1,6 @@
 import { type Bi, arDocs, arFor, lowerFirst, owns, upperFirst } from "../i18n";
-import { fmtDate } from "../format";
+import { fmtDate, kwDay } from "../format";
+import { clock } from "./env";
 import { actName, actTo, adviceTotal, callsOnFile, creditNames, creditOf, dueFrom, eucp, financedBy, importerAsk, instructionWhat, maturityOf, nextActs, payByOf, presentBy, protestOnReturn, requestName, shortDue, shortList, shortOwed, tenorText, unpaidAdvice, unpaidInstruction } from "./bank";
 import { guaranteeLine, guaranteeStage } from "./bills";
 import { docAs, docOn, billOfTitle, CARRIAGE_TYPES, itemsNamed } from "./catalog";
@@ -174,7 +175,7 @@ export const presentedBySila = (s: Shipment, set: BankSet) => !!set.auto || s.ev
  * seller's documents in, presented to the importer for payment or acceptance, its answer, the draft paid at maturity,
  * the proceeds remitted. Every sentence the bank's page says about where the collection stands, for the bank reading it.
  */
-export function collectionStepsWords(st: Readable & Partial<Pick<State, "bankSets">>, s: Shipment, bank: string) {
+export function collectionStepsWords(st: Readable & Partial<Pick<State, "bankSets">>, s: Shipment, bank: string, now: number = clock()) {
   if (s.payment !== "cad" || s.bank !== bank) return undefined;
   const imp = short(st, s.importer), sel = short(st, s.exporter);
   const set = collectionSetOf(st, s, bank);
@@ -253,7 +254,9 @@ export function collectionStepsWords(st: Readable & Partial<Pick<State, "bankSet
         : due ? due.pay ? b(`${imp.en} marked it paid on ${fmtDate(due.on ?? due.at, "en")}${due.ref ? `, its reference ${due.ref}` : ""}. Once the funds are with you, record the payment.`, `علّمها المستورد ${imp.ar} مسدّدة في ${fmtDate(due.on ?? due.at, "ar")}${due.ref ? `، مرجعها ${due.ref}` : ""}. بعد وصول المبلغ إليكم سجّلوا السداد.`)
           : b(`${imp.en} won't pay it: ${due.reason ?? ""}`, `لن يسدّدها المستورد ${imp.ar}: ${due.reason ?? ""}`)
         : undefined,
-      fallsDue: !act("dishonoured") && !due && maturity ? b(`It falls due on ${fmtDate(maturity, "en")}.`, `تستحق في ${fmtDate(maturity, "ar")}.`) : undefined,
+      // (before it falls due only: from then on the step in hand says it fell due, plan.ts; both read "It fell due on 30
+      // Dec … It falls due on 30 Dec", release run 353's walks, D468)
+      fallsDue: !act("dishonoured") && !due && maturity && kwDay(maturity) > kwDay(now) ? b(`It falls due on ${fmtDate(maturity, "en")}.`, `تستحق في ${fmtDate(maturity, "ar")}.`) : undefined,
     },
     remit: {
       name: b(`Remit the proceeds to ${sel.en}`, `حوّلوا الحصيلة إلى ${sel.ar}`), done: b(`Proceeds remitted to ${sel.en}`, `حُوّلت الحصيلة إلى ${sel.ar}`),

@@ -5,6 +5,9 @@ import { resetEnv, setEnv } from "@core/env";
 import { isOpen, plainError } from "@core/engine";
 import { linksInStep, pageNames, pageThings, partyFilePage, stepsLead } from "@core/file-page";
 import { declarationSheetPage } from "@core/declaration-page";
+import { heldWords } from "@core/declaration-card";
+import { approveBlockers } from "@core/procedure";
+import { blocker } from "@core/refuse";
 import { isLicensed } from "@core/roles";
 import { metaLine, pageSeen, stepSeen } from "@core/page";
 import { planBi } from "@core/plan";
@@ -246,6 +249,29 @@ describe("a failing check on the declaration sheet", () => {
       expect(saidTwiceOnPage(pageSeen(page, lang), pageNames(st, s), pageThings(s))).toBeUndefined();
     }
     expect(page.find((x) => x.id === "still open")!.rows!.map((r) => r.heading.en)).toContain(bar.en);
+  });
+});
+
+describe("what holds the signing, on the declaration sheet (D466, release run 353's walks)", () => {
+  it("several documents still to come: each one's fact, and what to do said once", () => {
+    const one = (doc: string, ar: string) => ({ ...blocker("missing", `Ningbo Everbright Lighting hasn't sent the ${doc} yet. Approve the declaration once it is in`, `لم يرسل نينغبو ${ar} بعد. ويُعتمد البيان بعد ورودها`),
+      fact: { en: `Ningbo Everbright Lighting hasn't sent the ${doc} yet`, ar: `لم يرسل نينغبو ${ar} بعد` } });
+    const two = heldWords([one("certificate of conformity", "شهادة المطابقة"), one("commercial invoice", "الفاتورة التجارية")]);
+    expect(two.map((x) => x.en)).toEqual(["Ningbo Everbright Lighting hasn't sent the certificate of conformity yet", "Ningbo Everbright Lighting hasn't sent the commercial invoice yet", "Approve the declaration once these are in"]);
+    for (const lang of ["en", "ar"] as const) expect(two.filter((x) => /once it is in|بعد ورودها$/.test(x[lang]))).toHaveLength(0);
+    // (one alone keeps its reason, what to do with it)
+    expect(heldWords([one("commercial invoice", "الفاتورة التجارية")]).map((x) => x.en)).toEqual(["Ningbo Everbright Lighting hasn't sent the commercial invoice yet. Approve the declaration once it is in"]);
+  });
+  it("a document the importer added, which signing doesn't wait for, never says to approve once it is in", () => {
+    // (the commercial invoice, as if the importer had added it: not in yet)
+    const s = st.shipments.find((x) => !!x.broker && x.checklist.some((i) => i.type === "INV" && !!i.rule) && Object.values(st.people).some((p) => p.org === x.broker && isLicensed(p)))!;
+    const it = s.checklist.find((i) => i.type === "INV" && !!i.rule)!;
+    const f = { ...s, declaration: { ...s.declaration, state: "draft" as const }, asked: [...(s.asked ?? []), it.rule!],
+      checklist: s.checklist.map((i) => (i === it ? { ...i, state: "to_submit" as const, doc: undefined, held: undefined } : i)) };
+    const who = Object.values(st.people).find((p) => p.org === s.broker && isLicensed(p))!;
+    const mine = approveBlockers(st, f, { org: s.broker!, person: who.id }).filter((x) => x.on === it.key);
+    expect(mine.length).toBeGreaterThan(0);
+    for (const x of mine) { expect(x.flag).toBe(true); expect(x.reason.en).not.toMatch(/Approve the declaration/); expect(x.reason.ar).not.toMatch(/يُعتمد البيان/); }
   });
 });
 

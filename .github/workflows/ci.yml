@@ -125,6 +125,11 @@ jobs:
           SILA_WALKS: full
           SILA_PART: ${{ matrix.part }}/4
           TEXT_OUT: /tmp/text
+          PROBLEMS_OUT: /tmp/problems.txt
+      # every problem the walks found, by kind, with one walk each: a failed run says all it found at once
+      - name: What the walks found, all of it
+        if: failure()
+        run: node scripts/problems.mjs /tmp/problems.txt
       - name: What each party is told, its mechanics (no unfilled value, doubled stop, missing Arabic, the reader in the singular, Sila deciding)
         run: node scripts/text-audit.mjs /tmp/text --gate
 

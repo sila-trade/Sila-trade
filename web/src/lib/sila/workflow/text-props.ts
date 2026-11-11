@@ -119,10 +119,17 @@ function shielded(text: string, names: string[], things: string[] = []): { text:
   let m = pairs.get(a), order = m?.get(b);
   if (!m) pairs.set(a, (m = new WeakMap()));
   if (!order) m.set(b, (order = [...new Set([...a, ...b])].sort((x, y) => y.length - x.length)));
-  for (const n of order) if (t.includes(n)) t = t.split(n).join(whole(n));
-  return { text: t, names: once(names, "whole", () => names.map(whole)), things: once(things, "whole", () => things.map(whole)) };
+  // (a name's last stop that a capital follows ends its sentence too, as English writes one stop for both: "… the
+  // applicant Gulf Horizon Trading Co. W.L.L. Correct the documents …" is two sentences; kept whole, the two ran as one
+  // and a lead said again what the card under it says, in English only: D467)
+  for (const n of order) if (t.includes(n)) t = t.split(n).map((x, i, all) => (i === all.length - 1 ? x : x + (n.endsWith(".") && /^(\s*$|\s*\n|\s+\p{Lu})/u.test(all[i + 1]) ? ended(n) : whole(n)))).join("");
+  // (and a name that ends its sentence still reads as the name)
+  const kept = (l: string[]) => l.flatMap((n) => (n.endsWith(".") ? [whole(n), ended(n)] : [whole(n)]));
+  return { text: t, names: once(names, "whole", () => kept(names)), things: once(things, "whole", () => kept(things)) };
 }
 const whole = (x: string) => x.replace(/\./g, "\u2024");
+/** a name whose last stop also ends its sentence: its other stops kept whole */
+const ended = (x: string) => `${whole(x.slice(0, -1))}.`;
 /**
  * A list of names worked out once, not for every sentence: the page's measure runs on every plan (plan.ts leadSaysOnce,
  * every file on a desk) over a thousand names, sorted and split on each, for every sentence: the server's core tests and

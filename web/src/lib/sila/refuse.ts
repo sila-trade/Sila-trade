@@ -24,7 +24,10 @@ export function need(ok: unknown, code: string, en: string, ar: string): asserts
 // signing says each document once)
 export type Blocker = { code: string; reason: Bi; flag?: true; on?: string;
   /** the check it comes from (a check that fails, a plain error a check found): a page says it once (declaration-card.ts) */
-  check?: string };
+  check?: string;
+  /** what stands, without what to do about it ("The importer hasn't sent the delivery order yet"): a page listing several
+   * says each one's fact and what to do once (declaration-card.ts, D466) */
+  fact?: Bi };
 export const blocker = (code: string, en: string, ar: string): Blocker => ({ code, reason: { en, ar } });
 export const flag = (code: string, en: string, ar: string): Blocker => ({ code, reason: { en, ar }, flag: true });
 

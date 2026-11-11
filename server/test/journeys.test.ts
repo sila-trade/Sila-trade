@@ -1142,6 +1142,9 @@ function screens(where: string, notices: State["notices"], mails: State["mails"]
     // its step in Arabic
     const q = planOf(org, arabic);
     if (q) for (const [part, text] of [["title", q.title], ["body", q.body], ["action", q.primary?.label ?? ""]] as const) {
+      // (an empty body is a step whose card under it says all, in both languages alike: file-page.ts underLead; empty in
+      // one language only, the two say different things, as D467's did)
+      if (part === "body" && !text.trim()) { const en = planOf(org)?.body; if (typeof en === "string" && en.trim()) problems.push(`${where}: ${owns(nm(org))} step says nothing in Arabic under its title, and in English: "${en.slice(0, 160)}"`); continue; }
       if (part !== "action" && !/[\u0600-\u06FF]/.test(text)) problems.push(`${where}: ${owns(nm(org))} step in Arabic has no Arabic ${part}: "${text.slice(0, 120)}"`);
       const left = english(text);
       if (left.length) problems.push(`${where}: ${owns(nm(org))} step in Arabic keeps English (${[...new Set(left)].join(", ")}): "${text.slice(0, 160)}"`);

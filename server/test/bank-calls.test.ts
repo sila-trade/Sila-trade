@@ -70,6 +70,8 @@ describe("an accepted draft returned unpaid at maturity, the seller not calling 
     expect(w.matures[0]?.en).toMatch(/^ · matures /);
     expect(w.draft?.fallsDue?.en).toMatch(/^It falls due on /);
     now += 31 * 864e5;
+    // (past maturity it fell due, which the step in hand says: never "It falls due on …" under it, D468)
+    expect(collectionStepsWords(st, file(), "qibla")!.draft?.fallsDue).toBeUndefined();
     COMMANDS.recordBankAct(st, bank, FILE, set, "dishonoured", "QB-DSH");
     COMMANDS.recordBankAct(st, bank, FILE, set, "returned", "QB-RET");
     const acts = (st.bankSets ?? []).find((y) => y.id === set)!.acts!;

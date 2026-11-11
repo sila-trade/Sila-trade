@@ -101,6 +101,14 @@ describe("a page says each thing once, measured alike in both languages", () => 
     expect(leftToSay("You marked the draft accepted on 3 Nov. The bank then presents them to you.", "You marked the draft for USD 1,000 accepted on 3 Nov.")).toBe("The bank then presents them to you.");
     expect(leftToSay("The bank then presents them to you.", "Waiting for the documents.\nThe bank then presents them to you.")).toBe("");
   });
+  it("a company's name ending a sentence ends it: what the card under a lead says is left out in English as in Arabic (D467)", () => {
+    const names = ["Gulf Horizon Trading Co. W.L.L.", "Qibla Bank"];
+    const lead = "The invoice is made out to Al Rawdah Foods Co., not the applicant Gulf Horizon Trading Co. W.L.L. Correct the documents, and they go to Qibla Bank as corrected.";
+    const card = "Correct the document and they go to Qibla Bank as corrected. Or present them as they are: Qibla Bank decides whether to take them up.\nThe invoice is made out to Al Rawdah Foods Co., not the applicant Gulf Horizon Trading Co. W.L.L.";
+    expect(leftToSay(lead, card, names)).toBe("");
+    // (a name inside a sentence still ends none: "Kuwait Shipping Agencies Co. issues it" is one sentence)
+    expect(leftToSay("Kuwait Shipping Agencies Co. issues the delivery order once the bill is surrendered.", "It is collected at Shuwaikh.", ["Kuwait Shipping Agencies Co."])).toBe("Kuwait Shipping Agencies Co. issues the delivery order once the bill is surrendered.");
+  });
   it("works out its lists of names once, not for every sentence (D465)", () => {
     // (every plan runs this measure over a thousand companies' and documents' names: sorted again for every sentence, the
     // core tests and CI's walks took twice as long from batch AP, and a desk worked it out for every file it lists)
