@@ -9,8 +9,8 @@ import { pageNames, pageThings, type PageBlock, type PageStep } from "./page";
 export { pageNames, pageThings };
 import { canAcceptOrder, canRecordGuarantee, canRecordIndustry, declinedOrder, industryLines, type Actor } from "./policy";
 import { stepsOf, stepTitle, UNNAMED_AGENT, type Step } from "./process";
-import { amendmentNote } from "./doc-words";
-import { askedDueWords, askedItemLine, askedWords } from "./link-words";
+import { amendmentNote, ownWarnings } from "./doc-words";
+import { askedDueWords, askedItemLine, askedWords, questionByWords } from "./link-words";
 import { sendsFor } from "./procedure";
 import type { ChecklistItem, Shipment, State } from "./types";
 import { bankSpace } from "./view";
@@ -44,7 +44,6 @@ export function partyFilePage(st: State, s: Shipment, org: string, a: Actor, lea
   const own = fileViewHere(s, org);
   // (a party on its link's page: what it is asked for, unless its order waits on its answer or it declined it)
   const asked = own ? undefined : askedList(st, s, org, now);
-  const bank = st.orgs[org]?.kind === "bank";
   return [
     { id: "the step leading the page", shown: !!lead && !led, title: lead?.title, line: lead?.body },
     { id: "the collection's steps", shown: !!list, steps: list },
@@ -53,8 +52,7 @@ export function partyFilePage(st: State, s: Shipment, org: string, a: Actor, lea
     presentedBlock(st, s, org),
     // (its links to a set's documents, as the page reads them: the step leading it already opens them)
     { id: "how this import goes", shown: own, steps: own ? guideStepList(st, s, org, a, now, lead) : undefined },
-    { id: "what it is asked for", shown: !!asked && (!bank || asked.items.length > 0) && !declinedOrder(s, a) && !(org === s.exporter && canAcceptOrder(s, a)),
-      title: asked?.words.title, line: asked?.words.sub, rows: asked?.items.map((it) => ({ heading: it.label, line: asked.rowLine(it) })) },
+    askedBlock(st, s, org, a, now, asked),
   ];
 }
 
@@ -73,6 +71,21 @@ function presentBlock(st: State, s: Shipment, org: string, a: Actor, now: number
     rows: held.map((r) => ({ heading: r.label, line: r.detail })), text: m && !m.words.presented && m.words.heldWhat ? [m.words.heldWhat] : undefined };
 }
 
+/** "Asked of you" on a party's link (party-screen.tsx): its documents, each with its line and what it says under it. */
+function askedBlock(st: State, s: Shipment, org: string, a: Actor, now: number, asked = fileViewHere(s, org) ? undefined : askedList(st, s, org, now)): PageBlock {
+  const bank = st.orgs[org]?.kind === "bank";
+  return { id: "what it is asked for", shown: !!asked && (!bank || asked.items.length > 0) && !declinedOrder(s, a) && !(org === s.exporter && canAcceptOrder(s, a)),
+    title: asked?.words.title, line: asked?.words.sub, rows: asked?.items.map((it) => ({ heading: it.label, line: asked.rowLine(it), more: rowNotes(st, s, it, org) })) };
+}
+
+/** What a row of "Asked of you" says under its line (party-screen.tsx): the amendment asked of a credit, a warning on the
+ * party's own document, and why a document is sent back or what customs or an agency asks of it. */
+export function rowNotes(st: State, s: Shipment, it: ChecklistItem, org: string): Bi[] {
+  const q = questionByWords(st, s, it);
+  const reason = it.reason && (it.state === "needs_correction" || (it.addedBy === "customs" && isOpen(it))) ? (q ? b(`${q.en}${it.reason.en}`, `${q.ar}${it.reason.ar}`) : it.reason) : undefined;
+  return [...(it.amendAsked ? [it.amendAsked.reason] : []), ...ownWarnings(s, it, org), ...(reason ? [reason] : [])];
+}
+
 /** The sets presented to a bank, or through it (bank-acts.tsx PresentedToYou): each by its number, its documents and
  * where it stands, and what it asks of the bank now. */
 function presentedBlock(st: State, s: Shipment, org: string): PageBlock {
@@ -88,7 +101,7 @@ function presentedBlock(st: State, s: Shipment, org: string): PageBlock {
  * November: the lead said each card's sentences over it). */
 export function underLead(st: State, s: Shipment, org: string, a: Actor, step?: string, now = clock()): PageBlock[] {
   const list = collectsHere(st, s, org) && !stepsLead(st, s, org, a, step) ? collectionStepList(st, s, org, a) : undefined;
-  return [{ id: "the collection's steps", shown: !!list?.length, steps: list }, amendmentBlock(st, s, org, a), presentBlock(st, s, org, a, now)].filter((x) => x.shown);
+  return [{ id: "the collection's steps", shown: !!list?.length, steps: list }, amendmentBlock(st, s, org, a), presentBlock(st, s, org, a, now), askedBlock(st, s, org, a, now)].filter((x) => x.shown);
 }
 
 /** The file's own page (file-view.tsx), for the importer and its broker: the step leading it, then the import step by

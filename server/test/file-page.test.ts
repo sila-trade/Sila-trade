@@ -278,3 +278,31 @@ describe("the credit's bank's page, each stage", () => {
     expect(pageSeen(page, "en").find((x) => x.where === "the sets at the bank: 1")?.lines[0]).toMatch(/Documents released to the importer/);
   });
 });
+
+describe("the supplier's page with a document to correct", () => {
+  it("the reason is said once: on the document's row, the lead saying what to do (run L4 on Test)", () => {
+    setEnv({ sandbox: true, fabricate: false });
+    const id = COMMANDS.createShipment(st, imp, { mode: "sea", country: "IN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CFR Shuwaikh",
+      codes: ["732393000000"], share: true, broker: "mirqab", payment: "open", billKind: "swb" } as never) as string;
+    if (item(id, "PROFORMA")) COMMANDS.submitDocument(st, supplier, id, item(id, "PROFORMA")!.key, pdf("pi"), "link", undefined, { number: "PI-1", date: AT.slice(0, 10), currency: "USD", total: 30900 } as never);
+    const lines = [{ desc: { en: "Cooking pot set", ar: "طقم قدور" }, hs: "732393000000", origin: "CN", qty: 1200, unit: "sets", unitPrice: 14.5, value: 17400, packages: 200, netKg: 4800, grossKg: 5300 },
+      { desc: { en: "Frying pan", ar: "مقلاة" }, hs: "732393000000", origin: "CN", qty: 2000, unit: "pcs", unitPrice: 6.8, value: 16300, packages: 120, netKg: 2600, grossKg: 2900 }];
+    COMMANDS.submitDocument(st, supplier, id, item(id, "INV")!.key, pdf("inv"), "link", undefined, { number: "INV-1", date: AT.slice(0, 10), currency: "USD", total: 33700, incoterm: "CFR Shuwaikh",
+      marks: "GULF / KUWAIT / 1-320", lines } as never);
+    expect(item(id, "INV")!.state).toBe("needs_correction");
+    const v = viewFor(st, "ningbo"), s = v.shipments.find((x) => x.id === id)!;
+    const me = { ws: "trade", org: v.orgs.ningbo, person: v.people["p-chen"], actor: supplier, admin: true, licensed: true, st: v } as unknown as Parameters<typeof planBi>[1];
+    const lead = planBi(s, me, Date.parse(AT));
+    const page = partyFilePage(v, s, "ningbo", supplier, lead, Date.parse(AT));
+    // (the row says why, as the screen draws it under the document; the lead says what to do: D447)
+    const row = pageSeen(page, "en").find((x) => x.heading === "Commercial invoice" && x.where.startsWith("what it is asked for"));
+    expect(row?.lines.some((l) => /2,000 × 6\.8 is 13,600/.test(l))).toBe(true);
+    expect(lead.body.en).not.toMatch(/13,600/);
+    // (and the importer's file, where the supplier's step lists the invoice)
+    const vi = viewFor(st, "gulf"), si = vi.shipments.find((x) => x.id === id)!;
+    const mi = { ws: "trade", org: vi.orgs.gulf, person: vi.people["p-fatima"], actor: imp, admin: true, licensed: true, st: vi } as unknown as Parameters<typeof planBi>[1];
+    const li = planBi(si, mi, Date.parse(AT)), pi = partyFilePage(vi, si, "gulf", imp, li, Date.parse(AT));
+    for (const lang of ["en", "ar"] as const) expect(saidTwiceOnPage(pageSeen(pi, lang), pageNames(st, si), pageThings(si))).toBeUndefined();
+    for (const lang of ["en", "ar"] as const) expect(saidTwiceOnPage(pageSeen(page, lang), pageNames(st, s), pageThings(s))).toBeUndefined();
+  });
+});
