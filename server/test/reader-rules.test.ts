@@ -210,6 +210,8 @@ describe("a document's fields and goods, read where they are printed", () => {
     // and the form ticks both (only the invoice was ticked, the two read as one), however the items were run together
     expect(callsIn(String(r.calls?.value))).toEqual(["INV", "BL"]);
     expect(callsIn("+SIGNED COMMERCIAL INVOICE IN 3 ORIGINALS +FULL SET 3/3 CLEAN ON BOARD OCEAN BILLS OF LADING")).toEqual(["INV", "BL"]);
+    // (a clause written as sentences: each sentence its document, D437)
+    expect(callsIn("Signed commercial invoice in 3 originals. Full set of clean on board ocean bills of lading made out to the order of Sila Test Bank, notify the applicant, marked freight prepaid.")).toEqual(["INV", "BL"]);
   });
 
   it("an amendment printed as its SWIFT message, tags with their names: its number, its own date, the new dates", async () => {
@@ -542,6 +544,17 @@ describe("a document's fields and goods, read where they are printed", () => {
     const { reading: r } = await readWithRules("WEIGHT", w);
     expect(r.number?.value).toBe("GMS-DS-26-0417");
     expect(r.netKg).toMatchObject({ value: 5_000_000, confidence: 0.7 });
+  });
+
+  it("the arrival a carrier prints under the port it is expected at (\"Expected at Shuwaikh\", D442)", async () => {
+    const bl = await pdf([
+      { x: 48, y: 50, s: "Bill of lading", size: 14 },
+      ...row(100, [[48, "B/L no."], [200, "Shipped on board"], [330, "Freight"], [430, "Expected at Shuwaikh"]]),
+      ...row(114, [[48, "HMDL26NGB00103"], [200, "7 Nov 2026"], [330, "Prepaid"], [430, "27 Nov 2026"]]),
+    ]);
+    const { reading: r } = await readWithRules("BL", bl);
+    expect(r.eta?.value).toBe("2026-11-27");
+    expect(r.date?.value).toBe("2026-11-07");
   });
 
   it("a FIATA multimodal bill: its own number, the consignee it is made out to the order of, its operator, not the delivery agent (R13)", async () => {

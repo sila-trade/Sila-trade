@@ -3,7 +3,7 @@ import { isHome } from "./home";
 import { advancePending, adviceDue, awaitingOriginals, creditConfirmed, creditOf, docsWithBank, eucp, importerAsk, proformaPending, shortDue, shortOwed, unpaidInstruction } from "./bank";
 import { DOC_GROUPS, hasAgent, PAPER_TYPES, papersFor, sellerCarries, TRANSPORT_ITEMS, billRow } from "./catalog";
 import { LIBRARY } from "./library";
-import { askedOnly, askersOf, strangersOn, billsOut, isAsk, collectingOf, docOf, exemptible, fileParties, namedParties, handable, hasArrived, isClosed, isDeclared, isDone, isOpen, isReleased, orderBill, orderOf, partiesOf, priceDecision } from "./engine";
+import { amendmentWaiting, askedOnly, askersOf, strangersOn, billsOut, isAsk, collectingOf, docOf, exemptible, fileParties, namedParties, handable, hasArrived, isClosed, isDeclared, isDone, isOpen, isReleased, orderBill, orderOf, partiesOf, priceDecision } from "./engine";
 import { afterFilingOn, agenciesAct, clock, inSandbox } from "./env";
 import { kwDay } from "../format";
 import type { Bi } from "../i18n";
@@ -667,9 +667,10 @@ export const canReceiveOriginals = (st: St, s: Shipment, a: Actor, set: Original
     || (paperOptional(st, s, set) && !!set.originalsSent && !set.paperIn));
 /** The importer's bank sends its advice, by its own people, on documents it holds for the importer (adviceDue). */
 export const canSendAdvice = (st: St & { bankSets?: BankSet[] }, s: Shipment, a: Actor, set: BankSet) => bankingLive(s) && canActOnSet(st, a, set) && adviceDue(s, set, st.bankSets ?? []);
-/** An amendment to the credit binds its beneficiary once it accepts it: the seller answers it (UCP 600, Art. 10). */
+/** An amendment to the credit binds its beneficiary once it accepts it: the seller answers it (UCP 600, Art. 10), as it
+ * stands: an upload its bank corrected is answered as corrected, never as first sent (D439). */
 export const canAnswerAmendment = (st: St, s: Shipment, a: Actor, docId: string) =>
-  bankingLive(s) && a.org === s.exporter && !!person(st, a) && st.docs[docId]?.type === "LC" && st.docs[docId]?.amendment?.state === "pending" && docsOn(s).includes(docId);
+  bankingLive(s) && a.org === s.exporter && !!person(st, a) && amendmentWaiting(st, s)?.id === docId;
 /** The bank refused the presentation: the applicant tells it whether it waives the discrepancies (UCP 600, Art. 16 (b));
  * whether to take the documents remains the bank's decision. */
 export const canAnswerWaiver = (st: St, s: Shipment, a: Actor, set: { to?: string; acts?: { kind: string; disposal?: string }[]; waiver?: unknown }) =>

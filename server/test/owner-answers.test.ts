@@ -1,6 +1,8 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
 import { creditOf, payByOf } from "@core/bank";
+import { amendmentCard } from "@core/bank-card";
+import { canAnswerAmendment } from "@core/policy";
 import { reusedHere } from "@core/engine";
 import { resetEnv, setEnv } from "@core/env";
 import { filingLeftOut } from "@core/filing";
@@ -129,6 +131,10 @@ describe("12. the bank corrects its own upload of an amendment the beneficiary h
     expect(now1.supersedes).toBe(was);
     expect(file(id).events.some((e) => /corrected its upload of amendment 1/.test(e.action.en))).toBe(true);
     expect(creditOf(st, file(id))?.amount).toBe(46080);
+    // the supplier answers it as corrected: the first upload is no longer its to answer (D439)
+    expect(amendmentCard(st, file(id), supplier)?.doc?.id).toBe(now1.id);
+    expect(canAnswerAmendment(st, file(id), supplier, was)).toBe(false);
+    expect(() => COMMANDS.answerAmendment(st, supplier, id, was, true)).toThrow();
     COMMANDS.answerAmendment(st, supplier, id, now1.id, true);
     expect(creditOf(st, file(id))?.amount).toBe(46800);
   });

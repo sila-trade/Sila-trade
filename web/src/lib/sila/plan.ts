@@ -6,7 +6,7 @@ import { fmtDate, fmtWhen, kwDay, relDays, sentences } from "../format";
 import { CARRIAGE_TYPES, DOC, docOn, docsNamed, dueWords, hasAgent, incotermOf, POSTS, readField, sellerCarries, TRANSPORT_ITEMS, isBill, billRow, transportRowType } from "./catalog";
 import { sheetAs, whoTo } from "./guide";
 import { askVsInvoiceWords } from "./bank-words";
-import { agentOf, underHouseBill, fileParties, askedOnly, askersOf, cmpDate, billsAwaited, DAY, collectingOf, handable, handOf, deliveredAgainst, hasArrived, heldByBank, isActionable, isClosed, isDeclared, isDueSoon, isLater, isOpen, isOverdue, askedRecently, orderOf, preparable, reusedHere, remindedToday as askedToday, ruleNote, waitsFor, shipped as transportIn, CHECK, arrivalCome } from "./engine";
+import { agentOf, amendmentWaiting, underHouseBill, fileParties, askedOnly, askersOf, cmpDate, billsAwaited, DAY, collectingOf, handable, handOf, deliveredAgainst, hasArrived, heldByBank, isActionable, isClosed, isDeclared, isDueSoon, isLater, isOpen, isOverdue, askedRecently, orderOf, preparable, reusedHere, remindedToday as askedToday, ruleNote, waitsFor, shipped as transportIn, CHECK, arrivalCome } from "./engine";
 import { permitsFirst, stepRank } from "./process";
 import { addsFor, approveBlockers, billAtBank, correctionsOpen, eblHeld, flags, prepareBlockers, refusals, sendsFor, submitBlockers } from "./procedure";
 import type { Blocker } from "./refuse";
@@ -24,7 +24,7 @@ import { type ChecklistItem, type Org, type Shipment, type State, type Me } from
 import { guaranteeLine, guaranteeStage } from "./bills";
 import type { Term } from "./terms";
 import { issueDeliveryWords } from "./sheet-words";
-import { collectionStepList } from "./bank-card";
+import { underLead } from "./file-page";
 import { pageNames, pageSeen, pageThings } from "./page";
 import { leftToSay } from "./workflow/text-props";
 
@@ -146,7 +146,10 @@ export type Plan = { tone: "do" | "wait" | "fix" | "done"; title: string; body: 
   hold?: true;
   /** the collecting bank's step it is, on its collection's step list (bank-card.ts collectionStepList): while that step
    * is in hand, the list leads the page with it, and the step isn't said a second time above it (file-page.ts) */
-  step?: "agree" | "docs" | "present" | "settle" | "draft" | "remit" };
+  step?: "agree" | "docs" | "present" | "settle" | "draft" | "remit";
+  /** its lines are the block under it on the page, which says them all (file-page.ts underLead): the lead is its title
+   * and its button (run L1 on Test, 11 November) */
+  below?: true };
 
 // the earliest deadline first; one not known yet (its dates aren't) last
 // (at the same date and step, the commercial invoice first: it says whether the packing list and the certificate of
@@ -337,20 +340,22 @@ export function planFor(s: Shipment, me: Me, now: number, words: Words): Plan {
     const bank = words.L(me.st.orgs[s.bank ?? ""]?.short ?? { en: "the bank", ar: "البنك" });
     p = { ...p, body: `${p.body} ${words.tx(`The goods are ${bank}'s until it sells them to you under its Murabaha: don't use or sell them before.`, `البضاعة ملك ${bank} حتى يبيعها لكم مرابحةً: لا تتصرفوا فيها قبل ذلك.`)}` };
   }
-  return { ...p, title: read(p.title), body: read(collectingLead(s, me, p, words.lang)) };
+  const body = leadSaysOnce(s, me, p, words.lang, now);
+  return { ...p, title: read(p.title), body: read(body), ...(p.body.trim() && !body.trim() ? { below: true as const } : {}) };
 }
 /**
- * A collecting bank's lead, less what the collection's step list under it says already (party-screen.tsx: its page shows
- * the list under the step leading it), sentence by sentence by the walks' own measure: "You returned the documents to …"
- * above the list's "Documents returned to the seller" with its reference (D435, the walks' file-page check). The list
- * leading the page with its step in hand says the lead there (file-page.ts stepsLead).
+ * The lead, less what the page under it says already (file-page.ts underLead), sentence by sentence by the walks' own
+ * measure: a collecting bank's "You returned the documents to …" above its list's "Documents returned to the seller"
+ * with its reference (D435, the walks' file-page check); the seller's lead over the amendment it answers, saying the
+ * card's two sentences (D440, run L1). The list leading the page with its step in hand says the lead there
+ * (file-page.ts stepsLead).
  */
-function collectingLead(s: Shipment, me: Me, p: Plan, lang: "en" | "ar"): string {
+function leadSaysOnce(s: Shipment, me: Me, p: Plan, lang: "en" | "ar", now: number): string {
   const st = me.st;
-  if (!p.body || st.orgs[me.org.id]?.kind !== "bank" || s.payment !== "cad" || s.bank !== me.org.id) return p.body;
-  const list = collectionStepList(st, s, me.org.id, me.actor);
-  if (!list?.length || (p.step && list.some((x) => x.key === p.step && x.state === "current"))) return p.body;
-  const said = pageSeen([{ id: "list", shown: true, steps: list }], lang).flatMap((x) => [x.named ? "" : x.heading ?? "", ...x.lines]).filter(Boolean).join("\n");
+  if (!p.body) return p.body;
+  const below = underLead(st, s, me.org.id, me.actor, p.step, now);
+  if (!below.length) return p.body;
+  const said = pageSeen(below, lang).flatMap((x) => [x.named ? "" : x.heading ?? "", ...x.lines]).filter(Boolean).join("\n");
   return leftToSay(p.body, said, pageNames(st, s), pageThings(s));
 }
 function planWith(s: Shipment, me: Me, now: number, words: Words): Plan {
@@ -1981,7 +1986,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     body: tx(`${name(s.importer)} applies to its bank for the credit. Once it is in, you are asked for the transport document, made out as the credit says.`, `يتقدّم المستورد ${name(s.importer)} إلى بنكه لفتح الاعتماد. بعد وروده يُطلب منكم مستند النقل كما ينص الاعتماد.`),
     primary: message(s.importer) };
   // an amendment to the credit waits for the beneficiary's answer: the documents follow the credit as it stands
-  const amendment = me.org.id === s.exporter ? s.docs.map((id) => st.docs[id]).find((x) => x?.type === "LC" && x.amendment?.state === "pending" && canAnswerAmendment(st, s, me.actor, x.id)) : undefined;
+  const waiting = amendmentWaiting(st, s), amendment = me.org.id === s.exporter && waiting && canAnswerAmendment(st, s, me.actor, waiting.id) ? waiting : undefined;
   if (amendment) return { tone: "do", title: tx(`Accept or reject amendment ${amendment.amendment!.no} to credit ${amendment.number}`, `اقبلوا التعديل ${amendment.amendment!.no} على الاعتماد ${amendment.number} أو ارفضوه`),
     body: tx(`From ${name(amendment.submittedBy)}. If you accept it, your documents follow the amended credit, and if you reject it, the credit stands as it was.`, `من ${name(amendment.submittedBy)}. إن قبلتموه تتبع مستنداتكم الاعتماد المعدّل، وإن رفضتموه يبقى الاعتماد كما كان.`),
     primary: { kind: "link", href: "#amendment", label: tx("Answer it", "أجيبوا عليه") }, secondary: message(s.importer) };
@@ -2171,6 +2176,8 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     const presentLate = !!presentLast && kwDay(presentLast) < kwDay(new Date(now).toISOString());
     const creditBy = credit && presentLast ? presentLate ? tx(` Under credit ${credit.ref}, the documents were due at ${name(s.bank)} by ${day(presentLast, "en")}. Present them now, as the bank may refuse a late presentation.`, ` بموجب الاعتماد ${credit.ref}، كان موعد تقديم المستندات إلى ${name(s.bank)} ${day(presentLast, "ar")}. قدّموها الآن، فللبنك أن يرفض التقديم المتأخر.`) : `${shipBy ? tx(` Under credit ${credit.ref}, ship by ${day(shipBy, "en")} and present the documents by ${day(presentLast, "en")}.`, ` بموجب الاعتماد ${credit.ref}، اشحنوا بحلول ${day(shipBy, "ar")} وقدّموا المستندات بحلول ${day(presentLast, "ar")}.`)
       : tx(` Under credit ${credit.ref}, present the documents by ${day(presentLast, "en")}.`, ` بموجب الاعتماد ${credit.ref}، قدّموا المستندات بحلول ${day(presentLast, "ar")}.`)}${shipped || lateShip ? "" : tx(` If you can't meet its terms, ask ${name(s.importer)} for an amendment before you ship.`, ` وإن لم تستطيعوا استيفاء شروطه فاطلبوا من ${name(s.importer)} تعديله قبل الشحن.`)}` : "";
+    // (its due day is the credit's last day to present, said with the credit: never a second time on its own, run L1)
+    const dueIsPresentation = (x: ChecklistItem) => !!creditBy && !presentLate && !!presentLast && !!x.dueAt && kwDay(x.dueAt) === kwDay(presentLast);
     // a bill to order paid through the banks: the originals reach the importer from its bank once it pays, accepts the
     // draft or settles, and the delivery order is issued against one handed in (Maritime Commercial Law Art. 185)
     // (the delivery order from the carrier's agent, with the eBL not surrendered yet: it comes once it is)
@@ -2213,7 +2220,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
       tone: "do", title: tx(`Issue ${doc(i)} once the goods are loaded`, `أصدروا ${doc(i)} بعد تحميل البضاعة`),
       body: `${tx(`The goods are loaded around ${day(s.etd, "en")}: you issue it then, and submit it here.`, `تُحمَّل البضاعة في حدود ${day(s.etd, "ar")}: تصدرونها حينها وتقدّمونها هنا.`)} ${due(i.dueAt, true, i.due).trim()}.`,
       primary: { kind: "submit", key: i.key, label: tx("Submit", "قدّموا") }, secondary: { kind: "sheet", key: i.key, label: tx("What it needs", "ما يحتاجه") } };
-    return { tone: "do", title: i.question ? tx(`Send ${doc(i)}`, `أرسلوا ${doc(i)}`) : fromCarrier ? tx(`Add ${doc(i)} from ${givenBy(i).en}`, `أضيفوا ${doc(i)} من ${givenBy(i).ar}`) : isDO ? tx(`Issue the delivery order for ${name(s.importer)}`, `أصدروا إذن التسليم لـ${name(s.importer)}`) : tx(`Submit ${doc(i)}`, `قدّموا ${doc(i)}`), secondary: { kind: "sheet", key: i.key, label: tx("What it needs", "ما يحتاجه") }, body: `${i.question ? asked(i) : fromCarrier ? tx(`${upperFirst(givenBy(i).en)} gives it once the goods have arrived. Collect it there and add it here as you received it`, `يقدّمه ${givenBy(i).ar} بعد وصول البضاعة. استلموه منه وأضيفوه هنا كما استلمتموه`) + (isDO ? "." : ". ") : how ? sentence(L(how)) : note(i)}${isDO || !dueWords(i) ? "" : `${due(i.dueAt, true, i.due)}.`}${moreDocs(mineNow.slice(1))}${holding ? tx(` Then surrender the eBL to ${name(s.agent)} for the delivery order.`, ` ثم سلّموا سند الشحن الإلكتروني إلى ${name(s.agent)} لإذن التسليم.`) : ""}${meanwhile}${creditBy}${lateShip}`, primary: { kind: "submit", key: i.key, label: tx("Submit", "قدّموا") } };
+    return { tone: "do", title: i.question ? tx(`Send ${doc(i)}`, `أرسلوا ${doc(i)}`) : fromCarrier ? tx(`Add ${doc(i)} from ${givenBy(i).en}`, `أضيفوا ${doc(i)} من ${givenBy(i).ar}`) : isDO ? tx(`Issue the delivery order for ${name(s.importer)}`, `أصدروا إذن التسليم لـ${name(s.importer)}`) : tx(`Submit ${doc(i)}`, `قدّموا ${doc(i)}`), secondary: { kind: "sheet", key: i.key, label: tx("What it needs", "ما يحتاجه") }, body: `${i.question ? asked(i) : fromCarrier ? tx(`${upperFirst(givenBy(i).en)} gives it once the goods have arrived. Collect it there and add it here as you received it`, `يقدّمه ${givenBy(i).ar} بعد وصول البضاعة. استلموه منه وأضيفوه هنا كما استلمتموه`) + (isDO ? "." : ". ") : how ? sentence(L(how)) : note(i)}${isDO || !dueWords(i) || dueIsPresentation(i) ? "" : `${due(i.dueAt, true, i.due)}.`}${moreDocs(mineNow.slice(1))}${holding ? tx(` Then surrender the eBL to ${name(s.agent)} for the delivery order.`, ` ثم سلّموا سند الشحن الإلكتروني إلى ${name(s.agent)} لإذن التسليم.`) : ""}${meanwhile}${creditBy}${lateShip}`, primary: { kind: "submit", key: i.key, label: tx("Submit", "قدّموا") } };
   }
   // ---- an eBL is never uploaded: the line or the forwarder drafts it in Sila from the file, the shipper checks the
   // draft, it is issued once the goods are on board, and the shipping agent issues the delivery order on its surrender.
@@ -2402,7 +2409,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
   const bk = creditOf(st, s);
   const toPresent = me.org.id === s.exporter && s.bank ? presentationDue(st, s, new Date(now).toISOString()) : undefined;
   // (an amendment the beneficiary hasn't answered: a presentation that follows it is its acceptance)
-  const openAmendment = s.payment === "lc" ? s.docs.map((id) => st.docs[id]).find((d) => d?.type === "LC" && d.amendment?.state === "pending")?.amendment?.no : undefined;
+  const openAmendment = s.payment === "lc" ? amendmentWaiting(st, s)?.amendment?.no : undefined;
   if (toPresent) return toPresent.held.length ? {
     tone: "fix", title: tx(`Sila found ${toPresent.held.length === 1 ? "a problem" : `${toPresent.held.length} problems`} before presenting to ${bankName}`, `وجدت صلة ${toPresent.held.length === 1 ? "ملاحظة" : `${toPresent.held.length} ملاحظات`} قبل التقديم إلى ${bankName}`),
     // (each problem as its own sentence, the check's detail; its rule's name stays in the card below)

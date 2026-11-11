@@ -100,7 +100,7 @@ function check(where: string) {
   // every party on the file has a next step; one with something to send now is told to; a bank with a decision to record too
   for (const org of [s.importer, s.exporter, s.broker!, s.bank, s.agent, s.line].filter((x): x is string => !!x)) {
     const p = planOf(org);
-    if (!p?.title.trim() || !p.body.trim()) { fail(where, `${org} has no next step`); continue; }
+    if (!p?.title.trim() || (!p.body.trim() && !p.below)) { fail(where, `${org} has no next step`); continue; }
     // (not what Sila refuses from it yet: the delivery order before the eBL is surrendered to its issuer; nor the delivery
     // order against an original bill still with the importer's bank)
     const owes = s.checklist.some((i) => i.owner === org && isOpen(i) && isActionable(i, s, now) && i.type !== "MANDATE" && !refusals(submitBlockers(st, s, actor(org), i)).length && !(i.type === "DO" && billAtBank(st, s).length)) && !(org === s.exporter && s.payment === "lc" && !credit);

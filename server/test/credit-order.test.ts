@@ -3,7 +3,8 @@ import { COMMANDS } from "@core/actions";
 import { creditOf } from "@core/bank";
 import { amendmentCard } from "@core/bank-card";
 import { askedItemLine } from "@core/link-words";
-import { isActionable } from "@core/engine";
+import { amendmentWaiting, isActionable } from "@core/engine";
+import { fromPrevious } from "@core/entry-rules";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
@@ -168,6 +169,13 @@ describe("under a letter of credit", () => {
     expect(item(id, "LC").amendAsked).toBeUndefined();
     expect(() => COMMANDS.submitDocument(st, desk, id, item(id, "LC").key, pdf("lc3"), "link", undefined, { number: "STB-ILC-3", currency: "USD", total: 30000, amendment: "2" }))
       .toThrow(expect.objectContaining({ code: "amendment_open" }));
+    // nor does an upload without its number replace it while it waits: the bank is bound by it (UCP 600, Art. 10(b); D438)
+    expect(() => COMMANDS.submitDocument(st, desk, id, item(id, "LC").key, pdf("lc2"), "link", undefined, { number: "STB-ILC-3", currency: "USD", total: 30000 }))
+      .toThrow(expect.objectContaining({ code: "amendment_open" }));
+    expect(st.docs[item(id, "LC").doc!].amendment?.state).toBe("pending");
+    // the bank's form starts its correction from the amendment that waits, under its number
+    expect(amendmentWaiting(st, file(id))?.id).toBe(item(id, "LC").doc);
+    expect(fromPrevious({}, amendmentWaiting(st, file(id))!)).toMatchObject({ amendment: "1", total: 36000 });
     COMMANDS.answerAmendment(st, supplier, id, item(id, "LC").doc!, false);
     expect(creditOf(st, file(id))?.amount).toBe(30000);
   });

@@ -232,8 +232,10 @@ const CALLED: [RegExp, DocType][] = [
 ];
 export function callsIn(text: string): DocType[] {
   const out: DocType[] = [];
-  // (each document as the clause numbers it, or marks it "+", with or without a space after it as SWIFT prints it)
-  for (const part of text.toLowerCase().split(/[;\n]+|\s(?=\d+\.\s)|\s\+\s?(?=\S)/)) {
+  // (each document as the clause numbers it, or marks it "+", with or without a space after it as SWIFT prints it, or as
+  // its own sentence: "Signed commercial invoice in 3 originals. Full set of clean on board ocean bills of lading …",
+  // D437, run L1 on Test)
+  for (const part of text.toLowerCase().split(/[;\n]+|\s(?=\d+\.\s)|\s\+\s?(?=\S)|\.\s+(?=[a-z])/)) {
     const hit = CALLED.find(([re]) => re.test(part));
     if (hit && !out.includes(hit[1])) out.push(hit[1]);
   }

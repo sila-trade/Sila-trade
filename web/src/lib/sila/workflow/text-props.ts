@@ -92,6 +92,19 @@ export function leftToSay(line: string, said: string, rawNames: string[] = [], r
 export function dayTwice(item: { heading?: string; lines: string[] }, day?: string): string | undefined {
   return day && item.heading?.includes(day) ? `says ${day} in its heading and on its line: "${item.heading.slice(0, 120)}"` : undefined;
 }
+/**
+ * A block that gives one day twice: "Due 16 Dec 2026, in 35 days. … present the documents by 16 Dec 2026" in the
+ * supplier's lead under a credit (run L1 on Test, 11 November). A day as the pages write it: its number, its month, its
+ * year, in either language.
+ */
+export function dayRepeated(item: { heading?: string; lines: string[] }): string | undefined {
+  const text = [item.heading ?? "", ...item.lines].join("\n"), seen = new Set<string>();
+  for (const m of text.matchAll(/(?<!\d)\d{1,2} [^\s\d,.;:()·]+ \d{4}(?!\d)/g)) {
+    if (seen.has(m[0])) return `says ${m[0]} twice: "${text.replace(/\n/g, " | ").slice(0, 240)}"`;
+    seen.add(m[0]);
+  }
+  return undefined;
+}
 /** A text with its companies' names kept whole: the stop in "Kuwait Shipping Agencies Co." ends no sentence. */
 function shielded(text: string, names: string[], things: string[] = []): { text: string; names: string[]; things: string[] } {
   const whole = (x: string) => x.replace(/\./g, "\u2024");

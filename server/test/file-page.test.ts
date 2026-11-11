@@ -9,7 +9,7 @@ import { isLicensed } from "@core/roles";
 import { metaLine, pageSeen, stepSeen } from "@core/page";
 import { planBi } from "@core/plan";
 import { viewFor } from "@core/view";
-import { saidTwiceOnPage } from "@core/workflow/text-props";
+import { dayRepeated, saidTwiceOnPage } from "@core/workflow/text-props";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
@@ -155,5 +155,83 @@ describe("what the page measure counts as one word", () => {
     const page = (a: string, b: string) => [{ where: "one", heading: undefined, lines: [a] }, { where: "two", heading: undefined, lines: [b] }];
     expect(saidTwiceOnPage(page("The delivery order isn't in yet.", "The commercial invoice isn't in yet (Ningbo Everbright Lighting)"), ["Ningbo Everbright Lighting"], things)).toBeUndefined();
     expect(saidTwiceOnPage(page("The delivery order isn't in yet.", "The delivery order isn't in yet (Gulf Maritime Agencies)"), ["Gulf Maritime Agencies"], things)).toBeDefined();
+  });
+});
+
+describe("the seller's page while an amendment to its credit waits", () => {
+  it("the lead points to the amendment and leaves the card to say what it is: nothing said twice (D440, run L1 on Test)", () => {
+    setEnv({ sandbox: true, fabricate: false });
+    const id = COMMANDS.createShipment(st, imp, { mode: "sea", country: "IN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CIF Shuwaikh",
+      codes: ["100630000000"], share: true, broker: "mirqab", payment: "lc", billKind: "swb" } as never) as string;
+    COMMANDS.submitDocument(st, supplier, id, item(id, "PROFORMA")!.key, pdf("pi"), "link", undefined, { number: "PI-1", date: AT.slice(0, 10), currency: "USD", total: 30000 } as never);
+    COMMANDS.shareWithBank(st, imp, id, { name: "Sila Test Bank", email: "tester@example.com", country: "KW" }, [], [item(id, "LC")!.key]);
+    const bank = file(id).bank!;
+    st.orgs[bank].verified = "verified";
+    const desk = { org: bank, person: Object.values(st.people).find((p) => p.org === bank)!.id };
+    COMMANDS.submitDocument(st, desk, id, item(id, "LC")!.key, pdf("lc"), "link", undefined, { number: "STB-ILC-9", currency: "USD", total: 30000, calls: ["INV"] } as never);
+    COMMANDS.submitDocument(st, desk, id, item(id, "LC")!.key, pdf("lc2"), "link", undefined, { number: "STB-ILC-9", currency: "USD", total: 30000, calls: ["INV", "BL"], amendment: "1" } as never);
+    const v = viewFor(st, "ningbo"), s = v.shipments.find((x) => x.id === id)!;
+    const me = { ws: "trade", org: v.orgs.ningbo, person: v.people["p-chen"], actor: supplier, admin: true, licensed: true, st: v } as unknown as Parameters<typeof planBi>[1];
+    const lead = planBi(s, me, Date.parse(AT));
+    expect(lead.title.en).toMatch(/^Accept or reject amendment 1 to credit STB-ILC-9/);
+    const page = partyFilePage(v, s, "ningbo", supplier, lead);
+    expect(page.find((x) => x.id === "the amendment to answer")?.shown).toBe(true);
+    for (const lang of ["en", "ar"] as const) expect(saidTwiceOnPage(pageSeen(page, lang), pageNames(st, s), pageThings(s))).toBeUndefined();
+  });
+});
+
+describe("a day said once in a block", () => {
+  it("the supplier's lead under a credit gives the last day to present once, with the credit (D441, run L1 on Test)", () => {
+    setEnv({ sandbox: true, fabricate: false });
+    const id = COMMANDS.createShipment(st, imp, { mode: "sea", country: "IN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CIF Shuwaikh",
+      codes: ["100630000000"], share: true, broker: "mirqab", payment: "lc", billKind: "swb" } as never) as string;
+    COMMANDS.submitDocument(st, supplier, id, item(id, "PROFORMA")!.key, pdf("pi"), "link", undefined, { number: "PI-1", date: AT.slice(0, 10), currency: "USD", total: 30000 } as never);
+    COMMANDS.shareWithBank(st, imp, id, { name: "Sila Test Bank", email: "tester@example.com", country: "KW" }, [], [item(id, "LC")!.key]);
+    const bank = file(id).bank!;
+    st.orgs[bank].verified = "verified";
+    const desk = { org: bank, person: Object.values(st.people).find((p) => p.org === bank)!.id };
+    // (shipped by 15 October, presented within 21 days, valid to 20 November: the last day to present is 5 November)
+    COMMANDS.submitDocument(st, desk, id, item(id, "LC")!.key, pdf("lc"), "link", undefined, { number: "STB-ILC-10", currency: "USD", total: 30000, calls: ["INV", "BL"],
+      latestShipment: "2026-10-15", presentationDays: 21, validUntil: "2026-11-20" } as never);
+    const v = viewFor(st, "ningbo"), s = v.shipments.find((x) => x.id === id)!;
+    const me = { ws: "trade", org: v.orgs.ningbo, person: v.people["p-chen"], actor: supplier, admin: true, licensed: true, st: v } as unknown as Parameters<typeof planBi>[1];
+    const lead = planBi(s, me, Date.parse(AT));
+    expect(lead.body.en).toMatch(/present the documents by 5 Nov 2026/);
+    const page = partyFilePage(v, s, "ningbo", supplier, lead);
+    for (const lang of ["en", "ar"] as const) for (const it of pageSeen(page, lang)) expect(dayRepeated(it)).toBeUndefined();
+  });
+  it("one day given twice in a block is caught, in either language; two days, or one, are not", () => {
+    expect(dayRepeated({ lines: ["Due 16 Dec 2026, in 35 days. Present the documents by 16 Dec 2026."] })).toMatch(/16 Dec 2026 twice/);
+    expect(dayRepeated({ heading: "Ship by 25 Nov 2026", lines: ["Present the documents by 16 Dec 2026."] })).toBeUndefined();
+    expect(dayRepeated({ lines: ["المستحق 16 ديسمبر 2026.", "قدّموا المستندات بحلول 16 ديسمبر 2026."] })).toMatch(/twice/);
+  });
+});
+
+describe("the seller's page with its documents held before presenting", () => {
+  it("the lead says where they stand; the card says what Sila found and what the seller may do, once (D443, run L1 on Test)", () => {
+    setEnv({ sandbox: true, fabricate: false });
+    const id = COMMANDS.createShipment(st, imp, { mode: "sea", country: "IN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CFR Shuwaikh",
+      codes: ["630260000000"], share: true, broker: "mirqab", payment: "lc", billKind: "swb" } as never) as string;
+    COMMANDS.submitDocument(st, supplier, id, item(id, "PROFORMA")!.key, pdf("pi"), "link", undefined, { number: "PI-1", date: AT.slice(0, 10), currency: "USD", total: 30000 } as never);
+    COMMANDS.shareWithBank(st, imp, id, { name: "Sila Test Bank", email: "tester@example.com", country: "KW" }, [], [item(id, "LC")!.key]);
+    const bank = file(id).bank!;
+    st.orgs[bank].verified = "verified";
+    const desk = { org: bank, person: Object.values(st.people).find((p) => p.org === bank)!.id };
+    COMMANDS.submitDocument(st, desk, id, item(id, "LC")!.key, pdf("lc"), "link", undefined, { number: "STB-ILC-11", currency: "USD", total: 30000, calls: ["INV", "BL"] } as never);
+    // (the invoice made out to another buyer than the credit's applicant: held by Sila's check before presenting)
+    const line = { desc: { en: "Cotton towels", ar: "مناشف قطنية" }, hs: "630260000000", origin: "IN", qty: 1000, unit: "pcs", unitPrice: 30, value: 30000, packages: 100, netKg: 900, grossKg: 1000 };
+    COMMANDS.submitDocument(st, supplier, id, item(id, "INV")!.key, pdf("inv"), "link", undefined, { number: "INV-1", date: AT.slice(0, 10), currency: "USD", total: 30000, incoterm: "CFR Shuwaikh",
+      buyerName: "Someone Else Trading Co.", marks: "GULF / KUWAIT / 1-100", lines: [line] } as never);
+    for (const i of file(id).checklist.filter((x) => isOpen(x) && x.owner === "ningbo" && !x.doc))
+      COMMANDS.submitDocument(st, supplier, id, i.key, pdf(i.type), "link", { dates: { etd, eta } } as never, { number: `${i.type}-1`, date: AT.slice(0, 10), currency: "USD", total: 30000, ...(i.type === "BL" || i.type === "SWB" ? { consignee: "gulf" } : {}) } as never);
+    const v = viewFor(st, "ningbo"), s = v.shipments.find((x) => x.id === id)!;
+    const me = { ws: "trade", org: v.orgs.ningbo, person: v.people["p-chen"], actor: supplier, admin: true, licensed: true, st: v } as unknown as Parameters<typeof planBi>[1];
+    const lead = planBi(s, me, Date.parse(AT));
+    expect(lead.title.en).toMatch(/^Sila found a problem before presenting/);
+    const page = partyFilePage(v, s, "ningbo", supplier, lead, Date.parse(AT));
+    const card = page.find((x) => x.id === "the documents for the bank")!;
+    expect(card.shown).toBe(true);
+    expect(card.rows?.length).toBeGreaterThan(0);
+    for (const lang of ["en", "ar"] as const) expect(saidTwiceOnPage(pageSeen(page, lang), pageNames(st, s), pageThings(s))).toBeUndefined();
   });
 });

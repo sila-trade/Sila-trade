@@ -1057,6 +1057,12 @@ export function creditDoc(st: Pick<State, "docs">, s: Shipment): Doc | undefined
   while (d?.amendment && d.amendment.state !== "accepted") d = d.supersedes ? st.docs[d.supersedes] : undefined;
   return d;
 }
+/** An amendment to the credit that waits for the beneficiary's answer: its bank sends nothing else on the credit until
+ * it is answered, and corrects its upload of it by sending it again (UCP 600, Art. 10(b); D438). */
+export function amendmentWaiting(st: Pick<State, "docs">, s: Shipment): Doc | undefined {
+  const d = docOf(st, s, "LC");
+  return d?.amendment?.state === "pending" ? d : undefined;
+}
 /**
  * The importer's other live files under a letter of credit of the same number (partial shipments, UCP 600 Art. 31 a),
  * each with what its invoice draws on it, in the credit's currency (nothing before its invoice is in).

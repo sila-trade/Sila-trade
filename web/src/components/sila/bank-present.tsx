@@ -66,7 +66,7 @@ export function PresentToBank({ s, me, token, className }: { s: Shipment; me: Me
         <CardHeader title={say(w.title)} sub={say(w.sub)}
           action={<Link href={bankSetHref(me, s, set.id, token)} className={cx(btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}>{tx("Open", "افتحوا")}</Link>} />
         {/* the originals follow the scans by courier: the bank examines or presents them once it has them */}
-        {m.sendOriginals && <SendOriginalsForm s={s} me={me} set={set} />}
+        {m.sendOriginals && <SendOriginalsForm s={s} me={me} set={set} bare />}
       </Card>
     );
   }

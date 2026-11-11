@@ -1364,6 +1364,10 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   // October. Only a new amendment changes the credit, UCP 600 Art. 10)
   const reamends = amends && prev?.amendment?.state === "pending" && prev.amendment.no.trim().toUpperCase() === entered!.amendment!.trim().toUpperCase();
   need(!amends || reamends || prev?.amendment?.state !== "pending", "amendment_open", `Amendment ${prev?.amendment?.no ?? ""} waits for the beneficiary's answer: send the next once it has answered, or send amendment ${prev?.amendment?.no ?? ""} again to correct your upload of it`, `التعديل ${prev?.amendment?.no ?? ""} بانتظار رد المستفيد: أرسلوا التالي بعد أن يرد، أو أرسلوا التعديل ${prev?.amendment?.no ?? ""} مجدداً لتصحيح ما رفعتموه منه`);
+  // an amendment its bank issued binds the bank until the beneficiary answers it (UCP 600, Art. 10(b)): no upload
+  // without its number replaces it while it waits (D438, run L1: a correction sent then superseded amendment 1, and the
+  // beneficiary was never asked)
+  need(type !== "LC" || amends || prev?.amendment?.state !== "pending", "amendment_open", `Amendment ${prev?.amendment?.no ?? ""} waits for the beneficiary's answer: send amendment ${prev?.amendment?.no ?? ""} again, with its number, to correct your upload of it`, `التعديل ${prev?.amendment?.no ?? ""} بانتظار رد المستفيد: أرسلوا التعديل ${prev?.amendment?.no ?? ""} مرة أخرى برقمه لتصحيح ما رفعتموه منه`);
   if (amends) { doc.amendment = { no: entered!.amendment!.trim(), state: "pending" }; it.amendAsked = undefined; }
   if (file) { doc.fingerprint = file.sha256 ?? digest(`${file.name}|${file.size}|${doc.id}`); doc.file = file; }
   // the very file already in, sent again with nothing in it changed, isn't a corrected version: a correction changes the

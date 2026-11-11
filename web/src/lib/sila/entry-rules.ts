@@ -105,8 +105,9 @@ export function fromPrevious(e: Entered, prev: Doc): Entered {
   for (const k of ["date", "validUntil", "produced", "inspectedAt", "latestShipment", "creditBy", "freeUntil"]) if (typeof was[k] === "string" && was[k]) out[k] = kwDay(was[k] as string);
   if (prev.ter) out.ter = { number: prev.ter.number, tested: kwDay(prev.ter.tested) };
   for (const k of ["issuingBody", "pol", "pod"] as const) if (prev[k]?.en) out[k] = prev[k]!.en;
-  // a new version of a credit says whether it amends it (the bank's amendment number) or corrects the upload
-  if (prev.type === "LC") out.amendment = "";
+  // a new version of a credit says whether it amends it (the bank's amendment number) or corrects the upload; an
+  // amendment that waits for the beneficiary is corrected by sending it again, under its own number (D438)
+  if (prev.type === "LC") out.amendment = prev.amendment?.state === "pending" ? prev.amendment.no : "";
   return out as Entered;
 }
 

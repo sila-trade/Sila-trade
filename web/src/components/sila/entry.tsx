@@ -6,7 +6,7 @@ import { APPROVED_BODIES } from "@/lib/sila/agency";
 import { BANK_TYPES, financedBy } from "@/lib/sila/bank";
 import { CARRIAGE_TYPES, countriesBy, COUNTRY, DOC, GCC, INCOTERMS, incotermOf, onList, originGroup, PACKAGE_KINDS, POSTS, TRANSPORT_ITEMS, VEHICLES, isBill } from "@/lib/sila/catalog";
 import { orderIssuerField } from "@/lib/sila/mode-words";
-import { asksBank, codesAt, creditCallsFor, detailedInvoice, isAsk, packingKept, statesOrigin } from "@/lib/sila/engine";
+import { amendmentWaiting, asksBank, codesAt, creditCallsFor, detailedInvoice, isAsk, packingKept, statesOrigin } from "@/lib/sila/engine";
 import { currencies, lineName, lineOf, tariffReady } from "@/lib/sila/tariff";
 import { type Bi } from "@/lib/i18n";
 import { type DocType, type Line, type Mode, type Shipment, type State } from "@/lib/sila/types";
@@ -295,7 +295,7 @@ function Fields({ type, value, onChange, s, st, doubt, filled, by, part }: { typ
           </>;
         })()}
         {type === "LC" && <>
-          {value.amendment !== undefined && text("amendment", tx("Amendment number (leave empty if this corrects the upload)", "رقم التعديل (اتركه فارغاً إن كان تصحيحاً للمرفوع)"), { ltr: true })}
+          {value.amendment !== undefined && text("amendment", s && amendmentWaiting(st, s) ? tx("Amendment number", "رقم التعديل") : tx("Amendment number (leave empty if this corrects the upload)", "رقم التعديل (اتركه فارغاً إن كان تصحيحاً للمرفوع)"), { ltr: true })}
           {text("issuingBody", tx("Issuing bank", "البنك المصدر"))}
           {currency(tx("Currency", "العملة"))}
           {num("total", tx("Amount", "المبلغ"))}

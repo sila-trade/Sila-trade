@@ -1,6 +1,6 @@
 import { listBi, type Bi } from "../i18n";
 import { creditConfirmed, creditPending, heldForAdvance, heldForProforma } from "./bank";
-import { collectionStepList } from "./bank-card";
+import { amendmentCard, collectionStepList, presentCard } from "./bank-card";
 import { guaranteeLine } from "./bills";
 import { agentOf, isDeclared, isOpen } from "./engine";
 import { clock } from "./env";
@@ -48,11 +48,36 @@ export function partyFilePage(st: State, s: Shipment, org: string, a: Actor, lea
   return [
     { id: "the step leading the page", shown: !!lead && !led, title: lead?.title, line: lead?.body },
     { id: "the collection's steps", shown: !!list, steps: list },
+    amendmentBlock(st, s, org, a),
+    presentBlock(st, s, org, a, now),
     // (its links to a set's documents, as the page reads them: the step leading it already opens them)
     { id: "how this import goes", shown: own, steps: own ? guideStepList(st, s, org, a, now, lead) : undefined },
     { id: "what it is asked for", shown: !!asked && (!bank || asked.items.length > 0) && !declinedOrder(s, a) && !(org === s.exporter && canAcceptOrder(s, a)),
       title: asked?.words.title, line: asked?.words.sub, rows: asked?.items.map((it) => ({ heading: it.label, line: asked.rowLine(it) })) },
   ];
+}
+
+/** An amendment to the credit for the seller to answer (bank-acts.tsx AmendmentAnswer): what it is, what it changes. */
+function amendmentBlock(st: State, s: Shipment, org: string, a: Actor): PageBlock {
+  const m = org === s.exporter ? amendmentCard(st, s, a) : undefined;
+  return { id: "the amendment to answer", shown: !!m, title: m?.words.title, line: m?.words.body,
+    rows: m?.changes.map((c) => ({ heading: c.label, line: b(`${c.was.en} → ${c.now.en}`, `${c.was.ar} → ${c.now.ar}`) })) };
+}
+
+/** The seller's documents for the bank (bank-present.tsx PresentToBank): where they stand, and what Sila's check holds
+ * before they are presented, each with what it found, then what the seller may do. */
+function presentBlock(st: State, s: Shipment, org: string, a: Actor, now: number): PageBlock {
+  const m = presentCard(st, s, org, a, new Date(now).toISOString()), held = m && !m.words.presented ? m.due?.held ?? [] : [];
+  return { id: "the documents for the bank", shown: !!m, title: m?.words.title, line: m?.words.sub,
+    rows: held.map((r) => ({ heading: r.label, line: r.detail })), text: m && !m.words.presented && m.words.heldWhat ? [m.words.heldWhat] : undefined };
+}
+
+/** What the page shows under its lead that the lead doesn't say again (plan.ts): the collecting bank's list, while the
+ * lead isn't its step in hand; the amendment the seller answers, and its documents for the bank (run L1 on Test, 11
+ * November: the lead said each card's sentences over it). */
+export function underLead(st: State, s: Shipment, org: string, a: Actor, step?: string, now = clock()): PageBlock[] {
+  const list = collectsHere(st, s, org) && !stepsLead(st, s, org, a, step) ? collectionStepList(st, s, org, a) : undefined;
+  return [{ id: "the collection's steps", shown: !!list?.length, steps: list }, amendmentBlock(st, s, org, a), presentBlock(st, s, org, a, now)].filter((x) => x.shown);
 }
 
 /** The file's own page (file-view.tsx), for the importer and its broker: the step leading it, then the import step by

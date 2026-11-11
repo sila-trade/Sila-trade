@@ -3,7 +3,7 @@ import { docAs } from "./catalog";
 import type { Meta, PageStep } from "./page";
 import { awaitingOriginals, bankOpen, bankSetDocs, callsOnFile, creditConfirmed, eblWithPresentation, nextActs, presentationDue } from "./bank";
 import { actMatures, adviceWords, amendmentWords, creditChanges, answerCollectionWords, callStatus, collectionSetOf, collectionStepsWords, collectionTermsLine, comingToBankWords, docsCount, draweeSaidWords, goodsAtBankWords, importerBankRow, importerBanksSub, instructBankWords, presentationAnswerWords, presentedSetOf, presentSetWords, presentToBankWords, recordActWords, replacedSince, sellerBankWords, setCardSub, setPageWords, sendAdviceWords, sendOriginalsWords, setAtBankWords, setStandingWords, waiverAnswerWords } from "./bank-words";
-import { collectingOf, isOpen } from "./engine";
+import { amendmentWaiting, collectingOf, isOpen } from "./engine";
 import { eblReady } from "./kyb";
 import { type Actor, bankJoined, billNotHeld, canAskAnotherBank, canActOnSet, canAnswerAmendment, canAnswerCollection, canMakeBankSet, onImporterSide, canAnswerPresentation, canAnswerWaiver, canInstructCollection, canNameBank, canPresentNow, canPresentSet, canReceiveOriginals, canReleaseGoods, canSendAdvice, canSendSetOriginals, eblActive, saleBeforeRelease } from "./policy";
 import type { BankAct, BankActKind, BankSet, Shipment, State } from "./types";
@@ -135,7 +135,7 @@ export function goodsCard(st: State, s: Shipment, org: string, a: Actor) {
 
 /** An amendment to the credit, on the seller's link, to accept or reject (bank-acts.tsx AmendmentAnswer). */
 export function amendmentCard(st: State, s: Shipment, a: Actor) {
-  const d = s.docs.map((id) => st.docs[id]).find((x) => x?.type === "LC" && x.amendment?.state === "pending" && canAnswerAmendment(st, s, a, x.id));
+  const w = amendmentWaiting(st, s), d = w && canAnswerAmendment(st, s, a, w.id) ? w : undefined;
   if (!d) return undefined;
   // what it changes, against the credit in force: an amendment the beneficiary rejected never changed it (UCP 600, Art. 10)
   let was = d.supersedes ? st.docs[d.supersedes] : undefined;

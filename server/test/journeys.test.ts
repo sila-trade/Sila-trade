@@ -44,7 +44,7 @@ import { choicesOf, observe } from "@core/workflow/trace";
 import { type Combo, type Valid, complete, every, pairwise, unmet } from "@core/workflow/combos";
 import { leaks } from "@core/workflow/sees";
 import { messageProblems } from "@core/workflow/messages";
-import { dayTwice, lowerStart, repeatedSentence, saidTwiceOnPage, strangersNamed, tenseSlips } from "@core/workflow/text-props";
+import { dayRepeated, dayTwice, lowerStart, repeatedSentence, saidTwiceOnPage, strangersNamed, tenseSlips } from "@core/workflow/text-props";
 import { mailKind } from "@core/mail";
 import { workflowMail } from "../src/mail/templates";
 import { catalogueProblems, flushRecorded } from "./catalogue";
@@ -1067,7 +1067,7 @@ function screens(where: string, notices: State["notices"], mails: State["mails"]
         for (const lang of ["en", "ar"] as const) {
           const items = pageSeen(page, lang), again = saidTwiceOnPage(items, names, things);
           if (again) problems.push(`${where}: ${owns(nm(org))} file page says one thing twice (${lang}): ${again}`);
-          for (const it of items) { const d = dayTwice(it, it.at ? fmtDate(it.at, lang) : undefined); if (d) problems.push(`${where}: ${owns(nm(org))} file page, ${it.where}, ${d}`); }
+          for (const it of items) { const d = dayTwice(it, it.at ? fmtDate(it.at, lang) : undefined) ?? dayRepeated(it); if (d) problems.push(`${where}: ${owns(nm(org))} file page, ${it.where}, ${d}`); }
         }
       }
       // the broker's declaration sheet as data (declaration-page.ts), held to the same checks
@@ -1076,7 +1076,7 @@ function screens(where: string, notices: State["notices"], mails: State["mails"]
         for (const lang of ["en", "ar"] as const) {
           const items = pageSeen(sheet, lang), again = saidTwiceOnPage(items, names, things);
           if (again) problems.push(`${where}: ${owns(nm(org))} declaration sheet says one thing twice (${lang}): ${again}`);
-          for (const it of items) { const d = dayTwice(it, it.at ? fmtDate(it.at, lang) : undefined); if (d) problems.push(`${where}: ${owns(nm(org))} declaration sheet, ${it.where}, ${d}`); }
+          for (const it of items) { const d = dayTwice(it, it.at ? fmtDate(it.at, lang) : undefined) ?? dayRepeated(it); if (d) problems.push(`${where}: ${owns(nm(org))} declaration sheet, ${it.where}, ${d}`); }
         }
       } }
     // what the importer still waits on or owes is on its file, said one way (run C, 10 November): the broker it named

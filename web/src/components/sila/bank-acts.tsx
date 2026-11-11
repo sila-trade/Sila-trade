@@ -137,7 +137,9 @@ export function SetAtBank({ s, me, set }: { s: Shipment; me: Me; set: BankSet })
 }
 
 /** The seller records sending the set's originals to the importer's bank: the courier and its tracking number. */
-export function SendOriginalsForm({ s, me, set }: { s: Shipment; me: Me; set: BankSet }) {
+/** The seller records the originals it sends the bank. `bare` on the file's page, where its lead says what to send and
+ * by when: the form's own heading and line said it again under it (run L1 on Test, 11 November). */
+export function SendOriginalsForm({ s, me, set, bare }: { s: Shipment; me: Me; set: BankSet; bare?: boolean }) {
   const tx = useTx(), say = useSay();
   const [courier, setCourier] = useState("");
   const [ref, setRef] = useState("");
@@ -158,8 +160,8 @@ export function SendOriginalsForm({ s, me, set }: { s: Shipment; me: Me; set: Ba
     </details>);
   return (
     <div id="set-originals" className="border-t border-line px-5 py-4">
-      <h3 className="text-[13.5px] font-semibold">{say(w.title)}</h3>
-      <p className="mt-0.5 text-[12.5px] text-muted">{say(w.sub)}</p>
+      {!bare && <h3 className="text-[13.5px] font-semibold">{say(w.title)}</h3>}
+      {!bare && <p className="mt-0.5 text-[12.5px] text-muted">{say(w.sub)}</p>}
       {fields}
     </div>
   );
