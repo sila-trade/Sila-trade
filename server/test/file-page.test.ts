@@ -1,6 +1,7 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
-import { bankCalls, answersCall, dueFrom } from "@core/bank";
+import { bankCalls, answersCall, dueFrom, titleNextNow } from "@core/bank";
+import { draftCheckWords } from "@core/link-words";
 import { eblCardWords, setStandingWords } from "@core/bank-words";
 import { presentedCard } from "@core/bank-card";
 import { resetEnv, setEnv } from "@core/env";
@@ -444,6 +445,42 @@ describe("a set presented to the bank while the eBL is still to reach it (D476, 
     expect(row.todo?.en).toBe("Waiting for the eBL");
     for (const l of ["en", "ar"] as const) expect(row.standing[l]).not.toMatch(/Received once|reaches it|تُعدّ مستلمة/);
     expect(setStandingWords(st, s, set, s.exporter).en).toMatch(/\. Received once the eBL reaches it$/);
+  });
+});
+
+describe("the bank holding the eBL before its decision on the documents (D477, run L12 on Test)", () => {
+  it("puts no step on the eBL forward, and refuses one, until it has honoured or refused the documents", () => {
+    const s = st.shipments.find((x) => x.payment === "lc" && !!x.bank && x.mode === "sea")!;
+    const bank = s.bank!, desk = { org: bank, person: Object.values(st.people).find((p) => p.org === bank)!.id };
+    st.orgs[bank].verified = "verified"; st.orgs[s.importer].verified = "verified";
+    st.docs["d-ebl-y"] = { id: "d-ebl-y", type: "BL", shipment: s.id, version: 1, consignee: bank, ebl: { state: "active", holder: bank, form: "order", carrier: "pearl", steps: [] } } as never;
+    s.docs = [...s.docs, "d-ebl-y"]; s.billKind = "ebl";
+    const set = { id: "BDS-Y", shipment: s.id, org: s.exporter, to: bank, presentedAt: AT, received: AT, docs: ["d-ebl-y"], acts: [] as { kind: string; at: string; by: string }[] };
+    st.bankSets = [...(st.bankSets ?? []).filter((x) => x.shipment !== s.id), set as never];
+    const e = st.docs["d-ebl-y"].ebl!;
+    expect(titleNextNow(st, s, e, bank)).toEqual([]);
+    expect(() => COMMANDS.transferEbl(st, desk, s.id, "d-ebl-y", s.importer, "", "", true)).toThrow();
+    expect(st.docs["d-ebl-y"].ebl!.holder).toBe(bank);
+    // (honoured, it endorses the eBL to the buyer)
+    set.acts.push({ kind: "complying", at: AT, by: desk.person });
+    expect(titleNextNow(st, s, e, bank).map((x) => x.to)).toContain(s.importer);
+  });
+});
+
+describe("the draft eBL against the shipper's own documents (D478, every eBL walk)", () => {
+  it("says the draft's figures once, then what each of the shipper's documents states", () => {
+    const s = st.shipments.find((x) => x.mode === "sea" && x.exporter === "ningbo" && !x.cancelled && !x.bl)!;
+    s.billKind = "ebl";
+    const line = Object.values(st.orgs).find((o) => o.kind === "carrier")!.id;
+    s.bl = { state: "checking", shipper: s.exporter, issuer: line, goods: [{ packages: 20, grossKg: 220 }], version: 1, notes: [] } as never;
+    for (const [t, id] of [["INV", "d-inv-z"], ["PL", "d-pl-z"]] as const) {
+      st.docs[id] = { id, type: t, shipment: s.id, version: 1, number: `${t}-5`, submittedBy: s.exporter, packages: 10, grossKg: 110 } as never;
+      const it = s.checklist.find((i) => i.type === t); if (it) it.doc = id; else s.checklist.push({ key: `k-${t}`, type: t, owner: s.exporter, state: "checked", doc: id } as never);
+    }
+    const w = draftCheckWords(st, s, s.exporter)!;
+    expect(w.differs).toHaveLength(1);
+    expect(w.differs[0].en).toMatch(/^The draft states 20 packages and 220 kg gross, where your /);
+    for (const l of ["en", "ar"] as const) expect(w.differs[0][l].match(/draft states|تذكر المسودة/g)).toHaveLength(1);
   });
 });
 

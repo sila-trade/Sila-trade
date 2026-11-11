@@ -774,7 +774,7 @@ const TYPED = ["No capacity this month", "Invoice description differs from the c
   "Imports of these goods are suspended", "A document the credit calls for was not presented", "The supplier is on a sanctions list", "The registry extract doesn't name the signatory", "Another company of the same name", "The same company, listed by the Security Council", "A report names a company of this name", "A pre-shipment inspection is now asked for these goods", "Its commercial registration lapsed", "Registered twice by mistake",
   "Starting the trial again", "The invoice is in euros; the credit is in US dollars", "Two cartons more than declared", "Hold them: the buyer says it pays next week",
   "Its customs broker licence was revoked", "Its commercial registration was cancelled", "The buyer won't pay after all", "Packing list does not show the credit number",
-  "Applicant waived the discrepancies", "Bill of lading does not show the credit number", "Show the credit number"];
+  "Applicant waived the discrepancies", "Bill of lading does not show the credit number", "eBL does not show the credit number", "Show the credit number"];
 /** the English words left in a text meant in Arabic, once the names it carries (companies, people, documents' numbers) and the parties' own words are taken out */
 function english(text: string): string[] {
   let t = ` ${text} `;
@@ -2743,7 +2743,7 @@ function moveOnce(): boolean {
     const named = pace === "returning-named" ? set.docs.filter((d) => st.docs[d]?.type === "INV") : pace === "named-bill" ? set.docs.filter((d) => TRANSPORT.includes(st.docs[d]?.type ?? "")) : [];
     if (pick === "complying" && s.payment === "lc" && disposal && (!turned || twice) && planOf(s.bank)?.tone === "do") {
       if (twice) once.add("refused-again");
-      (twice ? doing : taking)(s.bank, twice ? "refuses the corrected documents too" : "refuses the documents", () => COMMANDS.recordBankAct(st, actor(s.bank!), id, set.id, "discrepant", `QB-R${step}`, twice ? "Packing list does not show the credit number" : pace === "named-bill" ? "Bill of lading does not show the credit number" : pace === "presents-late" ? "Presented later than 21 days after the date of shipment" : "Invoice description differs from the credit", named, { disposal })); return true;
+      (twice ? doing : taking)(s.bank, twice ? "refuses the corrected documents too" : "refuses the documents", () => COMMANDS.recordBankAct(st, actor(s.bank!), id, set.id, "discrepant", `QB-R${step}`, twice ? "Packing list does not show the credit number" : pace === "named-bill" ? `${s.billKind === "ebl" ? "eBL" : "Bill of lading"} does not show the credit number` : pace === "presents-late" ? "Presented later than 21 days after the date of shipment" : "Invoice description differs from the credit", named, { disposal })); return true;
     }
     // (when its step says so: a bank may record a payment made at its counter, but the walk follows what it is told)
     if (pick && planOf(s.bank)?.tone === "do") {

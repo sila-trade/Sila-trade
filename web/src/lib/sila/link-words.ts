@@ -328,9 +328,18 @@ export function draftCheckWords(st: State, s: Shipment, org: string) {
     // (the draft itself, under the lead that says to check it and from whom: a bill drafted in Sila is always an eBL, D473)
     title: DRAFT_EBL,
     sub: b("Check the names, the goods, the weights and the marks before it's issued.", "راجعوا الأسماء والبضاعة والأوزان والعلامات قبل إصداره."),
-    differs: own.flatMap((d) => (["packages", "grossKg"] as const).filter((k) => sum(d, k) > 0 && bill[k] > 0 && Math.abs(sum(d, k) - bill[k]) > (k === "grossKg" ? 0.5 : 0))
-      .map((k) => b(`Your ${lowerFirst(docOn(s, d.type, "short").en)} ${d.number} states ${n(sum(d, k))} ${k === "packages" ? "packages" : "kg gross"}. The draft states ${n(bill[k])}.`,
-        `${docOn(s, d.type, "short").ar} ${d.number} لديكم يذكر ${n(sum(d, k))} ${k === "packages" ? "طرداً" : "كغ إجمالي"}، والمسودة تذكر ${n(bill[k])}.`))),
+    // (one sentence: the draft's figures once, then what the shipper's own documents state; each said apart ended on the
+    // same "The draft states …", D478)
+    differs: (() => {
+      const off = (d: (typeof own)[number]) => (["packages", "grossKg"] as const).filter((k) => sum(d, k) > 0 && bill[k] > 0 && Math.abs(sum(d, k) - bill[k]) > (k === "grossKg" ? 0.5 : 0));
+      const docs = own.map((d) => ({ d, ks: off(d) })).filter((x) => x.ks.length);
+      if (!docs.length) return [];
+      const ks = (["packages", "grossKg"] as const).filter((k) => docs.some((x) => x.ks.includes(k)));
+      const en = (k: "packages" | "grossKg", v: number) => (k === "packages" ? `${n(v)} packages` : `${n(v)} kg gross`);
+      const ar = (k: "packages" | "grossKg", v: number) => (k === "packages" ? `عدد الطرود ${n(v)}` : `الوزن الإجمالي ${n(v)} كغ`);
+      return [b(`The draft states ${ks.map((k) => en(k, bill[k])).join(" and ")}, where ${docs.map((x, i) => `${i ? "" : "your "}${lowerFirst(docOn(s, x.d.type, "short").en)} ${x.d.number} states ${x.ks.map((k) => en(k, sum(x.d, k))).join(" and ")}`).join(", and ")}.`,
+        `تذكر المسودة ${ks.map((k) => ar(k, bill[k])).join(" و")}، بينما ${docs.map((x) => `في ${docOn(s, x.d.type, "short").ar} ${x.d.number} لديكم ${x.ks.map((k) => ar(k, sum(x.d, k))).join(" و")}`).join("، و")}.`)];
+    })(),
   };
 }
 
