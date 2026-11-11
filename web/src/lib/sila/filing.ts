@@ -14,6 +14,13 @@ import { customsValue, valueUplift, type ValuePart } from "./value";
 
 /** One value of the declaration, with the checked document it comes from. `id` marks real identifiers (set in mono). */
 export type SheetRow = { k: string; v: string; from?: Doc; id?: boolean; group: SheetGroup };
+/** The document a row's value comes from, as the sheet names it beside the value: none when the row is that document's
+ * own (an import licence's number, a certificate's), whose heading already names it (D471, run L10 on Test). */
+export const sheetSource = (s: Pick<Shipment, "checklist">, r: Pick<SheetRow, "k" | "from">, L: (x: Bi) => string): string | undefined => {
+  if (!r.from) return undefined;
+  const n = L(docOn(s as Shipment, r.from.type, "short"));
+  return n.toLowerCase() === r.k.toLowerCase() ? undefined : `${n}${r.from.version > 1 ? ` v${r.from.version}` : ""}`;
+};
 
 /** The declaration's parts, as the customs declaration groups them. */
 export type SheetGroup = "declaration" | "parties" | "transport" | "goods" | "value" | "documents";

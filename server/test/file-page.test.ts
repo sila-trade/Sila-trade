@@ -5,6 +5,8 @@ import { resetEnv, setEnv } from "@core/env";
 import { isOpen, plainError } from "@core/engine";
 import { linksInStep, pageNames, pageThings, partyFilePage, stepsLead } from "@core/file-page";
 import { declarationSheetPage } from "@core/declaration-page";
+import { sheetRows, sheetSource } from "@core/filing";
+import { docOn } from "@core/catalog";
 import { heldWords } from "@core/declaration-card";
 import { approveBlockers } from "@core/procedure";
 import { blocker } from "@core/refuse";
@@ -272,6 +274,39 @@ describe("what holds the signing, on the declaration sheet (D466, release run 35
     const mine = approveBlockers(st, f, { org: s.broker!, person: who.id }).filter((x) => x.on === it.key);
     expect(mine.length).toBeGreaterThan(0);
     for (const x of mine) { expect(x.flag).toBe(true); expect(x.reason.en).not.toMatch(/Approve the declaration/); expect(x.reason.ar).not.toMatch(/يُعتمد البيان/); }
+  });
+});
+
+describe("the declaration sheet while only the delivery order holds the signing (D471, run L10 on Test)", () => {
+  it("the steps' line says to approve once the order is in, and the note under it only why", () => {
+    const s = st.shipments.find((x) => !!x.broker && x.mode === "sea" && x.checklist.some((i) => i.type === "DO") && Object.values(st.people).some((p) => p.org === x.broker && isLicensed(p)))!;
+    const who = Object.values(st.people).find((p) => p.org === s.broker && isLicensed(p))!;
+    s.declaration = { ...s.declaration, state: "not_ready" };
+    s.checks = s.checks.map((c) => ({ ...c, state: "pass" as const }));
+    s.checklist = s.checklist.map((i) => (i.type === "DO" ? { ...i, state: "to_submit" as const, doc: undefined } : { ...i, state: "checked" as const, reason: undefined, held: undefined }));
+    expect(isOpen(s.checklist.find((i) => i.type === "DO")!)).toBe(true);
+    const page = declarationSheetPage(st, s, { org: s.broker!, person: who.id });
+    const steps = page.find((x) => x.id === "the declaration's steps")!;
+    expect(steps.line?.en).toBe("Approve and sign once the delivery order is in");
+    const said = (lang: "en" | "ar") => [steps.line![lang], ...steps.steps!.flatMap((x) => (x.text ?? []).map((t) => t[lang]))].join(" | ");
+    expect(said("en")).toMatch(/The delivery order isn't in yet, and the declaration is filed against it/);
+    expect(said("en").match(/once the (delivery )?order is in/g)).toHaveLength(1);
+    expect(said("ar")).toMatch(/لم يرد إذن التسليم بعد/);
+    expect(said("ar").match(/بعد ورود/g)).toHaveLength(1);
+  });
+  it("a row of the values never names its own document as its source", () => {
+    const words = { L: (x: { en: string }) => x.en, tx: (en: string) => en, lang: "en" as const };
+    const rowsOf = (s: (typeof st.shipments)[number]) => sheetRows(st, s, st.orgs[s.broker!], words as unknown as Parameters<typeof sheetRows>[3]);
+    // (a certificate's own row: its number, the certificate named by the row's heading)
+    const ownOf = (x: (typeof st.shipments)[number], r: ReturnType<typeof rowsOf>[number]) => !!r.from && docOn(x, r.from.type, "short").en.toLowerCase() === r.k.toLowerCase();
+    const s = st.shipments.find((x) => !!x.broker && rowsOf(x).some((r) => ownOf(x, r)) && rowsOf(x).some((r) => !!r.from && !ownOf(x, r)))!;
+    const rows = rowsOf(s), own = rows.filter((r) => ownOf(s, r));
+    expect(own.length).toBeGreaterThan(0);
+    for (const r of own) expect(sheetSource(s, r, words.L)).toBeUndefined();
+    // (a value read from another document still names it)
+    const other = rows.filter((r) => !!r.from && !own.includes(r));
+    expect(other.length).toBeGreaterThan(0);
+    for (const r of other) expect(sheetSource(s, r, words.L)).toMatch(new RegExp(`^${docOn(s, r.from!.type, "short").en}`));
   });
 });
 

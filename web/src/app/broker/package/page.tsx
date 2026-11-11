@@ -7,7 +7,7 @@ import { unitIn } from "@/lib/i18n";
 import { useT } from "@/components/i18n-provider";
 import { Logo } from "@/components/logo";
 import { useSay, useTx } from "@/components/sila/bits";
-import { filingChecks, filingLeftOut, filingDocs, reportIdOf, SHEET_GROUPS, sheetDuty, sheetRows, tariffQty, tariffUnitWord } from "@/lib/sila/filing";
+import { filingChecks, filingLeftOut, filingDocs, reportIdOf, SHEET_GROUPS, sheetDuty, sheetRows, sheetSource, tariffQty, tariffUnitWord } from "@/lib/sila/filing";
 import { useTariff } from "@/components/sila/tariff-codes";
 import { Original } from "@/components/live/original";
 import { Paper } from "@/components/sila/paper";
@@ -174,7 +174,7 @@ function Inner() {
               <div className="grid grid-cols-[minmax(0,11rem)_minmax(0,1fr)_auto] items-baseline gap-x-3 border-t border-line/60 py-1.5">
                 <dt className="text-muted">{r.k}</dt>
                 <dd className={cx("min-w-0 break-words font-medium", r.id && r.v !== "—" && "ltr text-start font-mono text-[12px]")}>{r.v}</dd>
-                <span className="whitespace-nowrap text-[11px] text-faint">{r.from ? L(docOn(s, r.from.type, "short")) : ""}</span>
+                <span className="whitespace-nowrap text-[11px] text-faint">{sheetSource(s, r, L) ?? ""}</span>
               </div>
             </div>))}
           </dl>

@@ -48,7 +48,7 @@
    }
   },
   "hand-lists": {
-   "total": 336,
+   "total": 334,
    "files": {
     "web/src/lib/sila/actions.ts": 85,
     "web/src/lib/sila/engine.ts": 61,
@@ -67,7 +67,6 @@
     "web/src/lib/sila/filing.ts": 4,
     "web/src/lib/sila/policy.ts": 4,
     "web/src/lib/sila/regulation/words.ts": 4,
-    "web/src/lib/sila/link-words.ts": 3,
     "web/src/lib/sila/procedure.ts": 3,
     "web/src/lib/sila/tariff.ts": 3,
     "web/src/components/sila/entry.tsx": 2,
@@ -91,6 +90,7 @@
     "web/src/components/sila/party-screen.tsx": 1,
     "web/src/components/sila/submit.tsx": 1,
     "web/src/lib/sila/goods-words.ts": 1,
+    "web/src/lib/sila/link-words.ts": 1,
     "web/src/lib/sila/originals.ts": 1,
     "web/src/lib/sila/sheet-words.ts": 1,
     "web/src/lib/sila/verify-words.ts": 1,

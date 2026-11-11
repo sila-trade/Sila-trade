@@ -17,7 +17,7 @@ import { MetaLine, StepList } from "@/components/sila/steps";
 import { declarationSteps } from "@/lib/sila/declaration-page";
 import { AfterFiling } from "@/components/sila/after-filing";
 import { EndingCard } from "@/components/sila/ending";
-import { filingDocs, gccClaimUnmet, govChecks, reportIdOf, SHEET_GROUPS, sheetDuty, sheetRows, tariffQty, tariffUnitWord } from "@/lib/sila/filing";
+import { filingDocs, gccClaimUnmet, govChecks, reportIdOf, SHEET_GROUPS, sheetDuty, sheetRows, sheetSource, tariffQty, tariffUnitWord, type SheetRow } from "@/lib/sila/filing";
 import { SignDrawer } from "@/components/sign-drawer";
 import { fmtDate, fmtFils, fmtFilsNum, fmtNum } from "@/lib/format";
 import { lineName, lineOf } from "@/lib/sila/tariff";
@@ -100,7 +100,7 @@ function Inner() {
   // the goods the declaration states: the file's lines (of an invoice shipped in parts, the part this file carries)
   const inv = docOf(st, s, "INV"), pl = docOf(st, s, "PL"), shipped = shippedInvoice(st, s) ?? inv;
   const lines = inv?.lines?.length ? goodsLines(st, s) : [];
-  const src = (doc?: Doc) => doc ? <span className="whitespace-nowrap text-[12px] text-faint">{L(docOn(s, doc.type, "short"))}{doc.version > 1 ? ` v${doc.version}` : ""}</span> : null;
+  const src = (r: SheetRow) => { const n = sheetSource(s, r, L); return n ? <span className="whitespace-nowrap text-[12px] text-faint">{n}</span> : null; };
   const history = (hs: string) => st.shipments.filter((o) => o.id !== s.id && o.importer === s.importer && o.checklist.some((i) => i.type === "INV" && i.doc && st.docs[i.doc]?.lines?.some((l) => l.hs === hs))).length;
   const n = (x: number) => fmtNum(x, lang);
   const header = sheetRows(st, s, me.org, { L, tx, lang });
@@ -213,7 +213,7 @@ function Inner() {
                 <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 px-5 py-2.5 sm:grid-cols-[13rem_minmax(0,1fr)_auto]">
                   <dt className="col-span-2 text-[12px] text-muted sm:col-span-1 sm:text-[13px]">{h.k}</dt>
                   <dd className={cx("min-w-0 break-words font-medium", h.id && h.v !== "—" && !mixed(h.v) && "ltr text-start font-mono text-[12.5px]")}>{h.id && mixed(h.v) ? <><span className="ltr font-mono text-[12.5px]">{h.v.slice(0, h.v.indexOf(" · "))}</span>{h.v.slice(h.v.indexOf(" · "))}</> : h.v}</dd>
-                  <div className="flex items-center gap-1.5">{src(h.from)}<CopyBtn value={h.v} /></div>
+                  <div className="flex items-center gap-1.5">{src(h)}<CopyBtn value={h.v} /></div>
                 </div>
               </div>))}
             </dl>

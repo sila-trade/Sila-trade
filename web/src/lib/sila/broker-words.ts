@@ -11,6 +11,9 @@ import type { DocType, Mandate, Me, Shipment, Stage, State } from "./types";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
+/** Only the delivery order holds the signing: the line says to approve once it is in (and the note under it only why). */
+export const orderOnly = (held: string[]) => held.length > 0 && held.every((x) => x === "no_delivery_order");
+
 /**
  * Where the declaration stands, in one line: who acts next. `licensed`: the reader may sign; `held`: what holds the
  * signing (procedure.ts approveBlockers, by code); `toPrepare`: what is still open before preparing it; `approver`: the
@@ -22,7 +25,7 @@ export function declarationStatusWords(s: Shipment, { licensed, held, toPrepare,
     if (!licensed) { const n = approver ?? b("a licensed broker", "مخلّص مرخّص"); return b(`Waiting for ${n.en} to approve and sign`, `بانتظار اعتماد ${n.ar} وتوقيعه`); }
     // (the delivery order named only when nothing else holds it: never "once the delivery order is in" while documents
     // are still to come, run I)
-    return held.length && held.every((x) => x === "no_delivery_order") ? b("Approve and sign once the delivery order is in", "اعتمدوه ووقّعوه بعد ورود إذن التسليم")
+    return orderOnly(held) ? b("Approve and sign once the delivery order is in", "اعتمدوه ووقّعوه بعد ورود إذن التسليم")
       : held.length ? b("Not ready to sign yet", "لا يوقَّع بعد")
       : !toPrepare ? b("Ready for you to approve and sign", "جاهز لاعتمادكم وتوقيعكم") : b(`Ready to sign once ${toPrepare} more ${toPrepare === 1 ? "is" : "are"} in`, `جاهز للتوقيع بعد اكتمال ${toPrepare}`);
   }

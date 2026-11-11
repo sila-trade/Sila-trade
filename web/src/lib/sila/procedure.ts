@@ -404,7 +404,9 @@ function beforeGoods(s: Shipment): Blocker[] {
   // by sea and air the declaration is filed against the delivery order (MicroClear takes it with the bill or air
   // waybill): it is approved once the order is in, as the broker's steps say
   const dlv = s.checklist.find((i) => i.type === "DO");
-  if (dlv && isOpen(dlv)) out.push(blocker("no_delivery_order", "The delivery order isn't in yet. The declaration is filed against it, so approve it once the order is in", "لم يُقدَّم إذن التسليم بعد. ويُقدَّم البيان مقابله، فيُعتمد بعد وروده"));
+  // (its fact alone where the sheet's line already says to approve once the order is in: D471)
+  if (dlv && isOpen(dlv)) out.push({ ...blocker("no_delivery_order", "The delivery order isn't in yet. The declaration is filed against it, so approve it once the order is in", "لم يرد إذن التسليم بعد. ويُقدَّم البيان مقابله، فيُعتمد بعد وروده"),
+    fact: { en: "The delivery order isn't in yet, and the declaration is filed against it", ar: "لم يرد إذن التسليم بعد، ويُقدَّم البيان مقابله" } });
   return out;
 }
 

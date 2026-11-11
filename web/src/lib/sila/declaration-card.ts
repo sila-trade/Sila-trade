@@ -1,5 +1,5 @@
 import type { Bi } from "../i18n";
-import { declarationStatusWords, deliveryOrderFirstWords, filingPackageWords, onlyLicensedWords } from "./broker-words";
+import { declarationStatusWords, deliveryOrderFirstWords, filingPackageWords, onlyLicensedWords, orderOnly } from "./broker-words";
 import { hasArrived, isOpen } from "./engine";
 import { agenciesOn } from "./env";
 import { filingDocs, govChecks } from "./filing";
@@ -19,7 +19,9 @@ const b = (en: string, ar: string): Bi => ({ en, ar });
 /** The declaration sheet for the person acting (`a`). */
 /** What holds the signing, each said once: one by its reason (what stands and what to do), several by their facts with
  * what to do after them, once (D466). */
-export function heldWords(held: Blocker[]): Bi[] {
+export function heldWords(held: Blocker[], todoSaid = false): Bi[] {
+  // (what to do already said by the line above: each by its fact, D471)
+  if (todoSaid) return held.map((x) => x.fact ?? x.reason);
   return held.length > 1 && held.some((x) => x.fact)
     ? [...held.map((x) => x.fact ?? x.reason), b("Approve the declaration once these are in", "يُعتمد البيان بعد ورودها كلها")]
     : held.map((x) => x.reason);
@@ -76,7 +78,8 @@ export function declarationCard(st: State, s: Shipment, a: Actor) {
       // (several holding it: each one's fact, and what to do said once; one only flagged: its fact, as signing doesn't wait
       // for it. Each read "… Approve the declaration once it is in", and an optional document said so under "Signing
       // doesn't wait for these": release run 353's walks, D466)
-      held: heldWords(held.filter((x) => !saidAbove(x))), flagged: flagged.filter((x) => !saidAbove(x)).map((x) => x.fact ?? x.reason),
+      // (the delivery order alone: the line above says to approve once it is in, D471)
+      held: heldWords(held.filter((x) => !saidAbove(x)), orderOnly(held.map((x) => x.code))), flagged: flagged.filter((x) => !saidAbove(x)).map((x) => x.fact ?? x.reason),
       orderFirst: !held.length && noOrder ? deliveryOrderFirstWords(st, s, hasArrived(s)) : undefined,
     } : undefined,
     unlicensed: licensed ? undefined : d.state === "draft" ? onlyLicensedWords(approver?.name) : b("Only a licensed broker approves and signs it.", "لا يعتمده ويوقّعه إلا مخلّص مرخّص."),
