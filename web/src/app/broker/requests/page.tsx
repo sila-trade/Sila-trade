@@ -1,12 +1,13 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { Check, X } from "lucide-react";
-import { useT } from "@/components/i18n-provider";
 import { MODE_ICON, OrgLine, useNow, useSay, useTx } from "@/components/sila/bits";
 import {    brokerAnsweredWords, brokerDeclineTitle } from "@/lib/sila/requests-words";
 import type { State } from "@/lib/sila/types";
-import { briefCard, requestsCard } from "@/lib/sila/requests-card";
+import { askedOf, briefCard, requestsPage } from "@/lib/sila/requests-card";
+import type { PageBlock } from "@/lib/sila/page";
+import { BlockHeader } from "@/components/sila/page-block";
 import { btn, Card, CardHeader, cx, Empty, field, label, Modal, PageHeader } from "@/components/ui";
 import { dotted, useTariff } from "@/components/sila/tariff-codes";
 import type { Asked } from "@/lib/sila/types";
@@ -23,7 +24,6 @@ import { acceptAppointment, acceptShipment, declineAppointment, declineShipment 
  */
 export default function Requests() {
   const me = useMe();
-  const { L } = useT();
   const tx = useTx(), say = useSay();
   // declining an appointment (its importer) or one shipment (its file)
   const [declining, setDeclining] = useState<{ importer: string; file?: string } | null>(null);
@@ -32,15 +32,85 @@ export default function Requests() {
   // a shipment's brief, opened before answering it (under an appointment, the answer is the appointment's)
   const [brief, setBrief] = useState<{ x: Asked; appointment?: boolean } | null>(null);
   const [q, setQ] = useState("");
-  // what waits for the brokerage's answer, as it reads it (requests-card.ts)
-  const card = me ? requestsCard(me.st, me.org.id) : undefined, shipments = card?.shipments ?? [];
+  // the page as its model lays it out (requests-card.ts requestsPage): each thing said once there
+  const page = me ? requestsPage(me.st, me.org.id) : [], shipments = page.find((b) => b.id === "shipments asked")?.rows ?? [];
   // (a shipment found by its file number, its goods, or its client's or supplier's name)
   const called = (id: string) => [me?.st.orgs[id]?.name.en, me?.st.orgs[id]?.name.ar];
-  const asked = shipments.filter(({ data: { x } }) => found(q, x.id, x.goods.en, x.goods.ar, ...called(x.importer), ...called(x.exporter)));
+  // (each shipment asked, by its number: the brief opens on it)
+  const all = me ? askedOf(me.st, me.org.id) : [], byId = (id?: string) => all.find((x) => x.id === id);
+  const asked = shipments.map((r) => ({ r, x: byId(r.key) })).filter((v): v is { r: (typeof v)["r"]; x: Asked } => !!v.x && found(q, v.x.id, v.x.goods.en, v.x.goods.ar, ...called(v.x.importer), ...called(v.x.exporter)));
   const { shown, top, pager } = usePages(asked, `${shipments.length}|${q}`);
   if (!me) return null;
   const st = me.st;
-  const list = card!.appointments, invites = card!.invites;
+  const draw = (b: PageBlock) => {
+    switch (b.id) {
+      case "shipments asked": return (
+        <Card className="mb-4">
+          <BlockHeader title={b.title} count={b.rows?.length} />
+          <div className="border-b border-line px-5 py-3"><SearchBox value={q} onChange={setQ} placeholder={tx("Search by file, goods or company", "ابحثوا بالملف أو البضاعة أو الشركة")} /></div>
+          {asked.length === 0 && <Empty icon="inbox" title={tx("Nothing found", "لم يُعثر على شيء")} />}
+          <div ref={top}><ul className="divide-y divide-line">
+            {shown.map(({ r, x }) => {
+              const Icon = MODE_ICON[x.mode];
+              return (
+                <li key={x.id} data-row className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3">
+                  <Icon className="size-4 shrink-0 text-faint rtl:-scale-x-100" />
+                  <span className="min-w-0 flex-1 basis-60 text-[13px]">
+                    <button onClick={() => setBrief({ x })} className="block text-start font-medium text-accent-text hover:underline">{say(r.heading)}</button>
+                    {r.line && <span className="block text-[12.5px] text-muted">{say(r.line)}</span>}
+                  </span>
+                  <span className="flex gap-2">
+                    <button onClick={() => setDeclining({ importer: x.importer, file: x.id })} className={cx(btn.secondary, "px-3 py-1.5")}><X className="size-4" />{tx("Decline", "اعتذروا")}</button>
+                    <button onClick={() => void take(x.importer, x.id)} className={cx(btn.primary, "px-3 py-1.5")}><Check className="size-4" />{tx("Accept", "اقبلوا")}</button>
+                  </span>
+                </li>
+              );
+            })}
+          </ul></div>
+          {pager}
+        </Card>
+      );
+      case "an appointment": return (
+        <Card className="mb-4">
+          <CardHeader title={<OrgLine org={st.orgs[b.key!]} />} sub={b.line && say(b.line)} />
+          {(b.rows?.length ?? 0) > 0 && (
+            <ul className="divide-y divide-line">
+              {b.rows!.map((r) => { const x = byId(r.key); if (!x) return null; const Icon = MODE_ICON[x.mode];
+                return (
+                  <li key={x.id} className="flex items-start gap-3 px-5 py-3">
+                    <Icon className="mt-0.5 size-4 shrink-0 text-faint rtl:-scale-x-100" />
+                    <span className="min-w-0 text-[13px]">
+                      <button onClick={() => setBrief({ x, appointment: true })} className="block text-start font-medium text-accent-text hover:underline">{say(r.heading)}</button>
+                      {r.line && <span className="block text-[12.5px] text-muted">{say(r.line)}</span>}
+                    </span>
+                  </li>
+                ); })}
+            </ul>
+          )}
+          {b.text && b.text.length > 1 && <p className="px-5 py-3.5 text-[13px] text-muted">{say(b.text[0])}</p>}
+          <div className="flex flex-wrap items-center gap-2 border-t border-line px-5 py-3">
+            {b.text && <span className="me-auto text-[12.5px] text-muted">{say(b.text[b.text.length - 1])}</span>}
+            <button onClick={() => setDeclining({ importer: b.key! })} className={cx(btn.secondary, "px-3 py-1.5")}><X className="size-4" />{tx("Decline", "اعتذروا")}</button>
+            <button onClick={() => void accept(b.key!)} className={cx(btn.primary, "px-3 py-1.5")}><Check className="size-4" />{tx("Accept", "اقبلوا")}</button>
+          </div>
+        </Card>
+      );
+      case "no requests": return <Card><Empty icon="inbox" title={b.title ? say(b.title) : ""} sub={b.line && say(b.line)} /></Card>;
+      case "invites": return (
+        <Card className="mt-6">
+          <BlockHeader title={b.title} count={b.rows?.length} />
+          <ul className="divide-y divide-line">
+            {(b.rows ?? []).map((r) => (
+              <li key={r.key} className="px-5 py-3 text-[13px]">
+                <OrgLine org={st.orgs[r.key!]} className="font-medium text-fg" />
+                {r.line && <span className="mt-0.5 block text-[12.5px] text-muted">{say(r.line)}</span>}
+              </li>
+            ))}
+          </ul>
+        </Card>
+      );
+    }
+  };
   const accept = async (importer: string) => { await acceptAppointment(me.actor, importer); setAnswered({ importer, yes: true }); };
   const take = async (importer: string, file: string) => { await acceptShipment(me.actor, file); setAnswered({ importer, file, yes: true }); };
   const decline = async () => {
@@ -63,80 +133,8 @@ export default function Requests() {
             : say(brokerAnsweredWords(st, answered))}
         </p>
       )}
-      {shipments.length > 0 && (
-        <Card className="mb-4">
-          <CardHeader title={tx("Shipments from your clients", "شحنات من عملائكم")} count={shipments.length} />
-          <div className="border-b border-line px-5 py-3"><SearchBox value={q} onChange={setQ} placeholder={tx("Search by file, goods or company", "ابحثوا بالملف أو البضاعة أو الشركة")} /></div>
-          {asked.length === 0 && <Empty icon="inbox" title={tx("Nothing found", "لم يُعثر على شيء")} />}
-          <div ref={top}><ul className="divide-y divide-line">
-            {shown.map(({ data: { x }, line }) => {
-              const Icon = MODE_ICON[x.mode];
-              return (
-                <li key={x.id} data-row className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3">
-                  <Icon className="size-4 shrink-0 text-faint rtl:-scale-x-100" />
-                  <span className="min-w-0 flex-1 basis-60 text-[13px]">
-                    <button onClick={() => setBrief({ x })} className="block text-start font-medium text-accent-text hover:underline"><span className="ltr">{x.id}</span> · {L(x.goods)}</button>
-                    <span className="block text-[12.5px] text-muted">
-                      {say(line)}
-                    </span>
-                  </span>
-                  <span className="flex gap-2">
-                    <button onClick={() => setDeclining({ importer: x.importer, file: x.id })} className={cx(btn.secondary, "px-3 py-1.5")}><X className="size-4" />{tx("Decline", "اعتذروا")}</button>
-                    <button onClick={() => void take(x.importer, x.id)} className={cx(btn.primary, "px-3 py-1.5")}><Check className="size-4" />{tx("Accept", "اقبلوا")}</button>
-                  </span>
-                </li>
-              );
-            })}
-          </ul></div>
-          {pager}
-        </Card>
-      )}
-      {list.length === 0 && (invites.length > 0 || shipments.length > 0) ? null : list.length === 0 ? <Card><Empty icon="inbox" title={tx("No requests", "لا طلبات")} sub={tx("A client's shipment or an importer's appointment shows here for your answer.", "تظهر هنا شحنة العميل أو تفويض المستورد لتجيبوا عنه.")} /></Card> : (
-        <div className="space-y-4">
-          {list.map(({ data: { m }, sub, files, none, consent }) => (
-            <Card key={m.id}>
-              <CardHeader title={<OrgLine org={st.orgs[m.importer]} />}
-                sub={say(sub)} />
-              {none ? <p className="px-5 py-3.5 text-[13px] text-muted">{say(none)}</p> : (
-                <ul className="divide-y divide-line">
-                  {files.map(({ data: { x }, line }) => {
-                    const Icon = MODE_ICON[x.mode];
-                    return (
-                      <li key={x.id} className="flex items-start gap-3 px-5 py-3">
-                        <Icon className="mt-0.5 size-4 shrink-0 text-faint rtl:-scale-x-100" />
-                        <span className="min-w-0 text-[13px]">
-                          <button onClick={() => setBrief({ x, appointment: true })} className="block text-start font-medium text-accent-text hover:underline"><span className="ltr">{x.id}</span> · {L(x.goods)}</button>
-                          <span className="block text-[12.5px] text-muted">
-                            {say(line)}
-                          </span>
-                        </span>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-              <div className="flex flex-wrap items-center gap-2 border-t border-line px-5 py-3">
-                <span className="me-auto text-[12.5px] text-muted">{say(consent)}</span>
-                <button onClick={() => setDeclining({ importer: m.importer })} className={cx(btn.secondary, "px-3 py-1.5")}><X className="size-4" />{tx("Decline", "اعتذروا")}</button>
-                <button onClick={() => void accept(m.importer)} className={cx(btn.primary, "px-3 py-1.5")}><Check className="size-4" />{tx("Accept", "اقبلوا")}</button>
-              </div>
-            </Card>
-          ))}
-        </div>
-      )}
-      {invites.length > 0 && (
-        <Card className={list.length || shipments.length ? "mt-6" : undefined}>
-          <CardHeader title={tx("Waiting for the client's signature", "بانتظار توقيع العميل")} count={invites.length} />
-          <ul className="divide-y divide-line">
-            {invites.map(({ data: { m }, line }) => (
-              <li key={m.id} className="px-5 py-3 text-[13px]">
-                <OrgLine org={st.orgs[m.importer]} className="font-medium text-fg" />
-                <span className="mt-0.5 block text-[12.5px] text-muted">{say(line)}</span>
-              </li>
-            ))}
-          </ul>
-        </Card>
-      )}
+      {/* the page as its model lays it out */}
+      {page.filter((b) => b.shown).map((b) => <Fragment key={`${b.id} ${b.key ?? ""}`}>{draw(b)}</Fragment>)}
       <Brief x={brief?.x ?? null} st={st} appointment={brief?.appointment} onClose={() => setBrief(null)}
         onDecline={(x) => { setBrief(null); setDeclining(brief?.appointment ? { importer: x.importer } : { importer: x.importer, file: x.id }); }}
         onAccept={(x) => { setBrief(null); void (brief?.appointment ? accept(x.importer) : take(x.importer, x.id)); }} />

@@ -13,6 +13,7 @@ import { byArrival, proformaCheck, reasonNow } from "@core/engine";
 import { askedBriefWords, askedDeskLine, askedLine } from "@core/requests-words";
 import { shipmentsAskedOf } from "@core/requests-card";
 import { dueAcross } from "@core/desk-card";
+import { deskPage } from "@core/desk-page";
 import { declarationCard } from "@core/declaration-card";
 import { ownWarnings, packingAskedWords, versionChanges, wrongTitleWords } from "@core/doc-words";
 import { askVsInvoice, presetAct, setGoods } from "@core/bank";
@@ -40,6 +41,9 @@ const imp = { org: "gulf", person: "p-fatima" }, supplier = { org: "ningbo", per
 let st: State;
 const file = (id: string) => st.shipments.find((s) => s.id === id)!;
 const actor = (org: string) => ({ org, person: Object.values(st.people).find((p) => p.org === org && !p.left)!.id });
+/** a company's reader at its seat, as its desk reads the file (desk-page.ts) */
+const meOf = (org: string) => { const v = viewFor(st, org), p = Object.values(v.people).find((x) => x.org === org && !x.left)!;
+  return { ws: v.orgs[org].kind === "broker" ? "broker" : "trade", org: v.orgs[org], person: p, actor: { org, person: p.id }, admin: true, licensed: true, st: v } as unknown as Parameters<typeof deskPage>[0]; };
 const b = (en: string) => ({ en, ar: en });
 const words = { L: (x: { en: string }) => x.en, lang: "en" as const, tx: (en: string) => en };
 const open = (more: Record<string, unknown> = {}) => {
@@ -300,8 +304,10 @@ describe("a busy broker's requests, the first to arrive first (W6)", () => {
     expect(askedDeskLine(asked[1], "2026-10-01").en).toMatch(/ · arrives 3 Oct 2026$/);
     expect(askedDeskLine(asked[3], "2026-10-01").en).toMatch(/ · arrival not known yet$/);
     expect(askedDeskLine(asked[3], "2026-10-01").ar).toMatch(/موعد الوصول غير معروف بعد$/);
-    // the desk says it under each request
-    expect(fs.readFileSync(path.join(import.meta.dirname, "../../web/src/app/broker/page.tsx"), "utf8")).toContain("say(askedDeskLine(x))");
+    // the desk says it under each request, in that order (desk-page.ts deskPage, what the broker's desk draws)
+    const rows = deskPage(meOf("mirqab"), Date.parse(AT)).find((b) => b.id === "needs you")!.rows!.filter((r) => [far, none, came, near].includes(r.key!));
+    expect(rows.map((r) => r.key)).toEqual([came, near, far, none]);
+    for (const r of rows) expect(r.line).toEqual(askedDeskLine(asked.find((x) => x.id === r.key)!));
   });
   it("lists the open files by arrival, in the importer's and the broker's files alike", () => {
     // a list of thirty, newest file first, put one whose goods arrived that day on its second page
@@ -318,7 +324,11 @@ describe("a busy broker's requests, the first to arrive first (W6)", () => {
     const firstOf = (id: string) => due.findIndex((g) => g.s.id === id);
     expect(firstOf(sooner)).toBeGreaterThanOrEqual(0);
     expect(firstOf(sooner)).toBeLessThan(firstOf(later));
-    expect(fs.readFileSync(path.join(import.meta.dirname, "../../web/src/components/sila/overview.tsx"), "utf8")).toMatch(/text-sea-600">\{s\.id\}<\/span><span className="truncate">· \{say\(names\)\}/);
+    // each line on the desk names its file, the sooner to arrive first (desk-page.ts deskPage, what the desk draws)
+    const rows = deskPage(meOf("mirqab"), Date.parse(AT)).find((b) => b.id === "documents due")!.rows!.filter((r) => [later, sooner].includes(r.meta?.ref ?? ""));
+    expect(rows.length).toBeGreaterThan(1);
+    expect(rows.findIndex((r) => r.meta?.ref === sooner)).toBeLessThan(rows.findIndex((r) => r.meta?.ref === later));
+    for (const r of rows) expect(r.key).toContain(r.meta!.ref!);
   });
   it("keeps each client card to its column, a long name cut short", () => {
     // two clients side by side: each card took its name's whole width (387 px in a 314 px column) and they overlapped

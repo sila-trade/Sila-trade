@@ -5,15 +5,17 @@ import Link from "next/link";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { useT } from "../i18n-provider";
 import { btn, Card, CardHeader, cx, Empty } from "../ui";
+import { BlockHeader } from "./page-block";
+import type { PageBlock } from "@/lib/sila/page";
+import { bankRoleWords } from "@/lib/sila/desk-page";
 import { useNow, useSay, useTx } from "./bits";
 import { eblWhereWords, toIssueWords } from "@/lib/sila/ebl-words";
-import { bankFileLine, toActOn } from "@/lib/sila/bank-words";
+import { bankFileLine } from "@/lib/sila/bank-words";
 import { deskStep } from "@/lib/sila/desk-card";
 import { fileHref } from "@/lib/sila/actions";
 import { TitlePass } from "./title-pass";
 import { SurrenderAnswer } from "./surrender";
 import { fmtDate } from "@/lib/format";
-import { type Bi } from "@/lib/i18n";
 import { bankSetHref } from "./bank-set";
 import { setStandingWords } from "@/lib/sila/bank-words";
 import { isOpen } from "@/lib/sila/engine";
@@ -23,15 +25,6 @@ import type { Me } from "@/lib/sila/me";
 import type { Doc, Shipment } from "@/lib/sila/types";
 import { HOME } from "@/lib/sila/home";
 
-const b = (en: string, ar: string): Bi => ({ en, ar });
-
-/** What a bank is on a file: by how the goods are paid for and to whom they are consigned. */
-function bankRole(s: Shipment, org: string): Bi | undefined {
-  if (s.bankHold?.bank === org) return b("The goods are consigned to you", "البضاعة مرسلة إليكم");
-  if (s.sellerBank === org) return s.payment === "lc" ? b("Nominated bank", "البنك المسمّى") : b("Remitting bank", "البنك المرسِل");
-  if (s.bank === org) return s.payment === "lc" ? b("Issuing bank", "البنك المُصدِر") : s.payment === "cad" ? b("Collecting bank", "البنك المحصِّل") : b("Buyer's bank", "بنك المشتري");
-  return undefined;
-}
 
 /** For a bank, on each file it is named on: the credit's terms, and the document sets presented to it or through it. */
 function BankFacts({ s, me }: { s: Shipment; me: Me }) {
@@ -54,53 +47,37 @@ function BankFacts({ s, me }: { s: Shipment; me: Me }) {
   );
 }
 
-/** Whose file it is for the bank: the importer, for its own bank; the seller, for the bank it presents through. */
-const clientOf = (s: Shipment, org: string) => (s.sellerBank === org && s.bank !== org && s.bankHold?.bank !== org ? s.exporter : s.importer);
-
 /**
- * A bank's desk: its files under each client (the importer for its own bank, the seller for the bank it presents
- * through), the clients with something to do first, each file with what is its to do now (a collection to take on, the
- * credit to issue, documents presented to it), the credit's terms, what was presented and its own decisions. Each opens
- * in its space on the file.
+ * A bank's client on its desk, drawn from the desk's model (desk-page.ts deskPage): the client's files, those with
+ * something to do first, each its role, its step when it is the bank's to take, its credit and the sets presented to it
+ * or through it. Each opens in its space on the file.
  */
-export function BankDesk({ me }: { me: Me }) {
-  const { L, lang } = useT();
-  const tx = useTx(), say = useSay(), now = useNow();
-  const st = me.st, org = me.org.id;
-  const nm = (id: string) => L(st.orgs[id]?.short ?? { en: "", ar: "" });
-  // what is the bank's to do on each file: its step on the file, when it is the bank's to take (desk-card.ts deskStep)
-  const todo = (s: Shipment) => deskStep(s, me, now, { L, lang, tx });
-  const files = st.shipments.filter((s) => !s.cancelled && !!bankRole(s, org))
-    .map((s) => ({ s, now: todo(s) }))
-    .sort((a, b) => Number(!!b.now) - Number(!!a.now));
-  const clients = [...new Set(files.map((f) => clientOf(f.s, org)))]
-    .map((c) => ({ c, files: files.filter((f) => clientOf(f.s, org) === c) }))
-    .sort((a, b) => b.files.filter((f) => f.now).length - a.files.filter((f) => f.now).length || nm(a.c).localeCompare(nm(b.c)));
-  if (!files.length) return <Card><CardHeader title={tx("Your files", "ملفاتكم")} /><Empty icon="archive" title={tx("No file names you yet", "لم يُسمّكم أي ملف بعد")} /></Card>;
+export function BankClient({ me, block }: { me: Me; block: PageBlock }) {
+  const tx = useTx(), say = useSay();
+  // (a set's number in a line opens the set: its page, from the bank's desk)
+  const linked = (s: string, line: string) => {
+    const ids = (me.st.bankSets ?? []).filter((x) => x.shipment === s).map((x) => x.id).filter((id) => line.includes(id));
+    if (!ids.length) return line;
+    const parts = line.split(new RegExp(`(${ids.map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})`));
+    return parts.map((p, i) => { const set = me.st.bankSets?.find((x) => x.id === p); const file = set && me.st.shipments.find((x) => x.id === set.shipment);
+      return set && file ? <Link key={i} href={bankSetHref(me, file, set.id)} className="ltr font-mono font-medium text-accent-text">{p}</Link> : <span key={i}>{p}</span>; });
+  };
   return (
-    <div className="space-y-6">
-      {clients.map(({ c, files }) => {
-        const n = files.filter((f) => f.now).length;
-        return (
-          <Card key={c}>
-            <CardHeader title={nm(c)} count={files.length} sub={n ? say(toActOn(n)) : undefined} />
-            <ul className="divide-y divide-line">
-              {files.map(({ s, now }) => (
-                <li key={s.id} className="flex flex-wrap items-start gap-x-4 gap-y-2 px-5 py-3.5">
-                  <div className="min-w-0 flex-1 basis-60">
-                    <div className="text-[14px] font-semibold">{s.id} · {L(s.goods)}</div>
-                    <div className="mt-0.5 text-[12.5px] text-muted">{L(bankRole(s, org)!)}</div>
-                    {now && <div className="mt-0.5 text-[12.5px] font-medium text-fg">{now}</div>}
-                    <BankFacts s={s} me={me} />
-                  </div>
-                  <Link href={`/trade/shipment/?id=${encodeURIComponent(s.id)}`} className={cx(now ? btn.primary : btn.secondary, "px-3 py-1.5")}>{tx("Open", "افتحوا")}</Link>
-                </li>
-              ))}
-            </ul>
-          </Card>
-        );
-      })}
-    </div>
+    <Card>
+      <BlockHeader title={block.title} count={block.rows?.length} sub={block.line} />
+      <ul className="divide-y divide-line">
+        {(block.rows ?? []).map((r) => (
+          <li key={r.key} className="flex flex-wrap items-start gap-x-4 gap-y-2 px-5 py-3.5">
+            <div className="min-w-0 flex-1 basis-60">
+              <div className="text-[14px] font-semibold">{r.meta?.ref} · {say(r.heading)}</div>
+              {r.line && <div className="mt-0.5 text-[12.5px] text-muted">{say(r.line)}</div>}
+              {r.more?.map((x, i) => <div key={i} className={i === 0 && r.kind === "to act on" ? "mt-0.5 text-[12.5px] font-medium text-fg" : "mt-0.5 text-[12px] text-muted"}>{linked(r.key ?? "", say(x))}</div>)}
+            </div>
+            <Link href={`/trade/shipment/?id=${encodeURIComponent(r.key ?? "")}`} className={cx(r.kind === "to act on" ? btn.primary : btn.secondary, "px-3 py-1.5")}>{tx("Open", "افتحوا")}</Link>
+          </li>
+        ))}
+      </ul>
+    </Card>
   );
 }
 
@@ -178,7 +155,7 @@ export function TitlesDesk({ me }: { me: Me }) {
                     <div className="min-w-0 flex-1 basis-60">
                       <div className="text-[14px] font-semibold"><span className="ltr">{d.number}</span> · {s.id}</div>
                       <div className="mt-0.5 text-[12.5px] text-muted">{L(s.goods)} · {tx("issued by", "صادرة عن")} {name(e.carrier)}{last && last.by !== org ? (last.kind === "issued" ? <>, {fmtDate(last.at, lang)}</> : <> · {last.kind === "returned" ? tx("returned by", "أعادها") : tx("from", "من")} {name(last.by)}, {fmtDate(last.at, lang)}</>) : null}</div>
-                      {me.org.kind === "bank" && bankRole(s, org) && <div className="mt-0.5 text-[12px] text-muted">{L(bankRole(s, org)!)}</div>}
+                      {me.org.kind === "bank" && bankRoleWords(s, org) && <div className="mt-0.5 text-[12px] text-muted">{L(bankRoleWords(s, org)!)}</div>}
                       {me.org.kind === "bank" && <BankFacts s={s} me={me} />}
                     </div>
                     {next.length > 0 && <button onClick={() => setOpen(open === key ? null : key)} className={cx(open === key ? btn.ghost : btn.primary, "px-3 py-1.5")}>{open === key ? tx("Close", "إغلاق") : tx("Pass on", "انقلوها")}</button>}

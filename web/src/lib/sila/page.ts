@@ -33,7 +33,9 @@ export type PageStep = { key: string; name: Bi; done: Bi; state: "done" | "curre
    * over "Open the documents", run L5 on Test, 11 November; D449) */
   form?: true;
   /** the links it offers off the page (the lead's, where it leads the page and has no form of its own) */
-  links?: string[] };
+  links?: string[];
+  /** a warning under it, whatever its state (the goods now arrive after the day the agency planned) */
+  warn?: Bi };
 /** A block of a page: its heading, its line, its steps or rows, and what it says open. */
 export type PageBlock = { id: string; shown: boolean; title?: Bi; line?: Bi; steps?: PageStep[]; text?: Bi[];
   /** it carries its own form or button (an upload, a release, a signature): it stays on the page when everything it
@@ -45,7 +47,13 @@ export type PageBlock = { id: string; shown: boolean; title?: Bi; line?: Bi; ste
    * that is a sentence (what is still open on the declaration sheet) is compared with the page like any line */
   rows?: { heading: Bi; line?: Bi; sentence?: true;
     /** what the row says under its line (a document's reason to correct it, a warning on it, an amendment asked) */
-    more?: Bi[] }[] };
+    more?: Bi[];
+    /** who · when · reference, as one builder lays it out (metaLine): a record's row (the bank's acts on a set) */
+    meta?: Meta;
+    /** what the row is, for the screen to lay it out (its icon, its badge, the button that goes with it) */
+    kind?: string;
+    /** which thing it is (a file's number, a paper's, a company's) */
+    key?: string }[] };
 
 /** What a reader sees of a step: its name (its done name once done), and its line, its hint or what it says. */
 export function stepSeen(x: PageStep): { heading: Bi; line: Bi[]; meta?: Meta } {
@@ -63,10 +71,10 @@ export function pageSeen(blocks: PageBlock[], lang: "en" | "ar"): { where: strin
   const out: { where: string; heading?: string; lines: string[]; at?: string; named?: boolean; group?: string }[] = [];
   for (const b of blocks.filter((x) => x.shown)) {
     if (b.title || b.line || b.text?.length) out.push({ where: b.id, heading: b.title?.[lang], lines: [b.line?.[lang], ...(b.text ?? []).map((t) => t[lang])].filter((t): t is string => !!t) });
-    (b.rows ?? []).forEach((r, i) => out.push({ where: `${b.id}: ${i + 1}`, heading: r.heading[lang], lines: [r.line?.[lang], ...(r.more ?? []).map((t) => t[lang])].filter((t): t is string => !!t), named: !r.sentence, group: b.id }));
+    (b.rows ?? []).forEach((r, i) => out.push({ where: `${b.id}: ${i + 1}`, heading: r.heading[lang], lines: [r.line?.[lang], ...(r.more ?? []).map((t) => t[lang])].filter((t): t is string => !!t), named: !r.sentence, group: b.id, at: r.meta?.at }));
     for (const x of b.steps ?? []) {
       const s = stepSeen(x);
-      out.push({ where: `${b.id}: ${x.key}`, heading: s.heading[lang], lines: s.line.map((t) => t[lang]).filter(Boolean), at: s.meta?.at ?? x.day });
+      out.push({ where: `${b.id}: ${x.key}`, heading: s.heading[lang], lines: [...s.line, ...(x.warn ? [x.warn] : [])].map((t) => t[lang]).filter(Boolean), at: s.meta?.at ?? x.day });
       // (who does it names the parties, as a row names a document: it says nothing the page could say again)
       if (x.by) out.push({ where: `${b.id}: ${x.key}: by`, heading: x.by[lang], lines: [], named: true });
       (x.rows ?? []).forEach((r, i) => out.push({ where: `${b.id}: ${x.key}: ${i + 1}`, heading: r.heading[lang], lines: r.line ? [r.line[lang]] : [], named: true, group: `${b.id}: ${x.key}` }));

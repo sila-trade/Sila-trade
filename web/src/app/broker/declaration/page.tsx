@@ -14,7 +14,7 @@ import { dutyEstWords, printoutWords, usedBeforeWords } from "@/lib/sila/broker-
 import { approveTitle } from "@/lib/sila/broker-words";
 import { declarationCard } from "@/lib/sila/declaration-card";
 import { MetaLine, StepList } from "@/components/sila/steps";
-import { declarationSteps } from "@/lib/sila/declaration-page";
+import { declarationSheetPage, declarationSteps } from "@/lib/sila/declaration-page";
 import { AfterFiling } from "@/components/sila/after-filing";
 import { EndingCard } from "@/components/sila/ending";
 import { filingDocs, gccClaimUnmet, govChecks, reportIdOf, SHEET_GROUPS, sheetDuty, sheetRows, sheetSource, tariffQty, tariffUnitWord, type SheetRow } from "@/lib/sila/filing";
@@ -114,7 +114,9 @@ function Inner() {
   // where the declaration stands, what holds the signing and what only flags, as this person reads it
   // (declaration-card.ts): the same for every brokerage
   const c = declarationCard(st, s, me.actor), { toPrepare, held } = c.data;
-  const status = say(c.status) || undefined;
+  // (the sheet's lines as its model has them, said once: declaration-page.ts declarationSheetPage, what the walks read)
+  const sheet = declarationSheetPage(st, s, me.actor), line = (id: string) => sheet.find((x) => x.id === id)?.line;
+  const status = say(line("the declaration's steps")) || undefined;
 
   // the steps, as the rules core lays them out (declaration-page.ts): approve and sign (Sila fills the sheet in: nothing
   // to prepare; the owner, 2 November), filing in MicroClear from this sheet, recorded here with MicroClear's number, and
@@ -197,7 +199,7 @@ function Inner() {
           {toPrepare.length > 0 && (
             <Card className="border-warn/30">
               <CardHeader title={tx("Still open", "لم يكتمل بعد")} count={toPrepare.length}
-                sub={say(c.open?.sub)}
+                sub={say(line("still open"))}
                 action={<TriangleAlert className="size-5 text-warn" />} />
               <ul className="divide-y divide-line text-[12.5px]">
                 {toPrepare.map((x, i) => <li key={i} className={cx("px-5 py-2.5", x.code === "check_fails" && "text-bad")}>{say(x.reason)}</li>)}
@@ -222,7 +224,7 @@ function Inner() {
 
         <div className="space-y-6 xl:col-start-2 xl:row-start-2">
           <Card>
-            <CardHeader title={<span className="inline-flex items-center gap-1">{tx("Filing package", "ملف التقديم")}<TermHelp term="filingPackage" /></span>} sub={say(pw.sub)} />
+            <CardHeader title={<span className="inline-flex items-center gap-1">{tx("Filing package", "ملف التقديم")}<TermHelp term="filingPackage" /></span>} sub={say(line("the filing package"))} />
             <div className="flex items-start gap-4 px-5 py-4">
               <div className="ltr shrink-0 font-mono text-[11px] text-muted">{reportId}</div>
               {/* what needs attention is listed; the checks that passed open on demand */}

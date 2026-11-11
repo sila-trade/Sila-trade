@@ -5,8 +5,8 @@ import { Fragment, useState } from "react";
 import { Check, Circle, FileStack, FileText, FileUp, Landmark, PackageCheck, Printer, Send } from "lucide-react";
 import { fmtDate } from "@/lib/format";
 import { clock } from "@/lib/sila/env";
-import { actMatures, adviceWords,  answerCollectionWords,   collectionTermsLine, collectionTermsWords, decisionWords,  draweeSaidWords, goodsAtBankWords, instructBankWords, instructionLine, presentationAnswerWords, presentSetWords, receiveOriginalsWords, recordActWords, sendAdviceWords, sendOriginalsWords,  toBankLabel, unpaidDo, waiverAnswerWords } from "@/lib/sila/bank-words";
-import { actName, protestOnReturn, callsOnFile,  DISPOSAL, dueFrom, importerAsk, maturityDiffers, nextActs, presetAct, SHORT, shortDue, shortList, shortOwed, tenorText, unpaidAdvice, unpaidInstruction, eucp } from "@/lib/sila/bank";
+import { actMatures, adviceWords,  answerCollectionWords,   collectionTermsLine, collectionTermsWords, decisionWords,  goodsAtBankWords, instructBankWords, instructionLine, presentationAnswerWords, presentSetWords, receiveOriginalsWords, recordActWords, sendAdviceWords, sendOriginalsWords,  toBankLabel, unpaidDo, waiverAnswerWords } from "@/lib/sila/bank-words";
+import { actName, protestOnReturn, callsOnFile,  DISPOSAL, dueFrom, importerAsk, maturityDiffers, nextActs, presetAct, SHORT, shortDue, shortOwed, tenorText, unpaidAdvice, unpaidInstruction, eucp } from "@/lib/sila/bank";
 import { DOC, docAs } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
 import {      canAnswerCollection,   canDeclineAmendment, canDeclineCredit,   canReleaseGoods, canSetCollectionTerms } from "@/lib/sila/policy";
@@ -33,108 +33,54 @@ const signer = (me: Me) => ({ name: me.person.name, role: me.person.role, org: m
  * A set's way through the banks, for everyone who sees it: presented to the buyer's bank (through the seller's own),
  * then each act that bank recorded with its reference. The seller presents it from here; the bank records its acts.
  */
-export function SetAtBank({ s, me, set }: { s: Shipment; me: Me; set: BankSet }) {
-  const { L, lang } = useT();
+export function SetAtBank({ s, me, set, block }: { s: Shipment; me: Me; set: BankSet; block: PageBlock }) {
   const tx = useTx(), say = useSay();
-  const st = me.st;
-  // whether it shows, which of its lines and forms show, and what each says: the rules core decides (bank-card.ts)
-  const m = setCard(st, s, set, me.org.id, me.actor);
+  // the forms the reader may use: the rules core decides (bank-card.ts setCard); what the card says, row by row, is the
+  // page's model (set-page.ts bankSetPage), said once there
+  const m = setCard(me.st, s, set, me.org.id, me.actor);
   if (!m) return null;
-  const { present, acts, toEndorse, seesAdvice, advisedBy, waiverAfter, words: w } = m;
-  const waiverLine = set.waiver && (
-    <li className="flex items-start gap-3 px-5 py-3 text-[13px]">
-      <Landmark className="mt-0.5 size-4 shrink-0 text-faint" />
-      <div className="min-w-0 flex-1">
-        <div className="font-medium">{say(w.waiver!)}</div>
-        <div className="text-[12.5px] text-muted">{L(st.people[set.waiver.by]?.name ?? { en: "", ar: "" })} · {fmtDate(set.waiver.at, lang, true)}</div>
-      </div>
-    </li>
-  );
+  const rows = (block.rows ?? []).filter((r) => r.kind !== "terms" && r.kind !== "instruction");
+  const terms = block.rows?.find((r) => r.kind === "terms"), instruction = block.rows?.find((r) => r.kind === "instruction");
+  const Icon = ({ kind }: { kind?: string }) => { const I = kind === "presented" ? Send : kind === "originals sent" ? PackageCheck : kind === "advice" ? FileText : kind === "replaced" ? FileStack : Landmark;
+    return <I className="mt-0.5 size-4 shrink-0 text-faint" />; };
   return (
     <Card className="mb-6 print:hidden">
-      <CardHeader title={tx("At the bank", "لدى البنك")}
-        sub={w.sub && say(w.sub)}
-        action={present ? <PresentButton s={s} me={me} set={set} /> : undefined} />
-      {set.to && (
+      <BlockHeader title={block.title} sub={block.line} action={m.present ? <PresentButton s={s} me={me} set={set} /> : undefined} />
+      {rows.length > 0 && (
         <ol className="divide-y divide-line">
-          <li className="flex items-start gap-3 px-5 py-3 text-[13px]">
-            <Send className="mt-0.5 size-4 shrink-0 text-faint" />
-            <div className="min-w-0 flex-1">
-              <div className="font-medium">{say(w.presentedTo)}</div>
-              <div className="text-[12.5px] text-muted">{say(w.presentedBy)} · {fmtDate(set.presentedAt, lang, true)}</div>
-            </div>
-          </li>
-          {set.originalsSent && <li className="flex items-start gap-3 px-5 py-3 text-[13px]">
-            <PackageCheck className="mt-0.5 size-4 shrink-0 text-faint" />
-            <div className="min-w-0 flex-1">
-              <div className="font-medium">{say(w.originalsSent!)}{set.originalsSent.ref ? <span className="ltr font-mono text-[12px] font-normal text-muted"> {set.originalsSent.ref}</span> : null}</div>
-              <div className="text-[12.5px] text-muted">{L(st.orgs[s.exporter]?.short ?? { en: "", ar: "" })} · {fmtDate(set.originalsSent.at, lang, true)}</div>
-            </div>
-          </li>}
-          {set.received && <li className="flex items-start gap-3 px-5 py-3 text-[13px]">
-            <Landmark className="mt-0.5 size-4 shrink-0 text-faint" />
-            <div className="min-w-0 flex-1">
-              {/* (under eUCP the presentation in Sila is received at once: the paper, if sent beside it, is its own step) */}
-              <div className="font-medium">{say(w.received!)}{set.received.ref && !(eucp(st, s) && set.paperIn) ? <span className="ltr font-mono text-[12px] font-normal text-muted"> {set.received.ref}</span> : null}</div>
-              <div className="text-[12.5px] text-muted">{L(st.orgs[set.to]?.short ?? { en: "", ar: "" })} · {fmtDate(set.received.at, lang, true)}</div>
-            </div>
-          </li>}
-          {eucp(st, s) && set.paperIn && <li className="flex items-start gap-3 px-5 py-3 text-[13px]">
-            <Landmark className="mt-0.5 size-4 shrink-0 text-faint" />
-            <div className="min-w-0 flex-1">
-              <div className="font-medium">{tx("Paper originals received", "استُلمت الأصول الورقية")}{set.paperIn.ref ? <span className="ltr font-mono text-[12px] font-normal text-muted"> {set.paperIn.ref}</span> : null}</div>
-              <div className="text-[12.5px] text-muted">{L(st.orgs[set.to]?.short ?? { en: "", ar: "" })} · {fmtDate(set.paperIn.at, lang, true)}</div>
-            </div>
-          </li>}
-          {set.short && <li className="flex items-start gap-3 px-5 py-3 text-[13px]">
-            <Landmark className="mt-0.5 size-4 shrink-0 text-faint" />
-            <div className="min-w-0 flex-1">
-              <div className="font-medium">{tx("Advised: not as the collection instruction lists them", "أُبلغ: ليست كما تذكرها تعليمات التحصيل")}</div>
-              <div className="text-[12.5px] text-muted">{L(st.orgs[set.to]?.short ?? { en: "", ar: "" })} · {fmtDate(set.short.at, lang, true)}</div>
-              <p className="mt-1 text-[12.5px] text-fg">{L(shortList(st, s, set))}</p>
-              {set.short.sent && <p className="mt-1 text-[12.5px] text-muted">{say(w.shortSent!)}{set.short.sent.ref ? <span className="ltr font-mono"> {set.short.sent.ref}</span> : null} · {fmtDate(set.short.sent.at, lang, true)}</p>}
-              {set.short.in && <p className="mt-1 text-[12.5px] text-muted">{tx("Received", "استُلمت")}{set.short.in.ref ? <span className="ltr font-mono"> {set.short.in.ref}</span> : null} · {fmtDate(set.short.in.at, lang, true)}</p>}
-            </div>
-          </li>}
-          {(set.acts ?? []).map((x, i, all) => (<Fragment key={i}>
-            <li className="flex items-start gap-3 px-5 py-3 text-[13px]">
-              <Landmark className="mt-0.5 size-4 shrink-0 text-faint" />
+          {rows.map((r, i) => (
+            <li key={i} className="flex items-start gap-3 px-5 py-3 text-[13px]">
+              <Icon kind={r.kind} />
               <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-2 font-medium">{say(w.acts[i])}
-                  {x.kind === "discrepant" && <Badge tone="bad">{tx("Refused", "مرفوض")}</Badge>}
-                  {(x.kind === "released" || x.kind === "accepted") && <Badge tone="ok">{tx("Released", "أُفرج عنها")}</Badge>}
+                <div className="flex flex-wrap items-center gap-2 font-medium">{say(r.heading)}
+                  {r.kind?.startsWith("refused") && <Badge tone="bad">{tx("Refused", "مرفوض")}</Badge>}
+                  {r.kind?.startsWith("released") && <Badge tone="ok">{tx("Released", "أُفرج عنها")}</Badge>}
                 </div>
-                <div className="text-[12.5px] text-muted">{x.ref && <><span className="ltr font-mono">{x.ref}</span> · </>}{L(st.orgs[set.to!]?.short ?? { en: "", ar: "" })} · {fmtDate(x.at, lang, true)}</div>
-                {x.note && <p className="mt-1 text-[12.5px] text-fg">{x.note}</p>}
-                {x.docs?.length ? <p className="mt-1 text-[12.5px] text-muted">{tx("Returned for correction", "أُعيدت للتصحيح")}: {x.docs.map((d) => L(docAs(s, st.docs[d]) ?? { en: d, ar: d })).join(tx(", ", "، "))}</p> : null}
-                {seesAdvice && advisedBy === i && <AdviceSent s={s} me={me} set={set} inline />}
+                {r.meta && <div className="text-[12.5px] text-muted"><MetaLine m={r.meta} /></div>}
+                {r.line && <div className="text-[12.5px] text-muted">{say(r.line)}</div>}
+                {r.more?.map((x, j) => <p key={j} className="mt-1 text-[12.5px] text-fg">{say(x)}</p>)}
               </div>
+              {(r.kind === "advice" || r.kind?.endsWith("with advice")) && <AdviceOpen s={s} me={me} set={set} />}
             </li>
-            {seesAdvice && advisedBy === -1 && set.advice!.at >= x.at && (i === all.length - 1 || all[i + 1].at > set.advice!.at) && <AdviceSent s={s} me={me} set={set} />}
-            {waiverAfter === i && waiverLine}
-            {set.drawee && set.drawee.at >= x.at && (i === all.length - 1 || all[i + 1].at > set.drawee.at) && <DraweeSaid s={s} me={me} set={set} />}
-            {set.atMaturity && set.atMaturity.at >= x.at && (i === all.length - 1 || all[i + 1].at > set.atMaturity.at) && <DraweeSaid s={s} me={me} set={set} due />}
-          </Fragment>))}
-          {set.waiver && waiverAfter === -1 && waiverLine}
-          {set.replacedBy && (
-            <li className="flex items-start gap-3 px-5 py-3 text-[13px]">
-              <FileStack className="mt-0.5 size-4 shrink-0 text-faint" />
-              <div className="min-w-0 flex-1 text-muted">{say(w.replaced!)}</div>
-            </li>
-          )}
+          ))}
         </ol>
       )}
       {/* the seller's instruction is for its bank: the importer sees what it is asked (the amount, the charges, the tenor) */}
-      {m.terms && <TermsLine s={s} />}
-      {set.instruction && <p className="border-t border-line px-5 py-3 text-[13px]"><span className="font-medium">{say(w.instructionBy!)}: </span>{say(w.instruction!)} <span className="text-muted">· {fmtDate(set.instruction.at, lang, true)}</span></p>}
+      {terms && (
+        <p className="border-t border-line px-5 py-3 text-[13px]"><span className="font-medium">{say(terms.heading)}: </span>{terms.line && say(terms.line)}
+          {/* (the seller's other instructions, as it wrote them) */}
+          {s.collectionTerms?.other && <span className="mt-1 block"><span className="font-medium">{tx("Other instructions", "تعليمات أخرى")}: </span><bdi className="whitespace-pre-line">{s.collectionTerms.other}</bdi></span>}
+        </p>
+      )}
+      {instruction && <p className="border-t border-line px-5 py-3 text-[13px]"><span className="font-medium">{say(instruction.heading)}: </span>{instruction.line && say(instruction.line)} <span className="text-muted">· <MetaLine m={instruction.meta} /></span></p>}
       {m.sendAdvice && <SendAdvice s={s} me={me} set={set} />}
       {m.sendOriginals && <SendOriginalsForm s={s} me={me} set={set} />}
       {m.receiveOriginals && <ReceiveOriginalsForm s={s} me={me} set={set} />}
-      {acts.length > 0 && <RecordAct s={s} me={me} set={set} acts={acts} />}
+      {m.acts.length > 0 && <RecordAct s={s} me={me} set={set} acts={m.acts} />}
       {m.instruct && <InstructBank s={s} me={me} set={set} />}
       {m.waiver && <WaiverAnswer s={s} me={me} set={set} />}
       {m.presentation && <PresentationAnswer s={s} me={me} set={set} />}
-      {toEndorse && <p className="border-t border-line px-5 py-3.5 text-[13px] text-muted">{say(w.toEndorse)}</p>}
+      {block.text?.map((x, i) => <p key={i} className="border-t border-line px-5 py-3.5 text-[13px] text-muted">{say(x)}</p>)}
     </Card>
   );
 }
@@ -205,45 +151,16 @@ function ReceiveOriginalsForm({ s, me, set, bare }: { s: Shipment; me: Me; set: 
 }
 
 /** The importer's record of what it did at the bank (or its refusal), as one line among the bank's acts. */
-function DraweeSaid({ s, me, set, due }: { s: Shipment; me: Me; set: BankSet; due?: boolean }) {
-  const { L, lang } = useT();
-  const say = useSay();
-  const d = (due ? set.atMaturity : set.drawee)!, what = say(draweeSaidWords(me.st, s, set, due, me.org.id));
-  return (
-    <li className="flex items-start gap-3 px-5 py-3 text-[13px]">
-      <Landmark className="mt-0.5 size-4 shrink-0 text-faint" />
-      <div className="min-w-0 flex-1">
-        <div className="font-medium">{what}</div>
-        <div className="text-[12.5px] text-muted">{L(me.st.people[d.by]?.name ?? { en: "", ar: "" })} · {fmtDate(d.at, lang, true)}</div>
-        {d.reason && <p className="mt-1 text-[12.5px] text-fg">{d.reason}</p>}
-      </div>
-    </li>
-  );
-}
-
-/** The bank's advice on the set: its own document, what it asks and by when, to open as the bank issued it. */
-function AdviceSent({ s, me, set, inline }: { s: Shipment; me: Me; set: BankSet; inline?: boolean }) {
-  const { lang } = useT();
+/** The bank's advice on the set: its own document, to open as the bank issued it. */
+function AdviceOpen({ s, me, set }: { s: Shipment; me: Me; set: BankSet }) {
   const [view, setView] = useState(false);
   const say = useSay();
-  const adv = set.advice!, w = adviceWords(me.st, s, set)!;
-  const asks = say(w.asks);
-  const open = adv.doc && me.st.docs[adv.doc] ? <>
+  const adv = set.advice, w = adviceWords(me.st, s, set);
+  if (!adv?.doc || !w || !me.st.docs[adv.doc]) return null;
+  return <>
     <button onClick={() => setView(true)} className={cx(btn.secondary, "shrink-0 px-3 py-1.5 text-[12.5px]")}>{say(w.open)}</button>
     <DocModal docId={view ? adv.doc : null} st={me.st} me={me} onClose={() => setView(false)} />
-  </> : null;
-  // with the presentation it went with: what it asks, and the document itself
-  if (inline) return <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5"><span className="text-[13px] text-fg">{say(w.inline)}</span>{open}</div>;
-  return (
-    <li className="flex items-start gap-3 px-5 py-3 text-[13px]">
-      <FileText className="mt-0.5 size-4 shrink-0 text-faint" />
-      <div className="min-w-0 flex-1">
-        <div className="font-medium">{say(w.title)}{adv.ref ? <span className="ltr font-mono text-[12px] font-normal text-muted"> {adv.ref}</span> : null}</div>
-        <div className="text-[12.5px] text-muted">{asks} · {fmtDate(adv.at, lang, true)}</div>
-      </div>
-      {open}
-    </li>
-  );
+  </>;
 }
 
 /**

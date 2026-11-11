@@ -24,11 +24,25 @@ const files = readdirSync(`${here}test`).filter((f) => f.endsWith(".test.ts"));
 // (a file that wipes the test database, or connects to Postgres itself)
 const db = files.filter((f) => /freshDb|from "\.\.\/src\/db\/client"/.test(readFileSync(`${here}test/${f}`, "utf8"))).map((f) => `test/${f}`);
 
-// SILA_PART=k/n (CI's release run, its walks in n jobs side by side): this part's share of the core files, dealt in turn,
-// the walks first, so each part has as many walks and as many of the rest
+// SILA_PART=k/n (CI's release run, its walks in n jobs side by side): this part's share of the core files, the walks
+// dealt apart from the rest, so each part has its share of both
 const part = /^(\d+)\/(\d+)$/.exec(process.env.SILA_PART ?? "");
 const core = files.map((f) => `test/${f}`).filter((f) => !db.includes(f)).sort();
-const dealt = (xs) => xs.filter((_, i) => i % Number(part[2]) === Number(part[1]) - 1);
+// (dealt by what each file takes, test/weights.json: the heaviest first, each to the part with the least so far, so the
+// parts end together; each file runs in one worker and a part ends with its longest. A file not weighed yet counts as
+// the middle weight.)
+const weights = existsSync(`${here}test/weights.json`) ? JSON.parse(readFileSync(`${here}test/weights.json`, "utf8")) : {};
+const middle = Object.values(weights).sort((a, b) => a - b)[Math.floor(Object.keys(weights).length / 2)] ?? 1;
+const weigh = (f) => weights[f] ?? middle;
+const dealt = (xs) => {
+  const n = Number(part[2]), load = Array(n).fill(0), mine = [];
+  for (const f of [...xs].sort((a, b) => weigh(b) - weigh(a) || a.localeCompare(b))) {
+    const k = load.indexOf(Math.min(...load));
+    load[k] += weigh(f);
+    if (k === Number(part[1]) - 1) mine.push(f);
+  }
+  return mine;
+};
 const share = part ? [...dealt(core.filter((f) => f.startsWith("test/journeys"))), ...dealt(core.filter((f) => !f.startsWith("test/journeys")))] : [];
 
 const up = (port) => new Promise((ok) => { const s = net.connect(port, "127.0.0.1"); s.once("connect", () => { s.end(); ok(true); }); s.once("error", () => ok(false)); });

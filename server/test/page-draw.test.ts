@@ -57,6 +57,143 @@ describe("the importer's and its broker's file is drawn from its model", () => {
   });
 });
 
+describe("the file as customs reads it is drawn from its model", () => {
+  const model = web("lib/sila/customs-page.ts"), screen = web("app/customs/pack/page.tsx");
+  const ids = new Set([...model.matchAll(/(?:\{ id: |card\()"([^"]+)"/g)].map((m) => m[1]));
+  const fn = screen.slice(screen.indexOf("const draw = (b: PageBlock)"), screen.indexOf("const drawn = (b: PageBlock)"));
+  const drawn = new Set([...fn.matchAll(/case "([^"]+)":/g)].map((m) => m[1]));
+  it("every card of each tab has its card on the screen, and the screen draws none the model doesn't lay out", () => {
+    expect(ids.size).toBeGreaterThan(12);
+    expect([...ids].filter((id) => !drawn.has(id))).toEqual([]);
+    expect([...drawn].filter((id) => !ids.has(id))).toEqual([]);
+  });
+  it("each tab is its block list, nothing else", () => {
+    const tabs = screen.slice(screen.indexOf("{/* each tab as its model lays it out"), screen.indexOf("<DocModal"));
+    expect(tabs.match(/<[A-Z][A-Za-z]+/g) ?? []).toEqual([]);
+  });
+});
+
+describe("a document set's page is drawn from its model", () => {
+  const all = web("lib/sila/set-page.ts"), screen = web("components/sila/bank-set.tsx");
+  const model = all.slice(all.indexOf("export function bankSetPage("), all.indexOf("export function setMakerPage("));
+  const ids = new Set([...model.matchAll(/\{ id: "([^"]+)"/g)].map((m) => m[1]));
+  const print = screen.slice(screen.indexOf("export function BankSetPrint("));
+  const fn = print.slice(print.indexOf("const draw = (b: PageBlock)"), print.indexOf("return <>{page.filter("));
+  const drawn = new Set([...fn.matchAll(/case "([^"]+)":/g)].map((m) => m[1]));
+  it("every block has its card on the screen, and the screen draws none the model doesn't lay out", () => {
+    expect(ids.size).toBe(4);
+    expect([...ids].filter((id) => !drawn.has(id))).toEqual([]);
+    expect([...drawn].filter((id) => !ids.has(id))).toEqual([]);
+  });
+  it("the page is its block list, nothing else", () => {
+    const body = screen.slice(screen.indexOf("return <>{page.filter("), screen.indexOf("/** The set for a page: a new one to make"));
+    expect(body.match(/<[A-Z][A-Za-z]+/g)).toEqual(["<Fragment"]);
+  });
+  it("making a set: every block drawn, none of the screen's own", () => {
+    const maker = all.slice(all.indexOf("export function setMakerPage("));
+    const makerIds = new Set([...maker.matchAll(/\{ id: "([^"]+)"/g)].map((m) => m[1]));
+    const form = screen.slice(screen.indexOf("export function BankSetMaker("), screen.indexOf("/** One printed page"));
+    const cases = new Set([...form.matchAll(/case "([^"]+)":/g)].map((m) => m[1]));
+    expect(makerIds.size).toBe(3);
+    expect([...makerIds].filter((id) => !cases.has(id))).toEqual([]);
+    expect([...cases].filter((id) => !makerIds.has(id))).toEqual([]);
+    // (its words are the model's: the documents' names and lines, the credit's terms, the note)
+    expect(form).not.toMatch(/notToPick\(|calledForBy\(|docAs\(|"Usually listed"/);
+  });
+  it("the bank's card on the set lists the model's rows, nothing of its own", () => {
+    const card = web("components/sila/bank-acts.tsx"), fn = card.slice(card.indexOf("export function SetAtBank("), card.indexOf("export function SendOriginalsForm("));
+    // (its words come from the block; the forms it carries are the acts the rules core allows the reader)
+    expect(fn).not.toMatch(/setAtBankWords|\.words\b|w\.[a-z]+/);
+  });
+});
+
+describe("the agency's file is drawn from its model", () => {
+  const model = web("lib/sila/agency-page.ts"), screen = web("app/agency/file/page.tsx");
+  const ids = new Set([...model.matchAll(/\{ id: "([^"]+)"/g)].map((m) => m[1]));
+  const fn = screen.slice(screen.indexOf("const draw = (b: PageBlock)"), screen.indexOf("const drawn = (bs: PageBlock[]"));
+  const drawn = new Set([...fn.matchAll(/case "([^"]+)":/g)].map((m) => m[1]));
+  it("every block of each tab has its card on the screen, and the screen draws none the model doesn't lay out", () => {
+    expect(ids.size).toBe(10);
+    expect([...ids].filter((id) => !drawn.has(id))).toEqual([]);
+    expect([...drawn].filter((id) => !ids.has(id))).toEqual([]);
+  });
+  it("each tab is its block list, nothing else", () => {
+    const tabs = screen.slice(screen.indexOf("{/* each tab as its model lays it out"), screen.indexOf("<DocModal"));
+    expect(tabs.match(/<[A-Z][A-Za-z]+/g) ?? []).toEqual([]);
+  });
+  it("the agency's steps say only what the model says", () => {
+    const card = web("components/sila/agency.tsx"), fn = card.slice(card.indexOf("export function AgencySteps("), card.indexOf("function PlanForm("));
+    // (the words a step says are the model's; the buttons and forms it carries are the screen's)
+    expect(fn).not.toMatch(/Words\(|outcomeName\(|pathName\(/);
+  });
+});
+
+describe("a company's desk is drawn from its model", () => {
+  const model = web("lib/sila/desk-page.ts"), screen = web("app/trade/page.tsx"), broker = web("app/broker/page.tsx");
+  const ids = new Set([...model.matchAll(/\{ id: "([^"]+)"/g)].map((m) => m[1]));
+  const fn = screen.slice(screen.indexOf("const draw = (b: PageBlock)"), screen.indexOf("const SIDE"));
+  const drawn = new Set([...fn.matchAll(/case "([^"]+)":/g)].map((m) => m[1]));
+  // (a broker's clients are its own desk's cards, broker/page.tsx ClientCards)
+  const brokers = new Set(["clients"]);
+  it("every card of the desk is drawn, and the desk draws none the model doesn't lay out", () => {
+    expect(ids.size).toBe(8);
+    expect([...ids].filter((id) => !drawn.has(id) && !brokers.has(id))).toEqual([]);
+    expect([...drawn].filter((id) => !ids.has(id))).toEqual([]);
+  });
+  it("the desk is its block list, nothing else", () => {
+    const body = screen.slice(screen.indexOf("{/* the desk as its model lays it out */}"), screen.lastIndexOf("</>"));
+    expect(body.match(/<[A-Z][A-Za-z]+/g) ?? []).toEqual([]);
+  });
+  it("the broker's desk lists what the model lists", () => {
+    expect(broker).toMatch(/deskPage\(me, now\)/);
+    expect(broker).not.toMatch(/requestsOf|shipmentsAskedOf|appointmentAskWords|clearAskWords/);
+  });
+  it("the desk's cards say only what the model says", () => {
+    const cards = web("components/sila/overview.tsx");
+    expect(cards).not.toMatch(/Words\(|whereNow\(|dueAcross\(|needsYou\(me/);
+  });
+});
+
+describe("customs' and the agencies' desks take their groups from the model", () => {
+  it("neither desk ranks or groups its files itself (desk-groups.ts)", () => {
+    for (const p of ["app/customs/page.tsx", "app/agency/page.tsx"]) {
+      const screen = web(p);
+      expect(screen, p).not.toMatch(/signalsOf\(|attentionOf\(|"Tomorrow"|"Look closely", "يستحق التدقيق"\), files/);
+    }
+  });
+});
+
+describe("the bill's page for its issuer is drawn from its model", () => {
+  const model = web("lib/sila/bl-page.ts"), screen = web("components/sila/bl-screen.tsx");
+  const ids = new Set([...model.matchAll(/\{ id: "([^"]+)"/g)].map((m) => m[1]));
+  const editor = screen.slice(screen.indexOf("function Editor("));
+  const fn = editor.slice(editor.indexOf("const draw = (b: PageBlock)"), editor.indexOf("const drawn = ("));
+  const drawn = new Set([...fn.matchAll(/case "([^"]+)":/g)].map((m) => m[1]));
+  it("every block drawn, none of the screen's own", () => {
+    expect(ids.size).toBe(5);
+    expect([...ids].filter((id) => !drawn.has(id))).toEqual([]);
+    expect([...drawn].filter((id) => !ids.has(id))).toEqual([]);
+  });
+  it("the page is its block list, nothing else", () => {
+    const body = editor.slice(editor.indexOf("{/* the page as its model lays it out */}"), editor.indexOf("<SignDrawer"));
+    expect(body.match(/<[A-Z][A-Za-z]+/g) ?? []).toEqual([]);
+  });
+});
+
+describe("the brokerage's requests are drawn from their model", () => {
+  const all = web("lib/sila/requests-card.ts"), screen = web("app/broker/requests/page.tsx");
+  const model = all.slice(all.indexOf("export function requestsPage("));
+  const ids = new Set([...model.matchAll(/\{ id: "([^"]+)"/g)].map((m) => m[1]));
+  const fn = screen.slice(screen.indexOf("const draw = (b: PageBlock)"), screen.indexOf("const accept = async"));
+  const drawn = new Set([...fn.matchAll(/case "([^"]+)":/g)].map((m) => m[1]));
+  it("every block drawn, none of the screen's own", () => {
+    expect(ids.size).toBe(4);
+    expect([...ids].filter((id) => !drawn.has(id))).toEqual([]);
+    expect([...drawn].filter((id) => !ids.has(id))).toEqual([]);
+    expect(screen).not.toMatch(/requestsCard\(/);
+  });
+});
+
 describe("the builder says the page once (page.ts onePage)", () => {
   const lead: PageBlock = { id: "lead", shown: true, title: b("Goods consigned to you"), line: b("The transport document names you as consignee. You release the goods to the buyer once it has paid.") };
   it("a heading the page said above goes; so does a sentence it said", () => {

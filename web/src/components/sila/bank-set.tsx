@@ -1,12 +1,12 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { ArrowLeft, CircleCheck, CircleX, FileDown, FileStack, Minus, Plus } from "lucide-react";
 import { fmtDate, short as shortHash } from "@/lib/format";
 import { termsIn } from "@/lib/i18n";
-import { answersCall, bankCalls, bankSetDefault, bankSetDocs, creditCurrency, creditOf, notIn, setFooter, setGoods, setTransport } from "@/lib/sila/bank";
-import { CARRIAGE_TYPES, DOC, docAs, docOn } from "@/lib/sila/catalog";
+import { bankSetDefault, creditCurrency, creditOf, setFooter, setGoods, setTransport } from "@/lib/sila/bank";
+import { CARRIAGE_TYPES, DOC, docAs } from "@/lib/sila/catalog";
 import { collectingOf, docOf } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import { canMakeBankSet } from "@/lib/sila/policy";
@@ -20,14 +20,17 @@ import { verifyHost } from "../verify-host";
 import { btn, Card, CardHeader, cx, Empty, field, label } from "../ui";
 import { HasOwnBack } from "../shell";
 import { OrgLine, useSay, useTx } from "./bits";
-import { calledForBy, docOfSet,  notToPick, pageNo, pickedOf, replacedSince, sentByOrg,  setPageWords, toBankLabel } from "@/lib/sila/bank-words";
+import { docOfSet, pageNo, pickedOf, replacedSince, sentByOrg, toBankLabel } from "@/lib/sila/bank-words";
 import { Paper } from "./paper";
 import { Original } from "../live/original";
 import { SetAtBank } from "./bank-acts";
 
 import { bankSetHref } from "@/lib/sila/plan";
 import { HOME } from "@/lib/sila/home";
-import { bankSetsCard, seesSet, setPage } from "@/lib/sila/bank-card";
+import { bankSetsCard, seesSet } from "@/lib/sila/bank-card";
+import { bankSetPage, setMakerPage } from "@/lib/sila/set-page";
+import type { PageBlock } from "@/lib/sila/page";
+import { BlockHeader } from "./page-block";
 export { bankSetHref };
 
 // (who sees a set, and the sets one company sees: the rules core's, bank-card.ts)
@@ -73,7 +76,7 @@ export function BankSetCard({ s, me, token, className }: { s: Shipment; me: Me; 
  * with. The maker names the bank it presents the set to; under a credit, the credit's own number goes with it.
  */
 export function BankSetMaker({ s, me, token, back }: { s: Shipment; me: Me; token?: string; back: { href: string; label: string } }) {
-  const { L, lang } = useT();
+  const { lang } = useT();
   const tx = useTx(), say = useSay();
   const router = useRouter();
   const st = me.st;
@@ -81,10 +84,8 @@ export function BankSetMaker({ s, me, token, back }: { s: Shipment; me: Me; toke
   // the seller's: the bank the credit is available with, where it names one
   const [bank, setBank] = useState("");
   const [ref, setRef] = useState("");
-  const docs = bankSetDocs(st, s);
   const k = creditOf(st, s);
   const lc = s.payment === "lc";
-  const missing = notIn(st, s, docs.map((d) => d.id));
   const toggle = (id: string) => setPicked(picked.includes(id) ? picked.filter((x) => x !== id) : [...picked, id]);
   // the seller's own bank, when it named one on the file: the set goes through it
   const own = me.org.id === s.exporter && s.sellerBank ? st.orgs[s.sellerBank] : undefined;
@@ -92,69 +93,72 @@ export function BankSetMaker({ s, me, token, back }: { s: Shipment; me: Me; toke
     const id = await makeBankSet(me.actor, s.id, picked, { bank: own?.name.en ?? bank.trim(), ref: k?.ref ?? ref });
     if (id) router.replace(bankSetHref(me, s, id, token));
   };
-  return (
-    <>
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-        <div className="min-w-0 max-w-2xl">
-          <div className="mb-1 text-[13px] text-muted">{tx("Shipment file", "ملف الشحنة")} <span className="ltr font-mono text-[12.5px]">{s.id}</span></div>
-          <h1 className="title text-[22px] text-fg sm:text-[26px]">{tx("Document set for the bank", "مجموعة مستندات للبنك")}</h1>
-          <p className="mt-1.5 text-[13.5px] text-muted">{lc ? tx("Pick the documents to present under the credit. Sila puts them in one PDF with a schedule and a reference the bank can verify.", "اختاروا المستندات لتقديمها بموجب الاعتماد. تضعها صلة في ملف PDF واحد مع بيان بها ومرجع يتحقق منه البنك.")
-            : tx("Pick the documents to send for collection. Sila puts them in one PDF with a schedule and a reference the bank can verify.", "اختاروا المستندات لإرسالها للتحصيل. تضعها صلة في ملف PDF واحد مع بيان بها ومرجع يتحقق منه البنك.")}</p>
+  // the page as its model lays it out (set-page.ts setMakerPage): what it is for, the documents to pick, the bank
+  const page = setMakerPage(st, s, me.org.id);
+  const docs = page.find((b) => b.id === "the documents")?.rows?.filter((r) => r.kind === "to pick") ?? [];
+  const draw = (b: PageBlock) => {
+    switch (b.id) {
+      case "the heading": return (
+        <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+          <div className="min-w-0 max-w-2xl">
+            <div className="mb-1 text-[13px] text-muted">{tx("Shipment file", "ملف الشحنة")} <span className="ltr font-mono text-[12.5px]">{s.id}</span></div>
+            {b.title && <h1 className="title text-[22px] text-fg sm:text-[26px]">{say(b.title)}</h1>}
+            {b.line && <p className="mt-1.5 text-[13.5px] text-muted">{say(b.line)}</p>}
+          </div>
+          <HasOwnBack /><Link href={back.href} className={btn.ghost}><ArrowLeft className="size-4 rtl:-scale-x-100" />{back.label}</Link>
         </div>
-        <HasOwnBack /><Link href={back.href} className={btn.ghost}><ArrowLeft className="size-4 rtl:-scale-x-100" />{back.label}</Link>
-      </div>
-
-      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+      );
+      case "the documents": return (
         <Card>
-          <CardHeader title={tx("Documents", "المستندات")} sub={say(pickedOf(picked.length, docs.length))} />
+          <BlockHeader title={b.title} sub={pickedOf(picked.length, docs.length)} />
           <ul className="divide-y divide-line">
-            {docs.map((d) => {
-              const on = picked.includes(d.id);
-              const called = bankCalls(st, s).some((t) => answersCall(t, d.type));
-              return (
-                <li key={d.id}>
-                  <label className="flex cursor-pointer items-center gap-3 px-5 py-3 hover:bg-surface-2">
-                    <input type="checkbox" checked={on} onChange={() => toggle(d.id)} className="size-4 shrink-0 accent-sea-500" />
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[13px] font-medium">{L(docAs(s, d))}{d.version > 1 && <span className="text-faint"> · v{d.version}</span>}</span>
-                      <span className="block truncate text-[12px] text-muted"><span className="ltr font-mono">{d.number}</span> · {L(st.orgs[d.submittedBy]?.short ?? { en: "", ar: "" })} · {fmtDate(d.date, lang)}</span>
-                    </span>
-                    {called && (k?.calls || !lc) && <span className="shrink-0 text-[12px] text-muted">{k?.calls ? say(calledForBy(k.ref ?? "")) : tx("Usually listed", "يُذكر عادة")}</span>}
-                  </label>
-                </li>
-              );
-            })}
-            {missing.map((t) => (
-              <li key={t} className="flex items-center gap-3 px-5 py-3">
+            {(b.rows ?? []).map((r) => r.kind === "to pick" ? (
+              <li key={r.key}>
+                <label className="flex cursor-pointer items-center gap-3 px-5 py-3 hover:bg-surface-2">
+                  <input type="checkbox" checked={picked.includes(r.key!)} onChange={() => toggle(r.key!)} className="size-4 shrink-0 accent-sea-500" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[13px] font-medium">{say(r.heading)}</span>
+                    <span className="block truncate text-[12px] text-muted"><span className="ltr font-mono">{r.meta?.ref}</span>{r.meta?.who && <> · {say(r.meta.who)}</>}{r.meta?.at && <> · {fmtDate(r.meta.at, lang)}</>}</span>
+                  </span>
+                  {r.more?.map((x, i) => <span key={i} className="shrink-0 text-[12px] text-muted">{say(x)}</span>)}
+                </label>
+              </li>
+            ) : (
+              <li key={r.key} className="flex items-center gap-3 px-5 py-3">
                 <Minus className="size-4 shrink-0 text-faint" />
-                <span className="min-w-0 flex-1 text-[13px] text-muted">{L(docOn(s, t))}</span>
-                <span className="shrink-0 text-[12px] text-warn">{say(notToPick(st, s, t))}</span>
+                <span className="min-w-0 flex-1 text-[13px] text-muted">{say(r.heading)}</span>
+                {r.line && <span className="shrink-0 text-[12px] text-warn">{say(r.line)}</span>}
               </li>
             ))}
           </ul>
         </Card>
-
+      );
+      case "the bank": return (
         <Card className="lg:sticky lg:top-6">
-          <CardHeader title={k ? say(DOC.LC.name) : tx("The bank", "البنك")} />
+          <BlockHeader title={b.title} />
           <div className="space-y-3 px-5 py-4 text-[13px]">
-            {k && (
+            {(b.rows?.length ?? 0) > 0 && (
               <dl className="space-y-2 text-[12.5px]">
-                <div className="flex justify-between gap-3"><dt className="text-muted">{tx("Number", "الرقم")}</dt><dd className="ltr font-mono">{k.ref}</dd></div>
-                {k.bank && <div className="flex justify-between gap-3"><dt className="text-muted">{tx("Issuing bank", "البنك المصدر")}</dt><dd className="text-end">{L(k.bank)}</dd></div>}
-                {k.amount !== undefined && <div className="flex justify-between gap-3"><dt className="text-muted">{tx("Amount", "المبلغ")}</dt><dd>{money(st, s, k.amount, lang)}</dd></div>}
-                {k.expiry && <div className="flex justify-between gap-3"><dt className="text-muted">{tx("Expiry", "انتهاء الصلاحية")}</dt><dd>{fmtDate(k.expiry, lang)}</dd></div>}
-                {k.availableWith && <div className="flex justify-between gap-3"><dt className="text-muted">{tx("Available with", "متاح لدى")}</dt><dd className="text-end">{k.availableWith}</dd></div>}
+                {b.rows!.map((r, i) => <div key={i} className="flex justify-between gap-3"><dt className="text-muted">{say(r.heading)}</dt><dd className="text-end">{r.line && say(r.line)}</dd></div>)}
               </dl>
             )}
-            {s.bank && me.org.id === s.exporter && <div className="flex justify-between gap-3 text-[12.5px]"><span className="text-muted">{say(toBankLabel(s))}</span><span className="text-end">{L(st.orgs[s.bank]?.short ?? { en: "", ar: "" })}</span></div>}
-            {/* the seller's own bank, if it presents through one, is asked once, when it presents the set */}
-            {own ? <div className="flex justify-between gap-3 text-[12.5px]"><span className="text-muted">{tx("Through your bank", "عبر بنككم")}</span><span className="text-end">{L(own.short)}</span></div>
-              : me.org.id !== s.exporter && <div><label className={label} htmlFor="bs-bank">{say(toBankLabel(s))}</label><input id="bs-bank" value={bank} onChange={(e) => setBank(e.target.value)} placeholder={tx("Your bank", "بنككم")} className={field} /></div>}
+            {!own && me.org.id !== s.exporter && <div><label className={label} htmlFor="bs-bank">{say(toBankLabel(s))}</label><input id="bs-bank" value={bank} onChange={(e) => setBank(e.target.value)} placeholder={tx("Your bank", "بنككم")} className={field} /></div>}
             {!k && <div><label className={label} htmlFor="bs-ref">{lc ? tx("Credit number", "رقم الاعتماد") : tx("Collection reference, if you have it", "مرجع التحصيل، إن وُجد")}</label><input id="bs-ref" value={ref} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr")} /></div>}
             <button disabled={!picked.length} onClick={make} className={cx(btn.primary, "w-full")}><FileStack className="size-4" />{tx("Make the set", "أعدّوا المجموعة")}</button>
-            <p className="text-[12px] text-muted">{me.org.id === s.exporter && s.bank ? tx("The set keeps each document at the version picked. You present it from the next page.", "تحتفظ المجموعة بكل مستند بالإصدار المختار، وتقدّمونها من الصفحة التالية.") : tx("The set keeps each document at the version picked. It is recorded in the file's history.", "تحتفظ المجموعة بكل مستند بالإصدار المختار، وتُسجَّل في سجل الملف.")}</p>
+            {b.text?.map((x, i) => <p key={i} className="text-[12px] text-muted">{say(x)}</p>)}
           </div>
         </Card>
+      );
+    }
+  };
+  // (the heading over the page, the bank's card beside the documents)
+  const drawn = (where: "top" | "main" | "side") => page.filter((b) => b.shown && (b.id === "the heading" ? "top" : b.id === "the bank" ? "side" : "main") === where).map((b) => <Fragment key={b.id}>{draw(b)}</Fragment>);
+  return (
+    <>
+      {drawn("top")}
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="min-w-0">{drawn("main")}</div>
+        {drawn("side")}
       </div>
     </>
   );
@@ -185,8 +189,9 @@ export function BankSetPrint({ s, me, set, token, back }: { s: Shipment; me: Me;
   const to = set.to ?? (set.org === s.exporter ? s.bank : undefined);
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
-  // its title and line, from the rules core (bank-words.ts)
-  const page = setPage(st, s, set, me.org.id)?.words ?? setPageWords(st, s, set, docs.length, me.org.id);
+  // the page as its model has it (set-page.ts bankSetPage): its heading, where it stands at the bank, the checks against
+  // the terms for the seller who made it, and the set as printed; each said once
+  const page = bankSetPage(st, s, set, me.org.id, me.actor) ?? [];
   // a collection's reference is the collecting bank's own: given when it took it on, or with its presentation
   const colRef = s.payment === "cad" && set.to === s.bank ? (collectingOf(s)?.ref || set.acts?.find((x) => x.kind === "presented")?.ref) : undefined;
   const facts: [string, React.ReactNode][] = [
@@ -205,14 +210,15 @@ export function BankSetPrint({ s, me, set, token, back }: { s: Shipment; me: Me;
     [tx("Goods", "البضاعة"), L(setGoods(s))],
     [tx("Made by", "أعدّها"), <>{L(st.people[set.by]?.name ?? { en: "—", ar: "—" })}, {L(maker?.short ?? { en: "", ar: "" })}<span className="text-muted"> · {fmtDate(set.at, lang, true)}</span></>],
   ];
-  return (
-    <>
+  const draw = (b: PageBlock) => {
+    switch (b.id) {
+      case "the set's heading": return (
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4 print:hidden">
         <div className="min-w-0 max-w-2xl">
           <div className="mb-1 text-[13px] text-muted">{tx("Shipment file", "ملف الشحنة")} <span className="ltr font-mono text-[12.5px]">{s.id}</span></div>
           {/* to the importer, a collection's documents its bank presented to it, to pay for */}
-          <h1 className="title text-[22px] text-fg sm:text-[26px]">{say(page.title)}</h1>
-          <p className="mt-1.5 text-[13.5px] text-muted"><span className="ltr font-mono">{set.id}</span> · {say(page.sub)}</p>
+          {b.title && <h1 className="title text-[22px] text-fg sm:text-[26px]">{say(b.title)}</h1>}
+          <p className="mt-1.5 text-[13.5px] text-muted"><span className="ltr font-mono">{set.id}</span>{b.line && <> · {say(b.line)}</>}</p>
           {failed && <p role="alert" className="mt-1 text-[13px] text-bad">{tx("The PDF couldn't be prepared. Try again in a moment.", "تعذّر تجهيز ملف PDF. حاولوا مجدداً بعد قليل.")}</p>}
         </div>
         <div className="flex flex-wrap gap-2">
@@ -227,9 +233,25 @@ export function BankSetPrint({ s, me, set, token, back }: { s: Shipment; me: Me;
           }} className={btn.primary}><FileDown className="size-4" />{saving ? tx("Preparing…", "جارٍ التجهيز…") : tx("Save as PDF", "احفظوا بصيغة PDF")}</button>
         </div>
       </div>
-
-      <SetAtBank s={s} me={me} set={set} />
-
+      );
+      case "at the bank": return <SetAtBank s={s} me={me} set={set} block={b} />;
+      // Sila's own pre-check, for the seller making the set: the bank examines the documents itself, and the set's PDF
+      // carries the documents alone
+      case "against the terms": return (
+        <Card className="mb-6 print:hidden">
+          <BlockHeader title={b.title} sub={b.line} />
+          <ul className="divide-y divide-line text-[12.5px]">
+            {(b.rows ?? []).map((r, i) => (
+              <li key={i} className="flex items-start gap-2.5 px-5 py-2.5">
+                {r.kind === "not checked" ? <Minus className="mt-0.5 size-4 shrink-0 text-faint" /> : r.kind === "agrees" ? <CircleCheck className="mt-0.5 size-4 shrink-0 text-ok" /> : <CircleX className="mt-0.5 size-4 shrink-0 text-bad" />}
+                <div className="min-w-0 flex-1"><div className="font-medium">{say(r.heading)}</div>{r.line && <div className={r.kind === "differs" ? "text-bad" : "text-muted"}>{say(r.line)}</div>}</div>
+                <span className={cx("shrink-0 text-[11.5px] font-medium", r.kind === "not checked" ? "text-faint" : r.kind === "agrees" ? "text-ok" : "text-bad")}>{r.kind === "not checked" ? tx("Not checked", "لم يُفحص") : r.kind === "agrees" ? tx("Agrees", "مطابق") : tx("Differs", "مختلف")}</span>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      );
+      case "the set as printed": return (
       <div className="space-y-6 print:space-y-0">
         <Page>
           <div className="flex items-start justify-between gap-6 border-b border-line pb-4">
@@ -242,21 +264,6 @@ export function BankSetPrint({ s, me, set, token, back }: { s: Shipment; me: Me;
           <dl className="mt-4 grid grid-cols-1 gap-x-8 gap-y-2 text-[12px] sm:grid-cols-2">
             {facts.map(([key, v], i) => <div key={i}><dt className="text-[11.5px] text-muted">{key}</dt><dd className="mt-0.5">{v}</dd></div>)}
           </dl>
-
-          {/* Sila's own pre-check is for the seller making the set: the bank examines the documents itself, and the
-              set's PDF carries the documents alone */}
-          {set.terms.length > 0 && set.org === me.org.id && <div className="print:hidden">
-            <h3 className="mt-5 text-[14px] font-semibold">{k ? tx("Against the credit's terms", "مقابل شروط الاعتماد") : tx("Checks", "الفحوصات")}</h3>
-            <ul className="mt-1.5 divide-y divide-line border-y border-line text-[12px]">
-              {set.terms.map((r) => (
-                <li key={r.label.en} className="flex items-start gap-2.5 py-1.5">
-                  {r.ok === null ? <Minus className="mt-0.5 size-4 shrink-0 text-faint" /> : r.ok ? <CircleCheck className="mt-0.5 size-4 shrink-0 text-ok" /> : <CircleX className="mt-0.5 size-4 shrink-0 text-bad" />}
-                  <div className="min-w-0 flex-1"><div className="font-medium">{L(r.label)}</div><div className={r.ok === false ? "text-bad" : "text-muted"}>{L(r.detail)}</div></div>
-                  <span className={cx("shrink-0 text-[11.5px] font-medium", r.ok === null ? "text-faint" : r.ok ? "text-ok" : "text-bad")}>{r.ok === null ? tx("Not checked", "لم يُفحص") : r.ok ? tx("Agrees", "مطابق") : tx("Differs", "مختلف")}</span>
-                </li>
-              ))}
-            </ul>
-          </div>}
 
           <h3 className="mt-5 text-[14px] font-semibold">{tx("Documents in this set", "مستندات هذه المجموعة")}</h3>
           {/* on a phone, one document to a line; the table from a tablet up, and in print */}
@@ -313,8 +320,10 @@ export function BankSetPrint({ s, me, set, token, back }: { s: Shipment; me: Me;
           </section>
         ))}
       </div>
-    </>
-  );
+      );
+    }
+  };
+  return <>{page.filter((b) => b.shown).map((b) => <Fragment key={b.id}>{draw(b)}</Fragment>)}</>;
 }
 
 /** The set for a page: a new one to make, or one already made (seen by its maker and the importer's side). */

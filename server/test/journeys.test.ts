@@ -15,13 +15,17 @@ import { fileContacts, planFor, type Plan } from "@core/plan";
 import { originalsOwed } from "@core/originals";
 import { guaranteeStage, originalsAt } from "@core/bills";
 import { screenWords } from "@core/screen-words";
-import { pageNames, pageThings, partyFilePage } from "@core/file-page";
+import { fileViewHere, pageNames, pageThings, partyFilePage } from "@core/file-page";
+import { ownFilePage } from "@core/own-page";
+import { customsFilePage } from "@core/customs-page";
 import { declarationSheetPage } from "@core/declaration-page";
+import { bankSetPage } from "@core/set-page";
+import { agencyFilePage } from "@core/agency-page";
 import { pageSeen } from "@core/page";
 import { fmtDate } from "../../web/src/lib/format";
 import { OTHER_MODES_WORDS } from "@core/mode-words";
 import { creditCancelWords } from "@core/acts-words";
-import { agencyChecks, agencyItems, agencyScope, checkSummary, finalFor, isRefusal, needsBooking, outcomesOf, suggestPath } from "@core/agency";
+import { agencyChecks, agencyItems, agencyScope, checkSummary, finalFor, forAgency, isRefusal, needsBooking, outcomesOf, suggestPath } from "@core/agency";
 import { applicationComplete, atCustoms, canAnswerPresentation, canDate, canDeclineOrder, canSendAdvice, creditStands, declinableAs } from "@core/policy";
 import * as rules from "@core/policy";
 import { DOC, docAs, docOn, papersFor, POSTS, RULES, TRANSPORT_ITEMS } from "@core/catalog";
@@ -1052,6 +1056,23 @@ function screens(where: string, notices: State["notices"], mails: State["mails"]
   }
   // customs' own cards on a file shared with it (customs-card.ts), held to the file as every party's are
   { const c = customsSeen(); if (c) { const ws = screenWords(c.v, c.seen, CUSTOMS, c.a); screenProps(where, "customs'", ws); for (const w of ws) for (const x of staleWords(s, CUSTOMS, w.words.en)) problems.push(`${where}: customs' ${w.screen} ${x}: "${w.words.en.slice(0, 200)}"`); } }
+  // the file as customs reads it, tab by tab (customs-page.ts), as the page draws it: nothing said twice on a tab
+  { const c = customsSeen(); if (c) { const tabs = customsFilePage(c.v, c.seen, c.a), names = pageNames(st, c.seen), things = pageThings(c.seen);
+    for (const page of Object.values(tabs)) for (const lang of ["en", "ar"] as const) {
+      const items = pageSeen(page, lang), again = saidTwiceOnPage(items, names, things);
+      if (again) problems.push(`${where}: customs' file page says one thing twice (${lang}): ${again}`);
+    } } }
+  // each agency's file as it reads it, tab by tab (agency-page.ts), held to the same checks
+  for (const org of regulators().filter((o) => o !== CUSTOMS)) {
+    const v = view(org), seen = v.shipments.find((x) => x.id === s.id), o = v.orgs[org];
+    if (!seen || !o || !rules.atAgency(seen, org) || !forAgency(v, seen, o)) continue;
+    const tabs = agencyFilePage(v, seen, o, now), names = pageNames(st, seen), things = pageThings(seen);
+    for (const page of Object.values(tabs)) for (const lang of ["en", "ar"] as const) {
+      const items = pageSeen(page, lang), again = saidTwiceOnPage(items, names, things);
+      if (again) problems.push(`${where}: ${owns(nm(org))} file page says one thing twice (${lang}): ${again}`);
+      for (const it of items) { const d = dayTwice(it, it.at ? fmtDate(it.at, lang) : undefined) ?? dayRepeated(it); if (d) problems.push(`${where}: ${owns(nm(org))} file page, ${it.where}, ${d}`); }
+    }
+  }
   for (const org of parties()) {
     const p = planOf(org);
     for (const x of p ? staleWords(s, org, `${p.title} ${typeof p.body === "string" ? p.body : ""}`) : []) problems.push(`${where}: ${owns(nm(org))} step ${x}: "${p!.title} | ${String(p!.body).slice(0, 200)}"`);
@@ -1067,11 +1088,16 @@ function screens(where: string, notices: State["notices"], mails: State["mails"]
     // saying its day in its heading and again on its line (run K3 on Test, 10 November)
     { const pa = planOf(org, arabic), v = view(org), seen = v.shipments.find((x) => x.id === s.id);
       if (seen && p && pa) {
-        const page = partyFilePage(v, seen, org, actor(org), { title: { en: p.title, ar: pa.title }, body: { en: typeof p.body === "string" ? p.body : "", ar: typeof pa.body === "string" ? pa.body : "" }, step: p.step,
-          links: [p.primary, p.secondary].flatMap((x) => x?.kind === "link" ? [x.href] : []) });
+        const lead = { title: { en: p.title, ar: pa.title }, body: { en: typeof p.body === "string" ? p.body : "", ar: typeof pa.body === "string" ? pa.body : "" }, step: p.step,
+          links: [p.primary, p.secondary].flatMap((x) => x?.kind === "link" ? [x.href] : []) };
+        // (the importer's and its broker's own file, tab by tab, as file-view.tsx draws it: own-page.ts; every other
+        // party's page as party-screen.tsx draws it: file-page.ts)
+        const own = fileViewHere(seen, org) ? ownFilePage(v, seen, org, actor(org), lead, undefined, org === seen.broker ? "broker" : "trade") : undefined;
+        // (each tab a page of its own: what one tab says, another may say again)
+        const pages = own ? [own.overview, own.documents, own.customs] : [partyFilePage(v, seen, org, actor(org), lead)];
         // (a company's name, and a document's, each one word, as the page measures it: file-page.ts pageNames)
         const names = pageNames(st, seen), things = pageThings(seen);
-        for (const lang of ["en", "ar"] as const) {
+        for (const page of pages) for (const lang of ["en", "ar"] as const) {
           const items = pageSeen(page, lang), again = saidTwiceOnPage(items, names, things);
           if (again) problems.push(`${where}: ${owns(nm(org))} file page says one thing twice (${lang}): ${again}`);
           for (const it of items) { const d = dayTwice(it, it.at ? fmtDate(it.at, lang) : undefined) ?? dayRepeated(it); if (d) problems.push(`${where}: ${owns(nm(org))} file page, ${it.where}, ${d}`); }
@@ -1084,6 +1110,17 @@ function screens(where: string, notices: State["notices"], mails: State["mails"]
           const items = pageSeen(sheet, lang), again = saidTwiceOnPage(items, names, things);
           if (again) problems.push(`${where}: ${owns(nm(org))} declaration sheet says one thing twice (${lang}): ${again}`);
           for (const it of items) { const d = dayTwice(it, it.at ? fmtDate(it.at, lang) : undefined) ?? dayRepeated(it); if (d) problems.push(`${where}: ${owns(nm(org))} declaration sheet, ${it.where}, ${d}`); }
+        }
+      }
+      // each document set it sees, its own page (set-page.ts), held to the same checks
+      for (const set of seen ? (v.bankSets ?? []).filter((x) => x.shipment === seen.id) : []) {
+        const page = bankSetPage(v, seen!, set, org, actor(org));
+        if (!page) continue;
+        const names = pageNames(st, seen!), things = pageThings(seen!);
+        for (const lang of ["en", "ar"] as const) {
+          const items = pageSeen(page, lang), again = saidTwiceOnPage(items, names, things);
+          if (again) problems.push(`${where}: ${owns(nm(org))} page for set ${set.id} says one thing twice (${lang}): ${again}`);
+          for (const it of items) { const d = dayTwice(it, it.at ? fmtDate(it.at, lang) : undefined) ?? dayRepeated(it); if (d) problems.push(`${where}: ${owns(nm(org))} page for set ${set.id}, ${it.where}, ${d}`); }
         }
       } }
     // what the importer still waits on or owes is on its file, said one way (run C, 10 November): the broker it named

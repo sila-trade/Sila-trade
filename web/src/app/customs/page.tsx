@@ -7,10 +7,9 @@ import { useT } from "@/components/i18n-provider";
 import { useNow, useSay, useTx } from "@/components/sila/bits";
 import { ALL_POSTS, isOpenForCustoms, LocationPicker, PackRow, sharedAt, useLocation } from "@/components/sila/customs";
 import { useGroupPages } from "@/components/sila/pages";
-import { attentionOf, signalsOf } from "@/lib/sila/signals";
+import { customsDesk } from "@/lib/sila/desk-groups";
 import { btn, Card, cx, Empty, field, PageHeader, TabBar, useHashTab } from "@/components/ui";
 import { POSTS } from "@/lib/sila/catalog";
-import { cmpDate } from "@/lib/sila/engine";
 import { useMe } from "@/lib/sila/me";
 import { setDigest } from "@/lib/sila/store";
 import type { Shipment } from "@/lib/sila/types";
@@ -39,7 +38,6 @@ function QuickLookup() {
 /** The day in Kuwait, as a number of days from today: 0 today, 1 tomorrow. */
 const dayOffset = (iso: string, now: number) => kwDays(iso, now);
 
-type Tab = "all" | "close" | "check" | "none" | "reviewed";
 type Window = "all" | "3" | "7";
 const WINDOW = "sila:customs-window";
 
@@ -67,36 +65,15 @@ export default function CustomsDesk() {
   const [win, setWin] = useWindow();
   // (today to that many days ahead: a file whose goods are in has left the desk already)
   const within = (x: Shipment) => win === "all" || (!!x.eta && dayOffset(x.eta, now) >= 0 && dayOffset(x.eta, now) <= Number(win));
-  const files = me ? sharedAt(me.st, post === "all" ? ALL_POSTS : post).filter(isOpenForCustoms).filter(within).sort((a, b) => cmpDate(a.eta, b.eta)) : [];
-  const level = (x: Shipment) => (me ? attentionOf(signalsOf(me.st, x, now)) : undefined);
-  // a file a colleague reviewed stays on the desk with a tick, after those still to review
-  const open = [...files.filter((x) => !x.customs.reviewed), ...files.filter((x) => x.customs.reviewed)];
-  const toReview = (xs: Shipment[]) => xs.filter((x) => !x.customs.reviewed).length;
-  const lists: Record<Exclude<Tab, "all">, Shipment[]> = {
-    close: open.filter((x) => level(x) === "high"),
-    check: open.filter((x) => level(x) === "medium"),
-    none: open.filter((x) => level(x) !== "high" && level(x) !== "medium"),
-    reviewed: files.filter((x) => x.customs.reviewed),
-  };
+  const files = me ? sharedAt(me.st, post === "all" ? ALL_POSTS : post).filter(isOpenForCustoms).filter(within) : [];
+  // the desk as its model lays it out (desk-groups.ts customsDesk): every file ranked by its signals, a colleague's
+  // reviewed ones after those still to review; a tab by arrival day
+  const desk = customsDesk(me?.st ?? ({ shipments: [] } as never), files, now), { lists, toReview } = desk;
+  const open = lists.all;
   // opens on every file, the most serious first
   const { tab, go, bar } = useHashTab(["all", "close", "check", "none", "reviewed"] as const, "all");
-  const rows = tab === "all" ? open : lists[tab];
-  // all of them: one section per level, in rank order
-  const ranks: { key: string; title: string; files: Shipment[] }[] = [
-    { key: "close", title: tx("Look closely", "يستحق التدقيق"), files: lists.close },
-    { key: "check", title: tx("Worth a check", "يستحق التحقق"), files: lists.check },
-    { key: "low", title: tx("Minor signals", "مؤشرات طفيفة"), files: lists.none.filter((x) => level(x) === "low") },
-    { key: "none", title: tx("No signals", "لا مؤشرات"), files: lists.none.filter((x) => level(x) !== "low") },
-  ].filter((r) => r.files.length);
-  const days: { key: string; title: string; files: Shipment[] }[] = [
-    { key: "today", title: tx("Today", "اليوم"), files: rows.filter((x) => !!x.eta && dayOffset(x.eta, now) === 0) },
-    { key: "tomorrow", title: tx("Tomorrow", "غداً"), files: rows.filter((x) => !!x.eta && dayOffset(x.eta, now) === 1) },
-    { key: "week", title: tx("This week", "هذا الأسبوع"), files: rows.filter((x) => !!x.eta && dayOffset(x.eta, now) > 1 && dayOffset(x.eta, now) <= 7) },
-    { key: "later", title: tx("Later", "لاحقاً"), files: rows.filter((x) => !!x.eta && dayOffset(x.eta, now) > 7) },
-    { key: "unknown", title: tx("Arrival date not known yet", "لم يُعرف موعد الوصول بعد"), files: rows.filter((x) => !x.eta) },
-  ].filter((d) => d.files.length);
-  // in pages that fit the screen: all of them by level, a tab by arrival day
-  const groups = tab === "all" ? ranks : days;
+  // in pages that fit the screen: each group a card, a row per file
+  const groups = (me ? desk.groups(tab) : []).map((g) => ({ key: g.key!, title: g.title, files: (g.rows ?? []).map((r) => r.key!) }));
   const { shown, top, pager } = useGroupPages(groups, `${tab}|${post}|${win}`);
   if (!me) return null;
   const st = me.st;
@@ -128,8 +105,8 @@ export default function CustomsDesk() {
         <div ref={top} className="space-y-5">
           {shown.map((d) => (
             <Card key={d.key}>
-              <div className="flex items-baseline gap-2 border-b border-line bg-surface-2 px-5 py-2 text-[12.5px] font-semibold">{d.title}<span className="font-normal tabular-nums text-faint">{d.total}</span></div>
-              <div className="divide-y divide-line">{d.files.map((x) => <div key={x.id} data-row><PackRow s={x} st={st} ranked={tab === "all"} /></div>)}</div>
+              <div className="flex items-baseline gap-2 border-b border-line bg-surface-2 px-5 py-2 text-[12.5px] font-semibold">{d.title && say(d.title)}<span className="font-normal tabular-nums text-faint">{d.total}</span></div>
+              <div className="divide-y divide-line">{d.files.map((id) => { const x = st.shipments.find((f) => f.id === id); return x && <div key={id} data-row><PackRow s={x} st={st} ranked={tab === "all"} /></div>; })}</div>
             </Card>
           ))}
         </div>

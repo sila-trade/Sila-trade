@@ -1,8 +1,8 @@
 "use client";
 import { Minus, Plus } from "lucide-react";
-import { EBL_RULEBOOK_VERSION, eblOrderHint } from "@/lib/sila/parties";
+import { EBL_RULEBOOK_VERSION } from "@/lib/sila/parties";
 import { fmtDate, fmtNum, kwDay } from "@/lib/format";
-import { billHint, COUNTRY, DOC, POSTS, sellerCarries } from "@/lib/sila/catalog";
+import { COUNTRY, DOC, POSTS, sellerCarries } from "@/lib/sila/catalog";
 import { blDraft, creditBank } from "@/lib/sila/engine";
 import type { BlForm, BlKind, Shipment, State } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
@@ -11,18 +11,6 @@ import { useSay, useTx } from "./bits";
 import { billVersionWords, eblClauseWords, freightByTermsWords, originalsWords, packagesWords, shipperOrderWords } from "@/lib/sila/bl-words";
 import { PortPicker } from "./place-picker";
 import { onDay } from "./sailing";
-
-/** What each way of issuing means, in a line: an eBL to order along the banks the file names (parties.ts eblOrderHint). */
-export function useKinds(s: Pick<Shipment, "payment" | "collection" | "sellerBank" | "bank" | "exporter">, consignee?: string) {
-  const tx = useTx();
-  const { L } = useT();
-  const pay = s.payment;
-  return {
-    ebl: { name: tx("eBL to order", "سند شحن إلكتروني لأمر"), hint: L(eblOrderHint(s, consignee)) },
-    swb: { name: L(DOC.SWB.name), hint: pay === "lc" || pay === "cad" ? L(billHint("swb", pay)) : tx("No title and no originals: the agent releases to the named consignee. For goods already paid for.", "لا ملكية ولا أصول: يسلّم الوكيل البضاعة إلى المرسل إليه المسمّى. للبضاعة المدفوعة مسبقاً.") },
-    paper: { name: tx("Paper bill of lading", "سند شحن ورقي"), hint: tx("Printed for you to sign. The originals travel by courier or through the banks, or are surrendered at origin, tracked in the file.", "تُطبع لتوقّعها، وتنتقل الأصول بالبريد السريع أو عبر البنوك أو تُسلَّم في بلد الشحن، ويتابعها الملف.") },
-  } satisfies Record<BlKind, { name: string; hint: string }>;
-}
 
 // the originals issued, in words as a bill states them
 

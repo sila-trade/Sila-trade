@@ -1,0 +1,50 @@
+import type { Bi } from "../i18n";
+import { billHint, DOC, docOn } from "./catalog";
+import { blIssueWords } from "./bl-words";
+import { onePage, pageNames, pageThings, type PageBlock } from "./page";
+import { eblOrderHint } from "./parties";
+import type { BlKind, Shipment, State } from "./types";
+
+const b = (en: string, ar: string): Bi => ({ en, ar });
+
+// The bill's page for its issuer (bl-screen.tsx Editor) as data (page.ts): what it is, where the draft stands, issuing
+// it, the form and the bill as it will be issued. The page draws it and carries the forms; onePage says each thing once.
+
+/** The forms a bill is issued in, as the issuer chooses among them: the eBL (to order, or straight where made out to its
+ * consignee), the sea waybill, the paper bill; each with what it means for the goods' title. */
+export function blKinds(s: Pick<Shipment, "payment" | "collection" | "sellerBank" | "bank" | "exporter">, toOrder: boolean, consignee?: string): Record<BlKind, { name: Bi; hint: Bi }> {
+  const pay = s.payment;
+  return {
+    // (a bill made out to its consignee is a straight eBL: named so, and passed on by hand-over, never by endorsement)
+    ebl: toOrder ? { name: b("eBL to order", "سند شحن إلكتروني لأمر"), hint: eblOrderHint(s, consignee) }
+      : { name: b("Straight eBL", "سند شحن إلكتروني اسمي"), hint: b("Made out to the consignee it names: it passes on by hand-over in Sila, never by endorsement, and only that consignee takes delivery with it.", "باسم المرسل إليه المسمّى فيه: ينتقل بالتسليم في صلة لا بالتظهير، ولا يستلم البضاعة به إلا ذلك المرسل إليه.") },
+    swb: { name: DOC.SWB.name, hint: pay === "lc" || pay === "cad" ? billHint("swb", pay) : b("No title and no originals: the agent releases to the named consignee. For goods already paid for.", "لا ملكية ولا أصول: يسلّم الوكيل البضاعة إلى المرسل إليه المسمّى. للبضاعة المدفوعة مسبقاً.") },
+    paper: { name: b("Paper bill of lading", "سند شحن ورقي"), hint: b("Printed for you to sign. The originals travel by courier or through the banks, or are surrendered at origin, tracked in the file.", "تُطبع لتوقّعها، وتنتقل الأصول بالبريد السريع أو عبر البنوك أو تُسلَّم في بلد الشحن، ويتابعها الملف.") },
+  };
+}
+
+/**
+ * The bill's page, block by block, for its issuer. `o.early`: the issuer chose to issue before the shipper approved the
+ * draft; `o.offered`, `o.suggested`: the forms it may issue in and the one the deal suggests (bl-screen.tsx works them
+ * out from who can hold an eBL); `o.pay`: how the goods are paid, as the suggestion names it.
+ */
+export function blIssuePage(st: State, s: Shipment & { bl: NonNullable<Shipment["bl"]> }, org: string, o: { early: boolean; offered: BlKind[]; suggested: BlKind; pay?: string }): PageBlock[] {
+  const bl = s.bl, bw = blIssueWords(st, s, org), amending = !!bl.doc && bl.state === "draft";
+  const kinds = blKinds(s, !!bl.toOrder, bl.consignee), blocked = bw.eblBlocked;
+  const issuing = bl.state === "approved" || (bl.state === "checking" && o.early);
+  const blocks: PageBlock[] = [
+    { id: "the heading", shown: true, title: amending ? bw.amendTitle : docOn(s, "BL"), key: bl.number },
+    { id: "where it stands", shown: true, line: bw.status, act: bl.state === "checking" || amending ? true : undefined },
+    { id: "issue it", shown: issuing, title: b("Issue it", "أصدروها"), act: true,
+      line: s.billKind ? b("The form the buyer and seller agreed, as the file records it.", "النوع الذي اتفق عليه المشتري والبائع كما يسجّله الملف.") : o.pay ? bw.suggested(o.pay, o.suggested) : undefined,
+      rows: o.offered.map((k) => {
+        const off = k === "ebl" && !!blocked;
+        return { kind: off ? "blocked" : k === o.suggested && !s.billKind ? "suggested" : "form", key: k, heading: kinds[k].name,
+          line: off ? b(`${blocked!.en}.${s.billKind ? "" : " Issue a sea waybill or paper meanwhile."}`, `${blocked!.ar}.${s.billKind ? "" : " أصدروا مستند شحن بحرياً غير قابل للتداول، أو سند شحن ورقياً، في الأثناء."}`) : kinds[k].hint };
+      }) },
+    // once issued, the bill is the record: the form behind it goes away
+    { id: "the form", shown: !(bl.state === "issued" && !amending), act: true },
+    { id: "the bill as issued", shown: true, title: bl.state === "issued" && !amending ? b("As issued", "كما صدر") : b("As it will be issued", "كما سيصدر") },
+  ];
+  return onePage(blocks, pageNames(st, s), pageThings(s));
+}

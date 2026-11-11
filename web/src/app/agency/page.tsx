@@ -4,7 +4,9 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Search } from "lucide-react";
 import { AgencyRow, agencyLive } from "@/components/sila/agency";
-import { useNow, useTx } from "@/components/sila/bits";
+import { useNow, useSay, useTx } from "@/components/sila/bits";
+import { arrivalGroups } from "@/lib/sila/desk-groups";
+import type { Bi } from "@/lib/i18n";
 import { ALL_POSTS, LocationPicker, useLocation } from "@/components/sila/customs";
 import { btn, Card, cx, Empty, field, PageHeader, TabBar, useHashTab } from "@/components/ui";
 import { agencyChecks, agencyFiles, agencyLines, agencyPlans, agencyWhen, checkSummary, deskTab, regimeOf } from "@/lib/sila/agency";
@@ -61,7 +63,7 @@ export default function AgencyDesk() {
 }
 
 function Desk({ me }: { me: Me }) {
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const { L } = useT();
   const now = useNow();
   const acts = agenciesAct();
@@ -91,15 +93,10 @@ function Desk({ me }: { me: Me }) {
   // document problems first, then the soonest arrival
   const urgent = (a: Shipment, c: Shipment) => Number(fails(c) > 0) - Number(fails(a) > 0) || cmpDate(a.eta, c.eta);
 
-  const rows = lists[tab];
-  const days: { key: string; title: string; files: Shipment[] }[] = tab === "finished" ? [{ key: "all", title: "", files: rows }] : [
-    { key: "past", title: tx("Arrived", "وصلت"), files: rows.filter((s) => !!s.eta && dayOffset(s.eta, now) < 0) },
-    { key: "today", title: tx("Today", "اليوم"), files: rows.filter((s) => !!s.eta && dayOffset(s.eta, now) === 0) },
-    { key: "tomorrow", title: tx("Tomorrow", "غداً"), files: rows.filter((s) => !!s.eta && dayOffset(s.eta, now) === 1) },
-    { key: "week", title: tx("This week", "هذا الأسبوع"), files: rows.filter((s) => !!s.eta && dayOffset(s.eta, now) > 1 && dayOffset(s.eta, now) <= 7) },
-    { key: "later", title: tx("Later", "لاحقاً"), files: rows.filter((s) => !!s.eta && dayOffset(s.eta, now) > 7) },
-    { key: "unknown", title: tx("Arrival date not known yet", "لم يُعرف موعد الوصول بعد"), files: rows.filter((s) => !s.eta) },
-  ].map((d) => ({ ...d, files: d.files.sort(urgent) })).filter((d) => d.files.length);
+  // by arrival day, those already in first (desk-groups.ts arrivalGroups); the decided ones in one list
+  const rows = [...lists[tab]].sort(urgent);
+  const days = (tab === "finished" ? [{ key: "all", title: undefined as Bi | undefined, files: rows.map((s) => s.id) }]
+    : arrivalGroups(rows, now, true).map((g) => ({ key: g.key!, title: g.title, files: (g.rows ?? []).map((r) => r.key!) })));
   // in pages that fit the screen
   const { shown, top, pager } = useGroupPages(days, `${tab}|${post}|${win}`);
 
@@ -134,8 +131,8 @@ function Desk({ me }: { me: Me }) {
         <div ref={top} className="space-y-5">
           {shown.map((d) => (
             <Card key={d.key}>
-              {d.title && <div className="flex items-baseline gap-2 border-b border-line bg-surface-2 px-5 py-2 text-[12.5px] font-semibold">{d.title}<span className="font-normal tabular-nums text-faint">{d.total}</span></div>}
-              <div className="divide-y divide-line">{d.files.map((s) => <div key={s.id} data-row><AgencyRow s={s} st={st} inTodo={tab === "todo"} /></div>)}</div>
+              {d.title && <div className="flex items-baseline gap-2 border-b border-line bg-surface-2 px-5 py-2 text-[12.5px] font-semibold">{say(d.title)}<span className="font-normal tabular-nums text-faint">{d.total}</span></div>}
+              <div className="divide-y divide-line">{d.files.map((id) => { const s = st.shipments.find((x) => x.id === id); return s && <div key={id} data-row><AgencyRow s={s} st={st} inTodo={tab === "todo"} /></div>; })}</div>
             </Card>
           ))}
         </div>

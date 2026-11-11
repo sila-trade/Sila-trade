@@ -7,6 +7,7 @@ import { appointmentAskedWords, askedBriefWords, askedLine } from "./requests-wo
 import { approvalsOf, lineName, lineOf } from "./tariff";
 import type { Asked, Mandate, Me, State } from "./types";
 import { askedBrief } from "./view";
+import type { PageBlock } from "./page";
 
 // The broker's requests (broker/requests/page.tsx), as the brokerage reads them: the shipments its clients asked it to
 // take on, the appointments importers signed with the shipments each was signed for, and the importers that invited it
@@ -16,7 +17,7 @@ import { askedBrief } from "./view";
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
 /** The shipments asked of a brokerage that aren't its own yet (the real product hands them over as `asked`). */
-const askedOf = (st: State, broker: string): Asked[] => st.asked ?? st.shipments.filter((s) => s.awaitingBroker === broker && s.broker !== broker && !s.cancelled && (!!s.brokerAskedAt || !s.broker)).map((s) => askedBrief(st, s));
+export const askedOf = (st: State, broker: string): Asked[] => st.asked ?? st.shipments.filter((s) => s.awaitingBroker === broker && s.broker !== broker && !s.cancelled && (!!s.brokerAskedAt || !s.broker)).map((s) => askedBrief(st, s));
 /** A brokerage's requests: the appointments importers signed that it hasn't answered, each with the shipments it was
  * signed for. */
 export function requestsOf(st: State, broker: string): { m: Mandate; files: Asked[] }[] {
@@ -86,3 +87,19 @@ export const toAppoint = (me: Pick<Me, "st" | "org">) => me.org.profile !== "imp
 export const waitingFor = (me: Pick<Me, "st" | "org">, broker: string) => me.st.shipments.filter((s) => s.importer === me.org.id && s.awaitingBroker === broker && !s.broker && !s.cancelled);
 /** Brokerages to sign with no file waiting for them (one waiting for a file shows under that file instead). */
 export const toAppointAlone = (me: Pick<Me, "st" | "org">) => toAppoint(me).filter((m) => !waitingFor(me, m.broker).length);
+
+/**
+ * The brokerage's requests page (broker/requests/page.tsx) as data (page.ts): the shipments its clients asked it to take
+ * on, each appointment an importer signed with the shipments it was signed for, the importers that invited it and sign
+ * next; and what the page says when there is nothing to answer. The page draws it and carries the answers.
+ */
+export function requestsPage(st: State, broker: string): PageBlock[] {
+  const c = requestsCard(st, broker);
+  const row = (r: (typeof c.shipments)[number]): NonNullable<PageBlock["rows"]>[number] => ({ kind: r.data.x.mode, key: r.data.x.id, heading: r.title, line: r.line });
+  return [
+    { id: "shipments asked", shown: c.shipments.length > 0, title: b("Shipments from your clients", "شحنات من عملائكم"), rows: c.shipments.map(row), act: true },
+    ...c.appointments.map(({ data: { m }, sub, files, none, consent }): PageBlock => ({ id: "an appointment", key: m.importer, shown: true, title: st.orgs[m.importer]?.name, line: sub, rows: files.map(row), text: [...(none ? [none] : []), consent], act: true })),
+    { id: "no requests", shown: !c.appointments.length && !c.invites.length && !c.shipments.length, title: b("No requests", "لا طلبات"), line: b("A client's shipment or an importer's appointment shows here for your answer.", "تظهر هنا شحنة العميل أو تفويض المستورد لتجيبوا عنه.") },
+    { id: "invites", shown: c.invites.length > 0, title: b("Waiting for the client's signature", "بانتظار توقيع العميل"), rows: c.invites.map(({ data: { m }, line }) => ({ key: m.importer, heading: st.orgs[m.importer]?.name ?? b("", ""), line })) },
+  ];
+}

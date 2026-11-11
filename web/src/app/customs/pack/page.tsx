@@ -1,7 +1,11 @@
 "use client";
+import { customsFilePage } from "@/lib/sila/customs-page";
+import { wordsOf } from "@/components/sila/page-block";
+import type { PageBlock } from "@/lib/sila/page";
+import type { Bi } from "@/lib/i18n";
 import { afterFilingOn } from "@/lib/sila/env";
 import { atCustoms } from "@/lib/sila/policy";
-import { Suspense, useEffect, useState } from "react";
+import { Fragment, Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { CheckCheck, ChevronRight, Eye } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
@@ -31,6 +35,8 @@ import { TermHelp } from "@/components/sila/explain";
 
 type Tab = "review" | "documents" | "goods" | "checks" | "questions" | "history";
 const TABS: Tab[] = ["review", "documents", "goods", "checks", "questions", "history"];
+// (where a card sits: the column beside the tab's main one)
+const SIDE = new Set(["the key facts", "other documents", "the access log"]);
 
 /**
  * A shared file, for customs, one question per tab: what to do with it and what to look at (review), the documents,
@@ -67,42 +73,61 @@ function Inner() {
     { value: "questions", label: tx("Questions", "الأسئلة"), count: openQs || undefined, tone: openQs ? "mark" : undefined },
     { value: "history", label: tx("History", "السجل") },
   ];
+  // the file as customs reads it, tab by tab, from the rules core (customs-page.ts customsFilePage)
+  const page = customsFilePage(me.st, s, me.actor);
+  const shown = (t: Tab) => page[t].filter((b) => b.shown);
+  const draw = (b: PageBlock): React.ReactNode => {
+    switch (b.id) {
+      case "where it stands": return <StandsCard s={s} me={me} block={b} />;
+      case "the signals": return <SignalsCard s={s} me={me} onGo={(t) => go(t, true)} block={b} />;
+      case "the agencies": return <AgenciesCard s={s} me={me} />;
+      case "the key facts": return <PackFacts s={s} me={me} />;
+      case "the checklist": return <Checklist s={s} me={me} onView={setView} readOnly />;
+      case "other documents": return <DocumentsCard s={s} me={me} onView={setView} />;
+      case "the value": return <ValueCard s={s} st={me.st} me={me} />;
+      case "the invoice against the proforma": return <InvoiceCompare s={s} st={me.st} />;
+      case "the origin": return <OriginCard s={s} st={me.st} />;
+      case "the export": return <ExportCard s={s} st={me.st} me={me} />;
+      case "the checks": return <Checks s={s} st={me.st} me={me} onView={setView} />;
+      case "the questions": return <Questions s={s} me={me} />;
+      case "the timeline": return (
+        <Card>
+                <CardHeader title={tx("Timeline", "السجل الزمني")} />
+                <div className="px-5 py-4"><LedgerTimeline events={s.events} history={`file:${s.id}`} /></div>
+              </Card>
+      );
+      case "on the chain": return <OnChain s={s} st={me.st} />;
+      case "the access log": return <AccessLog s={s} me={me} />;
+      default: return null;
+    }
+  };
+  const drawn = (b: PageBlock) => <Fragment key={b.id}>{draw(b)}</Fragment>;
   return (
     <>
       <FileHeader s={s} me={me} back={{ href: "/customs/", label: tx("Pre-arrival", "ما قبل الوصول") }} actions={<WcoDownload s={s} st={me.st} />} />
       <TabBar label={tx("File", "الملف")} value={tab} onChange={go} barRef={bar} items={tabs} back={{ href: "/customs/", label: tx("Pre-arrival", "ما قبل الوصول") }} />
       <div role="tabpanel" className="min-w-0">
+        {/* each tab as its model lays it out, card by card in its order, said once (customs-page.ts customsFilePage); where a
+            card sits (the column beside, the narrow column) is the screen's */}
         {tab === "review" && (
           <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
-            <div className="min-w-0 space-y-6">
-              <StandsCard s={s} me={me} />
-              <SignalsCard s={s} me={me} onGo={(t) => go(t, true)} />
-              <AgenciesCard s={s} me={me} />
-            </div>
-            <div className="space-y-6">
-              <PackFacts s={s} me={me} />
-            </div>
+            <div className="min-w-0 space-y-6">{shown("review").filter((b) => !SIDE.has(b.id)).map(drawn)}</div>
+            <div className="space-y-6">{shown("review").filter((b) => SIDE.has(b.id)).map(drawn)}</div>
           </div>
         )}
         {tab === "documents" && (
           <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
-            <div className="min-w-0"><Checklist s={s} me={me} onView={setView} readOnly /></div>
-            <DocumentsCard s={s} me={me} onView={setView} />
+            <div className="min-w-0">{shown("documents").filter((b) => !SIDE.has(b.id)).map(drawn)}</div>
+            {shown("documents").filter((b) => SIDE.has(b.id)).map(drawn)}
           </div>
         )}
-        {tab === "goods" && <div className="max-w-[760px] space-y-4"><ValueCard s={s} st={me.st} me={me} /><InvoiceCompare s={s} st={me.st} /><OriginCard s={s} st={me.st} /><ExportCard s={s} st={me.st} me={me} /></div>}
-        {tab === "checks" && <Checks s={s} st={me.st} me={me} onView={setView} />}
-        {tab === "questions" && <div className="max-w-[760px]"><Questions s={s} me={me} /></div>}
+        {tab === "goods" && <div className="max-w-[760px] space-y-4">{shown("goods").map(drawn)}</div>}
+        {tab === "checks" && shown("checks").map(drawn)}
+        {tab === "questions" && <div className="max-w-[760px]">{shown("questions").map(drawn)}</div>}
         {tab === "history" && (
           <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
-            <div className="min-w-0 space-y-6">
-              <Card>
-                <CardHeader title={tx("Timeline", "السجل الزمني")} />
-                <div className="px-5 py-4"><LedgerTimeline events={s.events} history={`file:${s.id}`} /></div>
-              </Card>
-              <OnChain s={s} st={me.st} />
-            </div>
-            <AccessLog s={s} me={me} />
+            <div className="min-w-0 space-y-6">{shown("history").filter((b) => !SIDE.has(b.id)).map(drawn)}</div>
+            {shown("history").filter((b) => SIDE.has(b.id)).map(drawn)}
           </div>
         )}
       </div>
@@ -117,25 +142,27 @@ function Inner() {
  * What customs decides after the filing (an examination, the release) is decided in MicroClear, and the agencies'
  * decisions in their own systems; an officer or the broker may record it on the file (docs/adr/0028).
  */
-function StandsCard({ s, me }: { s: Shipment; me: Me }) {
+function StandsCard({ s, me, block }: { s: Shipment; me: Me; block?: PageBlock }) {
   const tx = useTx(), say = useSay();
-  // where it stands and the one thing to do, as customs reads it (customs-card.ts): the same for every file alike
-  const c = standsCard(me.st, s, me.actor);
+  // where it stands and the one thing to do, as customs reads it (customs-card.ts), its words as its tab's model has
+  // them, said once (customs-page.ts)
+  const c = standsCard(me.st, s, me.actor), w = wordsOf(block, { title: c.title, line: c.sub, text: [c.preparing, c.after].filter((t): t is Bi => !!t) });
+  const said = (t?: Bi) => !!t && (w.text ?? []).some((x) => x.en === t.en);
   return (
     <Card>
-      <CardHeader title={<span className="inline-flex items-center gap-1">{say(c.title)}{c.before && <TermHelp term="preArrival" />}</span>}
-        sub={c.sub ? say(c.sub) : undefined} />
+      {w.title ? <CardHeader title={<span className="inline-flex items-center gap-1">{say(w.title)}{c.before && <TermHelp term="preArrival" />}</span>}
+        sub={w.line ? say(w.line) : undefined} /> : w.line ? <p className="border-b border-line px-5 py-3.5 text-[12.5px] text-muted">{say(w.line)}</p> : null}
       <div className="space-y-3 px-5 py-4 text-[12.5px]">
         {c.canReview && <button onClick={() => markReviewed(me.actor, s.id)} className={cx(btn.primary, "w-full sm:w-auto")}><CheckCheck className="size-4" />{tx("Mark reviewed before arrival", "علّموه مراجَعاً قبل الوصول")}</button>}
         {/* (a slip: the officer who marked it takes the mark back the same day) */}
         {c.canUndo && <button onClick={() => undoReview(me.actor, s.id)} className="font-medium text-muted hover:text-fg">{tx("Undo: not reviewed yet", "تراجعوا: لم يُراجَع بعد")}</button>}
-        {c.preparing && <p className="text-muted">{say(c.preparing)}</p>}
+        {said(c.preparing) && <p className="text-muted">{say(c.preparing!)}</p>}
         {c.rows.length > 0 && <dl className="divide-y divide-line rounded-xl border border-line">{c.rows.map((x) => <div key={x.label.en} className="flex justify-between gap-4 px-3.5 py-2"><dt className="shrink-0 text-muted">{say(x.label)}</dt><dd className="min-w-0 text-end">{say(x.value)}</dd></div>)}</dl>}
         {c.past.length > 0 && <div>
           <h3 className="font-medium text-fg">{tx("Approved with these still open", "اعتُمد مع بقاء ما يلي مفتوحاً")}</h3>
           <ul className="mt-1.5 list-disc space-y-1 ps-5 text-muted">{c.past.map((x, i) => <li key={i}>{say(x)}</li>)}</ul>
         </div>}
-        {c.after && <p className="text-muted">{say(c.after)}</p>}
+        {said(c.after) && <p className="text-muted">{say(c.after!)}</p>}
         {afterFilingOn() && <AfterFiling s={s} me={me} />}
       </div>
     </Card>
@@ -186,7 +213,7 @@ function AccessLog({ s, me }: { s: Shipment; me: Me }) {
 }
 
 /** Sila's signals on the file, most serious first, each with the tab that shows its evidence. Advisory. */
-function SignalsCard({ s, me, onGo }: { s: Shipment; me: Me; onGo: (t: Tab) => void }) {
+function SignalsCard({ s, me, onGo, block }: { s: Shipment; me: Me; onGo: (t: Tab) => void; block?: PageBlock }) {
   const tx = useTx(), say = useSay();
   // each signal with where its evidence is, as customs reads it (customs-card.ts)
   const c = signalsCard(me.st, s);
@@ -204,7 +231,7 @@ function SignalsCard({ s, me, onGo }: { s: Shipment; me: Me; onGo: (t: Tab) => v
             </li>
           ))}
         </ul>
-      ) : <p className="px-5 py-4 text-[13px] text-muted">{say(c.none)}</p>}
+      ) : (block ? block.text?.[0] : c.none) ? <p className="px-5 py-4 text-[13px] text-muted">{say((block ? block.text?.[0] : c.none)!)}</p> : null}
     </Card>
   );
 }

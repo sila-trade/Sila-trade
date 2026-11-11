@@ -1,0 +1,126 @@
+import { type Bi, listBi } from "../i18n";
+import { fmtDate } from "../format";
+import { answersCall, bankCalls, bankSetDocs, creditCurrency, creditOf, eucp, notIn, shortList } from "./bank";
+import { setCard, setPage } from "./bank-card";
+import { adviceWords, calledForBy, collectionTermsLine, draweeSaidWords, notToPick, toBankLabel } from "./bank-words";
+import { DOC, docAs, docOn } from "./catalog";
+import { onePage, pageNames, pageThings, type PageBlock } from "./page";
+import type { Actor } from "./policy";
+import type { BankSet, Shipment, State } from "./types";
+
+const b = (en: string, ar: string): Bi => ({ en, ar });
+
+// A document set's own page (bank-set.tsx BankSetPrint) as data (page.ts): its heading, where it stands at the bank, Sila's
+// pre-check for the seller who made it, and the set as printed. The page draws it; the walks read it at every step of
+// every generated file, in both languages, with the page checks (text-props.ts saidTwiceOnPage, dayTwice), and onePage
+// says each thing once.
+
+type Row = NonNullable<PageBlock["rows"]>[number];
+
+/** Where the set stands at the bank, row by row as the card lists it: presented, the originals sent and received, what the
+ * collecting bank advised it lacks, each act the bank recorded (its advice, the applicant's waiver and the drawee's answer
+ * after the act they follow), and the set that replaced it; then the seller's instruction to its bank. */
+function atBankRows(st: State, s: Shipment, set: BankSet, org: string, a: Actor): Row[] {
+  const m = setCard(st, s, set, org, a);
+  if (!m || !set.to) return [];
+  const w = m.words, bank = st.orgs[set.to]?.short, person = (id: string) => st.people[id]?.name;
+  const out: Row[] = [];
+  out.push({ kind: "presented", heading: w.presentedTo, meta: { who: w.presentedBy, at: set.presentedAt } });
+  if (set.originalsSent) out.push({ kind: "originals sent", heading: w.originalsSent!, meta: { who: st.orgs[s.exporter]?.short, ref: set.originalsSent.ref || undefined, at: set.originalsSent.at } });
+  // (under eUCP the presentation in Sila is received at once: the paper, if sent beside it, is its own row)
+  if (set.received) out.push({ kind: "received", heading: w.received!, meta: { who: bank, ref: (!(eucp(st, s) && set.paperIn) && set.received.ref) || undefined, at: set.received.at } });
+  if (eucp(st, s) && set.paperIn) out.push({ kind: "received", heading: b("Paper originals received", "استُلمت الأصول الورقية"), meta: { who: bank, ref: set.paperIn.ref || undefined, at: set.paperIn.at } });
+  if (set.short) out.push({ kind: "short", heading: b("Advised: not as the collection instruction lists them", "أُبلغ: ليست كما تذكرها تعليمات التحصيل"), meta: { who: bank, at: set.short.at },
+    more: [shortList(st, s, set),
+      set.short.sent && b(`${w.shortSent!.en}${set.short.sent.ref ? ` ${set.short.sent.ref}` : ""} · ${fmtDate(set.short.sent.at, "en", true)}`, `${w.shortSent!.ar}${set.short.sent.ref ? ` ${set.short.sent.ref}` : ""} · ${fmtDate(set.short.sent.at, "ar", true)}`),
+      set.short.in && b(`Received${set.short.in.ref ? ` ${set.short.in.ref}` : ""} · ${fmtDate(set.short.in.at, "en", true)}`, `استُلمت${set.short.in.ref ? ` ${set.short.in.ref}` : ""} · ${fmtDate(set.short.in.at, "ar", true)}`)].filter((t): t is Bi => !!t) });
+  const adv = m.seesAdvice ? adviceWords(st, s, set) : undefined;
+  const adviceRow = (): Row => ({ kind: "advice", heading: adv!.title, line: adv!.asks, meta: { ref: set.advice!.ref || undefined, at: set.advice!.at } });
+  const waiverRow = (): Row => ({ kind: "waiver", heading: w.waiver!, meta: { who: person(set.waiver!.by), at: set.waiver!.at } });
+  const draweeRow = (due: boolean): Row => { const d = (due ? set.atMaturity : set.drawee)!;
+    return { kind: "drawee", heading: draweeSaidWords(st, s, set, due, org)!, meta: { who: person(d.by), at: d.at }, more: d.reason ? [b(d.reason, d.reason)] : undefined }; };
+  const acts = set.acts ?? [];
+  // (an event shows after the last act recorded before it)
+  const after = (i: number, at: string) => at >= acts[i].at && (i === acts.length - 1 || acts[i + 1].at > at);
+  acts.forEach((x, i) => {
+    const returned = x.docs?.length ? listBi(x.docs.map((d) => docAs(s, st.docs[d]) ?? b(d, d))) : undefined;
+    const inline = adv && m.advisedBy === i;
+    // (its badge where it refused or released the documents; the advice that went with it, to open)
+    const kind = x.kind === "discrepant" ? "refused" : x.kind === "released" || x.kind === "accepted" ? "released" : "act";
+    out.push({ kind: inline ? `${kind} with advice` : kind, heading: w.acts[i], meta: { who: bank, ref: x.ref || undefined, at: x.at },
+      more: [x.note ? b(x.note, x.note) : undefined, returned && b(`Returned for correction: ${returned.en}`, `أُعيدت للتصحيح: ${returned.ar}`), inline ? adv!.inline : undefined].filter((t): t is Bi => !!t) });
+    if (adv && m.advisedBy === -1 && after(i, set.advice!.at)) out.push(adviceRow());
+    if (m.waiverAfter === i && set.waiver) out.push(waiverRow());
+    if (set.drawee && after(i, set.drawee.at)) out.push(draweeRow(false));
+    if (set.atMaturity && after(i, set.atMaturity.at)) out.push(draweeRow(true));
+  });
+  if (set.waiver && m.waiverAfter === -1) out.push(waiverRow());
+  if (set.replacedBy) out.push({ kind: "replaced", heading: w.replaced! });
+  return out;
+}
+
+/** The set's page, block by block, for one reader; undefined where the set isn't theirs. */
+export function bankSetPage(st: State, s: Shipment, set: BankSet, org: string, a: Actor): PageBlock[] | undefined {
+  const page = setPage(st, s, set, org);
+  if (!page) return undefined;
+  const m = setCard(st, s, set, org, a), w = m?.words;
+  const k = s.payment === "lc";
+  const terms = m?.terms ? collectionTermsLine(s) : undefined;
+  const rows: Row[] = [...atBankRows(st, s, set, org, a),
+    // the seller's instruction is for its bank: the importer sees what it is asked (the amount, the charges, the tenor)
+    ...(terms ? [{ kind: "terms", heading: b("Collection instruction", "تعليمات التحصيل"), line: terms }] : []),
+    ...(set.instruction && w?.instructionBy ? [{ kind: "instruction", heading: w.instructionBy, line: w.instruction!, meta: { at: set.instruction.at } }] : [])];
+  const blocks: PageBlock[] = [
+    { id: "the set's heading", shown: true, title: page.words.title, line: page.words.sub, act: true },
+    { id: "at the bank", shown: !!m, title: b("At the bank", "لدى البنك"), line: w?.sub, rows: rows.length ? rows : undefined,
+      text: m?.toEndorse ? [w!.toEndorse] : undefined,
+      act: m && (m.present || m.acts.length || m.sendAdvice || m.sendOriginals || m.receiveOriginals || m.instruct || m.waiver || m.presentation) ? true : undefined },
+    // Sila's own pre-check is for the seller making the set: the bank examines the documents itself, and the set's PDF
+    // carries the documents alone
+    { id: "against the terms", shown: set.terms.length > 0 && set.org === org,
+      title: k ? b("Against the credit's terms", "مقابل شروط الاعتماد") : b("Checks", "الفحوصات"),
+      rows: set.terms.map((r) => ({ kind: r.ok === null ? "not checked" : r.ok ? "agrees" : "differs", heading: r.label, line: r.detail })) },
+    // the set as printed: its cover (the case, the parties, the documents with their fingerprints, the reference to verify)
+    // and every document in it, the record itself
+    { id: "the set as printed", shown: true },
+  ];
+  return onePage(blocks, pageNames(st, s), pageThings(s));
+}
+
+/**
+ * Making a set for the bank (bank-set.tsx BankSetMaker), as data: what the page says it is for, the documents to pick
+ * (each with its number, sender and day, and whether the credit calls for it or a collection usually lists it; those
+ * called for that aren't the maker's to pick, and why), and the credit or the bank it goes to.
+ */
+export function setMakerPage(st: State, s: Shipment, org: string): PageBlock[] {
+  const lc = s.payment === "lc", k = creditOf(st, s);
+  const docs = bankSetDocs(st, s), calls = bankCalls(st, s);
+  const money = (n: number) => `${k?.currency ?? creditCurrency(st, s)} ${n.toLocaleString("en", { maximumFractionDigits: 2 })}`;
+  const own = org === s.exporter && s.sellerBank ? st.orgs[s.sellerBank] : undefined;
+  const blocks: PageBlock[] = [
+    { id: "the heading", shown: true, title: b("Document set for the bank", "مجموعة مستندات للبنك"), act: true,
+      line: lc ? b("Pick the documents to present under the credit. Sila puts them in one PDF with a schedule and a reference the bank can verify.", "اختاروا المستندات لتقديمها بموجب الاعتماد. تضعها صلة في ملف PDF واحد مع بيان بها ومرجع يتحقق منه البنك.")
+        : b("Pick the documents to send for collection. Sila puts them in one PDF with a schedule and a reference the bank can verify.", "اختاروا المستندات لإرسالها للتحصيل. تضعها صلة في ملف PDF واحد مع بيان بها ومرجع يتحقق منه البنك.") },
+    { id: "the documents", shown: true, title: b("Documents", "المستندات"), act: true,
+      rows: [...docs.map((d) => {
+        const called = calls.some((t) => answersCall(t, d.type)) && (k?.calls || !lc);
+        return { kind: "to pick", key: d.id, heading: d.version > 1 ? b(`${docAs(s, d).en} · v${d.version}`, `${docAs(s, d).ar} · v${d.version}`) : docAs(s, d),
+          meta: { ref: d.number, who: st.orgs[d.submittedBy]?.short, at: d.date },
+          more: called ? [k?.calls ? calledForBy(k.ref ?? "") : b("Usually listed", "يُذكر عادة")] : undefined };
+      }), ...notIn(st, s, docs.map((d) => d.id)).map((t) => ({ kind: "not to pick", key: t, heading: docOn(s, t), line: notToPick(st, s, t) }))] },
+    { id: "the bank", shown: true, title: k ? DOC.LC.name : b("The bank", "البنك"), act: true,
+      rows: [
+        ...(k ? [{ kind: "fact", heading: b("Number", "الرقم"), line: b(k.ref ?? "", k.ref ?? "") }] : []),
+        ...(k?.bank ? [{ kind: "fact", heading: b("Issuing bank", "البنك المصدر"), line: k.bank }] : []),
+        ...(k?.amount !== undefined ? [{ kind: "fact", heading: b("Amount", "المبلغ"), line: b(money(k.amount), money(k.amount)) }] : []),
+        ...(k?.expiry ? [{ kind: "fact", heading: b("Expiry", "انتهاء الصلاحية"), line: b(fmtDate(k.expiry, "en"), fmtDate(k.expiry, "ar")) }] : []),
+        ...(k?.availableWith ? [{ kind: "fact", heading: b("Available with", "متاح لدى"), line: b(k.availableWith, k.availableWith) }] : []),
+        ...(s.bank && org === s.exporter ? [{ kind: "fact", heading: toBankLabel(s), line: st.orgs[s.bank]?.short }] : []),
+        // the seller's own bank, if it presents through one, is asked once, when it presents the set
+        ...(own ? [{ kind: "fact", heading: b("Through your bank", "عبر بنككم"), line: own.short }] : []),
+      ].filter((r) => !!r.line),
+      text: [org === s.exporter && s.bank ? b("The set keeps each document at the version picked. You present it from the next page.", "تحتفظ المجموعة بكل مستند بالإصدار المختار، وتقدّمونها من الصفحة التالية.")
+        : b("The set keeps each document at the version picked. It is recorded in the file's history.", "تحتفظ المجموعة بكل مستند بالإصدار المختار، وتُسجَّل في سجل الملف.")] },
+  ];
+  return onePage(blocks, pageNames(st, s), pageThings(s));
+}

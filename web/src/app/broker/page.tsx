@@ -4,11 +4,12 @@ import { useState } from "react";
 import { ChevronRight, UserPlus } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
 import { OrgLine,  useNow, useSay, useTx } from "@/components/sila/bits";
-import { appointmentAskWords, askedDeskLine, askedFilesWords, clearAskWords, clientCardWords, inviteSentWords, oweLabel, unreadLabel } from "@/lib/sila/requests-words";
+import { clientCardWords, inviteSentWords, oweLabel, unreadLabel } from "@/lib/sila/requests-words";
 import { brokerFiles } from "@/lib/sila/broker-words";
 import { type Client, clientsOf } from "@/lib/sila/broker-words";
 import { nowMinute } from "@/components/sila/bits";
 import { Arriving, DueSoon, NeedsYou } from "@/components/sila/overview";
+import { deskPage } from "@/lib/sila/desk-page";
 import { btn, Card, cx, Empty, field, label, Modal, PageHeader, TabBar } from "@/components/ui";
 import { isActionable, isDone, isOpen, owedNow, stage } from "@/lib/sila/engine";
 import { useMe, type Me } from "@/lib/sila/me";
@@ -16,7 +17,6 @@ import { usePages } from "@/components/sila/pages";
 import { found, SearchBox } from "@/components/sila/search";
 import { inviteClient } from "@/lib/sila/store";
 import { invitesClients } from "@/lib/sila/policy";
-import { requestsOf, shipmentsAskedOf } from "@/components/sila/appoint";
 import { InvitationLink } from "@/components/sila/share-link";
 import { heldBack } from "@/lib/sila/bank";
 
@@ -38,6 +38,10 @@ export default function Desk() {
   // still moving, and an approved declaration until its MicroClear number is recorded (filing it is the broker's step)
   const live = brokerFiles(me.st, me.org.id).filter((s) => !isDone(s));
   const clients = clientsOf(me, nowMinute());
+  // the desk's lists as its model lays them out (desk-page.ts deskPage): what needs the broker, the files by arrival, the
+  // documents due; the clients' cards between them
+  const page = deskPage(me, now), block = (id: string) => page.find((b) => b.id === id && b.shown);
+  const needs = block("needs you"), arriving = block("arriving"), due = block("documents due");
   const count = (k: ReturnType<typeof stage>) => live.filter((s) => stage(s) === k).length;
   const myItems = owedNow(live, me.org.id, now).length;
   const dueCount = live.flatMap((s) => s.checklist.filter((i) => isActionable(i, s, now) && !heldBack(me.st, s, i) && !!i.dueAt)).length;
@@ -61,23 +65,7 @@ export default function Desk() {
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="min-w-0 space-y-6">
-          <NeedsYou me={me} files={live} lead={requestsOf(me.st, me.org.id).map(({ m, files }) => (
-            <li key={m.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3.5">
-              <Link href="/broker/requests/" className="group min-w-0 flex-1 basis-60">
-                <span className="block text-[14px] font-semibold text-fg group-hover:underline">{say(appointmentAskWords(me.st, m.importer))}</span>
-                <span className="mt-0.5 block text-[12.5px] text-muted">{say(askedFilesWords(files))}</span>
-              </Link>
-              <Link href="/broker/requests/" className={cx(btn.primary, "px-3 py-1.5")}>{tx("Answer", "أجيبوا")}<ChevronRight className="size-4 rtl:-scale-x-100" /></Link>
-            </li>
-          )).concat(shipmentsAskedOf(me.st, me.org.id).map((x) => (
-            <li key={x.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3.5">
-              <Link href="/broker/requests/" className="group min-w-0 flex-1 basis-60">
-                <span className="block text-[14px] font-semibold text-fg group-hover:underline">{say(clearAskWords(me.st, x))}</span>
-                <span className="mt-0.5 block text-[12.5px] text-muted">{say(askedDeskLine(x))}</span>
-              </Link>
-              <Link href="/broker/requests/" className={cx(btn.primary, "px-3 py-1.5")}>{tx("Answer", "أجيبوا")}<ChevronRight className="size-4 rtl:-scale-x-100" /></Link>
-            </li>
-          )))} />
+          {needs && <NeedsYou me={me} block={needs} />}
           <div className="xl:hidden">
             <TabBar label={tx("Desk", "المكتب")} value={view} onChange={setView} items={[
               { value: "clients", label: tx("Clients", "العملاء"), count: clients.length },
@@ -93,8 +81,8 @@ export default function Desk() {
           </section>
         </div>
         <div className="space-y-6">
-          <div className={cx(view !== "arriving" && "max-xl:hidden")}><Arriving me={me} files={live} title={tx("Arriving, all clients", "الوصول، لكل العملاء")} /></div>
-          <div className={cx(view !== "due" && "max-xl:hidden")}><DueSoon me={me} files={live} /></div>
+          {arriving && <div className={cx(view !== "arriving" && "max-xl:hidden")}><Arriving me={me} block={arriving} /></div>}
+          {due && <div className={cx(view !== "due" && "max-xl:hidden")}><DueSoon me={me} block={due} /></div>}
         </div>
       </div>
       <Modal open={inviting} onClose={close} title={tx("Invite a client", "ادعوا عميلاً")}

@@ -4,7 +4,7 @@ import { declinedLinkWords, linkDoneWords, withdrawnWords } from "@/lib/sila/lin
 import { LIVE } from "@/lib/mode";
 import { Loading, useLinkState } from "@/components/live";
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { chooseSeat, currentMe } from "@/lib/live/session";
 import { useSession } from "@/lib/auth";
@@ -14,16 +14,19 @@ import { tidy } from "@/lib/i18n";
 import { LangToggle } from "@/components/lang-toggle";
 import { Logo } from "@/components/logo";
 import { SignDrawer } from "@/components/sign-drawer";
-import { BlFields, BlPaper, useKinds } from "@/components/sila/bill";
+import { BlFields, BlPaper } from "@/components/sila/bill";
+import { blIssuePage, blKinds } from "@/lib/sila/bl-page";
+import type { PageBlock } from "@/lib/sila/page";
+import { BlockHeader } from "@/components/sila/page-block";
 import { RulebookNote, useRulebookField } from "@/components/sila/rulebook";
 import { rulebookAccepted } from "@/lib/sila/parties";
 import { AgentPicker, onDay, partyOk } from "@/components/sila/sailing";
 import type { NewParty } from "@/lib/sila/actions";
 import { useSay, useTx } from "@/components/sila/bits";
 import { blIssueWords, blStartWords } from "@/lib/sila/bl-words";
-import { btn, Card, CardHeader, cx, Empty, field, label } from "@/components/ui";
+import { btn, Card, cx, Empty, field, label } from "@/components/ui";
 import { fmtDate, kwDay } from "@/lib/format";
-import { docOn, paymentOf, billRow } from "@/lib/sila/catalog";
+import { paymentOf, billRow } from "@/lib/sila/catalog";
 import { blComplete, suggestKind } from "@/lib/sila/engine";
 import { eblOn } from "@/lib/sila/env";
 import { eblReady, endBlAmendment, issueBl, onBoardYet, saveBl, sendBlForCheck, startBl, useSila } from "@/lib/sila/store";
@@ -123,7 +126,8 @@ function Editor({ s, st, org, person }: { s: Shipment; st: State; org: string; p
   const { L } = useT();
   const tx = useTx(), say = useSay();
   const bl = s.bl!;
-  const kinds = useKinds(s, bl.consignee);
+  // the forms it may be issued in, with what each means (bl-page.ts blKinds)
+  const kinds = blKinds(s, !!bl.toOrder, bl.consignee);
   const [f, setF] = useState<BlForm>(bl);
   // the draft the server made from the whole file (this browser sees only the issuer's part of it, so the one started
   // here can lack the shipper's packing list) is the form, until the issuer edits it
@@ -133,10 +137,7 @@ function Editor({ s, st, org, person }: { s: Shipment; st: State; org: string; p
   // on open account usually travel; under a collection or a credit, on paper unless every bank named can hold an eBL
   // (issued to its shipper, a straight eBL too, which hands it to the consignee it names)
   const holder = bl.shipper;
-  // (a bill made out to its consignee is a straight eBL: named so, and passed on by hand-over, never by endorsement)
-  const kindOf = (k: BlKind) => k !== "ebl" || bl.toOrder ? kinds[k] : {
-    name: tx("Straight eBL", "سند شحن إلكتروني اسمي"),
-    hint: tx("Made out to the consignee it names: it passes on by hand-over in Sila, never by endorsement, and only that consignee takes delivery with it.", "باسم المرسل إليه المسمّى فيه: ينتقل بالتسليم في صلة لا بالتظهير، ولا يستلم البضاعة به إلا ذلك المرسل إليه.") };
+  const kindOf = (k: BlKind) => ({ name: say(kinds[k].name), hint: say(kinds[k].hint) });
   const eblOpen = eblOn() && eblReady(st, org) && eblReady(st, holder);
   const kindFor = suggestKind(s, (b) => eblReady(st, b));
   // the form the buyer and seller agreed, when the file records it, is the one issued; else the issuer chooses
@@ -170,65 +171,80 @@ function Editor({ s, st, org, person }: { s: Shipment; st: State; org: string; p
   const eblBlocked = say(bw.eblBlocked);
   const pay = paymentOf(s);
 
-  const status = tidy(say(bw.status));
+  // the page as its model lays it out (bl-page.ts blIssuePage): what it is, where the draft stands, issuing it, the form,
+  // the bill as it will be issued; each said once
+  const page = blIssuePage(st, { ...s, bl }, org, { early, offered, suggested, pay: pay?.k });
 
+  const draw = (b: PageBlock) => {
+    switch (b.id) {
+      case "the heading": return (<>
+        {b.title && <h1 className="title text-[22px] sm:text-[26px]">{say(b.title)} <span className="ltr font-mono text-[15px] font-normal text-muted">{bl.number}</span></h1>}
+        <p className="mt-1 text-[13.5px] text-muted"><span className="ltr font-mono">{s.id}</span> · {L(s.goods)}</p>
+      </>);
+      case "where it stands": return (<>
+        {b.line && <Card className={cx("px-5 py-4 text-[13.5px]", bl.state === "changes" ? "border-warn/40" : bl.state === "approved" ? "border-ok/40" : "")}>{tidy(say(b.line))}</Card>}
+        {bl.state === "checking" && !early && <button onClick={() => setEarly(true)} className={btn.secondary}>{say(bw.early)}</button>}
+        {amending && bl.amend && (decline === null
+          ? <button onClick={() => setDecline("")} className={btn.secondary}>{tx("Decline the amendment", "اعتذروا عن التعديل")}</button>
+          : <Card className="space-y-2 px-5 py-4">
+              <label htmlFor="bl-decline" className="block text-[13px] font-medium">{tx("Why you decline it", "سبب الاعتذار")}</label>
+              <textarea id="bl-decline" rows={2} value={decline} onChange={(x) => setDecline(x.target.value)} className={field} />
+              <p className="text-[12px] text-muted">{tx("The bill stands as issued. The holder reads your reason.", "يبقى السند كما صدر، ويقرأ الحامل سببكم.")}</p>
+              <div className="flex gap-2"><button disabled={!decline.trim()} onClick={() => { endBlAmendment(actor, s.id, decline); setDecline(null); }} className={btn.primary}>{tx("Decline", "اعتذروا")}</button><button onClick={() => setDecline(null)} className={btn.secondary}>{tx("Cancel", "إلغاء")}</button></div>
+            </Card>)}
+      </>);
+      case "issue it": return (
+        <Card>
+          <BlockHeader title={b.title} sub={b.line} />
+          <div className="space-y-2 px-5 py-4">
+            {(b.rows ?? []).map((r) => {
+              const k = r.key as BlKind, off = r.kind === "blocked";
+              return (
+                <label key={k} className={cx("flex items-start gap-3 rounded-xl border px-4 py-3 text-[13px]", off ? "cursor-not-allowed opacity-60" : "cursor-pointer", kind === k ? "border-sea-400 bg-white ring-2 ring-sea-400/15" : "border-line bg-surface-solid/60")}>
+                  <input type="radio" name="bl-kind" disabled={off} checked={kind === k} onChange={() => setKind(k)} className="mt-0.5 accent-sea-500" />
+                  <span><span className="block font-semibold">{say(r.heading)}{r.kind === "suggested" ? <span className="font-normal text-muted"> · {tx("suggested", "مقترحة")}</span> : null}</span>{r.line && <span className="text-muted">{say(r.line)}</span>}</span>
+                </label>
+              );
+            })}
+            {asksAgent && <div className="pt-2"><AgentPicker id="bl-agent" mode="sea" s={s} value={agent} onChange={setAgent} st={st} title={tx("Your agent at the port of discharge (issues the delivery order)", "وكيلكم في ميناء التفريغ (يصدر إذن التسليم)")} /></div>}
+            {kind === "ebl" && <RulebookNote org={st.orgs[org]} className="pt-1 text-[12.5px] text-muted" />}
+            {/* the day the goods actually went on board: the draft's day was planned (UCP 600 Art. 20(a)(ii)) */}
+            {!amending && <div className="pt-2"><label className={label} htmlFor="bl-onboard-at">{tx("Shipped on board", "تاريخ الشحن على متن السفينة")}</label>
+              <input id="bl-onboard-at" type="date" value={boardDay} onChange={(e) => setBoardDay(e.target.value)} className={field} /></div>}
+            <button disabled={(kind === "ebl" && !!eblBlocked) || !partyOk(agent) || !onBoardYet({ onBoard: boarded })} onClick={() => setSign(true)} className={cx(btn.primary, "mt-2 w-full")}>{tx("Sign and issue", "وقّعوا وأصدروا")}</button>
+            {!onBoardYet({ onBoard: boarded }) && <p className="text-[12.5px] text-muted">{say(bw.onBoard(boarded!))}</p>}
+          </div>
+        </Card>
+      );
+      case "the form": return (
+        <Card className="p-5">
+          <BlFields f={shown} set={set} s={s} st={st} readOnly={!editable} titleFixed={amending} />
+          {editable && (
+            <div className="mt-6 flex flex-wrap items-center gap-2 border-t border-line pt-5">
+              <button onClick={() => { saveBl(actor, s.id, blEdits(f)); setSaved(true); }} className={btn.secondary}>{saved ? tx("Saved", "حُفظت") : tx("Save", "احفظوا")}</button>
+              {amending
+                ? <button disabled={!ok} onClick={() => { saveBl(actor, s.id, blEdits(f)); setSign(true); }} className={btn.primary}>{say(bw.reissue)}</button>
+                : <button disabled={!ok} onClick={() => { saveBl(actor, s.id, blEdits(f)); sendBlForCheck(actor, s.id); }} className={btn.primary}><Send className="size-4" />{say(bw.send)}</button>}
+              {!ok && <span className="text-[12.5px] text-muted">{tx("Number, booking, vessel, voyage, port of loading, on-board date, packages, containers and seals first.", "الرقم والحجز والسفينة والرحلة وميناء الشحن وتاريخ الشحن والطرود والحاويات والأختام أولاً.")}</span>}
+            </div>
+          )}
+        </Card>
+      );
+      case "the bill as issued": return (<>
+        {b.title && <div className="mb-2 text-[13px] font-semibold">{say(b.title)}</div>}
+        <BlPaper f={shown} st={st} kind={bl.state === "approved" || early ? kind : bl.kind ?? kind} />
+      </>);
+    }
+  };
+  // (the heading over the page; the bill as it will be issued beside the rest)
+  const drawn = (where: "top" | "main" | "side") => page.filter((b) => b.shown && (b.id === "the heading" ? "top" : b.id === "the bill as issued" ? "side" : "main") === where).map((b) => <Fragment key={b.id}>{draw(b)}</Fragment>);
   return (
     <>
-      <h1 className="title text-[22px] sm:text-[26px]">{amending ? say(bw.amendTitle) : L(docOn(s, "BL"))} <span className="ltr font-mono text-[15px] font-normal text-muted">{bl.number}</span></h1>
-      <p className="mt-1 text-[13.5px] text-muted"><span className="ltr font-mono">{s.id}</span> · {L(s.goods)}</p>
+      {/* the page as its model lays it out */}
+      {drawn("top")}
       <div className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,480px)]">
-        <div className="min-w-0 space-y-5">
-          <Card className={cx("px-5 py-4 text-[13.5px]", bl.state === "changes" ? "border-warn/40" : bl.state === "approved" ? "border-ok/40" : "")}>{status}</Card>
-          {bl.state === "checking" && !early && <button onClick={() => setEarly(true)} className={btn.secondary}>{say(bw.early)}</button>}
-          {amending && bl.amend && (decline === null
-            ? <button onClick={() => setDecline("")} className={btn.secondary}>{tx("Decline the amendment", "اعتذروا عن التعديل")}</button>
-            : <Card className="space-y-2 px-5 py-4">
-                <label htmlFor="bl-decline" className="block text-[13px] font-medium">{tx("Why you decline it", "سبب الاعتذار")}</label>
-                <textarea id="bl-decline" rows={2} value={decline} onChange={(x) => setDecline(x.target.value)} className={field} />
-                <p className="text-[12px] text-muted">{tx("The bill stands as issued. The holder reads your reason.", "يبقى السند كما صدر، ويقرأ الحامل سببكم.")}</p>
-                <div className="flex gap-2"><button disabled={!decline.trim()} onClick={() => { endBlAmendment(actor, s.id, decline); setDecline(null); }} className={btn.primary}>{tx("Decline", "اعتذروا")}</button><button onClick={() => setDecline(null)} className={btn.secondary}>{tx("Cancel", "إلغاء")}</button></div>
-              </Card>)}
-          {(bl.state === "approved" || (bl.state === "checking" && early)) && (
-            <Card>
-              <CardHeader title={tx("Issue it", "أصدروها")} sub={s.billKind ? tx("The form the buyer and seller agreed, as the file records it.", "النوع الذي اتفق عليه المشتري والبائع كما يسجّله الملف.") : pay ? say(bw.suggested(pay.k, suggested)) : undefined} />
-              <div className="space-y-2 px-5 py-4">
-                {offered.map((k) => {
-                  const off = k === "ebl" && !!eblBlocked;
-                  return (
-                    <label key={k} className={cx("flex items-start gap-3 rounded-xl border px-4 py-3 text-[13px]", off ? "cursor-not-allowed opacity-60" : "cursor-pointer", kind === k ? "border-sea-400 bg-white ring-2 ring-sea-400/15" : "border-line bg-surface-solid/60")}>
-                      <input type="radio" name="bl-kind" disabled={off} checked={kind === k} onChange={() => setKind(k)} className="mt-0.5 accent-sea-500" />
-                      <span><span className="block font-semibold">{kindOf(k).name}{k === suggested && !s.billKind ? <span className="font-normal text-muted"> · {tx("suggested", "مقترحة")}</span> : null}</span><span className="text-muted">{off ? `${eblBlocked}.${s.billKind ? "" : ` ${tx("Issue a sea waybill or paper meanwhile.", "أصدروا مستند شحن بحرياً غير قابل للتداول، أو سند شحن ورقياً، في الأثناء.")}`}` : kindOf(k).hint}</span></span>
-                    </label>
-                  );
-                })}
-                {asksAgent && <div className="pt-2"><AgentPicker id="bl-agent" mode="sea" s={s} value={agent} onChange={setAgent} st={st} title={tx("Your agent at the port of discharge (issues the delivery order)", "وكيلكم في ميناء التفريغ (يصدر إذن التسليم)")} /></div>}
-                {kind === "ebl" && <RulebookNote org={st.orgs[org]} className="pt-1 text-[12.5px] text-muted" />}
-                {/* the day the goods actually went on board: the draft's day was planned (UCP 600 Art. 20(a)(ii)) */}
-                {!amending && <div className="pt-2"><label className={label} htmlFor="bl-onboard-at">{tx("Shipped on board", "تاريخ الشحن على متن السفينة")}</label>
-                  <input id="bl-onboard-at" type="date" value={boardDay} onChange={(e) => setBoardDay(e.target.value)} className={field} /></div>}
-                <button disabled={(kind === "ebl" && !!eblBlocked) || !partyOk(agent) || !onBoardYet({ onBoard: boarded })} onClick={() => setSign(true)} className={cx(btn.primary, "mt-2 w-full")}>{tx("Sign and issue", "وقّعوا وأصدروا")}</button>
-                {!onBoardYet({ onBoard: boarded }) && <p className="text-[12.5px] text-muted">{say(bw.onBoard(boarded!))}</p>}
-              </div>
-            </Card>
-          )}
-          {/* once issued, the bill is the record: the form behind it goes away */}
-          {!(bl.state === "issued" && !amending) && <Card className="p-5">
-            <BlFields f={shown} set={set} s={s} st={st} readOnly={!editable} titleFixed={amending} />
-            {editable && (
-              <div className="mt-6 flex flex-wrap items-center gap-2 border-t border-line pt-5">
-                <button onClick={() => { saveBl(actor, s.id, blEdits(f)); setSaved(true); }} className={btn.secondary}>{saved ? tx("Saved", "حُفظت") : tx("Save", "احفظوا")}</button>
-                {amending
-                  ? <button disabled={!ok} onClick={() => { saveBl(actor, s.id, blEdits(f)); setSign(true); }} className={btn.primary}>{say(bw.reissue)}</button>
-                  : <button disabled={!ok} onClick={() => { saveBl(actor, s.id, blEdits(f)); sendBlForCheck(actor, s.id); }} className={btn.primary}><Send className="size-4" />{say(bw.send)}</button>}
-                {!ok && <span className="text-[12.5px] text-muted">{tx("Number, booking, vessel, voyage, port of loading, on-board date, packages, containers and seals first.", "الرقم والحجز والسفينة والرحلة وميناء الشحن وتاريخ الشحن والطرود والحاويات والأختام أولاً.")}</span>}
-              </div>
-            )}
-          </Card>}
-        </div>
-        <div className="xl:sticky xl:top-6 xl:self-start">
-          <div className="mb-2 text-[13px] font-semibold">{bl.state === "issued" && !amending ? tx("As issued", "كما صدر") : tx("As it will be issued", "كما سيصدر")}</div>
-          <BlPaper f={shown} st={st} kind={bl.state === "approved" || early ? kind : bl.kind ?? kind} />
-        </div>
+        <div className="min-w-0 space-y-5">{drawn("main")}</div>
+        <div className="xl:sticky xl:top-6 xl:self-start">{drawn("side")}</div>
       </div>
       <SignDrawer open={sign} onClose={() => setSign(false)} tone="company" act={{ name: "issueBl", subject: s.id }}
         signer={{ name: person.name, role: person.role, org: st.orgs[org].name, unnamed: person.unnamed }}

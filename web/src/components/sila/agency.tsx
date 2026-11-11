@@ -1,15 +1,15 @@
 "use client";
 import { agencyActs, atCustoms } from "@/lib/sila/policy";
-import { addProofText, agencyNoteWords, agencyStatusWords, agencyViewWords, arrivesAfterWords, askAgainText, askAgainWords, askedFor, askedOnWords, byDocument, checkedCountWords, decisionRecordWords, docProblemsWords, docsStandWords, liftedWords, onFileWords, outcomeShort, pathShort, placesFor, recordedByWords, refusalRecordWords, refusedTimesWords, requestedOnWords, worst, yoursToCheckWords, type About } from "@/lib/sila/agency-words";
+import { addProofText, agencyNoteWords, agencyViewWords, askAgainText, askAgainWords, askedFor, askedOnWords, byDocument, checkedCountWords, decisionRecordWords, docProblemsWords, docsStandWords, liftedWords, onFileWords, outcomeShort, pathShort, placesFor, recordedByWords, refusalRecordWords, refusedTimesWords, requestedOnWords, worst, type About } from "@/lib/sila/agency-words";
 import Link from "next/link";
 import { useState } from "react";
 import { CalendarCheck, CheckCheck, ChevronDown, CircleCheck, CircleDashed, CircleX, FileText, ShieldBan, TriangleAlert } from "lucide-react";
 import { fmtDate, homeAt, kwDayOf } from "@/lib/format";
-import { decisionOf, agencyScope, agencyChecks, finalFor, agencyItems, agencyLines, releaseOf, deciders, forAgency, BOOKING, checkSummary, CLASS, isRefusal, kucasClass, lineRisk, measuresFor, measureText, needsBooking, outcomesOf, regimeOf, outcomeName, pathName, PLAN_RULES, planMeaning, refusals, RISK, sidesFor, suggestPath, type AgencyCheck } from "@/lib/sila/agency";
+import { decisionOf, agencyScope, agencyChecks, agencyItems, agencyLines, releaseOf, deciders, forAgency, BOOKING, checkSummary, CLASS, isRefusal, kucasClass, lineRisk, measuresFor, measureText, needsBooking, outcomesOf, regimeOf, outcomeName, pathName, PLAN_RULES, planMeaning, refusals, RISK, sidesFor, suggestPath, type AgencyCheck } from "@/lib/sila/agency";
 import { docOn, POSTS } from "@/lib/sila/catalog";
 import { seesDoc } from "@/lib/sila/view";
 import { hasArrived } from "@/lib/sila/engine";
-import { agencyDecides, flags, outcomeBlockers, refusals as stopping } from "@/lib/sila/procedure";
+import { agencyDecides, flags, outcomeBlockers } from "@/lib/sila/procedure";
 import type { Blocker } from "@/lib/sila/refuse";
 import { GoAhead } from "./go-ahead";
 import type { Me } from "@/lib/sila/me";
@@ -26,7 +26,8 @@ import { useMe } from "@/lib/sila/me";
 import { useT } from "../i18n-provider";
 import { Badge, btn, Card, CardHeader, cx, field, Flag, label, More } from "../ui";
 import { AnswerBy, byOf, useNow, useSay, useTx, WithRefs } from "./bits";
-import { StepList, type Step } from "./steps";
+import { MetaLine, StepList, type Step } from "./steps";
+import type { Meta, PageBlock } from "@/lib/sila/page";
 
 /** What an agency still acts on: a live file whose goods it hasn't decided on yet (procedure.ts). */
 export const isOpenForAgency = agencyDecides;
@@ -149,92 +150,48 @@ function DocumentCheck({ s, me, checks, ahead, readOnly }: { s: Shipment; me: Me
 }
 
 /**
- * The agency's work on a shared file, as steps: check the documents against its rules before the goods land, plan
- * what happens on arrival, decide the importer's warehouse request if there is one, and record the outcome its own
- * system decided. Planning doesn't wait for the documents, so more than one step can be in hand at once.
+ * The agency's work on a shared file, as steps, drawn from its page's model (agency-page.ts agencyStepList): check the
+ * documents against its rules before the goods land, plan what happens on arrival, and record the outcome its own system
+ * decided. The model says each step; the screen carries the forms. `onPlan`: open the plan's form, or close it.
  */
-export function AgencySteps({ s, me }: { s: Shipment; me: Me }) {
-  const { L, lang } = useT();
+export function AgencySteps({ s, me, block, onPlan }: { s: Shipment; me: Me; block: PageBlock; onPlan: (on: boolean) => void }) {
   const tx = useTx(), say = useSay();
-  const [editingPlan, setEditingPlan] = useState(false);
   const st = me.st;
   const side = s.agencies?.[me.org.id];
-  const checks = agencyChecks(st, s, me.org);
-  const sum = checkSummary(checks);
-  const released = releaseOf(s, me.org);
-  const before = isOpenForAgency(s, me.org.id) && !released;
-  // what the agency's outcome usually waits for (procedure.ts): the goods here. The decision is the agency's: it may
-  // record it before, and the file records what was open
-  const toDecide = outcomeBlockers(st, s, me.org.id, "-");
-  const who = (p?: string) => L(st.people[p ?? ""]?.name ?? { en: "", ar: "" });
-  const day = (iso: string) => fmtDate(iso, lang);
-  const o = side?.outcome;
-  // a re-test isn't the outcome yet: the agency records another once the result is in
-  const final = o && finalFor(me.org, o.kind) ? o : undefined;
-  const relDoc = released?.doc ? st.docs[released.doc] : undefined;
-  // a body without its own scheme here has no plan step: it decides in its own system
-  const plans = (agencyScope(me.org)?.paths.length ?? 0) > 0;
+  // (the checks themselves, and what the outcome's form records was still open: the forms' data)
+  const checks = agencyChecks(st, s, me.org), sum = checkSummary(checks);
+  const open = flags(outcomeBlockers(st, s, me.org.id, "-"));
   const now = useNow();
-
-  // where the file stands for the agency, in one line
-  const status = say(agencyStatusWords(st, s, me.org, now));
-
-  const ahead = before && !hasArrived(s, now);
-  const yours = s.checklist.filter((i) => i.doc && seesDoc(me.st, s, me.org.id, i.doc)).map((i) => docOn(s, i.type));
-  const allChecks = <More show={say(checkedCountWords(checks.length))} hide={tx("Hide", "إخفاء")}><div className="my-2"><CheckRows checks={checks} /></div></More>;
-  const steps: Step[] = [
-    side?.checked ? {
-      name: tx("Check the documents", "مراجعة المستندات"), done: tx("Documents checked", "رُوجعت المستندات"), state: "done",
-      meta: <><span className="block">{who(side.checked.by)} · {fmtDate(side.checked.at, lang, true)}</span>{checks.length > 0 && allChecks}</>,
-    } : before ? {
-      name: tx("Check the documents", "مراجعة المستندات"), state: "current",
-      body: <>
-        {checks.length ? <DocumentCheck s={s} me={me} checks={checks} ahead={ahead} /> : <p className="text-muted">{yours.length
-          // a body whose rules Sila doesn't check: the documents it has on the file, to check in its own terms
-          ? say(yoursToCheckWords(yours))
-          : tx("Nothing to check on the documents for these goods.", "لا شيء يُفحص في مستندات هذه البضاعة.")}</p>}
-        {!sum.fail && !sum.pending && <button onClick={() => markAgencyChecked(me.actor, s.id)} className={cx(btn.primary, "w-full sm:w-auto")}><CheckCheck className="size-4" />{tx("Mark the documents checked", "علّموا المستندات مراجَعةً")}</button>}
-        {(sum.fail > 0 || sum.pending > 0) && <p className="text-[12px] text-faint">{sum.fail ? tx("You mark them checked once they're put right.", "تعلّمونها مراجَعةً بعد تصحيحها.") : tx("You mark them checked once they're all in.", "تعلّمونها مراجَعةً بعد وصولها كلها.")}</p>}
-      </>,
-    } : {
-      name: tx("Check the documents", "مراجعة المستندات"), state: "skipped",
-      meta: <><span className="block">{released ? tx("Not checked here before your certificate was issued", "لم تُراجع هنا قبل إصدار شهادتكم") : tx("Not checked before the declaration", "لم تُراجع قبل تقديم البيان")}</span>{allChecks}</>,
-    },
-    ...(!plans ? [] : [side?.plan && !editingPlan ? {
-      name: tx("Plan on arrival", "الخطة عند الوصول"), done: tx("Planned", "خُطّط لها"), state: "done" as const,
-      meta: <>
-        <span className="block font-medium text-fg">{L(pathName(me.org, side.plan.path))}</span>
-        <span className="block">{side.booked && <>{L(BOOKING[side.booked.kind])} {tx("on", "في")} {day(side.booked.on)} · {L(side.booked.place)} · </>}{who(side.plan.by)} · {tx("the importer and broker see it", "يراه المستورد والمخلّص")}</span>
-        {/* the arrival moved past the day planned: the goods aren't there on it */}
-        {before && side.booked && s.eta && kwDayOf(side.booked.on) < kwDayOf(s.eta) && <span className="block font-medium text-warn">{say(arrivesAfterWords(s.eta))}</span>}
-        {before && <button onClick={() => setEditingPlan(true)} className="mt-1 text-[12.5px] font-medium text-accent-text hover:underline">{tx("Change the plan", "غيّروا الخطة")}</button>}
-      </>,
-    } : before && (side?.checked || editingPlan || !ahead) ? {
-      name: tx("Plan on arrival", "الخطة عند الوصول"), state: "current",
-      body: <PlanForm s={s} me={me} onDone={() => setEditingPlan(false)} onCancel={side?.plan ? () => setEditingPlan(false) : undefined} />,
-    } : before ? {
-      // one step at a time: the plan follows the documents, unless the agency plans ahead of them
-      name: tx("Plan on arrival", "الخطة عند الوصول"), state: "later" as const,
-      hint: <>{tx("Once the documents are checked.", "بعد مراجعة المستندات.")} <button onClick={() => setEditingPlan(true)} className="font-medium text-accent-text hover:underline">{tx("Plan now", "خطّط الآن")}</button></>,
-    } : { name: tx("Plan on arrival", "الخطة عند الوصول"), state: "skipped" as const, meta: released ? tx("Your certificate was issued: nothing to plan", "صدرت شهادتكم: لا شيء للتخطيط") : tx("Not planned before the declaration", "لم يُخطط قبل تقديم البيان") }] as Step[]),
-    final ? {
-      name: tx("Outcome", "النتيجة"), done: L(outcomeName(me.org, final.kind)), state: "done",
-      meta: <>{tx("decided in your system", "صدر في نظامكم")} · <span className="ltr font-mono">{final.ref}</span> · {who(final.by)} · {day(final.at)}{final.note ? ` · ${final.note}` : ""}{relDoc && relDoc.number !== final.ref && <span className="block">{L(released!.label)} {tx("issued", "صدر")} · <span className="ltr font-mono">{relDoc.number}</span></span>}</>,
-    } : !toDecide.length ? { name: tx("Outcome", "النتيجة"), state: "current", body: <>
-      {o && <p className="text-muted">{L(outcomeName(me.org, o.kind))} · <span className="ltr font-mono">{o.ref}</span> · {day(o.at)}</p>}
-      <OutcomeForm s={s} me={me} />
-    </> }
-    : !stopping(toDecide).length ? { name: tx("Outcome", "النتيجة"), state: "later", hint: <>
-      {o && <span className="block text-fg">{L(outcomeName(me.org, o.kind))} · <span className="ltr font-mono">{o.ref}</span> · {day(o.at)}</span>}
-      <EarlyOutcome s={s} me={me} open={flags(toDecide)} />
-    </> }
-    : { name: tx("Outcome", "النتيجة"), state: "later", hint: L(toDecide[0].reason) },
-  ];
-  return (
-    <>
-      <StepList title={tx("Steps", "الخطوات")} status={status} steps={steps} />
-    </>
-  );
+  const ahead = !hasArrived(s, now);
+  const allChecks = (show: Bi) => <More show={say(show)} hide={tx("Hide", "إخفاء")}><div className="my-2"><CheckRows checks={checks} /></div></More>;
+  const lines = (ts?: Bi[]) => ts?.map((t, i) => <p key={i} className="text-muted">{say(t)}</p>);
+  const steps: Step[] = (block.steps ?? []).map((x) => {
+    const head: Step = { name: say(x.name), done: say(x.done), state: x.state, ...(x.hint ? { hint: say(x.hint) } : {}) };
+    const metaOf = (m?: Meta) => m && <span className="block"><MetaLine m={m} /></span>;
+    switch (x.key) {
+      case "check": return { ...head,
+        meta: x.meta && <>{metaOf({ ...x.meta, extra: undefined })}{x.meta.extra && checks.length > 0 && allChecks(x.meta.extra)}</>,
+        body: x.state === "current" && <>
+          {checks.length > 0 && <DocumentCheck s={s} me={me} checks={checks} ahead={ahead} />}
+          {lines(x.text)}
+          {!sum.fail && !sum.pending && <button onClick={() => markAgencyChecked(me.actor, s.id)} className={cx(btn.primary, "w-full sm:w-auto")}><CheckCheck className="size-4" />{tx("Mark the documents checked", "علّموا المستندات مراجَعةً")}</button>}
+        </> };
+      case "plan": return { ...head,
+        meta: x.meta && <>
+          {x.meta.status && <span className="block font-medium text-fg">{say(x.meta.status)}</span>}
+          {metaOf({ ...x.meta, status: undefined })}
+          {x.warn && <span className="block font-medium text-warn">{say(x.warn)}</span>}
+          {x.state === "done" && x.form && <button onClick={() => onPlan(true)} className="mt-1 text-[12.5px] font-medium text-accent-text hover:underline">{tx("Change the plan", "غيّروا الخطة")}</button>}
+        </>,
+        ...(x.state === "later" && x.form ? { hint: <>{x.hint && say(x.hint)} <button onClick={() => onPlan(true)} className="font-medium text-accent-text hover:underline">{tx("Plan now", "خطّط الآن")}</button></> } : {}),
+        body: x.state === "current" && <PlanForm s={s} me={me} onDone={() => onPlan(false)} onCancel={side?.plan ? () => onPlan(false) : undefined} /> };
+      default: return { ...head,
+        meta: metaOf(x.meta),
+        ...(x.state === "later" && x.form ? { hint: <>{x.hint && <span className="block">{say(x.hint)}</span>}<EarlyOutcome s={s} me={me} open={open} /></> } : {}),
+        body: x.state === "current" && <>{lines(x.text)}<OutcomeForm s={s} me={me} /></> };
+    }
+  });
+  return <StepList title={block.title ? say(block.title) : undefined} status={block.line ? say(block.line) : undefined} steps={steps} />;
 }
 
 /**
@@ -666,12 +623,10 @@ export function AgenciesCard({ s, me }: { s: Shipment; me: Me }) {
  */
 /** The agency's outcome before the procedure expects it (the goods not here yet): its own call. */
 function EarlyOutcome({ s, me, open }: { s: Shipment; me: Me; open: Blocker[] }) {
-  const { L } = useT();
   const tx = useTx();
   const [shown, setShown] = useState(false);
   return (
     <>
-      <span className="block">{L(open[0].reason)}</span>
       {!shown ? <button onClick={() => setShown(true)} className={cx(btn.secondary, "mt-2 px-3 py-1.5 text-[12.5px]")}>{tx("Record it now", "سجّلوها الآن")}</button>
         : <div className="mt-2 text-fg"><OutcomeForm s={s} me={me} open={open} /></div>}
     </>

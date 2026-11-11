@@ -2,7 +2,7 @@ import { lowerFirst, tidy, type Bi } from "../i18n";
 import { releaseByImporterWords } from "./broker-words";
 import { declarationCard } from "./declaration-card";
 import { dutySaid } from "./filing";
-import type { PageBlock, PageStep } from "./page";
+import { onePage, pageNames, pageThings, type PageBlock, type PageStep } from "./page";
 import { canRecordRelease, type Actor } from "./policy";
 import type { Shipment, State } from "./types";
 
@@ -63,10 +63,11 @@ export function declarationSteps(st: State, s: Shipment, a: Actor): PageStep[] {
 /** The declaration sheet, block by block, as the person at the brokerage reads it. */
 export function declarationSheetPage(st: State, s: Shipment, a: Actor): PageBlock[] {
   const c = declarationCard(st, s, a), open = c.data.toPrepare;
-  return [
+  // (the sheet draws these blocks' lines as they come from here, said once: page.ts onePage)
+  return onePage([
     { id: "the declaration's steps", shown: true, title: b("Steps", "الخطوات"), line: c.status, steps: declarationSteps(st, s, a) },
     { id: "still open", shown: open.length > 0, title: b("Still open", "لم يكتمل بعد"), line: c.open?.sub, rows: open.map((x) => ({ heading: x.reason, sentence: true as const })) },
-    { id: "the filing package", shown: true, title: b("Filing package", "ملف التقديم"), line: c.package.sub,
+    { id: "the filing package", shown: true, act: true, title: b("Filing package", "ملف التقديم"), line: c.package.sub,
       rows: c.notes.map((n) => ({ heading: n.label, line: n.found?.en ? n.found : undefined })) },
-  ];
+  ], pageNames(st, s), pageThings(s));
 }
