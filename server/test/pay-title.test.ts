@@ -377,7 +377,8 @@ describe("payment and title, every combination", () => {
     check("approved");
     // against acceptance the bank's part runs past the declaration, to the draft's maturity
     if (pay === "da") {
-      plan("qibla", "accepted", /^Draft accepted/, "wait");
+      // (accepted, the acceptance is done on the bank's collection list; its step is the draft's maturity: D425)
+      plan("qibla", "accepted", /^Waiting for the draft to fall due$/, "wait");
       now = Date.parse(maturity) + DAY;
       COMMANDS.recordBankAct(st, actor("qibla"), id, live()[0].id, "paid", "QB-3");
       check("paid");

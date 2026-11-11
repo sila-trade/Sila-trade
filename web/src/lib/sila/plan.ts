@@ -1484,8 +1484,8 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     }
     // (collecting, the accepted draft is done on its step list and its maturity is the draft's step in hand: the list
     // leads with it and says its day; nothing above it says either again)
-    if (set && last?.kind === "accepted" && s.payment === "cad" && s.bank === me.org.id) return { step: "draft", tone: "wait", title: L(actName(s, last.kind, set.acts)),
-      body: tx(`When the draft falls due, record whether ${buyer} paid it.`, `عند استحقاق الكمبيالة، سجّلوا هل سدّدها المستورد ${buyer}.`), primary: open };
+    if (set && last?.kind === "accepted" && s.payment === "cad" && s.bank === me.org.id) return { step: "draft", tone: "wait", title: tx("Waiting for the draft to fall due", "بانتظار استحقاق الكمبيالة"),
+      body: tx(`Once it falls due, record whether ${buyer} paid it.`, `عند استحقاقها، سجّلوا هل سدّدها المستورد ${buyer}.`), primary: open };
     if (set && last) return { tone: "wait", title: L(actName(s, last.kind, set.acts)), body: last.kind === "accepted" && last.maturity
       ? tx(`The draft matures on ${day(last.maturity, "en")}. Record then whether it was paid.`, `تستحق الكمبيالة في ${day(last.maturity, "ar")}. سجّلوا حينها هل دُفعت.`)
       : tx(`${last.ref ? `Reference ${last.ref}, ` : ""}${day(last.at, "en")}.`, `${last.ref ? `المرجع ${last.ref}، ` : ""}${day(last.at, "ar")}.`), primary: open };

@@ -840,7 +840,7 @@ export function DeclineCredit({ s, me }: { s: Shipment; me: Me }) {
  */
 export function CollectionSteps({ s, me, token, lead }: { s: Shipment; me: Me; token?: string;
   /** the page's lead step, when it is the step in hand here (file-page.ts stepsLead): the list leads the page with it */
-  lead?: { body: string; also?: string[]; primary?: { kind: string; href?: string; label?: string }; secondary?: { kind: string; href?: string; label?: string } } }) {
+  lead?: { title: string; body: string; also?: string[]; primary?: { kind: string; href?: string; label?: string }; secondary?: { kind: string; href?: string; label?: string } } }) {
   const { L, lang } = useT();
   const say = useSay();
   const [view, setView] = useState<string | null>(null);
@@ -894,7 +894,7 @@ export function CollectionSteps({ s, me, token, lead }: { s: Shipment; me: Me; t
   ];
   // (where it stands is the bank's step: leading its page, or, when it is the step in hand here, its lines open that step
   // and the list leads the page)
-  const shown = lead ? steps.map((x) => x.state !== "current" ? x : { ...x, body: <>{lead.body && <p className="text-fg"><WithRefs text={tidy(lead.body)} numbered /></p>}
+  const shown = lead ? steps.map((x) => x.state !== "current" ? x : { ...x, name: lead.title, body: <>{lead.body && <p className="text-fg"><WithRefs text={tidy(lead.body)} numbered /></p>}
     {lead.also?.map((t) => <p key={t} className="text-muted">{t}</p>)}{x.body}
     {/* (where the step's act is taken elsewhere, the eBL passed on the titles page: its link, as the lead step had it) */}
     {[lead.primary, lead.secondary].some((a) => a?.kind === "link" && a.href) && <div className="flex flex-wrap gap-2">
