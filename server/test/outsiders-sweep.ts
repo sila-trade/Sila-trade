@@ -55,9 +55,8 @@ for (const [name, fn] of Object.entries(COMMANDS)) {
 // journeys-outsiders-<k>.test.ts), or the walks SILA_OUTSIDERS names ("turns:1/4"): the parties as they act
 if (process.env.SILA_OUTSIDERS) (globalThis as { journeys?: string }).journeys = process.env.SILA_OUTSIDERS;
 const share = (globalThis as { journeys?: string }).journeys?.startsWith("picked:");
-// (every party's screen at every step of these walks is checked where they run on their own, journeys.test.ts: here
-// only who may act; release run 363's four parts took 12 to 25 minutes, these four files the longest)
-(globalThis as { screensElsewhere?: boolean }).screensElsewhere = !process.env.SILA_OUTSIDERS;
+// (every party's screen at every step of these walks is checked here too, and every act a screen offers, which the sweep
+// tries by each outsider: journeys.test.ts, run as it stands, walks them all only for what they reach together)
 await import("./journeys.test");
 
 it("no company acts on a file it has no part in, whatever command it gives", () => {

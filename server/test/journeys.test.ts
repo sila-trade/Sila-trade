@@ -607,9 +607,14 @@ const STATES = process.env.JOURNEY_STATES;
 // SILA_WALKS=quick (the quick lane before a commit, scripts/test.mjs): every walk and what must hold at its end, without
 // the checks on every party's screen at every step; the release gate (scripts/check.sh --full) and CI run those too
 const QUICK = process.env.SILA_WALKS === "quick";
-// (a file that walks the picked walks again for another check, outsiders-sweep.ts, leaves their screens to this file,
-// which checks every party's screen on every one of them already)
-const SCREENS_ELSEWHERE = (globalThis as { screensElsewhere?: boolean }).screensElsewhere === true;
+// (the picked walks, run as this file stands, only walk: every party's screen at every step of each, and every act a
+// screen offers, is checked in the outsiders' four files (journeys-outsiders-<k>.test.ts), each a share of the same
+// walks, beside who may act; here, what they reach together, every order of the trade. The main file took 14 minutes,
+// the release run's longest, walking every screen the four files walked again. SILA_PICKED_SCREENS=1 checks them here)
+const SCREENS_ELSEWHERE = running === "picked" && !SHARES && !process.env.SILA_PICKED_SCREENS;
+// (and what each party is told, for the text audit, is written where the screens are checked: the same walks, the same
+// files, never written over here with nothing)
+const TEXT_HERE = SCREENS_ELSEWHERE ? undefined : TEXT;
 /**
  * the generated walks a run takes: all of them at the release gate (scripts/check.sh --full, CI); before a commit, to
  * keep that gate quick, a fixed fifth of them, or one walk for each value of `key` (each turn once). The pairs and the
@@ -1277,9 +1282,6 @@ function snapshotOf(where: string) {
   const opened = new Date(Date.parse(s.createdAt) + 3 * 3_600_000).toISOString().slice(0, 10);
   for (const i of s.checklist.filter((x) => s.shippedAtOpening && isOpen(x) && x.dueAt && new Date(Date.parse(x.dueAt) + 3 * 3_600_000).toISOString().slice(0, 10) < opened))
     problems.push(`${where}: the ${i.type} is due ${i.dueAt!.slice(0, 10)}, before the file was opened (${opened})`);
-  // (a file that leaves the screens elsewhere still tries every act a party's screen offers it: outsiders-sweep.ts tries
-  // each again by every company with no part in the file, and some commands only a screen offers)
-  if (!QUICK && SCREENS_ELSEWHERE && OFFERED) offered(where);
   if (!QUICK && !SCREENS_ELSEWHERE) screens(where, notices.filter((x) => x.href.includes(id) || x.title.en.includes(id) || x.body.en.includes(id)), mails.filter((m) => m.shipment === id));
   // the importer's steps follow the order the trade runs this file's choices in, and run forward in time
   for (const x of stepOrderProblems(s)) problems.push(`${where}: ${x}`);
@@ -1301,7 +1303,7 @@ function snapshotOf(where: string) {
   };
   for (const x of notices) if (x.href.includes(id) || x.title.en.includes(id) || x.body.en.includes(id)) { log.push(`  ✉ ${nm(x.org)}: ${x.title.en} — ${x.body.en}`); said(nm(x.org), `${x.title.en} — ${x.body.en}`); }
   for (const m of mails) if (m.shipment === id && !st.orgs[m.to]?.member && m.token) { log.push(`  ✉ ${nm(m.to)} (link e-mail, ${m.kind ?? ""}): ${m.subject.en}${m.body ? ` — ${m.body.en}` : ""}`); said(nm(m.to), `${m.subject.en} ${m.body?.en ?? ""}`); }
-  if (TEXT) {
+  if (TEXT_HERE) {
     // (what the parties type, shown as they wrote it, and the companies' names in both languages, each once, to read
     // the texts by)
     if (!textSeen.has("typed")) { textSeen.add("typed"); texts.push(JSON.stringify({ k: "typed", texts: TYPED })); }
@@ -3027,7 +3029,7 @@ function walk(name: string, opening: Partial<NewShipment>, p: Pace, setup: Setup
     if (st.docs && Object.values(st.docs).some((d) => d.shipment === id)) problems.push("the file is deleted, but its documents are kept");
     log.push("", "## Checks", ...(problems.length ? [...new Set(problems)].map((x) => `- ${x}`) : ["- none"]));
     if (OUT) fs.writeFileSync(`${OUT}/${config}.md`, log.join("\n"));
-    if (TEXT) fs.writeFileSync(`${TEXT}/${config}.jsonl`, texts.join("\n"));
+    if (TEXT_HERE) fs.writeFileSync(`${TEXT_HERE}/${config}.jsonl`, texts.join("\n"));
     if (SAME) fs.writeFileSync(`${SAME}/${config}.jsonl`, same.join("\n"));
     raised();
     if (process.env.PROBLEMS_OUT && problems.length) fs.appendFileSync(process.env.PROBLEMS_OUT, [...new Set(problems)].map((x) => `${config} | ${x}`).join("\n") + "\n");
@@ -3145,7 +3147,7 @@ function walk(name: string, opening: Partial<NewShipment>, p: Pace, setup: Setup
   for (const o of ORDERS) if (holds(o, choicesOf(s)) && o.does.split("|").some((x) => trace.has(x))) exercised.add(o.id);
   log.push("", "## Checks", ...(problems.length ? [...new Set(problems)].map((x) => `- ${x}`) : ["- none"]));
   if (OUT) fs.writeFileSync(`${OUT}/${config}.md`, log.join("\n"));
-  if (TEXT) fs.writeFileSync(`${TEXT}/${config}.jsonl`, texts.join("\n"));
+  if (TEXT_HERE) fs.writeFileSync(`${TEXT_HERE}/${config}.jsonl`, texts.join("\n"));
   if (SAME) fs.writeFileSync(`${SAME}/${config}.jsonl`, same.join("\n"));
   if (BANK_OUT && (s.payment === "lc" || s.payment === "cad")) fs.appendFileSync(`${BANK_OUT}/${process.pid}.jsonl`, `${JSON.stringify({ config, pace, pay: s.collection ?? s.payment,
     sets: (st.bankSets ?? []).filter((x) => x.shipment === id && x.to).map((x) => ({ to: x.to === s.bank ? "bank" : x.to, acts: (x.acts ?? []).map((k) => `${k.kind}${k.disposal ? `(${k.disposal})` : ""}`),
