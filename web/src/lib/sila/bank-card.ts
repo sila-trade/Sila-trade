@@ -1,12 +1,12 @@
 import { type Bi, listBi } from "../i18n";
 import { docAs } from "./catalog";
 import type { Meta, PageStep } from "./page";
-import { awaitingOriginals, bankOpen, bankSetDocs, callsOnFile, creditConfirmed, eblWithPresentation, nextActs, presentationDue } from "./bank";
+import { awaitingOriginals, bankOpen, bankSetDocs, callsOnFile, creditConfirmed, eblWithPresentation, nextActs, presentationDue, setFooter, setTransport } from "./bank";
 import { actMatures, adviceWords, amendmentWords, creditChanges, answerCollectionWords, callStatus, collectionSetOf, collectionStepsWords, collectionTermsLine, comingToBankWords, docsCount, draweeSaidWords, goodsAtBankWords, importerBankRow, importerBanksSub, instructBankWords, presentationAnswerWords, presentedSetOf, presentSetWords, presentToBankWords, receiveOriginalsWords, recordActWords, replacedSince, sellerBankWords, setCardSub, setPageWords, sendAdviceWords, sendOriginalsWords, setAtBankWords, setStandingWords, waiverAnswerWords } from "./bank-words";
 import { amendmentWaiting, collectingOf, isOpen } from "./engine";
 import { eblReady } from "./kyb";
 import { type Actor, bankJoined, billNotHeld, canAskAnotherBank, canActOnSet, canAnswerAmendment, canAnswerCollection, canMakeBankSet, onImporterSide, canAnswerPresentation, canAnswerWaiver, canInstructCollection, canNameBank, canPresentNow, canPresentSet, canReceiveOriginals, canReleaseGoods, canSendAdvice, canSendSetOriginals, eblActive, saleBeforeRelease } from "./policy";
-import type { BankAct, BankActKind, BankSet, Shipment, State } from "./types";
+import type { BankAct, BankActKind, BankSet, Doc, Shipment, State } from "./types";
 import { bankAtWork, bankSpace } from "./view";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
@@ -266,5 +266,7 @@ export function bankSetsCard(st: State, s: Shipment, org: string, a: Actor) {
 export function setPage(st: State, s: Shipment, set: BankSet, org: string) {
   if (!seesSet(s, set, org)) return undefined;
   const docs = set.docs.map((id) => st.docs[id]).filter(Boolean), all = Object.values(st.docs);
-  return { words: setPageWords(st, s, set, docs.length, org), replaced: docs.map((d) => { const n = all.find((x) => x.supersedes === d.id); return n ? replacedSince(n.version) : undefined; }) };
+  return { words: setPageWords(st, s, set, docs.length, org), replaced: docs.map((d) => { const n = all.find((x) => x.supersedes === d.id); return n ? replacedSince(n.version) : undefined; }),
+    // (its footer, as the page and the PDF print it: the walks read it with the rest, D479)
+    footer: (verifyAt: string) => setFooter(s, setTransport(docs as Doc[]), set.id, verifyAt) };
 }

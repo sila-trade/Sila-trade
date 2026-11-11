@@ -205,8 +205,12 @@ export const sentencesOf = (text: string) => sentences(text);
 
 /** An eBL named in one text as a bill of lading as well, the one document under two names ("issues its bill of lading
  * … Then you pass the eBL to the bank", run L12, D474); its full name and a paper bill it may turn into are not that. */
-export const eblCalledBill = (text: string): boolean =>
-  /\beBL\b/.test(text) && /\bbill of lading\b/i.test(text.replace(/electronic bill of lading(?: \(eBL\))?|paper bills? of lading/gi, ""));
+export const eblCalledBill = (text: string): boolean => {
+  // (its full name and a paper bill set aside; "the electronic bill" names it too: "The bill of lading here is a copy:
+  // title passes only by transfer of the electronic bill", the bank's set page, run L12)
+  const t = text.replace(/electronic bill of lading(?: \(eBL\))?|paper bills? of lading/gi, "");
+  return (/\beBL\b/.test(text) || /\belectronic bill\b/i.test(t)) && /\bbill of lading\b/i.test(t);
+};
 
 /**
  * A day said in the wrong tense for today: "arrives 10 Nov" once the tenth has come, "arrived 28 Nov" before it
