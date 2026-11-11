@@ -52,7 +52,8 @@ export function lowerStart(text: string): string | undefined {
 }
 /**
  * A page that says one thing twice (the owner's rule: a status shows once per screen): the same sentence, or nearly, in
- * two of its blocks or steps as the page shows them (page.ts pageSeen). Run K3 on Test, 10 November: the bank's step
+ * two of its blocks or steps as the page shows them (page.ts pageSeen), or within one: a step headed "Record the originals
+ * received" with a form under it headed the same (run L5 on Test, 11 November, D448). Run K3 on Test, 10 November: the bank's step
  * and the collection's step under it both said "Gulf Horizon Trading marked your request as paid on 11 Nov 2026". Only
  * what is shown counts (a step not yet in hand shows its name and hint, never what it will say), and the same sentence:
  * "the documents released" heading one step and a sentence that only names it elsewhere is no repeat.
@@ -65,7 +66,7 @@ export function saidTwiceOnPage(items: { where: string; heading?: string; lines:
   })).filter((y) => y.w.length >= 3);
   for (let a = 0; a < all.length; a++) for (let b = a + 1; b < all.length; b++)
     // (rows of one list each say their own facts the same way, "Asked by customs · From you": never one thing twice)
-    if (all[a].i !== all[b].i && !(all[a].group && all[a].group === all[b].group) && sameOnPage(all[a].w, all[b].w)) return `"${all[a].x.slice(0, 120)}" (${all[a].where}) and "${all[b].x.slice(0, 120)}" (${all[b].where})`;
+    if (!(all[a].group && all[a].group === all[b].group) && sameOnPage(all[a].w, all[b].w)) return `"${all[a].x.slice(0, 120)}" (${all[a].where}) and "${all[b].x.slice(0, 120)}" (${all[b].where})`;
   return undefined;
 }
 /** Two sentences of a page that say the same: three in four of the longer's words in both, and the same documents where

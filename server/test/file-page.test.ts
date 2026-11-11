@@ -91,6 +91,38 @@ describe("the collecting bank's page says its step once", () => {
     expect(p.lead.title.en).toBe("Your part on this file is done");
     expect(p.twice).toEqual([]);
   });
+
+  it("the originals on their way: the step in hand says what to do once, the form under it its fields alone (D448, run L5 on Test)", () => {
+    const id = COMMANDS.createShipment(st, imp, { mode: "sea", country: "IN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CIF Shuwaikh",
+      codes: ["100630000000"], share: true, broker: "mirqab", payment: "cad", collection: "dp", billKind: "bl" } as never) as string;
+    const s0 = file(id);
+    if (s0.awaitingBroker && s0.brokerAskedAt) COMMANDS.acceptShipment(st, { org: s0.awaitingBroker, person: Object.values(st.people).find((p) => p.org === s0.awaitingBroker && !p.left)!.id }, id);
+    COMMANDS.submitDocument(st, supplier, id, item(id, "PROFORMA")!.key, pdf("PROFORMA"), "link", undefined, { number: "PI-1", date: AT.slice(0, 10), currency: "USD", total: 30000 } as never);
+    COMMANDS.nameBank(st, imp, id, { name: "Sila Test Bank", email: "tester@example.com", country: "KW" });
+    const bank = file(id).bank!;
+    st.orgs[bank].verified = "verified";
+    const desk = { org: bank, person: Object.values(st.people).find((p) => p.org === bank)!.id };
+    COMMANDS.setCollectionTerms(st, supplier, id, { account: "IN12 3456", charges: "drawer", protest: false, onUnpaid: "hold" } as never);
+    COMMANDS.answerCollection(st, desk, id, true, "STB-COL-5");
+    const calls = bankCalls(st, file(id));
+    for (const i of file(id).checklist.filter((x) => (calls.some((t) => answersCall(t, x.type)) || x.type === "BOE") && isOpen(x) && x.owner === "ningbo"))
+      COMMANDS.submitDocument(st, supplier, id, i.key, pdf(i.type), "link", { dates: { etd, eta } } as never, { number: `${i.type}-1`, currency: "USD", total: 30000, ...(i.type === "BL" ? { consignee: "gulf" } : {}), ...(i.type === "HEALTH" ? { verifyRef: "V-1" } : {}) } as never);
+    for (const i of file(id).checklist.filter((x) => calls.some((t) => answersCall(t, x.type)) && x.state === "needs_correction")) { i.state = "checked"; delete i.reason; }
+    file(id).checks = file(id).checks.filter((c) => c.state !== "fail");
+    COMMANDS.presentAsTheyAre(st, supplier, id);
+    const set = (st.bankSets ?? []).find((x) => x.shipment === id)!;
+    COMMANDS.sendSetOriginals(st, supplier, id, set.id, "DHL Express", "1234567890");
+
+    const p = bankPage(id, bank);
+    expect(p.lead.step).toBe("docs");
+    expect(p.lead.title.en).toBe("Record the originals received");
+    expect(p.led).toBe(true);
+    // (the form drew "Record the originals received" and "Then present them to the importer" again under the step)
+    const docs = p.page.flatMap((b) => b.steps ?? []).find((x) => x.key === "docs")!;
+    expect(docs.state).toBe("current");
+    expect(docs.text!.map((x) => x.en).join(" ")).not.toMatch(/Record the originals received|Then present them to the importer/);
+    expect(p.twice).toEqual([]);
+  });
 });
 
 describe("what a page's checks read", () => {

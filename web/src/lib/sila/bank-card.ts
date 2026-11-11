@@ -2,7 +2,7 @@ import { type Bi, listBi } from "../i18n";
 import { docAs } from "./catalog";
 import type { Meta, PageStep } from "./page";
 import { awaitingOriginals, bankOpen, bankSetDocs, callsOnFile, creditConfirmed, eblWithPresentation, nextActs, presentationDue } from "./bank";
-import { actMatures, adviceWords, amendmentWords, creditChanges, answerCollectionWords, callStatus, collectionSetOf, collectionStepsWords, collectionTermsLine, comingToBankWords, docsCount, draweeSaidWords, goodsAtBankWords, importerBankRow, importerBanksSub, instructBankWords, presentationAnswerWords, presentedSetOf, presentSetWords, presentToBankWords, recordActWords, replacedSince, sellerBankWords, setCardSub, setPageWords, sendAdviceWords, sendOriginalsWords, setAtBankWords, setStandingWords, waiverAnswerWords } from "./bank-words";
+import { actMatures, adviceWords, amendmentWords, creditChanges, answerCollectionWords, callStatus, collectionSetOf, collectionStepsWords, collectionTermsLine, comingToBankWords, docsCount, draweeSaidWords, goodsAtBankWords, importerBankRow, importerBanksSub, instructBankWords, presentationAnswerWords, presentedSetOf, presentSetWords, presentToBankWords, receiveOriginalsWords, recordActWords, replacedSince, sellerBankWords, setCardSub, setPageWords, sendAdviceWords, sendOriginalsWords, setAtBankWords, setStandingWords, waiverAnswerWords } from "./bank-words";
 import { amendmentWaiting, collectingOf, isOpen } from "./engine";
 import { eblReady } from "./kyb";
 import { type Actor, bankJoined, billNotHeld, canAskAnotherBank, canActOnSet, canAnswerAmendment, canAnswerCollection, canMakeBankSet, onImporterSide, canAnswerPresentation, canAnswerWaiver, canInstructCollection, canNameBank, canPresentNow, canPresentSet, canReceiveOriginals, canReleaseGoods, canSendAdvice, canSendSetOriginals, eblActive, saleBeforeRelease } from "./policy";
@@ -224,7 +224,8 @@ export function collectionStepList(st: State, s: Shipment, org: string, a: Actor
   const steps: PageStep[] = [
     { key: "agree", name: w.agree.name, done: w.agree.done, state: m.steps.agree, meta: answer ? { ref: answer.ref, at: answer.at } : undefined, text: m.answerCollection ? [m.answerCollection.body] : [] },
     { key: "docs", name: w.docs.name, done: w.docs.done, state: m.steps.docs, hint: w.docs.hint, meta: set ? { extra: listBi(setInfo, { and: false }) } : undefined,
-      text: set ? setInfo : [...(w.docs.count ? [w.docs.count] : []), ...w.docs.list.map((x) => x.name)] },
+      // (with the form to record them received, which says in the list what it draws there: bank-acts.tsx ReceiveOriginalsForm bare)
+      text: set ? [...setInfo, ...(m.receiveOriginals ? Object.values(receiveOriginalsWords(st, s, set, true)).filter((x): x is Bi => !!x) : [])] : [...(w.docs.count ? [w.docs.count] : []), ...w.docs.list.map((x) => x.name)] },
     { key: "present", name: w.present.name, done: w.present.done, state: m.steps.present, meta: meta(act("presented")), hint: w.present.hint,
       text: set && !act("presented") ? advice : [] },
     { key: "settle", name: w.settle.name, done: w.settle.done, state: m.steps.settle, hint: w.settle.hint,

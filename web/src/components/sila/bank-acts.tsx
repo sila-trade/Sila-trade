@@ -5,7 +5,7 @@ import { Fragment, useState } from "react";
 import { Check, Circle, FileStack, FileText, FileUp, Landmark, PackageCheck, Printer, Send } from "lucide-react";
 import { fmtDate } from "@/lib/format";
 import { clock } from "@/lib/sila/env";
-import { actMatures, adviceWords,  answerCollectionWords,   collectionTermsLine, collectionTermsWords, decisionWords,  draweeSaidWords, goodsAtBankWords, instructBankWords, instructionLine, presentationAnswerWords, presentSetWords, recordActWords, sendAdviceWords, sendOriginalsWords,  toBankLabel, unpaidDo, waiverAnswerWords } from "@/lib/sila/bank-words";
+import { actMatures, adviceWords,  answerCollectionWords,   collectionTermsLine, collectionTermsWords, decisionWords,  draweeSaidWords, goodsAtBankWords, instructBankWords, instructionLine, presentationAnswerWords, presentSetWords, receiveOriginalsWords, recordActWords, sendAdviceWords, sendOriginalsWords,  toBankLabel, unpaidDo, waiverAnswerWords } from "@/lib/sila/bank-words";
 import { actName, protestOnReturn, callsOnFile,  DISPOSAL, dueFrom, importerAsk, maturityDiffers, nextActs, presetAct, SHORT, shortDue, shortList, shortOwed, tenorText, unpaidAdvice, unpaidInstruction, eucp } from "@/lib/sila/bank";
 import { DOC, docAs } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
@@ -168,19 +168,19 @@ export function SendOriginalsForm({ s, me, set, bare }: { s: Shipment; me: Me; s
 }
 
 /** The importer's bank records the set's originals received, under its own reference; then it examines or presents them. */
-function ReceiveOriginalsForm({ s, me, set }: { s: Shipment; me: Me; set: BankSet }) {
+function ReceiveOriginalsForm({ s, me, set, bare }: { s: Shipment; me: Me; set: BankSet; bare?: boolean }) {
   const { L } = useT();
   const tx = useTx();
   const [ref, setRef] = useState("");
   // a collecting bank checks the documents against the collection instruction's list, and names any missing or other
   // than listed (URC 522 Art. 12(a)); the rest are received as listed
   const [how, setHow] = useState<Record<string, Short | "">>({});
-  const later = shortDue(set), listing = s.payment === "cad" && !later, paper = s.payment === "lc" && eucp(me.st, s);
+  const later = shortDue(set), listing = s.payment === "cad" && !later, w = receiveOriginalsWords(me.st, s, set, bare);
   const short = Object.entries(how).filter(([, v]) => !!v).map(([doc, v]) => ({ doc, how: v as Short }));
   return (
-    <div className="border-t border-line px-5 py-4">
-      <h3 className="text-[13.5px] font-semibold">{later ? tx("Record the documents you advised of received", "سجّلوا استلام المستندات التي أبلغتم عنها") : paper ? tx("Record the paper originals received", "سجّلوا استلام الأصول الورقية") : tx("Record the originals received", "سجّلوا استلام الأصول")}</h3>
-      <p className="mt-0.5 text-[12.5px] text-muted">{later ? L(shortList(me.st, s, set, false)) : paper ? tx("The seller sent them beside the documents presented here under eUCP. You may examine at once; your five banking days run from their receipt.", "أرسلها البائع إلى جانب المستندات المقدّمة هنا بموجب eUCP. ويمكنكم الفحص فوراً، وتُحسب أيام العمل المصرفية الخمسة من استلامها.") : s.payment === "lc" ? tx("You examine them within five banking days of receipt.", "وتفحصونها خلال خمسة أيام عمل مصرفية من استلامها.") : tx("Then present them to the importer.", "ثم قدّموها إلى المستورد.")}</p>
+    <div className={bare ? "" : "border-t border-line px-5 py-4"}>
+      {w.title && <h3 className="text-[13.5px] font-semibold">{L(w.title)}</h3>}
+      {w.sub && <p className="mt-0.5 text-[12.5px] text-muted">{L(w.sub)}</p>}
       {listing && <details className="mt-3 max-w-lg">
         <summary className="cursor-pointer text-[12.5px] font-medium text-accent">{tx("Not all as the collection instruction lists them", "ليست كلها كما تذكرها تعليمات التحصيل")}</summary>
         <ul className="mt-2 divide-y divide-line rounded-md border border-line">
@@ -874,7 +874,7 @@ export function CollectionSteps({ s, me, token, lead }: { s: Shipment; me: Me; t
     { ...head("docs"),
       meta: setInfo,
       // (while the originals are awaited, what the set holds shows with the form, to check them against)
-      body: set ? <>{setInfo}{m.receiveOriginals ? <div className="mt-3"><ReceiveOriginalsForm s={s} me={me} set={set} /></div> : undefined}</>
+      body: set ? <>{setInfo}{m.receiveOriginals ? <div className="mt-3"><ReceiveOriginalsForm s={s} me={me} set={set} bare /></div> : undefined}</>
         : <>
           <p className="text-fg">{say(w.docs.count)}</p>
           <ul className="space-y-1">{listed.map((c, i) => <li key={c.type} className="flex items-center gap-2">{!c.in ? <Circle className="size-3.5 text-faint" /> : <Check className="size-3.5 text-ok" />}<span className={!c.in ? "text-muted" : "text-fg"}>{say(w.docs.list[i].name)}</span>{w.docs.list[i].from && <span className="text-faint">{say(w.docs.list[i].from)}</span>}</li>)}</ul>

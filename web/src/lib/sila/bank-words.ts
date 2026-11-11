@@ -1,6 +1,6 @@
 import { type Bi, arDocs, arFor, lowerFirst, owns, upperFirst } from "../i18n";
 import { fmtDate } from "../format";
-import { actName, actTo, adviceTotal, callsOnFile, creditNames, creditOf, dueFrom, eucp, financedBy, importerAsk, instructionWhat, maturityOf, nextActs, payByOf, presentBy, protestOnReturn, requestName, shortList, shortOwed, tenorText, unpaidAdvice, unpaidInstruction } from "./bank";
+import { actName, actTo, adviceTotal, callsOnFile, creditNames, creditOf, dueFrom, eucp, financedBy, importerAsk, instructionWhat, maturityOf, nextActs, payByOf, presentBy, protestOnReturn, requestName, shortDue, shortList, shortOwed, tenorText, unpaidAdvice, unpaidInstruction } from "./bank";
 import { guaranteeLine, guaranteeStage } from "./bills";
 import { docAs, docOn, billOfTitle, CARRIAGE_TYPES, itemsNamed } from "./catalog";
 import { agentOf, collectingOf, isOpen, orderBill, transportDoc } from "./engine";
@@ -276,6 +276,19 @@ export function sendOriginalsWords(st: Pick<State, "orgs" | "docs">, s: Shipment
     title: owed ? b(`Send ${bank.en} what it lacks`, `أرسلوا إلى ${bank.ar} ما ينقصه`) : b(`Send the originals to ${bank.en}`, `أرسلوا الأصول إلى ${bank.ar}`),
     sub: owed ? shortList(st, s, set) : s.payment === "lc" ? b(`It examines the originals${by ? `, which must reach it by ${fmtDate(by, "en")}` : ""}.`, `يفحص الأصول${by ? `، ويجب أن تصله بحلول ${fmtDate(by, "ar")}` : ""}.`)
       : b("It presents the originals to the importer.", "يقدّم الأصول إلى المستورد."),
+  };
+}
+
+/** The bank records a set's originals received (bank-acts.tsx ReceiveOriginalsForm): its heading and line on the set's
+ * own page. Inside the collection's step list (`inSteps`) the form is its fields alone: the step in hand heads it and
+ * says what comes of them, and the form said both again under it (run L5 on Test, 11 November; D448). */
+export function receiveOriginalsWords(st: Pick<State, "docs">, s: Shipment, set: BankSet, inSteps?: boolean): { title?: Bi; sub?: Bi } {
+  if (inSteps) return {};
+  const later = shortDue(set), paper = s.payment === "lc" && eucp(st, s);
+  return {
+    title: later ? b("Record the documents you advised of received", "سجّلوا استلام المستندات التي أبلغتم عنها") : paper ? b("Record the paper originals received", "سجّلوا استلام الأصول الورقية") : b("Record the originals received", "سجّلوا استلام الأصول"),
+    sub: later ? shortList(st, s, set, false) : paper ? b("The seller sent them beside the documents presented here under eUCP. You may examine at once; your five banking days run from their receipt.", "أرسلها البائع إلى جانب المستندات المقدّمة هنا بموجب eUCP. ويمكنكم الفحص فوراً، وتُحسب أيام العمل المصرفية الخمسة من استلامها.")
+      : s.payment === "lc" ? b("You examine them within five banking days of receipt.", "وتفحصونها خلال خمسة أيام عمل مصرفية من استلامها.") : b("Then present them to the importer.", "ثم قدّموها إلى المستورد."),
   };
 }
 
