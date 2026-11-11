@@ -856,12 +856,13 @@ export function titleNextNow(st: Pick<State, "orgs" | "bankSets">, s: Shipment, 
   // a bank the documents were presented to puts no step on the eBL forward before its decision on them: honoured it
   // endorses the eBL on, refused it returns it (run L12 on Test, 11 November: it could endorse it to the buyer, title
   // and all, before examining the documents; D477)
-  if ((s.payment === "lc" || s.payment === "cad") && st.orgs[e.holder]?.kind === "bank") { const { set, decided } = titleBankStep(st, s, e.holder); if (set && !decided) return []; }
+  const banked = (s.payment === "lc" || s.payment === "cad") && st.orgs[e.holder]?.kind === "bank" ? titleBankStep(st, s, e.holder) : undefined;
+  if (banked?.set && !banked.decided) return [];
   let steps = titleNext(st, s, e, consignee);
-  // a bank that honoured the documents presented to it under the credit keeps the eBL for the importer: returning it
-  // to the presenter is for documents refused (UCP 600 Art. 16), never once honoured (Art. 15)
-  if (s.payment === "lc" && st.orgs[e.holder]?.kind === "bank" && (st.bankSets ?? []).some((x) => x.shipment === s.id && x.to === e.holder && !x.replacedBy && !x.declined
-    && !!x.acts?.some((y) => y.kind === "complying" || y.kind === "paid" || y.kind === "released"))) steps = steps.filter((x) => x.kind !== "return");
+  // a bank returns the eBL with the documents presented to it only as it may return them: refused under a credit (UCP
+  // 600 Art. 16), never once honoured (Art. 15); under a collection unpaid, on the seller's instruction or 60 days after
+  // its advice (URC 522 Art. 26(c)(iii)). Its set's next acts say which (D480; the rules table, 11 November: D482)
+  if (banked?.set && !nextActs(s, banked.set, st.bankSets).includes("returned")) steps = steps.filter((x) => x.kind !== "return");
   if (e.holder !== s.bank || (s.payment !== "lc" && s.payment !== "cad") || mayRelease(st, s, e.holder)) return steps;
   return steps.filter((x) => !(x.to === s.importer && x.kind === "endorse"));
 }

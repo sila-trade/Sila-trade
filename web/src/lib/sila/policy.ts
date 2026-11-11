@@ -519,7 +519,18 @@ export const leftFile = (st: Pick<State, "bankSets" | "docs">, s: Shipment) =>
  * against payment or acceptance, or returns them unpaid; it takes no action on the goods themselves (URC 522 Art. 10(a),
  * (b)). A credit's bank, which has paid against them, may (the owner, 6 November).
  */
-export const takesDelivery = (st: Pick<State, "orgs">, s: Pick<Shipment, "payment">, org: string) => !(s.payment === "cad" && st.orgs[org]?.kind === "bank");
+/**
+ * Who takes delivery of the goods against the eBL it holds: never a bank holding it for a collection (URC 522 Art. 10(a)),
+ * and under a credit a bank only for documents it honoured: undecided or refused, it holds them at the presenter's
+ * disposal or returns them (UCP 600 Art. 16(c)(iii); the rules table, 11 November: D481).
+ */
+export const takesDelivery = (st: Pick<State, "orgs"> & Partial<Pick<State, "bankSets">>, s: Pick<Shipment, "id" | "payment">, org: string) => {
+  if (st.orgs[org]?.kind !== "bank") return true;
+  if (s.payment === "cad") return false;
+  if (s.payment !== "lc") return true;
+  return (st.bankSets ?? []).some((x) => x.shipment === s.id && x.to === org && !x.replacedBy && !x.declined
+    && (x.acts ?? []).map((y) => y.kind).lastIndexOf("complying") > (x.acts ?? []).map((y) => y.kind).lastIndexOf("discrepant"));
+};
 /** Deleting the file (opened by mistake or twice, a test): who changes it, while nothing on it has gone to anyone else,
  * and never with an eBL's title on it (the title lives on the registry, with whoever holds it). A cancelled file may go too. */
 export const canDelete = (st: Pick<State, "mandates" | "docs" | "bankSets">, s: Shipment, a: Actor) =>
