@@ -15,7 +15,7 @@ import { fileContacts, planFor, type Plan } from "@core/plan";
 import { originalsOwed } from "@core/originals";
 import { guaranteeStage, originalsAt } from "@core/bills";
 import { screenWords } from "@core/screen-words";
-import { partyFilePage } from "@core/file-page";
+import { pageNames, partyFilePage } from "@core/file-page";
 import { pageSeen } from "@core/page";
 import { fmtDate } from "../../web/src/lib/format";
 import { OTHER_MODES_WORDS } from "@core/mode-words";
@@ -1061,9 +1061,8 @@ function screens(where: string, notices: State["notices"], mails: State["mails"]
       if (seen && p && pa) {
         const page = partyFilePage(v, seen, org, actor(org), { title: { en: p.title, ar: pa.title }, body: { en: typeof p.body === "string" ? p.body : "", ar: typeof pa.body === "string" ? pa.body : "" }, step: p.step,
           links: [p.primary, p.secondary].flatMap((x) => x?.kind === "link" ? [x.href] : []) });
-        // (a company's name, and a document's, each one word: two sentences naming the same document say two things)
-        const names = [...Object.values(st.orgs).filter((o) => o.kind !== "operator").flatMap((o) => [o.name.en, o.short.en, o.name.ar, o.short.ar]),
-          ...[...Object.values(DOC).flatMap((d) => [d.name, d.short]), ...seen.checklist.map((i) => i.label)].flatMap((x) => [x.en, x.en.charAt(0).toLowerCase() + x.en.slice(1), x.ar])];
+        // (a company's name, and a document's, each one word, as the page measures it: file-page.ts pageNames)
+        const names = pageNames(st, seen);
         for (const lang of ["en", "ar"] as const) {
           const items = pageSeen(page, lang), again = saidTwiceOnPage(items, names);
           if (again) problems.push(`${where}: ${owns(nm(org))} file page says one thing twice (${lang}): ${again}`);

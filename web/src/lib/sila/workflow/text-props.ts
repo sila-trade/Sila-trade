@@ -20,7 +20,9 @@ function sentences(text: string): string[] {
 }
 // (words that carry nothing alone: a sentence is the same as another by what it says, not by its names, dates and stops)
 const LIGHT = new Set(["co", "a", "an", "to", "of", "on", "in", "at", "for", "by", "and", "or", "it", "its", "is", "was", "are", "be", "you", "your", "once", "with", "from", "this", "that", "has", "have", "then",
-  "jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "sept", "oct", "nov", "dec", "في", "من", "إلى", "على", "عن", "أو", "و", "ثم", "بعد", "قبل"]);
+  "jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "sept", "oct", "nov", "dec",
+  // (the months in Arabic too: a date is light in both languages)
+  "يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر", "في", "من", "إلى", "على", "عن", "أو", "و", "ثم", "بعد", "قبل"]);
 
 /**
  * A sentence a text says twice, word for word or nearly (the bank's e-mail on a collection said "Agree to handle it,
@@ -55,14 +57,15 @@ export function lowerStart(text: string): string | undefined {
  * what is shown counts (a step not yet in hand shows its name and hint, never what it will say), and the same sentence:
  * "the documents released" heading one step and a sentence that only names it elsewhere is no repeat.
  */
-export function saidTwiceOnPage(items: { where: string; heading?: string; lines: string[]; named?: boolean }[], rawNames: string[] = []): string | undefined {
+export function saidTwiceOnPage(items: { where: string; heading?: string; lines: string[]; named?: boolean; group?: string }[], rawNames: string[] = []): string | undefined {
   // (a row headed by a thing's name, a document in a list, names it: it says nothing the page could say again)
   const all = items.flatMap((it, i) => [it.named ? undefined : it.heading, ...it.lines].filter((t): t is string => !!t).flatMap((t) => {
     const { text, names } = shielded(t, rawNames);
-    return sentences(text).map((x) => ({ i, where: it.where, x, w: wordsOf(x, names) }));
+    return sentences(text).map((x) => ({ i, where: it.where, group: it.group, x, w: wordsOf(x, names) }));
   })).filter((y) => y.w.length >= 3);
   for (let a = 0; a < all.length; a++) for (let b = a + 1; b < all.length; b++)
-    if (all[a].i !== all[b].i && sameOnPage(all[a].w, all[b].w)) return `"${all[a].x.slice(0, 120)}" (${all[a].where}) and "${all[b].x.slice(0, 120)}" (${all[b].where})`;
+    // (rows of one list each say their own facts the same way, "Asked by customs · From you": never one thing twice)
+    if (all[a].i !== all[b].i && !(all[a].group && all[a].group === all[b].group) && sameOnPage(all[a].w, all[b].w)) return `"${all[a].x.slice(0, 120)}" (${all[a].where}) and "${all[b].x.slice(0, 120)}" (${all[b].where})`;
   return undefined;
 }
 /** Two sentences of a page that say the same: three in four of the longer's words in both. */
@@ -95,7 +98,8 @@ function shielded(text: string, names: string[]): { text: string; names: string[
 function wordsOf(x: string, names: string[] = []): string[] {
   let t = x;
   for (const n of [...new Set(names.filter((y) => y.length >= 3))].sort((a, b) => b.length - a.length)) t = t.split(n).join(" co ");
-  const all = t.toLowerCase().replace(/['’]s\b/g, "").replace(/[^\p{L}\p{N}\s]/gu, " ").split(/\s+/).filter(Boolean)
+  // (Arabic marks, the shadda and the vowels, belong to their word: "قُدّمت" is one word, never three)
+  const all = t.toLowerCase().replace(/\p{M}/gu, "").replace(/['’]s\b/g, "").replace(/[^\p{L}\p{N}\s]/gu, " ").split(/\s+/).filter(Boolean)
     .map((w) => (w === "the" || w === "seller" || w === "buyer" || w === "importer" || w === "supplier" ? "co" : w));
   // (what the sentence says: its words that carry something, each once; numbers and dates aside)
   return [...new Set(all.filter((w) => !LIGHT.has(w) && !/^\d+$/.test(w) && !/^sf$/.test(w)))];

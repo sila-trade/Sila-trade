@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { repeatedSentence, strangersNamed, tenseSlips } from "@core/workflow/text-props";
+import { leftToSay, repeatedSentence, saidTwiceOnPage, strangersNamed, tenseSlips } from "@core/workflow/text-props";
 import { workflowMail } from "../src/mail/templates";
 import { MAIL } from "@core/mail";
 import { sentencesOf } from "@core/workflow/text-props";
@@ -79,5 +79,26 @@ describe("a company's name kept whole", () => {
     const names = ["Kuwait Shipping Agencies Co."];
     expect(repeatedSentence("اعتذر وكيل الشحن لشركة الطيران Kuwait Shipping Agencies Co. عن إذن التسليم · SF-26-0417. لا يمثّل الناقل. اطلبوه من وكيل الشحن لشركة الطيران الذي يمثّل الناقل.", names)).toBeUndefined();
     expect(repeatedSentence("Kuwait Shipping Agencies Co. declined the delivery order. Kuwait Shipping Agencies Co. declined the delivery order for you.", names)).toBeDefined();
+  });
+});
+
+// A page read the same way in both languages (RUN-PLAN D429): an Arabic word keeps its marks (the shadda, the vowels)
+// whole, and a month is light in Arabic as in English; two rows of one list each say their own facts.
+describe("a page says each thing once, measured alike in both languages", () => {
+  it("an Arabic word with its marks is one word, and a date says nothing twice", () => {
+    expect(saidTwiceOnPage([{ where: "lead", lines: ["قُدّمت في 12 أكتوبر 2026."] }, { where: "card", heading: "قُدّمت كلها", lines: [] }])).toBeUndefined();
+    expect(saidTwiceOnPage([{ where: "lead", lines: ["الموعد 29 أكتوبر 2026، خلال 28 يوماً."] }, { where: "row", lines: ["قبل الشحن · 29 أكتوبر 2026 (خلال 28 يوماً)"] }])).toBeUndefined();
+    expect(saidTwiceOnPage([{ where: "lead", lines: ["Due 29 Oct 2026, in 28 days."] }, { where: "row", lines: ["Before shipping · 29 Oct 2026 (in 28 days)"] }])).toBeUndefined();
+    // (the same status in both places is still found, marks and all)
+    expect(saidTwiceOnPage([{ where: "lead", heading: "حُوّلت الحصيلة إلى البائع نينغبو", lines: [] }, { where: "list", heading: "حُوّلت الحصيلة إلى البائع نينغبو", lines: [] }])).toBeDefined();
+  });
+  it("rows of one list say their own facts the same way; a row and the step above it don't", () => {
+    const row = (i: number, line: string) => ({ where: `asked: ${i}`, heading: "Commercial invoice", lines: [line], named: true, group: "asked" });
+    expect(saidTwiceOnPage([row(1, "Asked by the customs administration · From you"), row(2, "Asked by the customs administration · Issued by the line")])).toBeUndefined();
+    expect(saidTwiceOnPage([{ where: "lead", heading: "Asked by the customs administration, from you", lines: [] }, row(1, "Asked by the customs administration · From you")])).toBeDefined();
+  });
+  it("what a step leading a page says already is left out of a line under it", () => {
+    expect(leftToSay("You marked the draft accepted on 3 Nov. The bank then presents them to you.", "You marked the draft for USD 1,000 accepted on 3 Nov.")).toBe("The bank then presents them to you.");
+    expect(leftToSay("The bank then presents them to you.", "Waiting for the documents.\nThe bank then presents them to you.")).toBe("");
   });
 });

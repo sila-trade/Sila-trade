@@ -3,7 +3,7 @@ import { COMMANDS } from "@core/actions";
 import { bankCalls, answersCall, dueFrom } from "@core/bank";
 import { resetEnv, setEnv } from "@core/env";
 import { isOpen } from "@core/engine";
-import { partyFilePage, stepsLead } from "@core/file-page";
+import { pageNames, partyFilePage, stepsLead } from "@core/file-page";
 import { pageSeen } from "@core/page";
 import { planBi } from "@core/plan";
 import { viewFor } from "@core/view";
@@ -33,7 +33,7 @@ function bankPage(id: string, bank: string) {
   const me = { ws: "trade", org: v.orgs[bank], person: p, actor: { org: bank, person: p.id }, admin: true, licensed: true, st: v } as unknown as Parameters<typeof planBi>[1];
   const lead = planBi(s, me, Date.parse(AT));
   const page = partyFilePage(v, s, bank, me.actor, lead);
-  const names = Object.values(st.orgs).flatMap((o) => [o.name.en, o.short.en, o.name.ar, o.short.ar]);
+  const names = pageNames(st, s);
   return { lead, led: stepsLead(v, s, bank, me.actor, lead.step), page, twice: (["en", "ar"] as const).map((l) => saidTwiceOnPage(pageSeen(page, l), names)).filter(Boolean) };
 }
 

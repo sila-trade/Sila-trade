@@ -17,14 +17,13 @@ import { chooseSeat, currentMe, signInUrl } from "@/lib/live/session";
 import { ArrowLeft, BadgeCheck, Check, ChevronDown, CircleCheck, FilePen, FileUp, Inbox, Lock, Mail, Plus, Wrench } from "lucide-react";
 import { LangToggle } from "@/components/lang-toggle";
 import { Logo } from "@/components/logo";
-import { amendmentNote, correctable, FromTo, ItemBadge,  rel, TermsLine, useNow, useSay, useTx, WithRefs } from "@/components/sila/bits";
+import { correctable, FromTo, ItemBadge,  rel, TermsLine, useNow, useSay, useTx, WithRefs } from "@/components/sila/bits";
 import { eblCardWords } from "@/lib/sila/bank-words";
 import { releasedCard } from "@/lib/sila/link-card";
-import { askedItemLine, askedWords, cameInWords, claimedWords, datesNowWords, draftCheckWords, forwarderSendsLine, originalsCardWords, packagesWeight, questionByWords,  requestedLine,   declineAskedWords, declinedWords, issuerWords, lineIssuesWords, linkClosedWords, linkHeadWords, orderAnswerWords, orderChangeWords , withdrawnWords, declinedLinkWords, takenBackWords, handedRowWords, eblRegisterWords, askedDueWords } from "@/lib/sila/link-words";
+import { cameInWords, claimedWords, datesNowWords, draftCheckWords, forwarderSendsLine, originalsCardWords, packagesWeight, questionByWords,  requestedLine,   declineAskedWords, declinedWords, issuerWords, lineIssuesWords, linkClosedWords, linkHeadWords, orderAnswerWords, orderChangeWords , withdrawnWords, declinedLinkWords, takenBackWords, handedRowWords, eblRegisterWords } from "@/lib/sila/link-words";
 import { usuallyWords } from "@/lib/sila/item-words";
 import { submitBlockers } from "@/lib/sila/procedure";
 import { canOpenAsked, canSendOriginals, canWithdrawAsk, messageable, canAcceptOrder, canAnswerOrderChange, canAddInvoice, canDate, canDeclineOrder, canNameForwarder, canReleaseByTelex, canReplace, canSetCarriage, declinableAs, declinedOrder, mustRegister } from "@/lib/sila/policy";
-import { sendsFor } from "@/lib/sila/procedure";
 import { MoreInvoices, RequestDocument, ShareAsked } from "./checklist";
 import { Suggestions } from "./suggestions";
 import { Thread } from "@/components/sila/messages";
@@ -51,7 +50,7 @@ import { ComingToBank, PresentToBank } from "@/components/sila/bank-present";
 import { CreditTerms } from "@/components/sila/credit-request";
 import { AdvancePayment } from "@/components/sila/advance-payment";
 import { AmendmentAnswer, CollectionSteps, CollectionTerms, DeclineAmendment, DeclineCredit, GoodsAtBank, PresentedToYou } from "@/components/sila/bank-acts";
-import {  creditConfirmed, creditOf, heldForAdvance, heldForProforma } from "@/lib/sila/bank";
+import {  creditConfirmed, creditOf } from "@/lib/sila/bank";
 import { inSandbox } from "@/lib/sila/env";
 import { DocModal } from "@/components/sila/paper";
 import { bankKeeps, bankRole, bankSpace,  seesDoc, viewFor } from "@/lib/sila/view";
@@ -60,7 +59,7 @@ import { useT } from "@/components/i18n-provider";
 import { type Bi, tidy } from "@/lib/i18n";
 import { DocHelp } from "@/components/sila/explain";
 import { NextStep } from "@/components/sila/next-step";
-import { stepsLead } from "@/lib/sila/file-page";
+import { askedList, stepsLead } from "@/lib/sila/file-page";
 import { planFor } from "@/lib/sila/plan";
 import { CreditCancel } from "@/components/sila/credit-cancel";
 import { CONTACT } from "@/lib/sila/home";
@@ -166,34 +165,13 @@ export function PartyScreen({ token, seat, onDeclined }: { token: string; seat?:
   // a bank the goods are consigned to still releases them after its space closed, a bank holding the file's eBL still
   // passes it on, and the issuing bank's shipping guarantee stands until it comes back
   if (bank && !space && !bankKeeps(st, s, org.id)) return frame(<Card><Empty icon="inbox" title={tx("This space is closed", "هذه المساحة مغلقة")} sub={say(closed.spaceClosed)} /></Card>);
-  // everything this party owes on the file, including what the checklist added after the request went out
-  // (under a credit, the seller's documents follow it: until it counts, only the proforma the importer applies with)
-  const creditWait = org.id === s.exporter && s.payment === "lc" && !creditConfirmed(st, s);
-  // (the supplier's forwarder lists the supplier's documents it was handed to send)
-  // (in the order they are sent: the proforma, then the commercial invoice, which says whether the packing list and the
-  // certificate of origin are still asked, Customs Instruction 43/2024; the rest as the checklist has them)
-  const first = (i: ChecklistItem) => (i.type === "PROFORMA" ? 0 : i.type === "INV" ? 1 : 2);
-  const owed = s.checklist.filter((i) => i.owner === org.id || sendsFor(s, { org: org.id, person: "" }, i));
-  const items = owed.filter((i) => (!creditWait || i.type === "PROFORMA") && !heldForAdvance(s, i) && !heldForProforma(s, i))
-    .sort((a, b) => first(a) - first(b));
-  // nothing asked yet: what its documents wait for (the payment, or the supplier's proforma invoice)
-  const held = items.length ? undefined : owed.some((i) => heldForAdvance(s, i)) ? "advance" as const : owed.some((i) => heldForProforma(s, i)) ? "proforma" as const : undefined;
-  const left = items.filter(isOpen).length;
+  // everything this party owes on the file, what its list says and each document's line (file-page.ts askedList, what
+  // the walks read)
+  const { items, left, words: asked, rowLine } = askedList(st, s, org.id, now);
   // the seller under a credit or a collection, everything sent: presenting to the bank is what comes next
   // the bill of lading (another party's to issue) comes first: it is the set's title document
   const billOut = s.checklist.some((i) => TRANSPORT_TYPES.includes(i.type) && isOpen(i));
   const presentFirst = org.id === s.exporter && !left && items.length > 0 && (s.payment === "lc" ? creditConfirmed(st, s) : s.payment === "cad") && !billOut;
-  // returned for correction, of what is left: those are fixes, not uploads
-  const fixes = items.filter((i) => isOpen(i) && i.state === "needs_correction").length;
-  // most documents still to send are due the same day (the supplier's, before shipping): that day is said once, above
-  // them, and only a document due another day says its own
-  const counts = new Map<string, number>();
-  for (const i of items) if (isOpen(i) && i.dueAt && i.addedBy !== "credit") counts.set(i.dueAt, (counts.get(i.dueAt) ?? 0) + 1);
-  // (two days with as many: the sooner leads, so a document due today is never under a later date)
-  const oneDue = [...counts].filter(([, n]) => n > 1).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0];
-  // what the list of asked documents says, and each document's line under its name (link-words.ts)
-  const asked = askedWords(st, s, org, { space: bankSpace(st, s, org.id), items: items.length, held, left, fixes, oneDue, dueCount: oneDue ? counts.get(oneDue) : undefined, now });
-  const line = (it: ChecklistItem) => askedItemLine(st, s, it, org, { space: org.kind === "bank" ? bankSpace(st, s, org.id) : undefined, open: isOpen(it), now });
   // the shipping agent: its arrival notice when the ship is due, then the delivery order once it can issue it
   // a forwarder that also handles arrival owes the transport document first
   // (titled by the delivery order only while that is all it is asked: a forwarder giving it too has its freight invoice)
@@ -325,9 +303,7 @@ export function PartyScreen({ token, seat, onDeclined }: { token: string; seat?:
                 <div className="min-w-0 flex-1 basis-64">
                   <div className="flex items-center gap-1 text-[14px] font-semibold">{L(it.label)}<DocHelp type={it.type} s={s} /></div>
                   {/* sent: when; still to send: when it's due, once the dates that set it are known */}
-                  <div className="mt-0.5 text-[12px] text-muted">{line(it) ? <>{say(line(it))}{!isOpen(it) && it.doc && st.docs[it.doc] && st.docs[it.doc].addedFor !== org.id && amendmentNote(st.docs[it.doc]) && ` · ${L(amendmentNote(st.docs[it.doc])!)}`}</>
-                    : oneDue && it.dueAt === oneDue ? null
-                    : L(askedDueWords(st, s, it, now) ?? { en: "", ar: "" })}</div>
+                  <div className="mt-0.5 text-[12px] text-muted">{L(rowLine(it) ?? { en: "", ar: "" })}</div>
                   {/* what the document must show and how to get it, on demand */}
                   {isOpen(it) && (rule || sheetOn(st, s, it.type)) && (
                     <>

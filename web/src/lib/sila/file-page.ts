@@ -1,14 +1,19 @@
 import { listBi, type Bi } from "../i18n";
-import { creditPending } from "./bank";
+import { creditConfirmed, creditPending, heldForAdvance, heldForProforma } from "./bank";
 import { collectionStepList } from "./bank-card";
 import { guaranteeLine } from "./bills";
-import { agentOf, isDeclared } from "./engine";
+import { agentOf, isDeclared, isOpen } from "./engine";
 import { clock } from "./env";
 import { arrivedWords, brokerWaitsWords, dutyExemptWords, guideItemLine, industryCoverWords, paymentStepWords } from "./guide-words";
 import type { PageBlock, PageStep } from "./page";
-import { canRecordGuarantee, canRecordIndustry, industryLines, type Actor } from "./policy";
+import { canAcceptOrder, canRecordGuarantee, canRecordIndustry, declinedOrder, industryLines, type Actor } from "./policy";
 import { stepsOf, stepTitle, UNNAMED_AGENT, type Step } from "./process";
-import type { Shipment, State } from "./types";
+import { DOC } from "./catalog";
+import { amendmentNote } from "./doc-words";
+import { askedDueWords, askedItemLine, askedWords } from "./link-words";
+import { sendsFor } from "./procedure";
+import type { ChecklistItem, Shipment, State } from "./types";
+import { bankSpace } from "./view";
 import { usersOf } from "./view";
 import { leftToSay } from "./workflow/text-props";
 
@@ -36,11 +41,16 @@ export function partyFilePage(st: State, s: Shipment, org: string, a: Actor, lea
   const led = !!lead && stepsLead(st, s, org, a, lead.step);
   const list = led ? steps?.map((x) => x.state === "current" ? { ...x, text: [...(lead!.body.en ? [lead!.body] : []), ...(x.text ?? [])] } : x) : steps;
   const own = fileViewHere(s, org);
+  // (a party on its link's page: what it is asked for, unless its order waits on its answer or it declined it)
+  const asked = own ? undefined : askedList(st, s, org, now);
+  const bank = st.orgs[org]?.kind === "bank";
   return [
     { id: "the step leading the page", shown: !!lead && !led, title: lead?.title, line: lead?.body },
     { id: "the collection's steps", shown: !!list, steps: list },
     // (its links to a set's documents, as the page reads them: the step leading it already opens them)
     { id: "how this import goes", shown: own, steps: own ? guideStepList(st, s, org, a, now, lead) : undefined },
+    { id: "what it is asked for", shown: !!asked && (!bank || asked.items.length > 0) && !declinedOrder(s, a) && !(org === s.exporter && canAcceptOrder(s, a)),
+      title: asked?.words.title, line: asked?.words.sub, rows: asked?.items.map((it) => ({ heading: it.label, line: asked.rowLine(it) })) },
   ];
 }
 
@@ -68,6 +78,17 @@ export function guideStepList(st: State, s: Shipment, org: string, a: Actor, now
   });
 }
 
+/**
+ * The names a page's sentences hold, each one word in the page's own measure of two sentences saying the same
+ * (text-props.ts saidTwiceOnPage, leftToSay): the companies', and the documents' (two sentences naming the same document
+ * say two things: "Waiting for the air waybill from Wafra", "once the air waybill is in").
+ */
+export function pageNames(st: Pick<State, "orgs">, s: Pick<Shipment, "checklist">): string[] {
+  const docs = [...Object.values(DOC).flatMap((d) => [d.name, d.short]), ...s.checklist.map((i) => i.label)];
+  return [...Object.values(st.orgs).filter((o) => o.kind !== "operator").flatMap((o) => [o.name.en, o.short.en, o.name.ar, o.short.ar]),
+    ...docs.flatMap((x) => [x.en, x.en.charAt(0).toLowerCase() + x.en.slice(1), x.ar])];
+}
+
 /** Who does a step of the Guide, one line under its title ("By Ningbo Brightway and you"). */
 export function guideBy(st: State, s: Shipment, org: string, x: Pick<Step, "who">): Bi | undefined {
   // (a party not named yet, the supplier of a file a broker opened, is no one to show; the agent before the file names
@@ -84,7 +105,7 @@ export function guideStatus(st: State, s: Shipment, org: string, a: Actor, x: St
   if (!said || !lead) return said;
   // (said once on the page: what the step leading it says already is left to it, sentence by sentence, by the walks'
   // own measure of two sentences saying the same: text-props.ts leftToSay)
-  const names = Object.values(st.orgs).flatMap((o) => [o.name.en, o.short.en, o.name.ar, o.short.ar]);
+  const names = pageNames(st, s);
   const left = (l: "en" | "ar") => leftToSay(said[l], `${lead.title[l]}\n${lead.body?.[l] ?? ""}`, names);
   const en = left("en"), ar = left("ar");
   return en && ar ? { en, ar } : undefined;
@@ -114,3 +135,37 @@ function stepStatus(st: State, s: Shipment, org: string, a: Actor, x: Step, now:
 
 /** The declaration prepared by an unlicensed hand, waiting on the licensed broker (guide.tsx). */
 export const preparedWords: Bi = b("Prepared, waiting for the licensed broker's approval.", "مُعدّ، بانتظار اعتماد المخلّص المرخّص.");
+
+/**
+ * What a party's link page lists as asked of it (party-screen.tsx, its "asked" card): everything it owes on the file,
+ * its forwarder's too, in the order they are sent (the proforma, then the commercial invoice, which says whether the
+ * packing list and the certificate of origin are still asked under Customs Instruction 43/2024, then the rest); under a
+ * credit the seller's wait on it, all but the proforma; what the list says; each document's line, the day most are due
+ * said once above them.
+ */
+export function askedList(st: State, s: Shipment, org: string, now: number) {
+  const o = st.orgs[org];
+  const creditWait = org === s.exporter && s.payment === "lc" && !creditConfirmed(st, s);
+  const first = (i: ChecklistItem) => (i.type === "PROFORMA" ? 0 : i.type === "INV" ? 1 : 2);
+  const owed = s.checklist.filter((i) => i.owner === org || sendsFor(s, { org, person: "" }, i));
+  const items = owed.filter((i) => (!creditWait || i.type === "PROFORMA") && !heldForAdvance(s, i) && !heldForProforma(s, i)).sort((a, b) => first(a) - first(b));
+  // nothing asked yet: what its documents wait for (the payment, or the supplier's proforma invoice)
+  const held = items.length ? undefined : owed.some((i) => heldForAdvance(s, i)) ? "advance" as const : owed.some((i) => heldForProforma(s, i)) ? "proforma" as const : undefined;
+  const left = items.filter(isOpen).length, fixes = items.filter((i) => isOpen(i) && i.state === "needs_correction").length;
+  const counts = new Map<string, number>();
+  for (const i of items) if (isOpen(i) && i.dueAt && i.addedBy !== "credit") counts.set(i.dueAt, (counts.get(i.dueAt) ?? 0) + 1);
+  // (two days with as many: the sooner leads, so a document due today is never under a later date)
+  const oneDue = [...counts].filter(([, n]) => n > 1).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0];
+  const space = bankSpace(st, s, org);
+  const words = askedWords(st, s, o, { space, items: items.length, held, left, fixes, oneDue, dueCount: oneDue ? counts.get(oneDue) : undefined, now });
+  const line = (it: ChecklistItem) => askedItemLine(st, s, it, o, { space: o.kind === "bank" ? space : undefined, open: isOpen(it), now });
+  // (a document's own line; still to send, the day it is due unless that is the day said above the list)
+  // (sent, with where a credit's amendment stands for whoever didn't add it)
+  const rowLine = (it: ChecklistItem): Bi | undefined => {
+    const l = line(it);
+    if (!l) return oneDue && it.dueAt === oneDue ? undefined : askedDueWords(st, s, it, now);
+    const d = !isOpen(it) && it.doc ? st.docs[it.doc] : undefined, am = d && d.addedFor !== org ? amendmentNote(d) : undefined;
+    return am ? b(`${l.en} · ${am.en}`, `${l.ar} · ${am.ar}`) : l;
+  };
+  return { items, held, left, fixes, oneDue, words, line, rowLine };
+}
