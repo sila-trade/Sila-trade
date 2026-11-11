@@ -1,8 +1,8 @@
 import { isBill, billRow } from "./catalog";
 import { type Bi, tidy } from "../i18n";
-import { eblCardWords, bankFileLine, bankReleaseWords, titlePassWords, titleStepWords,     recordGuaranteeWords, returnGuaranteeWords, anotherBankWords } from "./bank-words";
-import { canAnswerSurrender, brokerAsked, canAmend, canReturnOriginals, canShare, onImporterSide,   canPresentNow, canRecordBankRelease, canRecordGuarantee,  canReturnGuarantee, canReturnGuaranteeToBank, canCancelGuarantee, canAskAnotherBank, guaranteeKeeps, type Actor } from "./policy";
-import { creditOf, creditPending,   eblWithPresentation,  presentationDue, titleNextNow } from "./bank";
+import { eblCardWords, eblGoesTo, bankFileLine, bankReleaseWords, titlePassWords, titleStepWords,     recordGuaranteeWords, returnGuaranteeWords, anotherBankWords } from "./bank-words";
+import { canAnswerSurrender, brokerAsked, canAmend, canReturnOriginals, canShare, onImporterSide,   canRecordBankRelease, canRecordGuarantee,  canReturnGuarantee, canReturnGuaranteeToBank, canCancelGuarantee, canAskAnotherBank, guaranteeKeeps, type Actor } from "./policy";
+import { creditOf, creditPending,  titleNextNow } from "./bank";
 import { bankRole, CUSTOMS, govShare, seesDoc } from "./view";
 import { nowIso } from "./env";
 import { guaranteeLine, originalsLine } from "./bills";
@@ -105,15 +105,13 @@ export function screenWords(st: State, s: Shipment, org: string, a: Actor): { sc
   if (canAskAnotherBank(st, s, a)) add("asking another bank for the credit", anotherBankWords(st, s));
   // the eBL its holder passes on, each step it may take (title-pass.tsx), and a bank's desk and line (titles.tsx)
   for (const doc of s.docs.map((id) => st.docs[id]).filter((d) => d?.ebl?.state === "active" && d.ebl.holder === org)) {
-    const withDocs = eblWithPresentation(st, s, org);
-    const goes = !!withDocs && canPresentNow(st, s, a) && !!presentationDue(st, s, nowIso());
-    add("the eBL's next holder", titlePassWords(st, s, doc, org, goes ? withDocs!.to : undefined));
+    add("the eBL's next holder", titlePassWords(st, s, doc, org, eblGoesTo(st, s, a, nowIso())));
     add("the eBL's next holder", titleNextNow(st, s, doc.ebl!, doc.consignee).map((x) => titleStepWords(st, doc, x, org, s)));
   }
   if (bankRole(s, org)) add("the bank's desk", [bankFileLine(st, s, org)]);
   // the eBL's card on the file, for every party it concerns (party-screen.tsx EblHeld)
   const bill = s.checklist.find((i) => isBill(i.type) && i.doc), eblDoc = bill?.doc ? st.docs[bill.doc] : undefined;
-  if (eblDoc?.ebl) add("card for the eBL", eblCardWords(st, s, eblDoc, org));
+  if (eblDoc?.ebl) add("card for the eBL", eblCardWords(st, s, eblDoc, org, eblGoesTo(st, s, a, nowIso())));
   // a party's own page on the file (party-screen.tsx): its head, and each document asked of it with its line
   const o = st.orgs[org], now = Date.parse(nowIso());
   if (o && org !== s.importer) {

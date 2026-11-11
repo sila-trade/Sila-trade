@@ -1,6 +1,7 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
 import { bankCalls, answersCall, dueFrom } from "@core/bank";
+import { eblCardWords } from "@core/bank-words";
 import { resetEnv, setEnv } from "@core/env";
 import { isOpen, plainError } from "@core/engine";
 import { linksInStep, pageNames, pageThings, partyFilePage, stepsLead } from "@core/file-page";
@@ -415,6 +416,18 @@ describe("the seller's page with its documents held before presenting", () => {
     expect(card.shown).toBe(true);
     expect(card.rows?.length).toBeGreaterThan(0);
     for (const lang of ["en", "ar"] as const) expect(saidTwiceOnPage(pageSeen(page, lang), pageNames(st, s), pageThings(s))).toBeUndefined();
+    // (what Sila found said by the lead, never again as the card's line: "Held: Sila found problems …", run L12, D475)
+    expect(card.line).toBeUndefined();
+    expect(pageSeen(page, "en").flatMap((x) => [x.heading ?? "", ...x.lines]).join("\n").match(/Sila found/g)).toHaveLength(1);
+  });
+});
+
+describe("the seller's eBL card while it goes with the documents to the bank (D475, run L12 on Test)", () => {
+  it("the card leaves to its step under it where the eBL goes and how", () => {
+    const s = st.shipments.find((x) => x.payment === "lc" && !!x.bank && x.mode === "sea")!;
+    const doc = { id: "d-ebl", type: "BL", ebl: { state: "active", holder: s.exporter, form: "order", steps: [] } } as never;
+    expect(eblCardWords(st, s, doc, s.exporter)!.sub?.en).toBe("Pass it to the bank with the documents.");
+    expect(eblCardWords(st, s, doc, s.exporter, s.bank!)!.sub).toBeUndefined();
   });
 });
 

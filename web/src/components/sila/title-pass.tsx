@@ -5,13 +5,13 @@ import { useT } from "../i18n-provider";
 import { SignDrawer } from "../sign-drawer";
 import { btn, cx, field, label } from "../ui";
 import { useSay, useTx } from "./bits";
-import { titleBankStep, titlePassWords, titleStepWords } from "@/lib/sila/bank-words";
+import { eblGoesTo, titleBankStep, titlePassWords, titleStepWords } from "@/lib/sila/bank-words";
 import { Cites } from "./law";
 import { SellerBankLine } from "./bank-space";
 import { RulebookNote, useRulebookField } from "./rulebook";
-import { canPresentNow, eblReady } from "@/lib/sila/policy";
+import { eblReady } from "@/lib/sila/policy";
 import { byHand, rulebookAccepted, type TitleStep } from "@/lib/sila/parties";
-import { eblWithPresentation, maturityDiffers, presentationDue, titleNextNow } from "@/lib/sila/bank";
+import { maturityDiffers, titleNextNow } from "@/lib/sila/bank";
 import { clock } from "@/lib/sila/env";
 import { transferEbl } from "@/lib/sila/store";
 import type { Me } from "@/lib/sila/me";
@@ -33,9 +33,8 @@ export function TitlePass({ s, doc, me }: { s: Shipment; doc: Doc; me: Me }) {
   const hand = byHand(e, doc.consignee);
   // the seller's documents not yet presented to the bank that is the eBL's next holder: the eBL goes with them, in the
   // one signed presentation (bank-present.tsx), not by a step of its own
-  const withDocs = eblWithPresentation(me.st, s, me.org.id);
-  const goesWithDocs = !!withDocs && canPresentNow(me.st, s, me.actor) && !!presentationDue(me.st, s, new Date(clock()).toISOString());
-  const next = titleNextNow(me.st, s, e, doc.consignee).filter((x) => !(goesWithDocs && x.to === withDocs!.to));
+  const goesTo = eblGoesTo(me.st, s, me.actor, new Date(clock()).toISOString());
+  const next = titleNextNow(me.st, s, e, doc.consignee).filter((x) => !(goesTo && x.to === goesTo));
   const [pick, setPick] = useState<TitleStep | null>(null);
   const [ref, setRef] = useState("");
   const [note, setNote] = useState("");
@@ -46,7 +45,7 @@ export function TitlePass({ s, doc, me }: { s: Shipment; doc: Doc; me: Me }) {
   const [maturity, setMaturity] = useState("");
   if (e.state !== "active" || e.holder !== me.org.id) return null;
   // what the holder reads over its steps, from the rules core (bank-words.ts)
-  const w = titlePassWords(me.st, s, doc, me.org.id, goesWithDocs ? withDocs!.to : undefined);
+  const w = titlePassWords(me.st, s, doc, me.org.id, goesTo);
   // asked to be amended, it stays with its holder until its issuer answers (transferEbl refuses meanwhile)
   if (next.length && w.amendAsked) return <p className="text-[12.5px] text-muted">{say(w.amendAsked)}</p>;
   if (!next.length) return w.withDocs ? <p className="text-[12.5px] text-muted">{say(w.withDocs)}</p> : null;

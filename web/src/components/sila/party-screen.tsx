@@ -18,7 +18,7 @@ import { ArrowLeft, BadgeCheck, Check, ChevronDown, CircleCheck, FilePen, FileUp
 import { LangToggle } from "@/components/lang-toggle";
 import { Logo } from "@/components/logo";
 import { correctable, FromTo, ItemBadge,  rel, TermsLine, useNow, useSay, useTx, WithRefs } from "@/components/sila/bits";
-import { eblCardWords } from "@/lib/sila/bank-words";
+import { eblCardWords, eblGoesTo } from "@/lib/sila/bank-words";
 import { releasedCard } from "@/lib/sila/link-card";
 import { cameInWords, claimedWords, datesNowWords, draftCheckWords, forwarderSendsLine, originalsCardWords, packagesWeight, askedByWords,  requestedLine,   declineAskedWords, declinedWords, issuerWords, lineIssuesWords, linkClosedWords, linkHeadWords, orderAnswerWords, orderChangeWords , withdrawnWords, declinedLinkWords, takenBackWords, handedRowWords, eblRegisterWords, linkDoneWords } from "@/lib/sila/link-words";
 import { usuallyWords } from "@/lib/sila/item-words";
@@ -51,7 +51,7 @@ import { CreditTerms } from "@/components/sila/credit-request";
 import { AdvancePayment } from "@/components/sila/advance-payment";
 import { AmendmentAnswer, CollectionSteps, CollectionTerms, DeclineAmendment, DeclineCredit, GoodsAtBank, PresentedToYou } from "@/components/sila/bank-acts";
 import {  creditConfirmed, creditOf } from "@/lib/sila/bank";
-import { inSandbox } from "@/lib/sila/env";
+import { clock, inSandbox } from "@/lib/sila/env";
 import { DocModal } from "@/components/sila/paper";
 import { bankKeeps, bankRole, bankSpace,  seesDoc, viewFor } from "@/lib/sila/view";
 import { HOME, useSession } from "@/lib/auth";
@@ -1030,7 +1030,7 @@ function EblHeld({ s, me }: { s: Shipment; me: Me }) {
   if (!doc?.ebl) return null;
   const e = doc.ebl, org = me.org.id;
   // who holds it now and what this party does with it, from the rules core (bank-words.ts)
-  const w = eblCardWords(me.st, s, doc, org);
+  const w = eblCardWords(me.st, s, doc, org, eblGoesTo(me.st, s, me.actor, new Date(clock()).toISOString()));
   if (!w) return null;
   const name = (id: string) => L(me.st.orgs[id]?.short ?? { en: "", ar: "" });
   const held = e.holder === org && e.state === "active";

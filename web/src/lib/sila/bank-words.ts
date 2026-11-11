@@ -1,12 +1,12 @@
 import { type Bi, arDocs, arFor, lowerFirst, owns, upperFirst } from "../i18n";
 import { fmtDate, kwDay } from "../format";
 import { clock } from "./env";
-import { actName, actTo, adviceTotal, callsOnFile, creditNames, creditOf, dueFrom, eucp, financedBy, importerAsk, instructionWhat, maturityOf, nextActs, payByOf, presentBy, protestOnReturn, requestName, shortDue, shortList, shortOwed, tenorText, unpaidAdvice, unpaidInstruction } from "./bank";
+import { eblWithPresentation, presentationDue, actName, actTo, adviceTotal, callsOnFile, creditNames, creditOf, dueFrom, eucp, financedBy, importerAsk, instructionWhat, maturityOf, nextActs, payByOf, presentBy, protestOnReturn, requestName, shortDue, shortList, shortOwed, tenorText, unpaidAdvice, unpaidInstruction } from "./bank";
 import { guaranteeLine, guaranteeStage } from "./bills";
 import { docAs, docOn, billOfTitle, CARRIAGE_TYPES, itemsNamed } from "./catalog";
 import { agentOf, collectingOf, isOpen, orderBill, transportDoc } from "./engine";
 import { certsToBank } from "./originals";
-import { bankJoined, billNotHeld, eblActive, mustRegister, saleBeforeRelease, unpaidEnded } from "./policy";
+import { bankJoined, billNotHeld, canPresentNow, eblActive, mustRegister, saleBeforeRelease, unpaidEnded, type Actor } from "./policy";
 import { eblReady } from "./kyb";
 import { byHand, partyNamed, surrenderee } from "./parties";
 import type { BankAct, BankActKind, BankSet, ChecklistItem, Doc, DocType, Shipment, State } from "./types";
@@ -630,7 +630,8 @@ export function presentToBankWords(st: Pick<State, "orgs" | "docs" | "bankSets">
     presented: false as const,
     title: s.bank ? b(`Your documents for ${bank.en}`, `مستنداتكم إلى ${bank.ar}`) : b("Your documents for the bank", "مستنداتكم إلى البنك"),
     sub: !s.bank ? b(`They go to ${owns(buyer.en)} bank once it names it.`, `تُرسل إلى بنك ${s.importer && st.orgs[s.importer] ? buyer.ar : "المشتري"} بعد أن يسمّيه.`)
-      : held.length ? b("Held: Sila found problems to look at before presenting them.", "متوقفة: وجدت صلة ملاحظات تستدعي المراجعة قبل تقديمها.")
+      // (held: the step leading the page says what Sila found, the rows each finding: D475)
+      : held.length ? undefined
       : due ? b("All in.", "اكتملت.")
       : !lc && collectingOf(s)?.answer !== "accepted" ? b(`They go to ${bank.en} once it agrees to handle the collection.`, `تُرسل إلى ${bank.ar} بعد أن يقبل التحصيل.`)
       // (a collection's documents go with the seller's instruction, URC 522 Art. 4)
@@ -894,13 +895,20 @@ export function bankFileLine(st: Pick<State, "orgs" | "docs">, s: Shipment, org:
   };
 }
 
+/** The bank the seller's eBL goes to now with its documents, in the one signed presentation (title-pass.tsx, the eBL's
+ * card): the card says it once, its steps then say how (D475). */
+export function eblGoesTo(st: State, s: Shipment, a: Actor, nowIso: string): string | undefined {
+  const w = eblWithPresentation(st, s, a.org);
+  return w && canPresentNow(st, s, a) && presentationDue(st, s, nowIso) ? w.to : undefined;
+}
+
 /**
  * The eBL's card for a party it concerns (party-screen.tsx EblCard): who holds it now, as `org` reads it: its holder
  * passes it on (or a bank returns it to whoever presented it), it came back from a bank with the documents, it was
  * surrendered for delivery, a surrender or paper originals asked of its issuer, or with whom it is. Undefined for a party
  * it never concerned.
  */
-export function eblCardWords(st: Pick<State, "orgs">, s: Shipment, doc: Doc, org: string) {
+export function eblCardWords(st: Pick<State, "orgs">, s: Shipment, doc: Doc, org: string, goesTo?: string) {
   const e = doc.ebl;
   if (!e) return undefined;
   const named = [s.sellerBank, s.bank, s.bankHold?.bank].includes(org);
@@ -921,7 +929,8 @@ export function eblCardWords(st: Pick<State, "orgs">, s: Shipment, doc: Doc, org
   const sub = held
     ? bank ? b("Pass it on, or return it to whoever presented it, under your own reference.", "انقلوه أو أعيدوه إلى من قدّمه، بمرجعكم.")
       : backFrom ? b(`${n(backFrom).en} returned it to you with the documents on ${fmtDate(back!.at, "en")}. Pass it on once you agree with ${imp.en} how the goods are paid for.`, `أعاده ${n(backFrom).ar} إليكم مع المستندات في ${fmtDate(back!.at, "ar")}. انقلوه بعد أن تتفقوا مع ${imp.ar} على طريقة سداد قيمة البضاعة.`)
-      : banks ? b("Pass it to the bank with the documents.", "انقلوه إلى البنك مع المستندات.")
+      // (going with the documents now: the step under the card says to whom and how, D475)
+      : banks ? goesTo ? undefined : b("Pass it to the bank with the documents.", "انقلوه إلى البنك مع المستندات.")
       // paid in advance, or on open account with the documents (a straight eBL passes unendorsed)
       : e.form === "straight" ? b(`Transfer it to ${imp.en} with your documents.`, `انقلوه إلى ${imp.ar} مع مستنداتكم.`)
       // (made out to the buyer's order, it goes to the buyer by hand, unendorsed: parties.ts byHand)
