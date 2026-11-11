@@ -3471,8 +3471,8 @@
    "mail": []
   },
   {
-   "en": "Check the draft bill of lading · {file}",
-   "ar": "راجعوا مسودة سند الشحن · {file}",
+   "en": "Check the draft eBL · {file}",
+   "ar": "راجعوا مسودة سند الشحن الإلكتروني · {file}",
    "to": [
     "supplier"
    ],
@@ -3671,8 +3671,8 @@
    ]
   },
   {
-   "en": "Draft bill of lading approved · {file}",
-   "ar": "اعتُمدت مسودة سند الشحن · {file}",
+   "en": "Draft eBL approved · {file}",
+   "ar": "اعتُمدت مسودة سند الشحن الإلكتروني · {file}",
    "to": [
     "agent",
     "forwarder",
@@ -5243,19 +5243,8 @@
    ]
   },
   {
-   "en": "The goods changed: revise the draft bill of lading · {file}",
-   "ar": "تغيّرت البضاعة: عدّلوا مسودة سند الشحن · {file}",
-   "to": [
-    "forwarder",
-    "line"
-   ],
-   "mail": [
-    "bill_of_lading"
-   ]
-  },
-  {
-   "en": "The goods changed: revise the draft sea waybill · {file}",
-   "ar": "تغيّرت البضاعة: عدّلوا مسودة البوليصة البحرية غير القابلة للتداول · {file}",
+   "en": "The goods changed: revise the draft eBL · {file}",
+   "ar": "تغيّرت البضاعة: عدّلوا مسودة سند الشحن الإلكتروني · {file}",
    "to": [
     "forwarder",
     "line"

@@ -2111,7 +2111,7 @@ export function sendBlForCheck(st: State, a: Actor, shipId: string) {
   need(s.bl.state === "draft" || s.bl.state === "changes", "bill_locked", "The bill changes only as a draft, or when a change was asked", "لا يُعدّل سند الشحن إلا مسودةً أو عند طلب تعديل");
   need(blComplete(s.bl), "bill_incomplete", "The bill isn't complete: its number, booking, vessel, voyage, port of loading, date on board, expected arrival, the goods, and the containers with their seals or that the goods share one", "سند الشحن غير مكتمل: رقمه والحجز والسفينة والرحلة وميناء الشحن وتاريخ الشحن وموعد الوصول المتوقع والبضاعة والحاويات بأختامها أو أنها ضمن حاوية مشتركة");
   s.bl.state = "checking";
-  notify(st, "trade", s.bl.shipper, b(`Check the draft ${billOn(s).en} · ${s.id}`, `راجعوا مسودة ${billOn(s).ar} · ${s.id}`), b(`From ${orgName(st, a.org).en}`, `من ${orgName(st, a.org).ar}`), `/trade/shipment/?id=${s.id}`, { mail: "bill_of_lading" });
+  notify(st, "trade", s.bl.shipper, b(`Check the draft eBL · ${s.id}`, `راجعوا مسودة سند الشحن الإلكتروني · ${s.id}`), b(`From ${orgName(st, a.org).en}`, `من ${orgName(st, a.org).ar}`), `/trade/shipment/?id=${s.id}`, { mail: "bill_of_lading" });
   addEvent(s, now(), b(`Draft ${billOn(s).en} sent to ${orgName(st, s.bl.shipper).en} to check`, `أُرسلت مسودة سند الشحن إلى ${orgName(st, s.bl.shipper).ar} للمراجعة`), nameOf(st, a));
 }
 
@@ -2123,8 +2123,8 @@ export function answerBl(st: State, a: Actor, shipId: string, approve: boolean, 
   need(s.bl.state === "checking", "not_with_you", "The draft isn't with you to check", "المسودة ليست لديكم للمراجعة");
   s.bl.state = approve ? "approved" : "changes";
   if (note.trim()) s.bl.notes.push({ at: now(), by: a.person, text: note.trim() });
-  notify(st, "trade", s.bl.issuer, approve ? b(`Draft ${billOn(s).en} approved · ${s.id}`, `اعتُمدت مسودة سند الشحن · ${s.id}`) : b(`Change asked on the ${billOn(s).en} · ${s.id}`, `طُلب تعديل على سند الشحن · ${s.id}`), { en: note.trim() || "Ready to issue.", ar: note.trim() || "جاهزة للإصدار." }, `/trade/shipment/?id=${s.id}`, { mail: "bill_of_lading" });
-  addEvent(s, now(), approve ? b(`${orgName(st, a.org).en} approved the draft ${billOn(s).en}`, `اعتمد ${orgName(st, a.org).ar} مسودة سند الشحن`) : b(`${orgName(st, a.org).en} asked for a change: ${note.trim()}`, `طلب ${orgName(st, a.org).ar} تعديلاً: ${note.trim()}`), nameOf(st, a));
+  notify(st, "trade", s.bl.issuer, approve ? b(`Draft eBL approved · ${s.id}`, `اعتُمدت مسودة سند الشحن الإلكتروني · ${s.id}`) : b(`Change asked on the draft eBL · ${s.id}`, `طُلب تعديل على مسودة سند الشحن الإلكتروني · ${s.id}`), { en: note.trim() || "Ready to issue.", ar: note.trim() || "جاهزة للإصدار." }, `/trade/shipment/?id=${s.id}`, { mail: "bill_of_lading" });
+  addEvent(s, now(), approve ? b(`${orgName(st, a.org).en} approved the draft eBL`, `اعتمد ${orgName(st, a.org).ar} مسودة سند الشحن الإلكتروني`) : b(`${orgName(st, a.org).en} asked for a change: ${note.trim()}`, `طلب ${orgName(st, a.org).ar} تعديلاً: ${note.trim()}`), nameOf(st, a));
 }
 
 /** Can this company hold or issue an eBL: verified, having accepted Sila's eBL Rulebook (or accepting it now, by its signature). */
@@ -3281,9 +3281,9 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
     // shipper asks): the shipper checks it again
     if (s.bl && !s.bl.doc && (s.bl.state === "checking" || s.bl.state === "approved")) {
       s.bl.state = "changes";
-      notify(st, "trade", s.bl.issuer, b(`The goods changed: revise the draft ${billOn(s).en} · ${s.id}`, `تغيّرت البضاعة: عدّلوا مسودة ${billOn(s).ar} · ${s.id}`),
+      notify(st, "trade", s.bl.issuer, b(`The goods changed: revise the draft eBL · ${s.id}`, `تغيّرت البضاعة: عدّلوا مسودة سند الشحن الإلكتروني · ${s.id}`),
         b(`Now: ${s.goods.en}. Send it to the shipper to check again.`, `البضاعة الآن: ${s.goods.ar}. أرسلوها إلى الشاحن ليراجعها مجدداً.`), `/trade/shipment/?id=${s.id}`, { mail: "bill_of_lading" });
-      addEvent(s, now(), b(`The goods changed: the draft ${billOn(s).en} goes back to ${orgName(st, s.bl.issuer).en} to revise`, `تغيّرت البضاعة: تعود مسودة ${billOn(s).ar} إلى ${orgName(st, s.bl.issuer).ar} لتعديلها`), b("Sila", "صلة"));
+      addEvent(s, now(), b(`The goods changed: the draft eBL goes back to ${orgName(st, s.bl.issuer).en} to revise`, `تغيّرت البضاعة: تعود مسودة سند الشحن الإلكتروني إلى ${orgName(st, s.bl.issuer).ar} لتعديلها`), b("Sila", "صلة"));
     }
     changed.push(b("goods", "البضاعة"));
   }

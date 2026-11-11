@@ -418,6 +418,22 @@ describe("the seller's page with its documents held before presenting", () => {
   });
 });
 
+describe("the shipper's page with the draft eBL to check (D473, run L12 on Test)", () => {
+  it("the lead says to check it and from whom; the card under it is the draft, named as the eBL", () => {
+    const s = st.shipments.find((x) => x.mode === "sea" && x.exporter === "ningbo" && !x.cancelled && !x.bl)!;
+    s.billKind = "ebl";
+    const line = Object.values(st.orgs).find((o) => o.kind === "carrier")!.id;
+    s.bl = { state: "checking", shipper: s.exporter, issuer: line, goods: [], version: 1, notes: [] } as never;
+    const { lead, page, twice } = bankPage(s.id, s.exporter);
+    expect(lead.title.en).toMatch(/^Check the draft eBL from /);
+    const card = page.find((x) => x.id === "the draft eBL to check");
+    expect(card?.shown).toBe(true);
+    expect([card!.title!.en, card!.title!.ar]).toEqual(["The draft eBL", "مسودة سند الشحن الإلكتروني"]);
+    for (const l of ["en", "ar"] as const) { expect(card!.title![l]).not.toMatch(/bill of lading$|^Check|^راجعوا/); expect(card!.line![l]).not.toContain(st.orgs[line].short[l]); }
+    expect(twice).toEqual([]);
+  });
+});
+
 describe("the credit's bank before anything is presented to it (D472, run L12 on Test)", () => {
   it("its lead leaves how the documents reach it to the card that lists them", () => {
     setEnv({ sandbox: true, fabricate: false });

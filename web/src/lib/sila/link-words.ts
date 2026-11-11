@@ -75,8 +75,9 @@ export function linkHeadWords(st: Pick<State, "orgs">, s: Shipment, org: Org, { 
       : bookedOn(s) ?? b("Not booked yet", "لم تُحجز بعد"),
     // the shipper answered the draft bill: where it stands until it is issued
     draft: s.bl?.shipper === org.id && !s.bl.doc && (s.bl.state === "changes" || s.bl.state === "approved") ? s.bl.state === "changes"
-      ? { title: b(`You asked for a change to the draft ${billOn(s).en}`, `طلبتم تعديلاً على مسودة ${billOn(s).ar}`), sub: b(`${issuer("The issuer").en} sends a new draft for you to check.`, `يرسل ${issuer("المُصدِر").ar} مسودة جديدة لتراجعوها.`) }
-      : { title: b(`You approved the draft ${billOn(s).en}`, `اعتمدتم مسودة ${billOn(s).ar}`), sub: b(`${issuer("The issuer").en} issues it next.`, `يصدرها ${issuer("المُصدِر").ar} تالياً.`) } : undefined,
+      // (a draft in Sila is an eBL's, said so as the lead says it; the eBL issued is masculine in Arabic, D463, D473)
+      ? { title: b("You asked for a change to the draft eBL", "طلبتم تعديلاً على مسودة سند الشحن الإلكتروني"), sub: b(`${issuer("The issuer").en} sends a new draft for you to check.`, `يرسل ${issuer("المُصدِر").ar} مسودة جديدة لتراجعوها.`) }
+      : { title: b("You approved the draft eBL", "اعتمدتم مسودة سند الشحن الإلكتروني"), sub: b(`${issuer("The issuer").en} issues the eBL next.`, `يصدر ${issuer("المُصدِر").ar} سند الشحن الإلكتروني تالياً.`) } : undefined,
   };
 }
 
@@ -312,18 +313,21 @@ export function originalsCardWords(st: Pick<State, "orgs" | "docs" | "bankSets">
   };
 }
 
-/** The shipper checks the draft bill (party-screen.tsx DraftCheck): from whom, and where the draft's packages or gross
- * weight differ from what the shipper's own packing list and invoice state. */
+/** A bill drafted in Sila: always an eBL (actions.ts draftBl, upload_only otherwise), named so wherever its draft is. */
+export const DRAFT_EBL: Bi = b("The draft eBL", "مسودة سند الشحن الإلكتروني");
+
+/** The shipper checks the draft eBL (party-screen.tsx DraftCheck): what to check, and where the draft's packages or
+ * gross weight differ from what the shipper's own packing list and invoice state (from whom the lead says). */
 export function draftCheckWords(st: State, s: Shipment, org: string) {
   if (!s.bl) return undefined;
-  const issuer = short(st, s.bl.issuer);
   const bill = { packages: s.bl.goods.reduce((n, g) => n + (g.packages || 0), 0), grossKg: s.bl.goods.reduce((n, g) => n + (g.grossKg || 0), 0) };
   const own = (["PL", "INV"] as const).map((t) => docOf(st, s, t)).filter((d): d is NonNullable<typeof d> => !!d && (d.addedFor ?? d.submittedBy) === org);
   const sum = (d: (typeof own)[number], k: "packages" | "grossKg") => d[k] || (d.lines ?? []).reduce((n, l) => n + (l[k] || 0), 0);
   const n = (x: number) => x.toLocaleString("en-GB");
   return {
-    title: b(`Check the draft ${billOn(s).en}`, `راجعوا مسودة ${billOn(s).ar}`),
-    sub: b(`From ${issuer.en}. Check the names, the goods, the weights and the marks before it's issued.`, `من ${issuer.ar}. راجعوا الأسماء والبضاعة والأوزان والعلامات قبل إصدارها.`),
+    // (the draft itself, under the lead that says to check it and from whom: a bill drafted in Sila is always an eBL, D473)
+    title: DRAFT_EBL,
+    sub: b("Check the names, the goods, the weights and the marks before it's issued.", "راجعوا الأسماء والبضاعة والأوزان والعلامات قبل إصداره."),
     differs: own.flatMap((d) => (["packages", "grossKg"] as const).filter((k) => sum(d, k) > 0 && bill[k] > 0 && Math.abs(sum(d, k) - bill[k]) > (k === "grossKg" ? 0.5 : 0))
       .map((k) => b(`Your ${lowerFirst(docOn(s, d.type, "short").en)} ${d.number} states ${n(sum(d, k))} ${k === "packages" ? "packages" : "kg gross"}. The draft states ${n(bill[k])}.`,
         `${docOn(s, d.type, "short").ar} ${d.number} لديكم يذكر ${n(sum(d, k))} ${k === "packages" ? "طرداً" : "كغ إجمالي"}، والمسودة تذكر ${n(bill[k])}.`))),

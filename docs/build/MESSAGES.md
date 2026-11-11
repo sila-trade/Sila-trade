@@ -51,7 +51,7 @@ for the file's particulars.
 | Cancelled · {file} | أُلغي · {file} | update |
 | Codes confirmed · {file} | أُكّدت الرموز · {file} | notice only |
 | Delivery order needs correction · {file} | إذن التسليم بحاجة إلى تصحيح · {file} | correction |
-| Draft bill of lading approved · {file} | اعتُمدت مسودة سند الشحن · {file} | bill_of_lading |
+| Draft eBL approved · {file} | اعتُمدت مسودة سند الشحن الإلكتروني · {file} | bill_of_lading |
 | eBL endorsed · {file} | ظُهّر سند الشحن الإلكتروني · {file} | notice only |
 | eBL handed over · {file} | سُلّم سند الشحن الإلكتروني · {file} | notice only |
 | eBL not taken by WAVE · {file} | لم تقبل WAVE سند الشحن الإلكتروني · {file} | notice only |
@@ -247,7 +247,7 @@ for the file's particulars.
 | The document you asked for is in | وصل المستند الذي طلبتموه | notice only |
 | Your question was answered | أُجيب عن سؤالكم | notice only |
 
-## To the forwarder (62)
+## To the forwarder (61)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -289,7 +289,7 @@ for the file's particulars.
 | Cancelled · {file} | أُلغي · {file} | update |
 | Codes confirmed · {file} | أُكّدت الرموز · {file} | notice only |
 | Delivery order needs correction · {file} | إذن التسليم بحاجة إلى تصحيح · {file} | correction |
-| Draft bill of lading approved · {file} | اعتُمدت مسودة سند الشحن · {file} | bill_of_lading |
+| Draft eBL approved · {file} | اعتُمدت مسودة سند الشحن الإلكتروني · {file} | bill_of_lading |
 | eBL endorsed · {file} | ظُهّر سند الشحن الإلكتروني · {file} | notice only |
 | eBL handed over · {file} | سُلّم سند الشحن الإلكتروني · {file} | notice only |
 | eBL not taken by WAVE · {file} | لم تقبل WAVE سند الشحن الإلكتروني · {file} | notice only |
@@ -311,8 +311,7 @@ for the file's particulars.
 | Sea waybill: an amended copy is asked · {file} | مستند الشحن البحري: مطلوب نسخة معدّلة · {file} | correction |
 | Supplier: {name} · {file} | المورد: {name} · {file} | notice only |
 | Temperature records needs correction · {file} | سجلات الحرارة بحاجة إلى تصحيح · {file} | correction |
-| The goods changed: revise the draft bill of lading · {file} | تغيّرت البضاعة: عدّلوا مسودة سند الشحن · {file} | bill_of_lading |
-| The goods changed: revise the draft sea waybill · {file} | تغيّرت البضاعة: عدّلوا مسودة البوليصة البحرية غير القابلة للتداول · {file} | bill_of_lading |
+| The goods changed: revise the draft eBL · {file} | تغيّرت البضاعة: عدّلوا مسودة سند الشحن الإلكتروني · {file} | bill_of_lading |
 
 ## To the forwarder's agent (1)
 
@@ -645,7 +644,7 @@ for the file's particulars.
 | The accepted draft fell due on {date} · {file} | استحقت الكمبيالة المقبولة في {date} · {file} | bank_act |
 | You hold the eBL · {file} | لديكم سند الشحن الإلكتروني · {file} | bank, ebl |
 
-## To the line (17)
+## To the line (16)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -657,15 +656,14 @@ for the file's particulars.
 | Amendment asked on bill of lading {ref} · {file} | طُلب تعديل سند الشحن {ref} · {file} | bill_of_lading |
 | B/L needs correction · {file} | سند الشحن بحاجة إلى تصحيح · {file} | correction |
 | Cancelled · {file} | أُلغي · {file} | update |
-| Draft bill of lading approved · {file} | اعتُمدت مسودة سند الشحن · {file} | bill_of_lading |
+| Draft eBL approved · {file} | اعتُمدت مسودة سند الشحن الإلكتروني · {file} | bill_of_lading |
 | eBL surrendered to you for delivery · {file} | سُلّمت إليكم سند الشحن لاستلام البضاعة · {file} | ebl |
 | eBL switched to paper · {file} | حُوّل سند الشحن الإلكتروني إلى سند ورقي · {file} | bank |
 | Paper originals asked · {file} | طُلبت أصول ورقية · {file} | bank |
 | Paper originals asked of you · {file} | طُلبت منكم أصول ورقية · {file} | ebl |
 | Sea waybill needs correction · {file} | مستند الشحن البحري بحاجة إلى تصحيح · {file} | correction, update |
 | Sea waybill: an amended copy is asked · {file} | مستند الشحن البحري: مطلوب نسخة معدّلة · {file} | correction |
-| The goods changed: revise the draft bill of lading · {file} | تغيّرت البضاعة: عدّلوا مسودة سند الشحن · {file} | bill_of_lading |
-| The goods changed: revise the draft sea waybill · {file} | تغيّرت البضاعة: عدّلوا مسودة البوليصة البحرية غير القابلة للتداول · {file} | bill_of_lading |
+| The goods changed: revise the draft eBL · {file} | تغيّرت البضاعة: عدّلوا مسودة سند الشحن الإلكتروني · {file} | bill_of_lading |
 
 ## To the supplier (156)
 
@@ -769,7 +767,7 @@ for the file's particulars.
 | Cancelled · {file} | أُلغي · {file} | update |
 | Certificate of analysis needs correction · {file} | شهادة التحليل بحاجة إلى تصحيح · {file} | correction, update |
 | Certificate of origin needs correction · {file} | شهادة المنشأ بحاجة إلى تصحيح · {file} | correction, update |
-| Check the draft bill of lading · {file} | راجعوا مسودة سند الشحن · {file} | bill_of_lading |
+| Check the draft eBL · {file} | راجعوا مسودة سند الشحن الإلكتروني · {file} | bill_of_lading |
 | Codes confirmed · {file} | أُكّدت الرموز · {file} | notice only |
 | eBL {ref} from {name} | سند شحن إلكتروني {ref} من {name} | notice only |
 | eBL {ref} from {name} · {file} | سند شحن إلكتروني {ref} من {name} · {file} | ebl |
