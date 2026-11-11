@@ -219,20 +219,55 @@ let t;
   await pass(nb, SBANK_PW, "Burgan", "BOC-FS-NEG-26-0412");
   const atIb = await until(col, (st) => eblOf(st)?.ebl?.holder === issuing, 20000);
   ok(eblOf(atIb)?.ebl?.steps.at(-1)?.ref === "BOC-FS-NEG-26-0412", "the nominated bank presents it to the issuing bank under its own reference, signed");
-  // the issuing bank refuses the first presentation: the bill goes back to whoever presented it, with the reasons
-  await pass(ib, BANK_PW, "Bank of China", "BB-DISC-26-0412", "Late presentation; packing list gross weight differs from the bill of lading");
-  const back = await until(col, (st) => eblOf(st)?.ebl?.holder === nominated, 20000);
-  const ret = eblOf(back)?.ebl?.steps.at(-1);
-  ok(ret?.kind === "returned" && ret.ref === "BB-DISC-26-0412" && /Late presentation/.test(ret.note ?? ""), "the issuing bank refuses and returns the eBL to the nominated bank, with its reference and the discrepancies");
-  await nb.goto("about:blank"); await nb.goto(`${B}/trade/`); await nb.waitForTimeout(1800);
-  ok(/returned by Burgan/i.test(await main(nb)), "the nominated bank sees the eBL came back from the issuing bank");
-  await pass(nb, SBANK_PW, "Burgan", "BOC-FS-NEG-26-0412-2");
-  await until(col, (st) => eblOf(st)?.ebl?.holder === issuing, 20000);
+  // the issuing bank examines the documents before the bill moves (UCP 600 Art. 14-16): it refuses them, holding them
+  // for the applicant's waiver; the importer waives; the bank honours on the waiver. (Returning the eBL on a refusal,
+  // and passing it again, is covered by server/test/title-rules.test.ts and the walks' refusal turns; D477, D485.)
+  const setOf = (st) => (st.bankSets ?? []).find((x) => x.shipment === fileId && x.to === issuing && !x.replacedBy && !x.declined);
+  const atIssuing = await until(col, (st) => !!setOf(st), 20000);
+  const setId = setOf(atIssuing)?.id;
+  ok(!!setId, `the documents are presented to the issuing bank as a set (${setId})`);
+  const ibSet = `${B}/trade/bank-set/?id=${fileId}&set=${setId}`;
+  await ib.goto("about:blank"); await ib.goto(`${B}/trade/`); await ib.waitForTimeout(1800);
+  ok(!(await ib.getByRole("button", { name: /^Pass on$/ }).count()), "before its decision on the documents, the issuing bank has no step to pass the eBL on");
+  await ib.goto("about:blank"); await ib.goto(ibSet); await ib.waitForTimeout(1800);
+  if (await ib.locator("input[id^=or-]").count()) {
+    await ib.locator("input[id^=or-]").first().fill("BB-IN-26-0412");
+    await ib.getByRole("button", { name: /^Record them received$/ }).first().click();
+    await until(col, (st) => !!setOf(st)?.received, 20000);
+    await ib.reload(); await ib.waitForTimeout(1800);
+  }
+  const NOTE = "Late presentation; packing list gross weight differs from the bill of lading";
+  const refuse = ib.locator("label").filter({ hasText: /^They don't comply: refuse/ });
+  if (await refuse.count()) {
+    await refuse.first().click();
+    await ib.locator("input[id^=ref-]").first().fill("BB-DISC-26-0412");
+    await ib.locator("textarea[id^=note-]").first().fill(NOTE);
+    await ib.locator("label").filter({ hasText: /^Holding the documents until the applicant waives/ }).first().click();
+    await ib.getByRole("button", { name: /^Review and sign$/ }).first().click(); await ib.waitForTimeout(400);
+    await sign(ib, BANK_PW);
+  } else ok(false, `the issuing bank has no way to refuse: ${(await main(ib)).split("\n").slice(0, 24).join(" / ")}`);
+  const refused = await until(col, (st) => setOf(st)?.acts?.some((a) => a.kind === "discrepant"), 20000);
+  const refusal = setOf(refused)?.acts?.find((a) => a.kind === "discrepant");
+  ok(refusal?.ref === "BB-DISC-26-0412" && refusal?.disposal === "waiver" && /Late presentation/.test(refusal?.note ?? ""), `the issuing bank refuses under its reference, with the discrepancies, holding the documents for the applicant's waiver (${refusal?.ref}, ${refusal?.disposal})`);
+  ok(eblOf(refused)?.ebl?.holder === issuing, "the issuing bank holds the eBL while the applicant decides");
+  await col.goto("about:blank"); await col.goto(ibSet); await col.waitForTimeout(1800);
+  const waive = col.getByRole("button", { name: /^Waive the discrepancies$/ });
+  if (await waive.count()) { await waive.first().click(); await col.waitForTimeout(400); await signHere(col, PW.colleague, /^Sign and send/); }
+  else ok(false, `the importer has no way to waive: ${(await main(col)).split("\n").slice(0, 24).join(" / ")}`);
+  const waived = await until(col, (st) => !!setOf(st)?.waiver, 20000);
+  ok(setOf(waived)?.waiver?.waive === true, "the importer waives the discrepancies, signed");
+  await ib.goto("about:blank"); await ib.goto(ibSet); await ib.waitForTimeout(1800);
+  { const honour = ib.locator("label").filter({ hasText: /^Honoured on the applicant's waiver$/ }); if (await honour.count()) await honour.first().click(); }
+  await ib.locator("input[id^=ref-]").first().fill("BB-HON-26-0412");
+  await ib.getByRole("button", { name: /^Review and sign$/ }).first().click(); await ib.waitForTimeout(400);
+  await sign(ib, BANK_PW);
+  const honoured = await until(col, (st) => setOf(st)?.acts?.some((a) => a.kind === "complying"), 20000);
+  ok(setOf(honoured)?.acts?.some((a) => a.kind === "complying" && a.ref === "BB-HON-26-0412"), "the issuing bank honours on the waiver, under its reference");
   // the issuing bank takes it up and endorses it to the applicant, under its reference
   await pass(ib, BANK_PW, "Bayan", "BB-REL-26-0412");
   const atImp = await until(col, (st) => eblOf(st)?.ebl?.holder === fileOf(st)?.importer, 20000);
   const steps = eblOf(atImp)?.ebl?.steps ?? [];
-  ok(steps.map((x) => x.kind).join(",") === "issued,endorsed,endorsed,returned,endorsed,endorsed", `title went: shipper, nominated bank, issuing bank, back, again, then the importer (${steps.map((x) => x.kind).join(", ")})`);
+  ok(steps.map((x) => x.kind).join(",") === "issued,endorsed,endorsed,endorsed", `title went: shipper, nominated bank, issuing bank, then the importer (${steps.map((x) => x.kind).join(", ")})`);
   ok(steps.filter((x) => atImp.orgs[x.by]?.kind === "bank").every((x) => !!x.ref), "every bank's step carries its own reference");
   await ib.goto("about:blank"); await ib.goto(`${B}/trade/`); await ib.waitForTimeout(1800);
   ok(!/eBLs you hold/.test(await main(ib)) && /Passed on\s*1/.test(await main(ib)), "the issuing bank holds nothing now; the bill is one line among those it passed on");

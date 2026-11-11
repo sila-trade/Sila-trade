@@ -796,8 +796,11 @@ export const setTransport = (docs: Doc[]) => docs.find((d) => (DOC_GROUPS.sea as
  * verified, who examines it (the bank, never Sila), and what the transport document in it is. `pdf` adds what only the
  * PDF can say of itself.
  */
-export function setFooter(s: Pick<Shipment, "payment" | "billKind" | "originals">, transport: Doc | undefined, setId: string, verifyAt: string, pdf = false): Bi {
+export function setFooter(s: NonNullable<Parameters<typeof docOn>[0]> & Pick<Shipment, "payment" | "billKind" | "originals">, transport: Doc | undefined, setId: string, verifyAt: string, pdf = false): Bi {
   const lc = s.payment === "lc";
+  // (the bill by its own name: a charter party bill of lading on a bulk file, never a bill of lading as well; release run
+  // 361, the walks' one-name check on the set's footer, D484)
+  const bill = transport ? docOn(s, transport.type) : undefined;
   const parts: Bi[] = [
     pdf ? { en: `Each document is signed in Sila by the company that sent it, and follows here as it was uploaded. Verify this set at ${verifyAt} with ${setId}, any document by its number or its file, or this PDF by its SHA-256.`, ar: `كل مستند موقّع في صلة من الشركة التي أرسلته، ويرد هنا كما رُفع. تحقق من هذه المجموعة على ${verifyAt} بالمرجع ${setId}، أو من أي مستند برقمه أو بملفه، أو من ملف PDF هذا ببصمته SHA-256.` }
       : { en: `Each document is signed in Sila by the company that sent it. Verify this set at ${verifyAt} with ${setId}, or any document by its number or its file.`, ar: `كل مستند موقّع في صلة من الشركة التي أرسلته. تحقق من هذه المجموعة على ${verifyAt} بالمرجع ${setId}، أو من أي مستند برقمه أو بملفه.` },
@@ -808,8 +811,8 @@ export function setFooter(s: Pick<Shipment, "payment" | "billKind" | "originals"
   if (transport?.ebl?.state === "paper") parts.push({ en: "The eBL here is a copy, switched to paper since: title passes with the paper originals the carrier issued in its place.", ar: "سند الشحن الإلكتروني هنا نسخة، وقد حُوّل إلى ورقي بعد ذلك: تنتقل الملكية بالأصول الورقية التي أصدرها الناقل بدلاً منه." });
   else if (transport?.ebl) parts.push({ en: "The eBL here is a copy: title passes only by its transfer in Sila.", ar: "سند الشحن الإلكتروني هنا نسخة: تنتقل الملكية فقط بنقله في صلة." });
   else if (transport && (transport.type === "SWB" || s.billKind === "swb")) parts.push({ en: "The sea waybill is not a document of title: the carrier delivers the goods to the consignee it names, without it being presented.", ar: "مستند الشحن البحري غير القابل للتداول ليس سند ملكية: يسلّم الناقل البضاعة إلى المرسل إليه المسمّى فيه دون تقديمه." });
-  else if (transport && s.originals?.how === "telex") parts.push({ en: "The bill of lading was surrendered at origin (telex release): no originals follow.", ar: "سُلّم سند الشحن في بلد الشحن (إفراج برقي): لا أصول تتبعه." });
-  else if (transport) parts.push({ en: `The bill of lading here is a copy: present the originals on paper${s.originals?.issued ? ` (the full set of ${s.originals.issued})` : ""} where the ${lc ? "credit calls" : "collection calls"} for them.`, ar: `سند الشحن هنا نسخة: قدّموا الأصول الورقية${s.originals?.issued ? ` (المجموعة الكاملة: ${s.originals.issued})` : ""} حيث ${lc ? "يطلبها الاعتماد" : "يطلبها التحصيل"}.` });
+  else if (bill && s.originals?.how === "telex") parts.push({ en: `The ${lowerFirst(bill.en)} was surrendered at origin (telex release): no originals follow.`, ar: `سُلّم ${bill.ar} في بلد الشحن (إفراج برقي): لا أصول تتبعه.` });
+  else if (bill) parts.push({ en: `The ${lowerFirst(bill.en)} here is a copy: present the originals on paper${s.originals?.issued ? ` (the full set of ${s.originals.issued})` : ""} where the ${lc ? "credit calls" : "collection calls"} for them.`, ar: `${bill.ar} هنا نسخة: قدّموا الأصول الورقية${s.originals?.issued ? ` (المجموعة الكاملة: ${s.originals.issued})` : ""} حيث ${lc ? "يطلبها الاعتماد" : "يطلبها التحصيل"}.` });
   return { en: parts.map((p) => p.en).join(" "), ar: parts.map((p) => p.ar).join(" ") };
 }
 
@@ -862,7 +865,10 @@ export function titleNextNow(st: Pick<State, "orgs" | "bankSets">, s: Shipment, 
   // a bank returns the eBL with the documents presented to it only as it may return them: refused under a credit (UCP
   // 600 Art. 16), never once honoured (Art. 15); under a collection unpaid, on the seller's instruction or 60 days after
   // its advice (URC 522 Art. 26(c)(iii)). Its set's next acts say which (D480; the rules table, 11 November: D482)
-  if (banked?.set && !nextActs(s, banked.set, st.bankSets).includes("returned")) steps = steps.filter((x) => x.kind !== "return");
+  // (a set that is over, returned or released, holds nothing: an eBL passed to the bank again since, with no new
+  // presentation, it hands back to whoever passed it; the rules table, 11 November: D485)
+  const next = banked?.set ? nextActs(s, banked.set, st.bankSets) : [];
+  if (next.length && !next.includes("returned")) steps = steps.filter((x) => x.kind !== "return");
   if (e.holder !== s.bank || (s.payment !== "lc" && s.payment !== "cad") || mayRelease(st, s, e.holder)) return steps;
   return steps.filter((x) => !(x.to === s.importer && x.kind === "endorse"));
 }

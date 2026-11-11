@@ -19,13 +19,14 @@ export type Party = "seller" | "bank" | "importer";
  * `presented` (with the issuing bank, examination not decided), `honoured`, `refused_holding` (refused, held pending the
  * applicant's waiver), `refused_returning` (refused with notice they are being returned), `waived` (refused and held, the
  * applicant waived), `not_waived` (refused and held, the applicant didn't waive), `released` (to the applicant),
- * `returned` (to the presenter). Under a collection: `issued`, `presented` (received by the collecting bank),
+ * `returned` (to the presenter), `passed_again` (returned, then the eBL passed to the bank again without a new
+ * presentation). Under a collection: `issued`, `presented` (received by the collecting bank),
  * `advised` (presented to the drawee), `unpaid` (advice of non-payment sent, no instruction, within 60 days),
  * `unpaid_return` (the seller instructed their return), `unpaid_lapsed` (60 days on, no instruction), `released`
  * (against payment), `accepted` (the draft accepted, before maturity), `matured` (accepted, maturity reached, unpaid),
  * `paid` (the accepted draft paid).
  */
-export type Stage = "issued" | "presented" | "honoured" | "refused_holding" | "refused_returning" | "waived" | "not_waived" | "released" | "returned"
+export type Stage = "issued" | "presented" | "honoured" | "refused_holding" | "refused_returning" | "waived" | "not_waived" | "released" | "returned" | "passed_again"
   | "advised" | "unpaid" | "unpaid_return" | "unpaid_lapsed" | "accepted" | "matured" | "paid";
 
 /**
@@ -34,15 +35,16 @@ export type Stage = "issued" | "presented" | "honoured" | "refused_holding" | "r
  * endorsing it to the importer), `return` (the documents to the presenter; with an eBL, the eBL with them), `advise`
  * (presents the documents to the drawee), `unpaid` (advice of non-payment), `paid`, `dishonour` (the accepted draft
  * unpaid at maturity), `remit` (the proceeds to the seller). The importer's: `waive` (the discrepancies) and `surrender`
- * (the eBL to the carrier for delivery). `pass` is any transfer of the eBL, by anyone. A seller or an importer "releasing"
+ * (the eBL to the carrier for delivery). `pass` is any transfer of the eBL, by anyone; `hand_back`, the bank passing
+ * the eBL back to whoever passed it to it. A seller or an importer "releasing"
  * or "returning" means recording the bank's act; a seller passing an eBL it holds to the buyer is its own choice under its
  * contract (its title, its risk) and no rule here decides it.
  */
-export type Act = "honour" | "refuse" | "release" | "return" | "advise" | "unpaid" | "paid" | "dishonour" | "remit" | "waive" | "surrender" | "pass";
+export type Act = "honour" | "refuse" | "release" | "return" | "advise" | "unpaid" | "paid" | "dishonour" | "remit" | "waive" | "surrender" | "pass" | "hand_back";
 export const BANK_ACTS: Act[] = ["honour", "refuse", "release", "return", "advise", "unpaid", "paid", "dishonour", "remit"];
 
 export const STAGES: Record<Pay, Stage[]> = {
-  lc: ["issued", "presented", "honoured", "refused_holding", "refused_returning", "waived", "not_waived", "released", "returned"],
+  lc: ["issued", "presented", "honoured", "refused_holding", "refused_returning", "waived", "not_waived", "released", "returned", "passed_again"],
   dp: ["issued", "presented", "advised", "unpaid", "unpaid_return", "unpaid_lapsed", "released"],
   da: ["issued", "presented", "advised", "accepted", "matured", "paid"],
 };
@@ -100,6 +102,10 @@ export const RULES: Rule[] = [
     why: "UCP 600 Art. 16(b), (c)(iii)(c): the bank isn't holding them for the applicant's waiver" },
   { id: "a credit: released or returned, the bank's part is over", pay: ["lc"], at: ["released", "returned"], who: "bank", acts: ["honour", "refuse", "release", "return"], may: false,
     why: "UCP 600 Art. 15, 16: the documents are no longer with the bank" },
+  { id: "a credit: an eBL passed back after the return is no new presentation: no honour, no release", pay: ["lc"], bill: ["ebl"], at: ["passed_again"], who: "bank", acts: ["honour", "release"], may: false,
+    why: "UCP 600 Art. 14(a), 15(a): the bank honours a presentation; the one it refused it returned, and nothing was presented since" },
+  { id: "a credit: an eBL passed back after the return can be handed back", pay: ["lc"], bill: ["ebl"], at: ["passed_again"], who: "bank", acts: ["hand_back"], may: true,
+    why: "UCP 600 Art. 16(c)(iii): the documents are at the presenter's disposal; the bank holding the eBL outside a presentation gives it back" },
   { id: "a credit: banks don't act as collecting banks", pay: ["lc"], at: "any", who: "bank", acts: ["unpaid", "dishonour"], may: false,
     why: "UCP 600 Art. 7, 15, 16: under a credit the bank honours or refuses; non-payment and dishonour of a draft presented to a drawee are a collection's (URC 522 Art. 26)" },
   { id: "a credit: the bank takes no delivery against documents it hasn't honoured", pay: ["lc"], bill: ["ebl"], at: ["presented", "refused_holding", "refused_returning", "waived", "not_waived"], who: "bank", acts: ["surrender"], may: false,

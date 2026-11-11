@@ -73,6 +73,7 @@ function tries(act: Act, p: Party, { pay, bill }: Ctx, disposal: Disposal = "hol
     case "remit": return [["remitted", rec("remitted")]];
     case "waive": return [["waiver", (st) => COMMANDS.answerWaiver(st, a, FILE, SET, true)]];
     case "surrender": return bill === "ebl" ? [["surrender", (st) => COMMANDS.surrenderEbl(st, a, FILE, EBL)]] : [];
+    case "hand_back": return bill === "ebl" ? [["eBL handed back to the seller", (st) => COMMANDS.transferEbl(st, a, FILE, EBL, "siam", "R-hb", "Not a presentation")]] : [];
     case "pass": return bill === "ebl" ? ["siam", "qibla", "kap", "pearl"].filter((o) => o !== a.org).map((o) => [`eBL to ${o}`, (st: State) => COMMANDS.transferEbl(st, a, FILE, EBL, o, "R-p", "Passed")]) : [];
   }
 }
@@ -92,6 +93,7 @@ function reach(stage: Stage, c: Ctx): State {
     not_waived: () => { present(st, c); doit("refuse", "bank"); COMMANDS.answerWaiver(st, WHO.importer, FILE, SET, false); },
     released: () => { present(st, c); if (c.pay === "lc") doit("honour", "bank"); else doit("advise", "bank"); doit("release", "bank"); },
     returned: () => { present(st, c); doit("refuse", "bank"); doit("return", "bank"); },
+    passed_again: () => { present(st, c); doit("refuse", "bank", "returning"); doit("return", "bank"); if (c.bill === "ebl") COMMANDS.transferEbl(st, WHO.seller, FILE, EBL, "qibla", "", ""); },
     advised: () => { present(st, c); doit("advise", "bank"); },
     unpaid: () => { present(st, c); doit("advise", "bank"); doit("unpaid", "bank"); },
     unpaid_return: () => { present(st, c); doit("advise", "bank"); doit("unpaid", "bank"); COMMANDS.instructCollection(st, WHO.seller, FILE, SET, "return"); },
