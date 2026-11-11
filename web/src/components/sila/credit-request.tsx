@@ -1,15 +1,17 @@
 "use client";
+import { BlockHeader, wordsOf } from "./page-block";
+import type { PageBlock } from "@/lib/sila/page";
 import { CircleCheck } from "lucide-react";
 import { fmtDate } from "@/lib/format";
 import { docOn } from "@/lib/sila/catalog";
-import { creditDetails } from "@/lib/sila/credit";
 import { askedOfImporter, isOpen } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import type { Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { Card, CardHeader } from "../ui";
 import { useTx, useSay } from "./bits";
-import { askedByWords, askedOnWords, creditAskedByWords } from "@/lib/sila/bank-words";
+import { askedByWords, askedOnWords } from "@/lib/sila/bank-words";
+import { creditTermsCard } from "@/lib/sila/file-page";
 
 const shortOf = (me: Me, id?: string) => (id ? me.st.orgs[id]?.short : undefined);
 
@@ -17,18 +19,15 @@ const shortOf = (me: Me, id?: string) => (id ? me.st.orgs[id]?.short : undefined
  * The credit the importer asks its bank for, as the file states it: what the applicant writes on its bank's form and
  * the bank keys in. Until the credit is in.
  */
-export function CreditTerms({ s, me }: { s: Shipment; me: Me }) {
+export function CreditTerms({ s, me, block }: { s: Shipment; me: Me; block?: PageBlock }) {
   const { L } = useT();
-  const tx = useTx(), say = useSay();
-  const lc = s.checklist.find((i) => i.type === "LC");
-  if (s.payment !== "lc" || !lc || !isOpen(lc)) return null;
-  const rows = creditDetails(me.st, s);
-  if (!rows.length) return null;
-  const bank = me.org.kind === "bank";
+  // (the card as the page model has it: file-page.ts creditTermsCard)
+  const c = creditTermsCard(me.st, s, me.org.id);
+  if (!c) return null;
+  const rows = c.rows;
   return (
     <Card className="mt-6">
-      <CardHeader title={bank ? say(creditAskedByWords(shortOf(me, s.importer) ?? { en: "the importer", ar: "المستورد" })) : tx("The credit you ask for", "الاعتماد الذي تطلبونه")}
-        sub={bank ? tx("As the file states it, for your application.", "كما يذكره الملف، لطلب الاعتماد.") : tx("As the file states it, for your bank's application form.", "كما يذكره الملف، لنموذج طلب الاعتماد لدى بنككم.")} />
+      {(() => { const w = wordsOf(block, { title: c.title, line: c.sub }); return <BlockHeader title={w.title} sub={w.line} />; })()}
       <dl className="divide-y divide-line">
         {rows.map((r, i) => (
           <div key={i} className="grid gap-x-4 gap-y-0.5 px-5 py-2.5 sm:grid-cols-[170px_1fr]">

@@ -16,8 +16,10 @@ import { SignDrawer } from "../sign-drawer";
 import { useT } from "../i18n-provider";
 import { Badge, btn, Card, CardHeader, cx, field, label, Modal } from "../ui";
 import { bankSetHref, planBi } from "@/lib/sila/plan";
-import { leftUnderLead, linksInStep } from "@/lib/sila/file-page";
-import { amendmentCard, collectionCard, collectionStepList, goodsCard, presentedCard, receiptOf, setCard } from "@/lib/sila/bank-card";
+import { goodsAtBankCard, leftUnderLead, linksInStep } from "@/lib/sila/file-page";
+import { BlockHeader, wordsOf } from "./page-block";
+import type { PageBlock } from "@/lib/sila/page";
+import { amendmentCard, collectionCard, collectionStepList, presentedCard, receiptOf, setCard } from "@/lib/sila/bank-card";
 import { useNow, useSay, useTx, WithRefs } from "./bits";
 import { tidy, type Bi } from "@/lib/i18n";
 import { MetaLine, StepList, type Step } from "./steps";
@@ -647,14 +649,14 @@ function RecordAct({ s, me, set, acts, bare, initial }: { s: Shipment; me: Me; s
 }
 
 /** On the bank's link: the sets presented to it, the one thing it does here; or, the seller's bank, those that went through it. */
-export function PresentedToYou({ s, me, token }: { s: Shipment; me: Me; token?: string }) {
+export function PresentedToYou({ s, me, token, block }: { s: Shipment; me: Me; token?: string; block?: PageBlock }) {
   const say = useSay();
   // the sets, where each stands and what it asks of the bank: the rules core decides (bank-card.ts presentedCard)
   const m = presentedCard(me.st, s, me.org.id);
   if (!m) return null;
   return (
     <Card className="mt-6">
-      <CardHeader title={say(m.title)} count={m.sets.length} />
+      <BlockHeader title={wordsOf(block, { title: m.title }).title} count={m.sets.length} />
       <ul className="divide-y divide-line">
         {m.sets.map(({ set: x, count, standing, todo, waiting }) => {
           return (
@@ -679,7 +681,7 @@ export function PresentedToYou({ s, me, token }: { s: Shipment; me: Me; token?: 
  * On the bank's link, for goods consigned to it: release them to the importer, with the bank's own reference, once
  * the importer has paid or accepted. The carrier's agent issues the delivery order on it.
  */
-export function GoodsAtBank({ s, me }: { s: Shipment; me: Me }) {
+export function GoodsAtBank({ s, me, block }: { s: Shipment; me: Me; block?: PageBlock }) {
   const { lang } = useT();
   const tx = useTx(), say = useSay();
   const [ref, setRef] = useState("");
@@ -687,26 +689,29 @@ export function GoodsAtBank({ s, me }: { s: Shipment; me: Me }) {
   const [other, setOther] = useState("");
   const [elsewhere, setElsewhere] = useState(false);
   const hold = s.bankHold;
-  // whether it shows, and whether the release is offered: the rules core decides (bank-card.ts goodsCard)
-  const m = goodsCard(me.st, s, me.org.id, me.actor);
-  if (!m || !hold) return null;
+  // whether it shows, and whether the release is offered: the rules core decides (file-page.ts goodsAtBankCard)
+  const card = goodsAtBankCard(me.st, s, me.org.id, me.actor);
+  if (!card || !hold) return null;
+  const m = card.m;
   const can = canReleaseGoods(me.st, s, me.actor);
   // what the card says, from the rules core (bank-words.ts): the collection ended unpaid, the goods go where the seller
   // instructs, to the importer if it pays after all or to another party it names (URC 522 Art. 10)
   const w = goodsAtBankWords(me.st, s, me.org.id, { can, to: elsewhere ? other : undefined })!;
   const ended = w.ended;
+  // (its title, line and note as its page's model has them, said once: page.ts onePage; the party it names, typed in,
+  // said as typed)
+  const said = wordsOf(block, { title: card.title, line: card.line, text: card.sub ? [card.sub] : undefined });
+  const body = elsewhere && other.trim() ? w.body : said.line;
   return (
     <Card id="goods" className="mt-6">
-      <CardHeader title={tx("Goods consigned to you", "بضاعة مرسلة إليكم")}
-        sub={hold.released ? undefined : tx("The transport document names you as consignee.", "يذكركم مستند النقل مرسلاً إليه.")}
-        action={hold.released ? <Badge tone="ok">{tx("Released", "أُفرج عنها")}</Badge> : undefined} />
+      <BlockHeader title={said.title} sub={said.text?.[0]} action={hold.released ? <Badge tone="ok">{tx("Released", "أُفرج عنها")}</Badge> : undefined} />
       {hold.released ? (
-        <p className="flex items-start gap-3 px-5 py-3.5 text-[13px] text-muted"><PackageCheck className="mt-0.5 size-4 shrink-0 text-faint" /><span className="min-w-0">{say(w.released!)} · {hold.released.ref && <><span className="ltr whitespace-nowrap font-mono">{hold.released.ref}</span> · </>}{fmtDate(hold.released.at, lang)}</span></p>
+        <p className="flex items-start gap-3 px-5 py-3.5 text-[13px] text-muted"><PackageCheck className="mt-0.5 size-4 shrink-0 text-faint" /><span className="min-w-0">{say(said.line ?? w.released!)} · {hold.released.ref && <><span className="ltr whitespace-nowrap font-mono">{hold.released.ref}</span> · </>}{fmtDate(hold.released.at, lang)}</span></p>
       ) : !m.form ? (
-        w.body ? <p className="px-5 py-3.5 text-[13px] text-muted">{say(w.body)}</p> : null
+        body ? <p className="px-5 py-3.5 text-[13px] text-muted">{say(body)}</p> : null
       ) : (
         <div className="space-y-3 px-5 py-4 text-[13px]">
-          <p className="text-muted">{say(w.body!)}</p>
+          {body && <p className="text-muted">{say(body)}</p>}
           {ended && <div className="space-y-1.5">
             <label className="flex cursor-pointer items-center gap-2.5"><input type="radio" name="gr-to" checked={!elsewhere} onChange={() => setElsewhere(false)} className="size-4 accent-sea-500" />{say(w.toImporter)}</label>
             <label className="flex cursor-pointer items-center gap-2.5"><input type="radio" name="gr-to" checked={elsewhere} onChange={() => setElsewhere(true)} className="size-4 accent-sea-500" />{tx("To another party, on the seller's instruction", "إلى طرف آخر، بتعليمات البائع")}</label>
@@ -733,7 +738,7 @@ export function GoodsAtBank({ s, me }: { s: Shipment; me: Me }) {
  * On the seller's link: an amendment to the credit from its bank, to accept or reject, signed. Until it answers, the
  * credit stands as it was (UCP 600, Art. 10).
  */
-export function AmendmentAnswer({ s, me }: { s: Shipment; me: Me }) {
+export function AmendmentAnswer({ s, me, block }: { s: Shipment; me: Me; block?: PageBlock }) {
   const { L } = useT();
   const tx = useTx(), say = useSay();
   const [accept, setAccept] = useState<boolean | null>(null);
@@ -745,8 +750,10 @@ export function AmendmentAnswer({ s, me }: { s: Shipment; me: Me }) {
   const bank = L(st.orgs[d.submittedBy]?.short ?? { en: "", ar: "" });
   return (
     <Card id="amendment" className="mt-6 px-5 py-4">
-      <h2 className="text-[15px] font-semibold">{say(w.title)}</h2>
-      <p className="mt-1 text-[13px] text-muted">{say(w.body)}</p>
+      {/* (its title and line as its page's model has them, said once: page.ts onePage) */}
+      {(() => { const x = wordsOf(block, { title: w.title, line: w.body }); return <>
+        {x.title && <h2 className="text-[15px] font-semibold">{say(x.title)}</h2>}
+        {x.line && <p className="mt-1 text-[13px] text-muted">{say(x.line)}</p>}</>; })()}
       {changes.length > 0 && <ul className="mt-2 space-y-0.5 text-[13px]">{changes.map((c) => <li key={c.label.en}><span className="text-muted">{L(c.label)}:</span> {L(c.was)} → <span className="font-medium">{L(c.now)}</span></li>)}</ul>}
       <div className="mt-3 flex flex-wrap gap-2">
         <button onClick={() => setAccept(true)} className={btn.primary}>{tx("Accept", "قبول")}</button>

@@ -1,6 +1,7 @@
 import type { Bi } from "../i18n";
 import { DOC } from "./catalog";
 import type { Shipment, State } from "./types";
+import { leftToSay } from "./workflow/text-props";
 
 // A page as data (the owner, 11 November: "why check screens instead of what produces the screens"): what a party's
 // page shows, in order, each block marked shown or not, each step of a step list as the list lays it out (steps.tsx
@@ -35,6 +36,11 @@ export type PageStep = { key: string; name: Bi; done: Bi; state: "done" | "curre
   links?: string[] };
 /** A block of a page: its heading, its line, its steps or rows, and what it says open. */
 export type PageBlock = { id: string; shown: boolean; title?: Bi; line?: Bi; steps?: PageStep[]; text?: Bi[];
+  /** it carries its own form or button (an upload, a release, a signature): it stays on the page when everything it
+   * would say is said above it, and shows the form alone */
+  act?: true;
+  /** which of several blocks of one kind it is (a card for each company that sent documents: its company) */
+  key?: string;
   /** a list it shows, each row headed by a thing's name, with its line (the documents a party is asked for); a row
    * that is a sentence (what is still open on the declaration sheet) is compared with the page like any line */
   rows?: { heading: Bi; line?: Bi; sentence?: true;
@@ -83,3 +89,36 @@ export function pageThings(s: Pick<Shipment, "checklist">): string[] {
   return docs.flatMap((x) => [x.en, x.en.charAt(0).toLowerCase() + x.en.slice(1), x.ar]);
 }
 
+
+/**
+ * The page said once (the owner's plan, 11 November: one builder, one rule for every page, instead of a fix on each card
+ * that said what the step above it said: D486, D487). Read from the top, whatever a block's heading, line or note says
+ * that the page has already said above it is left out, by the walks' own measure of two sentences saying the same
+ * (text-props.ts leftToSay); a heading said above, word for word, goes too. A block left with nothing to say and no form
+ * of its own is not shown. Lists keep their rows, each a thing by its name with its own facts (the walks still read
+ * them against the page); a block with no words in the model yet keeps what it is given.
+ */
+export function onePage(blocks: PageBlock[], names: string[], things: string[]): PageBlock[] {
+  const said = { en: [] as string[], ar: [] as string[] };
+  const norm = (t: string) => t.trim().replace(/[.:،؟?!]+$/u, "").toLowerCase();
+  const heard = (t: Bi) => (["en", "ar"] as const).some((l) => said[l].some((x) => norm(x) === norm(t[l])));
+  const left = (t?: Bi): Bi | undefined => {
+    if (!t) return undefined;
+    const en = leftToSay(t.en, said.en.join("\n"), names, things), ar = leftToSay(t.ar, said.ar.join("\n"), names, things);
+    return en && ar ? { en, ar } : undefined;
+  };
+  const hear = (t?: Bi) => { if (t) { said.en.push(t.en); said.ar.push(t.ar); } };
+  return blocks.map((b) => {
+    if (!b.shown) return b;
+    const words = !!(b.title || b.line || b.text?.length);
+    const title = b.title && !heard(b.title) && left(b.title) ? b.title : undefined;
+    const line = left(b.line), text = (b.text ?? []).map(left).filter((t): t is Bi => !!t);
+    const out: PageBlock = { ...b, title, line, text: text.length ? text : undefined };
+    // (said now, for what comes below it: its words, its rows, and its steps as the page shows them)
+    hear(title); hear(line); text.forEach(hear);
+    for (const r of b.rows ?? []) { if (r.sentence) hear(r.heading); hear(r.line); r.more?.forEach(hear); }
+    for (const x of b.steps ?? []) { const v = stepSeen(x); hear(v.heading); v.line.forEach(hear); }
+    const shows = !words || !!(title || line || text.length || b.rows?.length || b.steps?.length || b.act);
+    return shows ? out : { ...out, shown: false };
+  });
+}

@@ -1,4 +1,6 @@
 "use client";
+import { BlockHeader, wordsOf } from "./page-block";
+import type { PageBlock } from "@/lib/sila/page";
 import Link from "next/link";
 import { useState } from "react";
 import { CircleCheck, CircleDashed, Send, TriangleAlert } from "lucide-react";
@@ -10,7 +12,7 @@ import { presentAsTheyAre } from "@/lib/sila/store";
 import type { Shipment } from "@/lib/sila/types";
 import { SignDrawer } from "../sign-drawer";
 import { useT } from "../i18n-provider";
-import { btn, Card, CardHeader, cx } from "../ui";
+import { btn, Card, cx } from "../ui";
 import { useSay, useTx } from "./bits";
 import { RulebookNote, useRulebookField } from "./rulebook";
 import { rulebookAccepted } from "@/lib/sila/parties";
@@ -44,7 +46,7 @@ function Calls({ s, calls }: { s: Shipment; calls: CardCall[] }) {
  * last one they are presented, with nothing to make or send. Held only when Sila's pre-check found something: the
  * seller corrects the document, or presents them as they are (signed). Then where the bank stands on them.
  */
-export function PresentToBank({ s, me, token, className }: { s: Shipment; me: Me; token?: string; className?: string }) {
+export function PresentToBank({ s, me, token, className, block }: { s: Shipment; me: Me; token?: string; className?: string; block?: PageBlock }) {
   const { L } = useT();
   const tx = useTx(), say = useSay();
   const [signing, setSigning] = useState(false);
@@ -54,6 +56,8 @@ export function PresentToBank({ s, me, token, className }: { s: Shipment; me: Me
   const m = presentCard(st, s, me.org.id, me.actor, new Date(clock()).toISOString());
   if (!m) return null;
   const { set, due, can, ebl, eblGoes, words: w } = m;
+  // (its title, line and what holds it, as its page's model has them, said once: page.ts onePage)
+  const said = wordsOf(block, { title: w.title, line: w.sub, text: w.heldWhat ? [w.heldWhat] : undefined });
   const bank = s.bank ? L(st.orgs[s.bank]?.short ?? { en: "", ar: "" }) : "";
   const ref = creditOf(st, s)?.ref;
   const eblDoc = ebl ? st.docs[ebl.doc] : undefined;
@@ -63,7 +67,7 @@ export function PresentToBank({ s, me, token, className }: { s: Shipment; me: Me
   if (set && w.presented) {
     return (
       <Card id="bank" className={className}>
-        <CardHeader title={say(w.title)} sub={say(w.sub)}
+        <BlockHeader title={said.title} sub={said.line}
           action={<Link href={bankSetHref(me, s, set.id, token)} className={cx(btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}>{tx("Open", "افتحوا")}</Link>} />
         {/* the originals follow the scans by courier: the bank examines or presents them once it has them */}
         {m.sendOriginals && <SendOriginalsForm s={s} me={me} set={set} bare />}
@@ -72,13 +76,13 @@ export function PresentToBank({ s, me, token, className }: { s: Shipment; me: Me
   }
   return (
     <Card id="bank" className={className}>
-      <CardHeader title={say(w.title)} sub={say(w.sub)} />
+      <BlockHeader title={said.title} sub={said.line} />
       {due?.held.length ? (
         <div className="border-t border-line px-5 py-3.5 text-[12.5px]">
           <ul className="space-y-1.5">
             {due.held.map((r, i) => <li key={i} className="flex items-start gap-2 text-warn"><TriangleAlert className="mt-0.5 size-3.5 shrink-0" /><span><span className="font-medium">{L(r.label)}</span>: {L(r.detail)}</span></li>)}
           </ul>
-          <p className="mt-2.5 text-muted">{say(w.heldWhat)}</p>
+          {said.text?.[0] && <p className="mt-2.5 text-muted">{say(said.text[0])}</p>}
           {can && termsLine}
           {can && <button onClick={() => setSigning(true)} className={cx(btn.secondary, "mt-3")}><Send className="size-4 rtl:-scale-x-100" />{say(w.button)}</button>}
         </div>
@@ -110,14 +114,13 @@ export function PresentToBank({ s, me, token, className }: { s: Shipment; me: Me
  * The buyer's bank, before anything is presented to it: the documents its credit (or the collection) calls for, as
  * they come in. They are presented to it with the last of them, and its examination runs from then.
  */
-export function ComingToBank({ s, me }: { s: Shipment; me: Me }) {
-  const say = useSay();
+export function ComingToBank({ s, me, block }: { s: Shipment; me: Me; block?: PageBlock }) {
   // whether it shows and what it says: the rules core decides (bank-card.ts comingCard)
   const m = comingCard(me.st, s, me.org.id);
   if (!m) return null;
   return (
     <Card className="mt-6">
-      <CardHeader title={say(m.words.title)} sub={say(m.words.sub)} />
+      {(() => { const w = wordsOf(block, { title: m.words.title, line: m.words.sub }); return <BlockHeader title={w.title} sub={w.line} />; })()}
       <Calls s={s} calls={m.calls} />
     </Card>
   );

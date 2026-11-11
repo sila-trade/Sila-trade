@@ -1,20 +1,26 @@
 import { listBi, type Bi } from "../i18n";
 import { creditConfirmed, creditPending, heldForAdvance, heldForProforma } from "./bank";
-import { amendmentCard, collectionStepList, comingCard, presentCard, presentedCard } from "./bank-card";
+import { kybStatus } from "./kyb";
+import { amendmentCard, collectionStepList, comingCard, goodsCard, presentCard, presentedCard } from "./bank-card";
 import { guaranteeLine } from "./bills";
-import { docAs, isBill } from "./catalog";
-import { agentOf, isDeclared, isOpen, orderOf } from "./engine";
+import { billRow, docAs, docOn, isBill, sellerCarries, TRANSPORT_ITEMS } from "./catalog";
+import { agentOf, handable, handOf, hasArrived, isDeclared, isOpen, orderOf, verifyAsk } from "./engine";
+import { partAr } from "./parties";
+import { sendsForYouWords } from "./file-words";
 import { clock } from "./env";
 import { arrivedWords, brokerWaitsWords, dutyExemptWords, guideItemLine, industryCoverWords, paymentStepWords } from "./guide-words";
-import { pageNames, pageThings, type PageBlock, type PageStep } from "./page";
+import { onePage, pageNames, pageThings, type PageBlock, type PageStep } from "./page";
 export { pageNames, pageThings };
-import { canAcceptOrder, canAnswerOrderChange, canRecordGuarantee, canRecordIndustry, declinedOrder, industryLines, type Actor } from "./policy";
+import { canAcceptOrder, canAnswerOrderChange, canDate, canHandOver, canOpenAsked, canSendOriginals, canRecordGuarantee, canRecordIndustry, canSetCarriage, declinedOrder, industryLines, mustRegister, type Actor } from "./policy";
 import { stepsOf, stepTitle, UNNAMED_AGENT, type Step } from "./process";
 import { amendmentNote, ownWarnings } from "./doc-words";
-import { askedByWords, askedDueWords, askedItemLine, askedWords, draftCheckWords } from "./link-words";
+import { askedByWords, askedDueWords, askedItemLine, askedWords, cameInWords, handOverAskWords, draftCheckWords, lineIssuesWords, linkHeadWords, originalsCardWords } from "./link-words";
+import { releasedCard } from "./link-card";
+import { originalsFor, originalsSentBy } from "./originals";
 import { sendsFor } from "./procedure";
 import type { ChecklistItem, Doc, Shipment, State } from "./types";
-import { eblCardWords, eblGoesTo } from "./bank-words";
+import { creditAskedByWords, eblCardWords, eblGoesTo } from "./bank-words";
+import { creditDetails } from "./credit";
 import { bankSpace } from "./view";
 import { usersOf } from "./view";
 import { leftToSay } from "./workflow/text-props";
@@ -38,7 +44,27 @@ export function stepsLead(st: State, s: Shipment, org: string, a: Actor, step?: 
   return !!collectionStepList(st, s, org, a)?.some((x) => x.key === step && x.state === "current");
 }
 
-export function partyFilePage(st: State, s: Shipment, org: string, a: Actor, lead?: { title: Bi; body: Bi; step?: string; links?: string[] }, now = clock()): PageBlock[] {
+/** The seller under a credit or a collection, everything sent and the transport document in: presenting to the bank is
+ * what comes next, so its card comes first on its page (party-screen.tsx). */
+export function presentsFirst(st: State, s: Shipment, org: string, asked?: ReturnType<typeof askedList>): boolean {
+  if (org !== s.exporter || !asked || asked.left || !asked.items.length) return false;
+  const billOut = s.checklist.some((i) => TRANSPORT_ITEMS.includes(i.type) && isOpen(i));
+  return (s.payment === "lc" ? creditConfirmed(st, s) : s.payment === "cad") && !billOut;
+}
+
+/**
+ * The party's page on the file (party-screen.tsx PartyScreen), every block of it in the page's order, each shown or not
+ * by the rule the page follows: the page draws this list as it stands, block by block, and the walks read the same list.
+ * A block whose words are here carries them; one whose card still says its own words (its form, its thread) is here by
+ * its place and whether it shows, its words to follow. The page is said once (page.ts onePage): what a block would say
+ * that the page has said above it, it leaves out. The importer's and its broker's own file (file-view.tsx), not drawn
+ * from this list yet, is read as its screen says it, unchanged.
+ * `register`: the party registers for the eBL first (on a link, as the server says: policy.ts mustRegister);
+ * `from`: who sent the link.
+ */
+export function partyFilePage(st: State, s: Shipment, org: string, a: Actor, lead?: { title: Bi; body: Bi; step?: string; links?: string[] }, now = clock(),
+  opts: { register?: boolean; from?: string } = {}): PageBlock[] {
+  const o = st.orgs[org], bank = o?.kind === "bank";
   const steps = collectsHere(st, s, org) ? collectionStepList(st, s, org, a) : undefined;
   const led = !!lead && stepsLead(st, s, org, a, lead.step);
   // (the step in hand headed by where it stands, as the lead said it, and opening with its lines)
@@ -49,21 +75,153 @@ export function partyFilePage(st: State, s: Shipment, org: string, a: Actor, lea
   const own = fileViewHere(s, org);
   // (a party on its link's page: what it is asked for, unless its order waits on its answer or it declined it)
   const asked = own ? undefined : askedList(st, s, org, now);
-  return [
+  const ordering = org === s.exporter && canAcceptOrder(s, a);
+  const first = presentsFirst(st, s, org, asked), present = presentBlock(st, s, org, a, now);
+  const register = opts.register ?? mustRegister(st, s, org);
+  const head = o && !own ? linkHeadWords(st, s, o, { from: opts.from, space: bankSpace(st, s, org), now }) : undefined;
+  const steplist: PageBlock = { id: "the collection's steps", shown: !!list, steps: list };
+  // (a block whose card still says its own words: here by its place on the page and whether it shows)
+  const card = (id: string, shown: boolean): PageBlock => ({ id, shown });
+  const blocks: PageBlock[] = [
     { id: "the step leading the page", shown: !!lead && !led, title: lead?.title, line: lead?.body },
-    { id: "the collection's steps", shown: !!list, steps: list },
-    amendmentBlock(st, s, org, a),
-    presentBlock(st, s, org, a, now),
+    ...(led ? [steplist] : []),
+    cameInBlock(st, s, a),
+    card("the order to answer", !own && org === s.exporter && !ordering),
+    card("the order change", !own && org === s.exporter && !!orderChangeToAnswer(s, a)),
+    card("the credit's cancellation", !own),
     comingBlock(st, s, org),
+    ...(led ? [] : [steplist]),
     presentedBlock(st, s, org),
+    goodsBlock(st, s, org, a),
+    draftBlock(st, s, org),
+    { id: "the draft answered", shown: !!head?.draft, title: head?.draft?.title, line: head?.draft?.sub },
+    billBlock(st, s, org),
+    eblBlock(st, s, org, a, now),
+    card("its verification refused", !own && !!o?.kyb?.refused),
+    amendmentBlock(st, s, org, a),
+    card("the advance payment", !own && (org === s.exporter || org === s.importer)),
+    ...(first ? [present] : []),
+    card("the financing", !own && bank && org === s.bank && !!s.financing),
+    handOverBlock(st, s, org, a),
     // (its links to a set's documents, as the page reads them: the step leading it already opens them)
     { id: "how this import goes", shown: own, steps: own ? guideStepList(st, s, org, a, now, lead) : undefined },
-    draftBlock(st, s, org),
-    eblBlock(st, s, org, a, now),
+    card("how the goods travel", !own && canSetCarriage(st, s, a)),
     askedBlock(st, s, org, a, now, asked),
+    creditTermsBlock(st, s, org),
+    { id: "the dates it moves", shown: !!datesCard(s, org, a), title: datesCard(s, org, a)?.title, act: true },
+    card("what it declines", !own),
+    originalsBlock(st, s, org, a),
+    card("the collection instruction", !own && org === s.exporter && s.payment === "cad"),
     { id: "what it asked for", shown: requestedBy(s, org).length > 0, title: REQUESTED_BY_YOU, rows: requestedBy(s, org).map((i) => ({ heading: i.label })) },
     { id: "what it sent of its own", shown: sentOfOwn(st, s, org).length > 0, title: ALSO_SENT_BY_YOU, rows: sentOfOwn(st, s, org).map((d) => ({ heading: docAs(s, d, d.type) })) },
+    card("its account for the eBL", !own && register),
+    card("its verification", !own && !o?.kyb?.refused),
+    ...releasedBlocks(st, s, org),
+    ...(first ? [] : [present]),
+    card("its messages", !own),
+    card("its own checks", !own && !!o?.member && kybStatus(o) === "verified"),
+    card("its account line", !own && !!o && !o.member && !register && verifyAsk(st, o) !== "needed"),
   ];
+  return own ? blocks : onePage(blocks, pageNames(st, s), pageThings(s));
+}
+
+/** The bill the line or forwarder issues, on the seller's page while it is still to come (party-screen.tsx): who issues
+ * it, and, for an eBL, the seller's bank named ahead (its own line, a form). */
+function billBlock(st: State, s: Shipment, org: string): PageBlock {
+  const it = billRow(s);
+  const shown = org === s.exporter && !(s.bl && !s.bl.doc && s.bl.state !== "draft") && !!it && isOpen(it) && it.owner !== org;
+  return { id: "the bill the line issues", shown, title: shown ? docOn(s, "BL") : undefined, line: shown ? lineIssuesWords(st, s, it!.owner) : undefined, act: s.billKind === "ebl" || undefined };
+}
+
+/** The credit asked for, as the file states it, until it is in (credit-request.tsx CreditTerms): to the importer for its
+ * bank's application form, to the bank for the importer's application. */
+export function creditTermsCard(st: State, s: Shipment, org: string) {
+  const lc = s.checklist.find((i) => i.type === "LC");
+  if (s.payment !== "lc" || !lc || !isOpen(lc)) return undefined;
+  const rows = creditDetails(st, s);
+  if (!rows.length) return undefined;
+  const bank = st.orgs[org]?.kind === "bank";
+  return { rows, title: creditAskedByWords(bank ? st.orgs[s.importer]?.short ?? b("the importer", "المستورد") : undefined),
+    sub: bank ? b("As the file states it, for your application.", "كما يذكره الملف، لطلب الاعتماد.") : b("As the file states it, for your bank's application form.", "كما يذكره الملف، لنموذج طلب الاعتماد لدى بنككم.") };
+}
+function creditTermsBlock(st: State, s: Shipment, org: string): PageBlock {
+  // (the bank's page shows it; the importer's own file shows it with what its bank asked of it)
+  const c = st.orgs[org]?.kind === "bank" ? creditTermsCard(st, s, org) : undefined;
+  return { id: "the credit asked for", shown: !!c, title: c?.title, line: c?.sub, rows: c?.rows.map((r) => ({ heading: r.k, line: r.v })) };
+}
+/** The goods consigned to the bank (bank-acts.tsx GoodsAtBank): released, or what it says until it releases them. */
+export const GOODS_CONSIGNED = { title: b("Goods consigned to you", "بضاعة مرسلة إليكم"), sub: b("The transport document names you as consignee.", "يذكركم مستند النقل مرسلاً إليه.") };
+/** The goods consigned to the bank as its card says it (bank-acts.tsx GoodsAtBank): released, or what it says until it
+ * releases them, and the release itself where the bank may give it (said once under the step leading its page: page.ts
+ * onePage; "Goods consigned to you" said by the step and again by the card, D487). */
+export function goodsAtBankCard(st: State, s: Shipment, org: string, a: Actor) {
+  const m = s.bankHold ? goodsCard(st, s, org, a) : undefined;
+  if (!m) return undefined;
+  return { m, title: GOODS_CONSIGNED.title, sub: m.released ? undefined : GOODS_CONSIGNED.sub, line: m.released ? m.words.released : m.words.body };
+}
+function goodsBlock(st: State, s: Shipment, org: string, a: Actor): PageBlock {
+  const c = goodsAtBankCard(st, s, org, a);
+  return { id: "the goods consigned to it", shown: !!c, title: c?.title, line: c?.line, text: c?.sub ? [c.sub] : undefined, act: c?.m.form || undefined };
+}
+
+/** Whether the page says who sends the party's documents for it: not once nothing of its own is left to send but what
+ * the company it handed them to sends (the step leading the page says so then). */
+export const handedBackShown = (s: Shipment, org: string) => s.checklist.some((i) => i.owner === org && isOpen(i) && !i.doc && !(handable(s, i) && handOf(s, i)));
+/** The party's documents handed to another company to send for it (hand-over.tsx HandOver): who sends them, or the
+ * offer to hand them over. */
+export function handOverCard(st: State, s: Shipment, org: string, a: Actor, back = handedBackShown(s, org)): { handed: boolean; line: Bi } | undefined {
+  const mine = s.handedTo?.find((h) => h.from === org);
+  if (mine) {
+    if (!back) return undefined;
+    const them = st.orgs[mine.to]?.short ?? b("", "");
+    return { handed: true, line: sendsForYouWords(b(them.en, `${partAr(s, mine.to, st.orgs[mine.to]?.kind)} ${them.ar}`), mine.at, mine.keys?.length) };
+  }
+  return canHandOver(st, s, a) ? { handed: false, line: handOverAskWords(s, org) } : undefined;
+}
+function handOverBlock(st: State, s: Shipment, org: string, a: Actor): PageBlock {
+  const c = handOverCard(st, s, org, a);
+  return { id: "who sends its documents", shown: !!c, line: c?.line, act: true };
+}
+
+/** The dates this party moves on its page (party-screen.tsx DatesUpdate): the ship date by whoever books the carriage,
+ * until the transport document is in or the goods have arrived (a file opened after the goods left has its ship date
+ * behind it); the arrival by the forwarder, the agent, or the seller that booked the carriage itself (C and D terms, no
+ * forwarder). Not while the supplier's order waits on its answer. */
+export function datesCard(s: Shipment, org: string, a: Actor) {
+  const ship = (org === s.forwarder || (org === s.exporter && sellerCarries(s.incoterm))) && !s.checklist.some((i) => TRANSPORT_ITEMS.includes(i.type) && !!i.doc)
+    && !s.shippedAtOpening && !hasArrived(s);
+  const arrive = org === s.forwarder || org === s.agent || (org === s.exporter && !s.forwarder && sellerCarries(s.incoterm));
+  if (!(ship || arrive) || !canDate(s, a) || (org === s.exporter && canAcceptOrder(s, a))) return undefined;
+  const title = !s.etd && !s.eta ? b("When does it ship and arrive?", "متى تُشحن وتصل؟") : ship && arrive ? b("The dates changed?", "تغيّرت المواعيد؟")
+    : ship ? b("The ship date changed?", "تغيّر موعد الشحن؟") : b("The arrival date changed?", "تغيّر موعد الوصول؟");
+  return { ship, arrive, title };
+}
+
+/** What came in for what the party asked, until it opens it (party-screen.tsx CameIn). */
+export const cameIn = (st: State, s: Shipment, a: Actor): ChecklistItem[] => s.checklist.filter((i) => canOpenAsked(st, s, a, i.key) && i.state !== "needs_correction" && !!i.doc && !!st.docs[i.doc]);
+function cameInBlock(st: State, s: Shipment, a: Actor): PageBlock {
+  const came = cameIn(st, s, a);
+  return { id: "what came in for it", shown: came.length > 0, rows: came.map((i) => { const w = cameInWords(st, s, i); return { heading: w.title, line: w.received }; }) };
+}
+/** The originals on paper this party sends itself (party-screen.tsx OriginalsCard): released by telex, sent, or how they go;
+ * through the banks, presenting them sends them, and the card isn't there. */
+export function originalsCard(st: State, s: Shipment, org: string, a: Actor) {
+  const owed = originalsFor(st, s, org), w = originalsCardWords(st, s, org);
+  if (w?.telex) return { owed, w, line: w.sent as Bi | undefined, sent: true };
+  if (!owed || !canSendOriginals(st, s, a) || owed.how === "bank" || !w) return undefined;
+  const sent = !!originalsSentBy(s, org);
+  // (unsent, what goes and how: said once under the step leading the page, page.ts onePage; "The original health
+  // certificate travels with the truck" over "The original health certificate, with the truck", D486)
+  return { owed, w, line: sent ? w.sent : w.how, sent };
+}
+function originalsBlock(st: State, s: Shipment, org: string, a: Actor): PageBlock {
+  const c = originalsCard(st, s, org, a);
+  return { id: "the originals it sends", shown: !!c, title: c?.w.title, line: c?.line, act: c && !c.sent ? true : undefined };
+}
+/** The documents sent to this party, a card for each company that sent them (party-screen.tsx ReleasedToYou). */
+function releasedBlocks(st: State, s: Shipment, org: string): PageBlock[] {
+  return (releasedCard(st, s, org)?.senders ?? []).map((g) => ({ id: "the documents sent to it", key: g.data.org, shown: true, title: g.title,
+    rows: [...g.asked.map((x) => ({ heading: x.name, line: x.line })), ...g.docs.map((x) => ({ heading: x.name, line: x.line, more: [x.amendment, x.returned, x.creditCopy].filter((t): t is Bi => !!t) }))] }));
 }
 
 /** The supplier's order changed after it accepted it, for it to answer (party-screen.tsx OrderChange). */
@@ -88,7 +246,7 @@ export const ALSO_SENT_BY_YOU: Bi = b("Also sent by you", "أرسلتموه أي
 /** An amendment to the credit for the seller to answer (bank-acts.tsx AmendmentAnswer): what it is, what it changes. */
 function amendmentBlock(st: State, s: Shipment, org: string, a: Actor): PageBlock {
   const m = org === s.exporter ? amendmentCard(st, s, a) : undefined;
-  return { id: "the amendment to answer", shown: !!m, title: m?.words.title, line: m?.words.body,
+  return { id: "the amendment to answer", shown: !!m, title: m?.words.title, line: m?.words.body, act: true,
     rows: m?.changes.map((c) => ({ heading: c.label, line: b(`${c.was.en} → ${c.now.en}`, `${c.was.ar} → ${c.now.ar}`) })) };
 }
 
@@ -96,7 +254,7 @@ function amendmentBlock(st: State, s: Shipment, org: string, a: Actor): PageBloc
  * before they are presented, each with what it found, then what the seller may do. */
 function presentBlock(st: State, s: Shipment, org: string, a: Actor, now: number): PageBlock {
   const m = presentCard(st, s, org, a, new Date(now).toISOString()), held = m && !m.words.presented ? m.due?.held ?? [] : [];
-  return { id: "the documents for the bank", shown: !!m, title: m?.words.title, line: m?.words.sub,
+  return { id: "the documents for the bank", shown: !!m, title: m?.words.title, line: m?.words.sub, act: true,
     rows: held.map((r) => ({ heading: r.label, line: r.detail })), text: m && !m.words.presented && m.words.heldWhat ? [m.words.heldWhat] : undefined };
 }
 
@@ -112,19 +270,19 @@ function comingBlock(st: State, s: Shipment, org: string): PageBlock {
  * shipper's own packing list or invoice (the lead says to check it and from whom: D473). */
 function draftBlock(st: State, s: Shipment, org: string): PageBlock {
   const w = s.bl?.shipper === org && s.bl.state === "checking" ? draftCheckWords(st, s, org) : undefined;
-  return { id: "the draft eBL to check", shown: !!w, title: w?.title, line: w?.sub, text: w?.differs.length ? w.differs : undefined };
+  return { id: "the draft eBL to check", shown: !!w, title: w?.title, line: w?.sub, text: w?.differs.length ? w.differs : undefined, act: true };
 }
 
 /** The eBL's card (party-screen.tsx EblHeld): who holds it and what this party does with it. */
 function eblBlock(st: State, s: Shipment, org: string, a: Actor, now: number): PageBlock {
   const c = eblHeldCard(st, s, org, a, now);
-  return { id: "the eBL", shown: !!c, title: c?.words.title, line: c?.words.sub };
+  return { id: "the eBL", shown: !!c, title: c?.words.title, line: c?.words.sub, act: true };
 }
 
 /** "Asked of you" on a party's link (party-screen.tsx): its documents, each with its line and what it says under it. */
 function askedBlock(st: State, s: Shipment, org: string, a: Actor, now: number, asked = fileViewHere(s, org) ? undefined : askedList(st, s, org, now)): PageBlock {
   const bank = st.orgs[org]?.kind === "bank";
-  return { id: "what it is asked for", shown: !!asked && (!bank || asked.items.length > 0) && !declinedOrder(s, a) && !(org === s.exporter && canAcceptOrder(s, a)),
+  return { id: "what it is asked for", shown: !!asked && (!bank || asked.items.length > 0) && !declinedOrder(s, a) && !(org === s.exporter && canAcceptOrder(s, a)), act: true,
     title: asked?.words.title, line: asked?.words.sub, rows: asked?.items.map((it) => ({ heading: it.label, line: asked.rowLine(it), more: rowNotes(st, s, it, org) })) };
 }
 

@@ -1,4 +1,8 @@
 "use client";
+import { ownFilePage, type OwnTab } from "@/lib/sila/own-page";
+import { planBi } from "@/lib/sila/plan";
+import { wordsOf } from "./page-block";
+import type { PageBlock } from "@/lib/sila/page";
 import { agenciesOn } from "@/lib/sila/env";
 import { agentFieldFor } from "@/lib/sila/mode-words";
 import { openingWords } from "@/lib/sila/goods-words";
@@ -7,7 +11,7 @@ import { AgenciesCard } from "./agency";
 import { EndingCard } from "./ending";
 import { HasOwnBack } from "../shell";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowUpRight, BellRing, CalendarClock, Check, Eye, FileSignature, History, Mail, MessagesSquare, PencilLine, Plus, Share2, ShieldCheck, ShieldOff, XCircle } from "lucide-react";
 import { fmtDate,  kwDay, kwDayOf, kwStart } from "@/lib/format";
@@ -296,7 +300,7 @@ const OLD_TAB: Record<string, TabId> = { payment: "overview", balance: "overview
  * A paper bill sent back for correction once its originals were out: whoever holds the full set records sending it back
  * to the bill's sender, by courier with the tracking number (the corrected bill is issued against it).
  */
-function OriginalsBackCard({ s, me }: { s: Shipment; me: Me }) {
+function OriginalsBackCard({ s, me, block }: { s: Shipment; me: Me; block?: PageBlock }) {
   const tx = useTx(), say = useSay();
   const [courier, setCourier] = useState("");
   const [ref, setRef] = useState("");
@@ -305,8 +309,10 @@ function OriginalsBackCard({ s, me }: { s: Shipment; me: Me }) {
   const w = originalsBackWords(me.st, s)!;
   return (
     <Card id="originals-back" className="px-5 py-4">
-      <h2 className="text-[13.5px] font-semibold">{say(w.title)}</h2>
-      <p className="mt-0.5 text-[12.5px] text-muted">{say(w.body)}</p>
+      {/* (its title and line as its tab's model has them, said once: page.ts onePage) */}
+      {(() => { const x = wordsOf(block, { title: w.title, line: w.body }); return <>
+        {x.title && <h2 className="text-[13.5px] font-semibold">{say(x.title)}</h2>}
+        {x.line && <p className="mt-0.5 text-[12.5px] text-muted">{say(x.line)}</p>}</>; })()}
       <div className="mt-3 flex flex-wrap items-end gap-3">
         <div className="w-48"><label htmlFor="back-courier" className={label}>{tx("Courier", "شركة البريد")}</label><input id="back-courier" value={courier} onChange={(e) => setCourier(e.target.value)} maxLength={80} className={field} /></div>
         <div className="w-48"><label htmlFor="back-ref" className={label}>{tx("Tracking number", "رقم التتبع")}</label><input id="back-ref" value={ref} onChange={(e) => setRef(e.target.value)} maxLength={80} className={cx(field, "ltr")} /></div>
@@ -316,6 +322,9 @@ function OriginalsBackCard({ s, me }: { s: Shipment; me: Me }) {
     </Card>
   );
 }
+// (where a card sits: the column beside the tab's main one, and the customs tab's grid)
+const SIDE = new Set(["the file's facts", "who is on the file", "other documents", "its bank", "the financing", "the credit it asks for", "the sets for the bank"]);
+const GRID = new Set(["the declaration", "customs", "the agencies"]);
 const tabFrom = (h: string): TabId | undefined => (TAB_IDS as string[]).includes(h) ? (h as TabId) : OLD_TAB[h];
 /** a link to the file's history (#history, or the older #details) opens it */
 const HISTORY = ["history", "details"];
@@ -849,7 +858,7 @@ function HistoryModal({ s, me, open, onClose }: { s: Shipment; me: Me; open: boo
  * document opens its sheet: what it is, what it must show, who provides it, where and when.
  */
 export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?: { href: string; label: React.ReactNode }; actions?: React.ReactNode }) {
-  const tx = useTx(), say = useSay();
+  const tx = useTx(), say = useSay(), now = useNow();
   const { L } = useT();
   const [tab, setTab] = useState<TabId>(() => {
     const h = typeof window === "undefined" ? "" : window.location.hash.slice(1);
@@ -925,6 +934,37 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
   const folder = (org?: string) => `/${me.ws === "broker" ? "broker" : "trade"}/messages/?file=${s.id}${org ? `&with=${org}` : ""}`;
   const message = (org: string) => router.push(folder(org));
 
+  // the file's own page, tab by tab, from the rules core (own-page.ts ownFilePage, what the walks read)
+  const page = ownFilePage(me.st, s, me.org.id, me.actor, planBi(s, me, now), now, me.ws);
+  const shown = (t: OwnTab) => page[t].filter((b) => b.shown);
+  // (each card as its block draws it: its words from the block, its form and buttons its own)
+  const draw = (b: PageBlock): React.ReactNode => {
+    switch (b.id) {
+      case "the step leading the page": return <NextStep s={s} me={me} onSubmit={setSubmitKey} onRemind={remind} onMessage={message} onOpen={setSheetKey} onBroker={() => setChoosing(true)} onDetails={() => setDetails(true)} />;
+      // (paid in advance: the importer's "I have paid", where the next step isn't already the payment)
+      case "the advance payment": return <AdvancePayment s={s} me={me} />;
+      case "how this import goes": return <Guide s={s} me={me} onOpen={setSheetKey} />;
+      case "the file's facts": return <Facts s={s} me={me} />;
+      case "the originals back": return <OriginalsBackCard s={s} me={me} block={b} />;
+      case "the checklist": return <Checklist s={s} me={me} initial="open" onSubmit={setSubmitKey} onView={setViewDoc} onOpen={setSheetKey} onBroker={choosable ? () => setChoosing(true) : undefined} onReturn={me.ws === "broker" || me.org.id === s.importer ? setReturnKey : undefined} onRemind={remind} />;
+      case "the checks": return <Checks s={s} st={me.st} me={me} onView={setViewDoc} />;
+      case "who is on the file": return <PartiesCard s={s} me={me} />;
+      case "other documents": return <DocumentsCard s={s} me={me} onView={setViewDoc} onSubmit={setSubmitKey} />;
+      case "its bank": return <BankSpaceCard s={s} me={me} />;
+      case "the financing": return <FinancingCard s={s} me={me} />;
+      case "the credit it asks for": return <CreditRequest s={s} me={me} />;
+      case "the sets for the bank": return <BankSetCard s={s} me={me} />;
+      case "goods and duty": return <GoodsCard s={s} me={me} />;
+      case "the declaration": return <DeclarationCard s={s} me={me} />;
+      case "customs": return <CustomsCard s={s} me={me} />;
+      case "the agencies": return <AgenciesCard s={s} me={me} />;
+      case "how the file ends": return <EndingCard s={s} me={me} />;
+      case "customs' questions": return <Questions s={s} me={me} />;
+      default: return null;
+    }
+  };
+  const drawn = (b: PageBlock) => <Fragment key={`${b.id}|${b.key ?? ""}`}>{draw(b)}</Fragment>;
+
   return (
     <>
       <FileHeader s={s} back={back} actions={<>
@@ -938,37 +978,25 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
         items={tabs.map((t) => ({ value: t.id, label: t.label, count: t.count, tone: t.tone }))} />
 
       <div role="tabpanel" className="min-w-0">
+        {/* each tab as its model lays it out, card by card in its order, said once (own-page.ts ownFilePage); where a
+            card sits (the column beside, the grid) is the screen's */}
         {at === "overview" && (
           <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
-            <div className="min-w-0">
-              <NextStep s={s} me={me} onSubmit={setSubmitKey} onRemind={remind} onMessage={message} onOpen={setSheetKey} onBroker={() => setChoosing(true)} onDetails={() => setDetails(true)} />
-              {/* paid in advance: the importer's "I have paid", where the next step isn't already the payment */}
-              {me.org.id === s.importer && <AdvancePayment s={s} me={me} />}
-              <Guide s={s} me={me} onOpen={setSheetKey} />
-            </div>
-            <Facts s={s} me={me} />
+            <div className="min-w-0">{shown("overview").filter((b) => !SIDE.has(b.id)).map(drawn)}</div>
+            {shown("overview").filter((b) => SIDE.has(b.id)).map(drawn)}
           </div>
         )}
         {at === "documents" && (
           <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
-            <div className="min-w-0 space-y-6">
-              <OriginalsBackCard s={s} me={me} />
-              <Checklist s={s} me={me} initial="open" onSubmit={setSubmitKey} onView={setViewDoc} onOpen={setSheetKey} onBroker={choosable ? () => setChoosing(true) : undefined} onReturn={me.ws === "broker" || me.org.id === s.importer ? setReturnKey : undefined} onRemind={remind} />
-              {s.checks.length > 0 && <Checks s={s} st={me.st} me={me} onView={setViewDoc} />}
-            </div>
-            <div className="space-y-6"><PartiesCard s={s} me={me} /><DocumentsCard s={s} me={me} onView={setViewDoc} onSubmit={setSubmitKey} /><BankSpaceCard s={s} me={me} />{me.org.id === s.importer && <FinancingCard s={s} me={me} />}{me.org.id === s.importer && <CreditRequest s={s} me={me} />}<BankSetCard s={s} me={me} /></div>
+            <div className="min-w-0 space-y-6">{shown("documents").filter((b) => !SIDE.has(b.id)).map(drawn)}</div>
+            <div className="space-y-6">{shown("documents").filter((b) => SIDE.has(b.id)).map(drawn)}</div>
           </div>
         )}
         {at === "customs" && (
           <div className="space-y-6">
-            <GoodsCard s={s} me={me} />
-            <div className="grid gap-6 lg:grid-cols-2">
-              <DeclarationCard s={s} me={me} />
-              <CustomsCard s={s} me={me} />
-              <AgenciesCard s={s} me={me} />
-            </div>
-            <EndingCard s={s} me={me} />
-            {(me.ws === "broker" || s.customs.questions.length > 0) && <Questions s={s} me={me} />}
+            {shown("customs").filter((b) => !GRID.has(b.id)).slice(0, 1).map(drawn)}
+            <div className="grid gap-6 lg:grid-cols-2">{shown("customs").filter((b) => GRID.has(b.id)).map(drawn)}</div>
+            {shown("customs").filter((b) => !GRID.has(b.id)).slice(1).map(drawn)}
           </div>
         )}
       </div>

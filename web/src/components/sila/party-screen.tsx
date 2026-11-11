@@ -1,12 +1,10 @@
 "use client";
 import { OwnChecks } from "@/components/sila/kyb";
-import { kybStatus } from "@/lib/sila/kyb";
 import { SellerBankLine } from "@/components/sila/bank-space";
 import { VerifyCompany } from "@/components/sila/verify-company";
-import { verifyAsk } from "@/lib/sila/engine";
 import { AddDocument } from "@/components/sila/add-document";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import { LIVE } from "@/lib/mode";
 import { api } from "@/lib/live/api";
 import { linkClaimSent, linkMustRegister } from "@/lib/live/state";
@@ -19,20 +17,20 @@ import { LangToggle } from "@/components/lang-toggle";
 import { Logo } from "@/components/logo";
 import { correctable, FromTo, ItemBadge,  rel, TermsLine, useNow, useSay, useTx, WithRefs } from "@/components/sila/bits";
 import { releasedCard } from "@/lib/sila/link-card";
-import { cameInWords, claimedWords, datesNowWords, draftCheckWords, forwarderSendsLine, originalsCardWords, packagesWeight, askedByWords,  requestedLine,   declineAskedWords, declinedWords, issuerWords, lineIssuesWords, linkClosedWords, linkHeadWords, orderAnswerWords, orderChangeWords , withdrawnWords, declinedLinkWords, takenBackWords, handedRowWords, eblRegisterWords, linkDoneWords } from "@/lib/sila/link-words";
+import { cameInWords, claimedWords, datesNowWords, draftCheckWords, forwarderSendsLine, packagesWeight, askedByWords,  requestedLine,   declineAskedWords, declinedWords, issuerWords, linkClosedWords, linkHeadWords, orderAnswerWords, orderChangeWords , withdrawnWords, declinedLinkWords, takenBackWords, handedRowWords, eblRegisterWords, linkDoneWords } from "@/lib/sila/link-words";
 import { usuallyWords } from "@/lib/sila/item-words";
 import { submitBlockers } from "@/lib/sila/procedure";
-import { canOpenAsked, canSendOriginals, canWithdrawAsk, messageable, canAcceptOrder, canAddInvoice, canDate, canDeclineOrder, canNameForwarder, canReleaseByTelex, canReplace, canSetCarriage, declinableAs, declinedOrder, mustRegister } from "@/lib/sila/policy";
+import { canOpenAsked, canWithdrawAsk, messageable, canAcceptOrder, canAddInvoice, canDeclineOrder, canNameForwarder, canReleaseByTelex, canReplace, declinableAs, mustRegister } from "@/lib/sila/policy";
 import { MoreInvoices, RequestDocument, ShareAsked } from "./checklist";
 import { Suggestions } from "./suggestions";
 import { Thread } from "@/components/sila/messages";
 import { SubmitModal } from "@/components/sila/submit";
 import { btn, Card, CardHeader, cx, Empty, field, label } from "@/components/ui";
 import { fmtDate, fmtNum, kwDay, kwDayOf } from "@/lib/format";
-import { askedAgain, billRow, COUNTRY, DOC, DOC_GROUPS, docOn, isBill, MODE, orderedAs, paymentOf, sellerCarries, termsWords, TRANSPORT_ITEMS } from "@/lib/sila/catalog";
+import { askedAgain, COUNTRY, DOC, DOC_GROUPS, docOn, isBill, MODE, orderedAs, paymentOf, sellerCarries, termsWords } from "@/lib/sila/catalog";
 import { dotted, lineName, lineOf } from "@/lib/sila/tariff";
 import { useTariff } from "@/components/sila/tariff-codes";
-import {  collectingOf,  handable, handOf, hasArrived,  isOpen, ruleNote, shipped } from "@/lib/sila/engine";
+import {  collectingOf,  handable, handOf,  isOpen, ruleNote, shipped } from "@/lib/sila/engine";
 import { ownWarnings } from "@/lib/sila/doc-words";
 import { HandOver } from "@/components/sila/hand-over";
 import { FinancingCard } from "@/components/sila/financing";
@@ -42,24 +40,25 @@ import type { ChecklistItem, Doc, Org, Shipment } from "@/lib/sila/types";
 import { onDay } from "@/components/sila/sailing";
 import { answerBl, answerOrder, answerOrderChange, askLine, claimAccount, declineRequest, nameForwarder, openAsked, openedLink, releaseByTelex, sendOriginals, setCarriage, updateDates, useSila, withdrawAsk } from "@/lib/sila/store";
 import { BlPaper } from "@/components/sila/bill";
-import { originalsFor,  originalsSentBy } from "@/lib/sila/originals";
 import { TitlePass } from "@/components/sila/title-pass";
 import { SurrenderAnswer } from "@/components/sila/surrender";
 import { ComingToBank, PresentToBank } from "@/components/sila/bank-present";
 import { CreditTerms } from "@/components/sila/credit-request";
 import { AdvancePayment } from "@/components/sila/advance-payment";
 import { AmendmentAnswer, CollectionSteps, CollectionTerms, DeclineAmendment, DeclineCredit, GoodsAtBank, PresentedToYou } from "@/components/sila/bank-acts";
-import {  creditConfirmed, creditOf } from "@/lib/sila/bank";
+import { creditOf } from "@/lib/sila/bank";
 import { inSandbox } from "@/lib/sila/env";
 import { DocModal } from "@/components/sila/paper";
 import { bankKeeps, bankRole, bankSpace,  seesDoc, viewFor } from "@/lib/sila/view";
 import { HOME, useSession } from "@/lib/auth";
 import { useT } from "@/components/i18n-provider";
-import { type Bi, tidy } from "@/lib/i18n";
+import { type Bi } from "@/lib/i18n";
 import { DocHelp } from "@/components/sila/explain";
 import { NextStep } from "@/components/sila/next-step";
-import { ALSO_SENT_BY_YOU, askedList, eblHeldCard, orderChangeToAnswer, REQUESTED_BY_YOU, requestedBy, sentOfOwn, stepsLead } from "@/lib/sila/file-page";
-import { planFor } from "@/lib/sila/plan";
+import { ALSO_SENT_BY_YOU, askedList, cameIn, datesCard, handedBackShown, partyFilePage, eblHeldCard, orderChangeToAnswer, originalsCard, REQUESTED_BY_YOU, requestedBy, sentOfOwn, stepsLead } from "@/lib/sila/file-page";
+import { planBi, planFor } from "@/lib/sila/plan";
+import { BlockHeader, wordsOf } from "./page-block";
+import type { PageBlock } from "@/lib/sila/page";
 import { CreditCancel } from "@/components/sila/credit-cancel";
 import { CONTACT } from "@/lib/sila/home";
 import { linesFor } from "@/lib/sila/parties";
@@ -166,24 +165,18 @@ export function PartyScreen({ token, seat, onDeclined }: { token: string; seat?:
   if (bank && !space && !bankKeeps(st, s, org.id)) return frame(<Card><Empty icon="inbox" title={tx("This space is closed", "هذه المساحة مغلقة")} sub={say(closed.spaceClosed)} /></Card>);
   // everything this party owes on the file, what its list says and each document's line (file-page.ts askedList, what
   // the walks read)
-  const { items, left, words: asked, rowLine } = askedList(st, s, org.id, now);
-  // the seller under a credit or a collection, everything sent: presenting to the bank is what comes next
-  // the bill of lading (another party's to issue) comes first: it is the set's title document
-  const billOut = s.checklist.some((i) => TRANSPORT_TYPES.includes(i.type) && isOpen(i));
-  const presentFirst = org.id === s.exporter && !left && items.length > 0 && (s.payment === "lc" ? creditConfirmed(st, s) : s.payment === "cad") && !billOut;
+  // (where the seller's documents for the bank come on the page: file-page.ts presentsFirst, in the page's block list)
+  const { items, rowLine } = askedList(st, s, org.id, now);
   // the shipping agent: its arrival notice when the ship is due, then the delivery order once it can issue it
   // a forwarder that also handles arrival owes the transport document first
   // (titled by the delivery order only while that is all it is asked: a forwarder giving it too has its freight invoice)
   const issuing = org.id === s.agent && items.some((i) => i.type === "DO" || i.type === "ARRIVAL") && !items.some((i) => TRANSPORT_TYPES.includes(i.type) && isOpen(i)) && items.filter((i) => isOpen(i)).every((i) => i.type === "DO" || i.type === "ARRIVAL");
-  const blItem = billRow(s);
   // the ship date moves until the goods are loaded: the forwarder's, and the supplier's where it books the carriage (C and
   // D terms); under E and F terms the buyer books it, itself or through its forwarder, and the supplier only hands the
   // goods over; the forwarder and the agent move the arrival (a file opened after the goods left, or once they are in,
   // has its ship date behind it)
-  const canShip = (org.id === s.forwarder || (org.id === s.exporter && sellerCarries(s.incoterm))) && !s.checklist.some((i) => TRANSPORT_ITEMS.includes(i.type) && !!i.doc)
-    && !s.shippedAtOpening && !hasArrived(s);
-  // the seller who booked the carriage itself (C and D terms, no forwarder) holds the carrier's schedule
-  const canArrive = org.id === s.forwarder || org.id === s.agent || (org.id === s.exporter && !s.forwarder && sellerCarries(s.incoterm));
+  // (the dates it moves, by the page model: file-page.ts datesCard)
+  const dates = datesCard(s, org.id, me.actor);
   // an eBL is issued in Sila, by the line or by the forwarder for its house bill; a paper bill or a sea waybill is
   // uploaded as the line or forwarder issued it; a bill issued in Sila is amended there
   const issuesEbl = s.billKind === "ebl" && org.id !== s.exporter && (org.kind === "carrier" || org.profile === "forwarder");
@@ -208,88 +201,53 @@ export function PartyScreen({ token, seat, onDeclined }: { token: string; seat?:
   const ownInvoice = further ? s.checklist.find((i) => i.type === "INV" && i.owner === org.id && !!i.doc) : undefined;
   const sellerRef = further ? (ownInvoice ? st.docs[ownInvoice.doc!]?.number : undefined) : s.refs.invoice;
 
-  return frame(
-    <fieldset disabled={LIVE && preview} className="m-0 min-w-0 border-0 p-0">
-      <div className="rise">
-        {elsewhere && (session?.ws === "trade" || session?.ws === "broker") && (
-          <Link href={`${HOME[session.ws!]}${session.ws === "trade" ? "shipment" : "file"}/?id=${s.id}`} className="mb-4 flex items-center gap-2 rounded-lg border border-line bg-surface-solid px-3 py-2 text-[13px] text-muted hover:text-fg">
-            <ArrowLeft className="size-4 rtl:-scale-x-100" />{say(preview ? head.preview : head.acting)}
-          </Link>
-        )}
-        {!seat && <div className="mb-1 flex items-center gap-1.5 text-[13px] text-muted"><Lock className="size-3.5" />{say(head.secure)}</div>}
-        <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
-          <h1 className="title text-[24px] text-fg sm:text-[28px]">{!bank && issuing ? tx("The delivery order", "إذن التسليم") : say(head.title)}</h1>
-          {!preview && !ordering && <RequestDocument s={s} me={me} />}
-        </div>
-        {/* where it stands for this party and the one thing to do now: the step Sila holds for it, as on every screen;
-            for the supplier with the order unanswered, the order itself, read before anything is sent */}
-        {ordering ? <OrderAnswer s={s} me={me} /> : stepsLed ? <div id="steps"><CollectionSteps s={s} me={me} token={seat ? undefined : token} lead={plan} /></div> : (
-          <div className="mt-4">
-            <NextStep s={s} me={me} here={token} onSubmit={setKey} onRemind={() => undefined}
-              onMessage={(o) => { setTalk({ org: o }); goTo("messages"); }} onOpen={(k) => { setHow(k); goTo(`item-${k}`); }} />
-          </div>
-        )}
-        {/* what came in for what this party asked, until it opens it (the owner, 1 November: nothing on the screen said so) */}
-        {!preview && <CameIn s={s} me={me} />}
-        {/* a bank's space outlives its part only until the day the importer gave it */}
-        {bank && head.openUntil && !bankRole(s, org.id) && <p className="-mt-2 text-[13px] text-muted">{say(head.openUntil)}</p>}
-      </div>
-
-      <Card className="mt-6 px-5 py-4">
-        <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
-          <div className="min-w-0">
-            <div className="ltr text-start font-mono text-[12px] text-faint">{s.id}{sellerRef ? ` · ${sellerRef}` : ""}</div>
-            <div className="text-[15px] font-semibold">{L(s.goods)}</div>
-            {/* (a further supplier: itself, where it is, as the sender; D249) */}
-            <FromTo s={further ? { ...s, exporter: org.id, origin: { country: org.country } } : s} st={st} self={org.id} />
-            {head.accepted && <div className="mt-1 text-[12.5px] text-muted">{say(head.accepted)}</div>}
-          </div>
-          <div className="text-[12.5px] sm:text-end"><div className="font-medium">{say(head.when)}</div><div className="text-muted">{L(MODE[s.mode])}{s.eta ? ` · ${rel(s.eta, lang)}` : ""}</div></div>
-        </div>
-      </Card>
-
-      {org.id === s.exporter && !ordering && <OrderAnswer s={s} me={me} />}
-      {org.id === s.exporter && <OrderChange s={s} me={me} />}
-      {/* the credit's cancellation the importer asked: the bank sends it and records it, the beneficiary answers */}
-      <CreditCancel s={s} me={me} />
-      {bank && !collecting && <ComingToBank s={s} me={me} />}
-      {collecting ? !stepsLed && <div id="steps"><CollectionSteps s={s} me={me} token={seat ? undefined : token} /></div> : bank && <PresentedToYou s={s} me={me} token={seat ? undefined : token} />}
-      {/* the goods consigned to the bank: released after the documents, never before them on the page */}
-      {bank && <GoodsAtBank s={s} me={me} />}
-      {/* the shipper checks the draft eBL before it is issued */}
-      {s.bl?.shipper === org.id && s.bl.state === "checking" && <DraftCheck s={s} me={me} />}
-      {/* the shipper answered the draft: where it stands until the eBL is issued */}
-      {head.draft && (
+  // the page's blocks, in its order, each said once, from the rules core (file-page.ts partyFilePage, what the walks read)
+  const page = partyFilePage(st, s, org.id, me.actor, planBi(s, me, now), now, { register, from: req.from });
+  // (each block as its card draws it: the card takes its words from the block, its form and its buttons its own)
+  const draw = (b: PageBlock): React.ReactNode => {
+    switch (b.id) {
+      case "the order to answer": return <OrderAnswer s={s} me={me} />;
+      case "the order change": return <OrderChange s={s} me={me} />;
+      // (the credit's cancellation the importer asked: the bank sends it and records it, the beneficiary answers)
+      case "the credit's cancellation": return <CreditCancel s={s} me={me} />;
+      case "the documents coming to the bank": return <ComingToBank s={s} me={me} block={b} />;
+      case "the collection's steps": return <div id="steps"><CollectionSteps s={s} me={me} token={seat ? undefined : token} /></div>;
+      case "the sets at the bank": return <PresentedToYou s={s} me={me} token={seat ? undefined : token} block={b} />;
+      // (the goods consigned to the bank: released after the documents, never before them on the page)
+      case "the goods consigned to it": return <GoodsAtBank s={s} me={me} block={b} />;
+      case "the draft eBL to check": return <DraftCheck s={s} me={me} block={b} />;
+      // (the shipper answered the draft: where it stands until the eBL is issued)
+      case "the draft answered": return (
         <Card className="mt-6 px-5 py-4 text-[13.5px]">
-          <div className="font-semibold text-fg">{say(head.draft.title)}</div>
-          <p className="mt-0.5 text-muted">{say(head.draft.sub)}</p>
+          {b.title && <div className="font-semibold text-fg">{say(b.title)}</div>}
+          {b.line && <p className="mt-0.5 text-muted">{say(b.line)}</p>}
         </Card>
-      )}
-      {/* the line or forwarder it named: issues the eBL in Sila, or sends a paper bill or sea waybill as it issued it */}
-      {org.id === s.exporter && !(s.bl && !s.bl.doc && s.bl.state !== "draft") && blItem && isOpen(blItem) && blItem.owner !== org.id && (
+      );
+      // (the line or forwarder it named: issues the eBL in Sila, or sends a paper bill or sea waybill as it issued it; an
+      // eBL passes to the bank the seller presents through, named ahead so Sila can verify it before then)
+      case "the bill the line issues": return (
         <Card className="mt-6 px-5 py-4 text-[13.5px]">
-          <div className="font-semibold text-fg">{L(docOn(s, "BL"))}</div>
-          <p className="mt-0.5 text-muted">{say(lineIssuesWords(st, s, blItem.owner))}</p>
-          {/* an eBL passes to the bank the seller presents through: named ahead, so Sila can verify it before then */}
+          {b.title && <div className="font-semibold text-fg">{say(b.title)}</div>}
+          {b.line && <p className="mt-0.5 text-muted">{say(b.line)}</p>}
           {s.billKind === "ebl" && <div className="mt-2"><SellerBankLine s={s} me={me} /></div>}
         </Card>
-      )}
-      <EblHeld s={s} me={me} />
-      {/* Sila couldn't verify the company: what to correct comes before anything else */}
-      {org.kyb?.refused && <div id="verify"><VerifyCompany me={me} className="mt-6" onLink /></div>}
-      {org.id === s.exporter && <AmendmentAnswer s={s} me={me} />}
-      {/* paid in advance: the buyer says it has paid, the seller confirms the money reached it and ships */}
-      {(org.id === s.exporter || org.id === s.importer) && <AdvancePayment s={s} me={me} />}
-      {presentFirst && <PresentToBank s={s} me={me} token={seat ? undefined : token} className="mt-6" />}
-      {/* the importer's bank: the financing it was asked for, and under Murabaha its sale of the goods */}
-      {bank && org.id === s.bank && s.financing && <FinancingCard s={s} me={me} className="mt-6" />}
-      {/* another company may send this party's documents for it (once handed, the next step says so while nothing else
-          of its own is left to send) */}
-      <HandOver s={s} me={me} className="mt-6" back={s.checklist.some((i) => i.owner === org.id && isOpen(i) && !i.doc && !(handable(s, i) && handOf(s, i)))} />
-      {/* how the goods travel, for the seller contracting the carriage or the forwarder issuing the transport document */}
-      {canSetCarriage(st, s, me.actor) && <CarriageLine s={s} me={me} />}
-      {(!bank || items.length > 0) && !declinedOrder(s, me.actor) && !ordering && <Card id="asked" className="mt-6">
-        <CardHeader title={say(asked.title)} sub={asked.sub && say(asked.sub)}  action={bank ? undefined : <button onClick={() => setAdding(true)} className={cx(btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}><Plus className="size-4" />{tx("Add a document", "إضافة مستند")}</button>} />
+      );
+      case "the eBL": return <EblHeld s={s} me={me} block={b} />;
+      // (Sila couldn't verify the company: what to correct comes before anything else)
+      case "its verification refused": return <div id="verify"><VerifyCompany me={me} className="mt-6" onLink /></div>;
+      case "the amendment to answer": return <AmendmentAnswer s={s} me={me} block={b} />;
+      // (paid in advance: the buyer says it has paid, the seller confirms the money reached it and ships)
+      case "the advance payment": return <AdvancePayment s={s} me={me} />;
+      case "the documents for the bank": return <PresentToBank s={s} me={me} token={seat ? undefined : token} className="mt-6" block={b} />;
+      // (the importer's bank: the financing it was asked for, and under Murabaha its sale of the goods)
+      case "the financing": return <FinancingCard s={s} me={me} className="mt-6" />;
+      // (another company may send this party's documents for it)
+      case "who sends its documents": return <HandOver s={s} me={me} className="mt-6" back={handedBackShown(s, org.id)} block={b} />;
+      // (how the goods travel, for the seller contracting the carriage or the forwarder issuing the transport document)
+      case "how the goods travel": return <CarriageLine s={s} me={me} />;
+      case "what it is asked for": return (
+      <Card id="asked" className="mt-6">
+        <BlockHeader title={b.title} sub={b.line} action={bank ? undefined : <button onClick={() => setAdding(true)} className={cx(btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}><Plus className="size-4" />{tx("Add a document", "إضافة مستند")}</button>} />
         <ul className="divide-y divide-line">
           {items.map((it) => {
             const rule = st.rules.find((r) => r.id === it.rule);
@@ -362,38 +320,75 @@ export function PartyScreen({ token, seat, onDeclined }: { token: string; seat?:
           })}
         </ul>
         {!bank && canAddInvoice(st, me.actor, s) && <MoreInvoices s={s} me={me} />}
-      </Card>}
+      </Card>
+      );
+      // (the credit asked for, as the file states it, until it is in)
+      case "the credit asked for": return <CreditTerms s={s} me={me} block={b} />;
+      // (the dates it books, below what it is asked for: the upload comes first)
+      case "the dates it moves": return dates && <Card className="mt-6 px-5 py-4"><DatesUpdate key={`${s.etd}|${s.eta}`} s={s} me={me} dates={dates} block={b} /></Card>;
+      // (a forwarder, line or agent that can't take on what it is asked for says so, with its reason)
+      case "what it declines": return <DeclineAsked s={s} me={me} onDone={(w) => { setDeclined(w); onDeclined?.(w); }} />;
+      case "the originals it sends": return <OriginalsCard s={s} me={me} block={b} />;
+      case "the collection instruction": return <CollectionTerms s={s} me={me} />;
+      case "what it asked for": return <RequestedByYou s={s} me={me} block={b} />;
+      case "what it sent of its own": return <SentByYou s={s} me={me} block={b} />;
+      // (the company's setup, after what is asked of it on this file: the account an eBL passing through it needs, then
+      // verification, once given, with the account it may work from instead)
+      case "its account for the eBL": return <AccountCard s={s} org={org} token={token} />;
+      case "its verification": return <div id="verify"><VerifyCompany me={me} className="mt-6" onLink footer={!org.member && !register && org.kyb?.given ? <AccountLine org={org} token={token} /> : undefined} /></div>;
+      case "the documents sent to it": return <ReleasedToYou s={s} me={me} block={b} />;
+      case "its messages": return <PartyMessages s={s} me={me} asker={req.from} talk={talk} />;
+      // (in the account the company changes its own details; on a link it signs in to do it; its verified accounts)
+      case "its own checks": return <OwnChecks me={me} onLink={!seat} s={s} />;
+      // (any party may work from an account instead of a link for each file)
+      case "its account line": return <Card className="mt-6 px-5 py-4"><AccountLine org={org} token={token} /></Card>;
+      default: return null;
+    }
+  };
 
+  return frame(
+    <fieldset disabled={LIVE && preview} className="m-0 min-w-0 border-0 p-0">
+      <div className="rise">
+        {elsewhere && (session?.ws === "trade" || session?.ws === "broker") && (
+          <Link href={`${HOME[session.ws!]}${session.ws === "trade" ? "shipment" : "file"}/?id=${s.id}`} className="mb-4 flex items-center gap-2 rounded-lg border border-line bg-surface-solid px-3 py-2 text-[13px] text-muted hover:text-fg">
+            <ArrowLeft className="size-4 rtl:-scale-x-100" />{say(preview ? head.preview : head.acting)}
+          </Link>
+        )}
+        {!seat && <div className="mb-1 flex items-center gap-1.5 text-[13px] text-muted"><Lock className="size-3.5" />{say(head.secure)}</div>}
+        <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
+          <h1 className="title text-[24px] text-fg sm:text-[28px]">{!bank && issuing ? tx("The delivery order", "إذن التسليم") : say(head.title)}</h1>
+          {!preview && !ordering && <RequestDocument s={s} me={me} />}
+        </div>
+        {/* where it stands for this party and the one thing to do now: the step Sila holds for it, as on every screen;
+            for the supplier with the order unanswered, the order itself, read before anything is sent */}
+        {ordering ? <OrderAnswer s={s} me={me} /> : stepsLed ? <div id="steps"><CollectionSteps s={s} me={me} token={seat ? undefined : token} lead={plan} /></div> : (
+          <div className="mt-4">
+            <NextStep s={s} me={me} here={token} onSubmit={setKey} onRemind={() => undefined}
+              onMessage={(o) => { setTalk({ org: o }); goTo("messages"); }} onOpen={(k) => { setHow(k); goTo(`item-${k}`); }} />
+          </div>
+        )}
+        {/* what came in for what this party asked, until it opens it (the owner, 1 November: nothing on the screen said so) */}
+        {!preview && page.some((b) => b.id === "what came in for it" && b.shown) && <CameIn s={s} me={me} />}
+        {/* a bank's space outlives its part only until the day the importer gave it */}
+        {bank && head.openUntil && !bankRole(s, org.id) && <p className="-mt-2 text-[13px] text-muted">{say(head.openUntil)}</p>}
+      </div>
 
-      {/* the credit asked for, as the file states it, until it is in */}
-      {bank && <CreditTerms s={s} me={me} />}
+      <Card className="mt-6 px-5 py-4">
+        <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+          <div className="min-w-0">
+            <div className="ltr text-start font-mono text-[12px] text-faint">{s.id}{sellerRef ? ` · ${sellerRef}` : ""}</div>
+            <div className="text-[15px] font-semibold">{L(s.goods)}</div>
+            {/* (a further supplier: itself, where it is, as the sender; D249) */}
+            <FromTo s={further ? { ...s, exporter: org.id, origin: { country: org.country } } : s} st={st} self={org.id} />
+            {head.accepted && <div className="mt-1 text-[12.5px] text-muted">{say(head.accepted)}</div>}
+          </div>
+          <div className="text-[12.5px] sm:text-end"><div className="font-medium">{say(head.when)}</div><div className="text-muted">{L(MODE[s.mode])}{s.eta ? ` · ${rel(s.eta, lang)}` : ""}</div></div>
+        </div>
+      </Card>
 
-      {/* the dates it books, below what it is asked for: the upload comes first */}
-      {(canShip || canArrive) && canDate(s, { org: org.id, person: person.id }) && !ordering && <Card className="mt-6 px-5 py-4"><DatesUpdate key={`${s.etd}|${s.eta}`} s={s} me={me} ship={canShip} arrive={canArrive} /></Card>}
-      {/* a forwarder, line or agent that can't take on what it is asked for says so, with its reason */}
-      <DeclineAsked s={s} me={me} onDone={(w) => { setDeclined(w); onDeclined?.(w); }} />
-
-      {/* anything else the party adds to the file itself: a pro-forma, a weight or analysis certificate, a covering letter */}
+      {/* the page as its model lays it out, block by block in its order, each said once (file-page.ts partyFilePage) */}
+      {page.filter((b) => b.shown && !TOP.has(b.id) && !(stepsLed && b.id === "the collection's steps")).map((b) => <Fragment key={`${b.id}|${b.key ?? ""}`}>{draw(b)}</Fragment>)}
       <AddDocument s={s} me={me} open={adding} onClose={() => setAdding(false)} />
-      <OriginalsCard s={s} me={me} />
-      <CollectionTerms s={s} me={me} />
-      <RequestedByYou s={s} me={me} />
-      <SentByYou s={s} me={me} />
-      {/* the company's setup, after what is asked of it on this file: the account an eBL passing through it needs, then
-          verification (once it's given, the account it may work from instead) */}
-      {register && <AccountCard s={s} org={org} token={token} />}
-      {!org.kyb?.refused && <div id="verify"><VerifyCompany me={me} className="mt-6" onLink footer={!org.member && !register && org.kyb?.given ? <AccountLine org={org} token={token} /> : undefined} /></div>}
-      <ReleasedToYou s={s} me={me} />
-      {org.id === s.exporter && !presentFirst && <PresentToBank s={s} me={me} token={seat ? undefined : token} className="mt-6" />}
-      <PartyMessages s={s} me={me} asker={req.from} talk={talk} />
-      {/* in the account (a seat) the company changes its own details; on a link it signs in to do it */}
-      {/* (while it is being verified, the verification card above says where it stands: one card, not two) */}
-      {/* (its verified accounts, and the one this file is paid to: a company never asked to verify has none to show) */}
-      {org.member && kybStatus(org) === "verified" && <OwnChecks me={me} onLink={!seat} s={s} />}
-
-      {/* any party may work from an account instead of a link for each file: a supplier, a line, a bank holding eBLs
-          across many files */}
-      {!org.member && !register && verifyAsk(me.st, org) !== "needed" && <Card className="mt-6 px-5 py-4"><AccountLine org={org} token={token} /></Card>}
       <SubmitModal key={key ?? "none"} s={s} itemKey={key} me={me} via={org.member ? "member" : "link"} onClose={() => setKey(null)} />
     </fieldset>,
   );
@@ -648,7 +643,7 @@ function AccountCard({ s, org, token }: { s: Shipment; org: Org; token: string }
 function CameIn({ s, me }: { s: Shipment; me: Me }) {
   const tx = useTx(), say = useSay();
   const [view, setView] = useState<string | null>(null);
-  const came = s.checklist.filter((i) => canOpenAsked(me.st, s, me.actor, i.key) && i.state !== "needs_correction" && !!me.st.docs[i.doc!]);
+  const came = cameIn(me.st, s, me.actor);
   if (!came.length && !view) return null;
   return (
     <div className="mt-4 space-y-2">
@@ -674,7 +669,7 @@ function CameIn({ s, me }: { s: Shipment; me: Me }) {
  * The documents this party requested of others on the file, while they are still to come: each can be withdrawn. What
  * is sent for one shows with the documents others sent it (view.ts seesDoc).
  */
-function RequestedByYou({ s, me }: { s: Shipment; me: Me }) {
+function RequestedByYou({ s, me, block }: { s: Shipment; me: Me; block?: PageBlock }) {
   const { L } = useT();
   const tx = useTx(), say = useSay();
   const [view, setView] = useState<string | null>(null);
@@ -683,7 +678,7 @@ function RequestedByYou({ s, me }: { s: Shipment; me: Me }) {
   if (!asks.length) return null;
   return (
     <Card className="mt-6">
-      <CardHeader title={say(REQUESTED_BY_YOU)} count={asks.length} />
+      <BlockHeader title={wordsOf(block, { title: REQUESTED_BY_YOU }).title} count={asks.length} />
       <ul className="divide-y divide-line">
         {asks.map((i) => {
           const d = i.doc ? me.st.docs[i.doc] : undefined;
@@ -711,16 +706,16 @@ function RequestedByYou({ s, me }: { s: Shipment; me: Me }) {
  * What this party added to the file beyond its checklist (an insurance certificate, a weight certificate), each at its
  * latest version: to look at, and to send a new version of (a corrected one goes to whoever had the earlier).
  */
-function SentByYou({ s, me }: { s: Shipment; me: Me }) {
+function SentByYou({ s, me, block }: { s: Shipment; me: Me; block?: PageBlock }) {
   const { L, lang } = useT();
-  const tx = useTx(), say = useSay();
+  const tx = useTx();
   const [view, setView] = useState<string | null>(null);
   const [replacing, setReplacing] = useState<Doc | null>(null);
   const docs = sentOfOwn(me.st, s, me.org.id);
   if (!docs.length) return null;
   return (
     <Card className="mt-6">
-      <CardHeader title={say(ALSO_SENT_BY_YOU)} count={docs.length} />
+      <BlockHeader title={wordsOf(block, { title: ALSO_SENT_BY_YOU }).title} count={docs.length} />
       <ul className="divide-y divide-line">
         {docs.map((d) => (
           <li key={d.id} className="flex items-center">
@@ -747,7 +742,7 @@ function SentByYou({ s, me }: { s: Shipment; me: Me }) {
  * release that carried it), else whoever uploaded it. A bank also sees, under the importer, what it asked the importer
  * for: what is still out first.
  */
-function ReleasedToYou({ s, me }: { s: Shipment; me: Me }) {
+function ReleasedToYou({ s, me, block }: { s: Shipment; me: Me; block?: PageBlock }) {
   const tx = useTx(), say = useSay();
   const [view, setView] = useState<string | null>(null);
   // the documents sent to this party, by the company that sent them (link-card.ts): the same for every company
@@ -755,9 +750,9 @@ function ReleasedToYou({ s, me }: { s: Shipment; me: Me }) {
   if (!card) return null;
   return (
     <>
-      {card.senders.map((g) => (
+      {card.senders.filter((g) => !block?.key || g.data.org === block.key).map((g) => (
         <Card key={g.data.org} className="mt-6">
-          <CardHeader title={say(g.title)} count={g.count || undefined} />
+          <BlockHeader title={block ? block.title : g.title} count={g.count || undefined} />
           <ul className="divide-y divide-line">
             {/* asked of the importer and not in yet */}
             {g.asked.map((x) => (
@@ -795,20 +790,20 @@ function ReleasedToYou({ s, me }: { s: Shipment; me: Me }) {
  * Dates the party on the link knows best: the supplier the ship date, the agent the arrival, the forwarder both.
  * Every deadline on the file moves with them, and everyone on it is told.
  */
-function DatesUpdate({ s, me, ship, arrive }: { s: Shipment; me: Me; ship: boolean; arrive: boolean }) {
+function DatesUpdate({ s, me, dates, block }: { s: Shipment; me: Me; dates: NonNullable<ReturnType<typeof datesCard>>; block?: PageBlock }) {
+  const { ship, arrive } = dates;
   const tx = useTx();
   const [etd, setEtd] = useState(kwDayOf(s.etd));
   const [eta, setEta] = useState(kwDayOf(s.eta));
   const [saved, setSaved] = useState(false);
   const changed = etd !== kwDayOf(s.etd) || eta !== kwDayOf(s.eta);
-  const title = !s.etd && !s.eta ? tx("When does it ship and arrive?", "متى تُشحن وتصل؟") : ship && arrive ? tx("The dates changed?", "تغيّرت المواعيد؟") : ship ? tx("The ship date changed?", "تغيّر موعد الشحن؟") : tx("The arrival date changed?", "تغيّر موعد الوصول؟");
   // the dates the file has, as they stand (none said while none is known): a day passed reads as done, as the header says it
   const today = kwDay(useNow()), say = useSay();
   return (
     <div>
       <div className="flex flex-wrap items-end gap-3">
         <div className="min-w-0 flex-1 basis-60">
-          <h2 className="text-[13.5px] font-semibold">{title}</h2>
+          {wordsOf(block, { title: dates.title }).title && <h2 className="text-[13.5px] font-semibold">{say(wordsOf(block, { title: dates.title }).title!)}</h2>}
           {saved && <p className="mt-0.5 text-[12.5px] text-muted">{say(datesNowWords(saved))}</p>}
         </div>
         {ship && <div className="w-44"><label className="mb-1 block text-[12px] text-muted" htmlFor="d-ship">{etd && etd <= today ? tx("Shipped", "الشحن") : tx("Ships", "الشحن")}</label><input id="d-ship" type="date" value={etd} onChange={(e) => { setEtd(e.target.value); setSaved(false); }} className={field} aria-label={tx("New ship date", "موعد الشحن الجديد")} /></div>}
@@ -826,23 +821,26 @@ function DatesUpdate({ s, me, ship, arrive }: { s: Shipment; me: Me; ship: boole
 
 /** The originals on paper (a paper bill's full set, the certificates an agency takes as originals): sent by courier
  * with its tracking number, or with the truck; through the banks, presenting them sends them. */
-function OriginalsCard({ s, me }: { s: Shipment; me: Me }) {
+function OriginalsCard({ s, me, block }: { s: Shipment; me: Me; block?: PageBlock }) {
   const tx = useTx(), say = useSay();
   const st = useSila();
   const [courier, setCourier] = useState("");
   const [ref, setRef] = useState("");
   const [err, setErr] = useState("");
   const [telex, setTelex] = useState(false);
-  const owed = originalsFor(st, s, me.org.id), w = originalsCardWords(st, s, me.org.id);
-  if (w?.telex) return <Card id="originals" className="mt-6 px-5 py-4"><h2 className="text-[13.5px] font-semibold">{say(w.title)}</h2><p className="mt-0.5 text-[12.5px] text-muted">{say(w.sent)}</p></Card>;
-  if (!owed || !canSendOriginals(st, s, me.actor) || owed.how === "bank" || !w) return null;
-  const sent = originalsSentBy(s, me.org.id);
+  // (the card as the page model has it, said once under the step leading the page: file-page.ts originalsCard, page.ts
+  // onePage)
+  const card = originalsCard(st, s, me.org.id, me.actor);
+  if (!card) return null;
+  const { w, sent } = card, owed = card.owed!;
+  const said = wordsOf(block, { title: w.title, line: card.line });
+  if (w.telex) return <Card id="originals" className="mt-6 px-5 py-4">{said.title && <h2 className="text-[13.5px] font-semibold">{say(said.title)}</h2>}{said.line && <p className="mt-0.5 text-[12.5px] text-muted">{say(said.line)}</p>}</Card>;
   return (
     <Card id="originals" className="mt-6 px-5 py-4">
       {/* (unsent, the step above asks for them: here, the originals themselves and how they go) */}
-      <h2 className="text-[13.5px] font-semibold">{say(w.title)}</h2>
-      {sent ? <p className="mt-0.5 text-[12.5px] text-muted">{say(w.sent)}</p> : <>
-        <p className="mt-0.5 text-[12.5px] text-muted">{say(w.how)}</p>
+      {said.title && <h2 className="text-[13.5px] font-semibold">{say(said.title)}</h2>}
+      {said.line && <p className="mt-0.5 text-[12.5px] text-muted">{say(said.line)}</p>}
+      {!sent && <>
         <div className="mt-3 flex flex-wrap items-end gap-3">
           {owed.how === "courier" && <div className="w-48"><label htmlFor="orig-courier" className={label}>{tx("Courier", "شركة البريد")}</label><input id="orig-courier" value={courier} onChange={(e) => setCourier(e.target.value)} maxLength={80} className={field} /></div>}
           <div className="w-48"><label htmlFor="orig-ref" className={label}>{owed.how === "courier" ? tx("Tracking number", "رقم التتبع") : tx("Truck or consignment note (optional)", "الشاحنة أو إشعار الشحن (اختياري)")}</label><input id="orig-ref" value={ref} onChange={(e) => setRef(e.target.value)} maxLength={80} className={field} /></div>
@@ -900,6 +898,8 @@ function PartyMessages({ s, me, asker, talk }: { s: Shipment; me: Me; asker?: st
 }
 
 const TRANSPORT_TYPES: string[] = [...DOC_GROUPS.sea, ...DOC_GROUPS.air, ...DOC_GROUPS.road];
+// (the blocks the page shows above the file's own card: the step leading it, the list leading it, what came in)
+const TOP = new Set(["the step leading the page", "what came in for it"]);
 
 /** A card further down the page, brought into view once it has rendered. */
 const goTo = (id: string) => requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" }));
@@ -915,15 +915,17 @@ function BlAction({ s, href }: { s: Shipment; href: string }) {
 }
 
 /** The shipper checks the draft eBL: approve it, or ask for a change. */
-function DraftCheck({ s, me }: { s: Shipment; me: Me }) {
+function DraftCheck({ s, me, block }: { s: Shipment; me: Me; block?: PageBlock }) {
   const tx = useTx();
   const [change, setChange] = useState(false);
   const [note, setNote] = useState("");
   const w = draftCheckWords(me.st, s, me.org.id)!, say = useSay();
   return (
     <Card id="draft" className="mt-6 border-sea-300">
-      <CardHeader title={say(w.title)} sub={tidy(say(w.sub))} />
-      {w.differs.length > 0 && <ul className="space-y-1 border-b border-line bg-warn-soft px-5 py-3 text-[12.5px] text-warn">{w.differs.map((x) => <li key={x.en}>{say(x)}</li>)}</ul>}
+      {/* (its title, line and differences as its page's model has them, said once: page.ts onePage) */}
+      {(() => { const x = wordsOf(block, { title: w.title, line: w.sub, text: w.differs.length ? w.differs : undefined }); return <>
+        <BlockHeader title={x.title} sub={x.line} />
+        {!!x.text?.length && <ul className="space-y-1 border-b border-line bg-warn-soft px-5 py-3 text-[12.5px] text-warn">{x.text.map((t) => <li key={t.en}>{say(t)}</li>)}</ul>}</>; })()}
       <div className="px-5 py-4"><BlPaper f={s.bl!} st={me.st} /></div>
       <div className="space-y-2 border-t border-line px-5 py-4">
         {change ? <>
@@ -1018,7 +1020,7 @@ function WhoSends({ s, me, line, forwarder }: { s: Shipment; me: Me; line: boole
  * The eBL on a link: the supplier passes title on, to the buyer once paid or to the bank on a file paid through the
  * banks; a bank on the file passes it on or returns it under its own reference, and sees where it is meanwhile.
  */
-function EblHeld({ s, me }: { s: Shipment; me: Me }) {
+function EblHeld({ s, me, block }: { s: Shipment; me: Me; block?: PageBlock }) {
   const { L } = useT();
   const tx = useTx(), say = useSay();
   // the eBL itself, as issued: what its holder holds, with the holder's own acts on it (an amendment asked of its issuer)
@@ -1034,7 +1036,7 @@ function EblHeld({ s, me }: { s: Shipment; me: Me }) {
   const askedMe = ask?.to === org;
   return (
     <Card id="ebl" className={cx("mt-6", (held || askedMe) && "border-sea-300")}>
-      <CardHeader title={say(w.title)} sub={w.sub && say(w.sub)}
+      <BlockHeader title={wordsOf(block, { title: w.title, line: w.sub }).title} sub={wordsOf(block, { title: w.title, line: w.sub }).line}
         action={<button onClick={() => setViewing(true)} className={cx(btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}>{tx("View the eBL", "اعرضوا سند الشحن")}</button>} />
       {held && <div className="px-5 py-4"><TitlePass s={s} doc={doc} me={me} /></div>}
       {askedMe && <div className="px-5 py-4"><SurrenderAnswer s={s} me={me} doc={doc} bare /></div>}

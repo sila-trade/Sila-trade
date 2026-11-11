@@ -1,43 +1,40 @@
 "use client";
 import { useState } from "react";
-import { partAr } from "@/lib/sila/parties";
 import { useT } from "../i18n-provider";
 import { btn, cx, field } from "../ui";
 import { useSay, useTx } from "./bits";
-import { handOverAskWords } from "@/lib/sila/link-words";
 import { handable, isOpen } from "@/lib/sila/engine";
-import { canHandOver, handTargets, takesBack } from "@/lib/sila/policy";
+import { handTargets, takesBack } from "@/lib/sila/policy";
+import { handOverCard } from "@/lib/sila/file-page";
+import type { PageBlock } from "@/lib/sila/page";
 import { handOver, takeBack } from "@/lib/sila/store";
 import type { Me } from "@/lib/sila/me";
 import type { Shipment } from "@/lib/sila/types";
-import { sendsForYouWords } from "@/lib/sila/file-words";
 
 /**
  * A party hands its documents on this file to another company, which sends them for it: one on the file, or a forwarder
  * or agent by its company and e-mail (it gets its own link). All of them, those asked later too, or the ones chosen.
  * Once handed: who sends them, and taking them back (`back`: the supplier's screen has it in its next step instead).
  */
-export function HandOver({ s, me, back = true, className }: { s: Shipment; me: Me; back?: boolean; className?: string }) {
+export function HandOver({ s, me, back, className, block }: { s: Shipment; me: Me; back?: boolean; className?: string; block?: PageBlock }) {
   const { L } = useT();
   const tx = useTx(), say = useSay();
   const [open, setOpen] = useState(false);
   const [to, setTo] = useState("");
   const [f, setF] = useState({ name: "", email: "" });
   const [only, setOnly] = useState<string[] | null>(null);
-  const mine = s.handedTo?.find((h) => h.from === me.org.id);
-  if (mine) {
-    if (!back) return null;
-    const them = L(me.st.orgs[mine.to]?.short ?? { en: "", ar: "" }), themAr = `${partAr(s, mine.to, me.st.orgs[mine.to]?.kind)} ${them}`;
-    return (
-      <div id="hand-over" className={cx("rounded-lg bg-ice-50 px-4 py-3 text-[12.5px]", className)}>
-        <span className="text-muted">{mine.keys
-          ? say(sendsForYouWords({ en: them, ar: themAr }, mine.at, mine.keys.length))
-          : say(sendsForYouWords({ en: them, ar: themAr }, mine.at))}</span>{" "}
-        {takesBack(me.st, s, me.actor) && <button onClick={() => takeBack(me.actor, s.id)} className="font-medium text-accent-text">{tx("Take them back", "استعيدوها")}</button>}
-      </div>
-    );
-  }
-  if (!canHandOver(me.st, s, me.actor)) return null;
+  // (the card as the page model has it: file-page.ts handOverCard)
+  const card = handOverCard(me.st, s, me.org.id, me.actor, back);
+  // (its line as its page's model has it, said once: page.ts onePage)
+  const line = block ? block.line : card?.line;
+  if (card?.handed) return (
+    <div id="hand-over" className={cx("rounded-lg bg-ice-50 px-4 py-3 text-[12.5px]", className)}>
+      {line && <span className="text-muted">{say(line)}</span>}{" "}
+      {takesBack(me.st, s, me.actor) && <button onClick={() => takeBack(me.actor, s.id)} className="font-medium text-accent-text">{tx("Take them back", "استعيدوها")}</button>}
+    </div>
+  );
+  if (s.handedTo?.some((h) => h.from === me.org.id)) return null;
+  if (!card) return null;
   const targets = handTargets(me.st, s, me.actor).filter((o) => !!me.st.orgs[o]);
   const own = s.checklist.filter((i) => i.owner === me.org.id && handable(s, i) && isOpen(i) && !i.doc);
   const pick = to || (targets.length ? "" : "__new");
@@ -49,7 +46,7 @@ export function HandOver({ s, me, back = true, className }: { s: Shipment; me: M
   return (
     <div id="hand-over" className={cx("rounded-lg bg-ice-50 px-4 py-3 text-[12.5px]", className)}>
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <span className="text-muted">{say(handOverAskWords(s, me.org.id))}</span>
+        {line && <span className="text-muted">{say(line)}</span>}
         <button onClick={() => setOpen(!open)} aria-expanded={open} className="font-medium text-accent-text">{tx("Let it send them", "دعوها ترسلها")}</button>
       </div>
       {open && (
