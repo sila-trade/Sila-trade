@@ -10,7 +10,8 @@
 // The database lane checks Postgres and Keycloak first and stops at once, saying which is down, rather than failing
 // forty files one by one.
 import { spawn } from "node:child_process";
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import net from "node:net";
 import { availableParallelism } from "node:os";
 
@@ -47,8 +48,21 @@ const run = (name, args, env = {}) => new Promise((done) => {
 });
 
 const lanes = [];
+// (a part of CI's release run says which of its files took longest, so the parts can be dealt by what they take: each
+// file runs in one worker, and the part ends with its longest; release run 363 had two parts at 23 and 25 minutes,
+// two at 12)
+const timings = part ? `${tmpdir()}/sila-part-${part[1]}.json` : undefined;
 if (lane !== "db") lanes.push(run(`core${process.env.SILA_WALKS === "full" ? ", every step's screens checked" : ""}${part ? `, part ${part[1]} of ${part[2]}` : ""}`,
-  ["--fileParallelism", `--maxWorkers=${availableParallelism()}`, ...db.map((f) => `--exclude=${f}`), ...share], { SILA_WALKS: process.env.SILA_WALKS ?? "quick" }));
+  ["--fileParallelism", `--maxWorkers=${availableParallelism()}`, ...db.map((f) => `--exclude=${f}`), ...share,
+    ...(timings ? ["--reporter=default", "--reporter=json", `--outputFile.json=${timings}`] : [])], { SILA_WALKS: process.env.SILA_WALKS ?? "quick" })
+  .then((code) => {
+    if (timings && existsSync(timings)) {
+      const r = JSON.parse(readFileSync(timings, "utf8")).testResults ?? [];
+      const slow = r.map((x) => ({ f: x.name.split("/test/").pop(), s: Math.round((x.endTime - x.startTime) / 1000) })).sort((a, b) => b.s - a.s).slice(0, 12);
+      console.log(`\n── the part's slowest files (seconds, on ${availableParallelism()} cores):\n${slow.map((x) => `   ${String(x.s).padStart(5)}  ${x.f}`).join("\n")}`);
+    }
+    return code;
+  }));
 if (lane !== "core") {
   const [pg, kc] = await Promise.all([up(5432), up(8180)]);
   if (!pg || !kc) { console.log(`\n── db: not run: ${[!pg && "Postgres (:5432)", !kc && "Keycloak (:8180)"].filter(Boolean).join(" and ")} not running`); lanes.push(Promise.resolve(1)); }
