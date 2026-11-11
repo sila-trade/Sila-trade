@@ -4,7 +4,7 @@ import { bankCalls, answersCall, dueFrom } from "@core/bank";
 import { resetEnv, setEnv } from "@core/env";
 import { isOpen } from "@core/engine";
 import { pageNames, partyFilePage, stepsLead } from "@core/file-page";
-import { pageSeen } from "@core/page";
+import { metaLine, pageSeen } from "@core/page";
 import { planBi } from "@core/plan";
 import { viewFor } from "@core/view";
 import { saidTwiceOnPage } from "@core/workflow/text-props";
@@ -100,5 +100,14 @@ describe("what a page's checks read", () => {
     ], "en");
     expect(seen.find((x) => x.where === "guide: arrival: by")).toMatchObject({ named: true, lines: [] });
     expect(saidTwiceOnPage(seen, [])).toBeUndefined();
+  });
+});
+
+describe("a finished step's line", () => {
+  it("what it ended as, its reference, its day, then what goes with it, one way everywhere (page.ts metaLine)", () => {
+    const day = (iso: string) => iso.slice(0, 10);
+    expect(metaLine({ status: { en: "Returned unpaid", ar: "أُعيدت دون سداد" }, ref: "QB-R-1", at: "2026-11-11T09:00:00.000Z", extra: { en: "matures 10 Jan 2027", ar: "تستحق 10 يناير 2027" } }, "en", day))
+      .toBe("Returned unpaid · QB-R-1 · 2026-11-11 · matures 10 Jan 2027");
+    expect(metaLine({ at: "2026-11-11T09:00:00.000Z" }, "ar", day)).toBe("2026-11-11");
   });
 });

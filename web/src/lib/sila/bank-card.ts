@@ -228,10 +228,10 @@ export function collectionStepList(st: State, s: Shipment, org: string, a: Actor
     { key: "present", name: w.present.name, done: w.present.done, state: m.steps.present, meta: meta(act("presented")), hint: w.present.hint,
       text: set && !act("presented") ? advice : [] },
     { key: "settle", name: w.settle.name, done: w.settle.done, state: m.steps.settle, hint: w.settle.hint,
-      meta: !act(take) && w.settle.ended ? meta(ended, w.settle.ended) : meta(act(take) ?? ended),
+      meta: !act(take) && w.settle.ended && ended ? { ...meta(ended)!, status: w.settle.ended } : meta(act(take) ?? ended),
       text: set ? [...(act("presented") ? advice : []), ...(w.instructed ? [w.instructed] : [])] : [] },
     ...(w.draft ? [{ key: "draft", name: w.draft.name, done: w.draft.done, state: m.steps.draft ?? "later" as const,
-      meta: !act("paid") && w.draft.ended ? meta(act("returned") ?? act("dishonoured"), w.draft.ended) : meta(act("paid")),
+      meta: !act("paid") && w.draft.ended && (act("returned") ?? act("dishonoured")) ? { ...meta(act("returned") ?? act("dishonoured"))!, status: w.draft.ended } : meta(act("paid")),
       text: set ? [...(act("dishonoured") ? [] : w.draft.body ? [w.draft.body] : w.draft.fallsDue ? [w.draft.fallsDue] : [])] : [] }] : []),
     ...(m.steps.remit ? [{ key: "remit", name: w.remit.name, done: w.remit.done, state: m.steps.remit, meta: meta(act("remitted")), hint: w.remit.hint, text: [] }] : []),
   ];

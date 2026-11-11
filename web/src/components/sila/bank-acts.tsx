@@ -8,7 +8,6 @@ import { clock } from "@/lib/sila/env";
 import { actMatures, adviceWords,  answerCollectionWords,   collectionTermsLine, collectionTermsWords, decisionWords,  draweeSaidWords, goodsAtBankWords, instructBankWords, instructionLine, presentationAnswerWords, presentSetWords, recordActWords, sendAdviceWords, sendOriginalsWords,  toBankLabel, unpaidDo, waiverAnswerWords } from "@/lib/sila/bank-words";
 import { actName, protestOnReturn, callsOnFile,  DISPOSAL, dueFrom, importerAsk, maturityDiffers, nextActs, presetAct, SHORT, shortDue, shortList, shortOwed, tenorText, unpaidAdvice, unpaidInstruction, eucp } from "@/lib/sila/bank";
 import { DOC, docAs } from "@/lib/sila/catalog";
-import { collectingOf } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import {      canAnswerCollection,   canDeclineAmendment, canDeclineCredit,   canReleaseGoods, canSetCollectionTerms } from "@/lib/sila/policy";
 import { sendAdvice, sendSetOriginals, receiveOriginals, answerAmendment, answerCollection, answerWaiver, declineAmendment, declineCredit, honourCollection, instructCollection, presentBankSet, recordBankAct, refuseCollection, releaseGoods, setCollectionTerms } from "@/lib/sila/store";
@@ -20,6 +19,7 @@ import { bankSetHref } from "@/lib/sila/plan";
 import { amendmentCard, collectionCard, collectionStepList, goodsCard, presentedCard, setCard } from "@/lib/sila/bank-card";
 import { useSay, useTx, WithRefs } from "./bits";
 import { tidy } from "@/lib/i18n";
+import type { Meta } from "@/lib/sila/page";
 import { StepList, type Step } from "./steps";
 import { DocModal } from "./paper";
 import { TermHelp } from "./explain";
@@ -838,6 +838,16 @@ export function DeclineCredit({ s, me }: { s: Shipment; me: Me }) {
  * documents released, the proceeds remitted to the seller. Each act is the bank's, under its own reference. What it
  * says is the rules core's (bank-words.ts collectionStepsWords): the page lays it out.
  */
+/** A finished step's one line, as the page model has it (page.ts Meta, metaLine): what it ended as, its reference, its
+ * day, and what goes with it, joined by " · "; the reference in the type of a reference. */
+function MetaLine({ m }: { m?: Meta }) {
+  const { lang } = useT();
+  const say = useSay();
+  if (!m) return null;
+  const parts: React.ReactNode[] = [m.status && say(m.status), m.ref && <span className="ltr font-mono">{m.ref}</span>, m.at && fmtDate(m.at, lang), m.extra && say(m.extra)].filter(Boolean);
+  return <>{parts.map((x, i) => <span key={i}>{i > 0 && " · "}{x}</span>)}</>;
+}
+
 export function CollectionSteps({ s, me, token, lead }: { s: Shipment; me: Me; token?: string;
   /** the page's lead step, when it is the step in hand here (file-page.ts stepsLead): the list leads the page with it */
   lead?: { title: string; body: string; also?: string[]; primary?: { kind: string; href?: string; label?: string }; secondary?: { kind: string; href?: string; label?: string } } }) {
@@ -852,8 +862,7 @@ export function CollectionSteps({ s, me, token, lead }: { s: Shipment; me: Me; t
   if (!m || !list) return null;
   const at = (k: string) => list.find((x) => x.key === k)!;
   const head = (k: string) => { const x = at(k); return { name: say(x.name), done: say(x.done), state: x.state, ...(x.hint ? { hint: say(x.hint) } : {}) }; };
-  const { words: w, set, take, ended, answering, pointed, answerActs, next } = m;
-  const answer = collectingOf(s);
+  const { words: w, set, answering, pointed, answerActs, next } = m;
   const act = (k: BankActKind) => (set?.acts ?? []).find((x) => x.kind === k);
   const line = (x?: BankAct) => x && <>{x.ref && <><span className="ltr font-mono">{x.ref}</span> · </>}{fmtDate(x.at, lang)}{say(actMatures(x))}{x.note ? ` · ${x.note}` : ""}</>;
   // the documents the collection lists, each as it stands on the file (bank.ts callsOnFile)
@@ -869,7 +878,7 @@ export function CollectionSteps({ s, me, token, lead }: { s: Shipment; me: Me; t
   </div>;
   const answerStep = (recorded: BankActKind) => set && <>{act(recorded) && <p className="text-muted">{say(w.settle.recorded)} · {line(act(recorded))}</p>}{act("presented") && m.sendAdvice && <SendAdvice s={s} me={me} set={set} bare />}{instructed}{answering && <><RecordAnswer key={`${said?.at ?? "-"}${ins?.at ?? ""}`} s={s} me={me} set={set} acts={answerActs} initial={act(recorded) ? undefined : pointed} answered={!!said || !!act(recorded)} label={say(w.settle.record)} /></>}</>;
   const steps: Step[] = [
-    { ...head("agree"), meta: answer ? <>{answer.ref && <><span className="ltr font-mono">{answer.ref}</span> · </>}{fmtDate(answer.at, lang)}</> : undefined,
+    { ...head("agree"), meta: <MetaLine m={at("agree").meta} />,
       body: <AnswerCollection s={s} me={me} /> },
     { ...head("docs"),
       meta: setInfo,
@@ -879,18 +888,18 @@ export function CollectionSteps({ s, me, token, lead }: { s: Shipment; me: Me; t
           <p className="text-fg">{say(w.docs.count)}</p>
           <ul className="space-y-1">{listed.map((c, i) => <li key={c.type} className="flex items-center gap-2">{!c.in ? <Circle className="size-3.5 text-faint" /> : <Check className="size-3.5 text-ok" />}<span className={!c.in ? "text-muted" : "text-fg"}>{say(w.docs.list[i].name)}</span>{w.docs.list[i].from && <span className="text-faint">{say(w.docs.list[i].from)}</span>}</li>)}</ul>
         </> },
-    { ...head("present"), meta: line(act("presented")),
+    { ...head("present"), meta: <MetaLine m={at("present").meta} />,
       // (its own part only: what follows is the list's next steps, each saying its own)
       body: set && m.sendAdvice && !act("presented") ? <SendAdvice s={s} me={me} set={set} bare /> : undefined },
     // (D/A) the draft accepted; (D/P) paid, or the bank's financing in place of the payment
     { ...head("settle"),
-      meta: !act(take) && w.settle.ended ? <>{say(w.settle.ended)} · {line(ended)}</> : line(act(take) ?? ended),
+      meta: <MetaLine m={at("settle").meta} />,
       body: answerStep("unpaid") },
-    ...(w.draft ? [{ ...head("draft"), meta: !act("paid") && w.draft.ended ? <>{say(w.draft.ended)} · {line(act("returned") ?? act("dishonoured"))}</> : line(act("paid")),
+    ...(w.draft ? [{ ...head("draft"), meta: <MetaLine m={at("draft").meta} />,
       body: set && <>{act("dishonoured") ? <p className="text-muted">{say(w.draft.recorded)} · {line(act("dishonoured"))}</p> : w.draft.body ? <p className="text-fg">{say(w.draft.body)}</p>
         : w.draft.fallsDue ? <p className="text-muted">{say(w.draft.fallsDue)}</p> : null}
         <RecordAct key={`${set.atMaturity?.at ?? "-"}${act("dishonoured")?.at ?? ""}`} s={s} me={me} set={set} acts={next} bare initial={set.atMaturity && !act("dishonoured") ? { kind: set.atMaturity.pay ? "paid" : "dishonoured", note: set.atMaturity.pay ? "" : set.atMaturity.reason ?? "" } : undefined} /></> }] : []),
-    ...(m.steps.remit ? [{ ...head("remit"), meta: line(act("remitted")),
+    ...(m.steps.remit ? [{ ...head("remit"), meta: <MetaLine m={at("remit").meta} />,
       body: set && <RecordAct s={s} me={me} set={set} acts={["remitted"]} bare /> }] : []),
   ];
   // (where it stands is the bank's step: leading its page, or, when it is the step in hand here, its lines open that step

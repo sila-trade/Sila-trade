@@ -6,8 +6,14 @@ import type { Bi } from "../i18n";
 // its name and its hint). The page draws it; the walks read it at every step of every generated file, so what a page
 // says twice, or a day said in a row's title and again on its line, fails there, wherever the case occurs.
 
-/** A finished step's one line: its reference, its day, and what goes with it. */
-export type Meta = { ref?: string; at?: string; extra?: Bi };
+/** A finished step's one line, who · when · reference as one builder lays it out (metaLine): what it ended as where
+ * that isn't its name ("Returned unpaid"), its reference, its day, and what goes with it (the draft's maturity, a note). */
+export type Meta = { status?: Bi; ref?: string; at?: string; extra?: Bi };
+
+/** A finished step's line, in one language, as the screens show it (bank-acts.tsx MetaLine): its parts joined by " · ". */
+export function metaLine(m: Meta, lang: "en" | "ar", day: (iso: string) => string): string {
+  return [m.status?.[lang], m.ref, m.at ? day(m.at) : undefined, m.extra?.[lang]].filter(Boolean).join(" · ");
+}
 /** A step of a step list, as the list lays it out. */
 export type PageStep = { key: string; name: Bi; done: Bi; state: "done" | "current" | "later" | "skipped"; meta?: Meta; hint?: Bi; text?: Bi[];
   /** a day shown beside its name whatever its state (the Guide's steps) */
@@ -26,7 +32,7 @@ export type PageBlock = { id: string; shown: boolean; title?: Bi; line?: Bi; ste
 /** What a reader sees of a step: its name (its done name once done), and its line, its hint or what it says. */
 export function stepSeen(x: PageStep): { heading: Bi; line: Bi[]; meta?: Meta } {
   const done = x.state === "done", current = x.state === "current";
-  const said = x.always ? x.text ?? [] : done || x.state === "skipped" ? (x.meta?.extra ? [x.meta.extra] : []) : current ? x.text ?? [] : x.hint ? [x.hint] : [];
+  const said = x.always ? x.text ?? [] : done || x.state === "skipped" ? [x.meta?.status, x.meta?.extra].filter((t): t is Bi => !!t) : current ? x.text ?? [] : x.hint ? [x.hint] : [];
   return {
     heading: done ? x.done : x.name,
     line: said,
