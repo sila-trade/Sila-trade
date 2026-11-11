@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { jobsBehindWords, readAgreedWords, verifyQueueWords } from "@core/admin-words";
 import { filesWords, matchesForWords, pageRangeWords, quietChecksWords } from "@core/count-words";
 import { billsReachedWords, heldByWords, sendsForYouWords, sentOnToWords } from "@core/file-words";
+import { datesNowWords } from "@core/link-words";
 import { notAskedUntilWords } from "@core/sign-words";
 import { learnMoreWords } from "@core/site-words";
 import { autofillWords } from "@core/upload-words";
@@ -26,7 +27,13 @@ describe("the last screen lines", () => {
 
   it("say what goes where, who sends for whom, and what reached the reader", () => {
     const gov = { en: "Customs", ar: "الجمارك" };
-    expect(sentOnToWords(["Broker", "Bank"], "share", gov).en).toBe("To Broker, Bank. Customs once you share the file");
+    expect(sentOnToWords(["Broker", "Bank"], "share", gov).en).toBe("To Broker, Bank. Customs get them once you share the file");
+    // (customs' part says what customs does, never a fragment: run L6 on Test, D452)
+    expect(sentOnToWords(["Broker"], "invoice", gov).en).toBe("To Broker. Customs get them from the supplier's invoice on");
+    expect(sentOnToWords(["Broker"], "invoice", gov).ar).toBe("إلى Broker. وتتلقاها الجمارك ابتداءً من فاتورة المورد");
+    // (the dates card says only that its dates were saved: they are in its fields and the header, D453)
+    expect(datesNowWords(false)).toBeUndefined();
+    expect(datesNowWords(true)?.en).toBe("Saved. Everyone on the file is told.");
     expect(sentOnToWords(["Broker"], "", gov).ar).toBe("إلى Broker");
     expect(sendsForYouWords({ en: "Atlas", ar: "الوكيل Atlas" }, AT, 2).en).toBe(`Atlas sends 2 of your documents for you, since ${fmtDate(AT, "en")}.`);
     expect(billsReachedWords({ en: "the 3 original bills of lading", ar: "أصول سند الشحن الثلاثة" }, "Gulf Bank", { courier: "DHL", ref: "123" }).en).toBe("The 3 original bills of lading, sent by DHL (123), reached you from Gulf Bank.");

@@ -274,8 +274,9 @@ export const toPartiesWords = (names: Bi[]): Bi => b(`To ${names.map((x) => x.en
 export const seenByWords = (names: Bi[]): Bi => names.length ? b(`Seen by ${names.map((x) => x.en).join(", ")}`, `يطّلع عليه ${names.map((x) => x.ar).join("، ")}`) : b("Not sent on yet", "لم يُرسل بعد");
 
 /** Documents sent on as they come in: to whom, and when customs (and the agencies) get theirs. */
-export const sentOnToWords = (who: string[], gov: "share" | "invoice" | "", govName: Bi): Bi => b(`To ${who.join(", ")}${gov === "share" ? `. ${govName.en} once you share the file` : gov === "invoice" ? `. ${govName.en} from the supplier's invoice` : ""}`,
-  `إلى ${who.join("، ")}${gov === "share" ? `. و${govName.ar} بعد مشاركة الملف` : gov === "invoice" ? `. و${govName.ar} ابتداءً من فاتورة المورد` : ""}`);
+// (customs' part a sentence of its own: "Customs from the supplier's invoice" read as a fragment, run L6 on Test, D452)
+export const sentOnToWords = (who: string[], gov: "share" | "invoice" | "", govName: Bi): Bi => b(`To ${who.join(", ")}${gov === "share" ? `. ${govName.en} get them once you share the file` : gov === "invoice" ? `. ${govName.en} get them from the supplier's invoice on` : ""}`,
+  `إلى ${who.join("، ")}${gov === "share" ? `. وتتلقاها ${govName.ar} بعد مشاركة الملف` : gov === "invoice" ? `. وتتلقاها ${govName.ar} ابتداءً من فاتورة المورد` : ""}`);
 /** After the filing: the step the goods are at now, or what holds them. */
 export const nowWords = (step: Bi): Bi => b(`Now: ${step.en.toLowerCase()}`, `الآن: ${step.ar}`);
 export const heldByWords = (steps: Bi[]): Bi => b(`Held: ${steps.map((x) => x.en.toLowerCase()).join(", ")}`, `محتجزة: ${steps.map((x) => x.ar).join("، ")}`);

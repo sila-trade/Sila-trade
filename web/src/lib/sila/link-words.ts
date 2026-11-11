@@ -274,13 +274,9 @@ export function releasedDocWords(st: Pick<State, "orgs">, s: Shipment, d: Doc, f
 
 /** The ship and arrival dates as the file has them, beside the form that moves them (party-screen.tsx DatesUpdate): a
  * day passed reads as done, as the header says it. `today`: the Kuwait day. */
-export function datesNowWords(s: Shipment, { ship, arrive, today, saved }: { ship: boolean; arrive: boolean; today: string; saved: boolean }): Bi | undefined {
-  const past = (iso: string) => kwDay(iso) <= today;
-  const en = [ship && s.etd ? `${past(s.etd) ? "shipped" : "ships"} ${fmtDate(s.etd, "en")}` : "", arrive && s.eta ? `${past(s.eta) ? "arrived" : "arrives"} ${fmtDate(s.eta, "en")}` : ""].filter(Boolean).join(", ");
-  const ar = [ship && s.etd ? `الشحن ${fmtDate(s.etd, "ar")}` : "", arrive && s.eta ? `الوصول ${fmtDate(s.eta, "ar")}` : ""].filter(Boolean).join("، ");
-  if (saved) return b(`Saved.${en ? ` ${upperFirst(en)}.` : ""}`, `حُفظ.${ar ? ` ${ar}.` : ""}`);
-  return en ? b(`${upperFirst(en)}.`, `${ar}.`) : undefined;
-}
+/** What the dates card says under its title: that the new dates were saved. The dates themselves are in its fields and in
+ * the shipment's header above it (the agent's page said "Arrived 11 Nov 2026" three times, run L6 on Test, D453). */
+export const datesNowWords = (saved: boolean): Bi | undefined => saved ? b("Saved. Everyone on the file is told.", "حُفظت، وأُبلغ كل من على الملف.") : undefined;
 
 /** The originals on paper this party sends (party-screen.tsx OriginalsCard): to whom, and how they went or go. */
 export function originalsCardWords(st: Pick<State, "orgs" | "docs" | "bankSets">, s: Shipment, org: string) {
