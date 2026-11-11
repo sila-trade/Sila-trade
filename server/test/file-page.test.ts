@@ -418,6 +418,27 @@ describe("the seller's page with its documents held before presenting", () => {
   });
 });
 
+describe("the credit's bank before anything is presented to it (D472, run L12 on Test)", () => {
+  it("its lead leaves how the documents reach it to the card that lists them", () => {
+    setEnv({ sandbox: true, fabricate: false });
+    const id = COMMANDS.createShipment(st, imp, { mode: "sea", country: "IN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CFR Shuwaikh",
+      codes: ["630260000000"], share: true, broker: "mirqab", payment: "lc", billKind: "paper" } as never) as string;
+    COMMANDS.submitDocument(st, supplier, id, item(id, "PROFORMA")!.key, pdf("pi"), "link", undefined, { number: "PI-1", date: AT.slice(0, 10), currency: "USD", total: 30000 } as never);
+    COMMANDS.shareWithBank(st, imp, id, { name: "Sila Test Bank", email: "tester@example.com", country: "KW" }, [], [item(id, "LC")!.key]);
+    const bank = file(id).bank!;
+    st.orgs[bank].verified = "verified";
+    const desk = { org: bank, person: Object.values(st.people).find((p) => p.org === bank)!.id };
+    COMMANDS.submitDocument(st, desk, id, item(id, "LC")!.key, pdf("lc"), "link", undefined, { number: "STB-ILC-12", currency: "USD", total: 30000, calls: ["INV", "BL"] } as never);
+    const { lead, page, twice } = bankPage(id, bank);
+    const card = page.find((x) => x.id === "the documents coming to the bank");
+    expect(card?.shown).toBe(true);
+    expect(card!.line!.en).toMatch(/^0 of 2 in\. .+ documents reach you as each comes in\. With the last, they are presented to you/);
+    expect(lead.body?.en ?? "").not.toMatch(/presented|as each comes in/);
+    expect(lead.body?.ar ?? "").not.toMatch(/تُقدَّم|تباعاً/);
+    expect(twice).toEqual([]);
+  });
+});
+
 describe("the credit's bank's page, each stage", () => {
   it("its lead and its sets card say each thing once, from the presentation to the release (run L1 on Test)", () => {
     setEnv({ sandbox: true, fabricate: false });

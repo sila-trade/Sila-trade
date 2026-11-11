@@ -1,7 +1,8 @@
 import { listBi, type Bi } from "../i18n";
 import { creditConfirmed, creditPending, heldForAdvance, heldForProforma } from "./bank";
-import { amendmentCard, collectionStepList, presentCard, presentedCard } from "./bank-card";
+import { amendmentCard, collectionStepList, comingCard, presentCard, presentedCard } from "./bank-card";
 import { guaranteeLine } from "./bills";
+import { docAs } from "./catalog";
 import { agentOf, isDeclared, isOpen } from "./engine";
 import { clock } from "./env";
 import { arrivedWords, brokerWaitsWords, dutyExemptWords, guideItemLine, industryCoverWords, paymentStepWords } from "./guide-words";
@@ -52,6 +53,7 @@ export function partyFilePage(st: State, s: Shipment, org: string, a: Actor, lea
     { id: "the collection's steps", shown: !!list, steps: list },
     amendmentBlock(st, s, org, a),
     presentBlock(st, s, org, a, now),
+    comingBlock(st, s, org),
     presentedBlock(st, s, org),
     // (its links to a set's documents, as the page reads them: the step leading it already opens them)
     { id: "how this import goes", shown: own, steps: own ? guideStepList(st, s, org, a, now, lead) : undefined },
@@ -72,6 +74,14 @@ function presentBlock(st: State, s: Shipment, org: string, a: Actor, now: number
   const m = presentCard(st, s, org, a, new Date(now).toISOString()), held = m && !m.words.presented ? m.due?.held ?? [] : [];
   return { id: "the documents for the bank", shown: !!m, title: m?.words.title, line: m?.words.sub,
     rows: held.map((r) => ({ heading: r.label, line: r.detail })), text: m && !m.words.presented && m.words.heldWhat ? [m.words.heldWhat] : undefined };
+}
+
+/** The buyer's bank under a credit before anything is presented to it (bank-present.tsx ComingToBank): the documents the
+ * credit calls for, each in or still to come (a collecting bank reads its collection's steps instead). */
+function comingBlock(st: State, s: Shipment, org: string): PageBlock {
+  const m = s.payment === "lc" ? comingCard(st, s, org) : undefined;
+  return { id: "the documents coming to the bank", shown: !!m, title: m?.words.title, line: m?.words.sub,
+    rows: m?.calls.map((c) => ({ heading: docAs(s, c.call.doc, c.call.type), line: c.status })) };
 }
 
 /** "Asked of you" on a party's link (party-screen.tsx): its documents, each with its line and what it says under it. */
@@ -106,7 +116,7 @@ export function underLead(st: State, s: Shipment, org: string, a: Actor, step?: 
   const list = collectsHere(st, s, org) && !stepsLead(st, s, org, a, step) ? collectionStepList(st, s, org, a) : undefined;
   // (the sets presented to a bank too, each row with its last act and reference: the lead said a returned set's act
   // over its row, run 355, D470)
-  return [{ id: "the collection's steps", shown: !!list?.length, steps: list }, amendmentBlock(st, s, org, a), presentBlock(st, s, org, a, now), presentedBlock(st, s, org), askedBlock(st, s, org, a, now)].filter((x) => x.shown);
+  return [{ id: "the collection's steps", shown: !!list?.length, steps: list }, amendmentBlock(st, s, org, a), presentBlock(st, s, org, a, now), comingBlock(st, s, org), presentedBlock(st, s, org), askedBlock(st, s, org, a, now)].filter((x) => x.shown);
 }
 
 /** The file's own page (file-view.tsx), for the importer and its broker: the step leading it, then the import step by

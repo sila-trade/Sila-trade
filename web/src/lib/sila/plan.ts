@@ -5,7 +5,7 @@ import { financedBy, bankCalls, bankOpen, titleNextNow, actName, adviceDue, advi
 import { fmtDate, fmtWhen, kwDay, relDays, sentences } from "../format";
 import { CARRIAGE_TYPES, DOC, docOn, docsNamed, dueWords, hasAgent, incotermOf, POSTS, readField, sellerCarries, TRANSPORT_ITEMS, isBill, billRow, transportRowType } from "./catalog";
 import { sheetAs, whoTo } from "./guide";
-import { askVsInvoiceWords } from "./bank-words";
+import { askVsInvoiceWords, comingAsReadyWords } from "./bank-words";
 import { agentOf, amendmentWaiting, underHouseBill, fileParties, askedOnly, askersOf, cmpDate, billsAwaited, DAY, collectingOf, handable, handOf, deliveredAgainst, hasArrived, heldByBank, isActionable, isClosed, isDeclared, isDueSoon, isLater, isOpen, isOverdue, askedRecently, orderOf, preparable, reusedHere, remindedToday as askedToday, ruleNote, waitsFor, shipped as transportIn, CHECK, arrivalCome } from "./engine";
 import { permitsFirst, stepRank } from "./process";
 import { addsFor, approveBlockers, billAtBank, correctionsOpen, eblHeld, flags, prepareBlockers, refusals, sendsFor, submitBlockers } from "./procedure";
@@ -1250,10 +1250,11 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
   // ---- a bank on the file: the documents presented to it to decide on, the eBL it holds to pass on, the goods consigned
   // to it to release. Each is its decision, recorded here under its own reference (its part runs past the declaration)
   const bankBody = () => s.bank === me.org.id && !s.bankSettled && !s.cancelled
-    ? s.payment === "lc" ? tx(`${owns(name(s.exporter))} documents come to you as they are ready, and are presented together with the last one.`, `تصلكم مستندات ${name(s.exporter)} عند جاهزيتها، وتُقدَّم مجتمعة مع آخرها.`)
+    // (as the documents card under it says it, D472)
+    ? s.payment === "lc" ? L(comingAsReadyWords(st.orgs[s.exporter]?.short ?? { en: s.exporter, ar: s.exporter }, true))
       // (they never go for collection without the seller's collection instruction: URC 522 Art. 4(a))
       : !s.collectionTerms ? tx(`${owns(name(s.exporter))} documents come to you for collection once it gives its collection instruction.`, `تصلكم مستندات ${name(s.exporter)} للتحصيل بعد أن يعطي المورد تعليمات التحصيل.`)
-      : tx(`${owns(name(s.exporter))} documents come to you as they are ready, and go for collection with the last one.`, `تصلكم مستندات ${name(s.exporter)} عند جاهزيتها، وتُرسل للتحصيل مع آخرها.`)
+      : L(comingAsReadyWords(st.orgs[s.exporter]?.short ?? { en: s.exporter, ar: s.exporter }, false))
     : tx("Your part on this file is done.", "انتهى دوركم في هذا الملف.");
   if (me.org.kind === "bank") {
     const set = (st.bankSets ?? []).filter((x) => x.shipment === s.id && x.to === me.org.id && bankOpen(s, x, st.bankSets)).sort((a, b) => (b.presentedAt ?? "").localeCompare(a.presentedAt ?? ""))[0];

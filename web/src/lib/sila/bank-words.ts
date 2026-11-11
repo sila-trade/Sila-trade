@@ -650,13 +650,20 @@ export function presentToBankWords(st: Pick<State, "orgs" | "docs" | "bankSets">
   };
 }
 
+/** How the seller's documents reach the buyer's bank before anything is presented to it: one sentence pair, said by the
+ * bank's lead on its desk and by the documents card on its file, so that the page's measure finds it said there once
+ * (plan.ts leadSaysOnce; D472, run L12 on Test). */
+export const comingAsReadyWords = (seller: Bi, lc: boolean): Bi => lc
+  ? b(`${owns(seller.en)} documents reach you as each comes in. With the last, they are presented to you, and your examination runs from then.`, `تصلكم مستندات ${seller.ar} تباعاً عند ورودها، ومع آخرها تُقدَّم إليكم، ويبدأ فحصكم من حينها.`)
+  : b(`${owns(seller.en)} documents reach you as each comes in. With the last, they are sent to you for collection.`, `تصلكم مستندات ${seller.ar} تباعاً عند ورودها، ومع آخرها تُرسل إليكم للتحصيل.`);
+
 /** The buyer's bank before anything is presented to it: how many of the documents called for are in (bank-present.tsx ComingToBank). */
-export function comingToBankWords(st: Pick<State, "docs">, s: Shipment) {
+export function comingToBankWords(st: Pick<State, "docs" | "orgs">, s: Shipment) {
   const calls = callsOnFile(st, s), inNow = calls.filter((c) => c.in).length, lc = s.payment === "lc";
+  const how = comingAsReadyWords(partyNamed(st, s.exporter), lc);
   return {
     title: lc ? b("Documents under the credit", "المستندات بموجب الاعتماد") : b("Documents for collection", "مستندات التحصيل"),
-    sub: lc ? b(`${inNow} of ${calls.length} in. Each reaches you as it comes in. With the last, they are presented to you, and your examination runs from then.`, `وصل ${inNow} من ${calls.length}. يصلكم كل مستند عند وروده، ومع آخرها تُقدَّم إليكم، ويبدأ فحصكم من حينها.`)
-      : b(`${inNow} of ${calls.length} in. Each reaches you as it comes in. With the last, they are sent to you for collection.`, `وصل ${inNow} من ${calls.length}. يصلكم كل مستند عند وروده، ومع آخرها تُرسل إليكم للتحصيل.`),
+    sub: b(`${inNow} of ${calls.length} in. ${how.en}`, `وصل ${inNow} من ${calls.length}. ${how.ar}`),
   };
 }
 
