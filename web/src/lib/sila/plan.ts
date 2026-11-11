@@ -24,6 +24,9 @@ import { type ChecklistItem, type Org, type Shipment, type State, type Me } from
 import { guaranteeLine, guaranteeStage } from "./bills";
 import type { Term } from "./terms";
 import { issueDeliveryWords } from "./sheet-words";
+import { collectionStepList } from "./bank-card";
+import { pageNames, pageSeen, pageThings } from "./page";
+import { leftToSay } from "./workflow/text-props";
 
 // Every party's next step on a file, worked out from the file alone: the screens show it, the e-mails and lists can use
 // it, and the server tests it for every party at every stage.
@@ -334,7 +337,21 @@ export function planFor(s: Shipment, me: Me, now: number, words: Words): Plan {
     const bank = words.L(me.st.orgs[s.bank ?? ""]?.short ?? { en: "the bank", ar: "البنك" });
     p = { ...p, body: `${p.body} ${words.tx(`The goods are ${bank}'s until it sells them to you under its Murabaha: don't use or sell them before.`, `البضاعة ملك ${bank} حتى يبيعها لكم مرابحةً: لا تتصرفوا فيها قبل ذلك.`)}` };
   }
-  return { ...p, title: read(p.title), body: read(p.body) };
+  return { ...p, title: read(p.title), body: read(collectingLead(s, me, p, words.lang)) };
+}
+/**
+ * A collecting bank's lead, less what the collection's step list under it says already (party-screen.tsx: its page shows
+ * the list under the step leading it), sentence by sentence by the walks' own measure: "You returned the documents to …"
+ * above the list's "Documents returned to the seller" with its reference (D435, the walks' file-page check). The list
+ * leading the page with its step in hand says the lead there (file-page.ts stepsLead).
+ */
+function collectingLead(s: Shipment, me: Me, p: Plan, lang: "en" | "ar"): string {
+  const st = me.st;
+  if (!p.body || st.orgs[me.org.id]?.kind !== "bank" || s.payment !== "cad" || s.bank !== me.org.id) return p.body;
+  const list = collectionStepList(st, s, me.org.id, me.actor);
+  if (!list?.length || (p.step && list.some((x) => x.key === p.step && x.state === "current"))) return p.body;
+  const said = pageSeen([{ id: "list", shown: true, steps: list }], lang).flatMap((x) => [x.named ? "" : x.heading ?? "", ...x.lines]).filter(Boolean).join("\n");
+  return leftToSay(p.body, said, pageNames(st, s), pageThings(s));
 }
 function planWith(s: Shipment, me: Me, now: number, words: Words): Plan {
   const p = planOf(s, me, now, words);

@@ -19,8 +19,7 @@ import { bankSetHref } from "@/lib/sila/plan";
 import { amendmentCard, collectionCard, collectionStepList, goodsCard, presentedCard, setCard } from "@/lib/sila/bank-card";
 import { useSay, useTx, WithRefs } from "./bits";
 import { tidy } from "@/lib/i18n";
-import type { Meta } from "@/lib/sila/page";
-import { StepList, type Step } from "./steps";
+import { MetaLine, StepList, type Step } from "./steps";
 import { DocModal } from "./paper";
 import { TermHelp } from "./explain";
 import { AddDocument } from "./add-document";
@@ -838,16 +837,6 @@ export function DeclineCredit({ s, me }: { s: Shipment; me: Me }) {
  * documents released, the proceeds remitted to the seller. Each act is the bank's, under its own reference. What it
  * says is the rules core's (bank-words.ts collectionStepsWords): the page lays it out.
  */
-/** A finished step's one line, as the page model has it (page.ts Meta, metaLine): what it ended as, its reference, its
- * day, and what goes with it, joined by " · "; the reference in the type of a reference. */
-function MetaLine({ m }: { m?: Meta }) {
-  const { lang } = useT();
-  const say = useSay();
-  if (!m) return null;
-  const parts: React.ReactNode[] = [m.status && say(m.status), m.ref && <span className="ltr font-mono">{m.ref}</span>, m.at && fmtDate(m.at, lang), m.extra && say(m.extra)].filter(Boolean);
-  return <>{parts.map((x, i) => <span key={i}>{i > 0 && " · "}{x}</span>)}</>;
-}
-
 export function CollectionSteps({ s, me, token, lead }: { s: Shipment; me: Me; token?: string;
   /** the page's lead step, when it is the step in hand here (file-page.ts stepsLead): the list leads the page with it */
   lead?: { title: string; body: string; also?: string[]; primary?: { kind: string; href?: string; label?: string }; secondary?: { kind: string; href?: string; label?: string } } }) {

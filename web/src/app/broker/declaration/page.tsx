@@ -11,12 +11,13 @@ import { btn, Card, CardHeader, cx, Empty, field, More } from "@/components/ui";
 import { HasOwnBack } from "@/components/shell";
 import { OrgLine, RouteLine, useSay, useTx } from "@/components/sila/bits";
 import { dutyEstWords, printoutWords, usedBeforeWords } from "@/lib/sila/broker-words";
-import { approveTitle, releaseByImporterWords } from "@/lib/sila/broker-words";
+import { approveTitle } from "@/lib/sila/broker-words";
 import { declarationCard } from "@/lib/sila/declaration-card";
-import { StepList } from "@/components/sila/steps";
+import { MetaLine, StepList } from "@/components/sila/steps";
+import { declarationSteps } from "@/lib/sila/declaration-page";
 import { AfterFiling } from "@/components/sila/after-filing";
 import { EndingCard } from "@/components/sila/ending";
-import { dutySaid, filingDocs, gccClaimUnmet, govChecks, reportIdOf, SHEET_GROUPS, sheetDuty, sheetRows, tariffQty, tariffUnitWord } from "@/lib/sila/filing";
+import { filingDocs, gccClaimUnmet, govChecks, reportIdOf, SHEET_GROUPS, sheetDuty, sheetRows, tariffQty, tariffUnitWord } from "@/lib/sila/filing";
 import { SignDrawer } from "@/components/sign-drawer";
 import { fmtDate, fmtFils, fmtFilsNum, fmtNum } from "@/lib/format";
 import { lineName, lineOf } from "@/lib/sila/tariff";
@@ -30,7 +31,7 @@ import { canRecordRelease } from "@/lib/sila/policy";
 import { approveDeclaration, prepareDeclaration, recordFiled } from "@/lib/sila/store";
 import { MarkReleasedButton } from "@/components/sila/released-mark";
 import type { Doc, Shipment } from "@/lib/sila/types";
-import { lowerFirst, plainText, tidy, unitIn } from "@/lib/i18n";
+import { plainText, unitIn } from "@/lib/i18n";
 import { useT } from "@/components/i18n-provider";
 import { uploadChosen, useFileById } from "@/lib/live/state";
 import { api } from "@/lib/live/api";
@@ -102,7 +103,7 @@ function Inner() {
   const src = (doc?: Doc) => doc ? <span className="whitespace-nowrap text-[12px] text-faint">{L(docOn(s, doc.type, "short"))}{doc.version > 1 ? ` v${doc.version}` : ""}</span> : null;
   const history = (hs: string) => st.shipments.filter((o) => o.id !== s.id && o.importer === s.importer && o.checklist.some((i) => i.type === "INV" && i.doc && st.docs[i.doc]?.lines?.some((l) => l.hs === hs))).length;
   const n = (x: number) => fmtNum(x, lang);
-  const header = sheetRows(st, s, me.org, { L, tx, lang }), duty = dutySaid(st, s, { L, tx, lang });
+  const header = sheetRows(st, s, me.org, { L, tx, lang });
   const attached = filingDocs(st, s);
   const est = sheetDuty(st, s);
   // (a GCC line whose duty-free claim the certificate doesn't bear out says so beside its 0%, as the duty above does)
@@ -110,87 +111,58 @@ function Inner() {
   const gccRate = tx(unmet ? "0% GCC: claim not met" : "0% GCC", unmet ? "0% خليجي: لم يثبت الإعفاء" : "0% خليجي");
   const reportId = reportIdOf(s);
   const pkg = `/broker/package/?id=${s.id}`;
-  const hasCoo = s.checklist.some((i) => i.type === "COO");
-  const who = (p?: string) => L(st.people[p ?? ""]?.name ?? { en: "", ar: "" });
-  const when = (iso?: string) => (iso ? fmtDate(iso, lang, true) : "");
   // where the declaration stands, what holds the signing and what only flags, as this person reads it
   // (declaration-card.ts): the same for every brokerage
   const c = declarationCard(st, s, me.actor), { toPrepare, held } = c.data;
   const status = say(c.status) || undefined;
 
-  // the steps: approve and sign (Sila fills the sheet in: nothing to prepare; the owner, 2 November), filing in MicroClear
-  // from this sheet, recorded here with MicroClear's number, and the release
-  const order = ["draft", "approved"] as const;
+  // the steps, as the rules core lays them out (declaration-page.ts): approve and sign (Sila fills the sheet in: nothing
+  // to prepare; the owner, 2 November), filing in MicroClear from this sheet, recorded here with MicroClear's number, and
+  // the release; what each says is the model's, the page adds the buttons and the form
   const noOk = /^[A-Za-z0-9][A-Za-z0-9/.-]{2,39}$/.test(filedNo.trim());
-  // a file recorded further along before Sila stopped at the approval: every step done
-  // (filed: the release is the step in hand until the importer or the broker marks it)
-  const stateAt = d.state === "not_ready" ? "draft" : d.state;
-  const at = d.release ? order.length + 1 : order.indexOf(stateAt as (typeof order)[number]) < 0 ? order.length : order.indexOf(stateAt as (typeof order)[number]);
-  const steps: { now: string; done: string; hint: string; meta?: React.ReactNode; body?: React.ReactNode }[] = [
-    {
-      now: tx("Approve and sign", "الاعتماد والتوقيع"), done: tx("Approved and signed", "اعتُمد ووُقّع"),
-      hint: tx("Sila fills it in from the checked documents. A licensed broker checks it and signs.", "تملؤه صلة من المستندات المفحوصة، ويراجعه مخلّص مرخّص ويوقّع."),
-      meta: d.approvedBy && <>{who(d.approvedBy)} · {when(d.approvedAt)}</>,
-      body: c.licensed
-        ? <>{c.sign && <p className="text-muted">{say(c.sign.lead)}</p>}
-          {/* the arrival comes with the transport document, from whoever books the carriage: until then, not approvable */}
-          {c.sign && c.sign.held.length > 0 && <ul className="space-y-1.5 rounded-xl bg-warn-soft px-3 py-2.5 text-[12.5px] text-fg">{c.sign.held.map((x, i) => <li key={i}>{say(x)}</li>)}</ul>}
-          {c.sign?.flagged.map((x, i) => <p key={i} className="text-[12.5px] text-warn">{say(x)}</p>)}
-          {c.sign?.orderFirst && <p className="text-muted">{say(c.sign.orderFirst)}</p>}
-          <div className="grid gap-2 sm:grid-cols-2">
-            <Link href={pkg} className={cx(btn.secondary, "w-full")}><FileDown className="size-4" />{tx("Review the filing package", "راجعوا ملف التقديم")}</Link>
-            {/* (from the sheet as Sila filled it in: past what only flags, once confirmed; signing prepares and approves) */}
-            {d.state === "not_ready"
-              ? <GoAhead disabled={held.length > 0} open={flags(toPrepare)} listed anyway={tx("Sign it anyway", "وقّعوه على أي حال")} onGo={() => setSign(true)} className={cx(btn.primary, "w-full")}><PenLine className="size-4" />{tx("Approve and sign", "اعتمدوا ووقّعوا")}</GoAhead>
-              : <button disabled={held.length > 0} onClick={() => setSign(true)} className={cx(btn.primary, "w-full")}><PenLine className="size-4" />{tx("Approve and sign", "اعتمدوا ووقّعوا")}</button>}
-          </div></>
-        // (without the licence: it passes the sheet to the brokerage's licensed brokers, who are told)
-        : d.state === "draft"
-          ? <p className="text-muted">{say(c.unlicensed)}</p>
-          : <><p className="text-muted">{say(c.unlicensed)}</p>
-            <GoAhead open={flags(toPrepare)} listed anyway={tx("Send it anyway", "أرسلوه على أي حال")} onGo={() => prepareDeclaration(me.actor, s.id)} className={cx(btn.primary, "w-full")}><FileCheck2 className="size-4" />{tx("Send to a licensed broker to sign", "أرسلوه إلى مخلّص مرخّص للتوقيع")}</GoAhead></>,
-    },
-    {
-      now: tx("File in the customs system", "التقديم في النظام الجمركي"), done: tx("Filed in the customs system", "قُدّم في النظام الجمركي"),
-      hint: tx("Key the values below into the customs system and attach the filing package or each document on its own. Recording the temporary declaration number here is optional.", "أدخلوا القيم أدناه في النظام الجمركي وأرفقوا ملف التقديم أو كل مستند على حدة. وتسجيل رقم البيان المؤقت هنا اختياري."),
-      meta: d.tempNo && <><span className="ltr font-mono">{d.tempNo}</span>{d.filedAt && <> · {when(d.filedAt)}</>}</>,
-      body: <>
-        <p className="text-muted">{tx("In the customs system, key the values below and attach the filing package.", "في النظام الجمركي، أدخلوا القيم أدناه وأرفقوا ملف التقديم.")}{duty ? tidy(` ${tx("Sila's duty estimate", "تقدير صلة للرسوم")}: ${lowerFirst(duty)}.`) : ""}</p>
-        {/* the Ministry of Foreign Affairs' attestation is requested in the customs system itself, before the declaration is
-            created (Customs Instruction 24/2024, in force from 2 June 2024 under 28/2024): the broker holds the documents */}
-        <p className="text-muted">{hasCoo
-          ? tx("Before you create the declaration, send the invoice and the certificate of origin for the Ministry of Foreign Affairs' electronic attestation through the customs system, and attach the attested request to the declaration (Customs Instruction 24/2024).", "قبل إنشاء البيان، أرسلوا الفاتورة وشهادة المنشأ للتصديق الإلكتروني لدى وزارة الخارجية من خلال النظام الجمركي، وأرفقوا طلب التصديق المعتمد بالبيان (التعليمات الجمركية 24/2024).")
-          : tx("Before you create the declaration, send the invoice for the Ministry of Foreign Affairs' electronic attestation through the customs system, and attach the attested request to the declaration (Customs Instruction 24/2024).", "قبل إنشاء البيان، أرسلوا الفاتورة للتصديق الإلكتروني لدى وزارة الخارجية من خلال النظام الجمركي، وأرفقوا طلب التصديق المعتمد بالبيان (التعليمات الجمركية 24/2024).")}</p>
-        <Link href={pkg} className={cx(btn.secondary, "w-full")}><FileDown className="size-4" />{tx("Open the filing package", "افتحوا ملف التقديم")}</Link>
-        <form onSubmit={(e) => { e.preventDefault(); if (noOk) recordFiled(me.actor, s.id, filedNo.trim(), ...(printout ? [printout] : [])); }} className="mt-3 space-y-2 border-t border-line pt-3">
-          <label htmlFor="filed-no" className="block text-[12.5px] font-medium text-fg">{tx("Temporary declaration number in the customs system", "رقم البيان المؤقت في النظام الجمركي")}</label>
-          <input id="filed-no" value={filedNo} onChange={(e) => setFiledNo(e.target.value)} autoComplete="off" spellCheck={false} className={cx(field, "ltr font-mono")} />
-          {LIVE && <>
-            <label className="flex cursor-pointer items-center gap-1.5 text-[12.5px] font-medium text-accent-text">
-              <FileUp className="size-4" />{printout ? say(printoutWords(printout.name)) : tx("Or take it from the customs system's printout", "أو خذوه من مطبوع النظام الجمركي")}
-              <input type="file" accept=".pdf,image/*" multiple className="hidden" onChange={(e) => { const fs = Array.from(e.target.files ?? []); e.target.value = ""; void fromPrintout(fs); }} />
-            </label>
-            {readNote && <p className={cx("text-[12px]", readNote === "read" ? "text-muted" : readNote === "reading" ? "text-faint" : "text-warn")}>{
-              readNote === "reading" ? tx("Reading the printout…", "جارٍ قراءة المطبوع…")
-              : readNote === "read" ? tx("Read from the printout: check it against the customs system before you record it.", "قُرئ من المطبوع: طابقوه مع النظام الجمركي قبل التسجيل.")
-              : readNote === "none" ? tx("Sila couldn't find the number on it: type it from the customs system.", "لم تجد صلة الرقم عليه: اكتبوه من النظام الجمركي.")
-              : tx("The printout couldn't be uploaded. Type the number instead.", "تعذّر رفع المطبوع. اكتبوا الرقم بدلاً من ذلك.")}</p>}
-          </>}
-          <button disabled={!noOk} className={cx(btn.primary, "w-full")}><Check className="size-4" />{tx("Record as filed", "سجّلوا التقديم")}</button>
-        </form>
-      </>,
-    },
-    {
-      // the file stays open until the importer marks its goods released (the owner, 6 November)
-      now: tx("Released by customs", "إفراج الجمارك"), done: tx("Released by customs", "أفرجت الجمارك عن البضاعة"),
-      hint: L(releaseByImporterWords()),
-      // (the day customs released them, as the importer recorded it: a day, never a time)
-      meta: d.release && <>{L(st.orgs[d.release.org]?.short ?? { en: "", ar: "" })} · {fmtDate(d.release.on, lang)}</>,
-      // (the broker's, while it waits: who marks it, as the step's hint says before it is the step in hand)
-      body: canRecordRelease(st, me.actor, s) ? <MarkReleasedButton s={s} me={me} className={cx(btn.primary, "w-full")} />
-        : !d.release ? <p className="text-muted">{L(releaseByImporterWords())}</p> : undefined,
-    },
-  ];
+  const model = declarationSteps(st, s, me.actor), text = (k: string) => model.find((x) => x.key === k)?.text ?? [];
+  const bodies: Record<string, React.ReactNode> = {
+    sign: c.licensed
+      ? <>{c.sign && <p className="text-muted">{say(c.sign.lead)}</p>}
+        {/* the arrival comes with the transport document, from whoever books the carriage: until then, not approvable */}
+        {c.sign && c.sign.held.length > 0 && <ul className="space-y-1.5 rounded-xl bg-warn-soft px-3 py-2.5 text-[12.5px] text-fg">{c.sign.held.map((x, i) => <li key={i}>{say(x)}</li>)}</ul>}
+        {c.sign?.flagged.map((x, i) => <p key={i} className="text-[12.5px] text-warn">{say(x)}</p>)}
+        {c.sign?.orderFirst && <p className="text-muted">{say(c.sign.orderFirst)}</p>}
+        <div className="grid gap-2 sm:grid-cols-2">
+          <Link href={pkg} className={cx(btn.secondary, "w-full")}><FileDown className="size-4" />{tx("Review the filing package", "راجعوا ملف التقديم")}</Link>
+          {/* (from the sheet as Sila filled it in: past what only flags, once confirmed; signing prepares and approves) */}
+          {d.state === "not_ready"
+            ? <GoAhead disabled={held.length > 0} open={flags(toPrepare)} listed anyway={tx("Sign it anyway", "وقّعوه على أي حال")} onGo={() => setSign(true)} className={cx(btn.primary, "w-full")}><PenLine className="size-4" />{tx("Approve and sign", "اعتمدوا ووقّعوا")}</GoAhead>
+            : <button disabled={held.length > 0} onClick={() => setSign(true)} className={cx(btn.primary, "w-full")}><PenLine className="size-4" />{tx("Approve and sign", "اعتمدوا ووقّعوا")}</button>}
+        </div></>
+      // (without the licence: it passes the sheet to the brokerage's licensed brokers, who are told)
+      : d.state === "draft"
+        ? <p className="text-muted">{say(c.unlicensed)}</p>
+        : <><p className="text-muted">{say(c.unlicensed)}</p>
+          <GoAhead open={flags(toPrepare)} listed anyway={tx("Send it anyway", "أرسلوه على أي حال")} onGo={() => prepareDeclaration(me.actor, s.id)} className={cx(btn.primary, "w-full")}><FileCheck2 className="size-4" />{tx("Send to a licensed broker to sign", "أرسلوه إلى مخلّص مرخّص للتوقيع")}</GoAhead></>,
+    file: <>
+      {text("file").map((x, i) => <p key={i} className="text-muted">{say(x)}</p>)}
+      <Link href={pkg} className={cx(btn.secondary, "w-full")}><FileDown className="size-4" />{tx("Open the filing package", "افتحوا ملف التقديم")}</Link>
+      <form onSubmit={(e) => { e.preventDefault(); if (noOk) recordFiled(me.actor, s.id, filedNo.trim(), ...(printout ? [printout] : [])); }} className="mt-3 space-y-2 border-t border-line pt-3">
+        <label htmlFor="filed-no" className="block text-[12.5px] font-medium text-fg">{tx("Temporary declaration number in the customs system", "رقم البيان المؤقت في النظام الجمركي")}</label>
+        <input id="filed-no" value={filedNo} onChange={(e) => setFiledNo(e.target.value)} autoComplete="off" spellCheck={false} className={cx(field, "ltr font-mono")} />
+        {LIVE && <>
+          <label className="flex cursor-pointer items-center gap-1.5 text-[12.5px] font-medium text-accent-text">
+            <FileUp className="size-4" />{printout ? say(printoutWords(printout.name)) : tx("Or take it from the customs system's printout", "أو خذوه من مطبوع النظام الجمركي")}
+            <input type="file" accept=".pdf,image/*" multiple className="hidden" onChange={(e) => { const fs = Array.from(e.target.files ?? []); e.target.value = ""; void fromPrintout(fs); }} />
+          </label>
+          {readNote && <p className={cx("text-[12px]", readNote === "read" ? "text-muted" : readNote === "reading" ? "text-faint" : "text-warn")}>{
+            readNote === "reading" ? tx("Reading the printout…", "جارٍ قراءة المطبوع…")
+            : readNote === "read" ? tx("Read from the printout: check it against the customs system before you record it.", "قُرئ من المطبوع: طابقوه مع النظام الجمركي قبل التسجيل.")
+            : readNote === "none" ? tx("Sila couldn't find the number on it: type it from the customs system.", "لم تجد صلة الرقم عليه: اكتبوه من النظام الجمركي.")
+            : tx("The printout couldn't be uploaded. Type the number instead.", "تعذّر رفع المطبوع. اكتبوا الرقم بدلاً من ذلك.")}</p>}
+        </>}
+        <button disabled={!noOk} className={cx(btn.primary, "w-full")}><Check className="size-4" />{tx("Record as filed", "سجّلوا التقديم")}</button>
+      </form>
+    </>,
+    release: canRecordRelease(st, me.actor, s) ? <MarkReleasedButton s={s} me={me} className={cx(btn.primary, "w-full")} />
+      : text("release").length ? <>{text("release").map((x, i) => <p key={i} className="text-muted">{say(x)}</p>)}</> : undefined,
+  };
 
   const passing = govChecks(s).filter((c) => c.state === "pass");
   const pw = c.package;
@@ -215,7 +187,7 @@ function Inner() {
         {/* the steps come first on a phone: where the declaration stands and the one thing to do now */}
         <div className="xl:col-start-2 xl:row-start-1">
           <StepList title={tx("Steps", "الخطوات")} status={status}
-            steps={steps.map((x, i) => ({ name: x.now, done: x.done, hint: x.hint, meta: x.meta, body: x.body, state: i < at ? "done" : i === at ? "current" : "later" }))} />
+            steps={model.map((x) => ({ name: say(x.name), done: say(x.done), hint: x.hint && say(x.hint), meta: <MetaLine m={x.meta} />, body: bodies[x.key], state: x.state }))} />
           {/* what customs decided after the filing, as MicroClear shows it: recorded by choice */}
           {d.state === "filed" && afterFilingOn() && <Card className="mt-6"><CardHeader title={tx("After the filing", "بعد التقديم")} /><div className="px-5 py-4"><AfterFiling s={s} me={me} /></div></Card>}
           <EndingCard s={s} me={me} className="mt-6" />

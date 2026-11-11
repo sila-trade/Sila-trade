@@ -5,10 +5,10 @@ import { guaranteeLine } from "./bills";
 import { agentOf, isDeclared, isOpen } from "./engine";
 import { clock } from "./env";
 import { arrivedWords, brokerWaitsWords, dutyExemptWords, guideItemLine, industryCoverWords, paymentStepWords } from "./guide-words";
-import type { PageBlock, PageStep } from "./page";
+import { pageNames, pageThings, type PageBlock, type PageStep } from "./page";
+export { pageNames, pageThings };
 import { canAcceptOrder, canRecordGuarantee, canRecordIndustry, declinedOrder, industryLines, type Actor } from "./policy";
 import { stepsOf, stepTitle, UNNAMED_AGENT, type Step } from "./process";
-import { DOC } from "./catalog";
 import { amendmentNote } from "./doc-words";
 import { askedDueWords, askedItemLine, askedWords } from "./link-words";
 import { sendsFor } from "./procedure";
@@ -79,17 +79,6 @@ export function guideStepList(st: State, s: Shipment, org: string, a: Actor, now
   });
 }
 
-/**
- * The names a page's sentences hold, each one word in the page's own measure of two sentences saying the same
- * (text-props.ts saidTwiceOnPage, leftToSay): the companies', and the documents' (two sentences naming the same document
- * say two things: "Waiting for the air waybill from Wafra", "once the air waybill is in").
- */
-export function pageNames(st: Pick<State, "orgs">, s: Pick<Shipment, "checklist">): string[] {
-  const docs = [...Object.values(DOC).flatMap((d) => [d.name, d.short]), ...s.checklist.map((i) => i.label)];
-  return [...Object.values(st.orgs).filter((o) => o.kind !== "operator").flatMap((o) => [o.name.en, o.short.en, o.name.ar, o.short.ar]),
-    ...docs.flatMap((x) => [x.en, x.en.charAt(0).toLowerCase() + x.en.slice(1), x.ar])];
-}
-
 /** Who does a step of the Guide, one line under its title ("By Ningbo Brightway and you"). */
 export function guideBy(st: State, s: Shipment, org: string, x: Pick<Step, "who">): Bi | undefined {
   // (a party not named yet, the supplier of a file a broker opened, is no one to show; the agent before the file names
@@ -106,8 +95,8 @@ export function guideStatus(st: State, s: Shipment, org: string, a: Actor, x: St
   if (!said || !lead) return said;
   // (said once on the page: what the step leading it says already is left to it, sentence by sentence, by the walks'
   // own measure of two sentences saying the same: text-props.ts leftToSay)
-  const names = pageNames(st, s);
-  const left = (l: "en" | "ar") => leftToSay(said[l], `${lead.title[l]}\n${lead.body?.[l] ?? ""}`, names);
+  const names = pageNames(st, s), things = pageThings(s);
+  const left = (l: "en" | "ar") => leftToSay(said[l], `${lead.title[l]}\n${lead.body?.[l] ?? ""}`, names, things);
   const en = left("en"), ar = left("ar");
   return en && ar ? { en, ar } : undefined;
 }

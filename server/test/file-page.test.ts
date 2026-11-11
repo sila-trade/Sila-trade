@@ -2,9 +2,11 @@ import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
 import { bankCalls, answersCall, dueFrom } from "@core/bank";
 import { resetEnv, setEnv } from "@core/env";
-import { isOpen } from "@core/engine";
-import { pageNames, partyFilePage, stepsLead } from "@core/file-page";
-import { metaLine, pageSeen } from "@core/page";
+import { isOpen, plainError } from "@core/engine";
+import { pageNames, pageThings, partyFilePage, stepsLead } from "@core/file-page";
+import { declarationSheetPage } from "@core/declaration-page";
+import { isLicensed } from "@core/roles";
+import { metaLine, pageSeen, stepSeen } from "@core/page";
 import { planBi } from "@core/plan";
 import { viewFor } from "@core/view";
 import { saidTwiceOnPage } from "@core/workflow/text-props";
@@ -34,7 +36,7 @@ function bankPage(id: string, bank: string) {
   const lead = planBi(s, me, Date.parse(AT));
   const page = partyFilePage(v, s, bank, me.actor, lead);
   const names = pageNames(st, s);
-  return { lead, led: stepsLead(v, s, bank, me.actor, lead.step), page, twice: (["en", "ar"] as const).map((l) => saidTwiceOnPage(pageSeen(page, l), names)).filter(Boolean) };
+  return { lead, led: stepsLead(v, s, bank, me.actor, lead.step), page, twice: (["en", "ar"] as const).map((l) => saidTwiceOnPage(pageSeen(page, l), names, pageThings(s))).filter(Boolean) };
 }
 
 describe("the collecting bank's page says its step once", () => {
@@ -109,5 +111,49 @@ describe("a finished step's line", () => {
     expect(metaLine({ status: { en: "Returned unpaid", ar: "أُعيدت دون سداد" }, ref: "QB-R-1", at: "2026-11-11T09:00:00.000Z", extra: { en: "matures 10 Jan 2027", ar: "تستحق 10 يناير 2027" } }, "en", day))
       .toBe("Returned unpaid · QB-R-1 · 2026-11-11 · matures 10 Jan 2027");
     expect(metaLine({ at: "2026-11-11T09:00:00.000Z" }, "ar", day)).toBe("2026-11-11");
+  });
+});
+
+describe("the broker's declaration sheet as data", () => {
+  it("each step says its own part, the approval its signer and day on one line, and nothing twice in either language", () => {
+    const s = st.shipments.find((x) => !!x.broker && x.declaration.state === "approved" && !!x.declaration.approvedBy)!;
+    const who = Object.values(st.people).find((p) => p.org === s.broker && isLicensed(p))!;
+    const page = declarationSheetPage(st, s, { org: s.broker!, person: who.id });
+    const steps = page.find((x) => x.id === "the declaration's steps")!.steps!;
+    expect(steps.map((x) => [x.key, x.state])).toEqual([["sign", "done"], ["file", "current"], ["release", "later"]]);
+    const signer = st.people[s.declaration.approvedBy!].name;
+    expect(metaLine(steps[0].meta!, "en", (iso) => iso.slice(0, 10))).toBe(`${signer.en} · ${s.declaration.approvedAt!.slice(0, 10)}`);
+    // (the step in hand: key the values, the attestation first; the release's hint said once, while it is ahead)
+    expect(steps[1].text!.map((x) => x.en)).toEqual([expect.stringMatching(/^In the customs system, key the values below and attach the filing package\./), expect.stringMatching(/^Before you create the declaration, send the invoice/)]);
+    expect(stepSeen(steps[2]).line).toEqual([steps[2].hint]);
+    const names = pageNames(st, s);
+    for (const lang of ["en", "ar"] as const) expect(saidTwiceOnPage(pageSeen(page, lang), names, pageThings(s))).toBeUndefined();
+  });
+});
+
+describe("a failing check on the declaration sheet", () => {
+  it("is said once, in what is still open: never again under the signing step or in the filing package (D433)", () => {
+    const s = st.shipments.find((x) => !!x.broker && x.declaration.state === "not_ready" && Object.values(st.people).some((p) => p.org === x.broker && isLicensed(p)))!;
+    const who = Object.values(st.people).find((p) => p.org === s.broker && isLicensed(p))!;
+    s.checklist = s.checklist.map((i) => ({ ...i, state: "checked", reason: undefined, held: undefined }));
+    const bar = { en: "Goods of Israeli origin may not be imported into Kuwait (Boycott Law 21/1964)", ar: "لا يجوز استيراد بضائع منشؤها إسرائيل إلى الكويت (قانون المقاطعة 21/1964)" };
+    s.checks = [...s.checks.filter((c) => c.key !== "origin"), { key: "origin", label: { en: "Origin", ar: "المنشأ" }, state: "fail", detail: bar, docs: [] }];
+    expect(plainError(s.checks[s.checks.length - 1])).toBe(true);
+    const page = declarationSheetPage(st, s, { org: s.broker!, person: who.id });
+    for (const lang of ["en", "ar"] as const) {
+      const said = pageSeen(page, lang).flatMap((x) => [x.heading ?? "", ...x.lines]).filter((x) => x.includes(bar[lang]));
+      expect(said).toHaveLength(1);
+      expect(saidTwiceOnPage(pageSeen(page, lang), pageNames(st, s), pageThings(s))).toBeUndefined();
+    }
+    expect(page.find((x) => x.id === "still open")!.rows!.map((r) => r.heading.en)).toContain(bar.en);
+  });
+});
+
+describe("what the page measure counts as one word", () => {
+  it("a document's name is a word of its own: two documents still to come are two sentences, one said twice is a repeat", () => {
+    const things = ["The delivery order", "the delivery order", "The commercial invoice", "the commercial invoice"];
+    const page = (a: string, b: string) => [{ where: "one", heading: undefined, lines: [a] }, { where: "two", heading: undefined, lines: [b] }];
+    expect(saidTwiceOnPage(page("The delivery order isn't in yet.", "The commercial invoice isn't in yet (Ningbo Everbright Lighting)"), ["Ningbo Everbright Lighting"], things)).toBeUndefined();
+    expect(saidTwiceOnPage(page("The delivery order isn't in yet.", "The delivery order isn't in yet (Gulf Maritime Agencies)"), ["Gulf Maritime Agencies"], things)).toBeDefined();
   });
 });

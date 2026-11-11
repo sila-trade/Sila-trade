@@ -1,6 +1,10 @@
 "use client";
 import { Check, Minus } from "lucide-react";
 import { Card, CardHeader, cx } from "../ui";
+import { useT } from "../i18n-provider";
+import { fmtDate } from "@/lib/format";
+import type { Meta } from "@/lib/sila/page";
+import { useSay } from "./bits";
 
 /**
  * A job as a list of steps, the way people work through it: one line on where it stands, each finished step as one
@@ -45,4 +49,14 @@ export function StepList({ title, status, steps, className, action }: { title: R
       </ol>
     </Card>
   );
+}
+
+/** A finished step's one line as page.ts metaLine lays it out: who, what it ended as, its reference, its day, what goes
+ * with it, joined by " · ". One builder for every step list (the walks read the same). */
+export function MetaLine({ m }: { m?: Meta }) {
+  const { lang } = useT();
+  const say = useSay();
+  if (!m) return null;
+  const parts: React.ReactNode[] = [m.who && say(m.who), m.status && say(m.status), m.ref && <span className="ltr font-mono">{m.ref}</span>, m.at && fmtDate(m.at, lang), m.extra && say(m.extra)].filter(Boolean);
+  return parts.length ? <>{parts.map((x, i) => <span key={i}>{i > 0 && " · "}{x}</span>)}</> : null;
 }

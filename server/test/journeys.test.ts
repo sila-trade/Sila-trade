@@ -15,7 +15,8 @@ import { fileContacts, planFor, type Plan } from "@core/plan";
 import { originalsOwed } from "@core/originals";
 import { guaranteeStage, originalsAt } from "@core/bills";
 import { screenWords } from "@core/screen-words";
-import { pageNames, partyFilePage } from "@core/file-page";
+import { pageNames, pageThings, partyFilePage } from "@core/file-page";
+import { declarationSheetPage } from "@core/declaration-page";
 import { pageSeen } from "@core/page";
 import { fmtDate } from "../../web/src/lib/format";
 import { OTHER_MODES_WORDS } from "@core/mode-words";
@@ -1062,11 +1063,20 @@ function screens(where: string, notices: State["notices"], mails: State["mails"]
         const page = partyFilePage(v, seen, org, actor(org), { title: { en: p.title, ar: pa.title }, body: { en: typeof p.body === "string" ? p.body : "", ar: typeof pa.body === "string" ? pa.body : "" }, step: p.step,
           links: [p.primary, p.secondary].flatMap((x) => x?.kind === "link" ? [x.href] : []) });
         // (a company's name, and a document's, each one word, as the page measures it: file-page.ts pageNames)
-        const names = pageNames(st, seen);
+        const names = pageNames(st, seen), things = pageThings(seen);
         for (const lang of ["en", "ar"] as const) {
-          const items = pageSeen(page, lang), again = saidTwiceOnPage(items, names);
+          const items = pageSeen(page, lang), again = saidTwiceOnPage(items, names, things);
           if (again) problems.push(`${where}: ${owns(nm(org))} file page says one thing twice (${lang}): ${again}`);
           for (const it of items) { const d = dayTwice(it, it.at ? fmtDate(it.at, lang) : undefined); if (d) problems.push(`${where}: ${owns(nm(org))} file page, ${it.where}, ${d}`); }
+        }
+      }
+      // the broker's declaration sheet as data (declaration-page.ts), held to the same checks
+      if (seen && org === s.broker) {
+        const sheet = declarationSheetPage(v, seen, actor(org)), names = pageNames(st, seen), things = pageThings(seen);
+        for (const lang of ["en", "ar"] as const) {
+          const items = pageSeen(sheet, lang), again = saidTwiceOnPage(items, names, things);
+          if (again) problems.push(`${where}: ${owns(nm(org))} declaration sheet says one thing twice (${lang}): ${again}`);
+          for (const it of items) { const d = dayTwice(it, it.at ? fmtDate(it.at, lang) : undefined); if (d) problems.push(`${where}: ${owns(nm(org))} declaration sheet, ${it.where}, ${d}`); }
         }
       } }
     // what the importer still waits on or owes is on its file, said one way (run C, 10 November): the broker it named

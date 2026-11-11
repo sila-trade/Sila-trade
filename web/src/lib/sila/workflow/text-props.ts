@@ -57,27 +57,32 @@ export function lowerStart(text: string): string | undefined {
  * what is shown counts (a step not yet in hand shows its name and hint, never what it will say), and the same sentence:
  * "the documents released" heading one step and a sentence that only names it elsewhere is no repeat.
  */
-export function saidTwiceOnPage(items: { where: string; heading?: string; lines: string[]; named?: boolean; group?: string }[], rawNames: string[] = []): string | undefined {
+export function saidTwiceOnPage(items: { where: string; heading?: string; lines: string[]; named?: boolean; group?: string }[], rawNames: string[] = [], rawThings: string[] = []): string | undefined {
   // (a row headed by a thing's name, a document in a list, names it: it says nothing the page could say again)
   const all = items.flatMap((it, i) => [it.named ? undefined : it.heading, ...it.lines].filter((t): t is string => !!t).flatMap((t) => {
-    const { text, names } = shielded(t, rawNames);
-    return sentences(text).map((x) => ({ i, where: it.where, group: it.group, x, w: wordsOf(x, names) }));
+    const { text, names, things } = shielded(t, rawNames, rawThings);
+    return sentences(text).map((x) => ({ i, where: it.where, group: it.group, x, w: wordsOf(x, names, things) }));
   })).filter((y) => y.w.length >= 3);
   for (let a = 0; a < all.length; a++) for (let b = a + 1; b < all.length; b++)
     // (rows of one list each say their own facts the same way, "Asked by customs · From you": never one thing twice)
     if (all[a].i !== all[b].i && !(all[a].group && all[a].group === all[b].group) && sameOnPage(all[a].w, all[b].w)) return `"${all[a].x.slice(0, 120)}" (${all[a].where}) and "${all[b].x.slice(0, 120)}" (${all[b].where})`;
   return undefined;
 }
-/** Two sentences of a page that say the same: three in four of the longer's words in both. */
-const sameOnPage = (x: string[], y: string[]) => { const inY = new Set(y); return x.filter((w) => inY.has(w)).length / Math.max(x.length, y.length) >= 0.75; };
+/** Two sentences of a page that say the same: three in four of the longer's words in both, and the same documents where
+ * both name some ("The delivery order isn't in yet" and "The commercial invoice isn't in yet" say two things). */
+const sameOnPage = (x: string[], y: string[]) => {
+  const tx = x.filter((w) => w.startsWith("thing")), ty = new Set(y.filter((w) => w.startsWith("thing")));
+  if (tx.length && ty.size && !tx.some((w) => ty.has(w))) return false;
+  const inY = new Set(y); return x.filter((w) => inY.has(w)).length / Math.max(x.length, y.length) >= 0.75;
+};
 /**
  * A line, less the sentences `said` says already, by the page check's own measure (saidTwiceOnPage): what a page shows
  * under a step that leads it, each thing once (file-page.ts guideStatus). Empty when it says nothing more.
  */
-export function leftToSay(line: string, said: string, rawNames: string[] = []): string {
-  const { text, names } = shielded(said, rawNames), them = sentences(text).map((x) => wordsOf(x, names)).filter((w) => w.length >= 3);
-  const own = shielded(line, rawNames);
-  return sentences(own.text).filter((x) => { const w = wordsOf(x, own.names); return w.length < 3 || !them.some((y) => sameOnPage(w, y)); })
+export function leftToSay(line: string, said: string, rawNames: string[] = [], rawThings: string[] = []): string {
+  const { text, names, things } = shielded(said, rawNames, rawThings), them = sentences(text).map((x) => wordsOf(x, names, things)).filter((w) => w.length >= 3);
+  const own = shielded(line, rawNames, rawThings);
+  return sentences(own.text).filter((x) => { const w = wordsOf(x, own.names, own.things); return w.length < 3 || !them.some((y) => sameOnPage(w, y)); })
     .join(" ").replace(/\u2024/g, ".").trim();
 }
 /**
@@ -88,16 +93,28 @@ export function dayTwice(item: { heading?: string; lines: string[] }, day?: stri
   return day && item.heading?.includes(day) ? `says ${day} in its heading and on its line: "${item.heading.slice(0, 120)}"` : undefined;
 }
 /** A text with its companies' names kept whole: the stop in "Kuwait Shipping Agencies Co." ends no sentence. */
-function shielded(text: string, names: string[]): { text: string; names: string[] } {
+function shielded(text: string, names: string[], things: string[] = []): { text: string; names: string[]; things: string[] } {
   const whole = (x: string) => x.replace(/\./g, "\u2024");
   let t = text;
-  for (const n of [...new Set(names)].filter((y) => y.includes(".")).sort((a, b) => b.length - a.length)) t = t.split(n).join(whole(n));
-  return { text: t, names: names.map(whole) };
+  for (const n of [...new Set([...names, ...things])].filter((y) => y.includes(".")).sort((a, b) => b.length - a.length)) t = t.split(n).join(whole(n));
+  return { text: t, names: names.map(whole), things: things.map(whole) };
 }
-/** A sentence's words, a company's name (and "the seller", "the importer"…) counting as one. */
-function wordsOf(x: string, names: string[] = []): string[] {
+/**
+ * A sentence's words, a company's name (and "the seller", "the importer"…) counting as one, the same for every company;
+ * a thing's name (a document's) one word of its own, so "The delivery order isn't in yet" and "The commercial invoice
+ * isn't in yet" are two sentences, as they say two things (the declaration sheet's first walk, 11 November).
+ */
+function wordsOf(x: string, names: string[] = [], things: string[] = []): string[] {
   let t = x;
-  for (const n of [...new Set(names.filter((y) => y.length >= 3))].sort((a, b) => b.length - a.length)) t = t.split(n).join(" co ");
+  // (each name swapped once, the longest first, for a mark no shorter name can match inside: "الاعتماد" never inside
+  // "الاعتماد المستندي"; a document by its own number, the same in each of its spellings)
+  const ids = new Map<string, number>(), key = (n: string) => n.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+  for (const n of [...new Set(things.filter((y) => y.length >= 3))].sort((a, b) => b.length - a.length)) {
+    if (!ids.has(key(n))) ids.set(key(n), ids.size);
+    t = t.split(n).join(`\u0001${ids.get(key(n))}\u0001`);
+  }
+  for (const n of [...new Set(names.filter((y) => y.length >= 3))].sort((a, b) => b.length - a.length)) t = t.split(n).join("\u0002");
+  t = t.replace(/\u0001(\d+)\u0001/g, " thing$1 ").replace(/\u0002/g, " co ");
   // (Arabic marks, the shadda and the vowels, belong to their word: "قُدّمت" is one word, never three)
   const all = t.toLowerCase().replace(/\p{M}/gu, "").replace(/['’]s\b/g, "").replace(/[^\p{L}\p{N}\s]/gu, " ").split(/\s+/).filter(Boolean)
     .map((w) => (w === "the" || w === "seller" || w === "buyer" || w === "importer" || w === "supplier" ? "co" : w));

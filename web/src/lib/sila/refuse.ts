@@ -22,7 +22,9 @@ export function need(ok: unknown, code: string, en: string, ar: string): asserts
  */
 // (`on`: the checklist item it is about, where it is about one, so a screen listing what is open and what holds the
 // signing says each document once)
-export type Blocker = { code: string; reason: Bi; flag?: true; on?: string };
+export type Blocker = { code: string; reason: Bi; flag?: true; on?: string;
+  /** the check it comes from (a check that fails, a plain error a check found): a page says it once (declaration-card.ts) */
+  check?: string };
 export const blocker = (code: string, en: string, ar: string): Blocker => ({ code, reason: { en, ar } });
 export const flag = (code: string, en: string, ar: string): Blocker => ({ code, reason: { en, ar }, flag: true });
 
