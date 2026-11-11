@@ -29,7 +29,7 @@ export function stepSeen(x: PageStep): { heading: Bi; line: Bi[]; meta?: Meta } 
   const said = x.always ? x.text ?? [] : done || x.state === "skipped" ? (x.meta?.extra ? [x.meta.extra] : []) : current ? x.text ?? [] : x.hint ? [x.hint] : [];
   return {
     heading: done ? x.done : x.name,
-    line: [...(x.by ? [x.by] : []), ...said],
+    line: said,
     meta: done || x.state === "skipped" ? x.meta : x.day ? { at: x.day } : undefined,
   };
 }
@@ -43,6 +43,8 @@ export function pageSeen(blocks: PageBlock[], lang: "en" | "ar"): { where: strin
     for (const x of b.steps ?? []) {
       const s = stepSeen(x);
       out.push({ where: `${b.id}: ${x.key}`, heading: s.heading[lang], lines: s.line.map((t) => t[lang]).filter(Boolean), at: s.meta?.at ?? x.day });
+      // (who does it names the parties, as a row names a document: it says nothing the page could say again)
+      if (x.by) out.push({ where: `${b.id}: ${x.key}: by`, heading: x.by[lang], lines: [], named: true });
       (x.rows ?? []).forEach((r, i) => out.push({ where: `${b.id}: ${x.key}: ${i + 1}`, heading: r.heading[lang], lines: r.line ? [r.line[lang]] : [], named: true, group: `${b.id}: ${x.key}` }));
     }
   }

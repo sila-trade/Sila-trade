@@ -197,7 +197,6 @@ export function collectionStepsWords(st: Readable & Partial<Pick<State, "bankSet
   const instructed = ins && set ? b(`${owns(sel.en)} instruction, ${fmtDate(ins.at, "en")}: ${instructionWhat(st, s, set, ins).en}${note}.`, `تعليمات ${sel.ar}، ${fmtDate(ins.at, "ar")}: ${instructionWhat(st, s, set, ins).ar}${note}.`) : undefined;
   // financed by the bank: its Murabaha sale, or the importer's trust receipt, in place of the payment
   const fin = financedBy(s);
-  const n = set?.docs.length ?? 0;
   const due = set?.atMaturity;
   const maturity = set ? maturityOf(set) : undefined;
   // what ended the collection, said on the step it ended: the documents returned unpaid, or the accepted draft unpaid
@@ -232,9 +231,7 @@ export function collectionStepsWords(st: Readable & Partial<Pick<State, "bankSet
     present: {
       name: b(`Present them to ${imp.en} ${lowerFirst(toPay.en)}`, `قدّموها إلى ${imp.ar} ${toPay.ar}`), done: b(`Presented to ${imp.en}`, `قُدّمت إلى ${imp.ar}`),
       hint: b(`You upload your ${requestName(s).en}, as your system issues it: it presents them to ${imp.en}.`, `ترفعون ${requestName(s).ar} كما يصدره نظامكم: فهو تقديمها إلى ${imp.ar}.`),
-      body: !set ? undefined : fin === "murabaha" ? b(`${imp.en} gets the ${n} documents with your Murabaha contract. It agrees the sale with you and marks it in Sila. You record the sale and release the documents.`, `تصل المستندات (${arDocs(n)}) إلى المستورد ${imp.ar} مع عقد المرابحة. فيوافق على البيع لديكم ويعلّم ذلك في صلة، فتسجّلون البيع وتفرجون عن المستندات.`)
-        : fin === "trust_receipt" ? b(`${imp.en} gets the ${n} documents with your trust receipt. It signs it with you and marks it in Sila. You release the documents against it.`, `تصل المستندات (${arDocs(n)}) إلى المستورد ${imp.ar} مع إيصال الأمانة. فيوقّعه لديكم ويعلّم ذلك في صلة، فتفرجون عن المستندات مقابله.`)
-        : b(`${imp.en} gets the ${n} documents with your request. It ${da ? "signs the draft at your bank" : "pays through your bank, as your request says,"} and marks it in Sila. You confirm it and release the documents. Or it refuses them with its reasons.`, `تصل المستندات (${arDocs(n)}) إلى المستورد ${imp.ar} مع طلبكم. ${da ? "فيوقّع الكمبيالة لدى بنككم" : "فيسدّد عبر بنككم كما يذكر طلبكم"} ويعلّم ذلك في صلة، فتؤكّدونه وتفرجون عن المستندات. أو يرفضها مع أسبابه.`),
+      // (what follows presenting is the list's next steps, each saying its own: never narrated here, RUN-PLAN D431)
     },
     // the importer's answer: accepts the draft (D/A), or pays, or takes the bank's financing in place of paying (D/P)
     settle: da ? {

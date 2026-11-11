@@ -90,3 +90,15 @@ describe("the collecting bank's page says its step once", () => {
     expect(p.twice).toEqual([]);
   });
 });
+
+describe("what a page's checks read", () => {
+  it("who does a step names parties: never compared with the page's sentences (the full walk, 11 November)", () => {
+    const b = (en: string) => ({ en, ar: en });
+    const seen = pageSeen([
+      { id: "lead", shown: true, title: b("Add the delivery order from the airline's cargo agent"), line: b("It releases the goods to you.") },
+      { id: "guide", shown: true, steps: [{ key: "arrival", name: b("Arrival"), done: b("Arrived"), state: "current", by: b("By the airline's cargo agent"), text: [], always: true }] },
+    ], "en");
+    expect(seen.find((x) => x.where === "guide: arrival: by")).toMatchObject({ named: true, lines: [] });
+    expect(saidTwiceOnPage(seen, [])).toBeUndefined();
+  });
+});

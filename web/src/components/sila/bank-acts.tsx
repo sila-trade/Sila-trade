@@ -880,7 +880,8 @@ export function CollectionSteps({ s, me, token, lead }: { s: Shipment; me: Me; t
           <ul className="space-y-1">{listed.map((c, i) => <li key={c.type} className="flex items-center gap-2">{!c.in ? <Circle className="size-3.5 text-faint" /> : <Check className="size-3.5 text-ok" />}<span className={!c.in ? "text-muted" : "text-fg"}>{say(w.docs.list[i].name)}</span>{w.docs.list[i].from && <span className="text-faint">{say(w.docs.list[i].from)}</span>}</li>)}</ul>
         </> },
     { ...head("present"), meta: line(act("presented")),
-      body: set && <><p className="text-muted">{say(w.present.body)}</p>{m.sendAdvice && !act("presented") && <SendAdvice s={s} me={me} set={set} bare />}</> },
+      // (its own part only: what follows is the list's next steps, each saying its own)
+      body: set && m.sendAdvice && !act("presented") ? <SendAdvice s={s} me={me} set={set} bare /> : undefined },
     // (D/A) the draft accepted; (D/P) paid, or the bank's financing in place of the payment
     { ...head("settle"),
       meta: !act(take) && w.settle.ended ? <>{say(w.settle.ended)} · {line(ended)}</> : line(act(take) ?? ended),

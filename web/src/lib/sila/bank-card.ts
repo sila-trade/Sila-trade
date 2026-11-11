@@ -226,7 +226,7 @@ export function collectionStepList(st: State, s: Shipment, org: string, a: Actor
     { key: "docs", name: w.docs.name, done: w.docs.done, state: m.steps.docs, hint: w.docs.hint, meta: set ? { extra: listBi(setInfo, { and: false }) } : undefined,
       text: set ? setInfo : [...(w.docs.count ? [w.docs.count] : []), ...w.docs.list.map((x) => x.name)] },
     { key: "present", name: w.present.name, done: w.present.done, state: m.steps.present, meta: meta(act("presented")), hint: w.present.hint,
-      text: set ? [...(w.present.body ? [w.present.body] : []), ...(!act("presented") ? advice : [])] : [] },
+      text: set && !act("presented") ? advice : [] },
     { key: "settle", name: w.settle.name, done: w.settle.done, state: m.steps.settle, hint: w.settle.hint,
       meta: !act(take) && w.settle.ended ? meta(ended, w.settle.ended) : meta(act(take) ?? ended),
       text: set ? [...(act("presented") ? advice : []), ...(w.instructed ? [w.instructed] : [])] : [] },
