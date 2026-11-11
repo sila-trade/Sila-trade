@@ -217,6 +217,18 @@ export function orderChangeWords(st: Pick<State, "orgs">, s: Shipment) {
 
 /** Who asked again for a document, named in full before the reason on its row: a supplier abroad doesn't know the
  * initials (party-screen.tsx). Undefined for a document not asked by a question. */
+/**
+ * Who asked for what a document's row says under it, as `org` reads it: customs' question (questionByWords), or the
+ * party that sent the document back for correction ("Al-Waha Customs Clearance asked for the correction: …"). A bank's
+ * return names the bank in its reason, and Sila's own checks say what failed. The lead leaves the reason to the row
+ * (D447), so the row says who asked (the live suite "defects", release run 348; D457).
+ */
+export function askedByWords(st: Pick<State, "orgs" | "people">, s: Shipment, it: ChecklistItem, org: string): Bi | undefined {
+  const q = questionByWords(st, s, it);
+  if (q || it.state !== "needs_correction" || !it.returnedBy || it.bankReturn) return q;
+  const o = st.people[it.returnedBy]?.org, n = o ? st.orgs[o]?.short : undefined;
+  return !o ? undefined : o === org ? b("You asked for the correction: ", "طلبتم التصحيح: ") : n ? b(`${n.en} asked for the correction: `, `طلب ${n.ar} التصحيح: `) : undefined;
+}
 export function questionByWords(st: Pick<State, "orgs">, s: Shipment, it: ChecklistItem): Bi | undefined {
   if (!it.question) return undefined;
   const o = st.orgs[s.customs.questions.find((q) => q.id === it.question)?.org ?? CUSTOMS];

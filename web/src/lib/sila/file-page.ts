@@ -10,7 +10,7 @@ export { pageNames, pageThings };
 import { canAcceptOrder, canRecordGuarantee, canRecordIndustry, declinedOrder, industryLines, type Actor } from "./policy";
 import { stepsOf, stepTitle, UNNAMED_AGENT, type Step } from "./process";
 import { amendmentNote, ownWarnings } from "./doc-words";
-import { askedDueWords, askedItemLine, askedWords, questionByWords } from "./link-words";
+import { askedByWords, askedDueWords, askedItemLine, askedWords } from "./link-words";
 import { sendsFor } from "./procedure";
 import type { ChecklistItem, Shipment, State } from "./types";
 import { bankSpace } from "./view";
@@ -84,7 +84,7 @@ function askedBlock(st: State, s: Shipment, org: string, a: Actor, now: number, 
 /** What a row of "Asked of you" says under its line (party-screen.tsx): the amendment asked of a credit, a warning on the
  * party's own document, and why a document is sent back or what customs or an agency asks of it. */
 export function rowNotes(st: State, s: Shipment, it: ChecklistItem, org: string): Bi[] {
-  const q = questionByWords(st, s, it);
+  const q = askedByWords(st, s, it, org);
   const reason = it.reason && (it.state === "needs_correction" || (it.addedBy === "customs" && isOpen(it))) ? (q ? b(`${q.en}${it.reason.en}`, `${q.ar}${it.reason.ar}`) : it.reason) : undefined;
   return [...(it.amendAsked ? [it.amendAsked.reason] : []), ...ownWarnings(s, it, org), ...(reason ? [reason] : [])];
 }

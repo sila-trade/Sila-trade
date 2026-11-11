@@ -7,7 +7,7 @@ import { bankRole, CUSTOMS, govShare, seesDoc } from "./view";
 import { nowIso } from "./env";
 import { guaranteeLine, originalsLine } from "./bills";
 import { fileParties, hasArrived, isDone, isOpen, orderOf } from "./engine";
-import { askedItemLine, askedWords, cameInWords, draftCheckWords, forwarderSendsLine, originalsCardWords, questionByWords, requestedLine, declineAskedWords, linkClosedWords, linkHeadWords, orderAnswerWords, orderChangeWords } from "./link-words";
+import { askedByWords, askedItemLine, askedWords, cameInWords, draftCheckWords, forwarderSendsLine, originalsCardWords, requestedLine, declineAskedWords, linkClosedWords, linkHeadWords, orderAnswerWords, orderChangeWords } from "./link-words";
 import { laterWords, notYet, usuallyWords } from "./item-words";
 import { sellerCarries } from "./incoterms";
 import { brokerLineWords, closeWords, customsCardWords, customsSwitchWords, originalsBackWords, overviewWords } from "./file-words";
@@ -122,7 +122,7 @@ export function screenWords(st: State, s: Shipment, org: string, a: Actor): { sc
     add("the party's page on the file", declineAskedWords(st, s, org));
     if (org === s.exporter) add("the order on the supplier's page", [orderAnswerWords(st, s), orderOf(s)?.change ? orderChangeWords(st, s) : undefined]);
     if (mine.length) add("documents asked of the party", [askedWords(st, s, o, { items: mine.length, left: mine.filter(isOpen).length, fixes: mine.filter((i) => isOpen(i) && i.state === "needs_correction").length, now }),
-      ...mine.map((i) => askedItemLine(st, s, i, o, { open: isOpen(i), now })), ...mine.filter(isOpen).map((i) => [usuallyWords(st, s, a, i, now), questionByWords(st, s, i)])]);
+      ...mine.map((i) => askedItemLine(st, s, i, o, { open: isOpen(i), now })), ...mine.filter(isOpen).map((i) => [usuallyWords(st, s, a, i, now), askedByWords(st, s, i, o.id)])]);
     // what the seller's forwarder sends for it, the originals it sends on paper, the draft bill it checks
     if (org === s.exporter && s.forwarder && sellerCarries(s.incoterm)) add("documents the forwarder sends for the seller", s.checklist.filter((i) => i.owner === s.forwarder && !i.question).map((i) => forwarderSendsLine(st, s, i)));
     add("card for the originals on paper", originalsCardWords(st, s, org));

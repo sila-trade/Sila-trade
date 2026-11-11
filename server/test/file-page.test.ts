@@ -278,6 +278,20 @@ describe("the seller's page while an amendment to its credit waits", () => {
     expect(page.find((x) => x.id === "the amendment to answer")?.shown).toBe(true);
     for (const lang of ["en", "ar"] as const) expect(saidTwiceOnPage(pageSeen(page, lang), pageNames(st, s), pageThings(s))).toBeUndefined();
   });
+  it("the row names who sent the document back, the lead leaving the reason to it (D457, the live suite \"defects\")", () => {
+    setEnv({ sandbox: true, fabricate: false });
+    const id = COMMANDS.createShipment(st, imp, { mode: "sea", country: "IN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CFR Shuwaikh",
+      codes: ["732393000000"], share: true, broker: "mirqab", payment: "open", billKind: "swb" } as never) as string;
+    COMMANDS.submitDocument(st, supplier, id, item(id, "PROFORMA")!.key, pdf("pi"), "link", undefined, { number: "PI-1", date: AT.slice(0, 10), currency: "USD", total: 30900 } as never);
+    COMMANDS.returnItem(st, imp, id, item(id, "PROFORMA")!.key, { en: "The proforma invoice doesn't give the terms of payment we agreed on the order.", ar: "لا تذكر الفاتورة المبدئية شروط الدفع التي اتفقنا عليها في الطلب." });
+    const v = viewFor(st, "ningbo"), s = v.shipments.find((x) => x.id === id)!;
+    const me = { ws: "trade", org: v.orgs.ningbo, person: v.people["p-chen"], actor: supplier, admin: true, licensed: true, st: v } as unknown as Parameters<typeof planBi>[1];
+    const lead = planBi(s, me, Date.parse(AT)), page = partyFilePage(v, s, "ningbo", supplier, lead, Date.parse(AT));
+    const said = (lang: "en" | "ar") => pageSeen(page, lang).flatMap((x) => [x.heading ?? "", ...x.lines]).join(" | ");
+    expect(said("en")).toMatch(/Gulf Horizon Trading asked for the correction: The proforma invoice doesn't give the terms of payment we agreed on the order\./);
+    expect(said("ar")).toMatch(/طلب .+ التصحيح: لا تذكر الفاتورة المبدئية شروط الدفع التي اتفقنا عليها في الطلب\./);
+    for (const lang of ["en", "ar"] as const) expect(saidTwiceOnPage(pageSeen(page, lang), pageNames(st, s), pageThings(s))).toBeUndefined();
+  });
 });
 
 describe("a day said once in a block", () => {
