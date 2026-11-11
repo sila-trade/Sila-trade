@@ -43,7 +43,7 @@ export function partyFilePage(st: State, s: Shipment, org: string, a: Actor, lea
   // (with the lead's links to where its act is taken elsewhere, unless the step carries its own form: bank-acts.tsx
   // CollectionSteps, D449)
   const list = led ? steps?.map((x) => x.state === "current" ? { ...x, name: lead!.title,
-    text: [...(lead!.body.en ? [lead!.body] : []), ...(x.text ?? []).map((t) => leftUnderLead(st, s, lead!, t)).filter((t): t is Bi => !!t)], links: x.form ? [] : lead!.links ?? [] } : x) : steps;
+    text: [...(lead!.body.en ? [lead!.body] : []), ...(x.text ?? []).map((t) => leftUnderLead(st, s, lead!, t)).filter((t): t is Bi => !!t)], links: linksInStep(x.form, lead!.links ?? []) } : x) : steps;
   const own = fileViewHere(s, org);
   // (a party on its link's page: what it is asked for, unless its order waits on its answer or it declined it)
   const asked = own ? undefined : askedList(st, s, org, now);
@@ -140,6 +140,13 @@ export function guideBy(st: State, s: Shipment, org: string, x: Pick<Step, "who"
   const l = listBi(xs);
   return b(`By ${l.en}`, `المسؤول: ${l.ar}`);
 }
+
+/**
+ * The lead's links a step in hand shows: all of them, except, where the step carries its act's own form, the link to the
+ * set's own page, which only offers that act again (D449). A link that takes the act elsewhere stays: an eBL is passed
+ * on the titles page, never by the form that records a refusal (D456).
+ */
+export const linksInStep = (form: boolean | undefined, links: string[]): string[] => form ? links.filter((h) => !h.includes("set=")) : links;
 
 /**
  * A line of the step in hand, under the lead that heads it (the collecting bank's list, file-page.ts stepsLead): what the

@@ -3,7 +3,7 @@ import { COMMANDS } from "@core/actions";
 import { bankCalls, answersCall, dueFrom } from "@core/bank";
 import { resetEnv, setEnv } from "@core/env";
 import { isOpen, plainError } from "@core/engine";
-import { pageNames, pageThings, partyFilePage, stepsLead } from "@core/file-page";
+import { linksInStep, pageNames, pageThings, partyFilePage, stepsLead } from "@core/file-page";
 import { declarationSheetPage } from "@core/declaration-page";
 import { isLicensed } from "@core/roles";
 import { metaLine, pageSeen, stepSeen } from "@core/page";
@@ -136,6 +136,9 @@ describe("the collecting bank's page says its step once", () => {
     expect(present.form).toBe(true);
     expect(present.links).toEqual([]);
     expect(q.twice).toEqual([]);
+    // (a link that takes the act elsewhere stays, the eBL passed on the titles page; only the set's own page goes, D456)
+    expect(linksInStep(true, ["/trade/#titles", "/trade/set/?id=SF-1&set=BDS-1#advice"])).toEqual(["/trade/#titles"]);
+    expect(linksInStep(undefined, ["/trade/set/?id=SF-1&set=BDS-1"])).toEqual(["/trade/set/?id=SF-1&set=BDS-1"]);
     // (the finished step says the bank's own receipt, its reference and day, not only when Sila sent the scans: D450)
     const got = q.page.flatMap((b) => b.steps ?? []).find((x) => x.key === "docs")!;
     expect(got.state).toBe("done");

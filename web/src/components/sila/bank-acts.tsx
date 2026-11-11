@@ -16,7 +16,7 @@ import { SignDrawer } from "../sign-drawer";
 import { useT } from "../i18n-provider";
 import { Badge, btn, Card, CardHeader, cx, field, label, Modal } from "../ui";
 import { bankSetHref, planBi } from "@/lib/sila/plan";
-import { leftUnderLead } from "@/lib/sila/file-page";
+import { leftUnderLead, linksInStep } from "@/lib/sila/file-page";
 import { amendmentCard, collectionCard, collectionStepList, goodsCard, presentedCard, receiptOf, setCard } from "@/lib/sila/bank-card";
 import { useNow, useSay, useTx, WithRefs } from "./bits";
 import { tidy, type Bi } from "@/lib/i18n";
@@ -906,8 +906,9 @@ export function CollectionSteps({ s, me, token, lead }: { s: Shipment; me: Me; t
   const shown = lead ? steps.map((x, i) => x.state !== "current" ? x : { ...x, name: lead.title, body: <>{lead.body && <p className="text-fg"><WithRefs text={tidy(lead.body)} numbered /></p>}
     {lead.also?.map((t) => <p key={t} className="text-muted">{t}</p>)}{x.body}
     {/* (where the step's act is taken elsewhere, the eBL passed on the titles page: its link, as the lead step had it) */}
-    {!list[i]?.form && [lead.primary, lead.secondary].some((a) => a?.kind === "link" && a.href) && <div className="flex flex-wrap gap-2">
-      {[lead.primary, lead.secondary].map((a) => a?.kind === "link" && a.href ? <Link key={a.href} href={a.href} className={btn.secondary}>{a.label}</Link> : null)}</div>}</> }) : steps;
+    {(() => { const hrefs = linksInStep(list[i]?.form, [lead.primary, lead.secondary].flatMap((a) => a?.kind === "link" && a.href ? [a.href] : []));
+      return hrefs.length > 0 && <div className="flex flex-wrap gap-2">
+        {[lead.primary, lead.secondary].map((a) => a?.kind === "link" && a.href && hrefs.includes(a.href) ? <Link key={a.href} href={a.href} className={btn.secondary}>{a.label}</Link> : null)}</div>; })()}</> }) : steps;
   return (
     <>
       <StepList className={lead ? "mt-4" : "mt-6"} title={<>{say(w.title)}<TermHelp term="collection" className="ms-1" /></>} status={null} steps={shown} />
