@@ -101,4 +101,20 @@ describe("a page says each thing once, measured alike in both languages", () => 
     expect(leftToSay("You marked the draft accepted on 3 Nov. The bank then presents them to you.", "You marked the draft for USD 1,000 accepted on 3 Nov.")).toBe("The bank then presents them to you.");
     expect(leftToSay("The bank then presents them to you.", "Waiting for the documents.\nThe bank then presents them to you.")).toBe("");
   });
+  it("works out its lists of names once, not for every sentence (D465)", () => {
+    // (every plan runs this measure over a thousand companies' and documents' names: sorted again for every sentence, the
+    // core tests and CI's walks took twice as long from batch AP, and a desk worked it out for every file it lists)
+    const names = Array.from({ length: 600 }, (_, i) => `Company ${i} Co.`), things = Array.from({ length: 900 }, (_, i) => `Document ${i}`);
+    const items = Array.from({ length: 40 }, (_, i) => ({ where: `b${i}`, lines: [`Company ${i} Co. sent Document ${i} on 1 Oct 2026.`] }));
+    expect(saidTwiceOnPage(items, names, things)).toBeUndefined();
+    const sort = Array.prototype.sort; let long = 0;
+    Array.prototype.sort = function (this: unknown[], ...a: unknown[]) { if (this.length > 50) long++; return sort.apply(this, a as never); };
+    try {
+      saidTwiceOnPage(items, names, things);
+      leftToSay(items[0].lines[0], items[1].lines[0], names, things);
+      // (the same lists made again, as each plan makes them: worked out from what they hold)
+      leftToSay(items[2].lines[0], items[3].lines[0], [...names], [...things]);
+    } finally { Array.prototype.sort = sort; }
+    expect(long).toBe(0);
+  });
 });

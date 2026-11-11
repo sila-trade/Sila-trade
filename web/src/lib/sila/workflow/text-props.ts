@@ -112,10 +112,35 @@ export function dayRepeated(item: { heading?: string; lines: string[] }): string
 }
 /** A text with its companies' names kept whole: the stop in "Kuwait Shipping Agencies Co." ends no sentence. */
 function shielded(text: string, names: string[], things: string[] = []): { text: string; names: string[]; things: string[] } {
-  const whole = (x: string) => x.replace(/\./g, "\u2024");
   let t = text;
-  for (const n of [...new Set([...names, ...things])].filter((y) => y.includes(".")).sort((a, b) => b.length - a.length)) t = t.split(n).join(whole(n));
-  return { text: t, names: names.map(whole), things: things.map(whole) };
+  // (only a name the text holds is swapped, in the same order: a split on one it doesn't hold changes nothing)
+  const dotted = (l: string[]) => once(l, "dotted", () => [...new Set(l.filter((y) => y.includes(".")))]);
+  const a = dotted(names), b = dotted(things);
+  let m = pairs.get(a), order = m?.get(b);
+  if (!m) pairs.set(a, (m = new WeakMap()));
+  if (!order) m.set(b, (order = [...new Set([...a, ...b])].sort((x, y) => y.length - x.length)));
+  for (const n of order) if (t.includes(n)) t = t.split(n).join(whole(n));
+  return { text: t, names: once(names, "whole", () => names.map(whole)), things: once(things, "whole", () => things.map(whole)) };
+}
+const whole = (x: string) => x.replace(/\./g, "\u2024");
+/**
+ * A list of names worked out once, not for every sentence: the page's measure runs on every plan (plan.ts leadSaysOnce,
+ * every file on a desk) over a thousand names, sorted and split on each, for every sentence: the server's core tests and
+ * CI's walks took twice as long from batch AP (D465). By the list itself while it lives, else by what it holds; the same
+ * list as before, in the same order, so the measure is the same.
+ */
+const kept = new WeakMap<string[], Map<string, unknown>>(), byContent = new Map<string, unknown>();
+// (two kept lists together, the companies' and the documents' names with a stop in them, in the order they are swapped)
+const pairs = new WeakMap<string[], WeakMap<string[], string[]>>();
+function once<T>(list: string[], k: string, make: () => T): T {
+  let mine = kept.get(list);
+  if (mine?.has(k)) return mine.get(k) as T;
+  const c = `${k}\u0003${list.join("\u0000")}`;
+  let r = byContent.get(c) as T | undefined;
+  if (r === undefined) { r = make(); if (byContent.size >= 400) byContent.clear(); byContent.set(c, r); }
+  if (!mine) kept.set(list, (mine = new Map()));
+  mine.set(k, r);
+  return r;
 }
 /**
  * A sentence's words, a company's name (and "the seller", "the importer"…) counting as one, the same for every company;
@@ -126,12 +151,17 @@ function wordsOf(x: string, names: string[] = [], things: string[] = []): string
   let t = x;
   // (each name swapped once, the longest first, for a mark no shorter name can match inside: "الاعتماد" never inside
   // "الاعتماد المستندي"; a document by its own number, the same in each of its spellings)
-  const ids = new Map<string, number>(), key = (n: string) => n.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
-  for (const n of [...new Set(things.filter((y) => y.length >= 3))].sort((a, b) => b.length - a.length)) {
-    if (!ids.has(key(n))) ids.set(key(n), ids.size);
-    t = t.split(n).join(`\u0001${ids.get(key(n))}\u0001`);
-  }
-  for (const n of [...new Set(names.filter((y) => y.length >= 3))].sort((a, b) => b.length - a.length)) t = t.split(n).join("\u0002");
+  // (each thing's number from the whole list, so a thing is the same word in every sentence; only the names the
+  // sentence holds swapped, in the list's order: D465)
+  for (const [n, id] of once(things, "marks", () => {
+    const ids = new Map<string, number>(), key = (n: string) => n.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+    return [...new Set(things.filter((y) => y.length >= 3))].sort((a, b) => b.length - a.length).map((n): [string, number] => {
+      if (!ids.has(key(n))) ids.set(key(n), ids.size);
+      return [n, ids.get(key(n))!];
+    });
+  })) if (t.includes(n)) t = t.split(n).join(`\u0001${id}\u0001`);
+  for (const n of once(names, "longest", () => [...new Set(names.filter((y) => y.length >= 3))].sort((a, b) => b.length - a.length)))
+    if (t.includes(n)) t = t.split(n).join("\u0002");
   t = t.replace(/\u0001(\d+)\u0001/g, " thing$1 ").replace(/\u0002/g, " co ");
   // (Arabic marks, the shadda and the vowels, belong to their word: "قُدّمت" is one word, never three)
   const all = t.toLowerCase().replace(/\p{M}/gu, "").replace(/['’]s\b/g, "").replace(/[^\p{L}\p{N}\s]/gu, " ").split(/\s+/).filter(Boolean)
