@@ -224,7 +224,7 @@ function originalsBlock(st: State, s: Shipment, org: string, a: Actor): PageBloc
 }
 /** The documents sent to this party, a card for each company that sent them (party-screen.tsx ReleasedToYou). */
 function releasedBlocks(st: State, s: Shipment, org: string): PageBlock[] {
-  return (releasedCard(st, s, org)?.senders ?? []).map((g) => ({ id: "the documents sent to it", key: g.data.org, shown: true, title: g.title,
+  return (releasedCard(st, s, org)?.senders ?? []).map((g) => ({ id: "the documents sent to it", key: g.data.org, shown: true, title: g.title, card: g,
     rows: [...g.asked.map((x) => ({ heading: x.name, line: x.line })), ...g.docs.map((x) => ({ heading: x.name, line: x.line, more: [x.amendment, x.returned, x.creditCopy].filter((t): t is Bi => !!t) }))] }));
 }
 
@@ -250,7 +250,7 @@ export const ALSO_SENT_BY_YOU: Bi = b("Also sent by you", "أرسلتموه أي
 /** An amendment to the credit for the seller to answer (bank-acts.tsx AmendmentAnswer): what it is, what it changes. */
 function amendmentBlock(st: State, s: Shipment, org: string, a: Actor): PageBlock {
   const m = org === s.exporter ? amendmentCard(st, s, a) : undefined;
-  return { id: "the amendment to answer", shown: !!m, title: m?.words.title, line: m?.words.body, act: true,
+  return { id: "the amendment to answer", shown: !!m, title: m?.words.title, line: m?.words.body, act: true, card: m,
     rows: m?.changes.map((c) => ({ heading: c.label, line: b(`${c.was.en} → ${c.now.en}`, `${c.was.ar} → ${c.now.ar}`) })) };
 }
 
@@ -258,7 +258,7 @@ function amendmentBlock(st: State, s: Shipment, org: string, a: Actor): PageBloc
  * before they are presented, each with what it found, then what the seller may do. */
 function presentBlock(st: State, s: Shipment, org: string, a: Actor, now: number): PageBlock {
   const m = presentCard(st, s, org, a, new Date(now).toISOString()), held = m && !m.words.presented ? m.due?.held ?? [] : [];
-  return { id: "the documents for the bank", shown: !!m, title: m?.words.title, line: m?.words.sub, act: true,
+  return { id: "the documents for the bank", shown: !!m, title: m?.words.title, line: m?.words.sub, act: true, card: m,
     rows: held.map((r) => ({ heading: r.label, line: r.detail })), text: m && !m.words.presented && m.words.heldWhat ? [m.words.heldWhat] : undefined };
 }
 
@@ -266,7 +266,7 @@ function presentBlock(st: State, s: Shipment, org: string, a: Actor, now: number
  * credit calls for, each in or still to come (a collecting bank reads its collection's steps instead). */
 function comingBlock(st: State, s: Shipment, org: string): PageBlock {
   const m = s.payment === "lc" ? comingCard(st, s, org) : undefined;
-  return { id: "the documents coming to the bank", shown: !!m, title: m?.words.title, line: m?.words.sub,
+  return { id: "the documents coming to the bank", shown: !!m, title: m?.words.title, line: m?.words.sub, card: m,
     rows: m?.calls.map((c) => ({ heading: docAs(s, c.call.doc, c.call.type), line: c.status })) };
 }
 
@@ -274,7 +274,7 @@ function comingBlock(st: State, s: Shipment, org: string): PageBlock {
  * shipper's own packing list or invoice (the lead says to check it and from whom: D473). */
 function draftBlock(st: State, s: Shipment, org: string): PageBlock {
   const w = s.bl?.shipper === org && s.bl.state === "checking" ? draftCheckWords(st, s, org) : undefined;
-  return { id: "the draft eBL to check", shown: !!w, title: w?.title, line: w?.sub, text: w?.differs.length ? w.differs : undefined, act: true };
+  return { id: "the draft eBL to check", shown: !!w, title: w?.title, line: w?.sub, text: w?.differs.length ? w.differs : undefined, act: true, card: w };
 }
 
 /** The eBL's card (party-screen.tsx EblHeld): who holds it and what this party does with it. */
@@ -303,7 +303,7 @@ export function rowNotes(st: State, s: Shipment, it: ChecklistItem, org: string)
 function presentedBlock(st: State, s: Shipment, org: string): PageBlock {
   // (a collecting bank reads its collection's steps in its place: party-screen.tsx)
   const m = st.orgs[org]?.kind === "bank" && !collectsHere(st, s, org) ? presentedCard(st, s, org) : undefined;
-  return { id: "the sets at the bank", shown: !!m, title: m?.title,
+  return { id: "the sets at the bank", shown: !!m, title: m?.title, card: m,
     rows: m?.sets.flatMap((x) => [{ heading: b(x.set.id, x.set.id), line: b(`${x.count.en} · ${x.standing.en}`, `${x.count.ar} · ${x.standing.ar}`) },
       ...(x.todo ? [{ heading: x.todo, sentence: true as const }] : [])]) };
 }

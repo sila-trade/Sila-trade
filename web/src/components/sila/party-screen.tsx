@@ -746,7 +746,9 @@ function ReleasedToYou({ s, me, block }: { s: Shipment; me: Me; block?: PageBloc
   const tx = useTx(), say = useSay();
   const [view, setView] = useState<string | null>(null);
   // the documents sent to this party, by the company that sent them (link-card.ts): the same for every company
-  const card = releasedCard(me.st, s, me.org.id);
+  // (a block carries its sender's documents, as the walks read them: file-page.ts releasedBlocks)
+  const one = block?.card as NonNullable<ReturnType<typeof releasedCard>>["senders"][number] | undefined;
+  const card = one ? { senders: [one] } : releasedCard(me.st, s, me.org.id);
   if (!card) return null;
   return (
     <>
@@ -919,7 +921,7 @@ function DraftCheck({ s, me, block }: { s: Shipment; me: Me; block?: PageBlock }
   const tx = useTx();
   const [change, setChange] = useState(false);
   const [note, setNote] = useState("");
-  const w = draftCheckWords(me.st, s, me.org.id)!, say = useSay();
+  const w = ((block?.card as ReturnType<typeof draftCheckWords>) ?? draftCheckWords(me.st, s, me.org.id))!, say = useSay();
   return (
     <Card id="draft" className="mt-6 border-sea-300">
       {/* (its title, line and differences as its page's model has them, said once: page.ts onePage) */}

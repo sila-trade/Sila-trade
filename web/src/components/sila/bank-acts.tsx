@@ -569,7 +569,7 @@ function RecordAct({ s, me, set, acts, bare, initial }: { s: Shipment; me: Me; s
 export function PresentedToYou({ s, me, token, block }: { s: Shipment; me: Me; token?: string; block?: PageBlock }) {
   const say = useSay();
   // the sets, where each stands and what it asks of the bank: the rules core decides (bank-card.ts presentedCard)
-  const m = presentedCard(me.st, s, me.org.id);
+  const m = (block?.card as ReturnType<typeof presentedCard> | undefined) ?? presentedCard(me.st, s, me.org.id);
   if (!m) return null;
   return (
     <Card className="mt-6">
@@ -661,7 +661,7 @@ export function AmendmentAnswer({ s, me, block }: { s: Shipment; me: Me; block?:
   const [accept, setAccept] = useState<boolean | null>(null);
   const st = me.st;
   // the amendment, the credit in force it changes, and what it says: the rules core decides (bank-card.ts amendmentCard)
-  const m = amendmentCard(st, s, me.actor);
+  const m = (block?.card as ReturnType<typeof amendmentCard> | undefined) ?? amendmentCard(st, s, me.actor);
   if (!m) return null;
   const { doc: d, words: w, changes } = m;
   const bank = L(st.orgs[d.submittedBy]?.short ?? { en: "", ar: "" });

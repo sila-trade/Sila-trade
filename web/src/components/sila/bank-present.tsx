@@ -53,7 +53,7 @@ export function PresentToBank({ s, me, token, className, block }: { s: Shipment;
   const rulebookField = useRulebookField(me.org);
   const st = me.st;
   // whether it shows, what it holds and what it says: the rules core decides (bank-card.ts presentCard)
-  const m = presentCard(st, s, me.org.id, me.actor, new Date(clock()).toISOString());
+  const m = (block?.card as ReturnType<typeof presentCard> | undefined) ?? presentCard(st, s, me.org.id, me.actor, new Date(clock()).toISOString());
   if (!m) return null;
   const { set, due, can, ebl, eblGoes, words: w } = m;
   // (its title, line and what holds it, as its page's model has them, said once: page.ts onePage)
@@ -116,7 +116,7 @@ export function PresentToBank({ s, me, token, className, block }: { s: Shipment;
  */
 export function ComingToBank({ s, me, block }: { s: Shipment; me: Me; block?: PageBlock }) {
   // whether it shows and what it says: the rules core decides (bank-card.ts comingCard)
-  const m = comingCard(me.st, s, me.org.id);
+  const m = (block?.card as ReturnType<typeof comingCard> | undefined) ?? comingCard(me.st, s, me.org.id);
   if (!m) return null;
   return (
     <Card className="mt-6">

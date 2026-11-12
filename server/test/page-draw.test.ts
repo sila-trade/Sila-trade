@@ -40,6 +40,18 @@ describe("the party's page is drawn from its model", () => {
     expect(carried.length).toBeGreaterThanOrEqual(5);
     for (const id of carried) expect(new RegExp(`case "${id}": return <[A-Za-z]+ [^\\n]*card=\\{b\\.card\\}`).test(screen), id).toBe(true);
   });
+  it("a card a block builder carries is the card its component draws", () => {
+    // (a block built with its card, `{ id: "…", …, card: m }`: the component it is drawn by reads block.card first)
+    const carried = [...model.matchAll(/\{ id: "([^"]+)",[^\n]*\bcard: [a-z]/g)].map((m) => m[1]).filter((id) => fn.includes(`"${id}"`) || model.includes(`id: "${id}"`));
+    expect(carried.length).toBeGreaterThanOrEqual(6);
+    const sources = ["bank-acts", "bank-present", "party-screen"].map((f) => web(`components/sila/${f}.tsx`)).join("\n");
+    for (const id of carried) {
+      const comp = new RegExp(`case "${id}": return [^\\n]*?<([A-Z][A-Za-z]+) [^\\n]*block=\\{b\\}`).exec(screen)?.[1];
+      expect(comp, id).toBeTruthy();
+      const body = sources.slice(sources.indexOf(`function ${comp}(`), sources.indexOf(`function ${comp}(`) + 1500);
+      expect(body, `${id}: ${comp}`).toMatch(/block\?\.card/);
+    }
+  });
   it("the screen places no card of its own outside the block list", () => {
     // (between the file's own card and the dialogs, the page is the block list, nothing else)
     const body = screen.slice(screen.indexOf("{/* the page as its model lays it out"), screen.indexOf("<SubmitModal"));

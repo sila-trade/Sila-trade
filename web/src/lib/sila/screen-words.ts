@@ -7,7 +7,7 @@ import { bankRole, CUSTOMS, seesDoc } from "./view";
 import { nowIso } from "./env";
 import { guaranteeLine, originalsLine } from "./bills";
 import { fileParties, hasArrived, isDone, isOpen } from "./engine";
-import { askedByWords, askedItemLine, askedWords, cameInWords, draftCheckWords, forwarderSendsLine, originalsCardWords, requestedLine, declineAskedWords, linkClosedWords, linkHeadWords } from "./link-words";
+import { askedByWords, askedItemLine, askedWords, cameInWords, forwarderSendsLine, originalsCardWords, requestedLine, declineAskedWords, linkClosedWords, linkHeadWords } from "./link-words";
 import { laterWords, notYet, usuallyWords } from "./item-words";
 import { sellerCarries } from "./incoterms";
 import { brokerLineWords, closeWords, customsSwitchWords, overviewWords } from "./file-words";
@@ -18,7 +18,6 @@ import { surrenderee } from "./parties";
 import { packRowCard } from "./customs-card";
 import { checklistCard } from "./checklist-card";
 
-import { releasedCard } from "./link-card";
 import { briefCard, requestsCard } from "./requests-card";
 import { amendmentCard, bankSetsCard, collectionCard, comingCard, goodsCard, importerBanksCard, presentCard, presentedCard, sellerBankCard, setCard, setPage } from "./bank-card";
 import { sheetWords } from "./sheet-words";
@@ -69,10 +68,14 @@ export function screenWords(st: State, s: Shipment, org: string, a: Actor): { sc
   for (const set of (st.bankSets ?? []).filter((x) => x.shipment === s.id)) { const p = setPage(st, s, set, org); if (p) add("a set's footer", [p.footer("sila.example/verify")]); }
   // the seller's presentation card, the bank's documents to come, the sets on a bank's link, the credit's amendment,
   // the importer's banks and the seller's (bank-present.tsx, bank-acts.tsx, bank-space.tsx; bank-card.ts)
-  add("card for the documents to the bank", presentCard(st, s, org, a, nowIso()));
-  add("card for the documents coming to the bank", comingCard(st, s, org));
-  add("sets presented to the bank", presentedCard(st, s, org));
-  add("amendment to the credit", amendmentCard(st, s, a));
+  // (a party's page carries these cards in its model, file-page.ts: the documents for the bank, those coming to it, the
+  // sets at the bank, the amendment to answer; the importer's side reads them here)
+  if (onImporterSide(s, org)) {
+    add("card for the documents to the bank", presentCard(st, s, org, a, nowIso()));
+    add("card for the documents coming to the bank", comingCard(st, s, org));
+    add("sets presented to the bank", presentedCard(st, s, org));
+    add("amendment to the credit", amendmentCard(st, s, a));
+  }
   add("the bank the seller presents through", sellerBankCard(st, s, org));
   if (!ownPage) add("card for the importer's bank", importerBanksCard(st, s, org, a));
   if (canRecordBankRelease(st, s, a)) add("recording the bank's release", bankReleaseWords(st, s));
@@ -102,13 +105,13 @@ export function screenWords(st: State, s: Shipment, org: string, a: Actor): { sc
     // what the seller's forwarder sends for it, the originals it sends on paper, the draft bill it checks
     if (org === s.exporter && s.forwarder && sellerCarries(s.incoterm)) add("documents the forwarder sends for the seller", s.checklist.filter((i) => i.owner === s.forwarder && !i.question).map((i) => forwarderSendsLine(st, s, i)));
     add("card for the originals on paper", originalsCardWords(st, s, org));
-    if (s.bl?.shipper === org && s.bl.state === "checking") add("card for the draft bill", draftCheckWords(st, s, org));
+    // (the draft bill to check rides on its block of the party's page: file-page.ts draftBlock)
   }
   // the file on the reader's desk: where the goods are, and the documents due on it, by who owes them (overview.tsx
   // Arriving, DueSoon; desk-card.ts). A shipping line or agent sees only its own deadlines.
   if (o && o.kind !== "bank" && o.kind !== "agency" && fileParties(s).includes(org) && (!isDone(s) || guaranteeKeeps(st, s, org))) add("the file on the desk", [whereNow(s, now), dueOn(st, s, org, a, now, o.kind === "carrier")]);
   // the documents sent to a party on its own page, by who sent them (party-screen.tsx ReleasedToYou; link-card.ts)
-  if (o && !onImporterSide(s, org)) add("documents sent to the party", releasedCard(st, s, org));
+  // (the documents sent to a party ride on their blocks of its page: file-page.ts releasedBlocks)
   // the brokerage's requests: the shipments and appointments waiting for its answer, each shipment in brief
   // (broker/requests/page.tsx; requests-card.ts)
   if (s.awaitingBroker === org) {
