@@ -17,7 +17,7 @@ import { LangToggle } from "@/components/lang-toggle";
 import { Logo } from "@/components/logo";
 import { correctable, FromTo, ItemBadge,  rel, TermsLine, useNow, useSay, useTx, WithRefs } from "@/components/sila/bits";
 import { releasedCard } from "@/lib/sila/link-card";
-import { cameInWords, claimedWords, datesNowWords, draftCheckWords, forwarderSendsLine, packagesWeight, askedByWords,  requestedLine,   declineAskedWords, declinedWords, issuerWords, linkClosedWords, linkHeadWords, orderAnswerWords, orderChangeWords , withdrawnWords, declinedLinkWords, takenBackWords, handedRowWords, linkDoneWords } from "@/lib/sila/link-words";
+import { cameInWords, claimedWords, datesNowWords, draftCheckWords, forwarderSendsLine, packagesWeight, askedByWords, requestedLine, declineAskedWords, declinedWords, issuerWords, linkClosedWords, linkHeadWords, withdrawnWords, declinedLinkWords, takenBackWords, handedRowWords, linkDoneWords } from "@/lib/sila/link-words";
 import { usuallyWords } from "@/lib/sila/item-words";
 import { submitBlockers } from "@/lib/sila/procedure";
 import { canOpenAsked, canWithdrawAsk, canAcceptOrder, canAddInvoice, canDeclineOrder, canNameForwarder, canReleaseByTelex, canReplace, declinableAs, mustRegister } from "@/lib/sila/policy";
@@ -26,9 +26,8 @@ import { Suggestions } from "./suggestions";
 import { Thread } from "@/components/sila/messages";
 import { SubmitModal } from "@/components/sila/submit";
 import { btn, Card, CardHeader, cx, Empty, field, label } from "@/components/ui";
-import { fmtDate, fmtNum, kwDay, kwDayOf } from "@/lib/format";
-import { askedAgain, COUNTRY, DOC, DOC_GROUPS, docOn, isBill, MODE, orderedAs, paymentOf, sellerCarries, termsWords } from "@/lib/sila/catalog";
-import { dotted, lineName, lineOf } from "@/lib/sila/tariff";
+import { fmtDate, kwDay, kwDayOf } from "@/lib/format";
+import { askedAgain, DOC_GROUPS, docOn, isBill, MODE, sellerCarries } from "@/lib/sila/catalog";
 import { useTariff } from "@/components/sila/tariff-codes";
 import {  collectingOf,  handable, handOf,  isOpen, ruleNote } from "@/lib/sila/engine";
 import { ownWarnings } from "@/lib/sila/doc-words";
@@ -44,7 +43,7 @@ import { TitlePass } from "@/components/sila/title-pass";
 import { SurrenderAnswer } from "@/components/sila/surrender";
 import { ComingToBank, PresentToBank } from "@/components/sila/bank-present";
 import { CreditTerms } from "@/components/sila/credit-request";
-import { accountLineCard, type AccountLineCard, carriageCard, type CarriageCard, eblAccountCard, type EblAccountCard, messagesCard, type MessagesCard } from "@/lib/sila/party-cards";
+import { accountLineCard, type AccountLineCard, carriageCard, type CarriageCard, eblAccountCard, type EblAccountCard, messagesCard, type MessagesCard, orderAnswerCard, type OrderAnswerCard, orderChangeCard, type OrderChangeCard } from "@/lib/sila/party-cards";
 import { AdvancePayment } from "@/components/sila/advance-payment";
 import { AmendmentAnswer, CollectionSteps, CollectionTerms, DeclineAmendment, DeclineCredit, GoodsAtBank, PresentedToYou } from "@/components/sila/bank-acts";
 import { inSandbox } from "@/lib/sila/env";
@@ -55,7 +54,7 @@ import { useT } from "@/components/i18n-provider";
 import { type Bi } from "@/lib/i18n";
 import { DocHelp } from "@/components/sila/explain";
 import { NextStep } from "@/components/sila/next-step";
-import { ALSO_SENT_BY_YOU, askedList, cameIn, datesCard, handedBackShown, partyFilePage, eblHeldCard, orderChangeToAnswer, originalsCard, REQUESTED_BY_YOU, requestedBy, sentOfOwn, stepsLead } from "@/lib/sila/file-page";
+import { ALSO_SENT_BY_YOU, askedList, cameIn, datesCard, handedBackShown, partyFilePage, eblHeldCard, originalsCard, REQUESTED_BY_YOU, requestedBy, sentOfOwn, stepsLead } from "@/lib/sila/file-page";
 import { planBi, planFor } from "@/lib/sila/plan";
 import { BlockHeader, wordsOf } from "./page-block";
 import type { PageBlock } from "@/lib/sila/page";
@@ -428,68 +427,47 @@ function DeclineAsked({ s, me, onDone, card }: { s: Shipment; me: Me; onDone: (w
 }
 
 /**
- * The supplier's answer to the order on its file, before anything it sends: who orders (its registered details), the
- * goods, the terms and the documents it would send, then it accepts or declines with the reason the importer reads.
- * Once accepted it is one line on the file's summary; declined, the file is no longer its. Goods shipped before the
- * file opened: the sale stands, and only a supplier named wrongly declines it.
+ * The order to answer, as its model says it (party-cards.ts orderAnswerCard): the buyer and its papers, the deal, the
+ * goods and the supplier's documents. It accepts the order or declines it with the reason the importer reads.
  */
 function OrderAnswer({ s, me, card }: { s: Shipment; me: Me; card?: unknown }) {
-  const { L, lang } = useT();
-  const tx = useTx(), say = useSay();
+  const { L } = useT();
+  const say = useSay();
   useTariff();
   const [declining, setDeclining] = useState(false);
   const [why, setWhy] = useState("");
-  const o = me.st.orgs[s.importer];
   // goods shipped before the order: the supplier can only decline it
   const shippedFirst = !!s.shippedAtOpening;
   if (shippedFirst ? !canDeclineOrder(s, me.actor) : !canAcceptOrder(s, me.actor)) return null;
-  // (a city that names its country already, "Shuwaikh Industrial, Kuwait", isn't followed by it again)
-  const city = o ? L(o.city) : "", land = o && COUNTRY[o.country] ? L(COUNTRY[o.country]) : "";
-  const place = [o?.address?.street, o?.address?.postCode, city, land && !city.endsWith(land) ? land : ""].filter(Boolean).join(", ");
-  // what it says about the order, from the rules core (link-words.ts)
-  const w = (card as ReturnType<typeof orderAnswerWords> | undefined) ?? orderAnswerWords(me.st, s);
-  const estimate = s.lines.filter((l) => l.estimate).reduce((n, l) => n + l.value, 0);
-  const pay = paymentOf(s);
-  // (the pro-forma first: it is asked first, the rest once it is in)
-  const mine = s.checklist.filter((i) => i.owner === s.exporter && isOpen(i)).sort((a, b) => Number(b.type === "PROFORMA") - Number(a.type === "PROFORMA"));
-  const rows: [string, React.ReactNode][] = ([
-    [tx("Buyer", "المشتري"), o && <>{L(o.name)}{o.verified === "verified" && <span className="text-muted">{tx(" · verified by Sila", " · وثّقتها صلة")}</span>}</>],
-    [tx("Registered address", "العنوان المسجّل"), place],
-    [say(DOC.CR.name), o?.ids.cr && <span className="ltr">{o.ids.cr}</span>],
-    [say(DOC.IL.name), o?.ids.importLicence && <span className="ltr">{o.ids.importLicence}</span>],
-    [tx("Terms", "الشروط"), L(termsWords(s))],
-    [tx("Payment", "الدفع"), pay ? L(pay.name) : ""],
-    [tx("Route", "المسار"), say(w.route)],
-    [tx("Approximate value", "القيمة التقريبية"), estimate > 0 ? <span className="ltr">{s.currency} {fmtNum(estimate, lang)}</span> : ""],
-  ] as [string, React.ReactNode][]).filter(([, v]) => !!v);
+  const w = (card as OrderAnswerCard | undefined) ?? orderAnswerCard(me.st, s);
   return (
     <Card id="order" className="mt-4 scroll-mt-20 border-sea-300 px-5 py-4">
       {shippedFirst
         ? <p className="text-[13px] text-muted">{say(w.shipped)}</p>
         : <>
           <h2 className="text-[15px] font-semibold">{say(w.title)}</h2>
-          <p className="mt-1 text-[13px] text-muted">{tx("Read it, then accept it or decline it. Your documents are asked once you accept.", "اقرؤوه ثم اقبلوه أو اعتذروا عنه. وتُطلب منكم مستنداتكم بعد قبوله.")}</p>
+          <p className="mt-1 text-[13px] text-muted">{say(w.read)}</p>
           {/* under Murabaha the buyer's bank buys: accepted subject to its financing, firm once it agrees (the owner, 3 November) */}
           {w.murabaha && <p className="mt-1 text-[13px] text-fg">{say(w.murabaha)}</p>}
           <dl className="mt-3 divide-y divide-line text-[13px]">
-            {rows.map(([k, v]) => <div key={k} className="grid gap-x-4 py-2 sm:grid-cols-[11rem_1fr]"><dt className="text-muted">{k}</dt><dd className="text-fg">{v}</dd></div>)}
-            <div className="grid gap-x-4 py-2 sm:grid-cols-[11rem_1fr]"><dt className="text-muted">{tx("Goods", "البضاعة")}</dt>
-              <dd><ul className="space-y-1">{s.lines.map((l, i) => { const kw = lineOf(l.hs); return <li key={`${l.hs}-${i}`}><span className="ltr font-mono text-[12.5px] text-muted">{dotted(l.hs)}</span> <bdi className="text-fg">{kw ? L(lineName(kw)) : L(l.desc)}</bdi></li>; })}</ul></dd></div>
-            {mine.length > 0 && <div className="grid gap-x-4 py-2 sm:grid-cols-[11rem_1fr]"><dt className="text-muted">{tx("Your documents", "مستنداتكم")}</dt><dd className="text-fg">{mine.map((i) => L(orderedAs(s, i))).join(tx(", ", "، "))}</dd></div>}
+            {w.rows.map((r) => <div key={r.label.en} className="grid gap-x-4 py-2 sm:grid-cols-[11rem_1fr]"><dt className="text-muted">{L(r.label)}</dt><dd className="text-fg"><span className={r.ltr ? "ltr" : undefined}>{L(r.value!)}</span>{r.note && <span className="text-muted">{L(r.note)}</span>}</dd></div>)}
+            <div className="grid gap-x-4 py-2 sm:grid-cols-[11rem_1fr]"><dt className="text-muted">{L(w.goods.label)}</dt>
+              <dd><ul className="space-y-1">{w.goods.lines.map((l, i) => <li key={`${l.code}-${i}`}><span className="ltr font-mono text-[12.5px] text-muted">{l.code}</span> <bdi className="text-fg">{L(l.name)}</bdi></li>)}</ul></dd></div>
+            {w.docs && <div className="grid gap-x-4 py-2 sm:grid-cols-[11rem_1fr]"><dt className="text-muted">{L(w.docs.label)}</dt><dd className="text-fg">{L(w.docs.value)}</dd></div>}
           </dl>
         </>}
       {!declining ? (
         <div className="mt-3 flex flex-wrap gap-2">
-          {!shippedFirst && <button onClick={() => answerOrder(me.actor, s.id, true)} className={btn.primary}><Check className="size-4" />{tx("Accept the order", "اقبلوا الطلب")}</button>}
-          {canDeclineOrder(s, me.actor) && <button onClick={() => setDeclining(true)} className={btn.secondary}>{tx("Decline it", "اعتذروا عنه")}</button>}
+          {!shippedFirst && <button onClick={() => answerOrder(me.actor, s.id, true)} className={btn.primary}><Check className="size-4" />{L(w.acts.accept)}</button>}
+          {canDeclineOrder(s, me.actor) && <button onClick={() => setDeclining(true)} className={btn.secondary}>{L(w.acts.decline)}</button>}
         </div>
       ) : (
         <div className="mt-3 space-y-2">
           <label className={label} htmlFor="order-why">{say(w.why)}</label>
           <textarea id="order-why" rows={3} value={why} onChange={(e) => setWhy(e.target.value)} maxLength={500} className={field} />
           <div className="flex flex-wrap gap-2">
-            <button disabled={!why.trim()} onClick={() => answerOrder(me.actor, s.id, false, why.trim())} className={btn.danger}>{tx("Decline the order", "اعتذروا عن الطلب")}</button>
-            <button onClick={() => { setDeclining(false); setWhy(""); }} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>
+            <button disabled={!why.trim()} onClick={() => answerOrder(me.actor, s.id, false, why.trim())} className={btn.danger}>{L(w.acts.confirm)}</button>
+            <button onClick={() => { setDeclining(false); setWhy(""); }} className={btn.ghost}>{L(w.acts.cancel)}</button>
           </div>
         </div>
       )}
@@ -498,33 +476,34 @@ function OrderAnswer({ s, me, card }: { s: Shipment; me: Me; card?: unknown }) {
 }
 
 /**
- * A change to the order the supplier accepted, put to it by the importer's side: each term from what to what. It accepts
- * the change or declines it with the reason the importer reads; the order stands as accepted until it answers.
+ * A change to the order the supplier accepted, put to it by the importer's side (party-cards.ts orderChangeCard): each
+ * term from what to what. It accepts the change or declines it with the reason the importer reads; the order stands as
+ * accepted until it answers.
  */
 function OrderChange({ s, me, card }: { s: Shipment; me: Me; card?: unknown }) {
   const { L } = useT();
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   const [declining, setDeclining] = useState(false);
   const [why, setWhy] = useState("");
-  const ch = orderChangeToAnswer(s, me.actor), ow = (card as ReturnType<typeof orderChangeWords> | undefined) ?? orderChangeWords(me.st, s);
-  if (!ch) return null;
+  const ow = (card as OrderChangeCard | undefined) ?? orderChangeCard(me.st, s, me.actor);
+  if (!ow.lines.length) return null;
   return (
     <Card id="order-change" className="mt-4 scroll-mt-20 border-sea-300 px-5 py-4">
       {/* (the step above it says the order stands until the supplier answers) */}
       <h2 className="text-[15px] font-semibold">{say(ow.title)}</h2>
-      <ul className="mt-3 divide-y divide-line text-[13px]">{ch.lines.map((l) => <li key={l.en} className="py-2 text-fg">{L(l)}</li>)}</ul>
+      <ul className="mt-3 divide-y divide-line text-[13px]">{ow.lines.map((l) => <li key={l.en} className="py-2 text-fg">{L(l)}</li>)}</ul>
       {!declining ? (
         <div className="mt-3 flex flex-wrap gap-2">
-          <button onClick={() => answerOrderChange(me.actor, s.id, true)} className={btn.primary}><Check className="size-4" />{tx("Accept the change", "اقبلوا التغيير")}</button>
-          <button onClick={() => setDeclining(true)} className={btn.secondary}>{tx("Decline it", "اعتذروا عنه")}</button>
+          <button onClick={() => answerOrderChange(me.actor, s.id, true)} className={btn.primary}><Check className="size-4" />{L(ow.acts.accept)}</button>
+          <button onClick={() => setDeclining(true)} className={btn.secondary}>{L(ow.acts.decline)}</button>
         </div>
       ) : (
         <div className="mt-3 space-y-2">
           <label className={label} htmlFor="change-why">{say(ow.why)}</label>
           <textarea id="change-why" rows={3} value={why} onChange={(e) => setWhy(e.target.value)} maxLength={500} className={field} />
           <div className="flex flex-wrap gap-2">
-            <button disabled={!why.trim()} onClick={() => answerOrderChange(me.actor, s.id, false, why.trim())} className={btn.danger}>{tx("Decline the change", "اعتذروا عن التغيير")}</button>
-            <button onClick={() => { setDeclining(false); setWhy(""); }} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>
+            <button disabled={!why.trim()} onClick={() => answerOrderChange(me.actor, s.id, false, why.trim())} className={btn.danger}>{L(ow.acts.confirm)}</button>
+            <button onClick={() => { setDeclining(false); setWhy(""); }} className={btn.ghost}>{L(ow.acts.cancel)}</button>
           </div>
         </div>
       )}

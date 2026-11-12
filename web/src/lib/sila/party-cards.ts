@@ -1,14 +1,18 @@
-import type { Bi } from "../i18n";
+import { type Bi, listBi } from "../i18n";
+import { fmtNum } from "../format";
+import { COUNTRY, DOC, orderedAs, paymentOf, termsWords } from "./catalog";
+import { dotted, lineName, lineOf } from "./tariff";
+import { UI } from "./ui-words";
 import { advanceWords } from "./acts-words";
 import { creditOf } from "./bank";
 import { collectionTermsWords } from "./bank-words";
-import { shipped, verifyAsk } from "./engine";
+import { isOpen, orderOf, shipped, verifyAsk } from "./engine";
 import { carriageWords } from "./mode-words";
 import { KYB_NAME, KYB_STATUS, kybKeysOf, kybStatus, verifyOfferWords } from "./kyb";
-import { eblRegisterWords } from "./link-words";
+import { eblRegisterWords, orderAnswerWords, orderChangeWords } from "./link-words";
 import { givenOnWords } from "./screening-words";
 import { advanceCard } from "./own-cards";
-import { type Actor, canConfirmPayment, canSetCollectionTerms, messageable, verifiedAsSupplier } from "./policy";
+import { type Actor, canAnswerOrderChange, canConfirmPayment, canSetCollectionTerms, messageable, verifiedAsSupplier } from "./policy";
 import type { Org, Shipment, State } from "./types";
 
 // A party's page cards (party-screen.tsx and its parts) that say where the file stands, as one reader sees them. The
@@ -131,3 +135,48 @@ export function messagesCard(st: State, s: Shipment, org: string, asker?: string
   return { data: { parties, first }, title: b("Messages", "الرسائل") };
 }
 export type MessagesCard = ReturnType<typeof messagesCard>;
+
+/** The order to answer (party-screen.tsx OrderAnswer): the buyer and its papers, the deal, the goods and the documents
+ * the supplier will be asked for, and how it answers. */
+export function orderAnswerCard(st: State, s: Shipment) {
+  const w = orderAnswerWords(st, s), o = st.orgs[s.importer];
+  // (a city that names its country already, "Shuwaikh Industrial, Kuwait", isn't followed by it again)
+  const place = (l: "en" | "ar") => {
+    const city = o ? o.city[l] : "", land = o && COUNTRY[o.country] ? COUNTRY[o.country][l] : "";
+    return [o?.address?.street, o?.address?.postCode, city, land && !city.endsWith(land) ? land : ""].filter(Boolean).join(", ");
+  };
+  const estimate = s.lines.filter((l) => l.estimate).reduce((n, l) => n + l.value, 0), pay = paymentOf(s);
+  // (the pro-forma first: it is asked first, the rest once it is in)
+  const mine = s.checklist.filter((i) => i.owner === s.exporter && isOpen(i)).sort((x, y) => Number(y.type === "PROFORMA") - Number(x.type === "PROFORMA"));
+  const id = (x?: string) => (x ? b(x, x) : undefined);
+  const rows: { label: Bi; value?: Bi; note?: Bi; ltr?: boolean }[] = [
+    { label: b("Buyer", "المشتري"), value: o?.name, note: o?.verified === "verified" ? b(" · verified by Sila", " · وثّقتها صلة") : undefined },
+    { label: b("Registered address", "العنوان المسجّل"), value: o ? b(place("en"), place("ar")) : undefined },
+    { label: DOC.CR.name, value: id(o?.ids.cr), ltr: true },
+    { label: DOC.IL.name, value: id(o?.ids.importLicence), ltr: true },
+    { label: b("Terms", "الشروط"), value: termsWords(s) },
+    { label: b("Payment", "الدفع"), value: pay?.name },
+    { label: b("Route", "المسار"), value: w.route },
+    { label: b("Approximate value", "القيمة التقريبية"), value: estimate > 0 ? b(`${s.currency} ${fmtNum(estimate, "en")}`, `${s.currency} ${fmtNum(estimate, "ar")}`) : undefined, ltr: true },
+  ];
+  return {
+    ...w,
+    read: b("Read it, then accept it or decline it. Your documents are asked once you accept.", "اقرؤوه ثم اقبلوه أو اعتذروا عنه. وتُطلب منكم مستنداتكم بعد قبوله."),
+    rows: rows.filter((r) => !!r.value?.en),
+    goods: { label: b("Goods", "البضاعة"), lines: s.lines.map((l) => { const kw = lineOf(l.hs); return { code: dotted(l.hs), name: kw ? lineName(kw) : l.desc }; }) },
+    docs: mine.length ? { label: b("Your documents", "مستنداتكم"), value: listBi(mine.map((i) => orderedAs(s, i)), { and: false }) } : undefined,
+    acts: { accept: b("Accept the order", "اقبلوا الطلب"), decline: UI.declineIt, confirm: b("Decline the order", "اعتذروا عن الطلب"), cancel: UI.cancel },
+  };
+}
+export type OrderAnswerCard = ReturnType<typeof orderAnswerCard>;
+
+/** A change to the accepted order, put to the supplier (party-screen.tsx OrderChange): what changed, and how it answers. */
+export function orderChangeCard(st: State, s: Shipment, a: Actor) {
+  const ch = orderOf(s)?.change && canAnswerOrderChange(s, a) ? orderOf(s)!.change : undefined;
+  return {
+    ...orderChangeWords(st, s),
+    lines: ch?.lines ?? [],
+    acts: { accept: b("Accept the change", "اقبلوا التغيير"), decline: UI.declineIt, confirm: b("Decline the change", "اعتذروا عن التغيير"), cancel: UI.cancel },
+  };
+}
+export type OrderChangeCard = ReturnType<typeof orderChangeCard>;

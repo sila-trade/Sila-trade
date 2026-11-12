@@ -1,6 +1,6 @@
 import { listBi, type Bi } from "../i18n";
 import { pageOpens } from "./page-opens";
-import { accountLineCard, carriageCard, collectionInstructionCard, eblAccountCard, messagesCard, ownChecksCard, partyAdvanceCard, verifyCard } from "./party-cards";
+import { accountLineCard, carriageCard, collectionInstructionCard, eblAccountCard, messagesCard, orderAnswerCard, orderChangeCard, ownChecksCard, partyAdvanceCard, verifyCard } from "./party-cards";
 import { creditConfirmed, creditOf, creditPending, heldForAdvance, heldForProforma } from "./bank";
 import { creditCancelWords, financingWords } from "./acts-words";
 import { kybStatus } from "./kyb";
@@ -17,7 +17,7 @@ export { pageNames, pageThings };
 import { canAcceptOrder, canAnswerOrderChange, canDate, canHandOver, canOpenAsked, canSendOriginals, canRecordGuarantee, canRecordIndustry, canSetCarriage, declinedOrder, industryLines, mustRegister, type Actor } from "./policy";
 import { stepsOf, stepTitle, UNNAMED_AGENT, type Step } from "./process";
 import { amendmentNote, ownWarnings } from "./doc-words";
-import { askedByWords, askedDueWords, askedItemLine, askedWords, cameInWords, declineAskedWords, handOverAskWords, draftCheckWords, lineIssuesWords, linkHeadWords, orderAnswerWords, orderChangeWords, originalsCardWords } from "./link-words";
+import { askedByWords, askedDueWords, askedItemLine, askedWords, cameInWords, declineAskedWords, handOverAskWords, draftCheckWords, lineIssuesWords, linkHeadWords, originalsCardWords } from "./link-words";
 import { releasedCard } from "./link-card";
 import { originalsFor, originalsSentBy } from "./originals";
 import { sendsFor } from "./procedure";
@@ -94,8 +94,8 @@ export function partyFilePage(st: State, s: Shipment, org: string, a: Actor, lea
     { id: "the step leading the page", shown: !!lead && !led, title: lead?.title, line: lead?.body },
     ...(led ? [steplist] : []),
     cameInBlock(st, s, a),
-    card("the order to answer", !own && org === s.exporter && !ordering, () => orderAnswerWords(st, s)),
-    card("the order change", !own && org === s.exporter && !!orderChangeToAnswer(s, a), () => orderChangeWords(st, s)),
+    card("the order to answer", !own && org === s.exporter && !ordering, () => orderAnswerCard(st, s)),
+    card("the order change", !own && org === s.exporter && !!orderChangeToAnswer(s, a), () => orderChangeCard(st, s, a)),
     card("the credit's cancellation", !own, () => cancelling ? creditCancelWords(st, s, org) : undefined),
     comingBlock(st, s, org),
     ...(led ? [] : [steplist]),
