@@ -48,7 +48,7 @@
    }
   },
   "hand-lists": {
-   "total": 334,
+   "total": 333,
    "files": {
     "web/src/lib/sila/actions.ts": 85,
     "web/src/lib/sila/engine.ts": 61,
@@ -87,7 +87,6 @@
     "web/src/components/sila/file-view.tsx": 1,
     "web/src/components/sila/join-link.tsx": 1,
     "web/src/components/sila/paper-upload.tsx": 1,
-    "web/src/components/sila/party-screen.tsx": 1,
     "web/src/components/sila/submit.tsx": 1,
     "web/src/lib/sila/goods-words.ts": 1,
     "web/src/lib/sila/link-words.ts": 1,

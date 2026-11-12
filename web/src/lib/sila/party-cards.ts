@@ -141,17 +141,15 @@ export type MessagesCard = ReturnType<typeof messagesCard>;
 export function orderAnswerCard(st: State, s: Shipment) {
   const w = orderAnswerWords(st, s), o = st.orgs[s.importer];
   // (a city that names its country already, "Shuwaikh Industrial, Kuwait", isn't followed by it again)
-  const place = (l: "en" | "ar") => {
-    const city = o ? o.city[l] : "", land = o && COUNTRY[o.country] ? COUNTRY[o.country][l] : "";
-    return [o?.address?.street, o?.address?.postCode, city, land && !city.endsWith(land) ? land : ""].filter(Boolean).join(", ");
-  };
+  const land = o && COUNTRY[o.country] && !o.city.en.endsWith(COUNTRY[o.country].en) ? COUNTRY[o.country] : undefined;
+  const id = (x?: string) => (x ? b(x, x) : undefined);
+  const place = o ? listBi([id(o.address?.street), id(o.address?.postCode), o.city, land].filter((x): x is Bi => !!x?.en), { and: false }) : undefined;
   const estimate = s.lines.filter((l) => l.estimate).reduce((n, l) => n + l.value, 0), pay = paymentOf(s);
   // (the pro-forma first: it is asked first, the rest once it is in)
   const mine = s.checklist.filter((i) => i.owner === s.exporter && isOpen(i)).sort((x, y) => Number(y.type === "PROFORMA") - Number(x.type === "PROFORMA"));
-  const id = (x?: string) => (x ? b(x, x) : undefined);
   const rows: { label: Bi; value?: Bi; note?: Bi; ltr?: boolean }[] = [
     { label: b("Buyer", "المشتري"), value: o?.name, note: o?.verified === "verified" ? b(" · verified by Sila", " · وثّقتها صلة") : undefined },
-    { label: b("Registered address", "العنوان المسجّل"), value: o ? b(place("en"), place("ar")) : undefined },
+    { label: b("Registered address", "العنوان المسجّل"), value: place },
     { label: DOC.CR.name, value: id(o?.ids.cr), ltr: true },
     { label: DOC.IL.name, value: id(o?.ids.importLicence), ltr: true },
     { label: b("Terms", "الشروط"), value: termsWords(s) },
