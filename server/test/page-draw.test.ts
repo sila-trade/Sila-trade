@@ -324,6 +324,7 @@ describe("each working page draws from its model", () => {
     ["app/trade/partners/page.tsx", /partnersPage\(/],
     ["app/trade/settings/page.tsx", /settingsPage\(/],
     ["components/sila/kb.tsx", /lineCard\(r\)[\s\S]*circularRow\(x, subjects, !!title\)/],
+    ["components/sila/new-shipment.tsx", /\} = wizardModel\(st, importer, f, supQuery\);/],
     ["app/workspaces/page.tsx", /seatsPage\(me\.seats, me\.seat, invitations\)/],
   ];
   it.each(PAGES)("%s", (path, model) => expect(web(path)).toMatch(model));

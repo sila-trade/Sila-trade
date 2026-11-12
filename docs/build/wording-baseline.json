@@ -3,9 +3,9 @@
  "total": 0,
  "files": {},
  "named": {
-  "total": 448,
+  "total": 444,
   "files": {
-   "web/src/components/sila/new-shipment.tsx": 50,
+   "web/src/components/sila/new-shipment.tsx": 46,
    "web/src/components/sila/entry.tsx": 30,
    "web/src/components/sila/bank-space.tsx": 29,
    "web/src/components/sila/file-view.tsx": 25,
