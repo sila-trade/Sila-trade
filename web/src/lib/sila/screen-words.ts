@@ -25,7 +25,6 @@ import { sheetWords } from "./sheet-words";
 import { arrivedWords, brokerWaitsWords, dutyExemptWords, guideItemLine, paymentStepWords } from "./guide-words";
 import { blIssueWords } from "./bl-words";
 import { advanceWords, creditCancelWords, financingWords, surrenderAnswerWords } from "./acts-words";
-import { declarationCard } from "./declaration-card";
 import { dueOn, whereNow } from "./desk-card";
 import { stepsOf } from "./process";
 import { journeySteps } from "./journey";
@@ -154,8 +153,7 @@ export function screenWords(st: State, s: Shipment, org: string, a: Actor): { sc
   if (s.financing && org === s.importer) add("the financing", financingWords(st, s, org));
   // (as advance-payment.tsx shows it: the importer its line on paying, the seller its payment's state)
   if (s.payment === "advance" && (org === s.importer || org === s.exporter)) { const aw = advanceWords(st, s); add("the payment in advance", org === s.importer ? [aw.paid] : s.advanceReceived ? [aw.confirmed] : [aw.title, aw.where]); }
-  // the broker's declaration sheet (broker/declaration/page.tsx)
-  if (org === s.broker) add("the declaration sheet", declarationCard(st, s, a));
+  // (the broker's declaration sheet carries its card in its page model: declaration-page.ts)
   // an eBL's title, its steps and what its holder may do (paper.tsx EblTitle), and each document's details (DocModal)
   for (const doc of s.docs.map((id) => st.docs[id]).filter((d) => !!d && seesDoc(st, s, org, d.id))) {
     add("a document's details", docDetailsWords(st, doc));

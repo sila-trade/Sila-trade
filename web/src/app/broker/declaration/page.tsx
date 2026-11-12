@@ -113,9 +113,9 @@ function Inner() {
   const pkg = `/broker/package/?id=${s.id}`;
   // where the declaration stands, what holds the signing and what only flags, as this person reads it
   // (declaration-card.ts): the same for every brokerage
-  const c = declarationCard(st, s, me.actor), { toPrepare, held } = c.data;
   // (the sheet's lines as its model has them, said once: declaration-page.ts declarationSheetPage, what the walks read)
   const sheet = declarationSheetPage(st, s, me.actor), line = (id: string) => sheet.find((x) => x.id === id)?.line;
+  const c = (sheet.find((x) => x.id === "the declaration's steps")?.card as ReturnType<typeof declarationCard> | undefined) ?? declarationCard(st, s, me.actor), { toPrepare, held } = c.data;
   const status = say(line("the declaration's steps")) || undefined;
 
   // the steps, as the rules core lays them out (declaration-page.ts): approve and sign (Sila fills the sheet in: nothing

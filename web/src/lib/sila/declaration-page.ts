@@ -65,7 +65,8 @@ export function declarationSheetPage(st: State, s: Shipment, a: Actor): PageBloc
   const c = declarationCard(st, s, a), open = c.data.toPrepare;
   // (the sheet draws these blocks' lines as they come from here, said once: page.ts onePage)
   return onePage([
-    { id: "the declaration's steps", shown: true, title: b("Steps", "الخطوات"), line: c.status, steps: declarationSteps(st, s, a) },
+    // (the declaration's card rides on its steps: the sheet draws the card the model carries, the walks read it with the page)
+    { id: "the declaration's steps", shown: true, title: b("Steps", "الخطوات"), line: c.status, steps: declarationSteps(st, s, a), card: c },
     { id: "still open", shown: open.length > 0, title: b("Still open", "لم يكتمل بعد"), line: c.open?.sub, rows: open.map((x) => ({ heading: x.reason, sentence: true as const })) },
     { id: "the filing package", shown: true, act: true, title: b("Filing package", "ملف التقديم"), line: c.package.sub,
       rows: c.notes.map((n) => ({ heading: n.label, line: n.found?.en ? n.found : undefined })) },

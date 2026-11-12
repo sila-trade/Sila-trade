@@ -92,6 +92,15 @@ describe("the file as customs reads it is drawn from its model", () => {
   });
 });
 
+describe("the declaration sheet draws the card its model carries", () => {
+  const model = web("lib/sila/declaration-page.ts"), screen = web("app/broker/declaration/page.tsx");
+  it("the sheet's steps carry the declaration's card, and the sheet draws that card", () => {
+    // (the walks read the card where the model has it, in place of a list of the screen's words)
+    expect(model).toMatch(/id: "the declaration's steps",[^\n]*card: c \}/);
+    expect(screen).toMatch(/sheet\.find\(\(x\) => x\.id === "the declaration's steps"\)\?\.card/);
+  });
+});
+
 describe("a document set's page is drawn from its model", () => {
   const all = web("lib/sila/set-page.ts"), screen = web("components/sila/bank-set.tsx");
   const model = all.slice(all.indexOf("export function bankSetPage("), all.indexOf("export function setMakerPage("));

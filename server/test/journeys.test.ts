@@ -21,7 +21,7 @@ import { customsFilePage } from "@core/customs-page";
 import { declarationSheetPage } from "@core/declaration-page";
 import { bankSetPage } from "@core/set-page";
 import { agencyFilePage } from "@core/agency-page";
-import { pageSeen, pageWords, type PageBlock } from "@core/page";
+import { cardWords, pageSeen, pageWords, type PageBlock } from "@core/page";
 import { fmtDate } from "../../web/src/lib/format";
 import { OTHER_MODES_WORDS } from "@core/mode-words";
 import { creditCancelWords } from "@core/acts-words";
@@ -1026,19 +1026,23 @@ function ownWords(org: string): { screen: string; words: { en: string; ar: strin
   const v = view(org), seen = v.shipments.find((x) => x.id === file().id), p = planOf(org), pa = planOf(org, arabic);
   if (!seen) return [];
   const lead = p && pa ? { title: { en: p.title, ar: pa.title }, body: { en: typeof p.body === "string" ? p.body : "", ar: typeof pa.body === "string" ? pa.body : "" }, step: p.step, links: [p.primary, p.secondary].flatMap((x) => x?.kind === "link" ? [x.href] : []) } : undefined;
-  const names = new Set(Object.values(st.orgs).flatMap((o) => [o.name.en, o.short.en]));
   // (its cards, and the originals sent back: what the list of the screen's words held; the step leading the page and the
   // guide's steps are held to the page's own checks, saidTwiceOnPage, and to the file, staleWords, as they were)
-  const carried = (bs: PageBlock[]) => bs.filter((b) => b.card !== undefined || b.id === "the originals back");
-  if (!fileViewHere(seen, org)) return lead ? pageWords(carried(partyFilePage(v, seen, org, actor(org), lead)), "its page on the file", names) : [];
+  const sheet = org === seen.broker ? carriedWords(declarationSheetPage(v, seen, actor(org)), "its declaration sheet") : [];
+  if (!fileViewHere(seen, org)) return lead ? carriedWords(partyFilePage(v, seen, org, actor(org), lead), "its page on the file") : [];
   const own = ownFilePage(v, seen, org, actor(org), lead, undefined, org === seen.broker ? "broker" : "trade");
-  return (["overview", "documents", "customs"] as const).flatMap((tab) => pageWords(carried(own[tab]), `its file's ${tab} tab`, names));
+  return [...(["overview", "documents", "customs"] as const).flatMap((tab) => carriedWords(own[tab], `its file's ${tab} tab`, ["the originals back"])), ...sheet];
+}
+/** The cards a page's blocks carry, each card's words (page.ts cardWords), and the words of the blocks named: what the
+ * list of the screen's words held, read where the page has it. */
+function carriedWords(blocks: PageBlock[], page: string, whole: string[] = []): { screen: string; words: { en: string; ar: string } }[] {
+  const names = new Set(Object.values(st.orgs).flatMap((o) => [o.name.en, o.short.en]));
+  return [...blocks.filter((b) => b.shown && b.card !== undefined).flatMap((b) => cardWords(`${page}, ${b.id}`, b.card, names)), ...pageWords(blocks.filter((b) => whole.includes(b.id)), page, names)];
 }
 /** Every sentence of the cards the file as customs reads it carries in its model (customs-page.ts), tab by tab, with where
  * it stands: what the walks hold to what every text must hold, as they do a party's (ownWords). */
 function customsWords(c: NonNullable<ReturnType<typeof customsSeen>>): { screen: string; words: { en: string; ar: string } }[] {
-  const names = new Set(Object.values(st.orgs).flatMap((o) => [o.name.en, o.short.en]));
-  return Object.entries(customsFilePage(c.v, c.seen, c.a)).flatMap(([tab, bs]) => pageWords(bs.filter((b) => b.card !== undefined || b.id === "where it stands"), `its file's ${tab} tab`, names));
+  return Object.entries(customsFilePage(c.v, c.seen, c.a)).flatMap(([tab, bs]) => carriedWords(bs, `its file's ${tab} tab`, ["where it stands"]));
 }
 function screenProps(where: string, who: string, words: { screen: string; words: { en: string; ar: string } }[], self?: string) {
   const s = file();
