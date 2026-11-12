@@ -3,6 +3,7 @@ import { advanceWords } from "./acts-words";
 import { creditOf } from "./bank";
 import { collectionTermsWords } from "./bank-words";
 import { shipped, verifyAsk } from "./engine";
+import { carriageWords } from "./mode-words";
 import { KYB_NAME, KYB_STATUS, kybKeysOf, kybStatus, verifyOfferWords } from "./kyb";
 import { eblRegisterWords } from "./link-words";
 import { givenOnWords } from "./screening-words";
@@ -37,12 +38,9 @@ export type PartyAdvanceCard = NonNullable<ReturnType<typeof partyAdvanceCard>>;
 export function carriageCard(st: State, s: Shipment) {
   const sea = s.mode === "sea" && (s.billKind ?? "paper") === "paper";
   if (shipped(s) || (s.payment === "lc" && creditOf(st, s)) || (!sea && s.mode !== "land")) return undefined;
-  const [now, ask, then, next]: [Bi, Bi, Bi | undefined, { bulk?: boolean; multimodal?: boolean }] = sea
-    ? s.bulk ? [b("In bulk on a chartered vessel, under a charter party bill of lading.", "سائبة على سفينة مستأجرة، بسند شحن صادر بموجب مشارطة إيجار."), b("In containers after all?", "في حاويات بدلاً من ذلك؟"), undefined, { bulk: false }]
-      : [b("In containers.", "في حاويات."), b("In bulk, on a chartered vessel?", "سائبة، على سفينة مستأجرة؟"), b("The transport document becomes a charter party bill of lading, with a weight certificate in place of the packing list.", "يصبح مستند النقل سند شحن بموجب مشارطة إيجار، مع شهادة وزن بدلاً من قائمة التعبئة."), { bulk: true }]
-    : s.multimodal ? [b("Under one multimodal bill of lading from origin.", "بموجب سند شحن واحد متعدد الوسائط من بلد الشحن."), b("The truck's consignment note instead?", "إشعار شحن الشاحنة بدلاً منها؟"), undefined, { multimodal: false }]
-      : [b("By road, under the truck's consignment note.", "براً، بموجب إشعار شحن الشاحنة."), b("One multimodal bill of lading from origin?", "سند شحن واحد متعدد الوسائط من بلد الشحن؟"), b("By sea to a GCC port and on by truck, on one bill in place of the road consignment note.", "بحراً إلى ميناء خليجي ثم بالشاحنة، بسند شحن واحد بدلاً من إشعار الشحن البري."), { multimodal: true }];
-  return { data: { next }, now, ask, then };
+  const w = carriageWords(sea, !!s.bulk, !!s.multimodal);
+  const next: { bulk?: boolean; multimodal?: boolean } = sea ? { bulk: !s.bulk } : { multimodal: !s.multimodal };
+  return { data: { next }, now: w.now, ask: w.ask, then: w.then };
 }
 export type CarriageCard = NonNullable<ReturnType<typeof carriageCard>>;
 

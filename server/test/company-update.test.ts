@@ -58,7 +58,9 @@ describe("updating the company's details", () => {
   it("the screens take the status from that one place (audit A6)", () => {
     const read = (f: string) => require("node:fs").readFileSync(require("node:path").join(__dirname, "../../web/src", f), "utf8");
     expect(read("components/shell.tsx")).toMatch(/verifyingWords\(me\.st, me\.org\)\.banner/);
-    expect(read("app/trade/papers/page.tsx")).toMatch(/L\(verifyingWords\(st, me\.org\)\.title\)/);
-    expect(read("app/trade/papers/page.tsx")).not.toMatch(/tx\("Verification pending"/);
+    // (the papers page draws its model, papers-page.ts, which takes the status from there)
+    expect(read("lib/sila/papers-page.ts")).toMatch(/verifyingWords\(st, o\)\.title/);
+    expect(read("app/trade/papers/page.tsx")).toMatch(/say\(page\.verified\.title\)/);
+    for (const f of ["app/trade/papers/page.tsx", "lib/sila/papers-page.ts"]) expect(read(f)).not.toMatch(/"Verification pending"/);
   });
 });

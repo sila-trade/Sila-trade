@@ -314,8 +314,9 @@ describe("a busy broker's requests, the first to arrive first (W6)", () => {
     const f = (id: string, eta?: string) => ({ id, eta });
     expect(byArrival([f("a", "2026-11-20T00:00:00.000Z"), f("b"), f("c", "2026-11-06T00:00:00.000Z"), f("d", ""), f("e", "2026-11-08T21:30:00.000Z"), f("g", "2026-11-09T05:00:00.000Z")]).map((x) => x.id))
       .toEqual(["c", "e", "g", "a", "b", "d"]);
-    const table = fs.readFileSync(path.join(import.meta.dirname, "../../web/src/components/sila/table.tsx"), "utf8");
-    expect(table).toContain('return tab === "archive" ? found : byArrival(found);');
+    // (the list's model orders it, list-page.ts fileList; the table draws it)
+    const list = fs.readFileSync(path.join(import.meta.dirname, "../../web/src/lib/sila/list-page.ts"), "utf8");
+    expect(list).toContain('return tab === "archive" ? xs : byArrival(xs);');
   });
   it("lists the documents due by day, then by arrival, each line naming its file", () => {
     // fifteen files all due today, in no order, and two of one supplier's files of the same goods read alike

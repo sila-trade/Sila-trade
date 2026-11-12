@@ -74,3 +74,12 @@ export const knownLaterWords = (m?: Mode): Bi => {
   return b(`Only what you know today. Dates, ${t.en}, the invoice number, weights and packages come later, from the booking and the supplier's own documents.`,
     `بما تعرفونه اليوم فقط. المواعيد و${t.ar} ورقم الفاتورة والأوزان والطرود تأتي لاحقاً من الحجز ومن مستندات المورد نفسها.`);
 };
+
+/** How the goods travel, the supplier's to change before they ship (party-cards.ts carriageCard): by sea in containers
+ * or in bulk on a chartered vessel, by road under the truck's consignment note or under one multimodal bill from
+ * origin. Each: how they go now, the change offered, and what the change means. */
+export const carriageWords = (sea: boolean, bulk: boolean, multimodal: boolean): { now: Bi; ask: Bi; then?: Bi } => sea
+  ? bulk ? { now: b("In bulk on a chartered vessel, under a charter party bill of lading.", "سائبة على سفينة مستأجرة، بسند شحن صادر بموجب مشارطة إيجار."), ask: b("In containers after all?", "في حاويات بدلاً من ذلك؟") }
+    : { now: b("In containers.", "في حاويات."), ask: b("In bulk, on a chartered vessel?", "سائبة، على سفينة مستأجرة؟"), then: b("The transport document becomes a charter party bill of lading, with a weight certificate in place of the packing list.", "يصبح مستند النقل سند شحن بموجب مشارطة إيجار، مع شهادة وزن بدلاً من قائمة التعبئة.") }
+  : multimodal ? { now: b("Under one multimodal bill of lading from origin.", "بموجب سند شحن واحد متعدد الوسائط من بلد الشحن."), ask: b("The truck's consignment note instead?", "إشعار شحن الشاحنة بدلاً منها؟") }
+    : { now: b("By road, under the truck's consignment note.", "براً، بموجب إشعار شحن الشاحنة."), ask: b("One multimodal bill of lading from origin?", "سند شحن واحد متعدد الوسائط من بلد الشحن؟"), then: b("By sea to a GCC port and on by truck, on one bill in place of the road consignment note.", "بحراً إلى ميناء خليجي ثم بالشاحنة، بسند شحن واحد بدلاً من إشعار الشحن البري.") };
