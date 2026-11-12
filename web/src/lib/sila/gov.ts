@@ -5,7 +5,7 @@ import { lineOf } from "./tariff";
 import type { DocType, Org, Shipment, State } from "./types";
 import { valuationUses } from "./value";
 import { CARRIAGE_TYPES, originGroup, PERMIT_DOCS } from "./catalog";
-import { askerOfDoc } from "./engine";
+import { askerOfDoc, creditOnly } from "./engine";
 import { agenciesOn } from "./env";
 
 // What customs and each agency use from a file, by Kuwait's import procedure. Customs clears the goods on the
@@ -92,7 +92,8 @@ export function govNeeds(st: Pick<State, "docs" | "orgs">, s: Shipment, org: str
   if (!d) return false;
   // (a document a party asked for is between it and the company it asked: engine.ts isAsk)
   if (askerOfDoc(st, s, id)) return false;
-  if (usesHere(st, s, org, d.type) && valuationUses(st, s, d.type)) return true;
+  // (what only the letter of credit calls for is the sale's and its banks': engine.ts creditOnly)
+  if (usesHere(st, s, org, d.type) && valuationUses(st, s, d.type) && !creditOnly(st, s, d.type)) return true;
   return answersFor(s, org, id);
 }
 

@@ -1,8 +1,8 @@
 import { CARRIAGE_TYPES, isBill } from "./catalog";
 import { agencyDue, bodyOf, forAgency } from "./agency";
 import { authority } from "./law";
-import { askedOnly, askerOfDoc, askersOf, askOfDoc, inAsk, isAsk, fileParties, fromFiling, gateOf, isDeclared, isOpen, isReleased, partiesOf, RELEASED_BY, strangersOn, CHECK } from "./engine";
-import { answersFor, CUSTOMS, govNeeds, govSkips, govUses, isGov } from "./gov";
+import { askedOnly, askerOfDoc, askersOf, askOfDoc, creditOnly, inAsk, isAsk, fileParties, fromFiling, gateOf, isDeclared, isOpen, isReleased, partiesOf, RELEASED_BY, strangersOn, CHECK } from "./engine";
+import { answersFor, CUSTOMS, govNeeds, govSkips, isGov } from "./gov";
 import { valuationUses } from "./value";
 import { clock } from "./env";
 import { sellerCarries } from "./incoterms";
@@ -192,10 +192,10 @@ const BROKER_SKIPS: DocType[] = ["LC", "BOE", "PN", "GUARANTEE", "PAYREQ", "REMI
 /**
  * Does the file's broker use a document of this kind: what the declaration, the agencies' applications and collecting
  * the goods take; never the banks' papers, the deal's own or the carrier's letter of indemnity, nor what only the credit
- * calls for unless customs uses it too.
+ * calls for (engine.ts creditOnly: a packing list or certificate of origin customs needs as well is the broker's too).
  */
 export const brokerUses = (st: Pick<State, "docs" | "orgs">, s: Shipment, type: DocType) => !BROKER_SKIPS.includes(type) && valuationUses(st, s, type)
-  && (!s.checklist.some((i) => i.type === type && i.addedBy === "credit") || govUses(st, CUSTOMS).includes(type));
+  && !creditOnly(st, s, type);
 /** What the shipper hands whoever issues the transport document, to draft it and book the cargo. */
 const SHIPPER_PAPERS: DocType[] = ["INV", "PL", "SI", "BKRQ", "VGM", "DGD"];
 const PACKING_PAPERS: DocType[] = ["PL", "SI", "VGM", "DGD"];
@@ -222,8 +222,8 @@ export function usersOf(st: St, s: Shipment, type: DocType, id?: string, known?:
   // the forwarder drafts the transport document from the shipper's papers: until it has issued it
   const issuesBl = !!s.forwarder && s.checklist.some((i) => CARRIAGE_TYPES.includes(i.type) && i.owner === s.forwarder && isOpen(i));
   // what only the credit calls for stays between the sale's parties and their banks: never customs' or an agency's
-  const creditOnly = s.checklist.some((i) => i.type === type && i.addedBy === "credit");
-  const gov = s.customs.shared && !isDeclared(s) && !creditOnly ? [CUSTOMS, ...agencies].filter((o) => (id ? govNeeds(st, s, o, id) : !govSkips(st, s, o, type))) : [];
+  const onlyCredit = creditOnly(st, s, type);
+  const gov = s.customs.shared && !isDeclared(s) && !onlyCredit ? [CUSTOMS, ...agencies].filter((o) => (id ? govNeeds(st, s, o, id) : !govSkips(st, s, o, type))) : [];
   const broker = !!s.broker && brokerUses(st, s, type);
   // a document sent in answer to customs' or an agency's question goes to whoever asked, whenever it comes
   const askers = id ? s.checklist.filter((i) => i.doc === id && i.question).map((i) => s.customs.questions.find((q) => q.id === i.question)?.org ?? CUSTOMS) : [];
@@ -273,7 +273,7 @@ const autoTypes = (s: Shipment) => [...new Set(s.checklist.filter((i) => i.owner
 export function autoGov(st: St, s: Shipment): boolean {
   if (isDeclared(s)) return false;
   const gov = [CUSTOMS, ...Object.values(st.orgs).filter((o) => o.kind === "agency" && forAgency(st, s, o)).map((o) => o.id)].filter((o) => !!st.orgs[o]);
-  return autoTypes(s).some((t) => t !== "LC" && !s.checklist.some((i) => i.type === t && i.addedBy === "credit") && gov.some((o) => !govSkips(st, s, o, t)));
+  return autoTypes(s).some((t) => t !== "LC" && !creditOnly(st, s, t) && gov.some((o) => !govSkips(st, s, o, t)));
 }
 
 /**
@@ -425,6 +425,11 @@ const bankDocsOf = (st: Pick<State, "bankSets">, s: Shipment): Shipment["bankDoc
   const w = docsWithBank(st, s);
   return w ? { ask: w.ask, ...(w.ended ? { ended: w.ended } : {}) } : false;
 };
+/** The file's documents in a bank's set, by id, for a party that won't see the sets themselves. */
+const inBankSetsOf = (st: Pick<State, "bankSets">, s: Shipment) => {
+  const ids = [...new Set((st.bankSets ?? []).filter((x) => x.shipment === s.id).flatMap((x) => x.docs))];
+  return ids.length ? ids : undefined;
+};
 /** What a step went past that is the sale's and its banks' to know. */
 const BANK_FLAGS = ["bill_at_bank"];
 /** Steps taken past a flag that are the sale's and its banks' (a telex release under the banks, a credit asked for). */
@@ -548,7 +553,7 @@ function releasedTo(st: State, org: string): State {
     const checklist = s.checklist
       // customs and an agency don't see the items they have no use for at all (the credit, the arrival notice), nor
       // what only the credit calls for; the broker sees what it sends or works with (not the banks' papers)
-      .filter((i) => !skipped(i.type, i.question) && !((gov || broker) && i.addedBy === "credit") && !bankRow(i) && (!broker || i.owner === org || users(i.type).includes(org) || i.asker === org)
+      .filter((i) => !skipped(i.type, i.question) && !((gov || broker) && i.addedBy === "credit" && creditOnly(st, s, i.type)) && !bankRow(i) && (!broker || i.owner === org || users(i.type).includes(org) || i.asker === org)
         // what customs or an agency asked of someone else is between them and the importer's side; and each body
         // reads its own questions only
         && !(away && i.addedBy === "customs" && i.owner !== org) && !(gov && !!i.question && askerOf(i.question) !== org)
@@ -667,6 +672,8 @@ function releasedTo(st: State, org: string): State {
         // (and paid through the banks, whether the documents are still with the importer's bank, and what releases them:
         // not which bank, to the broker, nor what the bank recorded)
         bankDocs: (s.payment === "cad" || s.payment === "lc") && !gov ? bankDocsOf(st, s) : undefined,
+        // (and which of its documents went to a bank in a set, without the set: what may still be corrected)
+        inBankSets: (s.payment === "cad" || s.payment === "lc") && !gov ? inBankSetsOf(st, s) : undefined,
         ...(gov ? { originals: undefined, payment: undefined } : {}) } : {}),
       // (and to a company on it only by what it was asked: not the order's terms, how the goods are paid for, their
       // financing or their exemption; nor who else is on the file, the importer included: only whoever asked it (the

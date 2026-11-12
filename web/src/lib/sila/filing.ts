@@ -8,6 +8,7 @@ export { paidAtEntry } from "./engine";
 import { CUSTOMS, govNeeds, govUses } from "./gov";
 import { currentDocs, SALE_CHECKS } from "./view";
 import { clock } from "./env";
+import { kgPer } from "./units";
 import type { Doc, DocType, Line, Org, Shipment, State } from "./types";
 import { dutyEstimate, FX_CBK, hasRate, lineOf, ratesAsOf, toKwd, type Who } from "./tariff";
 import { customsValue, valueUplift, type ValuePart } from "./value";
@@ -255,7 +256,7 @@ export function tariffQty(l: Line, packed?: Line): { qty: number; unit: Bi } | u
   const key = unit.en, u = (l.unit ?? "").trim().toLowerCase().replace(/\.$/, "");
   const net = packed?.netKg || l.netKg;
   if (key === "kg") {
-    const qty = net || (/^(kgs?|kgm|kilos?|kilograms?)$/.test(u) ? l.qty : /^(t|mt|tne|tons?|tonnes?)$/.test(u) ? l.qty * 1000 : 0);
+    const qty = net || l.qty * (kgPer(l.unit) ?? 0);
     return qty ? { qty, unit } : undefined;
   }
   if (key === "packages") { const qty = packed?.packages || l.packages; return qty ? { qty, unit } : undefined; }

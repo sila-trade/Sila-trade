@@ -12,7 +12,7 @@ import { fabricating } from "./env";
 import { inForce, seesDoc, usersOf } from "./view";
 import { docOn, eblBill, TRANSPORT_ITEMS, isBill } from "./catalog";
 import { permitsFirst } from "./process";
-import { lowerFirst, owns, upperFirst } from "../i18n";
+import { arFem, lowerFirst, owns, upperFirst } from "../i18n";
 import { partAr } from "./parties";
 
 // The import's procedure as far as Sila goes, in one place: what each step of a file waits for, in the order Kuwait's
@@ -107,11 +107,14 @@ export const addsFor = (st: Pick<State, "orgs">, s: Shipment, a: Actor, it: Chec
  * paper bill whose originals are out (corrected against the full set, returned for correction). A credit is amended by
  * its bank, what is issued or signed in Sila is amended there, and a company paper is renewed on the company's account.
  */
+/** A document of the file that went to a bank in a set (as the sets show it, or the view says where they aren't seen). */
+const inBankSet = (st: St, s: Shipment, id: string) =>
+  (st.bankSets ?? []).some((x) => x.shipment === s.id && x.docs.includes(id)) || !!s.inBankSets?.includes(id);
 const correctsOwn = (st: St, s: Shipment, a: Actor, it: ChecklistItem) => {
   const doc = it.doc ? st.docs[it.doc] : undefined;
   if (!doc || isOpen(it) || it.fromPapers || it.type === "LC" || it.type === "MANDATE" || doc.ebl || s.bl?.doc === doc.id) return false;
   if (it.owner !== a.org && !((addsFor(st, s, a, it) || sendsFor(s, a, it)) && doc.addedFor === it.owner)) return false;
-  if ((st.bankSets ?? []).some((x) => x.shipment === s.id && x.docs.includes(doc.id))) return false;
+  if (inBankSet(st, s, doc.id)) return false;
   if (["approved", "filed", "audited", "released"].includes(s.declaration.state)) return false;
   return !(it.type === "BL" && s.originalsSent);
 };
@@ -132,9 +135,9 @@ export function submitBlockers(st: St, s: Shipment, a: Actor, it: ChecklistItem)
     && x.docs.includes(it.doc!) && ["discrepant", "returned"].includes(x.acts?.at(-1)?.kind ?? ""));
   // (before they are presented, a document Sila's check against the credit holds them on is the sender's to correct: a
   // new version takes its place, and they go to the bank once nothing holds them)
-  const toCorrect = s.payment === "lc" && !!it.doc && it.owner === a.org && !(st.bankSets ?? []).some((x) => x.shipment === s.id && x.docs.includes(it.doc!))
+  const toCorrect = s.payment === "lc" && !!it.doc && it.owner === a.org && !inBankSet(st, s, it.doc)
     && againstTerms(st, s).some((r) => r.ok === false && !r.credit && r.docs.includes(it.doc!));
-  if (!isOpen(it) && !amending && !refused && !toCorrect && !correctsOwn(st, s, a, it)) out.push(blocker("already_in", `The ${lower(it.label.en)} is already in`, `${it.label.ar} مقدّمة بالفعل`));
+  if (!isOpen(it) && !amending && !refused && !toCorrect && !correctsOwn(st, s, a, it)) out.push(blocker("already_in", `The ${lower(it.label.en)} is already in`, `${it.label.ar} ${arFem(it.label.ar) ? "مقدّمة" : "مقدّم"} بالفعل`));
   // a paper bill sent back once its originals were out: the corrected one is issued against the full set, which comes back
   // first from whoever holds it
   if (it.type === "BL" && s.originalsBack && !s.originalsBack.sent) out.push(blocker("originals_out",

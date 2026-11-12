@@ -5,7 +5,7 @@ import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
 import { seesDoc, viewFor } from "@core/view";
-import { planFor } from "@core/plan";
+import { correctable, planFor } from "@core/plan";
 
 // the bank's advice to the importer: its own document, uploaded with what it asks (the documents' amount)
 const advise = (a: Parameters<typeof COMMANDS.sendAdvice>[1], file: string, setId: string, number: string) => {
@@ -33,6 +33,31 @@ const confirmCoo = () => COMMANDS.resolveReview(st, seller, `RV-0415-COO`);
 beforeEach(() => { resetEnv(); st = seed(AT); setEnv({ now: () => Date.parse(AT) + 86_400_000 }); });
 
 describe("the documents under a credit", () => {
+  it("a document gone to the bank isn't offered for correction to a sender that doesn't see the set (the line's bill)", () => {
+    // the line sends the bill from its own link, the last document the credit calls for: the set goes to the bank with
+    // it, without the line on it (hosted run M1, 12 November: the line's link then offered "Send a corrected version",
+    // which the server refused as "already in")
+    const line = { org: "pearl", person: "p-pearl" };
+    const bl = itemOf("BL"), was = st.docs[bl.doc!];
+    file().line = "pearl"; bl.owner = "pearl"; bl.doc = undefined; bl.state = "to_submit";
+    confirmCoo();
+    expect(sets()).toHaveLength(0);
+    COMMANDS.submitDocument(st, line, FILE, bl.key, pdf("bl"), "link", undefined,
+      { number: was.number, date: was.date, issuingBody: "Pearl Gulf Line", vessel: was.vessel, voyage: was.voyage, consignee: was.consignee, packages: was.packages, grossKg: was.grossKg, container: was.container });
+    expect(sets()[0]?.docs).toContain(itemOf("BL").doc);
+    // the line's view, as the projection gives it: no set it isn't on
+    const seen = viewFor(st, "pearl");
+    seen.bankSets = (seen.bankSets ?? []).filter((x) => x.org === "pearl" || x.to === "pearl" || x.via === "pearl");
+    const sf = seen.shipments.find((x) => x.id === FILE)!;
+    expect(correctable(seen, sf, line, sf.checklist.find((i) => i.type === "BL")!)).toBe(false);
+    // (said in Arabic as the bill's name agrees: "سند الشحن مقدّم", masculine; the invoice's "مقدّمة")
+    const refusal = (f: () => void) => { try { f(); } catch (e) { return e as { code: string; reason: { en: string; ar: string } }; } throw new Error("not refused"); };
+    const bill = refusal(() => COMMANDS.submitDocument(st, line, FILE, itemOf("BL").key, pdf("bl2"), "link"));
+    expect(bill).toMatchObject({ code: "already_in", reason: { en: "The bill of lading is already in" } });
+    expect(bill.reason.ar).toMatch(/^سند الشحن مقدّم بالفعل$/);
+    expect(refusal(() => COMMANDS.submitDocument(st, seller, FILE, itemOf("INV").key, pdf("inv2"), "link")).reason.ar).toMatch(/مقدّمة بالفعل$/);
+  });
+
   it("reach the bank as they come in, and are presented with the last of them", () => {
     // in already: the bank sees it; not yet confirmed by its sender, nothing is presented
     expect(seesDoc(st, file(), "qibla", itemOf("INV").doc!)).toBe(true);

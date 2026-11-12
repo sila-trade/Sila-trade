@@ -515,8 +515,24 @@ export function packingListOwed(st: Pick<State, "docs">, s: Shipment, part?: num
   if (inv.partial) return { en: "The invoice is shipped in parts: the packing list gives the part this shipment carries", ar: "تُشحن الفاتورة على أجزاء: تذكر قائمة التعبئة الجزء الذي تحمله هذه الشحنة" };
   return keptWhy(packingKept(st, s));
 }
-const keptWhy = (kept: ReturnType<typeof packingKept>): Bi | undefined => kept === "credit" ? { en: "The letter of credit calls for it", ar: "يطلبها الاعتماد المستندي" }
+const CREDIT_KEPT: Bi = { en: "The letter of credit calls for it", ar: "يطلبها الاعتماد المستندي" };
+const keptWhy = (kept: ReturnType<typeof packingKept>): Bi | undefined => kept === "credit" ? CREDIT_KEPT
   : kept === "food" ? { en: "The goods are food: it gives each item's batch and expiry", ar: "البضاعة غذائية: تذكر تشغيلة كل صنف وتاريخ انتهائه" } : undefined;
+
+/**
+ * Whether only the letter of credit asks for a document of this kind on the file: its row is the credit's, and nothing
+ * else asks for it. The credit's row stands for customs' too where both ask for the same kind (repack and reorigin add
+ * no second one): the packing list an invoice doesn't stand in for, the certificate of origin for an invoice that
+ * doesn't certify the origin (Customs Instruction 43/2024). What only the credit asks for goes to the bank alone; the
+ * rest goes to the broker and customs as any document they use (view.ts usersOf, gov.ts govNeeds, the file's views).
+ */
+export function creditOnly(st: Pick<State, "docs">, s: Shipment, type: DocType): boolean {
+  if (!s.checklist.some((i) => i.type === type && i.addedBy === "credit")) return false;
+  if (s.checklist.some((i) => i.type === type && i.addedBy !== "credit" && !i.question && !isAsk(i))) return false;
+  if (type === "PL") { const why = packingListOwed(st, s); return !why || why === CREDIT_KEPT; }
+  if (type === "COO") return !uncertifiedInvoices(st, s).length;
+  return true;
+}
 /**
  * Why the file needs a packing list whatever its invoice gives: a credit that calls for one, or food (each item's batch
  * and expiry, PAFN Resolution 6/2023 Arts. 15 and 54). What the invoice form tells its sender, too.

@@ -1946,7 +1946,7 @@ export function askLine(st: State, a: Actor, shipId: string, line: string | NewP
   const it = blItemOf(s);
   need(it, "no_bill", "This file has no bill of lading to issue", "لا سند شحن لإصداره في هذا الملف");
   need(ownsBill(s, a), "not_yours", `The ${billOn(s).en} is another party's to arrange`, `يتولى طرف آخر ${billOn(s).ar}`);
-  need(isOpen(it), "already_in", `The ${billOn(s).en} is already in`, `${billOn(s).ar} مقدّمة بالفعل`);
+  need(isOpen(it), "already_in", `The ${billOn(s).en} is already in`, `${billOn(s).ar} ${arFem(billOn(s).ar) ? "مقدّمة" : "مقدّم"} بالفعل`);
   const id = partyFor(st, line, "carrier", s.mode);
   need(id, "no_line", "Name the shipping line", "سمّوا الخط الملاحي");
   s.line = id;

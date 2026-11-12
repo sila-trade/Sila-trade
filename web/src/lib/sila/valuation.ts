@@ -2,6 +2,7 @@ import { type Bi, lowerFirst, noStop } from "../i18n";
 import { HOME } from "./home";
 import { COUNTRY } from "./catalog";
 import { fabricating } from "./env";
+import { kgPer } from "./units";
 import { dutyLine, hasRate, toKwd } from "./tariff";
 import type { Line, Shipment } from "./types";
 
@@ -65,7 +66,7 @@ const UNIT_OF: Record<string, "item" | "m2"> = { pcs: "item", sets: "item", "m²
  */
 /** A line's net weight: as the document states it, else its quantity where that is a weight (goods sold by the kilo or the tonne). */
 export const lineKg = (l: Pick<Line, "netKg" | "qty" | "unit">): number =>
-  l.netKg || (/^(kg|kgs|kilos?|kilograms?)$/i.test(l.unit ?? "") ? l.qty : /^(t|mt|tonnes?|tons?|metric tons?)$/i.test(l.unit ?? "") ? l.qty * 1000 : 0) || 0;
+  l.netKg || l.qty * (kgPer(l.unit) ?? 0) || 0;
 
 /** `rate`: the line's rate as the file pays duty (engine.ts `stakeRate`); the tariff's where not given. `side`: which
  * way the value is weighed, under the benchmark or over it, each on the measure kinder to the trader that way. */

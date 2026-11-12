@@ -1082,6 +1082,11 @@ export type Shipment = {
    * importer's bank, and what releases them to the importer (false: released, or not paid through the banks)
    */
   bankDocs?: { ask: "pay" | "accept" | "settle"; ended?: "returned" | "delivered" } | false;
+  /**
+   * In the view of a party that doesn't see the banks' sets (the line, the forwarder): which of the file's documents
+   * went to a bank in one. Such a document is corrected only once that bank refuses or returns it (UCP 600 Art. 16).
+   */
+  inBankSets?: string[];
   /** in the view of the delivery order's issuer, which doesn't see the eBL until it is surrendered to it: who holds it */
   eblHeldBy?: string;
   /** Steps taken while the procedure still had something open, at the discretion of whoever took them (docs/adr/0018). */
