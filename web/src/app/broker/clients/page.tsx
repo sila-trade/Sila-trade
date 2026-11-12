@@ -6,7 +6,6 @@ import { ArrowLeft, ShieldCheck, ShieldOff } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
 import { OrgLine, useNow, useSay, useTx } from "@/components/sila/bits";
 import { ClientFiles } from "@/components/sila/client";
-import { clientsOf } from "@/lib/sila/broker-words";
 import { nowMinute } from "@/components/sila/bits";
 import { Thread } from "@/components/sila/messages";
 import { InvitationShare } from "@/components/sila/share-link";
@@ -14,15 +13,10 @@ import { SubmitModal } from "@/components/sila/submit";
 import { Badge, btn, Card, CardHeader, cx, Empty, TabBar } from "@/components/ui";
 import { HasOwnBack } from "@/components/shell";
 import { endMandate } from "@/lib/sila/store";
-import { fmtDate } from "@/lib/format";
-import { DOC, HS_NAME } from "@/lib/sila/catalog";
-import { lineName, lineOf } from "@/lib/sila/tariff";
+import { DOC } from "@/lib/sila/catalog";
+import { clientPage } from "@/lib/sila/client-page";
 import { dotted, useTariff } from "@/components/sila/tariff-codes";
-import { DAY, isOpen, owedNow, stage } from "@/lib/sila/engine";
 import { useMe } from "@/lib/sila/me";
-import { PERIODS } from "@/lib/sila/periods";
-import { filesWords, openFilesWords } from "@/lib/sila/count-words";
-import { stillNeededDocsWords, youOweWords } from "@/lib/sila/broker-words";
 import { conversationWithWords } from "@/lib/sila/org-words";
 
 /**
@@ -33,7 +27,7 @@ function Profile() {
   const id = useSearchParams().get("id") ?? "";
   const router = useRouter();
   const me = useMe();
-  const { L, lang } = useT();
+  const { L } = useT();
   const tx = useTx(), say = useSay();
   const now = useNow();
   useTariff();
@@ -45,26 +39,12 @@ function Profile() {
   useEffect(() => { if (!id) router.replace("/broker/"); }, [id, router]);
   if (!me || !id) return null;
   const st = me.st;
-  const c = clientsOf(me, nowMinute()).find((x) => x.id === id);
-  if (!c) return <Card><Empty icon="contacts" title={tx("Client not found", "العميل غير موجود")} sub={tx("It may not have appointed your brokerage.", "ربما لم يفوّض مكتبكم.")} action={<Link href="/broker/" className={btn.secondary}>{tx("Back to the desk", "العودة إلى المكتب")}</Link>} /></Card>;
-  const org = st.orgs[id];
-  const m = c.mandate;
-  const papers = st.papers.filter((p) => p.org === id);
-  const suppliers = [...new Set(c.files.map((s) => s.exporter))].map((x) => st.orgs[x]).filter(Boolean);
-  const hs = new Map<string, number>();
-  for (const s of c.files) for (const i of s.checklist) if (i.type === "INV" && i.doc) for (const l of st.docs[i.doc]?.lines ?? []) if (l.hs.length === 12) hs.set(l.hs, (hs.get(l.hs) ?? 0) + 1);
-  const outstanding = c.open.reduce((n, s) => n + s.checklist.filter(isOpen).length, 0);
-  const count = (k: ReturnType<typeof stage>) => c.open.filter((s) => stage(s) === k).length;
-  const owe = owedNow(c.open, me.org.id, now).length;
-  const summary: [number, string, string][] = [
-    [count("problems"), tx("to fix", "للتصحيح"), "text-bad"],
-    [owe, say(youOweWords(owe)), "text-warn"],
-    [count("ready"), tx("ready to declare", "جاهز للبيان"), "text-ok"],
-    [count("collecting"), tx("collecting", "قيد جمع المستندات"), "text-fg"],
-    [count("declared"), tx("declared", "قُدّم البيان"), "text-fg"],
-  ];
+  // the client as its page's model has it (client-page.ts clientPage): its appointment, files, papers, suppliers and codes
+  const page = clientPage(me, id, now, nowMinute());
+  if (!page) return <Card><Empty icon="contacts" title={tx("Client not found", "العميل غير موجود")} sub={tx("It may not have appointed your brokerage.", "ربما لم يفوّض مكتبكم.")} action={<Link href="/broker/" className={btn.secondary}>{tx("Back to the desk", "العودة إلى المكتب")}</Link>} /></Card>;
+  const { c, org, mandate: m } = page.data;
   const selFile = sel ? st.shipments.find((x) => x.id === sel.id) : undefined;
-  const unread = st.messages.filter((x) => x.from === id && x.to === me.org.id && !x.read).length;
+  const unread = page.unread;
 
   return (
     <>
@@ -72,11 +52,11 @@ function Profile() {
         <HasOwnBack /><Link href="/broker/" className={cx(btn.ghost, "-ms-3 mb-2")}><ArrowLeft className="size-4 rtl:-scale-x-100" />{tx("Client files", "ملفات العملاء")}</Link>
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="title min-w-0 max-w-full text-[22px] text-fg sm:text-[26px]"><OrgLine org={org} /></h1>
-          {m && <Badge tone={m.state === "active" ? "ok" : m.state === "pending" ? "warn" : "neutral"}>{m.state === "active" ? tx("Appointed", "مفوَّض") : m.state === "pending" ? (org.member ? tx("Waiting for the client's signature", "بانتظار توقيع العميل") : tx("Invited", "مدعوّ")) : tx("Appointment ended", "انتهى التفويض")}</Badge>}
+          {page.appointed && <Badge tone={page.appointed.tone}>{say(page.appointed.label)}</Badge>}
         </div>
-        {m?.state === "pending" && !org.member && (
+        {page.invite && (
           <div className="mt-3">
-            <p className="mb-2 text-[13px] text-muted">{tx("Not registered yet. Send it its invitation link:", "لم يسجّل بعد. أرسلوا إليه رابط دعوته:")}</p>
+            <p className="mb-2 text-[13px] text-muted">{say(page.invite)}</p>
             <InvitationShare st={st} from={me.org.id} org={org.id} />
           </div>
         )}
@@ -84,8 +64,8 @@ function Profile() {
           {[org.ids.cr && (/^CR\b/i.test(org.ids.cr) ? org.ids.cr : `${tx("CR", "السجل التجاري")} ${org.ids.cr}`), org.ids.importLicence && `${say(DOC.IL.name)} ${org.ids.importLicence}`, L(org.city ?? { en: "", ar: "" })].filter(Boolean).join(" · ")}
         </div>
         <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-[13.5px] text-muted">
-          <span>{c.open.length === 0 ? tx("No open files", "لا ملفات مفتوحة") : say(openFilesWords(c.open.length))}{outstanding > 0 && <> · {say(stillNeededDocsWords(outstanding))}</>}</span>
-          {summary.filter(([n]) => n > 0).map(([n, label, tone]) => <span key={label}><span className={cx("font-semibold tabular-nums", tone)}>{n}</span> {label}</span>)}
+          <span>{say(page.open)}{page.needed && <> · {say(page.needed)}</>}</span>
+          {page.summary.map((x) => <span key={x.label.en}><span className={cx("font-semibold tabular-nums", x.data.tone)}>{x.data.n}</span> {say(x.label)}</span>)}
         </div>
       </div>
 
@@ -117,7 +97,7 @@ function Profile() {
             <Card>
               <CardHeader title={tx("Appointment", "التفويض")} />
               <div className="space-y-2.5 px-5 py-4 text-[12.5px]">
-                <div className="flex justify-between gap-3"><span className="text-muted">{tx("Since", "منذ")}</span><span>{fmtDate(m.from, lang)}</span></div>
+                <div className="flex justify-between gap-3"><span className="text-muted">{tx("Since", "منذ")}</span><span>{page.appointed && say(page.appointed.since)}</span></div>
                 <div className="flex items-center gap-1.5 border-t border-line pt-2.5 text-muted">
                   {m.shareWithCustoms ? <><ShieldCheck className="size-4 shrink-0 text-sea-500" />{tx("Consents to share files with customs", "يوافق على مشاركة الملفات مع الجمارك")}</> : <><ShieldOff className="size-4 shrink-0" />{tx("No consent to share with customs", "لا موافقة على المشاركة مع الجمارك")}</>}
                 </div>
@@ -137,31 +117,28 @@ function Profile() {
 
           <Card>
             <CardHeader title={tx("Company papers", "أوراق الشركة")} sub={tx("Kept once and added to every new file.", "تُحفظ مرة وتُضاف إلى كل ملف جديد.")} />
-            {papers.length === 0 ? <p className="px-5 py-4 text-[12.5px] text-muted">{tx("None yet.", "لا شيء بعد.")}</p> : (
+            {page.papers.length === 0 ? <p className="px-5 py-4 text-[12.5px] text-muted">{tx("None yet.", "لا شيء بعد.")}</p> : (
               <ul className="divide-y divide-line text-[12.5px]">
-                {papers.map((p) => {
-                  const left = p.validUntil ? new Date(p.validUntil).getTime() - now : Infinity;
-                  return <li key={p.doc} className="flex items-center justify-between gap-3 px-5 py-2.5"><span>{L(DOC[p.type].short)}</span><span className={cx(left < PERIODS.paperExpiryWarnDays * DAY ? "font-medium text-warn" : "text-muted")}>{p.validUntil ? fmtDate(p.validUntil, lang) : tx("no expiry", "دون انتهاء")}</span></li>;
-                })}
+                {page.papers.map((p) => <li key={p.data.doc} className="flex items-center justify-between gap-3 px-5 py-2.5"><span>{L(p.name)}</span><span className={cx(p.data.soon ? "font-medium text-warn" : "text-muted")}>{say(p.until)}</span></li>)}
               </ul>
             )}
           </Card>
 
           <Card>
-            <CardHeader title={tx("Usual suppliers", "المورّدون المعتادون")} count={suppliers.length} />
-            {suppliers.length === 0 ? <p className="px-5 py-4 text-[12.5px] text-muted">{tx("None yet.", "لا شيء بعد.")}</p> : (
-              <ul className="divide-y divide-line text-[12.5px]">{suppliers.map((o) => <li key={o.id} className="px-5 py-2.5"><OrgLine org={o} /></li>)}</ul>
+            <CardHeader title={tx("Usual suppliers", "المورّدون المعتادون")} count={page.suppliers.length} />
+            {page.suppliers.length === 0 ? <p className="px-5 py-4 text-[12.5px] text-muted">{tx("None yet.", "لا شيء بعد.")}</p> : (
+              <ul className="divide-y divide-line text-[12.5px]">{page.suppliers.map((o) => <li key={o} className="px-5 py-2.5"><OrgLine org={st.orgs[o]} /></li>)}</ul>
             )}
           </Card>
 
           <Card>
             <CardHeader title={tx("HS codes used for this client", "الرموز المستخدمة لهذا العميل")} sub={tx("So the same goods are declared the same way.", "لتُصرَّح البضائع نفسها بالطريقة نفسها.")} />
-            {hs.size === 0 ? <p className="px-5 py-4 text-[12.5px] text-muted">{tx("None yet.", "لا شيء بعد.")}</p> : (
+            {page.codes.length === 0 ? <p className="px-5 py-4 text-[12.5px] text-muted">{tx("None yet.", "لا شيء بعد.")}</p> : (
               <ul className="divide-y divide-line text-[12.5px]">
-                {[...hs].map(([code, n]) => (
-                  <li key={code} className="flex items-center justify-between gap-3 px-5 py-2.5">
-                    <span className="min-w-0"><span className="ltr font-mono text-[12px]">{dotted(code)}</span> <span className="text-muted">{L(lineOf(code) ? lineName(lineOf(code)!) : HS_NAME[code.slice(0, 4)] ?? { en: "", ar: "" })}</span></span>
-                    <span className="shrink-0 text-faint">{say(filesWords(n))}</span>
+                {page.codes.map((x) => (
+                  <li key={x.data.code} className="flex items-center justify-between gap-3 px-5 py-2.5">
+                    <span className="min-w-0"><span className="ltr font-mono text-[12px]">{dotted(x.data.code)}</span> <span className="text-muted">{L(x.name)}</span></span>
+                    <span className="shrink-0 text-faint">{say(x.files)}</span>
                   </li>
                 ))}
               </ul>
