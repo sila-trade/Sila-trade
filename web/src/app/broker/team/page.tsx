@@ -5,9 +5,8 @@ import { TeamCard } from "@/components/sila/team";
 import { CloseCompanyCard } from "@/components/sila/close-account";
 import { ContactLine, PaperDetail } from "@/components/sila/change-email";
 import { useMe } from "@/lib/sila/me";
-import { teamOf } from "@/lib/sila/roles";
+import { brokerTeamPage } from "@/lib/sila/team-page";
 import { useT } from "@/components/i18n-provider";
-import { preparedApprovedWords } from "@/lib/sila/broker-words";
 import { DOC } from "@/lib/sila/catalog";
 
 
@@ -17,9 +16,8 @@ export default function Team() {
   const { L, lang } = useT();
   const tx = useTx(), say = useSay();
   if (!me) return null;
-  const st = me.st;
-  const files = st.shipments.filter((s) => s.broker === me.org.id);
-  const team = teamOf(st, me.person);
+  // the team as its model has it (team-page.ts brokerTeamPage): the declarations each person prepared and approved
+  const team = brokerTeamPage(me).rows;
   return (
     <>
       <PageHeader title={tx("Team", "الفريق")}
@@ -41,17 +39,12 @@ export default function Team() {
         <Card className="h-fit">
           <CardHeader title={tx("Declarations by person", "البيانات حسب الشخص")} />
           <ul className="divide-y divide-line">
-            {team.map((p) => {
-              const prepared = files.filter((s) => s.declaration.preparedBy === p.id);
-              const approved = files.filter((s) => s.declaration.approvedBy === p.id);
-              const clients = [...new Set(prepared.map((s) => s.importer))];
-              return (
-                <li key={p.id} className="px-5 py-3.5">
-                  <div className="flex items-center justify-between gap-3"><span className="text-[13.5px] font-semibold">{L(p.name)}</span><span className="text-[12px] text-muted">{say(preparedApprovedWords(prepared.length, approved.length))}</span></div>
-                  {clients.length > 0 && <div className="mt-0.5 text-[12.5px] text-muted">{tx("Clients", "العملاء")}: {clients.map((c) => L(st.orgs[c].short)).join(lang === "ar" ? "، " : ", ")}</div>}
+            {team.map((p) => (
+                <li key={p.data.person} className="px-5 py-3.5">
+                  <div className="flex items-center justify-between gap-3"><span className="text-[13.5px] font-semibold">{L(p.name)}</span><span className="text-[12px] text-muted">{say(p.line)}</span></div>
+                  {p.clients.length > 0 && <div className="mt-0.5 text-[12.5px] text-muted">{tx("Clients", "العملاء")}: {p.clients.map(L).join(lang === "ar" ? "، " : ", ")}</div>}
                 </li>
-              );
-            })}
+            ))}
           </ul>
         </Card>
       </div>
