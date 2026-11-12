@@ -4,8 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowUp, Check, CheckCheck, FileText, Link2, MessageSquarePlus, Search, X } from "lucide-react";
 import { fmtTime, fmtWhen, homeAt, kwDay } from "@/lib/format";
 import type { Bi } from "@/lib/i18n";
-import { docOn, PROFILE } from "@/lib/sila/catalog";
-import { agentRoleOf, hash, partiesOf, stage } from "@/lib/sila/engine";
+import { docOn } from "@/lib/sila/catalog";
+import { hash, partiesOf, stage } from "@/lib/sila/engine";
 import { messageable } from "@/lib/sila/policy";
 import type { Me } from "@/lib/sila/me";
 import { byLink, messagesBetween, readMessages, sendMessage } from "@/lib/sila/store";
@@ -298,7 +298,7 @@ export function Thread({ me, other, person: asked, shipment, files, types, class
 // ------------------------------------------------------------------ the inbox
 
 // the companies this organisation can write to, and its folders of conversations (inbox.ts)
-import { contactsOf, foldersOf, type Folder } from "@/lib/sila/inbox";
+import { contactsOf, foldersOf, partyOpen, roleIn, unreadIn, type Folder } from "@/lib/sila/inbox";
 export { contactsOf, foldersOf };
 
 /** A folder's row: the shipment (its reference and goods) or "General", the latest message, and how many are unread. */
@@ -341,20 +341,12 @@ export function Inbox({ me, base, file, other, person }: { me: Me; base: string;
   const sel = folders.find((f) => f.id === file);
   const shown = folders.filter((f) => !q.trim() || `${f.id} ${f.s ? `${f.s.goods.en} ${f.s.goods.ar}` : tx("General", "عام")} ${f.parties.map((o) => `${o.short.en} ${o.short.ar}`).join(" ")}`.toLowerCase().includes(q.trim().toLowerCase()));
   const mine = me.org.id;
-  const unreadFrom = (f: Folder, org: string) => me.st.messages.filter((m) => m.from === org && m.to === mine && !m.read && (f.s ? m.shipment === f.s.id : !m.shipment)).length;
-  // the party open in the folder: the one asked for, else whoever wrote last and is unread, else the broker or its client
-  const party = sel && (sel.parties.find((o) => o.id === other) ?? sel.parties.find((o) => unreadFrom(sel, o.id) > 0)
-    ?? sel.parties.find((o) => o.id === (me.ws === "broker" ? sel.s?.importer : sel.s?.broker)) ?? sel.parties[0]);
-  const kindOf = (id: string) => { const o = me.st.orgs[id]; return o?.kind === "broker" ? tx("Customs broker", "المخلّص الجمركي") : o?.kind === "bank" ? tx("Bank", "البنك")
-    : o?.kind === "customs" ? tx("Customs", "الجمارك") : o?.kind === "agency" ? tx("Government agency", "جهة حكومية") : o?.kind === "carrier" ? tx("Shipping line or agent", "خط ملاحي أو وكيل")
-    : o?.profile ? L(PROFILE[o.profile]) : tx("Trading company", "شركة تجارية"); };
+  const unreadFrom = (f: Folder, org: string) => unreadIn(me.st, mine, f, org);
+  // the party open in the folder, and what each party is (inbox.ts partyOpen, roleIn)
+  const party = sel && partyOpen(me, sel, other);
   // the companies to write to about no shipment (Sila's team writes to whoever asks it, from Help)
   const contacts = mine === OPERATOR ? [] : contactsOf(me);
-  const client = (id: string) => me.st.mandates.some((m) => m.state !== "ended" && m.broker === mine && m.importer === id);
-  // without a file: Sila's team (help.tsx), a broker's client, or the company by what it is
-  const role = (s: Shipment | undefined, id: string) => !s ? (id === OPERATOR ? tx("Sila's team", "فريق صلة") : client(id) ? tx("Client", "العميل") : kindOf(id))
-    : id === s.importer ? tx("Importer", "المستورد") : id === s.exporter ? tx("Supplier", "المورد") : id === s.forwarder ? tx("Forwarder", "وكيل الشحن")
-    : id === s.agent ? tx(agentRoleOf(me.st, s).en, agentRoleOf(me.st, s).ar) : me.st.orgs[id]?.kind === "bank" ? tx("Bank", "البنك") : tx("Customs broker", "المخلّص الجمركي");
+  const role = (s: Shipment | undefined, id: string) => L(roleIn(me.st, mine, s, id));
 
   if (folders.length === 0 && !contacts.length) return <Card><Empty icon="inbox" title={tx("No conversations yet", "لا محادثات بعد")} sub={mine === OPERATOR ? tx("What companies ask from Help comes here.", "يصل هنا ما تسأله الشركات من المساعدة.") : tx("Each shipment has its own folder here, with its parties.", "لكل شحنة مجلدها هنا مع أطرافها.")} /></Card>;
   return (

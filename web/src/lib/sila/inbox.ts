@@ -1,9 +1,11 @@
+import type { Bi } from "../i18n";
 import { GENERAL } from "./actions";
-import { partiesOf } from "./engine";
+import { PROFILE } from "./catalog";
+import { agentRoleOf, partiesOf } from "./engine";
 import { OPERATOR } from "./gov";
 import { fileContacts, reachable } from "./plan";
 import { isLive, isParty, messageable } from "./policy";
-import type { Me, Message, Org, Shipment } from "./types";
+import type { Me, Message, Org, Shipment, State } from "./types";
 
 // The messages screen's lists (components/sila/messages.tsx): the companies an organisation can write to about no
 // shipment, and its folders of conversations, as sendMessage allows them (policy.ts messageable).
@@ -46,4 +48,31 @@ export function foldersOf(me: Pick<Me, "st" | "org">, other?: string, file?: str
   const general: Folder[] = others.size ? [{ id: GENERAL, parties: [...others].map((id) => st.orgs[id]).filter((o): o is Org => !!o && reachable(st, o)), ...summary(loose) }] : [];
   return [...files, ...general].filter((f) => f.parties.length || f.last)
     .sort((a, b) => (b.last?.at ?? "").localeCompare(a.last?.at ?? "") || (b.s?.createdAt ?? "").localeCompare(a.s?.createdAt ?? ""));
+}
+
+const bi = (en: string, ar: string): Bi => ({ en, ar });
+
+/** Unread messages to this organisation from `org` in a folder. */
+export const unreadIn = (st: Pick<State, "messages">, mine: string, f: Folder, org: string) =>
+  st.messages.filter((m) => m.from === org && m.to === mine && !m.read && (f.s ? m.shipment === f.s.id : !m.shipment)).length;
+
+/** The party a folder opens on: the one asked for, else whoever wrote last and is unread, else the broker or its client,
+ * else the first. */
+export function partyOpen(me: Pick<Me, "st" | "org" | "ws">, f: Folder, other?: string): Org | undefined {
+  const mine = me.org.id;
+  return f.parties.find((o) => o.id === other) ?? f.parties.find((o) => unreadIn(me.st, mine, f, o.id) > 0)
+    ?? f.parties.find((o) => o.id === (me.ws === "broker" ? f.s?.importer : f.s?.broker)) ?? f.parties[0];
+}
+
+/** What a party is, beside its name in the inbox: on a file, its part on it; about no shipment, Sila's team, a broker's
+ * client, or what the company is. */
+export function roleIn(st: State, mine: string, s: Shipment | undefined, id: string): Bi {
+  if (s) return id === s.importer ? bi("Importer", "المستورد") : id === s.exporter ? bi("Supplier", "المورد") : id === s.forwarder ? bi("Forwarder", "وكيل الشحن")
+    : id === s.agent ? agentRoleOf(st, s) : st.orgs[id]?.kind === "bank" ? bi("Bank", "البنك") : bi("Customs broker", "المخلّص الجمركي");
+  if (id === OPERATOR) return bi("Sila's team", "فريق صلة");
+  if (st.mandates.some((m) => m.state !== "ended" && m.broker === mine && m.importer === id)) return bi("Client", "العميل");
+  const o = st.orgs[id];
+  return o?.kind === "broker" ? bi("Customs broker", "المخلّص الجمركي") : o?.kind === "bank" ? bi("Bank", "البنك")
+    : o?.kind === "customs" ? bi("Customs", "الجمارك") : o?.kind === "agency" ? bi("Government agency", "جهة حكومية") : o?.kind === "carrier" ? bi("Shipping line or agent", "خط ملاحي أو وكيل")
+    : o?.profile ? PROFILE[o.profile] : bi("Trading company", "شركة تجارية");
 }
