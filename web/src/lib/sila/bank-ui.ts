@@ -39,7 +39,6 @@ export const BANK_ACTS_UI = {
   instruction: b("Instruction", "التعليمات"),
   itsNameAndAddress: b("Its name and address", "اسمه وعنوانه"),
   leaveItEmptyToRelease: b("Leave it empty to release the documents free of payment.", "اتركوه فارغاً للإفراج عن المستندات دون سداد."),
-  letterOfCredit: b("Letter of credit", "اعتماد مستندي"),
   maturesOn: b("Matures on", "تستحق في"),
   maturityDateOfTheAccepted: b("Maturity date of the accepted draft", "تاريخ استحقاق الكمبيالة المقبولة"),
   no: b("No", "لا"),

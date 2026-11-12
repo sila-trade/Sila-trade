@@ -7,7 +7,7 @@ import { fmtDate } from "@/lib/format";
 import { clock } from "@/lib/sila/env";
 import { actMatures, adviceWords,  answerCollectionWords,   collectionTermsLine, collectionTermsWords, decisionWords,  goodsAtBankWords, instructBankWords, instructionLine, presentationAnswerWords, presentSetWords, receiveOriginalsWords, recordActWords, sendAdviceWords, sendOriginalsWords,  toBankLabel, unpaidDo, waiverAnswerWords } from "@/lib/sila/bank-words";
 import { actName, protestOnReturn, callsOnFile,  DISPOSAL, dueFrom, importerAsk, maturityDiffers, nextActs, presetAct, SHORT, shortDue, shortOwed, tenorText, unpaidAdvice, unpaidInstruction, eucp } from "@/lib/sila/bank";
-import { DOC, docAs } from "@/lib/sila/catalog";
+import { DOC, docAs, paymentOf } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
 import {      canAnswerCollection,   canDeclineAmendment, canDeclineCredit,   canReleaseGoods } from "@/lib/sila/policy";
 import { sendAdvice, sendSetOriginals, receiveOriginals, answerAmendment, answerCollection, answerWaiver, declineAmendment, declineCredit, honourCollection, instructCollection, presentBankSet, recordBankAct, refuseCollection, releaseGoods, setCollectionTerms } from "@/lib/sila/store";
@@ -463,7 +463,7 @@ function PresentButton({ s, me, set }: { s: Shipment; me: Me; set: BankSet }) {
           { label: say(BANK_ACTS_UI.documents), value: say(w.docs) },
           { label: say(toBankLabel(s)), value: bank },
           ...(s.sellerBank ? [{ label: say(BANK_ACTS_UI.through), value: L(me.st.orgs[s.sellerBank]?.name ?? { en: "", ar: "" }) }] : through.trim() ? [{ label: say(BANK_ACTS_UI.through), value: through.trim() }] : []),
-          { label: say(BANK_ACTS_UI.under), value: s.payment === "lc" ? say(BANK_ACTS_UI.letterOfCredit) : say(BANK_ACTS_UI.documentaryCollection) },
+          { label: say(BANK_ACTS_UI.under), value: say(paymentOf(s)?.name ?? BANK_ACTS_UI.documentaryCollection) },
         ]}
         confirmLabel={say(BANK_ACTS_UI.signAndPresent)}
         onSigned={() => { presentBankSet(me.actor, s.id, set.id, through); setSigning(false); setOpen(false); }} />

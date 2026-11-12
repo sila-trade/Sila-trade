@@ -3,11 +3,8 @@
  "total": 0,
  "files": {},
  "named": {
-  "total": 342,
+  "total": 241,
   "files": {
-   "web/src/components/sila/new-shipment.tsx": 46,
-   "web/src/components/sila/entry.tsx": 30,
-   "web/src/components/sila/file-view.tsx": 25,
    "web/src/app/register/page.tsx": 15,
    "web/src/app/platform/checks/page.tsx": 11,
    "web/src/app/solutions/banks/page.tsx": 11,
@@ -75,7 +72,7 @@
   }
  },
  "placed": {
-  "total": 76,
+  "total": 71,
   "files": {
    "web/src/lib/sila/guide.ts": 12,
    "web/src/lib/sila/plan.ts": 7,
@@ -87,14 +84,11 @@
    "web/src/lib/sila/filing.ts": 4,
    "web/src/lib/sila/process.ts": 3,
    "web/src/lib/sila/seed.ts": 3,
-   "web/src/components/sila/entry.tsx": 2,
-   "web/src/components/sila/file-view.tsx": 2,
    "web/src/lib/sila/ebl-words.ts": 2,
    "web/src/lib/sila/parties-card.ts": 2,
    "web/src/app/page.tsx": 1,
    "web/src/app/solutions/government/page.tsx": 1,
    "web/src/app/solutions/importers/page.tsx": 1,
-   "web/src/components/sila/new-shipment.tsx": 1,
    "web/src/components/sila/place-picker.tsx": 1,
    "web/src/components/sila/sailing.tsx": 1,
    "web/src/lib/sila/actions.ts": 1,

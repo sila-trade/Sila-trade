@@ -30,7 +30,7 @@ export function BlPaper({ f, st, kind, className }: { f: BlForm; st: State; kind
     return `${order ? say(BILL_UI.toTheOrderOf) : ""}${L(o.name)}${city ? `, ${city}` : ""}${country && !city.includes(country) ? `, ${country}` : ""}`;
   };
   const k = kind ?? f.kind ?? "ebl";
-  const title = k === "swb" ? say(DOC.SWB.name) : f.house ? say(BILL_UI.houseBillOfLading) : say(BILL_UI.billOfLading);
+  const title = k === "swb" ? say(DOC.SWB.name) : f.house ? say(DOC.HBL.name) : say(DOC.BL.name);
   const box = (head: string, body: React.ReactNode, wide = false) => (
     <div className={cx("border-line-strong px-3 py-2", wide && "col-span-2")}><div className="text-[10.5px] font-medium text-muted">{head}</div><div className="mt-0.5 text-[12px] leading-snug text-fg">{body}</div></div>
   );

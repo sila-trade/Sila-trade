@@ -6,7 +6,7 @@ import { planBi } from "@/lib/sila/plan";
 import { wordsOf } from "./page-block";
 import type { PageBlock } from "@/lib/sila/page";
 import { agenciesOn } from "@/lib/sila/env";
-import { agentFieldFor } from "@/lib/sila/mode-words";
+import { agentFieldFor, SEA_BILL_FIELDS, BULK_CARGO } from "@/lib/sila/mode-words";
 import { openingWords } from "@/lib/sila/goods-words";
 import { isGov } from "@/lib/sila/gov";
 import { AgenciesCard } from "./agency";
@@ -65,18 +65,20 @@ import { TERM } from "@/lib/sila/terms";
 import { HOME } from "@/lib/sila/home";
 import { FinancingCard } from "./financing";
 import { amendWords, brokerModalWords, closeOf, closeWords, creditDrawWords, customsCardWords, customsSwitchWords, historyTitle, originalsBackWords, returnReasonWords } from "@/lib/sila/file-words";
+import { FILE_UI } from "@/lib/sila/file-ui";
+import { UI } from "@/lib/sila/ui-words";
 
 /** The file's identity: back link, number, goods, stage and route, then the stage tracker. Kept short so the tabs sit high. */
 export function FileHeader({ s, me, back, actions }: { s: Shipment; me?: Me; back?: { href: string; label: React.ReactNode }; actions?: React.ReactNode }) {
   const { L } = useT();
-  const tx = useTx();
+  const say = useSay();
   return (
     <div className="rise mb-5">
       {/* on a phone the tab bar carries the way back: one arrow, not two */}
       {back && <><HasOwnBack /><Link href={back.href} className="-mt-2 mb-1 hidden items-center gap-1.5 py-2 text-[13px] font-medium text-muted hover:text-fg lg:inline-flex"><ArrowLeft className="size-4 rtl:-scale-x-100" />{back.label}</Link></>}
       <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
         <div className="min-w-0">
-          <div className="mb-1 text-[13px] text-muted">{tx("Shipment file", "ملف الشحنة")} <span className="ltr font-mono text-[12.5px]">{s.id}</span></div>
+          <div className="mb-1 text-[13px] text-muted">{say(FILE_UI.shipmentFile)} <span className="ltr font-mono text-[12.5px]">{s.id}</span></div>
           <h1 className="title text-[22px] text-fg sm:text-[26px]"><bdi>{L(s.goods)}</bdi></h1>
           {/* the trader's stage is the trader's: to an officer it would read as an instruction */}
           <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5">{!(me && isGov(me.st, me.org.id)) && <StageBadge s={s} />}<RouteLine s={s} compact /></div>
@@ -90,7 +92,7 @@ export function FileHeader({ s, me, back, actions }: { s: Shipment; me?: Me; bac
 
 export function DocumentsCard({ s, me, onView, onSubmit, card }: { s: Shipment; me: Me; onView: (id: string) => void; onSubmit?: (key: string) => void; card?: OtherDocsCard }) {
   const { L, lang } = useT();
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   const [adding, setAdding] = useState(false);
   const [replacing, setReplacing] = useState<Doc | null>(null);
   // (the card as the page model has it: own-cards.ts otherDocsCard, the documents beyond the checklist and earlier
@@ -101,7 +103,7 @@ export function DocumentsCard({ s, me, onView, onSubmit, card }: { s: Shipment; 
   return (
     <Card>
       <CardHeader title={say(c.title)} count={c.rows.length || undefined} sub={say(c.sub)}
-        action={canAdd ? <button onClick={() => setAdding(true)} className={cx(btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}><Plus className="size-4" />{tx("Add", "إضافة")}</button> : undefined} />
+        action={canAdd ? <button onClick={() => setAdding(true)} className={cx(btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}><Plus className="size-4" />{say(FILE_UI.add)}</button> : undefined} />
       <AddDocument s={s} me={me} open={adding} onClose={() => setAdding(false)} onSubmit={onSubmit} />
       {replacing && <AddDocument key={replacing.id} s={s} me={me} open replace={replacing} onClose={() => setReplacing(null)} />}
       {c.empty && <p className="px-5 py-3.5 text-[12.5px] text-muted">{say(c.empty)}</p>}
@@ -116,7 +118,7 @@ export function DocumentsCard({ s, me, onView, onSubmit, card }: { s: Shipment; 
               </span>
               <Eye className="size-4 text-faint" />
             </button>
-            {canReplace(me.st, s, me.actor, d) && <button onClick={() => setReplacing(d)} className="shrink-0 px-4 text-[12.5px] font-medium text-accent-text">{tx("New version", "إصدار جديد")}</button>}
+            {canReplace(me.st, s, me.actor, d) && <button onClick={() => setReplacing(d)} className="shrink-0 px-4 text-[12.5px] font-medium text-accent-text">{say(FILE_UI.newVersion)}</button>}
           </li>
         ); })}
       </ul>
@@ -126,7 +128,6 @@ export function DocumentsCard({ s, me, onView, onSubmit, card }: { s: Shipment; 
 
 export function CustomsCard({ s, me, card }: { s: Shipment; me: Me; card?: unknown }) {
   const { L, lang } = useT();
-  const tx = useTx();
   const canShare = mayShare(me.st, me.actor, s);
   // sharing is one step: the documents in now that the post and the agencies use go with it
   const share = canShare && !s.customs.shared ? govShare(me.st, s, me.org.id) : undefined;
@@ -135,26 +136,26 @@ export function CustomsCard({ s, me, card }: { s: Shipment; me: Me; card?: unkno
   return (
     <Card>
       {/* whoever has the switch reads where things stand on it; anyone else in the header and the card */}
-      <CardHeader title={tx("Customs", "الجمارك")} sub={<>{w.status && <>{say(w.status)} · </>}{say(w.post)}</>} action={atCustoms(s) ? <ShieldCheck className="size-5 text-sea-500" /> : <ShieldOff className="size-5 text-faint" />} />
+      <CardHeader title={say(FILE_UI.customs)} sub={<>{w.status && <>{say(w.status)} · </>}{say(w.post)}</>} action={atCustoms(s) ? <ShieldCheck className="size-5 text-sea-500" /> : <ShieldOff className="size-5 text-faint" />} />
       <div className="space-y-2.5 px-5 py-4 text-[12.5px] empty:hidden">
         {s.customs.reviewed ? (
-          <div className="flex items-start gap-2 rounded-xl bg-ok-soft px-3 py-2 text-ok"><Check className="mt-0.5 size-4 shrink-0" /><span>{tx("Reviewed before arrival by", "رُوجع قبل الوصول من")} {L(me.st.people[s.customs.reviewed.by]?.name ?? { en: "", ar: "" })} · {fmtDate(s.customs.reviewed.at, lang)}</span></div>
+          <div className="flex items-start gap-2 rounded-xl bg-ok-soft px-3 py-2 text-ok"><Check className="mt-0.5 size-4 shrink-0" /><span>{say(FILE_UI.reviewedBeforeArrivalBy)} {L(me.st.people[s.customs.reviewed.by]?.name ?? { en: "", ar: "" })} · {fmtDate(s.customs.reviewed.at, lang)}</span></div>
         ) : canShare ? null : atCustoms(s) ? (
-          <p className="text-muted">{hasArrived(s) ? (agenciesOn() ? tx("Customs and the agencies that approve these goods see this file, with the documents sent to them.", "تطّلع الجمارك والجهات التي تعتمد هذه البضاعة على هذا الملف، مع المستندات المرسلة إليها.")
-            : tx("Customs sees this file, with the documents sent to it.", "تطّلع الجمارك على هذا الملف، مع المستندات المرسلة إليها."))
-            : agenciesOn() ? tx("Customs and the agencies that approve these goods see this file before arrival, with the documents sent to them.", "تطّلع الجمارك والجهات التي تعتمد هذه البضاعة على هذا الملف قبل الوصول، مع المستندات المرسلة إليها.")
-            : tx("Customs sees this file before arrival, with the documents sent to it.", "تطّلع الجمارك على هذا الملف قبل الوصول، مع المستندات المرسلة إليها.")}</p>
+          <p className="text-muted">{hasArrived(s) ? (agenciesOn() ? say(FILE_UI.customsAndTheAgenciesThat)
+            : say(FILE_UI.customsSeesThisFileWith))
+            : agenciesOn() ? say(FILE_UI.customsAndTheAgenciesThat2)
+            : say(FILE_UI.customsSeesThisFileBefore)}</p>
         ) : s.customs.shared ? (
-          <p className="text-muted">{commercialSet(s).many ? tx("The post sees it before arrival once the supplier's invoice and packing list are in and sent.", "يطّلع عليه المركز قبل الوصول بعد وصول فاتورة المورد وقائمة التعبئة وإرسالهما.")
-            : tx("The post sees it before arrival once the supplier's invoice is in and sent.", "يطّلع عليه المركز قبل الوصول بعد وصول فاتورة المورد وإرسالها.")}</p>
+          <p className="text-muted">{commercialSet(s).many ? say(FILE_UI.thePostSeesItBefore)
+            : say(FILE_UI.thePostSeesItBefore2)}</p>
         ) : (
-          <p className="text-muted">{tx("The importer decides whether the post sees it before arrival.", "يقرّر المستورد إن كان المركز الجمركي يطّلع عليه قبل الوصول.")}</p>
+          <p className="text-muted">{say(FILE_UI.theImporterDecidesWhetherThe)}</p>
         )}
-        {atCustoms(s) && <div className="text-muted">{tx("Viewed by customs", "اطّلاع الجمارك")}: {say(w.viewed)}</div>}
+        {atCustoms(s) && <div className="text-muted">{say(FILE_UI.viewedByCustoms)}: {say(w.viewed)}</div>}
         {/* an agency gets the file at its own milestone, later than the post: when, for each one it hasn't reached */}
         {w.agencyWhen.map((x) => <p key={x.en} className="text-muted">{say(x)}</p>)}
         {w.alsoSeen && <div className="text-muted">{say(w.alsoSeen)}</div>}
-        {s.customs.questions.length > 0 && <div className="text-muted">{tx("Questions", "الأسئلة")}: {s.customs.questions.filter((q) => q.state === "open").length} {tx("open", "مفتوحة")} / {s.customs.questions.length}</div>}
+        {s.customs.questions.length > 0 && <div className="text-muted">{say(FILE_UI.questions)}: {s.customs.questions.filter((q) => q.state === "open").length} {say(FILE_UI.open)} / {s.customs.questions.length}</div>}
         {/* what goes with it: the documents in now that the post and the agencies use */}
         {w.theySee && <p className="text-[12px] text-muted">{say(w.theySee)}</p>}
       </div>
@@ -169,7 +170,6 @@ export function CustomsCard({ s, me, card }: { s: Shipment; me: Me; card?: unkno
  */
 export function CustomsSwitch({ s, me }: { s: Shipment; me: Me }) {
   const say = useSay(), w = customsSwitchWords(me.st, s, me.org.id), pending = w.pending;
-  const tx = useTx();
   const [asking, setAsking] = useState(false);
   if (!mayShare(me.st, me.actor, s)) return null;
   const turnOn = () => {
@@ -181,15 +181,15 @@ export function CustomsSwitch({ s, me }: { s: Shipment; me: Me }) {
   return (
     <div className="flex items-center justify-between gap-4 border-t border-line px-5 py-3 text-[12.5px]">
       <div className="min-w-0">
-        <div className="font-medium text-fg">{hasArrived(s) ? tx("Customs sees this file", "تطّلع الجمارك على الملف") : tx("Customs sees this file before arrival", "تطّلع الجمارك على الملف قبل الوصول")}</div>
+        <div className="font-medium text-fg">{hasArrived(s) ? say(FILE_UI.customsSeesThisFile) : say(FILE_UI.customsSeesThisFileBefore2)}</div>
         <div className="text-muted">{say(w.state)}</div>
         {w.notice && <div className="mt-1 text-muted">{say(w.notice)}</div>}
       </div>
-      <Switch checked={s.customs.shared || pending} onChange={(on) => (on ? turnOn() : setAsking(true))} label={hasArrived(s) ? tx("Customs sees this file", "تطّلع الجمارك على الملف") : tx("Customs sees this file before arrival", "تطّلع الجمارك على الملف قبل الوصول")} />
-      <Modal open={asking} onClose={() => setAsking(false)} title={tx("Stop customs seeing this file?", "إيقاف اطّلاع الجمارك على الملف؟")}
+      <Switch checked={s.customs.shared || pending} onChange={(on) => (on ? turnOn() : setAsking(true))} label={hasArrived(s) ? say(FILE_UI.customsSeesThisFile) : say(FILE_UI.customsSeesThisFileBefore2)} />
+      <Modal open={asking} onClose={() => setAsking(false)} title={say(FILE_UI.stopCustomsSeeingThisFile)}
         footer={<>
-          <button onClick={() => setAsking(false)} className={btn.ghost}>{tx("Keep it on", "أبقوه مفعّلاً")}</button>
-          <button onClick={() => { setShared(me.actor, s.id, false); setAsking(false); }} className={btn.danger}>{tx("Stop", "أوقفوا")}</button>
+          <button onClick={() => setAsking(false)} className={btn.ghost}>{say(FILE_UI.keepItOn)}</button>
+          <button onClick={() => { setShared(me.actor, s.id, false); setAsking(false); }} className={btn.danger}>{say(FILE_UI.stop)}</button>
         </>}>
         <p className="text-[13px] text-muted">{say(w.stop)}</p>
       </Modal>
@@ -199,15 +199,15 @@ export function CustomsSwitch({ s, me }: { s: Shipment; me: Me }) {
 
 export function DeclarationCard({ s, me, card }: { s: Shipment; me: Me; card?: DeclarationCardModel }) {
   const { L } = useT();
-  const tx = useTx();
+  const say = useSay();
   // (the card as the page model has it: own-cards.ts declarationCard)
   const c = card ?? declarationCard(me.st, s);
   return (
     <Card>
-      <CardHeader title={L(c.title)} sub={<><span className="font-medium text-fg">{L(c.label)}</span> · {L(c.by)}</>} action={me.ws === "broker" ? <Link href={`/broker/declaration/?id=${s.id}`} className={cx(btn.secondary, "px-3 py-1.5")}><FileSignature className="size-4" />{tx("Sheet", "ورقة البيان")}</Link> : undefined} />
+      <CardHeader title={L(c.title)} sub={<><span className="font-medium text-fg">{L(c.label)}</span> · {L(c.by)}</>} action={me.ws === "broker" ? <Link href={`/broker/declaration/?id=${s.id}`} className={cx(btn.secondary, "px-3 py-1.5")}><FileSignature className="size-4" />{say(FILE_UI.sheet)}</Link> : undefined} />
       <dl className="divide-y divide-line text-[12.5px]">
-        {c.data.prepared && <div className="flex justify-between gap-3 px-5 py-2.5"><dt className="text-muted">{tx("Prepared", "أعدّه")}</dt><dd>{L(c.data.prepared)}</dd></div>}
-        {c.data.approved && <div className="flex justify-between gap-3 px-5 py-2.5"><dt className="text-muted">{tx("Approved", "اعتمده")}</dt><dd>{L(c.data.approved)}</dd></div>}
+        {c.data.prepared && <div className="flex justify-between gap-3 px-5 py-2.5"><dt className="text-muted">{say(FILE_UI.prepared)}</dt><dd>{L(c.data.prepared)}</dd></div>}
+        {c.data.approved && <div className="flex justify-between gap-3 px-5 py-2.5"><dt className="text-muted">{say(FILE_UI.approved)}</dt><dd>{L(c.data.approved)}</dd></div>}
         {c.note && <div className="px-5 py-3 text-muted">{L(c.note)}</div>}
       </dl>
     </Card>
@@ -221,7 +221,7 @@ export function DeclarationCard({ s, me, card }: { s: Shipment; me: Me; card?: D
  * documents are sent on from here.
  */
 export function PartiesCard({ s, me, card: model }: { s: Shipment; me: Me; card?: unknown }) {
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   const now = useNow();
   const st = me.st;
   const [sending, setSending] = useState(false);
@@ -232,8 +232,8 @@ export function PartiesCard({ s, me, card: model }: { s: Shipment; me: Me; card?
   if (!ids.length) return null;
   return (
     <Card>
-      <CardHeader title={tx("Parties", "الأطراف")} count={waiting || undefined} sub={say(card.sub) || undefined}
-        action={targets.length > 0 && <button onClick={() => setSending(true)} className={cx(waiting ? btn.primary : btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}><Share2 className="size-4" />{tx("Send documents", "إرسال المستندات")}</button>} />
+      <CardHeader title={say(FILE_UI.parties)} count={waiting || undefined} sub={say(card.sub) || undefined}
+        action={targets.length > 0 && <button onClick={() => setSending(true)} className={cx(waiting ? btn.primary : btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}><Share2 className="size-4" />{say(FILE_UI.sendDocuments)}</button>} />
       <ul className="divide-y divide-line text-[12.5px]">
         {card.rows.map((row) => {
           const { org: o, request: r, keys } = row.data, org = st.orgs[o];
@@ -241,7 +241,7 @@ export function PartiesCard({ s, me, card: model }: { s: Shipment; me: Me; card?
             <li key={o} className="space-y-1 px-5 py-3">
               <div className="flex items-center justify-between gap-2">
                 <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
-                  {row.you ? <span className="font-medium">{tx("You", "أنتم")}</span> : row.label ? <span className="font-medium">{say(row.label)}</span> : <OrgLine org={org} className="font-medium" />}
+                  {row.you ? <span className="font-medium">{say(FILE_UI.you)}</span> : row.label ? <span className="font-medium">{say(row.label)}</span> : <OrgLine org={org} className="font-medium" />}
                   {row.role.en && <span className="text-muted">{say(row.role)}</span>}
                 </span>
                 {row.status && <span className={cx("shrink-0", row.status.opened ? "text-ok" : "text-muted")}>{say(row.status.words)}</span>}
@@ -265,7 +265,7 @@ export function PartiesCard({ s, me, card: model }: { s: Shipment; me: Me; card?
                 </>
               )}
               {row.remind && <div className="text-faint">{say(row.remind)}</div>}
-              {row.canRemind && <button onClick={() => requestItems(me.actor, s.id, o, keys)} className={cx(btn.secondary, "mt-1 px-2.5 py-1 text-[12.5px]")}><BellRing className="size-3.5" />{tx("Send a reminder", "أرسلوا تذكيراً")}</button>}
+              {row.canRemind && <button onClick={() => requestItems(me.actor, s.id, o, keys)} className={cx(btn.secondary, "mt-1 px-2.5 py-1 text-[12.5px]")}><BellRing className="size-3.5" />{say(FILE_UI.sendAReminder)}</button>}
             </li>
           );
         })}
@@ -273,12 +273,12 @@ export function PartiesCard({ s, me, card: model }: { s: Shipment; me: Me; card?
       {canSetDistribution(st, me.actor, s) && (
         <div className="flex items-center justify-between gap-4 border-t border-line px-5 py-3 text-[12.5px]">
           <div className="min-w-0">
-            <div className="font-medium text-fg">{tx("Send documents automatically", "إرسال المستندات تلقائياً")}</div>
+            <div className="font-medium text-fg">{say(FILE_UI.sendDocumentsAutomatically)}</div>
             <div className="text-muted">{auto
-              ? tx("Each document goes to the parties that use it as soon as it comes in.", "يذهب كل مستند إلى الأطراف التي تستخدمه فور وصوله.")
-              : tx("Documents wait for you to send them on.", "تنتظر المستندات حتى ترسلوها أنتم.")}</div>
+              ? say(FILE_UI.eachDocumentGoesToThe)
+              : say(FILE_UI.documentsWaitForYouTo)}</div>
           </div>
-          <Switch checked={auto} onChange={(on) => setDistribution(me.actor, s.id, on)} label={tx("Send documents automatically", "إرسال المستندات تلقائياً")} />
+          <Switch checked={auto} onChange={(on) => setDistribution(me.actor, s.id, on)} label={say(FILE_UI.sendDocumentsAutomatically)} />
         </div>
       )}
       <ReleaseModal s={s} me={me} open={sending} onClose={() => setSending(false)} />
@@ -310,9 +310,9 @@ function OriginalsBackCard({ s, me, block }: { s: Shipment; me: Me; block?: Page
         {x.title && <h2 className="text-[13.5px] font-semibold">{say(x.title)}</h2>}
         {x.line && <p className="mt-0.5 text-[12.5px] text-muted">{say(x.line)}</p>}</>; })()}
       <div className="mt-3 flex flex-wrap items-end gap-3">
-        <div className="w-48"><label htmlFor="back-courier" className={label}>{tx("Courier", "شركة البريد")}</label><input id="back-courier" value={courier} onChange={(e) => setCourier(e.target.value)} maxLength={80} className={field} /></div>
-        <div className="w-48"><label htmlFor="back-ref" className={label}>{tx("Tracking number", "رقم التتبع")}</label><input id="back-ref" value={ref} onChange={(e) => setRef(e.target.value)} maxLength={80} className={cx(field, "ltr")} /></div>
-        <button disabled={!courier.trim()} onClick={() => { try { setErr(""); returnOriginals(me.actor, s.id, courier, ref); } catch (e) { setErr(problemText(e, tx)); } }} className={btn.primary}>{tx("Record sending them", "سجّلوا الإرسال")}</button>
+        <div className="w-48"><label htmlFor="back-courier" className={label}>{say(FILE_UI.courier)}</label><input id="back-courier" value={courier} onChange={(e) => setCourier(e.target.value)} maxLength={80} className={field} /></div>
+        <div className="w-48"><label htmlFor="back-ref" className={label}>{say(FILE_UI.trackingNumber)}</label><input id="back-ref" value={ref} onChange={(e) => setRef(e.target.value)} maxLength={80} className={cx(field, "ltr")} /></div>
+        <button disabled={!courier.trim()} onClick={() => { try { setErr(""); returnOriginals(me.actor, s.id, courier, ref); } catch (e) { setErr(problemText(e, tx)); } }} className={btn.primary}>{say(FILE_UI.recordSendingThem)}</button>
       </div>
       {err && <p className="mt-2 text-[12.5px] text-bad">{err}</p>}
     </Card>
@@ -331,7 +331,7 @@ function Facts({ s, me, card }: { s: Shipment; me: Me; card?: FactsCard }) {
   // the approvals and the duty come from Kuwait's whole tariff: loaded here, and drawn again once it is in
   useTariff();
   const { L } = useT();
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   const mono = (v?: string) => v ? <span className="ltr font-mono">{v}</span> : null;
   // a reference shows once the document that carries it is in the file, not before
   const sent = (...types: DocType[]) => s.checklist.some((i) => types.includes(i.type) && !!i.doc);
@@ -356,38 +356,38 @@ function Facts({ s, me, card }: { s: Shipment; me: Me; card?: FactsCard }) {
     // (when it ships is on the tracker above; where it arrives is said here)
     [say(f.arrives.label), say(f.arrives.value)],
     // the carrier's free time, as the delivery order states it: demurrage, detention and storage start after it
-    [tx("Free time ends", "آخر يوم في المهلة المجانية"), f.freeUntil && say(f.freeUntil)],
+    [say(FILE_UI.freeTimeEnds), f.freeUntil && say(f.freeUntil)],
     // the agencies whose approval the goods need, by their tariff lines (the kind of goods until the tariff is in)
     // (not in the MVP, with no agency on Sila: the approvals the law asks for are documents on the checklist)
-    [tx("Approvals", "الموافقات"), govSide && agenciesOn() && (approvals ? (approvals.length ? approvals.map(L).join(" · ") : tx("None needed", "لا تحتاج إلى موافقات")) : L(GOODS[s.category].name))],
-    [<>{tx("Terms", "الشروط")}<IncotermHelp terms={s.incoterm} className="ms-1" /></>, say(f.terms)],
-    [<>{tx("Payment", "الدفع")}{pay && <Explain title={pay.name} body={[pay.hint, ...(s.payment === "lc" ? [TERM.lc.body] : s.payment === "cad" ? [TERM.collection.body] : [])]} className="ms-1" />}</>, f.payment && say(f.payment)],
+    [say(FILE_UI.approvals), govSide && agenciesOn() && (approvals ? (approvals.length ? approvals.map(L).join(" · ") : say(FILE_UI.noneNeeded)) : L(GOODS[s.category].name))],
+    [<>{say(FILE_UI.terms)}<IncotermHelp terms={s.incoterm} className="ms-1" /></>, say(f.terms)],
+    [<>{say(FILE_UI.payment)}{pay && <Explain title={pay.name} body={[pay.hint, ...(s.payment === "lc" ? [TERM.lc.body] : s.payment === "cad" ? [TERM.collection.body] : [])]} className="ms-1" />}</>, f.payment && say(f.payment)],
     // the financing chosen with the file: the importer's and its bank's only (a party's view never carries another's)
-    [tx("Financing", "التمويل"), f.financing && say(f.financing)],
+    [say(FILE_UI.financing), f.financing && say(f.financing)],
     [say(DOC.LC.name), credit && f.credit && <><span className="ltr font-mono">{credit.ref}</span>{credit.bank ? ` · ${L(credit.bank)}` : ""}{f.credit.expires && <span className="block text-muted">{say(f.credit.expires)}</span>}</>],
     // (a transport document covering several invoices: each one's number)
     // (and one whose goods ship in parts: this file carries one of them)
-    [invNos.length > 1 ? tx("Invoices", "الفواتير") : L(docOn(s, "INV", "short")), sent("INV") && <>{mono(invNos.length > 1 ? invNos.join(", ") : s.refs.invoice)}{partial && tx(" · partial shipment", " · شحنة جزئية")}</>],
+    [invNos.length > 1 ? say(FILE_UI.invoices) : L(docOn(s, "INV", "short")), sent("INV") && <>{mono(invNos.length > 1 ? invNos.join(", ") : s.refs.invoice)}{partial && say(FILE_UI.partialShipment)}</>],
     // by sea, the form agreed until the bill is in, then its number
-    [sent(...BILLS) ? L(docOn(s, "BL")) : tx("Transport document", "مستند النقل"), sent(...BILLS) ? mono(s.refs.bl) : f.bill && say(f.bill)],
+    [sent(...BILLS) ? L(docOn(s, "BL")) : say(FILE_UI.transportDocument), sent(...BILLS) ? mono(s.refs.bl) : f.bill && say(f.bill)],
     [say(DOC.AWB.name), sent("AWB") && mono(s.refs.awb)],
     [say(DOC.CMR.short), sent("CMR") && mono(s.refs.cmr)],
-    [<>{tx("Originals", "الأصول")}<TermHelp term={s.originals?.how === "telex" ? "telex" : "originals"} className="ms-1" /></>, f.originals && say(f.originals)],
-    [tx("Vessel", "السفينة"), blDoc?.vessel && `${blDoc.vessel}${blDoc.voyage ? ` · ${blDoc.voyage}` : ""}`],
-    [tx("Containers", "الحاويات"), sent(...BILLS) && mono(s.refs.container)],
+    [<>{say(FILE_UI.originals)}<TermHelp term={s.originals?.how === "telex" ? "telex" : "originals"} className="ms-1" /></>, f.originals && say(f.originals)],
+    [say(SEA_BILL_FIELDS.vessel), blDoc?.vessel && `${blDoc.vessel}${blDoc.voyage ? ` · ${blDoc.voyage}` : ""}`],
+    [say(FILE_UI.containers), sent(...BILLS) && mono(s.refs.container)],
     // the declaration's number in the customs system, for the importer and its broker: filed, then released (the owner, 2 November)
     [say(DOC.DECL.name), f.declaration && <>{s.declaration.tempNo && <>{mono(s.declaration.tempNo)} · </>}{f.declaration.line && say(f.declaration.line)}</>],
-    [tx("Truck plate", "لوحة الشاحنة"), sent("CMR") && mono(s.refs.plate)],
+    [say(FILE_UI.truckPlate), sent("CMR") && mono(s.refs.plate)],
     [<>{say(DOC.DO.name)}<TermHelp term="deliveryOrder" className="ms-1" /></>, sent("DO") && mono(s.refs.do)],
-    [<>{tx("Duty", "الرسوم الجمركية")}{f.data.estimate && <TermHelp term="dutyEstimate" className="ms-1" />}</>, f.duty && <a href="#customs" className="text-accent-text hover:underline">{say(f.duty)}</a>],
+    [<>{say(FILE_UI.duty)}{f.data.estimate && <TermHelp term="dutyEstimate" className="ms-1" />}</>, f.duty && <a href="#customs" className="text-accent-text hover:underline">{say(f.duty)}</a>],
   ] as [React.ReactNode, React.ReactNode][]).filter(([, v]) => v);
   return (
     <div className="space-y-6">
       <Card>
-        <CardHeader title={tx("Who's on this file", "أطراف الملف")} />
+        <CardHeader title={say(FILE_UI.whoSOnThisFile)} />
         <div className="px-5 py-4"><Parties s={s} st={me.st} self={me.org.id} onParty={setParty} /></div>
         {f.accepted && (
-          <div className="border-t border-line px-5 py-2.5 text-[12.5px]"><span className="text-muted">{tx("Order", "الطلب")}</span> <span className="ms-3 text-fg">{say(f.accepted)}</span></div>
+          <div className="border-t border-line px-5 py-2.5 text-[12.5px]"><span className="text-muted">{say(FILE_UI.order)}</span> <span className="ms-3 text-fg">{say(f.accepted)}</span></div>
         )}
         {/* a change to the order put to the supplier: the order stands as accepted until it answers */}
         {f.change && (() => {
@@ -396,7 +396,7 @@ function Facts({ s, me, card }: { s: Shipment; me: Me; card?: FactsCard }) {
             <div className="border-t border-line px-5 py-2.5 text-[12.5px]">
               <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                 <span className="text-fg">{say(ch.line)}</span>
-                {canWithdrawOrderChange(me.st, s, me.actor) && <button onClick={() => withdrawOrderChange(me.actor, s.id)} className="font-medium text-fg hover:text-accent-text">{tx("Withdraw the change", "اسحبوا التغيير")}</button>}
+                {canWithdrawOrderChange(me.st, s, me.actor) && <button onClick={() => withdrawOrderChange(me.actor, s.id)} className="font-medium text-fg hover:text-accent-text">{say(FILE_UI.withdrawTheChange)}</button>}
               </div>
               <ul className="mt-1 text-muted">{ch.lines.map((l) => <li key={l.en}>{L(l)}</li>)}</ul>
             </div>
@@ -408,12 +408,12 @@ function Facts({ s, me, card }: { s: Shipment; me: Me; card?: FactsCard }) {
         {f.changeBroker && (
           <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-1 border-t border-line px-5 py-2.5">
             {f.changeBroker.moving && <span className="me-auto text-[12.5px] text-muted">{say(f.changeBroker.moving)}</span>}
-            <button onClick={() => setFix("broker")} className={cx(btn.ghost, "px-2 py-1 text-[12.5px]")}>{tx("Change the broker", "غيّروا المخلّص")}</button>
+            <button onClick={() => setFix("broker")} className={cx(btn.ghost, "px-2 py-1 text-[12.5px]")}>{say(FILE_UI.changeTheBroker)}</button>
           </div>
         )}
         {f.broker && (
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-line px-5 py-3 text-[12.5px]">
-            <span><span className="text-muted">{tx("Broker", "المخلّص")}</span> <span className="ms-3 text-fg">{say(f.broker.line)}</span>
+            <span><span className="text-muted">{say(FILE_UI.broker)}</span> <span className="ms-3 text-fg">{say(f.broker.line)}</span>
               {awaited && f.broker.invite && <InvitationShare st={me.st} from={me.org.id} org={awaited.id} className="mt-1.5 flex" />}</span>
             {/* (a plain button: choosing or confirming the broker is the banner's act, the screen's one primary) */}
             <button onClick={() => setFix("broker")} className={cx(btn.secondary, "px-3 py-1.5 text-[12.5px]")}>{say(f.broker.act)}</button>
@@ -421,22 +421,22 @@ function Facts({ s, me, card }: { s: Shipment; me: Me; card?: FactsCard }) {
         )}
       </Card>
       <Card id="dates">
-        <CardHeader title={tx("Key facts", "أهم المعلومات")}
-          action={canDate && <button onClick={() => setDates(true)} className={cx(btn.ghost, "-my-1 px-2 py-1 text-[12.5px]")}><CalendarClock className="size-4" />{s.etd || s.eta ? tx("Change dates", "غيّروا المواعيد") : tx("Add dates", "أضيفوا المواعيد")}</button>} />
+        <CardHeader title={say(FILE_UI.keyFacts)}
+          action={canDate && <button onClick={() => setDates(true)} className={cx(btn.ghost, "-my-1 px-2 py-1 text-[12.5px]")}><CalendarClock className="size-4" />{s.etd || s.eta ? say(FILE_UI.changeDates) : say(FILE_UI.addDates)}</button>} />
         <dl className="divide-y divide-line text-[12.5px]">
           {rows.map(([k, v], i) => <div key={i} className="flex justify-between gap-4 px-5 py-2.5"><dt className="inline-flex shrink-0 items-center text-muted">{k}</dt><dd className="min-w-0 text-end">{v}</dd></div>)}
         </dl>
         {/* (the file's broker gives the goods their codes, nothing else of the file) */}
         {!canAmend && canReclassify(me.st, s, me.actor) && (
           <div className="flex flex-wrap gap-x-4 gap-y-1 border-t border-line px-5 py-3 text-[12.5px]">
-            <button onClick={() => setFix("details")} className="inline-flex items-center gap-1.5 font-medium text-fg hover:text-accent-text"><PencilLine className="size-3.5" />{tx("Change the codes", "غيّروا الرموز")}</button>
+            <button onClick={() => setFix("details")} className="inline-flex items-center gap-1.5 font-medium text-fg hover:text-accent-text"><PencilLine className="size-3.5" />{say(FILE_UI.changeTheCodes)}</button>
           </div>
         )}
         {canAmend && (
           <div className="flex flex-wrap gap-x-4 gap-y-1 border-t border-line px-5 py-3 text-[12.5px]">
-            <button onClick={() => setFix("details")} className="inline-flex items-center gap-1.5 font-medium text-fg hover:text-accent-text"><PencilLine className="size-3.5" />{tx("Correct the details", "صحّحوا التفاصيل")}</button>
+            <button onClick={() => setFix("details")} className="inline-flex items-center gap-1.5 font-medium text-fg hover:text-accent-text"><PencilLine className="size-3.5" />{say(FILE_UI.correctTheDetails)}</button>
             {/* (asked of the credit's bank, the cancellation is its to record: the file closes then) */}
-            {!(s.creditCancel && !s.creditCancel.outcome) && canClose(me.st, s, me.actor) && <button onClick={() => setFix("close")} className="inline-flex items-center gap-1.5 font-medium text-muted hover:text-bad"><XCircle className="size-3.5" />{tx("Close this file", "أغلقوا هذا الملف")}</button>}
+            {!(s.creditCancel && !s.creditCancel.outcome) && canClose(me.st, s, me.actor) && <button onClick={() => setFix("close")} className="inline-flex items-center gap-1.5 font-medium text-muted hover:text-bad"><XCircle className="size-3.5" />{say(FILE_UI.closeThisFile)}</button>}
           </div>
         )}
       </Card>
@@ -450,7 +450,7 @@ function Facts({ s, me, card }: { s: Shipment; me: Me; card?: FactsCard }) {
 
 /** New sailing or arrival dates: the deadlines that hang off them move with them. */
 function DatesModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => void }) {
-  const tx = useTx();
+  const say = useSay();
   const [etd, setEtd] = useState(kwDayOf(s.etd));
   const [eta, setEta] = useState(kwDayOf(s.eta));
   // a date moved keeps its time of day; one set for the first time starts that day in Kuwait
@@ -458,17 +458,17 @@ function DatesModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => vo
   const ok = !!etd && !!eta && eta >= etd;
   const left = shipped(s);
   return (
-    <Modal open onClose={onClose} title={tx("Change dates", "غيّروا المواعيد")}
+    <Modal open onClose={onClose} title={say(FILE_UI.changeDates)}
       footer={<>
-        <button onClick={onClose} className={btn.secondary}>{tx("Cancel", "إلغاء")}</button>
-        <button disabled={!ok} onClick={() => { updateDates(me.actor, s.id, shift(s.etd, etd), shift(s.eta, eta)); onClose(); }} className={btn.primary}>{tx("Save the new dates", "احفظوا المواعيد الجديدة")}</button>
+        <button onClick={onClose} className={btn.secondary}>{say(UI.cancel)}</button>
+        <button disabled={!ok} onClick={() => { updateDates(me.actor, s.id, shift(s.etd, etd), shift(s.eta, eta)); onClose(); }} className={btn.primary}>{say(FILE_UI.saveTheNewDates)}</button>
       </>}>
       <div className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-2">
-          <div><label className={label}>{left ? tx("Left on", "غادرت في") : tx("Leaves around", "تغادر نحو")}</label><input type="date" aria-label={left ? tx("Left on", "غادرت في") : tx("Leaves around", "تغادر نحو")} value={etd} onChange={(e) => setEtd(e.target.value)} className={field} /></div>
-          <div><label className={label}>{tx("Arrives around", "تصل نحو")}</label><input type="date" aria-label={tx("Arrives around", "تصل نحو")} min={etd} value={eta} onChange={(e) => setEta(e.target.value)} className={field} /></div>
+          <div><label className={label}>{left ? say(FILE_UI.leftOn) : say(FILE_UI.leavesAround)}</label><input type="date" aria-label={left ? say(FILE_UI.leftOn) : say(FILE_UI.leavesAround)} value={etd} onChange={(e) => setEtd(e.target.value)} className={field} /></div>
+          <div><label className={label}>{say(FILE_UI.arrivesAround)}</label><input type="date" aria-label={say(FILE_UI.arrivesAround)} min={etd} value={eta} onChange={(e) => setEta(e.target.value)} className={field} /></div>
         </div>
-        <p className="text-[13px] leading-relaxed text-muted">{tx("The deadlines for each document move with the dates, and everyone on the file is told.", "تتحرك مواعيد المستندات مع التواريخ، ويُبلَّغ كل أطراف الملف.")}</p>
+        <p className="text-[13px] leading-relaxed text-muted">{say(FILE_UI.theDeadlinesForEachDocument)}</p>
       </div>
     </Modal>
   );
@@ -482,7 +482,7 @@ function DatesModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => vo
  */
 function BrokerModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => void }) {
   const { L } = useT();
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   const st = me.st;
   const mine = st.mandates.filter((m) => m.importer === s.importer);
   const broker = (id: string) => st.orgs[id];
@@ -546,13 +546,13 @@ function BrokerModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => v
     else if (pick.how === "sign" || byEmail) setSign(true);
     else if (pick.how === "wait") { correctDetails(me.actor, s.id, { awaiting: pick.id }); onClose(); }
   };
-  const action = !pick ? "" : pick.how === "give" ? tx("Ask the broker to clear it", "اطلبوا من المخلّص تخليصها") : pick.how === "sign" ? tx("Sign the appointment", "وقّعوا التفويض")
-    : pick.how === "wait" ? tx("This shipment waits for the broker", "تنتظر هذه الشحنة المخلّص") : tx("Add and sign the appointment", "أضيفوا ووقّعوا التفويض");
+  const action = !pick ? "" : pick.how === "give" ? say(FILE_UI.askTheBrokerToClear) : pick.how === "sign" ? say(FILE_UI.signTheAppointment)
+    : pick.how === "wait" ? say(FILE_UI.thisShipmentWaitsForThe) : say(FILE_UI.addAndSignTheAppointment);
   const ready = !!pick && !invited_ && !waitingNow && (pick.how !== "invite" || !!byEmail);
   return (
     <Modal open onClose={onClose} title={say(bw.title)}
       footer={<>
-        <button onClick={onClose} className={btn.secondary}>{invited_ ? tx("Done", "تم") : tx("Close", "إغلاق")}</button>
+        <button onClick={onClose} className={btn.secondary}>{invited_ ? say(FILE_UI.done) : say(FILE_UI.close)}</button>
         {!invited_ && arr && <button disabled={!arrOk} onClick={leave} className={btn.primary}>{arr && say(openingWords.askArrange(arr))}</button>}
         {!invited_ && !arr && pick && !waitingNow && <button disabled={!ready} onClick={go} className={btn.primary}>{pick.how === "sign" ? <FileSignature className="size-4" /> : pick.how === "invite" ? <Mail className="size-4" /> : null}{action}</button>}
       </>}>
@@ -563,69 +563,69 @@ function BrokerModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => v
         </div>
       ) : (
       <div className="space-y-2">
-        <p className="mb-3 text-[12.5px] text-muted">{L(s.goods)} {tx("from", "من")} {L(st.orgs[s.exporter]?.short ?? { en: "", ar: "" })}</p>
+        <p className="mb-3 text-[12.5px] text-muted">{L(s.goods)} {say(FILE_UI.from)} {L(st.orgs[s.exporter]?.short ?? { en: "", ar: "" })}</p>
         {[
-          ...appointed.map((id) => ({ p: { how: "give" as const, id }, note: id === namedBy ? namedYours : tx("Your broker: your appointment covers this shipment, nothing to sign. This shipment goes to it once it accepts", "مخلّصكم: يغطّي تفويضكم هذه الشحنة دون توقيع. وتُسلَّم إليه عند قبوله") })),
+          ...appointed.map((id) => ({ p: { how: "give" as const, id }, note: id === namedBy ? namedYours : say(FILE_UI.yourBrokerYourAppointmentCovers) })),
           ...asked.map((id) => ({ p: { how: "wait" as const, id }, note: id === s.awaitingBroker
-            ? tx("Asked: this shipment goes to it once it accepts", "طُلب: تُسلَّم إليه هذه الشحنة عند قبوله")
-            : tx("Asked: this shipment can wait for its answer too", "طُلب: يمكن أن تنتظر هذه الشحنة ردّه أيضاً") })),
+            ? say(FILE_UI.askedThisShipmentGoesTo)
+            : say(FILE_UI.askedThisShipmentCanWait) })),
           ...toSign.map((id) => ({ p: { how: "sign" as const, id }, note: id === namedBy ? namedNote : mine.some((m) => m.broker === id && m.state === "pending" && m.invitedBy === id)
-            ? tx("It invited you: sign its appointment. This shipment goes to it once it accepts", "دعاكم: وقّعوا تفويضه، وتُسلَّم إليه هذه الشحنة عند قبوله")
+            ? say(FILE_UI.itInvitedYouSignIts)
             : mine.some((m) => m.broker === id && m.state === "pending")
-            ? tx("Registered on Sila: sign its appointment. This shipment goes to it once it accepts", "سجّل في صلة: وقّعوا تفويضه، وتُسلَّم إليه هذه الشحنة عند قبوله")
-            : tx("Your broker before: sign a new appointment. This shipment goes to it once it accepts", "مخلّصكم سابقاً: وقّعوا تفويضاً جديداً، وتُسلَّم إليه هذه الشحنة عند قبوله") })),
+            ? say(FILE_UI.registeredOnSilaSignIts)
+            : say(FILE_UI.yourBrokerBeforeSignA) })),
           ...invited.map((id) => ({ p: { how: "wait" as const, id }, note: id === s.awaitingBroker
             ? mine.some((m) => m.broker === id && m.state === "requested")
-              ? tx("Invited, not on Sila yet. Your signed appointment and this shipment wait for it to register and accept.", "مدعو ولم يسجّل بعد. ينتظر تفويضكم الموقّع وهذه الشحنة أن يسجّل ويقبل.")
-              : tx("Invited, not on Sila yet. This shipment waits until it registers and you sign its appointment.", "مدعو ولم يسجّل بعد. تنتظر هذه الشحنة حتى يسجّل وتوقّعوا تفويضه.")
-            : tx("Invited, not on Sila yet. This shipment can wait for it.", "مدعو ولم يسجّل بعد. يمكن أن تنتظره هذه الشحنة.") })),
+              ? say(FILE_UI.invitedNotOnSilaYet)
+              : say(FILE_UI.invitedNotOnSilaYet2)
+            : say(FILE_UI.invitedNotOnSilaYet3) })),
         // the one this shipment waits for, first
         ].sort((a, b) => Number(b.p.id === s.awaitingBroker) - Number(a.p.id === s.awaitingBroker)).map(({ p, note }) => card(p, note))}
         {!changing && (
         <div className={choice(on({ how: "invite" }))}>
           <button onClick={() => { setPick({ how: "invite" }); setArr(null); }} className="w-full text-start">
-            <span className="block font-medium text-fg">{known.size ? tx("Add another broker", "أضيفوا مخلّصاً آخر") : tx("Add my broker", "أضيفوا مخلّصكم")}</span>
-            <span className="mt-0.5 block text-[12px] text-muted">{tx("Enter its e-mail and sign its appointment. If it is on Sila, the appointment reaches it at once. If not, Sila invites it, and this shipment waits until it registers and accepts.", "أدخلوا بريده ووقّعوا تفويضه. إن كان في صلة يصله التفويض فوراً، وإلا تدعوه صلة وتنتظر هذه الشحنة حتى يسجّل ويقبل.")}</span>
+            <span className="block font-medium text-fg">{known.size ? say(FILE_UI.addAnotherBroker) : say(FILE_UI.addMyBroker)}</span>
+            <span className="mt-0.5 block text-[12px] text-muted">{say(FILE_UI.enterItsEMailAnd)}</span>
           </button>
           {on({ how: "invite" }) && (
             <div className="mt-2 w-full max-w-sm">
-              <label className={label} htmlFor="bm-email">{tx("The brokerage's e-mail", "البريد الإلكتروني لمكتب التخليص")}</label><input id="bm-email" autoComplete="off" type="email" value={invite} onChange={(e) => setInvite(e.target.value)} className={cx(field, "ltr")} />
+              <label className={label} htmlFor="bm-email">{say(FILE_UI.theBrokerageSEMail)}</label><input id="bm-email" autoComplete="off" type="email" value={invite} onChange={(e) => setInvite(e.target.value)} className={cx(field, "ltr")} />
             </div>
           )}
         </div>
         )}
         {arranges && <>
-          <h3 className="pt-3 text-[13px] font-semibold text-muted">{tx("Or another party arranges it", "أو يرتّبه طرف آخر")}</h3>
-          <button onClick={() => setArr("forwarder")} aria-pressed={arr === "forwarder"} className={choice(arr === "forwarder")}><span className="block font-medium text-fg">{tx("Your forwarder", "وكيل شحنكم")}</span><span className="mt-0.5 block text-[12px] text-muted">{tx("It collects the delivery order and has the goods cleared and delivered: it names the broker", "يستلم إذن التسليم ويتولى تخليص البضاعة وتوصيلها: يسمّي المخلّص")}</span></button>
-          {s.mode === "sea" && <button onClick={() => setArr("line")} aria-pressed={arr === "line"} className={choice(arr === "line")}><span className="block font-medium text-fg">{tx("The shipping line or its agent", "الخط الملاحي أو وكيله")}</span><span className="mt-0.5 block text-[12px] text-muted">{tx("Door delivery: the line has the goods cleared and delivered, and names the broker", "التوصيل إلى المستودع: يتولى الخط تخليص البضاعة وتوصيلها ويسمّي المخلّص")}</span></button>}
-          {/^D/.test(incotermOf(s.incoterm).rule) && <button onClick={() => setArr("supplier")} aria-pressed={arr === "supplier"} className={choice(arr === "supplier")}><span className="block font-medium text-fg">{tx("The supplier", "المورد")}</span><span className="mt-0.5 block text-[12px] text-muted">{say(bw.supplier)}</span></button>}
+          <h3 className="pt-3 text-[13px] font-semibold text-muted">{say(FILE_UI.orAnotherPartyArrangesIt)}</h3>
+          <button onClick={() => setArr("forwarder")} aria-pressed={arr === "forwarder"} className={choice(arr === "forwarder")}><span className="block font-medium text-fg">{say(FILE_UI.yourForwarder)}</span><span className="mt-0.5 block text-[12px] text-muted">{say(FILE_UI.itCollectsTheDeliveryOrder)}</span></button>
+          {s.mode === "sea" && <button onClick={() => setArr("line")} aria-pressed={arr === "line"} className={choice(arr === "line")}><span className="block font-medium text-fg">{say(FILE_UI.theShippingLineOrIts)}</span><span className="mt-0.5 block text-[12px] text-muted">{say(FILE_UI.doorDeliveryTheLineHas)}</span></button>}
+          {/^D/.test(incotermOf(s.incoterm).rule) && <button onClick={() => setArr("supplier")} aria-pressed={arr === "supplier"} className={choice(arr === "supplier")}><span className="block font-medium text-fg">{say(FILE_UI.theSupplier)}</span><span className="mt-0.5 block text-[12px] text-muted">{say(bw.supplier)}</span></button>}
           {(arr === "forwarder" || arr === "line") && (
             <div className="max-w-sm space-y-2 pt-1">
-              <label className={label} htmlFor="clr-org">{arr === "forwarder" ? tx("Your forwarder", "وكيل شحنكم") : tx("The shipping line or its agent", "الخط الملاحي أو وكيله")}</label>
+              <label className={label} htmlFor="clr-org">{arr === "forwarder" ? say(FILE_UI.yourForwarder) : say(FILE_UI.theShippingLineOrIts)}</label>
               <select id="clr-org" value={arrPick} onChange={(e) => setArrOrg(e.target.value)} className={field}>
-                <option value="" disabled>{tx("Choose", "اختاروا")}</option>
+                <option value="" disabled>{say(UI.choose)}</option>
                 {(arr === "forwarder" ? fwds : lines).map((o) => <option key={o.id} value={o.id}>{L(o.short)}</option>)}
-                <option value="__new">{arr === "forwarder" ? tx("A new forwarder", "وكيل شحن جديد") : tx("Another line or agent", "خط أو وكيل آخر")}</option>
+                <option value="__new">{arr === "forwarder" ? say(FILE_UI.aNewForwarder) : say(FILE_UI.anotherLineOrAgent)}</option>
               </select>
               {arrPick === "__new" && <>
-                <div><label className={label} htmlFor="clr-name">{tx("Company name", "اسم الشركة")}</label><input id="clr-name" autoComplete="off" value={arrNew.name} onChange={(e) => setArrNew({ ...arrNew, name: e.target.value })} className={field} /></div>
-                <div><label className={label} htmlFor="clr-email">{tx("Its e-mail", "بريدها الإلكتروني")}</label><input id="clr-email" autoComplete="off" type="email" value={arrNew.email} onChange={(e) => setArrNew({ ...arrNew, email: e.target.value })} className={cx(field, "ltr")} /></div>
-                <div><label className={label} htmlFor="clr-country">{tx("Country", "الدولة")}</label><select id="clr-country" value={arrNew.country} onChange={(e) => setArrNew({ ...arrNew, country: e.target.value })} className={field}><option value="" disabled>{tx("Choose", "اختاروا")}</option>{countriesBy(L).map(([k, v]) => <option key={k} value={k}>{L(v)}</option>)}</select></div>
+                <div><label className={label} htmlFor="clr-name">{say(FILE_UI.companyName)}</label><input id="clr-name" autoComplete="off" value={arrNew.name} onChange={(e) => setArrNew({ ...arrNew, name: e.target.value })} className={field} /></div>
+                <div><label className={label} htmlFor="clr-email">{say(UI.itsEmail)}</label><input id="clr-email" autoComplete="off" type="email" value={arrNew.email} onChange={(e) => setArrNew({ ...arrNew, email: e.target.value })} className={cx(field, "ltr")} /></div>
+                <div><label className={label} htmlFor="clr-country">{say(FILE_UI.country)}</label><select id="clr-country" value={arrNew.country} onChange={(e) => setArrNew({ ...arrNew, country: e.target.value })} className={field}><option value="" disabled>{say(UI.choose)}</option>{countriesBy(L).map(([k, v]) => <option key={k} value={k}>{L(v)}</option>)}</select></div>
               </>}
-              <p className="text-[12px] text-faint">{tx("It gets its own link to name the broker. No account needed.", "يصلها رابط خاص لتسمية المخلّص دون حاجة إلى حساب.")}</p>
+              <p className="text-[12px] text-faint">{say(FILE_UI.itGetsItsOwnLink)}</p>
             </div>
           )}
         </>}
         {!arr && (pick?.how === "sign" || pick?.how === "give" || byEmail) && !s.customs.shared && (
-          <label className="flex items-center gap-2 pt-2 text-[12.5px] text-muted"><input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} className="size-4 accent-[#0e2a4f]" />{pick?.how === "give" ? tx("Send this shipment to customs before arrival", "إرسال هذه الشحنة إلى الجمارك قبل الوصول") : tx("Send my files to customs before arrival", "إرسال ملفاتنا إلى الجمارك قبل الوصول")}</label>
+          <label className="flex items-center gap-2 pt-2 text-[12.5px] text-muted"><input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} className="size-4 accent-[#0e2a4f]" />{pick?.how === "give" ? say(FILE_UI.sendThisShipmentToCustoms) : say(FILE_UI.sendMyFilesToCustoms)}</label>
         )}
       </div>
       )}
-      <SignDrawer open={sign} onClose={() => setSign(false)} act={byEmail ? { name: "appointBrokerByEmail", subject: byEmail } : { name: "appointBroker", subject: signing }} title={tx("Customs broker appointment", "تفويض المخلّص الجمركي")}
-        fields={[{ label: tx("Customs broker", "المخلّص الجمركي"), value: signing ? L(st.orgs[signing].name) : at?.member ? L(at.name) : byEmail },
-          { label: tx("Licence", "الرخصة"), value: signing ? st.orgs[signing].ids.brokerLicence ?? "" : at?.member ? at.ids.brokerLicence ?? "" : tx("Checked by Sila as it registers", "تتحقق منها صلة عند تسجيله") },
-          { label: tx("Covers", "يغطّي"), value: tx("Every shipment you give them, until either of you ends it", "كل شحنة تسلّمونها إليه، حتى ينهيه أحد الطرفين") }, { label: tx("This shipment", "هذه الشحنة"), value: `${s.id} · ${L(s.goods)}` }, ...(s.customs.shared ? [] : [{ label: tx("Send to customs before arrival", "إرسال إلى الجمارك قبل الوصول"), value: share ? tx("Yes", "نعم") : tx("No", "لا") }])]}
-        confirmLabel={tx("Sign appointment", "توقيع التفويض")} onSigned={async () => {
+      <SignDrawer open={sign} onClose={() => setSign(false)} act={byEmail ? { name: "appointBrokerByEmail", subject: byEmail } : { name: "appointBroker", subject: signing }} title={say(FILE_UI.customsBrokerAppointment)}
+        fields={[{ label: say(FILE_UI.customsBroker), value: signing ? L(st.orgs[signing].name) : at?.member ? L(at.name) : byEmail },
+          { label: say(FILE_UI.licence), value: signing ? st.orgs[signing].ids.brokerLicence ?? "" : at?.member ? at.ids.brokerLicence ?? "" : say(FILE_UI.checkedBySilaAsIt) },
+          { label: say(FILE_UI.covers), value: say(FILE_UI.everyShipmentYouGiveThem) }, { label: say(FILE_UI.thisShipment), value: `${s.id} · ${L(s.goods)}` }, ...(s.customs.shared ? [] : [{ label: say(FILE_UI.sendToCustomsBeforeArrival), value: share ? say(FILE_UI.yes) : say(FILE_UI.no) }])]}
+        confirmLabel={say(FILE_UI.signAppointment)} onSigned={async () => {
           if (!byEmail) { appointBroker(me.actor, signing, share, s.id); onClose(); return; }
           const r = await appointBrokerByEmail(me.actor, byEmail, share, s.id);
           // not on Sila yet: Sila e-mailed the invitation; the link, to send as well
@@ -638,15 +638,15 @@ function BrokerModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => v
 /** Correcting what was entered when the file was opened. A party who already sent something stays. */
 /** One of the invoice's goods lines and the line of Kuwait's tariff it is classified in, changed by picking another. */
 function LineCode({ desc, code, onChange }: { desc: string; code: string; onChange: (code: string) => void }) {
-  const tx = useTx();
+  const say = useSay();
   const [open, setOpen] = useState(false);
   return (
     <div className="rounded-xl border border-line bg-white px-4 py-2.5 text-[13px]">
       <div className="flex items-start gap-3">
         <span className="min-w-0 flex-1"><span className="font-medium">{desc}</span> <span className="ltr font-mono text-[12.5px] text-muted">{dotted(code)}</span></span>
-        <button type="button" onClick={() => setOpen(!open)} className="text-[12.5px] font-medium text-accent-text hover:underline">{open ? tx("Done", "تم") : tx("Change", "غيّروا")}</button>
+        <button type="button" onClick={() => setOpen(!open)} className="text-[12.5px] font-medium text-accent-text hover:underline">{open ? say(FILE_UI.done) : say(FILE_UI.change)}</button>
       </div>
-      {open && <div className="mt-2"><GoodsPicker codes={[code]} onChange={(codes) => { const next = codes.find((x) => x !== code); if (next) { onChange(next); setOpen(false); } }} label={tx("Its line in Kuwait's tariff", "بنده في التعرفة الكويتية")} /></div>}
+      {open && <div className="mt-2"><GoodsPicker codes={[code]} onChange={(codes) => { const next = codes.find((x) => x !== code); if (next) { onChange(next); setOpen(false); } }} label={say(FILE_UI.itsLineInKuwaitS)} /></div>}
     </div>
   );
 }
@@ -656,13 +656,13 @@ type Fresh = Record<"sup" | "fwd", { name: string; email: string; country: strin
 /** A company new to the importer, named on the file by its name, e-mail and country (as at opening). */
 function NewCompany({ id, k, what, fresh, setFresh, home }: { id: string; k: "sup" | "fwd"; what: string; fresh: Fresh; setFresh: (f: Fresh) => void; home: boolean }) {
   const { L } = useT();
-  const tx = useTx();
+  const say = useSay();
   const v = fresh[k], set = (x: Partial<Fresh["sup"]>) => setFresh({ ...fresh, [k]: { ...v, ...x } });
   return (
     <div className="grid gap-2 sm:col-span-2 sm:grid-cols-3">
       <div><label className={label} htmlFor={`${id}-name`}>{what}</label><input id={`${id}-name`} autoComplete="off" value={v.name} onChange={(e) => set({ name: e.target.value })} className={field} /></div>
-      <div><label className={label} htmlFor={`${id}-email`}>{tx("Its e-mail", "بريدها الإلكتروني")}</label><input id={`${id}-email`} type="email" autoComplete="off" value={v.email} onChange={(e) => set({ email: e.target.value })} className={cx(field, "ltr")} /></div>
-      <div><label className={label} htmlFor={`${id}-country`}>{tx("Country", "الدولة")}</label><select id={`${id}-country`} value={v.country} onChange={(e) => set({ country: e.target.value })} className={field}><option value="" disabled>{tx("Choose", "اختاروا")}</option>{countriesBy(L, home ? [] : [HOME.country]).map(([c, n]) => <option key={c} value={c}>{L(n)}</option>)}</select></div>
+      <div><label className={label} htmlFor={`${id}-email`}>{say(UI.itsEmail)}</label><input id={`${id}-email`} type="email" autoComplete="off" value={v.email} onChange={(e) => set({ email: e.target.value })} className={cx(field, "ltr")} /></div>
+      <div><label className={label} htmlFor={`${id}-country`}>{say(FILE_UI.country)}</label><select id={`${id}-country`} value={v.country} onChange={(e) => set({ country: e.target.value })} className={field}><option value="" disabled>{say(UI.choose)}</option>{countriesBy(L, home ? [] : [HOME.country]).map(([c, n]) => <option key={c} value={c}>{L(n)}</option>)}</select></div>
     </div>
   );
 }
@@ -708,8 +708,8 @@ function DetailsModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => 
   const billFixed = !!billRow(s)?.doc || s.bl?.state === "issued";
   // how the goods travel, until the transport document is in (under a credit already in, the credit states it)
   const [way, setWay] = useState({ mode: s.mode as Mode, post: s.post, bulk: !!s.bulk, multimodal: !!s.multimodal });
-  const wayFixed = shipped(s) || s.bl?.state === "issued" ? tx("The transport document is in, so the goods travel as it says.", "وصل مستند النقل، فتُنقل البضاعة كما يذكر.")
-    : s.payment === "lc" && creditOf(st, s) ? tx("The letter of credit states the transport document: it changes by an amendment to the credit.", "يحدّد الاعتماد المستندي مستند النقل: ويتغيّر بتعديل الاعتماد.") : undefined;
+  const wayFixed = shipped(s) || s.bl?.state === "issued" ? say(FILE_UI.theTransportDocumentIsIn)
+    : s.payment === "lc" && creditOf(st, s) ? say(FILE_UI.theLetterOfCreditStates) : undefined;
   // (the payment, while a bank acts on it; the way, while the terms are for sea only: each fixed with its reason, as Sila holds it)
   const payFixed = paymentFixed(st, s);
   const modeFixed = s.mode === "sea" && INCOTERM_RULES[was.rule as keyof typeof INCOTERM_RULES]?.seaOnly
@@ -745,43 +745,43 @@ function DetailsModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => 
       {fixed && <p className="mt-1 text-[12px] text-faint">{fixed}</p>}</div>
   );
   return (
-    <Modal open onClose={onClose} title={codesOnly ? tx("Change the codes", "غيّروا الرموز") : tx("Correct the details", "صحّحوا التفاصيل")}
-      footer={<><button onClick={onClose} className={btn.secondary}>{tx("Cancel", "إلغاء")}</button><button disabled={!goodsOk || !partyOk(agent) || !newOk || (codesOnly && !recoded)} onClick={save} className={btn.primary}>{tx("Save the corrections", "احفظوا التصحيحات")}</button></>}>
+    <Modal open onClose={onClose} title={codesOnly ? say(FILE_UI.changeTheCodes) : say(FILE_UI.correctTheDetails)}
+      footer={<><button onClick={onClose} className={btn.secondary}>{say(UI.cancel)}</button><button disabled={!goodsOk || !partyOk(agent) || !newOk || (codesOnly && !recoded)} onClick={save} className={btn.primary}>{say(FILE_UI.saveTheCorrections)}</button></>}>
       <div className="space-y-4">
         {/* the order the supplier accepted changes only as it agrees */}
         {!codesOnly && orderOf(s)?.answer === "accepted" && !s.shippedAtOpening && <p className="text-[13px] text-muted">{say(aw.toSupplier)}</p>}
         {fromInvoice
           ? <div className="space-y-2">
-              <p className="text-[13px] text-muted">{tx("The goods as the supplier's invoice lists them, each under its line of Kuwait's tariff.", "البضاعة كما تذكرها فاتورة المورد، كلٌّ تحت بنده في التعرفة الكويتية.")}</p>
+              <p className="text-[13px] text-muted">{say(FILE_UI.theGoodsAsTheSupplier)}</p>
               {s.lines.map((l, i) => <LineCode key={i} desc={L(l.desc)} code={f.codes[i]} onChange={(code) => setF({ ...f, codes: f.codes.map((x, j) => (j === i ? code : x)) })} />)}
             </div>
-          : <GoodsPicker codes={f.codes} onChange={(codes) => setF({ ...f, codes })} label={tx("Add goods", "أضيفوا بضاعة")} />}
+          : <GoodsPicker codes={f.codes} onChange={(codes) => setF({ ...f, codes })} label={say(FILE_UI.addGoods)} />}
         {!codesOnly && <>
         <div className="grid gap-4 sm:grid-cols-2">
           {/* (FAS, FOB, CFR and CIF by sea only, Incoterms 2020) */}
-          {sel("cd-terms", tx("Delivery terms", "شروط التسليم"), terms.rule, (v) => setTerms({ rule: v, place: null }), INCOTERMS.filter((t) => s.mode === "sea" || !INCOTERM_RULES[t].seaOnly || t === was.rule).map((t) => ({ v: t, l: t })))}
+          {sel("cd-terms", say(FILE_UI.deliveryTerms), terms.rule, (v) => setTerms({ rule: v, place: null }), INCOTERMS.filter((t) => s.mode === "sea" || !INCOTERM_RULES[t].seaOnly || t === was.rule).map((t) => ({ v: t, l: t })))}
           <PlacePicker id="cd-place" country={placeIn} mode={s.mode} value={terms.place} onChange={(p) => setTerms({ ...terms, place: p })}
             label={say(aw.place)} />
-          {sel("cd-payment", tx("Payment", "الدفع"), f.payment, (v) => setF({ ...f, payment: v as Payment }), [{ v: "", l: "—" }, ...PAYMENTS.map((p) => ({ v: p.k, l: L(p.name) }))], payFixed ? L(payFixed) : undefined)}
-          {sel("cd-origin", tx("Country of origin", "بلد المنشأ"), origin, setOrigin, countriesBy(L).map(([k, v]) => ({ v: k, l: L(v) })))}
-          {sel("cd-mode", tx("How the goods travel", "طريقة النقل"), way.mode, (v) => setWay({ mode: v as Mode, post: v === s.mode ? s.post : firstPost(v as Mode), bulk: false, multimodal: false }), MODES.map((m) => ({ v: m, l: L(MODE[m]) })), wayFixed ?? modeFixed)}
+          {sel("cd-payment", say(FILE_UI.payment), f.payment, (v) => setF({ ...f, payment: v as Payment }), [{ v: "", l: "—" }, ...PAYMENTS.map((p) => ({ v: p.k, l: L(p.name) }))], payFixed ? L(payFixed) : undefined)}
+          {sel("cd-origin", say(FILE_UI.countryOfOrigin), origin, setOrigin, countriesBy(L).map(([k, v]) => ({ v: k, l: L(v) })))}
+          {sel("cd-mode", say(FILE_UI.howTheGoodsTravel), way.mode, (v) => setWay({ mode: v as Mode, post: v === s.mode ? s.post : firstPost(v as Mode), bulk: false, multimodal: false }), MODES.map((m) => ({ v: m, l: L(MODE[m]) })), wayFixed ?? modeFixed)}
           {/* (by road, the border the goods come in at from where they leave: none other is offered, as Sila holds it) */}
-          {sel("cd-post", tx("Arrives at", "يصل إلى"), way.post, (v) => setWay({ ...way, post: v }), Object.entries(POSTS).filter(([, p]) => p.mode === way.mode && fromHere(p)).map(([k, p]) => ({ v: k, l: L(p.name) })), wayFixed)}
-          {way.mode === "sea" && (bill || "paper") === "paper" && sel("cd-bulk", tx("Cargo", "الشحنة"), way.bulk ? "bulk" : "containers", (v) => setWay({ ...way, bulk: v === "bulk" }), [{ v: "containers", l: tx("In containers", "في حاويات") }, { v: "bulk", l: tx("In bulk, on a chartered vessel", "سائبة، على سفينة مستأجرة") }], wayFixed)}
-          {way.mode === "land" && sel("cd-multimodal", tx("Transport document", "مستند النقل"), way.multimodal ? "fbl" : "cmr", (v) => setWay({ ...way, multimodal: v === "fbl" }), [{ v: "cmr", l: tx("Road consignment note (CMR)", "إشعار الشحن البري (CMR)") }, { v: "fbl", l: tx("Multimodal bill of lading from origin", "سند شحن متعدد الوسائط من بلد الشحن") }], wayFixed)}
-          {way.mode === "sea" && sel("cd-bill", tx("Transport document", "مستند النقل"), bill, (v) => setBill(v as BlKind), [...(s.billKind ? [] : [{ v: "", l: "—" }]), ...billChoices(s.billKind).map((k) => ({ v: k.k, l: L(k.name) }))], billFixed ? tx("It's in the file, so it stays as issued.", "وصلت إلى الملف، فتبقى كما صدرت.") : undefined)}
-          {telexOpen && sel("cd-originals", tx("Original bills of lading", "أصول سند الشحن"), telex ? "telex" : "courier", (v) => setTelex(v === "telex"), [{ v: "courier", l: tx("Sent by courier", "تُرسل بالبريد السريع") }, { v: "telex", l: tx("Released by telex at origin", "إفراج برقي في بلد الشحن") }])}
-          {f.payment === "lc" && draws.length > 0 && sel("cd-credit", say(DOC.LC.name), credit, setCredit, [{ v: "", l: tx("A new credit for this file", "اعتماد جديد لهذا الملف") }, ...draws.map((k) => ({ v: k.file, l: say(creditDrawWords(k)) }))])}
-          {ownSupplier && sel("cd-supplier", tx("Supplier", "المورد"), f.exporter, (v) => setF({ ...f, exporter: v }), [...exporters.map((o) => ({ v: o.id, l: L(o.short) })), { v: "__new", l: tx("A new supplier", "مورد جديد") }], supplierFixed ? tx("They've already sent documents, so they stay.", "أرسلوا مستندات بالفعل، فيبقون.") : undefined)}
-          {ownSupplier && f.exporter === "__new" && <NewCompany id="cd-sup" k="sup" what={tx("Supplier's company name", "اسم شركة المورد")} fresh={fresh} setFresh={setFresh} home={false} />}
-          {sel("cd-forwarder", tx("Forwarder", "وكيل الشحن"), f.forwarder, (v) => setF({ ...f, forwarder: v }), [{ v: "", l: tx("None", "لا يوجد") }, ...forwarders.map((o) => ({ v: o.id, l: L(o.short) })), { v: "__new", l: tx("A new forwarder", "وكيل شحن جديد") }], forwarderFixed ? tx("They've already sent documents, so they stay.", "أرسلوا مستندات بالفعل، فيبقون.") : undefined)}
-          {f.forwarder === "__new" && <NewCompany id="cd-fwd" k="fwd" what={tx("Forwarder's company name", "اسم شركة وكيل الشحن")} fresh={fresh} setFresh={setFresh} home />}
-          {brokers.length > 0 && sel("cd-broker", tx("Broker", "المخلّص"), f.broker, (v) => setF({ ...f, broker: v }), brokers.map((o) => ({ v: o.id, l: L(o.short) })))}
+          {sel("cd-post", say(FILE_UI.arrivesAt), way.post, (v) => setWay({ ...way, post: v }), Object.entries(POSTS).filter(([, p]) => p.mode === way.mode && fromHere(p)).map(([k, p]) => ({ v: k, l: L(p.name) })), wayFixed)}
+          {way.mode === "sea" && (bill || "paper") === "paper" && sel("cd-bulk", say(FILE_UI.cargo), way.bulk ? "bulk" : "containers", (v) => setWay({ ...way, bulk: v === "bulk" }), [{ v: "containers", l: say(FILE_UI.inContainers) }, { v: "bulk", l: say(BULK_CARGO) }], wayFixed)}
+          {way.mode === "land" && sel("cd-multimodal", say(FILE_UI.transportDocument), way.multimodal ? "fbl" : "cmr", (v) => setWay({ ...way, multimodal: v === "fbl" }), [{ v: "cmr", l: say(DOC.CMR.name) }, { v: "fbl", l: say(FILE_UI.multimodalBillOfLadingFrom) }], wayFixed)}
+          {way.mode === "sea" && sel("cd-bill", say(FILE_UI.transportDocument), bill, (v) => setBill(v as BlKind), [...(s.billKind ? [] : [{ v: "", l: "—" }]), ...billChoices(s.billKind).map((k) => ({ v: k.k, l: L(k.name) }))], billFixed ? say(FILE_UI.itSInTheFile) : undefined)}
+          {telexOpen && sel("cd-originals", say(FILE_UI.originalBillsOfLading), telex ? "telex" : "courier", (v) => setTelex(v === "telex"), [{ v: "courier", l: say(FILE_UI.sentByCourier) }, { v: "telex", l: say(FILE_UI.releasedByTelexAtOrigin) }])}
+          {f.payment === "lc" && draws.length > 0 && sel("cd-credit", say(DOC.LC.name), credit, setCredit, [{ v: "", l: say(FILE_UI.aNewCreditForThis) }, ...draws.map((k) => ({ v: k.file, l: say(creditDrawWords(k)) }))])}
+          {ownSupplier && sel("cd-supplier", say(FILE_UI.supplier), f.exporter, (v) => setF({ ...f, exporter: v }), [...exporters.map((o) => ({ v: o.id, l: L(o.short) })), { v: "__new", l: say(FILE_UI.aNewSupplier) }], supplierFixed ? say(FILE_UI.theyVeAlreadySentDocuments) : undefined)}
+          {ownSupplier && f.exporter === "__new" && <NewCompany id="cd-sup" k="sup" what={say(FILE_UI.supplierSCompanyName)} fresh={fresh} setFresh={setFresh} home={false} />}
+          {sel("cd-forwarder", say(FILE_UI.forwarder), f.forwarder, (v) => setF({ ...f, forwarder: v }), [{ v: "", l: say(FILE_UI.none) }, ...forwarders.map((o) => ({ v: o.id, l: L(o.short) })), { v: "__new", l: say(FILE_UI.aNewForwarder) }], forwarderFixed ? say(FILE_UI.theyVeAlreadySentDocuments) : undefined)}
+          {f.forwarder === "__new" && <NewCompany id="cd-fwd" k="fwd" what={say(FILE_UI.forwarderSCompanyName)} fresh={fresh} setFresh={setFresh} home />}
+          {brokers.length > 0 && sel("cd-broker", say(FILE_UI.broker), f.broker, (v) => setF({ ...f, broker: v }), brokers.map((o) => ({ v: o.id, l: L(o.short) })))}
         </div>
         {hasAgent(s.mode) && (agentFixed
           ? <p className="text-[13px] text-muted">{say(aw.agentStays)}</p>
           : <AgentPicker id="cd-agent" mode={s.mode} s={s} value={agent} onChange={setAgent} st={st} title={((f) => tx(f.en, f.ar))(agentFieldFor(s.mode, houseBillExpected(st, s)))} />)}
-        <p className="text-[13px] leading-relaxed text-muted">{tx("A new supplier or forwarder gets its own link and the old one stops working. Other goods bring the approvals they need, and everything already sent stays. Everyone on the file is told.", "يصل إلى المورد أو وكيل الشحن الجديد رابطه الخاص ويتوقف الرابط القديم. وتأتي البضاعة الأخرى بالموافقات التي تحتاجها، ويبقى كل ما أُرسل. ويُبلَّغ كل أطراف الملف.")}</p>
+        <p className="text-[13px] leading-relaxed text-muted">{say(FILE_UI.aNewSupplierOrForwarder)}</p>
         </>}
       </div>
     </Modal>
@@ -794,7 +794,6 @@ function DetailsModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => 
  * (policy.ts closeDeletes). A bank at work on it, or a credit standing, keeps it open as before.
  */
 function CloseModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => void }) {
-  const tx = useTx();
   const router = useRouter();
   const [why, setWhy] = useState("");
   const [busy, setBusy] = useState(false);
@@ -811,11 +810,11 @@ function CloseModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => vo
   };
   return (
     <Modal open onClose={onClose} title={say(cw.title)}
-      footer={<><button onClick={onClose} className={btn.secondary}>{tx("Keep the file", "أبقوا الملف")}</button><button disabled={deletes ? busy : !why.trim() || !!bank || holder !== undefined || (!!k && !byImporter)} onClick={() => void go()} className={btn.danger}>{say(cw.button)}</button></>}>
+      footer={<><button onClick={onClose} className={btn.secondary}>{say(FILE_UI.keepTheFile)}</button><button disabled={deletes ? busy : !why.trim() || !!bank || holder !== undefined || (!!k && !byImporter)} onClick={() => void go()} className={btn.danger}>{say(cw.button)}</button></>}>
       <p className={cx("text-[13px] leading-relaxed text-muted", !deletes && "mb-3")}>{say(cw.body)}</p>
       {!deletes && holder === undefined && <>
-        <label className={label} htmlFor="cx-why">{tx("Why", "السبب")}</label>
-        <input id="cx-why" value={why} onChange={(e) => setWhy(e.target.value)} className={field} placeholder={tx("e.g. Order cancelled by the supplier", "مثال: ألغى المورد الطلب")} />
+        <label className={label} htmlFor="cx-why">{say(FILE_UI.why)}</label>
+        <input id="cx-why" value={why} onChange={(e) => setWhy(e.target.value)} className={field} placeholder={say(FILE_UI.eGOrderCancelledBy)} />
       </>}
     </Modal>
   );
@@ -823,10 +822,10 @@ function CloseModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => vo
 
 /** Everything that happened on the file, in order and chained, opened from the file's header. */
 function HistoryModal({ s, me, open, onClose }: { s: Shipment; me: Me; open: boolean; onClose: () => void }) {
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   return (
     <Modal open={open} onClose={onClose} wide title={say(historyTitle(s))}>
-      <p className="mb-4 text-[12.5px] text-muted">{tx("Every step, in order. Nothing can be changed or removed without it showing.", "كل خطوة بترتيبها، ولا يمكن تغيير شيء أو حذفه دون أن يظهر ذلك.")}</p>
+      <p className="mb-4 text-[12.5px] text-muted">{say(FILE_UI.everyStepInOrderNothing)}</p>
       <LedgerTimeline events={s.events} history={`file:${s.id}`} />
       <div className="mt-6"><OnChain s={s} st={me.st} /></div>
     </Modal>
@@ -840,7 +839,7 @@ function HistoryModal({ s, me, open, onClose }: { s: Shipment; me: Me; open: boo
  * document opens its sheet: what it is, what it must show, who provides it, where and when.
  */
 export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?: { href: string; label: React.ReactNode }; actions?: React.ReactNode }) {
-  const tx = useTx(), say = useSay(), now = useNow();
+  const say = useSay(), now = useNow();
   const { L } = useT();
   const [tab, setTab] = useState<TabId>(() => {
     const h = typeof window === "undefined" ? "" : window.location.hash.slice(1);
@@ -899,10 +898,10 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
   const invLines = docOf(me.st, s, "INV")?.lines ?? [];
   const badLines = invLines.filter((l) => { const t = lineOf(l.hs); return l.hs.length !== 12 || (tariffReady() && !t) || (t?.prohibited.length ?? 0) > 0; }).length;
   const tabs: { id: TabId; label: React.ReactNode; count?: number; tone?: "warn" | "bad" | "mark" }[] = [
-    { id: "overview", label: tx("Overview", "نظرة عامة") },
-    { id: "documents", label: tx("Documents", "المستندات"), count: open.length || undefined, tone: fails ? "bad" : mine ? "warn" : undefined },
+    { id: "overview", label: say(FILE_UI.overview) },
+    { id: "documents", label: say(FILE_UI.documents), count: open.length || undefined, tone: fails ? "bad" : mine ? "warn" : undefined },
     // customs' and the agencies' side is the importer's, its broker's and theirs
-    ...(seesGovSide(me.st, s, me.org.id) ? [{ id: "customs" as const, label: tx("Customs", "الجمارك"), count: badLines + openQs || undefined, tone: badLines ? "bad" as const : openQs ? "mark" as const : undefined }] : []),
+    ...(seesGovSide(me.st, s, me.org.id) ? [{ id: "customs" as const, label: say(FILE_UI.customs), count: badLines + openQs || undefined, tone: badLines ? "bad" as const : openQs ? "mark" as const : undefined }] : []),
   ];
   const at = tabs.some((t) => t.id === tab) ? tab : "overview";
   const go = (t: TabId, reveal = false) => {
@@ -952,11 +951,11 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
       <FileHeader s={s} back={back} actions={<>
         {actions}
         <RequestDocument s={s} me={me} />
-        <button onClick={() => setShowHistory(true)} className={cx(btn.secondary, "px-3 py-1.5 text-[13px]")}><History className="size-4" />{tx("History", "السجل")}</button>
-        <Link href={folder()} className={cx(btn.secondary, "px-3 py-1.5 text-[13px]")}><MessagesSquare className="size-4" />{tx("Messages", "الرسائل")}
+        <button onClick={() => setShowHistory(true)} className={cx(btn.secondary, "px-3 py-1.5 text-[13px]")}><History className="size-4" />{say(FILE_UI.history)}</button>
+        <Link href={folder()} className={cx(btn.secondary, "px-3 py-1.5 text-[13px]")}><MessagesSquare className="size-4" />{say(FILE_UI.messages)}
           {unreadMsgs > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-sea-600 px-1.5 text-[12px] font-semibold tabular-nums text-white">{unreadMsgs}</span>}</Link>
       </>} />
-      <TabBar label={tx("Shipment file", "ملف الشحنة")} value={at} onChange={go} barRef={bar} back={back && typeof back.label === "string" ? { href: back.href, label: back.label } : undefined}
+      <TabBar label={say(FILE_UI.shipmentFile)} value={at} onChange={go} barRef={bar} back={back && typeof back.label === "string" ? { href: back.href, label: back.label } : undefined}
         items={tabs.map((t) => ({ value: t.id, label: t.label, count: t.count, tone: t.tone }))} />
 
       <div role="tabpanel" className="min-w-0">
@@ -990,15 +989,15 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
       {choosing && <BrokerModal s={s} me={me} onClose={closeChoosing} />}
       {details && <DetailsModal s={s} me={me} onClose={() => setDetails(false)} />}
       <DocModal docId={viewDoc} st={me.st} me={me} onClose={() => setViewDoc(null)} />
-      <Modal open={!!returning} onClose={() => setReturnKey(null)} title={<>{returning && bankCredit(me.st, returning) ? tx("Ask for an amendment", "اطلبوا تعديلاً") : tx("Return for correction", "إعادة للتصحيح")} · {returning ? L(docOn(s, returning.type)) : ""}</>}
+      <Modal open={!!returning} onClose={() => setReturnKey(null)} title={<>{returning && bankCredit(me.st, returning) ? say(FILE_UI.askForAnAmendment) : say(FILE_UI.returnForCorrection)} · {returning ? L(docOn(s, returning.type)) : ""}</>}
         footer={<>
-          <button onClick={() => setReturnKey(null)} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>
-          <button disabled={!reason.trim()} onClick={() => { const v = reason.trim(); returnItem(me.actor, s.id, returnKey!, { en: v, ar: v }); setReturnKey(null); setReason(""); }} className={btn.danger}>{returning && bankCredit(me.st, returning) ? tx("Ask for it", "اطلبوه") : tx("Send back", "إعادة")}</button>
+          <button onClick={() => setReturnKey(null)} className={btn.ghost}>{say(UI.cancel)}</button>
+          <button disabled={!reason.trim()} onClick={() => { const v = reason.trim(); returnItem(me.actor, s.id, returnKey!, { en: v, ar: v }); setReturnKey(null); setReason(""); }} className={btn.danger}>{returning && bankCredit(me.st, returning) ? say(FILE_UI.askForIt) : say(FILE_UI.sendBack)}</button>
         </>}>
         <p className="mb-3 text-[12.5px] text-muted">{returning && bankCredit(me.st, returning)
-          ? tx("Your bank sees what you ask, and issues the amendment or declines it. The supplier accepts or rejects it before it counts.", "يرى بنككم طلبكم ويصدر التعديل أو يعتذر عنه، ويقبله المورد أو يرفضه قبل أن يُعتدّ به.")
+          ? say(FILE_UI.yourBankSeesWhatYou)
           : returning ? say(returnReasonWords(me.st, returning, me.org.id)) : ""}</p>
-        <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={3} className={field} aria-label={returning && bankCredit(me.st, returning) ? tx("The change to the credit", "التغيير المطلوب في الاعتماد") : tx("What needs correcting", "ما المطلوب تصحيحه")} placeholder={returning && bankCredit(me.st, returning) ? tx("The change to the credit", "التغيير المطلوب في الاعتماد") : tx("What needs correcting", "ما المطلوب تصحيحه")} />
+        <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={3} className={field} aria-label={returning && bankCredit(me.st, returning) ? say(FILE_UI.theChangeToTheCredit) : say(FILE_UI.whatNeedsCorrecting)} placeholder={returning && bankCredit(me.st, returning) ? say(FILE_UI.theChangeToTheCredit) : say(FILE_UI.whatNeedsCorrecting)} />
       </Modal>
     </>
   );
