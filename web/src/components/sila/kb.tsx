@@ -5,20 +5,17 @@ import { ChevronRight, ExternalLink, Search } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
 import { useSay, useTx } from "@/components/sila/bits";
 import { Card, CardHeader, PageHeader, Tabs } from "@/components/ui";
-import { fmtDate } from "@/lib/format";
-import { COUNTRY, DOC } from "@/lib/sila/catalog";
 import { findCirculars, lineReference, loadCirculars, type Circular, type Circulars } from "@/lib/sila/kb";
-import { BODY, bodyName, cite, INSTRUMENT } from "@/lib/sila/law";
-import { measureSaid } from "@/lib/sila/regulation/antidumping";
-import { triggerText, type Requirement } from "@/lib/sila/regulation";
-import { codeName, dotted, type KwLine, lineName, postponedSaid, searchTariff } from "@/lib/sila/tariff";
+import { circularRow, lineCard } from "@/lib/sila/library-page";
+import { cite, INSTRUMENT } from "@/lib/sila/law";
+import { dotted, type KwLine, lineName, searchTariff } from "@/lib/sila/tariff";
 import type { Bi } from "@/lib/i18n";
 import { Cites } from "./law";
 import { LawCorpus } from "./law-corpus";
 import { GroupBack, GroupList } from "./groups";
 import { usePages } from "./pages";
 import { TariffBrowser, TariffCrumbs, type TariffAt, useLineFacts, useTariff } from "./tariff-codes";
-import { latestWords, notALineWords, specificDutyWords } from "@/lib/sila/watch-words";
+import { latestWords, notALineWords } from "@/lib/sila/watch-words";
 
 // The library (docs/build/LEGAL-LIBRARY-PLAN.md), for brokers, Kuwaiti importers and customs: the tariff's lines with
 // everything Sila applies to each, the regulations (the requirements by body, the laws and instructions, the bodies),
@@ -26,10 +23,6 @@ import { latestWords, notALineWords, specificDutyWords } from "@/lib/sila/watch-
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 type View = "goods" | "regulations" | "circulars";
-const STAGE: Record<Requirement["stage"], Bi> = {
-  "before-import": b("before importing", "قبل الاستيراد"), "before-shipment": b("before shipping", "قبل الشحن"), "with-documents": b("with the documents", "مع المستندات"),
-  "on-arrival": b("on arrival", "عند الوصول"), "before-release": b("before release", "قبل الإفراج"),
-};
 
 export function Library() {
   const tx = useTx();
@@ -108,71 +101,53 @@ function Goods() {
 }
 
 function Line({ code }: { code: string }) {
-  const { L, lang } = useT();
-  const tx = useTx(), say = useSay();
+  const { L } = useT();
+  const say = useSay();
   const r = lineReference(code);
   if (!r) return <Card className="p-5"><p className="text-[13px] text-muted">{say(notALineWords(dotted(code)))}</p></Card>;
-  const { line } = r;
-  // the heading, then the subheading where the tariff words it apart (its Arabic is the heading's)
-  const heading = codeName(line.code.slice(0, 4)), sub = codeName(line.code.slice(0, 6));
-  // (the heading's first clause: its exclusions and the goods of its other subheadings are the tariff's, not this line's)
-  const clause = (x: string) => x.split(/[;؛]/)[0].replace(/[.,،:]\s*$/, "").trim();
-  const where = [heading && `${dotted(line.code.slice(0, 4))} ${clause(L(heading))}`, lang === "en" && sub && sub.en !== heading?.en ? `${dotted(line.code.slice(0, 6))} ${sub.en}` : ""].filter(Boolean).join(" · ");
-  const country = (c: string) => (COUNTRY[c] ? L(COUNTRY[c]) : c);
-  const req = (x: Requirement, conditional: boolean) => (
-    <li key={x.id} className="px-5 py-3 text-[12.5px]">
-      <div className="text-fg">{L(x.what)}</div>
-      <div className="mt-0.5 text-muted">
-        {L(BODY[x.body] ? bodyName(x.body) : b(x.body, x.body))} · {L(STAGE[x.stage])}
-        {conditional ? <> · {tx("where", "حيث")} {L(triggerText(x.when))}</> : null}
-        {x.unmet ? <> · {tx("otherwise", "وإلا")}: {L(x.unmet.what)}</> : null}
-      </div>
-      {x.doc && DOC[x.doc] && <div className="text-muted">{tx("Document", "المستند")}: {L(x.ask?.label ?? DOC[x.doc].name)}</div>}
-      {x.onList && <div className="text-muted">{tx("Applies where it is on", "ينطبق حيث يرد في")} {L(x.onList)}</div>}
-      <Cites cs={x.cite} className="block" />
-    </li>
-  );
+  // the line as data (library-page.ts): its facts, its measures and what the bodies require on it
+  const m = lineCard(r);
   return (
     <div className="space-y-5">
       <Card>
-        <CardHeader title={<span><span className="ltr font-mono">{dotted(line.code)}</span> · <bdi>{L(lineName(line))}</bdi></span>}
-          sub={where} />
+        <CardHeader title={<span><span className="ltr font-mono">{dotted(m.data.code)}</span> · <bdi>{L(m.name)}</bdi></span>}
+          sub={L(m.where)} />
         <dl className="grid gap-x-6 gap-y-3 px-5 pb-5 text-[13px] sm:grid-cols-2">
           <div>
-            <dt className="text-muted">{tx("Customs duty", "الرسوم الجمركية")}</dt>
-            <dd className="text-fg">{line.rate === null ? say(specificDutyWords(line.note)) : `${line.rate}%`}{line.rate !== null ? tx(" of the CIF value", " من القيمة (CIF)") : ""}</dd>
-            {r.postponed && <dd className="mt-1 text-warn">{L(postponedSaid(r.postponed, line.rate))}</dd>}
-            <dd className="mt-1 text-[12px] text-faint">{tx("None on goods of GCC origin, nor on goods of Arab origin with their certificate (GAFTA).", "لا رسوم على البضائع ذات المنشأ الخليجي، ولا على ذات المنشأ العربي بشهادتها (منطقة التجارة الحرة العربية الكبرى).")}</dd>
+            <dt className="text-muted">{L(m.duty.label)}</dt>
+            <dd className="text-fg">{L(m.duty.value)}</dd>
+            {m.duty.postponed && <dd className="mt-1 text-warn">{L(m.duty.postponed)}</dd>}
+            <dd className="mt-1 text-[12px] text-faint">{L(m.duty.note)}</dd>
           </div>
           <div>
-            <dt className="text-muted">{tx("Released by", "تُفرج عنه")}</dt>
-            <dd className="text-fg">{r.agencies.length ? r.agencies.map(L).join(tx(", ", "، ")) : tx("Customs alone", "الجمارك وحدها")}</dd>
-            {r.conformity && <dd className="mt-1 text-muted">{L(r.conformity)}</dd>}
+            <dt className="text-muted">{L(m.released.label)}</dt>
+            <dd className="text-fg">{L(m.released.value)}</dd>
+            {m.released.conformity && <dd className="mt-1 text-muted">{L(m.released.conformity)}</dd>}
           </div>
           <div>
-            <dt className="text-muted">{tx("Unit", "الوحدة")}</dt>
-            <dd className="text-fg">{L(line.unit)}</dd>
+            <dt className="text-muted">{L(m.unit.label)}</dt>
+            <dd className="text-fg">{L(m.unit.value)}</dd>
           </div>
-          {r.bans.length > 0 && (
+          {m.bans && (
             <div>
-              <dt className="text-muted">{tx("Import prohibited by", "الاستيراد ممنوع من")}</dt>
-              <dd className="font-medium text-bad">{r.bans.map(L).join(tx(", ", "، "))}</dd>
+              <dt className="text-muted">{L(m.bans.label)}</dt>
+              <dd className="font-medium text-bad">{L(m.bans.value)}</dd>
             </div>
           )}
         </dl>
       </Card>
 
-      {r.antiDumping.length > 0 && r.antiDumping.map((m) => (
-        <Card key={m.law}>
-          <CardHeader title={tx("Anti-dumping duty", "رسم مكافحة الإغراق")} sub={<>{L(measureSaid(m, fmtDate))}{m.only ? <>{tx("; ", "، ")}{L(m.only)}</> : null} · <Cites cs={cite(m.law)} /></>} />
+      {m.antiDumping.map((a) => (
+        <Card key={a.data.law}>
+          <CardHeader title={L(a.title)} sub={<>{L(a.sub)} · <Cites cs={cite(a.data.law)} /></>} />
           <div className="divide-y divide-line">
-            {Object.entries(m.origins).map(([c, o]) => (
-              <div key={c} className="px-5 py-3 text-[12.5px]">
-                <div className="font-medium text-fg">{country(c)}</div>
+            {a.origins.map((o) => (
+              <div key={o.data.country} className="px-5 py-3 text-[12.5px]">
+                <div className="font-medium text-fg">{L(o.name)}</div>
                 <ul className="mt-1 space-y-0.5 text-muted">
-                  {o.named.map(([n, rate]) => <li key={n} className="flex justify-between gap-3"><bdi className="ltr">{n}</bdi><span className="tabular-nums">{rate}%</span></li>)}
-                  {o.annex !== undefined && <li className="flex justify-between gap-3"><span>{tx("The cooperating companies the instruction's annex lists", "الشركات المتعاونة المذكورة في ملحق التعليمات")}</span><span className="tabular-nums">{o.annex}%</span></li>}
-                  <li className="flex justify-between gap-3"><span>{tx("Every other producer or exporter", "سائر المنتجين والمصدرين")}</span><span className="tabular-nums">{o.others}%</span></li>
+                  {o.data.named.map(([n, rate]) => <li key={n} className="flex justify-between gap-3"><bdi className="ltr">{n}</bdi><span className="tabular-nums">{rate}%</span></li>)}
+                  {o.annex && <li className="flex justify-between gap-3"><span>{L(o.annex.line)}</span><span className="tabular-nums">{o.annex.rate}%</span></li>}
+                  <li className="flex justify-between gap-3"><span>{L(o.others.line)}</span><span className="tabular-nums">{o.others.rate}%</span></li>
                 </ul>
               </div>
             ))}
@@ -181,25 +156,31 @@ function Line({ code }: { code: string }) {
       ))}
 
       <Card>
-        <CardHeader title={tx("What the bodies require", "ما تتطلبه الجهات")} count={r.always.length + r.depends.length}
-          sub={tx("On this line, with the articles each rests on.", "على هذا البند، مع المواد التي يستند إليها كل متطلب.")} />
-        {r.always.length + r.depends.length === 0 ? <p className="px-5 pb-5 text-[12.5px] text-muted">{tx("Nothing beyond what every import needs: the invoice, the transport document and the declaration.", "لا شيء غير ما يحتاجه كل استيراد: الفاتورة ومستند النقل والبيان.")}</p> : (
+        <CardHeader title={L(m.requirements.title)} count={m.requirements.count} sub={L(m.requirements.sub)} />
+        {m.requirements.empty ? <p className="px-5 pb-5 text-[12.5px] text-muted">{L(m.requirements.empty)}</p> : (
           <ul className="divide-y divide-line">
-            {r.always.map((x) => req(x, false))}
-            {r.depends.map((x) => req(x, true))}
+            {m.requirements.rows.map((x) => (
+              <li key={x.data.id} className="px-5 py-3 text-[12.5px]">
+                <div className="text-fg">{L(x.what)}</div>
+                <div className="mt-0.5 text-muted">{L(x.line)}</div>
+                {x.doc && <div className="text-muted">{L(x.doc)}</div>}
+                {x.list && <div className="text-muted">{L(x.list)}</div>}
+                <Cites cs={x.data.cite} className="block" />
+              </li>
+            ))}
           </ul>
         )}
       </Card>
 
-      {r.groups.length > 0 && (
+      {m.tests && (
         <Card>
-          <CardHeader title={tx("Tests and certificates", "الفحوص والشهادات")} count={r.groups.length} />
+          <CardHeader title={L(m.tests.title)} count={m.tests.count} />
           <ul className="divide-y divide-line">
-            {r.groups.map(({ group: g, accepts }) => (
-              <li key={g.id} className="px-5 py-3 text-[12.5px]">
-                <div className="font-medium text-fg">{L(g.goods)} <span className="font-normal text-muted">· {L(BODY[g.agency as keyof typeof BODY] ? bodyName(g.agency as never) : b(g.agency, g.agency))}</span></div>
-                {accepts.length ? <div className="mt-0.5 text-muted">{tx("Accepts", "تقبل")}: {accepts.map(L).join(tx("; ", "، "))}</div> : null}
-                {g.tests.length > 0 && <ul className="mt-1 list-disc space-y-0.5 ps-5 text-muted">{g.tests.map((t, i) => <li key={i}>{L(t.what)}{t.cite?.length ? <> <Cites cs={t.cite} /></> : null}</li>)}</ul>}
+            {m.tests.rows.map((g) => (
+              <li key={g.data.id} className="px-5 py-3 text-[12.5px]">
+                <div className="font-medium text-fg">{L(g.goods)} <span className="font-normal text-muted">· {L(g.body)}</span></div>
+                {g.accepts && <div className="mt-0.5 text-muted">{L(g.accepts)}</div>}
+                {g.data.tests.length > 0 && <ul className="mt-1 list-disc space-y-0.5 ps-5 text-muted">{g.data.tests.map((t, i) => <li key={i}>{L(t.what)}{t.cite?.length ? <> <Cites cs={t.cite} /></> : null}</li>)}</ul>}
                 {g.note && <div className="mt-1 text-faint">{L(g.note)}</div>}
               </li>
             ))}
@@ -264,7 +245,6 @@ function CircularRows({ rows, subjects, resetOn, title, back }: { rows: Circular
   const { L, lang } = useT();
   const tx = useTx();
   const { shown, top, pager } = usePages(rows, resetOn);
-  const kind = (c: Circular) => c.kind === "instruction" ? tx("Customs instruction", "تعليمات جمركية") : c.kind === "circular" ? tx("Customs circular", "تعميم جمركي") : tx("Customs document", "مستند جمركي");
   return (
     <Card>
       {back}
@@ -272,14 +252,14 @@ function CircularRows({ rows, subjects, resetOn, title, back }: { rows: Circular
       {!rows.length ? <p className="px-5 pb-5 text-[12.5px] text-muted">{tx("None match.", "لا يوجد ما يطابق.")}</p> : (
         <div ref={top}>
           <ul className="divide-y divide-line">
-            {shown.map((c) => (
-              <li key={c.url} data-row className="px-5 py-3 text-[12.5px]">
-                <div className="text-muted">{kind(c)} {c.number}/{c.date.slice(0, 4)} · {fmtDate(c.date, lang)}{title ? "" : ` · ${L(subjects[c.subject] ?? b("", ""))}`}</div>
-                <div className="mt-0.5 text-fg" dir={lang === "ar" ? "rtl" : "ltr"}>{lang === "ar" ? c.title.ar : c.title.en}</div>
+            {shown.map((x) => circularRow(x, subjects, !!title)).map((c) => (
+              <li key={c.data.url} data-row className="px-5 py-3 text-[12.5px]">
+                <div className="text-muted">{L(c.line)}</div>
+                <div className="mt-0.5 text-fg" dir={lang === "ar" ? "rtl" : "ltr"}>{L(c.title)}</div>
                 {lang === "en" && <div className="mt-0.5 text-faint" dir="rtl">{c.title.ar}</div>}
                 <div className="mt-1 flex flex-wrap gap-x-4">
-                  <a href={c.url} target="_blank" rel="noreferrer noopener" className="inline-flex items-center gap-1 text-[12px] text-accent-text hover:underline">{tx("Customs' PDF", "ملف الجمارك")} <ExternalLink className="size-3" /></a>
-                  {c.law && INSTRUMENT[c.law] && <span className="text-[12px] text-muted">{tx("Sila applies it", "تطبقها صلة")}: <Cites cs={cite(c.law)} /></span>}
+                  <a href={c.data.url} target="_blank" rel="noreferrer noopener" className="inline-flex items-center gap-1 text-[12px] text-accent-text hover:underline">{tx("Customs' PDF", "ملف الجمارك")} <ExternalLink className="size-3" /></a>
+                  {c.data.law && INSTRUMENT[c.data.law] && <span className="text-[12px] text-muted">{tx("Sila applies it", "تطبقها صلة")}: <Cites cs={cite(c.data.law)} /></span>}
                 </div>
               </li>
             ))}

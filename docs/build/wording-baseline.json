@@ -3,7 +3,7 @@
  "total": 0,
  "files": {},
  "named": {
-  "total": 452,
+  "total": 448,
   "files": {
    "web/src/components/sila/new-shipment.tsx": 50,
    "web/src/components/sila/entry.tsx": 30,
@@ -42,7 +42,6 @@
    "web/src/app/workspaces/page.tsx": 4,
    "web/src/components/sila/after-filing.tsx": 4,
    "web/src/components/sila/agency.tsx": 4,
-   "web/src/components/sila/kb.tsx": 4,
    "web/src/components/sila/name-supplier.tsx": 4,
    "web/src/components/sila/party-screen.tsx": 4,
    "web/src/components/sila/party.tsx": 4,

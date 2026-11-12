@@ -3,6 +3,7 @@ import path from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 import { findCirculars, lineReference, type Circulars } from "@core/kb";
 import { INSTRUMENT } from "@core/law";
+import { circularRow, lineCard } from "@core/library-page";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
 // The library (docs/build/LEGAL-LIBRARY-PLAN.md): a goods line's page is what Sila already applies to it, nothing of its
@@ -77,5 +78,24 @@ describe("customs' circulars", () => {
     expect(found.length).toBeGreaterThan(0);
     expect(found.map((c) => c.date)).toEqual([...found.map((c) => c.date)].sort().reverse());
     expect(findCirculars(circulars.items, "", "bans").every((c) => c.subject === "bans")).toBe(true);
+  });
+});
+
+describe("the library's pages as data (library-page.ts)", () => {
+  it("a line's card says its duty, who releases it, its measures and what the bodies require, each once", () => {
+    const m = lineCard(lineReference("691010000000", "2026-10-29")!);
+    expect(m.duty.value.en).toMatch(/% of the CIF value$/);
+    expect(m.antiDumping.map((a) => a.data.law)).toEqual(["kgac-instr-25-2025"]);
+    expect(m.antiDumping[0].origins.every((o) => o.others.rate > 0)).toBe(true);
+    // a line with requirements lists them with who asks and when, and what follows where one is unmet
+    const chem = lineCard(lineReference("290511000000")!);
+    expect(chem.requirements.count).toBe(chem.requirements.rows.length);
+    expect(chem.requirements.empty).toBeUndefined();
+    expect(chem.requirements.rows.some((x) => / · otherwise: /.test(x.line.en) && / · وإلا: /.test(x.line.ar))).toBe(true);
+  });
+  it("a circular's row names its subject only outside the subject's own list", () => {
+    const c = circulars.items[0];
+    expect(circularRow(c, circulars.subjects, false).line.en).toContain(circulars.subjects[c.subject].en);
+    expect(circularRow(c, circulars.subjects, true).line.en).not.toContain(` · ${circulars.subjects[c.subject].en}`);
   });
 });
