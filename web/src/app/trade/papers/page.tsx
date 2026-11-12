@@ -1,5 +1,4 @@
 "use client";
-import { papersWhy, registersPapers } from "@/lib/sila/policy";
 import { useState } from "react";
 import { BadgeCheck, CircleAlert, Eye, FileUp, RefreshCcw } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
@@ -7,18 +6,10 @@ import { OrgLine, rel, useNow, useSay, useTx } from "@/components/sila/bits";
 import { DocModal } from "@/components/sila/paper";
 import { PaperUpload } from "@/components/sila/paper-upload";
 import { Badge, btn, Card, CardHeader, cx, Empty, PageHeader } from "@/components/ui";
-import { fmtDate } from "@/lib/format";
-import { DOC, papersFor } from "@/lib/sila/catalog";
-import { DAY } from "@/lib/sila/engine";
 import { useMe } from "@/lib/sila/me";
-import { PAPER_BASIS } from "@/lib/sila/parties";
+import { papersPage } from "@/lib/sila/papers-page";
 import { Cites } from "@/components/sila/law";
 import type { DocType } from "@/lib/sila/types";
-import { isHome } from "@/lib/sila/home";
-import { verifyingWords } from "@/lib/sila/kyb";
-import { PERIODS } from "@/lib/sila/periods";
-import { sinceWords } from "@/lib/sila/count-words";
-import { shipmentsUseWords } from "@/lib/sila/account-words";
 
 /**
  * The company's papers: given when it registered, kept on its account, used by every shipment, its broker and
@@ -33,80 +24,55 @@ export default function Papers() {
   const now = useNow();
   if (!me) return null;
   const st = me.st;
-  const papers = st.papers.filter((p) => p.org === me.org.id);
-  const mandates = st.mandates.filter((m) => m.importer === me.org.id && m.state === "active");
-  // a paper registered by its number only, waiting for the paper itself
-  const fileless = (p: { doc: string }) => !st.docs[p.doc]?.file;
-  const missing = papersFor(me.org).filter((t) => !papers.some((p) => p.type === t));
-  // a carrier, a ship agent or a forwarder: its papers verify it for the eBLs it issues, holds or delivers against (a
-  // bank's account is opened, verified, by Sila's team: it keeps its papers here)
-  const titles = me.org.kind === "carrier" || me.org.kind === "bank" || me.org.profile === "forwarder";
-  const why = papersWhy(st, me.org.id);
-  const used = (org: string) => st.shipments.filter((s) => s.importer === org && !s.cancelled).length;
+  // the page as its model has it (papers-page.ts papersPage): each paper and where it stands, those still to add, how
+  // Sila verified the company, and who uses them
+  const page = papersPage(st, me.org, me.ws, now);
   return (
     <>
-      <PageHeader title={me.ws === "broker" ? tx("Office papers", "أوراق المكتب") : tx("Company papers", "أوراق الشركة")}
-        sub={titles ? (why === "ebl" ? tx("Sila verifies your company from them: an eBL passes only between verified companies.", "توثّق صلة شركتكم منها: لا ينتقل سند الشحن الإلكتروني إلا بين شركات موثّقة.")
-          : tx("Kept on your account, given when a file needs them.", "تُحفظ في حسابكم، وتُقدَّم حين يحتاجها ملف.")) : me.ws === "broker" ? tx("Given when you registered. Sila checks them to verify your office, and tells you before anything expires.", "قُدّمت عند تسجيلكم. تتحقق منها صلة لتوثيق مكتبكم، وتنبّهكم قبل انتهاء أي منها.") : tx("Given when you registered. Every shipment, your broker and customs use them from here. You're told before anything expires.", "قُدّمت عند تسجيلكم. تستخدمها كل شحنة ومخلّصكم والجمارك من هنا، وتُنبَّهون قبل انتهاء أي منها.")} />
+      <PageHeader title={say(page.title)} sub={say(page.sub)} />
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
         <Card>
-          <CardHeader title={tx("On your account", "في حسابكم")} count={papers.length} />
-          {papers.length === 0 && !missing.length ? <Empty icon="archive" title={tx("No company papers", "لا أوراق للشركة")} /> : (
+          <CardHeader title={tx("On your account", "في حسابكم")} count={page.papers.length} />
+          {page.papers.length === 0 && !page.missing.length ? <Empty icon="archive" title={say(page.empty)} /> : (
             <ul className="divide-y divide-line">
-              {papers.map((p) => {
-                const left = p.validUntil ? new Date(p.validUntil).getTime() - now : Infinity;
-                const tone = left < 0 ? "bad" : left < PERIODS.paperExpiryWarnDays * DAY ? "warn" : "ok";
-                return (
-                  <li key={p.doc} className="flex flex-wrap items-center gap-4 px-5 py-4">
+              {page.papers.map((p) => (
+                  <li key={p.data.doc} className="flex flex-wrap items-center gap-4 px-5 py-4">
                     <div className="min-w-0 flex-1 basis-56">
-                      <div className="text-[14px] font-semibold">{L(DOC[p.type].name)}</div>
-                      <div className="mt-0.5 text-[12px] text-muted">{p.issuedBy.en ? <>{L(p.issuedBy)} · </> : null}<span className="ltr">{p.number}</span></div>
-                      {fileless(p) && <div className="mt-0.5 text-[12px] text-warn">{tx("Upload the paper itself so Sila can verify it.", "ارفعوا الورقة نفسها لتتحقق منها صلة.")}</div>}
+                      <div className="text-[14px] font-semibold">{L(p.name)}</div>
+                      <div className="mt-0.5 text-[12px] text-muted">{p.issuer ? <>{L(p.issuer)} · </> : null}<span className="ltr">{st.papers.find((x) => x.doc === p.data.doc)?.number}</span></div>
+                      {p.upload && <div className="mt-0.5 text-[12px] text-warn">{say(p.upload)}</div>}
                     </div>
-                    {!fileless(p) && <Badge tone={tone}>{p.validUntil ? (left < 0 ? tx("Expired", "منتهية") : `${tx("Valid until", "سارية حتى")} ${fmtDate(p.validUntil, lang)}`) : tx("No expiry", "دون انتهاء")}</Badge>}
-                    {p.validUntil && left < PERIODS.paperExpiryWarnDays * DAY && <span className="text-[12px] text-warn">{rel(p.validUntil, lang)}</span>}
+                    {p.status && <Badge tone={p.data.tone}>{say(p.status)}</Badge>}
+                    {p.data.soon && p.data.until && <span className="text-[12px] text-warn">{rel(p.data.until, lang)}</span>}
                     <div className="flex gap-2">
-                      {!fileless(p) && <button onClick={() => setView(p.doc)} aria-label={tx("View", "عرض")} title={tx("View", "عرض")} className={cx(btn.ghost, "px-2.5 py-1.5")}><Eye className="size-4" /></button>}
-                      {fileless(p)
-                        ? <button onClick={() => setAdding(p.type)} className={cx(btn.primary, "px-3 py-1.5")}><FileUp className="size-4" />{tx("Upload", "رفع")}</button>
-                        : <button onClick={() => setAdding(p.type)} className={cx(btn.secondary, "px-3 py-1.5")}><RefreshCcw className="size-4" />{tx("Upload renewed", "ارفعوا النسخة المجدّدة")}</button>}
+                      {!p.data.fileless && <button onClick={() => setView(p.data.doc)} aria-label={tx("View", "عرض")} title={tx("View", "عرض")} className={cx(btn.ghost, "px-2.5 py-1.5")}><Eye className="size-4" /></button>}
+                      {p.data.fileless
+                        ? <button onClick={() => setAdding(p.data.type)} className={cx(btn.primary, "px-3 py-1.5")}><FileUp className="size-4" />{tx("Upload", "رفع")}</button>
+                        : <button onClick={() => setAdding(p.data.type)} className={cx(btn.secondary, "px-3 py-1.5")}><RefreshCcw className="size-4" />{tx("Upload renewed", "ارفعوا النسخة المجدّدة")}</button>}
                     </div>
                   </li>
-                );
-              })}
-              {missing.map((t) => (
-                <li key={t} className="flex flex-wrap items-center gap-4 px-5 py-4">
-                  <div className="min-w-0 flex-1 basis-56"><div className="text-[14px] font-semibold">{L(DOC[t].name)}</div>{PAPER_BASIS[t] && <div className="mt-0.5 text-[12px] text-muted">{tx("Asked under", "مطلوبة بموجب")} <Cites cs={PAPER_BASIS[t]!} /></div>}</div>
-                  <button onClick={() => setAdding(t)} className={cx(btn.primary, "px-3 py-1.5")}><FileUp className="size-4" />{tx("Add", "أضيفوا")}</button>
+              ))}
+              {page.missing.map((m) => (
+                <li key={m.data.type} className="flex flex-wrap items-center gap-4 px-5 py-4">
+                  <div className="min-w-0 flex-1 basis-56"><div className="text-[14px] font-semibold">{L(m.name)}</div>{m.data.basis && <div className="mt-0.5 text-[12px] text-muted">{tx("Asked under", "مطلوبة بموجب")} <Cites cs={m.data.basis} /></div>}</div>
+                  <button onClick={() => setAdding(m.data.type)} className={cx(btn.primary, "px-3 py-1.5")}><FileUp className="size-4" />{tx("Add", "أضيفوا")}</button>
                 </li>
               ))}
             </ul>
           )}
         </Card>
         <div className="space-y-6">
-          {(me.org.verified === "verified" || registersPapers(me.org) || !!why) && <Card>
-            <CardHeader title={me.org.verified === "verified" ? tx("Verified by Sila", "موثّقة لدى صلة") : L(verifyingWords(st, me.org).title)} action={me.org.verified === "verified" ? <BadgeCheck className="size-5 text-sea-500" /> : <CircleAlert className="size-5 text-warn" />} />
-            <p className="px-5 py-4 text-[12.5px] leading-relaxed text-muted">{(() => {
-              // what Sila's reviewer did, as the record shows it: each paper checked with its issuer, or the papers read
-              const verified = me.org.verified === "verified";
-              const decided = me.st.verifications.find((v) => v.org === me.org.id && !v.person && v.state === "verified");
-              // a bank is verified by Sila's team, which opened its account
-              if (me.org.kind === "bank" && verified) return tx("Verified by Sila's team, which opened your bank's account.", "وثّقها فريق صلة عند فتح حساب بنككم.");
-              if (!isHome(me.org.country) && me.org.kind !== "bank") return verified ? tx("Your documents show as coming from a verified company.", "تظهر مستنداتكم صادرة عن شركة موثّقة.") : tx("Sila's reviewer checks what you gave before verifying the company.", "يراجع مراجع صلة ما قدّمتموه قبل توثيق الشركة.");
-              // turned down: the reviewer's reason, and what to do (the same words as the banner: kyb.ts verifyingWords)
-              const turned = verified ? undefined : verifyingWords(st, me.org);
-              if (turned?.why) return `${turned.why.map(L).join(" ")} ${L(turned.banner)}`;
-              if (!verified) return tx("Sila's reviewer checks each paper with its issuer before verifying the company.", "يتحقق مراجع صلة من كل ورقة لدى الجهة المصدرة لها قبل توثيق الشركة.");
-              return decided?.handChecked && Object.keys(decided.handChecked).length ? tx("Sila's reviewer checked each paper with its issuer.", "تحقّق مراجع صلة من كل ورقة لدى الجهة المصدرة لها.") : tx("Verified by Sila's reviewer from these papers.", "وثّقها مراجع صلة من هذه الأوراق.");
-            })()}</p>
+          {page.verified && <Card>
+            <CardHeader title={say(page.verified.title)} action={page.verified.ok ? <BadgeCheck className="size-5 text-sea-500" /> : <CircleAlert className="size-5 text-warn" />} />
+            <p className="px-5 py-4 text-[12.5px] leading-relaxed text-muted">{say(page.verified.line)}</p>
           </Card>}
-          {mandates.length > 0 && (
+          {page.brokers.length > 0 && (
             <Card>
               <CardHeader title={tx("Your broker sees these", "يراها مخلّصكم")} />
-              <ul className="divide-y divide-line">{mandates.map((m) => <li key={m.id} className="px-5 py-3 text-[13px]"><OrgLine org={st.orgs[m.broker]} /><div className="text-[12px] text-muted">{say(sinceWords(m.from))}</div></li>)}</ul>
+              <ul className="divide-y divide-line">{page.brokers.map((m) => <li key={m.data.org} className="px-5 py-3 text-[13px]"><OrgLine org={st.orgs[m.data.org]} /><div className="text-[12px] text-muted">{say(m.since)}</div></li>)}</ul>
             </Card>
           )}
-          {me.ws === "trade" && used(me.org.id) > 0 && <p className="px-1 text-[12.5px] text-muted">{say(shipmentsUseWords(used(me.org.id)))}</p>}
+          {page.used && <p className="px-1 text-[12.5px] text-muted">{say(page.used)}</p>}
         </div>
       </div>
       <DocModal docId={view} st={st} onClose={() => setView(null)} />
