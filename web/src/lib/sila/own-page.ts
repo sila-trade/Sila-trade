@@ -7,6 +7,7 @@ import { checklistCard } from "./checklist-card";
 import { checksCard, dutyCard } from "./goods-card";
 import { partiesCard } from "./parties-card";
 import { onePage, pageNames, pageThings, type PageBlock } from "./page";
+import { pageOpens } from "./page-opens";
 import { canReturnOriginals, canShare, type Actor } from "./policy";
 import type { Shipment, State } from "./types";
 import { govShare, seesGovSide } from "./view";
@@ -31,6 +32,8 @@ export function ownFilePage(st: State, s: Shipment, org: string, a: Actor, lead?
     card("the advance payment", importer),
     { id: "how this import goes", shown: true, steps: guideStepList(st, s, org, a, now, lead) },
     card("the file's facts", true),
+    // (what the page shows outside its cards, the dialogs and sheets it opens with them: page-opens.ts)
+    ...pageOpens(st, s, org, a),
   ];
   const documents: PageBlock[] = [
     { id: "the originals back", shown: !!back, title: back?.title, line: back?.body, act: true },

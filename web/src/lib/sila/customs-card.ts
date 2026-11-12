@@ -13,7 +13,7 @@ import { attentionOf, dutyAtStake, signalsOf, valueReview } from "./signals";
 import type { DocType, Shipment, State, Me } from "./types";
 
 // Customs' cards on a shared file (customs.tsx, customs/pack/page.tsx), each as customs reads it: whether it shows, what
-// it holds and what it says. The screens lay them out and decide nothing; the walks read the same (screen-words.ts), so
+// it holds and what it says. The screens lay them out and decide nothing; the walks read the same with the page that draws it (page.ts), so
 // the same scenario reads the same, for every company (the owner, 5 November). What a card carries to lay itself out
 // (the documents, the check, the claim) is under `data`: the walks read its words, not its data.
 

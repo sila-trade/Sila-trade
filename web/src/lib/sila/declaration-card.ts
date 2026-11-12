@@ -11,7 +11,7 @@ import type { Shipment, State } from "./types";
 
 // The broker's declaration sheet (broker/declaration/page.tsx), as the person at the brokerage reads it: where the
 // declaration stands and who acts next, what holds the signing, what only flags, and the filing package. The sheet lays
-// it out and decides nothing; the walks read the same (screen-words.ts), so the same scenario reads the same, for every
+// it out and decides nothing; the walks read the same with the page that draws it (page.ts), so the same scenario reads the same, for every
 // brokerage (the owner, 5 November). The procedure's own records are under `data`.
 
 const b = (en: string, ar: string): Bi => ({ en, ar });

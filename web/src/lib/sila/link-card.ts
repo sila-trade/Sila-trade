@@ -5,7 +5,7 @@ import { releasedDocWords, sentFromTitle, youAskedLine } from "./link-words";
 import type { Doc, Shipment, State } from "./types";
 
 // The cards on a party's own page on the file (party-screen.tsx), as that party reads them: whether each shows, what it
-// holds and what it says. The screen lays them out and decides nothing; the walks read the same (screen-words.ts), so the
+// holds and what it says. The screen lays them out and decides nothing; the walks read the same with the page that draws it (page.ts), so the
 // same scenario reads the same, for every company (the owner, 5 November). Records a card carries to lay itself out are
 // under `data`.
 

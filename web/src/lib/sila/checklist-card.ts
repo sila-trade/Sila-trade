@@ -8,7 +8,7 @@ import { releasePlan } from "./view";
 
 // The file's checklist (checklist.tsx Checklist), as one reader sees it: which documents are its to do now, which wait
 // on others and on whom, which come later, which are in with the importer, which are done, and what the headings say.
-// The screen lays it out and decides nothing; the walks read the same (screen-words.ts), so the same scenario reads the
+// The screen lays it out and decides nothing; the walks read the same with the page that draws it (page.ts), so the same scenario reads the
 // same, for every company (the owner, 5 November). The items themselves are under `data`.
 
 /** The broker's appointment waits on the broker: to register on Sila, or to accept what the importer signed. */

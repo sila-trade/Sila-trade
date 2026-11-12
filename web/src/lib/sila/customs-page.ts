@@ -1,6 +1,7 @@
 import { type Bi } from "../i18n";
 import { exportCard, originCard, packFactsCard, signalsCard, standsCard, valueCard } from "./customs-card";
 import { checklistCard } from "./checklist-card";
+import { pageOpens } from "./page-opens";
 import { clock } from "./env";
 import { checksCard } from "./goods-card";
 import { onePage, pageNames, pageThings, type PageBlock } from "./page";
@@ -28,6 +29,8 @@ export function customsFilePage(st: State, s: Shipment, a: Actor, now = clock())
       rows: sig.rows.map((x) => ({ heading: x.text, sentence: true as const, more: [x.more].filter((t): t is Bi => !!t) })) },
     card("the agencies"),
     card("the key facts", true, packFactsCard(st, s, now)),
+    // (customs' row for the file on its desk, read with the page: page-opens.ts)
+    ...pageOpens(st, s, a.org, a),
   ];
   const names = pageNames(st, s), things = pageThings(s), once = (xs: PageBlock[]) => onePage(xs, names, things);
   return {

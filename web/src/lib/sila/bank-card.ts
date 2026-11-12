@@ -13,7 +13,7 @@ const b = (en: string, ar: string): Bi => ({ en, ar });
 
 // The bank's cards on a file (bank-acts.tsx, bank-present.tsx, bank-space.tsx), each as one reader sees it: whether it shows, which of
 // its lines and forms show, and what each says. The screen lays it out and decides nothing; the walks read the same
-// (screen-words.ts), so what the walks hold to the file is what the screen shows (the owner, 5 November: the same
+// with the page that draws it (page.ts), so what the walks hold to the file is what the screen shows (the owner, 5 November: the same
 // scenario reads the same, for every company).
 
 /** The card for a presented set, for one reader; undefined where it doesn't show. */

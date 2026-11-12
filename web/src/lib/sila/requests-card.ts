@@ -11,7 +11,7 @@ import type { PageBlock } from "./page";
 
 // The broker's requests (broker/requests/page.tsx), as the brokerage reads them: the shipments its clients asked it to
 // take on, the appointments importers signed with the shipments each was signed for, and the importers that invited it
-// and sign next. The screen lays them out and decides nothing; the walks read the same (screen-words.ts), so the same
+// and sign next. The screen lays them out and decides nothing; the walks read the same with the page that draws it (page.ts), so the same
 // scenario reads the same, for every brokerage (the owner, 5 November). Records are under `data`.
 
 const b = (en: string, ar: string): Bi => ({ en, ar });

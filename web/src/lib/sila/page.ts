@@ -41,6 +41,9 @@ export type PageBlock = { id: string; shown: boolean; title?: Bi; line?: Bi; ste
   /** the card the block draws, as its model in the rules core gives it (partiesCard, checksCard…): the screen draws
    * this, and the walks read its words with the page's (pageWords) */
   card?: unknown;
+  /** what the page shows outside its block list, never drawn as a block: its head, a dialog or sheet it opens, the lines
+   * a card lays out row by row (page-opens.ts); its card is the model that draws it */
+  opens?: true;
   /** it carries its own form or button (an upload, a release, a signature): it stays on the page when everything it
    * would say is said above it, and shows the form alone */
   act?: true;
@@ -153,7 +156,7 @@ export function onePage(blocks: PageBlock[], names: string[], things: string[]):
  * Every sentence a page shows, block by block, in both languages, as the walks' text checks read them (journeys.test.ts
  * screenProps, staleWords): a block's heading and its line (and the two read together), what it says open, each row's
  * line and what it says under it (its heading too where the row is a sentence), each step as the list shows it. What a
- * page shows is what is checked: the words a page's model carries need no list of their own (screen-words.ts).
+ * page shows is what is checked: the words a page's model carries need no list of their own.
  */
 export function pageWords(blocks: PageBlock[], page: string, names: Set<string> = new Set()): { screen: string; words: Bi }[] {
   const out: { screen: string; words: Bi }[] = [];
@@ -176,6 +179,9 @@ export function pageWords(blocks: PageBlock[], page: string, names: Set<string> 
   return out;
 }
 
+/** What a page shows outside its block list (page-opens.ts), with the model that draws it: read with the page, never drawn
+ * as a block. */
+export const opens = (id: string, model: unknown): PageBlock => ({ id, shown: false, opens: true, card: model });
 const isBi = (v: unknown): v is Bi => !!v && typeof v === "object" && "en" in v && "ar" in v;
 /**
  * Every sentence in a card's model, however nested (its steps, its lists), as the screen lays it out: a heading and the

@@ -9,7 +9,7 @@ import type { ChecklistItem, Me, Shipment, State } from "./types";
 
 // A file's lines on a desk's lists (overview.tsx Arriving, DueSoon), as one reader sees them: where the goods are, and
 // the documents still owed on it with a due date, by who owes them. The lists lay them out and decide nothing; the walks
-// read the same (screen-words.ts), so the same scenario reads the same, for every company (the owner, 5 November).
+// read the same with the page that draws it (page.ts), so the same scenario reads the same, for every company (the owner, 5 November).
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 

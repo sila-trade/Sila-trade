@@ -8,7 +8,7 @@ import type { Shipment, State } from "./types";
 
 // The goods and duty card on the importer's and the broker's file (goods.tsx GoodsCard), as one reader sees it: whether
 // the invoice's lines are in, each line's notes, the duty-free claim, the customs system's figure against the estimate,
-// and the codes. The screen lays it out and decides nothing; the walks read the same (screen-words.ts), so the same
+// and the codes. The screen lays it out and decides nothing; the walks read the same with the page that draws it (page.ts), so the same
 // scenario reads the same, for every company (the owner, 5 November). What it carries to lay itself out is under `data`.
 
 /** The goods and duty card, for one reader (`org`, in its workspace `ws`). `ready`: Kuwait's tariff is loaded. */

@@ -1,5 +1,4 @@
 import { isBill, billRow } from "./catalog";
-import { type Bi } from "../i18n";
 import { eblCardWords, eblGoesTo, bankFileLine, bankReleaseWords, titlePassWords, titleStepWords,     recordGuaranteeWords, returnGuaranteeWords, anotherBankWords } from "./bank-words";
 import { canAnswerSurrender, brokerAsked, canAmend, canShare, onImporterSide,   canRecordBankRelease, canRecordGuarantee,  canReturnGuarantee, canReturnGuaranteeToBank, canCancelGuarantee, canAskAnotherBank, guaranteeKeeps, type Actor } from "./policy";
 import { creditPending,  titleNextNow } from "./bank";
@@ -27,22 +26,21 @@ import { advanceWords, creditCancelWords, financingWords, surrenderAnswerWords }
 import { dueOn, whereNow } from "./desk-card";
 import { stepsOf } from "./process";
 import { journeySteps } from "./journey";
-import { cardWords } from "./page";
+import { opens, type PageBlock } from "./page";
 import type { Shipment, State } from "./types";
 
 /**
- * Every sentence a party's screens say about a file, as the rules core gives them (the owner, 5 November: every sentence
- * about a file is a function in the core, the screens lay it out). The walks hold each to what the file says at every
- * step (server/test/journeys.test.ts staleWords), as they do the steps, notices and e-mails. A screen's words join here
- * as they move out of the screen (server/scripts/check-wording.mjs counts the rest).
+ * What a party's page on a file shows outside the cards its blocks carry (page.ts): the head of its page, the dialogs and
+ * sheets it opens (closing the file, recording a release or a guarantee, a document's details and an eBL's title, each
+ * document's requirement sheet), and the lines a card lays out row by row (the checklist's). Each entry is the model its
+ * screen draws, from the rules core; the page models append them (own-page.ts, file-page.ts, customs-page.ts) and the
+ * walks read them with the page, at every step of every walk (server/test/journeys.test.ts), as they read the cards.
+ * The page is the one place that says what a party reads: no list of a screen's words is kept apart (the owner's
+ * consolidation, 11 November).
  */
-export function screenWords(st: State, s: Shipment, org: string, a: Actor): { screen: string; words: Bi }[] {
-  const out: { screen: string; words: Bi }[] = [];
-  // a company's name on its own (who presented a set, who goods are released to) is a name, not a sentence: it reads the
-  // same in both languages where the company gave no Arabic one
-  const names = new Set(Object.values(st.orgs).flatMap((o) => [o.name.en, o.short.en]));
-  // every sentence in a words function's answer, however nested (its steps, its lists): page.ts cardWords
-  const add = (screen: string, w: unknown): void => { out.push(...cardWords(screen, w, names)); };
+export function pageOpens(st: State, s: Shipment, org: string, a: Actor): PageBlock[] {
+  const out: PageBlock[] = [];
+  const add = (id: string, w: unknown): void => { if (w !== undefined && w !== null) out.push(opens(id, w)); };
   // customs' own cards on a file shared with it: its row on the arrivals, the value, the origin, the export declaration
   // (customs.tsx; customs-card.ts)
   if (org === CUSTOMS) {

@@ -11,7 +11,7 @@ import { CUSTOMS, currentDocs, releasePlan, seesDoc, toRelease, usersOf } from "
 // The file's parties card (file-view.tsx PartiesCard), as one reader on the importer's side sees it: everyone on the
 // file, each one's role and where it stands, what it still owes, its link and its reminder, and how many documents the
 // parties they are sent on to have. The screen lays it out and decides nothing; the walks read the same
-// (screen-words.ts), so the same scenario reads the same, for every company (the owner, 5 November).
+// with the page that draws it (page.ts), so the same scenario reads the same, for every company (the owner, 5 November).
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 

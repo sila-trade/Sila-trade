@@ -1,4 +1,5 @@
 import { listBi, type Bi } from "../i18n";
+import { pageOpens } from "./page-opens";
 import { creditConfirmed, creditOf, creditPending, heldForAdvance, heldForProforma } from "./bank";
 import { creditCancelWords, financingWords } from "./acts-words";
 import { kybStatus } from "./kyb";
@@ -125,6 +126,8 @@ export function partyFilePage(st: State, s: Shipment, org: string, a: Actor, lea
     card("its messages", !own),
     card("its own checks", !own && !!o?.member && kybStatus(o) === "verified"),
     card("its account line", !own && !!o && !o.member && !register && verifyAsk(st, o) !== "needed"),
+    // (what the page shows outside its cards, the dialogs and sheets it opens with them: page-opens.ts)
+    ...pageOpens(st, s, org, a),
   ];
   return own ? blocks : onePage(blocks, pageNames(st, s), pageThings(s));
 }
