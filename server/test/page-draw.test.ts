@@ -307,3 +307,28 @@ describe("the lists of questions draw from their models", () => {
     for (const screen of [broker, customs]) expect(screen).not.toMatch(/\b(?:isOpen|waitingOnWords|dueOnWords)\b|q\.state === "open" \?/);
   });
 });
+
+describe("each working page draws from its model", () => {
+  // (the page lays its model out with its forms, and decides nothing: a page's own words are the model's)
+  const PAGES: [string, RegExp][] = [
+    ["app/account/page.tsx", /accountPage\(\{ seat,/],
+    ["app/broker/clients/page.tsx", /clientPage\(/],
+    ["app/broker/package/page.tsx", /packagePage\(/],
+    ["app/broker/team/page.tsx", /brokerTeamPage\(/],
+    ["app/customs/brief/page.tsx", /briefPage\(/],
+    ["app/customs/officers/page.tsx", /officersPage\(/],
+    ["app/customs/post/page.tsx", /postPage\(/],
+    ["app/trade/documents/page.tsx", /documentsPage\(/],
+    ["app/trade/papers/page.tsx", /papersPage\(/],
+    ["app/trade/partners/page.tsx", /partnersPage\(/],
+    ["app/trade/settings/page.tsx", /settingsPage\(/],
+  ];
+  it.each(PAGES)("%s", (path, model) => expect(web(path)).toMatch(model));
+  it("the account page's cards take their titles and lines from account-page.ts", () => {
+    const screen = web("app/account/page.tsx");
+    // (no heading or card line written on the screen: each is the model's)
+    expect(screen).not.toMatch(/<h[12][^>]*>\{tx\(/);
+    expect(screen).not.toMatch(/text-muted">\{tx\(/);
+    expect(screen).toMatch(/apiKeysCard\(orgName, keys\)/);
+  });
+});

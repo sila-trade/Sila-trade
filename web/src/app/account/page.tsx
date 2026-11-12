@@ -16,13 +16,12 @@ import { Logo } from "@/components/logo";
 import { LangToggle } from "@/components/lang-toggle";
 import { Badge, btn, Card, cx, field } from "@/components/ui";
 import { DeleteAccountCard } from "@/components/sila/close-account";
-import { addedOnWords, apiKeysWords, companyPapersWords, deviceZoneWords, emailLinkSentWords, emailUntilWords, keyDatesWords, removePasskeyWords, revokeKeyWords, setUpOnWords, tooManyKeysWords } from "@/lib/sila/account-words";
+import { deviceZoneWords, emailLinkSentWords, emailUntilWords, removePasskeyWords, revokeKeyWords, tooManyKeysWords } from "@/lib/sila/account-words";
+import { type AccountCredentials as Credentials, type AccountKey as ApiKey, type AccountPage, accountPage, apiKeysCard, KEY_ACCESS } from "@/lib/sila/account-page";
 
 /** A sentence the rules core says (account-words.ts), in the reader's language. */
 const useSay = () => { const tx = useTx(); return (w: Bi) => tx(w.en, w.ar); };
 
-type Credential = { id: string; name: string; createdAt: string | null };
-type Credentials = { password: boolean; codes: Credential[]; recovery: boolean; passkeys: Credential[] };
 
 /**
  * The signed-in person's own account: how they sign in, as Keycloak holds it (docs/adr/0015). Each change is one of
@@ -46,6 +45,8 @@ export default function Account() {
   if (!me) return <main className="min-h-screen bg-ice" />;
   const seat = seatOf(me);
   const step = (s: Parameters<typeof accountStepUrl>[0], credential?: string) => accountStepUrl(s, lang, credential);
+  // the page as data (account-page.ts): each card's words and where it stands
+  const page = accountPage({ seat, daily: me.mail && me.seats.length > 0 ? me.mail.daily : undefined, creds, keys: null, L });
 
   return (
     <main className="min-h-screen bg-ice text-fg">
@@ -58,27 +59,27 @@ export default function Account() {
       <div className="mx-auto max-w-[880px] space-y-5 px-4 pb-16 pt-8 sm:px-8">
         {seat && <Link href={HOME[seat.ws]} className="inline-flex items-center gap-1 text-[13px] font-medium text-accent-text"><ArrowLeft className="size-3.5 rtl:-scale-x-100" />{L(seat.orgName)}</Link>}
         <div>
-          <h1 className="title text-[24px]">{tx("Account and security", "الحساب والأمان")}</h1>
+          <h1 className="title text-[24px]">{say(page.title)}</h1>
           <p className="mt-1 text-[13.5px] text-muted"><span className="font-medium text-fg">{me.user.name}</span> · <span className="ltr">{me.user.email}</span></p>
         </div>
         {back === "1" && <Done title={tx("Saved", "تم الحفظ")} />}
         <Problem text={problem} />
 
-        <EmailCard current={me.user.email} />
+        <EmailCard current={me.user.email} card={page.email} />
 
         {/* the company this seat works for: its papers and details are the company's, kept on its account */}
-        {seat && (seat.ws === "trade" || seat.ws === "broker") && (
+        {page.papers && (
           <Card className="flex flex-wrap items-center justify-between gap-3 p-5">
             <div className="flex min-w-0 items-start gap-2">
               <FolderOpen className="mt-0.5 size-4 shrink-0 text-sea-600" />
               <div className="min-w-0">
-                <h2 className="text-[15px] font-semibold">{seat.ws === "broker" ? tx("Office papers", "أوراق المكتب") : tx("Company papers", "أوراق الشركة")}</h2>
-                <p className="mt-1 text-[13px] text-muted">{say(companyPapersWords(seat.ws === "broker", L(seat.orgName)))}</p>
+                <h2 className="text-[15px] font-semibold">{say(page.papers.title)}</h2>
+                <p className="mt-1 text-[13px] text-muted">{say(page.papers.line)}</p>
               </div>
             </div>
             <div className="flex flex-wrap gap-2">
-              <Link href={`/${seat.ws}/papers/`} className={btn.secondary}>{tx("Open", "افتحوا")}</Link>
-              <Link href={seat.ws === "broker" ? "/broker/team/" : "/trade/settings/"} className={btn.secondary}>{seat.ws === "broker" ? tx("Team", "الفريق") : tx("Company and team", "الشركة والفريق")}</Link>
+              <Link href={page.papers.open} className={btn.secondary}>{tx("Open", "افتحوا")}</Link>
+              <Link href={page.papers.team.href} className={btn.secondary}>{say(page.papers.team.label)}</Link>
             </div>
           </Card>
         )}
@@ -86,88 +87,86 @@ export default function Account() {
         <Card className="p-5">
           <div className="flex flex-wrap items-center gap-2">
             <ShieldCheck className="size-4 text-sea-600" />
-            <h2 className="text-[15px] font-semibold">{tx("Two-step sign-in", "الدخول بخطوتين")}</h2>
-            {creds?.codes.length ? <Badge tone="ok">{tx("On", "مفعّل")}</Badge> : null}
+            <h2 className="text-[15px] font-semibold">{say(page.twoStep.title)}</h2>
+            {page.twoStep.status && <Badge tone="ok">{say(page.twoStep.status)}</Badge>}
           </div>
-          <p className="mt-1 text-[13px] text-muted">{tx("Signing in also asks for a code from an authenticator app on your phone.", "يطلب الدخول أيضاً رمزاً من تطبيق مصادقة على هاتفكم.")}</p>
-          {!!creds?.codes.length && (
+          <p className="mt-1 text-[13px] text-muted">{say(page.twoStep.sub)}</p>
+          {!!page.twoStep.rows.length && (
             <ul className="mt-3 divide-y divide-line rounded-xl border border-line">
-              {creds.codes.map((c) => (
-                <li key={c.id} className="flex items-center gap-3 px-4 py-2.5 text-[13px]">
+              {page.twoStep.rows.map((c) => (
+                <li key={c.data.id} className="flex items-center gap-3 px-4 py-2.5 text-[13px]">
                   <Smartphone className="size-4 shrink-0 text-muted" />
-                  <span className="min-w-0 flex-1"><span className="font-medium">{c.name || tx("Authenticator app", "تطبيق المصادقة")}</span>{c.createdAt && <span className="block text-[12px] text-muted">{say(setUpOnWords(c.createdAt))}</span>}</span>
-                  <a href={step("remove", c.id)} className="rounded-lg p-1.5 text-muted hover:bg-surface-2 hover:text-bad" aria-label={tx("Turn it off", "أوقفوه")}><Trash2 className="size-4" /></a>
+                  <span className="min-w-0 flex-1"><span className="font-medium">{say(c.name)}</span>{c.when && <span className="block text-[12px] text-muted">{say(c.when)}</span>}</span>
+                  <a href={step("remove", c.data.id)} className="rounded-lg p-1.5 text-muted hover:bg-surface-2 hover:text-bad" aria-label={tx("Turn it off", "أوقفوه")}><Trash2 className="size-4" /></a>
                 </li>
               ))}
             </ul>
           )}
           <div className="mt-4 flex flex-wrap gap-2">
-            <a href={step("code")} className={creds?.codes.length ? btn.secondary : btn.primary}><KeyRound className="size-4" />{creds?.codes.length ? tx("Add another app", "أضيفوا تطبيقاً آخر") : tx("Set it up", "أعدّوه")}</a>
-            {!!creds?.codes.length && <a href={step("recovery")} className={btn.secondary}>{creds.recovery ? tx("New recovery codes", "رموز استرداد جديدة") : tx("Recovery codes", "رموز الاسترداد")}</a>}
+            <a href={step("code")} className={page.twoStep.status ? btn.secondary : btn.primary}><KeyRound className="size-4" />{say(page.twoStep.act)}</a>
+            {page.twoStep.recovery && <a href={step("recovery")} className={btn.secondary}>{say(page.twoStep.recovery)}</a>}
           </div>
-          {!!creds?.codes.length && <p className="mt-2 text-[12px] text-muted">{tx("Recovery codes sign you in if you lose your phone. Each works once.", "تُدخلكم رموز الاسترداد إن فقدتم هاتفكم. يعمل كل منها مرة واحدة.")}</p>}
+          {page.twoStep.note && <p className="mt-2 text-[12px] text-muted">{say(page.twoStep.note)}</p>}
         </Card>
 
         <Card className="p-5">
           <div className="flex flex-wrap items-center gap-2">
             <Fingerprint className="size-4 text-sea-600" />
-            <h2 className="text-[15px] font-semibold">{tx("Passkeys", "مفاتيح المرور")}</h2>
-            {!!creds?.passkeys.length && <Badge tone="ok">{creds.passkeys.length}</Badge>}
+            <h2 className="text-[15px] font-semibold">{say(page.passkeys.title)}</h2>
+            {!!page.passkeys.count && <Badge tone="ok">{page.passkeys.count}</Badge>}
           </div>
-          <p className="mt-1 text-[13px] text-muted">{tx("Sign in and sign with your fingerprint, face or device PIN. The key stays on your device.", "سجّلوا الدخول ووقّعوا ببصمتكم أو وجهكم أو رمز جهازكم. يبقى المفتاح على جهازكم.")}</p>
-          {!!creds?.passkeys.length && (
+          <p className="mt-1 text-[13px] text-muted">{say(page.passkeys.sub)}</p>
+          {!!page.passkeys.rows.length && (
             <ul className="mt-3 divide-y divide-line rounded-xl border border-line">
-              {creds.passkeys.map((k) => (
-                <li key={k.id} className="flex items-center gap-3 px-4 py-2.5 text-[13px]">
-                  <span className="min-w-0 flex-1"><span className="font-medium">{k.name || tx("Passkey", "مفتاح مرور")}</span>{k.createdAt && <span className="block text-[12px] text-muted">{say(addedOnWords(k.createdAt))}</span>}</span>
-                  <a href={step("remove", k.id)} className="rounded-lg p-1.5 text-muted hover:bg-surface-2 hover:text-bad" aria-label={say(removePasskeyWords(k.name))}><Trash2 className="size-4" /></a>
+              {page.passkeys.rows.map((k) => (
+                <li key={k.data.id} className="flex items-center gap-3 px-4 py-2.5 text-[13px]">
+                  <span className="min-w-0 flex-1"><span className="font-medium">{say(k.name)}</span>{k.when && <span className="block text-[12px] text-muted">{say(k.when)}</span>}</span>
+                  <a href={step("remove", k.data.id)} className="rounded-lg p-1.5 text-muted hover:bg-surface-2 hover:text-bad" aria-label={say(removePasskeyWords(k.data.name))}><Trash2 className="size-4" /></a>
                 </li>
               ))}
             </ul>
           )}
-          <a href={step("passkey")} className={cx(btn.primary, "mt-4")}><Fingerprint className="size-4" />{tx("Add a passkey", "أضيفوا مفتاح مرور")}</a>
+          <a href={step("passkey")} className={cx(btn.primary, "mt-4")}><Fingerprint className="size-4" />{say(page.passkeys.act)}</a>
         </Card>
 
         {seat && <ApiKeysCard orgName={L(seat.orgName)} />}
 
-        {me.mail && me.seats.length > 0 && (
+        {page.daily && (
           <Card className="flex flex-wrap items-center justify-between gap-3 p-5">
             <div>
-              <h2 className="text-[15px] font-semibold">{tx("Daily e-mail", "البريد اليومي")}</h2>
-              <p className="mt-1 text-[13px] text-muted">{tx("Once a morning, what is new for you on Sila, with a link. Never a document.", "مرة كل صباح، الجديد لكم في صلة مع رابط، ولا يحمل أي مستند.")}</p>
+              <h2 className="text-[15px] font-semibold">{say(page.daily.title)}</h2>
+              <p className="mt-1 text-[13px] text-muted">{say(page.daily.sub)}</p>
             </div>
             <label className="flex cursor-pointer items-center gap-2 text-[13.5px]">
-              <input type="checkbox" checked={me.mail.daily} onChange={(e) => void api("POST", "/api/commands/setDigest", { args: [e.target.checked, "daily"], key: `daily-${Date.now()}` }).then(() => refreshMe())} className="size-4 accent-sea-500" />
+              <input type="checkbox" checked={page.daily.on} onChange={(e) => void api("POST", "/api/commands/setDigest", { args: [e.target.checked, "daily"], key: `daily-${Date.now()}` }).then(() => refreshMe())} className="size-4 accent-sea-500" />
               {tx("Send it", "أرسلوه")}
             </label>
           </Card>
         )}
-        <TimeZoneCard />
+        <TimeZoneCard card={page.zone} />
         <Card className="flex flex-wrap items-center justify-between gap-3 p-5">
           <div>
-            <h2 className="text-[15px] font-semibold">{tx("Password", "كلمة المرور")}</h2>
-            <p className="mt-1 text-[13px] text-muted">{tx("At least 12 characters.", "12 حرفاً على الأقل.")}</p>
+            <h2 className="text-[15px] font-semibold">{say(page.password.title)}</h2>
+            <p className="mt-1 text-[13px] text-muted">{say(page.password.sub)}</p>
           </div>
           <a href={step("password")} className={btn.secondary}>{tx("Change it", "غيّروها")}</a>
         </Card>
         <Card className="flex flex-wrap items-center justify-between gap-3 p-5">
           <div>
-            <h2 className="text-[15px] font-semibold">{tx("Your data", "بياناتكم")}</h2>
-            <p className="mt-1 text-[13px] text-muted">{tx("What Sila holds about you, in one file: your account and how you sign in, sessions, signatures, the documents you sent, your messages and notices, what you did in Sila and the e-mails it sent you.", "ما تحتفظ به صلة عنكم في ملف واحد: حسابكم وطريقة دخولكم وجلساتكم وتوقيعاتكم والمستندات التي أرسلتموها ورسائلكم وإشعاراتكم وما قمتم به في صلة والرسائل التي أرسلتها إليكم.")}</p>
+            <h2 className="text-[15px] font-semibold">{say(page.data.title)}</h2>
+            <p className="mt-1 text-[13px] text-muted">{say(page.data.sub)}</p>
           </div>
           <a href="/api/auth/my-data" download className={btn.secondary}>{tx("Download", "نزّلوا")}</a>
         </Card>
         <DeleteAccountCard />
         <Card className="flex flex-wrap items-center justify-between gap-3 p-5">
-          <div className="text-[13.5px]">{tx("Sign out of Sila on this device.", "تسجيل الخروج من صلة على هذا الجهاز.")}</div>
+          <div className="text-[13.5px]">{say(page.signOut.line)}</div>
           <button onClick={() => void logout().then(() => router.replace("/login/"))} className={btn.secondary}>{tx("Sign out", "تسجيل الخروج")}</button>
         </Card>
       </div>
     </main>
   );
 }
-
-type ApiKey = { id: string; name: string; access: "read" | "act"; hint: string; orgName: Bi | null; createdAt: string; expiresAt: string; lastUsedAt: string | null; live: boolean };
 
 /**
  * The person's API keys (docs/adr/0027): each acts as them in the seat it was made in, read-only or also to act, never
@@ -185,7 +184,7 @@ function ApiKeysCard({ orgName }: { orgName: string }) {
   // back from signing in again: a token to take the key with, or why there is none
   const [back] = useState(() => (typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("apikey")));
   const taken = useRef(false);
-  const load = useCallback(() => api<{ keys: ApiKey[]; max: number }>("GET", "/api/auth/api-keys").then((r) => { setKeys(r.keys.filter((k) => k.live)); setMax(r.max); }).catch((e) => setProblem(problemText(e, tx))), [tx]);
+  const load = useCallback(() => api<{ keys: ApiKey[]; max: number }>("GET", "/api/auth/api-keys").then((r) => { setKeys(r.keys); setMax(r.max); }).catch((e) => setProblem(problemText(e, tx))), [tx]);
   useEffect(() => { void load(); }, [load]);
   useEffect(() => {
     if (!back || taken.current || ["cancelled", "expired", "not_this_person"].includes(back)) return;
@@ -205,22 +204,22 @@ function ApiKeysCard({ orgName }: { orgName: string }) {
     try { const r = await api<{ reauth: string }>("POST", "/api/auth/api-keys", { name: form.name.trim(), access: form.access, days: form.days }); window.location.assign(withLang(r.reauth, lang)); }
     catch (e) { setProblem(e instanceof ApiError && e.code === "too_many_keys" ? say(tooManyKeysWords(max)) : problemText(e, tx)); }
   };
-  const revoke = async (k: ApiKey) => {
+  const revoke = async (id: string) => {
     setProblem(null);
-    try { await api("POST", `/api/auth/api-keys/${encodeURIComponent(k.id)}/revoke`); if (fresh?.id === k.id) setFresh(null); await load(); }
+    try { await api("POST", `/api/auth/api-keys/${encodeURIComponent(id)}/revoke`); if (fresh?.id === id) setFresh(null); await load(); }
     catch (e) { setProblem(problemText(e, tx)); }
   };
   const copy = async () => { if (!fresh) return; try { await navigator.clipboard.writeText(fresh.key); setCopied(true); } catch { setCopied(false); } };
-  const accessText = (a: ApiKey["access"]) => (a === "act" ? tx("Read and act", "قراءة وتصرّف") : tx("Read only", "قراءة فقط"));
+  const card = apiKeysCard(orgName, keys);
   const origin = typeof window === "undefined" ? "" : window.location.origin;
 
   return (
     <Card className="p-5">
       <div className="flex flex-wrap items-center gap-2">
         <KeySquare className="size-4 text-sea-600" />
-        <h2 className="text-[15px] font-semibold">{tx("API keys", "مفاتيح API")}</h2>
+        <h2 className="text-[15px] font-semibold">{say(card.title)}</h2>
       </div>
-      <p className="mt-1 text-[13px] text-muted">{say(apiKeysWords(orgName))}</p>
+      <p className="mt-1 text-[13px] text-muted">{say(card.sub)}</p>
 
       {fresh && (
         <div className="mt-3">
@@ -235,24 +234,24 @@ function ApiKeysCard({ orgName }: { orgName: string }) {
       )}
       {why && !fresh && <div className="mt-3"><Problem text={why} /></div>}
 
-      {!!keys?.length && (
+      {!!card.rows.length && (
         <ul className="mt-3 divide-y divide-line rounded-xl border border-line">
-          {keys.map((k) => (
-            <li key={k.id} className="flex items-center gap-3 px-4 py-2.5 text-[13px]">
+          {card.rows.map((k) => (
+            <li key={k.data.id} className="flex items-center gap-3 px-4 py-2.5 text-[13px]">
               <span className="min-w-0 flex-1">
-                <span className="font-medium">{k.name}</span> <span className="ltr font-mono text-[12px] text-muted">{k.hint}…</span>
+                <span className="font-medium">{k.data.name}</span> <span className="ltr font-mono text-[12px] text-muted">{k.data.hint}…</span>
                 <span className="block text-[12px] text-muted">
-                  {accessText(k.access)}{k.orgName ? ` · ${L(k.orgName)}` : ""} · {say(keyDatesWords(k))}
+                  {say(k.access)}{k.org ? ` · ${L(k.org)}` : ""} · {say(k.dates)}
                 </span>
               </span>
-              <button type="button" onClick={() => void revoke(k)} className="rounded-lg p-1.5 text-muted hover:bg-surface-2 hover:text-bad" aria-label={say(revokeKeyWords(k.name))} title={tx("Revoke", "إلغاء")}><Trash2 className="size-4" /></button>
+              <button type="button" onClick={() => void revoke(k.data.id)} className="rounded-lg p-1.5 text-muted hover:bg-surface-2 hover:text-bad" aria-label={say(revokeKeyWords(k.data.name))} title={tx("Revoke", "إلغاء")}><Trash2 className="size-4" /></button>
             </li>
           ))}
         </ul>
       )}
 
       {form === null ? (
-        <button type="button" disabled={(keys?.length ?? 0) >= max} onClick={() => { setForm({ name: "", access: "read", days: 90 }); setProblem(null); }} className={cx(btn.primary, "mt-4")}><KeySquare className="size-4" />{tx("Create a key", "أنشئوا مفتاحاً")}</button>
+        <button type="button" disabled={card.rows.length >= max} onClick={() => { setForm({ name: "", access: "read", days: 90 }); setProblem(null); }} className={cx(btn.primary, "mt-4")}><KeySquare className="size-4" />{tx("Create a key", "أنشئوا مفتاحاً")}</button>
       ) : (
         <div className="mt-4 space-y-3 rounded-xl border border-line p-4">
           <label className="block text-[13px]">
@@ -264,7 +263,7 @@ function ApiKeysCard({ orgName }: { orgName: string }) {
             {(["read", "act"] as const).map((a) => (
               <label key={a} className="mt-1.5 flex cursor-pointer items-start gap-2">
                 <input type="radio" name="access" checked={form.access === a} onChange={() => setForm({ ...form, access: a })} className="mt-0.5 accent-sea-500" />
-                <span><span className="font-medium">{accessText(a)}</span><span className="block text-[12px] text-muted">{a === "read" ? tx("Reads your files and their changes, as you see them.", "يقرأ ملفاتكم وتغيّراتها كما ترونها.") : tx("Also does what you can do in Sila, except what you sign.", "يفعل أيضاً ما يمكنكم فعله في صلة، عدا ما توقّعونه.")}</span></span>
+                <span><span className="font-medium">{say(KEY_ACCESS[a].name)}</span><span className="block text-[12px] text-muted">{say(KEY_ACCESS[a].line)}</span></span>
               </label>
             ))}
           </fieldset>
@@ -275,7 +274,7 @@ function ApiKeysCard({ orgName }: { orgName: string }) {
               <option value={365}>{tx("One year", "سنة واحدة")}</option>
             </select>
           </label>
-          <p className="text-[12px] text-muted">{tx("You sign in again first. Then Sila shows the key once.", "تسجّلون الدخول مجدداً أولاً، ثم تعرض صلة المفتاح مرة واحدة.")}</p>
+          <p className="text-[12px] text-muted">{say(card.formNote)}</p>
           <div className="flex flex-wrap gap-2">
             <button type="button" disabled={!form.name.trim()} onClick={() => void ask()} className={btn.primary}>{tx("Sign in again and create", "سجّلوا الدخول مجدداً وأنشئوه")}</button>
             <button type="button" onClick={() => { setForm(null); setProblem(null); }} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>
@@ -300,7 +299,7 @@ function ApiKeysCard({ orgName }: { orgName: string }) {
 }
 
 /** The person's own address: theirs to change, from here only. A link goes to the new one; nothing changes until it's opened. */
-function EmailCard({ current }: { current: string }) {
+function EmailCard({ current, card }: { current: string; card: AccountPage["email"] }) {
   const tx = useTx(), say = useSay();
   const { lang } = useT();
   const [v, setV] = useState<string | null>(null);
@@ -320,9 +319,9 @@ function EmailCard({ current }: { current: string }) {
     <Card className="p-5">
       <div className="flex flex-wrap items-center gap-2">
         <Mail className="size-4 text-sea-600" />
-        <h2 className="text-[15px] font-semibold">{tx("E-mail", "البريد الإلكتروني")}</h2>
+        <h2 className="text-[15px] font-semibold">{say(card.title)}</h2>
       </div>
-      <p className="mt-1 text-[13px] text-muted">{tx("You sign in with it, and Sila writes to you there at every company you work for.", "تسجّلون الدخول به، وتراسلكم صلة عليه في كل شركة تعملون لها.")}</p>
+      <p className="mt-1 text-[13px] text-muted">{say(card.sub)}</p>
       {v === null ? (
         <div className="mt-3 flex flex-wrap items-center gap-3">
           <span className="ltr text-[13.5px] font-medium">{current}</span>
@@ -345,8 +344,8 @@ function EmailCard({ current }: { current: string }) {
 const noSub = () => () => {};
 /** The time zone this person reads clock times in: its device's, or one it chooses (kept in this browser). Dates and
  * deadlines stay Kuwait's days, as the rules count them. */
-function TimeZoneCard() {
-  const tx = useTx(), say = useSay();
+function TimeZoneCard({ card }: { card: AccountPage["zone"] }) {
+  const say = useSay();
   // (read in the browser once shown: the page is built ahead without it)
   const shown = useSyncExternalStore(noSub, () => true, () => false);
   const [picked, setZone] = useState<string | null>(null);
@@ -355,10 +354,10 @@ function TimeZoneCard() {
   return (
     <Card className="flex flex-wrap items-center justify-between gap-3 p-5">
       <div className="min-w-0 flex-1 basis-64">
-        <h2 className="text-[15px] font-semibold">{tx("Time zone", "المنطقة الزمنية")}</h2>
-        <p className="mt-1 text-[13px] text-muted">{tx("Times on Sila show in this zone. Dates and deadlines stay Kuwait's days.", "تظهر الأوقات في صلة بهذه المنطقة. وتبقى التواريخ والمواعيد النهائية بأيام الكويت.")}</p>
+        <h2 className="text-[15px] font-semibold">{say(card.title)}</h2>
+        <p className="mt-1 text-[13px] text-muted">{say(card.sub)}</p>
       </div>
-      <select aria-label={tx("Time zone", "المنطقة الزمنية")} value={zone} onChange={(e) => { setZone(e.target.value); chooseZone(e.target.value || null); }} className={cx(field, "w-auto max-w-full")}>
+      <select aria-label={say(card.title)} value={zone} onChange={(e) => { setZone(e.target.value); chooseZone(e.target.value || null); }} className={cx(field, "w-auto max-w-full")}>
         <option value="">{say(deviceZoneWords(device))}</option>
         {zones.map((z) => <option key={z} value={z}>{z.replace(/_/g, " ")}</option>)}
       </select>
