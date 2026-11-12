@@ -7,13 +7,11 @@ import { useSay, useTx } from "./bits";
 import { DocModal } from "./paper";
 import { OlderFiles } from "./table";
 import { btn, Card, CardHeader, cx, PageHeader } from "../ui";
-import { DOC } from "@/lib/sila/catalog";
 import { useMe } from "@/lib/sila/me";
 import { LIVE } from "@/lib/mode";
 import { lookUp } from "@/lib/live/state";
 import type { Shipment, State } from "@/lib/sila/types";
-import { carries, lookupKey, registered } from "@/lib/sila/lookup";
-import { matchesForWords } from "@/lib/sila/count-words";
+import { lookupPage } from "@/lib/sila/lookup";
 
 /**
  * One search box for every identifier customs already uses: a file's references and its documents' numbers. Customs and
@@ -40,11 +38,10 @@ export function Lookup({ files: visible, Row, examples }: { files: Shipment[]; R
   useEffect(() => { if (LIVE && first) void lookUp(first).catch(() => {}); }, [first]);
   if (!me) return null;
   const st = me.st;
-  const k = ran.trim().toLowerCase();
-  const shared = visible;
-  // the file's own references, and the numbers of its documents this desk sees (a road note, a certificate)
-  const files = k ? shared.filter((s) => carries(st, s, lookupKey(k))) : [];
-  const docs = registered(st, k);
+  // the file's own references, and the numbers of its documents this desk sees (a road note, a certificate): the page
+  // as its model has it (lookup.ts lookupPage)
+  const page = lookupPage(st, visible, ran, agency);
+  const files = (page?.data.files ?? []).map((id) => visible.find((s) => s.id === id)!);
   return (
     <>
       <PageHeader title={tx("Look up and verify", "ابحثوا وتحققوا")}
@@ -67,25 +64,25 @@ export function Lookup({ files: visible, Row, examples }: { files: Shipment[]; R
         )}
       </Card>
 
-      {k && (
+      {page && (
         <div className="space-y-6">
           <Card>
-            <CardHeader title={say(matchesForWords(files.length, ran))} />
-            {files.length ? <div className="divide-y divide-line">{files.map((s) => <Row key={s.id} s={s} st={st} />)}</div> : <div className="space-y-1 px-5 py-4"><p className="text-[12.5px] text-muted">{agency ? tx("No file sent to you carries this number.", "لا يحمل أي ملف مرسل إليكم هذا الرقم.") : tx("No file sent to customs carries this number.", "لا يحمل أي ملف مرسل إلى الجمارك هذا الرقم.")}</p><OlderFiles /></div>}
+            <CardHeader title={say(page.title)} />
+            {files.length ? <div className="divide-y divide-line">{files.map((s) => <Row key={s.id} s={s} st={st} />)}</div> : <div className="space-y-1 px-5 py-4"><p className="text-[12.5px] text-muted">{say(page.none)}</p><OlderFiles /></div>}
           </Card>
-          {docs.length > 0 && (
+          {page.docs.length > 0 && (
             <Card>
               <CardHeader title={tx("Registered documents", "مستندات مسجّلة")} />
               <ul className="divide-y divide-line">
-                {docs.map((d) => (
+                {page.docs.map((r) => { const d = st.docs[r.data.doc]; return (
                   <li key={d.id} className="flex items-center gap-3 px-5 py-3">
                     <ShieldCheck className="size-4 text-ok" />
-                    <span className="min-w-0 flex-1 text-[13px]"><span className="font-medium">{L(DOC[d.type].name)}</span> · <span className="ltr font-mono text-[12px]">{d.number}</span> · {L(st.orgs[d.submittedBy]?.short ?? { en: "", ar: "" })}</span>
-                    {shared.some((x) => x.id === d.shipment) || !d.shipment
+                    <span className="min-w-0 flex-1 text-[13px]"><span className="font-medium">{L(r.name)}</span> · <span className="ltr font-mono text-[12px]">{d.number}</span> · {r.from && L(r.from)}</span>
+                    {r.data.open
                       ? <button onClick={() => setView(d.id)} className={cx(btn.ghost, "px-2.5 py-1.5")}>{tx("View", "عرض")}</button>
-                      : <span className="text-[12px] text-faint">{agency ? tx("Genuine. File not sent to you", "أصلي، الملف غير مرسل إليكم") : tx("Genuine. File not sent to customs", "أصلي، الملف غير مرسل إلى الجمارك")}</span>}
+                      : <span className="text-[12px] text-faint">{say(r.closed)}</span>}
                   </li>
-                ))}
+                ); })}
               </ul>
             </Card>
           )}
