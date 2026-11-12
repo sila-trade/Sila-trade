@@ -688,10 +688,12 @@ const file = () => st.shipments.find((x) => x.id === id)!;
 // each party's view of the state, worked out once within a step of the walker until a command changes the state or the
 // clock moves (the checks at every step ask for it many times over); a test's own edits to the state, outside a step,
 // are always seen
-let changes = 0, stepping = 0, viewsOf: { changes: number; now: number } = { changes: -1, now: -1 }, views = new Map<string, State>(), plans = new Map<string, Plan | undefined>();
+let changes = 0, stepping = 0, viewsOf: { changes: number; now: number } = { changes: -1, now: -1 }, views = new Map<string, State>(), plans = new Map<string, Plan | undefined>(), pagesKept = new Map<string, unknown>();
 // (SILA_RECORD=<dir>: each command's first use is recorded for the server to run again, test/record-setup.ts)
 const COMMANDS = new Proxy(ACTS, { get: (t, k) => { const f = (t as Record<string | symbol, unknown>)[k]; return typeof f === "function" ? (...a: unknown[]) => { changes++; try { return (f as (...x: unknown[]) => unknown)(...a); } finally { changes++; } } : f; } });
-function fresh() { if (viewsOf.changes !== changes || viewsOf.now !== now) { views = new Map(); plans = new Map(); viewsOf = { changes, now }; } }
+function fresh() { if (viewsOf.changes !== changes || viewsOf.now !== now) { views = new Map(); plans = new Map(); pagesKept = new Map(); viewsOf = { changes, now }; } }
+/** A party's page at this step, built once for the page checks and the words read on it (as its view is) */
+function pageOf<T>(key: string, make: () => T): T { if (!stepping) return make(); fresh(); if (!pagesKept.has(key)) pagesKept.set(key, make()); return pagesKept.get(key) as T; }
 function cached<T>(f: () => T): T { if (!stepping) viewsOf = { changes: -1, now: -1 }; stepping++; try { return f(); } finally { stepping--; } }
 const view = (org: string) => { if (!stepping) return viewFor(st, org); fresh(); let v = views.get(org); if (!v) { v = viewFor(st, org); views.set(org, v); } return v; };
 /** when the goods arrive, as the file has it now (the carrier's side may move it) */
@@ -1029,10 +1031,10 @@ function ownWords(org: string): { screen: string; words: { en: string; ar: strin
   // (its cards, and the originals sent back: what the list of the screen's words held; the step leading the page and the
   // guide's steps are held to the page's own checks, saidTwiceOnPage, and to the file, staleWords, as they were)
   // (and each document set's page it sees: set-page.ts bankSetPage, the set as printed carrying its card)
-  const sheet = [...(org === seen.broker ? carriedWords(declarationSheetPage(v, seen, actor(org)), "its declaration sheet") : []),
-    ...(v.bankSets ?? []).filter((x) => x.shipment === seen.id).flatMap((set) => carriedWords(bankSetPage(v, seen, set, org, actor(org)) ?? [], "a set's page"))];
-  if (!fileViewHere(seen, org)) return lead ? carriedWords(partyFilePage(v, seen, org, actor(org), lead), "its page on the file") : [];
-  const own = ownFilePage(v, seen, org, actor(org), lead, undefined, org === seen.broker ? "broker" : "trade");
+  const sheet = [...(org === seen.broker ? carriedWords(pageOf(`sheet|${org}`, () => declarationSheetPage(v, seen, actor(org))), "its declaration sheet") : []),
+    ...(v.bankSets ?? []).filter((x) => x.shipment === seen.id).flatMap((set) => carriedWords(pageOf(`set|${org}|${set.id}`, () => bankSetPage(v, seen, set, org, actor(org))) ?? [], "a set's page"))];
+  if (!fileViewHere(seen, org)) return lead ? carriedWords(pageOf(`party|${org}`, () => partyFilePage(v, seen, org, actor(org), lead)), "its page on the file") : [];
+  const own = pageOf(`own|${org}`, () => ownFilePage(v, seen, org, actor(org), lead, undefined, org === seen.broker ? "broker" : "trade"));
   return [...(["overview", "documents", "customs"] as const).flatMap((tab) => carriedWords(own[tab], `its file's ${tab} tab`, ["the originals back"])), ...sheet];
 }
 /** The cards a page's blocks carry, each card's words (page.ts cardWords), and the words of the blocks named: what the
@@ -1044,7 +1046,7 @@ function carriedWords(blocks: PageBlock[], page: string, whole: string[] = []): 
 /** Every sentence of the cards the file as customs reads it carries in its model (customs-page.ts), tab by tab, with where
  * it stands: what the walks hold to what every text must hold, as they do a party's (ownWords). */
 function customsWords(c: NonNullable<ReturnType<typeof customsSeen>>): { screen: string; words: { en: string; ar: string } }[] {
-  return Object.entries(customsFilePage(c.v, c.seen, c.a)).flatMap(([tab, bs]) => carriedWords(bs, `its file's ${tab} tab`, ["where it stands"]));
+  return Object.entries(pageOf("customs", () => customsFilePage(c.v, c.seen, c.a))).flatMap(([tab, bs]) => carriedWords(bs, `its file's ${tab} tab`, ["where it stands"]));
 }
 function screenProps(where: string, who: string, words: { screen: string; words: { en: string; ar: string } }[], self?: string) {
   const s = file();
@@ -1094,7 +1096,7 @@ function screens(where: string, notices: State["notices"], mails: State["mails"]
   // customs' own cards on a file shared with it (customs-card.ts), held to the file as every party's are
   { const c = customsSeen(); if (c) { const ws = [...screenWords(c.v, c.seen, CUSTOMS, c.a), ...customsWords(c)]; screenProps(where, "customs'", ws); for (const w of ws) for (const x of staleWords(s, CUSTOMS, w.words.en)) problems.push(`${where}: customs' ${w.screen} ${x}: "${w.words.en.slice(0, 200)}"`); } }
   // the file as customs reads it, tab by tab (customs-page.ts), as the page draws it: nothing said twice on a tab
-  { const c = customsSeen(); if (c) { const tabs = customsFilePage(c.v, c.seen, c.a), names = pageNames(st, c.seen), things = pageThings(c.seen);
+  { const c = customsSeen(); if (c) { const tabs = pageOf("customs", () => customsFilePage(c.v, c.seen, c.a)), names = pageNames(st, c.seen), things = pageThings(c.seen);
     for (const page of Object.values(tabs)) for (const lang of ["en", "ar"] as const) {
       const items = pageSeen(page, lang), again = saidTwiceOnPage(items, names, things);
       if (again) problems.push(`${where}: customs' file page says one thing twice (${lang}): ${again}`);
@@ -1129,9 +1131,9 @@ function screens(where: string, notices: State["notices"], mails: State["mails"]
           links: [p.primary, p.secondary].flatMap((x) => x?.kind === "link" ? [x.href] : []) };
         // (the importer's and its broker's own file, tab by tab, as file-view.tsx draws it: own-page.ts; every other
         // party's page as party-screen.tsx draws it: file-page.ts)
-        const own = fileViewHere(seen, org) ? ownFilePage(v, seen, org, actor(org), lead, undefined, org === seen.broker ? "broker" : "trade") : undefined;
+        const own = fileViewHere(seen, org) ? pageOf(`own|${org}`, () => ownFilePage(v, seen, org, actor(org), lead, undefined, org === seen.broker ? "broker" : "trade")) : undefined;
         // (each tab a page of its own: what one tab says, another may say again)
-        const pages = own ? [own.overview, own.documents, own.customs] : [partyFilePage(v, seen, org, actor(org), lead)];
+        const pages = own ? [own.overview, own.documents, own.customs] : [pageOf(`party|${org}`, () => partyFilePage(v, seen, org, actor(org), lead))];
         // (a company's name, and a document's, each one word, as the page measures it: file-page.ts pageNames)
         const names = pageNames(st, seen), things = pageThings(seen);
         for (const page of pages) for (const lang of ["en", "ar"] as const) {
@@ -1142,7 +1144,7 @@ function screens(where: string, notices: State["notices"], mails: State["mails"]
       }
       // the broker's declaration sheet as data (declaration-page.ts), held to the same checks
       if (seen && org === s.broker) {
-        const sheet = declarationSheetPage(v, seen, actor(org)), names = pageNames(st, seen), things = pageThings(seen);
+        const sheet = pageOf(`sheet|${org}`, () => declarationSheetPage(v, seen, actor(org))), names = pageNames(st, seen), things = pageThings(seen);
         for (const lang of ["en", "ar"] as const) {
           const items = pageSeen(sheet, lang), again = saidTwiceOnPage(items, names, things);
           if (again) problems.push(`${where}: ${owns(nm(org))} declaration sheet says one thing twice (${lang}): ${again}`);
@@ -1151,7 +1153,7 @@ function screens(where: string, notices: State["notices"], mails: State["mails"]
       }
       // each document set it sees, its own page (set-page.ts), held to the same checks
       for (const set of seen ? (v.bankSets ?? []).filter((x) => x.shipment === seen.id) : []) {
-        const page = bankSetPage(v, seen!, set, org, actor(org));
+        const page = pageOf(`set|${org}|${set.id}`, () => bankSetPage(v, seen!, set, org, actor(org)));
         if (!page) continue;
         const names = pageNames(st, seen!), things = pageThings(seen!);
         for (const lang of ["en", "ar"] as const) {
@@ -2930,7 +2932,7 @@ beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); if (OUT) fs.
 afterAll(() => flushRecorded());
 beforeEach(() => {
   if (tariffMoved) { loadTariffFile(tariffPath()); tariffMoved = false; }
-  resetEnv(); now = AT; n = 1; step = 0; changes = 0; viewsOf = { changes: -1, now: -1 }; views = new Map(); plans = new Map(); log = []; texts = []; problems = []; seenPlans = {}; trace = new Map(); pace = "as-told"; turned = false; how = SETUP; lineOrigin = undefined; supplier = undefined; client = undefined; earlier = undefined; ncvUntil = undefined; declined = new Set(); once = new Set(); failed = new Set(); warned = new Set(); wasParties = []; everParties = new Set(); extra = ""; setEnv({ fabricate: false, now: () => now });
+  resetEnv(); now = AT; n = 1; step = 0; changes = 0; viewsOf = { changes: -1, now: -1 }; views = new Map(); plans = new Map(); pagesKept = new Map(); log = []; texts = []; problems = []; seenPlans = {}; trace = new Map(); pace = "as-told"; turned = false; how = SETUP; lineOrigin = undefined; supplier = undefined; client = undefined; earlier = undefined; ncvUntil = undefined; declined = new Set(); once = new Set(); failed = new Set(); warned = new Set(); wasParties = []; everParties = new Set(); extra = ""; setEnv({ fabricate: false, now: () => now });
   st = seed(iso(AT));
   if (process.env.SILA_CAST === "other") recast(st);
   st.orgs.qibla = { ...st.orgs.qibla, member: true };
