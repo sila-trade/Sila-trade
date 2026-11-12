@@ -319,7 +319,8 @@ function matrix(k) {
     } else {
       await p.getByRole("button", { name: "The shipping line" }).first().click();
       const line = p.getByLabel("Shipping line");
-      const known = (await line.locator("option").allInnerTexts()).find((t) => /Arabian Sea/.test(t));
+      // (the line on Sila by that name; a hosted run names its own line instead, C.LINE.pick)
+      const known = (await line.locator("option").allInnerTexts()).find((t) => (C.LINE.pick ?? /Arabian Sea/).test(t));
       if (known) await line.selectOption({ label: known });
       else { await line.selectOption("__new"); await p.getByLabel("Line's name").fill(C.LINE.name); await p.getByLabel("Its e-mail").fill(C.LINE.email); }
     }

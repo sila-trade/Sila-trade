@@ -202,15 +202,19 @@ async function start() {
   };
   /** the link in the last e-mail to an address: an account's mail carries it as data, a request's in its text */
   // (the e-mail goes out once the server's own work on the act is done, the registration's screening among it: waited for)
-  const mailTo = async (to) => {
+  // the newest e-mail's link to an address; `not`: a link already read there, so an e-mail still on its way isn't
+  // mistaken for the one before it (run 377: the supplier's request link read as its account invitation)
+  const mailTo = async (to, not) => {
     for (let i = 0; i < 40; i++) {
       const m = (await (await fetch(`${B}/api/test/mail?to=${encodeURIComponent(to)}`)).json())?.payload;
       const url = m?.data?.url ?? m?.rendered?.text?.match(/https?:\/\/\S+/)?.[0];
-      if (url) return url;
+      if (url && url !== not) return url;
       await new Promise((r) => setTimeout(r, 500));
     }
     return undefined;
   };
+  /** the link in the newest e-mail to an address now, without waiting */
+  const lastMailUrl = async (to) => { const m = (await (await fetch(`${B}/api/test/mail?to=${encodeURIComponent(to)}`)).json())?.payload; return m?.data?.url ?? m?.rendered?.text?.match(/https?:\/\/\S+/)?.[0]; };
   const local = (url) => (url ?? "").replace(/^https?:\/\/[^/]+/, B);
   const signIn = signInImpl;
   /** accept the invitation e-mailed to `email`, set a password, sign in at Keycloak, land in `home` */
@@ -271,9 +275,10 @@ async function start() {
     const reg = text.indexOf("Register for the electronic bill of lading"), lead = text.search(/Your turn|Waiting for|Asked of you/);
     ok(lead < 0 || lead < reg, `${who}'s eBL registration stands below what its link leads with`);
     await p.getByLabel("Your name").fill(name);
+    const was = await lastMailUrl(email);
     await p.getByRole("button", { name: /^Register$/ }).click(); await p.waitForTimeout(2000);
     ok(/Check your e-mail/.test(await p.locator("main").innerText()), `${who} registers from its link; Sila e-mails its contact`);
-    await p.goto(local(await mailTo(email))); await p.waitForTimeout(1200);
+    await p.goto(local(await mailTo(email, was))); await p.waitForTimeout(1200);
     if (await p.locator("#password").count()) { await p.fill("#password", pw); await p.fill("#again", pw); }
     await p.getByRole("button", { name: /^Accept$/ }).click();
     await keycloak(p, email, pw); await p.waitForURL(/\/trade\//, { timeout: 20000 }); await p.waitForTimeout(800);
