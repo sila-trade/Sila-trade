@@ -7,14 +7,15 @@ import { unitIn } from "@/lib/i18n";
 import { useT } from "@/components/i18n-provider";
 import { Logo } from "@/components/logo";
 import { useSay, useTx } from "@/components/sila/bits";
-import { filingChecks, filingLeftOut, filingDocs, reportIdOf, SHEET_GROUPS, sheetDuty, sheetRows, sheetSource, tariffQty, tariffUnitWord } from "@/lib/sila/filing";
+import { SHEET_GROUPS, sheetDuty, sheetRows, sheetSource, tariffQty, tariffUnitWord } from "@/lib/sila/filing";
+import { packagePage } from "@/lib/sila/package-page";
 import { useTariff } from "@/components/sila/tariff-codes";
 import { Original } from "@/components/live/original";
 import { Paper } from "@/components/sila/paper";
 import { btn, Card, cx, Empty } from "@/components/ui";
 import { HasOwnBack } from "@/components/shell";
-import { fmtDate, fmtNum, short } from "@/lib/format";
-import { COUNTRY, DOC, docOn, MODE, packagesIn, POSTS } from "@/lib/sila/catalog";
+import { fmtNum, short } from "@/lib/format";
+import { DOC, docOn, packagesIn } from "@/lib/sila/catalog";
 import { docOf } from "@/lib/sila/engine";
 import { useMe } from "@/lib/sila/me";
 import { useFileById } from "@/lib/live/state";
@@ -48,32 +49,18 @@ function Inner() {
   const st = me.st;
   const s = st.shipments.find((x) => x.id === id && x.broker === me.org.id);
   if (!s) return waiting ? null : <Card><Empty icon="drafts" title={tx("File not found", "الملف غير موجود")} action={<Link href="/broker/" className={btn.secondary}>{tx("Back to the desk", "العودة إلى المكتب")}</Link>} /></Card>;
-  const d = s.declaration;
-  const imp = st.orgs[s.importer];
   const inv = docOf(st, s, "INV"), pl = docOf(st, s, "PL");
   const rows = sheetRows(st, s, me.org, { L, tx, lang });
-  const docs = filingDocs(st, s);
-  const reportId = reportIdOf(s);
+  // the report as its model has it (package-page.ts packagePage): its facts, cross-checks and what it leaves out
+  const page = packagePage(st, s, me.org), docs = page.data.docs, reportId = page.data.reportId;
   const n = (x: number) => fmtNum(x, lang);
-  const who = (p?: string) => (p ? L(st.people[p]?.name ?? { en: "—", ar: "—" }) : "—");
   const lines = inv?.lines ?? [];
   const est = sheetDuty(st, s);
   const STATE = {
-    pass: { icon: CircleCheck, cls: "text-ok", label: tx("Matches", "مطابق") },
-    fail: { icon: CircleX, cls: "text-bad", label: tx("Mismatch", "غير مطابق") },
-    warn: { icon: ShieldAlert, cls: "text-warn", label: tx("To review", "للمراجعة") },
-    pending: { icon: ShieldAlert, cls: "text-faint", label: tx("Waiting", "قيد الانتظار") },
+    pass: { icon: CircleCheck, cls: "text-ok" }, fail: { icon: CircleX, cls: "text-bad" },
+    warn: { icon: ShieldAlert, cls: "text-warn" }, pending: { icon: ShieldAlert, cls: "text-faint" },
   } as const;
-  const facts: [string, React.ReactNode][] = [
-    [tx("Shipment file", "ملف الشحنة"), <span key="f" className="ltr font-mono">{s.id}</span>],
-    [tx("Importer", "المستورد"), <>{L(imp.name)}{imp.ids.cr && <span className="text-muted"> · <span className="ltr font-mono">{/^CR\b/i.test(imp.ids.cr) ? imp.ids.cr : `CR ${imp.ids.cr}`}</span></span>}</>],
-    [tx("Customs broker", "المخلّص الجمركي"), <>{L(me.org.name)}{me.org.ids.brokerLicence && <span className="text-muted"> · <span className="ltr font-mono">{me.org.ids.brokerLicence}</span></span>}</>],
-    [tx("Customs post", "المركز الجمركي"), <>{L(POSTS[s.post].name)} · {L(MODE[s.mode])}</>],
-    [tx("Goods", "البضاعة"), <>{L(s.goods)} · {L(COUNTRY[s.origin.country] ?? { en: s.origin.country, ar: s.origin.country })}</>],
-    // (prepared and approved by the same licensed broker is one act: its approval, the owner's decision of 2 November)
-    ...(d.approvedBy && d.preparedBy === d.approvedBy ? [] : [[tx("Prepared", "أُعدّ"), <>{who(d.preparedBy)}{d.preparedAt && <span className="text-muted"> · {fmtDate(d.preparedAt, lang, true)}</span>}</>] as [string, React.ReactNode]]),
-    [tx("Approved by the licensed broker", "اعتمده المخلّص المرخّص"), d.approvedBy ? <>{who(d.approvedBy)}<span className="text-muted"> · {fmtDate(d.approvedAt ?? "", lang, true)}</span></> : <span className="text-warn">{tx("Not yet approved", "لم يُعتمد بعد")}</span>],
-  ];
+  const facts: [string, React.ReactNode][] = page.facts.map((f, i) => [L(f.label), i === page.facts.length - 1 && !page.data.approved ? <span className="text-warn">{L(f.value)}</span> : L(f.value)]);
 
   return (
     <>
@@ -112,25 +99,25 @@ function Inner() {
 
           <h3 className="mt-5 text-[14px] font-semibold">{tx("Cross-checks", "المطابقات")}</h3>
           <ul className="mt-1.5 divide-y divide-line border-y border-line text-[12px]">
-            {filingChecks(st, s).map((c) => {
-              const x = STATE[c.state];
+            {page.checks.map((c) => {
+              const x = STATE[c.data.state];
               return (
-                <li key={c.key} className="flex items-start gap-2.5 py-1.5">
+                <li key={c.data.key} className="flex items-start gap-2.5 py-1.5">
                   <x.icon className={cx("mt-0.5 size-4 shrink-0", x.cls)} />
-                  <div className="min-w-0 flex-1"><div className="font-medium">{L(c.label)}</div>{c.state !== "pass" && <div className="text-muted">{L(c.detail)}</div>}</div>
-                  <span className={cx("shrink-0 text-[11.5px] font-medium", x.cls)}>{x.label}</span>
+                  <div className="min-w-0 flex-1"><div className="font-medium">{L(c.label)}</div>{c.detail && <div className="text-muted">{L(c.detail)}</div>}</div>
+                  <span className={cx("shrink-0 text-[11.5px] font-medium", x.cls)}>{L(c.state)}</span>
                 </li>
               );
             })}
           </ul>
           {/* what the report leaves out: a check not passed on a document this package doesn't carry */}
-          {filingLeftOut(st, s).length > 0 && <>
+          {page.leftOut.length > 0 && <>
             <div className="mt-2 text-[11.5px] font-medium text-muted">{tx("Not in this package: checks on documents it doesn't carry", "ليست في هذا الملف: مطابقات على مستندات لا يحملها")}</div>
             <ul className="mt-1 divide-y divide-line border-y border-line text-[12px]">
-              {filingLeftOut(st, s).map((c, i) => (
+              {page.leftOut.map((c, i) => (
                 <li key={i} className="flex items-start gap-2.5 py-1.5">
                   <div className="min-w-0 flex-1"><div>{L(c.label)}</div><div className="text-muted">{L(c.docs)}</div></div>
-                  <span className={cx("shrink-0 text-[11.5px] font-medium", STATE[c.state].cls)}>{STATE[c.state].label}</span>
+                  <span className={cx("shrink-0 text-[11.5px] font-medium", STATE[c.data.state].cls)}>{L(c.state)}</span>
                 </li>
               ))}
             </ul>
