@@ -20,6 +20,7 @@ import { Badge, cx, Flag } from "../ui";
 import { HOME } from "@/lib/sila/home";
 import { forwarderAndAgentWords } from "@/lib/sila/file-words";
 import { journeySteps } from "@/lib/sila/journey";
+import { BITS_UI } from "@/lib/sila/shell-ui";
 
 // A clock that ticks once a minute, so renders stay pure (React compiler) and "overdue" stays current.
 const minute = () => Math.floor(Date.now() / 60_000) * 60_000;
@@ -59,13 +60,13 @@ export const rel = (iso: string | undefined, lang: Lang, now = nowCache) => relD
  * of it is collected (Data Privacy Protection Regulation No. 26 of 2024). `act`: the button's own verb.
  */
 export function TermsLine({ act, className }: { act: "register" | "account"; className?: string }) {
-  const tx = useTx();
+  const say = useSay();
   return (
     <p className={cx("text-[12.5px] text-muted", className)}>
-      {act === "register" ? tx("By registering, your company accepts Sila's ", "بالتسجيل تقبل شركتكم ") : tx("By creating the account, your company accepts Sila's ", "بإنشاء الحساب تقبل شركتكم ")}
-      <Link href="/terms/" target="_blank" className="font-medium text-accent-text">{tx("general terms and conditions", "الشروط والأحكام العامة")}</Link>
-      {tx(", and you confirm you have read its ", " لصلة، وتؤكدون اطلاعكم على ")}
-      <Link href="/privacy/" target="_blank" className="font-medium text-accent-text">{tx("privacy policy", "سياسة الخصوصية")}</Link>.
+      {act === "register" ? say(BITS_UI.byRegisteringYourCompanyAccepts) : say(BITS_UI.byCreatingTheAccountYour)}
+      <Link href="/terms/" target="_blank" className="font-medium text-accent-text">{say(BITS_UI.generalTermsAndConditions)}</Link>
+      {say(BITS_UI.andYouConfirmYouHave)}
+      <Link href="/privacy/" target="_blank" className="font-medium text-accent-text">{say(BITS_UI.privacyPolicy)}</Link>.
     </p>
   );
 }
@@ -91,10 +92,10 @@ export function useSay() {
  * optional, and without one the request has no due date. `value` is a day (YYYY-MM-DD); `byOf` turns it into the time.
  */
 export function AnswerBy({ value, onChange, id }: { value: string; onChange: (v: string) => void; id: string }) {
-  const tx = useTx();
+  const say = useSay();
   return (
     <label htmlFor={id} className="inline-flex items-center gap-2 text-[12.5px] text-muted">
-      {tx("Answer by, if you set a day", "الرد قبل، إن حدّدتم يوماً")}
+      {say(BITS_UI.answerByIfYouSet)}
       <input id={id} type="date" min={kwDay(nowCache)} value={value} onChange={(e) => onChange(e.target.value)} className="ltr rounded-md border border-line-strong bg-surface-solid px-2 py-1 text-[12.5px] text-fg outline-none focus:border-sea-400" />
     </label>
   );
@@ -103,13 +104,13 @@ export const byOf = (day: string) => (day ? homeAt(day, "09:00") : undefined);
 
 export function StageBadge({ s, className }: { s: Shipment; className?: string }) {
   const { L } = useT();
-  const tx = useTx();
+  const say = useSay();
   const st = useSila();
   const k = stage(s);
   // every document in, but paid through the banks and the importer's bank hasn't released them yet: the declaration
   // waits on that release (docsWithBank), as the step says, so the badge doesn't say it is ready
   if (k === "ready" && (s.declaration.state === "not_ready" || s.declaration.state === "draft") && docsWithBank(st, s))
-    return <Badge tone="info" className={className}>{tx("Documents at the bank", "المستندات لدى البنك")}</Badge>;
+    return <Badge tone="info" className={className}>{say(BITS_UI.documentsAtTheBank)}</Badge>;
   return <Badge tone={STAGE[k].tone} className={className}>{L(stageName(s, k))}</Badge>;
 }
 
@@ -119,12 +120,12 @@ export function StageBadge({ s, className }: { s: Shipment; className?: string }
  * goods are released, in case more is asked of it).
  */
 export function PartBadge({ s, org, className }: { s: Shipment; org: string; className?: string }) {
-  const tx = useTx();
-  if (s.cancelled) return <Badge tone="neutral" className={className}>{tx("Cancelled", "ملغى")}</Badge>;
-  if (isReleased(s)) return <Badge tone="ok" className={className}>{tx("Done", "مُنجز")}</Badge>;
-  if (partDone(s, org)) return <Badge tone="ok" className={className}>{tx("Documents sent", "أُرسلت المستندات")}</Badge>;
-  if (s.checklist.some((i) => i.owner === org && i.state === "needs_correction")) return <Badge tone="bad" className={className}>{tx("To correct", "للتصحيح")}</Badge>;
-  return <Badge tone="warn" className={className}>{s.checklist.some((i) => i.owner === org && isOpen(i)) ? tx("Documents to send", "مستندات للإرسال") : tx("To answer", "للرد")}</Badge>;
+  const say = useSay();
+  if (s.cancelled) return <Badge tone="neutral" className={className}>{say(BITS_UI.cancelled)}</Badge>;
+  if (isReleased(s)) return <Badge tone="ok" className={className}>{say(BITS_UI.done)}</Badge>;
+  if (partDone(s, org)) return <Badge tone="ok" className={className}>{say(BITS_UI.documentsSent)}</Badge>;
+  if (s.checklist.some((i) => i.owner === org && i.state === "needs_correction")) return <Badge tone="bad" className={className}>{say(BITS_UI.toCorrect)}</Badge>;
+  return <Badge tone="warn" className={className}>{s.checklist.some((i) => i.owner === org && isOpen(i)) ? say(BITS_UI.documentsToSend) : say(BITS_UI.toAnswer)}</Badge>;
 }
 
 /**
@@ -187,27 +188,27 @@ export function RouteLine({ s, compact }: { s: Shipment; compact?: boolean }) {
 
 export function ItemBadge({ it, arrives, quiet }: { it: ChecklistItem; arrives?: string; quiet?: boolean }) {
   const { L } = useT();
-  const tx = useTx();
+  const say = useSay();
   const now = useNow();
   if (isOverdue(it, now) && it.state === "to_submit") return <Badge tone={OVERDUE.tone}>{L(OVERDUE.label)}</Badge>;
   // customs (given the arrival date): a document not in yet is missing, except the delivery order, which the shipping
   // agent only issues once the goods land, and an agency's release, given on the declaration
   if (arrives && it.state === "to_submit") return gateOf(it) === "release"
-    ? <Badge tone="neutral">{tx("After the declaration", "بعد البيان")}</Badge>
+    ? <Badge tone="neutral">{say(BITS_UI.afterTheDeclaration)}</Badge>
     : it.type === "DO" && new Date(arrives).getTime() > now
-      ? <Badge tone="neutral">{tx("After arrival", "بعد الوصول")}</Badge>
-      : <Badge tone="warn">{tx("Not in yet", "لم يصل بعد")}</Badge>;
+      ? <Badge tone="neutral">{say(BITS_UI.afterArrival)}</Badge>
+      : <Badge tone="warn">{say(BITS_UI.notInYet)}</Badge>;
   // `quiet`: where a heading or the row's own button already says it's still to come, only a real status shows
   if (quiet && it.state === "to_submit") return null;
   // a credit in force with an amendment asked of its bank: it stands as issued until an amendment is accepted
-  if (it.amendAsked) return <Badge tone="warn">{tx("Amendment asked", "طُلب تعديل")}</Badge>;
+  if (it.amendAsked) return <Badge tone="warn">{say(BITS_UI.amendmentAsked)}</Badge>;
   // sent back by someone (the importer, the broker, the bank) rather than flagged by a check: say so (a credit is
   // amended, never corrected)
-  if (it.state === "needs_correction" && it.returnedBy) return it.type === "LC" ? <Badge tone="warn">{tx("Amendment asked", "طُلب تعديل")}</Badge> : <Badge tone="bad">{tx("Returned for correction", "أُعيد للتصحيح")}</Badge>;
+  if (it.state === "needs_correction" && it.returnedBy) return it.type === "LC" ? <Badge tone="warn">{say(BITS_UI.amendmentAsked)}</Badge> : <Badge tone="bad">{say(BITS_UI.returnedForCorrection)}</Badge>;
   // a bank's own paper (the credit it issued) isn't Sila's to check: it is in, as the bank issued it
-  if (it.state === "checked" && BANK_DOCS.includes(it.type)) return <span className="text-[12px] text-muted">{tx("In", "ورد")}</span>;
+  if (it.state === "checked" && BANK_DOCS.includes(it.type)) return <span className="text-[12px] text-muted">{say(BITS_UI.in)}</span>;
   // nor a document asked beyond the checklist: no check reads it, it is received (the owner, 9 November)
-  if (it.state === "checked" && isAsk(it)) return <span className="text-[12px] text-muted">{tx("Received", "ورد")}</span>;
+  if (it.state === "checked" && isAsk(it)) return <span className="text-[12px] text-muted">{say(BITS_UI.received)}</span>;
   // an agency's release applied for: with the agency now, not waiting to be submitted
   return <Badge tone={ITEM_STATE[it.state].tone}>{L(ITEM_STATE[it.state].label)}</Badge>;
 }
@@ -315,12 +316,12 @@ export function Parties({ s, st, self, onParty }: { s: Shipment; st: State; self
   const others: [string, string | undefined][] = [
     // the other suppliers whose goods go in the shipment (each sees only itself: view.ts strangersLeft)
     ...(s.suppliers ?? []).filter((o) => o !== self || !!s.exporter).map((o): [string, string] => [L(PARTY.exporter.name), o]),
-    [both ? say(forwarderAndAgentWords(agentRoleOf(st, s))) : tx("Forwarder", "وكيل الشحن"), s.forwarder],
+    [both ? say(forwarderAndAgentWords(agentRoleOf(st, s))) : say(BITS_UI.forwarder), s.forwarder],
     // the line the supplier named for the bill, where it isn't also the agent at arrival
-    [tx("Shipping line", "الخط الملاحي"), s.line !== s.agent ? s.line : undefined],
-    [tx(agentRoleOf(st, s).en, agentRoleOf(st, s).ar), both ? undefined : s.agent], [tx("Broker", "المخلّص"), s.broker],
+    [say(BITS_UI.shippingLine), s.line !== s.agent ? s.line : undefined],
+    [tx(agentRoleOf(st, s).en, agentRoleOf(st, s).ar), both ? undefined : s.agent], [say(BITS_UI.broker), s.broker],
     // the importer's bank, under a credit or a collection
-    [s.payment === "lc" ? tx("Issuing bank", "البنك المُصدِر") : tx("Collecting bank", "البنك المحصِّل"), s.payment === "lc" || s.payment === "cad" ? s.bank : undefined],
+    [s.payment === "lc" ? say(BITS_UI.issuingBank) : say(BITS_UI.collectingBank), s.payment === "lc" || s.payment === "cad" ? s.bank : undefined],
   ];
   const shown = others.filter(([, id]) => id && st.orgs[id]);
   return (

@@ -256,3 +256,20 @@ export const L_VERIFY_BOX_UI = {
   youWillSeeWhoSent: b("You will see who sent the document, who signed it, when, and whether your copy has changed.", "سترون من أرسل المستند ومن وقّعه ومتى، وما إذا كانت نسختكم قد تغيّرت."),
   yourFileIsExactlyThe: b("Your file is exactly the one this company signed. This confirms who sent it, not that everything it says is correct.", "ملفكم هو نفسه الذي وقّعته هذه الشركة. ويؤكد هذا من أرسله، لا صحة كل ما فيه."),
 } as const;
+
+export const L_LAW_KINDS_UI = {
+  beforeImporting: b("Before importing", "قبل الاستيراد"),
+  beforeRelease: b("Before release", "قبل الإفراج"),
+  beforeShipping: b("Before shipping", "قبل الشحن"),
+  customsInstructionsAndTheTariff: b("Customs instructions and the tariff", "التعليمات الجمركية والتعرفة"),
+  decreesResolutionsAndDecisions: b("Decrees, resolutions and decisions", "المراسيم والقرارات"),
+  gccLawsAndAgreements: b("GCC laws and agreements", "القوانين والاتفاقيات الخليجية"),
+  governmentEServices: b("Government e-services", "الخدمات الحكومية الإلكترونية"),
+  internationalConventionsAndRules: b("International conventions and rules", "الاتفاقيات والقواعد الدولية"),
+  lawsAndDecreeLaws: b("Laws and decree-laws", "القوانين والمراسيم بقوانين"),
+  listsGuidesAndTechnicalRegulations: b("Lists, guides and technical regulations", "القوائم والأدلة واللوائح الفنية"),
+  onArrival: b("On arrival", "عند الوصول"),
+  other: b("Other", "أخرى"),
+  text: b("", ""),
+  withTheDocuments: b("With the documents", "مع المستندات"),
+} as const;

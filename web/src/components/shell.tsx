@@ -17,7 +17,6 @@ import { currentMe, subscribeMe } from "@/lib/live/session";
 import { endPreview, usePreview } from "@/lib/live/preview";
 import { fmtDate } from "@/lib/format";
 import type { Bi } from "@/lib/i18n";
-import { tidy } from "@/lib/i18n";
 import { POSTS } from "@/lib/sila/catalog";
 import { isHome } from "@/lib/sila/home";
 import { DAY } from "@/lib/sila/engine";
@@ -43,12 +42,14 @@ import { seatWords } from "@/lib/sila/org-words";
 import { cx, useFocusTrap } from "./ui";
 import { PERIODS } from "@/lib/sila/periods";
 import { papersTurnedWords } from "@/lib/sila/org-words";
+import { SHELL_UI } from "@/lib/sila/shell-ui";
+import { useSay } from "@/components/sila/bits";
+import { SHELL_NAV_UI } from "@/lib/sila/shell-ui";
 
 /** `also`: other paths this item stands for (a client's profile belongs to the desk) */
 type Item = { href: string; label: Bi | ((me: Me) => Bi); icon: LucideIcon; count?: (me: Me, w: Words) => number; exact?: boolean; also?: string[]; show?: (me: Me) => boolean };
 type Group = { title?: Bi; items: Item[] };
 
-const b = (en: string, ar: string): Bi => ({ en, ar });
 /** The home and desk badges count what the "Needs you" list shows, so the two always agree. */
 const needs = (me: Me, w: Words) => needsYou(me, liveFiles(me), nowMinute(), w).length
   + (me.ws === "trade" ? me.st.papers.filter((p) => p.org === me.org.id && p.validUntil && new Date(p.validUntil).getTime() - nowMinute() < PERIODS.paperExpiryWarnDays * DAY).length + toAppointAlone(me).length : 0);
@@ -57,86 +58,86 @@ const importer = (me: Me) => me.org.profile === "importer";
 const NAV: Record<Ws, Group[]> = {
   trade: [
     { items: [
-      { href: "/trade", label: b("Home", "الرئيسية"), icon: House, exact: true, count: needs },
-      { href: "/trade/shipments", label: b("Shipments", "الشحنات"), icon: Package, show: (me) => me.org.kind !== "bank" },
-      { href: "/trade/messages", label: b("Messages", "الرسائل"), icon: MessagesSquare, count: (me) => unreadFor(me.st, me.org.id) },
-      { href: "/trade/new", label: b("New shipment", "شحنة جديدة"), icon: FilePlus2, show: importer },
+      { href: "/trade", label: SHELL_NAV_UI.home, icon: House, exact: true, count: needs },
+      { href: "/trade/shipments", label: SHELL_NAV_UI.shipments, icon: Package, show: (me) => me.org.kind !== "bank" },
+      { href: "/trade/messages", label: SHELL_NAV_UI.messages, icon: MessagesSquare, count: (me) => unreadFor(me.st, me.org.id) },
+      { href: "/trade/new", label: SHELL_NAV_UI.newShipment, icon: FilePlus2, show: importer },
     ] },
-    { title: b("Documents", "المستندات"), items: [
-      { href: "/trade/documents", label: b("Sent and received", "المرسلة والمستلمة"), icon: Files, show: (me) => me.org.kind !== "bank" },
-      { href: "/trade/papers", label: b("Company papers", "أوراق الشركة"), icon: FolderOpen },
+    { title: SHELL_NAV_UI.documents, items: [
+      { href: "/trade/documents", label: SHELL_NAV_UI.sentAndReceived, icon: Files, show: (me) => me.org.kind !== "bank" },
+      { href: "/trade/papers", label: SHELL_NAV_UI.companyPapers, icon: FolderOpen },
       // the library is for the importers who clear here, not their suppliers (the owner's decision, 29 October)
-      { href: "/trade/library", label: b("Library", "المكتبة"), icon: BookOpen, show: (me) => importer(me) && isHome(me.org.country) },
+      { href: "/trade/library", label: SHELL_NAV_UI.library, icon: BookOpen, show: (me) => importer(me) && isHome(me.org.country) },
     ] },
-    { title: b("Organisation", "المؤسسة"), items: [
+    { title: SHELL_NAV_UI.organisation, items: [
       { href: "/trade/partners", label: (me) => partnersName(me.org), icon: Users, show: (me) => me.org.kind !== "bank" },
-      { href: "/trade/settings", label: b("Company and team", "الشركة والفريق"), icon: Building2 },
+      { href: "/trade/settings", label: SHELL_NAV_UI.companyAndTeam, icon: Building2 },
     ] },
   ],
   broker: [
     { items: [
-      { href: "/broker", label: b("Desk", "المكتب"), icon: LayoutDashboard, exact: true, also: ["/broker/clients"], count: needs },
-      { href: "/broker/files", label: b("All files", "كل الملفات"), icon: Files },
-      { href: "/broker/requests", label: b("Requests", "الطلبات"), icon: Inbox, count: (me) => requestsOf(me.st, me.org.id).length + shipmentsAskedOf(me.st, me.org.id).length },
-      { href: "/broker/messages", label: b("Messages", "الرسائل"), icon: MessagesSquare, count: (me) => unreadFor(me.st, me.org.id) },
+      { href: "/broker", label: SHELL_NAV_UI.desk, icon: LayoutDashboard, exact: true, also: ["/broker/clients"], count: needs },
+      { href: "/broker/files", label: SHELL_NAV_UI.allFiles, icon: Files },
+      { href: "/broker/requests", label: SHELL_NAV_UI.requests, icon: Inbox, count: (me) => requestsOf(me.st, me.org.id).length + shipmentsAskedOf(me.st, me.org.id).length },
+      { href: "/broker/messages", label: SHELL_NAV_UI.messages, icon: MessagesSquare, count: (me) => unreadFor(me.st, me.org.id) },
       // (customs only in the MVP: no agency asks on Sila)
-      { href: "/broker/questions", label: agenciesOn() ? b("Government questions", "أسئلة الجهات الحكومية") : b("Customs questions", "أسئلة الجمارك"), icon: MessageSquareText, count: (me) => me.st.shipments.filter((s) => s.broker === me.org.id).reduce((n, s) => n + s.customs.questions.filter((q) => q.state === "open").length, 0) },
+      { href: "/broker/questions", label: agenciesOn() ? SHELL_NAV_UI.governmentQuestions : SHELL_NAV_UI.customsQuestions, icon: MessageSquareText, count: (me) => me.st.shipments.filter((s) => s.broker === me.org.id).reduce((n, s) => n + s.customs.questions.filter((q) => q.state === "open").length, 0) },
     ] },
-    { title: b("Office", "المكتب"), items: [
-      { href: "/broker/team", label: b("Team", "الفريق"), icon: UsersRound },
-      { href: "/broker/papers", label: b("Office papers", "أوراق المكتب"), icon: FolderOpen },
-      { href: "/broker/library", label: b("Library", "المكتبة"), icon: BookOpen },
+    { title: SHELL_NAV_UI.office, items: [
+      { href: "/broker/team", label: SHELL_NAV_UI.team, icon: UsersRound },
+      { href: "/broker/papers", label: SHELL_NAV_UI.officePapers, icon: FolderOpen },
+      { href: "/broker/library", label: SHELL_NAV_UI.library, icon: BookOpen },
     ] },
   ],
   customs: [
     { items: [
       // the files still to review before they arrive at the officer's own post (every post for the pre-arrival desk)
-      { href: "/customs", label: b("Pre-arrival", "ما قبل الوصول"), icon: LayoutDashboard, exact: true, also: ["/customs/arrivals", "/customs/pack"],
+      { href: "/customs", label: SHELL_NAV_UI.preArrival, icon: LayoutDashboard, exact: true, also: ["/customs/arrivals", "/customs/pack"],
         count: (me) => me.st.shipments.filter((s) => atCustoms(s) && ownPosts(me).includes(s.post) && !s.customs.reviewed && isOpenForCustoms(s)).length },
-      { href: "/customs/lookup", label: b("Look up and verify", "البحث والتحقق"), icon: ScanSearch },
-      { href: "/customs/questions", label: b("Questions", "الأسئلة"), icon: MessageSquareText },
-      { href: "/customs/library", label: b("Library", "المكتبة"), icon: BookOpen },
+      { href: "/customs/lookup", label: SHELL_NAV_UI.lookUpAndVerify, icon: ScanSearch },
+      { href: "/customs/questions", label: SHELL_NAV_UI.questions, icon: MessageSquareText },
+      { href: "/customs/library", label: SHELL_NAV_UI.library, icon: BookOpen },
     ] },
-    { title: b("Post", "المركز"), items: [
-      { href: "/customs/brief", label: b("Integrity brief", "تقرير النزاهة"), icon: BarChart3, show: (me) => me.admin },
+    { title: SHELL_NAV_UI.post, items: [
+      { href: "/customs/brief", label: SHELL_NAV_UI.integrityBrief, icon: BarChart3, show: (me) => me.admin },
       // (an officer invites colleagues from it: the heads see access, activity and the log too)
-      { href: "/customs/officers", label: b("Officers and access", "الموظفون والصلاحيات"), icon: UserCog },
-      { href: "/customs/post", label: b("Post settings", "إعدادات المركز"), icon: SlidersHorizontal, show: (me) => me.admin && !!me.person.post },
+      { href: "/customs/officers", label: SHELL_NAV_UI.officersAndAccess, icon: UserCog },
+      { href: "/customs/post", label: SHELL_NAV_UI.postSettings, icon: SlidersHorizontal, show: (me) => me.admin && !!me.person.post },
     ] },
   ],
   agency: [
     { items: [
-      { href: "/agency", label: b("Files", "الملفات"), icon: LayoutDashboard, exact: true, also: ["/agency/file"], count: (me) => agencyFiles(me.st, me.org).filter((s) => deskTab(s, me.org) === "todo").length },
-      { href: "/agency/lookup", label: b("Look up and verify", "البحث والتحقق"), icon: ScanSearch },
+      { href: "/agency", label: SHELL_NAV_UI.files, icon: LayoutDashboard, exact: true, also: ["/agency/file"], count: (me) => agencyFiles(me.st, me.org).filter((s) => deskTab(s, me.org) === "todo").length },
+      { href: "/agency/lookup", label: SHELL_NAV_UI.lookUpAndVerify, icon: ScanSearch },
       // (any body's circulars may carry measures: shown once one is recorded, or for a body whose rules provide them)
-      { href: "/agency/measures", label: b("Measures", "الإجراءات الاحترازية"), icon: ShieldBan, show: (me) => takesMeasures(me.org) || (me.st.measures ?? []).some((m) => m.org === me.org.id), count: (me) => (me.st.measures ?? []).filter((m) => m.org === me.org.id && !m.lifted).length },
-      { href: "/agency/questions", label: b("Questions", "الأسئلة"), icon: MessageSquareText, show: () => agenciesAct() },
+      { href: "/agency/measures", label: SHELL_NAV_UI.measures, icon: ShieldBan, show: (me) => takesMeasures(me.org) || (me.st.measures ?? []).some((m) => m.org === me.org.id), count: (me) => (me.st.measures ?? []).filter((m) => m.org === me.org.id && !m.lifted).length },
+      { href: "/agency/questions", label: SHELL_NAV_UI.questions, icon: MessageSquareText, show: () => agenciesAct() },
     ] },
-    { title: b("Desk", "المكتب"), items: [
-      { href: "/agency/settings", label: b("Desk settings", "إعدادات المكتب"), icon: SlidersHorizontal, show: (me) => me.admin && agenciesAct() },
+    { title: SHELL_NAV_UI.desk, items: [
+      { href: "/agency/settings", label: SHELL_NAV_UI.deskSettings, icon: SlidersHorizontal, show: (me) => me.admin && agenciesAct() },
     ] },
   ],
   admin: [
-    { items: [{ href: "/admin", label: b("Overview", "نظرة عامة"), icon: LayoutDashboard, exact: true }] },
-    { title: b("Trust", "الثقة"), items: [
-      { href: "/admin/verifications", label: b("Company verification", "توثيق الشركات"), icon: ShieldCheck, count: (me) => reviewQueue(me.st).length },
-      { href: "/admin/monitoring", label: b("Screening", "الفحص"), icon: Radar, count: (me) => Object.values(me.st.orgs).filter((o) => !o.removed).reduce((n, o) => n + alertsOf(o).filter((a) => a.state === "open").length + openFindings(o).length, 0) },
-      { href: "/admin/organisations", label: b("Organisations", "الجهات"), icon: Building2 },
+    { items: [{ href: "/admin", label: SHELL_NAV_UI.overview, icon: LayoutDashboard, exact: true }] },
+    { title: SHELL_NAV_UI.trust, items: [
+      { href: "/admin/verifications", label: SHELL_NAV_UI.companyVerification, icon: ShieldCheck, count: (me) => reviewQueue(me.st).length },
+      { href: "/admin/monitoring", label: SHELL_NAV_UI.screening, icon: Radar, count: (me) => Object.values(me.st.orgs).filter((o) => !o.removed).reduce((n, o) => n + alertsOf(o).filter((a) => a.state === "open").length + openFindings(o).length, 0) },
+      { href: "/admin/organisations", label: SHELL_NAV_UI.organisations, icon: Building2 },
       // what companies ask Sila's team from the header's Help (help.tsx)
-      { href: "/admin/help", label: b("Help", "المساعدة"), icon: LifeBuoy, show: () => helpOn(), count: (me) => unreadFor(me.st, me.org.id) },
+      { href: "/admin/help", label: SHELL_NAV_UI.help, icon: LifeBuoy, show: () => helpOn(), count: (me) => unreadFor(me.st, me.org.id) },
       // what people send from the corner of their screens (sila/suggestions.tsx)
-      ...(LIVE ? [{ href: "/admin/suggestions", label: b("Suggestions", "الاقتراحات"), icon: Lightbulb }] : []),
+      ...(LIVE ? [{ href: "/admin/suggestions", label: SHELL_NAV_UI.suggestions, icon: Lightbulb }] : []),
     ] },
-    { title: b("Platform", "المنصة"), items: [
-      ...(LIVE ? [{ href: "/admin/health", label: b("Platform health", "سلامة المنصة"), icon: Activity }] : []),
-      { href: "/admin/rules", label: b("Document rules", "قواعد المستندات"), icon: Files, count: (me) => (me.st.regChanges ?? []).filter((c) => c.state === "open").length },
+    { title: SHELL_NAV_UI.platform, items: [
+      ...(LIVE ? [{ href: "/admin/health", label: SHELL_NAV_UI.platformHealth, icon: Activity }] : []),
+      { href: "/admin/rules", label: SHELL_NAV_UI.documentRules, icon: Files, count: (me) => (me.st.regChanges ?? []).filter((c) => c.state === "open").length },
       // how well Sila reads each type of document onto senders' forms
-      { href: "/admin/reviews", label: b("Autofill", "التعبئة التلقائية"), icon: ListChecks },
+      { href: "/admin/reviews", label: SHELL_NAV_UI.autofill, icon: ListChecks },
       // customs and the agencies as their officers see Sila, read-only (live/preview.ts)
-      ...(LIVE ? [{ href: "/admin/desks", label: agenciesOn() ? b("Customs and agencies", "الجمارك والجهات") : b("Customs desks", "مكاتب الجمارك"), icon: Landmark }] : []),
-      { href: "/admin/audit", label: b("Audit log", "سجل التدقيق"), icon: Archive },
+      ...(LIVE ? [{ href: "/admin/desks", label: agenciesOn() ? SHELL_NAV_UI.customsAndAgencies : SHELL_NAV_UI.customsDesks, icon: Landmark }] : []),
+      { href: "/admin/audit", label: SHELL_NAV_UI.auditLog, icon: Archive },
       // live, only a sandbox starts over (by clearing its files)
-      { href: "/admin/reset", label: b("Start over", "البدء من جديد"), icon: RotateCcw, show: () => !LIVE || inSandbox() },
+      { href: "/admin/reset", label: SHELL_NAV_UI.startOver, icon: RotateCcw, show: () => !LIVE || inSandbox() },
     ] },
   ],
 };
@@ -249,7 +250,8 @@ function Back({ me, path }: { me: Me; path: string }) {
 
 /** The account menu: who you are, your team (or the post's officers, and the other posts), other workspaces, start over, sign out. */
 function Account({ me }: { me: Me }) {
-  const { L, lang } = useT();
+  const say = useSay();
+  const { L } = useT();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const router = useRouter();
@@ -264,12 +266,11 @@ function Account({ me }: { me: Me }) {
     return () => { document.removeEventListener("mousedown", close); document.removeEventListener("keydown", esc); };
   }, []);
   const team = teamOf(me.st, me.person);
-  const tx = (en: string, ar: string) => tidy(lang === "ar" ? ar : en);
   const initials = L(me.person.name).split(/\s+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
   const row = "flex w-full items-center gap-2.5 px-4 py-2.5 text-start text-[13px] hover:bg-surface-2";
   return (
     <div className="relative" ref={ref}>
-      <button onClick={() => setOpen(!open)} className="flex items-center gap-2.5 rounded-lg py-1 pe-2 ps-1 hover:bg-surface-2" aria-label={tx("Account", "الحساب")} aria-expanded={open}>
+      <button onClick={() => setOpen(!open)} className="flex items-center gap-2.5 rounded-lg py-1 pe-2 ps-1 hover:bg-surface-2" aria-label={say(SHELL_UI.account)} aria-expanded={open}>
         <span className="grid size-8 place-items-center rounded-full bg-navy-700 text-[12px] font-semibold text-white">{initials}</span>
         <span className="hidden min-w-0 text-start md:block">
           <span className="block max-w-[180px] truncate text-[12.5px] font-semibold leading-tight">{L(me.person.name)}</span>
@@ -285,7 +286,7 @@ function Account({ me }: { me: Me }) {
           </div>
           {!LIVE && team.length > 1 && (
             <div className="border-b border-line py-1">
-              <div className="px-4 pb-1 pt-2 text-[12px] font-medium text-faint">{me.ws === "customs" ? tx("Switch to an officer", "التبديل إلى موظف") : tx("Switch to a team member", "التبديل إلى عضو في الفريق")}</div>
+              <div className="px-4 pb-1 pt-2 text-[12px] font-medium text-faint">{me.ws === "customs" ? say(SHELL_UI.switchToAnOfficer) : say(SHELL_UI.switchToATeamMember)}</div>
               {team.map((p) => (
                 <button key={p.id} onClick={() => { enterAs(me.ws, p.org, p.id); if (p.invited) joined(p.id); setOpen(false); router.push(`/${me.ws}/`); }} className={row}>
                   <span className="min-w-0 flex-1"><span className="block truncate font-medium">{L(p.name)}</span><span className="block truncate text-[12px] text-muted">{L(titleOf(me.ws, p))}</span></span>
@@ -296,12 +297,12 @@ function Account({ me }: { me: Me }) {
           )}
           {!LIVE && me.ws === "customs" && (
             <div className="border-b border-line py-1">
-              <div className="px-4 pb-1 pt-2 text-[12px] font-medium text-faint">{tx("Switch post", "تبديل المركز")}</div>
+              <div className="px-4 pb-1 pt-2 text-[12px] font-medium text-faint">{say(SHELL_UI.switchPost)}</div>
               {PERSONAS.customs.map((x) => {
                 const p = me.st.people[x.person];
                 return (
                   <button key={x.person} onClick={() => { chooseWorkspace("customs", x.org, x.person); setOpen(false); router.push("/customs/"); }} className={row}>
-                    <span className="min-w-0 flex-1"><span className="block truncate font-medium">{p.post ? L(POSTS[p.post].name) : tx("Every post (pre-arrival desk)", "كل المراكز (مكتب ما قبل الوصول)")}</span><span className="block truncate text-[12px] text-muted">{L(p.name)}</span></span>
+                    <span className="min-w-0 flex-1"><span className="block truncate font-medium">{p.post ? L(POSTS[p.post].name) : say(SHELL_UI.everyPostPreArrivalDesk)}</span><span className="block truncate text-[12px] text-muted">{L(p.name)}</span></span>
                     {p.post === me.person.post && <Check className="size-4 text-sea-500" />}
                   </button>
                 );
@@ -309,12 +310,12 @@ function Account({ me }: { me: Me }) {
             </div>
           )}
           <div className="py-1">
-            {LIVE && <Link href="/account/" className={row}><UserCog className="size-4 text-faint" />{tx("Account and security", "الحساب والأمان")}</Link>}
+            {LIVE && <Link href="/account/" className={row}><UserCog className="size-4 text-faint" />{say(SHELL_UI.accountAndSecurity)}</Link>}
             {/* the company's own papers and details, from the account menu as from the side menu */}
-            {(me.ws === "trade" || me.ws === "broker") && <Link href={`/${me.ws}/papers/`} onClick={() => setOpen(false)} className={row}><FolderOpen className="size-4 text-faint" />{me.ws === "broker" ? tx("Office papers", "أوراق المكتب") : tx("Company papers", "أوراق الشركة")}</Link>}
-            {(me.ws === "trade" || me.ws === "broker") && <Link href={me.ws === "broker" ? "/broker/team/" : "/trade/settings/"} onClick={() => setOpen(false)} className={row}><Building2 className="size-4 text-faint" />{me.ws === "broker" ? tx("Team", "الفريق") : tx("Company and team", "الشركة والفريق")}</Link>}
-            {!session?.scope && (!LIVE || seats > 1) && <Link href="/workspaces/" className={row}><ArrowLeftRight className="size-4 text-faint" />{LIVE ? tx("Switch company", "تبديل الشركة") : tx("Switch workspace", "تبديل المساحة")}</Link>}
-            <button onClick={() => void logout().then(() => router.replace("/login/"))} className={row}><LogOut className="size-4 text-faint rtl:rotate-180" />{tx("Sign out", "تسجيل الخروج")}</button>
+            {(me.ws === "trade" || me.ws === "broker") && <Link href={`/${me.ws}/papers/`} onClick={() => setOpen(false)} className={row}><FolderOpen className="size-4 text-faint" />{me.ws === "broker" ? say(SHELL_UI.officePapers) : say(SHELL_UI.companyPapers)}</Link>}
+            {(me.ws === "trade" || me.ws === "broker") && <Link href={me.ws === "broker" ? "/broker/team/" : "/trade/settings/"} onClick={() => setOpen(false)} className={row}><Building2 className="size-4 text-faint" />{me.ws === "broker" ? say(SHELL_UI.team) : say(SHELL_UI.companyAndTeam)}</Link>}
+            {!session?.scope && (!LIVE || seats > 1) && <Link href="/workspaces/" className={row}><ArrowLeftRight className="size-4 text-faint" />{LIVE ? say(SHELL_UI.switchCompany) : say(SHELL_UI.switchWorkspace)}</Link>}
+            <button onClick={() => void logout().then(() => router.replace("/login/"))} className={row}><LogOut className="size-4 text-faint rtl:rotate-180" />{say(SHELL_UI.signOut)}</button>
           </div>
         </div>
       )}
@@ -454,8 +455,7 @@ export function Shell({ me, children }: { me: Me; children: React.ReactNode }) {
  * its team). Turned down: the reviewer's note, and how to reach Sila.
  */
 function BeingVerified({ me }: { me: Me }) {
-  const { lang } = useT();
-  const tx = (en: string, ar: string) => (lang === "ar" ? ar : en), say = (w: { en: string; ar: string }) => tx(w.en, w.ar);
+  const say = useSay();
   const turned = turnedDown(me.st, me.org);
   const team = me.ws === "broker" ? "/broker/team/" : "/trade/settings/";
   const papers = me.ws === "broker" ? "/broker/papers/" : "/trade/papers/";
@@ -463,17 +463,17 @@ function BeingVerified({ me }: { me: Me }) {
     <div className="mx-auto max-w-[640px] pt-6">
       <div className="rounded-2xl border border-line bg-white px-6 py-6">
         <ShieldCheck className="size-6 text-sea-600" />
-        <h1 className="mt-3 text-[20px] font-semibold text-fg">{turned ? tx("Sila couldn't verify your company", "لم تتمكن صلة من توثيق شركتكم") : tx("Sila is verifying your company", "تتحقق صلة من شركتكم")}</h1>
-        {turned?.reasons?.length ? <ul className="mt-3 list-disc space-y-1 ps-5 text-[14px] text-bad">{turned.reasons.map((r, i) => <li key={i}>{lang === "ar" ? r.ar : r.en}</li>)}</ul> : null}
+        <h1 className="mt-3 text-[20px] font-semibold text-fg">{turned ? say(SHELL_UI.silaCouldnTVerifyYour) : say(SHELL_UI.silaIsVerifyingYourCompany)}</h1>
+        {turned?.reasons?.length ? <ul className="mt-3 list-disc space-y-1 ps-5 text-[14px] text-bad">{turned.reasons.map((r, i) => <li key={i}>{say(r)}</li>)}</ul> : null}
         <p className="mt-2 text-[14px] text-muted">{turned
-          ? turned.reasons?.length ? tx("Correct this and give your papers again, or write to sila.team.kw@gmail.com.", "صحّحوا ذلك وقدّموا أوراقكم مجدداً، أو راسلونا على sila.team.kw@gmail.com.")
+          ? turned.reasons?.length ? say(SHELL_UI.correctThisAndGiveYour)
             : say(papersTurnedWords(turned.note))
           : me.ws === "broker"
-            ? tx("Sila's reviewer checks your papers. Your clients' appointments and shipments reach you once your brokerage is verified; Sila e-mails you when it is.", "يراجع مراجع صلة أوراقكم. تصلكم تفويضات عملائكم وشحناتهم بعد توثيق مكتبكم، وتبلغكم صلة بالبريد عند ذلك.")
-            : tx("Sila's reviewer checks your papers. You open shipments and appoint your broker once your company is verified; Sila e-mails you when it is.", "يراجع مراجع صلة أوراقكم. تفتحون الشحنات وتفوّضون مخلّصكم بعد توثيق شركتكم، وتبلغكم صلة بالبريد عند ذلك.")}</p>
+            ? say(SHELL_UI.silaSReviewerChecksYour)
+            : say(SHELL_UI.silaSReviewerChecksYour2)}</p>
         <div className="mt-4 flex flex-wrap gap-2">
-          <Link href={papers} className="inline-flex items-center gap-2 rounded-xl border border-line bg-white px-3.5 py-2 text-[13.5px] font-medium text-fg hover:bg-surface-2">{tx("Your papers", "أوراقكم")}</Link>
-          <Link href={team} className="inline-flex items-center gap-2 rounded-xl border border-line bg-white px-3.5 py-2 text-[13.5px] font-medium text-fg hover:bg-surface-2">{tx("Your team", "فريقكم")}</Link>
+          <Link href={papers} className="inline-flex items-center gap-2 rounded-xl border border-line bg-white px-3.5 py-2 text-[13.5px] font-medium text-fg hover:bg-surface-2">{say(SHELL_UI.yourPapers)}</Link>
+          <Link href={team} className="inline-flex items-center gap-2 rounded-xl border border-line bg-white px-3.5 py-2 text-[13.5px] font-medium text-fg hover:bg-surface-2">{say(SHELL_UI.yourTeam)}</Link>
         </div>
       </div>
     </div>

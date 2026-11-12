@@ -14,21 +14,22 @@ import { LIVE } from "@/lib/mode";
 import type { DocType, Shipment, State } from "@/lib/sila/types";
 import { deliveredWords, eblActWords, nextRoundWords, showAllWords } from "@/lib/sila/chain-words";
 import { T_ON_CHAIN_UI } from "@/lib/sila/trade-ui";
+import { EBL_EVENT_UI } from "@/lib/sila/bill-ui";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
 /** An eBL's title move on chain, in DCSA's terms as the file names them. */
 const ACTION: Record<string, Bi> = {
-  ISSUE: b("Issued", "أُصدرت"),
-  ARRIVE: b("Came from another platform", "وصلت من منصة أخرى"),
-  TRANSFER_POSSESSION: b("Title transferred", "نُقلت الملكية"),
-  REQUEST_SURRENDER_FOR_DELIVERY: b("Surrendered for delivery", "سُلّمت لاستلام البضاعة"),
-  ACCEPT_SURRENDER_FOR_DELIVERY: b("Surrender accepted", "قُبل التسليم"),
-  REQUEST_SURRENDER_FOR_AMENDMENT: b("Surrendered for amendment", "سُلّمت للتعديل"),
-  AMEND: b("Amended", "عُدّلت"),
-  REJECT_SURRENDER: b("Surrender refused", "رُفض التسليم"),
-  SWITCH_TO_PAPER: b("Switched to paper", "حُوّلت إلى ورقية"),
-  LEAVE_TO_PLATFORM: b("Moved to another platform", "انتقلت إلى منصة أخرى"),
+  ISSUE: EBL_EVENT_UI.issued,
+  ARRIVE: EBL_EVENT_UI.cameFromAnotherPlatform,
+  TRANSFER_POSSESSION: EBL_EVENT_UI.titleTransferred,
+  REQUEST_SURRENDER_FOR_DELIVERY: EBL_EVENT_UI.surrenderedForDelivery,
+  ACCEPT_SURRENDER_FOR_DELIVERY: EBL_EVENT_UI.surrenderAccepted,
+  REQUEST_SURRENDER_FOR_AMENDMENT: EBL_EVENT_UI.surrenderedForAmendment,
+  AMEND: EBL_EVENT_UI.amended,
+  REJECT_SURRENDER: EBL_EVENT_UI.surrenderRefused,
+  SWITCH_TO_PAPER: EBL_EVENT_UI.switchedToPaper,
+  LEAVE_TO_PLATFORM: EBL_EVENT_UI.movedToAnotherPlatform,
 };
 
 /**

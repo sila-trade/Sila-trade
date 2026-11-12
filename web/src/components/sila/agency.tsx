@@ -30,6 +30,7 @@ import { MetaLine, StepList, type Step } from "./steps";
 import type { Meta, PageBlock } from "@/lib/sila/page";
 import { AG_SCREEN_UI } from "@/lib/sila/agency-ui";
 import { UI } from "@/lib/sila/ui-words";
+import { AG_DATA_UI } from "@/lib/sila/agency-ui";
 
 /** What an agency still acts on: a live file whose goods it hasn't decided on yet (procedure.ts). */
 export const isOpenForAgency = agencyDecides;
@@ -459,7 +460,6 @@ export function AgencyConformity({ s, me }: { s: Shipment; me: Me }) {
   // (asking the broker is an act: only where agencies act on Sila)
   const acts = agencyActs(me.st, me.actor, s);
   const ask = (p: Proof, goods: Bi) => askQuestion(me.actor, s.id, addProofText(p.what, goods), p.doc);
-  const b = (en: string, ar: string): Bi => ({ en, ar });
   const head = "mb-1 mt-3 text-[12px] font-semibold text-muted first:mt-0";
   return (
     <div data-show="agency-tests" className="scroll-mt-28"><Card>
@@ -468,7 +468,7 @@ export function AgencyConformity({ s, me }: { s: Shipment; me: Me }) {
         {consignment && (
           <li className="px-5 py-3.5 text-[13px]">
             <div className="mb-1.5 font-semibold">{say(AG_SCREEN_UI.thisShipment)}</div>
-            {consignment.missing ? <MissingProof p={consignment.missing} q={asked(consignment.missing.doc)} onAsk={acts ? () => ask(consignment.missing!, b("shipment", "الشحنة")) : undefined} />
+            {consignment.missing ? <MissingProof p={consignment.missing} q={asked(consignment.missing.doc)} onAsk={acts ? () => ask(consignment.missing!, AG_DATA_UI.shipment) : undefined} />
               : consignment.onFile && <OnFileProof p={consignment.onFile} />}
           </li>
         )}

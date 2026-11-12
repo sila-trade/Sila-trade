@@ -144,3 +144,7 @@ export const AG_SCREEN_UI = {
   whyThisPlan: b("Why this plan", "لماذا هذه الخطة"),
   yourSystemSetAnotherPlan: b("Your system set another plan", "حدّد نظامكم خطة أخرى"),
 } as const;
+
+export const AG_DATA_UI = {
+  shipment: b("shipment", "الشحنة"),
+} as const;

@@ -3,7 +3,7 @@
  "total": 0,
  "files": {},
  "named": {
-  "total": 100,
+  "total": 89,
   "files": {
    "web/src/app/platform/checks/page.tsx": 11,
    "web/src/app/solutions/banks/page.tsx": 11,
@@ -16,15 +16,11 @@
    "web/src/app/solutions/exporters/page.tsx": 5,
    "web/src/app/solutions/logistics/page.tsx": 5,
    "web/src/app/verify/page.tsx": 5,
-   "web/src/components/sila/bits.tsx": 5,
    "web/src/app/solutions/brokers/page.tsx": 4,
-   "web/src/app/workspaces/page.tsx": 4,
    "web/src/app/not-found.tsx": 3,
    "web/src/app/page.tsx": 2,
    "web/src/app/platform/security/page.tsx": 2,
-   "web/src/components/site/shell.tsx": 2,
-   "web/src/components/shell.tsx": 1,
-   "web/src/components/sila/law-corpus.tsx": 1
+   "web/src/components/site/shell.tsx": 2
   }
  },
  "placed": {

@@ -12,27 +12,27 @@ import { GroupBack, GroupList } from "./groups";
 import { Cites } from "./law";
 import { heldWords, instrumentsHeldWords, kgacAgencyWords, requirementsWords, withDepartmentsWords } from "@/lib/sila/watch-words";
 import { L_LAW_CORPUS_UI } from "@/lib/sila/library-ui";
+import { L_LAW_KINDS_UI } from "@/lib/sila/library-ui";
 
 // Sila's regulatory corpus on the admin's rules page (docs/adr/0025): the bodies that take part in an import, the
 // instruments they act under (the texts Sila holds, article by article, and those it only cites), and the requirements
 // the rules read on a file, each with the articles it rests on.
 
-const b = (en: string, ar: string): Bi => ({ en, ar });
 const STAGE: Record<Requirement["stage"], Bi> = {
-  "before-import": b("Before importing", "قبل الاستيراد"), "before-shipment": b("Before shipping", "قبل الشحن"), "with-documents": b("With the documents", "مع المستندات"),
-  "on-arrival": b("On arrival", "عند الوصول"), "before-release": b("Before release", "قبل الإفراج"),
+  "before-import": L_LAW_KINDS_UI.beforeImporting, "before-shipment": L_LAW_KINDS_UI.beforeShipping, "with-documents": L_LAW_KINDS_UI.withTheDocuments,
+  "on-arrival": L_LAW_KINDS_UI.onArrival, "before-release": L_LAW_KINDS_UI.beforeRelease,
 };
 
 /** The instruments by what they are, as practice sorts them: the GCC's, Kuwait's laws, its decrees and resolutions,
  * customs' instructions, the agencies' lists and guides, the international rules, the government's e-services. */
 const KINDS: { key: string; name: Bi; holds: (i: Instrument) => boolean }[] = [
-  { key: "gcc", name: b("GCC laws and agreements", "القوانين والاتفاقيات الخليجية"), holds: (i) => i.kind === "gcc-law" || (i.kind === "agreement" && i.body === "gcc") },
-  { key: "laws", name: b("Laws and decree-laws", "القوانين والمراسيم بقوانين"), holds: (i) => ["law", "decree-law", "amiri-decree"].includes(i.kind) },
-  { key: "resolutions", name: b("Decrees, resolutions and decisions", "المراسيم والقرارات"), holds: (i) => ["ministerial-resolution", "decision", "regulation"].includes(i.kind) },
-  { key: "customs", name: b("Customs instructions and the tariff", "التعليمات الجمركية والتعرفة"), holds: (i) => i.kind === "instruction" || i.kind === "data" },
-  { key: "lists", name: b("Lists, guides and technical regulations", "القوائم والأدلة واللوائح الفنية"), holds: (i) => ["list", "guideline", "technical-regulation"].includes(i.kind) },
-  { key: "international", name: b("International conventions and rules", "الاتفاقيات والقواعد الدولية"), holds: (i) => ["convention", "rules", "model-law", "standard"].includes(i.kind) || (i.kind === "agreement" && i.body !== "gcc") },
-  { key: "services", name: b("Government e-services", "الخدمات الحكومية الإلكترونية"), holds: (i) => i.kind === "service" },
+  { key: "gcc", name: L_LAW_KINDS_UI.gccLawsAndAgreements, holds: (i) => i.kind === "gcc-law" || (i.kind === "agreement" && i.body === "gcc") },
+  { key: "laws", name: L_LAW_KINDS_UI.lawsAndDecreeLaws, holds: (i) => ["law", "decree-law", "amiri-decree"].includes(i.kind) },
+  { key: "resolutions", name: L_LAW_KINDS_UI.decreesResolutionsAndDecisions, holds: (i) => ["ministerial-resolution", "decision", "regulation"].includes(i.kind) },
+  { key: "customs", name: L_LAW_KINDS_UI.customsInstructionsAndTheTariff, holds: (i) => i.kind === "instruction" || i.kind === "data" },
+  { key: "lists", name: L_LAW_KINDS_UI.listsGuidesAndTechnicalRegulations, holds: (i) => ["list", "guideline", "technical-regulation"].includes(i.kind) },
+  { key: "international", name: L_LAW_KINDS_UI.internationalConventionsAndRules, holds: (i) => ["convention", "rules", "model-law", "standard"].includes(i.kind) || (i.kind === "agreement" && i.body !== "gcc") },
+  { key: "services", name: L_LAW_KINDS_UI.governmentEServices, holds: (i) => i.kind === "service" },
 ];
 const kindOf = (i: Instrument) => KINDS.find((k) => k.holds(i))?.key ?? "other";
 
@@ -44,7 +44,7 @@ export function LawCorpus() {
   const [open, setOpen] = useState("");
   const show = (v: typeof view) => { setView(v); setOpen(""); };
   const held = INSTRUMENTS.filter((i) => i.text !== "reference");
-  const kinds = [...KINDS, { key: "other", name: b("Other", "أخرى"), holds: () => false }].map((k) => ({ ...k, of: INSTRUMENTS.filter((i) => kindOf(i) === k.key) })).filter((k) => k.of.length);
+  const kinds = [...KINDS, { key: "other", name: L_LAW_KINDS_UI.other, holds: () => false }].map((k) => ({ ...k, of: INSTRUMENTS.filter((i) => kindOf(i) === k.key) })).filter((k) => k.of.length);
   // the requirements by the body that decides them, and by its authority (a department's under the ministry or authority
   // it is part of), in the order Sila lists the bodies
   const by = new Map<BodyId, Requirement[]>();
@@ -101,7 +101,7 @@ export function LawCorpus() {
       )}
       {view === "instruments" && open && (
         <Card>
-          <GroupBack all={say(L_LAW_CORPUS_UI.allInstruments)} here={L(kinds.find((k) => k.key === open)?.name ?? b("", ""))} count={kinds.find((k) => k.key === open)?.of.length ?? 0} onBack={() => setOpen("")} />
+          <GroupBack all={say(L_LAW_CORPUS_UI.allInstruments)} here={L(kinds.find((k) => k.key === open)?.name ?? L_LAW_KINDS_UI.text)} count={kinds.find((k) => k.key === open)?.of.length ?? 0} onBack={() => setOpen("")} />
           <ul className="divide-y divide-line">
             {(kinds.find((k) => k.key === open)?.of ?? []).map((i) => (
               <li key={i.id} className="px-5 py-3 text-[12.5px]">

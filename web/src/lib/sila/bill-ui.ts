@@ -104,3 +104,16 @@ export const SURRENDER_UI = {
   surrenderTo: b("Surrender to", "التسليم إلى"),
   why: b("Why", "السبب"),
 } as const;
+
+export const EBL_EVENT_UI = {
+  amended: b("Amended", "عُدّلت"),
+  cameFromAnotherPlatform: b("Came from another platform", "وصلت من منصة أخرى"),
+  issued: b("Issued", "أُصدرت"),
+  movedToAnotherPlatform: b("Moved to another platform", "انتقلت إلى منصة أخرى"),
+  surrenderAccepted: b("Surrender accepted", "قُبل التسليم"),
+  surrenderRefused: b("Surrender refused", "رُفض التسليم"),
+  surrenderedForAmendment: b("Surrendered for amendment", "سُلّمت للتعديل"),
+  surrenderedForDelivery: b("Surrendered for delivery", "سُلّمت لاستلام البضاعة"),
+  switchedToPaper: b("Switched to paper", "حُوّلت إلى ورقية"),
+  titleTransferred: b("Title transferred", "نُقلت الملكية"),
+} as const;

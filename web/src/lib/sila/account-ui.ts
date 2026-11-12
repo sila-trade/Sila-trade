@@ -287,3 +287,17 @@ export const A_INDUSTRY_UI = {
   theLinesItCovers: b("The lines it covers", "البنود التي يشملها"),
   valueTheRepairAddedIn: b("Value the repair added, in the invoice's currency", "القيمة التي أضافها الإصلاح، بعملة الفاتورة"),
 } as const;
+
+export const A_WORKSPACES_UI = {
+  customs: b("Customs", "الجمارك"),
+  eachAgencyThatApprovesGoods: b("Each agency that approves goods on the tariff: the shipments it approves, before arrival, with the certificates checked and its sampling or inspection planned ahead.", "كل جهة تعتمد البضاعة وفق التعرفة: الشحنات التي تعتمدها قبل وصولها، مع الشهادات مراجَعة وخطة العينات أو المعاينة مسبقاً."),
+  filesSentBeforeArrivalQuestions: b("Files sent before arrival, questions to the importer's side and the post's numbers, post by post.", "الملفات المرسلة قبل الوصول والأسئلة للمستورد ومخلّصه وأرقام المركز، مركزاً بمركز."),
+  foodPafn: b("Food: PAFN", "الغذاء: الهيئة العامة للغذاء والتغذية"),
+  governmentAgencies: b("Government agencies", "الجهات الحكومية"),
+  kucasConformityPai: b("KUCAS conformity: PAI", "مطابقة KUCAS: الهيئة العامة للصناعة"),
+  licensedBrokeragesClientFilesThat: b("Licensed brokerages. Client files that fill themselves, and a declaration sheet ready for the customs system.", "مكاتب التخليص المرخّصة. ملفات عملاء تكتمل تلقائياً وورقة بيان جاهزة للنظام الجمركي."),
+  ourOperationsTeamCompanyVerification: b("Our operations team. Company verification, document rules and support.", "فريق العمليات. توثيق الشركات وقواعد المستندات والدعم."),
+  silaAdmin: b("Sila admin", "إدارة صلة"),
+  theImportingCompanyOpenA: b("The importing company. Open a shipment, get every document from the supplier, forwarder and shipping agent by request link, and appoint a broker.", "الشركة المستوردة. افتحوا شحنة، واستلموا كل مستند من المورد ووكيل الشحن والوكيل الملاحي برابط طلب، وفوّضوا مخلّصاً."),
+  tradingCompany: b("Trading company", "شركة تجارية"),
+} as const;

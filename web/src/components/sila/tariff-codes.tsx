@@ -8,7 +8,7 @@ import { HS_CHAPTERS, HS_SECTIONS } from "@/lib/sila/hs-chapters";
 import type { Bi } from "@/lib/i18n";
 import { useT } from "../i18n-provider";
 import { cx, field, label } from "../ui";
-import { useSay, useTx } from "./bits";
+import { useSay } from "./bits";
 import { rateDutyWords, removeCodeWords } from "@/lib/sila/watch-words";
 import { TARIFF_CODES_UI } from "@/lib/sila/broker-ui";
 
@@ -184,12 +184,12 @@ export function TariffBrowser({ at, onAt, row, tall, className }: { at: TariffAt
 /** What Kuwait's tariff says about a code, in one line under it: the line, its duty and releases; or why it fails. */
 export function TariffNote({ hs }: { hs: string }) {
   const { L } = useT();
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   const ready = useTariff();
   const facts = useLineFacts();
   const l = lineOf(hs);
   if (!l) return ready || hs.replace(/\D/g, "").length !== 12
-    ? <span className="block text-[12px] text-bad">{hs.replace(/\D/g, "").length !== 12 ? tx(`Needs all 12 digits of Kuwait's tariff`, "يحتاج 12 رقماً كما في التعرفة الكويتية") : say(TARIFF_CODES_UI.notALineOfKuwait)}</span>
+    ? <span className="block text-[12px] text-bad">{hs.replace(/\D/g, "").length !== 12 ? say(TARIFF_CODES_UI.needsAll12Digits) : say(TARIFF_CODES_UI.notALineOfKuwait)}</span>
     : null;
   return (
     <span className="block text-[12px] text-faint">

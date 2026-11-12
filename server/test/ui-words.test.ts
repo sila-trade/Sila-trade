@@ -14,6 +14,7 @@ import * as kybUi from "@core/kyb-ui";
 import * as libraryUi from "@core/library-ui";
 import * as messagesUi from "@core/messages-ui";
 import * as partyWords from "@core/party-words";
+import * as shellUi from "@core/shell-ui";
 import * as tradeUi from "@core/trade-ui";
 import * as uiWords from "@core/ui-words";
 import * as wizardUi from "@core/wizard-ui";
@@ -24,7 +25,7 @@ import * as wizardUi from "@core/wizard-ui";
 
 type Bi = { en: string; ar: string };
 const isBi = (x: unknown): x is Bi => !!x && typeof x === "object" && typeof (x as Bi).en === "string" && typeof (x as Bi).ar === "string";
-const words = Object.entries({ accountUi, adminUi, agencyUi, bankUi, billUi, brokerUi, customsUi, docUi, entryUi, fileUi, kybUi, libraryUi, messagesUi, partyWords, tradeUi, uiWords, wizardUi }).flatMap(([mod, m]) =>
+const words = Object.entries({ accountUi, adminUi, agencyUi, bankUi, billUi, brokerUi, customsUi, docUi, entryUi, fileUi, kybUi, libraryUi, messagesUi, partyWords, shellUi, tradeUi, uiWords, wizardUi }).flatMap(([mod, m]) =>
   Object.entries(m).flatMap(([name, c]) => (c && typeof c === "object" && !isBi(c) ? Object.entries(c as Record<string, unknown>).filter(([, w]) => isBi(w)).map(([k, w]) => ({ at: `${mod}.${name}.${k}`, w: w as Bi })) : [])));
 
 describe("word modules", () => {

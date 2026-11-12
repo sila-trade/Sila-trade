@@ -18,22 +18,22 @@ import { acceptInvitation, chooseSeat, currentMe, ensureMe, subscribeMe } from "
 import { type SeatCard, seatsPage } from "@/lib/sila/seats-page";
 import { resetLiveState } from "@/lib/live/state";
 import { useSyncExternalStore } from "react";
+import { A_WORKSPACES_UI } from "@/lib/sila/account-ui";
 
-const b = (en: string, ar: string): Bi => ({ en, ar });
 
 type Option = { ws: Ws; title: Bi; desc: Bi; icon: LucideIcon };
 
 const OPTIONS: Option[] = [
-  { ws: "trade", icon: Building2, title: b("Trading company", "شركة تجارية"),
-    desc: b("The importing company. Open a shipment, get every document from the supplier, forwarder and shipping agent by request link, and appoint a broker.", "الشركة المستوردة. افتحوا شحنة، واستلموا كل مستند من المورد ووكيل الشحن والوكيل الملاحي برابط طلب، وفوّضوا مخلّصاً.") },
+  { ws: "trade", icon: Building2, title: A_WORKSPACES_UI.tradingCompany,
+    desc: A_WORKSPACES_UI.theImportingCompanyOpenA },
   { ws: "broker", icon: BriefcaseBusiness, title: PARTY.broker.name,
-    desc: b("Licensed brokerages. Client files that fill themselves, and a declaration sheet ready for the customs system.", "مكاتب التخليص المرخّصة. ملفات عملاء تكتمل تلقائياً وورقة بيان جاهزة للنظام الجمركي.") },
-  { ws: "customs", icon: Landmark, title: b("Customs", "الجمارك"),
-    desc: b("Files sent before arrival, questions to the importer's side and the post's numbers, post by post.", "الملفات المرسلة قبل الوصول والأسئلة للمستورد ومخلّصه وأرقام المركز، مركزاً بمركز.") },
-  { ws: "agency", icon: ClipboardCheck, title: b("Government agencies", "الجهات الحكومية"),
-    desc: b("Each agency that approves goods on the tariff: the shipments it approves, before arrival, with the certificates checked and its sampling or inspection planned ahead.", "كل جهة تعتمد البضاعة وفق التعرفة: الشحنات التي تعتمدها قبل وصولها، مع الشهادات مراجَعة وخطة العينات أو المعاينة مسبقاً.") },
-  { ws: "admin", icon: ShieldCheck, title: b("Sila admin", "إدارة صلة"),
-    desc: b("Our operations team. Company verification, document rules and support.", "فريق العمليات. توثيق الشركات وقواعد المستندات والدعم.") },
+    desc: A_WORKSPACES_UI.licensedBrokeragesClientFilesThat },
+  { ws: "customs", icon: Landmark, title: A_WORKSPACES_UI.customs,
+    desc: A_WORKSPACES_UI.filesSentBeforeArrivalQuestions },
+  { ws: "agency", icon: ClipboardCheck, title: A_WORKSPACES_UI.governmentAgencies,
+    desc: A_WORKSPACES_UI.eachAgencyThatApprovesGoods },
+  { ws: "admin", icon: ShieldCheck, title: A_WORKSPACES_UI.silaAdmin,
+    desc: A_WORKSPACES_UI.ourOperationsTeamCompanyVerification },
 ];
 
 /** Customs posts, each opened as its head, and the pre-arrival desk that covers every post. */
@@ -43,7 +43,7 @@ const POST_HEADS: { person: string; post?: string }[] = [
 
 /** The agencies, each opened as its head. */
 const AGENCY_HEADS: { person: string; name: Bi }[] = [
-  { person: "p-dana", name: b("Food: PAFN", "الغذاء: الهيئة العامة للغذاء والتغذية") }, { person: "p-sara", name: b("KUCAS conformity: PAI", "مطابقة KUCAS: الهيئة العامة للصناعة") },
+  { person: "p-dana", name: A_WORKSPACES_UI.foodPafn }, { person: "p-sara", name: A_WORKSPACES_UI.kucasConformityPai },
 ];
 
 function Workspaces() {

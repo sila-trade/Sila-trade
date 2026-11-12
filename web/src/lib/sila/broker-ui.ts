@@ -106,6 +106,7 @@ export const GOODS_UI = {
 } as const;
 
 export const TARIFF_CODES_UI = {
+  needsAll12Digits: b("Needs all 12 digits of Kuwait's tariff", "يحتاج 12 رقماً كما في التعرفة الكويتية"),
   added: b("Added", "أُضيف"),
   allCategories: b("All categories", "كل الفئات"),
   byNameOrCodeE: b("By name or code, e.g. basmati rice, or 1006", "بالاسم أو الرمز، مثل: أرز بسمتي، أو 1006"),
