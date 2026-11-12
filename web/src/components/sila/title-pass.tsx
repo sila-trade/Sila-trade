@@ -4,7 +4,7 @@ import { ArrowRightLeft, Undo2 } from "lucide-react";
 import { useT } from "../i18n-provider";
 import { SignDrawer } from "../sign-drawer";
 import { btn, cx, field, label } from "../ui";
-import { useSay, useTx } from "./bits";
+import { useSay } from "./bits";
 import { eblGoesTo, titleBankStep, titlePassWords, titleStepWords } from "@/lib/sila/bank-words";
 import { Cites } from "./law";
 import { SellerBankLine } from "./bank-space";
@@ -17,6 +17,8 @@ import { transferEbl } from "@/lib/sila/store";
 import type { Me } from "@/lib/sila/me";
 import type { Doc, Shipment } from "@/lib/sila/types";
 import { fmtDate } from "@/lib/format";
+import { TITLE_PASS_UI } from "@/lib/sila/bill-ui";
+import { UI } from "@/lib/sila/ui-words";
 
 /**
  * The holder of an active eBL passes title on: to the party the bill's form and the payment name next (or a later one,
@@ -25,7 +27,7 @@ import { fmtDate } from "@/lib/format";
  */
 export function TitlePass({ s, doc, me }: { s: Shipment; doc: Doc; me: Me }) {
   const { L, lang } = useT();
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   const e = doc.ebl!;
   // a straight eBL names its consignee and isn't to order: it passes unendorsed, transferred
   const straight = e.form === "straight";
@@ -90,15 +92,15 @@ export function TitlePass({ s, doc, me }: { s: Shipment; doc: Doc; me: Me }) {
       )) : (
         <div className="space-y-2 rounded-xl border border-line px-3 py-3">
           <div className="text-[13px] font-medium">{say(titleStepWords(me.st, doc, pick).heading)}</div>
-          {pick.ref && <div><label htmlFor="tp-ref" className={label}>{tx("Your reference for it (optional)", "مرجعكم لها (اختياري)")}</label><input id="tp-ref" value={ref} onChange={(x) => setRef(x.target.value)} className={cx(field, "ltr")} /></div>}
-          {pick.kind === "return" && <div><label htmlFor="tp-note" className={label}>{tx("The discrepancies", "أوجه عدم المطابقة")}</label><textarea id="tp-note" rows={2} value={note} onChange={(x) => setNote(x.target.value)} className={field} /></div>}
-          {accepting && <div><label htmlFor="tp-mat" className={label}>{tx("Maturity date of the draft the buyer accepted", "تاريخ استحقاق الكمبيالة التي قبلها المشتري")}</label><input id="tp-mat" type="date" value={maturity} onChange={(x) => setMaturity(x.target.value)} className={cx(field, "ltr")} /></div>}
+          {pick.ref && <div><label htmlFor="tp-ref" className={label}>{say(TITLE_PASS_UI.yourReferenceForItOptional)}</label><input id="tp-ref" value={ref} onChange={(x) => setRef(x.target.value)} className={cx(field, "ltr")} /></div>}
+          {pick.kind === "return" && <div><label htmlFor="tp-note" className={label}>{say(TITLE_PASS_UI.theDiscrepancies)}</label><textarea id="tp-note" rows={2} value={note} onChange={(x) => setNote(x.target.value)} className={field} /></div>}
+          {accepting && <div><label htmlFor="tp-mat" className={label}>{say(TITLE_PASS_UI.maturityDateOfTheDraft)}</label><input id="tp-mat" type="date" value={maturity} onChange={(x) => setMaturity(x.target.value)} className={cx(field, "ltr")} /></div>}
           {differs && <p className="text-[12.5px] text-warn">{say(differs)}</p>}
           <RulebookNote org={me.org} />
-          {!ready(me.org.id) && <p className="text-[12px] text-warn">{tx("Your company isn't verified on Sila yet.", "شركتكم غير موثّقة في صلة بعد.")}</p>}
+          {!ready(me.org.id) && <p className="text-[12px] text-warn">{say(TITLE_PASS_UI.yourCompanyIsnTVerified)}</p>}
           <div className="flex flex-wrap gap-2">
-            <button disabled={!ok} onClick={() => setSign(true)} className={btn.primary}>{tx("Sign", "وقّعوا")}</button>
-            <button onClick={close} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>
+            <button disabled={!ok} onClick={() => setSign(true)} className={btn.primary}>{say(TITLE_PASS_UI.sign)}</button>
+            <button onClick={close} className={btn.ghost}>{say(UI.cancel)}</button>
           </div>
         </div>
       )}
@@ -108,10 +110,10 @@ export function TitlePass({ s, doc, me }: { s: Shipment; doc: Doc; me: Me }) {
         <SignDrawer open={sign} onClose={() => { setSign(false); if (plain(pick)) close(); }} tone="company" act={{ name: "transferEbl", subject: s.id }}
           signer={{ name: me.person.name, role: me.person.role, org: me.org.name, unnamed: me.person.unnamed }}
           title={say(titleStepWords(me.st, doc, pick).signTitle)}
-          fields={[{ label: tx("eBL", "سند الشحن"), value: doc.number, mono: true }, { label: tx("Issued by", "صادرة عن"), value: name(e.carrier) },
-            { label: pick.kind === "return" ? tx("Return to", "الإعادة إلى") : straight ? tx("Transfer to", "النقل إلى") : hand ? tx("Hand over to", "التسليم إلى") : tx("Endorse to", "التظهير إلى"), value: L(me.st.orgs[pick.to]?.name ?? { en: pick.to, ar: pick.to }) },
-            ...(ref.trim() ? [{ label: tx("Reference", "المرجع"), value: ref.trim(), mono: true }] : []), ...(accepting && maturity ? [{ label: tx("Draft accepted, maturing", "الكمبيالة مقبولة وتستحق في"), value: fmtDate(maturity, lang) }] : []), { label: tx("Shipment", "الشحنة"), value: s.id, mono: true }, ...rulebookField]}
-          confirmLabel={pick.kind === "return" ? tx("Return", "أعيدوا") : straight ? tx("Transfer", "انقلوا") : hand ? tx("Hand over", "سلّموا") : tx("Endorse", "ظهّروا")}
+          fields={[{ label: say(TITLE_PASS_UI.ebl), value: doc.number, mono: true }, { label: say(TITLE_PASS_UI.issuedBy), value: name(e.carrier) },
+            { label: pick.kind === "return" ? say(TITLE_PASS_UI.returnTo) : straight ? say(TITLE_PASS_UI.transferTo) : hand ? say(TITLE_PASS_UI.handOverTo) : say(TITLE_PASS_UI.endorseTo), value: L(me.st.orgs[pick.to]?.name ?? { en: pick.to, ar: pick.to }) },
+            ...(ref.trim() ? [{ label: say(TITLE_PASS_UI.reference), value: ref.trim(), mono: true }] : []), ...(accepting && maturity ? [{ label: say(TITLE_PASS_UI.draftAcceptedMaturing), value: fmtDate(maturity, lang) }] : []), { label: say(TITLE_PASS_UI.shipment), value: s.id, mono: true }, ...rulebookField]}
+          confirmLabel={pick.kind === "return" ? say(TITLE_PASS_UI.return) : straight ? say(TITLE_PASS_UI.transfer) : hand ? say(TITLE_PASS_UI.handOver) : say(TITLE_PASS_UI.endorse)}
           onSigned={() => { transferEbl(me.actor, s.id, doc.id, pick.to, ref.trim(), note.trim(), needsRulebook, accepting && maturity ? new Date(`${maturity}T12:00:00Z`).toISOString() : undefined); close(); setMaturity(""); }} />
       )}
     </div>

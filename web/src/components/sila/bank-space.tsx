@@ -16,11 +16,13 @@ import type { Shipment } from "@/lib/sila/types";
 import {   currentDocs, released } from "@/lib/sila/view";
 import { useT } from "../i18n-provider";
 import { btn, Card, CardHeader, cx, field, label, Modal } from "../ui";
-import { useSay, useTx } from "./bits";
+import { useSay } from "./bits";
 import { anotherBankWords, bankReleaseWords,   nameBankWords, recordGuaranteeWords, returnGuaranteeWords } from "@/lib/sila/bank-words";
 import { clock } from "@/lib/sila/env";
 import { SignDrawer } from "../sign-drawer";
 import { HOME } from "@/lib/sila/home";
+import { BANK_SPACE_UI } from "@/lib/sila/bank-ui";
+import { UI } from "@/lib/sila/ui-words";
 
 const isEmail = (x: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x.trim());
 
@@ -33,7 +35,7 @@ const banksOf = (me: Me) => [...new Set([...me.st.requests.filter((r) => r.from 
  */
 export function BankSpaceCard({ s, me, card }: { s: Shipment; me: Me; card?: unknown }) {
   const { L } = useT();
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   const [sharing, setSharing] = useState<string | null>(null);
   const [naming, setNaming] = useState(false);
   const [asking, setAsking] = useState(false);
@@ -44,10 +46,10 @@ export function BankSpaceCard({ s, me, card }: { s: Shipment; me: Me; card?: unk
   const { unnamed, allDone } = m;
   return (
     <Card id="bank">
-      <CardHeader title={tx("Your bank", "بنككم")} count={m.banks.length || undefined}
+      <CardHeader title={say(BANK_SPACE_UI.yourBank)} count={m.banks.length || undefined}
         sub={say(m.sub)}
-        action={unnamed ? <button onClick={() => setNaming(true)} className={cx(btn.primary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}><Landmark className="size-4" />{tx("Name your bank", "سمّوا بنككم")}</button>
-          : allDone ? undefined : <button onClick={() => setSharing("")} className={cx(btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}><Plus className="size-4" />{tx("Send", "أرسلوا")}</button>} />
+        action={unnamed ? <button onClick={() => setNaming(true)} className={cx(btn.primary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}><Landmark className="size-4" />{say(BANK_SPACE_UI.nameYourBank)}</button>
+          : allDone ? undefined : <button onClick={() => setSharing("")} className={cx(btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}><Plus className="size-4" />{say(BANK_SPACE_UI.send)}</button>} />
       {m.banks.length > 0 && (
         <ul className="divide-y divide-line">
           {m.banks.map(({ bank, row, last, sendMore, close, another, notOnSila }) => {
@@ -61,13 +63,13 @@ export function BankSpaceCard({ s, me, card }: { s: Shipment; me: Me; card?: unk
                   {say(row.what)}
                 </div>
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-                  {sendMore && <button onClick={() => setSharing(bank)} className="font-medium text-accent-text">{tx("Send more", "أرسلوا المزيد")}</button>}
-                  {last && <Link href={`/request/?t=${last.token}`} className="inline-flex items-center gap-1 font-medium text-accent-text">{tx("See what the bank sees", "اعرضوا ما يراه البنك")}<ArrowUpRight className="size-3.5 rtl:-scale-x-100" /></Link>}
+                  {sendMore && <button onClick={() => setSharing(bank)} className="font-medium text-accent-text">{say(BANK_SPACE_UI.sendMore)}</button>}
+                  {last && <Link href={`/request/?t=${last.token}`} className="inline-flex items-center gap-1 font-medium text-accent-text">{say(BANK_SPACE_UI.seeWhatTheBankSees)}<ArrowUpRight className="size-3.5 rtl:-scale-x-100" /></Link>}
                   {another && <button onClick={() => setAsking(true)} className="font-medium text-accent-text">{say(anotherBankWords(st, s).title)}</button>}
-                  {close && <button onClick={() => closeBankSpace(me.actor, s.id, bank)} className="font-medium text-muted hover:text-fg">{tx("Close the space", "أغلقوا المساحة")}</button>}
+                  {close && <button onClick={() => closeBankSpace(me.actor, s.id, bank)} className="font-medium text-muted hover:text-fg">{say(BANK_SPACE_UI.closeTheSpace)}</button>}
                 </div>
                 {/* the bank's link, sent however the bank already talks (one that hasn't joined the file hears of it only so) */}
-                {notOnSila && <div className="text-muted">{tx("It isn't on Sila and Sila doesn't e-mail it, so send it the link below. It works on the file from there.", "غير مسجّل في صلة ولا ترسل إليه صلة بريداً، فأرسلوا إليه الرابط أدناه، ويعمل على الملف منه.")}</div>}
+                {notOnSila && <div className="text-muted">{say(BANK_SPACE_UI.itIsnTOnSila)}</div>}
                 {sendMore && last && (() => {
                   const url = `${location.origin}/request/?t=${last.token}`, m = requestMessage(st, s, last, url);
                   return <ShareLink url={url} chat={requestChat(st, s, last, url)} title={m.subject} className="pt-1.5" />;
@@ -88,7 +90,7 @@ export function BankSpaceCard({ s, me, card }: { s: Shipment; me: Me; card?: unk
 /** What to share with the bank and what to ask it for, then one act that releases the documents to it. */
 function ShareWithBank({ s, me, bank: given, onClose }: { s: Shipment; me: Me; bank: string; onClose: () => void }) {
   const { L, lang } = useT();
-  const tx = useTx();
+  const say = useSay();
   const st = me.st;
   const known = banksOf(me);
   const [bank, setBank] = useState(given || known[0] || "__new");
@@ -106,28 +108,28 @@ function ShareWithBank({ s, me, bank: given, onClose }: { s: Shipment; me: Me; b
   const bankOk = bank !== "__new" || (!!name.trim() && isEmail(email));
   const send = () => { shareWithBank(me.actor, s.id, target === "__new" ? { name: name.trim(), email: email.trim(), country: HOME.country } : target, picked, ask); onClose(); };
   return (
-    <Modal open wide onClose={onClose} title={tx("Send to your bank", "أرسلوا إلى بنككم")}
+    <Modal open wide onClose={onClose} title={say(BANK_SPACE_UI.sendToYourBank)}
       footer={<>
-        <button onClick={onClose} className={btn.secondary}>{tx("Cancel", "إلغاء")}</button>
-        <button disabled={!bankOk || (!picked.length && !ask.length)} onClick={send} className={btn.primary}>{tx("Send", "أرسلوا")}</button>
+        <button onClick={onClose} className={btn.secondary}>{say(UI.cancel)}</button>
+        <button disabled={!bankOk || (!picked.length && !ask.length)} onClick={send} className={btn.primary}>{say(BANK_SPACE_UI.send)}</button>
       </>}>
       <div className="space-y-5">
         <section className="grid gap-3 sm:grid-cols-2">
           {known.length > 0 && !given && (
-            <div className="sm:col-span-2"><label className={label} htmlFor="bs-which">{tx("Bank", "البنك")}</label>
+            <div className="sm:col-span-2"><label className={label} htmlFor="bs-which">{say(BANK_SPACE_UI.bank)}</label>
               <select id="bs-which" value={bank} onChange={(e) => setBank(e.target.value)} className={field}>
                 {known.map((o) => <option key={o} value={o}>{L(st.orgs[o]?.short ?? { en: o, ar: o })}</option>)}
-                <option value="__new">{tx("Another bank", "بنك آخر")}</option>
+                <option value="__new">{say(BANK_SPACE_UI.anotherBank)}</option>
               </select></div>
           )}
           {bank === "__new" && <>
-            <div><label className={label} htmlFor="bs-name">{tx("Bank", "البنك")}</label><BankPick id="bs-name" value={name} onChange={setName} /></div>
-            <div><label className={label} htmlFor="bs-email">{tx("Your contact's e-mail there", "بريد من تتعاملون معه هناك")}</label><input id="bs-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} className={cx(field, "ltr")} /></div>
+            <div><label className={label} htmlFor="bs-name">{say(BANK_SPACE_UI.bank)}</label><BankPick id="bs-name" value={name} onChange={setName} /></div>
+            <div><label className={label} htmlFor="bs-email">{say(BANK_SPACE_UI.yourContactSEMail)}</label><input id="bs-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} className={cx(field, "ltr")} /></div>
           </>}
         </section>
         {askable.length > 0 && (
           <section>
-            <h3 className="mb-1.5 text-[13px] font-semibold text-fg">{tx("Ask the bank to upload", "اطلبوا من البنك رفع")}</h3>
+            <h3 className="mb-1.5 text-[13px] font-semibold text-fg">{say(BANK_SPACE_UI.askTheBankToUpload)}</h3>
             <ul className="divide-y divide-line rounded-xl border border-line">
               {askable.map((i) => (
                 <li key={i.key}><label className="flex cursor-pointer items-center gap-3 px-3.5 py-2.5 hover:bg-surface-2">
@@ -139,7 +141,7 @@ function ShareWithBank({ s, me, bank: given, onClose }: { s: Shipment; me: Me; b
           </section>
         )}
         <section>
-          <h3 className="mb-1.5 text-[13px] font-semibold text-fg">{tx("From the file", "من الملف")}</h3>
+          <h3 className="mb-1.5 text-[13px] font-semibold text-fg">{say(BANK_SPACE_UI.fromTheFile)}</h3>
           {docs.length ? (
             <ul className="divide-y divide-line rounded-xl border border-line">
               {docs.map((d) => (
@@ -152,7 +154,7 @@ function ShareWithBank({ s, me, bank: given, onClose }: { s: Shipment; me: Me; b
                 </label></li>
               ))}
             </ul>
-          ) : <p className="text-[12.5px] text-muted">{tx("No documents in the file yet.", "لا مستندات في الملف بعد.")}</p>}
+          ) : <p className="text-[12.5px] text-muted">{say(BANK_SPACE_UI.noDocumentsInTheFile)}</p>}
         </section>
       </div>
     </Modal>
@@ -162,10 +164,10 @@ function ShareWithBank({ s, me, bank: given, onClose }: { s: Shipment; me: Me; b
 /** A bank licensed in Kuwait, picked by name (banks.ts). */
 function BankPick({ id, value, onChange }: { id: string; value: string; onChange: (v: string) => void }) {
   const { L } = useT();
-  const tx = useTx();
+  const say = useSay();
   return (
     <select id={id} value={value} onChange={(e) => onChange(e.target.value)} className={field}>
-      <option value="">{tx("Pick your bank", "اختاروا بنككم")}</option>
+      <option value="">{say(BANK_SPACE_UI.pickYourBank)}</option>
       {banksHere().map((x) => <option key={x.id} value={x.name.en}>{L(x.name)}</option>)}
     </select>
   );
@@ -176,7 +178,7 @@ function BankPick({ id, value, onChange }: { id: string; value: string; onChange
  * the banks licensed in Kuwait with its trade finance contact's e-mail. Nothing is shared with it by naming it.
  */
 export function NameBank({ s, me, open, onClose }: { s: Shipment; me: Me; open: boolean; onClose: () => void }) {
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   const known = banksOf(me);
   const [bank, setBank] = useState(known[0] ?? "__new");
   const [name, setName] = useState("");
@@ -195,15 +197,15 @@ export function NameBank({ s, me, open, onClose }: { s: Shipment; me: Me; open: 
     onClose();
   };
   return (<>
-    <Modal open={open} onClose={onClose} title={tx("Name your bank", "سمّوا بنككم")}
+    <Modal open={open} onClose={onClose} title={say(BANK_SPACE_UI.nameYourBank)}
       footer={<>
-        <button onClick={onClose} className={btn.secondary}>{tx("Cancel", "إلغاء")}</button>
-        <button disabled={!ok} onClick={name_} className={btn.primary}>{credit ? tx("Name it and ask for the credit", "سمّوه واطلبوا الاعتماد") : tx("Name the bank", "سمّوا البنك")}</button>
+        <button onClick={onClose} className={btn.secondary}>{say(UI.cancel)}</button>
+        <button disabled={!ok} onClick={name_} className={btn.primary}>{credit ? say(BANK_SPACE_UI.nameItAndAskFor) : say(BANK_SPACE_UI.nameTheBank)}</button>
       </>}>
       <div className="space-y-3">
         <p className="text-[13px] text-muted">{say(nb.body)}</p>
         {/* financing chosen with the file: the bank named is asked for it at the same time, and decides it first */}
-        {s.financing && !s.financing.answer && <p className="text-[13px] text-muted">{s.financing.kind === "murabaha" ? tx("It is asked for Murabaha at the same time, and decides it under its own reference.", "ويُطلب منه المرابحة في الوقت نفسه، ويقرّرها بمرجعه.") : tx("It is asked for the import loan against a trust receipt at the same time, and decides it under its own reference.", "ويُطلب منه قرض الاستيراد مقابل إيصال الأمانة في الوقت نفسه، ويقرّره بمرجعه.")}</p>}
+        {s.financing && !s.financing.answer && <p className="text-[13px] text-muted">{s.financing.kind === "murabaha" ? say(BANK_SPACE_UI.itIsAskedForMurabaha) : say(BANK_SPACE_UI.itIsAskedForThe)}</p>}
         {nb.permitsOut && <p className="text-[13px] text-muted">{say(nb.permitsOut)}</p>}
         <BankChoice id="nb" known={known} me={me} bank={bank} setBank={setBank} name={name} setName={setName} email={email} setEmail={setEmail} />
       </div>
@@ -215,10 +217,10 @@ export function NameBank({ s, me, open, onClose }: { s: Shipment; me: Me; open: 
 function BankChoice({ id, known, me, bank, setBank, name, setName, email, setEmail }: { id: string; known: string[]; me: Me; bank: string; setBank: (v: string) => void;
   name: string; setName: (v: string) => void; email: string; setEmail: (v: string) => void }) {
   const { L } = useT();
-  const tx = useTx();
+  const say = useSay();
   return (<>
     {known.length > 0 && (
-      <div><label className={label} htmlFor={`${id}-which`}>{tx("Bank", "البنك")}</label>
+      <div><label className={label} htmlFor={`${id}-which`}>{say(BANK_SPACE_UI.bank)}</label>
         <select id={`${id}-which`} value={bank} onChange={(e) => setBank(e.target.value)} className={field}>
           {known.map((o) => {
             // (two banks known by the same name: each by its contact's address too)
@@ -226,19 +228,19 @@ function BankChoice({ id, known, me, bank, setBank, name, setName, email, setEma
             const twin = known.some((x) => x !== o && L(me.st.orgs[x]?.short ?? { en: x, ar: x }) === nm);
             return <option key={o} value={o}>{twin && me.st.orgs[o]?.email ? `${nm} · ${me.st.orgs[o].email}` : nm}</option>;
           })}
-          <option value="__new">{tx("Another bank", "بنك آخر")}</option>
+          <option value="__new">{say(BANK_SPACE_UI.anotherBank)}</option>
         </select></div>
     )}
     {bank === "__new" && <div className="grid gap-3 sm:grid-cols-2">
-      <div><label className={label} htmlFor={`${id}-name`}>{known.length ? tx("Which bank", "أي بنك") : tx("Bank", "البنك")}</label><BankPick id={`${id}-name`} value={name} onChange={setName} /></div>
-      <div><label className={label} htmlFor={`${id}-email`}>{tx("Your contact's e-mail there", "بريد من تتعاملون معه هناك")}</label><input id={`${id}-email`} type="email" value={email} onChange={(e) => setEmail(e.target.value)} className={cx(field, "ltr")} /></div>
+      <div><label className={label} htmlFor={`${id}-name`}>{known.length ? say(BANK_SPACE_UI.whichBank) : say(BANK_SPACE_UI.bank)}</label><BankPick id={`${id}-name`} value={name} onChange={setName} /></div>
+      <div><label className={label} htmlFor={`${id}-email`}>{say(BANK_SPACE_UI.yourContactSEMail)}</label><input id={`${id}-email`} type="email" value={email} onChange={(e) => setEmail(e.target.value)} className={cx(field, "ltr")} /></div>
     </div>}
   </>);
 }
 
 /** The credit asked of another bank before one is issued: the first bank's request is withdrawn (askAnotherBank). */
 export function AnotherBank({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => void }) {
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   const known = banksOf(me).filter((o) => o !== s.bank);
   const [bank, setBank] = useState(known[0] ?? "__new");
   const [name, setName] = useState("");
@@ -249,7 +251,7 @@ export function AnotherBank({ s, me, onClose }: { s: Shipment; me: Me; onClose: 
   return (
     <Modal open onClose={onClose} title={say(w.title)}
       footer={<>
-        <button onClick={onClose} className={btn.secondary}>{tx("Cancel", "إلغاء")}</button>
+        <button onClick={onClose} className={btn.secondary}>{say(UI.cancel)}</button>
         <button disabled={!ok} onClick={ask} className={btn.primary}>{say(w.cta)}</button>
       </>}>
       <div className="space-y-3">
@@ -266,7 +268,7 @@ export function AnotherBank({ s, me, onClose }: { s: Shipment; me: Me; onClose: 
  */
 export function RecordBankRelease({ s, me, open, onClose }: { s: Shipment; me: Me; open: boolean; onClose: () => void }) {
   const { L, lang } = useT();
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   const today = kwDay(clock()), from = kwDay(s.createdAt);
   const [ref, setRef] = useState("");
   const [on, setOn] = useState(today);
@@ -276,26 +278,26 @@ export function RecordBankRelease({ s, me, open, onClose }: { s: Shipment; me: M
   return (<>
     <Modal open={open && !signing} onClose={onClose} title={say(w.title)}
       footer={<>
-        <button onClick={onClose} className={btn.secondary}>{tx("Cancel", "إلغاء")}</button>
-        <button disabled={!ok} onClick={() => setSigning(true)} className={btn.primary}>{tx("Review and sign", "راجعوا ووقّعوا")}</button>
+        <button onClick={onClose} className={btn.secondary}>{say(UI.cancel)}</button>
+        <button disabled={!ok} onClick={() => setSigning(true)} className={btn.primary}>{say(BANK_SPACE_UI.reviewAndSign)}</button>
       </>}>
       <div className="space-y-3">
         <p className="text-[13px] text-muted">{say(w.body)}</p>
         <div className="grid gap-3 sm:grid-cols-2">
-          <div><label className={label} htmlFor="br-ref">{tx("The bank's reference", "مرجع البنك")}</label><input id="br-ref" value={ref} maxLength={80} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr")} /></div>
-          <div><label className={label} htmlFor="br-on">{tx("Released on", "تاريخ الإفراج")}</label><input id="br-on" type="date" value={on} min={from} max={today} onChange={(e) => setOn(e.target.value)} className={cx(field, "ltr")} /></div>
+          <div><label className={label} htmlFor="br-ref">{say(BANK_SPACE_UI.theBankSReference)}</label><input id="br-ref" value={ref} maxLength={80} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr")} /></div>
+          <div><label className={label} htmlFor="br-on">{say(BANK_SPACE_UI.releasedOn)}</label><input id="br-on" type="date" value={on} min={from} max={today} onChange={(e) => setOn(e.target.value)} className={cx(field, "ltr")} /></div>
         </div>
       </div>
     </Modal>
     <SignDrawer open={signing} onClose={() => setSigning(false)} act={{ name: "recordBankRelease", subject: s.id }}
       title={say(w.signTitle)}
       fields={[
-        { label: tx("Shipment", "الشحنة"), value: s.id, mono: true },
-        { label: tx("Bank", "البنك"), value: bank },
-        { label: tx("The bank's reference", "مرجع البنك"), value: ref.trim(), mono: true },
-        { label: tx("Released on", "تاريخ الإفراج"), value: fmtDate(`${on}T12:00:00Z`, lang) },
+        { label: say(BANK_SPACE_UI.shipment), value: s.id, mono: true },
+        { label: say(BANK_SPACE_UI.bank), value: bank },
+        { label: say(BANK_SPACE_UI.theBankSReference), value: ref.trim(), mono: true },
+        { label: say(BANK_SPACE_UI.releasedOn), value: fmtDate(`${on}T12:00:00Z`, lang) },
       ]}
-      confirmLabel={tx("Sign and record", "وقّعوا وسجّلوا")}
+      confirmLabel={say(BANK_SPACE_UI.signAndRecord)}
       onSigned={() => { recordBankRelease(me.actor, s.id, ref.trim(), new Date(`${on}T12:00:00Z`).toISOString()); setSigning(false); setRef(""); onClose(); }} />
   </>);
 }
@@ -307,7 +309,7 @@ export function RecordBankRelease({ s, me, open, onClose }: { s: Shipment; me: M
  */
 export function RecordGuarantee({ s, me, open, onClose }: { s: Shipment; me: Me; open: boolean; onClose: () => void }) {
   const { L, lang } = useT();
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   const today = kwDay(clock()), from = kwDay(s.createdAt);
   const [ref, setRef] = useState("");
   const [on, setOn] = useState(today);
@@ -315,30 +317,30 @@ export function RecordGuarantee({ s, me, open, onClose }: { s: Shipment; me: Me;
   const bank = L(me.st.orgs[s.bank ?? ""]?.short ?? { en: "your bank", ar: "بنككم" }), w = recordGuaranteeWords(me.st, s);
   const ok = !!ref.trim() && !!on && on <= today && on >= from;
   return (<>
-    <Modal open={open && !signing} onClose={onClose} title={tx("Record a shipping guarantee", "سجّلوا ضماناً ملاحياً")}
+    <Modal open={open && !signing} onClose={onClose} title={say(BANK_SPACE_UI.recordAShippingGuarantee)}
       footer={<>
-        <button onClick={onClose} className={btn.secondary}>{tx("Cancel", "إلغاء")}</button>
-        <button disabled={!ok} onClick={() => setSigning(true)} className={btn.primary}>{tx("Review and sign", "راجعوا ووقّعوا")}</button>
+        <button onClick={onClose} className={btn.secondary}>{say(UI.cancel)}</button>
+        <button disabled={!ok} onClick={() => setSigning(true)} className={btn.primary}>{say(BANK_SPACE_UI.reviewAndSign)}</button>
       </>}>
       <div className="space-y-3">
         <p className="text-[13px] text-muted">{/* (where the originals are, with the bank or not sent to it yet, the step that opens this says already) */}
           {say(w.body)}</p>
-        {s.payment === "lc" && <p className="text-[13px] text-muted">{tx("Under a credit, banks issue it against your undertaking to take up the documents whatever their discrepancies.", "وفي الاعتماد المستندي تصدره البنوك مقابل تعهدكم بقبول المستندات أياً كانت مخالفاتها.")}</p>}
+        {s.payment === "lc" && <p className="text-[13px] text-muted">{say(BANK_SPACE_UI.underACreditBanksIssue)}</p>}
         <div className="grid gap-3 sm:grid-cols-2">
-          <div><label className={label} htmlFor="sg-ref">{tx("The bank's reference", "مرجع البنك")}</label><input id="sg-ref" value={ref} maxLength={80} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr")} /></div>
-          <div><label className={label} htmlFor="sg-on">{tx("Issued on", "تاريخ الإصدار")}</label><input id="sg-on" type="date" value={on} min={from} max={today} onChange={(e) => setOn(e.target.value)} className={cx(field, "ltr")} /></div>
+          <div><label className={label} htmlFor="sg-ref">{say(BANK_SPACE_UI.theBankSReference)}</label><input id="sg-ref" value={ref} maxLength={80} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr")} /></div>
+          <div><label className={label} htmlFor="sg-on">{say(BANK_SPACE_UI.issuedOn)}</label><input id="sg-on" type="date" value={on} min={from} max={today} onChange={(e) => setOn(e.target.value)} className={cx(field, "ltr")} /></div>
         </div>
       </div>
     </Modal>
     <SignDrawer open={signing} onClose={() => setSigning(false)} act={{ name: "recordGuarantee", subject: s.id }}
       title={say(w.signTitle)}
       fields={[
-        { label: tx("Shipment", "الشحنة"), value: s.id, mono: true },
-        { label: tx("Bank", "البنك"), value: bank },
-        { label: tx("The bank's reference", "مرجع البنك"), value: ref.trim(), mono: true },
-        { label: tx("Issued on", "تاريخ الإصدار"), value: fmtDate(`${on}T12:00:00Z`, lang) },
+        { label: say(BANK_SPACE_UI.shipment), value: s.id, mono: true },
+        { label: say(BANK_SPACE_UI.bank), value: bank },
+        { label: say(BANK_SPACE_UI.theBankSReference), value: ref.trim(), mono: true },
+        { label: say(BANK_SPACE_UI.issuedOn), value: fmtDate(`${on}T12:00:00Z`, lang) },
       ]}
-      confirmLabel={tx("Sign and record", "وقّعوا وسجّلوا")}
+      confirmLabel={say(BANK_SPACE_UI.signAndRecord)}
       onSigned={() => { recordGuarantee(me.actor, s.id, ref.trim(), new Date(`${on}T12:00:00Z`).toISOString()); setSigning(false); setRef(""); onClose(); }} />
   </>);
 }
@@ -348,7 +350,7 @@ export function RecordGuarantee({ s, me, open, onClose }: { s: Shipment; me: Me;
  * bill handed to the shipping agent for the guarantee, the guarantee returned to the bank, and cancelled there.
  */
 export function ReturnGuarantee({ s, me, open, onClose }: { s: Shipment; me: Me; open: boolean; onClose: () => void }) {
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   const w = returnGuaranteeWords(me.st, s, me.org.id);
   if (!s.guarantee || !w) return null;
   const g = s.guarantee;
@@ -356,8 +358,8 @@ export function ReturnGuarantee({ s, me, open, onClose }: { s: Shipment; me: Me;
   return (
     <Modal open={open} onClose={onClose} title={say(w.title)}
       footer={<>
-        <button onClick={onClose} className={btn.secondary}>{tx("Cancel", "إلغاء")}</button>
-        <button onClick={() => { record(); onClose(); }} className={btn.primary}>{tx("Record it", "سجّلوه")}</button>
+        <button onClick={onClose} className={btn.secondary}>{say(UI.cancel)}</button>
+        <button onClick={() => { record(); onClose(); }} className={btn.primary}>{say(BANK_SPACE_UI.recordIt)}</button>
       </>}>
       <p className="text-[13px] text-muted">{say(w.body)}</p>
     </Modal>
@@ -373,7 +375,7 @@ export function ReturnGuarantee({ s, me, open, onClose }: { s: Shipment; me: Me;
  */
 export function SellerBankLine({ s, me }: { s: Shipment; me: Me }) {
   const { L } = useT();
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   const said = creditNames(creditOf(me.st, s));
   const banks = Object.values(me.st.orgs).filter((o) => o.kind === "bank" && o.verified === "verified" && !o.removed && o.id !== s.bank);
   const norm = (x: string) => x.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
@@ -403,32 +405,32 @@ export function SellerBankLine({ s, me }: { s: Shipment; me: Me }) {
   const sorted = credit ? [credit, ...banks.filter((o) => o.id !== credit.id)] : banks;
   if (!open) return (
     <button type="button" onClick={() => setOpen(true)} className="text-[12.5px] font-medium text-accent-text">
-      {s.payment === "lc" ? tx("Present through your own bank instead", "التقديم عبر بنككم بدلاً من ذلك") : tx("Send through your own remitting bank instead", "الإرسال عبر بنككم المرسِل بدلاً من ذلك")}
+      {s.payment === "lc" ? say(BANK_SPACE_UI.presentThroughYourOwnBank) : say(BANK_SPACE_UI.sendThroughYourOwnRemitting)}
     </button>
   );
   return (
     <div className="space-y-2 rounded-xl border border-line px-3 py-3 text-[13px]">
-      <label htmlFor="sb-pick" className={label}>{tx("The bank you present the documents through", "البنك الذي تقدّمون المستندات عبره")}</label>
+      <label htmlFor="sb-pick" className={label}>{say(BANK_SPACE_UI.theBankYouPresentThe)}</label>
       {sb.availableWith && <p className="text-[12px] text-muted">{say(sb.availableWith)}</p>}
       <select id="sb-pick" value={pick} onChange={(e) => setPick(e.target.value)} className={field}>
-        <option value="">{tx("Pick your bank", "اختاروا بنككم")}</option>
+        <option value="">{say(BANK_SPACE_UI.pickYourBank)}</option>
         {sorted.map((o) => <option key={o.id} value={o.id}>{L(o.name)} · {o.country}</option>)}
-        <option value="__new">{tx("Another bank", "بنك آخر")}</option>
+        <option value="__new">{say(BANK_SPACE_UI.anotherBank)}</option>
       </select>
       {pick === "__new" && (
         <div className="grid gap-2 sm:grid-cols-3">
-          <div><label htmlFor="sb-name" className={label}>{tx("Bank", "البنك")}</label><input id="sb-name" value={other.name} onChange={(e) => setOther({ ...other, name: e.target.value })} className={field} /></div>
-          <div><label htmlFor="sb-country" className={label}>{tx("Country", "البلد")}</label>
+          <div><label htmlFor="sb-name" className={label}>{say(BANK_SPACE_UI.bank)}</label><input id="sb-name" value={other.name} onChange={(e) => setOther({ ...other, name: e.target.value })} className={field} /></div>
+          <div><label htmlFor="sb-country" className={label}>{say(BANK_SPACE_UI.country)}</label>
             <select id="sb-country" value={other.country} onChange={(e) => setOther({ ...other, country: e.target.value })} className={field}>
               <option value="" />
               {countries.map(([k, v]) => <option key={k} value={k}>{L(v)}</option>)}
             </select></div>
-          <div><label htmlFor="sb-email" className={label}>{tx("Trade finance e-mail", "بريد تمويل التجارة")}</label><input id="sb-email" type="email" value={other.email} onChange={(e) => setOther({ ...other, email: e.target.value })} className={cx(field, "ltr")} /></div>
+          <div><label htmlFor="sb-email" className={label}>{say(BANK_SPACE_UI.tradeFinanceEMail)}</label><input id="sb-email" type="email" value={other.email} onChange={(e) => setOther({ ...other, email: e.target.value })} className={cx(field, "ltr")} /></div>
         </div>
       )}
       <div className="flex flex-wrap gap-2">
-        <button disabled={!ok} onClick={() => nameSellerBank(me.actor, s.id, pick === "__new" ? { name: other.name.trim(), country: other.country, email: other.email.trim() } : pick)} className={btn.primary}>{tx("Present through this bank", "التقديم عبر هذا البنك")}</button>
-        <button type="button" onClick={() => setOpen(false)} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>
+        <button disabled={!ok} onClick={() => nameSellerBank(me.actor, s.id, pick === "__new" ? { name: other.name.trim(), country: other.country, email: other.email.trim() } : pick)} className={btn.primary}>{say(BANK_SPACE_UI.presentThroughThisBank)}</button>
+        <button type="button" onClick={() => setOpen(false)} className={btn.ghost}>{say(UI.cancel)}</button>
       </div>
     </div>
   );

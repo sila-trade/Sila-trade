@@ -86,3 +86,12 @@ export const carriageWords = (sea: boolean, bulk: boolean, multimodal: boolean):
 
 /** An eBL's vessel and voyage, as its card lays them out (an eBL is a sea document: party-words.ts PARTY_UI.ebl). */
 export const VESSEL_VOYAGE = b("Vessel and voyage", "السفينة والرحلة");
+
+/** What carries the goods, as a paper document's field: the vessel, the flight or the truck's plate. */
+export const craftField = (m?: Mode): Bi => m === "air" ? b("Flight", "الرحلة") : m === "land" ? b("Truck plate", "لوحة الشاحنة") : b("Vessel", "السفينة");
+
+/** A bill of lading's own fields (sea only): the vessel, its voyage and the two ports. */
+export const SEA_BILL_FIELDS = {
+  vessel: b("Vessel", "السفينة"), voyage: b("Voyage", "الرحلة"), vesselAndVoyage: VESSEL_VOYAGE,
+  portOfLoading: b("Port of loading", "ميناء الشحن"), portOfDischarge: b("Port of discharge", "ميناء التفريغ"),
+} as const;

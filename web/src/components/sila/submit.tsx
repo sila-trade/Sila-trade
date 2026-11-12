@@ -25,6 +25,8 @@ import { AutofillForm, autofillWidth, useAutofill } from "./autofill";
 import { entryProblem, entryOut, fromPrevious, lawMissing, startEntry } from "./entry";
 import { lawRequires } from "@/lib/sila/agency";
 import { sharedWithWords } from "@/lib/sila/file-words";
+import { SUBMIT_UI } from "@/lib/sila/doc-ui";
+import { UI } from "@/lib/sila/ui-words";
 
 const FLAW: Record<string, string> = { INV: "hs", PL: "weight" };
 
@@ -103,26 +105,26 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
   // why it can't be signed yet, in a word: the document's fields, then the sailing
   // what the law asks this document to state on this file: the form stars it, and won't sign while it's empty
   const law = LIVE && entered ? lawRequires(me.st, s, it.type, entered) : [];
-  const entryWrong = (LIVE ? (entered ? entryProblem(it.type, entered, tx, codesAt(me.st, s, it.type, it.part), me.org.id === s.exporter, s.payment) ?? (lawMissing(entered, law).length ? tx("Fill the fields marked red.", "املؤوا الحقول المعلّمة بالأحمر.") : null) : tx("Choose the file first.", "اختاروا الملف أولاً.")) : null)
+  const entryWrong = (LIVE ? (entered ? entryProblem(it.type, entered, tx, codesAt(me.st, s, it.type, it.part), me.org.id === s.exporter, s.payment) ?? (lawMissing(entered, law).length ? say(SUBMIT_UI.fillTheFieldsMarkedRed) : null) : say(SUBMIT_UI.chooseTheFileFirst)) : null)
     ?? (sailOk ? null : !sail.etd ? tx(departureDateAsk(s.mode).en, departureDateAsk(s.mode).ar)
-      : !sail.eta ? tx("Give the expected arrival, from the carrier's schedule.", "أدخلوا موعد الوصول المتوقع من جدول الناقل.")
-      : sail.eta < sail.etd ? tx("The arrival can't be before the departure.", "لا يمكن أن يسبق الوصولُ المغادرة.") : tx(agentAsk(s.mode).en, agentAsk(s.mode).ar));
+      : !sail.eta ? say(SUBMIT_UI.giveTheExpectedArrivalFrom)
+      : sail.eta < sail.etd ? say(SUBMIT_UI.theArrivalCanTBe) : tx(agentAsk(s.mode).en, agentAsk(s.mode).ar));
   const rows: [string, string][] = [
-    [tx("Number", "الرقم"), preview.number],
-    ...(preview.total !== undefined ? [[tx("Total", "الإجمالي"), `${preview.currency} ${n(preview.total)}`] as [string, string]] : []),
-    ...(preview.lines?.length ? [[tx("Lines · HS codes", "البنود · الرموز"), `${preview.lines.length} · ${preview.lines.map((l) => l.hs).join(", ")}`] as [string, string]] : []),
-    ...(preview.packages !== undefined ? [[tx("Packages · gross", "الطرود · القائم"), `${n(preview.packages)} · ${n(preview.grossKg ?? 0)} kg`] as [string, string]] : []),
-    ...(preview.consignee ? [[tx("Consignee", "المرسل إليه"), L(me.st.orgs[preview.consignee]?.short ?? { en: "—", ar: "—" })] as [string, string]] : []),
-    ...(preview.legalised !== undefined && it.type === "COO" ? [[tx("Legalisation", "التصديق"), preview.legalised ? tx("Stamps present", "الأختام موجودة") : tx("Missing", "غير موجود")] as [string, string]] : []),
+    [say(SUBMIT_UI.number), preview.number],
+    ...(preview.total !== undefined ? [[say(SUBMIT_UI.total), `${preview.currency} ${n(preview.total)}`] as [string, string]] : []),
+    ...(preview.lines?.length ? [[say(SUBMIT_UI.linesHsCodes), `${preview.lines.length} · ${preview.lines.map((l) => l.hs).join(", ")}`] as [string, string]] : []),
+    ...(preview.packages !== undefined ? [[say(SUBMIT_UI.packagesGross), `${n(preview.packages)} · ${n(preview.grossKg ?? 0)} kg`] as [string, string]] : []),
+    ...(preview.consignee ? [[say(SUBMIT_UI.consignee), L(me.st.orgs[preview.consignee]?.short ?? { en: "—", ar: "—" })] as [string, string]] : []),
+    ...(preview.legalised !== undefined && it.type === "COO" ? [[say(SUBMIT_UI.legalisation), preview.legalised ? say(SUBMIT_UI.stampsPresent) : say(SUBMIT_UI.missing)] as [string, string]] : []),
   ];
 
   return (
     <>
-      <Modal open={!sign} onClose={onClose} wide={LIVE && phase === "read" ? autofillWidth(auto) : false} title={<>{it.state === "needs_correction" ? tx("Send a correction", "أرسلوا التصحيح") : !isOpen(it) && it.type === "LC" && me.org.kind === "bank" ? tx("Send an amendment", "أرسلوا تعديلاً") : !isOpen(it) ? tx("Send a corrected version", "أرسلوا نسخة مصحّحة") : tx("Submit", "تقديم")} · {L(it.label)}</>}
+      <Modal open={!sign} onClose={onClose} wide={LIVE && phase === "read" ? autofillWidth(auto) : false} title={<>{it.state === "needs_correction" ? say(SUBMIT_UI.sendACorrection) : !isOpen(it) && it.type === "LC" && me.org.kind === "bank" ? say(SUBMIT_UI.sendAnAmendment) : !isOpen(it) ? say(SUBMIT_UI.sendACorrectedVersion) : say(SUBMIT_UI.submit)} · {L(it.label)}</>}
         footer={phase === "read" ? <>
           {entryWrong && <span className="me-auto self-center text-[12px] text-muted">{entryWrong}</span>}
-          <button onClick={onClose} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>
-          <button disabled={!sailOk || !!entryWrong} onClick={() => setSign(true)} className={btn.primary}>{tx("Sign and send into the file", "وقّعوا وأرسلوا إلى الملف")}</button>
+          <button onClick={onClose} className={btn.ghost}>{say(UI.cancel)}</button>
+          <button disabled={!sailOk || !!entryWrong} onClick={() => setSign(true)} className={btn.primary}>{say(SUBMIT_UI.signAndSendIntoThe)}</button>
         </> : undefined}>
         <div className="space-y-4">
           <div className="rounded-xl bg-surface-2 px-3.5 py-2.5 text-[12.5px] text-muted">
@@ -132,7 +134,7 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
             {/* another party's document, added because it won't send it in Sila: recorded as received from it outside Sila */}
             {it.owner !== me.org.id && <div className="mt-1.5 text-[12px] font-medium text-fg">{say(addedForWords(me.st.orgs[it.owner]?.short))}</div>}
             {/* what is still open before this document (procedure.ts flags): sending it now is the sender's call */}
-            {submitOpen(me.st, s, me.actor, it).map((x, i) => <div key={i} className="mt-1.5 text-[12px] font-medium text-warn">{L(x.reason)}. {tx("You can send it now. The file records this.", "يمكنكم إرساله الآن، ويسجّل الملف ذلك.")}</div>)}
+            {submitOpen(me.st, s, me.actor, it).map((x, i) => <div key={i} className="mt-1.5 text-[12px] font-medium text-warn">{L(x.reason)}. {say(SUBMIT_UI.youCanSendItNow)}</div>)}
           </div>
 
           {phase === "choose" && (
@@ -140,8 +142,8 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
 
               <button onClick={() => input.current?.click()} className="flex w-full flex-col items-center gap-2 rounded-xl border-2 border-dashed border-line-strong bg-surface-solid/60 px-6 py-8 text-center hover:border-sea-400">
                 <FileUp className="size-7 text-sea-500" strokeWidth={1.5} />
-                <span className="text-[13.5px] font-semibold">{tx("Choose the file", "اختاروا الملف")}</span>
-                <span className="text-[12px] text-muted">{tx("A PDF, or photos of its pages. Sila fingerprints it and checks it against the rest of the file.", "ملف PDF، أو صور صفحاته. تأخذ صلة بصمته وتطابقه مع بقية الملف.")}</span>
+                <span className="text-[13.5px] font-semibold">{say(SUBMIT_UI.chooseTheFile)}</span>
+                <span className="text-[12px] text-muted">{say(SUBMIT_UI.aPdfOrPhotosOf)}</span>
               </button>
               <input ref={input} type="file" multiple className="hidden" accept=".pdf,image/*" onChange={async (e) => {
                 const fs = Array.from(e.target.files ?? []);
@@ -164,7 +166,7 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
               }} />
               {uploadProblem && <p role="alert" className="text-[12.5px] text-bad">{uploadProblem}</p>}
               {!LIVE && <button onClick={() => { setFile(null); setPhase("reading"); }} className={cx(btn.secondary, "w-full")}>
-                <Sparkles className="size-4" />{tx("Use an example document", "استخدموا مستنداً مثالاً")}
+                <Sparkles className="size-4" />{say(SUBMIT_UI.useAnExampleDocument)}
               </button>}
             </>
           )}
@@ -172,8 +174,8 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
           {phase === "reading" && (
             <div className="flex flex-col items-center gap-3 py-8 text-center">
               <span className="relative grid size-16 place-items-center"><span className="absolute inset-0 animate-ping rounded-full bg-sea-300/30" /><ScanText className="relative size-8 text-sea-600" strokeWidth={1.4} /></span>
-              <div className="text-[13.5px] font-semibold">{LIVE ? tx("Uploading…", "جارٍ الرفع…") : tx("Reading the document…", "جارٍ قراءة المستند…")}</div>
-              <div className="text-[12px] text-muted">{file?.name ?? tx("example", "مثال")}</div>
+              <div className="text-[13.5px] font-semibold">{LIVE ? say(SUBMIT_UI.uploading) : say(SUBMIT_UI.readingTheDocument)}</div>
+              <div className="text-[12px] text-muted">{file?.name ?? say(SUBMIT_UI.example)}</div>
               <LoaderCircle className="size-4 animate-spin text-faint" />
             </div>
           )}
@@ -183,10 +185,10 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
             <div>
               {LIVE && entered ? <>
                 <div className="mb-3 flex items-center justify-between gap-3 text-[12.5px] text-muted"><span className="min-w-0 truncate">{file?.name}</span>
-                  <button onClick={restart} className={cx(btn.ghost, "shrink-0 px-2 py-1 text-[12.5px]")}><FileUp className="size-4" />{tx("Choose another file", "اختاروا ملفاً آخر")}</button></div>
+                  <button onClick={restart} className={cx(btn.ghost, "shrink-0 px-2 py-1 text-[12.5px]")}><FileUp className="size-4" />{say(SUBMIT_UI.chooseAnotherFile)}</button></div>
                 <AutofillForm a={auto} type={it.type} value={entered} onChange={onEntered} s={s} st={me.st} law={law} by={me.org.id} part={it.part} parties={partiesOf(s).map((id) => ({ id, name: me.st.orgs[id]?.name.en ?? "" }))} />
               </> : <>
-              <div className="mb-2 text-[13px] font-semibold">{tx("What Sila read: check it before you sign", "ما قرأته صلة: راجعوه قبل التوقيع")}</div>
+              <div className="mb-2 text-[13px] font-semibold">{say(SUBMIT_UI.whatSilaReadCheckIt)}</div>
               <dl className="divide-y divide-line rounded-xl border border-line bg-surface-solid/80 text-[12.5px]">
                 {rows.map(([k, v]) => (
                   <div key={k} className="grid grid-cols-[9rem_1fr] gap-3 px-4 py-2.5">
@@ -200,19 +202,19 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
                   <div className="mb-2 text-[13px] font-semibold">{tx(modeTerms(s.mode).journey.en, modeTerms(s.mode).journey.ar)}</div>
                   <SailingFields s={s} me={me} value={sail} onChange={setSail} containers={entryContainers === undefined} issuer={entered?.issuingBody} />
                   {paperBill && <div className="mt-3 grid gap-3 sm:grid-cols-2"><OriginalsCount id="sub-count" value={issued} onChange={setIssued} />
-                    <div><div className={label}>{tx("The original bills", "أصول سند الشحن")}</div><p className="py-2 text-[13px] text-fg">{L(originalsRoute(s))}</p></div></div>}
+                    <div><div className={label}>{say(SUBMIT_UI.theOriginalBills)}</div><p className="py-2 text-[13px] text-fg">{L(originalsRoute(s))}</p></div></div>}
                 </div>
               )}
               {it.addedBy === "asked" && <ShareAsked s={s} me={me} it={it} pick={{ value: shareTo, onChange: setShareTo }} />}
-              <p className="mt-3 text-[12px] text-muted">{tx("After you sign, the checks run straight away. Everyone on the file sees the result.", "بعد التوقيع تُشغَّل الفحوصات فوراً ويرى الجميع النتيجة.")}</p>
+              <p className="mt-3 text-[12px] text-muted">{say(SUBMIT_UI.afterYouSignTheChecks)}</p>
             </div>
           )}
         </div>
       </Modal>
       <SignDrawer open={sign} onClose={() => setSign(false)} tone="company" act={{ name: "submitDocument", subject: s.id }} certify
         title={say(docForFileWords(it.label, s.id))}
-        fields={[{ label: tx("Document", "المستند"), value: L(it.label) }, { label: tx("Number", "الرقم"), value: (LIVE ? entered?.number : undefined) || preview.number, mono: true }, { label: tx("Shipment", "الشحنة"), value: s.id, mono: true }, { label: tx("Into the file of", "إلى ملف"), value: L((me.st.orgs[s.importer] ?? me.st.orgs[it.asker ?? ""])?.short ?? { en: "", ar: "" }) }, ...sharedWithWords(me.st, me.actor, s, it.type).map((x) => ({ label: L(x.label), value: L(x.value) }))]}
-        confirmLabel={tx("Sign and send", "وقّعوا وأرسلوا")} signer={{ name: me.person.name, role: me.person.role, org: me.org.name, unnamed: me.person.unnamed }}
+        fields={[{ label: say(SUBMIT_UI.document), value: L(it.label) }, { label: say(SUBMIT_UI.number), value: (LIVE ? entered?.number : undefined) || preview.number, mono: true }, { label: say(SUBMIT_UI.shipment), value: s.id, mono: true }, { label: say(SUBMIT_UI.intoTheFileOf), value: L((me.st.orgs[s.importer] ?? me.st.orgs[it.asker ?? ""])?.short ?? { en: "", ar: "" }) }, ...sharedWithWords(me.st, me.actor, s, it.type).map((x) => ({ label: L(x.label), value: L(x.value) }))]}
+        confirmLabel={say(SUBMIT_UI.signAndSend)} signer={{ name: me.person.name, role: me.person.role, org: me.org.name, unnamed: me.person.unnamed }}
         onSigned={() => { if (shareTo.length) shareAsk(me.actor, s.id, it.key, shareTo); submitDocument(me.actor, s.id, it.key, file ?? undefined, via, confirmed, LIVE && entered ? entryOut(entered, it.type, s.payment) : undefined); onClose(); }} />
     </>
   );

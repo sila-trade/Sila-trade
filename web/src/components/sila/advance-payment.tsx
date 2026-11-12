@@ -9,6 +9,8 @@ import { advanceCard, type AdvanceCard } from "@/lib/sila/own-cards";
 import { partyAdvanceCard, type PartyAdvanceCard } from "@/lib/sila/party-cards";
 import { planFor } from "@/lib/sila/plan";
 import { useT } from "../i18n-provider";
+import { ADVANCE_UI } from "@/lib/sila/bank-ui";
+import { UI } from "@/lib/sila/ui-words";
 
 /**
  * Paid in advance, the two sides of the money, each saying only what it knows.
@@ -34,8 +36,8 @@ export function AdvancePayment({ s, me, card }: { s: Shipment; me: Me; card?: un
     {open && <p className="mt-3 text-[13px] text-fg">{say(q)}</p>}
     <div className="mt-3 flex flex-wrap gap-2">
       {open ? <>
-        <button onClick={() => { done(); setOpen(false); }} className={btn.primary}>{tx("Confirm", "تأكيد")}</button>
-        <button onClick={() => setOpen(false)} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>
+        <button onClick={() => { done(); setOpen(false); }} className={btn.primary}>{say(ADVANCE_UI.confirm)}</button>
+        <button onClick={() => setOpen(false)} className={btn.ghost}>{say(UI.cancel)}</button>
       </> : <button onClick={() => setOpen(true)} className={btn.primary}>{tx(cta.en, cta.ar)}</button>}
     </div>
   </>);

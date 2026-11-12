@@ -15,6 +15,8 @@ import { useNow, useSay, useTx } from "./bits";
 import { KybChecks } from "./kyb";
 import { extractFromWords, registryOfWords } from "@/lib/sila/screening-words";
 import { pagesWords } from "@/lib/sila/upload-words";
+import { VERIFY_UI } from "@/lib/sila/kyb-ui";
+import { UI } from "@/lib/sila/ui-words";
 
 type File = { name: string; size?: number; sha256?: string; mime?: string };
 
@@ -79,13 +81,13 @@ export function VerifyCompany({ me, className, onLink, footer, card }: { me: Me;
         {footer && <div className="border-t border-line px-5 py-4">{footer}</div>}
       </Card>}
       <Modal open={open && !sign} onClose={() => setOpen(false)} wide title={ta("Verify your company", "وثّقوا شركتكم", "وثّق شركتكم")}
-        footer={<><button onClick={() => setOpen(false)} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button><button disabled={!ready} onClick={() => setSign(true)} className={btn.primary}>{ta("Review and sign", "راجعوا ووقّعوا", "راجعوا ووقّعوا")}</button></>}>
+        footer={<><button onClick={() => setOpen(false)} className={btn.ghost}>{say(UI.cancel)}</button><button disabled={!ready} onClick={() => setSign(true)} className={btn.primary}>{ta("Review and sign", "راجعوا ووقّعوا", "راجعوا ووقّعوا")}</button></>}>
         <div className="space-y-5 text-[13px]">
           <fieldset>
-            <legend className="mb-2 font-medium">{tx("Your registry extract", "مستخرج السجل التجاري")}</legend>
+            <legend className="mb-2 font-medium">{say(VERIFY_UI.yourRegistryExtract)}</legend>
             <p className="mb-2 text-[12px] text-muted">{say(extractFromWords(country))}</p>
             {file || given?.extract ? (
-              <div className="mb-3 flex items-center justify-between gap-3 rounded-xl border border-line bg-surface-2 px-4 py-2.5"><span className="font-medium">{file?.name ?? ta("The extract you gave", "المستخرج الذي قدّمتموه", "المستخرج الذي قدّمته")}</span><button onClick={() => input.current?.click()} className="text-[12.5px] font-medium text-accent-text">{tx("Another file", "ملف آخر")}</button></div>
+              <div className="mb-3 flex items-center justify-between gap-3 rounded-xl border border-line bg-surface-2 px-4 py-2.5"><span className="font-medium">{file?.name ?? ta("The extract you gave", "المستخرج الذي قدّمتموه", "المستخرج الذي قدّمته")}</span><button onClick={() => input.current?.click()} className="text-[12.5px] font-medium text-accent-text">{say(VERIFY_UI.anotherFile)}</button></div>
             ) : (
               <div className="mb-3 flex flex-wrap gap-2">
                 <button onClick={() => input.current?.click()} className={btn.secondary}><FileUp className="size-4" />{ta("Choose the file", "اختاروا الملف", "اختاروا الملف")}</button>
@@ -102,30 +104,30 @@ export function VerifyCompany({ me, className, onLink, footer, card }: { me: Me;
               try { setFile((await uploadChosen(xs)).up); } catch { setFailed(true); }
             }} />
             <div className="grid gap-3 sm:grid-cols-3">
-              <div><label htmlFor="vc-no" className={label}>{tx("Registration number", "رقم التسجيل")}</label><input id="vc-no" value={f.registryNo} onChange={(e) => set({ registryNo: e.target.value })} className={cx(field, "ltr")} /></div>
-              <div><label htmlFor="vc-auth" className={label}>{tx("Registry that keeps it", "الجهة التي تحفظ السجل")}</label><input id="vc-auth" value={f.authority} onChange={(e) => set({ authority: e.target.value })} className={field} /></div>
-              <div><label htmlFor="vc-issued" className={label}>{tx("Issued on", "تاريخ الإصدار")}</label><input id="vc-issued" type="date" value={f.issued} onChange={(e) => set({ issued: e.target.value })} className={field} /></div>
+              <div><label htmlFor="vc-no" className={label}>{say(VERIFY_UI.registrationNumber)}</label><input id="vc-no" value={f.registryNo} onChange={(e) => set({ registryNo: e.target.value })} className={cx(field, "ltr")} /></div>
+              <div><label htmlFor="vc-auth" className={label}>{say(VERIFY_UI.registryThatKeepsIt)}</label><input id="vc-auth" value={f.authority} onChange={(e) => set({ authority: e.target.value })} className={field} /></div>
+              <div><label htmlFor="vc-issued" className={label}>{say(VERIFY_UI.issuedOn)}</label><input id="vc-issued" type="date" value={f.issued} onChange={(e) => set({ issued: e.target.value })} className={field} /></div>
             </div>
             {/* older than six months, as Sila's review counts it (183 days): said here, where a recent one can still be given */}
             {f.issued && now - Date.parse(f.issued) > 183 * 86_400_000 && <p role="status" className="mt-2 text-[12.5px] text-warn">{ta("This extract was issued more than six months ago: give a recent one.", "صدر هذا المستخرج قبل أكثر من ستة أشهر: قدّموا مستخرجاً حديثاً.", "صدر هذا المستخرج قبل أكثر من ستة أشهر: قدّم مستخرجاً حديثاً.")}</p>}
           </fieldset>
           <fieldset>
-            <legend className="mb-2 font-medium">{tx("Who signs for the company", "المفوض بالتوقيع عن الشركة")}</legend>
+            <legend className="mb-2 font-medium">{say(VERIFY_UI.whoSignsForTheCompany)}</legend>
             <div className="grid gap-3 sm:grid-cols-2">
-              <div><label htmlFor="vc-sig" className={label}>{tx("Name, as on the extract", "الاسم كما في المستخرج")}</label><input id="vc-sig" value={f.signatory} onChange={(e) => set({ signatory: e.target.value })} className={field} /></div>
-              <div><label htmlFor="vc-title" className={label}>{tx("Title", "المنصب")}</label><input id="vc-title" value={f.title} onChange={(e) => set({ title: e.target.value })} className={field} /></div>
+              <div><label htmlFor="vc-sig" className={label}>{say(VERIFY_UI.nameAsOnTheExtract)}</label><input id="vc-sig" value={f.signatory} onChange={(e) => set({ signatory: e.target.value })} className={field} /></div>
+              <div><label htmlFor="vc-title" className={label}>{say(VERIFY_UI.title)}</label><input id="vc-title" value={f.title} onChange={(e) => set({ title: e.target.value })} className={field} /></div>
             </div>
           </fieldset>
           <fieldset>
             <legend className="mb-2 font-medium">{ta("The account your invoices are paid to (optional)", "الحساب الذي تُدفع إليه فواتيركم (اختياري)", "الحساب الذي تُدفع إليه فواتيركم (اختياري)")}</legend>
             <div className="grid gap-3 sm:grid-cols-2">
-              <div><label htmlFor="vc-iban" className={label}>{tx("IBAN or account number", "رقم الآيبان أو رقم الحساب")}</label><input id="vc-iban" value={f.iban} onChange={(e) => set({ iban: e.target.value })} className={cx(field, "ltr")} /></div>
-              <div><label htmlFor="vc-bank" className={label}>{tx("Bank and SWIFT code", "البنك ورمز السويفت")}</label><input id="vc-bank" value={f.bank} onChange={(e) => set({ bank: e.target.value })} className={field} /></div>
+              <div><label htmlFor="vc-iban" className={label}>{say(VERIFY_UI.ibanOrAccountNumber)}</label><input id="vc-iban" value={f.iban} onChange={(e) => set({ iban: e.target.value })} className={cx(field, "ltr")} /></div>
+              <div><label htmlFor="vc-bank" className={label}>{say(VERIFY_UI.bankAndSwiftCode)}</label><input id="vc-bank" value={f.bank} onChange={(e) => set({ bank: e.target.value })} className={field} /></div>
             </div>
             <div className="mt-3 flex items-center justify-between gap-3 rounded-xl border border-line bg-surface-2 px-4 py-2.5">
-              <span><span className="font-medium">{letter?.name ?? (given?.letter ? ta("The bank's letter you gave", "خطاب البنك الذي قدّمتموه", "خطاب البنك الذي قدّمته") : tx("Letter from your bank", "خطاب من بنككم"))}</span>
-                {!letter && !given?.letter && <span className="block text-[12px] text-muted">{tx("Confirming the account is in the company's name", "يؤكد أن الحساب باسم الشركة")}</span>}</span>
-              <button onClick={() => letterInput.current?.click()} className="shrink-0 text-[12.5px] font-medium text-accent-text">{letter || given?.letter ? tx("Another file", "ملف آخر") : ta("Choose the file", "اختاروا الملف", "اختاروا الملف")}</button>
+              <span><span className="font-medium">{letter?.name ?? (given?.letter ? ta("The bank's letter you gave", "خطاب البنك الذي قدّمتموه", "خطاب البنك الذي قدّمته") : say(VERIFY_UI.letterFromYourBank))}</span>
+                {!letter && !given?.letter && <span className="block text-[12px] text-muted">{say(VERIFY_UI.confirmingTheAccountIsIn)}</span>}</span>
+              <button onClick={() => letterInput.current?.click()} className="shrink-0 text-[12.5px] font-medium text-accent-text">{letter || given?.letter ? say(VERIFY_UI.anotherFile) : ta("Choose the file", "اختاروا الملف", "اختاروا الملف")}</button>
             </div>
             <input ref={letterInput} type="file" multiple className="hidden" accept=".pdf,image/*" onChange={async (e) => {
               const xs = Array.from(e.target.files ?? []);
@@ -140,10 +142,10 @@ export function VerifyCompany({ me, className, onLink, footer, card }: { me: Me;
       </Modal>
       <SignDrawer open={sign} onClose={() => setSign(false)} act={{ name: "giveKyb" }} title={ta("Verify your company", "وثّقوا شركتكم", "وثّق شركتكم")}
         fields={[
-          { label: tx("Company", "الشركة"), value: L(o.name) },
-          { label: tx("Registry", "السجل"), value: `${f.authority} · ${f.registryNo}` },
-          { label: tx("Signs for it", "المفوض بالتوقيع"), value: f.title ? `${f.signatory}, ${f.title}` : f.signatory },
-          ...(f.iban.trim() ? [{ label: tx("Account", "الحساب"), value: f.bank ? `${f.iban} · ${f.bank}` : f.iban }] : []),
+          { label: say(UI.company), value: L(o.name) },
+          { label: say(VERIFY_UI.registry), value: `${f.authority} · ${f.registryNo}` },
+          { label: say(VERIFY_UI.signsForIt), value: f.title ? `${f.signatory}, ${f.title}` : f.signatory },
+          ...(f.iban.trim() ? [{ label: say(VERIFY_UI.account), value: f.bank ? `${f.iban} · ${f.bank}` : f.iban }] : []),
         ]}
         onSigned={async () => {
           const asDoc = (x: File | null) => (x ? { name: x.name, size: x.size ?? 48_000, ...(x.sha256 ? { sha256: x.sha256, mime: x.mime } : {}) } : undefined);

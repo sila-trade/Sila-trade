@@ -13,12 +13,13 @@ import type { Shipment } from "@/lib/sila/types";
 import { SignDrawer } from "../sign-drawer";
 import { useT } from "../i18n-provider";
 import { btn, Card, cx } from "../ui";
-import { useSay, useTx } from "./bits";
+import { useSay } from "./bits";
 import { RulebookNote, useRulebookField } from "./rulebook";
 import { rulebookAccepted } from "@/lib/sila/parties";
 import { SendOriginalsForm } from "./bank-acts";
 import { bankSetHref } from "@/lib/sila/plan";
 import { comingCard, presentCard, type CardCall } from "@/lib/sila/bank-card";
+import { BANK_PRESENT_UI } from "@/lib/sila/bank-ui";
 
 /**
  * Each document the credit (or the collection) calls for, in or still to come, with who sends it: what the bank is
@@ -48,7 +49,7 @@ function Calls({ s, calls }: { s: Shipment; calls: CardCall[] }) {
  */
 export function PresentToBank({ s, me, token, className, block }: { s: Shipment; me: Me; token?: string; className?: string; block?: PageBlock }) {
   const { L } = useT();
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   const [signing, setSigning] = useState(false);
   const rulebookField = useRulebookField(me.org);
   const st = me.st;
@@ -68,7 +69,7 @@ export function PresentToBank({ s, me, token, className, block }: { s: Shipment;
     return (
       <Card id="bank" className={className}>
         <BlockHeader title={said.title} sub={said.line}
-          action={<Link href={bankSetHref(me, s, set.id, token)} className={cx(btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}>{tx("Open", "افتحوا")}</Link>} />
+          action={<Link href={bankSetHref(me, s, set.id, token)} className={cx(btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}>{say(BANK_PRESENT_UI.open)}</Link>} />
         {/* the originals follow the scans by courier: the bank examines or presents them once it has them */}
         {m.sendOriginals && <SendOriginalsForm s={s} me={me} set={set} bare />}
       </Card>
@@ -96,14 +97,14 @@ export function PresentToBank({ s, me, token, className, block }: { s: Shipment;
         <SignDrawer open={signing} onClose={() => setSigning(false)} tone="company" signer={{ name: me.person.name, role: me.person.role, org: me.org.name, unnamed: me.person.unnamed }} act={{ name: "presentAsTheyAre", subject: s.id }}
           title={say(w.signTitle)}
           fields={[
-            { label: tx("Shipment", "الشحنة"), value: s.id, mono: true },
-            ...(ref ? [{ label: tx("Credit", "الاعتماد"), value: ref, mono: true }] : []),
-            { label: tx("Documents", "المستندات"), value: due.docs.map((d) => L(docAs(s, st.docs[d]))).join(tx(", ", "، ")) },
-            ...(due.held.length ? [{ label: tx("Found by Sila's check", "ما وجده فحص صلة"), value: due.held.map((r) => L(r.label)).join(tx(", ", "، ")) }] : []),
+            { label: say(BANK_PRESENT_UI.shipment), value: s.id, mono: true },
+            ...(ref ? [{ label: say(BANK_PRESENT_UI.credit), value: ref, mono: true }] : []),
+            { label: say(BANK_PRESENT_UI.documents), value: due.docs.map((d) => L(docAs(s, st.docs[d]))).join(say(BANK_PRESENT_UI.text)) },
+            ...(due.held.length ? [{ label: say(BANK_PRESENT_UI.foundBySilaSCheck), value: due.held.map((r) => L(r.label)).join(say(BANK_PRESENT_UI.text)) }] : []),
             ...(eblGoes ? rulebookField : []),
-            ...(eblGoes && eblDoc ? [{ label: ebl!.hand ? tx("eBL handed over", "سند الشحن الإلكتروني المسلَّم") : tx("eBL endorsed", "سند الشحن الإلكتروني المظهَّر"), value: `${eblDoc.number} → ${bank}`, mono: true }] : []),
+            ...(eblGoes && eblDoc ? [{ label: ebl!.hand ? say(BANK_PRESENT_UI.eblHandedOver) : say(BANK_PRESENT_UI.eblEndorsed), value: `${eblDoc.number} → ${bank}`, mono: true }] : []),
           ]}
-          confirmLabel={tx("Sign and present", "وقّعوا وقدّموا")}
+          confirmLabel={say(BANK_PRESENT_UI.signAndPresent)}
           onSigned={() => { presentAsTheyAre(me.actor, s.id, eblGoes, eblGoes && !rulebookAccepted(me.org)); setSigning(false); }} />
       )}
     </Card>

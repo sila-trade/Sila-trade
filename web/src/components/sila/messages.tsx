@@ -14,7 +14,7 @@ import { OPERATOR } from "@/lib/sila/gov";
 import type { DocType, Message, Org, Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { btn, Card, cx, Empty, Modal } from "../ui";
-import { useNow, useTx, useSay } from "./bits";
+import { useNow, useSay } from "./bits";
 import { messageToWords, noMessagesWords, peopleAtWords, startWithWords } from "@/lib/sila/talk-words";
 
 /** The files an organisation is a party to. */
@@ -93,7 +93,7 @@ function LinkMenu({ files, file, setFile, types, setType, oneFile }: {
   files: Shipment[]; file: string; setFile: (v: string) => void; types: DocType[]; setType: (v: DocType | "") => void; oneFile: boolean;
 }) {
   const { L } = useT();
-  const tx = useTx();
+  const say = useSay();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -108,13 +108,13 @@ function LinkMenu({ files, file, setFile, types, setType, oneFile }: {
   return (
     <div ref={ref}>
       <button type="button" onClick={() => setOpen(!open)} className={cx("inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[12.5px] font-medium transition", open ? "bg-ice-100 text-fg" : "text-muted hover:bg-surface-2 hover:text-fg")}>
-        <Link2 className="size-4" />{oneFile ? tx("Link a document", "اربطوا مستنداً") : tx("Link a file", "اربطوا ملفاً")}
+        <Link2 className="size-4" />{oneFile ? say(MESSAGES_UI.linkADocument) : say(MESSAGES_UI.linkAFile)}
       </button>
       {open && (
         <div className="rise absolute bottom-full start-0 z-20 mb-2 max-h-80 w-[min(360px,100%)] overflow-y-auto rounded-xl border border-line bg-surface-solid p-1.5 shadow-2xl">
           {!oneFile && files.length > 0 && (
             <>
-              <div className="px-2.5 pb-1 pt-1.5 text-[12px] font-medium text-muted">{tx("Files", "الملفات")}</div>
+              <div className="px-2.5 pb-1 pt-1.5 text-[12px] font-medium text-muted">{say(MESSAGES_UI.files)}</div>
               {files.map((s) => (
                 <button key={s.id} type="button" onClick={() => { setFile(s.id); setType(""); if (!s.checklist.length) setOpen(false); }} className={cx(item, file === s.id && "bg-ice-100")}>
                   <FileText className="size-4 shrink-0 text-faint" /><span className="min-w-0 flex-1 truncate">{L(s.goods)}</span><span className="ltr shrink-0 font-mono text-[12px] text-faint">{s.id}</span>
@@ -124,7 +124,7 @@ function LinkMenu({ files, file, setFile, types, setType, oneFile }: {
           )}
           {types.length > 0 && (
             <>
-              <div className="px-2.5 pb-1 pt-2 text-[12px] font-medium text-muted">{tx("Documents in this file", "مستندات هذا الملف")}</div>
+              <div className="px-2.5 pb-1 pt-2 text-[12px] font-medium text-muted">{say(MESSAGES_UI.documentsInThisFile)}</div>
               {types.map((t) => (
                 <button key={t} type="button" onClick={() => { setType(t); setOpen(false); }} className={item}>
                   <span className="min-w-0 flex-1 truncate">{L(docOn(files.find((x) => x.id === file), t))}</span>
@@ -150,7 +150,7 @@ export function Thread({ me, other, person: asked, shipment, files, types, class
 }) {
   const general = shipment === GENERAL;
   const { L, lang } = useT();
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   const now = useNow();
   const [text, setText] = useState("");
   const [file, setFile] = useState("");
@@ -210,7 +210,7 @@ export function Thread({ me, other, person: asked, shipment, files, types, class
               className={cx("flex shrink-0 items-center gap-2 rounded-full py-1 pe-3 ps-1 text-[12.5px] transition", p.id === to?.id ? "bg-ice-100 font-medium text-fg" : "text-muted hover:bg-surface-2")}>
               <Avatar id={p.id} name={p.name} className="size-6 text-[10px]" />
               <span dir="auto" className="max-w-[12rem] truncate">{L(p.name)}</span>
-              {p.left && <span className="text-faint">{tx("left", "سابقاً")}</span>}
+              {p.left && <span className="text-faint">{say(MESSAGES_UI.left)}</span>}
             </button>
           ))}
         </div>
@@ -222,7 +222,7 @@ export function Thread({ me, other, person: asked, shipment, files, types, class
             {shut ? <p className="mt-3 text-[14px] font-medium text-fg">{say(noMessagesWords(toName))}</p> : <>
             <p className="mt-3 text-[14px] font-medium text-fg">{say(startWithWords(toName))}</p>
             {to && <p className="mt-0.5 text-[12.5px] text-muted">{[to.role && L(to.role), L(o?.short ?? { en: "", ar: "" })].filter(Boolean).join(" · ")}</p>}
-            <p className="mt-1 max-w-xs text-[12.5px] text-muted">{tx("Documents go into the file, where they are signed and checked.", "تُرفق المستندات بالملف، حيث تُوقّع وتُفحص.")}</p></>}
+            <p className="mt-1 max-w-xs text-[12.5px] text-muted">{say(MESSAGES_UI.documentsGoIntoTheFile)}</p></>}
           </div>
         )}
         {groups.map((g) => {
@@ -247,8 +247,8 @@ export function Thread({ me, other, person: asked, shipment, files, types, class
                   <div className="mt-1 flex items-center gap-1 px-1 text-[12px] text-faint">
                     {fmtTime(g.msgs[g.msgs.length - 1].at, lang)}
                     {g.msgs.includes(lastMine!) && (lastMine!.read
-                      ? <><CheckCheck className="size-3.5 text-sea-500" /><span className="sr-only">{tx("Read", "مقروءة")}</span></>
-                      : <><Check className="size-3.5" /><span className="sr-only">{tx("Sent", "مُرسلة")}</span></>)}
+                      ? <><CheckCheck className="size-3.5 text-sea-500" /><span className="sr-only">{say(MESSAGES_UI.read)}</span></>
+                      : <><Check className="size-3.5" /><span className="sr-only">{say(MESSAGES_UI.sent)}</span></>)}
                   </div>
                 </div>
               </div>
@@ -258,8 +258,8 @@ export function Thread({ me, other, person: asked, shipment, files, types, class
       </div>
 
       {to?.left && o ? <p className="border-t border-line px-5 py-3 text-center text-[12.5px] text-muted">{L(leftWords(to.name, o.short).note)}</p>
-        : ended ? <p className="border-t border-line px-5 py-3 text-center text-[12.5px] text-muted">{tx("This conversation is kept. You no longer work together on this file.", "تُحفظ هذه المحادثة، ولم تعودوا تعملون معاً على هذا الملف.")}</p>
-        : shut ? <p className="border-t border-line px-5 py-3 text-center text-[12.5px] text-muted">{tx("The file is closed and archived. This conversation is kept with it.", "الملف مغلق ومؤرشف، وتُحفظ هذه المحادثة معه.")}</p> : (
+        : ended ? <p className="border-t border-line px-5 py-3 text-center text-[12.5px] text-muted">{say(MESSAGES_UI.thisConversationIsKeptYou)}</p>
+        : shut ? <p className="border-t border-line px-5 py-3 text-center text-[12.5px] text-muted">{say(MESSAGES_UI.theFileIsClosedAnd)}</p> : (
       <div className="border-t border-line p-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] sm:p-3">
         <div className="relative rounded-2xl border border-line-strong bg-surface-solid transition focus-within:border-sea-400 focus-within:ring-4 focus-within:ring-sea-400/15">
           {((!oneFile && linkedFile) || type) && (
@@ -267,13 +267,13 @@ export function Thread({ me, other, person: asked, shipment, files, types, class
               {!oneFile && linkedFile && (
                 <span className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-ice-100 py-1 pe-1 ps-2.5 text-[12px] text-fg">
                   <FileText className="size-3.5 shrink-0 text-sea-600" /><span className="ltr font-mono text-[12px]">{linkedFile.id}</span><span className="truncate">{L(linkedFile.goods)}</span>
-                  <button type="button" onClick={() => { setFile(""); setType(""); }} className="rounded-full p-0.5 text-muted hover:bg-white hover:text-fg" aria-label={tx("Remove", "إزالة")}><X className="size-3.5" /></button>
+                  <button type="button" onClick={() => { setFile(""); setType(""); }} className="rounded-full p-0.5 text-muted hover:bg-white hover:text-fg" aria-label={say(MESSAGES_UI.remove)}><X className="size-3.5" /></button>
                 </span>
               )}
               {type && (
                 <span className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-ice-100 py-1 pe-1 ps-2.5 text-[12px] text-fg">
                   <span className="truncate">{L(docOn(linkedFile, type))}</span>
-                  <button type="button" onClick={() => setType("")} className="rounded-full p-0.5 text-muted hover:bg-white hover:text-fg" aria-label={tx("Remove", "إزالة")}><X className="size-3.5" /></button>
+                  <button type="button" onClick={() => setType("")} className="rounded-full p-0.5 text-muted hover:bg-white hover:text-fg" aria-label={say(MESSAGES_UI.remove)}><X className="size-3.5" /></button>
                 </span>
               )}
             </div>
@@ -284,7 +284,7 @@ export function Thread({ me, other, person: asked, shipment, files, types, class
             className="block w-full resize-none bg-transparent px-3.5 pb-1 pt-2.5 text-[14px] text-fg outline-none placeholder:text-faint max-sm:text-[16px]" />
           <div className="flex items-center justify-between gap-2 px-1.5 pb-1.5">
             <LinkMenu files={openFiles} file={file} setFile={setFile} types={docTypes} setType={setType} oneFile={oneFile} />
-            <button type="button" onClick={send} disabled={!text.trim()} aria-label={tx("Send", "إرسال")}
+            <button type="button" onClick={send} disabled={!text.trim()} aria-label={say(MESSAGES_UI.send)}
               className="grid size-8 place-items-center rounded-full bg-sea-600 text-white transition hover:bg-sea-500 disabled:bg-surface-2 disabled:text-faint">
               <ArrowUp className="size-4" strokeWidth={2.25} />
             </button>
@@ -299,22 +299,23 @@ export function Thread({ me, other, person: asked, shipment, files, types, class
 
 // the companies this organisation can write to, and its folders of conversations (inbox.ts)
 import { contactsOf, foldersOf, partyOpen, roleIn, unreadIn, type Folder } from "@/lib/sila/inbox";
+import { MESSAGES_UI } from "@/lib/sila/messages-ui";
 export { contactsOf, foldersOf };
 
 /** A folder's row: the shipment (its reference and goods) or "General", the latest message, and how many are unread. */
 function FolderRow({ f, me, active, href }: { f: Folder; me: Me; active: boolean; href: string }) {
   const { L, lang } = useT();
-  const tx = useTx();
+  const say = useSay();
   const now = useNow();
-  const who = f.last ? (f.last.from === me.org.id ? tx("You", "أنتم") : L(me.st.orgs[f.last.from]?.short ?? { en: "", ar: "" })) : "";
-  const preview = f.last ? `${who}: ${L(f.last.text)}` : f.parties.map((o) => L(o.short)).join(tx(", ", "، "));
+  const who = f.last ? (f.last.from === me.org.id ? say(MESSAGES_UI.you) : L(me.st.orgs[f.last.from]?.short ?? { en: "", ar: "" })) : "";
+  const preview = f.last ? `${who}: ${L(f.last.text)}` : f.parties.map((o) => L(o.short)).join(say(MESSAGES_UI.text));
   return (
     <Link href={href} className={cx("flex items-start gap-3 rounded-xl px-2.5 py-2.5 transition", active ? "bg-ice-100" : "hover:bg-surface-2")}>
       <FileText className="mt-0.5 size-5 shrink-0 text-sea-600" strokeWidth={1.6} />
       <span className="min-w-0 flex-1">
         <span className="flex items-baseline justify-between gap-2">
           <span className={cx("min-w-0 truncate text-[14px] text-fg", f.unread ? "font-semibold" : "font-medium")}>
-            {f.s ? <><span className="ltr font-mono text-[13px]">{f.s.id}</span> · {L(f.s.goods)}</> : tx("General", "عام")}
+            {f.s ? <><span className="ltr font-mono text-[13px]">{f.s.id}</span> · {L(f.s.goods)}</> : say(MESSAGES_UI.general)}
           </span>
           {f.last && <span className={cx("shrink-0 text-[12px]", f.unread ? "font-medium text-sea-600" : "text-faint")}>{fmtWhen(f.last.at, lang, now, false)}</span>}
         </span>
@@ -334,12 +335,12 @@ function FolderRow({ f, me, active, href }: { f: Folder; me: Me; active: boolean
  */
 export function Inbox({ me, base, file, other, person }: { me: Me; base: string; file?: string; other?: string; person?: string }) {
   const { L } = useT();
-  const tx = useTx();
+  const say = useSay();
   const [q, setQ] = useState("");
   const [writing, setWriting] = useState(false);
   const folders = foldersOf(me, file === GENERAL ? other : undefined, file);
   const sel = folders.find((f) => f.id === file);
-  const shown = folders.filter((f) => !q.trim() || `${f.id} ${f.s ? `${f.s.goods.en} ${f.s.goods.ar}` : tx("General", "عام")} ${f.parties.map((o) => `${o.short.en} ${o.short.ar}`).join(" ")}`.toLowerCase().includes(q.trim().toLowerCase()));
+  const shown = folders.filter((f) => !q.trim() || `${f.id} ${f.s ? `${f.s.goods.en} ${f.s.goods.ar}` : say(MESSAGES_UI.general)} ${f.parties.map((o) => `${o.short.en} ${o.short.ar}`).join(" ")}`.toLowerCase().includes(q.trim().toLowerCase()));
   const mine = me.org.id;
   const unreadFrom = (f: Folder, org: string) => unreadIn(me.st, mine, f, org);
   // the party open in the folder, and what each party is (inbox.ts partyOpen, roleIn)
@@ -348,7 +349,7 @@ export function Inbox({ me, base, file, other, person }: { me: Me; base: string;
   const contacts = mine === OPERATOR ? [] : contactsOf(me);
   const role = (s: Shipment | undefined, id: string) => L(roleIn(me.st, mine, s, id));
 
-  if (folders.length === 0 && !contacts.length) return <Card><Empty icon="inbox" title={tx("No conversations yet", "لا محادثات بعد")} sub={mine === OPERATOR ? tx("What companies ask from Help comes here.", "يصل هنا ما تسأله الشركات من المساعدة.") : tx("Each shipment has its own folder here, with its parties.", "لكل شحنة مجلدها هنا مع أطرافها.")} /></Card>;
+  if (folders.length === 0 && !contacts.length) return <Card><Empty icon="inbox" title={say(MESSAGES_UI.noConversationsYet)} sub={mine === OPERATOR ? say(MESSAGES_UI.whatCompaniesAskFromHelp) : say(MESSAGES_UI.eachShipmentHasItsOwn)} /></Card>;
   return (
     <Card className={cx("grid grid-cols-[minmax(0,1fr)] overflow-hidden lg:h-[calc(100svh-150px)] lg:min-h-[540px] lg:grid-cols-[360px_minmax(0,1fr)]",
       sel && "max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:top-[61px] max-lg:z-10 max-lg:grid-rows-[minmax(0,1fr)] max-lg:rounded-none max-lg:border-x-0 max-lg:border-b-0 max-lg:bg-surface-solid")}>
@@ -356,29 +357,29 @@ export function Inbox({ me, base, file, other, person }: { me: Me; base: string;
         <div className="flex items-center gap-2 p-3">
           <label className="relative block min-w-0 flex-1">
             <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-faint" />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={tx("Search", "بحث")} aria-label={tx("Search shipments and parties", "ابحثوا في الشحنات والأطراف")} style={{ outline: "none" }}
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={say(MESSAGES_UI.search)} aria-label={say(MESSAGES_UI.searchShipmentsAndParties)} style={{ outline: "none" }}
               className="w-full rounded-xl bg-surface-2 py-2 pe-3 ps-9 text-[13.5px] text-fg outline-none transition placeholder:text-faint focus:bg-surface-solid focus:ring-2 focus:ring-sea-400/30 max-sm:text-[16px]" />
           </label>
-          {contacts.length > 0 && <button onClick={() => setWriting(true)} className={cx(btn.secondary, "shrink-0 px-3 py-2 text-[13px]")}><MessageSquarePlus className="size-4" />{tx("New message", "رسالة جديدة")}</button>}
+          {contacts.length > 0 && <button onClick={() => setWriting(true)} className={cx(btn.secondary, "shrink-0 px-3 py-2 text-[13px]")}><MessageSquarePlus className="size-4" />{say(MESSAGES_UI.newMessage)}</button>}
         </div>
-        <nav aria-label={tx("Folders", "المجلدات")} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-1.5 pb-2">
+        <nav aria-label={say(MESSAGES_UI.folders)} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-1.5 pb-2">
           {shown.map((f) => <FolderRow key={f.id} f={f} me={me} active={f.id === file} href={`${base}?file=${f.id}`} />)}
-          {shown.length === 0 && <p className="px-3 py-6 text-center text-[13px] text-muted">{q.trim() ? tx("No matches", "لا نتائج") : tx("No conversations yet", "لا محادثات بعد")}</p>}
+          {shown.length === 0 && <p className="px-3 py-6 text-center text-[13px] text-muted">{q.trim() ? say(MESSAGES_UI.noMatches) : say(MESSAGES_UI.noConversationsYet)}</p>}
         </nav>
       </aside>
       {sel && party ? (
         <section className="flex min-h-0 flex-col">
           <header className="border-b border-line px-3 py-2.5 sm:px-4">
             <div className="flex items-center gap-3">
-              <Link href={base} className="-ms-1 rounded-lg p-1.5 text-muted hover:bg-surface-2 hover:text-fg lg:hidden" aria-label={tx("All folders", "كل المجلدات")}><ArrowLeft className="size-5 rtl:-scale-x-100" /></Link>
+              <Link href={base} className="-ms-1 rounded-lg p-1.5 text-muted hover:bg-surface-2 hover:text-fg lg:hidden" aria-label={say(MESSAGES_UI.allFolders)}><ArrowLeft className="size-5 rtl:-scale-x-100" /></Link>
               <div className="min-w-0 flex-1">
-                <div className="truncate text-[14.5px] font-semibold text-fg">{sel.s ? <><span className="ltr font-mono text-[13.5px]">{sel.s.id}</span> · {L(sel.s.goods)}</> : tx("General", "عام")}</div>
+                <div className="truncate text-[14.5px] font-semibold text-fg">{sel.s ? <><span className="ltr font-mono text-[13.5px]">{sel.s.id}</span> · {L(sel.s.goods)}</> : say(MESSAGES_UI.general)}</div>
                 {sel.s && <div className="truncate text-[12px] text-muted">{L(me.st.orgs[sel.s.exporter]?.short ?? { en: "", ar: "" })} → {L(me.st.orgs[sel.s.importer]?.short ?? { en: "", ar: "" })}</div>}
               </div>
-              {sel.s && <Link href={hrefOf(me.ws, sel.s.id)} className={cx(btn.ghost, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}>{tx("Open the shipment", "افتحوا الشحنة")}</Link>}
+              {sel.s && <Link href={hrefOf(me.ws, sel.s.id)} className={cx(btn.ghost, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}>{say(MESSAGES_UI.openTheShipment)}</Link>}
             </div>
             {/* the parties in this folder, one conversation each */}
-            <div className="scroll-row -mx-1 mt-2 flex gap-1.5 overflow-x-auto px-1" role="tablist" aria-label={tx("Parties", "الأطراف")}>
+            <div className="scroll-row -mx-1 mt-2 flex gap-1.5 overflow-x-auto px-1" role="tablist" aria-label={say(MESSAGES_UI.parties)}>
               {sel.parties.map((o) => {
                 const n = unreadFrom(sel, o.id);
                 return (
@@ -401,12 +402,12 @@ export function Inbox({ me, base, file, other, person }: { me: Me; base: string;
         </section>
       ) : (
         <div className="grid place-items-center max-lg:hidden">
-          <p className="text-[13px] text-muted">{mine === OPERATOR ? tx("Choose a conversation", "اختاروا محادثة") : tx("Choose a shipment", "اختاروا شحنة")}</p>
+          <p className="text-[13px] text-muted">{mine === OPERATOR ? say(MESSAGES_UI.chooseAConversation) : say(MESSAGES_UI.chooseAShipment)}</p>
         </div>
       )}
       {/* write to someone at a company you work with, about no shipment: only the two of you read it */}
-      <Modal open={writing} onClose={() => setWriting(false)} title={tx("New message", "رسالة جديدة")}>
-        <p className="mb-1 text-[13px] text-muted">{tx("The people at the companies you work with on Sila. Only the two of you read the conversation. To write about a shipment, open its folder.", "الأشخاص في الشركات التي تعملون معها في صلة، ولا يقرأ المحادثة إلا أنتما. للكتابة عن شحنة، افتحوا مجلدها.")}</p>
+      <Modal open={writing} onClose={() => setWriting(false)} title={say(MESSAGES_UI.newMessage)}>
+        <p className="mb-1 text-[13px] text-muted">{say(MESSAGES_UI.thePeopleAtTheCompanies)}</p>
         {contacts.map((o) => {
           const team = Object.values(me.st.people).filter((p) => p.org === o.id && !p.left).sort((x, y) => Number(!!y.admin) - Number(!!x.admin) || L(x.name).localeCompare(L(y.name)));
           return team.length > 0 && (

@@ -2,7 +2,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, ChevronDown, Fingerprint, KeyRound, LoaderCircle, Mail, PenLine, ShieldCheck, Smartphone, TriangleAlert, X } from "lucide-react";
 import type { Bi } from "@/lib/i18n";
-import { tidy } from "@/lib/i18n";
 import { ApiError } from "@/lib/live/api";
 import { beginSigning, finishSigning, holdSignature, type Begun, type Method } from "@/lib/live/sign";
 import { LIVE } from "@/lib/mode";
@@ -13,6 +12,8 @@ import { fmtDate, short } from "@/lib/format";
 import { useT } from "./i18n-provider";
 import { btn, cx, field, Layer, useFocusTrap } from "./ui";
 import { codeConfirmedWords, codeSentToWords, mobileIdCodeWords, notAskedUntilWords, passwordConfirmedWords } from "@/lib/sila/sign-words";
+import { SIGN_UI } from "@/lib/sila/doc-ui";
+import { useSay } from "@/components/sila/bits";
 
 export type SignField = { label: string; value: string; mono?: boolean };
 export type SignTone = "company" | "broker" | "gov" | "admin" | "danger";
@@ -51,8 +52,8 @@ export function SignDrawer(props: Props) {
 }
 
 function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabel, signer, act, certify }: Props) {
+  const say = useSay();
   const { t, L, lang } = useT();
-  const tx = (en: string, ar: string) => tidy(lang === "ar" ? ar : en), say = (w: { en: string; ar: string }) => tx(w.en, w.ar);
   const me = useMe();
   const [method, setMethod] = useState<"passkey" | "mobileid" | Method>("passkey");
   const [begun, setBegun] = useState<Begun | null>(null);
@@ -61,7 +62,7 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
   const [error, setError] = useState("");
   const [agree, setAgree] = useState(false);
   // (a document's sender certifies, by signing, that what it states is accurate: its origin, its goods, its figures)
-  const certified = tx("I certify that what this document states is accurate.", "أشهد بأن ما يذكره هذا المستند صحيح.");
+  const certified = say(SIGN_UI.iCertifyThatWhatThis);
   const [phase, setPhase] = useState<"idle" | "signing" | "done">("idle");
   // signed: "Signed" shows a moment, then the panel eases out before the act goes on
   const [leaving, setLeaving] = useState(false);
@@ -90,16 +91,16 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
 
   const message = (e: unknown) => {
     if (e instanceof ApiError) {
-      if (e.code === "popup_blocked") return tx("Your browser blocked the signing window. Allow pop-ups for Sila, then sign again.", "منع متصفحكم نافذة التوقيع. اسمحوا بالنوافذ المنبثقة لصلة ثم وقّعوا من جديد.");
-      if (e.code === "cancelled" || e.code === "access_denied") return tx("The signing window closed before you signed in.", "أُغلقت نافذة التوقيع قبل أن تسجّلوا الدخول.");
-      if (e.code === "not_this_person") return tx("Sign in as yourself to sign. Someone else's sign-in doesn't sign for you.", "سجّلوا الدخول بحسابكم أنتم لتوقّعوا. دخول شخص آخر لا يوقّع عنكم.");
-      if (e.code === "signed_out") return tx("You were signed out. Sign in again, then sign.", "خرجتم من صلة. سجّلوا الدخول مجدداً ثم وقّعوا.");
-      if (e.code === "too_many_attempts") return tx("Too many attempts. Wait a few minutes and try again.", "محاولات كثيرة. انتظروا بضع دقائق ثم حاولوا مرة أخرى.");
-      if (e.code === "no_signature" || e.code === "already_used" || e.code === "not_signed_yet") return tx("This signing expired. Close it and sign again.", "انتهت مهلة هذا التوقيع. أغلقوه ووقّعوا من جديد.");
-      if (e.code === "type_your_full_name") return begun?.signatories?.length ? tx("Choose who signs.", "اختاروا من يوقّع.") : tx("Type your full name.", "اكتبوا اسمكم الكامل.");
-      if (e.code === "not_a_signatory") return tx("Choose one of your company's authorised signatories.", "اختاروا أحد المفوضين بالتوقيع لدى شركتكم.");
-      if (e.code === "wrong_code") return tx("That isn't the code Sila e-mailed. Type the code from the latest e-mail.", "هذا ليس الرمز الذي أرسلته صلة. اكتبوا الرمز من آخر رسالة.");
-      if (e.code === "code_needed") return tx("Type the code Sila e-mailed.", "اكتبوا الرمز الذي أرسلته صلة.");
+      if (e.code === "popup_blocked") return say(SIGN_UI.yourBrowserBlockedTheSigning);
+      if (e.code === "cancelled" || e.code === "access_denied") return say(SIGN_UI.theSigningWindowClosedBefore);
+      if (e.code === "not_this_person") return say(SIGN_UI.signInAsYourselfTo);
+      if (e.code === "signed_out") return say(SIGN_UI.youWereSignedOutSign);
+      if (e.code === "too_many_attempts") return say(SIGN_UI.tooManyAttemptsWaitA);
+      if (e.code === "no_signature" || e.code === "already_used" || e.code === "not_signed_yet") return say(SIGN_UI.thisSigningExpiredCloseIt);
+      if (e.code === "type_your_full_name") return begun?.signatories?.length ? say(SIGN_UI.chooseWhoSigns) : say(SIGN_UI.typeYourFullName);
+      if (e.code === "not_a_signatory") return say(SIGN_UI.chooseOneOfYourCompany);
+      if (e.code === "wrong_code") return say(SIGN_UI.thatIsnTTheCode);
+      if (e.code === "code_needed") return say(SIGN_UI.typeTheCodeSilaE);
     }
     return e instanceof Error ? e.message : String(e);
   };
@@ -108,7 +109,7 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
   useEffect(() => {
     if (!LIVE) return;
     let on = true;
-    beginSigning({ title, fields: [...fields.map(({ label, value }) => ({ label, value })), ...(certify ? [{ label: tx("Certified", "إقرار"), value: certified }] : [])], act })
+    beginSigning({ title, fields: [...fields.map(({ label, value }) => ({ label, value })), ...(certify ? [{ label: say(SIGN_UI.certified), value: certified }] : [])], act })
       .then((b) => { if (on) { setBegun(b); setMethod(b.methods[0]); } })
       .catch((e) => { if (on) setError(message(e)); });
     return () => { on = false; };
@@ -148,7 +149,7 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
   // what the act is called, by who signs it: an agency's official act is its own, not customs'; a company's own act is
   // its company signature (acts-words.ts signKindWords)
   const named = signKindWords(tone, me?.org);
-  const kind = tx(named.kind.en, named.kind.ar);
+  const kind = say(named.kind);
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end">
@@ -159,7 +160,7 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
         <div className="border-b border-line px-6 py-5">
           <div className="flex items-start gap-3">
             <div className="min-w-0 flex-1">
-              <h2 className="title text-[19px] text-fg">{tx("Review and sign", "المراجعة والتوقيع")}</h2>
+              <h2 className="title text-[19px] text-fg">{say(SIGN_UI.reviewAndSign)}</h2>
               <p className="mt-0.5 text-[12.5px] text-muted">{kind}</p>
             </div>
             <button onClick={onClose} disabled={phase !== "idle"} className="-me-2 rounded-lg p-2 text-muted hover:bg-surface-2 hover:text-fg disabled:opacity-30" aria-label={t("close")}>
@@ -173,7 +174,7 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
               {L(unnamed ? who.org : who.name).split(/\s+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join("").toUpperCase()}
             </span>
             <div className="min-w-0 text-[12.5px] leading-snug">
-              <div className="truncate"><span className="text-muted">{tx("Signed by", "يوقّع")} </span><span className="font-semibold text-fg">{L(who.name)}</span>{L(who.role) && <span className="text-muted"> · {L(who.role)}</span>}</div>
+              <div className="truncate"><span className="text-muted">{say(SIGN_UI.signedBy)} </span><span className="font-semibold text-fg">{L(who.name)}</span>{L(who.role) && <span className="text-muted"> · {L(who.role)}</span>}</div>
               <div className="truncate text-muted">{L(who.org)}</div>
             </div>
           </div>
@@ -193,36 +194,36 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
               {/* how the signature is made and kept, on demand */}
               <details className="group -mt-2 text-[12.5px]">
                 <summary className="inline-flex cursor-pointer list-none items-center gap-1 font-medium text-muted hover:text-fg [&::-webkit-details-marker]:hidden">
-                  {tx("Details", "التفاصيل")}<ChevronDown className="size-3.5 transition group-open:rotate-180" />
+                  {say(SIGN_UI.details)}<ChevronDown className="size-3.5 transition group-open:rotate-180" />
                 </summary>
                 <dl className="mt-2 space-y-1.5 rounded-xl bg-surface-2 px-4 py-3">
                   <div className="grid grid-cols-[7.5rem_1fr] gap-3 sm:grid-cols-[8.5rem_1fr]">
-                    <dt className="text-muted">{tx("Signed digest", "البصمة الموقّعة")}</dt>
+                    <dt className="text-muted">{say(SIGN_UI.signedDigest)}</dt>
                     <dd className="ltr break-all text-start font-mono text-[12px] text-muted">{digest ? `sha256 ${short(digest)}` : "…"}</dd>
                   </div>
-                  <p className="leading-relaxed text-muted">{tx("The signature covers exactly the details above. It is kept with them in the evidence ledger.", "يشمل التوقيع التفاصيل أعلاه تماماً، ويُحفظ معها في سجل الأدلة.")}</p>
+                  <p className="leading-relaxed text-muted">{say(SIGN_UI.theSignatureCoversExactlyThe)}</p>
                 </dl>
               </details>
 
               {named.warn && (
                 <div className="flex items-start gap-2.5 rounded-xl border border-bad/25 bg-bad-soft px-3.5 py-3 text-[12.5px] text-bad">
                   <TriangleAlert className="mt-0.5 size-4 shrink-0" />
-                  {tx(named.warn.en, named.warn.ar)}
+                  {say(named.warn)}
                 </div>
               )}
 
               <div>
                 <div className="mb-2 text-[13px] font-semibold">{t("signWith")}</div>
-                {LIVE && !begun && !error && <p className="text-[12.5px] text-muted">{tx("Preparing the statement…", "جارٍ تجهيز الإقرار…")}</p>}
+                {LIVE && !begun && !error && <p className="text-[12.5px] text-muted">{say(SIGN_UI.preparingTheStatement)}</p>}
                 <div className="grid gap-2">
                   {methods.map((k) => {
-                    const [Icon, label, sub] = k === "mobileid" ? [Smartphone, t("signingMobileId"), tx("Qualified certificate · PACI", "شهادة معتمدة · الهيئة العامة للمعلومات المدنية")] as const
+                    const [Icon, label, sub] = k === "mobileid" ? [Smartphone, t("signingMobileId"), say(SIGN_UI.qualifiedCertificatePaci)] as const
                       : LIVE && k === "code" && begun?.confirmed ? [LIVE_METHODS.code[0], say(codeConfirmedWords(begun.confirmed.at)), say(notAskedUntilWords(begun.confirmed.until))] as const
                       : LIVE && k === "code" && begun?.to ? [LIVE_METHODS.code[0], L(LIVE_METHODS.code[1]), say(codeSentToWords(begun.to))] as const
                       : LIVE && k === "idp" && begun?.confirmed ? [LIVE_METHODS.idp[0], say(passwordConfirmedWords(begun.confirmed.at)), say(notAskedUntilWords(begun.confirmed.until, true))] as const
-                      : LIVE && k === "name" && begun?.signatories?.length ? [LIVE_METHODS.name[0], L(LIVE_METHODS.name[1]), tx("One of your company's authorised signatories", "أحد المفوضين بالتوقيع لدى شركتكم")] as const
+                      : LIVE && k === "name" && begun?.signatories?.length ? [LIVE_METHODS.name[0], L(LIVE_METHODS.name[1]), say(SIGN_UI.oneOfYourCompanyS)] as const
                       : LIVE && k !== "passkey" ? [LIVE_METHODS[k][0], L(LIVE_METHODS[k][1]), L(LIVE_METHODS[k][2])] as const
-                      : [Fingerprint, t("signingPasskey"), tx("FIDO2 · bound to this device", "FIDO2 · مرتبط بهذا الجهاز")] as const;
+                      : [Fingerprint, t("signingPasskey"), say(SIGN_UI.fido2BoundToThisDevice)] as const;
                     return (
                     <label key={k} className={cx(
                       "flex cursor-pointer items-center gap-3 rounded-xl border px-4 py-3 transition",
@@ -242,8 +243,8 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
                   })}
                 </div>
                 {LIVE && begun && !begun.confirmed && (method === "name" || method === "code") && !!begun.signatories?.length && (
-                  <select id="sign-name" aria-label={tx("Who signs", "من يوقّع")} value={secret} onChange={(e) => setSecret(e.target.value)} className={cx(field, "mt-2")}>
-                    <option value="">{tx("Who signs", "من يوقّع")}</option>
+                  <select id="sign-name" aria-label={say(SIGN_UI.whoSigns)} value={secret} onChange={(e) => setSecret(e.target.value)} className={cx(field, "mt-2")}>
+                    <option value="">{say(SIGN_UI.whoSigns)}</option>
                     {begun.signatories.map((n) => <option key={n} value={n}>{n}</option>)}
                   </select>
                 )}
@@ -252,7 +253,7 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
                     type="text" maxLength={120} autoComplete="name" className={cx(field, "mt-2")} />
                 )}
                 {LIVE && begun && !begun.confirmed && method === "code" && (
-                  <input id="sign-code" aria-label={tx("The code from the e-mail", "الرمز من الرسالة")} placeholder={tx("The code from the e-mail", "الرمز من الرسالة")} value={mailed}
+                  <input id="sign-code" aria-label={say(SIGN_UI.theCodeFromTheE)} placeholder={say(SIGN_UI.theCodeFromTheE)} value={mailed}
                     onChange={(e) => setMailed(e.target.value.replace(/\D/g, "").slice(0, 6))} type="text" inputMode="numeric" autoComplete="one-time-code" className={cx(field, "ltr mt-2 font-mono tracking-widest")} />
                 )}
                 {error && <p role="alert" className="mt-2 text-[12.5px] text-bad">{error}</p>}
@@ -278,12 +279,12 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
               </div>
               <div className="mt-6 text-[14px] font-semibold">{t("signing")}</div>
               <p className="mt-1.5 max-w-xs text-[12.5px] leading-relaxed text-muted">
-                {method === "idp" && begun?.confirmed ? tx("Checking…", "جارٍ التحقق…")
+                {method === "idp" && begun?.confirmed ? say(SIGN_UI.checking)
                   : method === "idp"
-                  ? tx("Sign in again in the window that opened. It closes by itself once you have.", "سجّلوا الدخول مرة أخرى في النافذة التي فُتحت. تُغلق وحدها بعد ذلك.")
+                  ? say(SIGN_UI.signInAgainInThe)
                   : method === "passkey"
-                  ? tx("Confirm with your fingerprint, face or device PIN.", "أكّدوا باستخدام البصمة أو الوجه أو رمز الجهاز.")
-                  : LIVE ? tx("Checking…", "جارٍ التحقق…")
+                  ? say(SIGN_UI.confirmWithYourFingerprintFace)
+                  : LIVE ? say(SIGN_UI.checking)
                   : say(mobileIdCodeWords(code))}
               </p>
               {!LIVE && <>
@@ -300,10 +301,10 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
               <span className="grid size-20 place-items-center rounded-full bg-ok text-white shadow-[0_16px_40px_-16px_rgb(27_127_107/0.8)]"><Check className="size-9" strokeWidth={2.2} /></span>
               <div className="title mt-5 text-[20px] text-fg">{t("signed")}</div>
               <dl className="mt-6 w-full divide-y divide-line rounded-xl border border-line bg-surface-solid/80 text-start text-[12px]">
-                <div className="flex justify-between gap-3 px-4 py-2.5"><dt className="text-muted">{tx("Signature", "التوقيع")}</dt><dd className="ltr font-mono">{sigId}</dd></div>
-                <div className="flex justify-between gap-3 px-4 py-2.5"><dt className="text-muted">{tx("Time", "الوقت")}</dt><dd>{fmtDate(signedAt, lang, true)}</dd></div>
-                <div className="flex justify-between gap-3 px-4 py-2.5"><dt className="text-muted">{tx("Method", "الطريقة")}</dt><dd>{LIVE ? L(LIVE_METHODS[method as Method][1]) : method === "passkey" ? t("signingPasskey") : t("signingMobileId")}</dd></div>
-                <div className="flex justify-between gap-3 px-4 py-2.5"><dt className="text-muted">{tx("Evidence ledger", "سجل الأدلة")}</dt><dd className={LIVE ? "" : "text-warn"}>{LIVE ? tx("Recorded with the act", "يُسجَّل مع الإجراء") : t("pendingAnchor")}</dd></div>
+                <div className="flex justify-between gap-3 px-4 py-2.5"><dt className="text-muted">{say(SIGN_UI.signature)}</dt><dd className="ltr font-mono">{sigId}</dd></div>
+                <div className="flex justify-between gap-3 px-4 py-2.5"><dt className="text-muted">{say(SIGN_UI.time)}</dt><dd>{fmtDate(signedAt, lang, true)}</dd></div>
+                <div className="flex justify-between gap-3 px-4 py-2.5"><dt className="text-muted">{say(SIGN_UI.method)}</dt><dd>{LIVE ? L(LIVE_METHODS[method as Method][1]) : method === "passkey" ? t("signingPasskey") : t("signingMobileId")}</dd></div>
+                <div className="flex justify-between gap-3 px-4 py-2.5"><dt className="text-muted">{say(SIGN_UI.evidenceLedger)}</dt><dd className={LIVE ? "" : "text-warn"}>{LIVE ? say(SIGN_UI.recordedWithTheAct) : t("pendingAnchor")}</dd></div>
               </dl>
             </div>
           )}

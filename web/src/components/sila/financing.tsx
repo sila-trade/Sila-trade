@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { useT } from "../i18n-provider";
 import { btn, Card, CardHeader, cx, field, label } from "../ui";
-import { useSay, useTx } from "./bits";
+import { useSay } from "./bits";
 import { financingWords } from "@/lib/sila/acts-words";
 import { anotherBankFor, canAnswerFinancing, canAskFinancing, canRecordSale, financeable } from "@/lib/sila/policy";
 import { addDocument, answerFinancing, askFinancing, recordMurabahaSale } from "@/lib/sila/store";
@@ -10,6 +10,8 @@ import { AddDocument } from "./add-document";
 import { AnotherBank, NameBank } from "./bank-space";
 import type { Me } from "@/lib/sila/me";
 import type { Financing, Shipment } from "@/lib/sila/types";
+import { FINANCING_UI } from "@/lib/sila/bank-ui";
+import { UI } from "@/lib/sila/ui-words";
 
 /**
  * The bank's financing of the goods (types.ts FINANCING): chosen once, as the file opens (the owner, 3 November); the
@@ -20,7 +22,7 @@ import type { Financing, Shipment } from "@/lib/sila/types";
  */
 export function FinancingCard({ s, me, className, card }: { s: Shipment; me: Me; className?: string; card?: unknown }) {
   const { L } = useT();
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   const [letter, setLetter] = useState(false);
   const [naming, setNaming] = useState(false);
   const [asking, setAsking] = useState(false);
@@ -34,14 +36,14 @@ export function FinancingCard({ s, me, className, card }: { s: Shipment; me: Me;
   const isBank = me.org.id === s.bank;
   const other = anotherBankFor(me.st, s, me.actor);
   if (!financeable(s) || (!f && !canAskFinancing(me.st, s, me.actor))) return null;
-  const kinds: [Financing, string][] = [["trust_receipt", tx("Import loan against a trust receipt", "قرض استيراد مقابل إيصال أمانة")], ["murabaha", tx("Murabaha", "مرابحة")]];
+  const kinds: [Financing, string][] = [["trust_receipt", say(FINANCING_UI.importLoanAgainstATrust)], ["murabaha", say(FINANCING_UI.murabaha)]];
   const name = (k: Financing) => kinds.find(([x]) => x === k)![1];
   const a = f?.answer;
   // the bank's letter granting it, added by the importer (where the bank doesn't work on Sila)
   const hasLetter = s.docs.some((id) => me.st.docs[id]?.type === "FINLETTER" && me.st.docs[id].submittedBy === me.org.id);
   return (
     <Card id="financing" className={className}>
-      <CardHeader title={tx("Financing", "التمويل")} sub={!f ? tx("Not financed", "دون تمويل") : name(f.kind)} />
+      <CardHeader title={say(FINANCING_UI.financing)} sub={!f ? say(FINANCING_UI.notFinanced) : name(f.kind)} />
       <div className="space-y-3 px-5 pb-4 text-[12.5px]">
         {/* where it stands, said once */}
         {f && <p className="text-muted">{say(fw.where)}</p>}
@@ -55,49 +57,49 @@ export function FinancingCard({ s, me, className, card }: { s: Shipment; me: Me;
             issued, which binds its bank) */}
         {!isBank && f && a && !a.granted && me.org.id === s.importer && other && (
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <button onClick={() => other === "ask" ? setAsking(true) : setNaming(true)} className={cx(btn.secondary, "px-3 py-1.5")}>{tx("Name another bank", "سمّوا بنكاً آخر")}</button>
-            {f.kind === "murabaha" && <span className="text-muted">{tx("Or close this file and open a new one.", "أو أغلقوا هذا الملف وافتحوا ملفاً جديداً.")}</span>}
+            <button onClick={() => other === "ask" ? setAsking(true) : setNaming(true)} className={cx(btn.secondary, "px-3 py-1.5")}>{say(FINANCING_UI.nameAnotherBank)}</button>
+            {f.kind === "murabaha" && <span className="text-muted">{say(FINANCING_UI.orCloseThisFileAnd)}</span>}
           </div>)}
         {/* the bank's decision: by the bank, or by the importer from the bank's letter */}
         {canAnswerFinancing(me.st, s, me.actor) && (
           <div className="space-y-2 border-t border-line pt-3">
             {!isBank && <p className="text-muted">{say(fw.decided)}</p>}
             <div className="flex flex-wrap gap-2">
-              <button onClick={() => setDeciding("grant")} className={cx(deciding === "grant" ? btn.primary : btn.secondary, "px-3 py-1.5")}>{isBank ? tx("Grant it", "امنحوه") : tx("Granted", "مُنح")}</button>
-              <button onClick={() => setDeciding("decline")} className={cx(deciding === "decline" ? btn.primary : btn.secondary, "px-3 py-1.5")}>{isBank ? tx("Decline it", "اعتذروا عنه") : tx("Declined", "اعتذر عنه")}</button>
+              <button onClick={() => setDeciding("grant")} className={cx(deciding === "grant" ? btn.primary : btn.secondary, "px-3 py-1.5")}>{isBank ? say(FINANCING_UI.grantIt) : say(FINANCING_UI.granted)}</button>
+              <button onClick={() => setDeciding("decline")} className={cx(deciding === "decline" ? btn.primary : btn.secondary, "px-3 py-1.5")}>{isBank ? say(UI.declineIt) : say(FINANCING_UI.declined)}</button>
             </div>
             {/* the importer records the grant from the bank's letter, added first (seen by the importer and the bank only) */}
             {deciding === "grant" && !isBank && !hasLetter && <div className="space-y-2">
               <p className="text-muted">{say(fw.letterFirst)}</p>
-              <button onClick={() => setLetter(true)} className={btn.primary}>{tx("Add the bank's letter", "أضيفوا خطاب البنك")}</button>
+              <button onClick={() => setLetter(true)} className={btn.primary}>{say(FINANCING_UI.addTheBankSLetter)}</button>
             </div>}
             {deciding === "grant" && (isBank || hasLetter) && <div className="flex flex-wrap items-end gap-3">
-              <div className="w-48"><label htmlFor="fin-ref" className={label}>{tx("Bank's reference", "مرجع البنك")}</label><input id="fin-ref" value={ref} onChange={(e) => setRef(e.target.value)} maxLength={80} className={field} /></div>
-              <div className="w-44"><label htmlFor="fin-due" className={label}>{f?.kind === "murabaha" ? tx("Price payable by (optional)", "الثمن مستحق بحلول (اختياري)") : tx("Repaid by (optional)", "يُسدَّد بحلول (اختياري)")}</label><input id="fin-due" type="date" value={due} onChange={(e) => setDue(e.target.value)} className={field} /></div>
-              <button disabled={!ref.trim()} onClick={() => { answerFinancing(me.actor, s.id, true, ref, due || undefined); setDeciding(""); }} className={btn.primary}>{tx("Record it", "سجّلوه")}</button>
+              <div className="w-48"><label htmlFor="fin-ref" className={label}>{say(FINANCING_UI.bankSReference)}</label><input id="fin-ref" value={ref} onChange={(e) => setRef(e.target.value)} maxLength={80} className={field} /></div>
+              <div className="w-44"><label htmlFor="fin-due" className={label}>{f?.kind === "murabaha" ? say(FINANCING_UI.pricePayableByOptional) : say(FINANCING_UI.repaidByOptional)}</label><input id="fin-due" type="date" value={due} onChange={(e) => setDue(e.target.value)} className={field} /></div>
+              <button disabled={!ref.trim()} onClick={() => { answerFinancing(me.actor, s.id, true, ref, due || undefined); setDeciding(""); }} className={btn.primary}>{say(FINANCING_UI.recordIt)}</button>
             </div>}
             {deciding === "decline" && <div className="flex flex-wrap items-end gap-3">
-              <div className="min-w-0 flex-1 basis-64"><label htmlFor="fin-why" className={label}>{tx("Reason", "السبب")}</label><input id="fin-why" value={why} onChange={(e) => setWhy(e.target.value)} maxLength={300} className={field} /></div>
-              <div className="w-48"><label htmlFor="fin-ref2" className={label}>{tx("Bank's reference (optional)", "مرجع البنك (اختياري)")}</label><input id="fin-ref2" value={ref} onChange={(e) => setRef(e.target.value)} maxLength={80} className={field} /></div>
-              <button disabled={!why.trim()} onClick={() => { answerFinancing(me.actor, s.id, false, ref, undefined, why); setDeciding(""); }} className={btn.primary}>{tx("Record it", "سجّلوه")}</button>
+              <div className="min-w-0 flex-1 basis-64"><label htmlFor="fin-why" className={label}>{say(FINANCING_UI.reason)}</label><input id="fin-why" value={why} onChange={(e) => setWhy(e.target.value)} maxLength={300} className={field} /></div>
+              <div className="w-48"><label htmlFor="fin-ref2" className={label}>{say(FINANCING_UI.bankSReferenceOptional)}</label><input id="fin-ref2" value={ref} onChange={(e) => setRef(e.target.value)} maxLength={80} className={field} /></div>
+              <button disabled={!why.trim()} onClick={() => { answerFinancing(me.actor, s.id, false, ref, undefined, why); setDeciding(""); }} className={btn.primary}>{say(FINANCING_UI.recordIt)}</button>
             </div>}
           </div>
         )}
         {/* under Murabaha: the sale of the goods to the importer, before the documents are released */}
         {canRecordSale(me.st, s, me.actor) && (
           <div className="space-y-2 border-t border-line pt-3">
-            <p className="text-muted">{isBank ? tx("Record your sale of the goods to the importer under the Murabaha contract: you release the documents once sold.", "سجّلوا بيعكم البضاعة إلى المستورد بموجب عقد المرابحة: تفرجون عن المستندات بعد بيعها.")
+            <p className="text-muted">{isBank ? say(FINANCING_UI.recordYourSaleOfThe)
               : say(fw.sold)}</p>
             <div className="flex flex-wrap items-end gap-3">
-              <div className="w-48"><label htmlFor="fin-sale" className={label}>{tx("Contract reference", "مرجع العقد")}</label><input id="fin-sale" value={sale} onChange={(e) => setSale(e.target.value)} maxLength={80} className={field} /></div>
-              <button disabled={!sale.trim()} onClick={() => recordMurabahaSale(me.actor, s.id, sale)} className={btn.primary}>{tx("Record the sale", "سجّلوا البيع")}</button>
+              <div className="w-48"><label htmlFor="fin-sale" className={label}>{say(FINANCING_UI.contractReference)}</label><input id="fin-sale" value={sale} onChange={(e) => setSale(e.target.value)} maxLength={80} className={field} /></div>
+              <button disabled={!sale.trim()} onClick={() => recordMurabahaSale(me.actor, s.id, sale)} className={btn.primary}>{say(FINANCING_UI.recordTheSale)}</button>
             </div>
           </div>
         )}
       </div>
       {letter && <AddDocument s={s} me={me} open={letter} onClose={() => setLetter(false)} send={{
         type: "FINLETTER", act: "addDocument", title: say(fw.letterTitle),
-        fields: [{ label: tx("Shipment", "الشحنة"), value: s.id, mono: true }, { label: tx("From", "من"), value: bank }],
+        fields: [{ label: say(FINANCING_UI.shipment), value: s.id, mono: true }, { label: say(FINANCING_UI.from), value: bank }],
         run: (file, entered) => addDocument(me.actor, s.id, "FINLETTER", file, entered) }} />}
       <NameBank s={s} me={me} open={naming} onClose={() => setNaming(false)} />
       {asking && <AnotherBank s={s} me={me} onClose={() => setAsking(false)} />}

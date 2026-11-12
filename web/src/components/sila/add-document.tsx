@@ -21,6 +21,8 @@ import { AutofillForm, autofillWidth, useAutofill } from "./autofill";
 import { entryOut, entryProblem, fileCodes, lawMissing, startEntry } from "./entry";
 import { lawRequires } from "@/lib/sila/agency";
 import { sharedWithWords } from "@/lib/sila/file-words";
+import { ADD_DOC_UI } from "@/lib/sila/doc-ui";
+import { UI } from "@/lib/sila/ui-words";
 
 /** The role the signed-in company plays on this file, if it adds documents to it. */
 function roleOn(s: Shipment, me: Me): FileRole | undefined {
@@ -64,35 +66,35 @@ export function AddDocument({ s, me, open, onClose, onSubmit, replace, send }: {
   const heading = "text-[13px] font-semibold text-fg";
   // what the law asks this document to state on this file: the form stars it, and won't sign while it's empty
   const law = LIVE && entry && entered ? lawRequires(me.st, s, entry.type, entered) : [];
-  const entryWrong = LIVE && entry && ready ? (entered ? entryProblem(entry.type, entered, tx, fileCodes(s), me.org.id === s.exporter, s.payment) ?? (lawMissing(entered, law).length ? tx("Fill the fields marked red.", "املؤوا الحقول المعلّمة بالأحمر.") : null) : null) : null;
+  const entryWrong = LIVE && entry && ready ? (entered ? entryProblem(entry.type, entered, tx, fileCodes(s), me.org.id === s.exporter, s.payment) ?? (lawMissing(entered, law).length ? say(ADD_DOC_UI.fillTheFieldsMarkedRed) : null) : null) : null;
 
   return (
     <>
-      <Modal open={open && !sign} onClose={close} wide={LIVE && ready ? autofillWidth(auto) : false} title={send ? send.title : replace ? say(newVersionWords(docOn(s, replace.type))) : tx("Add a document", "إضافة مستند")}
+      <Modal open={open && !sign} onClose={close} wide={LIVE && ready ? autofillWidth(auto) : false} title={send ? send.title : replace ? say(newVersionWords(docOn(s, replace.type))) : say(ADD_DOC_UI.addADocument)}
         footer={entry ? <>
           {entryWrong && <span className="me-auto self-center text-[12px] text-muted">{entryWrong}</span>}
-          <button onClick={back} className={btn.ghost}>{send ? tx("Cancel", "إلغاء") : tx("Back", "رجوع")}</button>
-          <button disabled={!ready || (LIVE && (!entered || !!entryWrong))} onClick={() => setSign(true)} className={btn.primary}>{send ? tx("Review and sign", "راجعوا ووقّعوا") : tx("Sign and add to the file", "وقّعوا وأضيفوا إلى الملف")}</button>
-        </> : <button onClick={close} className={btn.ghost}>{tx("Close", "إغلاق")}</button>}>
+          <button onClick={back} className={btn.ghost}>{send ? say(UI.cancel) : say(ADD_DOC_UI.back)}</button>
+          <button disabled={!ready || (LIVE && (!entered || !!entryWrong))} onClick={() => setSign(true)} className={btn.primary}>{send ? say(ADD_DOC_UI.reviewAndSign) : say(ADD_DOC_UI.signAndAddToThe)}</button>
+        </> : <button onClick={close} className={btn.ghost}>{say(ADD_DOC_UI.close)}</button>}>
         {!entry ? (
           <div className="space-y-6">
             {onSubmit && (
               <section>
-                <h3 className={heading}>{tx("Still needed from you", "ما زال مطلوباً منكم")}<span className="ms-1.5 font-normal tabular-nums text-faint">{owed.length}</span></h3>
+                <h3 className={heading}>{say(ADD_DOC_UI.stillNeededFromYou)}<span className="ms-1.5 font-normal tabular-nums text-faint">{owed.length}</span></h3>
                 {owed.length ? (
                   <ul className="mt-2 divide-y divide-line overflow-hidden rounded-xl border border-line">
                     {owed.map((it) => (
                       <li key={it.key} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3.5 py-2.5">
                         <span className="min-w-0 flex-1 basis-44">
                           <span className="block text-[13px] font-medium">{L(it.label)}</span>
-                          <span className="block text-[12px] text-muted">{tx("Due", "الموعد")} {fmtDate(it.dueAt, lang)} · {rel(it.dueAt, lang)}</span>
+                          <span className="block text-[12px] text-muted">{say(ADD_DOC_UI.due)} {fmtDate(it.dueAt, lang)} · {rel(it.dueAt, lang)}</span>
                         </span>
                         <ItemBadge it={it} />
                         {submitWhy(me.st, s, me.actor, it)
                           ? <span className="basis-full text-[12px] text-muted">{L(submitWhy(me.st, s, me.actor, it)!)}</span>
                           : <>
                             <button onClick={() => { close(); onSubmit(it.key); }} className={cx(submitOpen(me.st, s, me.actor, it).length ? btn.secondary : btn.primary, "px-3 py-1.5 text-[12.5px]")}>
-                              {it.state === "needs_correction" ? tx("Send a correction", "أرسلوا التصحيح") : tx("Submit", "قدّموا")}
+                              {it.state === "needs_correction" ? say(ADD_DOC_UI.sendACorrection) : say(ADD_DOC_UI.submit)}
                             </button>
                             {/* what it usually waits for: sending it now is the sender's call */}
                             {submitOpen(me.st, s, me.actor, it)[0] && <span className="basis-full text-[12px] text-muted">{L(submitOpen(me.st, s, me.actor, it)[0].reason)}</span>}
@@ -100,12 +102,12 @@ export function AddDocument({ s, me, open, onClose, onSubmit, replace, send }: {
                       </li>
                     ))}
                   </ul>
-                ) : <p className="mt-1 text-[12.5px] text-muted">{tx("Nothing on the checklist is waiting on you.", "لا شيء في القائمة بانتظاركم.")}</p>}
+                ) : <p className="mt-1 text-[12.5px] text-muted">{say(ADD_DOC_UI.nothingOnTheChecklistIs)}</p>}
               </section>
             )}
             {extras.length > 0 && (
               <section>
-                <h3 className={heading}>{tx("Also for this shipment", "أيضاً لهذه الشحنة")}</h3>
+                <h3 className={heading}>{say(ADD_DOC_UI.alsoForThisShipment)}</h3>
                 <ul className="mt-2 divide-y divide-line overflow-hidden rounded-xl border border-line">
                   {extras.map((e) => (
                     <li key={e.type}>
@@ -122,7 +124,7 @@ export function AddDocument({ s, me, open, onClose, onSubmit, replace, send }: {
               </section>
             )}
             <section>
-              <h3 className={heading}>{tx("Something else", "مستند آخر")}</h3>
+              <h3 className={heading}>{say(ADD_DOC_UI.somethingElse)}</h3>
               <div className="mt-2 flex flex-wrap gap-2">
                 {general.map((e) => <button key={e.type} onClick={() => setType(e.type)} className={cx(btn.secondary, "px-3 py-1.5 text-[12.5px]")}>{L(e.name)}</button>)}
               </div>
@@ -130,7 +132,7 @@ export function AddDocument({ s, me, open, onClose, onSubmit, replace, send }: {
           </div>
         ) : (
           <div className="space-y-4">
-            {!replace && !send && <button onClick={back} className="inline-flex items-center gap-1 text-[12.5px] font-medium text-accent-text"><ArrowLeft className="size-3.5 rtl:-scale-x-100" />{tx("All documents", "كل المستندات")}</button>}
+            {!replace && !send && <button onClick={back} className="inline-flex items-center gap-1 text-[12.5px] font-medium text-accent-text"><ArrowLeft className="size-3.5 rtl:-scale-x-100" />{say(ADD_DOC_UI.allDocuments)}</button>}
             <div>
               <h3 className="text-[15px] font-semibold">{send?.name ?? L(entry.name)}</h3>
               <p className="mt-1 text-[12.5px] text-muted">{replace ? say(replacesWords(replace.number, replace.version)) : send?.about ?? L(entry.desc)}</p>
@@ -141,13 +143,13 @@ export function AddDocument({ s, me, open, onClose, onSubmit, replace, send }: {
             ) : ready ? (
               <div className="rounded-xl border border-line bg-surface-2 px-4 py-3 text-[13px]">
                 <span className="font-medium">{file?.name ?? say(exampleFileWords(docOn(s, entry.type)))}</span>
-                <span className="block text-[12px] text-muted">{tx("Ready to sign.", "جاهز للتوقيع.")}</span>
+                <span className="block text-[12px] text-muted">{say(ADD_DOC_UI.readyToSign)}</span>
               </div>
             ) : (
               <div className="grid gap-2 sm:grid-cols-2">
-                <button onClick={() => input.current?.click()} className={btn.secondary}><FileUp className="size-4" />{tx("Choose the file", "اختاروا الملف")}</button>
-                {!LIVE && <button onClick={() => { setFile(null); setReady(true); }} className={btn.secondary}><Sparkles className="size-4" />{tx("Use an example document", "استخدموا مستنداً مثالاً")}</button>}
-                {uploading === "yes" && <span className="self-center text-[12.5px] text-muted">{tx("Uploading…", "جارٍ الرفع…")}</span>}
+                <button onClick={() => input.current?.click()} className={btn.secondary}><FileUp className="size-4" />{say(ADD_DOC_UI.chooseTheFile)}</button>
+                {!LIVE && <button onClick={() => { setFile(null); setReady(true); }} className={btn.secondary}><Sparkles className="size-4" />{say(ADD_DOC_UI.useAnExampleDocument)}</button>}
+                {uploading === "yes" && <span className="self-center text-[12.5px] text-muted">{say(ADD_DOC_UI.uploading)}</span>}
                 {uploading === "failed" && <span role="alert" className="text-[12.5px] text-bad sm:col-span-2">{trouble}</span>}
                 <input ref={input} type="file" multiple className="hidden" accept={LIVE ? ".pdf,image/*" : ".pdf,image/*,.xml,.json"} onChange={async (e) => {
                   const fs = Array.from(e.target.files ?? []);
@@ -170,12 +172,12 @@ export function AddDocument({ s, me, open, onClose, onSubmit, replace, send }: {
       {entry && (
         <SignDrawer open={sign} onClose={() => setSign(false)} tone="company" act={{ name: send?.act ?? "addDocument", subject: s.id }} certify
           title={send?.title ?? say(docForFileWords(docOn(s, entry.type), s.id))}
-          fields={send ? [...send.fields, ...(LIVE && entered?.number ? [{ label: tx("Its number", "رقمه"), value: entered.number, mono: true }] : []),
+          fields={send ? [...send.fields, ...(LIVE && entered?.number ? [{ label: say(ADD_DOC_UI.itsNumber), value: entered.number, mono: true }] : []),
             // a bank's request: what it asks, and by when, as signed
-            ...(LIVE && entry.type === "BANKADV" && entered?.total && entered.currency ? [{ label: tx("Amount", "المبلغ"), value: `${entered.currency} ${Number(entered.total).toLocaleString("en-GB", { maximumFractionDigits: 3 })}`, mono: true }] : []),
-            ...(LIVE && entry.type === "BANKADV" && entered?.validUntil ? [{ label: tx("By", "بحلول"), value: fmtDate(entered.validUntil, lang) }] : [])]
-            : [{ label: tx("Document", "المستند"), value: L(docOn(s, entry.type)) }, { label: tx("Shipment", "الشحنة"), value: s.id, mono: true }, { label: tx("Into the file of", "إلى ملف"), value: L(me.st.orgs[s.importer].short) }, ...sharedWithWords(me.st, me.actor, s, entry.type).map((x) => ({ label: L(x.label), value: L(x.value) }))]}
-          confirmLabel={send ? tx("Sign and send", "وقّعوا وأرسلوا") : tx("Sign and add", "وقّعوا وأضيفوا")} signer={{ name: me.person.name, role: me.person.role, org: me.org.name, unnamed: me.person.unnamed }}
+            ...(LIVE && entry.type === "BANKADV" && entered?.total && entered.currency ? [{ label: say(ADD_DOC_UI.amount), value: `${entered.currency} ${Number(entered.total).toLocaleString("en-GB", { maximumFractionDigits: 3 })}`, mono: true }] : []),
+            ...(LIVE && entry.type === "BANKADV" && entered?.validUntil ? [{ label: say(ADD_DOC_UI.by), value: fmtDate(entered.validUntil, lang) }] : [])]
+            : [{ label: say(ADD_DOC_UI.document), value: L(docOn(s, entry.type)) }, { label: say(ADD_DOC_UI.shipment), value: s.id, mono: true }, { label: say(ADD_DOC_UI.intoTheFileOf), value: L(me.st.orgs[s.importer].short) }, ...sharedWithWords(me.st, me.actor, s, entry.type).map((x) => ({ label: L(x.label), value: L(x.value) }))]}
+          confirmLabel={send ? say(ADD_DOC_UI.signAndSend) : say(ADD_DOC_UI.signAndAdd)} signer={{ name: me.person.name, role: me.person.role, org: me.org.name, unnamed: me.person.unnamed }}
           onSigned={() => { const out = LIVE && entered ? entryOut(entered, entry.type, s.payment) : undefined; if (send) send.run(file ?? undefined, out); else addDocument(me.actor, s.id, entry.type, file ?? undefined, out, replace?.id); close(); }} />
       )}
     </>

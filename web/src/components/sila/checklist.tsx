@@ -20,7 +20,7 @@ import type { ChecklistItem, Shipment } from "@/lib/sila/types";
 import { addsFor } from "@/lib/sila/procedure";
 import { useT } from "../i18n-provider";
 import { Badge, btn, Card, cx, field, label, Modal } from "../ui";
-import { amendmentNote, correctable, ItemBadge, OrgLine, Progress, questionTag, rel, submitOpen, submitWhy, useNow, useSay, useTx } from "./bits";
+import { amendmentNote, correctable, ItemBadge, OrgLine, Progress, questionTag, rel, submitOpen, submitWhy, useNow, useSay } from "./bits";
 import { AgencyNote } from "./agency";
 import { agenciesOn } from "@/lib/sila/env";
 import { Explain } from "./explain";
@@ -30,6 +30,8 @@ import { appointStage } from "./appoint";
 import { GoodsPicker } from "./tariff-codes";
 import { brokerTurn, checklistCard } from "@/lib/sila/checklist-card";
 import { askForWords,  checklistRowWords, dropInvoiceWords, exemptionLine, exemptWords, agentPickerWords, nameAgentWords, readToConfirmWords, shareTitle } from "@/lib/sila/checklist-words";
+import { CHECKLIST_UI } from "@/lib/sila/doc-ui";
+import { UI } from "@/lib/sila/ui-words";
 
 type Props = {
   s: Shipment;
@@ -58,7 +60,6 @@ type Props = {
  */
 export function Checklist({ s, me, onSubmit, onReturn, onRemind, onView, onOpen, onBroker, readOnly, initial = "all", card: model }: Props) {
   const { L, lang } = useT();
-  const tx = useTx();
   const now = useNow();
   const [showDone, setShowDone] = useState(initial === "all");
   const rules = me.st.rules;
@@ -84,7 +85,7 @@ export function Checklist({ s, me, onSubmit, onReturn, onRemind, onView, onOpen,
       <div className="border-b border-line px-5 py-3.5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
-            <h2 className="text-[15px] font-semibold">{tx("Documents for this shipment", "مستندات هذه الشحنة")}</h2>
+            <h2 className="text-[15px] font-semibold">{say(CHECKLIST_UI.documentsForThisShipment)}</h2>
             <p className="mt-0.5 text-[12.5px] text-muted">
               {/* in counts what is with the importer too, as the bar beside it does */}
               {say(hw.count)}
@@ -96,21 +97,21 @@ export function Checklist({ s, me, onSubmit, onReturn, onRemind, onView, onOpen,
 
       {toConfirm.length > 0 && (
         <section>
-          {head(tx("To confirm", "للتأكيد"), say(hw.toConfirm))}
+          {head(say(CHECKLIST_UI.toConfirm), say(hw.toConfirm))}
           <ul className="divide-y divide-line">{toConfirm.map((i) => row(i))}</ul>
         </section>
       )}
 
       {mineNow.length > 0 && (
         <section>
-          {head(tx("Your turn", "دوركم"), say(hw.mineNow))}
+          {head(say(CHECKLIST_UI.yourTurn), say(hw.mineNow))}
           <ul className="divide-y divide-line">{mineNow.map((i) => row(i))}</ul>
         </section>
       )}
 
       {othersNow.length > 0 && (
         <section>
-          {head(party ? tx("Waiting on others", "بانتظار الآخرين") : tx("Still to come", "بانتظار التقديم"), card.nothingForYou ? tx("nothing for you to do", "لا شيء عليكم") : undefined)}
+          {head(party ? say(CHECKLIST_UI.waitingOnOthers) : say(CHECKLIST_UI.stillToCome), card.nothingForYou ? say(CHECKLIST_UI.nothingForYouToDo) : undefined)}
           {owners.map((o) => {
             const items = othersNow.filter((i) => ownerOf(i) === o);
             // the appointment isn't chased: the broker answers it in its requests
@@ -120,9 +121,9 @@ export function Checklist({ s, me, onSubmit, onReturn, onRemind, onView, onOpen,
               <div key={o} className="border-b border-line last:border-b-0">
                 <div className="flex flex-wrap items-center justify-between gap-2 px-5 pb-1 pt-3">
                   <span className="text-[12.5px] font-medium text-muted"><OrgLine org={me.st.orgs[o]} /></span>
-                  {canRemind && soon && (askedRecently(me.st.requests, s, o, now) ? <span className="text-[12px] text-faint">{tx("Asked today", "طُلب اليوم")}</span> : reminded(o)
-                    ? <span className="text-[12px] text-faint">{tx("Reminded today", "ذُكّروا اليوم")}</span>
-                    : <button onClick={() => onRemind!(o, chase.map((i) => i.key))} className={cx(btn.secondary, "px-2.5 py-1 text-[12.5px]")}><BellRing className="size-3.5" />{tx("Remind", "تذكير")}</button>)}
+                  {canRemind && soon && (askedRecently(me.st.requests, s, o, now) ? <span className="text-[12px] text-faint">{say(CHECKLIST_UI.askedToday)}</span> : reminded(o)
+                    ? <span className="text-[12px] text-faint">{say(CHECKLIST_UI.remindedToday)}</span>
+                    : <button onClick={() => onRemind!(o, chase.map((i) => i.key))} className={cx(btn.secondary, "px-2.5 py-1 text-[12.5px]")}><BellRing className="size-3.5" />{say(CHECKLIST_UI.remind)}</button>)}
                 </div>
                 <ul className="divide-y divide-line">{items.map((i) => row(i))}</ul>
               </div>
@@ -134,14 +135,14 @@ export function Checklist({ s, me, onSubmit, onReturn, onRemind, onView, onOpen,
       {later.length > 0 && (
         <section>
           {/* usually later: sending one early is its owner's call (procedure.ts flags, not refusals) */}
-          {head(tx("Later", "لاحقاً"), tx("not due yet", "لم يحن موعدها"))}
+          {head(say(CHECKLIST_UI.later), say(CHECKLIST_UI.notDueYet))}
           <ul className="divide-y divide-line">{later.map((i) => row(i, true, true))}</ul>
         </section>
       )}
 
       {extra.length > 0 && (
         <section>
-          {head(tx("Good to add", "يُستحسن إضافته"), tx("not required", "غير مطلوب"))}
+          {head(say(CHECKLIST_UI.goodToAdd), say(CHECKLIST_UI.notRequired))}
           <ul className="divide-y divide-line">{extra.map((r, k) => {
             const ask = card.asks[k];
             return (
@@ -151,7 +152,7 @@ export function Checklist({ s, me, onSubmit, onReturn, onRemind, onView, onOpen,
                   <p className="mt-0.5 text-[12.5px] text-muted">{L(r.optional!)}</p>
                 </div>
                 <button onClick={() => askOptional(me.actor, s.id, r.id)} className={cx(btn.secondary, "max-w-full px-3 py-1.5 text-start")}>
-                  {ask ? say(ask) : tx("Add it to the list", "أضيفوه إلى القائمة")}
+                  {ask ? say(ask) : say(CHECKLIST_UI.addItToTheList)}
                 </button>
               </li>
             );
@@ -161,7 +162,7 @@ export function Checklist({ s, me, onSubmit, onReturn, onRemind, onView, onOpen,
 
       {held.length > 0 && (
         <section>
-          {head(say(hw.withImporter), tx("in, not sent to you yet", "مقدّمة ولم تُرسل إليكم بعد"))}
+          {head(say(hw.withImporter), say(CHECKLIST_UI.inNotSentToYou))}
           <ul className="divide-y divide-line">{held.map((i) => row(i, false, true))}</ul>
         </section>
       )}
@@ -170,10 +171,10 @@ export function Checklist({ s, me, onSubmit, onReturn, onRemind, onView, onOpen,
         <section>
           {open.length > 0
             ? <button onClick={() => setShowDone(!showDone)} className="flex w-full items-center justify-between gap-3 border-b border-line bg-surface-2 px-5 py-2 text-start">
-                <span className="text-[12.5px] font-semibold text-fg">{tx("Done", "مكتملة")} <span className="font-normal text-faint">{done.length}</span></span>
-                <span className="inline-flex items-center gap-1 text-[12.5px] font-medium text-accent-text">{showDone ? tx("Hide", "إخفاء") : tx("Show", "عرض")}<ChevronDown className={cx("size-4 transition", showDone && "rotate-180")} /></span>
+                <span className="text-[12.5px] font-semibold text-fg">{say(CHECKLIST_UI.done)} <span className="font-normal text-faint">{done.length}</span></span>
+                <span className="inline-flex items-center gap-1 text-[12.5px] font-medium text-accent-text">{showDone ? say(CHECKLIST_UI.hide) : say(CHECKLIST_UI.show)}<ChevronDown className={cx("size-4 transition", showDone && "rotate-180")} /></span>
               </button>
-            : head(tx("Done", "مكتملة"), `${done.length}`)}
+            : head(say(CHECKLIST_UI.done), `${done.length}`)}
           {(showDone || open.length === 0) && <ul className="divide-y divide-line">{done.map((i) => row(i, false, true))}</ul>}
         </section>
       )}
@@ -190,7 +191,7 @@ export function Checklist({ s, me, onSubmit, onReturn, onRemind, onView, onOpen,
  */
 export function MoreInvoices({ s, me }: { s: Shipment; me: Me }) {
   const { L } = useT();
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   const [other, setOther] = useState(false);
   const [sup, setSup] = useState("");
   const [f, setF] = useState({ name: "", email: "", country: s.origin.country });
@@ -210,21 +211,21 @@ export function MoreInvoices({ s, me }: { s: Shipment; me: Me }) {
   return (
     <div className="border-t border-line px-5 py-3">
       <div className="flex flex-wrap items-center gap-2">
-        <button onClick={() => addInvoice(me.actor, s.id)} className={cx(btn.secondary, "px-3 py-1.5")}><Plus className="size-4" />{tx("Add an invoice", "أضيفوا فاتورة")}</button>
-        {others && <button onClick={() => setOther(!other)} aria-expanded={other} className={cx(btn.secondary, "px-3 py-1.5")}><Plus className="size-4" />{tx("Another supplier's invoice", "فاتورة مورد آخر")}</button>}
+        <button onClick={() => addInvoice(me.actor, s.id)} className={cx(btn.secondary, "px-3 py-1.5")}><Plus className="size-4" />{say(CHECKLIST_UI.addAnInvoice)}</button>
+        {others && <button onClick={() => setOther(!other)} aria-expanded={other} className={cx(btn.secondary, "px-3 py-1.5")}><Plus className="size-4" />{say(CHECKLIST_UI.anotherSupplierSInvoice)}</button>}
         {unsent.map((n) => <button key={n} onClick={() => dropInvoice(me.actor, s.id, n)} className={cx(btn.ghost, "px-3 py-1.5")}>{say(dropInvoiceWords(n))}</button>)}
       </div>
       {other && (
         <div className="mt-3 grid gap-2 sm:grid-cols-2">
-          <select id="inv-supplier" aria-label={tx("Supplier", "المورد")} value={sup} onChange={(e) => setSup(e.target.value)} className={cx(field, "sm:col-span-2")}>
-            <option value="" disabled>{tx("Which supplier", "أي مورد")}</option>
+          <select id="inv-supplier" aria-label={say(CHECKLIST_UI.supplier)} value={sup} onChange={(e) => setSup(e.target.value)} className={cx(field, "sm:col-span-2")}>
+            <option value="" disabled>{say(CHECKLIST_UI.whichSupplier)}</option>
             {known.map((o) => <option key={o.id} value={o.id}>{L(o.short)}</option>)}
-            <option value="__new">{tx("A new supplier", "مورد جديد")}</option>
+            <option value="__new">{say(CHECKLIST_UI.aNewSupplier)}</option>
           </select>
           {sup === "__new" && <>
-            <input id="inv-name" aria-label={tx("Company name", "اسم الشركة")} placeholder={tx("Company name", "اسم الشركة")} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} className={field} />
-            <input id="inv-email" aria-label={tx("Its e-mail", "بريدها الإلكتروني")} placeholder={tx("Its e-mail", "بريدها الإلكتروني")} type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} className={cx(field, "ltr")} />
-            <select id="inv-country" aria-label={tx("Country", "الدولة")} value={f.country} onChange={(e) => setF({ ...f, country: e.target.value })} className={cx(field, "sm:col-span-2")}>
+            <input id="inv-name" aria-label={say(CHECKLIST_UI.companyName)} placeholder={say(CHECKLIST_UI.companyName)} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} className={field} />
+            <input id="inv-email" aria-label={say(UI.itsEmail)} placeholder={say(UI.itsEmail)} type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} className={cx(field, "ltr")} />
+            <select id="inv-country" aria-label={say(CHECKLIST_UI.country)} value={f.country} onChange={(e) => setF({ ...f, country: e.target.value })} className={cx(field, "sm:col-span-2")}>
               {countriesBy(L, [HOME.country]).map(([k, v]) => <option key={k} value={k}>{L(v)}</option>)}
             </select>
           </>}
@@ -232,11 +233,11 @@ export function MoreInvoices({ s, me }: { s: Shipment; me: Me }) {
             <option value="" disabled={!!home && originGroup(home) !== "other"}>{originGroup(home) === "other" ? say(ow.madeInOwn) : say(ow.madeIn)}</option>
             {countriesBy(L, [HOME.country]).map(([k, v]) => <option key={k} value={k}>{L(v)}</option>)}
           </select>
-          <div className="sm:col-span-2"><GoodsPicker codes={codes} onChange={setCodes} label={codes.length ? tx("Add more of its goods", "أضيفوا بضاعة أخرى له") : tx("Find its goods", "ابحثوا عن بضاعته")} /></div>
-          <p className="text-[12px] text-faint sm:col-span-2">{tx("It gets its own link for its invoice, and for its packing list if the invoice doesn't give each line's packages and weights, and the shipping marks. You pay it between you, outside this file's terms.", "يصله رابطه الخاص لفاتورته، ولقائمة تعبئته إذا لم تذكر الفاتورة طرود كل بند وأوزانه وعلامات الشحن. وتدفعون له فيما بينكم، خارج شروط هذا الملف.")}</p>
+          <div className="sm:col-span-2"><GoodsPicker codes={codes} onChange={setCodes} label={codes.length ? say(CHECKLIST_UI.addMoreOfItsGoods) : say(CHECKLIST_UI.findItsGoods)} /></div>
+          <p className="text-[12px] text-faint sm:col-span-2">{say(CHECKLIST_UI.itGetsItsOwnLink)}</p>
           <div className="flex gap-2 sm:col-span-2">
-            <button disabled={!ok} onClick={add} className={cx(btn.primary, "px-3 py-1.5")}>{tx("Add its invoice", "أضيفوا فاتورته")}</button>
-            <button onClick={() => setOther(false)} className={cx(btn.ghost, "px-3 py-1.5")}>{tx("Cancel", "إلغاء")}</button>
+            <button disabled={!ok} onClick={add} className={cx(btn.primary, "px-3 py-1.5")}>{say(CHECKLIST_UI.addItsInvoice)}</button>
+            <button onClick={() => setOther(false)} className={cx(btn.ghost, "px-3 py-1.5")}>{say(UI.cancel)}</button>
           </div>
         </div>
       )}
@@ -254,7 +255,7 @@ export function MoreInvoices({ s, me }: { s: Shipment; me: Me }) {
  */
 export function RequestDocument({ s, me }: { s: Shipment; me: Me }) {
   const { L } = useT();
-  const tx = useTx();
+  const say = useSay();
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState("");
   const [from, setFrom] = useState("");
@@ -274,33 +275,33 @@ export function RequestDocument({ s, me }: { s: Shipment; me: Me }) {
   const send = () => { askDocument(me.actor, s.id, known ? known.type : "OTHER", other ? { name: fresh.name.trim(), email: fresh.email.trim(), country: fresh.country } : from, known ? undefined : typed); close(); };
   return (
     <>
-      <button onClick={() => setOpen(true)} className={cx(btn.secondary, "px-3 py-1.5 text-[13px]")}><FilePlus className="size-4" />{tx("Request a document", "اطلبوا مستنداً")}</button>
-      <Modal open={open} onClose={close} title={tx("Request a document", "اطلبوا مستنداً")}
-        footer={<><button onClick={close} className={btn.secondary}>{tx("Cancel", "إلغاء")}</button><button disabled={!ok} onClick={send} className={btn.primary}><Send className="size-4 rtl:-scale-x-100" />{tx("Request it", "اطلبوه")}</button></>}>
+      <button onClick={() => setOpen(true)} className={cx(btn.secondary, "px-3 py-1.5 text-[13px]")}><FilePlus className="size-4" />{say(CHECKLIST_UI.requestADocument)}</button>
+      <Modal open={open} onClose={close} title={say(CHECKLIST_UI.requestADocument)}
+        footer={<><button onClick={close} className={btn.secondary}>{say(UI.cancel)}</button><button disabled={!ok} onClick={send} className={btn.primary}><Send className="size-4 rtl:-scale-x-100" />{say(CHECKLIST_UI.requestIt)}</button></>}>
         <div className="space-y-3">
           <div>
-            <label className={label} htmlFor="ask-title">{tx("Document", "المستند")}</label>
+            <label className={label} htmlFor="ask-title">{say(CHECKLIST_UI.document)}</label>
             <input id="ask-title" list="ask-kinds" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={80} autoComplete="off" className={field} />
             <datalist id="ask-kinds">{kinds.map((k) => <option key={k.type} value={L(k.name)} />)}</datalist>
           </div>
           <div>
-            <label className={label} htmlFor="ask-from">{tx("From", "من")}</label>
+            <label className={label} htmlFor="ask-from">{say(CHECKLIST_UI.from)}</label>
             <select id="ask-from" value={from} onChange={(e) => setFrom(e.target.value)} className={field}>
-              <option value="" disabled>{tx("Choose a company", "اختاروا شركة")}</option>
+              <option value="" disabled>{say(CHECKLIST_UI.chooseACompany)}</option>
               {parties.map((o) => { const role = L(roleOn(me.st, s, o)); return <option key={o} value={o}>{L(partyLabel(me.st, s, o))}{role ? ` · ${role}` : ""}</option>; })}
               {/* (one on the file only by what it was asked asks those who asked it) */}
-              {!askedOnly(s, me.org.id) && <option value="__new">{tx("Another company, by its e-mail", "شركة أخرى ببريدها الإلكتروني")}</option>}
+              {!askedOnly(s, me.org.id) && <option value="__new">{say(CHECKLIST_UI.anotherCompanyByItsE)}</option>}
             </select>
           </div>
           {other && <div className="grid gap-3 sm:grid-cols-2">
-            <div className="sm:col-span-2"><label className={label} htmlFor="ask-new-name">{tx("Company name", "اسم الشركة")}</label><input id="ask-new-name" value={fresh.name} onChange={(e) => setFresh({ ...fresh, name: e.target.value })} maxLength={200} className={field} /></div>
-            <div><label className={label} htmlFor="ask-new-email">{tx("Its e-mail", "بريدها الإلكتروني")}</label><input id="ask-new-email" type="email" value={fresh.email} onChange={(e) => setFresh({ ...fresh, email: e.target.value })} className={cx(field, "ltr")} /></div>
-            <div><label className={label} htmlFor="ask-new-country">{tx("Country", "الدولة")}</label><select id="ask-new-country" value={fresh.country} onChange={(e) => setFresh({ ...fresh, country: e.target.value })} className={field}>{countriesBy(L).map(([k, v]) => <option key={k} value={k}>{L(v)}</option>)}</select></div>
+            <div className="sm:col-span-2"><label className={label} htmlFor="ask-new-name">{say(CHECKLIST_UI.companyName)}</label><input id="ask-new-name" value={fresh.name} onChange={(e) => setFresh({ ...fresh, name: e.target.value })} maxLength={200} className={field} /></div>
+            <div><label className={label} htmlFor="ask-new-email">{say(UI.itsEmail)}</label><input id="ask-new-email" type="email" value={fresh.email} onChange={(e) => setFresh({ ...fresh, email: e.target.value })} className={cx(field, "ltr")} /></div>
+            <div><label className={label} htmlFor="ask-new-country">{say(CHECKLIST_UI.country)}</label><select id="ask-new-country" value={fresh.country} onChange={(e) => setFresh({ ...fresh, country: e.target.value })} className={field}>{countriesBy(L).map(([k, v]) => <option key={k} value={k}>{L(v)}</option>)}</select></div>
           </div>}
           {no ? <p className="text-[12.5px] text-bad">{L(no)}.</p>
             : <p className="text-[12.5px] text-muted">{other
-              ? tx("Sila e-mails the company a link to upload the document. It sees only what it is asked for and what it sends. It doesn't hold up the declaration.", "ترسل صلة إلى الشركة رابطاً لرفع المستند، ولا ترى إلا ما يُطلب منها وما ترسله. ولا يؤخّر البيان.")
-              : tx("It goes on the company's list, and the company is told. It doesn't hold up the declaration.", "يُضاف إلى قائمة الشركة ويصلها إشعار به، ولا يؤخّر البيان.")}</p>}
+              ? say(CHECKLIST_UI.silaEMailsTheCompany)
+              : say(CHECKLIST_UI.itGoesOnTheCompany)}</p>}
         </div>
       </Modal>
     </>
@@ -313,7 +314,7 @@ export function RequestDocument({ s, me }: { s: Shipment; me: Me }) {
  */
 export function ShareAsked({ s, me, it, pick }: { s: Shipment; me: Me; it: ChecklistItem; pick?: { value: string[]; onChange: (v: string[]) => void } }) {
   const { L } = useT();
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   const [open, setOpen] = useState(false);
   const [to, setTo] = useState<string[]>([]);
   const targets = shareTargets(me.st, s, me.actor, it);
@@ -321,7 +322,7 @@ export function ShareAsked({ s, me, it, pick }: { s: Shipment; me: Me; it: Check
   const value = pick?.value ?? to, set = pick?.onChange ?? setTo;
   const boxes = (
     <fieldset>
-      <legend className={label}>{pick ? tx("Also share it with", "شاركوه أيضاً مع") : tx("Share it with", "شاركوه مع")}</legend>
+      <legend className={label}>{pick ? say(CHECKLIST_UI.alsoShareItWith) : say(CHECKLIST_UI.shareItWith)}</legend>
       <div className="space-y-1.5">
         {targets.map((o) => { const role = L(roleOn(me.st, s, o)); return (
           <label key={o} className="flex items-center gap-2 text-[13px]">
@@ -331,16 +332,16 @@ export function ShareAsked({ s, me, it, pick }: { s: Shipment; me: Me; it: Check
         ); })}
       </div>
       {/* (sent along as it is sent, they are told once it is in; shared once in, they are told now) */}
-      <p className="mt-1.5 text-[12px] text-muted">{pick ? tx("They see it as you do, and are told once it is in. Nobody else sees it.", "يرونه كما ترونه، ويصلهم إشعار حين يصل. ولا يراه غيرهم.") : tx("They see it as you do from now on, and are told. Nobody else sees it.", "يرونه كما ترونه من الآن، ويصلهم إشعار. ولا يراه غيرهم.")}</p>
+      <p className="mt-1.5 text-[12px] text-muted">{pick ? say(CHECKLIST_UI.theySeeItAsYou) : say(CHECKLIST_UI.theySeeItAsYou2)}</p>
     </fieldset>
   );
   if (pick) return <div className="mt-4">{boxes}</div>;
   const close = () => { setOpen(false); setTo([]); };
   return (
     <>
-      <button onClick={() => setOpen(true)} className={cx(btn.ghost, "px-2 py-1.5 text-[12.5px]")}><Share2 className="size-4" /><span className="hidden sm:inline">{tx("Share", "شاركوه")}</span></button>
+      <button onClick={() => setOpen(true)} className={cx(btn.ghost, "px-2 py-1.5 text-[12.5px]")}><Share2 className="size-4" /><span className="hidden sm:inline">{say(CHECKLIST_UI.share)}</span></button>
       <Modal open={open} onClose={close} title={say(shareTitle(it.label))}
-        footer={<><button onClick={close} className={btn.secondary}>{tx("Cancel", "إلغاء")}</button><button disabled={!to.length} onClick={() => { shareAsk(me.actor, s.id, it.key, to); close(); }} className={btn.primary}>{tx("Share it", "شاركوه")}</button></>}>
+        footer={<><button onClick={close} className={btn.secondary}>{say(UI.cancel)}</button><button disabled={!to.length} onClick={() => { shareAsk(me.actor, s.id, it.key, to); close(); }} className={btn.primary}>{say(CHECKLIST_UI.shareIt)}</button></>}>
         {boxes}
       </Modal>
     </>
@@ -351,7 +352,6 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, onBroker, re
   it: ChecklistItem; s: Shipment; me: Me; rule?: Me["st"]["rules"][number]; onSubmit?: (k: string) => void; onReturn?: (k: string) => void; onView: (d: string) => void; onOpen?: (k: string) => void; onBroker?: () => void; readOnly?: boolean; lang: "en" | "ar"; later?: boolean; owner?: boolean; surrender?: string;
 }) {
   const { L } = useT();
-  const tx = useTx();
   const waitsOnBroker = brokerTurn(me.st, s, it);
   const mine = it.owner === me.org.id && !waitsOnBroker;
   // a party that won't use its link: the importer or its broker adds its document as received outside Sila
@@ -390,11 +390,11 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, onBroker, re
             {(owner || choosing) && (choosing
               // several suppliers on the file: which of them sends it, the importer's to say (also under a supplier's
               // heading, which names the sender but can't change it)
-              ? <select aria-label={tx("Who sends it", "من يرسله")} value={it.owner} onChange={(e) => chooseSender(me.actor, s.id, it.key, e.target.value)} className="rounded-md border border-line bg-surface px-1.5 py-0.5 text-[12px]">
+              ? <select aria-label={say(CHECKLIST_UI.whoSendsIt)} value={it.owner} onChange={(e) => chooseSender(me.actor, s.id, it.key, e.target.value)} className="rounded-md border border-line bg-surface px-1.5 py-0.5 text-[12px]">
                   {suppliersOf(s).map((o) => <option key={o} value={o}>{L(me.st.orgs[o]?.short ?? { en: o, ar: o })}</option>)}
                 </select>
-              : <span className="inline-flex items-center gap-1">{mine ? <span className="font-medium text-navy-800">{tx("You", "أنتم")}</span> : <OrgLine org={me.st.orgs[it.owner]} />}</span>)}
-            {it.addedBy === "credit" && <span>{tx("For the letter of credit", "للاعتماد المستندي")}</span>}
+              : <span className="inline-flex items-center gap-1">{mine ? <span className="font-medium text-navy-800">{say(CHECKLIST_UI.you)}</span> : <OrgLine org={me.st.orgs[it.owner]} />}</span>)}
+            {it.addedBy === "credit" && <span>{say(CHECKLIST_UI.forTheLetterOfCredit)}</span>}
             {/* while the agencies aren't on Sila, customs gets the goods' own documents: the agency each is for */}
             {me.ws === "customs" && it.layer === "goods" && !agenciesOn() && rw.requiredBy && <span>{say(rw.requiredBy)}</span>}
             {rw.requested && <span>{say(rw.requested)}</span>}
@@ -402,7 +402,7 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, onBroker, re
                 // (with the importer, not sent on yet: nothing of its deadline to a party it isn't sent to)
                 : it.held ? null
                 // no deadline until the dates that set it are known
-                : it.dueAt ? <span className={cx(overdue && "font-medium text-warn")}>{tx("Due", "الموعد")} {fmtDate(it.dueAt, lang)} · {rel(it.dueAt, lang)}</span> : null}
+                : it.dueAt ? <span className={cx(overdue && "font-medium text-warn")}>{say(CHECKLIST_UI.due)} {fmtDate(it.dueAt, lang)} · {rel(it.dueAt, lang)}</span> : null}
             {doc && <span className="ltr font-mono text-[12px] text-faint">{doc.number}{doc.version > 1 ? ` · v${doc.version}` : ""}</span>}
             {rw.ebl && <span className="font-medium text-sea-600">{say(rw.ebl)}</span>}
             {rw.seenBy && <span className="text-faint">{say(rw.seenBy)}</span>}
@@ -425,38 +425,38 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, onBroker, re
           {correcting ? <span className="px-1 text-[12px] text-muted">{L(askedAgain(it.type))}</span>
             // (one being corrected before it was sent on: the line under its name says so, no problem badge for this party)
             : !waitsOnBroker && !(it.held && it.state === "needs_correction") && <ItemBadge it={it} arrives={readOnly ? s.eta : undefined} quiet />}
-          {doc && <button onClick={() => onView(doc.id)} className={cx(btn.ghost, "px-2 py-1.5")} aria-label={tx("View", "عرض")}><Eye className="size-4" /><span className="hidden sm:inline">{tx("View", "عرض")}</span></button>}
+          {doc && <button onClick={() => onView(doc.id)} className={cx(btn.ghost, "px-2 py-1.5")} aria-label={say(UI.view)}><Eye className="size-4" /><span className="hidden sm:inline">{say(UI.view)}</span></button>}
           {/* a document asked for beyond the law's: whoever asked withdraws it while it isn't sent */}
           {/* a document asked for and in: its asker, or its sender, shares it with another company on the file */}
           {!readOnly && it.addedBy === "asked" && !!it.doc && <ShareAsked s={s} me={me} it={it} />}
-          {!readOnly && canWithdrawAsk(it, me.actor) && <button onClick={() => withdrawAsk(me.actor, s.id, it.key)} className={cx(btn.ghost, "px-2 py-1.5 text-[12.5px]")}>{tx("Withdraw", "اسحبوا الطلب")}</button>}
+          {!readOnly && canWithdrawAsk(it, me.actor) && <button onClick={() => withdrawAsk(me.actor, s.id, it.key)} className={cx(btn.ghost, "px-2 py-1.5 text-[12.5px]")}>{say(UI.withdraw)}</button>}
           {/* its sender corrects a document already in, of its own accord: a new version, the earlier one kept */}
-          {!readOnly && !!onSubmit && !correcting && correctable(me.st, s, me.actor, it) && <button onClick={() => onSubmit(it.key)} className={cx(btn.ghost, "px-2 py-1.5")} title={tx("Send a corrected version", "أرسلوا نسخة مصحّحة")} aria-label={tx("Send a corrected version", "أرسلوا نسخة مصحّحة")}><FileUp className="size-4" /><span className="hidden sm:inline">{tx("Correct", "تصحيح")}</span></button>}
+          {!readOnly && !!onSubmit && !correcting && correctable(me.st, s, me.actor, it) && <button onClick={() => onSubmit(it.key)} className={cx(btn.ghost, "px-2 py-1.5")} title={say(CHECKLIST_UI.sendACorrectedVersion)} aria-label={say(CHECKLIST_UI.sendACorrectedVersion)}><FileUp className="size-4" /><span className="hidden sm:inline">{say(CHECKLIST_UI.correct)}</span></button>}
           {!readOnly && (me.ws === "broker" || me.org.id === s.importer) && onReturn && doc && it.state === "checked" && !it.fromPapers && it.type !== "MANDATE" && it.owner !== me.org.id && (
             // (a credit's amendment, the importer's to ask of its bank, named on the button: an icon alone hid it, the
             // owner, 8 November)
             bankCredit(me.st, it)
-              ? <button onClick={() => onReturn(it.key)} className={cx(btn.secondary, "px-2.5 py-1.5 text-[12.5px]")}><RotateCcw className="size-4" />{tx("Ask for an amendment", "اطلبوا تعديلاً")}</button>
-              : <button onClick={() => onReturn(it.key)} className={cx(btn.ghost, "px-2 py-1.5")} title={tx("Return for correction", "إعادة للتصحيح")} aria-label={tx("Return for correction", "إعادة للتصحيح")}><RotateCcw className="size-4" /></button>
+              ? <button onClick={() => onReturn(it.key)} className={cx(btn.secondary, "px-2.5 py-1.5 text-[12.5px]")}><RotateCcw className="size-4" />{say(CHECKLIST_UI.askForAnAmendment)}</button>
+              : <button onClick={() => onReturn(it.key)} className={cx(btn.ghost, "px-2 py-1.5")} title={say(CHECKLIST_UI.returnForCorrection)} aria-label={say(CHECKLIST_UI.returnForCorrection)}><RotateCcw className="size-4" /></button>
           )}
         </div>
       </div>
       {appointing && (
         <div className="mt-2 flex flex-wrap gap-2">
-          <button onClick={onBroker} className={cx(btn.primary, "px-3 py-1.5")}><Handshake className="size-4" />{stage === "sign" ? tx("Sign the appointment", "وقّعوا التفويض") : tx("Choose the broker", "اختاروا المخلّص")}</button>
+          <button onClick={onBroker} className={cx(btn.primary, "px-3 py-1.5")}><Handshake className="size-4" />{stage === "sign" ? say(CHECKLIST_UI.signTheAppointment) : say(CHECKLIST_UI.chooseTheBroker)}</button>
         </div>
       )}
       {askAgent && <NameAgent s={s} me={me} />}
       {!readOnly && isOpen(it) && it.type !== "MANDATE" && ((surrender && !later) || (mine && onSubmit) || forThem || passable) && (
         <div className="mt-2 flex flex-wrap gap-2">
           {passable && <button onClick={() => passOn(me.actor, s.id, [it.key])} className={cx(btn.primary, "px-3 py-1.5")}><Send className="size-4 rtl:-scale-x-100" />{say(askForWords(me.st, it.from))}</button>}
-          {forThem && (why ? <span className="text-[12.5px] text-muted">{L(why)}</span> : <button onClick={() => onSubmit!(it.key)} className={cx(btn.ghost, "px-2.5 py-1 text-[12.5px] text-muted")}><FileUp className="size-3.5" />{tx("Upload as received outside Sila", "ارفعوه كما استلمتموه خارج صلة")}</button>)}
-          {surrender && !later && <button onClick={() => setSigning(surrender)} className={cx(btn.primary, "px-3 py-1.5")}><ArrowRightLeft className="size-4" />{tx("Surrender the eBL", "سلّموا سند الشحن")}</button>}
+          {forThem && (why ? <span className="text-[12.5px] text-muted">{L(why)}</span> : <button onClick={() => onSubmit!(it.key)} className={cx(btn.ghost, "px-2.5 py-1 text-[12.5px] text-muted")}><FileUp className="size-3.5" />{say(CHECKLIST_UI.uploadAsReceivedOutsideSila)}</button>)}
+          {surrender && !later && <button onClick={() => setSigning(surrender)} className={cx(btn.primary, "px-3 py-1.5")}><ArrowRightLeft className="size-4" />{say(CHECKLIST_UI.surrenderTheEbl)}</button>}
           {mine && onSubmit && (why
             ? <span className="text-[12.5px] text-muted">{L(why)}</span>
             : <>
               <button onClick={() => onSubmit(it.key)} className={cx(later || still || passable ? btn.secondary : btn.primary, "px-3 py-1.5")}>
-                <FileUp className="size-4" />{it.state === "needs_correction" ? tx("Send a correction", "أرسلوا التصحيح") : tx("Submit", "تقديم")}
+                <FileUp className="size-4" />{it.state === "needs_correction" ? say(CHECKLIST_UI.sendACorrection) : say(CHECKLIST_UI.submit)}
               </button>
               {still && <span className="self-center text-[12.5px] text-muted">{L(still.reason)}</span>}
             </>
@@ -474,7 +474,7 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, onBroker, re
  * importer's side records its decision with the reference, and the document is no longer asked.
  */
 function Exempt({ s, me, it }: { s: Shipment; me: Me; it: ChecklistItem }) {
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   const [open, setOpen] = useState(false);
   const [ref, setRef] = useState("");
   const [on, setOn] = useState("");
@@ -486,10 +486,10 @@ function Exempt({ s, me, it }: { s: Shipment; me: Me; it: ChecklistItem }) {
     <div className="mt-2 flex flex-wrap items-end gap-2 rounded-lg bg-surface-2 px-3 py-2.5">
       <label className="text-[12.5px] font-medium">{say(ew.ref)}
         <input value={ref} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr mt-1 w-48 py-1.5")} /></label>
-      <label className="text-[12.5px] font-medium">{tx("Decided on", "تاريخ القرار")}
+      <label className="text-[12.5px] font-medium">{say(CHECKLIST_UI.decidedOn)}
         <input type="date" value={on} onChange={(e) => setOn(e.target.value)} className={cx(field, "mt-1 py-1.5")} /></label>
-      <button disabled={!ref.trim()} onClick={() => { recordExemption(me.actor, s.id, it.key, ref, on || undefined); setOpen(false); }} className={cx(btn.primary, "px-3 py-1.5")}>{tx("Record the exemption", "سجّلوا الإعفاء")}</button>
-      <button onClick={() => setOpen(false)} className={cx(btn.ghost, "px-3 py-1.5")}>{tx("Cancel", "إلغاء")}</button>
+      <button disabled={!ref.trim()} onClick={() => { recordExemption(me.actor, s.id, it.key, ref, on || undefined); setOpen(false); }} className={cx(btn.primary, "px-3 py-1.5")}>{say(CHECKLIST_UI.recordTheExemption)}</button>
+      <button onClick={() => setOpen(false)} className={cx(btn.ghost, "px-3 py-1.5")}>{say(UI.cancel)}</button>
     </div>
   );
 }
@@ -514,7 +514,7 @@ export function Exemptions({ s }: { s: Shipment }) {
  * else sees who it waits on.
  */
 function ReadToConfirm({ it, s, me, readOnly }: { it: ChecklistItem; s: Shipment; me: Me; readOnly?: boolean }) {
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   const [fixing, setFixing] = useState(false);
   const [value, setValue] = useState("");
   const r = me.st.reviews.find((x) => x.shipment === s.id && x.doc === it.doc && x.state === "open");
@@ -528,13 +528,13 @@ function ReadToConfirm({ it, s, me, readOnly }: { it: ChecklistItem; s: Shipment
       {fixing ? (
         <div className="mt-2 flex flex-wrap items-center gap-2">
           <input value={value} onChange={(e) => setValue(e.target.value)} aria-label={say(rw.field)} className={cx(field, "ltr w-56 py-1.5 font-mono text-[12.5px]")} />
-          <button disabled={!value.trim()} onClick={() => resolveReview(me.actor, r.id, value)} className={cx(btn.primary, "px-3 py-1.5")}>{tx("Save the correction", "احفظوا التصحيح")}</button>
-          <button onClick={() => setFixing(false)} className={cx(btn.ghost, "px-3 py-1.5")}>{tx("Cancel", "إلغاء")}</button>
+          <button disabled={!value.trim()} onClick={() => resolveReview(me.actor, r.id, value)} className={cx(btn.primary, "px-3 py-1.5")}>{say(CHECKLIST_UI.saveTheCorrection)}</button>
+          <button onClick={() => setFixing(false)} className={cx(btn.ghost, "px-3 py-1.5")}>{say(UI.cancel)}</button>
         </div>
       ) : (
         <div className="mt-2 flex flex-wrap gap-2">
           <button onClick={() => resolveReview(me.actor, r.id)} className={cx(btn.primary, "px-3 py-1.5")}><Check className="size-4" />{say(rw.itSays)}</button>
-          <button onClick={() => { setValue(r.read); setFixing(true); }} className={cx(btn.secondary, "px-3 py-1.5")}>{tx("Correct it", "صحّحوه")}</button>
+          <button onClick={() => { setValue(r.read); setFixing(true); }} className={cx(btn.secondary, "px-3 py-1.5")}>{say(CHECKLIST_UI.correctIt)}</button>
         </div>
       )}
     </div>
@@ -545,21 +545,21 @@ export function docName(t: keyof typeof DOC) { return DOC[t].name; }
 
 /** Name the agent at arrival from the delivery order's line: one on Sila, or a company by its e-mail, sent its own link. */
 export function NameAgent({ s, me }: { s: Shipment; me: Me }) {
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   const [open, setOpen] = useState(false);
   const [agent, setAgent] = useState<string | NewParty | undefined>(undefined);
   if (!open) return (
     <div className="mt-2 flex flex-wrap items-center gap-2">
       <button onClick={() => setOpen(true)} className={cx(btn.primary, "px-3 py-1.5")}><Send className="size-4 rtl:-scale-x-100" />{say(nameAgentWords(me.st, s))}</button>
-      <span className="text-[12.5px] text-muted">{tx("It issues the delivery order here, from its own link.", "يصدر إذن التسليم هنا، من رابطه الخاص.")}</span>
+      <span className="text-[12.5px] text-muted">{say(CHECKLIST_UI.itIssuesTheDeliveryOrder)}</span>
     </div>
   );
   return (
     <div className="mt-2 max-w-md space-y-2 rounded-xl border border-line bg-surface-solid/70 p-3">
       <AgentPicker id={`agent-${s.id}`} mode={s.mode} s={s} value={agent} onChange={setAgent} st={me.st} title={say(agentPickerWords(me.st, s))} />
       <div className="flex gap-2">
-        <button disabled={!agent || !partyOk(agent)} onClick={() => { correctDetails(me.actor, s.id, { agent: agent! }); setOpen(false); }} className={cx(btn.primary, "px-3 py-1.5")}><Send className="size-4 rtl:-scale-x-100" />{tx("Send its link", "أرسلوا رابطه")}</button>
-        <button onClick={() => setOpen(false)} className={cx(btn.ghost, "px-3 py-1.5")}>{tx("Cancel", "إلغاء")}</button>
+        <button disabled={!agent || !partyOk(agent)} onClick={() => { correctDetails(me.actor, s.id, { agent: agent! }); setOpen(false); }} className={cx(btn.primary, "px-3 py-1.5")}><Send className="size-4 rtl:-scale-x-100" />{say(CHECKLIST_UI.sendItsLink)}</button>
+        <button onClick={() => setOpen(false)} className={cx(btn.ghost, "px-3 py-1.5")}>{say(UI.cancel)}</button>
       </div>
     </div>
   );

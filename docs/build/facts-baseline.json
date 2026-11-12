@@ -38,12 +38,10 @@
    "files": {}
   },
   "confirms": {
-   "total": 6,
+   "total": 4,
    "files": {
     "web/src/app/admin/verifications/page.tsx": 2,
     "web/src/app/admin/monitoring/page.tsx": 1,
-    "web/src/components/sila/advance-payment.tsx": 1,
-    "web/src/components/sila/bank-acts.tsx": 1,
     "web/src/components/sila/next-step.tsx": 1
    }
   },

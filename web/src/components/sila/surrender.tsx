@@ -11,19 +11,22 @@ import { canAnswerSurrender } from "@/lib/sila/policy";
 import { AGENT, answerSurrender, surrenderEbl } from "@/lib/sila/store";
 import { LIVE } from "@/lib/mode";
 import type { Doc, Shipment } from "@/lib/sila/types";
+import { SURRENDER_UI } from "@/lib/sila/bill-ui";
+import { UI } from "@/lib/sila/ui-words";
+import { useSay } from "@/components/sila/bits";
 
 /** Surrendering an eBL for delivery: the holder's request, signed, which the agent at the port (or the line) answers. */
 export function SurrenderSign({ s, me, doc, onClose }: { s: Shipment; me: Me; doc: string | null; onClose: () => void }) {
-  const { L, lang } = useT();
-  const tx = (en: string, ar: string) => tidy(lang === "ar" ? ar : en);
+  const say = useSay();
+  const { L } = useT();
   const d = doc ? me.st.docs[doc] : undefined;
   const name = (org?: string) => L(me.st.orgs[org ?? ""]?.name ?? { en: "", ar: "" });
   const to = d?.ebl ? (!s.agent && !LIVE ? AGENT : surrenderee(me.st, s, d.ebl)) : undefined;
   return (
     <SignDrawer open={!!d?.ebl} onClose={onClose} tone="company" act={{ name: "surrenderEbl", subject: s.id }}
       title={L(surrenderTitle(s))}
-      fields={[{ label: tx("eBL", "سند الشحن"), value: d?.number ?? "", mono: true }, { label: tx("Carrier", "الناقل"), value: name(d?.ebl?.carrier) }, { label: tx("Surrender to", "التسليم إلى"), value: name(to) }]}
-      confirmLabel={tx("Surrender for delivery", "تسليم لاستلام البضاعة")}
+      fields={[{ label: say(SURRENDER_UI.ebl), value: d?.number ?? "", mono: true }, { label: say(SURRENDER_UI.carrier), value: name(d?.ebl?.carrier) }, { label: say(SURRENDER_UI.surrenderTo), value: name(to) }]}
+      confirmLabel={say(SURRENDER_UI.surrenderForDelivery)}
       onSigned={() => { if (d) surrenderEbl(me.actor, s.id, d.id); onClose(); }} />
   );
 }
@@ -33,8 +36,8 @@ export function SurrenderSign({ s, me, doc, onClose }: { s: Shipment; me: Me; do
  * follows) or refused, paper originals issued in its place or refused. The decision is its own; a refusal says why.
  */
 export function SurrenderAnswer({ s, me, doc, bare }: { s: Shipment; me: Me; doc: Doc; bare?: boolean }) {
-  const { L, lang } = useT();
-  const tx = (en: string, ar: string) => tidy(lang === "ar" ? ar : en);
+  const say = useSay();
+  const { L } = useT();
   const [answer, setAnswer] = useState<"accept" | "refuse" | null>(null);
   const [refusing, setRefusing] = useState(false);
   const [why, setWhy] = useState("");
@@ -48,25 +51,25 @@ export function SurrenderAnswer({ s, me, doc, bare }: { s: Shipment; me: Me; doc
       {!bare && <p className="text-[12.5px] text-muted">{tidy(L(sw.asked))}</p>}
       {refusing ? (
         <div className="space-y-2">
-          <textarea aria-label={tx("Why", "السبب")} rows={2} value={why} onChange={(x) => setWhy(x.target.value)} className={field}
-            placeholder={paper ? tx("e.g. The bill is under a letter of credit that calls for an eBL", "مثال: سند الشحن بموجب اعتماد يشترط سند شحن إلكتروني") : tx("e.g. Freight and port charges unpaid", "مثال: أجرة الشحن ورسوم الميناء غير مدفوعة")} />
+          <textarea aria-label={say(SURRENDER_UI.why)} rows={2} value={why} onChange={(x) => setWhy(x.target.value)} className={field}
+            placeholder={paper ? say(SURRENDER_UI.eGTheBillIs) : say(SURRENDER_UI.eGFreightAndPort)} />
           <div className="flex flex-wrap gap-2">
-            <button disabled={!why.trim()} onClick={() => setAnswer("refuse")} className={btn.primary}>{paper ? tx("Keep it electronic", "أبقوه إلكترونياً") : tx("Refuse the surrender", "رفض التسليم")}</button>
-            <button onClick={() => { setRefusing(false); setWhy(""); }} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>
+            <button disabled={!why.trim()} onClick={() => setAnswer("refuse")} className={btn.primary}>{paper ? say(SURRENDER_UI.keepItElectronic) : say(SURRENDER_UI.refuseTheSurrender)}</button>
+            <button onClick={() => { setRefusing(false); setWhy(""); }} className={btn.ghost}>{say(UI.cancel)}</button>
           </div>
         </div>
       ) : (
         <div className="flex flex-wrap gap-2">
-          <button onClick={() => setAnswer("accept")} className={btn.primary}>{paper ? tx("Issue paper originals", "إصدار أصول ورقية") : tx("Accept the surrender", "قبول التسليم")}</button>
-          <button onClick={() => setRefusing(true)} className={btn.secondary}>{paper ? tx("Keep it electronic", "أبقوه إلكترونياً") : tx("Refuse", "رفض")}</button>
+          <button onClick={() => setAnswer("accept")} className={btn.primary}>{paper ? say(SURRENDER_UI.issuePaperOriginals) : say(SURRENDER_UI.acceptTheSurrender)}</button>
+          <button onClick={() => setRefusing(true)} className={btn.secondary}>{paper ? say(SURRENDER_UI.keepItElectronic) : say(SURRENDER_UI.refuse)}</button>
         </div>
       )}
       <SignDrawer open={!!answer} onClose={() => setAnswer(null)} tone="company" act={{ name: "answerSurrender", subject: s.id }}
         signer={{ name: me.person.name, role: me.person.role, org: me.org.name, unnamed: me.person.unnamed }}
         title={tidy(L(sw.title(answer === "accept")))}
-        fields={[{ label: tx("eBL", "سند الشحن"), value: doc.number, mono: true }, { label: tx("Holder", "الحامل"), value: name(ask.by) },
-          ...(answer === "refuse" ? [{ label: tx("Why", "السبب"), value: why.trim() }] : [])]}
-        confirmLabel={tx("Sign and send", "وقّعوا وأرسلوا")}
+        fields={[{ label: say(SURRENDER_UI.ebl), value: doc.number, mono: true }, { label: say(SURRENDER_UI.holder), value: name(ask.by) },
+          ...(answer === "refuse" ? [{ label: say(SURRENDER_UI.why), value: why.trim() }] : [])]}
+        confirmLabel={say(SURRENDER_UI.signAndSend)}
         onSigned={() => { answerSurrender(me.actor, s.id, doc.id, answer === "accept", why); setAnswer(null); setRefusing(false); setWhy(""); }} />
     </div>
   );

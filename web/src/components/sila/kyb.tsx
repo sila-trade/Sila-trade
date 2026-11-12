@@ -15,6 +15,8 @@ import { useT } from "../i18n-provider";
 import { Badge, btn, Card, CardHeader, cx, field, label, More } from "../ui";
 import { useNow, useSay, useTx } from "./bits";
 import { changedItsWords, showMatchesWords, unmatchedWords } from "@/lib/sila/screening-words";
+import { KYB_UI } from "@/lib/sila/kyb-ui";
+import { UI } from "@/lib/sila/ui-words";
 
 /** One check's mark: made, waiting to be made, or held after a change. */
 export function CheckMark({ c, className }: { c: KybCheck; className?: string }) {
@@ -64,14 +66,14 @@ export function OpenAlerts({ o }: { o: Org }) {
 /** When the company was last screened and against which lists. */
 export function Monitoring({ o, className }: { o: Org; className?: string }) {
   const { L, lang } = useT();
-  const tx = useTx();
+  const say = useSay();
   const now = useNow();
   const me = useMe();
   if (!me) return null;
   const on = screenedOn(me.st, o, now);
   return (
     <p className={cx("text-[12px] text-muted", className)}>
-      {on ? <>{tx("Screened", "فُحص")} {fmtDate(on.at, lang, true)} {tx("against the", "مقابل")} {L(on.lists)}.</> : tx("Not screened against the sanctions lists yet.", "لم تُفحص مقابل قوائم العقوبات بعد.")}
+      {on ? <>{say(KYB_UI.screened)} {fmtDate(on.at, lang, true)} {say(KYB_UI.againstThe)} {L(on.lists)}.</> : say(KYB_UI.notScreenedAgainstTheSanctions)}
     </p>
   );
 }
@@ -80,18 +82,18 @@ export function Monitoring({ o, className }: { o: Org; className?: string }) {
  * that matched and how (the same word, or the same name in another spelling), with those left over. */
 export function Matches({ a, matches }: { a?: KybAlert; matches?: SanctionMatch[] }) {
   const { L } = useT();
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   const ms = matches ?? a?.matches;
   if (!ms?.length) return null;
   return (
-    <More show={say(showMatchesWords(ms.length))} hide={tx("Hide the matches", "أخفوا التطابقات")} className="mt-1">
+    <More show={say(showMatchesWords(ms.length))} hide={say(KYB_UI.hideTheMatches)} className="mt-1">
       <ul className="mt-2 space-y-1.5 rounded-lg border border-line px-3 py-2 text-[12.5px]">
         {ms.map((m) => (
           <li key={`${m.list}:${m.ref}`}>
             <span className="font-medium">{m.listed}</span>
             <span className="text-muted"> · {L(SANCTION_LIST[m.list])} <span className="ltr font-mono">{m.ref}</span></span>
-            {m.words?.length ? <span className="block text-[12px] text-muted">{tx("Matched: ", "تطابق: ")}{m.words.map((w, i) => <span key={i}>{i > 0 && " · "}<bdi>{w.ours}</bdi>{w.how === "same" ? tx(", the same word", "، الكلمة نفسها") : <> = <bdi>{w.listed}</bdi>{tx(", another spelling", "، بتهجئة أخرى")}</>}</span>)}</span> : null}
-            {m.unmatched && (m.unmatched.ours.length || m.unmatched.listed.length) ? <span className="block text-[12px] text-muted">{tx("Not matched: ", "دون تطابق: ")}{say(unmatchedWords(m.unmatched.ours, m.unmatched.listed))}</span> : null}
+            {m.words?.length ? <span className="block text-[12px] text-muted">{say(KYB_UI.matched)}{m.words.map((w, i) => <span key={i}>{i > 0 && " · "}<bdi>{w.ours}</bdi>{w.how === "same" ? say(KYB_UI.theSameWord) : <> = <bdi>{w.listed}</bdi>{say(KYB_UI.anotherSpelling)}</>}</span>)}</span> : null}
+            {m.unmatched && (m.unmatched.ours.length || m.unmatched.listed.length) ? <span className="block text-[12px] text-muted">{say(KYB_UI.notMatched)}{say(unmatchedWords(m.unmatched.ours, m.unmatched.listed))}</span> : null}
             {(m.countries?.length || m.programs?.length) ? <span className="block text-[12px] text-faint">{[...(m.countries ?? []), ...(m.programs ?? [])].join(" · ")}</span> : null}
           </li>
         ))}
@@ -112,14 +114,14 @@ function Changed({ o }: { o: Org }) {
 
 /** For a buyer: where its supplier stands, in one line, with a warning when the bank account on its invoices changed. */
 export function SupplierLine({ o }: { o: Org }) {
-  const tx = useTx();
+  const say = useSay();
   if (!o.kyb) return null;
   const status = kybStatus(o);
   // (only Sila suspending it holds it; a possible match is for Sila's reviewer, never shown here)
-  if (status === "hold") return <p className="mt-1 text-[12px] font-medium text-bad">{tx("Suspended by Sila", "علّقتها صلة")}{o.suspended?.reason ? `: ${o.suspended.reason}` : ""}</p>;
-  if (status === "verified") return <><p className="mt-1 text-[12px] text-muted">{tx("Verified by Sila", "وثّقتها صلة")} · {tx("screened daily", "تُفحص يومياً")}</p><Changed o={o} /></>;
+  if (status === "hold") return <p className="mt-1 text-[12px] font-medium text-bad">{say(KYB_UI.suspendedBySila)}{o.suspended?.reason ? `: ${o.suspended.reason}` : ""}</p>;
+  if (status === "verified") return <><p className="mt-1 text-[12px] text-muted">{say(KYB_UI.verifiedBySila)} · {say(KYB_UI.screenedDaily)}</p><Changed o={o} /></>;
   // (an application sent back is still being verified, to the buyer: view.ts withoutRefusals)
-  return <p className="mt-1 text-[12px] text-warn">{status === "review" || status === "refused" ? tx("Sila is verifying it", "تتحقق صلة منها") : tx("Hasn't given what verifies it yet", "لم تقدّم ما يوثّقها بعد")}</p>;
+  return <p className="mt-1 text-[12px] text-warn">{status === "review" || status === "refused" ? say(KYB_UI.silaIsVerifyingIt) : say(KYB_UI.hasnTGivenWhatVerifies)}</p>;
 }
 
 /** A file chosen to upload, once uploaded. */
@@ -132,7 +134,7 @@ type Picked = { name: string; size?: number; sha256?: string; mime?: string };
  */
 export function OwnChecks({ me, onLink, s, card }: { me: Me; onLink?: boolean; s?: Shipment; card?: unknown }) {
   const { L } = useT();
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const ta = (en: string, plural: string, one: string) => tx(en, onLink ? plural : one);
   const [open, setOpen] = useState(false);
   const [bank, setBank] = useState("");
@@ -168,7 +170,7 @@ export function OwnChecks({ me, onLink, s, card }: { me: Me; onLink?: boolean; s
       {/* on a file: which verified account this file's payments go to, when it has more than one */}
       {s && onFile && verified.length > 1 && actsAsSeller(me.st, s, me.actor) && (
         <div className="border-t border-line px-5 py-3.5">
-          <label htmlFor="file-account" className={label}>{tx("This file's payments go to", "تُدفع مدفوعات هذا الملف إلى")}</label>
+          <label htmlFor="file-account" className={label}>{say(KYB_UI.thisFileSPaymentsGo)}</label>
           <select id="file-account" value={onFile} onChange={(e) => pickAccount(me.actor, s.id, e.target.value)} className={cx(field, "ltr")}>
             {verified.map((x) => <option key={x.iban} value={x.iban}>{x.iban}{x.bank ? ` · ${x.bank}` : ""}</option>)}
           </select>
@@ -178,13 +180,13 @@ export function OwnChecks({ me, onLink, s, card }: { me: Me; onLink?: boolean; s
         {open ? (
           <div className="space-y-3">
             <div className="grid gap-3 sm:grid-cols-2">
-              <div><label htmlFor="kyb-bank" className={label}>{tx("Bank and SWIFT code", "البنك ورمز السويفت")}</label><input id="kyb-bank" value={bank} onChange={(e) => setBank(e.target.value)} className={field} /></div>
-              <div><label htmlFor="kyb-iban" className={label}>{tx("IBAN or account number", "رقم الآيبان أو رقم الحساب")}</label><input id="kyb-iban" value={iban} onChange={(e) => setIban(e.target.value)} className={cx(field, "ltr")} /></div>
+              <div><label htmlFor="kyb-bank" className={label}>{say(KYB_UI.bankAndSwiftCode)}</label><input id="kyb-bank" value={bank} onChange={(e) => setBank(e.target.value)} className={field} /></div>
+              <div><label htmlFor="kyb-iban" className={label}>{say(KYB_UI.ibanOrAccountNumber)}</label><input id="kyb-iban" value={iban} onChange={(e) => setIban(e.target.value)} className={cx(field, "ltr")} /></div>
             </div>
             <div className="flex items-center justify-between gap-3 rounded-lg border border-line px-3 py-2.5 text-[13px]">
-              <span><span className="font-medium">{letter?.name ?? tx("Letter from your bank", "خطاب من بنككم")}</span>
-                {!letter && <span className="block text-[12px] text-muted">{tx("Confirming this account is in the company's name", "يؤكد أن هذا الحساب باسم الشركة")}</span>}</span>
-              <button onClick={() => letterInput.current?.click()} className="shrink-0 text-[12.5px] font-medium text-accent-text">{letter ? tx("Another file", "ملف آخر") : tx("Choose the file", "اختاروا الملف")}</button>
+              <span><span className="font-medium">{letter?.name ?? say(KYB_UI.letterFromYourBank)}</span>
+                {!letter && <span className="block text-[12px] text-muted">{say(KYB_UI.confirmingThisAccountIsIn)}</span>}</span>
+              <button onClick={() => letterInput.current?.click()} className="shrink-0 text-[12.5px] font-medium text-accent-text">{letter ? say(KYB_UI.anotherFile) : say(KYB_UI.chooseTheFile)}</button>
             </div>
             <input ref={letterInput} type="file" multiple className="hidden" accept=".pdf,image/*" onChange={async (e) => {
               const xs = Array.from(e.target.files ?? []);
@@ -194,15 +196,15 @@ export function OwnChecks({ me, onLink, s, card }: { me: Me; onLink?: boolean; s
               setFailed(false);
               try { setLetter((await uploadChosen(xs)).up); } catch { setFailed(true); }
             }} />
-            {failed && <p className="text-[12px] text-bad">{tx("The file didn't upload. Try again.", "لم يُرفع الملف. حاولوا مرة أخرى.")}</p>}
-            <p className="text-[12px] text-muted">{tx("Sila checks the letter. The account is used once it stands, beside any account you gave before.", "تتحقق صلة من الخطاب، ويُستخدم الحساب بعد ثبوته، إلى جانب أي حساب قدّمتموه من قبل.")}</p>
+            {failed && <p className="text-[12px] text-bad">{say(KYB_UI.theFileDidnTUpload)}</p>}
+            <p className="text-[12px] text-muted">{say(KYB_UI.silaChecksTheLetterThe)}</p>
             <div className="flex flex-wrap gap-2">
-              <button disabled={!iban.trim() || !letter} onClick={() => { addAccount(me.actor, iban.trim(), bank.trim(), asDoc(letter!)); setOpen(false); setIban(""); setBank(""); setLetter(null); }} className={btn.primary}>{tx("Add the account", "أضيفوا الحساب")}</button>
-              <button onClick={() => setOpen(false)} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>
+              <button disabled={!iban.trim() || !letter} onClick={() => { addAccount(me.actor, iban.trim(), bank.trim(), asDoc(letter!)); setOpen(false); setIban(""); setBank(""); setLetter(null); }} className={btn.primary}>{say(KYB_UI.addTheAccount)}</button>
+              <button onClick={() => setOpen(false)} className={btn.ghost}>{say(UI.cancel)}</button>
             </div>
           </div>
         ) : onLink && LIVE ? <p className="text-[12.5px] text-muted">{ta("To add a bank account for your invoices, ", "لإضافة حساب مصرفي لفواتيركم، ", "لإضافة حساب مصرفي لفواتيرك، ")}<Link href="/login/" className="font-medium text-accent-text">{ta("sign in to your account", "سجّلوا الدخول إلى حسابكم", "سجّل الدخول إلى حسابك")}</Link>.</p>
-          : <button onClick={() => setOpen(true)} className={btn.secondary}>{tx("Add a bank account", "أضيفوا حساباً مصرفياً")}</button>}
+          : <button onClick={() => setOpen(true)} className={btn.secondary}>{say(KYB_UI.addABankAccount)}</button>}
       </div>}
     </Card>
   );

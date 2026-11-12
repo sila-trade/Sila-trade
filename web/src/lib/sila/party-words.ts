@@ -64,3 +64,16 @@ export function blActionWords(s: Pick<Shipment, "bl">): { checking?: Bi; label: 
       : state === "approved" ? b("Issue it", "أصدروها") : state === "changes" ? b("Make the change", "أجروا التعديل") : b("Continue", "تابعوا"),
   };
 }
+
+export const HAND_OVER_UI = {
+  allOfThemAndAny: b("All of them, and any asked of you later", "كلها، وما يُطلب منكم لاحقاً"),
+  anotherForwarderOrAgent: b("Another forwarder or agent", "وكيل شحن أو وكيل آخر"),
+  companyName: b("Company name", "اسم الشركة"),
+  handThemOver: b("Hand them over", "سلّموها"),
+  itSendsThemForYou: b("It sends them for you, as you give them to it. They stay your documents. You can take them back.", "ترسلها عنكم كما تسلّمونها إليها، وتبقى مستنداتكم. ويمكنكم استعادتها."),
+  letItSendThem: b("Let it send them", "دعوها ترسلها"),
+  onlySome: b("Only some", "بعضها فقط"),
+  takeThemBack: b("Take them back", "استعيدوها"),
+  to: b("To", "إلى"),
+  toWhichCompany: b("To which company", "إلى أي شركة"),
+} as const;
