@@ -15,12 +15,11 @@ import { checklistRowWords, readToConfirmWords } from "./checklist-words";
 import { docDetailsWords } from "./doc-words";
 import { eblHolderWords, eblStepWords, eblTitleWords } from "./ebl-words";
 import { surrenderee } from "./parties";
-import { exportCard, originCard, packFactsCard, packRowCard, signalsCard, standsCard, valueCard } from "./customs-card";
+import { packRowCard } from "./customs-card";
 import { checklistCard } from "./checklist-card";
 
 import { releasedCard } from "./link-card";
 import { briefCard, requestsCard } from "./requests-card";
-import { checksCard } from "./goods-card";
 import { amendmentCard, bankSetsCard, collectionCard, comingCard, goodsCard, importerBanksCard, presentCard, presentedCard, sellerBankCard, setCard, setPage } from "./bank-card";
 import { sheetWords } from "./sheet-words";
 import { arrivedWords, brokerWaitsWords, dutyExemptWords, guideItemLine, paymentStepWords } from "./guide-words";
@@ -50,14 +49,9 @@ export function screenWords(st: State, s: Shipment, org: string, a: Actor): { sc
   // (customs.tsx; customs-card.ts)
   if (org === CUSTOMS) {
     add("customs' row for the file", packRowCard(st, s, Date.parse(nowIso())));
-    add("customs' value card", valueCard(st, s, "customs"));
-    add("customs' origin card", originCard(st, s));
-    add("customs' export declaration card", exportCard(st, s, "customs"));
-    if (s.checks.length) add("customs' checks card", checksCard(s, "customs"));
-    // the file's page at customs: where it stands, the key facts, the signals, and the documents (customs/pack/page.tsx)
-    const at = Date.parse(nowIso());
-    add("customs' page for the file", [standsCard(st, s, a), packFactsCard(st, s, at), signalsCard(st, s)]);
-    add("customs' list of the documents", checklistCard(st, s, org, at, false));
+    // (the file as customs reads it carries its cards in its page model, which the walks read with the page:
+    // customs-page.ts; the value, the origin, the export declaration, the checks, where it stands, the key facts, the
+    // signals, the documents)
     return out;
   }
   add("step rows", { originals: originalsLine(st, s, org), guarantee: guaranteeLine(st, s, org) });

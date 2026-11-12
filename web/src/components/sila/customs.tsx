@@ -133,13 +133,13 @@ function Found({ name, f }: { name: string; f: ValueFinding }) {
  * then what Sila compared it with, line by line, and what each comparison found (or why there was nothing to compare
  * with); then the officer's own comparison with the value declared in MicroClear. Nothing is decided in Sila.
  */
-export function ValueCard({ s, st, me }: { s: Shipment; st: State; me?: Me }) {
+export function ValueCard({ s, st, me, card }: { s: Shipment; st: State; me?: Me; card?: unknown }) {
   const { L, lang } = useT();
   const tx = useTx(), say = useSay();
   const [declared, setDeclared] = useState("");
   const [by, setBy] = useState("");
   // what it holds and says, for this reader: the rules core decides (customs-card.ts valueCard)
-  const m = valueCard(st, s, me?.ws);
+  const m = (card as ReturnType<typeof valueCard> | undefined) ?? valueCard(st, s, me?.ws);
   const inv = docOf(st, s, "INV");
   if (m.waiting || !inv) return (
     <Card>
@@ -246,11 +246,11 @@ function Fact({ k, children }: { k: string; children: React.ReactNode }) {
  * Where the goods are from: each line's origin on the file, the invoice and, where the file has one, the certificate of
  * origin; an invoice that doesn't certify it; the certificate; the route; and, for a duty-free origin (GCC or Arab), whether the certificate backs it and the duty it waives.
  */
-export function OriginCard({ s, st }: { s: Shipment; st: State }) {
+export function OriginCard({ s, st, card }: { s: Shipment; st: State; card?: unknown }) {
   const { L, lang } = useT();
   const tx = useTx(), say = useSay();
   // what it holds, what it says and how it reads: the rules core decides (customs-card.ts originCard)
-  const m = originCard(st, s);
+  const m = (card as ReturnType<typeof originCard> | undefined) ?? originCard(st, s);
   const { inv, coo, check, claim, file } = m.data, { certified } = m;
   const name = (cc?: string) => (cc ? L(land(cc)) : tx("not yet", "لم تصل بعد"));
   return (
@@ -313,11 +313,11 @@ export function OriginCard({ s, st }: { s: Shipment; st: State }) {
  * The exporting country's export declaration against the invoice, product by product. Customs can ask the exporter
  * for it; the question lands on the exporter's checklist.
  */
-export function ExportCard({ s, st, me }: { s: Shipment; st: State; me?: Me }) {
+export function ExportCard({ s, st, me, card }: { s: Shipment; st: State; me?: Me; card?: unknown }) {
   const { L, lang } = useT();
   const tx = useTx(), say = useSay();
   // what it holds, what it says and what customs may ask: the rules core decides (customs-card.ts exportCard)
-  const m = exportCard(st, s, me?.ws), g = m.data.gaps;
+  const m = (card as ReturnType<typeof exportCard> | undefined) ?? exportCard(st, s, me?.ws), g = m.data.gaps;
   const ask = () => me && m.ask && askQuestion(me.actor, s.id, m.ask, "EXPORTDECL");
   if (!g) return (
     <Card>

@@ -81,14 +81,14 @@ function Inner() {
       case "where it stands": return <StandsCard s={s} me={me} block={b} />;
       case "the signals": return <SignalsCard s={s} me={me} onGo={(t) => go(t, true)} block={b} />;
       case "the agencies": return <AgenciesCard s={s} me={me} />;
-      case "the key facts": return <PackFacts s={s} me={me} />;
-      case "the checklist": return <Checklist s={s} me={me} onView={setView} readOnly />;
+      case "the key facts": return <PackFacts s={s} me={me} card={b.card} />;
+      case "the checklist": return <Checklist s={s} me={me} onView={setView} readOnly card={b.card} />;
       case "other documents": return <DocumentsCard s={s} me={me} onView={setView} />;
-      case "the value": return <ValueCard s={s} st={me.st} me={me} />;
+      case "the value": return <ValueCard s={s} st={me.st} me={me} card={b.card} />;
       case "the invoice against the proforma": return <InvoiceCompare s={s} st={me.st} />;
-      case "the origin": return <OriginCard s={s} st={me.st} />;
-      case "the export": return <ExportCard s={s} st={me.st} me={me} />;
-      case "the checks": return <Checks s={s} st={me.st} me={me} onView={setView} />;
+      case "the origin": return <OriginCard s={s} st={me.st} card={b.card} />;
+      case "the export": return <ExportCard s={s} st={me.st} me={me} card={b.card} />;
+      case "the checks": return <Checks s={s} st={me.st} me={me} onView={setView} card={b.card} />;
       case "the questions": return <Questions s={s} me={me} />;
       case "the timeline": return (
         <Card>
@@ -170,11 +170,11 @@ function StandsCard({ s, me, block }: { s: Shipment; me: Me; block?: PageBlock }
 }
 
 /** The facts an officer weighs: how complete the file is, how much notice the post had, and who is on it. */
-function PackFacts({ s, me }: { s: Shipment; me: Me }) {
+function PackFacts({ s, me, card }: { s: Shipment; me: Me; card?: unknown }) {
   const tx = useTx(), say = useSay();
   const now = useNow();
   // how complete the file is, the notice the post had, the terms, the tests still owed (customs-card.ts)
-  const f = packFactsCard(me.st, s, now), owed = f.tests;
+  const f = (card as ReturnType<typeof packFactsCard> | undefined) ?? packFactsCard(me.st, s, now), owed = f.tests;
   const rows: [string, React.ReactNode][] = [
     [say(f.arrival.label), say(f.arrival.value)],
     [tx("Documents in", "المستندات المقدّمة"), say(f.docsIn)],
@@ -216,7 +216,7 @@ function AccessLog({ s, me }: { s: Shipment; me: Me }) {
 function SignalsCard({ s, me, onGo, block }: { s: Shipment; me: Me; onGo: (t: Tab) => void; block?: PageBlock }) {
   const tx = useTx(), say = useSay();
   // each signal with where its evidence is, as customs reads it (customs-card.ts)
-  const c = signalsCard(me.st, s);
+  const c = (block?.card as ReturnType<typeof signalsCard> | undefined) ?? signalsCard(me.st, s);
   return (
     <Card>
       <CardHeader title={<span className="inline-flex items-center gap-1">{tx("Signals", "المؤشرات")}<TermHelp term="signals" /></span>} count={c.count}

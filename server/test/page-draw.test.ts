@@ -84,6 +84,12 @@ describe("the file as customs reads it is drawn from its model", () => {
     const tabs = screen.slice(screen.indexOf("{/* each tab as its model lays it out"), screen.indexOf("<DocModal"));
     expect(tabs.match(/<[A-Z][A-Za-z]+/g) ?? []).toEqual([]);
   });
+  it("a card the model carries is the card the screen draws", () => {
+    // (card("…", shown, theCard): the walks read these with the page; the screen draws each from the block)
+    const carried = [...model.matchAll(/card\("([^"]+)", [^,()]+, [^)]/g)].map((m) => m[1]);
+    expect(carried.length).toBeGreaterThanOrEqual(6);
+    for (const id of carried) expect(new RegExp(`case "${id}": return <[A-Za-z]+ [^\\n]*card=\\{b\\.card\\}`).test(fn), id).toBe(true);
+  });
 });
 
 describe("a document set's page is drawn from its model", () => {

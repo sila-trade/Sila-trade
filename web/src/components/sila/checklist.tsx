@@ -65,7 +65,7 @@ export function Checklist({ s, me, onSubmit, onReturn, onRemind, onView, onOpen,
   const party = !readOnly;
   // which documents are the reader's to do now, which wait on others, which come later: the file's checklist as this
   // reader sees it (checklist-card.ts), the same for every company
-  const card = (party ? (model as ReturnType<typeof checklistCard> | undefined) : undefined) ?? checklistCard(me.st, s, me.org.id, now, party);
+  const card = (model as ReturnType<typeof checklistCard> | undefined) ?? checklistCard(me.st, s, me.org.id, now, party);
   const { open, done, held, toConfirm, mineNow, othersNow, later, extra, owners, surrender } = card.data, { ownerOf } = card;
   const say = useSay(), hw = card.words;
   const canRemind = party && !!onRemind && (me.ws === "broker" || me.org.id === s.importer);

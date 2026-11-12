@@ -1034,6 +1034,12 @@ function ownWords(org: string): { screen: string; words: { en: string; ar: strin
   const own = ownFilePage(v, seen, org, actor(org), lead, undefined, org === seen.broker ? "broker" : "trade");
   return (["overview", "documents", "customs"] as const).flatMap((tab) => pageWords(carried(own[tab]), `its file's ${tab} tab`, names));
 }
+/** Every sentence of the cards the file as customs reads it carries in its model (customs-page.ts), tab by tab, with where
+ * it stands: what the walks hold to what every text must hold, as they do a party's (ownWords). */
+function customsWords(c: NonNullable<ReturnType<typeof customsSeen>>): { screen: string; words: { en: string; ar: string } }[] {
+  const names = new Set(Object.values(st.orgs).flatMap((o) => [o.name.en, o.short.en]));
+  return Object.entries(customsFilePage(c.v, c.seen, c.a)).flatMap(([tab, bs]) => pageWords(bs.filter((b) => b.card !== undefined || b.id === "where it stands"), `its file's ${tab} tab`, names));
+}
 function screenProps(where: string, who: string, words: { screen: string; words: { en: string; ar: string } }[], self?: string) {
   const s = file();
   // a party reads its own acts as "you": its bank set's page said "Hawalli Office Furniture marked the draft accepted"
@@ -1080,7 +1086,7 @@ function screens(where: string, notices: State["notices"], mails: State["mails"]
     if (!s.checks.some((c) => c.state === "fail" && c.docs.some((id) => id === it.doc || s.checklist.find((i) => i.doc === id)?.type === it.type || st.docs[id]?.type === it.type))) problems.push(`${where}: the ${it.type} is sent back to its sender ("${it.reason?.en.slice(0, 160) ?? ""}"), and no failing check names it`);
   }
   // customs' own cards on a file shared with it (customs-card.ts), held to the file as every party's are
-  { const c = customsSeen(); if (c) { const ws = screenWords(c.v, c.seen, CUSTOMS, c.a); screenProps(where, "customs'", ws); for (const w of ws) for (const x of staleWords(s, CUSTOMS, w.words.en)) problems.push(`${where}: customs' ${w.screen} ${x}: "${w.words.en.slice(0, 200)}"`); } }
+  { const c = customsSeen(); if (c) { const ws = [...screenWords(c.v, c.seen, CUSTOMS, c.a), ...customsWords(c)]; screenProps(where, "customs'", ws); for (const w of ws) for (const x of staleWords(s, CUSTOMS, w.words.en)) problems.push(`${where}: customs' ${w.screen} ${x}: "${w.words.en.slice(0, 200)}"`); } }
   // the file as customs reads it, tab by tab (customs-page.ts), as the page draws it: nothing said twice on a tab
   { const c = customsSeen(); if (c) { const tabs = customsFilePage(c.v, c.seen, c.a), names = pageNames(st, c.seen), things = pageThings(c.seen);
     for (const page of Object.values(tabs)) for (const lang of ["en", "ar"] as const) {
@@ -1332,7 +1338,7 @@ function snapshotOf(where: string) {
     for (const org of parties()) { const e = planOf(org), a = planOf(org, arabic); if (e) put({ k: "plan", role: roleOf(org), who: nm(org), tone: e.tone, en: [e.title, e.body, e.primary?.label, e.secondary?.label], ar: [a?.title, a?.body, a?.primary?.label, a?.secondary?.label] }); }
     // (and every other sentence the party's screens say about the file, from the rules core: screen-words.ts)
     for (const org of parties()) { const v = view(org), seen = v.shipments.find((x) => x.id === id); if (seen) for (const w of [...screenWords(v, seen, org, actor(org)), ...ownWords(org)]) put({ k: "screen", role: roleOf(org), who: nm(org), screen: w.screen.replace(/ set \S+ /, " set "), en: [w.words.en], ar: [w.words.ar] }); }
-    { const c = customsSeen(); if (c) for (const w of screenWords(c.v, c.seen, CUSTOMS, c.a)) put({ k: "screen", role: "customs", who: nm(CUSTOMS), screen: w.screen, en: [w.words.en], ar: [w.words.ar] }); }
+    { const c = customsSeen(); if (c) for (const w of [...screenWords(c.v, c.seen, CUSTOMS, c.a), ...customsWords(c)]) put({ k: "screen", role: "customs", who: nm(CUSTOMS), screen: w.screen, en: [w.words.en], ar: [w.words.ar] }); }
     for (const x of notices) put({ k: "notice", role: roleOf(x.org), who: nm(x.org), en: [x.title.en, x.body.en], ar: [x.title.ar, x.body.ar] });
     for (const m of mails) put({ k: "mail", role: roleOf(m.to), who: nm(m.to), en: [m.subject.en, m.body?.en], ar: [m.subject.ar, m.body?.ar] });
     for (const c of s.checks) put({ k: "check", state: c.state, en: [c.label.en, c.detail.en, ...Object.values(c.why ?? {}).map((w) => w.en)], ar: [c.label.ar, c.detail.ar, ...Object.values(c.why ?? {}).map((w) => w.ar)] });
@@ -1355,7 +1361,7 @@ function snapshotOf(where: string) {
       }
     }
     { const c = customsSeen(); if (c) { const parts: Record<string, string[][]> = {};
-      for (const w of screenWords(c.v, c.seen, CUSTOMS, c.a)) (parts[`screen:${w.screen}`] ??= []).push([w.words.en, w.words.ar]);
+      for (const w of [...screenWords(c.v, c.seen, CUSTOMS, c.a), ...customsWords(c)]) (parts[`screen:${w.screen}`] ??= []).push([w.words.en, w.words.ar]);
       for (const [part, xs] of Object.entries(parts)) { const text = mask(JSON.stringify(xs)), key = `customs|${part}`; if (sameLast.get(key) !== text) { sameLast.set(key, text); same.push(JSON.stringify({ step, role: "customs", part, text })); } } } }
     for (const x of notices) if (x.href.includes(id) || x.title.en.includes(id) || x.body.en.includes(id)) same.push(JSON.stringify({ step, role: roleOf(x.org), part: "notice", text: mask(JSON.stringify([x.title.en, x.body.en, x.title.ar, x.body.ar])) }));
     for (const m of mails) if (m.shipment === id) same.push(JSON.stringify({ step, role: roleOf(m.to), part: "mail", text: mask(JSON.stringify([m.subject.en, m.body?.en ?? "", m.subject.ar, m.body?.ar ?? ""])) }));

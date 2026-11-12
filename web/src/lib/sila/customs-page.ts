@@ -1,5 +1,8 @@
 import { type Bi } from "../i18n";
-import { standsCard, signalsCard } from "./customs-card";
+import { exportCard, originCard, packFactsCard, signalsCard, standsCard, valueCard } from "./customs-card";
+import { checklistCard } from "./checklist-card";
+import { clock } from "./env";
+import { checksCard } from "./goods-card";
 import { onePage, pageNames, pageThings, type PageBlock } from "./page";
 import type { Actor } from "./policy";
 import type { Shipment, State } from "./types";
@@ -12,25 +15,26 @@ import type { Shipment, State } from "./types";
 export type CustomsTab = "review" | "documents" | "goods" | "checks" | "questions" | "history";
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
-export function customsFilePage(st: State, s: Shipment, a: Actor): Record<CustomsTab, PageBlock[]> {
-  const card = (id: string, shown = true): PageBlock => ({ id, shown });
+export function customsFilePage(st: State, s: Shipment, a: Actor, now = clock()): Record<CustomsTab, PageBlock[]> {
+  // (a card the model carries, as the screen draws it; the walks read it with the page)
+  const card = (id: string, shown = true, model?: unknown): PageBlock => ({ id, shown, ...(model !== undefined ? { card: model } : {}) });
   const c = standsCard(st, s, a), sig = signalsCard(st, s);
   const review: PageBlock[] = [
     // (where the file stands for customs and the one thing to do: the review leads it)
     { id: "where it stands", shown: true, title: c.title, line: c.sub, act: c.canReview || c.canUndo || undefined,
       text: [c.preparing, c.after].filter((t): t is Bi => !!t),
       rows: [...c.rows.map((r) => ({ heading: r.label, line: r.value })), ...c.past.map((x) => ({ heading: x, sentence: true as const }))] },
-    { id: "the signals", shown: true, title: b("Signals", "المؤشرات"), text: sig.none ? [sig.none] : undefined,
+    { id: "the signals", shown: true, title: b("Signals", "المؤشرات"), text: sig.none ? [sig.none] : undefined, card: sig,
       rows: sig.rows.map((x) => ({ heading: x.text, sentence: true as const, more: [x.more].filter((t): t is Bi => !!t) })) },
     card("the agencies"),
-    card("the key facts"),
+    card("the key facts", true, packFactsCard(st, s, now)),
   ];
   const names = pageNames(st, s), things = pageThings(s), once = (xs: PageBlock[]) => onePage(xs, names, things);
   return {
     review: once(review),
-    documents: once([card("the checklist"), card("other documents")]),
-    goods: once([card("the value"), card("the invoice against the proforma"), card("the origin"), card("the export")]),
-    checks: once([card("the checks")]),
+    documents: once([card("the checklist", true, checklistCard(st, s, a.org, now, false)), card("other documents")]),
+    goods: once([card("the value", true, valueCard(st, s, "customs")), card("the invoice against the proforma"), card("the origin", true, originCard(st, s)), card("the export", true, exportCard(st, s, "customs"))]),
+    checks: once([card("the checks", true, s.checks.length ? checksCard(s, "customs") : undefined)]),
     questions: once([card("the questions")]),
     history: once([card("the timeline"), card("on the chain"), card("the access log")]),
   };
