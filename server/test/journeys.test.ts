@@ -27,7 +27,7 @@ import { creditCancelWords } from "@core/acts-words";
 import { agencyChecks, agencyItems, agencyScope, checkSummary, finalFor, forAgency, isRefusal, needsBooking, outcomesOf, suggestPath } from "@core/agency";
 import { applicationComplete, atCustoms, canAnswerPresentation, canDate, canDeclineOrder, canSendAdvice, creditStands, declinableAs } from "@core/policy";
 import * as rules from "@core/policy";
-import { DOC, docAs, docOn, papersFor, POSTS, RULES, TRANSPORT_ITEMS } from "@core/catalog";
+import { DOC, docAs, docOn, incotermOf, papersFor, POSTS, RULES, termsWords, TRANSPORT_ITEMS } from "@core/catalog";
 import { AGENCY_BODIES, authority } from "@core/law";
 import { handChecks, highOn } from "@core/review";
 import { isLicensed } from "@core/roles";
@@ -1344,8 +1344,9 @@ function snapshotOf(where: string) {
       if (!textSeen.has(`typed:${i.label.en}`)) { textSeen.add(`typed:${i.label.en}`); texts.push(JSON.stringify({ k: "typed", texts: [i.label.en, i.label.en[0].toLowerCase() + i.label.en.slice(1)] })); }
     // (and the named place of the file's terms as the party picked it: a place the list has no Arabic name for reads the
     // same in both languages, "FOB Ningbo" on the Arabic facts card too, as the owner settled)
-    const tp = file()?.termsPlace;
-    if (tp && tp.en === tp.ar && !textSeen.has(`typed:${tp.en}`)) { textSeen.add(`typed:${tp.en}`); texts.push(JSON.stringify({ k: "typed", texts: [tp.en] })); }
+    // (and a foreign place the party wrote into the terms itself, "FOB Ningbo": kept as written, termsIn)
+    const tf = file(), tp = tf?.termsPlace ?? (tf?.incoterm ? { en: incotermOf(tf.incoterm).place, ar: incotermOf(tf.incoterm).place } : undefined);
+    if (tf && tp?.en && termsWords(tf).ar === termsWords(tf).en && !textSeen.has(`typed:${tp.en}`)) { textSeen.add(`typed:${tp.en}`); texts.push(JSON.stringify({ k: "typed", texts: [tp.en] })); }
     for (const o of Object.values(st.orgs)) if (!textSeen.has(`org:${o.id}:${o.short.en}`)) { textSeen.add(`org:${o.id}:${o.short.en}`); texts.push(JSON.stringify({ k: "org", id: o.id, kind: o.kind, short: o.short, name: o.name })); }
     const put = (r: object) => { const k = JSON.stringify(r); if (!textSeen.has(k)) { textSeen.add(k); texts.push(JSON.stringify({ step, ...r })); } };
     for (const org of parties()) { const e = planOf(org), a = planOf(org, arabic); if (e) put({ k: "plan", role: roleOf(org), who: nm(org), tone: e.tone, en: [e.title, e.body, e.primary?.label, e.secondary?.label], ar: [a?.title, a?.body, a?.primary?.label, a?.secondary?.label] }); }

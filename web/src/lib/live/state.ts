@@ -200,7 +200,7 @@ const SAID: Record<string, Bi> = {
   not_for_this_workspace: { en: "Your company can't take this step.", ar: "لا يمكن لشركتكم اتخاذ هذه الخطوة." },
   not_from_a_link: { en: "This step is taken signed in to Sila, not from a request link.", ar: "تُتخذ هذه الخطوة بعد تسجيل الدخول إلى صلة، لا من رابط طلب." },
   outside_the_link: { en: "This link covers only its own shipment.", ar: "يقتصر هذا الرابط على شحنته." },
-  register_first: { en: "This shipment's bill of lading is electronic: register your company on Sila from this link first.", ar: "سند شحن هذه الشحنة إلكتروني: سجّلوا شركتكم في صلة من هذا الرابط أولاً." },
+  register_first: { en: "This shipment's transport document is an electronic bill of lading (eBL): register your company on Sila from this link first.", ar: "سند شحن هذه الشحنة إلكتروني: سجّلوا شركتكم في صلة من هذا الرابط أولاً." },
   bank_by_contact: { en: "Sila's team opens a bank's account on Sila. Write to sila.team.kw@gmail.com.", ar: "يفتح فريق صلة حسابات البنوك في صلة. راسلونا على sila.team.kw@gmail.com." },
   link_not_found: { en: "This link has ended. Ask the sender for a new one.", ar: "انتهى هذا الرابط. اطلبوا رابطاً جديداً من المرسل." },
   preview_only: { en: "You're signed in to Sila at another company: this page only shows what the party sees.", ar: "سجّلتم الدخول في صلة لدى شركة أخرى: تعرض هذه الصفحة ما يراه الطرف فقط." },

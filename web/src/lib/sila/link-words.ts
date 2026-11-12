@@ -24,7 +24,8 @@ const b = (en: string, ar: string): Bi => ({ en, ar });
  * issues).
  */
 export function eblRegisterWords(s: Shipment, org: string): Bi {
-  const lead = b("This shipment's bill of lading is electronic (an eBL): it is issued, held and passed only between companies registered on Sila. Send your documents here now.",
+  // (the eBL named once in full, then as the eBL: never a bill of lading as well, D491)
+  const lead = b("This shipment's transport document is an electronic bill of lading (eBL): it is issued, held and passed only between companies registered on Sila. Send your documents here now.",
     "سند شحن هذه الشحنة إلكتروني: لا يُصدر ولا يُحمل ولا ينتقل إلا بين شركات مسجّلة في صلة. أرسلوا مستنداتكم هنا الآن،");
   const act = org === eblIssuerOf(s) ? b("Register before you issue the eBL.", "وسجّلوا قبل أن تصدروا سند الشحن.")
     : org === (s.bl?.shipper ?? s.exporter) ? b("Register before the eBL is issued to you.", "وسجّلوا قبل أن يصدر سند الشحن إليكم.")
