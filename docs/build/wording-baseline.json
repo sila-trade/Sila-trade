@@ -1,30 +1,7 @@
 {
- "note": "Sentences the screens still compose from a file's data, and texts that still name a document, role or mode themselves (server/scripts/check-wording.mjs): each count may only fall, as each moves into the rules core and the catalogue.",
- "total": 0,
- "files": {},
- "named": {
-  "total": 89,
-  "files": {
-   "web/src/app/platform/checks/page.tsx": 11,
-   "web/src/app/solutions/banks/page.tsx": 11,
-   "web/src/app/verify/live-verify.tsx": 10,
-   "web/src/app/solutions/government/page.tsx": 8,
-   "web/src/app/solutions/importers/page.tsx": 6,
-   "web/src/app/contact/page.tsx": 5,
-   "web/src/app/platform/ebl/page.tsx": 5,
-   "web/src/app/platform/shipment-files/page.tsx": 5,
-   "web/src/app/solutions/exporters/page.tsx": 5,
-   "web/src/app/solutions/logistics/page.tsx": 5,
-   "web/src/app/verify/page.tsx": 5,
-   "web/src/app/solutions/brokers/page.tsx": 4,
-   "web/src/app/not-found.tsx": 3,
-   "web/src/app/page.tsx": 2,
-   "web/src/app/platform/security/page.tsx": 2,
-   "web/src/components/site/shell.tsx": 2
-  }
- },
+ "note": "Texts in the rules core that still name a port, airport, flight or sailing themselves (server/scripts/check-wording.mjs): each count may only fall, as each moves into mode-words.ts.",
  "placed": {
-  "total": 65,
+  "total": 62,
   "files": {
    "web/src/lib/sila/guide.ts": 12,
    "web/src/lib/sila/plan.ts": 7,
@@ -37,9 +14,6 @@
    "web/src/lib/sila/seed.ts": 3,
    "web/src/lib/sila/ebl-words.ts": 2,
    "web/src/lib/sila/parties-card.ts": 2,
-   "web/src/app/page.tsx": 1,
-   "web/src/app/solutions/government/page.tsx": 1,
-   "web/src/app/solutions/importers/page.tsx": 1,
    "web/src/lib/sila/actions.ts": 1,
    "web/src/lib/sila/bl-words.ts": 1,
    "web/src/lib/sila/connections.ts": 1,

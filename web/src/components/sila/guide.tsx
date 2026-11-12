@@ -3,14 +3,13 @@ import Link from "next/link";
 import { useState } from "react";
 import { ChevronDown, ChevronRight, Circle, CircleCheck, CircleDot } from "lucide-react";
 import { fmtDate } from "@/lib/format";
-import {     creditPending } from "@/lib/sila/bank";
 import { clock } from "@/lib/sila/env";
 import { askedAgain, hasAgent } from "@/lib/sila/catalog";
 import { agentOf, docOf, isOpen } from "@/lib/sila/engine";
 import { sheetDuty } from "@/lib/sila/filing";
 import { canAmend, canAskAnotherBank, canRecordDutyExempt, canRecordGuarantee, canRecordIndustry, canReturnGuarantee } from "@/lib/sila/policy";
 import type { Me } from "@/lib/sila/me";
-import { stepDetail, stepsOf, stepTitle, type Step } from "@/lib/sila/process";
+import { stepDetail, stepTitle, type Step } from "@/lib/sila/process";
 import { bankSetHref, planBi, planFor } from "@/lib/sila/plan";
 import type { Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
@@ -20,7 +19,7 @@ import { NameAgent } from "./checklist";
 import { AnotherBank, RecordGuarantee, ReturnGuarantee } from "./bank-space";
 import { RecordIndustry } from "./industry";
 import { anotherBankWords } from "@/lib/sila/bank-words";
-import { guideBy, guideStatus } from "@/lib/sila/file-page";
+import { guideBy, guideStatus, guideSteps } from "@/lib/sila/file-page";
 import { guideItemLine, paymentStepWords, stepDocsWords } from "@/lib/sila/guide-words";
 import { L_GUIDE_UI } from "@/lib/sila/library-ui";
 
@@ -32,11 +31,8 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
   const { L, lang } = useT();
   const tx = useTx(), say = useSay();
   const now = useNow();
-  // the broker's appointment is between the importer and its broker; the payment, the sale's parties' and their banks'
-  const sale = me.org.id === s.importer || me.org.id === s.exporter || me.org.kind === "bank" || me.org.kind === "operator";
-  const sets = me.st.bankSets ?? [];
-  const steps = stepsOf(s, now, !creditPending(me.st, s), sets, me.st.docs)
-    .filter((x) => (x.key !== "papers" || me.org.id === s.importer || me.org.id === s.broker || me.org.kind === "operator") && (x.key !== "payment" || sale));
+  // (the steps this party sees, as the page model lays them out: file-page.ts guideSteps)
+  const steps = guideSteps(me.st, s, me.org.id, now);
   const [shown, setShown] = useState<Record<string, boolean>>({});
   const [returning, setReturning] = useState(false);
   const [guaranteeing, setGuaranteeing] = useState(false);

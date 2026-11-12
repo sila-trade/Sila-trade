@@ -131,7 +131,8 @@ const LABEL: Partial<Record<Scalar, RegExp>> = {
   bic: /^(bic|bic \(swift\)|swift|swift code|swift \/ bic|bic \/ swift|bic code|swift bic)$/,
   payBank: /^(bank|bank name|bank details|banking details|bank information|beneficiary bank details|beneficiary's bank details|name of bank|beneficiary bank|beneficiary's bank|beneficiary bank name|seller's bank|our bank|banker|bankers|advising bank|بنك المستفيد|اسم البنك|البنك)$/,
   payAccount: /^(iban|iban no\.?|account|account no\.?|account number|a\/c|a\/c no\.?|beneficiary account|beneficiary account no\.?|bank account|bank account no\.?|رقم الحساب|الآيبان|الحساب)$/,
-  premium: /^(premium|insurance premium)$/,
+  // (as insurers print it: "Premium paid", "Premium amount", "Net premium"; R19, D257)
+  premium: /^(premium|insurance premium|premium paid|premium amount|premium charged|net premium|total premium|قسط التأمين|القسط)$/,
   verifyRef: /^(verification code|verification no\.?|security code)$/,
   produced: /^(produced|production|date produced|prod\.? date|production date|date of production|produced on|manufactured on|manufacturing date|date of manufacture|slaughter date|date of slaughter|slaughtered on|latest production|latest production date|latest date of production|produced up to)$/,
   effective: /^(effective (date|from)|cover (effective|commences)( from)?|insurance effective( from)?|attachment date|risk attaches( from)?|date cover attaches|period of cover from)$/,
@@ -161,12 +162,18 @@ const NUMBER: Record<EntryKind, RegExp> = {
   credit: /^((documentary )?credit (no|number)\.?|l\/c (no|number)\.?|lc (no|number)\.?)$/,
   charges: /^((invoice|policy|certificate|debit note) (no|number)\.?)$/,
 };
+/** A type's own number label, where its form's kind reads another's (an export declaration reads its goods as an invoice
+ * does, but its number is the declaration's, printed as the authority's form prints it, never the invoice's it lists:
+ * "Certificate no." on R19's, D257). */
+const TYPE_NO: Partial<Record<DocType, RegExp>> = {
+  EXPORTDECL: /^((export |customs |shipping )?(declaration|certificate|bill|entry|permit) (no|nr|num|number|#)\.?|declaration ref(erence)?\.?|shipping bill|رقم البيان|رقم بيان التصدير|رقم الشهادة)$/,
+};
 /** a table's total row, as it starts: "Total", "الإجمالي", "المجموع" */
 const TOTAL_ROW = /^(total\b|الإجمالي|المجموع)/i;
 const ORIGIN_LABEL = /^(country of origin|origin|made in|origin of goods|pays d'origine|ursprungsland|país de origen|menşe ülkesi|بلد المنشأ)$/;
 /** the headings of a document's parties and blocks, which are labels too (a value is never one) */
 const BLOCK = /^(shipper|exporter|seller|seller \/ exporter|shipper \/ exporter|consignee|buyer|sold to|bill to|ship to|notify|notify party|also notify|applicant|beneficiary|advising bank|issuing bank|carrier|agent|marks|shipping marks|marks and numbers|transport|invoice|freight|payment|payment terms|containers|models|result|terms of payment|purchase order no\.?|po no\.?|order no\.?|customer no\.?|tax id|vat no\.?|tax id\/vat no\.?|reason for export|booking no\.?|export references|contact name|telephone no\.?|e-mail|email|iban|swift|bank)$/;
-const ALL = [...Object.values(LABEL), ...Object.values(NUMBER), ORIGIN_LABEL, BLOCK];
+const ALL = [...Object.values(LABEL), ...Object.values(NUMBER), ...Object.values(TYPE_NO), ORIGIN_LABEL, BLOCK];
 /** a label Sila knows (not just any words before a colon) */
 const known = (s: string) => ALL.some((re) => fits(re!, s)) || !!column(s);
 const labelish = (s: string) => ALL.some((re) => fits(re!, s)) || /:\s*$/.test(s);
@@ -709,7 +716,7 @@ export async function readWithRules(type: DocType, bytes: Buffer, ocr?: OcrConfi
   }
   if (mixed.length) lines = lines.map((l) => (mixed.includes(l.page) ? asShown(l, shown) : l));
   if (!hasText({ pages: 0, lines, text: lines.map((l) => l.text).join("\n") })) throw new Unreadable(ocr ? "no text could be read" : "no text to read (a scan or a photo)");
-  const reading = readRows(kind, lines, generic ? GENERIC_NO : undefined, EXTRA[type]);
+  const reading = readRows(kind, lines, generic ? GENERIC_NO : TYPE_NO[type], EXTRA[type]);
   // a bank's request for payment says in its text by when it is to be paid (or its draft accepted)
   if (type === "BANKADV" && !reading.validUntil) { const v = payByIn(lines.map((l) => l.text).join(" ")); if (v) reading.validUntil = rv(v.s, Math.min(0.8, v.conf)); }
   // (and what the type states beyond them: a delivery order's free time)

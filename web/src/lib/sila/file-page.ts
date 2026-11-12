@@ -337,9 +337,7 @@ export const fileViewHere = (s: Shipment, org: string) => org === s.importer || 
  * lines from here; its buttons stay its own.
  */
 export function guideStepList(st: State, s: Shipment, org: string, a: Actor, now: number, lead?: { title: Bi; body?: Bi; links?: string[] }): PageStep[] {
-  const sale = org === s.importer || org === s.exporter || st.orgs[org]?.kind === "bank" || st.orgs[org]?.kind === "operator";
-  const steps = stepsOf(s, now, !creditPending(st, s), st.bankSets ?? [], st.docs)
-    .filter((x) => (x.key !== "papers" || org === s.importer || org === s.broker || st.orgs[org]?.kind === "operator") && (x.key !== "payment" || sale));
+  const steps = guideSteps(st, s, org, now);
   const who = (x: Step) => guideBy(st, s, org, x);
   return steps.map((x): PageStep => {
     const line = guideStatus(st, s, org, a, x, now, lead);
@@ -349,6 +347,15 @@ export function guideStepList(st: State, s: Shipment, org: string, a: Actor, now
     return { key: x.key, name: title, done: title, state: x.state === "done" ? "done" : x.state === "now" ? "current" : "later", day: x.when,
       by: who(x), text: line ? [line] : [], always: true, rows };
   });
+}
+
+/** The steps of "How this import goes" a party sees (the Guide draws these, and the page model lays them out): the
+ * broker's appointment is between the importer and its broker, the payment the sale's parties' and their banks'. */
+export function guideSteps(st: State, s: Shipment, org: string, now: number): Step[] {
+  const kind = st.orgs[org]?.kind;
+  const sale = org === s.importer || org === s.exporter || kind === "bank" || kind === "operator";
+  return stepsOf(s, now, !creditPending(st, s), st.bankSets ?? [], st.docs)
+    .filter((x) => (x.key !== "papers" || org === s.importer || org === s.broker || kind === "operator") && (x.key !== "payment" || sale));
 }
 
 /** Who does a step of the Guide, one line under its title ("By Ningbo Brightway and you"). */

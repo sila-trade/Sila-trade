@@ -767,6 +767,36 @@ describe("a document's fields and goods, read where they are printed", () => {
     expect(r.issuingBody?.value).toBe("Mutual Marine Assurance");
   });
 
+  it("an export declaration's number under \"Certificate no.\", its goods line apart from its closing sentence (R19, D257)", async () => {
+    const bytes = await pdf([
+      { x: 48, y: 50, s: "EXPORT DECLARATION", size: 14 },
+      ...row(80, [[48, "Certificate no."], [250, "Date"]]),
+      ...row(94, [[48, "EXD-2026-104455"], [250, "2026-10-20"]]),
+      ...row(120, [[48, "Exporter"], [250, "Consignee"]]),
+      ...row(134, [[48, "Ningbo Kaida Trading Co., Ltd."], [250, "Gulf Horizon Trading Co. W.L.L."]]),
+      ...row(160, [[48, "HS code"], [130, "Description of goods"], [380, "Quantity"], [460, "Value (USD)"]]),
+      ...row(174, [[48, "9405.42.00"], [130, "LED panel lights, 600 x 600 mm, 40 W"], [380, "1,200 PCS"], [460, "8,640.00"]]),
+      ...row(200, [[48, "We hereby declare that the above particulars are true and correct."]]),
+    ]);
+    const { reading: r } = await readWithRules("EXPORTDECL", bytes);
+    expect(r.number?.value).toBe("EXD-2026-104455");
+    expect(r.lines?.map((l) => l.desc?.value)).toEqual(["LED panel lights, 600 x 600 mm, 40 W"]);
+  });
+
+  it("an insurance certificate's premium under \"Premium paid\", never the insured value (R19, D257)", async () => {
+    const bytes = await pdf([
+      { x: 48, y: 50, s: "Mutual Marine Assurance", size: 14 },
+      { x: 48, y: 66, s: "CERTIFICATE OF INSURANCE", size: 12 },
+      ...row(100, [[48, "Certificate no."], [250, "Date"]]),
+      ...row(114, [[48, "MMA-MC-26-55187"], [250, "2026-10-22"]]),
+      ...row(140, [[48, "Insured value"], [250, "Premium paid"]]),
+      ...row(154, [[48, "USD 64,856.00"], [250, "USD 155.65"]]),
+    ]);
+    const { reading: r } = await readWithRules("INSCERT", bytes);
+    expect(r.premium?.value).toBe(155.65);
+    expect(r.issuingBody?.value).toBe("Mutual Marine Assurance");
+  });
+
   it("an invoice's buyer, its name from its box (UCP 600 Art. 18(a)(ii))", async () => {
     const bytes = await pdf([
       { x: 48, y: 50, s: "Ningbo Everbright Lighting Co., Ltd.", size: 14 },
