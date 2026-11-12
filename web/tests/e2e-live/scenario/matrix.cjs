@@ -107,10 +107,15 @@ function matrix(k) {
         async (p) => { if (f.uncertified && await p.locator("#l0-origin").count()) await p.selectOption("#l0-origin", ""); }) });
     add(/^Packing list/, { pdf: (v) => C.packing({ ...g, lines: f.lines.map((l, i) => ({ ...l, packages: pkgs(v)[i] })) }, { number: `${f.key.toUpperCase()}-PL-${R.n}`, date: D.inv }),
       fill: (v) => all(fields({ number: `${f.key.toUpperCase()}-PL-${R.n}`, date: D.inv }), lineFields(f.lines.map((l, i) => ({ ...l, packages: pkgs(v)[i] })), "packing")) });
-    const cooForm = /GCC/.test(R.cooLabel ?? "") ? "gcc" : /Arab/.test(R.cooLabel ?? "") ? "arab" : "general";
-    add(/certificate of origin|Certificate of origin/, { pdf: () => C.origin(g, { number: f.certs?.coo ?? `${f.key.toUpperCase()}-COO-${R.n}`, date: D.cert, chamber: `${sup.country} Chamber of Commerce`, issuedIn: sup.country, form: cooForm }),
-      fill: () => all(fields({ number: f.certs?.coo ?? `${f.key.toUpperCase()}-COO-${R.n}`, issuingBody: `${sup.country} Chamber of Commerce`, date: D.cert, form: cooForm, issuedIn: sup.country }),
-        async (p) => { if (cooForm === "gcc") await p.getByText("as the producer", { exact: false }).click().catch(() => {}); }, lineFields(g.lines, "origin")) });
+    // (the certificate's form as the file names it, read when it is printed: the file's checklist is known only once it
+    // is open, after this set is made)
+    const cooForm = () => /GCC/.test(R.cooLabel ?? "") ? "gcc" : /Arab/.test(R.cooLabel ?? "") ? "arab" : "general";
+    // (a GCC state's certificate for its national products comes from its government, never a chamber: RUN-PLAN D458)
+    const GCC_ISSUER = { SA: "Ministry of Industry and Mineral Resources", AE: "Ministry of Economy", OM: "Ministry of Commerce, Industry and Investment Promotion", QA: "Ministry of Commerce and Industry", BH: "Ministry of Industry and Commerce", KW: "Ministry of Commerce and Industry" };
+    const cooIssuer = () => (cooForm() === "gcc" && GCC_ISSUER[sup.country]) || `${sup.country} Chamber of Commerce`;
+    add(/certificate of origin|Certificate of origin/, { pdf: () => C.origin(g, { number: f.certs?.coo ?? `${f.key.toUpperCase()}-COO-${R.n}`, date: D.cert, chamber: cooIssuer(), issuedIn: sup.country, form: cooForm() }),
+      fill: () => all(fields({ number: f.certs?.coo ?? `${f.key.toUpperCase()}-COO-${R.n}`, issuingBody: cooIssuer(), date: D.cert, form: cooForm(), issuedIn: sup.country }),
+        async (p) => { if (cooForm() === "gcc") await p.getByText("as the producer", { exact: false }).click().catch(() => {}); }, lineFields(g.lines, "origin")) });
     add(/^Bill of lading|^Sea waybill/, transport("Bill of lading", f.bl ?? `${f.key.toUpperCase()}-BL-${R.n}`));
     add(/^Air waybill/, transport("Air waybill", f.awb ?? `${f.key.toUpperCase()}-AWB-${R.n}`));
     add(/consignment note|CMR/, { pdf: (v) => transport("CMR international consignment note", f.cmr, { consignee: d.cmrConsignee && v === 1 ? d.cmrConsignee : imp.name }).pdf(),
@@ -136,6 +141,8 @@ function matrix(k) {
     add(/^Master's report/, cert("Master's report on live animals", f.certs?.master ?? "MASTER", `Master, ${f.vessel ?? "vessel"}`));
     add(/^Import permit \(PAAF\)/, cert("Import permit", f.certs?.permit ?? "PAAF", "Public Authority for Agriculture Affairs and Fish Resources", { lines: ["State of Kuwait"] }));
     add(/^Import approval \(EPA\)/, cert("Import approval", f.certs?.epa ?? "EPA", "Environment Public Authority", { lines: ["State of Kuwait"] }));
+    // (camera drones: the civil aviation and security approval the importer obtains before shipping, law.ts moi-security)
+    add(/^Approval from the Directorate General of Civil Aviation/, cert("Approval for the import of unmanned aircraft", f.certs?.dgca ?? "DGCA", "Directorate General of Civil Aviation and the Ministry of Interior, General Department of Security Systems", { lines: ["State of Kuwait"] }));
     add(/^Type approval \(CITRA\)/, cert("Type approval certificate", f.certs?.citra ?? "CITRA", "Communication and Information Technology Regulatory Authority", { lines: ["State of Kuwait"], models: f.lines.map((l) => l.model).filter(Boolean).join(", ") }));
     add(/^Bank transfer confirmation/, { pdf: () => C.certificate(null, { title: "MT103 single customer credit transfer", number: `${f.key.toUpperCase()}-MT103-${R.n}`, date: day(-1), issuer: C.BANKS.gulf.name, text: `Ordering customer ${imp.name}; beneficiary ${sup.name}, ${sup.bank?.account}; ${f.currency} ${R.value}.` }),
       fill: () => fields({ number: `${f.key.toUpperCase()}-MT103-${R.n}`, date: day(-1), currency: f.currency, total: R.value, issuingBody: C.BANKS.gulf.name }) });
