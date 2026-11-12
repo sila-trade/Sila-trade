@@ -348,6 +348,10 @@ describe("where a person chooses to work (seats-page.ts)", () => {
     expect(only.regulators).toBeUndefined();
     expect(only.companies[0].line.en).toBe("Customs · Shuwaikh Port · Mona");
   });
+  it("a seat's line doesn't say again what its company's name says (D492)", () => {
+    const admin = seatsPage([{ person: "p-admin", ws: "admin" as never, post: null, name: b("Sila admin"), orgName: b("Sila", "صلة") }], null);
+    expect(admin.companies[0].line).toEqual(b("Sila admin"));
+  });
   it("no company and no invitation: register one; an invitation is accepted, not opened", () => {
     expect(seatsPage([], null).none).toBeDefined();
     const inv = seatsPage([], null, [seat("x", "broker")]);
