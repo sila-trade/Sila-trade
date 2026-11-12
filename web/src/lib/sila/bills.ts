@@ -53,12 +53,16 @@ export function doAgainstWords(st: Pick<State, "orgs" | "docs"> & { bankSets?: B
   const r = readerOf(s, org), collector = s.broker ?? s.importer;
   if (r === "importer" && collector !== s.importer && at === "importer") {
     const c = nameOf(st, collector, b("your broker", "مخلّصكم"));
-    return b(`Give ${c.en} an original bill of lading endorsed by you: the shipping agent issues the delivery order against it.`,
-      `أعطوا ${c.ar} أصل سند شحن مظهّراً منكم، إذ يصدر الوكيل الملاحي إذن التسليم مقابله.`);
+    return b(`Give ${c.en} an original bill of lading endorsed by you: the delivery order is issued against it.`,
+      `أعطوا ${c.ar} أصل سند شحن مظهّراً منكم، إذ يُصدَر إذن التسليم مقابله.`);
   }
+  // (who issues it is the card's own title, by the name the file gives that agent: never renamed "the shipping agent"
+  // here; and the importer that endorses the bill and holds the originals is named once, hosted run n3114, D500)
   const imp = r === "importer" ? b("you", "منكم") : nameOf(st, s.importer, b("the importer", "المستورد"));
-  return b(`The shipping agent issues it against an original bill of lading endorsed by ${imp.en}, and ${line.en}.`,
-    `يصدره الوكيل الملاحي مقابل أصل سند شحن مظهّر ${r === "importer" ? imp.ar : `من ${imp.ar}`}، و${line.ar}.`);
+  if (at === "importer" && r !== "importer") return b(`It is issued against an original bill of lading endorsed by ${imp.en}, which has the original bills of lading.`,
+    `يُصدَر مقابل أصل سند شحن مظهّر من ${imp.ar}، وأصول سند الشحن لديه.`);
+  return b(`It is issued against an original bill of lading endorsed by ${imp.en}, and ${line.en}.`,
+    `يُصدَر مقابل أصل سند شحن مظهّر ${r === "importer" ? imp.ar : `من ${imp.ar}`}، و${line.ar}.`);
 }
 
 /** Where the originals are, as `org` reads it: a sentence's middle ("the original bills of lading are with your bank"). */

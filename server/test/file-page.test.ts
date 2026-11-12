@@ -194,8 +194,9 @@ describe("the delivery order on a paper bill, the documents released through the
     const dlv = file(id).checklist.find((x) => x.type === "DO")!;
     expect(isOpen(dlv)).toBe(true);
     const broker = leadOf(file(id).broker!), importer = leadOf("gulf");
-    expect(broker.body.en).toMatch(/against an original bill of lading endorsed by .+, and .+ has the original bills of lading\./);
-    expect(importer.body.en).toMatch(/^.*Give .+ an original bill of lading endorsed by you: the shipping agent issues the delivery order against it\./);
+    // (the importer that endorses the bill and holds the originals named once, D500)
+    expect(broker.body.en).toMatch(/It is issued against an original bill of lading endorsed by [^,]+, which has the original bills of lading\./);
+    expect(importer.body.en).toMatch(/^.*Give .+ an original bill of lading endorsed by you: the delivery order is issued against it\./);
     expect(importer.body.en).not.toMatch(/nothing for you to do/);
     expect(importer.body.ar).toMatch(/أصل سند شحن مظهّراً منكم/);
   });

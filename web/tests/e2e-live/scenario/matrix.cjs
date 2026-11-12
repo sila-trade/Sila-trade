@@ -142,6 +142,12 @@ function matrix(k) {
     add(/^Import permit \(PAAF\)/, cert("Import permit", f.certs?.permit ?? "PAAF", "Public Authority for Agriculture Affairs and Fish Resources", { lines: ["State of Kuwait"] }));
     add(/^Import approval \(EPA\)/, cert("Import approval", f.certs?.epa ?? "EPA", "Environment Public Authority", { lines: ["State of Kuwait"] }));
     // (camera drones: the civil aviation and security approval the importer obtains before shipping, law.ts moi-security)
+    // (public-health and agricultural pesticides, KGAC agency 37: the Ministry of Health's licence, law.ts moh-rodent)
+    add(/^Approval from the Ministry of Health \(MOH\), Rodent Control Project/, cert("Licence to import pesticides", f.certs?.mohPest ?? `${f.key.toUpperCase()}-MOHP-${R.n}`, "Ministry of Health, Rodent Control Project", { lines: ["State of Kuwait"],
+      text: `The Ministry of Health licenses ${imp.name} to import the pesticides described.` }));
+    // (chemicals: the importer's own signed undertaking to hold them until EPA's laboratory results, library.ts NODISPOSE)
+    add(/^Undertaking not to dispose/, cert("Undertaking not to dispose", `${f.key.toUpperCase()}-UND-${R.n}`, imp.name, { date: day(0),
+      text: `${imp.name} undertakes not to dispose of the chemicals imported under this shipment and to keep them in its warehouse until the Environment Public Authority's laboratories give their results.` }));
     add(/^Approval from the Directorate General of Civil Aviation/, cert("Approval for the import of unmanned aircraft", f.certs?.dgca ?? "DGCA", "Directorate General of Civil Aviation and the Ministry of Interior, General Department of Security Systems", { lines: ["State of Kuwait"] }));
     add(/^Type approval \(CITRA\)/, cert("Type approval certificate", f.certs?.citra ?? "CITRA", "Communication and Information Technology Regulatory Authority", { lines: ["State of Kuwait"], models: f.lines.map((l) => l.model).filter(Boolean).join(", ") }));
     add(/^Bank transfer confirmation/, { pdf: () => C.certificate(null, { title: "MT103 single customer credit transfer", number: `${f.key.toUpperCase()}-MT103-${R.n}`, date: day(-1), issuer: C.BANKS.gulf.name, text: `Ordering customer ${imp.name}; beneficiary ${sup.name}, ${sup.bank?.account}; ${f.currency} ${R.value}.` }),
@@ -242,6 +248,8 @@ function matrix(k) {
     // the action that moves the file (the primary is the last button; a message or a reminder only waits on someone)
     const btns = step.card.locator("a, button").filter({ hasNotText: /^(Message|Remind|Send a message|Share the link|Copy)/ });
     const n = await btns.count();
+    // (a step taken outside Sila, at a counter: nothing to press here, and the file waits on what comes of it)
+    if (!n && (await step.card.getAttribute("data-offline")) !== null) { R.log(who, `acts outside Sila: ${step.title}`); return false; }
     if (!n) { R.gap(`${who.name} is told "${step.title}" with nothing to do it with`); return false; }
     const primary = btns.nth(n - 1);
     const label = (await primary.innerText()).trim();

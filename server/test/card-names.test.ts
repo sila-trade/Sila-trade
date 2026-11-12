@@ -91,4 +91,50 @@ describe("the importer's cards name each party once, as what it is to the docume
     expect(w.body).toMatch(/ are in\. Once it sends them to you, you prepare the declaration here\.$/);
     expect(w.body).not.toContain("Gulf");
   });
+
+  it("the broker collecting the agent's delivery order: the title names the agent, the body the charges, and the step is marked outside Sila", () => {
+    const id = arrived();
+    COMMANDS.askForOrder(st, as("mirqab"), id, "gma");
+    const c = planOf("mirqab", id)!;
+    expect(c.title).toBe("Collect the delivery order from Gulf Maritime Agencies");
+    expect(c.body).toMatch(/^Settle the charges for the consignee the transport document names, and the delivery order is issued into this file\./);
+    expect(c.body).not.toContain("Gulf Maritime");
+    expect(c.offline).toBe(true);
+  });
+
+  it("paying in advance: the cards name the supplier or the importer in the title, never again in the body", () => {
+    const id = COMMANDS.createShipment(st, imp, { mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CFR Shuwaikh",
+      codes: ["940542000000"], share: true, broker: "mirqab", payment: "advance", billKind: "swb" } as NewShipment) as string;
+    COMMANDS.appointBroker(st, imp, "mirqab", true, id); COMMANDS.acceptShipment(st, as("mirqab"), id);
+    COMMANDS.answerOrder(st, as("ningbo"), id, true);
+    COMMANDS.submitDocument(st, as("ningbo"), id, item(id, "PROFORMA").key, pdf("pi"), "link", undefined,
+      { number: "PI-1", currency: "USD", incoterm: "CFR Shuwaikh", total: 10_000, lines: [lamps] } as never);
+    const pay = planOf("gulf", id)!;
+    expect(pay.title).toMatch(/^Pay Ningbo Everbright Lighting/);
+    expect(pay.body).toMatch(/The supplier ships once the money reaches its account\./);
+    expect(pay.body).not.toContain("Ningbo");
+    const broker = planOf("mirqab", id)!;
+    expect(broker.title).toMatch(/payment/);
+    expect(broker.body).toMatch(/confirms that the payment has reached it/);
+    expect(broker.body).not.toMatch(/Gulf [A-Z][a-z]+'s payment/);
+    COMMANDS.submitDocument(st, imp, id, item(id, "SETTLE").key, pdf("mt"), "link", undefined, { number: "STB-MT103-1", currency: "USD", total: 10_000 } as never);
+    const sent = planOf("gulf", id)!;
+    expect(sent.title).toBe("Waiting for Ningbo Everbright Lighting to confirm your payment arrived");
+    expect(sent.body).toMatch(/^The supplier has your bank's transfer confirmation/);
+    expect(sent.body).not.toContain("Ningbo");
+  });
+
+  // (a fungicide: the importer owes the PAAF permit, while the supplier and its forwarder owe theirs; run n3115, D501)
+  it("waiting on more than one other party: their names joined with 'and', never a comma alone", () => {
+    const id = COMMANDS.createShipment(st, imp, { mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CFR Shuwaikh",
+      codes: ["380892900000"], share: true, broker: "mirqab", payment: "open", billKind: "swb", etd: "2026-10-10", eta: "2026-10-30" } as NewShipment) as string;
+    COMMANDS.acceptShipment(st, as("mirqab"), id); COMMANDS.appointBroker(st, imp, "mirqab", true, id);
+    COMMANDS.submitDocument(st, as("ningbo"), id, item(id, "PROFORMA").key, pdf("pi"), "link", undefined,
+      { number: "PI-1", currency: "USD", incoterm: "CFR Shuwaikh", total: 10_000, lines: [{ ...lamps, hs: "380892900000" }] } as never);
+    COMMANDS.nameForwarder(st, as("ningbo"), id, { name: "Origin Freight Ltd", email: "docs@origin-freight.example", country: "CN" });
+    const said = [planOf("mirqab", id)!, planOf("gulf", id)!].map((p) => p.body).join(" ");
+    expect(said).toMatch(/Also waiting for [^.]+ and [^.]+\./);
+    expect(said).not.toMatch(/Also waiting for [^.,]+, [^.,]+\./);
+  });
 });
+

@@ -102,7 +102,8 @@ export function NextStep({ s, me, here, onSubmit, onRemind, onMessage, onOpen, o
     return <button key={a.label} onClick={() => run(a)} className={cls}>{icon}{a.label}</button>;
   };
   return (
-    <section aria-label={say(T_NEXT_STEP_UI.nextStep)}
+    // (a step taken outside Sila, at a counter or in another system: marked for the hosted runs, which read it as such)
+    <section aria-label={say(T_NEXT_STEP_UI.nextStep)} data-offline={plan.offline ? "" : undefined}
       className={cx("mb-5 rounded-xl border p-4 sm:flex sm:flex-wrap sm:items-center sm:gap-x-5 sm:gap-y-3 sm:p-5",
         plan.tone === "do" ? "border-sea-300 bg-white shadow-[0_8px_24px_-18px_rgb(6_18_42/0.35)]" : plan.tone === "fix" ? "border-bad/25 bg-bad-soft/40" : plan.tone === "done" ? "border-ok/25 bg-ok-soft/50" : "border-line bg-surface-solid/70")}>
       <div className="flex min-w-0 flex-1 items-start gap-3 sm:basis-[24rem]">

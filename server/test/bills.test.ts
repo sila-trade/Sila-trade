@@ -111,7 +111,9 @@ describe("where the bank's shipping guarantee stands", () => {
     dlv.doc = "doc-do-test"; dlv.state = "checked"; file().guarantee!.delivered = AT;
     COMMANDS.recordBankRelease(st, imp, FILE, "QB-REL-1");
     expect(planOf("kap").primary?.kind).toBe("guaranteeBack");
-    expect(planOf("kap").body).toMatch(/hand one in, endorsed by you, and take the guarantee back from /);
+    expect(planOf("kap").title).toMatch(/^Hand an original bill of lading to /);
+    // (the agent named by the title alone, D498)
+    expect(planOf("kap").body).toMatch(/hand one in, endorsed by you, and take the guarantee back\.$/);
     expect(planOf("gma").body).toMatch(/give the guarantee back to it/);
     COMMANDS.returnGuarantee(st, { org: "gma", person: "p-gma" }, FILE);
     // (the bank on Sila from here: it records its own cancellation)

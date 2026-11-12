@@ -42,12 +42,12 @@
    "files": {}
   },
   "hand-lists": {
-   "total": 333,
+   "total": 322,
    "files": {
     "web/src/lib/sila/actions.ts": 85,
     "web/src/lib/sila/engine.ts": 61,
-    "web/src/lib/sila/plan.ts": 33,
     "web/src/lib/sila/agency.ts": 26,
+    "web/src/lib/sila/plan.ts": 22,
     "web/src/lib/sila/file-words.ts": 15,
     "web/src/lib/sila/watch-words.ts": 10,
     "web/src/lib/sila/bank.ts": 9,

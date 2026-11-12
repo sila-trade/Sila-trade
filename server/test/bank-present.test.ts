@@ -4,7 +4,8 @@ import { examineBy, nextActs, presentationDue, dueFrom } from "@core/bank";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
-import { seesDoc } from "@core/view";
+import { seesDoc, viewFor } from "@core/view";
+import { planFor } from "@core/plan";
 
 // the bank's advice to the importer: its own document, uploaded with what it asks (the documents' amount)
 const advise = (a: Parameters<typeof COMMANDS.sendAdvice>[1], file: string, setId: string, number: string) => {
@@ -109,4 +110,17 @@ describe("the documents under a credit", () => {
     expect(again.docs).toContain(itemOf("INV").doc!);
     expect(sets().find((x) => x.id === first.id)!.replacedBy).toBe(again.id);
   });
+
+  it("the discrepancies in several documents are said as a list: 'the commercial invoice and …', never a comma alone (D501)", () => {
+    confirmCoo();
+    const first = sets()[0];
+    const docs = [itemOf("INV").doc!, first.docs.find((d) => d !== itemOf("INV").doc!)!];
+    COMMANDS.receiveOriginals(st, bank, FILE, first.id);
+    COMMANDS.recordBankAct(st, bank, FILE, first.id, "discrepant", "QB-DISC-4", "Two documents differ from the credit", docs, { disposal: "holding" });
+    const org = file().importer, v = viewFor(st, org), s = v.shipments.find((x) => x.id === FILE)!, p = Object.values(v.people).find((x) => x.org === org)!;
+    const me = { ws: "trade", org: v.orgs[org], person: p, actor: { org, person: p.id }, admin: true, licensed: true, st: v } as never;
+    const said = [planFor(s, me, Date.now(), { L: (x: { en: string }) => x.en, lang: "en", tx: (en: string) => en } as never)].flatMap((x) => [x?.title, x?.body, ...(x?.also ?? [])]).join(" ");
+    expect(said).toMatch(/The discrepancies are in the [^.,]+ and [^.]+\./);
+  });
 });
+
