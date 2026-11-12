@@ -1347,6 +1347,10 @@ function snapshotOf(where: string) {
     // (and a foreign place the party wrote into the terms itself, "FOB Ningbo": kept as written, termsIn)
     const tf = file(), tp = tf?.termsPlace ?? (tf?.incoterm ? { en: incotermOf(tf.incoterm).place, ar: incotermOf(tf.incoterm).place } : undefined);
     if (tf && tp?.en && termsWords(tf).ar === termsWords(tf).en && !textSeen.has(`typed:${tp.en}`)) { textSeen.add(`typed:${tp.en}`); texts.push(JSON.stringify({ k: "typed", texts: [tp.en] })); }
+    // (and a company's address as it registered it: a city it gave in one language only reads the same in both, on the
+    // order the supplier answers too, "Registered address: Kuwait")
+    for (const o of Object.values(st.orgs)) for (const x of [o.city?.ar === o.city?.en ? o.city?.en : undefined, o.address?.street, o.address?.postCode])
+      if (x && !textSeen.has(`typed:${x}`)) { textSeen.add(`typed:${x}`); texts.push(JSON.stringify({ k: "typed", texts: [x] })); }
     for (const o of Object.values(st.orgs)) if (!textSeen.has(`org:${o.id}:${o.short.en}`)) { textSeen.add(`org:${o.id}:${o.short.en}`); texts.push(JSON.stringify({ k: "org", id: o.id, kind: o.kind, short: o.short, name: o.name })); }
     const put = (r: object) => { const k = JSON.stringify(r); if (!textSeen.has(k)) { textSeen.add(k); texts.push(JSON.stringify({ step, ...r })); } };
     for (const org of parties()) { const e = planOf(org), a = planOf(org, arabic); if (e) put({ k: "plan", role: roleOf(org), who: nm(org), tone: e.tone, en: [e.title, e.body, e.primary?.label, e.secondary?.label], ar: [a?.title, a?.body, a?.primary?.label, a?.secondary?.label] }); }

@@ -15,27 +15,24 @@ import { chooseSeat, currentMe, signInUrl } from "@/lib/live/session";
 import { ArrowLeft, BadgeCheck, Check, ChevronDown, CircleCheck, FilePen, FileUp, Inbox, Lock, Mail, Plus, Wrench } from "lucide-react";
 import { LangToggle } from "@/components/lang-toggle";
 import { Logo } from "@/components/logo";
-import { correctable, FromTo, ItemBadge,  rel, TermsLine, useNow, useSay, useTx, WithRefs } from "@/components/sila/bits";
+import { FromTo, ItemBadge, rel, TermsLine, useNow, useSay, useTx, WithRefs } from "@/components/sila/bits";
 import { releasedCard } from "@/lib/sila/link-card";
-import { cameInWords, claimedWords, datesNowWords, draftCheckWords, forwarderSendsLine, packagesWeight, askedByWords, requestedLine, declineAskedWords, declinedWords, issuerWords, linkClosedWords, linkHeadWords, withdrawnWords, declinedLinkWords, takenBackWords, handedRowWords, linkDoneWords } from "@/lib/sila/link-words";
-import { usuallyWords } from "@/lib/sila/item-words";
-import { submitBlockers } from "@/lib/sila/procedure";
-import { canOpenAsked, canWithdrawAsk, canAcceptOrder, canAddInvoice, canDeclineOrder, canNameForwarder, canReleaseByTelex, canReplace, declinableAs, mustRegister } from "@/lib/sila/policy";
+import { cameInWords, claimedWords, datesNowWords, draftCheckWords, forwarderSendsLine, packagesWeight, requestedLine, declineAskedWords, declinedWords, issuerWords, linkClosedWords, linkHeadWords, withdrawnWords, declinedLinkWords, takenBackWords, linkDoneWords } from "@/lib/sila/link-words";
+import { canOpenAsked, canWithdrawAsk, canAcceptOrder, canAddInvoice, canDeclineOrder, canReleaseByTelex, canReplace, declinableAs, mustRegister } from "@/lib/sila/policy";
 import { MoreInvoices, RequestDocument, ShareAsked } from "./checklist";
 import { Suggestions } from "./suggestions";
 import { Thread } from "@/components/sila/messages";
 import { SubmitModal } from "@/components/sila/submit";
 import { btn, Card, CardHeader, cx, Empty, field, label } from "@/components/ui";
 import { fmtDate, kwDay, kwDayOf } from "@/lib/format";
-import { askedAgain, DOC_GROUPS, docOn, isBill, MODE, sellerCarries } from "@/lib/sila/catalog";
+import { DOC_GROUPS, docOn, isBill, MODE, sellerCarries } from "@/lib/sila/catalog";
 import { useTariff } from "@/components/sila/tariff-codes";
-import {  collectingOf,  handable, handOf,  isOpen, ruleNote } from "@/lib/sila/engine";
-import { ownWarnings } from "@/lib/sila/doc-words";
+import { collectingOf, isOpen } from "@/lib/sila/engine";
 import { HandOver } from "@/components/sila/hand-over";
 import { FinancingCard } from "@/components/sila/financing";
-import { blPreference, sheetOn, sheetTo, type Sheet } from "@/lib/sila/guide";
+import { type Sheet } from "@/lib/sila/guide";
 import type { Me } from "@/lib/sila/me";
-import type { ChecklistItem, Doc, Org, Shipment } from "@/lib/sila/types";
+import type { Doc, Org, Shipment } from "@/lib/sila/types";
 import { onDay } from "@/components/sila/sailing";
 import { answerBl, answerOrder, answerOrderChange, askLine, claimAccount, declineRequest, nameForwarder, openAsked, openedLink, releaseByTelex, sendOriginals, setCarriage, updateDates, useSila, withdrawAsk } from "@/lib/sila/store";
 import { BlPaper } from "@/components/sila/bill";
@@ -54,7 +51,7 @@ import { useT } from "@/components/i18n-provider";
 import { type Bi } from "@/lib/i18n";
 import { DocHelp } from "@/components/sila/explain";
 import { NextStep } from "@/components/sila/next-step";
-import { ALSO_SENT_BY_YOU, askedList, cameIn, datesCard, handedBackShown, partyFilePage, eblHeldCard, originalsCard, REQUESTED_BY_YOU, requestedBy, sentOfOwn, stepsLead } from "@/lib/sila/file-page";
+import { ALSO_SENT_BY_YOU, ASKED_ADD, askedList, askedRowCard, cameIn, datesCard, handedBackShown, partyFilePage, eblHeldCard, originalsCard, REQUESTED_BY_YOU, requestedBy, sentOfOwn, stepsLead } from "@/lib/sila/file-page";
 import { planBi, planFor } from "@/lib/sila/plan";
 import { BlockHeader, wordsOf } from "./page-block";
 import type { PageBlock } from "@/lib/sila/page";
@@ -176,17 +173,7 @@ export function PartyScreen({ token, seat, onDeclined }: { token: string; seat?:
   // has its ship date behind it)
   // (the dates it moves, by the page model: file-page.ts datesCard)
   const dates = datesCard(s, org.id, me.actor);
-  // an eBL is issued in Sila, by the line or by the forwarder for its house bill; a paper bill or a sea waybill is
-  // uploaded as the line or forwarder issued it; a bill issued in Sila is amended there
-  const issuesEbl = s.billKind === "ebl" && org.id !== s.exporter && (org.kind === "carrier" || org.profile === "forwarder");
-  const amendsBl = org.id !== s.exporter && s.bl?.issuer === org.id && !!s.bl.doc;
-  // the supplier names the shipping line, which sends the bill of lading from its own link
-  const asksLine = (it: ChecklistItem) => isBill(it.type) && org.id === s.exporter && it.owner === org.id;
-  // what refuses sending an item (the file cancelled), and what is usually done first: its date, or what the procedure
-  // still has open (procedure.ts), said beside it. The party may send it now all the same; the file records what was open
-  const holds = (it: ChecklistItem) => submitBlockers(st, s, { org: org.id, person: person.id }, it).filter((x) => x.code !== "already_in");
-  const refused = (it: ChecklistItem) => holds(it).find((x) => !x.flag);
-  const usually = (it: ChecklistItem) => say(usuallyWords(st, s, { org: org.id, person: person.id }, it, now));
+  // (each document row, what it says and the one thing the party may do on it: file-page.ts askedRowCard)
 
   // the file's eBL passes through this party: it registers before it issues, holds or passes the eBL (policy:
   // mustRegister, decided on the whole file, which this party's own view of it doesn't show); its documents it sends now
@@ -246,64 +233,51 @@ export function PartyScreen({ token, seat, onDeclined }: { token: string; seat?:
       case "how the goods travel": return <CarriageLine s={s} me={me} card={b.card} />;
       case "what it is asked for": return (
       <Card id="asked" className="mt-6">
-        <BlockHeader title={b.title} sub={b.line} action={bank ? undefined : <button onClick={() => setAdding(true)} className={cx(btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}><Plus className="size-4" />{tx("Add a document", "إضافة مستند")}</button>} />
+        <BlockHeader title={b.title} sub={b.line} action={bank ? undefined : <button onClick={() => setAdding(true)} className={cx(btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}><Plus className="size-4" />{L(ASKED_ADD)}</button>} />
         <ul className="divide-y divide-line">
-          {items.map((it) => {
-            const rule = st.rules.find((r) => r.id === it.rule);
-            // a document in that customs or an agency asked for again, amended or replaced: its new row carries the status
-            const correcting = (x: typeof it) => !x.question && !isOpen(x) && s.checklist.some((y) => y.question && y.type === x.type && isOpen(y));
-            // its own document it handed to another company, still to send: that company sends it (audit C2)
-            const handed = isOpen(it) && !it.doc && it.owner === org.id && handable(s, it) ? handOf(s, it) : undefined;
-            return (
-              <li key={it.key} id={`item-${it.key}`} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-4">
-                <div className="min-w-0 flex-1 basis-64">
-                  <div className="flex items-center gap-1 text-[14px] font-semibold">{L(it.label)}<DocHelp type={it.type} s={s} /></div>
-                  {/* sent: when; still to send: when it's due, once the dates that set it are known */}
-                  <div className="mt-0.5 text-[12px] text-muted">{L(rowLine(it) ?? { en: "", ar: "" })}</div>
-                  {/* what the document must show and how to get it, on demand */}
-                  {isOpen(it) && (rule || sheetOn(st, s, it.type)) && (
-                    <>
-                      <button onClick={() => setHow(how === it.key ? null : it.key)} aria-expanded={how === it.key} className="mt-1.5 inline-flex items-center gap-1 text-[12.5px] font-medium text-accent-text">
-                        {tx("What it needs", "ما يحتاجه")}<ChevronDown className={cx("size-3.5 transition", how === it.key && "rotate-180")} />
-                      </button>
-                      {how === it.key && <>
-                        {/* (and why one asked only on a condition is: the invoice that doesn't certify the origin, O-COO-INV) */}
-                        {rule && (!sheetOn(st, s, it.type)?.shows || rule.when.invoiceUncertified) && <p className="mt-1.5 text-[12.5px] text-muted">{L(ruleNote(rule, s))}</p>}
-                        {it.type === "BL" && blPreference(s) && <p className="mt-1 text-[12.5px] font-medium text-sea-600">{L(blPreference(s)!)}</p>}
-                        {sheetTo(st, s, it.type, it.owner) && <HowTo sheet={sheetTo(st, s, it.type, it.owner)!} />}
-                      </>}
-                    </>
-                  )}
-                  {isBill(it.type) && isOpen(it) && s.billKind === "ebl" && <div className="mt-2"><SellerBankLine s={s} me={me} /></div>}
-                  {isOpen(it) && !handed && TRANSPORT_TYPES.includes(it.type) && (asksLine(it) || canNameForwarder(s, me.actor)) && <WhoSends s={s} me={me} line={asksLine(it)} forwarder={canNameForwarder(s, me.actor)} />}
-                  {it.amendAsked && <div className="mt-2 flex items-start gap-2 rounded-lg bg-mark-soft px-3 py-2 text-[12.5px] text-mark"><Wrench className="mt-px size-3.5 shrink-0" /><span>{L(it.amendAsked.reason)}</span></div>}
-                  {/* a warning on its own document: said to it, the one that corrects a mistake (doc-words.ts ownWarnings) */}
-                  {ownWarnings(s, it, me.org.id).map((w) => <div key={w.en} className="mt-2 flex items-start gap-2 rounded-lg bg-mark-soft px-3 py-2 text-[12.5px] text-mark"><Wrench className="mt-px size-3.5 shrink-0" /><span>{L(w)}</span></div>)}
-                  {it.reason && (it.state === "needs_correction" || (it.addedBy === "customs" && isOpen(it))) && <div className={cx("mt-2 flex items-start gap-2 rounded-lg px-3 py-2 text-[12.5px]", it.addedBy === "customs" ? "bg-mark-soft text-mark" : "bg-bad-soft text-bad")}><Wrench className="mt-px size-3.5 shrink-0" /><span>{askedByWords(st, s, it, me.org.id) && <span className="font-medium">{say(askedByWords(st, s, it, me.org.id)!)}</span>}{L(it.reason)}</span></div>}
-                </div>
-                {/* an amended or replacement copy asked for: its own row carries the status */}
-                {correcting(it)
-                  ? <span className="text-[12px] text-muted">{L(askedAgain(it.type))}</span>
-                  : isOpen(it) && <ItemBadge it={it} quiet />}
-                {/* the line or forwarder issues an eBL in Sila, and amends there a bill it issued in Sila */}
-                {isBill(it.type) && isOpen(it) && (issuesEbl || amendsBl) ? <BlAction s={s} href={seat ? `/trade/bl/?id=${encodeURIComponent(s.id)}` : `/request/bl/?t=${token}`} />
-                  : isOpen(it) && refused(it) ? <span className="text-[12.5px] text-muted">{L(refused(it)!.reason)}</span>
-                  : handed ? <span className="text-[12.5px] text-muted">{say(handedRowWords(st, handed.to))}</span>
-                  : isOpen(it) ? <span className="flex flex-wrap items-center justify-end gap-2">
-                    {usually(it) && <span className="text-[12.5px] text-muted">{usually(it)}</span>}
-                    {it.type === "LC" && bank && <DeclineCredit s={s} me={me} />}
-                    <button onClick={() => setKey(it.key)} className={cx(usually(it) ? btn.secondary : btn.primary, "px-3 py-1.5")}><FileUp className="size-4" />{it.state === "needs_correction" ? tx("Send a correction", "أرسلوا التصحيح") : tx("Upload", "رفع")}</button>
-                  </span>
-                  // the credit's bank amends the credit it issued: a new version, accepted or rejected by the beneficiary
-                  : it.type === "LC" && bank && it.owner === org.id && !s.bankSettled ? <span className="flex flex-wrap items-center justify-end gap-2"><DeclineAmendment s={s} me={me} itemKey={it.key} /><button onClick={() => setKey(it.key)} className={cx(it.amendAsked ? btn.primary : btn.secondary, "px-3 py-1.5")}><FileUp className="size-4" />{tx("Send an amendment", "أرسلوا تعديلاً")}</button></span>
-                  // refused, or returned, by the bank under the credit, or held by Sila's check before it: a corrected version
-                  // its own document, corrected of its own accord while it can change (or refused, or returned, by the
-                  // bank under the credit, or held by Sila's check before it): a corrected version, the earlier one kept
-                  : correctable(st, s, { org: org.id, person: person.id }, it) ? <span className="flex items-center gap-2"><CircleCheck className="size-5 text-ok" /><button onClick={() => setKey(it.key)} className={cx(btn.ghost, "px-2.5 py-1 text-[12.5px]")}><FileUp className="size-4" />{tx("Send a corrected version", "أرسلوا نسخة مصحّحة")}</button></span>
-                  : !correcting(it) && <CircleCheck className="size-5 text-ok" />}
-              </li>
-            );
-          })}
+          {items.map((it) => askedRowCard(st, s, org.id, me.actor, it, now, rowLine)).map((r) => (
+            <li key={r.data.key} id={`item-${r.data.key}`} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-4">
+              <div className="min-w-0 flex-1 basis-64">
+                <div className="flex items-center gap-1 text-[14px] font-semibold">{L(r.name)}<DocHelp type={r.data.type} s={s} /></div>
+                {/* sent: when; still to send: when it's due, once the dates that set it are known */}
+                <div className="mt-0.5 text-[12px] text-muted">{L(r.line ?? { en: "", ar: "" })}</div>
+                {/* what the document must show and how to get it, on demand */}
+                {r.needs && (
+                  <>
+                    <button onClick={() => setHow(how === r.data.key ? null : r.data.key)} aria-expanded={how === r.data.key} className="mt-1.5 inline-flex items-center gap-1 text-[12.5px] font-medium text-accent-text">
+                      {L(r.needs.label)}<ChevronDown className={cx("size-3.5 transition", how === r.data.key && "rotate-180")} />
+                    </button>
+                    {how === r.data.key && <>
+                      {r.needs.note && <p className="mt-1.5 text-[12.5px] text-muted">{L(r.needs.note)}</p>}
+                      {r.needs.preference && <p className="mt-1 text-[12.5px] font-medium text-sea-600">{L(r.needs.preference)}</p>}
+                      {r.needs.sheet && <HowTo sheet={r.needs.sheet} />}
+                    </>}
+                  </>
+                )}
+                {isBill(r.data.type) && r.data.open && s.billKind === "ebl" && <div className="mt-2"><SellerBankLine s={s} me={me} /></div>}
+                {r.whoSends && <WhoSends s={s} me={me} line={r.whoSends.line} forwarder={r.whoSends.forwarder} />}
+                {r.amend && <div className="mt-2 flex items-start gap-2 rounded-lg bg-mark-soft px-3 py-2 text-[12.5px] text-mark"><Wrench className="mt-px size-3.5 shrink-0" /><span>{L(r.amend)}</span></div>}
+                {/* a warning on its own document: said to it, the one that corrects a mistake (doc-words.ts ownWarnings) */}
+                {r.warnings.map((w) => <div key={w.en} className="mt-2 flex items-start gap-2 rounded-lg bg-mark-soft px-3 py-2 text-[12.5px] text-mark"><Wrench className="mt-px size-3.5 shrink-0" /><span>{L(w)}</span></div>)}
+                {r.reason && <div className={cx("mt-2 flex items-start gap-2 rounded-lg px-3 py-2 text-[12.5px]", r.reason.customs ? "bg-mark-soft text-mark" : "bg-bad-soft text-bad")}><Wrench className="mt-px size-3.5 shrink-0" /><span>{r.reason.by && <span className="font-medium">{say(r.reason.by)}</span>}{L(r.reason.text)}</span></div>}
+              </div>
+              {/* an amended or replacement copy asked for: its own row carries the status */}
+              {r.status
+                ? <span className="text-[12px] text-muted">{L(r.status)}</span>
+                : r.data.open && <ItemBadge it={items.find((x) => x.key === r.data.key)!} quiet />}
+              {/* the one thing it may do on the row, or why it may not (file-page.ts askedRowCard) */}
+              {r.act?.kind === "bill" ? <BlAction s={s} href={seat ? `/trade/bl/?id=${encodeURIComponent(s.id)}` : `/request/bl/?t=${token}`} />
+                : r.act?.kind === "refused" || r.act?.kind === "handed" ? <span className="text-[12.5px] text-muted">{L(r.act.line)}</span>
+                : r.act?.kind === "send" ? <span className="flex flex-wrap items-center justify-end gap-2">
+                  {r.act.usually && <span className="text-[12.5px] text-muted">{L(r.act.usually)}</span>}
+                  {r.act.declineCredit && <DeclineCredit s={s} me={me} />}
+                  <button onClick={() => setKey(r.data.key)} className={cx(r.act.primary ? btn.primary : btn.secondary, "px-3 py-1.5")}><FileUp className="size-4" />{L(r.act.label)}</button>
+                </span>
+                : r.act?.kind === "amend" ? <span className="flex flex-wrap items-center justify-end gap-2"><DeclineAmendment s={s} me={me} itemKey={r.data.key} /><button onClick={() => setKey(r.data.key)} className={cx(r.act.primary ? btn.primary : btn.secondary, "px-3 py-1.5")}><FileUp className="size-4" />{L(r.act.label)}</button></span>
+                : r.act?.kind === "corrected" ? <span className="flex items-center gap-2"><CircleCheck className="size-5 text-ok" /><button onClick={() => setKey(r.data.key)} className={cx(btn.ghost, "px-2.5 py-1 text-[12.5px]")}><FileUp className="size-4" />{L(r.act.label)}</button></span>
+                : r.act?.kind === "done" && <CircleCheck className="size-5 text-ok" />}
+            </li>
+          ))}
           {/* what the supplier handed to its forwarder: who sends it now (once in, it is under the forwarder's name below) */}
           {org.id === s.exporter && s.forwarder && sellerCarries(s.incoterm) && s.checklist.filter((i) => i.owner === s.forwarder && !i.question && (isOpen(i) || !i.doc || !seesDoc(st, s, org.id, i.doc))).map((it) => {
             const d = it.doc ? st.docs[it.doc] : undefined;

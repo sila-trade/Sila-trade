@@ -6,21 +6,24 @@ import { creditCancelWords, financingWords } from "./acts-words";
 import { kybStatus } from "./kyb";
 import { amendmentCard, collectionStepList, comingCard, goodsCard, presentCard, presentedCard } from "./bank-card";
 import { guaranteeLine } from "./bills";
-import { billRow, docAs, docOn, isBill, sellerCarries, TRANSPORT_ITEMS } from "./catalog";
-import { agentOf, handable, handOf, hasArrived, isDeclared, isOpen, orderOf, verifyAsk } from "./engine";
+import { askedAgain, billRow, DOC_GROUPS, docAs, docOn, isBill, sellerCarries, TRANSPORT_ITEMS } from "./catalog";
+import { agentOf, handable, handOf, hasArrived, isDeclared, isOpen, orderOf, ruleNote, verifyAsk } from "./engine";
 import { partAr } from "./parties";
 import { sendsForYouWords } from "./file-words";
 import { clock } from "./env";
 import { arrivedWords, brokerWaitsWords, dutyExemptWords, guideItemLine, industryCoverWords, paymentStepWords } from "./guide-words";
 import { onePage, pageNames, pageThings, type PageBlock, type PageStep } from "./page";
 export { pageNames, pageThings };
-import { canAcceptOrder, canAnswerOrderChange, canDate, canHandOver, canOpenAsked, canSendOriginals, canRecordGuarantee, canRecordIndustry, canSetCarriage, declinedOrder, industryLines, mustRegister, type Actor } from "./policy";
+import { canAcceptOrder, canAnswerOrderChange, canDate, canHandOver, canOpenAsked, canSendOriginals, canRecordGuarantee, canRecordIndustry, canNameForwarder, canSetCarriage, declinedOrder, industryLines, mustRegister, type Actor } from "./policy";
 import { stepsOf, stepTitle, UNNAMED_AGENT, type Step } from "./process";
 import { amendmentNote, ownWarnings } from "./doc-words";
-import { askedByWords, askedDueWords, askedItemLine, askedWords, cameInWords, declineAskedWords, handOverAskWords, draftCheckWords, lineIssuesWords, linkHeadWords, originalsCardWords } from "./link-words";
+import { askedByWords, askedDueWords, askedItemLine, askedWords, cameInWords, handedRowWords, declineAskedWords, handOverAskWords, draftCheckWords, lineIssuesWords, linkHeadWords, originalsCardWords } from "./link-words";
 import { releasedCard } from "./link-card";
 import { originalsFor, originalsSentBy } from "./originals";
-import { sendsFor } from "./procedure";
+import { sendsFor, submitBlockers } from "./procedure";
+import { usuallyWords } from "./item-words";
+import { correctable } from "./plan";
+import { blPreference, sheetOn, sheetTo } from "./guide";
 import type { ChecklistItem, Doc, Shipment, State } from "./types";
 import { creditAskedByWords, eblCardWords, eblGoesTo } from "./bank-words";
 import { creditDetails } from "./credit";
@@ -449,3 +452,69 @@ export function askedList(st: State, s: Shipment, org: string, now: number) {
   };
   return { items, held, left, fixes, oneDue, words, line, rowLine };
 }
+
+/** every transport document, by sea, air or road (as the party's page names who sends it) */
+const CARRIAGE_DOCS: string[] = [...DOC_GROUPS.sea, ...DOC_GROUPS.air, ...DOC_GROUPS.road];
+const ASKED = {
+  add: b("Add a document", "إضافة مستند"),
+  needs: b("What it needs", "ما يحتاجه"),
+  upload: b("Upload", "رفع"),
+  correction: b("Send a correction", "أرسلوا التصحيح"),
+  amendment: b("Send an amendment", "أرسلوا تعديلاً"),
+  corrected: b("Send a corrected version", "أرسلوا نسخة مصحّحة"),
+};
+
+/**
+ * One row of what a party is asked for (party-screen.tsx, "what it is asked for"): the document, its line, what it
+ * needs on demand, the notes said on it, and the one thing the party may do on it, or why it may not. The screen draws
+ * the row and decides nothing.
+ */
+export function askedRowCard(st: State, s: Shipment, org: string, a: Actor, it: ChecklistItem, now: number, rowLine: (it: ChecklistItem) => Bi | undefined) {
+  const o = st.orgs[org], bank = o?.kind === "bank", open = isOpen(it);
+  const rule = st.rules.find((r) => r.id === it.rule), sheet = sheetOn(st, s, it.type);
+  // a document in that customs or an agency asked for again, amended or replaced: its new row carries the status
+  const correcting = !it.question && !open && s.checklist.some((y) => y.question && y.type === it.type && isOpen(y));
+  // its own document it handed to another company, still to send: that company sends it (audit C2)
+  const handed = open && !it.doc && it.owner === org && handable(s, it) ? handOf(s, it) : undefined;
+  // an eBL is issued in Sila, by the line or by the forwarder for its house bill; a bill issued in Sila is amended there
+  const issuesEbl = s.billKind === "ebl" && org !== s.exporter && (o?.kind === "carrier" || o?.profile === "forwarder");
+  const amendsBl = org !== s.exporter && s.bl?.issuer === org && !!s.bl.doc;
+  // what refuses sending it (the file cancelled), and what is usually done first, said beside it
+  const refused = submitBlockers(st, s, a, it).filter((x) => x.code !== "already_in").find((x) => !x.flag);
+  const usually = usuallyWords(st, s, a, it, now);
+  const act =
+    isBill(it.type) && open && (issuesEbl || amendsBl) ? { kind: "bill" as const }
+    : open && refused ? { kind: "refused" as const, line: refused.reason }
+    : handed ? { kind: "handed" as const, line: handedRowWords(st, handed.to) }
+    : open ? { kind: "send" as const, label: it.state === "needs_correction" ? ASKED.correction : ASKED.upload, primary: !usually, usually, declineCredit: it.type === "LC" && bank }
+    // the credit's bank amends the credit it issued: a new version, accepted or rejected by the beneficiary
+    : it.type === "LC" && bank && it.owner === org && !s.bankSettled ? { kind: "amend" as const, label: ASKED.amendment, primary: !!it.amendAsked }
+    // its own document, corrected of its own accord while it can change (or refused, or returned, by the bank, or held
+    // by Sila's check before it): a corrected version, the earlier one kept
+    : correctable(st, s, a, it) ? { kind: "corrected" as const, label: ASKED.corrected }
+    : !correcting ? { kind: "done" as const } : undefined;
+  return {
+    data: { key: it.key, type: it.type, open, handed: !!handed },
+    name: it.label, line: rowLine(it),
+    // what the document must show and how to get it, on demand (and why one asked only on a condition is: the invoice
+    // that doesn't certify the origin, O-COO-INV)
+    needs: open && (rule || sheet) ? {
+      label: ASKED.needs,
+      note: rule && (!sheet?.shows || rule.when.invoiceUncertified) ? ruleNote(rule, s) : undefined,
+      preference: it.type === "BL" ? blPreference(s) : undefined,
+      sheet: sheetTo(st, s, it.type, it.owner),
+    } : undefined,
+    // the supplier names the shipping line, which sends the bill from its own link; or names its forwarder
+    whoSends: open && !handed && CARRIAGE_DOCS.includes(it.type) && ((isBill(it.type) && org === s.exporter && it.owner === org) || canNameForwarder(s, a))
+      ? { line: isBill(it.type) && org === s.exporter && it.owner === org, forwarder: canNameForwarder(s, a) } : undefined,
+    amend: it.amendAsked?.reason,
+    // a warning on its own document: said to it, the one that corrects a mistake (doc-words.ts ownWarnings)
+    warnings: ownWarnings(s, it, org),
+    reason: it.reason && (it.state === "needs_correction" || (it.addedBy === "customs" && open)) ? { by: askedByWords(st, s, it, org), text: it.reason, customs: it.addedBy === "customs" } : undefined,
+    // an amended or replacement copy asked for: its own row carries the status
+    status: correcting ? askedAgain(it.type) : undefined,
+    act,
+  };
+}
+export type AskedRow = ReturnType<typeof askedRowCard>;
+export const ASKED_ADD = ASKED.add;
