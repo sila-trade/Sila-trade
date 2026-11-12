@@ -14,7 +14,8 @@ import { POSTS } from "@/lib/sila/catalog";
 import { PARTY } from "@/lib/sila/parties";
 import { LIVE } from "@/lib/mode";
 import { agenciesOn } from "@/lib/sila/env";
-import { acceptInvitation, chooseSeat, currentMe, ensureMe, subscribeMe, type Seat } from "@/lib/live/session";
+import { acceptInvitation, chooseSeat, currentMe, ensureMe, subscribeMe } from "@/lib/live/session";
+import { type SeatCard, seatsPage } from "@/lib/sila/seats-page";
 import { resetLiveState } from "@/lib/live/state";
 import { useSyncExternalStore } from "react";
 
@@ -133,12 +134,7 @@ export default function Page() {
   return LIVE ? <Seats /> : <Workspaces />;
 }
 
-// what each seat's company is: in the trade workspace its own role (an importer, a supplier, a forwarder, a line, a
-// ship agent, a bank), else the workspace
-const KIND: Record<Ws, Bi> = { trade: b("Trading company", "شركة تجارية"), broker: b("Customs brokerage", "مكتب تخليص جمركي"), customs: b("Customs", "الجمارك"), agency: b("Government agency", "جهة حكومية"), admin: b("Sila", "صلة") };
 const ICON: Record<Ws, LucideIcon> = { trade: Building2, broker: BriefcaseBusiness, customs: Landmark, agency: ClipboardCheck, admin: ShieldCheck };
-// customs and the agencies: one folder beside the companies, so a list of twenty regulators doesn't bury them
-const REGULATOR = (x: Seat) => x.ws === "customs" || x.ws === "agency";
 
 /** Live mode: the companies this account works for, each a seat; pick one. */
 function Seats() {
@@ -165,25 +161,22 @@ function Seats() {
     resetLiveState();
     router.push(HOME[ws]);
   };
-  const card = (x: Seat, invited: boolean) => {
-    const Icon = ICON[x.ws];
+  // the page as data (seats-page.ts): each company a card, the regulators folded beside them, the invitations waiting
+  const page = seatsPage(me.seats, me.seat, invitations);
+  const card = (x: SeatCard) => {
+    const Icon = ICON[x.data.ws], invited = x.data.invited;
     return (
-      <section key={x.person} className={cx("glass flex min-w-0 flex-col rounded-xl p-5 shadow-[0_1px_2px_rgb(6_18_42/0.05)]", me.seat === x.person && "border-sea-300")}>
+      <section key={x.data.person} className={cx("glass flex min-w-0 flex-col rounded-xl p-5 shadow-[0_1px_2px_rgb(6_18_42/0.05)]", x.data.here && "border-sea-300")}>
         <span className="grid size-10 place-items-center rounded-lg bg-accent-soft text-sea-600"><Icon className="size-5" strokeWidth={1.75} /></span>
-        <h2 className="mt-4 text-[16px] font-semibold">{L(x.orgName)}</h2>
-        <p className="mb-5 mt-1 text-[13px] text-muted">{L(x.ws === "trade" && x.role ? PARTY[x.role].name : KIND[x.ws])}{x.post ? ` · ${L(POSTS[x.post]?.name ?? { en: x.post, ar: x.post })}` : ""} · {L(x.name)}</p>
-        {failed === x.person && <p role="alert" className="-mt-3 mb-3 text-[12.5px] text-bad">{invited ? (lang === "ar" ? "لم تعد هذه الدعوة صالحة. اطلب دعوة جديدة." : "This invitation is no longer valid. Ask for a new one.") : (lang === "ar" ? "تعذّر الفتح. حاول مرة أخرى." : "It didn't open. Try again.")}</p>}
-        <button disabled={!!busy} onClick={() => void open(x.person, x.ws, invited)} className={cx(invited ? btn.primary : btn.secondary, "mt-auto w-full justify-between")}>
-          {invited ? (lang === "ar" ? "قبول الدعوة والفتح" : "Accept the invitation and open") : lang === "ar" ? "فتح" : "Open"}<ArrowRight className={cx("size-4 rtl:-scale-x-100", !invited && "text-faint")} />
+        <h2 className="mt-4 text-[16px] font-semibold">{L(x.title)}</h2>
+        <p className="mb-5 mt-1 text-[13px] text-muted">{L(x.line)}</p>
+        {failed === x.data.person && <p role="alert" className="-mt-3 mb-3 text-[12.5px] text-bad">{L(x.failed)}</p>}
+        <button disabled={!!busy} onClick={() => void open(x.data.person, x.data.ws, invited)} className={cx(invited ? btn.primary : btn.secondary, "mt-auto w-full justify-between")}>
+          {L(x.act)}<ArrowRight className={cx("size-4 rtl:-scale-x-100", !invited && "text-faint")} />
         </button>
       </section>
     );
   };
-  // the regulators fold away only beside companies; an account that is only regulators lists them
-  const regulators = me.seats.filter(REGULATOR);
-  const fold = regulators.length > 0 && regulators.length < me.seats.length;
-  const companies = fold ? me.seats.filter((x) => !REGULATOR(x)) : me.seats;
-  const here = regulators.some((x) => x.person === me.seat);
   return (
     <main className="min-h-screen bg-ice text-fg">
       <header className="border-b border-line bg-white/70 backdrop-blur-xl">
@@ -199,29 +192,29 @@ function Seats() {
         </div>
       </header>
       <div className="mx-auto max-w-[1200px] px-4 pb-16 pt-10 sm:px-8">
-        <h1 className="title text-[24px] text-fg sm:text-[28px]">{lang === "ar" ? "اختاروا الجهة" : "Choose where to work"}</h1>
+        <h1 className="title text-[24px] text-fg sm:text-[28px]">{L(page.title)}</h1>
         {me.seats.length > 0 ? (
           <div className="mt-8 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {companies.map((x) => card(x, false))}
-            {fold && (
-              <section className={cx("glass flex min-w-0 flex-col rounded-xl p-5 shadow-[0_1px_2px_rgb(6_18_42/0.05)]", here && "border-sea-300", folder && "md:col-span-2 xl:col-span-3")}>
+            {page.companies.map(card)}
+            {page.regulators && (
+              <section className={cx("glass flex min-w-0 flex-col rounded-xl p-5 shadow-[0_1px_2px_rgb(6_18_42/0.05)]", page.regulators.data.here && "border-sea-300", folder && "md:col-span-2 xl:col-span-3")}>
                 <span className="grid size-10 place-items-center rounded-lg bg-accent-soft text-sea-600"><Folder className="size-5" strokeWidth={1.75} /></span>
-                <h2 className="mt-4 text-[16px] font-semibold">{lang === "ar" ? "الجهات الرقابية" : "Regulators"}<span className="ms-2 font-normal tabular-nums text-faint">{regulators.length}</span></h2>
-                <p className="mb-5 mt-1 text-[13px] text-muted">{lang === "ar" ? "الجمارك والجهات الحكومية" : "Customs and the government agencies"}</p>
+                <h2 className="mt-4 text-[16px] font-semibold">{L(page.regulators.title)}<span className="ms-2 font-normal tabular-nums text-faint">{page.regulators.count}</span></h2>
+                <p className="mb-5 mt-1 text-[13px] text-muted">{L(page.regulators.line)}</p>
                 <button aria-expanded={folder} onClick={() => setFolder(!folder)} className={cx(btn.secondary, "mt-auto w-full justify-between", folder && "sm:w-auto sm:gap-8 sm:self-start")}>
                   {folder ? (lang === "ar" ? "إغلاق" : "Close") : lang === "ar" ? "فتح" : "Open"}<ChevronDown className={cx("size-4 text-faint transition-transform", folder && "rotate-180")} />
                 </button>
-                {folder && <div className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">{regulators.map((x) => card(x, false))}</div>}
+                {folder && <div className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">{page.regulators.cards.map(card)}</div>}
               </section>
             )}
           </div>
-        ) : !invitations.length && (
-          <p className="mt-3 max-w-xl text-[14px] text-muted">{lang === "ar" ? "حسابكم ليس مرتبطاً بأي شركة بعد. " : "Your account isn't part of a company yet. "}<Link href="/register/" className="font-medium text-accent-text">{lang === "ar" ? "سجّلوا شركتكم" : "Register your company"}</Link></p>
+        ) : page.none && (
+          <p className="mt-3 max-w-xl text-[14px] text-muted">{L(page.none)}<Link href="/register/" className="font-medium text-accent-text">{lang === "ar" ? "سجّلوا شركتكم" : "Register your company"}</Link></p>
         )}
-        {invitations.length > 0 && (
+        {page.invitations && (
           <>
-            <h2 className={cx("text-[16px] font-semibold", me.seats.length ? "mt-10" : "mt-8")}>{lang === "ar" ? "دعوات بانتظاركم" : "Invitations waiting for you"}<span className="ms-2 font-normal tabular-nums text-faint">{invitations.length}</span></h2>
-            <div className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">{invitations.map((x) => card(x, true))}</div>
+            <h2 className={cx("text-[16px] font-semibold", me.seats.length ? "mt-10" : "mt-8")}>{L(page.invitations.title)}<span className="ms-2 font-normal tabular-nums text-faint">{page.invitations.count}</span></h2>
+            <div className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">{page.invitations.cards.map(card)}</div>
           </>
         )}
       </div>

@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { onePage, type PageBlock } from "@core/page";
+import { seatsPage } from "@core/seats-page";
 
 // The party's page is drawn from its model (the owner's plan, 11 November): the screen draws the model's blocks in their
 // order, and the builder says the page once. Two things hold that up: every block the model has, the screen has a card
@@ -322,6 +323,7 @@ describe("each working page draws from its model", () => {
     ["app/trade/papers/page.tsx", /papersPage\(/],
     ["app/trade/partners/page.tsx", /partnersPage\(/],
     ["app/trade/settings/page.tsx", /settingsPage\(/],
+    ["app/workspaces/page.tsx", /seatsPage\(me\.seats, me\.seat, invitations\)/],
   ];
   it.each(PAGES)("%s", (path, model) => expect(web(path)).toMatch(model));
   it("the account page's cards take their titles and lines from account-page.ts", () => {
@@ -330,5 +332,24 @@ describe("each working page draws from its model", () => {
     expect(screen).not.toMatch(/<h[12][^>]*>\{tx\(/);
     expect(screen).not.toMatch(/text-muted">\{tx\(/);
     expect(screen).toMatch(/apiKeysCard\(orgName, keys\)/);
+  });
+});
+
+describe("where a person chooses to work (seats-page.ts)", () => {
+  const seat = (person: string, ws: "trade" | "broker" | "customs" | "agency", post: string | null = null) => ({ person, ws, post, name: b("Mona"), orgName: b(person) });
+  it("the regulators fold beside the companies, and are listed when they are all there is", () => {
+    const both = seatsPage([seat("a", "trade"), seat("c", "customs", "shuwaikh"), seat("d", "agency")], "c");
+    expect(both.companies.map((x) => x.data.person)).toEqual(["a"]);
+    expect(both.regulators?.count).toBe(2);
+    expect(both.regulators?.data.here).toBe(true);
+    const only = seatsPage([seat("c", "customs", "shuwaikh")], null);
+    expect(only.regulators).toBeUndefined();
+    expect(only.companies[0].line.en).toBe("Customs · Shuwaikh Port · Mona");
+  });
+  it("no company and no invitation: register one; an invitation is accepted, not opened", () => {
+    expect(seatsPage([], null).none).toBeDefined();
+    const inv = seatsPage([], null, [seat("x", "broker")]);
+    expect(inv.none).toBeUndefined();
+    expect(inv.invitations?.cards[0].act.en).toBe("Accept the invitation and open");
   });
 });

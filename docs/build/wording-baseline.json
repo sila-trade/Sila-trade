@@ -3,7 +3,7 @@
  "total": 0,
  "files": {},
  "named": {
-  "total": 453,
+  "total": 452,
   "files": {
    "web/src/components/sila/new-shipment.tsx": 50,
    "web/src/components/sila/entry.tsx": 30,
@@ -65,7 +65,6 @@
    "web/src/components/sila/sheet.tsx": 2,
    "web/src/components/sila/team.tsx": 2,
    "web/src/components/site/shell.tsx": 2,
-   "web/src/app/account/page.tsx": 1,
    "web/src/app/admin/monitoring/page.tsx": 1,
    "web/src/app/admin/reset/page.tsx": 1,
    "web/src/app/agency/file/page.tsx": 1,
