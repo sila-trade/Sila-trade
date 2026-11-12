@@ -3,7 +3,7 @@
  "total": 0,
  "files": {},
  "named": {
-  "total": 443,
+  "total": 440,
   "files": {
    "web/src/components/sila/new-shipment.tsx": 46,
    "web/src/components/sila/entry.tsx": 30,
@@ -48,7 +48,6 @@
    "web/src/app/not-found.tsx": 3,
    "web/src/components/sila/add-document.tsx": 3,
    "web/src/components/sila/kyb.tsx": 3,
-   "web/src/components/sila/party-screen.tsx": 3,
    "web/src/components/sila/submit.tsx": 3,
    "web/src/components/sila/verify-company.tsx": 3,
    "web/src/app/agency/questions/page.tsx": 2,
@@ -89,7 +88,7 @@
   }
  },
  "placed": {
-  "total": 86,
+  "total": 85,
   "files": {
    "web/src/lib/sila/guide.ts": 12,
    "web/src/components/sila/bill.tsx": 7,
@@ -111,7 +110,6 @@
    "web/src/app/solutions/government/page.tsx": 1,
    "web/src/app/solutions/importers/page.tsx": 1,
    "web/src/components/sila/new-shipment.tsx": 1,
-   "web/src/components/sila/party-screen.tsx": 1,
    "web/src/components/sila/place-picker.tsx": 1,
    "web/src/components/sila/sailing.tsx": 1,
    "web/src/lib/sila/actions.ts": 1,

@@ -49,6 +49,8 @@ import { bankKeeps, bankRole, bankSpace,  seesDoc, viewFor } from "@/lib/sila/vi
 import { HOME, useSession } from "@/lib/auth";
 import { useT } from "@/components/i18n-provider";
 import { type Bi } from "@/lib/i18n";
+import { blActionWords, PARTY_UI } from "@/lib/sila/party-words";
+import { UI } from "@/lib/sila/ui-words";
 import { DocHelp } from "@/components/sila/explain";
 import { NextStep } from "@/components/sila/next-step";
 import { ALSO_SENT_BY_YOU, ASKED_ADD, askedList, askedRowCard, cameIn, datesCard, handedBackShown, partyFilePage, eblHeldCard, originalsCard, REQUESTED_BY_YOU, requestedBy, sentOfOwn, stepsLead } from "@/lib/sila/file-page";
@@ -124,27 +126,27 @@ export function PartyScreen({ token, seat, onDeclined }: { token: string; seat?:
   if (LIVE && !link.ready && !link.failed) return <Loading />;
   if (mine) return <Loading />;
   // a suspended company acts on no file: said before any one file's state
-  if (link.failed === "company_suspended") return frame(<Card><Empty icon="inbox" title={tx("Your company's account is suspended", "حساب شركتكم معلّق")} sub={tx("Write to sila.team.kw@gmail.com to reinstate it.", "راسلونا على sila.team.kw@gmail.com لإعادة تفعيله.")} /></Card>);
-  if (link.failed === "file_cancelled") return frame(<Card><Empty icon="inbox" title={tx("This shipment was cancelled", "أُلغيت هذه الشحنة")} sub={tx("Nothing more is needed from you for it.", "لا شيء مطلوب منكم بعد الآن لهذه الشحنة.")} /></Card>);
+  if (link.failed === "company_suspended") return frame(<Card><Empty icon="inbox" title={say(PARTY_UI.fail.suspended)} sub={say(PARTY_UI.fail.suspendedSub)} /></Card>);
+  if (link.failed === "file_cancelled") return frame(<Card><Empty icon="inbox" title={say(PARTY_UI.fail.cancelled)} sub={say(PARTY_UI.fail.cancelledSub)} /></Card>);
   if (link.failed === "link_done") return frame(<Card><Empty icon="inbox" title={say(linkDoneWords().title)} sub={say(linkDoneWords().sub)} /></Card>);
   if (link.failed === "link_withdrawn") { const w = withdrawnWords(); return frame(<Card><Empty icon="inbox" title={say(w.title)} sub={say(w.sub)} /></Card>); }
   if (link.failed === "link_declined") { const w = declinedLinkWords(); return frame(<Card><Empty icon="inbox" title={say(w.title)} sub={say(w.sub)} /></Card>); }
   if (link.failed === "link_taken_back") { const w = takenBackWords(); return frame(<Card><Empty icon="inbox" title={say(w.title)} sub={say(w.sub)} /></Card>); }
-  if (link.failed === "link_closed") return frame(<Card><Empty icon="inbox" title={tx("This link no longer works", "لم يعد هذا الرابط يعمل")} sub={tx("You are no longer on this shipment, or its exchange space has closed.", "لم تعودوا طرفاً في هذه الشحنة، أو أُغلقت مساحة التبادل.")} /></Card>);
+  if (link.failed === "link_closed") return frame(<Card><Empty icon="inbox" title={say(PARTY_UI.fail.closed)} sub={say(PARTY_UI.fail.closedSub)} /></Card>);
   // declined from here just now: the file left this party's view at once, and the page says what it declined (from the
   // file's record, which outlives the screen's own state)
   const gone = !s && req0 ? all.shipments.find((x) => x.id === req0.shipment) : undefined;
   const down = gone?.turnedDown?.filter((d) => d.org === req0!.to).at(-1);
   if (gone && down) { const w = declinedWords(all, gone, down.as); return frame(<Card><Empty icon="inbox" title={say(w.title)} sub={say(w.sub)} /></Card>); }
-  if (!req || !s || !org || !person) return frame(<Card><Empty icon="inbox" title={tx("This link is not valid", "هذا الرابط غير صالح")} sub={tx("It may have expired or already been used.", "ربما انتهت صلاحيته أو استُخدم.")} /></Card>);
-  if (org.suspended) return frame(<Card><Empty icon="inbox" title={tx("Your company's account is suspended", "حساب شركتكم معلّق")} sub={say(linkClosedWords(st, s, org).suspended)} /></Card>);
+  if (!req || !s || !org || !person) return frame(<Card><Empty icon="inbox" title={say(PARTY_UI.fail.invalid)} sub={say(PARTY_UI.fail.invalidSub)} /></Card>);
+  if (org.suspended) return frame(<Card><Empty icon="inbox" title={say(PARTY_UI.fail.suspended)} sub={say(linkClosedWords(st, s, org).suspended)} /></Card>);
   // (titled as its step is)
   const closed = linkClosedWords(st, s, org);
   if (closed.cancelled) return frame(<Card><Empty icon="inbox" title={say(closed.cancelled.title)} sub={say(closed.cancelled.sub)} /></Card>);
   // not signed in: the company's account, where this file is
   if (inAccount && session === null) return frame(
     <Card><Empty icon="inbox" title={say(closed.signedOut.title)} sub={say(closed.signedOut.sub)}
-      action={<a href={signInUrl({ to: `/request/?t=${encodeURIComponent(token)}`, lang })} className={btn.primary}>{tx("Sign in", "تسجيل الدخول")}</a>} /></Card>);
+      action={<a href={signInUrl({ to: `/request/?t=${encodeURIComponent(token)}`, lang })} className={btn.primary}>{say(UI.signIn)}</a>} /></Card>);
   const me: Me = seat ? { ...seat, st } : { ws: "trade", org, person, actor: { org: org.id, person: person.id }, admin: true, licensed: false, st, via: token };
   // a bank: the importer's exchange space with it, open until it closes
   const bank = org.kind === "bank";
@@ -158,7 +160,7 @@ export function PartyScreen({ token, seat, onDeclined }: { token: string; seat?:
   const head = linkHeadWords(st, s, org, { from: req.from, space, now });
   // a bank the goods are consigned to still releases them after its space closed, a bank holding the file's eBL still
   // passes it on, and the issuing bank's shipping guarantee stands until it comes back
-  if (bank && !space && !bankKeeps(st, s, org.id)) return frame(<Card><Empty icon="inbox" title={tx("This space is closed", "هذه المساحة مغلقة")} sub={say(closed.spaceClosed)} /></Card>);
+  if (bank && !space && !bankKeeps(st, s, org.id)) return frame(<Card><Empty icon="inbox" title={say(PARTY_UI.fail.spaceClosed)} sub={say(closed.spaceClosed)} /></Card>);
   // everything this party owes on the file, what its list says and each document's line (file-page.ts askedList, what
   // the walks read)
   // (where the seller's documents for the bank come on the page: file-page.ts presentsFirst, in the page's block list)
@@ -329,7 +331,7 @@ export function PartyScreen({ token, seat, onDeclined }: { token: string; seat?:
         )}
         {!seat && <div className="mb-1 flex items-center gap-1.5 text-[13px] text-muted"><Lock className="size-3.5" />{say(head.secure)}</div>}
         <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
-          <h1 className="title text-[24px] text-fg sm:text-[28px]">{!bank && issuing ? tx("The delivery order", "إذن التسليم") : say(head.title)}</h1>
+          <h1 className="title text-[24px] text-fg sm:text-[28px]">{!bank && issuing ? say(PARTY_UI.deliveryOrder) : say(head.title)}</h1>
           {!preview && !ordering && <RequestDocument s={s} me={me} />}
         </div>
         {/* where it stands for this party and the one thing to do now: the step Sila holds for it, as on every screen;
@@ -372,7 +374,7 @@ export function PartyScreen({ token, seat, onDeclined }: { token: string; seat?:
  * whoever named it names another.
  */
 function DeclineAsked({ s, me, onDone, card }: { s: Shipment; me: Me; onDone: (w: { title: Bi; sub: Bi }) => void; card?: unknown }) {
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   const [open, setOpen] = useState(false);
   const [why, setWhy] = useState("");
   const as = declinableAs(s, me.org.id);
@@ -392,7 +394,7 @@ function DeclineAsked({ s, me, onDone, card }: { s: Shipment; me: Me; onDone: (w
           <textarea id="asked-why" rows={3} value={why} onChange={(e) => setWhy(e.target.value)} maxLength={500} className={field} />
           <div className="flex flex-wrap gap-2">
             <button disabled={!why.trim()} onClick={async () => { const done = w.done; await declineRequest(me.actor, s.id, why.trim()); onDone(done); }} className={btn.danger}>{title}</button>
-            <button onClick={() => { setOpen(false); setWhy(""); }} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>
+            <button onClick={() => { setOpen(false); setWhy(""); }} className={btn.ghost}>{say(UI.cancel)}</button>
           </div>
         </div>
       )}
@@ -512,13 +514,13 @@ function useClaim(org: Org, token: string) {
 
 /** Once claimed: where the account stands, and the e-mail sent once more only on request. */
 function Claimed({ org, c }: { org: Org; c: ReturnType<typeof useClaim> }) {
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   return LIVE
-    ? <div className="flex items-start gap-3"><Mail className="size-6 shrink-0 text-sea-500" /><div><div className="text-[14px] font-semibold">{tx("Check your e-mail", "تحققوا من بريدكم")}</div><p className="mt-1 text-[12.5px] text-muted"><WithRefs text={say(claimedWords(org))} /></p>
-      {c.again ? <p role="status" className="mt-2 text-[12.5px] text-muted">{tx("Sent again.", "أُرسل مرة أخرى.")}</p>
-        : <button onClick={() => c.resend()} className={cx(btn.secondary, "mt-2 px-3 py-1.5 text-[12.5px]")}>{tx("Send the e-mail again", "أرسلوا البريد مرة أخرى")}</button>}
+    ? <div className="flex items-start gap-3"><Mail className="size-6 shrink-0 text-sea-500" /><div><div className="text-[14px] font-semibold">{say(PARTY_UI.account.checkEmail)}</div><p className="mt-1 text-[12.5px] text-muted"><WithRefs text={say(claimedWords(org))} /></p>
+      {c.again ? <p role="status" className="mt-2 text-[12.5px] text-muted">{say(PARTY_UI.account.sentAgain)}</p>
+        : <button onClick={() => c.resend()} className={cx(btn.secondary, "mt-2 px-3 py-1.5 text-[12.5px]")}>{say(PARTY_UI.account.sendAgain)}</button>}
       <div className="mt-2"><Problem text={c.problem} /></div></div></div>
-    : <div className="flex items-start gap-3"><BadgeCheck className="size-6 shrink-0 text-sea-500" /><div><div className="text-[14px] font-semibold">{tx("Your Sila account is set up", "حسابكم في صلة جاهز")}</div></div></div>;
+    : <div className="flex items-start gap-3"><BadgeCheck className="size-6 shrink-0 text-sea-500" /><div><div className="text-[14px] font-semibold">{say(PARTY_UI.account.setUp)}</div></div></div>;
 }
 
 /**
@@ -526,7 +528,7 @@ function Claimed({ org, c }: { org: Org; c: ReturnType<typeof useClaim> }) {
  * across many files). One line, opened on demand; for a supplier, offered once its verification is given.
  */
 function AccountLine({ org, token, card }: { org: Org; token: string; card?: unknown }) {
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   // (the line as the page model has it: party-cards.ts accountLineCard)
   const w = (card as AccountLineCard | undefined) ?? accountLineCard(org)!;
   const [open, setOpen] = useState(false);
@@ -543,11 +545,11 @@ function AccountLine({ org, token, card }: { org: Org; token: string; card?: unk
       <div className="flex flex-wrap items-center justify-between gap-3">
         <span className="min-w-0"><span className="font-medium">{say(w.title)}</span>
           <span className="block text-[12.5px] text-muted">{say(w.line)}</span></span>
-        {!open && <button onClick={() => setOpen(true)} className={cx(btn.secondary, "shrink-0 px-3 py-1.5 text-[12.5px]")}>{tx("Create my account", "إنشاء حسابي")}</button>}
+        {!open && <button onClick={() => setOpen(true)} className={cx(btn.secondary, "shrink-0 px-3 py-1.5 text-[12.5px]")}>{say(PARTY_UI.account.create)}</button>}
       </div>
       {open && <div className="mt-3 flex flex-wrap items-end gap-3">
-        <div className="min-w-48 flex-1"><label htmlFor="acc-name" className={label}>{tx("Your name", "اسمكم")}</label><input id="acc-name" value={name} onChange={(e) => setName(e.target.value)} className={field} /></div>
-        <button disabled={!name.trim()} onClick={() => claim(name)} className={btn.primary}>{tx("Create my account", "إنشاء حسابي")}</button>
+        <div className="min-w-48 flex-1"><label htmlFor="acc-name" className={label}>{say(UI.yourName)}</label><input id="acc-name" value={name} onChange={(e) => setName(e.target.value)} className={field} /></div>
+        <button disabled={!name.trim()} onClick={() => claim(name)} className={btn.primary}>{say(PARTY_UI.account.create)}</button>
         <TermsLine act="account" className="w-full" />
       </div>}
       {LIVE && <div className="mt-2"><Problem text={problem} /></div>}
@@ -561,7 +563,7 @@ function AccountLine({ org, token, card }: { org: Org; token: string; card?: unk
 /** Registering before the eBL reaches this party: it is issued, held and passed only between companies on Sila. */
 function AccountCard({ s, org, token, card }: { s: Shipment; org: Org; token: string; card?: unknown }) {
   const { L } = useT();
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   // (the card as the page model has it: party-cards.ts eblAccountCard)
   const w = (card as EblAccountCard | undefined) ?? eblAccountCard(s, org)!;
   const [name, setName] = useState("");
@@ -580,12 +582,12 @@ function AccountCard({ s, org, token, card }: { s: Shipment; org: Org; token: st
           <h2 className="text-[15px] font-semibold">{say(w.title)}</h2>
           <p className="mt-1 text-[12.5px] text-muted">{say(w.line)}</p>
           <div className="mt-4 grid gap-3 sm:grid-cols-3">
-            <div><label className={label}>{tx("Company", "الشركة")}</label><input readOnly aria-label={tx("Company", "الشركة")} value={L(org.name)} className={cx(field, "bg-surface-2")} /></div>
-            <div><label className={label}>{tx("E-mail", "البريد")}</label><input readOnly aria-label={tx("E-mail", "البريد")} value={org.email} className={cx(field, "ltr bg-surface-2")} /></div>
-            <div><label className={label}>{tx("Your name", "اسمكم")}</label><input value={name} onChange={(e) => setName(e.target.value)} aria-label={tx("Your name", "اسمكم")} className={field} /></div>
+            <div><label className={label}>{say(UI.company)}</label><input readOnly aria-label={say(UI.company)} value={L(org.name)} className={cx(field, "bg-surface-2")} /></div>
+            <div><label className={label}>{say(UI.email)}</label><input readOnly aria-label={say(UI.email)} value={org.email} className={cx(field, "ltr bg-surface-2")} /></div>
+            <div><label className={label}>{say(UI.yourName)}</label><input value={name} onChange={(e) => setName(e.target.value)} aria-label={say(UI.yourName)} className={field} /></div>
           </div>
           {LIVE && <div className="mt-3"><Problem text={problem} /></div>}
-          <button disabled={!name.trim()} onClick={() => claim(name)} className={cx(btn.primary, "mt-4")}>{tx("Register", "سجّلوا")}</button>
+          <button disabled={!name.trim()} onClick={() => claim(name)} className={cx(btn.primary, "mt-4")}>{say(PARTY_UI.account.register)}</button>
           <TermsLine act="register" className="mt-2" />
         </>
       )}
@@ -598,7 +600,7 @@ function AccountCard({ s, org, token, card }: { s: Shipment; org: Org; token: st
  * until it opens it (openAsked). Its own work stays its step; this is what arrived for it meanwhile.
  */
 function CameIn({ s, me }: { s: Shipment; me: Me }) {
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   const [view, setView] = useState<string | null>(null);
   const came = cameIn(me.st, s, me.actor);
   if (!came.length && !view) return null;
@@ -613,7 +615,7 @@ function CameIn({ s, me }: { s: Shipment; me: Me }) {
               <span className="block text-[13.5px] font-medium text-fg">{say(w.title)}</span>
               <span className="block text-[12px] text-muted">{say(w.received)}</span>
             </span>
-            <button onClick={() => { setView(d.id); openAsked(me.actor, s.id, i.key); }} className={cx(btn.primary, "shrink-0 px-3 py-1.5")}>{tx("Open it", "افتحوه")}</button>
+            <button onClick={() => { setView(d.id); openAsked(me.actor, s.id, i.key); }} className={cx(btn.primary, "shrink-0 px-3 py-1.5")}>{say(UI.openIt)}</button>
           </div>
         );
       })}
@@ -628,7 +630,7 @@ function CameIn({ s, me }: { s: Shipment; me: Me }) {
  */
 function RequestedByYou({ s, me, block }: { s: Shipment; me: Me; block?: PageBlock }) {
   const { L } = useT();
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   const [view, setView] = useState<string | null>(null);
   // (and once one is in, it can be shared with another company on the file: ShareAsked)
   const asks = requestedBy(s, me.org.id);
@@ -647,9 +649,9 @@ function RequestedByYou({ s, me, block }: { s: Shipment; me: Me; block?: PageBlo
                 <span className="block truncate text-[12px] text-muted">{say(requestedLine(me.st, i))}</span>
               </span>
               {d ? <>
-                <button onClick={() => { setView(d.id); if (canOpenAsked(me.st, s, me.actor, i.key)) openAsked(me.actor, s.id, i.key); }} className="shrink-0 text-[12.5px] font-medium text-accent-text">{tx("View", "عرض")}</button>
+                <button onClick={() => { setView(d.id); if (canOpenAsked(me.st, s, me.actor, i.key)) openAsked(me.actor, s.id, i.key); }} className="shrink-0 text-[12.5px] font-medium text-accent-text">{say(UI.view)}</button>
                 <ShareAsked s={s} me={me} it={i} />
-              </> : canWithdrawAsk(i, me.actor) && <button onClick={() => withdrawAsk(me.actor, s.id, i.key)} className="shrink-0 text-[12.5px] font-medium text-accent-text">{tx("Withdraw", "اسحبوا الطلب")}</button>}
+              </> : canWithdrawAsk(i, me.actor) && <button onClick={() => withdrawAsk(me.actor, s.id, i.key)} className="shrink-0 text-[12.5px] font-medium text-accent-text">{say(UI.withdraw)}</button>}
             </li>
           );
         })}
@@ -665,7 +667,7 @@ function RequestedByYou({ s, me, block }: { s: Shipment; me: Me; block?: PageBlo
  */
 function SentByYou({ s, me, block }: { s: Shipment; me: Me; block?: PageBlock }) {
   const { L, lang } = useT();
-  const tx = useTx();
+  const say = useSay();
   const [view, setView] = useState<string | null>(null);
   const [replacing, setReplacing] = useState<Doc | null>(null);
   const docs = sentOfOwn(me.st, s, me.org.id);
@@ -681,10 +683,10 @@ function SentByYou({ s, me, block }: { s: Shipment; me: Me; block?: PageBlock })
                 <span className="block truncate text-[13px] font-medium">{L(docOn(s, d.type))}{d.version > 1 && <span className="text-faint"> · v{d.version}</span>}</span>
                 <span className="block truncate text-[12px] text-muted"><span className="ltr font-mono">{d.number}</span> · {fmtDate(d.at, lang)}</span>
               </span>
-              <span className="text-[12.5px] font-medium text-accent-text">{tx("View", "عرض")}</span>
+              <span className="text-[12.5px] font-medium text-accent-text">{say(UI.view)}</span>
             </button>
             {/* (a collecting bank replaces its request in its step for the importer's answer) */}
-            {canReplace(me.st, s, me.actor, d) && !(d.type === "BANKADV" && s.payment === "cad" && s.bank === me.org.id) && <button onClick={() => setReplacing(d)} className="shrink-0 pe-5 text-[12.5px] font-medium text-accent-text">{tx("New version", "إصدار جديد")}</button>}
+            {canReplace(me.st, s, me.actor, d) && !(d.type === "BANKADV" && s.payment === "cad" && s.bank === me.org.id) && <button onClick={() => setReplacing(d)} className="shrink-0 pe-5 text-[12.5px] font-medium text-accent-text">{say(PARTY_UI.newVersion)}</button>}
           </li>
         ))}
       </ul>
@@ -700,7 +702,7 @@ function SentByYou({ s, me, block }: { s: Shipment; me: Me; block?: PageBlock })
  * for: what is still out first.
  */
 function ReleasedToYou({ s, me, block }: { s: Shipment; me: Me; block?: PageBlock }) {
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   const [view, setView] = useState<string | null>(null);
   // the documents sent to this party, by the company that sent them (link-card.ts): the same for every company
   // (a block carries its sender's documents, as the walks read them: file-page.ts releasedBlocks)
@@ -732,7 +734,7 @@ function ReleasedToYou({ s, me, block }: { s: Shipment; me: Me; block?: PageBloc
                       {x.returned && <span className="block text-[12px] font-medium text-warn">{say(x.returned)}</span>}
                       {x.creditCopy && <span className="block text-[12px] text-muted">{say(x.creditCopy)}</span>}
                     </span>
-                    <span className="text-[12.5px] font-medium text-accent-text">{tx("View", "عرض")}</span>
+                    <span className="text-[12.5px] font-medium text-accent-text">{say(UI.view)}</span>
                   </button>
                 </li>
               );
@@ -751,7 +753,7 @@ function ReleasedToYou({ s, me, block }: { s: Shipment; me: Me; block?: PageBloc
  */
 function DatesUpdate({ s, me, dates, block }: { s: Shipment; me: Me; dates: NonNullable<ReturnType<typeof datesCard>>; block?: PageBlock }) {
   const { ship, arrive } = dates;
-  const tx = useTx();
+  
   const [etd, setEtd] = useState(kwDayOf(s.etd));
   const [eta, setEta] = useState(kwDayOf(s.eta));
   const [saved, setSaved] = useState(false);
@@ -765,14 +767,14 @@ function DatesUpdate({ s, me, dates, block }: { s: Shipment; me: Me; dates: NonN
           {wordsOf(block, { title: dates.title }).title && <h2 className="text-[13.5px] font-semibold">{say(wordsOf(block, { title: dates.title }).title!)}</h2>}
           {saved && <p className="mt-0.5 text-[12.5px] text-muted">{say(datesNowWords(saved))}</p>}
         </div>
-        {ship && <div className="w-44"><label className="mb-1 block text-[12px] text-muted" htmlFor="d-ship">{etd && etd <= today ? tx("Shipped", "الشحن") : tx("Ships", "الشحن")}</label><input id="d-ship" type="date" value={etd} onChange={(e) => { setEtd(e.target.value); setSaved(false); }} className={field} aria-label={tx("New ship date", "موعد الشحن الجديد")} /></div>}
-        {arrive && <div className="w-44"><label className="mb-1 block text-[12px] text-muted" htmlFor="d-arrive">{eta && eta <= today ? tx("Arrived", "الوصول") : tx("Arrives", "الوصول")}</label><input id="d-arrive" type="date" min={etd} value={eta} onChange={(e) => { setEta(e.target.value); setSaved(false); }} className={field} aria-label={tx("New arrival date", "موعد الوصول الجديد")} /></div>}
+        {ship && <div className="w-44"><label className="mb-1 block text-[12px] text-muted" htmlFor="d-ship">{etd && etd <= today ? say(PARTY_UI.dates.shipped) : say(PARTY_UI.dates.ships)}</label><input id="d-ship" type="date" value={etd} onChange={(e) => { setEtd(e.target.value); setSaved(false); }} className={field} aria-label={say(PARTY_UI.dates.newShip)} /></div>}
+        {arrive && <div className="w-44"><label className="mb-1 block text-[12px] text-muted" htmlFor="d-arrive">{eta && eta <= today ? say(PARTY_UI.dates.arrived) : say(PARTY_UI.dates.arrives)}</label><input id="d-arrive" type="date" min={etd} value={eta} onChange={(e) => { setEta(e.target.value); setSaved(false); }} className={field} aria-label={say(PARTY_UI.dates.newArrival)} /></div>}
         <button disabled={!changed || (!!eta && !!etd && eta < etd)} onClick={() => {
           // a later sailing pushes the arrival back by the same days unless the arrival was changed too
           const shift = s.etd && s.eta && etd && eta === kwDay(s.eta) ? Math.round((new Date(etd).getTime() - new Date(kwDay(s.etd)).getTime()) / 86_400_000) : 0;
           const newEtd = etd ? onDay(s.etd, etd) : undefined, newEta = shift ? new Date(new Date(s.eta!).getTime() + shift * 86_400_000).toISOString() : eta ? onDay(s.eta, eta) : undefined;
           updateDates(me.actor, s.id, newEtd, newEta); setSaved(true);
-        }} className={btn.secondary}>{tx("Update", "حدّثوا")}</button>
+        }} className={btn.secondary}>{say(UI.update)}</button>
       </div>
     </div>
   );
@@ -801,17 +803,17 @@ function OriginalsCard({ s, me, block }: { s: Shipment; me: Me; block?: PageBloc
       {said.line && <p className="mt-0.5 text-[12.5px] text-muted">{say(said.line)}</p>}
       {!sent && <>
         <div className="mt-3 flex flex-wrap items-end gap-3">
-          {owed.how === "courier" && <div className="w-48"><label htmlFor="orig-courier" className={label}>{tx("Courier", "شركة البريد")}</label><input id="orig-courier" value={courier} onChange={(e) => setCourier(e.target.value)} maxLength={80} className={field} /></div>}
-          <div className="w-48"><label htmlFor="orig-ref" className={label}>{owed.how === "courier" ? tx("Tracking number", "رقم التتبع") : tx("Truck or consignment note (optional)", "الشاحنة أو إشعار الشحن (اختياري)")}</label><input id="orig-ref" value={ref} onChange={(e) => setRef(e.target.value)} maxLength={80} className={field} /></div>
-          <button disabled={owed.how === "courier" && !courier.trim()} onClick={() => { try { setErr(""); sendOriginals(me.actor, s.id, courier, ref); } catch (e) { setErr(problemText(e, tx)); } }} className={btn.primary}>{tx("Record sending them", "سجّلوا الإرسال")}</button>
+          {owed.how === "courier" && <div className="w-48"><label htmlFor="orig-courier" className={label}>{say(PARTY_UI.originals.courier)}</label><input id="orig-courier" value={courier} onChange={(e) => setCourier(e.target.value)} maxLength={80} className={field} /></div>}
+          <div className="w-48"><label htmlFor="orig-ref" className={label}>{owed.how === "courier" ? say(PARTY_UI.originals.tracking) : say(PARTY_UI.originals.truck)}</label><input id="orig-ref" value={ref} onChange={(e) => setRef(e.target.value)} maxLength={80} className={field} /></div>
+          <button disabled={owed.how === "courier" && !courier.trim()} onClick={() => { try { setErr(""); sendOriginals(me.actor, s.id, courier, ref); } catch (e) { setErr(problemText(e, tx)); } }} className={btn.primary}>{say(PARTY_UI.originals.record)}</button>
         </div>
         {/* a paper bill no bank holds title through: surrendered at origin instead, the carrier releasing it by telex */}
         {owed.bills && canReleaseByTelex(st, s, me.actor) && (telex
           ? <div className="mt-3 flex flex-wrap items-end gap-3 border-t border-line pt-3">
               <div className="w-48"><label htmlFor="telex-ref" className={label}>{say(w.releaseRef)}</label><input id="telex-ref" value={ref} onChange={(e) => setRef(e.target.value)} maxLength={80} className={field} /></div>
-              <button onClick={() => { try { setErr(""); releaseByTelex(me.actor, s.id, ref); } catch (e) { setErr(problemText(e, tx)); } }} className={btn.secondary}>{tx("Record the telex release", "سجّلوا الإفراج البرقي")}</button>
+              <button onClick={() => { try { setErr(""); releaseByTelex(me.actor, s.id, ref); } catch (e) { setErr(problemText(e, tx)); } }} className={btn.secondary}>{say(PARTY_UI.originals.recordTelex)}</button>
             </div>
-          : <p className="mt-3 text-[12.5px] text-muted">{say(w.surrender)} <button onClick={() => setTelex(true)} className="font-medium text-accent-text">{tx("Released by telex", "إفراج برقي")}</button></p>)}
+          : <p className="mt-3 text-[12.5px] text-muted">{say(w.surrender)} <button onClick={() => setTelex(true)} className="font-medium text-accent-text">{say(PARTY_UI.originals.telex)}</button></p>)}
         {err && <p className="mt-2 text-[12.5px] text-bad">{err}</p>}
       </>}
     </Card>
@@ -858,17 +860,15 @@ const goTo = (id: string) => requestAnimationFrame(() => document.getElementById
 
 /** The issuer's way into the eBL, and where it stands: started, with the shipper, approved, or being amended. */
 function BlAction({ s, href }: { s: Shipment; href: string }) {
-  const tx = useTx();
-  const state = s.bl?.state;
-  if (state === "checking") return <span className="text-[12.5px] text-muted">{tx("With the shipper to check", "لدى الشاحن للمراجعة")}</span>;
-  return <Link href={href} className={cx(btn.primary, "px-3 py-1.5")}><FilePen className="size-4" />{!s.bl ? tx("Issue the eBL in Sila", "أصدروا سند الشحن الإلكتروني في صلة")
-    : s.bl.doc ? (state === "changes" ? tx("Make the change", "أجروا التعديل") : tx("Amend it", "عدّلوها"))
-    : state === "approved" ? tx("Issue it", "أصدروها") : state === "changes" ? tx("Make the change", "أجروا التعديل") : tx("Continue", "تابعوا")}</Link>;
+  const { L } = useT();
+  const w = blActionWords(s);
+  if (w.checking) return <span className="text-[12.5px] text-muted">{L(w.checking)}</span>;
+  return <Link href={href} className={cx(btn.primary, "px-3 py-1.5")}><FilePen className="size-4" />{L(w.label)}</Link>;
 }
 
 /** The shipper checks the draft eBL: approve it, or ask for a change. */
 function DraftCheck({ s, me, block }: { s: Shipment; me: Me; block?: PageBlock }) {
-  const tx = useTx();
+  
   const [change, setChange] = useState(false);
   const [note, setNote] = useState("");
   const w = ((block?.card as ReturnType<typeof draftCheckWords>) ?? draftCheckWords(me.st, s, me.org.id))!, say = useSay();
@@ -881,12 +881,12 @@ function DraftCheck({ s, me, block }: { s: Shipment; me: Me; block?: PageBlock }
       <div className="px-5 py-4"><BlPaper f={s.bl!} st={me.st} /></div>
       <div className="space-y-2 border-t border-line px-5 py-4">
         {change ? <>
-          <label className={label} htmlFor="bl-change">{tx("What should change", "ما الذي يجب تعديله")}</label>
+          <label className={label} htmlFor="bl-change">{say(PARTY_UI.draft.whatChange)}</label>
           <textarea id="bl-change" rows={2} value={note} onChange={(e) => setNote(e.target.value)} className={field} />
-          <div className="flex flex-wrap gap-2"><button disabled={!note.trim()} onClick={() => answerBl(me.actor, s.id, false, note)} className={btn.primary}>{tx("Send to the issuer", "أرسلوا إلى المُصدِر")}</button><button onClick={() => setChange(false)} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button></div>
+          <div className="flex flex-wrap gap-2"><button disabled={!note.trim()} onClick={() => answerBl(me.actor, s.id, false, note)} className={btn.primary}>{say(PARTY_UI.draft.send)}</button><button onClick={() => setChange(false)} className={btn.ghost}>{say(UI.cancel)}</button></div>
         </> : <div className="flex flex-wrap gap-2">
-          <button onClick={() => answerBl(me.actor, s.id, true)} className={btn.primary}><CircleCheck className="size-4" />{tx("Approve the draft", "اعتمدوا المسودة")}</button>
-          <button onClick={() => setChange(true)} className={btn.secondary}>{tx("Ask for a change", "اطلبوا تعديلاً")}</button>
+          <button onClick={() => answerBl(me.actor, s.id, true)} className={btn.primary}><CircleCheck className="size-4" />{say(PARTY_UI.draft.approve)}</button>
+          <button onClick={() => setChange(true)} className={btn.secondary}>{say(PARTY_UI.draft.ask)}</button>
         </div>}
       </div>
     </Card>
@@ -923,7 +923,7 @@ function CarriageLine({ s, me, card }: { s: Shipment; me: Me; card?: unknown }) 
  */
 function WhoSends({ s, me, line, forwarder }: { s: Shipment; me: Me; line: boolean; forwarder: boolean }) {
   const { L } = useT();
-  const tx = useTx();
+  const say = useSay();
   // (the lines that carry this way; none chosen until the supplier picks one)
   const lines = linesFor(me.st, s), issuer = issuerWords(s);
   const [who, setWho] = useState<"line" | "forwarder" | null>(null);
@@ -939,23 +939,23 @@ function WhoSends({ s, me, line, forwarder }: { s: Shipment; me: Me; line: boole
   return (
     <div id="line" className="mt-2 rounded-lg bg-ice-50 px-3 py-2.5 text-[12.5px]">
       <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
-        <span className="text-muted">{tx("Who sends it?", "من يرسله؟")}</span>
+        <span className="text-muted">{say(PARTY_UI.whoSends.who)}</span>
         {line && pick("line", L(issuer.who))}
-        {forwarder && pick("forwarder", tx("Your forwarder", "وكيل شحنكم"))}
-        {s.billKind !== "ebl" && <span className="text-faint">{tx("Or upload it yourselves.", "أو ارفعوه بأنفسكم.")}</span>}
+        {forwarder && pick("forwarder", say(PARTY_UI.whoSends.forwarder))}
+        {s.billKind !== "ebl" && <span className="text-faint">{say(PARTY_UI.whoSends.yourselves)}</span>}
       </div>
       {who && (
         <div className="mt-2 grid gap-2 sm:grid-cols-2">
           {who === "line" && (
             <select aria-label={L(issuer.list)} value={f.line} onChange={(e) => setF({ ...f, line: e.target.value })} className={cx(field, "sm:col-span-2")}>
-              <option value="" disabled>{tx("Choose", "اختاروا")}</option>
+              <option value="" disabled>{say(UI.choose)}</option>
               {lines.map((o) => <option key={o.id} value={o.id}>{L(o.short)}</option>)}
               <option value="__new">{L(issuer.other)}</option>
             </select>
           )}
           {named && <>
-            <input aria-label={who === "line" ? L(issuer.name) : tx("Forwarder's company name", "اسم شركة وكيل الشحن")} placeholder={who === "line" ? L(issuer.name) : tx("Forwarder's company name", "اسم شركة وكيل الشحن")} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} className={field} />
-            <input aria-label={tx("Its e-mail", "بريدها الإلكتروني")} placeholder={tx("Its e-mail", "بريدها الإلكتروني")} type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} className={cx(field, "ltr")} />
+            <input aria-label={who === "line" ? L(issuer.name) : say(PARTY_UI.whoSends.fwdName)} placeholder={who === "line" ? L(issuer.name) : say(PARTY_UI.whoSends.fwdName)} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} className={field} />
+            <input aria-label={say(UI.itsEmail)} placeholder={say(UI.itsEmail)} type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} className={cx(field, "ltr")} />
           </>}
           <button disabled={!ok} onClick={send} className={cx(btn.primary, "sm:col-span-2")}>{L(issuer.ask(who, s.billKind === "ebl"))}</button>
         </div>
@@ -970,7 +970,7 @@ function WhoSends({ s, me, line, forwarder }: { s: Shipment; me: Me; line: boole
  */
 function EblHeld({ s, me, block }: { s: Shipment; me: Me; block?: PageBlock }) {
   const { L } = useT();
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   // the eBL itself, as issued: what its holder holds, with the holder's own acts on it (an amendment asked of its issuer)
   const [viewing, setViewing] = useState(false);
   // who holds it now and what this party does with it, from the rules core (file-page.ts eblHeldCard, what the walks read)
@@ -985,19 +985,19 @@ function EblHeld({ s, me, block }: { s: Shipment; me: Me; block?: PageBlock }) {
   return (
     <Card id="ebl" className={cx("mt-6", (held || askedMe) && "border-sea-300")}>
       <BlockHeader title={wordsOf(block, { title: w.title, line: w.sub }).title} sub={wordsOf(block, { title: w.title, line: w.sub }).line}
-        action={<button onClick={() => setViewing(true)} className={cx(btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}>{tx("View the eBL", "اعرضوا سند الشحن")}</button>} />
+        action={<button onClick={() => setViewing(true)} className={cx(btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}>{say(PARTY_UI.ebl.view)}</button>} />
       {held && <div className="px-5 py-4"><TitlePass s={s} doc={doc} me={me} /></div>}
       {askedMe && <div className="px-5 py-4"><SurrenderAnswer s={s} me={me} doc={doc} bare /></div>}
       {/* surrendered to this agent: the bill's particulars it issues the delivery order against */}
       {((e.state === "surrendered" && e.holder === org) || (askedMe && ask!.why === "delivery")) && (
         <dl className="grid grid-cols-1 gap-x-6 gap-y-2 border-t border-line px-5 py-4 text-[12.5px] sm:grid-cols-2">
           {([
-            [tx("eBL", "سند الشحن"), doc.number, true],
-            [tx("Vessel and voyage", "السفينة والرحلة"), [doc.vessel, doc.voyage].filter(Boolean).join(" · "), true],
-            [tx("Containers", "الحاويات"), doc.container ?? "", true],
-            [tx("Packages · gross weight", "الطرود · الوزن القائم"), say(packagesWeight(doc)), false],
-            [tx("Consignee", "المرسل إليه"), L(consigneeBox(me.st, doc) ?? { en: "", ar: "" }), false],
-            [tx("Deliver to", "التسليم إلى"), name(s.importer), false],
+            [say(PARTY_UI.ebl.number), doc.number, true],
+            [say(PARTY_UI.ebl.vessel), [doc.vessel, doc.voyage].filter(Boolean).join(" · "), true],
+            [say(PARTY_UI.ebl.containers), doc.container ?? "", true],
+            [say(PARTY_UI.ebl.packages), say(packagesWeight(doc)), false],
+            [say(PARTY_UI.ebl.consignee), L(consigneeBox(me.st, doc) ?? { en: "", ar: "" }), false],
+            [say(PARTY_UI.ebl.deliverTo), name(s.importer), false],
           ] as [string, string, boolean][]).filter(([, v]) => !!v).map(([k, v, mono]) => (
             <div key={k}><dt className="text-muted">{k}</dt><dd className={cx("font-medium", mono && "ltr font-mono")}>{v}</dd></div>
           ))}
@@ -1011,12 +1011,12 @@ function EblHeld({ s, me, block }: { s: Shipment; me: Me; block?: PageBlock }) {
 /** For the sender: what the document must show, who issues or stamps it, where, and a tip. */
 function HowTo({ sheet }: { sheet: Sheet }) {
   const { L } = useT();
-  const tx = useTx();
+  const say = useSay();
   return (
     <div className="mt-2 space-y-2 rounded-xl bg-surface-2 px-3.5 py-3 text-[12.5px] leading-relaxed text-muted">
-      {sheet.shows && <div><span className="font-medium text-fg">{tx("It must show", "يجب أن يتضمن")}</span><ul className="mt-1 space-y-0.5">{sheet.shows.map((x) => <li key={x.en} className="flex gap-2"><span aria-hidden className="mt-2 size-1 shrink-0 rounded-full bg-faint" />{L(x)}</li>)}</ul></div>}
-      <div><span className="font-medium text-fg">{tx("Who issues it", "من يصدره")}</span> · {L(sheet.who)}</div>
-      {sheet.where && <div><span className="font-medium text-fg">{tx("Where", "أين")}</span> · {L(sheet.where)}</div>}
+      {sheet.shows && <div><span className="font-medium text-fg">{say(PARTY_UI.sheet.mustShow)}</span><ul className="mt-1 space-y-0.5">{sheet.shows.map((x) => <li key={x.en} className="flex gap-2"><span aria-hidden className="mt-2 size-1 shrink-0 rounded-full bg-faint" />{L(x)}</li>)}</ul></div>}
+      <div><span className="font-medium text-fg">{say(PARTY_UI.sheet.whoIssues)}</span> · {L(sheet.who)}</div>
+      {sheet.where && <div><span className="font-medium text-fg">{say(PARTY_UI.sheet.where)}</span> · {L(sheet.where)}</div>}
       {sheet.tip && <div>{L(sheet.tip)}</div>}
     </div>
   );
