@@ -135,6 +135,16 @@ describe("a document set's page is drawn from its model", () => {
   });
 });
 
+describe("the set as printed draws the card its model carries", () => {
+  const model = web("lib/sila/set-page.ts"), screen = web("components/sila/bank-set.tsx");
+  it("the printed set's block carries the set's card, and the screen reads what each document was replaced by from it", () => {
+    // (the walks read the card where the model has it, in place of a list of the screen's words)
+    expect(model).toMatch(/id: "the set as printed", shown: true, card: page \}/);
+    expect(screen).toMatch(/page\.find\(\(b\) => b\.id === "the set as printed"\)\?\.card/);
+    expect(screen).not.toMatch(/say\(replacedSince\(newer/);
+  });
+});
+
 describe("the agency's file is drawn from its model", () => {
   const model = web("lib/sila/agency-page.ts"), screen = web("app/agency/file/page.tsx");
   const ids = new Set([...model.matchAll(/\{ id: "([^"]+)"/g)].map((m) => m[1]));

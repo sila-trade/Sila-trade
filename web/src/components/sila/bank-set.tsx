@@ -27,7 +27,7 @@ import { SetAtBank } from "./bank-acts";
 
 import { bankSetHref } from "@/lib/sila/plan";
 import { HOME } from "@/lib/sila/home";
-import { bankSetsCard, seesSet } from "@/lib/sila/bank-card";
+import { bankSetsCard, seesSet, type setPage } from "@/lib/sila/bank-card";
 import { bankSetPage, setMakerPage } from "@/lib/sila/set-page";
 import type { PageBlock } from "@/lib/sila/page";
 import { BlockHeader } from "./page-block";
@@ -192,6 +192,9 @@ export function BankSetPrint({ s, me, set, token, back }: { s: Shipment; me: Me;
   // the page as its model has it (set-page.ts bankSetPage): its heading, where it stands at the bank, the checks against
   // the terms for the seller who made it, and the set as printed; each said once
   const page = bankSetPage(st, s, set, me.org.id, me.actor) ?? [];
+  // (the set as printed, as its block carries it: each document replaced since, as the walks read it)
+  const printed = page.find((b) => b.id === "the set as printed")?.card as ReturnType<typeof setPage> | undefined;
+  const replaced = (d: { id: string }, i: number) => printed?.replaced[i] ?? (newer(d.id) ? replacedSince(newer(d.id)!.version) : undefined);
   // a collection's reference is the collecting bank's own: given when it took it on, or with its presentation
   const colRef = s.payment === "cad" && set.to === s.bank ? (collectingOf(s)?.ref || set.acts?.find((x) => x.kind === "presented")?.ref) : undefined;
   const facts: [string, React.ReactNode][] = [
@@ -274,7 +277,7 @@ export function BankSetPrint({ s, me, set, token, back }: { s: Shipment; me: Me;
                 <span className="min-w-0 flex-1">
                   <span className="block font-medium">{L(docAs(s, d))}{d.version > 1 ? ` v${d.version}` : ""}</span>
                   <span className="block text-muted"><span className="ltr font-mono">{d.number}</span> · {fmtDate(d.date, lang)}</span>
-                  {newer(d.id) && <span className="block text-warn">{say(replacedSince(newer(d.id)!.version))}</span>}
+                  {replaced(d, i) && <span className="block text-warn">{say(replaced(d, i)!)}</span>}
                 </span>
               </li>
             ))}
@@ -293,7 +296,7 @@ export function BankSetPrint({ s, me, set, token, back }: { s: Shipment; me: Me;
                 {docs.map((d, i) => (
                   <tr key={d.id}>
                     <td className="py-1 pe-3 tabular-nums text-muted">{i + 2}</td>
-                    <td className="py-1 pe-3">{L(docAs(s, d))}{d.version > 1 ? ` v${d.version}` : ""}{newer(d.id) && <span className="block text-warn print:hidden">{say(replacedSince(newer(d.id)!.version))}</span>}</td>
+                    <td className="py-1 pe-3">{L(docAs(s, d))}{d.version > 1 ? ` v${d.version}` : ""}{replaced(d, i) && <span className="block text-warn print:hidden">{say(replaced(d, i)!)}</span>}</td>
                     <td className="ltr py-1 pe-3 text-start font-mono">{d.number}</td>
                     <td className="py-1 pe-3 whitespace-nowrap">{fmtDate(d.date, lang)}</td>
                     {/* a certificate is issued by its chamber or authority; the company that sent it is on its page */}

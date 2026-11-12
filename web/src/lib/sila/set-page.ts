@@ -82,7 +82,7 @@ export function bankSetPage(st: State, s: Shipment, set: BankSet, org: string, a
       rows: set.terms.map((r) => ({ kind: r.ok === null ? "not checked" : r.ok ? "agrees" : "differs", heading: r.label, line: r.detail })) },
     // the set as printed: its cover (the case, the parties, the documents with their fingerprints, the reference to verify)
     // and every document in it, the record itself
-    { id: "the set as printed", shown: true },
+    { id: "the set as printed", shown: true, card: page },
   ];
   return onePage(blocks, pageNames(st, s), pageThings(s));
 }

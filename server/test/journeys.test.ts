@@ -1028,7 +1028,9 @@ function ownWords(org: string): { screen: string; words: { en: string; ar: strin
   const lead = p && pa ? { title: { en: p.title, ar: pa.title }, body: { en: typeof p.body === "string" ? p.body : "", ar: typeof pa.body === "string" ? pa.body : "" }, step: p.step, links: [p.primary, p.secondary].flatMap((x) => x?.kind === "link" ? [x.href] : []) } : undefined;
   // (its cards, and the originals sent back: what the list of the screen's words held; the step leading the page and the
   // guide's steps are held to the page's own checks, saidTwiceOnPage, and to the file, staleWords, as they were)
-  const sheet = org === seen.broker ? carriedWords(declarationSheetPage(v, seen, actor(org)), "its declaration sheet") : [];
+  // (and each document set's page it sees: set-page.ts bankSetPage, the set as printed carrying its card)
+  const sheet = [...(org === seen.broker ? carriedWords(declarationSheetPage(v, seen, actor(org)), "its declaration sheet") : []),
+    ...(v.bankSets ?? []).filter((x) => x.shipment === seen.id).flatMap((set) => carriedWords(bankSetPage(v, seen, set, org, actor(org)) ?? [], "a set's page"))];
   if (!fileViewHere(seen, org)) return lead ? carriedWords(partyFilePage(v, seen, org, actor(org), lead), "its page on the file") : [];
   const own = ownFilePage(v, seen, org, actor(org), lead, undefined, org === seen.broker ? "broker" : "trade");
   return [...(["overview", "documents", "customs"] as const).flatMap((tab) => carriedWords(own[tab], `its file's ${tab} tab`, ["the originals back"])), ...sheet];
