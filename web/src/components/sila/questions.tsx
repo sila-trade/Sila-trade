@@ -13,11 +13,13 @@ import { askableDocs } from "@/lib/sila/customs-card";
 import { askSendWords } from "@/lib/sila/customs-words";
 import { useT } from "../i18n-provider";
 import { Badge, btn, Card, cx, field } from "../ui";
-import { AnswerBy, byOf, useSay, useTx } from "./bits";
+import { AnswerBy, byOf, useSay } from "./bits";
 import { DocModal } from "./paper";
 import { uploadForAnswerWords } from "@/lib/sila/doc-words";
 import { AddDocument } from "./add-document";
 import { questionsCard, type QuestionsCard } from "@/lib/sila/own-cards";
+import { QUESTIONS_UI } from "@/lib/sila/customs-ui";
+import { UI } from "@/lib/sila/ui-words";
 
 /**
  * Questions from customs and the agencies on a file, each a conversation: the officer asks, the importer or its broker
@@ -32,13 +34,13 @@ import { questionsCard, type QuestionsCard } from "@/lib/sila/own-cards";
  */
 export function AttachDoc({ s, st, org, value, onChange }: { s: Shipment; st: State; org: string; value: string; onChange: (id: string) => void }) {
   const { L } = useT();
-  const tx = useTx();
+  const say = useSay();
   // (each document's latest version: an earlier one it replaced isn't offered under the same name, D255)
   const docs = currentDocs(st, s).filter((d) => seesDoc(st, s, org, d));
   if (!docs.length) return null;
   return (
-    <select value={value} onChange={(e) => onChange(e.target.value)} aria-label={tx("Send a document with it", "أرسلوا مستنداً معها")} className={cx(field, "w-auto max-w-[16rem] shrink-0 py-2")}>
-      <option value="">{tx("No document", "دون مستند")}</option>
+    <select value={value} onChange={(e) => onChange(e.target.value)} aria-label={say(QUESTIONS_UI.sendADocumentWithIt)} className={cx(field, "w-auto max-w-[16rem] shrink-0 py-2")}>
+      <option value="">{say(QUESTIONS_UI.noDocument)}</option>
       {docs.map((d) => <option key={d} value={d}>{L(docOn(s, st.docs[d].type))}{st.docs[d].number ? ` · ${st.docs[d].number}` : ""}</option>)}
     </select>
   );
@@ -47,7 +49,6 @@ export function AttachDoc({ s, st, org, value, onChange }: { s: Shipment; st: St
 export function Questions({ s, me, card }: { s: Shipment; me: Me; card?: QuestionsCard }) {
   const { L, lang } = useT();
   const say = useSay();
-  const tx = useTx();
   const [text, setText] = useState("");
   // the documents the officer asks for with it, and the day to answer by (its own to give)
   const [asking, setAsking] = useState<DocType[]>([]);
@@ -68,7 +69,7 @@ export function Questions({ s, me, card }: { s: Shipment; me: Me; card?: Questio
   const byId = new Map(s.customs.questions.map((q) => [q.id, q]));
   const qs = c.rows.map((r) => byId.get(r.data.id)!);
   const person = (id: string) => L(me.st.people[id]?.name ?? { en: "—", ar: "—" });
-  const asker = (q: (typeof qs)[number]) => (q.org ? L(me.st.orgs[q.org]?.short ?? { en: "", ar: "" }) : tx("Customs", "الجمارك"));
+  const asker = (q: (typeof qs)[number]) => (q.org ? L(me.st.orgs[q.org]?.short ?? { en: "", ar: "" }) : say(QUESTIONS_UI.customs));
   const send = (qid: string) => { const v = reply[qid]?.trim(); if (!v) return; replyQuestion(me.actor, s.id, qid, { en: v, ar: v }, picked(qid) || undefined); setReply({ ...reply, [qid]: "" }); setAttach({ ...attach, [qid]: "" }); if (upload?.qid === qid) setUpload(null); };
   // a document asked for is the importer's side to give, or to answer another way (an inspection in Kuwait): the answer
   // settles the request, and the one who asked decides what follows
@@ -100,25 +101,25 @@ export function Questions({ s, me, card }: { s: Shipment; me: Me; card?: Questio
                   <li key={i} className={cx("max-w-[92%] rounded-lg px-3 py-2 text-[13px]", m.gov ? "bg-mark-soft/60" : "ms-auto bg-ice-100")}>
                     <div className="text-[11.5px] text-muted"><span className="font-medium text-fg">{person(m.by)}</span>{m.gov ? ` · ${asker(q)}` : ""} · {fmtDate(m.at, lang, true)}</div>
                     <p className="mt-0.5 whitespace-pre-line text-fg">{L(m.text)}</p>
-                    {m.doc && me.st.docs[m.doc] && <p className="mt-1 text-[12.5px]">{L(docOn(s, me.st.docs[m.doc].type))} <span className="ltr font-mono text-muted">{me.st.docs[m.doc].number}</span> <button type="button" onClick={() => setViewing(m.doc!)} className="font-medium text-sea-600 hover:underline">{tx("View", "عرض")}</button></p>}
+                    {m.doc && me.st.docs[m.doc] && <p className="mt-1 text-[12.5px]">{L(docOn(s, me.st.docs[m.doc].type))} <span className="ltr font-mono text-muted">{me.st.docs[m.doc].number}</span> <button type="button" onClick={() => setViewing(m.doc!)} className="font-medium text-sea-600 hover:underline">{say(UI.view)}</button></p>}
                   </li>
                 ))}
                 {/* answered with a document: its number, and the document itself */}
                 {q.answer?.doc && me.st.docs[q.answer.doc] && !q.thread?.some((x) => x.doc === q.answer!.doc) && (
                   <li className="ms-auto max-w-[92%] rounded-lg bg-ok-soft px-3 py-2 text-[12.5px]">
-                    {L(docOn(s, me.st.docs[q.answer.doc].type))} <span className="ltr font-mono text-muted">{me.st.docs[q.answer.doc].number}</span> <button onClick={() => setViewing(q.answer!.doc!)} className="font-medium text-sea-600 hover:underline">{tx("View", "عرض")}</button>
+                    {L(docOn(s, me.st.docs[q.answer.doc].type))} <span className="ltr font-mono text-muted">{me.st.docs[q.answer.doc].number}</span> <button onClick={() => setViewing(q.answer!.doc!)} className="font-medium text-sea-600 hover:underline">{say(UI.view)}</button>
                   </li>
                 )}
               </ol>
               {canReplyQuestion(me.st, me.actor, s, q) && (
                 <form onSubmit={(e) => { e.preventDefault(); send(q.id); }} className="mt-2.5 flex gap-2">
-                  <input value={reply[q.id] ?? ""} onChange={(e) => setReply({ ...reply, [q.id]: e.target.value })} aria-label={tx("Reply", "ردّ")}
-                    placeholder={gov ? tx("Reply", "ردّ") : q.type ? tx("Reply, or send the document from the checklist", "ردّوا، أو أرسلوا المستند من القائمة") : tx("Your answer", "إجابتكم")} className={cx(field, "py-2")} />
+                  <input value={reply[q.id] ?? ""} onChange={(e) => setReply({ ...reply, [q.id]: e.target.value })} aria-label={say(QUESTIONS_UI.reply)}
+                    placeholder={gov ? say(QUESTIONS_UI.reply) : q.type ? say(QUESTIONS_UI.replyOrSendTheDocument) : say(QUESTIONS_UI.yourAnswer)} className={cx(field, "py-2")} />
                   {!gov && <AttachDoc s={s} st={me.st} org={me.org.id} value={picked(q.id)} onChange={(id) => { setAttach({ ...attach, [q.id]: id }); if (upload?.qid === q.id) setUpload(null); }} />}
                   {!gov && <button type="button" onClick={() => setUpload({ qid: q.id, had: seen, open: true })} title={L(uploadForAnswerWords.hint)} className={cx(btn.secondary, "shrink-0 py-2")}><Paperclip className="size-4" />{L(uploadForAnswerWords.button)}</button>}
-                  <button disabled={!reply[q.id]?.trim()} className={cx(btn.primary, "py-2")}><Send className="size-4 rtl:-scale-x-100" />{tx("Send", "أرسلوا")}</button>
+                  <button disabled={!reply[q.id]?.trim()} className={cx(btn.primary, "py-2")}><Send className="size-4 rtl:-scale-x-100" />{say(QUESTIONS_UI.send)}</button>
                   {!gov && q.state === "open" && s.checklist.some((i) => i.question === q.id && isOpen(i)) && (
-                    <button type="button" disabled={!reply[q.id]?.trim()} onClick={() => answer(q.id)} className={cx(btn.secondary, "shrink-0 py-2")}>{tx("Answer without it", "أجيبوا دونه")}</button>
+                    <button type="button" disabled={!reply[q.id]?.trim()} onClick={() => answer(q.id)} className={cx(btn.secondary, "shrink-0 py-2")}>{say(QUESTIONS_UI.answerWithoutIt)}</button>
                   )}
                 </form>
               )}
@@ -128,10 +129,10 @@ export function Questions({ s, me, card }: { s: Shipment; me: Me; card?: Questio
       </ul>
       {gov && (
         <div className="space-y-2 border-t border-line px-5 py-4">
-          <div className="text-[13px] font-semibold">{tx("Ask the importer and its broker", "اسألوا المستورد ومخلّصه")}</div>
-          <textarea value={text} onChange={(e) => setText(e.target.value)} rows={2} placeholder={tx("e.g. The invoice doesn't state the goods' origin", "مثال: لا تذكر الفاتورة منشأ البضاعة")} className={field} />
+          <div className="text-[13px] font-semibold">{say(QUESTIONS_UI.askTheImporterAndIts)}</div>
+          <textarea value={text} onChange={(e) => setText(e.target.value)} rows={2} placeholder={say(QUESTIONS_UI.eGTheInvoiceDoesn)} className={field} />
           <div>
-            <div className="mb-1.5 text-[12.5px] text-muted">{tx("Documents to send with the answer (optional)", "مستندات تُرسل مع الإجابة (اختياري)")}</div>
+            <div className="mb-1.5 text-[12.5px] text-muted">{say(QUESTIONS_UI.documentsToSendWithThe)}</div>
             <div className="flex flex-wrap gap-1.5">
               {askableDocs(s).map((t) => {
                 const on = asking.includes(t);

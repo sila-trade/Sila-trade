@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { ChevronRight, UserPlus } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
-import { OrgLine,  useNow, useSay, useTx } from "@/components/sila/bits";
+import { OrgLine, useNow, useSay } from "@/components/sila/bits";
 import { clientCardWords, inviteSentWords, oweLabel, unreadLabel } from "@/lib/sila/requests-words";
 import { brokerFiles } from "@/lib/sila/broker-words";
 import { type Client, clientsOf } from "@/lib/sila/broker-words";
@@ -19,6 +19,8 @@ import { inviteClient } from "@/lib/sila/store";
 import { invitesClients } from "@/lib/sila/policy";
 import { InvitationLink } from "@/components/sila/share-link";
 import { heldBack } from "@/lib/sila/bank";
+import { BROKER_DESK_UI } from "@/lib/sila/broker-ui";
+import { UI } from "@/lib/sila/ui-words";
 
 /**
  * The broker's desk: one card per client, the ones that need the broker first. A card shows the client's open files
@@ -26,7 +28,7 @@ import { heldBack } from "@/lib/sila/bank";
  */
 export default function Desk() {
   const me = useMe();
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   const now = useNow();
   const [inviting, setInviting] = useState(false);
   // on a phone the three lists take turns; on a wide screen they sit side by side
@@ -46,18 +48,18 @@ export default function Desk() {
   const myItems = owedNow(live, me.org.id, now).length;
   const dueCount = live.flatMap((s) => s.checklist.filter((i) => isActionable(i, s, now) && !heldBack(me.st, s, i) && !!i.dueAt)).length;
   const summary: [number, string, string][] = [
-    [count("problems"), tx("to fix", "للتصحيح"), "text-bad"],
+    [count("problems"), say(BROKER_DESK_UI.toFix), "text-bad"],
     [myItems, say(oweLabel(myItems)), "text-warn"],
-    [count("ready"), tx("ready to declare", "جاهز للبيان"), "text-ok"],
-    [count("collecting"), tx("collecting", "قيد جمع المستندات"), "text-fg"],
-    [count("declared"), tx("declared", "قيد التخليص"), "text-fg"],
+    [count("ready"), say(BROKER_DESK_UI.readyToDeclare), "text-ok"],
+    [count("collecting"), say(BROKER_DESK_UI.collecting), "text-fg"],
+    [count("declared"), say(BROKER_DESK_UI.declared), "text-fg"],
   ];
 
   return (
     <>
-      <PageHeader title={tx("Desk", "المكتب")} 
+      <PageHeader title={say(BROKER_DESK_UI.desk)} 
         // (a broker opens no shipment for its client: it invites the client, which opens its own and names it; the owner, 3 November)
-        actions={invitesClients(me.st, me.actor) ? <button onClick={() => setInviting(true)} className={btn.primary}><UserPlus className="size-4" />{tx("Invite a client", "ادعوا عميلاً")}</button> : undefined} />
+        actions={invitesClients(me.st, me.actor) ? <button onClick={() => setInviting(true)} className={btn.primary}><UserPlus className="size-4" />{say(BROKER_DESK_UI.inviteAClient)}</button> : undefined} />
 
       <div className="-mt-1 mb-6 flex flex-wrap gap-x-5 gap-y-1.5 text-[13.5px] text-muted">
         {summary.filter(([n]) => n > 0).map(([n, label, tone]) => <span key={label}><span className={cx("font-semibold tabular-nums", tone)}>{n}</span> {label}</span>)}
@@ -67,15 +69,15 @@ export default function Desk() {
         <div className="min-w-0 space-y-6">
           {needs && <NeedsYou me={me} block={needs} />}
           <div className="xl:hidden">
-            <TabBar label={tx("Desk", "المكتب")} value={view} onChange={setView} items={[
-              { value: "clients", label: tx("Clients", "العملاء"), count: clients.length },
-              { value: "arriving", label: tx("Arriving", "الوصول"), count: live.length || undefined },
-              { value: "due", label: tx("Due", "المستحق"), count: dueCount || undefined },
+            <TabBar label={say(BROKER_DESK_UI.desk)} value={view} onChange={setView} items={[
+              { value: "clients", label: say(BROKER_DESK_UI.clients), count: clients.length },
+              { value: "arriving", label: say(BROKER_DESK_UI.arriving), count: live.length || undefined },
+              { value: "due", label: say(BROKER_DESK_UI.due), count: dueCount || undefined },
             ]} />
           </div>
           <section className={cx(view !== "clients" && "max-xl:hidden")}>
-            <h2 className="mb-3 text-[15px] font-semibold max-xl:sr-only">{tx("Clients", "العملاء")}</h2>
-            {clients.length === 0 ? <Card><Empty icon="queue" title={tx("No clients yet", "لا عملاء بعد")} sub={tx("Clients appear here when they appoint you.", "يظهر العملاء هنا عندما يفوّضونكم.")} /></Card> : (
+            <h2 className="mb-3 text-[15px] font-semibold max-xl:sr-only">{say(BROKER_DESK_UI.clients)}</h2>
+            {clients.length === 0 ? <Card><Empty icon="queue" title={say(BROKER_DESK_UI.noClientsYet)} sub={say(BROKER_DESK_UI.clientsAppearHereWhenThey)} /></Card> : (
               <ClientCards me={me} clients={clients} />
             )}
           </section>
@@ -85,19 +87,19 @@ export default function Desk() {
           {due && <div className={cx(view !== "due" && "max-xl:hidden")}><DueSoon me={me} block={due} /></div>}
         </div>
       </div>
-      <Modal open={inviting} onClose={close} title={tx("Invite a client", "ادعوا عميلاً")}
-        footer={sent ? <button onClick={close} className={btn.primary}>{tx("Done", "تم")}</button> : <><button onClick={close} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>
-          <button disabled={!inv.name.trim() || !/\S+@\S+\.\S+/.test(inv.email)} onClick={async () => { const org = await inviteClient(me.actor, inv.name, inv.email); if (org) setSent({ org, name: inv.name.trim() }); }} className={btn.primary}>{tx("Send the invitation", "أرسلوا الدعوة")}</button></>}>
+      <Modal open={inviting} onClose={close} title={say(BROKER_DESK_UI.inviteAClient)}
+        footer={sent ? <button onClick={close} className={btn.primary}>{say(BROKER_DESK_UI.done)}</button> : <><button onClick={close} className={btn.ghost}>{say(UI.cancel)}</button>
+          <button disabled={!inv.name.trim() || !/\S+@\S+\.\S+/.test(inv.email)} onClick={async () => { const org = await inviteClient(me.actor, inv.name, inv.email); if (org) setSent({ org, name: inv.name.trim() }); }} className={btn.primary}>{say(BROKER_DESK_UI.sendTheInvitation)}</button></>}>
         {sent ? (
           <div className="space-y-3">
             <p className="text-[13.5px] text-muted">{say(inviteSentWords(sent.name))}</p>
             <InvitationLink st={me.st} from={me.org.id} org={sent.org} />
           </div>
         ) : <>
-        <p className="mb-3 text-[13px] text-muted">{tx("It gets a link to register and appoint you.", "يصلها رابط لتسجيلها وتفويضكم.")}</p>
+        <p className="mb-3 text-[13px] text-muted">{say(BROKER_DESK_UI.itGetsALinkTo)}</p>
         <div className="space-y-3">
-          <div><label className={label} htmlFor="inv-name">{tx("Company name", "اسم الشركة")}</label><input id="inv-name" value={inv.name} onChange={(e) => setInv({ ...inv, name: e.target.value })} className={field} /></div>
-          <div><label className={label} htmlFor="inv-email">{tx("Its e-mail", "بريدها الإلكتروني")}</label><input id="inv-email" type="email" value={inv.email} onChange={(e) => setInv({ ...inv, email: e.target.value })} className={cx(field, "ltr")} /></div>
+          <div><label className={label} htmlFor="inv-name">{say(BROKER_DESK_UI.companyName)}</label><input id="inv-name" value={inv.name} onChange={(e) => setInv({ ...inv, name: e.target.value })} className={field} /></div>
+          <div><label className={label} htmlFor="inv-email">{say(UI.itsEmail)}</label><input id="inv-email" type="email" value={inv.email} onChange={(e) => setInv({ ...inv, email: e.target.value })} className={cx(field, "ltr")} /></div>
         </div>
         </>}
       </Modal>
@@ -107,7 +109,7 @@ export default function Desk() {
 
 function ClientCard({ me, c }: { me: Me; c: Client }) {
   const { L } = useT();
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   const now = useNow();
   const org = me.st.orgs[c.id];
   const outstanding = c.open.reduce((n, s) => n + s.checklist.filter(isOpen).length, 0);
@@ -116,9 +118,9 @@ function ClientCard({ me, c }: { me: Me; c: Client }) {
   const ready = c.open.filter((s) => stage(s) === "ready").length;
   const unread = me.st.messages.filter((m) => m.from === c.id && m.to === me.org.id && !m.read).length;
   const needs: [number, string, string][] = [
-    [fix, tx("to fix", "للتصحيح"), "text-bad"],
+    [fix, say(BROKER_DESK_UI.toFix), "text-bad"],
     [owe, say(oweLabel(owe)), "text-warn"],
-    [ready, tx("ready to declare", "جاهز للبيان"), "text-ok"],
+    [ready, say(BROKER_DESK_UI.readyToDeclare), "text-ok"],
     [unread, say(unreadLabel(unread)), "text-sea-600"],
   ];
   const shown = c.open.slice(0, 3);
@@ -141,7 +143,7 @@ function ClientCard({ me, c }: { me: Me; c: Client }) {
         <div className="flex flex-wrap gap-x-4 gap-y-1 px-5 pb-3 text-[12.5px] text-muted">
           {needs.filter(([n]) => n > 0).map(([n, label, tone]) => <span key={label}><span className={cx("font-semibold tabular-nums", tone)}>{n}</span> {label}</span>)}
           {c.mandate && c.mandate.state === "pending" && (org.member
-            ? <span className="text-warn">{tx("Appointment waiting for the client's signature", "التفويض بانتظار توقيع العميل")}</span>
+            ? <span className="text-warn">{say(BROKER_DESK_UI.appointmentWaitingForTheClient)}</span>
             : <span className="text-warn">{say(clientCardWords({ open: 0, past: 0, outstanding: 0, invited: c.mandate.from, now }).invited)}</span>)}
         </div>
       )}
@@ -163,14 +165,14 @@ function ClientCard({ me, c }: { me: Me; c: Client }) {
 
 /** The brokerage's clients, a card each, in pages, found by name, e-mail or identifier. */
 function ClientCards({ me, clients }: { me: Me; clients: Client[] }) {
-  const tx = useTx();
+  const say = useSay();
   const [q, setQ] = useState("");
   const listed = clients.filter((c) => { const o = me.st.orgs[c.id]; return found(q, o?.name.en, o?.name.ar, o?.short.en, o?.short.ar, o?.email, ...Object.values(o?.ids ?? {})); });
   const { shown, top, pager } = usePages(listed, `${clients.length}|${q}`, true, 2);
   return (
     <>
-      <div className="mb-3"><SearchBox value={q} onChange={setQ} placeholder={tx("Search by client name, e-mail or identifier", "ابحثوا باسم العميل أو البريد الإلكتروني أو المعرّف")} /></div>
-      {listed.length === 0 && <Card><Empty icon="queue" title={tx("Nothing found", "لم يُعثر على شيء")} /></Card>}
+      <div className="mb-3"><SearchBox value={q} onChange={setQ} placeholder={say(BROKER_DESK_UI.searchByClientNameE)} /></div>
+      {listed.length === 0 && <Card><Empty icon="queue" title={say(BROKER_DESK_UI.nothingFound)} /></Card>}
       <div ref={top} className="grid grid-cols-1 gap-4 md:grid-cols-2">
         {shown.map((c) => <div key={c.id} data-row className="grid min-w-0 grid-cols-1"><ClientCard me={me} c={c} /></div>)}
       </div>

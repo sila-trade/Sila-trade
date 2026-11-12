@@ -38,6 +38,7 @@ import { api } from "@/lib/live/api";
 import { LIVE } from "@/lib/mode";
 import { TermHelp } from "@/components/sila/explain";
 import { useTariff } from "@/components/sila/tariff-codes";
+import { DECLARATION_UI } from "@/lib/sila/broker-ui";
 
 /** A document's file saved under what it is: "SF-26-01016 Commercial invoice INV-0412.pdf". */
 const savedName = (s: Shipment, d: Doc) => {
@@ -94,7 +95,7 @@ function Inner() {
   const s = st.shipments.find((x) => x.id === id && x.broker === me.org.id);
   // (one a client asked it to take on is in its requests until it answers, as on the file)
   if (!s && shipmentsAskedOf(st, me.org.id).some((x) => x.id === id)) return <AskedOfYou id={id} />;
-  if (!s) return waiting ? null : <Card><Empty icon="drafts" title={tx("File not found", "الملف غير موجود")} action={<Link href="/broker/" className={btn.secondary}>{tx("Back to the desk", "العودة إلى المكتب")}</Link>} /></Card>;
+  if (!s) return waiting ? null : <Card><Empty icon="drafts" title={say(DECLARATION_UI.fileNotFound)} action={<Link href="/broker/" className={btn.secondary}>{say(DECLARATION_UI.backToTheDesk)}</Link>} /></Card>;
   const d = s.declaration;
   const imp = st.orgs[s.importer];
   // the goods the declaration states: the file's lines (of an invoice shipped in parts, the part this file carries)
@@ -131,35 +132,35 @@ function Inner() {
         {c.sign?.flagged.map((x, i) => <p key={i} className="text-[12.5px] text-warn">{say(x)}</p>)}
         {c.sign?.orderFirst && <p className="text-muted">{say(c.sign.orderFirst)}</p>}
         <div className="grid gap-2 sm:grid-cols-2">
-          <Link href={pkg} className={cx(btn.secondary, "w-full")}><FileDown className="size-4" />{tx("Review the filing package", "راجعوا ملف التقديم")}</Link>
+          <Link href={pkg} className={cx(btn.secondary, "w-full")}><FileDown className="size-4" />{say(DECLARATION_UI.reviewTheFilingPackage)}</Link>
           {/* (from the sheet as Sila filled it in: past what only flags, once confirmed; signing prepares and approves) */}
           {d.state === "not_ready"
-            ? <GoAhead disabled={held.length > 0} open={flags(toPrepare)} listed anyway={tx("Sign it anyway", "وقّعوه على أي حال")} onGo={() => setSign(true)} className={cx(btn.primary, "w-full")}><PenLine className="size-4" />{tx("Approve and sign", "اعتمدوا ووقّعوا")}</GoAhead>
-            : <button disabled={held.length > 0} onClick={() => setSign(true)} className={cx(btn.primary, "w-full")}><PenLine className="size-4" />{tx("Approve and sign", "اعتمدوا ووقّعوا")}</button>}
+            ? <GoAhead disabled={held.length > 0} open={flags(toPrepare)} listed anyway={say(DECLARATION_UI.signItAnyway)} onGo={() => setSign(true)} className={cx(btn.primary, "w-full")}><PenLine className="size-4" />{say(DECLARATION_UI.approveAndSign)}</GoAhead>
+            : <button disabled={held.length > 0} onClick={() => setSign(true)} className={cx(btn.primary, "w-full")}><PenLine className="size-4" />{say(DECLARATION_UI.approveAndSign)}</button>}
         </div></>
       // (without the licence: it passes the sheet to the brokerage's licensed brokers, who are told)
       : d.state === "draft"
         ? <p className="text-muted">{say(c.unlicensed)}</p>
         : <><p className="text-muted">{say(c.unlicensed)}</p>
-          <GoAhead open={flags(toPrepare)} listed anyway={tx("Send it anyway", "أرسلوه على أي حال")} onGo={() => prepareDeclaration(me.actor, s.id)} className={cx(btn.primary, "w-full")}><FileCheck2 className="size-4" />{tx("Send to a licensed broker to sign", "أرسلوه إلى مخلّص مرخّص للتوقيع")}</GoAhead></>,
+          <GoAhead open={flags(toPrepare)} listed anyway={say(DECLARATION_UI.sendItAnyway)} onGo={() => prepareDeclaration(me.actor, s.id)} className={cx(btn.primary, "w-full")}><FileCheck2 className="size-4" />{say(DECLARATION_UI.sendToALicensedBroker)}</GoAhead></>,
     file: <>
       {text("file").map((x, i) => <p key={i} className="text-muted">{say(x)}</p>)}
-      <Link href={pkg} className={cx(btn.secondary, "w-full")}><FileDown className="size-4" />{tx("Open the filing package", "افتحوا ملف التقديم")}</Link>
+      <Link href={pkg} className={cx(btn.secondary, "w-full")}><FileDown className="size-4" />{say(DECLARATION_UI.openTheFilingPackage)}</Link>
       <form onSubmit={(e) => { e.preventDefault(); if (noOk) recordFiled(me.actor, s.id, filedNo.trim(), ...(printout ? [printout] : [])); }} className="mt-3 space-y-2 border-t border-line pt-3">
-        <label htmlFor="filed-no" className="block text-[12.5px] font-medium text-fg">{tx("Temporary declaration number in the customs system", "رقم البيان المؤقت في النظام الجمركي")}</label>
+        <label htmlFor="filed-no" className="block text-[12.5px] font-medium text-fg">{say(DECLARATION_UI.temporaryDeclarationNumberInThe)}</label>
         <input id="filed-no" value={filedNo} onChange={(e) => setFiledNo(e.target.value)} autoComplete="off" spellCheck={false} className={cx(field, "ltr font-mono")} />
         {LIVE && <>
           <label className="flex cursor-pointer items-center gap-1.5 text-[12.5px] font-medium text-accent-text">
-            <FileUp className="size-4" />{printout ? say(printoutWords(printout.name)) : tx("Or take it from the customs system's printout", "أو خذوه من مطبوع النظام الجمركي")}
+            <FileUp className="size-4" />{printout ? say(printoutWords(printout.name)) : say(DECLARATION_UI.orTakeItFromThe)}
             <input type="file" accept=".pdf,image/*" multiple className="hidden" onChange={(e) => { const fs = Array.from(e.target.files ?? []); e.target.value = ""; void fromPrintout(fs); }} />
           </label>
           {readNote && <p className={cx("text-[12px]", readNote === "read" ? "text-muted" : readNote === "reading" ? "text-faint" : "text-warn")}>{
-            readNote === "reading" ? tx("Reading the printout…", "جارٍ قراءة المطبوع…")
-            : readNote === "read" ? tx("Read from the printout: check it against the customs system before you record it.", "قُرئ من المطبوع: طابقوه مع النظام الجمركي قبل التسجيل.")
-            : readNote === "none" ? tx("Sila couldn't find the number on it: type it from the customs system.", "لم تجد صلة الرقم عليه: اكتبوه من النظام الجمركي.")
-            : tx("The printout couldn't be uploaded. Type the number instead.", "تعذّر رفع المطبوع. اكتبوا الرقم بدلاً من ذلك.")}</p>}
+            readNote === "reading" ? say(DECLARATION_UI.readingThePrintout)
+            : readNote === "read" ? say(DECLARATION_UI.readFromThePrintoutCheck)
+            : readNote === "none" ? say(DECLARATION_UI.silaCouldnTFindThe)
+            : say(DECLARATION_UI.thePrintoutCouldnTBe)}</p>}
         </>}
-        <button disabled={!noOk} className={cx(btn.primary, "w-full")}><Check className="size-4" />{tx("Record as filed", "سجّلوا التقديم")}</button>
+        <button disabled={!noOk} className={cx(btn.primary, "w-full")}><Check className="size-4" />{say(DECLARATION_UI.recordAsFiled)}</button>
       </form>
     </>,
     release: canRecordRelease(st, me.actor, s) ? <MarkReleasedButton s={s} me={me} className={cx(btn.primary, "w-full")} />
@@ -176,29 +177,29 @@ function Inner() {
       <div className="rise mb-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="min-w-0">
-            <div className="mb-1 text-[13px] text-muted">{tx("Shipment file", "ملف الشحنة")} <span className="ltr font-mono text-[12.5px]">{s.id}</span></div>
-            <h1 className="title text-[22px] text-fg sm:text-[26px]">{tx("Declaration sheet", "ورقة البيان")}</h1>
+            <div className="mb-1 text-[13px] text-muted">{say(DECLARATION_UI.shipmentFile)} <span className="ltr font-mono text-[12.5px]">{s.id}</span></div>
+            <h1 className="title text-[22px] text-fg sm:text-[26px]">{say(DECLARATION_UI.declarationSheet)}</h1>
             <div className="mt-1.5 text-[14px]">{L(s.goods)} · <OrgLine org={imp} /></div>
             <div className="mt-1"><RouteLine s={s} /></div>
           </div>
-          <HasOwnBack /><Link href={`/broker/file/?id=${s.id}`} className={btn.ghost}><ArrowLeft className="size-4 rtl:-scale-x-100" />{tx("Back to the file", "العودة إلى الملف")}</Link>
+          <HasOwnBack /><Link href={`/broker/file/?id=${s.id}`} className={btn.ghost}><ArrowLeft className="size-4 rtl:-scale-x-100" />{say(DECLARATION_UI.backToTheFile)}</Link>
         </div>
       </div>
 
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 xl:grid-cols-[minmax(0,1fr)_380px] xl:grid-rows-[auto_1fr]">
         {/* the steps come first on a phone: where the declaration stands and the one thing to do now */}
         <div className="xl:col-start-2 xl:row-start-1">
-          <StepList title={tx("Steps", "الخطوات")} status={status}
+          <StepList title={say(DECLARATION_UI.steps)} status={status}
             steps={model.map((x) => ({ name: say(x.name), done: say(x.done), hint: x.hint && say(x.hint), meta: <MetaLine m={x.meta} />, body: bodies[x.key], state: x.state }))} />
           {/* what customs decided after the filing, as MicroClear shows it: recorded by choice */}
-          {d.state === "filed" && afterFilingOn() && <Card className="mt-6"><CardHeader title={tx("After the filing", "بعد التقديم")} /><div className="px-5 py-4"><AfterFiling s={s} me={me} /></div></Card>}
+          {d.state === "filed" && afterFilingOn() && <Card className="mt-6"><CardHeader title={say(DECLARATION_UI.afterTheFiling)} /><div className="px-5 py-4"><AfterFiling s={s} me={me} /></div></Card>}
           <EndingCard s={s} me={me} className="mt-6" />
         </div>
 
         <div className="min-w-0 space-y-6 xl:col-start-1 xl:row-span-2 xl:row-start-1">
           {toPrepare.length > 0 && (
             <Card className="border-warn/30">
-              <CardHeader title={tx("Still open", "لم يكتمل بعد")} count={toPrepare.length}
+              <CardHeader title={say(DECLARATION_UI.stillOpen)} count={toPrepare.length}
                 sub={say(line("still open"))}
                 action={<TriangleAlert className="size-5 text-warn" />} />
               <ul className="divide-y divide-line text-[12.5px]">
@@ -208,7 +209,7 @@ function Inner() {
           )}
 
           <Card>
-            <CardHeader title={tx("Values for the customs system", "القيم للنظام الجمركي")} sub={tx("Grouped as on the customs declaration, each from the checked document named beside it. The filing package carries the same.", "مجمّعة كما في البيان الجمركي، وكل قيمة من المستند المفحوص المذكور بجانبها. ويحمل ملف التقديم القيم نفسها.")} />
+            <CardHeader title={say(DECLARATION_UI.valuesForTheCustomsSystem)} sub={say(DECLARATION_UI.groupedAsOnTheCustoms)} />
             <dl className="divide-y divide-line text-[13px]">
               {header.map((h, i) => (<div key={i}>
                 {h.group !== header[i - 1]?.group && <div className="bg-surface-2/60 px-5 py-1.5 text-[12px] font-semibold text-muted">{L(SHEET_GROUPS[h.group])}</div>}
@@ -224,16 +225,16 @@ function Inner() {
 
         <div className="space-y-6 xl:col-start-2 xl:row-start-2">
           <Card>
-            <CardHeader title={<span className="inline-flex items-center gap-1">{tx("Filing package", "ملف التقديم")}<TermHelp term="filingPackage" /></span>} sub={say(line("the filing package"))} />
+            <CardHeader title={<span className="inline-flex items-center gap-1">{say(DECLARATION_UI.filingPackage)}<TermHelp term="filingPackage" /></span>} sub={say(line("the filing package"))} />
             <div className="flex items-start gap-4 px-5 py-4">
               <div className="ltr shrink-0 font-mono text-[11px] text-muted">{reportId}</div>
               {/* what needs attention is listed; the checks that passed open on demand */}
               <div className="min-w-0 space-y-1.5 text-[12px]">
                 {c.notes.length > 0 && <ul className="space-y-1.5">{c.notes.map(note)}</ul>}
-                {passing.length > 0 && <More show={say(pw.passed)} hide={tx("Hide", "إخفاء")}><ul className="space-y-1.5">{passing.map(check)}</ul></More>}
+                {passing.length > 0 && <More show={say(pw.passed)} hide={say(DECLARATION_UI.hide)}><ul className="space-y-1.5">{passing.map(check)}</ul></More>}
               </div>
             </div>
-            <div className="flex flex-wrap gap-2 border-t border-line px-5 py-3"><Link href={pkg} className={btn.secondary}><FileDown className="size-4" />{tx("Open the filing package", "افتحوا ملف التقديم")}</Link><WcoDownload s={s} st={st} /></div>
+            <div className="flex flex-wrap gap-2 border-t border-line px-5 py-3"><Link href={pkg} className={btn.secondary}><FileDown className="size-4" />{say(DECLARATION_UI.openTheFilingPackage)}</Link><WcoDownload s={s} st={st} /></div>
             {/* MicroClear takes each document in its own place: the originals one by one, named for what they are */}
             <details id="one-by-one" className="border-t border-line">
               <summary className="cursor-pointer px-5 py-3 text-[13px] font-medium text-accent-text">{say(pw.each)}</summary>
@@ -250,7 +251,7 @@ function Inner() {
         </div>
       </div>
       <Card className="mt-6">
-        <CardHeader title={tx("Items", "البنود")} count={lines.length} sub={tx("HS codes from the goods on the file, checked against Kuwait's tariff.", "رموز النظام المنسّق من بضاعة الملف، مطابَقة مع التعرفة الكويتية.")} />
+        <CardHeader title={say(DECLARATION_UI.items)} count={lines.length} sub={say(DECLARATION_UI.hsCodesFromTheGoods)} />
         {lines.length > 0 && (
           // on a phone, each line as a short block with the values to copy; the full table from md
           <ul className="divide-y divide-line text-[12.5px] md:hidden">
@@ -262,23 +263,23 @@ function Inner() {
               return (
                 <li key={i} className="space-y-1.5 px-5 py-3">
                   <div className="flex items-start justify-between gap-2"><span className="font-medium"><span className="text-faint">{i + 1}. </span>{L(l.desc)}</span><CopyBtn value={L(l.desc)} /></div>
-                  {kw && <div className="text-[12px] text-muted">{tx("Tariff", "التعرفة")}: {L(lineName(kw))}</div>}
-                  <div className="flex items-center justify-between gap-2"><span className="text-muted">{tx("HS code", "الرمز")} · {L(COUNTRY[l.origin] ?? { en: l.origin, ar: l.origin })}</span><span className="flex items-center gap-1"><span className={cx("ltr font-mono", l.hs.length !== 12 && "text-bad")}>{l.hs}</span><CopyBtn value={l.hs} /></span></div>
-                  <div className="flex items-center justify-between gap-2"><span className="text-muted">{tx("Packages · tariff quantity", "الطرود · الكمية بوحدة التعرفة")}</span><span className="flex items-center gap-1 tabular-nums">{packagesIn(n(plLine?.packages || l.packages), plLine?.kind, L, lang)} · {tq ? `${n(tq.qty)} ${L(tariffUnitWord(tq.qty, tq.unit))}` : "—"}{tq && <CopyBtn value={String(tq.qty)} />}</span></div>
-                  <div className="flex items-center justify-between gap-2"><span className="text-muted">{tx("Quantity · net · gross", "الكمية · الصافي · القائم")}</span><span className="tabular-nums">{n(l.qty)} {unitIn(l.unit, lang)} · {n(plLine?.netKg ?? l.netKg)} · {n(plLine?.grossKg ?? l.grossKg)} kg</span></div>
-                  <div className="flex items-center justify-between gap-2"><span className="text-muted">{tx("Value", "القيمة")} ({inv?.currency})</span><span className="flex items-center gap-1 tabular-nums">{n(l.value)}<CopyBtn value={String(l.value)} /></span></div>
-                  <div className="flex items-center justify-between gap-2"><span className="text-muted">{tx("Rate · duty, est.", "النسبة · الرسوم التقديرية")}</span><span className={cx("tabular-nums", ((!e.free && (!e.tariff || e.specific)) || (e.gcc && unmet)) && "text-warn")}>{e.gcc ? gccRate : `${e.rate}%${!e.tariff || e.specific ? "?" : ""}`} · {fmtFils(e.kwd, lang)}</span></div>
+                  {kw && <div className="text-[12px] text-muted">{say(DECLARATION_UI.tariff)}: {L(lineName(kw))}</div>}
+                  <div className="flex items-center justify-between gap-2"><span className="text-muted">{say(DECLARATION_UI.hsCode)} · {L(COUNTRY[l.origin] ?? { en: l.origin, ar: l.origin })}</span><span className="flex items-center gap-1"><span className={cx("ltr font-mono", l.hs.length !== 12 && "text-bad")}>{l.hs}</span><CopyBtn value={l.hs} /></span></div>
+                  <div className="flex items-center justify-between gap-2"><span className="text-muted">{say(DECLARATION_UI.packagesTariffQuantity)}</span><span className="flex items-center gap-1 tabular-nums">{packagesIn(n(plLine?.packages || l.packages), plLine?.kind, L, lang)} · {tq ? `${n(tq.qty)} ${L(tariffUnitWord(tq.qty, tq.unit))}` : "—"}{tq && <CopyBtn value={String(tq.qty)} />}</span></div>
+                  <div className="flex items-center justify-between gap-2"><span className="text-muted">{say(DECLARATION_UI.quantityNetGross)}</span><span className="tabular-nums">{n(l.qty)} {unitIn(l.unit, lang)} · {n(plLine?.netKg ?? l.netKg)} · {n(plLine?.grossKg ?? l.grossKg)} kg</span></div>
+                  <div className="flex items-center justify-between gap-2"><span className="text-muted">{say(DECLARATION_UI.value)} ({inv?.currency})</span><span className="flex items-center gap-1 tabular-nums">{n(l.value)}<CopyBtn value={String(l.value)} /></span></div>
+                  <div className="flex items-center justify-between gap-2"><span className="text-muted">{say(DECLARATION_UI.rateDutyEst)}</span><span className={cx("tabular-nums", ((!e.free && (!e.tariff || e.specific)) || (e.gcc && unmet)) && "text-warn")}>{e.gcc ? gccRate : `${e.rate}%${!e.tariff || e.specific ? "?" : ""}`} · {fmtFils(e.kwd, lang)}</span></div>
                 </li>
               );
             })}
-            <li className="flex items-center justify-between gap-2 px-5 py-3 font-semibold"><span>{tx("Total", "الإجمالي")}</span><span className="tabular-nums">{inv?.currency} {n(shipped?.total ?? 0)} · {fmtFils(est.kwd, lang)}</span></li>
+            <li className="flex items-center justify-between gap-2 px-5 py-3 font-semibold"><span>{say(DECLARATION_UI.total)}</span><span className="tabular-nums">{inv?.currency} {n(shipped?.total ?? 0)} · {fmtFils(est.kwd, lang)}</span></li>
           </ul>
         )}
-        {lines.length === 0 ? <p className="px-5 py-4 text-[12.5px] text-muted">{tx("Waiting for the invoice.", "بانتظار الفاتورة.")}</p> : (
+        {lines.length === 0 ? <p className="px-5 py-4 text-[12.5px] text-muted">{say(DECLARATION_UI.waitingForTheInvoice)}</p> : (
           <div className="hidden overflow-x-auto md:block">
             <table className="w-full min-w-[1000px] text-[12.5px]">
               <thead className="border-b border-line text-faint"><tr>
-                {["#", tx("Description", "الوصف"), tx("HS code", "الرمز"), tx("Origin", "المنشأ"), tx("Packages", "الطرود"), tx("Quantity", "الكمية"), tx("Tariff quantity", "الكمية بوحدة التعرفة"), tx("Net kg", "الصافي كغ"), tx("Gross kg", "القائم كغ"), `${tx("Value", "القيمة")} (${inv?.currency})`, tx("Rate", "النسبة"), say(dutyEstWords())].map((h, i) => <th key={i} className={cx("subhead px-3 py-3 font-medium", i >= 4 ? "text-end" : "text-start")}>{h}</th>)}
+                {["#", say(DECLARATION_UI.description), say(DECLARATION_UI.hsCode), say(DECLARATION_UI.origin), say(DECLARATION_UI.packages), say(DECLARATION_UI.quantity), say(DECLARATION_UI.tariffQuantity), say(DECLARATION_UI.netKg), say(DECLARATION_UI.grossKg), `${say(DECLARATION_UI.value)} (${inv?.currency})`, say(DECLARATION_UI.rate), say(dutyEstWords())].map((h, i) => <th key={i} className={cx("subhead px-3 py-3 font-medium", i >= 4 ? "text-end" : "text-start")}>{h}</th>)}
               </tr></thead>
               <tbody className="divide-y divide-line">
                 {lines.map((l, i) => {
@@ -289,7 +290,7 @@ function Inner() {
                   return (
                     <tr key={i}>
                       <td className="px-3 py-3 text-faint">{i + 1}</td>
-                      <td className="min-w-[200px] px-3 py-3"><div className="flex items-center gap-1.5"><span className="min-w-0">{L(l.desc)}</span><CopyBtn value={L(l.desc)} /></div>{kw && <div className="mt-0.5 text-[12px] text-muted">{tx("Tariff", "التعرفة")}: {L(lineName(kw))}</div>}</td>
+                      <td className="min-w-[200px] px-3 py-3"><div className="flex items-center gap-1.5"><span className="min-w-0">{L(l.desc)}</span><CopyBtn value={L(l.desc)} /></div>{kw && <div className="mt-0.5 text-[12px] text-muted">{say(DECLARATION_UI.tariff)}: {L(lineName(kw))}</div>}</td>
                       <td className="px-3 py-3"><div className="flex items-center gap-1"><span className={cx("ltr font-mono", l.hs.length !== 12 && "text-bad")}>{l.hs}</span><CopyBtn value={l.hs} /></div>{used > 0 && <div className="text-[12px] text-ok">{say(usedBeforeWords(used))}</div>}</td>
                       <td className="px-3 py-3">{L(COUNTRY[l.origin] ?? { en: l.origin, ar: l.origin })}</td>
                       <td className="px-3 py-3 text-end tabular-nums">{packagesIn(n(plLine?.packages || l.packages), plLine?.kind, L, lang)}</td>
@@ -305,7 +306,7 @@ function Inner() {
                 })}
               </tbody>
               <tfoot className="border-t-2 border-line-strong font-semibold"><tr>
-                <td className="px-3 py-3" colSpan={4}>{tx("Total", "الإجمالي")}</td>
+                <td className="px-3 py-3" colSpan={4}>{say(DECLARATION_UI.total)}</td>
                 <td className="px-3 py-3 text-end tabular-nums">{n(pl?.packages ?? lines.reduce((a, l, i) => a + (pl?.lines?.[i]?.packages || l.packages || 0), 0))}</td>
                 <td colSpan={2} />
                 <td className="px-3 py-3 text-end tabular-nums">{n(pl?.netKg ?? lines.reduce((a, l) => a + l.netKg, 0))}</td>
@@ -319,8 +320,8 @@ function Inner() {
         )}
       </Card>
       <SignDrawer open={sign} onClose={() => setSign(false)} tone="broker" act={{ name: "approveDeclaration", subject: s.id }} title={say(approveTitle(s))}
-        fields={[{ label: tx("File", "الملف"), value: s.id, mono: true }, { label: tx("Importer", "المستورد"), value: L(imp.name) }, { label: tx("Lines", "البنود"), value: String(lines.length) }, { label: tx("HS codes", "الرموز"), value: [...new Set(lines.map((l) => l.hs))].join(", "), mono: true }, { label: tx("Invoice total", "إجمالي الفاتورة"), value: `${inv?.currency ?? ""} ${n(shipped?.total ?? 0)}` }]}
-        confirmLabel={tx("Approve declaration", "اعتمدوا البيان")} onSigned={() => void (async () => { if (d.state === "not_ready") await prepareDeclaration(me.actor, s.id); await approveDeclaration(me.actor, s.id); })()} />
+        fields={[{ label: say(DECLARATION_UI.file), value: s.id, mono: true }, { label: say(DECLARATION_UI.importer), value: L(imp.name) }, { label: say(DECLARATION_UI.lines), value: String(lines.length) }, { label: say(DECLARATION_UI.hsCodes), value: [...new Set(lines.map((l) => l.hs))].join(", "), mono: true }, { label: say(DECLARATION_UI.invoiceTotal), value: `${inv?.currency ?? ""} ${n(shipped?.total ?? 0)}` }]}
+        confirmLabel={say(DECLARATION_UI.approveDeclaration)} onSigned={() => void (async () => { if (d.state === "not_ready") await prepareDeclaration(me.actor, s.id); await approveDeclaration(me.actor, s.id); })()} />
     </>
   );
 }

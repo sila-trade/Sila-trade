@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { ShieldQuestion } from "lucide-react";
-import { useSay, useTx } from "@/components/sila/bits";
+import { useSay } from "@/components/sila/bits";
 import { ALL_POSTS, sharedAt } from "@/components/sila/customs";
 import { Card, Empty, PageHeader, TabBar, useHashTab } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
@@ -12,12 +12,13 @@ import { useMe } from "@/lib/sila/me";
 import { usePages } from "@/components/sila/pages";
 import { found, SearchBox } from "@/components/sila/search";
 import { useT } from "@/components/i18n-provider";
+import { CUSTOMS_QUESTIONS_UI } from "@/lib/sila/customs-ui";
 
 /** Questions this post sent to the importer's side, open first. Answers come back inside Sila, often with the document. */
 export default function CustomsQuestions() {
   const me = useMe();
   const { L, lang } = useT();
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   // the list as its model has it (list-page.ts customsQuestions): those waiting on the importer's side, those answered
   const list = customsQuestions(me?.st ?? ({ shipments: [], orgs: {} } as never), me ? sharedAt(me.st, ALL_POSTS) : []), all = list.data.all;
   // opens on the questions still waiting on a broker, or on the answers when none are
@@ -32,10 +33,10 @@ export default function CustomsQuestions() {
   return (
     <>
       <PageHeader title={say(list.title)} />
-      {all.length > 0 && <div className="mb-4"><SearchBox value={find} onChange={setFind} placeholder={tx("Search by file, goods, document or question", "ابحثوا بالملف أو البضاعة أو المستند أو السؤال")} /></div>}
+      {all.length > 0 && <div className="mb-4"><SearchBox value={find} onChange={setFind} placeholder={say(CUSTOMS_QUESTIONS_UI.searchByFileGoodsDocument)} /></div>}
       <TabBar barRef={bar} label={say(list.title)} value={tab} onChange={go} items={list.tabs.map((t) => ({ value: t.value, label: say(t.label), count: t.count, tone: t.warn ? "warn" as const : undefined }))} />
       <Card>
-        {rows.length === 0 ? <Empty icon="inbox" title={find.trim() ? tx("Nothing found", "لم يُعثر على شيء") : say(list.empty(tab))} sub={say(list.hint)} /> : (
+        {rows.length === 0 ? <Empty icon="inbox" title={find.trim() ? say(CUSTOMS_QUESTIONS_UI.nothingFound) : say(list.empty(tab))} sub={say(list.hint)} /> : (
           <><div ref={top}><ul className="divide-y divide-line">
             {shown.map(({ s, q, row }) => (
               <li key={q.id} data-row>

@@ -9,13 +9,15 @@ import type { Shipment } from "@/lib/sila/types";
 import { currentDocs, needsDoc, releasePlan, seesDoc } from "@/lib/sila/view";
 import { useT } from "../i18n-provider";
 import { btn, cx, Modal } from "../ui";
-import { useTx, useSay } from "./bits";
+import { useSay } from "./bits";
 import { seenByOf, seenByWords, toPartiesWords } from "@/lib/sila/file-words";
 
 import { roleOn } from "@/lib/sila/parties-card";
 export { roleOn };
 
 import { partyLabel } from "@/lib/sila/plan";
+import { RELEASE_UI } from "@/lib/sila/broker-ui";
+import { UI } from "@/lib/sila/ui-words";
 export { partyLabel };
 
 
@@ -30,7 +32,7 @@ export function ReleaseModal({ s, me, open, onClose }: { s: Shipment; me: Me; op
 
 function Picker({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => void }) {
   const { L, lang } = useT();
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   const st = me.st;
   const targets = releaseTargets(st, me.actor, s);
   // it opens on everything waiting, each document to the parties that use it; or, chosen by hand
@@ -54,13 +56,13 @@ function Picker({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => void }
   if (plan && !byHand) {
     const waiting = route(plan.docs);
     return (
-      <Modal open wide onClose={onClose} title={tx("Send documents", "إرسال المستندات")}
+      <Modal open wide onClose={onClose} title={say(RELEASE_UI.sendDocuments)}
         footer={<>
-          <button onClick={() => setByHand(true)} className={cx(btn.ghost, "me-auto")}>{tx("Choose documents", "اختاروا المستندات")}</button>
-          <button onClick={onClose} className={btn.secondary}>{tx("Cancel", "إلغاء")}</button>
-          <button onClick={() => send(waiting)} className={btn.primary}>{tx("Send", "أرسلوا")}</button>
+          <button onClick={() => setByHand(true)} className={cx(btn.ghost, "me-auto")}>{say(RELEASE_UI.chooseDocuments)}</button>
+          <button onClick={onClose} className={btn.secondary}>{say(UI.cancel)}</button>
+          <button onClick={() => send(waiting)} className={btn.primary}>{say(RELEASE_UI.send)}</button>
         </>}>
-        <p className="mb-3 text-[13px] text-muted">{tx("Each document goes only to the parties that use it.", "يذهب كل مستند إلى الأطراف التي تستخدمه فقط.")}</p>
+        <p className="mb-3 text-[13px] text-muted">{say(RELEASE_UI.eachDocumentGoesOnlyTo)}</p>
         <ul className="divide-y divide-line rounded-xl border border-line">
           {waiting.map(({ doc: id, to }) => {
             const d = st.docs[id];
@@ -82,14 +84,14 @@ function Picker({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => void }
   const gets = (o: string) => chosen.filter((x) => x.to.includes(o)).map((x) => x.doc);
   const out = chosen.map((x) => ({ doc: x.doc, to: x.to.filter((o) => !held.includes(o)) })).filter((x) => x.to.length);
   return (
-    <Modal open wide onClose={onClose} title={tx("Send documents", "إرسال المستندات")}
+    <Modal open wide onClose={onClose} title={say(RELEASE_UI.sendDocuments)}
       footer={<>
-        <button onClick={onClose} className={btn.secondary}>{tx("Cancel", "إلغاء")}</button>
-        <button disabled={!out.length} onClick={() => send(out)} className={btn.primary}>{tx("Send", "أرسلوا")}</button>
+        <button onClick={onClose} className={btn.secondary}>{say(UI.cancel)}</button>
+        <button disabled={!out.length} onClick={() => send(out)} className={btn.primary}>{say(RELEASE_UI.send)}</button>
       </>}>
       <div className="space-y-5">
         <section>
-          <h3 className="mb-1.5 text-[13px] font-semibold text-fg">{tx("Documents", "المستندات")}</h3>
+          <h3 className="mb-1.5 text-[13px] font-semibold text-fg">{say(RELEASE_UI.documents)}</h3>
           <ul className="divide-y divide-line rounded-xl border border-line">
             {docs.map((d) => {
               const has = seenByOf(st, s, d.id, me.actor);
@@ -109,9 +111,9 @@ function Picker({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => void }
           </ul>
         </section>
         <section>
-          <h3 className="mb-1.5 text-[13px] font-semibold text-fg">{tx("Goes to", "يذهب إلى")}</h3>
-          {!picked.length ? <p className="text-[12.5px] text-muted">{tx("Pick the documents: the parties that use them show here.", "اختاروا المستندات لتظهر هنا الأطراف التي تستخدمها.")}</p>
-            : !users.length ? <p className="text-[12.5px] text-muted">{tx("Every party that uses these documents has them already.", "لدى كل طرف يستخدم هذه المستندات نسخته منها.")}</p>
+          <h3 className="mb-1.5 text-[13px] font-semibold text-fg">{say(RELEASE_UI.goesTo)}</h3>
+          {!picked.length ? <p className="text-[12.5px] text-muted">{say(RELEASE_UI.pickTheDocumentsTheParties)}</p>
+            : !users.length ? <p className="text-[12.5px] text-muted">{say(RELEASE_UI.everyPartyThatUsesThese)}</p>
             : <ul className="divide-y divide-line rounded-xl border border-line">
               {users.map((o) => (
                 <li key={o}>

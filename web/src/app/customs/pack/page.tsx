@@ -12,7 +12,7 @@ import { CheckCheck, ChevronRight, Eye } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
 import { LedgerTimeline } from "@/components/ledger";
 import { OnChain } from "@/components/sila/on-chain";
-import { Parties,  useNow, useSay, useTx, WithRefs } from "@/components/sila/bits";
+import { Parties, useNow, useSay, WithRefs } from "@/components/sila/bits";
 import { packFactsCard, signalsCard, standsCard } from "@/lib/sila/customs-card";
 import { Checklist } from "@/components/sila/checklist";
 import { Checks } from "@/components/sila/checks";
@@ -33,6 +33,7 @@ import type { Me } from "@/lib/sila/me";
 import type { Shipment } from "@/lib/sila/types";
 import { useFileById } from "@/lib/live/state";
 import { TermHelp } from "@/components/sila/explain";
+import { PACK_UI } from "@/lib/sila/customs-ui";
 
 type Tab = "review" | "documents" | "goods" | "checks" | "questions" | "history";
 const TABS: Tab[] = ["review", "documents", "goods", "checks", "questions", "history"];
@@ -49,7 +50,7 @@ function Inner() {
   // a file finished long ago isn't in the state until asked for by its address
   const waiting = useFileById(id);
   const me = useMe();
-  const tx = useTx();
+  const say = useSay();
   const [view, setView] = useState<string | null>(null);
   const { tab, go: pick, bar } = useHashTab(TABS);
   // (a file its importer cancelled has left customs' desk)
@@ -57,7 +58,7 @@ function Inner() {
   const meId = me?.person.id;
   useEffect(() => { if (s && me) viewPack(me.actor, s.id); }, [s?.id, meId]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!me) return null;
-  if (!s) return waiting ? null : <Card><Empty icon="verify" title={tx("Not sent to customs", "غير مرسل إلى الجمارك")} sub={tx("Customs only sees files the trader sends. A document can still be verified on its own by its number.", "ترى الجمارك الملفات التي يرسلها التاجر فقط. يمكن التحقق من أي مستند منفرداً برقمه.")} /></Card>;
+  if (!s) return waiting ? null : <Card><Empty icon="verify" title={say(PACK_UI.notSentToCustoms)} sub={say(PACK_UI.customsOnlySeesFilesThe)} /></Card>;
   // a signal's link also brings the tab into view
   const go = (t: Tab, reveal = false) => {
     pick(t);
@@ -67,12 +68,12 @@ function Inner() {
   const fails = govChecks(s).filter((c) => c.state === "fail").length;
   const openQs = s.customs.questions.filter((q) => q.state === "open" && !q.org).length;
   const tabs: { value: Tab; label: React.ReactNode; count?: number; tone?: "warn" | "bad" | "mark" }[] = [
-    { value: "review", label: tx("Review", "المراجعة") },
-    { value: "documents", label: tx("Documents", "المستندات"), count: open || undefined },
-    { value: "goods", label: tx("Goods and value", "البضاعة والقيمة") },
-    { value: "checks", label: tx("Checks", "الفحوصات"), count: fails || undefined, tone: fails ? "bad" : undefined },
-    { value: "questions", label: tx("Questions", "الأسئلة"), count: openQs || undefined, tone: openQs ? "mark" : undefined },
-    { value: "history", label: tx("History", "السجل") },
+    { value: "review", label: say(PACK_UI.review) },
+    { value: "documents", label: say(PACK_UI.documents), count: open || undefined },
+    { value: "goods", label: say(PACK_UI.goodsAndValue) },
+    { value: "checks", label: say(PACK_UI.checks), count: fails || undefined, tone: fails ? "bad" : undefined },
+    { value: "questions", label: say(PACK_UI.questions), count: openQs || undefined, tone: openQs ? "mark" : undefined },
+    { value: "history", label: say(PACK_UI.history) },
   ];
   // the file as customs reads it, tab by tab, from the rules core (customs-page.ts customsFilePage)
   const page = customsFilePage(me.st, s, me.actor);
@@ -93,7 +94,7 @@ function Inner() {
       case "the questions": return <Questions s={s} me={me} card={b.card as QuestionsCard} />;
       case "the timeline": return (
         <Card>
-                <CardHeader title={tx("Timeline", "السجل الزمني")} />
+                <CardHeader title={say(PACK_UI.timeline)} />
                 <div className="px-5 py-4"><LedgerTimeline events={s.events} history={`file:${s.id}`} /></div>
               </Card>
       );
@@ -105,8 +106,8 @@ function Inner() {
   const drawn = (b: PageBlock) => <Fragment key={b.id}>{draw(b)}</Fragment>;
   return (
     <>
-      <FileHeader s={s} me={me} back={{ href: "/customs/", label: tx("Pre-arrival", "ما قبل الوصول") }} actions={<WcoDownload s={s} st={me.st} />} />
-      <TabBar label={tx("File", "الملف")} value={tab} onChange={go} barRef={bar} items={tabs} back={{ href: "/customs/", label: tx("Pre-arrival", "ما قبل الوصول") }} />
+      <FileHeader s={s} me={me} back={{ href: "/customs/", label: say(PACK_UI.preArrival) }} actions={<WcoDownload s={s} st={me.st} />} />
+      <TabBar label={say(PACK_UI.file)} value={tab} onChange={go} barRef={bar} items={tabs} back={{ href: "/customs/", label: say(PACK_UI.preArrival) }} />
       <div role="tabpanel" className="min-w-0">
         {/* each tab as its model lays it out, card by card in its order, said once (customs-page.ts customsFilePage); where a
             card sits (the column beside, the narrow column) is the screen's */}
@@ -144,7 +145,7 @@ function Inner() {
  * decisions in their own systems; an officer or the broker may record it on the file (docs/adr/0028).
  */
 function StandsCard({ s, me, block }: { s: Shipment; me: Me; block?: PageBlock }) {
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   // where it stands and the one thing to do, as customs reads it (customs-card.ts), its words as its tab's model has
   // them, said once (customs-page.ts)
   const c = standsCard(me.st, s, me.actor), w = wordsOf(block, { title: c.title, line: c.sub, text: [c.preparing, c.after].filter((t): t is Bi => !!t) });
@@ -154,13 +155,13 @@ function StandsCard({ s, me, block }: { s: Shipment; me: Me; block?: PageBlock }
       {w.title ? <CardHeader title={<span className="inline-flex items-center gap-1">{say(w.title)}{c.before && <TermHelp term="preArrival" />}</span>}
         sub={w.line ? say(w.line) : undefined} /> : w.line ? <p className="border-b border-line px-5 py-3.5 text-[12.5px] text-muted">{say(w.line)}</p> : null}
       <div className="space-y-3 px-5 py-4 text-[12.5px]">
-        {c.canReview && <button onClick={() => markReviewed(me.actor, s.id)} className={cx(btn.primary, "w-full sm:w-auto")}><CheckCheck className="size-4" />{tx("Mark reviewed before arrival", "علّموه مراجَعاً قبل الوصول")}</button>}
+        {c.canReview && <button onClick={() => markReviewed(me.actor, s.id)} className={cx(btn.primary, "w-full sm:w-auto")}><CheckCheck className="size-4" />{say(PACK_UI.markReviewedBeforeArrival)}</button>}
         {/* (a slip: the officer who marked it takes the mark back the same day) */}
-        {c.canUndo && <button onClick={() => undoReview(me.actor, s.id)} className="font-medium text-muted hover:text-fg">{tx("Undo: not reviewed yet", "تراجعوا: لم يُراجَع بعد")}</button>}
+        {c.canUndo && <button onClick={() => undoReview(me.actor, s.id)} className="font-medium text-muted hover:text-fg">{say(PACK_UI.undoNotReviewedYet)}</button>}
         {said(c.preparing) && <p className="text-muted">{say(c.preparing!)}</p>}
         {c.rows.length > 0 && <dl className="divide-y divide-line rounded-xl border border-line">{c.rows.map((x) => <div key={x.label.en} className="flex justify-between gap-4 px-3.5 py-2"><dt className="shrink-0 text-muted">{say(x.label)}</dt><dd className="min-w-0 text-end">{say(x.value)}</dd></div>)}</dl>}
         {c.past.length > 0 && <div>
-          <h3 className="font-medium text-fg">{tx("Approved with these still open", "اعتُمد مع بقاء ما يلي مفتوحاً")}</h3>
+          <h3 className="font-medium text-fg">{say(PACK_UI.approvedWithTheseStillOpen)}</h3>
           <ul className="mt-1.5 list-disc space-y-1 ps-5 text-muted">{c.past.map((x, i) => <li key={i}>{say(x)}</li>)}</ul>
         </div>}
         {said(c.after) && <p className="text-muted">{say(c.after!)}</p>}
@@ -172,25 +173,25 @@ function StandsCard({ s, me, block }: { s: Shipment; me: Me; block?: PageBlock }
 
 /** The facts an officer weighs: how complete the file is, how much notice the post had, and who is on it. */
 function PackFacts({ s, me, card }: { s: Shipment; me: Me; card?: unknown }) {
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   const now = useNow();
   // how complete the file is, the notice the post had, the terms, the tests still owed (customs-card.ts)
   const f = (card as ReturnType<typeof packFactsCard> | undefined) ?? packFactsCard(me.st, s, now), owed = f.tests;
   const rows: [string, React.ReactNode][] = [
     [say(f.arrival.label), say(f.arrival.value)],
-    [tx("Documents in", "المستندات المقدّمة"), say(f.docsIn)],
-    [tx("Notice given", "مدة الإشعار المسبق"), <>{say(f.notice)}{f.sent ? <span className="text-faint"> · {say(f.sent)}</span> : null}</>],
-    [tx("Terms", "الشروط"), say(f.data.terms)],
+    [say(PACK_UI.documentsIn), say(f.docsIn)],
+    [say(PACK_UI.noticeGiven), <>{say(f.notice)}{f.sent ? <span className="text-faint"> · {say(f.sent)}</span> : null}</>],
+    [say(PACK_UI.terms), say(f.data.terms)],
   ];
   return (
     <Card>
-      <CardHeader title={tx("Key facts", "أهم المعلومات")} />
+      <CardHeader title={say(PACK_UI.keyFacts)} />
       <dl className="divide-y divide-line text-[12.5px]">
         {rows.map(([k, v]) => <div key={k} className="flex justify-between gap-4 px-5 py-2.5"><dt className="shrink-0 text-muted">{k}</dt><dd className="min-w-0 text-end">{v}</dd></div>)}
       </dl>
       {owed.length > 0 && (
         <div className="border-t border-line px-5 py-2.5 text-[12.5px]">
-          <div className="text-muted">{tx("Further tests", "فحوص إضافية")}</div>
+          <div className="text-muted">{say(PACK_UI.furtherTests)}</div>
           <ul className="mt-1 space-y-0.5">{owed.map((x) => <li key={x.en}>{say(x)}</li>)}</ul>
         </div>
       )}
@@ -202,10 +203,10 @@ function PackFacts({ s, me, card }: { s: Shipment; me: Me; card?: unknown }) {
 /** Every customs view of the file, which the trader sees too. */
 function AccessLog({ s, me }: { s: Shipment; me: Me }) {
   const { L, lang } = useT();
-  const tx = useTx();
+  const say = useSay();
   return (
     <Card>
-      <CardHeader title={tx("Access log", "سجل الاطلاع")} count={s.customs.views.length} sub={tx("Visible to the trader", "يراه التاجر")} action={<Eye className="size-4 text-faint" />} />
+      <CardHeader title={say(PACK_UI.accessLog)} count={s.customs.views.length} sub={say(PACK_UI.visibleToTheTrader)} action={<Eye className="size-4 text-faint" />} />
       <ul className="divide-y divide-line text-[12.5px]">
         {[...s.customs.views].reverse().slice(0, 12).map((v, i) => <li key={i} className="flex justify-between gap-3 px-5 py-2.5"><span>{L(me.st.people[v.by]?.name ?? { en: "", ar: "" })}</span><span className="text-faint">{fmtDate(v.at, lang, true)}</span></li>)}
       </ul>
@@ -215,12 +216,12 @@ function AccessLog({ s, me }: { s: Shipment; me: Me }) {
 
 /** Sila's signals on the file, most serious first, each with the tab that shows its evidence. Advisory. */
 function SignalsCard({ s, me, onGo, block }: { s: Shipment; me: Me; onGo: (t: Tab) => void; block?: PageBlock }) {
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   // each signal with where its evidence is, as customs reads it (customs-card.ts)
   const c = (block?.card as ReturnType<typeof signalsCard> | undefined) ?? signalsCard(me.st, s);
   return (
     <Card>
-      <CardHeader title={<span className="inline-flex items-center gap-1">{tx("Signals", "المؤشرات")}<TermHelp term="signals" /></span>} count={c.count}
+      <CardHeader title={<span className="inline-flex items-center gap-1">{say(PACK_UI.signals)}<TermHelp term="signals" /></span>} count={c.count}
         action={c.stake ? <span className="text-[12.5px] font-medium text-warn">{say(c.stake)}</span> : undefined} />
       {c.rows.length ? (
         <ul className="divide-y divide-line">

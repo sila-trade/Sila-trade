@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Search } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
-import { useNow, useSay, useTx } from "@/components/sila/bits";
+import { useNow, useSay } from "@/components/sila/bits";
 import { ALL_POSTS, isOpenForCustoms, LocationPicker, PackRow, sharedAt, useLocation } from "@/components/sila/customs";
 import { useGroupPages } from "@/components/sila/pages";
 import { customsDesk } from "@/lib/sila/desk-groups";
@@ -14,11 +14,12 @@ import { useMe } from "@/lib/sila/me";
 import { setDigest } from "@/lib/sila/store";
 import type { Shipment } from "@/lib/sila/types";
 import { morningMailWords } from "@/lib/sila/org-words";
+import { CUSTOMS_DESK_UI } from "@/lib/sila/customs-ui";
 
 /** Look up any number. */
 function QuickLookup() {
   const router = useRouter();
-  const tx = useTx();
+  const say = useSay();
   const [q, setQ] = useState("");
   // a phone's box takes a shorter hint, one that isn't cut (the button beside it says what it does)
   const [wide, setWide] = useState(true);
@@ -27,10 +28,10 @@ function QuickLookup() {
     <form role="search" onSubmit={(e) => { e.preventDefault(); if (q.trim()) router.push(`/customs/lookup/?q=${encodeURIComponent(q.trim())}`); }} className="flex gap-2">
       <div className="relative min-w-0 flex-1">
         <Search className="pointer-events-none absolute inset-y-0 start-3 my-auto size-4 text-faint" />
-        <input value={q} onChange={(e) => setQ(e.target.value)} aria-label={tx("Look up a number", "ابحثوا برقم")} className={cx(field, "ps-9")}
-          placeholder={wide ? tx("Look up a file, container, bill or certificate number", "ابحثوا برقم ملف أو حاوية أو سند شحن أو شهادة") : tx("File, container or bill number", "رقم ملف أو حاوية أو سند شحن")} />
+        <input value={q} onChange={(e) => setQ(e.target.value)} aria-label={say(CUSTOMS_DESK_UI.lookUpANumber)} className={cx(field, "ps-9")}
+          placeholder={wide ? say(CUSTOMS_DESK_UI.lookUpAFileContainer) : say(CUSTOMS_DESK_UI.fileContainerOrBillNumber)} />
       </div>
-      <button disabled={!q.trim()} className={cx(btn.secondary, "shrink-0")}>{tx("Look up", "بحث")}</button>
+      <button disabled={!q.trim()} className={cx(btn.secondary, "shrink-0")}>{say(CUSTOMS_DESK_UI.lookUp)}</button>
     </form>
   );
 }
@@ -59,7 +60,7 @@ function useWindow(): [Window, (w: Window) => void] {
 export default function CustomsDesk() {
   const me = useMe();
   const { L } = useT();
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   const now = useNow();
   const [post, setPost] = useLocation(me);
   const [win, setWin] = useWindow();
@@ -80,26 +81,26 @@ export default function CustomsDesk() {
 
   return (
     <>
-      <PageHeader title={tx("Pre-arrival", "ما قبل الوصول")} actions={
+      <PageHeader title={say(CUSTOMS_DESK_UI.preArrival)} actions={
         <div className="flex flex-wrap items-center gap-2">
           <LocationPicker st={st} value={post} onChange={setPost} />
           <label className="flex items-center gap-2 text-[12.5px] text-muted">
-            <span className="shrink-0">{tx("Arriving", "الوصول")}</span>
-            <select aria-label={tx("Arriving", "الوصول")} value={win} onChange={(e) => setWin(e.target.value as Window)} className={cx(field, "w-auto min-w-0 py-2 text-fg")}>
-              <option value="all">{tx("Any date", "أي موعد")}</option>
-              <option value="3">{tx("In the next 3 days", "خلال 3 أيام")}</option>
-              <option value="7">{tx("In the next 7 days", "خلال 7 أيام")}</option>
+            <span className="shrink-0">{say(CUSTOMS_DESK_UI.arriving)}</span>
+            <select aria-label={say(CUSTOMS_DESK_UI.arriving)} value={win} onChange={(e) => setWin(e.target.value as Window)} className={cx(field, "w-auto min-w-0 py-2 text-fg")}>
+              <option value="all">{say(CUSTOMS_DESK_UI.anyDate)}</option>
+              <option value="3">{say(CUSTOMS_DESK_UI.inTheNext3Days)}</option>
+              <option value="7">{say(CUSTOMS_DESK_UI.inTheNext7Days)}</option>
             </select>
           </label>
         </div>} />
       <div className="mb-5"><QuickLookup /></div>
 
-      <TabBar barRef={bar} label={tx("Files", "الملفات")} value={tab} onChange={go} items={[
-        { value: "all", label: tx("All", "الكل"), count: open.length },
-        { value: "close", label: tx("Look closely", "يستحق التدقيق"), count: lists.close.length, tone: toReview(lists.close) ? "bad" : undefined },
-        { value: "check", label: tx("Worth a check", "يستحق التحقق"), count: lists.check.length, tone: toReview(lists.check) ? "warn" : undefined },
-        { value: "none", label: tx("Minor or no signals", "مؤشرات طفيفة أو لا مؤشرات"), count: lists.none.length },
-        { value: "reviewed", label: tx("Reviewed", "رُوجعت"), count: lists.reviewed.length },
+      <TabBar barRef={bar} label={say(CUSTOMS_DESK_UI.files)} value={tab} onChange={go} items={[
+        { value: "all", label: say(CUSTOMS_DESK_UI.all), count: open.length },
+        { value: "close", label: say(CUSTOMS_DESK_UI.lookClosely), count: lists.close.length, tone: toReview(lists.close) ? "bad" : undefined },
+        { value: "check", label: say(CUSTOMS_DESK_UI.worthACheck), count: lists.check.length, tone: toReview(lists.check) ? "warn" : undefined },
+        { value: "none", label: say(CUSTOMS_DESK_UI.minorOrNoSignals), count: lists.none.length },
+        { value: "reviewed", label: say(CUSTOMS_DESK_UI.reviewed), count: lists.reviewed.length },
       ]} />
       {groups.length ? (<>
         <div ref={top} className="space-y-5">
@@ -111,12 +112,12 @@ export default function CustomsDesk() {
           ))}
         </div>
         {pager}
-      </>) : <Card><Empty icon="filings" title={tab === "reviewed" ? tx("Nothing reviewed here", "لا شيء رُوجع هنا") : tx("Nothing here", "لا شيء هنا")} /></Card>}
+      </>) : <Card><Empty icon="filings" title={tab === "reviewed" ? say(CUSTOMS_DESK_UI.nothingReviewedHere) : say(CUSTOMS_DESK_UI.nothingHere)} /></Card>}
       <label className="mt-5 flex cursor-pointer items-center gap-2 text-[12.5px] text-muted">
         <input type="checkbox" checked={!!me.person.digest} onChange={(e) => setDigest(me.actor, e.target.checked)} className="size-4 accent-sea-500" />
         {me.person.post
           ? say(morningMailWords(L(POSTS[me.person.post].name)))
-          : tx("E-mail me each morning how many files arrive soon, post by post", "بريد كل صباح بعدد الملفات التي تصل قريباً، مركزاً بمركز")}
+          : say(CUSTOMS_DESK_UI.eMailMeEachMorning)}
       </label>
     </>
   );

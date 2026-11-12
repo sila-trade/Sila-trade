@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { DOC } from "@core/catalog";
 import * as bankUi from "@core/bank-ui";
 import * as billUi from "@core/bill-ui";
+import * as brokerUi from "@core/broker-ui";
+import * as customsUi from "@core/customs-ui";
 import * as docUi from "@core/doc-ui";
 import * as entryUi from "@core/entry-ui";
 import * as fileUi from "@core/file-ui";
@@ -17,7 +19,7 @@ import * as wizardUi from "@core/wizard-ui";
 
 type Bi = { en: string; ar: string };
 const isBi = (x: unknown): x is Bi => !!x && typeof x === "object" && typeof (x as Bi).en === "string" && typeof (x as Bi).ar === "string";
-const words = Object.entries({ bankUi, billUi, docUi, entryUi, fileUi, kybUi, messagesUi, partyWords, uiWords, wizardUi }).flatMap(([mod, m]) =>
+const words = Object.entries({ bankUi, billUi, brokerUi, customsUi, docUi, entryUi, fileUi, kybUi, messagesUi, partyWords, uiWords, wizardUi }).flatMap(([mod, m]) =>
   Object.entries(m).flatMap(([name, c]) => (c && typeof c === "object" && !isBi(c) ? Object.entries(c as Record<string, unknown>).filter(([, w]) => isBi(w)).map(([k, w]) => ({ at: `${mod}.${name}.${k}`, w: w as Bi })) : [])));
 
 describe("word modules", () => {

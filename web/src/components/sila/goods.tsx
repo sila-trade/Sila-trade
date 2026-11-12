@@ -16,6 +16,7 @@ import { useSay, useTx } from "./bits";
 import { afterImportWords, ratesWords,     inPriceWords } from "@/lib/sila/goods-words";
 import { useTariff } from "./tariff-codes";
 import { dutyCard } from "@/lib/sila/goods-card";
+import { GOODS_UI } from "@/lib/sila/broker-ui";
 
 /**
  * The goods as the supplier's invoice lists them, against the GCC tariff: what each code is, its duty rate here, the
@@ -28,11 +29,11 @@ import { dutyCard } from "@/lib/sila/goods-card";
 // (`rated`: whether every currency on the file has a rate; without one no figure is shown, rather than a zero)
 function PartLine({ name, p, rule, kind, rated }: { name: string; p: ValuePart; rule: string; kind: "freight" | "insurance"; rated: boolean }) {
   const { L, lang } = useT();
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   const what = p.state === "included" ? say(inPriceWords(rule))
     : p.state === "in" ? `${p.currency} ${fmtNum(p.amount ?? 0, lang)} · ${L(DOC[p.doc!.type].name)} ${p.doc!.number}`
-    : p.state === "owed" ? tx("waiting for the freight invoice", "بانتظار فاتورة الشحن")
-    : p.doc ? tx("the document doesn't state the premium", "لا يذكر المستند قسط التأمين") : tx("none on the file", "لا يوجد في الملف");
+    : p.state === "owed" ? say(GOODS_UI.waitingForTheFreightInvoice)
+    : p.doc ? say(GOODS_UI.theDocumentDoesnTState) : say(GOODS_UI.noneOnTheFile);
   return (
     <li className="flex items-baseline justify-between gap-3">
       <span className={cx("min-w-0", p.state === "owed" && "text-warn")}>{name} · {what}</span>
@@ -49,22 +50,22 @@ function PartLine({ name, p, rule, kind, rated }: { name: string; p: ValuePart; 
 /** `said`: the duty in the sheet's words where the file pays on terms of its own (filing.ts `ownDuty`) */
 export function ValueAndDuty({ v, est, trader, said }: { v: ReturnType<typeof customsValue>; est: ReturnType<typeof dutyEstimate>; trader?: boolean; said?: string }) {
   const { lang } = useT();
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   // the Central Bank of Kuwait's table, named with its date, once the server has it; approximate rates until then
   const rates = ratesAsOf();
   return (
     <>
-      <div className="flex items-baseline justify-between gap-3"><span className="font-medium text-fg">{tx("Customs value (CIF)", "القيمة الجمركية (CIF)")}</span><span className="tabular-nums text-fg">{v.rated ? fmtFils(v.kwd, lang) : "—"}</span></div>
+      <div className="flex items-baseline justify-between gap-3"><span className="font-medium text-fg">{say(GOODS_UI.customsValueCif)}</span><span className="tabular-nums text-fg">{v.rated ? fmtFils(v.kwd, lang) : "—"}</span></div>
       <ul className="mt-1 space-y-0.5 text-muted">
         {v.invoice && <li className="flex items-baseline justify-between gap-3"><span className="min-w-0">{say(DOC.INV.short)} · {v.invoice.currency} {fmtNum(v.invoice.amount, lang)}</span><span className="shrink-0 tabular-nums">{v.rated ? fmtFils(v.invoice.kwd, lang) : "—"}</span></li>}
         {v.afterImport && <li className="flex items-baseline justify-between gap-3"><span className="min-w-0">{say(afterImportWords(v.afterImport).line)}</span><span className="shrink-0 tabular-nums">{v.rated ? `−${fmtFils(v.afterImport.kwd, lang)}` : "—"}</span></li>}
-        <PartLine name={tx("Freight", "أجور الشحن")} p={v.freight} rule={v.rule} kind="freight" rated={v.rated} />
-        <PartLine name={tx("Insurance", "التأمين")} p={v.insurance} rule={v.rule} kind="insurance" rated={v.rated} />
+        <PartLine name={say(GOODS_UI.freight)} p={v.freight} rule={v.rule} kind="freight" rated={v.rated} />
+        <PartLine name={say(GOODS_UI.insurance)} p={v.insurance} rule={v.rule} kind="insurance" rated={v.rated} />
       </ul>
-      <div className="mt-2.5 flex items-baseline justify-between gap-3"><span className="font-medium text-fg">{tx("Estimated duty", "الرسوم التقديرية")}</span><span className="font-semibold tabular-nums text-fg">{est.rated ? fmtFils(est.kwd, lang) : "—"}</span></div>
+      <div className="mt-2.5 flex items-baseline justify-between gap-3"><span className="font-medium text-fg">{say(GOODS_UI.estimatedDuty)}</span><span className="font-semibold tabular-nums text-fg">{est.rated ? fmtFils(est.kwd, lang) : "—"}</span></div>
       {said && <p className="mt-1 text-muted">{said}.</p>}
-      <p className="mt-1 leading-relaxed text-faint">{!v.rated || !est.rated ? tx("No exchange rate for one of the currencies, so no estimate.", "لا سعر صرف لإحدى العملات، فلا تقدير.")
-        : <>{!v.complete && tx("Without the freight, still to come, so the duty will be higher. ", "دون أجور الشحن التي لم تصل بعد، فستكون الرسوم أعلى. ")}{v.afterImport && say(afterImportWords(v.afterImport).note)}{v.dutyInPrice && !v.afterImport && tx("The DDP price includes Kuwait's duty and the delivery after import: customs values the goods without them where the invoice shows them apart, and the supplier pays the duty. ", "يشمل سعر DDP الرسوم الكويتية والتوصيل بعد الاستيراد، وتقدّر الجمارك قيمة البضاعة دونهما متى فصلتهما الفاتورة، ويدفع المورد الرسوم. ")}{trader && v.insurance.state === "none" && !v.insurance.doc && tx("If the goods are insured, add the insurance certificate with its premium. ", "إن كانت البضاعة مؤمّنة، أضيفوا شهادة التأمين مع قسطها. ")}{est.each.some((x) => x.free) && tx("With the duty-free origin as claimed. ", "مع الإعفاء الجمركي للمنشأ كما طُلب. ")}{rates?.source === FX_CBK ? say(ratesWords(rates.date)) : tx("At approximate exchange rates.", "بأسعار صرف تقريبية.")}</>} {tx("The customs system makes the final calculation.", "ويجري النظام الجمركي الحساب النهائي.")}</p>
+      <p className="mt-1 leading-relaxed text-faint">{!v.rated || !est.rated ? say(GOODS_UI.noExchangeRateForOne)
+        : <>{!v.complete && say(GOODS_UI.withoutTheFreightStillTo)}{v.afterImport && say(afterImportWords(v.afterImport).note)}{v.dutyInPrice && !v.afterImport && say(GOODS_UI.theDdpPriceIncludesKuwait)}{trader && v.insurance.state === "none" && !v.insurance.doc && say(GOODS_UI.ifTheGoodsAreInsured)}{est.each.some((x) => x.free) && say(GOODS_UI.withTheDutyFreeOrigin)}{rates?.source === FX_CBK ? say(ratesWords(rates.date)) : say(GOODS_UI.atApproximateExchangeRates)}</>} {say(GOODS_UI.theCustomsSystemMakesThe)}</p>
     </>
   );
 }
@@ -77,7 +78,7 @@ export function GoodsCard({ s, me, card }: { s: Shipment; me: Me; card?: unknown
   const m = (ready ? (card as ReturnType<typeof dutyCard> | undefined) : undefined) ?? dutyCard(me.st, s, me.org.id, me.ws, ready);
   if (m.waiting) return (
     <Card>
-      <CardHeader title={tx("Goods and duty", "البضاعة والرسوم")} />
+      <CardHeader title={say(GOODS_UI.goodsAndDuty)} />
       <Empty icon="documents" title={say(m.waiting.title)} sub={say(m.waiting.sub)} />
     </Card>
   );
@@ -88,7 +89,7 @@ export function GoodsCard({ s, me, card }: { s: Shipment; me: Me; card?: unknown
   const said = ownDuty(me.st, s, { L, tx, lang });
   return (
     <Card>
-      <CardHeader title={tx("Goods and duty", "البضاعة والرسوم")} count={lines.length} sub={tx("From the supplier's invoice, against Kuwait's tariff.", "من فاتورة المورد، مقابل التعرفة الكويتية.")} />
+      <CardHeader title={say(GOODS_UI.goodsAndDuty)} count={lines.length} sub={say(GOODS_UI.fromTheSupplierSInvoice)} />
       <ul className="divide-y divide-line">
         {est.each.map((x, i) => {
           const l = lines[i];
@@ -97,15 +98,15 @@ export function GoodsCard({ s, me, card }: { s: Shipment; me: Me; card?: unknown
             <li key={i} className="px-5 py-3 text-[12.5px]">
               <div className="flex items-baseline justify-between gap-3">
                 <span className="min-w-0 font-medium text-fg"><bdi>{L(l.desc)}</bdi></span>
-                <span className="shrink-0 tabular-nums text-fg">{x.gcc ? tx("0% · GCC origin", "0% · منشأ خليجي") : x.arab ? tx("0% · Arab origin", "0% · منشأ عربي") : `${x.rate}%${x.antiDumping ? ` + ${x.antiDumping.rate}%` : ""}`}</span>
+                <span className="shrink-0 tabular-nums text-fg">{x.gcc ? say(GOODS_UI.n0GccOrigin) : x.arab ? say(GOODS_UI.n0ArabOrigin) : `${x.rate}%${x.antiDumping ? ` + ${x.antiDumping.rate}%` : ""}`}</span>
               </div>
-              <div className="mt-0.5 text-muted"><span className={cx("ltr font-mono text-[12px]", (short || (ready && !x.tariff)) && "text-bad")}>{l.hs}</span> · {x.tariff ? L(lineName(x.tariff)) : !ready ? tx("checking Kuwait's tariff", "جارٍ التحقق من التعرفة الكويتية") : <span className="text-bad">{tx("not a line in Kuwait's tariff", "ليس بنداً في التعرفة الكويتية")}</span>}</div>
+              <div className="mt-0.5 text-muted"><span className={cx("ltr font-mono text-[12px]", (short || (ready && !x.tariff)) && "text-bad")}>{l.hs}</span> · {x.tariff ? L(lineName(x.tariff)) : !ready ? say(GOODS_UI.checkingKuwaitSTariff) : <span className="text-bad">{say(GOODS_UI.notALineInKuwait)}</span>}</div>
               {r.short && <div className="mt-0.5 text-bad">{say(r.short)}</div>}
               {r.specific && <div className="mt-0.5 text-warn">{say(r.specific)}</div>}
               {r.postponed && <div className="mt-0.5 text-warn">{L(r.postponed)}</div>}
               {r.antiDumping && <div className="mt-0.5 text-muted">{L(r.antiDumping)}</div>}
-              {x.prohibited.length > 0 && <div className="mt-0.5 font-medium text-bad">{tx("Import prohibited", "الاستيراد ممنوع")} ({x.prohibited.map(L).join(tx(", ", "، "))})</div>}
-              {((agenciesOn() && x.agencies.length > 0) || (x.tariff && conformityOf(x.tariff))) && <div className="mt-0.5 text-faint">{[agenciesOn() && x.agencies.length ? `${tx("Released by", "تُفرج عنه")} ${x.agencies.map(L).join(tx(", ", "، "))}` : "", x.tariff && conformityOf(x.tariff) ? L(conformityOf(x.tariff)!) : ""].filter(Boolean).join(" · ")}</div>}
+              {x.prohibited.length > 0 && <div className="mt-0.5 font-medium text-bad">{say(GOODS_UI.importProhibited)} ({x.prohibited.map(L).join(say(GOODS_UI.text))})</div>}
+              {((agenciesOn() && x.agencies.length > 0) || (x.tariff && conformityOf(x.tariff))) && <div className="mt-0.5 text-faint">{[agenciesOn() && x.agencies.length ? `${say(GOODS_UI.releasedBy)} ${x.agencies.map(L).join(say(GOODS_UI.text))}` : "", x.tariff && conformityOf(x.tariff) ? L(conformityOf(x.tariff)!) : ""].filter(Boolean).join(" · ")}</div>}
             </li>
           );
         })}
@@ -116,7 +117,7 @@ export function GoodsCard({ s, me, card }: { s: Shipment; me: Me; card?: unknown
           ? <p className="mt-1.5 flex items-start gap-1.5 text-bad"><TriangleAlert className="mt-0.5 size-3.5 shrink-0" />{say(m.claim.words)}</p>
           : <p className="mt-1.5 text-muted">{say(m.claim.words)}</p>)}
         {s.declaration.duty && (
-          <div className="mt-2 flex items-baseline justify-between gap-3"><span className="text-muted">{tx("The customs system's figure", "رقم النظام الجمركي")}</span><span className="tabular-nums text-fg">{fmtFils(s.declaration.duty.amount, lang)}</span></div>
+          <div className="mt-2 flex items-baseline justify-between gap-3"><span className="text-muted">{say(GOODS_UI.theCustomsSystemSFigure)}</span><span className="tabular-nums text-fg">{fmtFils(s.declaration.duty.amount, lang)}</span></div>
         )}
         {m.gap && (
           <p className="mt-1.5 flex items-start gap-1.5 text-warn"><TriangleAlert className="mt-0.5 size-3.5 shrink-0" />{say(m.gap)}</p>
@@ -125,8 +126,8 @@ export function GoodsCard({ s, me, card }: { s: Shipment; me: Me; card?: unknown
           {"confirmed" in m.codes
             ? <span className="inline-flex items-center gap-1.5 text-ok"><CircleCheck className="size-4" />{say(m.codes.confirmed)}</span>
             : "confirm" in m.codes
-              ? <button disabled={m.codes.blocked} onClick={() => confirmCodes(me.actor, s.id)} className={cx(btn.secondary, "w-full")}><CircleCheck className="size-4" />{tx("Confirm the codes", "أكّدوا الرموز")}</button>
-              : <span className="inline-flex items-center gap-1.5 text-muted"><TriangleAlert className="size-4 text-faint" />{tx("Your broker confirms the codes before declaring.", "يؤكد مخلّصكم الرموز قبل البيان.")}</span>}
+              ? <button disabled={m.codes.blocked} onClick={() => confirmCodes(me.actor, s.id)} className={cx(btn.secondary, "w-full")}><CircleCheck className="size-4" />{say(GOODS_UI.confirmTheCodes)}</button>
+              : <span className="inline-flex items-center gap-1.5 text-muted"><TriangleAlert className="size-4 text-faint" />{say(GOODS_UI.yourBrokerConfirmsTheCodes)}</span>}
         </div>}
       </div>
     </Card>

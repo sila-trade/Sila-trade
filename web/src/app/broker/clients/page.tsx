@@ -4,7 +4,7 @@ import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, ShieldCheck, ShieldOff } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
-import { OrgLine, useNow, useSay, useTx } from "@/components/sila/bits";
+import { OrgLine, useNow, useSay } from "@/components/sila/bits";
 import { ClientFiles } from "@/components/sila/client";
 import { nowMinute } from "@/components/sila/bits";
 import { Thread } from "@/components/sila/messages";
@@ -18,6 +18,8 @@ import { clientPage } from "@/lib/sila/client-page";
 import { dotted, useTariff } from "@/components/sila/tariff-codes";
 import { useMe } from "@/lib/sila/me";
 import { conversationWithWords } from "@/lib/sila/org-words";
+import { BROKER_CLIENTS_UI } from "@/lib/sila/broker-ui";
+import { UI } from "@/lib/sila/ui-words";
 
 /**
  * A client's profile: who they are and what they signed, their files with what each still needs (worked from here),
@@ -28,7 +30,7 @@ function Profile() {
   const router = useRouter();
   const me = useMe();
   const { L } = useT();
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   const now = useNow();
   useTariff();
   const [sel, setSel] = useState<{ id: string; key: string } | null>(null);
@@ -41,7 +43,7 @@ function Profile() {
   const st = me.st;
   // the client as its page's model has it (client-page.ts clientPage): its appointment, files, papers, suppliers and codes
   const page = clientPage(me, id, now, nowMinute());
-  if (!page) return <Card><Empty icon="contacts" title={tx("Client not found", "العميل غير موجود")} sub={tx("It may not have appointed your brokerage.", "ربما لم يفوّض مكتبكم.")} action={<Link href="/broker/" className={btn.secondary}>{tx("Back to the desk", "العودة إلى المكتب")}</Link>} /></Card>;
+  if (!page) return <Card><Empty icon="contacts" title={say(BROKER_CLIENTS_UI.clientNotFound)} sub={say(BROKER_CLIENTS_UI.itMayNotHaveAppointed)} action={<Link href="/broker/" className={btn.secondary}>{say(BROKER_CLIENTS_UI.backToTheDesk)}</Link>} /></Card>;
   const { c, org, mandate: m } = page.data;
   const selFile = sel ? st.shipments.find((x) => x.id === sel.id) : undefined;
   const unread = page.unread;
@@ -49,7 +51,7 @@ function Profile() {
   return (
     <>
       <div className="rise mb-6">
-        <HasOwnBack /><Link href="/broker/" className={cx(btn.ghost, "-ms-3 mb-2")}><ArrowLeft className="size-4 rtl:-scale-x-100" />{tx("Client files", "ملفات العملاء")}</Link>
+        <HasOwnBack /><Link href="/broker/" className={cx(btn.ghost, "-ms-3 mb-2")}><ArrowLeft className="size-4 rtl:-scale-x-100" />{say(BROKER_CLIENTS_UI.clientFiles)}</Link>
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="title min-w-0 max-w-full text-[22px] text-fg sm:text-[26px]"><OrgLine org={org} /></h1>
           {page.appointed && <Badge tone={page.appointed.tone}>{say(page.appointed.label)}</Badge>}
@@ -61,7 +63,7 @@ function Profile() {
           </div>
         )}
         <div className="mt-1.5 text-[13px] text-muted">
-          {[org.ids.cr && (/^CR\b/i.test(org.ids.cr) ? org.ids.cr : `${tx("CR", "السجل التجاري")} ${org.ids.cr}`), org.ids.importLicence && `${say(DOC.IL.name)} ${org.ids.importLicence}`, L(org.city ?? { en: "", ar: "" })].filter(Boolean).join(" · ")}
+          {[org.ids.cr && (/^CR\b/i.test(org.ids.cr) ? org.ids.cr : `${say(BROKER_CLIENTS_UI.cr)} ${org.ids.cr}`), org.ids.importLicence && `${say(DOC.IL.name)} ${org.ids.importLicence}`, L(org.city ?? { en: "", ar: "" })].filter(Boolean).join(" · ")}
         </div>
         <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-[13.5px] text-muted">
           <span>{say(page.open)}{page.needed && <> · {say(page.needed)}</>}</span>
@@ -70,22 +72,22 @@ function Profile() {
       </div>
 
       <div className="xl:hidden">
-        <TabBar label={tx("Client", "العميل")} value={view} onChange={setView} items={[
-          { value: "files", label: tx("Files", "الملفات"), count: c.files.length },
-          ...(org.member ? [{ value: "messages" as const, label: tx("Messages", "الرسائل"), count: unread || undefined }] : []),
-          { value: "details", label: tx("Appointment and papers", "التفويض والأوراق") },
+        <TabBar label={say(BROKER_CLIENTS_UI.client)} value={view} onChange={setView} items={[
+          { value: "files", label: say(BROKER_CLIENTS_UI.files), count: c.files.length },
+          ...(org.member ? [{ value: "messages" as const, label: say(BROKER_CLIENTS_UI.messages), count: unread || undefined }] : []),
+          { value: "details", label: say(BROKER_CLIENTS_UI.appointmentAndPapers) },
         ]} />
       </div>
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
         <div className={cx("min-w-0 space-y-6", view === "details" && "max-xl:hidden")}>
           <Card className={cx(view !== "files" && "max-xl:hidden")}>
-            <CardHeader title={tx("Files", "الملفات")} count={c.files.length} sub={tx("Each open file, and the documents still needed from each party.", "كل ملف مفتوح، والمستندات التي ما زالت مطلوبة من كل طرف.")} />
+            <CardHeader title={say(BROKER_CLIENTS_UI.files)} count={c.files.length} sub={say(BROKER_CLIENTS_UI.eachOpenFileAndThe)} />
             <ClientFiles me={me} files={c.files} onSubmit={(file, key) => setSel({ id: file, key })} />
           </Card>
           {org.member && (
             <div id="messages" className={cx("scroll-mt-20", view !== "messages" && "max-xl:hidden")}>
               <Card className="overflow-hidden">
-                <CardHeader title={tx("Messages", "الرسائل")} count={unread || undefined} sub={say(conversationWithWords(L(org.short)))} />
+                <CardHeader title={say(BROKER_CLIENTS_UI.messages)} count={unread || undefined} sub={say(conversationWithWords(L(org.short)))} />
                 <Thread key={id} me={me} other={id} files={c.files} className="h-[460px]" />
               </Card>
             </div>
@@ -95,29 +97,29 @@ function Profile() {
         <div className={cx("space-y-6", view !== "details" && "max-xl:hidden")}>
           {m && (
             <Card>
-              <CardHeader title={tx("Appointment", "التفويض")} />
+              <CardHeader title={say(BROKER_CLIENTS_UI.appointment)} />
               <div className="space-y-2.5 px-5 py-4 text-[12.5px]">
-                <div className="flex justify-between gap-3"><span className="text-muted">{tx("Since", "منذ")}</span><span>{page.appointed && say(page.appointed.since)}</span></div>
+                <div className="flex justify-between gap-3"><span className="text-muted">{say(BROKER_CLIENTS_UI.since)}</span><span>{page.appointed && say(page.appointed.since)}</span></div>
                 <div className="flex items-center gap-1.5 border-t border-line pt-2.5 text-muted">
-                  {m.shareWithCustoms ? <><ShieldCheck className="size-4 shrink-0 text-sea-500" />{tx("Consents to share files with customs", "يوافق على مشاركة الملفات مع الجمارك")}</> : <><ShieldOff className="size-4 shrink-0" />{tx("No consent to share with customs", "لا موافقة على المشاركة مع الجمارك")}</>}
+                  {m.shareWithCustoms ? <><ShieldCheck className="size-4 shrink-0 text-sea-500" />{say(BROKER_CLIENTS_UI.consentsToShareFilesWith)}</> : <><ShieldOff className="size-4 shrink-0" />{say(BROKER_CLIENTS_UI.noConsentToShareWith)}</>}
                 </div>
                 {/* the broker ends its appointment too (Civil Code, the agent's withdrawal): the files not declared go back to the client */}
                 {m.state === "active" && <div className="border-t border-line pt-2.5">
                   {ending ? <div className="space-y-2">
-                    <p className="text-muted">{tx("Your client's files that aren't declared yet go back to it, to name another broker. Declared files stay as they are.", "تعود ملفات عميلكم التي لم يُقدَّم بيانها بعد إليه ليسمّي مخلّصاً آخر، وتبقى الملفات المصرّح بها كما هي.")}</p>
+                    <p className="text-muted">{say(BROKER_CLIENTS_UI.yourClientSFilesThat)}</p>
                     <div className="flex flex-wrap gap-2">
-                      <button onClick={() => { endMandate(me.actor, m.id); setEnding(false); }} className={cx(btn.secondary, "px-3 py-1.5 text-[12.5px]")}>{tx("End the appointment", "إنهاء التفويض")}</button>
-                      <button onClick={() => setEnding(false)} className={cx(btn.ghost, "px-3 py-1.5 text-[12.5px]")}>{tx("Cancel", "إلغاء")}</button>
+                      <button onClick={() => { endMandate(me.actor, m.id); setEnding(false); }} className={cx(btn.secondary, "px-3 py-1.5 text-[12.5px]")}>{say(BROKER_CLIENTS_UI.endTheAppointment)}</button>
+                      <button onClick={() => setEnding(false)} className={cx(btn.ghost, "px-3 py-1.5 text-[12.5px]")}>{say(UI.cancel)}</button>
                     </div>
-                  </div> : <button onClick={() => setEnding(true)} className="text-[12.5px] font-medium text-accent-text">{tx("End the appointment", "إنهاء التفويض")}</button>}
+                  </div> : <button onClick={() => setEnding(true)} className="text-[12.5px] font-medium text-accent-text">{say(BROKER_CLIENTS_UI.endTheAppointment)}</button>}
                 </div>}
               </div>
             </Card>
           )}
 
           <Card>
-            <CardHeader title={tx("Company papers", "أوراق الشركة")} sub={tx("Kept once and added to every new file.", "تُحفظ مرة وتُضاف إلى كل ملف جديد.")} />
-            {page.papers.length === 0 ? <p className="px-5 py-4 text-[12.5px] text-muted">{tx("None yet.", "لا شيء بعد.")}</p> : (
+            <CardHeader title={say(BROKER_CLIENTS_UI.companyPapers)} sub={say(BROKER_CLIENTS_UI.keptOnceAndAddedTo)} />
+            {page.papers.length === 0 ? <p className="px-5 py-4 text-[12.5px] text-muted">{say(BROKER_CLIENTS_UI.noneYet)}</p> : (
               <ul className="divide-y divide-line text-[12.5px]">
                 {page.papers.map((p) => <li key={p.data.doc} className="flex items-center justify-between gap-3 px-5 py-2.5"><span>{L(p.name)}</span><span className={cx(p.data.soon ? "font-medium text-warn" : "text-muted")}>{say(p.until)}</span></li>)}
               </ul>
@@ -125,15 +127,15 @@ function Profile() {
           </Card>
 
           <Card>
-            <CardHeader title={tx("Usual suppliers", "المورّدون المعتادون")} count={page.suppliers.length} />
-            {page.suppliers.length === 0 ? <p className="px-5 py-4 text-[12.5px] text-muted">{tx("None yet.", "لا شيء بعد.")}</p> : (
+            <CardHeader title={say(BROKER_CLIENTS_UI.usualSuppliers)} count={page.suppliers.length} />
+            {page.suppliers.length === 0 ? <p className="px-5 py-4 text-[12.5px] text-muted">{say(BROKER_CLIENTS_UI.noneYet)}</p> : (
               <ul className="divide-y divide-line text-[12.5px]">{page.suppliers.map((o) => <li key={o} className="px-5 py-2.5"><OrgLine org={st.orgs[o]} /></li>)}</ul>
             )}
           </Card>
 
           <Card>
-            <CardHeader title={tx("HS codes used for this client", "الرموز المستخدمة لهذا العميل")} sub={tx("So the same goods are declared the same way.", "لتُصرَّح البضائع نفسها بالطريقة نفسها.")} />
-            {page.codes.length === 0 ? <p className="px-5 py-4 text-[12.5px] text-muted">{tx("None yet.", "لا شيء بعد.")}</p> : (
+            <CardHeader title={say(BROKER_CLIENTS_UI.hsCodesUsedForThis)} sub={say(BROKER_CLIENTS_UI.soTheSameGoodsAre)} />
+            {page.codes.length === 0 ? <p className="px-5 py-4 text-[12.5px] text-muted">{say(BROKER_CLIENTS_UI.noneYet)}</p> : (
               <ul className="divide-y divide-line text-[12.5px]">
                 {page.codes.map((x) => (
                   <li key={x.data.code} className="flex items-center justify-between gap-3 px-5 py-2.5">

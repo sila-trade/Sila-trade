@@ -23,6 +23,7 @@ import { download } from "@/lib/live/api";
 import { LIVE } from "@/lib/mode";
 import { verifyHost } from "@/components/verify-host";
 import { attachmentOfWords, dutyEstWords, packageIntroWords, packageVerifyWords } from "@/lib/sila/broker-words";
+import { BROKER_PACKAGE_UI } from "@/lib/sila/broker-ui";
 
 /** One printed page of the package: a white A4 sheet on screen, a page of its own on paper. */
 function Page({ children, className }: { children: React.ReactNode; className?: string }) {
@@ -48,7 +49,7 @@ function Inner() {
   if (!me) return null;
   const st = me.st;
   const s = st.shipments.find((x) => x.id === id && x.broker === me.org.id);
-  if (!s) return waiting ? null : <Card><Empty icon="drafts" title={tx("File not found", "الملف غير موجود")} action={<Link href="/broker/" className={btn.secondary}>{tx("Back to the desk", "العودة إلى المكتب")}</Link>} /></Card>;
+  if (!s) return waiting ? null : <Card><Empty icon="drafts" title={say(BROKER_PACKAGE_UI.fileNotFound)} action={<Link href="/broker/" className={btn.secondary}>{say(BROKER_PACKAGE_UI.backToTheDesk)}</Link>} /></Card>;
   const inv = docOf(st, s, "INV"), pl = docOf(st, s, "PL");
   const rows = sheetRows(st, s, me.org, { L, tx, lang });
   // the report as its model has it (package-page.ts packagePage): its facts, cross-checks and what it leaves out
@@ -66,20 +67,20 @@ function Inner() {
     <>
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4 print:hidden">
         <div className="min-w-0 max-w-2xl">
-          <div className="mb-1 text-[13px] text-muted">{tx("Shipment file", "ملف الشحنة")} <span className="ltr font-mono text-[12.5px]">{s.id}</span></div>
-          <h1 className="title text-[22px] text-fg sm:text-[26px]">{tx("Filing package", "ملف التقديم")}</h1>
+          <div className="mb-1 text-[13px] text-muted">{say(BROKER_PACKAGE_UI.shipmentFile)} <span className="ltr font-mono text-[12.5px]">{s.id}</span></div>
+          <h1 className="title text-[22px] text-fg sm:text-[26px]">{say(BROKER_PACKAGE_UI.filingPackage)}</h1>
           <p className="mt-1.5 text-[13.5px] text-muted">{say(packageIntroWords(docs.length))}</p>
-          {failed && <p role="alert" className="mt-1 text-[13px] text-bad">{tx("The PDF couldn't be prepared. Try again in a moment.", "تعذّر تجهيز ملف PDF. حاولوا مجدداً بعد قليل.")}</p>}
+          {failed && <p role="alert" className="mt-1 text-[13px] text-bad">{say(BROKER_PACKAGE_UI.thePdfCouldnTBe)}</p>}
         </div>
         <div className="flex flex-wrap gap-2">
-          <HasOwnBack /><Link href={`/broker/declaration/?id=${s.id}`} className={btn.ghost}><ArrowLeft className="size-4 rtl:-scale-x-100" />{tx("Back to the sheet", "العودة إلى الورقة")}</Link>
+          <HasOwnBack /><Link href={`/broker/declaration/?id=${s.id}`} className={btn.ghost}><ArrowLeft className="size-4 rtl:-scale-x-100" />{say(BROKER_PACKAGE_UI.backToTheSheet)}</Link>
           {/* the product: Sila's own PDF of the package, made on the server from the documents' files and kept with its
               fingerprint; the demo prints the page */}
           <button disabled={saving} onClick={() => {
             if (!LIVE) { window.print(); return; }
             setSaving(true); setFailed(false);
             void download(`/api/files/${encodeURIComponent(s.id)}/package`, `${reportId}.pdf`).catch(() => setFailed(true)).finally(() => setSaving(false));
-          }} className={btn.primary}><FileDown className="size-4" />{saving ? tx("Preparing…", "جارٍ التجهيز…") : tx("Save as PDF", "احفظوا بصيغة PDF")}</button>
+          }} className={btn.primary}><FileDown className="size-4" />{saving ? say(BROKER_PACKAGE_UI.preparing) : say(BROKER_PACKAGE_UI.saveAsPdf)}</button>
         </div>
       </div>
 
@@ -97,7 +98,7 @@ function Inner() {
             {facts.map(([k, v], i) => <div key={i}><dt className="text-[11.5px] text-muted">{k}</dt><dd className="mt-0.5">{v}</dd></div>)}
           </dl>
 
-          <h3 className="mt-5 text-[14px] font-semibold">{tx("Cross-checks", "المطابقات")}</h3>
+          <h3 className="mt-5 text-[14px] font-semibold">{say(BROKER_PACKAGE_UI.crossChecks)}</h3>
           <ul className="mt-1.5 divide-y divide-line border-y border-line text-[12px]">
             {page.checks.map((c) => {
               const x = STATE[c.data.state];
@@ -112,7 +113,7 @@ function Inner() {
           </ul>
           {/* what the report leaves out: a check not passed on a document this package doesn't carry */}
           {page.leftOut.length > 0 && <>
-            <div className="mt-2 text-[11.5px] font-medium text-muted">{tx("Not in this package: checks on documents it doesn't carry", "ليست في هذا الملف: مطابقات على مستندات لا يحملها")}</div>
+            <div className="mt-2 text-[11.5px] font-medium text-muted">{say(BROKER_PACKAGE_UI.notInThisPackageChecks)}</div>
             <ul className="mt-1 divide-y divide-line border-y border-line text-[12px]">
               {page.leftOut.map((c, i) => (
                 <li key={i} className="flex items-start gap-2.5 py-1.5">
@@ -123,15 +124,15 @@ function Inner() {
             </ul>
           </>}
 
-          <h3 className="mt-5 text-[14px] font-semibold">{tx("Attached documents", "المستندات المرفقة")}</h3>
+          <h3 className="mt-5 text-[14px] font-semibold">{say(BROKER_PACKAGE_UI.attachedDocuments)}</h3>
           <div className="mt-1.5 overflow-x-auto">
             <table className="w-full min-w-[520px] text-[11.5px]">
               <thead className="border-b border-line text-start text-muted"><tr>
                 <th className="py-1.5 pe-3 text-start font-medium">#</th>
-                <th className="py-1.5 pe-3 text-start font-medium">{tx("Document", "المستند")}</th>
-                <th className="py-1.5 pe-3 text-start font-medium">{tx("Number", "الرقم")}</th>
-                <th className="py-1.5 pe-3 text-start font-medium">{tx("Issued by", "أصدره")}</th>
-                <th className="py-1.5 text-start font-medium">{tx("Verification", "التحقق")}</th>
+                <th className="py-1.5 pe-3 text-start font-medium">{say(BROKER_PACKAGE_UI.document)}</th>
+                <th className="py-1.5 pe-3 text-start font-medium">{say(BROKER_PACKAGE_UI.number)}</th>
+                <th className="py-1.5 pe-3 text-start font-medium">{say(BROKER_PACKAGE_UI.issuedBy)}</th>
+                <th className="py-1.5 text-start font-medium">{say(BROKER_PACKAGE_UI.verification)}</th>
               </tr></thead>
               <tbody className="divide-y divide-line">
                 {docs.map((doc, i) => (
@@ -153,8 +154,8 @@ function Inner() {
 
         {/* 2. the declaration values */}
         <Page>
-          <h2 className="text-[18px] font-semibold">{tx("Declaration values", "قيم البيان")}</h2>
-          <p className="mt-1 text-[12px] text-muted">{tx("Grouped as on the customs declaration, each from the checked document named beside it.", "مجمّعة كما في البيان الجمركي، وكل قيمة من المستند المفحوص المذكور بجانبها.")}</p>
+          <h2 className="text-[18px] font-semibold">{say(BROKER_PACKAGE_UI.declarationValues)}</h2>
+          <p className="mt-1 text-[12px] text-muted">{say(BROKER_PACKAGE_UI.groupedAsOnTheCustoms)}</p>
           <dl className="mt-4 border-y border-line text-[12.5px]">
             {rows.map((r, i) => (<div key={i}>
               {r.group !== rows[i - 1]?.group && <div className="border-t border-line pb-0.5 pt-2.5 text-[12px] font-semibold first:border-t-0">{L(SHEET_GROUPS[r.group])}</div>}
@@ -165,11 +166,11 @@ function Inner() {
               </div>
             </div>))}
           </dl>
-          <h3 className="mt-6 text-[14px] font-semibold">{tx("Items", "البنود")}</h3>
+          <h3 className="mt-6 text-[14px] font-semibold">{say(BROKER_PACKAGE_UI.items)}</h3>
           <div className="mt-2 overflow-x-auto">
             <table className="w-full min-w-[720px] text-[11.5px]">
               <thead className="border-b border-line text-muted"><tr>
-                {["#", tx("Description", "الوصف"), tx("HS code", "الرمز"), tx("Origin", "المنشأ"), tx("Packages", "الطرود"), tx("Quantity", "الكمية"), tx("Net kg", "الصافي كغ"), tx("Gross kg", "القائم كغ"), `${tx("Value", "القيمة")} (${inv?.currency ?? ""})`, tx("Rate", "النسبة"), say(dutyEstWords())].map((h, i) => <th key={i} className={cx("py-1.5 pe-2 font-medium", i >= 4 ? "text-end" : "text-start")}>{h}</th>)}
+                {["#", say(BROKER_PACKAGE_UI.description), say(BROKER_PACKAGE_UI.hsCode), say(BROKER_PACKAGE_UI.origin), say(BROKER_PACKAGE_UI.packages), say(BROKER_PACKAGE_UI.quantity), say(BROKER_PACKAGE_UI.netKg), say(BROKER_PACKAGE_UI.grossKg), `${say(BROKER_PACKAGE_UI.value)} (${inv?.currency ?? ""})`, say(BROKER_PACKAGE_UI.rate), say(dutyEstWords())].map((h, i) => <th key={i} className={cx("py-1.5 pe-2 font-medium", i >= 4 ? "text-end" : "text-start")}>{h}</th>)}
               </tr></thead>
               <tbody className="divide-y divide-line">
                 {lines.map((l, i) => (
@@ -183,13 +184,13 @@ function Inner() {
                     <td className="py-1.5 pe-2 text-end tabular-nums">{n(pl?.lines?.[i]?.netKg ?? l.netKg)}</td>
                     <td className="py-1.5 pe-2 text-end tabular-nums">{n(pl?.lines?.[i]?.grossKg ?? l.grossKg)}</td>
                     <td className="py-1.5 pe-2 text-end tabular-nums">{n(l.value)}</td>
-                    <td className="py-1.5 pe-2 text-end tabular-nums">{est.each[i]?.gcc ? tx("0% GCC", "0% خليجي") : `${est.each[i]?.rate ?? 0}%`}</td>
+                    <td className="py-1.5 pe-2 text-end tabular-nums">{est.each[i]?.gcc ? say(BROKER_PACKAGE_UI.n0Gcc) : `${est.each[i]?.rate ?? 0}%`}</td>
                     <td className="py-1.5 text-end tabular-nums">{fmtNum(est.each[i]?.kwd ?? 0, lang)}</td>
                   </tr>
                 ))}
               </tbody>
               <tfoot className="border-t border-line-strong font-semibold"><tr>
-                <td className="py-1.5" colSpan={4}>{tx("Total", "الإجمالي")}</td>
+                <td className="py-1.5" colSpan={4}>{say(BROKER_PACKAGE_UI.total)}</td>
                 <td className="py-1.5 pe-2 text-end tabular-nums">{n(pl?.packages ?? lines.reduce((a, l, i) => a + (pl?.lines?.[i]?.packages || l.packages || 0), 0))}</td>
                 <td />
                 <td className="py-1.5 pe-2 text-end tabular-nums">{n(pl?.netKg ?? lines.reduce((a, l) => a + l.netKg, 0))}</td>

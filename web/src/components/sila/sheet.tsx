@@ -16,6 +16,8 @@ import { btn, cx, Modal } from "../ui";
 import { correctable, ItemBadge, notYet, OrgLine, submitOpen, submitWhy, useNow, useSay, useTx } from "./bits";
 import { sheetWords } from "@/lib/sila/sheet-words";
 import { askForWords } from "@/lib/sila/checklist-words";
+import { SHEET_UI } from "@/lib/sila/broker-ui";
+import { UI } from "@/lib/sila/ui-words";
 
 
 /**
@@ -67,38 +69,38 @@ export function RequirementSheet({ s, me, itemKey, onClose, onSubmit, onRemind, 
   const tone = !open ? "border-ok/25 bg-ok-soft/60" : mine && !later && (!appoint || appointing) ? "border-sea-300 bg-ice-100" : it.state === "needs_correction" || isOverdue(it, now) ? "border-warn/30 bg-warn-soft/60" : "border-line bg-surface-2";
 
   return (
-    <Modal open onClose={onClose} title={L(it.label)} footer={<button onClick={onClose} className={btn.ghost}>{tx("Close", "إغلاق")}</button>}>
+    <Modal open onClose={onClose} title={L(it.label)} footer={<button onClick={onClose} className={btn.ghost}>{say(SHEET_UI.close)}</button>}>
       <div className="space-y-5">
         <div className={cx("rounded-xl border px-4 py-3.5", tone)}>
-          <div className="flex flex-wrap items-center gap-2">{!(appoint && open) && <ItemBadge it={it} />}<span className="inline-flex items-center gap-1.5 text-[12.5px] text-muted">{appoint && isImporter && sw.appointLine ? L(sw.appointLine) : mine ? tx("Yours to provide", "عليكم تقديمه") : <>{tx("From", "من")} <OrgLine org={owner} className="font-medium text-fg" /></>}</span></div>
+          <div className="flex flex-wrap items-center gap-2">{!(appoint && open) && <ItemBadge it={it} />}<span className="inline-flex items-center gap-1.5 text-[12.5px] text-muted">{appoint && isImporter && sw.appointLine ? L(sw.appointLine) : mine ? say(SHEET_UI.yoursToProvide) : <>{say(SHEET_UI.from)} <OrgLine org={owner} className="font-medium text-fg" /></>}</span></div>
           <p className="mt-2 text-[14px] font-medium leading-snug text-fg">{nowText}</p>
           {it.state === "needs_correction" && it.reason && <p className="mt-2 flex items-start gap-2 text-[13px] text-bad"><Wrench className="mt-0.5 size-4 shrink-0" />{L(it.reason)}</p>}
           <div className="mt-3 flex flex-wrap gap-2">
             {!appoint && mine && open && (why ?? still?.reason) && <p className="w-full text-[12.5px] text-muted">{L((why ?? still?.reason)!)}</p>}
-            {appointing && <button onClick={() => { onClose(); onBroker!(); }} className={btn.primary}><Handshake className="size-4" />{appoint === "sign" ? tx("Sign the appointment", "وقّعوا التفويض") : tx("Choose the broker", "اختاروا المخلّص")}</button>}
+            {appointing && <button onClick={() => { onClose(); onBroker!(); }} className={btn.primary}><Handshake className="size-4" />{appoint === "sign" ? say(SHEET_UI.signTheAppointment) : say(SHEET_UI.chooseTheBroker)}</button>}
             {canPassOn(s, me.actor, it) && <button onClick={() => { passOn(me.actor, s.id, [it.key]); onClose(); }} className={btn.primary}><Send className="size-4 rtl:-scale-x-100" />{say(askForWords(me.st, it.from))}</button>}
             {askable && !asking && <button onClick={() => setAsking(true)} className={btn.primary}><Send className="size-4 rtl:-scale-x-100" />{say(sw.askAgent!)}</button>}
-            {!appoint && mine && open && !why && <button onClick={() => { onClose(); onSubmit(it.key); }} className={later || canPassOn(s, me.actor, it) || askable ? btn.secondary : btn.primary}>{it.state === "needs_correction" ? <><Wrench className="size-4" />{tx("Send a correction", "أرسلوا التصحيح")}</> : <><FileUp className="size-4" />{tx("Submit", "قدّموا")}</>}</button>}
+            {!appoint && mine && open && !why && <button onClick={() => { onClose(); onSubmit(it.key); }} className={later || canPassOn(s, me.actor, it) || askable ? btn.secondary : btn.primary}>{it.state === "needs_correction" ? <><Wrench className="size-4" />{say(SHEET_UI.sendACorrection)}</> : <><FileUp className="size-4" />{say(SHEET_UI.submit)}</>}</button>}
             {/* its sender corrects a document already in, of its own accord: a new version, the earlier one kept */}
-            {!appoint && !open && correctable(me.st, s, me.actor, it) && <button onClick={() => { onClose(); onSubmit(it.key); }} className={btn.secondary}><FileUp className="size-4" />{tx("Send a corrected version", "أرسلوا نسخة مصحّحة")}</button>}
+            {!appoint && !open && correctable(me.st, s, me.actor, it) && <button onClick={() => { onClose(); onSubmit(it.key); }} className={btn.secondary}><FileUp className="size-4" />{say(SHEET_UI.sendACorrectedVersion)}</button>}
             {canChase && isDueSoon(it, now) && <button onClick={() => { onRemind(it.owner, [it.key]); onClose(); }} className={btn.primary}><BellRing className="size-4" />{say(sw.remind)}</button>}
-            {forThem && <button onClick={() => { onClose(); onSubmit(it.key); }} className={btn.secondary}><FileUp className="size-4" />{tx("Upload as received outside Sila", "ارفعوه كما استلمتموه خارج صلة")}</button>}
-            {canChase && owner?.member && <button onClick={() => { onClose(); onMessage(it.owner); }} className={btn.secondary}><MessagesSquare className="size-4" />{tx("Message", "راسلوا")}</button>}
-            {doc && <button onClick={() => { onClose(); onView(doc.id); }} className={btn.secondary}><Eye className="size-4" />{tx("Open", "افتحوا")}</button>}
+            {forThem && <button onClick={() => { onClose(); onSubmit(it.key); }} className={btn.secondary}><FileUp className="size-4" />{say(SHEET_UI.uploadAsReceivedOutsideSila)}</button>}
+            {canChase && owner?.member && <button onClick={() => { onClose(); onMessage(it.owner); }} className={btn.secondary}><MessagesSquare className="size-4" />{say(SHEET_UI.message)}</button>}
+            {doc && <button onClick={() => { onClose(); onView(doc.id); }} className={btn.secondary}><Eye className="size-4" />{say(SHEET_UI.open)}</button>}
           </div>
           {askable && asking && (
             <div className="mt-3 space-y-3 border-t border-line pt-3">
               <AgentPicker id="ask-agent" mode={s.mode} s={s} value={agent} onChange={setAgent} st={me.st} title={((f) => tx(f.en, f.ar))(agentFieldFor(s.mode, houseBillExpected(me.st, s)))} />
               <div className="flex flex-wrap gap-2">
-                <button disabled={!agent || !partyOk(agent)} onClick={() => { askForOrder(me.actor, s.id, agent!); setAsking(false); onClose(); }} className={btn.primary}><Send className="size-4 rtl:-scale-x-100" />{tx("Ask for the delivery order", "اطلبوا إذن التسليم")}</button>
-                <button onClick={() => setAsking(false)} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>
+                <button disabled={!agent || !partyOk(agent)} onClick={() => { askForOrder(me.actor, s.id, agent!); setAsking(false); onClose(); }} className={btn.primary}><Send className="size-4 rtl:-scale-x-100" />{say(SHEET_UI.askForTheDeliveryOrder)}</button>
+                <button onClick={() => setAsking(false)} className={btn.ghost}>{say(UI.cancel)}</button>
               </div>
             </div>
           )}
         </div>
 
         <div>
-          <h3 className="text-[12.5px] font-semibold text-fg">{tx("Steps", "الخطوات")}</h3>
+          <h3 className="text-[12.5px] font-semibold text-fg">{say(SHEET_UI.steps)}</h3>
           <ol className="mt-2 space-y-2.5">
             {steps.map((x, i) => (
               <li key={i} className="flex items-start gap-3 text-[13px]">
@@ -114,7 +116,7 @@ export function RequirementSheet({ s, me, itemKey, onClose, onSubmit, onRemind, 
 
         {mine && open && g?.shows && (
           <div>
-            <h3 className="text-[12.5px] font-semibold text-fg">{tx("Check before you submit", "تحققوا قبل التقديم")}</h3>
+            <h3 className="text-[12.5px] font-semibold text-fg">{say(SHEET_UI.checkBeforeYouSubmit)}</h3>
             <ul className="mt-1.5 space-y-1 text-[13px] text-muted">{g.shows.map((x) => <li key={x.en} className="flex gap-2"><span aria-hidden className="mt-2 size-1 shrink-0 rounded-full bg-faint" />{L(x)}</li>)}</ul>
           </div>
         )}
@@ -122,12 +124,12 @@ export function RequirementSheet({ s, me, itemKey, onClose, onSubmit, onRemind, 
         {(g || rule) && (
           <div className="border-t border-line pt-3">
             <button onClick={() => setAbout(!about)} aria-expanded={about} className="flex w-full items-center justify-between text-[12.5px] font-semibold text-fg">
-              {tx("About this document", "عن هذا المستند")}<ChevronDown className={cx("size-4 text-faint transition", about && "rotate-180")} />
+              {say(SHEET_UI.aboutThisDocument)}<ChevronDown className={cx("size-4 text-faint transition", about && "rotate-180")} />
             </button>
             {about && (
               <div className="mt-2 space-y-2 text-[13px] leading-relaxed text-muted">
                 {g ? <><p>{L(g.what)}</p>{!(mine && open) && g.shows && <ul className="space-y-1">{g.shows.map((x) => <li key={x.en} className="flex gap-2"><span aria-hidden className="mt-2 size-1 shrink-0 rounded-full bg-faint" />{L(x)}</li>)}</ul>}<p>{L(g.who)}</p>{g.tip && <p>{L(g.tip)}</p>}{rule?.when.invoiceUncertified && <p>{L(ruleNote(rule, s))}</p>}</> : rule && <p>{L(ruleNote(rule, s))}</p>}
-                {rule && <p className="text-[12px] text-faint">{tx("Required by", "مطلوب بموجب")}: {L(rule.source)}</p>}
+                {rule && <p className="text-[12px] text-faint">{say(SHEET_UI.requiredBy)}: {L(rule.source)}</p>}
               </div>
             )}
           </div>

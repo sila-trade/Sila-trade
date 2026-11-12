@@ -181,3 +181,68 @@ export const FINANCING_UI = {
 export const ADVANCE_UI = {
   confirm: b("Confirm", "تأكيد"),
 } as const;
+
+export const BANK_SET_UI = {
+  agrees: b("Agrees", "مطابق"),
+  amount: b("Amount", "المبلغ"),
+  applicant: b("Applicant", "طالب الاعتماد"),
+  beneficiary: b("Beneficiary", "المستفيد"),
+  collectionReference: b("Collection reference", "مرجع التحصيل"),
+  collectionReferenceIfYouHave: b("Collection reference, if you have it", "مرجع التحصيل، إن وُجد"),
+  creditNumber: b("Credit number", "رقم الاعتماد"),
+  dated: b("Dated", "التاريخ"),
+  differs: b("Differs", "مختلف"),
+  document: b("Document", "المستند"),
+  documentSetForTheBank: b("Document set for the bank", "مجموعة مستندات للبنك"),
+  documentsForCollection: b("Documents for collection", "مستندات للتحصيل"),
+  documentsInThisSet: b("Documents in this set", "مستندات هذه المجموعة"),
+  documentsPresentedUnderALetter: b("Documents presented under a letter of credit", "مستندات مقدّمة بموجب اعتماد مستندي"),
+  drawee: b("Drawee", "المسحوب عليه"),
+  drawer: b("Drawer", "الساحب"),
+  expiry: b("Expiry", "انتهاء الصلاحية"),
+  fingerprint: b("Fingerprint", "البصمة"),
+  goods: b("Goods", "البضاعة"),
+  issuedBy: b("Issued by", "أصدره"),
+  issuingBank: b("Issuing bank", "البنك المصدر"),
+  latestShipment: b("Latest shipment", "آخر موعد للشحن"),
+  madeBy: b("Made by", "أعدّها"),
+  makeASet: b("Make a set", "أعدّوا مجموعة"),
+  makeAnother: b("Make another", "أعدّوا مجموعة أخرى"),
+  makeTheSet: b("Make the set", "أعدّوا المجموعة"),
+  noneMadeYet: b("None made yet.", "لم تُعدّ أي مجموعة بعد."),
+  notChecked: b("Not checked", "لم يُفحص"),
+  number: b("Number", "الرقم"),
+  page: b("Page", "الصفحة"),
+  preparing: b("Preparing…", "جارٍ التجهيز…"),
+  saveAsPdf: b("Save as PDF", "احفظوا بصيغة PDF"),
+  setNotFound: b("Set not found", "المجموعة غير موجودة"),
+  shipmentFile: b("Shipment file", "ملف الشحنة"),
+  termsOfSale: b("Terms of sale", "شروط البيع"),
+  thePdfCouldnTBe: b("The PDF couldn't be prepared. Try again in a moment.", "تعذّر تجهيز ملف PDF. حاولوا مجدداً بعد قليل."),
+  through: b("Through", "عبر"),
+  yourBank: b("Your bank", "بنككم"),
+} as const;
+
+export const BILLS_IN_UI = {
+  recordTheOriginalBillsOf: b("Record the original bills of lading received", "سجّلوا استلام أصول سند الشحن"),
+  recordThemReceived: b("Record them received", "سجّلوا استلامها"),
+} as const;
+
+export const BROKER_BANK_SET_UI = {
+  backToTheDesk: b("Back to the desk", "العودة إلى المكتب"),
+  backToTheFile: b("Back to the file", "العودة إلى الملف"),
+  fileNotFound: b("File not found", "الملف غير موجود"),
+} as const;
+
+export const REQUEST_BANK_SET_UI = {
+  backToTheRequest: b("Back to the request", "العودة إلى الطلب"),
+  itMayHaveExpiredOr: b("It may have expired or already been used.", "ربما انتهت صلاحيته أو استُخدم."),
+  thisLinkIsNotValid: b("This link is not valid", "هذا الرابط غير صالح"),
+} as const;
+
+export const TRADE_BANK_SET_UI = {
+  allShipments: b("All shipments", "كل الشحنات"),
+  backToTheFile: b("Back to the file", "العودة إلى الملف"),
+  backToYourDesk: b("Back to your desk", "العودة إلى مكتبكم"),
+  shipmentNotFound: b("Shipment not found", "الشحنة غير موجودة"),
+} as const;

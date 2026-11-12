@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { MessageSquareReply, ShieldQuestion } from "lucide-react";
 import { Badge, btn, Card, cx, Empty, field, PageHeader } from "@/components/ui";
-import { useSay, useTx } from "@/components/sila/bits";
+import { useSay } from "@/components/sila/bits";
 import { fmtDate } from "@/lib/format";
 import { docOn, questionTexts } from "@/lib/sila/catalog";
 import { brokerQuestions } from "@/lib/sila/list-page";
@@ -13,6 +13,7 @@ import { found, SearchBox } from "@/components/sila/search";
 import { AttachDoc } from "@/components/sila/questions";
 import { replyQuestion } from "@/lib/sila/store";
 import { useT } from "@/components/i18n-provider";
+import { BROKER_QUESTIONS_UI } from "@/lib/sila/broker-ui";
 
 /** Questions from customs officers and the agencies across this brokerage's files. Answer in words, or the owner submits the document. */
 export default function BrokerQuestions() {
@@ -22,7 +23,7 @@ export default function BrokerQuestions() {
 
 function Questions({ me }: { me: Me }) {
   const { L, lang } = useT();
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   const [reply, setReply] = useState<Record<string, string>>({});
   const [attach, setAttach] = useState<Record<string, string>>({});
   const st = me.st;
@@ -35,9 +36,9 @@ function Questions({ me }: { me: Me }) {
   return (
     <>
       <PageHeader title={say(list.title)} />
-      {all.length > 0 && <div className="mb-4"><SearchBox value={find} onChange={setFind} placeholder={tx("Search by file, goods, document or question", "ابحثوا بالملف أو البضاعة أو المستند أو السؤال")} /></div>}
+      {all.length > 0 && <div className="mb-4"><SearchBox value={find} onChange={setFind} placeholder={say(BROKER_QUESTIONS_UI.searchByFileGoodsDocument)} /></div>}
       <Card>
-        {rows.length === 0 ? <Empty icon="inbox" title={find.trim() ? tx("Nothing found", "لم يُعثر على شيء") : say(list.empty)} /> : (
+        {rows.length === 0 ? <Empty icon="inbox" title={find.trim() ? say(BROKER_QUESTIONS_UI.nothingFound) : say(list.empty)} /> : (
           <><div ref={top}><ul className="divide-y divide-line">
             {shown.map(({ s, q, row }) => {
               // a document asked for: the document answers it; words here are a reply to the officer
@@ -47,7 +48,7 @@ function Questions({ me }: { me: Me }) {
                   <div className="flex flex-wrap items-center gap-2 text-[12px] text-muted">
                     <ShieldQuestion className="size-4 text-mark" />
                     <Link href={`/broker/file/?id=${s.id}`} className="ltr font-mono text-[12px] text-accent-text hover:underline">{s.id}</Link>
-                    <span>· {L(s.goods)} · {L(st.people[q.by]?.name ?? { en: "", ar: "" })}{tx(", ", "، ")}{row.asker && L(row.asker)} · {fmtDate(q.at, lang, true)}</span>
+                    <span>· {L(s.goods)} · {L(st.people[q.by]?.name ?? { en: "", ar: "" })}{say(BROKER_QUESTIONS_UI.text)}{row.asker && L(row.asker)} · {fmtDate(q.at, lang, true)}</span>
                     {row.about && <span className="text-faint">· {L(row.about)}</span>}
                     {row.state && <Badge tone={row.data.open ? "warn" : "ok"} className="ms-auto">{say(row.state)}</Badge>}
                   </div>
@@ -56,9 +57,9 @@ function Questions({ me }: { me: Me }) {
                   {q.answer && <p className="mt-2 rounded-xl bg-ok-soft px-3 py-2 text-[12.5px]"><span className="font-medium text-ok">{L(st.people[q.answer.by]?.name ?? { en: "", ar: "" })}:</span> {L(q.answer.text)}{q.answer.doc && st.docs[q.answer.doc] && <span className="text-muted"> · {L(docOn(s, st.docs[q.answer.doc].type))} <span className="ltr font-mono">{st.docs[q.answer.doc].number}</span></span>}</p>}
                   {q.state === "open" && (
                     <div className="mt-2 flex gap-2">
-                      <input value={reply[q.id] ?? ""} onChange={(e) => setReply({ ...reply, [q.id]: e.target.value })} placeholder={owed ? tx("Reply", "ردّ") : tx("Answer in words", "أجيبوا نصياً")} className={cx(field, "py-2")} />
+                      <input value={reply[q.id] ?? ""} onChange={(e) => setReply({ ...reply, [q.id]: e.target.value })} placeholder={owed ? say(BROKER_QUESTIONS_UI.reply) : say(BROKER_QUESTIONS_UI.answerInWords)} className={cx(field, "py-2")} />
                       <AttachDoc s={s} st={st} org={me.org.id} value={attach[q.id] ?? ""} onChange={(id) => setAttach({ ...attach, [q.id]: id })} />
-                      <button disabled={!reply[q.id]?.trim()} onClick={() => { const v = reply[q.id].trim(); replyQuestion(me.actor, s.id, q.id, { en: v, ar: v }, attach[q.id] || undefined); setReply({ ...reply, [q.id]: "" }); setAttach({ ...attach, [q.id]: "" }); }} className={cx(owed ? btn.secondary : btn.primary, "py-2")}><MessageSquareReply className="size-4" />{owed ? tx("Reply", "ردّ") : tx("Answer", "إجابة")}</button>
+                      <button disabled={!reply[q.id]?.trim()} onClick={() => { const v = reply[q.id].trim(); replyQuestion(me.actor, s.id, q.id, { en: v, ar: v }, attach[q.id] || undefined); setReply({ ...reply, [q.id]: "" }); setAttach({ ...attach, [q.id]: "" }); }} className={cx(owed ? btn.secondary : btn.primary, "py-2")}><MessageSquareReply className="size-4" />{owed ? say(BROKER_QUESTIONS_UI.reply) : say(BROKER_QUESTIONS_UI.answer)}</button>
                     </div>
                   )}
                 </li>

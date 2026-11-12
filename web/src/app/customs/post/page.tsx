@@ -1,7 +1,7 @@
 "use client";
 import { ChevronRight } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
-import { useSay, useTx } from "@/components/sila/bits";
+import { useSay } from "@/components/sila/bits";
 import { postOf } from "@/components/sila/customs";
 import { Card, CardHeader, cx, field, label, PageHeader, TabBar, useHashTab } from "@/components/ui";
 import { useMe } from "@/lib/sila/me";
@@ -9,6 +9,7 @@ import { setPostConfig } from "@/lib/sila/store";
 import { headsPost } from "@/lib/sila/policy";
 import { postPage } from "@/lib/sila/post-page";
 import type { Layer } from "@/lib/sila/types";
+import { POST_UI } from "@/lib/sila/customs-ui";
 
 const LAYERS: Layer[] = ["baseline", "origin", "mode", "goods", "terms"];
 
@@ -20,10 +21,10 @@ const LAYERS: Layer[] = ["baseline", "origin", "mode", "goods", "terms"];
 export default function PostSettings() {
   const me = useMe();
   const { L } = useT();
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   const { tab, go, bar } = useHashTab(["overview", ...LAYERS] as const);
   if (!me) return null;
-  if (!me.admin) return <Card className="p-8 text-center text-muted">{tx("For the head of the post.", "لرئيس المركز.")}</Card>;
+  if (!me.admin) return <Card className="p-8 text-center text-muted">{say(POST_UI.forTheHeadOfThe)}</Card>;
   const st = me.st;
   const post = postOf(me);
   // the post's settings as their model has them (post-page.ts postPage): its notice, and the rules layer by layer
@@ -34,21 +35,21 @@ export default function PostSettings() {
   return (
     <>
       <PageHeader title={say(page.title)} sub={say(page.sub)} />
-      <TabBar barRef={bar} label={tx("Post settings", "إعدادات المركز")} value={shown ?? "overview"} onChange={go}
-        items={[{ value: "overview" as const, label: tx("Overview", "نظرة عامة") },
+      <TabBar barRef={bar} label={say(POST_UI.postSettings)} value={shown ?? "overview"} onChange={go}
+        items={[{ value: "overview" as const, label: say(POST_UI.overview) },
           ...page.layers.map((l) => ({ value: l.data.layer, label: L(l.title), count: l.count }))]} />
       {!shown ? (
         <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
           <Card>
-            <CardHeader title={tx("Notice", "الإشعار المسبق")} />
+            <CardHeader title={say(POST_UI.notice)} />
             <div className="px-5 py-4 text-[13px]">
-              <label className={label} htmlFor="notice">{tx("Days before arrival a file should be sent, if you set them", "عدد الأيام قبل الوصول لإرسال الملف، إن حدّدتموها")}</label>
-              <input id="notice" type="number" min={0} max={30} value={notice ?? ""} placeholder={tx("None", "لا شيء")} disabled={!headsPost(st, me.actor, post)} onChange={(e) => setPostConfig(me.actor, post, { notice: Math.max(0, Math.min(30, Math.round(Number(e.target.value) || 0))) })} className={cx(field, "w-28")} />
+              <label className={label} htmlFor="notice">{say(POST_UI.daysBeforeArrivalAFile)}</label>
+              <input id="notice" type="number" min={0} max={30} value={notice ?? ""} placeholder={say(POST_UI.none)} disabled={!headsPost(st, me.actor, post)} onChange={(e) => setPostConfig(me.actor, post, { notice: Math.max(0, Math.min(30, Math.round(Number(e.target.value) || 0))) })} className={cx(field, "w-28")} />
               <p className="mt-2 text-[12.5px] text-muted">{say(page.notice)}</p>
             </div>
           </Card>
           <Card>
-            <CardHeader title={tx("Rules at this post", "القواعد في هذا المركز")} count={page.data.rules} />
+            <CardHeader title={say(POST_UI.rulesAtThisPost)} count={page.data.rules} />
             <ul className="divide-y divide-line">
               {page.layers.map((l) => (
                 <li key={l.data.layer}><button onClick={() => go(l.data.layer)} className="flex w-full items-center gap-3 px-5 py-3 text-start hover:bg-surface-2">

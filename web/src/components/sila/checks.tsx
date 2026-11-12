@@ -13,10 +13,11 @@ import { CHECK_LAW } from "@/lib/sila/check-law";
 import type { Check, CheckState, Shipment, State } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { Card, cx, Flag } from "../ui";
-import { AnswerBy, byOf, OrgLine, useSay, useTx } from "./bits";
+import { AnswerBy, byOf, OrgLine, useSay } from "./bits";
 import { askCorrectedWords } from "@/lib/sila/goods-words";
 import { DocInline } from "./doc-inline";
 import { Cites } from "./law";
+import { CHECKS_UI } from "@/lib/sila/broker-ui";
 
 const ICON: Record<CheckState, typeof CircleCheck> = { pass: CircleCheck, warn: TriangleAlert, fail: CircleX, pending: CircleDashed };
 const TONE: Record<CheckState, string> = { pass: "text-ok", warn: "text-warn", fail: "text-bad", pending: "text-faint" };
@@ -25,7 +26,7 @@ const TONE: Record<CheckState, string> = { pass: "text-ok", warn: "text-warn", f
 /** The checks run on every document of the file, each with its rule, the evidence and, when it fails, where it stands. */
 export function Checks({ s: file, st, me, card }: { s: Shipment; st?: State; me?: Me; onView?: (docId: string) => void; card?: unknown }) {
   const { L } = useT();
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   // which checks this reader sees and what the card says of them: the rules core decides (goods-card.ts checksCard)
   const m = (card as ReturnType<typeof checksCard> | undefined) ?? checksCard(file, me?.ws), s = { ...file, checks: m.data.checks };
   const { fails, warns, waiting } = m;
@@ -39,7 +40,7 @@ export function Checks({ s: file, st, me, card }: { s: Shipment; st?: State; me?
   return (
     <Card>
       <div className="border-b border-line px-5 py-3.5">
-        <h2 className="text-[15px] font-semibold">{tx("Checks", "الفحوصات")}<span className="ms-2 font-normal tabular-nums text-faint">{s.checks.length}</span></h2>
+        <h2 className="text-[15px] font-semibold">{say(CHECKS_UI.checks)}<span className="ms-2 font-normal tabular-nums text-faint">{s.checks.length}</span></h2>
         <p className={cx("mt-0.5 text-[12.5px] font-medium", fails ? "text-bad" : warns ? "text-warn" : waiting ? "text-muted" : "text-ok")}>
           {say(m.count)}
         </p>
@@ -74,7 +75,7 @@ export function Checks({ s: file, st, me, card }: { s: Shipment; st?: State; me?
           <li>
             <button onClick={() => setShowAll(!showAll)} aria-expanded={showAll} className="flex w-full items-center gap-2 px-5 py-3 text-start text-[12.5px] font-medium text-accent-text hover:bg-surface-2">
               <ChevronDown className={cx("size-4 transition", showAll && "rotate-180")} />
-              {showAll ? tx("Hide the other checks", "أخفوا الفحوصات الأخرى")
+              {showAll ? say(CHECKS_UI.hideTheOtherChecks)
                 : say(m.more)}
             </button>
           </li>
@@ -87,7 +88,7 @@ export function Checks({ s: file, st, me, card }: { s: Shipment; st?: State; me?
 /** Under a failed or flagged check: the rule, the evidence (for reused papers, the two files), where it stands, and what to do. */
 function Explain({ c, s, st, me }: { c: Check; s: Shipment; st: State; me?: Me }) {
   const { L } = useT();
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   // who has to act: the checklist items this check sent back
   const owners = [...new Set(s.checklist.filter((i) => i.state === "needs_correction" && (i.reason?.en === c.detail.en || (!!i.doc && c.why?.[i.doc]?.en === i.reason?.en))).map((i) => i.owner))];
   const other = c.key === CHECK.duplicate ? reusedOn(st, s)[0]?.other : undefined;
@@ -103,12 +104,12 @@ function Explain({ c, s, st, me }: { c: Check; s: Shipment; st: State; me?: Me }
       {other && <OtherFile s={s} other={other} st={st} me={me} />}
       <dl className="divide-y divide-line">
         {/* the rule the check applies, and the law it rests on (check-law.ts) */}
-        {CHECK_LAW[c.key] && <Fact k={tx("Rule", "القاعدة")}>{L(CHECK_LAW[c.key].rule)} {CHECK_LAW[c.key].cite.length > 0 && <Cites cs={CHECK_LAW[c.key].cite} />}{CHECK_LAW[c.key].practice && <span className="block text-muted">{tx("Practice: ", "العرف: ")}{L(CHECK_LAW[c.key].practice!)}</span>}</Fact>}
+        {CHECK_LAW[c.key] && <Fact k={say(CHECKS_UI.rule)}>{L(CHECK_LAW[c.key].rule)} {CHECK_LAW[c.key].cite.length > 0 && <Cites cs={CHECK_LAW[c.key].cite} />}{CHECK_LAW[c.key].practice && <span className="block text-muted">{say(CHECKS_UI.practice)}{L(CHECK_LAW[c.key].practice!)}</span>}</Fact>}
         {(returned || c.key === CHECK.issuer) && (
-          <Fact k={tx("Status", "الحالة")}>
+          <Fact k={say(CHECKS_UI.status)}>
             {returned
-              ? <span className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-1 text-fg">{tx("Returned for correction to", "أُعيد للتصحيح إلى")} {owners.map((o, i) => <span key={o} className="inline-flex min-w-0 max-w-full items-center gap-1">{i > 0 && <span className="text-faint">·</span>}<OrgLine org={st.orgs[o]} className="font-medium" /></span>)}</span>
-              : <span className="text-fg">{tx("Sender verification in progress", "توثيق المرسل جارٍ")}</span>}
+              ? <span className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-1 text-fg">{say(CHECKS_UI.returnedForCorrectionTo)} {owners.map((o, i) => <span key={o} className="inline-flex min-w-0 max-w-full items-center gap-1">{i > 0 && <span className="text-faint">·</span>}<OrgLine org={st.orgs[o]} className="font-medium" /></span>)}</span>
+              : <span className="text-fg">{say(CHECKS_UI.senderVerificationInProgress)}</span>}
           </Fact>
         )}
       </dl>
@@ -119,7 +120,7 @@ function Explain({ c, s, st, me }: { c: Check; s: Shipment; st: State; me?: Me }
           {s.checklist.filter((i) => !!i.doc && c.docs.includes(i.doc) && canReturn(st, me.actor, s, i)).map((i) => (
             <button key={i.key} onClick={() => returnItem(me.actor, s.id, i.key, c.detail)} className="inline-flex items-center gap-1.5 font-medium text-accent-text hover:underline"><FileText className="size-3.5" />{say(askCorrectedWords(i.part ? i.label : docOn(s, i.type)))}</button>
           ))}
-          <button onClick={() => confirmPriceChange(me.actor, s.id)} className="inline-flex items-center gap-1.5 font-medium text-accent-text hover:underline"><CircleCheck className="size-3.5" />{tx("The change was agreed", "التغيير متفق عليه")}</button>
+          <button onClick={() => confirmPriceChange(me.actor, s.id)} className="inline-flex items-center gap-1.5 font-medium text-accent-text hover:underline"><CircleCheck className="size-3.5" />{say(CHECKS_UI.theChangeWasAgreed)}</button>
         </div>
       )}
       {/* a code on a document that differs from the file's: flagged, nothing sent back on its own; the importer or its
@@ -135,7 +136,7 @@ function Explain({ c, s, st, me }: { c: Check; s: Shipment; st: State; me?: Me }
       {me?.ws === "customs" && (
         <div className="flex flex-wrap gap-x-4 gap-y-1.5 border-t border-line px-3.5 py-2.5">
           {askable.map((t) => <button key={t} onClick={() => askDocuments(me.actor, s.id, [{ type: t, text: c.detail }], byOf(by))} className="inline-flex items-center gap-1.5 font-medium text-accent-text hover:underline"><FileText className="size-3.5" />{say(askCorrectedWords(docOn(s, t)))}</button>)}
-          <a href="#questions" className="inline-flex items-center gap-1.5 font-medium text-accent-text hover:underline"><MessageSquareText className="size-3.5" />{tx("Ask the broker", "اسألوا المخلّص")}</a>
+          <a href="#questions" className="inline-flex items-center gap-1.5 font-medium text-accent-text hover:underline"><MessageSquareText className="size-3.5" />{say(CHECKS_UI.askTheBroker)}</a>
           {askable.length > 0 && <AnswerBy id={`by-${c.key}`} value={by} onChange={setBy} />}
         </div>
       )}
@@ -164,24 +165,24 @@ function hrefFor(o: Shipment, me?: Me) {
 /** The earlier file that carries the same papers, side by side with this one. */
 function OtherFile({ s, other, st, me }: { s: Shipment; other: Shipment; st: State; me?: Me }) {
   const { L, lang } = useT();
-  const tx = useTx();
+  const say = useSay();
   const href = hrefFor(other, me);
-  if (!href) return <p className="border-b border-line bg-bad-soft/40 px-3.5 py-2.5 text-fg">{tx("Also on file", "موجودة أيضاً في الملف")} <span className="ltr font-mono font-medium">{other.id}</span> <span className="text-muted">· {tx("not sent to you", "غير مرسل إليكم")}</span></p>;
+  if (!href) return <p className="border-b border-line bg-bad-soft/40 px-3.5 py-2.5 text-fg">{say(CHECKS_UI.alsoOnFile)} <span className="ltr font-mono font-medium">{other.id}</span> <span className="text-muted">· {say(CHECKS_UI.notSentToYou)}</span></p>;
   const a = docOf(st, s, "INV"), o = docOf(st, other, "INV");
   // narrow columns: names and stages wrap instead of running into each other
   const stageText = (x: Shipment) => { const k = STAGE[stage(x)]; return <span className={cx("font-medium", k.tone === "bad" ? "text-bad" : k.tone === "ok" ? "text-ok" : k.tone === "warn" ? "text-warn" : k.tone === "mark" ? "text-mark" : k.tone === "info" ? "text-info" : "text-muted")}>{L(stageName(x, stage(x)))}</span>; };
   const org = (id: string) => { const x = st.orgs[id]; return x ? <span className="inline-flex items-start gap-1.5"><Flag cc={x.country} /><span>{L(x.short)}</span></span> : "—"; };
   const rows: [React.ReactNode, React.ReactNode, React.ReactNode][] = [
-    [tx("Goods", "البضاعة"), L(s.goods), L(other.goods)],
-    [tx("Exporter", "المصدّر"), org(s.exporter), org(other.exporter)],
-    [tx("Importer", "المستورد"), org(s.importer), org(other.importer)],
-    [tx("Invoice total", "إجمالي الفاتورة"), a ? `${a.currency ?? ""} ${fmtNum(a.total ?? 0, lang)}` : "—", o ? `${o.currency ?? ""} ${fmtNum(o.total ?? 0, lang)}` : "—"],
-    [tx("Submitted", "قُدّمت"), a ? fmtDate(a.at, lang) : "—", o ? fmtDate(o.at, lang) : "—"],
-    [tx("Stage", "المرحلة"), stageText(s), stageText(other)],
+    [say(CHECKS_UI.goods), L(s.goods), L(other.goods)],
+    [say(CHECKS_UI.exporter), org(s.exporter), org(other.exporter)],
+    [say(CHECKS_UI.importer), org(s.importer), org(other.importer)],
+    [say(CHECKS_UI.invoiceTotal), a ? `${a.currency ?? ""} ${fmtNum(a.total ?? 0, lang)}` : "—", o ? `${o.currency ?? ""} ${fmtNum(o.total ?? 0, lang)}` : "—"],
+    [say(CHECKS_UI.submitted), a ? fmtDate(a.at, lang) : "—", o ? fmtDate(o.at, lang) : "—"],
+    [say(CHECKS_UI.stage), stageText(s), stageText(other)],
   ];
   return (
     <div className="border-b border-line bg-bad-soft/30 px-3.5 py-3">
-      <div className="font-semibold text-fg">{tx("Also on file", "موجودة أيضاً في الملف")} <Link href={href} className="ltr inline-flex items-center gap-1 font-mono text-accent-text hover:underline">{other.id}<ArrowUpRight className="size-3.5 rtl:-scale-x-100" /></Link></div>
+      <div className="font-semibold text-fg">{say(CHECKS_UI.alsoOnFile)} <Link href={href} className="ltr inline-flex items-center gap-1 font-mono text-accent-text hover:underline">{other.id}<ArrowUpRight className="size-3.5 rtl:-scale-x-100" /></Link></div>
       <table className="mt-2 w-full table-fixed text-start">
         <thead><tr className="text-faint"><th className="w-[30%] py-1 pe-2 text-start font-medium" /><th className="ltr py-1 pe-2 text-start font-mono font-medium">{s.id}</th><th className="ltr py-1 text-start font-mono font-medium">{other.id}</th></tr></thead>
         <tbody>

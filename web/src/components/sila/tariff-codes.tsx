@@ -10,6 +10,7 @@ import { useT } from "../i18n-provider";
 import { cx, field, label } from "../ui";
 import { useSay, useTx } from "./bits";
 import { rateDutyWords, removeCodeWords } from "@/lib/sila/watch-words";
+import { TARIFF_CODES_UI } from "@/lib/sila/broker-ui";
 
 /** Kuwait's tariff, loading once in the background. True once the whole tariff is in. */
 export function useTariff() {
@@ -25,11 +26,11 @@ export { dotted };
 /** One line's duty and releases, in a sentence. */
 export function useLineFacts() {
   const { L } = useT();
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   return (l: KwLine) => [
-    l.rate === null ? tx("specific duty", "رسوم نوعية") : l.rate === 0 ? tx("free of duty", "معفاة من الرسوم") : say(rateDutyWords(l.rate)),
+    l.rate === null ? say(TARIFF_CODES_UI.specificDuty) : l.rate === 0 ? say(TARIFF_CODES_UI.freeOfDuty) : say(rateDutyWords(l.rate)),
     // (which agencies release the goods: not in the MVP, with no agency on Sila)
-    agenciesOn() && l.agencies.length ? `${tx("released by", "تُفرج عنه")} ${agencyNames(l.agencies).map(L).join(tx("; ", "، "))}` : "",
+    agenciesOn() && l.agencies.length ? `${say(TARIFF_CODES_UI.releasedBy)} ${agencyNames(l.agencies).map(L).join(say(TARIFF_CODES_UI.text))}` : "",
     conformityOf(l) ? L(conformityOf(l)!) : "",
     // (the licences the importer gets before shipping, while the agencies aren't on Sila to show them)
     ...(agenciesOn() ? [] : permitsFor(l).map(L)),
@@ -43,7 +44,7 @@ export function useLineFacts() {
  */
 export function GoodsPicker({ id = "goods-search", codes, onChange, label: lab }: { id?: string; codes: string[]; onChange: (codes: string[]) => void; label: string }) {
   const { L } = useT();
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   const ready = useTariff();
   const facts = useLineFacts();
   const [q, setQ] = useState("");
@@ -59,15 +60,15 @@ export function GoodsPicker({ id = "goods-search", codes, onChange, label: lab }
   return (
     <div className="min-w-0">
       {codes.length > 0 && (
-        <ul className="mb-3 divide-y divide-line rounded-xl border border-line bg-white" aria-label={tx("The goods", "البضاعة")}>
+        <ul className="mb-3 divide-y divide-line rounded-xl border border-line bg-white" aria-label={say(TARIFF_CODES_UI.theGoods)}>
           {codes.map((c) => {
             const l = lineOf(c);
             return (
               <li key={c} className="flex items-start gap-3 px-4 py-2.5 text-[13px]">
                 <span className="min-w-0 flex-1">
-                  <span className="ltr font-mono text-[12.5px] text-fg">{dotted(c)}</span> <span className="font-medium">{l ? L(lineName(l)) : ready ? tx("not in Kuwait's tariff", "غير موجود في التعرفة الكويتية") : ""}</span>
+                  <span className="ltr font-mono text-[12.5px] text-fg">{dotted(c)}</span> <span className="font-medium">{l ? L(lineName(l)) : ready ? say(TARIFF_CODES_UI.notInKuwaitSTariff) : ""}</span>
                   {l && !banned(l) && <span className="block text-[12px] text-muted">{facts(l)}</span>}
-                  {l && banned(l) && <span className="block text-[12px] font-medium text-bad">{tx("Import prohibited", "الاستيراد ممنوع")} ({barredBy(l).map(L).join(tx(", ", "، "))})</span>}
+                  {l && banned(l) && <span className="block text-[12px] font-medium text-bad">{say(TARIFF_CODES_UI.importProhibited)} ({barredBy(l).map(L).join(say(TARIFF_CODES_UI.text2))})</span>}
                 </span>
                 <button type="button" onClick={() => onChange(codes.filter((x) => x !== c))} className="rounded-lg p-1 text-muted hover:bg-surface-2 hover:text-fg" aria-label={say(removeCodeWords(dotted(c)))}><X className="size-4" /></button>
               </li>
@@ -79,26 +80,26 @@ export function GoodsPicker({ id = "goods-search", codes, onChange, label: lab }
       <div className="relative">
         <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-faint" />
         <input id={id} value={q} onChange={(e) => setQ(e.target.value)} disabled={!ready} autoComplete="off" className={cx(field, "ps-9")}
-          placeholder={ready ? tx("By name or code, e.g. basmati rice, or 1006", "بالاسم أو الرمز، مثل: أرز بسمتي، أو 1006") : tx("Loading Kuwait's tariff…", "جارٍ تحميل التعرفة الكويتية…")} />
+          placeholder={ready ? say(TARIFF_CODES_UI.byNameOrCodeE) : say(TARIFF_CODES_UI.loadingKuwaitSTariff)} />
       </div>
       {found.length > 0 && (
-        <ul className="mt-1 max-h-80 divide-y divide-line overflow-y-auto rounded-xl border border-line bg-white text-[13px]" aria-label={tx("Lines in Kuwait's tariff", "بنود في التعرفة الكويتية")}>
+        <ul className="mt-1 max-h-80 divide-y divide-line overflow-y-auto rounded-xl border border-line bg-white text-[13px]" aria-label={say(TARIFF_CODES_UI.linesInKuwaitSTariff)}>
           {found.map((x, i) => (
             <li key={x.code}>
               <button type="button" disabled={banned(x) || codes.includes(x.code)} onClick={() => add(x.code)} className="flex w-full items-start gap-2.5 px-3 py-2 text-start enabled:hover:bg-ice-100/60 disabled:opacity-70">
                 <Plus className="mt-0.5 size-4 shrink-0 text-sea-600" />
                 <span className="min-w-0"><span className="ltr font-mono text-[12.5px] text-fg">{dotted(x.code)}</span> <span>{L(foundNames[i])}</span>
                   {!banned(x) && <span className="block text-[12px] text-muted">{facts(x)}</span>}
-                  {banned(x) && <span className="block text-[12px] font-medium text-bad">{tx("Import prohibited", "الاستيراد ممنوع")}</span>}</span>
+                  {banned(x) && <span className="block text-[12px] font-medium text-bad">{say(TARIFF_CODES_UI.importProhibited)}</span>}</span>
               </button>
             </li>
           ))}
         </ul>
       )}
-      {found.length === 10 && <p className="mt-1 text-[12px] text-faint">{tx("The first 10 lines. More words or digits narrow it.", "أول 10 بنود. كلمات أو أرقام أكثر تضيّق البحث.")}</p>}
-      {ready && q.trim().length > 1 && !found.length && <p className="mt-1 text-[12px] text-faint">{tx("No line of Kuwait's tariff matches that. Try other words, or clear the search and pick from the categories.", "لا يطابق ذلك أي بند في التعرفة الكويتية. جرّبوا كلمات أخرى، أو امسحوا البحث واختاروا من الفئات.")}</p>}
+      {found.length === 10 && <p className="mt-1 text-[12px] text-faint">{say(TARIFF_CODES_UI.theFirst10LinesMore)}</p>}
+      {ready && q.trim().length > 1 && !found.length && <p className="mt-1 text-[12px] text-faint">{say(TARIFF_CODES_UI.noLineOfKuwaitS)}</p>}
       {ready && !q.trim() && !browsing && (
-        <button type="button" onClick={() => setOpened(true)} className="mt-2 text-[12.5px] font-medium text-accent-text hover:underline">{tx("Or browse the tariff by category", "أو تصفّحوا التعرفة حسب الفئة")}</button>
+        <button type="button" onClick={() => setOpened(true)} className="mt-2 text-[12.5px] font-medium text-accent-text hover:underline">{say(TARIFF_CODES_UI.orBrowseTheTariffBy)}</button>
       )}
       {ready && !q.trim() && browsing && (
         <TariffBrowser at={browse} onAt={setBrowse} className="mt-2" row={(x, name) => (
@@ -106,8 +107,8 @@ export function GoodsPicker({ id = "goods-search", codes, onChange, label: lab }
             <Plus className="mt-0.5 size-4 shrink-0 text-sea-600" />
             <span className="min-w-0"><span className="ltr font-mono text-[12.5px] text-fg">{dotted(x.code)}</span> <span>{L(name)}</span>
               {!banned(x) && <span className="block text-[12px] text-muted">{facts(x)}</span>}
-              {banned(x) && <span className="block text-[12px] font-medium text-bad">{tx("Import prohibited", "الاستيراد ممنوع")}</span>}
-              {codes.includes(x.code) && <span className="block text-[12px] text-ok">{tx("Added", "أُضيف")}</span>}</span>
+              {banned(x) && <span className="block text-[12px] font-medium text-bad">{say(TARIFF_CODES_UI.importProhibited)}</span>}
+              {codes.includes(x.code) && <span className="block text-[12px] text-ok">{say(TARIFF_CODES_UI.added)}</span>}</span>
           </button>
         )} />
       )}
@@ -121,13 +122,13 @@ export type TariffAt = { ch?: string; h?: string };
 /** The way back up the tariff's categories from where one is, as the goods picker shows it; `line`: an open line, last. */
 export function TariffCrumbs({ at, onAt, line }: { at: TariffAt; onAt: (at: TariffAt) => void; line?: string }) {
   const { L } = useT();
-  const tx = useTx();
+  const say = useSay();
   const step = (here: boolean, label: React.ReactNode, to: TariffAt) => here ? <span className="font-medium text-fg">{label}</span>
     : <button type="button" onClick={() => onAt(to)} className="text-accent-text hover:underline">{label}</button>;
   const sep = <ChevronRight className="size-3.5 text-faint rtl:-scale-x-100" />;
   return (
-    <nav aria-label={tx("Where you are in the tariff", "موقعكم في التعرفة")} className="flex flex-wrap items-center gap-1 px-3 py-2 text-[12.5px]">
-      {step(!at.ch, tx("All categories", "كل الفئات"), {})}
+    <nav aria-label={say(TARIFF_CODES_UI.whereYouAreInThe)} className="flex flex-wrap items-center gap-1 px-3 py-2 text-[12.5px]">
+      {step(!at.ch, say(TARIFF_CODES_UI.allCategories), {})}
       {at.ch && <>{sep}{step(!at.h, <>{at.ch} · {L(HS_CHAPTERS[at.ch])}</>, { ch: at.ch })}</>}
       {at.h && <>{sep}{step(!line, <span className="ltr">{dotted(at.h)}</span>, at)}</>}
       {line && <>{sep}{step(true, <span className="ltr">{dotted(line)}</span>, at)}</>}
@@ -142,7 +143,7 @@ export function TariffCrumbs({ at, onAt, line }: { at: TariffAt; onAt: (at: Tari
  */
 export function TariffBrowser({ at, onAt, row, tall, className }: { at: TariffAt; onAt: (at: TariffAt) => void; row: (l: KwLine, name: Bi) => React.ReactNode; tall?: boolean; className?: string }) {
   const { L } = useT();
-  const tx = useTx();
+  const say = useSay();
   const lines = at.h ? linesUnder(at.h, 400) : [];
   const names = namesOf(lines, true);
   return (
@@ -171,7 +172,7 @@ export function TariffBrowser({ at, onAt, row, tall, className }: { at: TariffAt
           </ul>
         )}
         {at.h && (
-          <ul className="divide-y divide-line text-[13px]" aria-label={tx("Lines in Kuwait's tariff", "بنود في التعرفة الكويتية")}>
+          <ul className="divide-y divide-line text-[13px]" aria-label={say(TARIFF_CODES_UI.linesInKuwaitSTariff)}>
             {lines.map((x, i) => <li key={x.code}>{row(x, names[i])}</li>)}
           </ul>
         )}
@@ -183,17 +184,17 @@ export function TariffBrowser({ at, onAt, row, tall, className }: { at: TariffAt
 /** What Kuwait's tariff says about a code, in one line under it: the line, its duty and releases; or why it fails. */
 export function TariffNote({ hs }: { hs: string }) {
   const { L } = useT();
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const ready = useTariff();
   const facts = useLineFacts();
   const l = lineOf(hs);
   if (!l) return ready || hs.replace(/\D/g, "").length !== 12
-    ? <span className="block text-[12px] text-bad">{hs.replace(/\D/g, "").length !== 12 ? tx(`Needs all 12 digits of Kuwait's tariff`, "يحتاج 12 رقماً كما في التعرفة الكويتية") : tx("Not a line of Kuwait's tariff", "ليس بنداً في التعرفة الكويتية")}</span>
+    ? <span className="block text-[12px] text-bad">{hs.replace(/\D/g, "").length !== 12 ? tx(`Needs all 12 digits of Kuwait's tariff`, "يحتاج 12 رقماً كما في التعرفة الكويتية") : say(TARIFF_CODES_UI.notALineOfKuwait)}</span>
     : null;
   return (
     <span className="block text-[12px] text-faint">
       {L(lineName(l))}{l.prohibited.length ? "" : <> · {facts(l)}</>}
-      {l.prohibited.length > 0 && <span className="block font-medium text-bad">{tx("Import prohibited", "الاستيراد ممنوع")} ({barredBy(l).map(L).join(tx(", ", "، "))})</span>}
+      {l.prohibited.length > 0 && <span className="block font-medium text-bad">{say(TARIFF_CODES_UI.importProhibited)} ({barredBy(l).map(L).join(say(TARIFF_CODES_UI.text2))})</span>}
     </span>
   );
 }

@@ -29,6 +29,7 @@ import { postCounts, wantPosts } from "@/lib/live/state";
 // every customs post, and the posts an officer answers for (customs-card.ts)
 export { ALL_POSTS, ownPosts, postOf } from "@/lib/sila/customs-card";
 import { ALL_POSTS } from "@/lib/sila/customs-card";
+import { CUSTOMS_UI } from "@/lib/sila/customs-ui";
 
 export { sharedAt };
 
@@ -55,14 +56,14 @@ export function useLocation(me: Me | null | undefined): [string, (post: string) 
  */
 export function LocationPicker({ st, value, onChange, count }: { st: State; value: string; onChange: (post: string) => void; count?: (posts: string[]) => number }) {
   const { L } = useT();
-  const tx = useTx();
+  const say = useSay();
   const server = LIVE ? postCounts() : undefined;
   const n = server ? (posts: string[]) => posts.reduce((k, p) => k + (server[p] ?? 0), 0) : count ?? ((posts: string[]) => sharedAt(st, posts).filter(isOpenForCustoms).length);
   return (
     <label className="flex items-center gap-2 text-[12.5px] text-muted">
-      <span className="shrink-0">{tx("Location", "الموقع")}</span>
-      <select aria-label={tx("Location", "الموقع")} value={value} onChange={(e) => onChange(e.target.value)} className={cx(field, "w-auto min-w-0 py-2 text-fg")}>
-        <option value="all">{tx("All posts", "كل المراكز")} ({n(ALL_POSTS)})</option>
+      <span className="shrink-0">{say(CUSTOMS_UI.location)}</span>
+      <select aria-label={say(CUSTOMS_UI.location)} value={value} onChange={(e) => onChange(e.target.value)} className={cx(field, "w-auto min-w-0 py-2 text-fg")}>
+        <option value="all">{say(CUSTOMS_UI.allPosts)} ({n(ALL_POSTS)})</option>
         {ALL_POSTS.map((p) => <option key={p} value={p}>{L(POSTS[p].name)} ({n([p])})</option>)}
       </select>
     </label>
@@ -82,7 +83,7 @@ export { isOpenForCustoms };
  */
 export function PackRow({ s, st, ranked }: { s: Shipment; st: State; ranked?: boolean }) {
   const { L, lang } = useT();
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   const now = useNow();
   // its level, first signal and notes: the rules core decides (customs-card.ts packRowCard)
   const m = packRowCard(st, s, now), level = m.level;
@@ -93,7 +94,7 @@ export function PackRow({ s, st, ranked }: { s: Shipment; st: State; ranked?: bo
     <Link href={`/customs/pack/?id=${s.id}`} className="block px-5 py-3 hover:bg-surface-2">
       <div className="flex items-baseline justify-between gap-3">
         <span className="flex min-w-0 items-baseline gap-2"><span className="ltr shrink-0 font-mono text-[12px] text-faint">{s.id}</span><span className="truncate text-[13.5px] font-semibold">{L(s.goods)}</span></span>
-        <span className="shrink-0 text-[12.5px] font-medium">{s.eta ? fmtDate(s.eta, lang) : <span className="font-normal text-muted">{tx("Arrival not known", "الوصول غير معروف")}</span>}</span>
+        <span className="shrink-0 text-[12.5px] font-medium">{s.eta ? fmtDate(s.eta, lang) : <span className="font-normal text-muted">{say(CUSTOMS_UI.arrivalNotKnown)}</span>}</span>
       </div>
       <div className="mt-0.5 flex items-baseline justify-between gap-3 text-[12px] text-muted">
         <span className="min-w-0 truncate"><Flag cc={exp?.country ?? s.origin.country} /> {L(exp?.short ?? { en: "", ar: "" })} → {L(imp?.short ?? { en: "", ar: "" })} · {L(POSTS[s.post].name)}</span>
@@ -101,9 +102,9 @@ export function PackRow({ s, st, ranked }: { s: Shipment; st: State; ranked?: bo
       </div>
       <div className="mt-1.5 flex min-w-0 items-center gap-2 text-[12px]">
         {/* under its level's heading the row doesn't say the level again */}
-        {!ranked && <Badge tone={level === "high" ? "bad" : level === "medium" ? "warn" : level === "low" ? "neutral" : "ok"}>{level === "high" ? tx("Look closely", "يستحق التدقيق") : level === "medium" ? tx("Worth a check", "يستحق التحقق") : level === "low" ? tx("Minor signals", "مؤشرات طفيفة") : tx("No signals", "لا مؤشرات")}{m.count > 1 ? ` · ${m.count}` : ""}</Badge>}
+        {!ranked && <Badge tone={level === "high" ? "bad" : level === "medium" ? "warn" : level === "low" ? "neutral" : "ok"}>{level === "high" ? say(CUSTOMS_UI.lookClosely) : level === "medium" ? say(CUSTOMS_UI.worthACheck) : level === "low" ? say(CUSTOMS_UI.minorSignals) : say(CUSTOMS_UI.noSignals)}{m.count > 1 ? ` · ${m.count}` : ""}</Badge>}
         {/* reviewed by a colleague: a tick, who and when, so nobody reviews it twice */}
-        {s.customs.reviewed && <><Badge tone="ok"><Check className="size-3.5" />{tx("Reviewed", "رُوجع")}</Badge>
+        {s.customs.reviewed && <><Badge tone="ok"><Check className="size-3.5" />{say(CUSTOMS_UI.reviewed)}</Badge>
           <span className="shrink-0 text-faint">{reviewer ? `${L(reviewer.name)} · ` : ""}{rel(s.customs.reviewed.at, lang, now)}</span></>}
         {m.top && <span className="min-w-0 truncate text-muted">{L(m.top.text)}{m.top.stake ? say(m.top.stake) : ""}</span>}
       </div>
@@ -144,7 +145,7 @@ export function ValueCard({ s, st, me, card }: { s: Shipment; st: State; me?: Me
   const inv = docOf(st, s, "INV");
   if (m.waiting || !inv) return (
     <Card>
-      <CardHeader title={tx("Value", "القيمة")} sub={tx("Waiting for the exporter's invoice", "بانتظار فاتورة المصدّر")} />
+      <CardHeader title={say(CUSTOMS_UI.value)} sub={say(CUSTOMS_UI.waitingForTheExporterS)} />
     </Card>
   );
   const v = customsValue(st, s);
@@ -156,42 +157,42 @@ export function ValueCard({ s, st, me, card }: { s: Shipment; st: State; me?: Me
   const many = (review?.lines.length ?? 0) > 1;
   return (
     <Card>
-      <CardHeader title={tx("Value", "القيمة")}
+      <CardHeader title={say(CUSTOMS_UI.value)}
         action={m.stake ? <span className="text-[12.5px] font-medium text-warn">{say(m.stake)}</span> : undefined} />
       {/* duty at stake on the price: customs asks for proof of the price paid (the remittance), which the importer sends */}
       {m.remit && me && (() => {
         // customs' own request, as its questions hold it (the item it opens is the importer's, on a list customs doesn't get)
         const asked = m.remit.asked;
         return <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line px-5 py-3 text-[12.5px]">{asked ? <span className="text-muted">{say(asked)}</span>
-          : <><button onClick={() => askDocuments(me.actor, s.id, [{ type: "REMIT", text: { en: "Proof of the price paid for this invoice: the remittance or the bank's payment advice", ar: "إثبات الثمن المدفوع عن هذه الفاتورة: الحوالة أو إشعار الدفع من البنك" } }], byOf(by))} className="font-medium text-accent-text hover:underline">{tx("Ask for proof of the price paid", "اطلبوا إثبات الثمن المدفوع")}</button>
+          : <><button onClick={() => askDocuments(me.actor, s.id, [{ type: "REMIT", text: { en: "Proof of the price paid for this invoice: the remittance or the bank's payment advice", ar: "إثبات الثمن المدفوع عن هذه الفاتورة: الحوالة أو إشعار الدفع من البنك" } }], byOf(by))} className="font-medium text-accent-text hover:underline">{say(CUSTOMS_UI.askForProofOfThe)}</button>
             <AnswerBy id="remit-by" value={by} onChange={setBy} /></>}</div>;
       })()}
       {/* what the duty comes to on the documents' figures, for the officer to set against the declaration */}
       <div className="border-t border-line px-5 py-3.5 text-[12.5px]"><ValueAndDuty v={v} est={sheetDuty(st, s)} said={ownDuty(st, s, { L, tx, lang })} /></div>
       {review && (
         <div className="border-t border-line px-5 py-3.5 text-[12.5px]">
-          <h3 className="font-medium text-fg">{tx("What Sila compared it with", "ما قارنته صلة به")}</h3>
+          <h3 className="font-medium text-fg">{say(CUSTOMS_UI.whatSilaComparedItWith)}</h3>
           {review.lines.map((x, i) => (
             <div key={i} className="mt-2.5">
               {many && <div className="mb-1 truncate font-medium text-fg">{L(x.line.desc)} <span className="ltr font-mono text-[12px] font-normal text-faint">{x.line.hs}</span></div>}
               <ul className="space-y-1.5">
-                <Found name={tx("Kuwait's import prices for the product", "أسعار واردات الكويت من المنتج")} f={x.bench} />
+                <Found name={say(CUSTOMS_UI.kuwaitSImportPricesFor)} f={x.bench} />
               </ul>
             </div>
           ))}
-          <ul className="mt-2.5"><Found name={tx("The export declaration", "بيان التصدير")} f={review.export} /></ul>
+          <ul className="mt-2.5"><Found name={say(CUSTOMS_UI.theExportDeclaration)} f={review.export} /></ul>
         </div>
       )}
       <div className="border-t border-line bg-surface-2/50 px-5 py-4">
-        <label htmlFor="declared" className="flex items-center gap-1.5 text-[12.5px] font-medium text-fg"><Scale className="size-3.5 text-muted" />{tx("Compare with the declaration in the customs system", "قارن بالبيان في النظام الجمركي")}</label>
+        <label htmlFor="declared" className="flex items-center gap-1.5 text-[12.5px] font-medium text-fg"><Scale className="size-3.5 text-muted" />{say(CUSTOMS_UI.compareWithTheDeclarationIn)}</label>
         {/* Sila isn't connected to MicroClear: the officer reads the declared value there and enters it here to compare */}
         <p className="mb-2.5 mt-1 text-[12px] text-muted">
-          {tx("Enter the invoice value declared in the customs system.", "أدخلوا قيمة الفاتورة المصرّح بها في النظام الجمركي.")}
-          {m.notDeclared && <span className="text-faint"> {tx("Not declared yet.", "لم يُقدَّم البيان بعد.")}</span>}
+          {say(CUSTOMS_UI.enterTheInvoiceValueDeclared)}
+          {m.notDeclared && <span className="text-faint"> {say(CUSTOMS_UI.notDeclaredYet)}</span>}
         </p>
         <div className="flex items-center gap-2">
           <span className="text-[12.5px] text-muted">{inv.currency}</span>
-          <input id="declared" value={declared} onChange={(e) => setDeclared(e.target.value)} inputMode="decimal" className={cx(field, "py-2")} placeholder={tx("Declared value", "القيمة المصرّح بها")} />
+          <input id="declared" value={declared} onChange={(e) => setDeclared(e.target.value)} inputMode="decimal" className={cx(field, "py-2")} placeholder={say(CUSTOMS_UI.declaredValue)} />
         </div>
         {gap !== null && (
           <div className={cx("mt-2.5 flex items-start gap-2 rounded-xl px-3 py-2 text-[12.5px]", gap > 5 ? "bg-bad-soft text-bad" : gap < -5 ? "bg-warn-soft text-warn" : "bg-ok-soft text-ok")}>
@@ -215,7 +216,7 @@ export function InvoiceCompare({ s, st, card }: { s: Shipment; st: State; card?:
 
 function OneInvoice({ inv, row, st }: { inv: Doc; row: InvoicesCard["rows"][number]; st: State }) {
   const { L, lang } = useT();
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   const [showInv, setShowInv] = useState(false);
   const total = inv.total ?? (inv.lines ?? []).reduce((n, l) => n + (l.value || 0), 0);
   return (
@@ -231,7 +232,7 @@ function OneInvoice({ inv, row, st }: { inv: Doc; row: InvoicesCard["rows"][numb
       </div>
       <div className="border-t border-line px-5 py-3">
         <button onClick={() => setShowInv(!showInv)} aria-expanded={showInv} className="inline-flex items-center gap-1 text-[12.5px] font-medium text-accent-text">
-          <FileText className="size-3.5" />{showInv ? tx("Hide the invoice", "إخفاء الفاتورة") : tx("Open the invoice as signed", "افتحوا الفاتورة كما وُقّعت")}
+          <FileText className="size-3.5" />{showInv ? say(CUSTOMS_UI.hideTheInvoice) : say(CUSTOMS_UI.openTheInvoiceAsSigned)}
         </button>
         {showInv && <DocInline id={inv.id} st={st} onClose={() => setShowInv(false)} />}
       </div>
@@ -250,14 +251,14 @@ function Fact({ k, children }: { k: string; children: React.ReactNode }) {
  */
 export function OriginCard({ s, st, card }: { s: Shipment; st: State; card?: unknown }) {
   const { L, lang } = useT();
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   // what it holds, what it says and how it reads: the rules core decides (customs-card.ts originCard)
   const m = (card as ReturnType<typeof originCard> | undefined) ?? originCard(st, s);
   const { inv, coo, check, claim, file } = m.data, { certified } = m;
-  const name = (cc?: string) => (cc ? L(land(cc)) : tx("not yet", "لم تصل بعد"));
+  const name = (cc?: string) => (cc ? L(land(cc)) : say(CUSTOMS_UI.notYet));
   return (
     <Card>
-      <CardHeader title={tx("Origin", "المنشأ")}
+      <CardHeader title={say(CUSTOMS_UI.origin)}
         action={m.badge ? <Badge tone={m.badge.tone}>{say(m.badge.words)}</Badge> : undefined} />
       {/* a duty-free claim the file doesn't back says so below, proof by proof */}
       {m.status && <p className={cx("border-t border-line px-5 py-3 text-[12.5px]", check?.state === "fail" ? "text-bad" : check?.state === "warn" ? "text-warn" : "text-muted")}>{check && check.state !== "pending" ? L(m.status) : say(m.status)}</p>}
@@ -268,7 +269,7 @@ export function OriginCard({ s, st, card }: { s: Shipment; st: State; card?: unk
             <li key={i} className="px-5 py-2.5">
               <span className="block truncate">{L(l.desc)}</span>
               <span className="mt-0.5 flex flex-wrap gap-x-3 text-[12px] text-muted">
-                {[tx("File", "الملف"), say(DOC.INV.short), tx("Certificate", "الشهادة")].slice(0, certified ? 3 : 2).map((k, j) => (
+                {[say(CUSTOMS_UI.file), say(DOC.INV.short), say(CUSTOMS_UI.certificate)].slice(0, certified ? 3 : 2).map((k, j) => (
                   <span key={k} className={cx(said[j] && said[j] !== l.origin && "font-medium text-bad")}>{k}: {name(said[j])}</span>
                 ))}
               </span>
@@ -278,10 +279,10 @@ export function OriginCard({ s, st, card }: { s: Shipment; st: State; card?: unk
       </ul>
       <dl className="divide-y divide-line border-t border-line text-[12.5px]">
         {/* (an invoice that doesn't give each line's origin is why a certificate is asked) */}
-        {m.noLineOrigin && <Fact k={say(DOC.INV.short)}>{tx("Doesn't give each line's origin", "لا تذكر منشأ كل بند")}</Fact>}
-        {coo && <Fact k={tx("Certificate", "الشهادة")}>{say(m.form)} · <span className="ltr whitespace-nowrap">{coo.number}</span><span className="block text-[12px] text-faint">{L(coo.issuingBody ?? { en: "", ar: "" })}</span></Fact>}
-        {m.producer && <Fact k={tx("Producer named", "المنتِج المذكور")}>{L(m.producer.org.short)}<span className="block text-[12px] text-faint">{say(m.producer.activity)}{m.producer.freeZone ? say(m.producer.freeZone) : ""}{m.producer.org.kyb?.checks.registry.ref ? <> · <span className="ltr whitespace-nowrap">{m.producer.org.kyb.checks.registry.ref}</span></> : ""}</span></Fact>}
-        {m.shippedFrom && <Fact k={tx("Shipped from", "شُحنت من")}>{L(m.shippedFrom)}{s.origin.place && <> · {L(s.origin.place)}</>}</Fact>}
+        {m.noLineOrigin && <Fact k={say(DOC.INV.short)}>{say(CUSTOMS_UI.doesnTGiveEachLine)}</Fact>}
+        {coo && <Fact k={say(CUSTOMS_UI.certificate)}>{say(m.form)} · <span className="ltr whitespace-nowrap">{coo.number}</span><span className="block text-[12px] text-faint">{L(coo.issuingBody ?? { en: "", ar: "" })}</span></Fact>}
+        {m.producer && <Fact k={say(CUSTOMS_UI.producerNamed)}>{L(m.producer.org.short)}<span className="block text-[12px] text-faint">{say(m.producer.activity)}{m.producer.freeZone ? say(m.producer.freeZone) : ""}{m.producer.org.kyb?.checks.registry.ref ? <> · <span className="ltr whitespace-nowrap">{m.producer.org.kyb.checks.registry.ref}</span></> : ""}</span></Fact>}
+        {m.shippedFrom && <Fact k={say(CUSTOMS_UI.shippedFrom)}>{L(m.shippedFrom)}{s.origin.place && <> · {L(s.origin.place)}</>}</Fact>}
       </dl>
       {/* the duty-free claim as its rule reads: each proof it needs, where the file stands on it, the duty it waives */}
       {claim && m.claimed && (
@@ -300,11 +301,11 @@ export function OriginCard({ s, st, card }: { s: Shipment; st: State; card?: unk
             ))}
           </ul>
           {m.claimed.ifFails && (
-            <More show={tx("The duty if the claim fails", "الرسوم إن لم يثبت الإعفاء")} hide={tx("Hide", "إخفاء")} className="mt-2">
+            <More show={say(CUSTOMS_UI.theDutyIfTheClaim)} hide={say(CUSTOMS_UI.hide)} className="mt-2">
               <ul className="mt-1 space-y-0.5 text-muted">{claim.goods.map((g, i) => <li key={i} className="flex justify-between gap-3"><span className="min-w-0 truncate">{L(g.l.desc)} <span className="ltr font-mono text-[12px]">{dotted(g.l.hs)}</span></span><span className="ltr shrink-0 tabular-nums">{fmtNum(Math.round(g.value), lang)} × {g.rate}% = {fmtNum(Math.round(g.kwd), lang)}</span></li>)}</ul>
             </More>
           )}
-          <p className="mt-2 text-[12px] text-faint">{tx("Customs decides the claim on the declaration, in the customs system.", "تقرر الجمارك في الإعفاء على البيان الجمركي، في النظام الجمركي.")}</p>
+          <p className="mt-2 text-[12px] text-faint">{say(CUSTOMS_UI.customsDecidesTheClaimOn)}</p>
         </div>
       )}
     </Card>
@@ -317,14 +318,14 @@ export function OriginCard({ s, st, card }: { s: Shipment; st: State; card?: unk
  */
 export function ExportCard({ s, st, me, card }: { s: Shipment; st: State; me?: Me; card?: unknown }) {
   const { L, lang } = useT();
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   // what it holds, what it says and what customs may ask: the rules core decides (customs-card.ts exportCard)
   const m = (card as ReturnType<typeof exportCard> | undefined) ?? exportCard(st, s, me?.ws), g = m.data.gaps;
   const ask = () => me && m.ask && askQuestion(me.actor, s.id, m.ask, "EXPORTDECL");
   if (!g) return (
     <Card>
       <CardHeader title={say(DOC.EXPORTDECL.name)} sub={m.sub && say(m.sub)}
-        action={m.ask ? <button onClick={ask} className={cx(btn.secondary, "shrink-0 whitespace-nowrap")}><FileSearch className="size-4" />{tx("Ask the importer for it", "اطلبوه من المستورد")}</button> : undefined} />
+        action={m.ask ? <button onClick={ask} className={cx(btn.secondary, "shrink-0 whitespace-nowrap")}><FileSearch className="size-4" />{say(CUSTOMS_UI.askTheImporterForIt)}</button> : undefined} />
     </Card>
   );
   const money = (v: number, cur?: string) => `${cur ?? s.currency} ${fmtNum(Math.round(v), lang)}`;
@@ -338,7 +339,7 @@ export function ExportCard({ s, st, me, card }: { s: Shipment; st: State; me?: M
             <li key={x.hs} className="px-5 py-2.5">
               <span className="block truncate">{L(x.desc)} <span className="ltr font-mono text-[12px] text-faint">{x.hs}</span></span>
               <span className="mt-0.5 flex flex-wrap gap-x-3 text-[12px] text-muted">
-                <span>{tx("Export", "التصدير")}: {fmtNum(x.exportQty, lang)} {x.unit} · <span className="ltr">{money(x.exportValue, g.doc.currency)}</span></span>
+                <span>{say(CUSTOMS_UI.export)}: {fmtNum(x.exportQty, lang)} {x.unit} · <span className="ltr">{money(x.exportValue, g.doc.currency)}</span></span>
                 <span className={cx(under && "font-medium text-bad")}>{say(DOC.INV.short)}: {fmtNum(x.invoiceQty, lang)} {x.unit} · <span className="ltr">{money(x.invoiceValue, g.inv.currency)}</span></span>
                 {stake && <span className="font-medium text-warn">{say(stake)}</span>}
               </span>

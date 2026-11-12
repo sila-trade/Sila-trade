@@ -8,10 +8,11 @@ import { useT } from "@/components/i18n-provider";
 import { LangToggle } from "@/components/lang-toggle";
 import { Logo } from "@/components/logo";
 import { BankSetScreen } from "@/components/sila/bank-set";
-import { useTx } from "@/components/sila/bits";
+import { useSay } from "@/components/sila/bits";
 import { Card, Empty } from "@/components/ui";
 import type { Me } from "@/lib/sila/me";
 import { useSila } from "@/lib/sila/store";
+import { REQUEST_BANK_SET_UI } from "@/lib/sila/bank-ui";
 
 /** A document set from a request link: the supplier makes and presents it under the credit or the collection; the bank it was presented to records what it did. */
 function Inner() {
@@ -20,7 +21,7 @@ function Inner() {
   const all = useSila();
   const link = useLinkState(token);
   const { lang } = useT();
-  const tx = useTx();
+  const say = useSay();
   const req0 = all.requests.find((r) => r.token === token);
   // what the party the link is for may see (docs/adr/0014)
   const st = useMemo(() => (req0 ? viewFor(all, req0.to) : all), [all, req0]);
@@ -44,9 +45,9 @@ function Inner() {
   // the seller makes and presents its sets here; the bank a set was presented to examines it here, while its space is open
   const setId = q.get("set") ?? undefined;
   const bank = !!org && !!s && org.kind === "bank" && !!setId && (st.bankSets ?? []).some((x) => x.id === setId && x.shipment === s.id && x.to === org.id) && !!bankSpace(st, s, org.id);
-  if (!req || !s || !org || !person || (org.id !== s.exporter && !bank) || org.suspended) return frame(<Card><Empty icon="inbox" title={tx("This link is not valid", "هذا الرابط غير صالح")} sub={tx("It may have expired or already been used.", "ربما انتهت صلاحيته أو استُخدم.")} /></Card>);
+  if (!req || !s || !org || !person || (org.id !== s.exporter && !bank) || org.suspended) return frame(<Card><Empty icon="inbox" title={say(REQUEST_BANK_SET_UI.thisLinkIsNotValid)} sub={say(REQUEST_BANK_SET_UI.itMayHaveExpiredOr)} /></Card>);
   const me: Me = { ws: "trade", org, person, actor: { org: org.id, person: person.id }, admin: true, licensed: false, st };
-  return frame(<BankSetScreen key={q.get("set") ?? "new"} s={s} me={me} setId={q.get("set") ?? undefined} token={token} back={{ href: `/request/?t=${token}`, label: tx("Back to the request", "العودة إلى الطلب") }} />);
+  return frame(<BankSetScreen key={q.get("set") ?? "new"} s={s} me={me} setId={q.get("set") ?? undefined} token={token} back={{ href: `/request/?t=${token}`, label: say(REQUEST_BANK_SET_UI.backToTheRequest) }} />);
 }
 
 export default function Page() {
