@@ -4,25 +4,21 @@ import Link from "next/link";
 import { ArrowRight, Handshake, Send, ShieldCheck } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
 import { OrgLine, useSay, useTx } from "@/components/sila/bits";
-import { partnersName } from "@/lib/sila/roles";
 import { EmailLine } from "@/components/sila/change-email";
 import { SupplierLine } from "@/components/sila/kyb";
 import { InvitationLink, InvitationShare } from "@/components/sila/share-link";
 import { SignDrawer } from "@/components/sign-drawer";
 import { Badge, btn, Card, CardHeader, cx, Empty, field, PageHeader } from "@/components/ui";
-import { COUNTRY, DOC, PROFILE } from "@/lib/sila/catalog";
-import { partiesOf, stage } from "@/lib/sila/engine";
+import { DOC } from "@/lib/sila/catalog";
 import { useMe, type Me } from "@/lib/sila/me";
 import { usePages } from "@/components/sila/pages";
 import { found, SearchBox } from "@/components/sila/search";
-import type { Org, Shipment } from "@/lib/sila/types";
+import type { Org } from "@/lib/sila/types";
 import { appointBroker, appointBrokerByEmail, endMandate, setMandateSharing } from "@/lib/sila/store";
-import { canEndMandate, canSetMandateSharing } from "@/lib/sila/policy";
 import { brokerageAt } from "@/lib/sila/actions";
 import { hasDraft } from "@/lib/drafts";
-import { filesWords, openFilesWords, sinceWords } from "@/lib/sila/count-words";
-import { appointmentSignedOnWords, invitationEmailedWords, invitedOnWords, onSilaSignWords } from "@/lib/sila/org-words";
-import { PARTY } from "@/lib/sila/parties";
+import { invitationEmailedWords, onSilaSignWords } from "@/lib/sila/org-words";
+import { partnersPage, type PartnersPage } from "@/lib/sila/partners-page";
 
 /** Partners: the broker appointment (client mandate) and the companies you trade with. */
 export default function Partners() {
@@ -42,18 +38,12 @@ export default function Partners() {
   const [draft] = useState(() => !!me && hasDraft(me.org.id));
   if (!me) return null;
   const st = me.st;
-  const importer = me.org.profile === "importer";
-  const mandates = st.mandates.filter((m) => m.importer === me.org.id);
-  // a broker before (ended, or it declined), on Sila and not appointed or asked again since: appointed again from its row
-  const again = (broker: string) => !!st.orgs[broker]?.member && !st.orgs[broker].suspended && !mandates.some((m) => m.broker === broker && m.state !== "ended");
-  const files = st.shipments.filter((s) => partiesOf(s).includes(me.org.id));
-  const others = [...new Set(files.flatMap((s) => partiesOf(s).filter((x) => x !== me.org.id && x !== s.broker)))].map((id) => st.orgs[id]).filter((o) => o && !o.removed);
+  // the page as its model has it (partners-page.ts partnersPage): its brokers' appointments and its trading partners
+  const page = partnersPage(me), importer = !!page.brokers, mandates = page.brokers ?? [];
 
   return (
     <>
-      <PageHeader title={L(partnersName(me.org))}
-        sub={importer ? tx("Appointing a broker sends your company papers to it. You sign its appointment once, and it covers every shipment you give that broker.", "يرسل تفويضُ المخلّص أوراق شركتكم إليه، وتوقّعون تفويضه مرة واحدة، فيغطّي كل شحنة تسلّمونها إليه.")
-          : tx("The Kuwaiti companies you send documents to.", "الشركات الكويتية التي ترسلون إليها المستندات.")} />
+      <PageHeader title={L(page.title)} sub={say(page.sub)} />
       {importer && draft && (
         <Link href="/trade/new/" className="mb-5 flex items-center justify-between gap-3 rounded-xl border border-sea-300 bg-white px-4 py-3 text-[13.5px] font-medium text-fg hover:border-sea-400">
           {tx("Carry on with the new shipment you started", "تابعوا الشحنة الجديدة التي بدأتموها")}<ArrowRight className="size-4 shrink-0 text-sea-600 rtl:-scale-x-100" />
@@ -66,32 +56,32 @@ export default function Partners() {
               <CardHeader title={tx("Customs broker", "المخلّص الجمركي")} sub={tx("Only licensed Kuwaiti brokers file declarations. Sila verifies each brokerage's licence.", "يقدّم البيانات المخلّصون المرخّصون فقط، وتتحقق صلة من رخصة كل مكتب تخليص.")} />
               {mandates.length === 0 ? <Empty icon="contacts" title={tx("No broker appointed", "لا مخلّص مفوّض")} /> : (
                 <ul className="divide-y divide-line">
-                  {mandates.map((m) => {
-                    const b = st.orgs[m.broker];
+                  {mandates.map((r) => {
+                    const m = { id: r.data.mandate, broker: r.data.broker, state: r.data.state }, b = st.orgs[m.broker];
                     return (
                       <li key={m.id} className="flex flex-wrap items-center gap-4 px-5 py-4">
                         <div className="min-w-0 flex-1 basis-56">
                           <OrgLine org={b} className="text-[14px] font-semibold" />
-                          {b.member && <div className="mt-0.5 text-[12px] text-muted">{tx("Licence", "رخصة")} <span className="ltr">{b.ids.brokerLicence}</span> · {say(sinceWords(m.from))}</div>}
-                          {!b.member && m.state === "pending" && <EmailLine org={b} me={me} className="mt-0.5" />}
-                          {m.state === "active" && <div className="mt-0.5 text-[12px] text-faint">{(() => { const n = files.filter((s) => s.broker === m.broker && stage(s) !== "declared" && stage(s) !== "cancelled").length; return say(openFilesWords(n)); })()}</div>}
+                          {r.licence && <div className="mt-0.5 text-[12px] text-muted">{say(r.licence)}</div>}
+                          {!r.data.member && m.state === "pending" && <EmailLine org={b} me={me} className="mt-0.5" />}
+                          {r.open && <div className="mt-0.5 text-[12px] text-faint">{say(r.open)}</div>}
                         </div>
-                        {b.member && <Badge tone={m.state === "active" ? "ok" : m.state === "ended" ? "neutral" : "warn"}>{m.state === "active" ? tx("Active", "فعّال") : m.state === "requested" ? tx("Waiting for its answer", "بانتظار ردّه") : m.state === "pending" ? tx("Pending", "قيد الانتظار") : m.declined ? tx("Declined", "اعتذر") : tx("Ended", "منتهٍ")}</Badge>}
-                        {m.state === "requested" && canEndMandate(m, me.actor) && <button onClick={() => endMandate(me.actor, m.id)} className={cx(btn.ghost, "px-3 py-1.5 text-[12px]")}>{tx("Withdraw", "اسحب")}</button>}
-                        {m.state === "active" && canSetMandateSharing(m, me.actor) && (
+                        {r.badge && <Badge tone={r.badge.tone}>{say(r.badge.label)}</Badge>}
+                        {m.state === "requested" && r.data.withdraw && <button onClick={() => endMandate(me.actor, m.id)} className={cx(btn.ghost, "px-3 py-1.5 text-[12px]")}>{tx("Withdraw", "اسحب")}</button>}
+                        {r.data.sharing && (
                           <label className="flex cursor-pointer items-center gap-2 text-[12px] text-muted">
-                            <input type="checkbox" checked={m.shareWithCustoms} onChange={(e) => setMandateSharing(me.actor, m.id, e.target.checked)} className="size-4 accent-[#0e2a4f]" />
+                            <input type="checkbox" checked={r.data.share} onChange={(e) => setMandateSharing(me.actor, m.id, e.target.checked)} className="size-4 accent-[#0e2a4f]" />
                             <ShieldCheck className="size-3.5" />{tx("Send files to customs", "إرسال الملفات إلى الجمارك")}
                           </label>
                         )}
                         {m.state === "active" && <button onClick={() => endMandate(me.actor, m.id)} className={cx(btn.ghost, "px-3 py-1.5 text-[12px]")}>{tx("End", "إنهاء")}</button>}
-                        {m.state === "ended" && again(m.broker) && [...mandates].reverse().find((x) => x.broker === m.broker)?.id === m.id && <button onClick={() => { setPick(m.broker); setSign(true); }} className={cx(btn.secondary, "px-3 py-1.5 text-[12.5px]")}><Handshake className="size-4" />{tx("Appoint again", "فوّضوه مجدداً")}</button>}
-                        {m.state === "pending" && (b.member
+                        {r.data.again && <button onClick={() => { setPick(m.broker); setSign(true); }} className={cx(btn.secondary, "px-3 py-1.5 text-[12.5px]")}><Handshake className="size-4" />{tx("Appoint again", "فوّضوه مجدداً")}</button>}
+                        {m.state === "pending" && (r.data.member
                           ? <button onClick={() => { setPick(m.broker); setSign(true); }} className={cx(btn.primary, "px-3 py-1.5 text-[12.5px]")}><Handshake className="size-4" />{tx("Sign the appointment", "وقّعوا التفويض")}</button>
-                          : <div className="flex flex-col items-start gap-1.5"><span className="text-[12px] text-muted">{say(invitedOnWords(m.from))}</span>{b.id !== sent && <InvitationShare st={me.st} from={me.org.id} org={b.id} />}</div>)}
+                          : <div className="flex flex-col items-start gap-1.5"><span className="text-[12px] text-muted">{r.invited && say(r.invited)}</span>{b.id !== sent && <InvitationShare st={me.st} from={me.org.id} org={b.id} />}</div>)}
                         {/* nothing signed yet: withdrawn, not ended */}
                         {m.state === "pending" && <button onClick={() => endMandate(me.actor, m.id)} className={cx(btn.ghost, "px-3 py-1.5 text-[12px]")}>{tx("Withdraw", "اسحب")}</button>}
-                        {m.state === "requested" && !b.member && <div className="flex flex-col items-start gap-1.5"><span className="text-[12px] text-muted">{say(appointmentSignedOnWords(m.from))}</span>{b.id !== sent && <InvitationShare st={me.st} from={me.org.id} org={b.id} />}</div>}
+                        {m.state === "requested" && !r.data.member && <div className="flex flex-col items-start gap-1.5"><span className="text-[12px] text-muted">{r.invited && say(r.invited)}</span>{b.id !== sent && <InvitationShare st={me.st} from={me.org.id} org={b.id} />}</div>}
                       </li>
                     );
                   })}
@@ -121,7 +111,7 @@ export default function Partners() {
               </div>
             </Card>
           )}
-          <TradingPartners me={me} files={files} others={others} />
+          <TradingPartners me={me} rows={page.partners} />
         </div>
       </div>
       {(() => {
@@ -141,11 +131,12 @@ export default function Partners() {
 }
 
 /** The companies the viewer's files share with it, in pages, found by name, e-mail or country. */
-function TradingPartners({ me, files, others }: { me: Me; files: Shipment[]; others: Org[] }) {
+function TradingPartners({ me, rows }: { me: Me; rows: PartnersPage["partners"] }) {
   const { L } = useT();
   const tx = useTx(), say = useSay();
   const [q, setQ] = useState("");
-  const listed = others.filter((o) => found(q, o.name.en, o.name.ar, o.short.en, o.short.ar, o.email, COUNTRY[o.country]?.en, COUNTRY[o.country]?.ar));
+  const others = rows.map((r) => ({ ...r, o: me.st.orgs[r.data.org] as Org }));
+  const listed = others.filter(({ o, country }) => found(q, o.name.en, o.name.ar, o.short.en, o.short.ar, o.email, country.en, country.ar));
   const { shown, top, pager } = usePages(listed, `${others.length}|${q}`);
   return (
     <Card>
@@ -153,15 +144,15 @@ function TradingPartners({ me, files, others }: { me: Me; files: Shipment[]; oth
       {others.length > 0 && <div className="border-b border-line px-5 py-3"><SearchBox value={q} onChange={setQ} placeholder={tx("Search by company, e-mail or country", "ابحثوا بالشركة أو البريد الإلكتروني أو الدولة")} /></div>}
       {others.length > 0 && listed.length === 0 && <Empty icon="contacts" title={tx("Nothing found", "لم يُعثر على شيء")} />}
       <div ref={top}><ul className="divide-y divide-line">
-        {shown.map((o) => (
+        {shown.map(({ o, kind, country, files }) => (
           <li key={o.id} data-row className="flex items-center gap-4 px-5 py-3.5">
             <div className="min-w-0 flex-1">
               <OrgLine org={o} className="text-[13.5px] font-semibold" />
-              <div className="mt-0.5 text-[12px] text-muted">{[o.kind === "broker" ? say(PARTY.broker.name) : o.profile ? L(PROFILE[o.profile]) : o.kind === "carrier" ? (files.some((s) => s.agent === o.id) ? say(PARTY.agent.name) : say(PARTY.line.name)) : o.kind === "bank" ? say(PARTY.bank.name) : "", L(COUNTRY[o.country] ?? { en: o.country, ar: o.country })].filter(Boolean).join(" · ")}</div>
+              <div className="mt-0.5 text-[12px] text-muted">{[kind ? say(kind) : "", L(country)].filter(Boolean).join(" · ")}</div>
               <SupplierLine o={o} />
               <EmailLine org={o} me={me} className="mt-0.5" />
             </div>
-            <span className="text-[12px] text-muted">{(() => { const n = files.filter((s) => partiesOf(s).includes(o.id)).length; return say(filesWords(n)); })()}</span>
+            <span className="text-[12px] text-muted">{say(files)}</span>
             {!o.member && <Badge tone="warn">{tx("Not on Sila yet", "غير مسجّل في صلة بعد")}</Badge>}
           </li>
         ))}
