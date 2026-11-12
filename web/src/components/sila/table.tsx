@@ -6,13 +6,11 @@ import { olderFiles, wantHistory } from "@/lib/live/state";
 import { usePages } from "./pages";
 import { Search } from "lucide-react";
 import { fmtDate } from "@/lib/format";
-import { ARCHIVED, STAGE, STAGES } from "@/lib/sila/catalog";
-import { byArrival, isDone, stage } from "@/lib/sila/engine";
-import type { Shipment, Stage, State } from "@/lib/sila/types";
+import { fileList, type ListTab } from "@/lib/sila/list-page";
+import type { Shipment, State } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { Card, cx, Empty, Tabs, Td, Th } from "../ui";
 import { FromTo, PartBadge, Progress, ShipSide, StageBadge, rel, useSay, useTx } from "./bits";
-import { guaranteeKeeps, onImporterSide } from "@/lib/sila/policy";
 import { finishedLongAgoWords } from "@/lib/sila/count-words";
 
 /**
@@ -42,23 +40,16 @@ export function ShipmentTable({ rows, st, href, self }: { rows: Shipment[]; st: 
   const { L, lang } = useT();
   const tx = useTx();
   const router = useRouter();
+  const say = useSay();
   const [q, setQ] = useState("");
-  // a file where the viewer is off the importer's side (its supplier, the carrier's side): open until the goods are
-  // released, in case more is asked of it, then in the archive; it reads its own part, never the importer's stages
-  const away = (s: Shipment) => !!self && !onImporterSide(s, self) && self !== s.bank && self !== s.sellerBank;
-  // (the bank's shipping guarantee still out keeps it open for whoever has a step on it: policy.ts guaranteeKeeps)
-  const archived = (s: Shipment) => (away(s) ? isDone(s) : ARCHIVED.includes(stage(s))) && !(self && guaranteeKeeps(st, s, self));
-  const badge = (s: Shipment) => (away(s) ? <PartBadge s={s} org={self!} /> : <StageBadge s={s} />);
-  // nothing open: the archive is what there is to see
-  const [tab, setTab] = useState<Stage | "all" | "archive">(() => (rows.length && rows.every(archived) ? "archive" : "all"));
+  // the list as its model has it (list-page.ts fileList): which files are open and which archived, the tabs by stage
+  const list = useMemo(() => fileList(st, rows, self), [st, rows, self]);
+  const badge = (s: Shipment) => (list.data.away.has(s.id) ? <PartBadge s={s} org={self!} /> : <StageBadge s={s} />);
+  const [tab, setTab] = useState<ListTab>(() => list.first);
   const filtered = useMemo(() => {
     const k = q.trim().toLowerCase();
-    const inTab = (s: Shipment) => tab === "archive" ? archived(s) : tab === "all" ? !!k || !archived(s) : !away(s) && stage(s) === tab;
-    const found = rows.filter((s) => inTab(s) && (!k || [s.id, s.refs.invoice, s.refs.bl, s.refs.awb, s.refs.cmr, s.goods.en, s.goods.ar, st.orgs[s.exporter]?.short.en, st.orgs[s.importer]?.short.en].some((x) => x?.toLowerCase().includes(k))));
-    // the open files by their goods' arrival, the first to arrive first; the archive the latest first
-    return tab === "archive" ? found : byArrival(found);
-  }, [rows, q, tab, st, self]); // eslint-disable-line react-hooks/exhaustive-deps -- (archived and away follow self)
-  const kept = rows.filter(archived).length;
+    return list.inTab(tab, !!k).filter((s) => !k || [s.id, s.refs.invoice, s.refs.bl, s.refs.awb, s.refs.cmr, s.goods.en, s.goods.ar, st.orgs[s.exporter]?.short.en, st.orgs[s.importer]?.short.en].some((x) => x?.toLowerCase().includes(k)));
+  }, [list, q, tab, st]);
   const { shown, top, pager } = usePages(filtered, `${tab}|${q}`);
   return (
     <>
@@ -69,11 +60,10 @@ export function ShipmentTable({ rows, st, href, self }: { rows: Shipment[]; st: 
             className="w-full rounded-xl border border-line bg-surface py-2.5 pe-3 ps-10 text-[13px] outline-none placeholder:text-faint focus:border-sea-400" />
         </div>
         {/* (the first tab holds the files still open; the declared and closed ones are in the archive) */}
-        <Tabs value={tab} onChange={setTab} items={[{ value: "all" as const, label: tx("Open", "المفتوحة"), count: rows.length - kept }, ...[...STAGES, ...(rows.some((s) => stage(s) === "held") ? ["held" as const] : [])].map((k) => ({ value: k, label: L(STAGE[k].label), count: rows.filter((s) => !away(s) && stage(s) === k).length })).filter(() => rows.some((s) => !away(s))),
-          ...(kept ? [{ value: "archive" as const, label: tx("Archive", "الأرشيف"), count: kept }] : [])]} />
+        <Tabs value={tab} onChange={setTab} items={list.tabs.map((t) => ({ value: t.value, label: L(t.label), count: t.count }))} />
       </div>
       <Card className="overflow-hidden">
-        {filtered.length === 0 ? <Empty icon="queue" title={tx("No shipments here", "لا شحنات هنا")} /> : (<>
+        {filtered.length === 0 ? <Empty icon="queue" title={say(list.empty)} /> : (<>
           <div ref={top}>
           {/* on a phone, each file in a few lines: its goods and stage, who sends to whom, the arrival */}
           <ul className="divide-y divide-line md:hidden">

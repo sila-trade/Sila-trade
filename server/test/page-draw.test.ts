@@ -288,3 +288,22 @@ describe("the builder says the page once (page.ts onePage)", () => {
     expect(z.shown).toBe(false);
   });
 });
+
+describe("a list of shipment files draws from its model", () => {
+  const screen = web("components/sila/table.tsx");
+  it("which files are open, which archived, and the tabs by stage are the model's", () => {
+    // (list-page.ts fileList: the list lays it out and searches it, and decides nothing)
+    expect(screen).toMatch(/fileList\(st, rows, self\)/);
+    expect(screen).not.toMatch(/\b(?:ARCHIVED|STAGES|guaranteeKeeps|onImporterSide)\b/);
+  });
+});
+
+describe("the lists of questions draw from their models", () => {
+  it("the broker's and customs' question lists take their rows, states and tabs from list-page.ts", () => {
+    const broker = web("app/broker/questions/page.tsx"), customs = web("app/customs/questions/page.tsx");
+    expect(broker).toMatch(/brokerQuestions\(st, me\.org\.id\)/);
+    expect(customs).toMatch(/customsQuestions\(/);
+    // (what a row says of where it stands is the model's: no state, owner or due date worked out on the screen)
+    for (const screen of [broker, customs]) expect(screen).not.toMatch(/\b(?:isOpen|waitingOnWords|dueOnWords)\b|q\.state === "open" \?/);
+  });
+});
