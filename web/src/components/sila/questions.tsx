@@ -17,8 +17,7 @@ import { AnswerBy, byOf, useSay, useTx } from "./bits";
 import { DocModal } from "./paper";
 import { uploadForAnswerWords } from "@/lib/sila/doc-words";
 import { AddDocument } from "./add-document";
-import { openOfWords } from "@/lib/sila/count-words";
-import { aboutDocWords } from "@/lib/sila/file-words";
+import { questionsCard, type QuestionsCard } from "@/lib/sila/own-cards";
 
 /**
  * Questions from customs and the agencies on a file, each a conversation: the officer asks, the importer or its broker
@@ -45,7 +44,7 @@ export function AttachDoc({ s, st, org, value, onChange }: { s: Shipment; st: St
   );
 }
 
-export function Questions({ s, me }: { s: Shipment; me: Me }) {
+export function Questions({ s, me, card }: { s: Shipment; me: Me; card?: QuestionsCard }) {
   const { L, lang } = useT();
   const say = useSay();
   const tx = useTx();
@@ -64,7 +63,10 @@ export function Questions({ s, me }: { s: Shipment; me: Me }) {
   /** the document going with an answer: the one picked, else the one just uploaded for it */
   const picked = (qid: string) => attach[qid] || (upload?.qid === qid && added ? added : "");
   const gov = me.ws === "customs" || me.ws === "agency";
-  const qs = s.customs.questions.filter((q) => (me.ws === "customs" ? !q.org : me.ws === "agency" ? q.org === me.org.id : true)).reverse();
+  // (the card as the page model has it: own-cards.ts questionsCard)
+  const c = card ?? questionsCard(me.st, s, me.org.id, me.ws);
+  const byId = new Map(s.customs.questions.map((q) => [q.id, q]));
+  const qs = c.rows.map((r) => byId.get(r.data.id)!);
   const person = (id: string) => L(me.st.people[id]?.name ?? { en: "—", ar: "—" });
   const asker = (q: (typeof qs)[number]) => (q.org ? L(me.st.orgs[q.org]?.short ?? { en: "", ar: "" }) : tx("Customs", "الجمارك"));
   const send = (qid: string) => { const v = reply[qid]?.trim(); if (!v) return; replyQuestion(me.actor, s.id, qid, { en: v, ar: v }, picked(qid) || undefined); setReply({ ...reply, [qid]: "" }); setAttach({ ...attach, [qid]: "" }); if (upload?.qid === qid) setUpload(null); };
@@ -77,10 +79,11 @@ export function Questions({ s, me }: { s: Shipment; me: Me }) {
       <DocModal docId={viewing} st={me.st} me={me} onClose={() => setViewing(null)} />
       {!gov && <AddDocument s={s} me={me} open={!!upload?.open} onClose={() => setUpload((u) => (u ? { ...u, open: false } : u))} />}
       <div className="border-b border-line px-5 py-3.5">
-        <h2 className="text-[15px] font-semibold">{me.ws === "customs" ? tx("Customs questions", "أسئلة الجمارك") : me.ws === "agency" ? tx("Questions", "الأسئلة") : tx("Government questions", "أسئلة الجهات الحكومية")}{qs.length > 0 && <span className="ms-2 font-normal text-faint">{say(openOfWords(qs.filter((q) => q.state === "open").length, qs.length))}</span>}</h2>
+        <h2 className="text-[15px] font-semibold">{say(c.title)}{c.count && <span className="ms-2 font-normal text-faint">{say(c.count)}</span>}</h2>
       </div>
       <ul className="divide-y divide-line">
-        {qs.map((q) => {
+        {qs.map((q, n) => {
+          const row = c.rows[n];
           // the conversation: the question, then each reply (an answer from before the conversation counts as the first)
           const said: { by: string; gov: boolean; at: string; text: typeof q.text; doc?: string }[] = [{ by: q.by, gov: true, at: q.at, text: q.text }, ...(q.thread?.length ? q.thread.map((x) => ({ by: x.by, gov: !onImporterSide(s, x.org), at: x.at, text: x.text, doc: x.doc }))
             : q.answer ? [{ by: q.answer.by, gov: false, at: q.answer.at, text: q.answer.text }] : [])];
@@ -88,9 +91,9 @@ export function Questions({ s, me }: { s: Shipment; me: Me }) {
             <li key={q.id} className="px-5 py-3.5">
               <div className="flex flex-wrap items-center gap-2 text-[12px] text-muted">
                 <ShieldQuestion className="size-4 text-mark" />
-                {!gov && <span className="font-medium text-fg">{asker(q)}</span>}
-                {q.type && <span>{gov ? "" : "· "}{say(aboutDocWords(docOn(s, q.type)))}</span>}
-                <Badge tone={q.state === "open" ? "warn" : "ok"} className="ms-auto">{q.state === "open" ? tx("Open", "مفتوح") : tx("Answered", "تمت الإجابة")}</Badge>
+                {row.asker && <span className="font-medium text-fg">{L(row.asker)}</span>}
+                {row.about && <span>{gov ? "" : "· "}{say(row.about)}</span>}
+                <Badge tone={q.state === "open" ? "warn" : "ok"} className="ms-auto">{say(row.state)}</Badge>
               </div>
               <ol className="mt-2 space-y-1.5">
                 {said.map((m, i) => (

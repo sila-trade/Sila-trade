@@ -2,6 +2,8 @@ import type { Bi } from "../i18n";
 import { clock } from "./env";
 import { guideStepList } from "./file-page";
 import { customsCardWords, originalsBackWords } from "./file-words";
+import { factsCard } from "./facts-card";
+import { advanceCard, creditRequestCard, declarationCard, endingCard, otherDocsCard, ownFinancingCard, questionsCard } from "./own-cards";
 import { importerBanksCard, bankSetsCard } from "./bank-card";
 import { checklistCard } from "./checklist-card";
 import { checksCard, dutyCard } from "./goods-card";
@@ -20,7 +22,7 @@ import { govShare, seesGovSide } from "./view";
 
 export type OwnTab = "overview" | "documents" | "customs";
 
-export function ownFilePage(st: State, s: Shipment, org: string, a: Actor, lead?: { title: Bi; body: Bi; links?: string[] }, now = clock(), ws?: string): Record<OwnTab, PageBlock[]> {
+export function ownFilePage(st: State, s: Shipment, org: string, a: Actor, lead?: { title: Bi; body: Bi; links?: string[]; pays?: boolean }, now = clock(), ws?: string): Record<OwnTab, PageBlock[]> {
   const card = (id: string, shown: boolean, model?: unknown): PageBlock => ({ id, shown, ...(model !== undefined ? { card: model } : {}) });
   // (the cards the screen draws, each as its model gives it: the screen draws these, the walks read them with the page)
   const side = ws === "broker" || org === s.broker ? "broker" : "trade", mayShare = canShare(st, a, s);
@@ -29,9 +31,9 @@ export function ownFilePage(st: State, s: Shipment, org: string, a: Actor, lead?
   const overview: PageBlock[] = [
     { id: "the step leading the page", shown: !!lead, title: lead?.title, line: lead?.body },
     // (paid in advance: the importer's "I have paid", where the step leading the page isn't already the payment)
-    card("the advance payment", importer),
+    (() => { const m = importer ? advanceCard(st, s, a, !!lead?.pays) : undefined; return card("the advance payment", !!m, m); })(),
     { id: "how this import goes", shown: true, steps: guideStepList(st, s, org, a, now, lead) },
-    card("the file's facts", true),
+    card("the file's facts", true, factsCard(st, s, org, a)),
     // (what the page shows outside its cards, the dialogs and sheets it opens with them: page-opens.ts)
     ...pageOpens(st, s, org, a),
   ];
@@ -40,21 +42,21 @@ export function ownFilePage(st: State, s: Shipment, org: string, a: Actor, lead?
     card("the checklist", true, checklistCard(st, s, org, now)),
     card("the checks", s.checks.length > 0, s.checks.length ? checksCard(s, side) : undefined),
     card("who is on the file", true, partiesCard(st, s, org, a, side, now)),
-    card("other documents", true),
+    (() => { const m = otherDocsCard(st, s, org, ws); return card("other documents", !!m, m); })(),
     card("its bank", true, importerBanksCard(st, s, org, a)),
-    card("the financing", importer),
-    card("the credit it asks for", importer),
+    (() => { const m = importer ? ownFinancingCard(st, s, a) : undefined; return card("the financing", !!m, m); })(),
+    (() => { const m = importer ? creditRequestCard(st, s, org) : undefined; return card("the credit it asks for", !!m, m); })(),
     card("the sets for the bank", true, bankSetsCard(st, s, org, a)),
   ];
   // (customs' and the agencies' side is the importer's, its broker's and theirs)
   const gov = seesGovSide(st, s, org);
   const customs: PageBlock[] = gov ? [
     card("goods and duty", true, dutyCard(st, s, org, side)),
-    card("the declaration", true),
+    card("the declaration", true, declarationCard(st, s)),
     card("customs", true, customsCardWords(st, s, { canShare: mayShare, share: mayShare && !s.customs.shared ? govShare(st, s, org) : undefined, now })),
     card("the agencies", true),
-    card("how the file ends", true),
-    card("customs' questions", ws === "broker" || s.customs.questions.length > 0),
+    (() => { const m = endingCard(st, s, now); return card("how the file ends", !!m, m); })(),
+    card("customs' questions", ws === "broker" || s.customs.questions.length > 0, questionsCard(st, s, org, ws)),
   ] : [];
   const names = pageNames(st, s), things = pageThings(s);
   return { overview: onePage(overview, names, things), documents: onePage(documents, names, things), customs: onePage(customs, names, things) };

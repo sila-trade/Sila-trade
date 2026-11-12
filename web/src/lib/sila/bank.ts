@@ -364,8 +364,8 @@ export function againstTerms(st: Pick<State, "docs"> & Partial<Pick<State, "orgs
   if (lc && k && s.billKind === "ebl") {
     const r = k.rules, ok = r ? /^EUCP/i.test(r) : null;
     rows.push({ label: b("Electronic presentation (eUCP)", "التقديم الإلكتروني (eUCP)"), ok,
-      detail: !r ? b(`The rules ${k.ref} is subject to aren't stated; an eBL is presented only under eUCP`, `القواعد التي يخضع لها ${k.ref} غير مذكورة؛ ولا تُقدَّم سند الشحن الإلكتروني إلا بموجب eUCP`)
-        : ok ? b(`${k.ref} is subject to ${r}: the eBL is presented electronically`, `يخضع ${k.ref} لـ ${r}: تُقدَّم سند الشحن الإلكتروني إلكترونياً`)
+      detail: !r ? b(`The rules ${k.ref} is subject to aren't stated; an eBL is presented only under eUCP`, `القواعد التي يخضع لها ${k.ref} غير مذكورة؛ ولا يُقدَّم سند الشحن الإلكتروني إلا بموجب eUCP`)
+        : ok ? b(`${k.ref} is subject to ${r}: the eBL is presented electronically`, `يخضع ${k.ref} لـ ${r}: يُقدَّم سند الشحن الإلكتروني إلكترونياً`)
         : b(`${k.ref} is subject to ${r}, not eUCP: the bank may refuse an eBL. An accepted amendment to eUCP, or paper originals from the line, settles it`, `يخضع ${k.ref} لـ ${r} لا لـ eUCP: قد يرفض البنك سند الشحن الإلكتروني. ويحسم ذلك تعديلٌ مقبول إلى eUCP، أو أصول ورقية من الخط الملاحي`),
       docs: tr ? [tr.id] : [], credit: true });
   }

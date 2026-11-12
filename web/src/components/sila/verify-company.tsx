@@ -5,17 +5,15 @@ import { kwDay } from "@/lib/format";
 import { LIVE } from "@/lib/mode";
 import { uploadChosen } from "@/lib/live/state";
 import { COUNTRY } from "@/lib/sila/catalog";
-import { verifyAsk } from "@/lib/sila/engine";
-import { kybKeysOf, verifyOfferWords } from "@/lib/sila/kyb";
 import type { Me } from "@/lib/sila/me";
 import { giveKyb } from "@/lib/sila/store";
-import { verifiedAsSupplier } from "@/lib/sila/policy";
+import { verifyCard, type VerifyCard } from "@/lib/sila/party-cards";
 import { useT } from "../i18n-provider";
 import { SignDrawer } from "../sign-drawer";
 import { btn, Card, CardHeader, cx, field, label, Modal } from "../ui";
 import { useNow, useSay, useTx } from "./bits";
 import { KybChecks } from "./kyb";
-import { extractFromWords, givenOnWords, registryOfWords } from "@/lib/sila/screening-words";
+import { extractFromWords, registryOfWords } from "@/lib/sila/screening-words";
 import { pagesWords } from "@/lib/sila/upload-words";
 
 type File = { name: string; size?: number; sha256?: string; mime?: string };
@@ -27,7 +25,7 @@ type File = { name: string; size?: number; sha256?: string; mime?: string };
  * kybByRules), each check saying where it was made, or what would settle it; Sila's reviewer decides the application.
  * Its buyers see its documents as from a verified company once the reviewer verifies it.
  */
-export function VerifyCompany({ me, className, onLink, footer }: { me: Me; className?: string; onLink?: boolean; footer?: React.ReactNode }) {
+export function VerifyCompany({ me, className, onLink, footer, card }: { me: Me; className?: string; onLink?: boolean; footer?: React.ReactNode; card?: unknown }) {
   const { L } = useT();
   const tx = useTx(), say = useSay();
   const now = useNow();
@@ -43,45 +41,41 @@ export function VerifyCompany({ me, className, onLink, footer }: { me: Me; class
   const [f, setF] = useState({ registryNo: "", authority: "", issued: "", signatory: "", title: "", iban: "", bank: "" });
   const input = useRef<HTMLInputElement>(null);
   const letterInput = useRef<HTMLInputElement>(null);
-  // asked where a file requires it; otherwise offered, for the supplier to give of its own accord (engine.ts verifyAsk)
-  const ask = verifyAsk(me.st, o);
-  if (!verifiedAsSupplier(me.st, me.actor) || !k || !ask) return null;
+  // asked where a file requires it; otherwise offered, for the supplier to give of its own accord (engine.ts verifyAsk;
+  // the card as the page model has it: party-cards.ts verifyCard)
+  const c = (card as VerifyCard | undefined) ?? verifyCard(me.st, me.actor, !!onLink);
+  if (!c || !k) return null;
   const set = (x: Partial<typeof f>) => setF((v) => ({ ...v, ...x }));
   const given = k.given;
   const needsFile = !file && !given?.extract;
   // the account is optional (the owner, 10 November)
   const ready = !needsFile && f.registryNo.trim() && f.authority.trim() && f.signatory.trim();
   const country = L(COUNTRY[o.country] ?? { en: o.country, ar: o.country });
-  // a check the rules couldn't make from what was given says what to give instead
-  const asked = !!given && kybKeysOf(o).some((x) => k.checks[x].state === "missing");
   const start = () => {
     setF({ registryNo: given?.registryNo ?? "", authority: given?.authority ?? "", issued: given?.issued?.slice(0, 10) ?? "", signatory: given?.signatory ?? "", title: given?.title ?? "", iban: given?.iban ?? "", bank: given?.bank ?? "" });
     setFile(null); setLetter(null); setOpen(true);
   };
-  // given again since the reviewer rejected it: under review again
-  const again = !!k.refused && !!given && given.at > k.refused.at;
-  const sub = k.refused && !again ? ta("Sila couldn't verify your company. Correct what is below and give it again.", "تعذّر على صلة توثيق شركتكم. صحّحوا ما يلي وقدّموه مجدداً.", "تعذّر على صلة توثيق شركتكم. صحّح ما يلي وقدّمه مجدداً.")
-    : given ? say(givenOnWords(given.at))
-      : tx(`An electronic bill of lading passes only between verified companies: your registry extract and who signs for the company.`, `لا ينتقل سند الشحن الإلكتروني إلا بين شركات موثّقة: مستخرج سجلكم التجاري والمفوض بالتوقيع.`);
+  // given again since the reviewer rejected it: under review again; refused, the reasons (party-cards.ts verifyCard)
+  const { refused, again } = c.data;
   // offered, never asked: one quiet line under the party's own work, not a card with a call to act (the owner: a GCC
   // producer, or any supplier nothing requires it of, is asked for its documents, not its company's details)
-  const offer = ask === "offered" && !given;
+  const offer = c.data.offer;
   return (
     <>
       {offer ? (
         <p className={cx(className, "rounded-lg bg-ice-50 px-4 py-3 text-[12.5px]")}>
-          <span className="text-muted">{L(verifyOfferWords)}</span>{" "}
-          <button onClick={start} className="font-medium text-accent-text">{ta("Verify your company", "وثّقوا شركتكم", "وثّق شركتكم")}</button>
+          <span className="text-muted">{L(c.line!)}</span>{" "}
+          <button onClick={start} className="font-medium text-accent-text">{say(c.act!)}</button>
         </p>
-      ) : <Card className={cx(className, k.refused && !again && "border-bad/40")}>
-        <CardHeader title={ta("Verify your company", "وثّقوا شركتكم", "وثّق شركتكم")} sub={sub}
-          action={(!given || (k.refused && !again) || asked) && <button onClick={start} className={cx(btn.primary, "shrink-0 px-3 py-1.5 text-[12.5px]")}><ShieldCheck className="size-4" />{given ? ta("Give it again", "قدّموه مجدداً", "قدّمه مجدداً") : ta("Give the details", "قدّموا البيانات", "قدّم البيانات")}</button>} />
-        {k.refused && !again && (
+      ) : <Card className={cx(className, refused && "border-bad/40")}>
+        <CardHeader title={say(c.title!)} sub={say(c.sub!)}
+          action={c.act && <button onClick={start} className={cx(btn.primary, "shrink-0 px-3 py-1.5 text-[12.5px]")}><ShieldCheck className="size-4" />{say(c.act)}</button>} />
+        {refused && (
           <ul className="space-y-1.5 px-5 py-3 text-[12.5px] text-bad">
-            {k.refused.reasons.map((r, i) => <li key={i} className="flex items-start gap-2"><CircleAlert className="mt-0.5 size-4 shrink-0" />{L(r)}</li>)}
+            {(c.reasons ?? []).map((r, i) => <li key={i} className="flex items-start gap-2"><CircleAlert className="mt-0.5 size-4 shrink-0" />{L(r)}</li>)}
           </ul>
         )}
-        {given && (!k.refused || again) && <div className="py-1.5"><KybChecks o={o} /></div>}
+        {given && (!refused || again) && <div className="py-1.5"><KybChecks o={o} /></div>}
         {footer && <div className="border-t border-line px-5 py-4">{footer}</div>}
       </Card>}
       <Modal open={open && !sign} onClose={() => setOpen(false)} wide title={ta("Verify your company", "وثّقوا شركتكم", "وثّق شركتكم")}

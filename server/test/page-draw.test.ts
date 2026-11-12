@@ -15,7 +15,7 @@ describe("the party's page is drawn from its model", () => {
   const model = web("lib/sila/file-page.ts"), screen = web("components/sila/party-screen.tsx");
   const fn = model.slice(model.indexOf("export function partyFilePage("), model.indexOf("function billBlock("));
   // the block ids the model lays out: written in the list, made by a card() placeholder, or by a block function
-  const ids = new Set([...fn.matchAll(/(?:\{ id: |card\()"([^"]+)"/g)].map((m) => m[1]));
+  const ids = new Set([...fn.matchAll(/(?:\{ id: |card\(|only\()"([^"]+)"/g)].map((m) => m[1]));
   for (const m of fn.matchAll(/\b([a-z][A-Za-z]*Blocks?)\(/g)) {
     const body = model.slice(model.indexOf(`function ${m[1]}(`));
     const id = /id: "([^"]+)"/.exec(body)?.[1];
@@ -36,9 +36,14 @@ describe("the party's page is drawn from its model", () => {
   });
   it("a card the model carries is the card the screen draws", () => {
     // (card("…", shown, () => theCard): the walks read these with the page; the screen draws each from the block)
-    const carried = [...fn.matchAll(/card\("([^"]+)",[^\n]*\(\) =>/g)].map((m) => m[1]);
+    const carried = [...fn.matchAll(/(?:card|only)\("([^"]+)",[^\n]*\(\) =>/g)].map((m) => m[1]);
     expect(carried.length).toBeGreaterThanOrEqual(5);
     for (const id of carried) expect(new RegExp(`case "${id}": return <[A-Za-z]+ [^\\n]*card=\\{b\\.card\\}`).test(screen), id).toBe(true);
+  });
+  it("every card of the page carries its model", () => {
+    // (a card with no model says words no walk reads)
+    const bare = fn.split("\n").filter((l) => /\b(?:card|only)\("/.test(l) && !/\(\) =>/.test(l) && !/const (?:card|only) =/.test(l));
+    expect(bare).toEqual([]);
   });
   it("a card a block builder carries is the card its component draws", () => {
     // (a block built with its card, `{ id: "…", …, card: m }`: the component it is drawn by reads block.card first)
@@ -77,8 +82,13 @@ describe("the importer's and its broker's file is drawn from its model", () => {
     // (the model's cards, card("…", shown, theCard): the walks read these with the page, in place of a list of the
     // screen's words; the screen draws each from the block, so what it shows is what was read)
     const carried = [...model.matchAll(/card\("([^"]+)", [^,()]+(?:\([^()]*\))?[^,()]*, ([^)]|\([^)]*\))+\)/g)].map((m) => m[1]);
-    expect(carried.length).toBeGreaterThanOrEqual(7);
-    for (const id of carried) expect(new RegExp(`case "${id.replace(/'/g, "'")}": return <[A-Za-z]+ [^\\n]*card=\\{b\\.card\\}`).test(fn), id).toBe(true);
+    expect(carried.length).toBeGreaterThanOrEqual(15);
+    for (const id of carried) expect(new RegExp(`case "${id.replace(/'/g, "'")}": return <[A-Za-z]+ [^\\n]*card=\\{b\\.card(?: as [A-Za-z]+)?\\}`).test(fn), id).toBe(true);
+  });
+  it("every card of the page carries its model", () => {
+    // (a card with no model says words no walk reads; the agencies are not on Sila in the MVP)
+    const bare = [...model.matchAll(/card\("([^"]+)", [^,()]+\)/g)].map((m) => m[1]);
+    expect(bare).toEqual(["the agencies"]);
   });
 });
 

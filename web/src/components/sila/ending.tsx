@@ -1,7 +1,8 @@
 "use client";
 import { useState } from "react";
 import { fmtDate, kwDayOf } from "@/lib/format";
-import { type EndStep, endingOf, type Recorded, recordable, stepNow } from "@/lib/sila/ending";
+import { type EndStep, type Recorded, recordable } from "@/lib/sila/ending";
+import { endingCard, type EndingCardModel } from "@/lib/sila/own-cards";
 import type { Me } from "@/lib/sila/me";
 import { canRecordStep } from "@/lib/sila/policy";
 import { recordStep } from "@/lib/sila/store";
@@ -11,7 +12,6 @@ import { btn, cx, field, label } from "../ui";
 import { useNow, useSay, useTx } from "./bits";
 import { Cites } from "./law";
 import { StepList } from "./steps";
-import { heldByWords, nowWords } from "@/lib/sila/file-words";
 
 /**
  * What follows the declaration, to the goods free to sell (ending.ts): the duty, each body's decision, customs' release
@@ -19,25 +19,21 @@ import { heldByWords, nowWords } from "@/lib/sila/file-words";
  * its broker record each step with the reference the body or system gave it, a body's decision from its notice; a body
  * that works on Sila may record its own first. A step waiting on a body's next decision stays open to record it.
  */
-export function EndingCard({ s, me, className }: { s: Shipment; me: Me; className?: string }) {
+export function EndingCard({ s, me, className, card }: { s: Shipment; me: Me; className?: string; card?: EndingCardModel }) {
   const { L, lang } = useT();
   const tx = useTx(), say = useSay();
   const now = useNow();
-  const steps = endingOf(me.st, s, now);
-  if (!steps.length) return null;
+  // (the card as the page model has it: own-cards.ts endingCard)
+  const c = card ?? endingCard(me.st, s, now);
+  if (!c) return null;
+  const steps = c.data.steps, cur = c.data.cur;
   const can = canRecordStep(me.st, me.actor, s);
-  const cur = stepNow(steps);
-  const free = steps.find((x) => x.id === "free")?.state === "done";
-  const held = steps.filter((x) => x.state === "held");
   const who = (p?: string, org?: string) => L(me.st.people[p ?? ""]?.name ?? me.st.orgs[org ?? ""]?.short ?? { en: "", ar: "" });
-  const status = free ? tx("Free to sell", "حرة للبيع") : cur ? say(nowWords(cur.name))
-    : held.length ? say(heldByWords(held.map((x) => x.name)))
-      : tx("After the filing", "بعد التقديم");
   return (
-    <StepList className={className} title={tx("To the goods free to sell", "حتى تصبح البضاعة حرة للبيع")} status={status}
-      steps={steps.map((x) => ({
-        name: L(x.name), done: L(x.done),
-        state: x.state === "done" ? "done" : x.id === cur?.id || x.state === "held" ? "current" : "later",
+    <StepList className={className} title={say(c.title)} status={say(c.status)}
+      steps={steps.map((x, i) => ({
+        name: L(x.name), done: L(c.steps[i].name),
+        state: x.state === "done" ? "done" : x.id === cur || x.state === "held" ? "current" : "later",
         meta: x.rec && <>{x.rec.ref && <span className="ltr font-mono">{x.rec.ref}</span>}{x.rec.ref && " · "}{fmtDate(x.rec.on, lang)}{(x.rec.by || x.rec.org) && <> · {who(x.rec.by, x.rec.org)}</>}</>,
         hint: <>{x.hint && L(x.hint)}{x.due && <> · {tx("by", "بحلول")} {fmtDate(x.due, lang)}</>}{x.cite && <> <Cites cs={x.cite} /></>}</>,
         body: <StepBody s={s} me={me} x={x} can={can} />,

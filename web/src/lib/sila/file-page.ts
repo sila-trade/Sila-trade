@@ -1,5 +1,6 @@
 import { listBi, type Bi } from "../i18n";
 import { pageOpens } from "./page-opens";
+import { accountLineCard, carriageCard, collectionInstructionCard, eblAccountCard, messagesCard, ownChecksCard, partyAdvanceCard, verifyCard } from "./party-cards";
 import { creditConfirmed, creditOf, creditPending, heldForAdvance, heldForProforma } from "./bank";
 import { creditCancelWords, financingWords } from "./acts-words";
 import { kybStatus } from "./kyb";
@@ -64,7 +65,7 @@ export function presentsFirst(st: State, s: Shipment, org: string, asked?: Retur
  * `register`: the party registers for the eBL first (on a link, as the server says: policy.ts mustRegister);
  * `from`: who sent the link.
  */
-export function partyFilePage(st: State, s: Shipment, org: string, a: Actor, lead?: { title: Bi; body: Bi; step?: string; links?: string[] }, now = clock(),
+export function partyFilePage(st: State, s: Shipment, org: string, a: Actor, lead?: { title: Bi; body: Bi; step?: string; links?: string[]; pays?: boolean }, now = clock(),
   opts: { register?: boolean; from?: string } = {}): PageBlock[] {
   const o = st.orgs[org], bank = o?.kind === "bank";
   const steps = collectsHere(st, s, org) ? collectionStepList(st, s, org, a) : undefined;
@@ -85,6 +86,8 @@ export function partyFilePage(st: State, s: Shipment, org: string, a: Actor, lea
   // (a block whose card still says its own words: here by its place on the page and whether it shows; one whose card
   // the model carries, with it: the screen draws that, and the walks read it with the page)
   const card = (id: string, shown: boolean, model?: () => unknown): PageBlock => { const m = shown && model ? model() : undefined; return { id, shown, ...(m !== undefined ? { card: m } : {}) }; };
+  // (a card its model alone decides: shown only where the model has it)
+  const only = (id: string, shown: boolean, model: () => unknown): PageBlock => { const m = shown ? model() : undefined; return { id, shown: m !== undefined, ...(m !== undefined ? { card: m } : {}) }; };
   // (the credit's cancellation to answer, to whoever answers it: the importer, the seller, the bank that issued it)
   const cancelling = !!s.creditCancel && !s.creditCancel.outcome && (org === s.importer || org === s.exporter || org === st.docs[creditOf(st, s)?.doc ?? ""]?.submittedBy);
   const blocks: PageBlock[] = [
@@ -102,30 +105,30 @@ export function partyFilePage(st: State, s: Shipment, org: string, a: Actor, lea
     { id: "the draft answered", shown: !!head?.draft, title: head?.draft?.title, line: head?.draft?.sub },
     billBlock(st, s, org),
     eblBlock(st, s, org, a, now),
-    card("its verification refused", !own && !!o?.kyb?.refused),
+    card("its verification refused", !own && !!o?.kyb?.refused, () => verifyCard(st, a)),
     amendmentBlock(st, s, org, a),
-    card("the advance payment", !own && (org === s.exporter || org === s.importer)),
+    only("the advance payment", !own && (org === s.exporter || org === s.importer), () => partyAdvanceCard(st, s, a, !!lead?.pays)),
     ...(first ? [present] : []),
     card("the financing", !own && bank && org === s.bank && !!s.financing, () => financingWords(st, s, org)),
     handOverBlock(st, s, org, a),
     // (its links to a set's documents, as the page reads them: the step leading it already opens them)
     { id: "how this import goes", shown: own, steps: own ? guideStepList(st, s, org, a, now, lead) : undefined },
-    card("how the goods travel", !own && canSetCarriage(st, s, a)),
+    only("how the goods travel", !own && canSetCarriage(st, s, a), () => carriageCard(st, s)),
     askedBlock(st, s, org, a, now, asked),
     creditTermsBlock(st, s, org),
     { id: "the dates it moves", shown: !!datesCard(s, org, a), title: datesCard(s, org, a)?.title, act: true },
     card("what it declines", !own, () => declineAskedWords(st, s, org)),
     originalsBlock(st, s, org, a),
-    card("the collection instruction", !own && org === s.exporter && s.payment === "cad"),
+    only("the collection instruction", !own && org === s.exporter && s.payment === "cad", () => collectionInstructionCard(st, s, a)),
     { id: "what it asked for", shown: requestedBy(s, org).length > 0, title: REQUESTED_BY_YOU, rows: requestedBy(s, org).map((i) => ({ heading: i.label })) },
     { id: "what it sent of its own", shown: sentOfOwn(st, s, org).length > 0, title: ALSO_SENT_BY_YOU, rows: sentOfOwn(st, s, org).map((d) => ({ heading: docAs(s, d, d.type) })) },
-    card("its account for the eBL", !own && register),
-    card("its verification", !own && !o?.kyb?.refused),
+    card("its account for the eBL", !own && register, () => eblAccountCard(s, o)),
+    card("its verification", !own && !o?.kyb?.refused, () => verifyCard(st, a)),
     ...releasedBlocks(st, s, org),
     ...(first ? [] : [present]),
-    card("its messages", !own),
-    card("its own checks", !own && !!o?.member && kybStatus(o) === "verified"),
-    card("its account line", !own && !!o && !o.member && !register && verifyAsk(st, o) !== "needed"),
+    card("its messages", !own, () => messagesCard(st, s, org, opts.from)),
+    card("its own checks", !own && !!o?.member && kybStatus(o) === "verified", () => ownChecksCard(st, org)),
+    card("its account line", !own && !!o && !o.member && !register && verifyAsk(st, o) !== "needed", () => accountLineCard(o)),
     // (what the page shows outside its cards, the dialogs and sheets it opens with them: page-opens.ts)
     ...pageOpens(st, s, org, a),
   ];

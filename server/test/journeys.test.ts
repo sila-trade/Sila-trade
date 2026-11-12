@@ -1026,7 +1026,8 @@ function offered(where: string) {
 function ownWords(org: string): { screen: string; words: { en: string; ar: string } }[] {
   const v = view(org), seen = v.shipments.find((x) => x.id === file().id), p = planOf(org), pa = planOf(org, arabic);
   if (!seen) return [];
-  const lead = p && pa ? { title: { en: p.title, ar: pa.title }, body: { en: typeof p.body === "string" ? p.body : "", ar: typeof pa.body === "string" ? pa.body : "" }, step: p.step, links: [p.primary, p.secondary].flatMap((x) => x?.kind === "link" ? [x.href] : []) } : undefined;
+  const lead = p && pa ? { title: { en: p.title, ar: pa.title }, body: { en: typeof p.body === "string" ? p.body : "", ar: typeof pa.body === "string" ? pa.body : "" }, step: p.step, links: [p.primary, p.secondary].flatMap((x) => x?.kind === "link" ? [x.href] : []),
+    pays: [p.primary, p.secondary].some((x) => x?.kind === "payment") } : undefined;
   // (its cards, and the originals sent back: what the list of the screen's words held; the step leading the page and the
   // guide's steps are held to the page's own checks, saidTwiceOnPage, and to the file, staleWords, as they were)
   // (and each document set's page it sees: set-page.ts bankSetPage, the set as printed carrying its card)
@@ -1128,7 +1129,7 @@ function screens(where: string, notices: State["notices"], mails: State["mails"]
     { const pa = planOf(org, arabic), v = view(org), seen = v.shipments.find((x) => x.id === s.id);
       if (seen && p && pa) {
         const lead = { title: { en: p.title, ar: pa.title }, body: { en: typeof p.body === "string" ? p.body : "", ar: typeof pa.body === "string" ? pa.body : "" }, step: p.step,
-          links: [p.primary, p.secondary].flatMap((x) => x?.kind === "link" ? [x.href] : []) };
+          links: [p.primary, p.secondary].flatMap((x) => x?.kind === "link" ? [x.href] : []), pays: [p.primary, p.secondary].some((x) => x?.kind === "payment") };
         // (the importer's and its broker's own file, tab by tab, as file-view.tsx draws it: own-page.ts; every other
         // party's page as party-screen.tsx draws it: file-page.ts)
         const own = fileViewHere(seen, org) ? pageOf(`own|${org}`, () => ownFilePage(v, seen, org, actor(org), lead, undefined, org === seen.broker ? "broker" : "trade")) : undefined;

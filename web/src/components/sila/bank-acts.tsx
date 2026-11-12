@@ -9,7 +9,7 @@ import { actMatures, adviceWords,  answerCollectionWords,   collectionTermsLine,
 import { actName, protestOnReturn, callsOnFile,  DISPOSAL, dueFrom, importerAsk, maturityDiffers, nextActs, presetAct, SHORT, shortDue, shortOwed, tenorText, unpaidAdvice, unpaidInstruction, eucp } from "@/lib/sila/bank";
 import { DOC, docAs } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
-import {      canAnswerCollection,   canDeclineAmendment, canDeclineCredit,   canReleaseGoods, canSetCollectionTerms } from "@/lib/sila/policy";
+import {      canAnswerCollection,   canDeclineAmendment, canDeclineCredit,   canReleaseGoods } from "@/lib/sila/policy";
 import { sendAdvice, sendSetOriginals, receiveOriginals, answerAmendment, answerCollection, answerWaiver, declineAmendment, declineCredit, honourCollection, instructCollection, presentBankSet, recordBankAct, refuseCollection, releaseGoods, setCollectionTerms } from "@/lib/sila/store";
 import { SHORTS, type BankAct, type BankActKind, type BankSet, type CollectionInstruction, type Disposal, type Shipment, type Short, type UnpaidInstruction } from "@/lib/sila/types";
 import { SignDrawer } from "../sign-drawer";
@@ -19,6 +19,7 @@ import { bankSetHref, planBi } from "@/lib/sila/plan";
 import { goodsAtBankCard, leftUnderLead, linksInStep } from "@/lib/sila/file-page";
 import { BlockHeader, wordsOf } from "./page-block";
 import type { PageBlock } from "@/lib/sila/page";
+import { collectionInstructionCard, type CollectionInstructionCard } from "@/lib/sila/party-cards";
 import { amendmentCard, collectionCard, collectionStepList, presentedCard, receiptOf, setCard } from "@/lib/sila/bank-card";
 import { useNow, useSay, useTx, WithRefs } from "./bits";
 import { tidy, type Bi } from "@/lib/i18n";
@@ -324,7 +325,7 @@ function InstructBank({ s, me, set }: { s: Shipment; me: Me; set: BankSet }) {
 }
 
 /** The seller's collection instruction (URC 522 Art. 4), given before its documents go for collection. */
-export function CollectionTerms({ s, me }: { s: Shipment; me: Me }) {
+export function CollectionTerms({ s, me, card }: { s: Shipment; me: Me; card?: unknown }) {
   const { L } = useT();
   const tx = useTx(), say = useSay();
   const k = s.collectionTerms;
@@ -342,18 +343,19 @@ export function CollectionTerms({ s, me }: { s: Shipment; me: Me }) {
   const [signing, setSigning] = useState(false);
   // given, it shows as one line; "Change" opens the form again while it can still change
   const [editing, setEditing] = useState(false);
-  if (me.org.id !== s.exporter || s.payment !== "cad") return null;
-  const can = canSetCollectionTerms(me.st, s, me.actor), da = s.collection === "da";
+  // (the card as the page model has it: party-cards.ts collectionInstructionCard; open for a change, the form's own words)
+  const c = (card as CollectionInstructionCard | undefined) ?? collectionInstructionCard(me.st, s, me.actor);
+  if (!c) return null;
+  const can = c.data.can, da = s.collection === "da";
   // (a protest is of a bill of exchange: none to protest where the collection has no draft)
   // (under D/P, a sight draft the seller added to the file)
   const draft = da || s.checklist.some((i) => i.type === "BOE") || s.docs.some((id) => me.st.docs[id]?.type === "BOE");
   // (given with the documents, once the deal stands and the bank that collects is named: canSetCollectionTerms)
-  if (!can && !k) return null;
-  const w = collectionTermsWords(me.st, s, { can, editing });
+  const w = collectionTermsWords(me.st, s, { can, editing }), sub = editing ? w.sub : c.sub;
   const opt = (on: boolean, pick: () => void, text: string) => <button type="button" onClick={pick} aria-pressed={on} className={cx(on ? btn.primary : btn.secondary, "px-3 py-1.5")}>{text}</button>;
   return (
     <Card id="collection" className="mt-6">
-      <CardHeader title={tx("Collection instruction", "تعليمات التحصيل")} sub={say(w.sub)}
+      <CardHeader title={say(c.title)} sub={sub && say(sub)}
         action={k && can && !editing ? <button onClick={() => setEditing(true)} className={cx(btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}>{tx("Change", "غيّروا")}</button> : undefined} />
       {can && (!k || editing) ? (
         <div className="space-y-4 px-5 py-4 text-[13px]">

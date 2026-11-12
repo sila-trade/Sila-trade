@@ -143,7 +143,7 @@ describe("the request for a credit", () => {
     expect(creditDetails(st, file(id)).find((r) => r.k.en === "Applicable rules (field 40E)")).toBeUndefined();
     file(id).billKind = "ebl";
     expect(creditDetails(st, file(id)).find((r) => r.k.en === "Applicable rules (field 40E)")?.v.en)
-      .toBe("EUCP LATEST VERSION: the bill of lading is an eBL, presented electronically");
+      .toBe("EUCP LATEST VERSION: the eBL is presented electronically");
   });
 
   it("names the beneficiary's bank as its pro-forma states it: where the credit is advised and paid", () => {

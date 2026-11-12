@@ -1,5 +1,7 @@
 "use client";
 import { ownFilePage, type OwnTab } from "@/lib/sila/own-page";
+import { factsCard, type FactsCard } from "@/lib/sila/facts-card";
+import { declarationCard, otherDocsCard, type CreditRequestCard, type DeclarationCardModel, type EndingCardModel, type OtherDocsCard, type QuestionsCard, type AdvanceCard } from "@/lib/sila/own-cards";
 import { planBi } from "@/lib/sila/plan";
 import { wordsOf } from "./page-block";
 import type { PageBlock } from "@/lib/sila/page";
@@ -15,7 +17,7 @@ import { Fragment, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowUpRight, BellRing, CalendarClock, Check, Eye, FileSignature, History, Mail, MessagesSquare, PencilLine, Plus, Share2, ShieldCheck, ShieldOff, XCircle } from "lucide-react";
 import { fmtDate,  kwDay, kwDayOf, kwStart } from "@/lib/format";
-import { BILL_KINDS, billChoices, billRow, BILLS, countriesBy, DOC, docOn, GOODS, hasAgent, incotermOf, INCOTERMS, isBill, MODE, paymentOf, PAYMENTS, POSTS, termsWords } from "@/lib/sila/catalog";
+import { billChoices, billRow, BILLS, countriesBy, DOC, docOn, GOODS, hasAgent, incotermOf, INCOTERMS, isBill, MODE, paymentOf, PAYMENTS, POSTS } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
 import { requestChat, requestMessage } from "@/lib/sila/request-message";
 import { InvitationLink, InvitationShare, ShareLink } from "./share-link";
@@ -23,7 +25,7 @@ import { brokerageAt } from "@/lib/sila/actions";
 import { appointBroker, appointBrokerByEmail, arrangeClearance, cancelShipment, chooseBroker, correctDetails, withdrawOrderChange, setCarriage, deleteShipment, inviteOrg, releaseDocuments, requestItems, returnItem, returnOriginals, setDistribution, setShared, unreadFor, untouched, updateDates } from "@/lib/sila/store";
 import { SignDrawer } from "../sign-drawer";
 import { problemText } from "@/components/live/auth";
-import { paymentFixed, atCustoms,    creditsToDraw, brokerAsked,  canReturnOriginals, canWithdrawOrderChange, canSetDistribution, onImporterSide,  canAmend as mayAmend, canReclassify, canClose, canDate as mayDate,  canReplace, canShare as mayShare } from "@/lib/sila/policy";
+import { paymentFixed, atCustoms, creditsToDraw, canReturnOriginals, canWithdrawOrderChange, canSetDistribution, canAmend as mayAmend, canReclassify, canClose, canDate as mayDate, canReplace, canShare as mayShare } from "@/lib/sila/policy";
 import { INCOTERM_RULES } from "@/lib/sila/incoterms";
 import { MODES, type BlKind, type Doc, type DocType, type Mode, type Payment, type Shipment } from "@/lib/sila/types";
 import { LedgerTimeline } from "../ledger";
@@ -33,14 +35,13 @@ import { Badge, btn, Card, CardHeader, cx, field, label, Modal, Switch, TabBar }
 import { EmailLine } from "./change-email";
 import { PartyModal } from "./party";
 import { DocIcon, Journey, OrgLine, Parties, RouteLine, StageBadge,  useNow, useSay, useTx } from "./bits";
-import { addDays, DAY, docOf, houseBillExpected, goodsLines, hasArrived, shipped, inParts,  isOpen, orderOf, originClaim, partDocs, partiesOf, partnersOf } from "@/lib/sila/engine";
+import { addDays, DAY, docOf, houseBillExpected, hasArrived, shipped, inParts, isOpen, orderOf, partDocs, partnersOf } from "@/lib/sila/engine";
 import { approvalsOf, lineOf, tariffLines, tariffReady } from "@/lib/sila/tariff";
 import { dotted, GoodsPicker, useTariff } from "./tariff-codes";
 import { BankSetCard } from "./bank-set";
 import { CreditRequest } from "./credit-request";
 import { BankSpaceCard } from "./bank-space";
 import { creditOf } from "@/lib/sila/bank";
-import { financingWords } from "@/lib/sila/acts-words";
 import { Checklist, RequestDocument } from "./checklist";
 import { bankCredit } from "@/lib/sila/policy";
 import { Checks } from "./checks";
@@ -57,15 +58,13 @@ import { PlacePicker, type PickedPlace } from "./place-picker";
 import { AgentPicker, partyOk } from "./sailing";
 import type { NewParty } from "@/lib/sila/actions";
 import { commercialSet, CUSTOMS,  govShare,   seesGovSide } from "@/lib/sila/view";
-import { customsValue } from "@/lib/sila/value";
-import { ownDuty, sheetDuty } from "@/lib/sila/filing";
 import {  ReleaseModal } from "./release";
 import { partiesCard } from "@/lib/sila/parties-card";
 import { Explain, IncotermHelp, TermHelp } from "./explain";
 import { TERM } from "@/lib/sila/terms";
 import { HOME } from "@/lib/sila/home";
 import { FinancingCard } from "./financing";
-import { amendWords, brokerLineWords, brokerModalWords, brokerMovingWords, closeOf, closeWords, creditDrawWords, customsCardWords, declarationCardWords, customsSwitchWords, dutyAboutWords, historyTitle, originalsBackWords, overviewWords,   returnReasonWords,  versionNote } from "@/lib/sila/file-words";
+import { amendWords, brokerModalWords, closeOf, closeWords, creditDrawWords, customsCardWords, customsSwitchWords, historyTitle, originalsBackWords, returnReasonWords } from "@/lib/sila/file-words";
 
 /** The file's identity: back link, number, goods, stage and route, then the stage tracker. Kept short so the tabs sit high. */
 export function FileHeader({ s, me, back, actions }: { s: Shipment; me?: Me; back?: { href: string; label: React.ReactNode }; actions?: React.ReactNode }) {
@@ -89,42 +88,37 @@ export function FileHeader({ s, me, back, actions }: { s: Shipment; me?: Me; bac
   );
 }
 
-export function DocumentsCard({ s, me, onView, onSubmit }: { s: Shipment; me: Me; onView: (id: string) => void; onSubmit?: (key: string) => void }) {
+export function DocumentsCard({ s, me, onView, onSubmit, card }: { s: Shipment; me: Me; onView: (id: string) => void; onSubmit?: (key: string) => void; card?: OtherDocsCard }) {
   const { L, lang } = useT();
   const tx = useTx(), say = useSay();
   const [adding, setAdding] = useState(false);
   const [replacing, setReplacing] = useState<Doc | null>(null);
-  // the checklist already lists each item's current document: here, the rest (documents added beyond it, and earlier
-  // versions of corrected ones)
-  const current = new Set(s.checklist.map((i) => i.doc).filter(Boolean));
-  const docs = s.docs.filter((id) => !current.has(id)).map((id) => me.st.docs[id]).filter(Boolean).sort((a, b) => b.at.localeCompare(a.at));
-  const canAdd = me.ws === "broker" || partiesOf(s).includes(me.org.id);
-  // an earlier version says which version replaced it
-  const newer = (id: string) => s.docs.map((x) => me.st.docs[x]).find((x) => x?.supersedes === id);
-  // a credit stays in force until the beneficiary accepts its amendment (UCP 600, Art. 10 (c))
-  const after = (n: Doc) => say(versionNote(n));
-  if (!docs.length && !canAdd) return null;
+  // (the card as the page model has it: own-cards.ts otherDocsCard, the documents beyond the checklist and earlier
+  // versions; a credit stays in force until the beneficiary accepts its amendment, UCP 600, Art. 10 (c))
+  const c = card ?? otherDocsCard(me.st, s, me.org.id, me.ws);
+  if (!c) return null;
+  const canAdd = c.data.canAdd;
   return (
     <Card>
-      <CardHeader title={tx("Other documents", "مستندات أخرى")} count={docs.length || undefined} sub={tx("Added beyond the checklist, and earlier versions.", "ما أُضيف خارج القائمة، والإصدارات السابقة.")}
+      <CardHeader title={say(c.title)} count={c.rows.length || undefined} sub={say(c.sub)}
         action={canAdd ? <button onClick={() => setAdding(true)} className={cx(btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}><Plus className="size-4" />{tx("Add", "إضافة")}</button> : undefined} />
       <AddDocument s={s} me={me} open={adding} onClose={() => setAdding(false)} onSubmit={onSubmit} />
       {replacing && <AddDocument key={replacing.id} s={s} me={me} open replace={replacing} onClose={() => setReplacing(null)} />}
-      {!docs.length && <p className="px-5 py-3.5 text-[12.5px] text-muted">{tx("None yet. Add any other document the parties need, such as a contract or an inspection report.", "لا شيء بعد. أضيفوا أي مستند آخر تحتاجه الأطراف، مثل عقد أو تقرير فحص.")}</p>}
+      {c.empty && <p className="px-5 py-3.5 text-[12.5px] text-muted">{say(c.empty)}</p>}
       <ul className="divide-y divide-line">
-        {docs.map((d) => (
+        {c.rows.map((r) => { const d = me.st.docs[r.data.doc]; return (
           <li key={d.id} className="flex items-center">
             <button onClick={() => onView(d.id)} className="flex min-w-0 flex-1 items-center gap-3 px-5 py-3 text-start hover:bg-surface-2">
               <DocIcon className="shrink-0 text-faint" />
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-[13px] font-medium">{L(docOn(s, d.type))}{d.number && <span className="ltr font-mono font-normal text-muted"> · {d.number}</span>}{(d.version > 1 || newer(d.id)) && <span className="font-normal text-faint"> · v{d.version}</span>}{newer(d.id) && <span className="font-normal text-faint">{after(newer(d.id)!)}</span>}</span>
+                <span className="block truncate text-[13px] font-medium">{L(r.name)}{d.number && <span className="ltr font-mono font-normal text-muted"> · {d.number}</span>}{r.data.versioned && <span className="font-normal text-faint"> · v{d.version}</span>}{r.after && <span className="font-normal text-faint">{say(r.after)}</span>}</span>
                 <span className="block truncate text-[12px] text-muted"><OrgLine org={me.st.orgs[d.submittedBy]} /> · {fmtDate(d.at, lang)}</span>
               </span>
               <Eye className="size-4 text-faint" />
             </button>
             {canReplace(me.st, s, me.actor, d) && <button onClick={() => setReplacing(d)} className="shrink-0 px-4 text-[12.5px] font-medium text-accent-text">{tx("New version", "إصدار جديد")}</button>}
           </li>
-        ))}
+        ); })}
       </ul>
     </Card>
   );
@@ -203,17 +197,18 @@ export function CustomsSwitch({ s, me }: { s: Shipment; me: Me }) {
   );
 }
 
-export function DeclarationCard({ s, me }: { s: Shipment; me: Me }) {
+export function DeclarationCard({ s, me, card }: { s: Shipment; me: Me; card?: DeclarationCardModel }) {
   const { L } = useT();
   const tx = useTx();
-  const d = s.declaration, words = declarationCardWords(s);
+  // (the card as the page model has it: own-cards.ts declarationCard)
+  const c = card ?? declarationCard(me.st, s);
   return (
     <Card>
-      <CardHeader title={tx("Declaration", "البيان الجمركي")} sub={<><span className="font-medium text-fg">{L(words.label)}</span> · {tx("Filed by the licensed broker in the customs system", "يقدّمه المخلّص المرخّص في النظام الجمركي")}</>} action={me.ws === "broker" ? <Link href={`/broker/declaration/?id=${s.id}`} className={cx(btn.secondary, "px-3 py-1.5")}><FileSignature className="size-4" />{tx("Sheet", "ورقة البيان")}</Link> : undefined} />
+      <CardHeader title={L(c.title)} sub={<><span className="font-medium text-fg">{L(c.label)}</span> · {L(c.by)}</>} action={me.ws === "broker" ? <Link href={`/broker/declaration/?id=${s.id}`} className={cx(btn.secondary, "px-3 py-1.5")}><FileSignature className="size-4" />{tx("Sheet", "ورقة البيان")}</Link> : undefined} />
       <dl className="divide-y divide-line text-[12.5px]">
-        {d.preparedBy && <div className="flex justify-between gap-3 px-5 py-2.5"><dt className="text-muted">{tx("Prepared", "أعدّه")}</dt><dd>{L(me.st.people[d.preparedBy]?.name ?? { en: "", ar: "" })}</dd></div>}
-        {d.approvedBy && <div className="flex justify-between gap-3 px-5 py-2.5"><dt className="text-muted">{tx("Approved", "اعتمده")}</dt><dd>{L(me.st.people[d.approvedBy]?.name ?? { en: "", ar: "" })}</dd></div>}
-        {words.note && <div className="px-5 py-3 text-muted">{L(words.note)}</div>}
+        {c.data.prepared && <div className="flex justify-between gap-3 px-5 py-2.5"><dt className="text-muted">{tx("Prepared", "أعدّه")}</dt><dd>{L(c.data.prepared)}</dd></div>}
+        {c.data.approved && <div className="flex justify-between gap-3 px-5 py-2.5"><dt className="text-muted">{tx("Approved", "اعتمده")}</dt><dd>{L(c.data.approved)}</dd></div>}
+        {c.note && <div className="px-5 py-3 text-muted">{L(c.note)}</div>}
       </dl>
     </Card>
   );
@@ -331,89 +326,76 @@ const tabFrom = (h: string): TabId | undefined => (TAB_IDS as string[]).includes
 const HISTORY = ["history", "details"];
 
 
-/** Who is on the file, the dates that matter and the references: the facts beside the guide. */
-function Facts({ s, me }: { s: Shipment; me: Me }) {
+/** Who is on the file, the dates that matter and the references: the facts beside the guide (facts-card.ts). */
+function Facts({ s, me, card }: { s: Shipment; me: Me; card?: FactsCard }) {
   // the approvals and the duty come from Kuwait's whole tariff: loaded here, and drawn again once it is in
   useTariff();
-  const { L, lang } = useT();
+  const { L } = useT();
   const tx = useTx(), say = useSay();
   const mono = (v?: string) => v ? <span className="ltr font-mono">{v}</span> : null;
   // a reference shows once the document that carries it is in the file, not before
   const sent = (...types: DocType[]) => s.checklist.some((i) => types.includes(i.type) && !!i.doc);
   const pay = paymentOf(s);
-  const billAgreed = BILL_KINDS.find((k) => k.k === s.billKind);
   const blItem = s.checklist.find((i) => isBill(i.type) && i.doc);
   const blDoc = blItem ? me.st.docs[blItem.doc!] : undefined;
   // the letter of credit, as its copy in the file states it
-  const credit = creditOf(me.st, s), ov = overviewWords(me.st, s);
-  // the duty estimate from the supplier's invoice, on the goods as the file classifies them, until MicroClear's figure is in
-  // (the declaration sheet's: the file's exemption, the duty paid at the first point of entry, said as the sheet says it)
-  const invLines = docOf(me.st, s, "INV")?.lines?.length ? goodsLines(me.st, s) : [];
-  const cv = customsValue(me.st, s);
-  const est = invLines.length ? sheetDuty(me.st, s) : undefined, said = invLines.length ? ownDuty(me.st, s, { L, tx, lang }) : undefined;
-  // duty-free on a GCC or Arab origin only once its certificate backs the claim: until then, what it would cost without
-  const claim = est && est.kwd === 0 ? originClaim(me.st, s) : undefined;
-  const unbacked = claim && claim.state !== "pass" && claim.state !== "warn" && claim.stake > 0 ? claim.stake : 0;
+  const credit = creditOf(me.st, s), f = card ?? factsCard(me.st, s, me.org.id, me.actor);
   const [dates, setDates] = useState(false);
   const [fix, setFix] = useState<"details" | "close" | "broker" | null>(null);
   // a party on the file, opened to its profile
   const [party, setParty] = useState<string | null>(null);
-  // the broker this file waits for: invited, registered (its appointment to sign) or asked (its answer to come)
   const awaited = s.awaitingBroker ? me.st.orgs[s.awaitingBroker] : undefined;
-  const askedNow = brokerAsked(me.st, s);
-  // another of its brokers asked to take the file on from the one it has: it stays with that one until they accept
-  const moving = !!s.broker && !!s.brokerAskedAt && !!awaited;
   const canDate = mayDate(s, me.actor);
   // the importer (or the broker who opened it) corrects or closes the file until it is declared
-  const canAmend = mayAmend(me.st, s, me.actor);
+  const canAmend = f.data.amend;
   const approvals = approvalsOf([...new Set(s.lines.map((l) => l.hs))]);
-  // the approvals and the duty are the customs side's: the importer's, its broker's and the officers'
+  // the approvals are the customs side's: the importer's, its broker's and the officers'
   const govSide = seesGovSide(me.st, s, me.org.id);
   const invNos = partDocs(me.st, s, "INV").map((d) => d.number), partial = inParts(me.st, s);
   const rows: [React.ReactNode, React.ReactNode][] = ([
     // (when it ships is on the tracker above; where it arrives is said here)
-    [s.eta && hasArrived(s) ? tx("Arrived", "الوصول") : tx("Arrives", "الوصول"), `${s.eta ? fmtDate(s.eta, lang) : tx("With the booking", "مع الحجز")} · ${L(POSTS[s.post].name)}`],
+    [say(f.arrives.label), say(f.arrives.value)],
     // the carrier's free time, as the delivery order states it: demurrage, detention and storage start after it
-    [tx("Free time ends", "آخر يوم في المهلة المجانية"), s.freeUntil && fmtDate(s.freeUntil, lang)],
+    [tx("Free time ends", "آخر يوم في المهلة المجانية"), f.freeUntil && say(f.freeUntil)],
     // the agencies whose approval the goods need, by their tariff lines (the kind of goods until the tariff is in)
     // (not in the MVP, with no agency on Sila: the approvals the law asks for are documents on the checklist)
     [tx("Approvals", "الموافقات"), govSide && agenciesOn() && (approvals ? (approvals.length ? approvals.map(L).join(" · ") : tx("None needed", "لا تحتاج إلى موافقات")) : L(GOODS[s.category].name))],
-    [<>{tx("Terms", "الشروط")}<IncotermHelp terms={s.incoterm} className="ms-1" /></>, L(termsWords(s))],
-    [<>{tx("Payment", "الدفع")}{pay && <Explain title={pay.name} body={[pay.hint, ...(s.payment === "lc" ? [TERM.lc.body] : s.payment === "cad" ? [TERM.collection.body] : [])]} className="ms-1" />}</>, pay && L(pay.name)],
+    [<>{tx("Terms", "الشروط")}<IncotermHelp terms={s.incoterm} className="ms-1" /></>, say(f.terms)],
+    [<>{tx("Payment", "الدفع")}{pay && <Explain title={pay.name} body={[pay.hint, ...(s.payment === "lc" ? [TERM.lc.body] : s.payment === "cad" ? [TERM.collection.body] : [])]} className="ms-1" />}</>, f.payment && say(f.payment)],
     // the financing chosen with the file: the importer's and its bank's only (a party's view never carries another's)
-    [tx("Financing", "التمويل"), s.financing && (me.org.id === s.importer || me.org.id === s.bank) && say(financingWords(me.st, s).fact!)],
-    [say(DOC.LC.name), credit && <><span className="ltr font-mono">{credit.ref}</span>{credit.bank ? ` · ${L(credit.bank)}` : ""}{ov.creditExpires && <span className="block text-muted">{say(ov.creditExpires)}</span>}</>],
+    [tx("Financing", "التمويل"), f.financing && say(f.financing)],
+    [say(DOC.LC.name), credit && f.credit && <><span className="ltr font-mono">{credit.ref}</span>{credit.bank ? ` · ${L(credit.bank)}` : ""}{f.credit.expires && <span className="block text-muted">{say(f.credit.expires)}</span>}</>],
     // (a transport document covering several invoices: each one's number)
     // (and one whose goods ship in parts: this file carries one of them)
     [invNos.length > 1 ? tx("Invoices", "الفواتير") : L(docOn(s, "INV", "short")), sent("INV") && <>{mono(invNos.length > 1 ? invNos.join(", ") : s.refs.invoice)}{partial && tx(" · partial shipment", " · شحنة جزئية")}</>],
     // by sea, the form agreed until the bill is in, then its number
-    [sent(...BILLS) ? L(docOn(s, "BL")) : tx("Transport document", "مستند النقل"), sent(...BILLS) ? mono(s.refs.bl) : s.mode === "sea" && billAgreed && L(billAgreed.name)],
+    [sent(...BILLS) ? L(docOn(s, "BL")) : tx("Transport document", "مستند النقل"), sent(...BILLS) ? mono(s.refs.bl) : f.bill && say(f.bill)],
     [say(DOC.AWB.name), sent("AWB") && mono(s.refs.awb)],
     [say(DOC.CMR.short), sent("CMR") && mono(s.refs.cmr)],
-    [<>{tx("Originals", "الأصول")}<TermHelp term={s.originals?.how === "telex" ? "telex" : "originals"} className="ms-1" /></>, ov.originals && say(ov.originals)],
+    [<>{tx("Originals", "الأصول")}<TermHelp term={s.originals?.how === "telex" ? "telex" : "originals"} className="ms-1" /></>, f.originals && say(f.originals)],
     [tx("Vessel", "السفينة"), blDoc?.vessel && `${blDoc.vessel}${blDoc.voyage ? ` · ${blDoc.voyage}` : ""}`],
     [tx("Containers", "الحاويات"), sent(...BILLS) && mono(s.refs.container)],
     // the declaration's number in the customs system, for the importer and its broker: filed, then released (the owner, 2 November)
-    [say(DOC.DECL.name), onImporterSide(s, me.org.id) && (s.declaration.tempNo || s.declaration.release) && <>{s.declaration.tempNo && <>{mono(s.declaration.tempNo)} · </>}{say(ov.declaration)}</>],
+    [say(DOC.DECL.name), f.declaration && <>{s.declaration.tempNo && <>{mono(s.declaration.tempNo)} · </>}{f.declaration.line && say(f.declaration.line)}</>],
     [tx("Truck plate", "لوحة الشاحنة"), sent("CMR") && mono(s.refs.plate)],
     [<>{say(DOC.DO.name)}<TermHelp term="deliveryOrder" className="ms-1" /></>, sent("DO") && mono(s.refs.do)],
-    [<>{tx("Duty", "الرسوم الجمركية")}{est?.rated && <TermHelp term="dutyEstimate" className="ms-1" />}</>, govSide && (est?.rated || said) && <a href="#customs" className="text-accent-text hover:underline">{said ? said : say(dutyAboutWords({ kwd: est!.kwd, inPrice: !!cv.dutyInPrice, failed: claim?.state === "fail", unbacked }))}</a>],
+    [<>{tx("Duty", "الرسوم الجمركية")}{f.data.estimate && <TermHelp term="dutyEstimate" className="ms-1" />}</>, f.duty && <a href="#customs" className="text-accent-text hover:underline">{say(f.duty)}</a>],
   ] as [React.ReactNode, React.ReactNode][]).filter(([, v]) => v);
   return (
     <div className="space-y-6">
       <Card>
         <CardHeader title={tx("Who's on this file", "أطراف الملف")} />
         <div className="px-5 py-4"><Parties s={s} st={me.st} self={me.org.id} onParty={setParty} /></div>
-        {onImporterSide(s, me.org.id) && orderOf(s)?.answer === "accepted" && (
-          <div className="border-t border-line px-5 py-2.5 text-[12.5px]"><span className="text-muted">{tx("Order", "الطلب")}</span> <span className="ms-3 text-fg">{say(ov.accepted)}</span></div>
+        {f.accepted && (
+          <div className="border-t border-line px-5 py-2.5 text-[12.5px]"><span className="text-muted">{tx("Order", "الطلب")}</span> <span className="ms-3 text-fg">{say(f.accepted)}</span></div>
         )}
         {/* a change to the order put to the supplier: the order stands as accepted until it answers */}
-        {onImporterSide(s, me.org.id) && orderOf(s)?.change && (() => {
-          const ch = orderOf(s)!.change!;
+        {f.change && (() => {
+          const ch = f.change;
           return (
             <div className="border-t border-line px-5 py-2.5 text-[12.5px]">
               <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                <span className="text-fg">{say(ov.change)}</span>
+                <span className="text-fg">{say(ch.line)}</span>
                 {canWithdrawOrderChange(me.st, s, me.actor) && <button onClick={() => withdrawOrderChange(me.actor, s.id)} className="font-medium text-fg hover:text-accent-text">{tx("Withdraw the change", "اسحبوا التغيير")}</button>}
               </div>
               <ul className="mt-1 text-muted">{ch.lines.map((l) => <li key={l.en}>{L(l)}</li>)}</ul>
@@ -423,19 +405,18 @@ function Facts({ s, me }: { s: Shipment; me: Me }) {
         {party && <PartyModal id={party} s={s} me={me} onClose={() => setParty(null)} />}
         {canAmend && <CustomsSwitch s={s} me={me} />}
         {/* a broker on the file is changed to another appointed one until the declaration is approved */}
-        {s.broker && me.org.id === s.importer && canAmend && (s.declaration.state === "not_ready" || s.declaration.state === "draft")
-          && me.st.mandates.some((m) => m.importer === s.importer && m.broker !== s.broker && m.state === "active" && me.st.orgs[m.broker] && !me.st.orgs[m.broker].suspended) && (
+        {f.changeBroker && (
           <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-1 border-t border-line px-5 py-2.5">
-            {moving && <span className="me-auto text-[12.5px] text-muted">{say(brokerMovingWords(awaited!.short))}</span>}
+            {f.changeBroker.moving && <span className="me-auto text-[12.5px] text-muted">{say(f.changeBroker.moving)}</span>}
             <button onClick={() => setFix("broker")} className={cx(btn.ghost, "px-2 py-1 text-[12.5px]")}>{tx("Change the broker", "غيّروا المخلّص")}</button>
           </div>
         )}
-        {!s.broker && me.org.id === s.importer && canAmend && (
+        {f.broker && (
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-line px-5 py-3 text-[12.5px]">
-            <span><span className="text-muted">{tx("Broker", "المخلّص")}</span> <span className="ms-3 text-fg">{say(brokerLineWords(me.st, s, askedNow))}</span>
-              {awaited && !awaited.member && !askedNow && <InvitationShare st={me.st} from={me.org.id} org={awaited.id} className="mt-1.5 flex" />}</span>
+            <span><span className="text-muted">{tx("Broker", "المخلّص")}</span> <span className="ms-3 text-fg">{say(f.broker.line)}</span>
+              {awaited && f.broker.invite && <InvitationShare st={me.st} from={me.org.id} org={awaited.id} className="mt-1.5 flex" />}</span>
             {/* (a plain button: choosing or confirming the broker is the banner's act, the screen's one primary) */}
-            <button onClick={() => setFix("broker")} className={cx(btn.secondary, "px-3 py-1.5 text-[12.5px]")}>{askedNow ? tx("Change the broker", "غيّروا المخلّص") : awaited?.member ? tx("Confirm the broker", "أكّدوا المخلّص") : tx("Choose the broker", "اختاروا المخلّص")}</button>
+            <button onClick={() => setFix("broker")} className={cx(btn.secondary, "px-3 py-1.5 text-[12.5px]")}>{say(f.broker.act)}</button>
           </div>
         )}
       </Card>
@@ -943,24 +924,24 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
     switch (b.id) {
       case "the step leading the page": return <NextStep s={s} me={me} onSubmit={setSubmitKey} onRemind={remind} onMessage={message} onOpen={setSheetKey} onBroker={() => setChoosing(true)} onDetails={() => setDetails(true)} />;
       // (paid in advance: the importer's "I have paid", where the next step isn't already the payment)
-      case "the advance payment": return <AdvancePayment s={s} me={me} />;
+      case "the advance payment": return <AdvancePayment s={s} me={me} card={b.card as AdvanceCard} />;
       case "how this import goes": return <Guide s={s} me={me} onOpen={setSheetKey} />;
-      case "the file's facts": return <Facts s={s} me={me} />;
+      case "the file's facts": return <Facts s={s} me={me} card={b.card as FactsCard} />;
       case "the originals back": return <OriginalsBackCard s={s} me={me} block={b} />;
       case "the checklist": return <Checklist s={s} me={me} card={b.card} initial="open" onSubmit={setSubmitKey} onView={setViewDoc} onOpen={setSheetKey} onBroker={choosable ? () => setChoosing(true) : undefined} onReturn={me.ws === "broker" || me.org.id === s.importer ? setReturnKey : undefined} onRemind={remind} />;
       case "the checks": return <Checks s={s} st={me.st} me={me} onView={setViewDoc} card={b.card} />;
       case "who is on the file": return <PartiesCard s={s} me={me} card={b.card} />;
-      case "other documents": return <DocumentsCard s={s} me={me} onView={setViewDoc} onSubmit={setSubmitKey} />;
+      case "other documents": return <DocumentsCard s={s} me={me} onView={setViewDoc} onSubmit={setSubmitKey} card={b.card as OtherDocsCard} />;
       case "its bank": return <BankSpaceCard s={s} me={me} card={b.card} />;
-      case "the financing": return <FinancingCard s={s} me={me} />;
-      case "the credit it asks for": return <CreditRequest s={s} me={me} />;
+      case "the financing": return <FinancingCard s={s} me={me} card={b.card} />;
+      case "the credit it asks for": return <CreditRequest s={s} me={me} card={b.card as CreditRequestCard} />;
       case "the sets for the bank": return <BankSetCard s={s} me={me} card={b.card} />;
       case "goods and duty": return <GoodsCard s={s} me={me} card={b.card} />;
-      case "the declaration": return <DeclarationCard s={s} me={me} />;
+      case "the declaration": return <DeclarationCard s={s} me={me} card={b.card as DeclarationCardModel} />;
       case "customs": return <CustomsCard s={s} me={me} card={b.card} />;
       case "the agencies": return <AgenciesCard s={s} me={me} />;
-      case "how the file ends": return <EndingCard s={s} me={me} />;
-      case "customs' questions": return <Questions s={s} me={me} />;
+      case "how the file ends": return <EndingCard s={s} me={me} card={b.card as EndingCardModel} />;
+      case "customs' questions": return <Questions s={s} me={me} card={b.card as QuestionsCard} />;
       default: return null;
     }
   };

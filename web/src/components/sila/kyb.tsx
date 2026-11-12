@@ -1,10 +1,11 @@
 "use client";
+import { ownChecksCard, type OwnChecksCard } from "@/lib/sila/party-cards";
 import Link from "next/link";
 import { LIVE } from "@/lib/mode";
 import { useRef, useState } from "react";
 import { CircleAlert, CircleCheck, CircleDashed, CirclePause } from "lucide-react";
 import { fmtDate } from "@/lib/format";
-import { ALERT_KIND, kybKeysOf, KYB_NAME, KYB_STATUS, kybStatus, kybTone, openAlerts, SANCTION_LIST, screenedOn, verifiedAccounts } from "@/lib/sila/kyb";
+import { ALERT_KIND, kybKeysOf, KYB_NAME, kybStatus, kybTone, openAlerts, SANCTION_LIST, screenedOn, verifiedAccounts } from "@/lib/sila/kyb";
 import { useMe, type Me } from "@/lib/sila/me";
 import { addAccount, pickAccount } from "@/lib/sila/store";
 import { actsAsSeller, verifiedAsSupplier } from "@/lib/sila/policy";
@@ -129,7 +130,7 @@ type Picked = { name: string; size?: number; sha256?: string; mime?: string };
  * workspace with its bank's letter (never from a request link: whoever holds a link must not redirect a buyer's
  * payments), and names, on a file, which of its verified accounts that file's payments go to (the owner, 3 November).
  */
-export function OwnChecks({ me, onLink, s }: { me: Me; onLink?: boolean; s?: Shipment }) {
+export function OwnChecks({ me, onLink, s, card }: { me: Me; onLink?: boolean; s?: Shipment; card?: unknown }) {
   const { L } = useT();
   const tx = useTx();
   const ta = (en: string, plural: string, one: string) => tx(en, onLink ? plural : one);
@@ -140,15 +141,17 @@ export function OwnChecks({ me, onLink, s }: { me: Me; onLink?: boolean; s?: Shi
   const [failed, setFailed] = useState(false);
   const letterInput = useRef<HTMLInputElement>(null);
   const o = me.org;
-  if (!o.kyb) return null;
-  const status = kybStatus(o);
+  // (the card as the page model has it: party-cards.ts ownChecksCard)
+  const c = (card as OwnChecksCard | undefined) ?? ownChecksCard(me.st, o.id);
+  if (!o.kyb || !c) return null;
+  const status = c.data.status;
   const added = o.kyb.accounts ?? [];
   const verified = verifiedAccounts(o);
   const onFile = s && s.exporter === o.id ? (s.sellerAccount ?? verified[0]?.iban) : undefined;
   const asDoc = (x: Picked) => ({ name: x.name, size: x.size ?? 48_000, ...(x.sha256 ? { sha256: x.sha256, mime: x.mime } : {}) });
   return (
     <Card className="mt-6">
-      <CardHeader title={ta("Your company on Sila", "شركتكم في صلة", "شركتكم في صلة")} action={<Badge tone={kybTone(status)}>{L(KYB_STATUS[status])}</Badge>} />
+      <CardHeader title={L(c.title)} action={<Badge tone={kybTone(status)}>{L(c.status)}</Badge>} />
       <div className="py-1.5"><KybChecks o={o} /></div>
       {/* the accounts added since it was verified, each with where Sila's check of its letter stands */}
       {added.length > 0 && (
