@@ -4,13 +4,13 @@ Two platforms since 2 November. **Production** (`sila-trading.com`) runs `main`;
 runs `sila-redesign`; work collects on the work branch first. This page says what each one runs and what waits, and is
 updated with every release.
 
-## Now (12 November, Production at batch W, Test at batch AU)
+## Now (12 November, Production at batch W, Test at batch AV)
 
 | | Branch | Commit live | What it carries |
 |---|---|---|---|
 | **Production** | `main` (at 97d60f53) | 97d60f53 (app); sign-in 90c77dda | Test's version: batches A–W, shipped on the owner's command (7 Nov, after release run 278) |
-| **Test** | `sila-redesign` | fe515ca4 (app); sign-in 6e46dfbc | Batches A–AU, with SANDBOX on |
-| **Work branch** | `wip/library-2026-10-30` | (not deployed) | Test's, and the account, workspaces, library and new-shipment pages drawn from their models (the next batch) |
+| **Test** | `sila-redesign` | 435a3699 (app); sign-in 6e46dfbc | Batches A–AV, with SANDBOX on |
+| **Work branch** | `wip/library-2026-10-30` | (not deployed) | Test's |
 
 ## Batches, in order (nothing waits for Production)
 
@@ -60,6 +60,7 @@ updated with every release.
 | AS | 9e2379e9 | Run L12 by hand (a credit under eUCP with a Singapore line's eBL) and the owner's plan of 11 November (RUN-PLAN D471–D485): the broker's declaration sheet says "approve once the delivery order is in" once; the issuing bank reads what is presented to it, the draft eBL is named as the eBL, the held presentation is said once, and the bank's set page calls the eBL the bill that carries title; a bank the documents were presented to has no step on the eBL before its decision on them: honoured it passes it on, refused it returns it, and never takes delivery of the goods against documents it has not honoured (UCP 600 Art. 15, 16); a collecting bank returns the eBL only as URC 522 lets it; an eBL passed back to a bank after its refused set was returned can be handed back; the set's footer names a charter party bill by its name. The rules table: who may act when on the documents and the title, written from UCP 600, URC 522, eUCP and the eBL rules, the server tried against it at every stage for a credit, D/P and D/A, with an eBL and a paper bill. The walks cut to a few per configuration (about 1,500 from 5,800) and the live suites in eight jobs | run 363 (26 min) | 11 Nov, 18:41 | waits |
 | AT | d6b08a48 | The consolidation and the walks cut (the owner's plan, 11 November): the cards of the importer's file, a party's page, customs' file, the declaration sheet and the set page drawn from their page models, the walks reading them there; the walks' checks working each sentence out once, the picked walks' screens checked once (in the outsiders' four files), each page built once a step; the coverage floor on a job of its own. Locally every walk 23 → 13 minutes; release run 367: walk parts 8–10 minutes (were 12–25), server 12 (was 18), the run under 20. Run 365 had not started (the repository's move to sila-trade), 367 passed | 367 | 12 Nov, 11:00 | waits |
 | AU | fe515ca4 | Every working page drawn from its page model (the owner's plan, 11 November): every card of the importer's file and of a party's page carries its model, as do customs' file, the shipment and question lists, the documents, look-up, team, settings, papers, clients, partners and filing package pages, and the inbox, each pinned by a guard; the run's defects (RUN-PLAN D488–D491): a bulk file's paper bill named as the file names it in the facts, the eUCP credit row and the eBL account card call the eBL the eBL, every Kuwaiti place in the terms reads in Arabic. Every walk locally (1,586, 15 minutes) with nothing found and the text audit clean | run 369 (19 minutes) | 12 Nov, 12:53 UTC | |
+| AV | 435a3699 | The last four working pages drawn from their models (the owner's plan, 11 November): a person's account page (account-page.ts), where a person chooses where to work (seats-page.ts), the library's tariff line and circulars (library-page.ts), and the new-shipment form's decisions, what each step asks, when it is answered and the documents it will need (wizard-page.ts, with tests of its steps); a guard pins every working page to its model. Every working page now draws from its model: 39 of 39 | run 371 (19 minutes) | 12 Nov, 13:17 UTC | |
 
 Each batch includes the ones above it. Production takes one commit, never a mix.
 
