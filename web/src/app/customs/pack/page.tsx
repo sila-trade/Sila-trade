@@ -1,4 +1,5 @@
 "use client";
+import type { InvoicesCard, OtherDocsCard, QuestionsCard } from "@/lib/sila/own-cards";
 import { customsFilePage } from "@/lib/sila/customs-page";
 import { wordsOf } from "@/components/sila/page-block";
 import type { PageBlock } from "@/lib/sila/page";
@@ -83,13 +84,13 @@ function Inner() {
       case "the agencies": return <AgenciesCard s={s} me={me} />;
       case "the key facts": return <PackFacts s={s} me={me} card={b.card} />;
       case "the checklist": return <Checklist s={s} me={me} onView={setView} readOnly card={b.card} />;
-      case "other documents": return <DocumentsCard s={s} me={me} onView={setView} />;
+      case "other documents": return <DocumentsCard s={s} me={me} onView={setView} card={b.card as OtherDocsCard} />;
       case "the value": return <ValueCard s={s} st={me.st} me={me} card={b.card} />;
-      case "the invoice against the proforma": return <InvoiceCompare s={s} st={me.st} />;
+      case "the invoice against the proforma": return <InvoiceCompare s={s} st={me.st} card={b.card as InvoicesCard} />;
       case "the origin": return <OriginCard s={s} st={me.st} card={b.card} />;
       case "the export": return <ExportCard s={s} st={me.st} me={me} card={b.card} />;
       case "the checks": return <Checks s={s} st={me.st} me={me} onView={setView} card={b.card} />;
-      case "the questions": return <Questions s={s} me={me} />;
+      case "the questions": return <Questions s={s} me={me} card={b.card as QuestionsCard} />;
       case "the timeline": return (
         <Card>
                 <CardHeader title={tx("Timeline", "السجل الزمني")} />

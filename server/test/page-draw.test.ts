@@ -109,8 +109,14 @@ describe("the file as customs reads it is drawn from its model", () => {
   it("a card the model carries is the card the screen draws", () => {
     // (card("…", shown, theCard): the walks read these with the page; the screen draws each from the block)
     const carried = [...model.matchAll(/card\("([^"]+)", [^,()]+, [^)]/g)].map((m) => m[1]);
-    expect(carried.length).toBeGreaterThanOrEqual(6);
-    for (const id of carried) expect(new RegExp(`case "${id}": return <[A-Za-z]+ [^\\n]*card=\\{b\\.card\\}`).test(fn), id).toBe(true);
+    expect(carried.length).toBeGreaterThanOrEqual(9);
+    for (const id of carried) expect(new RegExp(`case "${id}": return <[A-Za-z]+ [^\\n]*card=\\{b\\.card(?: as [A-Za-z]+)?\\}`).test(fn), id).toBe(true);
+  });
+  it("every card of the file carries its model", () => {
+    // (a card with no model says words no walk reads; the agencies are not on Sila in the MVP, and the history tab is
+    // the file's log, its entries the ledger's)
+    const bare = [...model.matchAll(/card\("([^"]+)"(?:, true)?\)/g)].map((m) => m[1]);
+    expect(bare).toEqual(["the agencies", "the timeline", "on the chain", "the access log"]);
   });
 });
 

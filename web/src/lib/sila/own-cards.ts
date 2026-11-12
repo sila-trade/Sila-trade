@@ -5,7 +5,7 @@ import { askedByWords, askedOnWords } from "./bank-words";
 import { docOn } from "./catalog";
 import { openOfWords } from "./count-words";
 import { endingOf, stepNow } from "./ending";
-import { askedOfImporter, isOpen, partiesOf } from "./engine";
+import { askedOfImporter, isOpen, partDocs, partiesOf } from "./engine";
 import { creditTermsCard } from "./file-page";
 import { aboutDocWords, declarationCardWords, heldByWords, nowWords, versionNote } from "./file-words";
 import { type Actor, canAskFinancing, canMarkPaid, financeable } from "./policy";
@@ -113,3 +113,17 @@ export function questionsCard(st: State, s: Shipment, org: string, ws?: string) 
   };
 }
 export type QuestionsCard = ReturnType<typeof questionsCard>;
+
+/** The supplier's invoices as customs reads them (customs.tsx InvoiceCompare): each one, signed by whom and when. */
+export function invoicesCard(st: State, s: Shipment) {
+  const invs = partDocs(st, s, "INV");
+  if (!invs.length) return undefined;
+  return {
+    rows: invs.map((inv) => {
+      const by = st.people[inv.person]?.name, org = st.orgs[inv.submittedBy ?? s.exporter] ?? st.orgs[s.exporter];
+      return { data: { doc: inv.id, org: org?.id }, title: b("Exporter's invoice", "فاتورة المصدّر"),
+        signed: b(`Signed by ${by?.en ?? ""} · ${org?.short.en ?? ""} · ${fmtDate(inv.at, "en")}`, `وقّعها ${by?.ar ?? ""} · ${org?.short.ar ?? ""} · ${fmtDate(inv.at, "ar")}`) };
+    }),
+  };
+}
+export type InvoicesCard = NonNullable<ReturnType<typeof invoicesCard>>;

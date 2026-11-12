@@ -1,3 +1,4 @@
+import { invoicesCard, otherDocsCard, questionsCard } from "./own-cards";
 import { type Bi } from "../i18n";
 import { exportCard, originCard, packFactsCard, signalsCard, standsCard, valueCard } from "./customs-card";
 import { checklistCard } from "./checklist-card";
@@ -35,10 +36,10 @@ export function customsFilePage(st: State, s: Shipment, a: Actor, now = clock())
   const names = pageNames(st, s), things = pageThings(s), once = (xs: PageBlock[]) => onePage(xs, names, things);
   return {
     review: once(review),
-    documents: once([card("the checklist", true, checklistCard(st, s, a.org, now, false)), card("other documents")]),
-    goods: once([card("the value", true, valueCard(st, s, "customs")), card("the invoice against the proforma"), card("the origin", true, originCard(st, s)), card("the export", true, exportCard(st, s, "customs"))]),
+    documents: once([card("the checklist", true, checklistCard(st, s, a.org, now, false)), (() => { const m = otherDocsCard(st, s, a.org, "customs"); return card("other documents", !!m, m); })()]),
+    goods: once([card("the value", true, valueCard(st, s, "customs")), (() => { const m = invoicesCard(st, s); return card("the invoice against the proforma", !!m, m); })(), card("the origin", true, originCard(st, s)), card("the export", true, exportCard(st, s, "customs"))]),
     checks: once([card("the checks", true, s.checks.length ? checksCard(s, "customs") : undefined)]),
-    questions: once([card("the questions")]),
+    questions: once([card("the questions", true, questionsCard(st, s, a.org, "customs"))]),
     history: once([card("the timeline"), card("on the chain"), card("the access log")]),
   };
 }

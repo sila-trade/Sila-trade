@@ -4,17 +4,18 @@ import { useEffect, useState } from "react";
 import { Check, CircleAlert, CircleCheck, CircleDashed, CircleX, FileSearch, FileText, Scale, ShieldAlert, ShieldCheck } from "lucide-react";
 import { fmtDate, fmtNum } from "@/lib/format";
 import { DOC, POSTS } from "@/lib/sila/catalog";
-import { docOf, land, partDocs, shippedInvoice } from "@/lib/sila/engine";
+import { docOf, land, shippedInvoice } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import { askDocuments, askQuestion } from "@/lib/sila/store";
 import {    type ValueFinding } from "@/lib/sila/signals";
-import type { Doc, Org, Shipment, State } from "@/lib/sila/types";
+import type { Doc, Shipment, State } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { Badge, btn, Card, CardHeader, cx, field, Flag, More } from "../ui";
-import { AnswerBy, byOf, OrgLine, rel, useNow, useSay, useTx } from "./bits";
+import { AnswerBy, byOf, rel, useNow, useSay, useTx } from "./bits";
 import {    declaredGapWords } from "@/lib/sila/customs-words";
 import { TariffNote } from "./tariff-codes";
 import { exportCard, originCard, packRowCard, valueCard } from "@/lib/sila/customs-card";
+import { invoicesCard, type InvoicesCard } from "@/lib/sila/own-cards";
 import { DocInline } from "./doc-inline";
 import { isOpenForCustoms, sharedAt } from "@/lib/sila/brief";
 import { dotted } from "@/lib/sila/tariff";
@@ -205,20 +206,21 @@ export function ValueCard({ s, st, me, card }: { s: Shipment; st: State; me?: Me
 
 /** The exporter's own signed invoice: its lines, each with its code and duty, and the invoice as signed. Goods from
  * several suppliers: each supplier's invoice on its own, under its exporter and its signer (D259). */
-export function InvoiceCompare({ s, st }: { s: Shipment; st: State }) {
-  const invs = partDocs(st, s, "INV");
-  if (!invs.length) return null;
-  return <>{invs.map((inv) => <OneInvoice key={inv.id} inv={inv} exp={st.orgs[inv.submittedBy ?? s.exporter] ?? st.orgs[s.exporter]} st={st} />)}</>;
+export function InvoiceCompare({ s, st, card }: { s: Shipment; st: State; card?: InvoicesCard }) {
+  // (the card as the page model has it: own-cards.ts invoicesCard)
+  const c = card ?? invoicesCard(st, s);
+  if (!c) return null;
+  return <>{c.rows.map((r) => <OneInvoice key={r.data.doc} inv={st.docs[r.data.doc]} row={r} st={st} />)}</>;
 }
 
-function OneInvoice({ inv, exp, st }: { inv: Doc; exp?: Org; st: State }) {
+function OneInvoice({ inv, row, st }: { inv: Doc; row: InvoicesCard["rows"][number]; st: State }) {
   const { L, lang } = useT();
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const [showInv, setShowInv] = useState(false);
   const total = inv.total ?? (inv.lines ?? []).reduce((n, l) => n + (l.value || 0), 0);
   return (
     <Card>
-      <CardHeader title={<>{tx("Exporter's invoice", "فاتورة المصدّر")} · <span className="ltr tabular-nums">{`${inv.currency} ${fmtNum(total, lang)}`}</span></>} sub={<span className="inline-flex flex-wrap items-center gap-1.5">{tx("Signed by", "وقّعها")} {L(st.people[inv.person]?.name ?? { en: "", ar: "" })} · <OrgLine org={exp} /> · {fmtDate(inv.at, lang)}</span>} />
+      <CardHeader title={<>{say(row.title)} · <span className="ltr tabular-nums">{`${inv.currency} ${fmtNum(total, lang)}`}</span></>} sub={<span className="inline-flex flex-wrap items-center gap-1.5">{say(row.signed)}</span>} />
       <div className="divide-y divide-line">
         {(inv.lines ?? []).map((l, i) => (
           <div key={i} className="flex items-center justify-between gap-3 px-5 py-2.5 text-[12.5px]">
