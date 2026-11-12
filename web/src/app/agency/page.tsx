@@ -17,20 +17,21 @@ import { cmpDate } from "@/lib/sila/engine";
 import { useMe, type Me } from "@/lib/sila/me";
 import { useGroupPages } from "@/components/sila/pages";
 import type { Shipment } from "@/lib/sila/types";
+import { AG_AGENCY_UI } from "@/lib/sila/agency-ui";
 
 /** Look up any number. */
 function QuickLookup() {
   const router = useRouter();
-  const tx = useTx();
+  const say = useSay();
   const [q, setQ] = useState("");
   return (
     <form role="search" onSubmit={(e) => { e.preventDefault(); if (q.trim()) router.push(`/agency/lookup/?q=${encodeURIComponent(q.trim())}`); }} className="flex gap-2">
       <div className="relative min-w-0 flex-1">
         <Search className="pointer-events-none absolute inset-y-0 start-3 my-auto size-4 text-faint" />
-        <input value={q} onChange={(e) => setQ(e.target.value)} aria-label={tx("Look up a number", "ابحثوا برقم")} className={cx(field, "ps-9")}
-          placeholder={tx("Look up a file, container, bill or certificate number", "ابحثوا برقم ملف أو حاوية أو سند شحن أو شهادة")} />
+        <input value={q} onChange={(e) => setQ(e.target.value)} aria-label={say(AG_AGENCY_UI.lookUpANumber)} className={cx(field, "ps-9")}
+          placeholder={say(AG_AGENCY_UI.lookUpAFileContainer)} />
       </div>
-      <button disabled={!q.trim()} className={cx(btn.secondary, "shrink-0")}>{tx("Look up", "بحث")}</button>
+      <button disabled={!q.trim()} className={cx(btn.secondary, "shrink-0")}>{say(AG_AGENCY_UI.lookUp)}</button>
     </form>
   );
 }
@@ -102,30 +103,30 @@ function Desk({ me }: { me: Me }) {
 
   return (
     <>
-      <PageHeader title={tx("Files", "الملفات")} sub={acts ? undefined : L(agencyWhen(me.org))} actions={
+      <PageHeader title={say(AG_AGENCY_UI.files)} sub={acts ? undefined : L(agencyWhen(me.org))} actions={
         <div className="flex flex-wrap items-center gap-2">
           {views && (
-            <select value={view} onChange={(e) => setView(e.target.value)} aria-label={tx("View", "العرض")} className={cx(field, "w-auto min-w-0 py-2 text-fg")}>
-              <option value="all">{tx("All files", "كل الملفات")}</option>
+            <select value={view} onChange={(e) => setView(e.target.value)} aria-label={say(AG_AGENCY_UI.view)} className={cx(field, "w-auto min-w-0 py-2 text-fg")}>
+              <option value="all">{say(AG_AGENCY_UI.allFiles)}</option>
               {views.map((v) => <option key={v.id} value={v.id}>{tx(v.name.en, v.name.ar)}</option>)}
             </select>
           )}
           <LocationPicker st={st} value={post} onChange={setPost} count={(posts) => at(posts).filter(live).length} />
           <label className="flex items-center gap-2 text-[12.5px] text-muted">
-            <span className="shrink-0">{tx("Arriving", "الوصول")}</span>
+            <span className="shrink-0">{say(AG_AGENCY_UI.arriving)}</span>
             <select value={win} onChange={(e) => setWin(e.target.value as Window)} className={cx(field, "w-auto min-w-0 py-2 text-fg")}>
-              <option value="all">{tx("Any date", "أي موعد")}</option>
-              <option value="3">{tx("In the next 3 days", "خلال 3 أيام")}</option>
-              <option value="7">{tx("In the next 7 days", "خلال 7 أيام")}</option>
+              <option value="all">{say(AG_AGENCY_UI.anyDate)}</option>
+              <option value="3">{say(AG_AGENCY_UI.inTheNext3Days)}</option>
+              <option value="7">{say(AG_AGENCY_UI.inTheNext7Days)}</option>
             </select>
           </label>
         </div>} />
       <div className="mb-5"><QuickLookup /></div>
 
-      <TabBar barRef={bar} label={tx("Files", "الملفات")} value={tab} onChange={go} items={[
-        { value: "todo", label: !acts ? tx("Arriving", "قادمة") : plans ? tx("To check and plan", "للمراجعة والتخطيط") : tx("To check", "للمراجعة"), count: lists.todo.length, tone: acts && lists.todo.length ? "warn" : undefined },
-        { value: "planned", label: !acts ? tx("Arrived", "وصلت") : plans ? tx("Planned", "مخطط لها") : tx("Checked", "رُوجعت"), count: lists.planned.length },
-        { value: "finished", label: tx("Decided", "صدر فيها القرار"), count: lists.finished.length },
+      <TabBar barRef={bar} label={say(AG_AGENCY_UI.files)} value={tab} onChange={go} items={[
+        { value: "todo", label: !acts ? say(AG_AGENCY_UI.arriving2) : plans ? say(AG_AGENCY_UI.toCheckAndPlan) : say(AG_AGENCY_UI.toCheck), count: lists.todo.length, tone: acts && lists.todo.length ? "warn" : undefined },
+        { value: "planned", label: !acts ? say(AG_AGENCY_UI.arrived) : plans ? say(AG_AGENCY_UI.planned) : say(AG_AGENCY_UI.checked), count: lists.planned.length },
+        { value: "finished", label: say(AG_AGENCY_UI.decided), count: lists.finished.length },
       ]} />
       {days.length ? (<>
         <div ref={top} className="space-y-5">
@@ -137,7 +138,7 @@ function Desk({ me }: { me: Me }) {
           ))}
         </div>
         {pager}
-      </>) : <Card><Empty icon="filings" title={tab === "todo" && acts ? tx("Nothing to check", "لا شيء للمراجعة") : tx("Nothing here", "لا شيء هنا")} /></Card>}
+      </>) : <Card><Empty icon="filings" title={tab === "todo" && acts ? say(AG_AGENCY_UI.nothingToCheck) : say(AG_AGENCY_UI.nothingHere)} /></Card>}
     </>
   );
 }

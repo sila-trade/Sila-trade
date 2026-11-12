@@ -1,17 +1,18 @@
 "use client";
 import { Card, Empty, PageHeader } from "@/components/ui";
-import { useTx } from "@/components/sila/bits";
 import { ChainCard, MailCard, System } from "@/components/sila/platform";
 import { LIVE } from "@/lib/mode";
+import { AD_HEALTH_UI } from "@/lib/sila/admin-ui";
+import { useSay } from "@/components/sila/bits";
 
 /** Whether what Sila does by itself keeps up: its e-mail, every job by area, the public chain. */
 export default function Health() {
-  const tx = useTx();
+  const say = useSay();
   return (
     <>
-      <PageHeader title={tx("Platform health", "سلامة المنصة")}
-        sub={tx("What Sila does by itself, and whether each keeps up. Anything behind comes first.", "ما تقوم به صلة وحدها، وهل يسير كل منه في موعده. ويظهر المتأخر أولاً.")} />
-      {!LIVE ? <Card><Empty icon="drafts" title={tx("Available on the live platform", "متاح على المنصة الفعلية")} /></Card> : (
+      <PageHeader title={say(AD_HEALTH_UI.platformHealth)}
+        sub={say(AD_HEALTH_UI.whatSilaDoesByItself)} />
+      {!LIVE ? <Card><Empty icon="drafts" title={say(AD_HEALTH_UI.availableOnTheLivePlatform)} /></Card> : (
         <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
           <System />
           <div className="space-y-6">

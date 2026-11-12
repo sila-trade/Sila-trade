@@ -16,6 +16,7 @@ import { dueAcross } from "@core/desk-card";
 import { deskPage } from "@core/desk-page";
 import { declarationCard } from "@core/declaration-card";
 import { ownWarnings, packingAskedWords, versionChanges, wrongTitleWords } from "@core/doc-words";
+import { askedRowCard } from "@core/file-page";
 import { askVsInvoice, presetAct, setGoods } from "@core/bank";
 import { askVsInvoiceWords } from "@core/bank-words";
 import { customsValue } from "@core/value";
@@ -525,8 +526,8 @@ describe("the invoice against the proforma (owner, 7 Nov)", () => {
     expect(words).toHaveLength(2);
     // nothing for another company reading the same row
     expect(ownWarnings(s, inv, "gulf")).toEqual([]);
-    // the supplier's screen (by link and in its account) says them on the row
-    expect(fs.readFileSync(path.join(import.meta.dirname, "../../web/src/components/sila/party-screen.tsx"), "utf8")).toMatch(/ownWarnings\(s, it, me\.org\.id\)\.map/);
+    // the supplier's page (by link and in its account) says them on the row: its asked row's card carries them
+    expect(askedRowCard(st, s, "ningbo", supplier, inv, Date.parse(AT), () => undefined).warnings.map((w) => w.en)).toEqual(ownWarnings(s, inv, "ningbo").map((w) => w.en));
   });
   it("flags another currency, and checks nothing without a proforma", () => {
     const { id, send } = setUp();

@@ -28,7 +28,7 @@ import { HOME } from "@/lib/sila/home";
 import { packingAskedWords } from "@/lib/sila/doc-words";
 import { supplierClearsWords } from "@/lib/sila/file-words";
 import { WIZARD_UI } from "@/lib/sila/wizard-ui";
-import { UI } from "@/lib/sila/ui-words";
+import { UI, APPOINTMENT } from "@/lib/sila/ui-words";
 
 const MODES: { k: Mode; icon: typeof Ship; name: Bi }[] = [
   { k: "sea", icon: Ship, name: MODE.sea }, { k: "air", icon: Plane, name: MODE.air }, { k: "land", icon: Truck, name: MODE.land },
@@ -469,7 +469,7 @@ function Wizard() {
                 <h2 className="text-[17px] font-semibold">{say(WIZARD_UI.whoArrangesTheCustomsClearance)}</h2>
                 <p className="mt-1 text-[13px] text-muted">{say(WIZARD_UI.aLicensedCustomsBrokerPrepares)}</p>
                 <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                  {brokers.map((m) => <button key={m.broker} onClick={() => set({ broker: m.broker })} aria-pressed={pick === m.broker} className={choice(pick === m.broker)}><OrgLine org={st.orgs[m.broker]} className="font-medium text-fg" /><span className="mt-0.5 block text-[12px] text-muted">{say(WIZARD_UI.yourBrokerYourAppointmentCovers)}</span></button>)}
+                  {brokers.map((m) => <button key={m.broker} onClick={() => set({ broker: m.broker })} aria-pressed={pick === m.broker} className={choice(pick === m.broker)}><OrgLine org={st.orgs[m.broker]} className="font-medium text-fg" /><span className="mt-0.5 block text-[12px] text-muted">{say(APPOINTMENT.coveredNote)}</span></button>)}
                   {ownBrokers.map((m) => <button key={m.broker} onClick={() => set({ broker: `sign:${m.broker}` })} aria-pressed={pick === `sign:${m.broker}`} className={choice(pick === `sign:${m.broker}`)}><OrgLine org={st.orgs[m.broker]} className="font-medium text-fg" /><span className="mt-0.5 block text-[12px] text-muted">{m.state === "pending" && m.invitedBy === m.broker ? say(WIZARD_UI.itInvitedYouYouSign) : m.state === "pending" ? say(WIZARD_UI.registeredYouSignItsAppointment) : say(WIZARD_UI.yourBrokerBeforeYouSign)}</span></button>)}
                   {invited.map((m) => <button key={m.broker} onClick={() => set({ broker: `wait:${m.broker}` })} aria-pressed={pick === `wait:${m.broker}`} className={choice(pick === `wait:${m.broker}`)}><span className="block font-medium text-fg">{L(st.orgs[m.broker].short)}</span><span className="mt-0.5 block text-[12px] text-muted">{m.state === "requested" ? say(WIZARD_UI.askedTheFileGoesTo) : say(WIZARD_UI.invitedNotOnSilaYet)}</span></button>)}
                   <button onClick={() => set({ broker: "invite" })} aria-pressed={pick === "invite"} className={choice(pick === "invite")}><span className="block font-medium text-fg">{brokers.length || ownBrokers.length || invited.length ? say(WIZARD_UI.addAnotherBroker) : say(WIZARD_UI.addMyBroker)}</span><span className="mt-0.5 block text-[12px] text-muted">{say(WIZARD_UI.byItsEMailYou)}</span></button>
@@ -644,7 +644,7 @@ function Wizard() {
       <SignDrawer open={sign} onClose={() => setSign(false)} act={byEmail ? { name: "appointBrokerByEmail", subject: mail } : { name: "appointBroker", subject: signs }} title={say(WIZARD_UI.customsBrokerAppointment)}
         fields={[{ label: say(WIZARD_UI.customsBroker), value: signing || signs ? L(st.orgs[signing || signs]?.name ?? { en: "", ar: "" }) : mail },
           { label: say(WIZARD_UI.licence), value: st.orgs[signing || signs]?.ids.brokerLicence ?? (byEmail ? say(WIZARD_UI.checkedBySilaAsIt) : "") },
-          { label: say(WIZARD_UI.covers), value: say(WIZARD_UI.everyShipmentYouGiveThem) }, { label: say(WIZARD_UI.thisShipment), value: `${L(draft.goods)}${supplierName ? ` · ${supplierName}` : ""}` }, { label: say(WIZARD_UI.sendToCustomsBeforeArrival), value: (signing || byEmail ? f.shareNew : willShare) ? say(WIZARD_UI.yes) : say(WIZARD_UI.no) }]}
+          { label: say(APPOINTMENT.covers), value: say(APPOINTMENT.everyShipment) }, { label: say(WIZARD_UI.thisShipment), value: `${L(draft.goods)}${supplierName ? ` · ${supplierName}` : ""}` }, { label: say(WIZARD_UI.sendToCustomsBeforeArrival), value: (signing || byEmail ? f.shareNew : willShare) ? say(WIZARD_UI.yes) : say(WIZARD_UI.no) }]}
         confirmLabel={say(WIZARD_UI.signAppointment)} onSigned={() => open(byEmail ? { email: mail, share: f.shareNew } : { broker: signs, share: (signing ? f.shareNew : willShare) })} />
     </>
   );

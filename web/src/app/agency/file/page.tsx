@@ -6,7 +6,7 @@ import { LedgerTimeline } from "@/components/ledger";
 import { OnChain } from "@/components/sila/on-chain";
 import { AgencyGoods, AgencyConformity, AgencyReview, AgencySteps, AgencyViews, SupplierRecord } from "@/components/sila/agency";
 import { agenciesAct } from "@/lib/sila/env";
-import { Parties, useNow, useSay, useTx } from "@/components/sila/bits";
+import { Parties, useNow, useSay } from "@/components/sila/bits";
 import { Checklist } from "@/components/sila/checklist";
 import { FileHeader } from "@/components/sila/file-view";
 import { DocModal } from "@/components/sila/paper";
@@ -22,6 +22,7 @@ import { useFileById } from "@/lib/live/state";
 import { agencyFilePage } from "@/lib/sila/agency-page";
 import type { PageBlock } from "@/lib/sila/page";
 import { BlockHeader } from "@/components/sila/page-block";
+import { AG_FILE_UI } from "@/lib/sila/agency-ui";
 
 type Tab = "review" | "documents" | "goods" | "questions" | "history";
 const TABS: Tab[] = ["review", "documents", "goods", "questions", "history"];
@@ -37,7 +38,7 @@ function Inner() {
   // a file finished long ago isn't in the state until asked for by its address
   const waiting = useFileById(id);
   const me = useMe();
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   const [view, setView] = useState<string | null>(null);
   // the plan's form opened ahead of its turn, or to change the plan
   const [planning, setPlanning] = useState(false);
@@ -47,15 +48,15 @@ function Inner() {
   const meId = me?.person.id;
   useEffect(() => { if (s && me) viewAgencyFile(me.actor, s.id); }, [s?.id, meId]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!me) return null;
-  if (!s) return waiting ? null : <Card><Empty icon="verify" title={tx("Not sent to you", "غير مرسل إليكم")} sub={tx("You see the files traders send before arrival whose goods you approve. A document can still be verified on its own by its number.", "تطّلعون على الملفات التي يرسلها التجار قبل الوصول وتخضع بضائعها لاعتمادكم. يمكن التحقق من أي مستند منفرداً برقمه.")} /></Card>;
+  if (!s) return waiting ? null : <Card><Empty icon="verify" title={say(AG_FILE_UI.notSentToYou)} sub={say(AG_FILE_UI.youSeeTheFilesTraders)} /></Card>;
   const openQs = s.customs.questions.filter((q) => q.org === me.org.id && q.state === "open").length;
   const acts = agenciesAct();
   const tabs: { value: Tab; label: React.ReactNode; count?: number; tone?: "warn" | "bad" | "mark" }[] = [
-    { value: "review", label: tx("Review", "المراجعة") },
-    { value: "documents", label: tx("Documents", "المستندات"), count: s.checklist.filter(isOpen).length || undefined },
-    { value: "goods", label: tx("Goods", "البضاعة") },
-    ...(acts ? [{ value: "questions" as const, label: tx("Questions", "الأسئلة"), count: openQs || undefined, tone: openQs ? "mark" as const : undefined }] : []),
-    { value: "history", label: tx("History", "السجل") },
+    { value: "review", label: say(AG_FILE_UI.review) },
+    { value: "documents", label: say(AG_FILE_UI.documents), count: s.checklist.filter(isOpen).length || undefined },
+    { value: "goods", label: say(AG_FILE_UI.goods) },
+    ...(acts ? [{ value: "questions" as const, label: say(AG_FILE_UI.questions), count: openQs || undefined, tone: openQs ? "mark" as const : undefined }] : []),
+    { value: "history", label: say(AG_FILE_UI.history) },
   ];
   // each tab as its model lays it out (agency-page.ts agencyFilePage): the blocks in order, each said once
   const page = agencyFilePage(me.st, s, me.org, now, planning);
@@ -83,8 +84,8 @@ function Inner() {
   const drawn = (bs: PageBlock[], side: boolean) => bs.filter((b) => b.shown && SIDE.has(b.id) === side).map((b) => <Fragment key={b.id}>{draw(b)}</Fragment>);
   return (
     <>
-      <FileHeader s={s} me={me} back={{ href: "/agency/", label: tx("Files", "الملفات") }} />
-      <TabBar label={tx("File", "الملف")} value={tab} onChange={go} barRef={bar} items={tabs} back={{ href: "/agency/", label: tx("Files", "الملفات") }} />
+      <FileHeader s={s} me={me} back={{ href: "/agency/", label: say(AG_FILE_UI.files) }} />
+      <TabBar label={say(AG_FILE_UI.file)} value={tab} onChange={go} barRef={bar} items={tabs} back={{ href: "/agency/", label: say(AG_FILE_UI.files) }} />
       {/* each tab as its model lays it out */}
       <div role="tabpanel" className="min-w-0">
         {(tab === "review" || tab === "history") && (

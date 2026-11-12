@@ -24,12 +24,13 @@ import { docsOn } from "@/lib/sila/view";
 import type { Me } from "@/lib/sila/me";
 import type { Doc, Shipment } from "@/lib/sila/types";
 import { HOME } from "@/lib/sila/home";
+import { T_TITLES_UI } from "@/lib/sila/trade-ui";
 
 
 /** For a bank, on each file it is named on: the credit's terms, and the document sets presented to it or through it. */
 function BankFacts({ s, me }: { s: Shipment; me: Me }) {
   const { lang } = useT();
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   const org = me.org.id;
   const k = creditOf(me.st, s);
   const sets = (me.st.bankSets ?? []).filter((x) => x.shipment === s.id && (x.to === org || x.via === org) && !x.replacedBy);
@@ -38,9 +39,9 @@ function BankFacts({ s, me }: { s: Shipment; me: Me }) {
   const amount = (n: number) => n.toLocaleString(HOME.locale[lang as "en" | "ar"], { maximumFractionDigits: 2, numberingSystem: "latn" } as Intl.NumberFormatOptions);
   return (
     <div className="mt-1 space-y-0.5 text-[12px] text-muted">
-      {k && <div>{tx("Credit", "الاعتماد")} <span className="ltr font-mono">{k.ref}</span>{k.amount !== undefined ? ` · ${k.currency} ${amount(k.amount)}` : ""}{say(line.expires)}</div>}
+      {k && <div>{say(T_TITLES_UI.credit)} <span className="ltr font-mono">{k.ref}</span>{k.amount !== undefined ? ` · ${k.currency} ${amount(k.amount)}` : ""}{say(line.expires)}</div>}
       {sets.map((x) => (
-        <div key={x.id}>{s.payment === "lc" ? (x.to === org ? tx("Presented to you", "مقدّمة إليكم") : tx("Presented through you", "مقدّمة عبركم")) : x.to === org ? tx("Sent to you for collection", "مرسلة إليكم للتحصيل") : tx("Sent for collection through you", "مرسلة للتحصيل عبركم")}: <Link href={bankSetHref(me, s, x.id)} className="ltr font-mono font-medium text-accent-text">{x.id}</Link>{x.acts?.length ? ` · ${setStandingWords(me.st, s, x, me.org.id)[lang]}` : ""}</div>
+        <div key={x.id}>{s.payment === "lc" ? (x.to === org ? say(T_TITLES_UI.presentedToYou) : say(T_TITLES_UI.presentedThroughYou)) : x.to === org ? say(T_TITLES_UI.sentToYouForCollection) : say(T_TITLES_UI.sentForCollectionThroughYou)}: <Link href={bankSetHref(me, s, x.id)} className="ltr font-mono font-medium text-accent-text">{x.id}</Link>{x.acts?.length ? ` · ${setStandingWords(me.st, s, x, me.org.id)[lang]}` : ""}</div>
       ))}
       {line.released && <div>{say(line.released)}</div>}
     </div>
@@ -53,7 +54,7 @@ function BankFacts({ s, me }: { s: Shipment; me: Me }) {
  * or through it. Each opens in its space on the file.
  */
 export function BankClient({ me, block }: { me: Me; block: PageBlock }) {
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   // (a set's number in a line opens the set: its page, from the bank's desk)
   const linked = (s: string, line: string) => {
     const ids = (me.st.bankSets ?? []).filter((x) => x.shipment === s).map((x) => x.id).filter((id) => line.includes(id));
@@ -73,7 +74,7 @@ export function BankClient({ me, block }: { me: Me; block: PageBlock }) {
               {r.line && <div className="mt-0.5 text-[12.5px] text-muted">{say(r.line)}</div>}
               {r.more?.map((x, i) => <div key={i} className={i === 0 && r.kind === "to act on" ? "mt-0.5 text-[12.5px] font-medium text-fg" : "mt-0.5 text-[12px] text-muted"}>{linked(r.key ?? "", say(x))}</div>)}
             </div>
-            <Link href={`/trade/shipment/?id=${encodeURIComponent(r.key ?? "")}`} className={cx(r.kind === "to act on" ? btn.primary : btn.secondary, "px-3 py-1.5")}>{tx("Open", "افتحوا")}</Link>
+            <Link href={`/trade/shipment/?id=${encodeURIComponent(r.key ?? "")}`} className={cx(r.kind === "to act on" ? btn.primary : btn.secondary, "px-3 py-1.5")}>{say(T_TITLES_UI.open)}</Link>
           </li>
         ))}
       </ul>
@@ -108,7 +109,7 @@ export function TitlesDesk({ me }: { me: Me }) {
     <div className="space-y-6">
       {toIssue.length > 0 && (
         <Card>
-          <CardHeader title={tx("Bills of lading", "سندات الشحن")} count={toIssue.length} />
+          <CardHeader title={say(T_TITLES_UI.billsOfLading)} count={toIssue.length} />
           <ul className="divide-y divide-line">
             {toIssue.map(({ s, token }) => (
               <li key={s.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3.5">
@@ -123,7 +124,7 @@ export function TitlesDesk({ me }: { me: Me }) {
                 {token && (() => { const step = deskStep(s, me, now, { L, lang, tx });
                   const bl = !step && s.billKind === "ebl" && !!s.bl;
                   const href = bl ? `/trade/bl/?id=${encodeURIComponent(s.id)}` : fileHref(me.ws, s.id);
-                  return <Link href={href} className={cx(step ? btn.primary : btn.secondary, "px-3 py-1.5")}>{step ?? (bl ? tx("Open the eBL", "افتحوا سند الشحن") : tx("Open the file", "افتحوا الملف"))}</Link>; })()}
+                  return <Link href={href} className={cx(step ? btn.primary : btn.secondary, "px-3 py-1.5")}>{step ?? (bl ? say(T_TITLES_UI.openTheEbl) : say(T_TITLES_UI.openTheFile))}</Link>; })()}
               </li>
             ))}
           </ul>
@@ -131,7 +132,7 @@ export function TitlesDesk({ me }: { me: Me }) {
       )}
       {asked.length > 0 && (
         <Card id="asked">
-          <CardHeader title={tx("Asked of you", "المطلوب منكم")} count={asked.length} />
+          <CardHeader title={say(T_TITLES_UI.askedOfYou)} count={asked.length} />
           <ul className="divide-y divide-line">
             {asked.map(({ s, d }) => (
               <li key={d.id} className="px-5 py-4">
@@ -144,8 +145,8 @@ export function TitlesDesk({ me }: { me: Me }) {
       )}
       {/* the eBLs with this company now; an empty card only when the desk has nothing else to show */}
       {(held.length > 0 || (!toIssue.length && !rest.length && !asked.length)) && <Card id="titles">
-        <CardHeader title={tx("eBLs you hold", "سندات الشحن الإلكترونية لديكم")} count={held.length} />
-        {!held.length ? <Empty icon="archive" title={tx("No eBL with you now", "لا سند شحن إلكتروني لديكم الآن")} /> : (
+        <CardHeader title={say(T_TITLES_UI.eblsYouHold)} count={held.length} />
+        {!held.length ? <Empty icon="archive" title={say(T_TITLES_UI.noEblWithYouNow)} /> : (
           <ul className="divide-y divide-line">
             {held.map(({ s, d }) => {
               const e = d.ebl!, last = e.steps.at(-1), next = titleNextNow(st, s, e, d.consignee), key = d.id;
@@ -154,12 +155,12 @@ export function TitlesDesk({ me }: { me: Me }) {
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                     <div className="min-w-0 flex-1 basis-60">
                       <div className="text-[14px] font-semibold"><span className="ltr">{d.number}</span> · {s.id}</div>
-                      <div className="mt-0.5 text-[12.5px] text-muted">{L(s.goods)} · {tx("issued by", "صادرة عن")} {name(e.carrier)}{last && last.by !== org ? (last.kind === "issued" ? <>, {fmtDate(last.at, lang)}</> : <> · {last.kind === "returned" ? tx("returned by", "أعادها") : tx("from", "من")} {name(last.by)}, {fmtDate(last.at, lang)}</>) : null}</div>
+                      <div className="mt-0.5 text-[12.5px] text-muted">{L(s.goods)} · {say(T_TITLES_UI.issuedBy)} {name(e.carrier)}{last && last.by !== org ? (last.kind === "issued" ? <>, {fmtDate(last.at, lang)}</> : <> · {last.kind === "returned" ? say(T_TITLES_UI.returnedBy) : say(T_TITLES_UI.from)} {name(last.by)}, {fmtDate(last.at, lang)}</>) : null}</div>
                       {me.org.kind === "bank" && bankRoleWords(s, org) && <div className="mt-0.5 text-[12px] text-muted">{L(bankRoleWords(s, org)!)}</div>}
                       {me.org.kind === "bank" && <BankFacts s={s} me={me} />}
                     </div>
-                    {next.length > 0 && <button onClick={() => setOpen(open === key ? null : key)} className={cx(open === key ? btn.ghost : btn.primary, "px-3 py-1.5")}>{open === key ? tx("Close", "إغلاق") : tx("Pass on", "انقلوها")}</button>}
-                    {!next.length && <span className="text-[12.5px] text-muted">{e.form === "straight" ? tx("A straight bill: its consignee surrenders it", "سند شحن اسمي: يسلّمه المرسل إليه") : tx("Surrender it to the carrier's agent for delivery", "سلّموها لوكيل الناقل لاستلام البضاعة")}</span>}
+                    {next.length > 0 && <button onClick={() => setOpen(open === key ? null : key)} className={cx(open === key ? btn.ghost : btn.primary, "px-3 py-1.5")}>{open === key ? say(T_TITLES_UI.close) : say(T_TITLES_UI.passOn)}</button>}
+                    {!next.length && <span className="text-[12.5px] text-muted">{e.form === "straight" ? say(T_TITLES_UI.aStraightBillItsConsignee) : say(T_TITLES_UI.surrenderItToTheCarrier)}</span>}
                   </div>
                   {open === key && <div className="mt-3"><TitlePass s={s} doc={d} me={me} /></div>}
                 </li>
@@ -171,7 +172,7 @@ export function TitlesDesk({ me }: { me: Me }) {
       {rest.length > 0 && (
         <Card>
           <button onClick={() => setPast(!past)} className="flex w-full items-center justify-between px-5 py-4 text-start">
-            <span className="text-[15px] font-semibold">{me.org.kind === "carrier" ? tx("Issued and passed on", "الصادرة والمنقولة") : tx("Passed on", "المنقولة")} <span className="text-muted">{rest.length}</span></span>
+            <span className="text-[15px] font-semibold">{me.org.kind === "carrier" ? say(T_TITLES_UI.issuedAndPassedOn) : say(T_TITLES_UI.passedOn)} <span className="text-muted">{rest.length}</span></span>
             {past ? <ChevronUp className="size-4 text-muted" /> : <ChevronDown className="size-4 text-muted" />}
           </button>
           {past && (

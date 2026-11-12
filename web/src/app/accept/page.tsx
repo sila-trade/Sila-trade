@@ -10,6 +10,8 @@ import { AuthPage, PasswordField, Problem, problemText, useTx, useSay } from "@/
 import { useT } from "@/components/i18n-provider";
 import { btn, cx, label } from "@/components/ui";
 import { existingAccountWords, joinOrgWords, setPasswordForWords } from "@/lib/sila/org-words";
+import { A_ACCEPT_UI } from "@/lib/sila/account-ui";
+import { UI } from "@/lib/sila/ui-words";
 
 type Invite = { kind: "colleague" | "client" | "broker"; email: string; name?: Bi | null; org: Bi | null; existing?: boolean };
 
@@ -34,7 +36,7 @@ function Inner() {
   const submit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
-    if (!invite?.existing && f.get("password") !== f.get("again")) return setProblem(tx("The two passwords are different.", "كلمتا المرور مختلفتان."));
+    if (!invite?.existing && f.get("password") !== f.get("again")) return setProblem(say(A_ACCEPT_UI.theTwoPasswordsAreDifferent));
     setPending(true); setProblem(null);
     try {
       const r = await api<{ signIn: string }>("POST", "/api/auth/invite/accept", { token, ...(invite?.existing ? {} : { password: String(f.get("password")) }) });
@@ -43,7 +45,7 @@ function Inner() {
     } catch (err) { setProblem(problemText(err, tx)); setPending(false); }
   };
   return (
-    <AuthPage title={invite?.org ? say(joinOrgWords(L(invite.org))) : tx("Your invitation", "دعوتكم")}
+    <AuthPage title={invite?.org ? say(joinOrgWords(L(invite.org))) : say(A_ACCEPT_UI.yourInvitation)}
       sub={invite ? (invite.existing ? say(existingAccountWords(invite.email)) : say(setPasswordForWords(invite.email))) : undefined}>
       <Problem text={problem} />
       {invite && (
@@ -51,14 +53,14 @@ function Inner() {
           {!invite.existing && <>
             {/* the account's username, for a browser's password manager to save with the new password */}
             <input type="email" name="username" autoComplete="username" value={invite.email} readOnly hidden />
-            <div><label htmlFor="password" className={label}>{tx("Password", "كلمة المرور")}</label><PasswordField id="password" auto="new-password" /></div>
-            <div><label htmlFor="again" className={label}>{tx("Again", "مرة أخرى")}</label><PasswordField id="again" auto="new-password" /></div>
+            <div><label htmlFor="password" className={label}>{say(A_ACCEPT_UI.password)}</label><PasswordField id="password" auto="new-password" /></div>
+            <div><label htmlFor="again" className={label}>{say(A_ACCEPT_UI.again)}</label><PasswordField id="again" auto="new-password" /></div>
           </>}
-          <button type="submit" disabled={pending} className={cx(btn.primary, "w-full py-2.5")}>{pending && <Loader2 className="size-4 animate-spin" />}{tx("Accept", "قبول")}</button>
+          <button type="submit" disabled={pending} className={cx(btn.primary, "w-full py-2.5")}>{pending && <Loader2 className="size-4 animate-spin" />}{say(A_ACCEPT_UI.accept)}</button>
         </form>
       )}
-      {!invite && !problem && <p className="inline-flex items-center gap-2 text-[13px] text-muted"><Loader2 className="size-4 animate-spin" />{tx("One moment…", "لحظة…")}</p>}
-      {problem && <p className="mt-4 text-[13px]"><Link href="/login/" className="font-medium text-accent-text">{tx("Sign in", "تسجيل الدخول")}</Link></p>}
+      {!invite && !problem && <p className="inline-flex items-center gap-2 text-[13px] text-muted"><Loader2 className="size-4 animate-spin" />{say(A_ACCEPT_UI.oneMoment)}</p>}
+      {problem && <p className="mt-4 text-[13px]"><Link href="/login/" className="font-medium text-accent-text">{say(UI.signIn)}</Link></p>}
     </AuthPage>
   );
 }

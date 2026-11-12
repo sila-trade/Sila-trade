@@ -4,7 +4,7 @@ import { Handshake } from "lucide-react";
 import { SignDrawer } from "../sign-drawer";
 import { useT } from "../i18n-provider";
 import { btn, cx } from "../ui";
-import { useSay, useTx } from "./bits";
+import { useSay } from "./bits";
 import type { Me } from "@/lib/sila/me";
 import type { Bi } from "@/lib/i18n";
 import { appointBroker, endMandate } from "@/lib/sila/store";
@@ -22,6 +22,8 @@ export { appointStage, type AppointStage } from "@/lib/sila/checklist-words";
 // the brokerages waiting for the importer's signature, and the files waiting for each (requests-card.ts)
 export { toAppoint, toAppointAlone, waitingFor } from "@/lib/sila/requests-card";
 import { waitingFor } from "@/lib/sila/requests-card";
+import { T_APPOINT_UI } from "@/lib/sila/trade-ui";
+import { APPOINTMENT } from "@/lib/sila/ui-words";
 
 /**
  * Signing a brokerage's appointment where the importer is asked to: its details and the files that go to it, then the
@@ -29,7 +31,7 @@ import { waitingFor } from "@/lib/sila/requests-card";
  */
 export function AppointButton({ me, broker, className }: { me: Me; broker: string; className?: string }) {
   const { L } = useT();
-  const tx = useTx();
+  const say = useSay();
   const [open, setOpen] = useState(false);
   const o = me.st.orgs[broker];
   const files = waitingFor(me, broker);
@@ -39,22 +41,22 @@ export function AppointButton({ me, broker, className }: { me: Me; broker: strin
   return (
     <>
       <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-2">
-        <label className="flex items-center gap-2 text-[12.5px] text-muted"><input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} className="size-4 accent-[#0e2a4f]" />{tx("Send my files to customs before arrival", "إرسال ملفاتنا إلى الجمارك قبل الوصول")}</label>
-        <button onClick={() => setOpen(true)} className={className ?? cx(btn.primary, "px-3 py-1.5")}><Handshake className="size-4" />{tx("Sign the appointment", "وقّعوا التفويض")}</button>
+        <label className="flex items-center gap-2 text-[12.5px] text-muted"><input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} className="size-4 accent-[#0e2a4f]" />{say(T_APPOINT_UI.sendMyFilesToCustoms)}</label>
+        <button onClick={() => setOpen(true)} className={className ?? cx(btn.primary, "px-3 py-1.5")}><Handshake className="size-4" />{say(T_APPOINT_UI.signTheAppointment)}</button>
       </span>
-      <SignDrawer open={open} onClose={() => setOpen(false)} act={{ name: "appointBroker", subject: broker }} title={tx("Customs broker appointment", "تفويض المخلّص الجمركي")}
-        fields={[{ label: tx("Customs broker", "المخلّص الجمركي"), value: o ? L(o.name) : "" }, { label: tx("Licence", "الرخصة"), value: o?.ids.brokerLicence ?? "" },
-          { label: tx("Covers", "يغطّي"), value: tx("Every shipment you give them, until either of you ends it", "كل شحنة تسلّمونها إليه، حتى ينهيه أحد الطرفين") },
-          ...(files.length ? [{ label: files.length === 1 ? tx("Shipment", "الشحنة") : tx("Shipments", "الشحنات"), value: files.map((s) => `${L(s.goods)} · ${s.id}`).join(", ") }] : []),
-          { label: tx("Send to customs before arrival", "إرسال إلى الجمارك قبل الوصول"), value: share ? tx("Yes", "نعم") : tx("No", "لا") }]}
-        confirmLabel={tx("Sign appointment", "توقيع التفويض")} onSigned={() => appointBroker(me.actor, broker, share)} />
+      <SignDrawer open={open} onClose={() => setOpen(false)} act={{ name: "appointBroker", subject: broker }} title={say(T_APPOINT_UI.customsBrokerAppointment)}
+        fields={[{ label: say(T_APPOINT_UI.customsBroker), value: o ? L(o.name) : "" }, { label: say(T_APPOINT_UI.licence), value: o?.ids.brokerLicence ?? "" },
+          { label: say(APPOINTMENT.covers), value: say(APPOINTMENT.everyShipment) },
+          ...(files.length ? [{ label: files.length === 1 ? say(T_APPOINT_UI.shipment) : say(T_APPOINT_UI.shipments), value: files.map((s) => `${L(s.goods)} · ${s.id}`).join(", ") }] : []),
+          { label: say(T_APPOINT_UI.sendToCustomsBeforeArrival), value: share ? say(T_APPOINT_UI.yes) : say(T_APPOINT_UI.no) }]}
+        confirmLabel={say(T_APPOINT_UI.signAppointment)} onSigned={() => appointBroker(me.actor, broker, share)} />
     </>
   );
 }
 
 /** A brokerage waiting for the importer's signature with no file, on a line: who, how it came, and the button. */
 export function AppointRow({ me, broker, row }: { me: Me; broker: string; row: { heading: Bi; line?: Bi } }) {
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   // the brokerage that invited this client to Sila, or one the client invited that has registered since: its words are
   // the desk's model's (desk-page.ts deskPage)
   const pending = me.st.mandates.find((m) => m.importer === me.org.id && m.broker === broker && m.state === "pending");
@@ -67,7 +69,7 @@ export function AppointRow({ me, broker, row }: { me: Me; broker: string; row: {
         </span>
         <AppointButton me={me} broker={broker} />
         {/* not wanted after all (named on a file since closed, or by mistake): withdrawn, as nothing was signed */}
-        {pending && canEndMandate(pending, me.actor) && <button onClick={() => endMandate(me.actor, pending.id)} className={cx(btn.ghost, "px-3 py-1.5 text-[12.5px]")}>{invitedUs ? tx("Decline", "اعتذروا عنه") : tx("Withdraw", "اسحبوه")}</button>}
+        {pending && canEndMandate(pending, me.actor) && <button onClick={() => endMandate(me.actor, pending.id)} className={cx(btn.ghost, "px-3 py-1.5 text-[12.5px]")}>{invitedUs ? say(T_APPOINT_UI.decline) : say(T_APPOINT_UI.withdraw)}</button>}
       </li>
   );
 }

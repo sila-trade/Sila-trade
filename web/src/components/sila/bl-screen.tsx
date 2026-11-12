@@ -34,6 +34,9 @@ import { issuesTheBill } from "@/lib/sila/policy";
 import { blEdits } from "@/lib/sila/actions";
 import type { BlForm, BlKind, Me, Shipment, State } from "@/lib/sila/types";
 import { isHome } from "@/lib/sila/home";
+import { T_BL_SCREEN_UI } from "@/lib/sila/trade-ui";
+import { UI } from "@/lib/sila/ui-words";
+import { SEA_BILL_SCREEN, SEA_BILL_FIELDS } from "@/lib/sila/mode-words";
 
 /**
  * The eBL's page for its issuer (research/13): the shipping line, or the forwarder for its house bill. It starts from
@@ -48,7 +51,7 @@ export function BlScreen({ token, seat }: { token: string; seat?: Me }) {
   const session = useSession();
   const link = useLinkState(seat ? "" : token);
   const { lang } = useT();
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   const req0 = all.requests.find((r) => r.token === token);
   // what the party the link is for may see (docs/adr/0014)
   const st = useMemo(() => (req0 ? viewFor(all, req0.to) : all), [all, req0]);
@@ -67,7 +70,7 @@ export function BlScreen({ token, seat }: { token: string; seat?: Me }) {
   }, [mine, s, router]);
   // who acts: the signed-in person in the account; on a link, the company (its signer is named when signing)
   const person = seat ? seat.person : org ? Object.values(st.people).find((p) => p.org === org.id && !p.left) : undefined;
-  const back = seat && s ? { href: `/trade/shipment/?id=${encodeURIComponent(s.id)}`, label: tx("Back to the shipment", "العودة إلى الشحنة") } : { href: `/request/?t=${token}`, label: tx("Back to the request", "العودة إلى الطلب") };
+  const back = seat && s ? { href: `/trade/shipment/?id=${encodeURIComponent(s.id)}`, label: say(T_BL_SCREEN_UI.backToTheShipment) } : { href: `/request/?t=${token}`, label: say(T_BL_SCREEN_UI.backToTheRequest) };
   const frame = (body: React.ReactNode) => seat ? <div className="min-w-0">{body}</div> : (
     <main className="min-h-screen bg-ice text-fg">
       <header className="border-b border-line bg-white/70 backdrop-blur-xl">
@@ -82,13 +85,13 @@ export function BlScreen({ token, seat }: { token: string; seat?: Me }) {
   if (LIVE && !link.ready && !link.failed) return <Loading />;
   if (mine) return <Loading />;
   // a link that ended says why, as a party's own screen does
-  if (link.failed === "file_cancelled") return frame(<Card><Empty icon="inbox" title={tx("This shipment was cancelled", "أُلغيت هذه الشحنة")} sub={tx("Nothing more is needed from you for it.", "لا شيء مطلوب منكم بعد الآن لهذه الشحنة.")} /></Card>);
+  if (link.failed === "file_cancelled") return frame(<Card><Empty icon="inbox" title={say(T_BL_SCREEN_UI.thisShipmentWasCancelled)} sub={say(T_BL_SCREEN_UI.nothingMoreIsNeededFrom)} /></Card>);
   if (link.failed === "link_done") return frame(<Card><Empty icon="inbox" title={say(linkDoneWords().title)} sub={say(linkDoneWords().sub)} /></Card>);
   if (link.failed === "link_withdrawn") { const w = withdrawnWords(); return frame(<Card><Empty icon="inbox" title={say(w.title)} sub={say(w.sub)} /></Card>); }
   if (link.failed === "link_declined") { const w = declinedLinkWords(); return frame(<Card><Empty icon="inbox" title={say(w.title)} sub={say(w.sub)} /></Card>); }
-  if (link.failed === "link_closed") return frame(<Card><Empty icon="inbox" title={tx("This link no longer works", "لم يعد هذا الرابط يعمل")} sub={tx("You are no longer on this shipment, or its exchange space has closed.", "لم تعودوا طرفاً في هذه الشحنة، أو أُغلقت مساحة التبادل.")} /></Card>);
+  if (link.failed === "link_closed") return frame(<Card><Empty icon="inbox" title={say(T_BL_SCREEN_UI.thisLinkNoLongerWorks)} sub={say(T_BL_SCREEN_UI.youAreNoLongerOn)} /></Card>);
 
-  if (!req || !s || !org || !person || !item || item.owner !== org.id && s.bl?.issuer !== org.id) return frame(<Card><Empty icon="inbox" title={tx("This link is not valid", "هذا الرابط غير صالح")} sub={tx("It may have expired, or the bill of lading isn't yours to issue.", "ربما انتهت صلاحيته، أو أن سند الشحن هذا لا يصدر عنكم.")} /></Card>);
+  if (!req || !s || !org || !person || !item || item.owner !== org.id && s.bl?.issuer !== org.id) return frame(<Card><Empty icon="inbox" title={say(T_BL_SCREEN_UI.thisLinkIsNotValid)} sub={say(T_BL_SCREEN_UI.itMayHaveExpiredOr)} /></Card>);
   return frame(<>
     <Link href={back.href} className="-mt-2 mb-2 inline-flex items-center gap-1.5 py-2 text-[13px] text-muted hover:text-fg"><ArrowLeft className="size-4 rtl:-scale-x-100" />{back.label}</Link>
     {s.bl && (s.bl.doc || s.billKind === "ebl") ? <Editor key={`${s.bl.state}-${s.bl.version}`} s={s} st={st} org={org.id} person={person} />
@@ -98,7 +101,7 @@ export function BlScreen({ token, seat }: { token: string; seat?: Me }) {
 
 /** Starting the eBL: Sila's form, pre-filled from the file (in the live product it opens straight away). */
 function Start({ s, st, org, person }: { s: Shipment; st: State; org: string; person: string }) {
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   const started = useRef(false);
   useEffect(() => {
     if (!LIVE || started.current) return;
@@ -108,8 +111,8 @@ function Start({ s, st, org, person }: { s: Shipment; st: State; org: string; pe
   return (
     <div className="mx-auto max-w-[760px]">
       <h1 className="title text-[24px] sm:text-[28px]">{say(blStartWords(st, s))}</h1>
-      <p className="mt-2 text-[14px] leading-relaxed text-muted">{tx("Pre-filled from the shipment file. Add the vessel, containers and seals, send it to the shipper to check, then issue it.", "مُعبأة مسبقاً من ملف الشحنة. أضيفوا السفينة والحاويات والأختام، وأرسلوها إلى الشاحن للمراجعة، ثم أصدروها.")}</p>
-      {!LIVE && <button onClick={() => startBl({ org, person }, s.id, "form")} className={cx(btn.primary, "mt-6")}><FilePen className="size-4" />{tx("Fill in the form", "املؤوا النموذج")}</button>}
+      <p className="mt-2 text-[14px] leading-relaxed text-muted">{say(SEA_BILL_SCREEN.preFilled)}</p>
+      {!LIVE && <button onClick={() => startBl({ org, person }, s.id, "form")} className={cx(btn.primary, "mt-6")}><FilePen className="size-4" />{say(T_BL_SCREEN_UI.fillInTheForm)}</button>}
     </div>
   );
 }
@@ -185,12 +188,12 @@ function Editor({ s, st, org, person }: { s: Shipment; st: State; org: string; p
         {b.line && <Card className={cx("px-5 py-4 text-[13.5px]", bl.state === "changes" ? "border-warn/40" : bl.state === "approved" ? "border-ok/40" : "")}>{tidy(say(b.line))}</Card>}
         {bl.state === "checking" && !early && <button onClick={() => setEarly(true)} className={btn.secondary}>{say(bw.early)}</button>}
         {amending && bl.amend && (decline === null
-          ? <button onClick={() => setDecline("")} className={btn.secondary}>{tx("Decline the amendment", "اعتذروا عن التعديل")}</button>
+          ? <button onClick={() => setDecline("")} className={btn.secondary}>{say(T_BL_SCREEN_UI.declineTheAmendment)}</button>
           : <Card className="space-y-2 px-5 py-4">
-              <label htmlFor="bl-decline" className="block text-[13px] font-medium">{tx("Why you decline it", "سبب الاعتذار")}</label>
+              <label htmlFor="bl-decline" className="block text-[13px] font-medium">{say(T_BL_SCREEN_UI.whyYouDeclineIt)}</label>
               <textarea id="bl-decline" rows={2} value={decline} onChange={(x) => setDecline(x.target.value)} className={field} />
-              <p className="text-[12px] text-muted">{tx("The bill stands as issued. The holder reads your reason.", "يبقى السند كما صدر، ويقرأ الحامل سببكم.")}</p>
-              <div className="flex gap-2"><button disabled={!decline.trim()} onClick={() => { endBlAmendment(actor, s.id, decline); setDecline(null); }} className={btn.primary}>{tx("Decline", "اعتذروا")}</button><button onClick={() => setDecline(null)} className={btn.secondary}>{tx("Cancel", "إلغاء")}</button></div>
+              <p className="text-[12px] text-muted">{say(T_BL_SCREEN_UI.theBillStandsAsIssued)}</p>
+              <div className="flex gap-2"><button disabled={!decline.trim()} onClick={() => { endBlAmendment(actor, s.id, decline); setDecline(null); }} className={btn.primary}>{say(T_BL_SCREEN_UI.decline)}</button><button onClick={() => setDecline(null)} className={btn.secondary}>{say(UI.cancel)}</button></div>
             </Card>)}
       </>);
       case "issue it": return (
@@ -202,16 +205,16 @@ function Editor({ s, st, org, person }: { s: Shipment; st: State; org: string; p
               return (
                 <label key={k} className={cx("flex items-start gap-3 rounded-xl border px-4 py-3 text-[13px]", off ? "cursor-not-allowed opacity-60" : "cursor-pointer", kind === k ? "border-sea-400 bg-white ring-2 ring-sea-400/15" : "border-line bg-surface-solid/60")}>
                   <input type="radio" name="bl-kind" disabled={off} checked={kind === k} onChange={() => setKind(k)} className="mt-0.5 accent-sea-500" />
-                  <span><span className="block font-semibold">{say(r.heading)}{r.kind === "suggested" ? <span className="font-normal text-muted"> · {tx("suggested", "مقترحة")}</span> : null}</span>{r.line && <span className="text-muted">{say(r.line)}</span>}</span>
+                  <span><span className="block font-semibold">{say(r.heading)}{r.kind === "suggested" ? <span className="font-normal text-muted"> · {say(T_BL_SCREEN_UI.suggested)}</span> : null}</span>{r.line && <span className="text-muted">{say(r.line)}</span>}</span>
                 </label>
               );
             })}
-            {asksAgent && <div className="pt-2"><AgentPicker id="bl-agent" mode="sea" s={s} value={agent} onChange={setAgent} st={st} title={tx("Your agent at the port of discharge (issues the delivery order)", "وكيلكم في ميناء التفريغ (يصدر إذن التسليم)")} /></div>}
+            {asksAgent && <div className="pt-2"><AgentPicker id="bl-agent" mode="sea" s={s} value={agent} onChange={setAgent} st={st} title={say(SEA_BILL_SCREEN.dischargeAgent)} /></div>}
             {kind === "ebl" && <RulebookNote org={st.orgs[org]} className="pt-1 text-[12.5px] text-muted" />}
             {/* the day the goods actually went on board: the draft's day was planned (UCP 600 Art. 20(a)(ii)) */}
-            {!amending && <div className="pt-2"><label className={label} htmlFor="bl-onboard-at">{tx("Shipped on board", "تاريخ الشحن على متن السفينة")}</label>
+            {!amending && <div className="pt-2"><label className={label} htmlFor="bl-onboard-at">{say(T_BL_SCREEN_UI.shippedOnBoard)}</label>
               <input id="bl-onboard-at" type="date" value={boardDay} onChange={(e) => setBoardDay(e.target.value)} className={field} /></div>}
-            <button disabled={(kind === "ebl" && !!eblBlocked) || !partyOk(agent) || !onBoardYet({ onBoard: boarded })} onClick={() => setSign(true)} className={cx(btn.primary, "mt-2 w-full")}>{tx("Sign and issue", "وقّعوا وأصدروا")}</button>
+            <button disabled={(kind === "ebl" && !!eblBlocked) || !partyOk(agent) || !onBoardYet({ onBoard: boarded })} onClick={() => setSign(true)} className={cx(btn.primary, "mt-2 w-full")}>{say(T_BL_SCREEN_UI.signAndIssue)}</button>
             {!onBoardYet({ onBoard: boarded }) && <p className="text-[12.5px] text-muted">{say(bw.onBoard(boarded!))}</p>}
           </div>
         </Card>
@@ -221,11 +224,11 @@ function Editor({ s, st, org, person }: { s: Shipment; st: State; org: string; p
           <BlFields f={shown} set={set} s={s} st={st} readOnly={!editable} titleFixed={amending} />
           {editable && (
             <div className="mt-6 flex flex-wrap items-center gap-2 border-t border-line pt-5">
-              <button onClick={() => { saveBl(actor, s.id, blEdits(f)); setSaved(true); }} className={btn.secondary}>{saved ? tx("Saved", "حُفظت") : tx("Save", "احفظوا")}</button>
+              <button onClick={() => { saveBl(actor, s.id, blEdits(f)); setSaved(true); }} className={btn.secondary}>{saved ? say(T_BL_SCREEN_UI.saved) : say(T_BL_SCREEN_UI.save)}</button>
               {amending
                 ? <button disabled={!ok} onClick={() => { saveBl(actor, s.id, blEdits(f)); setSign(true); }} className={btn.primary}>{say(bw.reissue)}</button>
                 : <button disabled={!ok} onClick={() => { saveBl(actor, s.id, blEdits(f)); sendBlForCheck(actor, s.id); }} className={btn.primary}><Send className="size-4" />{say(bw.send)}</button>}
-              {!ok && <span className="text-[12.5px] text-muted">{tx("Number, booking, vessel, voyage, port of loading, on-board date, packages, containers and seals first.", "الرقم والحجز والسفينة والرحلة وميناء الشحن وتاريخ الشحن والطرود والحاويات والأختام أولاً.")}</span>}
+              {!ok && <span className="text-[12.5px] text-muted">{say(SEA_BILL_SCREEN.firstNeeds)}</span>}
             </div>
           )}
         </Card>
@@ -249,8 +252,8 @@ function Editor({ s, st, org, person }: { s: Shipment; st: State; org: string; p
       <SignDrawer open={sign} onClose={() => setSign(false)} tone="company" act={{ name: "issueBl", subject: s.id }}
         signer={{ name: person.name, role: person.role, org: st.orgs[org].name, unnamed: person.unnamed }}
         title={say(bw.signTitle(kind))}
-        fields={[{ label: tx("Number", "الرقم"), value: bl.number, mono: true }, { label: tx("Shipment", "الشحنة"), value: s.id, mono: true }, { label: tx("Issued as", "نوع الإصدار"), value: kindOf(amending ? bl.kind ?? kind : kind).name }, ...(!amending && bl.state !== "approved" ? [{ label: tx("Draft", "المسودة"), value: say(bw.notApproved) }] : []), { label: tx("To", "إلى"), value: L(st.orgs[bl.shipper]?.name ?? { en: "", ar: "" }) }, { label: tx("Vessel", "السفينة"), value: `${f.vessel} · ${f.voyage}` }, ...(!amending && boarded ? [{ label: tx("Shipped on board", "تاريخ الشحن على متن السفينة"), value: tx(fmtDate(boarded, "en"), fmtDate(boarded, "ar")) }] : []), ...(kind === "ebl" ? rulebookField : [])]}
-        confirmLabel={amending ? tx("Reissue", "أعيدوا الإصدار") : tx("Issue", "أصدروا")}
+        fields={[{ label: say(T_BL_SCREEN_UI.number), value: bl.number, mono: true }, { label: say(T_BL_SCREEN_UI.shipment), value: s.id, mono: true }, { label: say(T_BL_SCREEN_UI.issuedAs), value: kindOf(amending ? bl.kind ?? kind : kind).name }, ...(!amending && bl.state !== "approved" ? [{ label: say(T_BL_SCREEN_UI.draft), value: say(bw.notApproved) }] : []), { label: say(T_BL_SCREEN_UI.to), value: L(st.orgs[bl.shipper]?.name ?? { en: "", ar: "" }) }, { label: say(SEA_BILL_FIELDS.vessel), value: `${f.vessel} · ${f.voyage}` }, ...(!amending && boarded ? [{ label: say(T_BL_SCREEN_UI.shippedOnBoard), value: tx(fmtDate(boarded, "en"), fmtDate(boarded, "ar")) }] : []), ...(kind === "ebl" ? rulebookField : [])]}
+        confirmLabel={amending ? say(T_BL_SCREEN_UI.reissue) : say(T_BL_SCREEN_UI.issue)}
         onSigned={() => issueBl(actor, s.id, amending ? bl.kind ?? kind : kind, needsRulebook, asksAgent ? agent : undefined, !amending && boarded !== bl.onBoard ? boarded : undefined)} />
     </>
   );

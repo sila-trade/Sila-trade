@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { APPOINTMENT } from "@core/ui-words";
 import { COMMANDS } from "@core/actions";
 import { isOpen } from "@core/engine";
 import { resetEnv } from "@core/env";
@@ -227,14 +228,20 @@ describe("the words around a standing appointment (the runs of 8 November)", () 
 
   it("the screens say what a standing appointment covers, never that it is signed per shipment (Y1-a, Y1-c, Y3-a)", () => {
     const src = (f: string) => fs.readFileSync(path.join(import.meta.dirname, "../../web/src/components/sila", f), "utf8");
+    // (the screens' words are in the core's word modules since the owner's plan, step 2: read them all together)
+    const lib = path.join(import.meta.dirname, "../../web/src/lib/sila");
+    const words = fs.readdirSync(lib).filter((f) => /-ui\.ts$|^ui-words\.ts$/.test(f)).map((f) => fs.readFileSync(path.join(lib, f), "utf8")).join("\n");
     const form = src("new-shipment.tsx");
-    expect(form).not.toMatch(/Covered by your appointment of them/);
-    expect(form).not.toMatch(/Your broker: you sign (their|its) appointment as you open the file/);
+    expect(words).not.toMatch(/Covered by your appointment of them/);
+    expect(words).not.toMatch(/Your broker: you sign (their|its) appointment as you open the file/);
     // (the partners page said it too, until the run of 10 November: D374)
-    expect(fs.readFileSync(path.join(import.meta.dirname, "../../web/src/app/trade/partners/page.tsx"), "utf8")).not.toMatch(/appointment for each shipment/);
-    expect(form).toMatch(/Your broker: your appointment covers this shipment, nothing to sign/);
+    expect(words).not.toMatch(/appointment for each shipment/);
+    expect(APPOINTMENT.coveredNote.en).toMatch(/^Your broker: your appointment covers this shipment, nothing to sign/);
+    expect(form).toMatch(/APPOINTMENT\.coveredNote/);
     // (a section's "Nothing more for these goods" only where it lists nothing, not even a document good to add: D383)
     expect(form).toMatch(/sec\.empty && !extras\.length \?/);
-    for (const f of ["new-shipment.tsx", "file-view.tsx", "appoint.tsx"]) expect(src(f), f).toMatch(/tx\("Covers", "يغطّي"\), value: tx\("Every shipment you give them, until either of you ends it"/);
+    // (one wording for what it covers, on every screen that shows or signs one; a company is "it": D494)
+    expect(APPOINTMENT.everyShipment.en).toBe("Every shipment you give it, until either of you ends the appointment");
+    for (const f of ["new-shipment.tsx", "file-view.tsx", "appoint.tsx"]) expect(src(f), f).toMatch(/say\(APPOINTMENT\.covers\), value: say\(APPOINTMENT\.everyShipment\)/);
   });
 });

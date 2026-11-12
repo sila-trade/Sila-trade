@@ -8,13 +8,15 @@ import { COUNTRY, countriesBy } from "@/lib/sila/catalog";
 import { loadPlaces, placeGroups, placesOf, placesVersion, searchPlaces, subscribePlaces, type Place } from "@/lib/sila/places";
 import type { Mode } from "@/lib/sila/types";
 import { countryOfWords, noPlaceWords, placeInWords, placesInWords } from "@/lib/sila/place-words";
+import { T_PLACE_PICKER_UI } from "@/lib/sila/trade-ui";
+import { PLACE_KINDS } from "@/lib/sila/mode-words";
 
 export type PickedPlace = { code: string; name: string };
 
 /** What a place serves, in words. */
 function useServes() {
-  const tx = useTx();
-  return (fn: string) => [fn.includes("s") && tx("seaport", "ميناء بحري"), fn.includes("a") && tx("airport", "مطار"), fn.includes("r") && tx("road terminal", "محطة برية")].filter(Boolean).join(tx(", ", "، "));
+  const say = useSay();
+  return (fn: string) => [fn.includes("s") && say(PLACE_KINDS.seaport), fn.includes("a") && say(PLACE_KINDS.airport), fn.includes("r") && say(PLACE_KINDS.roadTerminal)].filter(Boolean).join(say(T_PLACE_PICKER_UI.text));
 }
 
 /**
@@ -24,7 +26,7 @@ function useServes() {
  */
 export function PlacePicker({ id, country, mode, value, onChange, label, seed, onType }: { id: string; country: string; mode: Mode; value: PickedPlace | null; onChange: (p: PickedPlace | null) => void; label: string; seed?: string; onType?: (q: string) => void }) {
   const { L } = useT();
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   const serves = useServes();
   // a name already read off the document starts the search, for the sender to pick its place
   const [q, setQ] = useState(seed ?? "");
@@ -58,7 +60,7 @@ export function PlacePicker({ id, country, mode, value, onChange, label, seed, o
       <div className="flex items-center gap-2 rounded-lg border border-line-strong bg-surface-solid px-3 py-2 text-[13.5px]">
         <MapPin className="size-4 shrink-0 text-sea-600" />
         <span className="min-w-0 flex-1 truncate">{value.name} <span className="ltr font-mono text-[12px] text-muted">{value.code}</span></span>
-        <button type="button" onClick={() => { onChange(null); setQ(""); }} className="text-[12.5px] font-medium text-accent-text">{tx("Change", "تغيير")}</button>
+        <button type="button" onClick={() => { onChange(null); setQ(""); }} className="text-[12.5px] font-medium text-accent-text">{say(T_PLACE_PICKER_UI.change)}</button>
       </div>
     </div>
   );
@@ -69,7 +71,7 @@ export function PlacePicker({ id, country, mode, value, onChange, label, seed, o
         <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-faint" />
         <input id={id} value={q} onChange={(e) => { setQ(e.target.value); onType?.(e.target.value); }} disabled={!list} autoComplete="off" className={cx(field, "ps-9")}
           onFocus={() => setFocused(true)} onBlur={() => setTimeout(() => setFocused(false), 200)}
-          placeholder={list ? say(placeInWords(where)) : tx("Loading places…", "جارٍ تحميل الأماكن…")} />
+          placeholder={list ? say(placeInWords(where)) : say(T_PLACE_PICKER_UI.loadingPlaces)} />
       </div>
       {found.length > 0 && (
         <ul className="mt-1 max-h-64 divide-y divide-line overflow-y-auto rounded-xl border border-line bg-white text-[13px]" aria-label={inWhere}>
@@ -81,7 +83,7 @@ export function PlacePicker({ id, country, mode, value, onChange, label, seed, o
         <div onMouseDown={(e) => e.preventDefault()} className="mt-1 max-h-80 overflow-y-auto rounded-xl border border-line bg-white text-[13px]" aria-label={inWhere}>
           {groups.map((g) => {
             const key = g.border ? "#border" : g.region || "#other", open = !many || opened === key;
-            const title = g.border ? tx("Border crossings", "المنافذ الحدودية") : g.region || tx("Other places", "أماكن أخرى");
+            const title = g.border ? say(T_PLACE_PICKER_UI.borderCrossings) : g.region || say(T_PLACE_PICKER_UI.otherPlaces);
             return (
               <section key={key} className="border-b border-line last:border-b-0">
                 <button type="button" aria-expanded={open} onClick={() => setOpened(open && many ? null : key)} disabled={!many}

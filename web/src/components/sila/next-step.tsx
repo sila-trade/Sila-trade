@@ -26,6 +26,8 @@ import { advanceWords } from "@/lib/sila/acts-words";
 import { TermHelp } from "./explain";
 import { ReceiveBills } from "./bills-in";
 import { sentOnToWords } from "@/lib/sila/file-words";
+import { T_NEXT_STEP_UI } from "@/lib/sila/trade-ui";
+import { UI } from "@/lib/sila/ui-words";
 
 /**
  * What to do now on this file, for the person looking at it: where it stands, the one thing to do (or that there is
@@ -100,7 +102,7 @@ export function NextStep({ s, me, here, onSubmit, onRemind, onMessage, onOpen, o
     return <button key={a.label} onClick={() => run(a)} className={cls}>{icon}{a.label}</button>;
   };
   return (
-    <section aria-label={tx("Next step", "الخطوة التالية")}
+    <section aria-label={say(T_NEXT_STEP_UI.nextStep)}
       className={cx("mb-5 rounded-xl border p-4 sm:flex sm:flex-wrap sm:items-center sm:gap-x-5 sm:gap-y-3 sm:p-5",
         plan.tone === "do" ? "border-sea-300 bg-white shadow-[0_8px_24px_-18px_rgb(6_18_42/0.35)]" : plan.tone === "fix" ? "border-bad/25 bg-bad-soft/40" : plan.tone === "done" ? "border-ok/25 bg-ok-soft/50" : "border-line bg-surface-solid/70")}>
       <div className="flex min-w-0 flex-1 items-start gap-3 sm:basis-[24rem]">
@@ -113,7 +115,7 @@ export function NextStep({ s, me, here, onSubmit, onRemind, onMessage, onOpen, o
           {plan.body.trim() && <p className="mt-1 text-[13.5px] leading-relaxed text-muted"><WithRefs text={tidy(plan.body)} numbered /></p>}
           {/* what else the party waits on, that it asked others for (the owner, 3 November: the exact current status) */}
           {plan.also?.length ? (
-            <ul aria-label={tx("Also waiting", "بانتظار أيضاً")} className="mt-2 space-y-1 text-[13px] leading-snug text-muted">
+            <ul aria-label={say(T_NEXT_STEP_UI.alsoWaiting)} className="mt-2 space-y-1 text-[13px] leading-snug text-muted">
               {plan.also.map((x) => <li key={x} className="flex items-start gap-1.5"><Hourglass className="mt-px size-3.5 shrink-0 text-faint" aria-hidden />{x}</li>)}
             </ul>
           ) : null}
@@ -124,9 +126,9 @@ export function NextStep({ s, me, here, onSubmit, onRemind, onMessage, onOpen, o
         {/* (the confirm says what it confirms and what follows: acts-words.ts advanceWords) */}
         <p className="mt-3 text-[13px] text-fg sm:mt-0 sm:basis-full">{say(paying === "paid" ? advanceWords(me.st, s).askPaid : advanceWords(me.st, s).askReceived)}</p>
         <div id="payment" className="mt-3.5 flex flex-col gap-2 sm:mt-0 sm:ms-auto sm:shrink-0 sm:flex-row">
-          <button onClick={() => setPaying("")} className={cx(btn.ghost, "w-full justify-center sm:w-auto")}>{tx("Cancel", "إلغاء")}</button>
+          <button onClick={() => setPaying("")} className={cx(btn.ghost, "w-full justify-center sm:w-auto")}>{say(UI.cancel)}</button>
           <button onClick={() => { if (paying === "paid") markPaid(me.actor, s.id); else confirmPayment(me.actor, s.id); setPaying(""); }}
-            className={cx(btn.primary, "w-full justify-center sm:w-auto")}><Check className="size-4" />{tx("Confirm", "تأكيد")}</button>
+            className={cx(btn.primary, "w-full justify-center sm:w-auto")}><Check className="size-4" />{say(T_NEXT_STEP_UI.confirm)}</button>
         </div>
       </>) : (plan.primary || plan.secondary) && (
         <div className="mt-3.5 flex flex-col gap-2 sm:mt-0 sm:ms-auto sm:shrink-0 sm:flex-row">
@@ -166,12 +168,12 @@ function sendWaiting(me: Me, s: Shipment) {
  */
 function AutoSend({ s, me }: { s: Shipment; me: Me }) {
   const { L } = useT();
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   const on = !!s.autoRelease;
   const route = autoRoute(me.st, s, releaseTargets(me.st, me.actor, s));
   const who = route.map((x) => L(partyLabel(me.st, s, x.org)));
   const gov = !autoGov(me.st, s) ? "" : !s.customs.shared ? "share" : !invoiceIn(s) ? "invoice" : "";
-  const label = on ? tx("Sent on automatically as they come in", "تُرسل تلقائياً عند وصولها") : tx("Send them on automatically as they come in", "أرسلوها تلقائياً عند وصولها");
+  const label = on ? say(T_NEXT_STEP_UI.sentOnAutomaticallyAsThey) : say(T_NEXT_STEP_UI.sendThemOnAutomaticallyAs);
   return (
     <div className="mt-3 rounded-lg border border-line bg-surface-2/60 px-3 py-2.5 text-[12.5px]">
       <div className="flex items-start gap-3">
@@ -182,9 +184,9 @@ function AutoSend({ s, me }: { s: Shipment; me: Me }) {
           {who.length > 0 && <div className="text-muted">{say(sentOnToWords(who, gov, agenciesOn() ? { en: "Customs and the agencies", ar: "الجمارك والجهات" } : { en: "Customs", ar: "الجمارك" }))}</div>}
           {route.length > 0 && (
             <details className="mt-1">
-              <summary className="cursor-pointer text-accent-text">{tx("What each gets", "ما يصل إلى كل طرف")}</summary>
+              <summary className="cursor-pointer text-accent-text">{say(T_NEXT_STEP_UI.whatEachGets)}</summary>
               <ul className="mt-1 space-y-0.5 text-muted">
-                {route.map((x) => <li key={x.org}><span className="text-fg">{L(partyLabel(me.st, s, x.org))}</span>: {x.types.map((t) => L(docOn(s, t))).join(tx(", ", "، "))}</li>)}
+                {route.map((x) => <li key={x.org}><span className="text-fg">{L(partyLabel(me.st, s, x.org))}</span>: {x.types.map((t) => L(docOn(s, t))).join(say(T_NEXT_STEP_UI.text))}</li>)}
               </ul>
             </details>
           )}

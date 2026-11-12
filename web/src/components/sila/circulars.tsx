@@ -1,7 +1,7 @@
 "use client";
 import { useMemo, useState } from "react";
 import { useT } from "@/components/i18n-provider";
-import { useSay, useTx } from "@/components/sila/bits";
+import { useSay } from "@/components/sila/bits";
 import { btn, Card, CardHeader, cx, field, label, Modal } from "@/components/ui";
 import { fmtDate, kwDay } from "@/lib/format";
 import { upperFirst } from "@/lib/i18n";
@@ -18,6 +18,8 @@ import { dotted } from "@/lib/sila/tariff";
 import type { Measure, RegChange, State } from "@/lib/sila/types";
 import { couldntReadWords, fromCountriesWords, liftingCircularWords, liftsWords, removeCountryWords } from "@/lib/sila/watch-words";
 import { measureReachesWords } from "@/lib/sila/watch-words";
+import { L_CIRCULARS_UI } from "@/lib/sila/library-ui";
+import { UI } from "@/lib/sila/ui-words";
 
 // A body's circulars on Sila's rules page (docs/build/REGULATORY-GAPS.md): what a text touches, read by fixed rules
 // (the codes and goods it names, the countries, the requirements and the open files); the measure it orders, which Sila
@@ -30,18 +32,18 @@ const country = (cc: string) => COUNTRY[cc] ?? { en: cc, ar: cc };
 /** What a text touches, as the fixed rules read it. */
 export function ImpactOf({ st, text }: { st: State; text: string }) {
   const { L } = useT();
-  const tx = useTx();
+  const say = useSay();
   const x = useMemo(() => impactOf(st, text), [st, text]);
   const none = !x.codes.length && !x.goods.length && !x.countries.length;
-  if (none) return <p className="text-[12.5px] text-muted">{tx("It names no tariff code, goods or country Sila can read.", "لا يذكر رمزاً في التعرفة ولا بضاعة ولا دولة تقرؤها صلة.")}</p>;
+  if (none) return <p className="text-[12.5px] text-muted">{say(L_CIRCULARS_UI.itNamesNoTariffCode)}</p>;
   const row = (head: string, body: React.ReactNode) => <div className="grid gap-1 sm:grid-cols-[10rem_1fr]"><dt className="text-faint">{head}</dt><dd>{body}</dd></div>;
   return (
     <dl className="space-y-1.5 text-[12.5px]">
-      {x.codes.length > 0 && row(tx("Codes", "الرموز"), x.codes.map((c) => <span key={c.code} className="me-3 inline-block"><span className="ltr font-mono">{dotted(c.code)}</span> {L(c.name)} <span className="text-faint">({c.lines})</span></span>))}
-      {x.goods.length > 0 && row(tx("Goods named", "البضائع المذكورة"), x.goods.map((g) => L(g.name)).join(tx(", ", "، ")))}
-      {x.countries.length > 0 && row(tx("Countries", "الدول"), x.countries.map((c) => L(country(c))).join(tx(", ", "، ")))}
-      {row(tx("Requirements", "المتطلبات"), x.requirements.length ? byBody(x.requirements).map(([body, n]) => `${L(bodyShort(body))} (${n})`).join(tx(", ", "، ")) : tx("None", "لا شيء"))}
-      {row(tx("Open files", "الملفات المفتوحة"), x.files.length ? x.files.join(", ") : tx("None", "لا شيء"))}
+      {x.codes.length > 0 && row(say(L_CIRCULARS_UI.codes), x.codes.map((c) => <span key={c.code} className="me-3 inline-block"><span className="ltr font-mono">{dotted(c.code)}</span> {L(c.name)} <span className="text-faint">({c.lines})</span></span>))}
+      {x.goods.length > 0 && row(say(L_CIRCULARS_UI.goodsNamed), x.goods.map((g) => L(g.name)).join(say(L_CIRCULARS_UI.text)))}
+      {x.countries.length > 0 && row(say(L_CIRCULARS_UI.countries), x.countries.map((c) => L(country(c))).join(say(L_CIRCULARS_UI.text)))}
+      {row(say(L_CIRCULARS_UI.requirements), x.requirements.length ? byBody(x.requirements).map(([body, n]) => `${L(bodyShort(body))} (${n})`).join(say(L_CIRCULARS_UI.text)) : say(L_CIRCULARS_UI.none))}
+      {row(say(L_CIRCULARS_UI.openFiles), x.files.length ? x.files.join(", ") : say(L_CIRCULARS_UI.none))}
     </dl>
   );
 }
@@ -66,15 +68,15 @@ const missingOf = (r: CircularReading, m: CircularReading["missing"][number]) =>
 /** What Sila read in a circular, in one line, and what it couldn't read. */
 export function ReadingOf({ st, r }: { st: State; r: CircularReading }) {
   const { L, lang } = useT();
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   const o = r.body ? st.orgs[r.body] : undefined;
   const head = [o ? L(o.short) : "", r.ref ?? ""].filter(Boolean).join(" ");
   const what = r.action === "lift" ? say(liftsWords(r.lifts ?? []))
-    : [r.action === "test" ? tx("Every consignment sampled", "سحب عينات من كل إرسالية") : r.action === "ban" ? tx("Imports suspended", "إيقاف الاستيراد") : "",
+    : [r.action === "test" ? say(L_CIRCULARS_UI.everyConsignmentSampled) : r.action === "ban" ? say(L_CIRCULARS_UI.importsSuspended) : "",
       r.product ? L(r.product) : "", r.countries.length ? say(fromCountriesWords(r.countries.map(country))) : "", r.hazard ? upperFirst(L(r.hazard)) : ""].filter(Boolean).join(" · ");
   return (
     <div className="rounded-lg border border-line bg-surface-2/60 px-3 py-2.5 text-[12.5px]">
-      <div className="font-medium">{tx("Sila read", "قرأت صلة")}: {head}{head && r.issued ? `, ${fmtDate(r.issued, lang)}` : ""}{head || r.issued ? ": " : ""}{what}</div>
+      <div className="font-medium">{say(L_CIRCULARS_UI.silaRead)}: {head}{head && r.issued ? `, ${fmtDate(r.issued, lang)}` : ""}{head || r.issued ? ": " : ""}{what}</div>
       {r.action !== "lift" && r.hs.length > 0 && <div className="mt-0.5 text-faint"><span className="ltr font-mono">{r.hs.map(dotted).join(", ")}</span></div>}
       {r.missing.length > 0 && <div className="mt-0.5 text-muted">{say(couldntReadWords(r.missing.map((m) => missingOf(r, m))))}</div>}
     </div>
@@ -93,7 +95,7 @@ export function approveReading(actor: { org: string; person: string }, r: Circul
 export function BanForm({ st, open, onClose, text, change }: { st: State; open: boolean; onClose: () => void; text: string; change?: RegChange }) {
   const me = useMe();
   const { L } = useT();
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   const r = useMemo(() => change?.proposal ?? readCircular(st, text, change?.source), [st, text, change]);
   const bodies = Object.values(st.orgs).filter((o) => isGov(st, o.id));
   const [f, setF] = useState(() => ({ body: r.body ?? "kgac", ref: r.ref ?? "", issued: r.issued ?? kwDay(clock()), url: change?.url ?? "", action: (r.action === "test" ? "test" : "ban") as Measure["action"],
@@ -111,44 +113,44 @@ export function BanForm({ st, open, onClose, text, change }: { st: State; open: 
     <div><label htmlFor={id} className={label}>{lab}</label><input id={id} value={f[k] as string} onChange={(e) => setF({ ...f, [k]: e.target.value })} className={cx(field, ltr && "ltr")} /></div>
   );
   return (
-    <Modal open={open} onClose={onClose} wide title={tx("Record the body's measure", "تسجيل إجراء الجهة")}
-      footer={<><button onClick={onClose} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button><button disabled={!ok} onClick={save} className={btn.primary}>{tx("Record it", "سجّلوه")}</button></>}>
+    <Modal open={open} onClose={onClose} wide title={say(L_CIRCULARS_UI.recordTheBodySMeasure)}
+      footer={<><button onClick={onClose} className={btn.ghost}>{say(UI.cancel)}</button><button disabled={!ok} onClick={save} className={btn.primary}>{say(L_CIRCULARS_UI.recordIt)}</button></>}>
       <div className="grid gap-3 sm:grid-cols-2">
-        <div><label htmlFor="ban-body" className={label}>{tx("Issued by", "الجهة المصدرة")}</label>
+        <div><label htmlFor="ban-body" className={label}>{say(L_CIRCULARS_UI.issuedBy)}</label>
           <select id="ban-body" value={f.body} onChange={(e) => setF({ ...f, body: e.target.value })} className={field}>{bodies.map((o) => <option key={o.id} value={o.id}>{L(o.name)}</option>)}</select></div>
-        {input("ban-ref", tx("Circular number", "رقم التعميم"), "ref")}
-        <div><label htmlFor="ban-issued" className={label}>{tx("Dated", "بتاريخ")}</label><input id="ban-issued" type="date" value={f.issued} onChange={(e) => setF({ ...f, issued: e.target.value })} className={cx(field, "ltr")} /></div>
-        {input("ban-url", tx("Where it is published", "مكان نشره"), "url", true)}
+        {input("ban-ref", say(L_CIRCULARS_UI.circularNumber), "ref")}
+        <div><label htmlFor="ban-issued" className={label}>{say(L_CIRCULARS_UI.dated)}</label><input id="ban-issued" type="date" value={f.issued} onChange={(e) => setF({ ...f, issued: e.target.value })} className={cx(field, "ltr")} /></div>
+        {input("ban-url", say(L_CIRCULARS_UI.whereItIsPublished), "url", true)}
         <fieldset className="sm:col-span-2">
-          <legend className={label}>{tx("What it orders", "ما يقرّره")}</legend>
+          <legend className={label}>{say(L_CIRCULARS_UI.whatItOrders)}</legend>
           <div className="flex flex-wrap gap-2">
             {(["ban", "test"] as const).map((a) => (
               <label key={a} className={cx("flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-[13px]", f.action === a ? "border-sea-400 bg-accent-soft" : "border-line")}>
                 <input type="radio" name="ban-action" checked={f.action === a} onChange={() => setF({ ...f, action: a })} className="size-4" />
-                {a === "ban" ? tx("Imports suspended", "إيقاف الاستيراد") : tx("Every consignment sampled", "سحب عينات من كل إرسالية")}
+                {a === "ban" ? say(L_CIRCULARS_UI.importsSuspended) : say(L_CIRCULARS_UI.everyConsignmentSampled)}
               </label>
             ))}
           </div>
         </fieldset>
-        {input("ban-product", tx("Goods it covers, in English", "البضاعة المشمولة بالإنجليزية"), "productEn")}
-        {input("ban-product-ar", tx("Goods it covers, in Arabic", "البضاعة المشمولة بالعربية"), "productAr")}
+        {input("ban-product", say(L_CIRCULARS_UI.goodsItCoversInEnglish), "productEn")}
+        {input("ban-product-ar", say(L_CIRCULARS_UI.goodsItCoversInArabic), "productAr")}
         {/* a sampling measure names what each consignment is tested for ("sampled for aflatoxins"); a suspension, why */}
-        {input("ban-hazard", f.action === "test" ? tx("Tested for, in English", "الفحص المطلوب بالإنجليزية") : tx("Why, in English", "السبب بالإنجليزية"), "hazardEn")}
-        {input("ban-hazard-ar", f.action === "test" ? tx("Tested for, in Arabic", "الفحص المطلوب بالعربية") : tx("Why, in Arabic", "السبب بالعربية"), "hazardAr")}
-        <div className="sm:col-span-2">{input("ban-hs", tx("Tariff codes it covers", "رموز التعرفة المشمولة"), "hs", true)}</div>
+        {input("ban-hazard", f.action === "test" ? say(L_CIRCULARS_UI.testedForInEnglish) : say(L_CIRCULARS_UI.whyInEnglish), "hazardEn")}
+        {input("ban-hazard-ar", f.action === "test" ? say(L_CIRCULARS_UI.testedForInArabic) : say(L_CIRCULARS_UI.whyInArabic), "hazardAr")}
+        <div className="sm:col-span-2">{input("ban-hs", say(L_CIRCULARS_UI.tariffCodesItCovers), "hs", true)}</div>
       </div>
       <fieldset className="mt-3">
-        <legend className={label}>{tx("Countries it names", "الدول المذكورة فيه")}</legend>
-        <select aria-label={tx("Add a country", "أضيفوا دولة")} value="" onChange={(e) => e.target.value && setF({ ...f, countries: [...new Set([...f.countries, e.target.value])] })} className={field}>
-          <option value="">{tx("Add a country", "أضيفوا دولة")}</option>
+        <legend className={label}>{say(L_CIRCULARS_UI.countriesItNames)}</legend>
+        <select aria-label={say(L_CIRCULARS_UI.addACountry)} value="" onChange={(e) => e.target.value && setF({ ...f, countries: [...new Set([...f.countries, e.target.value])] })} className={field}>
+          <option value="">{say(L_CIRCULARS_UI.addACountry)}</option>
           {Object.entries(COUNTRY).sort((a, b) => L(a[1]).localeCompare(L(b[1]))).map(([cc, n]) => <option key={cc} value={cc}>{L(n)}</option>)}
         </select>
         <div className="mt-2 flex flex-wrap gap-1.5">
           {f.countries.map((cc) => <button key={cc} type="button" onClick={() => setF({ ...f, countries: f.countries.filter((y) => y !== cc) })} className="rounded-full border border-line px-2.5 py-0.5 text-[12px] hover:bg-surface-2" aria-label={say(removeCountryWords(country(cc)))}>{L(country(cc))} ×</button>)}
         </div>
-        {!f.countries.length && <p className="mt-1 text-[12px] text-muted">{tx("None: it covers the goods from any country.", "لا شيء: يشمل البضاعة من أي بلد.")}</p>}
+        {!f.countries.length && <p className="mt-1 text-[12px] text-muted">{say(L_CIRCULARS_UI.noneItCoversTheGoods)}</p>}
       </fieldset>
-      <p className="mt-3 text-[12.5px] text-muted">{reaches === 1 ? tx("1 open file has these goods: it shows the measure, and its importer and broker are told.", "ملف مفتوح واحد فيه هذه البضاعة: يظهر فيه الإجراء ويُبلَّغ مستورده ومخلّصه.") : say(measureReachesWords(reaches))}</p>
+      <p className="mt-3 text-[12.5px] text-muted">{reaches === 1 ? say(L_CIRCULARS_UI.n1OpenFileHasThese) : say(measureReachesWords(reaches))}</p>
     </Modal>
   );
 }
@@ -157,7 +159,7 @@ export function BanForm({ st, open, onClose, text, change }: { st: State; open: 
 export function LiftForm({ st, body, lifts, reading, change, onClose }: { st: State; body: string; lifts: string[]; reading?: CircularReading; change?: RegChange; onClose: () => void }) {
   const me = useMe();
   const { L } = useT();
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   const inForce = [...new Set((st.measures ?? []).filter((m) => m.circular && !m.lifted && m.org === body).map((m) => m.ref))];
   const [f, setF] = useState(() => ({ ref: reading?.ref ?? "", issued: reading?.issued ?? kwDay(clock()), url: change?.url ?? "", lifts }));
   const ok = !!f.ref.trim() && f.lifts.length > 0;
@@ -169,14 +171,14 @@ export function LiftForm({ st, body, lifts, reading, change, onClose }: { st: St
   const o = st.orgs[body];
   return (
     <Modal open onClose={onClose} title={say(liftingCircularWords(o ? L(o.short) : body))}
-      footer={<><button onClick={onClose} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button><button disabled={!ok} onClick={save} className={btn.primary}>{tx("Record the lift", "سجّلوا الرفع")}</button></>}>
+      footer={<><button onClick={onClose} className={btn.ghost}>{say(UI.cancel)}</button><button disabled={!ok} onClick={save} className={btn.primary}>{say(L_CIRCULARS_UI.recordTheLift)}</button></>}>
       <div className="grid gap-3 sm:grid-cols-2">
-        <div><label htmlFor="lift-ref" className={label}>{tx("Circular number", "رقم التعميم")}</label><input id="lift-ref" value={f.ref} onChange={(e) => setF({ ...f, ref: e.target.value })} className={field} /></div>
-        <div><label htmlFor="lift-issued" className={label}>{tx("Dated", "بتاريخ")}</label><input id="lift-issued" type="date" value={f.issued} onChange={(e) => setF({ ...f, issued: e.target.value })} className={cx(field, "ltr")} /></div>
-        <div className="sm:col-span-2"><label htmlFor="lift-url" className={label}>{tx("Where it is published", "مكان نشره")}</label><input id="lift-url" value={f.url} onChange={(e) => setF({ ...f, url: e.target.value })} className={cx(field, "ltr")} /></div>
+        <div><label htmlFor="lift-ref" className={label}>{say(L_CIRCULARS_UI.circularNumber)}</label><input id="lift-ref" value={f.ref} onChange={(e) => setF({ ...f, ref: e.target.value })} className={field} /></div>
+        <div><label htmlFor="lift-issued" className={label}>{say(L_CIRCULARS_UI.dated)}</label><input id="lift-issued" type="date" value={f.issued} onChange={(e) => setF({ ...f, issued: e.target.value })} className={cx(field, "ltr")} /></div>
+        <div className="sm:col-span-2"><label htmlFor="lift-url" className={label}>{say(L_CIRCULARS_UI.whereItIsPublished)}</label><input id="lift-url" value={f.url} onChange={(e) => setF({ ...f, url: e.target.value })} className={cx(field, "ltr")} /></div>
       </div>
       <fieldset className="mt-3">
-        <legend className={label}>{tx("The measures it lifts", "الإجراءات التي يرفعها")}</legend>
+        <legend className={label}>{say(L_CIRCULARS_UI.theMeasuresItLifts)}</legend>
         <div className="space-y-1">
           {inForce.map((ref) => (
             <label key={ref} className="flex cursor-pointer items-center gap-2 text-[13px]">
@@ -193,7 +195,7 @@ export function LiftForm({ st, body, lifts, reading, change, onClose }: { st: St
 export function Circulars({ st }: { st: State }) {
   const me = useMe();
   const { L, lang } = useT();
-  const tx = useTx();
+  const say = useSay();
   const [text, setText] = useState("");
   const [checking, setChecking] = useState(false);
   const [recording, setRecording] = useState(false);
@@ -209,9 +211,9 @@ export function Circulars({ st }: { st: State }) {
   const correct = () => { if (reading?.action === "lift") setLifting({ body: reading.body ?? "kgac", lifts: reading.lifts ?? [], reading }); else setRecording(true); };
   return (
     <Card>
-      <CardHeader title={tx("Measures from circulars", "الإجراءات الواردة في التعاميم")} count={byRef.size}
-        action={<button onClick={() => setChecking(true)} className={cx(btn.secondary, "px-3 py-1.5 text-[12.5px]")}>{tx("Check a circular", "افحص تعميماً")}</button>} />
-      {byRef.size === 0 ? <p className="px-5 py-3.5 text-[12.5px] text-muted">{tx("None in force.", "لا إجراءات سارية.")}</p> : (
+      <CardHeader title={say(L_CIRCULARS_UI.measuresFromCirculars)} count={byRef.size}
+        action={<button onClick={() => setChecking(true)} className={cx(btn.secondary, "px-3 py-1.5 text-[12.5px]")}>{say(L_CIRCULARS_UI.checkACircular)}</button>} />
+      {byRef.size === 0 ? <p className="px-5 py-3.5 text-[12.5px] text-muted">{say(L_CIRCULARS_UI.noneInForce)}</p> : (
         <ul className="divide-y divide-line">
           {[...byRef.values()].map((ms) => {
             const m = ms[0], o = st.orgs[m.org];
@@ -220,20 +222,20 @@ export function Circulars({ st }: { st: State }) {
               <li key={`${m.org}|${m.ref}`} className="flex flex-wrap items-start gap-x-4 gap-y-2 px-5 py-3.5">
                 <div className="min-w-0 flex-1 basis-72 text-[12.5px]">
                   <div className="text-[13.5px] font-semibold">{o ? L(o.short) : m.org} {m.ref}</div>
-                  <div className="mt-0.5 text-muted">{m.action === "test" ? tx("Every consignment sampled", "عينات من كل إرسالية") : tx("Imports suspended", "الاستيراد موقوف")} · {L(m.product)} · {upperFirst(L(m.hazard))} · {fmtDate(m.since, lang)}</div>
-                  <div className="mt-0.5 text-faint"><span className="ltr font-mono">{codes.map(dotted).join(", ")}</span>{lands.length ? ` · ${lands.map((c) => L(country(c))).join(tx(", ", "، "))}` : ""}</div>
+                  <div className="mt-0.5 text-muted">{m.action === "test" ? say(L_CIRCULARS_UI.everyConsignmentSampled2) : say(L_CIRCULARS_UI.importsSuspended2)} · {L(m.product)} · {upperFirst(L(m.hazard))} · {fmtDate(m.since, lang)}</div>
+                  <div className="mt-0.5 text-faint"><span className="ltr font-mono">{codes.map(dotted).join(", ")}</span>{lands.length ? ` · ${lands.map((c) => L(country(c))).join(say(L_CIRCULARS_UI.text))}` : ""}</div>
                 </div>
-                <button onClick={() => setLifting({ body: m.org, lifts: [m.ref] })} className={cx(btn.ghost, "px-3 py-1.5 text-[12.5px]")}>{tx("The body lifted it", "رفعته الجهة")}</button>
+                <button onClick={() => setLifting({ body: m.org, lifts: [m.ref] })} className={cx(btn.ghost, "px-3 py-1.5 text-[12.5px]")}>{say(L_CIRCULARS_UI.theBodyLiftedIt)}</button>
               </li>
             );
           })}
         </ul>
       )}
-      <Modal open={checking} onClose={close} wide title={tx("Check a circular", "افحص تعميماً")}
-        footer={<><button onClick={close} className={btn.ghost}>{tx("Close", "إغلاق")}</button>
-          <button disabled={!text.trim()} onClick={correct} className={complete ? btn.secondary : btn.primary}>{complete ? tx("Correct it", "صحّحوه") : reading?.action === "lift" ? tx("Record the lift", "سجّلوا الرفع") : tx("Record a measure from it", "سجّلوا إجراءً منه")}</button>
-          {complete && <button onClick={() => { approveReading(me.actor, reading); close(); }} className={btn.primary}>{tx("Approve", "اعتمدوه")}</button>}</>}>
-        <label htmlFor="circ-text" className={label}>{tx("The circular's text", "نص التعميم")}</label>
+      <Modal open={checking} onClose={close} wide title={say(L_CIRCULARS_UI.checkACircular)}
+        footer={<><button onClick={close} className={btn.ghost}>{say(L_CIRCULARS_UI.close)}</button>
+          <button disabled={!text.trim()} onClick={correct} className={complete ? btn.secondary : btn.primary}>{complete ? say(L_CIRCULARS_UI.correctIt) : reading?.action === "lift" ? say(L_CIRCULARS_UI.recordTheLift) : say(L_CIRCULARS_UI.recordAMeasureFromIt)}</button>
+          {complete && <button onClick={() => { approveReading(me.actor, reading); close(); }} className={btn.primary}>{say(L_CIRCULARS_UI.approve)}</button>}</>}>
+        <label htmlFor="circ-text" className={label}>{say(L_CIRCULARS_UI.theCircularSText)}</label>
         <textarea id="circ-text" dir="auto" value={text} onChange={(e) => setText(e.target.value)} rows={6} className={field} />
         {reading && reading.action && <div className="mt-3"><ReadingOf st={st} r={reading} /></div>}
         {text.trim() && <div className="mt-3"><ImpactOf st={st} text={text} /></div>}

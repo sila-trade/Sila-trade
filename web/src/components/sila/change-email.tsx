@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { useT } from "../i18n-provider";
 import { btn, cx, field } from "../ui";
-import { useSay, useTx } from "./bits";
+import { useSay } from "./bits";
 import type { Me } from "@/lib/sila/me";
 import { canChangeEmail, canKeepPapers, canSetContact, canSetCustomsCode, invitesBroker, onImporterSide, remindable } from "@/lib/sila/policy";
 import { papersFor } from "@/lib/sila/catalog";
@@ -17,26 +17,28 @@ import { emailCorrectedWords } from "@/lib/sila/link-words";
 import type { Org, Shipment } from "@/lib/sila/types";
 import { tariffCodesWords } from "@/lib/sila/watch-words";
 import { orgEmailWords } from "@/lib/sila/org-words";
+import { A_CHANGE_EMAIL_UI } from "@/lib/sila/account-ui";
+import { UI } from "@/lib/sila/ui-words";
 
 const isEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim());
 
 /** The address a company on Sila is contacted at: its own to give, set by its people. */
 export function ContactLine({ me }: { me: Me }) {
-  const tx = useTx();
+  const say = useSay();
   const [v, setV] = useState<string | null>(null);
   const o = me.org;
   if (v === null) return (
     <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
       <span className="ltr break-all">{o.email || "—"}</span>
-      {canSetContact(me.st, me.actor) && <button type="button" onClick={() => setV(o.email)} className="text-[12.5px] font-medium text-accent-text hover:underline">{tx("Change", "غيّروا")}</button>}
+      {canSetContact(me.st, me.actor) && <button type="button" onClick={() => setV(o.email)} className="text-[12.5px] font-medium text-accent-text hover:underline">{say(A_CHANGE_EMAIL_UI.change)}</button>}
     </span>
   );
   const ok = isEmail(v) && v.trim().toLowerCase() !== o.email.trim().toLowerCase();
   return (
     <span className="flex flex-wrap items-center gap-2">
-      <input type="email" value={v} onChange={(e) => setV(e.target.value)} autoComplete="email" autoFocus aria-label={tx("Contact e-mail", "بريد التواصل")} className={cx(field, "ltr min-w-[220px] flex-1 py-1.5 text-[13px]")} />
-      <button type="button" disabled={!ok} onClick={async () => { await setContact(me.actor, v.trim()); setV(null); }} className={cx(btn.primary, "px-3 py-1.5 text-[12.5px]")}>{tx("Save", "حفظ")}</button>
-      <button type="button" onClick={() => setV(null)} className={cx(btn.ghost, "px-3 py-1.5 text-[12.5px]")}>{tx("Cancel", "إلغاء")}</button>
+      <input type="email" value={v} onChange={(e) => setV(e.target.value)} autoComplete="email" autoFocus aria-label={say(A_CHANGE_EMAIL_UI.contactEMail)} className={cx(field, "ltr min-w-[220px] flex-1 py-1.5 text-[13px]")} />
+      <button type="button" disabled={!ok} onClick={async () => { await setContact(me.actor, v.trim()); setV(null); }} className={cx(btn.primary, "px-3 py-1.5 text-[12.5px]")}>{say(A_CHANGE_EMAIL_UI.save)}</button>
+      <button type="button" onClick={() => setV(null)} className={cx(btn.ghost, "px-3 py-1.5 text-[12.5px]")}>{say(UI.cancel)}</button>
     </span>
   );
 }
@@ -46,13 +48,13 @@ export function ContactLine({ me }: { me: Me }) {
  * (a commercial registration also gives the legal name and address). Sila checks the paper and the change.
  */
 export function PaperDetail({ me, type, value }: { me: Me; type: DocType; value: React.ReactNode }) {
-  const tx = useTx();
+  const say = useSay();
   const [open, setOpen] = useState(false);
   const may = canKeepPapers(me.st, me.actor) && papersFor(me.org).includes(type);
   return (
     <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
       <span className="min-w-0 break-words">{value || "—"}</span>
-      {may && <button type="button" onClick={() => setOpen(true)} className="text-[12.5px] font-medium text-accent-text hover:underline">{tx("Update", "حدّثوا")}</button>}
+      {may && <button type="button" onClick={() => setOpen(true)} className="text-[12.5px] font-medium text-accent-text hover:underline">{say(UI.update)}</button>}
       {open && <PaperUpload me={me} type={type} onClose={() => setOpen(false)} />}
     </span>
   );
@@ -60,22 +62,22 @@ export function PaperDetail({ me, type, value }: { me: Me; type: DocType; value:
 
 /** An importer's code in Kuwait Customs' system, which its broker files declarations under: its own to give. */
 export function CustomsCodeLine({ me }: { me: Me }) {
-  const tx = useTx();
+  const say = useSay();
   const [v, setV] = useState<string | null>(null);
   const code = me.org.ids.customsCode ?? "";
   const may = canSetCustomsCode(me.st, me.actor);
   if (v === null) return (
     <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
-      <span className="ltr break-all">{code || (may ? tx("Not given yet", "لم يُقدَّم بعد") : "—")}</span>
-      {may && <button type="button" onClick={() => setV(code)} className="text-[12.5px] font-medium text-accent-text hover:underline">{code ? tx("Change", "غيّروا") : tx("Add", "أضيفوا")}</button>}
+      <span className="ltr break-all">{code || (may ? say(A_CHANGE_EMAIL_UI.notGivenYet) : "—")}</span>
+      {may && <button type="button" onClick={() => setV(code)} className="text-[12.5px] font-medium text-accent-text hover:underline">{code ? say(A_CHANGE_EMAIL_UI.change) : say(A_CHANGE_EMAIL_UI.add)}</button>}
     </span>
   );
   const ok = v.trim().length >= 2 && v.trim() !== code;
   return (
     <span className="flex flex-wrap items-center gap-2">
-      <input value={v} onChange={(e) => setV(e.target.value)} autoFocus aria-label={tx("Customs code", "الكود الجمركي")} className={cx(field, "ltr min-w-[180px] flex-1 py-1.5 text-[13px]")} />
-      <button type="button" disabled={!ok} onClick={async () => { await setCustomsCode(me.actor, v.trim()); setV(null); }} className={cx(btn.primary, "px-3 py-1.5 text-[12.5px]")}>{tx("Save", "حفظ")}</button>
-      <button type="button" onClick={() => setV(null)} className={cx(btn.ghost, "px-3 py-1.5 text-[12.5px]")}>{tx("Cancel", "إلغاء")}</button>
+      <input value={v} onChange={(e) => setV(e.target.value)} autoFocus aria-label={say(A_CHANGE_EMAIL_UI.customsCode)} className={cx(field, "ltr min-w-[180px] flex-1 py-1.5 text-[13px]")} />
+      <button type="button" disabled={!ok} onClick={async () => { await setCustomsCode(me.actor, v.trim()); setV(null); }} className={cx(btn.primary, "px-3 py-1.5 text-[12.5px]")}>{say(A_CHANGE_EMAIL_UI.save)}</button>
+      <button type="button" onClick={() => setV(null)} className={cx(btn.ghost, "px-3 py-1.5 text-[12.5px]")}>{say(UI.cancel)}</button>
     </span>
   );
 }
@@ -87,16 +89,16 @@ export function CustomsCodeLine({ me }: { me: Me }) {
  */
 export function IndustryLine({ me }: { me: Me }) {
   const { lang } = useT();
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   const c = me.org.industry;
   const may = canSetCustomsCode(me.st, me.actor);
   const today = kwDay(clock());
   const [v, setV] = useState<{ ref: string; on: string; codes: string } | null>(null);
   if (v === null) return (
     <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
-      <span>{c ? <><span className="ltr">{c.ref}</span> · {fmtDate(c.on, lang)} · {say(tariffCodesWords(c.codes.length))}</> : may ? tx("None given", "لم تُقدَّم") : "—"}</span>
-      {may && <button type="button" onClick={() => setV(c ? { ref: c.ref, on: kwDay(c.on), codes: c.codes.join(", ") } : { ref: "", on: today, codes: "" })} className="text-[12.5px] font-medium text-accent-text hover:underline">{c ? tx("Change", "غيّروا") : tx("Add", "أضيفوا")}</button>}
-      {may && c && <button type="button" onClick={() => setIndustry(me.actor, null)} className="text-[12.5px] font-medium text-muted hover:underline">{tx("Remove", "احذفوا")}</button>}
+      <span>{c ? <><span className="ltr">{c.ref}</span> · {fmtDate(c.on, lang)} · {say(tariffCodesWords(c.codes.length))}</> : may ? say(A_CHANGE_EMAIL_UI.noneGiven) : "—"}</span>
+      {may && <button type="button" onClick={() => setV(c ? { ref: c.ref, on: kwDay(c.on), codes: c.codes.join(", ") } : { ref: "", on: today, codes: "" })} className="text-[12.5px] font-medium text-accent-text hover:underline">{c ? say(A_CHANGE_EMAIL_UI.change) : say(A_CHANGE_EMAIL_UI.add)}</button>}
+      {may && c && <button type="button" onClick={() => setIndustry(me.actor, null)} className="text-[12.5px] font-medium text-muted hover:underline">{say(A_CHANGE_EMAIL_UI.remove)}</button>}
     </span>
   );
   const codes = v.codes.split(/[\s,;]+/).map((x) => x.replace(/\D/g, "")).filter(Boolean);
@@ -104,13 +106,13 @@ export function IndustryLine({ me }: { me: Me }) {
   return (
     <span className="grid gap-2">
       <span className="grid gap-2 sm:grid-cols-2">
-        <input id="ind-ref" value={v.ref} onChange={(e) => setV({ ...v, ref: e.target.value })} maxLength={80} placeholder={tx("Certificate number", "رقم الشهادة")} aria-label={tx("Certificate number", "رقم الشهادة")} className={cx(field, "ltr py-1.5 text-[13px]")} />
-        <input id="ind-on" type="date" value={v.on} max={today} onChange={(e) => setV({ ...v, on: e.target.value })} aria-label={tx("Issued on", "تاريخ الإصدار")} className={cx(field, "ltr py-1.5 text-[13px]")} />
+        <input id="ind-ref" value={v.ref} onChange={(e) => setV({ ...v, ref: e.target.value })} maxLength={80} placeholder={say(A_CHANGE_EMAIL_UI.certificateNumber)} aria-label={say(A_CHANGE_EMAIL_UI.certificateNumber)} className={cx(field, "ltr py-1.5 text-[13px]")} />
+        <input id="ind-on" type="date" value={v.on} max={today} onChange={(e) => setV({ ...v, on: e.target.value })} aria-label={say(A_CHANGE_EMAIL_UI.issuedOn)} className={cx(field, "ltr py-1.5 text-[13px]")} />
       </span>
-      <textarea id="ind-codes" value={v.codes} onChange={(e) => setV({ ...v, codes: e.target.value })} rows={2} placeholder={tx("The tariff codes or headings it lists, separated by commas", "البنود الجمركية أو العناوين المدرجة فيها، مفصولة بفواصل")} aria-label={tx("Tariff codes", "البنود الجمركية")} className={cx(field, "ltr py-1.5 text-[13px]")} />
+      <textarea id="ind-codes" value={v.codes} onChange={(e) => setV({ ...v, codes: e.target.value })} rows={2} placeholder={say(A_CHANGE_EMAIL_UI.theTariffCodesOrHeadings)} aria-label={say(A_CHANGE_EMAIL_UI.tariffCodes)} className={cx(field, "ltr py-1.5 text-[13px]")} />
       <span className="flex flex-wrap gap-2">
-        <button type="button" disabled={!ok} onClick={async () => { await setIndustry(me.actor, { ref: v.ref.trim(), on: new Date(`${v.on}T12:00:00Z`).toISOString(), codes }); setV(null); }} className={cx(btn.primary, "px-3 py-1.5 text-[12.5px]")}>{tx("Save", "حفظ")}</button>
-        <button type="button" onClick={() => setV(null)} className={cx(btn.ghost, "px-3 py-1.5 text-[12.5px]")}>{tx("Cancel", "إلغاء")}</button>
+        <button type="button" disabled={!ok} onClick={async () => { await setIndustry(me.actor, { ref: v.ref.trim(), on: new Date(`${v.on}T12:00:00Z`).toISOString(), codes }); setV(null); }} className={cx(btn.primary, "px-3 py-1.5 text-[12.5px]")}>{say(A_CHANGE_EMAIL_UI.save)}</button>
+        <button type="button" onClick={() => setV(null)} className={cx(btn.ghost, "px-3 py-1.5 text-[12.5px]")}>{say(UI.cancel)}</button>
       </span>
     </span>
   );
@@ -123,7 +125,7 @@ export function IndustryLine({ me }: { me: Me }) {
  */
 export function EmailLine({ org, me, s, className }: { org: Org; me: Me; s?: Shipment; className?: string }) {
   const { L } = useT();
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   const [v, setV] = useState<string | null>(null);
   const [saved, setSaved] = useState<"" | "changed" | "sent">("");
   if (org.member || !org.email) return null;
@@ -134,15 +136,15 @@ export function EmailLine({ org, me, s, className }: { org: Org; me: Me; s?: Shi
   const invite = org.kind === "broker" && invitesBroker(me.st, me.actor) && me.st.mandates.some((m) => m.state === "pending" && m.broker === org.id && m.importer === me.org.id);
   // (an order not yet answered went again by itself: said, with nothing more to send, link-words.ts)
   const resent = emailCorrectedWords(s, org.id);
-  const again = resent ? undefined : s && owed.length && onImporterSide(s, me.org.id) && remindable(me.st, s, org.id) ? { label: tx("Send the request again", "أرسلوا الطلب مجدداً"), go: () => requestItems(me.actor, s.id, org.id, owed) }
-    : invite ? { label: tx("Send the invitation again", "أرسلوا الدعوة مجدداً"), go: () => inviteBroker(me.actor, L(org.name), org.email) } : undefined;
+  const again = resent ? undefined : s && owed.length && onImporterSide(s, me.org.id) && remindable(me.st, s, org.id) ? { label: say(A_CHANGE_EMAIL_UI.sendTheRequestAgain), go: () => requestItems(me.actor, s.id, org.id, owed) }
+    : invite ? { label: say(A_CHANGE_EMAIL_UI.sendTheInvitationAgain), go: () => inviteBroker(me.actor, L(org.name), org.email) } : undefined;
   if (v === null) return (
     <span className={cx("flex min-w-0 flex-wrap items-baseline gap-x-2 text-[12px] text-muted", className)}>
       <span className="ltr break-all">{org.email}</span>
-      {may && saved !== "changed" && <button type="button" onClick={() => setV(org.email)} className="font-medium text-accent-text hover:underline">{tx("Change e-mail", "غيّروا البريد")}</button>}
+      {may && saved !== "changed" && <button type="button" onClick={() => setV(org.email)} className="font-medium text-accent-text hover:underline">{say(A_CHANGE_EMAIL_UI.changeEMail)}</button>}
       {saved === "changed" && resent && <span>{L(resent)}</span>}
       {saved === "changed" && again && <button type="button" onClick={async () => { await again.go(); setSaved("sent"); }} className="font-medium text-accent-text hover:underline">{again.label}</button>}
-      {saved === "sent" && <span>{tx("Sent", "أُرسل")}</span>}
+      {saved === "sent" && <span>{say(A_CHANGE_EMAIL_UI.sent)}</span>}
     </span>
   );
   const ok = isEmail(v) && v.trim().toLowerCase() !== org.email.trim().toLowerCase();
@@ -151,9 +153,9 @@ export function EmailLine({ org, me, s, className }: { org: Org; me: Me; s?: Shi
       <input type="email" value={v} onChange={(e) => setV(e.target.value)} autoComplete="off" autoFocus aria-label={say(orgEmailWords(L(org.short)))}
         className={cx(field, "ltr min-w-[220px] flex-1 py-1.5 text-[13px]")} />
       <button type="button" disabled={!ok} onClick={async () => { await changeEmail(me.actor, org.id, v.trim()); setV(null); setSaved("changed"); }} className={cx(btn.primary, "px-3 py-1.5 text-[12.5px]")}>
-        {tx("Save", "حفظ")}
+        {say(A_CHANGE_EMAIL_UI.save)}
       </button>
-      <button type="button" onClick={() => setV(null)} className={cx(btn.ghost, "px-3 py-1.5 text-[12.5px]")}>{tx("Cancel", "إلغاء")}</button>
+      <button type="button" onClick={() => setV(null)} className={cx(btn.ghost, "px-3 py-1.5 text-[12.5px]")}>{say(UI.cancel)}</button>
     </span>
   );
 }

@@ -9,7 +9,9 @@ import { sendDoc } from "@/lib/sila/store";
 import type { Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { btn, cx, label } from "../ui";
-import { useTx } from "./bits";
+import { T_SEND_DOC_UI } from "@/lib/sila/trade-ui";
+import { UI } from "@/lib/sila/ui-words";
+import { useSay } from "@/components/sila/bits";
 
 /**
  * Send a document on to other companies on the file (the owner, 8 November: "anyone should be able to send any document
@@ -17,17 +19,17 @@ import { useTx } from "./bits";
  */
 export function SendDoc({ s, me, docId }: { s: Shipment; me: Me; docId: string }) {
   const { L } = useT();
-  const tx = useTx();
+  const say = useSay();
   const [open, setOpen] = useState(false);
   const [to, setTo] = useState<string[]>([]);
   const [sent, setSent] = useState(false);
   const targets = sendTargets(me.st, s, me.actor, docId);
   if (!targets.length && !sent) return null;
-  if (sent) return <p className="mt-3 text-[12.5px] text-ok">{tx("Sent. They see it in the file and are told.", "أُرسل. يرونه في الملف ويصلهم إشعار.")}</p>;
-  if (!open) return <button onClick={() => setOpen(true)} className={cx(btn.secondary, "mt-3")}><Send className="size-4" />{tx("Send to…", "أرسلوه إلى…")}</button>;
+  if (sent) return <p className="mt-3 text-[12.5px] text-ok">{say(T_SEND_DOC_UI.sentTheySeeItIn)}</p>;
+  if (!open) return <button onClick={() => setOpen(true)} className={cx(btn.secondary, "mt-3")}><Send className="size-4" />{say(T_SEND_DOC_UI.sendTo)}</button>;
   return (
     <fieldset className="mt-3 rounded-xl border border-line bg-white/70 p-3">
-      <legend className={cx(label, "px-1")}>{tx("Send it to", "أرسلوه إلى")}</legend>
+      <legend className={cx(label, "px-1")}>{say(T_SEND_DOC_UI.sendItTo)}</legend>
       <div className="space-y-1.5">
         {targets.map((o) => { const role = L(roleOn(me.st, s, o)); return (
           <label key={o} className="flex items-center gap-2 text-[13px]">
@@ -36,10 +38,10 @@ export function SendDoc({ s, me, docId }: { s: Shipment; me: Me; docId: string }
           </label>
         ); })}
       </div>
-      <p className="mt-1.5 text-[12px] text-muted">{tx("They see it in the file from now on, its later versions too, and are told.", "يرونه في الملف من الآن، ونسخه اللاحقة أيضاً، ويصلهم إشعار.")}</p>
+      <p className="mt-1.5 text-[12px] text-muted">{say(T_SEND_DOC_UI.theySeeItInThe)}</p>
       <div className="mt-2 flex gap-2">
-        <button onClick={() => { setOpen(false); setTo([]); }} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>
-        <button disabled={!to.length} onClick={() => { sendDoc(me.actor, s.id, docId, to); setSent(true); setOpen(false); setTo([]); }} className={btn.primary}>{tx("Send", "أرسلوا")}</button>
+        <button onClick={() => { setOpen(false); setTo([]); }} className={btn.ghost}>{say(UI.cancel)}</button>
+        <button disabled={!to.length} onClick={() => { sendDoc(me.actor, s.id, docId, to); setSent(true); setOpen(false); setTo([]); }} className={btn.primary}>{say(T_SEND_DOC_UI.send)}</button>
       </div>
     </fieldset>
   );

@@ -11,6 +11,8 @@ import { SignDrawer } from "../sign-drawer";
 import { btn, cx, field } from "../ui";
 import { useTx, useSay } from "./bits";
 import { namesCodeWords, sendEblTitleWords, sendToWords, unknownCodeWords } from "@/lib/sila/ebl-words";
+import { T_SEND_ELSEWHERE_UI } from "@/lib/sila/trade-ui";
+import { UI } from "@/lib/sila/ui-words";
 
 type Platform = { platform: string; name: string };
 /** How the receiving party is named: the other platform's own code, or a code every platform knows. */
@@ -85,30 +87,30 @@ export function SendElsewhere({ doc, ship, me }: { doc: Doc; ship: Shipment; me:
   return (
     <>
       {!open ? (
-        <button onClick={start} className={cx(btn.ghost, "w-full")}><Send className="size-4" />{tx("Send to another eBL platform", "إرسال إلى منصة سندات شحن إلكترونية أخرى")}</button>
+        <button onClick={start} className={cx(btn.ghost, "w-full")}><Send className="size-4" />{say(T_SEND_ELSEWHERE_UI.sendToAnotherEblPlatform)}</button>
       ) : (
         <div className="space-y-2.5 rounded-lg border border-line p-3">
-          <div className="text-[13px] font-semibold">{tx("Send to another eBL platform", "إرسال إلى منصة سندات شحن إلكترونية أخرى")}</div>
-          {problems === null ? <p className="text-[12.5px] text-muted">{tx("Checking the eBL…", "جارٍ فحص سند الشحن…")}</p>
+          <div className="text-[13px] font-semibold">{say(T_SEND_ELSEWHERE_UI.sendToAnotherEblPlatform)}</div>
+          {problems === null ? <p className="text-[12.5px] text-muted">{say(T_SEND_ELSEWHERE_UI.checkingTheEbl)}</p>
             : problems.length ? (
               <div className="text-[12.5px]">
-                <p className="text-muted">{tx("Before this eBL can leave Sila, it needs:", "قبل أن يغادر سند الشحن صلة، يلزم:")}</p>
+                <p className="text-muted">{say(T_SEND_ELSEWHERE_UI.beforeThisEblCanLeave)}</p>
                 <ul className="mt-1 list-disc space-y-0.5 ps-5">{problems.map((p) => <li key={p}>{p}</li>)}</ul>
               </div>
             ) : (
               <>
-                <label className="block text-[12px] text-muted">{tx("Platform", "المنصة")}
+                <label className="block text-[12px] text-muted">{say(T_SEND_ELSEWHERE_UI.platform)}
                   <select value={platform} onChange={(e) => { setPlatform(e.target.value); setFound(null); }} className={cx(field, "mt-1")}>
                     {platforms.map((p) => <option key={p.platform} value={p.platform}>{p.name} ({p.platform})</option>)}
                   </select>
                 </label>
                 <div className="space-y-2">
-                  <label className="block text-[12px] text-muted">{tx("Code type", "نوع الرمز")}
+                  <label className="block text-[12px] text-muted">{say(T_SEND_ELSEWHERE_UI.codeType)}
                     <select value={list} onChange={(e) => { setList(e.target.value); setFound(null); }} className={cx(field, "mt-1")}>
                       {LISTS.map((l) => <option key={l.value} value={l.value}>{tx(l.en, l.ar)}</option>)}
                     </select>
                   </label>
-                  <label className="block text-[12px] text-muted">{tx("Receiving party's code", "رمز الطرف المستلم")}
+                  <label className="block text-[12px] text-muted">{say(T_SEND_ELSEWHERE_UI.receivingPartySCode)}
                     <input value={code} onChange={(e) => { setCode(e.target.value); setFound(null); }} className={cx(field, "ltr mt-1 font-mono")} autoComplete="off" />
                   </label>
                 </div>
@@ -120,15 +122,15 @@ export function SendElsewhere({ doc, ship, me }: { doc: Doc; ship: Shipment; me:
           <div className="flex flex-wrap gap-2">
             {problems?.length === 0 && (found
               ? <button onClick={() => setSigning(true)} className={btn.primary}><Send className="size-4" />{say(sendToWords(found))}</button>
-              : <button disabled={!code.trim() || busy} onClick={check} className={btn.primary}>{busy ? tx("Asking…", "جارٍ السؤال…") : tx("Check the party", "تحققوا من الطرف")}</button>)}
-            <button onClick={() => setOpen(false)} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>
+              : <button disabled={!code.trim() || busy} onClick={check} className={btn.primary}>{busy ? say(T_SEND_ELSEWHERE_UI.asking) : say(T_SEND_ELSEWHERE_UI.checkTheParty)}</button>)}
+            <button onClick={() => setOpen(false)} className={btn.ghost}>{say(UI.cancel)}</button>
           </div>
         </div>
       )}
       <SignDrawer open={signing} onClose={() => setSigning(false)} tone="company" act={{ name: "sendEblAway", subject: ship.id }}
         title={say(sendEblTitleWords(ship.id, found ?? "", platformName))}
-        fields={[{ label: tx("eBL", "سند الشحن"), value: doc.number, mono: true }, { label: tx("To", "إلى"), value: found ?? "" }, { label: tx("Platform", "المنصة"), value: `${platformName} (${platform})` }, { label: tx("Code", "الرمز"), value: code.trim(), mono: true }]}
-        confirmLabel={tx("Send the eBL", "أرسلوا سند الشحن")}
+        fields={[{ label: say(T_SEND_ELSEWHERE_UI.ebl), value: doc.number, mono: true }, { label: say(T_SEND_ELSEWHERE_UI.to), value: found ?? "" }, { label: say(T_SEND_ELSEWHERE_UI.platform), value: `${platformName} (${platform})` }, { label: say(T_SEND_ELSEWHERE_UI.code), value: code.trim(), mono: true }]}
+        confirmLabel={say(T_SEND_ELSEWHERE_UI.sendTheEbl)}
         onSigned={() => { sendEblAway(me.actor, ship.id, doc.id, { name: found ?? "", platform, code: code.trim(), ...listOf(list, platform) }); setOpen(false); }} />
     </>
   );

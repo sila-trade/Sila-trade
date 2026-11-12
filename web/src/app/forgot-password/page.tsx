@@ -5,9 +5,11 @@ import { Loader2 } from "lucide-react";
 import { api } from "@/lib/live/api";
 import { AuthPage, Done, Problem, problemText, useTx } from "@/components/live/auth";
 import { btn, cx, field, label } from "@/components/ui";
+import { A_FORGOT_PASSWORD_UI } from "@/lib/sila/account-ui";
+import { useSay } from "@/components/sila/bits";
 
 export default function ForgotPassword() {
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const [sent, setSent] = useState(false);
   const [pending, setPending] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -19,15 +21,15 @@ export default function ForgotPassword() {
     setPending(false);
   };
   return (
-    <AuthPage title={tx("Set a new password", "عيّنوا كلمة مرور جديدة")} sub={tx("Sila e-mails you a link that works for one hour.", "ترسل إليكم صلة رابطاً صالحاً لمدة ساعة.")}>
-      {sent ? <Done title={tx("Check your e-mail", "تحققوا من بريدكم")}><p className="mt-1 text-muted">{tx("If an account uses that address, the link is on its way.", "إن كان هناك حساب بهذا العنوان فالرابط في الطريق.")}</p></Done> : (
+    <AuthPage title={say(A_FORGOT_PASSWORD_UI.setANewPassword)} sub={say(A_FORGOT_PASSWORD_UI.silaEMailsYouA)}>
+      {sent ? <Done title={say(A_FORGOT_PASSWORD_UI.checkYourEMail)}><p className="mt-1 text-muted">{say(A_FORGOT_PASSWORD_UI.ifAnAccountUsesThat)}</p></Done> : (
         <form onSubmit={submit} className="space-y-4" noValidate>
           <Problem text={problem} />
-          <div><label htmlFor="email" className={label}>{tx("E-mail", "البريد الإلكتروني")}</label><input id="email" name="email" type="email" autoComplete="username" required autoFocus className={cx(field, "ltr")} /></div>
-          <button type="submit" disabled={pending} className={cx(btn.primary, "w-full py-2.5")}>{pending && <Loader2 className="size-4 animate-spin" />}{tx("Send the link", "أرسلوا الرابط")}</button>
+          <div><label htmlFor="email" className={label}>{say(A_FORGOT_PASSWORD_UI.eMail)}</label><input id="email" name="email" type="email" autoComplete="username" required autoFocus className={cx(field, "ltr")} /></div>
+          <button type="submit" disabled={pending} className={cx(btn.primary, "w-full py-2.5")}>{pending && <Loader2 className="size-4 animate-spin" />}{say(A_FORGOT_PASSWORD_UI.sendTheLink)}</button>
         </form>
       )}
-      <p className="mt-5 text-[13px]"><Link href="/login/" className="font-medium text-accent-text">{tx("Back to sign in", "العودة إلى تسجيل الدخول")}</Link></p>
+      <p className="mt-5 text-[13px]"><Link href="/login/" className="font-medium text-accent-text">{say(A_FORGOT_PASSWORD_UI.backToSignIn)}</Link></p>
     </AuthPage>
   );
 }

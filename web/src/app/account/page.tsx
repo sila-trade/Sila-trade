@@ -4,13 +4,12 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Check, Copy, Fingerprint, FolderOpen, KeyRound, KeySquare, Mail, ShieldCheck, Smartphone, Trash2 } from "lucide-react";
-import type { Bi } from "@/lib/i18n";
 import { HOME, logout } from "@/lib/auth";
 import { LIVE } from "@/lib/mode";
 import { api, ApiError } from "@/lib/live/api";
 import { allZones, chooseZone, chosenZone, deviceZone } from "@/lib/time-zone";
 import { accountStepUrl, currentMe, ensureMe, refreshMe, seatOf, subscribeMe } from "@/lib/live/session";
-import { Done, Problem, problemText, useTx } from "@/components/live/auth";
+import { Done, Problem, problemText, useSay, useTx } from "@/components/live/auth";
 import { useT } from "@/components/i18n-provider";
 import { Logo } from "@/components/logo";
 import { LangToggle } from "@/components/lang-toggle";
@@ -18,9 +17,10 @@ import { Badge, btn, Card, cx, field } from "@/components/ui";
 import { DeleteAccountCard } from "@/components/sila/close-account";
 import { deviceZoneWords, emailLinkSentWords, emailUntilWords, removePasskeyWords, revokeKeyWords, tooManyKeysWords } from "@/lib/sila/account-words";
 import { type AccountCredentials as Credentials, type AccountKey as ApiKey, type AccountPage, accountPage, apiKeysCard, KEY_ACCESS } from "@/lib/sila/account-page";
+import { A_ACCOUNT_UI } from "@/lib/sila/account-ui";
+import { UI } from "@/lib/sila/ui-words";
 
 /** A sentence the rules core says (account-words.ts), in the reader's language. */
-const useSay = () => { const tx = useTx(); return (w: Bi) => tx(w.en, w.ar); };
 
 
 /**
@@ -62,7 +62,7 @@ export default function Account() {
           <h1 className="title text-[24px]">{say(page.title)}</h1>
           <p className="mt-1 text-[13.5px] text-muted"><span className="font-medium text-fg">{me.user.name}</span> · <span className="ltr">{me.user.email}</span></p>
         </div>
-        {back === "1" && <Done title={tx("Saved", "تم الحفظ")} />}
+        {back === "1" && <Done title={say(A_ACCOUNT_UI.saved)} />}
         <Problem text={problem} />
 
         <EmailCard current={me.user.email} card={page.email} />
@@ -78,7 +78,7 @@ export default function Account() {
               </div>
             </div>
             <div className="flex flex-wrap gap-2">
-              <Link href={page.papers.open} className={btn.secondary}>{tx("Open", "افتحوا")}</Link>
+              <Link href={page.papers.open} className={btn.secondary}>{say(A_ACCOUNT_UI.open)}</Link>
               <Link href={page.papers.team.href} className={btn.secondary}>{say(page.papers.team.label)}</Link>
             </div>
           </Card>
@@ -97,7 +97,7 @@ export default function Account() {
                 <li key={c.data.id} className="flex items-center gap-3 px-4 py-2.5 text-[13px]">
                   <Smartphone className="size-4 shrink-0 text-muted" />
                   <span className="min-w-0 flex-1"><span className="font-medium">{say(c.name)}</span>{c.when && <span className="block text-[12px] text-muted">{say(c.when)}</span>}</span>
-                  <a href={step("remove", c.data.id)} className="rounded-lg p-1.5 text-muted hover:bg-surface-2 hover:text-bad" aria-label={tx("Turn it off", "أوقفوه")}><Trash2 className="size-4" /></a>
+                  <a href={step("remove", c.data.id)} className="rounded-lg p-1.5 text-muted hover:bg-surface-2 hover:text-bad" aria-label={say(A_ACCOUNT_UI.turnItOff)}><Trash2 className="size-4" /></a>
                 </li>
               ))}
             </ul>
@@ -139,7 +139,7 @@ export default function Account() {
             </div>
             <label className="flex cursor-pointer items-center gap-2 text-[13.5px]">
               <input type="checkbox" checked={page.daily.on} onChange={(e) => void api("POST", "/api/commands/setDigest", { args: [e.target.checked, "daily"], key: `daily-${Date.now()}` }).then(() => refreshMe())} className="size-4 accent-sea-500" />
-              {tx("Send it", "أرسلوه")}
+              {say(A_ACCOUNT_UI.sendIt)}
             </label>
           </Card>
         )}
@@ -149,19 +149,19 @@ export default function Account() {
             <h2 className="text-[15px] font-semibold">{say(page.password.title)}</h2>
             <p className="mt-1 text-[13px] text-muted">{say(page.password.sub)}</p>
           </div>
-          <a href={step("password")} className={btn.secondary}>{tx("Change it", "غيّروها")}</a>
+          <a href={step("password")} className={btn.secondary}>{say(A_ACCOUNT_UI.changeIt)}</a>
         </Card>
         <Card className="flex flex-wrap items-center justify-between gap-3 p-5">
           <div>
             <h2 className="text-[15px] font-semibold">{say(page.data.title)}</h2>
             <p className="mt-1 text-[13px] text-muted">{say(page.data.sub)}</p>
           </div>
-          <a href="/api/auth/my-data" download className={btn.secondary}>{tx("Download", "نزّلوا")}</a>
+          <a href="/api/auth/my-data" download className={btn.secondary}>{say(A_ACCOUNT_UI.download)}</a>
         </Card>
         <DeleteAccountCard />
         <Card className="flex flex-wrap items-center justify-between gap-3 p-5">
           <div className="text-[13.5px]">{say(page.signOut.line)}</div>
-          <button onClick={() => void logout().then(() => router.replace("/login/"))} className={btn.secondary}>{tx("Sign out", "تسجيل الخروج")}</button>
+          <button onClick={() => void logout().then(() => router.replace("/login/"))} className={btn.secondary}>{say(A_ACCOUNT_UI.signOut)}</button>
         </Card>
       </div>
     </main>
@@ -193,11 +193,11 @@ function ApiKeysCard({ orgName }: { orgName: string }) {
     window.history.replaceState(null, "", "/account/");
     api<ApiKey & { key: string }>("POST", "/api/auth/api-keys/issue", { token: back })
       .then((k) => { setFresh(k); void load(); })
-      .catch((e) => setProblem(e instanceof ApiError && e.code === "link_expired" ? tx("No key was made: the request ran out. Ask for it again.", "لم يُنشأ مفتاح: انتهت مهلة الطلب. اطلبوه مجدداً.") : problemText(e, tx)));
-  }, [back, load, tx]);
-  const why = back === "cancelled" ? tx("No key was made: you didn't sign in again.", "لم يُنشأ مفتاح: لم تسجّلوا الدخول مجدداً.")
-    : back === "expired" ? tx("No key was made: the request ran out. Ask for it again.", "لم يُنشأ مفتاح: انتهت مهلة الطلب. اطلبوه مجدداً.")
-    : back === "not_this_person" ? tx("No key was made: sign in again as yourself.", "لم يُنشأ مفتاح: سجّلوا الدخول مجدداً بحسابكم.") : null;
+      .catch((e) => setProblem(e instanceof ApiError && e.code === "link_expired" ? say(A_ACCOUNT_UI.noKeyWasMadeThe) : problemText(e, tx)));
+  }, [back, load, tx, say]);
+  const why = back === "cancelled" ? say(A_ACCOUNT_UI.noKeyWasMadeYou)
+    : back === "expired" ? say(A_ACCOUNT_UI.noKeyWasMadeThe)
+    : back === "not_this_person" ? say(A_ACCOUNT_UI.noKeyWasMadeSign) : null;
   const ask = async () => {
     if (!form?.name.trim()) return;
     setProblem(null);
@@ -223,12 +223,12 @@ function ApiKeysCard({ orgName }: { orgName: string }) {
 
       {fresh && (
         <div className="mt-3">
-          <Done title={tx("Copy your key now: Sila shows it only this once", "انسخوا مفتاحكم الآن: لا تعرضه صلة إلا هذه المرة")}>
+          <Done title={say(A_ACCOUNT_UI.copyYourKeyNowSila)}>
             <div className="mt-2 flex flex-wrap items-center gap-2">
               <code className="ltr min-w-0 flex-1 break-all rounded-lg border border-line bg-white px-3 py-2 font-mono text-[12.5px]">{fresh.key}</code>
-              <button type="button" onClick={() => void copy()} className={btn.secondary}>{copied ? <Check className="size-4" /> : <Copy className="size-4" />}{copied ? tx("Copied", "نُسخ") : tx("Copy", "انسخوا")}</button>
+              <button type="button" onClick={() => void copy()} className={btn.secondary}>{copied ? <Check className="size-4" /> : <Copy className="size-4" />}{copied ? say(A_ACCOUNT_UI.copied) : say(A_ACCOUNT_UI.copy)}</button>
             </div>
-            <button type="button" onClick={() => { setFresh(null); setCopied(false); }} className={cx(btn.ghost, "mt-2")}>{tx("Done", "تم")}</button>
+            <button type="button" onClick={() => { setFresh(null); setCopied(false); }} className={cx(btn.ghost, "mt-2")}>{say(A_ACCOUNT_UI.done)}</button>
           </Done>
         </div>
       )}
@@ -244,22 +244,22 @@ function ApiKeysCard({ orgName }: { orgName: string }) {
                   {say(k.access)}{k.org ? ` · ${L(k.org)}` : ""} · {say(k.dates)}
                 </span>
               </span>
-              <button type="button" onClick={() => void revoke(k.data.id)} className="rounded-lg p-1.5 text-muted hover:bg-surface-2 hover:text-bad" aria-label={say(revokeKeyWords(k.data.name))} title={tx("Revoke", "إلغاء")}><Trash2 className="size-4" /></button>
+              <button type="button" onClick={() => void revoke(k.data.id)} className="rounded-lg p-1.5 text-muted hover:bg-surface-2 hover:text-bad" aria-label={say(revokeKeyWords(k.data.name))} title={say(A_ACCOUNT_UI.revoke)}><Trash2 className="size-4" /></button>
             </li>
           ))}
         </ul>
       )}
 
       {form === null ? (
-        <button type="button" disabled={card.rows.length >= max} onClick={() => { setForm({ name: "", access: "read", days: 90 }); setProblem(null); }} className={cx(btn.primary, "mt-4")}><KeySquare className="size-4" />{tx("Create a key", "أنشئوا مفتاحاً")}</button>
+        <button type="button" disabled={card.rows.length >= max} onClick={() => { setForm({ name: "", access: "read", days: 90 }); setProblem(null); }} className={cx(btn.primary, "mt-4")}><KeySquare className="size-4" />{say(A_ACCOUNT_UI.createAKey)}</button>
       ) : (
         <div className="mt-4 space-y-3 rounded-xl border border-line p-4">
           <label className="block text-[13px]">
-            <span className="font-medium">{tx("Name", "الاسم")}</span>
-            <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} maxLength={60} autoFocus placeholder={tx("e.g. Our ERP", "مثلاً: نظامنا المحاسبي")} className={cx(field, "mt-1 w-full")} />
+            <span className="font-medium">{say(A_ACCOUNT_UI.name)}</span>
+            <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} maxLength={60} autoFocus placeholder={say(A_ACCOUNT_UI.eGOurErp)} className={cx(field, "mt-1 w-full")} />
           </label>
           <fieldset className="text-[13px]">
-            <legend className="font-medium">{tx("What it may do", "ما يمكنه فعله")}</legend>
+            <legend className="font-medium">{say(A_ACCOUNT_UI.whatItMayDo)}</legend>
             {(["read", "act"] as const).map((a) => (
               <label key={a} className="mt-1.5 flex cursor-pointer items-start gap-2">
                 <input type="radio" name="access" checked={form.access === a} onChange={() => setForm({ ...form, access: a })} className="mt-0.5 accent-sea-500" />
@@ -268,23 +268,23 @@ function ApiKeysCard({ orgName }: { orgName: string }) {
             ))}
           </fieldset>
           <label className="block text-[13px]">
-            <span className="font-medium">{tx("Works for", "يعمل لمدة")}</span>
+            <span className="font-medium">{say(A_ACCOUNT_UI.worksFor)}</span>
             <select value={form.days} onChange={(e) => setForm({ ...form, days: Number(e.target.value) === 365 ? 365 : 90 })} className={cx(field, "mt-1 block")}>
-              <option value={90}>{tx("90 days", "90 يوماً")}</option>
-              <option value={365}>{tx("One year", "سنة واحدة")}</option>
+              <option value={90}>{say(A_ACCOUNT_UI.n90Days)}</option>
+              <option value={365}>{say(A_ACCOUNT_UI.oneYear)}</option>
             </select>
           </label>
           <p className="text-[12px] text-muted">{say(card.formNote)}</p>
           <div className="flex flex-wrap gap-2">
-            <button type="button" disabled={!form.name.trim()} onClick={() => void ask()} className={btn.primary}>{tx("Sign in again and create", "سجّلوا الدخول مجدداً وأنشئوه")}</button>
-            <button type="button" onClick={() => { setForm(null); setProblem(null); }} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>
+            <button type="button" disabled={!form.name.trim()} onClick={() => void ask()} className={btn.primary}>{say(A_ACCOUNT_UI.signInAgainAndCreate)}</button>
+            <button type="button" onClick={() => { setForm(null); setProblem(null); }} className={btn.ghost}>{say(UI.cancel)}</button>
           </div>
         </div>
       )}
       {problem && <div className="mt-3"><Problem text={problem} /></div>}
 
       <details className="mt-3 text-[12.5px] text-muted">
-        <summary className="cursor-pointer select-none font-medium text-fg">{tx("How to use a key", "كيف تستخدم المفتاح")}</summary>
+        <summary className="cursor-pointer select-none font-medium text-fg">{say(A_ACCOUNT_UI.howToUseAKey)}</summary>
         <div className="ltr mt-2 space-y-1 font-mono text-[12px]">
           <div>Authorization: Bearer sila_…</div>
           <div>GET {origin}/api/state</div>
@@ -313,7 +313,7 @@ function EmailCard({ current, card }: { current: string; card: AccountPage["emai
     setProblem(null);
     // the person signs in again first (an open browser isn't them); the link goes out once they have
     try { const r = await api<{ reauth: string }>("POST", "/api/auth/email", { email: v.trim() }); window.location.assign(withLang(r.reauth, lang)); }
-    catch (e) { setProblem(e instanceof ApiError && e.code === "email_taken" ? tx("Another Sila account uses this address.", "يستخدم حساب آخر في صلة هذا العنوان.") : problemText(e, tx)); }
+    catch (e) { setProblem(e instanceof ApiError && e.code === "email_taken" ? say(A_ACCOUNT_UI.anotherSilaAccountUsesThis) : problemText(e, tx)); }
   };
   return (
     <Card className="p-5">
@@ -325,17 +325,17 @@ function EmailCard({ current, card }: { current: string; card: AccountPage["emai
       {v === null ? (
         <div className="mt-3 flex flex-wrap items-center gap-3">
           <span className="ltr text-[13.5px] font-medium">{current}</span>
-          <button type="button" onClick={() => { setV(""); setSent(null); }} className={btn.secondary}>{tx("Change it", "غيّروه")}</button>
+          <button type="button" onClick={() => { setV(""); setSent(null); }} className={btn.secondary}>{say(A_ACCOUNT_UI.changeIt2)}</button>
         </div>
       ) : (
         <div className="mt-3 flex flex-wrap items-center gap-2">
-          <input type="email" value={v} onChange={(e) => setV(e.target.value)} autoComplete="email" autoFocus aria-label={tx("New e-mail", "البريد الجديد")} className={cx(field, "ltr min-w-[240px] flex-1")} />
-          <button type="button" disabled={!ok} onClick={() => void send()} className={btn.primary}>{tx("Send the link", "أرسلوا الرابط")}</button>
-          <button type="button" onClick={() => { setV(null); setProblem(null); }} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>
+          <input type="email" value={v} onChange={(e) => setV(e.target.value)} autoComplete="email" autoFocus aria-label={say(A_ACCOUNT_UI.newEMail)} className={cx(field, "ltr min-w-[240px] flex-1")} />
+          <button type="button" disabled={!ok} onClick={() => void send()} className={btn.primary}>{say(A_ACCOUNT_UI.sendTheLink)}</button>
+          <button type="button" onClick={() => { setV(null); setProblem(null); }} className={btn.ghost}>{say(UI.cancel)}</button>
         </div>
       )}
       {(sent || back === "sent") && <div className="mt-3"><Done title={say(emailLinkSentWords(sent))}><p className="mt-0.5 text-muted">{say(emailUntilWords(current))}</p></Done></div>}
-      {back && back !== "sent" && <div className="mt-3"><Problem text={tx("The e-mail wasn't changed: sign in again as yourself to change it.", "لم يتغيّر البريد: سجّلوا الدخول مجدداً بحسابكم لتغييره.")} /></div>}
+      {back && back !== "sent" && <div className="mt-3"><Problem text={say(A_ACCOUNT_UI.theEMailWasnT)} /></div>}
       {problem && <div className="mt-3"><Problem text={problem} /></div>}
     </Card>
   );

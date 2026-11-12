@@ -9,9 +9,10 @@ import { recordStep } from "@/lib/sila/store";
 import type { Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { btn, cx, field, label } from "../ui";
-import { useNow, useSay, useTx } from "./bits";
+import { useNow, useSay } from "./bits";
 import { Cites } from "./law";
 import { StepList } from "./steps";
+import { T_ENDING_UI } from "@/lib/sila/trade-ui";
 
 /**
  * What follows the declaration, to the goods free to sell (ending.ts): the duty, each body's decision, customs' release
@@ -21,7 +22,7 @@ import { StepList } from "./steps";
  */
 export function EndingCard({ s, me, className, card }: { s: Shipment; me: Me; className?: string; card?: EndingCardModel }) {
   const { L, lang } = useT();
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   const now = useNow();
   // (the card as the page model has it: own-cards.ts endingCard)
   const c = card ?? endingCard(me.st, s, now);
@@ -35,7 +36,7 @@ export function EndingCard({ s, me, className, card }: { s: Shipment; me: Me; cl
         name: L(x.name), done: L(c.steps[i].name),
         state: x.state === "done" ? "done" : x.id === cur || x.state === "held" ? "current" : "later",
         meta: x.rec && <>{x.rec.ref && <span className="ltr font-mono">{x.rec.ref}</span>}{x.rec.ref && " · "}{fmtDate(x.rec.on, lang)}{(x.rec.by || x.rec.org) && <> · {who(x.rec.by, x.rec.org)}</>}</>,
-        hint: <>{x.hint && L(x.hint)}{x.due && <> · {tx("by", "بحلول")} {fmtDate(x.due, lang)}</>}{x.cite && <> <Cites cs={x.cite} /></>}</>,
+        hint: <>{x.hint && L(x.hint)}{x.due && <> · {say(T_ENDING_UI.by)} {fmtDate(x.due, lang)}</>}{x.cite && <> <Cites cs={x.cite} /></>}</>,
         body: <StepBody s={s} me={me} x={x} can={can} />,
       }))} />
   );
@@ -43,16 +44,16 @@ export function EndingCard({ s, me, className, card }: { s: Shipment; me: Me; cl
 
 function StepBody({ s, me, x, can }: { s: Shipment; me: Me; x: EndStep; can: boolean }) {
   const { L, lang } = useT();
-  const tx = useTx();
+  const say = useSay();
   // held: what the body decided so far, with its reference
   const sofar = x.state === "held" && x.rec?.what && <p><span className="font-semibold">{L(x.rec.what)}</span>{x.rec.ref && <> · <span className="ltr font-mono">{x.rec.ref}</span></>} · {fmtDate(x.rec.on, lang)}</p>;
-  const hint = <>{sofar}<p className="text-muted">{x.hint && L(x.hint)}{x.due && <> · {tx("by", "بحلول")} {fmtDate(x.due, lang)}</>}</p></>;
+  const hint = <>{sofar}<p className="text-muted">{x.hint && L(x.hint)}{x.due && <> · {say(T_ENDING_UI.by)} {fmtDate(x.due, lang)}</>}</p></>;
   if (!can || !recordable(x.id)) return hint;
   return <>{hint}<RecordForm s={s} me={me} x={x} /></>;
 }
 
 function RecordForm({ s, me, x }: { s: Shipment; me: Me; x: EndStep }) {
-  const tx = useTx();
+  const say = useSay();
   const { L } = useT();
   const decision = !!x.says;
   const [kind, setKind] = useState<Recorded>("released");
@@ -65,7 +66,7 @@ function RecordForm({ s, me, x }: { s: Shipment; me: Me; x: EndStep }) {
     <div className="space-y-2.5">
       {decision && (
         <fieldset className="flex flex-wrap gap-2">
-          <legend className="sr-only">{tx("Its decision", "قرارها")}</legend>
+          <legend className="sr-only">{say(T_ENDING_UI.itsDecision)}</legend>
           {x.says!.map(({ kind: k, name }) => (
             <label key={k} className={cx("flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-1.5", kind === k ? "border-sea-400 bg-accent-soft" : "border-line")}>
               <input type="radio" name={`decision-${x.id}`} checked={kind === k} onChange={() => setKind(k)} className="size-4" />
@@ -74,11 +75,11 @@ function RecordForm({ s, me, x }: { s: Shipment; me: Me; x: EndStep }) {
           ))}
         </fieldset>
       )}
-      {needsRef && <div><label htmlFor={`ref-${x.id}`} className={label}>{decision ? tx("Its reference, from its notice", "مرجعها، من إشعارها") : tx("Reference", "المرجع")}</label>
+      {needsRef && <div><label htmlFor={`ref-${x.id}`} className={label}>{decision ? say(T_ENDING_UI.itsReferenceFromItsNotice) : say(T_ENDING_UI.reference)}</label>
         <input id={`ref-${x.id}`} value={ref} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr py-2 font-mono")} /></div>}
-      <div><label htmlFor={`on-${x.id}`} className={label}>{tx("On", "بتاريخ")}</label>
+      <div><label htmlFor={`on-${x.id}`} className={label}>{say(T_ENDING_UI.on)}</label>
         <input id={`on-${x.id}`} type="date" value={on} max={kwDayOf(new Date().toISOString())} onChange={(e) => setOn(e.target.value)} className={cx(field, "ltr py-2")} /></div>
-      <button disabled={!ready} onClick={go} className={cx(btn.primary, "w-full sm:w-auto")}>{tx("Record it", "سجّلوه")}</button>
+      <button disabled={!ready} onClick={go} className={cx(btn.primary, "w-full sm:w-auto")}>{say(T_ENDING_UI.recordIt)}</button>
     </div>
   );
 }

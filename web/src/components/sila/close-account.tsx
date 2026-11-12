@@ -14,6 +14,8 @@ import { btn, Card, cx } from "../ui";
 import { useSay, useTx } from "./bits";
 import { closeAccountWords, closeTitleWords } from "@/lib/sila/org-words";
 import { andMoreWords } from "@/lib/sila/count-words";
+import { T_CLOSE_ACCOUNT_UI } from "@/lib/sila/trade-ui";
+import { UI } from "@/lib/sila/ui-words";
 
 // Closing what is one's own on Sila: a company's admin closes the company's account (actions.ts closeCompany), and a
 // person deletes their own account (server: auth/account-deletion.ts). Names stay on the files' records; addresses and
@@ -22,25 +24,25 @@ import { andMoreWords } from "@/lib/sila/count-words";
 /** A company's admin closing its account, signed, once no file it is on is still in progress. */
 export function CloseCompanyCard({ me }: { me: Me }) {
   const { L } = useT();
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   const router = useRouter();
   const [sign, setSign] = useState(false);
   if (!canCloseCompany(me.st, me.actor)) return null;
   const open = me.st.shipments.filter((s) => !s.cancelled && !isDeclared(s) && (partiesOf(s).includes(me.org.id) || s.line === me.org.id || s.awaitingBroker === me.org.id));
   return (
     <Card className="p-5">
-      <h2 className="text-[15px] font-semibold">{tx("Close the company's account", "إغلاق حساب الشركة")}</h2>
+      <h2 className="text-[15px] font-semibold">{say(T_CLOSE_ACCOUNT_UI.closeTheCompanySAccount)}</h2>
       <p className="mt-1 text-[13px] text-muted">{say(closeAccountWords(L(me.org.short)))}</p>
       {open.length
-        ? <p className="mt-3 text-[13px]">{tx("Finish or cancel these files first:", "أكملوا هذه الملفات أو ألغوها أولاً:")} {open.slice(0, 5).map((s, i) => <span key={s.id}>{i > 0 && tx(", ", "، ")}<bdi className="whitespace-nowrap font-mono text-[12.5px]">{s.id}</bdi></span>)}{open.length > 5 && say(andMoreWords(open.length - 5))}</p>
-        : <button onClick={() => setSign(true)} className={cx(btn.secondary, "mt-4 text-bad")}>{tx("Close the account", "أغلقوا الحساب")}</button>}
+        ? <p className="mt-3 text-[13px]">{say(T_CLOSE_ACCOUNT_UI.finishOrCancelTheseFiles)} {open.slice(0, 5).map((s, i) => <span key={s.id}>{i > 0 && say(T_CLOSE_ACCOUNT_UI.text)}<bdi className="whitespace-nowrap font-mono text-[12.5px]">{s.id}</bdi></span>)}{open.length > 5 && say(andMoreWords(open.length - 5))}</p>
+        : <button onClick={() => setSign(true)} className={cx(btn.secondary, "mt-4 text-bad")}>{say(T_CLOSE_ACCOUNT_UI.closeTheAccount)}</button>}
       <SignDrawer open={sign} onClose={() => setSign(false)} tone="danger" act={{ name: "closeCompany" }}
         signer={{ name: me.person.name, role: me.person.role, org: me.org.name }}
         title={say(closeTitleWords(L(me.org.short)))}
-        fields={[{ label: tx("Company", "الشركة"), value: L(me.org.name) },
-          { label: tx("Access", "الصلاحيات"), value: tx("Ends for everyone at the company", "تنتهي لكل من في الشركة") },
-          { label: tx("Files", "الملفات"), value: tx("Declared and cancelled files stay, as the record", "تبقى الملفات المقدَّم بيانها والملغاة سجلاً") }]}
-        confirmLabel={tx("Close the account", "أغلقوا الحساب")}
+        fields={[{ label: say(UI.company), value: L(me.org.name) },
+          { label: say(T_CLOSE_ACCOUNT_UI.access), value: say(T_CLOSE_ACCOUNT_UI.endsForEveryoneAtThe) },
+          { label: say(T_CLOSE_ACCOUNT_UI.files), value: say(T_CLOSE_ACCOUNT_UI.declaredAndCancelledFilesStay) }]}
+        confirmLabel={say(T_CLOSE_ACCOUNT_UI.closeTheAccount)}
         onSigned={async () => { await closeCompany(me.actor); router.replace("/workspaces/"); }} />
     </Card>
   );
@@ -51,7 +53,7 @@ export function CloseCompanyCard({ me }: { me: Me }) {
  * without anyone); otherwise they sign in again, and back here the deletion goes through and they are signed out.
  */
 export function DeleteAccountCard() {
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const { lang } = useT();
   const [confirm, setConfirm] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -64,11 +66,11 @@ export function DeleteAccountCard() {
     window.history.replaceState(null, "", "/account/");
     api("POST", "/api/auth/delete/confirm", { token: back })
       .then(() => window.location.replace("/login/?deleted=1"))
-      .catch((e) => setProblem(e instanceof ApiError && e.code === "link_expired" ? tx("Nothing was deleted: the request ran out. Ask for it again.", "لم يُحذف شيء: انتهت مهلة الطلب. اطلبوه مجدداً.") : problemText(e, tx)));
-  }, [back, tx]);
-  const why = back === "cancelled" ? tx("Nothing was deleted: you didn't sign in again.", "لم يُحذف شيء: لم تسجّلوا الدخول مجدداً.")
-    : back === "expired" ? tx("Nothing was deleted: the request ran out. Ask for it again.", "لم يُحذف شيء: انتهت مهلة الطلب. اطلبوه مجدداً.")
-    : back === "not_this_person" ? tx("Nothing was deleted: sign in again as yourself.", "لم يُحذف شيء: سجّلوا الدخول مجدداً بحسابكم.") : null;
+      .catch((e) => setProblem(e instanceof ApiError && e.code === "link_expired" ? say(T_CLOSE_ACCOUNT_UI.nothingWasDeletedTheRequest) : problemText(e, tx)));
+  }, [back, tx, say]);
+  const why = back === "cancelled" ? say(T_CLOSE_ACCOUNT_UI.nothingWasDeletedYouDidn)
+    : back === "expired" ? say(T_CLOSE_ACCOUNT_UI.nothingWasDeletedTheRequest)
+    : back === "not_this_person" ? say(T_CLOSE_ACCOUNT_UI.nothingWasDeletedSignIn) : null;
   const ask = async () => {
     setProblem(null);
     try { const r = await api<{ reauth: string }>("POST", "/api/auth/delete"); window.location.assign(withLang(r.reauth, lang)); }
@@ -76,15 +78,15 @@ export function DeleteAccountCard() {
   };
   return (
     <Card className="p-5">
-      <h2 className="text-[15px] font-semibold">{tx("Delete your account", "حذف حسابكم")}</h2>
-      <p className="mt-1 text-[13px] text-muted">{tx("You leave every company you work for, and your sign-in and e-mail address are deleted. Your name stays on what you did on files, as the record the law keeps.", "تغادرون كل شركة تعملون فيها، ويُحذف دخولكم وبريدكم الإلكتروني. يبقى اسمكم على ما قمتم به في الملفات، سجلاً كما يقتضي القانون.")}</p>
+      <h2 className="text-[15px] font-semibold">{say(T_CLOSE_ACCOUNT_UI.deleteYourAccount)}</h2>
+      <p className="mt-1 text-[13px] text-muted">{say(T_CLOSE_ACCOUNT_UI.youLeaveEveryCompanyYou)}</p>
       {(problem ?? why) && <div className="mt-3"><Problem text={problem ?? why} /></div>}
       {confirm
         ? <div className="mt-4 flex flex-wrap gap-2">
-            <button onClick={() => void ask()} className={cx(btn.secondary, "text-bad")}>{tx("Sign in again to delete it", "سجّلوا الدخول مجدداً لحذفه")}</button>
-            <button onClick={() => setConfirm(false)} className={btn.ghost}>{tx("Keep it", "أبقوه")}</button>
+            <button onClick={() => void ask()} className={cx(btn.secondary, "text-bad")}>{say(T_CLOSE_ACCOUNT_UI.signInAgainToDelete)}</button>
+            <button onClick={() => setConfirm(false)} className={btn.ghost}>{say(T_CLOSE_ACCOUNT_UI.keepIt)}</button>
           </div>
-        : <button onClick={() => setConfirm(true)} className={cx(btn.secondary, "mt-4 text-bad")}>{tx("Delete the account", "احذفوا الحساب")}</button>}
+        : <button onClick={() => setConfirm(true)} className={cx(btn.secondary, "mt-4 text-bad")}>{say(T_CLOSE_ACCOUNT_UI.deleteTheAccount)}</button>}
     </Card>
   );
 }

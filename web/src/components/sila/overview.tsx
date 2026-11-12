@@ -27,6 +27,7 @@ function withRef(text: string, id: string) {
 
 import { liveFiles, needsYou } from "@/lib/sila/desk-card";
 import { fileHref } from "@/lib/sila/actions";
+import { T_OVERVIEW_UI } from "@/lib/sila/trade-ui";
 export { liveFiles, needsYou };
 
 export function NeedsYou({ me, block }: { me: Me; block: PageBlock }) {
@@ -58,14 +59,14 @@ export function NeedsYou({ me, block }: { me: Me; block: PageBlock }) {
                   {r.meta?.ref ? <span className="mt-0.5 flex min-w-0 text-[12.5px] text-muted"><span className="truncate">{r.line && say(r.line)}</span><span className="shrink-0">&nbsp;· <span className="ltr font-mono text-[12px] text-sea-600 underline decoration-sea-300 underline-offset-2">{r.meta.ref}</span></span></span>
                     : r.line && <span className="mt-0.5 block truncate text-[12.5px] text-muted">{say(r.line)}</span>}
                 </Link>
-                {r.kind === "answer" ? <Link href={href} className={cx(btn.primary, "px-3 py-1.5")}>{tx("Answer", "أجيبوا")}<ChevronRight className="size-4 rtl:-scale-x-100" /></Link>
-                  : !s || !p ? <Link href={href} className={cx(btn.secondary, "px-3 py-1.5")}>{tx("Open", "افتحوا")}<ChevronRight className="size-4 rtl:-scale-x-100" /></Link>
+                {r.kind === "answer" ? <Link href={href} className={cx(btn.primary, "px-3 py-1.5")}>{say(T_OVERVIEW_UI.answer)}<ChevronRight className="size-4 rtl:-scale-x-100" /></Link>
+                  : !s || !p ? <Link href={href} className={cx(btn.secondary, "px-3 py-1.5")}>{say(T_OVERVIEW_UI.open)}<ChevronRight className="size-4 rtl:-scale-x-100" /></Link>
                   : p.primary?.kind === "submit" ? <button onClick={() => setSel({ s, key: (p.primary as { key: string }).key })} className={cx(btn.primary, "px-3 py-1.5")}><FileUp className="size-4" />{p.primary.label}</button>
                   // the broker is chosen on the shipment itself
                   : p.primary?.kind === "broker" ? <Link href={`${href}#broker`} className={cx(btn.primary, "px-3 py-1.5")}>{p.primary.label}<ChevronRight className="size-4 rtl:-scale-x-100" /></Link>
                   // a card on the file's own page (the order to answer): the file, opened at it
                   : p.primary?.kind === "link" && p.primary.href.startsWith("#") ? <Link href={`${href}${p.primary.href}`} className={cx(btn.primary, "px-3 py-1.5")}>{p.primary.label}<ChevronRight className="size-4 rtl:-scale-x-100" /></Link>
-                  : <Link href={href} className={cx(btn.secondary, "px-3 py-1.5")}>{tx("Open", "افتحوا")}<ChevronRight className="size-4 rtl:-scale-x-100" /></Link>}
+                  : <Link href={href} className={cx(btn.secondary, "px-3 py-1.5")}>{say(T_OVERVIEW_UI.open)}<ChevronRight className="size-4 rtl:-scale-x-100" /></Link>}
               </li>
             );
           })}

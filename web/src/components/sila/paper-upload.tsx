@@ -17,6 +17,8 @@ import type { Me } from "@/lib/sila/me";
 import { addPaper, renewPaper } from "@/lib/sila/store";
 import type { DocType } from "@/lib/sila/types";
 import { newPaperWords, pagesWords } from "@/lib/sila/upload-words";
+import { T_PAPER_UPLOAD_UI } from "@/lib/sila/trade-ui";
+import { UI } from "@/lib/sila/ui-words";
 
 /** Who issues each of a company's papers in Kuwait, and how long it runs. */
 export const ISSUER: Partial<Record<DocType, { en: string; ar: string; years?: number }>> = {
@@ -73,9 +75,9 @@ export function PaperUpload({ me, type, onClose }: { me: Me; type: DocType; onCl
   return (
     <>
       <Modal open={!sign} onClose={onClose} wide={file && LIVE ? autofillWidth(auto) : false} title={title}
-        footer={<>{(entryWrong || (file && (idsWrong || namesWrong))) && <span className="me-auto self-center text-[12px] text-muted">{entryWrong ?? (namesWrong ? tx("Name who it authorises to sign", "اذكروا من تفوّضونهم بالتوقيع") : type === "BANKLIC" ? tx("Give the bank's BIC, as on the licence", "أدخلوا رمز BIC للبنك كما في الترخيص") : tx("Give the carrier code", "أدخلوا رمز الناقل"))}</span>}<button onClick={onClose} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button><button disabled={!file || idsWrong || namesWrong || (LIVE && (!entered || !!entryWrong))} onClick={() => setSign(true)} className={btn.primary}>{isNew ? tx("Sign and add", "وقّعوا وأضيفوا") : tx("Sign and replace", "وقّعوا واستبدلوا")}</button></>}>
-        {PAPER_BASIS[type] && <p className="mb-2 text-[12px] text-muted">{tx("Asked under", "مطلوبة بموجب")} <Cites cs={PAPER_BASIS[type]!} /></p>}
-        <p className="text-[13px] text-muted">{isNew ? tx("Sila's reviewer checks it. It stays on your company's account, and every shipment uses it from there.", "يراجعها مراجع صلة، وتبقى في حساب شركتكم وتستخدمها كل شحنة من هناك.") : tx("It replaces the current one for your open shipments and your broker. The old one stays on the record.", "تحل محل الحالية لشحناتكم المفتوحة ولدى مخلّصكم، وتبقى القديمة في السجل.")}</p>
+        footer={<>{(entryWrong || (file && (idsWrong || namesWrong))) && <span className="me-auto self-center text-[12px] text-muted">{entryWrong ?? (namesWrong ? say(T_PAPER_UPLOAD_UI.nameWhoItAuthorisesTo) : type === "BANKLIC" ? say(T_PAPER_UPLOAD_UI.giveTheBankSBic) : say(T_PAPER_UPLOAD_UI.giveTheCarrierCode))}</span>}<button onClick={onClose} className={btn.ghost}>{say(UI.cancel)}</button><button disabled={!file || idsWrong || namesWrong || (LIVE && (!entered || !!entryWrong))} onClick={() => setSign(true)} className={btn.primary}>{isNew ? say(T_PAPER_UPLOAD_UI.signAndAdd) : say(T_PAPER_UPLOAD_UI.signAndReplace)}</button></>}>
+        {PAPER_BASIS[type] && <p className="mb-2 text-[12px] text-muted">{say(T_PAPER_UPLOAD_UI.askedUnder)} <Cites cs={PAPER_BASIS[type]!} /></p>}
+        <p className="text-[13px] text-muted">{isNew ? say(T_PAPER_UPLOAD_UI.silaSReviewerChecksIt) : say(T_PAPER_UPLOAD_UI.itReplacesTheCurrentOne)}</p>
         {file && LIVE && entered ? (
           <div className="mt-4"><AutofillForm a={auto} type={type} value={entered} onChange={(read) => {
             // a banking licence's BIC, read by Autofill, goes to the bank's code below
@@ -84,11 +86,11 @@ export function PaperUpload({ me, type, onClose }: { me: Me; type: DocType; onCl
             setEntered(e);
           }} st={st} parties={[]} /></div>
         ) : file ? (
-          <div className="mt-4 rounded-xl border border-line bg-surface-2 px-4 py-3 text-[13px]"><span className="font-medium">{file.name}</span><span className="block text-[12px] text-muted">{tx("Ready to sign.", "جاهز للتوقيع.")}</span></div>
+          <div className="mt-4 rounded-xl border border-line bg-surface-2 px-4 py-3 text-[13px]"><span className="font-medium">{file.name}</span><span className="block text-[12px] text-muted">{say(T_PAPER_UPLOAD_UI.readyToSign)}</span></div>
         ) : (
           <div className="mt-4 grid gap-2 sm:grid-cols-2">
-            <button onClick={() => input.current?.click()} className={btn.secondary}><FileUp className="size-4" />{tx("Choose the file", "اختاروا الملف")}</button>
-            {!LIVE && <button onClick={() => { setFile({ name: `${DOC[type].name.en}.pdf` }); setEntered(example(me, type)); }} className={btn.secondary}><Sparkles className="size-4" />{tx("Use an example document", "استخدموا مستنداً مثالاً")}</button>}
+            <button onClick={() => input.current?.click()} className={btn.secondary}><FileUp className="size-4" />{say(T_PAPER_UPLOAD_UI.chooseTheFile)}</button>
+            {!LIVE && <button onClick={() => { setFile({ name: `${DOC[type].name.en}.pdf` }); setEntered(example(me, type)); }} className={btn.secondary}><Sparkles className="size-4" />{say(T_PAPER_UPLOAD_UI.useAnExampleDocument)}</button>}
             {failed && <span role="alert" className="text-[12.5px] text-bad sm:col-span-2">{failed}</span>}
             <input ref={input} type="file" multiple className="hidden" accept=".pdf,image/*" onChange={async (e) => {
               const fs = Array.from(e.target.files ?? []);
@@ -109,39 +111,39 @@ export function PaperUpload({ me, type, onClose }: { me: Me; type: DocType; onCl
         )}
         {file && type === "CR" && (
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            <div className="sm:col-span-2"><label htmlFor="p-name" className={labelCls}>{tx("Legal name, as on it", "الاسم القانوني كما فيه")}</label><input id="p-name" value={det.name ?? ""} onChange={(e) => setDet({ ...det, name: e.target.value })} className={field} /></div>
-            <div className="sm:col-span-2"><label htmlFor="p-address" className={labelCls}>{tx("Registered address, as on it", "العنوان المسجّل كما فيه")}</label><input id="p-address" value={det.address ?? ""} onChange={(e) => setDet({ ...det, address: e.target.value })} className={field} /></div>
+            <div className="sm:col-span-2"><label htmlFor="p-name" className={labelCls}>{say(T_PAPER_UPLOAD_UI.legalNameAsOnIt)}</label><input id="p-name" value={det.name ?? ""} onChange={(e) => setDet({ ...det, name: e.target.value })} className={field} /></div>
+            <div className="sm:col-span-2"><label htmlFor="p-address" className={labelCls}>{say(T_PAPER_UPLOAD_UI.registeredAddressAsOnIt)}</label><input id="p-address" value={det.address ?? ""} onChange={(e) => setDet({ ...det, address: e.target.value })} className={field} /></div>
           </div>
         )}
         {file && asksNames && (
           <div className="mt-4">
-            <label htmlFor="p-signatories" className={labelCls}>{tx("Who it authorises to sign, one name per line", "من تفوّضهم بالتوقيع، اسماً في كل سطر")}</label>
+            <label htmlFor="p-signatories" className={labelCls}>{say(T_PAPER_UPLOAD_UI.whoItAuthorisesToSign)}</label>
             <textarea id="p-signatories" rows={3} value={signers} onChange={(e) => setSigners(e.target.value)} className={field} />
-            <span className="mt-1 block text-[12px] text-muted">{tx("On your links, the person signing chooses their name from this list.", "على روابطكم، يختار الموقّع اسمه من هذه القائمة.")}</span>
+            <span className="mt-1 block text-[12px] text-muted">{say(T_PAPER_UPLOAD_UI.onYourLinksThePerson)}</span>
           </div>
         )}
         {file && type === "BANKLIC" && (
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            <div><label htmlFor="p-bic" className={labelCls}>{tx("BIC (SWIFT code)", "رمز BIC (سويفت)")}</label><input id="p-bic" value={ids.bic} onChange={(e) => setIds({ ...ids, bic: e.target.value })} className={`${field} ltr`} maxLength={11} />
-              {!!ids.bic.trim() && !validBic(ids.bic) && <span className="mt-1 block text-[12px] text-bad">{tx("As on the licence: 4 letters for the bank, KW, 2 for its city, and 3 more for a branch (SILAKWKW)", "كما في الترخيص: 4 أحرف للبنك ثم KW ثم حرفان للمدينة، و3 أخرى للفرع (SILAKWKW)")}</span>}</div>
-            <div><label htmlFor="p-lei" className={labelCls}>{tx("LEI, if it has one", "معرّف LEI إن وُجد")}</label><input id="p-lei" value={ids.lei} onChange={(e) => setIds({ ...ids, lei: e.target.value })} className={`${field} ltr`} maxLength={20} />
-              {!!ids.lei.trim() && !validLei(ids.lei) && <span className="mt-1 block text-[12px] text-bad">{tx("Not a valid LEI", "ليس معرّف LEI صحيحاً")}</span>}</div>
+            <div><label htmlFor="p-bic" className={labelCls}>{say(T_PAPER_UPLOAD_UI.bicSwiftCode)}</label><input id="p-bic" value={ids.bic} onChange={(e) => setIds({ ...ids, bic: e.target.value })} className={`${field} ltr`} maxLength={11} />
+              {!!ids.bic.trim() && !validBic(ids.bic) && <span className="mt-1 block text-[12px] text-bad">{say(T_PAPER_UPLOAD_UI.asOnTheLicence4)}</span>}</div>
+            <div><label htmlFor="p-lei" className={labelCls}>{say(T_PAPER_UPLOAD_UI.leiIfItHasOne)}</label><input id="p-lei" value={ids.lei} onChange={(e) => setIds({ ...ids, lei: e.target.value })} className={`${field} ltr`} maxLength={20} />
+              {!!ids.lei.trim() && !validLei(ids.lei) && <span className="mt-1 block text-[12px] text-bad">{say(T_PAPER_UPLOAD_UI.notAValidLei)}</span>}</div>
           </div>
         )}
         {file && type === "CARRIAGE" && (
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            <div><label htmlFor="p-prov" className={labelCls}>{tx("You carry as", "تنقلون بصفتكم")}</label>
+            <div><label htmlFor="p-prov" className={labelCls}>{say(T_PAPER_UPLOAD_UI.youCarryAs)}</label>
               <select id="p-prov" value={ids.provider} onChange={(e) => setIds({ ...ids, provider: e.target.value as "SMDG" | "NMFTA" })} className={field}>
-                <option value="SMDG">{tx("A shipping line (SMDG code)", "خط ملاحي (رمز SMDG)")}</option>
-                <option value="NMFTA">{tx("A carrier without its own ships (SCAC)", "ناقل لا يملك سفناً (رمز SCAC)")}</option>
+                <option value="SMDG">{say(T_PAPER_UPLOAD_UI.aShippingLineSmdgCode)}</option>
+                <option value="NMFTA">{say(T_PAPER_UPLOAD_UI.aCarrierWithoutItsOwn)}</option>
               </select></div>
-            <div><label htmlFor="p-code" className={labelCls}>{tx("Carrier code", "رمز الناقل")}</label><input id="p-code" value={ids.code} onChange={(e) => setIds({ ...ids, code: e.target.value })} className={`${field} ltr`} maxLength={4} />
-              {!!ids.code.trim() && !validCarrierCode(ids.code) && <span className="mt-1 block text-[12px] text-bad">{tx("2 to 4 letters", "من 2 إلى 4 أحرف")}</span>}</div>
+            <div><label htmlFor="p-code" className={labelCls}>{say(T_PAPER_UPLOAD_UI.carrierCode)}</label><input id="p-code" value={ids.code} onChange={(e) => setIds({ ...ids, code: e.target.value })} className={`${field} ltr`} maxLength={4} />
+              {!!ids.code.trim() && !validCarrierCode(ids.code) && <span className="mt-1 block text-[12px] text-bad">{say(T_PAPER_UPLOAD_UI.n2To4Letters)}</span>}</div>
           </div>
         )}
       </Modal>
       <SignDrawer open={sign} onClose={() => setSign(false)} title={title} act={{ name: "addPaper", subject: type }}
-        fields={[{ label: tx("Document", "المستند"), value: name }, { label: tx("File", "الملف"), value: file?.name ?? "" }, ...(entered?.number ? [{ label: tx("Number", "الرقم"), value: entered.number }] : []), ...(changed.name ? [{ label: tx("Legal name", "الاسم القانوني"), value: changed.name }] : []), ...(changed.address ? [{ label: tx("Registered address", "العنوان المسجّل"), value: changed.address }] : []), ...(changed.bic ? [{ label: "BIC", value: changed.bic, mono: true }] : []), ...(changed.lei ? [{ label: "LEI", value: changed.lei, mono: true }] : []), ...(changed.code ? [{ label: tx("Carrier code", "رمز الناقل"), value: changed.code, mono: true }] : []), ...(changed.signatories?.length ? [{ label: tx("Authorised to sign", "المفوضون بالتوقيع"), value: changed.signatories.join(", ") }] : []), { label: tx("Company", "الشركة"), value: L(me.org.name) }]}
+        fields={[{ label: say(T_PAPER_UPLOAD_UI.document), value: name }, { label: say(T_PAPER_UPLOAD_UI.file), value: file?.name ?? "" }, ...(entered?.number ? [{ label: say(T_PAPER_UPLOAD_UI.number), value: entered.number }] : []), ...(changed.name ? [{ label: say(T_PAPER_UPLOAD_UI.legalName), value: changed.name }] : []), ...(changed.address ? [{ label: say(T_PAPER_UPLOAD_UI.registeredAddress), value: changed.address }] : []), ...(changed.bic ? [{ label: "BIC", value: changed.bic, mono: true }] : []), ...(changed.lei ? [{ label: "LEI", value: changed.lei, mono: true }] : []), ...(changed.code ? [{ label: say(T_PAPER_UPLOAD_UI.carrierCode), value: changed.code, mono: true }] : []), ...(changed.signatories?.length ? [{ label: say(T_PAPER_UPLOAD_UI.authorisedToSign), value: changed.signatories.join(", ") }] : []), { label: say(UI.company), value: L(me.org.name) }]}
         onSigned={async () => {
           const out = entered ? entryOut(entered) : undefined;
           if (LIVE && file?.sha256 && out) await addPaper(me.actor, type, { name: file.name, size: file.size ?? 0, sha256: file.sha256, mime: file.mime }, out, ...(Object.keys(changed).length ? [changed] : []));

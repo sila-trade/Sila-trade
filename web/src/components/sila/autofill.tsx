@@ -6,13 +6,14 @@ import type { Entered } from "@/lib/sila/actions";
 import { CARRIAGE } from "@/lib/sila/gov";
 import type { DocType, Shipment, State } from "@/lib/sila/types";
 import { btn, cx } from "../ui";
-import { useSay, useTx } from "./bits";
+import { useSay } from "./bits";
 import { wrongTitleWords } from "@/lib/sila/doc-words";
 import { changedFields, EntryFields, withoutFields, type LawField } from "./entry";
 import { DOC_GROUPS } from "@/lib/sila/catalog";
 import { voyagePlaces } from "@/lib/sila/entry-rules";
 import { Chosen } from "../live/original";
 import { autofillWords } from "@/lib/sila/upload-words";
+import { T_AUTOFILL_UI } from "@/lib/sila/trade-ui";
 
 // Autofill, the same on every form a sender states an uploaded document on: Sila reads the file as it uploads, and
 // fills the form only when the sender presses Autofill. Each field it filled stays tinted until the sender changes it,
@@ -89,7 +90,7 @@ export function AutofillForm({ a, type, value, onChange, s, st, parties, title, 
   /** a further invoice's document (ChecklistItem.part) */
   part?: number;
 }) {
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   // a value read with low confidence is kept only where the form shows its mark for the sender to confirm; one the form
   // has no field for (a name, say) is dropped, never kept unseen (research/21_AI_SCOPE.md)
   const form = useRef<HTMLDivElement>(null);
@@ -113,21 +114,21 @@ export function AutofillForm({ a, type, value, onChange, s, st, parties, title, 
   return (
     <div>
       <div className="mb-1 flex flex-wrap items-center gap-x-3 gap-y-2">
-        <span className="text-[13px] font-semibold">{title ?? tx("The document's details, as it states them", "بيانات المستند كما يذكرها")}</span>
+        <span className="text-[13px] font-semibold">{title ?? say(T_AUTOFILL_UI.theDocumentSDetailsAs)}</span>
         {a.view && <button type="button" onClick={() => a.setShowDoc(!a.showDoc)} className="inline-flex items-center gap-1 text-[12px] font-medium text-sea-700 hover:underline">
-          <FileText className="size-3.5" />{a.showDoc ? tx("Hide the document", "أخفوا المستند") : tx("Show the document", "اعرضوا المستند")}</button>}
+          <FileText className="size-3.5" />{a.showDoc ? say(T_AUTOFILL_UI.hideTheDocument) : say(T_AUTOFILL_UI.showTheDocument)}</button>}
         {a.fill !== "done" && <button type="button" onClick={() => a.run(value, named, onChange, voyagePlaces(type, s)?.from, s?.checklist.find((i) => CARRIAGE.includes(i.type))?.type, s?.exporter, voyagePlaces(type, s)?.air ?? (DOC_GROUPS.air as DocType[]).includes(type))} disabled={a.fill === "reading"} className={cx(btn.secondary, "ms-auto")}>
           {a.fill === "reading" ? <LoaderCircle className="size-4 animate-spin" /> : <ScanText className="size-4" />}
-          {a.fill === "reading" ? tx("Reading the document…", "جارٍ قراءة المستند…") : tx("Autofill from the document", "املؤوا من المستند")}</button>}
+          {a.fill === "reading" ? say(T_AUTOFILL_UI.readingTheDocument) : say(T_AUTOFILL_UI.autofillFromTheDocument)}</button>}
       </div>
       <p className="mb-3 text-[12px] text-muted">
         {a.fill === "done" ? (n
           ? say(autofillWords(n, m))
           : a.stated || m
           ? say(autofillWords(0, m))
-          : tx("Sila found nothing to fill on this document. Type its details.", "لم تجد صلة ما تملؤه من هذا المستند. اكتبوا بياناته."))
-          : a.fill === "unreadable" ? tx("Sila couldn't read this file. Type its details from it.", "تعذّر على صلة قراءة هذا الملف. اكتبوا بياناته منه.")
-          : a.fill === "off" ? tx("Sila doesn't read this kind of document. Type its details.", "لا تقرأ صلة هذا النوع من المستندات. اكتبوا بياناته.")
+          : say(T_AUTOFILL_UI.silaFoundNothingToFill))
+          : a.fill === "unreadable" ? say(T_AUTOFILL_UI.silaCouldnTReadThis)
+          : a.fill === "off" ? say(T_AUTOFILL_UI.silaDoesnTReadThis)
           : a.view?.name}
       </p>
       {/* the file names another document by its own title: said before signing, the sender deciding (doc-words.ts) */}

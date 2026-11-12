@@ -3,7 +3,7 @@ import { agenciesOn } from "@/lib/sila/env";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ArrowUpRight, Building2, CircleCheck, Files, Radar, ShieldCheck, type LucideIcon } from "lucide-react";
-import { useSay, useTx } from "@/components/sila/bits";
+import { useSay } from "@/components/sila/bits";
 import { DailyBars, ShareRows } from "@/components/sila/bars";
 import { checkName, type Ops } from "@/components/sila/platform";
 import { btn, Card, CardHeader, cx, PageHeader, Stat } from "@/components/ui";
@@ -17,6 +17,7 @@ import { useMe } from "@/lib/sila/me";
 import { atCustoms, reviewQueue } from "@/lib/sila/policy";
 import { useT } from "@/components/i18n-provider";
 import { jobsBehindWords, screeningToDecideWords, sentToCustomsWords, sourceChangesWords, verifyQueueWords, waitingSinceWords } from "@/lib/sila/admin-words";
+import { AD_ADMIN_UI } from "@/lib/sila/admin-ui";
 
 type Need = { key: string; icon: LucideIcon; what: string; when?: string; href: string; act: string };
 
@@ -24,7 +25,7 @@ type Need = { key: string; icon: LucideIcon; what: string; when?: string; href: 
 export default function AdminHome() {
   const me = useMe();
   const { L, lang } = useT();
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   // what Sila does by itself that is behind (the server's own checks; the platform health page lists them all)
   const [ops, setOps] = useState<Ops | null>(null);
   useEffect(() => { if (LIVE) api<Ops>("GET", "/api/ops").then(setOps).catch(() => {}); }, []);
@@ -37,14 +38,14 @@ export default function AdminHome() {
   const changes = (st.regChanges ?? []).filter((c) => c.state === "open").length;
   const behind = (ops?.checks ?? []).filter((c) => !c.ok);
   const needs: Need[] = [
-    ...(queue.length ? [{ key: "verify", icon: ShieldCheck, href: "/admin/verifications/", act: tx("Review", "راجعوا"),
+    ...(queue.length ? [{ key: "verify", icon: ShieldCheck, href: "/admin/verifications/", act: say(AD_ADMIN_UI.review),
       what: say(verifyQueueWords(queue.length)),
       when: oldest ? say(waitingSinceWords(oldest)) : undefined }] : []),
-    ...(toDecide ? [{ key: "screen", icon: Radar, href: "/admin/monitoring/", act: tx("Decide", "قرّروا"),
+    ...(toDecide ? [{ key: "screen", icon: Radar, href: "/admin/monitoring/", act: say(AD_ADMIN_UI.decide),
       what: say(screeningToDecideWords(toDecide)) }] : []),
-    ...(changes ? [{ key: "rules", icon: Files, href: "/admin/rules/", act: tx("Review", "راجعوا"),
+    ...(changes ? [{ key: "rules", icon: Files, href: "/admin/rules/", act: say(AD_ADMIN_UI.review),
       what: say(sourceChangesWords(changes)) }] : []),
-    ...(behind.length ? [{ key: "health", icon: Building2, href: "/admin/health/", act: tx("Open", "افتحوا"),
+    ...(behind.length ? [{ key: "health", icon: Building2, href: "/admin/health/", act: say(AD_ADMIN_UI.open),
       what: say(jobsBehindWords(behind.length)) }] : []),
   ];
   const docs = Object.values(st.docs).filter((d) => d.source !== "papers");
@@ -54,19 +55,19 @@ export default function AdminHome() {
   // documents signed into files, per day for the last two weeks, counted from the files themselves
   const perDay = Array.from({ length: 14 }, (_, i) => docs.filter((d) => kwDays(Date.now(), d.at) === 13 - i).length);
   const byKind = [
-    { key: "trading", label: tx("Trading companies", "شركات تجارية"), n: orgs.filter((o) => o.kind === "trading").length },
-    { key: "broker", label: tx("Brokerages", "مكاتب تخليص"), n: orgs.filter((o) => o.kind === "broker").length },
-    { key: "carrier", label: tx("Carriers and agents", "الناقلون والوكلاء"), n: orgs.filter((o) => o.kind === "carrier").length },
-    { key: "bank", label: tx("Banks", "البنوك"), n: orgs.filter((o) => o.kind === "bank").length },
-    { key: "gov", label: agenciesOn() ? tx("Customs and agencies", "الجمارك والجهات") : tx("Customs", "الجمارك"), n: orgs.filter((o) => o.kind === "customs" || (o.kind === "agency" && agenciesOn())).length },
+    { key: "trading", label: say(AD_ADMIN_UI.tradingCompanies), n: orgs.filter((o) => o.kind === "trading").length },
+    { key: "broker", label: say(AD_ADMIN_UI.brokerages), n: orgs.filter((o) => o.kind === "broker").length },
+    { key: "carrier", label: say(AD_ADMIN_UI.carriersAndAgents), n: orgs.filter((o) => o.kind === "carrier").length },
+    { key: "bank", label: say(AD_ADMIN_UI.banks), n: orgs.filter((o) => o.kind === "bank").length },
+    { key: "gov", label: agenciesOn() ? say(AD_ADMIN_UI.customsAndAgencies) : say(AD_ADMIN_UI.customs), n: orgs.filter((o) => o.kind === "customs" || (o.kind === "agency" && agenciesOn())).length },
   ];
   return (
     <>
-      <PageHeader title={tx("Overview", "نظرة عامة")} />
+      <PageHeader title={say(AD_ADMIN_UI.overview)} />
       <Card className="mb-6">
-        <CardHeader title={tx("Needs you", "بانتظاركم")} count={needs.length || undefined} />
+        <CardHeader title={say(AD_ADMIN_UI.needsYou)} count={needs.length || undefined} />
         {needs.length === 0 ? (
-          <div className="flex items-center gap-2.5 px-5 py-4 text-[13.5px] text-muted"><CircleCheck className="size-4 shrink-0 text-ok" />{tx("Nothing needs you now.", "لا شيء بانتظاركم الآن.")}</div>
+          <div className="flex items-center gap-2.5 px-5 py-4 text-[13.5px] text-muted"><CircleCheck className="size-4 shrink-0 text-ok" />{say(AD_ADMIN_UI.nothingNeedsYouNow)}</div>
         ) : (
           <ul className="divide-y divide-line">
             {needs.map((n) => (
@@ -84,23 +85,23 @@ export default function AdminHome() {
         )}
       </Card>
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-3">
-        <Stat label={tx("Open shipment files", "ملفات شحن مفتوحة")} value={live.length} hint={say(sentToCustomsWords(shared))} />
-        <Stat label={tx("Documents in the last 14 days", "المستندات في آخر 14 يوماً")} value={perDay.reduce((a, b) => a + b, 0)} hint={tx("signed into shipment files", "موقّعة في ملفات الشحن")} />
-        <Stat label={tx("Sent by the parties abroad", "أرسلتها الأطراف في الخارج")} value={`${Math.round((direct / Math.max(1, docs.length)) * 100)}%`} hint={tx("of documents, by their suppliers and forwarders themselves", "من المستندات، من الموردين ووكلاء الشحن أنفسهم")} />
+        <Stat label={say(AD_ADMIN_UI.openShipmentFiles)} value={live.length} hint={say(sentToCustomsWords(shared))} />
+        <Stat label={say(AD_ADMIN_UI.documentsInTheLast14)} value={perDay.reduce((a, b) => a + b, 0)} hint={say(AD_ADMIN_UI.signedIntoShipmentFiles)} />
+        <Stat label={say(AD_ADMIN_UI.sentByThePartiesAbroad)} value={`${Math.round((direct / Math.max(1, docs.length)) * 100)}%`} hint={say(AD_ADMIN_UI.ofDocumentsByTheirSuppliers)} />
       </div>
       <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="space-y-6">
           <Card>
-            <CardHeader title={tx("Documents received per day", "المستندات المستلمة يومياً")} sub={tx("Signed into shipment files, last 14 days.", "الموقّعة في ملفات الشحن، آخر 14 يوماً.")} />
+            <CardHeader title={say(AD_ADMIN_UI.documentsReceivedPerDay)} sub={say(AD_ADMIN_UI.signedIntoShipmentFilesLast)} />
             <div className="px-5 py-5"><DailyBars data={perDay} avg /></div>
           </Card>
           <Card>
-            <CardHeader title={tx("Organisations", "الجهات")} count={orgs.length} action={<Link href="/admin/organisations/" className="inline-flex items-center gap-1 text-[12.5px] font-medium text-accent-text">{tx("All", "الكل")}<ArrowUpRight className="size-3.5 rtl:-scale-x-100" /></Link>} />
+            <CardHeader title={say(AD_ADMIN_UI.organisations)} count={orgs.length} action={<Link href="/admin/organisations/" className="inline-flex items-center gap-1 text-[12.5px] font-medium text-accent-text">{say(AD_ADMIN_UI.all)}<ArrowUpRight className="size-3.5 rtl:-scale-x-100" /></Link>} />
             <div className="px-5 py-5"><ShareRows rows={byKind.map((k) => ({ key: k.key, label: k.label, share: k.n, value: String(k.n) }))} /></div>
           </Card>
         </div>
         <Card className="h-fit">
-          <CardHeader title={tx("Latest activity", "آخر النشاط")} action={<Link href="/admin/audit/" className="text-[12.5px] font-medium text-accent-text">{tx("Audit log", "سجل التدقيق")}</Link>} />
+          <CardHeader title={say(AD_ADMIN_UI.latestActivity)} action={<Link href="/admin/audit/" className="text-[12.5px] font-medium text-accent-text">{say(AD_ADMIN_UI.auditLog)}</Link>} />
           <ul className="divide-y divide-line text-[12.5px]">
             {st.audit.slice(0, 10).map((a, i) => <li key={i} className="px-5 py-2.5"><div className="text-fg">{L(a.what)}</div><div className="text-[12px] text-faint">{L(a.who)} · {fmtDate(a.at, lang, true)}</div></li>)}
           </ul>

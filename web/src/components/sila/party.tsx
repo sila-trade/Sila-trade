@@ -3,12 +3,13 @@ import { useT } from "../i18n-provider";
 import { DOC } from "@/lib/sila/catalog";
 import { agentRoleOf } from "@/lib/sila/engine";
 import { Badge, Flag, Modal } from "../ui";
-import { countryName, useSay, useTx } from "./bits";
+import { countryName, useSay } from "./bits";
 import { onSilaWords } from "@/lib/sila/bank-words";
 import { EmailLine } from "./change-email";
 import { KYB_STATUS, kybStatus, kybTone } from "@/lib/sila/kyb";
 import type { Me } from "@/lib/sila/me";
 import type { Shipment } from "@/lib/sila/types";
+import { T_PARTY_UI } from "@/lib/sila/trade-ui";
 
 /**
  * A company on a shipment, as the others on it see it: what it does on this shipment, where it is, whether it is on
@@ -17,25 +18,25 @@ import type { Shipment } from "@/lib/sila/types";
  */
 export function PartyModal({ id, s, me, onClose }: { id: string; s: Shipment; me: Me; onClose: () => void }) {
   const { L } = useT();
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   const o = me.st.orgs[id];
   if (!o) return null;
   const roles = ([
-    [s.exporter, tx("Supplier", "المورد")], [s.forwarder, tx("Forwarder", "وكيل الشحن")], [s.agent, L(agentRoleOf(me.st, s))],
-    [s.line, tx("Shipping line", "الخط الملاحي")], [s.broker ?? s.awaitingBroker, tx("Customs broker", "المخلّص الجمركي")], [s.importer, tx("Importer", "المستورد")],
+    [s.exporter, say(T_PARTY_UI.supplier)], [s.forwarder, say(T_PARTY_UI.forwarder)], [s.agent, L(agentRoleOf(me.st, s))],
+    [s.line, say(T_PARTY_UI.shippingLine)], [s.broker ?? s.awaitingBroker, say(T_PARTY_UI.customsBroker)], [s.importer, say(T_PARTY_UI.importer)],
   ] as [string | undefined, string][]).filter(([x]) => x === id).map(([, r]) => r);
   const status = kybStatus(o);
   const people = Object.values(me.st.people).filter((p) => p.org === id && !p.left && p.email);
   const city = L(o.city);
   const onSila = onSilaWords(me.st, s, id, me.org.id);
   const rows = ([
-    [tx("On this shipment", "في هذه الشحنة"), roles.join(tx(", ", "، "))],
-    [tx("Where", "المكان"), o.country ? <span className="inline-flex items-center gap-1.5"><Flag cc={o.country} />{countryName(o.country, L)}{city ? <>{tx(", ", "، ")}{city}</> : ""}</span> : city],
-    [tx("On Sila", "في صلة"), say(onSila.on)],
+    [say(T_PARTY_UI.onThisShipment), roles.join(say(T_PARTY_UI.text))],
+    [say(T_PARTY_UI.where), o.country ? <span className="inline-flex items-center gap-1.5"><Flag cc={o.country} />{countryName(o.country, L)}{city ? <>{say(T_PARTY_UI.text)}{city}</> : ""}</span> : city],
+    [say(T_PARTY_UI.onSila), say(onSila.on)],
     [say(DOC.CR.name), o.ids.cr],
     [say(DOC.IL.name), o.ids.importLicence],
     [say(DOC.CBL.name), o.ids.brokerLicence],
-    [tx("Carrier code", "رمز الناقل"), o.carrier?.code],
+    [say(T_PARTY_UI.carrierCode), o.carrier?.code],
   ] as [string, React.ReactNode][]).filter(([, v]) => v);
   return (
     <Modal open onClose={onClose} title={L(o.name)}>

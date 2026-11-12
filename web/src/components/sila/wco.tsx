@@ -3,11 +3,12 @@ import { Download } from "lucide-react";
 import type { Shipment, State } from "@/lib/sila/types";
 import { wcoFile } from "@/lib/sila/wco";
 import { btn } from "../ui";
-import { useTx } from "./bits";
+import { L_WCO_UI } from "@/lib/sila/library-ui";
+import { useSay } from "@/components/sila/bits";
 
 /** Download the file as a goods declaration on the WCO Data Model, for a customs system to take in. */
 export function WcoDownload({ s, st, className }: { s: Shipment; st: State; className?: string }) {
-  const tx = useTx();
+  const say = useSay();
   const save = () => {
     const f = wcoFile(st, s);
     const url = URL.createObjectURL(new Blob([f.body], { type: "application/json" }));
@@ -15,5 +16,5 @@ export function WcoDownload({ s, st, className }: { s: Shipment; st: State; clas
     a.href = url; a.download = f.name; a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
-  return <button onClick={save} className={className ?? btn.secondary}><Download className="size-4" />{tx("Declaration data (WCO)", "بيانات البيان (WCO)")}</button>;
+  return <button onClick={save} className={className ?? btn.secondary}><Download className="size-4" />{say(L_WCO_UI.declarationDataWco)}</button>;
 }

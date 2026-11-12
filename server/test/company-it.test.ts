@@ -16,7 +16,9 @@ const COMPANY_THEY = [
   /\bonce they (register|accept)\b|\bwaiting for them to register\b|\bgoes to them once\b|\bsend them the link\b|\bsends? (it|them) to them\b/,
   // (and the supplier picker's "you've shipped with them": run K, 10 November)
   /\b(shipped|worked|traded) with them\b/,
-  /\bdon't know them\b|\bevery shipment you give them\b|\bwhen they (answer|pass it on)\b|\bAsk them to\b|\bwaits for them\b|\b(is|are) with them now\b|\breach them from now\b/,
+  /\bdon't know them\b|\b[Ee]very shipment you give them\b|\bwhen they (answer|pass it on)\b|\bAsk them to\b|\bwaits for them\b|\b(is|are) with them now\b|\breach them from now\b/,
+  // (and the file's supplier or forwarder that has sent documents: the importer's file details, 12 November, D494)
+  /\b(They've|they've|They have|they have) already sent documents\b/,
   // (and never "who": "X, which asks its carrier", "Y, which now holds it")
   /\$\{[^}]*\.en\}, who (asks|now holds)\b/,
 ];

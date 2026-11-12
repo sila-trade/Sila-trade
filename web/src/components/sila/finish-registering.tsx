@@ -12,6 +12,7 @@ import { papersMissing } from "@/lib/sila/policy";
 import { Cites } from "./law";
 import type { DocType } from "@/lib/sila/types";
 import { papersOnceWords } from "@/lib/sila/org-words";
+import { A_FINISH_REGISTERING_UI } from "@/lib/sila/account-ui";
 
 /**
  * Registering's second step, for an importer, a brokerage, and a carrier, ship agent or bank that took an account: the
@@ -28,10 +29,10 @@ export function FinishRegistering({ me }: { me: Me }) {
   const first = all.find((t) => missing.includes(t));
   return (
     <div className="mx-auto max-w-[760px]">
-      <PageHeader title={tx("Finish registering", "أكملوا التسجيل")}
+      <PageHeader title={say(A_FINISH_REGISTERING_UI.finishRegistering)}
         sub={say(papersOnceWords(me.org.kind, L(me.org.name)))} />
       <Card>
-        <CardHeader title={tx("Your company's papers", "أوراق شركتكم")} count={missing.length || undefined} sub={tx("Sila's reviewer checks each one.", "يراجع مراجع صلة كل واحدة منها.")} />
+        <CardHeader title={say(A_FINISH_REGISTERING_UI.yourCompanySPapers)} count={missing.length || undefined} sub={say(A_FINISH_REGISTERING_UI.silaSReviewerChecksEach)} />
         <ul className="divide-y divide-line">
           {all.map((t) => {
             const p = me.st.papers.find((x) => x.org === me.org.id && x.type === t);
@@ -41,11 +42,11 @@ export function FinishRegistering({ me }: { me: Me }) {
               <li key={t} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3.5">
                 <span className="min-w-0 flex-1 basis-56">
                   <span className="block text-[14px] font-semibold text-fg">{L(DOC[t].name)}</span>
-                  <span className="mt-0.5 block text-[12.5px] text-muted">{given && p ? <span className="ltr">{p.number}</span> : by ? tx(by.en, by.ar) : PAPER_BASIS[t] ? <>{tx("Asked under", "مطلوبة بموجب")} <Cites cs={PAPER_BASIS[t]!} /></> : ""}</span>
+                  <span className="mt-0.5 block text-[12.5px] text-muted">{given && p ? <span className="ltr">{p.number}</span> : by ? tx(by.en, by.ar) : PAPER_BASIS[t] ? <>{say(A_FINISH_REGISTERING_UI.askedUnder)} <Cites cs={PAPER_BASIS[t]!} /></> : ""}</span>
                 </span>
                 {given
-                  ? <span className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-ok"><Check className="size-4" />{tx("Added", "أُضيفت")}</span>
-                  : <button onClick={() => setAdding(t)} className={cx(t === first ? btn.primary : btn.secondary, "px-3 py-1.5")}><FileUp className="size-4" />{tx("Add", "أضيفوا")}</button>}
+                  ? <span className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-ok"><Check className="size-4" />{say(A_FINISH_REGISTERING_UI.added)}</span>
+                  : <button onClick={() => setAdding(t)} className={cx(t === first ? btn.primary : btn.secondary, "px-3 py-1.5")}><FileUp className="size-4" />{say(A_FINISH_REGISTERING_UI.add)}</button>}
               </li>
             );
           })}

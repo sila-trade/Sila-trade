@@ -98,3 +98,16 @@ export const SEA_BILL_FIELDS = {
 
 /** Sea cargo carried loose in a chartered ship's hold, as an option beside containers. */
 export const BULK_CARGO = b("In bulk, on a chartered vessel", "سائبة، على سفينة مستأجرة");
+
+/** The day the goods left, as a form's field, by mode. */
+export const departedField = (m?: Mode): Bi => m === "sea" ? b("Sailed on", "أبحرت في") : m === "air" ? b("Flight date", "تاريخ الرحلة") : b("Left on", "غادرت في");
+
+/** The kinds of place a place list names beside each place. */
+export const PLACE_KINDS = { seaport: b("seaport", "ميناء بحري"), airport: b("airport", "مطار"), roadTerminal: b("road terminal", "محطة برية") } as const;
+
+/** The carrier's bill of lading screen (sea only): what it asks before issuing, and the agent it names. */
+export const SEA_BILL_SCREEN = {
+  firstNeeds: b("Number, booking, vessel, voyage, port of loading, on-board date, packages, containers and seals first.", "الرقم والحجز والسفينة والرحلة وميناء الشحن وتاريخ الشحن والطرود والحاويات والأختام أولاً."),
+  preFilled: b("Pre-filled from the shipment file. Add the vessel, containers and seals, send it to the shipper to check, then issue it.", "مُعبأة مسبقاً من ملف الشحنة. أضيفوا السفينة والحاويات والأختام، وأرسلوها إلى الشاحن للمراجعة، ثم أصدروها."),
+  dischargeAgent: b("Your agent at the port of discharge (issues the delivery order)", "وكيلكم في ميناء التفريغ (يصدر إذن التسليم)"),
+} as const;

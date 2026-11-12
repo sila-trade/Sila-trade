@@ -22,6 +22,7 @@ import { RecordIndustry } from "./industry";
 import { anotherBankWords } from "@/lib/sila/bank-words";
 import { guideBy, guideStatus } from "@/lib/sila/file-page";
 import { guideItemLine, paymentStepWords, stepDocsWords } from "@/lib/sila/guide-words";
+import { L_GUIDE_UI } from "@/lib/sila/library-ui";
 
 /**
  * The import, step by step, for this file: what has happened, what is happening now and what comes next, who does
@@ -60,7 +61,7 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
     if (st.key === "credit") return canAskAnotherBank(me.st, s, me.actor) ? <button onClick={() => setAsking(true)} className="font-medium text-sea-700 underline-offset-2 hover:underline">{say(anotherBankWords(me.st, s).title)}</button> : null;
     if (st.key === "arrival" && s.guarantee) return guaranteed(st);
     // the goods in, the original bills still with the bank: the importer may take them against its bank's guarantee
-    if (st.key === "arrival" && canRecordGuarantee(me.st, s, me.actor)) return <>{said(st)} <button onClick={() => setGuaranteeing(true)} className="font-medium text-sea-700 underline-offset-2 hover:underline">{tx("Record a shipping guarantee", "سجّلوا ضماناً ملاحياً")}</button></>;
+    if (st.key === "arrival" && canRecordGuarantee(me.st, s, me.actor)) return <>{said(st)} <button onClick={() => setGuaranteeing(true)} className="font-medium text-sea-700 underline-offset-2 hover:underline">{say(L_GUIDE_UI.recordAShippingGuarantee)}</button></>;
     if (st.key !== "declaration") return null;
     // (the declaration's state, and a duty exemption where there is one: the model's line; the exemption's button here)
     const t = said(st), act = exempting_();
@@ -72,14 +73,14 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
     const ex = s.dutyExempt;
     if (ex && (me.org.id === s.importer || isBroker)) return null;
     if (canRecordIndustry(me.st, s, me.actor)) {
-      return <button onClick={() => setExempting("industry")} className="font-medium text-sea-700 underline-offset-2 hover:underline">{tx("Record PAI's exemption", "سجّلوا إعفاء الهيئة")}</button>;
+      return <button onClick={() => setExempting("industry")} className="font-medium text-sea-700 underline-offset-2 hover:underline">{say(L_GUIDE_UI.recordPaiSExemption)}</button>;
     }
     // another body's exemption (KDIPA, the military, a mission, a charity) or goods returned: the importer records it
     if (!canRecordDutyExempt(me.st, s, me.actor)) return null;
     // (goods with no duty to pay, a GCC origin's say, have nothing to exempt)
     const est = docOf(me.st, s, "INV")?.lines?.length ? sheetDuty(me.st, s) : undefined;
     if (est?.rated && est.kwd === 0) return null;
-    return <button onClick={() => setExempting("any")} className="font-medium text-sea-700 underline-offset-2 hover:underline">{tx("Exempt from duty? Record the exemption", "معفاة من الرسوم؟ سجّلوا الإعفاء")}</button>;
+    return <button onClick={() => setExempting("any")} className="font-medium text-sea-700 underline-offset-2 hover:underline">{say(L_GUIDE_UI.exemptFromDutyRecordThe)}</button>;
   }
 
   // the goods in before the original bills: the bank's shipping guarantee where it stands, as this party reads it
@@ -87,7 +88,7 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
   function guaranteed(st: Step): React.ReactNode {
     // (the agent records the original it took here; the importer's next step leads it there)
     return me.org.id === s.agent && canReturnGuarantee(me.st, s, me.actor)
-      ? <>{said(st)} <button onClick={() => setReturning(true)} className="font-medium text-sea-700 underline-offset-2 hover:underline">{tx("Record the original taken", "سجّلوا تسلّم الأصل")}</button></>
+      ? <>{said(st)} <button onClick={() => setReturning(true)} className="font-medium text-sea-700 underline-offset-2 hover:underline">{say(L_GUIDE_UI.recordTheOriginalTaken)}</button></>
       : said(st);
   }
   // where the money stands: the supplier's to present, the bank's to decide, or what the bank decided
@@ -97,17 +98,17 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
     // here unless the step at the top of the file links to them
     const w = paymentStepWords(me.st, s, me.org.id, new Date(clock()).toISOString());
     if (!w) return null;
-    if (w.open) return <Link href={bankSetHref(me, s, w.open)} className="text-accent-text hover:underline">{tx("Open the documents", "افتحوا المستندات")}</Link>;
+    if (w.open) return <Link href={bankSetHref(me, s, w.open)} className="text-accent-text hover:underline">{say(L_GUIDE_UI.openTheDocuments)}</Link>;
     if (w.ask) {
       const href = bankSetHref(me, s, w.ask), lead = planFor(s, me, now, { L, lang, tx });
-      if ([lead.primary, lead.secondary].some((x) => x?.kind === "link" && x.href === href)) return <Link href={href} className="text-accent-text hover:underline">{tx("Open the documents", "افتحوا المستندات")}</Link>;
-      return <>{said(st)}{" "}<Link href={href} className="whitespace-nowrap text-accent-text hover:underline">{tx("Open", "افتحوا")}</Link></>;
+      if ([lead.primary, lead.secondary].some((x) => x?.kind === "link" && x.href === href)) return <Link href={href} className="text-accent-text hover:underline">{say(L_GUIDE_UI.openTheDocuments)}</Link>;
+      return <>{said(st)}{" "}<Link href={href} className="whitespace-nowrap text-accent-text hover:underline">{say(L_GUIDE_UI.open)}</Link></>;
     }
     return said(st);
   }
   return (
     <Card>
-      <CardHeader title={tx("How this import goes", "كيف تسير هذه الشحنة")} />
+      <CardHeader title={say(L_GUIDE_UI.howThisImportGoes)} />
       <ol className="divide-y divide-line">
         {steps.map((st) => {
           const Icon = st.state === "done" ? CircleCheck : st.state === "now" ? CircleDot : Circle;
@@ -157,7 +158,7 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
                                 <span className="block text-[13px] font-medium leading-snug text-fg">{L(it.label)}</span>
                                 {line && <span className="block text-[12px] text-muted">{say(line)}</span>}
                               </span>
-                              {wait ? <span className="shrink-0 text-[12px] text-faint">{tx("Later", "لاحقاً")}</span> : correcting ? <span className="shrink-0 text-[12px] text-muted">{L(askedAgain(it.type))}</span> : <ItemBadge it={it} quiet />}
+                              {wait ? <span className="shrink-0 text-[12px] text-faint">{say(L_GUIDE_UI.later)}</span> : correcting ? <span className="shrink-0 text-[12px] text-muted">{L(askedAgain(it.type))}</span> : <ItemBadge it={it} quiet />}
                               <ChevronRight className="size-4 shrink-0 text-faint rtl:-scale-x-100" />
                             </button>
                             {/* the delivery order with no agent named yet: who changes the file names the line's agent, sent its own link */}

@@ -8,23 +8,24 @@ import { POSTS } from "@/lib/sila/catalog";
 import { isOpen, isOverdue, leavesFrom } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import type { ChecklistItem, Shipment } from "@/lib/sila/types";
-import { MODE_ICON, notYet, rel, StageBadge, submitWhy, useNow, useTx, useSay } from "./bits";
+import { MODE_ICON, notYet, rel, StageBadge, submitWhy, useNow, useSay } from "./bits";
 import { dueWords, issuedByWords, pastFilesWords } from "@/lib/sila/broker-words";
 import { brokerNextStep } from "@/lib/sila/broker-words";
 import { laterWords } from "@/lib/sila/item-words";
 
 const TONE = { neutral: "text-muted", warn: "text-warn", bad: "text-bad", ok: "text-ok", mark: "text-mark" } as const;
 import { pastFile as past } from "@/lib/sila/broker-words";
+import { T_CLIENT_UI } from "@/lib/sila/trade-ui";
 
 /** A client's files: the open ones with what each still needs, and the past ones folded away (open when nothing else is). */
 export function ClientFiles({ me, files, onSubmit }: { me: Me; files: Shipment[]; onSubmit: (file: string, key: string) => void }) {
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   const open = files.filter((s) => !past(s));
   const done = files.filter(past);
   const [showDone, setShowDone] = useState(open.length === 0);
   return (
     <>
-      {open.length === 0 && <p className="px-5 py-4 text-[13px] text-muted">{tx("No open files.", "لا ملفات مفتوحة.")}</p>}
+      {open.length === 0 && <p className="px-5 py-4 text-[13px] text-muted">{say(T_CLIENT_UI.noOpenFiles)}</p>}
       <ul className="divide-y divide-line">
         {open.map((s) => <FileRow key={s.id} me={me} s={s} onSubmit={onSubmit} />)}
       </ul>
@@ -42,7 +43,7 @@ export function ClientFiles({ me, files, onSubmit }: { me: Me; files: Shipment[]
 
 function FileRow({ me, s, onSubmit }: { me: Me; s: Shipment; onSubmit: (file: string, key: string) => void }) {
   const { L, lang } = useT();
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   const now = useNow();
   const st = me.st;
   const Icon = MODE_ICON[s.mode];
@@ -60,7 +61,7 @@ function FileRow({ me, s, onSubmit }: { me: Me; s: Shipment; onSubmit: (file: st
           <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[12px] text-muted">
             <span className="ltr font-mono text-[12px]">{s.id}</span><span className="text-faint">·</span>
             <Icon className="size-3.5 text-faint" /><span>{L(leavesFrom(s))} <span className="inline-block text-faint rtl:-scale-x-100">→</span> {L(POSTS[s.post].name)}</span>
-            <span className="text-faint max-sm:hidden">·</span><span className="max-sm:basis-full">{tx("arrives", "الوصول")} {rel(s.eta, lang)}</span>
+            <span className="text-faint max-sm:hidden">·</span><span className="max-sm:basis-full">{say(T_CLIENT_UI.arrives)} {rel(s.eta, lang)}</span>
           </div>
         </Link>
         <StageBadge s={s} className="shrink-0" />
@@ -72,7 +73,7 @@ function FileRow({ me, s, onSubmit }: { me: Me; s: Shipment; onSubmit: (file: st
             const mine = owner === me.org.id;
             return (
               <div key={owner} className="contents">
-                <dt className={cx("pt-0.5 font-semibold", mine && groups.get(owner)!.some((it) => !notYet(st, s, it, now)) ? "text-warn" : "text-fg")}>{mine ? tx("From you", "منكم") : <>{tx("From", "من")} {L(st.orgs[owner]?.short ?? { en: owner, ar: owner })}</>}</dt>
+                <dt className={cx("pt-0.5 font-semibold", mine && groups.get(owner)!.some((it) => !notYet(st, s, it, now)) ? "text-warn" : "text-fg")}>{mine ? say(T_CLIENT_UI.fromYou) : <>{say(T_CLIENT_UI.from)} {L(st.orgs[owner]?.short ?? { en: owner, ar: owner })}</>}</dt>
                 <dd className="min-w-0">
                   <ul className="space-y-1.5">
                     {groups.get(owner)!.map((it) => {
@@ -80,9 +81,9 @@ function FileRow({ me, s, onSubmit }: { me: Me; s: Shipment; onSubmit: (file: st
                       return (
                         <li key={it.key} className="flex flex-wrap items-center gap-x-3 gap-y-1">
                           <span className="min-w-0 text-fg">{L(it.label)}{it.from && st.orgs[it.from] && <span className="text-muted"> · {say(issuedByWords(st.orgs[it.from].short))}</span>}</span>
-                          {fix && <span className="inline-flex items-center gap-1 rounded-md bg-bad-soft px-1.5 py-0.5 text-[12px] font-medium text-bad"><Wrench className="size-3" />{tx("To correct", "للتصحيح")}</span>}
-                          {(wait || late || it.dueAt) && <span className={cx(late ? "font-medium text-warn" : "text-faint")}>{wait ? laterWords(it, s, st, true)[lang] : late ? tx("overdue", "متأخر") : say(dueWords({ en: rel(it.dueAt, "en"), ar: rel(it.dueAt, "ar") }))}</span>}
-                          {mine && !wait && !submitWhy(st, s, me.actor, it) && <button onClick={() => onSubmit(s.id, it.key)} className={cx(btn.primary, "ms-auto px-2.5 py-1 text-[12px]")}><FileUp className="size-3.5" />{fix ? tx("Send a correction", "أرسلوا التصحيح") : tx("Submit", "تقديم")}</button>}
+                          {fix && <span className="inline-flex items-center gap-1 rounded-md bg-bad-soft px-1.5 py-0.5 text-[12px] font-medium text-bad"><Wrench className="size-3" />{say(T_CLIENT_UI.toCorrect)}</span>}
+                          {(wait || late || it.dueAt) && <span className={cx(late ? "font-medium text-warn" : "text-faint")}>{wait ? laterWords(it, s, st, true)[lang] : late ? say(T_CLIENT_UI.overdue) : say(dueWords({ en: rel(it.dueAt, "en"), ar: rel(it.dueAt, "ar") }))}</span>}
+                          {mine && !wait && !submitWhy(st, s, me.actor, it) && <button onClick={() => onSubmit(s.id, it.key)} className={cx(btn.primary, "ms-auto px-2.5 py-1 text-[12px]")}><FileUp className="size-3.5" />{fix ? say(T_CLIENT_UI.sendACorrection) : say(T_CLIENT_UI.submit)}</button>}
                           {fix && it.reason && <span className="basis-full text-[12px] text-bad">{L(it.reason)}</span>}
                         </li>
                       );

@@ -2,13 +2,14 @@
 import Link from "next/link";
 import { Fragment } from "react";
 import { FilePlus2 } from "lucide-react";
-import { useNow, useTx, useSay } from "@/components/sila/bits";
+import { useNow, useSay } from "@/components/sila/bits";
 import { Arriving, DueSoon, NeedsYou } from "@/components/sila/overview";
 import { BankClient, TitlesDesk } from "@/components/sila/titles";
 import { btn, Card, CardHeader, cx, Empty, PageHeader } from "@/components/ui";
 import { useMe } from "@/lib/sila/me";
 import { deskPage } from "@/lib/sila/desk-page";
 import type { PageBlock } from "@/lib/sila/page";
+import { T_TRADE_UI } from "@/lib/sila/trade-ui";
 
 /**
  * A trading company's overview: what needs it now (one line per file, with the button), what's on the way by
@@ -16,7 +17,7 @@ import type { PageBlock } from "@/lib/sila/page";
  */
 export default function TradeHome() {
   const me = useMe();
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   const now = useNow();
   if (!me) return null;
   // the desk as its model lays it out (desk-page.ts deskPage): a bank's files by client; else what needs it now, the
@@ -40,8 +41,8 @@ export default function TradeHome() {
   return (
     <>
       <PageHeader
-        title={bank || me.org.kind === "carrier" ? tx("Your files", "ملفاتكم") : importer ? tx("Your shipments", "شحناتكم") : tx("Your shipments to Kuwait", "شحناتكم إلى الكويت")}
-        actions={importer ? <Link href="/trade/new/" className={btn.primary}><FilePlus2 className="size-4" />{tx("New shipment", "شحنة جديدة")}</Link> : undefined} />
+        title={bank || me.org.kind === "carrier" ? say(T_TRADE_UI.yourFiles) : importer ? say(T_TRADE_UI.yourShipments) : say(T_TRADE_UI.yourShipmentsToKuwait)}
+        actions={importer ? <Link href="/trade/new/" className={btn.primary}><FilePlus2 className="size-4" />{say(T_TRADE_UI.newShipment)}</Link> : undefined} />
       {/* the desk as its model lays it out */}
       {bank ? <div className="space-y-6">{drawn(false)}</div> : (
         <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
@@ -58,11 +59,11 @@ export default function TradeHome() {
  * counts once Sila has confirmed the bank. Once given, one line while Sila checks them.
  */
 function PapersNeeded({ block }: { block: PageBlock }) {
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   return (
     <div className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-surface-solid px-5 py-4">
       <p className="min-w-0 flex-1 basis-60 text-[13px]">{block.line && say(block.line)}</p>
-      {block.act && <Link href="/trade/papers/" className={cx(btn.primary, "px-3 py-1.5")}>{tx("Add papers", "أضيفوا الأوراق")}</Link>}
+      {block.act && <Link href="/trade/papers/" className={cx(btn.primary, "px-3 py-1.5")}>{say(T_TRADE_UI.addPapers)}</Link>}
     </div>
   );
 }

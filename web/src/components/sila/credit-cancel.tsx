@@ -7,9 +7,10 @@ import { answerCreditCancel, recordCreditCancel, sendCreditCancel } from "@/lib/
 import type { Shipment } from "@/lib/sila/types";
 import { SignDrawer } from "../sign-drawer";
 import { btn, Card, cx, field, label } from "../ui";
-import { useSay, useTx } from "./bits";
+import { useSay } from "./bits";
 import { creditCancelWords } from "@/lib/sila/acts-words";
 import { DOC } from "@/lib/sila/catalog";
+import { T_CREDIT_CANCEL_UI } from "@/lib/sila/trade-ui";
 
 const signer = (me: Me) => ({ name: me.person.name, role: me.person.role, org: me.org.name, unnamed: me.person.unnamed });
 
@@ -19,7 +20,7 @@ const signer = (me: Me) => ({ name: me.person.name, role: me.person.role, org: m
  * outcome under its reference. Each act is signed, as the bank's and the beneficiary's other acts on the credit are.
  */
 export function CreditCancel({ s, me, card }: { s: Shipment; me: Me; card?: unknown }) {
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   const [ref, setRef] = useState("");
   const [why, setWhy] = useState("");
   const [act, setAct] = useState<null | { kind: "send" } | { kind: "answer"; accept: boolean } | { kind: "record"; cancelled: boolean }>(null);
@@ -32,27 +33,27 @@ export function CreditCancel({ s, me, card }: { s: Shipment; me: Me; card?: unkn
     <Card id="credit-cancel" className="mt-6 border-sea-300 px-5 py-4">
       <h2 className="text-[15px] font-semibold">{say(cw.title)}</h2>
       <p className="mt-1 text-[13px] text-muted">{say(cw.where)}</p>
-      {(send || cancel || stand) && <div className="mt-3 max-w-xs"><label className={label} htmlFor="cc-ref">{tx("Your reference (optional)", "مرجعكم (اختياري)")}</label><input id="cc-ref" value={ref} onChange={(e) => setRef(e.target.value)} maxLength={80} className={cx(field, "ltr")} /></div>}
-      {answer && <div className="mt-3 max-w-lg"><label className={label} htmlFor="cc-why">{tx("If you keep it, why (optional)", "إن أبقيتموه، السبب (اختياري)")}</label><textarea id="cc-why" rows={2} value={why} onChange={(e) => setWhy(e.target.value)} maxLength={1000} className={field} /></div>}
+      {(send || cancel || stand) && <div className="mt-3 max-w-xs"><label className={label} htmlFor="cc-ref">{say(T_CREDIT_CANCEL_UI.yourReferenceOptional)}</label><input id="cc-ref" value={ref} onChange={(e) => setRef(e.target.value)} maxLength={80} className={cx(field, "ltr")} /></div>}
+      {answer && <div className="mt-3 max-w-lg"><label className={label} htmlFor="cc-why">{say(T_CREDIT_CANCEL_UI.ifYouKeepItWhy)}</label><textarea id="cc-why" rows={2} value={why} onChange={(e) => setWhy(e.target.value)} maxLength={1000} className={field} /></div>}
       <div className="mt-3 flex flex-wrap gap-2">
-        {send && <button onClick={() => setAct({ kind: "send" })} className={btn.primary}>{tx("Send the cancellation", "أرسلوا الإلغاء")}</button>}
+        {send && <button onClick={() => setAct({ kind: "send" })} className={btn.primary}>{say(T_CREDIT_CANCEL_UI.sendTheCancellation)}</button>}
         {answer && <>
-          <button onClick={() => setAct({ kind: "answer", accept: true })} className={btn.primary}>{tx("Agree to cancel", "وافقوا على الإلغاء")}</button>
-          <button onClick={() => setAct({ kind: "answer", accept: false })} className={btn.secondary}>{tx("Keep the credit", "أبقوا الاعتماد")}</button>
+          <button onClick={() => setAct({ kind: "answer", accept: true })} className={btn.primary}>{say(T_CREDIT_CANCEL_UI.agreeToCancel)}</button>
+          <button onClick={() => setAct({ kind: "answer", accept: false })} className={btn.secondary}>{say(T_CREDIT_CANCEL_UI.keepTheCredit)}</button>
         </>}
         {/* the outcome it has from the beneficiary, here or through its bank: what the beneficiary said here leads */}
-        {cancel && <button onClick={() => setAct({ kind: "record", cancelled: true })} className={cc.answer?.accept ? btn.primary : btn.secondary}>{tx("Record it cancelled", "سجّلوه ملغى")}</button>}
-        {stand && <button onClick={() => setAct({ kind: "record", cancelled: false })} className={cc.answer?.accept === false ? btn.primary : btn.secondary}>{tx("Record it standing", "سجّلوه قائماً")}</button>}
+        {cancel && <button onClick={() => setAct({ kind: "record", cancelled: true })} className={cc.answer?.accept ? btn.primary : btn.secondary}>{say(T_CREDIT_CANCEL_UI.recordItCancelled)}</button>}
+        {stand && <button onClick={() => setAct({ kind: "record", cancelled: false })} className={cc.answer?.accept === false ? btn.primary : btn.secondary}>{say(T_CREDIT_CANCEL_UI.recordItStanding)}</button>}
       </div>
       <SignDrawer open={!!act} onClose={() => setAct(null)} tone="company" signer={signer(me)}
         act={{ name: act?.kind === "send" ? "sendCreditCancel" : act?.kind === "answer" ? "answerCreditCancel" : "recordCreditCancel", subject: s.id }}
         title={act ? say(cw.act(act)) : ""}
         fields={[
           { label: say(DOC.LC.name), value: k.ref, mono: true },
-          ...(act?.kind !== "answer" && ref.trim() ? [{ label: tx("Your reference", "مرجعكم"), value: ref.trim(), mono: true }] : []),
-          ...(act?.kind === "answer" && !act.accept && why.trim() ? [{ label: tx("Why", "السبب"), value: why.trim() }] : []),
+          ...(act?.kind !== "answer" && ref.trim() ? [{ label: say(T_CREDIT_CANCEL_UI.yourReference), value: ref.trim(), mono: true }] : []),
+          ...(act?.kind === "answer" && !act.accept && why.trim() ? [{ label: say(T_CREDIT_CANCEL_UI.why), value: why.trim() }] : []),
         ]}
-        confirmLabel={tx("Sign and send", "وقّعوا وأرسلوا")}
+        confirmLabel={say(T_CREDIT_CANCEL_UI.signAndSend)}
         onSigned={() => {
           if (act?.kind === "send") sendCreditCancel(me.actor, s.id, ref.trim());
           else if (act?.kind === "answer") answerCreditCancel(me.actor, s.id, act.accept, act.accept ? "" : why.trim());

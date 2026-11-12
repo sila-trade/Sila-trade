@@ -20,3 +20,11 @@ export const UI = {
   itsEmail: b("Its e-mail", "بريدها الإلكتروني"),
   signIn: b("Sign in", "تسجيل الدخول"),
 } as const;
+
+/** A standing appointment of a broker, said the same on every screen that shows or signs one: what it covers, and that a
+ * shipment needs no signing of its own (the owner, 7 November; Y1-a). */
+export const APPOINTMENT = {
+  covers: b("Covers", "يغطّي"),
+  everyShipment: b("Every shipment you give it, until either of you ends the appointment", "كل شحنة تسلّمونها إليه، حتى ينهي أحد الطرفين التفويض"),
+  coveredNote: b("Your broker: your appointment covers this shipment, nothing to sign. The shipment goes to it once it accepts", "مخلّصكم: يغطّي تفويضكم هذه الشحنة دون توقيع. وتُسلَّم إليه عند قبوله"),
+} as const;

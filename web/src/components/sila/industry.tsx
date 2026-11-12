@@ -9,8 +9,10 @@ import { recordDutyExempt } from "@/lib/sila/store";
 import { DUTY_BASES, type DutyBasis, type Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { btn, cx, field, label, Modal } from "../ui";
-import { useSay, useTx } from "./bits";
+import { useSay } from "./bits";
 import { bodyDecidesWords, certCoversWords } from "@/lib/sila/watch-words";
+import { A_INDUSTRY_UI } from "@/lib/sila/account-ui";
+import { UI } from "@/lib/sila/ui-words";
 
 /**
  * A body's duty exemption for this shipment: the importer applied to the body (PAI under its certificate, KDIPA, the
@@ -20,7 +22,7 @@ import { bodyDecidesWords, certCoversWords } from "@/lib/sila/watch-words";
  * declaration. `basis` "industry": PAI's, offered where the importer's certificate covers the goods.
  */
 export function RecordIndustry({ s, me, open, onClose, basis: fixed }: { s: Shipment; me: Me; open: boolean; onClose: () => void; basis?: DutyBasis }) {
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   const { L } = useT();
   const today = kwDay(clock()), opened = kwDay(s.createdAt);
   const [basis, setBasis] = useState<DutyBasis | "">(fixed ?? "");
@@ -37,28 +39,28 @@ export function RecordIndustry({ s, me, open, onClose, basis: fixed }: { s: Ship
   const ok = !!k && !!ref.trim() && !!on && on <= today && (!from || on >= from) && codes.length > 0 && (k !== "repaired" || Number(added) > 0);
   const cert = me.org.industry?.ref ?? "";
   return (
-    <Modal open={open} onClose={onClose} title={fixed === "industry" ? tx("Record PAI's exemption for this shipment", "سجّلوا إعفاء الهيئة لهذه الشحنة") : tx("Record a duty exemption for this shipment", "سجّلوا إعفاء هذه الشحنة من الرسوم")}
+    <Modal open={open} onClose={onClose} title={fixed === "industry" ? say(A_INDUSTRY_UI.recordPaiSExemptionFor) : say(A_INDUSTRY_UI.recordADutyExemptionFor)}
       footer={<>
-        <button onClick={onClose} className={btn.secondary}>{tx("Cancel", "إلغاء")}</button>
-        <button disabled={!ok} onClick={() => { recordDutyExempt(me.actor, s.id, k!, ref.trim(), new Date(`${on}T12:00:00Z`).toISOString(), k === "industry" ? undefined : codes, k === "repaired" ? Number(added) : undefined); setRef(""); onClose(); }} className={btn.primary}>{tx("Record it", "سجّلوه")}</button>
+        <button onClick={onClose} className={btn.secondary}>{say(UI.cancel)}</button>
+        <button disabled={!ok} onClick={() => { recordDutyExempt(me.actor, s.id, k!, ref.trim(), new Date(`${on}T12:00:00Z`).toISOString(), k === "industry" ? undefined : codes, k === "repaired" ? Number(added) : undefined); setRef(""); onClose(); }} className={btn.primary}>{say(A_INDUSTRY_UI.recordIt)}</button>
       </>}>
       <div className="space-y-3">
-        {!fixed && <div><label className={label} htmlFor="de-basis">{tx("Exempt as", "أساس الإعفاء")}</label>
+        {!fixed && <div><label className={label} htmlFor="de-basis">{say(A_INDUSTRY_UI.exemptAs)}</label>
           <select id="de-basis" value={basis} onChange={(e) => { setBasis(e.target.value as DutyBasis); setLeft([]); }} className={field}>
-            <option value="" disabled>{tx("Choose", "اختاروا")}</option>
+            <option value="" disabled>{say(UI.choose)}</option>
             {DUTY_BASES.filter((b) => exemptLines(me.st, s, b).length > 0).map((b) => <option key={b} value={b}>{L(DUTY_BASIS[b].row)}</option>)}
           </select></div>}
         {k === "industry"
           ? <p className="text-[13px] text-muted">{say(certCoversWords(cert, lines.length, s.lines.length))}</p>
           : x && <p className="text-[13px] text-muted">{L(x.hint)} {returned
-            ? tx("Customs decides it on the export declaration. Give its number and day here: your broker claims it on the declaration.", "تقرّره الجمارك بموجب بيان التصدير. أدخلوا رقمه وتاريخه هنا: ويطلبه مخلّصكم في البيان.")
+            ? say(A_INDUSTRY_UI.customsDecidesItOnThe)
             : say(bodyDecidesWords(x.body))} <span className="text-faint">{L(x.law)}</span></p>}
         {k && <div className="grid gap-3 sm:grid-cols-2">
           <div><label className={label} htmlFor="ie-ref">{L(x!.ref)}</label><input id="ie-ref" value={ref} maxLength={80} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr")} /></div>
-          <div><label className={label} htmlFor="ie-on">{returned ? tx("Exported on", "تاريخ التصدير") : tx("Issued on", "تاريخ الإصدار")}</label><input id="ie-on" type="date" value={on} min={from} max={today} onChange={(e) => setOn(e.target.value)} className={cx(field, "ltr")} /></div>
-          {k === "repaired" && <div><label className={label} htmlFor="ie-added">{tx("Value the repair added, in the invoice's currency", "القيمة التي أضافها الإصلاح، بعملة الفاتورة")}</label><input id="ie-added" type="number" min={0} step="any" value={added} onChange={(e) => setAdded(e.target.value)} className={cx(field, "ltr")} /></div>}
+          <div><label className={label} htmlFor="ie-on">{returned ? say(A_INDUSTRY_UI.exportedOn) : say(A_INDUSTRY_UI.issuedOn)}</label><input id="ie-on" type="date" value={on} min={from} max={today} onChange={(e) => setOn(e.target.value)} className={cx(field, "ltr")} /></div>
+          {k === "repaired" && <div><label className={label} htmlFor="ie-added">{say(A_INDUSTRY_UI.valueTheRepairAddedIn)}</label><input id="ie-added" type="number" min={0} step="any" value={added} onChange={(e) => setAdded(e.target.value)} className={cx(field, "ltr")} /></div>}
         </div>}
-        {k && k !== "industry" && lines.length > 1 && <fieldset><legend className={label}>{tx("The lines it covers", "البنود التي يشملها")}</legend>
+        {k && k !== "industry" && lines.length > 1 && <fieldset><legend className={label}>{say(A_INDUSTRY_UI.theLinesItCovers)}</legend>
           <div className="space-y-1">{lines.map((l) => <label key={l.hs} className="flex items-center gap-2 text-[13px]"><input type="checkbox" checked={!left.includes(l.hs)} onChange={(e) => setLeft(e.target.checked ? left.filter((c) => c !== l.hs) : [...left, l.hs])} /><span className="ltr">{l.hs}</span> {L(l.desc)}</label>)}</div>
         </fieldset>}
       </div>

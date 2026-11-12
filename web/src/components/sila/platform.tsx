@@ -11,13 +11,14 @@ import { LIVE } from "@/lib/mode";
 import { PENDING } from "@/lib/sila/connections";
 import { checkLabel } from "@/lib/sila/monitoring";
 import { chainCountsWords, chainKeysWords, chainRefusedWords, chainStateWords, chainSums, type ChainStatus, mailConnectedOnWords, mailConnectedWords, mailCountsWords, mailSendsWords, type MailStatus, mailStatusWords, mailTextGoneWords, mailWaiting, type SentMail, sourcesOnTimeWords } from "@/lib/sila/platform-words";
+import { L_PLATFORM_UI } from "@/lib/sila/library-ui";
 
 // What Sila does by itself, and whether it keeps up (the admin's platform health page): how its e-mail goes out, the
 // public chain, every job by area, and the sources it isn't fed by yet.
 
 /** How Sila's e-mail goes out: the account it sends from (connected once, on Google's page), and what is waiting. */
 export function MailCard() {
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   const [m, setM] = useState<MailStatus | null>(null);
   // back from Google's consent page: how connecting the account went
   const [result] = useState<string | null>(() => (typeof window === "undefined" ? null : new URLSearchParams(location.search).get("mail")));
@@ -30,17 +31,17 @@ export function MailCard() {
   const waiting = mailWaiting(m);
   return (
     <Card>
-      <CardHeader title={tx("E-mail", "البريد الإلكتروني")}
+      <CardHeader title={say(L_PLATFORM_UI.eMail)}
         sub={say(mailSendsWords(m))}
-        action={m.gmail?.ready ? <a href="/api/admin/gmail/start" className={cx(account ? btn.secondary : btn.primary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}>{account ? tx("Connect another", "اربطوا حساباً آخر") : tx("Connect Gmail", "اربطوا Gmail")}</a> : undefined} />
+        action={m.gmail?.ready ? <a href="/api/admin/gmail/start" className={cx(account ? btn.secondary : btn.primary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}>{account ? say(L_PLATFORM_UI.connectAnother) : say(L_PLATFORM_UI.connectGmail)}</a> : undefined} />
       <div className="px-5 py-3.5 text-[12.5px] text-muted">
         {say(mailCountsWords(m))}
         {account && <span className="text-faint"> · {say(mailConnectedOnWords(account.at))}</span>}
         {m.lastError && waiting > 0 && !account && <div className="mt-1 text-bad">{m.lastError}</div>}
         {result === "connected" && account && <div role="status" className="mt-1 text-ok">{say(mailConnectedWords(m))}</div>}
-        {result === "refused" && <div role="alert" className="mt-1 text-bad">{tx("Google's page wasn't completed, or the link was older than 15 minutes. Connect again.", "لم تكتمل صفحة Google، أو مضى على الرابط أكثر من 15 دقيقة. اربطوا مجدداً.")}</div>}
-        {result === "failed" && <div role="alert" className="mt-1 text-bad">{tx("Google didn't accept the connection. Connect again.", "لم تقبل Google الربط. اربطوا مجدداً.")}</div>}
-        <div className="mt-2"><More show={tx("Show recent e-mails", "اعرضوا آخر الرسائل")} hide={tx("Hide recent e-mails", "أخفوا آخر الرسائل")}><RecentMail /></More></div>
+        {result === "refused" && <div role="alert" className="mt-1 text-bad">{say(L_PLATFORM_UI.googleSPageWasnT)}</div>}
+        {result === "failed" && <div role="alert" className="mt-1 text-bad">{say(L_PLATFORM_UI.googleDidnTAcceptThe)}</div>}
+        <div className="mt-2"><More show={say(L_PLATFORM_UI.showRecentEMails)} hide={say(L_PLATFORM_UI.hideRecentEMails)}><RecentMail /></More></div>
       </div>
     </Card>
   );
@@ -48,7 +49,7 @@ export function MailCard() {
 
 /** The last fifty e-mails, or those to one address: whether each went, and why not. In a sandbox, the e-mail itself. */
 function RecentMail() {
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   const { lang } = useT();
   const [to, setTo] = useState("");
   const [list, setList] = useState<SentMail[] | null>(null);
@@ -58,8 +59,8 @@ function RecentMail() {
   }, [to]);
   return (
     <div className="mb-2 space-y-2">
-      <input value={to} onChange={(e) => setTo(e.target.value)} placeholder={tx("Search by address", "ابحثوا بالعنوان")} aria-label={tx("Search by address", "ابحثوا بالعنوان")} className={cx(field, "ltr max-w-sm")} />
-      {list && !list.length && <div>{tx("No e-mails.", "لا رسائل.")}</div>}
+      <input value={to} onChange={(e) => setTo(e.target.value)} placeholder={say(L_PLATFORM_UI.searchByAddress)} aria-label={say(L_PLATFORM_UI.searchByAddress)} className={cx(field, "ltr max-w-sm")} />
+      {list && !list.length && <div>{say(L_PLATFORM_UI.noEMails)}</div>}
       <ul className="divide-y divide-line">
         {list?.map((m) => (
           <li key={m.id} className="py-1.5">
@@ -84,19 +85,19 @@ const linked = (text: string) => text.split(/(https?:\/\/\S+)/g).map((p, i) => (
 
 /** The public chain (docs/adr/0022): recorded now, published once a network is connected; and where it stands. */
 export function ChainCard() {
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   const [c, setC] = useState<ChainStatus | null>(null);
   useEffect(() => { if (LIVE) api<ChainStatus>("GET", "/api/admin/chain").then(setC).catch(() => {}); }, []);
   if (!LIVE || !c) return null;
   const { failed } = chainSums(c);
   return (
     <Card>
-      <CardHeader title={tx("Public chain", "السلسلة العامة")}
+      <CardHeader title={say(L_PLATFORM_UI.publicChain)}
         sub={say(chainStateWords(c))} />
       <div className="space-y-1 px-5 py-3.5 text-[12.5px] text-muted">
         <div>{say(chainCountsWords(c))}</div>
         {c.connected && <div>{say(chainKeysWords(c))}</div>}
-        {c.relayer && <div>{tx("Relayer", "المُرحِّل")} <span className="ltr font-mono text-[11.5px]">{c.relayer.address.slice(0, 10)}…</span>{c.relayer.balance && <> · {c.relayer.balance} {c.network?.currency ?? ""}</>}</div>}
+        {c.relayer && <div>{say(L_PLATFORM_UI.relayer)} <span className="ltr font-mono text-[11.5px]">{c.relayer.address.slice(0, 10)}…</span>{c.relayer.balance && <> · {c.relayer.balance} {c.network?.currency ?? ""}</>}</div>}
         {failed > 0 && <div className="text-bad">{say(chainRefusedWords(failed))}</div>}
       </div>
     </Card>
@@ -141,7 +142,7 @@ export function System() {
   return (
     <div className="space-y-6">
       <Card>
-        <CardHeader title={tx("What Sila does by itself", "ما تقوم به صلة وحدها")} sub={s ? (s.ok ? tx("Everything is keeping up", "كل شيء يسير في موعده") : tx("Something is behind", "هناك ما تأخّر")) + ` · ${fmtDate(s.at, lang, true)}` : undefined} />
+        <CardHeader title={say(L_PLATFORM_UI.whatSilaDoesByItself)} sub={s ? (s.ok ? say(L_PLATFORM_UI.everythingIsKeepingUp) : say(L_PLATFORM_UI.somethingIsBehind)) + ` · ${fmtDate(s.at, lang, true)}` : undefined} />
         {problem && <p role="alert" className="px-5 pt-3 text-[12.5px] text-bad">{problem}</p>}
         {AREAS.map((a) => {
           const checks = all.filter((c) => a.of(c.name)).sort((x, y) => Number(x.ok) - Number(y.ok));
@@ -158,10 +159,10 @@ export function System() {
                       <div className="flex items-start gap-3 px-5 py-3">
                         <CircleCheck className="mt-0.5 size-4 shrink-0 text-ok" />
                         <div className="min-w-0 flex-1">
-                          <div className="text-[13.5px] font-semibold">{tx("Regulation watcher", "مراقب الأنظمة")}</div>
+                          <div className="text-[13.5px] font-semibold">{say(L_PLATFORM_UI.regulationWatcher)}</div>
                           <div className="text-[12px] text-muted">{say(sourcesOnTimeWords(fine.length))}</div>
                         </div>
-                        <button onClick={() => setSources(!sources)} className="shrink-0 text-[12.5px] font-medium text-accent-text hover:underline">{sources ? tx("Hide them", "إخفاؤها") : tx("Show them", "عرضها")}</button>
+                        <button onClick={() => setSources(!sources)} className="shrink-0 text-[12.5px] font-medium text-accent-text hover:underline">{sources ? say(L_PLATFORM_UI.hideThem) : say(L_PLATFORM_UI.showThem)}</button>
                       </div>
                       {sources && <ul className="divide-y divide-line border-t border-line bg-surface-2/40">{fine.map((c) => row(c))}</ul>}
                     </li>
@@ -173,13 +174,13 @@ export function System() {
         })}
       </Card>
       <Card>
-        <CardHeader title={tx("Not connected yet", "لم يُربط بعد")} count={PENDING.length} sub={tx("The sources Sila should be fed by, and what connecting each takes.", "المصادر التي ينبغي أن تغذّي صلة، وما يتطلبه ربط كل منها.")} />
+        <CardHeader title={say(L_PLATFORM_UI.notConnectedYet)} count={PENDING.length} sub={say(L_PLATFORM_UI.theSourcesSilaShouldBe)} />
         <ul className="divide-y divide-line">
           {PENDING.map((p) => (
             <li key={p.name.en} className="px-5 py-3">
               <div className="text-[13.5px] font-semibold">{L(p.name)}</div>
               <div className="text-[12.5px] text-muted">{L(p.gives)}</div>
-              <div className="mt-0.5 text-[12px] text-faint">{tx("Needs", "يتطلب")}: {L(p.needs)}</div>
+              <div className="mt-0.5 text-[12px] text-faint">{say(L_PLATFORM_UI.needs)}: {L(p.needs)}</div>
             </li>
           ))}
         </ul>

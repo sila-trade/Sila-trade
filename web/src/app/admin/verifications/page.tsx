@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { CircleAlert, CircleCheck, CircleDashed, CircleX, Eye } from "lucide-react";
 import { Badge, btn, Card, CardHeader, cx, Empty, field, label, Modal, More, PageHeader, Tabs } from "@/components/ui";
-import { OrgLine, useSay, useTx } from "@/components/sila/bits";
+import { OrgLine, useSay } from "@/components/sila/bits";
 import { Matches } from "@/components/sila/kyb";
 import { fmtDate } from "@/lib/format";
 import { COUNTRY, PROFILE } from "@/lib/sila/catalog";
@@ -20,6 +20,8 @@ import { papersFor } from "@/lib/sila/catalog";
 import type { State, Verification } from "@/lib/sila/types";
 import { brokerLicenceWords, checkedWithIssuerWords, checkPapersWords, highFindingsWords, passedWords, reviewLineWords, sameNameWords, stillCompletingWords, stillToGiveWords } from "@/lib/sila/review-words";
 import { PARTY } from "@/lib/sila/parties";
+import { AD_VERIFICATIONS_UI } from "@/lib/sila/admin-ui";
+import { UI } from "@/lib/sila/ui-words";
 
 /**
  * Company and broker verification (KYB), decided by Sila's reviewer. An application comes here once it is complete (a
@@ -29,7 +31,7 @@ import { PARTY } from "@/lib/sila/parties";
 export default function Verifications() {
   const me = useMe();
   const { L, lang } = useT();
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   const [tab, setTab] = useState<"pending" | "done">("pending");
   const [q, setQ] = useState("");
   const [decide, setDecide] = useState<{ id: string; approve: boolean } | null>(null);
@@ -57,14 +59,14 @@ export default function Verifications() {
   const open = (id: string, approve: boolean) => { setNote(""); setActivity(st.orgs[st.verifications.find((v) => v.id === id)?.org ?? ""]?.activity ?? ""); setDecide({ id, approve }); };
   return (
     <>
-      <PageHeader title={tx("Company verification", "توثيق الشركات")}
-        sub={tx("Each application comes here once it is complete, with Sila's checks on it. You decide every one.", "يصل كل طلب إلى هنا عند اكتماله، ومعه نتائج فحوص صلة. وتبتّون في كل طلب.")} />
+      <PageHeader title={say(AD_VERIFICATIONS_UI.companyVerification)}
+        sub={say(AD_VERIFICATIONS_UI.eachApplicationComesHereOnce)} />
       <div className="mb-4 space-y-3">
-        <SearchBox value={q} onChange={setQ} placeholder={tx("Search by company, person, e-mail or identifier", "ابحثوا بالشركة أو الشخص أو البريد الإلكتروني أو المعرّف")} />
-        <Tabs value={tab} onChange={setTab} items={[{ value: "pending", label: tx("To review", "للمراجعة"), count: st.verifications.filter(queued).length }, { value: "done", label: tx("Decided", "تم البت"), count: st.verifications.filter((v) => v.state !== "pending_review").length }]} /></div>
+        <SearchBox value={q} onChange={setQ} placeholder={say(AD_VERIFICATIONS_UI.searchByCompanyPersonE)} />
+        <Tabs value={tab} onChange={setTab} items={[{ value: "pending", label: say(AD_VERIFICATIONS_UI.toReview), count: st.verifications.filter(queued).length }, { value: "done", label: say(AD_VERIFICATIONS_UI.decided), count: st.verifications.filter((v) => v.state !== "pending_review").length }]} /></div>
       {tab === "pending" && registering.length > 0 && (
         <div className="mb-4 text-[12.5px] text-muted">
-          <More show={say(stillCompletingWords(registering.length))} hide={tx("Hide", "إخفاء")}>
+          <More show={say(stillCompletingWords(registering.length))} hide={say(AD_VERIFICATIONS_UI.hide)}>
             <ul className="mb-2 space-y-1">{registering.map((v) => {
               const o = st.orgs[v.org], left = missing(v.org);
               return <li key={v.id} className="flex flex-wrap items-baseline gap-x-2"><OrgLine org={o} className="font-medium text-fg" /><span>{say(stillToGiveWords(!!o?.kyb, left.length))} · {fmtDate(v.at, lang)}</span></li>;
@@ -72,65 +74,65 @@ export default function Verifications() {
           </More>
         </div>
       )}
-      {list.length === 0 ? <Card><Empty icon="verify" title={q.trim() ? tx("Nothing found", "لم يُعثر على شيء") : tab === "pending" ? tx("Nothing to review", "لا شيء للمراجعة") : tx("Nothing decided yet", "لم يُبتّ في شيء بعد")} /></Card> : (
+      {list.length === 0 ? <Card><Empty icon="verify" title={q.trim() ? say(AD_VERIFICATIONS_UI.nothingFound) : tab === "pending" ? say(AD_VERIFICATIONS_UI.nothingToReview) : say(AD_VERIFICATIONS_UI.nothingDecidedYet)} /></Card> : (
         <Paged items={list} resetOn={`${tab}|${q}`} fewest={2} className="grid grid-cols-1 gap-5 lg:grid-cols-2">{(shown) => shown.map((v) => {
             const o = st.orgs[v.org];
             const inviter = st.requests.find((r) => r.to === v.org);
             return (
               <div key={v.id} data-row className="grid"><Card>
                 <CardHeader title={<OrgLine org={o} />} sub={[v.person && say(brokerLicenceWords(st.people[v.person]?.name ?? { en: "", ar: "" })), v.id, fmtDate(v.at, lang),
-                  o.kind === "broker" ? tx("Customs brokerage", "مكتب تخليص") : o.profile ? L(PROFILE[o.profile]) : o.kind === "carrier" ? (o.carrier?.provider === "SMDG" ? say(PARTY.line.name) : tx("Carrier or agent", "ناقل أو وكيل")) : o.kind === "bank" ? say(PARTY.bank.name) : "",
-                  L(COUNTRY[o.country] ?? { en: o.country, ar: o.country }), o.email].filter(Boolean).join(" · ")} action={v.state !== "pending_review" && <Badge tone={v.state === "verified" ? "ok" : "bad"}>{v.state === "verified" ? tx("Verified", "موثّقة") : tx("Rejected", "مرفوضة")}</Badge>} />
-                {checkedApp(v) ? <Review st={st} checks={reviewOf(st, v)} done={v.state !== "pending_review"} running={LIVE && !!v.ready && !v.checked && v.state === "pending_review"} kw={reviewed(st, v)} onView={setView} onCheck={canCheckByHand(st, me.actor, v) ? (key) => checkByHand(me.actor, v.id, key) : undefined} /> : <ul className="divide-y divide-line">
+                  o.kind === "broker" ? say(AD_VERIFICATIONS_UI.customsBrokerage) : o.profile ? L(PROFILE[o.profile]) : o.kind === "carrier" ? (o.carrier?.provider === "SMDG" ? say(PARTY.line.name) : say(AD_VERIFICATIONS_UI.carrierOrAgent)) : o.kind === "bank" ? say(PARTY.bank.name) : "",
+                  L(COUNTRY[o.country] ?? { en: o.country, ar: o.country }), o.email].filter(Boolean).join(" · ")} action={v.state !== "pending_review" && <Badge tone={v.state === "verified" ? "ok" : "bad"}>{v.state === "verified" ? say(AD_VERIFICATIONS_UI.verified) : say(AD_VERIFICATIONS_UI.rejected)}</Badge>} />
+                {checkedApp(v) ? <Review st={st} checks={reviewOf(st, v)} done={v.state !== "pending_review"} running={LIVE && !!v.ready && !v.checked && v.state === "pending_review"} onView={setView} onCheck={canCheckByHand(st, me.actor, v) ? (key) => checkByHand(me.actor, v.id, key) : undefined} /> : <ul className="divide-y divide-line">
                   {/* another company on Sila by the same name: the same one twice, or one passing as another */}
-                  {!v.person && sameNameOn(st, o) && <li className="flex items-start gap-3 px-5 py-3"><CircleX className="mt-0.5 size-4 shrink-0 text-bad" /><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-x-2 text-[13px] font-medium">{tx("Not on Sila already", "غير مسجّلة في صلة من قبل")}<Badge tone="bad">{tx("High", "عالية")}</Badge></div><div className="text-[12px] text-muted">{say(sameNameWords(sameNameOn(st, o)!.name))}</div></div></li>}
+                  {!v.person && sameNameOn(st, o) && <li className="flex items-start gap-3 px-5 py-3"><CircleX className="mt-0.5 size-4 shrink-0 text-bad" /><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-x-2 text-[13px] font-medium">{say(AD_VERIFICATIONS_UI.notOnSilaAlready)}<Badge tone="bad">{say(AD_VERIFICATIONS_UI.high)}</Badge></div><div className="text-[12px] text-muted">{say(sameNameWords(sameNameOn(st, o)!.name))}</div></div></li>}
                   {v.evidence.map((e, i) => {
                     // a paper Sila can't check with its issuer: the reviewer does, and says so here
                     const hand = e.ok === null && !!e.doc, done = hand ? v.handChecked?.[e.label.en] : undefined;
                     return (
                       <li key={i} className="flex items-start gap-3 px-5 py-3">
                         {e.ok === true || done ? <CircleCheck className="mt-0.5 size-4 shrink-0 text-ok" /> : e.ok === false ? <CircleX className="mt-0.5 size-4 shrink-0 text-bad" /> : hand ? <Eye className="mt-0.5 size-4 shrink-0 text-info" /> : <CircleDashed className="mt-0.5 size-4 shrink-0 text-faint" />}
-                        <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-x-2 text-[13px] font-medium">{L(e.label)}{hand && !done && <Badge tone="info">{tx("Check by hand", "تحقّق يدوي")}</Badge>}</div>
+                        <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-x-2 text-[13px] font-medium">{L(e.label)}{hand && !done && <Badge tone="info">{say(AD_VERIFICATIONS_UI.checkByHand)}</Badge>}</div>
                           <div className="text-[12px] text-muted">{done ? say(checkedWithIssuerWords(st, done)) : L(e.note)}</div></div>
                         <div className="flex shrink-0 flex-wrap justify-end gap-2">
                           {e.doc && st.docs[e.doc] && (LIVE && st.docs[e.doc].file?.sha256
-                            ? <OpenFile sha256={st.docs[e.doc].file!.sha256!} label={tx("Open", "فتح")} />
-                            : <button onClick={() => setView(e.doc!)} className={btn.secondary}>{tx("Open", "فتح")}</button>)}
-                          {hand && !done && canCheckByHand(st, me.actor, v) && <button onClick={() => checkByHand(me.actor, v.id, e.label.en)} className={btn.secondary}>{tx("Checked with the issuer", "تم التحقق لدى المصدر")}</button>}
+                            ? <OpenFile sha256={st.docs[e.doc].file!.sha256!} label={say(UI.open)} />
+                            : <button onClick={() => setView(e.doc!)} className={btn.secondary}>{say(UI.open)}</button>)}
+                          {hand && !done && canCheckByHand(st, me.actor, v) && <button onClick={() => checkByHand(me.actor, v.id, e.label.en)} className={btn.secondary}>{say(AD_VERIFICATIONS_UI.checkedWithTheIssuer)}</button>}
                         </div>
                       </li>
                     );
                   })}
                 </ul>}
-                {inviter && <div className="border-t border-line px-5 py-3 text-[12px] text-muted">{tx("Invited by", "دعاه")} {L(st.orgs[inviter.from]?.short ?? { en: "", ar: "" })} · <span className="ltr font-mono">{inviter.shipment}</span></div>}
+                {inviter && <div className="border-t border-line px-5 py-3 text-[12px] text-muted">{say(AD_VERIFICATIONS_UI.invitedBy)} {L(st.orgs[inviter.from]?.short ?? { en: "", ar: "" })} · <span className="ltr font-mono">{inviter.shipment}</span></div>}
                 {v.state === "pending_review" ? (() => {
                   const unchecked = handChecks(st, v).filter((c) => !c.done);
                   return (
                     <div className="border-t border-line px-5 py-4">
                       {unchecked.length > 0 && <p className="mb-3 text-[12.5px] text-muted">{say(checkPapersWords(unchecked.map((c) => c.label)))}</p>}
                       <div className="flex flex-wrap gap-2">
-                        <button disabled={unchecked.length > 0} onClick={() => open(v.id, true)} className={btn.ok}>{v.person ? tx("Confirm", "اعتماد") : tx("Verify", "توثيق")}</button>
-                        <button onClick={() => open(v.id, false)} className={btn.danger}>{tx("Reject", "رفض")}</button>
+                        <button disabled={unchecked.length > 0} onClick={() => open(v.id, true)} className={btn.ok}>{v.person ? say(AD_VERIFICATIONS_UI.confirm) : say(AD_VERIFICATIONS_UI.verify)}</button>
+                        <button onClick={() => open(v.id, false)} className={btn.danger}>{say(AD_VERIFICATIONS_UI.reject)}</button>
                       </div>
                     </div>
                   );
-                })() : v.decidedAt && <div className="border-t border-line px-5 py-3 text-[12px] text-muted">{v.decidedBy ? L(st.people[v.decidedBy]?.name ?? { en: "", ar: "" }) : tx("Sila's automatic checks", "فحوص صلة الآلية")} · {fmtDate(v.decidedAt, lang)}{v.note ? ` · ${v.note}` : ""}</div>}
+                })() : v.decidedAt && <div className="border-t border-line px-5 py-3 text-[12px] text-muted">{v.decidedBy ? L(st.people[v.decidedBy]?.name ?? { en: "", ar: "" }) : say(AD_VERIFICATIONS_UI.silaSAutomaticChecks)} · {fmtDate(v.decidedAt, lang)}{v.note ? ` · ${v.note}` : ""}</div>}
               </Card></div>
             );
           })}</Paged>
       )}
       <DocModal docId={view} st={st} onClose={() => setView(null)} />
-      <Modal open={!!decide} onClose={() => setDecide(null)} title={target?.person ? (decide?.approve ? tx("Confirm the licence", "اعتماد الرخصة") : tx("Don't confirm the licence", "عدم اعتماد الرخصة")) : decide?.approve ? tx("Verify company", "توثيق الشركة") : tx("Reject verification", "رفض التوثيق")}
-        footer={<><button onClick={() => setDecide(null)} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button><button disabled={(!decide?.approve || high > 0) && !note.trim()} onClick={() => { if (decide) decideVerification(me.actor, decide.id, decide.approve, note, supplier && activity ? activity : undefined); setDecide(null); }} className={decide?.approve ? btn.primary : btn.danger}>{decide?.approve ? (target?.person ? tx("Confirm", "اعتماد") : tx("Verify", "توثيق")) : tx("Reject", "رفض")}</button></>}>
+      <Modal open={!!decide} onClose={() => setDecide(null)} title={target?.person ? (decide?.approve ? say(AD_VERIFICATIONS_UI.confirmTheLicence) : say(AD_VERIFICATIONS_UI.donTConfirmTheLicence)) : decide?.approve ? say(AD_VERIFICATIONS_UI.verifyCompany) : say(AD_VERIFICATIONS_UI.rejectVerification)}
+        footer={<><button onClick={() => setDecide(null)} className={btn.ghost}>{say(UI.cancel)}</button><button disabled={(!decide?.approve || high > 0) && !note.trim()} onClick={() => { if (decide) decideVerification(me.actor, decide.id, decide.approve, note, supplier && activity ? activity : undefined); setDecide(null); }} className={decide?.approve ? btn.primary : btn.danger}>{decide?.approve ? (target?.person ? say(AD_VERIFICATIONS_UI.confirm) : say(AD_VERIFICATIONS_UI.verify)) : say(AD_VERIFICATIONS_UI.reject)}</button></>}>
         <p className="mb-3 text-[12.5px] text-muted">{high > 0 ? say(highFindingsWords(high))
-          : target?.person ? (decide?.approve ? tx("They can approve declarations from now on.", "يمكنه اعتماد البيانات من الآن.") : tx("They keep working on files without approving declarations, and the company sees your reason.", "يواصل العمل على الملفات دون اعتماد البيانات، وترى الشركة السبب.")) : decide?.approve ? tx("Every document this company signs will show as coming from a verified company.", "ستظهر كل مستندات هذه الشركة صادرة عن شركة موثّقة.") : tx("The company sees your reason and can resubmit.", "ترى الشركة السبب ويمكنها إعادة التقديم.")}</p>
-        {supplier && <div className="mb-3"><label htmlFor="v-activity" className={label}>{tx("Its registry extract shows it", "يُظهر مستخرج سجلها أنها")}</label>
+          : target?.person ? (decide?.approve ? say(AD_VERIFICATIONS_UI.theyCanApproveDeclarationsFrom) : say(AD_VERIFICATIONS_UI.theyKeepWorkingOnFiles)) : decide?.approve ? say(AD_VERIFICATIONS_UI.everyDocumentThisCompanySigns) : say(AD_VERIFICATIONS_UI.theCompanySeesYourReason)}</p>
+        {supplier && <div className="mb-3"><label htmlFor="v-activity" className={label}>{say(AD_VERIFICATIONS_UI.itsRegistryExtractShowsIt)}</label>
           <select id="v-activity" value={activity} onChange={(e) => setActivity(e.target.value as typeof activity)} className={field}>
-            <option value="">{tx("Not stated", "غير مذكور")}</option>
-            <option value="maker">{tx("Makes the goods (a producer)", "تصنّع البضائع (منتِج)")}</option>
-            <option value="trader">{tx("Trades the goods", "تتاجر بالبضائع")}</option>
+            <option value="">{say(AD_VERIFICATIONS_UI.notStated)}</option>
+            <option value="maker">{say(AD_VERIFICATIONS_UI.makesTheGoodsAProducer)}</option>
+            <option value="trader">{say(AD_VERIFICATIONS_UI.tradesTheGoods)}</option>
           </select></div>}
-        <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={3} aria-label={decide?.approve ? tx("Note", "ملاحظة") : tx("Reason", "السبب")} className={field} placeholder={decide?.approve ? tx("Optional note", "ملاحظة اختيارية") : tx("Reason the company will see", "السبب الذي ستراه الشركة")} />
+        <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={3} aria-label={decide?.approve ? say(AD_VERIFICATIONS_UI.note) : say(AD_VERIFICATIONS_UI.reason)} className={field} placeholder={decide?.approve ? say(AD_VERIFICATIONS_UI.optionalNote) : say(AD_VERIFICATIONS_UI.reasonTheCompanyWillSee)} />
       </Modal>
     </>
   );
@@ -140,9 +142,9 @@ export default function Verifications() {
  * Sila's checks on an application (lib/sila/review.ts): what weighs high first, then medium, what is still coming in,
  * and what passed on demand; the reviewer decides.
  */
-function Review({ st, checks, done, running, kw, onView, onCheck }: { st: State; checks: ReviewCheck[]; done: boolean; running: boolean; kw: boolean; onView: (doc: string) => void; onCheck?: (key: string) => void }) {
+function Review({ st, checks, done, running, onView, onCheck }: { st: State; checks: ReviewCheck[]; done: boolean; running: boolean; onView: (doc: string) => void; onCheck?: (key: string) => void }) {
   const { L } = useT();
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   const n = reviewSummary(checks);
   const open = checks.filter((c) => c.state !== "pass").sort((a, c) => ORDER(a) - ORDER(c));
   const passed = checks.filter((c) => c.state === "pass");
@@ -150,25 +152,25 @@ function Review({ st, checks, done, running, kw, onView, onCheck }: { st: State;
     <li key={c.key} className="flex items-start gap-3 px-5 py-3">
       {c.state === "pass" ? <CircleCheck className="mt-0.5 size-4 shrink-0 text-ok" /> : c.state === "manual" ? <Eye className="mt-0.5 size-4 shrink-0 text-info" /> : c.state === "issue" ? (c.severity === "high" ? <CircleX className="mt-0.5 size-4 shrink-0 text-bad" /> : <CircleAlert className="mt-0.5 size-4 shrink-0 text-warn" />) : <CircleDashed className="mt-0.5 size-4 shrink-0 text-faint" />}
       <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-x-2 text-[13px] font-medium">{L(c.label)}{c.state === "issue" && <Badge tone={c.severity === "high" ? "bad" : "warn"}>{c.severity === "high" ? tx("High", "عالية") : tx("Medium", "متوسطة")}</Badge>}{c.state === "manual" && <Badge tone="info">{tx("Check by hand", "تحقّق يدوي")}</Badge>}</div>
+        <div className="flex flex-wrap items-center gap-x-2 text-[13px] font-medium">{L(c.label)}{c.state === "issue" && <Badge tone={c.severity === "high" ? "bad" : "warn"}>{c.severity === "high" ? say(AD_VERIFICATIONS_UI.high) : say(AD_VERIFICATIONS_UI.medium)}</Badge>}{c.state === "manual" && <Badge tone="info">{say(AD_VERIFICATIONS_UI.checkByHand)}</Badge>}</div>
         <div className="text-[12px] text-muted">{L(c.note)}</div>
         {c.matches && <Matches matches={c.matches} />}
       </div>
       <div className="flex shrink-0 flex-wrap justify-end gap-2">
         {c.doc && st.docs[c.doc] && (LIVE && st.docs[c.doc].file?.sha256
-          ? <OpenFile sha256={st.docs[c.doc].file!.sha256!} label={tx("Open", "فتح")} />
-          : <button onClick={() => onView(c.doc!)} className={btn.secondary}>{tx("Open", "فتح")}</button>)}
-        {c.byHand && !c.byHand.at && onCheck && <button onClick={() => onCheck(c.key)} className={btn.secondary}>{tx("Checked with the issuer", "تم التحقق لدى المصدر")}</button>}
+          ? <OpenFile sha256={st.docs[c.doc].file!.sha256!} label={say(UI.open)} />
+          : <button onClick={() => onView(c.doc!)} className={btn.secondary}>{say(UI.open)}</button>)}
+        {c.byHand && !c.byHand.at && onCheck && <button onClick={() => onCheck(c.key)} className={btn.secondary}>{say(AD_VERIFICATIONS_UI.checkedWithTheIssuer)}</button>}
       </div>
     </li>
   );
   return (
     <div>
-      {!done && <p className={cx("border-b border-line px-5 py-2.5 text-[12.5px]", n.high ? "font-medium text-bad" : n.medium ? "font-medium text-warn" : "text-muted")}>{running ? tx("Sila's checks are running", "فحوص صلة جارية") : say(reviewLineWords(n))}</p>}
+      {!done && <p className={cx("border-b border-line px-5 py-2.5 text-[12.5px]", n.high ? "font-medium text-bad" : n.medium ? "font-medium text-warn" : "text-muted")}>{running ? say(AD_VERIFICATIONS_UI.silaSChecksAreRunning) : say(reviewLineWords(n))}</p>}
       {open.length > 0 && <ul className="divide-y divide-line">{open.map(row)}</ul>}
       {passed.length > 0 && (
         <div className="border-t border-line px-5 py-2.5 text-[12.5px]">
-          <More show={say(passedWords(passed.length))} hide={tx("Hide", "إخفاء")}>
+          <More show={say(passedWords(passed.length))} hide={say(AD_VERIFICATIONS_UI.hide)}>
             <ul className="-mx-5 mt-2 divide-y divide-line border-t border-line">{passed.map(row)}</ul>
           </More>
         </div>

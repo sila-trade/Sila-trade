@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { Eye } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
-import { OrgLine, useSay, useTx } from "@/components/sila/bits";
+import { OrgLine, useSay } from "@/components/sila/bits";
 import { DocModal } from "@/components/sila/paper";
 import { btn, Card, cx, Empty, field, PageHeader, Tabs, Td, Th } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
@@ -14,6 +14,8 @@ import { attachEbl } from "@/lib/sila/store";
 import type { Doc, Shipment } from "@/lib/sila/types";
 import type { Bi } from "@/lib/i18n";
 import { documentsPage } from "@/lib/sila/list-page";
+import { T_DOCUMENTS_UI } from "@/lib/sila/trade-ui";
+import { UI } from "@/lib/sila/ui-words";
 
 /** Everything this company sent into files and received from others (CargoX's inbox and sent, by shipment). */
 export default function Documents() {
@@ -23,7 +25,7 @@ export default function Documents() {
 
 function Sent({ me }: { me: Me }) {
   const { L, lang } = useT();
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   const [tab, setTab] = useState<"received" | "sent">("received");
   const [q, setQ] = useState("");
   const [view, setView] = useState<string | null>(null);
@@ -46,10 +48,10 @@ function Sent({ me }: { me: Me }) {
         </Card>
       )}
       <div className="mb-4 space-y-3">
-        <SearchBox value={q} onChange={setQ} placeholder={tx("Search by document, number, file or company", "ابحثوا بالمستند أو الرقم أو الملف أو الشركة")} />
+        <SearchBox value={q} onChange={setQ} placeholder={say(T_DOCUMENTS_UI.searchByDocumentNumberFile)} />
         <Tabs value={tab} onChange={setTab} items={page.tabs.map((t) => ({ value: t.value, label: say(t.label), count: t.count }))} /></div>
       <Card className="overflow-hidden">
-        {list.length === 0 ? <Empty icon="documents" title={q.trim() ? tx("Nothing found", "لم يُعثر على شيء") : say(page.empty)} /> : (<>
+        {list.length === 0 ? <Empty icon="documents" title={q.trim() ? say(T_DOCUMENTS_UI.nothingFound) : say(page.empty)} /> : (<>
           <div ref={top}>
           {/* on a phone, each document in a few lines: what it is and its number, then the file, the company and when */}
           <ul className="divide-y divide-line md:hidden">
@@ -62,13 +64,13 @@ function Sent({ me }: { me: Me }) {
                   <OrgLine org={o} className="mt-1 text-[12.5px]" />
                   <div className="mt-0.5 text-muted">{fmtDate(d.at, lang, true)}</div>
                 </div>
-                <button onClick={() => setView(d.id)} className="shrink-0 rounded-lg p-1.5 text-muted hover:bg-surface-2 hover:text-fg" aria-label={tx("View", "عرض")}><Eye className="size-4" /></button>
+                <button onClick={() => setView(d.id)} className="shrink-0 rounded-lg p-1.5 text-muted hover:bg-surface-2 hover:text-fg" aria-label={say(UI.view)}><Eye className="size-4" /></button>
               </li>
             ))}
           </ul>
           <div className="hidden overflow-x-auto md:block">
             <table className="w-full min-w-[760px]">
-              <thead className="border-b border-line"><tr><Th>{tx("Document", "المستند")}</Th><Th>{tx("Shipment", "الشحنة")}</Th><Th>{tab === "sent" ? tx("Into the file of", "إلى ملف") : tx("From", "من")}</Th><Th>{tx("When", "متى")}</Th><Th /></tr></thead>
+              <thead className="border-b border-line"><tr><Th>{say(T_DOCUMENTS_UI.document)}</Th><Th>{say(T_DOCUMENTS_UI.shipment)}</Th><Th>{tab === "sent" ? say(T_DOCUMENTS_UI.intoTheFileOf) : say(T_DOCUMENTS_UI.from)}</Th><Th>{say(T_DOCUMENTS_UI.when)}</Th><Th /></tr></thead>
               <tbody className="divide-y divide-line">
                 {shown.map(({ s, d, name, o }) => (
                   <tr key={d.id} data-row className="hover:bg-surface-2">
@@ -76,7 +78,7 @@ function Sent({ me }: { me: Me }) {
                     <Td><Link href={`/trade/shipment/?id=${s.id}`} className="ltr font-mono text-[12px] text-accent-text hover:underline">{s.id}</Link><div className="max-w-[200px] truncate text-[12px] text-muted">{L(s.goods)}</div></Td>
                     <Td><OrgLine org={o} className="text-[13px]" /></Td>
                     <Td className="whitespace-nowrap text-[12.5px] text-muted">{fmtDate(d.at, lang, true)}</Td>
-                    <Td><button onClick={() => setView(d.id)} className="rounded-lg p-1.5 text-muted hover:bg-surface-2 hover:text-fg" aria-label={tx("View", "عرض")}><Eye className="size-4" /></button></Td>
+                    <Td><button onClick={() => setView(d.id)} className="rounded-lg p-1.5 text-muted hover:bg-surface-2 hover:text-fg" aria-label={say(UI.view)}><Eye className="size-4" /></button></Td>
                   </tr>
                 ))}
               </tbody>
@@ -95,7 +97,7 @@ function Sent({ me }: { me: Me }) {
 function Loose({ d, line, files, onView }: { d: Doc; line: Bi; files: Shipment[]; onView: () => void }) {
   const me = useMe();
   const { L } = useT();
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   const [file, setFile] = useState("");
   if (!me) return null;
   return (
@@ -105,11 +107,11 @@ function Loose({ d, line, files, onView }: { d: Doc; line: Bi; files: Shipment[]
         {/* its carrier issued it into Sila from its own system, or it came from another platform */}
         <div className="text-[12px] text-muted">{say(line)}</div>
       </button>
-      <select aria-label={tx("Shipment file", "ملف الشحنة")} value={file} onChange={(e) => setFile(e.target.value)} className={cx(field, "w-auto min-w-[220px]")}>
-        <option value="">{tx("Choose its shipment file", "اختاروا ملف شحنتها")}</option>
+      <select aria-label={say(T_DOCUMENTS_UI.shipmentFile)} value={file} onChange={(e) => setFile(e.target.value)} className={cx(field, "w-auto min-w-[220px]")}>
+        <option value="">{say(T_DOCUMENTS_UI.chooseItsShipmentFile)}</option>
         {files.map((s) => <option key={s.id} value={s.id}>{s.id} · {L(s.goods)}</option>)}
       </select>
-      <button disabled={!file} onClick={() => attachEbl(me.actor, d.id, file)} className={btn.primary}>{tx("Attach", "إرفاق")}</button>
+      <button disabled={!file} onClick={() => attachEbl(me.actor, d.id, file)} className={btn.primary}>{say(T_DOCUMENTS_UI.attach)}</button>
     </li>
   );
 }

@@ -6,7 +6,8 @@ import { inviteChat } from "@/lib/sila/request-message";
 import { isLive } from "@/lib/sila/store";
 import type { State } from "@/lib/sila/types";
 import { cx } from "../ui";
-import { useTx } from "./bits";
+import { T_SHARE_LINK_UI } from "@/lib/sila/trade-ui";
+import { useSay } from "@/components/sila/bits";
 
 const noChange = () => () => {};
 
@@ -23,7 +24,7 @@ export function ShareLink({ url, chat, title, className }: {
   title?: string;
   className?: string;
 }) {
-  const tx = useTx();
+  const say = useSay();
   const [copied, setCopied] = useState(false);
   // the device's share sheet, where it has one (the page is first drawn without it)
   const canShare = useSyncExternalStore(noChange, () => typeof navigator.share === "function", () => false);
@@ -31,9 +32,9 @@ export function ShareLink({ url, chat, title, className }: {
   return (
     <div className={cx("flex flex-wrap items-center gap-2", className)}>
       <button type="button" onClick={() => { navigator.clipboard?.writeText(url).catch(() => {}); setCopied(true); setTimeout(() => setCopied(false), 1500); }} className={item}>
-        {copied ? <Check className="size-3.5 text-ok" /> : <Link2 className="size-3.5" />}{copied ? tx("Link copied", "نُسخ الرابط") : tx("Copy link", "انسخوا الرابط")}
+        {copied ? <Check className="size-3.5 text-ok" /> : <Link2 className="size-3.5" />}{copied ? say(T_SHARE_LINK_UI.linkCopied) : say(T_SHARE_LINK_UI.copyLink)}
       </button>
-      {canShare && <button type="button" onClick={() => navigator.share({ ...(title ? { title } : {}), text: chat }).catch(() => {})} className={item}><Share2 className="size-3.5" />{tx("Share", "مشاركة")}</button>}
+      {canShare && <button type="button" onClick={() => navigator.share({ ...(title ? { title } : {}), text: chat }).catch(() => {})} className={item}><Share2 className="size-3.5" />{say(T_SHARE_LINK_UI.share)}</button>}
     </div>
   );
 }
@@ -58,12 +59,12 @@ export function InvitationLink({ st, from, org, className }: { st: State; from: 
 
 /** The same, behind one button where the invitation waits (each opening makes a new one-time link). */
 export function InvitationShare({ st, from, org, className }: { st: State; from: string; org: string; className?: string }) {
-  const tx = useTx();
+  const say = useSay();
   const [open, setOpen] = useState(false);
   if (open) return <InvitationLink st={st} from={from} org={org} className={className} />;
   return (
     <button type="button" onClick={() => setOpen(true)} className={cx("inline-flex items-center gap-1.5 text-[12.5px] font-medium text-accent-text hover:underline", className)}>
-      <Link2 className="size-3.5" />{tx("Send the link yourself", "أرسلوا الرابط بأنفسكم")}
+      <Link2 className="size-3.5" />{say(T_SHARE_LINK_UI.sendTheLinkYourself)}
     </button>
   );
 }

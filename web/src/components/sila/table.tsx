@@ -10,15 +10,16 @@ import { fileList, type ListTab } from "@/lib/sila/list-page";
 import type { Shipment, State } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { Card, cx, Empty, Tabs, Td, Th } from "../ui";
-import { FromTo, PartBadge, Progress, ShipSide, StageBadge, rel, useSay, useTx } from "./bits";
+import { FromTo, PartBadge, Progress, ShipSide, StageBadge, rel, useSay } from "./bits";
 import { finishedLongAgoWords } from "@/lib/sila/count-words";
+import { L_TABLE_UI } from "@/lib/sila/library-ui";
 
 /**
  * The viewer's files finished more than 90 days ago: the state leaves them out until asked for, and this says how many
  * there are and brings them in.
  */
 export function OlderFiles({ className }: { className?: string }) {
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   const [n, setN] = useState(() => (LIVE ? olderFiles() : 0));
   const [busy, setBusy] = useState(false);
   if (!n) return null;
@@ -26,7 +27,7 @@ export function OlderFiles({ className }: { className?: string }) {
     <p className={cx("text-[12.5px] text-muted", className)}>
       {say(finishedLongAgoWords(n))}{" "}
       <button disabled={busy} onClick={() => { setBusy(true); void wantHistory().catch(() => {}).finally(() => { setBusy(false); setN(0); }); }} className="font-medium text-accent-text hover:underline">
-        {busy ? tx("Loading…", "جارٍ التحميل…") : tx("Show them", "اعرضوها")}
+        {busy ? say(L_TABLE_UI.loading) : say(L_TABLE_UI.showThem)}
       </button>
     </p>
   );
@@ -38,7 +39,6 @@ export function OlderFiles({ className }: { className?: string }) {
  */
 export function ShipmentTable({ rows, st, href, self }: { rows: Shipment[]; st: State; href: (s: Shipment) => string; self?: string }) {
   const { L, lang } = useT();
-  const tx = useTx();
   const router = useRouter();
   const say = useSay();
   const [q, setQ] = useState("");
@@ -56,7 +56,7 @@ export function ShipmentTable({ rows, st, href, self }: { rows: Shipment[]; st: 
       <div className="mb-4 space-y-3">
         <div className="relative max-w-xl">
           <Search className="pointer-events-none absolute inset-y-0 start-3.5 my-auto size-4 text-faint" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={tx("Search by file, invoice, B/L, goods or company", "ابحثوا بالملف أو الفاتورة أو سند الشحن أو البضاعة أو الشركة")}
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={say(L_TABLE_UI.searchByFileInvoiceB)}
             className="w-full rounded-xl border border-line bg-surface py-2.5 pe-3 ps-10 text-[13px] outline-none placeholder:text-faint focus:border-sea-400" />
         </div>
         {/* (the first tab holds the files still open; the declared and closed ones are in the archive) */}
@@ -74,14 +74,14 @@ export function ShipmentTable({ rows, st, href, self }: { rows: Shipment[]; st: 
                   {badge(s)}
                 </div>
                 <FromTo s={s} st={st} self={self} />
-                {s.eta && <div className="mt-1.5 text-[12px] text-muted">{tx("Arrival", "الوصول")} {fmtDate(s.eta, lang)} · {rel(s.eta, lang)}</div>}
+                {s.eta && <div className="mt-1.5 text-[12px] text-muted">{say(L_TABLE_UI.arrival)} {fmtDate(s.eta, lang)} · {rel(s.eta, lang)}</div>}
               </li>
             ))}
           </ul>
           <div className="hidden overflow-x-auto md:block">
             <table className="w-full min-w-[860px]">
               <thead className="border-b border-line"><tr>
-                <Th>{tx("File", "الملف")}</Th><Th>{tx("From", "من")}</Th><Th>{tx("To", "إلى")}</Th><Th>{tx("Checklist", "قائمة المستندات")}</Th><Th>{tx("Stage", "المرحلة")}</Th><Th>{tx("Arrival", "الوصول")}</Th>
+                <Th>{say(L_TABLE_UI.file)}</Th><Th>{say(L_TABLE_UI.from)}</Th><Th>{say(L_TABLE_UI.to)}</Th><Th>{say(L_TABLE_UI.checklist)}</Th><Th>{say(L_TABLE_UI.stage)}</Th><Th>{say(L_TABLE_UI.arrival)}</Th>
               </tr></thead>
               <tbody className="divide-y divide-line">
                 {shown.map((s) => (

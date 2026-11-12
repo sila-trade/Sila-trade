@@ -8,6 +8,8 @@ import { AuthPage, Done, Problem, problemText, useTx, useSay } from "@/component
 import { useT } from "@/components/i18n-provider";
 import { btn, cx, field, label } from "@/components/ui";
 import { addressesAtWords, askToJoinWords, linkWorksUntilWords, openWithinWords } from "@/lib/sila/org-words";
+import { A_JOIN_UI } from "@/lib/sila/account-ui";
+import { UI } from "@/lib/sila/ui-words";
 
 type Link = { org: Bi; domain: string | null; until: string; email?: string };
 
@@ -48,36 +50,36 @@ function Inner() {
     setPending(false);
   };
   if (confirm || asked) return (
-    <AuthPage title={tx("Your request to join", "طلبكم الانضمام")}>
+    <AuthPage title={say(A_JOIN_UI.yourRequestToJoin)}>
       <Problem text={problem} />
-      {asked && <Done title={tx("Your ask is sent", "أُرسل طلبكم")}>
-        <p className="mt-1">{tx("It waits for a head to approve it. If they do, Sila e-mails you to set your sign-in.", "ينتظر موافقة رئيس. وإن وافق تراسلكم صلة لإعداد دخولكم.")}</p>
+      {asked && <Done title={say(A_JOIN_UI.yourAskIsSent)}>
+        <p className="mt-1">{say(A_JOIN_UI.itWaitsForAHead)}</p>
       </Done>}
-      {!asked && !problem && <p className="inline-flex items-center gap-2 text-[13px] text-muted"><Loader2 className="size-4 animate-spin" />{tx("One moment…", "لحظة…")}</p>}
+      {!asked && !problem && <p className="inline-flex items-center gap-2 text-[13px] text-muted"><Loader2 className="size-4 animate-spin" />{say(A_JOIN_UI.oneMoment)}</p>}
     </AuthPage>
   );
   return (
-    <AuthPage title={link ? say(askToJoinWords(L(link.org))) : tx("Ask to join", "طلب الانضمام")}
-      sub={link ? link.email ? tx("Give your name, and a head then approves or refuses your request.", "اذكروا اسمكم، ثم يوافق رئيس على طلبكم أو يرفضه.")
-        : tx("Sila sends a link to confirm your address, and a head then approves or refuses your request.", "ترسل صلة رابطاً لتأكيد عنوانكم، ثم يوافق رئيس على طلبكم أو يرفضه.") : undefined}>
+    <AuthPage title={link ? say(askToJoinWords(L(link.org))) : say(A_JOIN_UI.askToJoin)}
+      sub={link ? link.email ? say(A_JOIN_UI.giveYourNameAndA)
+        : say(A_JOIN_UI.silaSendsALinkTo) : undefined}>
       <Problem text={problem} />
       {sent ? (
-        <Done title={tx("Check your e-mail", "تحقّقوا من بريدكم")}>
+        <Done title={say(A_JOIN_UI.checkYourEMail)}>
           <p className="mt-1">{say(openWithinWords(sent))}</p>
         </Done>
       ) : link && (
         <form onSubmit={submit} className="mt-4 space-y-4">
-          <div><label htmlFor="name" className={label}>{tx("Your name", "اسمكم")}</label><input id="name" name="name" required minLength={2} maxLength={200} autoComplete="name" className={field} /></div>
-          <div><label htmlFor="email" className={label}>{tx("Work e-mail", "بريد العمل")}</label>
+          <div><label htmlFor="name" className={label}>{say(UI.yourName)}</label><input id="name" name="name" required minLength={2} maxLength={200} autoComplete="name" className={field} /></div>
+          <div><label htmlFor="email" className={label}>{say(A_JOIN_UI.workEMail)}</label>
             {link.email ? <input id="email" name="email" type="email" value={link.email} readOnly className={cx(field, "ltr bg-surface-2")} />
               : <input id="email" name="email" type="email" required autoComplete="email" placeholder={link.domain ? `name@${link.domain}` : undefined} className={cx(field, "ltr")} />}
             {link.domain && !link.email && <p className="mt-1 text-[12px] text-muted">{say(addressesAtWords(link.domain))}</p>}</div>
-          <div><label htmlFor="title" className={label}>{tx("Job title (optional)", "المسمى الوظيفي (اختياري)")}</label><input id="title" name="title" maxLength={120} className={field} /></div>
-          <button type="submit" disabled={pending} className={cx(btn.primary, "w-full py-2.5")}>{pending && <Loader2 className="size-4 animate-spin" />}{tx("Send the ask", "أرسلوا الطلب")}</button>
+          <div><label htmlFor="title" className={label}>{say(A_JOIN_UI.jobTitleOptional)}</label><input id="title" name="title" maxLength={120} className={field} /></div>
+          <button type="submit" disabled={pending} className={cx(btn.primary, "w-full py-2.5")}>{pending && <Loader2 className="size-4 animate-spin" />}{say(A_JOIN_UI.sendTheAsk)}</button>
           <p className="text-[12px] text-faint">{say(linkWorksUntilWords(link.until))}</p>
         </form>
       )}
-      {!link && !problem && <p className="inline-flex items-center gap-2 text-[13px] text-muted"><Loader2 className="size-4 animate-spin" />{tx("One moment…", "لحظة…")}</p>}
+      {!link && !problem && <p className="inline-flex items-center gap-2 text-[13px] text-muted"><Loader2 className="size-4 animate-spin" />{say(A_JOIN_UI.oneMoment)}</p>}
     </AuthPage>
   );
 }

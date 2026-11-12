@@ -8,9 +8,10 @@ import { DD_NAME, findingOf, LEVEL_ASKS, LEVEL_NAME, RISK_NAME, riskOf, riskTone
 import type { DdCheck, DdKey, Org } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { Badge, btn, cx } from "../ui";
-import { useSay, useTx } from "./bits";
+import { useSay } from "./bits";
 import { TermHelp } from "./explain";
 import { quietChecksWords } from "@/lib/sila/count-words";
+import { A_DILIGENCE_UI } from "@/lib/sila/account-ui";
 
 /** A check's mark: nothing found, something to review, nothing held there, or the source couldn't be read. */
 function Mark({ c }: { c: DdCheck }) {
@@ -43,7 +44,7 @@ function Items({ c }: { c: DdCheck }) {
  */
 export function Diligence({ o, onReview }: { o: Org; onReview: (key: DdKey, relevant: boolean) => void }) {
   const { L, lang } = useT();
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   const [busy, setBusy] = useState(false);
   const [asked, setAsked] = useState<string | null>(null);
   const r = riskOf(o);
@@ -55,17 +56,17 @@ export function Diligence({ o, onReview }: { o: Org; onReview: (key: DdKey, rele
   const factors = r.factors.filter((f) => !attention.some((c) => c.key === f.on && c.state === "found"));
   const again = async () => {
     setBusy(true);
-    try { await api("POST", "/api/diligence/run", { org: o.id }); setAsked(tx("Checked again", "أُعيد الفحص")); }
-    catch { setAsked(tx("Couldn't check again now", "تعذّر إعادة الفحص الآن")); }
+    try { await api("POST", "/api/diligence/run", { org: o.id }); setAsked(say(A_DILIGENCE_UI.checkedAgain)); }
+    catch { setAsked(say(A_DILIGENCE_UI.couldnTCheckAgainNow)); }
     finally { setBusy(false); }
   };
   return (
     <div className="border-t border-line px-5 py-3">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-        <span className="inline-flex items-center gap-1 text-[13px] font-semibold">{tx("Due diligence", "العناية الواجبة")}<TermHelp term="screening" /></span>
+        <span className="inline-flex items-center gap-1 text-[13px] font-semibold">{say(A_DILIGENCE_UI.dueDiligence)}<TermHelp term="screening" /></span>
         <Badge tone={riskTone(r.risk)}>{L(RISK_NAME[r.risk])}</Badge>
-        <span className="text-[12px] text-muted">{L(LEVEL_NAME[r.level])}{o.dd ? ` · ${tx("checked", "فُحصت")} ${fmtDate(o.dd.at, lang)}` : ` · ${tx("not checked yet", "لم تُفحص بعد")}`}</span>
-        {LIVE && <button onClick={again} disabled={busy} className={cx(btn.ghost, "ms-auto px-2 py-1 text-[12px]")}>{asked ?? tx("Check again", "افحص مجدداً")}</button>}
+        <span className="text-[12px] text-muted">{L(LEVEL_NAME[r.level])}{o.dd ? ` · ${say(A_DILIGENCE_UI.checked)} ${fmtDate(o.dd.at, lang)}` : ` · ${say(A_DILIGENCE_UI.notCheckedYet)}`}</span>
+        {LIVE && <button onClick={again} disabled={busy} className={cx(btn.ghost, "ms-auto px-2 py-1 text-[12px]")}>{asked ?? say(A_DILIGENCE_UI.checkAgain)}</button>}
       </div>
       {factors.length > 0 && (
         <ul className="mt-2 space-y-1">
@@ -73,7 +74,7 @@ export function Diligence({ o, onReview }: { o: Org; onReview: (key: DdKey, rele
         </ul>
       )}
       {r.level === "enhanced" && (
-        <p className="mt-2 text-[12px] text-muted">{tx("Enhanced diligence: ", "العناية المعزّزة: ")}{LEVEL_ASKS.enhanced.map((x) => L(x)).join(lang === "ar" ? "؛ " : "; ")}</p>
+        <p className="mt-2 text-[12px] text-muted">{say(A_DILIGENCE_UI.enhancedDiligence)}{LEVEL_ASKS.enhanced.map((x) => L(x)).join(lang === "ar" ? "؛ " : "; ")}</p>
       )}
       {attention.length > 0 && (
         <ul className="mt-2 divide-y divide-line">
@@ -86,12 +87,12 @@ export function Diligence({ o, onReview }: { o: Org; onReview: (key: DdKey, rele
                 {c.key !== "papers" && <Items c={c} />}
                 {findingOf(c, o).means && <p className="mt-1 text-[12px] text-muted">{L(findingOf(c, o).means!)}</p>}
                 <div className="mt-1 text-[11.5px] text-faint">{L(c.source)}</div>
-                {c.review && <p className="mt-1 text-[12px] text-muted">{c.review.relevant ? tx("Counted as a risk", "احتُسب خطراً") : tx("Not a concern", "لا يُعدّ خطراً")} · {fmtDate(c.review.at, lang)} · {c.review.note}</p>}
+                {c.review && <p className="mt-1 text-[12px] text-muted">{c.review.relevant ? say(A_DILIGENCE_UI.countedAsARisk) : say(A_DILIGENCE_UI.notAConcern)} · {fmtDate(c.review.at, lang)} · {c.review.note}</p>}
               </div>
               {c.state === "found" && !c.review && (
                 <div className="flex shrink-0 flex-col gap-1.5 sm:flex-row">
-                  <button onClick={() => onReview(c.key, false)} className={cx(btn.secondary, "px-2.5 py-1 text-[12px]")}>{tx("Not a concern", "لا يُعدّ خطراً")}</button>
-                  <button onClick={() => onReview(c.key, true)} className={cx(btn.danger, "px-2.5 py-1 text-[12px]")}>{tx("Count as a risk", "احتسبه خطراً")}</button>
+                  <button onClick={() => onReview(c.key, false)} className={cx(btn.secondary, "px-2.5 py-1 text-[12px]")}>{say(A_DILIGENCE_UI.notAConcern)}</button>
+                  <button onClick={() => onReview(c.key, true)} className={cx(btn.danger, "px-2.5 py-1 text-[12px]")}>{say(A_DILIGENCE_UI.countAsARisk)}</button>
                 </div>
               )}
             </li>

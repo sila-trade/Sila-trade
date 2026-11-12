@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { ExternalLink } from "lucide-react";
 import { useT } from "../i18n-provider";
 import { Card, CardHeader, More } from "../ui";
-import { useSay, useTx } from "./bits";
+import { useSay } from "./bits";
 import { TermHelp } from "./explain";
 import { fmtDate, short } from "@/lib/format";
 import type { Bi } from "@/lib/i18n";
@@ -13,6 +13,7 @@ import { docOn } from "@/lib/sila/catalog";
 import { LIVE } from "@/lib/mode";
 import type { DocType, Shipment, State } from "@/lib/sila/types";
 import { deliveredWords, eblActWords, nextRoundWords, showAllWords } from "@/lib/sila/chain-words";
+import { T_ON_CHAIN_UI } from "@/lib/sila/trade-ui";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
@@ -37,7 +38,7 @@ const ACTION: Record<string, Bi> = {
  */
 export function OnChain({ s, st }: { s: Shipment; st: State }) {
   const { L, lang } = useT();
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   const [r, setR] = useState<ChainRecords | null>(null);
   const steps = s.events.length;
   useEffect(() => {
@@ -65,18 +66,18 @@ export function OnChain({ s, st }: { s: Shipment; st: State }) {
         {a.state === "done" && a.tx
           ? href ? <a href={href} target="_blank" rel="noreferrer noopener" className="ltr inline-flex shrink-0 items-center gap-1 font-mono text-[11.5px] text-accent-text hover:underline">{short(a.tx)}<ExternalLink className="size-3" /></a>
             : <span className="ltr shrink-0 font-mono text-[11.5px] text-muted">{short(a.tx)}</span>
-          : <span className="shrink-0 text-muted">{tx("Waiting", "بالانتظار")}</span>}
+          : <span className="shrink-0 text-muted">{say(T_ON_CHAIN_UI.waiting)}</span>}
       </li>
     );
   };
   return (
     <Card className="min-w-0 max-w-4xl">
-      <CardHeader title={<span className="inline-flex items-center gap-1">{tx("On the public chain", "على السلسلة العامة")}<TermHelp term="onChain" /></span>} count={acts.length}
+      <CardHeader title={<span className="inline-flex items-center gap-1">{say(T_ON_CHAIN_UI.onThePublicChain)}<TermHelp term="onChain" /></span>} count={acts.length}
         sub={waiting ? say(nextRoundWords(waiting)) : undefined} />
       <ul className="divide-y divide-line">{acts.slice(0, 6).map(row)}</ul>
       {acts.length > 6 && (
         <div className="border-t border-line px-5 py-2.5">
-          <More show={say(showAllWords(acts.length))} hide={tx("Show fewer", "اعرضوا أقل")}>
+          <More show={say(showAllWords(acts.length))} hide={say(T_ON_CHAIN_UI.showFewer)}>
             <ul className="-mx-5 mb-2 divide-y divide-line">{acts.slice(6).map((a, i) => row(a, i + 6))}</ul>
           </More>
         </div>

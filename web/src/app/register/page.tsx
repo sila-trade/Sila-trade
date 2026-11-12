@@ -16,6 +16,8 @@ import type { Bi } from "@/lib/i18n";
 import { TermsLine, WithRefs } from "@/components/sila/bits";
 import { appointedYouWords, confirmLinkSentWords, invitedBrokerageWords, invitedToAppointWords, invitedYouAsBrokerWords, passwordForWords, passwordShortWords, stillNeededWords } from "@/lib/sila/org-words";
 import { DOC } from "@/lib/sila/catalog";
+import { A_REGISTER_UI } from "@/lib/sila/account-ui";
+import { UI } from "@/lib/sila/ui-words";
 
 type Kind = "trading" | "broker";
 
@@ -74,22 +76,22 @@ function Inner() {
 
   // the papers the next step asks for, as Kuwait issues them (catalog: papersFor)
   const needs = kind === "broker"
-    ? [tx(DOC.CR.name.en, DOC.CR.name.ar), tx("Customs broker licence (General Administration of Customs)", "رخصة التخليص الجمركي (الإدارة العامة للجمارك)"), tx("Signature authentication (Public Authority for Manpower)", "اعتماد التوقيع (الهيئة العامة للقوى العاملة)"), tx(DOC.KCCI.name.en, DOC.KCCI.name.ar)]
-    : [tx(DOC.CR.name.en, DOC.CR.name.ar), tx("Import licence (Ministry of Commerce and Industry)", "رخصة الاستيراد (وزارة التجارة والصناعة)"), tx("Signature authentication (Public Authority for Manpower)", "اعتماد التوقيع (الهيئة العامة للقوى العاملة)"), tx(DOC.KCCI.name.en, DOC.KCCI.name.ar)];
+    ? [tx(DOC.CR.name.en, DOC.CR.name.ar), say(A_REGISTER_UI.customsBrokerLicenceGeneralAdministration), say(A_REGISTER_UI.signatureAuthenticationPublicAuthorityFor), tx(DOC.KCCI.name.en, DOC.KCCI.name.ar)]
+    : [tx(DOC.CR.name.en, DOC.CR.name.ar), say(A_REGISTER_UI.importLicenceMinistryOfCommerce), say(A_REGISTER_UI.signatureAuthenticationPublicAuthorityFor), tx(DOC.KCCI.name.en, DOC.KCCI.name.ar)];
   // what's still missing, said beside the button rather than a button that does nothing
   const missing = [
-    !kind && tx("the kind of company", "نوع الشركة"),
-    !f.name.trim() && tx("the company's legal name", "الاسم القانوني للشركة"),
-    !f.cr.trim() && tx("the commercial registration number", "رقم السجل التجاري"),
-    f.city.trim().length < 2 && tx("the registered address", "العنوان المسجّل"),
-    kind === "broker" && !f.licence.trim() && tx("the customs broker licence number", "رقم رخصة التخليص الجمركي"),
-    kind === "trading" && !f.licence.trim() && tx("the import licence number", "رقم رخصة الاستيراد"),
-    kind === "trading" && !f.customsCode.trim() && tx("the customs code", "الكود الجمركي"),
-    !f.email.includes("@") && tx("the company e-mail", "بريد الشركة"),
+    !kind && say(A_REGISTER_UI.theKindOfCompany),
+    !f.name.trim() && say(A_REGISTER_UI.theCompanySLegalName),
+    !f.cr.trim() && say(A_REGISTER_UI.theCommercialRegistrationNumber),
+    f.city.trim().length < 2 && say(A_REGISTER_UI.theRegisteredAddress),
+    kind === "broker" && !f.licence.trim() && say(A_REGISTER_UI.theCustomsBrokerLicenceNumber),
+    kind === "trading" && !f.licence.trim() && say(A_REGISTER_UI.theImportLicenceNumber),
+    kind === "trading" && !f.customsCode.trim() && say(A_REGISTER_UI.theCustomsCode),
+    !f.email.includes("@") && say(A_REGISTER_UI.theCompanyEMail),
     !f.person.trim() && tx(kind === "broker" ? "the licensed broker's name" : "the signatory's name", kind === "broker" ? "اسم المخلّص المرخّص" : "اسم المفوض بالتوقيع"),
-    !f.personEmail.includes("@") && tx("their e-mail", "بريده الإلكتروني"),
+    !f.personEmail.includes("@") && say(A_REGISTER_UI.theirEMail),
     LIVE && pw.a.length < 12 && say(passwordShortWords(pw.a.length)),
-    LIVE && pw.a.length >= 12 && pw.a !== pw.b && tx("the same password again", "كلمة المرور نفسها مرة أخرى"),
+    LIVE && pw.a.length >= 12 && pw.a !== pw.b && say(A_REGISTER_UI.theSamePasswordAgain),
   ].filter((x): x is string => !!x);
   const ok = missing.length === 0;
   const submitLive = async () => {
@@ -130,74 +132,74 @@ function Inner() {
         </div>
       </header>
       <div className="mx-auto max-w-[880px] px-4 pb-16 pt-8 sm:px-8">
-        <Link href={LIVE ? "/login/" : "/workspaces/"} className="-mt-2 mb-2 inline-flex items-center gap-1.5 py-2 text-[13px] text-muted hover:text-fg"><ArrowLeft className="size-4 rtl:-scale-x-100" />{LIVE ? tx("Sign in", "تسجيل الدخول") : tx("Workspaces", "مساحات العمل")}</Link>
-        <h1 className="title text-[24px] sm:text-[28px]">{fixed === "broker" ? tx("Register your brokerage", "سجّلوا مكتب التخليص") : tx("Register your company", "سجّلوا شركتكم")}</h1>
-        <p className="mt-2 max-w-2xl text-[14px] leading-relaxed text-muted">{fixed === "broker" ? tx("Your company's papers come next, once. You start while Sila checks them.", "تأتي أوراق مكتبكم بعد ذلك، مرة واحدة. وتبدؤون العمل بينما تتحقق منها صلة.")
-          : fixed === "trading" ? tx("Your company's papers come next, once. You start while Sila checks them.", "تأتي أوراق شركتكم بعد ذلك، مرة واحدة. وتبدؤون العمل بينما تتحقق منها صلة.")
-          : tx("For trading companies and customs brokerages. Your company's papers come next, once. You start while Sila checks them. Customs officers get access from the head of their post.", "للشركات التجارية ومكاتب التخليص. تُقدَّم أوراق شركتكم بعد ذلك مرة واحدة، وتبدؤون العمل أثناء تحقق صلة منها. ويحصل موظفو الجمارك على صلاحية الدخول من رئيس مركزهم.")}</p>
+        <Link href={LIVE ? "/login/" : "/workspaces/"} className="-mt-2 mb-2 inline-flex items-center gap-1.5 py-2 text-[13px] text-muted hover:text-fg"><ArrowLeft className="size-4 rtl:-scale-x-100" />{LIVE ? say(UI.signIn) : say(A_REGISTER_UI.workspaces)}</Link>
+        <h1 className="title text-[24px] sm:text-[28px]">{fixed === "broker" ? say(A_REGISTER_UI.registerYourBrokerage) : say(A_REGISTER_UI.registerYourCompany)}</h1>
+        <p className="mt-2 max-w-2xl text-[14px] leading-relaxed text-muted">{fixed === "broker" ? say(A_REGISTER_UI.yourCompanySPapersCome)
+          : fixed === "trading" ? say(A_REGISTER_UI.yourCompanySPapersCome2)
+          : say(A_REGISTER_UI.forTradingCompaniesAndCustoms)}</p>
 
         {inv && by && inv.kind !== "broker" && <p className="mt-4 rounded-xl border border-sea-200 bg-white px-4 py-3 text-[13.5px] leading-relaxed">{say(invitedToAppointWords(L(by.name)))}</p>}
         {inv && by && inv.kind === "broker" && <p className="mt-4 rounded-xl border border-sea-200 bg-white px-4 py-3 text-[13.5px] leading-relaxed">{say(invitedBrokerageWords(L(by.name), L(inv.name), L(by.short)))}</p>}
         {LIVE && liveInv && liveInv.kind !== "broker" && <p className="mt-4 rounded-xl border border-sea-200 bg-white px-4 py-3 text-[13.5px] leading-relaxed">{liveInv.by
           ? say(invitedToAppointWords(L(liveInv.by)))
-          : tx("Your customs broker invited you to Sila. Register here, then sign the appointment.", "دعاكم مخلّصكم الجمركي إلى صلة. سجّلوا هنا، ثم وقّعوا التفويض.")}</p>}
+          : say(A_REGISTER_UI.yourCustomsBrokerInvitedYou)}</p>}
         {LIVE && liveInv && liveInv.kind === "broker" && <p className="mt-4 rounded-xl border border-sea-200 bg-white px-4 py-3 text-[13.5px] leading-relaxed">{liveInv.by && liveInv.signed
           // signed as it invited the brokerage: the appointment waits for its answer once it has registered
           ? say(appointedYouWords(L(liveInv.by)))
           : liveInv.by
           ? say(invitedYouAsBrokerWords(L(liveInv.by)))
-          : tx("A client invited you to Sila as its customs broker. Register your brokerage here. Your client then signs your appointment.", "دعاكم أحد العملاء إلى صلة مخلّصاً جمركياً له. سجّلوا مكتبكم هنا، ثم يوقّع عميلكم تفويضكم.")}</p>}
-        {LIVE && invite && invState === "bad" && <p className="mt-4 rounded-xl border border-line bg-white px-4 py-3 text-[13.5px] leading-relaxed">{tx("This invitation link is no longer valid: it was used, or a newer one was sent. Ask whoever invited you to send it again, or register below.", "رابط الدعوة هذا لم يعد صالحاً: استُخدم، أو أُرسل رابط أحدث. اطلبوا ممن دعاكم إرساله مجدداً، أو سجّلوا أدناه.")}</p>}
-        {sent ? <Card className="mt-6 p-5 sm:p-6"><Done title={tx("Check your e-mail", "تحققوا من بريدكم")}><p className="mt-1 text-muted"><WithRefs text={say(confirmLinkSentWords(f.personEmail))} /></p>
+          : say(A_REGISTER_UI.aClientInvitedYouTo)}</p>}
+        {LIVE && invite && invState === "bad" && <p className="mt-4 rounded-xl border border-line bg-white px-4 py-3 text-[13.5px] leading-relaxed">{say(A_REGISTER_UI.thisInvitationLinkIsNo)}</p>}
+        {sent ? <Card className="mt-6 p-5 sm:p-6"><Done title={say(A_REGISTER_UI.checkYourEMail)}><p className="mt-1 text-muted"><WithRefs text={say(confirmLinkSentWords(f.personEmail))} /></p>
           <ul className="mt-2 list-disc space-y-1 ps-5 text-[13px] text-fg">{needs.map((n) => <li key={n}>{n}</li>)}</ul></Done></Card> :
         <Card className="mt-6 space-y-6 p-5 sm:p-6">
           {!fixed && invState !== "loading" && (
             <section>
-              <h2 className="text-[16px] font-semibold">{tx("What kind of company?", "ما نوع الشركة؟")}</h2>
+              <h2 className="text-[16px] font-semibold">{say(A_REGISTER_UI.whatKindOfCompany)}</h2>
               <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                {choice("trading", Building2, tx("Trading company", "شركة تجارية"), tx("You import goods: open shipments, get your suppliers' documents, appoint a broker.", "تستوردون البضائع: افتحوا الشحنات واستلموا مستندات الموردين وفوّضوا مخلّصاً."))}
-                {choice("broker", BriefcaseBusiness, tx("Customs brokerage", "مكتب تخليص جمركي"), tx("You clear goods for clients: files that fill themselves, and the declaration sheet.", "تخلّصون البضائع لعملائكم: ملفات تكتمل تلقائياً وورقة بيان جاهزة."))}
+                {choice("trading", Building2, say(A_REGISTER_UI.tradingCompany), say(A_REGISTER_UI.youImportGoodsOpenShipments))}
+                {choice("broker", BriefcaseBusiness, say(A_REGISTER_UI.customsBrokerage), say(A_REGISTER_UI.youClearGoodsForClients))}
               </div>
             </section>
           )}
 
           {kind && <>
             <section>
-              <h2 className="text-[16px] font-semibold">{tx("The company", "الشركة")}</h2>
+              <h2 className="text-[16px] font-semibold">{say(A_REGISTER_UI.theCompany)}</h2>
               <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                <div className="sm:col-span-2">{input("name", tx("Legal name, as on the commercial registration", "الاسم القانوني كما في السجل التجاري"))}</div>
-                {input("cr", tx("Commercial registration number", "رقم السجل التجاري"), { ltr: true, placeholder: "CR 000000" })}
-                {input("licence", kind === "broker" ? tx("Customs broker licence number", "رقم رخصة التخليص الجمركي") : tx("Import licence number", "رقم رخصة الاستيراد"), { ltr: true })}
-                {kind === "trading" && input("customsCode", tx("Customs code, from registering with Kuwait Customs", "الكود الجمركي، من التسجيل لدى الجمارك"), { ltr: true })}
-                {input("email", tx("Company e-mail", "بريد الشركة"), { ltr: true })}
-                <div className="sm:col-span-2">{input("city", tx("Registered address, as on the commercial registration", "العنوان المسجّل كما في السجل التجاري"), { placeholder: tx("Block 2, Street 21, Building 14, Shuwaikh Industrial", "قطعة 2، شارع 21، مبنى 14، الشويخ الصناعية") })}</div>
+                <div className="sm:col-span-2">{input("name", say(A_REGISTER_UI.legalNameAsOnThe))}</div>
+                {input("cr", say(A_REGISTER_UI.commercialRegistrationNumber), { ltr: true, placeholder: "CR 000000" })}
+                {input("licence", kind === "broker" ? say(A_REGISTER_UI.customsBrokerLicenceNumber) : say(A_REGISTER_UI.importLicenceNumber), { ltr: true })}
+                {kind === "trading" && input("customsCode", say(A_REGISTER_UI.customsCodeFromRegisteringWith), { ltr: true })}
+                {input("email", say(A_REGISTER_UI.companyEMail), { ltr: true })}
+                <div className="sm:col-span-2">{input("city", say(A_REGISTER_UI.registeredAddressAsOnThe), { placeholder: say(A_REGISTER_UI.block2Street21Building) })}</div>
               </div>
             </section>
             <section>
-              <h2 className="text-[16px] font-semibold">{kind === "broker" ? tx("The licensed broker", "المخلّص المرخّص") : tx("Who signs for the company", "المفوض بالتوقيع")}</h2>
-              <p className="mt-1 text-[13px] text-muted">{kind === "broker" ? tx("They approve declarations and run the team. Add colleagues from Team once you're in.", "يعتمد البيانات ويدير الفريق، ويمكنكم إضافة الزملاء من الفريق بعد الدخول.") : tx("They sign for the company and run the team. Add colleagues once you're in.", "يوقّع عن الشركة ويدير الفريق، ويمكنكم إضافة الزملاء بعد الدخول.")}</p>
+              <h2 className="text-[16px] font-semibold">{kind === "broker" ? say(A_REGISTER_UI.theLicensedBroker) : say(A_REGISTER_UI.whoSignsForTheCompany)}</h2>
+              <p className="mt-1 text-[13px] text-muted">{kind === "broker" ? say(A_REGISTER_UI.theyApproveDeclarationsAndRun) : say(A_REGISTER_UI.theySignForTheCompany)}</p>
               <div className="mt-3 grid gap-3 sm:grid-cols-3">
-                {input("person", tx("Full name", "الاسم الكامل"))}
-                {input("role", tx("Role", "الصفة"), { placeholder: kind === "broker" ? tx("Licensed broker", "مخلّص مرخّص") : tx("General manager", "المدير العام") })}
-                {input("personEmail", tx("E-mail", "البريد الإلكتروني"), { ltr: true })}
+                {input("person", say(A_REGISTER_UI.fullName))}
+                {input("role", say(A_REGISTER_UI.role), { placeholder: kind === "broker" ? say(A_REGISTER_UI.licensedBroker) : say(A_REGISTER_UI.generalManager) })}
+                {input("personEmail", say(A_REGISTER_UI.eMail), { ltr: true })}
               </div>
             </section>
             {LIVE && <section>
-              <h2 className="text-[16px] font-semibold">{tx("Your password", "كلمة المرور")}</h2>
+              <h2 className="text-[16px] font-semibold">{say(A_REGISTER_UI.yourPassword)}</h2>
               <p className="mt-1 text-[13px] text-muted">{say(passwordForWords(f.personEmail))}</p>
               <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                <div><label htmlFor="r-pw" className={label}>{tx("Password", "كلمة المرور")}</label><PasswordField id="r-pw" auto="new-password" value={pw.a} onChange={(v) => setPw((x) => ({ ...x, a: v }))} /></div>
-                <div><label htmlFor="r-pw2" className={label}>{tx("Again", "مرة أخرى")}</label><PasswordField id="r-pw2" auto="new-password" value={pw.b} onChange={(v) => setPw((x) => ({ ...x, b: v }))} /></div>
+                <div><label htmlFor="r-pw" className={label}>{say(A_REGISTER_UI.password)}</label><PasswordField id="r-pw" auto="new-password" value={pw.a} onChange={(v) => setPw((x) => ({ ...x, a: v }))} /></div>
+                <div><label htmlFor="r-pw2" className={label}>{say(A_REGISTER_UI.again)}</label><PasswordField id="r-pw2" auto="new-password" value={pw.b} onChange={(v) => setPw((x) => ({ ...x, b: v }))} /></div>
               </div>
             </section>}
             <section>
-              <h2 className="text-[16px] font-semibold">{tx("Next: your company's papers", "التالي: أوراق شركتكم")}</h2>
-              <p className="mt-1 text-[13px] text-muted">{LIVE ? tx("Once you've confirmed your e-mail and signed in, you add them before anything else. They stay on your account, and no shipment asks for them again.", "بعد تأكيد بريدكم وتسجيل الدخول تضيفونها قبل أي شيء آخر. تبقى في حسابكم ولا تطلبها أي شحنة مجدداً.") : tx("Straight after this, before anything else. They stay on your account, and no shipment asks for them again.", "مباشرة بعد هذه الخطوة وقبل أي شيء آخر. تبقى في حسابكم ولا تطلبها أي شحنة مجدداً.")}</p>
+              <h2 className="text-[16px] font-semibold">{say(A_REGISTER_UI.nextYourCompanySPapers)}</h2>
+              <p className="mt-1 text-[13px] text-muted">{LIVE ? say(A_REGISTER_UI.onceYouVeConfirmedYour) : say(A_REGISTER_UI.straightAfterThisBeforeAnything)}</p>
               <ul className="mt-3 list-disc space-y-1 ps-5 text-[13px] text-fg">{needs.map((n) => <li key={n}>{n}</li>)}</ul>
             </section>
             {LIVE && <Problem text={problem} />}
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-5">
-              <button disabled={!ok || pending} onClick={LIVE ? submitLive : submit} className={btn.primary}>{tx("Register and start", "سجّلوا وابدأوا")}</button>
+              <button disabled={!ok || pending} onClick={LIVE ? submitLive : submit} className={btn.primary}>{say(A_REGISTER_UI.registerAndStart)}</button>
               {!ok && <p className="w-full text-[12.5px] text-warn">{say(stillNeededWords(missing))}</p>}
               <TermsLine act="register" className="w-full" />
             </div>
