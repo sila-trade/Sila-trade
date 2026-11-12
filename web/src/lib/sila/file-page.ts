@@ -165,7 +165,7 @@ export function goodsAtBankCard(st: State, s: Shipment, org: string, a: Actor) {
 }
 function goodsBlock(st: State, s: Shipment, org: string, a: Actor): PageBlock {
   const c = goodsAtBankCard(st, s, org, a);
-  return { id: "the goods consigned to it", shown: !!c, title: c?.title, line: c?.line, text: c?.sub ? [c.sub] : undefined, act: c?.m.form || undefined };
+  return { id: "the goods consigned to it", shown: !!c, title: c?.title, line: c?.line, text: c?.sub ? [c.sub] : undefined, act: c?.m.form || undefined, card: c };
 }
 
 /** Whether the page says who sends the party's documents for it: not once nothing of its own is left to send but what
@@ -220,7 +220,7 @@ export function originalsCard(st: State, s: Shipment, org: string, a: Actor) {
 }
 function originalsBlock(st: State, s: Shipment, org: string, a: Actor): PageBlock {
   const c = originalsCard(st, s, org, a);
-  return { id: "the originals it sends", shown: !!c, title: c?.w.title, line: c?.line, act: c && !c.sent ? true : undefined };
+  return { id: "the originals it sends", shown: !!c, title: c?.w.title, line: c?.line, act: c && !c.sent ? true : undefined, card: c };
 }
 /** The documents sent to this party, a card for each company that sent them (party-screen.tsx ReleasedToYou). */
 function releasedBlocks(st: State, s: Shipment, org: string): PageBlock[] {
@@ -280,7 +280,7 @@ function draftBlock(st: State, s: Shipment, org: string): PageBlock {
 /** The eBL's card (party-screen.tsx EblHeld): who holds it and what this party does with it. */
 function eblBlock(st: State, s: Shipment, org: string, a: Actor, now: number): PageBlock {
   const c = eblHeldCard(st, s, org, a, now);
-  return { id: "the eBL", shown: !!c, title: c?.words.title, line: c?.words.sub, act: true };
+  return { id: "the eBL", shown: !!c, title: c?.words.title, line: c?.words.sub, act: true, card: c };
 }
 
 /** "Asked of you" on a party's link (party-screen.tsx): its documents, each with its line and what it says under it. */

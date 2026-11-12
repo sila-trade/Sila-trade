@@ -607,7 +607,7 @@ export function GoodsAtBank({ s, me, block }: { s: Shipment; me: Me; block?: Pag
   const [elsewhere, setElsewhere] = useState(false);
   const hold = s.bankHold;
   // whether it shows, and whether the release is offered: the rules core decides (file-page.ts goodsAtBankCard)
-  const card = goodsAtBankCard(me.st, s, me.org.id, me.actor);
+  const card = (block?.card as ReturnType<typeof goodsAtBankCard> | undefined) ?? goodsAtBankCard(me.st, s, me.org.id, me.actor);
   if (!card || !hold) return null;
   const m = card.m;
   const can = canReleaseGoods(me.st, s, me.actor);

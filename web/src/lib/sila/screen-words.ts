@@ -59,7 +59,9 @@ export function screenWords(st: State, s: Shipment, org: string, a: Actor): { sc
   // own-page.ts; the goods and duty, the checks, the parties, the customs card, its bank, the sets for the bank, the
   // checklist)
   const ownPage = onImporterSide(s, org);
-  add("card for the goods consigned to the bank", goodsCard(st, s, org, a));
+  // (a party's page carries the goods consigned to its bank, its eBL and the originals it sends on their blocks:
+  // file-page.ts; the importer's side reads them here)
+  if (onImporterSide(s, org)) add("card for the goods consigned to the bank", goodsCard(st, s, org, a));
   // each set's card at the bank as the screen lays it out, its lines and forms where it shows them (bank-card.ts)
   for (const set of (st.bankSets ?? []).filter((x) => x.shipment === s.id)) add(`card for set ${set.id} at the bank`, setCard(st, s, set, org, a));
   add("collecting bank's steps", collectionCard(st, s, org, a));
@@ -92,7 +94,7 @@ export function screenWords(st: State, s: Shipment, org: string, a: Actor): { sc
   if (bankRole(s, org)) add("the bank's desk", [bankFileLine(st, s, org)]);
   // the eBL's card on the file, for every party it concerns (party-screen.tsx EblHeld)
   const bill = s.checklist.find((i) => isBill(i.type) && i.doc), eblDoc = bill?.doc ? st.docs[bill.doc] : undefined;
-  if (eblDoc?.ebl) add("card for the eBL", eblCardWords(st, s, eblDoc, org, eblGoesTo(st, s, a, nowIso())));
+  if (eblDoc?.ebl && onImporterSide(s, org)) add("card for the eBL", eblCardWords(st, s, eblDoc, org, eblGoesTo(st, s, a, nowIso())));
   // a party's own page on the file (party-screen.tsx): its head, and each document asked of it with its line
   const o = st.orgs[org], now = Date.parse(nowIso());
   if (o && org !== s.importer) {
@@ -104,7 +106,7 @@ export function screenWords(st: State, s: Shipment, org: string, a: Actor): { sc
       ...mine.map((i) => askedItemLine(st, s, i, o, { open: isOpen(i), now })), ...mine.filter(isOpen).map((i) => [usuallyWords(st, s, a, i, now), askedByWords(st, s, i, o.id)])]);
     // what the seller's forwarder sends for it, the originals it sends on paper, the draft bill it checks
     if (org === s.exporter && s.forwarder && sellerCarries(s.incoterm)) add("documents the forwarder sends for the seller", s.checklist.filter((i) => i.owner === s.forwarder && !i.question).map((i) => forwarderSendsLine(st, s, i)));
-    add("card for the originals on paper", originalsCardWords(st, s, org));
+    if (onImporterSide(s, org)) add("card for the originals on paper", originalsCardWords(st, s, org));
     // (the draft bill to check rides on its block of the party's page: file-page.ts draftBlock)
   }
   // the file on the reader's desk: where the goods are, and the documents due on it, by who owes them (overview.tsx

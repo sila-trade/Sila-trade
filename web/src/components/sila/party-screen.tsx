@@ -832,7 +832,7 @@ function OriginalsCard({ s, me, block }: { s: Shipment; me: Me; block?: PageBloc
   const [telex, setTelex] = useState(false);
   // (the card as the page model has it, said once under the step leading the page: file-page.ts originalsCard, page.ts
   // onePage)
-  const card = originalsCard(st, s, me.org.id, me.actor);
+  const card = (block?.card as ReturnType<typeof originalsCard> | undefined) ?? originalsCard(st, s, me.org.id, me.actor);
   if (!card) return null;
   const { w, sent } = card, owed = card.owed!;
   const said = wordsOf(block, { title: w.title, line: card.line });
@@ -1028,7 +1028,7 @@ function EblHeld({ s, me, block }: { s: Shipment; me: Me; block?: PageBlock }) {
   // the eBL itself, as issued: what its holder holds, with the holder's own acts on it (an amendment asked of its issuer)
   const [viewing, setViewing] = useState(false);
   // who holds it now and what this party does with it, from the rules core (file-page.ts eblHeldCard, what the walks read)
-  const card = eblHeldCard(me.st, s, me.org.id, me.actor);
+  const card = (block?.card as ReturnType<typeof eblHeldCard> | undefined) ?? eblHeldCard(me.st, s, me.org.id, me.actor);
   if (!card) return null;
   const { doc, words: w } = card, e = doc.ebl!, org = me.org.id;
   const name = (id: string) => L(me.st.orgs[id]?.short ?? { en: "", ar: "" });
