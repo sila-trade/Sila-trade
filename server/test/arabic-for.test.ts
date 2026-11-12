@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { arFor, isolateNames, lowerFirst, plainText, setLatinNames } from "../../web/src/lib/i18n";
+import { arFor, isolateNames, lowerFirst, plainText, setLatinNames, termsIn } from "../../web/src/lib/i18n";
 
 // "for" in Arabic joins the noun after it as Arabic writes it: "للاعتماد المستندي", never "لـالاعتماد المستندي"
 describe("Arabic 'for' before a noun", () => {
@@ -35,5 +35,17 @@ describe("a name mid-sentence", () => {
     expect(lowerFirst("Environment Public Authority (EPA) approval")).toBe("Environment Public Authority (EPA) approval");
     expect(lowerFirst("Ministry of Health (MOH) clearance")).toBe("Ministry of Health (MOH) clearance");
     expect(lowerFirst("Kuwait Fire Force approval")).toBe("Kuwait Fire Force approval");
+  });
+});
+
+// the terms of sale with a Kuwaiti place read in Arabic as its Arabic name, every place the list names (D490: "CIP Salmi"
+// stayed in Latin on the Arabic facts card, the list naming Salmi but the replacement leaving it out)
+describe("terms of sale with a Kuwaiti place, in Arabic", () => {
+  it("names every listed Kuwaiti place in Arabic, and leaves a foreign one as written", () => {
+    expect(termsIn("CIP Salmi", "ar")).toBe("CIP السالمي");
+    expect(termsIn("DAP Abdali", "ar")).toBe("DAP العبدلي");
+    expect(termsIn("CFR Shuwaikh", "ar")).toBe("CFR الشويخ");
+    expect(termsIn("FOB Ningbo", "ar")).toBe("FOB Ningbo");
+    expect(termsIn("CIP Salmi", "en")).toBe("CIP Salmi");
   });
 });

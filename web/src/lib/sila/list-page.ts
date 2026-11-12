@@ -2,10 +2,11 @@ import type { Bi } from "../i18n";
 import { waitingOnWords } from "./broker-words";
 import { ARCHIVED, docOn, STAGE, STAGES } from "./catalog";
 import { dueOnWords } from "./count-words";
-import { byArrival, isDone, isOpen, stage } from "./engine";
+import { byArrival, isDone, isOpen, partiesOf, stage } from "./engine";
+import { fromPlatformVesselWords, issuedByVesselWords } from "./ebl-words";
 import { agenciesOn } from "./env";
 import { guaranteeKeeps, onImporterSide } from "./policy";
-import type { Shipment, Stage, State } from "./types";
+import type { Doc, Shipment, Stage, State } from "./types";
 
 // A list of the reader's shipment files (table.tsx ShipmentTable), as data: which are still open and which in the
 // archive, the tabs by stage with their counts, and the order. The list lays it out, searches it and decides nothing.
@@ -91,3 +92,33 @@ export function customsQuestions(st: State, files: Shipment[]) {
     hint: b("Ask from a file's Questions tab.", "اسألوا من تبويب الأسئلة في الملف."),
   };
 }
+
+/** Every document across the reader's files (trade/documents): those it received and those it sent, the latest first,
+ * each with the company it came from or went to; and eBLs another platform or a carrier's system sent it that no file
+ * has claimed yet, with the sea files it may attach them to. */
+export function documentsPage(st: State, org: string) {
+  const files = st.shipments.filter((s) => partiesOf(s).includes(org));
+  const all = files.flatMap((s) => s.docs.map((id) => ({ s, d: st.docs[id] }))).filter(({ d }) => d && d.source !== "papers")
+    .sort((x, y) => y.d.at.localeCompare(x.d.at));
+  const row = (tab: "sent" | "received") => ({ s, d }: { s: Shipment; d: Doc }) => ({
+    data: { s, d, other: tab === "sent" ? s.importer : d.submittedBy }, name: docOn(s, d.type),
+  });
+  const sent = all.filter(({ d }) => d.submittedBy === org).map(row("sent")), received = all.filter(({ d }) => d.submittedBy !== org).map(row("received"));
+  const loose = Object.values(st.docs).filter((d) => d.type === "EBL" && !d.shipment && d.ebl?.holder === org);
+  return {
+    title: b("Sent and received", "المرسلة والمستلمة"), sub: b("Every document across your shipment files.", "كل المستندات في ملفات شحناتكم."),
+    tabs: [{ value: "received" as const, label: b("Received", "المستلمة"), count: received.length }, { value: "sent" as const, label: b("Sent", "المرسلة"), count: sent.length }],
+    rows: { sent, received },
+    loose: loose.length ? {
+      title: b("eBLs to attach", "سندات شحن إلكترونية بانتظار الإرفاق"),
+      rows: loose.map((d) => ({ data: { doc: d.id },
+        // its carrier issued it into Sila from its own system, or it came from another platform
+        line: d.ebl!.dcsa?.api ? biOf((l) => issuedByVesselWords((st.orgs[d.ebl!.carrier]?.name ?? d.ebl!.platform)[l], d.vessel)) : biOf((l) => fromPlatformVesselWords(d.ebl!.platform[l], d.vessel)) })),
+      files: files.filter((s) => !s.cancelled && s.mode === "sea").map((s) => s.id),
+    } : undefined,
+    empty: b("Nothing here yet", "لا شيء بعد"),
+  };
+}
+export type DocumentsPage = ReturnType<typeof documentsPage>;
+/** a sentence made in each language from that language's names */
+const biOf = (f: (l: "en" | "ar") => Bi): Bi => b(f("en").en, f("ar").ar);

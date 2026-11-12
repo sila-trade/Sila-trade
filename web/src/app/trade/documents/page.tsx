@@ -1,5 +1,4 @@
 "use client";
-import { holdsEbl } from "@/lib/sila/policy";
 import Link from "next/link";
 import { useState } from "react";
 import { Eye } from "lucide-react";
@@ -8,14 +7,13 @@ import { OrgLine, useSay, useTx } from "@/components/sila/bits";
 import { DocModal } from "@/components/sila/paper";
 import { btn, Card, cx, Empty, field, PageHeader, Tabs, Td, Th } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
-import { docOn } from "@/lib/sila/catalog";
 import { useMe, type Me } from "@/lib/sila/me";
 import { usePages } from "@/components/sila/pages";
 import { found, SearchBox } from "@/components/sila/search";
-import { partiesOf } from "@/lib/sila/engine";
 import { attachEbl } from "@/lib/sila/store";
 import type { Doc, Shipment } from "@/lib/sila/types";
-import { fromPlatformVesselWords, issuedByVesselWords } from "@/lib/sila/ebl-words";
+import type { Bi } from "@/lib/i18n";
+import { documentsPage } from "@/lib/sila/list-page";
 
 /** Everything this company sent into files and received from others (CargoX's inbox and sent, by shipment). */
 export default function Documents() {
@@ -25,50 +23,43 @@ export default function Documents() {
 
 function Sent({ me }: { me: Me }) {
   const { L, lang } = useT();
-  const tx = useTx();
+  const tx = useTx(), say = useSay();
   const [tab, setTab] = useState<"received" | "sent">("received");
   const [q, setQ] = useState("");
   const [view, setView] = useState<string | null>(null);
   const st = me.st;
-  const files = st.shipments.filter((s) => partiesOf(s).includes(me.org.id));
-  const rows = files.flatMap((s) => s.docs.map((id) => ({ s, d: st.docs[id] }))).filter(({ d }) => d && d.source !== "papers");
-  const sent = rows.filter(({ d }) => d.submittedBy === me.org.id);
-  const received = rows.filter(({ d }) => d.submittedBy !== me.org.id);
+  // the page as its model has it (list-page.ts documentsPage): received and sent, the latest first, and eBLs to attach
+  const page = documentsPage(st, me.org.id);
   // (found by the document's name or number, its file's number or goods, or the company it went to or came from)
-  const other = (s: Shipment, d: Doc) => st.orgs[tab === "sent" ? s.importer : d.submittedBy];
-  const list = (tab === "sent" ? sent : received)
-    .filter(({ s, d }) => { const t = docOn(s, d.type), o = other(s, d); return found(q, t.en, t.ar, d.number, s.id, s.goods.en, s.goods.ar, o?.name.en, o?.name.ar); })
-    .sort((a, b) => b.d.at.localeCompare(a.d.at));
-  // eBLs other platforms sent to this company that no file has claimed yet
-  const loose = Object.values(st.docs).filter((d) => d.type === "EBL" && !d.shipment && holdsEbl(d, me.actor));
-  const open = files.filter((s) => !s.cancelled && s.mode === "sea");
+  const list = page.rows[tab].map((r) => ({ ...r.data, name: r.name, o: st.orgs[r.data.other] }))
+    .filter(({ s, d, name, o }) => found(q, name.en, name.ar, d.number, s.id, s.goods.en, s.goods.ar, o?.name.en, o?.name.ar));
+  const loose = page.loose, open = (loose?.files ?? []).map((id) => st.shipments.find((s) => s.id === id)!).filter(Boolean);
   // in pages that fit the screen
   const { shown, top, pager } = usePages(list, `${tab}|${q}`);
   return (
     <>
-      <PageHeader title={tx("Sent and received", "المرسلة والمستلمة")}
-        sub={tx("Every document across your shipment files.", "كل المستندات في ملفات شحناتكم.")} />
-      {loose.length > 0 && (
+      <PageHeader title={say(page.title)} sub={say(page.sub)} />
+      {loose && (
         <Card className="mb-4 overflow-hidden">
-          <div className="border-b border-line px-4 py-3 text-[13.5px] font-semibold">{tx("eBLs to attach", "سندات شحن إلكترونية بانتظار الإرفاق")} <span className="font-normal text-faint">{loose.length}</span></div>
-          <ul className="divide-y divide-line">{loose.map((d) => <Loose key={d.id} d={d} files={open} onView={() => setView(d.id)} />)}</ul>
+          <div className="border-b border-line px-4 py-3 text-[13.5px] font-semibold">{say(loose.title)} <span className="font-normal text-faint">{loose.rows.length}</span></div>
+          <ul className="divide-y divide-line">{loose.rows.map((r) => <Loose key={r.data.doc} d={st.docs[r.data.doc]} line={r.line} files={open} onView={() => setView(r.data.doc)} />)}</ul>
         </Card>
       )}
       <div className="mb-4 space-y-3">
         <SearchBox value={q} onChange={setQ} placeholder={tx("Search by document, number, file or company", "ابحثوا بالمستند أو الرقم أو الملف أو الشركة")} />
-        <Tabs value={tab} onChange={setTab} items={[{ value: "received", label: tx("Received", "المستلمة"), count: received.length }, { value: "sent", label: tx("Sent", "المرسلة"), count: sent.length }]} /></div>
+        <Tabs value={tab} onChange={setTab} items={page.tabs.map((t) => ({ value: t.value, label: say(t.label), count: t.count }))} /></div>
       <Card className="overflow-hidden">
-        {list.length === 0 ? <Empty icon="documents" title={q.trim() ? tx("Nothing found", "لم يُعثر على شيء") : tx("Nothing here yet", "لا شيء بعد")} /> : (<>
+        {list.length === 0 ? <Empty icon="documents" title={q.trim() ? tx("Nothing found", "لم يُعثر على شيء") : say(page.empty)} /> : (<>
           <div ref={top}>
           {/* on a phone, each document in a few lines: what it is and its number, then the file, the company and when */}
           <ul className="divide-y divide-line md:hidden">
-            {shown.map(({ s, d }) => (
+            {shown.map(({ s, d, name, o }) => (
               <li key={d.id} data-row className="flex items-start gap-3 px-4 py-3">
                 <div className="min-w-0 flex-1 text-[12.5px]">
-                  <div className="text-[13px] font-medium">{L(docOn(s, d.type))}{d.version > 1 && <span className="text-faint"> · v{d.version}</span>}</div>
+                  <div className="text-[13px] font-medium">{L(name)}{d.version > 1 && <span className="text-faint"> · v{d.version}</span>}</div>
                   {d.number && <div className="ltr text-start font-mono text-[12px] text-faint">{d.number}</div>}
                   <div className="mt-1 text-muted"><Link href={`/trade/shipment/?id=${s.id}`} className="ltr font-mono text-[12px] text-accent-text hover:underline">{s.id}</Link> · {L(s.goods)}</div>
-                  <OrgLine org={other(s, d)} className="mt-1 text-[12.5px]" />
+                  <OrgLine org={o} className="mt-1 text-[12.5px]" />
                   <div className="mt-0.5 text-muted">{fmtDate(d.at, lang, true)}</div>
                 </div>
                 <button onClick={() => setView(d.id)} className="shrink-0 rounded-lg p-1.5 text-muted hover:bg-surface-2 hover:text-fg" aria-label={tx("View", "عرض")}><Eye className="size-4" /></button>
@@ -79,11 +70,11 @@ function Sent({ me }: { me: Me }) {
             <table className="w-full min-w-[760px]">
               <thead className="border-b border-line"><tr><Th>{tx("Document", "المستند")}</Th><Th>{tx("Shipment", "الشحنة")}</Th><Th>{tab === "sent" ? tx("Into the file of", "إلى ملف") : tx("From", "من")}</Th><Th>{tx("When", "متى")}</Th><Th /></tr></thead>
               <tbody className="divide-y divide-line">
-                {shown.map(({ s, d }) => (
+                {shown.map(({ s, d, name, o }) => (
                   <tr key={d.id} data-row className="hover:bg-surface-2">
-                    <Td><div className="font-medium">{L(docOn(s, d.type))}{d.version > 1 && <span className="text-faint"> · v{d.version}</span>}</div><div className="ltr text-start font-mono text-[12px] text-faint">{d.number}</div></Td>
+                    <Td><div className="font-medium">{L(name)}{d.version > 1 && <span className="text-faint"> · v{d.version}</span>}</div><div className="ltr text-start font-mono text-[12px] text-faint">{d.number}</div></Td>
                     <Td><Link href={`/trade/shipment/?id=${s.id}`} className="ltr font-mono text-[12px] text-accent-text hover:underline">{s.id}</Link><div className="max-w-[200px] truncate text-[12px] text-muted">{L(s.goods)}</div></Td>
-                    <Td><OrgLine org={other(s, d)} className="text-[13px]" /></Td>
+                    <Td><OrgLine org={o} className="text-[13px]" /></Td>
                     <Td className="whitespace-nowrap text-[12.5px] text-muted">{fmtDate(d.at, lang, true)}</Td>
                     <Td><button onClick={() => setView(d.id)} className="rounded-lg p-1.5 text-muted hover:bg-surface-2 hover:text-fg" aria-label={tx("View", "عرض")}><Eye className="size-4" /></button></Td>
                   </tr>
@@ -101,7 +92,7 @@ function Sent({ me }: { me: Me }) {
 }
 
 /** A received eBL and the file it belongs to: the holder picks the file and attaches it. */
-function Loose({ d, files, onView }: { d: Doc; files: Shipment[]; onView: () => void }) {
+function Loose({ d, line, files, onView }: { d: Doc; line: Bi; files: Shipment[]; onView: () => void }) {
   const me = useMe();
   const { L } = useT();
   const tx = useTx(), say = useSay();
@@ -112,9 +103,7 @@ function Loose({ d, files, onView }: { d: Doc; files: Shipment[]; onView: () => 
       <button onClick={onView} className="min-w-0 flex-1 text-start">
         <div className="ltr text-start font-mono text-[13px]">{d.number}</div>
         {/* its carrier issued it into Sila from its own system, or it came from another platform */}
-        <div className="text-[12px] text-muted">{d.ebl!.dcsa?.api
-          ? say(issuedByVesselWords(L(me.st.orgs[d.ebl!.carrier]?.name ?? d.ebl!.platform), d.vessel))
-          : say(fromPlatformVesselWords(L(d.ebl!.platform), d.vessel))}</div>
+        <div className="text-[12px] text-muted">{say(line)}</div>
       </button>
       <select aria-label={tx("Shipment file", "ملف الشحنة")} value={file} onChange={(e) => setFile(e.target.value)} className={cx(field, "w-auto min-w-[220px]")}>
         <option value="">{tx("Choose its shipment file", "اختاروا ملف شحنتها")}</option>

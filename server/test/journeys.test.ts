@@ -1342,6 +1342,10 @@ function snapshotOf(where: string) {
     // (and the name an asker gave a document Sila doesn't know: its own words, shown as it wrote them)
     for (const i of file()?.checklist.filter((y) => y.type === "OTHER" && y.addedBy === "asked") ?? [])
       if (!textSeen.has(`typed:${i.label.en}`)) { textSeen.add(`typed:${i.label.en}`); texts.push(JSON.stringify({ k: "typed", texts: [i.label.en, i.label.en[0].toLowerCase() + i.label.en.slice(1)] })); }
+    // (and the named place of the file's terms as the party picked it: a place the list has no Arabic name for reads the
+    // same in both languages, "FOB Ningbo" on the Arabic facts card too, as the owner settled)
+    const tp = file()?.termsPlace;
+    if (tp && tp.en === tp.ar && !textSeen.has(`typed:${tp.en}`)) { textSeen.add(`typed:${tp.en}`); texts.push(JSON.stringify({ k: "typed", texts: [tp.en] })); }
     for (const o of Object.values(st.orgs)) if (!textSeen.has(`org:${o.id}:${o.short.en}`)) { textSeen.add(`org:${o.id}:${o.short.en}`); texts.push(JSON.stringify({ k: "org", id: o.id, kind: o.kind, short: o.short, name: o.name })); }
     const put = (r: object) => { const k = JSON.stringify(r); if (!textSeen.has(k)) { textSeen.add(k); texts.push(JSON.stringify({ step, ...r })); } };
     for (const org of parties()) { const e = planOf(org), a = planOf(org, arabic); if (e) put({ k: "plan", role: roleOf(org), who: nm(org), tone: e.tone, en: [e.title, e.body, e.primary?.label, e.secondary?.label], ar: [a?.title, a?.body, a?.primary?.label, a?.secondary?.label] }); }

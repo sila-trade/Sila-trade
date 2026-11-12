@@ -195,8 +195,10 @@ const PLACES_AR: [RegExp, string][] = [
   [/\bShuwaikh Port\b/g, "ميناء الشويخ"], [/\bShuaiba Port\b/g, "ميناء الشعيبة"], [/\bKuwait (International )?Airport\b/g, "مطار الكويت الدولي"],
   [/\bNuwaiseeb border\b/gi, "منفذ النويصيب"], [/\bAbdali border\b/gi, "منفذ العبدلي"], [/\bSalmi border\b/gi, "منفذ السالمي"], [/\bDoha Port\b/g, "ميناء الدوحة"],
 ];
+// (every Kuwaiti place the list names in Arabic, from the list itself: "CIP Salmi" stayed in Latin on the Arabic facts, D490)
+const PLACE_WORD = new RegExp(`\\b(${Object.keys(PLACE_AR).join("|")})\\b`, "g");
 export const termsIn = (terms: string, lang: Lang) => (lang === "ar"
-  ? PLACES_AR.reduce((t, [re, ar]) => t.replace(re, ar), terms).replace(/\b(Shuwaikh|Shuaiba|Kuwait|Nuwaiseeb|Abdali)\b/g, (m) => PLACE_AR[m])
+  ? PLACES_AR.reduce((t, [re, ar]) => t.replace(re, ar), terms).replace(PLACE_WORD, (m) => PLACE_AR[m])
   : terms);
 const UNIT_AR: Record<string, string> = { pcs: "قطعة", bags: "كيس", ctn: "كرتونة", sets: "طقم", m: "م", t: "طن", kg: "كغ" };
 /** A unit of quantity in the reader's language; the supplier's own documents keep theirs. */
