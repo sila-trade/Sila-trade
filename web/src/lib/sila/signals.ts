@@ -1,4 +1,4 @@
-import { type Bi, lowerFirst, noStop } from "../i18n";
+import { type Bi, listBi, lowerFirst, noStop } from "../i18n";
 import { fmtDate, kwDays } from "../format";
 import { HOME } from "./home";
 import { atCustoms } from "./policy";
@@ -194,18 +194,27 @@ export function signalsOf(st: State, s: Shipment, now = clock()): Signal[] {
   // a GCC anti-dumping duty in force on the goods, from the file's codes and origin as soon as it opens, well before the
   // declaration: its rate, whose rate it is and the instruction, and its amount once the invoice gives the value
   // (regulation/antidumping.ts; none where the duty was paid at the goods' first point of entry)
-  const lines = paidAtEntry(st, s) ? [] : goodsLines(st, s), est = sheetDuty(st, s), who = makers(st, s), seen = new Set<string>();
+  // (one signal per code and rate, every line under it named and its duty counted: manual run M8, 13 November, two lines
+  // under one code each counted only the first, KWD 2,458 where the measure took about 3,686)
+  const lines = paidAtEntry(st, s) ? [] : goodsLines(st, s), est = sheetDuty(st, s), who = makers(st, s);
+  const groups = new Map<string, { hs: string; ad: NonNullable<ReturnType<typeof dutyLine>["antiDumping"]>; descs: Bi[]; due: number; priced: boolean }>();
   for (const [i, l] of lines.entries()) {
     const x = est.each.length === lines.length ? est.each[i] : dutyLine(l, { currency: invoiceCurrency(st, s) }, false, who);
     const ad = x.antiDumping, m = ad?.measure;
-    if (!ad || !m || seen.has(l.hs)) continue;
-    seen.add(l.hs);
+    if (!ad || !m) continue;
+    const key = `${l.hs}|${ad.rate}`, g = groups.get(key) ?? { hs: l.hs, ad, descs: [], due: 0, priced: true };
+    if (!g.descs.some((d) => d.en === noStop(l.desc.en))) g.descs.push({ en: noStop(l.desc.en), ar: noStop(l.desc.ar) });
     // (its share of the line's estimate, the tariff's duty and it being charged on the same value)
-    const due = est.each.length === lines.length && est.rated && x.kwd > 0 ? Math.round((x.kwd * ad.rate) / (x.rate + ad.rate)) : 0;
-    const said = antiDumpingSaid(ad), amount = due > 0 ? b(`. About ${HOME.currency.code} ${due.toLocaleString("en-GB")}`, `. نحو ${due.toLocaleString("en-GB")} ${HOME.currency.ar}`) : b("", "");
-    out.push({ key: `antidumping-${l.hs}`, level: "medium", why: b("Because a GCC anti-dumping duty in force covers these goods from this origin", "لأن رسماً خليجياً لمكافحة الإغراق سارياً يشمل هذه البضاعة من هذا المنشأ"),
-      text: b(`${noStop(l.desc.en)}: ${lowerFirst(said.en)}${amount.en}`, `${noStop(l.desc.ar)}: ${said.ar}${amount.ar}`),
-      more: measureSaid(m, fmtDate) });
+    if (est.each.length === lines.length && est.rated && x.kwd > 0) g.due += (x.kwd * ad.rate) / (x.rate + ad.rate); else g.priced = false;
+    groups.set(key, g);
+  }
+  for (const g of groups.values()) {
+    const due = g.priced ? Math.round(g.due) : 0;
+    const said = antiDumpingSaid(g.ad), amount = due > 0 ? b(`. About ${HOME.currency.code} ${due.toLocaleString("en-GB")}`, `. نحو ${due.toLocaleString("en-GB")} ${HOME.currency.ar}`) : b("", "");
+    const named = listBi(g.descs, { things: true });
+    out.push({ key: `antidumping-${g.hs}`, level: "medium", why: b("Because a GCC anti-dumping duty in force covers these goods from this origin", "لأن رسماً خليجياً لمكافحة الإغراق سارياً يشمل هذه البضاعة من هذا المنشأ"),
+      text: b(`${named.en}: ${lowerFirst(said.en)}${amount.en}`, `${named.ar}: ${said.ar}${amount.ar}`),
+      more: measureSaid(g.ad.measure!, fmtDate) });
   }
   // the invoice's values against Kuwait's imports of the same product from the same country, under the one level: the
   // duty at stake (not for a product the export declaration already prices: that is the stronger evidence)

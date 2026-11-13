@@ -4,7 +4,7 @@ import { CircleCheck, CircleDashed, Plus, Trash2 } from "lucide-react";
 import type { Entered } from "@/lib/sila/actions";
 import { APPROVED_BODIES } from "@/lib/sila/agency";
 import { BANK_TYPES, financedBy } from "@/lib/sila/bank";
-import { CARRIAGE_TYPES, countriesBy, COUNTRY, DOC, GCC, INCOTERMS, incotermOf, onList, originGroup, PACKAGE_KINDS, POSTS, TRANSPORT_ITEMS, VEHICLES, isBill } from "@/lib/sila/catalog";
+import { CARRIAGE_TYPES, countriesBy, COUNTRY, DOC, GCC, INCOTERMS, incotermOf, onList, originGroup, PACKAGE_KINDS, POSTS, TRANSPORT_ITEMS, VEHICLES } from "@/lib/sila/catalog";
 import { orderIssuerField, craftField, SEA_BILL_FIELDS } from "@/lib/sila/mode-words";
 import { amendmentWaiting, asksBank, codesAt, creditCallsFor, detailedInvoice, isAsk, packingKept, statesOrigin } from "@/lib/sila/engine";
 import { currencies, lineName, lineOf, tariffReady } from "@/lib/sila/tariff";
@@ -25,7 +25,7 @@ import { isFoodBy } from "@/lib/sila/law";
 // the other. Sila's reader fills the form from the document's own file when the sender asks (Autofill), and the sender
 // confirms every field.
 
-import { TRANSPORT, kindOf, bareLine, blank, r2, entryMissing, COMMERCIAL, PACKING, SEA, AIR, ROAD, CERTIFICATE, PAPER, COVERS_GOODS, CHARGES, weighsOnly, type Kind } from "@/lib/sila/entry-rules";
+import { TRANSPORT, kindOf, bareLine, blank, r2, entryMissing, COMMERCIAL, PACKING, SEA, AIR, ROAD, CERTIFICATE, PAPER, COVERS_GOODS, CHARGES, weighsOnly, toOrderOffered, type Kind } from "@/lib/sila/entry-rules";
 import { ENTRY_UI } from "@/lib/sila/entry-ui";
 export { startEntry, fromPrevious, entryProblem, fileCodes, entryMissing, entryOut } from "@/lib/sila/entry-rules";
 
@@ -208,7 +208,7 @@ function Fields({ type, value, onChange, s, st, doubt, filled, by, part }: { typ
             <select id="e-consignee" value={value.consignee === undefined ? "" : value.consignee || "__other"} onChange={(e) => set({ consignee: e.target.value === "__other" ? "" : e.target.value || undefined })} className={cx(field, d("consignee"))}>
               <option value="">—</option>
               {/* a bill made out "to order" is to the shipper's order, endorsed on (URC 522, UCP 600 Art. 20) */}
-              {parties.map((p) => <option key={p} value={p}>{p === s?.exporter && isBill(type) ? say(toShipperOrderWords(st.orgs[p]?.name ?? { en: p, ar: p })) : tx(st.orgs[p]?.name.en ?? p, st.orgs[p]?.name.ar ?? p)}</option>)}
+              {parties.map((p) => <option key={p} value={p}>{p === s?.exporter && toOrderOffered(type, s) ? say(toShipperOrderWords(st.orgs[p]?.name ?? { en: p, ar: p })) : tx(st.orgs[p]?.name.en ?? p, st.orgs[p]?.name.ar ?? p)}</option>)}
               <option value="__other">{say(ENTRY_UI.someoneElse)}</option>
             </select><Check k="consignee" /></div>
         </>}
@@ -220,8 +220,13 @@ function Fields({ type, value, onChange, s, st, doubt, filled, by, part }: { typ
             </select><Check k="issuedIn" /></div>
           {text("issuingBody", say(ENTRY_UI.customsOffice))}
           {text("entitlement", say(ENTRY_UI.entitlementNumberFromTheBarcode), { ltr: true })}
-          <label className="flex items-center gap-2 self-end pb-2 text-[13px] sm:col-span-2"><input type="checkbox" checked={!!value.dutyPaid} onChange={(e) => set({ dutyPaid: e.target.checked })} className="size-4" />
-            {say(ENTRY_UI.theDutyWasPaidThere)}</label>
+          {/* paid there, or carried on in transit under seal (duty then paid in Kuwait): the sender picks, nothing preset */}
+          <div><label htmlFor="e-dutyPaid" className={label}>{say(ENTRY_UI.dutyThere)}</label>
+            <select id="e-dutyPaid" value={value.dutyPaid === undefined ? "" : value.dutyPaid ? "paid" : "transit"} onChange={(e) => set({ dutyPaid: e.target.value === "" ? undefined : e.target.value === "paid" })} className={cx(field, d("dutyPaid"))}>
+              <option value="">—</option>
+              <option value="paid">{say(ENTRY_UI.theDutyWasPaidThere)}</option>
+              <option value="transit">{say(ENTRY_UI.inTransitThere)}</option>
+            </select><Check k="dutyPaid" /></div>
         </>}
         {type === "COO" && <>
           <div><label htmlFor="e-form" className={label}>{say(ENTRY_UI.form)}</label>
@@ -277,8 +282,15 @@ function Fields({ type, value, onChange, s, st, doubt, filled, by, part }: { typ
           {type !== "FREIGHT" && <>
             <div><PortPicker id="e-pol" label={say(ENTRY_UI.voyageFrom)} mode={carriedBy} from={s?.origin.from ?? s?.origin.country ?? ""}
               code={value.polCode} name={value.pol} onChange={(p) => set({ pol: p?.name ?? "", polCode: p?.code })} onType={(q) => set({ pol: q, polCode: undefined })} /><Check k="pol" /></div>
-            <div><PortPicker id="e-pod" label={say(ENTRY_UI.voyageTo)} mode={carriedBy} from={HOME.country}
-              code={value.podCode} name={value.pod} onChange={(p) => set({ pod: p?.name ?? "", podCode: p?.code })} onType={(q) => set({ pod: q, podCode: undefined })} /><Check k="pod" /></div>
+            {/* by land the voyage ends at one of Kuwait's border posts, which no UN/LOCODE lists: picked from the posts */}
+            {carriedBy === "land" ? <div><label htmlFor="e-pod" className={label}>{say(ENTRY_UI.voyageTo)}</label>
+              <select id="e-pod" value={Object.keys(POSTS).find((k) => POSTS[k].name.en === value.pod) ?? ""}
+                onChange={(e) => { const p = POSTS[e.target.value]; set({ pod: p?.name.en ?? "", podCode: p?.locode }); }} className={cx(field, d("pod"))}>
+                <option value="">—</option>
+                {Object.entries(POSTS).filter(([, p]) => p.mode === "land").map(([k, p]) => <option key={k} value={k}>{tx(p.name.en, p.name.ar)}</option>)}
+              </select><Check k="pod" /></div>
+            : <div><PortPicker id="e-pod" label={say(ENTRY_UI.voyageTo)} mode={carriedBy} from={HOME.country}
+              code={value.podCode} name={value.pod} onChange={(p) => set({ pod: p?.name ?? "", podCode: p?.code })} onType={(q) => set({ pod: q, podCode: undefined })} /><Check k="pod" /></div>}
             {date("effective", say(ENTRY_UI.coverEffectiveFromIfIt))}
           </>}
         </>}

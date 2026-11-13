@@ -2,7 +2,7 @@
 // refuses, and what it sends. In the core, so the rules are tested where they are kept.
 import { homeAt, kwDay } from "../format";
 import type { Entered } from "./actions";
-import { DOC_GROUPS, incotermOf, POSTS, TRANSPORT_ITEMS } from "./catalog";
+import { DOC_GROUPS, incotermOf, isBill, POSTS, TRANSPORT_ITEMS } from "./catalog";
 import { asksBank } from "./engine";
 import { clock } from "./env";
 import { validIban } from "./parties";
@@ -63,7 +63,9 @@ export function startEntry(type: DocType, s: Shipment, st: Pick<State, "docs" | 
   // a certificate of origin in the form the file asks for it (the GCC's, the Arab one), which its sender can change
   if (k === "origin") Object.assign(e, { issuedIn: "", issuingBody: "", ...(rule === "O-COO-GCC" ? { form: "gcc" } : rule === "O-COO-ARAB" ? { form: "arab" } : {}) });
   // the declaration at the goods' first GCC point of entry: where, which office, and whether it shows the duty paid there
-  if (type === "ENTRYDECL") Object.assign(e, { issuedIn: "", issuingBody: "", dutyPaid: true });
+  // (no answer until its sender picks one: goods in transit under seal pay the duty in Kuwait, so a tick left on by
+  // default would let Kuwait's duty fall away unseen)
+  if (type === "ENTRYDECL") Object.assign(e, { issuedIn: "", issuingBody: "" });
   // (by air the destination is Kuwait's one airport, whatever the waybill's sender would pick: it is filled in)
   const airport = AIR.includes(type) ? Object.values(POSTS).filter((p) => p.mode === "air") : [];
   if (TRANSPORT.includes(type)) Object.assign(e, {
@@ -171,7 +173,7 @@ export function entryProblem(type: DocType, e: Entered, tx: (en: string, ar: str
   if (e.incoterm?.trim() && !incotermOf(e.incoterm).rule) return tx("Pick the Incoterm the document names.", "اختاروا شرط التسليم الوارد في المستند.");
   if (TRANSPORT.includes(type) && e.consignee === undefined) return tx("Pick the consignee the document names.", "اختاروا المرسل إليه المذكور في المستند.");
   if (TRANSPORT.includes(type) && e.pol?.trim() && !e.polCode) return tx("Pick the place it was loaded at from the list.", "اختاروا مكان الشحن من القائمة.");
-  if ((type === "INSCERT" || type === "INSPOL") && ((e.pol?.trim() && !e.polCode) || (e.pod?.trim() && !e.podCode))) return tx("Pick the places of the voyage from the list.", "اختاروا أماكن الرحلة من القائمة.");
+  if ((type === "INSCERT" || type === "INSPOL") && ((e.pol?.trim() && !e.polCode) || (e.pod?.trim() && !e.podCode && !kuwaitPost(e.pod)))) return tx("Pick the places of the voyage from the list.", "اختاروا أماكن الرحلة من القائمة.");
   // the seller's bank, where money moves on the document (asksBank)
   if (asksBank(type, payment) && (!e.payBank?.trim() || !e.payBic?.trim() || !e.payAccount?.trim())) return type === "INV"
     ? seller ? tx("Enter your bank, its SWIFT code and your account, as your invoice states them.", "أدخلوا بنككم ورمز السويفت وحسابكم كما تذكرها فاتورتكم.")
@@ -181,6 +183,7 @@ export function entryProblem(type: DocType, e: Entered, tx: (en: string, ar: str
   // an IBAN carries its own check digits: one that fails them has a mistyped character
   if (e.payAccount?.trim() && /^[A-Z]{2}\d{2}/i.test(e.payAccount.trim()) && !validIban(e.payAccount)) return tx("The IBAN's check digits don't match: check each character.", "رقما التحقق في الآيبان لا يطابقان: راجعوا كل حرف ورقم.");
   if (e.payBic?.trim() && !/^[A-Z]{4}[A-Z]{2}[A-Z0-9]{2}([A-Z0-9]{3})?$/.test(e.payBic.trim().toUpperCase())) return tx("A SWIFT code is 8 or 11 letters and digits: bank, country, place, and an optional branch.", "رمز السويفت من 8 أو 11 حرفاً ورقماً: البنك والبلد والمكان وفرع اختياري.");
+  if (type === "ENTRYDECL" && e.dutyPaid === undefined) return tx("Say whether the duty was paid there or the goods passed in transit.", "حدّدوا هل سُدّدت الرسوم هناك أم مرّت البضاعة عبوراً.");
   if (type === "KTIR" && !e.body?.trim()) return tx("Name the inspection body.", "اذكروا جهة الفحص.");
   // KUCAS: the inspection rests on a technical evaluation of the product, or on a GCC conformity certificate instead
   if (type === "KTIR" && !e.ter?.number?.trim() && !e.gcc?.trim()) return tx("Enter the technical evaluation report it rests on, or the GCC conformity certificate.", "أدخلوا تقرير التقييم الفني الذي يستند إليه، أو شهادة المطابقة الخليجية.");
@@ -223,6 +226,7 @@ export function entryMissing(type: DocType, e: Entered, codes: string[] = [], pa
   if ((type === "LC" || type === "FREIGHT" || type === "BANKADV") && !(Number(e.total) > 0)) out.push("total");
   if (type === "LC" && !e.validUntil) out.push("validUntil");
   if (TRANSPORT.includes(type) && e.consignee === undefined) out.push("consignee");
+  if (type === "ENTRYDECL" && e.dutyPaid === undefined) out.push("dutyPaid");
   // a type approval lists the models it approves: the goods' models are checked against them (5j)
   if (type === "TYPE" && !e.covers?.models?.length) out.push("covers.models");
   if (type === "KTIR" && !e.body?.trim()) out.push("body");
@@ -264,6 +268,15 @@ export function entryOut(e: Entered, type?: DocType, payment?: Payment): Entered
   }
   return JSON.parse(JSON.stringify(out));
 }
+
+/** One of Kuwait's own posts by its name (the land borders have no UN/LOCODE): where a voyage by land ends, picked from
+ *  the posts as the transport document's place of delivery is (manual run M11, 13 November: an insurance certificate to
+ *  Nuwaiseeb could name only "Kuwait" or a seaport). */
+export const kuwaitPost = (name?: string) => !!name?.trim() && Object.values(POSTS).some((p) => p.name.en === name.trim());
+
+/** Whether a transport document's consignee can be the shipper's order: a bill of title, never a sea waybill, which
+ *  names its consignee and isn't negotiable (manual run M8, 13 November: "To order of the shipper" offered on one). */
+export const toOrderOffered = (type: DocType, s?: Pick<Shipment, "billKind"> | null) => isBill(type) && s?.billKind !== "swb";
 
 /**
  * The fields a type's form asks beyond its kind's (components/sila/entry.tsx, each type's own block): the reader reads

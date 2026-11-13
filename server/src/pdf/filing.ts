@@ -1,7 +1,7 @@
 import { PDFDocument } from "pdf-lib";
 import { COUNTRY, docOn, MODE, POSTS } from "@core/catalog";
 import { docOf, goodsLines, shippedInvoice } from "@core/engine";
-import { filingChecks, filingDocs, filingLeftOut, gccClaimUnmet, reportIdOf, SHEET_GROUPS, sheetDuty, sheetRows, tariffQty, tariffUnitWord } from "@core/filing";
+import { filingChecks, filingDocs, filingLeftOut, gccClaimUnmet, packedLines, reportIdOf, SHEET_GROUPS, sheetDuty, sheetRows, tariffQty, tariffUnitWord } from "@core/filing";
 import { HOME } from "@core/home";
 import type { Line, Org, Shipment, State } from "@core/types";
 import { A4, BAD, type Bytes, day, documentsPdf, type Fonts, fontsOf, M, MUTED, OK, shortHash, stamp, startsAfter, WARN, writer } from "./kit";
@@ -75,25 +75,26 @@ function leadPages(pdf: PDFDocument, f: Fonts, st: State, s: Shipment, broker: O
     v.row([{ t: r.k, x: M, w: 170, color: MUTED }, { t: r.v, x: M + 180, w: 230, font: r.id ? f.m : f.r }, { t: r.from ? docOn(s, r.from.type, "short").en : "", x: A4.w - M - 80, w: 80, color: MUTED }], 9);
   });
   // the goods the declaration states: the file's lines (of an invoice shipped in parts, the part this file carries)
-  const inv = docOf(st, s, "INV"), pl = docOf(st, s, "PL"), shipped = shippedInvoice(st, s) ?? inv, lines = inv?.lines?.length ? goodsLines(st, s) : [], est = sheetDuty(st, s);
+  const inv = docOf(st, s, "INV"), shipped = shippedInvoice(st, s) ?? inv, lines = inv?.lines?.length ? goodsLines(st, s) : [], est = sheetDuty(st, s);
   v.space(10);
   v.text("Items", { size: 12, font: f.b, gap: 2 });
   // the same columns as the sheet's items: origin, then the rate and Sila's duty estimate
   const ic = [{ h: "#", x: M, w: 12 }, { h: "Description", x: M + 14, w: 84 }, { h: "HS code", x: M + 100, w: 60 }, { h: "Origin", x: M + 162, w: 26 }, { h: "Pkgs", x: M + 190, w: 22 }, { h: "Quantity", x: M + 214, w: 54 },
     { h: "Net kg", x: M + 270, w: 40 }, { h: "Gross kg", x: M + 312, w: 40 }, { h: `Value (${inv?.currency ?? "-"})`, x: M + 354, w: 52 }, { h: "Rate", x: M + 408, w: 34 }, { h: `Duty ${HOME.currency.code}`, x: M + 444, w: A4.w - 2 * M - 444 }];
   // under the invoiced quantity, the quantity in the tariff code's unit when it is counted another way and not by weight (filing.ts)
-  const qty = (l: Line, i: number) => { const q = tariffQty(l, pl?.lines?.[i]); return `${num(l.qty)} ${l.unit}${q && q.unit.en !== "kg" && q.qty !== l.qty ? `\n= ${num(q.qty)} ${tariffUnitWord(q.qty, q.unit).en}` : ""}`; };
+  const packed = packedLines(st, s, lines);
+  const qty = (l: Line, i: number) => { const q = tariffQty(l, packed.lines[i]); return `${num(l.qty)} ${l.unit}${q && q.unit.en !== "kg" && q.qty !== l.qty ? `\n= ${num(q.qty)} ${tariffUnitWord(q.qty, q.unit).en}` : ""}`; };
   v.row(ic.map((c) => ({ t: c.h, x: c.x, w: c.w, color: MUTED })), 8);
   lines.forEach((l, i) => v.row([
     { t: String(i + 1), x: ic[0].x, w: ic[0].w }, { t: l.desc.en, x: ic[1].x, w: ic[1].w }, { t: l.hs, x: ic[2].x, w: ic[2].w, font: f.m }, { t: l.origin, x: ic[3].x, w: ic[3].w },
-    { t: `${num(pl?.lines?.[i]?.packages || l.packages)}${pl?.lines?.[i]?.kind ? ` ${pl.lines[i].kind}` : ""}`, x: ic[4].x, w: ic[4].w }, { t: qty(l, i), x: ic[5].x, w: ic[5].w },
-    { t: num(pl?.lines?.[i]?.netKg ?? l.netKg), x: ic[6].x, w: ic[6].w },
-    { t: num(pl?.lines?.[i]?.grossKg ?? l.grossKg), x: ic[7].x, w: ic[7].w }, { t: num(l.value), x: ic[8].x, w: ic[8].w },
+    { t: `${num(packed.lines[i].packages)}${packed.lines[i].kind ? ` ${packed.lines[i].kind}` : ""}`, x: ic[4].x, w: ic[4].w }, { t: qty(l, i), x: ic[5].x, w: ic[5].w },
+    { t: num(packed.lines[i].netKg), x: ic[6].x, w: ic[6].w },
+    { t: num(packed.lines[i].grossKg), x: ic[7].x, w: ic[7].w }, { t: num(l.value), x: ic[8].x, w: ic[8].w },
     { t: est.each[i]?.gcc ? (gccClaimUnmet(st, s) ? "0% GCC: claim not met" : "0% GCC") : `${est.each[i]?.rate ?? 0}%`, x: ic[9].x, w: ic[9].w, ...(est.each[i]?.gcc && gccClaimUnmet(st, s) ? { color: WARN } : {}) }, { t: num(est.each[i]?.kwd ?? 0), x: ic[10].x, w: ic[10].w },
   ], 8));
-  v.row([{ t: "Total", x: ic[0].x, w: 170, font: f.b }, { t: num(pl?.packages ?? lines.reduce((a, l, i) => a + (pl?.lines?.[i]?.packages || l.packages || 0), 0)), x: ic[4].x, w: ic[4].w, font: f.b },
-    { t: num(pl?.netKg ?? lines.reduce((a, l) => a + l.netKg, 0)), x: ic[6].x, w: ic[6].w, font: f.b },
-    { t: num(pl?.grossKg ?? lines.reduce((a, l) => a + l.grossKg, 0)), x: ic[7].x, w: ic[7].w, font: f.b }, { t: num(shipped?.total ?? 0), x: ic[8].x, w: ic[8].w, font: f.b },
+  v.row([{ t: "Total", x: ic[0].x, w: 170, font: f.b }, { t: num(packed.total.packages), x: ic[4].x, w: ic[4].w, font: f.b },
+    { t: num(packed.total.netKg), x: ic[6].x, w: ic[6].w, font: f.b },
+    { t: num(packed.total.grossKg), x: ic[7].x, w: ic[7].w, font: f.b }, { t: num(shipped?.total ?? 0), x: ic[8].x, w: ic[8].w, font: f.b },
     { t: num(est.kwd), x: ic[10].x, w: ic[10].w, font: f.b }], 8);
   return v.pages();
 }

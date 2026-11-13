@@ -2,7 +2,7 @@ import { docOn, originGroup, POSTS, TRANSPORT_ITEMS } from "./catalog";
 import { HOME } from "./home";
 import { nowIso } from "./env";
 import { docOf, exportDeclOf, leavesFrom, linesOf, shippedInvoice, withOrigin } from "./engine";
-import { tariffQty } from "./filing";
+import { packedLines, tariffQty } from "./filing";
 import type { Doc, DocType, Shipment, State } from "./types";
 
 /**
@@ -24,6 +24,7 @@ export function wcoDataset(st: State, s: Shipment) {
   const inv = shippedInvoice(st, s), pl = docOf(st, s, "PL"), coo = docOf(st, s, "COO");
   const tr = TRANSPORT_ITEMS.map((t) => docOf(st, s, t)).find(Boolean);
   const lines = inv?.lines ? withOrigin(st, s, inv.lines) : linesOf(s);
+  const packed = packedLines(st, s, lines);
   const party = (id?: string) => {
     const o = id ? st.orgs[id] : undefined;
     return o ? { Name: o.name.en, ID: o.ids.cr ?? o.ids.brokerLicence ?? o.kyb?.checks.registry.ref ?? o.id, Address: { Line: o.city.en, CountryCode: o.country } } : undefined;
@@ -68,11 +69,11 @@ export function wcoDataset(st: State, s: Shipment) {
           Commodity: {
             Description: l.desc.en,
             Classification: [{ ID: l.hs, IdentificationTypeCode: "TSP" }],
-            GoodsMeasure: { GrossMassMeasure: { value: l.grossKg, unitCode: "KGM" }, NetNetWeightMeasure: { value: l.netKg, unitCode: "KGM" }, TariffQuantity: ((q) => (q ? { value: q.qty, unitCode: q.unit.en } : { value: l.qty, unitCode: l.unit }))(tariffQty(l, pl?.lines?.[i])) },
+            GoodsMeasure: { GrossMassMeasure: { value: packed.lines[i].grossKg, unitCode: "KGM" }, NetNetWeightMeasure: { value: packed.lines[i].netKg, unitCode: "KGM" }, TariffQuantity: ((q) => (q ? { value: q.qty, unitCode: q.unit.en } : { value: l.qty, unitCode: l.unit }))(tariffQty(l, packed.lines[i])) },
             InvoiceLine: { ItemChargeAmount: { value: l.value, currencyID: inv?.currency ?? s.currency } },
           },
           Origin: { CountryCode: l.origin, TypeCode: originGroup(l.origin) === "other" ? "1" : "2" },
-          Packaging: [{ SequenceNumeric: 1, QuantityQuantity: pl?.lines?.[i]?.packages || l.packages, TypeCode: pl?.lines?.[i]?.kind, MarksNumbersID: pl?.marks }],
+          Packaging: [{ SequenceNumeric: 1, QuantityQuantity: packed.lines[i].packages, TypeCode: packed.lines[i].kind, MarksNumbersID: pl?.marks }],
           AdditionalDocument: coo ? [{ ID: coo.number, TypeCode: DOC_CODE.COO, CategoryCode: coo.form === "general" ? "N" : "P" }] : [],
         })),
       },

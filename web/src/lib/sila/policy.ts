@@ -202,7 +202,10 @@ export const canNameBroker = (s: Shipment, a: Actor) => clearanceOpen(s) && s.cl
 export const onImporterSide = (s: Shipment, org: string) => org === s.importer || org === s.broker;
 /** The officer who marked a file reviewed before arrival takes the mark back, the same day in Kuwait (a slip; the owner, 1 November). */
 export const canUndoReview = (s: Shipment, a: Actor) =>
-  !!s.customs.reviewed && s.customs.reviewed.by === a.person && !s.cancelled && kwDay(s.customs.reviewed.at) === kwDay(new Date(clock()).toISOString());
+  !!s.customs.reviewed && s.customs.reviewed.by === a.person && !s.cancelled && kwDay(s.customs.reviewed.at) === kwDay(new Date(clock()).toISOString())
+  // (a review before arrival, taken back only while the declaration isn't filed: manual runs M5 and M10, the mark still
+  // offered back beside "Released")
+  && !s.declaration.tempNo && !s.declaration.release;
 /**
  * A company off the importer's side (the supplier, the forwarder, the line, the agent) is done with a file once nothing
  * is asked of it: every document it owes is in, the order and any change to it are answered, and the seller has no

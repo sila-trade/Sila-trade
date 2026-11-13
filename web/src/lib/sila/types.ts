@@ -352,6 +352,8 @@ export type Doc = {
   netKg?: number;
   /** the shipping marks printed on the packages, as a packing list gives them */
   marks?: string;
+  /** a document read as several together (each supplier's invoice or packing list, engine.ts together): how many, never stored */
+  parts?: number;
   consignee?: string; // org id named as consignee on the transport document
   holder?: string; // licence holder org id (IL)
   validUntil?: string; // a letter of credit: its expiry

@@ -203,10 +203,16 @@ export function antiDumping(hs: string | undefined, origin: string | undefined, 
     const o = m.origins[origin];
     if (!o || !inForce(m, day) || !covers(m, hs)) continue;
     const hit = names.map((n) => o.named.find(([c]) => sameCompany(n, c))).find(Boolean);
-    return { law: m.law, rate: hit ? hit[1] : o.others, named: hit?.[0], annex: hit ? undefined : o.annex, only: m.only, measure: m };
+    return { law: m.law, rate: hit ? hit[1] : o.others, named: hit?.[0], annex: hit ? undefined : o.annex, only: m.only, measure: m, one: namesNone(o) };
   }
   return undefined;
 }
+
+/** An origin the measure names no producer for: one rate for all of them, whichever made the goods (Iran's cement,
+ * Customs Instruction 22/2025; manual run M10, 13 November: "the rate for producers the instruction doesn't name"). */
+export const namesNone = (o: { named: unknown[]; annex?: number }) => !o.named.length && o.annex === undefined;
+/** The origins of a measure where naming the producer can change the rate. */
+export const namedOrigins = (m: AntiDumping) => Object.keys(m.origins).filter((c) => !namesNone(m.origins[c]));
 
 /** A measure's goods and period, in words: from its start to its end, or until the GCC's expiry review of it ends. */
 export function measureSaid(m: AntiDumping, date: (d: string, lang: "en" | "ar") => string): Bi {
@@ -215,9 +221,10 @@ export function measureSaid(m: AntiDumping, date: (d: string, lang: "en" | "ar")
 }
 
 /** The anti-dumping duty on a line, in words: its rate, whose rate it is, what it is limited to, and the instruction. */
-export function antiDumpingSaid(ad: { law: string; rate: number; named?: string; annex?: number; only?: Bi }): Bi {
+export function antiDumpingSaid(ad: { law: string; rate: number; named?: string; annex?: number; only?: Bi; one?: boolean }): Bi {
   const by = INSTRUMENT[ad.law]?.short ?? { en: ad.law, ar: ad.law };
   const whose = ad.named ? b(`the rate for ${ad.named}`, `وهي نسبة ${ad.named}`)
+    : ad.one ? b("the one rate for every producer from this origin", "وهي النسبة الواحدة لكل المنتجين من هذا المنشأ")
     : ad.annex !== undefined ? b(`the rate for producers the instruction doesn't name; ${ad.annex}% for the cooperating companies its annex lists`, `وهي نسبة المنتجين غير المذكورين في التعليمات؛ و${ad.annex}% للشركات المتعاونة المذكورة في ملحقها`)
       : b("the rate for producers the instruction doesn't name", "وهي نسبة المنتجين غير المذكورين في التعليمات");
   const only = ad.only ? b(`, ${ad.only.en}`, `، ${ad.only.ar}`) : b("", "");

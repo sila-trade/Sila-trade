@@ -21,6 +21,9 @@ export type OriginalsAt = "seller" | "toBank" | "bank" | "viaBank" | "toImporter
 export function originalsAt(st: { bankSets?: BankSet[] }, s: Shipment): OriginalsAt | undefined {
   if (s.mode !== "sea" || (s.billKind ?? "paper") !== "paper" || s.originals?.how === "telex") return undefined;
   if (s.guarantee?.back) return "agent";
+  // (the delivery order is issued against an original bill handed in to the line's agent: one is there once it is in, the
+  // guarantee aside; manual run M9, 13 November: "Through the banks" before, with and after the delivery order)
+  if (!s.guarantee && s.checklist?.some((i) => i.type === "DO" && !!i.doc)) return "agent";
   if (s.payment === "lc" || s.payment === "cad") {
     const w = docsWithBank(st, s);
     if (!w) return "importer";
@@ -82,6 +85,24 @@ export function originalsLine(st: Pick<State, "orgs" | "docs"> & { bankSets?: Ba
     case "toImporter": return b(`the original bills of lading are on their way to ${to.en}`, r === "importer" ? "أصول سند الشحن في طريقها إليكم" : `أصول سند الشحن في طريقها إلى ${imp.ar}`);
     case "importer": return r === "importer" ? b("you have the original bills of lading", "أصول سند الشحن لديكم") : b(`${imp.en} has the original bills of lading`, `أصول سند الشحن لدى ${imp.ar}`);
     case "agent": return r === "agent" ? b("an original bill of lading was handed in to you", "سُلّم إليكم أصل من سند الشحن") : b(`an original bill of lading was handed to ${agent.en}`, `سُلّم أصل من سند الشحن إلى ${agent.ar}`);
+  }
+}
+
+/** Where the originals are, as the file's key facts say it to `org` in a few words: "With your bank", "With you". */
+export function originalsWhere(st: Pick<State, "orgs" | "docs"> & { bankSets?: BankSet[] }, s: Shipment, org: string): Bi | undefined {
+  const at = originalsAt(st, s);
+  if (!at) return undefined;
+  const r = readerOf(s, org), imp = nameOf(st, s.importer, b("the importer", "المستورد"));
+  const bank = r === "importer" ? b("your bank", "بنككم") : nameOf(st, s.bank, b("the bank", "البنك"));
+  const agent = nameOf(st, s.agent, agentOf(st, s));
+  switch (at) {
+    case "seller": return b("Not sent to the bank yet", "لم تُرسل إلى البنك بعد");
+    case "toBank": return r === "bank" ? b("On their way to you", "في طريقها إليكم") : b(`On their way to ${bank.en}`, `في طريقها إلى ${bank.ar}`);
+    case "bank": return r === "bank" ? b("With you", "لديكم") : b(`With ${bank.en}`, `لدى ${bank.ar}`);
+    case "viaBank": return b("Through the banks", "عبر البنوك");
+    case "toImporter": return r === "importer" ? b("On their way to you", "في طريقها إليكم") : b(`On their way to ${imp.en}`, `في طريقها إلى ${imp.ar}`);
+    case "importer": return r === "importer" ? b("With you", "لديكم") : b(`With ${imp.en}`, `لدى ${imp.ar}`);
+    case "agent": return r === "agent" ? b("One handed in to you", "سُلّم إليكم أصل منها") : b(`One handed to ${agent.en}`, `سُلّم أصل منها إلى ${agent.ar}`);
   }
 }
 

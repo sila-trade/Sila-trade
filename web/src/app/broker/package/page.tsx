@@ -7,7 +7,7 @@ import { unitIn } from "@/lib/i18n";
 import { useT } from "@/components/i18n-provider";
 import { Logo } from "@/components/logo";
 import { useSay, useTx } from "@/components/sila/bits";
-import { SHEET_GROUPS, sheetDuty, sheetRows, sheetSource, tariffQty, tariffUnitWord } from "@/lib/sila/filing";
+import { packedLines, SHEET_GROUPS, sheetDuty, sheetRows, sheetSource, tariffQty, tariffUnitWord } from "@/lib/sila/filing";
 import { packagePage } from "@/lib/sila/package-page";
 import { useTariff } from "@/components/sila/tariff-codes";
 import { Original } from "@/components/live/original";
@@ -50,12 +50,13 @@ function Inner() {
   const st = me.st;
   const s = st.shipments.find((x) => x.id === id && x.broker === me.org.id);
   if (!s) return waiting ? null : <Card><Empty icon="drafts" title={say(BROKER_PACKAGE_UI.fileNotFound)} action={<Link href="/broker/" className={btn.secondary}>{say(BROKER_PACKAGE_UI.backToTheDesk)}</Link>} /></Card>;
-  const inv = docOf(st, s, "INV"), pl = docOf(st, s, "PL");
+  const inv = docOf(st, s, "INV");
   const rows = sheetRows(st, s, me.org, { L, tx, lang });
   // the report as its model has it (package-page.ts packagePage): its facts, cross-checks and what it leaves out
   const page = packagePage(st, s, me.org), docs = page.data.docs, reportId = page.data.reportId;
   const n = (x: number) => fmtNum(x, lang);
   const lines = inv?.lines ?? [];
+  const packed = packedLines(st, s, lines);
   const est = sheetDuty(st, s);
   const STATE = {
     pass: { icon: CircleCheck, cls: "text-ok" }, fail: { icon: CircleX, cls: "text-bad" },
@@ -179,10 +180,10 @@ function Inner() {
                     <td className="py-1.5 pe-2">{L(l.desc)}</td>
                     <td className="ltr py-1.5 pe-2 text-start font-mono">{l.hs}</td>
                     <td className="py-1.5 pe-2">{l.origin}</td>
-                    <td className="py-1.5 pe-2 text-end tabular-nums">{packagesIn(n(pl?.lines?.[i]?.packages || l.packages), pl?.lines?.[i]?.kind, L, lang)}</td>
-                    <td className="py-1.5 pe-2 text-end tabular-nums">{n(l.qty)} {unitIn(l.unit, lang)}{(() => { const tq = tariffQty(l, pl?.lines?.[i]); return tq && tq.unit.en !== "kg" && tq.qty !== l.qty && <div className="text-muted">= {n(tq.qty)} {L(tariffUnitWord(tq.qty, tq.unit))}</div>; })()}</td>
-                    <td className="py-1.5 pe-2 text-end tabular-nums">{n(pl?.lines?.[i]?.netKg ?? l.netKg)}</td>
-                    <td className="py-1.5 pe-2 text-end tabular-nums">{n(pl?.lines?.[i]?.grossKg ?? l.grossKg)}</td>
+                    <td className="py-1.5 pe-2 text-end tabular-nums">{packagesIn(n(packed.lines[i].packages), packed.lines[i].kind, L, lang)}</td>
+                    <td className="py-1.5 pe-2 text-end tabular-nums">{n(l.qty)} {unitIn(l.unit, lang)}{(() => { const tq = tariffQty(l, packed.lines[i]); return tq && tq.unit.en !== "kg" && tq.qty !== l.qty && <div className="text-muted">= {n(tq.qty)} {L(tariffUnitWord(tq.qty, tq.unit))}</div>; })()}</td>
+                    <td className="py-1.5 pe-2 text-end tabular-nums">{n(packed.lines[i].netKg)}</td>
+                    <td className="py-1.5 pe-2 text-end tabular-nums">{n(packed.lines[i].grossKg)}</td>
                     <td className="py-1.5 pe-2 text-end tabular-nums">{n(l.value)}</td>
                     <td className="py-1.5 pe-2 text-end tabular-nums">{est.each[i]?.gcc ? say(BROKER_PACKAGE_UI.n0Gcc) : `${est.each[i]?.rate ?? 0}%`}</td>
                     <td className="py-1.5 text-end tabular-nums">{fmtNum(est.each[i]?.kwd ?? 0, lang)}</td>
@@ -191,10 +192,10 @@ function Inner() {
               </tbody>
               <tfoot className="border-t border-line-strong font-semibold"><tr>
                 <td className="py-1.5" colSpan={4}>{say(BROKER_PACKAGE_UI.total)}</td>
-                <td className="py-1.5 pe-2 text-end tabular-nums">{n(pl?.packages ?? lines.reduce((a, l, i) => a + (pl?.lines?.[i]?.packages || l.packages || 0), 0))}</td>
+                <td className="py-1.5 pe-2 text-end tabular-nums">{n(packed.total.packages)}</td>
                 <td />
-                <td className="py-1.5 pe-2 text-end tabular-nums">{n(pl?.netKg ?? lines.reduce((a, l) => a + l.netKg, 0))}</td>
-                <td className="py-1.5 pe-2 text-end tabular-nums">{n(pl?.grossKg ?? lines.reduce((a, l) => a + l.grossKg, 0))}</td>
+                <td className="py-1.5 pe-2 text-end tabular-nums">{n(packed.total.netKg)}</td>
+                <td className="py-1.5 pe-2 text-end tabular-nums">{n(packed.total.grossKg)}</td>
                 <td className="py-1.5 pe-2 text-end tabular-nums">{n(inv?.total ?? 0)}</td>
                 <td />
                 <td className="py-1.5 text-end tabular-nums">{fmtNum(est.kwd, lang)}</td>

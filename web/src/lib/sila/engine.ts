@@ -939,8 +939,11 @@ function together(ds: Doc[]): Doc {
   const lines = ds.flatMap((d) => (d.lines ?? []).map((l) => (oneCurrency || !d.currency ? l : { ...l, currency: d.currency.trim().toUpperCase() })));
   // (what D-term prices show after import, each invoice's own: value.ts afterImport; one currency, as the total)
   const after = oneCurrency && ds.some((d) => (d.afterImport ?? 0) > 0) ? Math.round(ds.reduce((n, d) => n + (d.afterImport ?? 0), 0) * 100) / 100 : undefined;
+  // (each supplier's marks, and how many documents it is: the sheet names it so, never as one supplier's version; manual
+  // run M8, 13 November: two suppliers' invoices cited as "Invoice v2", the first's corrected one, with its marks alone)
+  const marks = listBi([...new Set(ds.map((d) => d.marks?.trim()).filter((m): m is string => !!m))].map((m) => ({ en: m, ar: m })), { and: false }).en || undefined;
   return { ...ds[0], number: ds.map((d) => d.number).join(", "), lines, total: oneCurrency ? sum("total") : undefined,
-    packages: sum("packages"), grossKg: sum("grossKg"), netKg: sum("netKg"), afterImport: after };
+    packages: sum("packages"), grossKg: sum("grossKg"), netKg: sum("netKg"), afterImport: after, marks, parts: ds.length };
 }
 
 /** The file's document of a type to compare with the others: of one in several parts (invoices), once every part is in. */
@@ -1143,7 +1146,8 @@ export const invoiceCurrency = (st: Pick<State, "docs">, s: Shipment) => docOf(s
  * or, with only two documents, what each one says.
  */
 // what a document doesn't state (0) is neither a match nor a difference
-const kgOf = (d: Doc) => d.grossKg ?? 0, pkOf = (d: Doc) => d.packages ?? 0;
+// (a weight certificate's draft survey gives the net weight of goods in bulk, which have no tare: its weight either way)
+const kgOf = (d: Doc) => d.grossKg || (d.type === "WEIGHT" ? d.netKg ?? 0 : 0) || 0, pkOf = (d: Doc) => d.packages ?? 0;
 // weights agree when they differ only by rounding to the whole kilogram (ICC DOCDEX 241 took 1,627.7 kg and 1,627 kg as
 // one weight; UCP 600 Art. 14(d): data need not be identical, only not conflict); packages exactly
 const kgAgree = (x: number, y: number) => Math.abs(x - y) < 1;
@@ -1292,13 +1296,17 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
   // documents that state it (an invoice often states neither, and an empty field is not a zero; one shipped in parts
   // states the whole order's)
   {
-    const ds = ([inParts(st, s) ? undefined : wholeDocOf(st, s, "INV"), wholeDocOf(st, s, "PL"), tr].filter(Boolean) as Doc[]).filter((d) => (d.grossKg ?? 0) > 0 || (d.packages ?? 0) > 0);
-    if (ds.length < 2) checks.push({ key: "weights", label: b("Weights and packages agree", "تطابق الأوزان والطرود"), state: "pending", detail: b("Needs at least two of invoice, packing list and transport document", "يلزم مستندان على الأقل من الفاتورة وقائمة التعبئة ومستند النقل"), docs: [] });
+    // (goods in bulk come in no packing list: the weight certificate weighs them, against the bill; manual run M10, 13
+    // November: bulk cement's check waited on documents a bulk file never has, "1 waiting" beside "All in 8/8")
+    const ds = ([inParts(st, s) ? undefined : wholeDocOf(st, s, "INV"), wholeDocOf(st, s, "PL"), s.bulk ? docOf(st, s, "WEIGHT") : undefined, tr].filter(Boolean) as Doc[]).filter((d) => kgOf(d) > 0 || pkOf(d) > 0);
+    if (ds.length < 2) checks.push({ key: "weights", label: b("Weights and packages agree", "تطابق الأوزان والطرود"), state: "pending", detail: s.bulk
+      ? b("Needs the weight certificate and the transport document", "يلزم شهادة الوزن ومستند النقل")
+      : b("Needs at least two of invoice, packing list and transport document", "يلزم مستندان على الأقل من الفاتورة وقائمة التعبئة ومستند النقل"), docs: [] });
     else {
-      const kg = ds.map((d) => d.grossKg ?? 0).filter((x) => x > 0), pk = ds.map((d) => d.packages ?? 0).filter((x) => x > 0);
+      const kg = ds.map(kgOf).filter((x) => x > 0), pk = ds.map(pkOf).filter((x) => x > 0);
       const kgOk = kg.length < 2 || kgAgree(Math.max(...kg), Math.min(...kg)), pkOk = new Set(pk).size <= 1;
-      const parts = ds.map((d) => `${docOn(s, d.type, "short").en} ${[d.grossKg ? `${fmt(d.grossKg)} kg` : "", d.packages ? `${d.packages} pkgs` : ""].filter(Boolean).join(" / ")}`).join(" · ");
-      const partsAr = ds.map((d) => `${docOn(s, d.type, "short").ar} ${[d.grossKg ? `${fmt(d.grossKg)} كغ` : "", d.packages ? `${d.packages} طرد` : ""].filter(Boolean).join(" / ")}`).join(" · ");
+      const parts = ds.map((d) => `${docOn(s, d.type, "short").en} ${[kgOf(d) ? `${fmt(kgOf(d))} kg` : "", d.packages ? `${d.packages} pkgs` : ""].filter(Boolean).join(" / ")}`).join(" · ");
+      const partsAr = ds.map((d) => `${docOn(s, d.type, "short").ar} ${[kgOf(d) ? `${fmt(kgOf(d))} كغ` : "", d.packages ? `${d.packages} طرد` : ""].filter(Boolean).join(" / ")}`).join(" · ");
       let detail = b(parts, partsAr);
       if (!(kgOk && pkOk)) detail = weightMismatch(s, ds);
       checks.push({ key: "weights", label: b("Weights and packages agree", "تطابق الأوزان والطرود"), state: kgOk && pkOk ? "pass" : "fail", detail, docs: ds.map((d) => d.id) });

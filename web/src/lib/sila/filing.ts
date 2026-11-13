@@ -3,7 +3,7 @@ import { HOME } from "./home";
 import { termsIn, unitIn, type Bi, type Lang } from "../i18n";
 import { DUTY_BASIS, inSentence } from "./exemptions";
 import { CARRIAGE_TYPES, COUNTRY, docOn, MODE, packagesIn, paymentOf, POSTS, termsOf, TRANSPORT_ITEMS } from "./catalog";
-import { agentRoleOf, docOf, goodsLines, hash, inParts, originClaim, paidAtEntry, shippedInvoice } from "./engine";
+import { agentRoleOf, docOf, goodsLines, hash, inParts, originClaim, paidAtEntry, partDocs, shippedInvoice } from "./engine";
 export { paidAtEntry } from "./engine";
 import { CUSTOMS, govNeeds, govUses } from "./gov";
 import { currentDocs, SALE_CHECKS } from "./view";
@@ -19,9 +19,12 @@ export type SheetRow = { k: string; v: string; from?: Doc; id?: boolean; group: 
  * own (an import licence's number, a certificate's), whose heading already names it (D471, run L10 on Test). */
 export const sheetSource = (s: Pick<Shipment, "checklist">, r: Pick<SheetRow, "k" | "from">, L: (x: Bi) => string): string | undefined => {
   if (!r.from) return undefined;
-  const n = L(docOn(s as Shipment, r.from.type, "short"));
-  return n.toLowerCase() === r.k.toLowerCase() ? undefined : `${n}${r.from.version > 1 ? ` v${r.from.version}` : ""}`;
+  // (several suppliers' documents read together: all of them, never the first one's version)
+  const many = (r.from.parts ?? 1) > 1 ? SOURCES[r.from.type] : undefined;
+  const n = many ? L(many) : L(docOn(s as Shipment, r.from.type, "short"));
+  return n.toLowerCase() === r.k.toLowerCase() ? undefined : `${n}${!many && r.from.version > 1 ? ` v${r.from.version}` : ""}`;
 };
+const SOURCES: Partial<Record<DocType, Bi>> = { INV: { en: "Invoices", ar: "الفواتير" }, PL: { en: "Packing lists", ar: "قوائم التعبئة" } };
 
 /** The declaration's parts, as the customs declaration groups them. */
 export type SheetGroup = "declaration" | "parties" | "transport" | "goods" | "value" | "documents";
@@ -127,6 +130,7 @@ const NOT_PAPERS: DocType[] = ["INV", "PL", "DO", "PRE", "FREIGHT", "INSCERT", "
  */
 export function sheetRows(st: State, s: Shipment, broker: Org, { L, tx, lang }: Words): SheetRow[] {
   const imp = st.orgs[s.importer], exp = st.orgs[s.exporter];
+  const sellers = [...new Set([exp?.id, ...partDocs(st, s, "INV").map((d) => d.issuer)].filter((x): x is string => !!x && !!st.orgs[x]))].map((o) => st.orgs[o]);
   const inv = docOf(st, s, "INV"), pl = docOf(st, s, "PL"), coo = docOf(st, s, "COO"), il = docOf(st, s, "IL");
   const tr = TRANSPORT_ITEMS.map((t) => docOf(st, s, t)).find(Boolean);
   // (bulk has no packing list: its weights are the seller's weight certificate's, else the bill's, each as the first of
@@ -171,7 +175,8 @@ export function sheetRows(st: State, s: Shipment, broker: Org, { L, tx, lang }: 
       { k: tx("Import licence", "رخصة الاستيراد"), v: il?.number ?? imp.ids.importLicence ?? "—", from: il, id: true },
       // the code the declaration names the importer by in Kuwait Customs' system, from its account
       { k: tx("Importer's customs code", "الكود الجمركي للمستورد"), v: imp.ids.customsCode ?? "—", id: true },
-      { k: tx("Exporter", "المصدّر"), v: exp ? `${L(exp.name)} · ${country(exp.country)}` : "—", from: inv },
+      // (each invoice's seller: a file with two suppliers has two exporters)
+      { k: tx("Exporter", "المصدّر"), v: sellers.length ? sellers.map((o) => `${L(o.name)} · ${country(o.country)}`).join("; ") : "—", from: inv },
       { k: tx("Customs broker", "المخلّص الجمركي"), v: L(broker.name) },
       { k: tx("Broker licence", "رخصة المخلّص"), v: broker.ids.brokerLicence ?? "—", id: true },
       ...(s.agent && st.orgs[s.agent] ? [{ k: tx(agentRoleOf(st, s).en, agentRoleOf(st, s).ar), v: L(st.orgs[s.agent].name) }] : []),
@@ -245,11 +250,38 @@ const COUNTED: Record<string, RegExp> = {
 };
 
 /**
+ * Each goods line's packages and weights as the declaration states them, with the totals: the packing list's line, else
+ * the invoice's own (it stands for the packing list, Customs Instruction 43/2024). Goods in bulk come in no packages: their
+ * weight is the weight certificate's line (a draft survey's), else the bill's gross for a single line, else the invoice's
+ * quantity where it counts in a weight (TNE, KGM: units.ts kgPer). One reading for the sheet, the filing package, its PDF
+ * and the declaration data (manual run M10, 13 November: bulk cement at 0 kg on every line while the sheet's header read
+ * 25,012,400 kg from the weight certificate).
+ */
+export type Packed = Pick<Line, "packages" | "netKg" | "grossKg" | "kind">;
+export function packedLines(st: Pick<State, "docs"> & Partial<Pick<State, "papers">>, s: Shipment, lines: Line[]): { lines: Packed[]; total: Omit<Packed, "kind"> } {
+  const pl = docOf(st, s, "PL");
+  const weight = s.bulk && !pl ? docOf(st, s, "WEIGHT") : undefined;
+  const tr = s.bulk && !pl ? TRANSPORT_ITEMS.map((t) => docOf(st, s, t)).find(Boolean) : undefined;
+  const out = lines.map((l, i): Packed => {
+    const p = pl?.lines?.[i];
+    if (p) return { packages: p.packages || l.packages || 0, kind: p.kind, netKg: p.netKg ?? l.netKg ?? 0, grossKg: p.grossKg ?? l.grossKg ?? 0 };
+    if (!s.bulk) return { packages: l.packages || 0, netKg: l.netKg || 0, grossKg: l.grossKg || 0 };
+    const w = weight?.lines?.[i], one = lines.length === 1;
+    const stated = l.qty * (kgPer(l.unit) ?? 0);
+    const netKg = l.netKg || w?.netKg || (one ? weight?.netKg : 0) || stated || 0;
+    const grossKg = l.grossKg || w?.grossKg || (one ? weight?.grossKg || tr?.grossKg : 0) || netKg;
+    return { packages: 0, netKg, grossKg };
+  });
+  const sum = (k: "packages" | "netKg" | "grossKg") => out.reduce((a, x) => a + (x[k] || 0), 0);
+  return { lines: out, total: { packages: pl?.packages ?? sum("packages"), netKg: pl?.netKg ?? sum("netKg"), grossKg: pl?.grossKg ?? sum("grossKg") } };
+}
+
+/**
  * A line's quantity in its tariff code's unit (the declaration's supplementary quantity): the net weight for a code
  * counted in kilograms, the packages for one counted in packages, otherwise the invoiced quantity when the invoice
  * counts it in that unit. None when the code isn't in the tariff or the invoice counts the goods another way.
  */
-export function tariffQty(l: Line, packed?: Line): { qty: number; unit: Bi } | undefined {
+export function tariffQty(l: Line, packed?: Packed): { qty: number; unit: Bi } | undefined {
   const t = lineOf(l.hs);
   if (!t) return;
   const unit = t.unit;

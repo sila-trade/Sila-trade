@@ -134,7 +134,9 @@ function matrix(k) {
     add(/^Certificate of analysis/, cert("Certificate of analysis", f.certs?.coa ?? "COA", "Accredited laboratory (ISO/IEC 17025)", { batches: () => batches }));
     add(/^Caviar export approval|CITES/, cert("CITES export permit", f.certs?.cites ?? "CITES", `${sup.country} CITES management authority`));
     // goods entering the GCC by land at another member state's border: that border's customs declaration, duty paid there
-    add(/first point of entry/, cert("Customs declaration at the first point of entry", f.certs?.fpe ?? `${f.key.toUpperCase()}-FPE-${R.n}`, "Zakat, Tax and Customs Authority, Al-Haditha border", { text: `Import declaration at the GCC's first point of entry for goods consigned to ${imp.name}, Kuwait: customs duty collected.` }));
+    // (the declaration states the duty collected there: its sender says so, nothing is preset)
+    add(/first point of entry/, ((c) => ({ ...c, fill: (v) => all(c.fill(v), async (p) => { if (await p.locator("#e-dutyPaid").count()) await p.selectOption("#e-dutyPaid", "paid"); }) }))(
+      cert("Customs declaration at the first point of entry", f.certs?.fpe ?? `${f.key.toUpperCase()}-FPE-${R.n}`, "Zakat, Tax and Customs Authority, Al-Haditha border", { text: `Import declaration at the GCC's first point of entry for goods consigned to ${imp.name}, Kuwait: customs duty collected.` })));
     add(/^Safety data sheet/, cert("Safety data sheet", f.certs?.sds ?? "SDS", sup.name));
     add(/G-mark|type-examination/, cert("Gulf type-examination certificate", f.certs?.gmark ?? "GTEC", "GSO notified body", { valid: (v) => (d.gmarkValidDays && v === 1 ? day(d.gmarkValidDays) : day(500)), date: day(-400), models: f.lines.map((l) => l.model).filter(Boolean).join(", ") }));
     add(/^Temperature records/, cert("Reefer temperature records", f.certs?.temp ?? "TEMP", fw?.name ?? "Shipping line"));

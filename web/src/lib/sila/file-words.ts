@@ -4,6 +4,7 @@ import { agencyWhen, forAgency } from "./agency";
 import { answersCall, bankCalls, creditConfirmed, creditOf } from "./bank";
 import { DECL_STATE, docOn, incotermOf, itemsNamed, POSTS } from "./catalog";
 import { agentOf, hasArrived, isOpen, orderOf, postNotice, preparable } from "./engine";
+import { originalsWhere } from "./bills";
 import { govName } from "./law";
 import { partAr } from "./parties";
 import { atCustoms, bankHolds, closeDeletes, creditStands, eblLive, releaseTargets, type Actor } from "./policy";
@@ -123,12 +124,14 @@ export function originalsBackWords(st: Pick<State, "orgs">, s: Shipment) {
 }
 
 /** The file's overview rows that say something of where it stands (file-view.tsx Overview). */
-export function overviewWords(st: Pick<State, "orgs" | "docs">, s: Shipment) {
+export function overviewWords(st: Pick<State, "orgs" | "docs">, s: Shipment, org?: string) {
   const k = creditOf(st, s), o = s.originals, d = s.declaration, order = orderOf(s), seller = short(st, s.exporter);
+  // where the originals are, as the one answer every screen reads (bills.ts originalsAt), else how they travel
+  const where = org ? originalsWhere(st as Parameters<typeof originalsWhere>[0], s, org) : undefined;
   return {
     creditExpires: k?.expiry ? b(`Expires ${fmtDate(k.expiry, "en")}`, `ينتهي ${fmtDate(k.expiry, "ar")}`) : undefined,
     originals: !o ? undefined : o.how === "telex" ? b("Telex release: none needed", "الإفراج البرقي: لا حاجة إليه")
-      : b(`${o.how === "bank" ? "Through the banks" : "By courier"}${o.issued ? ` · ${o.issued} issued` : ""}${o.ref ? ` · ${o.ref}` : ""}`, `${o.how === "bank" ? "عبر البنوك" : "بالبريد السريع"}${o.issued ? ` · ${o.issued} صادرة` : ""}${o.ref ? ` · ${o.ref}` : ""}`),
+      : b(`${where?.en ?? (o.how === "bank" ? "Through the banks" : "By courier")}${o.issued ? ` · ${o.issued} issued` : ""}${o.ref ? ` · ${o.ref}` : ""}`, `${where?.ar ?? (o.how === "bank" ? "عبر البنوك" : "بالبريد السريع")}${o.issued ? ` · ${o.issued} صادرة` : ""}${o.ref ? ` · ${o.ref}` : ""}`),
     // the declaration's number in the customs system: filed, then released (the owner, 2 November)
     // (under the row "البيان الجمركي": the goods released, said as such, never a feminine "it" beside the declaration; run I)
     declaration: d.release ? b(`Released ${fmtDate(d.release.on, "en")}`, `أُفرج عن البضاعة في ${fmtDate(d.release.on, "ar")}`)

@@ -7,7 +7,7 @@ import type { Tone } from "../labels";
 import { partyPapers, roleOf } from "./parties";
 import { goodsRules } from "./regulation/checklist";
 import { modeTerms } from "./mode-words";
-import { ANTI_DUMPING } from "./regulation/antidumping";
+import { ANTI_DUMPING, namedOrigins } from "./regulation/antidumping";
 import type { BlKind, CheckState, ChecklistItem, DeclState, DocType, Goods, ItemState, Layer, Milestone, Mode, Org, Payment, Profile, Question, Rule, Shipment, Stage } from "./types";
 
 // initials of a body spelled out the first time a text uses them (spell.ts)
@@ -461,7 +461,8 @@ export const RULES: Rule[] = [
   // certifying it, Customs Instruction 43/2024; one names the producer, whose own anti-dumping rate is lower than the rate for the others: on
   // the lines a measure covers, from the countries it names, while it is in force)
   { id: "O-COO", layer: "origin", type: "COO", owner: "exporter", due: "before_shipping", active: true, source: S.instr43,
-    when: { trigger: { any: ANTI_DUMPING.map((m) => ({ all: [{ hs: m.hs }, ...(m.except ? [{ not: { hs: m.except } }] : []), { country: Object.keys(m.origins) }, { from: m.from },
+    // (only where the measure names producers for the origin: one rate for all of them makes the producer's name moot)
+    when: { trigger: { any: ANTI_DUMPING.filter((m) => namedOrigins(m).length).map((m) => ({ all: [{ hs: m.hs }, ...(m.except ? [{ not: { hs: m.except } }] : []), { country: namedOrigins(m) }, { from: m.from },
       ...(m.until ? [{ not: { from: addDay(m.until) } }] : [])] })) } },
     note: b("Names the producer and is certified by the chamber of commerce", "تذكر المنتِج ومصدّقة من غرفة التجارة"),
     optional: b("It names the producer: an anti-dumping duty in force on these goods is lower for the producers its instruction names", "تذكر المنتِج: رسم مكافحة الإغراق المفروض على هذه البضاعة أقل للمنتجين الذين تسمّيهم تعليماته") },

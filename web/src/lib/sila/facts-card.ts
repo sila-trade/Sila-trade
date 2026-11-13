@@ -20,7 +20,7 @@ const bi = (f: (lang: "en" | "ar") => string | undefined): Bi | undefined => { c
 
 /** The facts card for one reader (`org`, acting as `a`). */
 export function factsCard(st: State, s: Shipment, org: string, a: Actor) {
-  const ov = overviewWords(st, s), order = orderOf(s), importerSide = onImporterSide(s, org), amend = canAmend(st, s, a);
+  const ov = overviewWords(st, s, org), order = orderOf(s), importerSide = onImporterSide(s, org), amend = canAmend(st, s, a);
   const awaited = s.awaitingBroker ? st.orgs[s.awaitingBroker] : undefined, asked = brokerAsked(st, s);
   // a broker on the file is changed to another appointed one until the declaration is approved
   const change = !!s.broker && org === s.importer && amend && (s.declaration.state === "not_ready" || s.declaration.state === "draft")

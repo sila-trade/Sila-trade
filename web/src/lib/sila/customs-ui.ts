@@ -95,7 +95,7 @@ export const PACK_UI = {
   signals: b("Signals", "المؤشرات"),
   terms: b("Terms", "الشروط"),
   timeline: b("Timeline", "السجل الزمني"),
-  undoNotReviewedYet: b("Undo: not reviewed yet", "تراجعوا: لم يُراجَع بعد"),
+  undoNotReviewedYet: b("Take back the review mark", "اسحبوا علامة المراجعة"),
   visibleToTheTrader: b("Visible to the trader", "يراه التاجر"),
 } as const;
 
