@@ -219,10 +219,14 @@ function paymentDates(st: State, s: Shipment) {
   if (s.payment !== "lc" || !creditConfirmed(st, s)) return;
   const by = presentBy(st, s), calls = bankCalls(st, s);
   if (!by) return;
+  // (the transport document is issued on shipment: by the credit's latest shipment date, never its last day to present,
+  // which is the seller's to present by; manual runs M1 and M6, 12 November: the line was given the presentation day)
+  const shipBy = creditOf(st, s)?.latestShipment;
   for (const it of s.checklist.filter((i) => i.owner === s.exporter && isOpen(i) && i.type !== "PROFORMA" && calls.includes(i.type))) {
     const base = it.addedBy === "rules" ? dueAt(it.due, s) : it.dueAt;
     const customs = dueAt("before_arrival", s);
-    it.dueAt = it.due === "before_shipping" ? (customs ? sooner(customs, by) : by) : base ? sooner(base, by) : by;
+    const cap = CARRIAGE_TYPES.includes(it.type) && shipBy ? sooner(shipBy, by) : by;
+    it.dueAt = it.due === "before_shipping" ? (customs ? sooner(customs, cap) : cap) : base ? sooner(base, cap) : cap;
   }
 }
 
@@ -287,7 +291,7 @@ function askUnderCredit(st: State, s: Shipment) {
   if (fw.length) {
     askOwner(st, s, s.forwarder!, fw, s.importer);
     notify(st, wsOf(st, s.forwarder!), s.forwarder!, b(`${orgName(st, s.importer).en} needs ${fw.length} document${fw.length > 1 ? "s" : ""}`, `${orgName(st, s.importer).ar} تطلب ${arDocsOf(fw.length, true)}`),
-      b(`${s.id} · ${s.goods.en}`, `${s.id} · ${s.goods.ar}`), fileHref(wsOf(st, s.forwarder!), s.id), { mail: "documents_asked" });
+      b(`${s.id} · ${s.goods.en}`, `${s.id} · ${s.goods.ar}`), fileHref(wsOf(st, s.forwarder!), s.id), { mail: "documents_asked", lines: askedLines(s, fw) });
   }
   // what the credit itself calls for, among all the seller owes (Kuwait's own documents are customs' and the agencies')
   const called = owed.map((key) => s.checklist.find((i) => i.key === key)?.type).filter((t) => !!t && (k.calls ?? []).includes(t)).length;
@@ -295,7 +299,7 @@ function askUnderCredit(st: State, s: Shipment) {
   addEvent(s, now(), b(`Letter of credit ${k.ref} in: ${orgName(st, s.exporter).en} asked for ${owed.length} document${owed.length === 1 ? "" : "s"}`, `ورد الاعتماد ${k.ref}: طُلب من ${orgName(st, s.exporter).ar} ${arDocsOf(owed.length, true)}`), b("Sila", "صلة"), "banks");
   if (orderAwaited(s)) { orderSent(st, s); return; }
   notify(st, wsOf(st, s.exporter), s.exporter, b(`${orgName(st, s.importer).en} needs ${owed.length} document${owed.length === 1 ? "" : "s"}${of.en}`, `${orgName(st, s.importer).ar} تطلب ${arDocsOf(owed.length, true)}${of.ar}`),
-    b(`${s.id} · ${s.goods.en}`, `${s.id} · ${s.goods.ar}`), fileHref(wsOf(st, s.exporter), s.id), { mail: "documents_asked" });
+    b(`${s.id} · ${s.goods.en}`, `${s.id} · ${s.goods.ar}`), fileHref(wsOf(st, s.exporter), s.id), { mail: "documents_asked", lines: askedLines(s, owed) });
 }
 /** The supplier hasn't answered the order yet: what it is sent first is the order, its documents asked once it accepts. */
 const orderAwaited = (s: Shipment) => !!s.exporter && !orderOf(s) && !s.shippedAtOpening;
@@ -418,7 +422,7 @@ export function addInvoice(st: State, a: Actor, shipId: string, from?: string | 
     }
     notify(st, wsOf(st, sup), sup, b(mine.length === 1 ? `${orgName(st, s.importer).en} needs your commercial invoice` : `${orgName(st, s.importer).en} needs ${mine.length} documents`,
       mine.length === 1 ? `${orgName(st, s.importer).ar} تطلب فاتورتكم التجارية` : `${orgName(st, s.importer).ar} تطلب ${arDocsOf(mine.length, true)}`),
-      b(`${s.id} · ${s.goods.en}`, `${s.id} · ${s.goods.ar}`), fileHref(wsOf(st, sup), s.id), { mail: "documents_asked" });
+      b(`${s.id} · ${s.goods.en}`, `${s.id} · ${s.goods.ar}`), fileHref(wsOf(st, sup), s.id), { mail: "documents_asked", ...(mine.length > 1 ? { lines: askedLines(s, mine.map((i) => i.key)) } : {}) });
     const what = b(`Invoice ${n} added, from ${orgName(st, sup).en}`, `أُضيفت الفاتورة ${n} من ${orgName(st, sup).ar}`);
     addEvent(s, now(), what, nameOf(st, a));
     audit(st, a, a.org === s.broker ? "broker" : "trade", b(`${what.en} · ${s.id}`, `${what.ar} · ${s.id}`));
@@ -456,7 +460,7 @@ export function chooseSender(st: State, a: Actor, shipId: string, key: string, t
   owedFrom(it!, now());
   for (const r of st.requests) if (r.shipment === s.id && r.to === was) r.keys = r.keys.filter((k) => k !== key);
   if (!heldBack(st, s, it!)) requestOf(st, s, to, s.importer, [key]);
-  notify(st, wsOf(st, to), to, b(`${orgName(st, s.importer).en} needs 1 document`, `${orgName(st, s.importer).ar} تطلب مستنداً واحداً`), b(`${s.id} · ${s.goods.en}`, `${s.id} · ${s.goods.ar}`), fileHref(wsOf(st, to), s.id), { mail: "documents_asked" });
+  notify(st, wsOf(st, to), to, b(`${orgName(st, s.importer).en} needs 1 document`, `${orgName(st, s.importer).ar} تطلب مستنداً واحداً`), b(`${s.id} · ${s.goods.en}`, `${s.id} · ${s.goods.ar}`), fileHref(wsOf(st, to), s.id), { mail: "documents_asked", lines: askedLines(s, [key]) });
   addEvent(s, now(), b(`${it!.label.en}: ${orgName(st, to).en} sends it, not ${orgName(st, was).en}`, `${it!.label.ar}: يرسلها ${orgName(st, to).ar} بدلاً من ${orgName(st, was).ar}`), nameOf(st, a));
 }
 
@@ -495,6 +499,10 @@ function askFreight(st: State, s: Shipment) {
   notify(st, wsOf(st, fr.owner), fr.owner, b(`${orgName(st, s.importer).en} needs your ${lowerFirst(fr.label.en)}`, `${orgName(st, s.importer).ar} تطلب ${fr.label.ar}`),
     b(`${s.id} · ${s.goods.en}`, `${s.id} · ${s.goods.ar}`), fileHref(wsOf(st, fr.owner), s.id), { mail: "documents_asked" });
 }
+/** The documents a "needs N documents" notice asks for, each by name: its e-mail says "Upload what is asked above", so
+ * they are what is above (manual run M4 F41, 12 November: "needs 1 document" over nothing). */
+const askedLines = (s: Shipment, keys: string[]): Bi[] => s.checklist.filter((i) => keys.includes(i.key)).map((i) => upperBi(i.label));
+const upperBi = (x: Bi): Bi => b(upperFirst(x.en), x.ar);
 /** What a party owes on the file goes on its one request. */
 function askOwner(st: State, s: Shipment, to: string, keys: string[], from: string) {
   if (!st.orgs[to] || !keys.length) return;
@@ -1050,7 +1058,7 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
     const fw = s.checklist.filter((i) => i.owner === d.forwarder && isOpen(i) && i.type !== "FREIGHT").map((i) => i.key);
     if (fw.length) {
       requestOf(st, s, d.forwarder, a.org, fw);
-      notify(st, "trade", d.forwarder, b(`${orgName(st, a.org).en} needs ${fw.length} document${fw.length > 1 ? "s" : ""}`, `${orgName(st, a.org).ar} تطلب ${arDocsOf(fw.length, true)}`), b(`${id} · ${goods.en}`, `${id} · ${goods.ar}`), `/trade/shipment/?id=${id}`, { mail: "documents_asked" });
+      notify(st, "trade", d.forwarder, b(`${orgName(st, a.org).en} needs ${fw.length} document${fw.length > 1 ? "s" : ""}`, `${orgName(st, a.org).ar} تطلب ${arDocsOf(fw.length, true)}`), b(`${id} · ${goods.en}`, `${id} · ${goods.ar}`), `/trade/shipment/?id=${id}`, { mail: "documents_asked", lines: askedLines(s, fw) });
     }
   }
   // (the file given to a broker at once: one only asked hears of it in the ask, and gets it once it accepts)
@@ -1095,7 +1103,7 @@ function askSupplier(st: State, s: Shipment, a: Actor) {
   if (!owed.length) return;
   requestOf(st, s, s.exporter, s.importer, owed);
   if (ordered) { orderSent(st, s); return; }
-  notify(st, "trade", s.exporter, owed.length === 1 && (underCredit || inAdvance || dealFirst) ? b(`${orgName(st, s.importer).en} needs your proforma invoice`, `${orgName(st, s.importer).ar} تطلب فاتورتكم المبدئية`) : b(`${orgName(st, s.importer).en} needs ${owed.length} documents`, `${orgName(st, s.importer).ar} تطلب ${arDocsOf(owed.length, true)}`), b(`${s.id} · ${s.goods.en}`, `${s.id} · ${s.goods.ar}`), `/trade/shipment/?id=${s.id}`, { mail: "documents_asked" });
+  notify(st, "trade", s.exporter, owed.length === 1 && (underCredit || inAdvance || dealFirst) ? b(`${orgName(st, s.importer).en} needs your proforma invoice`, `${orgName(st, s.importer).ar} تطلب فاتورتكم المبدئية`) : b(`${orgName(st, s.importer).en} needs ${owed.length} documents`, `${orgName(st, s.importer).ar} تطلب ${arDocsOf(owed.length, true)}`), b(`${s.id} · ${s.goods.en}`, `${s.id} · ${s.goods.ar}`), `/trade/shipment/?id=${s.id}`, { mail: "documents_asked", ...(!(owed.length === 1 && (underCredit || inAdvance || dealFirst)) ? { lines: askedLines(s, owed) } : {}) });
 }
 
 /**
@@ -1130,7 +1138,7 @@ function askAfterProforma(st: State, s: Shipment) {
   if (fw.length && st.orgs[s.forwarder!]) {
     askOwner(st, s, s.forwarder!, fw, s.importer);
     notify(st, wsOf(st, s.forwarder!), s.forwarder!, b(`${imp.en} needs ${fw.length} document${fw.length > 1 ? "s" : ""}`, `${imp.ar} تطلب ${arDocsOf(fw.length, true)}`),
-      b(`${s.id} · ${s.goods.en}`, `${s.id} · ${s.goods.ar}`), fileHref(wsOf(st, s.forwarder!), s.id), { mail: "documents_asked" });
+      b(`${s.id} · ${s.goods.en}`, `${s.id} · ${s.goods.ar}`), fileHref(wsOf(st, s.forwarder!), s.id), { mail: "documents_asked", lines: askedLines(s, fw) });
   }
   addEvent(s, now(), b(`${seller.en}'s proforma invoice is in: it is asked now for its shipping documents${s.payment === "cad" ? " and its collection instruction" : ""}`, `وردت الفاتورة المبدئية من ${seller.ar}: تُطلب منها الآن مستندات الشحن${s.payment === "cad" ? " وتعليمات التحصيل" : ""}`), b("Sila", "صلة"));
 }
@@ -2044,10 +2052,12 @@ export function nameForwarder(st: State, a: Actor, shipId: string, fwd: string |
   }
   // the supplier's link stops asking for it; the forwarder gets its own
   for (const r of st.requests) if (r.shipment === s.id && r.to === a.org && r.state === "open") r.keys = r.keys.filter((k) => s.checklist.find((i) => i.key === k)?.owner === a.org);
-  const keys = s.checklist.filter((i) => i.owner === id && isOpen(i)).map((i) => i.key);
+  // (its freight invoice follows the loading, as for the first forwarder: askFreight; manual run M4 F42, the second
+  // forwarder asked for 3 documents where the first was asked for 1)
+  const keys = s.checklist.filter((i) => i.owner === id && isOpen(i) && (i.type !== "FREIGHT" || shipped(s))).map((i) => i.key);
   if (keys.length) {
     requestOf(st, s, id, a.org, keys);
-    notify(st, wsOf(st, id), id, b(`${orgName(st, a.org).en} needs ${keys.length} document${keys.length > 1 ? "s" : ""}`, `${orgName(st, a.org).ar} تطلب ${arDocsOf(keys.length, true)}`), b(`${s.id} · ${s.goods.en}`, `${s.id} · ${s.goods.ar}`), fileHref(wsOf(st, id), s.id), { mail: "documents_asked" });
+    notify(st, wsOf(st, id), id, b(`${orgName(st, a.org).en} needs ${keys.length} document${keys.length > 1 ? "s" : ""}`, `${orgName(st, a.org).ar} تطلب ${arDocsOf(keys.length, true)}`), b(`${s.id} · ${s.goods.en}`, `${s.id} · ${s.goods.ar}`), fileHref(wsOf(st, id), s.id), { mail: "documents_asked", lines: askedLines(s, keys) });
   }
   addEvent(s, now(), b(`${orgName(st, id).en} named as the forwarder`, `سُمّي ${orgName(st, id).ar} وكيلاً للشحن`), nameOf(st, a));
   tellParties(st, s, [a.org, id], b(`Forwarder: ${orgName(st, id).en} sends the transport document · ${s.id}`, `وكيل الشحن: يرسل ${orgName(st, id).ar} مستند النقل · ${s.id}`), b(`Named by ${orgName(st, a.org).en}`, `سمّاه ${orgName(st, a.org).ar}`));
@@ -3262,7 +3272,7 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
     requestOf(st, s, to, a.org, keys);
     // a supplier named in place of another reads the order first, as the first one did: its documents follow its acceptance
     if (to === s.exporter && orderAwaited(s)) { orderSent(st, s); return; }
-    notify(st, wsOf(st, to), to, b(`${orgName(st, a.org).en} needs ${keys.length} document${keys.length > 1 ? "s" : ""}`, `${orgName(st, a.org).ar} تطلب ${arDocsOf(keys.length, true)}`), b(`${s.id} · ${s.goods.en}`, `${s.id} · ${s.goods.ar}`), fileHref(wsOf(st, to), s.id), { mail: "documents_asked" });
+    notify(st, wsOf(st, to), to, b(`${orgName(st, a.org).en} needs ${keys.length} document${keys.length > 1 ? "s" : ""}`, `${orgName(st, a.org).ar} تطلب ${arDocsOf(keys.length, true)}`), b(`${s.id} · ${s.goods.en}`, `${s.id} · ${s.goods.ar}`), fileHref(wsOf(st, to), s.id), { mail: "documents_asked", lines: askedLines(s, keys) });
   };
   const codes = c.codes?.map((x) => x.replace(/\D/g, ""));
   // (the goods as the supplier's invoice lists them, given other lines of Kuwait's tariff: a classification, the importer's
@@ -4703,7 +4713,7 @@ export function confirmPayment(st: State, a: Actor, shipId: string) {
   if (fw.length) {
     askOwner(st, s, s.forwarder!, fw, s.importer);
     notify(st, wsOf(st, s.forwarder!), s.forwarder!, b(`${imp.en} needs ${fw.length} document${fw.length > 1 ? "s" : ""}`, `${imp.ar} تطلب ${arDocsOf(fw.length, true)}`),
-      b(`${s.id} · ${s.goods.en}`, `${s.id} · ${s.goods.ar}`), fileHref(wsOf(st, s.forwarder!), s.id), { mail: "documents_asked" });
+      b(`${s.id} · ${s.goods.en}`, `${s.id} · ${s.goods.ar}`), fileHref(wsOf(st, s.forwarder!), s.id), { mail: "documents_asked", lines: askedLines(s, fw) });
   }
   notify(st, "trade", s.importer, b(`${seller.en} confirmed your payment arrived · ${s.id}`, `أكّد المورد ${seller.ar} وصول دفعتكم · ${s.id}`),
     b(`It makes and ships the goods now, and sends its shipping documents into the file.`, `يجهّز البضاعة ويشحنها الآن، ويرسل مستندات الشحن إلى الملف.`), `/trade/shipment/?id=${s.id}`, { mail: "update" });

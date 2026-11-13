@@ -7,7 +7,7 @@ import Link from "next/link";
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { LIVE } from "@/lib/mode";
 import { api } from "@/lib/live/api";
-import { linkClaimSent, linkMustRegister } from "@/lib/live/state";
+import { linkClaimSent, linkMustRegister, refetch } from "@/lib/live/state";
 import { Loading, useLinkState } from "@/components/live";
 import { Problem, problemText } from "@/components/live/auth";
 import { useRouter } from "next/navigation";
@@ -147,7 +147,8 @@ export function PartyScreen({ token, seat, onDeclined }: { token: string; seat?:
   if (inAccount && session === null) return frame(
     <Card><Empty icon="inbox" title={say(closed.signedOut.title)} sub={say(closed.signedOut.sub)}
       action={<a href={signInUrl({ to: `/request/?t=${encodeURIComponent(token)}`, lang })} className={btn.primary}>{say(UI.signIn)}</a>} /></Card>);
-  const me: Me = seat ? { ...seat, st } : { ws: "trade", org, person, actor: { org: org.id, person: person.id }, admin: true, licensed: false, st, via: token };
+  // (on its link, the password e-mail sent and not used yet: the lead reads that as its step, plan.ts setPassword)
+  const me: Me = seat ? { ...seat, st } : { ws: "trade", org, person, actor: { org: org.id, person: person.id }, admin: true, licensed: false, st, via: token, ...(LIVE && linkClaimSent() ? { claimSent: true } : {}) };
   // a bank: the importer's exchange space with it, open until it closes
   const bank = org.kind === "bank";
   const space = bank ? bankSpace(st, s, org.id) : undefined;
@@ -356,6 +357,7 @@ export function PartyScreen({ token, seat, onDeclined }: { token: string; seat?:
             {/* (a further supplier: itself, where it is, as the sender; D249) */}
             <FromTo s={further ? { ...s, exporter: org.id, origin: { country: org.country } } : s} st={st} self={org.id} />
             {head.accepted && <div className="mt-1 text-[12.5px] text-muted">{say(head.accepted)}</div>}
+            {head.named && <div className="mt-1 text-[12.5px] text-muted">{say(head.named)}</div>}
           </div>
           <div className="text-[12.5px] sm:text-end"><div className="font-medium">{say(head.when)}</div><div className="text-muted">{L(MODE[s.mode])}{s.eta ? ` · ${rel(s.eta, lang)}` : ""}</div></div>
         </div>
@@ -500,7 +502,8 @@ function useClaim(org: Org, token: string) {
   const claim = async (name: string) => {
     if (!LIVE) { claimAccount(org.id, name); setClaimed(true); return; }
     setProblem(null);
-    try { await api("POST", "/api/auth/claim", { link: token, name }); setClaimed(true); }
+    // (the page's lead then reads the password e-mail as the step: the state as the server has it, claim sent)
+    try { await api("POST", "/api/auth/claim", { link: token, name }); setClaimed(true); void refetch(); }
     catch (e) { setProblem(problemText(e, tx)); }
   };
   /** the e-mail sent once more, on request only */

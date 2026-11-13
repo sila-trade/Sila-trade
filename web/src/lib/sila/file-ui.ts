@@ -8,6 +8,7 @@ const b = (en: string, ar: string): Bi => ({ en, ar });
 export const FILE_UI = {
   aNewCreditForThis: b("A new credit for this file", "اعتماد جديد لهذا الملف"),
   aNewForwarder: b("A new forwarder", "وكيل شحن جديد"),
+  nameAnotherForwarder: b("Name another forwarder", "سمّوا وكيل شحن آخر"),
   aNewSupplier: b("A new supplier", "مورد جديد"),
   aNewSupplierOrForwarder: b("A new supplier or forwarder gets its own link and the old one stops working. Other goods bring the approvals they need, and everything already sent stays. Everyone on the file is told.", "يصل إلى المورد أو وكيل الشحن الجديد رابطه الخاص ويتوقف الرابط القديم. وتأتي البضاعة الأخرى بالموافقات التي تحتاجها، ويبقى كل ما أُرسل. ويُبلَّغ كل أطراف الملف."),
   add: b("Add", "إضافة"),

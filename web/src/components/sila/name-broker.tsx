@@ -7,7 +7,8 @@ import type { Me } from "@/lib/sila/me";
 import { nameBroker } from "@/lib/sila/store";
 import { canNameBroker } from "@/lib/sila/policy";
 import type { Shipment } from "@/lib/sila/types";
-import { brokerageTakesWords, nameBrokerForWords } from "@/lib/sila/org-words";
+import { appointedByWords, brokerageTakesWords, nameBrokerForWords } from "@/lib/sila/org-words";
+import { brokersToName } from "@/lib/sila/engine";
 import { T_NAME_BROKER_UI } from "@/lib/sila/trade-ui";
 import { UI } from "@/lib/sila/ui-words";
 
@@ -22,8 +23,8 @@ export function NameBroker({ s, me, open, onClose }: { s: Shipment; me: Me; open
   const say = useSay();
   const st = me.st;
   const importer = L(st.orgs[s.importer]?.short ?? { en: "", ar: "" });
-  const onSila = Object.values(st.orgs).filter((o) => o.kind === "broker" && o.member && !o.removed && !o.suspended)
-    .sort((a, b) => Number(b.verified === "verified") - Number(a.verified === "verified") || L(a.name).localeCompare(L(b.name)));
+  // (the importer's own appointed brokers first, marked: the rules core's list, engine.ts brokersToName)
+  const onSila = brokersToName(st, s);
   const [pick, setPick] = useState("");
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
@@ -41,7 +42,7 @@ export function NameBroker({ s, me, open, onClose }: { s: Shipment; me: Me; open
           <label className={label} htmlFor="nb-broker">{say(T_NAME_BROKER_UI.customsBrokerage)}</label>
           <select id="nb-broker" value={pick} onChange={(e) => setPick(e.target.value)} className={field}>
             <option value="" disabled>{say(UI.choose)}</option>
-            {onSila.map((o) => <option key={o.id} value={o.id}>{L(o.name)}{o.ids.brokerLicence ? ` · ${o.ids.brokerLicence}` : ""}</option>)}
+            {onSila.map(({ org: o, appointed }) => <option key={o.id} value={o.id}>{L(o.name)}{o.ids.brokerLicence ? ` · ${o.ids.brokerLicence}` : ""}{appointed ? ` · ${say(appointedByWords(importer))}` : ""}</option>)}
             <option value="__email">{say(T_NAME_BROKER_UI.anotherBrokerageByItsE)}</option>
           </select>
         </div>

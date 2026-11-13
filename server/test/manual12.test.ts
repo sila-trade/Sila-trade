@@ -1,10 +1,15 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { COMMANDS } from "@core/actions";
+import { applyCredit, COMMANDS } from "@core/actions";
+import { kwDay } from "../../web/src/lib/format";
 import { entryMissing, entryProblem, startEntry, toOrderOffered } from "@core/entry-rules";
 import { packedLines, sheetRows, sheetSource } from "@core/filing";
-import { banksToName, goodToAdd, goodsLines } from "@core/engine";
+import { banksToName, brokersToName, goodToAdd, goodsLines } from "@core/engine";
 import { signalsOf } from "@core/signals";
 import { overviewWords } from "@core/file-words";
+import { linkHeadWords } from "@core/link-words";
+import { planFor } from "@core/plan";
+import { guideItemLine } from "@core/guide-words";
+import { viewFor } from "@core/view";
 import { canUndoReview } from "@core/policy";
 import { collectionInstructionCard } from "@core/party-cards";
 import { collectionCard } from "@core/bank-card";
@@ -268,5 +273,113 @@ describe("a set Sila sent for the seller says who signed each document (D525, M5
     expect(collectionStepsWords(st, file(id), "qibla")!.sentBy!.en).toMatch(/each signed by the company that issued it\.$/);
     st.bankSets = st.bankSets.map((x) => x.id === "BS-T1" ? { ...x, docs: Object.values(st.docs).filter((d) => d.submittedBy === "ningbo").slice(0, 2).map((d) => d.id) } : x);
     expect(collectionStepsWords(st, file(id), "qibla")!.sentBy!.en).toMatch(/ signed each\.$/);
+  });
+});
+
+describe("under a credit the bill is due by the latest shipment date, not the last day to present (D526, M1 F12, M6 F65)", () => {
+  it("the transport document's row takes the credit's latest shipment date", () => {
+    const s = file("SF-26-0415"), row = (t: string) => s.checklist.find((i) => i.type === t)!;
+    const bl = row("BL");
+    bl.state = "to_submit"; delete bl.doc; bl.owner = s.exporter; delete s.eta; delete s.etd;
+    st.docs[row("LC").doc!].latestShipment = "2026-10-05T06:00:00.000Z";
+    applyCredit(st, s);
+    // (without the latest shipment date it stood at the last day to present, 26 October)
+    expect(kwDay(bl.dueAt!)).toBe("2026-10-05");
+  });
+});
+
+describe("a notice that asks for documents names each, as its e-mail says they are above (D527, M4 F41/F42)", () => {
+  it("the importer's forwarder is asked for its transport document by name; the freight invoice follows the loading", () => {
+    const id = open({ incoterm: "FOB Ningbo", forwarder: "wafra", payment: "open" });
+    COMMANDS.answerOrder(st, actor("ningbo"), id, true);
+    const proforma = item(id, "PROFORMA");
+    if (proforma && !proforma.doc) send(id, "PROFORMA", { number: "PF-26-1", total: 1000, currency: "USD" });
+    const asked = st.mails.filter((m) => m.to === "wafra" && m.shipment === id && /needs \d+ documents?/.test(m.subject.en));
+    expect(asked.length).toBeGreaterThan(0);
+    for (const m of asked) {
+      const n = Number(m.subject.en.match(/needs (\d+) document/)![1]);
+      expect(m.lines?.map((x) => x.en)).toHaveLength(n);
+      expect(m.lines?.map((x) => x.en).join()).not.toMatch(/Freight invoice/);
+    }
+  });
+});
+
+describe("a forwarder that declined: the importer names another in a form of that one field (D528, M4 F42)", () => {
+  it("the lead opens the details form on the forwarder alone", () => {
+    const id = open({ incoterm: "FOB Ningbo", forwarder: "wafra", payment: "open" });
+    COMMANDS.answerOrder(st, actor("ningbo"), id, true);
+    if (item(id, "PROFORMA") && !item(id, "PROFORMA")!.doc) send(id, "PROFORMA", { number: "PF-26-2", total: 1000, currency: "USD" });
+    COMMANDS.declineRequest(st, actor("wafra"), id, "We have no space on that sailing");
+    const v = viewFor(st, "gulf"), me = { ws: "trade", org: v.orgs.gulf, person: v.people["p-fatima"], actor: imp, admin: true, licensed: true, st: v };
+    const p = planFor(v.shipments.find((x) => x.id === id)!, me as never, Date.parse(AT), { L: (x: { en: string }) => x.en, lang: "en", tx } as never);
+    expect(p.primary).toMatchObject({ kind: "details", label: "Name another forwarder", only: "forwarder" });
+  });
+});
+
+describe("the broker appointment a standing one covers isn't shown as the importer's to send (D529, M5/M6 F48)", () => {
+  it("before the broker accepts, its row says the standing appointment covers it", () => {
+    const id = COMMANDS.createShipment(st, imp, { mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CIF Shuwaikh",
+      codes: ["940542000000"], share: true, broker: "mirqab", payment: "open", billKind: "swb" }) as string;
+    if (!st.mandates.some((m) => m.importer === "gulf" && m.broker === "mirqab" && m.state === "active"))
+      st.mandates.push({ id: "MD-T1", importer: "gulf", broker: "mirqab", state: "active", from: AT } as never);
+    const row = item(id, "MANDATE")!;
+    expect(row.doc).toBeUndefined();
+    const line = guideItemLine(st, file(id), row, "gulf", { who: ["mirqab"], when: undefined } as never, Date.parse(AT));
+    expect(line?.en).toMatch(/^Covered by your appointment of .+: on the file once it accepts the shipment$/);
+  });
+});
+
+describe("the party naming the broker sees the importer's appointed brokerages first, marked (D530, M5 F47)", () => {
+  it("an appointed brokerage leads the list and is marked", () => {
+    const other = Object.values(st.orgs).filter((o) => o.kind === "broker" && o.member && !o.removed && !o.suspended).map((o) => o.id).filter((x) => x !== "mirqab");
+    const last = other[other.length - 1] ?? "mirqab";
+    st.mandates = st.mandates.filter((m) => m.importer !== "gulf");
+    st.mandates.push({ id: "MD-T2", importer: "gulf", broker: last, state: "active", from: AT } as never);
+    const list = brokersToName(st, { importer: "gulf" });
+    expect(list[0]).toMatchObject({ org: { id: last }, appointed: true });
+    expect(list.filter((x) => x.appointed)).toHaveLength(1);
+  });
+});
+
+describe("the party the importer left the clearance to reads which broker it named (D531, M5 F51)", () => {
+  it("its page's head says it named the brokerage, and when", () => {
+    const id = COMMANDS.createShipment(st, imp, { mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CIF Shuwaikh",
+      codes: ["940542000000"], share: true, payment: "open", billKind: "swb", clearance: { as: "forwarder", org: "wafra" } } as never) as string;
+    COMMANDS.nameBroker(st, actor("wafra"), id, "mirqab");
+    const head = linkHeadWords(st, file(id), st.orgs.wafra, { now: Date.parse(AT) });
+    expect(head.named?.en).toMatch(/^You named .+ to clear it · /);
+  });
+});
+
+describe("a line the shipper named deals with the shipper: its lead offers to message it, not the importer (D532, M6 F64)", () => {
+  it("the line's lead names the shipper as whom to message", () => {
+    // (an eBL, which the line issues in Sila once it registers: its lead offers whom to message)
+    const id = open({ incoterm: "CIF Shuwaikh", billKind: "ebl", payment: "open" });
+    COMMANDS.answerOrder(st, actor("ningbo"), id, true);
+    if (item(id, "PROFORMA") && !item(id, "PROFORMA")!.doc) send(id, "PROFORMA", { number: "PF-26-3", total: 1000, currency: "USD" });
+    delete st.orgs.pearl.kyb; st.orgs.pearl.member = false; st.orgs.pearl.verified = "unverified" as never;
+    COMMANDS.askLine(st, actor("ningbo"), id, "pearl");
+    const v = viewFor(st, "pearl"), p0 = Object.values(v.people).find((p) => p.org === "pearl")!;
+    const me = { ws: "trade", org: v.orgs.pearl, person: p0, actor: { org: "pearl", person: p0.id }, admin: true, licensed: true, st: v };
+    const p = planFor(v.shipments.find((x) => x.id === id)!, me as never, Date.parse(AT), { L: (x: { en: string }) => x.en, lang: "en", tx } as never);
+    const acts = [p.primary, p.secondary].filter(Boolean) as { kind: string; org?: string }[];
+    const msg = acts.find((x) => x.kind === "message");
+    if (msg) expect(msg.org).toBe("ningbo");
+    expect(acts.some((x) => x.kind === "message" && x.org === "gulf")).toBe(false);
+  });
+});
+
+describe("registered from its link, the password e-mail is the party's step, never \"Register\" again (D533, M6 F66/F70)", () => {
+  it("the line's lead reads the password e-mail once the claim is sent", () => {
+    const id = open({ incoterm: "CIF Shuwaikh", billKind: "ebl", payment: "open" });
+    COMMANDS.answerOrder(st, actor("ningbo"), id, true);
+    if (item(id, "PROFORMA") && !item(id, "PROFORMA")!.doc) send(id, "PROFORMA", { number: "PF-26-4", total: 1000, currency: "USD" });
+    delete st.orgs.pearl.kyb; st.orgs.pearl.member = false; st.orgs.pearl.verified = "unverified" as never;
+    COMMANDS.askLine(st, actor("ningbo"), id, "pearl");
+    const v = viewFor(st, "pearl"), p0 = Object.values(v.people).find((p) => p.org === "pearl")!;
+    const me = { ws: "trade", org: v.orgs.pearl, person: p0, actor: { org: "pearl", person: p0.id }, admin: true, licensed: true, st: v, claimSent: true };
+    const p = planFor(v.shipments.find((x) => x.id === id)!, me as never, Date.parse(AT), { L: (x: { en: string }) => x.en, lang: "en", tx } as never);
+    expect(p.title).toBe("Set your password from Sila's e-mail");
+    expect(JSON.stringify(p)).not.toMatch(/#register/);
   });
 });

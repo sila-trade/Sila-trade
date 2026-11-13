@@ -52,6 +52,12 @@ export const stepDocsWords = (n: number) => ({
  */
 export function guideItemLine(st: State, s: Shipment, it: ChecklistItem, org: string, step: Pick<Step, "who" | "when">, now: number): Bi | undefined {
   const wait = notYet(st, s, it, now), from = isLater(it, s, now) ? availableFrom(it, s) : undefined;
+  // (the broker appointment the importer's standing one covers: the file takes its copy once the broker accepts the
+  // shipment, actions.ts attachAppointment; manual runs M5 and M6 F48, 12 November: the row read "From you" as if owed)
+  const broker = s.awaitingBroker ?? s.broker;
+  const standing = it.type === "MANDATE" && isOpen(it) && !it.doc && org === s.importer && broker
+    ? (st.mandates ?? []).find((m) => m.importer === s.importer && m.broker === broker && m.state === "active") : undefined;
+  if (standing) return b(`Covered by your appointment of ${short(st, broker!).en}: on the file once it accepts the shipment`, `يغطّيه تفويضكم لـ${short(st, broker!).ar}: يُضاف إلى الملف بعد قبوله الشحنة`);
   const parts: Bi[] = [];
   // asked for by customs or an agency: who asked
   if (it.question && isOpen(it)) { const o = st.orgs[s.customs.questions.find((q) => q.id === it.question)?.org ?? CUSTOMS]; if (o) { const n = govName(o); parts.push(b(`Asked by the ${n.en}`, `بطلب من ${n.ar}`)); } }

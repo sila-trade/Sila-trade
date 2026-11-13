@@ -43,7 +43,7 @@ export function NextStep({ s, me, here, onSubmit, onRemind, onMessage, onOpen, o
   /** a file with no broker yet: choose one (an appointed broker, one on Sila to appoint, or one to invite) */
   onBroker?: () => void;
   /** the file's details to correct (the shipping agent at the port, when the file doesn't know it) */
-  onDetails?: () => void;
+  onDetails?: (only?: "forwarder") => void;
 }) {
   const { L, lang } = useT();
   const tx = useTx(), say = useSay();
@@ -75,7 +75,7 @@ export function NextStep({ s, me, here, onSubmit, onRemind, onMessage, onOpen, o
     else if (a.kind === "send") sendWaiting(me, s);
     else if (a.kind === "confirm") resolveReview(me.actor, a.review);
     else if (a.kind === "broker") onBroker?.();
-    else if (a.kind === "details") onDetails?.();
+    else if (a.kind === "details") onDetails?.(a.only);
     else if (a.kind === "bank") setNaming(true);
     else if (a.kind === "bankRelease") setRecording(true);
     else if (a.kind === "guarantee") setGuaranteeing("record");

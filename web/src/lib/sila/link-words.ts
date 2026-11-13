@@ -71,6 +71,8 @@ export function linkHeadWords(st: Pick<State, "orgs">, s: Shipment, org: Org, { 
     openUntil: space?.until ? b(`This space is open until ${fmtDate(space.until, "en")}.`, `هذه المساحة مفتوحة حتى ${fmtDate(space.until, "ar")}.`) : undefined,
     accepted: org.id === s.exporter && order?.answer === "accepted" ? order.sent ? b(`Order accepted with your first document · ${fmtDate(order.at, "en")}`, `قُبل الطلب بأول مستند أرسلتموه · ${fmtDate(order.at, "ar")}`)
       : b(`You accepted the order · ${fmtDate(order.at, "en")}`, `قبلتم الطلب · ${fmtDate(order.at, "ar")}`) : undefined,
+    // the broker it named, where the importer left the clearance to it (manual run M5 F51: no line said so)
+    named: s.clearance?.by === org.id && s.clearance.named ? b(`You named ${short(st, s.clearance.named.broker).en} to clear it · ${fmtDate(s.clearance.named.at, "en")}`, `سمّيتم ${short(st, s.clearance.named.broker).ar} لتخليصها · ${fmtDate(s.clearance.named.at, "ar")}`) : undefined,
     when: s.eta ? day(s.eta) ? b(`Arrived ${fmtDate(s.eta, "en")}`, `الوصول ${fmtDate(s.eta, "ar")}`) : b(`Arrives ${fmtDate(s.eta, "en")}`, `الوصول ${fmtDate(s.eta, "ar")}`)
       : s.etd ? day(s.etd) ? b(`Shipped ${fmtDate(s.etd, "en")}`, `شُحنت ${fmtDate(s.etd, "ar")}`) : b(`Ships ${fmtDate(s.etd, "en")}`, `الشحن ${fmtDate(s.etd, "ar")}`)
       : bookedOn(s) ?? b("Not booked yet", "لم تُحجز بعد"),

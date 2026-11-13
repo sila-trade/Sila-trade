@@ -243,6 +243,18 @@ export const partnersOf = (st: Pick<State, "shipments" | "orgs">, org: string) =
 
 /** The banks a company picks from, naming one on a file: those it has asked or worked with, never one that declined this
  *  file's collection or credit (manual run M9, 13 November: the bank that had just declined was offered again first). */
+/**
+ * The brokerages the party the importer left the clearance to may name (name-broker.tsx): those on Sila, the ones the
+ * importer has appointed first and marked (one appointed takes the shipment once it accepts, without a new appointment),
+ * then the verified, each by name (manual run M5 F47, 12 November: nothing marked the importer's own broker).
+ */
+export function brokersToName(st: Pick<State, "orgs" | "mandates">, s: Pick<Shipment, "importer">) {
+  const appointed = new Set((st.mandates ?? []).filter((m) => m.importer === s.importer && m.state === "active").map((m) => m.broker));
+  return Object.values(st.orgs).filter((o) => o.kind === "broker" && o.member && !o.removed && !o.suspended)
+    .map((o) => ({ org: o, appointed: appointed.has(o.id) }))
+    .sort((a, b) => Number(b.appointed) - Number(a.appointed) || Number(b.org.verified === "verified") - Number(a.org.verified === "verified") || a.org.name.en.localeCompare(b.org.name.en));
+}
+
 export function banksToName(st: Pick<State, "shipments" | "orgs" | "requests">, org: string, s?: Pick<Shipment, "collecting" | "creditDeclined">): string[] {
   const declined = (o: string) => (s?.collecting?.org === o && s.collecting.answer === "declined") || s?.creditDeclined?.org === o;
   return [...new Set([...st.requests.filter((r) => r.from === org).map((r) => r.to), ...partnersOf(st, org)])]

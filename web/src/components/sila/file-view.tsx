@@ -667,7 +667,8 @@ function NewCompany({ id, k, what, fresh, setFresh, home }: { id: string; k: "su
   );
 }
 
-function DetailsModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => void }) {
+/** `only`: the one field the lead names (a forwarder that declined: "Name another forwarder", manual run M4 F42), alone. */
+function DetailsModal({ s, me, onClose, only }: { s: Shipment; me: Me; onClose: () => void; only?: "forwarder" }) {
   const { L } = useT();
   const tx = useTx(), say = useSay();
   const st = me.st;
@@ -728,6 +729,11 @@ function DetailsModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => 
   const [credit, setCredit] = useState("");
   const save = async () => {
     if (codesOnly) { if (recoded) correctDetails(me.actor, s.id, { codes: f.codes }); onClose(); return; }
+    if (only === "forwarder") {
+      const fwd = f.forwarder === "__new" ? await inviteOrg(me.actor, fresh.fwd.name.trim(), fresh.fwd.country, fresh.fwd.email.trim(), "forwarder") : f.forwarder;
+      if (fwd && fwd !== (s.forwarder ?? "")) correctDetails(me.actor, s.id, { forwarder: fwd });
+      onClose(); return;
+    }
     if (wayChanged) setCarriage(me.actor, s.id, { ...(way.mode !== s.mode ? { mode: way.mode } : {}), ...(way.post !== s.post ? { post: way.post } : {}), ...(way.bulk !== !!s.bulk ? { bulk: way.bulk } : {}), ...(way.multimodal !== !!s.multimodal ? { multimodal: way.multimodal } : {}) });
     const invite = (k: "sup" | "fwd") => inviteOrg(me.actor, fresh[k].name.trim(), fresh[k].country, fresh[k].email.trim(), k === "fwd" ? "forwarder" : "exporter");
     const exporter = f.exporter === "__new" ? await invite("sup") : f.exporter;
@@ -745,7 +751,14 @@ function DetailsModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => 
       {fixed && <p className="mt-1 text-[12px] text-faint">{fixed}</p>}</div>
   );
   return (
-    <Modal open onClose={onClose} title={codesOnly ? say(FILE_UI.changeTheCodes) : say(FILE_UI.correctTheDetails)}
+    only === "forwarder" ? <Modal open onClose={onClose} title={say(FILE_UI.nameAnotherForwarder)}
+      footer={<><button onClick={onClose} className={btn.secondary}>{say(UI.cancel)}</button><button disabled={!f.forwarder || f.forwarder === (s.forwarder ?? "") || !newOk} onClick={save} className={btn.primary}>{say(FILE_UI.nameAnotherForwarder)}</button></>}>
+      <div className="space-y-4">
+        {sel("cd-forwarder", say(FILE_UI.forwarder), f.forwarder, (v) => setF({ ...f, forwarder: v }), [{ v: "", l: "—" }, ...forwarders.filter((o) => o.id !== s.forwarder).map((o) => ({ v: o.id, l: L(o.short) })), { v: "__new", l: say(FILE_UI.aNewForwarder) }])}
+        {f.forwarder === "__new" && <NewCompany id="cd-fwd" k="fwd" what={say(FILE_UI.forwarderSCompanyName)} fresh={fresh} setFresh={setFresh} home />}
+      </div>
+    </Modal>
+    : <Modal open onClose={onClose} title={codesOnly ? say(FILE_UI.changeTheCodes) : say(FILE_UI.correctTheDetails)}
       footer={<><button onClick={onClose} className={btn.secondary}>{say(UI.cancel)}</button><button disabled={!goodsOk || !partyOk(agent) || !newOk || (codesOnly && !recoded)} onClick={save} className={btn.primary}>{say(FILE_UI.saveTheCorrections)}</button></>}>
       <div className="space-y-4">
         {/* the order the supplier accepted changes only as it agrees */}
@@ -870,7 +883,7 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
   const [submitKey, setSubmitKey] = useState<string | null>(null);
   const [sheetKey, setSheetKey] = useState<string | null>(null);
   const [choosing, setChoosing] = useState(false);
-  const [details, setDetails] = useState(false);
+  const [details, setDetails] = useState<false | "all" | "forwarder">(false);
   // a link to #broker (the home's "Confirm the broker for shipment …") opens the shipment on its broker choice
   const choosable = !s.broker && s.importer === me.org.id;
   useEffect(() => {
@@ -921,7 +934,7 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
   // (each card as its block draws it: its words from the block, its form and buttons its own)
   const draw = (b: PageBlock): React.ReactNode => {
     switch (b.id) {
-      case "the step leading the page": return <NextStep s={s} me={me} onSubmit={setSubmitKey} onRemind={remind} onMessage={message} onOpen={setSheetKey} onBroker={() => setChoosing(true)} onDetails={() => setDetails(true)} />;
+      case "the step leading the page": return <NextStep s={s} me={me} onSubmit={setSubmitKey} onRemind={remind} onMessage={message} onOpen={setSheetKey} onBroker={() => setChoosing(true)} onDetails={(only) => setDetails(only ?? "all")} />;
       // (paid in advance: the importer's "I have paid", where the next step isn't already the payment)
       case "the advance payment": return <AdvancePayment s={s} me={me} card={b.card as AdvanceCard} />;
       case "how this import goes": return <Guide s={s} me={me} onOpen={setSheetKey} />;
@@ -987,7 +1000,7 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
       <SubmitModal key={submitKey ?? "none"} s={s} itemKey={submitKey} me={me} onClose={() => setSubmitKey(null)} />
       <RequirementSheet s={s} me={me} itemKey={sheetKey} onClose={() => setSheetKey(null)} onSubmit={setSubmitKey} onRemind={remind} onMessage={message} onView={setViewDoc} onBroker={choosable ? () => setChoosing(true) : undefined} />
       {choosing && <BrokerModal s={s} me={me} onClose={closeChoosing} />}
-      {details && <DetailsModal s={s} me={me} onClose={() => setDetails(false)} />}
+      {details && <DetailsModal s={s} me={me} only={details === "forwarder" ? "forwarder" : undefined} onClose={() => setDetails(false)} />}
       <DocModal docId={viewDoc} st={me.st} me={me} onClose={() => setViewDoc(null)} />
       <Modal open={!!returning} onClose={() => setReturnKey(null)} title={<>{returning && bankCredit(me.st, returning) ? say(FILE_UI.askForAnAmendment) : say(FILE_UI.returnForCorrection)} · {returning ? L(docOn(s, returning.type)) : ""}</>}
         footer={<>

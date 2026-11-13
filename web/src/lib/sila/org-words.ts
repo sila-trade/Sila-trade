@@ -114,6 +114,8 @@ export const papersTurnedWords = (note?: string): Bi => {
 export const weakPasswordWords = (detail: string, ar?: string): Bi => b(`Choose a stronger password: ${detail}.`, `اختاروا كلمة مرور أقوى: ${ar ?? "لا تقبلها قواعد كلمات المرور"}.`);
 export const domainOnlyWords = (detail: string): Bi => b(`${detail}.`, "لا يقبل هذا الرابط إلا عناوين نطاق الجهة.");
 /** Naming the broker for a shipment: one appointed already takes it on accepting; one new is appointed first. */
+/** A brokerage in the supplier's list that the importer appointed already (name-broker.tsx). */
+export const appointedByWords = (importer: string): Bi => b(`appointed by ${importer}`, `مفوَّض من ${importer}`);
 export const nameBrokerForWords = (id: string): Bi => b(`Name the customs broker for shipment ${id}`, `سمّوا المخلّص الجمركي للشحنة ${id}`);
 export const brokerageTakesWords = (importer: string): Bi => b(`A brokerage ${importer} appointed already takes the shipment once it accepts; one new to ${importer} is appointed by it first.`, `يتسلّم الشحنة عند قبوله مكتبُ تخليص فوّضته ${importer} من قبل، ومكتب جديد عليها تفوّضه أولاً.`);
 

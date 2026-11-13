@@ -1501,4 +1501,6 @@ export const finalOutcome = (kind: Outcome) => kind !== "retest" && kind !== "te
  * removes people (the head, at a customs post). `licensed`: approves declarations (brokerages). `via`: the request link
  * a party without an account works from, whose pages its steps lead to.
  */
-export type Me = { ws: Ws; org: Org; person: Person; actor: { org: string; person: string }; admin: boolean; licensed: boolean; st: State; via?: string };
+/** `claimSent`: on a request link, Sila e-mailed the party the link that sets its account's password, not used yet
+ * (routes/auth.ts claim): its step is that e-mail, never "Register" again (manual runs M6 F66, F70). */
+export type Me = { ws: Ws; org: Org; person: Person; actor: { org: string; person: string }; admin: boolean; licensed: boolean; st: State; via?: string; claimSent?: boolean };
