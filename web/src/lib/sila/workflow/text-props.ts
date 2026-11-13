@@ -69,6 +69,25 @@ export function saidTwiceOnPage(items: { where: string; heading?: string; lines:
     if (!(all[a].group && all[a].group === all[b].group) && sameOnPage(all[a].w, all[b].w)) return `"${all[a].x.slice(0, 120)}" (${all[a].where}) and "${all[b].x.slice(0, 120)}" (${all[b].where})`;
   return undefined;
 }
+/**
+ * A block whose heading names a company and whose lines name it again (the manual runs of 12 and 13 November, F2 and
+ * the rest: "Waiting for Ningbo Everbright Lighting to accept your order" over "The file moves on once Ningbo Everbright
+ * Lighting accepts it"; "Your documents for Qibla Bank" over "Each goes to Qibla Bank as it comes in"). Under a heading
+ * that names it, a line says "it", or the company's role ("the bank", "the seller"). `companies`: the names the page
+ * may show, in both languages (file-page.ts pageNames).
+ */
+export function namedAgain(items: { where: string; heading?: string; lines: string[]; named?: boolean }[], companies: string[]): string | undefined {
+  const names = [...new Set(companies.filter((n) => n.trim().length > 3))].sort((a, b) => b.length - a.length);
+  for (const it of items) {
+    if (it.named || !it.heading) continue;
+    // (a document's own name with its body in brackets, "the release request letter (Ministry of Health)", names a document)
+    const head = it.heading.replace(/\([^)]*\)/g, "");
+    const n = names.find((x) => head.includes(x));
+    const line = n && it.lines.find((l) => l.includes(n));
+    if (line) return `${it.where}: "${it.heading.slice(0, 100)}" names ${n}, and its line again: "${line.slice(0, 140)}"`;
+  }
+  return undefined;
+}
 /** Two sentences of a page that say the same: three in four of the longer's words in both, and the same documents where
  * both name some ("The delivery order isn't in yet" and "The commercial invoice isn't in yet" say two things). */
 const sameOnPage = (x: string[], y: string[]) => {

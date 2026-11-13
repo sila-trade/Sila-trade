@@ -69,6 +69,9 @@ export function customsSwitchWords(st: Pick<State, "orgs" | "docs" | "posts">, s
   const decl = org === s.importer ? b("your broker's declaration", "بيان مخلّصكم") : org === s.broker ? b("your declaration", "بيانكم") : b("the broker's declaration", "بيان المخلّص");
   const all = [`Customs at ${post.en}`, ...agencies.map((x) => x.en)];
   const who = b(all.length > 1 ? `${all.slice(0, -1).join(", ")} and ${all[all.length - 1]}` : all[0], [`جمارك ${post.ar}`, ...agencies.map((x) => x.ar)].join(" و"));
+  // (customs alone is one body: it sees the file and the documents it uses; with the agencies, they see it: manual runs
+  // M1 F4 and M5 F46 read "Customs at Shuwaikh Port see it")
+  const one = all.length === 1, see = one ? "sees" : "see", they = one ? "it uses" : "they use", them = one ? "it" : "them";
   // the notice the post asks, while the goods are still to come and the file goes to customs
   const days = postNotice(st, s.post);
   return {
@@ -76,11 +79,11 @@ export function customsSwitchWords(st: Pick<State, "orgs" | "docs" | "posts">, s
     notice: days && !arrived && (s.customs.shared || pending) ? noticeAskedWords(post, days) : undefined,
     state: s.customs.shared && !atCustoms(s)
       // (documents the importer sends itself reach them when it sends them, not as they come in)
-      ? s.autoRelease ? b(`${who.en} see it from the supplier's invoice, with the documents they use. Turn off to stop.`, `${who.ar} تطّلع عليه ابتداءً من فاتورة المورد، مع المستندات التي تستخدمها. أوقفوه لإنهاء ذلك.`)
-      : b(`${who.en} see it once you send them the documents they use. Turn off to stop.`, `${who.ar} تطّلع عليه حين ترسلون إليها المستندات التي تستخدمها. أوقفوه لإنهاء ذلك.`)
-      : s.customs.shared ? b(`${who.en} see it and the documents they use. Turn off to stop.`, `${who.ar} تطّلع عليه وعلى المستندات التي تستخدمها. أوقفوه لإنهاء ذلك.`)
-      : pending ? s.autoRelease ? b(`Once the broker accepts, ${who.en} see it from the supplier's invoice, with the documents they use. Turn off to stop.`, `بعد قبول المخلّص، تطّلع ${who.ar} عليه ابتداءً من فاتورة المورد، مع المستندات التي تستخدمها. أوقفوه لإنهاء ذلك.`)
-      : b(`Once the broker accepts, ${who.en} see it when you send them the documents they use. Turn off to stop.`, `بعد قبول المخلّص، تطّلع ${who.ar} عليه حين ترسلون إليها المستندات التي تستخدمها. أوقفوه لإنهاء ذلك.`)
+      ? s.autoRelease ? b(`${who.en} ${see} it from the supplier's invoice, with the documents ${they}. Turn off to stop.`, `${who.ar} تطّلع عليه ابتداءً من فاتورة المورد، مع المستندات التي تستخدمها. أوقفوه لإنهاء ذلك.`)
+      : b(`${who.en} ${see} it once you send ${them} the documents ${they}. Turn off to stop.`, `${who.ar} تطّلع عليه حين ترسلون إليها المستندات التي تستخدمها. أوقفوه لإنهاء ذلك.`)
+      : s.customs.shared ? b(`${who.en} ${see} it and the documents ${they}. Turn off to stop.`, `${who.ar} تطّلع عليه وعلى المستندات التي تستخدمها. أوقفوه لإنهاء ذلك.`)
+      : pending ? s.autoRelease ? b(`Once the broker accepts, ${who.en} ${see} it from the supplier's invoice, with the documents ${they}. Turn off to stop.`, `بعد قبول المخلّص، تطّلع ${who.ar} عليه ابتداءً من فاتورة المورد، مع المستندات التي تستخدمها. أوقفوه لإنهاء ذلك.`)
+      : b(`Once the broker accepts, ${who.en} ${see} it when you send ${them} the documents ${they}. Turn off to stop.`, `بعد قبول المخلّص، تطّلع ${who.ar} عليه حين ترسلون إليها المستندات التي تستخدمها. أوقفوه لإنهاء ذلك.`)
       : b(`Off: customs sees the goods from the carrier's manifest and ${decl.en} in the customs system, not from this file.`, `متوقف: ترى الجمارك البضاعة من بيان الحمولة لدى الناقل ومن ${decl.ar} في النظام الجمركي، لا من هذا الملف.`),
     // (and, the goods not in yet, the review before they arrive goes with it)
     stop: pending || !atCustoms(s) ? b(`${who.en} won't see the file${arrived ? "" : ", and can't review it before the goods arrive"}. You can turn it back on at any time.`, `لن تطّلع ${who.ar} على الملف${arrived ? "" : "، ولن تراجعه قبل وصول البضاعة"}. يمكنكم إعادة تشغيله في أي وقت.`)

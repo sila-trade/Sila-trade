@@ -278,7 +278,7 @@ describe("a set Sila sent for the seller says who signed each document (D525, M5
     st.bankSets = [...(st.bankSets ?? []), { id: "BS-T1", shipment: id, org: "ningbo", to: "qibla", docs: [mine.id, theirs.id], at: AT, presentedAt: AT, auto: true } as never];
     expect(collectionStepsWords(st, file(id), "qibla")!.sentBy!.en).toMatch(/each signed by the company that issued it\.$/);
     st.bankSets = st.bankSets.map((x) => x.id === "BS-T1" ? { ...x, docs: Object.values(st.docs).filter((d) => d.submittedBy === "ningbo").slice(0, 2).map((d) => d.id) } : x);
-    expect(collectionStepsWords(st, file(id), "qibla")!.sentBy!.en).toMatch(/ signed each\.$/);
+    expect(collectionStepsWords(st, file(id), "qibla")!.sentBy!.en).toMatch(/each signed by the seller\.$/);
   });
 });
 

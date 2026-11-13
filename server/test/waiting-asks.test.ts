@@ -53,7 +53,7 @@ describe("what a party asked for and still waits on", () => {
     COMMANDS.askDocument(st, imp, FILE, "OTHER", "siam", "Test report");
     const p = planOf("kap");
     expect(p).toMatchObject({ tone: "wait", title: "Waiting for Siam Tyre Industry to send the test report" });
-    expect(p.body).toMatch(/^You asked Siam Tyre Industry for it today\./);
+    expect(p.body).toMatch(/^You asked for it today\./);
     expect(p.primary).toMatchObject({ kind: "message", org: "siam" });
   });
 

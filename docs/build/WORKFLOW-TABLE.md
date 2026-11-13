@@ -19,7 +19,7 @@ against them. Sources: docs/build/TRADE-FLOWS.md.
 | P4.4 | the bank's credit is in | the importer applies to its bank for the credit | paid by credit, not a further shipment under a credit on another file | UCP 600 Art. 7(b); TRADE-FLOWS P4.4 |
 | P4.9 | the seller is asked for its shipping documents | the bank's credit is in | paid by credit | UCP 600 Art. 14(d), 18; TRADE-FLOWS P4.7–P4.9 |
 | P4.9 | the importer's forwarder is asked for the transport document | the bank's credit is in | paid by credit, the importer's forwarder books | UCP 600 Art. 19–25; TRADE-FLOWS S5 |
-| P4.10 | the documents go to the importer's bank | the bank's credit is in; the seller's shipping documents are in; the transport document is in | paid by credit | UCP 600 Art. 6(d), 14(c); TRADE-FLOWS P4.10 |
+| P4.10 | the documents go to the importer's bank | the bank's credit is in; the documents the credit calls for are in; the transport document is in | paid by credit | UCP 600 Art. 6(d), 14(c); TRADE-FLOWS P4.10 |
 | P4.12–P4.13 | the bank finds the presentation complying | the documents go to the importer's bank | paid by credit | UCP 600 Art. 14(a)–(b) |
 | P4.15 | the importer pays, accepts the draft or settles | the bank finds the presentation complying | paid by credit | UCP 600 Art. 7, 14; TRADE-FLOWS P4.15 |
 | P4.15–P4.16 | the bank releases the documents to the importer | the bank finds the presentation complying; the importer pays, accepts the draft or settles | paid by credit | UCP 600 Art. 7, 15; TRADE-FLOWS P4.15–P4.16 |
@@ -42,6 +42,7 @@ against them. Sources: docs/build/TRADE-FLOWS.md.
 | S6 | the exporting country's phytosanitary certificate is in | the permits the goods need before they ship are in | always | GCC Common Agricultural Quarantine Law, Art. 15(2) |
 | S6 | the exporting country's veterinary certificate is in | the permits the goods need before they ship are in | always | GCC Common Agricultural Quarantine Law, Art. 15(2) |
 | S6 | the seller's shipping documents are in | the seller is asked for its shipping documents | always | TRADE-FLOWS S6, S11 |
+| P4.9 | the documents the credit calls for are in | the seller is asked for its shipping documents | paid by credit | UCP 600 Art. 14(c); TRADE-FLOWS P4.9 |
 | S5–S8 | the goods are loaded | the seller's proforma invoice is in | a sale, whatever the payment, not a further shipment under a credit on another file | TRADE-FLOWS S3–S8; Incoterms 2020 A4/B4 |
 | P4.9 | the goods are loaded | the bank's credit is in | paid by credit | UCP 600 Art. 14(c), 20(a)(ii); TRADE-FLOWS P4.9 |
 | P1.3 | the goods are loaded | the seller confirms the payment reached it | paid in advance | TRADE-FLOWS P1.3 |
@@ -360,7 +361,7 @@ themselves.
 2. The importer applies to its bank for the credit; The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The declaration is prepared
 3. The bank's credit is in
 4. The seller is asked for its shipping documents; The importer asks its bank to amend the credit; The importer asks its bank to cancel the credit; The goods are loaded
-5. The seller's shipping documents are in; The transport document is in; The bank's amendment to the credit is in; The bank sends the credit's cancellation to the seller; The goods arrive
+5. The documents the credit calls for are in; The transport document is in; The bank's amendment to the credit is in; The bank sends the credit's cancellation to the seller; The seller's shipping documents are in; The goods arrive
 6. The documents go to the importer's bank; The seller accepts or rejects the amendment; The seller agrees to cancel the credit, or keeps it; The bank records the credit cancelled or standing
 7. The bank finds the presentation complying; The file closes on its credit's cancellation
 8. The importer pays, accepts the draft or settles
@@ -376,7 +377,7 @@ themselves.
 2. The importer applies to its bank for the credit; The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The declaration is prepared
 3. The bank's credit is in
 4. The seller is asked for its shipping documents; The importer's forwarder is asked for the transport document; The importer asks its bank to amend the credit; The importer asks its bank to cancel the credit; The goods are loaded
-5. The seller's shipping documents are in; The transport document is in; The bank's amendment to the credit is in; The bank sends the credit's cancellation to the seller; The goods arrive
+5. The documents the credit calls for are in; The transport document is in; The bank's amendment to the credit is in; The bank sends the credit's cancellation to the seller; The seller's shipping documents are in; The goods arrive
 6. The documents go to the importer's bank; The seller accepts or rejects the amendment; The seller agrees to cancel the credit, or keeps it; The bank records the credit cancelled or standing
 7. The bank finds the presentation complying; The file closes on its credit's cancellation
 8. The importer pays, accepts the draft or settles
@@ -392,7 +393,7 @@ themselves.
 2. The importer applies to its bank for the credit; The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The declaration is prepared
 3. The bank's credit is in
 4. The seller is asked for its shipping documents; The importer asks its bank to amend the credit; The importer asks its bank to cancel the credit; The goods are loaded
-5. The seller's shipping documents are in; The transport document is in; The bank's amendment to the credit is in; The bank sends the credit's cancellation to the seller; The goods arrive
+5. The documents the credit calls for are in; The transport document is in; The bank's amendment to the credit is in; The bank sends the credit's cancellation to the seller; The seller's shipping documents are in; The goods arrive
 6. The documents go to the importer's bank; The seller accepts or rejects the amendment; The seller agrees to cancel the credit, or keeps it; The bank records the credit cancelled or standing; The delivery order is in
 7. The bank finds the presentation complying; The file closes on its credit's cancellation
 8. The importer pays, accepts the draft or settles
@@ -407,7 +408,7 @@ themselves.
 2. The importer applies to its bank for the credit; The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The declaration is prepared
 3. The bank's credit is in
 4. The seller is asked for its shipping documents; The importer's forwarder is asked for the transport document; The importer asks its bank to amend the credit; The importer asks its bank to cancel the credit; The goods are loaded
-5. The seller's shipping documents are in; The transport document is in; The bank's amendment to the credit is in; The bank sends the credit's cancellation to the seller; The goods arrive
+5. The documents the credit calls for are in; The transport document is in; The bank's amendment to the credit is in; The bank sends the credit's cancellation to the seller; The seller's shipping documents are in; The goods arrive
 6. The documents go to the importer's bank; The seller accepts or rejects the amendment; The seller agrees to cancel the credit, or keeps it; The bank records the credit cancelled or standing; The delivery order is in
 7. The bank finds the presentation complying; The file closes on its credit's cancellation
 8. The importer pays, accepts the draft or settles
@@ -421,7 +422,7 @@ themselves.
 2. The importer applies to its bank for the credit; The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The declaration is prepared
 3. The bank's credit is in
 4. The seller is asked for its shipping documents; The importer asks its bank to amend the credit; The importer asks its bank to cancel the credit; The goods are loaded
-5. The seller's shipping documents are in; The transport document is in; The bank's amendment to the credit is in; The bank sends the credit's cancellation to the seller; The goods arrive
+5. The documents the credit calls for are in; The transport document is in; The bank's amendment to the credit is in; The bank sends the credit's cancellation to the seller; The seller's shipping documents are in; The goods arrive
 6. The documents go to the importer's bank; The seller accepts or rejects the amendment; The seller agrees to cancel the credit, or keeps it; The bank records the credit cancelled or standing
 7. The bank finds the presentation complying; The file closes on its credit's cancellation
 8. The importer pays, accepts the draft or settles
@@ -435,7 +436,7 @@ themselves.
 2. The importer applies to its bank for the credit; The exporting country's phytosanitary certificate is in; The exporting country's veterinary certificate is in; The declaration is prepared
 3. The bank's credit is in
 4. The seller is asked for its shipping documents; The importer's forwarder is asked for the transport document; The importer asks its bank to amend the credit; The importer asks its bank to cancel the credit; The goods are loaded
-5. The seller's shipping documents are in; The transport document is in; The bank's amendment to the credit is in; The bank sends the credit's cancellation to the seller; The goods arrive
+5. The documents the credit calls for are in; The transport document is in; The bank's amendment to the credit is in; The bank sends the credit's cancellation to the seller; The seller's shipping documents are in; The goods arrive
 6. The documents go to the importer's bank; The seller accepts or rejects the amendment; The seller agrees to cancel the credit, or keeps it; The bank records the credit cancelled or standing
 7. The bank finds the presentation complying; The file closes on its credit's cancellation
 8. The importer pays, accepts the draft or settles

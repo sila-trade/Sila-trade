@@ -55,7 +55,12 @@ export function customsDesk(st: State, files: Shipment[], now: number) {
     none: open.filter((x) => level(x) !== "high" && level(x) !== "medium"),
     reviewed: sorted.filter((x) => x.customs.reviewed),
   };
-  return { lists, toReview: (xs: Shipment[]) => xs.filter((x) => !x.customs.reviewed).length,
+  // the tab of the files with minor signals or none, named as the "All" tab heads them: "No signals" where none has a
+  // minor one, "Minor signals" where each has one, both names otherwise (manual run M1 F34: the tab read "Minor or no
+  // signals 12" over a group headed "No signals 12")
+  const minor = lists.none.filter((x) => level(x) === "low").length;
+  const noneLabel = minor === 0 ? b("No signals", "لا مؤشرات") : minor === lists.none.length ? b("Minor signals", "مؤشرات طفيفة") : b("Minor or no signals", "مؤشرات طفيفة أو لا مؤشرات");
+  return { lists, noneLabel, toReview: (xs: Shipment[]) => xs.filter((x) => !x.customs.reviewed).length,
     // all of them: one card per level, in rank order; a tab by arrival day
     groups: (tab: keyof typeof lists) => (tab === "all" ? signalGroups(st, open, now) : arrivalGroups(lists[tab], now)) };
 }

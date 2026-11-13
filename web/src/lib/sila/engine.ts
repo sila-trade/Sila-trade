@@ -353,7 +353,8 @@ export function permitsFor(l: KwLine): Bi[] {
 const PROFORMA_NOTE: Partial<Record<Payment, Bi>> = {
   lc: { en: "The goods, quantities, prices, the Incoterm and the payment term: the importer applies for its letter of credit against it", ar: "البضاعة وكمياتها وأسعارها وشرط التسليم وشرط الدفع: يطلب المستورد اعتماده المستندي بموجبها" },
   advance: { en: "The goods, quantities, prices, the Incoterm and the payment term: the importer pays in advance against it", ar: "البضاعة وكمياتها وأسعارها وشرط التسليم وشرط الدفع: يدفع المستورد مقدّماً بموجبها" },
-  cad: { en: "The goods, quantities, prices, the Incoterm and the payment term: the documents are collected through the banks on its terms", ar: "البضاعة وكمياتها وأسعارها وشرط التسليم وشرط الدفع: تُحصَّل المستندات عبر البنوك بشروطها" },
+  // (whose terms: the sale's, these; manual run M2, F28)
+  cad: { en: "The goods, quantities, prices, the Incoterm and the payment term: the documents are then collected through the banks under these terms", ar: "البضاعة وكمياتها وأسعارها وشرط التسليم وشرط الدفع: ثم تُحصَّل المستندات عبر البنوك بموجب هذه الشروط" },
   open: { en: "The goods, quantities, prices, the Incoterm and the payment term: the sale's terms, on which the supplier ships and is paid later", ar: "البضاعة وكمياتها وأسعارها وشرط التسليم وشرط الدفع: شروط البيع التي يشحن عليها المورد ويُسدَّد له لاحقاً" },
 };
 const SWB_NOTE: Bi = { en: "Not a document of title and not negotiable: the goods are delivered to the consignee it names, the Kuwaiti licence holder, without an original. Shows the on-board note", ar: "ليس مستند ملكية ولا يُتداول: تُسلَّم البضاعة إلى المرسل إليه المسمّى فيه، صاحب الترخيص الكويتي، دون نسخة أصلية. ويبيّن تأشيرة الشحن" };
@@ -1456,7 +1457,9 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
       const bad = [...(badAwb ? [b(`${docRef(name, tr.number).en}: its last digit should be ${Number(serial.slice(0, 7)) % 7}`, `${docRef(name, tr.number).ar}: رقمها الأخير يجب أن يكون ${Number(serial.slice(0, 7)) % 7}`)] : []),
         ...badBoxes.map((c) => b(`Container ${c} on the ${lowerFirst(name.en)}: its check digit should be ${containerDigit(c)}`, `الحاوية ${c} في ${name.ar}: رقم التحقق يجب أن يكون ${containerDigit(c)}`))];
       checks.push({ key: "references", label: b("Transport references are well formed", "مراجع النقل سليمة"), state: bad.length ? "warn" : "pass",
-        detail: bad.length ? b(bad.map((x) => x.en).join("; "), bad.map((x) => x.ar).join("؛ "))
+        // (one sentence: each note after the first starts in lower case, "…should be 2; container BCLU4012246…", manual
+        // run M1 F23)
+        detail: bad.length ? b(bad.map((x, i) => (i ? lowerFirst(x.en) : x.en)).join("; "), bad.map((x) => x.ar).join("؛ "))
           : b([serial ? `Air waybill ${tr.number}` : "", boxes.length ? `container${boxes.length > 1 ? "s" : ""} ${boxes.join(", ")}` : ""].filter(Boolean).join(", ") + ": check digits hold",
             [serial ? `وثيقة الشحن الجوي ${tr.number}` : "", boxes.length ? `الحاويات ${boxes.join("، ")}` : ""].filter(Boolean).join("، ") + ": أرقام التحقق سليمة"),
         docs: [tr.id] });

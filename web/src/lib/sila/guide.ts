@@ -5,6 +5,7 @@ import { billForm, DOC_GROUPS, GCC, RULES } from "./catalog";
 import { askedHere, creditBank, factsOf } from "./engine";
 import { fileMeets } from "./regulation/trigger";
 import { tariffLines } from "./tariff";
+import { CHARTER_BILL_ISSUER } from "./mode-words";
 import type { DocType, Shipment, State } from "./types";
 /** where PAI's standards and conformity services are, as the corpus records it */
 const KSM_SITE = (BODY["pai-ksm"].site ?? "").replace(/^https?:\/\//, "");
@@ -411,7 +412,7 @@ const carriedOn = (s: Pick<Shipment, "mode" | "billKind">): Bi =>
  * eBL's), its issuer as the file books the transport, how the goods are released against it, and no advice on forms the
  * file didn't choose. Without a file, the general sheet.
  */
-export function sheetAs(s: (Pick<Shipment, "mode" | "billKind" | "originals" | "forwarder"> & Partial<Pick<Shipment, "lines" | "origin">>) | undefined, type: DocType): Sheet | undefined {
+export function sheetAs(s: (Pick<Shipment, "mode" | "billKind" | "originals" | "forwarder"> & Partial<Pick<Shipment, "lines" | "origin" | "bulk">>) | undefined, type: DocType): Sheet | undefined {
   if (!s) return SHEET[type];
   const sea = s.mode === "sea";
   // the bill by the form the parties agreed for it (catalog.ts billForm)
@@ -423,6 +424,9 @@ export function sheetAs(s: (Pick<Shipment, "mode" | "billKind" | "originals" | "
   if (!g0) return g0;
   const g: Sheet = { ...g0 };
   if (!s.forwarder && ISSUER[kind]) g.who = ISSUER[kind]!;
+  // a charter party bill for bulk: the vessel's owners, or their agent for the master, as its row says (link-words.ts
+  // issuerWords; UCP 600 Art. 22), never the shipping line (manual run M10, F105)
+  if (sea && s.bulk && kind === "BL") g.who = CHARTER_BILL_ISSUER;
   if (type === "BL" && sea && s.billKind) {
     // the form is agreed: no advice on the others
     g.tip = undefined;

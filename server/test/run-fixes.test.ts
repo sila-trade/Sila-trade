@@ -250,7 +250,7 @@ describe("a list of owed documents with one customs asked for (D256, R19 on Test
     const me = { ws: "trade", org: v.orgs.gulf, person: v.people["p-fatima"], actor: imp, admin: true, licensed: false, st: v } as unknown as Parameters<typeof planFor>[1];
     const step = planFor(s, me, Date.parse(AT), words as never);
     expect(step.primary?.kind).toBe("send");
-    expect(step.body).toMatch(/ha(ve|s) the earlier version, which this replaces\./);
+    expect(step.body).toMatch(/(It replaces|They replace) the version sent before\./);
     expect(step.body).not.toMatch(/needs? it for this shipment/);
   });
 

@@ -226,7 +226,8 @@ export function signalsOf(st: State, s: Shipment, now = clock()): Signal[] {
     // far above them, more than three times their price on the measure kinder to the trader, whatever the duty: medium,
     // nothing being at stake; what it means is customs' to judge (the owner, 30 October)
     const over = valuationOf(l, at, st.benchmarks, "over");
-    if (over && over.ratio > FAR_ABOVE) out.push({ key: `overvalue-${l.hs}`, level: "medium", why: b(`Because the value is more than ${FAR_ABOVE} times Kuwait's import price`, `لأن القيمة تزيد على ${FAR_ABOVE} أضعاف سعر واردات الكويت`), text: valuationText(l, over) });
+    // (never on samples of no commercial value: nothing is paid that the value could move; manual run M7, F74)
+    if (over && over.ratio > FAR_ABOVE && s.payment !== "ncv") out.push({ key: `overvalue-${l.hs}`, level: "medium", why: b(`Because the value is more than ${FAR_ABOVE} times Kuwait's import price`, `لأن القيمة تزيد على ${FAR_ABOVE} أضعاف سعر واردات الكويت`), text: valuationText(l, over) });
     if (priced.has(l.hs.replace(/\D/g, "").slice(0, 6))) continue;
     const v = valuationOf(l, at, st.benchmarks);
     // (nothing at stake, duty-free goods included: no signal. Comtrade's prices, by six-digit code and per kilo, are too

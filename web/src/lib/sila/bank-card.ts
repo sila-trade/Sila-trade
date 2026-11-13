@@ -58,7 +58,7 @@ export function setCard(st: State, s: Shipment, set: BankSet, org: string, a: Ac
 export type SetCard = NonNullable<ReturnType<typeof setCard>>;
 
 /** Each document called for, in or still to come, and where it stands as the reader reads it. */
-const callsOf = (st: State, s: Shipment, org: string) => callsOnFile(st, s).map((c) => ({ call: { type: c.type, doc: c.doc, in: c.in }, status: callStatus(st, c, org) }));
+const callsOf = (st: State, s: Shipment, org: string, named?: string) => callsOnFile(st, s).map((c) => ({ call: { type: c.type, doc: c.doc, in: c.in }, status: callStatus(st, c, org, named) }));
 export type CardCall = ReturnType<typeof callsOf>[number];
 
 /** The seller's card for presenting to the buyer's bank (bank-present.tsx PresentToBank), for one reader; undefined where it
@@ -84,7 +84,7 @@ export function presentCard(st: State, s: Shipment, org: string, a: Actor, now: 
 export function comingCard(st: State, s: Shipment, org: string) {
   if (org !== s.bank || !(s.payment === "lc" ? creditConfirmed(st, s) : s.payment === "cad")) return undefined;
   if ((st.bankSets ?? []).some((x) => x.shipment === s.id && x.to === org)) return undefined;
-  return { words: comingToBankWords(st, s), calls: callsOf(st, s, org) };
+  return { words: comingToBankWords(st, s), calls: callsOf(st, s, org, s.exporter) };
 }
 
 /** The importer's card for its banks on the file (bank-space.tsx BankSpaceCard); undefined where it doesn't show. */

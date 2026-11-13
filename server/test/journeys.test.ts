@@ -47,7 +47,7 @@ import { choicesOf, observe } from "@core/workflow/trace";
 import { type Combo, type Valid, complete, every, pairwise, unmet } from "@core/workflow/combos";
 import { leaks } from "@core/workflow/sees";
 import { messageProblems } from "@core/workflow/messages";
-import { dayRepeated, dayTwice, eblCalledBill, lowerStart, repeatedSentence, saidTwiceOnPage, strangersNamed, tenseSlips } from "@core/workflow/text-props";
+import { dayRepeated, dayTwice, eblCalledBill, lowerStart, namedAgain, repeatedSentence, saidTwiceOnPage, strangersNamed, tenseSlips } from "@core/workflow/text-props";
 import { mailKind } from "@core/mail";
 import { workflowMail } from "../src/mail/templates";
 import { catalogueProblems, flushRecorded } from "./catalogue";
@@ -1084,6 +1084,9 @@ function screenProps(where: string, who: string, words: { screen: string; words:
     if (selfLine) problems.push(`${where}: ${who} ${w.screen} names its reader as someone else: "${selfLine.slice(0, 200)}"`);
   }
 }
+// the companies a page may name, in both languages: a heading that names one says "it" under it (namedAgain)
+// (customs by the word the trade uses for it, "customs releases the goods" under "Customs release": a common noun, no name)
+const companies = () => Object.values(st.orgs).filter((o) => o.kind !== "operator" && o.kind !== "customs").flatMap((o) => [o.name.en, o.short.en, o.name.ar, o.short.ar]);
 function screens(where: string, notices: State["notices"], mails: State["mails"]) {
   if (OFFERED) offered(where);
   const s = file();
@@ -1101,6 +1104,7 @@ function screens(where: string, notices: State["notices"], mails: State["mails"]
     for (const page of Object.values(tabs)) for (const lang of ["en", "ar"] as const) {
       const items = pageSeen(page, lang), again = saidTwiceOnPage(items, names, things);
       if (again) problems.push(`${where}: customs' file page says one thing twice (${lang}): ${again}`);
+      { const twice = namedAgain(items, companies()); if (twice) problems.push(`${where}: customs' file page names a company in a heading and again under it (${lang}): ${twice}`); }
     } } }
   // each agency's file as it reads it, tab by tab (agency-page.ts), held to the same checks
   for (const org of regulators().filter((o) => o !== CUSTOMS)) {
@@ -1110,6 +1114,7 @@ function screens(where: string, notices: State["notices"], mails: State["mails"]
     for (const page of Object.values(tabs)) for (const lang of ["en", "ar"] as const) {
       const items = pageSeen(page, lang), again = saidTwiceOnPage(items, names, things);
       if (again) problems.push(`${where}: ${owns(nm(org))} file page says one thing twice (${lang}): ${again}`);
+      { const twice = namedAgain(items, companies()); if (twice) problems.push(`${where}: ${owns(nm(org))} file page names a company in a heading and again under it (${lang}): ${twice}`); }
       for (const it of items) { const d = dayTwice(it, it.at ? fmtDate(it.at, lang) : undefined) ?? dayRepeated(it); if (d) problems.push(`${where}: ${owns(nm(org))} file page, ${it.where}, ${d}`); }
     }
   }
@@ -1140,6 +1145,7 @@ function screens(where: string, notices: State["notices"], mails: State["mails"]
         for (const page of pages) for (const lang of ["en", "ar"] as const) {
           const items = pageSeen(page, lang), again = saidTwiceOnPage(items, names, things);
           if (again) problems.push(`${where}: ${owns(nm(org))} file page says one thing twice (${lang}): ${again}`);
+          { const twice = namedAgain(items, companies()); if (twice) problems.push(`${where}: ${owns(nm(org))} file page names a company in a heading and again under it (${lang}): ${twice}`); }
           for (const it of items) { const d = dayTwice(it, it.at ? fmtDate(it.at, lang) : undefined) ?? dayRepeated(it); if (d) problems.push(`${where}: ${owns(nm(org))} file page, ${it.where}, ${d}`); }
         }
       }
@@ -1149,6 +1155,7 @@ function screens(where: string, notices: State["notices"], mails: State["mails"]
         for (const lang of ["en", "ar"] as const) {
           const items = pageSeen(sheet, lang), again = saidTwiceOnPage(items, names, things);
           if (again) problems.push(`${where}: ${owns(nm(org))} declaration sheet says one thing twice (${lang}): ${again}`);
+          { const twice = namedAgain(items, companies()); if (twice) problems.push(`${where}: ${owns(nm(org))} declaration sheet names a company in a heading and again under it (${lang}): ${twice}`); }
           for (const it of items) { const d = dayTwice(it, it.at ? fmtDate(it.at, lang) : undefined) ?? dayRepeated(it); if (d) problems.push(`${where}: ${owns(nm(org))} declaration sheet, ${it.where}, ${d}`); }
         }
       }
@@ -1160,6 +1167,7 @@ function screens(where: string, notices: State["notices"], mails: State["mails"]
         for (const lang of ["en", "ar"] as const) {
           const items = pageSeen(page, lang), again = saidTwiceOnPage(items, names, things);
           if (again) problems.push(`${where}: ${owns(nm(org))} page for set ${set.id} says one thing twice (${lang}): ${again}`);
+          { const twice = namedAgain(items, companies()); if (twice) problems.push(`${where}: ${owns(nm(org))} page for set ${set.id} names a company in a heading and again under it (${lang}): ${twice}`); }
           for (const it of items) { const d = dayTwice(it, it.at ? fmtDate(it.at, lang) : undefined) ?? dayRepeated(it); if (d) problems.push(`${where}: ${owns(nm(org))} page for set ${set.id}, ${it.where}, ${d}`); }
         }
       } }
@@ -3552,7 +3560,8 @@ on("paths")("the paths that go wrong", () => {
     // the importer's step: what the advice asks, paid through the bank, then marked here
     expect(titleOf("gulf")).toMatch(asRe(/^Pay Qibla Bank USD [\d,]+ for the documents$/));
     expect(bodyOf("gulf")).toContain(`with its request for payment ${adv.ref}.`);
-    expect(bodyOf("gulf")).toContain(as("through Qibla Bank, at the branch or in its online banking, as its request says. Then mark it paid here"));
+    // (the title names the bank: the line says "the bank", D570)
+    expect(bodyOf("gulf")).toContain("through the bank, at the branch or in its online banking, as its request says. Then mark it paid here");
     expect(bodyOf("gulf")).not.toMatch(/debit|transfer|IBAN|account/i);
     expect(st.mails.some((m) => m.to === "gulf" && m.kind === "presented" && /asks you to pay USD/.test(m.subject.en) && new RegExp(`documents with its request for payment ${adv.ref}\\.`).test(m.body?.en ?? "") && /Then mark it paid in Sila/.test(m.body?.en ?? ""))).toBe(true);
     // not a day ahead, nor before the bank asked
@@ -3586,7 +3595,7 @@ on("paths")("the paths that go wrong", () => {
     expect(sets()[0].acts?.at(-1)).toMatchObject({ kind: "presented", ref: "QB-ADV" });
     expect(titleOf("gulf")).toBe(as("Pay Qibla Bank USD 1,000 for the documents"));
     expect(bodyOf("gulf")).toMatch(asRe(/The collection charges are yours under .+ collection instruction: the request states them\./));
-    expect(bodyOf("gulf")).toMatch(asRe(/Pay USD 1,000 by .* through Qibla Bank, at the branch or in its online banking, as its request says\./));
+    expect(bodyOf("gulf")).toMatch(/Pay USD 1,000 by .* through the bank, at the branch or in its online banking, as its request says\./);
     // a new advice in its place while the importer hasn't answered; none once it has
     COMMANDS.sendAdvice(st, actor("qibla"), id, set.id, { name: "b.pdf", size: 10 }, { number: "QB-ADV-2", currency: "USD", total: 1010 });
     expect(sets()[0].advice).toMatchObject({ ref: "QB-ADV-2", amount: 1010 });

@@ -169,7 +169,7 @@ describe("the collecting bank", () => {
     // not answered yet: it may take the collection on in Sila, or handle it in its own system, whose release the importer
     // records; the link stays beside it
     expect(canRecordBankRelease(st, file(id), imp)).toBe(true);
-    expect(planOf(id, "gulf")).toMatchObject({ primary: { kind: "bankRelease" }, secondary: { kind: "share" }, body: expect.stringMatching(/^Sila Test Bank can agree to handle the collection from the link to this file you send it, or handle it in its own system\./) });
+    expect(planOf(id, "gulf")).toMatchObject({ primary: { kind: "bankRelease" }, secondary: { kind: "share" }, body: expect.stringMatching(/^The bank can agree to handle the collection from the link to this file you send it, or handle it in its own system\./) });
     // the bank opens the link: it has joined the file, and Sila e-mails it from now on
     COMMANDS.openedLink(st, desk, link.token);
     expect(bankJoined(st, file(id), desk.org)).toBe(true);
@@ -181,7 +181,7 @@ describe("the collecting bank", () => {
     expect(canRecordBankRelease(st, file(id), imp)).toBe(false);
     expect(() => COMMANDS.recordBankRelease(st, imp, id, "STB-REL-1")).toThrow(expect.objectContaining({ code: "not_now" }));
     expect(planOf(id, desk.org).body).toMatch(/documents come to you for collection once it gives its collection instruction\.$/);
-    expect(planOf(id, "gulf").body).toMatch(/documents go to Sila Test Bank once Ningbo Everbright Lighting gives its collection instruction\./);
+    expect(planOf(id, "gulf").body).toMatch(/The documents go to Sila Test Bank with it, and the bank then presents them to you\./);
     terms(id);
     expect(sets(id)[0]?.to).toBe(desk.org);
     // presented to it in Sila, before it has recorded anything: still the bank's to release

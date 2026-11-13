@@ -85,7 +85,7 @@ export function checklistRowWords(st: State, s: Shipment, it: ChecklistItem, a: 
       : bl.state === "changes" ? b(`${upperFirst(who(bl.shipper).en)} asked for a change`, `طلب ${who(bl.shipper).ar} تعديلاً`)
       : bl.state === "approved" ? b(`Draft approved. ${upperFirst(who(bl.issuer).en)} issues it next`, `اعتُمدت المسودة ويصدره ${who(bl.issuer).ar} تالياً`)
       : b(`Draft being prepared in Sila by ${who(bl.issuer).en}`, `يُعدّ ${who(bl.issuer).ar} المسودة في صلة`),
-    surrender: surrender && isOpen(it) ? b(`${owner.en} issues it into the file once you surrender the eBL and their charges are paid.`, `يصدره ${partAr(s, it.owner, st.orgs[it.owner]?.kind)} ${owner.ar} في الملف بعد تسليمكم سند الشحن الإلكتروني ودفع رسومها.`) : undefined,
+    surrender: surrender && isOpen(it) ? b(`${owner.en} issues it into the file once you surrender the eBL and its charges are paid.`, `يصدره ${partAr(s, it.owner, st.orgs[it.owner]?.kind)} ${owner.ar} في الملف بعد تسليمكم سند الشحن الإلكتروني ودفع رسومها.`) : undefined,
   };
 }
 

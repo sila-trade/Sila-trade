@@ -274,7 +274,7 @@ describe("financing by the importer's bank", () => {
     const set = COMMANDS.makeBankSet(st, seller, FILE, [itemOf("INV").doc!, itemOf("BL").doc!], { bank: "Siam Commercial Bank", ref: "" })!;
     COMMANDS.presentBankSet(st, seller, FILE, set, "");
     COMMANDS.receiveOriginals(st, bank, FILE, set, "QB-IN-90");
-    expect(planOf("qibla")?.body).toMatch(/Upload the Murabaha contract your system issued\. Uploading it here presents the documents/);
+    expect(planOf("qibla")?.body).toMatch(/Upload the Murabaha contract your system issued\. Uploading it here is your presentation/);
     const x = (st.bankSets ?? []).find((y) => y.id === set)!, d = dueFrom(st, x);
     COMMANDS.sendAdvice(st, bank, FILE, set, undefined, { number: "MRB-90", currency: (d?.currency ?? "USD").toUpperCase(), total: d?.total ?? 1000 });
     expect(st.notices.some((n) => n.org === "kap" && /buys the goods on .* documents: agree its Murabaha sale/.test(n.title.en))).toBe(true);
@@ -282,7 +282,8 @@ describe("financing by the importer's bank", () => {
     const p = planOf("kap");
     expect(p).toMatchObject({ tone: "do", title: "Agree Qibla Bank's Murabaha sale" });
     expect(p?.body).not.toMatch(/\bPay\b|pay Qibla/);
-    expect(p?.body.match(/Under Qibla Bank's Murabaha/g)).toHaveLength(1);
+    // (the title names the bank: its line says "the bank's Murabaha", once; D570)
+    expect(p?.body.match(/Under the bank's Murabaha/g)).toHaveLength(1);
     expect(p?.body).toMatch(/Then mark it agreed on the contract\.$/);
     COMMANDS.honourCollection(st, imp, FILE, set, undefined, "MRB-AGREED");
     expect(planOf("kap")).toMatchObject({ tone: "wait", title: "Qibla Bank releases the documents to you" });
@@ -291,7 +292,7 @@ describe("financing by the importer's bank", () => {
     COMMANDS.recordMurabahaSale(st, bank, FILE, "QB-MRB-90-S");
     COMMANDS.recordBankAct(st, bank, FILE, set, "released", "QB-REL-90");
     expect(planOf("qibla")).toMatchObject({ tone: "do", title: "Remit the proceeds to Siam Tyre Industry" });
-    expect(planOf("qibla")?.body).toMatch(/^You bought the goods on Siam Tyre Industry's documents and sold them to Kuwait Auto Parts under Murabaha \(QB-REL-90\)\. Remit the proceeds/);
+    expect(planOf("qibla")?.body).toMatch(/^You bought the goods on the seller's documents and sold them to Kuwait Auto Parts under Murabaha \(QB-REL-90\)\. Remit the proceeds/);
   });
 
   it("under a collection, the seller with its documents in waits on the bank taking the collection on", () => {

@@ -9,7 +9,8 @@ import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 // Nothing reworded, cut, respelled or dropped. The English is Sila's own rendering and keeps its short names.
 
 const ar = (hs: string) => goodsName([lineOf(hs)!]).ar;
-const clean = (x?: string) => (x ?? "").replace(/\s+/g, " ").trim().replace(/\s*\.$/, "");
+// (spaces run together, a closing full stop, and a comma the copy types twice, "أُخر،،": no word of it; manual run M1, F1)
+const clean = (x?: string) => (x ?? "").replace(/\s+/g, " ").replace(/،(\s*،)+/g, "،").trim().replace(/\s*\.$/, "");
 beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
 
 describe("the Arabic goods name is the government's published text, word for word", () => {

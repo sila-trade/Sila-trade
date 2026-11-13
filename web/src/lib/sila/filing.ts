@@ -48,7 +48,8 @@ export function dutyOnFiling(st: State, s: Shipment): Bi {
   if (paidAtEntry(st, s)) return { en: "The duty was paid at the goods' first point of entry into the GCC; the customs system doesn't charge it again.", ar: "سُدّدت الرسوم في منفذ دخول البضاعة الأول إلى دول المجلس، ولا يحصّلها النظام الجمركي مرة أخرى." };
   const est = sheetDuty(st, s);
   return est.rated && est.each.length && !est.unknown && est.kwd === 0
-    ? { en: "Sila's estimate puts no duty on these goods; the customs system's assessment confirms it.", ar: "لا رسوم على هذه البضائع في تقدير صلة، ويؤكد ذلك تقييم النظام الجمركي." }
+    // (Sila's estimate, never customs' assessment, which is customs' own and comes after filing: manual run M9 F118)
+    ? { en: "Sila's estimate puts no duty on these goods. The customs system assesses it; any duty payment request comes to you on Customs eServices.", ar: "لا رسوم على هذه البضائع في تقدير صلة. ويقدّرها النظام الجمركي، وأي طلب لدفع الرسوم يصلكم على الخدمات الإلكترونية للجمارك." }
     // (delivered duty paid: the request still comes to the importer of record, and the supplier bears the duty: Incoterms
     // 2020 DDP A9)
     : termsOf(s.incoterm)?.sellerClears

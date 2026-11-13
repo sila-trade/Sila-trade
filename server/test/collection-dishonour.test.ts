@@ -42,9 +42,9 @@ describe("an accepted draft unpaid at maturity, protested and returned", () => {
     COMMANDS.recordBankAct(st, bank, FILE, set, "dishonoured", "QB-DSH");
     COMMANDS.recordBankAct(st, bank, FILE, set, "returned", "QB-RET");
     expect(planOf("siam")).toMatchObject({ tone: "done", title: "Qibla Bank returned the accepted draft unpaid" });
-    expect(planOf("siam")?.body).toMatch(/^Qibla Bank had it protested and returned it on .+ \(QB-RET\)\. Kuwait Auto Parts took the documents on its acceptance, so your claim on the draft is pursued outside Sila\.$/);
+    expect(planOf("siam")?.body).toMatch(/^The bank had it protested and returned it on .+ \(QB-RET\)\. Kuwait Auto Parts took the documents on its acceptance, so your claim on the draft is pursued outside Sila\.$/);
     expect(planOf("kap")).toMatchObject({ tone: "wait", title: "The accepted draft went back to Siam Tyre Industry unpaid" });
-    expect(planOf("kap")?.body).toMatch(/^Qibla Bank returned it on .*, protested, reference QB-RET\. You took the documents on your acceptance, so Siam Tyre Industry pursues the draft with you outside Sila\.$/);
+    expect(planOf("kap")?.body).toMatch(/^Qibla Bank returned it on .*, protested, reference QB-RET\. You took the documents on your acceptance, so the seller pursues the draft with you outside Sila\.$/);
     // the bank's steps: the draft's says how it ended, and the proceeds no longer to remit drop (B2, B3 by hand on Test, 8 November)
     const card = collectionCard(st, file(), "qibla", bank)!;
     expect(card.words.draft?.ended?.en).toBe("Draft not paid at maturity. Accepted draft protested and returned to the seller");
@@ -70,7 +70,7 @@ describe("an accepted draft unpaid at maturity, protested and returned", () => {
     const card = collectionCard(st, file(), "qibla", bank)!;
     expect(card.words.settle.ended?.en).toBe("Draft protested, documents returned to the seller");
     expect(card.steps.remit).toBeUndefined();
-    expect(planOf("siam")?.body).toMatch(/^Qibla Bank \(QB-PRT\), .*\. The draft was protested for non-payment\. The goods are still yours/);
+    expect(planOf("siam")?.body).toMatch(/^Reference QB-PRT, .*\. The draft was protested for non-payment\. The goods are still yours/);
     expect(planOf("kap")?.body).toMatch(/^Reference QB-PRT, .*\. The draft was protested for non-payment\. The collection has ended\./);
   });
 });

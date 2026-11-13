@@ -98,6 +98,9 @@ export const SEA_BILL_FIELDS = {
 
 /** Sea cargo carried loose in a chartered ship's hold, as an option beside containers. */
 export const BULK_CARGO = b("In bulk, on a chartered vessel", "سائبة، على سفينة مستأجرة");
+/** who issues a charter party bill for bulk, on its help sheet: the vessel's owners, or their agent for the master (UCP 600
+ * Art. 22; link-words.ts issuerWords; manual run M10, F105) */
+export const CHARTER_BILL_ISSUER = b("The vessel's owners issue it, or their agent for the master.", "يصدره ملاك السفينة، أو وكيلهم عن الربّان.");
 
 /** The day the goods left, as a form's field, by mode. */
 export const departedField = (m?: Mode): Bi => m === "sea" ? b("Sailed on", "أبحرت في") : m === "air" ? b("Flight date", "تاريخ الرحلة") : b("Left on", "غادرت في");

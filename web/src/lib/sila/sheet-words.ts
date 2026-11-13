@@ -28,7 +28,8 @@ export type SheetStepState = "done" | "now" | "next" | "problem";
 export function issueDeliveryWords(st: Pick<State, "orgs" | "docs">, s: Shipment): Bi {
   const hold = s.bankHold, r = hold?.released, bank = hold ? st.orgs[hold.bank]?.short : undefined;
   if (s.mode !== "sea" && hold && r && bank) {
-    const to = r.to ? partyNamed(st, r.to) : st.orgs[s.importer]?.short ?? b("the importer", "المستورد"), ref = r.ref ? ` (${r.ref})` : "";
+    // (to the importer the step's title names: "the importer" here, never its name again; manual runs M1-M11)
+    const to = r.to ? partyNamed(st, r.to) : b("the importer", "المستورد"), ref = r.ref ? ` (${r.ref})` : "";
     return b(`${bank.en}, the consignee, released the goods to ${to.en} on ${fmtDate(r.at, "en")}${ref}. You issue it on that release, once your charges are paid.`,
       `أفرج ${bank.ar}، المرسل إليه، عن البضاعة لصالح ${to.ar} في ${fmtDate(r.at, "ar")}${ref}. تصدرونه بناءً على هذا الإفراج بعد دفع رسومكم.`);
   }

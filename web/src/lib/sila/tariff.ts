@@ -551,7 +551,8 @@ function ownArNames(l: KwLine, own: string): boolean {
  * left out, and the level dashes a line opens on (tidy).
  */
 export function officialAr(l: KwLine): string {
-  const clean = (x?: string) => (x ?? "").replace(/\s+/g, " ").trim().replace(/\s*\.$/, "");
+  // (a comma the published copy doubles, "أُخر،،", once: a slip of its typing, no word of it; manual run M1, F1)
+  const clean = (x?: string) => (x ?? "").replace(/\s+/g, " ").replace(/،(\s*،)+/g, "،").trim().replace(/\s*\.$/, "");
   const own = clean(l.desc.ar), full = clean(l.full?.ar);
   // (where the GCC copy's whole description says no more than "غيرها", the line's own and its heading's words)
   if (full && (!arQualifier(full) || /^(غيرها|غيره)\s+من\s+\S{2,}\s+\S{2,}/.test(full))) return full;
@@ -672,7 +673,11 @@ function nameOf(kw: KwLine[]): Bi {
     // (nor a list of single words that qualify the noun after its "or": "Table, kitchen or other household articles
     // and parts thereof, of stainless steel" is household articles, not "Table")
     const ofNoun = /^((?:Others? [a-z]+|[A-Z][a-z]+)(?:, [a-z]+)+,? or (?:other )?[a-z]+(?: [a-z]+)*?)(?: and(?: parts thereof|…))?(?:,|$)/.exec(t);
+    // (a short list of goods its "and" closes, "Tubes, pipes & hollow profiles" of "Tubes, pipes & hollow profiles, welded,
+    // …": the list, never its first word alone, "Tubes"; manual run M1, F1. A longer list keeps its first item: "Dates")
+    const andList = /^([A-Z][a-z]+(?:, [a-z]+){1,2},? (?:and|&) [a-z]+(?: [a-z]+)?)(?=,|$)/.exec(t);
     if (t.length > 48 && !qualifiers && ofNoun) t = ofNoun[1];
+    else if (t.length > 48 && !qualifiers && andList && andList[1].length <= 40) t = andList[1].replace(/ & /g, " and ");
     else if (t.length > 48 && !qualifiers) { const first = t.split(/(?<!\d)،(?!\d)\s?|,\s/)[0]; if ((first.match(/[A-Za-z\u0621-\u064A]/g) ?? []).length >= 3 && !/^(parts?|أجزاء)$/i.test(first.trim())) t = first; }
     if (first && t.length > 48 && /[\u0600-\u06ff]/.test(t)) t = firstItem(t, first);
     t = t.replace(/[.:،؛,;]\s*$/, "").trim() || x.trim();

@@ -112,7 +112,6 @@ export const CUSTOMS_DESK_UI = {
   lookUp: b("Look up", "بحث"),
   lookUpAFileContainer: b("Look up a file, container, bill or certificate number", "ابحثوا برقم ملف أو حاوية أو سند شحن أو شهادة"),
   lookUpANumber: b("Look up a number", "ابحثوا برقم"),
-  minorOrNoSignals: b("Minor or no signals", "مؤشرات طفيفة أو لا مؤشرات"),
   nothingHere: b("Nothing here", "لا شيء هنا"),
   nothingReviewedHere: b("Nothing reviewed here", "لا شيء رُوجع هنا"),
   preArrival: b("Pre-arrival", "ما قبل الوصول"),

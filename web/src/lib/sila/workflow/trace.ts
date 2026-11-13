@@ -1,4 +1,4 @@
-import { BEFORE_PAYMENT } from "../bank";
+import { BEFORE_PAYMENT, callsOnFile } from "../bank";
 import { CARRIAGE_TYPES } from "../catalog";
 import { permitsFirst } from "../process";
 import { BANK_ACTS, type Shipment, type State } from "../types";
@@ -11,7 +11,8 @@ import { BANK_ACTS, type Shipment, type State } from "../types";
  * - `asked:<TYPE>@<role>`: Sila asked the party in that role for the document (`supplier`, `forwarder`, `bank`, `agent`,
  *   `importer`); `asked:seller-docs`: the seller asked for its shipping documents (anything but its proforma and the
  *   product's own papers); `asked:transport@<role>`: whoever issues the transport document asked for it
- * - `in:<TYPE>`: the document is on the file; `in:seller-docs`, `in:transport`: all of them; `in:permits-first`: the
+ * - `in:<TYPE>`: the document is on the file; `in:seller-docs`, `in:transport`: all of them; `in:credit-docs`: all a
+ *   credit calls for, its transport document aside; `in:permits-first`: the
  *   permits the goods need before they ship
  * - `bank:named`, `bank:taken` (the collecting bank took the collection on), `credit:asked`, `credit:in`,
  *   `advance:received`, `terms:given` (the seller's collection instruction)
@@ -43,6 +44,10 @@ export function observe(st: Pick<State, "requests" | "notices" | "bankSets" | "d
     if (i.doc) e.add(`in:${i.type}`);
   }
   if (shipping.length && shipping.every((i) => !!i.doc)) e.add("in:seller-docs");
+  // the documents a credit calls for, the transport document aside: a presentation waits for them, never for a document
+  // of the seller's the credit doesn't call for (a regulatory paper that comes later; the walks after D526)
+  if (s.payment === "lc") { const calls = callsOnFile(st, s).filter((c) => !transport(c.type) && (!c.item || c.item.owner === s.exporter));
+    if (calls.length && calls.every((c) => !!c.item?.doc || !!c.doc)) e.add("in:credit-docs"); }
   if (s.checklist.some((i) => transport(i.type) && !!i.doc)) e.add("in:transport");
   if (permitsFirst(s).every((i) => !!i.doc)) e.add("in:permits-first");
   if (s.bank) e.add("bank:named");
@@ -98,7 +103,7 @@ export function recorded(ev: string, types: string[]): boolean {
   if (k === "amend") return ["asked", "issued", "answered"].includes(v);
   if (k === "cancel") return ["asked", "sent", "answered", "recorded"].includes(v);
   if (k === "asked") { const [what, who] = v.split("@"); return (what === "seller-docs" && !who) || ((what === "transport" || types.includes(what)) && ["supplier", "importer", "bank", "agent", "forwarder", "broker", "other"].includes(who)); }
-  if (k === "in") return ["seller-docs", "transport", "permits-first"].includes(v) || types.includes(v);
+  if (k === "in") return ["seller-docs", "credit-docs", "transport", "permits-first"].includes(v) || types.includes(v);
   if (k === "bank") return ["named", "taken", "received"].includes(v) || (BANK_ACTS as readonly string[]).includes(v);
   return ["broker:in", "credit:asked", "credit:in", "advance:said", "advance:received", "bill:in", "terms:given", "set:sent", "importer:honoured", "told:ready", "decl:draft", "decl:approved", "decl:filed"].includes(ev);
 }

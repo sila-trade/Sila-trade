@@ -25,7 +25,7 @@ export const removeLineWords = (n: number): Bi => b(`Remove line ${n}`, `احذ�
 /** The code the file declares for a line, before its sender signs another: a different one is flagged on the file. */
 export const fileDeclaresWords = (code: string, name?: Bi): Bi => b(`The file declares ${code}${name ? `, ${name.en}` : ""}. A different code here is flagged on the file.`, `يصرّح الملف بالرمز ${code}${name ? `، ${name.ar}` : ""}. ويُنبَّه في الملف إلى أي رمز مختلف هنا.`);
 /** The documents a credit calls for: what the beneficiary presents after shipment, asked of it once the credit is in. */
-export const callsForWords = (seller?: Bi): Bi => b(`What ${seller?.en ?? "the beneficiary"} presents to you after shipment. Sila asks ${seller?.en ?? "it"} for them once the credit is in.`, `ما يقدّمه ${seller?.ar ?? "المستفيد"} إليكم بعد الشحن. وتطلبها صلة منه بعد ورود الاعتماد.`);
+export const callsForWords = (seller?: Bi): Bi => b(`What ${seller?.en ?? "the beneficiary"} presents to you after shipment. Sila asks for them once the credit is in.`, `ما يقدّمه ${seller?.ar ?? "المستفيد"} إليكم بعد الشحن. وتطلبها صلة بعد ورود الاعتماد.`);
 
 /** Another certificate of origin the file asks (a duty-free origin's, PAAF's, the credit's), or one already sent for the
  * invoice; a party's own ask stands for none (engine.ts isAsk). */

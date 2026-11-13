@@ -69,7 +69,7 @@ export default function CustomsDesk() {
   const files = me ? sharedAt(me.st, post === "all" ? ALL_POSTS : post).filter(isOpenForCustoms).filter(within) : [];
   // the desk as its model lays it out (desk-groups.ts customsDesk): every file ranked by its signals, a colleague's
   // reviewed ones after those still to review; a tab by arrival day
-  const desk = customsDesk(me?.st ?? ({ shipments: [] } as never), files, now), { lists, toReview } = desk;
+  const desk = customsDesk(me?.st ?? ({ shipments: [] } as never), files, now), { lists, toReview, noneLabel } = desk;
   const open = lists.all;
   // opens on every file, the most serious first
   const { tab, go, bar } = useHashTab(["all", "close", "check", "none", "reviewed"] as const, "all");
@@ -99,7 +99,7 @@ export default function CustomsDesk() {
         { value: "all", label: say(CUSTOMS_DESK_UI.all), count: open.length },
         { value: "close", label: say(CUSTOMS_DESK_UI.lookClosely), count: lists.close.length, tone: toReview(lists.close) ? "bad" : undefined },
         { value: "check", label: say(CUSTOMS_DESK_UI.worthACheck), count: lists.check.length, tone: toReview(lists.check) ? "warn" : undefined },
-        { value: "none", label: say(CUSTOMS_DESK_UI.minorOrNoSignals), count: lists.none.length },
+        { value: "none", label: L(noneLabel), count: lists.none.length },
         { value: "reviewed", label: say(CUSTOMS_DESK_UI.reviewed), count: lists.reviewed.length },
       ]} />
       {groups.length ? (<>
