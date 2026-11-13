@@ -78,10 +78,14 @@ let t;
   ok(!!b2 && st.orgs[b2]?.email === "sales@sunrise-trading.example" && st.requests.some((r) => r.shipment === leds && r.to === b2 && r.state === "open"), "a second supplier joins with its own link for its invoice and packing list");
   ok(fileOf(st, leds)?.lines?.some((l) => l.hs === "950300100001" && l.part === 2), "its goods stand in for its invoice, as the importer picked them");
   await col.screenshot({ path: `${t.OUT}/sharing-2-second-supplier.png`, fullPage: true });
-  // the KUCAS report added to the list is asked of the first supplier; with two on the file, the importer says which
-  // sends it, from its row under that supplier's heading (audit C2: the heading had hidden the choice)
-  await col.locator("li", { hasText: "Technical inspection report (KUCAS)" }).getByRole("button", { name: /^Ask .+ for it$/ }).click(); await col.waitForTimeout(1500);
-  st = await until(col, (x) => !!fileOf(x, leds)?.checklist?.some((i) => i.type === "KTIR"));
+  // the KUCAS report added to the list is asked of each supplier whose goods call for it, each for its own goods (manual
+  // run M8, D542); the importer can still say which sends the first one, from its row under that supplier's heading
+  // (audit C2: the heading had hidden the choice)
+  await col.locator("li", { hasText: "Technical inspection report (KUCAS)" }).getByRole("button", { name: /^Ask .+ for it, each for its own goods$/ }).click(); await col.waitForTimeout(1500);
+  st = await until(col, (x) => (fileOf(x, leds)?.checklist?.filter((i) => i.type === "KTIR").length ?? 0) === 2);
+  { const ktir = fileOf(st, leds)?.checklist?.filter((i) => i.type === "KTIR") ?? [];
+    ok(ktir.some((i) => i.owner === fileOf(st, leds).exporter) && ktir.some((i) => i.owner === b2 && st.requests.some((r) => r.shipment === leds && r.to === b2 && r.keys.includes(i.key))),
+      `both suppliers are asked for a KUCAS report, each for its own goods (${ktir.map((i) => `${st.orgs[i.owner]?.name.en}`).join(", ")})`); }
   const who = col.locator("li", { hasText: "Technical inspection report (KUCAS)" }).getByLabel("Who sends it");
   ok(await who.count() === 1, "the importer can say which supplier sends the KUCAS report");
   if (await who.count()) await who.selectOption(b2);

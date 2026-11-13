@@ -112,8 +112,12 @@ let t;
   const brk0 = await state(brk);
   ok(!supplierDocs.some((n) => Object.values(brk0?.docs ?? {}).some((d) => d.number === n)) && brk0?.shipments.find((x) => x.id === fileId)?.checklist.find((i) => i.type === "INV")?.held, "the broker doesn't see them yet: they are with the importer");
   await release(col, PW.colleague, fileId, [/^Customs/]);
-  const rel1 = await until(brk, (st) => supplierDocs.every((n) => Object.values(st.docs).some((d) => d.number === n)));
-  ok(supplierDocs.every((n) => Object.values(rel1.docs).some((d) => d.number === n)), "the importer's colleague releases them to the broker, customs at Shuwaikh and PAI, signed; the broker sees them");
+  // (the certificate of origin only the credit calls for goes to the bank alone: the invoice certifies the origin,
+  // Customs Instruction 43/2024; manual run M1, D504)
+  const forBroker = ["BW-INV-26-0117", "BW-PL-26-0117", "KTIR-26-118204"];
+  const rel1 = await until(brk, (st) => forBroker.every((n) => Object.values(st.docs).some((d) => d.number === n)));
+  ok(forBroker.every((n) => Object.values(rel1.docs).some((d) => d.number === n)) && !Object.values(rel1.docs).some((d) => d.number === "CCPIT-NB-26-77310"),
+    `the importer's colleague releases them to the broker, customs at Shuwaikh and PAI, signed: the broker sees the invoice, the packing list and the KUCAS report, not the certificate of origin only the credit calls for (${Object.values(rel1?.docs ?? {}).map((d) => d.number).filter(Boolean).join(", ")})`);
 
   // ================================================================ Part 3: the forwarder sends the bill of lading it issued on paper,
   // from its link: to the order of the issuing bank, its agent at Shuwaikh named for the delivery order
