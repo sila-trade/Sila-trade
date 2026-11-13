@@ -4,7 +4,7 @@ import { CONTACT, HOME, isHome } from "./home";
 import { type Bi, listBi, lowerFirst, arDaysOf, arDocs, arDocsOf, arFem, arLateDocs, arFiles, arFor, arN, enDays, noStop, owns, side, termsIn, upperFirst } from "../i18n";
 import { CONSIGNMENT_NOTES, itemsNamed, ruleName, nthOf, openingPlace, termsWords, originGroup, isBill, billRow, transportRow, transportRowType, transportDocType, LADING_DOCS, ORIGINALS_BILLS, billOfTitle, CARRIAGE_TYPES, againName, AGENT_NAME, BILL_KINDS, WAYBILLS, COUNTRY, DOC, DOC_GROUPS, billOn, docAs, docOn, FROM_ABROAD, hasAgent, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, readField, RULES, sellerCarries, TRANSPORT_ITEMS, paymentOf, givesSailing } from "./catalog";
 import { INCOTERM_RULES } from "./incoterms";
-import { agentOf, agentRoleOf, codesAt, isActionable, isAsk, isDone, isReleased, joinBi, packingKept, packingListOwed, repack, reorigin, ruleApplies, wanted, ruleDueAt, hasArrived, invoiceCurrency, originalsHow, inParts, partDocs, shippedInvoice, barredOrigin, addDays, canonRule, paperOf, addEvent, ruleNote, orderOf, kybNeed, containerList, creditDoc, isClosed, isDeclared, blComplete, blDraft, buildChecklist, exemptible, goodToAdd, itemFor, DAY, docOf, dueAt, owedFrom, strangersOn, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, fileParties, namedParties, readDocument, goodsCallFor, recheck, repay, rerule, reterms, retariff, recarry, nameItems, handable, suppliersOf, land, shipped, rulesAt, stage, standInLines, uid, creditBank, orderBill, postNotice, transportDoc, priceDecision, arrivalCome, datesInOrder } from "./engine";
+import { openedSinceAsked, agentOf, agentRoleOf, codesAt, isActionable, isAsk, isDone, isReleased, joinBi, packingKept, packingListOwed, repack, reorigin, ruleApplies, wanted, ruleDueAt, hasArrived, invoiceCurrency, originalsHow, inParts, partDocs, shippedInvoice, barredOrigin, addDays, canonRule, paperOf, addEvent, ruleNote, orderOf, kybNeed, containerList, creditDoc, isClosed, isDeclared, blComplete, blDraft, buildChecklist, exemptible, goodToAdd, itemFor, DAY, docOf, dueAt, owedFrom, strangersOn, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, fileParties, namedParties, readDocument, goodsCallFor, recheck, repay, rerule, reterms, retariff, recarry, nameItems, handable, suppliersOf, land, shipped, rulesAt, stage, standInLines, uid, creditBank, orderBill, postNotice, transportDoc, priceDecision, arrivalCome, datesInOrder } from "./engine";
 import { barredBy, dotted, goodsName, type KwLine, lineOf, linesUnder, tariffLines, tariffReady } from "./tariff";
 import { filesUnder } from "./regulation/impact";
 import { type CircularReading, proposes, readCircular } from "./regulation/circular";
@@ -20,7 +20,7 @@ import { handChecks, highOn, reviewOf, reviewSummary } from "./review";
 import { PERIODS } from "./periods";
 import { dutyOnFiling } from "./filing";
 import { actName, actTo, protestOnReturn, inDue, eblWithPresentation, titleNextNow, docsWithBank, advancePending, BEFORE_PAYMENT, heldBack, heldForAdvance, heldForProforma, proformaPending, adviceLine, adviceTotal, requestName, refIn, dueFrom, instructionWhat, unpaidAdvice, unpaidCalls, unpaidInstruction, returnFreeFrom, UNPAID_WAIT_DAYS, againstTerms, BANK_DOCS, bankCalls, bankSetDocs, collectionDue, importerAsk, maturityDiffers, maturityOf, tenorText, DISPOSAL, notForBank, creditAsks, creditConfirmed, creditOf, heldForCredit, nextActs, presentBy, presentationDue, awaitingOriginals, shortDue, shortList, shortOwed, financedBy, eucp } from "./bank";
-import { atBank, kwBank, reservedEmail, TEST_BANK } from "./banks";
+import { bankEmailDomain, kwBank } from "./banks";
 import { type BriefFigures, monthName } from "./brief";
 import { isAdmin, isLicensed } from "./roles";
 import { sendsFor, addsFor, approveBlockers, fileBlockers, outcomeBlockers, prepareBlockers, submitBlockers } from "./procedure";
@@ -34,7 +34,7 @@ import { DUTY_BASIS, inSentence, RETURNED } from "./exemptions";
 import { checkLabel } from "./monitoring";
 import { endingOf, type Recorded, recordable } from "./ending";
 import { originalsFor, originalsOwed, originalsSentBy, originalsWhat, certsToBank } from "./originals";
-import type { DutyBasis, AgencyPath, BankActKind, Financing, BankSet, BlForm, ClearanceBy, Disposal, DdCheck, DdKey, KybGiven, BlKind, ChecklistItem, Doc, DocFile, DocType, Ebl, EblElsewhere, EblStep, Goods, LedgerEvent, Org, KybCheck, KybKey, Line, Measure, Message, Mode, Notice, OtherPlatformParty, Outcome, Question, PaperFinding, Payment, Person, RegChange, Rule, SanctionMatch, Shipment, State, Verification, Ws, Collection, CollectionInstruction, Short, UnpaidInstruction, OrderTerms } from "./types";
+import type { Request, DutyBasis, AgencyPath, BankActKind, Financing, BankSet, BlForm, ClearanceBy, Disposal, DdCheck, DdKey, KybGiven, BlKind, ChecklistItem, Doc, DocFile, DocType, Ebl, EblElsewhere, EblStep, Goods, LedgerEvent, Org, KybCheck, KybKey, Line, Measure, Message, Mode, Notice, OtherPlatformParty, Outcome, Question, PaperFinding, Payment, Person, RegChange, Rule, SanctionMatch, Shipment, State, Verification, Ws, Collection, CollectionInstruction, Short, UnpaidInstruction, OrderTerms } from "./types";
 
 // Every change Sila makes, as a pure function of the state: `(st, actor, ...args)`. Each checks who may act (policy.ts)
 // and what has to happen first (procedure.ts) before it changes anything, and refuses with the reason when it can't
@@ -103,7 +103,7 @@ function applyGoods(st: State, s: Shipment, quiet?: string) {
     const by = agenciesOn() ? agencyOf(it) : undefined;
     addEvent(s, now(), b(`Added from Kuwait's tariff: ${it.label.en}${it.agencies?.length && by ? `, released by ${by.en}` : ""}`, `أُضيف من التعرفة الكويتية: ${it.label.ar}${it.agencies?.length && by ? `، تُفرج عنه ${by.ar}` : ""}`), sila);
     const req = st.requests.find((r) => r.shipment === s.id && r.to === it.owner && r.state === "open");
-    if (req && !req.keys.includes(it.key)) req.keys.push(it.key);
+    if (req) askMore(req, [it.key]);
     // (a supplier asked for it in the same act hears of it there: addInvoice)
     if (it.owner !== quiet) notify(st, wsOf(st, it.owner), it.owner, b(`Also needed: ${it.label.en} · ${s.id}`, `مطلوب أيضاً: ${it.label.ar} · ${s.id}`), b("Kuwait's tariff calls for it on these goods", "تشترطه التعرفة الكويتية لهذه البضاعة"), fileHref(wsOf(st, it.owner), s.id), { mail: "documents_asked" });
   }
@@ -324,7 +324,7 @@ function requestOf(st: State, s: Shipment, to: string, from: string, keys: strin
   if (!r) { r = { id: uid("REQ"), shipment: s.id, from, to, keys: [], at: now(), token: newToken(), via: "link", state: "open" }; st.requests.push(r); }
   r.via = st.orgs[to]?.member ? "sila" : "link";
   // (asked again: what closed it before no longer does)
-  if (keys.length) { r.keys = [...new Set([...r.keys, ...keys])]; r.state = "open"; delete r.declined; delete r.withdrawn; }
+  if (keys.length) { askMore(r, keys); r.state = "open"; delete r.declined; delete r.withdrawn; }
   return r;
 }
 /**
@@ -633,7 +633,7 @@ function notify(st: State, ws: Ws, org: string, title: Bi, body: Bi, href: strin
       // a bank: its act to take (documents presented, a collection to take on, a draft falling due), news of the file, or
       // else its exchange space; anyone else: what it is asked, or news (the link opens from either), or else its request
       kind: st.orgs[org]?.kind === "bank" ? (to?.mail && (["bank_act", "update", "collection_asked", "decision", "reminder", "correction"] as MailKind[]).includes(to.mail) ? to.mail : "bank") : to?.mail ?? "request" });
-    if (req && !req.sent) req.sent = now();
+    if (req && (!req.sent || (req.lastAsked && req.sent < req.lastAsked))) req.sent = now();
     return;
   }
   const said = to?.lines?.length ? b(`${body.en} ${sentences(to.lines.map((x) => x.en))}`.trim(), `${body.ar} ${sentences(to.lines.map((x) => x.ar))}`.trim()) : body;
@@ -644,7 +644,7 @@ function notify(st: State, ws: Ws, org: string, title: Bi, body: Bi, href: strin
     n.mailed = true;
     // a company with an account is asked on its desk: its request is sent once its people have the e-mail
     const req = shipment && st.requests.find((r) => r.to === org && r.shipment === shipment && r.state === "open");
-    if (req && !req.sent) req.sent = now();
+    if (req && (!req.sent || (req.lastAsked && req.sent < req.lastAsked))) req.sent = now();
   }
 }
 /**
@@ -659,12 +659,20 @@ function mailPeople(st: State, org: string, subject: Bi, body: Bi, href: string,
 export { byLink };
 const contactOf = (st: State, org: string) => Object.values(st.people).find((p) => p.org === org && !p.left && p.admin)?.email ?? st.orgs[org]?.email ?? "";
 
-/** A request link opened for the first time. */
+/** Documents added to a request: when it was last asked, so that an e-mail or an opening from before reads as before. */
+function askMore(r: Request, keys: string[]) {
+  const fresh = keys.filter((k) => !r.keys.includes(k));
+  if (!fresh.length) return;
+  r.keys = [...r.keys, ...fresh];
+  r.lastAsked = now();
+}
+
+/** A request link opened for the first time (or for the first time since another document was asked on it). */
 export function openedLink(st: State, a: Actor, token: string) {
   const r = st.requests.find((x) => x.token === token);
   need(r, "no_link", "This link doesn't exist", "هذا الرابط غير موجود");
   need(r.to === a.org, "not_your_link", "This link is another party's", "هذا الرابط لطرف آخر");
-  if (r.opened) return;
+  if (openedSinceAsked(r)) return;
   r.opened = now();
   // a foreign supplier sees, on its link, what Sila asks to verify it
   const o = st.orgs[a.org];
@@ -1224,7 +1232,7 @@ function askAgent(st: State, s: Shipment, from: string, by = from) {
   const keys = s.checklist.filter((i) => i.owner === s.agent && isOpen(i)).map((i) => i.key);
   if (!keys.length) return;
   const open = st.requests.find((r) => r.shipment === s.id && r.to === s.agent && r.state === "open" && !r.until);
-  if (open) { open.keys = [...new Set([...open.keys, ...keys])]; return; }
+  if (open) { askMore(open, keys); return; }
   requestOf(st, s, s.agent, from, keys);
   // told once, when it is asked: the delivery order is issued into the file when the goods arrive (once they are in,
   // once its charges are paid)
@@ -3274,7 +3282,7 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
     // the parties' open requests follow the goods: what they now call for joins them, what they no longer do leaves them
     for (const it of moved.added) {
       const req = st.requests.find((r) => r.shipment === s.id && r.to === it.owner && r.state === "open");
-      if (req && !it.doc && !heldBack(st, s, it) && !req.keys.includes(it.key)) req.keys.push(it.key);
+      if (req && !it.doc && !heldBack(st, s, it)) askMore(req, [it.key]);
     }
     for (const it of moved.dropped) for (const r of st.requests) if (r.shipment === s.id) r.keys = r.keys.filter((k) => k !== it.key);
     agenciesLeft(st, s);
@@ -3848,7 +3856,8 @@ function licensedBank(st: State, _a: Actor, bank: string | NewParty) {
   need(!!licensed, "bank_not_licensed", "Pick your bank from the banks licensed in Kuwait", "اختاروا بنككم من البنوك المرخّصة في الكويت");
   // the bank's own mailbox: its link, and the code it signs with, go there and nowhere the importer chose (an address no
   // mailbox can have, as tests use, receives neither)
-  need(atBank(licensed!, email) || reservedEmail(email) || licensed!.id === TEST_BANK.id, "not_the_banks_email", `Use an e-mail address at the bank (${licensed!.domains[0]})`, `استخدموا بريداً إلكترونياً لدى البنك (${licensed!.domains[0]})`);
+  const at = bankEmailDomain(st.orgs, bank.name, email);
+  need(!at, "not_the_banks_email", `Use an e-mail address at the bank (${at})`, `استخدموا بريداً إلكترونياً لدى البنك (${at})`);
 }
 
 /** The bank's exchange space on the file: the open one, the one it had (reopened: one link per bank per file), or a new one. */
@@ -5022,10 +5031,11 @@ export function answerCollection(st: State, a: Actor, shipId: string, accept: bo
   s.checklist = s.checklist.filter((i) => !(i.askedBy === a.org && isOpen(i) && !i.doc));
   s.bank = undefined;
   addEvent(s, t, b(`${bank.en} declined the collection${at}: ${why}`, `اعتذر ${bank.ar} عن التحصيل${at}: ${why}`), bank, "banks");
-  notify(st, "trade", s.importer, b(`${bank.en} declined the collection · ${s.id}`, `اعتذر ${bank.ar} عن التحصيل · ${s.id}`), b(`${r ? `Reference ${r}: ` : ""}${why}. Name another bank for it.${goods ? ` The goods are consigned to ${bank.en}: ${orgName(st, s.exporter).en} has the carrier name another consignee.` : ""}`, `${r ? `المرجع ${r}: ` : ""}${why}. سمّوا بنكاً آخر له.${goods ? ` والبضاعة مرسلة إلى ${bank.ar}: يطلب المورد ${orgName(st, s.exporter).ar} من الناقل تسمية مرسل إليه آخر.` : ""}`), `/trade/shipment/?id=${s.id}`, { mail: "update" });
+  notify(st, "trade", s.importer, b(`${bank.en} declined the collection · ${s.id}`, `اعتذر ${bank.ar} عن التحصيل · ${s.id}`), b(`${r ? `Reference ${r}. ` : ""}Its reason: ${why}. Name another bank for it.${goods ? ` The goods are consigned to ${bank.en}: ${orgName(st, s.exporter).en} has the carrier name another consignee.` : ""}`, `${r ? `المرجع ${r}. ` : ""}سببه: ${why}. سمّوا بنكاً آخر له.${goods ? ` والبضاعة مرسلة إلى ${bank.ar}: يطلب المورد ${orgName(st, s.exporter).ar} من الناقل تسمية مرسل إليه آخر.` : ""}`), `/trade/shipment/?id=${s.id}`, { mail: "update" });
   const stray = goods ? b(` The goods are consigned to ${bank.en}, which hasn't agreed to them and need not take delivery. Have the carrier name another consignee.`, ` والبضاعة مرسلة إلى ${bank.ar} الذي لم يوافق عليها ولا يلزمه استلامها. اطلبوا من الناقل تسمية مرسل إليه آخر.`) : b("", "");
-  if (st.orgs[s.exporter]) notify(st, wsOf(st, s.exporter), s.exporter, b(`${bank.en} declined the collection · ${s.id}`, `اعتذر ${bank.ar} عن التحصيل · ${s.id}`), b(`Your documents go to the bank ${orgName(st, s.importer).en} names next.${stray.en}`, `تذهب مستنداتكم إلى البنك الذي يسمّيه المستورد ${orgName(st, s.importer).ar} تالياً.${stray.ar}`), fileHref(wsOf(st, s.exporter), s.id), { mail: goods ? "correction" : "update" });
-  audit(st, a, "trade", b(`Declined the collection on ${s.id}${at}`, `اعتذر عن التحصيل في ${s.id}${at}`));
+  if (st.orgs[s.exporter]) notify(st, wsOf(st, s.exporter), s.exporter, b(`${bank.en} declined the collection · ${s.id}`, `اعتذر ${bank.ar} عن التحصيل · ${s.id}`), b(`Its reason: ${why}. Your documents go to the bank ${orgName(st, s.importer).en} names next.${stray.en}`, `سببه: ${why}. تذهب مستنداتكم إلى البنك الذي يسمّيه المستورد ${orgName(st, s.importer).ar} تالياً.${stray.ar}`), fileHref(wsOf(st, s.exporter), s.id), { mail: goods ? "correction" : "update" });
+  // (its own record of its answer, which the file no longer shows it: its reference and its reason; manual run M9 F97)
+  audit(st, a, "trade", b(`Declined the collection on ${s.id}${at}: ${why}`, `اعتذر عن التحصيل في ${s.id}${at}: ${why}`));
 }
 
 /**
@@ -6178,7 +6188,9 @@ export function addPersonAt(st: State, a: Actor, org: string, m: NewMember & { p
   const email = m.email.trim().toLowerCase();
   // a line's, agent's or bank's desk named by its mailbox (it opened the links Sila sent): opening its account gives
   // that mailbox a name and a seat, rather than a second person with the same address
-  const desk = o.kind === "carrier" || o.kind === "bank" ? Object.values(st.people).find((x) => x.org === org && !x.left && x.unnamed && !x.invited && x.email?.trim().toLowerCase() === email) : undefined;
+  // (named or not: whoever signed on the bank's link named themselves, and is still that mailbox with no account;
+  // manual run M6, 12 November: "Someone there already has this e-mail" for the bank's own contact)
+  const desk = o.kind === "carrier" || o.kind === "bank" ? Object.values(st.people).find((x) => x.org === org && !x.left && !x.invited && x.email?.trim().toLowerCase() === email) : undefined;
   need(!!desk || !Object.values(st.people).some((x) => x.org === org && !x.left && x.email?.trim().toLowerCase() === email), "already_on_team", "Someone there already has this e-mail", "لدى أحد العاملين هناك هذا البريد الإلكتروني");
   const id = desk?.id ?? `p-${uid("").toLowerCase().slice(1, fabricating() ? 9 : undefined)}`;
   const name = { en: m.name.trim(), ar: m.name.trim() };

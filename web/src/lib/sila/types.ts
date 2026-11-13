@@ -761,6 +761,9 @@ export type Request = {
   /** Sila e-mailed the link; the link was first opened. */
   sent?: string;
   opened?: string;
+  /** The last time a document was added to it (another asked on the same link): an e-mail or an opening from before
+   * that wasn't of this ask (manual runs M5, M8: "it has been opened" seconds after customs' ask was passed on). */
+  lastAsked?: string;
   /** The last reminder, which adds to this open request rather than starting another. */
   reminded?: string;
   /** A bank's exchange space: open until this moment, or until the importer closes it. */

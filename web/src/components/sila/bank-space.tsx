@@ -8,10 +8,10 @@ import { ArrowUpRight, Landmark, Plus } from "lucide-react";
 import { fmtDate, kwDay } from "@/lib/format";
 import { COUNTRY, docOn } from "@/lib/sila/catalog";
 import { BANK_DOCS, creditNames, creditOf, notForBank } from "@/lib/sila/bank";
-import { isOpen, partnersOf } from "@/lib/sila/engine";
+import { banksToName, isOpen } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import { closeBankSpace, nameBank, nameSellerBank, askAnotherBank, recordBankRelease, recordGuarantee, returnGuarantee, returnGuaranteeToBank, cancelGuarantee, shareWithBank } from "@/lib/sila/store";
-import { banksHere } from "@/lib/sila/banks";
+import { bankEmailDomain, banksHere, kwBank, TEST_BANK } from "@/lib/sila/banks";
 import type { Shipment } from "@/lib/sila/types";
 import {   currentDocs, released } from "@/lib/sila/view";
 import { useT } from "../i18n-provider";
@@ -21,13 +21,13 @@ import { anotherBankWords, bankReleaseWords,   nameBankWords, recordGuaranteeWor
 import { clock } from "@/lib/sila/env";
 import { SignDrawer } from "../sign-drawer";
 import { HOME } from "@/lib/sila/home";
-import { BANK_SPACE_UI } from "@/lib/sila/bank-ui";
+import { BANK_SPACE_UI, bankEmailHint } from "@/lib/sila/bank-ui";
 import { UI } from "@/lib/sila/ui-words";
 
 const isEmail = (x: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x.trim());
 
 /** The banks this importer has shared a file with: picked again by name, without their e-mail. */
-const banksOf = (me: Me) => [...new Set([...me.st.requests.filter((r) => r.from === me.org.id).map((r) => r.to), ...partnersOf(me.st, me.org.id)])].filter((o) => me.st.orgs[o]?.kind === "bank" && !me.st.orgs[o].removed);
+const banksOf = (me: Me, s?: Shipment) => banksToName(me.st, me.org.id, s);
 
 /**
  * The importer's exchange space with its bank on this file: what it shared and what it asked for, until the space
@@ -92,7 +92,7 @@ function ShareWithBank({ s, me, bank: given, onClose }: { s: Shipment; me: Me; b
   const { L, lang } = useT();
   const say = useSay();
   const st = me.st;
-  const known = banksOf(me);
+  const known = banksOf(me, s);
   const [bank, setBank] = useState(given || known[0] || "__new");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -105,7 +105,7 @@ function ShareWithBank({ s, me, bank: given, onClose }: { s: Shipment; me: Me; b
   const [picked, setPicked] = useState<string[]>([]);
   const [ask, setAsk] = useState<string[]>(() => askable.filter((i) => i.type === "LC").map((i) => i.key));
   const toggle = (xs: string[], set: (v: string[]) => void, x: string) => set(xs.includes(x) ? xs.filter((y) => y !== x) : [...xs, x]);
-  const bankOk = bank !== "__new" || (!!name.trim() && isEmail(email));
+  const bankOk = bank !== "__new" || (!!name.trim() && isEmail(email) && !bankEmailDomain(st.orgs, name, email));
   const send = () => { shareWithBank(me.actor, s.id, target === "__new" ? { name: name.trim(), email: email.trim(), country: HOME.country } : target, picked, ask); onClose(); };
   return (
     <Modal open wide onClose={onClose} title={say(BANK_SPACE_UI.sendToYourBank)}
@@ -124,7 +124,7 @@ function ShareWithBank({ s, me, bank: given, onClose }: { s: Shipment; me: Me; b
           )}
           {bank === "__new" && <>
             <div><label className={label} htmlFor="bs-name">{say(BANK_SPACE_UI.bank)}</label><BankPick id="bs-name" value={name} onChange={setName} /></div>
-            <div><label className={label} htmlFor="bs-email">{say(BANK_SPACE_UI.yourContactSEMail)}</label><input id="bs-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} className={cx(field, "ltr")} /></div>
+            <div><label className={label} htmlFor="bs-email">{say(BANK_SPACE_UI.yourContactSEMail)}</label><input id="bs-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} className={cx(field, "ltr")} /><EmailHint name={name} /></div>
           </>}
         </section>
         {askable.length > 0 && (
@@ -179,11 +179,11 @@ function BankPick({ id, value, onChange }: { id: string; value: string; onChange
  */
 export function NameBank({ s, me, open, onClose }: { s: Shipment; me: Me; open: boolean; onClose: () => void }) {
   const say = useSay();
-  const known = banksOf(me);
+  const known = banksOf(me, s);
   const [bank, setBank] = useState(known[0] ?? "__new");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
-  const ok = bank !== "__new" || (!!name && isEmail(email));
+  const ok = bank !== "__new" || (!!name && isEmail(email) && !bankEmailDomain(me.st.orgs, name, email));
   // under a credit still to come, naming the bank asks it for the credit in the same act, with what the importer applies
   // with: the supplier's proforma invoice (and the contract, when one is on the file); nothing else goes to it
   const credit = s.checklist.find((i) => i.type === "LC" && i.owner === s.importer && isOpen(i));
@@ -214,6 +214,13 @@ export function NameBank({ s, me, open, onClose }: { s: Shipment; me: Me; open: 
 }
 
 /** The bank to name or to ask: one the importer has worked with on Sila, or one licensed in Kuwait with its contact's e-mail. */
+/** The domain a licensed bank's contact address is at, under its field (the same rule naming it holds to: banks.ts bankEmailDomain). */
+function EmailHint({ name }: { name: string }) {
+  const say = useSay(), bank = kwBank(name);
+  if (!bank || bank.id === TEST_BANK.id || !bank.domains[0]) return null;
+  return <p className="mt-1 text-[12px] text-muted">{say(bankEmailHint(bank.domains[0]))}</p>;
+}
+
 function BankChoice({ id, known, me, bank, setBank, name, setName, email, setEmail }: { id: string; known: string[]; me: Me; bank: string; setBank: (v: string) => void;
   name: string; setName: (v: string) => void; email: string; setEmail: (v: string) => void }) {
   const { L } = useT();
@@ -233,7 +240,7 @@ function BankChoice({ id, known, me, bank, setBank, name, setName, email, setEma
     )}
     {bank === "__new" && <div className="grid gap-3 sm:grid-cols-2">
       <div><label className={label} htmlFor={`${id}-name`}>{known.length ? say(BANK_SPACE_UI.whichBank) : say(BANK_SPACE_UI.bank)}</label><BankPick id={`${id}-name`} value={name} onChange={setName} /></div>
-      <div><label className={label} htmlFor={`${id}-email`}>{say(BANK_SPACE_UI.yourContactSEMail)}</label><input id={`${id}-email`} type="email" value={email} onChange={(e) => setEmail(e.target.value)} className={cx(field, "ltr")} /></div>
+      <div><label className={label} htmlFor={`${id}-email`}>{say(BANK_SPACE_UI.yourContactSEMail)}</label><input id={`${id}-email`} type="email" value={email} onChange={(e) => setEmail(e.target.value)} className={cx(field, "ltr")} /><EmailHint name={name} /></div>
     </div>}
   </>);
 }
@@ -241,11 +248,11 @@ function BankChoice({ id, known, me, bank, setBank, name, setName, email, setEma
 /** The credit asked of another bank before one is issued: the first bank's request is withdrawn (askAnotherBank). */
 export function AnotherBank({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => void }) {
   const say = useSay();
-  const known = banksOf(me).filter((o) => o !== s.bank);
+  const known = banksOf(me, s).filter((o) => o !== s.bank);
   const [bank, setBank] = useState(known[0] ?? "__new");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
-  const ok = bank !== "__new" || (!!name && isEmail(email));
+  const ok = bank !== "__new" || (!!name && isEmail(email) && !bankEmailDomain(me.st.orgs, name, email));
   const w = anotherBankWords(me.st, s);
   const ask = () => { askAnotherBank(me.actor, s.id, bank === "__new" ? { name, email: email.trim(), country: HOME.country } : bank); onClose(); };
   return (

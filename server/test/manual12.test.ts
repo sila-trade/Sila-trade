@@ -2,11 +2,18 @@ import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
 import { entryMissing, entryProblem, startEntry, toOrderOffered } from "@core/entry-rules";
 import { packedLines, sheetRows, sheetSource } from "@core/filing";
-import { goodToAdd, goodsLines } from "@core/engine";
+import { banksToName, goodToAdd, goodsLines } from "@core/engine";
 import { signalsOf } from "@core/signals";
 import { overviewWords } from "@core/file-words";
 import { canUndoReview } from "@core/policy";
+import { collectionInstructionCard } from "@core/party-cards";
+import { collectionCard } from "@core/bank-card";
+import { collectionStepsWords } from "@core/bank-words";
+import { openedSinceAsked } from "@core/engine";
+
+import { partyFilePage } from "@core/file-page";
 import { antiDumping, antiDumpingSaid } from "@core/regulation/antidumping";
+import { bankEmailDomain } from "@core/banks";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
@@ -155,5 +162,111 @@ describe("an insurance certificate's voyage by land ends at a Kuwaiti border pos
     expect(entryProblem("INSCERT", e, tx)).toBeNull();
     // a place typed but not picked still waits for a pick
     expect(entryProblem("INSCERT", { ...e, pod: "Nuwaiseb" }, tx)).toBe("Pick the places of the voyage from the list.");
+  });
+});
+
+describe("Sila's reviewer opens the account of a bank named by e-mail, its contact named on the link (D516, M6 F68)", () => {
+  it("the bank's link desk is given its seat, though it named itself when it signed", () => {
+    const id = open({ payment: "lc" });
+    COMMANDS.shareWithBank(st, imp, id, { name: "Sila Test Bank", email: "tf@silatestbank.example", country: "KW" }, [], [item(id, "LC")!.key]);
+    const bank = file(id).bank!;
+    const desk = Object.values(st.people).find((p) => p.org === bank)!;
+    // (signing an act on its link it gave its name: no longer an unnamed mailbox)
+    desk.name = { en: "Rania Haddad", ar: "Rania Haddad" }; delete desk.unnamed;
+    st.orgs[bank].member = true;
+    expect(() => COMMANDS.addPersonAt(st, { org: "sila", person: "p-mariam" }, bank, { name: "Rania Haddad", email: "tf@silatestbank.example" } as never)).not.toThrow();
+    expect(Object.values(st.people).filter((p) => p.org === bank && !p.left && p.email === "tf@silatestbank.example")).toHaveLength(1);
+    expect(st.people[desk.id].invited).toBeTruthy();
+  });
+});
+
+describe("the bank that declined a file's collection isn't offered for it again (D517, M9 F98)", () => {
+  it("named and declined: gone from the list for this file, still there for others", () => {
+    const id = open({ payment: "cad", billKind: "paper", etd: "2026-09-28", eta: "2026-10-20" });
+    COMMANDS.nameBank(st, imp, id, { name: "Sila Test Bank", email: "tf@silatestbank.example", country: "KW" });
+    const bank = file(id).bank!;
+    expect(banksToName(st, "gulf", file(id))).toContain(bank);
+    file(id).collecting = { org: bank, answer: "declined", at: AT, by: "p-x", ref: "", reason: "interest term" };
+    expect(banksToName(st, "gulf", file(id))).not.toContain(bank);
+    expect(banksToName(st, "gulf")).toContain(bank);
+  });
+});
+
+describe("a declined collection: the supplier hears the bank's reason, and its instruction waits for the next bank (D518, M9 F96)", () => {
+  it("the reason in the supplier's notice; the instruction not said to have gone", () => {
+    const id = open({ payment: "cad", collection: "dp", billKind: "paper", etd: "2026-09-28", eta: "2026-10-20" });
+    COMMANDS.nameBank(st, imp, id, "qibla");
+    file(id).collectionTerms = { account: "KW81CBKU0000000000001234560101", charges: "drawer", protest: false, onUnpaid: "hold", at: AT } as never;
+    COMMANDS.answerCollection(st, actor("qibla"), id, false, "QB-9", "We don't take collections on this route");
+    expect(JSON.stringify([st.notices, st.mails])).toContain("Its reason: We don't take collections on this route. Your documents go to the bank");
+    const sub = collectionInstructionCard(st, file(id), actor("ningbo"))!.sub!.en;
+    expect(sub).not.toMatch(/went with your documents/);
+    expect(sub).toMatch(/goes with your documents to the bank .* names next/);
+  });
+});
+
+describe("the collecting bank sees the seller's collection instruction before it agrees to handle the collection (D520, M9 F94)", () => {
+  it("its terms and other instructions under the bank's steps, on its page as the walks read it", () => {
+    const id = open({ payment: "cad", collection: "dp", billKind: "paper", etd: "2026-09-28", eta: "2026-10-20" });
+    COMMANDS.nameBank(st, imp, id, "qibla");
+    file(id).collectionTerms = { account: "KW81CBKU0000000000001234560101", charges: "drawee", protest: false, onUnpaid: "return", other: "Interest at 12% a year from presentation.", at: AT } as never;
+    const m = collectionCard(st, file(id), "qibla", actor("qibla"))!;
+    expect(m.answerCollection).toBeTruthy();
+    expect(m.terms.map((r) => r.heading.en)).toEqual(["Collection instruction", "Other instructions"]);
+    expect(m.terms[0].line!.en).toMatch(/^Proceeds to KW81CBKU0000000000001234560101\. Charges for the importer\. If unpaid, return the documents\./);
+    expect(m.terms[1].line!.en).toBe("Interest at 12% a year from presentation.");
+    const page = partyFilePage(st, file(id), "qibla", actor("qibla"));
+    expect(page.find((x) => x.id === "the collection's steps")?.rows?.[0].heading.en).toBe("Collection instruction");
+  });
+});
+
+describe("a bank that declined a collection keeps its own record of the answer (D522, M9 F97)", () => {
+  it("its activity holds its reference and its reason", () => {
+    const id = open({ payment: "cad", collection: "dp", billKind: "paper", etd: "2026-09-28", eta: "2026-10-20" });
+    COMMANDS.nameBank(st, imp, id, "qibla");
+    COMMANDS.answerCollection(st, actor("qibla"), id, false, "QB-9", "We don't take collections on this route.");
+    expect(st.audit.some((x) => x.org === "qibla" && x.what.en === `Declined the collection on ${id} (QB-9): We don't take collections on this route`)).toBe(true);
+  });
+});
+
+describe("naming a licensed bank asks for an address at its domain before it is sent (D523, M6 F3)", () => {
+  it("the form's rule and the command's are one: a gmail address waits, the bank's own goes", () => {
+    expect(bankEmailDomain(st.orgs, "Gulf Bank", "trade.finance@gmail.com")).toBe("gulfbank.com.kw");
+    expect(bankEmailDomain(st.orgs, "Gulf Bank", "tf@gulfbank.com.kw")).toBeUndefined();
+    expect(bankEmailDomain(st.orgs, "Sila Test Bank", "tf@gmail.com")).toBeUndefined();
+    const id = open({ payment: "cad", collection: "dp", billKind: "paper", etd: "2026-09-28", eta: "2026-10-20" });
+    expect(() => COMMANDS.nameBank(st, imp, id, { name: "Gulf Bank", email: "trade.finance@gmail.com", country: "KW" })).toThrow(/gulfbank\.com\.kw/);
+  });
+});
+
+describe("a link opened before another document was asked on it isn't said to be opened for it (D524, M5 F35, M8 F56)", () => {
+  it("opened, then asked more: not opened since; opened again: opened", () => {
+    // (a seeded file under way whose supplier's link is open: the first where what it is asked now isn't held back)
+    setEnv({ now: () => Date.parse(AT) + 3_600_000 });
+    const r = st.requests.filter((x) => x.state === "open" && !x.until && st.shipments.some((s) => s.id === x.shipment && s.exporter === x.to && !s.cancelled)).find((x) => {
+      if (!x.opened) x.opened = AT;
+      const n = x.keys.length;
+      try { COMMANDS.askDocument(st, actor(file(x.shipment).importer), x.shipment, "EXPDEC" as never, x.to); } catch { return false; }
+      return x.keys.length > n;
+    })!;
+    const sup = r.to;
+    expect(r.lastAsked, JSON.stringify(r)).toBe(new Date(Date.parse(AT) + 3_600_000).toISOString());
+    expect(openedSinceAsked(r)).toBe(false);
+    setEnv({ now: () => Date.parse(AT) + 7_200_000 });
+    COMMANDS.openedLink(st, actor(sup), r.token);
+    expect(openedSinceAsked(r)).toBe(true);
+  });
+});
+
+describe("a set Sila sent for the seller says who signed each document (D525, M5 F33)", () => {
+  it("the carrier's bill among them: each by the company that issued it, not the seller", () => {
+    const id = open({ payment: "cad", collection: "dp", billKind: "paper", etd: "2026-09-28", eta: "2026-10-20" });
+    COMMANDS.nameBank(st, imp, id, "qibla");
+    const mine = Object.values(st.docs).find((d) => d.submittedBy === "ningbo") ?? Object.values(st.docs)[0];
+    const theirs = Object.values(st.docs).find((d) => d.submittedBy && d.submittedBy !== "ningbo")!;
+    st.bankSets = [...(st.bankSets ?? []), { id: "BS-T1", shipment: id, org: "ningbo", to: "qibla", docs: [mine.id, theirs.id], at: AT, presentedAt: AT, auto: true } as never];
+    expect(collectionStepsWords(st, file(id), "qibla")!.sentBy!.en).toMatch(/each signed by the company that issued it\.$/);
+    st.bankSets = st.bankSets.map((x) => x.id === "BS-T1" ? { ...x, docs: Object.values(st.docs).filter((d) => d.submittedBy === "ningbo").slice(0, 2).map((d) => d.id) } : x);
+    expect(collectionStepsWords(st, file(id), "qibla")!.sentBy!.en).toMatch(/ signed each\.$/);
   });
 });

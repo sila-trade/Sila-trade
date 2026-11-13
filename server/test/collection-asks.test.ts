@@ -27,11 +27,13 @@ beforeEach(() => {
 });
 
 describe("a collection opened, its order and its bank's answer pending", () => {
-  it("the supplier reads the order, and the importer waits on the bank to agree to handle the collection", () => {
+  it("the supplier reads the order, and the importer sends the bank the link it agrees to handle the collection from", () => {
+    // (the bank isn't on Sila: it hears of the file only by the link, which leads the importer's own documents; D515)
     const p = planOf("kap");
-    expect(p.body).toMatch(/Meanwhile Siam Tyre Industry reads your order\.$/);
+    expect(p.title).toBe("Send Qibla Bank the link to this file");
+    expect(p.body).toMatch(/It agrees to handle the collection there/);
     expect(p.body).not.toMatch(/sending its documents/);
-    expect(p.also).toContain("Waiting for Qibla Bank to agree to handle the collection");
+    expect(p.also?.some((x) => x.startsWith("Waiting for Siam Tyre Industry to accept your order"))).toBe(true);
   });
   it("once the bank agrees, the line goes", () => {
     COMMANDS.answerCollection(st, bank, id, true, "QB-COL");

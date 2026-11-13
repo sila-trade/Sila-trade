@@ -4,7 +4,7 @@ import { accountLineCard, carriageCard, collectionInstructionCard, eblAccountCar
 import { creditConfirmed, creditOf, creditPending, heldForAdvance, heldForProforma } from "./bank";
 import { creditCancelWords, financingWords } from "./acts-words";
 import { kybStatus } from "./kyb";
-import { amendmentCard, collectionStepList, comingCard, goodsCard, presentCard, presentedCard } from "./bank-card";
+import { amendmentCard, collectionStepList, collectionTermsRows, comingCard, goodsCard, presentCard, presentedCard } from "./bank-card";
 import { guaranteeLine } from "./bills";
 import { askedAgain, billRow, DOC_GROUPS, docAs, docOn, isBill, sellerCarries, TRANSPORT_ITEMS } from "./catalog";
 import { agentOf, handable, handOf, hasArrived, isDeclared, isOpen, orderOf, ruleNote, verifyAsk } from "./engine";
@@ -85,7 +85,9 @@ export function partyFilePage(st: State, s: Shipment, org: string, a: Actor, lea
   const first = presentsFirst(st, s, org, asked), present = presentBlock(st, s, org, a, now);
   const register = opts.register ?? mustRegister(st, s, org);
   const head = o && !own ? linkHeadWords(st, s, o, { from: opts.from, space: bankSpace(st, s, org), now }) : undefined;
-  const steplist: PageBlock = { id: "the collection's steps", shown: !!list, steps: list };
+  // (with the seller's collection instruction under them, which the bank acts on: bank-card.ts collectionTermsRows)
+  const terms = list ? collectionTermsRows(s) : [];
+  const steplist: PageBlock = { id: "the collection's steps", shown: !!list, steps: list, ...(terms.length ? { rows: terms } : {}) };
   // (a block whose card still says its own words: here by its place on the page and whether it shows; one whose card
   // the model carries, with it: the screen draws that, and the walks read it with the page)
   const card = (id: string, shown: boolean, model?: () => unknown): PageBlock => { const m = shown && model ? model() : undefined; return { id, shown, ...(m !== undefined ? { card: m } : {}) }; };

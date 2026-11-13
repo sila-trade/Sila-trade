@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { verifiedAccounts } from "@/lib/sila/kyb";
 import { Fragment, useState } from "react";
 import { Check, Circle, FileStack, FileText, FileUp, Landmark, PackageCheck, Printer, Send } from "lucide-react";
@@ -840,6 +841,8 @@ export function CollectionSteps({ s, me, token, lead }: { s: Shipment; me: Me; t
   return (
     <>
       <StepList className={lead ? "mt-4" : "mt-6"} title={<>{say(w.title)}<TermHelp term="collection" className="ms-1" /></>} status={null} steps={shown} />
+      {/* (the seller's collection instruction, which the bank acts on: its rows in the page model, bank-card.ts collectionTermsRows) */}
+      {m.terms.length > 0 && <dl className="mt-3 space-y-1.5 text-[13px]">{m.terms.map((r) => <div key={r.heading.en}><dt className="inline font-medium">{say(r.heading)}: </dt><dd className="inline whitespace-pre-line">{r.line && say(r.line)}</dd></div>)}</dl>}
       <DocModal docId={view} st={st} me={me} onClose={() => setView(null)} />
     </>
   );
@@ -858,7 +861,7 @@ function RecordAnswer({ s, me, set, acts, initial, answered, label }: { s: Shipm
 
 /** The bank named for a collection takes it on, under its reference, or declines it with its reason. */
 function AnswerCollection({ s, me }: { s: Shipment; me: Me }) {
-  const say = useSay();
+  const say = useSay(), router = useRouter();
   const [why, setWhy] = useState("");
   const [ref, setRef] = useState("");
   const [declining, setDeclining] = useState(false);
@@ -869,14 +872,16 @@ function AnswerCollection({ s, me }: { s: Shipment; me: Me }) {
       <p className="text-muted">{say(w.body)}</p>
       {s.bankHold?.bank === me.org.id && <p className="text-fg">{say(BANK_ACTS_UI.theGoodsAreConsignedTo)}</p>}
       {/* its own reference for the collection, as its system numbers it: the parties quote it to it */}
-      {!declining && <div className="max-w-xs"><label className={label} htmlFor="col-ref">{say(BANK_ACTS_UI.yourReferenceForTheCollection)}</label><input id="col-ref" value={ref} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr")} /></div>}
+      {/* (declining too: a bank gives its reference either way, manual run M9) */}
+      {<div className="max-w-xs"><label className={label} htmlFor="col-ref">{say(BANK_ACTS_UI.yourReferenceForTheCollection)}</label><input id="col-ref" value={ref} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr")} /></div>}
       {declining && <div><label className={label} htmlFor="col-why">{say(w.why)}</label><textarea id="col-why" rows={3} value={why} onChange={(e) => setWhy(e.target.value)} className={field} /></div>}
       <div className="flex flex-wrap gap-2">
         {!declining ? <>
           <button onClick={() => answerCollection(me.actor, s.id, true, ref.trim())} className={btn.primary}>{say(BANK_ACTS_UI.handleTheCollection)}</button>
           <button onClick={() => setDeclining(true)} className={btn.secondary}>{say(UI.declineIt)}</button>
         </> : <>
-          <button disabled={!why.trim()} onClick={() => answerCollection(me.actor, s.id, false, "", why.trim())} className={btn.danger}>{say(BANK_ACTS_UI.declineTheCollection)}</button>
+          {/* (declined, the file is no longer its to see: back to its files, its answer kept in its activity; M9 F97) */}
+          <button disabled={!why.trim()} onClick={async () => { await answerCollection(me.actor, s.id, false, ref.trim(), why.trim()); router.push("/trade/shipments/"); }} className={btn.danger}>{say(BANK_ACTS_UI.declineTheCollection)}</button>
           <button onClick={() => { setDeclining(false); setWhy(""); }} className={btn.ghost}>{say(UI.cancel)}</button>
         </>}
       </div>

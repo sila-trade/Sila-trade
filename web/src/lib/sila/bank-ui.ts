@@ -104,6 +104,9 @@ export const BANK_ACTS_UI = {
   yourReferenceOptional: b("Your reference (optional)", "مرجعكم (اختياري)"),
 } as const;
 
+/** Under a new bank's contact e-mail, once it is picked from the licensed banks: the domain the address is at (banks.ts bankEmailDomain). */
+export const bankEmailHint = (domain: string): Bi => ({ en: `An address at ${domain}: the bank's link goes there.`, ar: `عنوان لدى ${domain}: يُرسل رابط البنك إليه.` });
+
 export const BANK_SPACE_UI = {
   anotherBank: b("Another bank", "بنك آخر"),
   askTheBankToUpload: b("Ask the bank to upload", "اطلبوا من البنك رفع"),

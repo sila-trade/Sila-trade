@@ -3580,9 +3580,12 @@ on("paths")("the paths that go wrong", () => {
     expect(() => COMMANDS.sendAdvice(st, actor("qibla"), id, set.id, { name: "a.pdf", size: 10 }, { number: "QB-ADV", currency: "USD" })).toThrow(expect.objectContaining({ code: "bad_advice" }));
     expect(() => COMMANDS.sendAdvice(st, actor("qibla"), id, set.id, { name: "a.pdf", size: 10 }, { number: "QB-ADV", currency: "USD", total: 1000, validUntil: "the end of the month" })).toThrow(expect.objectContaining({ code: "bad_day" }));
     expect(() => COMMANDS.sendAdvice(st, actor("gulf"), id, set.id, { name: "a.pdf", size: 10 }, { number: "QB-ADV", currency: "USD", total: 1000 })).toThrow(expect.objectContaining({ code: "not_now" }));
+    // (the seller's instruction puts the collection charges on the importer: its lead says so; D521, M9 F95)
+    file().collectionTerms!.charges = "drawee";
     COMMANDS.sendAdvice(st, actor("qibla"), id, set.id, { name: "a.pdf", size: 10 }, { number: "QB-ADV", currency: "USD", total: 1000, validUntil: iso(now + 3 * DAY) });
     expect(sets()[0].acts?.at(-1)).toMatchObject({ kind: "presented", ref: "QB-ADV" });
     expect(titleOf("gulf")).toBe(as("Pay Qibla Bank USD 1,000 for the documents"));
+    expect(bodyOf("gulf")).toMatch(asRe(/The collection charges are yours under .+ collection instruction: the request states them\./));
     expect(bodyOf("gulf")).toMatch(asRe(/Pay USD 1,000 by .* through Qibla Bank, at the branch or in its online banking, as its request says\./));
     // a new advice in its place while the importer hasn't answered; none once it has
     COMMANDS.sendAdvice(st, actor("qibla"), id, set.id, { name: "b.pdf", size: 10 }, { number: "QB-ADV-2", currency: "USD", total: 1010 });

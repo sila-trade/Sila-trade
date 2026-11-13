@@ -256,7 +256,7 @@ export const instructCollection = (a: Actor, ...args: Args<"instructCollection">
 export const refuseCollection = (a: Actor, ...args: Args<"refuseCollection">) => { command("refuseCollection", a, ...args); };
 export const declineCredit = (a: Actor, ...args: Args<"declineCredit">) => { command("declineCredit", a, ...args); };
 export const declineAmendment = (a: Actor, ...args: Args<"declineAmendment">) => { command("declineAmendment", a, ...args); };
-export const answerCollection = (a: Actor, ...args: Args<"answerCollection">) => { command("answerCollection", a, ...args); };
+export const answerCollection = (a: Actor, ...args: Args<"answerCollection">) => command("answerCollection", a, ...args);
 export const answerOrder = (a: Actor, ...args: Args<"answerOrder">) => { command("answerOrder", a, ...args); };
 export const answerOrderChange = (a: Actor, ...args: Args<"answerOrderChange">) => { command("answerOrderChange", a, ...args); };
 export const withdrawOrderChange = (a: Actor, ...args: Args<"withdrawOrderChange">) => { command("withdrawOrderChange", a, ...args); };

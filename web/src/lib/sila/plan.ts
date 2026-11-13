@@ -6,7 +6,7 @@ import { fmtDate, fmtWhen, kwDay, relDays, sentences } from "../format";
 import { billForm, CARRIAGE_TYPES, DOC, docOn, docsNamed, dueWords, hasAgent, incotermOf, POSTS, readField, sellerCarries, TRANSPORT_ITEMS, isBill, billRow, transportRowType } from "./catalog";
 import { sheetAs, whoTo } from "./guide";
 import { askVsInvoiceWords, comingAsReadyWords } from "./bank-words";
-import { agentOf, amendmentWaiting, underHouseBill, fileParties, askedOnly, askersOf, cmpDate, billsAwaited, DAY, collectingOf, handable, handOf, deliveredAgainst, hasArrived, heldByBank, isActionable, isClosed, isDeclared, isDueSoon, isLater, isOpen, isOverdue, askedRecently, orderOf, preparable, reusedHere, remindedToday as askedToday, ruleNote, waitsFor, shipped as transportIn, CHECK, arrivalCome } from "./engine";
+import { openedSinceAsked, agentOf, amendmentWaiting, underHouseBill, fileParties, askedOnly, askersOf, cmpDate, billsAwaited, DAY, collectingOf, handable, handOf, deliveredAgainst, hasArrived, heldByBank, isActionable, isClosed, isDeclared, isDueSoon, isLater, isOpen, isOverdue, askedRecently, orderOf, preparable, reusedHere, remindedToday as askedToday, ruleNote, waitsFor, shipped as transportIn, CHECK, arrivalCome } from "./engine";
 import { permitsFirst, stepRank } from "./process";
 import { addsFor, approveBlockers, billAtBank, correctionsOpen, eblHeld, flags, prepareBlockers, refusals, sendsFor, submitBlockers } from "./procedure";
 import type { Blocker } from "./refuse";
@@ -928,10 +928,13 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
       primary: { ...openDocs, label: fin === "murabaha" ? tx("Open the contract", "افتحوا العقد") : tx("Open the trust receipt", "افتحوا إيصال الأمانة") }, secondary: message(s.bank) };
     // a request for another amount than the invoice: the importer settles the difference with its seller first (Y7)
     const vs = askVsInvoice(st, atBank), vsNote = vs ? ` ${L(askVsInvoiceWords(vs, requestName(s), seller, "importer", da))}` : "";
+    // (the charges the seller's collection instruction puts on the importer, which the bank's request adds: URC 522
+    // Art. 21; manual run M9 F95, 13 November)
+    const charges = s.payment === "cad" && s.collectionTerms?.charges === "drawee" ? ` ${tx(`The collection charges are yours under ${owns(seller)} collection instruction: the request states them.`, `ورسوم التحصيل عليكم بموجب تعليمات التحصيل من ${seller}: يذكرها الطلب.`)}` : "";
     return { tone: "do", title: da ? tx(`Accept the draft for ${money(adv.currency, adv.amount)} at ${bankName}`, `اقبلوا الكمبيالة بمبلغ ${money(adv.currency, adv.amount)} لدى ${bankName}`) : tx(`Pay ${bankName} ${adviceTotal(adv)} for the documents`, `ادفعوا ${arFor(bankName)} ${adviceTotal(adv)} مقابل المستندات`),
       body: `${anew}${tx(`${bankName} presented ${docsOf} to you on ${day(lastAct.at, "en")} with its ${requestName(s).en}${no}${da && s.collectionTerms?.tenor ? `, the draft at ${tenorText(s.collectionTerms.tenor).en}` : ""}.`, `قدّم ${bankName} ${docsOf} إليكم في ${day(lastAct.at, "ar")} مع ${requestName(s).ar}${no}${da && s.collectionTerms?.tenor ? `، والكمبيالة لأجل ${tenorText(s.collectionTerms.tenor).ar}` : ""}.`)} ${da
         ? tx(`Sign your acceptance on the draft at the bank${payByOf(adv.payBy).en}, then mark it accepted here, and the bank releases the documents to you${ebl}. You can also refuse it, with your reasons.`, `وقّعوا قبولكم على الكمبيالة لدى البنك${payByOf(adv.payBy).ar}، ثم علّموها مقبولة هنا ليفرج البنك عن المستندات إليكم${ebl}. ويمكنكم رفضها مع ذكر أسبابكم.`)
-        : `${L(adviceLine(adv, bankBi))} ${tx(`Then mark it paid here, and the bank releases the documents to you${ebl} once it has the funds. You can also refuse them, with your reasons.`, `ثم علّموه مسدّداً هنا، فيفرج البنك عن المستندات إليكم${ebl} بعد وصول المبلغ إليه. ويمكنكم رفضها مع ذكر أسبابكم.`)}`}${vsNote}`,
+        : `${L(adviceLine(adv, bankBi))} ${tx(`Then mark it paid here, and the bank releases the documents to you${ebl} once it has the funds. You can also refuse them, with your reasons.`, `ثم علّموه مسدّداً هنا، فيفرج البنك عن المستندات إليكم${ebl} بعد وصول المبلغ إليه. ويمكنكم رفضها مع ذكر أسبابكم.`)}`}${charges}${vsNote}`,
       primary: { ...openDocs, label: tx("Open the request", "افتحوا الطلب") }, secondary: message(s.bank) };
   };
 
@@ -2084,6 +2087,25 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     body: tx(`${name(s.importer)} has ordered ${lowerFirst(L(s.goods))} from you. Review the order, and once you accept it, Sila asks you for the shipping documents.`,
       `طلب المستورد ${name(s.importer)} منكم ${L(s.goods)}. راجعوا الطلب، وبعد قبوله تطلب منكم صلة مستندات الشحن.`),
     primary: { kind: "link", href: "#order", label: tx("Read the order", "اقرؤوا الطلب") }, secondary: message(s.importer) };
+  // (ahead of the importer's own documents: the bank acts on the file only once it has the link, and an import approval
+  // still to send hid it; manual runs M6 and M9, 12 and 13 November)
+  // a bank that isn't on Sila hears of the file from the importer, who sends it the link: a collecting bank takes the
+  // collection on there (URC 522 Art. 1(c)) and the seller's documents go to it; a bank asked for a document (the credit)
+  // sends it there. Before waiting on anyone else: until then the bank knows nothing of the file
+  // (never ahead of settling with it once the seller's documents are in: outsideBank below)
+  if (!(isImporter && canRecordBankRelease(st, s, me.actor) && !s.checklist.some((i) => i.owner === s.exporter && isOpen(i)))) {
+    const collecting = s.payment === "cad" && !!s.bank && !collectingOf(s);
+    const owed = othersNow.filter((i) => st.orgs[i.owner]?.kind === "bank" && !!bankLink(i.owner));
+    const bank = collecting && bankLink() ? s.bank : owed[0]?.owner;
+    const send = bank ? bankLink(bank) : undefined;
+    if (send && bank) {
+      const asked = owed.filter((i) => i.owner === bank);
+      return { tone: "do", title: tx(`Send ${name(bank)} the link to this file`, `أرسلوا إلى ${name(bank)} رابط هذا الملف`),
+        body: `${tx(`${name(bank)} isn't on Sila and Sila doesn't e-mail it, so send it the link the way you usually reach it.`, `${name(bank)} غير مسجّل في صلة ولا ترسل إليه صلة بريداً، فأرسلوا إليه الرابط بالطريقة التي تتواصلون بها عادة.`)} ${collecting && bank === s.bank
+          ? tx(`It agrees to handle the collection there, and ${owns(name(s.exporter))} documents go to it for collection.`, `فيقبل التحصيل منه، وتُرسل إليه مستندات ${name(s.exporter)} للتحصيل.`)
+          : tx(`It sends ${asked.length === 1 ? doc(asked[0]) : lowerFirst(list(asked))} there.`, `ويرسل منه ${asked.length === 1 ? doc(asked[0]) : list(asked)}.`)}`,
+        primary: send, ...(message(bank) ? { secondary: message(bank) } : {}) };
+    } }
   if (mineNow.length) {
     // under a collection the supplier's documents and the bill wait on the bank: naming it comes before the rest
     if (bankToName && (mineNow[0].type === "LC" || s.payment === "cad")) return nameBank();
@@ -2395,21 +2417,6 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
   if (isImporter && canRecordBankRelease(st, s, me.actor) && !s.checklist.some((i) => i.owner === s.exporter && isOpen(i))) return outsideBank();
   // under a credit the supplier's proforma comes first: the importer applies to its bank with it
   if (bankToName && !(s.payment === "lc" && s.checklist.some((i) => i.type === "PROFORMA" && isOpen(i)))) return nameBank();
-  // a bank that isn't on Sila hears of the file from the importer, who sends it the link: a collecting bank takes the
-  // collection on there (URC 522 Art. 1(c)) and the seller's documents go to it; a bank asked for a document (the credit)
-  // sends it there. Before waiting on anyone else: until then the bank knows nothing of the file
-  { const collecting = s.payment === "cad" && !!s.bank && !collectingOf(s);
-    const owed = othersNow.filter((i) => st.orgs[i.owner]?.kind === "bank" && !!bankLink(i.owner));
-    const bank = collecting && bankLink() ? s.bank : owed[0]?.owner;
-    const send = bank ? bankLink(bank) : undefined;
-    if (send && bank) {
-      const asked = owed.filter((i) => i.owner === bank);
-      return { tone: "do", title: tx(`Send ${name(bank)} the link to this file`, `أرسلوا إلى ${name(bank)} رابط هذا الملف`),
-        body: `${tx(`${name(bank)} isn't on Sila and Sila doesn't e-mail it, so send it the link the way you usually reach it.`, `${name(bank)} غير مسجّل في صلة ولا ترسل إليه صلة بريداً، فأرسلوا إليه الرابط بالطريقة التي تتواصلون بها عادة.`)} ${collecting && bank === s.bank
-          ? tx(`It agrees to handle the collection there, and ${owns(name(s.exporter))} documents go to it for collection.`, `فيقبل التحصيل منه، وتُرسل إليه مستندات ${name(s.exporter)} للتحصيل.`)
-          : tx(`It sends ${asked.length === 1 ? doc(asked[0]) : lowerFirst(list(asked))} there.`, `ويرسل منه ${asked.length === 1 ? doc(asked[0]) : list(asked)}.`)}`,
-        primary: send, ...(message(bank) ? { secondary: message(bank) } : {}) };
-    } }
   // (before waiting on its broker's answer) under E and F terms with no forwarder on the file, the importer contracts the carriage itself, and tells the seller
   // when and where to hand the goods over (Incoterms 2020 B4, B10). It gives the dates its booking has: with them on
   // the file, the booking is made
@@ -2603,7 +2610,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
       tone: "wait",
       title: unanswered ? tx(`Waiting for ${name(owner)} to accept ${theOrder}`, `بانتظار أن يقبل ${whoAr(owner)} ${theOrder}`)
         : one ? tx(`Waiting for ${name(owner)} to send ${doc(one)}`, `بانتظار ${doc(one)} من ${name(owner)}`) : tx(`Waiting for ${owns(name(owner))} documents`, `بانتظار مستندات ${name(owner)}`),
-      body: `${unanswered ? tx(`Once it accepts, it sends ${owed}.`, `وبعد قبوله يرسل ${owed}.`) : one ? (late(one) ? tx(`It was due on ${fmtDate(one.dueAt, "en")}.`, `وكان موعده ${fmtDate(one.dueAt, "ar")}.`) : one.dueAt ? tx(`It is due by ${fmtDate(one.dueAt, "en")}.`, `موعده ${fmtDate(one.dueAt, "ar")}.`) : `${due(undefined, true, one.due)}.`) : tx(`It still has to send ${owed}.`, `وما زال عليه إرسال ${owed}.`)} ${unjoined ? tx(`It isn't on Sila, so ${name(s.importer)} sends it the link to the file. `, `وهو غير مسجّل في صلة، فيرسل إليه المستورد ${name(s.importer)} رابط الملف. `) : viaLink ? (req?.sent ? tx(`Sila e-mailed the request on ${day(req.sent, "en")}`, `أرسلت صلة الطلب بالبريد في ${day(req.sent, "ar")}`) : tx("The request went by link", "أُرسل الطلب برابط")) + (req?.opened ? tx(", and it has been opened. ", "، وقد فُتح. ") : tx(", and it hasn't been opened yet. ", "، ولم يُفتح بعد. ")) : asked && req && !reminded ? tx("Sila sent the request today. ", "أرسلت صلة الطلب اليوم. ") : ""}${reminded ? tx("Sila reminded it today. ", "أرسلت صلة التذكير اليوم. ") : ""}${thenYou}${rest.length ? tx(`Also waiting for ${listBi(rest.map((o) => ({ en: name(o), ar: name(o) }))).en}. `, `وبانتظار ${listBi(rest.map((o) => ({ en: name(o), ar: name(o) }))).ar} أيضاً. `) : ""}${theirs.some((i) => isOverdue(i, now)) && canRemind ? tx("It is overdue, so you may send a reminder.", "وهو متأخر، فيمكنكم إرسال تذكير.") : against ? L(against) : tx("There is nothing for you to do until then.", "لا شيء مطلوب منكم حتى ذلك الحين.")}`,
+      body: `${unanswered ? tx(`Once it accepts, it sends ${owed}.`, `وبعد قبوله يرسل ${owed}.`) : one ? (late(one) ? tx(`It was due on ${fmtDate(one.dueAt, "en")}.`, `وكان موعده ${fmtDate(one.dueAt, "ar")}.`) : one.dueAt ? tx(`It is due by ${fmtDate(one.dueAt, "en")}.`, `موعده ${fmtDate(one.dueAt, "ar")}.`) : `${due(undefined, true, one.due)}.`) : tx(`It still has to send ${owed}.`, `وما زال عليه إرسال ${owed}.`)} ${unjoined ? tx(`It isn't on Sila, so ${name(s.importer)} sends it the link to the file. `, `وهو غير مسجّل في صلة، فيرسل إليه المستورد ${name(s.importer)} رابط الملف. `) : viaLink ? (req?.sent ? tx(`Sila e-mailed the request on ${day(req.sent, "en")}`, `أرسلت صلة الطلب بالبريد في ${day(req.sent, "ar")}`) : tx("The request went by link", "أُرسل الطلب برابط")) + (req && openedSinceAsked(req) ? tx(", and it has been opened. ", "، وقد فُتح. ") : tx(", and it hasn't been opened yet. ", "، ولم يُفتح بعد. ")) : asked && req && !reminded ? tx("Sila sent the request today. ", "أرسلت صلة الطلب اليوم. ") : ""}${reminded ? tx("Sila reminded it today. ", "أرسلت صلة التذكير اليوم. ") : ""}${thenYou}${rest.length ? tx(`Also waiting for ${listBi(rest.map((o) => ({ en: name(o), ar: name(o) }))).en}. `, `وبانتظار ${listBi(rest.map((o) => ({ en: name(o), ar: name(o) }))).ar} أيضاً. `) : ""}${theirs.some((i) => isOverdue(i, now)) && canRemind ? tx("It is overdue, so you may send a reminder.", "وهو متأخر، فيمكنكم إرسال تذكير.") : against ? L(against) : tx("There is nothing for you to do until then.", "لا شيء مطلوب منكم حتى ذلك الحين.")}`,
       // a reminder leads once something is overdue; before that, a message (a bank that hasn't joined: its link)
       primary: canRemind && theirs.some((i) => isOverdue(i, now)) ? { kind: "remind", owner, keys: theirs.map((i) => i.key), label: tx(`Remind ${name(owner)}`, `ذكّروا ${name(owner)}`) } : message(owner),
       // while waiting: the party's link, to send however it already talks; else let customs review the file before the

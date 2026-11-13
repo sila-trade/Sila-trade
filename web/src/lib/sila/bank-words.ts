@@ -212,7 +212,11 @@ export function collectionStepsWords(st: Readable & Partial<Pick<State, "bankSet
     title: da ? b("Documents against acceptance", "المستندات مقابل القبول") : b("Documents against payment", "المستندات مقابل الدفع"),
     instructed,
     // the set as it came in: who sent it, and when
-    sentBy: !set ? undefined : presentedBySila(s, set) ? b(`Sila sent them for ${sel.en} on ${fmtDate(set.presentedAt, "en")}, when the last listed document came in. ${sel.en} signed each.`, `أرسلتها صلة باسم ${sel.ar} في ${fmtDate(set.presentedAt, "ar")} عند ورود آخر مستند مذكور، وقد وقّع المورد ${sel.ar} كلاً منها.`)
+    // (each signed by the company that sent it into Sila: the seller's own, the carrier's bill its carrier's; manual run
+    // M5 F33, 12 November: "the seller signed each" over a bill its carrier signed)
+    sentBy: !set ? undefined : presentedBySila(s, set) ? set.docs.every((id) => st.docs[id]?.submittedBy === s.exporter)
+      ? b(`Sila sent them for ${sel.en} on ${fmtDate(set.presentedAt, "en")}, when the last listed document came in. ${sel.en} signed each.`, `أرسلتها صلة باسم ${sel.ar} في ${fmtDate(set.presentedAt, "ar")} عند ورود آخر مستند مذكور، وقد وقّع المورد ${sel.ar} كلاً منها.`)
+      : b(`Sila sent them for ${sel.en} on ${fmtDate(set.presentedAt, "en")}, when the last listed document came in, each signed by the company that issued it.`, `أرسلتها صلة باسم ${sel.ar} في ${fmtDate(set.presentedAt, "ar")} عند ورود آخر مستند مذكور، وكلٌّ منها موقّع من الشركة التي أصدرته.`)
       : b(`${sel.en} sent them on ${fmtDate(set.presentedAt, "en")}${set.through ? `, through ${set.through}` : ""}.`, `أرسلها المورد ${sel.ar} في ${fmtDate(set.presentedAt, "ar")}${set.through ? `، عبر ${set.through}` : ""}.`),
     printSet: set ? b(`Print set ${set.id}`, `اطبعوا المجموعة ${set.id}`) : undefined,
     noHold: noHold ? b(`The ${lowerFirst(docOn(s, tr!.type).en)} names ${imp.en} as consignee: the carrier delivers the goods to it without these documents, so they give you no hold on the goods.`, `تذكر ${docOn(s, tr!.type).ar} ${imp.ar} مرسلاً إليه: يسلّم الناقل البضاعة إليها دون هذه المستندات، فلا تمنحكم سيطرة على البضاعة.`) : undefined,
@@ -220,13 +224,15 @@ export function collectionStepsWords(st: Readable & Partial<Pick<State, "bankSet
     agree: { name: b("Agree to handle the collection", "قبول التحصيل"), done: b("You agreed to handle the collection", "قبلتم التحصيل") },
     docs: {
       name: b(`${owns(sel.en)} documents, with its collection instruction`, `مستندات ${sel.ar} مع تعليمات التحصيل`), done: b(`${owns(sel.en)} documents received`, `وصلت مستندات ${sel.ar}`),
-      hint: b(`They come to you here with the last of them, under ${owns(sel.en)} collection instruction: ${names.map((x) => lowerFirst(x.en)).join(", ")}.`, `تصلكم هنا مع آخرها، بموجب تعليمات التحصيل من ${sel.ar}: ${names.map((x) => x.ar).join("، ")}.`),
+      // (only what they are: when they reach it the lead says, comingAsReadyWords; manual run M9 F99, 13 November)
+      hint: b(`Under ${owns(sel.en)} collection instruction: ${names.map((x) => lowerFirst(x.en)).join(", ")}.`, `بموجب تعليمات التحصيل من ${sel.ar}: ${names.map((x) => x.ar).join("، ")}.`),
       // (before the set reaches the bank: how many of the listed documents are in)
       count: set ? undefined : inCount === listed.length
         ? s.collectionTerms ? b(`All ${listed.length} documents are in. They reach you as ${sel.en} presents them.`, `وصلت المستندات كلها (${arDocs(listed.length)}). وتصلكم حين يقدّمها المورد ${sel.ar}.`)
           : b(`All ${listed.length} documents are in. They reach you with ${owns(sel.en)} collection instruction (the amount, the account it is paid to, who bears the charges, what you do if ${imp.en} doesn't ${da ? "accept" : "pay"}), which ${sel.en} gives on its file next. Nothing is yours to do until then: you're told when they arrive.`,
             `وصلت المستندات كلها (${arDocs(listed.length)}). وتصلكم مع تعليمات التحصيل من ${sel.ar} (المبلغ والحساب الذي يُحوَّل إليه ومن يتحمّل الرسوم وما تفعلونه إن لم ${da ? "يقبل" : "يسدّد"} المستورد ${imp.ar})، ويعطيها المورد ${sel.ar} في ملفه تالياً. لا شيء عليكم حتى ذلك الحين: ويصلكم إشعار عند وصولها.`)
-        : b(`${inCount} of ${listed.length} documents are in. They reach you with the last of them${s.collectionTerms ? "" : `, and ${owns(sel.en)} collection instruction`}: you're told when they arrive.`, `وصل ${inCount} من ${listed.length}. وتصلكم مع آخرها${s.collectionTerms ? "" : ` ومع تعليمات التحصيل من ${sel.ar}`}: ويصلكم إشعار عند وصولها.`),
+        : s.collectionTerms ? b(`${inCount} of ${listed.length} documents are in.`, `وصل ${inCount} من ${listed.length}.`)
+        : b(`${inCount} of ${listed.length} documents are in. ${upperFirst(owns(sel.en))} collection instruction comes with them.`, `وصل ${inCount} من ${listed.length}. وتأتي معها تعليمات التحصيل من ${sel.ar}.`),
       // each listed document, and who it comes from where that isn't the seller
       list: listed.map((c, i) => ({ name: names[i], from: !c.in && c.item && c.item.owner !== s.exporter ? b(`from ${short(st, c.item.owner).en}`, `من ${short(st, c.item.owner).ar}`) : undefined })),
     },
@@ -448,6 +454,8 @@ export function collectionTermsWords(st: Pick<State, "orgs">, s: Shipment, { can
   return {
     sub: can && (!k || editing) ? b(`Your documents go to ${bank.en} with it.`, `تُرسل مستنداتكم إلى ${bank.ar} معها.`) : !k ? undefined
       : can ? b(`Given ${fmtDate(k.at, "en")}. It goes to ${bank.en} with your documents.`, `أُعطيت في ${fmtDate(k.at, "ar")}، وتُرسل إلى ${bank.ar} مع مستنداتكم.`)
+      // (sent only once a bank takes the collection: one that declined it had nothing; manual run M9, 13 November)
+      : !s.bank ? b(`Given ${fmtDate(k.at, "en")}. It goes with your documents to the bank ${short(st, s.importer).en} names next.`, `أُعطيت في ${fmtDate(k.at, "ar")}، وتُرسل مع مستنداتكم إلى البنك الذي يسمّيه ${short(st, s.importer).ar} تالياً.`)
       : b(`Given ${fmtDate(k.at, "en")}. It went with your documents.`, `أُعطيت في ${fmtDate(k.at, "ar")}، وأُرسلت مع مستنداتكم.`),
     ifUnpaid: b(`If ${da ? "the draft isn't accepted" : "it isn't paid"}`, `إن لم ${da ? "تُقبل الكمبيالة" : "تُسدَّد"}`),
     signTitle: b(`Collection instruction to ${bank.en}`, `تعليمات التحصيل إلى ${bank.ar}`),

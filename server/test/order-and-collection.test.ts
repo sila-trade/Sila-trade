@@ -189,6 +189,15 @@ describe("the collecting bank", () => {
     expect(planOf(id, "gulf").body).not.toMatch(/isn't on Sila|hasn't taken on/);
   });
 
+  it("the link to send its bank leads before the importer's own documents still to send (D515, M6 F60)", () => {
+    const id = open({ payment: "lc" });
+    proforma(id);
+    // (an import approval or any document of its own still open: it hid the link, and the bank never heard of the file)
+    expect(file(id).checklist.some((i) => i.owner === imp.org && isOpen(i) && i.type !== "LC")).toBe(true);
+    COMMANDS.shareWithBank(st, imp, id, { name: "Sila Test Bank", email: "tester@example.com", country: "KW" }, [item(id, "PROFORMA")!.doc!], [item(id, "LC")!.key]);
+    expect(planOf(id, "gulf")).toMatchObject({ tone: "do", title: "Send Sila Test Bank the link to this file", primary: { kind: "share" } });
+  });
+
   it("under a credit too, the importer sends its bank the link: Sila doesn't e-mail a bank that isn't on Sila", () => {
     const id = open({ payment: "lc" });
     proforma(id);

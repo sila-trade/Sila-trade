@@ -46,7 +46,10 @@ describe("what a collection calls for, as it stands on the file", () => {
     expect(w.title.en).toBe("Documents against payment");
     const listed = callsOnFile(st, file());
     const inCount = listed.filter((c) => c.in).length;
-    expect(w.docs.count?.en).toBe(inCount === listed.length ? expect.stringMatching(/^All \d+ documents are in\./) : `${inCount} of ${listed.length} documents are in. They reach you with the last of them, and Siam Tyre Industry's collection instruction: you're told when they arrive.`);
+    expect(w.docs.count?.en).toBe(inCount === listed.length ? expect.stringMatching(/^All \d+ documents are in\./) : `${inCount} of ${listed.length} documents are in. Siam Tyre Industry's collection instruction comes with them.`);
+    // (when they reach it is its lead's to say, "as each comes in": never "with the last of them" under it; D519, M9 F99)
+    expect(w.docs.hint.en).toMatch(/^Under Siam Tyre Industry's collection instruction: /);
+    expect(`${w.docs.hint.en} ${w.docs.count?.en}`).not.toMatch(/with the last of them|reach you/);
     expect(w.docs.list).toHaveLength(listed.length);
     expect(w.present.name.en).toBe("Present them to Kuwait Auto Parts for payment");
     // (the importer's answer is the bank's step that leads the file, never this card's: D421)

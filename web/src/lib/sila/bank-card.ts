@@ -8,6 +8,7 @@ import { eblReady } from "./kyb";
 import { type Actor, bankJoined, billNotHeld, canAskAnotherBank, canActOnSet, canAnswerAmendment, canAnswerCollection, canMakeBankSet, onImporterSide, canAnswerPresentation, canAnswerWaiver, canInstructCollection, canNameBank, canPresentNow, canPresentSet, canReceiveOriginals, canReleaseGoods, canSendAdvice, canSendSetOriginals, eblActive, saleBeforeRelease } from "./policy";
 import type { BankAct, BankActKind, BankSet, Doc, Shipment, State } from "./types";
 import { bankAtWork, bankSpace } from "./view";
+import { BANK_ACTS_UI } from "./bank-ui";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
@@ -204,8 +205,18 @@ export function collectionCard(st: State, s: Shipment, org: string, a: Actor) {
     record: set ? [...new Set([...next, "remitted" as const])].map((k) => recordActWords(st, s, set, k)) : [],
     /** each act's maturity, where the bank recorded one */
     matures: acts.map((x) => actMatures(x)),
+    /** the seller's collection instruction, which the bank acts on (URC 522 Art. 4): shown with its steps from the
+     * moment it is given, before the bank agrees to handle the collection (manual run M9 F94, 13 November) */
+    terms: collectionTermsRows(s),
   };
 }
+
+/** The seller's collection instruction as rows under the collecting bank's steps: its terms, then its other
+ * instructions as the seller wrote them. */
+export const collectionTermsRows = (s: Shipment): { heading: Bi; line?: Bi }[] => !s.collectionTerms ? [] : [
+  { heading: BANK_ACTS_UI.collectionInstruction, line: collectionTermsLine(s, true) },
+  ...(s.collectionTerms.other ? [{ heading: BANK_ACTS_UI.otherInstructions, line: b(s.collectionTerms.other, s.collectionTerms.other) }] : []),
+];
 
 /** The bank's own record of a set's originals received, as its finished step shows it: its reference, and its day where
  * they came by courier apart from the documents sent through Sila (run L5 on Test, 11 November: the step said when Sila

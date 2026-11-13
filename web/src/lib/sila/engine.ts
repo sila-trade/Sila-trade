@@ -223,6 +223,9 @@ export function strangersOn(s: Pick<Shipment, "exporter"> & Partial<Pick<Shipmen
  * issuer, and the banks on it (the buyer's, the seller's, the one the goods are consigned to). The server indexes
  * files by the same list.
  */
+/** Whether a request link was opened since a document was last asked on it (the line on the asker's step, plan.ts; and
+ * an opening that counts again, actions.ts openedLink). */
+export const openedSinceAsked = (r: { opened?: string; lastAsked?: string }) => !!r.opened && (!r.lastAsked || r.opened >= r.lastAsked);
 export const fileParties = (s: Shipment) =>
   [...new Set([...namedParties(s),
     // (and a company asked for a document by a company on the file, named by its e-mail: on the file by what it is asked)
@@ -237,6 +240,14 @@ export const askersOf = (s: Shipment, org: string) => [...new Set(s.checklist.fi
 /** The companies `org` works with: on its files, and on files since deleted or cleared (kept on its account). */
 export const partnersOf = (st: Pick<State, "shipments" | "orgs">, org: string) =>
   new Set([...(st.orgs[org]?.partners ?? []), ...st.shipments.filter((s) => fileParties(s).includes(org)).flatMap((s) => fileParties(s).filter((x) => !strangersOn(s, org).includes(x)))].filter((x) => x !== org));
+
+/** The banks a company picks from, naming one on a file: those it has asked or worked with, never one that declined this
+ *  file's collection or credit (manual run M9, 13 November: the bank that had just declined was offered again first). */
+export function banksToName(st: Pick<State, "shipments" | "orgs" | "requests">, org: string, s?: Pick<Shipment, "collecting" | "creditDeclined">): string[] {
+  const declined = (o: string) => (s?.collecting?.org === o && s.collecting.answer === "declined") || s?.creditDeclined?.org === o;
+  return [...new Set([...st.requests.filter((r) => r.from === org).map((r) => r.to), ...partnersOf(st, org)])]
+    .filter((o) => st.orgs[o]?.kind === "bank" && !st.orgs[o].removed && !declined(o));
+}
 
 /**
  * The suppliers an importer picks from, opening a file or naming one: those it has shipped with (there is no public

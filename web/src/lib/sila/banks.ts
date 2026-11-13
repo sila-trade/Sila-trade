@@ -49,5 +49,18 @@ export const atBank = (bank: { domains: string[] }, email: string) => {
   return bank.domains.some((d) => host === d || host.endsWith(`.${d}`));
 };
 
+/**
+ * The domain a new bank's contact e-mail must be at, while the address given isn't (the bank picked from the licensed
+ * list): the form says it under the field and waits, and naming the bank refuses it (actions.ts licensedBank; manual run
+ * M6 F3, 12 November: the form took a gmail address and only the toast said why). A bank already on Sila by that address,
+ * the test bank and an address no mailbox can have need none.
+ */
+export function bankEmailDomain(orgs: Record<string, { kind: string; removed?: unknown; email: string }>, name: string, email: string): string | undefined {
+  const e = email.trim().toLowerCase(), bank = kwBank(name);
+  if (!bank || bank.id === TEST_BANK.id || reservedEmail(e) || atBank(bank, e)) return undefined;
+  if (Object.values(orgs).some((o) => o.kind === "bank" && !o.removed && o.email.trim().toLowerCase() === e)) return undefined;
+  return bank.domains[0];
+}
+
 /** An address no mailbox can have (RFC 2606, RFC 6761: example domains, .test, .invalid, localhost): Sila never sends there. */
 export const reservedEmail = (email: string) => /@(?:[^@]*\.)?(?:example\.(?:com|net|org)|example|test|invalid|localhost)$/i.test(email.trim());
