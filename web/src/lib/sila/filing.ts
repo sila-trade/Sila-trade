@@ -3,7 +3,7 @@ import { HOME } from "./home";
 import { termsIn, unitIn, type Bi, type Lang } from "../i18n";
 import { DUTY_BASIS, inSentence } from "./exemptions";
 import { CARRIAGE_TYPES, COUNTRY, docOn, MODE, packagesIn, paymentOf, POSTS, termsOf, TRANSPORT_ITEMS } from "./catalog";
-import { agentRoleOf, docOf, goodsLines, hash, inParts, originClaim, paidAtEntry, partDocs, shippedInvoice } from "./engine";
+import { agentRoleOf, docOf, goodsLines, hash, inParts, isAsk, originClaim, paidAtEntry, partDocs, partStart, shippedInvoice, suppliersOf } from "./engine";
 export { paidAtEntry } from "./engine";
 import { CUSTOMS, govNeeds, govUses } from "./gov";
 import { currentDocs, SALE_CHECKS } from "./view";
@@ -57,13 +57,28 @@ export function dutyOnFiling(st: State, s: Shipment): Bi {
 }
 
 /**
- * Who made or sold the goods, for an anti-dumping duty in force on them: the producer the certificate of origin names,
- * then the exporter (regulation/antidumping.ts); and today.
+ * Who made or sold each line's goods, for an anti-dumping duty in force on them: the producer its supplier's certificate
+ * of origin names, then that supplier (regulation/antidumping.ts); and today. Each line by its own supplier and that
+ * supplier's certificate: the one for its invoice, or one it sent itself (manual run M8 F83: the first supplier and one
+ * certificate stood for every line, whichever supplier sold it). A certificate a party asked for apart (engine.ts isAsk)
+ * is between the two and stands for none of the file's.
  */
-export function makers(st: State, s: Shipment): Who {
-  const coo = docOf(st, s, "COO");
-  const names = [coo?.producer ? st.orgs[coo.producer]?.name.en : coo?.producerName, s.exporter ? st.orgs[s.exporter]?.name.en : undefined].filter((x): x is string => !!x);
-  return { names, day: new Date(clock()).toISOString().slice(0, 10) };
+export function makers(st: State, s: Shipment): (l: Pick<Line, "part">, at?: number) => Who {
+  const day = new Date(clock()).toISOString().slice(0, 10), name = (o?: string) => (o ? st.orgs[o]?.name.en : undefined);
+  const asked = new Set(s.checklist.filter(isAsk).map((i) => i.doc));
+  const certs = currentDocs(st, s).filter((id) => !asked.has(id)).map((id) => st.docs[id]).filter((d): d is Doc => d?.type === "COO");
+  const one = suppliersOf(s).length < 2;
+  // (a line's invoice: its part where it carries one, an importer's line standing in for an invoice not in yet; else by
+  // its place among the invoices' lines, each further invoice's after the earlier ones', engine.ts partStart)
+  const invs = s.checklist.filter((i) => i.type === "INV" && !!i.part && i.part > 1 && !i.question).sort((a, b) => a.part! - b.part!);
+  const partAt = (at?: number) => (at === undefined ? undefined : [...invs].reverse().find((i) => at >= partStart(st, s, i.part!))?.part);
+  return (l, at) => {
+    const part = l.part && l.part > 1 ? l.part : partAt(at);
+    const seller = part ? invs.find((i) => i.part === part)?.owner ?? s.exporter : s.exporter;
+    const row = s.checklist.find((i) => i.type === "COO" && (i.part ?? 1) === (part ?? 1) && !!i.doc && !i.question && !isAsk(i));
+    const coo = (row ? st.docs[row.doc!] : undefined) ?? certs.find((d) => d.submittedBy === seller) ?? (one ? certs[0] : undefined);
+    return { names: [coo?.producer ? name(coo.producer) : coo?.producerName, name(seller)].filter((x): x is string => !!x), day };
+  };
 }
 
 /** The duty-free origin claim fails (the certificate doesn't bear it out): a GCC line says so beside its 0%, as the summary does. */

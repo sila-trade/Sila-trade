@@ -2,7 +2,7 @@ import { hasArrived } from "./arrival";
 import type { Bi } from "../i18n";
 import { HOME } from "./home";
 import { clock, demoHash, digest, eblOn, fabricating, newId } from "./env";
-import { agentName, agentRole, docRef, eblBill, HOUSE_BILLS, approvedBody, APPROVED_BODIES, CARRIAGE_TYPES, TITLE_BILLS, SEA_BILLS, LADING_DOCS, transportRow, transportRowType, transportDocType, COUNTRY, DOC, docOn, entryKind, GCC, GMARK_LIST2, GOODS, incotermOf, MEAT_HS, onList, originGroup, PAPER_TYPES, POSTS, RULES, sellerCarries, termsOf, TRANSPORT_ITEMS } from "./catalog";
+import { agentName, agentRole, docRef, eblBill, HOUSE_BILLS, approvedBody, APPROVED_BODIES, CARRIAGE_TYPES, TITLE_BILLS, SEA_BILLS, LADING_DOCS, transportRow, transportRowType, transportDocType, COUNTRY, DOC, docOn, entryKind, GCC, GMARK_LIST2, GOODS, incotermOf, MEAT_HS, nthOf, onList, originGroup, PAPER_TYPES, POSTS, RULES, sellerCarries, termsOf, TRANSPORT_ITEMS } from "./catalog";
 import { agencyName, agencyRef, barredBy, dutyLine, goodsName, hasRate, type KwLine, lineName, lineOf, tariffLines, tariffReady, toKwd } from "./tariff";
 import type { BlForm, BlKind, Check, ChecklistItem, Collection, Doc, DocType, Goods, ItemState, LedgerEvent, Line, Measure, Milestone, Org, Originals, Payment, Request, Rule, Shipment, Stage, State } from "./types";
 import { listBi, lowerFirst, arDocs, enDocs, noStop, owns, upperFirst } from "../i18n";
@@ -204,6 +204,17 @@ export const partiesOf = (s: Pick<Shipment, "importer" | "exporter" | "forwarder
 /** The file's suppliers: the one the file was opened with, then any other whose goods go in the shipment. */
 export const suppliersOf = (s: Pick<Shipment, "exporter"> & Partial<Pick<Shipment, "suppliers">>) => [s.exporter, ...(s.suppliers ?? [])].filter((x) => !!x);
 /**
+ * A further invoice's document, by its name: numbered on from the first's where the first supplier issues it too (a
+ * transport document's further invoice: "Commercial invoice 2"), by its plain name where a supplier the file added does:
+ * that supplier's own commercial invoice, packing list or certificate (manual run M8 F76: "Commercial invoice 2" was a
+ * coined name for the second supplier's invoice). `owner`: who owes it, where its invoice isn't on the file yet.
+ */
+export function partLabel(s: Partial<Pick<Shipment, "suppliers">> & Pick<Shipment, "checklist">, name: Bi, part: number | undefined, owner?: string): Bi {
+  if (!part) return name;
+  const theirs = (o?: string) => !!o && (s.suppliers ?? []).includes(o);
+  return theirs(owner) || s.checklist.some((i) => i.type === "INV" && i.part === part && !i.question && theirs(i.owner)) ? name : nthOf(name, part);
+}
+/**
  * On a file of several suppliers, the companies `org` never learns of: to a supplier, each other supplier and whoever
  * sends that supplier's documents for it; to a company sending one supplier's documents, the other suppliers and theirs.
  * Each deals with the importer alone, which buys from each (the owner, 9 November: "why would random parties to each
@@ -375,11 +386,43 @@ export function exemptible(st: Pick<State, "rules" | "posts">, s: Shipment, it: 
   return reqs.length && reqs.every((q) => q.waivable?.length) ? reqs[0] : undefined;
 }
 
-/** The optional documents that would help this file's goods through, not asked for yet: shown as good to add. */
-export function goodToAdd(st: Pick<State, "rules" | "posts">, s: Shipment): Rule[] {
+/** The optional documents that would help this file's goods through, not asked for yet and not sent by everyone who
+ * would send one (goodToAddFrom): shown as good to add. */
+export function goodToAdd(st: Pick<State, "rules" | "posts" | "docs">, s: Shipment): Rule[] {
   const kw = tariffLines(s.lines);
-  return rulesAt(st).filter((r) => r.optional && ruleApplies(r, s, kw) && !wanted(r, s));
+  return rulesAt(st).filter((r) => r.optional && ruleApplies(r, s, kw) && !wanted(r, s) && goodToAddFrom(st, s, r).length > 0);
 }
+
+/**
+ * Who a document good to add would come from: its rule's owner; on a file of several suppliers, each supplier whose own
+ * goods call for it (as askOptional asks them, goodsSender), less any that has sent one of its kind already (manual run
+ * M8 F85: the tiles' certificate of origin was to be asked of the sinks' supplier, and was still offered once the tiles'
+ * supplier had sent its own).
+ */
+export function goodToAddFrom(st: Pick<State, "docs">, s: Shipment, r: Rule): string[] {
+  const by = r.owner === "exporter" ? goodsBySupplier(st, s) : undefined;
+  const who = by && by.size > 1 ? [...by].filter(([, ls]) => goodsCallFor(r, s, ls)).map(([o]) => o) : [ownerOf(r.owner, s)].filter((o): o is string => !!o);
+  const docs = [...new Set([...s.docs, ...s.checklist.map((i) => i.doc).filter((d): d is string => !!d)])].map((d) => st.docs[d]).filter((d): d is Doc => !!d);
+  return who.filter((o) => !docs.some((d) => d.type === r.type && d.submittedBy === o));
+}
+
+/** Each supplier's goods on a file of several: its invoices' lines, or the importer's lines standing in for them. */
+export function goodsBySupplier(st: Pick<State, "docs">, s: Shipment): Map<string, Line[]> | undefined {
+  if (!s.suppliers?.length || inParts(st, s)) return undefined;
+  const est = (s.opened ?? s.lines).filter((l) => l.estimate);
+  const invs = s.checklist.filter((i) => i.type === "INV" && !i.question).sort((x, y) => (x.part ?? 1) - (y.part ?? 1));
+  const out = new Map<string, Line[]>();
+  let at = 0;
+  for (const i of invs) {
+    const p = i.part ?? 1, n = i.doc ? st.docs[i.doc]?.lines?.length ?? 0 : est.filter((l) => (l.part ?? 1) === p).length;
+    const who = p === 1 ? s.exporter : i.owner;
+    out.set(who, [...(out.get(who) ?? []), ...s.lines.slice(at, at + n)]);
+    at += n;
+  }
+  // (lines that don't add up to the invoices' are no reading to go by)
+  return at === s.lines.length ? out : undefined;
+}
+
 
 /** The agencies an approval names, a body left out where one of its own departments is named (the Interior Ministry's security systems department, for a drone with a camera). */
 const narrowest = (ns: number[]) => ns.filter((n) => !ns.some((m) => m !== n && BODY[BODY_BY_KGAC[m]]?.parent === BODY_BY_KGAC[n]));
@@ -472,7 +515,7 @@ export function nameItems(st: Pick<State, "rules" | "posts">, s: Shipment) {
     // (a transport document's further invoice and packing list keep their number: "Commercial invoice 2")
     // (goods of no commercial value: their invoice is the supplier's proforma invoice for customs)
     const name = r && r.type === it.type ? (it.type === "INV" && s.payment === "ncv" ? docOn(s, "INV") : r.label ?? DOC[r.type].name) : undefined;
-    if (name) it.label = it.part ? b(`${name.en} ${it.part}`, `${name.ar} ${it.part}`) : name;
+    if (name) it.label = partLabel(s, name, it.part, it.owner);
   }
 }
 
@@ -587,7 +630,7 @@ export function repack(st: Pick<State, "docs" | "rules" | "posts">, s: Shipment,
     if (!owed || it || !r || !ruleApplies(r, s) || !wanted(r, s)) continue;
     // (a further invoice's, numbered as it is: addInvoice)
     const base = itemFor(r, s), n = inv.part;
-    const add: ChecklistItem = n ? { ...base, key: `${base.key}-${n}`, label: b(`${DOC.PL.name.en} ${n}`, `${DOC.PL.name.ar} ${n}`), owner: inv.owner, ...(inv.dueAt ? { dueAt: inv.dueAt } : {}), part: n } : base;
+    const add: ChecklistItem = n ? { ...base, key: `${base.key}-${n}`, label: partLabel(s, DOC.PL.name, n, inv.owner), owner: inv.owner, ...(inv.dueAt ? { dueAt: inv.dueAt } : {}), part: n } : base;
     s.checklist.push(add);
     out.added.push(add);
   }
@@ -656,7 +699,7 @@ export function reorigin(st: Pick<State, "docs" | "rules" | "posts">, s: Shipmen
     if (!owed || it || !r || !ruleApplies(r, s) || !wanted(r, s)) continue;
     // (a further invoice's, numbered as it is: addInvoice)
     const base = itemFor(r, s), n = inv.part;
-    const add: ChecklistItem = { ...base, owner: inv.owner, ...(n ? { key: `${base.key}-${n}`, label: b(`${DOC.COO.name.en} ${n}`, `${DOC.COO.name.ar} ${n}`), part: n, ...(inv.dueAt ? { dueAt: inv.dueAt } : {}) } : {}) };
+    const add: ChecklistItem = { ...base, owner: inv.owner, ...(n ? { key: `${base.key}-${n}`, label: partLabel(s, DOC.COO.name, n, inv.owner), part: n, ...(inv.dueAt ? { dueAt: inv.dueAt } : {}) } : {}) };
     s.checklist.push(add);
     out.added.push(add);
   }

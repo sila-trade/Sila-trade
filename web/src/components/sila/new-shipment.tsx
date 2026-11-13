@@ -320,7 +320,7 @@ function Wizard() {
                 ))}
                 <button onClick={() => set({ others: [...others, { exporter: "", newName: "", newEmail: "", newCountry: "", codes: [] }] })} className={cx(btn.secondary, "px-3 py-1.5")}>{say(ow.add)}</button>
               </div>
-              <div className="max-w-sm"><label className={label} htmlFor="value">{say(WIZARD_UI.approximateValueIfYouKnow)}</label><div className="flex gap-2"><select value={f.currency} onChange={(e) => set({ currency: e.target.value })} className={cx(field, "w-24")} aria-label={say(WIZARD_UI.currency)}>{currencies().map((c) => <option key={c}>{c}</option>)}</select><input id="value" value={f.value} onChange={(e) => set({ value: e.target.value })} inputMode="numeric" className={field} /></div></div>
+              <div className="max-w-sm"><label className={label} htmlFor="value">{say(others.length ? WIZARD_UI.approximateValueAllIfYouKnow : WIZARD_UI.approximateValueIfYouKnow)}</label><div className="flex gap-2"><select value={f.currency} onChange={(e) => set({ currency: e.target.value })} className={cx(field, "w-24")} aria-label={say(WIZARD_UI.currency)}>{currencies().map((c) => <option key={c}>{c}</option>)}</select><input id="value" value={f.value} onChange={(e) => set({ value: e.target.value })} inputMode="numeric" className={field} /></div></div>
             </div>
           )}
 

@@ -1,4 +1,4 @@
-import { type Bi, lowerFirst, owns, upperFirst } from "../i18n";
+import { type Bi, listBi, lowerFirst, owns, upperFirst } from "../i18n";
 import { fmtDate } from "../format";
 import { readField, isBill } from "./catalog";
 import { agentOf, isOpen, underHouseBill } from "./engine";
@@ -102,6 +102,12 @@ export function checklistHeadWords(st: Pick<State, "orgs">, s: Shipment, { in: n
 
 /** Asking the party that issues a document for it (a document customs asked for again, or one to add to the list). */
 export const askForWords = (st: Pick<State, "orgs">, by: string | undefined): Bi => { const n = short(st, by, b("the supplier", "المورد")); return b(`Ask ${n.en} for it`, `اطلبوه من ${by && st.orgs[by] ? n.ar : "المورد"}`); };
+/** Asking each company a document good to add would come from (several suppliers, each for its own goods). */
+export const askEachForWords = (st: Pick<State, "orgs">, by: string[]): Bi => {
+  if (by.length < 2) return askForWords(st, by[0]);
+  const names = listBi(by.map((o) => short(st, o, b("the supplier", "المورد"))));
+  return b(`Ask ${names.en} for it, each for its own goods`, `اطلبوه من ${names.ar}، كلٌّ لبضاعته`);
+};
 /** Taking an invoice not sent yet off the file. */
 export const dropInvoiceWords = (n: string | number): Bi => b(`Take invoice ${n} off`, `احذفوا الفاتورة ${n}`);
 /** Sharing a document received on the file with another company on it. */

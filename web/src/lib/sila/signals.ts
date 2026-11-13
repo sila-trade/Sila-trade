@@ -199,7 +199,7 @@ export function signalsOf(st: State, s: Shipment, now = clock()): Signal[] {
   const lines = paidAtEntry(st, s) ? [] : goodsLines(st, s), est = sheetDuty(st, s), who = makers(st, s);
   const groups = new Map<string, { hs: string; ad: NonNullable<ReturnType<typeof dutyLine>["antiDumping"]>; descs: Bi[]; due: number; priced: boolean }>();
   for (const [i, l] of lines.entries()) {
-    const x = est.each.length === lines.length ? est.each[i] : dutyLine(l, { currency: invoiceCurrency(st, s) }, false, who);
+    const x = est.each.length === lines.length ? est.each[i] : dutyLine(l, { currency: invoiceCurrency(st, s) }, false, who(l, i));
     const ad = x.antiDumping, m = ad?.measure;
     if (!ad || !m) continue;
     const key = `${l.hs}|${ad.rate}`, g = groups.get(key) ?? { hs: l.hs, ad, descs: [], due: 0, priced: true };

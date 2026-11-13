@@ -4,7 +4,7 @@ import { ArrowLeft, ChevronRight, FileUp, Sparkles } from "lucide-react";
 import { fmtDate } from "@/lib/format";
 import { docOn } from "@/lib/sila/catalog";
 import { isOpen, partiesOf, cmpDate } from "@/lib/sila/engine";
-import { extrasFor, type FileRole, GENERAL, LIBRARY } from "@/lib/sila/library";
+import { extrasFor, fileRoleOf, GENERAL, LIBRARY } from "@/lib/sila/library";
 import type { Me } from "@/lib/sila/me";
 import { addDocument } from "@/lib/sila/store";
 import type { Doc, DocType, Shipment } from "@/lib/sila/types";
@@ -24,14 +24,6 @@ import { sharedWithWords } from "@/lib/sila/file-words";
 import { ADD_DOC_UI } from "@/lib/sila/doc-ui";
 import { UI } from "@/lib/sila/ui-words";
 
-/** The role the signed-in company plays on this file, if it adds documents to it. */
-function roleOn(s: Shipment, me: Me): FileRole | undefined {
-  if (me.ws === "broker") return "broker";
-  if (s.importer === me.org.id) return "importer";
-  if (s.exporter === me.org.id) return "exporter";
-  if (s.forwarder === me.org.id) return "forwarder";
-  return undefined;
-}
 
 /**
  * Add a document to a shipment file, starting from what the company owes on it: its open checklist items (submitted
@@ -45,7 +37,7 @@ export function AddDocument({ s, me, open, onClose, onSubmit, replace, send }: {
   const { L, lang } = useT();
   const tx = useTx(), say = useSay();
   const now = useNow();
-  const role = roleOn(s, me);
+  const role = fileRoleOf(s, me.org.id, me.ws);
   const owed = s.checklist.filter((i) => i.owner === me.org.id && isOpen(i)).sort((a, c) => cmpDate(a.dueAt, c.dueAt));
   const extras = role ? extrasFor(s, role, now) : [];
   const general = LIBRARY.filter((e) => GENERAL.includes(e.type));

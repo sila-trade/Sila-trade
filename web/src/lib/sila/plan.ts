@@ -6,7 +6,7 @@ import { fmtDate, fmtWhen, kwDay, relDays, sentences } from "../format";
 import { billForm, CARRIAGE_TYPES, DOC, docOn, docsNamed, dueWords, hasAgent, incotermOf, POSTS, readField, sellerCarries, TRANSPORT_ITEMS, isBill, billRow, transportRowType } from "./catalog";
 import { sheetAs, whoTo } from "./guide";
 import { askVsInvoiceWords, comingAsReadyWords } from "./bank-words";
-import { openedSinceAsked, agentOf, amendmentWaiting, underHouseBill, fileParties, askedOnly, askersOf, cmpDate, billsAwaited, DAY, collectingOf, handable, handOf, deliveredAgainst, hasArrived, heldByBank, isActionable, isClosed, isDeclared, isDueSoon, isLater, isOpen, isOverdue, askedRecently, orderOf, preparable, reusedHere, remindedToday as askedToday, ruleNote, waitsFor, shipped as transportIn, CHECK, arrivalCome } from "./engine";
+import { openedSinceAsked, suppliersOf, agentOf, amendmentWaiting, underHouseBill, fileParties, askedOnly, askersOf, cmpDate, billsAwaited, DAY, collectingOf, handable, handOf, deliveredAgainst, hasArrived, heldByBank, isActionable, isClosed, isDeclared, isDueSoon, isLater, isOpen, isOverdue, askedRecently, orderOf, preparable, reusedHere, remindedToday as askedToday, ruleNote, waitsFor, shipped as transportIn, CHECK, arrivalCome } from "./engine";
 import { permitsFirst, stepRank } from "./process";
 import { addsFor, approveBlockers, billAtBank, correctionsOpen, eblHeld, flags, prepareBlockers, refusals, sendsFor, submitBlockers } from "./procedure";
 import type { Blocker } from "./refuse";
@@ -389,6 +389,8 @@ function planWith(s: Shipment, me: Me, now: number, words: Words): Plan {
 function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan {
   const st = me.st, d = s.declaration;
   const name = (id?: string) => (id ? L(st.orgs[id]?.short ?? { en: id, ar: id }) : "");
+  /** the file's suppliers, each delivering its goods to the one sailing (manual run M8 F87: the booking named the first) */
+  const sellers = () => L(listBi(suppliersOf(s).map((o) => st.orgs[o]?.short ?? { en: o, ar: o })));
   /** a company as the subject of an Arabic sentence: the part it plays on the file, then its name (parties.ts partAr) */
   const whoAr = (id?: string) => (id ? `${partAr(s, id, st.orgs[id]?.kind)} ${name(id)}` : "");
   /** a document name inside a sentence: "the certificate of origin" */
@@ -2068,8 +2070,8 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     body: incotermOf(s.incoterm).rule === "EXW"
       ? tx(`Under EXW you contract the carriage, so book it with a carrier or a forwarder and tell ${name(s.exporter)} when your carrier collects the goods. Add the dates here once booked, as the documents' deadlines count from them.`,
         `بموجب EXW تتعاقدون أنتم على النقل، فاحجزوه لدى ناقل أو وكيل شحن وأبلغوا ${name(s.exporter)} بموعد استلام ناقلكم للبضاعة. وأضيفوا المواعيد هنا بعد الحجز، فمنها تُحسب مواعيد المستندات.`)
-      : tx(`Under ${s.incoterm} you contract the carriage, so book it with a carrier or a forwarder and give ${name(s.exporter)} ${s.mode === "air" ? "the flight" : s.mode === "land" ? "the truck and pick-up date" : "the vessel"}, the cut-off and where to deliver the goods. Add the dates here once booked, as the documents' deadlines count from them.`,
-        `بموجب ${s.incoterm} تتعاقدون أنتم على النقل، فاحجزوه لدى ناقل أو وكيل شحن وأعطوا ${name(s.exporter)} ${s.mode === "air" ? "الرحلة" : s.mode === "land" ? "الشاحنة وموعد الاستلام" : "السفينة"} وموعد الإقفال ومكان تسليم البضاعة. وأضيفوا المواعيد هنا بعد الحجز، فمنها تُحسب مواعيد المستندات.`),
+      : tx(`Under ${s.incoterm} you contract the carriage, so book it with a carrier or a forwarder and give ${sellers()} ${s.mode === "air" ? "the flight" : s.mode === "land" ? "the truck and pick-up date" : "the vessel"}, the cut-off and where to deliver the goods. Add the dates here once booked, as the documents' deadlines count from them.`,
+        `بموجب ${s.incoterm} تتعاقدون أنتم على النقل، فاحجزوه لدى ناقل أو وكيل شحن وأعطوا ${sellers()} ${s.mode === "air" ? "الرحلة" : s.mode === "land" ? "الشاحنة وموعد الاستلام" : "السفينة"} وموعد الإقفال ومكان تسليم البضاعة. وأضيفوا المواعيد هنا بعد الحجز، فمنها تُحسب مواعيد المستندات.`),
     primary: message(s.exporter), secondary: { kind: "details", label: tx("Name your forwarder", "سمّوا وكيل الشحن") } });
   const ownCarriage = isImporter && !s.forwarder && !sellerCarries(s.incoterm) && !s.etd && mineNow.length > 0 && TRANSPORT_ITEMS.includes(mineNow[0].type) && !mineNow[0].doc && mineNow[0].state !== "needs_correction";
   if (ownCarriage) return bookCarriage();
@@ -2078,7 +2080,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
   const ownBill = isImporter && !s.forwarder && !sellerCarries(s.incoterm) && !!s.etd && kwDay(new Date(now).toISOString()) < kwDay(s.etd) && mineNow.length > 0
     && TRANSPORT_ITEMS.includes(mineNow[0].type) && !mineNow[0].doc && mineNow[0].state !== "needs_correction";
   if (ownBill) {
-    const i = mineNow[0], seller = name(s.exporter), exw = incotermOf(s.incoterm).rule === "EXW";
+    const i = mineNow[0], seller = sellers(), exw = incotermOf(s.incoterm).rule === "EXW";
     return { tone: "do", offline: true,
       title: exw ? tx(`Tell ${seller} when your carrier collects the goods`, `أبلغوا ${seller} بموعد استلام ناقلكم للبضاعة`) : tx(`Give ${seller} the booking`, `أعطوا ${seller} تفاصيل الحجز`),
       body: exw
@@ -2252,8 +2254,8 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     if (me.org.id === s.forwarder && me.org.id !== s.exporter && !sellerCarries(s.incoterm) && TRANSPORT_ITEMS.includes(i.type) && i.state !== "needs_correction"
       && (!s.etd || kwDay(new Date(now).toISOString()) < kwDay(s.etd))) return {
       tone: "do", offline: true, title: tx("Book the carriage", "احجزوا الشحن"),
-      body: tx(`Give ${name(s.exporter)} ${s.mode === "air" ? "the flight" : s.mode === "land" ? "the truck and pick-up date" : "the vessel"}, the cut-off and where to deliver the goods. Then submit ${doc(i)} once the carrier issues it${s.etd ? `, when the goods are loaded around ${fmtDate(s.etd, "en")}` : ""}.`,
-        `أعطوا ${name(s.exporter)} ${s.mode === "air" ? "الرحلة" : s.mode === "land" ? "الشاحنة وموعد الاستلام" : "السفينة"} وموعد الإقفال ومكان تسليم البضاعة. ثم قدّموا ${doc(i)} حين يصدرها الناقل${s.etd ? `، عند تحميل البضاعة${s.etd ? ` نحو ${fmtDate(s.etd, "ar")}` : ""}` : ""}.`),
+      body: tx(`Give ${sellers()} ${s.mode === "air" ? "the flight" : s.mode === "land" ? "the truck and pick-up date" : "the vessel"}, the cut-off and where to deliver the goods. Then submit ${doc(i)} once the carrier issues it${s.etd ? `, when the goods are loaded around ${fmtDate(s.etd, "en")}` : ""}.`,
+        `أعطوا ${sellers()} ${s.mode === "air" ? "الرحلة" : s.mode === "land" ? "الشاحنة وموعد الاستلام" : "السفينة"} وموعد الإقفال ومكان تسليم البضاعة. ثم قدّموا ${doc(i)} حين يصدرها الناقل${s.etd ? `، عند تحميل البضاعة${s.etd ? ` نحو ${fmtDate(s.etd, "ar")}` : ""}` : ""}.`),
       primary: message(s.exporter), secondary: { kind: "submit", key: i.key, label: tx("Submit", "قدّموا") } };
     // the line, or a forwarder issuing its own bill, issues the transport document once it has the goods: before they are
     // loaded, it is told when (Maritime Law Art. 176; UCP 600 Art. 19–25)

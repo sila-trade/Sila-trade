@@ -4,16 +4,16 @@ import { CircleCheck, CircleDashed, Plus, Trash2 } from "lucide-react";
 import type { Entered } from "@/lib/sila/actions";
 import { APPROVED_BODIES } from "@/lib/sila/agency";
 import { BANK_TYPES, financedBy } from "@/lib/sila/bank";
-import { CARRIAGE_TYPES, countriesBy, COUNTRY, DOC, GCC, INCOTERMS, incotermOf, onList, originGroup, PACKAGE_KINDS, POSTS, TRANSPORT_ITEMS, VEHICLES } from "@/lib/sila/catalog";
+import { CARRIAGE_TYPES, countriesBy, COUNTRY, DOC, GCC, INCOTERMS, incotermOf, onList, PACKAGE_KINDS, POSTS, TRANSPORT_ITEMS, VEHICLES } from "@/lib/sila/catalog";
 import { orderIssuerField, craftField, SEA_BILL_FIELDS } from "@/lib/sila/mode-words";
-import { amendmentWaiting, asksBank, codesAt, creditCallsFor, detailedInvoice, isAsk, packingKept, statesOrigin } from "@/lib/sila/engine";
+import { amendmentWaiting, asksBank, codesAt, creditCallsFor } from "@/lib/sila/engine";
 import { currencies, lineName, lineOf, tariffReady } from "@/lib/sila/tariff";
 import { type Bi } from "@/lib/i18n";
 import { type DocType, type Line, type Mode, type Shipment, type State } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { btn, cx, field, label } from "../ui";
 import { useSay, useTx } from "./bits";
-import { callsForWords, fileDeclaresWords, standsInBlock, lineNoWords, namesProducerWords, presentationDaysWords, removeLineWords, toShipperOrderWords } from "@/lib/sila/entry-words";
+import { callsForWords, fileDeclaresWords, formSeller, payBankLabels, standsInBlock, lineNoWords, namesProducerWords, presentationDaysWords, removeLineWords, toShipperOrderWords } from "@/lib/sila/entry-words";
 import { PortPicker } from "./place-picker";
 import { HOME } from "@/lib/sila/home";
 import { afterImportField } from "@/lib/sila/goods-words";
@@ -25,7 +25,7 @@ import { isFoodBy } from "@/lib/sila/law";
 // the other. Sila's reader fills the form from the document's own file when the sender asks (Autofill), and the sender
 // confirms every field.
 
-import { TRANSPORT, kindOf, bareLine, blank, r2, entryMissing, COMMERCIAL, PACKING, SEA, AIR, ROAD, CERTIFICATE, PAPER, COVERS_GOODS, CHARGES, weighsOnly, toOrderOffered, type Kind } from "@/lib/sila/entry-rules";
+import { TRANSPORT, kindOf, asksLineCode, bareLine, blank, r2, entryMissing, COMMERCIAL, PACKING, SEA, AIR, ROAD, CERTIFICATE, PAPER, COVERS_GOODS, CHARGES, weighsOnly, toOrderOffered, type Kind } from "@/lib/sila/entry-rules";
 import { ENTRY_UI } from "@/lib/sila/entry-ui";
 export { startEntry, fromPrevious, entryProblem, fileCodes, entryMissing, entryOut } from "@/lib/sila/entry-rules";
 
@@ -182,9 +182,9 @@ function Fields({ type, value, onChange, s, st, doubt, filled, by, part }: { typ
         {type === "INV" && !!s?.checklist.some((i) => i.rule === "G-RELREQ") && text("producerName", say(ENTRY_UI.makerAsTheInvoiceNames))}
         {/* the seller's bank, where money moves on the document (asksBank); the seller filling its own is asked for its own */}
         {asksBank(type, s?.payment) && <>
-          <div className="sm:col-span-2">{text("payBank", by && by === s?.exporter ? say(ENTRY_UI.yourBank) : say(ENTRY_UI.sellerSBank), { required: true })}</div>
+          <div className="sm:col-span-2">{text("payBank", say(payBankLabels(s, by).bank), { required: true })}</div>
           {text("payBic", say(ENTRY_UI.swiftCodeBic), { ltr: true, required: true, placeholder: "HDFCINBBDEL" })}
-          {text("payAccount", by && by === s?.exporter ? say(ENTRY_UI.yourAccountNumberOrIban) : say(ENTRY_UI.accountNumberOrIban), { ltr: true, required: true })}
+          {text("payAccount", say(payBankLabels(s, by).account), { ltr: true, required: true })}
         </>}
         {TRANSPORT.includes(type) && <>
           <div className="sm:col-span-2">{text("issuingBody", AIR.includes(type) ? say(ENTRY_UI.issuedByTheAirlineOr) : say(ENTRY_UI.issuedByTheCarrierOr))}</div>
@@ -241,10 +241,11 @@ function Fields({ type, value, onChange, s, st, doubt, filled, by, part }: { typ
               {countriesBy((n) => tx(n.en, n.ar)).map(([code, n]) => <option key={code} value={code}>{tx(n.en, n.ar)}</option>)}
             </select><Check k="issuedIn" /></div>
           {text("issuingBody", say(ENTRY_UI.issuedByTheChamber))}
-          {/* a duty-free origin: the producer the certificate names (the supplier, when it made the goods) */}
-          {s && (value.form === "gcc" || value.form === "arab") && <label className="flex items-center gap-2 self-end pb-2 text-[13px] sm:col-span-2"><input type="checkbox" checked={value.producer === s.exporter} onChange={(e) => set({ producer: e.target.checked ? s.exporter : undefined, ...(e.target.checked ? { producerName: "" } : {}) })} />{say(namesProducerWords(st.orgs[s.exporter]?.name))}</label>}
+          {/* the producer the certificate names (the supplier sending it, when it made the goods): a duty-free origin's, and
+              any certificate's where an anti-dumping duty names its producers (manual run M8 F83) */}
+          {s && <label className="flex items-center gap-2 self-end pb-2 text-[13px] sm:col-span-2"><input type="checkbox" checked={value.producer === formSeller(s, by)} onChange={(e) => set({ producer: e.target.checked ? formSeller(s, by) : undefined, ...(e.target.checked ? { producerName: "" } : {}) })} />{say(namesProducerWords(st.orgs[formSeller(s, by)]?.name))}</label>}
           {/* another producer: its name as the certificate prints it (customs checks it with the chamber) */}
-          {s && (value.form === "gcc" || value.form === "arab") && value.producer !== s.exporter && <div className="sm:col-span-2">{text("producerName", say(ENTRY_UI.producerAsTheCertificateNames))}</div>}
+          {s && value.producer !== formSeller(s, by) && <div className="sm:col-span-2">{text("producerName", say(ENTRY_UI.producerAsTheCertificateNames))}</div>}
           <label className="flex items-center gap-2 self-end pb-2 text-[13px]"><input type="checkbox" checked={!!value.legalised} onChange={(e) => set({ legalised: e.target.checked })} />{say(ENTRY_UI.stampedAndLegalised)}</label>
         </>}
         {CERTIFICATE.includes(type) && <>{type === "KTIR"
@@ -433,7 +434,7 @@ function LinesEditor({ kind, type, lines, onChange, origin, currency, codes, foo
           // where the document prints a different one; and origin where a document states it (not a packing list)
           const code = codes[i] || l.hs;
           const kw = /^\d{12}$/.test(code) ? lineOf(code) : undefined;
-          const askCode = !bareLine(type) && (!codes[i] || (!!l.hs && l.hs.slice(0, 6) !== codes[i].slice(0, 6))), askOrigin = kind !== "packing" && !bareLine(type);
+          const askCode = asksLineCode(type, codes, lines, i), askOrigin = kind !== "packing" && !bareLine(type);
           const span = askCode && askOrigin ? "sm:col-span-2" : askCode || askOrigin ? "sm:col-span-3" : "sm:col-span-4";
           return (
             <li key={i} className="rounded-xl border border-line bg-surface-solid/80 p-3">

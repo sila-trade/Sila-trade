@@ -532,8 +532,8 @@ function releasedTo(st: State, org: string): State {
     // and the bank until the bank sends it
     const k = s.creditCancel ? creditOf(st, s) : undefined;
     const cancelHidden = !!s.creditCancel && (outside || (!s.creditCancel.sent && org !== (k ? st.docs[k.doc]?.submittedBy : undefined)));
-    // to a supplier of several, its one invoice is "the commercial invoice": the number tells the suppliers' invoices apart
-    // on the importer's side (D251)
+    // to a supplier of several, its one invoice is "the commercial invoice" (D251; a supplier the file added has its
+    // documents by their plain names everywhere, engine.ts partLabel, D539)
     const ownOne = (i: ChecklistItem) => !!i.part && i.owner === org && (org === s.exporter || !!s.suppliers?.includes(org))
       && s.checklist.filter((x) => x.type === i.type && x.owner === org && !x.question).length === 1;
     const numbered = s.checklist.some(ownOne);

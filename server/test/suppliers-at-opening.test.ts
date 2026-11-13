@@ -39,10 +39,11 @@ describe("several suppliers at opening", () => {
     expect(s.lines.every((l) => l.estimate)).toBe(true);
     // each supplier sees its own goods
     expect(viewFor(st, "jebel").shipments.find((x) => x.id === id)!.lines.map((l) => l.hs)).toEqual([TRIKES]);
-    // its own invoice is "the commercial invoice"; the importer's side tells the two apart by number (D251)
+    // its own invoice is "the commercial invoice", on the importer's side too: who sends each tells the two apart (it
+    // was numbered there, D251; a coined name, manual run M8 F76, D539)
     const inv = (org: string) => viewFor(st, org).shipments.find((x) => x.id === id)!.checklist.find((i) => i.type === "INV" && i.part === 2)!.label;
-    expect(inv("jebel")).toEqual({ en: "Commercial invoice", ar: item(id, "INV", 2).label.ar.replace(/ 2$/, "") });
-    expect(inv("gulf").en).toBe("Commercial invoice 2");
+    expect(inv("jebel")).toEqual({ en: "Commercial invoice", ar: item(id, "INV").label.ar });
+    expect(inv("gulf")).toEqual(inv("jebel"));
     // its e-mails name its own goods, as its screen does; the importer's the file's
     expect(goodsSeenBy(st, s, "jebel")).toEqual(viewFor(st, "jebel").shipments.find((x) => x.id === id)!.goods);
     expect(goodsSeenBy(st, s, "jebel").en).not.toBe(s.goods.en);
@@ -98,7 +99,7 @@ describe("each supplier's own part (owner's question, 6 November: are the fixes 
   it("goods of both calling for it: each supplier sends its own, read together as the certificates of origin are", () => {
     const both = COMMANDS.createShipment(st, imp, { ...base, codes: [RICE], others: [{ exporter: "jebel", codes: [RICE], origin: "TH" }] }) as string;
     expect(item(both, "HEALTH").owner).toBe("ningbo");
-    expect(item(both, "HEALTH", 2)).toMatchObject({ owner: "jebel", part: 2, label: { en: `${item(both, "HEALTH").label.en} 2` } });
+    expect(item(both, "HEALTH", 2)).toMatchObject({ owner: "jebel", part: 2, label: { en: item(both, "HEALTH").label.en } });
     expect(req(both, "jebel")).toContain(item(both, "HEALTH", 2).key);
     expect(req(both, "ningbo")).not.toContain(item(both, "HEALTH", 2).key);
     // (and a supplier added later whose goods call for one the first's do too)

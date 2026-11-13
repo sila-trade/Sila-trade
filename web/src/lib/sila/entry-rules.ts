@@ -38,6 +38,14 @@ export const weighsOnly = (t: DocType) => t === "WEIGHT";
 export const kindOf = (t: DocType): Kind | undefined => (COMMERCIAL.includes(t) || t === "EXPORTDECL" ? "invoice" : PACKING.includes(t) ? "packing" : t === "COO" ? "origin" : undefined);
 /** A proforma's line asks what the offer is: the goods, how many, at what price; their code and origin are the commercial invoice's. */
 export const bareLine = (type: DocType) => type === "PROFORMA";
+/**
+ * Whether a document's form asks a line's code: where the file gives that line none, where the sender's differs from the
+ * file's in its first six digits, and on every line once the document lists more lines than the file has codes, the
+ * file's codes then going by place and each line being its sender's to name (manual run M8 F80: line 1 hid its code
+ * where line 2, of the same code, showed it).
+ */
+export const asksLineCode = (type: DocType, codes: string[], lines: { hs: string }[], i: number) =>
+  !bareLine(type) && (!codes[i] || lines.length > codes.length || (!!lines[i]?.hs && lines[i].hs.slice(0, 6) !== codes[i].slice(0, 6)));
 export const blank = (origin: string): Line => ({ desc: { en: "", ar: "" }, hs: "", qty: 0, unit: "pcs", unitPrice: 0, value: 0, netKg: 0, grossKg: 0, packages: 0, origin });
 export const r2 = (n: number) => Math.round(n * 100) / 100;
 
@@ -148,7 +156,7 @@ export function entryProblem(type: DocType, e: Entered, tx: (en: string, ar: str
   if (over) return over;
   if (!e.number?.trim()) return tx("Enter the number on the document.", "أدخلوا الرقم الوارد في المستند.");
   // as the server holds it: a document isn't dated after today (a day's grace for an issuer ahead of Kuwait)
-  if (e.date && e.date.slice(0, 10) > kwDay(new Date(clock() + 864e5).toISOString())) return tx("The date on the document is after today: check it.", "تاريخ المستند بعد اليوم: راجعوه.");
+  if (e.date && e.date.slice(0, 10) > kwDay(new Date(clock() + 864e5).toISOString())) return tx("The document is dated after today: correct the date to sign it.", "تاريخ المستند بعد اليوم: صحّحوا التاريخ لتوقيعه.");
   const k = kindOf(type);
   if (k) {
     const lines = e.lines ?? [];

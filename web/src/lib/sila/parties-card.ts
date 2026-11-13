@@ -20,7 +20,8 @@ export function roleOn(st: Pick<State, "orgs" | "docs">, s: Shipment, org: strin
   if (org === CUSTOMS) return b("", "");
   if (org === s.importer) return b("Importer", "المستورد");
   if (org === s.broker) return b("Customs broker", "المخلّص الجمركي");
-  if (org === s.exporter) return b("Supplier", "المورد");
+  // (any of the file's suppliers: manual run M8 F82, "Request a document" listed the second without its part)
+  if (org === s.exporter || !!s.suppliers?.includes(org)) return b("Supplier", "المورد");
   if (org === s.forwarder && org === s.agent) return s.mode === "air" ? b("Forwarder and agent at the airport", "وكيل الشحن والوكيل في المطار") : b("Forwarder and agent at the port", "وكيل الشحن والوكيل الملاحي في الميناء");
   if (org === s.forwarder) return b("Forwarder", "وكيل الشحن");
   if (org === s.agent) return agentRoleOf(st, s);

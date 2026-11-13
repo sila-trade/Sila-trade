@@ -1,6 +1,6 @@
 import { billRow } from "./catalog";
-import { appointStage, askForWords, checklistHeadWords } from "./checklist-words";
-import { cmpDate, goodToAdd, isActionable, isOpen, ownerOf as ruleOwner, priceDecision } from "./engine";
+import { appointStage, askEachForWords, checklistHeadWords } from "./checklist-words";
+import { cmpDate, goodToAdd, goodToAddFrom, isActionable, isOpen, priceDecision } from "./engine";
 import { notYet } from "./item-words";
 import { clearanceOpen, onImporterSide } from "./policy";
 import type { ChecklistItem, Shipment, State } from "./types";
@@ -44,6 +44,7 @@ export function checklistCard(st: State, s: Shipment, org: string, now: number, 
     // (the importer's decision on an invoice priced off its proforma is its to do too: plan.ts)
     nothingForYou: party && !mineNow.length && !(org === s.importer && releasePlan(st, s)) && !(org === s.importer && !!priceDecision(s)),
     // who each document good to add is asked of: the reader adds it itself, or asks its owner for it
-    asks: extra.map((r) => { const by = ruleOwner(r.owner, s); return by === org ? undefined : askForWords(st, by); }),
+    // (on a file of several suppliers, each whose goods call for it: goodToAddFrom)
+    asks: extra.map((r) => { const by = goodToAddFrom(st, s, r); return by.includes(org) ? undefined : askEachForWords(st, by); }),
   };
 }

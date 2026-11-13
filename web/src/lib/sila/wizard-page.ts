@@ -1,12 +1,12 @@
 import type { Bi } from "../i18n";
-import { billOn, COUNTRY, GCC, nthOf, originGroup, PAYMENTS, POSTS } from "./catalog";
+import { billOn, COUNTRY, GCC, originGroup, PAYMENTS, POSTS } from "./catalog";
 import { creditsToDraw } from "./policy";
 import { barredOrigin, buildChecklist, goodsOf, partnersOf, ruleApplies, rulesAt, standInLines, supplierChoices } from "./engine";
 import { buyerCarries } from "./incoterms";
 import { incotermChoices } from "./incoterm-words";
 import { goodsName, tariffLines } from "./tariff";
 import { openingWords, SUPPLIERS_SHOWN, supplierPickWords, wizardWords } from "./goods-words";
-import type { BlKind, Financing, Goods, Layer, Mode, Payment, Shipment, State } from "./types";
+import type { BlKind, ChecklistItem, Financing, Goods, Layer, Mode, Payment, Shipment, State } from "./types";
 
 // The new-file form (components/sila/new-shipment.tsx), as data: from the importer's answers so far, what each step
 // asks, whether it is answered, who takes the file, and the documents the file will need. The form lays the steps out
@@ -198,8 +198,11 @@ export function wizardModel(st: State, importer: string, f: WizardForm, supQuery
   // each further supplier owes its own invoice, numbered on from the first's, asked as the file opens (actions.ts
   // createShipment, addInvoice; D248): under a stand-in id each, so the preview names its supplier
   const firstList = buildChecklist(draft, rulesAt(st)).filter((i) => !i.layer || known[i.layer]);
-  const inv1 = firstList.find((i) => i.type === "INV" && !i.question);
-  const checklist = [...firstList, ...(inv1 ? others.map((_, k) => ({ ...inv1, key: `${inv1.key}-${k + 2}`, owner: `__other_${k}`, part: k + 2, label: nthOf(inv1.label, k + 2) })) : [])];
+  // (each its own commercial invoice, and packing list where the first supplier's is listed, by their plain names: they
+  // are that supplier's own; manual run M8 F76)
+  const inv1 = firstList.find((i) => i.type === "INV" && !i.question), pl1 = firstList.find((i) => i.type === "PL" && !i.question);
+  const theirs = (k: number) => [inv1, pl1].filter((i): i is ChecklistItem => !!i).map((i) => ({ ...i, key: `${i.key}-${k + 2}`, owner: `__other_${k}`, part: k + 2 }));
+  const checklist = [...firstList, ...(inv1 ? others.flatMap((_, k) => theirs(k)) : [])];
   // documents no rule requires that would help these goods through: the importer ticks the ones to ask for too
   const optional = rulesAt(st).filter((r) => r.optional && known[r.layer] && ruleApplies(r, draft, kw ?? undefined));
   const asking = (id: string) => (f.asked ?? []).includes(id);

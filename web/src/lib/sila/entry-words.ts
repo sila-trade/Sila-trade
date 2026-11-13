@@ -1,7 +1,7 @@
 import type { Bi } from "../i18n";
 import type { Entered } from "./actions";
 import { DOC, originGroup } from "./catalog";
-import { detailedInvoice, isAsk, packingKept, statesOrigin } from "./engine";
+import { detailedInvoice, isAsk, packingKept, statesOrigin, suppliersOf } from "./engine";
 import { ENTRY_UI } from "./entry-ui";
 import { PERIODS } from "./periods";
 import type { Shipment, State } from "./types";
@@ -67,3 +67,12 @@ export function standsInBlock(st: Pick<State, "docs">, s: Shipment, value: Enter
     : b(`The invoice can stand in for the ${can[0].name.en.toLowerCase()} (Customs Instruction 43/2024).`, `يمكن أن تقوم الفاتورة مقام ${can[0].name.ar} (التعليمات الجمركية 43/2024).`);
   return { title, line, rows: rows.map(({ name, needless, says }) => ({ name, needless, says })) };
 }
+
+/** The bank the invoice's money goes to, as its form labels it: the seller's own to whichever of the file's suppliers fills
+ * it in (manual run M8 F77: the second supplier read "Seller's bank" on its own invoice), else the seller's. */
+export const payBankLabels = (s: Pick<Shipment, "exporter" | "suppliers"> | undefined, by?: string): { bank: Bi; account: Bi } =>
+  by && s && suppliersOf(s).includes(by) ? { bank: ENTRY_UI.yourBank, account: ENTRY_UI.yourAccountNumberOrIban } : { bank: ENTRY_UI.sellerSBank, account: ENTRY_UI.accountNumberOrIban };
+
+/** The supplier a document's form speaks of as its sender's own: whichever of the file's suppliers fills it in, else the
+ * file's first (a certificate naming its producer, manual run M8 F83). */
+export const formSeller = (s: Pick<Shipment, "exporter" | "suppliers">, by?: string) => (by && suppliersOf(s).includes(by) ? by : s.exporter);

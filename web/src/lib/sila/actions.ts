@@ -4,7 +4,7 @@ import { CONTACT, HOME, isHome } from "./home";
 import { type Bi, listBi, lowerFirst, arDaysOf, arDocs, arDocsOf, arFem, arLateDocs, arFiles, arFor, arN, enDays, noStop, owns, side, termsIn, upperFirst } from "../i18n";
 import { CONSIGNMENT_NOTES, itemsNamed, ruleName, nthOf, openingPlace, termsWords, originGroup, isBill, billRow, transportRow, transportRowType, transportDocType, LADING_DOCS, ORIGINALS_BILLS, billOfTitle, CARRIAGE_TYPES, againName, AGENT_NAME, BILL_KINDS, WAYBILLS, COUNTRY, DOC, DOC_GROUPS, billOn, docAs, docOn, FROM_ABROAD, hasAgent, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, readField, RULES, sellerCarries, TRANSPORT_ITEMS, paymentOf, givesSailing } from "./catalog";
 import { INCOTERM_RULES } from "./incoterms";
-import { openedSinceAsked, agentOf, agentRoleOf, codesAt, isActionable, isAsk, isDone, isReleased, joinBi, packingKept, packingListOwed, repack, reorigin, ruleApplies, wanted, ruleDueAt, hasArrived, invoiceCurrency, originalsHow, inParts, partDocs, shippedInvoice, barredOrigin, addDays, canonRule, paperOf, addEvent, ruleNote, orderOf, kybNeed, containerList, creditDoc, isClosed, isDeclared, blComplete, blDraft, buildChecklist, exemptible, goodToAdd, itemFor, DAY, docOf, dueAt, owedFrom, strangersOn, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, fileParties, namedParties, readDocument, goodsCallFor, recheck, repay, rerule, reterms, retariff, recarry, nameItems, handable, suppliersOf, land, shipped, rulesAt, stage, standInLines, uid, creditBank, orderBill, postNotice, transportDoc, priceDecision, arrivalCome, datesInOrder } from "./engine";
+import { openedSinceAsked, partLabel, goodsBySupplier, agentOf, agentRoleOf, codesAt, isActionable, isAsk, isDone, isReleased, joinBi, packingKept, packingListOwed, repack, reorigin, ruleApplies, wanted, ruleDueAt, hasArrived, invoiceCurrency, originalsHow, inParts, partDocs, shippedInvoice, barredOrigin, addDays, canonRule, paperOf, addEvent, ruleNote, orderOf, kybNeed, containerList, creditDoc, isClosed, isDeclared, blComplete, blDraft, buildChecklist, exemptible, goodToAdd, itemFor, DAY, docOf, dueAt, owedFrom, strangersOn, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, fileParties, namedParties, readDocument, goodsCallFor, recheck, repay, rerule, reterms, retariff, recarry, nameItems, handable, suppliersOf, land, shipped, rulesAt, stage, standInLines, uid, creditBank, orderBill, postNotice, transportDoc, priceDecision, arrivalCome, datesInOrder } from "./engine";
 import { barredBy, dotted, goodsName, type KwLine, lineOf, linesUnder, tariffLines, tariffReady } from "./tariff";
 import { filesUnder } from "./regulation/impact";
 import { type CircularReading, proposes, readCircular } from "./regulation/circular";
@@ -27,7 +27,7 @@ import { sendsFor, addsFor, approveBlockers, fileBlockers, outcomeBlockers, prep
 import { flag, need, needNone, type Blocker } from "./refuse";
 import { bankCredit, fromBank, namesCompany, holdsEbl, issuesTheBill, checksDraftBill, asksBillAmendment, isFileBroker, takesBack, isTeamAdmin, onTeam, changesAccess, headsPost, confirmsReading, verifiedAsSupplier, actsAsImporter, actsAsSeller, ownsBill, issuesEbl, canSendOriginals, appointsBroker, invitesBroker, invitesClients, canSetMandateSharing, canEndMandate, canShareAsk, canWithdrawAsk, canSendDoc, eblLive, messageable, canWithdrawBlAmendment, askRefusal, canUndoReview, shareTargets, canAskDocument, canAddSupplier, canChooseSender, senderChoosable, canAskFinancing, canAnswerFinancing, canRecordSale, financeable, saleBeforeRelease, canHandOver, handTargets, canReleaseByTelex, canSetCarriage, bankJoined, creditsToDraw, remindable, canRecordGuarantee, canAskAnotherBank, canReturnGuarantee, canReturnGuaranteeToBank, canCancelGuarantee, canReceiveBills, canRecordDutyExempt, exemptLines, canReturnOriginals, canRecordAfterFiling, canConfirmPayment, canMarkPaid, canConfirmPriceChange, releaseDue, goodsHere, takesDelivery, canOpenAsked, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canPlanAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, claimsAccount, canClearFiles, canRecordExemption, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canCloseCompany, seatEndBlock, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canAnswerShipment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, eblActive, canSendEblAway, canAnswerSurrender, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerOrderChange, canWithdrawOrderChange, canAnswerCollection, canReleaseGoods, billNotHeld, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment, declinableAs, bankHolds, creditStands, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel, canRecordBankReleaseFromNotice, canSetBackstop, canRecordStep, canAddInvoice, canDropInvoice, canNameBroker, canOpenJoinLink, canCloseJoinLink, canDecideJoin, joinLinkOpen, sendRecipients, canReclassify } from "./policy";
 import { acceptRulebook, byHand, entitledHolder, NAMES_SIGNERS, rulebookAccepted, namedAs, partAr, surrenderee, validBic, validCarrierCode, validLei } from "./parties";
-import { BANK_PAPERS, bankAtWork, bankSpace, commercialSet, CUSTOMS, docsOn, inForce, needsDoc, releasePlan, seesChecklist, seesDoc, toRelease, usersOf, getsLater } from "./view";
+import { BANK_PAPERS, bankAtWork, bankSpace, commercialSet, CUSTOMS, docsOn, goodsSeenBy, inForce, needsDoc, releasePlan, seesChecklist, seesDoc, toRelease, usersOf, getsLater } from "./view";
 import type { MailKind } from "./mail";
 import { DUTY_BASES, MODES, SHORTS } from "./types";
 import { DUTY_BASIS, inSentence, RETURNED } from "./exemptions";
@@ -389,7 +389,7 @@ export function addInvoice(st: State, a: Actor, shipId: string, from?: string | 
   const inv = first("INV"), pl = first("PL") ?? (r && ruleApplies(r, s) && wanted(r, s) ? itemFor(r, s) : undefined), coo = first("COO")?.rule === "O-COO-INV" ? undefined : first("COO");
   need(!!inv && !!pl, "no_invoice", "This file has no invoice and packing list to add to", "لا فاتورة ولا قائمة تعبئة في هذا الملف للإضافة إليهما");
   const n = Math.max(1, ...s.checklist.map((i) => i.part ?? 1)) + 1;
-  const next = (base: ChecklistItem): ChecklistItem => ({ key: `${base.key}-${n}`, type: base.type, label: nthOf(ruleName(base), n),
+  const next = (base: ChecklistItem): ChecklistItem => ({ key: `${base.key}-${n}`, type: base.type, label: sup && sup !== s.exporter ? ruleName(base) : nthOf(ruleName(base), n),
     owner: sup ?? base.owner, due: base.due, ...(base.dueAt ? { dueAt: base.dueAt } : {}), state: "to_submit", ...(base.rule ? { rule: base.rule } : {}), ...(base.layer ? { layer: base.layer } : {}),
     addedBy: base.addedBy, part: n });
   // (with its own certificate of origin, where the file asks one: a chamber certifies each invoice)
@@ -1209,7 +1209,7 @@ function applyEntered(doc: Doc, e?: Entered) {
   // a document isn't dated after today (a day's grace for an issuer whose day is ahead of Kuwait's)
   // (the demo's made-up papers date themselves from the file's dates, which may be ahead)
   // (Kuwait's calendar days, as the sender's form counts them: not hours, which refused a document dated tomorrow at night)
-  need(fabricating() || !e.date || kwDay(e.date) <= kwDay(new Date(clock() + DAY).toISOString()), "dated_ahead", "The date on the document is after today: check it", "تاريخ المستند بعد اليوم: راجعوه");
+  need(fabricating() || !e.date || kwDay(e.date) <= kwDay(new Date(clock() + DAY).toISOString()), "dated_ahead", "The document is dated after today: correct the date to sign it", "تاريخ المستند بعد اليوم: صحّحوا التاريخ لتوقيعه");
   // an incoterm is one of Incoterms 2020's rules with its place
   need(!e.incoterm?.trim() || !!incotermOf(e.incoterm).rule, "incoterm_rule", "Name one of the Incoterms 2020 rules, then its place", "اذكر أحد شروط إنكوترمز 2020 ثم مكانه");
   const { issuingBody, pol, pod, polCode, podCode, amendment: _amendment, ...rest } = e;
@@ -2525,22 +2525,6 @@ function keepFileCodes(st: State, s: Shipment, doc: ReturnType<typeof readDocume
     return f && (!l.hs || l.hs.slice(0, 6) === f.slice(0, 6)) ? { ...l, hs: f } : l;
   });
 }
-/** Each supplier's goods on a file of several: its invoices' lines, or the importer's lines standing in for them. */
-function goodsBySupplier(st: State, s: Shipment): Map<string, Line[]> | undefined {
-  if (!s.suppliers?.length || inParts(st, s)) return undefined;
-  const est = (s.opened ?? s.lines).filter((l) => l.estimate);
-  const invs = s.checklist.filter((i) => i.type === "INV" && !i.question).sort((x, y) => (x.part ?? 1) - (y.part ?? 1));
-  const out = new Map<string, Line[]>();
-  let at = 0;
-  for (const i of invs) {
-    const p = i.part ?? 1, n = i.doc ? st.docs[i.doc]?.lines?.length ?? 0 : est.filter((l) => (l.part ?? 1) === p).length;
-    const who = p === 1 ? s.exporter : i.owner;
-    out.set(who, [...(out.get(who) ?? []), ...s.lines.slice(at, at + n)]);
-    at += n;
-  }
-  // (lines that don't add up to the invoices' are no reading to go by)
-  return at === s.lines.length ? out : undefined;
-}
 /**
  * With several suppliers, a certificate the goods call for is sent by the supplier whose goods call for it (the owner, 6
  * November: each exporter obtains its own, for its own goods): the first supplier's own stays its own, one only another
@@ -2566,7 +2550,7 @@ function goodsSender(st: State, s: Shipment, items: ChecklistItem[]): ChecklistI
     for (const o of hit.filter((x) => x !== it.owner)) {
       const n = partOf(o);
       if (!n || s.checklist.some((i) => i.type === it.type && i.owner === o && i.part === n)) continue;
-      const own: ChecklistItem = { key: `${it.key}-${n}`, type: it.type, label: nthOf(it.label, n), owner: o, due: it.due,
+      const own: ChecklistItem = { key: `${it.key}-${n}`, type: it.type, label: partLabel(s, it.label, n, o), owner: o, due: it.due,
         ...(it.dueAt ? { dueAt: it.dueAt } : {}), state: "to_submit", ...(it.rule ? { rule: it.rule } : {}), ...(it.layer ? { layer: it.layer } : {}),
         addedBy: it.addedBy, part: n, ...(it.agencies ? { agencies: it.agencies } : {}) };
       s.checklist.push(own);
@@ -7188,9 +7172,11 @@ export function askDocument(st: State, a: Actor, shipId: string, type: DocType, 
   // advance: it is asked with them then)
   if (heldBack(st, s, it)) return;
   askOwner(st, s, from, [it.key], a.org);
+  const goods = goodsSeenBy(st, s, from);
   notify(st, wsOf(st, from), from, b(`${by.en} asks you for a document · ${s.id}`, `يطلب ${subjAr(st, s, a.org)} منكم مستنداً · ${s.id}`),
     // (the name as the asker typed it opens the sentence; goods cut short end on their "…", not "….")
-    b(`${upperFirst(label.en)}, for ${lowerFirst(s.goods.en)}${/[.…]$/.test(s.goods.en) ? "" : "."}`, `${label.ar}، لـ${s.goods.ar}${/[.…]$/.test(s.goods.ar) ? "" : "."}`), fileHref(wsOf(st, from), s.id), { mail: "documents_asked" });
+    // (its own goods, to a supplier of several: never another supplier's; manual run M8 F82)
+    b(`${upperFirst(label.en)}, for ${lowerFirst(goods.en)}${/[.…]$/.test(goods.en) ? "" : "."}`, `${label.ar}، لـ${goods.ar}${/[.…]$/.test(goods.ar) ? "" : "."}`), fileHref(wsOf(st, from), s.id), { mail: "documents_asked" });
 }
 
 /**

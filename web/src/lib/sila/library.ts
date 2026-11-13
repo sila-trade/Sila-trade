@@ -343,7 +343,7 @@ const ADDED_BY: Partial<Record<DocType, FileRole[]>> = {
   PO: ["importer"], CONTRACT: ["importer", "exporter"], INTENT: ["importer", "exporter"],
   INSCERT: ["importer", "exporter"], FREIGHT: ["importer", "forwarder", "broker"], REMIT: ["importer"], LOI: ["importer"],
   INSPECTION: ["importer", "exporter"], SURVEY: ["importer", "forwarder"], DMG: ["importer", "broker", "forwarder"], CLAIM: ["importer"],
-  PROFORMA: ["exporter"], ORSP: ["exporter"], WEIGHT: ["exporter"], BOM: ["exporter"], COA: ["exporter"], FUMIGATION: ["exporter"],
+  PROFORMA: ["exporter"], COO: ["exporter"], ORSP: ["exporter"], WEIGHT: ["exporter"], BOM: ["exporter"], COA: ["exporter"], FUMIGATION: ["exporter"],
   DUALUSE: ["exporter"], FREESALE: ["exporter"], SDS: ["exporter"], WARRANTY: ["exporter"], DGD: ["exporter"], PAYREQ: ["exporter"], BOE: ["exporter"],
   BKRQ: ["exporter"], SI: ["exporter"], EXPORTDECL: ["exporter", "forwarder"], ENTRYDECL: ["forwarder", "exporter"], VGM: ["exporter", "forwarder"],
   BKCF: ["forwarder"], MATE: ["forwarder"], MANIFEST: ["forwarder"], HAWB: ["forwarder"], DN: ["forwarder"], TIR: ["forwarder"],
@@ -385,6 +385,16 @@ function inTime(t: DocType, s: Shipment, role: FileRole, now: number) {
   // the draft is asked on every file (P-BOE)
   if (t === "BOE") return s.payment === "cad" && s.collection !== "da";
   return true;
+}
+
+/** The role a company plays on this file where it adds documents to it: the broker at its desk, the importer, any of the
+ * file's suppliers (manual run M8 F78: the second supplier was offered only the general list), the forwarder. */
+export function fileRoleOf(s: Pick<Shipment, "importer" | "exporter" | "suppliers" | "forwarder">, org: string, ws?: string): FileRole | undefined {
+  if (ws === "broker") return "broker";
+  if (s.importer === org) return "importer";
+  if (org === s.exporter || !!s.suppliers?.includes(org)) return "exporter";
+  if (s.forwarder === org) return "forwarder";
+  return undefined;
 }
 
 /** The documents a company adds to this file itself, beyond the checklist: its role's, for this transport, goods, terms and stage. */

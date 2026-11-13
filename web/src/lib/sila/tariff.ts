@@ -765,8 +765,13 @@ function nameOf(kw: KwLine[]): Bi {
   // picks, hoes and rakes", never "Spades and shovels and mattocks, picks, hoes and rakes"; run G, 10 November)
   const pair = /^([^,]+?) and ([A-Za-z-]+)$/.exec(names[0].en);
   const listed = (y: string) => (pair ? `${pair[1]}, ${pair[2]}${/,| and /.test(y) ? ", " : " and "}${y}` : undefined);
+  // (a name with an "and" of its own, "Flags and paving, hearth or wall tiles", is set apart from the other as the Arabic
+  // sets them, never run on with another "and": "Ceramic sinks; flags and paving, hearth or wall tiles"; manual run M8
+  // F81. A list of words before one noun, "Table, kitchen or other household articles", is one name: it takes "and")
+  const own = (x: string) => / and /.test(x);
   if (names.length === 2) return {
-    en: alike(names[0].en, names[1].en) ? `${names[0].en} and 1 more` : both(names[0].en, lowerFirst(names[1].en), /^(.*?)\s(of\s[^,]+)$/, " and ") ?? listed(lowerFirst(names[1].en)) ?? `${names[0].en} and ${lowerFirst(names[1].en)}`,
+    en: alike(names[0].en, names[1].en) ? `${names[0].en} and 1 more` : both(names[0].en, lowerFirst(names[1].en), /^(.*?)\s(of\s[^,]+)$/, " and ") ?? listed(lowerFirst(names[1].en))
+      ?? (own(names[0].en) || own(names[1].en) ? `${names[0].en}; ${lowerFirst(names[1].en)}` : `${names[0].en} and ${lowerFirst(names[1].en)}`),
     // (the Arabic: each line's published words whole, set apart as the tariff sets its parts apart)
     ar: names[0].ar === names[1].ar ? `${names[0].ar}؛ وصنف آخر` : `${names[0].ar}؛ ${names[1].ar}`,
   };
@@ -938,10 +943,11 @@ export type Who = { names: string[]; day: string };
  * invoice's own when the lines are its). Without a rate for the currency there is no estimate (`rated` false).
  * `uplift`: what the freight and insurance the price leaves out add to it (value.ts), spread over the lines by value.
  * `exempt`: the codes PAI's industrial exemption for the shipment covers.
- * `who`: who made or sold the goods, and the day, for an anti-dumping duty in force (without it, none is added).
+ * `who`: who made or sold the goods, and the day, for an anti-dumping duty in force (without it, none is added); each
+ * line's own where the file's suppliers differ (filing.ts makers).
  */
-export function dutyEstimate(lines: Line[], s: Pick<Shipment, "currency">, uplift = 1, exempt: string[] = [], who?: Who) {
-  const each = lines.map((l) => { const x = dutyLine(l, s, exempt.some((c) => !!l.hs && l.hs.startsWith(c)), who); return uplift === 1 ? x : { ...x, kwd: Math.round(x.kwd * uplift * 1000) / 1000 }; });
+export function dutyEstimate(lines: Line[], s: Pick<Shipment, "currency">, uplift = 1, exempt: string[] = [], who?: Who | ((l: Line, at: number) => Who)) {
+  const each = lines.map((l, i) => { const x = dutyLine(l, s, exempt.some((c) => !!l.hs && l.hs.startsWith(c)), typeof who === "function" ? who(l, i) : who); return uplift === 1 ? x : { ...x, kwd: Math.round(x.kwd * uplift * 1000) / 1000 }; });
   return { kwd: Math.round(each.reduce((a, x) => a + x.kwd, 0) * 1000) / 1000, unknown: each.filter((x) => !x.tariff).length, each, rated: lines.every((l) => hasRate(l.currency ?? s.currency)) && hasRate(s.currency) };
 }
 

@@ -17,6 +17,7 @@ export const WIZARD_UI = {
   againstPaymentDP: b("Against payment (D/P)", "مقابل الدفع (D/P)"),
   anotherLineOrAgent: b("Another line or agent", "خط أو وكيل آخر"),
   approximateValueIfYouKnow: b("Approximate value, if you know it", "القيمة التقريبية، إن كنتم تعرفونها"),
+  approximateValueAllIfYouKnow: b("Approximate value of the whole shipment, if you know it", "القيمة التقريبية للشحنة كلها، إن كنتم تعرفونها"),
   arrivingAt: b("Arriving at", "مكان الوصول"),
   asAgreedWithTheSupplier: b("As agreed with the supplier. You ask the carrier or your forwarder for it when booking.", "كما اتُّفق مع المورد، وتطلبونها من الناقل أو وكيل شحنكم عند الحجز."),
   asOnTheSupplierS: b("As on the supplier's proforma or your contract (Incoterms 2020). They decide who books and pays the transport.", "كما في فاتورة المورد المبدئية أو عقدكم (إنكوترمز 2020)، وتحدد من يحجز النقل ويدفعه."),

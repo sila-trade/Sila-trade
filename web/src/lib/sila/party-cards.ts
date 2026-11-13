@@ -144,7 +144,10 @@ export function orderAnswerCard(st: State, s: Shipment) {
   const land = o && COUNTRY[o.country] && !o.city.en.endsWith(COUNTRY[o.country].en) ? COUNTRY[o.country] : undefined;
   const id = (x?: string) => (x ? b(x, x) : undefined);
   const place = o ? listBi([id(o.address?.street), id(o.address?.postCode), o.city, land].filter((x): x is Bi => !!x?.en), { and: false }) : undefined;
-  const estimate = s.lines.filter((l) => l.estimate).reduce((n, l) => n + l.value, 0), pay = paymentOf(s);
+  // (the order is its supplier's: its goods only, and the approximate value the importer gave only where the file has
+  // no other supplier's goods, the value being the whole shipment's; manual run M8 F75)
+  const own = s.lines.filter((l) => !l.part || l.part === 1), alone = own.length === s.lines.length;
+  const estimate = alone ? own.filter((l) => l.estimate).reduce((n, l) => n + l.value, 0) : 0, pay = paymentOf(s);
   // (the pro-forma first: it is asked first, the rest once it is in)
   const mine = s.checklist.filter((i) => i.owner === s.exporter && isOpen(i)).sort((x, y) => Number(y.type === "PROFORMA") - Number(x.type === "PROFORMA"));
   const rows: { label: Bi; value?: Bi; note?: Bi; ltr?: boolean }[] = [
@@ -161,7 +164,7 @@ export function orderAnswerCard(st: State, s: Shipment) {
     ...w,
     read: b("Read it, then accept it or decline it. Your documents are asked once you accept.", "اقرؤوه ثم اقبلوه أو اعتذروا عنه. وتُطلب منكم مستنداتكم بعد قبوله."),
     rows: rows.filter((r) => !!r.value?.en),
-    goods: { label: b("Goods", "البضاعة"), lines: s.lines.map((l) => { const kw = lineOf(l.hs); return { code: dotted(l.hs), name: kw ? lineName(kw) : l.desc }; }) },
+    goods: { label: b("Goods", "البضاعة"), lines: own.map((l) => { const kw = lineOf(l.hs); return { code: dotted(l.hs), name: kw ? lineName(kw) : l.desc }; }) },
     docs: mine.length ? { label: b("Your documents", "مستنداتكم"), value: listBi(mine.map((i) => orderedAs(s, i)), { and: false }) } : undefined,
     acts: { accept: b("Accept the order", "اقبلوا الطلب"), decline: UI.declineIt, confirm: b("Decline the order", "اعتذروا عن الطلب"), cancel: UI.cancel },
   };
