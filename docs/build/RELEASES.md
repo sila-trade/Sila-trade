@@ -4,12 +4,12 @@ Two platforms since 2 November. **Production** (`sila-trading.com`) runs `main`;
 runs `sila-redesign`; work collects on the work branch first. This page says what each one runs and what waits, and is
 updated with every release.
 
-## Now (12 November, Production at batch W, Test at batch AX)
+## Now (13 November, Production at batch W, Test at batch AY)
 
 | | Branch | Commit live | What it carries |
 |---|---|---|---|
 | **Production** | `main` (at 97d60f53) | 97d60f53 (app); sign-in 90c77dda | Test's version: batches A–W, shipped on the owner's command (7 Nov, after release run 278) |
-| **Test** | `sila-redesign` | f1d457f3 (app); sign-in 6e46dfbc | Batches A–AX, with SANDBOX on |
+| **Test** | `sila-redesign` | cb685075 (app); sign-in 6e46dfbc | Batches A–AY, with SANDBOX on |
 | **Work branch** | `wip/library-2026-10-30` | (not deployed) | Test's |
 
 ## Batches, in order (nothing waits for Production)
@@ -63,6 +63,7 @@ updated with every release.
 | AV | 435a3699 | The last four working pages drawn from their models (the owner's plan, 11 November): a person's account page (account-page.ts), where a person chooses where to work (seats-page.ts), the library's tariff line and circulars (library-page.ts), and the new-shipment form's decisions, what each step asks, when it is answered and the documents it will need (wizard-page.ts, with tests of its steps); a guard pins every working page to its model. Every working page now draws from its model: 39 of 39 | run 371 (19 minutes) | 12 Nov, 13:17 UTC | |
 | AW | 3b4dd837 | The consolidation finished (the owner's plan, 11 November): no working screen holds text of its own (3,558 texts in 151 screen files at the start, 0 now): every word is a function or a word module in the rules core, the place words by the file's mode (mode-words.ts), document names from the catalogue; the wording guard is that rule, the public website aside; the guide's steps decided once with its model; RUN-PLAN D493 (the road consignment note's Arabic name), D494 (a broker and a supplier called "them"), D257 (the reader takes an export declaration's number and an insurance premium), D281 closed by D477 | run 375 (18 minutes; 373 cancelled for one release instead of two) | 12 Nov, 16:00 UTC | |
 | AX | f1d457f3 | Hosted runs n3114 and n3115 (RUN-PLAN D495–D501): a card names a party in its title only (the delivery order's collect and hand-in cards, the advance-payment cards, the broker's wait on the importer, a supplier's opened link); "It is issued against an original bill of lading endorsed by X, which has the original bills of lading"; lists of parties and documents said as lists ("X and Y"), never a comma alone; a step taken outside Sila marked as such for the hosted driver; card-names.test.ts | run 377 (its live job re-run once: the ebl suite read an older e-mail; the suite reads only a new one from the next batch) | 12 Nov, 18:34 UTC | |
+| AY | cb685075 | The by-hand runs M1–M11 on Test (12–13 November, RUN-PLAN D502–D582): the reader on the runs' documents (waybill packages per container, health certificate quantity and batch, draft survey, charter party bill's master and date, a credit over two pages, issuers, invoice header weights, units as printed, freight total, MT103, road consignment note, Saudi customs offices, export declaration, insurer and voyage, places, free time); rules and data (bulk weights, two exporters, the anti-dumping sum, producer and certificate of origin, two suppliers' documents, what only the credit calls for goes to the bank alone); banks, links and parties (collecting banks declining, a second bank, a company's messages stay the company's, a cancelled link says who and why, a corrected invoice tells who had the old one); wording: a heading that names a company no longer names it again in its line (about 130 templates, EN and AR, held by a new check in every walk), customs alone sees a file, the charter party bill's issuer, samples carry no over-invoicing signal, a credit's presentation waits on what the credit calls for | run 379 failed on two live suites that still read the old behaviour (D504, D542); run 381 passed after both followed it | 13 Nov, 06:38 UTC | |
 
 Each batch includes the ones above it. Production takes one commit, never a mix.
 
