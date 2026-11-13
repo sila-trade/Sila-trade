@@ -3,7 +3,7 @@ import { HOME } from "./home";
 import { finalFor, outcomeName } from "./agency";
 import { againstTerms, docsWithBank, heldForAdvance, heldForCredit, heldForProforma } from "./bank";
 import { originalsLine } from "./bills";
-import { askedOfImporter, bankReleasedAt, fromFiling, gateOf, handable, handOf, hasArrived, ON_ARRIVAL, heldByBank, holdsApproval, isAsk, isOpen, orderOf, plainError, waitsFor, priceDecision, CHECK, arrivalCome, datesInOrder, meant } from "./engine";
+import { askedOfImporter, bankReleasedAt, fromFiling, gateOf, goodsLines, handable, handOf, hasArrived, ON_ARRIVAL, heldByBank, holdsApproval, isAsk, isOpen, orderOf, plainError, waitsFor, priceDecision, CHECK, arrivalCome, datesInOrder, meant } from "./engine";
 import { inChain, isLicensedOn, type Actor } from "./policy";
 import { blocker, flag, refusals, flags, type Blocker } from "./refuse";
 import type { ChecklistItem, Shipment, State } from "./types";
@@ -12,6 +12,7 @@ import { fabricating } from "./env";
 import { inForce, seesDoc, usersOf } from "./view";
 import { docOn, eblBill, TRANSPORT_ITEMS, isBill } from "./catalog";
 import { permitsFirst } from "./process";
+import { declarationGaps, gapsSaid } from "./filing";
 import { arFem, lowerFirst, owns, upperFirst } from "../i18n";
 import { partAr } from "./parties";
 
@@ -319,6 +320,14 @@ export function approveBlockers(st: St, s: Shipment, a: Actor): Blocker[] {
         ? `${c.detail.ar.replace(/\.?$/, ".")} وطلبت صلة من ${owner.ar} تصحيح ${back.label.ar}. ويُعتمد البيان بعد ورودها`
         : c.detail.ar), check: c.key,
         ...(back ? { fact: { en: `${c.detail.en.replace(/\.?$/, ".")} Sila asked ${owner.en} for a corrected ${lower(back.label.en)}`, ar: `${c.detail.ar.replace(/\.?$/, ".")} وطلبت صلة من ${owner.ar} تصحيح ${back.label.ar}` } } : {}) });
+    }
+    // what the law asks the declaration to state, once the documents it comes from are in (filing.ts declarationGaps):
+    // no sheet is signed with an item at 0 kg, without its packages, origin, value or 12-digit code (manual runs M1 and
+    // M10, 12-13 November)
+    const gaps = declarationGaps(st, s);
+    if (gaps.length) {
+      const said = gapsSaid(gaps, goodsLines(st, s).length), fact = { en: `The declaration doesn't state ${said.en} yet, which customs requires`, ar: `لا يذكر البيان بعد ${said.ar}، وتشترطه الجمارك` };
+      out.push({ ...blocker("incomplete", `${fact.en}. Approve it once the file gives ${gaps.length > 1 ? "them" : "it"}`, `${fact.ar}. ويُعتمد بعد أن يذكره الملف`), fact });
     }
     // and one a check asked its sender to correct for any other difference: the broker may approve without it
     const asked = flaggedOpen(st, s, a.org);

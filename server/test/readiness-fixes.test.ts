@@ -100,6 +100,8 @@ describe("the readiness sweep's fixes", () => {
     const id = open({ bulk: true, billKind: "paper", incoterm: "CFR Shuwaikh" });
     send(id, "WEIGHT", { number: "WC-2", date: AT, netKg: 5_000_000 });
     const row = sheetRows(st, file(id), st.orgs.mirqab, EN).find((r) => r.k === "Packages · gross · net")!;
-    expect(row.v).toBe("In bulk · — · 5,000,000 kg");
+    // (goods in bulk carry no packaging: their gross is their net, the same reading for the header and the items,
+    // filing.ts packedLines; 13 November)
+    expect(row.v).toBe("In bulk · 5,000,000 kg · 5,000,000 kg");
   });
 });

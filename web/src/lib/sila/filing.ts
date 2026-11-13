@@ -1,6 +1,6 @@
 import { fmtDate, fmtFils, fmtNum } from "../format";
 import { HOME } from "./home";
-import { termsIn, unitIn, type Bi, type Lang } from "../i18n";
+import { listBi, termsIn, unitIn, type Bi, type Lang } from "../i18n";
 import { DUTY_BASIS, inSentence } from "./exemptions";
 import { CARRIAGE_TYPES, COUNTRY, docOn, MODE, packagesIn, paymentOf, POSTS, termsOf, TRANSPORT_ITEMS } from "./catalog";
 import { agentRoleOf, docOf, goodsLines, hash, inParts, isAsk, originClaim, paidAtEntry, partDocs, partStart, shippedInvoice, suppliersOf } from "./engine";
@@ -170,6 +170,9 @@ export function sheetRows(st: State, s: Shipment, broker: Org, { L, tx, lang }: 
     : s.mode === "air" ? tr?.flight ?? "" : tr?.plate ?? "";
   const place = (p?: Bi, code?: string) => (p ? `${L(p)}${code ? ` (${code})` : ""}` : code ?? "—");
   const gcc = est.each.length > 0 && est.each.every((x) => x.gcc);
+  // (the totals the declaration states: its items' as filing.ts packedLines reads them, one reading for the header and the
+  // lines; manual run M10: a bulk header of 25,012,400 kg over lines at 0 kg)
+  const packedAll = packedLines(st, s, goodsLines(st, s));
   // the packages' kind, where the packing list gives one kind for all of them
   const kinds = [...new Set((packed?.lines ?? []).map((l) => l.kind))];
   const kind = kinds.length === 1 ? kinds[0] : undefined;
@@ -217,7 +220,8 @@ export function sheetRows(st: State, s: Shipment, broker: Org, { L, tx, lang }: 
     [
       // (goods of more than one origin: each item's is on its line)
       { k: tx("Country of origin", "بلد المنشأ"), v: (() => { const cs = [...new Set(s.lines.map((l) => l.origin).filter(Boolean))]; return cs.length > 1 ? tx(`By item: ${cs.map(country).join(", ")}`, `حسب البند: ${cs.map(country).join("، ")}`) : country(cs[0] ?? s.origin.country); })(), from: coo ?? inv },
-      { k: tx("Packages · gross · net", "الطرود · القائم · الصافي"), v: packed ? `${packagesIn(n(packed.packages ?? 0), kind, L, lang)} · ${n(packed.grossKg ?? 0)} ${unitIn("kg", lang)} · ${n(packed.netKg ?? 0)} ${unitIn("kg", lang)}`  : bulkWeight ? `${tx("In bulk", "سائبة")} · ${bulkWeight.grossKg ? `${n(bulkWeight.grossKg)} ${unitIn("kg", lang)}` : "—"} · ${bulkWeight.netKg ? `${n(bulkWeight.netKg)} ${unitIn("kg", lang)}` : "—"}` : "—", from: packed ?? bulkWeight?.doc },
+      { k: tx("Packages · gross · net", "الطرود · القائم · الصافي"), v: s.bulk && packedAll.total.grossKg ? `${tx("In bulk", "سائبة")} · ${n(packedAll.total.grossKg)} ${unitIn("kg", lang)} · ${packedAll.total.netKg ? `${n(packedAll.total.netKg)} ${unitIn("kg", lang)}` : "—"}`
+        : packedAll.total.packages || packedAll.total.grossKg ? `${packagesIn(n(packedAll.total.packages ?? 0), kind, L, lang)} · ${n(packedAll.total.grossKg ?? 0)} ${unitIn("kg", lang)} · ${n(packedAll.total.netKg ?? 0)} ${unitIn("kg", lang)}` : "—", from: packed ?? bulkWeight?.doc },
       { k: tx("Marks and numbers", "العلامات والأرقام"), v: packed?.marks || "—", from: packed?.marks ? packed : undefined, id: !!packed?.marks },
       { k: tx("Lines", "البنود"), v: String((shippedInvoice(st, s) ?? inv)?.lines?.length ?? 0), from: inv },
     ],
@@ -290,6 +294,71 @@ export function packedLines(st: Pick<State, "docs"> & Partial<Pick<State, "paper
   });
   const sum = (k: "packages" | "netKg" | "grossKg") => out.reduce((a, x) => a + (x[k] || 0), 0);
   return { lines: out, total: { packages: pl?.packages ?? sum("packages"), netKg: pl?.netKg ?? sum("netKg"), grossKg: pl?.grossKg ?? sum("grossKg") } };
+}
+
+/**
+ * What the declaration must state and doesn't yet: each item's 12-digit tariff code, description, origin, quantity,
+ * value, packages (goods in bulk come in none) and gross and net weight, and the invoice's and transport document's
+ * numbers (GCC Common Customs Law Art. 47: a detailed declaration with everything needed to apply the law, levy the
+ * duty and keep the statistics; the GCC declaration's items, research/24 §3). Read from the lines and packing the sheet
+ * declares (goodsLines, packedLines), once the documents they come from are in: until then the missing documents hold
+ * the declaration instead. Signing waits for it (procedure.ts approveBlockers), and every walk holds every sheet that
+ * can be signed to it (manual runs M1 and M10, 12-13 November: sheets ready to sign at 0 kg, with no packages).
+ */
+export type DeclarationGap = { field: "hs" | "desc" | "origin" | "qty" | "value" | "packages" | "grossKg" | "netKg" | "invoiceNo" | "transportNo"; line?: number };
+const GAP_WORDS: Record<DeclarationGap["field"], Bi> = {
+  hs: { en: "12-digit tariff code", ar: "رمز التعريفة من 12 رقماً" }, desc: { en: "description", ar: "الوصف" }, origin: { en: "origin", ar: "بلد المنشأ" },
+  qty: { en: "quantity", ar: "الكمية" }, value: { en: "value", ar: "القيمة" }, packages: { en: "number of packages", ar: "عدد الطرود" },
+  grossKg: { en: "gross weight", ar: "الوزن القائم" }, netKg: { en: "net weight", ar: "الوزن الصافي" },
+  invoiceNo: { en: "the invoice number", ar: "رقم الفاتورة" }, transportNo: { en: "the transport document's number", ar: "رقم مستند النقل" },
+};
+export function declarationGaps(st: Pick<State, "docs"> & Partial<Pick<State, "papers">>, s: Shipment): DeclarationGap[] {
+  const inv = docOf(st, s, "INV");
+  if (!inv) return [];
+  const lines = goodsLines(st, s), packed = packedLines(st, s, lines);
+  // (a document still owed that would state it: the missing document holds the declaration, not its figures)
+  const owed = (t: DocType) => s.checklist.some((i) => i.type === t && !i.question && !isAsk(i) && !i.doc);
+  const weighed = !owed("PL") && !(s.bulk && owed("WEIGHT"));
+  const out: DeclarationGap[] = [];
+  lines.forEach((l, i) => {
+    const line = i + 1, p = packed.lines[i];
+    if (!/^\d{12}$/.test(l.hs ?? "")) out.push({ field: "hs", line });
+    if (!(l.desc?.en ?? l.desc?.ar ?? "").trim()) out.push({ field: "desc", line });
+    if (!l.origin) out.push({ field: "origin", line });
+    if (!(l.qty > 0)) out.push({ field: "qty", line });
+    if (!(l.value > 0)) out.push({ field: "value", line });
+    if (!weighed || !p) return;
+    if (!s.bulk && !((p.packages ?? 0) > 0)) out.push({ field: "packages", line });
+    if (!((p.grossKg ?? 0) > 0)) out.push({ field: "grossKg", line });
+    if (!((p.netKg ?? 0) > 0)) out.push({ field: "netKg", line });
+  });
+  if (!inv.number?.trim()) out.push({ field: "invoiceNo" });
+  const tr = TRANSPORT_ITEMS.map((t) => docOf(st, s, t)).find(Boolean);
+  if (tr && !tr.number?.trim()) out.push({ field: "transportNo" });
+  return out;
+}
+/**
+ * The gaps as one phrase: fields the same items lack said together ("item 1's gross and net weight"), a field every item
+ * lacks said once ("every item's net weight"), the file's own fields by name ("the invoice number").
+ */
+export function gapsSaid(gaps: DeclarationGap[], items: number): Bi {
+  const linesOf = (f: DeclarationGap["field"]) => gaps.filter((g) => g.field === f && g.line).map((g) => g.line!);
+  const groups = new Map<string, { at: number[]; fields: DeclarationGap["field"][] }>();
+  for (const f of new Set(gaps.map((g) => g.field))) {
+    const at = linesOf(f), key = at.length ? at.join(",") : `-${f}`;
+    groups.set(key, { at, fields: [...(groups.get(key)?.fields ?? []), f] });
+  }
+  const said = [...groups.values()].map(({ at, fields }): Bi => {
+    const both = fields.includes("grossKg") && fields.includes("netKg");
+    const words = listBi(fields.filter((f) => !(both && f === "netKg")).map((f) => (both && f === "grossKg" ? { en: "gross and net weight", ar: "الوزن القائم والصافي" } : GAP_WORDS[f])));
+    if (!at.length) return words;
+    if (at.length === items && items > 1) return { en: `every item's ${words.en}`, ar: `${words.ar} لكل البنود` };
+    const nums = listBi(at.map((n) => ({ en: String(n), ar: String(n) })));
+    return at.length > 1 ? { en: `the ${words.en} of items ${nums.en}`, ar: `${words.ar} للبنود ${nums.ar}` } : { en: `item ${at[0]}'s ${words.en}`, ar: `${words.ar} للبند ${at[0]}` };
+  });
+  // (", and" between the groups once one of them is itself a list, so the reader sees where each ends)
+  if (said.length > 1 && said.some((x) => / and /.test(x.en))) return { en: `${listBi(said.slice(0, -1), { and: false }).en}, and ${said[said.length - 1].en}`, ar: listBi(said).ar };
+  return listBi(said);
 }
 
 /**

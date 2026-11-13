@@ -478,7 +478,9 @@ export function itemFor(r: Rule, s: Shipment, kw?: KwLine[]): ChecklistItem {
  */
 export function goodsLines(st: Pick<State, "docs">, s: Shipment): Line[] {
   const inv = shippedInvoice(st, s);
-  return s.opened || !inv?.lines?.length ? s.lines : withOrigin(st, s, inv.lines);
+  // (each with its origin, whichever lines stand: an invoice that states none takes the certificate of origin's, as the
+  // file's lines do once the invoice replaced them; a walk after the declaration's completeness rule, 13 November)
+  return withOrigin(st, s, s.opened || !inv?.lines?.length ? s.lines : inv.lines);
 }
 
 /**

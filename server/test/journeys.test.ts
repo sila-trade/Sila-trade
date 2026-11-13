@@ -48,6 +48,7 @@ import { type Combo, type Valid, complete, every, pairwise, unmet } from "@core/
 import { leaks } from "@core/workflow/sees";
 import { messageProblems } from "@core/workflow/messages";
 import { dayRepeated, dayTwice, eblCalledBill, lowerStart, namedAgain, repeatedSentence, saidTwiceOnPage, strangersNamed, tenseSlips } from "@core/workflow/text-props";
+import { signableSheetFault } from "@core/workflow/sheet-props";
 import { mailKind } from "@core/mail";
 import { workflowMail } from "../src/mail/templates";
 import { catalogueProblems, flushRecorded } from "./catalogue";
@@ -1158,6 +1159,9 @@ function screens(where: string, notices: State["notices"], mails: State["mails"]
           { const twice = namedAgain(items, companies()); if (twice) problems.push(`${where}: ${owns(nm(org))} declaration sheet names a company in a heading and again under it (${lang}): ${twice}`); }
           for (const it of items) { const d = dayTwice(it, it.at ? fmtDate(it.at, lang) : undefined) ?? dayRepeated(it); if (d) problems.push(`${where}: ${owns(nm(org))} declaration sheet, ${it.where}, ${d}`); }
         }
+        // and its content: a declaration the broker can sign states what the law asks of every item, from the documents
+        // the broker sees, with every invoice's seller and number (workflow/sheet-props.ts)
+        { const fault = signableSheetFault(st, s, v, seen, actor(org)); if (fault) problems.push(`${where}: ${owns(nm(org))} declaration: ${fault}`); }
       }
       // each document set it sees, its own page (set-page.ts), held to the same checks
       for (const set of seen ? (v.bankSets ?? []).filter((x) => x.shipment === seen.id) : []) {
@@ -1620,7 +1624,9 @@ function entered(type: string, part?: number): Entered {
   // (the invoice gives each line's origin, which its sender's signature certifies, and stands for the certificate of
   // origin; or, the turn, a line leaves it out, or it gives no line's packages and weights: Customs Instruction 43/2024)
   if (type === "INV" && (pace === "origin-uncertified" || pace === "invoice-undetailed")) turned = true;
-  const given = type === "INV" && pace === "invoice-undetailed" ? stated.map((l) => ({ ...l, packages: 0, grossKg: 0, netKg: 0 }))
+  // (goods in bulk are weighed, not packed: their invoice states no packages or weights, the weight certificate does;
+  // the walks' documents as real ones come, 13 November: D507)
+  const given = type === "INV" && (pace === "invoice-undetailed" || s.bulk) ? stated.map((l) => ({ ...l, packages: 0, grossKg: 0, netKg: 0 }))
     : type === "INV" && pace === "origin-uncertified" ? stated.map((l, i) => (i ? l : { ...l, origin: "" })) : stated;
   // (the invoice states the marks on the packages, as a detailed invoice does: with each line's packages and weights, it
   // stands for the packing list; the turn's invoice without its packages and weights doesn't state them either)
@@ -1651,6 +1657,9 @@ function entered(type: string, part?: number): Entered {
     return { ...base, verifyRef: `V-${n}`, validUntil: flaw && packedIn ? ranOut : yearOn, covers: { batches: [flaw ? planted("B-9") : "B-1"] } };
   }
   // the inspection report names its body and the technical evaluation it rests on, as the entry form asks (KUCAS §1–2)
+  // the weight certificate (a draft survey) of goods in bulk: each line's weights, and the cargo's (D507)
+  if (type === "WEIGHT") return { ...base, validUntil: yearOn, lines: lines.map((l) => ({ ...l, packages: 0 })),
+    netKg: lines.reduce((x, l) => x + (l.netKg ?? 0), 0), grossKg: lines.reduce((x, l) => x + (l.grossKg ?? 0), 0) } as Entered;
   if (type === "KTIR") return { ...base, body: "SGS", inspectedAt: day, ter: { number: `TER-${n}`, tested: iso(now - 240 * DAY).slice(0, 10) } } as Entered;
   // (a certificate of analysis sent before the packing list, as the health certificate: only its batch wrong)
   if (type === "COA" && flaw && !docOf(st, s, "PL")) { once.add("flaw-COA-batch"); return { ...base, validUntil: yearOn, covers: { batches: [planted("B-7")] } }; }
@@ -3183,7 +3192,12 @@ function walk(name: string, opening: Partial<NewShipment>, p: Pace, setup: Setup
   if (pace === "straight" && e?.ebl?.form !== "straight") problems.push(`the eBL was issued ${e?.ebl?.form ?? "never"}, not straight to the importer`);
   // (each open document with what Sila refuses it on, if anything)
   const why = (i: (typeof s.checklist)[number]) => { const r = st.orgs[i.owner] ? refusals(submitBlockers(st, s, actor(i.owner), i)).map((x) => x.code) : ["no party"]; return r.length ? ` [${r.join(", ")}]` : ""; };
-  if (!finished) problems.push(`stuck: declaration ${s.declaration.state}${ended && ended.state !== "done" ? ` (to the goods free to sell: ${endingOf(st, s, now).filter((x) => x.state !== "done" && !x.keep).map((x) => `${x.id} ${x.state}`).join(", ")})` : ""}, bank ${s.bank ? (s.bankSettled ? "settled" : "not settled") : "none"}; open: ${s.checklist.filter(isOpen).map((i) => `${i.type}(${nm(i.owner)})${why(i)}`).join(", ")}`);
+  if (!finished) problems.push(`stuck: declaration ${s.declaration.state}${ended && ended.state !== "done" ? ` (to the goods free to sell: ${endingOf(st, s, now).filter((x) => x.state !== "done" && !x.keep).map((x) => `${x.id} ${x.state}`).join(", ")})` : ""}, bank ${s.bank ? (s.bankSettled ? "settled" : "not settled") : "none"}; open: ${s.checklist.filter(isOpen).map((i) => `${i.type}(${nm(i.owner)})${why(i)}`).join(", ")}${(() => {
+    // (and what holds the broker's signing, where nothing is open: the declaration's own gaps among them)
+    if (!s.broker || !["not_ready", "draft"].includes(s.declaration.state)) return "";
+    const held = refusals(approveBlockers(st, { ...s, declaration: { ...s.declaration, state: "draft" } }, actor(s.broker))).filter((x) => x.code !== "not_licensed");
+    return held.length ? `; signing held: ${held.map((x) => x.reason.en).join(" | ")}` : "";
+  })()}`);
   for (const org of parties()) { const pl = planOf(org); if (pl && (pl.tone === "do" || pl.tone === "fix")) problems.push(`at the end ${nm(org)} is still told "${pl.title}"`); }
   // the original bills travel from the shipper the carrier issued them to: the supplier, or the company it handed its
   // documents to (TRADE-FLOWS S9, S11); the line itself only for an eBL it switched to paper for the importer
