@@ -136,6 +136,7 @@ export const ENTRY_UI = {
   dutyThere: b("The duty there", "الرسوم هناك"),
   inTransitThere: b("In transit to Kuwait: not paid there", "عبور إلى الكويت: لم تُسدّد هناك"),
   theInvoiceCanStandIn: b("The invoice can stand in for either (Customs Instruction 43/2024).", "يمكن أن تقوم الفاتورة مقام أيٍّ منهما (التعليمات الجمركية 43/2024)."),
+  theInvoiceCanStandInForIt: b("The invoice can stand in for it (Customs Instruction 43/2024).", "يمكن أن تقوم الفاتورة مقامها (التعليمات الجمركية 43/2024)."),
   theIssuingBank: b("The issuing bank", "البنك المصدر"),
   theLetterOfCreditCalls: b("the letter of credit calls for it", "يطلبها الاعتماد المستندي"),
   tickIfThisInvoiceCovers: b("Tick if this invoice covers more goods than this shipment carries, the rest shipping separately.", "حدّدوها إذا كانت الفاتورة تشمل بضاعة أكثر مما تحمله هذه الشحنة، ويُشحن الباقي على حدة."),

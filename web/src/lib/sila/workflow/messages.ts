@@ -63,9 +63,9 @@ export function messageProblems(st: State, s: Shipment, notices: Notice[], mails
   // each is written for its reader: "you" to the company it tells, never its own name (TEXT-AUDIT.md, address)
   for (const n of mine) for (const where of selfNamed(st, n.org, [n.title, n.body])) out.push(`${name(n.org)} is named in a notice to it: "${where}"`);
   for (const m of sent) for (const where of selfNamed(st, m.to, [m.subject, m.body ?? { en: "", ar: "" }, ...(m.lines ?? [])])) out.push(`${name(m.to)} is named in an e-mail to it: "${where}"`);
-  // "X sent you the Y": the one told sees a Y on the file
+  // "X sent you the Y" (or "the corrected Y"): the one told sees a Y on the file
   for (const n of mine) {
-    const said = /sent you the (.+?) · /.exec(n.title.en)?.[1];
+    const said = /sent you the (?:corrected )?(.+?) · /.exec(n.title.en)?.[1];
     if (!said) continue;
     // (one Sila doesn't know by its kind, by the name it was asked by)
     const named = (d: string) => (st.docs[d].type === "OTHER" ? s.checklist.find((i) => i.doc === d)?.label ?? docOn(s, "OTHER") : docOn(s, st.docs[d].type));

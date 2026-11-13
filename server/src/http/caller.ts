@@ -4,6 +4,8 @@ import type { Pool } from "pg";
 import { agenciesOn } from "@core/env";
 import type { Org, Person, Request, Shipment, Ws } from "@core/types";
 import { linkLive } from "@core/view";
+import { cancelledLinkSub } from "@core/link-words";
+import type { Bi } from "../../../web/src/lib/i18n";
 import { readApiKey } from "../auth/apikeys";
 import { sha256hex, safeEqual } from "../auth/crypto";
 import { hit, LIMITS, within } from "../auth/ratelimit";
@@ -43,7 +45,11 @@ export async function liveLink(pool: Pool, token: string) {
   const suspended = (await pool.query("select 1 from orgs where id = $1 and data->'suspended' is not null and kind <> 'operator'", [r.data.to])).rowCount! > 0;
   if (suspended) throw new HttpError(403, "company_suspended");
   const live = r.file ? linkLive(r.file, { to: r.data.to, state: r.state, until: r.data.until, withdrawn: r.data.withdrawn, declined: r.data.declined, takenBack: r.data.takenBack }, undefined, holds) : "closed";
-  if (live === "cancelled") throw new HttpError(410, "file_cancelled");
+  // (with who cancelled it, when and why, as its page says them: link-words.ts cancelledLinkSub)
+  if (live === "cancelled") {
+    const imp = r.file ? (await pool.query<{ data: { short: Bi } }>("select data from orgs where id = $1", [r.file.importer])).rows[0]?.data.short : undefined;
+    throw new HttpError(410, "file_cancelled", undefined, r.file ? cancelledLinkSub(imp ?? { en: "The importer", ar: "المستورد" }, r.file) : undefined);
+  }
   if (live === "withdrawn") throw new HttpError(410, "link_withdrawn");
   if (live === "declined") throw new HttpError(410, "link_declined");
   if (live === "taken_back") throw new HttpError(410, "link_taken_back");

@@ -51,10 +51,12 @@ export function useLinkState(token: string) {
   const ready = useLiveReady();
   // why the link opened nothing: the server's code (a link that ended, a cancelled shipment), or "failed"
   const [failed, setFailed] = useState<string | false>(false);
+  // (and what the server said of it, where it says more than its code: a cancelled file's who, when and why)
+  const [why, setWhy] = useState<Bi | undefined>(undefined);
   useEffect(() => {
     if (!LIVE || !token) return;
     setLink(token);
-    void ensureState().catch((e: unknown) => setFailed(e instanceof ApiError ? e.code : "failed"));
+    void ensureState().catch((e: unknown) => { setFailed(e instanceof ApiError ? e.code : "failed"); setWhy(e instanceof ApiError ? e.reason : undefined); });
   }, [token]);
-  return { ready: !LIVE || ready, failed };
+  return { ready: !LIVE || ready, failed, why };
 }

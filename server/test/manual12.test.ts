@@ -6,7 +6,8 @@ import { packedLines, sheetRows, sheetSource } from "@core/filing";
 import { banksToName, brokersToName, goodToAdd, goodsLines } from "@core/engine";
 import { signalsOf } from "@core/signals";
 import { overviewWords } from "@core/file-words";
-import { linkHeadWords } from "@core/link-words";
+import { ownFilePage } from "@core/own-page";
+import { cancelledLinkSub, linkHeadWords } from "@core/link-words";
 import { planFor } from "@core/plan";
 import { guideItemLine } from "@core/guide-words";
 import { viewFor } from "@core/view";
@@ -15,6 +16,7 @@ import { collectionInstructionCard } from "@core/party-cards";
 import { collectionCard } from "@core/bank-card";
 import { collectionStepsWords } from "@core/bank-words";
 import { openedSinceAsked } from "@core/engine";
+import { standsInBlock } from "@core/entry-words";
 
 import { partyFilePage } from "@core/file-page";
 import { antiDumping, antiDumpingSaid } from "@core/regulation/antidumping";
@@ -381,5 +383,53 @@ describe("registered from its link, the password e-mail is the party's step, nev
     const p = planFor(v.shipments.find((x) => x.id === id)!, me as never, Date.parse(AT), { L: (x: { en: string }) => x.en, lang: "en", tx } as never);
     expect(p.title).toBe("Set your password from Sila's e-mail");
     expect(JSON.stringify(p)).not.toMatch(/#register/);
+  });
+});
+
+describe("a corrected document sent on to a party that had the first version says it replaces it, and what changed (D534, M8 F110)", () => {
+  it("the broker hears the corrected invoice, with what changed", () => {
+    const id = open({ autoRelease: true });
+    COMMANDS.answerOrder(st, actor("ningbo"), id, true);
+    if (item(id, "PROFORMA") && !item(id, "PROFORMA")!.doc) send(id, "PROFORMA", { number: "PF-26-5", total: 1000, currency: "USD" });
+    const inv = (total: number) => ({ number: "INV-26-9", date: AT.slice(0, 10), currency: "USD", total, incoterm: "CIF Shuwaikh", lines: [line({ hs: "940542000000", qty: 10, unit: "pcs", unitPrice: total / 10, value: total, origin: "CN" })] });
+    send(id, "INV", inv(1000));
+    st.mails = [];
+    // (the supplier sends it again, corrected: a new version)
+    COMMANDS.submitDocument(st, actor("ningbo"), id, item(id, "INV")!.key, pdf("inv-2"), "link", undefined, inv(900) as never);
+    const toBroker = st.mails.filter((m) => m.to === "mirqab" && m.shipment === id);
+    expect(toBroker.some((m) => /sent you the corrected commercial invoice/.test(m.subject.en) && /replaces the one you have/.test(m.body?.en ?? ""))).toBe(true);
+  });
+});
+
+describe("a cancelled file's link says who cancelled it, when and why (D535, M8 F111)", () => {
+  it("the sentence the server answers the link with", () => {
+    const id = open();
+    COMMANDS.cancelShipment(st, imp, id, "The buyer's order was withdrawn.");
+    const sub = cancelledLinkSub(st.orgs.gulf.short, file(id))!;
+    expect(sub.en).toMatch(/^Gulf .* cancelled this shipment on .+: The buyer's order was withdrawn\. Nothing more is needed from you for it\.$/);
+    // (and the importer's own file lists no steps to come under it)
+    expect(ownFilePage(st, file(id), "gulf", imp).overview.find((x) => x.id === "how this import goes")?.shown).toBe(false);
+  });
+});
+
+describe("the invoice form's certificate of origin and packing list block promises only what the invoice can stand in for (D537, M10 F11)", () => {
+  it("a packing list the credit calls for shows as needed, and the block's title and line follow its rows", () => {
+    const s = file("SF-26-0415"), row = (t: string) => s.checklist.find((i) => i.type === t)!;
+    const lc = st.docs[row("LC").doc!];
+    const pl = row("PL"); delete pl.doc; pl.state = "to_submit";
+    const value = { lines: [{ hs: "841810000000", qty: 10, unit: "pcs", unitPrice: 100, value: 1000 }] } as never;
+    // no credit terms on it yet: the invoice can stand in for either
+    expect(standsInBlock(st, s, value)).toMatchObject({ title: { en: "Certificate of origin and packing list" }, line: { en: "The invoice can stand in for either (Customs Instruction 43/2024)." } });
+    // the credit calls for a packing list: the invoice stands in only for the certificate of origin
+    lc.calls = ["INV", "PL", "BL"]; applyCredit(st, s);
+    const both = standsInBlock(st, s, value)!;
+    expect(both.line!.en).toBe("The invoice can stand in for the certificate of origin (Customs Instruction 43/2024).");
+    expect(both.rows.map((r) => `${r.name.en} · ${r.says.en}`)).toEqual(["Certificate of origin · Needed, unless every line above gives its origin.", "Packing list · Needed: the letter of credit calls for it."]);
+    // it calls for both: the certificate is the credit's, and the packing list's row stands alone, promising nothing
+    lc.calls = ["INV", "PL", "COO", "BL"]; applyCredit(st, s);
+    const one = standsInBlock(st, s, value)!;
+    expect(one.title.en).toBe("Packing list");
+    expect(one.line).toBeUndefined();
+    expect(one.rows.map((r) => r.says.en)).toEqual(["Needed: the letter of credit calls for it."]);
   });
 });

@@ -57,13 +57,17 @@ describe("a message to a person", () => {
     expect(m.read).toBe(true);
   });
 
-  it("to a company working from a link goes to its contact; its answer goes back to whoever wrote", () => {
+  it("to a company working from a link reaches its contact; its answer is e-mailed to whoever wrote, and both stay the companies'", () => {
     const org = COMMANDS.inviteOrg(st, imp, "Shenzhen Brightway Lighting", "CN", "tester@example.com") as string;
     const contact = Object.values(st.people).find((p) => p.org === org)!.id;
     const id = open({ exporter: org });
     COMMANDS.sendMessage(st, imp, org, { en: "Your bill of lading, please", ar: "سند الشحن من فضلكم" }, id);
-    expect(st.messages[st.messages.length - 1].toPerson).toBe(contact);
+    // (routed, not written to a person: the writer's colleagues read it too; manual run M8 F112, D536)
+    expect(st.messages[st.messages.length - 1].toPerson).toBeUndefined();
+    expect(st.mails.some((m) => m.to === org && m.shipment === id)).toBe(true);
+    void contact;
     COMMANDS.sendMessage(st, { org, person: contact }, "gulf", { en: "Tomorrow", ar: "غداً" }, id);
-    expect(st.messages[st.messages.length - 1].toPerson).toBe("p-fatima");
+    expect(st.messages[st.messages.length - 1].toPerson).toBeUndefined();
+    expect(st.mails.find((m) => m.to === "gulf" && m.kind === "message")).toMatchObject({ person: "p-fatima" });
   });
 });

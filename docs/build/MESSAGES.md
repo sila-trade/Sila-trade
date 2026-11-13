@@ -77,7 +77,7 @@ for the file's particulars.
 |---|---|---|
 | Credit request withdrawn · {file} | سُحب طلب الاعتماد · {file} | bank |
 
-## To the broker (120)
+## To the broker (162)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -125,6 +125,48 @@ for the file's particulars.
 | {name} sent you the charter party bill of lading · {file} | أرسل المستورد {name} إليكم سند الشحن بموجب مشارطة الإيجار · {file} | released |
 | {name} sent you the CITES permit · {file} | أرسل المستورد {name} إليكم تصريح سايتس · {file} | released |
 | {name} sent you the commercial invoice · {file} | أرسل المستورد {name} إليكم الفاتورة التجارية · {file} | released |
+| {name} sent you the corrected {named} · {file} | أرسلت {name} إليكم {named} بعد تصحيحه · {file} | released |
+| {name} sent you the corrected air waybill · {file} | أرسل المستورد {name} إليكم وثيقة الشحن الجوي بعد تصحيحها · {file} | bank, released |
+| {name} sent you the corrected approval from another agency · {file} | أرسل المستورد {name} إليكم موافقة جهة حكومية أخرى بعد تصحيحها · {file} | released |
+| {name} sent you the corrected Arab certificate of origin (GAFTA) · {file} | أرسل المستورد {name} إليكم شهادة المنشأ العربية (منطقة التجارة الحرة العربية) بعد تصحيحها · {file} | released |
+| {name} sent you the corrected bill of lading · {file} | أرسل المستورد {name} إليكم سند الشحن بعد تصحيحه · {file} | bank, released |
+| {name} sent you the corrected certificate of analysis · {file} | أرسل المستورد {name} إليكم شهادة التحليل بعد تصحيحها · {file} | released |
+| {name} sent you the corrected certificate of origin · {file} | أرسل المستورد {name} إليكم شهادة المنشأ بعد تصحيحها · {file} | released |
+| {name} sent you the corrected charter party bill of lading · {file} | أرسل المستورد {name} إليكم سند الشحن بموجب مشارطة الإيجار بعد تصحيحه · {file} | released |
+| {name} sent you the corrected CITES permit · {file} | أرسل المستورد {name} إليكم تصريح سايتس بعد تصحيحه · {file} | released |
+| {name} sent you the corrected commercial invoice · {file} | أرسل المستورد {name} إليكم الفاتورة التجارية بعد تصحيحها · {file} | released |
+| {name} sent you the corrected customs declaration at the first point of entry · {file} | أرسل المستورد {name} إليكم البيان الجمركي في منفذ الدخول الأول بعد تصحيحه · {file} | released |
+| {name} sent you the corrected electronic bill of lading (eBL) · {file} | أرسل المستورد {name} إليكم سند الشحن الإلكتروني بعد تصحيحه · {file} | released |
+| {name} sent you the corrected freight invoice · {file} | أرسل المستورد {name} إليكم فاتورة الشحن بعد تصحيحها · {file} | released |
+| {name} sent you the corrected GCC certificate of origin · {file} | أرسل المستورد {name} إليكم شهادة المنشأ الخليجية بعد تصحيحها · {file} | released |
+| {name} sent you the corrected Gulf type-examination certificate (G-mark) · {file} | أرسل المستورد {name} إليكم شهادة فحص النوع الخليجية (علامة G) بعد تصحيحها · {file} | released |
+| {name} sent you the corrected halal certificate · {file} | أرسل المستورد {name} إليكم شهادة الحلال بعد تصحيحها · {file} | released |
+| {name} sent you the corrected health certificate · {file} | أرسل المستورد {name} إليكم الشهادة الصحية بعد تصحيحها · {file} | released |
+| {name} sent you the corrected import approval ({name}) · {file} | أرسل المستورد {name} إليكم موافقة استيراد ({name}) بعد تصحيحها · {file} | released |
+| {name} sent you the corrected import approval (EPA) · {file} | أرسل المستورد {name} إليكم موافقة استيراد (الهيئة العامة للبيئة) بعد تصحيحها · {file} | released |
+| {name} sent you the corrected import permit ({name}) · {file} | أرسل المستورد {name} إليكم إذن استيراد (الهيئة العامة للزراعة) بعد تصحيحه · {file} | released |
+| {name} sent you the corrected import permit (PAAF) · {file} | أرسل المستورد {name} إليكم إذن استيراد (الهيئة العامة للزراعة) بعد تصحيحه · {file} | released |
+| {name} sent you the corrected inspection certificate · {file} | أرسل المستورد {name} إليكم شهادة الفحص بعد تصحيحها · {file} | released |
+| {name} sent you the corrected insurance certificate · {file} | أرسلت {name} إليكم شهادة التأمين بعد تصحيحها · {file} | released |
+| {name} sent you the corrected insurance certificate or policy · {file} | أرسل المستورد {name} إليكم شهادة التأمين أو وثيقة التأمين بعد تصحيحها · {file} | released |
+| {name} sent you the corrected insurance policy · {file} | أرسلت {name} إليكم وثيقة التأمين بعد تصحيحها · {file} | released |
+| {name} sent you the corrected master's report on live animals · {file} | أرسل المستورد {name} إليكم تقرير الربان عن الحيوانات الحية بعد تصحيحه · {file} | released |
+| {name} sent you the corrected multimodal bill of lading · {file} | أرسل المستورد {name} إليكم سند الشحن متعدد الوسائط بعد تصحيحه · {file} | released |
+| {name} sent you the corrected packing list · {file} | أرسل المستورد {name} إليكم قائمة التعبئة بعد تصحيحها · {file} | released |
+| {name} sent you the corrected phytosanitary certificate · {file} | أرسل المستورد {name} إليكم شهادة الصحة النباتية بعد تصحيحها · {file} | released |
+| {name} sent you the corrected proforma invoice (no commercial value) · {file} | أرسل المستورد {name} إليكم فاتورة مبدئية (بدون قيمة تجارية) بعد تصحيحها · {file} | released |
+| {name} sent you the corrected release request letter ({name}) · {file} | أرسل المستورد {name} إليكم كتاب طلب الإفراج ({name}) بعد تصحيحه · {file} | released |
+| {name} sent you the corrected release request letter (Ministry of Health) · {file} | أرسل المستورد {name} إليكم كتاب طلب الإفراج (وزارة الصحة) بعد تصحيحه · {file} | released |
+| {name} sent you the corrected road consignment note (CMR) · {file} | أرسل المستورد {name} إليكم سند النقل البري (CMR) بعد تصحيحه · {file} | bank, released |
+| {name} sent you the corrected safety data sheet (SDS) · {file} | أرسل المستورد {name} إليكم صحيفة بيانات السلامة بعد تصحيحها · {file} | released |
+| {name} sent you the corrected sea waybill · {file} | أرسل المستورد {name} إليكم مستند الشحن البحري غير القابل للتداول بعد تصحيحه · {file} | bank, released |
+| {name} sent you the corrected technical inspection report (KUCAS) · {file} | أرسل المستورد {name} إليكم تقرير الفحص الفني (KUCAS) بعد تصحيحه · {file} | released |
+| {name} sent you the corrected temperature records · {file} | أرسل المستورد {name} إليكم سجلات درجات الحرارة بعد تصحيحها · {file} | released |
+| {name} sent you the corrected type approval ({name}) · {file} | أرسل المستورد {name} إليكم اعتماد النوع (هيئة الاتصالات) بعد تصحيحه · {file} | released |
+| {name} sent you the corrected type approval (CITRA) · {file} | أرسل المستورد {name} إليكم اعتماد النوع (هيئة الاتصالات) بعد تصحيحه · {file} | released |
+| {name} sent you the corrected undertaking not to dispose (chemicals) · {file} | أرسل المستورد {name} إليكم تعهد بعدم التصرف (المواد الكيميائية) بعد تصحيحه · {file} | released |
+| {name} sent you the corrected veterinary certificate · {file} | أرسل المستورد {name} إليكم الشهادة البيطرية بعد تصحيحها · {file} | released |
+| {name} sent you the corrected weight certificate · {file} | أرسل المستورد {name} إليكم شهادة الوزن بعد تصحيحها · {file} | released |
 | {name} sent you the customs declaration at the first point of entry · {file} | أرسل المستورد {name} إليكم البيان الجمركي في منفذ الدخول الأول · {file} | released |
 | {name} sent you the electronic bill of lading (eBL) · {file} | أرسل المستورد {name} إليكم سند الشحن الإلكتروني · {file} | released |
 | {name} sent you the freight invoice · {file} | أرسل المستورد {name} إليكم فاتورة الشحن · {file} | released |
@@ -247,7 +289,7 @@ for the file's particulars.
 | The document you asked for is in | وصل المستند الذي طلبتموه | notice only |
 | Your question was answered | أُجيب عن سؤالكم | notice only |
 
-## To the forwarder (61)
+## To the forwarder (64)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -275,6 +317,9 @@ for the file's particulars.
 | {name} sent the original bills of lading back · {file} | أعاد المستورد {name} أصول سند الشحن · {file} | update |
 | {name} sent you {n} documents · {file} | أرسل المستورد {name} إليكم مستندين · {file} | bank, released |
 | {name} sent you the commercial invoice · {file} | أرسل المستورد {name} إليكم الفاتورة التجارية · {file} | released |
+| {name} sent you the corrected commercial invoice · {file} | أرسل المستورد {name} إليكم الفاتورة التجارية بعد تصحيحها · {file} | released |
+| {name} sent you the corrected packing list · {file} | أرسل المستورد {name} إليكم قائمة التعبئة بعد تصحيحها · {file} | released |
+| {name} sent you the corrected proforma invoice (no commercial value) · {file} | أرسل المستورد {name} إليكم فاتورة مبدئية (بدون قيمة تجارية) بعد تصحيحها · {file} | released |
 | {name} sent you the packing list · {file} | أرسل المستورد {name} إليكم قائمة التعبئة · {file} | released |
 | {name} sent you the proforma invoice (no commercial value) · {file} | أرسل المستورد {name} إليكم فاتورة مبدئية (بدون قيمة تجارية) · {file} | released |
 | {name} shared the {named} with you · {file} | شارك المستورد {name} معكم {named} · {file} | received |
@@ -589,7 +634,7 @@ for the file's particulars.
 | Weight certificate submitted · {file} | قُدّمت شهادة الوزن · {file} | received |
 | You hold the eBL · {file} | لديكم سند الشحن الإلكتروني · {file} | bank, ebl |
 
-## To the importer's bank (50)
+## To the importer's bank (55)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -619,6 +664,11 @@ for the file's particulars.
 | {name} sent you {n} documents · {file} | أرسل المستورد {name} إليكم مستندين · {file} | bank, released |
 | {name} sent you the air waybill · {file} | أرسل المستورد {name} إليكم وثيقة الشحن الجوي · {file} | bank, released |
 | {name} sent you the bill of lading · {file} | أرسل المستورد {name} إليكم سند الشحن · {file} | bank, released |
+| {name} sent you the corrected air waybill · {file} | أرسل المستورد {name} إليكم وثيقة الشحن الجوي بعد تصحيحها · {file} | bank, released |
+| {name} sent you the corrected bill of lading · {file} | أرسل المستورد {name} إليكم سند الشحن بعد تصحيحه · {file} | bank, released |
+| {name} sent you the corrected proforma invoice · {file} | أرسل المستورد {name} إليكم الفاتورة المبدئية بعد تصحيحها · {file} | bank |
+| {name} sent you the corrected road consignment note (CMR) · {file} | أرسل المستورد {name} إليكم سند النقل البري (CMR) بعد تصحيحه · {file} | bank, released |
+| {name} sent you the corrected sea waybill · {file} | أرسل المستورد {name} إليكم مستند الشحن البحري غير القابل للتداول بعد تصحيحه · {file} | bank, released |
 | {name} sent you the proforma invoice · {file} | أرسل المستورد {name} إليكم الفاتورة المبدئية · {file} | bank |
 | {name} sent you the road consignment note (CMR) · {file} | أرسل المستورد {name} إليكم سند النقل البري (CMR) · {file} | bank, released |
 | {name} sent you the sea waybill · {file} | أرسل المستورد {name} إليكم مستند الشحن البحري غير القابل للتداول · {file} | bank, released |
@@ -665,7 +715,7 @@ for the file's particulars.
 | Sea waybill: an amended copy is asked · {file} | مستند الشحن البحري: مطلوب نسخة معدّلة · {file} | correction |
 | The goods changed: revise the draft eBL · {file} | تغيّرت البضاعة: عدّلوا مسودة سند الشحن الإلكتروني · {file} | bill_of_lading |
 
-## To the supplier (156)
+## To the supplier (158)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -722,6 +772,8 @@ for the file's particulars.
 | {name} sends you an order · {file} | يرسل إليكم المستورد {name} طلباً · {file} | order |
 | {name} sent the {named} you asked for · {file} | أرسل المستورد {name} ما طلبتموه: {named} · {file} | update |
 | {name} sent the original bills of lading back · {file} | أعاد المستورد {name} أصول سند الشحن · {file} | update |
+| {name} sent you the corrected import permit ({name}) · {file} | أرسل المستورد {name} إليكم إذن استيراد (الهيئة العامة للزراعة) بعد تصحيحه · {file} | released |
+| {name} sent you the corrected import permit (PAAF) · {file} | أرسل المستورد {name} إليكم إذن استيراد (الهيئة العامة للزراعة) بعد تصحيحه · {file} | released |
 | {name} sent you the import permit ({name}) · {file} | أرسل المستورد {name} إليكم إذن استيراد (الهيئة العامة للزراعة) · {file} | released |
 | {name} sent you the import permit (PAAF) · {file} | أرسل المستورد {name} إليكم إذن استيراد (الهيئة العامة للزراعة) · {file} | released |
 | {name} waives the discrepancies · {file} | يتنازل المستورد {name} عن أوجه عدم المطابقة · {file} | bank_act, decision |

@@ -13,7 +13,7 @@ import { type DocType, type Line, type Mode, type Shipment, type State } from "@
 import { useT } from "../i18n-provider";
 import { btn, cx, field, label } from "../ui";
 import { useSay, useTx } from "./bits";
-import { callsForWords, fileDeclaresWords, lineNoWords, namesProducerWords, presentationDaysWords, removeLineWords, toShipperOrderWords } from "@/lib/sila/entry-words";
+import { callsForWords, fileDeclaresWords, standsInBlock, lineNoWords, namesProducerWords, presentationDaysWords, removeLineWords, toShipperOrderWords } from "@/lib/sila/entry-words";
 import { PortPicker } from "./place-picker";
 import { HOME } from "@/lib/sila/home";
 import { afterImportField } from "@/lib/sila/goods-words";
@@ -504,54 +504,26 @@ function LinesEditor({ kind, type, lines, onChange, origin, currency, codes, foo
   );
 }
 
-/** Another certificate of origin the file asks (a duty-free origin's, PAAF's, the credit's), or one already sent for the
- * invoice; a party's own ask stands for none (engine.ts isAsk). */
-const packingIn = (s: Shipment) => s.checklist.some((i) => i.type === "PL" && !i.question && !!i.doc);
-const otherOrigin = (s: Shipment) => s.checklist.some((i) => i.type === "COO" && !i.question && !isAsk(i) && (i.rule !== "O-COO-INV" || !!i.doc));
-
-/**
- * On the commercial invoice: the certificate of origin and the packing list it can stand in for (Customs Instruction
- * 43/2024), one row each, saying whether the file will need it and what would make it unnecessary. The certificate's
- * row only where the invoice decides it (goods from outside the GCC and the Arab states, no other certificate on the
- * file); the packing list's while none is in, whether or not the file asks for one yet: this invoice decides it (the owner, 31 October).
- */
+/** On the commercial invoice: the certificate of origin and the packing list it can stand in for (entry-words.ts standsInBlock). */
 function StandsIn({ value, s, st }: { value: Entered; s: Shipment; st: Pick<State, "docs"> }) {
-  const tx = useTx(), say = useSay();
-  const origin = originGroup(s.origin.country) === "other" && !otherOrigin(s);
-  const packing = !s.bulk && !packingIn(s);
-  if (!origin && !packing) return null;
-  const lines = value.lines ?? [];
-  // (what the packing list would hold: each line's packages and weights, and the marks, engine.ts detailedInvoice)
-  const weighed = detailedInvoice(value);
-  // (the sender's signature certifies what the invoice states: engine.ts statesOrigin)
-  const stated = lines.length > 0 && statesOrigin(value);
-  // (why the file needs a packing list whatever the invoice gives)
-  const why = value.partial ? "partial" : packingKept(st, s);
-  const kept = why === "partial" ? say(ENTRY_UI.inAPartialShipmentThe)
-    : why === "credit" ? say(ENTRY_UI.theLetterOfCreditCalls)
-    : why === "food" ? say(ENTRY_UI.forFoodItGivesEach) : undefined;
-  const row = (name: string, needless: boolean, says: string) => (
-    <li className="px-4 py-3">
-      <div className="flex items-start gap-2">
-        {needless ? <CircleCheck className="mt-0.5 size-4 shrink-0 text-ok" /> : <CircleDashed className="mt-0.5 size-4 shrink-0 text-muted" />}
-        <div className="min-w-0 text-[13px]"><span className="font-medium">{name}</span><span className="text-muted"> · {says}</span></div>
-      </div>
-    </li>
-  );
+  const say = useSay();
+  const m = standsInBlock(st, s, value);
+  if (!m) return null;
   return (
     <div className="mt-4 rounded-xl border border-line">
       <div className="border-b border-line px-4 py-2.5">
-        <div className="text-[13px] font-semibold">{say(ENTRY_UI.certificateOfOriginAndPacking)}</div>
-        <p className="text-[12px] text-muted">{say(ENTRY_UI.theInvoiceCanStandIn)}</p>
+        <div className="text-[13px] font-semibold">{say(m.title)}</div>
+        {m.line && <p className="text-[12px] text-muted">{say(m.line)}</p>}
       </div>
       <ul className="divide-y divide-line">
-        {origin && row(tx(DOC.COO.name.en, DOC.COO.name.ar), stated,
-          stated ? say(ENTRY_UI.notNeededEveryLineGives)
-            : say(ENTRY_UI.neededUnlessEveryLineAbove))}
-        {packing && row(tx(DOC.PL.name.en, DOC.PL.name.ar), !kept && weighed,
-          kept ? `${say(ENTRY_UI.needed)} ${kept}.`
-            : weighed ? say(ENTRY_UI.notNeededEveryLineGives2)
-            : say(ENTRY_UI.neededUnlessEveryLineAbove2))}
+        {m.rows.map((r) => (
+          <li key={r.name.en} className="px-4 py-3">
+            <div className="flex items-start gap-2">
+              {r.needless ? <CircleCheck className="mt-0.5 size-4 shrink-0 text-ok" /> : <CircleDashed className="mt-0.5 size-4 shrink-0 text-muted" />}
+              <div className="min-w-0 text-[13px]"><span className="font-medium">{say(r.name)}</span><span className="text-muted"> · {say(r.says)}</span></div>
+            </div>
+          </li>
+        ))}
       </ul>
     </div>
   );

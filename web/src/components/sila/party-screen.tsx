@@ -127,7 +127,7 @@ export function PartyScreen({ token, seat, onDeclined }: { token: string; seat?:
   if (mine) return <Loading />;
   // a suspended company acts on no file: said before any one file's state
   if (link.failed === "company_suspended") return frame(<Card><Empty icon="inbox" title={say(PARTY_UI.fail.suspended)} sub={say(PARTY_UI.fail.suspendedSub)} /></Card>);
-  if (link.failed === "file_cancelled") return frame(<Card><Empty icon="inbox" title={say(PARTY_UI.fail.cancelled)} sub={say(PARTY_UI.fail.cancelledSub)} /></Card>);
+  if (link.failed === "file_cancelled") return frame(<Card><Empty icon="inbox" title={say(PARTY_UI.fail.cancelled)} sub={say(link.why ?? PARTY_UI.fail.cancelledSub)} /></Card>);
   if (link.failed === "link_done") return frame(<Card><Empty icon="inbox" title={say(linkDoneWords().title)} sub={say(linkDoneWords().sub)} /></Card>);
   if (link.failed === "link_withdrawn") { const w = withdrawnWords(); return frame(<Card><Empty icon="inbox" title={say(w.title)} sub={say(w.sub)} /></Card>); }
   if (link.failed === "link_declined") { const w = declinedLinkWords(); return frame(<Card><Empty icon="inbox" title={say(w.title)} sub={say(w.sub)} /></Card>); }

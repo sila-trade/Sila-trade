@@ -2082,6 +2082,449 @@
    ]
   },
   {
+   "en": "{name} sent you the corrected {named} · {file}",
+   "ar": "أرسلت {name} إليكم {named} بعد تصحيحه · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
+   "en": "{name} sent you the corrected air waybill · {file}",
+   "ar": "أرسل المستورد {name} إليكم وثيقة الشحن الجوي بعد تصحيحها · {file}",
+   "to": [
+    "broker",
+    "importer's bank"
+   ],
+   "mail": [
+    "bank",
+    "released"
+   ]
+  },
+  {
+   "en": "{name} sent you the corrected approval from another agency · {file}",
+   "ar": "أرسل المستورد {name} إليكم موافقة جهة حكومية أخرى بعد تصحيحها · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
+   "en": "{name} sent you the corrected Arab certificate of origin (GAFTA) · {file}",
+   "ar": "أرسل المستورد {name} إليكم شهادة المنشأ العربية (منطقة التجارة الحرة العربية) بعد تصحيحها · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
+   "en": "{name} sent you the corrected bill of lading · {file}",
+   "ar": "أرسل المستورد {name} إليكم سند الشحن بعد تصحيحه · {file}",
+   "to": [
+    "broker",
+    "importer's bank"
+   ],
+   "mail": [
+    "bank",
+    "released"
+   ]
+  },
+  {
+   "en": "{name} sent you the corrected certificate of analysis · {file}",
+   "ar": "أرسل المستورد {name} إليكم شهادة التحليل بعد تصحيحها · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
+   "en": "{name} sent you the corrected certificate of origin · {file}",
+   "ar": "أرسل المستورد {name} إليكم شهادة المنشأ بعد تصحيحها · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
+   "en": "{name} sent you the corrected charter party bill of lading · {file}",
+   "ar": "أرسل المستورد {name} إليكم سند الشحن بموجب مشارطة الإيجار بعد تصحيحه · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
+   "en": "{name} sent you the corrected CITES permit · {file}",
+   "ar": "أرسل المستورد {name} إليكم تصريح سايتس بعد تصحيحه · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
+   "en": "{name} sent you the corrected commercial invoice · {file}",
+   "ar": "أرسل المستورد {name} إليكم الفاتورة التجارية بعد تصحيحها · {file}",
+   "to": [
+    "broker",
+    "forwarder"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
+   "en": "{name} sent you the corrected customs declaration at the first point of entry · {file}",
+   "ar": "أرسل المستورد {name} إليكم البيان الجمركي في منفذ الدخول الأول بعد تصحيحه · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
+   "en": "{name} sent you the corrected electronic bill of lading (eBL) · {file}",
+   "ar": "أرسل المستورد {name} إليكم سند الشحن الإلكتروني بعد تصحيحه · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
+   "en": "{name} sent you the corrected freight invoice · {file}",
+   "ar": "أرسل المستورد {name} إليكم فاتورة الشحن بعد تصحيحها · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
+   "en": "{name} sent you the corrected GCC certificate of origin · {file}",
+   "ar": "أرسل المستورد {name} إليكم شهادة المنشأ الخليجية بعد تصحيحها · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
+   "en": "{name} sent you the corrected Gulf type-examination certificate (G-mark) · {file}",
+   "ar": "أرسل المستورد {name} إليكم شهادة فحص النوع الخليجية (علامة G) بعد تصحيحها · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
+   "en": "{name} sent you the corrected halal certificate · {file}",
+   "ar": "أرسل المستورد {name} إليكم شهادة الحلال بعد تصحيحها · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
+   "en": "{name} sent you the corrected health certificate · {file}",
+   "ar": "أرسل المستورد {name} إليكم الشهادة الصحية بعد تصحيحها · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
+   "en": "{name} sent you the corrected import approval ({name}) · {file}",
+   "ar": "أرسل المستورد {name} إليكم موافقة استيراد ({name}) بعد تصحيحها · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
+   "en": "{name} sent you the corrected import approval (EPA) · {file}",
+   "ar": "أرسل المستورد {name} إليكم موافقة استيراد (الهيئة العامة للبيئة) بعد تصحيحها · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
+   "en": "{name} sent you the corrected import permit ({name}) · {file}",
+   "ar": "أرسل المستورد {name} إليكم إذن استيراد (الهيئة العامة للزراعة) بعد تصحيحه · {file}",
+   "to": [
+    "broker",
+    "supplier"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
+   "en": "{name} sent you the corrected import permit (PAAF) · {file}",
+   "ar": "أرسل المستورد {name} إليكم إذن استيراد (الهيئة العامة للزراعة) بعد تصحيحه · {file}",
+   "to": [
+    "broker",
+    "supplier"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
+   "en": "{name} sent you the corrected inspection certificate · {file}",
+   "ar": "أرسل المستورد {name} إليكم شهادة الفحص بعد تصحيحها · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
+   "en": "{name} sent you the corrected insurance certificate · {file}",
+   "ar": "أرسلت {name} إليكم شهادة التأمين بعد تصحيحها · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
+   "en": "{name} sent you the corrected insurance certificate or policy · {file}",
+   "ar": "أرسل المستورد {name} إليكم شهادة التأمين أو وثيقة التأمين بعد تصحيحها · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
+   "en": "{name} sent you the corrected insurance policy · {file}",
+   "ar": "أرسلت {name} إليكم وثيقة التأمين بعد تصحيحها · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
+   "en": "{name} sent you the corrected master's report on live animals · {file}",
+   "ar": "أرسل المستورد {name} إليكم تقرير الربان عن الحيوانات الحية بعد تصحيحه · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
+   "en": "{name} sent you the corrected multimodal bill of lading · {file}",
+   "ar": "أرسل المستورد {name} إليكم سند الشحن متعدد الوسائط بعد تصحيحه · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
+   "en": "{name} sent you the corrected packing list · {file}",
+   "ar": "أرسل المستورد {name} إليكم قائمة التعبئة بعد تصحيحها · {file}",
+   "to": [
+    "broker",
+    "forwarder"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
+   "en": "{name} sent you the corrected phytosanitary certificate · {file}",
+   "ar": "أرسل المستورد {name} إليكم شهادة الصحة النباتية بعد تصحيحها · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
+   "en": "{name} sent you the corrected proforma invoice · {file}",
+   "ar": "أرسل المستورد {name} إليكم الفاتورة المبدئية بعد تصحيحها · {file}",
+   "to": [
+    "importer's bank"
+   ],
+   "mail": [
+    "bank"
+   ]
+  },
+  {
+   "en": "{name} sent you the corrected proforma invoice (no commercial value) · {file}",
+   "ar": "أرسل المستورد {name} إليكم فاتورة مبدئية (بدون قيمة تجارية) بعد تصحيحها · {file}",
+   "to": [
+    "broker",
+    "forwarder"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
+   "en": "{name} sent you the corrected release request letter ({name}) · {file}",
+   "ar": "أرسل المستورد {name} إليكم كتاب طلب الإفراج ({name}) بعد تصحيحه · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
+   "en": "{name} sent you the corrected release request letter (Ministry of Health) · {file}",
+   "ar": "أرسل المستورد {name} إليكم كتاب طلب الإفراج (وزارة الصحة) بعد تصحيحه · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
+   "en": "{name} sent you the corrected road consignment note (CMR) · {file}",
+   "ar": "أرسل المستورد {name} إليكم سند النقل البري (CMR) بعد تصحيحه · {file}",
+   "to": [
+    "broker",
+    "importer's bank"
+   ],
+   "mail": [
+    "bank",
+    "released"
+   ]
+  },
+  {
+   "en": "{name} sent you the corrected safety data sheet (SDS) · {file}",
+   "ar": "أرسل المستورد {name} إليكم صحيفة بيانات السلامة بعد تصحيحها · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
+   "en": "{name} sent you the corrected sea waybill · {file}",
+   "ar": "أرسل المستورد {name} إليكم مستند الشحن البحري غير القابل للتداول بعد تصحيحه · {file}",
+   "to": [
+    "broker",
+    "importer's bank"
+   ],
+   "mail": [
+    "bank",
+    "released"
+   ]
+  },
+  {
+   "en": "{name} sent you the corrected technical inspection report (KUCAS) · {file}",
+   "ar": "أرسل المستورد {name} إليكم تقرير الفحص الفني (KUCAS) بعد تصحيحه · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
+   "en": "{name} sent you the corrected temperature records · {file}",
+   "ar": "أرسل المستورد {name} إليكم سجلات درجات الحرارة بعد تصحيحها · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
+   "en": "{name} sent you the corrected type approval ({name}) · {file}",
+   "ar": "أرسل المستورد {name} إليكم اعتماد النوع (هيئة الاتصالات) بعد تصحيحه · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
+   "en": "{name} sent you the corrected type approval (CITRA) · {file}",
+   "ar": "أرسل المستورد {name} إليكم اعتماد النوع (هيئة الاتصالات) بعد تصحيحه · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
+   "en": "{name} sent you the corrected undertaking not to dispose (chemicals) · {file}",
+   "ar": "أرسل المستورد {name} إليكم تعهد بعدم التصرف (المواد الكيميائية) بعد تصحيحه · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
+   "en": "{name} sent you the corrected veterinary certificate · {file}",
+   "ar": "أرسل المستورد {name} إليكم الشهادة البيطرية بعد تصحيحها · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
+   "en": "{name} sent you the corrected weight certificate · {file}",
+   "ar": "أرسل المستورد {name} إليكم شهادة الوزن بعد تصحيحها · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
    "en": "{name} sent you the customs declaration at the first point of entry · {file}",
    "ar": "أرسل المستورد {name} إليكم البيان الجمركي في منفذ الدخول الأول · {file}",
    "to": [

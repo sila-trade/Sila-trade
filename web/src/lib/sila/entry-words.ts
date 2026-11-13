@@ -1,5 +1,10 @@
 import type { Bi } from "../i18n";
+import type { Entered } from "./actions";
+import { DOC, originGroup } from "./catalog";
+import { detailedInvoice, isAsk, packingKept, statesOrigin } from "./engine";
+import { ENTRY_UI } from "./entry-ui";
 import { PERIODS } from "./periods";
+import type { Shipment, State } from "./types";
 
 // What the form for a document's fields says (components/sila/entry.tsx): a bill made out to the shipper's order, the
 // producer a certificate names, the credit's presentation period and the documents it calls for, and a line's code
@@ -21,3 +26,44 @@ export const removeLineWords = (n: number): Bi => b(`Remove line ${n}`, `احذ�
 export const fileDeclaresWords = (code: string, name?: Bi): Bi => b(`The file declares ${code}${name ? `, ${name.en}` : ""}. A different code here is flagged on the file.`, `يصرّح الملف بالرمز ${code}${name ? `، ${name.ar}` : ""}. ويُنبَّه في الملف إلى أي رمز مختلف هنا.`);
 /** The documents a credit calls for: what the beneficiary presents after shipment, asked of it once the credit is in. */
 export const callsForWords = (seller?: Bi): Bi => b(`What ${seller?.en ?? "the beneficiary"} presents to you after shipment. Sila asks ${seller?.en ?? "it"} for them once the credit is in.`, `ما يقدّمه ${seller?.ar ?? "المستفيد"} إليكم بعد الشحن. وتطلبها صلة منه بعد ورود الاعتماد.`);
+
+/** Another certificate of origin the file asks (a duty-free origin's, PAAF's, the credit's), or one already sent for the
+ * invoice; a party's own ask stands for none (engine.ts isAsk). */
+const packingIn = (s: Shipment) => s.checklist.some((i) => i.type === "PL" && !i.question && !!i.doc);
+const otherOrigin = (s: Shipment) => s.checklist.some((i) => i.type === "COO" && !i.question && !isAsk(i) && (i.rule !== "O-COO-INV" || !!i.doc));
+
+/**
+ * On the commercial invoice: the certificate of origin and the packing list it can stand in for (Customs Instruction
+ * 43/2024), one row each, saying whether the file will need it and what would make it unnecessary. The certificate's
+ * row only where the invoice decides it (goods from outside the GCC and the Arab states, no other certificate on the
+ * file); the packing list's while none is in, whether or not the file asks for one yet: this invoice decides it (the
+ * owner, 31 October). The title names the documents its rows show, and its line says the invoice stands in only for
+ * those it can: a packing list a credit, a partial shipment or food keeps shows as needed, never as one the invoice
+ * stands in for (manual run M10 F11).
+ */
+export function standsInBlock(st: Pick<State, "docs">, s: Shipment, value: Entered): { title: Bi; line?: Bi; rows: { name: Bi; needless: boolean; says: Bi }[] } | undefined {
+  const origin = originGroup(s.origin.country) === "other" && !otherOrigin(s);
+  const packing = !s.bulk && !packingIn(s);
+  if (!origin && !packing) return undefined;
+  const lines = value.lines ?? [];
+  // (the sender's signature certifies what the invoice states: engine.ts statesOrigin)
+  const stated = lines.length > 0 && statesOrigin(value);
+  // (what the packing list would hold: each line's packages and weights, and the marks, engine.ts detailedInvoice)
+  const weighed = detailedInvoice(value);
+  // (why the file needs a packing list whatever the invoice gives)
+  const why = value.partial ? "partial" : packingKept(st, s);
+  const kept = why === "partial" ? ENTRY_UI.inAPartialShipmentThe : why === "credit" ? ENTRY_UI.theLetterOfCreditCalls : why === "food" ? ENTRY_UI.forFoodItGivesEach : undefined;
+  const rows = [
+    ...(origin ? [{ name: DOC.COO.name, needless: stated, says: stated ? ENTRY_UI.notNeededEveryLineGives : ENTRY_UI.neededUnlessEveryLineAbove, standsIn: true }] : []),
+    ...(packing ? [{
+      name: DOC.PL.name, needless: !kept && weighed, standsIn: !kept,
+      says: kept ? b(`${ENTRY_UI.needed.en} ${kept.en}.`, `${ENTRY_UI.needed.ar} ${kept.ar}.`) : weighed ? ENTRY_UI.notNeededEveryLineGives2 : ENTRY_UI.neededUnlessEveryLineAbove2,
+    }] : []),
+  ];
+  const can = rows.filter((r) => r.standsIn);
+  const title = rows.length > 1 ? ENTRY_UI.certificateOfOriginAndPacking : rows[0].name;
+  const line = !can.length ? undefined
+    : can.length === rows.length ? (rows.length > 1 ? ENTRY_UI.theInvoiceCanStandIn : ENTRY_UI.theInvoiceCanStandInForIt)
+    : b(`The invoice can stand in for the ${can[0].name.en.toLowerCase()} (Customs Instruction 43/2024).`, `يمكن أن تقوم الفاتورة مقام ${can[0].name.ar} (التعليمات الجمركية 43/2024).`);
+  return { title, line, rows: rows.map(({ name, needless, says }) => ({ name, needless, says })) };
+}

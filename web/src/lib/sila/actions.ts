@@ -3716,6 +3716,17 @@ function sendDocs(st: State, a: Actor, s: Shipment, to: string[], docs: string[]
     // customs and the agencies: the file reaches them with these documents, one notice; later ones show on their desk
     if (o === CUSTOMS) { reachCustoms(st, s, names(xs)); continue; }
     if (st.orgs[o]?.kind === "agency") { reachAgency(st, s, o, names(xs, o)); continue; }
+    // (one replacing a version this party had: said as a correction, with what changed, as the importer hears it; the
+    // owner, 7 November; manual run M8 F110, the broker and forwarder read only "sent you the commercial invoice")
+    const one = xs.length === 1 ? st.docs[xs[0]] : undefined, was = one?.supersedes ? st.docs[one.supersedes] : undefined;
+    if (one && was && seesDoc(st, s, o, was.id)) {
+      const changed = versionChanges(was, one);
+      if (byLink(st, o)) requestOf(st, s, o, s.importer);
+      const fem = arFem(named(xs[0]).ar);
+      notify(st, wsOf(st, o), o, b(`${orgName(st, a.org).en} sent you the corrected ${lowerFirst(named(xs[0]).en)} · ${s.id}`, `أرسل ${subjAr(st, s, a.org)} إليكم ${named(xs[0]).ar} بعد ${fem ? "تصحيحها" : "تصحيحه"} · ${s.id}`),
+        changed ? b(`It replaces the one you have: ${changed.en}`, `${fem ? "تحلّ" : "يحلّ"} محل ما لديكم: ${changed.ar}`) : b("It replaces the one you have, with the same details.", `${fem ? "تحلّ" : "يحلّ"} محل ما لديكم، بالتفاصيل نفسها.`), fileHref(wsOf(st, o), s.id), { mail: "released" });
+      continue;
+    }
     const title = b(`${orgName(st, a.org).en} sent you ${xs.length === 1 ? `the ${lowerFirst(named(xs[0]).en)}` : `${xs.length} documents`} · ${s.id}`, `أرسل ${subjAr(st, s, a.org)} إليكم ${xs.length === 1 ? named(xs[0]).ar : arDocsOf(xs.length, true)} · ${s.id}`);
     // a party that works from links gets one for the file if it has none (a line asked only to look)
     if (byLink(st, o)) requestOf(st, s, o, s.importer);
@@ -8244,11 +8255,15 @@ export function sendMessage(st: State, a: Actor, to: string, text: Bi, shipment?
   // to a person, read only by them and whoever wrote it (Sila's team is a desk: a company writes to it, and it answers
   // the company). A company working from a link reads what reaches its link, through its contact; its answer goes to
   // whoever on the other side wrote to it last about the file
+  // (only one written to a person is theirs alone: one routed to a link's contact, or to whoever wrote last, stays the
+  // companies', its e-mail going to that person; manual run M8 F112, 13 November: a colleague's message to the
+  // forwarder was hidden from the rest of the importer's company, and the forwarder's answer would reach no one once he left)
   const desk = to === OPERATOR || a.org === OPERATOR;
-  let person = desk ? undefined : toPerson;
+  const person = desk ? undefined : toPerson;
+  let mailTo = person;
   if (person) need(st.people[person]?.org === to && !st.people[person].left, "no_person", "They don't work at that company", "لا يعمل لدى تلك الشركة");
-  else if (!desk && byLink(st, to)) person = Object.values(st.people).find((p) => p.org === to && !p.left)?.id;
-  else if (!desk && shipment && byLink(st, a.org)) person = st.messages.filter((m) => m.from === to && m.to === a.org && m.shipment === shipment).sort((x, y) => y.at.localeCompare(x.at))
+  else if (!desk && byLink(st, to)) mailTo = Object.values(st.people).find((p) => p.org === to && !p.left)?.id;
+  else if (!desk && shipment && byLink(st, a.org)) mailTo = st.messages.filter((m) => m.from === to && m.to === a.org && m.shipment === shipment).sort((x, y) => y.at.localeCompare(x.at))
     .map((m) => m.by).find((p) => st.people[p]?.org === to && !st.people[p].left);
   const waiting = st.messages.some((m) => m.from === a.org && m.to === to && m.shipment === shipment && m.toPerson === person && !m.read);
   st.messages.push({ id: uid("M"), from: a.org, by: a.person, to, at: now(), text, shipment, type, ...(person ? { toPerson: person } : {}), read: false });
@@ -8262,7 +8277,7 @@ export function sendMessage(st: State, a: Actor, to: string, text: Bi, shipment?
     mailPeople(st, to, shipment && !subject.en.includes(shipment) ? b(`${subject.en} · ${shipment}`, `${subject.ar} · ${shipment}`) : subject, text,
       // the conversation itself: the shipment's folder in Messages, with the one who wrote
       ws === "broker" || ws === "trade" ? `/${ws}/messages/?file=${shipment ?? GENERAL}&with=${a.org}${person && st.people[a.person] ? `&person=${a.person}` : ""}` : ws === "admin" ? `/admin/help/?file=${GENERAL}&with=${a.org}` : HOME_OF[ws], "message", shipment,
-      person ? { person } : undefined);
+      mailTo ? { person: mailTo } : undefined);
   }
 }
 
