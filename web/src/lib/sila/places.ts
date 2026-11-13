@@ -64,6 +64,33 @@ export function placeGroups(list: Place[], mode: Mode): { region?: string; borde
   return [...(border.length ? [{ border: true as const, places: border }] : []), ...regions.map((region) => ({ region, places: rest.filter((p) => (p.region ?? "") === region) }))];
 }
 
+/** What a place's name says without the words any port or airport's says: "Shuwaikh Port" is Shuwaikh, "Nansha Pt" Nansha,
+ * "Kuwait International Airport" Kuwait. How a document's name for a place meets the list's, in the picker and in Autofill
+ * alike (manual runs M2 F31 and M3 F37: "Shuwaikh Port" found nothing, "Nansha, Guangzhou" matched the city). */
+const GENERIC_PLACE = new Set(["port", "pt", "seaport", "harbour", "harbor", "airport", "apt", "international", "intl", "terminal", "the"]);
+export const bareName = (x: string) => x.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim()
+  .split(" ").filter((w) => w && !GENERIC_PLACE.has(w)).join(" ");
+/**
+ * The one place a document's words name, as it prints them ("Frankfurt (FRA)", "Nansha, Guangzhou", "Shuwaikh Port"): by the
+ * code in its brackets, else by the first part that names one place (a part naming several, the one serving the mode, or
+ * the one named exactly so). Undefined where none is sure.
+ */
+export function placeNamed(list: Place[], said: string, mode?: Mode): Place | undefined {
+  const coded = /\(([A-Za-z]{3})\)/.exec(said)?.[1]?.toUpperCase();
+  const byCode = coded ? list.filter((p) => p.code.slice(2) === coded) : [];
+  if (byCode.length === 1) return byCode[0];
+  const fold = (x: string) => x.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  for (const part of said.split(/[,()]/).map((x) => x.trim()).filter(Boolean)) {
+    const t = bareName(part);
+    if (!t) continue;
+    let named = list.filter((p) => [p.name, ...(p.aliases ?? [])].some((n) => bareName(n) === t));
+    if (named.length > 1 && mode) { const serving = named.filter((p) => p.fn.includes(FN[mode])); if (serving.length) named = serving; }
+    if (named.length > 1) { const exact = named.filter((p) => [p.name, ...(p.aliases ?? [])].some((n) => fold(n) === fold(part))); if (exact.length) named = exact; }
+    if (named.length === 1) return named[0];
+  }
+  return undefined;
+}
+
 /** A place by its words or code: those that serve the mode first, then the rest of the country's. */
 export function searchPlaces(list: Place[], q: string, mode: Mode, limit = 8): Place[] {
   // a place as documents print it with its country or region after a comma ("Buraydah, Saudi Arabia"): by its name
@@ -78,7 +105,10 @@ function searchPlace(list: Place[], q: string, mode: Mode, limit: number): Place
   const s = fold(q.replace(/\s*\([^)]*\)\s*/g, " ").trim());
   if (!s && !coded) return [];
   const code = (p: Place, c: string) => p.code.toLowerCase() === c || p.code.slice(2).toLowerCase() === c;
-  const hit = (p: Place) => (!!coded && code(p, coded)) || (!!s && (code(p, s) || fold(p.name).includes(s) || (p.aliases ?? []).some((a) => fold(a).includes(s))));
+  // (by its name's own words too, "Shuwaikh Port" finding Shuwaikh: bareName)
+  const bare = bareName(s);
+  const hit = (p: Place) => (!!coded && code(p, coded)) || (!!s && (code(p, s) || fold(p.name).includes(s) || (p.aliases ?? []).some((a) => fold(a).includes(s))))
+    || (!!bare && bare !== s && [p.name, ...(p.aliases ?? [])].some((n) => bareName(n).includes(bare)));
   const found = list.filter(hit);
   // (a name or a spelling it goes by that is the very word typed comes first, then one that starts with it)
   const names = (p: Place) => [p.name, ...(p.aliases ?? [])].map(fold);

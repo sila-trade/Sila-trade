@@ -2,7 +2,7 @@
 import type { Entered } from "../sila/actions";
 import type { DocType, Line } from "../sila/types";
 import { COUNTRY, POSTS } from "../sila/catalog";
-import { CARRIER_PORTS, loadPlaces } from "../sila/places";
+import { CARRIER_PORTS, loadPlaces, placeNamed } from "../sila/places";
 import { api } from "./api";
 
 // What Sila's reader read from an uploaded file, for the sender's form (server: reader/reader.ts). Only a type Sila
@@ -76,12 +76,9 @@ export async function withPlaces(e: Entered, country: string, air = false): Prom
       hit = !air && CARRIER_PORTS[c] ? { name: CARRIER_PORTS[c], code: c } : (await loadPlaces(c.slice(0, 2))).find((p) => p.code === c);
       if (hit) break;
     }
-    // else the town, wherever the address names it ("Second Industrial City, Riyadh"): the first part that is one place
-    if (!hit) {
-      const list = await loadPlaces(country);
-      hit = out.pol.split(/[,()]/).map(norm).filter(Boolean).map((t) => list.filter((p) => norm(p.name) === t || p.aliases?.some((a) => norm(a) === t)))
-        .find((named) => named.length === 1)?.[0];
-    }
+    // else the town, wherever the address names it ("Second Industrial City, Riyadh"): the first part that is one place, or
+    // the airport's code in brackets ("Frankfurt (FRA)"), as the picker finds it (places.ts placeNamed)
+    if (!hit) hit = placeNamed(await loadPlaces(country), out.pol, air ? "air" : undefined);
     if (hit) { out.pol = hit.name; out.polCode = hit.code; }
   }
   if (out.pod?.trim() && !out.podCode) {

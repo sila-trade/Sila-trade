@@ -1125,7 +1125,7 @@ describe("a scan, read through Sila's OCR", () => {
     expect(r).toMatchObject({ number: { value: "30136" }, date: { value: "2000-07-19", confidence: 0.6 }, incoterm: { value: "CIF" }, currency: { value: "USD", confidence: 0.7 },
       total: { value: 3443.85 }, issuingBody: { value: "Cash & Long Power Supplies" } });
     expect(r.lines).toHaveLength(3);
-    expect(r.lines![0]).toMatchObject({ desc: { value: "Aluminium Windshield Wiper Assemblies" }, hs: { value: "85124040008" }, qty: { value: 50, confidence: 1 }, unit: { value: "pr" }, unitPrice: { value: 54.5 }, value: { value: 2725 }, origin: { value: "US" } });
+    expect(r.lines![0]).toMatchObject({ desc: { value: "Aluminium Windshield Wiper Assemblies" }, hs: { value: "85124040008" }, qty: { value: 50, confidence: 1 }, unit: { value: "Pr" }, unitPrice: { value: 54.5 }, value: { value: 2725 }, origin: { value: "US" } });
     // the OCR wasn't sure of the amount, but the line's own sum (125 × 3.99) confirms it
     expect(r.lines![1].value).toEqual({ value: 498.75, confidence: 1 });
     expect(r.lines![2]).toMatchObject({ desc: { value: "Automotive Technical Books" }, hs: { value: "49019900503" } });
