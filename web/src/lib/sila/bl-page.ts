@@ -3,6 +3,9 @@ import { billHint, DOC, docOn } from "./catalog";
 import { blIssueWords } from "./bl-words";
 import { onePage, pageNames, pageThings, type PageBlock } from "./page";
 import { eblOrderHint } from "./parties";
+import { suggestKind } from "./engine";
+import { eblOn } from "./env";
+import { eblReady } from "./kyb";
 import type { BlKind, Shipment, State } from "./types";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
@@ -20,6 +23,21 @@ export function blKinds(s: Pick<Shipment, "payment" | "collection" | "sellerBank
       : { name: b("Straight eBL", "سند شحن إلكتروني اسمي"), hint: b("Made out to the consignee it names: it passes on by hand-over in Sila, never by endorsement, and only that consignee takes delivery with it.", "باسم المرسل إليه المسمّى فيه: ينتقل بالتسليم في صلة لا بالتظهير، ولا يستلم البضاعة به إلا ذلك المرسل إليه.") },
     swb: { name: DOC.SWB.name, hint: pay === "lc" || pay === "cad" ? billHint("swb", pay) : b("No title and no originals: the agent releases to the named consignee. For goods already paid for.", "لا ملكية ولا أصول: يسلّم الوكيل البضاعة إلى المرسل إليه المسمّى. للبضاعة المدفوعة مسبقاً.") },
     paper: { name: b("Paper bill of lading", "سند شحن ورقي"), hint: b("Printed for you to sign. The originals travel by courier or through the banks, or are surrendered at origin, tracked in the file.", "تُطبع لتوقّعها، وتنتقل الأصول بالبريد السريع أو عبر البنوك أو تُسلَّم في بلد الشحن، ويتابعها الملف.") },
+  };
+}
+
+/**
+ * The forms its issuer may issue a bill in, and the one the deal suggests: the form the buyer and seller agreed, when the
+ * file records it; else the eBL where it and the bill's first holder can hold one, and where they can't yet (not
+ * verified) a sea waybill, as goods on open account usually travel, or under a collection or a credit, paper (issued to
+ * its shipper, a straight eBL too, which hands it to the consignee it names).
+ */
+export function blForms(st: Pick<State, "orgs">, s: Shipment & { bl: NonNullable<Shipment["bl"]> }, org: string): { offered: BlKind[]; suggested: BlKind } {
+  const eblOpen = eblOn() && eblReady(st, org) && eblReady(st, s.bl.shipper);
+  const kindFor = suggestKind(s, (x) => eblReady(st, x));
+  return {
+    suggested: s.billKind ?? (kindFor === "ebl" && !eblOpen ? (s.payment === "cad" || s.payment === "lc" ? "paper" : "swb") : kindFor),
+    offered: s.billKind ? [s.billKind] : (["ebl", "swb", "paper"] as BlKind[]).filter((k) => k !== "ebl" || eblOn()),
   };
 }
 

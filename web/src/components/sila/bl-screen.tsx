@@ -15,7 +15,7 @@ import { LangToggle } from "@/components/lang-toggle";
 import { Logo } from "@/components/logo";
 import { SignDrawer } from "@/components/sign-drawer";
 import { BlFields, BlPaper } from "@/components/sila/bill";
-import { blIssuePage, blKinds } from "@/lib/sila/bl-page";
+import { blForms, blIssuePage, blKinds } from "@/lib/sila/bl-page";
 import type { PageBlock } from "@/lib/sila/page";
 import { BlockHeader } from "@/components/sila/page-block";
 import { RulebookNote, useRulebookField } from "@/components/sila/rulebook";
@@ -27,9 +27,8 @@ import { blIssueWords, blStartWords } from "@/lib/sila/bl-words";
 import { btn, Card, cx, Empty, field, label } from "@/components/ui";
 import { fmtDate, kwDay } from "@/lib/format";
 import { paymentOf, billRow } from "@/lib/sila/catalog";
-import { blComplete, suggestKind } from "@/lib/sila/engine";
-import { eblOn } from "@/lib/sila/env";
-import { eblReady, endBlAmendment, issueBl, onBoardYet, saveBl, sendBlForCheck, startBl, useSila } from "@/lib/sila/store";
+import { blComplete } from "@/lib/sila/engine";
+import { endBlAmendment, issueBl, onBoardYet, saveBl, sendBlForCheck, startBl, useSila } from "@/lib/sila/store";
 import { issuesTheBill } from "@/lib/sila/policy";
 import { blEdits } from "@/lib/sila/actions";
 import type { BlForm, BlKind, Me, Shipment, State } from "@/lib/sila/types";
@@ -136,16 +135,9 @@ function Editor({ s, st, org, person }: { s: Shipment; st: State; org: string; p
   // here can lack the shipper's packing list) is the form, until the issuer edits it
   const edited = useRef(false);
   useEffect(() => { if (!edited.current) setF(bl); }, [bl]);
-  // the eBL suggested but not open to this bill yet (its issuer or first holder not verified): a sea waybill, as goods
-  // on open account usually travel; under a collection or a credit, on paper unless every bank named can hold an eBL
-  // (issued to its shipper, a straight eBL too, which hands it to the consignee it names)
-  const holder = bl.shipper;
   const kindOf = (k: BlKind) => ({ name: say(kinds[k].name), hint: say(kinds[k].hint) });
-  const eblOpen = eblOn() && eblReady(st, org) && eblReady(st, holder);
-  const kindFor = suggestKind(s, (b) => eblReady(st, b));
-  // the form the buyer and seller agreed, when the file records it, is the one issued; else the issuer chooses
-  const suggested: BlKind = s.billKind ?? (kindFor === "ebl" && !eblOpen ? (s.payment === "cad" || s.payment === "lc" ? "paper" : "swb") : kindFor);
-  const offered: BlKind[] = s.billKind ? [s.billKind] : (["ebl", "swb", "paper"] as BlKind[]).filter((k) => k !== "ebl" || eblOn());
+  // the forms it may be issued in, and the one the deal suggests (bl-page.ts blForms)
+  const { offered, suggested } = blForms(st, { ...s, bl }, org);
   const [kind, setKind] = useState<BlKind>(bl.kind ?? suggested);
   // issuing signs Sila's eBL Rulebook for the issuer's company too, once a version (eBL Rulebook, 2.2)
   const needsRulebook = !rulebookAccepted(st.orgs[org]);

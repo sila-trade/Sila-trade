@@ -1,17 +1,18 @@
 "use client";
-import { BANK_DOCS, docsWithBank } from "@/lib/sila/bank";
+import { BANK_DOCS } from "@/lib/sila/bank";
 import { spellOut } from "@/lib/sila/spell";
 import { refParts } from "@/lib/sila/bidi";
 import Link from "next/link";
 import { useCallback, useSyncExternalStore } from "react";
 import { CircleAlert, FileText, Plane, Ship, Truck, type LucideIcon } from "lucide-react";
 import { type Bi, type Lang, isolateNames, tidy } from "@/lib/i18n";
-import { COUNTRY, ITEM_STATE, OVERDUE, POSTS, STAGE, stageName } from "@/lib/sila/catalog";
+import { COUNTRY, ITEM_STATE, OVERDUE, POSTS } from "@/lib/sila/catalog";
 import { PARTY } from "@/lib/sila/parties";
-import { agentRoleOf, gateOf, hasArrived, isAsk, isOpen, isOverdue, isReleased, kybNeed, leavesFrom, progress, stage } from "@/lib/sila/engine";
-import type { ChecklistItem, Mode, Org, Shipment, State } from "@/lib/sila/types";
+import { agentRoleOf, gateOf, hasArrived, isAsk, isOverdue, kybNeed, leavesFrom } from "@/lib/sila/engine";
+import type { ChecklistItem, Me, Mode, Org, Shipment, State } from "@/lib/sila/types";
 import { KYB_STATUS, kybStatus } from "@/lib/sila/kyb";
-import { awaitsVerification, partDone, papersWhy } from "@/lib/sila/policy";
+import { awaitsVerification, papersWhy } from "@/lib/sila/policy";
+import { fileBadge, fileRow } from "@/lib/sila/list-page";
 import { useSila } from "@/lib/sila/store";
 import { useMe } from "@/lib/sila/me";
 import { dateFormat, fmtDate, homeAt, kwDay, relDays } from "@/lib/format";
@@ -102,30 +103,18 @@ export function AnswerBy({ value, onChange, id }: { value: string; onChange: (v:
 }
 export const byOf = (day: string) => (day ? homeAt(day, "09:00") : undefined);
 
+/** A file's stage as the importer's side reads it, as its model has it (list-page.ts fileBadge). */
 export function StageBadge({ s, className }: { s: Shipment; className?: string }) {
   const { L } = useT();
-  const say = useSay();
-  const st = useSila();
-  const k = stage(s);
-  // every document in, but paid through the banks and the importer's bank hasn't released them yet: the declaration
-  // waits on that release (docsWithBank), as the step says, so the badge doesn't say it is ready
-  if (k === "ready" && (s.declaration.state === "not_ready" || s.declaration.state === "draft") && docsWithBank(st, s))
-    return <Badge tone="info" className={className}>{say(BITS_UI.documentsAtTheBank)}</Badge>;
-  return <Badge tone={STAGE[k].tone} className={className}>{L(stageName(s, k))}</Badge>;
+  const x = fileBadge(useSila(), s);
+  return <Badge tone={x.tone} className={className}>{L(x.text)}</Badge>;
 }
 
-/**
- * Where a company off the importer's side stands on a file, by its own part (policy.ts partDone), not the importer's
- * stage: its documents to send or to correct, the order to answer, or everything sent (the file stays open until the
- * goods are released, in case more is asked of it).
- */
-export function PartBadge({ s, org, className }: { s: Shipment; org: string; className?: string }) {
-  const say = useSay();
-  if (s.cancelled) return <Badge tone="neutral" className={className}>{say(BITS_UI.cancelled)}</Badge>;
-  if (isReleased(s)) return <Badge tone="ok" className={className}>{say(BITS_UI.done)}</Badge>;
-  if (partDone(s, org)) return <Badge tone="ok" className={className}>{say(BITS_UI.documentsSent)}</Badge>;
-  if (s.checklist.some((i) => i.owner === org && i.state === "needs_correction")) return <Badge tone="bad" className={className}>{say(BITS_UI.toCorrect)}</Badge>;
-  return <Badge tone="warn" className={className}>{s.checklist.some((i) => i.owner === org && isOpen(i)) ? say(BITS_UI.documentsToSend) : say(BITS_UI.toAnswer)}</Badge>;
+/** Where a company off the importer's side stands on a file, by its own step on it (list-page.ts fileBadge). */
+export function PartBadge({ s, me, className }: { s: Shipment; me: Me; className?: string }) {
+  const { L } = useT();
+  const x = fileBadge(useSila(), s, me, useNow());
+  return <Badge tone={x.tone} className={className}>{L(x.text)}</Badge>;
 }
 
 /**
@@ -156,10 +145,8 @@ export function Journey({ s }: { s: Shipment }) {
 }
 
 export function Progress({ s, className }: { s: Shipment; className?: string }) {
-  const { done, total } = progress(s);
-  // as the file's stage counts it: a document with the importer that this party hasn't been sent, or one a bank refused
-  // in the seller's presentation, isn't this file's problem here
-  const bad = s.checklist.some((i) => i.state === "needs_correction" && !i.held && !i.bankReturn);
+  // (its documents checked, as the list's model counts them: list-page.ts fileRow)
+  const { done, total, bad } = fileRow(useSila(), s).checked;
   return (
     <div className={cx("flex items-center gap-2.5", className)}>
       <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-2">

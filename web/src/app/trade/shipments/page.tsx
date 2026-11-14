@@ -19,7 +19,7 @@ export default function Shipments() {
       <PageHeader title={say(T_SHIPMENTS_UI.allShipments)}
         sub={say(T_SHIPMENTS_UI.everyShipmentFileYouRe)}
         actions={importer ? <Link href="/trade/new/" className={btn.primary}><FilePlus2 className="size-4" />{say(T_SHIPMENTS_UI.newShipment)}</Link> : undefined} />
-      <ShipmentTable rows={rows} st={me.st} href={(s) => `/trade/shipment/?id=${s.id}`} self={me.org.id} />
+      <ShipmentTable rows={rows} st={me.st} href={(s) => `/trade/shipment/?id=${s.id}`} me={me} />
       <OlderFiles className="mt-3 px-1" />
     </>
   );

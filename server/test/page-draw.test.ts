@@ -294,8 +294,11 @@ describe("a list of shipment files draws from its model", () => {
   const screen = web("components/sila/table.tsx");
   it("which files are open, which archived, and the tabs by stage are the model's", () => {
     // (list-page.ts fileList: the list lays it out and searches it, and decides nothing)
-    expect(screen).toMatch(/fileList\(st, rows, self\)/);
+    expect(screen).toMatch(/fileList\(st, rows, me\)/);
     expect(screen).not.toMatch(/\b(?:ARCHIVED|STAGES|guaranteeKeeps|onImporterSide)\b/);
+    // (and each row's badge, its stage or the reader's own part as its step has it: list-page.ts fileRow, fileBadge)
+    expect(screen).toMatch(/list\.row\(s\)\.badge/);
+    expect(screen).not.toMatch(/\b(?:partDone|StageBadge|PartBadge|stageName)\b/);
   });
 });
 

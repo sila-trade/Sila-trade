@@ -181,6 +181,9 @@ function unnamed(st: Pick<State, "orgs">, s: Shipment, text: string): string {
 }
 /** the words a decision reads the plan in: English, whatever the screen's language */
 const ENGLISH: Words = { L: (b) => b.en, lang: "en", tx: (en) => en };
+/** Whether the reader's step on a file is its own to take (do), a correction (fix), a wait or nothing (done): what its
+ * lists say of the file beside it (list-page.ts fileBadge). */
+export const stepTone = (s: Shipment, me: Me, now: number): Plan["tone"] => planFor(s, me, now, ENGLISH).tone;
 /** What a collection waits on before its bank takes it on, said once for the step and the line under another step alike
  * (URC 522 Art. 1(c): a bank is never bound to handle a collection). */
 const collectAgreeWait = (tx: Words["tx"], bank: string) => tx(`Waiting for ${bank} to agree to handle the collection`, `بانتظار قبول ${bank} للتحصيل`);

@@ -1,12 +1,16 @@
 import type { Bi } from "../i18n";
 import { waitingOnWords } from "./broker-words";
-import { ARCHIVED, docOn, STAGE, STAGES } from "./catalog";
+import { ARCHIVED, docOn, POSTS, STAGE, STAGES, stageName } from "./catalog";
+import { docsWithBank } from "./bank";
+import type { Tone } from "../labels";
+import { BITS_UI } from "./shell-ui";
 import { dueOnWords } from "./count-words";
-import { byArrival, isDone, isOpen, partiesOf, stage } from "./engine";
+import { byArrival, isDone, isOpen, isReleased, leavesFrom, partiesOf, progress, stage } from "./engine";
 import { fromPlatformVesselWords, issuedByVesselWords } from "./ebl-words";
-import { agenciesOn } from "./env";
-import { guaranteeKeeps, onImporterSide } from "./policy";
-import type { Doc, Shipment, Stage, State } from "./types";
+import { agenciesOn, clock } from "./env";
+import { guaranteeKeeps, onImporterSide, partDone } from "./policy";
+import type { Doc, Me, Shipment, Stage, State } from "./types";
+import { stepTone } from "./plan";
 
 // A list of the reader's shipment files (table.tsx ShipmentTable), as data: which are still open and which in the
 // archive, the tabs by stage with their counts, and the order. The list lays it out, searches it and decides nothing.
@@ -15,8 +19,10 @@ const b = (en: string, ar: string): Bi => ({ en, ar });
 
 export type ListTab = Stage | "all" | "archive";
 
-/** The file list for one reader (`self`): its tabs, and each file's place. */
-export function fileList(st: State, rows: Shipment[], self?: string) {
+/** The file list for one reader (`me`; none for a brokerage, on the importer's side of every file): its tabs, and each
+ * file's place. */
+export function fileList(st: State, rows: Shipment[], me?: Me, now = clock()) {
+  const self = me?.org.id;
   // a file where the reader is off the importer's side (its supplier, the carrier's side): open until the goods are
   // released, in case more is asked of it, then in the archive; it reads its own part, never the importer's stages
   const away = (s: Shipment) => !!self && !onImporterSide(s, self) && self !== s.bank && self !== s.sellerBank;
@@ -41,9 +47,50 @@ export function fileList(st: State, rows: Shipment[], self?: string) {
       return tab === "archive" ? xs : byArrival(xs);
     },
     empty: b("No shipments here", "لا شحنات هنا"),
+    /** a file's row as the list lays it out (fileRow), off the importer's side by the reader's own part */
+    row: (s: Shipment) => fileRow(st, s, me, away(s), now),
   };
 }
 export type FileList = ReturnType<typeof fileList>;
+
+/**
+ * A file's badge: its stage as the importer's side reads it (every document in but still at the bank: the declaration
+ * waits on the bank's release, docsWithBank), or, for a company off that side (`part`), where its own part stands, as
+ * its step on the file has it (plan.ts stepTone): a correction to make, a step that is its own (a document, the order,
+ * the originals, the eBL to pass on, a draft dishonoured), the goods released, everything sent (policy.ts partDone), or
+ * nothing needed now.
+ */
+export function fileBadge(st: Pick<State, "orgs" | "docs" | "bankSets">, s: Shipment, part?: Me, now = clock()): { tone: Tone; text: Bi } {
+  if (part) {
+    if (s.cancelled) return { tone: "neutral", text: BITS_UI.cancelled };
+    // (its step first: a draft dishonoured at maturity is the seller's to act on after the goods are released)
+    const tone = stepTone(s, part, now);
+    if (tone === "fix") return { tone: "bad", text: s.checklist.some((i) => i.owner === part.org.id && i.state === "needs_correction") ? BITS_UI.toCorrect : BITS_UI.needsYou };
+    if (tone === "do") return { tone: "warn", text: BITS_UI.needsYou };
+    if (isReleased(s)) return { tone: "ok", text: BITS_UI.done };
+    return partDone(s, part.org.id) ? { tone: "ok", text: BITS_UI.documentsSent } : { tone: "neutral", text: BITS_UI.nothingNeededNow };
+  }
+  const k = stage(s);
+  if (k === "ready" && (s.declaration.state === "not_ready" || s.declaration.state === "draft") && docsWithBank(st as State, s)) return { tone: "info", text: BITS_UI.documentsAtTheBank };
+  return { tone: STAGE[k].tone as Tone, text: stageName(s, k) };
+}
+
+/** A file on a list of files (table.tsx ShipmentTable): its goods, who sends it from where, who receives it where, its
+ * documents checked, its badge, when it arrives. `part`: the reader is off the importer's side and reads its own part. */
+export function fileRow(st: Pick<State, "orgs" | "docs" | "bankSets">, s: Shipment, me?: Me, part?: boolean, now = clock()) {
+  const self = me?.org.id;
+  // (a further supplier, whose view leaves the first supplier's place empty, sends its own goods: view.ts strangersLeft)
+  const from = s.exporter || (self && s.suppliers?.includes(self) ? self : "");
+  const { done, total } = progress(s);
+  return {
+    key: s.id, heading: s.goods, badge: fileBadge(st, s, part ? me : undefined, now),
+    from: { org: from || undefined, place: leavesFrom(s) }, to: { org: s.importer, place: POSTS[s.post].name },
+    // (as the file's stage counts it: a document with the importer this party wasn't sent, or one a bank refused in
+    // the seller's presentation, isn't this file's problem here)
+    checked: { done, total, bad: s.checklist.some((i) => i.state === "needs_correction" && !i.held && !i.bankReturn) },
+    at: s.eta,
+  };
+}
 
 type Asked = { s: Shipment; q: Shipment["customs"]["questions"][number] };
 

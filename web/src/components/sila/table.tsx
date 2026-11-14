@@ -7,10 +7,10 @@ import { usePages } from "./pages";
 import { Search } from "lucide-react";
 import { fmtDate } from "@/lib/format";
 import { fileList, type ListTab } from "@/lib/sila/list-page";
-import type { Shipment, State } from "@/lib/sila/types";
+import type { Me, Shipment, State } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
-import { Card, cx, Empty, Tabs, Td, Th } from "../ui";
-import { FromTo, PartBadge, Progress, ShipSide, StageBadge, rel, useSay } from "./bits";
+import { Badge, Card, cx, Empty, Tabs, Td, Th } from "../ui";
+import { FromTo, Progress, ShipSide, rel, useSay } from "./bits";
 import { finishedLongAgoWords } from "@/lib/sila/count-words";
 import { L_TABLE_UI } from "@/lib/sila/library-ui";
 
@@ -37,14 +37,17 @@ export function OlderFiles({ className }: { className?: string }) {
  * Searchable list of shipment files with stage tabs: the files being worked, by stage, and the archive (closed and
  * cancelled files). A search looks through the archive too. `href` decides where a row opens.
  */
-export function ShipmentTable({ rows, st, href, self }: { rows: Shipment[]; st: State; href: (s: Shipment) => string; self?: string }) {
+export function ShipmentTable({ rows, st, href, me }: { rows: Shipment[]; st: State; href: (s: Shipment) => string; me?: Me }) {
+  // (the reader, shown as "You", and off the importer's side read by its own part; none on a brokerage's list)
+  const self = me?.org.id;
   const { L, lang } = useT();
   const router = useRouter();
   const say = useSay();
   const [q, setQ] = useState("");
   // the list as its model has it (list-page.ts fileList): which files are open and which archived, the tabs by stage
-  const list = useMemo(() => fileList(st, rows, self), [st, rows, self]);
-  const badge = (s: Shipment) => (list.data.away.has(s.id) ? <PartBadge s={s} org={self!} /> : <StageBadge s={s} />);
+  const list = useMemo(() => fileList(st, rows, me), [st, rows, me]);
+  // (its stage, or off the importer's side the reader's own part: list-page.ts fileRow)
+  const badge = (s: Shipment) => { const x = list.row(s).badge; return <Badge tone={x.tone}>{L(x.text)}</Badge>; };
   const [tab, setTab] = useState<ListTab>(() => list.first);
   const filtered = useMemo(() => {
     const k = q.trim().toLowerCase();

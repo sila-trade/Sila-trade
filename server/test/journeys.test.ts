@@ -8,7 +8,7 @@ import { creditPending, actName, docsWithBank, againstTerms, bankSetDocs, credit
 import { EBL_RULEBOOK_VERSION } from "@core/parties";
 import { entryKind } from "@core/catalog";
 import { extrasFor } from "@core/library";
-import { askedOnly, collectingOf, importersAsk, meant, plainError, containerDigit, docOf, fileParties, goodToAdd, handable, hasArrived, isActionable, isDeclared, isOpen, isReleased, shippedOn as boardedOn } from "@core/engine";
+import { askedOnly, collectingOf, importersAsk, meant, plainError, containerDigit, docOf, fileParties, goodToAdd, handable, hasArrived, isActionable, isDeclared, isOpen, isReleased, partiesOf, shippedOn as boardedOn } from "@core/engine";
 import { fileMeets, REQUIREMENTS } from "@core/regulation";
 import { lineOf, setTariff, tariffLines, type TariffData } from "@core/tariff";
 import { agenciesAct, resetEnv, setEnv, withEnv } from "@core/env";
@@ -22,8 +22,11 @@ import { declarationSheetPage } from "@core/declaration-page";
 import { bankSetPage } from "@core/set-page";
 import { agencyFilePage, agencyRowCard } from "@core/agency-page";
 import { deskPage } from "@core/desk-page";
+import { lookupPage } from "@core/lookup";
+import { blForms, blIssuePage } from "@core/bl-page";
 import { requestsPage } from "@core/requests-card";
-import { brokerQuestions, customsQuestions, documentsPage } from "@core/list-page";
+import { brokerQuestions, customsQuestions, documentsPage, fileList } from "@core/list-page";
+import { brokerFiles } from "@core/broker-words";
 import { agencyDesk, customsDesk } from "@core/desk-groups";
 import { ALL_POSTS, packRowCard } from "@core/customs-card";
 import { isOpenForCustoms, sharedAt } from "@core/brief";
@@ -34,7 +37,7 @@ import { creditCancelWords } from "@core/acts-words";
 import { agencyChecks, agencyFiles, agencyItems, agencyScope, checkSummary, finalFor, forAgency, isRefusal, needsBooking, outcomesOf, suggestPath } from "@core/agency";
 import { applicationComplete, atCustoms, canAnswerPresentation, canDate, canDeclineOrder, canSendAdvice, creditStands, declinableAs } from "@core/policy";
 import * as rules from "@core/policy";
-import { DOC, docAs, docOn, incotermOf, papersFor, POSTS, RULES, termsWords, TRANSPORT_ITEMS } from "@core/catalog";
+import { DOC, docAs, docOn, incotermOf, papersFor, paymentOf, POSTS, RULES, termsWords, TRANSPORT_ITEMS } from "@core/catalog";
 import { AGENCY_BODIES, authority } from "@core/law";
 import { handChecks, highOn } from "@core/review";
 import { isLicensed } from "@core/roles";
@@ -1129,15 +1132,20 @@ function screenProps(where: string, who: string, words: { screen: string; words:
  * page checks (pageFaults) and the text checks (screenProps) as its own page is. Read on a view holding this file alone:
  * what its row says is its own, whatever else the desk holds.
  */
-function deskPages(org: string): { whose: string; blocks: PageBlock[] }[] {
+function deskPages(org: string): { whose: string; blocks: PageBlock[]; part?: { tone: string; text: { en: string; ar: string } } }[] {
   const v0 = view(org), o = v0.orgs[org];
   if (!o || !v0.shipments.some((x) => x.id === id)) return [];
   const v = { ...v0, shipments: v0.shipments.filter((x) => x.id === id) }, whose = owns(nm(org));
   const asCard = (name: string, card: unknown): PageBlock => ({ id: name, shown: true, card });
+  // (a list of questions as its screen lays each out: what it is about or who asked, then where it stands, what it waits
+  // on and by when; list-page.ts questionRow)
+  type QRow = { about?: { en: string; ar: string }; asker?: { en: string; ar: string }; state?: { en: string; ar: string }; waiting?: { en: string; ar: string }; due?: { en: string; ar: string } };
+  const asked = (name: string, rows: QRow[]): PageBlock => ({ id: name, shown: true,
+    rows: rows.map((r) => ({ heading: r.about ?? r.asker ?? { en: "", ar: "" }, line: r.waiting, more: [r.state, r.due].filter((x): x is { en: string; ar: string } => !!x) })) });
   if (org === CUSTOMS) {
     const files = sharedAt(v, ALL_POSTS).filter(isOpenForCustoms), desk = customsDesk(v, files, now), q = customsQuestions(v, files);
     return [{ whose: "customs' desk", blocks: [...desk.groups("all"), ...files.map((s) => asCard("a file's row", packRowCard(v, s, now)))] },
-      { whose: "customs' questions", blocks: [asCard("its questions", { title: q.title, tabs: q.tabs, open: q.rows("open"), answered: q.rows("answered") })] }];
+      { whose: "customs' questions", blocks: [asCard("its questions", { title: q.title, tabs: q.tabs }), asked("waiting", q.rows("open")), asked("answered", q.rows("answered"))] }];
   }
   if (o.kind === "agency") {
     const files = agencyFiles(v, o), desk = agencyDesk(v, files, o, now);
@@ -1148,18 +1156,46 @@ function deskPages(org: string): { whose: string; blocks: PageBlock[] }[] {
   if (!p) return [];
   const me = { ws: o.kind === "broker" ? "broker" : o.kind === "bank" ? "bank" : "trade", org: o, person: p, actor: { org, person: p.id }, admin: true, licensed: isLicensed(p), st: v } as unknown as Parameters<typeof deskPage>[0];
   const docs = documentsPage(v, org);
+  // (its list of files, as table.tsx lays it out: a brokerage's every client's, anyone else's its own, by its own part
+  // where it is off the importer's side; list-page.ts fileList)
+  const broker = o.kind === "broker", mine = broker ? brokerFiles(v, org) : v.shipments.filter((x) => partiesOf(x).includes(org));
+  const list = fileList(v, mine, broker ? undefined : me, now), row = mine.length ? list.row(mine[0]) : undefined;
   return [{ whose: `${whose} desk`, blocks: deskPage(me, now) },
+    ...(row ? [{ whose: `${whose} list of files`, blocks: [{ id: "a file's row", shown: true, rows: [{ key: row.key, heading: row.heading, line: row.badge.text }] }],
+      part: list.data.away.has(row.key) ? row.badge : undefined }] : []),
     { whose: `${whose} documents`, blocks: [asCard("its documents", { tabs: docs.tabs, rows: docs.rows, loose: docs.loose })] },
     ...(o.kind === "broker" ? [{ whose: `${whose} requests`, blocks: requestsPage(v, org) },
-      { whose: `${whose} questions`, blocks: [asCard("its questions", (({ data: _, ...rest }) => rest)(brokerQuestions(v, org)))] }] : [])];
+      { whose: `${whose} questions`, blocks: ((q) => [asCard("its questions", { title: q.title, empty: q.empty }), asked("its questions", q.rows)])(brokerQuestions(v, org)) }] : [])];
 }
 /** each desk and list a party reads, held to what its file page is held to */
 function deskFaults(where: string) {
   const s = file(), names = new Set(Object.values(st.orgs).flatMap((x) => [x.name.en, x.short.en]));
+  // customs and each agency find the file by any number on it they see, on their look-up page (lookup.ts lookupPage):
+  // the file's own references, the declaration's, the numbers of the documents it holds
+  for (const org of regulators()) {
+    const v = view(org), o = v.orgs[org], seen = v.shipments.find((x) => x.id === s.id);
+    if (!seen || !o) continue;
+    const files = org === CUSTOMS ? sharedAt(v, ALL_POSTS) : agencyFiles(v, o);
+    if (!files.some((x) => x.id === s.id)) continue;
+    const nums = [seen.id, seen.refs.invoice, seen.refs.bl, seen.refs.awb, seen.refs.cmr, seen.declaration.tempNo, seen.declaration.finalNo, ...seen.docs.map((d) => v.docs[d]?.number)];
+    for (const n of new Set(nums.filter((x): x is string => !!x?.trim())))
+      if (!lookupPage(v, files, n, org !== CUSTOMS)?.data.files.includes(s.id)) problems.push(`${where}: ${owns(nm(org))} look-up doesn't find the file by ${n}`);
+  }
+  // the bill's page for its issuer, as its link or its own file opens it, whether or not it has a seat (bl-page.ts)
+  { const org = s.bl?.issuer, v = org ? view(org) : undefined, seen = v?.shipments.find((x) => x.id === s.id);
+    if (org && v && seen?.bl) { const bl = { ...seen, bl: seen.bl }, blocks = pageOf(`bill|${org}`, () => blIssuePage(v, bl, org, { early: false, ...blForms(v, bl, org), pay: paymentOf(bl)?.k }));
+      pageFaults(where, `${owns(nm(org))} page for the bill`, blocks, s);
+      screenProps(where, `${owns(nm(org))} page for the bill`, pageWords(blocks, "", names).map((w) => ({ ...w, screen: w.screen.replace(/^, /, "") })), org); } }
   for (const org of [...parties(), ...regulators()].filter((x, i, xs) => xs.indexOf(x) === i)) {
     if (!Object.values(st.people).some((x) => x.org === org && !x.left)) continue;
     for (const d of pageOf(`desks|${org}`, () => deskPages(org))) {
       pageFaults(where, d.whose, d.blocks, s);
+      // a company off the importer's side reads on its list where its own part stands: never everything sent or nothing
+      // needed while its step on the file asks it to act, nor something to send or answer while its step says nothing is
+      // needed
+      const p = d.part && planOf(org);
+      if (d.part && p && (((d.part.tone === "ok" || d.part.tone === "neutral") && (p.tone === "do" || p.tone === "fix")) || ((d.part.tone === "warn" || d.part.tone === "bad") && p.tone === "done")))
+        problems.push(`${where}: ${d.whose} shows the file as "${d.part.text.en}" while its step on it says "${p.tone} | ${p.title}"`);
       screenProps(where, d.whose, pageWords(d.blocks, "", names).map((w) => ({ ...w, screen: w.screen.replace(/^, /, "") })), org === CUSTOMS ? undefined : org);
     }
   }
