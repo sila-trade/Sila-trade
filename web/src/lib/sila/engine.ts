@@ -3,7 +3,7 @@ import type { Bi } from "../i18n";
 import { HOME } from "./home";
 import { clock, demoHash, digest, eblOn, fabricating, newId } from "./env";
 import { agentName, agentRole, docRef, eblBill, HOUSE_BILLS, approvedBody, APPROVED_BODIES, CARRIAGE_TYPES, TITLE_BILLS, SEA_BILLS, LADING_DOCS, transportRow, transportRowType, transportDocType, COUNTRY, DOC, docOn, entryKind, GCC, GMARK_LIST2, GOODS, incotermOf, MEAT_HS, nthOf, onList, originGroup, PAPER_TYPES, POSTS, RULES, sellerCarries, termsOf, TRANSPORT_ITEMS } from "./catalog";
-import { agencyName, agencyRef, barredBy, dutyLine, goodsName, hasRate, type KwLine, lineName, lineOf, tariffLines, tariffReady, toKwd } from "./tariff";
+import { agencyName, agencyRef, barredBy, dutyLine, hasRate, type KwLine, lineName, lineOf, nameFileGoods, tariffLines, tariffReady, toKwd } from "./tariff";
 import type { BlForm, BlKind, Check, ChecklistItem, Collection, Doc, DocType, Goods, ItemState, LedgerEvent, Line, Measure, Milestone, Org, Originals, Payment, Request, Rule, Shipment, Stage, State } from "./types";
 import { listBi, lowerFirst, arDocs, enDocs, noStop, owns, upperFirst } from "../i18n";
 import { dayStart, fmtDate, kwDay, kwDays } from "../format";
@@ -502,7 +502,7 @@ export function withOrigin(st: Pick<State, "docs">, s: Shipment, lines: Line[]):
 export function nameGoods(st: Pick<State, "docs">, s: Shipment) {
   const kw = tariffLines(goodsLines(st, s));
   if (!kw) return;
-  s.goods = goodsName(kw);
+  nameFileGoods(s, kw);
   delete s.openedGoods;
 }
 
@@ -1109,7 +1109,8 @@ export function stakeRate(st: Pick<State, "docs"> & Partial<Pick<State, "papers"
 function oneDocOf(st: Pick<State, "docs"> & Partial<Pick<State, "papers">>, s: Shipment, type: DocType): Doc | undefined {
   const it = s.checklist.find((i) => i.type === type && i.doc && !i.question && !i.part && !isAsk(i));
   // a document of this type sent again in answer to a question, newer than the checklist's, is the one that counts
-  const answer = s.checklist.filter((i) => i.type === type && i.doc && i.question).map((i) => st.docs[i.doc!]).filter(Boolean).sort((a, b) => b.at.localeCompare(a.at))[0];
+  // (of two sent at the same moment, the one asked for later: customs insisting on a corrected invoice asks again)
+  const answer = s.checklist.filter((i) => i.type === type && i.doc && i.question).map((i) => st.docs[i.doc!]).filter(Boolean).reduce<Doc | undefined>((a, d) => (!a || d.at >= a.at ? d : a), undefined);
   const base = it?.doc ? st.docs[it.doc] : undefined;
   if (answer && (!base || answer.at >= base.at)) return answer;
   if (base) return base;

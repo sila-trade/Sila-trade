@@ -5,7 +5,7 @@ import { type Bi, listBi, lowerFirst, arDaysOf, arDocs, arDocsOf, arFem, arLateD
 import { CONSIGNMENT_NOTES, itemsNamed, ruleName, nthOf, openingPlace, termsWords, originGroup, isBill, billRow, transportRow, transportRowType, transportDocType, LADING_DOCS, ORIGINALS_BILLS, billOfTitle, CARRIAGE_TYPES, againName, AGENT_NAME, BILL_KINDS, WAYBILLS, COUNTRY, DOC, DOC_GROUPS, billOn, docAs, docOn, FROM_ABROAD, hasAgent, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, readField, RULES, sellerCarries, TRANSPORT_ITEMS, paymentOf, givesSailing } from "./catalog";
 import { INCOTERM_RULES } from "./incoterms";
 import { openedSinceAsked, partLabel, goodsBySupplier, agentOf, agentRoleOf, codesAt, isActionable, isAsk, isDone, isReleased, joinBi, packingKept, packingListOwed, repack, reorigin, ruleApplies, wanted, ruleDueAt, hasArrived, invoiceCurrency, originalsHow, inParts, partDocs, shippedInvoice, barredOrigin, addDays, canonRule, paperOf, addEvent, ruleNote, orderOf, kybNeed, containerList, creditDoc, isClosed, isDeclared, blComplete, blDraft, buildChecklist, exemptible, goodToAdd, itemFor, DAY, docOf, dueAt, owedFrom, strangersOn, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, fileParties, namedParties, readDocument, goodsCallFor, recheck, repay, rerule, reterms, retariff, recarry, nameItems, handable, suppliersOf, land, shipped, rulesAt, stage, standInLines, uid, creditBank, orderBill, postNotice, transportDoc, priceDecision, arrivalCome, datesInOrder } from "./engine";
-import { barredBy, dotted, goodsName, type KwLine, lineOf, linesUnder, tariffLines, tariffReady } from "./tariff";
+import { barredBy, dotted, goodsName, type KwLine, lineOf, linesUnder, nameFileGoods, tariffLines, tariffReady } from "./tariff";
 import { filesUnder } from "./regulation/impact";
 import { type CircularReading, proposes, readCircular } from "./regulation/circular";
 import { placeCheck, placeOf, placeOn } from "./places";
@@ -1009,6 +1009,7 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
     ...(arranger ? { clearance: { by: arranger, as: arranging!.as, at: now() } } : {}),
     ...(drawn ? { drawnUnder: { file: drawn.file, ref: drawn.ref } } : {}),
   };
+  if (kw) nameFileGoods(s, kw);
   // by sea or air, a forwarder in Kuwait issues the delivery order for its own bill at arrival; one abroad has an agent
   // here, whom its transport document names
   if (hasAgent(d.mode) && d.forwarder && isHome(st.orgs[d.forwarder]?.country)) s.agent = d.forwarder;
@@ -1371,6 +1372,13 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   applyEntered(doc, entered);
   keepFileCodes(st, s, doc, entered, it.part);
   if (TRANSPORT_ITEMS.includes(type)) loadedAt(st, s, doc.pol, doc.polCode);
+  // the first point of entry's declaration names itself by what it states: goods that passed on in transit, the duty
+  // unpaid there, come under a transit declaration (catalog.ts docOn)
+  if (type === "ENTRYDECL" && !it.question) {
+    if (doc.dutyPaid === false) s.transit = true;
+    else delete s.transit;
+    it.label = { ...docOn(s, "ENTRYDECL") };
+  }
   if (prev && prev.source !== "papers") { doc.version = prev.version + 1; doc.supersedes = prev.id; }
   // a credit's bank sending a new version states whether it amends the credit (its number) or corrects the upload
   const amends = type === "LC" && !!prev && st.orgs[a.org]?.kind === "bank" && !!entered?.amendment?.trim();
@@ -3267,7 +3275,7 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
     // (the declared check shows where that differs from the invoice), and the codes are confirmed again
     const { listed, kw } = codesNamed(st, s, codes);
     const value = s.lines.reduce((n, l) => n + (l.value || 0), 0);
-    if (kw) s.goods = goodsName(kw);
+    if (kw) nameFileGoods(s, kw);
     // (the file's broker giving the codes classifies the goods itself: they stand confirmed by it)
     if (listed) { classified = true; s.lines = s.lines.map((l, i) => ({ ...l, hs: codes[i] })); if (isFileBroker(s, a)) s.codes = { by: a.person, at: now() }; else delete s.codes; }
     else s.lines = standInLines(s.id, s.goods, s.origin.country, codes, value || undefined);

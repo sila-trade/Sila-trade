@@ -79,7 +79,7 @@ export function FileHeader({ s, me, back, actions }: { s: Shipment; me?: Me; bac
       <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
         <div className="min-w-0">
           <div className="mb-1 text-[13px] text-muted">{say(FILE_UI.shipmentFile)} <span className="ltr font-mono text-[12.5px]">{s.id}</span></div>
-          <h1 className="title text-[22px] text-fg sm:text-[26px]"><bdi>{L(s.goods)}</bdi></h1>
+          <h1 className="title text-[22px] text-fg sm:text-[26px]"><bdi>{L(s.goodsWhole ?? s.goods)}</bdi></h1>
           {/* the trader's stage is the trader's: to an officer it would read as an instruction */}
           <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5">{!(me && isGov(me.st, me.org.id)) && <StageBadge s={s} />}<RouteLine s={s} compact /></div>
         </div>

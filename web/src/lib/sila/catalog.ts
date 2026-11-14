@@ -61,7 +61,10 @@ export const PERMIT_DOCS: DocType[] = ["COC", "TYPE", "CHEM", "FOOD", "PAAF", "M
  * "Inspection report : …" (run G, 10 November). */
 export const docRef = (name: Bi, number?: string): Bi => (number?.trim() ? { en: `${name.en} ${number.trim()}`, ar: `${name.ar} ${number.trim()}` } : name);
 
-export function docOn(s: (Pick<Shipment, "mode" | "billKind"> & { collection?: Shipment["collection"]; payment?: Shipment["payment"]; bulk?: true; multimodal?: true; financing?: Shipment["financing"]; checklist?: Pick<ChecklistItem, "type" | "rule">[] }) | null | undefined, t: DocType, form: "name" | "short" = "name"): Bi {
+export function docOn(s: (Pick<Shipment, "mode" | "billKind"> & { collection?: Shipment["collection"]; payment?: Shipment["payment"]; bulk?: true; multimodal?: true; transit?: true; financing?: Shipment["financing"]; checklist?: Pick<ChecklistItem, "type" | "rule">[] }) | null | undefined, t: DocType, form: "name" | "short" = "name"): Bi {
+  // the first point of entry's declaration of goods that passed on under seal, the duty unpaid there, is a transit
+  // declaration (GCC Common Customs Law Arts. 69-73; owner, 13 November)
+  if (t === "ENTRYDECL" && s?.transit) return { en: "Transit declaration", ar: "بيان العبور" };
   // a document the file's rules ask for by its own name (a GCC certificate of origin) is named so wherever the file
   // names its type, the opening form's send-on list included (run D, 10 November: "GCC certificate of origin" in the list
   // of what the shipment needs, "Certificate of origin" in the list of what goes to the broker, on one screen)

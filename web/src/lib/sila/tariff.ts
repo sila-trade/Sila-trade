@@ -561,10 +561,11 @@ export function officialAr(l: KwLine): string {
   return head && own ? `${head} - ${own}` : head || own;
 }
 
-export function lineName(l: KwLine, underHeading = false): Bi {
+export function lineName(l: KwLine, underHeading = false, uncut = false): Bi {
   const vague = vagueWords;
   const letters = (x: string) => x.toLowerCase().replace(/[^a-z]/g, "").replace(/s/g, ""); // "carcases" and "carcasses" alike
-  const clip = (x: string, n: number) => (x.length > n ? `${x.slice(0, n).replace(/[\s,،]+\S*$/, "")}…` : x);
+  // (`uncut`: no level cut short, for the goods' whole name, goodsName)
+  const clip = (x: string, n: number) => (x.length > n && !uncut ? `${x.slice(0, n).replace(/[\s,،]+\S*$/, "")}…` : x);
   // a level's first clause, without the exclusions that only point at other subheadings ("other than those of 6907.30")
   const first = (x: string) => clip(x.split(";")[0].replace(/,\s*other than those\b[^:]*$/i, "").replace(/[.;:,]\s*$/, "").trim(), 70);
   const lower = lowerFirst;
@@ -639,18 +640,28 @@ export function namesOf(ls: KwLine[], underHeading = false): Bi[] {
  * What a shipment carries, named from its tariff lines in both languages: one line by its own name, two together,
  * more by the first and how many others. Nothing typed: the tariff's own words.
  */
-export function goodsName(kw: KwLine[]): Bi {
+export function goodsName(kw: KwLine[], whole = false): Bi {
   // (the same lines are named the same until the tariff changes: a state of many files names each set once)
-  const key = `${version}:${kw.map((l) => l.code).join(",")}`;
+  // (`whole`: the English name not cut at 48 characters, "Chandeliers and other electric ceiling or wall lighting
+  // fittings" for "Chandeliers and other electric ceiling or wall…": the file's own title reads it whole; owner, 13 November)
+  const key = `${version}:${whole ? "w:" : ""}${kw.map((l) => l.code).join(",")}`;
   const known = named.get(key);
   if (known) return { ...known };
   if (named.size > 5000) named.clear();
-  const name = nameOf(kw);
+  const name = nameOf(kw, whole);
   named.set(key, name);
   return { ...name };
 }
+/** The file's goods named from their tariff lines: the short name every list shows, and the English whole where the short
+ * one is cut ("… ceiling or wall…"), which the file's title reads (owner, 13 November). */
+export function nameFileGoods(s: { goods: Bi; goodsWhole?: Bi }, kw: KwLine[]) {
+  s.goods = goodsName(kw);
+  const whole = goodsName(kw, true);
+  if (whole.en !== s.goods.en) s.goodsWhole = whole;
+  else delete s.goodsWhole;
+}
 const named = new Map<string, Bi>();
-function nameOf(kw: KwLine[]): Bi {
+function nameOf(kw: KwLine[], whole = false): Bi {
   // a name's first clause ("Long life milk", not its containers and fat content), without a botanical name in
   // brackets or a qualifier that only narrows it; a long clause to its first comma
   // (the Arabic as the English: a clause that excludes or qualifies goes, "(including …)" stays; a list whose first
@@ -681,6 +692,7 @@ function nameOf(kw: KwLine[]): Bi {
     else if (t.length > 48 && !qualifiers) { const first = t.split(/(?<!\d)،(?!\d)\s?|,\s/)[0]; if ((first.match(/[A-Za-z\u0621-\u064A]/g) ?? []).length >= 3 && !/^(parts?|أجزاء)$/i.test(first.trim())) t = first; }
     if (first && t.length > 48 && /[\u0600-\u06ff]/.test(t)) t = firstItem(t, first);
     t = t.replace(/[.:،؛,;]\s*$/, "").trim() || x.trim();
+    if (whole) return t;
     const cut = t.length > 48 && !qualifiers ? t.slice(0, 48).replace(/[\s,،]+\S*$/, "") : t;
     // never a bracket left open ("Fruits waste (shells", where a comma or the cut fell inside it)
     const open = (cut.match(/\(/g) ?? []).length > (cut.match(/\)/g) ?? []).length ? cut.slice(0, cut.lastIndexOf("(")).replace(/[\s,،]+$/, "") : cut;
@@ -712,7 +724,7 @@ function nameOf(kw: KwLine[]): Bi {
   const partsOf = (l: KwLine, words = "Parts") => { const h = sentence(short(l.heading.en)); return /^parts?\b/i.test(h) ? h : `${words} of ${lowerFirst(h)}`; };
   // a line's English name: lineName's, without what is only about the lines beside it ("Other", "other than …")
   const named = (l: KwLine): string => {
-    const n = lineName(l);
+    const n = lineName(l, false, whole);
     // (the Arabic's "غيرها من …" tells a line that names its own goods after its "Other")
     const a = l.desc.ar.trim().replace(/ـ/g, "").replace(/^من\s+(?=\S{3,})/, "");
     const said = sentence(short(n.en));

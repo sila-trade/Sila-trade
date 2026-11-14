@@ -799,6 +799,9 @@ export type OrderTerms = { codes?: string[]; payment?: Payment; collection?: Col
 export type Shipment = {
   id: string;
   goods: Bi;
+  /** The goods' English name whole, where the tariff's is cut short in `goods` ("… ceiling or wall…"): the file's title
+   * reads it (engine.ts nameGoods; owner, 13 November). */
+  goodsWhole?: Bi;
   category: Goods;
   mode: Mode;
   /** `country`: where the goods are made (it decides the origin rules and the duty); `from`: the country the place is in, when the goods ship from somewhere else (re-exported from Jebel Ali) */
@@ -864,6 +867,12 @@ export type Shipment = {
    * consignment note, and a document of title: its originals go by courier or through the banks, not with the truck.
    */
   multimodal?: true;
+  /**
+   * The declaration from the GCC port where the goods first entered states they passed on in transit, under seal, the
+   * duty unpaid there (GCC Common Customs Law Arts. 69-73): it is a transit declaration, and every screen names it so
+   * (catalog.ts docOn); Kuwait collects the duty. Kept from its sender's answer as it comes in (actions.ts submitDocument).
+   */
+  transit?: true;
   /**
    * An invoice on the file doesn't give each line's origin (engine.ts statesOrigin): of
    * goods from outside the GCC and the Arab states, a certificate of origin stands for it (O-COO-INV). Sila keeps it as
