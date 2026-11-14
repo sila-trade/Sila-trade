@@ -142,8 +142,11 @@ let t;
   st = await until(col, (x) => !!item(x, leds, "COO")?.doc && !!x.docs[item(x, leds, "COO").doc], 20000);
   ok(!!st.docs[item(st, leds, "COO")?.doc], "the importer, which asked for it, has the certificate");
   await release(col, PW.colleague, leds);
-  const brokers = await until(brk, (x) => !!item(x, leds, "PL") && !item(x, leds, "PL").held);
-  ok(!item(brokers, leds, "COO") && !Object.values(brokers.docs).some((d) => d.type === "COO" && d.shipment === leds), "the broker neither sees the importer's own certificate of origin nor is sent it");
+  // (a document the importer asked for goes on as its other documents do: its send proposes it to the broker, who
+  // uses it for the declaration; the owner, 13 November, Q3; RUN-PLAN D589)
+  const cooSent = (x) => Object.values(x.docs).some((d) => d.type === "COO" && d.shipment === leds);
+  const brokers = await until(brk, (x) => !!item(x, leds, "PL") && !item(x, leds, "PL").held && cooSent(x));
+  ok(cooSent(brokers), "the broker is sent the certificate of origin the importer asked for, as its other documents");
   await brk.goto("about:blank"); await brk.goto(`${B}/broker/file/?id=${leds}#documents`); await brk.waitForTimeout(2000);
   { const done = brk.getByRole("button", { name: /^Done/ }); if (await done.count()) { await done.first().click(); await brk.waitForTimeout(400); } }
   const back = brk.locator("li").filter({ hasText: "Packing list" }).getByRole("button", { name: "Return for correction" });
