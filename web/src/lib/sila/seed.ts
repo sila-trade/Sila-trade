@@ -1,6 +1,6 @@
 import { fmtDate } from "../format";
 import { checked as ddChecked, domainOf } from "./diligence";
-import { type Bi, arDocsOf } from "../i18n";
+import { type Bi, arDocsOf, listIn } from "../i18n";
 import { DOC, POSTS, RULES } from "./catalog";
 import { forAgency } from "./agency";
 import { creditAsks } from "./bank";
@@ -602,8 +602,8 @@ function buildShipment(st: State, d: Def, at: (days: number, hour?: number) => s
     const to = [d.broker, ...(s.customs.shared ? ["kgac", ...Object.values(st.orgs).filter((o) => o.kind === "agency" && forAgency(st, s, o)).map((o) => o.id)] : [])];
     s.releases = [{ id: `RL-${s.id.slice(-4)}`, at: last, org: d.importer, by: signer(d.importer), to, docs: on }];
     const n = on.length;
-    addEvent(s, last, b(`Sent ${n} document${n === 1 ? "" : "s"} to ${to.map((o) => (o === "kgac" ? `Customs (${POSTS[s.post].name.en})` : st.orgs[o].short.en)).join(", ")}`,
-      `أرسل ${arDocsOf(n, true)} إلى ${to.map((o) => (o === "kgac" ? `الجمارك (${POSTS[s.post].name.ar})` : st.orgs[o].short.ar)).join("، ")}`), imp.short);
+    addEvent(s, last, b(`Sent ${n} document${n === 1 ? "" : "s"} to ${listIn(to.map((o) => (o === "kgac" ? `Customs (${POSTS[s.post].name.en})` : st.orgs[o].short.en)), "en")}`,
+      `أرسل ${arDocsOf(n, true)} إلى ${listIn(to.map((o) => (o === "kgac" ? `الجمارك (${POSTS[s.post].name.ar})` : st.orgs[o].short.ar)), "ar")}`), imp.short);
   }
   if (d.reviewed !== undefined) {
     s.customs.reviewed = { by: "p-noura", at: at(d.reviewed, 10) };

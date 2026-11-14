@@ -1,4 +1,4 @@
-import { type Bi, lowerFirst } from "../i18n";
+import { type Bi, lowerFirst, listIn } from "../i18n";
 import { fmtDate, kwDay, relDays } from "../format";
 import { heldBack } from "./bank";
 import { itemsNamed } from "./catalog";
@@ -45,7 +45,7 @@ export function dueOn(st: State, s: Shipment, org: string, a: Actor, now: number
     return {
       data: { owner: g.owner, items: g.items, at: g.items[0].dueAt },
       who: g.owner === org ? b("You", "أنتم") : st.orgs[g.owner]?.short ?? b("", ""),
-      names: b(named.map((x, n) => (n > 0 ? lowerFirst(x.en) : x.en)).join(", "), named.map((x) => x.ar).join("، ")),
+      names: b(listIn(named.map((x, n) => (n > 0 ? lowerFirst(x.en) : x.en)), "en", { and: false }), listIn(named.map((x) => x.ar), "ar", { and: false })),
       late, when: late ? b("overdue", "متأخر") : b(relDays(g.items[0].dueAt, "en", now), relDays(g.items[0].dueAt, "ar", now)),
     };
   });

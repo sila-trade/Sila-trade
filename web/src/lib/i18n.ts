@@ -179,10 +179,21 @@ export const upperFirst = (s: string) => (s ? `${s.charAt(0).toUpperCase()}${s.s
  * `things` off). `and: false`: a bare list, "A, B, C" ("A، B، C"). Every list a sentence or a line holds is built here:
  * server/scripts/check-facts.mjs counts the ones joined by hand, which may only fall.
  */
-export function listBi(xs: { en: string; ar: string }[], o: { things?: boolean; and?: boolean } = {}): { en: string; ar: string } {
-  const en = xs.map((x, i) => (i && o.things ? lowerFirst(x.en) : x.en)), ar = xs.map((x) => x.ar);
-  if (o.and === false) return { en: en.join(", "), ar: ar.join("، ") };
-  return { en: en.length < 2 ? en.join("") : `${en.slice(0, -1).join(", ")} and ${en[en.length - 1]}`, ar: ar.join(" و") };
+export function listBi(xs: { en: string; ar: string }[], o: ListHow = {}): { en: string; ar: string } {
+  return { en: listIn(xs.map((x) => x.en), "en", o), ar: listIn(xs.map((x) => x.ar), "ar", o) };
+}
+type ListHow = { things?: boolean; and?: boolean; or?: boolean; serial?: boolean };
+/**
+ * The same list in one language, where a sentence is built one language at a time. `or`: "A, B or C", "A أو B أو C".
+ * `serial`: a comma before the last too, where the items hold lists of their own ("A and B, C, and D"; "…، وD").
+ * `and: false` also lists the parts of one value (container numbers, tariff codes, file numbers): "A, B, C".
+ */
+export function listIn(xs: readonly unknown[], lang: "en" | "ar", o: ListHow = {}): string {
+  // (each part as a join writes it: a number as its digits, nothing for a missing one)
+  const ys = xs.map((x, i) => { const y = x === undefined || x === null ? "" : String(x); return i && lang === "en" && o.things ? lowerFirst(y) : y; });
+  if (o.and === false) return ys.join(lang === "ar" ? "، " : ", ");
+  if (lang === "ar") return o.or ? ys.join(" أو ") : o.serial ? ys.join("، و") : ys.join(" و");
+  return ys.length < 2 ? ys.join("") : `${ys.slice(0, -1).join(", ")}${o.serial ? "," : ""} ${o.or ? "or" : "and"} ${ys[ys.length - 1]}`;
 }
 /** A name as written, without the full stop it may end on (a tariff description), to put before a colon or a comma. */
 export const noStop = (s: string) => s.replace(/\.\s*$/, "");

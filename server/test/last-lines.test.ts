@@ -27,7 +27,7 @@ describe("the last screen lines", () => {
 
   it("say what goes where, who sends for whom, and what reached the reader", () => {
     const gov = { en: "Customs", ar: "الجمارك" };
-    expect(sentOnToWords(["Broker", "Bank"], "share", gov).en).toBe("To Broker, Bank. Customs get them once you share the file");
+    expect(sentOnToWords(["Broker", "Bank"], "share", gov).en).toBe("To Broker and Bank. Customs get them once you share the file");
     // (customs' part says what customs does, never a fragment: run L6 on Test, D452)
     expect(sentOnToWords(["Broker"], "invoice", gov).en).toBe("To Broker. Customs get them from the supplier's invoice on");
     expect(sentOnToWords(["Broker"], "invoice", gov).ar).toBe("إلى Broker. وتتلقاها الجمارك ابتداءً من فاتورة المورد");

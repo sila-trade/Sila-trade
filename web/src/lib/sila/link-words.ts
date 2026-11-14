@@ -1,4 +1,4 @@
-import { type Bi, arFem, listBi, lowerFirst, owns, upperFirst } from "../i18n";
+import { type Bi, arFem, listBi, lowerFirst, owns, upperFirst, listIn } from "../i18n";
 import { fmtDate, kwDay, relDays } from "../format";
 import { billOn, COUNTRY, docOn, dueWords, MODE, POSTS, TRANSPORT_ITEMS } from "./catalog";
 import { sellerCarries } from "./incoterms";
@@ -203,7 +203,7 @@ export function declinedWords(st: Pick<State, "orgs">, s: Shipment, as: "forward
  * supplier named wrongly declines), the order to read, a Murabaha purchase through the buyer's bank, the route. */
 export function orderAnswerWords(st: Pick<State, "orgs">, s: Shipment) {
   const buyer = short(st, s.importer);
-  const from = (l: "en" | "ar") => [s.origin.place ? s.origin.place[l] : "", COUNTRY[s.origin.from ?? s.origin.country] ? COUNTRY[s.origin.from ?? s.origin.country][l] : ""].filter(Boolean).join(", ");
+  const from = (l: "en" | "ar") => listIn([s.origin.place ? s.origin.place[l] : "", COUNTRY[s.origin.from ?? s.origin.country] ? COUNTRY[s.origin.from ?? s.origin.country][l] : ""].filter(Boolean), "en", { and: false });
   const made = (l: "en" | "ar") => (s.origin.from && s.origin.from !== s.origin.country && COUNTRY[s.origin.country] ? COUNTRY[s.origin.country][l] : "");
   const post = (l: "en" | "ar") => (POSTS[s.post] ? POSTS[s.post].name[l] : s.post);
   return {

@@ -1,4 +1,4 @@
-import { type Bi, arDocsOf, arN, arProblems, lowerFirst, owns } from "../i18n";
+import { type Bi, arDocsOf, arN, arProblems, lowerFirst, owns, listIn } from "../i18n";
 import { fmtDate } from "../format";
 import { agencyChecks, agencyScope, BOOKING, checkSummary, finalFor, outcomeName, pathName, PLACES, regimeOf, releaseOf, type AgencyCheck } from "./agency";
 import { againName, DOC, POSTS, reissuedByIssuer } from "./catalog";
@@ -79,8 +79,8 @@ export const checkedCountWords = (n: number): Bi => b(`What Sila checked (${n})`
 export const requestedOnWords = (at: string): Bi => b(`Requested ${fmtDate(at, "en")}`, `طُلب ${fmtDate(at, "ar")}`);
 export const askedOnWords = (at: string): Bi => b(`Asked ${fmtDate(at, "en")}`, `طُلب ${fmtDate(at, "ar")}`);
 /** The documents a body whose rules Sila doesn't check has on the file: to check in its own terms, or only to read. */
-export const yoursToCheckWords = (docs: Bi[]): Bi => b(`Yours to check, under Documents: ${docs.map((x) => x.en).join(", ")}.`, `للمراجعة، في المستندات: ${docs.map((x) => x.ar).join("، ")}.`);
-export const onFileWords = (docs: Bi[]): Bi => b(`On the file: ${docs.map((x) => x.en).join(", ")}.`, `في الملف: ${docs.map((x) => x.ar).join("، ")}.`);
+export const yoursToCheckWords = (docs: Bi[]): Bi => b(`Yours to check, under Documents: ${listIn(docs.map((x) => x.en), "en", { and: false })}.`, `للمراجعة، في المستندات: ${listIn(docs.map((x) => x.ar), "ar", { and: false })}.`);
+export const onFileWords = (docs: Bi[]): Bi => b(`On the file: ${listIn(docs.map((x) => x.en), "en", { and: false })}.`, `في الملف: ${listIn(docs.map((x) => x.ar), "ar", { and: false })}.`);
 /** The arrival moved past the day planned: the goods aren't there on it. */
 export const arrivesAfterWords = (eta: string): Bi => b(`The goods now arrive on ${fmtDate(eta, "en")}, after this day.`, `تصل البضاعة الآن في ${fmtDate(eta, "ar")}، بعد هذا اليوم.`);
 /** Proof of conformity the agency asks the broker to add to the file. */

@@ -1,4 +1,4 @@
-import { type Bi, owns } from "../i18n";
+import { type Bi, owns, listIn } from "../i18n";
 import { fmtDate } from "../format";
 import type { reviewSummary } from "./review";
 import type { State } from "./types";
@@ -25,7 +25,7 @@ export const checkedWithIssuerWords = (st: Pick<State, "people">, done: { by: st
   return b(`Checked with its issuer by ${who?.en ?? "Sila's reviewer"}, ${fmtDate(done.at, "en")}`, `تحقّق منه ${who?.ar ?? "مراجع صلة"} لدى الجهة المصدرة، ${fmtDate(done.at, "ar")}`);
 };
 /** The papers still to check with their issuers before the company can be verified. */
-export const checkPapersWords = (papers: Bi[]): Bi => b(`Check each paper with its issuer to verify: ${papers.map((p) => p.en).join(", ")}.`, `تحقّقوا من كل ورقة لدى الجهة المصدرة للتوثيق: ${papers.map((p) => p.ar).join("، ")}.`);
+export const checkPapersWords = (papers: Bi[]): Bi => b(`Check each paper with its issuer to verify: ${listIn(papers.map((p) => p.en), "en", { and: false })}.`, `تحقّقوا من كل ورقة لدى الجهة المصدرة للتوثيق: ${listIn(papers.map((p) => p.ar), "ar", { and: false })}.`);
 /** Verifying over a high finding: the reviewer says why, on the record with their name. */
 export const highFindingsWords = (n: number): Bi => b(`${n} ${n === 1 ? "finding weighs" : "findings weigh"} high. Say why you verify it. It stays on the record with your name.`, `${n === 1 ? "نتيجة واحدة وزنها عالٍ" : `${n} نتائج وزنها عالٍ`}. اذكروا سبب التوثيق، ويبقى في السجل باسمكم.`);
 

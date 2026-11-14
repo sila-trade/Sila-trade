@@ -1,4 +1,4 @@
-import { type Bi, lowerFirst } from "../i18n";
+import { type Bi, lowerFirst, listIn } from "../i18n";
 import { bankCalls, eucp } from "./bank";
 import { billOn, CARRIAGE_TYPES, docOn, ORIGINAL_CERTS, ORIGINALS_BILLS } from "./catalog";
 import { originalsHow } from "./engine";
@@ -86,7 +86,7 @@ export function originalsWhat(s: Shipment, owed: { bills: boolean; certs: DocTyp
   const parts: Bi[] = [];
   if (owed.bills) parts.push(b(`the ${s.originals?.issued ? `${s.originals.issued} ` : ""}original ${billOn(s).en.replace("bill of", "bills of")}`, `أصول ${billOn(s).ar}${s.originals?.issued ? ` (${s.originals.issued})` : ""}`));
   for (const t of owed.certs) parts.push(b(`the original ${lowerFirst(docOn(s, t).en)}`, `أصل ${docOn(s, t).ar}`));
-  return b(parts.map((x) => x.en).join(parts.length > 2 ? ", " : " and ").replace(/, ([^,]*)$/, " and $1"), parts.map((x) => x.ar).join(" و"));
+  return b(parts.map((x) => x.en).join(parts.length > 2 ? ", " : " and ").replace(/, ([^,]*)$/, " and $1"), listIn(parts.map((x) => x.ar), "ar"));
 }
 
 /** How a paper bill's originals travel, as the file has it (actions.ts originalsHow): through the banks under a credit

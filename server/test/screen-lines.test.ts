@@ -26,7 +26,7 @@ describe("the file screens' lines", () => {
   it("say whom a document reached and what was added for another party", () => {
     const st = seed(AT);
     expect(seenByWords([]).en).toBe("Not sent on yet");
-    expect(seenByWords([{ en: "Broker", ar: "المخلّص" }, { en: "Bank", ar: "البنك" }])).toEqual({ en: "Seen by Broker, Bank", ar: "يطّلع عليه المخلّص، البنك" });
+    expect(seenByWords([{ en: "Broker", ar: "المخلّص" }, { en: "Bank", ar: "البنك" }])).toEqual({ en: "Seen by Broker and Bank", ar: "يطّلع عليه المخلّص والبنك" });
     expect(alsoToBankWords(st, { bank: "nbk", payment: "cad" }).en).toMatch(/, presented with the last of the collection's documents$/);
     expect(addedForWords().en).toBe("Its sender's document, as you received it outside Sila. It is recorded as added by you for them, not signed by them.");
     expect(replacesWords("INV-7", 2).en).toBe("Replaces INV-7 (version 2). Whoever had it gets the new one.");

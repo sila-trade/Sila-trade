@@ -28,9 +28,10 @@ import path from "node:path";
 //   button-rule  a screen calling an action (store.ts) while reading none of the rules that action checks: its button
 //                shows to whoever the rule refuses, and only the refusal tells them (the rules reached through the core's
 //                own functions count; the workspace's guard stands for isSila on Sila's own pages, app/admin)
-//   hand-lists   a list joined by hand (", ", "، ", " و"), outside the shared list builder (i18n.ts listBi), which
-//                lower-cases the things after the first and puts "and" before the last, in both languages (run K3's
-//                e-mails, 10 November: "Commercial invoice, Bill of lading")
+//   hand-lists   a list joined by hand (", ", "، ", " و"), outside the shared list builders (i18n.ts listBi for both
+//                languages, listIn for one), which lower-case the things after the first and put "and" (or "or")
+//                before the last, in both languages (run K3's e-mails, 10 November: "Commercial invoice, Bill of
+//                lading"); a value's parts (container numbers, codes) are listed by them too, with and: false
 //   confirms     a "Confirm" button: each says above it what it confirms and what follows, from the words function
 //                (run K3, 10 November: "Mark it paid" opened a bare "Confirm"; the advance payment's did too, D420,
 //                D427); a new one is added to the baseline by hand, once its question is there

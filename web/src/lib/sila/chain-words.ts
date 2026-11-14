@@ -1,4 +1,4 @@
-import { type Bi, arN, arSteps } from "../i18n";
+import { type Bi, arN, arSteps, listIn } from "../i18n";
 
 // What a file's record says of itself (components/ledger.tsx, on-chain.tsx): its steps, what is time-stamped and
 // anchored on the public chain, and what the check in the browser found, as functions of the record (the owner,
@@ -19,7 +19,7 @@ export const stepsCheckedWords = (n: number): Bi => b(`Nothing changed or remove
 export const keptByIssuerWords = (firstSeq: number): Bi => b(`Steps 1–${firstSeq - 1} are kept by the platform that issued it.`, `الخطوات 1–${firstSeq - 1} تحفظها المنصة التي أصدرتها.`);
 
 /** A delivery on the public chain: the documents, to whom. */
-export const deliveredWords = (docs: string[], to: string[]): Bi => b(`${docs.join(", ")} to ${to.join(", ")}`, `${docs.join("، ")} إلى ${to.join("، ")}`);
+export const deliveredWords = (docs: string[], to: string[]): Bi => b(`${listIn(docs, "en", { things: true })} to ${listIn(to, "en")}`, `${listIn(docs, "ar")} إلى ${listIn(to, "ar")}`);
 /** An eBL's act on the chain, and to whom possession passed. */
 export const eblActWords = (number: string | undefined, act: Bi, to?: string): Bi => b(`eBL${number ? ` ${number}` : ""}: ${act.en}${to ? ` to ${to}` : ""}`, `سند الشحن الإلكتروني${number ? ` ${number}` : ""}: ${act.ar}${to ? ` إلى ${to}` : ""}`);
 export const nextRoundWords = (n: number): Bi => b(`${n} waiting for the next round, within minutes`, `${n} بانتظار الجولة التالية، خلال دقائق`);

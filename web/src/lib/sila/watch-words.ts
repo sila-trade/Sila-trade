@@ -1,4 +1,4 @@
-import { type Bi, arFor, arN, upperFirst } from "../i18n";
+import { type Bi, arFor, arN, upperFirst, listIn } from "../i18n";
 import { fmtDate } from "../format";
 
 // What the rules library says (regulation.tsx, circulars.tsx, law-corpus.tsx, kb.tsx): what the regulation watcher read
@@ -7,7 +7,7 @@ import { fmtDate } from "../format";
 // Names come in as the reader's language shows them.
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
-const list = (xs: Bi[]) => b(xs.map((x) => x.en).join(", "), xs.map((x) => x.ar).join("، "));
+const list = (xs: Bi[]) => b(listIn(xs.map((x) => x.en), "en", { and: false }), listIn(xs.map((x) => x.ar), "ar", { and: false }));
 
 /** How many lines of a source changed, and how many more are left at the source. */
 export const linesChangedWords = (n: number): Bi => n === 1 ? b("1 line changed", "تغيّر سطر واحد") : b(`${n} lines changed`, `تغيّر ${arN(n, ["سطر واحد", "سطران", "أسطر", "سطراً"])}`);
@@ -27,10 +27,10 @@ export const readFoundWords = (changed: number, failed: number): Bi => {
 /** What the reviewer decided on a change: no change to the rules, a ban recorded, or the rules it touches. */
 export const changeDecidedWords = (state: string, note?: string, rules: string[] = []): Bi => state === "no_change" ? b("no change to the rules", "لا تغيير في القواعد")
   : state === "measure" ? b(`ban recorded: ${note ?? ""}`, `سُجّل الحظر: ${note ?? ""}`)
-  : b(`rules ${rules.join(", ")}`, `القواعد ${rules.join("، ")}`);
+  : b(`rules ${listIn(rules, "en", { and: false })}`, `القواعد ${listIn(rules, "ar", { and: false })}`);
 
 /** A circular as read: what it lifts, or the measure, goods, origins and hazard. */
-export const liftsWords = (refs: string[]): Bi => b(`lifts ${refs.join(", ")}`, `يرفع ${refs.join("، ")}`);
+export const liftsWords = (refs: string[]): Bi => b(`lifts ${listIn(refs, "en", { and: false })}`, `يرفع ${listIn(refs, "ar", { and: false })}`);
 export const fromCountriesWords = (countries: Bi[]): Bi => b(`from ${list(countries).en}`, `من ${list(countries).ar}`);
 export const couldntReadWords = (fields: Bi[]): Bi => b(`Sila couldn't read ${list(fields).en}: give them before you record it.`, `لم تقرأ صلة ${list(fields).ar}: أدخلوها قبل التسجيل.`);
 export const removeCountryWords = (country: Bi): Bi => b(`Remove ${country.en}`, `إزالة ${country.ar}`);
@@ -40,7 +40,7 @@ export const liftingCircularWords = (body: string): Bi => b(`${body}: the circul
 export const withDepartmentsWords = (n: number): Bi => b(`With ${n} of its departments`, `مع ${n} من إداراتها`);
 export const instrumentsHeldWords = (n: number): Bi => b(`${n} held article by article. The rest cited from their publisher`, `${n} محفوظة مادةً مادة، والباقي مذكور من ناشره`);
 export const heldWords = (n: number): Bi => b(`${n} held article by article`, `${n} محفوظة مادةً مادة`);
-export const kgacAgencyWords = (codes: (string | number)[]): Bi => b(`KGAC agency ${codes.join(", ")}`, `جهة الجمارك رقم ${codes.join("، ")}`);
+export const kgacAgencyWords = (codes: (string | number)[]): Bi => b(`KGAC agency ${listIn(codes, "en", { and: false })}`, `جهة الجمارك رقم ${listIn(codes, "ar", { and: false })}`);
 export const requirementsWords = (n: number): Bi => b(`${n} requirements`, `${n} متطلبات`);
 export const latestWords = (at: string): Bi => b(`Latest ${fmtDate(at, "en")}`, `آخرها ${fmtDate(at, "ar")}`);
 
@@ -49,7 +49,7 @@ export const notALineWords = (code: string): Bi => b(`${code} isn't a line of Ku
 export const specificDutyWords = (note: string): Bi => b(`Specific: ${note}`, `نوعية: ${note}`);
 
 /** A law's item numbers cited, and a law cited as a whole. */
-export const itemsWords = (items: (string | number)[]): Bi => b(`item ${items.join(", ")}`, `البند ${items.join("، ")}`);
+export const itemsWords = (items: (string | number)[]): Bi => b(`item ${listIn(items, "en", { and: false })}`, `البند ${listIn(items, "ar", { and: false })}`);
 export const citedWholeWords = (n: number): Bi => b(`Cited as a whole: ${n} articles.`, `مذكورة كاملة: ${n} مادة.`);
 /** The open files a measure reaches (more than one). */
 export const measureReachesWords = (n: number): Bi => b(`${n} open files have these goods: each shows the measure, and their importers and brokers are told.`, `${n} من الملفات المفتوحة فيها هذه البضاعة: يظهر الإجراء في كل منها ويُبلَّغ المستوردون والمخلّصون.`);

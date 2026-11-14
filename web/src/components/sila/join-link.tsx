@@ -10,6 +10,7 @@ import { useSay } from "./bits";
 import { ShareLink } from "./share-link";
 import { askedJoinWords, joinLinkWords, joinShareWords, refuseWho, sentToWords } from "@/lib/sila/org-words";
 import { A_JOIN_LINK_UI } from "@/lib/sila/account-ui";
+import { listIn } from "@/lib/i18n";
 
 const DAYS = [1, 3, 7, 14, 30];
 
@@ -101,7 +102,7 @@ export function JoinCards({ me }: { me: Me }) {
               <p className="mt-1 text-[12px] text-muted">{say(A_JOIN_LINK_UI.upTo20AddressesEach)}</p>
               {result && ("error" in result ? <p role="alert" className="mt-2 text-[12.5px] text-danger">{result.error}</p> : <p role="status" className="mt-2 text-[12.5px]">
                 {result.sent.length > 0 && say(sentToWords(result.sent))}
-                {result.skipped.length > 0 && <span className="text-muted"> {say(A_JOIN_LINK_UI.notSent)}: {result.skipped.map((x) => `${x.email} (${why(x.why)})`).join(", ")}</span>}</p>)}
+                {result.skipped.length > 0 && <span className="text-muted"> {say(A_JOIN_LINK_UI.notSent)}: {listIn(result.skipped.map((x) => `${x.email} (${why(x.why)})`), "en", { and: false })}</span>}</p>)}
             </div>
           </>) : (
             <div className="grid max-w-xl gap-3 sm:grid-cols-2">

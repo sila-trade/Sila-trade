@@ -8,7 +8,7 @@ import { countriesBy, COUNTRY, DOC, GCC, INCOTERMS, incotermOf, onList, PACKAGE_
 import { orderIssuerField, craftField, SEA_BILL_FIELDS } from "@/lib/sila/mode-words";
 import { amendmentWaiting, asksBank, codesAt } from "@/lib/sila/engine";
 import { currencies, lineName, lineOf, tariffReady } from "@/lib/sila/tariff";
-import { type Bi } from "@/lib/i18n";
+import { type Bi, listIn } from "@/lib/i18n";
 import { type DocType, type Line, type Mode, type Shipment, type State } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { btn, cx, field, label } from "../ui";
@@ -37,9 +37,9 @@ export { startEntry, fromPrevious, entryProblem, fileCodes, entryMissing, entryO
 function ListInput({ id, value, onChange, placeholder, className }: { id: string; value?: string[]; onChange: (v: string[]) => void; placeholder?: string; className?: string }) {
   const parse = (t: string) => t.split(/[,;\n]+/).map((x) => x.trim()).filter(Boolean);
   const key = (value ?? []).join("\u0000");
-  const [text, setText] = useState((value ?? []).join(", "));
+  const [text, setText] = useState(listIn(value ?? [], "en", { and: false }));
   const [seen, setSeen] = useState(key);
-  if (key !== seen) { setSeen(key); if (key !== parse(text).join("\u0000")) setText((value ?? []).join(", ")); }
+  if (key !== seen) { setSeen(key); if (key !== parse(text).join("\u0000")) setText(listIn(value ?? [], "en", { and: false })); }
   return <input id={id} value={text} onChange={(e) => { setText(e.target.value); onChange(parse(e.target.value)); }} placeholder={placeholder} className={className} />;
 }
 

@@ -1,4 +1,4 @@
-import { type Bi, arDaysOf, arFilesOf, arN, enDays } from "../i18n";
+import { type Bi, arDaysOf, arFilesOf, arN, enDays, listIn } from "../i18n";
 import { fmtDate } from "../format";
 import type { BriefFigures } from "./brief";
 import { POSTS } from "./catalog";
@@ -35,7 +35,7 @@ export function briefSummaryWords(st: Pick<State, "orgs">, g: BriefFigures): Bi[
     `نحو ${money(g.stake).ar} من الرسوم في ${files(g.staked).ar}: قيم فواتير دون واردات الكويت من السلع نفسها بكثير (UN Comtrade) أو دون بيان التصدير، ومنشأ معفى لا تُثبته الشهادة.`));
   if (g.invoices > 0) out.push(b(`${g.signedByVerified} of ${g.invoices} invoices were signed by a verified exporter.`, `${g.signedByVerified} من ${arN(g.invoices, ["فاتورة واحدة", "فاتورتين", "فواتير", "فاتورة"])} وقّعها مصدّر موثّق.`));
   const held = g.onHold.map((id) => st.orgs[id]).filter((o) => !!o);
-  if (held.length) out.push(b(`Verification on hold: ${held.map((o) => o.short.en).join(", ")}, after a change Sila is checking again.`, `التوثيق معلّق: ${held.map((o) => o.short.ar).join("، ")}، بعد تغيير تعيد صلة التحقق منه.`));
+  if (held.length) out.push(b(`Verification on hold: ${listIn(held.map((o) => o.short.en), "en", { and: false })}, after a change Sila is checking again.`, `التوثيق معلّق: ${listIn(held.map((o) => o.short.ar), "ar", { and: false })}، بعد تغيير تعيد صلة التحقق منه.`));
   return out;
 }
 

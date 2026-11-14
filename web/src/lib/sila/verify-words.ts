@@ -1,5 +1,6 @@
 import type { Bi, Tri } from "../i18n";
 import { fmtDate } from "../format";
+import { listIn } from "../i18n";
 
 // What Sila Verify says about a document, a set or a proof (app/verify/live-verify.tsx): the public site's own page, so
 // in Russian too where the site is (the owner, 2 November). Every sentence it shows from what the look-up found is a
@@ -21,7 +22,7 @@ export function onChainWords(deliveries: number, moves: number): Tri | undefined
   const parts: Tri[] = [];
   if (n) parts.push(t(`Delivered to ${companies.en}`, `سُلّم إلى ${companies.ar}`, `Доставлен ${companies.ru}`));
   if (m) parts.push(t(`title moved ${m} time${m === 1 ? "" : "s"}`, `نُقلت الملكية ${m} ${m === 1 ? "مرة" : "مرات"}`, `право собственности переходило ${m} ${[2, 3, 4].includes(m % 10) && ![12, 13, 14].includes(m % 100) ? "раза" : "раз"}`));
-  return parts.length ? t(parts.map((x) => x.en).join("; "), parts.map((x) => x.ar).join("، "), parts.map((x) => x.ru).join("; ")) : undefined;
+  return parts.length ? t(parts.map((x) => x.en).join("; "), listIn(parts.map((x) => x.ar), "ar", { and: false }), parts.map((x) => x.ru).join("; ")) : undefined;
 }
 
 /** The ledger proof as checked in the browser, as the page holds it (lib/live/ledger.ts Proven; the rules core doesn't

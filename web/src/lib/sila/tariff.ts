@@ -1,4 +1,4 @@
-import { type Bi, lowerFirst, arN, noStop } from "../i18n";
+import { type Bi, lowerFirst, arN, noStop, listIn } from "../i18n";
 import { HOME } from "./home";
 import { GAFTA, GCC } from "./catalog";
 import { CORE } from "./tariff-core";
@@ -854,7 +854,7 @@ export function approvalsOf(codes: string[]): Bi[] | undefined {
       const g = groups.get(auth) ?? { head: bodyName(auth as BodyId), parts: [] };
       g.head = bodyName(auth as BodyId);
       const full = bodyName(body);
-      const part = { en: full.en.split(", ").slice(1).join(", "), ar: full.ar.split(/\s+[–-]\s+/).slice(1).join(" – ") || full.ar };
+      const part = { en: listIn(full.en.split(", ").slice(1), "en", { and: false }), ar: full.ar.split(/\s+[–-]\s+/).slice(1).join(" – ") || full.ar };
       if (!g.parts.some((x) => x.en === part.en)) g.parts.push(part);
       groups.set(auth, g);
     } else {
@@ -862,9 +862,8 @@ export function approvalsOf(codes: string[]): Bi[] | undefined {
       if (!groups.has(key)) groups.set(key, { head: n, parts: [] });
     }
   }
-  const and = (xs: string[], w: string) => xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} ${w}${xs.at(-1)}`;
   return [...groups.values()].map(({ head, parts }) => parts.length
-    ? { en: `${head.en}, ${and(parts.map((x) => x.en), "and ")}`, ar: `${head.ar} – ${parts.map((x) => x.ar).join(" و")}` }
+    ? { en: `${head.en}, ${listIn(parts.map((x) => x.en), "en")}`, ar: `${head.ar} – ${listIn(parts.map((x) => x.ar), "ar")}` }
     : head);
 }
 

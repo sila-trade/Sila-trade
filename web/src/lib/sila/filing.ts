@@ -1,6 +1,6 @@
 import { fmtDate, fmtFils, fmtNum } from "../format";
 import { HOME } from "./home";
-import { listBi, termsIn, unitIn, type Bi, type Lang } from "../i18n";
+import { listBi, termsIn, unitIn, type Bi, type Lang, listIn } from "../i18n";
 import { DUTY_BASIS, inSentence } from "./exemptions";
 import { CARRIAGE_TYPES, COUNTRY, docOn, MODE, packagesIn, paymentOf, POSTS, termsOf, TRANSPORT_ITEMS } from "./catalog";
 import { agentRoleOf, docOf, goodsLines, hash, inParts, isAsk, originClaim, paidAtEntry, partDocs, partStart, shippedInvoice, suppliersOf } from "./engine";
@@ -238,7 +238,7 @@ export function sheetRows(st: State, s: Shipment, broker: Org, { L, tx, lang }: 
     ],
     [
       // (goods of more than one origin: each item's is on its line)
-      { k: tx("Country of origin", "بلد المنشأ"), v: (() => { const cs = [...new Set(s.lines.map((l) => l.origin).filter(Boolean))]; return cs.length > 1 ? tx(`By item: ${cs.map(country).join(", ")}`, `حسب البند: ${cs.map(country).join("، ")}`) : country(cs[0] ?? s.origin.country); })(), from: coo ?? inv },
+      { k: tx("Country of origin", "بلد المنشأ"), v: (() => { const cs = [...new Set(s.lines.map((l) => l.origin).filter(Boolean))]; return cs.length > 1 ? tx(`By item: ${listIn(cs.map(country), "en", { and: false })}`, `حسب البند: ${listIn(cs.map(country), "ar", { and: false })}`) : country(cs[0] ?? s.origin.country); })(), from: coo ?? inv },
       { k: tx("Packages · gross · net", "الطرود · القائم · الصافي"), v: s.bulk && packedAll.total.grossKg ? `${tx("In bulk", "سائبة")} · ${n(packedAll.total.grossKg)} ${unitIn("kg", lang)} · ${packedAll.total.netKg ? `${n(packedAll.total.netKg)} ${unitIn("kg", lang)}` : "—"}`
         : packedAll.total.packages || packedAll.total.grossKg ? `${packagesIn(n(packedAll.total.packages ?? 0), kind, L, lang)} · ${n(packedAll.total.grossKg ?? 0)} ${unitIn("kg", lang)} · ${n(packedAll.total.netKg ?? 0)} ${unitIn("kg", lang)}` : "—", from: packed ?? bulkWeight?.doc },
       { k: tx("Marks and numbers", "العلامات والأرقام"), v: packed?.marks || "—", from: packed?.marks ? packed : undefined, id: !!packed?.marks },
@@ -422,7 +422,7 @@ export function filingLeftOut(st: State, s: Shipment): { label: Bi; state: Shipm
   const shown = new Set(filingChecks(st, s).map((c) => c.key));
   return govChecks(s).filter((c) => c.state !== "pass" && !shown.has(c.key)).map((c) => {
     const out = [...new Set(c.docs.filter((id) => !govNeeds(st, s, CUSTOMS, id)).map((id) => st.docs[id]?.type).filter((t): t is NonNullable<typeof t> => !!t))].map((t) => docOn(s, t));
-    return { label: c.label, state: c.state, docs: { en: out.map((x, i) => (i ? x.en.charAt(0).toLowerCase() + x.en.slice(1) : x.en)).join(", "), ar: out.map((x) => x.ar).join("، ") } };
+    return { label: c.label, state: c.state, docs: { en: listIn(out.map((x, i) => (i ? x.en.charAt(0).toLowerCase() + x.en.slice(1) : x.en)), "en", { and: false }), ar: listIn(out.map((x) => x.ar), "ar", { and: false }) } };
   });
 }
 /** Checks that are the parties' and their banks' business, not customs': Sila's comparison with the credit. */

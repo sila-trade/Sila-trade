@@ -67,6 +67,7 @@ import { FinancingCard } from "./financing";
 import { amendWords, brokerModalWords, closeOf, closeWords, creditDrawWords, customsCardWords, customsSwitchWords, historyTitle, originalsBackWords, returnReasonWords } from "@/lib/sila/file-words";
 import { FILE_UI } from "@/lib/sila/file-ui";
 import { UI, APPOINTMENT } from "@/lib/sila/ui-words";
+import { listIn } from "@/lib/i18n";
 
 /** The file's identity: back link, number, goods, stage and route, then the stage tracker. Kept short so the tabs sit high. */
 export function FileHeader({ s, me, back, actions }: { s: Shipment; me?: Me; back?: { href: string; label: React.ReactNode }; actions?: React.ReactNode }) {
@@ -367,7 +368,7 @@ function Facts({ s, me, card }: { s: Shipment; me: Me; card?: FactsCard }) {
     [say(DOC.LC.name), credit && f.credit && <><span className="ltr font-mono">{credit.ref}</span>{credit.bank ? ` · ${L(credit.bank)}` : ""}{f.credit.expires && <span className="block text-muted">{say(f.credit.expires)}</span>}</>],
     // (a transport document covering several invoices: each one's number)
     // (and one whose goods ship in parts: this file carries one of them)
-    [invNos.length > 1 ? say(FILE_UI.invoices) : L(docOn(s, "INV", "short")), sent("INV") && <>{mono(invNos.length > 1 ? invNos.join(", ") : s.refs.invoice)}{partial && say(FILE_UI.partialShipment)}</>],
+    [invNos.length > 1 ? say(FILE_UI.invoices) : L(docOn(s, "INV", "short")), sent("INV") && <>{mono(invNos.length > 1 ? listIn(invNos, "en", { and: false }) : s.refs.invoice)}{partial && say(FILE_UI.partialShipment)}</>],
     // by sea, the form agreed until the bill is in, then its number
     [sent(...BILLS) ? L(docOn(s, "BL")) : say(FILE_UI.transportDocument), sent(...BILLS) ? mono(s.refs.bl) : f.bill && say(f.bill)],
     [say(DOC.AWB.name), sent("AWB") && mono(s.refs.awb)],

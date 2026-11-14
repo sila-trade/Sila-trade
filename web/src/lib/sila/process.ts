@@ -1,4 +1,4 @@
-import { type Bi, lowerFirst } from "../i18n";
+import { type Bi, lowerFirst, listIn } from "../i18n";
 import { triggerText } from "./regulation/words";
 import { fromFiling, isActionable, isDeclared, isOpen, orderOf, preparable, hasArrived } from "./engine";
 import { agencyNames, agencyRef } from "./tariff";
@@ -53,26 +53,26 @@ export function agencyOf(it: Pick<ChecklistItem, "type" | "agencies">): Bi | und
       if (m) { g.en.push(m[2]); g.ar.push(arPart.join(" – ") || n.ar); } else g.base = { en: key, ar: n.ar };
       groups.set(key, g);
     }
-    const and = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}` : xs[0]);
+    const and = (xs: string[]) => listIn(xs, "en");
     // a body named once stays as the tariff names it ("the Public Authority for Food and Nutrition (PAFN)")
-    const names = [...groups.values()].map((g) => (g.all.length === 1 ? g.all[0] : g.en.length ? { en: `${g.base.en} (${and(g.en)})`, ar: `${g.base.ar} (${g.ar.join("، ")})` } : g.base));
-    return { en: names.map((n) => n.en).join(" and "), ar: names.map((n) => n.ar).join(" و") };
+    const names = [...groups.values()].map((g) => (g.all.length === 1 ? g.all[0] : g.en.length ? { en: `${g.base.en} (${and(g.en)})`, ar: `${g.base.ar} (${listIn(g.ar, "ar", { and: false })})` } : g.base));
+    return { en: names.map((n) => n.en).join(" and "), ar: listIn(names.map((n) => n.ar), "ar") };
   }
   return AGENCY[it.type];
 }
 /** When a rule applies, in words: transport, origin and terms, then the goods (the tariff's agencies, and the type of goods until the codes are known). */
 export function whenOf(r: Rule): Bi {
   const w = r.when;
-  const list = (xs: string[], or: string) => xs.length > 1 ? `${xs.slice(0, -1).join(", ")} ${or} ${xs[xs.length - 1]}` : xs[0] ?? "";
+  const list = (xs: string[], lang: "en" | "ar") => listIn(xs, lang, { or: true });
   const goodsEn = [
-    w.agencies?.length ? `released by ${list(agencyNames(w.agencies).map((a) => a.en), "or")}` : "",
-    w.hs?.length ? `under ${w.hs.join(", ")}` : "",
+    w.agencies?.length ? `released by ${list(agencyNames(w.agencies).map((a) => a.en), "en")}` : "",
+    w.hs?.length ? `under ${listIn(w.hs, "en", { and: false })}` : "",
     w.conformity ? "on PAI's conformity list" : "",
     w.trigger ? lowerFirst(triggerText(w.trigger).en) : "",
   ].filter(Boolean);
   const goodsAr = [
-    w.agencies?.length ? `تُفرج عنها ${list(agencyNames(w.agencies).map((a) => a.ar), "أو")}` : "",
-    w.hs?.length ? `ضمن ${w.hs.join("، ")}` : "",
+    w.agencies?.length ? `تُفرج عنها ${list(agencyNames(w.agencies).map((a) => a.ar), "ar")}` : "",
+    w.hs?.length ? `ضمن ${listIn(w.hs, "ar", { and: false })}` : "",
     w.conformity ? "في قائمة المطابقة لدى الهيئة العامة للصناعة" : "",
     w.trigger ? triggerText(w.trigger).ar : "",
   ].filter(Boolean);

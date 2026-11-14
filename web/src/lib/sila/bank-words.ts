@@ -1,4 +1,4 @@
-import { type Bi, arDocs, arFor, lowerFirst, owns, upperFirst } from "../i18n";
+import { type Bi, arDocs, arFor, lowerFirst, owns, upperFirst, listIn } from "../i18n";
 import { fmtDate, kwDay } from "../format";
 import { clock } from "./env";
 import { goodsInstructionWhat, eblWithPresentation, presentationDue, titleBankStep, titleNextNow, actName, actTo, adviceTotal, callsOnFile, creditNames, creditOf, dueFrom, eucp, financedBy, importerAsk, instructionWhat, maturityOf, nextActs, payByOf, presentBy, protestOnReturn, requestName, shortDue, shortList, shortOwed, tenorText, unpaidAdvice, unpaidInstruction } from "./bank";
@@ -233,7 +233,7 @@ export function collectionStepsWords(st: Readable & Partial<Pick<State, "bankSet
     docs: {
       name: b(`${owns(sel.en)} documents, with its collection instruction`, `مستندات ${sel.ar} مع تعليمات التحصيل`), done: b(`${owns(sel.en)} documents received`, `وصلت مستندات ${sel.ar}`),
       // (only what they are: when they reach it the lead says, comingAsReadyWords; manual run M9 F99, 13 November)
-      hint: b(`The instruction lists: ${names.map((x) => lowerFirst(x.en)).join(", ")}.`, `تذكر التعليمات: ${names.map((x) => x.ar).join("، ")}.`),
+      hint: b(`The instruction lists: ${listIn(names.map((x) => lowerFirst(x.en)), "en", { and: false })}.`, `تذكر التعليمات: ${listIn(names.map((x) => x.ar), "ar", { and: false })}.`),
       // (before the set reaches the bank: how many of the listed documents are in)
       count: set ? undefined : inCount === listed.length
         ? s.collectionTerms ? b(`All ${listed.length} documents are in. They reach you as the seller presents them.`, `وصلت المستندات كلها (${arDocs(listed.length)}). وتصلكم حين يقدّمها البائع.`)
@@ -582,7 +582,7 @@ export function creditChanges(was: Doc, now: Doc): { label: Bi; was: Bi; now: Bi
   const same = (x: string) => b(x, x), none = b("—", "—");
   const amount = (x: Doc) => (x.total === undefined ? none : same(`${x.currency ?? ""} ${x.total.toLocaleString("en", { minimumFractionDigits: 2 })}`.trim()));
   const day = (v?: string) => (v ? b(fmtDate(v, "en"), fmtDate(v, "ar")) : none);
-  const calls = (x: Doc) => (x.calls?.length ? b(x.calls.map((t) => docOn(null, t).en).join(", "), x.calls.map((t) => docOn(null, t).ar).join("، ")) : none);
+  const calls = (x: Doc) => (x.calls?.length ? b(listIn(x.calls.map((t) => docOn(null, t).en), "en", { and: false }), listIn(x.calls.map((t) => docOn(null, t).ar), "ar", { and: false })) : none);
   const rows: [Bi, (x: Doc) => Bi, (x: Doc) => string][] = [
     [b("Amount", "المبلغ"), amount, (x) => `${x.currency ?? ""}${x.total ?? ""}`],
     [b("Tolerance on the amount", "التفاوت في المبلغ"), (x) => (x.tolerance ? same(`±${x.tolerance}%`) : none), (x) => String(x.tolerance ?? "")],
@@ -771,7 +771,7 @@ export function importerBankRow(st: Pick<State, "orgs" | "docs" | "requests">, s
   const last = st.requests.filter((r) => r.shipment === s.id && r.to === bank).sort((a, z) => z.at.localeCompare(a.at))[0];
   const shared = currentDocs(st, s).filter((d) => released(s, bank, d)).length;
   const owed = itemsNamed(s, s.checklist.filter((i) => i.owner === bank && isOpen(i)), "short");
-  const parts = [shared ? b(`${shared} sent`, `${shared} مرسلة`) : undefined, owed.length ? b(`Waiting for ${owed.map((x) => x.en).join(", ")}`, `بانتظار ${owed.map((x) => x.ar).join("، ")}`) : undefined].filter((x): x is Bi => !!x);
+  const parts = [shared ? b(`${shared} sent`, `${shared} مرسلة`) : undefined, owed.length ? b(`Waiting for ${listIn(owed.map((x) => x.en), "en")}`, `بانتظار ${listIn(owed.map((x) => x.ar), "ar")}`) : undefined].filter((x): x is Bi => !!x);
   return {
     state: finished ? b(`Finished ${fmtDate(s.bankSettled, "en")}`, `انتهت ${fmtDate(s.bankSettled, "ar")}`) : !space ? b("Closed", "مغلقة")
       : space.until && !bankRole(s, space.to) ? b(`Open until ${fmtDate(space.until, "en")}`, `مفتوحة حتى ${fmtDate(space.until, "ar")}`) : b("Open", "مفتوحة"),
@@ -789,7 +789,7 @@ export function nameBankWords(s: Shipment) {
   const permits = credit ? permitsFirst(s) : [], permitsIn = permits.filter((i) => !isOpen(i)), permitsOut = permits.filter(isOpen);
   const named = (xs: typeof permits, l: "en" | "ar") => xs.map((i) => (l === "en" ? `the ${lowerFirst(docOn(s, i.type).en)}` : docOn(s, i.type).ar)).join(l === "en" ? ", " : "، ");
   return {
-    body: s.payment === "lc" ? b(`The bank that issues your letter of credit. Sila sends it ${[...(sale ? ["the supplier's proforma invoice"] : []), "your import licence", ...(permitsIn.length ? [named(permitsIn, "en")] : [])].join(", ").replace(/, ([^,]*)$/, " and $1")} with your request. It asks you here for anything else it needs.`,
+    body: s.payment === "lc" ? b(`The bank that issues your letter of credit. Sila sends it ${listIn([...(sale ? ["the supplier's proforma invoice"] : []), "your import licence", ...(permitsIn.length ? [named(permitsIn, "en")] : [])], "en", { and: false }).replace(/, ([^,]*)$/, " and $1")} with your request. It asks you here for anything else it needs.`,
       `البنك الذي يصدر اعتمادكم المستندي. ترسل صلة إليه ${sale ? "فاتورة المورد المبدئية و" : ""}رخصة استيرادكم${permitsIn.length ? ` و${named(permitsIn, "ar")}` : ""} مع طلبكم، ويطلب منكم هنا أي مستند آخر يحتاجه.`)
       : s.collection === "da" ? b("The bank that collects for the supplier: it holds the documents and hands them to you when you accept the draft, recording each step here with its reference.", "البنك الذي يحصّل لصالح المورد: يحتفظ بالمستندات ويسلّمها إليكم عند قبولكم الكمبيالة، ويسجّل هنا كل خطوة بمرجعها.")
       : b("The bank that collects for the supplier: it holds the documents and hands them to you when you pay, recording each step here with its reference.", "البنك الذي يحصّل لصالح المورد: يحتفظ بالمستندات ويسلّمها إليكم عند السداد، ويسجّل هنا كل خطوة بمرجعها."),

@@ -1,4 +1,4 @@
-import { type Bi, arFem, owns, upperFirst } from "../i18n";
+import { type Bi, arFem, listIn, owns, upperFirst } from "../i18n";
 import { fmtDate, kwDay } from "../format";
 import { APPROVED_BODIES } from "./agency";
 import { eblBill, originGroup } from "./catalog";
@@ -57,7 +57,7 @@ export function sheetWords(st: State, s: Shipment, it: ChecklistItem, a: Actor, 
   const issuer = it.owner === s.agent;
   // the goods on board a day or more ago (the file's ship date): what follows their loading is no longer to come
   const loaded = !!s.etd && kwDay(new Date(now).toISOString()) > kwDay(s.etd);
-  const bodies = { en: `${APPROVED_BODIES.slice(0, -1).join(", ")} or ${APPROVED_BODIES.at(-1)}`, ar: `${APPROVED_BODIES.slice(0, -1).join(" أو ")} أو ${APPROVED_BODIES.at(-1)}` };
+  const bodies = { en: listIn(APPROVED_BODIES, "en", { or: true }), ar: listIn(APPROVED_BODIES, "ar", { or: true }) };
   const GETS: Partial<Record<string, { you: Bi; they: Bi }>> = {
     INV: v("issue and sign it", "أصدروها ووقّعوها", "issues and signs it", "يصدرها ويوقّعها"),
     PL: v("issue and stamp it", "أصدروها واختموها", "issues and stamps it", "يصدرها ويختمها"),

@@ -19,6 +19,7 @@ import { tariffCodesWords } from "@/lib/sila/watch-words";
 import { orgEmailWords } from "@/lib/sila/org-words";
 import { A_CHANGE_EMAIL_UI } from "@/lib/sila/account-ui";
 import { UI } from "@/lib/sila/ui-words";
+import { listIn } from "@/lib/i18n";
 
 const isEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim());
 
@@ -97,7 +98,7 @@ export function IndustryLine({ me }: { me: Me }) {
   if (v === null) return (
     <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
       <span>{c ? <><span className="ltr">{c.ref}</span> · {fmtDate(c.on, lang)} · {say(tariffCodesWords(c.codes.length))}</> : may ? say(A_CHANGE_EMAIL_UI.noneGiven) : "—"}</span>
-      {may && <button type="button" onClick={() => setV(c ? { ref: c.ref, on: kwDay(c.on), codes: c.codes.join(", ") } : { ref: "", on: today, codes: "" })} className="text-[12.5px] font-medium text-accent-text hover:underline">{c ? say(A_CHANGE_EMAIL_UI.change) : say(A_CHANGE_EMAIL_UI.add)}</button>}
+      {may && <button type="button" onClick={() => setV(c ? { ref: c.ref, on: kwDay(c.on), codes: listIn(c.codes, "en", { and: false }) } : { ref: "", on: today, codes: "" })} className="text-[12.5px] font-medium text-accent-text hover:underline">{c ? say(A_CHANGE_EMAIL_UI.change) : say(A_CHANGE_EMAIL_UI.add)}</button>}
       {may && c && <button type="button" onClick={() => setIndustry(me.actor, null)} className="text-[12.5px] font-medium text-muted hover:underline">{say(A_CHANGE_EMAIL_UI.remove)}</button>}
     </span>
   );

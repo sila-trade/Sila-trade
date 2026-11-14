@@ -1,5 +1,5 @@
 import { CHECK } from "./engine";
-import { type Bi, lowerFirst, upperFirst } from "../i18n";
+import { type Bi, lowerFirst, upperFirst, listIn } from "../i18n";
 import { fmtDate, fmtNum } from "../format";
 import { docOn, readField } from "./catalog";
 import type { Check, ChecklistItem, Doc, DocType, Shipment, State } from "./types";
@@ -93,7 +93,7 @@ export function versionChanges(was: Doc, now: Doc): Bi | undefined {
   add("containers", "الحاويات", was.container ?? "", now.container ?? "");
   if (!out.length) return undefined;
   const more = out.length - 4;
-  return b(`${out.slice(0, 4).map((x) => x.en).join(", ")}${more > 0 ? `, and ${more} more` : ""}`, `${out.slice(0, 4).map((x) => x.ar).join("، ")}${more > 0 ? `، و${more} أخرى` : ""}`);
+  return b(`${listIn(out.slice(0, 4).map((x) => x.en), "en", { and: false })}${more > 0 ? `, and ${more} more` : ""}`, `${listIn(out.slice(0, 4).map((x) => x.ar), "ar", { and: false })}${more > 0 ? `، و${more} أخرى` : ""}`);
 }
 
 /** The kinds of document one slot takes under its own names: a bill of lading or a sea waybill, an insurance certificate or policy. */

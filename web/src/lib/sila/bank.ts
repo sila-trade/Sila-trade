@@ -1,4 +1,4 @@
-import { type Bi, arDaysOf, enDays, lowerFirst, upperFirst } from "../i18n";
+import { type Bi, arDaysOf, enDays, lowerFirst, upperFirst, listIn } from "../i18n";
 import { CARRIAGE_TYPES, DOC_GROUPS, docOn, incotermOf, ORIGINAL_CERTS, PAPER_TYPES, POSTS, sellerCarries, TRANSPORT_ITEMS } from "./catalog";
 import { addDays, shippedOn, bankDocsFor, creditCallsFor, collectingOf, creditBank, creditDoc, DAY, docOf, drawnElsewhere, insuranceAgainst, insuranceDoc, isDeclared, land, leavesFrom, madeOutTo, orderBill, CHECK, meant } from "./engine";
 import type { Advice, BankActKind, BankSet, ChecklistItem, Disposal, Doc, DocType, Shipment, Short, State } from "./types";
@@ -333,13 +333,13 @@ export function againstTerms(st: Pick<State, "docs"> & Partial<Pick<State, "orgs
   if (set) {
     const gone = notIn(st, s, set.docs), n = bankCalls(st, s).length;
     rows.push({ label: b("Documents called for", "المستندات المطلوبة"), ok: !gone.length,
-      detail: gone.length ? b(`Not in this set: ${gone.map((t) => docOn(s, t).en).join(", ")}`, `ليست في هذه المجموعة: ${gone.map((t) => docOn(s, t).ar).join("، ")}`)
+      detail: gone.length ? b(`Not in this set: ${listIn(gone.map((t) => docOn(s, t).en), "en", { and: false })}`, `ليست في هذه المجموعة: ${listIn(gone.map((t) => docOn(s, t).ar), "ar", { and: false })}`)
         : k?.calls ? b(`All ${n} that ${k.ref} calls for`, `كل المستندات التي يطلبها ${k.ref} (${n})`) : b(`All ${n} usually called for`, `كل المستندات المطلوبة عادةً (${n})`), docs: [] });
   }
   // the amount: an invoice may not exceed the credit, and is made out in its currency (UCP 600 Art. 18 a)
   const ic = inv?.currency?.trim().toUpperCase() || s.currency;
   const others = lc ? drawnElsewhere(st, s) : [], drawn = others.filter((x) => x.amount > 0);
-  const drawnSum = drawn.reduce((n, x) => n + x.amount, 0), drawnOn = drawn.map((x) => x.file).join(", ");
+  const drawnSum = drawn.reduce((n, x) => n + x.amount, 0), drawnOn = listIn(drawn.map((x) => x.file), "en", { and: false });
   const left = k?.amount !== undefined ? Math.max(0, creditCeiling(k)! - drawnSum) : 0;
   if (k?.amount !== undefined) rows.push(!inv
     ? { label: b("Amount", "المبلغ"), ok: null, detail: b("Waiting for the invoice", "بانتظار الفاتورة"), docs: [] }
@@ -353,8 +353,8 @@ export function againstTerms(st: Pick<State, "docs"> & Partial<Pick<State, "orgs
           `الفاتورة ${ic} ${fmt(inv.total ?? 0)}؛ الاعتماد ${k.currency} ${fmt(k.amount)}${k.tolerance ? ` (±${k.tolerance}٪)` : ""}، سُحب منه ${k.currency} ${fmt(drawnSum)} على ${drawnOn}: يبقى ${k.currency} ${fmt(left)}`), docs: [inv.id, k.doc] });
   // a credit drawn on more than one file: one that allows partial shipments (field 43P; unstated, it does)
   if (lc && k && others.length) rows.push({ label: b("Partial shipments", "الشحن الجزئي"), ok: k.partials,
-    detail: k.partials ? b(`${k.ref} allows partial shipments: also drawn on ${others.map((x) => x.file).join(", ")}`, `يجيز ${k.ref} الشحن الجزئي: ويُسحب منه أيضاً على ${others.map((x) => x.file).join("، ")}`)
-      : b(`${k.ref} doesn't allow partial shipments (field 43P), and is also drawn on ${others.map((x) => x.file).join(", ")}`, `لا يجيز ${k.ref} الشحن الجزئي (الحقل 43P)، ويُسحب منه أيضاً على ${others.map((x) => x.file).join("، ")}`),
+    detail: k.partials ? b(`${k.ref} allows partial shipments: also drawn on ${listIn(others.map((x) => x.file), "en", { and: false })}`, `يجيز ${k.ref} الشحن الجزئي: ويُسحب منه أيضاً على ${listIn(others.map((x) => x.file), "ar", { and: false })}`)
+      : b(`${k.ref} doesn't allow partial shipments (field 43P), and is also drawn on ${listIn(others.map((x) => x.file), "en", { and: false })}`, `لا يجيز ${k.ref} الشحن الجزئي (الحقل 43P)، ويُسحب منه أيضاً على ${listIn(others.map((x) => x.file), "ar", { and: false })}`),
     docs: [k.doc], credit: true });
   if (lc && k?.latestShipment) rows.push(tr
     ? { label: b("Shipped in time", "الشحن في موعده"), ok: kwDay(shippedOn(tr)) <= kwDay(k.latestShipment), detail: b(`The ${lowerFirst(docOn(s, tr.type).en)} shows shipment on ${day(shippedOn(tr))}, and the latest shipment date is ${day(k.latestShipment)}`, `يُظهر ${docOn(s, tr.type).ar} الشحن في ${dayAr(shippedOn(tr))}، وآخر موعد للشحن ${dayAr(k.latestShipment)}`), docs: [tr.id], credit: true }
@@ -513,8 +513,8 @@ export const shortDue = (set: Pick<BankSet, "short">) => !!set.short?.sent && !s
 /** The documents the bank advised of, each with what it said ("commercial invoice INV-1 (missing)"), or, once sent, as named. */
 export function shortList(st: Pick<State, "docs">, s: Shipment, set: Pick<BankSet, "short">, said = true): Bi {
   const each = (set.short?.docs ?? []).map((x) => ({ d: st.docs[x.doc], how: SHORT[x.how] }));
-  return b(each.map(({ d, how }, i) => `${i ? lowerFirst(docOn(s, d?.type ?? "OTHER").en) : docOn(s, d?.type ?? "OTHER").en}${d?.number ? ` ${d.number}` : ""}${said ? ` (${lowerFirst(how.en)})` : ""}`).join(", "),
-    each.map(({ d, how }) => `${docOn(s, d?.type ?? "OTHER").ar}${d?.number ? ` ${d.number}` : ""}${said ? ` (${how.ar})` : ""}`).join("، "));
+  return b(listIn(each.map(({ d, how }, i) => `${i ? lowerFirst(docOn(s, d?.type ?? "OTHER").en) : docOn(s, d?.type ?? "OTHER").en}${d?.number ? ` ${d.number}` : ""}${said ? ` (${lowerFirst(how.en)})` : ""}`), "en", { and: false }),
+    listIn(each.map(({ d, how }) => `${docOn(s, d?.type ?? "OTHER").ar}${d?.number ? ` ${d.number}` : ""}${said ? ` (${how.ar})` : ""}`), "ar", { and: false }));
 }
 /**
  * What the importer is asked to answer on the documents its bank holds for it: under a collection, to pay (or accept the

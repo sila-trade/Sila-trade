@@ -13,7 +13,7 @@ import { inForce, seesDoc, usersOf } from "./view";
 import { docOn, eblBill, TRANSPORT_ITEMS, isBill } from "./catalog";
 import { permitsFirst } from "./process";
 import { declarationGaps, gapsSaid } from "./filing";
-import { arFem, lowerFirst, owns, upperFirst } from "../i18n";
+import { arFem, lowerFirst, owns, upperFirst, listIn } from "../i18n";
 import { partAr } from "./parties";
 
 // The import's procedure as far as Sila goes, in one place: what each step of a file waits for, in the order Kuwait's
@@ -164,14 +164,14 @@ export function submitBlockers(st: St, s: Shipment, a: Actor, it: ChecklistItem)
   // the bank issues its credit when it decides: what it asked the importer for and is still out is said, not enforced
   if (it.type === "LC" && it.owner === a.org && st.orgs[a.org]?.kind === "bank" && isOpen(it)) {
     const asked = askedOfImporter(s, a.org).filter(isOpen);
-    if (asked.length) out.push(flag("asks_open", `You asked ${short(st, s.importer, { en: "the importer", ar: "" }).en} for ${asked.map((x) => `the ${lower(docOn(s, x.type).en)}`).join(", ")}: not in yet`,
-      `طلبتم من ${short(st, s.importer, { en: "", ar: "المستورد" }).ar} ${asked.map((x) => docOn(s, x.type).ar).join("، ")}: لم تصل بعد`));
+    if (asked.length) out.push(flag("asks_open", `You asked ${short(st, s.importer, { en: "the importer", ar: "" }).en} for ${listIn(asked.map((x) => `the ${lower(docOn(s, x.type).en)}`), "en", { and: false })}: not in yet`,
+      `طلبتم من ${short(st, s.importer, { en: "", ar: "المستورد" }).ar} ${listIn(asked.map((x) => docOn(s, x.type).ar), "ar", { and: false })}: لم تصل بعد`));
   }
   // paid in advance, the money goes before the permits the goods need are in: the importer's call, said
   if (it.type === "SETTLE" && it.owner === a.org) {
     const out2 = permitsFirst(s).filter(isOpen);
     if (out2.length) out.push(flag("no_permit", `${out2.map((x) => `The ${lower(docOn(s, x.type).en)}`).join(" and ")} isn't in yet: without it the goods may not be let in`,
-      `لم يرد ${out2.map((x) => docOn(s, x.type).ar).join(" و")} بعد: من دونه قد لا يُسمح بدخول البضاعة`));
+      `لم يرد ${listIn(out2.map((x) => docOn(s, x.type).ar), "ar")} بعد: من دونه قد لا يُسمح بدخول البضاعة`));
   }
   const pre = waitsFor(it, s);
   // (a transfer is paid against the proforma; a certificate or a credit is issued from what it is made from)

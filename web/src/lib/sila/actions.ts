@@ -1,7 +1,7 @@
 import { dateFormat, fmtDate, kwDay, kwDays, sentences } from "../format";
 import { versionChanges } from "./doc-words";
 import { CONTACT, HOME, isHome } from "./home";
-import { type Bi, listBi, lowerFirst, arDaysOf, arDocs, arDocsOf, arFem, arLateDocs, arFiles, arFor, arN, enDays, noStop, owns, side, termsIn, upperFirst } from "../i18n";
+import { type Bi, listBi, lowerFirst, arDaysOf, arDocs, arDocsOf, arFem, arLateDocs, arFiles, arFor, arN, enDays, noStop, owns, side, termsIn, upperFirst, listIn } from "../i18n";
 import { CONSIGNMENT_NOTES, itemsNamed, ruleName, nthOf, openingPlace, termsWords, originGroup, isBill, billRow, transportRow, transportRowType, transportDocType, LADING_DOCS, ORIGINALS_BILLS, billOfTitle, CARRIAGE_TYPES, againName, AGENT_NAME, BILL_KINDS, WAYBILLS, COUNTRY, DOC, DOC_GROUPS, billOn, docAs, docOn, FROM_ABROAD, hasAgent, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, readField, RULES, sellerCarries, TRANSPORT_ITEMS, paymentOf, givesSailing } from "./catalog";
 import { INCOTERM_RULES } from "./incoterms";
 import { openedSinceAsked, partLabel, goodsBySupplier, agentOf, agentRoleOf, codesAt, isActionable, isAsk, isDone, isReleased, joinBi, packingKept, packingListOwed, repack, reorigin, ruleApplies, wanted, ruleDueAt, hasArrived, invoiceCurrency, originalsHow, inParts, partDocs, shippedInvoice, barredOrigin, addDays, canonRule, paperOf, addEvent, ruleNote, orderOf, kybNeed, containerList, creditDoc, isClosed, isDeclared, blComplete, blDraft, buildChecklist, exemptible, goodToAdd, itemFor, DAY, docOf, dueAt, owedFrom, strangersOn, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, fileParties, namedParties, readDocument, goodsCallFor, recheck, repay, rerule, reterms, retariff, recarry, nameItems, handable, suppliersOf, land, shipped, rulesAt, stage, standInLines, uid, creditBank, orderBill, postNotice, transportDoc, priceDecision, arrivalCome, datesInOrder } from "./engine";
@@ -255,7 +255,7 @@ function creditDocs(st: State, s: Shipment) {
   const day = (iso: string, lang: "en" | "ar") => dateFormat(HOME.locale[lang], { day: "numeric", month: "short", year: "numeric", timeZone: HOME.timeZone }).format(new Date(iso));
   const sila = b("Sila", "صلة"), when = by ? b(day(by, "en"), day(by, "ar")) : undefined;
   for (const it of dropped) addEvent(s, now(), b(`No longer called for by the letter of credit ${ref}: ${it.label.en}`, `لم يعد الاعتماد ${ref} يطلب ${it.label.ar}`), sila, "banks");
-  const names = { en: added.map((i) => i.label.en).join(", "), ar: added.map((i) => i.label.ar).join("، ") };
+  const names = { en: listIn(added.map((i) => i.label.en), "en", { and: false }), ar: listIn(added.map((i) => i.label.ar), "ar", { and: false }) };
   if (added.length) addEvent(s, now(), b(`Called for by the letter of credit ${ref}: ${names.en}, from ${orgName(st, s.exporter).en}${when ? `, by ${when.en}` : ""}`, `يطلبه الاعتماد ${ref}: ${names.ar}، من ${orgName(st, s.exporter).ar}${when ? `، بحلول ${when.ar}` : ""}`), sila, "banks");
   const first = !creditAskedOf(st, s);
   // the proforma was what the credit was applied for with: once the credit counts it is no longer asked for
@@ -843,8 +843,8 @@ export type NewShipment = {
 function notProhibited(kw?: KwLine[]) {
   const banned = kw?.filter((l) => l.prohibited.length) ?? [];
   const by = [...new Map(banned.flatMap(barredBy).map((x) => [x.en, x])).values()];
-  need(!banned.length, "prohibited", `Kuwait prohibits importing ${banned.map((l) => l.code).join(", ")} (${by.map((x) => x.en).join(", ")})`,
-    `تحظر الكويت استيراد ${banned.map((l) => l.code).join("، ")} (${by.map((x) => x.ar).join("، ")})`);
+  need(!banned.length, "prohibited", `Kuwait prohibits importing ${listIn(banned.map((l) => l.code), "en", { and: false })} (${listIn(by.map((x) => x.en), "en", { and: false })})`,
+    `تحظر الكويت استيراد ${listIn(banned.map((l) => l.code), "ar", { and: false })} (${listIn(by.map((x) => x.ar), "ar", { and: false })})`);
 }
 
 /**
@@ -908,8 +908,8 @@ export function recheckFiles(st: State, _a: Actor): number {
 /** A company that registers with its papers works once they are on its account (policy: papersMissing). */
 function needPapers(st: State, org: string) {
   const missing = papersMissing(st, org);
-  need(!missing.length, "papers_missing", `${orgName(st, org).en} hasn't finished registering: ${missing.map((t) => DOC[t].name.en).join(", ")} still to add`,
-    `لم يكتمل تسجيل ${orgName(st, org).ar}: ما زال مطلوباً ${missing.map((t) => DOC[t].name.ar).join("، ")}`);
+  need(!missing.length, "papers_missing", `${orgName(st, org).en} hasn't finished registering: ${listIn(missing.map((t) => DOC[t].name.en), "en", { things: true })} still to add`,
+    `لم يكتمل تسجيل ${orgName(st, org).ar}: ما زال مطلوباً ${listIn(missing.map((t) => DOC[t].name.ar), "ar", { and: false })}`);
 }
 
 /** Where eBLs are off (env.ts): a bill is on paper or a sea waybill. */
@@ -1383,7 +1383,7 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
     agenciesOnArrival(st, s, was);
   }
   // the bill of lading lists the containers, each to be returned empty after collection
-  if (confirmed?.containers !== undefined) s.refs.container = containerList(confirmed.containers).join(", ") || undefined;
+  if (confirmed?.containers !== undefined) s.refs.container = listIn(containerList(confirmed.containers), "en", { and: false }) || undefined;
   // the bill of lading names the carrier's agent at the arrival port, who sends the arrival notice and the delivery order
   // (it replaces the line, asked for the delivery order until its agent was known)
   if (confirmed?.agent) { const ag = partyFor(st, confirmed.agent, "carrier", s.mode); if (ag && (!s.agent || (s.agent === s.line && ag !== s.line))) moveAgent(st, s, ag, s.importer, a.org); }
@@ -1902,7 +1902,7 @@ function placeEbl(st: State, r: ReceivedEbl, carrier: Org, step: EblStep, platfo
   const id = uid("DOC");
   st.docs[id] = {
     id, type: "EBL", number: r.number, issuer: carrier.id, submittedBy: r.holder, person: "", at: t, version: 1, fingerprint: r.td, source: "link", date: r.issuedAt,
-    vessel: r.vessel, voyage: r.voyage, container: r.containers.join(", ") || undefined, packages: r.packages || undefined, grossKg: r.grossKg || undefined,
+    vessel: r.vessel, voyage: r.voyage, container: listIn(r.containers, "en", { and: false }) || undefined, packages: r.packages || undefined, grossKg: r.grossKg || undefined,
     ...(r.consignee && st.orgs[r.consignee] ? { consignee: r.consignee } : {}), ...(r.polCode && placeOn(r.polCode, false) ? { pol: b(placeOn(r.polCode, false)!.name, placeOn(r.polCode, false)!.name), polCode: r.polCode } : r.pol ? { pol: b(r.pol, r.pol) } : {}),
     issuingBody: carrier.name, ...(r.file ? { file: r.file } : {}),
     ebl: { carrier: carrier.id, form: r.toOrder ? "to_order" : "straight", state: "active", holder: r.holder, platform, steps: [step], dcsa },
@@ -2278,7 +2278,7 @@ export function issueBl(st: State, a: Actor, shipId: string, kind: BlKind, accep
   if (acceptTerms) acceptRulebook(st.orgs[a.org], a.person, now());
   need(rulebookAccepted(st.orgs[a.org]), "no_terms", "Accept Sila's eBL Rulebook first: your signature accepts it", "اقبلوا قواعد صلة لسند الشحن الإلكتروني أولاً: يقبلها توقيعكم");
   const t = now();
-  const containers = bl.containers.map((c) => c.no).join(", ") || undefined;
+  const containers = listIn(bl.containers.map((c) => c.no), "en", { and: false }) || undefined;
   if (amending) {
     const doc = st.docs[bl.doc!];
     doc.version += 1; doc.vessel = bl.vessel; doc.voyage = bl.voyage; doc.container = containers; if (bl.onBoard) doc.onBoard = bl.onBoard;
@@ -2642,10 +2642,10 @@ function lawStated(st: State, s: Shipment, type: DocType, e?: Entered) {
   const lines = [...new Set(missing.map((r) => r.key.match(/^lines\.(\d+)\./)?.[1]).filter((x): x is string => !!x))].map((i) => Number(i) + 1);
   const what = [...new Map(missing.map((r) => [field(r.key).en, field(r.key)])).values()];
   const why = [...new Map(missing.map((r) => [r.why.en, r.why])).values()];
-  const list = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}` : xs[0]);
+  const list = (xs: string[]) => listIn(xs, "en");
   need(false, "law_requires",
-    `Missing: the ${list(what.map((x) => x.en))}${lines.length ? ` of line ${lines.join(", ")}` : ""}. ${why.map((x) => x.en).join(". ")}`,
-    `ناقص: ${what.map((x) => x.ar).join(" و")}${lines.length ? ` في البند ${lines.join("، ")}` : ""}. ${why.map((x) => x.ar).join(". ")}`);
+    `Missing: the ${list(what.map((x) => x.en))}${lines.length ? ` of line ${listIn(lines, "en", { and: false })}` : ""}. ${why.map((x) => x.en).join(". ")}`,
+    `ناقص: ${listIn(what.map((x) => x.ar), "ar")}${lines.length ? ` في البند ${listIn(lines, "ar", { and: false })}` : ""}. ${why.map((x) => x.ar).join(". ")}`);
 }
 
 export function addDocument(st: State, a: Actor, shipId: string, type: DocType, file?: DocFile, entered?: Entered, replaces?: string) {
@@ -2712,7 +2712,7 @@ export function requestItems(st: State, a: Actor, shipId: string, to: string, ke
   requestOf(st, s, to, a.org, keys).reminded = now();
   const listed = keys.map((k) => s.checklist.find((i) => i.key === k)).filter((i): i is ChecklistItem => !!i);
   const names = itemsNamed(s, listed, "short");
-  notify(st, wsOf(st, to), to, b(`${orgName(st, a.org).en} is waiting for ${keys.length} document${keys.length > 1 ? "s" : ""}`, `${orgName(st, a.org).ar} بانتظار ${arDocsOf(keys.length)}`), b(`${s.id} · ${names.map((n, i) => (i ? lowerFirst(n.en) : n.en)).join(", ")}`, `${s.id} · ${names.map((n) => n.ar).join("، ")}`), fileHref(wsOf(st, to), s.id), { mail: "reminder" });
+  notify(st, wsOf(st, to), to, b(`${orgName(st, a.org).en} is waiting for ${keys.length} document${keys.length > 1 ? "s" : ""}`, `${orgName(st, a.org).ar} بانتظار ${arDocsOf(keys.length)}`), b(`${s.id} · ${listIn(names.map((n, i) => (i ? lowerFirst(n.en) : n.en)), "en", { and: false })}`, `${s.id} · ${listIn(names.map((n) => n.ar), "ar", { and: false })}`), fileHref(wsOf(st, to), s.id), { mail: "reminder" });
   addEvent(s, now(), b(`Reminder sent to ${orgName(st, to).en}`, `أُرسل تذكير إلى ${orgName(st, to).ar}`), nameOf(st, a));
 }
 
@@ -2755,8 +2755,8 @@ export function updateDates(st: State, a: Actor, shipId: string, setEtd?: string
   // (a day that has come reads in the past: "arrived 10 Nov", never "arrives 10 Nov" on the day the goods came in; run K,
   // 10 November)
   const what = b(
-    [etd && was.etd !== etd && `${arrivalCome(etd, now()) ? "shipped" : "ships"} ${day(etd, "en")}`, eta && was.eta !== eta && `${arrivalCome(eta, now()) ? "arrived" : "arrives"} ${day(eta, "en")}`].filter(Boolean).join(", "),
-    [etd && was.etd !== etd && `الشحن ${day(etd, "ar")}`, eta && was.eta !== eta && `الوصول ${day(eta, "ar")}`].filter(Boolean).join("، "),
+    listIn([etd && was.etd !== etd && `${arrivalCome(etd, now()) ? "shipped" : "ships"} ${day(etd, "en")}`, eta && was.eta !== eta && `${arrivalCome(eta, now()) ? "arrived" : "arrives"} ${day(eta, "en")}`].filter(Boolean), "en", { and: false }),
+    listIn([etd && was.etd !== etd && `الشحن ${day(etd, "ar")}`, eta && was.eta !== eta && `الوصول ${day(eta, "ar")}`].filter(Boolean), "ar", { and: false }),
   );
   addEvent(s, now(), was.etd || was.eta ? b(`Dates changed: ${what.en}`, `تغيّرت المواعيد: ${what.ar}`) : b(`Dates set: ${what.en}`, `حُدّدت المواعيد: ${what.ar}`), nameOf(st, a));
   tellParties(st, s, a.org, b(`New dates · ${s.id}`, `مواعيد جديدة · ${s.id}`), b(upperFirst(what.en), what.ar), "update");
@@ -2815,7 +2815,7 @@ function putOrderChange(st: State, a: Actor, s: Shipment, put: { c: OrderTerms; 
   const t = now(), by = orgName(st, a.org), sup = orgName(st, s.exporter);
   s.order = { ...orderOf(s)!, change: { at: t, by: a.person, org: a.org, ...put } };
   // (the terms it changes, by name: each from what to what is in what the supplier reads)
-  const what = { en: put.lines.map((x) => lowerFirst(x.en.split(": ")[0])).join(", "), ar: put.lines.map((x) => x.ar.split(": ")[0]).join("، ") };
+  const what = { en: listIn(put.lines.map((x) => lowerFirst(x.en.split(": ")[0])), "en", { and: false }), ar: listIn(put.lines.map((x) => x.ar.split(": ")[0]), "ar", { and: false }) };
   addEvent(s, t, b(`Change to the order put to ${sup.en}: ${what.en}`, `عُرض تغيير في الطلب على ${sup.ar}: ${what.ar}`), nameOf(st, a));
   notify(st, wsOf(st, s.exporter), s.exporter, b(`${by.en} changed its order · ${s.id}`, `غيّر المستورد ${by.ar} طلبه · ${s.id}`),
     // (what stands; what to do is the e-mail's request, and the screen's step: said once)
@@ -3207,7 +3207,7 @@ function orderChanges(st: State, s: Shipment, c: Correction): { c: OrderTerms; l
   if (codes?.length && codes.join() !== s.lines.map((l) => l.hs).join() && !docOf(st, s, "INV")?.lines?.length) {
     const { kw } = codesNamed(st, s, codes);
     out.codes = codes;
-    line(b("Goods", "البضاعة"), s.goods, kw ? goodsName(kw) : b(codes.join(", "), codes.join("، ")));
+    line(b("Goods", "البضاعة"), s.goods, kw ? goodsName(kw) : b(listIn(codes, "en", { and: false }), listIn(codes, "ar", { and: false })));
   }
   if ((c.payment && c.payment !== s.payment) || (c.collection && c.collection !== s.collection)) {
     need(!s.bank || !bankAtWork(st, s, s.bank), "bank_at_work", "The bank is acting on this file's credit or collection: the payment stays as it is", "يعمل البنك على اعتماد هذا الملف أو تحصيله: يبقى الدفع كما هو");
@@ -3499,8 +3499,8 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
   // (the goods' codes, each one changed from what to what: a classification is on record by its codes, never only by the
   // goods' new name; run G, 10 November: the broker's change read "Details corrected: goods")
   const recoded = before.codes.length === s.lines.length ? s.lines.map((l, i) => [before.codes[i], l.hs] as const).filter(([x, y]) => x !== y) : [];
-  const codesWas = recoded.map(([x]) => dotted(x)).join(", "), codesNow = recoded.map(([, y]) => dotted(y)).join(", ");
-  const list = { en: changed.map((x) => x.en).join(", "), ar: changed.map((x) => x.ar).join("، ") };
+  const codesWas = listIn(recoded.map(([x]) => dotted(x)), "en", { and: false }), codesNow = listIn(recoded.map(([, y]) => dotted(y)), "en", { and: false });
+  const list = { en: listIn(changed.map((x) => x.en), "en", { and: false }), ar: listIn(changed.map((x) => x.ar), "ar", { and: false }) };
   const recodedIn = recoded.length ? b(`; ${recoded.length > 1 ? "codes" : "code"} ${codesWas} → ${codesNow}`, `؛ ${recoded.length > 1 ? "الرموز" : "الرمز"} ${side(codesWas)} ← ${side(codesNow)}`) : b("", "");
   addEvent(s, now(), b(`Details corrected: ${list.en}${recodedIn.en}`, `صُحّحت التفاصيل: ${list.ar}${recodedIn.ar}`), nameOf(st, a));
   // each party hears what concerns it, each change from what to what: the goods, the terms and the parties go to
@@ -3730,7 +3730,7 @@ function sendDocs(st: State, a: Actor, s: Shipment, to: string[], docs: string[]
   };
   // (a list in one line: "Commercial invoice, bill of lading", never "…, Bill of lading", run K3's e-mails)
   const names = (xs: string[], to?: string) => listBi(xs.map((d) => named(d, to)), { things: true, and: false });
-  const parties = { en: tags.map((o) => partyName(st, s, o).en).join(", "), ar: tags.map((o) => partyName(st, s, o).ar).join("، ") };
+  const parties = listBi(tags.map((o) => partyName(st, s, o)));
   // what went out: only the documents someone received
   const out = [...new Set([...groups.values()].flatMap((g) => g.docs))];
   const n = out.length, count = b(`${n} document${n > 1 ? "s" : ""}`, n === 1 ? "مستنداً واحداً" : n === 2 ? "مستندين" : n < 11 ? `${n} مستندات` : `${n} مستنداً`);
@@ -3742,7 +3742,7 @@ function sendDocs(st: State, a: Actor, s: Shipment, to: string[], docs: string[]
     if (!gs.length) return;
     const docs = [...new Set(gs.flatMap((g) => g.docs))], k = docs.length;
     const cnt = b(`${k} document${k > 1 ? "s" : ""}`, k === 1 ? "مستنداً واحداً" : k === 2 ? "مستندين" : k < 11 ? `${k} مستندات` : `${k} مستنداً`);
-    const to = (xs: string[]) => ({ en: xs.map((o) => partyName(st, s, o).en).join(", "), ar: xs.map((o) => partyName(st, s, o).ar).join("، ") });
+    const to = (xs: string[]) => listBi(xs.map((o) => partyName(st, s, o)));
     addEvent(s, now(), gs.length === 1 ? b(`${verb.en} ${cnt.en} to ${to(gs[0].to).en}: ${names(docs).en}`, `${verb.ar} ${cnt.ar} إلى ${to(gs[0].to).ar}: ${names(docs).ar}`)
       : b(`${verb.en} ${cnt.en}. ${gs.map((g) => `${to(g.to).en}: ${names(g.docs).en}`).join(". ")}`, `${verb.ar} ${cnt.ar}. ${gs.map((g) => `${to(g.to).ar}: ${names(g.docs).ar}`).join(". ")}`),
       auto ? orgName(st, a.org) : nameOf(st, a), audience);
@@ -3887,18 +3887,18 @@ export function shareWithBank(st: State, a: Actor, shipId: string, bank: string 
   space.keys = [...new Set([...space.keys, ...keys])];
   if (ids.length) s.releases = [...(s.releases ?? []), { id: uid("RL"), at: now(), org: a.org, by: a.person, to: [id], docs: ids, until: space.until }];
   const bankName = orgName(st, id);
-  const list = (xs: Bi[]) => ({ en: xs.map((x) => x.en).join(", "), ar: xs.map((x) => x.ar).join("، ") });
+  const list = (xs: Bi[]) => ({ en: listIn(xs.map((x) => x.en), "en", { and: false }), ar: listIn(xs.map((x) => x.ar), "ar") });
   const shared = list(ids.map((d) => docOn(s, st.docs[d].type))), asked = list(items.map((i) => i!.label));
   // one sentence: "Shared the invoice with X; asked it for the letter of credit", or "Asked X for the letter of credit"
   // ("the proforma invoice and the import licence": the last of a list joined by "and")
-  const lower = (x: Bi) => { const ns = x.en.split(", ").map((n) => `the ${lowerFirst(n)}`); return { en: ns.length > 1 ? `${ns.slice(0, -1).join(", ")} and ${ns.at(-1)}` : ns.join(""), ar: x.ar }; };
+  const lower = (x: Bi) => { const ns = x.en.split(", ").map((n) => `the ${lowerFirst(n)}`); return { en: listIn(ns, "en"), ar: x.ar }; };
   addEvent(s, now(), b([ids.length && `Sent ${lower(shared).en} to ${bankName.en}`, keys.length && (ids.length ? `asked it for ${lower(asked).en}` : `Asked ${bankName.en} for ${lower(asked).en}`)].filter(Boolean).join("; "),
     [ids.length && `أرسل ${shared.ar} إلى ${bankName.ar}`, keys.length && `طلب من ${bankName.ar} ${asked.ar}`].filter(Boolean).join("؛ ")), nameOf(st, a), "applicant");
   if (lcAsk && !proforma) goneAhead(st, s, a, "bank:lc", [flag("no_proforma", "The credit was asked for without the supplier's proforma invoice", "طُلب الاعتماد دون فاتورة المورد المبدئية")], "applicant");
   const missing = permits.filter(isOpen);
-  if (missing.length) goneAhead(st, s, a, "bank:permit", [flag("no_permit", `The credit was asked for before ${itemsNamed(s, missing).map((x) => `the ${lowerFirst(x.en)}`).join(", ")} was in`, `طُلب الاعتماد قبل ورود ${itemsNamed(s, missing).map((x) => x.ar).join("، ")}`)], "applicant");
+  if (missing.length) goneAhead(st, s, a, "bank:permit", [flag("no_permit", `The credit was asked for before ${listIn(itemsNamed(s, missing).map((x) => `the ${lowerFirst(x.en)}`), "en")} ${missing.length > 1 ? "were" : "was"} in`, `طُلب الاعتماد قبل ورود ${listIn(itemsNamed(s, missing).map((x) => x.ar), "ar")}`)], "applicant");
   const against = lcAsk && proforma ? b(`, against proforma invoice ${proforma.number}`, `، مقابل الفاتورة المبدئية ${proforma.number}`) : b("", "");
-  notify(st, "trade", id, keys.length ? b(`${orgName(st, a.org).en} asks you for ${items.map((i) => `the ${lowerFirst(i!.label.en)}`).join(", ")}${against.en}`, `${orgName(st, a.org).ar} تطلب منكم ${asked.ar}${against.ar}`) : b(`${orgName(st, a.org).en} sent you documents`, `أرسلت إليكم ${orgName(st, a.org).ar} مستندات`),
+  notify(st, "trade", id, keys.length ? b(`${orgName(st, a.org).en} asks you for ${listIn(items.map((i) => `the ${lowerFirst(i!.label.en)}`), "en")}${against.en}`, `${orgName(st, a.org).ar} تطلب منكم ${asked.ar}${against.ar}`) : b(`${orgName(st, a.org).en} sent you documents`, `أرسلت إليكم ${orgName(st, a.org).ar} مستندات`),
     ids.length ? shared : asked, `/trade/shipment/?id=${s.id}`, { mail: "bank" });
   audit(st, a, "trade", b(`Sent ${s.id} to ${bankName.en} (${ids.length} sent, ${keys.length} asked)`, `أرسل ${s.id} إلى ${bankName.ar} (${ids.length} مرسلة، ${keys.length} مطلوبة)`));
   return space.token;
@@ -4220,7 +4220,7 @@ function presentSet(st: State, a: Actor, s: Shipment, set: BankSet, through: str
   s.releases = [...(s.releases ?? []), { id: uid("RL"), at: t, org: a.org, by: a.person, to: [bank, ...(set.via ? [set.via] : [])], docs: set.docs, until: space.until, set: set.id }];
   const via = set.through ? b(` through ${set.through}`, ` عبر ${set.through}`) : b("", "");
   const kindOf = s.payment === "lc" ? b("under the letter of credit", "بموجب الاعتماد المستندي") : b("for collection", "للتحصيل");
-  const instead = earlier.length ? b(`, in place of ${earlier.map((x) => x.id).join(", ")}`, `، بدلاً من ${earlier.map((x) => x.id).join("، ")}`) : b("", "");
+  const instead = earlier.length ? b(`, in place of ${listIn(earlier.map((x) => x.id), "en", { and: false })}`, `، بدلاً من ${listIn(earlier.map((x) => x.id), "ar", { and: false })}`) : b("", "");
   addEvent(s, t, auto
     ? s.payment === "lc" ? b(`The documents the credit calls for are all in: presented to ${orgName(st, bank).en}${via.en}, ${kindOf.en}${instead.en} (set ${set.id})`, `اكتملت المستندات التي يطلبها الاعتماد: قُدّمت إلى ${orgName(st, bank).ar}${via.ar}، ${kindOf.ar}${instead.ar} (المجموعة ${set.id})`)
       : b(`The documents the collection lists are all in: sent for collection to ${orgName(st, bank).en}${via.en}${instead.en} (set ${set.id})`, `اكتملت المستندات التي يذكرها التحصيل: أُرسلت للتحصيل إلى ${orgName(st, bank).ar}${via.ar}${instead.ar} (المجموعة ${set.id})`)
@@ -4376,16 +4376,16 @@ function bankAct(st: State, a: Actor, s: Shipment, setId: string, kind: BankActK
   for (const owner of [...new Set(others.map((i) => i.owner))]) {
     const mine = others.filter((i) => i.owner === owner), seller = orgName(st, s.exporter);
     askOwner(st, s, owner, mine.map((i) => i.key), s.exporter);
-    notify(st, wsOf(st, owner), owner, b(`${itemsNamed(s, mine, "short").map((x) => x.en).join(", ")}: an amended copy is asked · ${s.id}`, `${itemsNamed(s, mine, "short").map((x) => x.ar).join("، ")}: مطلوب نسخة معدّلة · ${s.id}`),
+    notify(st, wsOf(st, owner), owner, b(`${listIn(itemsNamed(s, mine, "short").map((x) => x.en), "en", { and: false })}: an amended copy is asked · ${s.id}`, `${listIn(itemsNamed(s, mine, "short").map((x) => x.ar), "ar", { and: false })}: مطلوب نسخة معدّلة · ${s.id}`),
       b(`${seller.en} asks for an amended copy.`, `يطلب المورد ${seller.ar} نسخة معدّلة.`), fileHref(wsOf(st, owner), s.id), { mail: "correction" });
   }
   if (kind === "discrepant" && st.orgs[s.exporter]) {
-    const ask = others.length ? b(` ${[...new Set(others.map((i) => orgName(st, i.owner).en))].join(", ")} ${new Set(others.map((i) => i.owner)).size > 1 ? "are" : "is"} asked in your name for an amended ${others.map((i) => lowerFirst(i.label.en)).join(", ")}.`, ` طُلب باسمكم من ${[...new Set(others.map((i) => orgName(st, i.owner).ar))].join("، ")} تعديل ${others.map((i) => i.label.ar).join("، ")}.`) : b("", "");
+    const ask = others.length ? b(` ${listIn([...new Set(others.map((i) => orgName(st, i.owner).en))], "en")} ${new Set(others.map((i) => i.owner)).size > 1 ? "are" : "is"} asked in your name for an amended ${listIn(others.map((i) => lowerFirst(i.label.en)), "en")}.`, ` طُلب باسمكم من ${listIn([...new Set(others.map((i) => orgName(st, i.owner).ar))], "ar")} تعديل ${listIn(others.map((i) => i.label.ar), "ar")}.`) : b("", "");
     const holderAsks = titled ? b(` ${orgName(st, titled.owner).en} amends the eBL at its holder's request: once ${bank.en} returns it to you, ask for the amendment.`, ` يعدّل ${subjAr(st, s, titled.owner)} سند الشحن الإلكتروني بطلب حامله: بعد أن يعيده ${bank.ar} إليكم، اطلبوا تعديله.`) : b("", "");
     notify(st, wsOf(st, s.exporter), s.exporter, b(`${bank.en} refused the documents · ${s.id}`, `رفض ${bank.ar} المستندات · ${s.id}`),
       b(`${note.trim()}.${also.en}.${ask.en}${holderAsks.en}`.replace(/\.\./g, "."), `${note.trim()}.${also.ar}.${ask.ar}${holderAsks.ar}`.replace(/\.\./g, ".")), fileHref(wsOf(st, s.exporter), s.id), { mail: "correction" });
   }
-  if (returned.length) addEvent(s, t, b(`Returned for correction by ${bank.en}: ${returned.map((i) => lowerFirst(i.label.en)).join(", ")}`, `أعاد ${bank.ar} للتصحيح: ${returned.map((i) => i.label.ar).join("، ")}`), bank, "banks");
+  if (returned.length) addEvent(s, t, b(`Returned for correction by ${bank.en}: ${listIn(returned.map((i) => lowerFirst(i.label.en)), "en", { and: false })}`, `أعاد ${bank.ar} للتصحيح: ${listIn(returned.map((i) => i.label.ar), "ar", { and: false })}`), bank, "banks");
   // released: the documents it refused and took as they are stand again as they were sent; goods consigned to the bank
   // are released with them
   if (kind === "released" || kind === "accepted") {
@@ -4754,7 +4754,7 @@ export function confirmPayment(st: State, a: Actor, shipId: string) {
   if (gone.length) {
     s.checklist = s.checklist.filter((i) => !gone.includes(i));
     for (const r of st.requests) if (r.shipment === s.id) r.keys = r.keys.filter((k) => !gone.some((i) => i.key === k));
-    addEvent(s, t, b(`The payment arrived, so these are no longer asked for: ${gone.map((i) => lowerFirst(i.label.en)).join(", ")}`, `وصلت الدفعة، فلم يعد مطلوباً: ${gone.map((i) => i.label.ar).join("، ")}`), sila, "banks");
+    addEvent(s, t, b(`The payment arrived, so these are no longer asked for: ${listIn(gone.map((i) => lowerFirst(i.label.en)), "en", { and: false })}`, `وصلت الدفعة، فلم يعد مطلوباً: ${listIn(gone.map((i) => i.label.ar), "ar", { and: false })}`), sila, "banks");
   }
   // the seller makes and ships now: asked for all it owes (it acted itself, so its request is enough)
   const owed = s.checklist.filter((i) => i.owner === s.exporter && isOpen(i)).map((i) => i.key);
@@ -5381,7 +5381,7 @@ export function acceptAppointment(st: State, a: Actor, importer: string) {
     recheck(st, s);
   }
   audit(st, a, "broker", b(`Accepted ${owns(orgName(st, importer).en)} appointment`, `قبل تفويض ${orgName(st, importer).ar}`));
-  const ids = files.map((s) => s.id).join(", ");
+  const ids = listIn(files.map((s) => s.id), "en", { and: false });
   notify(st, "trade", importer, b(`${orgName(st, a.org).en} accepted your appointment`, `قبل المخلّص ${orgName(st, a.org).ar} تفويضكم`),
     files.length ? b(`${files.length === 1 ? "Shipment" : "Shipments"} ${ids} ${files.length === 1 ? "is" : "are"} with it now.`, `${files.length === 1 ? "الشحنة" : "الشحنات"} ${ids} لديه الآن.`) : b("Your shipments reach it from now.", "تصله شحناتكم من الآن."),
     files.length === 1 ? `/trade/shipment/?id=${files[0].id}` : "/trade/partners/", { mail: "appointment_answered" });
@@ -5403,7 +5403,7 @@ export function declineAppointment(st: State, a: Actor, importer: string, reason
     addEvent(s, now(), b(`${orgName(st, a.org).en} declined the shipment${why ? `: ${why}` : ""}`, `اعتذر ${subjAr(st, s, a.org)} عن الشحنة${why ? `: ${why}` : ""}`), nameOf(st, a));
   }
   audit(st, a, "broker", b(`Declined ${owns(orgName(st, importer).en)} appointment`, `اعتذر عن تفويض ${orgName(st, importer).ar}`));
-  const ids = files.map((s) => s.id).join(", ");
+  const ids = listIn(files.map((s) => s.id), "en", { and: false });
   notify(st, "trade", importer, b(`${orgName(st, a.org).en} declined your appointment`, `اعتذر المخلّص ${orgName(st, a.org).ar} عن تفويضكم`),
     files.length ? b(`Choose another broker for ${files.length === 1 ? "shipment" : "shipments"} ${ids}.`, `اختاروا مخلّصاً آخر ${files.length === 1 ? "للشحنة" : "للشحنات"} ${ids}.`) : b("Choose another broker when you need one.", "اختاروا مخلّصاً آخر حين تحتاجون."),
     files.length === 1 ? `/trade/shipment/?id=${files[0].id}` : "/trade/partners/", { mail: "appointment_answered", lines: why ? [b(`Their reason: ${why}`, `سببهم: ${why}`)] : undefined });
@@ -5579,7 +5579,7 @@ function fromPaper(st: State, a: Actor, type: DocType, docId: string, details?: 
     change(b("Carrier code", "رمز الناقل"), o.carrier?.code, details.code.toUpperCase(), (v) => { o.carrier = { ...o.carrier, code: v, provider: details.provider ?? o.carrier?.provider ?? "SMDG" }; });
   // who the authority names as signing for the company: its signer on a request link is one of them
   const names = NAMES_SIGNERS.includes(type) ? signerNames(details?.signatories) : [];
-  if (names.length) change(b("Authorised to sign", "المفوضون بالتوقيع"), o.signatories?.join(", "), names.join(", "), () => { o.signatories = names; });
+  if (names.length) change(b("Authorised to sign", "المفوضون بالتوقيع"), o.signatories && listIn(o.signatories, "en", { and: false }), listIn(names, "en", { and: false }), () => { o.signatories = names; });
   if (!verified) {
     // still being verified: what it gave goes beside its papers on the application
     const open = st.verifications.find((x) => x.org === a.org && !x.person && x.state === "pending_review");
@@ -5593,12 +5593,12 @@ function fromPaper(st: State, a: Actor, type: DocType, docId: string, details?: 
     v = { id: uid("KYB"), org: a.org, at: now(), state: "pending_review", evidence: [] };
     st.verifications.unshift(v);
     notify(st, "admin", OPERATOR, b(`${o.short.en} updated its company details`, `تحديث بيانات ${o.short.ar}`),
-      b(`A new ${lowerFirst(DOC[type].name.en)} to check${changes.length ? `: ${changes.map((c) => c.label.en.toLowerCase()).join(", ")}` : ""}.`, `${DOC[type].name.ar} جديدة للتحقق${changes.length ? `: ${changes.map((c) => c.label.ar).join("، ")}` : ""}.`), "/admin/verifications/");
+      b(`A new ${lowerFirst(DOC[type].name.en)} to check${changes.length ? `: ${listIn(changes.map((c) => c.label.en.toLowerCase()), "en", { and: false })}` : ""}.`, `${DOC[type].name.ar} جديدة للتحقق${changes.length ? `: ${listIn(changes.map((c) => c.label.ar), "ar", { and: false })}` : ""}.`), "/admin/verifications/");
   }
   for (const c of changes) v.evidence.push({ label: c.label, ok: null, doc: docId,
     note: b(`${c.was || "—"} → ${c.now}, as on the new ${lowerFirst(DOC[type].name.en)}: to be checked`, `${side(c.was || "—")} ← ${side(c.now)}، كما في ${DOC[type].name.ar} الجديدة: للتحقق`) });
   attachToVerification(st, a.org, type, docId);
-  if (changes.length) audit(st, a, wsOf(st, a.org), b(`Updated ${changes.map((c) => `${c.label.en.toLowerCase()} to ${c.now}`).join(", ")}`, `حدّث ${changes.map((c) => `${c.label.ar} إلى ${c.now}`).join("، ")}`));
+  if (changes.length) audit(st, a, wsOf(st, a.org), b(`Updated ${listIn(changes.map((c) => `${c.label.en.toLowerCase()} to ${c.now}`), "en")}`, `حدّث ${listIn(changes.map((c) => `${c.label.ar} إلى ${c.now}`), "ar")}`));
 }
 
 /** The names an authority to sign gives, each once, as typed. */
@@ -5724,7 +5724,7 @@ function checksIn(st: State, org: string) {
   v.checked = now();
   const n = reviewSummary(reviewOf(st, v, now()));
   const found = n.high || n.medium || n.manual
-    ? b([n.high && `${n.high} high`, n.medium && `${n.medium} medium`, n.manual && `${n.manual} to check by hand`].filter(Boolean).join(", "), [n.high && `${n.high} عالية`, n.medium && `${n.medium} متوسطة`, n.manual && `${n.manual} للتحقق يدوياً`].filter(Boolean).join("، "))
+    ? b(listIn([n.high && `${n.high} high`, n.medium && `${n.medium} medium`, n.manual && `${n.manual} to check by hand`].filter(Boolean), "en", { and: false }), listIn([n.high && `${n.high} عالية`, n.medium && `${n.medium} متوسطة`, n.manual && `${n.manual} للتحقق يدوياً`].filter(Boolean), "ar", { and: false }))
     : b("nothing found", "لم يُعثر على شيء");
   notify(st, "admin", OPERATOR, b(`Ready to review: ${o.short.en}`, `جاهزة للمراجعة: ${o.short.ar}`), b(`Sila's checks are in: ${found.en}.`, `وصلت نتائج فحوص صلة: ${found.ar}.`), "/admin/verifications/");
 }
@@ -6418,7 +6418,7 @@ export function closeCompany(st: State, a: Actor) {
   need(isTeamAdmin(st, a), "not_admin", "Only an admin of the company closes its account", "لا يغلق حساب الشركة إلا مسؤولها");
   need(canCloseCompany(st, a), "not_closable", "This account is closed by Sila's team", "يغلق فريق صلة هذا الحساب");
   const open = st.shipments.filter((s) => !s.cancelled && !isDeclared(s) && (partiesOf(s).includes(a.org) || s.line === a.org || s.awaitingBroker === a.org));
-  need(!open.length, "files_in_progress", `Finish or cancel these files first: ${open.map((s) => s.id).join(", ")}`, `أكملوا هذه الملفات أو ألغوها أولاً: ${open.map((s) => s.id).join("، ")}`);
+  need(!open.length, "files_in_progress", `Finish or cancel these files first: ${listIn(open.map((s) => s.id), "en", { and: false })}`, `أكملوا هذه الملفات أو ألغوها أولاً: ${listIn(open.map((s) => s.id), "ar", { and: false })}`);
   const at = now(), why = "Closed by the company";
   o.removed = { at, reason: why };
   o.suspended = { at, reason: why };
@@ -6891,11 +6891,11 @@ export function remindDue(st: State, _a: Actor, page?: string[], first = true) {
         requestOf(st, s, org, s.importer, items.map((i) => i.key)).reminded = now();
       }
       const title = late ? b(`${late} overdue on ${s.id}`, `${arLateDocs(late)} في ${s.id}`) : b(`Due within two days on ${s.id}`, `مستحق خلال يومين في ${s.id}`);
-      notify(st, wsOf(st, org), org, title, b(`${names.map((n, i) => (i ? lowerFirst(n.en) : n.en)).join(", ")} · ${s.goods.en}`, `${names.map((n) => n.ar).join("، ")} · ${s.goods.ar}`), fileHref(wsOf(st, org), s.id), { mail: "reminder" });
+      notify(st, wsOf(st, org), org, title, b(`${listIn(names.map((n, i) => (i ? lowerFirst(n.en) : n.en)), "en", { and: false })} · ${s.goods.en}`, `${listIn(names.map((n) => n.ar), "ar", { and: false })} · ${s.goods.ar}`), fileHref(wsOf(st, org), s.id), { mail: "reminder" });
       for (const it of items) it.remindedAt = now();
       for (const [its, audience] of [[rest, undefined], [sale, "banks"]] as const) {
         const ns = itemsNamed(s, its, "short");
-        if (ns.length) addEvent(s, now(), b(`Sila reminded ${orgName(st, org).en}: ${ns.map((n, i) => (i ? lowerFirst(n.en) : n.en)).join(", ")}`, `ذكّرت صلة ${orgName(st, org).ar}: ${ns.map((n) => n.ar).join("، ")}`), b("Sila", "صلة"), audience);
+        if (ns.length) addEvent(s, now(), b(`Sila reminded ${orgName(st, org).en}: ${listIn(ns.map((n, i) => (i ? lowerFirst(n.en) : n.en)), "en", { and: false })}`, `ذكّرت صلة ${orgName(st, org).ar}: ${listIn(ns.map((n) => n.ar), "ar", { and: false })}`), b("Sila", "صلة"), audience);
       }
     }
   }
@@ -7136,7 +7136,7 @@ export function askDocuments(st: State, a: Actor, shipId: string, asks: { type: 
         `${dueAr ? `المهلة حتى ${dueAr}. ` : ""}${issuers.length ? `يمكنكم من الملف ${items.length === 1 ? "طلبه" : "طلبها"} من ${issuers.map((o) => o.ar).join(" أو ")}، أو الرد ${items.length === 1 ? "دونه" : "دونها"}.` : `${items.length === 1 ? "أرسلوه" : "أرسلوها"} من الملف، أو ردّوا ${items.length === 1 ? "دونه" : "دونها"}.`}`.trim()),
       fileHref(wsOf(st, p), s.id), { mail: "question", lines: items.map(line) });
   }
-  audit(st, a, agency ? "agency" : "customs", b(`Asked for ${items.map((i) => lowerFirst(i.label.en)).join(", ")} on ${s.id}`, `طلب ${items.map((i) => i.label.ar).join("، ")} في ${s.id}`), s.post);
+  audit(st, a, agency ? "agency" : "customs", b(`Asked for ${listIn(items.map((i) => lowerFirst(i.label.en)), "en")} on ${s.id}`, `طلب ${listIn(items.map((i) => i.label.ar), "ar")} في ${s.id}`), s.post);
 }
 
 /**
@@ -7159,9 +7159,9 @@ export function passOn(st: State, a: Actor, shipId: string, keys: string[]) {
     const what = theirs.length === 1 ? b(`the ${lowerFirst(theirs[0].label.en)}`, theirs[0].label.ar) : b(`${theirs.length} documents`, arDocsOf(theirs.length, true));
     const due = theirs.map((i) => i.dueAt).filter((x): x is string => !!x).sort()[0];
     notify(st, wsOf(st, to), to, b(`${orgName(st, s.importer).en} asks for ${what.en}`, `${orgName(st, s.importer).ar} تطلب ${what.ar}`),
-      b(`Asked by the ${askers.map((x) => x.en).join(" and the ")}${due ? `, before ${fmtDate(due, "en")}` : ""}.`, `الطلب من ${askers.map((x) => x.ar).join(" و")}${due ? `، والمهلة حتى ${fmtDate(due, "ar")}` : ""}.`),
+      b(`Asked by the ${askers.map((x) => x.en).join(" and the ")}${due ? `, before ${fmtDate(due, "en")}` : ""}.`, `الطلب من ${listIn(askers.map((x) => x.ar), "ar")}${due ? `، والمهلة حتى ${fmtDate(due, "ar")}` : ""}.`),
       fileHref(wsOf(st, to), s.id), { mail: "question", lines: theirs.map((i) => b(`${i.label.en}: ${bare(i.reason?.en ?? "")}`, `${i.label.ar}: ${bare(i.reason?.ar ?? "")}`)) });
-    addEvent(s, now(), b(`${orgName(st, a.org).en} asked ${orgName(st, to).en} for ${theirs.map((i) => lowerFirst(i.label.en)).join(", ")}`, `طلب ${subjAr(st, s, a.org)} من ${orgName(st, to).ar} ${theirs.map((i) => i.label.ar).join("، ")}`), nameOf(st, a));
+    addEvent(s, now(), b(`${orgName(st, a.org).en} asked ${orgName(st, to).en} for ${listIn(theirs.map((i) => lowerFirst(i.label.en)), "en")}`, `طلب ${subjAr(st, s, a.org)} من ${orgName(st, to).ar} ${listIn(theirs.map((i) => i.label.ar), "ar")}`), nameOf(st, a));
   }
 }
 
@@ -7451,7 +7451,7 @@ export function publishBan(st: State, a: Actor, c: { body: string; ref: string; 
   }
   const kind = c.action === "test" ? b("every consignment sampled", "سحب عينات من كل إرسالية") : b("a ban", "حظر");
   const how = readingTaken(change?.proposal, { action: c.action ?? "ban", body: c.body, ref: c.ref.trim(), issued: kwDay(since), product: c.product, hazard: c.hazard, hs, countries });
-  audit(st, a, "admin", b(`Recorded ${o.short.en} ${c.ref.trim()}: ${kind.en} on ${hs.join(", ")}${countries.length ? ` from ${countries.join(", ")}` : ""}${how.en}`, `سجّل ${o.short.ar} ${c.ref.trim()}: ${kind.ar} على ${hs.join("، ")}${countries.length ? ` من ${countries.join("، ")}` : ""}${how.ar}`));
+  audit(st, a, "admin", b(`Recorded ${o.short.en} ${c.ref.trim()}: ${kind.en} on ${listIn(hs, "en", { and: false })}${countries.length ? ` from ${listIn(countries, "en")}` : ""}${how.en}`, `سجّل ${o.short.ar} ${c.ref.trim()}: ${kind.ar} على ${listIn(hs, "ar", { and: false })}${countries.length ? ` من ${listIn(countries, "ar")}` : ""}${how.ar}`));
   return made.map((m) => m.id);
 }
 
@@ -7476,15 +7476,15 @@ export function liftBan(st: State, a: Actor, c: { body: string; lifts: string[];
   const files = st.shipments.filter((s) => measuresFor(st, s).some((m) => ms.includes(m)));
   for (const m of ms) m.lifted = { by: a.person, at: now(), circular: { ref, issued, ...(c.url ? { url: c.url } : {}), ...(change ? { change: change.id } : {}) } };
   const o = st.orgs[c.body], short = o?.short ?? b(c.body, c.body), lifted = [...new Set(ms.map((m) => m.ref))];
-  if (change) { change.state = "measure"; change.decided = { by: a.person, at: now(), note: `${short.en} ${ref}: lifts ${lifted.join(", ")}`, rules: [], measures: ms.map((m) => m.id) }; }
+  if (change) { change.state = "measure"; change.decided = { by: a.person, at: now(), note: `${short.en} ${ref}: lifts ${listIn(lifted, "en", { and: false })}`, rules: [], measures: ms.map((m) => m.id) }; }
   // every open file it was on: on its history, to its importer and broker, and its checks run again
-  const what = b(`${short.en} ${ref} lifts ${lifted.join(", ")}: the measure no longer applies to these goods.`, `${short.ar} ${ref} يرفع ${lifted.join("، ")}: لم يعد الإجراء يسري على هذه البضاعة.`);
+  const what = b(`${short.en} ${ref} lifts ${listIn(lifted, "en", { and: false })}: the measure no longer applies to these goods.`, `${short.ar} ${ref} يرفع ${listIn(lifted, "ar", { and: false })}: لم يعد الإجراء يسري على هذه البضاعة.`);
   for (const s of files) {
     if (!isClosed(s) && !s.cancelled) { addEvent(s, now(), what, short, "gov"); tellImporter(st, s, b(`${measureKind(ms).en} lifted: ${short.en} circular ${ref} · ${s.id}`, `رُفع ${measureKind(ms).ar}: تعميم ${short.ar} ${ref} · ${s.id}`), what, "update"); }
     recheck(st, s);
   }
   const how = readingTaken(change?.proposal, { action: "lift", body: c.body, ref, issued: kwDay(issued), lifts: lifted });
-  audit(st, a, "admin", b(`Recorded that ${short.en} ${ref} lifts ${lifted.join(", ")}${how.en}`, `سجّل أن ${short.ar} ${ref} يرفع ${lifted.join("، ")}${how.ar}`));
+  audit(st, a, "admin", b(`Recorded that ${short.en} ${ref} lifts ${listIn(lifted, "en", { and: false })}${how.en}`, `سجّل أن ${short.ar} ${ref} يرفع ${listIn(lifted, "ar", { and: false })}${how.ar}`));
 }
 
 /** Whether the reviewer recorded what Sila read in a circular as it read it, or corrected it: said in the audit. */
@@ -8002,7 +8002,7 @@ export function decideVerification(st: State, a: Actor, id: string, approve: boo
   // Chamber or a bank's regulator itself)
   need(!approve || applicationComplete(st, v), "incomplete", "The application isn't complete: not every paper is uploaded", "الطلب غير مكتمل: لم تُرفع كل الأوراق");
   const unchecked = approve ? handChecks(st, v).filter((c) => !c.done) : [];
-  need(!unchecked.length, "not_checked", `Check each paper with its issuer first: ${unchecked.map((c) => c.label.en).join(", ")}`, `تحقّقوا أولاً من كل ورقة لدى الجهة المصدرة: ${unchecked.map((c) => c.label.ar).join("، ")}`);
+  need(!unchecked.length, "not_checked", `Check each paper with its issuer first: ${listIn(unchecked.map((c) => c.label.en), "en", { and: false })}`, `تحقّقوا أولاً من كل ورقة لدى الجهة المصدرة: ${listIn(unchecked.map((c) => c.label.ar), "ar", { and: false })}`);
   // verified despite what weighs high: the reviewer's reason goes on the record
   const high = highOn(st, v, now());
   need(!approve || !high || note.trim(), "no_reason", "Say why you verify it with what weighs high", "اذكروا سبب التوثيق مع وجود ما يرجّح عالياً");
@@ -8225,8 +8225,8 @@ export function publishRules(st: State, a: Actor) {
   });
   const parts = [[added, "added", "أُضيفت"], [changed, "updated", "حُدّثت"], [back, "turned back on", "أُعيد تفعيلها"], [retired, "retired", "أُوقفت"]] as const;
   const said = parts.filter(([ids]) => ids.length);
-  if (said.length) audit(st, a, "admin", b(`Sila's document rules published: ${said.map(([ids, en]) => `${en} ${ids.join(", ")}`).join("; ")}`,
-    `نُشرت قواعد المستندات: ${said.map(([ids, , ar]) => `${ar} ${ids.join("، ")}`).join("؛ ")}`));
+  if (said.length) audit(st, a, "admin", b(`Sila's document rules published: ${said.map(([ids, en]) => `${en} ${listIn(ids, "en", { and: false })}`).join("; ")}`,
+    `نُشرت قواعد المستندات: ${said.map(([ids, , ar]) => `${ar} ${listIn(ids, "ar", { and: false })}`).join("؛ ")}`));
   return { added, changed, retired, back };
 }
 
@@ -8277,7 +8277,7 @@ export function decideRegChange(st: State, a: Actor, id: string, outcome: "no_ch
   c.decided = { by: a.person, at: now(), note: why, rules: changed };
   audit(st, a, "admin", outcome === "no_change"
     ? b(`Reviewed the change to ${c.title.en} (${c.publisher.en}): no change to the rules. ${why}`, `راجع التغيير في ${c.title.ar} (${c.publisher.ar}): لا تغيير في القواعد. ${why}`)
-    : b(`Reviewed the change to ${c.title.en} (${c.publisher.en}): rules ${changed.join(", ")}. ${why}`, `راجع التغيير في ${c.title.ar} (${c.publisher.ar}): القواعد ${changed.join("، ")}. ${why}`));
+    : b(`Reviewed the change to ${c.title.en} (${c.publisher.en}): rules ${listIn(changed, "en", { and: false })}. ${why}`, `راجع التغيير في ${c.title.ar} (${c.publisher.ar}): القواعد ${listIn(changed, "ar", { and: false })}. ${why}`));
 }
 
 // ------------------------------------------------------------------ messages

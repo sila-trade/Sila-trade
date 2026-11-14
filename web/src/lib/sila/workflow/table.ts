@@ -1,5 +1,6 @@
 import type { Mode, Payment } from "../types";
 import { eventWords, holds, ORDERS, type Choices, type Order } from "./flows";
+import { listIn } from "../../i18n";
 
 /**
  * The chronology the orders give each configuration a file can be opened with, as the reviewed table
@@ -110,5 +111,5 @@ const when = (o: Order) => {
     w.drawn === false && "not a further shipment under a credit on another file",
     w.multimodal && "under one multimodal bill from origin",
   ].filter(Boolean);
-  return parts.length ? parts.join(", ") : "always";
+  return parts.length ? listIn(parts, "en", { and: false }) : "always";
 };

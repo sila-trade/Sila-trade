@@ -1,7 +1,7 @@
 import { spellOut } from "./spell";
 import { fmtDate, kwDay, kwDays } from "../format";
 import { agenciesAct, agenciesOn, clock } from "./env";
-import { type Bi, arN, enDays, lowerFirst } from "../i18n";
+import { type Bi, arN, enDays, lowerFirst, listIn } from "../i18n";
 import { docOf, hasArrived, isDeclared, isOpen, landIn, measuresOn, RELEASED_BY, shipped, CHECK } from "./engine";
 import { PERIODS } from "./periods";
 import { DESK, type Desk, type DeskCheck, GERMPLASM, MEDICAL_DEVICES, PLAN_RULES, type Step, VET_POSTS } from "./desk";
@@ -368,8 +368,8 @@ function pafnChecks(st: State, s: Shipment, o: Org): AgencyCheck[] {
   const missing = food.filter((l) => !l.batch || !l.expires);
   out.push({ key: "pl", doc: "PL", ...by(art6("15", "54.1")), label: b("Packing list gives each item's batch and expiry", "قائمة التعبئة تذكر تشغيلة كل صنف وتاريخ انتهائه"),
     ...(!pl ? { state: "pending" as const, detail: waiting(b("Packing list", "قائمة التعبئة")) }
-      : missing.length ? { state: "fail" as const, detail: b(`No batch number or expiry date for ${missing.map((l) => l.desc.en).join(", ")}`, `لا رقم تشغيلة ولا تاريخ انتهاء لـ${missing.map((l) => l.desc.ar).join("، ")}`) }
-        : { state: "pass" as const, detail: b(`${food.length} item${food.length === 1 ? "" : "s"}: ${food.map((l) => l.batch).join(", ")}`, `${arN(food.length, ["صنف واحد", "صنفان", "أصناف", "صنفاً"])}: ${food.map((l) => l.batch).join("، ")}`) }) });
+      : missing.length ? { state: "fail" as const, detail: b(`No batch number or expiry date for ${listIn(missing.map((l) => l.desc.en), "en")}`, `لا رقم تشغيلة ولا تاريخ انتهاء لـ${listIn(missing.map((l) => l.desc.ar), "ar")}`) }
+        : { state: "pass" as const, detail: b(`${food.length} item${food.length === 1 ? "" : "s"}: ${listIn(food.map((l) => l.batch), "en", { and: false })}`, `${arN(food.length, ["صنف واحد", "صنفان", "أصناف", "صنفاً"])}: ${listIn(food.map((l) => l.batch), "ar", { and: false })}`) }) });
   // the health certificate covers the batches on the packing list
   const batches = food.map((l) => l.batch).filter(Boolean) as string[];
   const uncovered = hc?.covers?.batches ? batches.filter((x) => !hc.covers!.batches!.includes(x)) : [];
@@ -377,7 +377,7 @@ function pafnChecks(st: State, s: Shipment, o: Org): AgencyCheck[] {
     ...(!hc ? { state: "pending" as const, detail: waiting(b("Health certificate", "الشهادة الصحية")) }
       // a certificate that names no batches can't be matched to the packing list's: nothing passes on an empty field
       : batches.length && !hc.covers?.batches?.length ? { state: "warn" as const, detail: b("Lists no batch numbers, so it can't be matched to the goods on the packing list", "لا تذكر أرقام التشغيلات، فلا يمكن مطابقتها بالبضاعة في قائمة التعبئة") }
-      : uncovered.length ? { state: "fail" as const, detail: b(`Doesn't cover batch ${uncovered.join(", ")} on the packing list`, `لا تشمل التشغيلة ${uncovered.join("، ")} المذكورة في قائمة التعبئة`) }
+      : uncovered.length ? { state: "fail" as const, detail: b(`Doesn't cover batch ${listIn(uncovered, "en", { and: false })} on the packing list`, `لا تشمل التشغيلة ${listIn(uncovered, "ar", { and: false })} المذكورة في قائمة التعبئة`) }
         : { state: "pass" as const, detail: b(`${hc.number} · ${hc.covers?.packages ?? "all"} packages`, `${hc.number} · ${hc.covers?.packages == null ? "كل الطرود" : `الطرود ${hc.covers.packages}`}`) }) });
   // it can be verified with the authority that issued it
   out.push({ key: "hc-verify", doc: "HEALTH", ...by(art6("19", "54.3")), label: b("Health certificate can be verified with the issuing authority", "يمكن التحقق من الشهادة الصحية لدى الجهة المصدرة"),
@@ -436,9 +436,9 @@ function paiChecks(st: State, s: Shipment, o: Org): AgencyCheck[] {
   out.push({ key: "tir-covers", doc: "KTIR", ...by(ks("3", "4")), label: b("Report covers this consignment: its models and quantity", "التقرير يشمل هذه الشحنة: طرازاتها وكميتها"),
     ...(!r ? { state: "pending" as const, detail: waiting(name) }
       : other ? { state: "fail" as const, detail: b(`${r.number} was already used on ${forAgency(st, other, o) ? other.id : "another consignment"}${otherDoc?.covers?.qty ? ` (${otherDoc.covers.qty.toLocaleString("en")} ${lines[0]?.unit ?? ""})` : ""}`, `${r.number} استُخدم سابقاً في ${forAgency(st, other, o) ? other.id : "شحنة أخرى"}${otherDoc?.covers?.qty ? ` (${otherDoc.covers.qty.toLocaleString("en")} ${lines[0]?.unit ?? ""})` : ""}`) }
-        : notCovered.length ? { state: "fail" as const, detail: b(`Doesn't cover model ${notCovered.join(", ")} on the invoice`, `لا يشمل الطراز ${notCovered.join("، ")} المذكور في الفاتورة`) }
+        : notCovered.length ? { state: "fail" as const, detail: b(`Doesn't cover model ${listIn(notCovered, "en", { and: false })} on the invoice`, `لا يشمل الطراز ${listIn(notCovered, "ar", { and: false })} المذكور في الفاتورة`) }
           : r.covers?.qty !== undefined && r.covers.qty < qty ? { state: "fail" as const, detail: b(`Covers ${r.covers.qty.toLocaleString("en")}, but the invoice has ${qty.toLocaleString("en")}`, `يشمل ${r.covers.qty.toLocaleString("en")}، لكن الفاتورة فيها ${qty.toLocaleString("en")}`) }
-            : { state: "pass" as const, detail: b(`${models.length ? models.join(", ") : "All lines"} · ${qty.toLocaleString("en")} ${lines[0]?.unit ?? ""}`, `${models.length ? models.join("، ") : "كل البنود"} · ${qty.toLocaleString("en")}`) }) });
+            : { state: "pass" as const, detail: b(`${models.length ? listIn(models, "en", { and: false }) : "All lines"} · ${qty.toLocaleString("en")} ${lines[0]?.unit ?? ""}`, `${models.length ? listIn(models, "ar", { and: false }) : "كل البنود"} · ${qty.toLocaleString("en")}`) }) });
   // the technical evaluation behind it, or an exemption
   const valid = r?.ter?.tested ? kwDays(s.eta ?? new Date(clock()).toISOString(), r.ter.tested) <= (r.ter.cb ? 3 : 2) * 365 : false;
   out.push({ key: "ter", doc: "KTIR", ...by(ks(r?.gcc ? "D" : "2")), label: b("Technical evaluation valid on arrival", "التقييم الفني ساري عند الوصول"),
@@ -459,7 +459,7 @@ function paiChecks(st: State, s: Shipment, o: Org): AgencyCheck[] {
     out.push({ key: "gmark", doc: "GTEC", ...by(cite("gso-lvd")), label: b("G-mark: a notified body's certificate for the models, in force on arrival", "علامة G: شهادة جهة مُخطَرة للطرازات، سارية عند الوصول"),
       ...(!g ? { state: "pending" as const, detail: waiting(certName) }
         : lapsed ? { state: "fail" as const, detail: b(`${g.number} runs out on ${de(g.validUntil)}, before the goods arrive`, `${g.number} تنتهي في ${da(g.validUntil)}، قبل وصول البضاعة`) }
-          : gMissing.length ? { state: "fail" as const, detail: b(`Doesn't cover model ${gMissing.join(", ")}`, `لا تشمل الطراز ${gMissing.join("، ")}`) }
+          : gMissing.length ? { state: "fail" as const, detail: b(`Doesn't cover model ${listIn(gMissing, "en", { and: false })}`, `لا تشمل الطراز ${listIn(gMissing, "ar", { and: false })}`) }
             : { state: "pass" as const, detail: b(`${g.number}${g.issuingBody ? ` · ${g.issuingBody.en}` : ""}${g.validUntil ? ` · valid to ${de(g.validUntil)}` : ""}`, `${g.number}${g.issuingBody ? ` · ${g.issuingBody.ar}` : ""}${g.validUntil ? ` · سارية حتى ${da(g.validUntil)}` : ""}`) }) });
   }
   // inspected before the goods left
@@ -516,8 +516,8 @@ const CHECKS: Record<DeskCheck["kind"], (st: State, s: Shipment, o: Org, c: Desk
     const inv = docOf(st, s, "INV"), lines = invLines(st, s, o);
     const missing = lines.filter((l) => !l.batch || !l.produced || !l.expires);
     return [check(c, !inv ? { state: "pending", detail: waiting(b("Invoice", "الفاتورة")) }
-      : missing.length ? { state: "fail", detail: b(`No batch number, manufacturing or expiry date for ${missing.map((l) => l.desc.en).join(", ")}`, `لا رقم تشغيلة أو تاريخ صنع أو انتهاء لـ${missing.map((l) => l.desc.ar).join("، ")}`) }
-        : { state: "pass", detail: b(`${lines.length} item${lines.length === 1 ? "" : "s"}: ${lines.map((l) => l.batch).join(", ")}`, `${arN(lines.length, ["صنف واحد", "صنفان", "أصناف", "صنفاً"])}: ${lines.map((l) => l.batch).join("، ")}`) })];
+      : missing.length ? { state: "fail", detail: b(`No batch number, manufacturing or expiry date for ${listIn(missing.map((l) => l.desc.en), "en")}`, `لا رقم تشغيلة أو تاريخ صنع أو انتهاء لـ${listIn(missing.map((l) => l.desc.ar), "ar")}`) }
+        : { state: "pass", detail: b(`${lines.length} item${lines.length === 1 ? "" : "s"}: ${listIn(lines.map((l) => l.batch), "en", { and: false })}`, `${arN(lines.length, ["صنف واحد", "صنفان", "أصناف", "صنفاً"])}: ${listIn(lines.map((l) => l.batch), "ar", { and: false })}`) })];
   },
   // a certificate covers every batch the invoice gives
   "covers-batches": (st, s, o, c) => {
@@ -527,8 +527,8 @@ const CHECKS: Record<DeskCheck["kind"], (st: State, s: Shipment, o: Org, c: Desk
     const uncovered = d?.covers?.batches ? batches.filter((x) => !d.covers!.batches!.includes(x)) : [];
     return [check(c, !d ? { state: "pending", detail: waiting(name) }
       : batches.length && !d.covers?.batches?.length ? { state: "warn", detail: b("Lists no batch numbers, so it can't be matched to the goods on the invoice", "لا تذكر أرقام التشغيلات، فلا يمكن مطابقتها بالبضاعة في الفاتورة") }
-        : uncovered.length ? { state: "fail", detail: b(`Doesn't cover batch ${uncovered.join(", ")} on the invoice`, `لا تشمل التشغيلة ${uncovered.join("، ")} المذكورة في الفاتورة`) }
-          : { state: "pass", detail: b(`${d.number}${batches.length ? ` · ${batches.join(", ")}` : ""}`, `${d.number}${batches.length ? ` · ${batches.join("، ")}` : ""}`) })];
+        : uncovered.length ? { state: "fail", detail: b(`Doesn't cover batch ${listIn(uncovered, "en", { and: false })} on the invoice`, `لا تشمل التشغيلة ${listIn(uncovered, "ar", { and: false })} المذكورة في الفاتورة`) }
+          : { state: "pass", detail: b(`${d.number}${batches.length ? ` · ${listIn(batches, "en", { and: false })}` : ""}`, `${d.number}${batches.length ? ` · ${listIn(batches, "ar", { and: false })}` : ""}`) })];
   },
   // an approval covers the models the invoice gives
   "covers-models": (st, s, o, c) => {
@@ -538,8 +538,8 @@ const CHECKS: Record<DeskCheck["kind"], (st: State, s: Shipment, o: Org, c: Desk
     const notCovered = d?.covers?.models?.length ? models.filter((m) => !d.covers!.models!.includes(m)) : [];
     return [check(c, !d ? { state: "pending", detail: waiting(name) }
       : models.length && !d.covers?.models?.length ? { state: "warn", detail: b("Lists no models, so it can't be matched to the invoice", "لا تذكر طرازات، فلا يمكن مطابقتها بالفاتورة") }
-        : notCovered.length ? { state: "fail", detail: b(`Doesn't cover model ${notCovered.join(", ")} on the invoice`, `لا تشمل الطراز ${notCovered.join("، ")} المذكور في الفاتورة`) }
-          : { state: "pass", detail: b(`${d.number}${models.length ? ` · ${models.join(", ")}` : ""}`, `${d.number}${models.length ? ` · ${models.join("، ")}` : ""}`) })];
+        : notCovered.length ? { state: "fail", detail: b(`Doesn't cover model ${listIn(notCovered, "en", { and: false })} on the invoice`, `لا تشمل الطراز ${listIn(notCovered, "ar", { and: false })} المذكور في الفاتورة`) }
+          : { state: "pass", detail: b(`${d.number}${models.length ? ` · ${listIn(models, "en", { and: false })}` : ""}`, `${d.number}${models.length ? ` · ${listIn(models, "ar", { and: false })}` : ""}`) })];
   },
   // a document its law asks is on the file
   "on-file": (st, s, _o, c) => {
@@ -553,7 +553,7 @@ const CHECKS: Record<DeskCheck["kind"], (st: State, s: Shipment, o: Org, c: Desk
     if (!live.length) return [];
     const post = POSTS[s.post]?.name ?? b(s.post, s.post);
     return [check(c, VET_POSTS.includes(s.post) ? { state: "pass", detail: b(`Arriving at ${post.en}, which has a veterinary quarantine`, `تصل إلى ${post.ar}، وفيه محجر بيطري`) }
-      : { state: "fail", fixed: false, detail: b(`${post.en} has no veterinary quarantine: live animals enter only at ${VET_POSTS.map((p) => POSTS[p].name.en).join(", ")}`, `لا محجر بيطري في ${post.ar}: لا تدخل الحيوانات الحية إلا من ${VET_POSTS.map((p) => POSTS[p].name.ar).join("، ")}`) })];
+      : { state: "fail", fixed: false, detail: b(`${post.en} has no veterinary quarantine: live animals enter only at ${listIn(VET_POSTS.map((p) => POSTS[p].name.en), "en")}`, `لا محجر بيطري في ${post.ar}: لا تدخل الحيوانات الحية إلا من ${listIn(VET_POSTS.map((p) => POSTS[p].name.ar), "ar")}`) })];
   },
 };
 

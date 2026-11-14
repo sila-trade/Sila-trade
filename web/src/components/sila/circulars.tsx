@@ -4,7 +4,7 @@ import { useT } from "@/components/i18n-provider";
 import { useSay } from "@/components/sila/bits";
 import { btn, Card, CardHeader, cx, field, label, Modal } from "@/components/ui";
 import { fmtDate, kwDay } from "@/lib/format";
-import { upperFirst } from "@/lib/i18n";
+import { upperFirst, listIn } from "@/lib/i18n";
 import { COUNTRY } from "@/lib/sila/catalog";
 import { clock } from "@/lib/sila/env";
 import { isGov } from "@/lib/sila/gov";
@@ -43,7 +43,7 @@ export function ImpactOf({ st, text }: { st: State; text: string }) {
       {x.goods.length > 0 && row(say(L_CIRCULARS_UI.goodsNamed), x.goods.map((g) => L(g.name)).join(say(L_CIRCULARS_UI.text)))}
       {x.countries.length > 0 && row(say(L_CIRCULARS_UI.countries), x.countries.map((c) => L(country(c))).join(say(L_CIRCULARS_UI.text)))}
       {row(say(L_CIRCULARS_UI.requirements), x.requirements.length ? byBody(x.requirements).map(([body, n]) => `${L(bodyShort(body))} (${n})`).join(say(L_CIRCULARS_UI.text)) : say(L_CIRCULARS_UI.none))}
-      {row(say(L_CIRCULARS_UI.openFiles), x.files.length ? x.files.join(", ") : say(L_CIRCULARS_UI.none))}
+      {row(say(L_CIRCULARS_UI.openFiles), x.files.length ? listIn(x.files, "en", { and: false }) : say(L_CIRCULARS_UI.none))}
     </dl>
   );
 }
@@ -77,7 +77,7 @@ export function ReadingOf({ st, r }: { st: State; r: CircularReading }) {
   return (
     <div className="rounded-lg border border-line bg-surface-2/60 px-3 py-2.5 text-[12.5px]">
       <div className="font-medium">{say(L_CIRCULARS_UI.silaRead)}: {head}{head && r.issued ? `, ${fmtDate(r.issued, lang)}` : ""}{head || r.issued ? ": " : ""}{what}</div>
-      {r.action !== "lift" && r.hs.length > 0 && <div className="mt-0.5 text-faint"><span className="ltr font-mono">{r.hs.map(dotted).join(", ")}</span></div>}
+      {r.action !== "lift" && r.hs.length > 0 && <div className="mt-0.5 text-faint"><span className="ltr font-mono">{listIn(r.hs.map(dotted), "en", { and: false })}</span></div>}
       {r.missing.length > 0 && <div className="mt-0.5 text-muted">{say(couldntReadWords(r.missing.map((m) => missingOf(r, m))))}</div>}
     </div>
   );
@@ -99,7 +99,7 @@ export function BanForm({ st, open, onClose, text, change }: { st: State; open: 
   const r = useMemo(() => change?.proposal ?? readCircular(st, text, change?.source), [st, text, change]);
   const bodies = Object.values(st.orgs).filter((o) => isGov(st, o.id));
   const [f, setF] = useState(() => ({ body: r.body ?? "kgac", ref: r.ref ?? "", issued: r.issued ?? kwDay(clock()), url: change?.url ?? "", action: (r.action === "test" ? "test" : "ban") as Measure["action"],
-    productEn: r.product?.en ?? "", productAr: r.product?.ar ?? "", hazardEn: r.hazard?.en ?? "", hazardAr: r.hazard?.ar ?? "", hs: r.hs.join(", "), countries: r.countries }));
+    productEn: r.product?.en ?? "", productAr: r.product?.ar ?? "", hazardEn: r.hazard?.en ?? "", hazardAr: r.hazard?.ar ?? "", hs: listIn(r.hs, "en", { and: false }), countries: r.countries }));
   const hs = f.hs.split(/[\s,،;]+/).map((c) => c.replace(/\D/g, "")).filter(Boolean);
   const reaches = filesUnder(st, hs, f.countries).length;
   const ok = !!f.ref.trim() && !!f.productEn.trim() && !!f.hazardEn.trim() && hs.length > 0;
@@ -223,7 +223,7 @@ export function Circulars({ st }: { st: State }) {
                 <div className="min-w-0 flex-1 basis-72 text-[12.5px]">
                   <div className="text-[13.5px] font-semibold">{o ? L(o.short) : m.org} {m.ref}</div>
                   <div className="mt-0.5 text-muted">{m.action === "test" ? say(L_CIRCULARS_UI.everyConsignmentSampled2) : say(L_CIRCULARS_UI.importsSuspended2)} · {L(m.product)} · {upperFirst(L(m.hazard))} · {fmtDate(m.since, lang)}</div>
-                  <div className="mt-0.5 text-faint"><span className="ltr font-mono">{codes.map(dotted).join(", ")}</span>{lands.length ? ` · ${lands.map((c) => L(country(c))).join(say(L_CIRCULARS_UI.text))}` : ""}</div>
+                  <div className="mt-0.5 text-faint"><span className="ltr font-mono">{listIn(codes.map(dotted), "en", { and: false })}</span>{lands.length ? ` · ${lands.map((c) => L(country(c))).join(say(L_CIRCULARS_UI.text))}` : ""}</div>
                 </div>
                 <button onClick={() => setLifting({ body: m.org, lifts: [m.ref] })} className={cx(btn.ghost, "px-3 py-1.5 text-[12.5px]")}>{say(L_CIRCULARS_UI.theBodyLiftedIt)}</button>
               </li>

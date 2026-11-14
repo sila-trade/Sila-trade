@@ -18,6 +18,7 @@ export { roleOn };
 import { partyLabel } from "@/lib/sila/plan";
 import { RELEASE_UI } from "@/lib/sila/broker-ui";
 import { UI } from "@/lib/sila/ui-words";
+import { listIn } from "@/lib/i18n";
 export { partyLabel };
 
 
@@ -44,7 +45,7 @@ function Picker({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => void }
   const [held, setHeld] = useState<string[]>([]);
   const toggle = (xs: string[], set: (v: string[]) => void, x: string) => set(xs.includes(x) ? xs.filter((y) => y !== x) : [...xs, x]);
   const name = (org: string) => L(partyLabel(st, s, org)), bi = (org: string) => partyLabel(st, s, org);
-  const join = (xs: string[]) => (lang === "ar" ? xs.join("، ") : xs.join(", "));
+  const join = (xs: string[]) => listIn(xs, lang === "ar" ? "ar" : "en", { and: false });
   const docName = (id: string) => L(docOn(s, st.docs[id].type));
   // each picked document to the parties that use it (or had its earlier version) and don't have it yet
   const route = (ids: string[]) => ids.map((d) => ({ doc: d, to: targets.filter((o) => needsDoc(st, s, o, d) && !seesDoc(st, s, o, d)) })).filter((x) => x.to.length);

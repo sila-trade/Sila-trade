@@ -1,4 +1,4 @@
-import { type Bi, arFiles, arN, owns } from "../i18n";
+import { type Bi, arFiles, arN, owns, listIn } from "../i18n";
 import { fmtDate } from "../format";
 import { regimeOf } from "./agency";
 import { POSTS } from "./catalog";
@@ -12,7 +12,7 @@ import type { Me } from "./types";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 const day = (iso: string) => b(fmtDate(iso, "en"), fmtDate(iso, "ar"));
-const list = (xs: string[]) => b(xs.join(", "), xs.join("، "));
+const list = (xs: string[]) => b(listIn(xs, "en", { and: false }), listIn(xs, "ar", { and: false }));
 
 // registering
 /** The password still too short, as typed. */

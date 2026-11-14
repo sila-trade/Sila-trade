@@ -1,6 +1,7 @@
 import { spellOut } from "./spell";
 import type { Bi } from "../i18n";
 import type { Goods } from "./types";
+import { listIn } from "../i18n";
 
 // Sila's regulatory corpus (docs/adr/0025): the bodies that take part in an import into Kuwait, the instruments they act
 // under, and how a rule cites them. The texts themselves, article by article as their publishers print them, are in
@@ -434,9 +435,9 @@ export function citeText(cs: Cite[]): Bi {
     if (!arts.length) return s;
     const u = unitOf(law);
     const plain = arts.every((a) => /^\d+(\(\d+\))?$/.test(a));
-    const list = u === "item" ? b(`item ${arts.join(", ")}`, `البند ${arts.join("، ")}`)
-      : u === "sec" ? b(arts.map((a) => `§${a}`).join(", "), arts.map((a) => `القسم ${a}`).join("، "))
-        : plain ? b(`Art. ${arts.join(", ")}`, `المادة ${arts.join("، ")}`) : { en: arts.map((a) => articleName(a, law).en).join(", "), ar: arts.map((a) => articleName(a, law).ar).join("، ") };
+    const list = u === "item" ? b(`item ${listIn(arts, "en", { and: false })}`, `البند ${listIn(arts, "ar", { and: false })}`)
+      : u === "sec" ? b(listIn(arts.map((a) => `§${a}`), "en", { and: false }), listIn(arts.map((a) => `القسم ${a}`), "ar", { and: false }))
+        : plain ? b(`Art. ${listIn(arts, "en", { and: false })}`, `المادة ${listIn(arts, "ar", { and: false })}`) : { en: listIn(arts.map((a) => articleName(a, law).en), "en", { and: false }), ar: listIn(arts.map((a) => articleName(a, law).ar), "ar", { and: false }) };
     return b(`${s.en}, ${list.en}`, `${s.ar}، ${list.ar}`);
   });
   return { en: parts.map((p) => p.en).join("; "), ar: parts.map((p) => p.ar).join("؛ ") };

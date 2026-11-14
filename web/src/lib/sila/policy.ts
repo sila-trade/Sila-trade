@@ -12,6 +12,7 @@ import { certsToBank, originalsOwed } from "./originals";
 import { isAdmin, isLicensed } from "./roles";
 import type { BankSet, ChecklistItem, Doc, DocType, DutyBasis, JoinAsk, JoinLink, Org, Person, Shipment, State, Verification } from "./types";
 import { bankAtWork, bankSpace, CUSTOMS, docsOn, seesDoc, sentFromFile, getsLater, usersOf } from "./view";
+import { listIn } from "../i18n";
 
 /** A party in the trade chain outside the importer's side and the government: a supplier, forwarder, line, agent or bank. */
 export const inChain = (st: Pick<State, "orgs">, org: string) => {
@@ -1022,8 +1023,8 @@ export function licenceEndBlock(st: Pick<State, "orgs" | "people"> & { shipments
   if (o?.kind !== "broker" || !isLicensed(p) || Object.values(st.people).some((x) => x.org === p.org && !x.left && x.id !== p.id && isLicensed(x))) return null;
   const waiting = (st.shipments ?? []).filter((s) => s.broker === p.org && !s.cancelled && !isDeclared(s)).map((s) => s.id);
   if (!waiting.length) return null;
-  const files = waiting.length > 3 ? `${waiting.slice(0, 3).join(", ")} and ${waiting.length - 3} more` : waiting.join(", ");
-  const filesAr = waiting.length > 3 ? `${waiting.slice(0, 3).join("، ")} و${waiting.length - 3} غيرها` : waiting.join("، ");
+  const files = waiting.length > 3 ? `${listIn(waiting.slice(0, 3), "en", { and: false })} and ${waiting.length - 3} more` : listIn(waiting, "en", { and: false });
+  const filesAr = waiting.length > 3 ? `${listIn(waiting.slice(0, 3), "ar", { and: false })} و${waiting.length - 3} غيرها` : listIn(waiting, "ar", { and: false });
   return { code: "licensed_first", reason: who === "own"
     ? { en: `You are the only licensed broker at ${o.short.en}, and ${files} wait for a declaration you approve: add another licensed broker first`, ar: `أنتم المخلّص المرخّص الوحيد في ${o.short.ar}، و${filesAr} بانتظار بيان تعتمدونه: أضيفوا مخلّصاً مرخّصاً آخر أولاً` }
     : { en: `${p.name.en} is the only licensed broker at ${o.short.en}, and ${files} wait for a declaration they approve: add another licensed broker first`, ar: `${p.name.ar} المخلّص المرخّص الوحيد في ${o.short.ar}، و${filesAr} بانتظار بيان يعتمده: أضيفوا مخلّصاً مرخّصاً آخر أولاً` } };

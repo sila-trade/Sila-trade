@@ -1,4 +1,4 @@
-import { type Bi, listBi, lowerFirst, owns, upperFirst } from "../i18n";
+import { type Bi, listBi, lowerFirst, owns, upperFirst, listIn } from "../i18n";
 import { fmtDate } from "../format";
 import { readField, isBill } from "./catalog";
 import { agentOf, isOpen, underHouseBill } from "./engine";
@@ -79,7 +79,7 @@ export function checklistRowWords(st: State, s: Shipment, it: ChecklistItem, a: 
     requiredBy: agencyOf(it) ? b(`Required by ${agencyOf(it)!.en}`, `الجهة المختصة: ${agencyOf(it)!.ar}`) : undefined,
     status,
     ebl,
-    seenBy: seen ? (seen.length ? b(`Seen by ${seen.map((x) => x.en).join(", ")}`, `يطّلع عليه ${seen.map((x) => x.ar).join("، ")}`) : b("Not sent on yet", "لم يُرسل بعد")) : undefined,
+    seenBy: seen ? (seen.length ? b(`Seen by ${listIn(seen.map((x) => x.en), "en")}`, `يطّلع عليه ${listIn(seen.map((x) => x.ar), "ar")}`) : b("Not sent on yet", "لم يُرسل بعد")) : undefined,
     draft: !bl ? undefined : bl.doc ? b(`Being amended by ${who(bl.issuer).en}`, `يعدّلها ${who(bl.issuer).ar}`)
       : bl.state === "checking" ? b(`Draft with ${who(bl.shipper).en} to check`, `المسودة لدى ${who(bl.shipper).ar} للمراجعة`)
       : bl.state === "changes" ? b(`${upperFirst(who(bl.shipper).en)} asked for a change`, `طلب ${who(bl.shipper).ar} تعديلاً`)

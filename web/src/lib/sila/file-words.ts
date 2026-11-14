@@ -1,4 +1,4 @@
-import { type Bi, arDocs, arDocsOf, arN, lowerFirst, upperFirst } from "../i18n";
+import { type Bi, arDocs, arDocsOf, arN, listBi, listIn, lowerFirst, upperFirst } from "../i18n";
 import { fmtDate, fmtFils, relDays } from "../format";
 import { agencyWhen, forAgency } from "./agency";
 import { answersCall, bankCalls, creditConfirmed, creditOf } from "./bank";
@@ -47,9 +47,9 @@ export function customsCardWords(st: Pick<State, "orgs" | "docs">, s: Shipment, 
     viewed: last ? b(`${views.length} time${views.length > 1 ? "s" : ""}, last ${relDays(last, "en", now)}`, `${arN(views.length, ["مرة واحدة", "مرتان", "مرات", "مرة"])}، آخرها ${relDays(last, "ar", now)}`) : b("not yet", "ليس بعد"),
     // an agency gets the file at its own milestone, later than the post: when, for each one it hasn't reached
     agencyWhen: s.customs.shared ? agencies.filter((o) => !s.customs.agencies?.includes(o.id)).map(agencyWhen) : [],
-    alsoSeen: atCustoms(s) && agencies.length && !canShare ? b(`Also seen${arrived ? "" : " before arrival"} by ${agencies.map((o) => govName(o).en).join(" and ")}, for ${agencies.length > 1 ? "their" : "its"} release of the goods`, `تطّلع عليه أيضاً${arrived ? "" : " قبل الوصول"} ${agencies.map((o) => govName(o).ar).join(" و")} لإفراجها عن البضاعة`) : undefined,
+    alsoSeen: atCustoms(s) && agencies.length && !canShare ? b(`Also seen${arrived ? "" : " before arrival"} by ${agencies.map((o) => govName(o).en).join(" and ")}, for ${agencies.length > 1 ? "their" : "its"} release of the goods`, `تطّلع عليه أيضاً${arrived ? "" : " قبل الوصول"} ${listIn(agencies.map((o) => govName(o).ar), "ar")} لإفراجها عن البضاعة`) : undefined,
     // what goes with it: the documents in now that the post and the agencies use
-    theySee: names("en").length ? b(`They see ${names("en").join(", ")}. Documents that come in later follow as the file sends them.`, `يطّلعون على ${names("ar").join("، ")}، وتلحقها المستندات التي تصل لاحقاً.`) : undefined,
+    theySee: names("en").length ? b(`They see ${listIn(names("en"), "en")}. Documents that come in later follow as the file sends them.`, `يطّلعون على ${listIn(names("ar"), "ar")}، وتلحقها المستندات التي تصل لاحقاً.`) : undefined,
   };
 }
 
@@ -68,7 +68,7 @@ export function customsSwitchWords(st: Pick<State, "orgs" | "docs" | "posts">, s
   // the declaration the broker files: the importer's broker's, or, to the broker, its own
   const decl = org === s.importer ? b("your broker's declaration", "بيان مخلّصكم") : org === s.broker ? b("your declaration", "بيانكم") : b("the broker's declaration", "بيان المخلّص");
   const all = [`Customs at ${post.en}`, ...agencies.map((x) => x.en)];
-  const who = b(all.length > 1 ? `${all.slice(0, -1).join(", ")} and ${all[all.length - 1]}` : all[0], [`جمارك ${post.ar}`, ...agencies.map((x) => x.ar)].join(" و"));
+  const who = b(listIn(all, "en"), listIn([`جمارك ${post.ar}`, ...agencies.map((x) => x.ar)], "ar"));
   // (customs alone is one body: it sees the file and the documents it uses; with the agencies, they see it: manual runs
   // M1 F4 and M5 F46 read "Customs at Shuwaikh Port see it")
   const one = all.length === 1, see = one ? "sees" : "see", they = one ? "it uses" : "they use", them = one ? "it" : "them";
@@ -280,16 +280,16 @@ export const alsoToBankWords = (st: Pick<State, "orgs">, s: Pick<Shipment, "bank
   return b(`${bank.en}, presented with the last of the ${lc ? "credit's" : "collection's"} documents`, `${bank.ar}، ويُقدَّم مع آخر مستندات ${lc ? "الاعتماد" : "التحصيل"}`);
 };
 /** Whom a document goes to, and who sees it already. */
-export const toPartiesWords = (names: Bi[]): Bi => b(`To ${names.map((x) => x.en).join(", ")}`, `إلى ${names.map((x) => x.ar).join("، ")}`);
-export const seenByWords = (names: Bi[]): Bi => names.length ? b(`Seen by ${names.map((x) => x.en).join(", ")}`, `يطّلع عليه ${names.map((x) => x.ar).join("، ")}`) : b("Not sent on yet", "لم يُرسل بعد");
+export const toPartiesWords = (names: Bi[]): Bi => b(`To ${listIn(names.map((x) => x.en), "en")}`, `إلى ${listIn(names.map((x) => x.ar), "ar")}`);
+export const seenByWords = (names: Bi[]): Bi => names.length ? b(`Seen by ${listIn(names.map((x) => x.en), "en")}`, `يطّلع عليه ${listIn(names.map((x) => x.ar), "ar")}`) : b("Not sent on yet", "لم يُرسل بعد");
 
 /** Documents sent on as they come in: to whom, and when customs (and the agencies) get theirs. */
 // (customs' part a sentence of its own: "Customs from the supplier's invoice" read as a fragment, run L6 on Test, D452)
-export const sentOnToWords = (who: string[], gov: "share" | "invoice" | "", govName: Bi): Bi => b(`To ${who.join(", ")}${gov === "share" ? `. ${govName.en} get them once you share the file` : gov === "invoice" ? `. ${govName.en} get them from the supplier's invoice on` : ""}`,
-  `إلى ${who.join("، ")}${gov === "share" ? `. وتتلقاها ${govName.ar} بعد مشاركة الملف` : gov === "invoice" ? `. وتتلقاها ${govName.ar} ابتداءً من فاتورة المورد` : ""}`);
+export const sentOnToWords = (who: string[], gov: "share" | "invoice" | "", govName: Bi): Bi => b(`To ${listIn(who, "en")}${gov === "share" ? `. ${govName.en} get them once you share the file` : gov === "invoice" ? `. ${govName.en} get them from the supplier's invoice on` : ""}`,
+  `إلى ${listIn(who, "ar")}${gov === "share" ? `. وتتلقاها ${govName.ar} بعد مشاركة الملف` : gov === "invoice" ? `. وتتلقاها ${govName.ar} ابتداءً من فاتورة المورد` : ""}`);
 /** After the filing: the step the goods are at now, or what holds them. */
 export const nowWords = (step: Bi): Bi => b(`Now: ${step.en.toLowerCase()}`, `الآن: ${step.ar}`);
-export const heldByWords = (steps: Bi[]): Bi => b(`Held: ${steps.map((x) => x.en.toLowerCase()).join(", ")}`, `محتجزة: ${steps.map((x) => x.ar).join("، ")}`);
+export const heldByWords = (steps: Bi[]): Bi => b(`Held: ${listIn(steps.map((x) => x.en.toLowerCase()), "en", { and: false })}`, `محتجزة: ${listIn(steps.map((x) => x.ar), "ar", { and: false })}`);
 /** A party that sends the reader's documents for it, since when (some of them, or all). */
 export const sendsForYouWords = (them: Bi, at: string, n?: number): Bi => n !== undefined
   ? b(`${them.en} sends ${n} of your documents for you, since ${fmtDate(at, "en")}.`, `يرسل ${them.ar} ${arDocsOf(n, true)} من مستنداتكم عنكم منذ ${fmtDate(at, "ar")}.`)
@@ -316,7 +316,7 @@ export function sharedWithWords(st: State, a: Actor, s: Shipment, type: DocType)
   if (a.org !== s.importer) return [];
   const targets = releaseTargets(st, a, s);
   const to = usersOf(st, s, type).filter((o) => targets.includes(o)).map((o) => partyLabel(st, s, o));
-  return to.length ? [{ label: b("Then seen by", "ثم يطّلع عليه"), value: b(to.map((x) => x.en).join(", "), to.map((x) => x.ar).join("، ")) }] : [];
+  return to.length ? [{ label: b("Then seen by", "ثم يطّلع عليه"), value: listBi(to) }] : [];
 }
 /** Who, besides the importer, sees a document on the file. */
 export const seenByOf = (st: State, s: Shipment, docId: string, a: Actor) => releaseTargets(st, a, s).filter((o) => seesDoc(st, s, o, docId));

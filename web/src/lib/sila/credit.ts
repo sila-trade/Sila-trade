@@ -1,5 +1,5 @@
 import { fmtDate, fmtNum } from "../format";
-import { type Bi, lowerFirst } from "../i18n";
+import { type Bi, lowerFirst, listIn } from "../i18n";
 import { COUNTRY, docOn, MODE, POSTS, CARRIAGE_TYPES } from "./catalog";
 import { creditCallsFor, docOf, paperOf } from "./engine";
 import { incotermOf, termsOf } from "./incoterms";
@@ -33,7 +33,7 @@ export function creditDetails(st: Pick<State, "docs" | "orgs" | "papers">, s: Sh
     [imp.name.ar, cr && `سجل تجاري ${cr}`, il?.number && `رخصة استيراد ${il.number}${il.validUntil ? ` (سارية حتى ${fmtDate(il.validUntil, "ar")})` : ""}`].filter(Boolean).join(" · ")) });
   // the country once, where the city as entered already names it
   const place = (l: "en" | "ar") => { const c = exp?.city?.[l], k = country(exp?.country)?.[l]; return [c, k && !(c ?? "").includes(k) ? k : undefined]; };
-  if (exp) rows.push({ k: b("Beneficiary", "المستفيد"), v: b([exp.name.en, ...place("en")].filter(Boolean).join(", "), [exp.name.ar, ...place("ar")].filter(Boolean).join("، ")) });
+  if (exp) rows.push({ k: b("Beneficiary", "المستفيد"), v: b(listIn([exp.name.en, ...place("en")].filter(Boolean), "en", { and: false }), listIn([exp.name.ar, ...place("ar")].filter(Boolean), "ar", { and: false })) });
   // the beneficiary's bank, as its pro-forma states it: the bank the credit is advised to it through, and paid to
   if (pf?.payBank?.trim()) {
     const parts = (l: "en" | "ar") => [pf.payBank!.trim(), pf.payBic?.trim() && `SWIFT ${pf.payBic.trim().toUpperCase()}`, pf.payAccount?.trim() && `${l === "en" ? "account" : "الحساب"} ${pf.payAccount.trim()}`].filter(Boolean).join(" · ");
@@ -82,7 +82,7 @@ export function creditDetails(st: Pick<State, "docs" | "orgs" | "papers">, s: Sh
       ? (() => {
         const paid = term ? (termsOf(term)?.carriage === "seller" ? b("marked freight prepaid", "مؤشراً عليه أن أجرة الشحن مدفوعة مقدماً") : b("marked freight collect", "مؤشراً عليه أن أجرة الشحن تُدفع عند الوصول")) : undefined;
         const notify = b(`notify ${imp?.short.en ?? "the applicant"}`, `مع إخطار ${imp?.short.ar ?? "طالب الاعتماد"}`);
-        return b([`${name.en} to the order of ${bank.en}`, paid?.en, notify.en].filter(Boolean).join(", "), [`${name.ar} لأمر ${bank.ar}`, paid?.ar, notify.ar].filter(Boolean).join("، "));
+        return b(listIn([`${name.en} to the order of ${bank.en}`, paid?.en, notify.en].filter(Boolean), "en", { and: false }), listIn([`${name.ar} لأمر ${bank.ar}`, paid?.ar, notify.ar].filter(Boolean), "ar", { and: false }));
       })()
       : b(`${name.en} consigned to ${bank.en}, ${imp?.short.en ?? "the applicant"} notified`, `${name.ar} باسم ${bank.ar} مرسلاً إليه، مع إخطار ${imp?.short.ar ?? "طالب الاعتماد"}`);
     if (d === "INSCERT") return b(`${name.en} for at least 110% of the ${rule || "CIF"} value`, `${name.ar} بما لا يقل عن 110% من قيمة ${rule || "CIF"}`);
@@ -91,7 +91,7 @@ export function creditDetails(st: Pick<State, "docs" | "orgs" | "papers">, s: Sh
     if (d === "INV") {
       const own = creditCallsFor(st, s), what = [...(own.includes("COO") ? [] : [b("each line's origin", "منشأ كل بند")]),
         ...(own.includes("PL") ? [] : [b("each line's packages, net and gross weight, and the shipping marks", "طرود كل بند ووزنه الصافي والقائم، وعلامات الشحن")])];
-      return what.length ? b(`${name.en} stating ${what.map((x) => x.en).join(", ")}`, `${name.ar} تذكر ${what.map((x) => x.ar).join("، ")}`) : name;
+      return what.length ? b(`${name.en} stating ${listIn(what.map((x) => x.en), "en")}`, `${name.ar} تذكر ${listIn(what.map((x) => x.ar), "ar")}`) : name;
     }
     return name;
   };
