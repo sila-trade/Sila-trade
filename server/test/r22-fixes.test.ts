@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS, blEdits } from "@core/actions";
+import { FORM } from "./form";
 import { planFor } from "@core/plan";
 import { viewFor } from "@core/view";
 import { resetEnv, setEnv } from "@core/env";
@@ -25,7 +26,7 @@ const actor = (org: string) => ({ org, person: Object.values(st.people).find((p)
 const item = (id: string, t: string) => { const i = file(id).checklist.find((x) => x.type === t); if (!i) throw new Error(`${t} not asked: ${file(id).checklist.map((x) => x.type).join(",")}`); return i; };
 const pdf = (n: string) => ({ name: `${n}.pdf`, size: 1000, sha256: [...n].map((c) => c.charCodeAt(0).toString(16)).join("").padEnd(64, "0").slice(0, 64) });
 const send = (id: string, a: { org: string; person: string }, t: string, e: Record<string, unknown>, dates?: { etd?: string; eta: string }) =>
-  COMMANDS.submitDocument(st, a, id, item(id, t).key, pdf(`${id}-${t}`), "member", dates ? { dates } as never : undefined, e as never);
+  FORM.submitDocument(st, a, id, item(id, t).key, pdf(`${id}-${t}`), "member", dates ? { dates } as never : undefined, e as never);
 const lines = [{ desc: { en: "Combined water heater, 50 l", ar: "سخان مياه مجمع، 50 لتراً" }, hs: "851610100002", qty: 1200, unit: "pcs", unitPrice: 260, value: 312000, netKg: 21600, grossKg: 24000, packages: 1200, origin: "CN", model: "DW-50" }];
 
 const words = { L: (x: { en: string }) => x.en, lang: "en" as const, tx: (en: string) => en };

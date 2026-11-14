@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { applyCredit, COMMANDS } from "@core/actions";
+import { FORM } from "./form";
 import { kwDay } from "../../web/src/lib/format";
 import { asksLineCode, entryMissing, entryProblem, startEntry, toOrderOffered } from "@core/entry-rules";
 import { makers, packedLines, sheetDuty, sheetRows, sheetSource } from "@core/filing";
@@ -44,7 +45,7 @@ const pdf = (n: string) => ({ name: `${n}.pdf`, size: 1000, sha256: n.split("").
 /** a document sent into its row by the company the row asks it of */
 const send = (id: string, t: string, fields: Record<string, unknown>) => {
   const it = item(id, t)!;
-  COMMANDS.submitDocument(st, actor(it.owner), id, it.key, pdf(`${t}-${id}`), "link", undefined, fields as never);
+  FORM.submitDocument(st, actor(it.owner), id, it.key, pdf(`${t}-${id}`), "link", undefined, fields as never);
 };
 const line = (l: Record<string, unknown>) => ({ desc: { en: "Ordinary Portland cement CEM I 42.5 N, in bulk", ar: "أسمنت بورتلاند" }, hs: "252329100001", qty: 0, unit: "pcs", unitPrice: 0, value: 0, netKg: 0, grossKg: 0, packages: 0, origin: "IR", ...l });
 const open = (more: Record<string, unknown> = {}) => {
@@ -112,8 +113,8 @@ describe("the declaration sheet names every supplier's invoice (D509, M8 F117)",
     COMMANDS.addInvoice(st, imp, id, { name: "Foshan Gaoming Tiles", email: "export@gaoming.example", country: "CN" });
     const inv = (n: number) => file(id).checklist.find((i) => i.type === "INV" && (i.part ?? 1) === n && !i.question)!;
     const lamp = (value: number) => ({ desc: { en: "LED panel lights", ar: "LED panel lights" }, hs: "940542000000", qty: 100, unit: "pce", unitPrice: value / 100, value, netKg: 500, grossKg: 550, packages: 50, origin: "CN" });
-    COMMANDS.submitDocument(st, actor(inv(1).owner), id, inv(1).key, pdf("inv1"), "link", undefined, { number: "CZFX-CI-26-3116", date: "2026-09-30", currency: "USD", incoterm: "FOB Ningbo", marks: "HTI-CZ-1/50", packages: 50, grossKg: 550, netKg: 500, lines: [lamp(20000)] } as never);
-    COMMANDS.submitDocument(st, actor(inv(2).owner), id, inv(2).key, pdf("inv2"), "link", undefined, { number: "FSGM-26-3116", date: "2026-09-30", currency: "USD", incoterm: "FOB Ningbo", marks: "HTI-FS-1/50", packages: 50, grossKg: 550, netKg: 500, lines: [lamp(23400)] } as never);
+    FORM.submitDocument(st, actor(inv(1).owner), id, inv(1).key, pdf("inv1"), "link", undefined, { number: "CZFX-CI-26-3116", date: "2026-09-30", currency: "USD", incoterm: "FOB Ningbo", marks: "HTI-CZ-1/50", packages: 50, grossKg: 550, netKg: 500, lines: [lamp(20000)] } as never);
+    FORM.submitDocument(st, actor(inv(2).owner), id, inv(2).key, pdf("inv2"), "link", undefined, { number: "FSGM-26-3116", date: "2026-09-30", currency: "USD", incoterm: "FOB Ningbo", marks: "HTI-FS-1/50", packages: 50, grossKg: 550, netKg: 500, lines: [lamp(23400)] } as never);
     const L = (x: { en: string }) => x.en;
     const rows = sheetRows(st, file(id), st.orgs.mirqab, { L, tx, lang: "en" } as never);
     const row = (k: string) => rows.find((r) => r.k === k)!;
@@ -399,7 +400,7 @@ describe("a corrected document sent on to a party that had the first version say
     send(id, "INV", inv(1000));
     st.mails = [];
     // (the supplier sends it again, corrected: a new version)
-    COMMANDS.submitDocument(st, actor("ningbo"), id, item(id, "INV")!.key, pdf("inv-2"), "link", undefined, inv(900) as never);
+    FORM.submitDocument(st, actor("ningbo"), id, item(id, "INV")!.key, pdf("inv-2"), "link", undefined, inv(900) as never);
     const toBroker = st.mails.filter((m) => m.to === "mirqab" && m.shipment === id);
     expect(toBroker.some((m) => /sent you the corrected commercial invoice/.test(m.subject.en) && /replaces the one you have/.test(m.body?.en ?? ""))).toBe(true);
   });
@@ -457,7 +458,7 @@ describe("a second supplier's documents are its own commercial invoice and packi
     // its invoice gives no packages: its packing list is asked, by its name
     send(id, "INV", { number: "NB-1", date: "2026-09-30", currency: "USD", incoterm: "FOB Ningbo", lines: [line({ hs: "940542000000", qty: 10, unit: "pcs", unitPrice: 10, value: 100, origin: "CN" })] });
     const inv2 = file(id).checklist.find((i) => i.type === "INV" && i.owner === "jebel")!;
-    COMMANDS.submitDocument(st, actor("jebel"), id, inv2.key, pdf("INV-jebel"), "link", undefined, { number: "JB-1", date: "2026-09-30", currency: "USD", incoterm: "FOB Ningbo", lines: [line({ hs: "950300100001", qty: 10, unit: "pcs", unitPrice: 10, value: 100, origin: "CN" })] } as never);
+    FORM.submitDocument(st, actor("jebel"), id, inv2.key, pdf("INV-jebel"), "link", undefined, { number: "JB-1", date: "2026-09-30", currency: "USD", incoterm: "FOB Ningbo", lines: [line({ hs: "950300100001", qty: 10, unit: "pcs", unitPrice: 10, value: 100, origin: "CN" })] } as never);
     expect(file(id).checklist.filter((i) => i.owner === "jebel" && i.type === "PL").map((i) => i.label.en)).toEqual(["Packing list"]);
     // the new-file form, two suppliers: each one's invoice and packing list, by their names
     const f = { ...emptyForm(), exporter: "ningbo", codes: ["940542000000"], mode: "sea" as const, incoterm: "FOB", payment: "open" as const, bill: "swb", post: "shuwaikh",
@@ -485,12 +486,12 @@ describe("each supplier adds its own certificate of origin, and each line's anti
     expect(fileRoleOf(file(id), "jebel")).toBe("exporter");
     expect(extrasFor(file(id), "exporter", Date.parse(AT)).some((e) => e.type === "COO")).toBe(true);
     const inv2 = file(id).checklist.find((i) => i.type === "INV" && i.owner === "jebel")!;
-    COMMANDS.submitDocument(st, actor("jebel"), id, inv2.key, pdf("INV-jebel"), "link", undefined, { number: "JB-1", date: "2026-09-30", currency: "USD", incoterm: "FOB Ningbo",
+    FORM.submitDocument(st, actor("jebel"), id, inv2.key, pdf("INV-jebel"), "link", undefined, { number: "JB-1", date: "2026-09-30", currency: "USD", incoterm: "FOB Ningbo",
       lines: [line({ hs: "690722000000", desc: { en: "Glazed ceramic floor tiles", ar: "بلاط" }, qty: 1000, unit: "m2", unitPrice: 8, value: 8000, origin: "CN" })] } as never);
     const at = () => goodsLines(st, file(id)).findIndex((l) => l.hs.startsWith("6907")), tiles = () => goodsLines(st, file(id))[at()];
     // before its certificate: its own name, never the first supplier's
     expect(makers(st, file(id))(tiles(), at()).names).toEqual(["Jebel Ali Distribution FZE"]);
-    COMMANDS.addDocument(st, actor("jebel"), id, "COO", pdf("COO-jebel"), { number: "CCPIT-26-1", date: "2026-09-30", form: "general", issuedIn: "CN", producerName: "Guangdong Winto Ceramics Co. Ltd." } as never);
+    FORM.addDocument(st, actor("jebel"), id, "COO", pdf("COO-jebel"), { number: "CCPIT-26-1", date: "2026-09-30", form: "general", issuedIn: "CN", producerName: "Guangdong Winto Ceramics Co. Ltd." } as never);
     const who = makers(st, file(id))(tiles(), at());
     expect(who.names[0]).toBe("Guangdong Winto Ceramics Co. Ltd.");
     expect(antiDumping(tiles().hs, "CN", who.names, who.day)!.rate).toBe(23.5);
@@ -509,9 +510,9 @@ describe("a document good to add is asked of each supplier whose goods call for 
     const asks = () => { const c = checklistCard(st, file(id), "gulf", Date.parse(AT)); return Object.fromEntries(c.data.extra.map((r, k) => [r.type, c.asks[k]?.en])); };
     const both = `Ask ${st.orgs.ningbo.short.en} and ${st.orgs.jebel.short.en} for it, each for its own goods`;
     expect(asks()).toMatchObject({ COO: both, KTIR: both });
-    COMMANDS.addDocument(st, actor("jebel"), id, "COO", pdf("COO-jebel"), { number: "CCPIT-26-1", date: "2026-09-30", form: "general", issuedIn: "CN", producerName: "Guangdong Winto Ceramics Co. Ltd." } as never);
+    FORM.addDocument(st, actor("jebel"), id, "COO", pdf("COO-jebel"), { number: "CCPIT-26-1", date: "2026-09-30", form: "general", issuedIn: "CN", producerName: "Guangdong Winto Ceramics Co. Ltd." } as never);
     expect(asks().COO).toBe(`Ask ${st.orgs.ningbo.short.en} for it`);
-    COMMANDS.addDocument(st, actor("ningbo"), id, "COO", pdf("COO-ningbo"), { number: "CCPIT-26-2", date: "2026-09-30", form: "general", issuedIn: "CN" } as never);
+    FORM.addDocument(st, actor("ningbo"), id, "COO", pdf("COO-ningbo"), { number: "CCPIT-26-2", date: "2026-09-30", form: "general", issuedIn: "CN" } as never);
     expect(goodToAdd(st, file(id)).some((r) => r.type === "COO")).toBe(false);
     expect(goodToAddFrom(st, file(id), goodToAdd(st, file(id)).find((r) => r.type === "KTIR")!)).toEqual(["ningbo", "jebel"]);
   });

@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
+import { FORM } from "./form";
 import { agencyChecks } from "@core/agency";
 import { agencyNoteWords, agencyStatusWords, outcomeShort, agencyViewWords, askAgainText, askAgainWords, decisionRecordWords, liftedWords, placesFor, refusalRecordWords, refusedTimesWords } from "@core/agency-words";
 import { resetEnv, setEnv } from "@core/env";
@@ -30,7 +31,7 @@ function sentIn() {
   for (const t of ["INV", "PL", "HEALTH", "BL"]) {
     const it = file(id).checklist.find((i) => i.type === t)!;
     const by = it.owner === supplier.org ? supplier : { org: it.owner, person: Object.values(st.people).find((p) => p.org === it.owner && !p.left)!.id };
-    COMMANDS.submitDocument(st, by, id, it.key, { name: `${t}.pdf`, size: 1000 }, by === supplier ? "link" : "member", undefined, { number: `${t}-1` });
+    FORM.submitDocument(st, by, id, it.key, { name: `${t}.pdf`, size: 1000 }, by === supplier ? "link" : "member", undefined, { number: `${t}-1` });
   }
   COMMANDS.setDistribution(st, imp, id, true);
   return id;

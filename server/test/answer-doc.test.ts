@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
+import { FORM } from "./form";
 import { resetEnv, setEnv } from "@core/env";
 import { Refused } from "@core/refuse";
 import { seed } from "@core/seed";
@@ -23,7 +24,7 @@ describe("an answer with a document", () => {
   it("goes with the answer, and to customs", () => {
     COMMANDS.askQuestion(st, officer, FILE, { en: "Send proof of the price paid", ar: "أرسلوا إثبات الثمن المدفوع" });
     const q = file().customs.questions.at(-1)!;
-    COMMANDS.addDocument(st, imp, FILE, "REMIT", { name: "tt.pdf", size: 1000, sha256: "a".repeat(64) }, { number: "TT-2026-0091" });
+    FORM.addDocument(st, imp, FILE, "REMIT", { name: "tt.pdf", size: 1000, sha256: "a".repeat(64) }, { number: "TT-2026-0091" });
     const doc = file().docs.find((d) => st.docs[d]?.type === "REMIT")!;
     expect(refusal(() => COMMANDS.replyQuestion(st, imp, FILE, q.id, { en: "Attached", ar: "مرفق" }, "DOC-NOT-THERE"))).toBe("not_your_document");
     COMMANDS.replyQuestion(st, imp, FILE, q.id, { en: "The transfer is attached", ar: "الحوالة مرفقة" }, doc);

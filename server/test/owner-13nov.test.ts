@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
+import { FORM } from "./form";
 import { docOn } from "@core/catalog";
 import { startEntry } from "@core/entry-rules";
 import { resetEnv, setEnv } from "@core/env";
@@ -27,7 +28,7 @@ describe("the first point of entry's declaration is named by what it states (own
     if (s0.awaitingBroker && s0.brokerAskedAt) COMMANDS.acceptShipment(st, actor(s0.awaitingBroker), id);
     const send = (dutyPaid: boolean, n: string) => {
       const e = { ...startEntry("ENTRYDECL", file(id), st), number: n, date: "2026-09-28", issuedIn: "SA", issuingBody: "King Abdulaziz Port customs, Dammam", dutyPaid };
-      COMMANDS.submitDocument(st, actor(item(id, "ENTRYDECL").owner), id, item(id, "ENTRYDECL").key, pdf(n), "link", undefined, e as never);
+      FORM.submitDocument(st, actor(item(id, "ENTRYDECL").owner), id, item(id, "ENTRYDECL").key, pdf(n), "link", undefined, e as never);
     };
     expect(docOn(file(id), "ENTRYDECL").en).toBe("Customs declaration at the first point of entry");
     send(false, "DMM-26-T-3116045");
@@ -124,7 +125,7 @@ describe("a document the importer asked for goes on like its others, where custo
     expect(ask).toBeTruthy();
     // its share options never name the other supplier
     expect(shareTargets(st, file(id), actor("ningbo"), ask)).not.toContain(other);
-    COMMANDS.submitDocument(st, actor("ningbo"), id, ask.key, pdf("coo-ningbo"), "link", undefined, { number: "CCPIT-26-3116", date: "2026-09-29", issuedIn: "CN", issuingBody: "CCPIT Ningbo", form: "general", lines: [] } as never);
+    FORM.submitDocument(st, actor("ningbo"), id, ask.key, pdf("coo-ningbo"), "link", undefined, { number: "CCPIT-26-3116", date: "2026-09-29", issuedIn: "CN", issuingBody: "CCPIT Ningbo", form: "general", lines: [] } as never);
     const doc = file(id).checklist.find((i) => i.key === ask.key)!.doc!;
     // sent on automatically, as the importer's other documents are: the broker and customs see it
     const { usersOf, CUSTOMS } = await import("@core/view");
@@ -148,7 +149,7 @@ describe("commercial samples of no commercial value up to SAR 5,000: the declara
         codes: ["940542000000"], share: true, broker: "mirqab", payment: "ncv" } as never) as string;
       const s0 = file(id);
       if (s0.awaitingBroker && s0.brokerAskedAt) COMMANDS.acceptShipment(st, actor(s0.awaitingBroker), id);
-      COMMANDS.submitDocument(st, actor(item(id, "INV").owner), id, item(id, "INV").key, pdf(`inv-${value}`), "link", undefined, { number: `PI-${value}`, date: "2026-09-29", currency: "USD", incoterm: "CPT Kuwait Airport",
+      FORM.submitDocument(st, actor(item(id, "INV").owner), id, item(id, "INV").key, pdf(`inv-${value}`), "link", undefined, { number: `PI-${value}`, date: "2026-09-29", currency: "USD", incoterm: "CPT Kuwait Airport",
         lines: [{ desc: { en: "LED panel lights, samples", ar: "ألواح إنارة LED، عينات" }, hs: "940542000000", qty: 4, unit: "pce", unitPrice: value / 4, value, netKg: 8, grossKg: 10, packages: 1, origin: "CN" }] } as never);
       return id;
     };

@@ -23,6 +23,11 @@ const config = loadConfig();
 const quiet = { info: () => {}, warn: () => {}, error: () => {} };
 const Browser = browsers(() => app, { password: PW, code: () => lastSignCode(pool) });
 
+/** A packing list's one line, as its form takes it: the goods, their packages and gross weight (form.ts, D591). */
+const packed = (packages: number, grossKg: number) => [{ desc: { en: "LED lamps", ar: "مصابيح LED" }, hs: "", qty: 0, unit: "pcs", unitPrice: 0, value: 0, netKg: 0, grossKg, packages, origin: "" }];
+/** A proforma's one line for the tyres: quantity, price and value, as its form takes them. */
+const tyres = (qty: number, unitPrice: number) => [{ desc: { en: "Car tyres", ar: "إطارات سيارات" }, hs: "", qty, unit: "pcs", unitPrice, value: qty * unitPrice, netKg: 0, grossKg: 0, packages: 0, origin: "" }];
+
 beforeAll(async () => {
   resetEnv();
   ({ pool, close } = await freshDb());
@@ -434,7 +439,7 @@ describe("request links", () => {
     expect(st.shipments.map((x: { id: string }) => x.id)).toEqual(["SF-26-0412"]);
     // (its packing list: the lamps from China need no certificate of origin, Customs Instruction 43/2024)
     expect((await s.cmd("submitDocument", ["SF-26-0412", "PL"])).json().error).toBe("invalid_arguments");
-    expect((await s.cmd("submitDocument", ["SF-26-0412", "PL", null, null, null, { number: "NB-PL-26-1", packages: 10, grossKg: 100 }])).json().changed).toBe(true);
+    expect((await s.cmd("submitDocument", ["SF-26-0412", "PL", null, null, null, { number: "NB-PL-26-1", packages: 10, grossKg: 100, lines: packed(10, 100) }])).json().changed).toBe(true);
     expect((await s.cmd("confirmCodes", ["SF-26-0412"])).json().error).toBe("not_from_a_link");
     expect((await s.cmd("updateDates", ["SF-26-0361", "2026-10-06T06:00:00.000Z", "2026-10-26T06:00:00.000Z"])).json().error).toBe("outside_the_link");
     s.link = "t-not-a-real-link";
@@ -445,7 +450,7 @@ describe("request links", () => {
     await imp.login("fatima@gulfhorizon.com.kw");
     imp.link = "t-0412";
     expect((await imp.call("GET", "/api/state")).statusCode).toBe(200);
-    const sent = await imp.cmd("submitDocument", ["SF-26-0412", "PL", null, null, null, { number: "NB-PL-26-9", packages: 10, grossKg: 100 }]);
+    const sent = await imp.cmd("submitDocument", ["SF-26-0412", "PL", null, null, null, { number: "NB-PL-26-9", packages: 10, grossKg: 100, lines: packed(10, 100) }]);
     expect([sent.statusCode, sent.json().error]).toEqual([403, "preview_only"]);
   });
   it("a link stops working once its party is off the file, the file is cancelled, or a bank's space has closed", async () => {
@@ -540,7 +545,7 @@ describe("request links", () => {
     const linkOf = async (file: string, org: string) => ((await imp.call("GET", "/api/state")).json().state.requests as { shipment: string; to: string; token: string }[]).find((r) => r.shipment === file && r.to === org)!.token;
     // (its proforma, the first of its documents on any payment: the packing list waits for the commercial invoice, which
     // decides it, Customs Instruction 43/2024)
-    const pl = { number: "HY-PI-26-0091", currency: "USD" };
+    const pl = { number: "HY-PI-26-0091", currency: "USD", total: 18000, lines: tyres(600, 30) };
     // the buyer and seller agreed on an eBL, to the supplier's order: its link opens the file and takes its documents,
     // and it acts on the eBL's title only once it registered
     const seller = (await imp.cmd("inviteOrg", ["Hat Yai Rubber Co", "TH", "export@hatyai-rubber.example", "exporter"])).json().result as string;
@@ -582,7 +587,7 @@ describe("request links", () => {
     expect(await tokenOf(org)).toBeUndefined();
     const sell = new Browser();
     sell.link = (await tokenOf(seller))!;
-    expect((await sell.cmd("submitDocument", [file, "PROFORMA", null, null, null, { number: "BKR-PF-26-0207", date: "2026-10-01T06:00:00.000Z", currency: "USD", total: 18000, payBank: "Bangkok Bank", payBic: "BKKBTHBK" }])).json().changed).toBe(true);
+    expect((await sell.cmd("submitDocument", [file, "PROFORMA", null, null, null, { number: "BKR-PF-26-0207", date: "2026-10-01T06:00:00.000Z", currency: "USD", total: 18000, payBank: "Bangkok Bank", payBic: "BKKBTHBK", lines: tyres(600, 30) }])).json().changed).toBe(true);
     const link = (await tokenOf(org))!;
     expect(link.length).toBeGreaterThanOrEqual(20);
     // holding the link is not holding the mailbox: asking for the account only sends the company's contact a link
@@ -673,7 +678,7 @@ describe("uploads", () => {
     expect(up.statusCode, up.body).toBe(201);
     const { sha256 } = up.json();
     expect(sha256).toMatch(/^[0-9a-f]{64}$/);
-    expect((await s.cmd("submitDocument", ["SF-26-0412", "BL", { name: "bl.pdf", size: pdf.length, sha256 }, null, null, { number: "COSU6123456780", vessel: "COSCO Taurus", voyage: "041W" }])).json().changed).toBe(true);
+    expect((await s.cmd("submitDocument", ["SF-26-0412", "BL", { name: "bl.pdf", size: pdf.length, sha256 }, null, null, { number: "COSU6123456780", vessel: "COSCO Taurus", voyage: "041W", consignee: "gulf" }])).json().changed).toBe(true);
     const doc = (await pool.query("select data from docs where blob = $1", [sha256])).rows[0]?.data;
     expect(doc?.fingerprint).toBe(sha256);
 
@@ -715,7 +720,7 @@ describe("uploads", () => {
     const other = new Browser();
     await other.login("fatima@gulfhorizon.com.kw");
     const up = (await other.call("POST", "/api/blobs", Buffer.concat([pdf, Buffer.from("x")]), { "content-type": "application/pdf" })).json();
-    const r = await s.cmd("submitDocument", ["SF-26-0412", "PL", { name: "pl.pdf", size: 10, sha256: up.sha256 }, null, null, { number: "PL-1" }]);
+    const r = await s.cmd("submitDocument", ["SF-26-0412", "PL", { name: "pl.pdf", size: 10, sha256: up.sha256 }, null, null, { number: "PL-1", packages: 10, grossKg: 100, lines: packed(10, 100) }]);
     expect(r.json().error, r.body).toBe("unknown_file");
   });
   it("joins a paper document's photos, page by page, into one PDF the sender then names", async () => {
@@ -750,7 +755,7 @@ describe("ledger", () => {
     const s = new Browser();
     s.link = "t-0412";
     const { sha256 } = (await s.call("POST", "/api/blobs", pdf, { "content-type": "application/pdf" })).json();
-    expect((await s.cmd("submitDocument", ["SF-26-0412", "PL", { name: "pl.pdf", size: pdf.length, sha256 }, null, null, { number: "NB-PL-LEDGER" }])).json().changed).toBe(true);
+    expect((await s.cmd("submitDocument", ["SF-26-0412", "PL", { name: "pl.pdf", size: pdf.length, sha256 }, null, null, { number: "NB-PL-LEDGER", packages: 10, grossKg: 100, lines: packed(10, 100) }])).json().changed).toBe(true);
 
     const anyone = new Browser();
     const pending = (await anyone.call("GET", `/api/ledger/proof?file=${sha256}`)).json();

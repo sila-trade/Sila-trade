@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
+import { FORM } from "./form";
 import { resetEnv, setEnv } from "@core/env";
 import { gateOf, stage } from "@core/engine";
 import { canPrepare, prepareBlockers } from "@core/procedure";
@@ -15,7 +16,7 @@ const FILE = "SF-26-0412";
 let st: State;
 const file = (x = st) => x.shipments.find((s) => s.id === FILE)!;
 const itemOf = (type: string, x = st) => file(x).checklist.find((i) => i.type === type)!;
-const send = (type: string, a = supplier) => COMMANDS.submitDocument(st, a, FILE, itemOf(type).key, { name: `${type}.pdf`, size: 1000 }, "link");
+const send = (type: string, a = supplier) => FORM.submitDocument(st, a, FILE, itemOf(type).key, { name: `${type}.pdf`, size: 1000 }, "link");
 // the file reaches the post with the supplier's invoice and packing list, sent to customs
 const reach = () => { send("PL"); send("INV"); COMMANDS.releaseDocuments(st, imp, FILE, [CUSTOMS], [itemOf("INV").doc!]); };
 
@@ -80,11 +81,11 @@ describe("a document sent into a file", () => {
       // a paper bill says how many originals were issued, as the form asks
       // (one an earlier document took off the list is not sent: the packing list a detailed invoice stands for, Customs
       // Instruction 43/2024)
-      for (const i of due().filter((x) => x.type !== "DO")) if (file().checklist.includes(i)) COMMANDS.submitDocument(st, by(i.owner), FILE, i.key, { name: `${i.type}.pdf`, size: 1000 }, i.owner === supplier.org ? "link" : "member",
+      for (const i of due().filter((x) => x.type !== "DO")) if (file().checklist.includes(i)) FORM.submitDocument(st, by(i.owner), FILE, i.key, { name: `${i.type}.pdf`, size: 1000 }, i.owner === supplier.org ? "link" : "member",
         i.type === "BL" ? { originals: { issued: 3 } } : undefined);
       for (const r of st.reviews.filter((x) => x.shipment === FILE && x.state === "open")) COMMANDS.resolveReview(st, by(st.docs[r.doc].submittedBy), r.id);
     }
-    for (const i of due()) COMMANDS.submitDocument(st, by(i.owner), FILE, i.key, { name: `${i.type}.pdf`, size: 1000 }, "member");
+    for (const i of due()) FORM.submitDocument(st, by(i.owner), FILE, i.key, { name: `${i.type}.pdf`, size: 1000 }, "member");
     expect(due()).toEqual([]);
     expect(file().wentAhead, JSON.stringify(file().wentAhead?.map((w) => w.open.map((o) => o.reason.en)))).toBeUndefined();
     // all in, with the importer: the broker may prepare, and is told what still waits for the importer's release
@@ -181,7 +182,7 @@ describe("what the rules of a step give a party without a release", () => {
     COMMANDS.askQuestion(st, { org: CUSTOMS, person: "p-fahad" }, FILE, { en: "Send the inspection report", ar: "أرسلوا تقرير الفحص" }, "INSPECTION");
     const it = file().checklist.find((i) => i.question)!;
     it.owner = "gulf";
-    COMMANDS.submitDocument(st, imp, FILE, it.key, { name: "insp.pdf", size: 1 });
+    FORM.submitDocument(st, imp, FILE, it.key, { name: "insp.pdf", size: 1 });
     const q = file().customs.questions.find((x) => x.id === it.question)!;
     expect(seesDoc(st, file(), CUSTOMS, it.doc!)).toBe(true);
     expect(q.state).toBe("answered");
@@ -193,7 +194,7 @@ describe("what the rules of a step give a party without a release", () => {
     // with the importer to decide, who passes it on to the supplier
     expect([it.owner, it.from]).toEqual(["gulf", "ningbo"]);
     COMMANDS.passOn(st, imp, FILE, [it.key]);
-    COMMANDS.submitDocument(st, supplier, FILE, it.key, { name: "ex.pdf", size: 1 }, "link");
+    FORM.submitDocument(st, supplier, FILE, it.key, { name: "ex.pdf", size: 1 }, "link");
     const q = () => file().customs.questions.find((x) => x.id === it.question)!;
     expect(q().state).toBe("open");
     COMMANDS.releaseDocuments(st, imp, FILE, [CUSTOMS], [itemOf("EXPORTDECL").doc ?? it.doc!]);
@@ -206,7 +207,7 @@ describe("the shipping agent's delivery order", () => {
     const agent = { org: "gma", person: "p-gma" };
     expect(file().agent).toBe("gma");
     expect(file().checklist.map((i) => i.type)).not.toContain("ARRIVAL");
-    COMMANDS.submitDocument(st, agent, FILE, itemOf("DO").key, { name: "do.pdf", size: 1000 }, "link", undefined, { number: "GMA-DO-1" });
+    FORM.submitDocument(st, agent, FILE, itemOf("DO").key, { name: "do.pdf", size: 1000 }, "link", undefined, { number: "GMA-DO-1" });
     const order = itemOf("DO").doc!;
     expect(seesDoc(st, file(), "mirqab", order)).toBe(true);
     expect(toRelease(st, file()).find((r) => r.doc === order)?.to ?? []).not.toContain("mirqab");

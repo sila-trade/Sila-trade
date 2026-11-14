@@ -2,6 +2,7 @@ import { appendFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS, type NewShipment } from "@core/actions";
+import { FORM } from "./form";
 import { resetEnv, setEnv } from "@core/env";
 import { runChecks } from "@core/engine";
 import { seed } from "@core/seed";
@@ -24,7 +25,7 @@ const check = (id: string, k: string) => runChecks(st, file(id)).filter((c) => c
 const failing = (id: string) => runChecks(st, file(id)).filter((c) => c.state === "fail" || c.state === "warn").map((c) => `${c.key}: ${c.detail?.en}`);
 const all = (id: string, tag: string) => log(`-- ${tag}\n` + runChecks(st, file(id)).map((c) => `   ${c.state} ${c.key}: ${c.label.en} :: ${c.detail?.en ?? ""}`).join("\n"));
 const pdf = (n: string) => ({ name: `${n}.pdf`, size: 1000, sha256: [...n].map((c) => c.charCodeAt(0).toString(16)).join("").padEnd(64, "0").slice(0, 64) });
-const send = (id: string, a: typeof imp, t: string, e: Record<string, unknown>, tag = t, dates?: { etd?: string; eta: string }) => COMMANDS.submitDocument(st, a, id, key(id, t), pdf(`${id}-${tag}`), "member", dates ? { dates } as never : undefined, e as never);
+const send = (id: string, a: typeof imp, t: string, e: Record<string, unknown>, tag = t, dates?: { etd?: string; eta: string }) => FORM.submitDocument(st, a, id, key(id, t), pdf(`${id}-${tag}`), "member", dates ? { dates } as never : undefined, e as never);
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const lines = (f: Record<string, any>, keep: string[] = []) => f.lines.map((l: Record<string, any>) => ({
   desc: { en: l.desc, ar: l.desc }, hs: l.hs, qty: l.qty, unit: l.unit, unitPrice: l.price, value: Math.round(l.qty * l.price * 100) / 100,

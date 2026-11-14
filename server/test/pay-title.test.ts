@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS, type Confirmed, type Entered, type NewShipment } from "@core/actions";
+import { FORM } from "./form";
 import { nextActs, presentationDue } from "@core/bank";
 import { isActionable, isOpen } from "@core/engine";
 import { originGroup } from "@core/catalog";
@@ -74,7 +75,7 @@ function entered(type: string): Entered {
 function send(type: string, confirmed?: Confirmed, by?: string) {
   const it = file().checklist.find((i) => (i.type === type || (type === "BL" && TRANSPORT.includes(i.type))) && isOpen(i))!;
   const o = by ?? it.owner;
-  COMMANDS.submitDocument(st, actor(o), id, it.key, { name: `${type}.pdf`, size: 1000, sha256: (n++).toString(16).padStart(64, "0") }, st.orgs[o].member ? "member" : "link", confirmed, entered(it.type));
+  FORM.submitDocument(st, actor(o), id, it.key, { name: `${type}.pdf`, size: 1000, sha256: (n++).toString(16).padStart(64, "0") }, st.orgs[o].member ? "member" : "link", confirmed, entered(it.type));
 }
 
 /** What holds at every step. */
@@ -270,7 +271,7 @@ describe("payment and title, every combination", () => {
       COMMANDS.recordBankAct(st, actor("qibla"), id, sets()[0].id, "discrepant", "QB-D1", "Invoice doesn't state the credit number", [item("INV").doc!], { disposal: "holding" });
       if (item("INV").state !== "needs_correction" || due()) fail("refused", "the refusal didn't send the invoice back, or the set is due again");
       plan("ningbo", "refused", /^Correct the commercial invoice$|refused the documents/, "fix");
-      COMMANDS.addDocument(st, actor("ningbo"), id, "INSPECTION", { name: "insp.pdf", size: 10 }, { number: "INSP-0" });
+      FORM.addDocument(st, actor("ningbo"), id, "INSPECTION", { name: "insp.pdf", size: 10 }, { number: "INSP-0" });
       if (sets().length !== 1) fail("refused", "presented again before the correction");
       send("INV");
       const again = live()[0];
@@ -299,7 +300,7 @@ describe("payment and title, every combination", () => {
       if (pay === "lc" || pay === "dp") {
         const keep = structuredClone(st);
         delete file().autoRelease;
-        COMMANDS.addDocument(st, actor("ningbo"), id, "INSPECTION", { name: "insp-w.pdf", size: 10 }, { number: "INSP-W" });
+        FORM.addDocument(st, actor("ningbo"), id, "INSPECTION", { name: "insp-w.pdf", size: 10 }, { number: "INSP-W" });
         const p = planOf("gulf");
         if (!p || !(pay === "lc" ? /^Settle USD 1,000 with Qibla Bank$/ : /^Pay Qibla Bank USD 1,000 for the documents$/).test(p.title) || !/ Also send the .+ to (?!the parties).+\.$/.test(String(p.body)))
           fail("taken up, a document to send", `the importer's step: "${p?.title}" | …${String(p?.body).slice(-140)}`);
@@ -308,7 +309,7 @@ describe("payment and title, every combination", () => {
       // (the bank waits for the importer's answer; releasing is its step once the importer has paid, settled or accepted)
       plan("qibla", "taken up", pay === "lc" ? /^Waiting for Gulf Horizon Trading to settle USD 1,000$/ : pay === "dp" ? /^Waiting for Gulf Horizon Trading to pay USD 1,000$/ : /^Waiting for Gulf Horizon Trading to accept the draft$/, "wait");
       // taken up: never presented again, whatever changes on the file
-      COMMANDS.addDocument(st, actor("ningbo"), id, "INSPECTION", { name: "insp.pdf", size: 10 }, { number: "INSP-1" });
+      FORM.addDocument(st, actor("ningbo"), id, "INSPECTION", { name: "insp.pdf", size: 10 }, { number: "INSP-1" });
       if (due() || live().length !== 1 || refused(() => COMMANDS.presentAsTheyAre(st, actor("ningbo"), id), "not_due")) fail("taken up", "due again after the bank took the documents up");
       check("taken up");
     }

@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
+import { FORM } from "./form";
 import { resetEnv, setEnv } from "@core/env";
 import { goodsLines, originClaim, recheck, shippedInvoice } from "@core/engine";
 import { customsValue } from "@core/value";
@@ -31,7 +32,7 @@ const open = (o: { country?: string; mode?: "sea" | "land"; post?: string; incot
   COMMANDS.acceptShipment(st, broker, id);
   return id;
 };
-const send = (id: string, type: string, entered: Record<string, unknown>) => COMMANDS.submitDocument(st, seller, id, itemOf(id, type).key, pdf(`${type}-${id}`), "link", undefined, entered);
+const send = (id: string, type: string, entered: Record<string, unknown>) => FORM.submitDocument(st, seller, id, itemOf(id, type).key, pdf(`${type}-${id}`), "link", undefined, entered);
 // 1,000 fans at USD 10 (USD 5.56 a kilo), against Kuwait's imports of them from China at USD 20 a kilo
 const invoice = (id: string, o: { partial?: boolean; origin?: string; incoterm?: string } = {}) => send(id, "INV", { number: `NB-INV-${id}`, currency: "USD", incoterm: o.incoterm ?? "CIF Shuwaikh",
   total: 10000, grossKg: 2000, packages: 100, partial: !!o.partial, lines: [{ ...fans(o.origin ?? "CN"), qty: 1000, unitPrice: 10, value: 10000, netKg: 1800, grossKg: 2000, packages: 100 }] });
@@ -83,7 +84,7 @@ describe("the duty at stake, as the file pays duty", () => {
     const id = open({ mode: "land", post: "nuwaiseeb", incoterm: "CIP Nuwaiseeb" }); invoice(id, { incoterm: "CIP Nuwaiseeb" }); packing(id, 1000);
     // (without it, the gap carries the tariff's duty)
     expect(valuation(id)?.stake).toBe(399.1);
-    COMMANDS.submitDocument(st, seller, id, itemOf(id, "ENTRYDECL").key, pdf(`E-${id}`), "link", undefined, { number: "SA-DMM-26-778812", issuedIn: "SA", issuingBody: "Dammam port customs", dutyPaid: true });
+    FORM.submitDocument(st, seller, id, itemOf(id, "ENTRYDECL").key, pdf(`E-${id}`), "link", undefined, { number: "SA-DMM-26-778812", issuedIn: "SA", issuingBody: "Dammam port customs", dutyPaid: true });
     expect(valuation(id)).toBeUndefined();
     expect(sheetDuty(st, file(id)).kwd).toBe(0);
     expect(ownDuty(st, file(id), words)).toBe("None, paid at the first point of entry, Saudi Arabia, declaration SA-DMM-26-778812");
@@ -121,7 +122,7 @@ describe("the duty at stake, as the file pays duty", () => {
     send(two, "INV", ddp(`NB-INV-${two}`, 10000, 1000, 1000));
     COMMANDS.addInvoice(st, imp, two, { name: "Yiwu Sunrise Toys Co., Ltd.", email: "sales@sunrise-toys.example", country: "CN" });
     const o = file(two).suppliers![0], it2 = file(two).checklist.find((i) => i.type === "INV" && i.part === 2)!;
-    COMMANDS.submitDocument(st, { org: o, person: Object.values(st.people).find((p) => p.org === o)!.id }, two, it2.key, pdf(`SR-${two}`), "link", undefined, ddp("SR-INV-1", 5000, 500, 500));
+    FORM.submitDocument(st, { org: o, person: Object.values(st.people).find((p) => p.org === o)!.id }, two, it2.key, pdf(`SR-${two}`), "link", undefined, ddp("SR-INV-1", 5000, 500, 500));
     expect(customsValue(st, file(two)).afterImport?.amount).toBe(1500);
   });
 });
@@ -167,7 +168,7 @@ describe("customs' request for proof of the price paid (60)", () => {
     expect(seen().checklist.some((i) => i.type === "REMIT")).toBe(false);
     expect(seen().customs.questions.filter((q) => q.type === "REMIT" && !q.org).map((q) => q.state)).toEqual(["open"]);
     const item = file(id).checklist.find((i) => i.type === "REMIT" && i.question)!;
-    COMMANDS.submitDocument(st, imp, id, item.key, pdf("remit"), "member", undefined, { number: "MT103-777", date: "2026-10-01T06:00:00.000Z", currency: "USD", total: 10000 });
+    FORM.submitDocument(st, imp, id, item.key, pdf("remit"), "member", undefined, { number: "MT103-777", date: "2026-10-01T06:00:00.000Z", currency: "USD", total: 10000 });
     expect(seen().customs.questions.filter((q) => q.type === "REMIT" && !q.org).map((q) => q.state)).toEqual(["answered"]);
   });
 });

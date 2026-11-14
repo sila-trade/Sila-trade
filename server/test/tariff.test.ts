@@ -81,12 +81,13 @@ describe("the supplier's invoice decides the approvals", () => {
     expect(types(before)).toEqual(expect.arrayContaining(["KTIR"]));
     const supplier = await supplierOf(id, "izmir", "p-emre");
     // on open account the supplier's proforma comes first; the rest of what it owes is asked of it once that is in
-    await run(supplier, "submitDocument", [id, "PROFORMA", pdf("pf-kitchen"), null, null, { number: "ISP-PF-26-0961", date: day(0), currency: "USD", total: 42000, payBank: "Ziraat Bankasi", payBic: "TCZBTR2A" }]);
+    await run(supplier, "submitDocument", [id, "PROFORMA", pdf("pf-kitchen"), null, null, { number: "ISP-PF-26-0961", date: day(0), currency: "USD", total: 42000, payBank: "Ziraat Bankasi", payBic: "TCZBTR2A", payAccount: "TR33 0006 1005 1978 6457 8413 26",
+      lines: [line("Stainless-steel cookware sets, 10 pieces", "أطقم أواني طبخ من الصلب المقاوم للصدأ، 10 قطع", "", 3000, "set", 14, 21000, 23400, 600, "TR")] }]);
     expect((await dbState(pool)).requests.find((r) => r.shipment === id && r.to === "izmir")!.keys)
       .toEqual(expect.arrayContaining(before.checklist.filter((i) => i.type === "KTIR" && i.owner === "izmir").map((i) => i.key)));
     // the invoice: pots and pans of stainless steel, no oven among them
     await run(supplier, "submitDocument", [id, before.checklist.find((i) => i.type === "INV")!.key, pdf("inv-kitchen"), null, null, {
-      number: "ISP-INV-26-0961", date: day(0), currency: "USD", incoterm: "CFR Shuaiba",
+      number: "ISP-INV-26-0961", date: day(0), currency: "USD", incoterm: "CFR Shuaiba", payBank: "Ziraat Bankasi", payBic: "TCZBTR2A", payAccount: "TR33 0006 1005 1978 6457 8413 26",
       lines: [line("Stainless-steel cookware sets, 10 pieces", "أطقم أواني طبخ من الصلب المقاوم للصدأ، 10 قطع", "732393000000", 3000, "set", 14, 21000, 23400, 600, "TR")] }]);
     // the invoice doesn't reclassify the file: its line keeps the file's code, and the declared check shows the difference
     const coded = await fileOf(id);
@@ -197,8 +198,8 @@ describe("where the goods leave from is a place of UN/LOCODE's", () => {
     const id = (await run(IMP, "createShipment", [{ ...base, locode: "SADMM" }])).result as string;
     const cmr = (await fileOf(id)).checklist.find((i) => i.type === "CMR")!;
     const supplier = await supplierOf(id, "najd", "p-qahtani");
-    await expect(run(supplier, "submitDocument", [id, cmr.key, pdf("cmr-unknown"), null, null, { number: "NJD-CMR-1", polCode: "SAZZZ" }])).rejects.toMatchObject({ refused: "place_from_list" });
-    await run(supplier, "submitDocument", [id, cmr.key, pdf("cmr-dammam"), null, null, { number: "NJD-CMR-2", pol: "Dammam port", polCode: "SADMM", pod: "Nuwaiseeb border" }]);
+    await expect(run(supplier, "submitDocument", [id, cmr.key, pdf("cmr-unknown"), null, null, { number: "NJD-CMR-1", polCode: "SAZZZ", consignee: (await fileOf(id)).importer }])).rejects.toMatchObject({ refused: "place_from_list" });
+    await run(supplier, "submitDocument", [id, cmr.key, pdf("cmr-dammam"), null, null, { number: "NJD-CMR-2", pol: "Dammam port", polCode: "SADMM", pod: "Nuwaiseeb border", consignee: (await fileOf(id)).importer }]);
     const doc = Object.values((await dbState(pool)).docs).find((d) => d.number === "NJD-CMR-2")!;
     expect(doc).toMatchObject({ pol: { en: "Ad Dammam" }, polCode: "SADMM", pod: { en: "Nuwaiseeb border" } });
   });

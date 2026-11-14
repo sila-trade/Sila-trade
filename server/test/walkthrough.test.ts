@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
+import { FORM } from "./form";
 import { creditBank, docOf, isActionable } from "@core/engine";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
@@ -25,7 +26,7 @@ const file = (id: string) => st.shipments.find((s) => s.id === id)!;
 const put = (id: string, t: string) => {
   const it = file(id).checklist.find((i) => i.type === t)!;
   const by = it.owner === "ningbo" ? { org: "ningbo", person: "p-chen" } : { org: it.owner, person: Object.values(st.people).find((p) => p.org === it.owner && !p.left)!.id };
-  COMMANDS.submitDocument(st, by, id, it.key, { name: `${t}.pdf`, size: 1000 }, by.org === "ningbo" ? "link" : "member", undefined, { number: `${t}-1` });
+  FORM.submitDocument(st, by, id, it.key, { name: `${t}.pdf`, size: 1000 }, by.org === "ningbo" ? "link" : "member", undefined, { number: `${t}-1` });
 };
 const SAILS = { etd: "2026-10-10", eta: "2026-10-30" };
 
@@ -68,7 +69,7 @@ describe("the walkthrough's file", () => {
     expect(() => COMMANDS.shareWithBank(st, imp, id, BANK, [], [food.key])).toThrow(expect.objectContaining({ code: "not_askable" }));
     COMMANDS.shareWithBank(st, imp, id, BANK, [], [lc.key]);
     const bank = Object.values(st.orgs).find((o) => o.kind === "bank" && o.email === BANK.email)!;
-    COMMANDS.submitDocument(st, { org: bank.id, person: `p-${bank.id}` }, id, lc.key, { name: "lc.pdf", size: 1000 }, "link");
+    FORM.submitDocument(st, { org: bank.id, person: `p-${bank.id}` }, id, lc.key, { name: "lc.pdf", size: 1000 }, "link");
     expect(creditBank(st, file(id))).toBe(bank.id);
     // a credit from a bank Sila confirmed reaches its beneficiary with the supplier's request: it ships and presents under it
     const lcDoc = file(id).checklist.find((i) => i.type === "LC")!.doc!;
@@ -95,8 +96,8 @@ describe("the walkthrough's file", () => {
     const lc = file(id).checklist.find((i) => i.type === "LC")!, inv = file(id).checklist.find((i) => i.type === "INV")!;
     COMMANDS.shareWithBank(st, imp, id, BANK, [], [lc.key]);
     const bank = Object.values(st.orgs).find((o) => o.kind === "bank" && o.email === BANK.email)!;
-    COMMANDS.submitDocument(st, { org: bank.id, person: `p-${bank.id}` }, id, lc.key, { name: "lc.pdf", size: 1000 }, "link");
-    COMMANDS.submitDocument(st, { org: "ningbo", person: "p-chen" }, id, inv.key, { name: "inv.pdf", size: 1000 }, "link");
+    FORM.submitDocument(st, { org: bank.id, person: `p-${bank.id}` }, id, lc.key, { name: "lc.pdf", size: 1000 }, "link");
+    FORM.submitDocument(st, { org: "ningbo", person: "p-chen" }, id, inv.key, { name: "inv.pdf", size: 1000 }, "link");
     // the packing list, and the goods shipped: the post and the food agency both get the file
     put(id, "PL"); put(id, "BL");
     COMMANDS.setShared(st, imp, id, true);
@@ -116,8 +117,8 @@ describe("the walkthrough's file", () => {
     setEnv({ agencies: true, afterFiling: true });
     const id = take(COMMANDS.createShipment(st, imp, { ...RICE, ...SAILS, share: true, broker: "mirqab", payment: "open" }) as string);
     const hc = file(id).checklist.find((i) => i.type === "HEALTH")!;
-    COMMANDS.submitDocument(st, { org: "ningbo", person: "p-chen" }, id, file(id).checklist.find((i) => i.type === "INV")!.key, { name: "inv.pdf", size: 1000 }, "link", undefined, { number: "INV-1" });
-    COMMANDS.submitDocument(st, { org: "ningbo", person: "p-chen" }, id, hc.key, { name: "hc.pdf", size: 1000 }, "link", undefined, { number: "HC-1", date: "2026-10-05" });
+    FORM.submitDocument(st, { org: "ningbo", person: "p-chen" }, id, file(id).checklist.find((i) => i.type === "INV")!.key, { name: "inv.pdf", size: 1000 }, "link", undefined, { number: "INV-1" });
+    FORM.submitDocument(st, { org: "ningbo", person: "p-chen" }, id, hc.key, { name: "hc.pdf", size: 1000 }, "link", undefined, { number: "HC-1", date: "2026-10-05" });
     const first = docOf(st, file(id), "HEALTH")!;
     // sent on: the goods shipped, the file reaches PAFN with the invoice and the certificate
     put(id, "PL"); put(id, "BL");
@@ -125,7 +126,7 @@ describe("the walkthrough's file", () => {
     COMMANDS.askQuestion(st, { org: "pafn", person: Object.values(st.people).find((p) => p.org === "pafn")!.id }, id, { en: "No verification code", ar: "لا رمز تحقق" }, "HEALTH");
     const q = file(id).checklist.find((i) => i.question && i.type === "HEALTH")!;
     COMMANDS.passOn(st, imp, id, [q.key]);
-    COMMANDS.submitDocument(st, { org: "ningbo", person: "p-chen" }, id, q.key, { name: "hc2.pdf", size: 1000 }, "link", undefined, { number: "HC-1", verifyRef: "V-123", date: "2026-10-05" });
+    FORM.submitDocument(st, { org: "ningbo", person: "p-chen" }, id, q.key, { name: "hc2.pdf", size: 1000 }, "link", undefined, { number: "HC-1", verifyRef: "V-123", date: "2026-10-05" });
     const now = docOf(st, file(id), "HEALTH")!;
     expect(now.id).not.toBe(first.id);
     expect(now.verifyRef).toBe("V-123");
@@ -136,7 +137,7 @@ describe("the walkthrough's file", () => {
     setEnv({ fabricate: false });
     const inv = file(id).checklist.find((i) => i.type === "INV")!;
     const ahead = new Date(Date.now() + 3 * 864e5).toISOString().slice(0, 10);
-    expect(() => COMMANDS.submitDocument(st, { org: "ningbo", person: Object.values(st.people).find((p) => p.org === "ningbo")!.id }, id, inv.key,
+    expect(() => FORM.submitDocument(st, { org: "ningbo", person: Object.values(st.people).find((p) => p.org === "ningbo")!.id }, id, inv.key,
       { name: "inv.pdf", size: 1000, sha256: "a".repeat(64) }, "link", undefined, { number: "INV-1", date: ahead }))
       .toThrow(expect.objectContaining({ code: "dated_ahead" }));
   });

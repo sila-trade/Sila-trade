@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS, type NewShipment } from "@core/actions";
+import { FORM } from "./form";
 import { clock, resetEnv, setEnv } from "@core/env";
 import { planFor } from "@core/plan";
 import { isLicensed } from "@core/roles";
@@ -28,7 +29,7 @@ const open = (payment: string) => {
 };
 const proforma = (id: string) => {
   const it = st.shipments.find((s) => s.id === id)!.checklist.find((i) => i.type === "PROFORMA")!;
-  COMMANDS.submitDocument(st, { org: "ningbo", person: "p-chen" }, id, it.key, { name: "pi.pdf", size: 1000, sha256: "a".repeat(64) }, "link", undefined,
+  FORM.submitDocument(st, { org: "ningbo", person: "p-chen" }, id, it.key, { name: "pi.pdf", size: 1000, sha256: "a".repeat(64) }, "link", undefined,
     { number: "PI-1", currency: "USD", total: 1000, payBank: "ICBC", payBic: "ICBKCNBJGDG" } as never);
 };
 

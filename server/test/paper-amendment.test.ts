@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
+import { FORM } from "./form";
 import { originalsOwed } from "@core/originals";
 import { planFor } from "@core/plan";
 import { viewFor } from "@core/view";
@@ -30,7 +31,7 @@ const planOf = (id: string, org: string) => {
   return planFor(s, { ws: "trade", org: v.orgs[org], person: p, actor: { org, person: p.id }, admin: true, licensed: false, st: v } as never, Date.parse(AT), { L: (x: { en: string }) => x.en, lang: "en", tx: (en: string) => en } as never);
 };
 const sender = (id: string) => ({ org: bill(id).owner, person: Object.values(st.people).find((p) => p.org === bill(id).owner)!.id });
-const issue = (id: string, number: string) => COMMANDS.submitDocument(st, sender(id), id, bill(id).key, { name: `${number}.pdf`, size: 1000 }, "member",
+const issue = (id: string, number: string) => FORM.submitDocument(st, sender(id), id, bill(id).key, { name: `${number}.pdf`, size: 1000 }, "member",
   { dates: { etd: "2026-10-05", eta: "2026-10-25" }, originals: { issued: 3 } }, { number, consignee: "gulf" });
 
 beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
@@ -83,8 +84,8 @@ describe("a paper bill found wrong before its originals go out", () => {
   it("asks for no originals until it is corrected: the seller doesn't courier a set the carrier must take back (B5 by hand on Test, 8 November)", () => {
     const id = open();
     // a bill naming another consignee than the importer holding the licence: sent back for correction as it comes in
-    COMMANDS.submitDocument(st, sender(id), id, bill(id).key, { name: "BL-1.pdf", size: 1000 }, "member",
-      { dates: { etd: "2026-10-05", eta: "2026-10-25" }, originals: { issued: 3 } }, { number: "BL-1", consigneeName: "Hawalli Office Supplies Co." } as never);
+    FORM.submitDocument(st, sender(id), id, bill(id).key, { name: "BL-1.pdf", size: 1000 }, "member",
+      { dates: { etd: "2026-10-05", eta: "2026-10-25" }, originals: { issued: 3 } }, { number: "BL-1", consignee: "" } as never);
     expect(bill(id).state).toBe("needs_correction");
     expect(originalsOwed(st, file(id))).toBeUndefined();
     expect(() => COMMANDS.sendOriginals(st, sender(id), id, "DHL", "D-1")).toThrow(expect.objectContaining({ code: "not_yours" }));

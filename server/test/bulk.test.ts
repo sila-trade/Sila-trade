@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS, type NewShipment } from "@core/actions";
+import { FORM } from "./form";
 import { againstTerms } from "@core/bank";
 import { billOn, docOn } from "@core/catalog";
 import { resetEnv, setEnv } from "@core/env";
@@ -52,15 +53,15 @@ describe("bulk on a chartered vessel", () => {
 
   it("under a credit, the bill says it is subject to a charter party", () => {
     const id = open({ payment: "lc" });
-    COMMANDS.submitDocument(st, imp, id, item(id, "LC")!.key, pdf("lc"), "member", undefined, { number: "ILC-26-31", currency: "USD", total: 900000, validUntil: "2027-04-30" });
+    FORM.submitDocument(st, imp, id, item(id, "LC")!.key, pdf("lc"), "member", undefined, { number: "ILC-26-31", currency: "USD", total: 900000, validUntil: "2027-04-30" });
     const bl = item(id, "BL")!;
     // (issued by the master or the owners' agent, uploaded as issued: no containers)
-    COMMANDS.submitDocument(st, { org: bl.owner, person: Object.values(st.people).find((x) => x.org === bl.owner)!.id }, id, bl.key, pdf("cpbl"), "link", undefined,
+    FORM.submitDocument(st, { org: bl.owner, person: Object.values(st.people).find((x) => x.org === bl.owner)!.id }, id, bl.key, pdf("cpbl"), "link", undefined,
       { number: "CP-26-0412", date: "2026-10-12", vessel: "MV Gulf Harvest", voyage: "12", consignee: "gulf", grossKg: 24_800_000 });
     const row = () => againstTerms(st, file(id)).find((r) => r.label.en === "Charter party");
     expect(row()).toMatchObject({ ok: false });
     expect(row()?.detail.en).toMatch(/subject to a charter party, as a charter party bill of lading must/);
-    COMMANDS.submitDocument(st, { org: bl.owner, person: Object.values(st.people).find((x) => x.org === bl.owner)!.id }, id, bl.key, pdf("cpbl-2"), "link", undefined,
+    FORM.submitDocument(st, { org: bl.owner, person: Object.values(st.people).find((x) => x.org === bl.owner)!.id }, id, bl.key, pdf("cpbl-2"), "link", undefined,
       { number: "CP-26-0412", date: "2026-10-12", vessel: "MV Gulf Harvest", voyage: "12", consignee: "gulf", grossKg: 24_800_000, charterParty: "2026-09-02" });
     expect(row()).toMatchObject({ ok: true });
     expect(row()?.detail.en).toBe("The bill is subject to the charter party dated 2 Sept 2026");

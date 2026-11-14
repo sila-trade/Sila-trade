@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
+import { FORM } from "./form";
 import { agencyChecks, agencyScope, finalFor, forAgency, isRefusal, outcomeName, outcomesOf } from "@core/agency";
 import { groupFor } from "@core/conformity";
 import { endingOf } from "@core/ending";
@@ -48,7 +49,7 @@ const askOptional = (c: DeskCard, id: string, code: string) => {
 };
 const put = (id: string, type: string, by = supplier, entered: Record<string, unknown> = {}) => {
   const it = file(id).checklist.find((i) => i.type === type)!;
-  COMMANDS.submitDocument(st, by, id, it.key, { name: `${type}.pdf`, size: 1000 }, by === supplier ? "link" : "member", undefined, { number: `${type}-1`, ...entered });
+  FORM.submitDocument(st, by, id, it.key, { name: `${type}.pdf`, size: 1000 }, by === supplier ? "link" : "member", undefined, { number: `${type}-1`, ...entered });
 };
 /** The file declared and filed in the customs system: what follows is its ending. */
 const filed = (id: string) => { const s = file(id); s.declaration = { ...s.declaration, state: "filed", approvedAt: day(20), approvedBy: "p-khalid", tempNo: "T-26-1", filedAt: day(20) }; return s; };

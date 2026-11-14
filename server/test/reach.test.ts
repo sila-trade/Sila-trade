@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
+import { FORM } from "./form";
 import { originClaim } from "@core/engine";
 import { nowIso, resetEnv, setEnv } from "@core/env";
 import { agencySees, atAgency, atCustoms, customsSees, releaseTargets } from "@core/policy";
@@ -29,7 +30,7 @@ const line = { desc: { en: "Sockeye salmon (red salmon), frozen", ar: "سلمو�
 const askCoo = (id: string) => rulesCoo(st, id);
 const send = (id: string, type: string, entered: Record<string, unknown>) => {
   const it = file(id).checklist.find((i) => i.type === type)!;
-  COMMANDS.submitDocument(st, supplier, id, it.key, { name: `${type}.pdf`, size: 1000 }, "link", undefined, { number: `${type}-1`, date: "2026-10-01", ...entered });
+  FORM.submitDocument(st, supplier, id, it.key, { name: `${type}.pdf`, size: 1000 }, "link", undefined, { number: `${type}-1`, date: "2026-10-01", ...entered });
 };
 
 beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });

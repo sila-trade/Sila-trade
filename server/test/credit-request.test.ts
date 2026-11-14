@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
+import { FORM } from "./form";
 import { creditDetails } from "@core/credit";
 import { paperOf } from "@core/engine";
 import { resetEnv, setEnv } from "@core/env";
@@ -27,7 +28,7 @@ const open = (incoterm = "CFR Shuwaikh") => take(COMMANDS.createShipment(st, imp
 // the supplier's pro-forma in, then the importer names its bank and asks for the credit with it
 const asked = (incoterm?: string) => {
   const id = open(incoterm);
-  COMMANDS.submitDocument(st, supplier, id, item(id, "PROFORMA")!.key, pdf("pf"), "link", undefined, { number: "PI-1", currency: "USD", total: 30000 });
+  FORM.submitDocument(st, supplier, id, item(id, "PROFORMA")!.key, pdf("pf"), "link", undefined, { number: "PI-1", currency: "USD", total: 30000 });
   const pf = item(id, "PROFORMA")!.doc!;
   COMMANDS.shareWithBank(st, imp, id, { name: "Sila Test Bank", email: "tester@example.com", country: "KW" }, [pf], [item(id, "LC")!.key]);
   const bank = file(id).bank!;
@@ -70,21 +71,21 @@ describe("goods that need an import permit before they ship, under a credit", ()
   it("the permit goes to the supplier: its country's certificate is issued to the permit's conditions", () => {
     const id = turkeys();
     expect(usersOf(st, file(id), "PAAF")).toContain("ningbo");
-    COMMANDS.submitDocument(st, imp, id, item(id, "PAAF")!.key, pdf("paaf"), "member", undefined, { number: "PAAF-AH-26-2" });
+    FORM.submitDocument(st, imp, id, item(id, "PAAF")!.key, pdf("paaf"), "member", undefined, { number: "PAAF-AH-26-2" });
     const permit = item(id, "PAAF")!.doc!;
     expect(seesDoc(st, file(id), "ningbo", permit) || toRelease(st, file(id)).some((r) => r.doc === permit && r.to.includes("ningbo"))).toBe(true);
   });
 
   it("asked before the permit is in, the file says so; once it is in, it goes to the bank with the request", () => {
     const id = turkeys();
-    COMMANDS.submitDocument(st, supplier, id, item(id, "PROFORMA")!.key, pdf("pf"), "link", undefined, { number: "PI-1", currency: "USD", total: 30000 });
+    FORM.submitDocument(st, supplier, id, item(id, "PROFORMA")!.key, pdf("pf"), "link", undefined, { number: "PI-1", currency: "USD", total: 30000 });
     const pf = item(id, "PROFORMA")!.doc!;
     COMMANDS.shareWithBank(st, imp, id, { name: "Sila Test Bank", email: "tester@example.com", country: "KW" }, [pf], [item(id, "LC")!.key]);
     expect(file(id).wentAhead?.some((w) => w.step === "bank:permit" && w.open.some((o) => o.code === "no_permit"))).toBe(true);
     // another file: the permit first, then the credit
     const id2 = turkeys();
-    COMMANDS.submitDocument(st, supplier, id2, item(id2, "PROFORMA")!.key, pdf("pf2"), "link", undefined, { number: "PI-2", currency: "USD", total: 30000 });
-    COMMANDS.submitDocument(st, imp, id2, item(id2, "PAAF")!.key, pdf("paaf"), "member", undefined, { number: "PAAF-AH-26-1" });
+    FORM.submitDocument(st, supplier, id2, item(id2, "PROFORMA")!.key, pdf("pf2"), "link", undefined, { number: "PI-2", currency: "USD", total: 30000 });
+    FORM.submitDocument(st, imp, id2, item(id2, "PAAF")!.key, pdf("paaf"), "member", undefined, { number: "PAAF-AH-26-1" });
     const permitDoc = item(id2, "PAAF")!.doc!;
     expect(permitDoc).toBeTruthy();
     COMMANDS.shareWithBank(st, imp, id2, { name: "Sila Test Bank", email: "tester@example.com", country: "KW" }, [item(id2, "PROFORMA")!.doc!], [item(id2, "LC")!.key]);
@@ -127,13 +128,16 @@ describe("the request for a credit", () => {
     file(id).incoterm = "FOB Ningbo";
     const pf = st.docs[item(id, "PROFORMA")!.doc!]; pf.incoterm = "FOB Ningbo";
     expect(creditDetails(st, file(id)).find((r) => r.k.en === "Documents to call for")?.v.en).toMatch(/bill of lading to the order of Sila Test Bank, marked freight collect, notify Gulf Horizon Trading$/);
-    // no bank on the pro-forma: no row made up
-    expect(row("Beneficiary's bank (advising bank)")).toBe("");
+    // the beneficiary's bank as its pro-forma states it (its form asks it under a credit: entry-rules.ts asksBank)
+    expect(row("Beneficiary's bank (advising bank)")).toMatch(/^Bank of Ningbo, Trade Finance · SWIFT BKNBCN2NXXX/);
+    // and none on the pro-forma (one sent before the form asked it): no row made up
+    Object.assign(pf, { payBank: undefined, payBic: undefined, payAccount: undefined });
+    expect(creditDetails(st, file(id)).find((r) => r.k.en === "Beneficiary's bank (advising bank)")?.v.en ?? "").toBe("");
   });
 
   it("lists the goods the pro-forma offers, with the file's codes and origin, and says an eBL is presented electronically", () => {
     const id = open();
-    COMMANDS.submitDocument(st, supplier, id, item(id, "PROFORMA")!.key, pdf("pf"), "link", undefined, { number: "PI-2", currency: "USD", total: 30000,
+    FORM.submitDocument(st, supplier, id, item(id, "PROFORMA")!.key, pdf("pf"), "link", undefined, { number: "PI-2", currency: "USD", total: 30000,
       lines: [{ desc: { en: "Basmati rice, 1121 steam", ar: "أرز بسمتي 1121" }, hs: "", qty: 500, unit: "bag", unitPrice: 60, value: 30000, origin: "", packages: 0, netKg: 0, grossKg: 0 }] } as never);
     // the pro-forma gives neither the code nor the origin: the file's stand in (TRADE-FLOWS S3)
     const goods = creditDetails(st, file(id)).filter((r) => r.k.en === "Goods").map((r) => r.v.en);

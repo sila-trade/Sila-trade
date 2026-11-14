@@ -1,6 +1,7 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { acceptRulebook } from "@core/parties";
 import { COMMANDS } from "@core/actions";
+import { FORM } from "./form";
 import { resetEnv, setEnv } from "@core/env";
 import { correctable, submitWhy } from "@core/plan";
 import { addsFor } from "@core/procedure";
@@ -33,7 +34,7 @@ describe("a document added for a party that won't use its link", () => {
     const inv = file(id).checklist.find((i) => i.type === "INV")!;
     expect(inv.owner).toBe("ningbo");
     expect(addsFor(st, file(id), imp, inv)).toBe(true);
-    COMMANDS.submitDocument(st, imp, id, inv.key, { name: "inv.pdf", size: 1000 }, "member", undefined, { number: "NB-INV-77" });
+    FORM.submitDocument(st, imp, id, inv.key, { name: "inv.pdf", size: 1000 }, "member", undefined, { number: "NB-INV-77" });
     const d = st.docs[file(id).checklist.find((i) => i.key === inv.key)!.doc!];
     expect(d).toMatchObject({ submittedBy: "gulf", issuer: "ningbo", addedFor: "ningbo" });
     expect(file(id).events.some((e) => /received outside Sila, added and signed by/.test(e.action.en))).toBe(true);
@@ -51,7 +52,7 @@ describe("a document added for a party that won't use its link", () => {
     const fwd = { org: "wafra", person: Object.values(st.people).find((p) => p.org === "wafra")!.id };
     expect(addsFor(st, s, brokerOf(id), inv)).toBe(true);
     expect(addsFor(st, s, fwd, inv)).toBe(false);
-    expect(() => COMMANDS.submitDocument(st, fwd, id, inv.key, { name: "inv.pdf", size: 1000 }, "link", undefined, { number: "X" })).toThrow(expect.objectContaining({ code: "not_yours" }));
+    expect(() => FORM.submitDocument(st, fwd, id, inv.key, { name: "inv.pdf", size: 1000 }, "link", undefined, { number: "X" })).toThrow(expect.objectContaining({ code: "not_yours" }));
     expect(addsFor(st, s, imp, { ...inv, type: "EBL" })).toBe(false);
     expect(addsFor(st, s, imp, { ...inv, type: "MANDATE" })).toBe(false);
     // the importer's own item is just its own
@@ -65,7 +66,7 @@ describe("a document added for a party that won't use its link", () => {
     expect(bl.owner).toBe("ningbo");
     for (const a of [imp, brokerOf(id)]) {
       expect(addsFor(st, s, a, bl)).toBe(false);
-      expect(() => COMMANDS.submitDocument(st, a, id, bl.key, { name: "bl.pdf", size: 1000 }, "member", undefined, { number: "X" })).toThrow();
+      expect(() => FORM.submitDocument(st, a, id, bl.key, { name: "bl.pdf", size: 1000 }, "member", undefined, { number: "X" })).toThrow();
     }
     // the supplier is told why on its link: the line it names issues it
     expect(submitWhy(st, s, supplier, bl)?.en).toMatch(/eBL is issued in Sila/);
@@ -75,7 +76,7 @@ describe("a document added for a party that won't use its link", () => {
 describe("a document its sender corrects of its own accord", () => {
   const send = (id: string, a: typeof imp, type: string, number: string) => {
     const it = file(id).checklist.find((i) => i.type === type)!;
-    COMMANDS.submitDocument(st, a, id, it.key, { name: `${number}.pdf`, size: 1000 }, a.org === "gulf" ? "member" : "link", undefined, { number });
+    FORM.submitDocument(st, a, id, it.key, { name: `${number}.pdf`, size: 1000 }, a.org === "gulf" ? "member" : "link", undefined, { number });
     return file(id).checklist.find((i) => i.key === it.key)!;
   };
 

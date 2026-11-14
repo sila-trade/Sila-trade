@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
+import { FORM } from "./form";
 import { creditDetails } from "@core/credit";
 import { asksBank, creditCallsFor } from "@core/engine";
 import { resetEnv, setEnv } from "@core/env";
@@ -27,7 +28,7 @@ const open = (more: Record<string, unknown> = {}) => {
   return id;
 };
 const handle = { hs: "830241190000", desc: { en: "Door handle, aluminium", ar: "مقبض باب" }, qty: 9600, unit: "pcs", unitPrice: 1.95, value: 18720, origin: "CN" };
-const send = (id: string, t: string, e: Entered) => COMMANDS.submitDocument(st, seller, id, item(id, t)!.key, pdf(`${t}-${id}`), "link", undefined, e);
+const send = (id: string, t: string, e: Entered) => FORM.submitDocument(st, seller, id, item(id, t)!.key, pdf(`${t}-${id}`), "link", undefined, e);
 
 beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
 beforeEach(() => { resetEnv(); setEnv({ fabricate: false, now: () => Date.parse(AT) }); st = seed(AT); });
@@ -117,7 +118,7 @@ describe("the seller's bank account is not Sila's to check (the owner, 6 Novembe
     o.kyb = { checks: { registry: { state: "ok", source: { en: "", ar: "" } }, signatory: { state: "ok", source: { en: "", ar: "" } }, bank: { state: "ok", source: { en: "", ar: "" } } },
       alerts: [], given: { at: AT, iban: "CN12 3456 7890", bank: "Bank of Ningbo" } } as never;
     const id = open();
-    send(id, "INV", { number: "INV-1", currency: "USD", incoterm: "CFR Shuwaikh", payBank: "Bank of Ningbo", payBic: "BKNBCN2N", payAccount: "CN99 9999 9999", lines: [handle as never] } as Entered);
+    send(id, "INV", { number: "INV-1", currency: "USD", incoterm: "CFR Shuwaikh", payBank: "Bank of Ningbo", payBic: "BKNBCN2N", payAccount: "6222 9999 9999 9999", lines: [handle as never] } as Entered);
     expect(file(id).checks.some((x) => x.key === "account")).toBe(false);
   });
 });

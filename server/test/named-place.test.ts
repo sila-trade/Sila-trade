@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS, type Entered, type NewShipment } from "@core/actions";
+import { FORM } from "./form";
 import { openingPlace, termsWords } from "@core/catalog";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
@@ -64,7 +65,7 @@ describe("the named place by the rule", () => {
   it("gives way to the invoice's own place under a rule naming a place of destination", () => {
     const id = open({ mode: "land", country: "SA", exporter: "najd", post: "nuwaiseeb", incoterm: "DDP", billKind: undefined });
     const inv = file(id).checklist.find((i) => i.type === "INV" && !i.part && !i.question)!;
-    COMMANDS.submitDocument(st, as(file(id).exporter), id, inv.key, pdf("inv"), "link", undefined,
+    FORM.submitDocument(st, as(file(id).exporter), id, inv.key, pdf("inv"), "link", undefined,
       { number: "INV-1", currency: "USD", incoterm: "DDP Hawally, Block 4", total: 10000 } as Entered);
     expect(file(id)).toMatchObject({ incoterm: "DDP Hawally, Block 4", termsFrom: "invoice" });
     expect(file(id).termsPlace).toBeUndefined();

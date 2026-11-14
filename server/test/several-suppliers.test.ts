@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS, type NewShipment } from "@core/actions";
+import { FORM } from "./form";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { Line, State } from "@core/types";
@@ -29,7 +30,7 @@ const code = (f: () => unknown) => { try { f(); return "none"; } catch (e) { ret
 const open = (more: Partial<NewShipment> = {}) => {
   const id = COMMANDS.createShipment(st, imp, { mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "FOB Ningbo",
     codes: ["940542000000"], share: true, broker: "mirqab", payment: "open", billKind: "paper", etd: "2026-10-10", eta: "2026-10-30", ...more } as NewShipment) as string;
-  if (file(id).checklist.some((i) => i.type === "PROFORMA")) COMMANDS.submitDocument(st, sup, id, item(id, "PROFORMA").key, pdf("pi"), "link", undefined, { number: "PI-1", currency: "USD", total: 9000 });
+  if (file(id).checklist.some((i) => i.type === "PROFORMA")) FORM.submitDocument(st, sup, id, item(id, "PROFORMA").key, pdf("pi"), "link", undefined, { number: "PI-1", currency: "USD", total: 9000 });
   return id;
 };
 const second = (id: string) => COMMANDS.addInvoice(st, imp, id, { name: "Yiwu Sunrise Toys Co., Ltd.", email: "sales@sunrise-toys.example", country: "CN" });
@@ -55,14 +56,14 @@ describe("several suppliers in one shipment", () => {
     expect(req(id, b)?.keys).toEqual([item(id, "INV", 2).key]);
     expect([...st.notices.filter((n) => n.org === b).map((n) => n.title.en), ...st.mails.filter((m) => m.to === b).map((m) => m.subject.en)].some((x) => /needs your commercial invoice/.test(x))).toBe(true);
     // what it sends is its own, and its prices stay between it and the importer
-    COMMANDS.submitDocument(st, as(b), id, item(id, "INV", 2).key, pdf("inv2"), "link", undefined, { number: "SR-INV-1", currency: "USD", total: 4000 });
+    FORM.submitDocument(st, as(b), id, item(id, "INV", 2).key, pdf("inv2"), "link", undefined, { number: "SR-INV-1", currency: "USD", total: 4000 });
     const inv2 = item(id, "INV", 2).doc!;
     expect(st.docs[inv2].submittedBy).toBe(b);
     expect(seesDoc(st, file(id), "ningbo", inv2)).toBe(false);
-    COMMANDS.submitDocument(st, sup, id, item(id, "INV").key, pdf("inv1"), "link", undefined, { number: "NE-INV-1", currency: "USD", total: 9000 });
+    FORM.submitDocument(st, sup, id, item(id, "INV").key, pdf("inv1"), "link", undefined, { number: "NE-INV-1", currency: "USD", total: 9000 });
     expect(seesDoc(st, file(id), b, item(id, "INV").doc!)).toBe(false);
     // it can't send the first supplier's documents
-    expect(code(() => COMMANDS.submitDocument(st, as(b), id, item(id, "PL").key, pdf("pl1"), "link"))).toBe("not_yours");
+    expect(code(() => FORM.submitDocument(st, as(b), id, item(id, "PL").key, pdf("pl1"), "link"))).toBe("not_yours");
   });
 
   it("both suppliers' invoices in: the importer sends the commercial invoices on, named once", () => {
@@ -74,8 +75,8 @@ describe("several suppliers in one shipment", () => {
     const b = other(id);
     // (each read as a clean invoice would be)
     setEnv({ fabricate: true });
-    COMMANDS.submitDocument(st, sup, id, item(id, "INV").key, pdf("inv1"), "link");
-    COMMANDS.submitDocument(st, as(b), id, item(id, "INV", 2).key, pdf("inv2"), "link");
+    FORM.submitDocument(st, sup, id, item(id, "INV").key, pdf("inv1"), "link");
+    FORM.submitDocument(st, as(b), id, item(id, "INV", 2).key, pdf("inv2"), "link");
     // (each fabricated invoice carries all the file's lines, so the two together fail the line count: the checks are
     // the engine's tests, this one reads the card)
     for (const i of file(id).checklist.filter((x) => x.type === "INV")) { i.state = "checked"; i.reason = undefined; }
@@ -90,8 +91,8 @@ describe("several suppliers in one shipment", () => {
     second(id);
     const b = other(id);
     const inv = (hs: string, desc: string) => ({ currency: "USD", incoterm: "FOB Ningbo", total: 1000, lines: [{ hs, desc: { en: desc, ar: desc }, qty: 100, unit: "PCE", unitPrice: 10, value: 1000 }] as Line[] });
-    COMMANDS.submitDocument(st, sup, id, item(id, "INV").key, pdf("inv1"), "link", undefined, { number: "NE-INV-1", ...inv("940542000000", "LED lamps") });
-    COMMANDS.submitDocument(st, as(b), id, item(id, "INV", 2).key, pdf("inv2"), "link", undefined, { number: "SR-INV-1", ...inv("841451100001", "Table fans") });
+    FORM.submitDocument(st, sup, id, item(id, "INV").key, pdf("inv1"), "link", undefined, { number: "NE-INV-1", ...inv("940542000000", "LED lamps") });
+    FORM.submitDocument(st, as(b), id, item(id, "INV", 2).key, pdf("inv2"), "link", undefined, { number: "SR-INV-1", ...inv("841451100001", "Table fans") });
     expect(file(id).lines.map((l) => l.hs)).toEqual(["940542000000", "841451100001"]);
     // the second supplier reads its own goods on the file, never the first's
     const seen = viewFor(st, b).shipments.find((x) => x.id === id)!;
@@ -99,13 +100,13 @@ describe("several suppliers in one shipment", () => {
     expect(seen.goods.en).toMatch(/fan/i);
     // (packing lists seldom print a code: each line takes its own invoice's)
     const pl = (desc: string, hs?: string) => ({ packages: 10, grossKg: 100, lines: [{ desc: { en: desc, ar: desc }, packages: 10, netKg: 90, grossKg: 100, ...(hs ? { hs } : {}) }] as Line[] });
-    COMMANDS.submitDocument(st, sup, id, item(id, "PL").key, pdf("pl1"), "link", undefined, { number: "NE-PL-1", ...pl("LED lamps") });
-    COMMANDS.submitDocument(st, as(b), id, item(id, "PL", 2).key, pdf("pl2"), "link", undefined, { number: "SR-PL-1", ...pl("Table fans") });
+    FORM.submitDocument(st, sup, id, item(id, "PL").key, pdf("pl1"), "link", undefined, { number: "NE-PL-1", ...pl("LED lamps") });
+    FORM.submitDocument(st, as(b), id, item(id, "PL", 2).key, pdf("pl2"), "link", undefined, { number: "SR-PL-1", ...pl("Table fans") });
     expect(st.docs[item(id, "PL", 2).doc!].lines?.[0].hs).toBe("841451100001");
     expect([item(id, "PL").state, item(id, "PL", 2).state]).toEqual(["checked", "checked"]);
     // one that prints another heading is flagged, naming its own supplier's packing list, and goes back to nobody: the
     // classification is the importer's and its broker's (the owner, 8 November)
-    COMMANDS.submitDocument(st, as(b), id, item(id, "PL", 2).key, pdf("pl2b"), "link", undefined, { number: "SR-PL-1", ...pl("Table fans", "8414.59") });
+    FORM.submitDocument(st, as(b), id, item(id, "PL", 2).key, pdf("pl2b"), "link", undefined, { number: "SR-PL-1", ...pl("Table fans", "841459") });
     expect([item(id, "PL").state, item(id, "PL", 2).state]).toEqual(["checked", "checked"]);
     const c = file(id).checks.find((x) => x.key === "declared")!;
     expect(c).toMatchObject({ state: "warn", detail: { en: expect.stringMatching(/HS 841451 on the file, 841459 on the packing list/) } });
@@ -139,7 +140,7 @@ describe("several suppliers in one shipment", () => {
     expect(file(id).checklist.find((i) => i.key === cert!.key)!.owner).toBe(b);
     expect(req(id, b)?.keys).toContain(cert!.key);
     expect(req(id, "ningbo")?.keys ?? []).not.toContain(cert!.key);
-    expect(code(() => COMMANDS.submitDocument(st, sup, id, cert!.key, pdf("c"), "link"))).toBe("not_yours");
+    expect(code(() => FORM.submitDocument(st, sup, id, cert!.key, pdf("c"), "link"))).toBe("not_yours");
     // an invoice's own papers stay with its supplier, and only the importer's side chooses
     expect(code(() => COMMANDS.chooseSender(st, imp, id, item(id, "INV").key, b))).toBe("not_choosable");
     // nor what covers the whole shipment
@@ -155,10 +156,10 @@ describe("several suppliers in one shipment", () => {
     COMMANDS.chooseSender(st, imp, id, cert.key, b);
     // nothing of its own on paper yet: nothing for it to send
     expect(originalsOwed(st, file(id), b)).toBeUndefined();
-    COMMANDS.submitDocument(st, as(b), id, cert.key, pdf("hc"), "link", undefined, { number: "HC-1", validUntil: "2027-10-01", verifyRef: "V-1" });
+    FORM.submitDocument(st, as(b), id, cert.key, pdf("hc"), "link", undefined, { number: "HC-1", validUntil: "2027-10-01", verifyRef: "V-1" });
     // its certificate is in, but the goods haven't shipped: it waits for the transport document
     expect(originalsOwed(st, file(id), b)).toBeUndefined();
-    COMMANDS.submitDocument(st, sup, id, item(id, "BL").key, pdf("bl"), "link", undefined, { number: "BL-1" });
+    FORM.submitDocument(st, sup, id, item(id, "BL").key, pdf("bl"), "link", undefined, { number: "BL-1" });
     expect(originalsOwed(st, file(id), b)).toEqual({ bills: false, certs: ["HEALTH"], how: "courier", to: "gulf", from: b });
     expect(originalsFor(st, file(id), b)?.certs).toEqual(["HEALTH"]);
     // the file's own sender keeps the bills, without the other supplier's certificate
@@ -206,9 +207,9 @@ describe("several suppliers in one shipment", () => {
     const id = open();
     second(id);
     const b = other(id);
-    COMMANDS.submitDocument(st, sup, id, item(id, "INV").key, pdf("inv1"), "link", undefined, { number: "NE-INV-1", currency: "USD", total: 9000 });
-    COMMANDS.submitDocument(st, sup, id, item(id, "BL").key, pdf("bl1"), "link", undefined, { number: "NBO-BL-1" });
-    COMMANDS.submitDocument(st, as(b), id, item(id, "INV", 2).key, pdf("inv2"), "link", undefined, { number: "SR-INV-1", currency: "USD", total: 4000 });
+    FORM.submitDocument(st, sup, id, item(id, "INV").key, pdf("inv1"), "link", undefined, { number: "NE-INV-1", currency: "USD", total: 9000 });
+    FORM.submitDocument(st, sup, id, item(id, "BL").key, pdf("bl1"), "link", undefined, { number: "NBO-BL-1" });
+    FORM.submitDocument(st, as(b), id, item(id, "INV", 2).key, pdf("inv2"), "link", undefined, { number: "SR-INV-1", currency: "USD", total: 4000 });
     const names = (o: string) => [st.orgs[o].name.en, st.orgs[o].short.en];
     const seenBy = (org: string) => viewFor(st, org).shipments.find((x) => x.id === id)!;
     // the further supplier: none of the first's documents (the bill names it as shipper), rows, requests or steps
@@ -240,8 +241,8 @@ describe("several suppliers in one shipment", () => {
     // the first supplier's forwarder sends its invoice for it, received outside Sila: the issuers check names both
     COMMANDS.handOver(st, sup, id, { name: "Ningbo Harbour Forwarding Co.", email: "ops@nb-harbour.example", country: "CN" });
     const fwd = file(id).handedTo![0].to;
-    COMMANDS.submitDocument(st, as(fwd), id, item(id, "INV").key, pdf("inv1"), "link", undefined, { number: "NE-INV-1", currency: "USD", total: 9000 });
-    COMMANDS.submitDocument(st, as(b), id, item(id, "INV", 2).key, pdf("inv2"), "link", undefined, { number: "SR-INV-1", currency: "USD", total: 4000 });
+    FORM.submitDocument(st, as(fwd), id, item(id, "INV").key, pdf("inv1"), "link", undefined, { number: "NE-INV-1", currency: "USD", total: 9000 });
+    FORM.submitDocument(st, as(b), id, item(id, "INV", 2).key, pdf("inv2"), "link", undefined, { number: "SR-INV-1", currency: "USD", total: 4000 });
     const names = [st.orgs.ningbo.name.en, st.orgs.ningbo.short.en, st.orgs[fwd].name.en, st.orgs[fwd].short.en];
     expect(file(id).checks.find((c) => c.key === "issuer")?.detail.en).toContain(st.orgs[fwd].short.en);
     const vb = viewFor(st, b).shipments.find((x) => x.id === id)!;
@@ -276,8 +277,8 @@ describe("several suppliers in one shipment", () => {
     const id = open();
     second(id);
     const b = other(id);
-    COMMANDS.submitDocument(st, sup, id, item(id, "INV").key, pdf("inv1"), "link", undefined, { number: "NE-INV-1", currency: "USD", total: 9000 });
-    COMMANDS.submitDocument(st, as(b), id, item(id, "INV", 2).key, pdf("inv2"), "link", undefined, { number: "SR-INV-1", currency: "USD", total: 4000 });
+    FORM.submitDocument(st, sup, id, item(id, "INV").key, pdf("inv1"), "link", undefined, { number: "NE-INV-1", currency: "USD", total: 9000 });
+    FORM.submitDocument(st, as(b), id, item(id, "INV", 2).key, pdf("inv2"), "link", undefined, { number: "SR-INV-1", currency: "USD", total: 4000 });
     const c = file(id).checks.find((x) => x.key === "proforma")!;
     expect([c.state, c.docs]).toEqual(["pass", [item(id, "INV").doc]]);
   });
@@ -297,7 +298,7 @@ describe("several suppliers in one shipment", () => {
 
   it("a transport document sent on for its shipper names it as that, never as its issuer (audit C2)", () => {
     const id = open();
-    COMMANDS.submitDocument(st, sup, id, item(id, "BL").key, pdf("bl1"), "link", undefined, { number: "NBO-BL-1" });
+    FORM.submitDocument(st, sup, id, item(id, "BL").key, pdf("bl1"), "link", undefined, { number: "NBO-BL-1" });
     const d = { ...st.docs[item(id, "BL").doc!], issuer: "ningbo" };
     const w = releasedDocWords(st, file(id), d, "gulf", AT);
     expect(w.line.en).toMatch(/^for Ningbo/);

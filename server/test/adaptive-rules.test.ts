@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS, type Entered, type NewShipment } from "@core/actions";
+import { FORM } from "./form";
 import { recarry, runChecks } from "@core/engine";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
@@ -28,14 +29,14 @@ const open = (more: Partial<NewShipment> = {}) => COMMANDS.createShipment(st, im
 const fans = { hs: "841451100001", desc: { en: "Table fans", ar: "مراوح طاولة" }, qty: 1000, unit: "PCE", unitPrice: 10, value: 10000, origin: "CN", packages: 100, grossKg: 2000, netKg: 1800 };
 // (`stated`: each line gives its origin, which its sender's signature certifies; else the line's origin is left out)
 const invoice = (id: string, stated: boolean, origin = "CN") =>
-  COMMANDS.submitDocument(st, seller, id, item(id, "INV")!.key, pdf("inv"), "link", undefined,
+  FORM.submitDocument(st, seller, id, item(id, "INV")!.key, pdf("inv"), "link", undefined,
     { number: `INV-${n}`, currency: "USD", incoterm: "CIF Shuwaikh", total: 10000, marks: "GULF / KUWAIT / 1-100", lines: [{ ...fans, origin: stated ? origin : "" }] } as Entered);
 const correct = (id: string, stated: boolean) => { COMMANDS.returnItem(st, imp, id, item(id, "INV")!.key, { en: "Check it", ar: "راجعها" }); invoice(id, stated); };
 /** the issuing bank's credit, calling for these documents */
 const credit = (id: string, calls: string[], amendment?: string) => {
   const key = item(id, "LC")!.key;
   if (!file(id).bank) COMMANDS.shareWithBank(st, imp, id, "qibla", [], [key]);
-  COMMANDS.submitDocument(st, as(file(id).bank!), id, key, pdf("lc"), "link", undefined,
+  FORM.submitDocument(st, as(file(id).bank!), id, key, pdf("lc"), "link", undefined,
     { number: "ILC-7", currency: "USD", total: 10000, validUntil: "2027-04-30", latestShipment: "2026-12-31", availableWith: "Any bank", calls, ...(amendment ? { amendment } : {}) } as Entered);
   // an amendment binds the seller once it accepts it (UCP 600 Art. 10)
   if (amendment) COMMANDS.answerAmendment(st, seller, id, item(id, "LC")!.doc!, true);
@@ -136,7 +137,7 @@ describe("the origin or the carriage changed after the invoice", () => {
 describe("the checks where the invoice stands for the packing list (Customs Instruction 43/2024)", () => {
   const bill = (id: string, packages: number, grossKg: number) => {
     const it = file(id).checklist.find((i) => i.type === "BL" && !i.question)!;
-    COMMANDS.submitDocument(st, as(it.owner), id, it.key, pdf("bl"), "link", undefined, { number: "COSU1234567", consignee: "gulf", packages, grossKg, pol: "Ningbo", pod: "Shuwaikh" } as Entered);
+    FORM.submitDocument(st, as(it.owner), id, it.key, pdf("bl"), "link", undefined, { number: "COSU1234567", consignee: "gulf", packages, grossKg, pol: "Ningbo", pod: "Shuwaikh" } as Entered);
   };
   const check = (id: string, key: string) => runChecks(st, file(id)).find((c) => c.key === key);
 

@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
+import { FORM } from "./form";
 import { dueWords } from "@core/catalog";
 import { resetEnv, setEnv } from "@core/env";
 import { planFor } from "@core/plan";
@@ -57,7 +58,7 @@ describe("a party waited on for documents due on different days (finding 21)", (
     const id = COMMANDS.createShipment(st, imp, { ...BASE, payment: "open", etd: day(10), eta: day(30) }) as string;
     COMMANDS.acceptShipment(st, { org: "mirqab", person: "p-khalid" }, id);
     COMMANDS.appointBroker(st, imp, "mirqab", true, id);
-    COMMANDS.submitDocument(st, supplier, id, item(id, "PROFORMA").key, { name: "pi.pdf", size: 1000 }, "link", undefined, { number: "PI-1" });
+    FORM.submitDocument(st, supplier, id, item(id, "PROFORMA").key, { name: "pi.pdf", size: 1000 }, "link", undefined, { number: "PI-1" });
     const bill = item(id, "BL");
     expect(bill.owner).toBe("ningbo");
     expect(bill.dueAt?.slice(0, 10)).not.toBe(item(id, "INV").dueAt?.slice(0, 10));

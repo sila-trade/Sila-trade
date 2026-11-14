@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS, type NewShipment } from "@core/actions";
+import { FORM } from "./form";
 import { orderOf } from "@core/engine";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
@@ -112,9 +113,9 @@ describe("a change to the order the supplier accepted", () => {
   it("once the supplier's invoice lists the goods, new codes classify the same goods again: no change to the order, applied at once", () => {
     const id = accepted({ payment: "open" });
     const inv = file(id).checklist.find((i) => i.type === "PROFORMA")!;
-    COMMANDS.submitDocument(st, seller, id, inv.key, { name: "pi.pdf", size: 1000, sha256: "a".repeat(64) }, "link", undefined, { number: "PI-1", currency: "USD", total: 1000 } as never);
+    FORM.submitDocument(st, seller, id, inv.key, { name: "pi.pdf", size: 1000, sha256: "a".repeat(64) }, "link", undefined, { number: "PI-1", currency: "USD", total: 1000 } as never);
     const it2 = file(id).checklist.find((i) => i.type === "INV")!;
-    COMMANDS.submitDocument(st, seller, id, it2.key, { name: "inv.pdf", size: 1000, sha256: "b".repeat(64) }, "link", undefined,
+    FORM.submitDocument(st, seller, id, it2.key, { name: "inv.pdf", size: 1000, sha256: "b".repeat(64) }, "link", undefined,
       { number: "INV-1", currency: "USD", incoterm: "CFR Shuwaikh", total: 1000, lines: [{ hs: "940542000000", desc: { en: "LED panels", ar: "ألواح LED" }, qty: 100, unit: "PCE", unitPrice: 10, value: 1000, origin: "CN", packages: 10, grossKg: 110, netKg: 100 }] } as never);
     COMMANDS.correctDetails(st, imp, id, { codes: ["940591000000"] });
     expect(file(id).lines.map((l) => l.hs)).toEqual(["940591000000"]);
@@ -124,9 +125,9 @@ describe("a change to the order the supplier accepted", () => {
   it("a payment change put to the supplier beside a reclassification: the reclassification applies at once", () => {
     const id = accepted({ payment: "open" });
     const pi = file(id).checklist.find((i) => i.type === "PROFORMA")!;
-    COMMANDS.submitDocument(st, seller, id, pi.key, { name: "pi.pdf", size: 1000, sha256: "a".repeat(64) }, "link", undefined, { number: "PI-1", currency: "USD", total: 1000 } as never);
+    FORM.submitDocument(st, seller, id, pi.key, { name: "pi.pdf", size: 1000, sha256: "a".repeat(64) }, "link", undefined, { number: "PI-1", currency: "USD", total: 1000 } as never);
     const inv = file(id).checklist.find((i) => i.type === "INV")!;
-    COMMANDS.submitDocument(st, seller, id, inv.key, { name: "inv.pdf", size: 1000, sha256: "b".repeat(64) }, "link", undefined,
+    FORM.submitDocument(st, seller, id, inv.key, { name: "inv.pdf", size: 1000, sha256: "b".repeat(64) }, "link", undefined,
       { number: "INV-1", currency: "USD", incoterm: "CFR Shuwaikh", total: 1000, lines: [{ hs: "940542000000", desc: { en: "LED panels", ar: "ألواح LED" }, qty: 100, unit: "PCE", unitPrice: 10, value: 1000, origin: "CN", packages: 10, grossKg: 110, netKg: 100 }] } as never);
     COMMANDS.correctDetails(st, imp, id, { payment: "advance", codes: ["940591000000"] });
     expect(file(id).lines.map((l) => l.hs)).toEqual(["940591000000"]);

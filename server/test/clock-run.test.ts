@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS, type Entered, type NewShipment } from "@core/actions";
+import { FORM } from "./form";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
@@ -27,7 +28,7 @@ describe("the clock run", () => {
     const id = COMMANDS.createShipment(st, imp, { mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CFR Shuwaikh",
       codes: ["940542000000"], share: true, broker: "mirqab", payment: "open", billKind: "swb", etd: day(10), eta: day(30) } as NewShipment) as string;
     // (the deal first: its proforma, then the supplier is asked for its shipping documents)
-    COMMANDS.submitDocument(st, seller, id, item(id, "PROFORMA").key, pdf("pi"), "link", undefined, { number: "PI-1", currency: "USD", total: 1000 } as Entered);
+    FORM.submitDocument(st, seller, id, item(id, "PROFORMA").key, pdf("pi"), "link", undefined, { number: "PI-1", currency: "USD", total: 1000 } as Entered);
     const dueDay = Math.round((Date.parse(item(id, "INV").dueAt!) - START) / DAY), sentOn = dueDay + 3;
     const days: number[] = [];
     for (let d = 0; d <= 40; d++) {
@@ -37,7 +38,7 @@ describe("the clock run", () => {
       const fresh = reminders("ningbo", id).slice(0, reminders("ningbo", id).length - before);
       if (fresh.some((x) => /^Invoice\b/.test(x.body.en))) days.push(d);
       expect(fresh.length).toBeLessThanOrEqual(1);
-      if (d === sentOn) COMMANDS.submitDocument(st, seller, id, item(id, "INV").key, pdf("inv"), "link", undefined,
+      if (d === sentOn) FORM.submitDocument(st, seller, id, item(id, "INV").key, pdf("inv"), "link", undefined,
         { number: "INV-1", currency: "USD", incoterm: "CFR Shuwaikh", total: 1000, lines: [{ hs: "940542000000", desc: { en: "LED panels", ar: "LED" }, qty: 100, unit: "pcs", unitPrice: 10, value: 1000, origin: "CN", packages: 10, grossKg: 110, netKg: 100 }] } as Entered);
     }
     // the days the invoice was reminded: from two days before its day, every day until it was sent, none after

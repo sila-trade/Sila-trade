@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS, Missing } from "@core/actions";
+import { FORM } from "./form";
 import { resetEnv, setEnv } from "@core/env";
 import type { Actor } from "@core/policy";
 import { seed } from "@core/seed";
@@ -141,7 +142,7 @@ describe("a command on a file, from a company with no part in it", () => {
   it("the bank the goods are consigned to releasing them", () => {
     // the air waybill names the bank as consignee: the goods are its to release (URC 522 Art. 10)
     const awb = file("SF-26-0409").checklist.find((i) => i.type === "AWB")!;
-    COMMANDS.submitDocument(st, actor("wafra"), "SF-26-0409", awb.key, { name: "awb.pdf", size: 1000, sha256: "a".repeat(64) }, "link", undefined, { number: "176-12345675", consignee: "qibla" });
+    FORM.submitDocument(st, actor("wafra"), "SF-26-0409", awb.key, { name: "awb.pdf", size: 1000, sha256: "a".repeat(64) }, "link", undefined, { number: "176-12345675", consignee: "qibla" });
     expect(file("SF-26-0409").bankHold?.bank).toBe("qibla");
     onlyItsParty("releaseGoods", actor("qibla"), ["SF-26-0409", "REL-26-001"]);
     // nor the file's own parties: the goods are the bank's until it releases them

@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
+import { FORM } from "./form";
 import { askableDocs, GOV_ASKS } from "@core/customs-card";
 import { askSendWords } from "@core/customs-words";
 import { resetEnv, setEnv } from "@core/env";
@@ -37,7 +38,7 @@ describe("customs asks for several documents at once", () => {
     const id = COMMANDS.createShipment(st, imp, { mode: "sea", country: "IN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "FOB",
       share: true, broker: "mirqab", billKind: "paper", codes: ["100630000000"], payment: "open" }) as string;
     COMMANDS.acceptShipment(st, { org: "mirqab", person: "p-khalid" }, id);
-    for (const t of ["INV", "PL"]) COMMANDS.submitDocument(st, supplier, id, item(id, t).key, pdf(t), "link", undefined, { number: `${t}-1` });
+    for (const t of ["INV", "PL"]) FORM.submitDocument(st, supplier, id, item(id, t).key, pdf(t), "link", undefined, { number: `${t}-1` });
     COMMANDS.setDistribution(st, imp, id, true);
     const officer = { org: "kgac", person: Object.values(st.people).find((p) => p.org === "kgac")!.id };
     const why = { en: "The declared value is low for these goods", ar: "القيمة المصرّح بها منخفضة لهذه البضاعة" };

@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
+import { FORM } from "./form";
 import { standsCard } from "@core/customs-card";
 import { resetEnv, setEnv } from "@core/env";
 import { stepsOf } from "@core/process";
@@ -22,7 +23,7 @@ const file = (id: string) => st.shipments.find((s) => s.id === id)!;
 const item = (id: string, t: string) => file(id).checklist.find((i) => i.type === t)!;
 const pdf = (n: string) => ({ name: `${n}.pdf`, size: 1000, sha256: n.split("").map((c) => c.charCodeAt(0).toString(16)).join("").padEnd(64, "0").slice(0, 64) });
 const send = (id: string, t: string, by = seller, extra: Record<string, unknown> = {}) =>
-  COMMANDS.submitDocument(st, by, id, item(id, t).key, pdf(`${t}-${id}`), "link", undefined, { number: `${t}-1`, currency: "USD", total: 18_400, ...extra });
+  FORM.submitDocument(st, by, id, item(id, t).key, pdf(`${t}-${id}`), "link", undefined, { number: `${t}-1`, currency: "USD", total: 18_400, ...extra });
 
 beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
 beforeEach(() => { resetEnv(); now = Date.parse(AT); setEnv({ fabricate: false, sandbox: true, now: () => now }); st = seed(AT); });
@@ -102,7 +103,7 @@ describe("review after batch AC, run A", () => {
     st.orgs[bank].verified = "verified";
     st.orgs[bank].name = { en: "Sila Test Bank", ar: "بنك صلة التجريبي" };
     const desk = { org: bank, person: Object.values(st.people).find((p) => p.org === bank)!.id };
-    COMMANDS.submitDocument(st, desk, id, item(id, "LC").key, pdf("lc-b"), "link", undefined, { number: "STB-ILC-26-1226", currency: "USD", total: 26_400, issuingBody: "Sila Test Bank" });
+    FORM.submitDocument(st, desk, id, item(id, "LC").key, pdf("lc-b"), "link", undefined, { number: "STB-ILC-26-1226", currency: "USD", total: 26_400, issuingBody: "Sila Test Bank" });
     expect(creditOf(st, file(id))?.bank).toEqual({ en: "Sila Test Bank", ar: "بنك صلة التجريبي" });
     // (a credit the importer uploaded, its bank not on Sila: as the credit prints it)
     expect(creditOf({ docs: st.docs, orgs: st.orgs }, { ...file(id), bank: undefined })?.bank).toEqual({ en: "Sila Test Bank", ar: "Sila Test Bank" });

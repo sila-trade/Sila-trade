@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
+import { FORM } from "./form";
 import { resetEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
@@ -15,7 +16,7 @@ const FILE = "SF-26-0412";
 let st: State;
 const file = () => st.shipments.find((s) => s.id === FILE)!;
 const itemOf = (type: string) => file().checklist.find((i) => i.type === type)!;
-const send = (type: string) => COMMANDS.submitDocument(st, supplier, FILE, itemOf(type).key, { name: `${type}.pdf`, size: 1000 }, "link");
+const send = (type: string) => FORM.submitDocument(st, supplier, FILE, itemOf(type).key, { name: `${type}.pdf`, size: 1000 }, "link");
 
 // (goods from China need no certificate of origin, the invoice stating the origin, Customs Instruction 43/2024: the
 // rules ask the supplier for one here, the document these tests send)

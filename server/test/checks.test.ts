@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS, type Entered } from "@core/actions";
+import { FORM } from "./form";
 import { exportGaps, recheck, runChecks } from "@core/engine";
 import { briefOf } from "@core/brief";
 import { correctionsOpen } from "@core/procedure";
@@ -37,7 +38,7 @@ const line = (g: (typeof GOODS)[number], over: object = {}) => ({ desc: { en: g.
 const INV: Entered = { number: "NB-INV-26-0091", currency: "USD", incoterm: "CFR Shuwaikh", lines: GOODS.map((g) => line(g)) };
 const PL: Entered = { number: "NB-PL-26-0091", lines: GOODS.map((g) => line(g, { qty: 0, unitPrice: 0, value: 0 })) };
 const COO: Entered = { number: "CCPIT-NB-26-44120", issuedIn: "CN", issuingBody: "CCPIT Ningbo", lines: GOODS.map((g) => line(g, { hs: g.hs.slice(0, 6), qty: 0, unitPrice: 0, value: 0, netKg: 0, grossKg: 0, packages: 0 })) };
-const send = (type: string, e: Entered) => COMMANDS.submitDocument(st, supplier, FILE, itemOf(type).key, { name: `${type}.pdf`, size: 1000 }, "link", undefined, structuredClone(e));
+const send = (type: string, e: Entered) => FORM.submitDocument(st, supplier, FILE, itemOf(type).key, { name: `${type}.pdf`, size: 1000 }, "link", undefined, structuredClone(e));
 // a correction, as in the product: the importer sends the document back and its sender sends a new version
 const resend = (type: string, e: Entered) => { COMMANDS.returnItem(st, importer, FILE, itemOf(type).key, { en: "Check it", ar: "راجعها" }); send(type, e); };
 const copy = (d: Doc) => JSON.parse(JSON.stringify(d));
@@ -66,7 +67,7 @@ describe("the checks on a file's documents", () => {
     const s = () => st.shipments.find((x) => x.id === id)!;
     const inv = s().checklist.find((i) => i.type === "INV")!;
     const fungicide = { desc: { en: "Fungicide, azoxystrobin 250 g/L SC", ar: "Fungicide, azoxystrobin 250 g/L SC" }, qty: 8000, unit: "l", unitPrice: 14.2, value: 113600, netKg: 8800, grossKg: 9520, packages: 400, origin: "DE" };
-    COMMANDS.submitDocument(st, supplier, id, inv.key, { name: "inv.pdf", size: 1000 }, "link", undefined, { number: "RAC-INV-1", currency: "EUR", incoterm: "CIF Shuwaikh", lines: [{ ...fungicide, hs: "380891990001" }] });
+    FORM.submitDocument(st, supplier, id, inv.key, { name: "inv.pdf", size: 1000 }, "link", undefined, { number: "RAC-INV-1", currency: "EUR", incoterm: "CIF Shuwaikh", lines: [{ ...fungicide, hs: "380891990001" }] });
     // the classification stays the file's: the supplier's paper doesn't re-classify the goods or change the approvals
     expect(s().lines[0].hs).toBe("380892900000");
     expect(s().lines[0].qty).toBe(8000);
@@ -80,7 +81,7 @@ describe("the checks on a file's documents", () => {
     // the same invoice on another file too: it goes back for that alone, the code staying a flag
     const again = COMMANDS.createShipment(st, importer, { mode: "sea", country: "DE", post: "shuwaikh", exporter: "ningbo", currency: "EUR", incoterm: "CIF", payment: "open", billKind: "swb", share: true, codes: ["380892900000"] }) as string;
     const it2 = st.shipments.find((x) => x.id === again)!.checklist.find((i) => i.type === "INV")!;
-    COMMANDS.submitDocument(st, supplier, again, it2.key, { name: "inv2.pdf", size: 1000 }, "link", undefined, { number: "RAC-INV-1", currency: "EUR", incoterm: "CIF Shuwaikh", lines: [{ ...fungicide, hs: "380891990001" }] });
+    FORM.submitDocument(st, supplier, again, it2.key, { name: "inv2.pdf", size: 1000 }, "link", undefined, { number: "RAC-INV-1", currency: "EUR", incoterm: "CIF Shuwaikh", lines: [{ ...fungicide, hs: "380891990001" }] });
     const reason = st.shipments.find((x) => x.id === again)!.checklist.find((i) => i.type === "INV")!.reason!.en;
     expect(reason).toContain(id);
     expect(reason).not.toContain("380891");
@@ -352,10 +353,10 @@ describe("the checks on a file's documents", () => {
   it("consignee: the transport document names the importer, which holds the licence; anyone else fails", () => {
     const bl = itemOf("BL");
     const by = { org: bl.owner, person: Object.values(st.people).find((x) => x.org === bl.owner && !x.left)!.id };
-    COMMANDS.submitDocument(st, by, FILE, bl.key, { name: "BL.pdf", size: 1000 }, by.org === "gulf" ? "member" : "link", undefined, { number: "PGLU6284410350", consignee: "gulf" });
+    FORM.submitDocument(st, by, FILE, bl.key, { name: "BL.pdf", size: 1000 }, by.org === "gulf" ? "member" : "link", undefined, { number: "PGLU6284410350", consignee: "gulf" });
     expect(check("consignee").state).toBe("pass");
     COMMANDS.returnItem(st, importer, FILE, bl.key, { en: "Check it", ar: "راجعها" });
-    COMMANDS.submitDocument(st, by, FILE, bl.key, { name: "BL.pdf", size: 1000 }, by.org === "gulf" ? "member" : "link", undefined, { number: "PGLU6284410350", consignee: "" });
+    FORM.submitDocument(st, by, FILE, bl.key, { name: "BL.pdf", size: 1000 }, by.org === "gulf" ? "member" : "link", undefined, { number: "PGLU6284410350", consignee: "" });
     const c = check("consignee");
     expect(c.state).toBe("fail");
     expect(c.docs).toEqual([docOf("BL").id]);
@@ -394,11 +395,11 @@ describe("a transport document's references, by their own check digits", () => {
     const awb = () => s().checklist.find((i) => i.type === "AWB")!;
     const refs = () => runChecks(st, s()).find((c) => c.key === "references");
     // 3301884 leaves 5 by seven: 512-33018842 was mistyped
-    COMMANDS.submitDocument(st, supplier, id, awb().key, { name: "AWB.pdf", size: 1000 }, "link", { dates: { etd: "2026-10-01", eta: "2026-10-02" } }, { number: "512-33018842" });
+    FORM.submitDocument(st, supplier, id, awb().key, { name: "AWB.pdf", size: 1000 }, "link", { dates: { etd: "2026-10-01", eta: "2026-10-02" } }, { number: "512-33018842" });
     expect(refs()).toMatchObject({ state: "warn" });
     expect(refs()!.detail.en).toContain("should be 5");
     COMMANDS.returnItem(st, importer, id, awb().key, { en: "Check it", ar: "راجعها" });
-    COMMANDS.submitDocument(st, supplier, id, awb().key, { name: "AWB.pdf", size: 1000 }, "link", { dates: { etd: "2026-10-01", eta: "2026-10-02" } }, { number: "512-33018845" });
+    FORM.submitDocument(st, supplier, id, awb().key, { name: "AWB.pdf", size: 1000 }, "link", { dates: { etd: "2026-10-01", eta: "2026-10-02" } }, { number: "512-33018845" });
     expect(refs()).toMatchObject({ state: "pass" });
   });
 });

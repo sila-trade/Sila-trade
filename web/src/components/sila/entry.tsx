@@ -3,10 +3,10 @@ import { createContext, useContext, useState } from "react";
 import { CircleCheck, CircleDashed, Plus, Trash2 } from "lucide-react";
 import type { Entered } from "@/lib/sila/actions";
 import { APPROVED_BODIES } from "@/lib/sila/agency";
-import { BANK_TYPES, financedBy } from "@/lib/sila/bank";
-import { CARRIAGE_TYPES, countriesBy, COUNTRY, DOC, GCC, INCOTERMS, incotermOf, onList, PACKAGE_KINDS, POSTS, TRANSPORT_ITEMS, VEHICLES } from "@/lib/sila/catalog";
+import { BANK_TYPES, creditCallsUsual, financedBy } from "@/lib/sila/bank";
+import { countriesBy, COUNTRY, DOC, GCC, INCOTERMS, incotermOf, onList, PACKAGE_KINDS, POSTS, TRANSPORT_ITEMS, VEHICLES } from "@/lib/sila/catalog";
 import { orderIssuerField, craftField, SEA_BILL_FIELDS } from "@/lib/sila/mode-words";
-import { amendmentWaiting, asksBank, codesAt, creditCallsFor } from "@/lib/sila/engine";
+import { amendmentWaiting, asksBank, codesAt } from "@/lib/sila/engine";
 import { currencies, lineName, lineOf, tariffReady } from "@/lib/sila/tariff";
 import { type Bi } from "@/lib/i18n";
 import { type DocType, type Line, type Mode, type Shipment, type State } from "@/lib/sila/types";
@@ -348,7 +348,7 @@ function Fields({ type, value, onChange, s, st, doubt, filled, by, part }: { typ
           transport document once, as the file holds it (its sea waybill, its bill of lading) */}
       {type === "LC" && (() => {
         const tr = s?.checklist.find((i) => TRANSPORT_ITEMS.includes(i.type));
-        const usual = s ? [...new Set([...creditCallsFor(st, s).map((t) => (tr && CARRIAGE_TYPES.includes(t) ? tr.type : t)), ...s.checklist.map((i) => i.type).filter((t) => BANK_TYPES.includes(t))])] : [];
+        const usual = s ? creditCallsUsual(st, s) : [];
         return <Calls value={value.calls ?? []} usual={usual} names={tr ? { [tr.type]: tr.label } : {}} seller={s ? st.orgs[s.exporter]?.short : undefined} onChange={(calls) => set({ calls })} />;
       })()}
 

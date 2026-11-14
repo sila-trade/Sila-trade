@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
+import { FORM } from "./form";
 import { resetEnv, setEnv } from "@core/env";
 import { planFor } from "@core/plan";
 import { seed } from "@core/seed";
@@ -27,7 +28,7 @@ function planOf(org: string, id: string) {
 const open = (o: { incoterm?: string; forwarder?: string } = {}) => {
   const id = COMMANDS.createShipment(st, imp, { mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: o.incoterm ?? "CIF Shuwaikh", ...(o.forwarder ? { forwarder: o.forwarder } : {}),
     codes: ["940542000000"], share: true, broker: "mirqab", payment: "open", billKind: "paper", etd: "2026-10-10", eta: "2026-10-30" }) as string;
-  COMMANDS.submitDocument(st, sup, id, item(id, "PROFORMA").key, pdf("pi"), "link", undefined, { number: "PI-1", currency: "USD", total: 9000 });
+  FORM.submitDocument(st, sup, id, item(id, "PROFORMA").key, pdf("pi"), "link", undefined, { number: "PI-1", currency: "USD", total: 9000 });
   return id;
 };
 const handOver = (id: string, keys?: string[]) => COMMANDS.handOver(st, sup, id, { name: "Ningbo Ocean Link Logistics", email: "ops@oceanlink.example", country: "CN" }, keys);
@@ -50,11 +51,11 @@ describe("another company sending a party's documents for it", () => {
     expect(planOf(fwd, id).title).toMatch(/^Send the .* for Ningbo Everbright Lighting$/);
     // sent by the forwarder, the invoice stays the supplier's: issued by it, sent for it
     const by = { org: fwd, person: Object.values(st.people).find((p) => p.org === fwd)!.id };
-    COMMANDS.submitDocument(st, by, id, item(id, "INV").key, pdf("inv"), "link", undefined, { number: "INV-1", currency: "USD", total: 9000 });
+    FORM.submitDocument(st, by, id, item(id, "INV").key, pdf("inv"), "link", undefined, { number: "INV-1", currency: "USD", total: 9000 });
     const inv = st.docs[item(id, "INV").doc!];
     expect(inv).toMatchObject({ issuer: "ningbo", submittedBy: fwd, addedFor: "ningbo" });
     // not the proforma, nor anyone else's documents
-    expect(() => COMMANDS.submitDocument(st, by, id, item(id, "MANDATE").key, pdf("m"), "link")).toThrow(expect.objectContaining({ code: "not_yours" }));
+    expect(() => FORM.submitDocument(st, by, id, item(id, "MANDATE").key, pdf("m"), "link")).toThrow(expect.objectContaining({ code: "not_yours" }));
   });
 
   it("the supplier takes the request back, and sends the rest itself", () => {
@@ -68,7 +69,7 @@ describe("another company sending a party's documents for it", () => {
     expect(linkLive(file(id), st.requests.find((r) => r.shipment === id && r.to === fwd)!)).toBe("taken_back");
     expect(planOf("ningbo", id).tone).toBe("do");
     const by = { org: fwd, person: Object.values(st.people).find((p) => p.org === fwd)!.id };
-    expect(() => COMMANDS.submitDocument(st, by, id, item(id, "INV").key, pdf("inv"), "link")).toThrow(expect.objectContaining({ code: "not_yours" }));
+    expect(() => FORM.submitDocument(st, by, id, item(id, "INV").key, pdf("inv"), "link")).toThrow(expect.objectContaining({ code: "not_yours" }));
     // the company it was handed to has nothing of its own to hand on
     expect(() => COMMANDS.handOver(st, by, id, "wafra")).toThrow(expect.objectContaining({ code: "not_yours" }));
   });
@@ -78,8 +79,8 @@ describe("another company sending a party's documents for it", () => {
     handOver(id, [item(id, "INV").key]);
     const fwd = handed(id)!, by = { org: fwd, person: Object.values(st.people).find((p) => p.org === fwd)!.id };
     expect(req(id, fwd)?.keys).toEqual([item(id, "INV").key]);
-    expect(() => COMMANDS.submitDocument(st, by, id, item(id, "BL").key, pdf("bl"), "link")).toThrow(expect.objectContaining({ code: "not_yours" }));
-    COMMANDS.submitDocument(st, by, id, item(id, "INV").key, pdf("inv"), "link", undefined, { number: "INV-1" });
+    expect(() => FORM.submitDocument(st, by, id, item(id, "BL").key, pdf("bl"), "link")).toThrow(expect.objectContaining({ code: "not_yours" }));
+    FORM.submitDocument(st, by, id, item(id, "INV").key, pdf("inv"), "link", undefined, { number: "INV-1" });
     expect(st.docs[item(id, "INV").doc!]).toMatchObject({ issuer: "ningbo", submittedBy: fwd, addedFor: "ningbo" });
     // the supplier sends the rest itself (its bill of lading)
     expect(planOf("ningbo", id).tone).toBe("do");
@@ -120,9 +121,9 @@ describe("another company sending a party's documents for it", () => {
     COMMANDS.handOver(st, fw, id, { name: "Ningbo Harbour Agency", email: "docs@harbour.example", country: "CN" }, [item(id, "BL").key]);
     const ag = handed2(id, "wafra")!, by = { org: ag, person: Object.values(st.people).find((p) => p.org === ag)!.id };
     expect(req(id, ag)?.keys).toEqual([item(id, "BL").key]);
-    COMMANDS.submitDocument(st, by, id, item(id, "BL").key, pdf("bl"), "link", { dates: { etd: "2026-10-10", eta: "2026-10-30" }, agent: "wafra" }, { number: "WAF-HBL-1" });
+    FORM.submitDocument(st, by, id, item(id, "BL").key, pdf("bl"), "link", { dates: { etd: "2026-10-10", eta: "2026-10-30" }, agent: "wafra" }, { number: "WAF-HBL-1" });
     expect(st.docs[item(id, "BL").doc!]).toMatchObject({ issuer: "wafra", submittedBy: ag, addedFor: "wafra" });
     // the freight invoice stays the forwarder's to send
-    expect(() => COMMANDS.submitDocument(st, by, id, item(id, "FREIGHT").key, pdf("fr"), "link")).toThrow(expect.objectContaining({ code: "not_yours" }));
+    expect(() => FORM.submitDocument(st, by, id, item(id, "FREIGHT").key, pdf("fr"), "link")).toThrow(expect.objectContaining({ code: "not_yours" }));
   });
 });

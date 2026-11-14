@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
+import { FORM } from "./form";
 import { creditOf } from "@core/bank";
 import { amendmentCard } from "@core/bank-card";
 import { askedItemLine } from "@core/link-words";
@@ -43,7 +44,7 @@ describe("under a letter of credit", () => {
   it("the supplier is asked for its proforma first, and for nothing else until the credit is in", () => {
     const id = open();
     expect(asked(id)?.keys).toEqual([item(id, "PROFORMA").key]);
-    COMMANDS.submitDocument(st, supplier, id, item(id, "PROFORMA").key, pdf("pi"), "link", undefined, { number: "PI-1" });
+    FORM.submitDocument(st, supplier, id, item(id, "PROFORMA").key, pdf("pi"), "link", undefined, { number: "PI-1" });
     expect(item(id, "PROFORMA").doc).toBeDefined();
     // nobody asks it for the rest meanwhile: not the importer's reminder, not Sila's
     expect(() => COMMANDS.requestItems(st, imp, id, "ningbo", [item(id, "INV").key])).toThrow(expect.objectContaining({ code: "wait_for_credit" }));
@@ -51,7 +52,7 @@ describe("under a letter of credit", () => {
     COMMANDS.remindDue(st, { org: "sila", person: "system" });
     expect(asked(id)?.keys).toEqual([item(id, "PROFORMA").key]);
     // sending before the credit is the seller's call: a flag, kept with the banks' steps
-    COMMANDS.submitDocument(st, supplier, id, item(id, "INV").key, pdf("inv"), "link", undefined, { number: "INV-1" });
+    FORM.submitDocument(st, supplier, id, item(id, "INV").key, pdf("inv"), "link", undefined, { number: "INV-1" });
     expect(file(id).wentAhead?.some((w) => w.step === "credit:early")).toBe(true);
     const broker = viewFor(st, "mirqab").shipments.find((x) => x.id === id)!;
     expect(broker.wentAhead?.some((w) => w.step === "credit:early")).toBeFalsy();
@@ -59,7 +60,7 @@ describe("under a letter of credit", () => {
 
   it("once the credit counts the proforma is no longer asked for, and the supplier is asked for the rest", () => {
     const id = open();
-    COMMANDS.submitDocument(st, imp, id, item(id, "LC").key, pdf("lc"), "member", undefined, { number: "ILC-26-9", currency: "USD", total: 30000 });
+    FORM.submitDocument(st, imp, id, item(id, "LC").key, pdf("lc"), "member", undefined, { number: "ILC-26-9", currency: "USD", total: 30000 });
     expect(file(id).checklist.some((i) => i.type === "PROFORMA")).toBe(false);
     expect(file(id).creditAskedAt).toBeDefined();
     expect(asked(id)!.keys).toEqual(expect.arrayContaining([item(id, "INV").key]));
@@ -68,9 +69,9 @@ describe("under a letter of credit", () => {
   it("a credit counts as soon as the bank uploads it: Sila doesn't vouch for the bank, the supplier's own bank does", () => {
     setEnv({ sandbox: true });
     const id = open();
-    COMMANDS.submitDocument(st, supplier, id, item(id, "PROFORMA").key, pdf("pi"), "link", undefined, { number: "PI-1" });
+    FORM.submitDocument(st, supplier, id, item(id, "PROFORMA").key, pdf("pi"), "link", undefined, { number: "PI-1" });
     const { desk } = bankOn(id);
-    COMMANDS.submitDocument(st, desk, id, item(id, "LC").key, pdf("lc"), "link", undefined, { number: "STB-ILC-1", currency: "USD", total: 30000 });
+    FORM.submitDocument(st, desk, id, item(id, "LC").key, pdf("lc"), "link", undefined, { number: "STB-ILC-1", currency: "USD", total: 30000 });
     expect(file(id).creditAskedAt).toBeDefined();
     expect(asked(id)!.keys).toEqual(expect.arrayContaining([item(id, "INV").key]));
   });
@@ -78,9 +79,9 @@ describe("under a letter of credit", () => {
   it("rechecking the files on a restart asks no one and e-mails no one, even where a credit came in and the supplier wasn't asked", () => {
     setEnv({ sandbox: true });
     const id = open();
-    COMMANDS.submitDocument(st, supplier, id, item(id, "PROFORMA").key, pdf("pi"), "link", undefined, { number: "PI-1" });
+    FORM.submitDocument(st, supplier, id, item(id, "PROFORMA").key, pdf("pi"), "link", undefined, { number: "PI-1" });
     const { desk } = bankOn(id);
-    COMMANDS.submitDocument(st, desk, id, item(id, "LC").key, pdf("lc"), "link", undefined, { number: "STB-ILC-1", currency: "USD", total: 30000 });
+    FORM.submitDocument(st, desk, id, item(id, "LC").key, pdf("lc"), "link", undefined, { number: "STB-ILC-1", currency: "USD", total: 30000 });
     // as a file held under an earlier rule stood: the credit in, the supplier never asked under it
     delete file(id).creditAskedAt;
     const r = asked(id)!; r.keys = [item(id, "PROFORMA").key];
@@ -94,18 +95,18 @@ describe("under a letter of credit", () => {
   it("once the credit counts, the supplier is asked once for everything, and sees the credit; the importer never sends it on", () => {
     const id = open();
     // the importer's own signed copy of the credit counts
-    COMMANDS.submitDocument(st, imp, id, item(id, "LC").key, pdf("lc"), "member", undefined, { number: "ILC-26-1", currency: "USD", total: 30000 });
+    FORM.submitDocument(st, imp, id, item(id, "LC").key, pdf("lc"), "member", undefined, { number: "ILC-26-1", currency: "USD", total: 30000 });
     const r = asked(id)!;
     expect(r.keys).toEqual(expect.arrayContaining([item(id, "INV").key, item(id, "PL").key]));
     expect(seesDoc(st, file(id), "ningbo", item(id, "LC").doc!)).toBe(true);
-    COMMANDS.submitDocument(st, supplier, id, item(id, "INV").key, pdf("inv"), "link", undefined, { number: "INV-1" });
+    FORM.submitDocument(st, supplier, id, item(id, "INV").key, pdf("inv"), "link", undefined, { number: "INV-1" });
     // the credit is no one's to be sent: not the broker's, not customs', not an agency's
     for (const org of ["mirqab", "kgac", "pafn", "pai"]) expect(seesDoc(st, file(id), org, item(id, "LC").doc!)).toBe(false);
   });
 
   it("the broker, customs and the agencies see no step of the banking, and the history still checks", () => {
     const id = open();
-    COMMANDS.submitDocument(st, imp, id, item(id, "LC").key, pdf("lc"), "member", undefined, { number: "ILC-26-2", currency: "USD", total: 30000 });
+    FORM.submitDocument(st, imp, id, item(id, "LC").key, pdf("lc"), "member", undefined, { number: "ILC-26-2", currency: "USD", total: 30000 });
     for (const org of ["mirqab", "kgac"]) {
       const v = viewFor(st, org).shipments.find((x) => x.id === id)!;
       expect(v.checklist.some((i) => i.type === "LC")).toBe(false);
@@ -121,9 +122,9 @@ describe("under a letter of credit", () => {
     const id = open();
     const { bank, desk } = bankOn(id);
     st.orgs[bank].verified = "verified";
-    COMMANDS.submitDocument(st, desk, id, item(id, "LC").key, pdf("lc"), "link", undefined, { number: "STB-ILC-2", currency: "USD", total: 30000 });
+    FORM.submitDocument(st, desk, id, item(id, "LC").key, pdf("lc"), "link", undefined, { number: "STB-ILC-2", currency: "USD", total: 30000 });
     expect(creditOf(st, file(id))?.amount).toBe(30000);
-    COMMANDS.submitDocument(st, desk, id, item(id, "LC").key, pdf("lc2"), "link", undefined, { number: "STB-ILC-2", currency: "USD", total: 36000, amendment: "1" });
+    FORM.submitDocument(st, desk, id, item(id, "LC").key, pdf("lc2"), "link", undefined, { number: "STB-ILC-2", currency: "USD", total: 36000, amendment: "1" });
     // pending: the credit stands as it was
     expect(creditOf(st, file(id))?.amount).toBe(30000);
     const amended = item(id, "LC").doc!;
@@ -157,7 +158,7 @@ describe("under a letter of credit", () => {
     const id = open();
     const { bank, desk } = bankOn(id);
     st.orgs[bank].verified = "verified";
-    COMMANDS.submitDocument(st, desk, id, item(id, "LC").key, pdf("lc"), "link", undefined, { number: "STB-ILC-3", currency: "USD", total: 30000 });
+    FORM.submitDocument(st, desk, id, item(id, "LC").key, pdf("lc"), "link", undefined, { number: "STB-ILC-3", currency: "USD", total: 30000 });
     COMMANDS.returnItem(st, imp, id, item(id, "LC").key, { en: "Extend the latest shipment date", ar: "مدّدوا آخر موعد للشحن" });
     expect(item(id, "LC").state).toBe("checked");
     expect(item(id, "LC").amendAsked).toBeDefined();
@@ -165,12 +166,12 @@ describe("under a letter of credit", () => {
     expect(() => COMMANDS.declineCredit(st, desk, id, "X", "Y")).toThrow();
     // what the importer asked its bank stays between them
     expect(viewFor(st, "ningbo").shipments.find((x) => x.id === id)!.checklist.find((i) => i.type === "LC")?.amendAsked).toBeUndefined();
-    COMMANDS.submitDocument(st, desk, id, item(id, "LC").key, pdf("lc2"), "link", undefined, { number: "STB-ILC-3", currency: "USD", total: 36000, amendment: "1" });
+    FORM.submitDocument(st, desk, id, item(id, "LC").key, pdf("lc2"), "link", undefined, { number: "STB-ILC-3", currency: "USD", total: 36000, amendment: "1" });
     expect(item(id, "LC").amendAsked).toBeUndefined();
-    expect(() => COMMANDS.submitDocument(st, desk, id, item(id, "LC").key, pdf("lc3"), "link", undefined, { number: "STB-ILC-3", currency: "USD", total: 30000, amendment: "2" }))
+    expect(() => FORM.submitDocument(st, desk, id, item(id, "LC").key, pdf("lc3"), "link", undefined, { number: "STB-ILC-3", currency: "USD", total: 30000, amendment: "2" }))
       .toThrow(expect.objectContaining({ code: "amendment_open" }));
     // nor does an upload without its number replace it while it waits: the bank is bound by it (UCP 600, Art. 10(b); D438)
-    expect(() => COMMANDS.submitDocument(st, desk, id, item(id, "LC").key, pdf("lc2"), "link", undefined, { number: "STB-ILC-3", currency: "USD", total: 30000 }))
+    expect(() => FORM.submitDocument(st, desk, id, item(id, "LC").key, pdf("lc2"), "link", undefined, { number: "STB-ILC-3", currency: "USD", total: 30000 }))
       .toThrow(expect.objectContaining({ code: "amendment_open" }));
     expect(st.docs[item(id, "LC").doc!].amendment?.state).toBe("pending");
     // the bank's form starts its correction from the amendment that waits, under its number
@@ -186,11 +187,11 @@ describe("under a letter of credit", () => {
     const { bank, desk } = bankOn(id);
     st.orgs[bank].verified = "verified";
     const lc = { number: "STB-ILC-5", currency: "USD", total: 37400, tolerance: 5, partials: "not allowed" as const };
-    COMMANDS.submitDocument(st, desk, id, item(id, "LC").key, pdf("lc"), "link", undefined, lc);
+    FORM.submitDocument(st, desk, id, item(id, "LC").key, pdf("lc"), "link", undefined, lc);
     // the same credit with partial shipments allowed changes its terms (field 43P): it goes as an amendment
-    expect(() => COMMANDS.submitDocument(st, desk, id, item(id, "LC").key, pdf("lc2"), "link", undefined, { ...lc, partials: "allowed" }))
+    expect(() => FORM.submitDocument(st, desk, id, item(id, "LC").key, pdf("lc2"), "link", undefined, { ...lc, partials: "allowed" }))
       .toThrow(expect.objectContaining({ code: "terms_changed" }));
-    COMMANDS.submitDocument(st, desk, id, item(id, "LC").key, pdf("lc2"), "link", undefined, { ...lc, partials: "allowed", amendment: "01" });
+    FORM.submitDocument(st, desk, id, item(id, "LC").key, pdf("lc2"), "link", undefined, { ...lc, partials: "allowed", amendment: "01" });
     const card = amendmentCard(st, file(id), supplier)!;
     expect(card.changes.map((c) => `${c.label.en}: ${c.was.en} → ${c.now.en}`)).toEqual(["Partial shipments: Not allowed → Allowed"]);
     // on the bank's own row it reads as amended, not corrected
@@ -203,10 +204,10 @@ describe("under a letter of credit", () => {
     const id = open();
     const { bank, desk } = bankOn(id);
     st.orgs[bank].verified = "verified";
-    COMMANDS.submitDocument(st, desk, id, item(id, "LC").key, pdf("lc"), "link", undefined, { number: "STB-ILC-4", currency: "USD", total: 30000 });
+    FORM.submitDocument(st, desk, id, item(id, "LC").key, pdf("lc"), "link", undefined, { number: "STB-ILC-4", currency: "USD", total: 30000 });
     // (the bank's release of the documents settles its part: banking acts set it)
     file(id).bankSettled = AT;
-    expect(() => COMMANDS.submitDocument(st, desk, id, item(id, "LC").key, pdf("lc2"), "link", undefined, { number: "STB-ILC-4", currency: "USD", total: 36000, amendment: "1" }))
+    expect(() => FORM.submitDocument(st, desk, id, item(id, "LC").key, pdf("lc2"), "link", undefined, { number: "STB-ILC-4", currency: "USD", total: 36000, amendment: "1" }))
       .toThrow(expect.objectContaining({ code: "credit_used" }));
     // and the bank's link offers no new version of it (the run on hosted, 30 October: "Send a corrected version" stayed)
     expect(submitBlockers(st, file(id), desk, item(id, "LC")).map((b) => b.code)).toContain("credit_used");
@@ -214,8 +215,8 @@ describe("under a letter of credit", () => {
 
   it("the credit's terms never reach the declaration, nor the broker's or customs' view", () => {
     const id = open();
-    COMMANDS.submitDocument(st, imp, id, item(id, "LC").key, pdf("lc"), "member", undefined, { number: "ILC-26-5", currency: "USD", total: 30000 });
-    COMMANDS.submitDocument(st, supplier, id, item(id, "INV").key, pdf("inv"), "link", undefined, { number: "INV-5", currency: "USD", total: 31000 });
+    FORM.submitDocument(st, imp, id, item(id, "LC").key, pdf("lc"), "member", undefined, { number: "ILC-26-5", currency: "USD", total: 30000 });
+    FORM.submitDocument(st, supplier, id, item(id, "INV").key, pdf("inv"), "link", undefined, { number: "INV-5", currency: "USD", total: 31000 });
     expect(file(id).checks.find((c) => c.key === "credit")?.state).toBe("fail");
     for (const org of ["mirqab", "kgac"]) {
       const v = viewFor(st, org);

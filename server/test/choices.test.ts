@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS, type NewShipment } from "@core/actions";
+import { FORM } from "./form";
 import { proformaPending } from "@core/bank";
 import { docOf, fileParties, namedParties, stage } from "@core/engine";
 import { askableOf, askRefusal, handTargets, paymentFixed, releaseTargets, shareTargets } from "@core/policy";
@@ -34,7 +35,7 @@ const open = (more: Partial<NewShipment> = {}) => COMMANDS.createShipment(st, im
   mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CFR Shuwaikh",
   codes: ["940542000000"], share: true, broker: "mirqab", payment: "open", billKind: "paper", etd: "2026-10-10", eta: "2026-10-30", ...more,
 } as NewShipment) as string;
-const proforma = (id: string) => COMMANDS.submitDocument(st, sup, id, keyOf(id, "PROFORMA"), pdf("pi"), "link", undefined, { number: "PI-1", currency: "USD", total: 9000 });
+const proforma = (id: string) => FORM.submitDocument(st, sup, id, keyOf(id, "PROFORMA"), pdf("pi"), "link", undefined, { number: "PI-1", currency: "USD", total: 9000 });
 const told = (org: string, re: RegExp) => [...st.notices.filter((n) => n.org === org).map((n) => `${n.title.en} ${n.body.en}`), ...st.mails.filter((m) => m.to === org).map((m) => m.subject.en)].some((t) => re.test(t));
 
 beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
@@ -82,7 +83,7 @@ describe("how the goods travel, after opening", () => {
     COMMANDS.correctDetails(st, imp, id, { billKind: "paper" });
     COMMANDS.setCarriage(st, imp, id, { bulk: true });
     const bl = item(id, "BL")!;
-    COMMANDS.submitDocument(st, as(bl.owner), id, bl.key, pdf("cpbl"), "link", undefined, { number: "CP-1", date: "2026-09-30", vessel: "MV Gulf Harvest", voyage: "12", consignee: "gulf", grossKg: 24_800_000 });
+    FORM.submitDocument(st, as(bl.owner), id, bl.key, pdf("cpbl"), "link", undefined, { number: "CP-1", date: "2026-09-30", vessel: "MV Gulf Harvest", voyage: "12", consignee: "gulf", grossKg: 24_800_000 });
     expect(refusal(() => COMMANDS.setCarriage(st, imp, id, { bulk: false }))).toBe("transport_in");
   });
 
@@ -122,7 +123,7 @@ describe("how the goods travel, after opening", () => {
   it("under a credit already in, the transport document is the credit's: it changes by an amendment", () => {
     const id = open({ payment: "lc", incoterm: "CIF Shuwaikh" });
     COMMANDS.shareWithBank(st, imp, id, "qibla", [], [keyOf(id, "LC")]);
-    COMMANDS.submitDocument(st, as(file(id).bank!), id, keyOf(id, "LC"), pdf("lc"), "link", undefined, { number: "ILC-1", currency: "USD", total: 9000, validUntil: "2027-04-30" });
+    FORM.submitDocument(st, as(file(id).bank!), id, keyOf(id, "LC"), pdf("lc"), "link", undefined, { number: "ILC-1", currency: "USD", total: 9000, validUntil: "2027-04-30" });
     expect(refusal(() => COMMANDS.setCarriage(st, imp, id, { bulk: true }))).toBe("credit_in");
   });
 });
@@ -143,7 +144,7 @@ describe("the telex release, after opening", () => {
     const id = open();
     proforma(id);
     const bl = item(id, "BL")!;
-    COMMANDS.submitDocument(st, sup, id, bl.key, pdf("bl"), "link", undefined, { number: "BL-1", date: "2026-09-30", vessel: "MSC Aurora", voyage: "1", consignee: "gulf", grossKg: 3200, packages: 120 });
+    FORM.submitDocument(st, sup, id, bl.key, pdf("bl"), "link", undefined, { number: "BL-1", date: "2026-09-30", vessel: "MSC Aurora", voyage: "1", consignee: "gulf", grossKg: 3200, packages: 120 });
     expect(originalsOwed(st, file(id))).toMatchObject({ bills: true, how: "courier", from: "ningbo" });
     // only whoever holds them
     expect(refusal(() => COMMANDS.releaseByTelex(st, imp, id, "TLX-1"))).toBe("not_yours");
@@ -159,7 +160,7 @@ describe("the telex release, after opening", () => {
     // sent by courier already, the originals are on their way
     const sent = open();
     proforma(sent);
-    COMMANDS.submitDocument(st, sup, sent, keyOf(sent, "BL"), pdf("bl2"), "link", undefined, { number: "BL-2", date: "2026-09-30", vessel: "MSC Aurora", voyage: "1", consignee: "gulf", grossKg: 3200, packages: 120 });
+    FORM.submitDocument(st, sup, sent, keyOf(sent, "BL"), pdf("bl2"), "link", undefined, { number: "BL-2", date: "2026-09-30", vessel: "MSC Aurora", voyage: "1", consignee: "gulf", grossKg: 3200, packages: 120 });
     COMMANDS.sendOriginals(st, sup, sent, "DHL", "123");
     expect(refusal(() => COMMANDS.releaseByTelex(st, sup, sent, "TLX-9"))).toBe("not_yours");
   });
@@ -169,7 +170,7 @@ describe("drawing under a credit already issued, after opening", () => {
   const first = () => {
     const id = open({ payment: "lc", incoterm: "CIF Shuwaikh" });
     COMMANDS.shareWithBank(st, imp, id, "qibla", [], [keyOf(id, "LC")]);
-    COMMANDS.submitDocument(st, as(file(id).bank!), id, keyOf(id, "LC"), pdf("lc-1"), "link", undefined,
+    FORM.submitDocument(st, as(file(id).bank!), id, keyOf(id, "LC"), pdf("lc-1"), "link", undefined,
       { number: "ILC-26-9", currency: "USD", total: 30000, latestShipment: "2027-03-31", validUntil: "2027-04-30" });
     return id;
   };
@@ -270,7 +271,7 @@ describe("found walking every configuration against practice (WORKFLOW-GAPS §7)
     COMMANDS.handOver(st, sup, id, "wafra");
     expect(file(id).handedTo?.[0]).toMatchObject({ from: "ningbo", to: "wafra" });
     expect(asked(id, "wafra")).toEqual(expect.arrayContaining([keyOf(id, "BL"), keyOf(id, "INV")]));
-    COMMANDS.submitDocument(st, as("wafra"), id, keyOf(id, "INV"), pdf("inv"), "link", undefined, { number: "INV-1", currency: "USD", total: 9000 });
+    FORM.submitDocument(st, as("wafra"), id, keyOf(id, "INV"), pdf("inv"), "link", undefined, { number: "INV-1", currency: "USD", total: 9000 });
     expect(st.docs[item(id, "INV")!.doc!]).toMatchObject({ issuer: "ningbo", submittedBy: "wafra" });
     // and taking it back leaves the forwarder its own: the bill and, as the agent at arrival in Kuwait, the delivery order
     COMMANDS.takeBack(st, sup, id);
@@ -298,7 +299,7 @@ describe("documents beyond the law's", () => {
     expect(refusal(() => COMMANDS.askDocument(st, imp, id, "INSPECTION", "ningbo"))).toBe("already_asked");
     expect(refusal(() => COMMANDS.askDocument(st, imp, id, "CR", "ningbo"))).toBe("company_paper");
     // the supplier sends it; the other is withdrawn while not sent
-    COMMANDS.submitDocument(st, sup, id, it.key, pdf("insp"), "link", undefined, { number: "INSP-1", date: "2026-09-30" });
+    FORM.submitDocument(st, sup, id, it.key, pdf("insp"), "link", undefined, { number: "INSP-1", date: "2026-09-30" });
     expect(file(id).checklist.find((i) => i.key === it.key)?.doc).toBeTruthy();
     const photos = file(id).checklist.find((i) => i.label.en === "Photos of the loading")!;
     expect(refusal(() => COMMANDS.withdrawAsk(st, sup, id, photos.key))).toBe("not_yours");
@@ -319,7 +320,7 @@ describe("documents beyond the law's", () => {
     expect(refusal(() => COMMANDS.askDocument(st, sup, id, "OTHER", "ningbo", "Anything"))).toBe("not_on_file");
     expect(refusal(() => COMMANDS.askDocument(st, sup, id, "OTHER", "kgac", "Anything"))).toBe("not_on_file");
     // the importer sends it, and the supplier that asked sees it
-    COMMANDS.submitDocument(st, imp, id, it.key, pdf("lic"), "member", undefined, { number: "IL-1" });
+    FORM.submitDocument(st, imp, id, it.key, pdf("lic"), "member", undefined, { number: "IL-1" });
     const doc = file(id).checklist.find((i) => i.key === it.key)!.doc!;
     expect(seesDoc(st, file(id), "ningbo", doc)).toBe(true);
     // the supplier withdraws what it asked while nothing is sent; the importer can't
@@ -384,7 +385,7 @@ describe("documents beyond the law's", () => {
     expect(f.payment).toBeUndefined();
     expect(refusal(() => COMMANDS.releaseDocuments(structuredClone(st), imp, id, [insp.id], [pi]))).toBe("not_a_party");
     // it sends its certificate: the importer sees it, the supplier doesn't (it didn't ask), and the importer's step follows
-    COMMANDS.submitDocument(st, as(insp.id), id, it.key, pdf("insp"), "link", undefined, { number: "INSP-9", date: "2026-09-30" });
+    FORM.submitDocument(st, as(insp.id), id, it.key, pdf("insp"), "link", undefined, { number: "INSP-9", date: "2026-09-30" });
     const cert = file(id).checklist.find((i) => i.key === it.key)!.doc!;
     expect(seesDoc(st, file(id), "gulf", cert)).toBe(true);
     expect(seesDoc(st, file(id), "ningbo", cert)).toBe(false);
@@ -420,7 +421,7 @@ describe("documents beyond the law's", () => {
     if (file(id).broker !== "mirqab") COMMANDS.appointBroker(st, imp, "mirqab", true, id);
     const brokerKnows = () => viewFor(st, "mirqab").requests.some((r) => r.shipment === id && r.to === sul.id);
     expect(brokerKnows()).toBe(false);
-    COMMANDS.submitDocument(st, as(sul.id), id, ask.key, pdf("templog"), "link", undefined, { number: "TL-26-0417" } as never);
+    FORM.submitDocument(st, as(sul.id), id, ask.key, pdf("templog"), "link", undefined, { number: "TL-26-0417" } as never);
     expect(brokerKnows()).toBe(false);
     COMMANDS.shareAsk(st, imp, id, ask.key, ["mirqab"]);
     expect(brokerKnows()).toBe(true);
@@ -436,7 +437,7 @@ describe("documents beyond the law's", () => {
     const it = file(id).checklist.find((i) => i.label.en === "Product catalogue")!;
     const keys = (org: string) => viewFor(st, org).shipments.find((x) => x.id === id)?.checklist.map((i) => i.key) ?? [];
     expect(["mirqab", "ningbo", "gulf", "wafra"].map((o) => keys(o).includes(it.key))).toEqual([true, true, false, false]);
-    COMMANDS.submitDocument(st, sup, id, it.key, pdf("cat"), "link", undefined, { number: "CAT-1" });
+    FORM.submitDocument(st, sup, id, it.key, pdf("cat"), "link", undefined, { number: "CAT-1" });
     const doc = file(id).checklist.find((i) => i.key === it.key)!.doc!;
     expect(st.docs[doc].asker).toBe("mirqab");
     expect(["mirqab", "ningbo", "gulf", "wafra", "kgac"].map((o) => seesDoc(st, file(id), o, doc))).toEqual([true, true, false, false, false]);
@@ -449,7 +450,7 @@ describe("documents beyond the law's", () => {
     // read it, and the broker doesn't see it
     COMMANDS.askDocument(st, imp, id, "COO", "ningbo");
     const coo = file(id).checklist.find((i) => i.type === "COO" && i.addedBy === "asked")!;
-    COMMANDS.submitDocument(st, sup, id, coo.key, pdf("coo"), "link", undefined, { number: "CO-1" });
+    FORM.submitDocument(st, sup, id, coo.key, pdf("coo"), "link", undefined, { number: "CO-1" });
     const cert = file(id).checklist.find((i) => i.key === coo.key)!.doc!;
     expect(["gulf", "ningbo", "mirqab", "kgac"].map((o) => seesDoc(st, file(id), o, cert))).toEqual([true, true, false, false]);
     expect(docOf(st, file(id), "COO")).toBeUndefined();
@@ -472,7 +473,7 @@ describe("documents beyond the law's", () => {
     expect(shareTargets(st, file(id), imp, photos)).toEqual([]);
     COMMANDS.shareAsk(st, sup, id, photos.key, ["mirqab"]);
     expect(told("mirqab", /shared the photos of the loading with you/)).toBe(false);
-    COMMANDS.submitDocument(st, sup, id, photos.key, pdf("photos"), "link", undefined, { number: "PH-1" });
+    FORM.submitDocument(st, sup, id, photos.key, pdf("photos"), "link", undefined, { number: "PH-1" });
     expect(seesDoc(st, file(id), "mirqab", file(id).checklist.find((i) => i.key === photos.key)!.doc!)).toBe(true);
     expect(st.notices.filter((n) => n.org === "mirqab" && /shared the photos of the loading with you/.test(n.title.en))).toHaveLength(1);
     // a company asks for its own copy of what the file's rules ask, unless it is sent the file's
@@ -506,14 +507,14 @@ describe("documents beyond the law's", () => {
     expect(paymentFixed(st, file(lc))).toBeUndefined();
     expect(refusal(() => COMMANDS.correctDetails(structuredClone(st), imp, lc, { payment: "open" }))).toBeNull();
     COMMANDS.shareWithBank(st, imp, lc, "qibla", [], [keyOf(lc, "LC")]);
-    COMMANDS.submitDocument(st, as(file(lc).bank!), lc, keyOf(lc, "LC"), pdf("lc"), "link", undefined,
+    FORM.submitDocument(st, as(file(lc).bank!), lc, keyOf(lc, "LC"), pdf("lc"), "link", undefined,
       { number: "ILC-8", currency: "USD", total: 9000, validUntil: "2027-04-30", calls: ["INV", "PL", "BL", "COO", "INSCERT"] });
     expect(paymentFixed(st, file(lc))?.en).toMatch(/The bank is acting on this file's credit/);
     expect(refusal(() => COMMANDS.correctDetails(st, imp, lc, { payment: "open" }))).toBe("bank_at_work");
     // goods of no commercial value: fixed once the supplier sends its documents
     const ncv = open({ payment: "ncv" });
     expect(paymentFixed(st, file(ncv))).toBeUndefined();
-    COMMANDS.submitDocument(st, sup, ncv, keyOf(ncv, "INV"), pdf("ncv-inv"), "link", undefined, { number: "NCV-1", currency: "USD", total: 0 });
+    FORM.submitDocument(st, sup, ncv, keyOf(ncv, "INV"), pdf("ncv-inv"), "link", undefined, { number: "NCV-1", currency: "USD", total: 0 });
     expect(paymentFixed(st, file(ncv))?.en).toMatch(/no commercial value/);
     expect(refusal(() => COMMANDS.correctDetails(st, imp, ncv, { payment: "open" }))).toBe("ncv_sent");
     // FAS, FOB, CFR and CIF are for goods by sea (Incoterms 2020): not offered on an air file, and refused if sent
@@ -525,7 +526,7 @@ describe("documents beyond the law's", () => {
   it("a credit calling for the beneficiary's certificate and the shipping advice asks the seller for them", () => {
     const id = open({ payment: "lc", incoterm: "CIF Shuwaikh" });
     COMMANDS.shareWithBank(st, imp, id, "qibla", [], [keyOf(id, "LC")]);
-    COMMANDS.submitDocument(st, as(file(id).bank!), id, keyOf(id, "LC"), pdf("lc"), "link", undefined,
+    FORM.submitDocument(st, as(file(id).bank!), id, keyOf(id, "LC"), pdf("lc"), "link", undefined,
       { number: "ILC-7", currency: "USD", total: 9000, validUntil: "2027-04-30", calls: ["INV", "PL", "BL", "COO", "INSCERT", "BENCERT", "SHIPADV"] });
     expect(file(id).checklist.filter((i) => i.addedBy === "credit").map((i) => i.type)).toEqual(expect.arrayContaining(["BENCERT", "SHIPADV"]));
     expect(item(id, "BENCERT")).toMatchObject({ owner: "ningbo", label: { en: "Beneficiary's certificate" } });
@@ -550,10 +551,10 @@ describe("a document asked of an outside company", () => {
     expect(JSON.stringify(f)).not.toMatch(/"gulf"|"wafra"|Gulf Horizon|Wafra/);
     // its own acts, run on its own view of the file as its browser runs them, go through
     const mine = structuredClone(view) as State;
-    COMMANDS.submitDocument(mine, as(v.id), id, it0.key, pdf("rep-local"), "link", undefined, { number: "REP-1", date: "2026-09-30" });
+    FORM.submitDocument(mine, as(v.id), id, it0.key, pdf("rep-local"), "link", undefined, { number: "REP-1", date: "2026-09-30" });
     COMMANDS.sendMessage(mine, as(v.id), "ningbo", { en: "Sent", ar: "أُرسل" }, id);
     // and on the file itself: the supplier hears it is in, as news, not as the importer's "review and send it on"
-    COMMANDS.submitDocument(st, as(v.id), id, it0.key, pdf("rep"), "link", undefined, { number: "REP-1", date: "2026-09-30" });
+    FORM.submitDocument(st, as(v.id), id, it0.key, pdf("rep"), "link", undefined, { number: "REP-1", date: "2026-09-30" });
     const n = st.notices.find((x) => x.org === "ningbo" && /V ltd sent the test report you asked for/.test(x.title.en))!;
     expect(n).toBeTruthy();
     expect(st.mails.filter((m) => m.to === "ningbo" && /you asked for/.test(m.subject.en)).every((m) => m.kind === "update")).toBe(true);

@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
+import { FORM } from "./form";
 import { declineAskedWords } from "@core/link-words";
 import { openingWords } from "@core/goods-words";
 import { resetEnv, setEnv } from "@core/env";
@@ -28,10 +29,10 @@ describe("run K", () => {
     COMMANDS.answerOrder(st, sup, id, true);
     const lines = [{ desc: { en: "Porcelain dinnerware sets", ar: "أطقم مائدة من الخزف" }, hs: "691110009999", qty: 400, unit: "sets", unitPrice: 16, value: 6400, netKg: 760, grossKg: 860, packages: 40, origin: "CN" }];
     const item = (t: string) => st.shipments.find((x) => x.id === id)!.checklist.find((x) => x.type === t);
-    if (item("PROFORMA")) COMMANDS.submitDocument(st, sup, id, item("PROFORMA")!.key, pdf(`${id}-pi`), "member", undefined, { number: "PI-K", date: "2026-11-10", currency: "USD", incoterm: "FCA", total: 6400, lines } as never);
-    COMMANDS.submitDocument(st, sup, id, item("INV")!.key, pdf(`${id}-inv`), "member", undefined, { number: "INV-K", date: "2026-11-10", currency: "USD", incoterm: "FCA", total: 6400, lines } as never);
+    if (item("PROFORMA")) FORM.submitDocument(st, sup, id, item("PROFORMA")!.key, pdf(`${id}-pi`), "member", undefined, { number: "PI-K", date: "2026-11-10", currency: "USD", incoterm: "FCA", total: 6400, lines } as never);
+    FORM.submitDocument(st, sup, id, item("INV")!.key, pdf(`${id}-inv`), "member", undefined, { number: "INV-K", date: "2026-11-10", currency: "USD", incoterm: "FCA", total: 6400, lines } as never);
     const fwd = { org: "wafra", person: Object.values(st.people).find((p) => p.org === "wafra" && !p.left)!.id };
-    COMMANDS.submitDocument(st, fwd, id, item("AWB")!.key, pdf(`${id}-awb`), "member", { dates: { etd: "2026-11-10", eta: "2026-11-12" }, agent: { name: "Fastlink Kuwait Air Cargo", email: "do@fastlink-kw.example", country: "KW" } } as never,
+    FORM.submitDocument(st, fwd, id, item("AWB")!.key, pdf(`${id}-awb`), "member", { dates: { etd: "2026-11-10", eta: "2026-11-12" }, agent: { name: "Fastlink Kuwait Air Cargo", email: "do@fastlink-kw.example", country: "KW" } } as never,
       { number: "HAWB-K", date: "2026-11-10", packages: 40, grossKg: 860 } as never);
     const s = st.shipments.find((x) => x.id === id)!;
     expect(s.agent).not.toBe("wafra");

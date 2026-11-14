@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS, type NewShipment } from "@core/actions";
+import { FORM } from "./form";
 import { dueFrom, heldBy } from "@core/bank";
 import { financingWords } from "@core/acts-words";
 import { anotherBankFor } from "@core/policy";
@@ -148,7 +149,7 @@ describe("financing by the importer's bank", () => {
     COMMANDS.recordGuarantee(st, imp, FILE, "QB-SG-83");
     expect(file().events.at(-1)?.action.en).toMatch(/takes delivery as Qibla Bank's agent: the goods are the bank's until it sells them/);
     // the delivery order issued against it: the goods are collected, held by the bank through its agent
-    COMMANDS.submitDocument(st, { org: "bahar", person: "p-ali" }, FILE, itemOf("DO").key, { name: "DO-83.pdf", size: 1000 }, "member", undefined, { number: "DO-83" });
+    FORM.submitDocument(st, { org: "bahar", person: "p-ali" }, FILE, itemOf("DO").key, { name: "DO-83.pdf", size: 1000 }, "member", undefined, { number: "DO-83" });
     expect(file().guarantee?.delivered).toBeTruthy();
     expect(planOf("qibla")).toMatchObject({ tone: "do", title: "Sell the goods to Kuwait Auto Parts under Murabaha" });
     expect(planOf("qibla")?.body).toMatch(/took delivery against your shipping guarantee \(QB-SG-83\) as your agent/);
@@ -182,7 +183,7 @@ describe("financing by the importer's bank", () => {
     expect(code(() => COMMANDS.answerFinancing(st, imp, FILE, true, ""))).toBe("no_ref");
     // granted: from the bank's letter, added first (signed on upload, as every document)
     expect(code(() => COMMANDS.answerFinancing(st, imp, FILE, true, "QB-MRB-9"))).toBe("no_letter");
-    COMMANDS.addDocument(st, imp, FILE, "FINLETTER", { name: "QB-MRB-9.pdf", size: 1000 }, { number: "QB-MRB-9" });
+    FORM.addDocument(st, imp, FILE, "FINLETTER", { name: "QB-MRB-9.pdf", size: 1000 }, { number: "QB-MRB-9" });
     COMMANDS.answerFinancing(st, imp, FILE, true, "QB-MRB-9");
     expect(file().financing?.answer?.recordedBy).toBe("kap");
     // with the bank's letter, issued by it: the importer's and its bank's only (its price and profit are theirs)

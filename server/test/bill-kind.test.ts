@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
+import { FORM } from "./form";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
@@ -34,7 +35,7 @@ const drafted = (id: string) => {
   COMMANDS.answerBl(st, supplier, id, true);
 };
 // the forwarder uploads its paper house bill as it issued it
-const uploaded = (id: string) => COMMANDS.submitDocument(st, fwd, id, bill(id).key, { name: "bl.pdf", size: 1000 }, "member",
+const uploaded = (id: string) => FORM.submitDocument(st, fwd, id, bill(id).key, { name: "bl.pdf", size: 1000 }, "member",
   { dates: { etd: "2026-09-30T06:00:00.000Z", eta: "2026-10-20T06:00:00.000Z" } }, { number: "WAF-26-0042" });
 
 describe("the bill of lading the buyer and seller agreed", () => {

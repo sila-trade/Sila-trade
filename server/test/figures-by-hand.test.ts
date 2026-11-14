@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS, type Entered, type NewShipment } from "@core/actions";
+import { FORM } from "./form";
 import { resetEnv, setEnv } from "@core/env";
 import { sheetRows } from "@core/filing";
 import { seed } from "@core/seed";
@@ -26,12 +27,12 @@ const open = (incoterm: string, country = "CN") => COMMANDS.createShipment(st, i
   mode: "sea", country, post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm,
   codes: ["841451100001"], share: true, broker: "mirqab", payment: "open", billKind: "swb", etd: "2026-10-10", eta: "2026-10-30",
 } as NewShipment) as string;
-const invoice = (id: string, incoterm: string, origin = "CN") => COMMANDS.submitDocument(st, seller, id, item(id, "INV")!.key, pdf(), "link", undefined,
+const invoice = (id: string, incoterm: string, origin = "CN") => FORM.submitDocument(st, seller, id, item(id, "INV")!.key, pdf(), "link", undefined,
   { number: `INV-${n}`, currency: "USD", incoterm, total: 10000,
     lines: [{ hs: "841451100001", desc: { en: "Table fans", ar: "مراوح طاولة" }, qty: 1000, unit: "PCE", unitPrice: 10, value: 10000, origin, packages: 100, grossKg: 2000, netKg: 1800 }] } as Entered);
 const freight = (id: string, usd: number) => {
   const it = item(id, "FREIGHT")!;
-  COMMANDS.submitDocument(st, as(it.owner), id, it.key, pdf(), "link", undefined, { number: `FR-${n}`, currency: "USD", total: usd, issuingBody: "Wafra Logistics" } as Entered);
+  FORM.submitDocument(st, as(it.owner), id, it.key, pdf(), "link", undefined, { number: `FR-${n}`, currency: "USD", total: usd, issuingBody: "Wafra Logistics" } as Entered);
 };
 const sheet = (id: string) => Object.fromEntries(sheetRows(st, file(id), st.orgs.mirqab, words).map((r) => [r.k, r.v]));
 
@@ -76,7 +77,7 @@ describe("the customs value and the duty, worked out by hand", () => {
     const id = open("CIF Shuwaikh"); invoice(id, "CIF Shuwaikh");
     COMMANDS.addInvoice(st, imp, id);
     const second = file(id).checklist.find((i) => i.type === "INV" && i.part === 2)!;
-    COMMANDS.submitDocument(st, seller, id, second.key, pdf(), "link", undefined,
+    FORM.submitDocument(st, seller, id, second.key, pdf(), "link", undefined,
       { number: `INV-${n}`, currency: "EUR", incoterm: "CIF Shuwaikh", total: 5000,
         lines: [{ hs: "841451100001", desc: { en: "Desk fans", ar: "مراوح مكتب" }, qty: 500, unit: "PCE", unitPrice: 10, value: 5000, origin: "CN", packages: 50, grossKg: 1000, netKg: 900 }] } as Entered);
     expect(sheet(id)["Invoice value"]).toMatch(/^USD\s10,000(\.00)? \+ EUR\s5,000/);

@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
+import { FORM } from "./form";
 import { stage } from "@core/engine";
 import { resetEnv, setEnv } from "@core/env";
 import { filingDocs } from "@core/filing";
@@ -31,10 +32,10 @@ function opened() {
   const lc = file(id).checklist.find((i) => i.type === "LC")!;
   COMMANDS.shareWithBank(st, imp, id, BANK, [], [lc.key]);
   const bank = Object.values(st.orgs).find((o) => o.kind === "bank" && o.email === BANK.email)!;
-  COMMANDS.submitDocument(st, { org: bank.id, person: `p-${bank.id}` }, id, lc.key, { name: "lc.pdf", size: 1000 }, "link");
+  FORM.submitDocument(st, { org: bank.id, person: `p-${bank.id}` }, id, lc.key, { name: "lc.pdf", size: 1000 }, "link");
   for (const t of ["INV", "PL", "HEALTH"]) {
     const it = file(id).checklist.find((i) => i.type === t);
-    if (it) COMMANDS.submitDocument(st, supplier, id, it.key, { name: `${t}.pdf`, size: 1000 }, "link");
+    if (it) FORM.submitDocument(st, supplier, id, it.key, { name: `${t}.pdf`, size: 1000 }, "link");
   }
   const doc = (t: string) => file(id).checklist.find((i) => i.type === t)!.doc!;
   return { id, doc };
@@ -63,7 +64,7 @@ describe("what customs and the agencies get from a file", () => {
     expect(to(doc("INV"))).not.toContain("pafn");
     const bl = file(id).checklist.find((i) => i.type === "BL")!;
     const by = bl.owner === supplier.org ? supplier : { org: bl.owner, person: Object.values(st.people).find((p) => p.org === bl.owner && !p.left)!.id };
-    COMMANDS.submitDocument(st, by, id, bl.key, { name: "bl.pdf", size: 1000 }, by === supplier ? "link" : "member", undefined, { number: "BL-1" });
+    FORM.submitDocument(st, by, id, bl.key, { name: "bl.pdf", size: 1000 }, by === supplier ? "link" : "member", undefined, { number: "BL-1" });
     expect(to(doc("INV"))).toEqual(expect.arrayContaining([CUSTOMS, "pafn"]));
     expect(to(doc("LC"))).not.toContain(CUSTOMS);
     expect(to(doc("LC"))).not.toContain("pafn");
@@ -100,7 +101,7 @@ describe("what customs and the agencies get from a file", () => {
     COMMANDS.askQuestion(st, officer, id, { en: "The sales contract, please", ar: "عقد البيع من فضلكم" });
     const q = file(id).customs.questions.at(-1)!;
     const before = docsOn(file(id));
-    COMMANDS.addDocument(st, imp, id, "OTHER", { name: "sales-contract.pdf", size: 1000 });
+    FORM.addDocument(st, imp, id, "OTHER", { name: "sales-contract.pdf", size: 1000 });
     const added = docsOn(file(id)).find((d) => !before.includes(d))!;
     expect(added).toBeDefined();
     expect(seesDoc(st, file(id), CUSTOMS, added)).toBe(false);

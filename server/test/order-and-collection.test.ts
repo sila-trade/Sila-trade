@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
+import { FORM } from "./form";
 import { bankCalls, answersCall, docsWithBank, nextActs, presentationDue, dueFrom } from "@core/bank";
 import { resetEnv, setEnv } from "@core/env";
 import { collectingOf, isOpen, orderOf } from "@core/engine";
@@ -41,7 +42,7 @@ const eta = new Date(Date.parse(AT) + 20 * 86_400_000).toISOString(), etd = new 
 const sendListed = (id: string) => {
   const calls = bankCalls(st, file(id));
   for (const i of file(id).checklist.filter((x) => (calls.some((t) => answersCall(t, x.type)) || x.type === "BOE") && isOpen(x) && x.owner === "ningbo"))
-    COMMANDS.submitDocument(st, supplier, id, i.key, pdf(i.type), "link", { dates: { etd, eta } }, { number: `${i.type}-1`, currency: "USD", total: 30000, ...(i.type === "BL" ? { consignee: "gulf" } : {}), ...(i.type === "HEALTH" ? { verifyRef: "V-1" } : {}) });
+    FORM.submitDocument(st, supplier, id, i.key, pdf(i.type), "link", { dates: { etd, eta } }, { number: `${i.type}-1`, currency: "USD", total: 30000, ...(i.type === "BL" ? { consignee: "gulf" } : {}), ...(i.type === "HEALTH" ? { verifyRef: "V-1" } : {}) });
   // (stand-in documents carry no goods lines for Sila's checks to agree on: taken as checked, as real ones would be)
   for (const i of file(id).checklist.filter((x) => calls.some((t) => answersCall(t, x.type)) && x.state === "needs_correction")) { i.state = "checked"; delete i.reason; }
   file(id).checks = file(id).checks.filter((c) => c.state !== "fail");
@@ -54,7 +55,7 @@ const bankFor = (id: string) => {
 };
 const sets = (id: string) => (st.bankSets ?? []).filter((x) => x.shipment === id);
 /** the seller's proforma invoice: the deal, which its shipping documents and its collection instruction follow */
-const proforma = (id: string) => COMMANDS.submitDocument(st, supplier, id, item(id, "PROFORMA")!.key, pdf("PROFORMA"), "link", undefined, { number: "PI-1", date: AT.slice(0, 10), currency: "USD", total: 30000 });
+const proforma = (id: string) => FORM.submitDocument(st, supplier, id, item(id, "PROFORMA")!.key, pdf("PROFORMA"), "link", undefined, { number: "PI-1", date: AT.slice(0, 10), currency: "USD", total: 30000 });
 /** the seller's collection instruction (URC 522 Art. 4), which its documents go for collection with */
 const terms = (id: string) => COMMANDS.setCollectionTerms(st, supplier, id, { account: "IN12 3456", charges: "drawer", protest: false, onUnpaid: "hold", ...(file(id).collection === "da" ? { tenor: { days: 60, from: "sight" as const } } : {}) });
 
@@ -83,7 +84,7 @@ describe("the supplier's answer to the order", () => {
 
   it("its first document takes the order on, when it hadn't answered; then it can't decline it here", () => {
     const id = open();
-    COMMANDS.submitDocument(st, supplier, id, item(id, "INV")!.key, pdf("inv"), "link", undefined, { number: "INV-9", currency: "USD", total: 30000 });
+    FORM.submitDocument(st, supplier, id, item(id, "INV")!.key, pdf("inv"), "link", undefined, { number: "INV-9", currency: "USD", total: 30000 });
     expect(orderOf(file(id))).toMatchObject({ answer: "accepted", sent: true });
     expect(() => COMMANDS.answerOrder(st, supplier, id, false, "Out of stock")).toThrow(expect.objectContaining({ code: "documents_sent" }));
   });
@@ -231,7 +232,8 @@ describe("the collecting bank", () => {
     // (the seller's draft among them, which a collection against acceptance needs: URC 522, Art. 7)
     sendListed(id);
     // all in once the stand-ins are taken as checked: the seller presents them
-    COMMANDS.presentAsTheyAre(st, supplier, id);
+    // (complete as they come in, they went to the bank on their own: presented by hand only where they did not)
+    if (!(st.bankSets ?? []).some((x) => x.shipment === id && x.presentedAt)) COMMANDS.presentAsTheyAre(st, supplier, id);
     const set = sets(id)[0];
     expect(set?.to).toBe(desk.org);
     COMMANDS.receiveOriginals(st, desk, id, set.id);
@@ -267,7 +269,8 @@ describe("the collecting bank", () => {
     terms(id);
     COMMANDS.answerCollection(st, desk, id, true, "STB-COL-3");
     sendListed(id);
-    COMMANDS.presentAsTheyAre(st, supplier, id);
+    // (complete as they come in, they went to the bank on their own: presented by hand only where they did not)
+    if (!(st.bankSets ?? []).some((x) => x.shipment === id && x.presentedAt)) COMMANDS.presentAsTheyAre(st, supplier, id);
     expect(sets(id)[0]?.to).toBe(desk.org);
     delete file(id).collecting;
     expect(canAnswerCollection(st, file(id), desk)).toBe(true);
@@ -416,7 +419,7 @@ describe("the draft under a collection against payment (owner, 5 Nov)", () => {
     expect(extrasFor(file(id), "exporter", now).map((e) => e.type)).toContain("BOE");
     expect(extrasFor(file(id), "importer", now).map((e) => e.type)).not.toContain("BOE");
     expect(bankCalls(st, file(id))).not.toContain("BOE");
-    COMMANDS.addDocument(st, supplier, id, "BOE", pdf("BOE"), { number: "DRAFT-1", date: AT.slice(0, 10) } as never);
+    FORM.addDocument(st, supplier, id, "BOE", pdf("BOE"), { number: "DRAFT-1", date: AT.slice(0, 10) } as never);
     // once drawn, it goes with the documents for collection, as the collection lists them
     expect(file(id).docs.map((d) => st.docs[d]?.type)).toContain("BOE");
     expect(bankCalls(st, file(id))).toContain("BOE");

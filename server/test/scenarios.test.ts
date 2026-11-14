@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS, type Entered, type NewShipment } from "@core/actions";
+import { FORM } from "./form";
 import { advancePending, awaitingOriginals, dueFrom, heldBack } from "@core/bank";
 import { fromFiling, gateOf, isActionable, isOpen, waitsFor } from "@core/engine";
 import { resetEnv, setEnv } from "@core/env";
@@ -118,7 +119,7 @@ function send(id: string, key: string, n: number) {
   const s = file(id), it = s.checklist.find((i) => i.key === key)!;
   if ((it.type === "BL" || it.type === "EBL") && s.billKind === "ebl") return issueEbl(id, key, n);
   const o = st.orgs[it.owner];
-  COMMANDS.submitDocument(st, actor(it.owner), id, key, { name: `${it.type}.pdf`, size: 1000, sha256: n.toString(16).padStart(64, "0") }, o.member ? "member" : "link", undefined, entered(s, it.type, n));
+  FORM.submitDocument(st, actor(it.owner), id, key, { name: `${it.type}.pdf`, size: 1000, sha256: n.toString(16).padStart(64, "0") }, o.member ? "member" : "link", undefined, entered(s, it.type, n));
 }
 
 /** The checks that hold at every step. */
@@ -218,7 +219,7 @@ describe("every kind of import, walked through", () => {
       if (lc && (!pf || pf.doc)) {
         if (!s.bank) COMMANDS.shareWithBank(st, imp, id, "qibla", pf?.doc ? [pf.doc] : [], [lc.key]);
         const it = file(id).checklist.find((i) => i.type === "LC")!;
-        COMMANDS.submitDocument(st, actor("qibla"), id, it.key, { name: "lc.pdf", size: 1000, sha256: "ab".repeat(32) }, "link", undefined, entered(file(id), "LC", n++));
+        FORM.submitDocument(st, actor("qibla"), id, it.key, { name: "lc.pdf", size: 1000, sha256: "ab".repeat(32) }, "link", undefined, entered(file(id), "LC", n++));
         problems.push(...invariants(id, "credit issued"));
         continue;
       }

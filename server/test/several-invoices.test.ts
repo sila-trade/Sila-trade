@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
+import { FORM } from "./form";
 import { codesAt, docOf, goodsLines, nameItems, partDocs, runChecks } from "@core/engine";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
@@ -27,7 +28,7 @@ const open = () => {
   COMMANDS.acceptShipment(st, broker, id);
   return id;
 };
-const send = (id: string, key: string, entered: Record<string, unknown>) => COMMANDS.submitDocument(st, seller, id, key, pdf(`${key}-${id}`), "link", undefined, entered);
+const send = (id: string, key: string, entered: Record<string, unknown>) => FORM.submitDocument(st, seller, id, key, pdf(`${key}-${id}`), "link", undefined, entered);
 const check = (id: string, key: string) => runChecks(st, file(id)).find((c) => c.key === key)!;
 
 beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });

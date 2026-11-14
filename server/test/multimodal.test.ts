@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS, type NewShipment } from "@core/actions";
+import { FORM } from "./form";
 import { billOfTitle, billOn, givesSailing, transportRow, transportRowType } from "@core/catalog";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -48,7 +49,7 @@ describe("one multimodal bill from origin", () => {
   it("is a document of title: its originals go by courier, or through the banks under a credit", () => {
     const id = open();
     const fbl = item(id, "FBL")!;
-    COMMANDS.submitDocument(st, { org: "ningbo", person: "p-chen" }, id, fbl.key, pdf("fbl"), "link", undefined,
+    FORM.submitDocument(st, { org: "ningbo", person: "p-chen" }, id, fbl.key, pdf("fbl"), "link", undefined,
       { number: "FBL-26-0412", date: "2026-10-06", consignee: "gulf", vessel: "Maersk Dammam", voyage: "642W", plate: "SA 4417", grossKg: 3200, packages: 120 });
     expect(file(id).refs.bl).toBe("FBL-26-0412");
     expect(originalsOwed(st, file(id))).toMatchObject({ bills: true, how: "courier", to: "gulf" });
@@ -62,7 +63,7 @@ describe("one multimodal bill from origin", () => {
     const id = open({ etd: undefined, eta: undefined });
     const fbl = item(id, "FBL")!, ningbo = { org: "ningbo", person: "p-chen" };
     const doc = { number: "FBL-26-0911", date: "2026-11-09", consignee: "gulf", vessel: "Orient Star", voyage: "2611W", plate: "SA 4417", grossKg: 13600, packages: 400 };
-    expect(() => COMMANDS.submitDocument(st, ningbo, id, fbl.key, pdf("fbl"), "link", undefined, doc)).toThrow(expect.objectContaining({ code: "no_arrival" }));
+    expect(() => FORM.submitDocument(st, ningbo, id, fbl.key, pdf("fbl"), "link", undefined, doc)).toThrow(expect.objectContaining({ code: "no_arrival" }));
     // one rule for both: the multimodal bill (and the sea waybill) is a document whose form asks its sailing
     expect(givesSailing("FBL")).toBe(true);
     expect(givesSailing("SWB")).toBe(true);
@@ -70,7 +71,7 @@ describe("one multimodal bill from origin", () => {
     const form = readFileSync(join(__dirname, "../../web/src/components/sila/submit.tsx"), "utf8");
     expect(form).toMatch(/const transport = givesSailing\(it\.type\);/);
     // with the sailing given on the form, it goes in, and the file takes the dates
-    COMMANDS.submitDocument(st, ningbo, id, fbl.key, pdf("fbl"), "link", { dates: { etd: "2026-11-09", eta: "2026-12-02" } }, doc);
+    FORM.submitDocument(st, ningbo, id, fbl.key, pdf("fbl"), "link", { dates: { etd: "2026-11-09", eta: "2026-12-02" } }, doc);
     expect(item(id, "FBL")!.doc).toBeTruthy();
     expect(file(id).eta?.slice(0, 10)).toBe("2026-12-02");
   });
@@ -85,7 +86,7 @@ describe("the multimodal bill is the transport document every reader takes (audi
     expect(transportRowType(file(id))).toBe("FBL");
     expect(shippedBy(file(id), early)).toBe(false);
     expect(whereNow(file(id), early).en).toMatch(/^Ships /);
-    COMMANDS.submitDocument(st, { org: "ningbo", person: "p-chen" }, id, item(id, "FBL")!.key, pdf("fbl"), "link", undefined,
+    FORM.submitDocument(st, { org: "ningbo", person: "p-chen" }, id, item(id, "FBL")!.key, pdf("fbl"), "link", undefined,
       { number: "FBL-26-0412", date: ahead(0), consignee: "gulf", vessel: "Maersk Dammam", voyage: "642W", plate: "SA 4417", grossKg: 3200, packages: 120 });
     // (the bar and the desks read it alike: they had a copy each, both without the multimodal bill)
     expect(shippedBy(file(id), early)).toBe(true);
@@ -94,7 +95,7 @@ describe("the multimodal bill is the transport document every reader takes (audi
   it("a bank holding the goods endorses it, as a bill of lading to order: the multimodal bill carries title", () => {
     const id = open();
     expect(billOfTitle(file(id))).toBe(true);
-    COMMANDS.submitDocument(st, { org: "ningbo", person: "p-chen" }, id, item(id, "FBL")!.key, pdf("fbl"), "link", undefined,
+    FORM.submitDocument(st, { org: "ningbo", person: "p-chen" }, id, item(id, "FBL")!.key, pdf("fbl"), "link", undefined,
       { number: "FBL-26-0412", date: "2026-10-06", consignee: "gulf", vessel: "Maersk Dammam", voyage: "642W", plate: "SA 4417", grossKg: 3200, packages: 120 });
     const tr = transportDoc(st, file(id))!;
     expect(tr.type).toBe("FBL");

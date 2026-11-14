@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
+import { FORM } from "./form";
 import { tariffCodes } from "@core/catalog";
 import { resetEnv, setEnv } from "@core/env";
 import { OPERATOR } from "@core/gov";
@@ -71,7 +72,7 @@ describe("a change to the document rules on running files", () => {
     const seller = { org: "ningbo", person: Object.values(st.people).find((p) => p.org === "ningbo" && !p.left)!.id };
     COMMANDS.answerOrder(st, seller, id, true);
     const pi = item(id, "PROFORMA");
-    if (pi) COMMANDS.submitDocument(st, seller, id, pi.key, { name: "pi.pdf", size: 1000 }, "link", undefined, { number: "PI-1" });
+    if (pi) FORM.submitDocument(st, seller, id, pi.key, { name: "pi.pdf", size: 1000 }, "link", undefined, { number: "PI-1" });
     COMMANDS.addRule(st, editor, { ...sds("goods"), type: "COA", when: { hs: tariffCodes("9403, 9403.30") } });
     const coa = item(id, "COA")!;
     expect(coa).toMatchObject({ owner: "ningbo", state: "to_submit" });

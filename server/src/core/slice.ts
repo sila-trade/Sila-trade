@@ -176,7 +176,8 @@ export class Slice {
       ...[s.importer, s.exporter, s.forwarder, s.agent, s.broker, s.line, s.bank, s.bankHold?.bank, s.awaitingBroker, s.createdBy, s.bl?.issuer, s.bl?.shipper, s.bl?.consignee, s.clearance?.by].filter((x): x is string => !!x),
       ...Object.keys(s.agencies ?? {}),
     ]);
-    const fromDocs = Object.values(this.st.docs).flatMap((d) => [d.issuer, d.submittedBy, d.holder, d.consignee].filter((x): x is string => !!x));
+    // (an eBL's carrier and holder too: its surrender goes to the carrier where its agent isn't on Sila, parties.ts surrenderee)
+    const fromDocs = Object.values(this.st.docs).flatMap((d) => [d.issuer, d.submittedBy, d.holder, d.consignee, d.ebl?.carrier, d.ebl?.holder].filter((x): x is string => !!x));
     const fromRequests = this.st.requests.flatMap((r) => [r.from, r.to]);
     const fromMandates = this.st.mandates.flatMap((m) => [m.importer, m.broker]);
     const fromSets = (this.st.bankSets ?? []).flatMap((x) => [x.org, x.to, x.via].filter((o): o is string => !!o));

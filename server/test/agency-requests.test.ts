@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
+import { FORM } from "./form";
 import { isOpen } from "@core/engine";
 import { stepsOf } from "@core/process";
 import { lawRequires } from "@core/agency";
@@ -40,7 +41,7 @@ function sentIn() {
   for (const t of ["INV", "PL", "HEALTH", "BL"]) {
     const it = file(id).checklist.find((i) => i.type === t)!;
     const by = it.owner === supplier.org ? supplier : { org: it.owner, person: Object.values(st.people).find((p) => p.org === it.owner && !p.left)!.id };
-    COMMANDS.submitDocument(st, by, id, it.key, { name: `${t}.pdf`, size: 1000 }, by === supplier ? "link" : "member", undefined, { number: `${t}-1` });
+    FORM.submitDocument(st, by, id, it.key, { name: `${t}.pdf`, size: 1000 }, by === supplier ? "link" : "member", undefined, { number: `${t}-1` });
   }
   COMMANDS.setDistribution(st, imp, id, true);
   return id;
@@ -73,7 +74,7 @@ describe("documents an agency asks for again", () => {
     COMMANDS.askDocuments(st, pafn(), id, ASKS, new Date(Date.now() + 5 * 86_400_000).toISOString());
     const keys = file(id).checklist.filter((i) => i.question).map((i) => i.key);
     // the supplier can't send them before the importer asks it to
-    expect(() => COMMANDS.submitDocument(st, supplier, id, keys[0], { name: "pl2.pdf", size: 1000 }, "link", undefined, { number: "PL-2" })).toThrow();
+    expect(() => FORM.submitDocument(st, supplier, id, keys[0], { name: "pl2.pdf", size: 1000 }, "link", undefined, { number: "PL-2" })).toThrow();
     // only the importer's side passes it on
     expect(() => COMMANDS.passOn(st, supplier, id, keys)).toThrow();
     const mails = st.mails.length;
@@ -89,7 +90,7 @@ describe("documents an agency asks for again", () => {
     expect(st.requests.find((r) => r.shipment === id && r.to === "ningbo" && r.state === "open")?.keys).toEqual(expect.arrayContaining(keys));
     // and once passed on, it isn't passed on again
     expect(() => COMMANDS.passOn(st, imp, id, keys)).toThrow();
-    COMMANDS.submitDocument(st, supplier, id, keys[0], { name: "pl2.pdf", size: 1000 }, "link", undefined, { number: "PL-2" });
+    FORM.submitDocument(st, supplier, id, keys[0], { name: "pl2.pdf", size: 1000 }, "link", undefined, { number: "PL-2" });
     expect(isOpen(file(id).checklist.find((i) => i.key === keys[0])!)).toBe(false);
   });
 
@@ -170,7 +171,7 @@ describe("a document good to add, not required", () => {
     expect(st.requests.some((r) => r.shipment === id && r.to === "ningbo" && r.keys.includes(ktir.key))).toBe(false);
     mails = st.mails.length;
     const pi = file(id).checklist.find((i) => i.type === "PROFORMA")!;
-    COMMANDS.submitDocument(st, supplier, id, pi.key, { name: "pi.pdf", size: 1000, sha256: "c".repeat(64) }, "link", undefined, { number: "PI-1", currency: "USD", total: 1000 });
+    FORM.submitDocument(st, supplier, id, pi.key, { name: "pi.pdf", size: 1000, sha256: "c".repeat(64) }, "link", undefined, { number: "PI-1", currency: "USD", total: 1000 });
     expect(st.requests.some((r) => r.shipment === id && r.to === "ningbo" && r.keys.includes(ktir.key))).toBe(true);
     const sent = st.mails.slice(0, st.mails.length - mails).filter((m) => m.to === "ningbo");
     expect(sent.length).toBeGreaterThan(0);

@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS, resolveReview } from "@core/actions";
+import { FORM } from "./form";
 import { examineBy, nextActs, presentationDue, dueFrom } from "@core/bank";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
@@ -42,7 +43,7 @@ describe("the documents under a credit", () => {
     file().line = "pearl"; bl.owner = "pearl"; bl.doc = undefined; bl.state = "to_submit";
     confirmCoo();
     expect(sets()).toHaveLength(0);
-    COMMANDS.submitDocument(st, line, FILE, bl.key, pdf("bl"), "link", undefined,
+    FORM.submitDocument(st, line, FILE, bl.key, pdf("bl"), "link", undefined,
       { number: was.number, date: was.date, issuingBody: "Pearl Gulf Line", vessel: was.vessel, voyage: was.voyage, consignee: was.consignee, packages: was.packages, grossKg: was.grossKg, container: was.container });
     expect(sets()[0]?.docs).toContain(itemOf("BL").doc);
     // the line's view, as the projection gives it: no set it isn't on
@@ -52,10 +53,10 @@ describe("the documents under a credit", () => {
     expect(correctable(seen, sf, line, sf.checklist.find((i) => i.type === "BL")!)).toBe(false);
     // (said in Arabic as the bill's name agrees: "سند الشحن مقدّم", masculine; the invoice's "مقدّمة")
     const refusal = (f: () => void) => { try { f(); } catch (e) { return e as { code: string; reason: { en: string; ar: string } }; } throw new Error("not refused"); };
-    const bill = refusal(() => COMMANDS.submitDocument(st, line, FILE, itemOf("BL").key, pdf("bl2"), "link"));
+    const bill = refusal(() => FORM.submitDocument(st, line, FILE, itemOf("BL").key, pdf("bl2"), "link"));
     expect(bill).toMatchObject({ code: "already_in", reason: { en: "The bill of lading is already in" } });
     expect(bill.reason.ar).toMatch(/^سند الشحن مقدّم بالفعل$/);
-    expect(refusal(() => COMMANDS.submitDocument(st, seller, FILE, itemOf("INV").key, pdf("inv2"), "link")).reason.ar).toMatch(/مقدّمة بالفعل$/);
+    expect(refusal(() => FORM.submitDocument(st, seller, FILE, itemOf("INV").key, pdf("inv2"), "link")).reason.ar).toMatch(/مقدّمة بالفعل$/);
   });
 
   it("reach the bank as they come in, and are presented with the last of them", () => {
@@ -129,7 +130,7 @@ describe("the documents under a credit", () => {
     expect(itemOf("INV").state).toBe("needs_correction");
     expect(sets()).toHaveLength(1);
     // the corrected invoice, stating the credit's number
-    COMMANDS.submitDocument(st, seller, FILE, itemOf("INV").key, pdf("INV-2"), "link", undefined, { number: "INV-0415-2", creditRef: st.docs[itemOf("LC").doc!].number });
+    FORM.submitDocument(st, seller, FILE, itemOf("INV").key, pdf("INV-2"), "link", undefined, { number: "INV-0415-2", creditRef: st.docs[itemOf("LC").doc!].number });
     const again = sets().find((x) => x.id !== first.id)!;
     expect(again).toMatchObject({ to: "qibla" });
     expect(again.docs).toContain(itemOf("INV").doc!);

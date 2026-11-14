@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
+import { FORM } from "./form";
 import { proformaPending } from "@core/bank";
 import { suggestKind } from "@core/engine";
 import { resetEnv, setEnv } from "@core/env";
@@ -51,7 +52,7 @@ describe("goods of no commercial value", () => {
   it("customs values the goods on the proforma invoice: the sheet says nothing is paid, and the duty is estimated on that value", () => {
     const id = open(), s = file(id);
     const inv = s.checklist.find((i) => i.type === "INV")!;
-    COMMANDS.submitDocument(st, { org: "ningbo", person: "p-chen" }, id, inv.key, { name: "pi.pdf", size: 1, sha256: "a".repeat(64) }, "link", undefined,
+    FORM.submitDocument(st, { org: "ningbo", person: "p-chen" }, id, inv.key, { name: "pi.pdf", size: 1, sha256: "a".repeat(64) }, "link", undefined,
       { number: "NCV-1", date: "2026-09-30", currency: "USD", total: 1200, lines: [{ desc: { en: "LED panel samples", ar: "عيّنات ألواح إضاءة" }, hs: "940542000000", qty: 12, unit: "pcs", unitPrice: 100, value: 1200, origin: "CN" }] } as never);
     const rows = sheetRows(st, s, st.orgs.mirqab, words as never);
     expect(rows.find((r) => r.k === "Terms of payment")?.v).toBe("No commercial value");

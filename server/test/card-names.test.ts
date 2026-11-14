@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS, type NewShipment } from "@core/actions";
+import { FORM } from "./form";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
@@ -35,13 +36,13 @@ function shipped() {
   const id = COMMANDS.createShipment(st, imp, { mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "USD",
     incoterm: "CFR Shuwaikh", codes: ["940542000000"], share: true, broker: "mirqab", payment: "open", billKind: "swb", etd: "2026-10-10", eta: "2026-10-30" } as NewShipment) as string;
   COMMANDS.acceptShipment(st, as("mirqab"), id); COMMANDS.appointBroker(st, imp, "mirqab", true, id);
-  COMMANDS.submitDocument(st, as("ningbo"), id, item(id, "PROFORMA").key, pdf("pi"), "link", undefined,
+  FORM.submitDocument(st, as("ningbo"), id, item(id, "PROFORMA").key, pdf("pi"), "link", undefined,
     { number: "PI-1", currency: "USD", incoterm: "CFR Shuwaikh", total: 10_000, lines: [lamps] } as never);
-  COMMANDS.submitDocument(st, as("ningbo"), id, item(id, "INV").key, pdf("inv"), "link", undefined,
+  FORM.submitDocument(st, as("ningbo"), id, item(id, "INV").key, pdf("inv"), "link", undefined,
     { number: "INV-1", currency: "USD", incoterm: "CFR Shuwaikh", total: 10_000, marks: "GULF / KUWAIT / 1-100", lines: [lamps] } as never);
   at("2026-10-11");
   const bl = item(id, "BL");
-  COMMANDS.submitDocument(st, as(bl.owner), id, bl.key, pdf("bl"), "link", undefined, { number: "BL-1", date: "2026-10-10", consignee: "gulf" } as never);
+  FORM.submitDocument(st, as(bl.owner), id, bl.key, pdf("bl"), "link", undefined, { number: "BL-1", date: "2026-10-10", consignee: "gulf" } as never);
   return id;
 }
 /** and sent on, the goods in on 31 October */
@@ -56,7 +57,7 @@ function arrived() {
 describe("the importer's cards name each party once, as what it is to the document", () => {
   it("the broker's upload of the delivery order reads 'the delivery order from <broker>', not '<broker>'s delivery order'", () => {
     const id = arrived();
-    COMMANDS.submitDocument(st, as("mirqab"), id, item(id, "DO").key, pdf("do"), "link", undefined, { number: "DO-1" } as never);
+    FORM.submitDocument(st, as("mirqab"), id, item(id, "DO").key, pdf("do"), "link", undefined, { number: "DO-1" } as never);
     const p = planOf("gulf", id)!;
     expect(p.title).toBe("Send the delivery order to Customs (Shuwaikh Port)");
     expect(p.body).toMatch(/^The delivery order from Al-Mirqab [A-Za-z ]+ is in\./);
@@ -107,7 +108,7 @@ describe("the importer's cards name each party once, as what it is to the docume
       codes: ["940542000000"], share: true, broker: "mirqab", payment: "advance", billKind: "swb" } as NewShipment) as string;
     COMMANDS.appointBroker(st, imp, "mirqab", true, id); COMMANDS.acceptShipment(st, as("mirqab"), id);
     COMMANDS.answerOrder(st, as("ningbo"), id, true);
-    COMMANDS.submitDocument(st, as("ningbo"), id, item(id, "PROFORMA").key, pdf("pi"), "link", undefined,
+    FORM.submitDocument(st, as("ningbo"), id, item(id, "PROFORMA").key, pdf("pi"), "link", undefined,
       { number: "PI-1", currency: "USD", incoterm: "CFR Shuwaikh", total: 10_000, lines: [lamps] } as never);
     const pay = planOf("gulf", id)!;
     expect(pay.title).toMatch(/^Pay Ningbo Everbright Lighting/);
@@ -117,7 +118,7 @@ describe("the importer's cards name each party once, as what it is to the docume
     expect(broker.title).toMatch(/payment/);
     expect(broker.body).toMatch(/confirms that the payment has reached it/);
     expect(broker.body).not.toMatch(/Gulf [A-Z][a-z]+'s payment/);
-    COMMANDS.submitDocument(st, imp, id, item(id, "SETTLE").key, pdf("mt"), "link", undefined, { number: "STB-MT103-1", currency: "USD", total: 10_000 } as never);
+    FORM.submitDocument(st, imp, id, item(id, "SETTLE").key, pdf("mt"), "link", undefined, { number: "STB-MT103-1", currency: "USD", total: 10_000 } as never);
     const sent = planOf("gulf", id)!;
     expect(sent.title).toBe("Waiting for Ningbo Everbright Lighting to confirm your payment arrived");
     expect(sent.body).toMatch(/^The supplier has your bank's transfer confirmation/);
@@ -129,7 +130,7 @@ describe("the importer's cards name each party once, as what it is to the docume
     const id = COMMANDS.createShipment(st, imp, { mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CFR Shuwaikh",
       codes: ["380892900000"], share: true, broker: "mirqab", payment: "open", billKind: "swb", etd: "2026-10-10", eta: "2026-10-30" } as NewShipment) as string;
     COMMANDS.acceptShipment(st, as("mirqab"), id); COMMANDS.appointBroker(st, imp, "mirqab", true, id);
-    COMMANDS.submitDocument(st, as("ningbo"), id, item(id, "PROFORMA").key, pdf("pi"), "link", undefined,
+    FORM.submitDocument(st, as("ningbo"), id, item(id, "PROFORMA").key, pdf("pi"), "link", undefined,
       { number: "PI-1", currency: "USD", incoterm: "CFR Shuwaikh", total: 10_000, lines: [{ ...lamps, hs: "380892900000" }] } as never);
     COMMANDS.nameForwarder(st, as("ningbo"), id, { name: "Origin Freight Ltd", email: "docs@origin-freight.example", country: "CN" });
     const said = [planOf("mirqab", id)!, planOf("gulf", id)!].map((p) => p.body).join(" ");

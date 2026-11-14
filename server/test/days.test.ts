@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { addPaper, COMMANDS, registerCompany } from "@core/actions";
+import { addPaper, registerCompany } from "@core/actions";
+import { FORM } from "./form";
 import { againstTerms } from "@core/bank";
 import { docOf, hasArrived, isDueSoon, isOverdue, runChecks } from "@core/engine";
 import { resetEnv, setEnv } from "@core/env";
@@ -53,7 +54,7 @@ describe("Kuwait days", () => {
     const s = st.shipments.find((x) => x.id === "SF-26-0412")!;
     const bl = s.checklist.find((i) => i.type === "BL")!;
     const by = { org: bl.owner!, person: Object.values(st.people).find((x) => x.org === bl.owner && !x.left)!.id };
-    COMMANDS.submitDocument(st, by, s.id, bl.key, { name: "BL.pdf", size: 1000 }, by.org === s.importer ? "member" : "link", undefined, { number: "PGLU6284410350", consignee: s.importer });
+    FORM.submitDocument(st, by, s.id, bl.key, { name: "BL.pdf", size: 1000 }, by.org === s.importer ? "member" : "link", undefined, { number: "PGLU6284410350", consignee: s.importer });
     const il = docOf(st, s, "IL")!;
     // (one that runs out is its own check, the importer's to renew: the consignee named stays right)
     const licence = () => runChecks(st, s).find((c) => c.key === "licence")?.state ?? "pass";

@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS, type NewShipment } from "@core/actions";
+import { FORM } from "./form";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
@@ -68,7 +69,7 @@ describe("the file's steps, in the order the trade runs its choices", () => {
     expect(keys(first)[0]).toBe("papers");
     const second = open();
     later(2);
-    COMMANDS.submitDocument(st, sup, second, item(second, "PROFORMA").key, pdf("pi"), "link", undefined, { number: "PI-1", currency: "USD", total: 9000 });
+    FORM.submitDocument(st, sup, second, item(second, "PROFORMA").key, pdf("pi"), "link", undefined, { number: "PI-1", currency: "USD", total: 9000 });
     later(2);
     sign(second);
     before(second, "proforma", "papers");
@@ -134,7 +135,7 @@ describe("the file's steps, in the order the trade runs its choices", () => {
     expect(isActionable(entry(), file(id), now)).toBe(false);
     later(10);
     const fbl = item(id, "FBL");
-    COMMANDS.submitDocument(st, as("wafra"), id, fbl.key, pdf("fbl"), "link", undefined, { number: "FBL-1", date: "2026-10-11", consignee: "gulf" });
+    FORM.submitDocument(st, as("wafra"), id, fbl.key, pdf("fbl"), "link", undefined, { number: "FBL-1", date: "2026-10-11", consignee: "gulf" });
     later(1);
     expect(isActionable(entry(), file(id), now)).toBe(true);
     expect(steps(id).find((x) => x.key === "shipping")!.items.map((i) => i.type)).toContain("ENTRYDECL");
@@ -143,14 +144,14 @@ describe("the file's steps, in the order the trade runs its choices", () => {
   it("before the goods are loaded, whoever owes the transport document is told to send it once they are", () => {
     // (the seller books under C terms and names the line, which issues the bill once it has the goods)
     const id = open({ incoterm: "CFR Shuwaikh", payment: "open" });
-    COMMANDS.submitDocument(st, sup, id, item(id, "PROFORMA").key, pdf("pi"), "link", undefined, { number: "PI-1", currency: "USD", total: 9000 });
+    FORM.submitDocument(st, sup, id, item(id, "PROFORMA").key, pdf("pi"), "link", undefined, { number: "PI-1", currency: "USD", total: 9000 });
     COMMANDS.askLine(st, sup, id, "pearl");
     expect(told("pearl", id)).toBe("Issue the bill of lading once the goods are loaded");
     // (and the seller isn't told the line is sending it meanwhile)
     expect(planOf("ningbo", id)?.body).not.toMatch(/Pearl Gulf Line is sending/);
     // (the importer booking under EXW, the dates on the file: it tells the seller when its carrier collects)
     const exw = open({ incoterm: "EXW Ningbo", payment: "open" });
-    COMMANDS.submitDocument(st, sup, exw, item(exw, "PROFORMA").key, pdf("pi2"), "link", undefined, { number: "PI-2", currency: "USD", total: 9000 });
+    FORM.submitDocument(st, sup, exw, item(exw, "PROFORMA").key, pdf("pi2"), "link", undefined, { number: "PI-2", currency: "USD", total: 9000 });
     expect(told("gulf", exw)).toBe("Tell Ningbo Everbright Lighting when your carrier collects the goods");
   });
 

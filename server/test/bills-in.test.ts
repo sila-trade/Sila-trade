@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
+import { FORM } from "./form";
 import { billsAwaited, isActionable } from "@core/engine";
 import { resetEnv, setEnv } from "@core/env";
 import { planFor } from "@core/plan";
@@ -35,7 +36,7 @@ const open = (more: Record<string, unknown> = {}) => {
   const s = file(id); s.agent = "gma"; item(id, "DO").owner = "gma";
   return id;
 };
-const shipped = (id: string) => { const bl = item(id, "BL"); COMMANDS.submitDocument(st, by(bl.owner), id, bl.key, pdf(`BL-${id}`), "link", undefined, { number: "BL-1", date: AT.slice(0, 10), consignee: "gulf" }); };
+const shipped = (id: string) => { const bl = item(id, "BL"); FORM.submitDocument(st, by(bl.owner), id, bl.key, pdf(`BL-${id}`), "link", undefined, { number: "BL-1", date: AT.slice(0, 10), consignee: "gulf" }); };
 const words = { L: (b: { en: string }) => b.en, lang: "en" as const, tx: (en: string) => en };
 function planOf(org: string, id: string) {
   const v = viewFor(st, org), s = v.shipments.find((x) => x.id === id)!, o = v.orgs[org], p = Object.values(v.people).find((x) => x.org === org)!;

@@ -2,6 +2,7 @@ import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 import { COMMANDS, type Entered } from "@core/actions";
+import { FORM } from "./form";
 import { goodToAdd, plainError, runChecks } from "@core/engine";
 import { planFor } from "@core/plan";
 import { signalsOf } from "@core/signals";
@@ -26,7 +27,7 @@ let st: State;
 const open = (codes: string[], country = "JP") => COMMANDS.createShipment(st, importer, { mode: "sea", country, post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CFR Shuwaikh", payment: "open", billKind: "swb", share: true, codes }) as string;
 const file = (id: string) => st.shipments.find((s) => s.id === id)!;
 const invoice = (id: string, lines: NonNullable<Entered["lines"]>) =>
-  COMMANDS.submitDocument(st, supplier, id, file(id).checklist.find((i) => i.type === "INV")!.key, { name: "inv.pdf", size: 1000 }, "link", undefined, { number: `INV-${id}`, currency: "USD", incoterm: "CFR Shuwaikh", lines });
+  FORM.submitDocument(st, supplier, id, file(id).checklist.find((i) => i.type === "INV")!.key, { name: "inv.pdf", size: 1000 }, "link", undefined, { number: `INV-${id}`, currency: "USD", incoterm: "CFR Shuwaikh", lines });
 const car = (over: object = {}) => ({ desc: { en: "Used passenger car, 1,600 cc", ar: "Used passenger car, 1,600 cc" }, hs: "870322120000", qty: 1, unit: "unit", unitPrice: 6500, value: 6500, netKg: 1200, grossKg: 1250, packages: 1, origin: "JP", ...over }) as NonNullable<Entered["lines"]>[number];
 const check = (id: string, key: string) => runChecks(st, file(id)).find((c) => c.key === key);
 
@@ -82,7 +83,7 @@ describe("a file's goods against the law's bars", () => {
     const id = open(["870322120000"]);
     // offered as a document good to add, before anything is asked
     expect(goodToAdd(st, file(id)).map((r) => r.id)).toContain("G-VEHEX");
-    COMMANDS.addDocument(st, importer, id, "VEHEX", { name: "moci.pdf", size: 1000 }, { number: "MOCI-VX-2026-118" });
+    FORM.addDocument(st, importer, id, "VEHEX", { name: "moci.pdf", size: 1000 }, { number: "MOCI-VX-2026-118" });
     invoice(id, [car({ year: 2012 })]);
     const c = check(id, "vehicle-age")!;
     expect(c.state).toBe("pass");

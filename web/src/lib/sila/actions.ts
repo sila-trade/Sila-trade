@@ -9,6 +9,7 @@ import { barredBy, dotted, goodsName, type KwLine, lineOf, linesUnder, nameFileG
 import { filesUnder } from "./regulation/impact";
 import { type CircularReading, proposes, readCircular } from "./regulation/circular";
 import { placeCheck, placeOf, placeOn } from "./places";
+import { entryProblem } from "./entry-rules";
 import { agenciesAct, agenciesOn, clock, digest, eblOn, fabricating, fileRef, helpOn, newToken, nowIso, partialState } from "./env";
 import { agencyOf, permitsFirst } from "./process";
 import { agencyDecides, agencyDue, agencyScope, agencyWhen, bodyOf, BOOKING, bookingKind, finalFor, forAgency, isRefusal, lawRequires, measuresFor, measureText, outcomeName, outcomesOf, pathName } from "./agency";
@@ -1227,14 +1228,20 @@ function sameEntries(x: Doc, y: Doc) {
   return said(x) === said(y);
 }
 
-function applyEntered(doc: Doc, e?: Entered) {
-  if (!e) return;
+/** What any document's entry must be, before the form's own fields: not dated after today, an Incoterm that is one of
+ * the rules. Each refused under its own code, from applyEntered and before the form's rule (formStated). */
+function enteredSound(e: Entered) {
   // a document isn't dated after today (a day's grace for an issuer whose day is ahead of Kuwait's)
   // (the demo's made-up papers date themselves from the file's dates, which may be ahead)
   // (Kuwait's calendar days, as the sender's form counts them: not hours, which refused a document dated tomorrow at night)
   need(fabricating() || !e.date || kwDay(e.date) <= kwDay(new Date(clock() + DAY).toISOString()), "dated_ahead", "The document is dated after today: correct the date to sign it", "تاريخ المستند بعد اليوم: صحّحوا التاريخ لتوقيعه");
   // an incoterm is one of Incoterms 2020's rules with its place
   need(!e.incoterm?.trim() || !!incotermOf(e.incoterm).rule, "incoterm_rule", "Name one of the Incoterms 2020 rules, then its place", "اذكر أحد شروط إنكوترمز 2020 ثم مكانه");
+}
+
+function applyEntered(doc: Doc, e?: Entered) {
+  if (!e) return;
+  enteredSound(e);
   const { issuingBody, pol, pod, polCode, podCode, amendment: _amendment, ...rest } = e;
   for (const [k, v] of Object.entries(rest)) if (v !== undefined && v !== "") (doc as Record<string, unknown>)[k] = typeof v === "string" ? v.trim() : v;
   const bi = (x?: string) => (x?.trim() ? { en: x.trim(), ar: x.trim() } : undefined);
@@ -1351,6 +1358,7 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   need(st.orgs[a.org]?.kind !== "bank" || !!bankSpace(st, s, a.org), "space_closed", "The space opened for you on this file is closed", "المساحة المفتوحة لكم في هذا الملف مغلقة");
   // the real product takes a document only with what it says: at least its own number
   need(fabricating() || entered?.number?.trim(), "no_number", "Give the document's own number, as it is printed on it", "أدخلوا رقم المستند كما هو مطبوع عليه");
+  formStated(it.type, entered, codesAt(st, s, it.type, it.part), a.org === s.exporter, s.payment);
   lawStated(st, s, it.type, entered);
   // a company paper (its registration, import licence, signatory) the importer sends on a shipment is kept on its
   // papers: this shipment and its other open ones take it, and so does every shipment it opens while the paper is valid
@@ -2606,6 +2614,19 @@ function goodsByInvoice(st: State, s: Shipment, est: Line[]): Line[] | undefined
   });
 }
 /**
+ * What the document's own form asks it to state (entry-rules.ts entryProblem: its number, its goods lines with their
+ * description and code, quantity, value and currency, packages and weights, the consignee a transport document names, the
+ * seller's bank where money moves on it). The form won't sign without it, and the server holds every document to the same
+ * rule however it is sent, so nothing incomplete is signed through another way in (D591).
+ */
+function formStated(type: DocType, e: Entered | undefined, codes: string[] = [], seller = false, payment?: Payment) {
+  if (fabricating()) return;
+  if (e) enteredSound(e);
+  const say = (ar: boolean) => entryProblem(type, e ?? {}, (en, a) => (ar ? a : en), codes, seller, payment);
+  const en = say(false);
+  need(!en, "incomplete", en ?? "", say(true) ?? "");
+}
+/**
  * What the law requires a document to state on these goods (agency.ts lawRequires): the sender's form marks the same
  * fields and won't sign without them, and a document sent any other way (the API) is held to them too.
  */
@@ -2633,6 +2654,7 @@ export function addDocument(st: State, a: Actor, shipId: string, type: DocType, 
   if (!onBanksSide(s, a.org)) stillOpen(s);
   need(isParty(s, a.org), "not_on_file", "Only the parties on the file add documents to it", "لا يضيف المستندات إلى الملف إلا أطرافه");
   need(fabricating() || entered?.number?.trim(), "no_number", "Give the document's own number, as it is printed on it", "أدخلوا رقم المستند كما هو مطبوع عليه");
+  formStated(type, entered, s.lines.map((l) => l.hs), a.org === s.exporter, s.payment);
   lawStated(st, s, type, entered);
   // a new version of a document the company added itself (a corrected insurance certificate, say): it replaces the
   // latest one, and goes to whoever had it
@@ -4495,8 +4517,8 @@ export function sendAdvice(st: State, a: Actor, shipId: string, setId: string, f
   const set = (st.bankSets ?? []).find((x) => x.id === setId && x.shipment === s.id);
   need(set, "no_set", "There is no such document set on the file", "لا توجد هذه المجموعة في الملف");
   need(canSendAdvice(st, s, a, set), "not_now", "Only the importer's bank sends its request to the importer, on documents it holds for it, until it has paid", "لا يرسل الطلب إلا بنك المستورد، على مستندات يحتفظ بها له، حتى يسدّد");
-  need(fabricating() || entered?.number?.trim(), "no_number", "Give the request's number, as it is printed on it", "أدخلوا رقم الطلب كما هو مطبوع عليه");
-  need(fabricating() || (Number(entered?.total) > 0 && /^[A-Z]{3}$/.test(entered?.currency ?? "")), "bad_advice", "Give the amount it asks and the currency", "أدخلوا المبلغ المطلوب وعملته");
+  // (the request as its form holds it: its number, the amount it asks and the currency; actions.ts formStated, D591)
+  formStated("BANKADV", entered);
   // (the day to pay or accept by as the request prints it, past or not: a past one is flagged to the importer, never
   // refused, bank.ts payByOf; the owner, 31 October)
   need(!entered?.validUntil || !Number.isNaN(Date.parse(entered.validUntil)), "bad_day", "Give the day to pay by as a date", "أدخلوا يوم السداد تاريخاً");
@@ -5607,6 +5629,7 @@ export function renewPaper(st: State, a: Actor, type: DocType, file?: DocFile, e
   need(p, "no_paper", "There is no such paper on record to renew", "لا توجد هذه الورقة في السجل لتجديدها");
   // the real product: the renewed paper's own number and expiry, from the paper itself
   need(fabricating() || (file?.sha256 && entered?.number?.trim()), "no_file", "Upload the paper and give its number", "ارفعوا الورقة وأدخلوا رقمها");
+  formStated(type, entered);
   if (details) paperIds(type, { ...details, bic: details.bic ?? st.orgs[a.org].ids.bic, code: details.code ?? st.orgs[a.org].carrier?.code });
   paperSigners(st, a, type, details?.signatories ? details : { signatories: st.orgs[a.org].signatories });
   const old = st.docs[p.doc];
@@ -5630,6 +5653,7 @@ export function addPaper(st: State, a: Actor, type: DocType, file?: DocFile, ent
   need(canKeepPapers(st, a), "not_your_papers", "Only a trading company's or a brokerage's own people keep its papers", "لا يحفظ أوراق الشركة إلا موظفوها");
   need(papersFor(st.orgs[a.org]).includes(type), "not_a_paper", "That isn't one of the company's papers", "هذه ليست من أوراق الشركة");
   need(fabricating() || (file?.sha256 && entered?.number?.trim()), "no_file", "Upload the paper and give its number", "ارفعوا الورقة وأدخلوا رقمها");
+  formStated(type, entered);
   paperIds(type, details);
   const cur = st.papers.find((x) => x.org === a.org && x.type === type);
   if (cur) return renewPaper(st, a, type, file, entered, details);

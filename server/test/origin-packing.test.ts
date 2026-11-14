@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS, type Entered } from "@core/actions";
+import { FORM } from "./form";
 import { RULES } from "@core/catalog";
 import { goodToAdd, itemFor, recarry, runChecks } from "@core/engine";
 import { resetEnv, setEnv } from "@core/env";
@@ -35,7 +36,7 @@ const fans = (o: Record<string, unknown> = {}) => ({ hs: "841451100001", desc: {
 const weighed = { packages: 100, grossKg: 2000, netKg: 1800 };
 let n = 0;
 const invoice = (id: string, lines: Record<string, unknown>[], more: Record<string, unknown> = {}) =>
-  COMMANDS.submitDocument(st, seller, id, item(id, "INV")!.key, pdf(`INV-${id}-${n++}`), "link", undefined, { number: `INV-${id}-${n}`, currency: "USD", incoterm: "CIF Shuwaikh", total: 10000, marks: "GULF / KUWAIT / 1-100", lines, ...more } as unknown as Entered);
+  FORM.submitDocument(st, seller, id, item(id, "INV")!.key, pdf(`INV-${id}-${n++}`), "link", undefined, { number: `INV-${id}-${n}`, currency: "USD", incoterm: "CIF Shuwaikh", total: 10000, marks: "GULF / KUWAIT / 1-100", lines, ...more } as unknown as Entered);
 // a line that doesn't give its origin
 const unstated = { origin: "" };
 const correct = (id: string, lines: Record<string, unknown>[], more: Record<string, unknown> = {}) => {
@@ -85,7 +86,7 @@ describe("the packing list under Customs Instruction 43/2024", () => {
     const id = open();
     expect(item(id, "PL")).toBeUndefined();
     // (the deal first: its proforma, then the supplier is asked for its shipping documents, the invoice first)
-    COMMANDS.submitDocument(st, seller, id, item(id, "PROFORMA")!.key, pdf(`PI-${id}`), "link", undefined, { number: `PI-${id}`, currency: "USD", total: 10000, lines: [fans()] } as Entered);
+    FORM.submitDocument(st, seller, id, item(id, "PROFORMA")!.key, pdf(`PI-${id}`), "link", undefined, { number: `PI-${id}`, currency: "USD", total: 10000, lines: [fans()] } as Entered);
     expect(st.requests.filter((r) => r.shipment === id && r.to === "ningbo").flatMap((r) => r.keys)).toContain(item(id, "INV")!.key);
     invoice(id, [fans(weighed)]);
     expect(item(id, "PL")).toBeUndefined();
@@ -105,7 +106,7 @@ describe("the packing list under Customs Instruction 43/2024", () => {
 
   it("stays where the invoice gives every line's packages and weights but not the shipping marks (the owner, 31 October)", () => {
     const id = open();
-    COMMANDS.submitDocument(st, seller, id, item(id, "PROFORMA")!.key, pdf(`PI-${id}`), "link", undefined, { number: `PI-${id}`, currency: "USD", total: 10000, lines: [fans()] } as Entered);
+    FORM.submitDocument(st, seller, id, item(id, "PROFORMA")!.key, pdf(`PI-${id}`), "link", undefined, { number: `PI-${id}`, currency: "USD", total: 10000, lines: [fans()] } as Entered);
     const told = supplierTold(id).length;
     invoice(id, [fans(weighed)], { marks: "" });
     expect(item(id, "PL")).toMatchObject({ owner: "ningbo", state: "to_submit" });
@@ -127,7 +128,7 @@ describe("the packing list under Customs Instruction 43/2024", () => {
   it("a packing list sent stays on the file, though a corrected invoice gives the detail after it", () => {
     const id = open();
     invoice(id, [fans()]);
-    COMMANDS.submitDocument(st, seller, id, item(id, "PL")!.key, pdf(`PL-${id}`), "link", undefined, { number: `PL-${id}`, lines: [fans({ qty: 0, unitPrice: 0, value: 0, ...weighed })] } as Entered);
+    FORM.submitDocument(st, seller, id, item(id, "PL")!.key, pdf(`PL-${id}`), "link", undefined, { number: `PL-${id}`, lines: [fans({ qty: 0, unitPrice: 0, value: 0, ...weighed })] } as Entered);
     correct(id, [fans(weighed)]);
     expect(item(id, "PL")?.doc).toBeTruthy();
   });
@@ -162,7 +163,7 @@ describe("an invoice that doesn't give each line's origin, under Customs Instruc
   it("has a certificate of origin asked of its supplier, with the reason; a corrected invoice that gives it takes it off", () => {
     const id = open();
     // (the deal first: its proforma, then the supplier is asked for its shipping documents)
-    COMMANDS.submitDocument(st, seller, id, item(id, "PROFORMA")!.key, pdf(`PI-${id}`), "link", undefined, { number: `PI-${id}`, currency: "USD", total: 10000, lines: [fans()] } as Entered);
+    FORM.submitDocument(st, seller, id, item(id, "PROFORMA")!.key, pdf(`PI-${id}`), "link", undefined, { number: `PI-${id}`, currency: "USD", total: 10000, lines: [fans()] } as Entered);
     expect(item(id, "COO")).toBeUndefined();
     const told = supplierTold(id).length;
     invoice(id, [fans({ ...weighed, ...unstated })]);
@@ -185,11 +186,11 @@ describe("an invoice that doesn't give each line's origin, under Customs Instruc
     const id = open();
     invoice(id, [fans({ ...weighed, ...unstated })]);
     // another country than the goods are made in, by the file: the certificate differs, and goes back
-    COMMANDS.submitDocument(st, seller, id, item(id, "COO")!.key, pdf(`CO-${id}`), "link", undefined, { number: `CO-${id}`, issuedIn: "CN", issuingBody: "CCPIT Ningbo", lines: [fans({ qty: 0, unitPrice: 0, value: 0, origin: "VN" })] } as Entered);
+    FORM.submitDocument(st, seller, id, item(id, "COO")!.key, pdf(`CO-${id}`), "link", undefined, { number: `CO-${id}`, issuedIn: "CN", issuingBody: "CCPIT Ningbo", lines: [fans({ qty: 0, unitPrice: 0, value: 0, origin: "VN" })] } as Entered);
     const c = runChecks(st, file(id)).find((x) => x.key === "origin")!;
     expect([c.state, c.detail?.en]).toEqual(["fail", "Table fans: China on the file, Vietnam on the certificate of origin"]);
     // the right one passes, naming the country
-    COMMANDS.submitDocument(st, seller, id, item(id, "COO")!.key, pdf(`CO2-${id}`), "link", undefined, { number: `CO2-${id}`, issuedIn: "CN", issuingBody: "CCPIT Ningbo", lines: [fans({ qty: 0, unitPrice: 0, value: 0, origin: "CN" })] } as Entered);
+    FORM.submitDocument(st, seller, id, item(id, "COO")!.key, pdf(`CO2-${id}`), "link", undefined, { number: `CO2-${id}`, issuedIn: "CN", issuingBody: "CCPIT Ningbo", lines: [fans({ qty: 0, unitPrice: 0, value: 0, origin: "CN" })] } as Entered);
     const ok = runChecks(st, file(id)).find((x) => x.key === "origin")!;
     expect([ok.state, ok.detail?.en]).toEqual(["pass", "China on the file, the invoice and the certificate (CCPIT Ningbo)"]);
   });
@@ -205,9 +206,9 @@ describe("an invoice that doesn't give each line's origin, under Customs Instruc
     const asked = () => file(id).checklist.find((i) => i.type === "COO" && i.addedBy === "asked")!;
     const ruled = () => file(id).checklist.find((i) => i.type === "COO" && i.addedBy === "rules")!;
     // the one asked names another country, and ran out before the goods arrive
-    COMMANDS.submitDocument(st, seller, id, asked().key, pdf(`CA-${id}`), "link", undefined, { number: `CA-${id}`, issuedIn: "AR", issuingBody: "Camara Argentina", validUntil: "2026-09-01", lines: [fans({ qty: 0, unitPrice: 0, value: 0, origin: "AR" })] } as Entered);
+    FORM.submitDocument(st, seller, id, asked().key, pdf(`CA-${id}`), "link", undefined, { number: `CA-${id}`, issuedIn: "AR", issuingBody: "Camara Argentina", validUntil: "2026-09-01", lines: [fans({ qty: 0, unitPrice: 0, value: 0, origin: "AR" })] } as Entered);
     // the file's own differs too: it alone goes back
-    COMMANDS.submitDocument(st, seller, id, ruled().key, pdf(`CO-${id}`), "link", undefined, { number: `CO-${id}`, issuedIn: "CN", issuingBody: "CCPIT Ningbo", lines: [fans({ qty: 0, unitPrice: 0, value: 0, origin: "VN" })] } as Entered);
+    FORM.submitDocument(st, seller, id, ruled().key, pdf(`CO-${id}`), "link", undefined, { number: `CO-${id}`, issuedIn: "CN", issuingBody: "CCPIT Ningbo", lines: [fans({ qty: 0, unitPrice: 0, value: 0, origin: "VN" })] } as Entered);
     const checks = runChecks(st, file(id));
     expect(checks.flatMap((c) => c.docs)).not.toContain(asked().doc);
     expect(checks.map((c) => c.detail?.en ?? "").join(" ")).not.toMatch(/Argentina|CA-/);
@@ -231,7 +232,7 @@ describe("an invoice that doesn't give each line's origin, under Customs Instruc
   it("a certificate sent in stays, whatever the invoice later says", () => {
     const id = open();
     invoice(id, [fans({ ...weighed, ...unstated })]);
-    COMMANDS.submitDocument(st, seller, id, item(id, "COO")!.key, pdf(`CO-${id}`), "link", undefined, { number: `CO-${id}`, issuedIn: "CN", issuingBody: "CCPIT Ningbo", lines: [fans({ qty: 0, unitPrice: 0, value: 0 })] } as Entered);
+    FORM.submitDocument(st, seller, id, item(id, "COO")!.key, pdf(`CO-${id}`), "link", undefined, { number: `CO-${id}`, issuedIn: "CN", issuingBody: "CCPIT Ningbo", lines: [fans({ qty: 0, unitPrice: 0, value: 0 })] } as Entered);
     correct(id, [fans(weighed)]);
     expect(item(id, "COO")?.doc).toBeTruthy();
   });
@@ -257,7 +258,7 @@ describe("an invoice that doesn't give each line's origin, under Customs Instruc
     // (asked with its invoice and packing list, not with a certificate the first invoice made needless)
     expect(file(id).checklist.filter((i) => i.type === "COO")).toEqual([]);
     const inv2 = file(id).checklist.find((i) => i.type === "INV" && i.part === 2)!;
-    COMMANDS.submitDocument(st, as, id, inv2.key, pdf(`INV2-${id}`), "link", undefined, { number: "SR-INV-1", currency: "USD", total: 4000, lines: [fans({ ...weighed, ...unstated })] } as unknown as Entered);
+    FORM.submitDocument(st, as, id, inv2.key, pdf(`INV2-${id}`), "link", undefined, { number: "SR-INV-1", currency: "USD", total: 4000, lines: [fans({ ...weighed, ...unstated })] } as unknown as Entered);
     expect(file(id).checklist.filter((i) => i.type === "COO").map((i) => [i.part, i.owner, i.rule])).toEqual([[2, other, "O-COO-INV"]]);
     expect(st.requests.find((r) => r.shipment === id && r.to === other && r.state === "open")?.keys).toContain(file(id).checklist.find((i) => i.type === "COO")!.key);
   });
@@ -273,7 +274,7 @@ describe("an invoice that doesn't give each line's origin, under Customs Instruc
 
   it("a rule turned off and on again puts back, unseen, nothing the invoice stands for", () => {
     const id = open();
-    COMMANDS.submitDocument(st, seller, id, item(id, "PROFORMA")!.key, pdf(`PI-${id}`), "link", undefined, { number: `PI-${id}`, currency: "USD", total: 10000, lines: [fans()] } as Entered);
+    FORM.submitDocument(st, seller, id, item(id, "PROFORMA")!.key, pdf(`PI-${id}`), "link", undefined, { number: `PI-${id}`, currency: "USD", total: 10000, lines: [fans()] } as Entered);
     invoice(id, [fans(weighed)]);
     expect(item(id, "PL")).toBeUndefined();
     const told = st.notices.length, events = file(id).events.length;

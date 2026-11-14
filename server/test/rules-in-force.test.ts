@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
+import { FORM } from "./form";
 import { resetEnv, setEnv } from "@core/env";
 import { sheetDuty, sheetRows } from "@core/filing";
 import { LIBRARY } from "@core/library";
@@ -32,7 +33,7 @@ const seller = { org: "ningbo", person: "p-chen" };
 const pdf = (n: string) => ({ name: `${n}.pdf`, size: 1000, sha256: n.split("").map((c) => c.charCodeAt(0).toString(16)).join("").padEnd(64, "0").slice(0, 64) });
 const invoice = (id: string, hs: string, origin: string, value: number) => {
   const item = file(id).checklist.find((i) => i.type === "INV" && !i.part && !i.question)!;
-  COMMANDS.submitDocument(st, seller, id, item.key, pdf(`INV-${id}`), "link", undefined,
+  FORM.submitDocument(st, seller, id, item.key, pdf(`INV-${id}`), "link", undefined,
     { number: `INV-${id}`, currency: "KWD", incoterm: "CIF Shuwaikh", total: value, lines: [{ hs, desc: { en: "Goods", ar: "بضاعة" }, unit: "PCE", origin, qty: 10, unitPrice: value / 10, value, netKg: 90, grossKg: 100, packages: 10 }] });
 };
 
@@ -158,7 +159,7 @@ describe("the rules in force (the Kuwait sources review)", () => {
   it("the sheet carries the entitlement number of the duty paid at the first point of entry, which the broker enters in the customs system (K8)", () => {
     const id = open(["940542000000"], { mode: "land", post: "nuwaiseeb", incoterm: "CIP Nuwaiseeb", billKind: undefined });
     const item = file(id).checklist.find((i) => i.type === "ENTRYDECL")!;
-    COMMANDS.submitDocument(st, { org: item.owner, person: Object.values(st.people).find((p) => p.org === item.owner)!.id }, id, item.key, pdf(`ENTRY-${id}`), "member", undefined,
+    FORM.submitDocument(st, { org: item.owner, person: Object.values(st.people).find((p) => p.org === item.owner)!.id }, id, item.key, pdf(`ENTRY-${id}`), "member", undefined,
       { number: "SA-IMP-2026-118842", issuedIn: "SA", issuingBody: "Batha", dutyPaid: true, entitlement: "4410298813" });
     const EN = { L: (b: { en: string }) => b.en, lang: "en" as const, tx: (en: string) => en };
     expect(sheetRows(st, file(id), st.orgs.mirqab, EN as never).find((r) => r.k === "Entitlement number (first point of entry)")?.v).toBe("4410298813");

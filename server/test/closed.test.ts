@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
+import { FORM } from "./form";
 import { closedAt, stage } from "@core/engine";
 import { resetEnv } from "@core/env";
 import { canAddDocument, isLive, releaseTargets } from "@core/policy";
@@ -44,7 +45,7 @@ describe("a declared file is closed and archived", () => {
     const s = file();
     expect(canAddDocument(s, imp)).toBe(false);
     expect(releaseTargets(st, imp, s)).toEqual([]);
-    expect(() => COMMANDS.addDocument(st, imp, DONE, "OTHER", { name: "x.pdf", size: 10 }, { number: "X-1" })).toThrow(/closed and archived/);
+    expect(() => FORM.addDocument(st, imp, DONE, "OTHER", { name: "x.pdf", size: 10 }, { number: "X-1" })).toThrow(/closed and archived/);
     COMMANDS.sendMessage(st, imp, broker.org, { en: "The duty on this one", ar: "الرسوم على هذه الشحنة" }, DONE);
     expect(st.messages.at(-1)?.shipment).toBe(DONE);
   });

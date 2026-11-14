@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
+import { FORM } from "./form";
 import { recheck, ruleNote } from "@core/engine";
 import { RULES } from "@core/catalog";
 import { resetEnv } from "@core/env";
@@ -42,7 +43,7 @@ describe("a licensing body's approval is a document the importer puts on the fil
     expect(it.agencies).toEqual([85]);
     expect(ruleNote(agencyRule, file(id)).en).toBe("The Minister of Interior's licence to import the weapons or ammunition, valid one year, before the goods ship");
     // a licence that runs out before the goods arrive is no licence for them
-    COMMANDS.submitDocument(st, imp, id, it.key, { name: "licence.pdf", size: 1000 }, "member", undefined, { number: "MOI-WL-26-0114", validUntil: day(20).slice(0, 10), issuingBody: "Ministry of Interior" });
+    FORM.submitDocument(st, imp, id, it.key, { name: "licence.pdf", size: 1000 }, "member", undefined, { number: "MOI-WL-26-0114", validUntil: day(20).slice(0, 10), issuingBody: "Ministry of Interior" });
     const s = file(id);
     recheck(st, s);
     expect(s.checks.find((c) => c.key === "validity")).toMatchObject({ state: "fail" });
@@ -60,10 +61,10 @@ describe("CITRA's type approval covers the models it names", () => {
   it("a type approval that leaves out a model on the invoice goes back to the importer", () => {
     const id = open(["851711000000"]);
     const s = file(id), type = s.checklist.find((i) => i.type === "TYPE")!;
-    COMMANDS.submitDocument(st, imp, id, type.key, { name: "type.pdf", size: 1000 }, "member", undefined, { number: "CITRA-TA-25-3310", validUntil: day(700).slice(0, 10), covers: { models: ["X-100"] } });
+    FORM.submitDocument(st, imp, id, type.key, { name: "type.pdf", size: 1000 }, "member", undefined, { number: "CITRA-TA-25-3310", validUntil: day(700).slice(0, 10), covers: { models: ["X-100"] } });
     // the invoice's telephone sets are models X-100 and X-200
     const inv = s.checklist.find((i) => i.type === "INV")!;
-    COMMANDS.submitDocument(st, { org: "ningbo", person: "p-chen" }, id, inv.key, { name: "inv.pdf", size: 1000 }, "link", undefined, {
+    FORM.submitDocument(st, { org: "ningbo", person: "p-chen" }, id, inv.key, { name: "inv.pdf", size: 1000 }, "link", undefined, {
       number: "INV-1", date: day(0).slice(0, 10), currency: "USD", incoterm: "CFR Shuwaikh",
       lines: ["X-100", "X-200"].map((model) => ({ desc: { en: "Cordless telephone sets", ar: "أجهزة هاتف لاسلكية" }, hs: "851711000000", model, qty: 100, unit: "pcs", unitPrice: 50, value: 5000, netKg: 20, grossKg: 25, packages: 5, origin: "CN" })) });
     recheck(st, file(id));

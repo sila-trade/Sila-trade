@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
+import { FORM } from "./form";
 import { creditOf, payByOf } from "@core/bank";
 import { amendmentCard } from "@core/bank-card";
 import { canAnswerAmendment } from "@core/policy";
@@ -62,7 +63,7 @@ describe("2. the purchase order comes first: the supplier accepts it, then sends
 
   it("taken as accepted with the supplier's first document", () => {
     const id = open();
-    COMMANDS.submitDocument(st, supplier, id, item(id, "PROFORMA").key, pdf("pi"), "link", undefined, { number: "PI-1", currency: "USD", lines: [{ ...lamp } as never] } as never);
+    FORM.submitDocument(st, supplier, id, item(id, "PROFORMA").key, pdf("pi"), "link", undefined, { number: "PI-1", currency: "USD", lines: [{ ...lamp } as never] } as never);
     expect(stepsOf(file(id), now, true, st.bankSets ?? [], st.docs).find((x) => x.key === "order")?.state).toBe("done");
   });
 });
@@ -74,7 +75,7 @@ describe("5. the supplier's banner under a credit names its latest shipment date
     const { bank, desk } = bankOn(id);
     st.orgs[bank].verified = "verified";
     COMMANDS.answerOrder(st, supplier, id, true);
-    COMMANDS.submitDocument(st, desk, id, item(id, "LC").key, pdf("lc"), "link", undefined, { number: "STB-ILC-5", currency: "USD", total: 9000, latestShipment: "2026-10-20", validUntil: "2026-11-30" } as never);
+    FORM.submitDocument(st, desk, id, item(id, "LC").key, pdf("lc"), "link", undefined, { number: "STB-ILC-5", currency: "USD", total: 9000, latestShipment: "2026-10-20", validUntil: "2026-11-30" } as never);
     const body = planOf("ningbo", id).body;
     expect(body).toMatch(/Under credit STB-ILC-5, ship by 20 Oct 2026 and present the documents by /);
   });
@@ -85,7 +86,7 @@ describe("9. a document already on another file is replaced by the one issued fo
     const one = open();
     now += 3_600_000; setEnv({ fabricate: false, now: () => now });
     const two = open();
-    for (const id of [one, two]) COMMANDS.submitDocument(st, supplier, id, item(id, "INV").key, pdf(`inv-${id}`), "link", undefined,
+    for (const id of [one, two]) FORM.submitDocument(st, supplier, id, item(id, "INV").key, pdf(`inv-${id}`), "link", undefined,
       { number: "NB-INV-77", currency: "USD", incoterm: "CFR Shuwaikh", marks: "GULF / KUWAIT", lines: [{ ...lamp } as never] } as never);
     const c = file(two).checks.find((x) => x.key === "duplicate");
     expect(c?.state).toBe("fail");
@@ -101,7 +102,7 @@ describe("9. a document already on another file is replaced by the one issued fo
 describe("10. the filing package says what its report leaves out", () => {
   it("a check not passed on a document the package doesn't carry is named with that document", () => {
     const id = open();
-    COMMANDS.submitDocument(st, supplier, id, item(id, "PROFORMA").key, pdf("pi"), "link", undefined, { number: "PI-1", currency: "USD", lines: [{ ...lamp } as never] } as never);
+    FORM.submitDocument(st, supplier, id, item(id, "PROFORMA").key, pdf("pi"), "link", undefined, { number: "PI-1", currency: "USD", lines: [{ ...lamp } as never] } as never);
     const pf = item(id, "PROFORMA").doc!;
     file(id).checks.push({ key: "x-proforma", label: { en: "Something on the proforma", ar: "" }, state: "fail", detail: { en: "", ar: "" }, docs: [pf] });
     expect(filingLeftOut(st, file(id))).toEqual([expect.objectContaining({ label: expect.objectContaining({ en: "Something on the proforma" }), state: "fail", docs: expect.objectContaining({ en: "Proforma invoice" }) })]);
@@ -117,15 +118,15 @@ describe("12. the bank corrects its own upload of an amendment the beneficiary h
     const id = open({ payment: "lc", incoterm: "CIF Shuwaikh" });
     const { bank, desk } = bankOn(id);
     st.orgs[bank].verified = "verified";
-    COMMANDS.submitDocument(st, desk, id, item(id, "LC").key, pdf("lc"), "link", undefined, { number: "STB-ILC-6", currency: "USD", total: 46080 } as never);
+    FORM.submitDocument(st, desk, id, item(id, "LC").key, pdf("lc"), "link", undefined, { number: "STB-ILC-6", currency: "USD", total: 46080 } as never);
     // entered wrongly: the increase taken as the amount
-    COMMANDS.submitDocument(st, desk, id, item(id, "LC").key, pdf("lc2"), "link", undefined, { number: "STB-ILC-6", currency: "USD", total: 720, amendment: "1" } as never);
+    FORM.submitDocument(st, desk, id, item(id, "LC").key, pdf("lc2"), "link", undefined, { number: "STB-ILC-6", currency: "USD", total: 720, amendment: "1" } as never);
     // a new amendment while it waits: refused
-    expect(() => COMMANDS.submitDocument(st, desk, id, item(id, "LC").key, pdf("lc3"), "link", undefined, { number: "STB-ILC-6", currency: "USD", total: 46800, amendment: "2" } as never))
+    expect(() => FORM.submitDocument(st, desk, id, item(id, "LC").key, pdf("lc3"), "link", undefined, { number: "STB-ILC-6", currency: "USD", total: 46800, amendment: "2" } as never))
       .toThrow(expect.objectContaining({ code: "amendment_open" }));
     // the same amendment again, as its paper says: taken, still pending, the first upload on the record
     const was = item(id, "LC").doc!;
-    COMMANDS.submitDocument(st, desk, id, item(id, "LC").key, pdf("lc4"), "link", undefined, { number: "STB-ILC-6", currency: "USD", total: 46800, amendment: "1" } as never);
+    FORM.submitDocument(st, desk, id, item(id, "LC").key, pdf("lc4"), "link", undefined, { number: "STB-ILC-6", currency: "USD", total: 46800, amendment: "1" } as never);
     const now1 = st.docs[item(id, "LC").doc!];
     expect(now1.amendment).toEqual({ no: "1", state: "pending" });
     expect(now1.supersedes).toBe(was);

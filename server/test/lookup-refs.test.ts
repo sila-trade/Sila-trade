@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
+import { FORM } from "./form";
 import { resetEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
@@ -20,10 +21,10 @@ describe("a transport document sent into a file", () => {
     const it = s.checklist.find((i) => i.type === "CMR")!;
     s.refs = { ...s.refs, cmr: undefined, plate: undefined };
     if (it.doc) { it.doc = undefined; it.state = "to_submit"; }
-    COMMANDS.submitDocument(st, by(it.owner), s.id, it.key, { name: "cmr.pdf", size: 1000 }, "link", undefined, { number: "CMR-26-7781", plate: "KSA 4410 TRD" });
+    FORM.submitDocument(st, by(it.owner), s.id, it.key, { name: "cmr.pdf", size: 1000 }, "link", undefined, { number: "CMR-26-7781", plate: "KSA 4410 TRD" });
     expect([file(s.id).refs.cmr, file(s.id).refs.plate]).toEqual(["CMR-26-7781", "KSA 4410 TRD"]);
     COMMANDS.returnItem(st, by(s.importer), s.id, it.key, { en: "Wrong number", ar: "الرقم خطأ" });
-    COMMANDS.submitDocument(st, by(it.owner), s.id, it.key, { name: "cmr2.pdf", size: 1000 }, "link", undefined, { number: "CMR-26-7782", plate: "KSA 4410 TRD" });
+    FORM.submitDocument(st, by(it.owner), s.id, it.key, { name: "cmr2.pdf", size: 1000 }, "link", undefined, { number: "CMR-26-7782", plate: "KSA 4410 TRD" });
     expect(file(s.id).refs.cmr).toBe("CMR-26-7782");
   });
 
@@ -32,7 +33,7 @@ describe("a transport document sent into a file", () => {
     const it = s.checklist.find((i) => i.type === "CMR")!;
     s.refs = { ...s.refs, cmr: "CMR-FROM-IMPORTER" };
     if (it.doc) { it.doc = undefined; it.state = "to_submit"; }
-    COMMANDS.submitDocument(st, by(it.owner), s.id, it.key, { name: "cmr.pdf", size: 1000 }, "link", undefined, { number: "CMR-26-7781" });
+    FORM.submitDocument(st, by(it.owner), s.id, it.key, { name: "cmr.pdf", size: 1000 }, "link", undefined, { number: "CMR-26-7781" });
     expect(file(s.id).refs.cmr).toBe("CMR-FROM-IMPORTER");
   });
 });

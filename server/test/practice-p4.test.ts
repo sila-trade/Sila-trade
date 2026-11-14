@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
+import { FORM } from "./form";
 import { creditOf, importerAsk, nextActs, unpaidInstruction } from "@core/bank";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
@@ -35,18 +36,18 @@ describe("the credit binds its bank", () => {
   it("a new version that changes its terms is an amendment, never a correction", () => {
     const id = open();
     const { desk } = bankOn(id);
-    COMMANDS.submitDocument(st, desk, id, item(id, "LC")!.key, pdf("lc"), "link", undefined, { number: "STB-ILC-7", currency: "USD", total: 30000 });
-    expect(() => COMMANDS.submitDocument(st, desk, id, item(id, "LC")!.key, pdf("lc2"), "link", undefined, { number: "STB-ILC-7", currency: "USD", total: 20000 }))
+    FORM.submitDocument(st, desk, id, item(id, "LC")!.key, pdf("lc"), "link", undefined, { number: "STB-ILC-7", currency: "USD", total: 30000 });
+    expect(() => FORM.submitDocument(st, desk, id, item(id, "LC")!.key, pdf("lc2"), "link", undefined, { number: "STB-ILC-7", currency: "USD", total: 20000 }))
       .toThrow(expect.objectContaining({ code: "terms_changed" }));
     // the same terms again (a cleaner copy) is a correction
-    COMMANDS.submitDocument(st, desk, id, item(id, "LC")!.key, pdf("lc3"), "link", undefined, { number: "STB-ILC-7", currency: "USD", total: 30000 });
+    FORM.submitDocument(st, desk, id, item(id, "LC")!.key, pdf("lc3"), "link", undefined, { number: "STB-ILC-7", currency: "USD", total: 30000 });
     expect(creditOf(st, file(id))?.amount).toBe(30000);
   });
 
   it("the payment stays once the bank has issued the credit", () => {
     const id = open();
     const { desk } = bankOn(id);
-    COMMANDS.submitDocument(st, desk, id, item(id, "LC")!.key, pdf("lc"), "link", undefined, { number: "STB-ILC-8", currency: "USD", total: 30000 });
+    FORM.submitDocument(st, desk, id, item(id, "LC")!.key, pdf("lc"), "link", undefined, { number: "STB-ILC-8", currency: "USD", total: 30000 });
     expect(() => COMMANDS.correctDetails(st, imp, id, { payment: "open" })).toThrow(expect.objectContaining({ code: "bank_at_work" }));
   });
 });
@@ -119,12 +120,12 @@ describe("past the declaration", () => {
   it("a document the bank refused is corrected and sent again", () => {
     const id = open();
     const { desk } = bankOn(id);
-    COMMANDS.submitDocument(st, desk, id, item(id, "LC")!.key, pdf("lc"), "link", undefined, { number: "STB-ILC-9", currency: "USD", total: 30000 });
-    COMMANDS.submitDocument(st, supplier, id, item(id, "INV")!.key, pdf("inv"), "link", undefined, { number: "INV-1", currency: "USD", total: 30000 });
+    FORM.submitDocument(st, desk, id, item(id, "LC")!.key, pdf("lc"), "link", undefined, { number: "STB-ILC-9", currency: "USD", total: 30000 });
+    FORM.submitDocument(st, supplier, id, item(id, "INV")!.key, pdf("inv"), "link", undefined, { number: "INV-1", currency: "USD", total: 30000 });
     file(id).declaration.state = "approved";
     const inv = item(id, "INV")!;
     inv.state = "needs_correction"; inv.bankReturn = file(id).bank;
-    COMMANDS.submitDocument(st, supplier, id, inv.key, pdf("inv2"), "link", undefined, { number: "INV-1", currency: "USD", total: 30000 });
+    FORM.submitDocument(st, supplier, id, inv.key, pdf("inv2"), "link", undefined, { number: "INV-1", currency: "USD", total: 30000 });
     expect(item(id, "INV")!.state).toBe("checked");
   });
 });

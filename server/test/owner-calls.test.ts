@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it, onTestFinished } from "vitest";
 import { byLink, COMMANDS } from "@core/actions";
+import { FORM } from "./form";
 import { nextActs, dueFrom } from "@core/bank";
 import { isOpen, itemFor, runChecks } from "@core/engine";
 import { resetEnv, setEnv } from "@core/env";
@@ -40,7 +41,7 @@ const paidBy = (payment: "lc" | "cad", credit = true) => {
   if (payment === "lc") {
     s.checklist.push(itemFor(st.rules.find((r) => r.id === "P-LC")!, s));
     // the credit in, the importer's own signed copy: the set follows its terms
-    if (credit) COMMANDS.submitDocument(st, imp, FILE, "LC", pdfOf("lc"), "member", undefined, { number: "ILC-26-0418", currency: "USD", total: 30000 });
+    if (credit) FORM.submitDocument(st, imp, FILE, "LC", pdfOf("lc"), "member", undefined, { number: "ILC-26-0418", currency: "USD", total: 30000 });
   }
 };
 const pdfOf = (n: string) => ({ name: `${n}.pdf`, size: 1000, sha256: n.padEnd(64, "0").replace(/[^0-9a-f]/g, "a").slice(0, 64) });
@@ -141,7 +142,7 @@ describe("the documents against the credit's terms, as they arrive", () => {
     const s = file();
     const lcKey = s.checklist.find((i) => i.type === "LC")!.key;
     const inv = st.docs[docOfType("INV")], bl = st.docs[docOfType("BL")];
-    COMMANDS.submitDocument(st, imp, FILE, lcKey, { name: "lc.pdf", size: 1000 }, "member", undefined,
+    FORM.submitDocument(st, imp, FILE, lcKey, { name: "lc.pdf", size: 1000 }, "member", undefined,
       { number: "LC-26-NBK-0042", currency: "USD", total: (inv.total ?? 0) + 1000, latestShipment: bl.date.slice(0, 10), validUntil: "2026-12-31" });
     const credit = () => runChecks(st, file()).find((c) => c.key === "credit")!;
     // no credit number on the invoice is no discrepancy (UCP 600 asks for none unless the credit does); another's is
@@ -165,13 +166,13 @@ describe("the documents against the credit's terms, as they arrive", () => {
     const s = file();
     const lcKey = s.checklist.find((i) => i.type === "LC")!.key;
     const inv = st.docs[docOfType("INV")], bl = st.docs[docOfType("BL")];
-    COMMANDS.submitDocument(st, imp, FILE, lcKey, { name: "lc.pdf", size: 1000 }, "member", undefined,
+    FORM.submitDocument(st, imp, FILE, lcKey, { name: "lc.pdf", size: 1000 }, "member", undefined,
       { number: "LC-26-NBK-0042", currency: "USD", total: (inv.total ?? 0) + 1000, latestShipment: bl.date.slice(0, 10), validUntil: "2026-12-31" });
     inv.creditRef = "LC-26-NBK-0042";
     const credit = () => runChecks(st, file()).find((c) => c.key === "credit")!;
     expect(credit().state).toBe("pass");
     // (issued on the day of shipment: UCP 600, art. 28 (e))
-    COMMANDS.addDocument(st, seller, FILE, "INSCERT", { name: "ins.pdf", size: 900 }, { number: "MC-26-0091", date: bl.date.slice(0, 10), currency: "USD", total: Math.round((inv.total ?? 0) * 1.05) });
+    FORM.addDocument(st, seller, FILE, "INSCERT", { name: "ins.pdf", size: 900 }, { number: "MC-26-0091", date: bl.date.slice(0, 10), currency: "USD", total: Math.round((inv.total ?? 0) * 1.05) });
     const ins = Object.values(st.docs).find((d) => d.type === "INSCERT" && d.shipment === FILE)!;
     expect(credit()).toMatchObject({ state: "fail", docs: [ins.id, docOfType("LC")] });
     expect(credit().detail?.en).toMatch(/covers USD [0-9,.]+, under the 110 % of the invoice the credit calls for/);
@@ -227,7 +228,7 @@ describe("the file's goods are named by the tariff", () => {
     const tariffName = file(id).goods;
     const inv = file(id).checklist.find((i) => i.type === "INV")!;
     const line = { desc: { en: "1121 Basmati rice, golden sella", ar: "1121 Basmati rice, golden sella" }, hs: "100630000000", qty: 1000, unit: "bag", unitPrice: 30, value: 30000, netKg: 25000, grossKg: 25200, packages: 1000, origin: "IN" };
-    COMMANDS.submitDocument(st, { org: "ningbo", person: "p-chen" }, id, inv.key, { name: "inv.pdf", size: 1000, sha256: "b".repeat(64) }, "link", undefined, { number: "INV-77", currency: "USD", total: 30000, lines: [line] });
+    FORM.submitDocument(st, { org: "ningbo", person: "p-chen" }, id, inv.key, { name: "inv.pdf", size: 1000, sha256: "b".repeat(64) }, "link", undefined, { number: "INV-77", currency: "USD", total: 30000, lines: [line] });
     expect(file(id).goods).toEqual(tariffName);
     expect(file(id).openedGoods).toBeUndefined();
     // the forwarder hasn't been given the invoice: the same name

@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS, type NewShipment } from "@core/actions";
+import { FORM } from "./form";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
@@ -52,11 +53,11 @@ describe("several suppliers at opening", () => {
 
   it("keeps each supplier's goods in place until its invoice states them, and the importer's code where six digits agree", () => {
     const id = COMMANDS.createShipment(st, imp, { ...base, others: [{ exporter: "jebel", codes: [TRIKES], origin: "CN" }] }) as string;
-    if (item(id, "PROFORMA")) COMMANDS.submitDocument(st, ningbo, id, item(id, "PROFORMA").key, pdf("pi"), "link", undefined, { number: "PI-1", currency: "USD", total: 100 });
+    if (item(id, "PROFORMA")) FORM.submitDocument(st, ningbo, id, item(id, "PROFORMA").key, pdf("pi"), "link", undefined, { number: "PI-1", currency: "USD", total: 100 });
     // the second supplier's invoice first, its own code agreeing on six digits: the first's goods stay as the importer gave them
-    COMMANDS.submitDocument(st, jebel, id, item(id, "INV", 2).key, pdf("inv2"), "link", undefined, { number: "JA-1", currency: "USD", total: 100, lines: [line("95030010", "Tricycles")] });
+    FORM.submitDocument(st, jebel, id, item(id, "INV", 2).key, pdf("inv2"), "link", undefined, { number: "JA-1", currency: "USD", total: 100, lines: [line("95030010", "Tricycles")] });
     expect(file(id).lines.map((l) => [l.hs, !!l.estimate])).toEqual([[LAMPS, true], [TRIKES, false]]);
-    COMMANDS.submitDocument(st, ningbo, id, item(id, "INV").key, pdf("inv1"), "link", undefined, { number: "NE-1", currency: "USD", total: 100, lines: [line("94054200", "LED lamps")] });
+    FORM.submitDocument(st, ningbo, id, item(id, "INV").key, pdf("inv1"), "link", undefined, { number: "NE-1", currency: "USD", total: 100, lines: [line("94054200", "LED lamps")] });
     expect(file(id).lines.map((l) => [l.hs, !!l.estimate])).toEqual([[LAMPS, false], [TRIKES, false]]);
     // in the second supplier's own view, its packing list's form takes its goods' codes, and the lines the file opened
     // with are its own: never the first supplier's (D252, R19 on Test)

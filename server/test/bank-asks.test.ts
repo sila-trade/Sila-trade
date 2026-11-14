@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
+import { FORM } from "./form";
 import { askedOfImporter, stage } from "@core/engine";
 import { resetEnv, setEnv } from "@core/env";
 import { askRefusal } from "@core/policy";
@@ -28,7 +29,7 @@ const asked = (payment: "lc" | "cad" = "lc") => {
   const id = take(COMMANDS.createShipment(st, imp, { mode: "sea", country: "IN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CFR Shuwaikh",
     codes: ["100630000000"], share: true, broker: "mirqab", payment, ...(payment === "cad" ? { collection: "dp" as const } : {}), billKind: "paper" }) as string);
   if (payment === "lc") {
-    COMMANDS.submitDocument(st, supplier, id, item(id, "PROFORMA")!.key, pdf("pf"), "link", undefined, { number: "PI-1", currency: "USD", total: 30000 });
+    FORM.submitDocument(st, supplier, id, item(id, "PROFORMA")!.key, pdf("pf"), "link", undefined, { number: "PI-1", currency: "USD", total: 30000 });
     COMMANDS.shareWithBank(st, imp, id, { name: "Sila Test Bank", email: "tester@example.com", country: "KW" }, [item(id, "PROFORMA")!.doc!], [item(id, "LC")!.key]);
   } else COMMANDS.nameBank(st, imp, id, { name: "Sila Test Bank", email: "tester@example.com", country: "KW" });
   const bank = file(id).bank!;
@@ -48,7 +49,7 @@ describe("the importer's bank asks the importer for a document", () => {
     for (const org of ["ningbo", "mirqab"]) expect(viewFor(st, org).shipments.find((s) => s.id === id)?.checklist.some((i) => i.key === ask.key) ?? false, org).toBe(false);
     expect(viewFor(st, bank).shipments.find((s) => s.id === id)!.checklist.some((i) => i.key === ask.key)).toBe(true);
     expect(viewFor(st, "gulf").shipments.find((s) => s.id === id)!.checklist.some((i) => i.key === ask.key)).toBe(true);
-    COMMANDS.submitDocument(st, imp, id, ask.key, pdf("ins"), "member", undefined, { number: "POL-77" });
+    FORM.submitDocument(st, imp, id, ask.key, pdf("ins"), "member", undefined, { number: "POL-77" });
     expect(seesDoc(st, file(id), bank, file(id).checklist.find((i) => i.key === ask.key)!.doc!)).toBe(true);
     expect(seesDoc(st, file(id), "ningbo", file(id).checklist.find((i) => i.key === ask.key)!.doc!)).toBe(false);
   });
@@ -57,7 +58,7 @@ describe("the importer's bank asks the importer for a document", () => {
     const { id, desk } = asked();
     COMMANDS.askDocument(st, desk, id, "CONTRACT", "gulf");
     COMMANDS.askDocument(st, desk, id, "PO", "gulf");
-    COMMANDS.submitDocument(st, desk, id, item(id, "LC")!.key, pdf("lc"), "link", undefined, { number: "LC-1", currency: "USD", total: 30000 });
+    FORM.submitDocument(st, desk, id, item(id, "LC")!.key, pdf("lc"), "link", undefined, { number: "LC-1", currency: "USD", total: 30000 });
     const steps = stepsOf(file(id), Date.parse(AT));
     expect(steps.find((x) => x.key === "supplier")!.items.map((i) => i.type)).not.toContain("CONTRACT");
     expect(steps.find((x) => x.key === "supplier")!.state).not.toBe("upcoming");

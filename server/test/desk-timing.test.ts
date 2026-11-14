@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
+import { FORM } from "./form";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import { signalsOf } from "@core/signals";
@@ -31,7 +32,7 @@ const open = (x: { etd?: number; eta?: number; auto?: boolean } = {}) => {
 const put = (id: string, type: string, entered: Record<string, unknown> = {}) => {
   const it = file(id).checklist.find((i) => i.type === type)!;
   const org = it.owner === "ningbo" ? supplier : { org: it.owner, person: person(it.owner) };
-  COMMANDS.submitDocument(st, org, id, it.key, { name: `${type}.pdf`, size: 1000 }, org === supplier ? "link" : "member", undefined, { number: `${type}-1`, ...entered });
+  FORM.submitDocument(st, org, id, it.key, { name: `${type}.pdf`, size: 1000 }, org === supplier ? "link" : "member", undefined, { number: `${type}-1`, ...entered });
 };
 const atPafn = (id: string) => !!file(id).customs.agencies?.includes("pafn");
 

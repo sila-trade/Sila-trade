@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS, type NewShipment } from "@core/actions";
+import { FORM } from "./form";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
@@ -87,7 +88,7 @@ describe("who may act: the refusals no test provoked", () => {
   it("the supplier stays once it has sent documents", () => {
     const id = open();
     const pi = file(id).checklist.find((i) => i.type === "PROFORMA")!;
-    COMMANDS.submitDocument(st, seller(), id, pi.key, { name: "pi.pdf", size: 1000, sha256: "a".repeat(64) }, "link", undefined, { number: "PI-1", currency: "USD", total: 1000 });
+    FORM.submitDocument(st, seller(), id, pi.key, { name: "pi.pdf", size: 1000, sha256: "a".repeat(64) }, "link", undefined, { number: "PI-1", currency: "USD", total: 1000 });
     expect(code(() => COMMANDS.correctDetails(st, imp(), id, { exporter: "mumbai" }))).toBe("supplier_sent");
   });
   it("under C and D terms the seller books the carriage and names its forwarder", () => {

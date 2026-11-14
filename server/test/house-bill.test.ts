@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS, type NewShipment } from "@core/actions";
+import { FORM } from "./form";
 import { deliveryOrderFirstWords } from "@core/broker-words";
 import { agentsFor } from "@core/carrier";
 import { agentPickerWords, nameAgentWords } from "@core/checklist-words";
@@ -40,7 +41,7 @@ describe("the delivery order under a forwarder's house bill", () => {
     // (the bill is the forwarder's to send: its own house bill is expected, and the agent it names is told so as it
     // comes in; run J, 10 November, where the agent was told "the airline's cargo agent")
     expect(agentOf(st, file(id)).en).toBe("the forwarder's agent at the port");
-    COMMANDS.submitDocument(st, { org: "nbcon", person: "p-nbcon" }, id, item(id, "BL").key, pdf("hbl"), "link", undefined, { number: "NBCHB2611" });
+    FORM.submitDocument(st, { org: "nbcon", person: "p-nbcon" }, id, item(id, "BL").key, pdf("hbl"), "link", undefined, { number: "NBCHB2611" });
     expect(underHouseBill(st, file(id))).toBe(true);
     expect(agentOf(st, file(id))).toEqual({ en: "the forwarder's agent at the port", ar: "وكيل الشحن في ميناء الوصول" });
     expect(nameAgentWords(st, file(id)).en).toBe("Name the forwarder's agent at the port");
@@ -54,7 +55,7 @@ describe("the delivery order under a forwarder's house bill", () => {
 
   it("puts the forwarder on the file first where it is in Kuwait, and the carrier on the bill first otherwise", () => {
     const id = open({ forwarder: "wafra" });
-    COMMANDS.submitDocument(st, { org: "wafra", person: Object.values(st.people).find((p) => p.org === "wafra")!.id }, id, item(id, "BL").key, pdf("hbl2"), "link", undefined, { number: "WAFHB2611" });
+    FORM.submitDocument(st, { org: "wafra", person: Object.values(st.people).find((p) => p.org === "wafra")!.id }, id, item(id, "BL").key, pdf("hbl2"), "link", undefined, { number: "WAFHB2611" });
     expect(underHouseBill(st, file(id))).toBe(true);
     expect(agentsFor(st, "sea", file(id))[0]).toMatchObject({ org: { id: "wafra" }, label: { en: "Al-Wafra Logistics (issued the house bill)" } });
     // a line's own bill: the line's agents only

@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
+import { FORM } from "./form";
 import { agentOf, agentRoleOf, houseBillExpected, isOpen, underHouseBill } from "@core/engine";
 import { roleOn } from "@core/parties-card";
 import { stepDetail } from "@core/process";
@@ -70,7 +71,7 @@ describe("run I", () => {
     const pdf = (n: string) => ({ name: `${n}.pdf`, size: 1000, sha256: [...n].map((c) => c.charCodeAt(0).toString(16)).join("").padEnd(64, "0").slice(0, 64) });
     const lines = [{ desc: { en: "Metal shelving", ar: "رفوف معدنية" }, hs: "940320909999", qty: 500, unit: "pcs", unitPrice: 30, value: 15000, netKg: 2000, grossKg: 2400, packages: 50, origin: "CN" }];
     const send = (a: { org: string; person: string }, t: string, e: Record<string, unknown>, dates?: { etd?: string; eta: string }) =>
-      COMMANDS.submitDocument(st, a, id, item(t).key, pdf(`${id}-${t}`), "member", dates ? { dates } as never : undefined, e as never);
+      FORM.submitDocument(st, a, id, item(t).key, pdf(`${id}-${t}`), "member", dates ? { dates } as never : undefined, e as never);
     if (item("PROFORMA")) send(sup, "PROFORMA", { number: "PI-1", date: "2026-11-08", currency: "USD", incoterm: "FOB", total: 15000, lines });
     send(sup, "INV", { number: "INV-1", date: "2026-11-09", currency: "USD", incoterm: "FOB", total: 15000, lines });
     if (item("PL")) send(sup, "PL", { number: "PL-1", date: "2026-11-09", lines });
@@ -105,10 +106,10 @@ describe("run I", () => {
     // (the broker adds the order; one issued for another file is sent back, and the corrected one's number is the file's,
     // never the first one in the key facts)
     const doKey = file().checklist.find((x) => x.type === "DO")!.key;
-    COMMANDS.submitDocument(st, { org: "mirqab", person: "p-khalid" }, id, doKey, pdf(`${id}-do-1`), "member", undefined, { number: "PRFL-DO-26-1232", date: "2026-11-10", issuingBody: "Al-Wafra Logistics" } as never);
+    FORM.submitDocument(st, { org: "mirqab", person: "p-khalid" }, id, doKey, pdf(`${id}-do-1`), "member", undefined, { number: "PRFL-DO-26-1232", date: "2026-11-10", issuingBody: "Al-Wafra Logistics" } as never);
     expect(file().refs.do).toBe("PRFL-DO-26-1232");
     file().checklist.find((x) => x.type === "DO")!.state = "needs_correction";
-    COMMANDS.submitDocument(st, { org: "mirqab", person: "p-khalid" }, id, doKey, pdf(`${id}-do-2`), "member", undefined, { number: "SFL-DO-26-1233", date: "2026-11-10", issuingBody: "Al-Wafra Logistics" } as never);
+    FORM.submitDocument(st, { org: "mirqab", person: "p-khalid" }, id, doKey, pdf(`${id}-do-2`), "member", undefined, { number: "SFL-DO-26-1233", date: "2026-11-10", issuingBody: "Al-Wafra Logistics" } as never);
     expect(file().refs.do).toBe("SFL-DO-26-1233");
     // (released, the Arabic overview says the goods were: "أُفرج عن البضاعة", never "أُفرج عنها" under the declaration's row)
     file().declaration = { ...file().declaration, release: { on: "2026-11-10", at: AT, by: "p-fatima" } } as never;
@@ -173,10 +174,10 @@ describe("run I", () => {
     const pdf = (n: string) => ({ name: `${n}.pdf`, size: 1000, sha256: [...n].map((c) => c.charCodeAt(0).toString(16)).join("").padEnd(64, "0").slice(0, 64) });
     const lines = [{ desc: { en: "Porcelain dinnerware sets", ar: "أطقم مائدة من الخزف" }, hs: "691110009999", qty: 400, unit: "sets", unitPrice: 16, value: 6400, netKg: 760, grossKg: 860, packages: 40, origin: "CN" }];
     const item = (t: string) => st.shipments.find((x) => x.id === id)!.checklist.find((x) => x.type === t);
-    if (item("PROFORMA")) COMMANDS.submitDocument(st, sup, id, item("PROFORMA")!.key, pdf(`${id}-pi`), "member", undefined, { number: "PI-J", date: "2026-11-10", currency: "USD", incoterm: "FCA", total: 6400, lines } as never);
-    COMMANDS.submitDocument(st, sup, id, item("INV")!.key, pdf(`${id}-inv`), "member", undefined, { number: "INV-J", date: "2026-11-10", currency: "USD", incoterm: "FCA", total: 6400, lines } as never);
+    if (item("PROFORMA")) FORM.submitDocument(st, sup, id, item("PROFORMA")!.key, pdf(`${id}-pi`), "member", undefined, { number: "PI-J", date: "2026-11-10", currency: "USD", incoterm: "FCA", total: 6400, lines } as never);
+    FORM.submitDocument(st, sup, id, item("INV")!.key, pdf(`${id}-inv`), "member", undefined, { number: "INV-J", date: "2026-11-10", currency: "USD", incoterm: "FCA", total: 6400, lines } as never);
     const fwd = { org: "wafra", person: Object.values(st.people).find((p) => p.org === "wafra" && !p.left)!.id };
-    COMMANDS.submitDocument(st, fwd, id, item("AWB")!.key, pdf(`${id}-awb`), "member", { dates: { etd: "2026-11-10", eta: "2026-11-12" }, agent: { name: "Fastlink Kuwait Air Cargo", email: "do@fastlink-kw.example", country: "KW" } } as never,
+    FORM.submitDocument(st, fwd, id, item("AWB")!.key, pdf(`${id}-awb`), "member", { dates: { etd: "2026-11-10", eta: "2026-11-12" }, agent: { name: "Fastlink Kuwait Air Cargo", email: "do@fastlink-kw.example", country: "KW" } } as never,
       { number: "HAWB-J", date: "2026-11-10", packages: 40, grossKg: 860 } as never);
     const ag = st.shipments.find((x) => x.id === id)!.agent!;
     const told = JSON.stringify([...st.notices.filter((n) => n.org === ag), ...st.mails.filter((m) => m.to === ag)]);

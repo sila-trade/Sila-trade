@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
+import { FORM } from "./form";
 import { resetEnv, setEnv } from "@core/env";
 import { declarationGaps, gapsSaid, sheetRows } from "@core/filing";
 import { approveBlockers } from "@core/procedure";
@@ -28,7 +29,7 @@ const pdf = (n: string) => ({ name: `${n}.pdf`, size: 1000, sha256: n.split("").
 const item = (id: string, t: string) => file(id).checklist.find((i) => i.type === t && !i.question)!;
 const send = (id: string, t: string, fields: Record<string, unknown>) => {
   const it = item(id, t);
-  COMMANDS.submitDocument(st, actor(it.owner), id, it.key, pdf(`${t}-${id}`), "link", undefined, fields as never);
+  FORM.submitDocument(st, actor(it.owner), id, it.key, pdf(`${t}-${id}`), "link", undefined, fields as never);
 };
 const doc = (id: string, t: string) => (item(id, t)?.doc ? st.docs[item(id, t).doc!] : undefined);
 const held = (id: string) => approveBlockers(st, file(id), actor(file(id).broker!)).find((b) => b.code === "incomplete")?.reason.en;
@@ -89,8 +90,11 @@ describe("goods in bulk are weighed by the weight certificate, so the declaratio
 
   it("goods counted by volume, on a certificate and a bill that state no weight, are a gap, not a sheet at 0 kg", () => {
     const id = bulkFile({ qty: 30000, unit: "mtq", unitPrice: 40, value: 1_200_000 });
-    send(id, "WEIGHT", { number: "SGS-BND-DS-26-3117", date: "2026-09-30", lines: [cement({})], netKg: 0, grossKg: 0 });
+    send(id, "WEIGHT", { number: "SGS-BND-DS-26-3117", date: "2026-09-30", lines: [cement({ netKg: 1 })] });
     send(id, "BL", { number: "GP2611-BND-02", date: "2026-09-30", vessel: "MV Gulf Pioneer", voyage: "GP-2611", consignee: "gulf", grossKg: 0, charterParty: "2026-09-02" });
+    // (the form takes no weight certificate without a weight: one kept from before it did, stating none, is still a gap)
+    const ws = st.docs[file(id).checklist.find((i) => i.type === "WEIGHT")!.doc!];
+    Object.assign(ws, { netKg: 0, grossKg: 0, lines: ws.lines?.map((l) => ({ ...l, netKg: 0, grossKg: 0 })) });
     expect(gapsSaid(declarationGaps(st, file(id)), 1).en).toBe("item 1's gross and net weight");
     // (as the broker prepares it: the gap is what holds the signature)
     const s = file(id), prepared = { ...s, declaration: { ...s.declaration, state: "draft" as const } };

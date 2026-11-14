@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS as ACTS, isSigned, type Entered, type NewParty, type NewShipment } from "@core/actions";
+import { formOf } from "./form";
 import { type EndStep, endingOf, stepNow } from "@core/ending";
 import { creditPending, actName, docsWithBank, againstTerms, bankSetDocs, creditOf, dueFrom, heldBack, importerAsk, maturityFrom, maturityOf, nextActs, notIn, presentationDue, presentBy, eblWithPresentation, returnFreeFrom, setFooter, setTransport, titleNextNow, unpaidInstruction } from "@core/bank";
 import { EBL_RULEBOOK_VERSION } from "@core/parties";
@@ -96,7 +97,9 @@ const GOODS: Record<string, string[]> = { lamps: ["940542000000"], rice: ["10063
  * eye make-up */
 const RECLASS: Record<string, string> = { "070200000000": "200210000000", "940542000000": "940591000000", "020130000000": "020230900000", "330410000000": "330420000000" };
 /** the turn's accounts: the one the proforma names, and the one the importer's transfer went to instead */
-const SELLER_ACCT = "CN12 3456 7890 1234", OTHER_ACCT = "AE99 0000 1111 2222";
+// (a Chinese account in its plain form, China using no IBAN; the other one an IBAN whose check digits hold, as a sender
+// can only type one: entry-rules.ts validIban)
+const SELLER_ACCT = "6222 0212 3456 7890", OTHER_ACCT = "AE07 0331 2345 6789 0123 456";
 const TERMS = ["EXW", "FCA", "FAS", "FOB", "CFR", "CIF", "CPT", "CIP", "DAP", "DPU", "DDP"];
 const SEA_ONLY = ["FAS", "FOB", "CFR", "CIF"], BUYER_BOOKS = ["EXW", "FCA", "FAS", "FOB"];
 const TIMINGS: Pace[] = ["as-told", "bank-late", "takes-late", "pays-late"];
@@ -691,6 +694,8 @@ const file = () => st.shipments.find((x) => x.id === id)!;
 let changes = 0, stepping = 0, viewsOf: { changes: number; now: number } = { changes: -1, now: -1 }, views = new Map<string, State>(), plans = new Map<string, Plan | undefined>(), pagesKept = new Map<string, unknown>();
 // (SILA_RECORD=<dir>: each command's first use is recorded for the server to run again, test/record-setup.ts)
 const COMMANDS = new Proxy(ACTS, { get: (t, k) => { const f = (t as Record<string | symbol, unknown>)[k]; return typeof f === "function" ? (...a: unknown[]) => { changes++; try { return (f as (...x: unknown[]) => unknown)(...a); } finally { changes++; } } : f; } });
+// (a sender sends a document through its form, which the walk counts like every other command: form.ts)
+const FORM = formOf(COMMANDS);
 function fresh() { if (viewsOf.changes !== changes || viewsOf.now !== now) { views = new Map(); plans = new Map(); pagesKept = new Map(); viewsOf = { changes, now }; } }
 /** A party's page at this step, built once for the page checks and the words read on it (as its view is) */
 function pageOf<T>(key: string, make: () => T): T { if (!stepping) return make(); fresh(); if (!pagesKept.has(key)) pagesKept.set(key, make()); return pagesKept.get(key) as T; }
@@ -1711,7 +1716,7 @@ function submit(key: string, by?: string) {
     if (by && left.length === 1 && left[0].key === key) { once.add("late"); now = Math.max(now, Date.parse(by) + 2 * DAY); dailyRound("two days after the last day to present under the credit"); }
   }
   if (pace === "shared-container" && TRANSPORT.includes(it.type) && o === file().forwarder) turned = true;
-  doing(o, `sends the ${it.label.en}`, () => COMMANDS.submitDocument(st, actor(o), id, key, { name: `${it.type}.pdf`, size: 1000, sha256: (n++).toString(16).padStart(64, "0") }, st.orgs[o].member ? "member" : "link",
+  doing(o, `sends the ${it.label.en}`, () => FORM.submitDocument(st, actor(o), id, key, { name: `${it.type}.pdf`, size: 1000, sha256: (n++).toString(16).padStart(64, "0") }, st.orgs[o].member ? "member" : "link",
     TRANSPORT.includes(it.type) ? { dates: { etd: (file().shippedAtOpening || pace === "presents-late") && file().etd ? file().etd! : iso(now), eta: file().eta ?? iso(ETA) }, ...(file().mode !== "land" ? { agent: agentNamed() } : {}),
       // (the containers the bill lists, opened with its full details)
       ...(how.details && file().mode === "sea" && !file().bulk && pace !== "shared-container" ? { containers: boxes() } : {}) } : undefined, entered(it.type, it.part)));
@@ -2355,10 +2360,10 @@ function moveOnce(): boolean {
       const x = st.orgs[org]?.member ? extrasFor(s, role, now)[0] : undefined;
       if (!x || once.has(`added ${org}`)) continue;
       once.add(`added ${org}`);
-      taking(org, `adds the ${x.name.en} beyond the checklist`, () => { const before = new Set(s.docs); COMMANDS.addDocument(st, actor(org), id, x.type, PDF(`${x.type}.pdf`), { number: `${x.type}-X${step}`, date: iso(now).slice(0, 10) } as Entered); if (org === imp) extra = file().docs.find((d) => !before.has(d)) ?? ""; });
+      taking(org, `adds the ${x.name.en} beyond the checklist`, () => { const before = new Set(s.docs); FORM.addDocument(st, actor(org), id, x.type, PDF(`${x.type}.pdf`), { number: `${x.type}-X${step}`, date: iso(now).slice(0, 10) } as Entered); if (org === imp) extra = file().docs.find((d) => !before.has(d)) ?? ""; });
       return true;
     }
-    if (extra && st.docs[extra] && !once.has("new version")) { once.add("new version"); const was = st.docs[extra]; ofItsOwn(imp, `adds a new version of the ${was.type}`, () => COMMANDS.addDocument(st, actor(imp), id, was.type, PDF(`${was.type}-2.pdf`), { number: `${was.number}-2`, date: iso(now).slice(0, 10) } as Entered, was.id)); return true; }
+    if (extra && st.docs[extra] && !once.has("new version")) { once.add("new version"); const was = st.docs[extra]; ofItsOwn(imp, `adds a new version of the ${was.type}`, () => FORM.addDocument(st, actor(imp), id, was.type, PDF(`${was.type}-2.pdf`), { number: `${was.number}-2`, date: iso(now).slice(0, 10) } as Entered, was.id)); return true; }
   }
   if (pace === "codes-confirmed" && !turned && s.broker && !s.codes && s.checklist.some((i) => i.type === "INV" && !!i.doc)) { const k = s.broker; taking(k, "confirms the codes against the tariff", () => COMMANDS.confirmCodes(st, actor(k), id)); return true; }
   // ---- the parties that come in after the opening, as the file was opened (Setup)
@@ -2541,7 +2546,7 @@ function moveOnce(): boolean {
     const was = st.docs[credit.doc], bank = credit.owner;
     if (!isDo(bank) || !/amendment/.test(planOf(bank)?.title ?? "")) problems.push(`step ${step}: ${nm(bank)} is asked to amend the credit, but is told "${toldLine(bank)}"`);
     if (pace === "amendment-declined") { doing(bank, "declines the amendment", () => COMMANDS.declineAmendment(st, actor(bank), id, credit.key, "QB-AD1", "The new date runs past the applicant's facility")); return true; }
-    doing(bank, "amends the credit (amendment 1)", () => COMMANDS.submitDocument(st, actor(bank), id, credit.key, { name: "LC-amendment-1.pdf", size: 1000, sha256: (n++).toString(16).padStart(64, "0") }, "member", undefined,
+    doing(bank, "amends the credit (amendment 1)", () => FORM.submitDocument(st, actor(bank), id, credit.key, { name: "LC-amendment-1.pdf", size: 1000, sha256: (n++).toString(16).padStart(64, "0") }, "member", undefined,
       { ...entered("LC"), number: was.number, latestShipment: iso(Date.parse(was.latestShipment ?? iso(ETD + 10 * DAY)) + 14 * DAY).slice(0, 10), amendment: "1" } as Entered));
     return true;
   }
@@ -3064,9 +3069,9 @@ function walk(name: string, opening: Partial<NewShipment>, p: Pace, setup: Setup
     id = COMMANDS.createShipment(st, actor("gulf"), { ...o, importer: undefined, exporter: o.exporter ?? supplier, share: false, broker: undefined, awaitingBroker: undefined, clearance: undefined, autoRelease: undefined } as NewShipment) as string;
     const lc = file().checklist.find((i) => i.type === "LC")!, ex = file().exporter;
     COMMANDS.shareWithBank(st, actor("gulf"), id, "qibla", [], [lc.key]);
-    COMMANDS.submitDocument(st, actor("qibla"), id, lc.key, { name: "LC.pdf", size: 1000, sha256: (n++).toString(16).padStart(64, "0") }, st.orgs.qibla.member ? "member" : "link", undefined, { ...entered("LC"), number: "ILC-26-0410" });
+    FORM.submitDocument(st, actor("qibla"), id, lc.key, { name: "LC.pdf", size: 1000, sha256: (n++).toString(16).padStart(64, "0") }, st.orgs.qibla.member ? "member" : "link", undefined, { ...entered("LC"), number: "ILC-26-0410" });
     const inv = file().checklist.find((i) => i.type === "INV")!;
-    COMMANDS.submitDocument(st, actor(ex), id, inv.key, { name: "INV.pdf", size: 1000, sha256: (n++).toString(16).padStart(64, "0") }, st.orgs[ex].member ? "member" : "link", undefined, { number: "INV-FIRST", currency: "USD", total: 40_000 });
+    FORM.submitDocument(st, actor(ex), id, inv.key, { name: "INV.pdf", size: 1000, sha256: (n++).toString(16).padStart(64, "0") }, st.orgs[ex].member ? "member" : "link", undefined, { number: "INV-FIRST", currency: "USD", total: 40_000 });
     if (p === "drawn-under-credit") o.credit = id; else earlier = id;
   }
   id = COMMANDS.createShipment(st, actor(by), o as NewShipment) as string;
@@ -3540,7 +3545,7 @@ on("paths")("the paths that go wrong", () => {
     upTo(() => { const lc = file().checklist.find((i) => i.type === "LC"); return !!lc && lc.owner === "qibla" && isOpen(lc); });
     const lc = file().checklist.find((i) => i.type === "LC")!;
     // the bank issues it short of the pro-forma, and with a latest shipment date before the planned sailing
-    COMMANDS.submitDocument(st, actor("qibla"), id, lc.key, { name: "LC.pdf", size: 1000, sha256: "f".repeat(64) }, "member", undefined,
+    FORM.submitDocument(st, actor("qibla"), id, lc.key, { name: "LC.pdf", size: 1000, sha256: "f".repeat(64) }, "member", undefined,
       { number: "LC-77", date: iso(now).slice(0, 10), currency: "USD", total: 600, latestShipment: iso(ETD - 3 * DAY).slice(0, 10), validUntil: iso(ETA + 30 * DAY).slice(0, 10), availableWith: "Any bank" } as Entered);
     // (no card setting the credit against the application: the importer reads its credit, as with any document)
     expect(titleOf("gulf")).not.toMatch(/against your application/);
@@ -3607,7 +3612,7 @@ on("paths")("the paths that go wrong", () => {
     expect((planOf("qibla")?.primary as { href: string }).href).toMatch(/#advice$/);
     expect(() => COMMANDS.recordBankAct(st, actor("qibla"), id, set.id, "presented", "QB-P")).toThrow(expect.objectContaining({ code: "advice_first" }));
     // its number and what it asks, as the bank confirmed them; the importer can't send it
-    expect(() => COMMANDS.sendAdvice(st, actor("qibla"), id, set.id, { name: "a.pdf", size: 10 }, { number: "QB-ADV", currency: "USD" })).toThrow(expect.objectContaining({ code: "bad_advice" }));
+    expect(() => COMMANDS.sendAdvice(st, actor("qibla"), id, set.id, { name: "a.pdf", size: 10 }, { number: "QB-ADV", currency: "USD" })).toThrow(expect.objectContaining({ code: "incomplete" }));
     expect(() => COMMANDS.sendAdvice(st, actor("qibla"), id, set.id, { name: "a.pdf", size: 10 }, { number: "QB-ADV", currency: "USD", total: 1000, validUntil: "the end of the month" })).toThrow(expect.objectContaining({ code: "bad_day" }));
     expect(() => COMMANDS.sendAdvice(st, actor("gulf"), id, set.id, { name: "a.pdf", size: 10 }, { number: "QB-ADV", currency: "USD", total: 1000 })).toThrow(expect.objectContaining({ code: "not_now" }));
     // (the seller's instruction puts the collection charges on the importer: its lead says so; D521, M9 F95)
@@ -3985,7 +3990,7 @@ on("paths")("the eBL's paths that go wrong", () => {
     expect(planOf("gulf")?.title).not.toBe("Surrender the eBL for the delivery order");
     now = ETA + DAY;
     // a document still with the importer to send on doesn't hide the surrender
-    COMMANDS.addDocument(st, actor("ningbo"), id, "PL", { name: "pl2.pdf", size: 10 }, { number: "PL-2" });
+    FORM.addDocument(st, actor("ningbo"), id, "PL", { name: "pl2.pdf", size: 10 }, { number: "PL-2" });
     expect(planOf("gulf")).toMatchObject({ tone: "do", title: "Surrender the eBL for the delivery order", primary: { kind: "surrender", label: as("Surrender to Gulf Maritime Agencies") } });
   });
 

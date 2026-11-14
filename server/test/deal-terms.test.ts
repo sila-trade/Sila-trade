@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
+import { FORM } from "./form";
 import { runChecks, samePlace } from "@core/engine";
 import { filingDocs } from "@core/filing";
 import { resetEnv, setEnv } from "@core/env";
@@ -36,13 +37,13 @@ const open = (incoterm: string, termsCode?: string, more: Record<string, unknown
   codes: ["100630000000"], share: false, broker: "mirqab", payment: "open", ...more,
 }) as string);
 const invoice = (id: string, incoterm: string, total = 30000) =>
-  COMMANDS.submitDocument(st, supplier, id, item(id, "INV")!.key, { name: "inv.pdf", size: 1000, sha256: "a".repeat(64) }, "link", undefined, { number: "INV-1", currency: "USD", incoterm, total, lines: [{ ...RICE, value: total }] });
+  FORM.submitDocument(st, supplier, id, item(id, "INV")!.key, { name: "inv.pdf", size: 1000, sha256: "a".repeat(64) }, "link", undefined, { number: "INV-1", currency: "USD", incoterm, total, lines: [{ ...RICE, value: total }] });
 const terms = (id: string) => runChecks(st, file(id)).find((c) => c.key === "terms")!;
 /** A document from whoever owes it on the file (the packing list, the bill of lading). */
 const put = (id: string, t: string) => {
   const it = item(id, t)!;
   const by = it.owner === supplier.org ? supplier : { org: it.owner, person: Object.values(st.people).find((p) => p.org === it.owner && !p.left)!.id };
-  COMMANDS.submitDocument(st, by, id, it.key, { name: `${t}.pdf`, size: 1000, sha256: t === "PL" ? "b".repeat(64) : "c".repeat(64) }, by === supplier ? "link" : "member", undefined, { number: `${t}-1` });
+  FORM.submitDocument(st, by, id, it.key, { name: `${t}.pdf`, size: 1000, sha256: t === "PL" ? "b".repeat(64) : "c".repeat(64) }, by === supplier ? "link" : "member", undefined, { number: `${t}-1` });
 };
 
 describe("the Incoterm's named place", () => {
@@ -66,7 +67,7 @@ describe("the Incoterm's named place", () => {
     expect(terms(id).detail.en).toMatch(/FOB Chennai.*FOB Mundra/);
     // the supplier corrects its invoice: the same place, however it words it
     expect(item(id, "INV")!.state).toBe("needs_correction");
-    COMMANDS.submitDocument(st, supplier, id, item(id, "INV")!.key, { name: "inv2.pdf", size: 1000, sha256: "c".repeat(64) }, "link", undefined, { number: "INV-1", currency: "USD", incoterm: "FOB Mundra Port", total: 30000, lines: [RICE] });
+    FORM.submitDocument(st, supplier, id, item(id, "INV")!.key, { name: "inv2.pdf", size: 1000, sha256: "c".repeat(64) }, "link", undefined, { number: "INV-1", currency: "USD", incoterm: "FOB Mundra Port", total: 30000, lines: [RICE] });
     expect(terms(id).state).toBe("pass");
   });
 
@@ -115,7 +116,7 @@ describe("the freight invoice", () => {
     expect(item(id, "FREIGHT")!.owner).toBe("wafra");
     // the importer's forwarder books once the deal stands: asked nothing before the seller's proforma
     expect(st.requests.some((r) => r.shipment === id && r.to === "wafra")).toBe(false);
-    COMMANDS.submitDocument(st, supplier, id, item(id, "PROFORMA")!.key, { name: "pi.pdf", size: 1000, sha256: "f".repeat(64) }, "link", undefined, { number: "PI-1", currency: "USD", incoterm: "FOB Mundra", total: 30000, lines: [RICE] });
+    FORM.submitDocument(st, supplier, id, item(id, "PROFORMA")!.key, { name: "pi.pdf", size: 1000, sha256: "f".repeat(64) }, "link", undefined, { number: "PI-1", currency: "USD", incoterm: "FOB Mundra", total: 30000, lines: [RICE] });
     // its freight invoice follows the loading: the request is for the bill of lading
     const keys = st.requests.find((r) => r.shipment === id && r.to === "wafra")!.keys;
     expect(keys).toEqual(expect.arrayContaining([item(id, "BL")!.key]));
@@ -138,8 +139,8 @@ describe("the value customs charges duty on", () => {
     expect(v.freight.state).toBe("owed");
     expect(v.complete).toBe(false);
     expect(v.insurance.state).toBe("none");
-    COMMANDS.submitDocument(st, imp, id, item(id, "FREIGHT")!.key, { name: "freight.pdf", size: 1000, sha256: "d".repeat(64) }, "member", undefined, { number: "FW-9", currency: "USD", total: 1800 });
-    COMMANDS.addDocument(st, imp, id, "INSCERT", { name: "ins.pdf", size: 1000, sha256: "e".repeat(64) }, { number: "IC-3", currency: "USD", premium: 45 });
+    FORM.submitDocument(st, imp, id, item(id, "FREIGHT")!.key, { name: "freight.pdf", size: 1000, sha256: "d".repeat(64) }, "member", undefined, { number: "FW-9", currency: "USD", total: 1800 });
+    FORM.addDocument(st, imp, id, "INSCERT", { name: "ins.pdf", size: 1000, sha256: "e".repeat(64) }, { number: "IC-3", currency: "USD", premium: 45 });
     v = customsValue(st, file(id));
     expect(v.complete).toBe(true);
     expect(v.freight).toMatchObject({ state: "in", amount: 1800, currency: "USD" });
@@ -192,7 +193,7 @@ describe("the importer's release", () => {
     // (a certificate of origin the rules ask: Indian rice needs none, the invoice stating the origin, Customs Instruction
     // 43/2024)
     rulesCoo(st, id);
-    COMMANDS.submitDocument(st, supplier, id, item(id, "COO")!.key, { name: "co.pdf", size: 1000, sha256: "b".repeat(64) }, "link", undefined, { number: "CO-7" });
+    FORM.submitDocument(st, supplier, id, item(id, "COO")!.key, { name: "co.pdf", size: 1000, sha256: "b".repeat(64) }, "link", undefined, { number: "CO-7" });
     const plan = releasePlan(st, file(id))!;
     const inv = item(id, "INV")!.doc!, co = item(id, "COO")!.doc!;
     const to = (d: string) => plan.plan.find((x) => x.doc === d)!.to;
@@ -208,7 +209,7 @@ describe("the importer's release", () => {
 
   it("is not asked again for the importer's own document: its signature sends it to the parties that use it", () => {
     const id = open("FOB Mundra", "INMUN");
-    COMMANDS.submitDocument(st, imp, id, item(id, "FREIGHT")!.key, { name: "freight.pdf", size: 1000, sha256: "d".repeat(64) }, "member", undefined, { number: "FW-9", currency: "USD", total: 1800 });
+    FORM.submitDocument(st, imp, id, item(id, "FREIGHT")!.key, { name: "freight.pdf", size: 1000, sha256: "d".repeat(64) }, "member", undefined, { number: "FW-9", currency: "USD", total: 1800 });
     const fr = item(id, "FREIGHT")!.doc!;
     expect(seesDoc(st, file(id), "mirqab", fr)).toBe(true);
     expect(releasePlan(st, file(id))).toBeUndefined();
@@ -233,7 +234,7 @@ describe("an agency's question", () => {
     const q = file(id).checklist.find((i) => i.question)!;
     // the importer passes the request on to the supplier, who issues it
     COMMANDS.passOn(st, imp, id, [q.key]);
-    COMMANDS.submitDocument(st, supplier, id, q.key, { name: "hc.pdf", size: 1000, sha256: "9".repeat(64) }, "link", undefined, { number: "HC-1", verifyRef: "EIC-HC-1", date: "2026-10-05" });
+    FORM.submitDocument(st, supplier, id, q.key, { name: "hc.pdf", size: 1000, sha256: "9".repeat(64) }, "link", undefined, { number: "HC-1", verifyRef: "EIC-HC-1", date: "2026-10-05" });
     const doc = file(id).checklist.find((i) => i.key === q.key)!.doc!;
     expect(releasePlan(st, file(id))!.plan.find((x) => x.doc === doc)!.to).toContain(pafn);
     file(id).declaration.state = "approved";
@@ -250,8 +251,8 @@ describe("sharing a file with customs", () => {
     const id = open("FOB Mundra", "INMUN");
     invoice(id, "FOB Mundra");
     put(id, "PL");
-    COMMANDS.submitDocument(st, imp, id, item(id, "FREIGHT")!.key, { name: "freight.pdf", size: 1000, sha256: "d".repeat(64) }, "member", undefined, { number: "FW-9", currency: "USD", total: 1800 });
-    COMMANDS.addDocument(st, imp, id, "PO", { name: "po.pdf", size: 1000, sha256: "f".repeat(64) }, { number: "PO-5" });
+    FORM.submitDocument(st, imp, id, item(id, "FREIGHT")!.key, { name: "freight.pdf", size: 1000, sha256: "d".repeat(64) }, "member", undefined, { number: "FW-9", currency: "USD", total: 1800 });
+    FORM.addDocument(st, imp, id, "PO", { name: "po.pdf", size: 1000, sha256: "f".repeat(64) }, { number: "PO-5" });
     const share = govShare(st, file(id), imp.org);
     const types = share.docs.map((d) => st.docs[d].type).sort();
     // the invoice, the packing list and the freight invoice (the value), and the broker's appointment it declares under

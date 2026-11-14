@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
+import { FORM } from "./form";
 import { advancePending, heldBack } from "@core/bank";
 import { isActionable, isOpen } from "@core/engine";
 import { resetEnv, setEnv } from "@core/env";
@@ -35,7 +36,7 @@ const open = (more: Record<string, unknown> = {}) => {
   return id;
 };
 const send = (id: string, t: string, by = seller, extra: Record<string, unknown> = {}) =>
-  COMMANDS.submitDocument(st, by, id, item(id, t).key, pdf(`${t}-${id}`), "link", undefined, { number: `${t}-1`, currency: "USD", total: 48_000, ...extra });
+  FORM.submitDocument(st, by, id, item(id, t).key, pdf(`${t}-${id}`), "link", undefined, { number: `${t}-1`, currency: "USD", total: 48_000, ...extra });
 const asked = (id: string, org: string) => st.requests.filter((r) => r.shipment === id && r.to === org).flatMap((r) => r.keys).map((k) => file(id).checklist.find((i) => i.key === k)?.type).filter(Boolean);
 const words = { L: (b: { en: string }) => b.en, lang: "en" as const, tx: (en: string) => en };
 function planOf(org: string, id: string) {

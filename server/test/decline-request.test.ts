@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
+import { FORM } from "./form";
 import { resetEnv, setEnv } from "@core/env";
 import { isOpen } from "@core/engine";
 import { planFor } from "@core/plan";
@@ -158,7 +159,7 @@ describe("a forwarder, line or agent declines what it was asked for", () => {
   it("nothing to decline once it has sent a document, and only for what it was asked", () => {
     const id = open({ incoterm: "FOB Ningbo", forwarder: "wafra", codes: ["100630000000"] });
     expect(() => COMMANDS.declineRequest(st, supplier, id, "No")).toThrow(expect.objectContaining({ code: "not_asked" }));
-    COMMANDS.submitDocument(st, actor("wafra"), id, item(id, "BL").key, pdf("BL"), "link", { dates: { etd: AT, eta: "2026-10-20T09:00:00.000Z" } }, { number: "SWB-1", consignee: "gulf" });
+    FORM.submitDocument(st, actor("wafra"), id, item(id, "BL").key, pdf("BL"), "link", { dates: { etd: AT, eta: "2026-10-20T09:00:00.000Z" } }, { number: "SWB-1", consignee: "gulf" });
     expect(isOpen(item(id, "BL"))).toBe(false);
     expect(canDeclineRequest(file(id), actor("wafra"))).toBe(false);
     expect(() => COMMANDS.declineRequest(st, actor("wafra"), id, "Too late")).toThrow(expect.objectContaining({ code: "not_asked" }));

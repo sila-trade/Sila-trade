@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS, type NewShipment } from "@core/actions";
+import { FORM } from "./form";
 import { againstTerms, creditOf } from "@core/bank";
 import { drawnElsewhere, runChecks } from "@core/engine";
 import { resetEnv, setEnv } from "@core/env";
@@ -31,11 +32,11 @@ const first = (credit: Record<string, unknown> = {}) => {
   const id = open();
   COMMANDS.shareWithBank(st, imp, id, "qibla", [], [item(id, "LC").key]);
   const bank = file(id).bank!, desk = { org: bank, person: Object.values(st.people).find((p) => p.org === bank)!.id };
-  COMMANDS.submitDocument(st, desk, id, item(id, "LC").key, pdf("lc-1"), "link", undefined,
+  FORM.submitDocument(st, desk, id, item(id, "LC").key, pdf("lc-1"), "link", undefined,
     { number: "ILC-26-9", currency: "USD", total: 30000, latestShipment: "2027-03-31", validUntil: "2027-04-30", ...credit });
   return id;
 };
-const invoice = (id: string, total: number, n: string) => COMMANDS.submitDocument(st, supplier, id, item(id, "INV").key, pdf(n), "link", undefined, { number: n, currency: "USD", total });
+const invoice = (id: string, total: number, n: string) => FORM.submitDocument(st, supplier, id, item(id, "INV").key, pdf(n), "link", undefined, { number: n, currency: "USD", total });
 const amountRow = (id: string) => againstTerms(st, file(id)).find((r) => r.label.en === "Amount")!;
 
 beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
@@ -106,7 +107,7 @@ describe("one letter of credit over several shipments", () => {
     expect(() => open({ credit: a })).toThrow(expect.objectContaining({ code: "no_credit_to_draw" }));
     // the same credit put on a second file anyway: the check says it doesn't allow it
     const b = open();
-    COMMANDS.submitDocument(st, imp, b, item(b, "LC").key, pdf("lc-2"), "member", undefined, { number: "ILC-26-9", currency: "USD", total: 30000, partials: "not allowed" });
+    FORM.submitDocument(st, imp, b, item(b, "LC").key, pdf("lc-2"), "member", undefined, { number: "ILC-26-9", currency: "USD", total: 30000, partials: "not allowed" });
     expect(againstTerms(st, file(b)).find((r) => r.label.en === "Partial shipments")).toMatchObject({ ok: false, credit: true });
     // an expired credit isn't offered
     fresh();

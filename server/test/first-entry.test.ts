@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
+import { FORM } from "./form";
 import { resetEnv, setEnv } from "@core/env";
 import { dutyOnFiling, dutySaid } from "@core/filing";
 import { govUses, CUSTOMS } from "@core/gov";
@@ -40,11 +41,11 @@ describe("foreign goods by road from another GCC state", () => {
 
   it("puts no duty on goods whose first point of entry collected it, and the usual duty on goods in transit", () => {
     const paid = open("nuwaiseeb");
-    COMMANDS.submitDocument(st, seller, paid, entry(paid)!.key, pdf(`E-${paid}`), "link", undefined, { number: "SA-DMM-26-778812", issuedIn: "SA", issuingBody: "Dammam port customs", dutyPaid: true });
+    FORM.submitDocument(st, seller, paid, entry(paid)!.key, pdf(`E-${paid}`), "link", undefined, { number: "SA-DMM-26-778812", issuedIn: "SA", issuingBody: "Dammam port customs", dutyPaid: true });
     expect(dutySaid(st, file(paid), words)).toBe("None, paid at the first point of entry, Saudi Arabia, declaration SA-DMM-26-778812");
     expect(dutyOnFiling(st, file(paid)).en).toMatch(/paid at the goods' first point of entry/);
     const transit = open("nuwaiseeb");
-    COMMANDS.submitDocument(st, seller, transit, entry(transit)!.key, pdf(`T-${transit}`), "link", undefined, { number: "SA-TR-26-1102", issuedIn: "SA", dutyPaid: false });
+    FORM.submitDocument(st, seller, transit, entry(transit)!.key, pdf(`T-${transit}`), "link", undefined, { number: "SA-TR-26-1102", issuedIn: "SA", dutyPaid: false });
     expect(dutySaid(st, file(transit), words) ?? "").not.toMatch(/first point of entry/);
   });
 });
@@ -68,15 +69,15 @@ describe("foreign goods by sea or air from another GCC country", () => {
 
   it("follows the bill's port of loading, looked up in the country its code names, and charges no duty paid at first entry", () => {
     const id = bySea();
-    COMMANDS.submitDocument(st, najd, id, bill(id).key, pdf(`B-${id}`), "link", undefined, { number: "DMM-KWI-26-0412", pol: "Ad Dammam, Saudi Arabia (SADMM)", polCode: "SADMM", consignee: "gulf" } as never);
+    FORM.submitDocument(st, najd, id, bill(id).key, pdf(`B-${id}`), "link", undefined, { number: "DMM-KWI-26-0412", pol: "Ad Dammam, Saudi Arabia (SADMM)", polCode: "SADMM", consignee: "gulf" } as never);
     expect(file(id).origin).toMatchObject({ country: "CN", from: "SA", locode: "SADMM" });
     expect(entry(id)).toMatchObject({ owner: "najd", rule: "M-ENTRY-GCC" });
     expect(file(id).events.some((e) => /^Added for where the goods leave from: /.test(e.action.en))).toBe(true);
-    COMMANDS.submitDocument(st, najd, id, entry(id)!.key, pdf(`E-${id}`), "link", undefined, { number: "SA-DMM-26-55120", issuedIn: "SA", issuingBody: "Dammam port customs", dutyPaid: true } as never);
+    FORM.submitDocument(st, najd, id, entry(id)!.key, pdf(`E-${id}`), "link", undefined, { number: "SA-DMM-26-55120", issuedIn: "SA", issuingBody: "Dammam port customs", dutyPaid: true } as never);
     expect(dutySaid(st, file(id), words)).toBe("None, paid at the first point of entry, Saudi Arabia, declaration SA-DMM-26-55120");
     // opened as from the seller's stock, the bill loading in China drops the declaration nobody sent yet
     const back = bySea({ from: "SA" });
-    COMMANDS.submitDocument(st, najd, back, bill(back).key, pdf(`B-${back}`), "link", undefined, { number: "SHA-KWI-26-0098", pol: "Shanghai", polCode: "CNSHA", consignee: "gulf" } as never);
+    FORM.submitDocument(st, najd, back, bill(back).key, pdf(`B-${back}`), "link", undefined, { number: "SHA-KWI-26-0098", pol: "Shanghai", polCode: "CNSHA", consignee: "gulf" } as never);
     expect(entry(back)).toBeUndefined();
     // (a carrier's CNSHA is Shanghai's port, as it prints it, not the airport UN/LOCODE now gives the code)
     expect(st.docs[bill(back).doc!].pol?.en).toBe("Shanghai");
@@ -96,7 +97,7 @@ describe("foreign goods by sea or air from another GCC country", () => {
     // the seeded file from Jebel Ali's free zone carries none either
     expect(entry("SF-26-0377")).toBeUndefined();
     // loaded in another country than the one the free zone was said of, the free zone goes with it
-    COMMANDS.submitDocument(st, najd, fz, bill(fz).key, pdf(`B-${fz}`), "link", undefined, { number: "AUH-KWI-26-0031", pol: "Khalifa Port (AEKHL)", polCode: "AEKHL", consignee: "gulf" } as never);
+    FORM.submitDocument(st, najd, fz, bill(fz).key, pdf(`B-${fz}`), "link", undefined, { number: "AUH-KWI-26-0031", pol: "Khalifa Port (AEKHL)", polCode: "AEKHL", consignee: "gulf" } as never);
     expect(file(fz).origin).toMatchObject({ from: "AE" });
     expect(file(fz).origin.freeZone).toBeUndefined();
     expect(entry(fz)).toMatchObject({ rule: "M-ENTRY-GCC" });

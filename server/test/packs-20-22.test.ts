@@ -2,6 +2,7 @@ import { appendFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS, type NewShipment } from "@core/actions";
+import { FORM } from "./form";
 import { resetEnv, setEnv } from "@core/env";
 import { runChecks } from "@core/engine";
 import { seed } from "@core/seed";
@@ -30,7 +31,7 @@ const all = (id: string, tag: string) => log(`-- ${tag}\n` + runChecks(st, file(
 const pdf = (n: string) => ({ name: `${n}.pdf`, size: 1000, sha256: [...n].map((c) => c.charCodeAt(0).toString(16)).join("").padEnd(64, "0").slice(0, 64) });
 const actorOf = (org: string): A => ({ org, person: Object.values(st.people).find((p) => p.org === org && !p.left)!.id });
 const send = (id: string, a: A, t: string, e: Record<string, unknown>, tag = t, dates?: { etd?: string; eta: string }) =>
-  COMMANDS.submitDocument(st, a, id, item(id, t).key, pdf(`${id}-${tag}`), "member", dates ? { dates } as never : undefined, e as never);
+  FORM.submitDocument(st, a, id, item(id, t).key, pdf(`${id}-${tag}`), "member", dates ? { dates } as never : undefined, e as never);
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type F = Record<string, any>;
 const lines = (f: F, { batch = false, amounts = {} as Record<number, number> } = {}) => f.lines.map((l: F, i: number) => ({

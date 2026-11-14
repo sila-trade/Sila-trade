@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
+import { FORM } from "./form";
 import { resetEnv, setEnv } from "@core/env";
 import { sharedAt } from "@core/brief";
 import { stage } from "@core/engine";
@@ -32,7 +33,7 @@ const open = (more: Record<string, unknown> = {}) => {
   COMMANDS.acceptShipment(st, broker, id);
   return id;
 };
-const send = (id: string, type: string, entered: Record<string, unknown>) => COMMANDS.submitDocument(st, seller, id, itemOf(id, type).key, pdf(`${type}-${id}`), "link", undefined, entered);
+const send = (id: string, type: string, entered: Record<string, unknown>) => FORM.submitDocument(st, seller, id, itemOf(id, type).key, pdf(`${type}-${id}`), "link", undefined, entered);
 // (the packing list first: an invoice giving each line's packages and weights stands for one still to send, Customs
 // Instruction 43/2024)
 // (the invoice first, without the shipping marks: the packing list is then asked, Customs Instruction 43/2024)
@@ -74,7 +75,7 @@ describe("the readiness sweep's fixes", () => {
     expect(p.title).toMatch(/ asks Gulf Horizon Trading for the /);
     expect(p).toMatchObject({ tone: "wait", primary: { label: "Answer in words" } });
     const item = file(id).checklist.find((i) => i.type === "CONTRACT" && i.question)!;
-    COMMANDS.submitDocument(st, imp, id, item.key, pdf("contract"), "member", undefined, { number: "SC-1", date: AT });
+    FORM.submitDocument(st, imp, id, item.key, pdf("contract"), "member", undefined, { number: "SC-1", date: AT });
     expect(st.notices.find((n) => n.org === "kgac")?.title.en).toBe("The document you asked for is in");
   });
 

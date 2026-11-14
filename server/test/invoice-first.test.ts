@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS, type NewShipment } from "@core/actions";
+import { FORM } from "./form";
 import { clock, resetEnv, setEnv } from "@core/env";
 import { planFor } from "@core/plan";
 import { isLicensed } from "@core/roles";
@@ -32,7 +33,7 @@ describe("the supplier's step", () => {
     // the deal's proforma first (open account), then its shipping documents; the commercial invoice after the packing list
     // on the checklist, as a file on hosted had it (SF-26-01052)
     const pf = s.checklist.find((i) => i.type === "PROFORMA")!;
-    COMMANDS.submitDocument(st, { org: "ningbo", person: "p-chen" }, id, pf.key, { name: "pi.pdf", size: 1000, sha256: "a".repeat(64) }, "link", undefined, { number: "PI-1", currency: "USD", total: 1000 } as never);
+    FORM.submitDocument(st, { org: "ningbo", person: "p-chen" }, id, pf.key, { name: "pi.pdf", size: 1000, sha256: "a".repeat(64) }, "link", undefined, { number: "PI-1", currency: "USD", total: 1000 } as never);
     const inv = s.checklist.findIndex((i) => i.type === "INV");
     s.checklist.push(...s.checklist.splice(inv, 1));
     expect(plan(id, "ningbo")?.title).toBe("Submit the commercial invoice");

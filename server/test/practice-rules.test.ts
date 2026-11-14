@@ -1,6 +1,7 @@
 import { exemptWords } from "@core/checklist-words";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
+import { FORM } from "./form";
 import { exemptible, plainError, recheck, runChecks } from "@core/engine";
 import { planFor } from "@core/plan";
 import { viewFor } from "@core/view";
@@ -48,7 +49,7 @@ describe("MOH Resolution 340/2025: a cosmetic is released on the documents of Ar
   it("each batch on the packing list has a certificate of analysis naming it", () => {
     const id = open({ codes: [LIPSTICK], country: "FR" });
     // (the invoice first, giving no packages or weights: the packing list is then asked, Customs Instruction 43/2024)
-    COMMANDS.submitDocument(st, { org: "ningbo", person: "p-chen" }, id, file(id).checklist.find((i) => i.type === "INV")!.key, { name: "inv.pdf", size: 1000 }, "link", undefined, { number: "INV-1" });
+    FORM.submitDocument(st, { org: "ningbo", person: "p-chen" }, id, file(id).checklist.find((i) => i.type === "INV")!.key, { name: "inv.pdf", size: 1000 }, "link", undefined, { number: "INV-1" });
     put(id, "PL", { lines: [line(LIPSTICK, "L-24"), line(LIPSTICK, "L-25")] });
     const coa = put(id, "COA", { covers: { batches: ["L-24"] } });
     expect(check(id, "analysis-batches")).toMatchObject({ state: "fail" });

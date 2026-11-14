@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { applyCredit, COMMANDS } from "@core/actions";
+import { FORM } from "./form";
 import { againstTerms, presentBy, dueFrom } from "@core/bank";
 import { docOf } from "@core/engine";
 import { resetEnv } from "@core/env";
@@ -104,7 +105,7 @@ describe("the documents a letter of credit calls for", () => {
 describe("goods consigned to the bank", () => {
   const consignToBank = () => {
     COMMANDS.returnItem(st, imp, FILE, itemOf("BL").key, { en: "Made out to the bank's order, as the credit says", ar: "لأمر البنك كما ينص الاعتماد" });
-    COMMANDS.submitDocument(st, seller, FILE, itemOf("BL").key, pdf("BL"), "link", undefined, { number: "BL-0415-2", consignee: "qibla" });
+    FORM.submitDocument(st, seller, FILE, itemOf("BL").key, pdf("BL"), "link", undefined, { number: "BL-0415-2", consignee: "qibla" });
   };
 
   it("wait for the bank's release before the delivery order", () => {
@@ -170,7 +171,7 @@ describe("a refusal", () => {
     const told = [...st.mails, ...st.notices.map((n) => ({ to: n.org, subject: n.title }))];
     expect(told.some((m) => m.to === "siam" && /Qibla Bank refused the documents/.test(m.subject.en))).toBe(true);
     // the seller corrects it and presents again
-    COMMANDS.submitDocument(st, seller, FILE, itemOf("INV").key, pdf("INV-2"), "link", undefined, { number: "INV-0415-2" });
+    FORM.submitDocument(st, seller, FILE, itemOf("INV").key, pdf("INV-2"), "link", undefined, { number: "INV-0415-2" });
     expect(itemOf("INV").state).not.toBe("needs_correction");
     const second = COMMANDS.makeBankSet(st, seller, FILE, [itemOf("INV").doc!, itemOf("BL").doc!], { bank: "Siam Commercial Bank", ref: "" })!;
     COMMANDS.presentBankSet(st, seller, FILE, second, "");

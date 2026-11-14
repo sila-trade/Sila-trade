@@ -1,6 +1,6 @@
 import { type Bi, arDaysOf, enDays, lowerFirst, upperFirst } from "../i18n";
-import { CARRIAGE_TYPES, DOC_GROUPS, docOn, incotermOf, ORIGINAL_CERTS, PAPER_TYPES, POSTS, sellerCarries } from "./catalog";
-import { addDays, shippedOn, bankDocsFor, collectingOf, creditBank, creditDoc, DAY, docOf, drawnElsewhere, insuranceAgainst, insuranceDoc, isDeclared, land, leavesFrom, madeOutTo, orderBill, CHECK, meant } from "./engine";
+import { CARRIAGE_TYPES, DOC_GROUPS, docOn, incotermOf, ORIGINAL_CERTS, PAPER_TYPES, POSTS, sellerCarries, TRANSPORT_ITEMS } from "./catalog";
+import { addDays, shippedOn, bankDocsFor, creditCallsFor, collectingOf, creditBank, creditDoc, DAY, docOf, drawnElsewhere, insuranceAgainst, insuranceDoc, isDeclared, land, leavesFrom, madeOutTo, orderBill, CHECK, meant } from "./engine";
 import type { Advice, BankActKind, BankSet, ChecklistItem, Disposal, Doc, DocType, Shipment, Short, State } from "./types";
 import { fmtDate, kwDay, kwDays } from "../format";
 import { nowIso } from "./env";
@@ -152,6 +152,16 @@ export const creditCurrency = (st: Pick<State, "docs">, s: Shipment) => creditOf
 // (every transport document, the charter-party bill among them: UCP 600 Arts. 19-25)
 export const BANK_TYPES: DocType[] = ["INV", "PL", "WEIGHT", "COO", ...CARRIAGE_TYPES, "INSCERT", "INSPOL", "BOE",
   "INSPECTION", "KTIR", "GTEC", "COA", "COC", "HEALTH", "PHYTO", "VET", "HALAL", "FUMIGATION", "FREESALE", "BENCERT", "SHIPADV"];
+/** What a credit calls for on this file (engine.ts creditCallsFor), with the transport document as the file holds it (its
+ * sea waybill, its bill of lading): what a sender ticks on the credit form unless it ticks more (server/test/form.ts). */
+export function creditCallsOnFile(st: Pick<State, "docs">, s: Shipment): DocType[] {
+  const tr = s.checklist.find((i) => TRANSPORT_ITEMS.includes(i.type));
+  return [...new Set(creditCallsFor(st, s).map((t) => (tr && CARRIAGE_TYPES.includes(t) ? tr.type : t)))];
+}
+/** The documents the credit form offers as usual, for the applicant to tick (entry.tsx): those, then the file's own
+ * documents a credit may call for. */
+export const creditCallsUsual = (st: Pick<State, "docs">, s: Shipment): DocType[] =>
+  [...new Set([...creditCallsOnFile(st, s), ...s.checklist.map((i) => i.type).filter((t) => BANK_TYPES.includes(t))])];
 /** Never sent to a bank: the broker's appointment, and a company's own papers (the bank knows its customer itself). */
 export const notForBank = (d: Pick<Doc, "type" | "source">) => d.type === "MANDATE" || PAPER_TYPES.includes(d.type) || d.source === "papers";
 const fits = (t: DocType, d: Pick<Doc, "type">) => answers(t, d.type);

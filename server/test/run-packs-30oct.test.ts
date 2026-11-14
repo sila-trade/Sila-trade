@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
+import { FORM } from "./form";
 import { resetEnv, setEnv } from "@core/env";
 import { sheetRows } from "@core/filing";
 import { seed } from "@core/seed";
@@ -31,7 +32,7 @@ describe("where the goods leave from (pack 6, 19)", () => {
     const id = open();
     expect(file(id).origin).toMatchObject({ country: "CN", from: "SA" });
     COMMANDS.answerOrder(st, seller, id, true);
-    COMMANDS.submitDocument(st, seller, id, item(id, "BL").key, undefined, "member", undefined, { number: "OSCLNGB2609317", pol: "Ningbo", polCode: "CNNBO", pod: "Shuwaikh Port", podCode: "KWSWK" });
+    FORM.submitDocument(st, seller, id, item(id, "BL").key, undefined, "member", undefined, { number: "OSCLNGB2609317", pol: "Ningbo", polCode: "CNNBO", pod: "Shuwaikh Port", podCode: "KWSWK" });
     expect(file(id).origin).toMatchObject({ country: "CN", locode: "CNNBO" });
     expect(file(id).origin.from).toBeUndefined();
     expect(row(id, "Country of export")).toBe("China");

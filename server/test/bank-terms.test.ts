@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
+import { FORM } from "./form";
 import { againstTerms, creditOf, examineBy, nextActs, presentBy, presentation, dueFrom } from "@core/bank";
 import { blDraft, runChecks } from "@core/engine";
 import { sameCompany } from "@core/parties";
@@ -64,7 +65,7 @@ describe("the insurance against the credit (UCP 600 Art. 28)", () => {
     const inv = st.docs[itemOf("INV").doc!], bl = st.docs[itemOf("BL").doc!];
     inv.currency = credit().currency;
     const day = new Date(Date.parse(bl.date) + 86_400_000).toISOString().slice(0, 10);
-    COMMANDS.addDocument(st, seller, FILE, "INSCERT", { name: "ins.pdf", size: 900 }, { number: "MC-26-0415", date: day, currency: credit().currency, total: Math.ceil((inv.total ?? 0) * 1.1), ...extra });
+    FORM.addDocument(st, seller, FILE, "INSCERT", { name: "ins.pdf", size: 900 }, { number: "MC-26-0415", date: day, currency: credit().currency, total: Math.ceil((inv.total ?? 0) * 1.1), ...extra });
     return Object.values(st.docs).find((d) => d.type === "INSCERT" && d.shipment === FILE)!;
   }
 

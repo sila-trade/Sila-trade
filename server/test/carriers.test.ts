@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
+import { FORM } from "./form";
 import { blDraft, deliveredAgainst } from "@core/engine";
 import type { Confirmed } from "@core/actions";
 import { resetEnv, setEnv } from "@core/env";
@@ -30,7 +31,7 @@ const open = (more: Record<string, unknown> = {}) => COMMANDS.createShipment(st,
 // the forwarder uploads the bill as it issued it: its number, its dates, and how many originals it issued
 const uploaded = (id: string, originals?: Confirmed["originals"]) => {
   const it = file(id).checklist.find((i) => i.type === "BL")!;
-  COMMANDS.submitDocument(st, fwd, id, it.key, { name: "bl.pdf", size: 1000 }, "member",
+  FORM.submitDocument(st, fwd, id, it.key, { name: "bl.pdf", size: 1000 }, "member",
     { originals, dates: { etd: "2026-09-30T06:00:00.000Z", eta: "2026-10-20T06:00:00.000Z" } }, { number: "WAF-26-0042" });
 };
 
@@ -76,7 +77,7 @@ describe("a paper bill's originals", () => {
     const ebl = open({ billKind: "ebl" });
     for (const f of [id, ebl]) {
       const it = file(f).checklist.find((i) => i.type === "BL" || i.type === "EBL")!;
-      expect(() => COMMANDS.submitDocument(st, fwd, f, it.key, { name: "bl.pdf", size: 1000 }, "member", undefined, { number: "WAF-26-0042" })).toThrow(expect.objectContaining({ code: "ebl_in_sila" }));
+      expect(() => FORM.submitDocument(st, fwd, f, it.key, { name: "bl.pdf", size: 1000 }, "member", undefined, { number: "WAF-26-0042" })).toThrow(expect.objectContaining({ code: "ebl_in_sila" }));
       COMMANDS.startBl(st, fwd, f, "form");
       expect(file(f).bl).toMatchObject({ kind: "ebl", issuer: "wafra" });
     }

@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { Pool } from "pg";
 import { COMMANDS } from "@core/actions";
+import { FORM } from "./form";
 import { partnersOf, runChecks } from "@core/engine";
 import { resetEnv, setEnv } from "@core/env";
 import { closeDeletes } from "@core/policy";
@@ -31,7 +32,7 @@ describe("deleting a file, in the rules", () => {
 
   it("takes the file with its documents, links, messages, e-mails and notices; the company's papers stay", () => {
     const id = "SF-26-0412";
-    COMMANDS.submitDocument(st, supplier, id, item(st, id, "INV").key, pdf("a"), "link", undefined, { number: "NB-INV-26-0091", currency: "USD" });
+    FORM.submitDocument(st, supplier, id, item(st, id, "INV").key, pdf("a"), "link", undefined, { number: "NB-INV-26-0091", currency: "USD" });
     COMMANDS.sendMessage(st, imp, "mirqab", { en: "The invoice is in", ar: "وصلت الفاتورة" }, id);
     const papers = st.papers.filter((p) => p.org === "gulf").map((p) => p.doc).filter(Boolean);
     const docs = file(st, id).docs.filter((d) => st.docs[d]?.source !== "papers");
@@ -55,8 +56,8 @@ describe("deleting a file, in the rules", () => {
     const id = "SF-26-0412";
     const later = COMMANDS.createShipment(st, imp, { mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "FOB Ningbo", codes: ["940330100000"], share: false, payment: "open" } as never) as string;
     const inv = { number: "NB-INV-26-0091", currency: "USD" };
-    COMMANDS.submitDocument(st, supplier, id, item(st, id, "INV").key, pdf("a"), "link", undefined, inv);
-    COMMANDS.submitDocument(st, supplier, later, item(st, later, "INV").key, pdf("b"), "link", undefined, inv);
+    FORM.submitDocument(st, supplier, id, item(st, id, "INV").key, pdf("a"), "link", undefined, inv);
+    FORM.submitDocument(st, supplier, later, item(st, later, "INV").key, pdf("b"), "link", undefined, inv);
     const dup = () => file(st, later).checks.find((c) => c.key === "duplicate");
     expect(dup()).toMatchObject({ state: "fail" });
     expect(dup()!.detail.en).toContain(id);
@@ -68,8 +69,8 @@ describe("deleting a file, in the rules", () => {
     const id = "SF-26-0412";
     const later = COMMANDS.createShipment(st, imp, { mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "FOB Ningbo", codes: ["940330100000"], share: false, payment: "open" } as never) as string;
     const inv = { number: "NB-INV-26-0091", currency: "USD" };
-    COMMANDS.submitDocument(st, supplier, id, item(st, id, "INV").key, pdf("a"), "link", undefined, inv);
-    COMMANDS.submitDocument(st, supplier, later, item(st, later, "INV").key, pdf("b"), "link", undefined, inv);
+    FORM.submitDocument(st, supplier, id, item(st, id, "INV").key, pdf("a"), "link", undefined, inv);
+    FORM.submitDocument(st, supplier, later, item(st, later, "INV").key, pdf("b"), "link", undefined, inv);
     const dup = () => file(st, later).checks.find((c) => c.key === "duplicate");
     expect(dup()).toMatchObject({ state: "fail" });
     COMMANDS.cancelShipment(st, imp, id, "The order was cancelled");
@@ -91,7 +92,7 @@ describe("deleting a file, in the rules", () => {
     expect(closeDeletes(st, file(st, id), imp)).toBe(true);
     // the supplier sending a document into it is someone else working on it
     const sent = structuredClone(st);
-    COMMANDS.submitDocument(sent, supplier, id, item(sent, id, "INV").key, pdf("c"), "link", undefined, { number: "NB-INV-26-0092", currency: "USD" });
+    FORM.submitDocument(sent, supplier, id, item(sent, id, "INV").key, pdf("c"), "link", undefined, { number: "NB-INV-26-0092", currency: "USD" });
     expect(closeDeletes(sent, file(sent, id), imp)).toBe(false);
     // so is the supplier answering the order
     const answered = structuredClone(st);
@@ -116,7 +117,7 @@ describe("deleting a file, in the rules", () => {
 
   it("clears the reuse it caused: a later file's papers no longer count as used", () => {
     const id = "SF-26-0412";
-    COMMANDS.submitDocument(st, supplier, id, item(st, id, "INV").key, pdf("b"), "link", undefined, { number: "NB-INV-26-0091", currency: "USD" });
+    FORM.submitDocument(st, supplier, id, item(st, id, "INV").key, pdf("b"), "link", undefined, { number: "NB-INV-26-0091", currency: "USD" });
     const later = structuredClone(file(st, id));
     Object.assign(later, { id: "SF-26-9996", createdAt: new Date(Date.parse(file(st, id).createdAt) + 864e5).toISOString() });
     later.checks = runChecks(st, later);
@@ -132,7 +133,7 @@ describe("deleting a file, in the rules", () => {
 
   it("cancelling the earlier file clears the reuse too: a cancelled file's papers don't count as used", () => {
     const id = "SF-26-0412";
-    COMMANDS.submitDocument(st, supplier, id, item(st, id, "INV").key, pdf("b"), "link", undefined, { number: "NB-INV-26-0091", currency: "USD" });
+    FORM.submitDocument(st, supplier, id, item(st, id, "INV").key, pdf("b"), "link", undefined, { number: "NB-INV-26-0091", currency: "USD" });
     const later = structuredClone(file(st, id));
     Object.assign(later, { id: "SF-26-9995", createdAt: new Date(Date.parse(file(st, id).createdAt) + 864e5).toISOString() });
     const inv = later.checklist.find((i) => i.type === "INV")!;
@@ -206,7 +207,7 @@ describe("deleting a file, on the server", () => {
     await pool.query("insert into blob_chunks (sha256, seq, bytes) values ($1, 0, $2)", [sha, Buffer.from("pdf")]);
     await pool.query("insert into blob_uploads (sha256, by) values ($1, 'ningbo')", [sha]);
     const key = (await pool.query<{ data: { checklist: { type: string; key: string }[] } }>("select data from shipments where id = $1", [id])).rows[0].data.checklist.find((i) => i.type === "INV")!.key;
-    await execute(pool, link(id, "ningbo", "p-chen"), "submitDocument", [id, key, { name: "inv.pdf", size: 3, sha256: sha }, "link", undefined, { number: "NB-INV-26-0091", currency: "USD" }], "d1");
+    await execute(pool, link(id, "ningbo", "p-chen"), "submitDocument", [id, key, { name: "inv.pdf", size: 3, sha256: sha }, "link", undefined, { number: "NB-INV-26-0091", currency: "USD", lines: [{ desc: { en: "LED lamps", ar: "مصابيح LED" }, hs: "940542000000", qty: 100, unit: "pcs", unitPrice: 2, value: 200, netKg: 0, grossKg: 0, packages: 0, origin: "CN" }] }], "d1");
     const doc = (await pool.query<{ id: string }>("select id from docs where shipment = $1 and type = 'INV'", [id])).rows[0].id;
     await pool.query("insert into readings (id, sha256, type, reader, doc) values (gen_random_uuid(), $1, 'INV', 'rules', $2)", [sha, doc]);
     await execute(pool, seat("gulf", "p-fatima"), "sendMessage", ["mirqab", { en: "The invoice is in", ar: "وصلت الفاتورة" }, id], "d2");

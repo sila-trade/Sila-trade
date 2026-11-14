@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
+import { FORM } from "./form";
 import { itemFor, paperOf } from "@core/engine";
 import { resetEnv, setEnv } from "@core/env";
 import { bankJoined } from "@core/policy";
@@ -64,7 +65,7 @@ describe("the importer's exchange space with its bank", () => {
     expect(Object.keys(viewFor(st, bank.id).docs).sort()).toEqual([cr, licence].sort());
     // it owes the credit now, and uploads it from its link
     expect(credit().owner).toBe(bank.id);
-    COMMANDS.submitDocument(st, { org: bank.id, person: `p-${bank.id}` }, FILE, credit().key, { name: "lc.pdf", size: 1000 }, "link");
+    FORM.submitDocument(st, { org: bank.id, person: `p-${bank.id}` }, FILE, credit().key, { name: "lc.pdf", size: 1000 }, "link");
     const lc = credit().doc!;
     expect(st.docs[lc]).toMatchObject({ type: "LC", submittedBy: bank.id });
     expect(seesDoc(st, file(), "gulf", lc)).toBe(true);
@@ -136,6 +137,6 @@ describe("the importer's exchange space with its bank", () => {
     COMMANDS.closeBankSpace(st, imp, FILE, bank.id);
     expect(bankSpace(st, file(), bank.id)).toBeUndefined();
     expect(seesDoc(st, file(), bank.id, cr)).toBe(false);
-    expect(() => COMMANDS.submitDocument(st, { org: bank.id, person: `p-${bank.id}` }, FILE, key, { name: "lc.pdf", size: 1000 }, "link")).toThrow();
+    expect(() => FORM.submitDocument(st, { org: bank.id, person: `p-${bank.id}` }, FILE, key, { name: "lc.pdf", size: 1000 }, "link")).toThrow();
   });
 });

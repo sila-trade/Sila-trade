@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
+import { FORM } from "./form";
 import { dueAt, isActionable, postNotice } from "@core/engine";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
@@ -42,7 +43,7 @@ describe("under a letter of credit, the sale sets the credit's day", () => {
 
   it("a proforma that states the day to open the credit by sets it", () => {
     const id = COMMANDS.createShipment(st, imp, { ...BASE, codes: ["100630000000"], payment: "lc", etd: day(30) }) as string;
-    COMMANDS.submitDocument(st, supplier, id, item(id, "PROFORMA").key, pdf("pi"), "link", undefined, { number: "PI-1", creditBy: new Date(now + 12 * DAY).toISOString() });
+    FORM.submitDocument(st, supplier, id, item(id, "PROFORMA").key, pdf("pi"), "link", undefined, { number: "PI-1", creditBy: new Date(now + 12 * DAY).toISOString() });
     expect(item(id, "LC").dueAt?.slice(0, 10)).toBe(day(12));
   });
 });
@@ -56,10 +57,10 @@ describe("days no rule sets", () => {
     expect(declaring.every((i) => !i.dueAt)).toBe(true);
     // the goods ship on the bill of lading; they arrive, and the delivery order states the carrier's free time, to the 26th day
     const bill = file(id).checklist.find((i) => ["BL", "EBL", "SWB"].includes(i.type))!, carrier = { org: bill.owner, person: Object.values(st.people).find((p) => p.org === bill.owner)!.id };
-    COMMANDS.submitDocument(st, carrier, id, bill.key, pdf("swb"), "member", undefined, { number: "SWB-1" });
+    FORM.submitDocument(st, carrier, id, bill.key, pdf("swb"), "member", undefined, { number: "SWB-1" });
     now += 21 * DAY;
     const dOrder = item(id, "DO"), by = { org: dOrder.owner, person: Object.values(st.people).find((p) => p.org === dOrder.owner)!.id };
-    COMMANDS.submitDocument(st, by, id, dOrder.key, pdf("do"), "member", undefined, { number: "DO-1", freeUntil: new Date(Date.parse(AT) + 26 * DAY).toISOString() });
+    FORM.submitDocument(st, by, id, dOrder.key, pdf("do"), "member", undefined, { number: "DO-1", freeUntil: new Date(Date.parse(AT) + 26 * DAY).toISOString() });
     expect(file(id).freeUntil?.slice(0, 10)).toBe(new Date(Date.parse(AT) + 26 * DAY).toISOString().slice(0, 10));
     for (const i of file(id).checklist.filter((x) => x.due === "before_declaration" && x.addedBy === "rules")) expect(i.dueAt?.slice(0, 10)).toBe(new Date(Date.parse(AT) + 26 * DAY).toISOString().slice(0, 10));
   });
@@ -78,7 +79,7 @@ describe("days no rule sets", () => {
     const id = COMMANDS.createShipment(st, imp, { ...BASE, codes: ["100630000000"], payment: "open", incoterm: "FOB", billKind: "paper" }) as string;
     // the broker takes the shipment on, and with it the file goes to customs as the importer consented
     COMMANDS.acceptShipment(st, { org: "mirqab", person: "p-khalid" }, id);
-    for (const t of ["INV", "PL"]) COMMANDS.submitDocument(st, supplier, id, item(id, t).key, pdf(t), "link", undefined, { number: `${t}-1` });
+    for (const t of ["INV", "PL"]) FORM.submitDocument(st, supplier, id, item(id, t).key, pdf(t), "link", undefined, { number: `${t}-1` });
     COMMANDS.setDistribution(st, imp, id, true);
     const officer = { org: "kgac", person: Object.values(st.people).find((p) => p.org === "kgac")!.id };
     COMMANDS.askDocuments(st, officer, id, [{ type: "REMIT", text: { en: "Proof of the price paid.", ar: "إثبات الثمن المدفوع." } }]);

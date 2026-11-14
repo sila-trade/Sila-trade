@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
+import { FORM } from "./form";
 import { agencyDecides, agencyScope, deciders, lawRequires, outcomesOf, regimeOf, suggestPath } from "@core/agency";
 import { govUses } from "@core/gov";
 import { resetEnv, setEnv } from "@core/env";
@@ -39,7 +40,7 @@ function sentIn(codes: string[]) {
   for (const t of ["INV", "PL", "BL"]) {
     const it = file(id).checklist.find((i) => i.type === t)!;
     const by = it.owner === supplier.org ? supplier : { org: it.owner, person: Object.values(st.people).find((p) => p.org === it.owner && !p.left)!.id };
-    COMMANDS.submitDocument(st, by, id, it.key, { name: `${t}.pdf`, size: 1000 }, by === supplier ? "link" : "member", undefined, { number: `${t}-1` });
+    FORM.submitDocument(st, by, id, it.key, { name: `${t}.pdf`, size: 1000 }, by === supplier ? "link" : "member", undefined, { number: `${t}-1` });
   }
   COMMANDS.setDistribution(st, imp, id, true);
   return id;
@@ -102,7 +103,7 @@ describe("a valuation query", () => {
     COMMANDS.askDocuments(st, officer, id, [{ type: "REMIT", text: { en: "Proof of the price paid, please.", ar: "إثبات الثمن المدفوع من فضلكم." } }]);
     const it = file(id).checklist.find((i) => i.type === "REMIT" && i.question)!;
     expect(it.owner).toBe("gulf");
-    COMMANDS.submitDocument(st, imp, id, it.key, { name: "remit.pdf", size: 1000 }, "member", undefined, { number: "TT-881" });
+    FORM.submitDocument(st, imp, id, it.key, { name: "remit.pdf", size: 1000 }, "member", undefined, { number: "TT-881" });
     const doc = file(id).checklist.find((i) => i.key === it.key)!.doc!;
     // sent on to customs as it was asked for: customs sees it; PAFN and the broker don't
     expect(seesDoc(st, file(id), "kgac", doc)).toBe(true);

@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
+import { FORM } from "./form";
 import { goodsLines, runChecks, shippedInvoice } from "@core/engine";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
@@ -28,7 +29,7 @@ const open = () => {
   COMMANDS.acceptShipment(st, broker, id);
   return id;
 };
-const send = (id: string, type: string, entered: Record<string, unknown>) => COMMANDS.submitDocument(st, seller, id, keyOf(id, type), pdf(`${type}-${id}`), "link", undefined, entered);
+const send = (id: string, type: string, entered: Record<string, unknown>) => FORM.submitDocument(st, seller, id, keyOf(id, type), pdf(`${type}-${id}`), "link", undefined, entered);
 // the whole order: 1,000 fans at USD 10, 2,000 kg
 const invoice = (id: string, partial = true) => send(id, "INV", { number: "NB-INV-9", currency: "USD", incoterm: "CIF Shuwaikh", total: 10000, grossKg: 2000, packages: 100, partial,
   lines: [{ ...fans, qty: 1000, unitPrice: 10, value: 10000, netKg: 1800, grossKg: 2000, packages: 100 }] });
