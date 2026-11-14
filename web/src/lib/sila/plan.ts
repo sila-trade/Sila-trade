@@ -1517,13 +1517,14 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     if (held) return { tone: "do", title: tx("Pass the eBL on", "انقلوا سند الشحن الإلكتروني"), body: to ? tx(`You hold title to the goods. Pass the eBL on to ${name(to)} with your reference.`, `الملكية لديكم. انقلوا سند الشحن الإلكتروني إلى ${name(to)} بمرجعكم.`) : tx("You hold title to the goods.", "الملكية لديكم."), primary: titlePass };
     // goods consigned to it: released once the importer has paid or accepted, from its page (GoodsAtBank)
     if (goods) {
-      const space = bankSpace(st, s, me.org.id), here = space ? { kind: "link" as const, href: `/request/?t=${space.token}#goods`, label: tx("Release the goods", "أفرجوا عن البضاعة") } : open;
+      const space = bankSpace(st, s, me.org.id), here = { kind: "link" as const, href: space ? `/request/?t=${space.token}#goods` : `/trade/shipment/?id=${s.id}#goods`, label: tx("Release the goods", "أفرجوا عن البضاعة") };
       const settled = (st.bankSets ?? []).some((x) => x.shipment === s.id && x.to === me.org.id && x.acts?.some((a) => a.kind === "released" || a.kind === "accepted"));
       // the documents went back unpaid, or refused: the goods stay at its disposal until it decides what to do with them
       const mine = (st.bankSets ?? []).filter((x) => x.shipment === s.id && x.to === me.org.id && !x.replacedBy).sort((a, b) => (b.presentedAt ?? "").localeCompare(a.presentedAt ?? ""))[0];
       const back = mine?.acts?.at(-1);
       // (the seller's instruction on the goods, once given, leads: release them where it names, or keep them; owner, 13 November)
-      const told = !settled && back?.kind === "returned" ? s.bankHold?.instruction : undefined;
+      // (given only once the collection ended unpaid: policy.ts instructsBankOnGoods)
+      const told = !settled && s.bankHold?.bank === me.org.id && !s.bankHold.released ? s.bankHold.instruction : undefined;
       if (told?.kind === "release") return { tone: "do", title: tx(`Release the goods to ${told.to}`, `أفرجوا عن البضاعة إلى ${told.to}`),
         body: tx(`${upperFirst(seller)} instructed you on ${day(told.at, "en")} to release them to ${told.to}. Record it here with your reference.`, `طلب منكم ${seller} في ${day(told.at, "ar")} الإفراج عنها إلى ${told.to}. سجّلوا ذلك هنا بمرجعكم.`), primary: here };
       if (told?.kind === "keep") return { tone: "wait", title: tx("Goods consigned to you", "بضاعة مرسلة إليكم"),
