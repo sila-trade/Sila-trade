@@ -667,6 +667,18 @@ export function askOfDoc(st: Pick<State, "docs">, s: Pick<Shipment, "checklist">
 /** The asker of the ask a document answers, if it answers one: as the document says, else by the ask on the file. */
 export const askerOfDoc = (st: Pick<State, "docs">, s: Pick<Shipment, "checklist">, id: string): string | undefined =>
   st.docs[id]?.asker ?? askOfDoc(st, s, id)?.asker;
+/**
+ * A document asked for on the file that is the importer's own: it asked for it, sent it, or was shown it. Like the rest
+ * of its documents it goes on to customs, the agencies and the broker where they use it, and with "Send them on
+ * automatically" as it comes (the owner, 13 November: "obviously, if it's part of the documents provided"). One another
+ * company asked for stays between that company and its sender.
+ */
+export const importersAsk = (st: Pick<State, "docs">, s: Pick<Shipment, "checklist" | "importer">, id: string) => {
+  const asker = askerOfDoc(st, s, id);
+  if (!asker) return false;
+  const d = st.docs[id];
+  return asker === s.importer || d?.submittedBy === s.importer || !!askOfDoc(st, s, id)?.sharedWith?.includes(s.importer);
+};
 
 /**
  * What a company on the file asked the importer for, either way it was asked: "Request a document" (the one way to ask

@@ -105,3 +105,59 @@ describe("goods consigned to the collecting bank after the documents went back u
     expect(() => COMMANDS.instructBankOnGoods(st, seller, FILE, "keep")).toThrow(/Only the seller instructs/);
   });
 });
+
+describe("a document the importer asked for goes on like its others, where customs or the broker use it (owner, 13 November, Q3; F86)", () => {
+  it("sent automatically to customs and the broker; never offered to another supplier", async () => {
+    const { releasePlan, seesDoc } = await import("@core/view");
+    const { shareTargets } = await import("@core/policy");
+    const imp = { org: "gulf", person: "p-fatima" };
+    const id = COMMANDS.createShipment(st, imp, { mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CIF Shuwaikh",
+      codes: ["940542000000"], share: true, broker: "mirqab", payment: "open", billKind: "swb", autoRelease: true } as never) as string;
+    const s0 = file(id);
+    if (s0.awaitingBroker && s0.brokerAskedAt) COMMANDS.acceptShipment(st, actor(s0.awaitingBroker), id);
+    COMMANDS.addInvoice(st, imp, id, { name: "Foshan Gaoming Tiles", email: "export@gaoming.example", country: "CN" });
+    const other = file(id).suppliers!.find((o) => o !== "ningbo")!;
+    // the importer asks its first supplier for a certificate of origin the file's rules don't ask (customs uses one)
+    expect(file(id).checklist.some((i) => i.type === "COO" && i.owner === "ningbo")).toBe(false);
+    COMMANDS.askDocument(st, imp, id, "COO", "ningbo");
+    const ask = file(id).checklist.find((i) => i.type === "COO" && i.owner === "ningbo" && i.asker === "gulf")!;
+    expect(ask).toBeTruthy();
+    // its share options never name the other supplier
+    expect(shareTargets(st, file(id), actor("ningbo"), ask)).not.toContain(other);
+    COMMANDS.submitDocument(st, actor("ningbo"), id, ask.key, pdf("coo-ningbo"), "link", undefined, { number: "CCPIT-26-3116", date: "2026-09-29", issuedIn: "CN", issuingBody: "CCPIT Ningbo", form: "general", lines: [] } as never);
+    const doc = file(id).checklist.find((i) => i.key === ask.key)!.doc!;
+    // sent on automatically, as the importer's other documents are: the broker and customs see it
+    const { usersOf, CUSTOMS } = await import("@core/view");
+    expect(releasePlan(st, file(id))?.plan.find((x) => x.doc === doc)).toBeUndefined();
+    expect(seesDoc(st, file(id), "mirqab", doc)).toBe(true);
+    // customs uses it: it goes there with the commercial set, as the importer's other documents do
+    expect(usersOf(st, file(id), "COO", doc)).toContain(CUSTOMS);
+    expect(seesDoc(st, file(id), other, doc)).toBe(false);
+  });
+});
+
+describe("commercial samples of no commercial value up to SAR 5,000: the declaration claims their exemption (owner, 13 November, Q4; F74)", () => {
+  it("claimed under the limit, with the duty it would lift; not over it", async () => {
+    const { dutySaid, samplesClaim, sheetRows } = await import("@core/filing");
+    const { setRates } = await import("@core/tariff");
+    // (the Central Bank of Kuwait's rates, as the server loads them; the riyal's is what the limit is converted at)
+    setRates({ USD: 0.307, SAR: 0.0818 }, { date: "2026-09-30", source: "Central Bank of Kuwait" });
+    const W = { L: (x: { en: string }) => x.en, tx: (en: string) => en, lang: "en" as const };
+    const samples = (value: number) => {
+      const id = COMMANDS.createShipment(st, { org: "gulf", person: "p-fatima" }, { mode: "air", country: "CN", post: "airport", exporter: "ningbo", currency: "USD", incoterm: "CPT Kuwait Airport",
+        codes: ["940542000000"], share: true, broker: "mirqab", payment: "ncv" } as never) as string;
+      const s0 = file(id);
+      if (s0.awaitingBroker && s0.brokerAskedAt) COMMANDS.acceptShipment(st, actor(s0.awaitingBroker), id);
+      COMMANDS.submitDocument(st, actor(item(id, "INV").owner), id, item(id, "INV").key, pdf(`inv-${value}`), "link", undefined, { number: `PI-${value}`, date: "2026-09-29", currency: "USD", incoterm: "CPT Kuwait Airport",
+        lines: [{ desc: { en: "LED panel lights, samples", ar: "ألواح إنارة LED، عينات" }, hs: "940542000000", qty: 4, unit: "pce", unitPrice: value / 4, value, netKg: 8, grossKg: 10, packages: 1, origin: "CN" }] } as never);
+      return id;
+    };
+    const under = samples(300);
+    expect(samplesClaim(st, file(under))).toBeTruthy();
+    expect(dutySaid(st, file(under), W as never)).toMatch(/^None if customs grants the commercial samples exemption \(GCC Common Customs Law Art\. 104 bis\)\. KWD.+ otherwise$/);
+    expect(sheetRows(st, file(under), st.orgs.mirqab, W as never).find((r) => r.k === "Exemption claimed")?.v).toBe("Commercial samples, value up to SAR 5,000 (GCC Common Customs Law Art. 104 bis)");
+    const over = samples(2000);
+    expect(samplesClaim(st, file(over))).toBeUndefined();
+    expect(sheetRows(st, file(over), st.orgs.mirqab, W as never).some((r) => r.k === "Exemption claimed")).toBe(false);
+  });
+});

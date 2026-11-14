@@ -1,7 +1,7 @@
 import { CARRIAGE_TYPES, isBill } from "./catalog";
 import { agencyDue, bodyOf, forAgency } from "./agency";
 import { authority } from "./law";
-import { askedOnly, askerOfDoc, askersOf, askOfDoc, creditOnly, inAsk, isAsk, fileParties, fromFiling, gateOf, isDeclared, isOpen, isReleased, partiesOf, RELEASED_BY, strangersOn, CHECK } from "./engine";
+import { askedOnly, askerOfDoc, askersOf, askOfDoc, creditOnly, importersAsk, inAsk, isAsk, fileParties, fromFiling, gateOf, isDeclared, isOpen, isReleased, partiesOf, RELEASED_BY, strangersOn, CHECK } from "./engine";
 import { answersFor, CUSTOMS, govNeeds, govSkips, isGov } from "./gov";
 import { valuationUses } from "./value";
 import { clock } from "./env";
@@ -108,7 +108,9 @@ export function seesDoc(st: St, s: Shipment, org: string, id: string): boolean {
   // a document a company on the file asked for: its asker's and its sender's, and whoever either shared it with
   // (shareAsk); the importer's only where it is one of them (engine.ts isAsk)
   const asker = askerOfDoc(st, s, id);
-  if (asker) return org === asker || org === d.submittedBy || org === d.issuer || org === d.addedFor || !!askOfDoc(st, s, id)?.sharedWith?.includes(org);
+  if (asker && (org === asker || org === d.submittedBy || org === d.issuer || org === d.addedFor || !!askOfDoc(st, s, id)?.sharedWith?.includes(org))) return true;
+  // (the importer's own goes on like its other documents, as it releases them: below; another's stays with it)
+  if (asker && !importersAsk(st, s, id)) return false;
   if (org === s.importer || org === d.submittedBy || org === d.issuer) return true;
   // the credit and the banks' own papers stay between the parties to the sale and their banks, whatever was sent before
   // (the one exception: a valuation query, where customs asks for proof of the price actually paid and the importer
@@ -234,9 +236,11 @@ export function usersOf(st: St, s: Shipment, type: DocType, id?: string, known?:
   // PAAF's import permit, to the supplier: the exporting country's phytosanitary or veterinary certificate is issued to
   // the conditions it sets (GCC Agricultural Quarantine Law, Art. 15(2))
   const seller = type === "PAAF" ? [s.exporter] : [];
-  // a document a party asked for goes to nobody: its asker sees it as it comes (seesDoc)
-  if (id && askerOfDoc(st, s, id)) return [];
-  return [...new Set([...(broker ? [s.broker!] : []), ...carrier, ...seller, ...(issuesBl && SHIPPER_PAPERS.includes(type) && !sellerCarries(s.incoterm) ? [s.forwarder!] : []), ...gov, ...askers])]
+  // a document a party asked for goes to nobody: its asker sees it as it comes (seesDoc); the importer's own goes to the
+  // broker and the bodies that use it, as its other documents do (engine.ts importersAsk)
+  const asked = !!id && !!askerOfDoc(st, s, id);
+  if (asked && !importersAsk(st, s, id!)) return [];
+  return [...new Set([...(broker ? [s.broker!] : []), ...(asked ? [] : [...carrier, ...seller, ...(issuesBl && SHIPPER_PAPERS.includes(type) && !sellerCarries(s.incoterm) ? [s.forwarder!] : [])]), ...gov, ...askers])]
     .filter((o) => o !== s.importer && o !== sender && !!st.orgs[o]);
 }
 

@@ -443,7 +443,9 @@ export const askableOf = (st: St, s: Shipment, a: Actor) => (askedOnly(s, a.org)
  */
 export function shareTargets(st: St, s: Shipment, a: Actor, it: Pick<ChecklistItem, "addedBy" | "question" | "asker" | "owner" | "sharedWith" | "doc">): string[] {
   if (!isAsk(it) || s.cancelled || askedOnly(s, a.org) || !(a.org === it.owner || (a.org === it.asker && !!it.doc))) return [];
-  return fileParties(s).filter((o) => o !== it.asker && o !== it.owner && !it.sharedWith?.includes(o) && !!st.orgs[o] && !st.orgs[o].removed && !gov(st, o)).filter(known(s, a.org));
+  // (never a supplier its sender is a stranger to: one supplier's documents aren't another's (strangersOn); the importer's
+  // own goes to customs and the broker as it sends its documents on, not by sharing: view.ts usersOf; the owner, 13 November)
+  return fileParties(s).filter((o) => o !== it.asker && o !== it.owner && !it.sharedWith?.includes(o) && !!st.orgs[o] && !st.orgs[o].removed && !gov(st, o)).filter(known(s, a.org)).filter(known(s, it.owner));
 }
 /**
  * Sending a document on (the owner, 8 November: "anyone should be able to send any document or request any document from

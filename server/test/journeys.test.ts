@@ -7,7 +7,7 @@ import { creditPending, actName, docsWithBank, againstTerms, bankSetDocs, credit
 import { EBL_RULEBOOK_VERSION } from "@core/parties";
 import { entryKind } from "@core/catalog";
 import { extrasFor } from "@core/library";
-import { askedOnly, collectingOf, meant, plainError, containerDigit, docOf, fileParties, goodToAdd, handable, hasArrived, isActionable, isDeclared, isOpen, isReleased, shippedOn as boardedOn } from "@core/engine";
+import { askedOnly, collectingOf, importersAsk, meant, plainError, containerDigit, docOf, fileParties, goodToAdd, handable, hasArrived, isActionable, isDeclared, isOpen, isReleased, shippedOn as boardedOn } from "@core/engine";
 import { fileMeets, REQUIREMENTS } from "@core/regulation";
 import { lineOf, setTariff, tariffLines, type TariffData } from "@core/tariff";
 import { agenciesAct, resetEnv, setEnv, withEnv } from "@core/env";
@@ -40,7 +40,7 @@ import { wcoDataset } from "@core/wco";
 import { seed } from "@core/seed";
 import { reportIdOf, sheetDuty } from "@core/filing";
 import { owns } from "../../web/src/lib/i18n";
-import { bankAtWork, bankSpace, CUSTOMS, govShare, needsDoc, releasePlan, seesDoc, toRelease, viewFor } from "@core/view";
+import { bankAtWork, bankSpace, CUSTOMS, govShare, needsDoc, releasePlan, seesDoc, toRelease, usersOf, viewFor } from "@core/view";
 import { breaches, record, type Trace } from "@core/workflow/check";
 import { holds, ORDERS } from "@core/workflow/flows";
 import { choicesOf, observe } from "@core/workflow/trace";
@@ -3180,10 +3180,13 @@ function walk(name: string, opening: Partial<NewShipment>, p: Pace, setup: Setup
   // invoice not certifying the origin calls for, and the packing list an invoice without packages and weights keeps)
   if (pace === "asks-around" && !s.cancelled) for (const i of s.checklist.filter((x) => x.addedBy === "asked" && !x.doc)) problems.push(`${nm(i.asker ?? "")} asked ${nm(i.owner)} for the ${i.label.en}, and it never came in`);
   if (pace === "asks-around" && !s.cancelled && !s.checklist.some((i) => i.addedBy === "asked" && askedOnly(s, i.owner))) problems.push("no company was asked by its e-mail");
-  // a document asked for is seen by its asker, its sender and whoever they shared it with, by no other company
+  // a document asked for is seen by its asker, its sender and whoever they shared it with, by no other company; the
+  // importer's own also by the companies it sent it on to as its other documents, those that use it (engine.ts
+  // importersAsk; the owner, 13 November)
   if (pace === "asks-around" && !s.cancelled) for (const i of s.checklist.filter((x) => x.addedBy === "asked" && !!x.doc)) {
     for (const o of i.sharedWith ?? []) if (!seesDoc(st, s, o, i.doc!)) problems.push(`${nm(o)} doesn't see the ${i.label.en} shared with it`);
-    for (const o of fileParties(s).filter((x) => x !== i.asker && x !== i.owner && !i.sharedWith?.includes(x))) if (seesDoc(st, s, o, i.doc!)) problems.push(`${nm(o)} sees the ${i.label.en}, asked by ${nm(i.asker ?? "")} of ${nm(i.owner)}`);
+    const sentOn = importersAsk(st, s, i.doc!) ? usersOf(st, s, i.type, i.doc!) : [];
+    for (const o of fileParties(s).filter((x) => x !== i.asker && x !== i.owner && !i.sharedWith?.includes(x) && !sentOn.includes(x))) if (seesDoc(st, s, o, i.doc!)) problems.push(`${nm(o)} sees the ${i.label.en}, asked by ${nm(i.asker ?? "")} of ${nm(i.owner)}`);
   }
   if (pace === "origin-uncertified" && !s.cancelled && docOf(st, s, "INV") && !s.checklist.some((i) => i.type === "COO" && i.owner === s.exporter && !!i.doc)) problems.push("the invoice didn't give each line's origin, and no certificate of origin came in from the supplier");
   if (pace === "invoice-undetailed" && !s.cancelled && !s.bulk && docOf(st, s, "INV") && !s.checklist.some((i) => i.type === "PL" && !!i.doc)) problems.push("the invoice gave no line's packages and weights, and no packing list came in");
