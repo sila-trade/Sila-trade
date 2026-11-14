@@ -6,12 +6,12 @@ import { Fragment, useState } from "react";
 import { Check, Circle, FileStack, FileText, FileUp, Landmark, PackageCheck, Printer, Send } from "lucide-react";
 import { fmtDate } from "@/lib/format";
 import { clock } from "@/lib/sila/env";
-import { actMatures, adviceWords,  answerCollectionWords,   collectionTermsLine, collectionTermsWords, decisionWords,  goodsAtBankWords, instructBankWords, instructionLine, presentationAnswerWords, presentSetWords, receiveOriginalsWords, recordActWords, sendAdviceWords, sendOriginalsWords,  toBankLabel, unpaidDo, waiverAnswerWords } from "@/lib/sila/bank-words";
+import { actMatures, adviceWords,  answerCollectionWords,   collectionTermsLine, collectionTermsWords, decisionWords,  goodsAtBankWords, goodsInstructionWords, instructBankWords, instructionLine, presentationAnswerWords, presentSetWords, receiveOriginalsWords, recordActWords, sendAdviceWords, sendOriginalsWords,  toBankLabel, unpaidDo, waiverAnswerWords } from "@/lib/sila/bank-words";
 import { actName, protestOnReturn, callsOnFile,  DISPOSAL, dueFrom, importerAsk, maturityDiffers, nextActs, presetAct, SHORT, shortDue, shortOwed, tenorText, unpaidAdvice, unpaidInstruction, eucp } from "@/lib/sila/bank";
 import { DOC, docAs, paymentOf } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
 import {      canAnswerCollection,   canDeclineAmendment, canDeclineCredit,   canReleaseGoods } from "@/lib/sila/policy";
-import { sendAdvice, sendSetOriginals, receiveOriginals, answerAmendment, answerCollection, answerWaiver, declineAmendment, declineCredit, honourCollection, instructCollection, presentBankSet, recordBankAct, refuseCollection, releaseGoods, setCollectionTerms } from "@/lib/sila/store";
+import { sendAdvice, sendSetOriginals, receiveOriginals, answerAmendment, answerCollection, answerWaiver, declineAmendment, declineCredit, honourCollection, instructBankOnGoods, instructCollection, presentBankSet, recordBankAct, refuseCollection, releaseGoods, setCollectionTerms } from "@/lib/sila/store";
 import { SHORTS, type BankAct, type BankActKind, type BankSet, type CollectionInstruction, type Disposal, type Shipment, type Short, type UnpaidInstruction } from "@/lib/sila/types";
 import { SignDrawer } from "../sign-drawer";
 import { useT } from "../i18n-provider";
@@ -327,6 +327,40 @@ function InstructBank({ s, me, set }: { s: Shipment; me: Me; set: BankSet }) {
   );
 }
 
+/**
+ * The seller instructs the bank its goods are consigned to, once its collection with it ended unpaid and the documents
+ * went back: release them to a party it names (the importer, if it pays after all, or another buyer), or keep them at its
+ * disposal. Signed, as its instruction on the collection is (URC 522 Art. 10; owner, 13 November).
+ */
+export function InstructGoods({ s, me, open, onClose }: { s: Shipment; me: Me; open: boolean; onClose: () => void }) {
+  const say = useSay();
+  const w = goodsInstructionWords(me.st, s);
+  const ins = s.bankHold?.instruction;
+  const [kind, setKind] = useState<"release" | "keep">(ins?.kind ?? "release");
+  const [to, setTo] = useState(ins?.to ?? say(w.importer));
+  const [signing, setSigning] = useState(false);
+  const ok = kind === "keep" || !!to.trim();
+  return (
+    <Modal open={open} onClose={onClose} title={say(w.title)}
+      footer={<button disabled={!ok} onClick={() => setSigning(true)} className={btn.primary}>{say(BANK_ACTS_UI.sendTheInstruction)}</button>}>
+      <p className="text-[13px] text-muted">{say(w.sub)}</p>
+      <fieldset className="mt-3 space-y-1.5">
+        <label className="flex items-center gap-2.5 text-[13px]"><input type="radio" name="gi-kind" checked={kind === "release"} onChange={() => setKind("release")} className="size-4 accent-sea-500" />{say(w.release)}</label>
+        <label className="flex items-center gap-2.5 text-[13px]"><input type="radio" name="gi-kind" checked={kind === "keep"} onChange={() => setKind("keep")} className="size-4 accent-sea-500" />{say(w.keep)}</label>
+      </fieldset>
+      {kind === "release" && <div className="mt-3 max-w-lg"><label className={label} htmlFor="gi-to">{say(w.to)}</label><input id="gi-to" value={to} maxLength={200} onChange={(e) => setTo(e.target.value)} className={field} /></div>}
+      <SignDrawer open={signing} onClose={() => setSigning(false)} tone="company" signer={signer(me)} act={{ name: "instructBankOnGoods", subject: s.id }}
+        title={say(w.signTitle)}
+        fields={[
+          { label: say(BANK_ACTS_UI.shipment), value: s.id, mono: true },
+          { label: say(BANK_ACTS_UI.instruction), value: say(w.what(kind, to.trim())) },
+        ]}
+        confirmLabel={say(BANK_ACTS_UI.signAndSend)}
+        onSigned={() => { instructBankOnGoods(me.actor, s.id, kind, kind === "release" ? to.trim() : undefined); setSigning(false); onClose(); }} />
+    </Modal>
+  );
+}
+
 /** The seller's collection instruction (URC 522 Art. 4), given before its documents go for collection. */
 export function CollectionTerms({ s, me, card }: { s: Shipment; me: Me; card?: unknown }) {
   const { L } = useT();
@@ -608,8 +642,10 @@ export function GoodsAtBank({ s, me, block }: { s: Shipment; me: Me; block?: Pag
   const say = useSay();
   const [ref, setRef] = useState("");
   const [signing, setSigning] = useState(false);
-  const [other, setOther] = useState("");
-  const [elsewhere, setElsewhere] = useState(false);
+  // (set to the party the seller named for the goods, where it did: bank-words.ts goodsAtBankWords)
+  const preset = goodsAtBankWords(me.st, s, me.org.id, { can: false })?.instructedTo ?? "";
+  const [other, setOther] = useState(preset);
+  const [elsewhere, setElsewhere] = useState(!!preset);
   const hold = s.bankHold;
   // whether it shows, and whether the release is offered: the rules core decides (file-page.ts goodsAtBankCard)
   const card = (block?.card as ReturnType<typeof goodsAtBankCard> | undefined) ?? goodsAtBankCard(me.st, s, me.org.id, me.actor);

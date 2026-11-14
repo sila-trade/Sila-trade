@@ -936,6 +936,15 @@ export const unpaidEnded = (st: Pick<State, "bankSets">, s: Shipment, bank: stri
   const sets = (st.bankSets ?? []).filter((x) => x.shipment === s.id && x.to === bank);
   return s.payment === "cad" && sets.some((x) => x.acts?.some((y) => y.kind === "returned")) && !sets.some((x) => x.acts?.some((y) => y.kind === "released" || y.kind === "accepted" || y.kind === "paid"));
 };
+/** Goods consigned to the collecting bank, its collection ended unpaid and the documents back with the seller, not yet
+ * released: the bank holds them at the seller's disposal, and the file stays open until it records them released (URC 522
+ * Art. 10; owner, 13 November). (While the collection runs, the bank holds the documents: bankHolds.) */
+export const bankKeepsGoods = (st: Partial<Pick<State, "bankSets">>, s: Shipment) =>
+  !!s.bankHold && !s.bankHold.released && unpaidEnded({ bankSets: st.bankSets ?? [] }, s, s.bankHold.bank);
+/** The seller instructs that bank on the goods: release them to a party it names, or keep them (owner, 13 November).
+ * Any person of the seller's, on its link or its account. */
+export const instructsBankOnGoods = (st: St & Partial<Pick<State, "bankSets">>, s: Shipment, a: Actor) =>
+  !s.cancelled && bankKeepsGoods(st, s) && a.org === s.exporter && !!person(st, a);
 /** The companies Sila staffs on the platform: customs, the agencies, lines and agents, banks. A trading company or a
  * brokerage runs its own team. */
 const staffedBySila = (st: St, org: string) => !!st.orgs[org] && st.orgs[org].kind !== "trading" && st.orgs[org].kind !== "broker";

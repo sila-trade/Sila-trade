@@ -648,6 +648,11 @@ export function instructionWhat(st: Pick<State, "docs">, s: Pick<Shipment, "bank
     case "deliver": return b(`release the documents${goods ? " and the goods consigned to it" : ""} to ${ins.to}, ${against ? `against payment of ${against}` : "free of payment"}`, `الإفراج عن المستندات${goods ? " والبضاعة المرسلة إليه" : ""} إلى ${ins.to}، ${against ? `مقابل سداد ${against}` : "دون سداد"}`);
   }
 }
+/** The seller's instruction on goods consigned to the bank, once its collection ended unpaid, as the bank acts on it
+ * (actions.ts instructBankOnGoods). */
+export const goodsInstructionWhat = (ins: { kind: "release" | "keep"; to?: string }): Bi => ins.kind === "release"
+  ? b(`release the goods consigned to it to ${ins.to}`, `الإفراج عن البضاعة المرسلة إليه إلى ${ins.to}`)
+  : b("keep the goods consigned to it at the seller's disposal", "الاحتفاظ بالبضاعة المرسلة إليه تحت تصرّف البائع");
 /** The day after which, without the seller's instruction, the bank may return the documents. */
 export const returnFreeFrom = (set: Pick<BankSet, "acts">) => { const a = unpaidAdvice(set); return a ? addDays(a.at, UNPAID_WAIT_DAYS) : undefined; };
 export const actName = (s: Pick<Shipment, "payment" | "collection">, k: BankActKind, acts?: { kind: BankActKind; protested?: true }[],

@@ -12,6 +12,7 @@ import { SurrenderSign } from "./surrender";
 import { ShareLink } from "./share-link";
 import { requestChat, requestMessage } from "@/lib/sila/request-message";
 import { ReleaseModal } from "./release";
+import { InstructGoods } from "./bank-acts";
 import { autoGov, autoRoute, invoiceIn, needsDoc, releasePlan } from "@/lib/sila/view";
 import { canNameBroker, canSetDistribution, releaseTargets } from "@/lib/sila/policy";
 import { NameBank, RecordBankRelease, RecordGuarantee, ReturnGuarantee } from "./bank-space";
@@ -62,6 +63,8 @@ export function NextStep({ s, me, here, onSubmit, onRemind, onMessage, onOpen, o
   const [sharing, setSharing] = useState(false);
   // paid in advance: the act said here, once confirmed (no day to give: the day it is said is the day recorded)
   const [paying, setPaying] = useState<"" | "paid" | "arrived">("");
+  // the seller's instruction to the bank its goods are consigned to
+  const [instructing, setInstructing] = useState(false);
   const Icon = plan.tone === "do" ? PenLine : plan.tone === "fix" ? Wrench : plan.tone === "done" ? CircleCheck : Hourglass;
   const run = (a: Action) => {
     if (a.kind === "submit") onSubmit(a.key);
@@ -86,6 +89,7 @@ export function NextStep({ s, me, here, onSubmit, onRemind, onMessage, onOpen, o
     else if (a.kind === "nameBroker") setBrokering(true);
     else if (a.kind === "share") setSharing(!sharing);
     else if (a.kind === "payment") setPaying(a.act);
+    else if (a.kind === "goodsInstruction") setInstructing(true);
   };
   // on the party's own page, a step taken there is a card further down, and the eBL it holds is on it too
   const local = (href: string) => !here ? href : href.startsWith(`/request/?t=${here}#`) ? href.slice(href.indexOf("#")) : href === "/trade/#titles" ? "#ebl" : href;
@@ -153,6 +157,7 @@ export function NextStep({ s, me, here, onSubmit, onRemind, onMessage, onOpen, o
       {plan.primary?.kind === "billsIn" && <ReceiveBills s={s} me={me} open={billsIn} onClose={() => setBillsIn(false)} />}
       {!s.exporter && <NameSupplier s={s} me={me} open={supplying} onClose={() => setSupplying(false)} />}
       {canNameBroker(s, me.actor) && <NameBroker s={s} me={me} open={brokering} onClose={() => setBrokering(false)} />}
+      {(plan.primary?.kind === "goodsInstruction" || plan.secondary?.kind === "goodsInstruction") && <InstructGoods s={s} me={me} open={instructing} onClose={() => setInstructing(false)} />}
     </section>
   );
 }

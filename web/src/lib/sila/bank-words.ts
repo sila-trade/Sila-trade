@@ -1,7 +1,7 @@
 import { type Bi, arDocs, arFor, lowerFirst, owns, upperFirst } from "../i18n";
 import { fmtDate, kwDay } from "../format";
 import { clock } from "./env";
-import { eblWithPresentation, presentationDue, titleBankStep, titleNextNow, actName, actTo, adviceTotal, callsOnFile, creditNames, creditOf, dueFrom, eucp, financedBy, importerAsk, instructionWhat, maturityOf, nextActs, payByOf, presentBy, protestOnReturn, requestName, shortDue, shortList, shortOwed, tenorText, unpaidAdvice, unpaidInstruction } from "./bank";
+import { goodsInstructionWhat, eblWithPresentation, presentationDue, titleBankStep, titleNextNow, actName, actTo, adviceTotal, callsOnFile, creditNames, creditOf, dueFrom, eucp, financedBy, importerAsk, instructionWhat, maturityOf, nextActs, payByOf, presentBy, protestOnReturn, requestName, shortDue, shortList, shortOwed, tenorText, unpaidAdvice, unpaidInstruction } from "./bank";
 import { guaranteeLine, guaranteeStage } from "./bills";
 import { docAs, docOn, billOfTitle, CARRIAGE_TYPES, itemsNamed } from "./catalog";
 import { agentOf, collectingOf, isOpen, orderBill, transportDoc } from "./engine";
@@ -44,6 +44,11 @@ export function goodsAtBankWords(st: Pick<State, "orgs" | "docs"> & Partial<Pick
     : billNotHeld(st, s, org) ? b(`The original bills of lading aren't with you yet: you endorse the bill to ${imp0.en} once you have recorded them received. ${guar ? guar.en : `If the goods arrive first, ${imp0.en} takes delivery against your shipping guarantee.`}`,
       `أصول سندات الشحن ليست لديكم بعد: تظهّرون السند إلى ${imp0.ar} بعد تسجيل استلامها. ${guar ? guar.ar : `وإن وصلت البضاعة قبلها تستلمها ${imp0.ar} مقابل خطاب الضمان الملاحي منكم.`}`)
     : !can ? undefined
+    // (the seller's instruction on the goods, once given: said with its day, the release form set to it; owner, 13 November)
+    : ended && hold.instruction ? (hold.instruction.kind === "release"
+      ? b(`${upperFirst(seller.en)} instructed you on ${fmtDate(hold.instruction.at, "en")} to release the goods to ${hold.instruction.to}. ${endorse ? "You endorse the bill of lading to it" : "You give the carrier your release for it"}, and record it here under your reference.`,
+        `طلب منكم ${seller.ar} في ${fmtDate(hold.instruction.at, "ar")} الإفراج عن البضاعة إلى ${hold.instruction.to}. ${endorse ? "تظهّرون سند الشحن إليه" : "تعطون الناقل إفراجكم لصالحه"}، وتسجّلون ذلك هنا برقم مرجعكم.`)
+      : b(`${upperFirst(seller.en)} instructed you on ${fmtDate(hold.instruction.at, "en")} to keep the goods at its disposal until it instructs otherwise.`, `طلب منكم ${seller.ar} في ${fmtDate(hold.instruction.at, "ar")} الاحتفاظ بالبضاعة تحت تصرّفه حتى يعطي تعليمات أخرى.`))
     : ended ? b(`The collection ended unpaid and the goods are at your disposal. Release them where ${seller.en} instructs you: to ${imp0.en} if it pays after all, or to another party it names. ${endorse ? "You endorse the bill of lading" : "You give the carrier your release"}. ${s.mode === "land" ? "The carrier delivers on it" : "The carrier's agent issues the delivery order on it"}.`,
       `انتهى التحصيل دون سداد والبضاعة تحت تصرّفكم. أفرجوا عنها وفق تعليمات ${seller.ar}: إلى ${imp0.ar} إن سدّدت لاحقاً، أو إلى طرف آخر تسمّيه. ${endorse ? "تظهّرون سند الشحن" : "تعطون الناقل إفراجكم"}، ${s.mode === "land" ? "ويسلّم الناقل بناءً عليه" : "ويصدر وكيل الناقل إذن التسليم بناءً عليه"}.`)
     // (under the credit or the collection, releasing the documents releases the goods in the same act: until then the
@@ -60,6 +65,8 @@ export function goodsAtBankWords(st: Pick<State, "orgs" | "docs"> & Partial<Pick
   return {
     ended, endorse,
     body,
+    // the party the seller named for the goods, which the release form is set to
+    instructedTo: ended && hold.instruction?.kind === "release" ? hold.instruction.to : undefined,
     released: hold.released ? ((to: Bi) => b(`Released to ${to.en}`, `أُفرج عنها إلى ${to.ar}`))(hold.released.to ? partyNamed(st, hold.released.to) : imp0) : undefined,
     toImporter: b(`To ${imp0.en}`, `إلى ${imp0.ar}`),
     button: endorse ? b(`Endorse the bill to ${imp.en}`, `ظهّروا سند الشحن إلى ${imp.ar}`) : b(`Give your release for ${imp.en}`, `أعطوا إفراجكم لصالح ${imp.ar}`),
@@ -467,6 +474,21 @@ export function collectionTermsWords(st: Pick<State, "orgs">, s: Shipment, { can
 }
 
 /** The seller instructs its collecting bank once the collection went unpaid (bank-acts.tsx InstructBank, URC 522 Art. 26(c)(iii)). */
+/** The seller's instruction on goods consigned to its collecting bank, once the collection ended unpaid (actions.ts
+ * instructBankOnGoods): what the dialog says and the instruction in words, as the bank acts on it. */
+export function goodsInstructionWords(st: Pick<State, "orgs">, s: Shipment) {
+  const bank = short(st, s.bankHold?.bank), imp = short(st, s.importer);
+  return {
+    title: b(`Instruct ${bank.en} on the goods`, `تعليماتكم إلى ${bank.ar} بشأن البضاعة`),
+    sub: b(`${upperFirst(bank.en)} holds them at your disposal, and records here what it does.`, `يحتفظ ${bank.ar} بها تحت تصرّفكم، ويسجّل هنا ما يفعله.`),
+    release: b("Release them to a party you name", "الإفراج عنها إلى طرف تسمّونه"),
+    keep: b("Keep them at your disposal", "الاحتفاظ بها تحت تصرّفكم"),
+    to: b("Released to: name and address", "يُفرج عنها إلى: الاسم والعنوان"),
+    importer: imp,
+    signTitle: b(`Your instruction to ${bank.en} on ${s.id}`, `تعليماتكم إلى ${bank.ar} في ${s.id}`),
+    what: (kind: "release" | "keep", to?: string) => goodsInstructionWhat({ kind, to }),
+  };
+}
 export function instructBankWords(st: Pick<State, "orgs" | "docs">, s: Shipment, set: BankSet) {
   const bank = short(st, set.to), dishonoured = unpaidAdvice(set)?.kind === "dishonoured", cur = dueFrom(st, set)?.currency ?? "";
   return {

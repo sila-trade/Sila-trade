@@ -811,7 +811,7 @@ function CloseModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => vo
   const [why, setWhy] = useState("");
   const [busy, setBusy] = useState(false);
   const say = useSay(), c = closeOf(me.st, s, me.actor), cw = closeWords(me.st, s, me.actor);
-  const { deletes, bank, holder, credit: k, byImporter } = c;
+  const { deletes, bank, goods, holder, credit: k, byImporter } = c;
   const go = async () => {
     if (!deletes) { cancelShipment(me.actor, s.id, why); onClose(); return; }
     setBusy(true);
@@ -823,7 +823,7 @@ function CloseModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => vo
   };
   return (
     <Modal open onClose={onClose} title={say(cw.title)}
-      footer={<><button onClick={onClose} className={btn.secondary}>{say(FILE_UI.keepTheFile)}</button><button disabled={deletes ? busy : !why.trim() || !!bank || holder !== undefined || (!!k && !byImporter)} onClick={() => void go()} className={btn.danger}>{say(cw.button)}</button></>}>
+      footer={<><button onClick={onClose} className={btn.secondary}>{say(FILE_UI.keepTheFile)}</button><button disabled={deletes ? busy : !why.trim() || !!bank || !!goods || holder !== undefined || (!!k && !byImporter)} onClick={() => void go()} className={btn.danger}>{say(cw.button)}</button></>}>
       <p className={cx("text-[13px] leading-relaxed text-muted", !deletes && "mb-3")}>{say(cw.body)}</p>
       {!deletes && holder === undefined && <>
         <label className={label} htmlFor="cx-why">{say(FILE_UI.why)}</label>

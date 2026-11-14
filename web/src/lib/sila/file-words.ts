@@ -7,7 +7,7 @@ import { agentOf, hasArrived, isOpen, orderOf, postNotice, preparable } from "./
 import { originalsWhere } from "./bills";
 import { govName } from "./law";
 import { partAr } from "./parties";
-import { atCustoms, bankHolds, closeDeletes, creditStands, eblLive, releaseTargets, type Actor } from "./policy";
+import { atCustoms, bankHolds, bankKeepsGoods, closeDeletes, creditStands, eblLive, releaseTargets, type Actor } from "./policy";
 import { partyLabel } from "./plan";
 import { commercialSet, seesDoc, usersOf } from "./view";
 import type { ChecklistItem, Doc, DocType, Shipment, State } from "./types";
@@ -223,9 +223,12 @@ export const creditDrawWords = (k: { ref: string; file: string }): Bi => b(`Unde
 export function closeOf(st: State, s: Shipment, a: Actor) {
   const deletes = closeDeletes(st, s, a);
   const bank = !deletes && bankHolds(st, s) ? s.bank : undefined;
-  const live = !deletes && !bank ? eblLive(st, s) : undefined;
-  const credit = !deletes && !bank && creditStands(st, s) ? creditOf(st, s) : undefined;
-  return { deletes, bank, holder: live ? live.ebl!.holder : undefined, credit, byImporter: a.org === s.importer };
+  // (goods consigned to a bank it hasn't released: it holds them for the seller, the file stays open until it records
+  // them released; owner, 13 November)
+  const goods = !deletes && !bank && bankKeepsGoods(st, s) ? s.bankHold!.bank : undefined;
+  const live = !deletes && !bank && !goods ? eblLive(st, s) : undefined;
+  const credit = !deletes && !bank && !goods && creditStands(st, s) ? creditOf(st, s) : undefined;
+  return { deletes, bank, goods, holder: live ? live.ebl!.holder : undefined, credit, byImporter: a.org === s.importer };
 }
 export function closeWords(st: State, s: Shipment, a: Actor) {
   const c = closeOf(st, s, a), k = c.credit, seller = short(st, s.exporter, b("the supplier", "المورد"));
@@ -237,6 +240,7 @@ export function closeWords(st: State, s: Shipment, a: Actor) {
     body: c.deletes ? b("Nobody else has worked on this file yet, so it is deleted: its documents, requests and messages go, and its links stop working. Your company's papers stay on your account. This can't be undone.",
         "لم يعمل أحد غيركم على هذا الملف بعد، فيُحذف: تُحذف مستنداته وطلباته ورسائله، وتتوقف روابطه. وتبقى أوراق شركتكم في حسابكم. ولا يمكن التراجع عن ذلك.")
       : c.bank ? b(`${bank.en} holds this file's documents under its credit or collection. The file stays open until the bank settles them.`, `يحتفظ ${bank.ar} بمستندات هذا الملف بموجب اعتماده أو تحصيله. ويبقى الملف مفتوحاً حتى يسوّيها البنك.`)
+      : c.goods ? ((g: Bi) => b(`${g.en} holds the goods consigned to it, at ${seller.en}'s disposal. The file stays open until the bank records them released, where ${seller.en} instructs.`, `يحتفظ ${g.ar} بالبضاعة المرسلة إليه تحت تصرّف ${seller.ar}. ويبقى الملف مفتوحاً حتى يسجّل البنك الإفراج عنها وفق تعليمات ${seller.ar}.`))(short(st, c.goods, b("The bank", "البنك")))
       : c.holder !== undefined ? b(`${holder ? `${holder.en} holds` : "You hold"} this file's eBL. It is title to the goods already on board, and cancelling the sale doesn't end it. The file can be closed once the eBL ends: surrendered to the line for the goods, or replaced by paper originals from the line. Until then, tell the other side by message that the sale is off.`,
         `${holder ? `يحمل ${holder.ar}` : "تحملون"} سند الشحن الإلكتروني لهذا الملف، وهو سند ملكية بضاعة على متن السفينة، ولا ينهيه إلغاء البيع. ويمكن إغلاق الملف بعد انتهاء السند: بتسليمه إلى الخط مقابل البضاعة، أو باستبداله بأصول ورقية يصدرها الخط. وحتى ذلك الحين أبلغوا الطرف الآخر برسالة أن البيع أُلغي.`)
       : k ? b(`Letter of credit ${k.ref} stands until it is cancelled with ${seller.en}'s agreement. ${c.byImporter ? `${issuer.en} sends the cancellation to ${seller.en}, and the file closes once ${issuer.en} records the credit cancelled.` : `Only ${importer.en}, which applied for the credit, can ask ${issuer.en} to cancel it.`}`,

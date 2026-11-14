@@ -964,7 +964,7 @@ function offeredTries(s: Shipment): [string, string, (c: State, a: { org: string
     // (offered while the goods aren't yet here for the importer to clear: policy.ts canClose, the owner, 6 November)
     if (rules.canAmend(st, s, a) && !(s.creditCancel && !s.creditCancel.outcome) && rules.canClose(st, s, a)) {
       if (rules.closeDeletes(st, s, a)) add('"Close this file" (deleted)', (c, x) => ACTS.deleteShipment(c, x, id));
-      else if (!rules.bankHolds(st, s) && !rules.eblLive(st, s) && !(rules.creditStands(st, s) && org !== s.importer)) add('"Close this file" (cancelled)', (c, x) => ACTS.cancelShipment(c, x, id, "Offered test"));
+      else if (!rules.bankHolds(st, s) && !rules.bankKeepsGoods(st, s) && !rules.eblLive(st, s) && !(rules.creditStands(st, s) && org !== s.importer)) add('"Close this file" (cancelled)', (c, x) => ACTS.cancelShipment(c, x, id, "Offered test"));
     }
     if (rules.canShare(st, a, s)) add(`"Customs sees this file" ${s.customs.shared || s.customs.shareOnAccept ? "off" : "on"}`, (c, x) => {
       if (s.customs.shared || s.customs.shareOnAccept) return ACTS.setShared(c, x, id, false);
@@ -2860,6 +2860,10 @@ function moveOnce(): boolean {
   }
   // the bank's part done, the importer closes the space it opened for it
   if (pace === "space-closed" && !turned && s.bank && s.bankSettled && bankSpace(st, s, s.bank) && !bankAtWork(st, s, s.bank)) { const k = s.bank; taking(imp, `closes ${owns(nm(k))} space`, () => COMMANDS.closeBankSpace(st, actor(imp), id, k)); return true; }
+  // the documents back unpaid, the goods consigned to the bank: the seller instructs it on them, and the bank releases
+  // them where it names (owner, 13 November)
+  if (rules.instructsBankOnGoods(st, s, actor(s.exporter)) && !s.bankHold!.instruction) { doing(s.exporter, "instructs the bank to release the goods to another buyer", () => COMMANDS.instructBankOnGoods(st, actor(s.exporter), id, "release", "Al Rawdah Foods, Kuwait")); return true; }
+  if (s.bankHold?.instruction?.kind === "release" && !s.bankHold.released && rules.canReleaseGoods(st, s, actor(s.bankHold.bank))) { doing(s.bankHold.bank, "releases the goods where the seller instructed", () => COMMANDS.releaseGoods(st, actor(s.bankHold!.bank), id, `QB-G-${step}`, s.bankHold!.instruction!.to)); return true; }
   // goods consigned to the bank: it releases them once it released the documents
   if (s.bankHold && !s.bankHold.released && set?.acts?.some((x) => x.kind === "released" || x.kind === "accepted")) { doing(s.bankHold.bank, "releases the goods", () => COMMANDS.releaseGoods(st, actor(s.bankHold!.bank), id, `QB-G-${step}`)); return true; }
   // customs and the agencies, each when its desk leads with it

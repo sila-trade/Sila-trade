@@ -1036,7 +1036,10 @@ export type Shipment = {
    * bank's release (it endorses the bill of lading, or gives the carrier its release for an air waybill or a truck
    * consignment note), which the bank records here with its own reference.
    */
-  bankHold?: { bank: string; released?: { at: string; ref: string; by: string; to?: string } };
+  bankHold?: { bank: string; released?: { at: string; ref: string; by: string; to?: string };
+    /** the seller's instruction on the goods, once its collection with the bank ended unpaid: release them to the party it
+     * names, or keep them at its disposal (URC 522 Art. 10; owner, 13 November) */
+    instruction?: { kind: "release" | "keep"; to?: string; at: string; by: string } };
   /** the importer's bank released the documents (or the draft was accepted): the banks' part on the file is done */
   bankSettled?: string;
   /**

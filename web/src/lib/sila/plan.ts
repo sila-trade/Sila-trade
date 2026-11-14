@@ -10,7 +10,7 @@ import { openedSinceAsked, suppliersOf, agentOf, amendmentWaiting, underHouseBil
 import { permitsFirst, stepRank } from "./process";
 import { addsFor, approveBlockers, billAtBank, correctionsOpen, eblHeld, flags, prepareBlockers, refusals, sendsFor, submitBlockers } from "./procedure";
 import type { Blocker } from "./refuse";
-import { mustRegister, type Actor } from "./policy";
+import { instructsBankOnGoods, mustRegister, type Actor } from "./policy";
 import { bankSpace, CUSTOMS, docsOn, hadEarlier, releasePlan, seesDoc, usersOf } from "./view";
 import { byHand, namedAs, partAr, partyNamed } from "./parties";
 import { ORIGINAL_CERTS, originalsFor, originalsOwed, originalsSentBy, originalsWhat, certsToBank } from "./originals";
@@ -133,6 +133,8 @@ export type Action =
   /** paid in advance, said in the step itself, with a confirm: the importer that it has paid, the seller that the money
    * arrived (one place to say it, never a second card that repeats the step) */
   | { kind: "payment"; act: "paid" | "arrived"; label: string }
+  /** the seller instructs the bank its goods are consigned to, once its collection ended unpaid (instructBankOnGoods) */
+  | { kind: "goodsInstruction"; label: string }
 
 
 /**
@@ -1256,6 +1258,19 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
       }
       // the collection ended with the documents back with the seller: the goods are still its own, to settle with the
       // buyer outside Sila
+      // the documents back with the seller, the goods consigned to the collecting bank: they stay at the bank's disposal for
+      // the seller, which says where they go (URC 522 Art. 10; owner, 13 November)
+      if (last.kind === "returned" && s.bankHold?.bank === mySet.to && instructsBankOnGoods(st, s, me.actor)) {
+        const ins = s.bankHold!.instruction, head = `${last.ref ? tx(`Reference ${last.ref}, `, `المرجع ${last.ref}، `) : ""}${tx(`${day(last.at, "en")}.`, `${day(last.at, "ar")}.`)}${tx(protestedEn(s, last), protestedAr(s, last))}`;
+        const instruct = { kind: "goodsInstruction" as const, label: ins ? tx("Change your instruction", "غيّروا تعليماتكم") : tx("Instruct the bank on the goods", "أعطوا البنك تعليماتكم بشأن البضاعة") };
+        const title = tx(`${at} returned the documents unpaid`, `أعاد ${at} المستندات دون سداد`);
+        if (ins) return { tone: "wait", title, body: `${head} ${ins.kind === "release"
+          ? tx(`You instructed ${at} on ${day(ins.at, "en")} to release the goods consigned to it to ${ins.to}. It records the release here.`, `طلبتم من ${at} في ${day(ins.at, "ar")} الإفراج عن البضاعة المرسلة إليه إلى ${ins.to}. ويسجّل الإفراج هنا.`)
+          : tx(`You instructed ${at} on ${day(ins.at, "en")} to keep the goods consigned to it at your disposal. The file stays open until it releases them where you instruct.`, `طلبتم من ${at} في ${day(ins.at, "ar")} الاحتفاظ بالبضاعة المرسلة إليه تحت تصرّفكم. ويبقى الملف مفتوحاً حتى يفرج عنها وفق تعليماتكم.`)}`,
+          primary: message(counterpart), secondary: instruct };
+        return { tone: "do", title, body: `${head} ${tx(`The goods are consigned to ${at}, which holds them at your disposal. Instruct it to release them to ${name(s.importer)} if it pays after all, or to another party you name, or to keep them.`, `البضاعة مرسلة إلى ${at}، وهو يحتفظ بها تحت تصرّفكم. اطلبوا منه الإفراج عنها إلى ${name(s.importer)} إن سدّدت لاحقاً، أو إلى طرف آخر تسمّونه، أو الاحتفاظ بها.`)}`,
+          primary: instruct, secondary: message(counterpart) };
+      }
       if (last.kind === "returned") return { tone: "fix", offline: true, title: s.payment === "cad" ? tx(`${at} returned the documents unpaid`, `أعاد ${at} المستندات دون سداد`) : L(actName(s, last.kind)), body: tx(`${s.payment === "cad" ? (last.ref ? `Reference ${last.ref}, ` : "") : `${at}${ref}, `}${day(last.at, "en")}.${protestedEn(s, last)} The goods are still yours, so agree with ${name(s.importer)} how they are paid for or where they go.${eblLive(st, s)?.ebl?.holder === me.org.id ? " You hold the eBL again. If the sale is off, ask the line for paper originals in its place, so the file can be closed." : ""}`, `${s.payment === "cad" ? (last.ref ? `المرجع ${last.ref}، ` : "") : `${at}${ref}، `}${day(last.at, "ar")}.${protestedAr(s, last)} البضاعة ما زالت ملككم، فاتفقوا مع ${name(s.importer)} على سدادها أو على وجهتها.${eblLive(st, s)?.ebl?.holder === me.org.id ? " وعاد سند الشحن الإلكتروني إليكم. وإن أُلغي البيع فاطلبوا من الخط أصولاً ورقية بدلاً منه، ليمكن إغلاق الملف." : ""}`), primary: message(counterpart), secondary: open };
       // the collection's last act: the proceeds remitted to the seller, under the bank's reference
       if (last.kind === "remitted") return { tone: "done", title: tx("Proceeds remitted to you", "حُوّلت الحصيلة إليكم"), body: tx(`${at}${ref}, ${day(last.at, "en")}.`, `${at}${ref}، ${day(last.at, "ar")}.`), primary: open };
@@ -1500,6 +1515,12 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
       // the documents went back unpaid, or refused: the goods stay at its disposal until it decides what to do with them
       const mine = (st.bankSets ?? []).filter((x) => x.shipment === s.id && x.to === me.org.id && !x.replacedBy).sort((a, b) => (b.presentedAt ?? "").localeCompare(a.presentedAt ?? ""))[0];
       const back = mine?.acts?.at(-1);
+      // (the seller's instruction on the goods, once given, leads: release them where it names, or keep them; owner, 13 November)
+      const told = !settled && back?.kind === "returned" ? s.bankHold?.instruction : undefined;
+      if (told?.kind === "release") return { tone: "do", title: tx(`Release the goods to ${told.to}`, `أفرجوا عن البضاعة إلى ${told.to}`),
+        body: tx(`${upperFirst(seller)} instructed you on ${day(told.at, "en")} to release them to ${told.to}. Record it here with your reference.`, `طلب منكم ${seller} في ${day(told.at, "ar")} الإفراج عنها إلى ${told.to}. سجّلوا ذلك هنا بمرجعكم.`), primary: here };
+      if (told?.kind === "keep") return { tone: "wait", title: tx("Goods consigned to you", "بضاعة مرسلة إليكم"),
+        body: tx(`${upperFirst(seller)} instructed you on ${day(told.at, "en")} to keep them at its disposal until it instructs otherwise.`, `طلب منكم ${seller} في ${day(told.at, "ar")} الاحتفاظ بها تحت تصرّفه حتى يعطي تعليمات أخرى.`), primary: here };
       if (!settled && back && (back.kind === "returned" || back.kind === "dishonoured")) return { tone: "wait", title: tx("Goods consigned to you", "بضاعة مرسلة إليكم"),
         body: tx(`You ${back.kind === "returned" ? `returned the documents to ${seller}` : "recorded the draft unpaid at maturity"}${refIn(back.ref)}. The goods stay at your disposal. Release them on ${owns(seller)} instructions or once ${buyer} pays, and record it here with your reference.`, `${back.kind === "returned" ? `أعدتم المستندات إلى ${seller}` : "سجّلتم الكمبيالة غير مسددة عند الاستحقاق"}${refIn(back.ref)}. وتبقى البضاعة تحت تصرّفكم. أفرجوا عنها وفق تعليمات ${seller} أو بعد سداد ${buyer}، وسجّلوا ذلك هنا بمرجعكم.`), ...(here ? { primary: here } : {}) };
       return settled ? { tone: "do", title: tx(`Release the goods to ${buyer}`, `أفرجوا عن البضاعة إلى ${buyer}`), body: tx(`They are consigned to you and it has ${da ? "accepted the draft" : "paid"}, so the carrier delivers them on your release. Record it here with your reference.`, `البضاعة مرسلة إليكم وقد ${da ? "قبل الكمبيالة" : "سدّد"}، فيسلّمها الناقل بناءً على إفراجكم. سجّلوا ذلك هنا بمرجعكم.`), ...(here ? { primary: here } : {}) }
