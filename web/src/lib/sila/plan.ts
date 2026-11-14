@@ -2335,7 +2335,8 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
       body: tx(`${who ?? "Its holder"} asked for this change: "${f.amend.text.replace(/[.\s]+$/, "")}." Make it on the bill and reissue the eBL as version ${f.version + 1}, or decline the change and say why. ${who ?? "The holder"} keeps holding the eBL either way.`,
         `طلب ${who ?? "حامله"} هذا التعديل: «${f.amend.text.replace(/[.\s]+$/, "")}». أجروه على السند وأعيدوا إصداره بالإصدار ${f.version + 1}، أو اعتذروا عنه مع ذكر السبب. ويبقى سند الشحن الإلكتروني لدى ${who ?? "حامله"} في الحالتين.`),
       ...page("/request/bl/", { en: "Amend it", ar: "عدّلوه" }) }; }
-    if (item && item.owner === me.org.id && isActionable(item, s, now) && !underCredit(item)) {
+    // (once it has accepted the order: until then the order leads, as its page shows it; D594)
+    if (item && item.owner === me.org.id && isActionable(item, s, now) && !underCredit(item) && !canAcceptOrder(s, me.actor)) {
       // the supplier books the carriage: it names the line, which issues the eBL in Sila
       // (the line named before declined it: its reason first, and another named)
       const no = s.turnedDown?.at(-1)?.as === "line" && !s.line ? s.turnedDown.at(-1) : undefined;

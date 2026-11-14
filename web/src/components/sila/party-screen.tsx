@@ -192,6 +192,8 @@ export function PartyScreen({ token, seat, onDeclined }: { token: string; seat?:
 
   // the page's blocks, in its order, each said once, from the rules core (file-page.ts partyFilePage, what the walks read)
   const page = partyFilePage(st, s, org.id, me.actor, planBi(s, me, now), now, { register, from: req.from });
+  // (a block the screen draws on top, outside its loop, keeps the anchor its model gives it)
+  const anchorOf = (id: string) => page.find((b) => b.id === id)?.anchor;
   // (each block as its card draws it: the card takes its words from the block, its form and its buttons its own)
   const draw = (b: PageBlock): React.ReactNode => {
     switch (b.id) {
@@ -200,7 +202,7 @@ export function PartyScreen({ token, seat, onDeclined }: { token: string; seat?:
       // (the credit's cancellation the importer asked: the bank sends it and records it, the beneficiary answers)
       case "the credit's cancellation": return <CreditCancel s={s} me={me} card={b.card} />;
       case "the documents coming to the bank": return <ComingToBank s={s} me={me} block={b} />;
-      case "the collection's steps": return <div id="steps"><CollectionSteps s={s} me={me} token={seat ? undefined : token} /></div>;
+      case "the collection's steps": return <CollectionSteps s={s} me={me} token={seat ? undefined : token} />;
       case "the sets at the bank": return <PresentedToYou s={s} me={me} token={seat ? undefined : token} block={b} />;
       // (the goods consigned to the bank: released after the documents, never before them on the page)
       case "the goods consigned to it": return <GoodsAtBank s={s} me={me} block={b} />;
@@ -223,7 +225,7 @@ export function PartyScreen({ token, seat, onDeclined }: { token: string; seat?:
       );
       case "the eBL": return <EblHeld s={s} me={me} block={b} />;
       // (Sila couldn't verify the company: what to correct comes before anything else)
-      case "its verification refused": return <div id="verify"><VerifyCompany me={me} className="mt-6" onLink card={b.card} /></div>;
+      case "its verification refused": return <VerifyCompany me={me} className="mt-6" onLink card={b.card} />;
       case "the amendment to answer": return <AmendmentAnswer s={s} me={me} block={b} />;
       // (paid in advance: the buyer says it has paid, the seller confirms the money reached it and ships)
       case "the advance payment": return <AdvancePayment s={s} me={me} card={b.card} />;
@@ -235,7 +237,7 @@ export function PartyScreen({ token, seat, onDeclined }: { token: string; seat?:
       // (how the goods travel, for the seller contracting the carriage or the forwarder issuing the transport document)
       case "how the goods travel": return <CarriageLine s={s} me={me} card={b.card} />;
       case "what it is asked for": return (
-      <Card id="asked" className="mt-6">
+      <Card className="mt-6">
         <BlockHeader title={b.title} sub={b.line} action={bank ? undefined : <button onClick={() => setAdding(true)} className={cx(btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}><Plus className="size-4" />{L(ASKED_ADD)}</button>} />
         <ul className="divide-y divide-line">
           {items.map((it) => askedRowCard(st, s, org.id, me.actor, it, now, rowLine)).map((r) => (
@@ -311,7 +313,7 @@ export function PartyScreen({ token, seat, onDeclined }: { token: string; seat?:
       // (the company's setup, after what is asked of it on this file: the account an eBL passing through it needs, then
       // verification, once given, with the account it may work from instead)
       case "its account for the eBL": return <AccountCard s={s} org={org} token={token} card={b.card} />;
-      case "its verification": return <div id="verify"><VerifyCompany me={me} className="mt-6" onLink card={b.card} footer={!org.member && !register && org.kyb?.given ? <AccountLine org={org} token={token} /> : undefined} /></div>;
+      case "its verification": return <VerifyCompany me={me} className="mt-6" onLink card={b.card} footer={!org.member && !register && org.kyb?.given ? <AccountLine org={org} token={token} /> : undefined} />;
       case "the documents sent to it": return <ReleasedToYou s={s} me={me} block={b} />;
       case "its messages": return <PartyMessages s={s} me={me} asker={req.from} talk={talk} card={b.card} />;
       // (in the account the company changes its own details; on a link it signs in to do it; its verified accounts)
@@ -337,7 +339,7 @@ export function PartyScreen({ token, seat, onDeclined }: { token: string; seat?:
         </div>
         {/* where it stands for this party and the one thing to do now: the step Sila holds for it, as on every screen;
             for the supplier with the order unanswered, the order itself, read before anything is sent */}
-        {ordering ? <OrderAnswer s={s} me={me} /> : stepsLed ? <div id="steps"><CollectionSteps s={s} me={me} token={seat ? undefined : token} lead={plan} /></div> : (
+        {ordering ? <div id={anchorOf("the order to answer")} className="scroll-mt-20"><OrderAnswer s={s} me={me} /></div> : stepsLed ? <div id={anchorOf("the collection's steps")} className="scroll-mt-20"><CollectionSteps s={s} me={me} token={seat ? undefined : token} lead={plan} /></div> : (
           <div className="mt-4">
             <NextStep s={s} me={me} here={token} onSubmit={setKey} onRemind={() => undefined}
               onMessage={(o) => { setTalk({ org: o }); goTo("messages"); }} onOpen={(k) => { setHow(k); goTo(`item-${k}`); }} />
@@ -364,7 +366,10 @@ export function PartyScreen({ token, seat, onDeclined }: { token: string; seat?:
       </Card>
 
       {/* the page as its model lays it out, block by block in its order, each said once (file-page.ts partyFilePage) */}
-      {page.filter((b) => b.shown && !TOP.has(b.id) && !(stepsLed && b.id === "the collection's steps")).map((b) => <Fragment key={`${b.id}|${b.key ?? ""}`}>{draw(b)}</Fragment>)}
+      {page.filter((b) => b.shown && !TOP.has(b.id) && !(stepsLed && b.id === "the collection's steps") && !(ordering && b.id === "the order to answer")).map((b) => b.anchor
+        // (where a step's link takes the party: the block's anchor, as its model gives it; file-page.ts PARTY_ANCHORS)
+        ? <div key={`${b.id}|${b.key ?? ""}`} id={b.anchor} className="scroll-mt-20">{draw(b)}</div>
+        : <Fragment key={`${b.id}|${b.key ?? ""}`}>{draw(b)}</Fragment>)}
       <AddDocument s={s} me={me} open={adding} onClose={() => setAdding(false)} />
       <SubmitModal key={key ?? "none"} s={s} itemKey={key} me={me} via={org.member ? "member" : "link"} onClose={() => setKey(null)} />
     </fieldset>,
@@ -419,7 +424,7 @@ function OrderAnswer({ s, me, card }: { s: Shipment; me: Me; card?: unknown }) {
   if (shippedFirst ? !canDeclineOrder(s, me.actor) : !canAcceptOrder(s, me.actor)) return null;
   const w = (card as OrderAnswerCard | undefined) ?? orderAnswerCard(me.st, s);
   return (
-    <Card id="order" className="mt-4 scroll-mt-20 border-sea-300 px-5 py-4">
+    <Card className="mt-4 border-sea-300 px-5 py-4">
       {shippedFirst
         ? <p className="text-[13px] text-muted">{say(w.shipped)}</p>
         : <>
@@ -466,7 +471,7 @@ function OrderChange({ s, me, card }: { s: Shipment; me: Me; card?: unknown }) {
   const ow = (card as OrderChangeCard | undefined) ?? orderChangeCard(me.st, s, me.actor);
   if (!ow.lines.length) return null;
   return (
-    <Card id="order-change" className="mt-4 scroll-mt-20 border-sea-300 px-5 py-4">
+    <Card className="mt-4 border-sea-300 px-5 py-4">
       {/* (the step above it says the order stands until the supplier answers) */}
       <h2 className="text-[15px] font-semibold">{say(ow.title)}</h2>
       <ul className="mt-3 divide-y divide-line text-[13px]">{ow.lines.map((l) => <li key={l.en} className="py-2 text-fg">{L(l)}</li>)}</ul>
@@ -573,13 +578,13 @@ function AccountCard({ s, org, token, card }: { s: Shipment; org: Org; token: st
   const c = useClaim(org, token), { claimed, problem, claim } = c;
   // a bank's account is opened by Sila's team, once the bank gets in touch
   if (w.data.bank) return (
-    <Card id="register" className="mt-6 border-sea-300 p-6">
+    <Card className="mt-6 border-sea-300 p-6">
       <h2 className="text-[15px] font-semibold">{say(w.title)}</h2>
       <p className="mt-1 text-[12.5px] text-muted">{say(w.line)}<ContactLink />{w.after && say(w.after)}</p>
     </Card>
   );
   return (
-    <Card id="register" className="mt-6 border-sea-300 p-6">
+    <Card className="mt-6 border-sea-300 p-6">
       {claimed ? <Claimed org={org} c={c} /> : (
         <>
           <h2 className="text-[15px] font-semibold">{say(w.title)}</h2>
@@ -798,9 +803,9 @@ function OriginalsCard({ s, me, block }: { s: Shipment; me: Me; block?: PageBloc
   if (!card) return null;
   const { w, sent } = card, owed = card.owed!;
   const said = wordsOf(block, { title: w.title, line: card.line });
-  if (w.telex) return <Card id="originals" className="mt-6 px-5 py-4">{said.title && <h2 className="text-[13.5px] font-semibold">{say(said.title)}</h2>}{said.line && <p className="mt-0.5 text-[12.5px] text-muted">{say(said.line)}</p>}</Card>;
+  if (w.telex) return <Card className="mt-6 px-5 py-4">{said.title && <h2 className="text-[13.5px] font-semibold">{say(said.title)}</h2>}{said.line && <p className="mt-0.5 text-[12.5px] text-muted">{say(said.line)}</p>}</Card>;
   return (
-    <Card id="originals" className="mt-6 px-5 py-4">
+    <Card className="mt-6 px-5 py-4">
       {/* (unsent, the step above asks for them: here, the originals themselves and how they go) */}
       {said.title && <h2 className="text-[13.5px] font-semibold">{say(said.title)}</h2>}
       {said.line && <p className="mt-0.5 text-[12.5px] text-muted">{say(said.line)}</p>}
@@ -876,7 +881,7 @@ function DraftCheck({ s, me, block }: { s: Shipment; me: Me; block?: PageBlock }
   const [note, setNote] = useState("");
   const w = ((block?.card as ReturnType<typeof draftCheckWords>) ?? draftCheckWords(me.st, s, me.org.id))!, say = useSay();
   return (
-    <Card id="draft" className="mt-6 border-sea-300">
+    <Card className="mt-6 border-sea-300">
       {/* (its title, line and differences as its page's model has them, said once: page.ts onePage) */}
       {(() => { const x = wordsOf(block, { title: w.title, line: w.sub, text: w.differs.length ? w.differs : undefined }); return <>
         <BlockHeader title={x.title} sub={x.line} />
@@ -986,7 +991,7 @@ function EblHeld({ s, me, block }: { s: Shipment; me: Me; block?: PageBlock }) {
   const ask = e.state === "surrendering" ? e.ask : undefined;
   const askedMe = ask?.to === org;
   return (
-    <Card id="ebl" className={cx("mt-6", (held || askedMe) && "border-sea-300")}>
+    <Card className={cx("mt-6", (held || askedMe) && "border-sea-300")}>
       <BlockHeader title={wordsOf(block, { title: w.title, line: w.sub }).title} sub={wordsOf(block, { title: w.title, line: w.sub }).line}
         action={<button onClick={() => setViewing(true)} className={cx(btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}>{say(PARTY_UI.ebl.view)}</button>} />
       {held && <div className="px-5 py-4"><TitlePass s={s} doc={doc} me={me} /></div>}

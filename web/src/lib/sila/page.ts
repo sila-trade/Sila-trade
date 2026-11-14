@@ -49,6 +49,13 @@ export type PageBlock = { id: string; shown: boolean; title?: Bi; line?: Bi; ste
   act?: true;
   /** which of several blocks of one kind it is (a card for each company that sent documents: its company) */
   key?: string;
+  /** the element id the screen gives it, where a step's link takes the party to the act it carries ("#goods"): the
+   * screen's block loop renders it, and the walks hold every link a step leading the page gives to a block the page
+   * shows (D593) */
+  anchor?: string;
+  /** the element ids it draws inside it, where a step's link names one of its rows ("#line": the row where the supplier
+   * names the shipping line), held to the same rule */
+  places?: string[];
   /** a list it shows, each row headed by a thing's name, with its line (the documents a party is asked for); a row
    * that is a sentence (what is still open on the declaration sheet) is compared with the page like any line */
   rows?: { heading: Bi; line?: Bi; sentence?: true;

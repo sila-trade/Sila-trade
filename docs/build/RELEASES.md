@@ -10,7 +10,7 @@ updated with every release.
 |---|---|---|---|
 | **Production** | `main` (at 97d60f53) | 97d60f53 (app); sign-in 90c77dda | Test's version: batches A–W, shipped on the owner's command (7 Nov, after release run 278) |
 | **Test** | `sila-redesign` (at 49d74dac, batch AZ) | cb685075 (app); sign-in 6e46dfbc | Batches A–AY, with SANDBOX on; AZ waits for the owner's word |
-| **Work branch** | `wip/library-2026-10-30` | (not deployed) | Batch AZ, the live check D589 asks, and the consolidation's first step: the server holds every document to its form's rule (RUN-PLAN D591, D592) |
+| **Work branch** | `wip/library-2026-10-30` | (not deployed) | Batch AZ, the live check D589 asks, and the consolidation's first two steps: the server holds every document to its form's rule (RUN-PLAN D591, D592); a step's button lands on the card that carries its act, and the supplier answers the order before naming the line (D593, D594) |
 
 ## Batches, in order (nothing waits for Production)
 

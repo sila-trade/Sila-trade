@@ -22,6 +22,13 @@ import { govShare, seesGovSide } from "./view";
 
 export type OwnTab = "overview" | "documents" | "customs";
 
+/** Where each block carrying an act is on the importer's or its broker's own file: the element id its screen gives it,
+ * what a step's link names to take it there; each tab is one too ("#documents"). The walks hold every such link to a
+ * block the file shows (D593). */
+export const OWN_ANCHORS: Record<string, string> = {
+  "the originals back": "originals-back", "the financing": "financing", "its bank": "bank",
+};
+
 export function ownFilePage(st: State, s: Shipment, org: string, a: Actor, lead?: { title: Bi; body: Bi; links?: string[]; pays?: boolean }, now = clock(), ws?: string): Record<OwnTab, PageBlock[]> {
   const card = (id: string, shown: boolean, model?: unknown): PageBlock => ({ id, shown, ...(model !== undefined ? { card: model } : {}) });
   // (the cards the screen draws, each as its model gives it: the screen draws these, the walks read them with the page)
@@ -57,8 +64,10 @@ export function ownFilePage(st: State, s: Shipment, org: string, a: Actor, lead?
     card("customs", true, customsCardWords(st, s, { canShare: mayShare, share: mayShare && !s.customs.shared ? govShare(st, s, org) : undefined, now })),
     card("the agencies", true),
     (() => { const m = endingCard(st, s, now); return card("how the file ends", !!m, m); })(),
-    card("customs' questions", ws === "broker" || s.customs.questions.length > 0, questionsCard(st, s, org, ws)),
+    // (its card keeps its own id, drawn on customs', the agencies' and the broker's pages too: questions.tsx)
+    { ...card("customs' questions", ws === "broker" || s.customs.questions.length > 0, questionsCard(st, s, org, ws)), places: ["questions"] },
   ] : [];
   const names = pageNames(st, s), things = pageThings(s);
-  return { overview: onePage(overview, names, things), documents: onePage(documents, names, things), customs: onePage(customs, names, things) };
+  const at = (bs: PageBlock[]) => onePage(bs.map((b) => (OWN_ANCHORS[b.id] ? { ...b, anchor: OWN_ANCHORS[b.id] } : b)), names, things);
+  return { overview: at(overview), documents: at(documents), customs: at(customs) };
 }

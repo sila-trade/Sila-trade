@@ -304,7 +304,7 @@ function OriginalsBackCard({ s, me, block }: { s: Shipment; me: Me; block?: Page
   if (!canReturnOriginals(me.st, me.actor, s)) return null;
   const w = originalsBackWords(me.st, s)!;
   return (
-    <Card id="originals-back" className="px-5 py-4">
+    <Card className="px-5 py-4">
       {/* (its title and line as its tab's model has them, said once: page.ts onePage) */}
       {(() => { const x = wordsOf(block, { title: w.title, line: w.body }); return <>
         {x.title && <h2 className="text-[13.5px] font-semibold">{say(x.title)}</h2>}
@@ -957,7 +957,10 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
       default: return null;
     }
   };
-  const drawn = (b: PageBlock) => <Fragment key={`${b.id}|${b.key ?? ""}`}>{draw(b)}</Fragment>;
+  // (where a step's link takes it: the block's anchor, as its model gives it; own-page.ts OWN_ANCHORS)
+  const drawn = (b: PageBlock) => b.anchor
+    ? <div key={`${b.id}|${b.key ?? ""}`} id={b.anchor} className="scroll-mt-20">{draw(b)}</div>
+    : <Fragment key={`${b.id}|${b.key ?? ""}`}>{draw(b)}</Fragment>;
 
   return (
     <>

@@ -67,7 +67,7 @@ export function PresentToBank({ s, me, token, className, block }: { s: Shipment;
   // presented: where the bank stands on them, and the set itself
   if (set && w.presented) {
     return (
-      <Card id="bank" className={className}>
+      <Card className={className}>
         <BlockHeader title={said.title} sub={said.line}
           action={<Link href={bankSetHref(me, s, set.id, token)} className={cx(btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}>{say(BANK_PRESENT_UI.open)}</Link>} />
         {/* the originals follow the scans by courier: the bank examines or presents them once it has them */}
@@ -76,7 +76,7 @@ export function PresentToBank({ s, me, token, className, block }: { s: Shipment;
     );
   }
   return (
-    <Card id="bank" className={className}>
+    <Card className={className}>
       <BlockHeader title={said.title} sub={said.line} />
       {due?.held.length ? (
         <div className="border-t border-line px-5 py-3.5 text-[12.5px]">

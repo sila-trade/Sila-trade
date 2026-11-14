@@ -391,7 +391,7 @@ export function CollectionTerms({ s, me, card }: { s: Shipment; me: Me; card?: u
   const w = collectionTermsWords(me.st, s, { can, editing }), sub = editing ? w.sub : c.sub;
   const opt = (on: boolean, pick: () => void, text: string) => <button type="button" onClick={pick} aria-pressed={on} className={cx(on ? btn.primary : btn.secondary, "px-3 py-1.5")}>{text}</button>;
   return (
-    <Card id="collection" className="mt-6">
+    <Card className="mt-6">
       <CardHeader title={say(c.title)} sub={sub && say(sub)}
         action={k && can && !editing ? <button onClick={() => setEditing(true)} className={cx(btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}>{say(BANK_ACTS_UI.change)}</button> : undefined} />
       {can && (!k || editing) ? (
@@ -661,7 +661,7 @@ export function GoodsAtBank({ s, me, block }: { s: Shipment; me: Me; block?: Pag
   const said = wordsOf(block, { title: card.title, line: card.line, text: card.sub ? [card.sub] : undefined });
   const body = elsewhere && other.trim() ? w.body : said.line;
   return (
-    <Card id="goods" className="mt-6">
+    <Card className="mt-6">
       <BlockHeader title={said.title} sub={said.text?.[0]} action={hold.released ? <Badge tone="ok">{say(BANK_ACTS_UI.released)}</Badge> : undefined} />
       {hold.released ? (
         <p className="flex items-start gap-3 px-5 py-3.5 text-[13px] text-muted"><PackageCheck className="mt-0.5 size-4 shrink-0 text-faint" /><span className="min-w-0">{say(said.line ?? w.released!)} · {hold.released.ref && <><span className="ltr whitespace-nowrap font-mono">{hold.released.ref}</span> · </>}{fmtDate(hold.released.at, lang)}</span></p>
@@ -707,7 +707,7 @@ export function AmendmentAnswer({ s, me, block }: { s: Shipment; me: Me; block?:
   const { doc: d, words: w, changes } = m;
   const bank = L(st.orgs[d.submittedBy]?.short ?? { en: "", ar: "" });
   return (
-    <Card id="amendment" className="mt-6 px-5 py-4">
+    <Card className="mt-6 px-5 py-4">
       {/* (its title and line as its page's model has them, said once: page.ts onePage) */}
       {(() => { const x = wordsOf(block, { title: w.title, line: w.body }); return <>
         {x.title && <h2 className="text-[15px] font-semibold">{say(x.title)}</h2>}

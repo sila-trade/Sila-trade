@@ -30,7 +30,7 @@ export function CreditCancel({ s, me, card }: { s: Shipment; me: Me; card?: unkn
   const cancel = canRecordCreditCancel(st, s, me.actor, true), stand = canRecordCreditCancel(st, s, me.actor, false);
   if (!send && !answer && !cancel && !stand) return null;
   return (
-    <Card id="credit-cancel" className="mt-6 border-sea-300 px-5 py-4">
+    <Card className="mt-6 border-sea-300 px-5 py-4">
       <h2 className="text-[15px] font-semibold">{say(cw.title)}</h2>
       <p className="mt-1 text-[13px] text-muted">{say(cw.where)}</p>
       {(send || cancel || stand) && <div className="mt-3 max-w-xs"><label className={label} htmlFor="cc-ref">{say(T_CREDIT_CANCEL_UI.yourReferenceOptional)}</label><input id="cc-ref" value={ref} onChange={(e) => setRef(e.target.value)} maxLength={80} className={cx(field, "ltr")} /></div>}

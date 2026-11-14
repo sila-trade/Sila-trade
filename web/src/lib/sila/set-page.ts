@@ -74,7 +74,9 @@ export function bankSetPage(st: State, s: Shipment, set: BankSet, org: string, a
     { id: "the set's heading", shown: true, title: page.words.title, line: page.words.sub, act: true },
     { id: "at the bank", shown: !!m, title: b("At the bank", "لدى البنك"), line: w?.sub, rows: rows.length ? rows : undefined,
       text: m?.toEndorse ? [w!.toEndorse] : undefined,
-      act: m && (m.present || m.acts.length || m.sendAdvice || m.sendOriginals || m.receiveOriginals || m.instruct || m.waiver || m.presentation) ? true : undefined },
+      act: m && (m.present || m.acts.length || m.sendAdvice || m.sendOriginals || m.receiveOriginals || m.instruct || m.waiver || m.presentation) ? true : undefined,
+      // (the forms it carries that a step's link names: the bank's request, the originals sent; bank-acts.tsx SetAtBank)
+      ...(m?.sendAdvice || m?.sendOriginals ? { places: [...(m.sendAdvice ? ["advice"] : []), ...(m.sendOriginals ? ["set-originals"] : [])] } : {}) },
     // Sila's own pre-check is for the seller making the set: the bank examines the documents itself, and the set's PDF
     // carries the documents alone
     { id: "against the terms", shown: set.terms.length > 0 && set.org === org,

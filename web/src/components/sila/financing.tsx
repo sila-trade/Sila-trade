@@ -42,7 +42,7 @@ export function FinancingCard({ s, me, className, card }: { s: Shipment; me: Me;
   // the bank's letter granting it, added by the importer (where the bank doesn't work on Sila)
   const hasLetter = s.docs.some((id) => me.st.docs[id]?.type === "FINLETTER" && me.st.docs[id].submittedBy === me.org.id);
   return (
-    <Card id="financing" className={className}>
+    <Card className={className}>
       <CardHeader title={say(FINANCING_UI.financing)} sub={!f ? say(FINANCING_UI.notFinanced) : name(f.kind)} />
       <div className="space-y-3 px-5 pb-4 text-[12.5px]">
         {/* where it stands, said once */}

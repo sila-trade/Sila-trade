@@ -58,6 +58,18 @@ export function presentsFirst(st: State, s: Shipment, org: string, asked?: Retur
   return (s.payment === "lc" ? creditConfirmed(st, s) : s.payment === "cad") && !billOut;
 }
 
+/** Where each block carrying an act is on a party's page: the element id its screen gives it (party-screen.tsx draws it
+ * around the block), what a step's link names to take the party there ("#goods"). The walks hold every such link to a
+ * block the page shows (D593). */
+export const PARTY_ANCHORS: Record<string, string> = {
+  "the order to answer": "order", "the order change": "order-change", "the credit's cancellation": "credit-cancel",
+  "the collection's steps": "steps", "the goods consigned to it": "goods", "the draft eBL to check": "draft", "the eBL": "ebl",
+  "its verification refused": "verify", "its verification": "verify", "the amendment to answer": "amendment",
+  "the documents for the bank": "bank", "the financing": "financing",
+  "what it is asked for": "asked", "the originals it sends": "originals", "the collection instruction": "collection",
+  "its account for the eBL": "register",
+};
+
 /**
  * The party's page on the file (party-screen.tsx PartyScreen), every block of it in the page's order, each shown or not
  * by the rule the page follows: the page draws this list as it stands, block by block, and the walks read the same list.
@@ -96,10 +108,11 @@ export function partyFilePage(st: State, s: Shipment, org: string, a: Actor, lea
   // (the credit's cancellation to answer, to whoever answers it: the importer, the seller, the bank that issued it)
   const cancelling = !!s.creditCancel && !s.creditCancel.outcome && (org === s.importer || org === s.exporter || org === st.docs[creditOf(st, s)?.doc ?? ""]?.submittedBy);
   const blocks: PageBlock[] = [
-    { id: "the step leading the page", shown: !!lead && !led, title: lead?.title, line: lead?.body },
+    // (the supplier with the order unanswered reads the order itself in its place: party-screen.tsx draws it on top)
+    { id: "the step leading the page", shown: !!lead && !led && !ordering, title: lead?.title, line: lead?.body },
     ...(led ? [steplist] : []),
     cameInBlock(st, s, a),
-    card("the order to answer", !own && org === s.exporter && !ordering, () => orderAnswerCard(st, s)),
+    card("the order to answer", !own && org === s.exporter, () => orderAnswerCard(st, s)),
     card("the order change", !own && org === s.exporter && !!orderChangeToAnswer(s, a), () => orderChangeCard(st, s, a)),
     card("the credit's cancellation", !own, () => cancelling ? creditCancelWords(st, s, org) : undefined),
     comingBlock(st, s, org),
@@ -137,7 +150,8 @@ export function partyFilePage(st: State, s: Shipment, org: string, a: Actor, lea
     // (what the page shows outside its cards, the dialogs and sheets it opens with them: page-opens.ts)
     ...pageOpens(st, s, org, a),
   ];
-  return own ? blocks : onePage(blocks, pageNames(st, s), pageThings(s));
+  const anchored = blocks.map((b) => (PARTY_ANCHORS[b.id] ? { ...b, anchor: PARTY_ANCHORS[b.id] } : b));
+  return own ? anchored : onePage(anchored, pageNames(st, s), pageThings(s));
 }
 
 /** The bill the line or forwarder issues, on the seller's page while it is still to come (party-screen.tsx): who issues
@@ -298,7 +312,9 @@ function eblBlock(st: State, s: Shipment, org: string, a: Actor, now: number): P
 function askedBlock(st: State, s: Shipment, org: string, a: Actor, now: number, asked = fileViewHere(s, org) ? undefined : askedList(st, s, org, now)): PageBlock {
   const bank = st.orgs[org]?.kind === "bank";
   return { id: "what it is asked for", shown: !!asked && (!bank || asked.items.length > 0) && !declinedOrder(s, a) && !(org === s.exporter && canAcceptOrder(s, a)), act: true,
-    title: asked?.words.title, line: asked?.words.sub, rows: asked?.items.map((it) => ({ heading: it.label, line: asked.rowLine(it), more: rowNotes(st, s, it, org) })) };
+    title: asked?.words.title, line: asked?.words.sub, rows: asked?.items.map((it) => ({ heading: it.label, line: asked.rowLine(it), more: rowNotes(st, s, it, org) })),
+    // (the row where it names the line or its forwarder, the place its step's link names: party-screen.tsx WhoSends)
+    ...(asked?.items.some((it) => askedRowCard(st, s, org, a, it, now, asked.rowLine).whoSends) ? { places: ["line"] } : {}) };
 }
 
 /** What a row of "Asked of you" says under its line (party-screen.tsx): the amendment asked of a credit, a warning on the

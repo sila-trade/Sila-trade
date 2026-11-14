@@ -696,6 +696,18 @@ let changes = 0, stepping = 0, viewsOf: { changes: number; now: number } = { cha
 const COMMANDS = new Proxy(ACTS, { get: (t, k) => { const f = (t as Record<string | symbol, unknown>)[k]; return typeof f === "function" ? (...a: unknown[]) => { changes++; try { return (f as (...x: unknown[]) => unknown)(...a); } finally { changes++; } } : f; } });
 // (a sender sends a document through its form, which the walk counts like every other command: form.ts)
 const FORM = formOf(COMMANDS);
+/** The place a step's link names (its "#anchor") on a page of the party's own: its file's page (a bare anchor, its request
+ * link, its file's address), or a document set's page (`set`); nothing for a link elsewhere (the declaration sheet, a desk). */
+function landsOn(href: string, file: string): { at: string; set?: string } | undefined {
+  const m = /^([^#]*)#([a-z-]+)$/.exec(href);
+  if (!m) return undefined;
+  const path = m[1], at = m[2];
+  if (!path) return { at };
+  const set = /\/bank-set\/\?.*[?&]set=([^&]+)/.exec(path)?.[1];
+  if (set) return { at, set };
+  if (/^\/request\/\?t=[^&]+$/.test(path) || path === `/trade/shipment/?id=${file}` || path === `/broker/file/?id=${file}`) return { at };
+  return undefined;
+}
 function fresh() { if (viewsOf.changes !== changes || viewsOf.now !== now) { views = new Map(); plans = new Map(); pagesKept = new Map(); viewsOf = { changes, now }; } }
 /** A party's page at this step, built once for the page checks and the words read on it (as its view is) */
 function pageOf<T>(key: string, make: () => T): T { if (!stepping) return make(); fresh(); if (!pagesKept.has(key)) pagesKept.set(key, make()); return pagesKept.get(key) as T; }
@@ -1146,6 +1158,20 @@ function screens(where: string, notices: State["notices"], mails: State["mails"]
         const own = fileViewHere(seen, org) ? pageOf(`own|${org}`, () => ownFilePage(v, seen, org, actor(org), lead, undefined, org === seen.broker ? "broker" : "trade")) : undefined;
         // (each tab a page of its own: what one tab says, another may say again)
         const pages = own ? [own.overview, own.documents, own.customs] : [pageOf(`party|${org}`, () => partyFilePage(v, seen, org, actor(org), lead))];
+        // every link the step leading it gives to a place on this same page lands on a block the page shows (D593): the
+        // step's button takes the party to the act it names, never to a card that isn't there
+        { const shown = new Set(pages.flatMap((pg) => pg.filter((b) => b.shown).flatMap((b) => [...(b.anchor ? [b.anchor] : []), ...(b.places ?? [])])));
+          if (own) for (const [tab, bs] of Object.entries(own)) if (bs.some((b) => b.shown)) shown.add(tab);
+          const placesOn = (pg: { shown: boolean; anchor?: string; places?: string[] }[]) => new Set(pg.filter((b) => b.shown).flatMap((b) => [...(b.anchor ? [b.anchor] : []), ...(b.places ?? [])]));
+          for (const href of lead.links ?? []) {
+            const to = landsOn(href, seen.id);
+            if (!to) continue;
+            // (a document set's page: the set's own, as the party reads it; set-page.ts)
+            const setOf = to.set ? (v.bankSets ?? []).find((x) => x.id === to.set && x.shipment === seen.id) : undefined;
+            const there = to.set ? (setOf ? placesOn(pageOf(`set|${org}|${setOf.id}`, () => bankSetPage(v, seen, setOf, org, actor(org))) ?? []) : undefined) : shown;
+            if (!there) problems.push(`${where}: ${owns(nm(org))} step "${p.title}" links to set ${to.set}, which it can't open`);
+            else if (!there.has(to.at)) problems.push(`${where}: ${owns(nm(org))} step "${p.title}" links to #${to.at}${to.set ? ` on set ${to.set}` : ""}, which the page doesn't show (it shows ${[...there].map((x) => `#${x}`).join(", ") || "none"})`);
+          } }
         // (a company's name, and a document's, each one word, as the page measures it: file-page.ts pageNames)
         const names = pageNames(st, seen), things = pageThings(seen);
         for (const page of pages) for (const lang of ["en", "ar"] as const) {
