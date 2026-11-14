@@ -2439,7 +2439,7 @@ function moveOnce(): boolean {
   if (keeper && ((keeper === s.exporter && /returned the documents to .* unpaid|released the documents to another party/.test(over?.title ?? "")) || /^Get the eBL to /.test(planOf(keeper)?.title ?? ""))) {
     doing(keeper, "asks the line for paper originals in place of the eBL: the sale is off", () => COMMANDS.eblToPaper(st, actor(keeper), id, liveEbl!.id)); return true;
   }
-  if (over?.tone === "fix" && /returned the documents to .* unpaid|released the documents to another party/.test(over.title)) { doing(imp, "cancels the file: the sale is off", () => COMMANDS.cancelShipment(st, actor(imp), id, "The sale is off: the collection ended unpaid")); return true; }
+  if (over?.tone === "fix" && !rules.bankKeepsGoods(st, s) && /returned the documents to .* unpaid|released the documents to another party/.test(over.title)) { doing(imp, "cancels the file: the sale is off", () => COMMANDS.cancelShipment(st, actor(imp), id, "The sale is off: the collection ended unpaid")); return true; }
   // goods of an origin the law bars, as the supplier's documents state it: the importer cancels the file, as its step says
   if (over?.title === "Imports of these goods are suspended" && pace === "ban-cancels") { ofItsOwn(imp, "cancels the file: the goods are banned", () => COMMANDS.cancelShipment(st, actor(imp), id, "Imports of these goods are suspended")); return true; }
   if (over?.tone === "fix" && over.title === "These goods can't be imported") { doing(imp, "cancels the file: the goods are of a barred origin", () => COMMANDS.cancelShipment(st, actor(imp), id, "Goods of a barred origin")); return true; }

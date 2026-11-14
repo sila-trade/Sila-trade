@@ -606,7 +606,7 @@ export function instructBankOnGoods(st: State, a: Actor, shipId: string, kind: "
   addEvent(s, t, b(`${seller.en} instructed ${bank.en} to ${what.en}`, `طلب المورد ${seller.ar} من ${bank.ar} ${what.ar}`), nameOf(st, a), "banks");
   notify(st, wsOf(st, hold.bank), hold.bank, b(`${seller.en}: ${what.en} · ${s.id}`, `${seller.ar}: ${what.ar} · ${s.id}`),
     kind === "release" ? b("Act on it and record the release here, under your reference.", "نفّذوها وسجّلوا الإفراج هنا برقم مرجعكم.") : b("They stay with you until it instructs otherwise.", "تبقى لديكم حتى يعطي تعليمات أخرى."),
-    fileHref(wsOf(st, hold.bank), s.id), { mail: "update" });
+    fileHref(wsOf(st, hold.bank), s.id), { mail: "bank_act" });
   audit(st, a, wsOf(st, a.org), b(`Instructed ${bank.en} on the goods of ${s.id}: ${what.en}`, `أعطى ${bank.ar} تعليمات بشأن بضاعة ${s.id}: ${what.ar}`));
 }
 

@@ -81,7 +81,7 @@ describe("goods consigned to the collecting bank after the documents went back u
     // the seller reads that the bank holds the goods for it, and is asked to instruct it
     const p0 = planOf("siam")!;
     expect(p0.tone).toBe("do");
-    expect(p0.body).toMatch(/The goods are consigned to Qibla Bank, which holds them at your disposal\. Instruct it to release them to Kuwait Auto Parts if it pays after all, or to another party you name, or to keep them\.$/);
+    expect(p0.body).toMatch(/The goods are consigned to the bank, which holds them at your disposal\. Instruct it to release them to Kuwait Auto Parts if it pays after all, or to another party you name, or to keep them\.$/);
     expect(p0.primary).toMatchObject({ kind: "goodsInstruction", label: "Instruct the bank on the goods" });
     // the file can't be closed from under the bank
     expect(closeOf(st, file(FILE), imp).goods).toBe("qibla");
@@ -90,7 +90,7 @@ describe("goods consigned to the collecting bank after the documents went back u
     expect(() => COMMANDS.instructBankOnGoods(st, imp, FILE, "keep")).toThrow(/Only the seller instructs/);
     expect(() => COMMANDS.instructBankOnGoods(st, seller, FILE, "release", " ")).toThrow(/Name the party/);
     COMMANDS.instructBankOnGoods(st, seller, FILE, "release", "Al Rawdah Foods, Kuwait");
-    expect(planOf("siam")?.body).toMatch(/You instructed Qibla Bank on .+ to release the goods consigned to it to Al Rawdah Foods, Kuwait\. It records the release here\.$/);
+    expect(planOf("siam")?.body).toMatch(/You instructed the bank on .+ to release the goods consigned to it to Al Rawdah Foods, Kuwait\. It records the release here\.$/);
     expect(planOf("siam")?.secondary).toMatchObject({ kind: "goodsInstruction", label: "Change your instruction" });
     // the bank's lead follows the instruction
     expect(planOf("qibla")).toMatchObject({ tone: "do", title: "Release the goods to Al Rawdah Foods, Kuwait" });

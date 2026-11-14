@@ -634,7 +634,7 @@ for the file's particulars.
 | Weight certificate submitted · {file} | قُدّمت شهادة الوزن · {file} | received |
 | You hold the eBL · {file} | لديكم سند الشحن الإلكتروني · {file} | bank, ebl |
 
-## To the importer's bank (55)
+## To the importer's bank (57)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -678,11 +678,13 @@ for the file's particulars.
 | {name}: have the draft protested and return the documents · {file} | {name}: الاحتجاج على الكمبيالة وإعادة المستندات · {file} | bank_act |
 | {name}: hold the accepted draft while the importer may still pay it · {file} | {name}: الاحتفاظ بالكمبيالة المقبولة ما دام المستورد قد يسدّدها · {file} | bank_act |
 | {name}: hold the documents while the importer may still pay · {file} | {name}: الاحتفاظ بالمستندات ما دام المستورد قد يسدّد · {file} | bank_act |
+| {name}: keep the goods consigned to it at the seller's disposal · {file} | {name}: الاحتفاظ بالبضاعة المرسلة إليه تحت تصرّف البائع · {file} | bank_act |
 | {name}: present the documents again for USD {ref} · {file} | {name}: تقديم المستندات مجدداً بمبلغ USD {ref} · {file} | bank_act |
 | {name}: release the documents and the goods consigned to it to Al Rawdah Foods, Kuwait, against payment of USD {ref} · {file} | {name}: الإفراج عن المستندات والبضاعة المرسلة إليه إلى Al Rawdah Foods, Kuwait، مقابل سداد USD {ref} · {file} | bank_act |
 | {name}: release the documents and the goods consigned to it to Al Rawdah Foods, Kuwait, free of payment · {file} | {name}: الإفراج عن المستندات والبضاعة المرسلة إليه إلى Al Rawdah Foods, Kuwait، دون سداد · {file} | bank_act |
 | {name}: release the documents to Al Rawdah Foods, Kuwait, against payment of USD {ref} · {file} | {name}: الإفراج عن المستندات إلى Al Rawdah Foods, Kuwait، مقابل سداد USD {ref} · {file} | bank_act |
 | {name}: release the documents to Al Rawdah Foods, Kuwait, free of payment · {file} | {name}: الإفراج عن المستندات إلى Al Rawdah Foods, Kuwait، دون سداد · {file} | bank_act |
+| {name}: release the goods consigned to it to Al Rawdah Foods, Kuwait · {file} | {name}: الإفراج عن البضاعة المرسلة إليه إلى Al Rawdah Foods, Kuwait · {file} | bank_act |
 | {name}: return the documents · {file} | {name}: إعادة المستندات · {file} | bank_act |
 | Cancelled · {file} | أُلغي · {file} | update |
 | Documents presented under the letter of credit · {file} | مستندات مقدّمة بموجب الاعتماد المستندي · {file} | bank_act |

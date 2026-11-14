@@ -3204,6 +3204,16 @@
    ]
   },
   {
+   "en": "{name}: keep the goods consigned to it at the seller's disposal · {file}",
+   "ar": "{name}: الاحتفاظ بالبضاعة المرسلة إليه تحت تصرّف البائع · {file}",
+   "to": [
+    "importer's bank"
+   ],
+   "mail": [
+    "bank_act"
+   ]
+  },
+  {
    "en": "{name}: not paid by the importer · {file}",
    "ar": "{name}: لم يسدّد المستورد · {file}",
    "to": [
@@ -3329,6 +3339,16 @@
   {
    "en": "{name}: release the documents to Al Rawdah Foods, Kuwait, free of payment · {file}",
    "ar": "{name}: الإفراج عن المستندات إلى Al Rawdah Foods, Kuwait، دون سداد · {file}",
+   "to": [
+    "importer's bank"
+   ],
+   "mail": [
+    "bank_act"
+   ]
+  },
+  {
+   "en": "{name}: release the goods consigned to it to Al Rawdah Foods, Kuwait · {file}",
+   "ar": "{name}: الإفراج عن البضاعة المرسلة إليه إلى Al Rawdah Foods, Kuwait · {file}",
    "to": [
     "importer's bank"
    ],
