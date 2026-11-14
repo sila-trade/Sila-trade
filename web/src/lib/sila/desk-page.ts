@@ -95,7 +95,7 @@ export function deskPage(me: Me, now: number): PageBlock[] {
     : !importer && st.shipments.some((s) => docsOn(s).some((id) => !!st.docs[id] && holdsEbl(st.docs[id], me.actor)));
   // (a broker's: its files still moving, and an approved declaration until its number is recorded)
   const files = broker ? brokerFiles(st, org.id).filter((s) => !isDone(s)) : liveFiles(me);
-  const plans = new Map(files.map((s) => { const pe = planEn(s, me, now); return [s.id, { mine: yours(pe), fix: pe.tone === "fix", p: stepOf(s, me, now) }]; }));
+  const plans = new Map(files.map((s) => { const pe = planEn(s, me, now); return [s.id, { mine: yours(pe), fix: pe.tone === "fix", done: pe.tone === "done", p: stepOf(s, me, now) }]; }));
   // a broker the importer invited has registered: its appointment, on its own (under each file waiting for it otherwise)
   // a broker: the appointments and the clearances its clients ask of it, to answer
   const asks: Row[] = !broker ? [] : [...requestsOf(st, org.id).map(({ m, files }): Row => ({ kind: "answer", key: m.id, heading: appointmentAskWords(st, m.importer), line: askedFilesWords(files) })),
@@ -114,9 +114,11 @@ export function deskPage(me: Me, now: number): PageBlock[] {
     return { kind: "file", key: s.id, heading: p.title, line: p.title.en.includes(s.id) ? b(`${s.goods.en} from ${st.orgs[s.exporter]?.short.en ?? ""}`, `${s.goods.ar} من ${st.orgs[s.exporter]?.short.ar ?? ""}`) : s.goods, meta: p.title.en.includes(s.id) ? undefined : { ref: s.id } };
   });
   const arriving: Row[] = [...files].sort((a, z) => cmpDate(a.eta, z.eta)).map((s) => {
-    const { mine, fix, p } = plans.get(s.id)!;
-    // a step that is the reader's is listed under "Needs you"; here, who else the file waits on (a correction to make, marked)
-    return { kind: fix ? "to fix" : "file", key: s.id, heading: s.goods, meta: { ref: s.id, status: whereNow(s, now), extra: POSTS[s.post].name, at: s.eta }, more: mine ? undefined : [p.title] };
+    const { mine, fix, done, p } = plans.get(s.id)!;
+    // a step that is the reader's is listed under "Needs you"; here, who else the file waits on (a correction to make,
+    // marked). A step with nothing in it for the reader ("Nothing needed from you right now") says nothing the row's
+    // status doesn't, and said again what "Needs you" says above it (the walks' desks, 14 November)
+    return { kind: fix ? "to fix" : "file", key: s.id, heading: s.goods, meta: { ref: s.id, status: whereNow(s, now), extra: POSTS[s.post].name, at: s.eta }, more: mine || done ? undefined : [p.title] };
   });
   const due: Row[] = dueAcross(st, files, org.id, me.actor, now, carrier).map((g) => ({ kind: g.late ? "overdue" : "due", key: `${g.s.id} ${g.data.owner}`, heading: g.who, line: g.names, meta: { ref: g.s.id, status: g.when } }));
   return [

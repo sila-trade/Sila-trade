@@ -1,7 +1,9 @@
 import { type Bi, listBi } from "../i18n";
 import { fmtDate, kwDayOf } from "../format";
-import { agencyChecks, agencyScope, BOOKING, checkSummary, finalFor, outcomeName, pathName, releaseOf } from "./agency";
-import { agencyStatusWords, arrivesAfterWords, checkedCountWords, termsOfSaleWords, yoursToCheckWords } from "./agency-words";
+import { agencyChecks, agencyScope, BOOKING, checkSummary, finalFor, outcomeName, pathName, releaseOf, suggestPath } from "./agency";
+import { agencyStatusWords, arrivesAfterWords, checkedCountWords, docProblemsWords, pathShort, termsOfSaleWords, yoursToCheckWords } from "./agency-words";
+import { AG_SCREEN_UI } from "./agency-ui";
+import { authority } from "./law";
 import { docOn, termsWords } from "./catalog";
 import { hasArrived } from "./engine";
 import { agenciesAct } from "./env";
@@ -91,4 +93,24 @@ export function agencyFilePage(st: State, s: Shipment, org: Org, now: number, pl
     questions: one([{ id: "the questions", shown: acts }]),
     history: one([{ id: "the timeline", shown: true, title: b("Timeline", "السجل الزمني") }, { id: "on the chain", shown: true }, { id: "who viewed it", shown: true }]),
   };
+}
+
+/**
+ * A file's row on an agency's desk (agency/page.tsx, agency.tsx AgencyRow): the problems Sila found on its documents
+ * while the file is the agency's to decide; then where it stands for the agency, the first that holds: released, its
+ * plan (and the sampling or inspection booked), the decision the broker recorded from the agency's notice, or the plan
+ * the agency's rules give (shown while agencies only view, or marked "To plan" off the to-do list); and its documents
+ * still to come. The screen lays it out; the walks read it.
+ */
+export function agencyRowCard(st: State, s: Shipment, o: Org, inTodo = false) {
+  const side = s.agencies?.[o.id], open = agencyDecides(s, o.id), c = checkSummary(agencyChecks(st, s, o));
+  const decided = s.after?.[`decision:${authority(o)}`], suggested = open ? suggestPath(st, s, o)?.path : undefined;
+  const mark: { tone: "ok" | "bad" | "warn" | "plain" | "muted"; text: Bi; booked?: { kind: Bi; on: string } } | undefined =
+    releaseOf(s, o) ? { tone: "ok", text: AG_SCREEN_UI.released }
+    : side?.plan ? { tone: "plain", text: pathShort(o, side.plan.path), ...(side.booked ? { booked: { kind: BOOKING[side.booked.kind], on: side.booked.on } } : {}) }
+    : decided ? { tone: decided.kind === "refused" ? "bad" : "ok", text: decided.kind === "refused" ? AG_SCREEN_UI.refused : AG_SCREEN_UI.released }
+    : suggested && !agenciesAct() ? { tone: "muted", text: pathShort(o, suggested) }
+    : suggested && !inTodo ? { tone: "warn", text: AG_SCREEN_UI.toPlan } : undefined;
+  return { problems: open && c.fail > 0 ? docProblemsWords(c.fail) : undefined, mark,
+    toCome: open && !c.fail && c.pending > 0 && !side?.plan ? AG_SCREEN_UI.documentsToCome : undefined };
 }

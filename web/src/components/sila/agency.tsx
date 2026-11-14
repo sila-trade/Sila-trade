@@ -1,11 +1,11 @@
 "use client";
 import { agencyActs, atCustoms } from "@/lib/sila/policy";
-import { addProofText, agencyNoteWords, agencyViewWords, askAgainText, askAgainWords, askedFor, askedOnWords, byDocument, checkedCountWords, decisionRecordWords, docProblemsWords, docsStandWords, liftedWords, onFileWords, outcomeShort, pathShort, placesFor, recordedByWords, refusalRecordWords, refusedTimesWords, requestedOnWords, worst, type About } from "@/lib/sila/agency-words";
+import { addProofText, agencyNoteWords, agencyViewWords, askAgainText, askAgainWords, askedFor, askedOnWords, byDocument, checkedCountWords, decisionRecordWords, docsStandWords, liftedWords, onFileWords, outcomeShort, pathShort, placesFor, recordedByWords, refusalRecordWords, refusedTimesWords, requestedOnWords, worst, type About } from "@/lib/sila/agency-words";
 import Link from "next/link";
 import { useState } from "react";
 import { CalendarCheck, CheckCheck, ChevronDown, CircleCheck, CircleDashed, CircleX, FileText, ShieldBan, TriangleAlert } from "lucide-react";
 import { fmtDate, homeAt, kwDayOf } from "@/lib/format";
-import { decisionOf, agencyScope, agencyChecks, agencyItems, agencyLines, releaseOf, deciders, forAgency, BOOKING, checkSummary, CLASS, isRefusal, kucasClass, lineRisk, measuresFor, measureText, needsBooking, outcomesOf, regimeOf, outcomeName, pathName, PLAN_RULES, planMeaning, refusals, RISK, sidesFor, suggestPath, type AgencyCheck } from "@/lib/sila/agency";
+import { decisionOf, agencyScope, agencyChecks, agencyItems, agencyLines, deciders, forAgency, BOOKING, checkSummary, CLASS, isRefusal, kucasClass, lineRisk, measuresFor, measureText, needsBooking, outcomesOf, regimeOf, outcomeName, pathName, PLAN_RULES, planMeaning, refusals, RISK, sidesFor, suggestPath, type AgencyCheck } from "@/lib/sila/agency";
 import { docOn, POSTS } from "@/lib/sila/catalog";
 import { seesDoc } from "@/lib/sila/view";
 import { hasArrived } from "@/lib/sila/engine";
@@ -18,7 +18,7 @@ import { agencyNames, lineOf } from "@/lib/sila/tariff";
 import { acceptedFor, standingOf, type Proof } from "@/lib/sila/conformity";
 import { authority, type Cite, govName } from "@/lib/sila/law";
 import { endingOf } from "@/lib/sila/ending";
-import { agenciesAct, agenciesOn } from "@/lib/sila/env";
+import { agenciesOn } from "@/lib/sila/env";
 import { Cites } from "./law";
 import type { Bi } from "@/lib/i18n";
 import type { AgencyPath, ChecklistItem, DocType, Measure, Outcome, Shipment, State } from "@/lib/sila/types";
@@ -28,6 +28,7 @@ import { Badge, btn, Card, CardHeader, cx, field, Flag, label, More } from "../u
 import { AnswerBy, byOf, useNow, useSay, WithRefs } from "./bits";
 import { MetaLine, StepList, type Step } from "./steps";
 import type { Meta, PageBlock } from "@/lib/sila/page";
+import { agencyRowCard } from "@/lib/sila/agency-page";
 import { AG_SCREEN_UI } from "@/lib/sila/agency-ui";
 import { UI } from "@/lib/sila/ui-words";
 import { AG_DATA_UI } from "@/lib/sila/agency-ui";
@@ -44,23 +45,14 @@ export { agencyLive, releaseOf } from "@/lib/sila/agency";
 export function AgencyRow({ s, st, inTodo }: { s: Shipment; st: State; inTodo?: boolean }) {
   const me = useMe();
   const { L, lang } = useT();
-  const say = useSay();
   if (!me) return null;
-  const side = s.agencies?.[me.org.id];
   const exp = st.orgs[s.exporter];
-  const open = isOpenForAgency(s, me.org.id);
-  const released = releaseOf(s, me.org);
-  const c = checkSummary(agencyChecks(st, s, me.org));
+  // what the row says: the rules core decides (agency-page.ts agencyRowCard)
+  const m = agencyRowCard(st, s, me.org, inTodo), tone = { ok: "text-ok", bad: "text-bad", warn: "font-medium text-warn", plain: "text-fg", muted: "text-muted" } as const;
   const marks: React.ReactNode[] = [
-    open && c.fail > 0 && <Badge key="f" tone="bad">{say(docProblemsWords(c.fail))}</Badge>,
-    released ? <span key="r" className="text-ok">{say(AG_SCREEN_UI.released)}</span>
-      : side?.plan ? <span key="p" className="text-fg">{L(pathShort(me.org, side.plan.path))}{side.booked && <span className="text-muted"> · {L(BOOKING[side.booked.kind])} · {fmtDate(side.booked.on, lang)}</span>}</span>
-      // its decision as the broker recorded it from its notice
-      : s.after?.[`decision:${authority(me.org)}`] ? <span key="d" className={s.after[`decision:${authority(me.org)}`].kind === "refused" ? "text-bad" : "text-ok"}>{s.after[`decision:${authority(me.org)}`].kind === "refused" ? say(AG_SCREEN_UI.refused) : say(AG_SCREEN_UI.released)}</span>
-      // (not on the list of files to check and plan: the list says it; while only viewing, the plan its rules give)
-      : open && !agenciesAct() && suggestPath(st, s, me.org)?.path ? <span key="t" className="text-muted">{L(pathShort(me.org, suggestPath(st, s, me.org)!.path!))}</span>
-      : open && !inTodo && suggestPath(st, s, me.org)?.path ? <span key="t" className="font-medium text-warn">{say(AG_SCREEN_UI.toPlan)}</span> : null,
-    open && !c.fail && c.pending > 0 && !side?.plan && <span key="c" className="text-muted">{say(AG_SCREEN_UI.documentsToCome)}</span>,
+    m.problems && <Badge key="f" tone="bad">{L(m.problems)}</Badge>,
+    m.mark && <span key="m" className={tone[m.mark.tone]}>{L(m.mark.text)}{m.mark.booked && <span className="text-muted"> · {L(m.mark.booked.kind)} · {fmtDate(m.mark.booked.on, lang)}</span>}</span>,
+    m.toCome && <span key="c" className="text-muted">{L(m.toCome)}</span>,
   ].filter(Boolean);
   return (
     <Link href={`/agency/file/?id=${s.id}`} className="block px-5 py-3 hover:bg-surface-2">

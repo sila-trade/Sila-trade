@@ -2,8 +2,9 @@ import type { Bi } from "../i18n";
 import { kwDays } from "../format";
 import { cmpDate } from "./engine";
 import type { PageBlock } from "./page";
+import { agencyChecks, checkSummary, deskTab } from "./agency";
 import { attentionOf, signalsOf } from "./signals";
-import type { Shipment, State } from "./types";
+import type { Org, Shipment, State } from "./types";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
@@ -63,4 +64,20 @@ export function customsDesk(st: State, files: Shipment[], now: number) {
   return { lists, noneLabel, toReview: (xs: Shipment[]) => xs.filter((x) => !x.customs.reviewed).length,
     // all of them: one card per level, in rank order; a tab by arrival day
     groups: (tab: keyof typeof lists) => (tab === "all" ? signalGroups(st, open, now) : arrivalGroups(lists[tab], now)) };
+}
+
+/** An agency's desk (agency/page.tsx), as its officer reads it: the files given (the screen picks them by its posts, view
+ * and arrival window) by its tabs, to check, planned or checked, decided; a tab's files with document problems first,
+ * then the soonest arrival; by arrival day, those already in first, the decided ones in one list. */
+export function agencyDesk(st: State, files: Shipment[], o: Org, now: number) {
+  const sorted = [...files].sort((a, z) => cmpDate(a.eta, z.eta));
+  const fails = (s: Shipment) => checkSummary(agencyChecks(st, s, o)).fail;
+  const urgent = (a: Shipment, c: Shipment) => Number(fails(c) > 0) - Number(fails(a) > 0) || cmpDate(a.eta, c.eta);
+  const tabOf = (tab: "todo" | "planned" | "finished") => sorted.filter((s) => deskTab(s, o, now) === tab);
+  const lists = { todo: tabOf("todo"), planned: tabOf("planned"), finished: tabOf("finished") };
+  return { lists, groups: (tab: keyof typeof lists): PageBlock[] => {
+    const rows = [...lists[tab]].sort(urgent);
+    if (tab !== "finished") return arrivalGroups(rows, now, true);
+    return rows.length ? [{ id: "a group", key: "all", shown: true, rows: rowsOf(rows) }] : [];
+  } };
 }

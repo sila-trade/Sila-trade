@@ -5,15 +5,13 @@ import { useState } from "react";
 import { Search } from "lucide-react";
 import { AgencyRow, agencyLive } from "@/components/sila/agency";
 import { useNow, useSay, useTx } from "@/components/sila/bits";
-import { arrivalGroups } from "@/lib/sila/desk-groups";
-import type { Bi } from "@/lib/i18n";
 import { ALL_POSTS, LocationPicker, useLocation } from "@/components/sila/customs";
 import { btn, Card, cx, Empty, field, PageHeader, TabBar, useHashTab } from "@/components/ui";
-import { agencyChecks, agencyFiles, agencyLines, agencyPlans, agencyWhen, checkSummary, deskTab, regimeOf } from "@/lib/sila/agency";
+import { agencyFiles, agencyLines, agencyPlans, agencyWhen, regimeOf } from "@/lib/sila/agency";
+import { agencyDesk } from "@/lib/sila/desk-groups";
 import { agenciesAct } from "@/lib/sila/env";
 import { useT } from "@/components/i18n-provider";
 import { lineOf } from "@/lib/sila/tariff";
-import { cmpDate } from "@/lib/sila/engine";
 import { useMe, type Me } from "@/lib/sila/me";
 import { useGroupPages } from "@/components/sila/pages";
 import type { Shipment } from "@/lib/sila/types";
@@ -81,23 +79,14 @@ function Desk({ me }: { me: Me }) {
   const inView = (x: Shipment) => !shownView || agencyLines(st, x, me.org).some((l) => (lineOf(l.hs)?.agencies ?? []).some((n) => shownView.numbers.includes(n)));
   const at = (posts: string[]) => all.filter((s) => posts.includes(s.post) && inView(s));
   const within = (x: Shipment) => win === "all" || (!!x.eta && dayOffset(x.eta, now) <= Number(win));
-  const files = at(post === "all" ? ALL_POSTS : [post]).filter(within).sort((a, b) => cmpDate(a.eta, b.eta));
-  const fails = (s: Shipment) => checkSummary(agencyChecks(st, s, me.org)).fail;
+  const files = at(post === "all" ? ALL_POSTS : [post]).filter(within);
   const live = (s: Shipment) => agencyLive(s, me.org);
   // a body that doesn't plan on Sila checks the documents and decides in its own system: no plan to wait for
   const plans = agencyPlans(me.org);
-  const lists: Record<Tab, Shipment[]> = {
-    todo: files.filter((s) => deskTab(s, me.org, now) === "todo"),
-    planned: files.filter((s) => deskTab(s, me.org, now) === "planned"),
-    finished: files.filter((s) => deskTab(s, me.org, now) === "finished"),
-  };
-  // document problems first, then the soonest arrival
-  const urgent = (a: Shipment, c: Shipment) => Number(fails(c) > 0) - Number(fails(a) > 0) || cmpDate(a.eta, c.eta);
-
-  // by arrival day, those already in first (desk-groups.ts arrivalGroups); the decided ones in one list
-  const rows = [...lists[tab]].sort(urgent);
-  const days = (tab === "finished" ? [{ key: "all", title: undefined as Bi | undefined, files: rows.map((s) => s.id) }]
-    : arrivalGroups(rows, now, true).map((g) => ({ key: g.key!, title: g.title, files: (g.rows ?? []).map((r) => r.key!) })));
+  // its tabs, and a tab's files by arrival day (agency-page.ts agencyDesk)
+  const desk = agencyDesk(st, files, me.org, now);
+  const lists: Record<Tab, Shipment[]> = desk.lists;
+  const days = desk.groups(tab).map((g) => ({ key: g.key!, title: g.title, files: (g.rows ?? []).map((r) => r.key!) }));
   // in pages that fit the screen
   const { shown, top, pager } = useGroupPages(days, `${tab}|${post}|${win}`);
 
