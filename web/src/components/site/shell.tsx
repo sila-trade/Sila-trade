@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { ArrowRight, Check, ChevronDown, ChevronRight, Menu, Plane, Send, Truck, Undo2, X } from "lucide-react";
+import { ArrowRight, ChevronDown, ChevronRight, Menu, Plane, Send, Truck, Undo2, X } from "lucide-react";
 import { homeFor, useSession } from "@/lib/auth";
 import { CONTACT_EMAIL, SITE_NAV, type NavMenu } from "@/lib/site";
 import type { Tri } from "@/lib/i18n";
@@ -454,17 +454,6 @@ export function Faq({ items }: { items: { q: React.ReactNode; a: React.ReactNode
         </details>
       ))}
     </div>
-  );
-}
-
-/** A short list of plain statements, each with a tick. */
-export function Ticks({ items }: { items: React.ReactNode[] }) {
-  return (
-    <ul className="space-y-2.5">
-      {items.map((x, i) => (
-        <li key={i} className="flex gap-2.5 text-body text-muted"><Check className="mt-1 size-4 shrink-0 text-ok" strokeWidth={2} /><span>{x}</span></li>
-      ))}
-    </ul>
   );
 }
 

@@ -6,6 +6,7 @@ import { isOpen, ruleNote } from "./engine";
 import { blPreference, sheetTo } from "./guide";
 import type { ChecklistItem, Request, Shipment, State } from "./types";
 import { partAr } from "./parties";
+import { fileTitle } from "./titles";
 
 /**
  * The request as one message the importer can paste or e-mail: exactly the documents this shipment needs from that
@@ -27,12 +28,13 @@ export function requestMessage(st: State, s: Shipment, r: Request, url: string) 
     const shows = g?.shows?.length ? `${tx("Must show", "يجب أن يتضمن")}: ${g.shows.map((x) => x[lang]).join(tx(", ", "، "))}.` : rule ? `${ruleNote(rule, s)[lang]}.` : "";
     return [`${n + 1}. ${it.label[lang]} (${when})`, shows && `   ${shows}`, g?.who && `   ${g.who[lang]}`].filter(Boolean).join("\n");
   });
-  const subject = tx(`Documents for ${s.goods.en} · ${s.id}`, `مستندات ${s.goods.ar} · ${s.id}`);
+  const titled = (x: { en: string; ar: string }) => { const t = fileTitle(s, x); return tx(t.en, t.ar); };
+  const subject = titled({ en: `Documents for ${s.goods.en}`, ar: `مستندات ${s.goods.ar}` });
   // a bank: the credit to issue against what is shared with it, or the documents shared, at the link (never customs'
   // checklist, nor Sila's checks)
   if (to?.kind === "bank") {
     const credit = items.some((i) => i.type === "LC");
-    return { subject: credit ? tx(`Letter of credit for ${s.goods.en} · ${s.id}`, `الاعتماد المستندي لشحنة ${s.goods.ar} · ${s.id}`) : subject, email: to.email ?? "", body: [
+    return { subject: credit ? titled({ en: `Letter of credit for ${s.goods.en}`, ar: `الاعتماد المستندي لشحنة ${s.goods.ar}` }) : subject, email: to.email ?? "", body: [
       tx(`Dear ${to.short.en},`, `السادة ${to.short.ar}،`),
       "",
       credit

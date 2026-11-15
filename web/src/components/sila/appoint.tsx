@@ -25,6 +25,7 @@ import { waitingFor } from "@/lib/sila/requests-card";
 import { T_APPOINT_UI } from "@/lib/sila/trade-ui";
 import { APPOINTMENT } from "@/lib/sila/ui-words";
 import { listIn } from "@/lib/i18n";
+import { fileLine } from "@/lib/sila/titles";
 
 /**
  * Signing a brokerage's appointment where the importer is asked to: its details and the files that go to it, then the
@@ -48,7 +49,7 @@ export function AppointButton({ me, broker, className }: { me: Me; broker: strin
       <SignDrawer open={open} onClose={() => setOpen(false)} act={{ name: "appointBroker", subject: broker }} title={say(T_APPOINT_UI.customsBrokerAppointment)}
         fields={[{ label: say(T_APPOINT_UI.customsBroker), value: o ? L(o.name) : "" }, { label: say(T_APPOINT_UI.licence), value: o?.ids.brokerLicence ?? "" },
           { label: say(APPOINTMENT.covers), value: say(APPOINTMENT.everyShipment) },
-          ...(files.length ? [{ label: files.length === 1 ? say(T_APPOINT_UI.shipment) : say(T_APPOINT_UI.shipments), value: listIn(files.map((s) => `${L(s.goods)} · ${s.id}`), "en", { and: false }) }] : []),
+          ...(files.length ? [{ label: files.length === 1 ? say(T_APPOINT_UI.shipment) : say(T_APPOINT_UI.shipments), value: listIn(files.map((s) => L(fileLine(s))), "en", { and: false }) }] : []),
           { label: say(T_APPOINT_UI.sendToCustomsBeforeArrival), value: share ? say(T_APPOINT_UI.yes) : say(T_APPOINT_UI.no) }]}
         confirmLabel={say(T_APPOINT_UI.signAppointment)} onSigned={() => appointBroker(me.actor, broker, share)} />
     </>

@@ -2,6 +2,7 @@ import { BEFORE_PAYMENT, callsOnFile } from "../bank";
 import { CARRIAGE_TYPES } from "../catalog";
 import { permitsFirst } from "../process";
 import { BANK_ACTS, type Shipment, type State } from "../types";
+import { readyTitle } from "../titles";
 
 /**
  * What a file shows has happened, as the events the orders (flows.ts) are written in. Read from the state at a moment;
@@ -88,7 +89,7 @@ export function observe(st: Pick<State, "requests" | "notices" | "bankSets" | "d
   if (s.cancelled && cc) e.add("cancelled:credit");
   if (s.etd && now >= Date.parse(s.etd)) e.add("loaded");
   if (s.eta && now >= Date.parse(s.eta)) e.add("arrived");
-  if (s.broker && st.notices.some((n) => n.org === s.broker && n.title.en.startsWith(`Ready to declare · ${s.id}`))) e.add("told:ready");
+  if (s.broker && st.notices.some((n) => n.org === s.broker && n.title.en.startsWith(readyTitle(s).en))) e.add("told:ready");
   const d = s.declaration.state;
   if (d === "draft" || d === "approved" || d === "filed") e.add("decl:draft");
   if (d === "approved" || d === "filed") e.add("decl:approved");

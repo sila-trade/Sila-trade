@@ -154,7 +154,7 @@ export function FilmCurtain({ reel = SEA_REEL, focus, label, children }: {
     addEventListener("scroll", on, { passive: true });
     addEventListener("resize", on);
     return () => { removeEventListener("scroll", on); removeEventListener("resize", on); if (frame) cancelAnimationFrame(frame); };
-  }, []);
+  }, [refused]);
 
   const c = shape ? reel[shape] : reel.desk;
   const pos = shape ? focus[shape] : undefined;

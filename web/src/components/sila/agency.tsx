@@ -9,7 +9,7 @@ import { decisionOf, agencyScope, agencyChecks, agencyItems, agencyLines, decide
 import { docOn, POSTS } from "@/lib/sila/catalog";
 import { seesDoc } from "@/lib/sila/view";
 import { hasArrived } from "@/lib/sila/engine";
-import { agencyDecides, flags, outcomeBlockers } from "@/lib/sila/procedure";
+import { flags, outcomeBlockers } from "@/lib/sila/procedure";
 import type { Blocker } from "@/lib/sila/refuse";
 import { GoAhead } from "./go-ahead";
 import type { Me } from "@/lib/sila/me";
@@ -32,9 +32,6 @@ import { agencyRowCard } from "@/lib/sila/agency-page";
 import { AG_SCREEN_UI } from "@/lib/sila/agency-ui";
 import { UI } from "@/lib/sila/ui-words";
 import { AG_DATA_UI } from "@/lib/sila/agency-ui";
-
-/** What an agency still acts on: a live file whose goods it hasn't decided on yet (procedure.ts). */
-export const isOpenForAgency = agencyDecides;
 
 export { agencyLive, releaseOf } from "@/lib/sila/agency";
 

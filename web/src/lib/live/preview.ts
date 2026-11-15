@@ -27,6 +27,8 @@ export function clearPreview() { try { sessionStorage.removeItem(KEY); } catch {
 /** Back to Sila's own workspace. */
 export function endPreview() {
   try { sessionStorage.removeItem(KEY); } catch { /* nothing kept */ }
+  // (a full load, so nothing fetched for the desk that was open stays in memory)
+  // eslint-disable-next-line @next/next/no-location-assign-relative-destination
   location.assign("/admin/");
 }
 

@@ -136,6 +136,7 @@ export function AutofillForm({ a, type, value, onChange, s, st, parties, title, 
       <div className={cx(a.view && a.showDoc && "lg:grid lg:grid-cols-2 lg:gap-5")}>
         {a.view && a.showDoc && (
           <div className="mb-4 lg:sticky lg:top-0 lg:mb-0 lg:self-start">
+            {/* eslint-disable-next-line @next/next/no-img-element -- the uploaded image itself, drawn from its own address */}
             {a.view.image ? <img src={a.view.url} alt={a.view.name} className="max-h-[60vh] w-full rounded-lg border border-line object-contain lg:max-h-[70vh]" />
               // (drawn page by page: a phone shows no PDF inside a page, and this is what the fields are checked against)
               : <div className="h-[60vh] overflow-y-auto rounded-lg border border-line bg-surface-2 p-2 lg:h-[70vh]"><Chosen file={a.view.file} url={a.view.url} fallback={<iframe src={a.view.url} title={a.view.name} className="h-full w-full" />} /></div>}

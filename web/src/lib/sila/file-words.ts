@@ -11,6 +11,7 @@ import { atCustoms, bankHolds, bankKeepsGoods, closeDeletes, creditStands, eblLi
 import { partyLabel } from "./plan";
 import { commercialSet, seesDoc, usersOf } from "./view";
 import type { ChecklistItem, Doc, DocType, Shipment, State } from "./types";
+import { fileTitle } from "./titles";
 
 // What the importer's (and its broker's) view of a file says (file-view.tsx), as functions of the file and of who reads
 // it: the screen lays these out and composes none of its own (the owner, 5 November). The walks call them at every step
@@ -251,7 +252,7 @@ export function closeWords(st: State, s: Shipment, a: Actor) {
 }
 
 /** The file's history window. */
-export const historyTitle = (s: Pick<Shipment, "id">): Bi => b(`History · ${s.id}`, `السجل · ${s.id}`);
+export const historyTitle = (s: Pick<Shipment, "id">): Bi => fileTitle(s, b("History", "السجل"));
 
 /** Returning a document for correction: who sees the reason and sends a corrected version. */
 export function returnReasonWords(st: Pick<State, "orgs">, it: ChecklistItem, org: string): Bi {

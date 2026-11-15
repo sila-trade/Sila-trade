@@ -36,10 +36,6 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
   return <Ctx.Provider value={{ lang, site, setLang }}>{children}</Ctx.Provider>;
 }
 
-export function useLang() {
-  return useContext(Ctx).lang;
-}
-
 /** t("key") for UI strings, L({en, ar}) for bilingual data. */
 export function useT() {
   const { lang, site, setLang } = useContext(Ctx);

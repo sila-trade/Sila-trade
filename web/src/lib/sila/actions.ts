@@ -36,6 +36,7 @@ import { checkLabel } from "./monitoring";
 import { endingOf, type Recorded, recordable } from "./ending";
 import { originalsFor, originalsOwed, originalsSentBy, originalsWhat, certsToBank } from "./originals";
 import type { Request, DutyBasis, AgencyPath, BankActKind, Financing, BankSet, BlForm, ClearanceBy, Disposal, DdCheck, DdKey, KybGiven, BlKind, ChecklistItem, Doc, DocFile, DocType, Ebl, EblElsewhere, EblStep, Goods, LedgerEvent, Org, KybCheck, KybKey, Line, Measure, Message, Mode, Notice, OtherPlatformParty, Outcome, Question, PaperFinding, Payment, Person, RegChange, Rule, SanctionMatch, Shipment, State, Verification, Ws, Collection, CollectionInstruction, Short, UnpaidInstruction, OrderTerms } from "./types";
+import { fileLine, fileTitle, readyTitle } from "./titles";
 
 // Every change Sila makes, as a pure function of the state: `(st, actor, ...args)`. Each checks who may act (policy.ts)
 // and what has to happen first (procedure.ts) before it changes anything, and refuses with the reason when it can't
@@ -647,10 +648,6 @@ const subjAr = (st: State, s: Parameters<typeof partAr>[0], org: string) => `${p
  * e-mailed only what is for one of their people (the answer to an officer's question, the head's brief and rules to
  * sign): their files, thousands at a post, stay on their desk and out of every e-mail.
  */
-/** A notice's title: what happened, then the file it happened on ("eBL issued · SF-26-0417"). */
-const fileTitle = (s: Pick<Shipment, "id">, what: Bi): Bi => b(`${what.en} · ${s.id}`, `${what.ar} · ${s.id}`);
-/** A notice's line naming the file: its number, then its goods. */
-const fileLine = (s: Pick<Shipment, "id" | "goods">): Bi => b(`${s.id} · ${s.goods.en}`, `${s.id} · ${s.goods.ar}`);
 function notify(st: State, ws: Ws, org: string, title: Bi, body: Bi, href: string, to?: { post?: string; person?: string; mail?: MailKind; lines?: Bi[]; shipment?: string }) {
   // a company Sila removed hears nothing more; nor does an agency's desk while agencies are set aside (none opens: it
   // would only gather notices, and its people e-mails, from the files it was on before)
@@ -768,7 +765,7 @@ function tellImporterOf(st: State, s: Shipment, a: Actor, title: Bi, body: Bi, m
  */
 function tellBrokerIfReady(st: State, s: Shipment, bank?: string) {
   // (once: not again while the broker hasn't read that it is)
-  const ready = fileTitle(s, b("Ready to declare", "جاهز للبيان"));
+  const ready = readyTitle(s);
   const told = st.notices.some((n) => n.org === s.broker && !n.read && n.title.en === ready.en);
   if (s.broker && !told && s.declaration.state === "not_ready" && stage(s) === "ready" && seesChecklist(st, s, s.broker) && !docsWithBank(st, s))
     notify(st, "broker", s.broker, ready, bank

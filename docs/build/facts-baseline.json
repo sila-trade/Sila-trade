@@ -38,13 +38,8 @@
    "files": {}
   },
   "file-titles": {
-   "total": 8,
-   "files": {
-    "web/src/lib/sila/request-message.ts": 4,
-    "web/src/lib/sila/file-words.ts": 2,
-    "web/src/components/sila/appoint.tsx": 1,
-    "web/src/lib/sila/workflow/trace.ts": 1
-   }
+   "total": 0,
+   "files": {}
   },
   "hand-lists": {
    "total": 0,

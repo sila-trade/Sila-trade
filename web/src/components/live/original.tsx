@@ -56,6 +56,7 @@ function PagesOf({ src, own, file, fallback }: { src: string; own: boolean; file
   return (
     <div ref={box} className="space-y-3">
       {!shown && <div className="grid h-64 place-items-center bg-white shadow-[0_20px_60px_-30px_rgb(6_18_42/0.4)]"><LoaderCircle className="size-5 animate-spin text-faint" /></div>}
+      {/* eslint-disable-next-line @next/next/no-img-element -- an uploaded page drawn from its own address: nothing to optimise in a static export */}
       {shown?.kind === "pages" && shown.urls.map((u, i) => <img key={i} src={u} alt="" className="block w-full bg-white shadow-[0_20px_60px_-30px_rgb(6_18_42/0.4)]" />)}
     </div>
   );
