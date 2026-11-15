@@ -147,8 +147,7 @@ deleted; the mandate ends. Each party reads who asked, what for and what follows
   The owner, 15 November: the first clause alone isn't accurate. It leaves out what sets the line apart (LED light
   sources only). The English title has the same gap today, and for beef (0201.20) the two languages name different
   things: the English the heading ("Meat of bovine animals, fresh or chilled", not which cut), the Arabic the line's own
-  words ("قطع أخر بعظمها", not which animal). Open: the heading's first clause with the line's own words in both
-  languages, or the full wording as now.
+  words ("قطع أخر بعظمها", not which animal). The owner, 15 November: not done; the titles stay as they are.
 - D2 (contact): the address Sila gives for its team is a Gmail address, on the public site (footer, contact page,
   legal pages) and in about ten messages in the app. The owner, 15 November: it stays; it is the team's registered
   address. The ten messages that wrote it out by hand now read it from one setting (home.ts CONTACT), as the site does.
