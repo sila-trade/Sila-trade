@@ -1,3 +1,4 @@
+import { countOf } from "./msg";
 import type { Bi, Tri } from "../i18n";
 import { fmtDate } from "../format";
 import { listIn } from "../i18n";
@@ -18,10 +19,10 @@ export const eblHandedWords = (holder: Bi | null): Tri => t(`Handed to ${holder?
 /** Where the document is on the public chain: the companies it was delivered to there, and an eBL's title moves. */
 export function onChainWords(deliveries: number, moves: number): Tri | undefined {
   const n = deliveries, m = moves;
-  const companies = t(`${n} compan${n === 1 ? "y" : "ies"}`, n === 1 ? "شركة واحدة" : n === 2 ? "شركتين" : n <= 10 ? `${n} شركات` : `${n} شركة`, n === 1 ? "одной компании" : `${n} компаниям`);
+  const co = countOf("company", n, "of"), companies = t(co.en, co.ar, n === 1 ? "одной компании" : `${n} компаниям`);
   const parts: Tri[] = [];
   if (n) parts.push(t(`Delivered to ${companies.en}`, `سُلّم إلى ${companies.ar}`, `Доставлен ${companies.ru}`));
-  if (m) parts.push(t(`title moved ${m} time${m === 1 ? "" : "s"}`, `نُقلت الملكية ${m} ${m === 1 ? "مرة" : "مرات"}`, `право собственности переходило ${m} ${[2, 3, 4].includes(m % 10) && ![12, 13, 14].includes(m % 100) ? "раза" : "раз"}`));
+  if (m) parts.push(t(`title moved ${countOf("time", m).en}`, `نُقلت الملكية ${countOf("time", m, "obj").ar}`, `право собственности переходило ${m} ${[2, 3, 4].includes(m % 10) && ![12, 13, 14].includes(m % 100) ? "раза" : "раз"}`));
   return parts.length ? t(parts.map((x) => x.en).join("; "), listIn(parts.map((x) => x.ar), "ar", { and: false }), parts.map((x) => x.ru).join("; ")) : undefined;
 }
 
@@ -60,7 +61,7 @@ export function proofCheckWords(p: Proof, key: string, ok: boolean | null): Tri 
 }
 
 /** A set found with some of its documents replaced since. */
-export const setReplacedWords = (n: number): Tri => t(`Found. ${n} document${n > 1 ? "s have" : " has"} a newer version`, `موجودة، ولـ${n} من مستنداتها إصدار أحدث`, `Найдено; более новая версия есть у документов: ${n}`);
+export const setReplacedWords = (n: number): Tri => t(`Found. ${countOf("document", n).en} ${n > 1 ? "have" : "has"} a newer version`, `موجودة، ولـ${n} من مستنداتها إصدار أحدث`, `Найдено; более новая версия есть у документов: ${n}`);
 /** Who made a set (its name as the reader's language gives it). */
 export const setMadeByWords = (maker: string): Tri => t(`made by ${maker}`, `من إعداد ${maker}`, `сформирован: ${maker}`);
 /** A document of a set replaced since, by which version and when. */

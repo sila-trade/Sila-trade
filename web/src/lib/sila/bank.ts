@@ -1,4 +1,5 @@
-import { type Bi, arDaysOf, enDays, lowerFirst, upperFirst, listIn } from "../i18n";
+import { countOf } from "./msg";
+import { type Bi, lowerFirst, upperFirst, listIn } from "../i18n";
 import { CARRIAGE_TYPES, DOC_GROUPS, docOn, incotermOf, ORIGINAL_CERTS, PAPER_TYPES, POSTS, sellerCarries, TRANSPORT_ITEMS } from "./catalog";
 import { addDays, shippedOn, bankDocsFor, creditCallsFor, collectingOf, creditBank, creditDoc, DAY, docOf, drawnElsewhere, insuranceAgainst, insuranceDoc, isDeclared, land, leavesFrom, madeOutTo, orderBill, CHECK, meant } from "./engine";
 import type { Advice, BankActKind, BankSet, ChecklistItem, Disposal, Doc, DocType, Shipment, Short, State } from "./types";
@@ -388,8 +389,8 @@ export function againstTerms(st: Pick<State, "docs"> & Partial<Pick<State, "orgs
   // UCP 600 Art. 14 c: original transport documents are presented within 21 days of shipment, unless the credit sets another period
   if (lc && k && tr && presented) {
     const days = kwDays(presented, shippedOn(tr)), n = k.presentationDays;
-    rows.push({ label: b(`Within ${enDays(n)} of shipment`, `خلال ${arDaysOf(n)} من الشحن`), ok: days <= n,
-      detail: b(`The ${lowerFirst(docOn(s, tr.type).en)} shows shipment on ${day(shippedOn(tr))}, and the documents are presented ${enDays(days)} later`, `يُظهر ${docOn(s, tr.type).ar} الشحن في ${dayAr(shippedOn(tr))}، وتُقدَّم المستندات بعد ${arDaysOf(days)}`), docs: [tr.id], credit: true });
+    rows.push({ label: b(`Within ${countOf("day", n).en} of shipment`, `خلال ${countOf("day", n, "of").ar} من الشحن`), ok: days <= n,
+      detail: b(`The ${lowerFirst(docOn(s, tr.type).en)} shows shipment on ${day(shippedOn(tr))}, and the documents are presented ${countOf("day", days).en} later`, `يُظهر ${docOn(s, tr.type).ar} الشحن في ${dayAr(shippedOn(tr))}، وتُقدَّم المستندات بعد ${countOf("day", days, "of").ar}`), docs: [tr.id], credit: true });
   }
   // a document that states a credit's number states this credit's (UCP 600 Art. 14(d))
   const norm = (x: string) => x.replace(/[\s\-/]/g, "").toUpperCase();
@@ -551,7 +552,7 @@ export function maturityDiffers(st: Pick<State, "docs">, s: Shipment, maturity: 
   return due && kwDay(due) !== kwDay(maturity) ? b(`The tenor in the collection instruction gives ${fmtDate(due, "en")}`, `يعطي أجل الكمبيالة في تعليمات التحصيل ${fmtDate(due, "ar")}`) : undefined;
 }
 /** The tenor in words: "60 days after sight". */
-export const tenorText = (t: { days: number; from: "sight" | "bl" }): Bi => b(`${t.days} days after ${t.from === "bl" ? "the transport document's date" : "sight"}`, `${t.days} يوماً من ${t.from === "bl" ? "تاريخ مستند النقل" : "الاطلاع"}`);
+export const tenorText = (t: { days: number; from: "sight" | "bl" }): Bi => b(`${countOf("day", t.days).en} after ${t.from === "bl" ? "the transport document's date" : "sight"}`, `${countOf("day", t.days).ar} من ${t.from === "bl" ? "تاريخ مستند النقل" : "الاطلاع"}`);
 /** A bank's own reference, where it gave one (it is optional): " (QB-12)", or nothing. */
 export const refIn = (ref?: string) => (ref?.trim() ? ` (${ref.trim()})` : "");
 /** The accepted draft's maturity date, once the bank recorded the acceptance. */

@@ -1,3 +1,4 @@
+import { countOf } from "./msg";
 import { type Bi, arN } from "../i18n";
 import { fmtDate } from "../format";
 
@@ -89,4 +90,4 @@ export const chainKeysWords = (c: ChainStatus): Bi => b(`${c.tokens} tokens · $
 export const chainRefusedWords = (n: number): Bi => b(`${n} refused by the contract: see the server log`, `${n} رفضها العقد: راجعوا سجل الخادم`);
 
 /** The government sources the regulation watcher read on time, folded to one line. */
-export const sourcesOnTimeWords = (n: number): Bi => b(`${n} government ${n === 1 ? "source" : "sources"} read on time`, `مصادر حكومية قُرئت في موعدها: ${n}`);
+export const sourcesOnTimeWords = (n: number): Bi => b(`${countOf("govSource", n).en} read on time`, `مصادر حكومية قُرئت في موعدها: ${n}`);

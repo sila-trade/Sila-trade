@@ -1,4 +1,5 @@
-import { type Bi, arDays, arN, enDays } from "../i18n";
+import { countOf } from "./msg";
+import { type Bi, arN } from "../i18n";
 
 /**
  * Every period Sila works to, in one place: those a rule sets (cited) and those that are Sila's own choice. A deployment
@@ -32,7 +33,7 @@ export const PERIODS = {
 
 /** A period in words: whole years as months ("12 months"), any other as days. */
 export const periodText = (days: number): Bi => {
-  if (days % 365) return { en: enDays(days), ar: arDays(days) };
+  if (days % 365) return { en: countOf("day", days).en, ar: countOf("day", days).ar };
   const m = (days / 365) * 12;
   return { en: `${m} months`, ar: arN(m, ["شهر واحد", "شهران", "أشهر", "شهراً"]) };
 };

@@ -1,4 +1,5 @@
-import { type Bi, arDocsOf, arN, arProblems, lowerFirst, owns, listIn } from "../i18n";
+import { countOf } from "./msg";
+import { type Bi, arN, lowerFirst, owns, listIn } from "../i18n";
 import { fmtDate } from "../format";
 import { agencyChecks, agencyScope, BOOKING, checkSummary, finalFor, outcomeName, pathName, PLACES, regimeOf, releaseOf, type AgencyCheck } from "./agency";
 import { againName, DOC, POSTS, reissuedByIssuer } from "./catalog";
@@ -64,15 +65,15 @@ export function askAgainText(doc: DocType, found: AgencyCheck[], ahead: boolean)
 /** The press that asks for every document found wrong: one by its name, several by their count. */
 export const askAgainWords = (docs: DocType[]): Bi => docs.length === 1
   ? b(`Ask for ${reissuedByIssuer(docs[0]) ? "a" : "an"} ${lowerFirst(againName(docs[0]).en)}`, `اطلبوا ${againName(docs[0]).ar}`)
-  : b(`Ask for the ${docs.length} documents again`, `اطلبوا المستندات مجدداً (${docs.length})`);
+  : b(`Ask for the ${countOf("document", docs.length).en} again`, `اطلبوا المستندات مجدداً (${docs.length})`);
 
 /** The problems on a file's documents, on the agency's list. */
-export const docProblemsWords = (n: number): Bi => b(`${n} document problem${n === 1 ? "" : "s"}`, `${arProblems(n)} في المستندات`);
+export const docProblemsWords = (n: number): Bi => countOf("docProblem", n);
 /** Where the documents stand, on the documents card: the problems, what is still to come, or all in order. */
-export const docsStandWords = (sum: { fail: number; pending: number }, checked: boolean): Bi | undefined => sum.fail ? b(`${sum.fail} problem${sum.fail === 1 ? "" : "s"}`, arProblems(sum.fail))
+export const docsStandWords = (sum: { fail: number; pending: number }, checked: boolean): Bi | undefined => sum.fail ? countOf("problem", sum.fail)
   : sum.pending ? waitingForWords(sum.pending)
   : checked ? b("In order", "سليمة") : undefined;
-const waitingForWords = (n: number): Bi => b(`Waiting for ${n} document${n === 1 ? "" : "s"}`, `بانتظار ${arDocsOf(n)}`);
+const waitingForWords = (n: number): Bi => b(`Waiting for ${countOf("document", n).en}`, `بانتظار ${countOf("document", n, "of").ar}`);
 /** Every check Sila ran on the documents, on demand. */
 export const checkedCountWords = (n: number): Bi => b(`What Sila checked (${n})`, `ما فحصته صلة (${n})`);
 /** When the agency asked for a document (or for proof) and is still owed it. */
@@ -114,7 +115,7 @@ export function agencyStatusWords(st: State, s: Shipment, org: Org, now: number 
   if (before) {
     // the problems it hasn't asked about yet, then what it asked for and is still owed
     const unasked = byDocument(checks).filter((g) => worst(g) === "fail" && (!g.doc || !askedFor(s, org.id, g.doc)));
-    if (sum.fail && unasked.length) return b(`${sum.fail} problem${sum.fail === 1 ? "" : "s"} in the documents: ask for them to be put right before arrival`, `${arProblems(sum.fail)} في المستندات: اطلبوا تصحيحها قبل الوصول`);
+    if (sum.fail && unasked.length) return b(`${countOf("problem", sum.fail).en} in the documents: ask for them to be put right before arrival`, `${countOf("docProblem", sum.fail).ar}: اطلبوا تصحيحها قبل الوصول`);
     const owed = owedTo(s, org.id);
     if (owed.length) {
       const owing = (k: "en" | "ar", and: string) => [...new Set(owed.map((i) => (st.orgs[i.owner]?.short ?? NO_NAME)[k]))].join(and);
@@ -169,7 +170,7 @@ export function refusalRecordWords(org: Pick<Org, "id" | "agencies">, supplier?:
     : b(`A refusal goes on ${owns(exp.en)} record, shown on its next files.`, `يُسجَّل الرفض في سجل ${exp.ar}، ويظهر في ملفاته التالية.`);
 }
 /** How often the agency refused the supplier's consignments. */
-export const refusedTimesWords = (n: number): Bi => b(`Refused by you ${n === 1 ? "once" : `${n} times`}`, `رفضتم شحناته ${arN(n, ["مرة واحدة", "مرتين", "مرات", "مرة"])}`);
+export const refusedTimesWords = (n: number): Bi => b(`Refused by you ${n === 1 ? "once" : `${countOf("time", n).en}`}`, `رفضتم شحناته ${arN(n, ["مرة واحدة", "مرتين", "مرات", "مرة"])}`);
 /** When a measure was lifted, and by which circular. */
 export const liftedWords = (lifted: NonNullable<Measure["lifted"]>): Bi => lifted.circular
   ? b(`lifted by ${lifted.circular.ref}, ${fmtDate(lifted.circular.issued ?? lifted.at, "en")}`, `رُفع بالتعميم ${lifted.circular.ref}، ${fmtDate(lifted.circular.issued ?? lifted.at, "ar")}`)
@@ -177,6 +178,6 @@ export const liftedWords = (lifted: NonNullable<Measure["lifted"]>): Bi => lifte
 
 /** The days the agency waits before its backstop: set, or the default. */
 export const backstopSetWords = (days: number, dflt: number): Bi => b(`Set to ${days}. Clear it to go back to ${dflt}.`, `محدَّد بـ${days}. امسحوه للعودة إلى ${dflt}.`);
-export const backstopDefaultWords = (dflt: number): Bi => b(`Not set: ${dflt} days.`, `غير محدَّد: ${dflt} أيام.`);
+export const backstopDefaultWords = (dflt: number): Bi => b(`Not set: ${countOf("day", dflt).en}.`, `غير محدَّد: ${countOf("day", dflt).ar}.`);
 /** The terms of sale, with their named place. */
 export const termsOfSaleWords = (terms: Bi): Bi => b(`Terms of sale: ${terms.en}`, `شروط البيع: ${terms.ar}`);

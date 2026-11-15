@@ -1,4 +1,5 @@
-import { type Bi, arDocs, arN } from "../i18n";
+import { countOf, msg, renderBi } from "./msg";
+import type { Bi } from "../i18n";
 import { fmtDate } from "../format";
 import { agenciesOn } from "./env";
 import type { Org } from "./types";
@@ -9,15 +10,15 @@ import type { Org } from "./types";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
-export const verifyQueueWords = (n: number): Bi => b(`${n} ${n === 1 ? "company waits" : "companies wait"} for verification`, `${n === 1 ? "شركة واحدة تنتظر" : `${n} شركات تنتظر`} التوثيق`);
+export const verifyQueueWords = (n: number): Bi => renderBi(msg("admin.verifyQueue", { n: { n } }));
 export const waitingSinceWords = (at: string): Bi => b(`waiting since ${fmtDate(at, "en")}`, `بالانتظار منذ ${fmtDate(at, "ar")}`);
-export const screeningToDecideWords = (n: number): Bi => b(`${n} screening ${n === 1 ? "result" : "results"} to decide: a possible sanctions match or a due diligence finding`, `${n === 1 ? "نتيجة فحص واحدة" : `${n} نتائج فحص`} للبت: تطابق محتمل مع قوائم العقوبات أو نتيجة من العناية الواجبة`);
-export const sourceChangesWords = (n: number): Bi => b(`${n} ${n === 1 ? "change" : "changes"} at a government source the document rules rest on`, `${n === 1 ? "تغيير واحد" : `${n} تغييرات`} في مصدر حكومي تستند إليه قواعد المستندات`);
-export const jobsBehindWords = (n: number): Bi => b(`${n} of Sila's own jobs ${n === 1 ? "is" : "are"} behind`, `${n === 1 ? "مهمة واحدة" : `${n} مهام`} من مهام صلة متأخرة`);
+export const screeningToDecideWords = (n: number): Bi => renderBi(msg("admin.screeningToDecide", { n: { n } }));
+export const sourceChangesWords = (n: number): Bi => renderBi(msg("admin.sourceChanges", { n: { n } }));
+export const jobsBehindWords = (n: number): Bi => renderBi(msg("admin.jobsBehind", { n: { n } }));
 export const sentToCustomsWords = (n: number): Bi => b(`${n} sent to customs`, `${n} مرسلة إلى الجمارك`);
-export const clearAllFilesWords = (n: number): Bi => b(`Clear all ${n} files?`, `مسح كل الملفات (${n})؟`);
+export const clearAllFilesWords = (n: number): Bi => b(`Clear all ${countOf("file", n).en}?`, `مسح كل الملفات (${n})؟`);
 /** How the documents of a type were read: how many fields their senders kept as Sila read them. */
-export const readAgreedWords = (docs: number, agreed: number, total: number): Bi => b(`${docs} ${docs === 1 ? "document" : "documents"} · ${agreed} of ${total} fields as senders stated them`, `${arDocs(docs)} · ${agreed} من ${arN(total, ["حقل واحد", "حقلين", "حقول", "حقلاً"])} كما ذكرها المرسلون`);
+export const readAgreedWords = (docs: number, agreed: number, total: number): Bi => b(`${countOf("document", docs).en} · ${agreed} of ${countOf("field", total).en} as senders stated them`, `${countOf("document", docs).ar} · ${agreed} من ${countOf("field", total, "of").ar} كما ذكرها المرسلون`);
 export const handledByWords = (by?: string): Bi => b(`handled by ${by ?? "Sila"}`, `عالجها ${by ?? "صلة"}`);
 
 /** The organisations Sila's staff see listed and counted: none removed, and the agencies only while they work in Sila

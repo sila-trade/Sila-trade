@@ -1,4 +1,5 @@
-import { type Bi, arFiles, arN, owns, listIn } from "../i18n";
+import { countOf } from "./msg";
+import { type Bi, owns, listIn } from "../i18n";
 import { fmtDate } from "../format";
 import { regimeOf } from "./agency";
 import { POSTS } from "./catalog";
@@ -75,17 +76,17 @@ export const addPersonAtWords = (org: string): Bi => b(`Add a person at ${org}`,
 export const removeFromSilaWords = (org: string): Bi => b(`Remove ${org} from Sila?`, `إزالة ${org} من صلة؟`);
 export const whyDeletedWords = (person: string): Bi => b(`Why ${person}'s account is deleted`, `سبب حذف حساب ${person}`);
 /** A company in the admin's list: the files it is on and its people. */
-export const orgCountsWords = (files?: number, people?: number): Bi => b(`${files !== undefined ? ` · ${files} ${files === 1 ? "file" : "files"}` : ""}${people !== undefined ? ` · ${people} people` : ""}`,
-  `${files !== undefined ? ` · ${arFiles(files)}` : ""}${people !== undefined ? ` · ${arN(people, ["شخص واحد", "شخصان", "أشخاص", "شخصاً"])}` : ""}`);
+export const orgCountsWords = (files?: number, people?: number): Bi => b(`${files !== undefined ? ` · ${countOf("file", files).en}` : ""}${people !== undefined ? ` · ${countOf("person", people).en}` : ""}`,
+  `${files !== undefined ? ` · ${countOf("file", files).ar}` : ""}${people !== undefined ? ` · ${countOf("person", people).ar}` : ""}`);
 /** Closing a company's account: everyone loses access; its declared and cancelled files stay. */
 export const closeAccountWords = (org: string): Bi => b(`Everyone at ${org} loses access, and the company comes off Sila. Its declared and cancelled files stay, as the record the law keeps.`, `يفقد كل من في ${org} صلاحيته وتخرج الشركة من صلة. تبقى ملفاتها المقدَّم بيانها والملغاة سجلاً كما يقتضي القانون.`);
 export const closeTitleWords = (org: string): Bi => b(`Close ${org}'s account on Sila`, `إغلاق حساب ${org} في صلة`);
 /** A post's log of every file sent and view; an officer's counts. */
 export const postLogWords = (post: string): Bi => b(`${post} · every file sent to customs, every view logged`, `${post} · كل ملف مرسل إلى الجمارك، وكل اطلاع مسجّل`);
 export const officerCountsWords = (views: number, reviews: number, questions: number): Bi[] => [
-  b(`${views} view${views === 1 ? "" : "s"}`, arN(views, ["اطلاع واحد", "اطلاعان", "اطلاعات", "اطلاعاً"])),
-  b(`${reviews} review${reviews === 1 ? "" : "s"}`, arN(reviews, ["مراجعة واحدة", "مراجعتان", "مراجعات", "مراجعة"])),
-  b(`${questions} question${questions === 1 ? "" : "s"}`, arN(questions, ["سؤال واحد", "سؤالان", "أسئلة", "سؤالاً"])),
+  countOf("view", views),
+  countOf("review", reviews),
+  countOf("question", questions),
 ];
 
 /** Adding the first person at a company opens its account. */

@@ -1,6 +1,7 @@
+import { countOf } from "./msg";
 import { fmtDate } from "../format";
 import { checked as ddChecked, domainOf } from "./diligence";
-import { type Bi, arDocsOf, listIn } from "../i18n";
+import { type Bi, listIn } from "../i18n";
 import { DOC, POSTS, RULES } from "./catalog";
 import { forAgency } from "./agency";
 import { creditAsks } from "./bank";
@@ -375,9 +376,9 @@ function seedWorld(nowIso: string): State {
     st.mails.push({ id, at: at(day, hour), to, email, subject, shipment, token });
   // the count is the request's own: what the supplier owes on the file
   const asked = (id: string) => st.requests.find((r) => r.id === id)!.keys.length;
-  mail("ML-01", "ningbo", "chen.wei@everbright-light.cn", -1, 11, b(`Gulf Horizon Trading is waiting for ${asked("REQ-0412")} documents · SF-26-0412`, `الأفق الخليجي بانتظار ${arDocsOf(asked("REQ-0412"))} · SF-26-0412`), "SF-26-0412", "t-0412");
+  mail("ML-01", "ningbo", "chen.wei@everbright-light.cn", -1, 11, b(`Gulf Horizon Trading is waiting for ${asked("REQ-0412")} documents · SF-26-0412`, `الأفق الخليجي بانتظار ${countOf("document", asked("REQ-0412"), "of").ar} · SF-26-0412`), "SF-26-0412", "t-0412");
   mail("ML-02", "gma", "do@gulfmaritime.com.kw", -1, 11, b("Gulf Horizon Trading is waiting for the delivery order · SF-26-0412", "الأفق الخليجي بانتظار إذن التسليم · SF-26-0412"), "SF-26-0412", "t-0412-a");
-  mail("ML-03", "izmir", "export@izmirsteel.com.tr", -6, 10, b(`Al-Mirqab Brokerage is waiting for ${asked("REQ-0405")} documents · SF-26-0405`, `المرقاب للتخليص بانتظار ${arDocsOf(asked("REQ-0405"))} · SF-26-0405`), "SF-26-0405", "izm-7f3k2");
+  mail("ML-03", "izmir", "export@izmirsteel.com.tr", -6, 10, b(`Al-Mirqab Brokerage is waiting for ${asked("REQ-0405")} documents · SF-26-0405`, `المرقاب للتخليص بانتظار ${countOf("document", asked("REQ-0405"), "of").ar} · SF-26-0405`), "SF-26-0405", "izm-7f3k2");
   mail("ML-05", "qibla", "d.alajmi@qiblabank.com.kw", -16, 12, b("Kuwait Auto Parts asks you for the letter of credit · SF-26-0415", "الكويت لقطع الغيار تطلب منكم الاعتماد المستندي · SF-26-0415"), "SF-26-0415", "t-0415-bank");
   mail("ML-04", "wafra", "bader@alwafra.com.kw", -2, 15, b("Al-Mirqab Brokerage is waiting for the air waybill · SF-26-0409", "المرقاب للتخليص بانتظار وثيقة الشحن الجوي · SF-26-0409"), "SF-26-0409", "t-0409");
   st.mails.sort((x, y) => y.at.localeCompare(x.at));
@@ -602,8 +603,8 @@ function buildShipment(st: State, d: Def, at: (days: number, hour?: number) => s
     const to = [d.broker, ...(s.customs.shared ? ["kgac", ...Object.values(st.orgs).filter((o) => o.kind === "agency" && forAgency(st, s, o)).map((o) => o.id)] : [])];
     s.releases = [{ id: `RL-${s.id.slice(-4)}`, at: last, org: d.importer, by: signer(d.importer), to, docs: on }];
     const n = on.length;
-    addEvent(s, last, b(`Sent ${n} document${n === 1 ? "" : "s"} to ${listIn(to.map((o) => (o === "kgac" ? `Customs (${POSTS[s.post].name.en})` : st.orgs[o].short.en)), "en")}`,
-      `أرسل ${arDocsOf(n, true)} إلى ${listIn(to.map((o) => (o === "kgac" ? `الجمارك (${POSTS[s.post].name.ar})` : st.orgs[o].short.ar)), "ar")}`), imp.short);
+    addEvent(s, last, b(`Sent ${countOf("document", n).en} to ${listIn(to.map((o) => (o === "kgac" ? `Customs (${POSTS[s.post].name.en})` : st.orgs[o].short.en)), "en")}`,
+      `أرسل ${countOf("document", n, "obj").ar} إلى ${listIn(to.map((o) => (o === "kgac" ? `الجمارك (${POSTS[s.post].name.ar})` : st.orgs[o].short.ar)), "ar")}`), imp.short);
   }
   if (d.reviewed !== undefined) {
     s.customs.reviewed = { by: "p-noura", at: at(d.reviewed, 10) };

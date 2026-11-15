@@ -1,5 +1,7 @@
 import { hasArrived } from "./arrival";
-import { msg, renderBi } from "./msg";
+import { countOf, fragment, msg, renderBi } from "./msg";
+/** "batch" or "batches" before their numbers, in both languages */
+const batchWord = (n: number) => fragment(msg("word.batch", { n: { n } }));
 import type { Bi } from "../i18n";
 import { HOME } from "./home";
 import { clock, demoHash, digest, eblOn, fabricating, newId } from "./env";
@@ -1269,8 +1271,8 @@ function weightMismatch(s: Pick<Shipment, "mode" | "billKind">, all: Doc[]): Bi 
   }
   const rest = ds.filter((d) => d !== odd), ref = rest[0];
   const dkg = kgOff && kgOf(odd) && kgOf(ref) ? kgOf(odd) - kgOf(ref) : 0, dpk = pkOff && pkOf(odd) && pkOf(ref) ? pkOf(odd) - pkOf(ref) : 0;
-  const diffEn = [dkg ? `${fmt(Math.abs(dkg))} kg ${dkg > 0 ? "more" : "less"}` : "", dpk ? `${fmt(Math.abs(dpk))} package${Math.abs(dpk) === 1 ? "" : "s"} ${dpk > 0 ? "more" : "fewer"}` : ""].filter(Boolean).join(" and ");
-  const diffAr = listIn([dkg ? `${dkg > 0 ? "بزيادة" : "بنقص"} ${fmt(Math.abs(dkg))} كغ` : "", dpk ? `${dpk > 0 ? "بزيادة" : "بنقص"} ${fmt(Math.abs(dpk))} طرد` : ""].filter(Boolean), "ar");
+  const diffEn = [dkg ? `${fmt(Math.abs(dkg))} kg ${dkg > 0 ? "more" : "less"}` : "", dpk ? `${countOf("package", Math.abs(dpk)).en} ${dpk > 0 ? "more" : "fewer"}` : ""].filter(Boolean).join(" and ");
+  const diffAr = listIn([dkg ? `${dkg > 0 ? "بزيادة" : "بنقص"} ${fmt(Math.abs(dkg))} كغ` : "", dpk ? `${dpk > 0 ? "بزيادة" : "بنقص"} ${countOf("package", Math.abs(dpk), "of").ar}` : ""].filter(Boolean), "ar");
   return {
     en: `The ${name(odd).en} states ${says(odd).en}, while the ${rest.map((d) => name(d).en).join(" and ")} state ${says(ref).en}. That is ${diffEn}.`,
     ar: `الوارد في ${name(odd).ar} ${says(odd).ar}، بينما الوارد في ${listIn(rest.map((d) => name(d).ar), "ar")} ${says(ref).ar}، أي ${diffAr}.`,
@@ -1318,14 +1320,14 @@ function lawBars(st: Pick<State, "docs" | "orgs"> & Partial<Pick<State, "measure
     const ex = s.docs.map((id) => st.docs[id]).filter((d): d is Doc => d?.type === "VEHEX").sort((a, c) => c.at.localeCompare(a.at))[0];
     out.push(old.length && ex
       ? { key: "vehicle-age", label, state: "pass", docs: [inv.id, ex.id],
-        detail: b(`Line ${num(old)}: made in ${made(old)}, more than ${max} years before ${by}, exempted by the Ministry of Commerce and Industry, decision ${ex.number} (${law.en})`, `البند ${num(old)}: صُنع في ${made(old)}، قبل ${by} بأكثر من ${max} سنوات، واستثنته وزارة التجارة والصناعة بالقرار ${ex.number} (${law.ar})`) }
+        detail: b(`Line ${num(old)}: made in ${made(old)}, more than ${countOf("year", max).en} before ${by}, exempted by the Ministry of Commerce and Industry, decision ${ex.number} (${law.en})`, `البند ${num(old)}: صُنع في ${made(old)}، قبل ${by} بأكثر من ${countOf("year", max, "of").ar}، واستثنته وزارة التجارة والصناعة بالقرار ${ex.number} (${law.ar})`) }
       : old.length
       ? { key: "vehicle-age", label, state: "fail", docs: [inv.id],
         bars: b("The Ministry of Commerce and Industry's exemption lifts it, recorded with its decision; an invoice that states the year wrongly is corrected by the supplier.", "يرفعه استثناء وزارة التجارة والصناعة مسجلاً بقرارها، ويصحح المورد الفاتورة إن ذكرت سنة الصنع خطأً."),
-        detail: b(`Line ${num(old)}: made in ${made(old)}, more than ${max} years before ${by}. ${r.unmet?.what.en ?? ""} (${law.en})`, `البند ${num(old)}: صُنع في ${made(old)}، قبل ${by} بأكثر من ${max} سنوات. ${r.unmet?.what.ar ?? ""} (${law.ar})`) }
+        detail: b(`Line ${num(old)}: made in ${made(old)}, more than ${countOf("year", max).en} before ${by}. ${r.unmet?.what.en ?? ""} (${law.en})`, `البند ${num(old)}: صُنع في ${made(old)}، قبل ${by} بأكثر من ${countOf("year", max, "of").ar}. ${r.unmet?.what.ar ?? ""} (${law.ar})`) }
       : unknown.length
         ? { key: "vehicle-age", label, state: "pending", docs: [inv.id], detail: b(`The invoice gives no year of manufacture for line ${num(unknown)}`, `لا تذكر الفاتورة سنة الصنع للبند ${num(unknown)}`) }
-        : { key: "vehicle-age", label, state: "pass", docs: [inv.id], detail: b(`Made in ${made(lines)}: within ${max} years of ${by} (${law.en})`, `صُنعت في ${made(lines)}: ضمن ${max} سنوات من ${by} (${law.ar})`) });
+        : { key: "vehicle-age", label, state: "pass", docs: [inv.id], detail: b(`Made in ${made(lines)}: within ${countOf("year", max).en} of ${by} (${law.en})`, `صُنعت في ${made(lines)}: ضمن ${countOf("year", max, "of").ar} من ${by} (${law.ar})`) });
   }
   // a ban the deciding body put on these goods: its measure, with its reference; the decision stays the body's
   const bans = measuresOn(st, s).filter((m) => m.action === "ban");
@@ -1420,15 +1422,15 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
       const detail = fileBad.length
         ? b(`${listIn(fileBad.map((l) => l.hs || "No code"), "en", { and: false })} on the file ${fileBad.length === 1 ? "isn't a line" : "aren't lines"} of Kuwait's tariff: correct the file's goods`, `${listIn(fileBad.map((l) => l.hs || "بلا رمز"), "ar", { and: false })} في الملف ${fileBad.length === 1 ? "ليس بنداً" : "ليست بنوداً"} في التعرفة الكويتية: صحّحوا بضاعة الملف`)
         : short.length
-        ? b(`${listIn(short.map((l) => `${l.hs} (${l.hs.length} digits)`), "en", { and: false })} on the invoice: the file declares its own 12-digit line of Kuwait's tariff`, `${listIn(short.map((l) => `${l.hs} (${l.hs.length} أرقام)`), "ar", { and: false })} في الفاتورة: يصرّح الملف ببنده من التعرفة الكويتية المؤلف من 12 رقماً`)
+        ? b(`${listIn(short.map((l) => `${l.hs} (${countOf("digit", l.hs.length).en})`), "en", { and: false })} on the invoice: the file declares its own 12-digit line of Kuwait's tariff`, `${listIn(short.map((l) => `${l.hs} (${countOf("digit", l.hs.length).ar})`), "ar", { and: false })} في الفاتورة: يصرّح الملف ببنده من التعرفة الكويتية المؤلف من 12 رقماً`)
         : unknown.length
           ? b(`${listIn(unknown.map((l) => l.hs), "en", { and: false })} on the invoice ${unknown.length === 1 ? "isn't a line" : "aren't lines"} of Kuwait's tariff: the file declares its own`, `${listIn(unknown.map((l) => l.hs), "ar", { and: false })} في الفاتورة ${unknown.length === 1 ? "ليس بنداً" : "ليست بنوداً"} في التعرفة الكويتية: يصرّح الملف ببنده`)
           : banned.length
             ? (() => { const by = [...new Map(banned.flatMap((l) => barredBy(lineOf(l.hs)!)).map((x) => [x.en, x])).values()];
               return b(`${listIn(banned.map((l) => l.hs), "en", { and: false })}: import prohibited (${listIn(by.map((x) => x.en), "en", { and: false })})`, `${listIn(banned.map((l) => l.hs), "ar", { and: false })}: الاستيراد ممنوع (${listIn(by.map((x) => x.ar), "ar", { and: false })})`); })()
             : tariffReady()
-              ? b(n === 1 ? "1 line, found in Kuwait's tariff" : `${n} lines, all found in Kuwait's tariff`, n === 1 ? "بند واحد، موجود في التعرفة الكويتية" : n === 2 ? "بندان، كلاهما في التعرفة الكويتية" : `${n} بنود، جميعها في التعرفة الكويتية`)
-              : b(n === 1 ? "1 line, 12 digits" : `${n} lines, all 12 digits`, n === 1 ? "بند واحد، 12 رقماً" : n === 2 ? "بندان، كلاهما 12 رقماً" : `${n} بنود، جميعها 12 رقماً`);
+              ? renderBi(msg("check.tariffLines", { n: { n } }))
+              : renderBi(msg("check.tariffDigits", { n: { n } }));
       checks.push({ key: "hs", label, state: fileBad.length || banned.length ? "fail" : short.length || unknown.length ? "warn" : "pass", detail,
         // (a file line to correct sends nothing back: the classification is the file's)
         docs: fileBad.length ? [] : [inv.id] });
@@ -1483,7 +1485,7 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
         // (one sentence: each note after the first starts in lower case, "…should be 2; container BCLU4012246…", manual
         // run M1 F23)
         detail: bad.length ? b(bad.map((x, i) => (i ? lowerFirst(x.en) : x.en)).join("; "), bad.map((x) => x.ar).join("؛ "))
-          : b(listIn([serial ? `Air waybill ${tr.number}` : "", boxes.length ? `container${boxes.length > 1 ? "s" : ""} ${listIn(boxes, "en", { and: false })}` : ""].filter(Boolean), "en", { and: false }) + ": check digits hold",
+          : b(listIn([serial ? `Air waybill ${tr.number}` : "", boxes.length ? `${fragment(msg("word.container", { n: { n: boxes.length } })).en} ${listIn(boxes, "en", { and: false })}` : ""].filter(Boolean), "en", { and: false }) + ": check digits hold",
             listIn([serial ? `وثيقة الشحن الجوي ${tr.number}` : "", boxes.length ? `الحاويات ${listIn(boxes, "ar", { and: false })}` : ""].filter(Boolean), "ar", { and: false }) + ": أرقام التحقق سليمة"),
         docs: [tr.id] });
     }
@@ -1572,14 +1574,14 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
       const leftOut = named.length ? foodBatches.filter((x) => !named.some((n) => n.trim() === x)) : [];
       const name = docOn(s, "HEALTH", "short");
       const bad = [
-        ...(other.length ? [b(`${docRef(name, hc.number).en} names batch${other.length > 1 ? "es" : ""} ${listIn(other, "en", { and: false })}, not on ${batched.en} (${listIn(packed, "en", { and: false })})`, `${docRef(name, hc.number).ar} تذكر التشغيلة ${listIn(other, "ar", { and: false })}، وليست في ${batched.ar} (${listIn(packed, "ar", { and: false })})`)] : []),
+        ...(other.length ? [b(`${docRef(name, hc.number).en} names ${batchWord(other.length).en} ${listIn(other, "en", { and: false })}, not on ${batched.en} (${listIn(packed, "en", { and: false })})`, `${docRef(name, hc.number).ar} تذكر ${batchWord(other.length).ar} ${listIn(other, "ar", { and: false })}، وليست في ${batched.ar} (${listIn(packed, "ar", { and: false })})`)] : []),
         ...(late ? [other.length ? b(`dated ${fmtDate(hc.date!, "en")}, after the goods left on ${fmtDate(left!, "en")}`, `ومؤرخة في ${fmtDate(hc.date!, "ar")}، بعد خروج البضاعة في ${fmtDate(left!, "ar")}`)
           : b(`${docRef(name, hc.number).en} is dated ${fmtDate(hc.date!, "en")}, after the goods left on ${fmtDate(left!, "en")}`, `${docRef(name, hc.number).ar} مؤرخة في ${fmtDate(hc.date!, "ar")}، بعد خروج البضاعة في ${fmtDate(left!, "ar")}`)] : []),
       ];
       // (the certificate named once: what follows says "it")
       const it = () => (bad.length ? b("it", "") : b(`${docRef(name, hc.number).en}`, `${docRef(name, hc.number).ar}`));
       if (early) { const w = it(); bad.push(b(`${w.en} is dated ${fmtDate(hc.date!, "en")}, before the goods were made (${fmtDate(made!, "en")})`, `${w.ar ? `${w.ar} ` : ""}مؤرخة في ${fmtDate(hc.date!, "ar")}، قبل إنتاج البضاعة (${fmtDate(made!, "ar")})`)); }
-      if (leftOut.length) { const w = it(); bad.push(b(`${w.en} doesn't name batch${leftOut.length > 1 ? "es" : ""} ${listIn(leftOut, "en", { and: false })} on ${batched.en}`, `${w.ar ? `${w.ar} ` : ""}لا تذكر التشغيلة ${listIn(leftOut, "ar", { and: false })} المذكورة في ${batched.ar}`)); }
+      if (leftOut.length) { const w = it(); bad.push(b(`${w.en} doesn't name ${batchWord(leftOut.length).en} ${listIn(leftOut, "en", { and: false })} on ${batched.en}`, `${w.ar ? `${w.ar} ` : ""}لا تذكر ${batchWord(leftOut.length).ar} ${listIn(leftOut, "ar", { and: false })} المذكورة في ${batched.ar}`)); }
       if (packed.length && named.length || left || early) checks.push({ key: "certificate-goods", label: b("Health certificate is for these goods", "الشهادة الصحية لهذه البضاعة"), state: bad.length ? "fail" : "pass",
         detail: bad.length ? b(bad.map((x) => x.en).join("; "), bad.map((x) => x.ar).join("؛ "))
           : b(`${hc.number}${named.length ? `: batches ${listIn(named, "en", { and: false })}` : ""}${left ? `; issued before the goods left` : ""}`, `${hc.number}${named.length ? `: التشغيلات ${listIn(named, "ar", { and: false })}` : ""}${left ? `؛ صدرت قبل خروج البضاعة` : ""}`),
@@ -1599,8 +1601,8 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
       const without = packed.filter((x) => !named.has(x)), other = [...named].filter((x) => !packed.includes(x));
       const list = (xs: string[], l: "en" | "ar") => xs.join(l === "en" ? ", " : "، ");
       const bad = [
-        ...(without.length ? [b(`batch${without.length > 1 ? "es" : ""} ${list(without, "en")} on ${batched.en} ${without.length > 1 ? "have" : "has"} no certificate of analysis`, `لا تذكر أي شهادة تحليل التشغيلة ${list(without, "ar")} الواردة في ${batched.ar}`)] : []),
-        ...(other.length ? [b(`the certificate of analysis names batch${other.length > 1 ? "es" : ""} ${list(other, "en")}, not on ${batched.en}`, `تذكر شهادة التحليل التشغيلة ${list(other, "ar")}، وليست في ${batched.ar}`)] : []),
+        ...(without.length ? [b(`${batchWord(without.length).en} ${list(without, "en")} on ${batched.en} ${without.length > 1 ? "have" : "has"} no certificate of analysis`, `لا تذكر أي شهادة تحليل ${batchWord(without.length).ar} ${list(without, "ar")} الواردة في ${batched.ar}`)] : []),
+        ...(other.length ? [b(`the certificate of analysis names ${batchWord(other.length).en} ${list(other, "en")}, not on ${batched.en}`, `تذكر شهادة التحليل ${batchWord(other.length).ar} ${list(other, "ar")}، وليست في ${batched.ar}`)] : []),
       ];
       checks.push({ key: "analysis-batches", label: b("A certificate of analysis for each batch", "شهادة تحليل لكل تشغيلة"), state: bad.length ? "fail" : "pass",
         detail: bad.length ? b(upperFirst(bad.map((x) => x.en).join("; ")), bad.map((x) => x.ar).join("؛ ")) : b(`Batches ${list(packed, "en")}`, `التشغيلات ${list(packed, "ar")}`),
@@ -1772,7 +1774,7 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
         const own = d.id === coo?.id && (d.form === "gcc" || d.form === "arab") ? cooLines(d, s.lines) : undefined;
         const mine = own ? s.lines.filter((l, i) => own[i] || originGroup(l.origin) === d.form).length : s.lines.length;
         if (own && own.filter(Boolean).length < d.lines!.length) diffs.push({ doc: d.id, text: b(`${on.en.charAt(0).toUpperCase()}${on.en.slice(1)} lists goods the file doesn't declare`, `في ${on.ar} بضائع لا يصرّح بها الملف`) });
-        else if (d.lines!.length !== mine) diffs.push({ doc: d.id, also: parts.map((p) => p.id), text: b(`The file declares ${mine} line${mine === 1 ? "" : "s"}${own ? ` of ${d.form === "gcc" ? "GCC" : "Arab"} origin` : ""}; ${on.en} has ${d.lines!.length}`, `بنود الملف${own ? (d.form === "gcc" ? " من منشأ خليجي" : " من منشأ عربي") : ""} ${mine}، وبنود ${on.ar} ${d.lines!.length}`) });
+        else if (d.lines!.length !== mine) diffs.push({ doc: d.id, also: parts.map((p) => p.id), text: b(`The file declares ${countOf("tariffLine", mine).en}${own ? ` of ${d.form === "gcc" ? "GCC" : "Arab"} origin` : ""}; ${on.en} has ${d.lines!.length}`, `بنود الملف${own ? (d.form === "gcc" ? " من منشأ خليجي" : " من منشأ عربي") : ""} ${mine}، وبنود ${on.ar} ${d.lines!.length}`) });
         s.lines.forEach((l, i) => {
           const x = own ? own[i] : d.lines![i];
           if (!x) return;
@@ -2044,7 +2046,7 @@ function reuseCheck(st: Pick<State, "docs" | "shipments">, s: Shipment): Check {
       : b(`Invoice ${d.number} ships in partial shipments: this is the first`, `الفاتورة ${d.number} مشحونة على شحنات جزئية: هذه أولاها`); });
     const rest = mine.filter((d) => !parted.includes(d));
     const alone = !rest.length ? [] : [rest.length === 1 ? b(`${rest[0].number} appears only on this file`, `${rest[0].number} لا يظهر إلا في هذا الملف`)
-      : b(`None of the ${rest.length} documents is on another file`, `لا يظهر أيٌّ من المستندات (${rest.length}) في ملف آخر`)];
+      : b(`None of the ${countOf("document", rest.length).en} is on another file`, `لا يظهر أيٌّ من المستندات (${rest.length}) في ملف آخر`)];
     const said = [...lots, ...alone];
     return { key: "duplicate", label, state: "pass", docs: mine.map((d) => d.id),
       detail: b(said.map((x, i) => (i ? lowerFirst(x.en) : x.en)).join("; "), said.map((x) => x.ar).join("؛ ")) };

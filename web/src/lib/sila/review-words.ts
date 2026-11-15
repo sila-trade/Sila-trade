@@ -1,3 +1,4 @@
+import { countOf, msg, renderBi } from "./msg";
 import { type Bi, owns, listIn } from "../i18n";
 import { fmtDate } from "../format";
 import type { reviewSummary } from "./review";
@@ -11,10 +12,10 @@ import type { State } from "./types";
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
 /** Applications still being completed, folded to one line. */
-export const stillCompletingWords = (n: number): Bi => b(`${n} still completing ${n === 1 ? "its application" : "their applications"}`, `${n} ${n === 1 ? "شركة تستكمل طلبها" : "شركات تستكمل طلباتها"}`);
+export const stillCompletingWords = (n: number): Bi => renderBi(msg("review.stillCompleting", { n: { n } }));
 /** What an application still being completed lacks: a supplier its checklist, a Kuwaiti company its papers. */
 export const stillToGiveWords = (supplier: boolean, papersLeft: number): Bi => supplier ? b("hasn't given its checklist yet", "لم تقدّم قائمتها بعد")
-  : b(`${papersLeft} ${papersLeft === 1 ? "paper" : "papers"} still to upload`, `${papersLeft} ${papersLeft === 1 ? "ورقة" : "أوراق"} لم تُرفع بعد`);
+  : b(`${countOf("paper", papersLeft).en} still to upload`, `${countOf("paper", papersLeft).ar} لم تُرفع بعد`);
 /** A broker's own licence, confirmed for the person. */
 export const brokerLicenceWords = (person: Bi): Bi => b(`${owns(person.en)} broker licence`, `رخصة ${person.ar} للتخليص الجمركي`);
 /** Another company on Sila by the same name: the same one twice, or one passing as another. */
@@ -27,7 +28,7 @@ export const checkedWithIssuerWords = (st: Pick<State, "people">, done: { by: st
 /** The papers still to check with their issuers before the company can be verified. */
 export const checkPapersWords = (papers: Bi[]): Bi => b(`Check each paper with its issuer to verify: ${listIn(papers.map((p) => p.en), "en", { and: false })}.`, `تحقّقوا من كل ورقة لدى الجهة المصدرة للتوثيق: ${listIn(papers.map((p) => p.ar), "ar", { and: false })}.`);
 /** Verifying over a high finding: the reviewer says why, on the record with their name. */
-export const highFindingsWords = (n: number): Bi => b(`${n} ${n === 1 ? "finding weighs" : "findings weigh"} high. Say why you verify it. It stays on the record with your name.`, `${n === 1 ? "نتيجة واحدة وزنها عالٍ" : `${n} نتائج وزنها عالٍ`}. اذكروا سبب التوثيق، ويبقى في السجل باسمكم.`);
+export const highFindingsWords = (n: number): Bi => renderBi(msg("review.highFindings", { n: { n } }));
 
 /** Sila's checks on an application in one line: what weighs high, medium, is to check by hand, still coming, passed. */
 export function reviewLineWords(n: ReturnType<typeof reviewSummary>): Bi {

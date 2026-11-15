@@ -1,5 +1,6 @@
 // The document form's rules, apart from its screen (components/sila/entry.tsx): where a form starts, what it asks and
 // refuses, and what it sends. In the core, so the rules are tested where they are kept.
+import { countOf } from "./msg";
 import { homeAt, kwDay } from "../format";
 import type { Entered } from "./actions";
 import { DOC_GROUPS, incotermOf, isBill, POSTS, TRANSPORT_ITEMS } from "./catalog";
@@ -149,8 +150,8 @@ export function entryProblem(type: DocType, e: Entered, tx: (en: string, ar: str
   const long = tooLong(e);
   if (long) {
     const [en, ar] = FIELD_NAMES[long.key];
-    return tx(`${long.line !== undefined ? `Line ${long.line + 1}: ` : ""}${long.line !== undefined ? lowerFirst(en) : en} is longer than Sila takes (${long.max} characters): shorten it.`,
-      `${long.line !== undefined ? `البند ${long.line + 1}: ` : ""}النص في حقل «${ar}» أطول مما تقبله صلة (${long.max} حرفاً): اختصروه.`);
+    return tx(`${long.line !== undefined ? `Line ${long.line + 1}: ` : ""}${long.line !== undefined ? lowerFirst(en) : en} is longer than Sila takes (${countOf("character", long.max).en}): shorten it.`,
+      `${long.line !== undefined ? `البند ${long.line + 1}: ` : ""}النص في حقل «${ar}» أطول مما تقبله صلة (${countOf("character", long.max).ar}): اختصروه.`);
   }
   const over = overLimit(e, tx);
   if (over) return over;

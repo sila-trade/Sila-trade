@@ -1,4 +1,5 @@
-import { type Bi, arDaysOf, enDays, lowerFirst } from "../i18n";
+import { countOf } from "./msg";
+import { type Bi, lowerFirst } from "../i18n";
 import { HOME as HOME_SITE } from "./home";
 import { COUNTRY, DOC } from "./catalog";
 import { alertsOf, usListsOf, usListsOnly } from "./kyb";
@@ -57,7 +58,7 @@ export function findingOf(c: DdCheck, o?: Org): { title: Bi; lines: Bi[]; means?
       means: b("The address can't be the company's.", "لا يمكن أن يكون العنوان للشركة.") };
     if (c.throwaway) return { title: b("E-mail on a throwaway service", "بريد على خدمة مؤقتة"), lines: [b(`Mail for ${domain} goes to ${c.throwaway}, where anyone can make an inbox for a day`, `يصل بريد ${domain} إلى ${c.throwaway}، حيث يمكن لأي شخص إنشاء صندوق بريد ليوم واحد`)],
       means: b("The address isn't a company's.", "العنوان ليس لشركة.") };
-    if (c.ageDays !== undefined) return { title: b("New e-mail domain", "نطاق بريد جديد"), lines: [b(`${domain} was registered ${enDays(c.ageDays)} ago`, `سُجّل ${domain} قبل ${arDaysOf(c.ageDays)}`)],
+    if (c.ageDays !== undefined) return { title: b("New e-mail domain", "نطاق بريد جديد"), lines: [b(`${domain} was registered ${countOf("day", c.ageDays).en} ago`, `سُجّل ${domain} قبل ${countOf("day", c.ageDays, "of").ar}`)],
       means: b("An established company's domain is usually years old; a new one is worth asking about.", "نطاق الشركة القائمة يكون عادةً قديماً بسنوات، والجديد يستحق السؤال عنه.") };
   }
   if (c.key === "pep" && c.state === "found") return { title: b("Someone at the company may hold public office", "قد يشغل شخص في الشركة منصباً عاماً"), lines: [c.note],
@@ -404,7 +405,7 @@ export function riskOf(o?: Org): { risk: Risk; level: DdLevel; factors: Factor[]
   if (dismissed(dom)) { /* the reviewer looked: not a concern */ }
   else if (dom?.reserved || dom?.exists === false || dom?.throwaway) f.push({ risk: "high", on: "domain", text: domainFail(o, dom) });
   else if (dom?.freeMail) f.push({ risk: "medium", on: "domain", text: b("It writes from a free mail service, not a company domain", "تراسل من خدمة بريد مجانية لا من نطاق شركة") });
-  else if (dom?.ageDays !== undefined && dom.ageDays < 183) f.push({ risk: "medium", on: "domain", text: b(`Its e-mail domain was registered ${enDays(dom.ageDays)} ago`, `سُجّل نطاق بريدها قبل ${arDaysOf(dom.ageDays)}`) });
+  else if (dom?.ageDays !== undefined && dom.ageDays < 183) f.push({ risk: "medium", on: "domain", text: b(`Its e-mail domain was registered ${countOf("day", dom.ageDays).en} ago`, `سُجّل نطاق بريدها قبل ${countOf("day", dom.ageDays, "of").ar}`) });
 
   // the papers it gave: each thing found on them
   const papers = check(o, "papers");

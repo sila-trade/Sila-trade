@@ -1,3 +1,4 @@
+import { msg, renderBi } from "./msg";
 import { fmtDate, fmtFils, fmtNum } from "../format";
 import { HOME } from "./home";
 import { listBi, termsIn, unitIn, type Bi, type Lang, listIn } from "../i18n";
@@ -153,8 +154,7 @@ export function dutySaid(st: State, s: Shipment, { tx, lang }: Words): string | 
   // (two suppliers' certificates read together carry both numbers: "under certificates A and B", never "certificate A, B";
   // audit of 15 November)
   const nums = (coo?.number ?? "").split(/\s*,\s*/).filter(Boolean);
-  if (!owed) return tx(`None, as the goods are of GCC origin${nums.length ? ` under certificate${nums.length > 1 ? "s" : ""} ${listIn(nums, "en")}` : ""}`,
-    `لا رسوم، فالبضاعة من منشأ خليجي${nums.length ? ` بموجب ${nums.length === 1 ? "الشهادة" : nums.length === 2 ? "الشهادتين" : "الشهادات"} ${listIn(nums, "ar")}` : ""}`);
+  if (!owed) return renderBi(msg("filing.gccNone", { n: { n: nums.length }, nums: { list: nums.map((code) => ({ code })) } }))[lang];
   return claim!.state === "fail" ? tx(`About ${fmtFils(owed, "en")}: the duty-free claim isn't met`, `نحو ${fmtFils(owed, "ar")}: لم يثبت الإعفاء`)
     : tx(`None once the certificate of origin backs the duty-free claim. About ${fmtFils(owed, "en")} otherwise`, `لا رسوم بعد أن تثبت شهادة المنشأ الإعفاء، ونحو ${fmtFils(owed, "ar")} دونها`);
 }

@@ -55,22 +55,48 @@ const composedIn = (src) => [...src.matchAll(TEXT)].filter((m) => m[2]?.includes
 const nowComposed = Object.fromEntries(files(path.join(root, CORE)).filter((f) => !/msg(-format|-catalogue)?\.ts$|\.test\.ts$/.test(f))
   .map((f) => [path.relative(root, f), composedIn(fs.readFileSync(f, "utf8"))]).filter(([, n]) => n));
 const totalComposed = Object.values(nowComposed).reduce((a, b) => a + b, 0);
+// the core: counts built by hand, a plural's ending picked by the number ("document${n > 1 ? "s" : ""}"), an Arabic
+// count's word picked or written after the number ("${n} مستندات", "n === 1 ? "مستند واحد" : …"), where the catalogue's
+// count message says it in every form (msg.ts countOf): "11 مستندات" and "2 مرات" were said this way
+const AR_PLURALS = "مستندات|مستنداً|ملفات|ملفاً|أيام|يوماً|سنوات|شهادات|بنود|بنداً|أسطر|طلبات|حاويات|طرود|نسخ|أصول|مشكلات|خطوات|شركات|أشخاص|مقاعد|رسائل|ساعات|أسابيع|أشهر|مهام|تغييرات|حقول|أوراق|مصادر|نتائج|مرات|أصناف|طرازات|فحوص|شحنات|سنة|مرة|شركة|حرفاً|أحرف|حروف|رقماً|أرقام";
+const HAND_COUNT = [
+  /(?:===?|!==?|>=?|<=?)\s*[0-9]\s*\?\s*"(?:s|es|ies|y)?"\s*:\s*"(?:s|es|ies|y)?"/g,
+  /===?\s*1\s*\?\s*"[^"]*\s(?:واحد|واحدة|واحداً)"/g,
+  // (a number, then its noun picked by the same number: "${n} ${n === 1 ? "paper" : "papers"}", "${n} more ${n === 1 ?
+  // "file" : "files"}"; a verb or a pronoun agreeing with it, "is" or "are", is another matter)
+  /\$\{\s*([\w.]+)\s*\}\s(?:[a-z]+\s)?\$\{\s*\1\s*(?:===?|>|!==?)\s*1\s*\?\s*"(?!(?:is|are|was|were|has|have)")/g,
+  /\$\{\s*([\w.]+)\s*\}\s\$\{\s*\1\s*(?:===?|>|!==?)\s*1\s*\?\s*"[\u0621-\u064A ]+"/g,
+  // (an English plural after a bare number, "${n} steps", which reads "1 steps")
+  /\$\{\s*[\w.]*(?:\.length|\b(?:n|k|m|days|max|min|total|count|num|done|fixing|calls|files|caught|dflt|left|more|others|years))\s*\}\s(?:[a-z]+\s)?(?:documents|files|steps|days|years|lines|companies|problems|items|checks|fields|papers|sources|codes|packages|originals|certificates|messages|characters|digits|people|shipments|batches|containers|times|matches|changes|views|reviews|questions|findings|results)\b/g,
+  /\$\{\s*([\w.]+)\s*\}\s(?:[a-z]+\s)?(?:document|file|field|code|step|check|source|paper)\$\{\s*\1\s*(?:===?|>|!==?)\s*1\s*\?/g,
+  // (a number: a count's name, or a length; a company's or a person's name before "أصول" is no count)
+  new RegExp(`\\$\\{\\s*[\\w.]*(?:\\.length|\\b(?:n|k|m|days|max|min|total|count|num|done|fixing|calls|files|caught|dflt|left|more|others|years)|Days|Count|Max|Min)\\s*\\} ?(?:${AR_PLURALS})(?![\\u0621-\\u064A])`, "g"),
+];
+const countsIn = (src) => src.split("\n").filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l)).reduce((n, l) => n + HAND_COUNT.reduce((k, re) => k + [...l.matchAll(re)].length, 0), 0);
+const nowCounts = Object.fromEntries(files(path.join(root, CORE)).filter((f) => !/msg(-format|-catalogue)?\.ts$|\.test\.ts$/.test(f))
+  .map((f) => [path.relative(root, f), countsIn(fs.readFileSync(f, "utf8"))]).filter(([, n]) => n));
+const totalCounts = Object.values(nowCounts).reduce((a, b) => a + b, 0);
+const wasCounts = was.counts ?? { total: totalCounts, files: nowCounts };
+const overCounts = Object.entries(nowCounts).filter(([f, n]) => n > (wasCounts.files[f] ?? 0));
+if (process.env.COUNTS) for (const f of files(path.join(root, CORE))) fs.readFileSync(f, "utf8").split("\n").forEach((l, i) => { if (!/^\s*(\/\/|\*|\/\*)/.test(l) && HAND_COUNT.some((re) => new RegExp(re.source).test(l))) console.log(`${path.relative(root, f)}:${i + 1}`); });
 const wasComposed = was.composed ?? { total: totalComposed, files: nowComposed };
 const overComposed = Object.entries(nowComposed).filter(([f, n]) => n > (wasComposed.files[f] ?? 0));
 
 for (const [f, t] of own) console.error(`${f}: ${t.length} texts of its own ("${t[0].slice(0, 60)}"…): put them in a word module in ${CORE} (or a function of the file's state there) and draw them from it`);
 for (const [f, n] of overPlaced) console.error(`${f}: ${n} texts naming a port, airport, flight or sailing, ${wasPlaced.files[f] ?? 0} allowed: take them from ${CORE}/mode-words.ts by the file's mode`);
 for (const [f, n] of overComposed) console.error(`${f}: ${n} sentences composed by hand, ${wasComposed.files[f] ?? 0} allowed: say it as a message in ${CORE}/msg-catalogue.ts with its values (msg.ts), never a template`);
-if (own.length || overPlaced.length || overComposed.length) process.exit(1);
+for (const [f, n] of overCounts) console.error(`${f}: ${n} counts built by hand, ${wasCounts.files[f] ?? 0} allowed: say a count with countOf (${CORE}/msg.ts), the catalogue's count message for its noun`);
+if (own.length || overPlaced.length || overComposed.length || overCounts.length) process.exit(1);
 if (process.argv.includes("--update")) {
   const sort = (o) => Object.fromEntries(Object.entries(o).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])));
   fs.writeFileSync(BASELINE, `${JSON.stringify({
     note: "Texts in the rules core that still name a port, airport, flight or sailing themselves, and sentences it still composes by hand rather than from the message catalogue (server/scripts/check-wording.mjs): each count may only fall, as each moves into mode-words.ts and msg-catalogue.ts.",
     placed: { total: totalPlaced, files: sort(nowPlaced) },
     composed: { total: totalComposed, files: sort(nowComposed) },
+    counts: { total: totalCounts, files: sort(nowCounts) },
   }, null, 1)}\n`);
-  console.log(`wording baseline recorded: ${totalPlaced} core texts naming a transport place, ${totalComposed} sentences composed by hand`);
+  console.log(`wording baseline recorded: ${totalPlaced} core texts naming a transport place, ${totalComposed} sentences composed by hand, ${totalCounts} counts built by hand`);
   process.exit(0);
 }
-const fell = (wasPlaced.total ?? totalPlaced) - totalPlaced, fewer = (wasComposed.total ?? totalComposed) - totalComposed;
-console.log(`wording ok: no screen holds text of its own; ${totalPlaced} core texts naming a transport place${fell > 0 ? ` (${fell} fewer than recorded)` : ""}; ${totalComposed} sentences composed by hand${fewer > 0 ? ` (${fewer} fewer than recorded)` : ""}${fell > 0 || fewer > 0 ? ": run with --update to hold the gain" : ""}`);
+const fell = (wasPlaced.total ?? totalPlaced) - totalPlaced, fewer = (wasComposed.total ?? totalComposed) - totalComposed, counted = (wasCounts.total ?? totalCounts) - totalCounts;
+console.log(`wording ok: no screen holds text of its own; ${totalPlaced} core texts naming a transport place${fell > 0 ? ` (${fell} fewer than recorded)` : ""}; ${totalComposed} sentences composed by hand${fewer > 0 ? ` (${fewer} fewer than recorded)` : ""}; ${totalCounts} counts built by hand${counted > 0 ? ` (${counted} fewer than recorded)` : ""}${fell > 0 || fewer > 0 || counted > 0 ? ": run with --update to hold the gain" : ""}`);

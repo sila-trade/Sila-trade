@@ -1,4 +1,5 @@
-import { type Bi, arDocs, arDocsOf, arN, listIn } from "../i18n";
+import { countOf, msg, renderBi } from "./msg";
+import { type Bi, arN, listIn } from "../i18n";
 import { HOME } from "./home";
 import { ARCHIVED, docNamed, docOn, itemsNamed } from "./catalog";
 import { agentOf, cmpDate, isActionable, isOpen, owedNow, stage } from "./engine";
@@ -54,8 +55,7 @@ export const filingPackageWords = (s: Shipment, { attached, passed, toNote }: { 
   each: b(`Or attach each document on its own (${attached})`, `أو أرفقوا كل مستند على حدة (${attached})`),
   save: (d: { id: string; type: DocType }) => b(`Save ${docNamed(s, d).en}`, `احفظوا ${docNamed(s, d).ar}`),
   // a record Sila made (the broker's appointment), with no file of its own: the filing package prints it (M35)
-  inPackage: b("Printed in the filing package", "مطبوع في حزمة الإيداع"),
-});
+  inPackage: b("Printed in the filing package", "مطبوع في حزمة الإيداع") });
 
 /** The broker signs the declaration it approves. */
 export const approveTitle = (s: Pick<Shipment, "id">): Bi => b(`Approve the declaration for ${s.id}`, `اعتماد البيان للملف ${s.id}`);
@@ -64,8 +64,7 @@ export const approveTitle = (s: Pick<Shipment, "id">): Bi => b(`Approve the decl
 export const askedOfYouWords = (id: string) => ({
   title: b(`Shipment ${id} waits for your answer`, `الشحنة ${id} بانتظار ردّكم`),
   sub: b("Your client asked you to take it on. Accept it in your requests to open its file.", "طلب منكم عميلكم تولّيها. اقبلوها في طلباتكم لتفتحوا ملفها."),
-  open: b("Open your requests", "افتحوا طلباتكم"),
-});
+  open: b("Open your requests", "افتحوا طلباتكم") });
 
 /** A client's past files, folded; who issues a document; when it is due (the relative day as the reader reads it). */
 export const pastFilesWords = (n: number): Bi => b(`Past files · ${n}`, `الملفات السابقة · ${n}`);
@@ -76,17 +75,17 @@ export const printoutWords = (name: string): Bi => b(`Printout: ${name}`, `ال�
 /** The estimated duty column, in the home currency. */
 export const dutyEstWords = (): Bi => b(`Duty, est. (${HOME.currency.code})`, `الرسوم التقديرية (${HOME.currency.ar})`);
 /** A tariff code the brokerage used on earlier files. */
-export const usedBeforeWords = (n: number): Bi => b(`used on ${n} earlier file${n > 1 ? "s" : ""}`, `استُخدم في ${arN(n, ["ملف سابق واحد", "ملفين سابقين", "ملفات سابقة", "ملفاً سابقاً"])}`);
+export const usedBeforeWords = (n: number): Bi => b(`used on ${countOf("earlierFile", n).en}`, `استُخدم في ${countOf("earlierFile", n, "of").ar}`);
 
 /** The filing package: one PDF with the check report, the values and the signed documents. */
-export const packageIntroWords = (n: number): Bi => b(`The check report, the declaration values and the ${n === 1 ? "signed document" : `${n} signed documents`}, as one PDF to attach to the declaration in the customs system.`, `تقرير الفحص وقيم البيان ${n === 1 ? "والمستند الموقّع" : `والمستندات الموقّعة (${n})`}، في ملف PDF واحد يُرفق بالبيان في النظام الجمركي.`);
+export const packageIntroWords = (n: number): Bi => b(`The check report, the declaration values and the ${n === 1 ? "signed document" : `${countOf("signedDocument", n).en}`}, as one PDF to attach to the declaration in the customs system.`, `تقرير الفحص وقيم البيان ${n === 1 ? "والمستند الموقّع" : `والمستندات الموقّعة (${n})`}، في ملف PDF واحد يُرفق بالبيان في النظام الجمركي.`);
 export const packageVerifyWords = (host: string): Bi => b(`Each document is signed by the company that sent it and can be verified at ${host} by its number or verification code. The cross-checks compare the documents with each other. They do not certify compliance.`,
   `كل مستند موقّع من الشركة التي أرسلته، ويمكن التحقق منه على ${host} برقمه أو رمز التحقق. وتقارن المطابقات المستندات ببعضها، ولا تشهد بالمطابقة للقواعد.`);
 export const attachmentOfWords = (i: number, n: number): Bi => b(`Attachment ${i} of ${n}`, `المرفق ${i} من ${n}`);
 /** Who owes what was asked; what a client owes the brokerage; what its declarations stand at. */
 export const waitingOnWords = (org: string): Bi => b(`Waiting on ${org}`, `بانتظار ${org}`);
-export const youOweWords = (n: number): Bi => b(`document${n === 1 ? "" : "s"} you owe`, n === 1 ? "مستند عليكم" : "مستندات عليكم");
-export const stillNeededDocsWords = (n: number): Bi => b(`${n} document${n === 1 ? "" : "s"} still needed`, `مطلوب بعد: ${arDocs(n)}`);
+export const youOweWords = (n: number): Bi => renderBi(msg("label.youOwe", { n: { n } }));
+export const stillNeededDocsWords = (n: number): Bi => b(`${countOf("document", n).en} still needed`, `مطلوب بعد: ${countOf("document", n).ar}`);
 export const preparedApprovedWords = (prepared: number, approved: number): Bi => b(`${prepared} prepared · ${approved} approved`, `${prepared} معدّة · ${approved} معتمدة`);
 
 // The brokerage's desk (app/broker): its client files, and each file's next step on the card.
@@ -119,12 +118,11 @@ export function brokerNextStep(s: Shipment, st: State, me: string, now = Date.no
   const owners = [...new Set(others.map((i) => i.owner))];
   const first = st.orgs[owners[0]]?.short;
   const n = others.length, more = owners.length - 1;
-  const docsAr = arDocsOf(n);
+  const docsAr = countOf("document", n, "of").ar;
   const moreAr = more === 0 ? "" : ` و${arN(more, ["طرف آخر", "طرفين آخرين", "أطراف أخرى", "طرفاً آخر"])}`;
   return {
-    text: b(`Waiting for ${n} document${n === 1 ? "" : "s"} from ${first?.en ?? ""}${more ? ` and ${more} other${more === 1 ? "" : "s"}` : ""}`, `بانتظار ${docsAr} من ${first?.ar ?? ""}${moreAr}`),
-    tone: "neutral",
-  };
+    text: b(`Waiting for ${countOf("document", n).en} from ${first?.en ?? ""}${more ? ` and ${more === 1 ? "1 other" : `${more} others`}` : ""}`, `بانتظار ${docsAr} من ${first?.ar ?? ""}${moreAr}`),
+    tone: "neutral" };
 }
 
 /** The broker's client files (files where this brokerage is the broker). */

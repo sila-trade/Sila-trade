@@ -1,3 +1,4 @@
+import { countOf } from "./msg";
 import { type Bi, lowerFirst, owns } from "../i18n";
 
 // What the upload of a document says (add-document.tsx, submit.tsx): a new version and what it replaces, the file
@@ -22,7 +23,7 @@ export const addedForWords = (owner?: Bi): Bi => b(`${owns(owner?.en ?? "Its sen
 /** What the reader filled from a document, and how many fields it isn't sure of. */
 export const autofillWords = (filled: number, unsure: number): Bi => {
   const m = unsure ? b(` ${unsure} ${unsure === 1 ? "is" : "are"} marked where Sila isn't sure.`, ` ${unsure} منها مؤشَّرة حيث لا تتأكد صلة.`) : b("", "");
-  return filled ? b(`Sila filled ${filled} ${filled === 1 ? "field" : "fields"} from the document. Check each one against it and edit any that differ.${m.en}`, `ملأت صلة ${filled} من الحقول من المستند. راجعوا كل حقل مقابله وعدّلوا ما يختلف.${m.ar}`)
+  return filled ? b(`Sila filled ${countOf("field", filled).en} from the document. Check each one against it and edit any that differ.${m.en}`, `ملأت صلة ${filled} من الحقول من المستند. راجعوا كل حقل مقابله وعدّلوا ما يختلف.${m.ar}`)
     : b(`What Sila read matches the form. Check each field against the document and edit any that differ.${m.en}`, `ما قرأته صلة يطابق النموذج. راجعوا كل حقل مقابل المستند وعدّلوا ما يختلف.${m.ar}`);
 };
 /** A new version of one of the company's papers. */

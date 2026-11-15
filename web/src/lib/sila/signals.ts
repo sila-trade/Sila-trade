@@ -1,3 +1,4 @@
+import { countOf } from "./msg";
 import { type Bi, listBi, lowerFirst, noStop } from "../i18n";
 import { fmtDate, kwDays } from "../format";
 import { HOME } from "./home";
@@ -34,7 +35,7 @@ export type Signal = { key: string; level: Level; text: Bi; why: Bi; more?: Bi; 
 const RANK: Record<Level, number> = { high: 0, medium: 1, low: 2 };
 
 /** "1 day", "5 days"; "يوم واحد", "يومين", "5 أيام", "12 يوماً" */
-const count = (n: number) => b(`${n} day${n === 1 ? "" : "s"}`, n === 1 ? "يوم واحد" : n === 2 ? "يومين" : n <= 10 ? `${n} أيام` : `${n} يوماً`);
+const count = (n: number) => countOf("day", n, "of");
 
 /**
  * What a line's value is compared at: its share of the file's CIF value, as customs values it and as the benchmarks

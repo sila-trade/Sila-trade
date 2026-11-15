@@ -17,6 +17,9 @@ describe("the reviewer's words", () => {
     expect(brokerLicenceWords({ en: "Khalid Al-Mutairi", ar: "خالد المطيري" }).en).toBe("Khalid Al-Mutairi's broker licence");
     expect(checkPapersWords([{ en: "Commercial licence", ar: "الرخصة التجارية" }, { en: "Signatories", ar: "المفوّضون" }]).en).toBe("Check each paper with its issuer to verify: Commercial licence, Signatories.");
     expect(highFindingsWords(1).en).toBe("1 finding weighs high. Say why you verify it. It stays on the record with your name.");
-    expect(highFindingsWords(2).ar).toMatch(/^2 نتائج وزنها عالٍ/);
+    // (two take the dual, as Arabic counts: "نتيجتان", never "2 نتائج"; the catalogue's count, msg-catalogue.ts)
+    expect(highFindingsWords(2).ar).toMatch(/^نتيجتان وزنهما عالٍ/);
+    expect(highFindingsWords(3).ar).toMatch(/^3 نتائج وزنها عالٍ/);
+    expect(highFindingsWords(11).ar).toMatch(/^11 نتيجة وزنها عالٍ/);
   });
 });

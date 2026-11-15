@@ -1,4 +1,5 @@
-import { type Bi, arDocs, arFor, lowerFirst, owns, upperFirst, listIn } from "../i18n";
+import { countOf } from "./msg";
+import { type Bi, arFor, lowerFirst, owns, upperFirst, listIn } from "../i18n";
 import { fmtDate, kwDay } from "../format";
 import { clock } from "./env";
 import { goodsInstructionWhat, eblWithPresentation, presentationDue, titleBankStep, titleNextNow, actName, actTo, adviceTotal, callsOnFile, creditNames, creditOf, dueFrom, eucp, financedBy, importerAsk, instructionWhat, maturityOf, nextActs, payByOf, presentBy, protestOnReturn, requestName, shortDue, shortList, shortOwed, tenorText, unpaidAdvice, unpaidInstruction } from "./bank";
@@ -239,11 +240,11 @@ export function collectionStepsWords(st: Readable & Partial<Pick<State, "bankSet
       hint: b(`The instruction lists: ${listIn(names.map((x) => lowerFirst(x.en)), "en", { and: false })}.`, `تذكر التعليمات: ${listIn(names.map((x) => x.ar), "ar", { and: false })}.`),
       // (before the set reaches the bank: how many of the listed documents are in)
       count: set ? undefined : inCount === listed.length
-        ? s.collectionTerms ? b(`All ${listed.length} documents are in. They reach you as the seller presents them.`, `وصلت المستندات كلها (${arDocs(listed.length)}). وتصلكم حين يقدّمها البائع.`)
-          : b(`All ${listed.length} documents are in. They reach you with the seller's collection instruction (the amount, the account it is paid to, who bears the charges, what you do if the importer doesn't ${da ? "accept" : "pay"}), which the seller gives on its file next. Nothing is yours to do until then: you're told when they arrive.`,
-            `وصلت المستندات كلها (${arDocs(listed.length)}). وتصلكم مع تعليمات التحصيل من البائع (المبلغ والحساب الذي يُحوَّل إليه ومن يتحمّل الرسوم وما تفعلونه إن لم ${da ? "يقبل" : "يسدّد"} المستورد)، ويعطيها البائع في ملفه تالياً. لا شيء عليكم حتى ذلك الحين: ويصلكم إشعار عند وصولها.`)
-        : s.collectionTerms ? b(`${inCount} of ${listed.length} documents are in.`, `وصل ${inCount} من ${listed.length}.`)
-        : b(`${inCount} of ${listed.length} documents are in. The collection instruction comes with them.`, `وصل ${inCount} من ${listed.length}. وتأتي معها تعليمات التحصيل.`),
+        ? s.collectionTerms ? b(`${listed.length === 1 ? "The document is in" : `All ${countOf("document", listed.length).en} are in`}. They reach you as the seller presents them.`, `وصلت المستندات كلها (${countOf("document", listed.length).ar}). وتصلكم حين يقدّمها البائع.`)
+          : b(`${listed.length === 1 ? "The document is in" : `All ${countOf("document", listed.length).en} are in`}. They reach you with the seller's collection instruction (the amount, the account it is paid to, who bears the charges, what you do if the importer doesn't ${da ? "accept" : "pay"}), which the seller gives on its file next. Nothing is yours to do until then: you're told when they arrive.`,
+            `وصلت المستندات كلها (${countOf("document", listed.length).ar}). وتصلكم مع تعليمات التحصيل من البائع (المبلغ والحساب الذي يُحوَّل إليه ومن يتحمّل الرسوم وما تفعلونه إن لم ${da ? "يقبل" : "يسدّد"} المستورد)، ويعطيها البائع في ملفه تالياً. لا شيء عليكم حتى ذلك الحين: ويصلكم إشعار عند وصولها.`)
+        : s.collectionTerms ? b(`${inCount} of ${countOf("document", listed.length).en} ${inCount === 1 ? "is" : "are"} in.`, `وصل ${inCount} من ${listed.length}.`)
+        : b(`${inCount} of ${countOf("document", listed.length).en} ${inCount === 1 ? "is" : "are"} in. The collection instruction comes with them.`, `وصل ${inCount} من ${listed.length}. وتأتي معها تعليمات التحصيل.`),
       // each listed document, and who it comes from where that isn't the seller
       list: listed.map((c, i) => ({ name: names[i], from: !c.in && c.item && c.item.owner !== s.exporter ? b(`from ${short(st, c.item.owner).en}`, `من ${short(st, c.item.owner).ar}`) : undefined })),
     },
@@ -286,7 +287,7 @@ export function collectionStepsWords(st: Readable & Partial<Pick<State, "bankSet
 // ---- The forms on a set and on a collection (bank-acts.tsx): what each says about the file, for the party filling it.
 
 /** A number of documents, as a count reads (a set's line, a signature's field). */
-export const docsCount = (n: number): Bi => b(`${n} documents`, arDocs(n));
+export const docsCount = (n: number): Bi => b(`${countOf("document", n).en}`, countOf("document", n).ar);
 
 /** The seller sends a set's originals (or what the collecting bank advised it lacks) to the bank it went to. */
 export function sendOriginalsWords(st: Pick<State, "orgs" | "docs">, s: Shipment, set: BankSet) {
@@ -735,7 +736,7 @@ export function notToPick(st: Pick<State, "orgs">, s: Shipment, t: DocType): Bi 
     : b("Not in the file yet", "لم يصل إلى الملف بعد");
 }
 
-const docsEn = (n: number) => `${n} document${n === 1 ? "" : "s"}`;
+const docsEn = (n: number) => countOf("document", n).en;
 /** A set's page (bank-set.tsx): what it is, for the importer it was presented to or for the others who see it. `org`: the reader. */
 export function setPageWords(st: Pick<State, "orgs">, s: Shipment, set: BankSet, docs: number, org: string) {
   const name = (id?: string) => (id && st.orgs[id]?.short) || b("—", "—");
@@ -743,9 +744,9 @@ export function setPageWords(st: Pick<State, "orgs">, s: Shipment, set: BankSet,
   const toDrawee = s.payment === "cad" && org === s.importer && set.to === s.bank ? set.acts?.find((x) => x.kind === "presented") : undefined;
   return {
     // (the act whole in the title, the line what it adds: the line said "presented" again, the walks' heading check)
-    title: toDrawee ? b(`${name(set.to).en} presented ${docsEn(docs)} to you`, `قدّم ${name(set.to).ar} إليكم ${arDocs(docs)}`) : b("Document set for the bank", "مجموعة مستندات للبنك"),
+    title: toDrawee ? b(`${name(set.to).en} presented ${docsEn(docs)} to you`, `قدّم ${name(set.to).ar} إليكم ${countOf("document", docs).ar}`) : b("Document set for the bank", "مجموعة مستندات للبنك"),
     sub: toDrawee ? b(`From ${name(set.org).en}, on ${fmtDate(toDrawee.at, "en")}.`, `من ${name(set.org).ar}، في ${fmtDate(toDrawee.at, "ar")}.`)
-      : b(`${upperFirst(docsEn(docs))}, made ${fmtDate(set.at, "en")} by ${name(set.org).en}.`, `${arDocs(docs)}، من إعداد ${name(set.org).ar} في ${fmtDate(set.at, "ar")}.`),
+      : b(`${upperFirst(docsEn(docs))}, made ${fmtDate(set.at, "en")} by ${name(set.org).en}.`, `${countOf("document", docs).ar}، من إعداد ${name(set.org).ar} في ${fmtDate(set.at, "ar")}.`),
   };
 }
 

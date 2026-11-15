@@ -1,4 +1,5 @@
-import { type Bi, arDocs, isolate, lowerFirst, owns, upperFirst, listIn } from "../i18n";
+import { msg, renderBi } from "./msg";
+import { type Bi, isolate, lowerFirst, owns, upperFirst, listIn } from "../i18n";
 import { fmtDate, fmtFils, fmtNum } from "../format";
 import { partAr } from "./parties";
 import type { BlKind, Financing, Mode, Payment, Shipment, State } from "./types";
@@ -32,8 +33,7 @@ export const afterImportField: Bi = b("Duty and delivery after import included i
 /** A D-term price's costs after import, shown apart on the invoice and taken off the customs value (value.ts afterImport). */
 export const afterImportWords = (a: { amount: number; currency: string }): { line: Bi; note: Bi } => ({
   line: b(`Duty and delivery after import, taken off · ${a.currency} ${fmtNum(a.amount, "en")}`, `الرسوم والتوصيل بعد الاستيراد، تُطرح · ${a.currency} ${fmtNum(a.amount, "ar")}`),
-  note: b("The duty and the delivery after import that the invoice shows apart are taken off the value. ", "وتُطرح من القيمة الرسوم والتوصيل بعد الاستيراد كما تبيّنها الفاتورة. "),
-});
+  note: b("The duty and the delivery after import that the invoice shows apart are taken off the value. ", "وتُطرح من القيمة الرسوم والتوصيل بعد الاستيراد كما تبيّنها الفاتورة. ") });
 /** A line's code that isn't Kuwait's twelve digits, and a specific duty estimated at 5%. */
 export const shortCodeWords = (hs: string): Bi => b(`Needs all 12 digits (has ${hs.length})`, `يحتاج 12 رقماً (فيه ${hs.length})`);
 export const specificDutyWords = (note: string): Bi => b(`Specific duty: ${note}. Estimated at 5%.`, `رسوم نوعية: ${note}. التقدير على 5%.`);
@@ -77,8 +77,7 @@ export function supplierPickWords(total: number) {
     search: b("Search your suppliers", "ابحثوا في مورّديكم"),
     placeholder: b("Name, e-mail or country", "الاسم أو البريد أو الدولة"),
     recent: total > SUPPLIERS_SHOWN ? b(`Your ${SUPPLIERS_SHOWN} most recent of ${total}. Search to find the others.`, `أحدث ${SUPPLIERS_SHOWN} من أصل ${total}. ابحثوا للعثور على البقية.`) : undefined,
-    none: b("None of your suppliers matches. Check the spelling, or add it as a new supplier.", "لا يطابق البحثَ أيٌّ من مورّديكم. تحقّقوا من الكتابة، أو أضيفوه مورداً جديداً."),
-  };
+    none: b("None of your suppliers matches. Check the spelling, or add it as a new supplier.", "لا يطابق البحثَ أيٌّ من مورّديكم. تحقّقوا من الكتابة، أو أضيفوه مورداً جديداً.") };
 }
 
 /**
@@ -105,8 +104,7 @@ export function otherSuppliersWords(first: string) {
     // (the form's preview: each further supplier owes its own invoice, asked as the file opens, on its own link; D248)
     owner: (name: string) => b(name || "Your other supplier", name || "المورد الآخر"),
     asked: (name: string) => (name ? b(`${name} is asked for its commercial invoice now, on its own link.`, `تُطلب من ${name} فاتورته التجارية الآن، عبر رابطه الخاص.`)
-      : b("Your other supplier is asked for its commercial invoice now, on its own link.", "تُطلب من المورد الآخر فاتورته التجارية الآن، عبر رابطه الخاص.")),
-  };
+      : b("Your other supplier is asked for its commercial invoice now, on its own link.", "تُطلب من المورد الآخر فاتورته التجارية الآن، عبر رابطه الخاص.")) };
 }
 
 /**
@@ -124,21 +122,9 @@ export const autoSendWords = (listed: number) => (listed
  * scrambled around the name, 7 November).
  */
 export function orderGoesWords(o: { name: string; email?: string; payment: string; credit?: string; docs: number }): Bi {
-  const who = o.name ? `, ${o.name}${o.email ? ` (${o.email})` : ""},` : "";
-  const whoAr = o.name ? ` ${isolate(o.name)}${o.email ? ` (${isolate(o.email)})` : ""}` : "";
-  const others = o.docs - 1;
-  if (o.payment === "lc" && o.credit) return b(
-    `Your supplier${who} is sent the order now. Once it accepts, it is asked for the ${o.docs} document${o.docs === 1 ? "" : "s"} it ships and presents under letter of credit ${o.credit}.`,
-    `يُرسل الطلب إلى مورّدكم${whoAr} الآن، وبعد قبوله تُطلب منه المستندات التي يشحن بها ويقدّمها بموجب الاعتماد ${isolate(o.credit)} (${arDocs(o.docs)}).`);
-  if (o.payment === "lc") return b(
-    `Your supplier${who} is sent the order now. Once it accepts, it is asked for its proforma invoice, and for its ${others} other documents once the letter of credit is in.`,
-    `يُرسل الطلب إلى مورّدكم${whoAr} الآن، وبعد قبوله تُطلب منه فاتورته المبدئية، ومستنداته الأخرى (${arDocs(others)}) بعد ورود الاعتماد المستندي.`);
-  if (o.payment === "advance") return b(
-    `Your supplier${who} is sent the order now. Once it accepts, it is asked for its proforma invoice, and for its shipping documents once your payment reaches it.`,
-    `يُرسل الطلب إلى مورّدكم${whoAr} الآن، وبعد قبوله تُطلب منه فاتورته المبدئية، ومستندات الشحن بعد وصول دفعتكم إليه.`);
-  return b(
-    `Your supplier${who} is sent the order now. Once it accepts, it is asked for its proforma invoice, and for its ${others} other document${others === 1 ? "" : "s"}${o.payment === "cad" ? " and its collection instruction" : ""} once that is in.`,
-    `يُرسل الطلب إلى مورّدكم${whoAr} الآن، وبعد قبوله تُطلب منه فاتورته المبدئية، ومستنداته الأخرى (${arDocs(others)})${o.payment === "cad" ? " وتعليمات التحصيل" : ""} بعد ورودها.`);
+  const who = b(o.name ? `, ${o.name}${o.email ? ` (${o.email})` : ""},` : "", o.name ? ` ${isolate(o.name)}${o.email ? ` (${isolate(o.email)})` : ""}` : "");
+  const how = o.payment === "lc" && o.credit ? "credit" : o.payment === "lc" || o.payment === "advance" || o.payment === "cad" ? o.payment : "other";
+  return renderBi(msg("order.goes", { who: { text: who }, how: { key: how }, docs: { n: o.docs }, others: { n: o.docs - 1 }, credit: { text: b(o.credit ?? "", o.credit ? isolate(o.credit) : "") }, proforma: { docType: "PROFORMA" }, lc: { docType: "LC" } }));
 }
 
 /**
@@ -235,8 +221,7 @@ export const openingWords = {
   creditAsked: (permits: Bi[]): Bi => permits.length
     ? b(`With the supplier's proforma invoice, apply for the ${permits.map((x) => lowerFirst(x.en)).join(" and ")}, then ask your bank for the letter of credit from the file: it uploads it through its own link.`, `بفاتورة المورد المبدئية اطلبوا ${listIn(permits.map((x) => x.ar), "ar")}، ثم اطلبوا من بنككم الاعتماد المستندي من الملف، فيرفعه عبر رابطه الخاص.`)
     : b("With the supplier's proforma invoice, ask your bank for the letter of credit from the file: it uploads it through its own link.", "بفاتورة المورد المبدئية اطلبوا من بنككم الاعتماد المستندي من الملف، فيرفعه عبر رابطه الخاص."),
-  appointed: (broker: string): Bi => b(`Your appointment of ${broker} covers this shipment. Once it accepts, it gets the file and prepares the declaration from the checked documents.`, `يغطّي تفويضكم لـ${broker} هذه الشحنة، وعند قبوله يصله الملف ويُعدّ البيان من المستندات المفحوصة.`),
-};
+  appointed: (broker: string): Bi => b(`Your appointment of ${broker} covers this shipment. Once it accepts, it gets the file and prepares the declaration from the checked documents.`, `يغطّي تفويضكم لـ${broker} هذه الشحنة، وعند قبوله يصله الملف ويُعدّ البيان من المستندات المفحوصة.`) };
 
 /** The new-file wizard's questions and choices that name the deal (new-shipment.tsx). */
 export const wizardWords = {
@@ -258,5 +243,4 @@ export const wizardWords = {
   howPay: (supplier?: Bi): Bi => { const sup = supplier?.en.trim() ? supplier : b("the supplier", "المورد"); return b(`How do you pay ${sup.en}?`, `كيف تدفعون إلى ${sup.ar}؟`); },
   underCredit: (ref: string): Bi => b(`Under letter of credit ${ref}`, `بموجب الاعتماد ${ref}`),
   creditDrawn: (file: string): Bi => b(`Already issued, first drawn on ${file}: it allows partial shipments.`, `صادر بالفعل، وسُحب أولاً على ${file}: ويجيز الشحن الجزئي.`),
-  asAgreed: (supplier?: Bi): Bi => { const sup = supplier?.en.trim() ? supplier : b("the supplier", "المورد"); return b(`As agreed with ${sup.en}, which asks its carrier for it.`, `كما اتُّفق مع ${sup.ar}، ويطلبه المورد من ناقله.`); },
-};
+  asAgreed: (supplier?: Bi): Bi => { const sup = supplier?.en.trim() ? supplier : b("the supplier", "المورد"); return b(`As agreed with ${sup.en}, which asks its carrier for it.`, `كما اتُّفق مع ${sup.ar}، ويطلبه المورد من ناقله.`); } };

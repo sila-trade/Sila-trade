@@ -1,9 +1,9 @@
-import { dateFormat, fmtDate } from "../format";
+import { dateFormat, fmtDate, numberFormat } from "../format";
 import { type Bi, type Lang, arFem, listIn, lowerFirst, tidy } from "../i18n";
 import { docNamed, docOn, type OnFile } from "./catalog";
 import { HOME } from "./home";
 import { formatMessage, type MsgArg } from "./msg-format";
-import { MESSAGES, type MsgId, type MsgKind } from "./msg-catalogue";
+import { type CountNoun, MESSAGES, type MsgId, type MsgKind } from "./msg-catalogue";
 import type { DocType, State } from "./types";
 
 /**
@@ -77,6 +77,19 @@ export function render(m: Msg, lang: Lang, ctx: MsgCtx = {}, start = true): stri
 }
 /** A message in both languages. */
 export const renderBi = (m: Msg, ctx: MsgCtx = {}): Bi => ({ en: render(m, "en", ctx), ar: render(m, "ar", ctx) });
+/** A message that is part of a sentence, not its start ("the corrected original" inside "Send Qibla Bank …"): no
+ * sentence capital. */
+export const fragment = (m: Msg, ctx: MsgCtx = {}): Bi => ({ en: render(m, "en", ctx, false), ar: render(m, "ar", ctx, false) });
+
+/**
+ * A count of a thing in both languages, from the catalogue's count message for its noun: "3 documents", "3 مستندات",
+ * "11 مستنداً", "مستندان". `kase`: where Arabic's one and two take another case, after a preposition ("of": "بانتظار
+ * مستندين") or as a verb's object ("obj": "تطلب مستنداً واحداً"). Every count Sila says comes from here or from a
+ * catalogue message's own count (check-wording.mjs counts the ones built by hand, which may only fall).
+ */
+export const countOf = (noun: CountNoun, n: number, kase?: "of" | "obj"): Bi => renderBi(counted(noun, n, kase).msg);
+/** a count as a message's value (`{count}`, kind msg) */
+export const counted = (noun: CountNoun, n: number, kase?: "of" | "obj"): { msg: Msg } => ({ msg: { id: `n.${noun}${kase ? `.${kase}` : ""}` as MsgId, p: { n: { n } } } });
 
 /** words, as kept text or as a message drawn for the reader */
 export type Words = Bi | Msg;
@@ -116,7 +129,8 @@ function argOf(kind: MsgKind, r: Ref, lang: Lang, ctx: MsgCtx): MsgArg {
       const x = r as RefOf["date"];
       return { text: x.date ? (x.year === false ? dayOf(x.date, lang) : fmtDate(x.date, lang)) : fmtDate(undefined, lang), key: x.date ? "other" : "none" };
     }
-    case "n": return { text: String((r as RefOf["n"]).n), n: (r as RefOf["n"]).n };
+    // (a count as the reader's numbers write it: "1,200")
+    case "n": return { text: numberFormat(HOME.locale[lang]).format((r as RefOf["n"]).n), n: (r as RefOf["n"]).n };
     case "code": return (r as RefOf["code"]).code;
     case "key": return { text: (r as RefOf["key"]).key, key: (r as RefOf["key"]).key };
     case "text": return (r as RefOf["text"]).text[lang];

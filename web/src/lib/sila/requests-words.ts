@@ -1,4 +1,5 @@
-import { type Bi, arDocs, arN, arOpenFiles, owns } from "../i18n";
+import { countOf, msg, renderBi } from "./msg";
+import { type Bi, arN, owns } from "../i18n";
 import { fmtDate, kwDay, relDays } from "../format";
 import { COUNTRY, MODE, POSTS } from "./catalog";
 import { agenciesOn, clock } from "./env";
@@ -54,15 +55,14 @@ export function askedBriefWords(st: Pick<State, "orgs">, x: Asked, today = kwDay
       return b([left?.en ?? "", at?.en ?? ""].filter(Boolean).join(" · "), [left?.ar ?? "", at?.ar ?? ""].filter(Boolean).join(" · "));
     })() : b("With the booking", "مع الحجز"),
     customs: x.customs === undefined ? undefined : x.customs ? (agenciesOn() ? b(`${imp.en} consents: the file goes to customs and the agencies before the goods arrive, once you accept`, `يوافق المستورد ${imp.ar}: يُرسل الملف إلى الجمارك والجهات قبل وصول البضاعة، بعد قبولكم`)
-      : b(`${imp.en} consents: the file goes to customs before the goods arrive, once you accept`, `يوافق المستورد ${imp.ar}: يُرسل الملف إلى الجمارك قبل وصول البضاعة، بعد قبولكم`)) : b("Not before arrival", "ليس قبل الوصول"),
-  };
+      : b(`${imp.en} consents: the file goes to customs before the goods arrive, once you accept`, `يوافق المستورد ${imp.ar}: يُرسل الملف إلى الجمارك قبل وصول البضاعة، بعد قبولكم`)) : b("Not before arrival", "ليس قبل الوصول") };
 }
 
 /** The broker's desk (broker/page.tsx): what is asked of it, what it owes, and each client's card. */
-export const oweLabel = (n: number): Bi => b(`document${n === 1 ? "" : "s"} you owe`, n === 1 ? "مستند عليكم" : "مستندات عليكم");
-export const unreadLabel = (n: number): Bi => b(`new message${n === 1 ? "" : "s"}`, n === 1 ? "رسالة جديدة" : "رسائل جديدة");
+export const oweLabel = (n: number): Bi => renderBi(msg("label.youOwe", { n: { n } }));
+export const unreadLabel = (n: number): Bi => renderBi(msg("label.newMessages", { n: { n } }));
 export const appointmentAskWords = (st: Pick<State, "orgs">, importer: string): Bi => { const n = short(st, importer); return b(`${n.en} asks you to be its customs broker`, `يطلب المستورد ${n.ar} أن تكونوا مخلّصه الجمركي`); };
-export const askedFilesWords = (files: { id: string }[]): Bi => (files.length === 1 ? b(`Shipment ${files[0].id}`, `الشحنة ${files[0].id}`) : files.length ? b(`${files.length} shipments`, arN(files.length, ["شحنة واحدة", "شحنتان", "شحنات", "شحنة"])) : b("No shipment yet", "لا شحنة بعد"));
+export const askedFilesWords = (files: { id: string }[]): Bi => (files.length === 1 ? b(`Shipment ${files[0].id}`, `الشحنة ${files[0].id}`) : files.length ? b(`${countOf("shipment", files.length).en}`, arN(files.length, ["شحنة واحدة", "شحنتان", "شحنات", "شحنة"])) : b("No shipment yet", "لا شحنة بعد"));
 /** Under a shipment a client asked the brokerage to clear, on its desk: the goods, and when they arrive (or arrived). */
 export const askedDeskLine = (x: Pick<Asked, "goods" | "eta">, today = kwDay(clock())): Bi => {
   const at = x.eta ? arrivalWords(x.eta, today) : b("arrival not known yet", "موعد الوصول غير معروف بعد");
@@ -72,12 +72,11 @@ export const clearAskWords = (st: Pick<State, "orgs">, x: { importer: string; id
 export const inviteSentWords = (name: string): Bi => b(`Sila e-mailed ${name} the invitation. To reach it faster, send it the link yourself:`, `أرسلت صلة الدعوة إلى ${name} بالبريد. لتصله أسرع، أرسلوا إليه الرابط بأنفسكم:`);
 export function clientCardWords({ open, past, outstanding, invited, now }: { open: number; past: number; outstanding: number; invited?: string; now: number }) {
   return {
-    open: open === 0 ? b("No open files", "لا ملفات مفتوحة") : b(`${open} open file${open === 1 ? "" : "s"}`, arOpenFiles(open)),
-    past: open === 0 && past > 0 ? b(`${past} past file${past === 1 ? "" : "s"}`, arN(past, ["ملف سابق واحد", "ملفان سابقان", "ملفات سابقة", "ملفاً سابقاً"])) : undefined,
+    open: open === 0 ? b("No open files", "لا ملفات مفتوحة") : countOf("openFile", open),
+    past: open === 0 && past > 0 ? countOf("pastFile", past) : undefined,
     // what is still needed only: "nothing outstanding" beside the card's own "1 ready to declare" read as nothing to do
     // (manual run 2, M23)
-    outstanding: open > 0 && outstanding > 0 ? b(`${outstanding} document${outstanding === 1 ? "" : "s"} still needed`, `مطلوب بعد: ${arDocs(outstanding)}`) : undefined,
+    outstanding: open > 0 && outstanding > 0 ? b(`${countOf("document", outstanding).en} still needed`, `مطلوب بعد: ${countOf("document", outstanding).ar}`) : undefined,
     invited: invited ? b(`Invited ${relDays(invited, "en", now)}: waiting for it to register and appoint you`, `دُعي ${relDays(invited, "ar", now)}: بانتظار تسجيله وتفويضكم`) : undefined,
-    more: (n: number) => b(`and ${n} more`, `و${arN(n, ["ملف آخر", "ملفان آخران", "ملفات أخرى", "ملفاً آخر"])}`),
-  };
+    more: (n: number) => b(`and ${n} more`, `و${arN(n, ["ملف آخر", "ملفان آخران", "ملفات أخرى", "ملفاً آخر"])}`) };
 }

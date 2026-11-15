@@ -1,4 +1,5 @@
-import { type Bi, arSteps, owns } from "../i18n";
+import { countOf } from "./msg";
+import { type Bi, owns } from "../i18n";
 import { refusal } from "./actions";
 import { heldBy } from "./bank";
 import { byHand } from "./parties";
@@ -78,7 +79,7 @@ export function eblTitleWords(st: Pick<State, "orgs" | "bankSets">, doc: Doc, sh
       : b("Switched to paper", "حُوّلت إلى ورقية"),
     form: e.form === "to_order" ? b("to order", "لأمر") : b("straight", "لاسم محدد"),
     issuedOn: b(`Issued on ${e.platform.en}. The list above shows who holds it now and every step it has passed through.`, `صدر على ${e.platform.ar}. وتُظهر القائمة أعلاه من يحمله الآن وكل خطوة مرّ بها.`),
-    before: (n: number) => b(`Before Sila: ${n} steps`, `قبل صلة: ${arSteps(n)}`),
+    before: (n: number) => b(`Before Sila: ${countOf("step", n).en}`, `قبل صلة: ${countOf("step", n).ar}`),
   };
 }
 

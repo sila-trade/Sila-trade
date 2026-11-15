@@ -4,8 +4,8 @@ import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 import { argsOf, formatMessage, MessageSyntaxError, parseMessage } from "@core/msg-format";
-import { MESSAGES, type MsgEntry, type MsgKind } from "@core/msg-catalogue";
-import { msg, render, renderBi } from "@core/msg";
+import { COUNTED, MESSAGES, type MsgEntry, type MsgKind } from "@core/msg-catalogue";
+import { countOf, msg, render, renderBi } from "@core/msg";
 import { DOC } from "@core/catalog";
 import type { State } from "@core/types";
 
@@ -19,7 +19,8 @@ const CHOICES: Partial<Record<MsgKind, RegExp>> = { org: /^(you|other)$/, doc: /
 /** Latin words an Arabic sentence keeps as the trade writes them */
 const LATIN_IN_AR = /\b(eBL|UCP|URC|ISBP|eUCP|SWIFT|BIC|PDF|KUCAS|CITRA|MOH|PAFN|PAI|KGAC|HS|DCSA|ID|Incoterms)\b/g;
 /** the documents' names, which a message takes as a value (doc, docType) rather than typing */
-const NAMES = [...new Set(Object.values(DOC).map((d) => d.name.en.toLowerCase()))].filter((n) => n.split(" ").length > 1);
+// ("other document" is the library's name for a document of no kind of its own, and plain English: "its other documents")
+const NAMES = [...new Set(Object.values(DOC).map((d) => d.name.en.toLowerCase()))].filter((n) => n.split(" ").length > 1 && n !== "other document");
 /** a message's own words, its values left out (every case of a count or a choice included) */
 const literal = (pattern: string) => {
   const walk = (nodes: ReturnType<typeof parseMessage>): string => nodes.map((n) => (n.t === "text" ? n.v : n.t === "plural" || n.t === "select" ? Object.values(n.cases).map(walk).join(" ") : " ")).join("");
@@ -172,5 +173,20 @@ describe("a notice said as messages", () => {
     const st0 = { orgs: { o: { short: { en: "Ningbo Kaida", ar: "Ningbo Kaida" } } }, docs: {} } as unknown as Pick<State, "orgs" | "docs">;
     const say = (n: number) => render(msg("check.issuers.sender", { org: { org: "o" }, n: { n } }), "ar", { st: st0 });
     expect([1, 2, 3, 11, 100].map(say)).toEqual(["Ningbo Kaida (مستند واحد)", "Ningbo Kaida (مستندان)", "Ningbo Kaida (3 مستندات)", "Ningbo Kaida (11 مستنداً)", "Ningbo Kaida (100 مستند)"]);
+  });
+});
+
+describe("every count from the catalogue", () => {
+  it("says each count in the form its number takes, in both cases", () => {
+    const ar = (n: number, kase?: "of" | "obj") => countOf("document", n, kase).ar;
+    expect([1, 2, 3, 10, 11, 99, 100, 101, 102, 111].map((n) => ar(n))).toEqual(["مستند واحد", "مستندان", "3 مستندات", "10 مستندات", "11 مستنداً", "99 مستنداً", "100 مستند", "101 مستند", "102 مستند", "111 مستنداً"]);
+    expect([1, 2, 3].map((n) => ar(n, "obj"))).toEqual(["مستنداً واحداً", "مستندين", "3 مستندات"]);
+    expect([1, 2, 3].map((n) => ar(n, "of"))).toEqual(["مستند واحد", "مستندين", "3 مستندات"]);
+    expect([1, 2, 7].map((n) => countOf("day", n).en)).toEqual(["1 day", "2 days", "7 days"]);
+    expect([2, 7, 30].map((n) => countOf("day", n).ar)).toEqual(["يومان", "7 أيام", "30 يوماً"]);
+    expect(countOf("company", 12).en).toBe("12 companies");
+  });
+  it("has a message for every counted noun in each case", () => {
+    for (const noun of COUNTED) for (const id of [`n.${noun}`, `n.${noun}.of`, `n.${noun}.obj`]) expect(MESSAGES, id).toHaveProperty([id]);
   });
 });

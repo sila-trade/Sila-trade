@@ -1,3 +1,4 @@
+import { msg, renderBi } from "./msg";
 import { type Bi, lowerFirst } from "../i18n";
 import { fmtDate } from "../format";
 
@@ -52,4 +53,4 @@ export const papersNeededWords = (why: "ebl" | string, missing: boolean): Bi => 
   return missing ? b(`${r.en}: add your company's papers.`, `${r.ar}: أضيفوا أوراق شركتكم.`) : b(`${r.en}. Sila is checking your papers.`, `${r.ar}. تراجع صلة أوراقكم.`);
 };
 /** The company's papers, used by its shipments from here. */
-export const shipmentsUseWords = (n: number): Bi => b(`Your ${n} shipment${n === 1 ? "" : "s"} use them from here.`, `تستخدمها شحناتكم (${n}) من هنا.`);
+export const shipmentsUseWords = (n: number): Bi => renderBi(msg("account.shipmentsUse", { n: { n } }));

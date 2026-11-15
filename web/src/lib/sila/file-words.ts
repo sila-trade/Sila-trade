@@ -1,4 +1,5 @@
-import { type Bi, arDocs, arDocsOf, arN, listBi, listIn, lowerFirst, upperFirst } from "../i18n";
+import { countOf, msg, renderBi } from "./msg";
+import { type Bi, listBi, listIn, lowerFirst, upperFirst } from "../i18n";
 import { fmtDate, fmtFils, relDays } from "../format";
 import { agencyWhen, forAgency } from "./agency";
 import { answersCall, bankCalls, creditConfirmed, creditOf } from "./bank";
@@ -45,22 +46,19 @@ export function customsCardWords(st: Pick<State, "orgs" | "docs">, s: Shipment, 
     status: canShare ? undefined : atCustoms(s) ? b("Sent to customs", "أُرسل إلى الجمارك") : s.customs.shared ? b(`Goes to customs with ${set.en}`, `يُرسل إلى الجمارك مع ${set.ar}`) : b("Not sent to customs", "لم يُرسل إلى الجمارك"),
     // (the review before arrival said while it can still come)
     post: post.pilot && !arrived ? b(`${post.name.en} reviews files before arrival`, `تراجع جمارك ${post.name.ar} الملفات قبل الوصول`) : post.name,
-    viewed: last ? b(`${views.length} time${views.length > 1 ? "s" : ""}, last ${relDays(last, "en", now)}`, `${arN(views.length, ["مرة واحدة", "مرتان", "مرات", "مرة"])}، آخرها ${relDays(last, "ar", now)}`) : b("not yet", "ليس بعد"),
+    viewed: last ? b(`${countOf("time", views.length).en}, last ${relDays(last, "en", now)}`, `${countOf("time", views.length).ar}، آخرها ${relDays(last, "ar", now)}`) : b("not yet", "ليس بعد"),
     // an agency gets the file at its own milestone, later than the post: when, for each one it hasn't reached
     agencyWhen: s.customs.shared ? agencies.filter((o) => !s.customs.agencies?.includes(o.id)).map(agencyWhen) : [],
     alsoSeen: atCustoms(s) && agencies.length && !canShare ? b(`Also seen${arrived ? "" : " before arrival"} by ${agencies.map((o) => govName(o).en).join(" and ")}, for ${agencies.length > 1 ? "their" : "its"} release of the goods`, `تطّلع عليه أيضاً${arrived ? "" : " قبل الوصول"} ${listIn(agencies.map((o) => govName(o).ar), "ar")} لإفراجها عن البضاعة`) : undefined,
     // what goes with it: the documents in now that the post and the agencies use
-    theySee: names("en").length ? b(`They see ${listIn(names("en"), "en")}. Documents that come in later follow as the file sends them.`, `يطّلعون على ${listIn(names("ar"), "ar")}، وتلحقها المستندات التي تصل لاحقاً.`) : undefined,
-  };
+    theySee: names("en").length ? b(`They see ${listIn(names("en"), "en")}. Documents that come in later follow as the file sends them.`, `يطّلعون على ${listIn(names("ar"), "ar")}، وتلحقها المستندات التي تصل لاحقاً.`) : undefined };
 }
 
 /** The importer's switch for customs seeing the file before arrival (file-view.tsx CustomsSwitch): who sees it, where it
  * stands, and what stopping means, said before it does. */
 /** How many days before the goods arrive the post's customs asks to see a file, as its head set it (none set: nothing).
  * Customs reads a file sent later as sent late (signals.ts). */
-export const noticeAskedWords = (post: Bi, n: number): Bi => b(
-  `Customs at ${post.en} asks to see the file at least ${n === 1 ? "1 day" : `${n} days`} before the goods arrive.`,
-  `تطلب جمارك ${post.ar} الاطّلاع على الملف قبل وصول البضاعة ${n === 1 ? "بيوم واحد" : n === 2 ? "بيومين" : n <= 10 ? `بـ${n} أيام` : `بـ${n} يوماً`} على الأقل.`);
+export const noticeAskedWords = (post: Bi, n: number): Bi => renderBi(msg("file.customsSeesBefore", { post: { text: post }, n: { n } }));
 
 export function customsSwitchWords(st: Pick<State, "orgs" | "docs" | "posts">, s: Shipment, org: string) {
   // consented as the file opened, with its broker still to accept: it goes to customs as they do
@@ -88,12 +86,11 @@ export function customsSwitchWords(st: Pick<State, "orgs" | "docs" | "posts">, s
       : b(`Off: customs sees the goods from the carrier's manifest and ${decl.en} in the customs system, not from this file.`, `متوقف: ترى الجمارك البضاعة من بيان الحمولة لدى الناقل ومن ${decl.ar} في النظام الجمركي، لا من هذا الملف.`),
     // (and, the goods not in yet, the review before they arrive goes with it)
     stop: pending || !atCustoms(s) ? b(`${who.en} won't see the file${arrived ? "" : ", and can't review it before the goods arrive"}. You can turn it back on at any time.`, `لن تطّلع ${who.ar} على الملف${arrived ? "" : "، ولن تراجعه قبل وصول البضاعة"}. يمكنكم إعادة تشغيله في أي وقت.`)
-      : b(`${who.en} stop seeing the file and its documents now${arrived ? "" : ", and can't review it before the goods arrive"}. You can turn it back on at any time.`, `يتوقف اطّلاع ${who.ar} على الملف ومستنداته الآن${arrived ? "" : "، ولن تراجعه قبل وصول البضاعة"}. يمكنكم إعادة تشغيله في أي وقت.`),
-  };
+      : b(`${who.en} stop seeing the file and its documents now${arrived ? "" : ", and can't review it before the goods arrive"}. You can turn it back on at any time.`, `يتوقف اطّلاع ${who.ar} على الملف ومستنداته الآن${arrived ? "" : "، ولن تراجعه قبل وصول البضاعة"}. يمكنكم إعادة تشغيله في أي وقت.`) };
 }
 
 /** The parties card (file-view.tsx PartiesCard): what is waiting to be sent on, and what each party still owes. */
-export const waitingWords = (n: number): Bi | undefined => (n ? b(`${n} document${n > 1 ? "s" : ""} not sent on yet`, `لم يُرسل بعد: ${arDocs(n)}`) : undefined);
+export const waitingWords = (n: number): Bi | undefined => (n ? b(`${countOf("document", n).en} not sent on yet`, `لم يُرسل بعد: ${countOf("document", n).ar}`) : undefined);
 export function partyOwesWords(st: Pick<State, "orgs">, s: Shipment, o: string): Bi {
   const owed = s.checklist.filter((i) => i.owner === o && isOpen(i));
   if (owed.length) { const names = itemsNamed(s, owed); return b(names.map((x) => x.en).join(" · "), names.map((x) => x.ar).join(" · ")); }
@@ -111,8 +108,7 @@ export function partyLinkWords(st: Pick<State, "orgs">, r: { to: string; opened?
     opened: r.opened ? b(`Opened ${relDays(r.opened, "en", now)}`, `فُتح ${relDays(r.opened, "ar", now)}`) : b("Not opened yet", "لم يُفتح بعد"),
     // only what Sila itself sent: an e-mail from the importer's own mailbox, Sila can't see
     emailed: r.sent ? b(`E-mailed by Sila ${relDays(r.sent, "en", now)}`, `أرسلته صلة بالبريد ${relDays(r.sent, "ar", now)}`) : b("Not e-mailed by Sila", "لم ترسله صلة بالبريد"),
-    seesWhat: b(`See what ${n.en} sees`, `اعرضوا ما يراه ${n.ar}`),
-  };
+    seesWhat: b(`See what ${n.en} sees`, `اعرضوا ما يراه ${n.ar}`) };
 }
 /** How many of the documents a party uses it has been sent. */
 export const sentCountWords = (n: number, of: number): Bi => b(`${n} of ${of}`, `${n} من ${of}`);
@@ -123,8 +119,7 @@ export function originalsBackWords(st: Pick<State, "orgs">, s: Shipment) {
   const to = short(st, s.originalsBack.to), n = s.originals?.issued;
   return {
     title: b(`Send the original bills of lading back to ${to.en}`, `أعيدوا أصول سند الشحن إلى ${to.ar}`),
-    body: b(`The full set${n ? ` of ${n}` : ""}, by courier: the corrected bill is issued against it.`, `المجموعة الكاملة${n ? ` (${n})` : ""}، بالبريد السريع: يصدر سند الشحن المصحح مقابلها.`),
-  };
+    body: b(`The full set${n ? ` of ${n}` : ""}, by courier: the corrected bill is issued against it.`, `المجموعة الكاملة${n ? ` (${n})` : ""}، بالبريد السريع: يصدر سند الشحن المصحح مقابلها.`) };
 }
 
 /** The file's overview rows that say something of where it stands (file-view.tsx Overview). */
@@ -149,8 +144,7 @@ export function overviewWords(st: Pick<State, "orgs" | "docs">, s: Shipment, org
       ? b(`${seller.en} accepted it with its first document · ${fmtDate(order.at, "en")}`, `قبِله المورد ⁨${seller.ar}⁩ بأول مستند أرسله · ${fmtDate(order.at, "ar")}`)
       : b(`${seller.en} accepted it · ${fmtDate(order.at, "en")}`, `قبِله المورد ⁨${seller.ar}⁩ · ${fmtDate(order.at, "ar")}`) : undefined,
     // a change to the order put to the supplier: the order stands as accepted until it answers
-    change: order?.change ? b(`Change to the order, waiting for ${seller.en} to accept it · ${fmtDate(order.change.at, "en")}`, `تغيير في الطلب بانتظار قبول ${seller.ar} · ${fmtDate(order.change.at, "ar")}`) : undefined,
-  };
+    change: order?.change ? b(`Change to the order, waiting for ${seller.en} to accept it · ${fmtDate(order.change.at, "en")}`, `تغيير في الطلب بانتظار قبول ${seller.ar} · ${fmtDate(order.change.at, "ar")}`) : undefined };
 }
 
 /** The duty as the file's estimate has it: paid by the supplier under DDP, none as the goods are duty-free, or none once
@@ -194,8 +188,7 @@ export function brokerModalWords(st: Pick<State, "orgs">, s: Shipment, { changin
     // (a broker the importer appointed already: its appointment covers the shipment, nothing to sign)
     namedYours: named && by ? b(`Named by ${byName.en}, and your broker already: this shipment goes to it once it accepts`, `سمّاه ${partAr(s, by, st.orgs[by]?.kind)} ${byName.ar}، وهو مخلّصكم بالفعل: تُسلَّم إليه هذه الشحنة عند قبوله`) : undefined,
     invited: invited ? b(`Sila e-mailed ${invited} an invitation. Your signed appointment, and this shipment with it, wait for its answer once it registers. To reach it faster, send it the link yourself:`, `أرسلت صلة دعوة إلى ${invited} بالبريد، وينتظر تفويضكم الموقّع ومعه هذه الشحنة ردّه عند تسجيله. لتصله أسرع، أرسلوا إليه الرابط بأنفسكم:`) : undefined,
-    supplier: supplierClearsWords(rule),
-  };
+    supplier: supplierClearsWords(rule) };
 }
 
 /**
@@ -216,8 +209,7 @@ export function amendWords(st: Pick<State, "orgs" | "docs">, s: Shipment, { rule
     // the order the supplier accepted changes only as it agrees
     toSupplier: b(`A change to the goods, the delivery terms, the payment or the transport document goes to ${seller.en} to accept. The order stands as accepted until it does.`, `يُعرض أي تغيير في البضاعة أو شروط التسليم أو الدفع أو مستند النقل على ${seller.ar} لتقبله، ويبقى الطلب كما قُبل حتى تقبله.`),
     place: place ? b(`Its place: ${place}`, `مكانه: ${place}`) : b("Its place, if the contract names it", "مكانه، إن ذكره العقد"),
-    agentStays: s.mode === "land" ? undefined : b(`${upperFirst(agentOf(st, s).en)}: ${agent.en}. It has sent documents, so it stays.`, `${agentOf(st, s).ar}: ${agent.ar}. أرسل مستندات، فيبقى.`),
-  };
+    agentStays: s.mode === "land" ? undefined : b(`${upperFirst(agentOf(st, s).en)}: ${agent.en}. It has sent documents, so it stays.`, `${agentOf(st, s).ar}: ${agent.ar}. أرسل مستندات، فيبقى.`) };
 }
 /** A credit the importer already drew under on another file, offered for this one. */
 export const creditDrawWords = (k: { ref: string; file: string }): Bi => b(`Under ${k.ref}, first drawn on ${k.file}`, `بموجب ${k.ref}، المسحوب أولاً على ${k.file}`);
@@ -253,8 +245,7 @@ export function closeWords(st: State, s: Shipment, a: Actor) {
       : k ? b(`Letter of credit ${k.ref} stands until it is cancelled with ${seller.en}'s agreement. ${c.byImporter ? `${issuer.en} sends the cancellation to the seller, and the file closes once the bank records the credit cancelled.` : `Only ${importer.en}, which applied for the credit, can ask ${issuer.en} to cancel it.`}`,
         `يبقى الاعتماد ${k.ref} قائماً حتى يُلغى بموافقة ${seller.ar}. ${c.byImporter ? `يرسل ${issuer.ar} الإلغاء إلى البائع، ويُغلق الملف حين يسجّل البنك إلغاء الاعتماد.` : `لا يطلب إلغاءه من ${issuer.ar} إلا المستورد ${importer.ar} الذي تقدّم بطلبه.`}`)
       : b("Others have already worked on this file, so it stays in everyone's records as cancelled, with your reason. Its requests stop working and everyone on it is told.",
-        "عمل آخرون على هذا الملف، فيبقى في سجلات الجميع ملغى مع السبب الذي تذكرونه. وتتوقف طلباته ويُبلَّغ كل أطرافه."),
-  };
+        "عمل آخرون على هذا الملف، فيبقى في سجلات الجميع ملغى مع السبب الذي تذكرونه. وتتوقف طلباته ويُبلَّغ كل أطرافه.") };
 }
 
 /** The file's history window. */
@@ -300,7 +291,7 @@ export const nowWords = (step: Bi): Bi => b(`Now: ${step.en.toLowerCase()}`, `ا
 export const heldByWords = (steps: Bi[]): Bi => b(`Held: ${listIn(steps.map((x) => x.en.toLowerCase()), "en", { and: false })}`, `محتجزة: ${listIn(steps.map((x) => x.ar), "ar", { and: false })}`);
 /** A party that sends the reader's documents for it, since when (some of them, or all). */
 export const sendsForYouWords = (them: Bi, at: string, n?: number): Bi => n !== undefined
-  ? b(`${them.en} sends ${n} of your documents for you, since ${fmtDate(at, "en")}.`, `يرسل ${them.ar} ${arDocsOf(n, true)} من مستنداتكم عنكم منذ ${fmtDate(at, "ar")}.`)
+  ? b(`${them.en} sends ${n} of your documents for you, since ${fmtDate(at, "en")}.`, `يرسل ${them.ar} ${countOf("document", n, "obj").ar} من مستنداتكم عنكم منذ ${fmtDate(at, "ar")}.`)
   : b(`${them.en} sends your documents for you, since ${fmtDate(at, "en")}.`, `يرسل ${them.ar} مستنداتكم عنكم منذ ${fmtDate(at, "ar")}.`);
 /** Original bills that reached the reader: what, by which courier and reference, from whom. */
 export const billsReachedWords = (what: Bi, from: string, sent?: { courier?: string; ref?: string }): Bi => b(

@@ -1,3 +1,4 @@
+import { countOf } from "./msg";
 import { type Bi, arFor, arN, upperFirst, listIn } from "../i18n";
 import { fmtDate } from "../format";
 
@@ -10,7 +11,7 @@ const b = (en: string, ar: string): Bi => ({ en, ar });
 const list = (xs: Bi[]) => b(listIn(xs.map((x) => x.en), "en", { and: false }), listIn(xs.map((x) => x.ar), "ar", { and: false }));
 
 /** How many lines of a source changed, and how many more are left at the source. */
-export const linesChangedWords = (n: number): Bi => n === 1 ? b("1 line changed", "تغيّر سطر واحد") : b(`${n} lines changed`, `تغيّر ${arN(n, ["سطر واحد", "سطران", "أسطر", "سطراً"])}`);
+export const linesChangedWords = (n: number): Bi => n === 1 ? b("1 line changed", "تغيّر سطر واحد") : b(`${countOf("tariffLine", n).en} changed`, `تغيّر ${arN(n, ["سطر واحد", "سطران", "أسطر", "سطراً"])}`);
 export const moreAtSourceWords = (n: number): Bi => b(`and ${n} more at the source`, `و${n} غيرها في المصدر`);
 /** How often the watcher reads its sources (every N hours, or days, or a day, or a week). */
 export function readEveryWords(hours: number): Bi {
@@ -52,12 +53,12 @@ export const specificDutyWords = (note: string): Bi => b(`Specific: ${note}`, `�
 export const itemsWords = (items: (string | number)[]): Bi => b(`item ${listIn(items, "en", { and: false })}`, `البند ${listIn(items, "ar", { and: false })}`);
 export const citedWholeWords = (n: number): Bi => b(`Cited as a whole: ${n} articles.`, `مذكورة كاملة: ${n} مادة.`);
 /** The open files a measure reaches (more than one). */
-export const measureReachesWords = (n: number): Bi => b(`${n} open files have these goods: each shows the measure, and their importers and brokers are told.`, `${n} من الملفات المفتوحة فيها هذه البضاعة: يظهر الإجراء في كل منها ويُبلَّغ المستوردون والمخلّصون.`);
+export const measureReachesWords = (n: number): Bi => b(`${countOf("openFile", n).en} ${n === 1 ? "has these goods: it shows the measure, and its importer and broker are told" : "have these goods: each shows the measure, and their importers and brokers are told"}.`, `${n} من الملفات المفتوحة فيها هذه البضاعة: يظهر الإجراء في كل منها ويُبلَّغ المستوردون والمخلّصون.`);
 /** A tariff line's ad valorem duty; removing a code; how many codes. */
 export const rateDutyWords = (rate: number): Bi => b(`${rate}% duty`, `رسوم ${rate}%`);
 export const removeCodeWords = (code: string): Bi => b(`Remove ${code}`, `إزالة ${code}`);
-export const tariffCodesWords = (n: number): Bi => b(`${n} tariff ${n === 1 ? "code" : "codes"}`, `${n} من البنود الجمركية`);
+export const tariffCodesWords = (n: number): Bi => b(countOf("tariffCode", n).en, `${n} من البنود الجمركية`);
 /** A duty exemption: the industrial certificate's lines, or the body that decides it, sending it to the customs system. */
-export const certCoversWords = (cert: string, n: number, total: number): Bi => b(`Your certificate ${cert} covers ${n} of the shipment's ${total} lines. Apply to PAI with the shipment's documents. It sends the exemption to the customs system. Give its reference here: your broker claims it on the declaration.`,
+export const certCoversWords = (cert: string, n: number, total: number): Bi => b(`Your certificate ${cert} covers ${n} of the shipment's ${countOf("tariffLine", total).en}. Apply to PAI with the shipment's documents. It sends the exemption to the customs system. Give its reference here: your broker claims it on the declaration.`,
   `تشمل شهادتكم ${cert} ${n} من بنود الشحنة الـ${total}. تقدّموا إلى الهيئة بمستندات الشحنة، فترسل الإعفاء إلى النظام الجمركي. أدخلوا مرجعه هنا: ويطلبه مخلّصكم في البيان.`);
 export const bodyDecidesWords = (body: Bi): Bi => b(`${upperFirst(body.en)} decides it and sends it to the customs system. Give its reference here: your broker claims it on the declaration.`, `القرار فيه ${arFor(body.ar)}، ويُرسل إلى النظام الجمركي. أدخلوا مرجعه هنا: ويطلبه مخلّصكم في البيان.`);

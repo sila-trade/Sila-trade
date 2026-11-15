@@ -1,5 +1,5 @@
-import { type Bi, arDaysOf, arFilesOf, arN, enDays, listIn } from "../i18n";
-import { fmtDate } from "../format";
+import { countOf, msg, renderBi } from "./msg";
+import { type Bi, arN, listIn } from "../i18n";
 import type { BriefFigures } from "./brief";
 import { POSTS } from "./catalog";
 import { HOME } from "./home";
@@ -11,7 +11,7 @@ import type { Brief, State } from "./types";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 const money = (n: number) => b(`${HOME.currency.code} ${n.toLocaleString("en-GB")}`, `${n.toLocaleString("en-GB")} ${HOME.currency.ar}`);
-const files = (n: number) => b(`${n} file${n === 1 ? "" : "s"}`, arFilesOf(n));
+const files = (n: number) => countOf("file", n, "of");
 
 /** The files sent in this week, under the eight weeks' count. */
 export const thisWeekWords = (n: number): Bi => b(`${n} this week`, `${n} هذا الأسبوع`);
@@ -29,10 +29,10 @@ export function briefSummaryWords(st: Pick<State, "orgs">, g: BriefFigures): Bi[
   if (!g.files) return [b("No files were sent in.", "لم تُرسل أي ملفات.")];
   const out: Bi[] = [];
   const avg = g.noticeDays;
-  out.push(avg > 0 ? b(`Files were sent ${enDays(avg)} before arrival on average.`, `أُرسلت الملفات قبل الوصول بمتوسط ${arDaysOf(avg)}.`)
-    : avg < 0 ? b(`Files were sent ${enDays(-avg)} after arrival on average.`, `أُرسلت الملفات بعد الوصول بمتوسط ${arDaysOf(-avg)}.`)
+  out.push(avg > 0 ? b(`Files were sent ${countOf("day", avg).en} before arrival on average.`, `أُرسلت الملفات قبل الوصول بمتوسط ${countOf("day", avg, "of").ar}.`)
+    : avg < 0 ? b(`Files were sent ${countOf("day", -avg).en} after arrival on average.`, `أُرسلت الملفات بعد الوصول بمتوسط ${countOf("day", -avg, "of").ar}.`)
     : b("Files were sent on the day of arrival on average.", "أُرسلت الملفات في يوم الوصول في المتوسط."));
-  out.push(b(`The checks found ${g.caught} document problem${g.caught === 1 ? "" : "s"} before declaration.`, `كشفت الفحوص قبل البيان عن ${arN(g.caught, ["مشكلة واحدة", "مشكلتين", "مشكلات", "مشكلة"])} في المستندات.`));
+  out.push(b(`The checks found ${countOf("docProblem", g.caught).en} before declaration.`, `كشفت الفحوص قبل البيان عن ${countOf("docProblem", g.caught, "of").ar}.`));
   if (g.stake > 0) out.push(b(`About ${money(g.stake).en} of duty rests on ${files(g.staked).en}: invoice values well under Kuwait's imports of the same goods (UN Comtrade) or under the export declaration, and duty-free origins the certificate doesn't back.`,
     `نحو ${money(g.stake).ar} من الرسوم في ${files(g.staked).ar}: قيم فواتير دون واردات الكويت من السلع نفسها بكثير (UN Comtrade) أو دون بيان التصدير، ومنشأ معفى لا تُثبته الشهادة.`));
   if (g.invoices > 0) out.push(b(`${g.signedByVerified} of ${g.invoices} invoices were signed by a verified exporter.`, `${g.signedByVerified} من ${arN(g.invoices, ["فاتورة واحدة", "فاتورتين", "فواتير", "فاتورة"])} وقّعها مصدّر موثّق.`));
@@ -45,6 +45,5 @@ export function briefSummaryWords(st: Pick<State, "orgs">, g: BriefFigures): Bi[
 export function monthBriefWords(m: Pick<Brief, "figures" | "post" | "at">): Bi {
   const f = m.figures, post = POSTS[m.post]?.name ?? b(m.post, m.post);
   const stake = f.stake > 0 ? b(` · ${money(f.stake).en} at stake`, ` · ${money(f.stake).ar} معرّضة للخطر`) : b("", "");
-  return b(`${f.files} file${f.files === 1 ? "" : "s"} sent in · ${f.caught} problem${f.caught === 1 ? "" : "s"} caught${stake.en} · ${post.en} · made ${fmtDate(m.at, "en")}`,
-    `${arN(f.files, ["ملف مرسل واحد", "ملفان مرسلان", "ملفات مرسلة", "ملفاً مرسلاً"])} · ${arN(f.caught, ["مشكلة واحدة اكتُشفت", "مشكلتان اكتُشفتا", "مشكلات اكتُشفت", "مشكلة اكتُشفت"])}${stake.ar} · ${post.ar} · أُعدّ ${fmtDate(m.at, "ar")}`);
+  return renderBi(msg("brief.line", { files: { n: f.files }, caught: { n: f.caught }, stake: { text: stake }, post: { text: post }, at: { date: m.at } }));
 }

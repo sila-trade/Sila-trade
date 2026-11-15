@@ -1,3 +1,4 @@
+import { fragment, msg, countOf } from "./msg";
 import { agencyDecides, deciders, isRefusal, outcomeName } from "./agency";
 import { endingOf, stepNow } from "./ending";
 import { afterFilingOn } from "./env";
@@ -19,7 +20,7 @@ import { CONTACT } from "./home";
 import { isLicensed, teamOf } from "./roles";
 import { canConfirmPriceChange, eblLive, messageable, amends, releaseDue, onImporterSide, partDone, bankJoined, collectedForBank, canRecordSale, canAcceptOrder, canAnswerOrderChange, remindable, canAnswerFinancing, saleBeforeRelease, awaitsVerification, canNameBroker, canRecordGuarantee, canReturnGuarantee, canReturnGuaranteeToBank, canCancelGuarantee, clearanceOpen, brokerAsked, byLink, papersMissing, canRecordBankRelease, canRecordBankReleaseFromNotice, canAnswerAmendment, canReceiveBills, canConfirmPayment, canMarkPaid, canRecordRelease, canAnswerCollection, canAnswerWaiver, canNameBank, canNameSupplier, canPresentSet, canSetCollectionTerms, canShare, canReclassify } from "./policy";
 import { dutyOnFiling } from "./filing";
-import { type Bi, listBi, lowerFirst, noStop, owns, tidy, upperFirst, arDocs, arDocsOf, arFor, enDocs, listIn } from "../i18n";
+import { type Bi, listBi, lowerFirst, noStop, owns, tidy, upperFirst, arFor, listIn } from "../i18n";
 import { type ChecklistItem, type Org, type Shipment, type State, type Me } from "./types";
 import { doAgainstWords, guaranteeLine, guaranteeStage, originalsAt } from "./bills";
 import type { Term } from "./terms";
@@ -455,7 +456,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
   /** the documents after this one, by name ("Then the G-mark certificate."); more than three, by their number */
   const moreDocs = (rest: ChecklistItem[]) => {
     if (!rest.length) return "";
-    if (rest.length > 3) return tx(` Then ${rest.length} more documents.`, ` ثم ${arDocs(rest.length)} ${rest.length > 10 ? "آخر" : "أخرى"}.`);
+    if (rest.length > 3) return tx(` Then ${countOf("moreDocument", rest.length).en}.`, ` ثم ${countOf("document", rest.length).ar} ${rest.length > 10 ? "آخر" : "أخرى"}.`);
     const names = rest.map(doc);
     return tx(` Then ${listIn(names, "en")}.`, ` ثم ${listIn(names, "ar")}.`);
   };
@@ -687,7 +688,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
       const by = q?.org ? L(st.orgs[q.org]?.short ?? { en: "", ar: "" }) : L(partyLabel(st, s, CUSTOMS));
       const keys = i.from ? askedOf.filter((x) => x.from === i.from).map((x) => x.key) : [i.key];
       const said = i.reason ? `${tx(`"${L(i.reason).replace(/[.。\s]+$/, "")}."`, `«${L(i.reason).replace(/[.。\s]+$/, "")}».`)} ` : "";
-      return { tone: "do", title: keys.length > 1 ? tx(`${by} asks for ${keys.length} documents`, `${by} تطلب ${arDocsOf(keys.length, true)}`) : tx(`${by} asks for ${askedDoc(i)}`, `${by} تطلب ${askedDoc(i)}`),
+      return { tone: "do", title: keys.length > 1 ? tx(`${by} asks for ${countOf("document", keys.length).en}`, `${by} تطلب ${countOf("document", keys.length, "obj").ar}`) : tx(`${by} asks for ${askedDoc(i)}`, `${by} تطلب ${askedDoc(i)}`),
         body: `${said}${due(i.dueAt, true, i.due)}.`,
         ...(i.from ? { primary: { kind: "passOn" as const, keys, label: keys.length > 1 ? tx(`Ask ${name(i.from)} for them`, `اطلبوها من ${name(i.from)}`) : tx(`Ask ${name(i.from)} for it`, `اطلبوه من ${name(i.from)}`) }, secondary: { kind: "submit" as const, key: i.key, label: tx("Submit it yourself", "قدّموه بأنفسكم") } }
           : { primary: { kind: "submit" as const, key: i.key, label: tx("Send it", "أرسلوه") } }) };
@@ -954,7 +955,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     // bank (or signs its acceptance on the draft there), never in Sila, and records it here; the bank confirms it and
     // releases the documents, as its own act
     const da = s.collection === "da", due = collectionDue(st, atBank), said = atBank.drawee, seller = name(s.exporter);
-    const docsOf = tx(`${owns(seller)} ${enDocs(atBank.docs.length)}`, `مستندات ${seller}`);
+    const docsOf = tx(`${owns(seller)} ${countOf("document", atBank.docs.length).en}`, `مستندات ${seller}`);
     // (an eBL switched to paper is no longer endorsed: its paper originals are among the documents released, R22b)
     const ebl = bl?.ebl && bl.ebl.state !== "paper" ? tx(", endorsing the eBL to you", " ويظهّر سند الشحن الإلكتروني إليكم") : "";
     // financed by the bank against payment, the importer pays nothing now: it agrees the bank's Murabaha sale, or signs its
@@ -1031,8 +1032,8 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
       // alone in the importer's list of what needs it)
       const sending = same
         ? (kinds.length <= 2 ? tx(`the ${lowerFirst(names(kinds.map((k, n) => { const v = L(docsNamed(s, k.t, k.n)); return n > 0 ? lowerFirst(v) : v; })))} to ${names(to.map((o) => L(partyLabel(st, s, o))))}`, `${names(kinds.map((k) => L(docsNamed(s, k.t, k.n))))} إلى ${names(to.map((o) => L(partyLabel(st, s, o))))}`)
-          : tx(`${docs.length} documents to ${names(to.map((o) => L(partyLabel(st, s, o))))}`, `${arDocsOf(docs.length, true)} إلى ${names(to.map((o) => L(partyLabel(st, s, o))))}`))
-        : tx(`${enDocs(docs.length)} to the parties that use them`, `${arDocsOf(docs.length, true)} إلى الأطراف التي تستخدمها`);
+          : tx(`${countOf("document", docs.length).en} to ${names(to.map((o) => L(partyLabel(st, s, o))))}`, `${countOf("document", docs.length, "obj").ar} إلى ${names(to.map((o) => L(partyLabel(st, s, o))))}`))
+        : tx(`${countOf("document", docs.length).en} to the parties that use them`, `${countOf("document", docs.length, "obj").ar} إلى الأطراف التي تستخدمها`);
       // the bank's request in, its payment or settlement leads and the documents to send follow under it (the owner, 8
       // November: the bank waits on it, and the documents are a click), named as their own step names them: they go
       // whatever the bank's answer, so "also", never "then" (run K3 on Test, 10 November)
@@ -1180,7 +1181,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
         if (!sent && kept) {
           const named = (ids: string[], k: "en" | "ar") => { const xs = ids.map((id) => st.docs[id]).filter(Boolean).map((d) => (k === "en" ? lowerFirst(docOn(s, d.type).en) : docOn(s, d.type).ar)); return listIn(xs, k); };
           const fresh = mySet.docs.filter((d) => !kept.includes(d));
-          return { tone: "do", title: tx(`Send ${at} the corrected original${fresh.length > 1 ? "s" : ""}`, `أرسلوا إلى ${at} ${fresh.length > 1 ? "الأصول المصحّحة" : "الأصل المصحّح"}`),
+          return { tone: "do", title: tx(`Send ${at} ${fragment(msg("word.correctedOriginal", { n: { n: fresh.length } })).en}`, `أرسلوا إلى ${at} ${fragment(msg("word.correctedOriginal", { n: { n: fresh.length } })).ar}`),
             body: tx(`It holds the originals of the ${named(kept, "en")} from your first presentation. Send the original of the corrected ${named(fresh, "en")} by courier${mySet.through ? ` through ${mySet.through}` : ""}${by ? ` to reach it by ${day(by, "en")}` : by0 ? " now, as it was due by " + day(by0, "en") : ""}, and record the courier and tracking number here.`,
               `لديه أصول ${named(kept, "ar")} من تقديمكم الأول. أرسلوا أصل ${named(fresh, "ar")} المصحّح بالبريد السريع${mySet.through ? ` عبر ${mySet.through}` : ""}${by ? ` ليصل بحلول ${day(by, "ar")}` : by0 ? ` الآن، فقد كان موعده ${day(by0, "ar")}` : ""}، وسجّلوا شركة البريد ورقم التتبع هنا.`),
             primary: { kind: "link", href: `${bankSetHref(me, s, mySet.id)}#set-originals`, label: fresh.length > 1 ? tx("Record sending them", "سجّلوا الإرسال") : tx("Record sending it", "سجّلوا الإرسال") }, secondary: message(counterpart) };
@@ -1193,7 +1194,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
           primary: { kind: "link", href: `${bankSetHref(me, s, mySet.id)}#set-originals`, label: tx("Record sending them", "سجّلوا الإرسال") }, secondary: message(counterpart) };
         if (!sent) return { tone: "do", title: what ? tx(`Send ${at} the original certificates`, `أرسلوا أصول الشهادات إلى ${at}`) : tx(`Send the originals to ${at}`, `أرسلوا الأصول إلى ${at}`),
           body: what ? tx(`The eBL passes electronically, but customs accepts ${what.en} only as ${certs.length > 1 ? "originals" : "an original"}. Send ${certs.length > 1 ? "them" : "it"} by courier${mySet.through ? ` through ${mySet.through}` : ""}${by ? ` to reach the bank by ${day(by, "en")}` : ""}, and record the courier and tracking number here.`, `ينتقل سند الشحن الإلكتروني إلكترونياً، لكن المنفذ لا يقبل ${what.ar} إلا أصولاً. أرسلوها بالبريد السريع${mySet.through ? ` عبر ${mySet.through}` : ""}${by ? ` لتصل إلى البنك بحلول ${day(by, "ar")}` : ""}، وسجّلوا شركة البريد ورقم التتبع هنا.`)
-            : tx(`It already has scans of your ${enDocs(mySet.docs.length)}, but it ${s.payment === "lc" ? "examines the originals" : `presents the originals to ${name(s.importer)}`}. Send them by courier${mySet.through ? ` through ${mySet.through}` : ""}${by ? ` to reach it by ${day(by, "en")}` : by0 ? " now, as they were due by " + day(by0, "en") : ""}, and record the courier and tracking number here.`,
+            : tx(`It already has scans of your ${countOf("document", mySet.docs.length).en}, but it ${s.payment === "lc" ? "examines the originals" : `presents the originals to ${name(s.importer)}`}. Send them by courier${mySet.through ? ` through ${mySet.through}` : ""}${by ? ` to reach it by ${day(by, "en")}` : by0 ? " now, as they were due by " + day(by0, "en") : ""}, and record the courier and tracking number here.`,
             `لديه صور مستنداتكم، لكنه ${s.payment === "lc" ? "يفحص الأصول" : `يقدّم الأصول إلى ${name(s.importer)}`}. أرسلوها بالبريد السريع${mySet.through ? ` عبر ${mySet.through}` : ""}${by ? ` لتصل بحلول ${day(by, "ar")}` : by0 ? ` الآن، فقد كان موعدها ${day(by0, "ar")}` : ""}، وسجّلوا شركة البريد ورقم التتبع هنا.`),
           primary: { kind: "link", href: `${bankSetHref(me, s, mySet.id)}#set-originals`, label: tx("Record sending them", "سجّلوا الإرسال") }, secondary: message(counterpart) };
         return { tone: "wait", title: tx(`Waiting for ${at} to receive the originals`, `بانتظار تسلّم ${at} الأصول`), body: tx(`Sent by ${sent.courier ?? ""} on ${day(sent.at, "en")}${sent.ref ? `, tracking number ${sent.ref}` : ""}. ${s.payment === "lc" ? "The bank examines them once they're in, and records its decision here." : `The bank presents them to ${name(s.importer)} once they're in.`}`,
@@ -1421,14 +1422,14 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
         // an eBL passes only to a verified company: a bank without its account on Sila opens it first, or the documents
         // never count as received (its holder waits on it, as its own screen says)
         if (!eblIn && !eblReady(st, me.org.id)) return { step: "docs", tone: "do", title: tx("Open your account on Sila to receive the eBL", "افتحوا حسابكم في صلة لاستلام سند الشحن الإلكتروني"),
-          body: `${tx(`${seller} ${s.payment === "lc" ? "presented" : "sent"} ${enDocs(set.docs.length)}${under}, and their scans are here. They count as received once ${name(from)} passes you the eBL, which needs your bank's account on Sila: write to ${CONTACT} to open it.`, `${s.payment === "lc" ? "قدّم" : "أرسل"} المورد ${seller} ${arDocs(set.docs.length)}${under}، وصورها هنا. وتُعدّ مستلمة حين ينقل ${name(from)} سند الشحن الإلكتروني إليكم، وذلك يتطلب حساباً لبنككم في صلة: راسلوا ${CONTACT} لفتحه.`)} ${after}`, primary: open };
-        return { step: "docs", tone: "wait", title: eblIn ? (paperWhat ? tx(`Waiting for ${paperWhat.en} from ${seller}`, `بانتظار ${paperWhat.ar} من ${seller}`) : tx(`Waiting for ${owns(seller)} original certificates`, `بانتظار أصول شهادات ${seller}`)) : tx(`Waiting for the eBL from ${name(from)}`, `بانتظار سند الشحن الإلكتروني من ${name(from)}`), body: `${tx(`The seller ${s.payment === "lc" ? "presented" : "sent"} ${set.docs.length} documents${under}, and their scans are here. They count as received once ${eblIn ? `the original certificates reach you` : `the eBL reaches you${certs.length ? ", and the original certificates are in" : ""}`}.`, `${s.payment === "lc" ? "قدّم" : "أرسل"} البائع ${arDocs(set.docs.length)}${under}، وصورها هنا. وتُعدّ مستلمة حين ${eblIn ? "تصلكم أصول الشهادات" : `يصلكم سند الشحن الإلكتروني${certs.length ? "، وتصل أصول الشهادات" : ""}`}.`)} ${after}`, primary: open }; }
-      return sent ? { step: "docs", tone: "do", title: tx("Record the originals received", "سجّلوا استلام الأصول"), body: `${tx(`${seller} sent the originals of its ${set.docs.length} documents${under} by ${sent.courier ?? ""} on ${day(sent.at, "en")}${sent.ref ? `, tracking number ${sent.ref}` : ""}. Record them here with your reference once they reach you.`, `أرسل المورد ${seller} أصول مستنداته${under} عبر ${sent.courier ?? ""} في ${day(sent.at, "ar")}${sent.ref ? `، رقم التتبع ${sent.ref}` : ""}. سجّلوا استلامها هنا بمرجعكم عند وصولها.`)} ${after}`, primary: open }
-        : { step: "docs", tone: "wait", title: tx(`Waiting for ${owns(seller)} originals`, `بانتظار أصول ${seller}`), body: `${tx(`The seller ${s.payment === "lc" ? "presented" : "sent"} ${set.docs.length} documents${under}, and their scans are here. Record the originals here once they reach you.`, `${s.payment === "lc" ? "قدّم" : "أرسل"} البائع ${arDocs(set.docs.length)}${under}، وصورها هنا. سجّلوا استلام الأصول هنا عند وصولها.`)} ${after}`, primary: open }; }
+          body: `${tx(`${seller} ${s.payment === "lc" ? "presented" : "sent"} ${countOf("document", set.docs.length).en}${under}, and their scans are here. They count as received once ${name(from)} passes you the eBL, which needs your bank's account on Sila: write to ${CONTACT} to open it.`, `${s.payment === "lc" ? "قدّم" : "أرسل"} المورد ${seller} ${countOf("document", set.docs.length).ar}${under}، وصورها هنا. وتُعدّ مستلمة حين ينقل ${name(from)} سند الشحن الإلكتروني إليكم، وذلك يتطلب حساباً لبنككم في صلة: راسلوا ${CONTACT} لفتحه.`)} ${after}`, primary: open };
+        return { step: "docs", tone: "wait", title: eblIn ? (paperWhat ? tx(`Waiting for ${paperWhat.en} from ${seller}`, `بانتظار ${paperWhat.ar} من ${seller}`) : tx(`Waiting for ${owns(seller)} original certificates`, `بانتظار أصول شهادات ${seller}`)) : tx(`Waiting for the eBL from ${name(from)}`, `بانتظار سند الشحن الإلكتروني من ${name(from)}`), body: `${tx(`The seller ${s.payment === "lc" ? "presented" : "sent"} ${countOf("document", set.docs.length).en}${under}, and their scans are here. They count as received once ${eblIn ? `the original certificates reach you` : `the eBL reaches you${certs.length ? ", and the original certificates are in" : ""}`}.`, `${s.payment === "lc" ? "قدّم" : "أرسل"} البائع ${countOf("document", set.docs.length).ar}${under}، وصورها هنا. وتُعدّ مستلمة حين ${eblIn ? "تصلكم أصول الشهادات" : `يصلكم سند الشحن الإلكتروني${certs.length ? "، وتصل أصول الشهادات" : ""}`}.`)} ${after}`, primary: open }; }
+      return sent ? { step: "docs", tone: "do", title: tx("Record the originals received", "سجّلوا استلام الأصول"), body: `${tx(`${seller} sent the originals of its ${countOf("document", set.docs.length).en}${under} by ${sent.courier ?? ""} on ${day(sent.at, "en")}${sent.ref ? `, tracking number ${sent.ref}` : ""}. Record them here with your reference once they reach you.`, `أرسل المورد ${seller} أصول مستنداته${under} عبر ${sent.courier ?? ""} في ${day(sent.at, "ar")}${sent.ref ? `، رقم التتبع ${sent.ref}` : ""}. سجّلوا استلامها هنا بمرجعكم عند وصولها.`)} ${after}`, primary: open }
+        : { step: "docs", tone: "wait", title: tx(`Waiting for ${owns(seller)} originals`, `بانتظار أصول ${seller}`), body: `${tx(`The seller ${s.payment === "lc" ? "presented" : "sent"} ${countOf("document", set.docs.length).en}${under}, and their scans are here. Record the originals here once they reach you.`, `${s.payment === "lc" ? "قدّم" : "أرسل"} البائع ${countOf("document", set.docs.length).ar}${under}، وصورها هنا. سجّلوا استلام الأصول هنا عند وصولها.`)} ${after}`, primary: open }; }
     if (set && !last) {
       return s.payment === "lc"
-        ? { tone: "do", title: tx("Examine the documents", "افحصوا المستندات"), body: tx(`${seller} presented ${set.docs.length} documents under ${creditOf(st, s)?.ref ?? "the credit"}. Record your decision here, with your reference.`, `قدّم المورد ${seller} ${arDocs(set.docs.length)} بموجب ${creditOf(st, s)?.ref ?? "الاعتماد"}. سجّلوا قراركم هنا بمرجعكم.`), primary: open }
-        : { step: "present", tone: "do", title: tx(`Present the documents to ${buyer}`, `قدّموا المستندات إلى ${buyer}`), body: tx(`${seller} sent ${set.docs.length} documents for collection${da ? " against acceptance of the draft" : ""}. Upload the ${requestName(s).en} your system issued. Uploading it here is your presentation.`, `أرسل المورد ${seller} ${arDocs(set.docs.length)} للتحصيل${da ? " مقابل قبول الكمبيالة" : ""}. ارفعوا ${requestName(s).ar} الذي أصدره نظامكم، ورفعه هنا هو تقديمكم المستندات.`), primary: advise! };
+        ? { tone: "do", title: tx("Examine the documents", "افحصوا المستندات"), body: tx(`${seller} presented ${countOf("document", set.docs.length).en} under ${creditOf(st, s)?.ref ?? "the credit"}. Record your decision here, with your reference.`, `قدّم المورد ${seller} ${countOf("document", set.docs.length).ar} بموجب ${creditOf(st, s)?.ref ?? "الاعتماد"}. سجّلوا قراركم هنا بمرجعكم.`), primary: open }
+        : { step: "present", tone: "do", title: tx(`Present the documents to ${buyer}`, `قدّموا المستندات إلى ${buyer}`), body: tx(`${seller} sent ${countOf("document", set.docs.length).en} for collection${da ? " against acceptance of the draft" : ""}. Upload the ${requestName(s).en} your system issued. Uploading it here is your presentation.`, `أرسل المورد ${seller} ${countOf("document", set.docs.length).ar} للتحصيل${da ? " مقابل قبول الكمبيالة" : ""}. ارفعوا ${requestName(s).ar} الذي أصدره نظامكم، ورفعه هنا هو تقديمكم المستندات.`), primary: advise! };
     }
     // what it advised missing or other than listed, sent since: recorded received under its reference (URC 522 Art. 12(a))
     if (set && shortDue(set)) { const sent = set.short!.sent!, list = shortList(st, s, set, false);
@@ -1955,7 +1956,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
   if (back && back.from === me.org.id) {
     const n = s.originals?.issued;
     return { tone: "do", title: tx(`Send the original bills of lading back to ${name(back.to)}`, `أعيدوا أصول سند الشحن إلى ${name(back.to)}`),
-      body: tx(`The corrected bill is issued against the full set${n ? ` of ${n} originals` : ""}. Send ${n === 1 ? "it" : "them all"} back by courier and record it here.`,
+      body: tx(`The corrected bill is issued against the full set${n ? ` of ${countOf("original", n).en}` : ""}. Send ${n === 1 ? "it" : "them all"} back by courier and record it here.`,
         `يصدر سند الشحن المصحح مقابل المجموعة الكاملة من الأصول. أعيدوها كلها بالبريد السريع وسجّلوا ذلك هنا.`),
       primary: { kind: "link", href: "#originals-back", label: tx("Record sending them", "سجّلوا الإرسال") }, secondary: message(back.to) };
   }
@@ -1985,10 +1986,10 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
       // (their correction to make, not this party's: it waits for it)
       // (one company correcting several of its own: said as the one company)
       if (owners.length === 1) { const o = owners[0], what = join(fixing.map((i, n) => { const x = L(i.label); return lang === "en" && n > 0 ? lowerFirst(x) : x; }));
-        return { tone: "wait", title: tx(`Waiting for ${name(o)} to correct ${fixing.length} documents`, `بانتظار تصحيح ${arDocsOf(fixing.length, true)} من ${name(o)}`),
+        return { tone: "wait", title: tx(`Waiting for ${name(o)} to correct ${countOf("document", fixing.length).en}`, `بانتظار تصحيح ${countOf("document", fixing.length, "obj").ar} من ${name(o)}`),
           body: `${tx(`The ${lowerFirst(what)} ${fixing.length > 1 ? "are" : "is"} back with ${name(o)} for correction.`, `${what} معادة إلى ${name(o)} للتصحيح.`)} ${links ? tx("Sila e-mailed it its link, and there is nothing for you to do unless it needs help.", "أرسلت صلة إليه رابطه بالبريد، ولا شيء عليكم ما لم يحتج إلى مساعدة.") : tx("It sees the request in Sila, and there is nothing for you to do unless it needs help.", "يرى الطلب في صلة، ولا شيء عليكم ما لم يحتج إلى مساعدة.")}`,
           primary: message(o) }; }
-      return { tone: "wait", title: tx(`Waiting for ${fixing.length} corrected documents`, `بانتظار ${arDocsOf(fixing.length, true)} مصحّحة`),
+      return { tone: "wait", title: tx(`Waiting for ${countOf("correctedDocument", fixing.length).en}`, `بانتظار ${countOf("document", fixing.length, "obj").ar} مصحّحة`),
         body: `${tx(`${parts.join(". ")}.`, `${parts.join("، و")}.`)} ${links ? tx("Sila e-mailed each its link, and there is nothing for you to do unless one needs help.", "أرسلت صلة إلى كلٍّ رابطه بالبريد، ولا شيء عليكم ما لم يحتج أحدها إلى مساعدة.") : tx("Each sees it in Sila, and there is nothing for you to do unless one needs help.", "يراها كلٌّ في صلة، ولا شيء عليكم ما لم يحتج أحدها إلى مساعدة.")}`,
         primary: message(owners[0]) };
     }
@@ -2223,7 +2224,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     // asked by the importer's bank for its credit: each goes to the bank as it is uploaded (when it issues is its call)
     if (i.askedBy) {
       const asked = mineNow.filter((x) => x.askedBy === i.askedBy);
-      const what = asked.length > 1 ? tx(`${asked.length} documents`, arDocsOf(asked.length, true)) : lang === "en" ? `the ${lowerFirst(L(docOn(s, i.type)))}` : L(docOn(s, i.type));
+      const what = asked.length > 1 ? tx(`${countOf("document", asked.length).en}`, countOf("document", asked.length, "obj").ar) : lang === "en" ? `the ${lowerFirst(L(docOn(s, i.type)))}` : L(docOn(s, i.type));
       return { tone: "do", title: tx(`${name(i.askedBy)} asks you for ${what}`, `يطلب منكم ${name(i.askedBy)} ${what}`),
         body: s.payment === "lc" ? tx(`For the letter of credit. Upload ${asked.length > 1 ? "them" : "it"} here and Sila sends ${asked.length > 1 ? "them" : "it"} to the bank.`, `للاعتماد المستندي. ${asked.length > 1 ? "ارفعوها هنا وترسلها" : "ارفعوه هنا وترسله"} صلة إلى البنك.`)
           : tx(`For the collection. Upload ${asked.length > 1 ? "them" : "it"} here and Sila sends ${asked.length > 1 ? "them" : "it"} to the bank.`, `للتحصيل المستندي. ${asked.length > 1 ? "ارفعوها هنا وترسلها" : "ارفعوه هنا وترسله"} صلة إلى البنك.`),
@@ -2534,7 +2535,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
   // (an amendment the beneficiary hasn't answered: a presentation that follows it is its acceptance)
   const openAmendment = s.payment === "lc" ? amendmentWaiting(st, s)?.amendment?.no : undefined;
   if (toPresent) return toPresent.held.length ? {
-    tone: "fix", title: tx(`Sila found ${toPresent.held.length === 1 ? "a problem" : `${toPresent.held.length} problems`} before presenting to ${bankName}`, `وجدت صلة ${toPresent.held.length === 1 ? "ملاحظة" : `${toPresent.held.length} ملاحظات`} قبل التقديم إلى ${bankName}`),
+    tone: "fix", title: tx(`Sila found ${toPresent.held.length === 1 ? "a problem" : `${countOf("problem", toPresent.held.length).en}`} before presenting to ${bankName}`, `وجدت صلة ${toPresent.held.length === 1 ? "ملاحظة" : `${toPresent.held.length} ملاحظات`} قبل التقديم إلى ${bankName}`),
     // (each problem as its own sentence, the check's detail; its rule's name stays in the card below)
     body: `${toPresent.held.map((r) => sentence(upperFirst(L(r.detail)))).join("")}${toPresent.held.every((r) => r.credit) ? tx(`They go to the bank once ${name(s.importer)} has the credit amended. Or present them as they are, and the bank decides whether to take them up.`, `تُرسل إلى البنك بعد أن يعدّل المستورد ${name(s.importer)} الاعتماد. أو قدّموها كما هي، ويقرّر البنك قبولها.`) : toPresent.held.some((r) => r.credit) ? tx(`Correct the documents you can, and ask ${name(s.importer)} to have the credit amended for the rest. They then go to the bank. Or present them as they are, and the bank decides whether to take them up.`, `صحّحوا ما يمكن تصحيحه من المستندات، واطلبوا من المستورد ${name(s.importer)} تعديل الاعتماد في الباقي، ثم تُرسل إلى البنك. أو قدّموها كما هي، ويقرّر البنك قبولها.`) : tx(`Correct the documents, and they go to the bank as corrected. Or present them as they are, and the bank decides whether to take them up.`, `صحّحوا المستندات فتُرسل إلى البنك مصحّحة. أو قدّموها كما هي، ويقرّر البنك قبولها.`)}`,
     primary: { kind: "link", href: "#bank", label: tx("Review and decide", "راجعوا وقرّروا") }, secondary: message(counterpart),
@@ -2723,7 +2724,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
   // only what it declares from: the letter of credit and the banks' papers never hold it up (the same rule as sending)
   const held = s.checklist.filter((i) => i.held && i.state !== "needs_correction" && (!s.broker || usersOf(st, s, i.type).includes(s.broker)));
   if (isBroker && held.length && d.state === "not_ready") return {
-    tone: "wait", title: tx(`Waiting for ${name(s.importer)} to send ${held.length === 1 ? doc(held[0]) : `${held.length} documents`} on`, `بانتظار أن يرسل ${name(s.importer)} ${held.length === 1 ? doc(held[0]) : arDocsOf(held.length, true)}`),
+    tone: "wait", title: tx(`Waiting for ${name(s.importer)} to send ${held.length === 1 ? doc(held[0]) : `${countOf("document", held.length).en}`} on`, `بانتظار أن يرسل ${name(s.importer)} ${held.length === 1 ? doc(held[0]) : countOf("document", held.length, "obj").ar}`),
     body: tx(`${list(held)} ${held.length > 1 ? "are" : "is"} in. Once it sends ${held.length > 1 ? "them" : "it"} to you, you prepare the declaration here.`, `${list(held)} مقدّمة. وبعد أن يرسلها المستورد إليكم تُعدّون البيان هنا.`),
     primary: message(counterpart),
   };

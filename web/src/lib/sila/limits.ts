@@ -1,3 +1,4 @@
+import { countOf } from "./msg";
 import type { Entered } from "./actions";
 import { ENTERED_LIMITS, LINE_MAX } from "./types";
 
@@ -13,12 +14,12 @@ export function overLimit(e: Entered, tx: (en: string, ar: string) => string): s
   if (c?.packages !== undefined && !Number.isInteger(c.packages)) return tx("The packages it covers are a whole number.", "عدد الطرود التي تغطيها عدد صحيح.");
   if ((c?.batches?.length ?? 0) > L.batches) return tx(`Sila takes up to ${L.batches} batch numbers on one certificate.`, `تقبل صلة حتى ${L.batches} رقم دفعة في الشهادة الواحدة.`);
   const longBatch = c?.batches?.find((x) => x.length > LINE_MAX.batch);
-  if (longBatch) return tx(`A batch number is up to ${LINE_MAX.batch} characters: check "${longBatch.slice(0, 20)}…".`, `رقم الدفعة حتى ${LINE_MAX.batch} حرفاً: راجعوا «${longBatch.slice(0, 20)}…».`);
+  if (longBatch) return tx(`A batch number is up to ${countOf("character", LINE_MAX.batch).en}: check "${longBatch.slice(0, 20)}…".`, `رقم الدفعة حتى ${countOf("character", LINE_MAX.batch).ar}: راجعوا «${longBatch.slice(0, 20)}…».`);
   if ((c?.models?.length ?? 0) > L.models) return tx(`Sila takes up to ${L.models} models on one document.`, `تقبل صلة حتى ${L.models} طرازاً في المستند الواحد.`);
   const longModel = c?.models?.find((x) => x.length > LINE_MAX.model);
-  if (longModel) return tx(`A model is up to ${LINE_MAX.model} characters: check "${longModel.slice(0, 20)}…".`, `اسم الطراز حتى ${LINE_MAX.model} حرفاً: راجعوا «${longModel.slice(0, 20)}…».`);
-  if ((e.ter?.number?.length ?? 0) > L.terNumber) return tx(`The test report's number is up to ${L.terNumber} characters.`, `رقم تقرير الاختبار حتى ${L.terNumber} حرفاً.`);
-  if ((e.calls?.length ?? 0) > L.calls) return tx(`Sila takes up to ${L.calls} documents a credit calls for.`, `تقبل صلة حتى ${L.calls} مستنداً يطلبها الاعتماد.`);
+  if (longModel) return tx(`A model is up to ${countOf("character", LINE_MAX.model).en}: check "${longModel.slice(0, 20)}…".`, `اسم الطراز حتى ${countOf("character", LINE_MAX.model).ar}: راجعوا «${longModel.slice(0, 20)}…».`);
+  if ((e.ter?.number?.length ?? 0) > L.terNumber) return tx(`The test report's number is up to ${countOf("character", L.terNumber).en}.`, `رقم تقرير الاختبار حتى ${countOf("character", L.terNumber).ar}.`);
+  if ((e.calls?.length ?? 0) > L.calls) return tx(`Sila takes up to ${countOf("document", L.calls).en} a credit calls for.`, `تقبل صلة حتى ${countOf("document", L.calls).ar} يطلبها الاعتماد.`);
   if (e.cover !== undefined && (e.cover < L.coverMin || e.cover > L.coverMax)) return tx(`The cover is between ${L.coverMin}% and ${L.coverMax}% of the value.`, `نسبة التغطية بين ${L.coverMin}% و${L.coverMax}% من القيمة.`);
   if (e.presentationDays !== undefined && (!Number.isInteger(e.presentationDays) || e.presentationDays < L.presentationMin || e.presentationDays > L.presentationMax))
     return tx(`The period for presentation is a whole number of days, ${L.presentationMin} to ${L.presentationMax}.`, `مدة التقديم عدد صحيح من الأيام، من ${L.presentationMin} إلى ${L.presentationMax}.`);

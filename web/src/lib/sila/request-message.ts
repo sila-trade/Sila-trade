@@ -1,3 +1,4 @@
+import { countOf } from "./msg";
 import { lowerFirst } from "../i18n";
 import { fmtDate } from "../format";
 import { langOfCountry } from "./countries";
@@ -75,7 +76,7 @@ export function requestChat(st: State, s: Shipment, r: Request, url: string) {
   const tx = (en: string, ar: string) => (lang === "ar" ? ar : en);
   const items = r.keys.map((k) => s.checklist.find((i) => i.key === k)).filter((i): i is ChecklistItem => !!i && isOpen(i));
   const due = items.map((i) => i.dueAt).filter((x): x is string => !!x).sort()[0];
-  const what = items.length === 1 ? items[0].label[lang] : tx(`${items.length} documents`, `${items.length} مستندات`);
+  const what = items.length === 1 ? items[0].label[lang] : countOf("document", items.length)[lang];
   // nothing asked of it (a bank the importer shares documents with): the link is to see them
   if (!items.length) return [
     tx(`Hello ${to?.short.en ?? ""}, ${from?.short.en ?? ""} shared the documents for ${lowerFirst(s.goods.en)} (shipment ${s.id}) with you:`,

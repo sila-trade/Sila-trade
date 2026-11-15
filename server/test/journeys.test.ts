@@ -1114,6 +1114,7 @@ function screenProps(where: string, who: string, words: { screen: string; words:
   const named = [...new Set([...fileParties(s), s.bank, s.agent, s.forwarder].filter((x): x is string => !!x))].map((id) => st.orgs[id]).filter((o) => !!o && /[\u0600-\u06FF]/.test(o.name.ar));
   const askedAs = [...new Set(s.checklist.map((i) => i.type))].map((t) => [t, { specific: docOn(s, t).en, plain: DOC[t]?.name.en ?? "" }] as const)
     .filter(([, n]) => n.plain && n.specific !== n.plain && n.specific.toLowerCase().endsWith(n.plain.toLowerCase()));
+  const agencyRows = s.checklist.filter((i) => i.type === "AGENCY" && i.label);
   const twice = (t: string) => { const parts = t.split(/[,;·،]\s*|\s+and\s+/).map((x) => x.trim()).filter((x) => x.length >= 4); return parts.find((x, i) => i > 0 && x === parts[i - 1]); };
   const names = Object.values(st.orgs).filter((o) => o.kind !== "operator").flatMap((o) => [o.name.en, o.short.en]);
   // (who reads it and where, as one phrase: "customs' its file's overview tab", "a notice to Rawabi")
@@ -1136,6 +1137,10 @@ function screenProps(where: string, who: string, words: { screen: string; words:
     // certificate of origin" and "Certificate of origin" on the opening form), unless a copy sent under the plain name is there
     for (const [t, n] of askedAs) { const bare = w.words.en.replace(new RegExp(n.specific, "gi"), "").match(new RegExp(`\\b${n.plain}\\b`, "i"));
       if (bare && !Object.values(st.docs).some((d) => d.shipment === s.id && d.type === t && docAs(s, d).en !== n.specific)) problems.push(`${where}: ${at(w)} names the ${n.specific} "${bare[0]}": "${w.words.en.slice(0, 200)}"`); }
+    // an agency's approval is called as its row names it ("CITRA type approval"), never by the library's plain name for
+    // any approval (manual run 4, M55: one approval went by three names on one file)
+    for (const plain of agencyRows.length ? [DOC.AGENCY.name.en, DOC.AGENCY.short.en] : []) { const m = new RegExp(`\\b${plain}\\b`, "i").exec(w.words.en);
+      if (m) problems.push(`${where}: ${at(w)} names an agency's approval "${m[0]}", not as its row names it (${agencyRows.map((i) => i.label!.en).join(", ")}): "${w.words.en.slice(0, 200)}"`); }
     const other = OTHER_MODES_WORDS[s.mode]?.exec(w.words.en);
     if (other) problems.push(`${where}: ${at(w)} says "${other[0]}" on a file by ${s.mode}: "${w.words.en.slice(0, 200)}"`);
     // (a record that names every party by name, the reader too: the eBL's chain of title, as printed with it)

@@ -1,4 +1,5 @@
-import { type Bi, arDocs, owns, upperFirst } from "../i18n";
+import { countOf, msg, renderBi } from "./msg";
+import { type Bi, owns, upperFirst } from "../i18n";
 import { fmtDate } from "../format";
 import { actName, actTo, adviceTotal, collectionDue, financedBy, presentationDue, presentBy, refIn, requestName } from "./bank";
 import { toBank, toBankYou } from "./bank-words";
@@ -41,9 +42,8 @@ export const industryCoverWords = (n: number): Bi => b(`Your PAI certificate cov
 
 /** A step's documents, folded: how many, all in; or what happens, with how many. */
 export const stepDocsWords = (n: number) => ({
-  allIn: b(`${n} document${n === 1 ? "" : "s"}, all in`, `${arDocs(n)}، ${n === 1 ? "مقدّم" : n === 2 ? "كلاهما مقدّم" : "كلها مقدّمة"}`),
-  whatHappens: n ? b(`What happens, ${n} document${n === 1 ? "" : "s"}`, `ما يحدث، ${arDocs(n)}`) : b("What happens", "ما يحدث"),
-});
+  allIn: renderBi(msg("guide.allIn", { n: { n } })),
+  whatHappens: n ? b(`What happens, ${countOf("document", n).en}`, `ما يحدث، ${countOf("document", n).ar}`) : b("What happens", "ما يحدث") });
 
 /**
  * A document's line under its step: who asked for it again (customs or an agency, named in full), who issues it or sends

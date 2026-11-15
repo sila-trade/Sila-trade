@@ -1,7 +1,8 @@
+import { countOf } from "./msg";
 import { spellOut } from "./spell";
 import { fmtDate, kwDay, kwDays } from "../format";
 import { agenciesAct, agenciesOn, clock } from "./env";
-import { type Bi, arN, enDays, lowerFirst, listIn } from "../i18n";
+import { type Bi, arN, lowerFirst, listIn } from "../i18n";
 import { docOf, hasArrived, isDeclared, isOpen, landIn, measuresOn, RELEASED_BY, shipped, CHECK } from "./engine";
 import { PERIODS } from "./periods";
 import { DESK, type Desk, type DeskCheck, GERMPLASM, MEDICAL_DEVICES, PLAN_RULES, type Step, VET_POSTS } from "./desk";
@@ -200,8 +201,8 @@ export function agencyDue(s: Shipment, o: Org): boolean {
 /** When the desk gets the file, in words for the importer and its broker. */
 export const agencyWhen = (o: Org): Bi => {
   const n = backstopDays(o);
-  return b(`${o.short.en} gets the file when the goods ship, or once the documents it uses are in and checked; at the latest ${n} day${n === 1 ? "" : "s"} before arrival.`,
-    `تتسلّم ${o.short.ar} الملف عند شحن البضاعة، أو حين تكتمل المستندات التي تستخدمها وتجتاز الفحص؛ وفي موعد أقصاه ${arN(n, ["يوم واحد", "يومان", "أيام", "يوماً"])} قبل الوصول.`);
+  return b(`${o.short.en} gets the file when the goods ship, or once the documents it uses are in and checked; at the latest ${countOf("day", n).en} before arrival.`,
+    `تتسلّم ${o.short.ar} الملف عند شحن البضاعة، أو حين تكتمل المستندات التي تستخدمها وتجتاز الفحص؛ وفي موعد أقصاه ${countOf("day", n).ar} قبل الوصول.`);
 };
 
 /** The agency's own approval on the file (food release, conformity certificate) already issued: nothing left to plan. */
@@ -287,7 +288,7 @@ export function lineRisk(st: Pick<State, "orgs" | "shipments" | "docs">, s: Ship
   const failed = refusals(st, s.exporter, o.id);
   const raised = [
     ...(importedBefore(st, s, l) ? [] : [b(`first import by ${imp?.short.en ?? "the importer"}`, `أول استيراد لـ${imp?.short.ar ?? "المستورد"}`)]),
-    ...(failed.length > 1 ? [b(`${failed.length} consignments from ${exp?.short.en ?? "the supplier"} refused, the last on ${de(failed[0].at)}`, `رُفضت ${failed.length} شحنات من ${exp?.short.ar ?? "المورد"}، آخرها في ${da(failed[0].at)}`)] : []),
+    ...(failed.length > 1 ? [b(`${failed.length} consignments from ${exp?.short.en ?? "the supplier"} refused, the last on ${de(failed[0].at)}`, `رُفضت ${countOf("shipment", failed.length).ar} من ${exp?.short.ar ?? "المورد"}، آخرها في ${da(failed[0].at)}`)] : []),
   ];
   return raised.length ? { risk: "high", reason: b(raised.map((x) => x.en).join("; "), raised.map((x) => x.ar).join("؛ ")) } : { risk: t.risk, reason: t.kind };
 }
@@ -369,7 +370,7 @@ function pafnChecks(st: State, s: Shipment, o: Org): AgencyCheck[] {
   out.push({ key: "pl", doc: "PL", ...by(art6("15", "54.1")), label: b("Packing list gives each item's batch and expiry", "قائمة التعبئة تذكر تشغيلة كل صنف وتاريخ انتهائه"),
     ...(!pl ? { state: "pending" as const, detail: waiting(b("Packing list", "قائمة التعبئة")) }
       : missing.length ? { state: "fail" as const, detail: b(`No batch number or expiry date for ${listIn(missing.map((l) => l.desc.en), "en")}`, `لا رقم تشغيلة ولا تاريخ انتهاء لـ${listIn(missing.map((l) => l.desc.ar), "ar")}`) }
-        : { state: "pass" as const, detail: b(`${food.length} item${food.length === 1 ? "" : "s"}: ${listIn(food.map((l) => l.batch), "en", { and: false })}`, `${arN(food.length, ["صنف واحد", "صنفان", "أصناف", "صنفاً"])}: ${listIn(food.map((l) => l.batch), "ar", { and: false })}`) }) });
+        : { state: "pass" as const, detail: b(`${countOf("item", food.length).en}: ${listIn(food.map((l) => l.batch), "en", { and: false })}`, `${countOf("item", food.length).ar}: ${listIn(food.map((l) => l.batch), "ar", { and: false })}`) }) });
   // the health certificate covers the batches on the packing list
   const batches = food.map((l) => l.batch).filter(Boolean) as string[];
   const uncovered = hc?.covers?.batches ? batches.filter((x) => !hc.covers!.batches!.includes(x)) : [];
@@ -407,7 +408,7 @@ function pafnChecks(st: State, s: Shipment, o: Org): AgencyCheck[] {
     out.push({ key: "shelf", doc: "PL", fixed: false, ...by(art6("17", "31")), label: b("Shelf life left on arrival", "مدة الصلاحية المتبقية عند الوصول"),
       state: short.left <= 0 ? "fail" : "pass",
       detail: short.left <= 0 ? b(`${short.l.desc.en} expires before it arrives (${de(short.l.expires)})`, `${short.l.desc.ar} تنتهي صلاحيته قبل الوصول (${da(short.l.expires)})`)
-        : b(`${short.l.desc.en} has ${enDays(short.left)} of shelf life left on arrival${dated.length > 1 ? "; the rest longer" : ""}`, `${short.l.desc.ar}: ${arN(short.left, ["يوم واحد متبقٍ", "يومان متبقيان", "أيام متبقية", "يوماً متبقياً"])} من الصلاحية عند الوصول${dated.length > 1 ? "، والبقية أطول" : ""}`) });
+        : b(`${short.l.desc.en} has ${countOf("day", short.left).en} of shelf life left on arrival${dated.length > 1 ? "; the rest longer" : ""}`, `${short.l.desc.ar}: ${arN(short.left, ["يوم واحد متبقٍ", "يومان متبقيان", "أيام متبقية", "يوماً متبقياً"])} من الصلاحية عند الوصول${dated.length > 1 ? "، والبقية أطول" : ""}`) });
   }
   // a precautionary measure on the goods: imports suspended, or every consignment sampled
   const ms = measuresFor(st, s, o.id);
@@ -517,7 +518,7 @@ const CHECKS: Record<DeskCheck["kind"], (st: State, s: Shipment, o: Org, c: Desk
     const missing = lines.filter((l) => !l.batch || !l.produced || !l.expires);
     return [check(c, !inv ? { state: "pending", detail: waiting(b("Invoice", "الفاتورة")) }
       : missing.length ? { state: "fail", detail: b(`No batch number, manufacturing or expiry date for ${listIn(missing.map((l) => l.desc.en), "en")}`, `لا رقم تشغيلة أو تاريخ صنع أو انتهاء لـ${listIn(missing.map((l) => l.desc.ar), "ar")}`) }
-        : { state: "pass", detail: b(`${lines.length} item${lines.length === 1 ? "" : "s"}: ${listIn(lines.map((l) => l.batch), "en", { and: false })}`, `${arN(lines.length, ["صنف واحد", "صنفان", "أصناف", "صنفاً"])}: ${listIn(lines.map((l) => l.batch), "ar", { and: false })}`) })];
+        : { state: "pass", detail: b(`${countOf("item", lines.length).en}: ${listIn(lines.map((l) => l.batch), "en", { and: false })}`, `${countOf("item", lines.length).ar}: ${listIn(lines.map((l) => l.batch), "ar", { and: false })}`) })];
   },
   // a certificate covers every batch the invoice gives
   "covers-batches": (st, s, o, c) => {
@@ -671,7 +672,7 @@ const STEPS: Record<string, (x: Ctx, step: Step) => PlanCall | undefined> = {
     const triggers: Reason[] = [];
     for (const l of lines.filter((y) => !importedBefore(st, s, y))) triggers.push({ text: b(`First import of ${lowerFirst(l.desc.en)} by ${imp.en} on record`, `أول استيراد لـ${l.desc.ar} من ${imp.ar} حسب السجل`), cite: art6("6") });
     const failed = refusals(st, s.exporter, o.id);
-    if (failed.length > 1) triggers.push({ text: b(`${failed.length} consignments from ${exp.en} refused by PAFN, the last on ${de(failed[0].at)}: repeated non-compliance`, `رفضت الهيئة ${failed.length} شحنات من ${exp.ar}، آخرها في ${da(failed[0].at)}: تكرار عدم المطابقة`), cite: art6("6") });
+    if (failed.length > 1) triggers.push({ text: b(`${failed.length} consignments from ${exp.en} refused by PAFN, the last on ${de(failed[0].at)}: repeated non-compliance`, `رفضت الهيئة ${countOf("shipment", failed.length, "obj").ar} من ${exp.ar}، آخرها في ${da(failed[0].at)}: تكرار عدم المطابقة`), cite: art6("6") });
     for (const y of lines.map((l) => ({ l, ...riskByType(l.hs, l.desc.en) })).filter((y) => y.risk === "high")) triggers.push({ text: b(`${y.l.desc.en} (${dotted(y.l.hs)}): ${y.kind.en} is high-risk food`, `${y.l.desc.ar} (${dotted(y.l.hs)}): ${y.kind.ar} من الأغذية عالية الخطورة`), cite: art6("1") });
     if (!triggers.length) return undefined;
     // the articles in their order in the resolution, each once
