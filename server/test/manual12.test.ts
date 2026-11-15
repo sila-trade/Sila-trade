@@ -332,7 +332,7 @@ describe("the broker appointment a standing one covers isn't shown as the import
     const row = item(id, "MANDATE")!;
     expect(row.doc).toBeUndefined();
     const line = guideItemLine(st, file(id), row, "gulf", { who: ["mirqab"], when: undefined } as never, Date.parse(AT));
-    expect(line?.en).toMatch(/^Covered by your appointment of .+: on the file once it accepts the shipment$/);
+    expect(line?.en).toMatch(/^Covered by your appointment of [^:]+$/);
   });
 });
 

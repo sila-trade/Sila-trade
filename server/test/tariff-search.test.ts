@@ -65,7 +65,7 @@ describe("the tariff search", () => {
       ["electric kettle", /^851679/], ["kettle", /^(851679|7323|761510)/], ["air fryer", /^8516(60|79)/], ["blender", /^850940/], ["steam iron", /^851640/],
       ["television", /^852872/], ["led tv", /^852872/], ["dinner plates", /^(6911|6912|392410|7013)/], ["drinking glasses", /^7013/], ["kitchen knives", /^(821192|821490)/],
       ["bed sheets", /^6302/], ["bedsheets", /^6302/], ["towels", /^6302(60|9)/], ["curtains", /^6303/], ["mattress", /^94042/], ["mirror", /^70099/],
-      ["lamp", /^9405/], ["light bulbs", /^8539/], ["batteries", /^850[67]/], ["cables", /^8544/], ["toys", /^9503/], ["bicycle", /^8712/], ["stroller", /^871500/],
+      ["lamp", /^9405/], ["light bulbs", /^8539/], ["LED panel light", /^9405(11|42)/], ["panel lights", /^9405(11|42)/], ["batteries", /^850[67]/], ["cables", /^8544/], ["toys", /^9503/], ["bicycle", /^8712/], ["stroller", /^871500/],
       ["baby wipes", /^(340111|330790)/], ["lipstick", /^330410/], ["soap", /^3401/], ["washing powder", /^340250/], ["toilet paper", /^481810/], ["facial tissues", /^481820/],
       ["t-shirts", /^6109/], ["jeans", /^62(03|04)/], ["shoes", /^640[2-4]/], ["sneakers", /^640(411|219)/], ["sandals", /^640/], ["handbags", /^42022/], ["watches", /^9102/],
       ["tiles", /^6907/], ["cement", /^2523/], ["paint", /^320[89]/], ["rebar", /^721420/], ["pvc pipes", /^3917/], ["car parts", /^8708/],

@@ -253,6 +253,9 @@ const TRADE_PHRASES: Record<string, string[]> = {
   "smart tv": ["852872"], "led tv": ["852872"], "computer monitor": ["852852"],
   "bed sheet": ["6302"], "bed linen": ["6302"], "duvet cover": ["6302"],
   "light bulb": ["853952", "8539"], "led bulb": ["853952"], "led lamp": ["853952"], "led light": ["853952", "9405"],
+  // a panel light is a ceiling (or wall) lighting fitting: for LED light sources only, 9405.11; other LED fittings 9405.42
+  // ("LED panel light" found indicator panels and photovoltaic cells, run 1 of the manual runs, 15 November)
+  "panel light": ["940511", "940542"], "led panel": ["940511", "940542"], "ceiling light": ["940511", "940519"],
   "ceiling fan": ["841451"], "table fan": ["841451"], "stand fan": ["841451"], "wall fan": ["841451"], "electric fan": ["841451"],
   "water heater": ["851610"], "baby stroller": ["871500"],
   // wet wipes: with soap or a disinfectant (3401.11), with a cosmetic (3307.90)

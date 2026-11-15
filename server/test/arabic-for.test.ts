@@ -26,6 +26,11 @@ describe("Latin company names in Arabic text", () => {
     expect(isolateNames(ar)).toBe(ar);
     expect(isolateNames("Al-Sanabel Foodstuff Co.")).toBe("⁨Al-Sanabel Foodstuff Co.⁩");
     expect(plainText(ar)).toBe("تطلب Rawabi Office Systems Co. أن تخلّصوا الشحنة SF-26-01005.");
+    // a name not yet on Sila (typed in the wizard) whose stop stands before Arabic punctuation: set apart too
+    expect(isolateNames("كيف تدفعون إلى Ningbo Everbright Lighting Co., Ltd.؟")).toBe("كيف تدفعون إلى \u2068Ningbo Everbright Lighting Co., Ltd.\u2069؟");
+    expect(isolateNames("بدأتموها: Ningbo Everbright Lighting Co., Ltd.؛ مصابيح")).toBe("بدأتموها: \u2068Ningbo Everbright Lighting Co., Ltd.\u2069؛ مصابيح");
+    // a sentence's own stop after a Latin word, then Arabic text, is not a name's
+    expect(isolateNames("أرسل CFR. ثم")).toBe("أرسل CFR. ثم");
     setLatinNames([]);
   });
 });

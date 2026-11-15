@@ -57,7 +57,9 @@ export function guideItemLine(st: State, s: Shipment, it: ChecklistItem, org: st
   const broker = s.awaitingBroker ?? s.broker;
   const standing = it.type === "MANDATE" && isOpen(it) && !it.doc && org === s.importer && broker
     ? (st.mandates ?? []).find((m) => m.importer === s.importer && m.broker === broker && m.state === "active") : undefined;
-  if (standing) return b(`Covered by your appointment of ${short(st, broker!).en}: on the file once it accepts the shipment`, `يغطّيه تفويضكم لـ${short(st, broker!).ar}: يُضاف إلى الملف بعد قبوله الشحنة`);
+  // (that the broker hasn't accepted yet is the page's lead, said once: run 1 of the manual runs, 15 November, read it
+  // three times on one overview)
+  if (standing) return b(`Covered by your appointment of ${short(st, broker!).en}`, `يغطّيه تفويضكم لـ${short(st, broker!).ar}`);
   const parts: Bi[] = [];
   // asked for by customs or an agency: who asked
   if (it.question && isOpen(it)) { const o = st.orgs[s.customs.questions.find((q) => q.id === it.question)?.org ?? CUSTOMS]; if (o) { const n = govName(o); parts.push(b(`Asked by the ${n.en}`, `بطلب من ${n.ar}`)); } }

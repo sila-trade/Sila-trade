@@ -132,13 +132,17 @@ export function overviewWords(st: Pick<State, "orgs" | "docs">, s: Shipment, org
   const k = creditOf(st, s), o = s.originals, d = s.declaration, order = orderOf(s), seller = short(st, s.exporter);
   // where the originals are, as the one answer every screen reads (bills.ts originalsAt), else how they travel
   const where = org ? originalsWhere(st as Parameters<typeof originalsWhere>[0], s, org) : undefined;
+  // the courier and its tracking number while the originals are on their way; none once they reached the importer or
+  // one went in for the delivery order (run 1 of the manual runs, 15 November: a bare "· 4729105836", kept after arrival)
+  const onWay = !!o?.ref && !o.receivedAt && !s.checklist.some((i) => i.type === "DO" && !!i.doc);
+  const track = onWay ? `${s.originalsSent?.courier ? `${s.originalsSent.courier} ` : ""}${o!.ref}` : "";
   return {
     // (a credit the bank recorded cancelled says so: the cancelled file's key facts still read "Expires 15 Dec 2026",
     // audit of 15 November)
     creditExpires: s.creditCancel?.outcome?.cancelled ? b(`Cancelled ${fmtDate(s.creditCancel.outcome.at, "en")}`, `أُلغي ${fmtDate(s.creditCancel.outcome.at, "ar")}`)
       : k?.expiry ? b(`Expires ${fmtDate(k.expiry, "en")}`, `ينتهي ${fmtDate(k.expiry, "ar")}`) : undefined,
     originals: !o ? undefined : o.how === "telex" ? b("Telex release: none needed", "الإفراج البرقي: لا حاجة إليه")
-      : b(`${where?.en ?? (o.how === "bank" ? "Through the banks" : "By courier")}${o.issued ? ` · ${o.issued} issued` : ""}${o.ref ? ` · ${o.ref}` : ""}`, `${where?.ar ?? (o.how === "bank" ? "عبر البنوك" : "بالبريد السريع")}${o.issued ? ` · ${o.issued} صادرة` : ""}${o.ref ? ` · ${o.ref}` : ""}`),
+      : b(`${where?.en ?? (o.how === "bank" ? "Through the banks" : "By courier")}${o.issued ? ` · ${o.issued} issued` : ""}${track ? ` · ${track}` : ""}`, `${where?.ar ?? (o.how === "bank" ? "عبر البنوك" : "بالبريد السريع")}${o.issued ? ` · ${o.issued} صادرة` : ""}${track ? ` · ${track}` : ""}`),
     // the declaration's number in the customs system: filed, then released (the owner, 2 November)
     // (under the row "البيان الجمركي": the goods released, said as such, never a feminine "it" beside the declaration; run I)
     declaration: d.release ? b(`Released ${fmtDate(d.release.on, "en")}`, `أُفرج عن البضاعة في ${fmtDate(d.release.on, "ar")}`)
@@ -170,7 +174,8 @@ export function brokerLineWords(st: Pick<State, "orgs">, s: Shipment, asked: boo
   const awaited = s.awaitingBroker ? st.orgs[s.awaitingBroker] : undefined, by = s.clearance?.by, byName = short(st, by);
   const byAr = by ? `${partAr(s, by, st.orgs[by]?.kind)} ${byName.ar}` : "";
   if (awaited) {
-    if (asked) return brokerMovingWords(awaited.short);
+    // (the answer still to come is the page's lead: "Waiting for … to accept the file", plan.ts; said once)
+    if (asked) return b(`${awaited.short.en}, asked`, `${awaited.short.ar}، طُلب`);
     if (awaited.member && s.clearance?.named?.broker === awaited.id) return b(`${awaited.short.en}, named by ${byName.en}: sign its appointment`, `${awaited.short.ar}، سمّاه ${byAr}: وقّعوا تفويضه`);
     return awaited.member ? b(`${awaited.short.en}, registered: sign its appointment`, `${awaited.short.ar}، سجّل: وقّعوا تفويضه`) : b(`${awaited.short.en}, invited: waiting for it to register`, `${awaited.short.ar}، مدعو: بانتظار تسجيله`);
   }

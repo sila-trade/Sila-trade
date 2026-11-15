@@ -179,12 +179,15 @@ describe("the bill's consignee under a collection", () => {
     tr.consignee = "siam";
     const check = () => runChecks(st, file()).find((c) => c.key === "consignee")!;
     expect(check().state).toBe("pass");
-    expect(check().detail.en).toMatch(/^To the shipper's order, endorsed through the banks to .+ once paid; licence .+ valid$/);
+    expect(check().detail.en).toMatch(/^To the shipper's order, to be endorsed through the banks to .+ once paid; licence .+ valid$/);
     // on open account a bill to the shipper's order passes too: endorsed to the importer, the original couriered
     // (an order bill endorsed to the buyer is a bill of title: Maritime Law, Art. 178)
     file().payment = "open";
     expect(check().state).toBe("pass");
-    expect(check().detail.en).toMatch(/^To the shipper's order, endorsed to .+, original by courier; licence .+ valid$/);
+    expect(check().detail.en).toMatch(/^To the shipper's order, to be endorsed to .+, original by courier; licence .+ valid$/);
+    // endorsed once the couriered originals reached the importer (run 1 of the manual runs, 15 November)
+    file().originals = { ...(file().originals ?? {}), receivedAt: "2026-11-15T12:00:00Z" } as never;
+    expect(check().detail.en).toMatch(/^To the shipper's order, endorsed to [^,]+; licence .+ valid$/);
   });
 });
 

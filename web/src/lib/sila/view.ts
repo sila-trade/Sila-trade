@@ -1,4 +1,5 @@
 import { CARRIAGE_TYPES, isBill } from "./catalog";
+import { UNNAMED_AGENT } from "./process";
 import { agencyDue, bodyOf, forAgency } from "./agency";
 import { authority } from "./law";
 import { askedOnly, askerOfDoc, askersOf, askOfDoc, creditOnly, importersAsk, inAsk, isAsk, fileParties, fromFiling, gateOf, isDeclared, isOpen, isReleased, partiesOf, RELEASED_BY, strangersOn, CHECK } from "./engine";
@@ -169,7 +170,10 @@ export function askedBrief(st: Pick<State, "docs" | "orgs">, s: Shipment): Asked
   // the documents the broker gets once it accepts, from whom: what it declares from (brokerUses), not the deal's own
   // papers or the bank's (the appointment is the broker's own answer, and what the importer's bank asks it for is
   // between the two of them)
-  for (const i of s.checklist) if (i.type !== "MANDATE" && !i.askedBy && brokerUses(st, s, i.type)) by.set(i.owner, [...(by.get(i.owner) ?? []), i.label]);
+  // (the delivery order is the shipping agent's to issue: until one is named, the importer holds the row, and the brief
+  // said the importer sends it where the importer's own file says the agent does; run 1 of the manual runs, 15 November)
+  const from = (i: ChecklistItem) => (i.type === "DO" && !s.agent && i.owner === s.importer ? UNNAMED_AGENT : i.owner);
+  for (const i of s.checklist) if (i.type !== "MANDATE" && !i.askedBy && brokerUses(st, s, i.type)) by.set(from(i), [...(by.get(from(i)) ?? []), i.label]);
   // (the goods as the file opened: the supplier's invoice isn't the brokerage's until the importer sends it on; D352)
   const seen = goodsSeen(s, false);
   return { id: s.id, importer: s.importer, exporter: s.exporter, goods: seen.goods, mode: s.mode, post: s.post, eta: s.eta, ...(s.brokerAskedAt ? { askedAt: s.brokerAskedAt } : {}),

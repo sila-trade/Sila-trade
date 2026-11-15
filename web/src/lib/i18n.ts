@@ -271,7 +271,17 @@ export function setLatinNames(names: string[]) {
   latinKey = key;
   latinNames = own.length ? new RegExp(`(?<!\u2068)(?:${own.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})`, "g") : null;
 }
-export const isolateNames = (s: string) => rtlBeforeNumbers(latinNames && s ? s.replace(latinNames, (m) => `\u2068${m}\u2069`) : s);
+/**
+ * A Latin name whose own full stop stands right before Arabic punctuation ("Ningbo Everbright Lighting Co., Ltd.؛"): no
+ * sentence ends there, so the stop is the name's. A name typed in a form and not yet a company on Sila (the wizard's new
+ * supplier) isn't among the state's names; run 1 of the manual runs, 15 November, read its stop on the far side.
+ */
+const stopBeforeArabicMark = /(?<![\u2068A-Za-z0-9&'’.\-])([A-Za-z][A-Za-z0-9&'’.,\- ]*[A-Za-z]\.)(?=\s?[\u060C\u061B\u061F·])/g;
+export const isolateNames = (s: string) => {
+  if (!s) return rtlBeforeNumbers(s);
+  const named = latinNames ? s.replace(latinNames, (m) => `\u2068${m}\u2069`) : s;
+  return rtlBeforeNumbers(named.replace(stopBeforeArabicMark, "\u2068$1\u2069"));
+};
 /**
  * A Latin name or a reference followed by " · " and a number in Arabic text ("Khalid Al-Mutairi · 15 نوفمبر 2026"): a
  * right-to-left mark before the separator, so the number reads with the Arabic after it. Left bare, the bidi algorithm
