@@ -91,3 +91,6 @@ they are; the catalogue changes where the words come from, not what the rules de
 - 15 November: notices (D657): every notice actions.ts sends is a catalogue message kept with its values (261); the
   ones that named a document by hand take it as a typed value. 261 are marked `moved` (their values still words made
   in code) and are rewritten with typed values class by class; 2,977 hand-composed sentences remain in the core.
+- 15 November: next steps (D658): every whole sentence plan.ts says is a catalogue message (861), the ones that named
+  a document by hand take it as a typed value; an old-against-new run over the walks showed no other change. 1,122
+  messages are marked `moved`; 2,775 hand-composed sentences remain in the core.

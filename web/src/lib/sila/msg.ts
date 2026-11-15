@@ -59,8 +59,8 @@ export type MsgCtx = {
   viewer?: string;
 };
 
-/** A message in one language. `start`: it opens a sentence (an English one starts with its capital). */
-export function render(m: Msg, lang: Lang, ctx: MsgCtx = {}, start = true): string {
+/** a message's words in one language, its values put in, as the catalogue writes them */
+function formatted(m: Msg, lang: Lang, ctx: MsgCtx, start: boolean): string {
   const entry = MESSAGES[m.id];
   if (!entry) throw new Error(`no message ${m.id}`);
   const kinds = ("p" in entry ? entry.p : {}) as Record<string, MsgKind>;
@@ -70,11 +70,21 @@ export function render(m: Msg, lang: Lang, ctx: MsgCtx = {}, start = true): stri
     if (r === undefined) throw new Error(`${m.id} needs {${name}}`);
     args[name] = argOf(kind, r, lang, ctx);
   }
+  return formatMessage(entry[lang], lang, args, start);
+}
+/** A message in one language. `start`: it opens a sentence (an English one starts with its capital). */
+export function render(m: Msg, lang: Lang, ctx: MsgCtx = {}, start = true): string {
   // (a value with nothing to say, a document not numbered yet, leaves no gap: "Inspection report runs out", never
   // "Inspection report  runs out")
-  const out = formatMessage(entry[lang], lang, args, start).replace(/ {2,}/g, " ").replace(/ ([,;:.،؛])(?![\d.])/g, "$1").trim();
+  const out = formatted(m, lang, ctx, start).replace(/ {2,}/g, " ").replace(/ ([,;:.،؛])(?![\d.])/g, "$1").trim();
   return lang === "en" ? (start ? capital(out) : out) : tidy(out);
 }
+/**
+ * A message in the language a word module's `tx` picks, as a part of the sentence it builds: its words as the
+ * catalogue writes them, nothing trimmed or put in capitals (the module joins and tidies its own sentence). The bridge
+ * for modules that build each language apart (plan.ts, `{ L, lang, tx }`) while their sentences move into the catalogue.
+ */
+export const inLang = (tx: (en: string, ar: string) => string, m: Msg, ctx: MsgCtx = {}): string => formatted(m, tx("en", "ar") as Lang, ctx, false);
 /** A message in both languages. */
 export const renderBi = (m: Msg, ctx: MsgCtx = {}): Bi => ({ en: render(m, "en", ctx), ar: render(m, "ar", ctx) });
 /** A message that is part of a sentence, not its start ("the corrected original" inside "Send Qibla Bank …"): no

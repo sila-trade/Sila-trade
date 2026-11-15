@@ -43,8 +43,10 @@ const units = SCREENS.flatMap((d) => files(path.join(root, d))).map((f) => path.
 for (const f of units) console.error(`${f}: writes a unit ("kg") itself: say it with kgIn or unitIn from web/src/lib/i18n.ts, in the reader's language`);
 if (units.length) process.exit(1);
 // the core: its place words, mode-words.ts and tests aside
+// (the message catalogue's sentences too: a sentence moved into it keeps naming its place until it takes it from there)
+const catalogued = (src) => [...src.matchAll(/\ben: "((?:[^"\\]|\\.)*)"/g)].map((m) => m[1]);
 const nowPlaced = Object.fromEntries(files(path.join(root, CORE)).filter((f) => !/mode-words\.ts$|\.test\.ts$/.test(f))
-  .map((f) => [path.relative(root, f), texts(fs.readFileSync(f, "utf8")).filter((t) => PLACE.test(t)).length]).filter(([, n]) => n));
+  .map((f) => [path.relative(root, f), (/msg-catalogue\.ts$/.test(f) ? catalogued : texts)(fs.readFileSync(f, "utf8")).filter((t) => PLACE.test(t)).length]).filter(([, n]) => n));
 const totalPlaced = Object.values(nowPlaced).reduce((a, b) => a + b, 0);
 const was = fs.existsSync(BASELINE) ? JSON.parse(fs.readFileSync(BASELINE, "utf8")) : {};
 const wasPlaced = was.placed ?? { total: totalPlaced, files: nowPlaced };
