@@ -40,9 +40,10 @@ export function goodsAtBankWords(st: Pick<State, "orgs" | "docs"> & Partial<Pick
   const body = hold.released ? undefined
     // (under Murabaha the goods are the bank's until it sells them: released once sold)
     : !saleBeforeRelease(s) && !ended ? b(`They go to ${imp0.en} once you have sold them to it under your Murabaha: record the sale, then release them.`, `تذهب إلى ${imp0.ar} بعد بيعكم إياها لها مرابحةً: سجّلوا البيع ثم أفرجوا عنها.`)
-    // (a paper bill is endorsed by the bank that holds it: once the originals presented to it are in)
-    : billNotHeld(st, s, org) ? b(`The original bills of lading aren't with you yet: you endorse the bill to ${imp0.en} once you have recorded them received. ${guar ? guar.en : `If the goods arrive first, ${imp0.en} takes delivery against your shipping guarantee.`}`,
-      `أصول سندات الشحن ليست لديكم بعد: تظهّرون السند إلى ${imp0.ar} بعد تسجيل استلامها. ${guar ? guar.ar : `وإن وصلت البضاعة قبلها تستلمها ${imp0.ar} مقابل خطاب الضمان الملاحي منكم.`}`)
+    // (a paper bill is endorsed by the bank that holds it: once the originals presented to it are in; a shipping guarantee
+    // is the bank's to give, asked of it, never said as given: audit 15 November, N17)
+    : billNotHeld(st, s, org) ? b(`The original bills of lading aren't with you yet: you endorse the bill to ${imp0.en} once you have recorded them received. ${guar ? guar.en : `If the goods arrive first, ${imp0.en} may ask you for a shipping guarantee to take delivery against.`}`,
+      `أصول سندات الشحن ليست لديكم بعد: تظهّرون السند إلى ${imp0.ar} بعد تسجيل استلامها. ${guar ? guar.ar : `وإن وصلت البضاعة قبلها فقد تطلب منكم ${imp0.ar} خطاب ضمان ملاحي تستلمها بموجبه.`}`)
     : !can ? undefined
     // (the seller's instruction on the goods, once given: said with its day, the release form set to it; owner, 13 November)
     : ended && hold.instruction ? (hold.instruction.kind === "release"

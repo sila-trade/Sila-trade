@@ -95,6 +95,23 @@ opens with no error, nothing wider than the screen, no text cut.
   waiver, the honour, the endorsement to the importer, the surrender for delivery) each say who acts and what follows,
   in UCP 600 and eUCP terms.
 
+## Run: food by road with two planted defects (everyone-meat.cjs)
+
+The packing list asks each item's batch and expiry; the health certificate naming the wrong batch goes back to the
+supplier at once, and so does the one dated before the goods were made; the corrected one clears; the originals travel
+with the truck. Nothing to fix beyond what D3 asks.
+
+## Run: the turns a file takes when something is wrong (everyone-exceptions.cjs)
+
+The broker sends the invoice back and the supplier corrects it (to the importer first); the broker sends the bill of
+lading back and the forwarder corrects it; customs asks and the broker answers; an untouched file is closed and so
+deleted; the mandate ends. Each party reads who asked, what for and what follows.
+
+- N17 (minor, fixed): the issuing bank, holding a paper bill to its order whose originals hadn't reached it, read "If
+  the goods arrive first, Bayan Foods Trading takes delivery against your shipping guarantee": the guarantee said as
+  given. A shipping guarantee is the bank's to give. Now "may ask you for a shipping guarantee to take delivery
+  against" (bank-words.ts).
+
 ## For the owner to decide
 
 - D1 (naming): the Arabic goods name is the tariff's own Arabic wording, whole, by the rule that the government's
@@ -105,3 +122,8 @@ opens with no error, nothing wider than the screen, no text cut.
   official wording whole.
 - D2 (contact): the address Sila gives for its team, on a bank's link page ("Sila's team opens a bank's account. Get in
   touch") and in two upload refusals, is a Gmail address. Proposal: an address at sila-trading.com once there is one.
+- D3 (a document sent back by a check): the importer's file says why twice, on the document's row ("Health certificate
+  MEWA-HC-26-33012 is dated 9 Nov 2026, before the goods were made (13 Nov 2026)") and on the failed check in the Checks
+  card. The rule is a status once per screen. Proposal: the row keeps who corrects it and by when; the reason stays on
+  the check, which opens from the row.
+
