@@ -7630,7 +7630,7 @@ function toldOfKybChange(st: State, o: Org) {
   }
   // the company's own address hears of it too
   if (o.email) st.mails.unshift({ id: uid("ML"), at: now(), to: o.id, email: o.email, subject: b(`Your company's ${list("en")} changed on Sila`, `تغيّرت ${list("ar")} لشركتكم في صلة`),
-    body: b(`Changed ${from.en} on ${on.en}. If your company didn't make this change, write to sila.team.kw@gmail.com.`, `غُيّرت ${from.ar} في ${on.ar}. إن لم تُجرِ شركتكم هذا التغيير فراسلونا على sila.team.kw@gmail.com.`), kind: "verification" });
+    body: b(`Changed ${from.en} on ${on.en}. If your company didn't make this change, write to ${CONTACT}.`, `غُيّرت ${from.ar} في ${on.ar}. إن لم تُجرِ شركتكم هذا التغيير فراسلونا على ${CONTACT}.`), kind: "verification" });
   st.audit.unshift({ at: now(), who: AUTO, what: b(`Told ${owns(o.short.en)} buyers that its ${list("en")} changed`, `أبلغت مشتري ${o.short.ar} بتغيّر ${list("ar")}`), ws: "admin", org: OPERATOR, id: uid("AU") });
 }
 

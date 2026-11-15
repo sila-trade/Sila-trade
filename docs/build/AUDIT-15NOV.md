@@ -144,10 +144,16 @@ deleted; the mandate ends. Each party reads who asked, what for and what follows
   every Arabic e-mail's "Goods" line. Proposal: the Arabic title and lists take the heading's first clause ("وحدات
   إنارة ولوازم إنارة"), as the English does; the declaration sheet, the items table and the filing package keep the
   official wording whole.
-- D2 (contact): the address Sila gives for its team, on a bank's link page ("Sila's team opens a bank's account. Get in
-  touch") and in two upload refusals, is a Gmail address. Proposal: an address at sila-trading.com once there is one.
+  The owner, 15 November: the first clause alone isn't accurate. It leaves out what sets the line apart (LED light
+  sources only). The English title has the same gap today, and for beef (0201.20) the two languages name different
+  things: the English the heading ("Meat of bovine animals, fresh or chilled", not which cut), the Arabic the line's own
+  words ("قطع أخر بعظمها", not which animal). Open: the heading's first clause with the line's own words in both
+  languages, or the full wording as now.
+- D2 (contact): the address Sila gives for its team is a Gmail address, on the public site (footer, contact page,
+  legal pages) and in about ten messages in the app. The owner, 15 November: it stays; it is the team's registered
+  address. The ten messages that wrote it out by hand now read it from one setting (home.ts CONTACT), as the site does.
 - D3 (a document sent back by a check): the importer's file says why twice, on the document's row ("Health certificate
   MEWA-HC-26-33012 is dated 9 Nov 2026, before the goods were made (13 Nov 2026)") and on the failed check in the Checks
   card. The rule is a status once per screen. Proposal: the row keeps who corrects it and by when; the reason stays on
   the check, which opens from the row.
-
+  The owner, 15 November: it stays as it is.

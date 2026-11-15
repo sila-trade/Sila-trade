@@ -1,6 +1,7 @@
 import type { Bi } from "../i18n";
 import type { Shipment } from "./types";
 import { VESSEL_VOYAGE } from "./mode-words";
+import { CONTACT } from "./home";
 
 // The fixed words of a party's page on a file (party-screen.tsx and its forms), said here once: the screen holds none of
 // its own (the owner's consolidation plan, step 2). What depends on the file is a function of it.
@@ -11,7 +12,7 @@ export const PARTY_UI = {
   // a link that opens no file: why, and what follows
   fail: {
     suspended: b("Your company's account is suspended", "حساب شركتكم معلّق"),
-    suspendedSub: b("Write to sila.team.kw@gmail.com to reinstate it.", "راسلونا على sila.team.kw@gmail.com لإعادة تفعيله."),
+    suspendedSub: b(`Write to ${CONTACT} to reinstate it.`, `راسلونا على ${CONTACT} لإعادة تفعيله.`),
     cancelled: b("This shipment was cancelled", "أُلغيت هذه الشحنة"),
     cancelledSub: b("Nothing more is needed from you for it.", "لا شيء مطلوب منكم بعد الآن لهذه الشحنة."),
     closed: b("This link no longer works", "لم يعد هذا الرابط يعمل"),

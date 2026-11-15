@@ -1,4 +1,5 @@
 import type { Bi } from "../i18n";
+import { CONTACT } from "./home";
 
 // The fixed words of shell.tsx, said here once: the screen holds none of its own (the owner's
 // consolidation plan, step 2).
@@ -10,7 +11,7 @@ export const SHELL_UI = {
   accountAndSecurity: b("Account and security", "الحساب والأمان"),
   companyAndTeam: b("Company and team", "الشركة والفريق"),
   companyPapers: b("Company papers", "أوراق الشركة"),
-  correctThisAndGiveYour: b("Correct this and give your papers again, or write to sila.team.kw@gmail.com.", "صحّحوا ذلك وقدّموا أوراقكم مجدداً، أو راسلونا على sila.team.kw@gmail.com."),
+  correctThisAndGiveYour: b(`Correct this and give your papers again, or write to ${CONTACT}.`, `صحّحوا ذلك وقدّموا أوراقكم مجدداً، أو راسلونا على ${CONTACT}.`),
   everyPostPreArrivalDesk: b("Every post (pre-arrival desk)", "كل المراكز (مكتب ما قبل الوصول)"),
   officePapers: b("Office papers", "أوراق المكتب"),
   signOut: b("Sign out", "تسجيل الخروج"),

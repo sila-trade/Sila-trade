@@ -12,6 +12,7 @@ import { api, ApiError, linkToken, readHeaders } from "./api";
 import { preview } from "./preview";
 import { takeSignature } from "./sign";
 import { keyFor } from "./keys";
+import { CONTACT } from "../sila/home";
 
 // The viewer's slice of Sila, from the server. Each action runs on this copy first (instant), then on the server, whose
 // answer replaces it; changes others make arrive as server-sent events and refresh it (docs/architecture §3, §5).
@@ -196,17 +197,17 @@ const SAID: Record<string, Bi> = {
   no_seat: { en: "You no longer work in this company on Sila.", ar: "لم تعودوا تعملون في هذه الشركة على صلة." },
   no_seat_chosen: { en: "Choose the company you work in, then repeat the change.", ar: "اختاروا الشركة التي تعملون فيها ثم أعيدوا التغيير." },
   no_company: { en: "This company isn't on Sila.", ar: "هذه الشركة غير موجودة على صلة." },
-  company_suspended: { en: "Sila has suspended this company. Write to sila.team.kw@gmail.com.", ar: "علّقت صلة هذه الشركة. راسلونا على sila.team.kw@gmail.com." },
+  company_suspended: { en: `Sila has suspended this company. Write to ${CONTACT}.`, ar: `علّقت صلة هذه الشركة. راسلونا على ${CONTACT}.` },
   not_for_this_workspace: { en: "Your company can't take this step.", ar: "لا يمكن لشركتكم اتخاذ هذه الخطوة." },
   not_from_a_link: { en: "This step is taken signed in to Sila, not from a request link.", ar: "تُتخذ هذه الخطوة بعد تسجيل الدخول إلى صلة، لا من رابط طلب." },
   outside_the_link: { en: "This link covers only its own shipment.", ar: "يقتصر هذا الرابط على شحنته." },
   register_first: { en: "This shipment's transport document is an electronic bill of lading (eBL): register your company on Sila from this link first.", ar: "سند شحن هذه الشحنة إلكتروني: سجّلوا شركتكم في صلة من هذا الرابط أولاً." },
-  bank_by_contact: { en: "Sila's team opens a bank's account on Sila. Write to sila.team.kw@gmail.com.", ar: "يفتح فريق صلة حسابات البنوك في صلة. راسلونا على sila.team.kw@gmail.com." },
+  bank_by_contact: { en: `Sila's team opens a bank's account on Sila. Write to ${CONTACT}.`, ar: `يفتح فريق صلة حسابات البنوك في صلة. راسلونا على ${CONTACT}.` },
   link_not_found: { en: "This link has ended. Ask the sender for a new one.", ar: "انتهى هذا الرابط. اطلبوا رابطاً جديداً من المرسل." },
   preview_only: { en: "You're signed in to Sila at another company: this page only shows what the party sees.", ar: "سجّلتم الدخول في صلة لدى شركة أخرى: تعرض هذه الصفحة ما يراه الطرف فقط." },
   image_too_large: { en: "Images up to 25 megapixels. Save it smaller, or as a JPEG.", ar: "الصور حتى 25 ميغابكسل. احفظوها بحجم أصغر أو بصيغة JPEG." },
   too_complex: { en: "This PDF can't be read safely. Save it as a plain PDF (print to PDF) and upload that.", ar: "لا يمكن قراءة ملف PDF هذا بأمان. احفظوه كملف PDF عادي (طباعة إلى PDF) وارفعوه." },
-  upload_budget: { en: "You have uploaded as much as Sila takes in a day. Try again tomorrow, or write to sila.team.kw@gmail.com.", ar: "رفعتم أقصى ما تقبله صلة في يوم. حاولوا غداً أو راسلونا على sila.team.kw@gmail.com." },
+  upload_budget: { en: `You have uploaded as much as Sila takes in a day. Try again tomorrow, or write to ${CONTACT}.`, ar: `رفعتم أقصى ما تقبله صلة في يوم. حاولوا غداً أو راسلونا على ${CONTACT}.` },
   busy: { en: "Sila is busy for a moment. Try again.", ar: "صلة مشغولة للحظة. حاولوا مجدداً." },
   too_large: { en: "These files are too large together. Send them one by one.", ar: "هذه الملفات كبيرة معاً. أرسلوها واحداً واحداً." },
   link_done: { en: `${linkDoneWords().title.en}: ${linkDoneWords().sub.en.charAt(0).toLowerCase()}${linkDoneWords().sub.en.slice(1)}`, ar: `${linkDoneWords().title.ar}: ${linkDoneWords().sub.ar}` },
@@ -224,7 +225,7 @@ const SAID: Record<string, Bi> = {
   unknown_platform: { en: "Sila isn't connected to that platform.", ar: "صلة غير متصلة بتلك المنصة." },
   unknown_carrier: { en: "Sila can't reach this eBL's carrier.", ar: "لا تصل صلة إلى ناقل سند الشحن الإلكتروني هذا." },
 };
-const said = (e: ApiError): Bi => SAID[e.code] ?? { en: "Sila couldn't save this. Try again, or write to sila.team.kw@gmail.com.", ar: "تعذّر على صلة حفظ هذا. حاولوا مجدداً أو راسلونا على sila.team.kw@gmail.com." };
+const said = (e: ApiError): Bi => SAID[e.code] ?? { en: `Sila couldn't save this. Try again, or write to ${CONTACT}.`, ar: `تعذّر على صلة حفظ هذا. حاولوا مجدداً أو راسلونا على ${CONTACT}.` };
 
 /** the commands on their way to the server, in order */
 let queue: Promise<unknown> = Promise.resolve();
@@ -346,7 +347,7 @@ const UPLOAD_REFUSED: Record<string, Bi> = {
   unreadable_image: { en: "A photo can't be read as an image. Take it again, or upload it as it is.", ar: "تعذّرت قراءة إحدى الصور. التقطوها مجدداً أو ارفعوها كما هي." },
   infected: { en: "The antivirus found something in this file, and it wasn't kept.", ar: "وجد برنامج مكافحة الفيروسات شيئاً في هذا الملف، فلم يُحفظ." },
   scan_unavailable: { en: "The file can't be checked right now. Try again in a moment.", ar: "تعذّر فحص الملف الآن. حاولوا بعد قليل." },
-  storage_full: { en: "Sila can't keep more files for now. Try again later, or write to sila.team.kw@gmail.com.", ar: "لا تستطيع صلة حفظ ملفات أخرى الآن. حاولوا لاحقاً أو راسلونا على sila.team.kw@gmail.com." },
+  storage_full: { en: `Sila can't keep more files for now. Try again later, or write to ${CONTACT}.`, ar: `لا تستطيع صلة حفظ ملفات أخرى الآن. حاولوا لاحقاً أو راسلونا على ${CONTACT}.` },
   too_large: { en: "The pages come to more than 25 MB together. Take fewer, or smaller, photos.", ar: "مجموع الصفحات أكثر من 25 ميغابايت. التقطوا صوراً أقل أو أصغر." },
 };
 

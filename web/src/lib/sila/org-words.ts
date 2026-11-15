@@ -4,6 +4,7 @@ import { regimeOf } from "./agency";
 import { POSTS } from "./catalog";
 import { PARTY, roleOf } from "./parties";
 import type { Me } from "./types";
+import { CONTACT } from "./home";
 
 // What registering, joining and running a team say (register, accept, join, join-link, team, close-account,
 // finish-registering, admin/organisations, customs/officers): invitations, links, people and their access, as functions
@@ -108,7 +109,7 @@ export const morningMailWords = (post: string): Bi => b(`E-mail me each morning 
 /** Papers turned down with a note: the note, then what to do. */
 export const papersTurnedWords = (note?: string): Bi => {
   const n = note ? `${note.replace(/[.\s]+$/, "")}. ` : "";
-  return b(`${n}Correct your papers, or write to sila.team.kw@gmail.com.`, `${n}صحّحوا أوراقكم، أو راسلونا على sila.team.kw@gmail.com.`);
+  return b(`${n}Correct your papers, or write to ${CONTACT}.`, `${n}صحّحوا أوراقكم، أو راسلونا على ${CONTACT}.`);
 };
 /** Errors the server explains in its own words. */
 export const weakPasswordWords = (detail: string, ar?: string): Bi => b(`Choose a stronger password: ${detail}.`, `اختاروا كلمة مرور أقوى: ${ar ?? "لا تقبلها قواعد كلمات المرور"}.`);
