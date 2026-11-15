@@ -25,6 +25,8 @@ export const stakeOnWords = (staked: number): Bi => b(`on ${files(staked).en}, f
  * at stake and why; the invoices a verified exporter signed; and the exporters whose verification is on hold.
  */
 export function briefSummaryWords(st: Pick<State, "orgs">, g: BriefFigures): Bi[] {
+  // (with no files, nothing to average: never "sent on the day of arrival on average" over none; audit 15 November, N14)
+  if (!g.files) return [b("No files were sent in.", "لم تُرسل أي ملفات.")];
   const out: Bi[] = [];
   const avg = g.noticeDays;
   out.push(avg > 0 ? b(`Files were sent ${enDays(avg)} before arrival on average.`, `أُرسلت الملفات قبل الوصول بمتوسط ${arDaysOf(avg)}.`)

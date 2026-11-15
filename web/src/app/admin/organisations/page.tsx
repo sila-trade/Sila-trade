@@ -23,6 +23,7 @@ import { opensAccountWords } from "@/lib/sila/org-words";
 import { PARTY } from "@/lib/sila/parties";
 import { AD_ORGANISATIONS_UI } from "@/lib/sila/admin-ui";
 import { UI } from "@/lib/sila/ui-words";
+import { listedOrgs } from "@/lib/sila/admin-words";
 
 /** Every organisation on Sila: trading companies, brokerages, customs and the operator. */
 export default function Organisations() {
@@ -56,7 +57,7 @@ export default function Organisations() {
   const [m, setM] = useState({ name: "", email: "", title: "", post: "" });
   // a company Sila removed is gone from the list (its record stays in the audit log)
   // (agencies are set aside in the MVP: none is listed or added: docs/build/MVP-PLAN.md §1)
-  const orgs = me ? Object.values(me.st.orgs).filter((o) => !o.removed && (o.kind !== "agency" || agenciesOn())) : [];
+  const orgs = me ? listedOrgs(me.st.orgs) : [];
   // (found by its name in either language, its e-mail or an identifier)
   const k = q.trim().toLowerCase();
   const all = orgs.filter((o) => (tab === "all" || o.kind === tab) && (!k || [o.name.en, o.name.ar, o.short.en, o.short.ar, o.email, ...Object.values(o.ids)].some((x) => typeof x === "string" && x.toLowerCase().includes(k))));

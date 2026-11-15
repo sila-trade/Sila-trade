@@ -1,0 +1,38 @@
+1:"$Sreact.fragment"
+2:"static/chunks/9956-1085219002c55ec9.js"
+3:"static/chunks/app/layout-b8ab281abdb71832.js"
+4:I[55100,["9956","$2","7177","$3"],"I18nProvider"]
+5:I[89904,[],""]
+6:I[53174,[],""]
+7:"static/chunks/7132-9440e56f2b55f39d.js"
+8:"static/chunks/6978-02b803a3d93e390f.js"
+9:"static/chunks/8632-8a1602f5353b2728.js"
+a:"static/chunks/app/not-found-c7140e5e49474e9e.js"
+b:I[15649,["7132","$7","9956","$2","6978","$8","8632","$9","4345","$a"],"default"]
+c:I[98099,["9956","$2","7177","$3"],"LiveErrors"]
+11:I[37037,[],"ClientPageRoot"]
+12:"static/chunks/6269-ec871704a2458f6b.js"
+13:"static/chunks/735-ee7bf69d22f48491.js"
+14:"static/chunks/app/solutions/importers/page-23d23188e5ac7a42.js"
+15:I[93389,["7132","$7","6269","$12","9956","$2","6978","$8","8632","$9","735","$13","5597","$14"],"default"]
+18:I[18333,[],"OutletBoundary"]
+19:"$Sreact.suspense"
+1b:"ViewportBoundary"
+1c:I[18333,[],"$1b"]
+1e:"MetadataBoundary"
+1f:I[18333,[],"$1e"]
+21:I[36620,[],"default",1]
+:HL["/_next/static/css/766486157a030b75.css","style"]
+:HL["/_next/static/css/2b9650a4dcaa3947.css","style"]
+e:X
+10:[["children",{"s":"__PAGE__","h":512,"d":{"r":["$","$1","c",{"children":[["$","$L11",null,{"Component":"$15","serverProvidedParams":{"searchParams":{},"params":{},"promises":["$@16","$@17"]}}],null,["$","$L18",null,{"children":["$","$19",null,{"name":"Next.MetadataOutlet","children":"$@1a"}]}]]}],"p":false,"v":null}}]]
+f:[["children",{"s":"importers","h":512,"d":{"r":["$","$1","c",{"children":[null,["$","$L5",null,{"parallelRouterKey":"children","error":"$undefined","errorStyles":"$undefined","errorScripts":"$undefined","template":["$","$L6",null,{}],"templateStyles":"$undefined","templateScripts":"$undefined","notFound":"$undefined","forbidden":"$undefined","unauthorized":"$undefined"}]]}],"p":false,"v":null},"c":"$Q10"}]]
+d:[["children",{"s":"solutions","h":512,"d":{"r":["$","$1","c",{"children":[null,["$","$L5",null,{"parallelRouterKey":"children","error":"$undefined","errorStyles":"$undefined","errorScripts":"$undefined","template":["$","$L6",null,{}],"templateStyles":"$undefined","templateScripts":"$undefined","notFound":"$undefined","forbidden":"$undefined","unauthorized":"$undefined"}]]}],"p":false,"v":"$e"},"c":"$Qf"}]]
+0:{"P":null,"c":["","solutions","importers",""],"q":"","i":false,"t":{"t":{"s":"","h":528,"d":{"r":["$","$1","c",{"children":[[["$","link","0",{"rel":"stylesheet","href":"/_next/static/css/766486157a030b75.css","precedence":"next","crossOrigin":"$undefined","nonce":"$undefined"}],["$","link","1",{"rel":"stylesheet","href":"/_next/static/css/2b9650a4dcaa3947.css","precedence":"next","crossOrigin":"$undefined","nonce":"$undefined"}]],["$","html",null,{"lang":"en","dir":"ltr","className":"h-full antialiased","suppressHydrationWarning":true,"children":[["$","head",null,{"children":["$","script",null,{"dangerouslySetInnerHTML":{"__html":"try{if(localStorage.getItem(\"lang\")===\"ar\"){document.documentElement.lang=\"ar\";document.documentElement.dir=\"rtl\"}}catch(e){}"}}]}],["$","body",null,{"className":"min-h-full","children":["$","$L4",null,{"children":[["$","$L5",null,{"parallelRouterKey":"children","error":"$undefined","errorStyles":"$undefined","errorScripts":"$undefined","template":["$","$L6",null,{}],"templateStyles":"$undefined","templateScripts":"$undefined","notFound":[["$","$Lb",null,{}],[]],"forbidden":"$undefined","unauthorized":"$undefined"}],["$","$Lc",null,{}]]}]}]]}]]}],"p":false,"v":null},"c":"$Qd"},"h":{"r":["$","$1","h",{"children":[null,["$","$L1c",null,{"children":"$L1d"}],["$","$L1f",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$19",null,{"name":"Next.Metadata","children":"$L20"}]}],null]}],null]}],"p":false,"v":null}},"m":"$undefined","G":["$21",[]],"S":true,"r":"$undefined","s":"$undefined","a":"$undefined","l":"$undefined","p":"$undefined","d":"$undefined","b":"hVBtGn-kZy_P90ahF8eqn"}
+e:C
+16:{}
+17:"$10:0:1:d:r:props:children:0:props:serverProvidedParams:params"
+1d:[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}],["$","meta","2",{"name":"theme-color","content":"#f5f8fc"}]]
+22:I[72008,[],"IconMark"]
+1a:null
+20:[["$","title","0",{"children":"For importers · Sila"}],["$","meta","1",{"name":"description","content":"All your shipment documents in one file: the documents each shipment needs, from your supplier, forwarder and broker, with anything missing or mismatched shown before the goods arrive."}],["$","meta","2",{"property":"og:title","content":"Sila · One system connecting trade and customs"}],["$","meta","3",{"property":"og:description","content":"Trade and customs on one platform: importers, exporters, forwarders, customs brokers, banks, customs and the approving agencies work from the same shipment file, with every document checked as it is submitted."}],["$","meta","4",{"property":"og:url","content":"https://sila-trading.com/"}],["$","meta","5",{"property":"og:site_name","content":"Sila"}],["$","meta","6",{"property":"og:image","content":"https://sila-trading.com/opengraph-image.png?1e94e4fb6626a48a"}],["$","meta","7",{"property":"og:image:type","content":"image/png"}],["$","meta","8",{"property":"og:image:width","content":"1200"}],["$","meta","9",{"property":"og:image:height","content":"630"}],["$","meta","10",{"property":"og:image:alt","content":"Sila: trade and customs on one platform"}],["$","meta","11",{"property":"og:type","content":"website"}],["$","meta","12",{"name":"twitter:card","content":"summary_large_image"}],["$","meta","13",{"name":"twitter:title","content":"Sila · One system connecting trade and customs"}],["$","meta","14",{"name":"twitter:description","content":"Trade and customs on one platform: importers, exporters, forwarders, customs brokers, banks, customs and the approving agencies work from the same shipment file, with every document checked as it is submitted."}],["$","meta","15",{"name":"twitter:image","content":"https://sila-trading.com/twitter-image.png?1e94e4fb6626a48a"}],["$","meta","16",{"name":"twitter:image:alt","content":"Sila: trade and customs on one platform"}],["$","meta","17",{"name":"twitter:image:type","content":"image/png"}],["$","meta","18",{"name":"twitter:image:width","content":"1200"}],["$","meta","19",{"name":"twitter:image:height","content":"630"}],["$","link","20",{"rel":"icon","href":"/icon.svg?716e887ddca4b586","type":"image/svg+xml","sizes":"any"}],["$","link","21",{"rel":"apple-touch-icon","href":"/apple-icon.png?dced355f89a7295d","type":"image/png","sizes":"180x180"}],["$","$L22","22",{}]]

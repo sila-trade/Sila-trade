@@ -366,7 +366,8 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, onBroker, re
   const appointing = !readOnly && isImporter && !!onBroker && (stage === "choose" || stage === "sign");
   // (a row under "Later" says already when the goods arrive: the refusal saying only that isn't said again)
   const refusal = submitRefusal(me.st, s, me.actor, it), why = refusal?.reason, whySaid = later && onlyArrivalDate(refusal);
-  const still = submitOpen(me.st, s, me.actor, it)[0];
+  // (nor what it is made from, which isn't in yet: its "After …'s proforma invoice" says so; audit 15 November, N15)
+  const open1 = submitOpen(me.st, s, me.actor, it)[0], still = later && open1?.code === "made_from" ? undefined : open1;
   const overdue = isOverdue(it, useNow());
   const doc = it.doc ? me.st.docs[it.doc] : undefined;
   // an amended or replacement copy asked for by customs or an agency: the request's own row carries the status

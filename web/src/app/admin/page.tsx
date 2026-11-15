@@ -16,7 +16,7 @@ import { alertsOf } from "@/lib/sila/kyb";
 import { useMe } from "@/lib/sila/me";
 import { atCustoms, reviewQueue } from "@/lib/sila/policy";
 import { useT } from "@/components/i18n-provider";
-import { jobsBehindWords, screeningToDecideWords, sentToCustomsWords, sourceChangesWords, verifyQueueWords, waitingSinceWords } from "@/lib/sila/admin-words";
+import { jobsBehindWords, listedOrgs, screeningToDecideWords, sentToCustomsWords, sourceChangesWords, verifyQueueWords, waitingSinceWords } from "@/lib/sila/admin-words";
 import { AD_ADMIN_UI } from "@/lib/sila/admin-ui";
 
 type Need = { key: string; icon: LucideIcon; what: string; when?: string; href: string; act: string };
@@ -33,7 +33,7 @@ export default function AdminHome() {
   const st = me.st;
   const queue = reviewQueue(st);
   const oldest = queue.map((v) => v.at).sort()[0];
-  const orgs = Object.values(st.orgs).filter((o) => !o.removed);
+  const orgs = listedOrgs(st.orgs);
   const toDecide = orgs.reduce((n, o) => n + alertsOf(o).filter((a) => a.state === "open").length + openFindings(o).length, 0);
   const changes = (st.regChanges ?? []).filter((c) => c.state === "open").length;
   const behind = (ops?.checks ?? []).filter((c) => !c.ok);

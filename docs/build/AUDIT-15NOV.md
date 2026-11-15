@@ -70,6 +70,31 @@ the legal texts are in English and Arabic, as decided (the legal pages say so in
 - Read and left: the importer's file names its broker against the delivery order in "Later" until the agent at the
   port is named (the broker collects it); the bank's link page offers its team's address (see D2).
 
+## Crawl: every page of every workspace (crawl.cjs), English on a laptop and Arabic on a phone
+
+Sila's reviewer (10 pages), the head of post (7), the officer (4), the pre-arrival desk (5), the licensed broker (13),
+the clerk (7), the importer (11) and its colleague (4), and the supplier's, forwarder's and bank's links: every page
+opens with no error, nothing wider than the screen, no text cut.
+
+- N13 (minor, fixed): Sila's overview counted 9 organisations, the organisations page 7: the overview counted the
+  agencies, which aren't on Sila yet. Both now count the same list (admin-words.ts listedOrgs).
+- N14 (minor, fixed): with no files, the customs brief's summary read "Files were sent on the day of arrival on
+  average." It now says "No files were sent in." (brief-words.ts; brief-words.test.ts).
+
+## Run: a credit under eUCP with an eBL (everyone-ebl-credit.cjs)
+
+- N15 (minor, fixed): the importer's row for the credit under "Later" read "After Foshan Hongda Furniture Co., Ltd.'s
+  proforma invoice" and beside its button "The letter of credit is made from the proforma invoice, which isn't in yet":
+  the same wait said twice, as N5. A row under "Later" no longer repeats what it is made from (checklist.tsx).
+- N16 (minor, fixed): the issuing bank's desk said three lines twice: under the file ("The goods are consigned to you",
+  the credit, "Presented to you: … Honoured on the applicant's waiver") and again on the card of the eBL it holds for that
+  file. The eBL's card now gives only the bill's own facts (its number, issuer, who passed it on) and what to do with it
+  (titles.tsx).
+- Read and left: the run's eBL steps (draft to the supplier, issue to order of the issuing bank, the supplier's hand-over
+  to its nominated bank, the nominated bank's to the issuing bank, the refusal with its disposal, the applicant's
+  waiver, the honour, the endorsement to the importer, the surrender for delivery) each say who acts and what follows,
+  in UCP 600 and eUCP terms.
+
 ## For the owner to decide
 
 - D1 (naming): the Arabic goods name is the tariff's own Arabic wording, whole, by the rule that the government's

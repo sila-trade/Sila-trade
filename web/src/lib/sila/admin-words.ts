@@ -1,5 +1,7 @@
 import { type Bi, arDocs, arN } from "../i18n";
 import { fmtDate } from "../format";
+import { agenciesOn } from "./env";
+import type { Org } from "./types";
 
 // What Sila's own admin pages say (app/admin): what waits for the reviewer, how documents were read, demo resets and
 // suggestions, as functions of the counts (the owner, 5 November: every sentence a screen shows from data is a
@@ -17,3 +19,7 @@ export const clearAllFilesWords = (n: number): Bi => b(`Clear all ${n} files?`, 
 /** How the documents of a type were read: how many fields their senders kept as Sila read them. */
 export const readAgreedWords = (docs: number, agreed: number, total: number): Bi => b(`${docs} ${docs === 1 ? "document" : "documents"} · ${agreed} of ${total} fields as senders stated them`, `${arDocs(docs)} · ${agreed} من ${arN(total, ["حقل واحد", "حقلين", "حقول", "حقلاً"])} كما ذكرها المرسلون`);
 export const handledByWords = (by?: string): Bi => b(`handled by ${by ?? "Sila"}`, `عالجها ${by ?? "صلة"}`);
+
+/** The organisations Sila's staff see listed and counted: none removed, and the agencies only while they work in Sila
+ * (the overview counted them when they were off, 9 against the list's 7: audit 15 November, N13). */
+export const listedOrgs = (orgs: Record<string, Org>): Org[] => Object.values(orgs).filter((o) => !o.removed && (o.kind !== "agency" || agenciesOn()));

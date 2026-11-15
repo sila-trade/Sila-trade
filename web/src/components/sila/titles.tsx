@@ -7,46 +7,21 @@ import { useT } from "../i18n-provider";
 import { btn, Card, CardHeader, cx, Empty } from "../ui";
 import { BlockHeader } from "./page-block";
 import type { PageBlock } from "@/lib/sila/page";
-import { bankRoleWords } from "@/lib/sila/desk-page";
 import { useNow, useSay, useTx } from "./bits";
 import { eblWhereWords, toIssueWords } from "@/lib/sila/ebl-words";
-import { bankFileLine } from "@/lib/sila/bank-words";
 import { deskStep } from "@/lib/sila/desk-card";
 import { fileHref } from "@/lib/sila/actions";
 import { TitlePass } from "./title-pass";
 import { SurrenderAnswer } from "./surrender";
 import { fmtDate } from "@/lib/format";
 import { bankSetHref } from "./bank-set";
-import { setStandingWords } from "@/lib/sila/bank-words";
 import { isOpen } from "@/lib/sila/engine";
-import { creditOf, titleNextNow } from "@/lib/sila/bank";
+import { titleNextNow } from "@/lib/sila/bank";
 import { docsOn } from "@/lib/sila/view";
 import type { Me } from "@/lib/sila/me";
-import type { Doc, Shipment } from "@/lib/sila/types";
-import { HOME } from "@/lib/sila/home";
+import type { Doc } from "@/lib/sila/types";
 import { T_TITLES_UI } from "@/lib/sila/trade-ui";
 
-
-/** For a bank, on each file it is named on: the credit's terms, and the document sets presented to it or through it. */
-function BankFacts({ s, me }: { s: Shipment; me: Me }) {
-  const { lang } = useT();
-  const say = useSay();
-  const org = me.org.id;
-  const k = creditOf(me.st, s);
-  const sets = (me.st.bankSets ?? []).filter((x) => x.shipment === s.id && (x.to === org || x.via === org) && !x.replacedBy);
-  if (!k && !sets.length) return null;
-  const line = bankFileLine(me.st, s, org);
-  const amount = (n: number) => n.toLocaleString(HOME.locale[lang as "en" | "ar"], { maximumFractionDigits: 2, numberingSystem: "latn" } as Intl.NumberFormatOptions);
-  return (
-    <div className="mt-1 space-y-0.5 text-[12px] text-muted">
-      {k && <div>{say(T_TITLES_UI.credit)} <span className="ltr font-mono">{k.ref}</span>{k.amount !== undefined ? ` · ${k.currency} ${amount(k.amount)}` : ""}{say(line.expires)}</div>}
-      {sets.map((x) => (
-        <div key={x.id}>{s.payment === "lc" ? (x.to === org ? say(T_TITLES_UI.presentedToYou) : say(T_TITLES_UI.presentedThroughYou)) : x.to === org ? say(T_TITLES_UI.sentToYouForCollection) : say(T_TITLES_UI.sentForCollectionThroughYou)}: <Link href={bankSetHref(me, s, x.id)} className="ltr font-mono font-medium text-accent-text">{x.id}</Link>{x.acts?.length ? ` · ${setStandingWords(me.st, s, x, me.org.id)[lang]}` : ""}</div>
-      ))}
-      {line.released && <div>{say(line.released)}</div>}
-    </div>
-  );
-}
 
 /**
  * A bank's client on its desk, drawn from the desk's model (desk-page.ts deskPage): the client's files, those with
@@ -156,8 +131,8 @@ export function TitlesDesk({ me }: { me: Me }) {
                     <div className="min-w-0 flex-1 basis-60">
                       <div className="text-[14px] font-semibold"><span className="ltr">{d.number}</span> · {s.id}</div>
                       <div className="mt-0.5 text-[12.5px] text-muted">{L(s.goods)} · {say(T_TITLES_UI.issuedBy)} {name(e.carrier)}{last && last.by !== org ? (last.kind === "issued" ? <>, {fmtDate(last.at, lang)}</> : <> · {last.kind === "returned" ? say(T_TITLES_UI.returnedBy) : say(T_TITLES_UI.from)} {name(last.by)}, {fmtDate(last.at, lang)}</>) : null}</div>
-                      {me.org.kind === "bank" && bankRoleWords(s, org) && <div className="mt-0.5 text-[12px] text-muted">{L(bankRoleWords(s, org)!)}</div>}
-                      {me.org.kind === "bank" && <BankFacts s={s} me={me} />}
+                      {/* (a bank's desk lists the file above, with its role, credit and sets: the eBL's card doesn't say them
+                          again; audit 15 November, N16) */}
                     </div>
                     {next.length > 0 && <button onClick={() => setOpen(open === key ? null : key)} className={cx(open === key ? btn.ghost : btn.primary, "px-3 py-1.5")}>{open === key ? say(T_TITLES_UI.close) : say(T_TITLES_UI.passOn)}</button>}
                     {!next.length && <span className="text-[12.5px] text-muted">{e.form === "straight" ? say(T_TITLES_UI.aStraightBillItsConsignee) : say(T_TITLES_UI.surrenderItToTheCarrier)}</span>}

@@ -30,6 +30,8 @@ describe("the integrity brief's words", () => {
       `Verification on hold: ${st.orgs.ningbo.short.en}, after a change Sila is checking again.`,
     ]);
     expect(briefSummaryWords(st, figures({ noticeDays: 0 }))[0].ar).toBe("أُرسلت الملفات في يوم الوصول في المتوسط.");
+    // no files: nothing averaged over none (audit 15 November, N14)
+    expect(briefSummaryWords(st, figures({ files: 0, noticeDays: 0, caught: 0 })).map((w) => w.en)).toEqual(["No files were sent in."]);
   });
 
   it("puts a month's brief in one line", () => {
