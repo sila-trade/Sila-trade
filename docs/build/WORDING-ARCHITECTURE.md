@@ -1,0 +1,89 @@
+# Wording architecture
+
+How Sila says things, in English and Arabic, so that a wording defect is fixed once for its whole class and stays fixed
+(the owner, 15 November: "we architecturally should be able to produce stable wordings").
+
+## Why the defects kept coming
+
+Seven rounds of runs each found new wording defects: a document named three ways on one file, "7 documents" over the
+five a viewer holds, a date moved with no word of what it was, a capital in the middle of a sentence, a number on the
+wrong side of an Arabic line. Each was fixed where it showed, and the next run found the same defect in a sentence
+written beside it. The causes are structural:
+
+- **Sentences are composed by hand.** The rules core holds about 9,400 bilingual texts, about 3,250 of them templates
+  that splice names, counts and dates into English and Arabic separately (`b(\`Save ${name.en}\`, \`احفظوا ${name.ar}\`)`).
+  Each template decides for itself how a document is named, how a count agrees, where a capital goes and how Latin
+  sits inside Arabic. 313 template lines type a document's name themselves.
+- **Text is stored as data.** A notice, a check, an audit entry and a ledger event keep the finished sentence. A
+  fix to the wording never reaches what was already written, and a test can only compare whole sentences.
+- **Tests read sentences, not facts.** A walk can tell that a notice changed, not whether it says the right thing.
+
+## What professional systems do
+
+- **One message catalogue with stable ids** (ICU MessageFormat in Android, iOS, Java and formatjs; Mozilla Fluent):
+  every sentence is written once per language, with named placeholders; code passes an id and values, never text.
+- **CLDR plural rules**: Arabic has six count forms (zero, one, two, few, many, other); the catalogue writes each, and
+  the platform picks by number (`Intl.PluralRules`).
+- **Typed placeholders**: a placeholder is a document, a company, a date, a count, never a pre-made string, so the
+  name, the date format and the direction marks come from one function each.
+- **Events store codes and parameters, not prose** (Stripe events, GitHub's audit log): the record says what
+  happened; each reader gets it in their language at read time. Evidence (what was e-mailed, what was signed or
+  hashed) keeps the text it was given, with its code beside it.
+- **Decisions apart from words**: the rule returns structure (who acts, what is missing); a view turns it into
+  words.
+- **Catalogue checks in the build**: both languages parse, carry the same placeholders, and cover every plural
+  form; concatenation is linted; screenshots compared per locale.
+
+## Decisions
+
+1. **One catalogue**, `web/src/lib/sila/msg-catalogue.ts`. Each entry: an id, the English, the Arabic, the kind of
+   each placeholder, and a note where the choice needs one. The syntax is standard ICU MessageFormat: `{name}`,
+   `{n, plural, …}` with CLDR categories and `#`, `{x, select, …}`, quoting by apostrophe as ICU does (a lone `'`
+   in "isn't" is a letter). The catalogue is the source; `docs/build/MESSAGES.md` (what each party is told, read off
+   the walks) stays as the walks' check of it.
+2. **The formatter is in the rules core** (`msg-format.ts`), written for the subset above on `Intl.PluralRules`. The
+   core may import no package (ADR 0001, 0008; `check-core-boundary.mjs`; the server's image carries `web/src/lib`
+   only), so formatjs is not used; because the syntax is standard, the catalogue moves unchanged to formatjs, ICU4J
+   or a translation tool if it ever needs to.
+3. **Typed references** (`msg.ts`). A placeholder's value is one of:
+   `doc` (a document on the file: its name as the file names it, `docNamed`), `docType` (`docOn`), `org` (a company:
+   its name, or "you" to the company reading), `person`, `date` (a day, `fmtDate`), `n` (a count), `code` (a number
+   or reference: kept apart from Arabic text by direction marks), `msg` (another catalogue message), `list` (of any
+   of these, joined as each language joins), `text` (words a person typed, or not yet migrated: counted). Each kind
+   renders in one function, so a defect in how documents are named, how dates read or how Latin sits in Arabic is
+   fixed for every sentence at once. English case follows position: a document's name opens a sentence with its
+   capital and is lower case inside one (proper names, bodies and abbreviations keep theirs, `lowerFirst`). Arabic's
+   joins (`لـال` → `لل`) and the stop after a name ending in one are tidied once, after formatting.
+4. **Facts are stored, words are drawn when read.** A notice keeps its message and values (`say`) beside the text;
+   screens draw the words from `say` for the reader. E-mails, the ledger and the audit trail are evidence: they keep
+   the text as it was sent, signed or hashed, and carry the message beside it. Checks are worked out afresh at every
+   change, so theirs come from the catalogue as they are made.
+5. **Decisions return structure.** Rules say who acts and on what (the plan's lead already does:
+   `{ kind: "message", org }`); the words for it are a catalogue entry.
+6. **Checks.**
+   - Catalogue contract tests (`server/test/msg-catalogue.test.ts`): every entry parses in both languages; English
+     and Arabic use the same placeholders, each declared with its kind; every count has the forms its language needs
+     (Arabic: one, two, few, many, other, and zero or `=0`); no doubled spaces or stops; no document named in words
+     where the entry takes it as a placeholder.
+   - Formatter tests: Arabic counts at 0, 1, 2, 3, 10, 11, 99, 100, 101, 102; select, nesting, quoting; direction
+     marks.
+   - A ratchet (`check-wording.mjs`, `docs/build/wording-baseline.json`): the core's hand-composed templates may only
+     fall in number, as each class moves into the catalogue.
+   - The walks: notices compared by message id and values where they carry them.
+   - Screenshot comparison of key pages in English, Arabic and phone width (#249), after the migration.
+7. **The migration goes by defect class**, each class moved whole so its ratchet falls: document and party names;
+   counts; dates; next-step leads; notices and e-mails; the rest. The Arabic of each class is checked against
+   `ARABIC-TERMS.md` (the glossary) and goes to the owner for review as it lands.
+
+## Not changing
+
+Who may act, the page models, the walks' screen checks and the message catalogue the walks compare against stay as
+they are; the catalogue changes where the words come from, not what the rules decide.
+
+## Where it stands
+
+- 15 November: the catalogue, its formatter and typed values, their contract tests and the ratchet; moved onto it,
+  the "New dates" notice (kept as its message, drawn for its reader), the file's history and audit lines for moved
+  dates, and the certificate validity, type-examination and signatures checks. 3,150 hand-composed sentences remain in
+  the core (`docs/build/wording-baseline.json`).
+

@@ -1,8 +1,9 @@
 import { hasArrived } from "./arrival";
+import { msg, renderBi } from "./msg";
 import type { Bi } from "../i18n";
 import { HOME } from "./home";
 import { clock, demoHash, digest, eblOn, fabricating, newId } from "./env";
-import { agentName, agentRole, docRef, hasAgent, eblBill, HOUSE_BILLS, approvedBody, APPROVED_BODIES, CARRIAGE_TYPES, TITLE_BILLS, SEA_BILLS, LADING_DOCS, transportRow, transportRowType, transportDocType, COUNTRY, DOC, docOn, docNamed, entryKind, GCC, GMARK_LIST2, GOODS, incotermOf, MEAT_HS, nthOf, onList, originGroup, PAPER_TYPES, POSTS, RULES, sellerCarries, termsOf, TRANSPORT_ITEMS } from "./catalog";
+import { agentName, agentRole, docRef, hasAgent, eblBill, HOUSE_BILLS, approvedBody, APPROVED_BODIES, CARRIAGE_TYPES, TITLE_BILLS, SEA_BILLS, LADING_DOCS, transportRow, transportRowType, transportDocType, COUNTRY, DOC, docOn, entryKind, GCC, GMARK_LIST2, GOODS, incotermOf, MEAT_HS, nthOf, onList, originGroup, PAPER_TYPES, POSTS, RULES, sellerCarries, termsOf, TRANSPORT_ITEMS } from "./catalog";
 import { agencyName, agencyRef, barredBy, dutyLine, hasRate, type KwLine, lineName, lineOf, nameFileGoods, tariffLines, tariffReady, toKwd } from "./tariff";
 import type { BlForm, BlKind, Check, ChecklistItem, Collection, Doc, DocType, Goods, ItemState, LedgerEvent, Line, Measure, Milestone, Mode, Org, Originals, Payment, Request, Rule, Shipment, Stage, State } from "./types";
 import { listBi, lowerFirst, noStop, owns, upperFirst, listIn } from "../i18n";
@@ -1541,16 +1542,14 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
     if (certs.length) {
       const by = kwDay(s.eta ?? clock());
       const out = certs.filter((d) => kwDay(d.validUntil!) < by);
-      const name = (d: Doc) => docNamed(s, d, "short");
       const ran = (d: Doc) => kwDay(d.validUntil!) < kwDay(clock());
+      const said = { st, s };
       checks.push({ key: "validity", label: b("Certificates in force on arrival", "الشهادات سارية عند الوصول"), state: out.length ? "fail" : "pass",
+        // each by name and date, as the one that runs out is: never a count, as the check is the file's and a viewer's
+        // list names only the certificates released to it
         detail: out.length
-          ? b(out.map((d) => `${name(d).en} ${d.number} ${ran(d) ? "ran out" : "runs out"} on ${fmtDate(d.validUntil!, "en")}${ran(d) ? "" : ", before the goods arrive"}`).join("; "),
-            out.map((d) => `${name(d).ar} ${d.number} ${ran(d) ? "انتهت" : "تنتهي"} في ${fmtDate(d.validUntil!, "ar")}${ran(d) ? "" : "، قبل وصول البضاعة"}`).join("؛ "))
-          // each by name and date, as the one that runs out is: never a count, as the check is the file's and a
-          // viewer's list names only the certificates released to it
-          : b(certs.map((d) => `${name(d).en} ${d.number} valid to ${fmtDate(d.validUntil!, "en")}`).join("; "),
-            certs.map((d) => `${name(d).ar} ${d.number} سارية حتى ${fmtDate(d.validUntil!, "ar")}`).join("؛ ")),
+          ? renderBi(msg("check.validity.pass", { certs: { list: out.map((d) => ({ msg: msg("check.validity.out", { doc: { doc: d.id, short: true, numbered: true }, ran: { key: ran(d) ? "yes" : "no" }, until: { date: d.validUntil } }) })), join: "semi" } }), said)
+          : renderBi(msg("check.validity.pass", { certs: { list: certs.map((d) => ({ msg: msg("check.validity.one", { doc: { doc: d.id, short: true, numbered: true }, until: { date: d.validUntil } }) })), join: "semi" } }), said),
         docs: (out.length ? out : certs).map((d) => d.id) });
     }
   }
@@ -1711,11 +1710,11 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
       const models = list2.map((l) => l.model).filter((x): x is string => !!x);
       const missing = g.covers?.models?.length ? models.filter((m) => !g.covers!.models!.includes(m)) : [];
       const lapsed = !!g.validUntil && kwDay(g.validUntil) < kwDay(s.eta ?? clock());
-      const name = docOn(s, "GTEC", "short");
+      const doc = { doc: g.id, short: true as const, numbered: true as const }, said = { st, s };
       checks.push({ key: "gmark", label: b("Type-examination certificate for the models, in force on arrival", "شهادة فحص النوع للطرازات، سارية عند الوصول"), state: lapsed || missing.length ? "fail" : "pass",
-        detail: lapsed ? b(`${docRef(name, g.number).en} runs out on ${fmtDate(g.validUntil!, "en")}, before the goods arrive`, `${docRef(name, g.number).ar} تنتهي في ${fmtDate(g.validUntil!, "ar")}، قبل وصول البضاعة`)
-          : missing.length ? b(`${docRef(name, g.number).en} doesn't cover model ${listIn(missing, "en", { and: false })}`, `${docRef(name, g.number).ar} لا تشمل الطراز ${listIn(missing, "ar", { and: false })}`)
-            : b(`${g.number}${g.validUntil ? `, valid to ${fmtDate(g.validUntil, "en")}` : ""}`, `${g.number}${g.validUntil ? `، سارية حتى ${fmtDate(g.validUntil, "ar")}` : ""}`),
+        detail: renderBi(lapsed ? msg("check.validity.out", { doc, ran: { key: kwDay(g.validUntil!) < kwDay(clock()) ? "yes" : "no" }, until: { date: g.validUntil } })
+          : missing.length ? msg("check.models.missing", { doc, models: { list: missing.map((m) => ({ code: m })), join: "bare" } })
+            : g.validUntil ? msg("check.validity.one", { doc, until: { date: g.validUntil } }) : msg("check.doc", { doc }), said),
         docs: [g.id] });
     }
   }
@@ -1834,20 +1833,19 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
     // (a sender whose application Sila's reviewer sent back is still being verified, to everyone but itself: view.ts
     // withoutRefusals; its documents wait on it like any other's)
     // each sender Sila hasn't verified yet, with how many of the documents are its own
-    const senders = [...new Set(unverified.map((d) => d.submittedBy))].map((o) => ({ name: st.orgs[o]?.short ?? b(o, o), n: unverified.filter((d) => d.submittedBy === o).length }));
-    const pending = b(listIn(senders.map((x) => `${x.name.en} (${x.n} document${x.n > 1 ? "s" : ""})`), "en", { and: false }),
-      listIn(senders.map((x) => `${x.name.ar} (${x.n === 1 ? "مستند واحد" : x.n === 2 ? "مستندان" : `${x.n} مستندات`})`), "ar", { and: false }));
+    const senders = [...new Set(unverified.map((d) => d.submittedBy))];
+    const said = { st, s };
+    const pending = renderBi(msg("check.issuers.pending", { senders: { list: senders.map((o) => ({ msg: msg("check.issuers.sender", { org: { org: o }, n: { n: unverified.filter((d) => d.submittedBy === o).length } }) })), join: "bare" } }), said);
     // added for a party that didn't send it in Sila: received outside Sila, signed by whoever added it, not by its issuer
     const added = ds.filter((d) => d.addedFor);
-    const byWhom = [...new Set(added.map((d) => `${d.submittedBy}>${d.addedFor}`))].map((k) => { const [by, of] = k.split(">"); return { by: st.orgs[by]?.short ?? b(by, by), of: st.orgs[of]?.short ?? b(of, of) }; });
-    const outside = b(`${listIn(added.map((d) => docOn(s, d.type, "short").en), "en", { and: false })} received outside Sila and added by ${byWhom.map((x) => `${x.by.en} for ${x.of.en}`).join("; ")}, not signed by ${added.length > 1 ? "their issuers" : "its issuer"}`,
-      `${listIn(added.map((d) => docOn(s, d.type, "short").ar), "ar", { and: false })} استُلم خارج صلة وأضافه ${byWhom.map((x) => `${x.by.ar} عن ${x.of.ar}`).join("؛ ")}، دون توقيع جهة الإصدار`);
-    const notes = [...(unverified.length ? [b(`Verification still pending for ${pending.en}`, `لم يكتمل بعد توثيق ${pending.ar}`)] : []), ...(added.length ? [outside] : [])];
+    const byWhom = [...new Set(added.map((d) => `${d.submittedBy}>${d.addedFor}`))].map((k) => { const [by, of] = k.split(">"); return { msg: msg("check.issuers.addedBy", { by: { org: by }, of: { org: of } }) }; });
+    const outside = renderBi(msg("check.issuers.outside", { docs: { list: added.map((d) => ({ docType: d.type, short: true as const })), join: "bare" }, who: { list: byWhom, join: "semi" } }), said);
+    const notes = [...(unverified.length ? [pending] : []), ...(added.length ? [outside] : [])];
     checks.push({ key: "issuer", label: b("Documents signed by their senders", "المستندات موقّعة من مرسليها"), state: !ds.length ? "pending" : notes.length ? "warn" : "pass",
       detail: !ds.length ? b("No documents yet", "لا مستندات بعد")
         : notes.length ? b(notes.map((x) => x.en).join(". "), notes.map((x) => x.ar).join(". "))
           // (no count: the check is the file's, each viewer's list names only the documents released to it)
-          : b("Each signed in Sila by its sender and unchanged since", "كل منها موقّع في صلة من مرسله ولم يتغير"), docs: ds.map((d) => d.id) });
+          : renderBi(msg("check.issuers.pass")), docs: ds.map((d) => d.id) });
   }
   return checks;
 }

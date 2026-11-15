@@ -111,7 +111,8 @@ describe("KUCAS goods (PAI)", () => {
     g.validUntil = new Date(Date.parse(s.eta ?? AT) - 86_400_000).toISOString().slice(0, 10);
     const c = check(s, "gmark")!;
     expect(c.state).toBe("fail");
-    expect(c.detail.en).toMatch(/runs out on .*, before the goods arrive/);
+    // (a day that has come reads in the past, as the validity check says it: one message for both, msg-catalogue.ts)
+    expect(c.detail.en).toMatch(Date.parse(g.validUntil) < Date.parse(AT) ? /^G-mark certificate \S+ ran out on [^,]+$/ : /^G-mark certificate \S+ runs out on .*, before the goods arrive$/);
     expect(row(s, "GTEC").state).toBe("needs_correction");
   });
 });

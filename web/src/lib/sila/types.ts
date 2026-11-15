@@ -1,4 +1,5 @@
 import type { Trigger } from "./regulation/trigger";
+import type { Msg } from "./msg";
 import type { CircularReading } from "./regulation/circular";
 import type { Bi } from "../i18n";
 import type { MailKind } from "./mail";
@@ -1256,6 +1257,9 @@ export type Rule = {
 
 /** `post` and `person`: at customs, a notice for one post's officers, or for one officer (an assignment). */
 export type Notice = { id: string; ws: Ws; org: string; at: string; title: Bi; body: Bi; href: string; read: boolean; post?: string; person?: string;
+  /** what it says as catalogue messages with their values (docs/build/WORDING-ARCHITECTURE.md): drawn for the reader
+   * when read (actions.ts noticesFor); `title` and `body` keep the words as they were first said, and what was e-mailed */
+  say?: { title?: Msg; body?: Msg };
   /** e-mailed when it happened, so the day's e-mail leaves it out */
   mailed?: true;
   /** news of a file at customs or an agency: on the desk only, never e-mailed */

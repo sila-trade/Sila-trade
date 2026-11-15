@@ -1,0 +1,176 @@
+import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { COMMANDS, noticesFor } from "@core/actions";
+import { resetEnv, setEnv } from "@core/env";
+import { seed } from "@core/seed";
+import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
+import { argsOf, formatMessage, MessageSyntaxError, parseMessage } from "@core/msg-format";
+import { MESSAGES, type MsgEntry, type MsgKind } from "@core/msg-catalogue";
+import { msg, render, renderBi } from "@core/msg";
+import { DOC } from "@core/catalog";
+import type { State } from "@core/types";
+
+// The message catalogue's contract (docs/build/WORDING-ARCHITECTURE.md): every sentence Sila says is an entry in
+// web/src/lib/sila/msg-catalogue.ts, and every entry holds to the rules below, so a sentence can't reach a screen with
+// a value missing in one language, a count without the form Arabic needs for it, or a document named by hand.
+
+const entries = Object.entries(MESSAGES as Record<string, MsgEntry>);
+/** the keys a choice over each kind may have */
+const CHOICES: Partial<Record<MsgKind, RegExp>> = { org: /^(you|other)$/, doc: /^(f|m|other)$/, docType: /^(f|m|other)$/, list: /^(f|m|other)$/, date: /^(none|other)$/ };
+/** Latin words an Arabic sentence keeps as the trade writes them */
+const LATIN_IN_AR = /\b(eBL|UCP|URC|ISBP|eUCP|SWIFT|BIC|PDF|KUCAS|CITRA|MOH|PAFN|PAI|KGAC|HS|DCSA|ID|Incoterms)\b/g;
+/** the documents' names, which a message takes as a value (doc, docType) rather than typing */
+const NAMES = [...new Set(Object.values(DOC).map((d) => d.name.en.toLowerCase()))].filter((n) => n.split(" ").length > 1);
+/** a message's own words, its values left out (every case of a count or a choice included) */
+const literal = (pattern: string) => {
+  const walk = (nodes: ReturnType<typeof parseMessage>): string => nodes.map((n) => (n.t === "text" ? n.v : n.t === "plural" || n.t === "select" ? Object.values(n.cases).map(walk).join(" ") : " ")).join("");
+  return walk(parseMessage(pattern));
+};
+
+describe("the message catalogue", () => {
+  it.each(entries)("%s parses in both languages, with the same values, each declared", (id, e) => {
+    const en = argsOf(parseMessage(e.en)), ar = argsOf(parseMessage(e.ar));
+    // (every value both languages say; a choice's key only where the language's grammar needs it: English says
+    // "arrived" or "arrives", Arabic's "الوصول" doesn't change)
+    const said = Object.keys(e.p ?? {}).filter((k) => e.p![k] !== "key").sort();
+    const keys = Object.keys(e.p ?? {}).filter((k) => e.p![k] === "key");
+    expect([...en.keys()].filter((k) => !keys.includes(k)).sort(), `${id}: English values`).toEqual(said);
+    expect([...ar.keys()].filter((k) => !keys.includes(k)).sort(), `${id}: Arabic values`).toEqual(said);
+    for (const k of keys) expect(en.has(k) || ar.has(k), `${id}: {${k}} is declared and neither language chooses by it`).toBe(true);
+    for (const k of [...en.keys(), ...ar.keys()]) expect(e.p ?? {}, `${id}: {${k}} isn't declared`).toHaveProperty(k);
+    for (const [name, kind] of Object.entries(e.p ?? {})) for (const [lang, used] of [["en", en.get(name)], ["ar", ar.get(name)]] as const) {
+      if (!used) continue;
+      if (used.as.has("count")) expect(["n", "list"], `${id}: {${name}} is counted in ${lang} and is a ${kind}`).toContain(kind);
+      const choices = CHOICES[kind];
+      if (used.as.has("choice") && choices) for (const k of used.keys) expect(k, `${id}: {${name}, select} in ${lang} chooses "${k}"`).toMatch(choices);
+    }
+  });
+
+  it.each(entries)("%s has every form a count needs", (id, e) => {
+    const forms = (pattern: string) => {
+      const out: { name: string; keys: string[] }[] = [];
+      const walk = (nodes: ReturnType<typeof parseMessage>) => {
+        for (const n of nodes) if (n.t === "plural" || n.t === "select") {
+          if (n.t === "plural") out.push({ name: n.name, keys: Object.keys(n.cases) });
+          for (const c of Object.values(n.cases)) walk(c);
+        }
+      };
+      walk(parseMessage(pattern));
+      return out;
+    };
+    // (Arabic: one, two, three to ten, eleven to ninety-nine, a hundred and on, and none: CLDR's six forms)
+    for (const f of forms(e.ar)) for (const k of ["one", "two", "few", "many", "other"]) expect(f.keys, `${id}: Arabic count {${f.name}} has no "${k}"`).toContain(k);
+    for (const f of forms(e.ar)) expect(f.keys.includes("zero") || f.keys.includes("=0"), `${id}: Arabic count {${f.name}} says nothing of none`).toBe(true);
+    for (const f of forms(e.en)) expect(f.keys.includes("one") || f.keys.includes("=1"), `${id}: English count {${f.name}} has no "one"`).toBe(true);
+  });
+
+  it.each(entries)("%s is written cleanly", (id, e) => {
+    for (const [lang, text] of [["en", e.en], ["ar", e.ar]] as const) {
+      expect(text, `${id} (${lang}): spaces at an end`).toBe(text.trim());
+      expect(text, `${id} (${lang}): two spaces`).not.toMatch(/ {2}/);
+      expect(text, `${id} (${lang}): a space before a stop or a comma`).not.toMatch(/ [.,،;؛:](?![.\d])/);
+      expect(text, `${id} (${lang}): two stops`).not.toMatch(/(?<!\.)\.\.(?!\.)/);
+    }
+    expect(literal(e.ar).replace(LATIN_IN_AR, ""), `${id}: Latin letters in the Arabic outside its values`).not.toMatch(/[A-Za-z]/);
+    expect(literal(e.en), `${id}: Arabic letters in the English`).not.toMatch(/[؀-ۿ]/);
+    for (const n of NAMES) expect(literal(e.en).toLowerCase(), `${id}: names "${n}" itself: take it as a value (doc, docType), as the file names it`).not.toContain(n);
+  });
+});
+
+describe("the formatter", () => {
+  const COUNT = "{n, plural, =0 {لا مستندات} one {مستند واحد} two {مستندان} few {# مستندات} many {# مستنداً} other {# مستند}}";
+  it("says an Arabic count in the form its number takes (CLDR)", () => {
+    const say = (n: number) => formatMessage(COUNT, "ar", { n });
+    expect([0, 1, 2, 3, 10, 11, 99, 100, 101, 102, 103, 111].map(say)).toEqual([
+      "لا مستندات", "مستند واحد", "مستندان", "3 مستندات", "10 مستندات", "11 مستنداً", "99 مستنداً", "100 مستند", "101 مستند", "102 مستند", "103 مستندات", "111 مستنداً",
+    ]);
+  });
+  it("says an English count, an exact form first", () => {
+    const p = "{n, plural, =0 {nothing} one {# document} other {# documents}}";
+    expect([0, 1, 2, 21].map((n) => formatMessage(p, "en", { n }))).toEqual(["nothing", "1 document", "2 documents", "21 documents"]);
+  });
+  it("chooses by a value's key, and falls to other", () => {
+    const p = "{by, select, you {By you} other {By {by}}}";
+    expect(formatMessage(p, "en", { by: { text: "Formosa", key: "you" } })).toBe("By you");
+    expect(formatMessage(p, "en", { by: { text: "Formosa", key: "other" } })).toBe("By Formosa");
+    expect(formatMessage(p, "en", { by: { text: "Formosa", key: "someone" } })).toBe("By Formosa");
+  });
+  it("quotes as ICU does: a lone apostrophe is a letter", () => {
+    expect(formatMessage("The eBL isn't {x}", "en", { x: "held" })).toBe("The eBL isn't held");
+    expect(formatMessage("'{x}' is a brace, '' an apostrophe", "en", {})).toBe("{x} is a brace, ' an apostrophe");
+    expect(formatMessage("{n, plural, one {'#' #} other {#}}", "en", { n: 1 })).toBe("# 1");
+  });
+  it("refuses what isn't in the subset, or a value not given", () => {
+    expect(() => parseMessage("{n, number}")).toThrow(MessageSyntaxError);
+    expect(() => parseMessage("{x, select, a {A}}")).toThrow(/no "other"/);
+    expect(() => parseMessage("{x")).toThrow(MessageSyntaxError);
+    expect(() => parseMessage("x}")).toThrow(/unmatched/);
+    expect(() => formatMessage("{x}", "en", {})).toThrow(/needs \{x\}/);
+  });
+  it("tells a value where it stands: a sentence's head, or inside one", () => {
+    const at = { text: (start: boolean) => (start ? "Head" : "inside") };
+    expect(formatMessage("{x}", "en", { x: at })).toBe("Head");
+    expect(formatMessage("Sent: {x}", "en", { x: at })).toBe("Sent: inside");
+    expect(formatMessage("Done. {x}", "en", { x: at })).toBe("Done. Head");
+    expect(formatMessage("{x}", "en", { x: at }, false)).toBe("inside");
+  });
+});
+
+describe("each kind of value reads one way", () => {
+  const st = {
+    orgs: { formosa: { short: { en: "Formosa Pacific Container Line", ar: "Formosa Pacific Container Line" } }, gulf: { short: { en: "Gulf Trading", ar: "الخليج للتجارة" } } },
+    people: {},
+    docs: {
+      coo: { id: "coo", type: "COO", number: "X-1" }, ce: { id: "ce", type: "AGENCY", number: "X-1" }, plain: { id: "plain", type: "COO" },
+    },
+  } as unknown as Pick<State, "orgs" | "people" | "docs">;
+  const s = { checklist: [{ type: "AGENCY", doc: "ce", label: { en: "CITRA type approval", ar: "اعتماد طراز من هيئة الاتصالات" } }] } as never;
+
+  it("a company is \"you\" to itself", () => {
+    const m = msg("dates.new.body", { by: { org: "formosa" }, changes: { list: [{ msg: msg("dates.moved", { which: { key: "arrive" }, tense: { key: "past" }, to: { date: "2026-11-10T00:00:00Z", year: false }, from: { date: "2026-11-28T00:00:00Z", year: false } }) }], join: "bare" } });
+    expect(renderBi(m, { st, viewer: "gulf" })).toEqual({ en: "By Formosa Pacific Container Line: arrived 10 Nov, not 28 Nov", ar: "من Formosa Pacific Container Line: الوصول 10 نوفمبر بدل 28 نوفمبر" });
+    expect(render(m, "en", { st, viewer: "formosa" })).toBe("By you: arrived 10 Nov, not 28 Nov");
+    expect(render(m, "ar", { st, viewer: "formosa" })).toBe("منكم: الوصول 10 نوفمبر بدل 28 نوفمبر");
+  });
+  it("a value with nothing to say leaves no gap: a document not numbered yet", () => {
+    const m = msg("check.validity.out", { doc: { doc: "plain", numbered: true }, ran: { key: "no" }, until: { date: "2026-11-19T00:00:00Z" } });
+    expect(renderBi(m, { st, s })).toEqual({ en: "Certificate of origin runs out on 19 Nov 2026, before the goods arrive", ar: "شهادة المنشأ تنتهي في 19 نوفمبر 2026، قبل وصول البضاعة" });
+  });
+  it("a date set for the first time says no earlier one", () => {
+    const m = msg("dates.moved", { which: { key: "ship" }, tense: { key: "future" }, to: { date: "2026-12-01T00:00:00Z", year: false }, from: { date: undefined } });
+    expect(renderBi(m, { st })).toEqual({ en: "Ships 1 Dec", ar: "الشحن 1 ديسمبر" });
+  });
+  it("a document by the name the file gives it, in lower case inside an English sentence, its Arabic agreeing", () => {
+    const one = (doc: string) => msg("check.validity.one", { doc: { doc, numbered: true }, until: { date: "2027-12-31T00:00:00Z" } });
+    const m = msg("check.validity.pass", { certs: { list: [{ msg: one("coo") }, { msg: one("ce") }], join: "bare" } });
+    const out = renderBi(m, { st, s });
+    expect(out.en).toMatch(/^Certificate of origin X-1 valid to 31 Dec 2027, CITRA type approval X-1 valid to 31 Dec 2027$/);
+    expect(out.ar).toMatch(/^شهادة المنشأ X-1 سارية حتى 31 ديسمبر 2027، اعتماد طراز من هيئة الاتصالات X-1 ساري حتى 31 ديسمبر 2027$/);
+  });
+});
+
+describe("a notice said as messages", () => {
+  const AT = "2026-11-10T09:00:00.000Z";
+  let st: State;
+  beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
+  beforeEach(() => { resetEnv(); setEnv({ fabricate: false, sandbox: true, now: () => Date.parse(AT) }); st = seed(AT); });
+
+  it("keeps its message and values, and reads from them for its reader: a word the catalogue corrects reads corrected on notices already sent", () => {
+    const imp = { org: "gulf", person: "p-fatima" };
+    const id = COMMANDS.createShipment(st, imp, { mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CFR Shuwaikh",
+      codes: ["732393000000"], share: true, broker: "mirqab", payment: "advance", billKind: "swb" } as never) as string;
+    COMMANDS.updateDates(st, imp, id, undefined, "2026-11-28T06:00:00.000Z");
+    const n = st.notices.find((x) => x.title.en === `New dates · ${id}`)!;
+    expect(n.say?.title?.id).toBe("dates.new.title");
+    expect(n.say?.body).toMatchObject({ id: "dates.new.body", p: { by: { org: "gulf" } } });
+    // (as if the words it was first said in were wrong: the reader gets the catalogue's)
+    n.body = { en: "stale", ar: "قديم" };
+    const read = noticesFor(st, n.ws, n.org).find((x) => x.id === n.id)!;
+    expect(read.body.en).toMatch(/^By .+: arrives 28 Nov$/);
+    expect(read.body.ar).toMatch(/^من .+: الوصول 28 نوفمبر$/);
+  });
+  it("says a count as Arabic counts it: 11 documents, 100 documents", () => {
+    const st0 = { orgs: { o: { short: { en: "Ningbo Kaida", ar: "Ningbo Kaida" } } }, docs: {} } as unknown as Pick<State, "orgs" | "docs">;
+    const say = (n: number) => render(msg("check.issuers.sender", { org: { org: "o" }, n: { n } }), "ar", { st: st0 });
+    expect([1, 2, 3, 11, 100].map(say)).toEqual(["Ningbo Kaida (مستند واحد)", "Ningbo Kaida (مستندان)", "Ningbo Kaida (3 مستندات)", "Ningbo Kaida (11 مستنداً)", "Ningbo Kaida (100 مستند)"]);
+  });
+});

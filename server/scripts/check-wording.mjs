@@ -10,8 +10,15 @@ import path from "node:path";
 // The place words stay held in the core: where the goods leave and arrive, the journey and its date are named by the
 // mode (mode-words.ts). A core text that writes "port", "flight" or "sailing" itself said "the arrival port" on an air
 // waybill's form (the review of 10 November); the core's texts that still do are held to a count that may only fall.
-//   node server/scripts/check-wording.mjs            fail on a screen's own text, or more place words in the core
-//   node server/scripts/check-wording.mjs --update   record the core's place words once they fell (never raises one)
+//
+// And a sentence is a message in the catalogue (docs/build/WORDING-ARCHITECTURE.md): web/src/lib/sila/msg-catalogue.ts
+// holds it once per language, with typed values that read one way everywhere (msg.ts). A sentence the core still
+// composes by hand, a template splicing values into its English and its Arabic apart (`b(\`Save ${…}\`, …)`, an
+// `en: \`…${…}\`` beside its `ar`), is held to a count per file that may only fall, as each class of sentence moves
+// into the catalogue.
+//   node server/scripts/check-wording.mjs            fail on a screen's own text, or more place words or composed
+//                                                    sentences in the core
+//   node server/scripts/check-wording.mjs --update   record the core's counts once they fell (never raises one)
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "../..");
 const BASELINE = path.join(root, "docs/build/wording-baseline.json");
 const SCREENS = ["web/src/components", "web/src/app"];
@@ -42,15 +49,28 @@ const totalPlaced = Object.values(nowPlaced).reduce((a, b) => a + b, 0);
 const was = fs.existsSync(BASELINE) ? JSON.parse(fs.readFileSync(BASELINE, "utf8")) : {};
 const wasPlaced = was.placed ?? { total: totalPlaced, files: nowPlaced };
 const overPlaced = Object.entries(nowPlaced).filter(([f, n]) => n > (wasPlaced.files[f] ?? 0));
+// the core: its sentences composed by hand (the catalogue and its formatter aside, and tests)
+const OBJ = /\ben:\s*`((?:[^`\\]|\\.)*\$\{(?:[^`\\]|\\.)*)`/g;
+const composedIn = (src) => [...src.matchAll(TEXT)].filter((m) => m[2]?.includes("${")).length + [...src.matchAll(OBJ)].length;
+const nowComposed = Object.fromEntries(files(path.join(root, CORE)).filter((f) => !/msg(-format|-catalogue)?\.ts$|\.test\.ts$/.test(f))
+  .map((f) => [path.relative(root, f), composedIn(fs.readFileSync(f, "utf8"))]).filter(([, n]) => n));
+const totalComposed = Object.values(nowComposed).reduce((a, b) => a + b, 0);
+const wasComposed = was.composed ?? { total: totalComposed, files: nowComposed };
+const overComposed = Object.entries(nowComposed).filter(([f, n]) => n > (wasComposed.files[f] ?? 0));
 
 for (const [f, t] of own) console.error(`${f}: ${t.length} texts of its own ("${t[0].slice(0, 60)}"…): put them in a word module in ${CORE} (or a function of the file's state there) and draw them from it`);
 for (const [f, n] of overPlaced) console.error(`${f}: ${n} texts naming a port, airport, flight or sailing, ${wasPlaced.files[f] ?? 0} allowed: take them from ${CORE}/mode-words.ts by the file's mode`);
-if (own.length || overPlaced.length) process.exit(1);
+for (const [f, n] of overComposed) console.error(`${f}: ${n} sentences composed by hand, ${wasComposed.files[f] ?? 0} allowed: say it as a message in ${CORE}/msg-catalogue.ts with its values (msg.ts), never a template`);
+if (own.length || overPlaced.length || overComposed.length) process.exit(1);
 if (process.argv.includes("--update")) {
   const sort = (o) => Object.fromEntries(Object.entries(o).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])));
-  fs.writeFileSync(BASELINE, `${JSON.stringify({ note: "Texts in the rules core that still name a port, airport, flight or sailing themselves (server/scripts/check-wording.mjs): each count may only fall, as each moves into mode-words.ts.", placed: { total: totalPlaced, files: sort(nowPlaced) } }, null, 1)}\n`);
-  console.log(`wording baseline recorded: ${totalPlaced} core texts naming a transport place`);
+  fs.writeFileSync(BASELINE, `${JSON.stringify({
+    note: "Texts in the rules core that still name a port, airport, flight or sailing themselves, and sentences it still composes by hand rather than from the message catalogue (server/scripts/check-wording.mjs): each count may only fall, as each moves into mode-words.ts and msg-catalogue.ts.",
+    placed: { total: totalPlaced, files: sort(nowPlaced) },
+    composed: { total: totalComposed, files: sort(nowComposed) },
+  }, null, 1)}\n`);
+  console.log(`wording baseline recorded: ${totalPlaced} core texts naming a transport place, ${totalComposed} sentences composed by hand`);
   process.exit(0);
 }
-const fell = (wasPlaced.total ?? totalPlaced) - totalPlaced;
-console.log(`wording ok: no screen holds text of its own; ${totalPlaced} core texts naming a transport place${fell > 0 ? ` (${fell} fewer than recorded: run with --update to hold the gain)` : ""}`);
+const fell = (wasPlaced.total ?? totalPlaced) - totalPlaced, fewer = (wasComposed.total ?? totalComposed) - totalComposed;
+console.log(`wording ok: no screen holds text of its own; ${totalPlaced} core texts naming a transport place${fell > 0 ? ` (${fell} fewer than recorded)` : ""}; ${totalComposed} sentences composed by hand${fewer > 0 ? ` (${fewer} fewer than recorded)` : ""}${fell > 0 || fewer > 0 ? ": run with --update to hold the gain" : ""}`);

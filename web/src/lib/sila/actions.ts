@@ -37,6 +37,7 @@ import { endingOf, type Recorded, recordable } from "./ending";
 import { originalsFor, originalsOwed, originalsSentBy, originalsWhat, certsToBank } from "./originals";
 import type { Request, DutyBasis, AgencyPath, BankActKind, Financing, BankSet, BlForm, ClearanceBy, Disposal, DdCheck, DdKey, KybGiven, BlKind, ChecklistItem, Doc, DocFile, DocType, Ebl, EblElsewhere, EblStep, Goods, LedgerEvent, Org, KybCheck, KybKey, Line, Measure, Message, Mode, Notice, OtherPlatformParty, Outcome, Question, PaperFinding, Payment, Person, RegChange, Rule, SanctionMatch, Shipment, State, Verification, Ws, Collection, CollectionInstruction, Short, UnpaidInstruction, OrderTerms } from "./types";
 import { fileLine, fileTitle, readyTitle } from "./titles";
+import { isMessage, type Msg, msg, type Ref, renderBi, type Words, wordsOf } from "./msg";
 
 // Every change Sila makes, as a pure function of the state: `(st, actor, ...args)`. Each checks who may act (policy.ts)
 // and what has to happen first (procedure.ts) before it changes anything, and refuses with the reason when it can't
@@ -673,7 +674,7 @@ function askedList(st: State, shipment: string | undefined, keys: string[], titl
   const said = `${title.en} ${body.en}`.toLowerCase();
   return askedLines(s, keys).filter((x) => !said.includes(x.en.toLowerCase()));
 }
-function notify(st: State, ws: Ws, org: string, title: Bi, body: Bi, href: string, to?: NoticeTo) {
+function notify(st: State, ws: Ws, org: string, said: Words, saidMore: Words, href: string, to?: NoticeTo) {
   // a company Sila removed hears nothing more; nor does an agency's desk while agencies are set aside (none opens: it
   // would only gather notices, and its people e-mails, from the files it was on before)
   if (st.orgs[org]?.removed || (st.orgs[org]?.kind === "agency" && !agenciesOn())) return;
@@ -681,8 +682,14 @@ function notify(st: State, ws: Ws, org: string, title: Bi, body: Bi, href: strin
   // (or the one named, for a link to a list: a broker's requests)
   const id = to?.shipment ?? href.match(/[?&]id=([^&]+)/)?.[1];
   const shipment = id && st.shipments.some((x) => x.id === id) ? id : undefined;
-  const subject = shipment && !title.en.includes(shipment) ? b(`${title.en} · ${shipment}`, `${title.ar} · ${shipment}`) : title;
+  // (said as catalogue messages, or as words not moved into the catalogue yet: the words as the company reads them)
+  const ctx = { st, s: shipment ? st.shipments.find((x) => x.id === shipment) : undefined, viewer: org };
+  const title = wordsOf(said, ctx), body = wordsOf(saidMore, ctx);
+  // (a body the documents asked for are added to is kept as said: its message is only the first part of it)
   const lines = to?.mail === "documents_asked" ? askedList(st, shipment, to.asks, title, body) : to?.lines;
+  const sayBody = isMessage(saidMore) && !lines?.length;
+  const say = isMessage(said) || sayBody ? { say: { ...(isMessage(said) ? { title: said } : {}), ...(sayBody ? { body: saidMore as Msg } : {}) } } : {};
+  const subject = shipment && !title.en.includes(shipment) ? b(`${title.en} · ${shipment}`, `${title.ar} · ${shipment}`) : title;
   if (byLink(st, org)) {
     // a bank that hasn't joined the file hears from its customer, who sends it the link: never from Sila
     const on = shipment ? st.shipments.find((x) => x.id === shipment) : undefined;
@@ -696,9 +703,9 @@ function notify(st: State, ws: Ws, org: string, title: Bi, body: Bi, href: strin
     if (req && (!req.sent || (req.lastAsked && req.sent < req.lastAsked))) req.sent = now();
     return;
   }
-  const said = lines?.length ? b(`${body.en} ${sentences(lines.map((x) => x.en))}`.trim(), `${body.ar} ${sentences(lines.map((x) => x.ar))}`.trim()) : body;
+  const told = lines?.length ? b(`${body.en} ${sentences(lines.map((x) => x.en))}`.trim(), `${body.ar} ${sentences(lines.map((x) => x.ar))}`.trim()) : body;
   const desk = (ws === "customs" || ws === "agency") && !to?.person;
-  const n: Notice = { id: uid("N"), ws, org, at: now(), title, body: said, href, read: false, ...(to?.post ? { post: to.post } : {}), ...(to?.person ? { person: to.person } : {}), ...(desk ? { desk: true as const } : {}) };
+  const n: Notice = { id: uid("N"), ws, org, at: now(), title, body: told, href, read: false, ...say, ...(to?.post ? { post: to.post } : {}), ...(to?.person ? { person: to.person } : {}), ...(desk ? { desk: true as const } : {}) };
   st.notices.unshift(n);
   if (to?.mail && !desk && mailPeople(st, org, subject, body, href, to.mail, shipment, { ...to, lines }, n.id)) {
     n.mailed = true;
@@ -801,7 +808,7 @@ function tellBrokerIfReady(st: State, s: Shipment, bank?: string) {
 }
 
 /** Tell every party on the file (except the one acting); `here`: only those working the goods in Kuwait, not the seller. */
-function tellParties(st: State, s: Shipment, except: string | string[], title: Bi, body: Bi, mail?: Exclude<MailKind, "documents_asked">, here = false) {
+function tellParties(st: State, s: Shipment, except: string | string[], title: Words, body: Words, mail?: Exclude<MailKind, "documents_asked">, here = false) {
   const not = [except].flat();
   // a notice with no e-mail is for the workspace: a party on a link sees it on its link, and isn't e-mailed for it
   // nor for a plain update once it has nothing left to send: the file as it stands is on its link
@@ -2790,21 +2797,16 @@ export function updateDates(st: State, a: Actor, shipId: string, setEtd?: string
   for (const it of s.checklist) if (it.addedBy === "rules") it.dueAt = ruleDueAt(it, s);
   // the credit's documents are due by its last day to present, which counts from the ship date
   applyCredit(st, s);
-  const day = (iso: string, lang: "en" | "ar") => dateFormat(HOME.locale[lang], { day: "numeric", month: "short", timeZone: HOME.timeZone }).format(new Date(iso));
-  // (a day that has come reads in the past: "arrived 10 Nov", never "arrives 10 Nov" on the day the goods came in; run K,
-  // 10 November)
-  // (a date moved says what it was: "arrived 15 Nov, not 5 Dec"; manual run 4, M56)
-  const not = (x: string | undefined, y: string | undefined, lang: "en" | "ar") => (x && y && x !== y ? (lang === "en" ? `, not ${day(x, "en")}` : ` بدل ${day(x, "ar")}`) : "");
-  const what = b(
-    listIn([etd && was.etd !== etd && `${arrivalCome(etd, now()) ? "shipped" : "ships"} ${day(etd, "en")}${not(was.etd, etd, "en")}`, eta && was.eta !== eta && `${arrivalCome(eta, now()) ? "arrived" : "arrives"} ${day(eta, "en")}${not(was.eta, eta, "en")}`].filter(Boolean), "en", { and: false }),
-    listIn([etd && was.etd !== etd && `الشحن ${day(etd, "ar")}${not(was.etd, etd, "ar")}`, eta && was.eta !== eta && `الوصول ${day(eta, "ar")}${not(was.eta, eta, "ar")}`].filter(Boolean), "ar", { and: false }),
-  );
-  addEvent(s, now(), was.etd || was.eta ? b(`Dates changed: ${what.en}`, `تغيّرت المواعيد: ${what.ar}`) : b(`Dates set: ${what.en}`, `حُدّدت المواعيد: ${what.ar}`), nameOf(st, a));
+  // each date moved: a day that has come reads in the past ("arrived 10 Nov", never "arrives 10 Nov" on the day the goods
+  // came in; run K, 10 November), and a moved date says what it was ("arrived 15 Nov, not 5 Dec"; manual run 4, M56)
+  const moved = (which: "ship" | "arrive", to: string | undefined, from: string | undefined): Ref[] => (to && from !== to
+    ? [{ msg: msg("dates.moved", { which: { key: which }, tense: { key: arrivalCome(to, now()) ? "past" : "future" }, to: { date: to, year: false }, from: { date: from, year: false } }) }] : []);
+  const changes = { list: [...moved("ship", etd, was.etd), ...moved("arrive", eta, was.eta)], join: "bare" as const };
+  addEvent(s, now(), renderBi(msg("dates.history", { first: { key: was.etd || was.eta ? "no" : "yes" }, changes }), { st, s }), nameOf(st, a));
   // (the parties hear who moved them, as the file's history says: "By Formosa Pacific Container Line: arrived 15 Nov, not 5 Dec")
-  const by = orgName(st, a.org);
-  tellParties(st, s, a.org, fileTitle(s, b(`New dates`, `مواعيد جديدة`)), b(`By ${by.en}: ${what.en}`, `من ${by.ar}: ${what.ar}`), "update");
+  tellParties(st, s, a.org, msg("dates.new.title", { file: { code: s.id } }), msg("dates.new.body", { by: { org: a.org }, changes }), "update");
   agenciesOnArrival(st, s, was.eta);
-  audit(st, a, wsOf(st, a.org), b(`Changed the dates on ${s.id}`, `غيّر المواعيد في ${s.id}`));
+  audit(st, a, wsOf(st, a.org), renderBi(msg("dates.audit", { file: { code: s.id } })));
 }
 
 /** A party who hasn't sent anything yet can still be swapped. */
@@ -8408,7 +8410,22 @@ const forPerson = (n: Notice, ws: Ws, org: string, person?: Person) =>
 export function markRead(st: State, a: Actor, ws: Ws) {
   for (const n of st.notices) if (forPerson(n, ws, a.org, st.people[a.person])) n.read = true;
 }
-export const noticesFor = (st: State, ws: Ws, org: string, person?: Person): Notice[] => st.notices.filter((n) => forPerson(n, ws, org, person));
+export const noticesFor = (st: State, ws: Ws, org: string, person?: Person): Notice[] => st.notices.filter((n) => forPerson(n, ws, org, person)).map((n) => noticeWords(st, n));
+/**
+ * A notice in its reader's words: drawn from its messages where it carries them (docs/build/WORDING-ARCHITECTURE.md),
+ * so a word the catalogue corrects reads corrected on notices already sent; in the words it was first said in where
+ * its values no longer read (a document gone from the reader's file).
+ */
+export function noticeWords(st: State, n: Notice): Notice {
+  if (!n.say) return n;
+  const id = n.href.match(/[?&]id=([^&]+)/)?.[1];
+  const ctx = { st, s: id ? st.shipments.find((x) => x.id === id) : undefined, viewer: n.org };
+  try {
+    return { ...n, ...(n.say.title ? { title: renderBi(n.say.title, ctx) } : {}), ...(n.say.body ? { body: renderBi(n.say.body, ctx) } : {}) };
+  } catch {
+    return n;
+  }
+}
 
 // ------------------------------------------------------------------ the command list
 
