@@ -140,7 +140,10 @@ export const ENTRY_UI = {
   theIssuingBank: b("The issuing bank", "البنك المصدر"),
   theLetterOfCreditCalls: b("the letter of credit calls for it", "يطلبها الاعتماد المستندي"),
   tickIfThisInvoiceCovers: b("Tick if this invoice covers more goods than this shipment carries, the rest shipping separately.", "حدّدوها إذا كانت الفاتورة تشمل بضاعة أكثر مما تحمله هذه الشحنة، ويُشحن الباقي على حدة."),
-  toPayOrAcceptBy: b("To pay or accept by, if it says", "السداد أو القبول بحلول، إن ذكره"),
+  // (the bank's request is for payment, or under documents against acceptance for acceptance of the draft: the label
+  // names the one it is; it read "To pay or accept by" on both, audit of 15 November)
+  toAcceptBy: b("To accept by, if it says", "القبول بحلول، إن ذكره"),
+  toPayBy: b("To pay by, if it says", "السداد بحلول، إن ذكره"),
   toTheOrderOfThe: b("To the order of the issuing bank", "لأمر البنك المصدر"),
   toTheShipperSOrder: b("To the shipper's order, endorsed", "لأمر الشاحن، مظهَّراً"),
   toleranceOnTheAmountEither: b("Tolerance on the amount, % either way (10 for \"about\". Empty if none)", "التفاوت في المبلغ، % زيادةً أو نقصاً (10 لعبارة \"حوالي\"، وفارغ إن لم يذكر)"),

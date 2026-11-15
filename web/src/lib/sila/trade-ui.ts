@@ -125,6 +125,10 @@ export const T_APPOINT_UI = {
 
 export const T_CLIENT_UI = {
   arrives: b("arrives", "الوصول"),
+  // (a day reached reads as done, and a file with no date says so: it read "arrives not known yet", "arrives 2 days
+  // ago"; audit of 15 November)
+  arrived: b("arrived", "الوصول"),
+  arrivalUnknown: b("arrival not known yet", "موعد الوصول غير معروف بعد"),
   from: b("From", "من"),
   fromYou: b("From you", "منكم"),
   noOpenFiles: b("No open files.", "لا ملفات مفتوحة."),

@@ -95,7 +95,8 @@ export function lineIssuesWords(st: Pick<State, "orgs">, s: Shipment, owner: str
   const line = short(st, owner, b("The line", "الخط"));
   // (an eBL is issued in Sila, its draft checked by the shipper first; a paper bill or sea waybill is sent as issued)
   return s.billKind === "ebl" ? b(`${line.en} issues it in Sila. Its draft comes here for you to check first.`, `يصدره ${line.ar} في صلة، وتصل مسودته إلى هنا لتراجعوها أولاً.`)
-    : b(`${line.en} sends it.`, `يرسلها ${line.ar}.`);
+    // (by the document's own gender: "سند الشحن … يرسلها" under a bill of lading, audit of 15 November)
+    : b(`${line.en} sends it.`, `${arFem(docOn(s, "BL").ar) ? "يرسلها" : "يرسله"} ${line.ar}.`);
 }
 
 /** The list of what is asked of this party: its title, and how much is left (one due day said once when most share it). */
@@ -359,8 +360,10 @@ export function draftCheckWords(st: State, s: Shipment, org: string) {
 
 /** An eBL's packages and gross weight, as its particulars list them. */
 export const packagesWeight = (d: Pick<Doc, "packages" | "grossKg">): Bi => b(
-  [d.packages !== undefined ? `${d.packages} packages` : "", d.grossKg !== undefined ? `${d.grossKg.toLocaleString("en-GB")} kg` : ""].filter(Boolean).join(" · "),
-  [d.packages !== undefined ? `${d.packages} طرد` : "", d.grossKg !== undefined ? `${d.grossKg.toLocaleString("en-GB")} كغ` : ""].filter(Boolean).join(" · "));
+  // (the count grouped as the weight beside it, and as the eBL itself prints it: it read "1520 packages · 38,456 kg";
+  // audit of 15 November)
+  [d.packages !== undefined ? `${d.packages.toLocaleString("en-GB")} packages` : "", d.grossKg !== undefined ? `${d.grossKg.toLocaleString("en-GB")} kg` : ""].filter(Boolean).join(" · "),
+  [d.packages !== undefined ? `${d.packages.toLocaleString("en-GB")} طرد` : "", d.grossKg !== undefined ? `${d.grossKg.toLocaleString("en-GB")} كغ` : ""].filter(Boolean).join(" · "));
 
 /** A company that claimed its account from a link: where Sila sent the link to set its password. */
 export const claimedWords = (org: Pick<Org, "email">): Bi => b(`Sila sent a link to ${org.email} to set the account's password. It works for 7 days.`, `أرسلت صلة رابطاً إلى ${org.email} لتعيين كلمة مرور الحساب، وهو صالح لمدة 7 أيام.`);
@@ -402,7 +405,9 @@ export function issuerWords(s: Pick<Shipment, "bulk">) {
  * filed) on an approved declaration not yet filed (run L9 on Test, 11 November; D462). */
 export function linkDoneWords(): { title: Bi; sub: Bi } {
   return { title: b("Nothing more is needed from you", "لا شيء مطلوب منكم بعد الآن"),
-    sub: b("The declaration for this shipment is approved, and this link has closed.", "اعتُمد البيان لهذه الشحنة، وأُغلق هذا الرابط.") };
+    // (the seller's link stays open past the approval while its credit or collection runs, and closes once the bank
+    // settles: the page gave the approval as the reason there too, audit of 15 November)
+    sub: b("The declaration for this shipment is approved and your part in it is finished, so this link has closed.", "اعتُمد البيان لهذه الشحنة وانتهى دوركم فيها، فأُغلق هذا الرابط.") };
 }
 
 /** A link its party declined, opened again (D247): it says so, and opens nothing of the file. */

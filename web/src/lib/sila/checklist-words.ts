@@ -1,6 +1,6 @@
-import { type Bi, listBi, lowerFirst, owns, upperFirst, listIn } from "../i18n";
+import { type Bi, arFem, listBi, lowerFirst, owns, upperFirst, listIn } from "../i18n";
 import { fmtDate } from "../format";
-import { readField, isBill } from "./catalog";
+import { docOn, readField, isBill } from "./catalog";
 import { agentOf, isOpen, underHouseBill } from "./engine";
 import { laterWords } from "./item-words";
 import { bodyShort, type BodyId } from "./law";
@@ -48,7 +48,9 @@ export function checklistRowWords(st: State, s: Shipment, it: ChecklistItem, a: 
   const stage = it.type === "MANDATE" && isOpen(it) ? appointStage(st, s) : undefined;
   const signedOn = stage === "asked" ? st.mandates.find((m) => m.importer === s.importer && m.broker === s.awaitingBroker && m.state === "requested")?.from : undefined;
   // (the appointment's copy on the file is dated as the appointment was signed)
-  const status = doc && !isOpen(it) ? b(`${it.type === "MANDATE" ? "Signed" : "Submitted"} ${fmtDate(it.type === "MANDATE" ? doc.date : doc.at, "en")}`, `${it.type === "MANDATE" ? "وُقّع" : "قُدّم"} ${fmtDate(it.type === "MANDATE" ? doc.date : doc.at, "ar")}`)
+  // (the Arabic verb agrees with the document's name, as in its notices, D80: "قُدّمت" under "الفاتورة التجارية"; the
+  // row read "قُدّم" for every document, audit of 15 November)
+  const status = doc && !isOpen(it) ? b(`${it.type === "MANDATE" ? "Signed" : "Submitted"} ${fmtDate(it.type === "MANDATE" ? doc.date : doc.at, "en")}`, `${it.type === "MANDATE" ? "وُقّع" : arFem(docOn(s, it.type).ar) ? "قُدّمت" : "قُدّم"} ${fmtDate(it.type === "MANDATE" ? doc.date : doc.at, "ar")}`)
     // with the importer, not sent on yet: a party it isn't sent to sees only that its sender is correcting it
     : it.held ? (it.state === "needs_correction" ? b("Being corrected by its sender", "يصحّحه مرسله") : undefined)
     // (left to another party until it names the brokerage: the importer may still choose one itself)

@@ -150,7 +150,11 @@ export function dutySaid(st: State, s: Shipment, { tx, lang }: Words): string | 
   const coo = docOf(st, s, "COO"), claim = originClaim(st, s), met = !claim || claim.state === "pass" || claim.state === "warn";
   if (!met && !est.rated) return undefined;
   const owed = met ? 0 : claim!.stake;
-  if (!owed) return tx(`None, as the goods are of GCC origin${coo ? ` under certificate ${coo.number}` : ""}`, `لا رسوم، فالبضاعة من منشأ خليجي${coo ? ` بموجب الشهادة ${coo.number}` : ""}`);
+  // (two suppliers' certificates read together carry both numbers: "under certificates A and B", never "certificate A, B";
+  // audit of 15 November)
+  const nums = (coo?.number ?? "").split(/\s*,\s*/).filter(Boolean);
+  if (!owed) return tx(`None, as the goods are of GCC origin${nums.length ? ` under certificate${nums.length > 1 ? "s" : ""} ${listIn(nums, "en")}` : ""}`,
+    `لا رسوم، فالبضاعة من منشأ خليجي${nums.length ? ` بموجب ${nums.length === 1 ? "الشهادة" : nums.length === 2 ? "الشهادتين" : "الشهادات"} ${listIn(nums, "ar")}` : ""}`);
   return claim!.state === "fail" ? tx(`About ${fmtFils(owed, "en")}: the duty-free claim isn't met`, `نحو ${fmtFils(owed, "ar")}: لم يثبت الإعفاء`)
     : tx(`None once the certificate of origin backs the duty-free claim. About ${fmtFils(owed, "en")} otherwise`, `لا رسوم بعد أن تثبت شهادة المنشأ الإعفاء، ونحو ${fmtFils(owed, "ar")} دونها`);
 }
@@ -185,7 +189,7 @@ export function sheetRows(st: State, s: Shipment, broker: Org, { L, tx, lang }: 
   const part = (p: ValuePart) => p.state === "in" ? { v: `${p.currency} ${n(p.amount ?? 0)}`, from: p.doc }
     : { v: p.state === "included" ? tx(`In the ${v.rule} price`, `ضمن سعر ${v.rule}`) : p.state === "owed" ? tx("Waiting for the freight invoice", "بانتظار فاتورة الشحن")
       : p.doc ? tx("Not stated on the insurance document", "غير مذكور في مستند التأمين") : tx("None on the file", "لا يوجد في الملف"), from: p.doc };
-  const means = s.mode === "sea" ? [tr?.vessel, tr?.voyage && tx(`voyage ${tr.voyage}`, `الرحلة ${tr.voyage}`)].filter(Boolean).join(" · ")
+  const means = s.mode === "sea" ? [tr?.vessel, tr?.voyage].filter(Boolean).join(" · ")
     : s.mode === "air" ? tr?.flight ?? "" : tr?.plate ?? "";
   const place = (p?: Bi, code?: string) => (p ? `${L(p)}${code ? ` (${code})` : ""}` : code ?? "—");
   const gcc = est.each.length > 0 && est.each.every((x) => x.gcc);

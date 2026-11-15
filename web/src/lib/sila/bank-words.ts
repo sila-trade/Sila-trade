@@ -153,7 +153,9 @@ export function setAtBankWords(st: Readable, s: Shipment, set: BankSet, org: str
       ? s.collection === "da" ? b("Presented to you for acceptance", "قُدّمت إليكم للقبول")
         : financedBy(s) === "murabaha" ? b("Presented to you with the bank's Murabaha contract", "قُدّمت إليكم مع عقد المرابحة من البنك")
         : financedBy(s) === "trust_receipt" ? b("Presented to you against a trust receipt", "قُدّمت إليكم مقابل إيصال الأمانة") : b("Presented to you for payment", "قُدّمت إليكم للسداد")
-      : actName(s, x.kind, all.slice(0, i + 1))),
+      // (and the party an act names reads itself as "you": "documents released to you", "returned to you", as its
+      // e-mail says it; the importer's page read "released to the importer", audit of 15 November)
+      : actTo(actName(s, x.kind, all.slice(0, i + 1)), org === s.importer ? "importer" : org === set.org ? "seller" : undefined)),
     // (the applicant's own answer, read by it, is its own: "You waive", the full walks of 10 November)
     waiver: set.waiver ? (org === s.importer
       ? set.waiver.waive ? b("You waive the discrepancies", "تتنازلون عن أوجه عدم المطابقة") : b("You don't waive the discrepancies", "لا تتنازلون عن أوجه عدم المطابقة")
@@ -453,8 +455,11 @@ export function collectionTermsLine(s: Shipment, bare?: boolean): Bi | undefined
   const da = s.collection === "da";
   // (one short sentence each; protest only where there is a draft to protest: under D/P what the bank does if unpaid,
   // under D/A if the draft isn't accepted, and apart, at maturity)
-  const en = `proceeds to ${k.account}${k.remitting ? `, ${k.remitting}` : ""}. Charges for the ${k.charges === "drawee" ? "importer" : "seller"}.${k.tenor ? ` Draft at ${tenorText(k.tenor).en}.` : ""} If ${da ? "the draft isn't accepted" : "unpaid"}, ${lowerFirst(UNPAID_DO[k.onUnpaid].en)}.${da ? k.protest ? " The draft is protested if unpaid at maturity." : " No protest at maturity." : ""}`;
-  return b(bare ? upperFirst(en) : en, `الحصيلة إلى ${k.account}${k.remitting ? `، ${k.remitting}` : ""}. الرسوم على ${k.charges === "drawee" ? "المستورد" : "البائع"}.${k.tenor ? ` الكمبيالة لأجل ${tenorText(k.tenor).ar}.` : ""} و${da ? "إن لم تُقبل الكمبيالة" : "عند عدم السداد"} ${UNPAID_DO[k.onUnpaid].ar}.${da ? k.protest ? " ويُحتجّ على الكمبيالة إن لم تُسدَّد عند استحقاقها." : " دون احتجاج عند الاستحقاق." : ""}`);
+  // (`again`: the draft just named by the condition isn't named a second time, "If the draft isn't accepted, have it
+  // protested"; and the Arabic condition is a noun as under D/P, "عند عدم قبول الكمبيالة": audit of 15 November)
+  const again = da && k.onUnpaid === "protest";
+  const en = `proceeds to ${k.account}${k.remitting ? `, ${k.remitting}` : ""}. Charges for the ${k.charges === "drawee" ? "importer" : "seller"}.${k.tenor ? ` Draft at ${tenorText(k.tenor).en}.` : ""} If ${da ? "the draft isn't accepted" : "unpaid"}, ${again ? "have it protested and return the documents" : lowerFirst(UNPAID_DO[k.onUnpaid].en)}.${da ? k.protest ? " The draft is protested if unpaid at maturity." : " No protest at maturity." : ""}`;
+  return b(bare ? upperFirst(en) : en, `الحصيلة إلى ${k.account}${k.remitting ? `، ${k.remitting}` : ""}. الرسوم على ${k.charges === "drawee" ? "المستورد" : "البائع"}.${k.tenor ? ` الكمبيالة لأجل ${tenorText(k.tenor).ar}.` : ""} و${da ? "عند عدم قبول الكمبيالة" : "عند عدم السداد"} ${again ? "الاحتجاج عليها وإعادة المستندات" : UNPAID_DO[k.onUnpaid].ar}.${da ? k.protest ? " ويُحتجّ على الكمبيالة إن لم تُسدَّد عند استحقاقها." : " دون احتجاج عند الاستحقاق." : ""}`);
 }
 
 /** The seller's collection instruction, its form and its line (bank-acts.tsx CollectionTerms). `can`: it may still give
@@ -501,7 +506,9 @@ export function instructBankWords(st: Pick<State, "orgs" | "docs">, s: Shipment,
       amend: b("Present again on new terms", "التقديم مجدداً بشروط جديدة"),
       deliver: b("Release to a party you name", "الإفراج لطرف تسمّونه"),
       return: dishonoured ? b("Return the draft", "إعادة الكمبيالة") : b("Return the documents", "إعادة المستندات"),
-      protest: b("Protest the draft and return it", "الاحتجاج على الكمبيالة وإعادتها"),
+      // (unpaid under D/P the documents are still at the bank, and go back with the protested draft; dishonoured at
+      // maturity only the accepted draft is left to return: audit of 15 November)
+      protest: dishonoured ? b("Protest the draft and return it", "الاحتجاج على الكمبيالة وإعادتها") : b("Protest the draft and return the documents", "الاحتجاج على الكمبيالة وإعادة المستندات"),
     },
     newAmount: b(`New amount${cur ? ` (${cur})` : ""}`, `المبلغ الجديد${cur ? ` (${cur})` : ""}`),
     against: b(`Amount to collect before release${cur ? ` (${cur})` : ""}`, `المبلغ المطلوب تحصيله قبل الإفراج${cur ? ` (${cur})` : ""}`),
@@ -672,7 +679,7 @@ export function presentToBankWords(st: Pick<State, "orgs" | "docs" | "bankSets">
       : due ? b("All in.", "اكتملت.")
       : !lc && collectingOf(s)?.answer !== "accepted" ? b("They go to the bank once it agrees to handle the collection.", "تُرسل إلى البنك بعد أن يقبل التحصيل.")
       // (a collection's documents go with the seller's instruction, URC 522 Art. 4)
-      : !lc && !s.collectionTerms ? b("They go to the bank with your collection instruction, below.", "تُرسل إلى البنك مع تعليمات التحصيل أدناه.")
+      : !lc && !s.collectionTerms ? b("They go to the bank with your collection instruction, once you give it.", "تُرسل إلى البنك مع تعليمات التحصيل بعد أن تعطوها.")
       : b(`Each goes to the bank as it comes in. With the last one they are ${lc ? `presented under ${ref ?? "the credit"}` : "sent for collection"}, and ${lc ? "it checks them" : "it presents them to the buyer"}.${last ? ` Last day: ${fmtDate(last, "en")}.` : ""}`,
         `يصل كل مستند إلى البنك عند وروده، ومع آخرها ${lc ? `تُقدَّم بموجب ${ref ?? "الاعتماد"}` : "تُرسل للتحصيل"}، ${lc ? "فيفحصها" : "فيقدّمها إلى المشتري"}.${last ? ` آخر يوم: ${fmtDate(last, "ar")}.` : ""}`),
     // held by the pre-check: correct, have the credit amended, or present them as they are (the bank decides)
@@ -759,8 +766,12 @@ export const pageNo = (n: number): Bi => b(`Page ${n}`, `الصفحة ${n}`);
 export function importerBanksSub(st: Pick<State, "orgs">, s: Shipment, unnamed: boolean): Bi {
   const what = s.payment === "lc" ? b("letter of credit", "الاعتماد المستندي") : b("collection", "التحصيل المستندي");
   const bank = short(st, s.bank), seller = (s.exporter && st.orgs[s.exporter]?.short) || undefined;
-  return s.bank ? b(`${bank.en} is your bank for the ${what.en}: ${seller?.en ?? "the supplier"} presents the documents to it, and it records what it does with them here.`, `${bank.ar} بنككم ${arFor(what.ar)}: يقدّم المورد ${seller?.ar ?? ""} المستندات إليه، ويسجّل هنا ما يقوم به.`)
-    : unnamed ? b(`Name the bank your ${what.en} goes through. ${seller?.en ?? "The supplier"} presents the documents to it in Sila.`, `سمّوا البنك الذي يمر عبره ${what.ar}، ويقدّم المورد ${seller?.ar ?? ""} المستندات إليه في صلة.`)
+  // (a credit's documents are presented to the bank; a collection's are sent to it for collection, and the bank presents
+  // them, URC 522 Art. 2: the card said "presents" for both, audit of 15 November)
+  const does = s.payment === "lc" ? b("presents the documents to it", "يقدّم") : b("sends the documents to it for collection", "يرسل");
+  const arTail = s.payment === "lc" ? "المستندات إليه" : "المستندات إليه للتحصيل";
+  return s.bank ? b(`${bank.en} is your bank for the ${what.en}: ${seller?.en ?? "the supplier"} ${does.en}, and it records what it does with them here.`, `${bank.ar} بنككم ${arFor(what.ar)}: ${does.ar} المورد ${seller?.ar ?? ""} ${arTail}، ويسجّل هنا ما يقوم به.`)
+    : unnamed ? b(`Name the bank your ${what.en} goes through. ${seller?.en ?? "The supplier"} ${does.en} in Sila.`, `سمّوا البنك الذي يمر عبره ${what.ar}، و${does.ar} المورد ${seller?.ar ?? ""} ${arTail} في صلة.`)
     : s.payment === "lc" ? b("Send documents to your bank and ask it for the letter of credit, through a link that stays open while the credit runs.", "أرسلوا المستندات إلى بنككم واطلبوا منه الاعتماد المستندي عبر رابط يبقى مفتوحاً ما دام الاعتماد سارياً.")
     : b(`Send documents to your bank through a link, open for ${periodText(PERIODS.bankSpaceDays).en} or until you close it.`, `أرسلوا المستندات إلى بنككم عبر رابط مفتوح ${periodText(PERIODS.bankSpaceDays).ar} أو حتى تغلقوه.`);
 }

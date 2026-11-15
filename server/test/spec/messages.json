@@ -3110,7 +3110,7 @@
   },
   {
    "en": "{name}: draft not accepted by you · {file}",
-   "ar": "{name}: لم تقبل الكمبيالة · {file}",
+   "ar": "{name}: لم تقبلوا الكمبيالة · {file}",
    "to": [
     "importer"
    ],
@@ -3235,7 +3235,7 @@
   },
   {
    "en": "{name}: not paid by you · {file}",
-   "ar": "{name}: لم تسدّد · {file}",
+   "ar": "{name}: لم تسدّدوا · {file}",
    "to": [
     "importer"
    ],

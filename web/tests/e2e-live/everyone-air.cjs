@@ -93,7 +93,7 @@ let t;
   if (await openOnLink(fw, tok(fwd), "Air waybill")) {
     await fw.fill("#e-number", "PRA-HAWB-260412"); if (await fw.locator("#e-flight").count()) await fw.fill("#e-flight", "EK 9845");
     if (await fw.locator("#e-date").count()) await fw.fill("#e-date", day(0));
-    if (await fw.locator("#l0-packages").count()) { await fw.fill("#l0-packages", "100"); await fw.fill("#l0-grossKg", "1040"); }
+    if (await fw.locator("#e-packages").count()) { await fw.fill("#e-packages", "100"); await fw.fill("#e-grossKg", "1040"); }
     await t.pickPort(fw, "Shenzhen"); await fw.selectOption("#e-pod", "airport"); await fw.selectOption("#e-consignee", s0.importer);
     ok(await send(fw, "Li Wen", "the air waybill"), "the forwarder sends the house air waybill, signed");
   } else ok(false, `the forwarder's link has no air waybill: ${(await main(fw)).split("\n").slice(0, 30).join(" / ")}`);

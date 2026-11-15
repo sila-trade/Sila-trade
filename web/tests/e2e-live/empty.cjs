@@ -190,6 +190,10 @@ const out = [];
   if (await sp.locator("#l0-origin").count()) await sp.locator("#l0-origin").selectOption("CN").catch(() => sp.fill("#l0-origin", "CN"));
   if (await sp.locator("#e-payBank").count()) { await sp.fill("#e-payBank", "Bank of Ningbo"); await sp.fill("#e-payBic", "BKNBCN2N"); await sp.fill("#e-payAccount", "7182 5560 3301 4497"); }
   await send("the proforma invoice");
+  // (the supplier is at work on its link when its shipping documents are asked: the importer isn't told the request
+  // "hasn't been opened yet". The link page sent only its first opening: the audit of 15 November, D606)
+  { await imp.goto(`${B}/trade/shipment/?id=${fileId}`); await imp.waitForTimeout(1800); const lead = await main(imp);
+    ok(!/hasn't been opened yet/.test(lead), `the importer's file doesn't call the request unopened while the supplier works on its link (${(lead.match(/Sila e-mailed[^.]*\./) ?? ["no line"])[0]})`); }
   ok(await open("Commercial invoice"), "then its link asks for the commercial invoice");
   await sp.fill("#e-number", "BW-INV-26-0117"); await sp.fill("#e-date", day(0)); await sp.selectOption("#e-currency", "USD");
   if (await sp.locator("#e-incoterm").count()) { await sp.selectOption("#e-incoterm-rule", "CFR"); await sp.fill("#e-incoterm", "Shuwaikh"); }

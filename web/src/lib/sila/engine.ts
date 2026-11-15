@@ -1929,7 +1929,11 @@ function termsOfAll(s: Shipment, invs: Doc[]): Check {
   const each = invs.map((d) => ({ d, c: termsCheck(s, d) }));
   const worst = each.find((x) => x.c.state === "fail") ?? each.find((x) => x.c.state === "warn");
   if (!worst) return { ...each[0].c, docs: invs.map((d) => d.id), detail: b(`${s.incoterm} on the file and its ${invs.length} invoices`, `${s.incoterm} في الملف وفواتيره (${invs.length})`) };
-  return { ...worst.c, detail: b(`Invoice ${worst.d.number}: ${lowerFirst(worst.c.detail.en)}`, `الفاتورة ${worst.d.number}: ${worst.c.detail.ar}`) };
+  // (the invoice that differs is named in the sentence's own subject, "Invoice JSF-INV-26-0814 doesn't state its delivery
+  // terms": prefixed, it read "Invoice …: the invoice doesn't state…", the invoice named twice; audit of 15 November)
+  const en = worst.c.detail.en, ar = worst.c.detail.ar;
+  if (/^The invoice /.test(en) && ar.includes("الفاتورة")) return { ...worst.c, detail: b(`Invoice ${worst.d.number} ${en.replace(/^The invoice /, "")}`, ar.replace("الفاتورة", `الفاتورة ${worst.d.number}`)) };
+  return { ...worst.c, detail: b(`Invoice ${worst.d.number}: ${lowerFirst(en)}`, `الفاتورة ${worst.d.number}: ${ar}`) };
 }
 
 function termsCheck(s: Shipment, inv?: Doc): Check {

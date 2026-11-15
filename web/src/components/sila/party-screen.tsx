@@ -27,7 +27,7 @@ import { btn, Card, CardHeader, cx, Empty, field, label } from "@/components/ui"
 import { fmtDate, kwDay, kwDayOf } from "@/lib/format";
 import { DOC_GROUPS, docOn, isBill, MODE, sellerCarries } from "@/lib/sila/catalog";
 import { useTariff } from "@/components/sila/tariff-codes";
-import { collectingOf, isOpen } from "@/lib/sila/engine";
+import { collectingOf, isOpen, openedSinceAsked } from "@/lib/sila/engine";
 import { HandOver } from "@/components/sila/hand-over";
 import { FinancingCard } from "@/components/sila/financing";
 import { type Sheet } from "@/lib/sila/guide";
@@ -95,7 +95,9 @@ export function PartyScreen({ token, seat, onDeclined }: { token: string; seat?:
   // recorded as at the keys (one tester playing every party on one device; a Sila admin likewise)
   const elsewhere = !seat && !!session?.org && !!req && session.org !== req.to && session.ws !== "admin";
   const preview = elsewhere && !inSandbox();
-  useEffect(() => { if (req && !req.opened && session !== undefined && !elsewhere) openedLink(req.token); }, [req, session, elsewhere]);
+  // (opened, or opened again since another document was asked on it: the asker's step read "it hasn't been opened yet"
+  // of a supplier at work on the link, since only the first opening was sent; audit of 15 November)
+  useEffect(() => { if (req && !openedSinceAsked(req) && session !== undefined && !elsewhere) openedLink(req.token); }, [req, session, elsewhere]);
   // a supplier, forwarder, shipping line, shipping agent or bank with an account works in it: its link signs in there and
   // opens the file in the account, at its seat at the company (the request's e-mails since its account went to its
   // people, with the file's address)

@@ -240,7 +240,8 @@ export function Thread({ me, other, person: asked, shipment, files, types, class
                     {g.msgs.map((m, i) => (
                       <div key={m.id} className={cx("whitespace-pre-line break-words rounded-[18px] px-3.5 py-2 text-[14px] leading-[1.45]",
                         g.mine ? cx("bg-sea-600 text-white rounded-ee-md", i > 0 && "rounded-se-md") : cx("bg-ice-100 text-fg rounded-es-md", i > 0 && "rounded-ss-md"))}>
-                        {L(m.text)}
+                        {/* (what a person typed takes its own direction: an English message on an Arabic page read ".Telex release as agreed") */}
+                        <span dir="auto" className="block">{L(m.text)}</span>
                       </div>
                     ))}
                   </div>

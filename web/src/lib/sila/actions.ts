@@ -4431,7 +4431,9 @@ function bankAct(st: State, a: Actor, s: Shipment, setId: string, kind: BankActK
     // (at maturity, the instruction that stands is the one for the accepted draft, its protest: the documents went to the
     // importer on its acceptance, and the one for non-acceptance no longer applies, B3 by hand on Test, 8 Nov)
     const terms = unpaidCalls(s, set), until = fmtDate(addDays(t, UNPAID_WAIT_DAYS), "en"), untilAr = fmtDate(addDays(t, UNPAID_WAIT_DAYS), "ar");
-    const said = terms && kind === "dishonoured" ? instructionWhat(st, s, set, { kind: terms, at: "", by: "" }) : terms ? b(terms === "hold" ? "hold the documents" : terms === "protest" ? "protest the draft and return it" : "return the documents", terms === "hold" ? "الاحتفاظ بالمستندات" : terms === "protest" ? "الاحتجاج على الكمبيالة وإعادتها" : "إعادة المستندات") : undefined;
+    // (as the seller's step reads it, plan.ts: one wording for what the standing instruction says, bank.ts instructionWhat;
+    // the notice wrote its own, "protest the draft and return it", for documents still at the bank: audit of 15 November)
+    const said = terms ? instructionWhat(st, s, set, { kind: terms, at: "", by: "" }) : undefined;
     const held = kind === "dishonoured" ? b("the accepted draft", "الكمبيالة المقبولة") : b("the documents", "المستندات");
     const options = kind === "dishonoured" ? b(`keep holding the accepted draft while ${orgName(st, s.importer).en} may still pay it, or have it returned, protested if you choose`, `الاحتفاظ بالكمبيالة المقبولة ما دام ${orgName(st, s.importer).ar} قد يسدّدها، أو إعادتها مع الاحتجاج إن طلبتم ذلك`)
       : b(`keep holding the documents while ${orgName(st, s.importer).en} may still pay, present them again on new terms, release them to a party you name, or have them returned`, `الاحتفاظ بالمستندات ما دام ${orgName(st, s.importer).ar} قد يسدّد، أو تقديمها مجدداً بشروط جديدة، أو الإفراج عنها لطرف تسمّونه، أو إعادتها`);
@@ -5091,8 +5093,8 @@ export function answerCollection(st: State, a: Actor, shipId: string, accept: bo
     const sel = orgName(st, s.exporter), owed = !s.collectionTerms;
     for (const p of [s.importer, s.exporter].filter((x) => !!st.orgs[x]))
       notify(st, wsOf(st, p), p, fileTitle(s, b(`${bank.en} agreed to handle the collection`, `قبل ${bank.ar} التحصيل`)),
-        b(`${r ? `Reference ${r}. ` : ""}${p === s.exporter ? owed ? "Give it your collection instruction on the file: your documents go to it with it." : "Your documents go to it." : owed ? `${sel.en}'s documents go to it with its collection instruction, which ${sel.en} gives next.` : `${sel.en}'s documents go to it.`}${goods ? " It agrees to the goods consigned to it, and releases them once paid." : ""}`,
-          `${r ? `المرجع ${r}. ` : ""}${p === s.exporter ? owed ? "أعطوه تعليمات التحصيل في الملف: تُرسل مستنداتكم إليه معها." : "تُرسل مستنداتكم إليه." : owed ? `تُرسل مستندات ${sel.ar} إليه مع تعليمات التحصيل، ويعطيها المورد ${sel.ar} تالياً.` : `تُرسل مستندات ${sel.ar} إليه.`}${goods ? " ويوافق على البضاعة المرسلة إليه، ويفرج عنها بعد السداد." : ""}`), fileHref(wsOf(st, p), s.id), { mail: "update" });
+        b(`${r ? `Reference ${r}. ` : ""}${p === s.exporter ? owed ? "Give it your collection instruction on the file: your documents go to it with it." : "Your documents go to it." : owed ? `${sel.en} gives its collection instruction next, and its documents go to the bank with it.` : `${sel.en}'s documents go to it.`}${goods ? " It agrees to the goods consigned to it, and releases them once paid." : ""}`,
+          `${r ? `المرجع ${r}. ` : ""}${p === s.exporter ? owed ? "أعطوه تعليمات التحصيل في الملف: تُرسل مستنداتكم إليه معها." : "تُرسل مستنداتكم إليه." : owed ? `يعطي المورد ${sel.ar} تعليمات التحصيل تالياً، وتُرسل مستنداته إلى البنك معها.` : `تُرسل مستندات ${sel.ar} إليه.`}${goods ? " ويوافق على البضاعة المرسلة إليه، ويفرج عنها بعد السداد." : ""}`), fileHref(wsOf(st, p), s.id), { mail: "update" });
     audit(st, a, "trade", b(`Agreed to handle the collection on ${s.id}${at}`, `قبل التحصيل في ${s.id}${at}`));
     presentWhenReady(st, s);
     return;

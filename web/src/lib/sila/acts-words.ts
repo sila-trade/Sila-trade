@@ -46,8 +46,9 @@ export function creditCancelWords(st: Pick<State, "orgs" | "docs">, s: Shipment,
     : b(`${bank.en} sent it to ${seller.en} on ${fmtDate(cc.sent.at, "en")}${sentRef}.`, `أرسله ${bank.ar} إلى ${seller.ar} في ${fmtDate(cc.sent.at, "ar")}${sentRef}.`));
   const why = cc.answer?.why ? b(`: "${trim(cc.answer.why.en)}"`, `: «${trim(cc.answer.why.ar)}»`) : b("", "");
   if (cc.answer) parts.push(viewer === s.exporter ? (cc.answer.accept ? b(`You agreed on ${fmtDate(cc.answer.at, "en")}.`, `وافقتم في ${fmtDate(cc.answer.at, "ar")}.`) : b(`You keep the credit${why.en}.`, `أبقيتم الاعتماد${why.ar}.`))
-    : cc.answer.accept ? b(`${seller.en} agreed on ${fmtDate(cc.answer.at, "en")}.`, `وافق المورد ${seller.ar} في ${fmtDate(cc.answer.at, "ar")}.`)
-    : b(`${seller.en} keeps the credit${why.en}.`, `يُبقي المورد ${seller.ar} الاعتماد${why.ar}.`));
+    // (the sentence before names the seller it was sent to: "It agreed", not its name again; audit of 15 November)
+    : cc.answer.accept ? b(`${cc.sent ? "It" : seller.en} agreed on ${fmtDate(cc.answer.at, "en")}.`, cc.sent ? `ووافق في ${fmtDate(cc.answer.at, "ar")}.` : `وافق المورد ${seller.ar} في ${fmtDate(cc.answer.at, "ar")}.`)
+    : b(`${cc.sent ? "It" : seller.en} keeps the credit${why.en}.`, cc.sent ? `ويُبقي الاعتماد${why.ar}.` : `يُبقي المورد ${seller.ar} الاعتماد${why.ar}.`));
   return {
     title: b(`Cancellation of letter of credit ${k.ref}`, `إلغاء الاعتماد ${k.ref}`),
     where: b(parts.map((x) => x.en).join(" "), parts.map((x) => x.ar).join(" ")),

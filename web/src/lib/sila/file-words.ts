@@ -133,7 +133,10 @@ export function overviewWords(st: Pick<State, "orgs" | "docs">, s: Shipment, org
   // where the originals are, as the one answer every screen reads (bills.ts originalsAt), else how they travel
   const where = org ? originalsWhere(st as Parameters<typeof originalsWhere>[0], s, org) : undefined;
   return {
-    creditExpires: k?.expiry ? b(`Expires ${fmtDate(k.expiry, "en")}`, `ينتهي ${fmtDate(k.expiry, "ar")}`) : undefined,
+    // (a credit the bank recorded cancelled says so: the cancelled file's key facts still read "Expires 15 Dec 2026",
+    // audit of 15 November)
+    creditExpires: s.creditCancel?.outcome?.cancelled ? b(`Cancelled ${fmtDate(s.creditCancel.outcome.at, "en")}`, `أُلغي ${fmtDate(s.creditCancel.outcome.at, "ar")}`)
+      : k?.expiry ? b(`Expires ${fmtDate(k.expiry, "en")}`, `ينتهي ${fmtDate(k.expiry, "ar")}`) : undefined,
     originals: !o ? undefined : o.how === "telex" ? b("Telex release: none needed", "الإفراج البرقي: لا حاجة إليه")
       : b(`${where?.en ?? (o.how === "bank" ? "Through the banks" : "By courier")}${o.issued ? ` · ${o.issued} issued` : ""}${o.ref ? ` · ${o.ref}` : ""}`, `${where?.ar ?? (o.how === "bank" ? "عبر البنوك" : "بالبريد السريع")}${o.issued ? ` · ${o.issued} صادرة` : ""}${o.ref ? ` · ${o.ref}` : ""}`),
     // the declaration's number in the customs system: filed, then released (the owner, 2 November)
@@ -244,8 +247,8 @@ export function closeWords(st: State, s: Shipment, a: Actor) {
       : c.goods ? ((g: Bi) => b(`${g.en} holds the goods consigned to it, at ${seller.en}'s disposal. The file stays open until the bank records them released, where ${seller.en} instructs.`, `يحتفظ ${g.ar} بالبضاعة المرسلة إليه تحت تصرّف ${seller.ar}. ويبقى الملف مفتوحاً حتى يسجّل البنك الإفراج عنها وفق تعليمات ${seller.ar}.`))(short(st, c.goods, b("The bank", "البنك")))
       : c.holder !== undefined ? b(`${holder ? `${holder.en} holds` : "You hold"} this file's eBL. It is title to the goods already on board, and cancelling the sale doesn't end it. The file can be closed once the eBL ends: surrendered to the line for the goods, or replaced by paper originals from the line. Until then, tell the other side by message that the sale is off.`,
         `${holder ? `يحمل ${holder.ar}` : "تحملون"} سند الشحن الإلكتروني لهذا الملف، وهو سند ملكية بضاعة على متن السفينة، ولا ينهيه إلغاء البيع. ويمكن إغلاق الملف بعد انتهاء السند: بتسليمه إلى الخط مقابل البضاعة، أو باستبداله بأصول ورقية يصدرها الخط. وحتى ذلك الحين أبلغوا الطرف الآخر برسالة أن البيع أُلغي.`)
-      : k ? b(`Letter of credit ${k.ref} stands until it is cancelled with ${seller.en}'s agreement. ${c.byImporter ? `${issuer.en} sends the cancellation to ${seller.en}, and the file closes once ${issuer.en} records the credit cancelled.` : `Only ${importer.en}, which applied for the credit, can ask ${issuer.en} to cancel it.`}`,
-        `يبقى الاعتماد ${k.ref} قائماً حتى يُلغى بموافقة ${seller.ar}. ${c.byImporter ? `يرسل ${issuer.ar} الإلغاء إلى ${seller.ar}، ويُغلق الملف حين يسجّل ${issuer.ar} إلغاء الاعتماد.` : `لا يطلب إلغاءه من ${issuer.ar} إلا المستورد ${importer.ar} الذي تقدّم بطلبه.`}`)
+      : k ? b(`Letter of credit ${k.ref} stands until it is cancelled with ${seller.en}'s agreement. ${c.byImporter ? `${issuer.en} sends the cancellation to the seller, and the file closes once the bank records the credit cancelled.` : `Only ${importer.en}, which applied for the credit, can ask ${issuer.en} to cancel it.`}`,
+        `يبقى الاعتماد ${k.ref} قائماً حتى يُلغى بموافقة ${seller.ar}. ${c.byImporter ? `يرسل ${issuer.ar} الإلغاء إلى البائع، ويُغلق الملف حين يسجّل البنك إلغاء الاعتماد.` : `لا يطلب إلغاءه من ${issuer.ar} إلا المستورد ${importer.ar} الذي تقدّم بطلبه.`}`)
       : b("Others have already worked on this file, so it stays in everyone's records as cancelled, with your reason. Its requests stop working and everyone on it is told.",
         "عمل آخرون على هذا الملف، فيبقى في سجلات الجميع ملغى مع السبب الذي تذكرونه. وتتوقف طلباته ويُبلَّغ كل أطرافه."),
   };

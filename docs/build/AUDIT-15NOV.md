@@ -28,9 +28,10 @@ server's core lane (2,420 tests) and database lane (616 tests, on Postgres and K
 with eBL run was run again on the last build: N15 and N16 are gone from the screens, and N10 reads right on the steps
 and the bank's set.
 
-Not run by hand tonight (the walks cover them): road from a GCC supplier without food, clearance by a broker the
-importer named for one file, drawings under a credit, advance payment on a paper bill, a broker who quits, an exempt
-import.
+Not run by hand the first night: road from a GCC supplier without food, clearance by a broker the importer named for
+one file, drawings under a credit, advance payment on a paper bill, a broker who quits, an exempt import; and, left
+off this list then, the everyday import on open account, a collection refused and protested, D/A by air, a cancelled
+credit and an eBL on its own. All read on 15 November: Part 2 below.
 
 ## Public site
 
@@ -136,6 +137,94 @@ deleted; the mandate ends. Each party reads who asked, what for and what follows
   given. A shipping guarantee is the bank's to give. Now "may ask you for a shipping guarantee to take delivery
   against" (bank-words.ts).
 
+## Part 2, 15 November: the configurations the first night didn't read
+
+The first night read 7 configurations, not all of them. These are the rest, each run on the local copy with every
+party's screen kept as it changed (English on a laptop), the same address in Arabic on a phone as each state passed,
+and every e-mail in both languages. The runs' own checks all passed; no layout fault in either language.
+
+| Configuration | How | Screens read | E-mails |
+|---|---|---|---|
+| D/A by air, accepted, paid at maturity | by hand | 214 (36 Arabic) | 111 |
+| D/P by sea on a paper bill, refused, protested, returned, file closed | by hand | 165 (33 Arabic) | 85 |
+| D/P by sea with a shipping guarantee, paid, guarantee returned and cancelled (plant.cjs) | flow | 173 | its set |
+| Road from a GCC supplier, no food (everyone-road.cjs) | flow | 158 | its set |
+| eBL on its own (everyone-ebl.cjs) | flow | 225 | its set |
+| Drawings under a credit (credit-draws.cjs) | flow | 129 | its set |
+| Clearance left to a forwarder, who names the broker (clearance.cjs, choices.cjs) | flow | 92 + 144 (32 Arabic) | 77 |
+| A broker who quits (broker-quits.cjs) | flow | 98 (28 Arabic) | 30 |
+| An exempt import: goods returned after repair (exempt.cjs) | flow | 116 (29 Arabic) | 51 |
+| The everyday import on open account, sea, paper bill, CFR (empty.cjs, each page kept) | flow | 110 (20 Arabic) | 44 |
+| A credit cancelled: the importer asks, the bank sends the cancellation, the supplier agrees, the bank records it and the file closes | by hand | 149 (65 Arabic as it went, 31 at the end) | 66 |
+| Advance payment on a paper bill, with a shipping guarantee given and returned (advance-paper.cjs) | flow | 143 (29 Arabic) | 75 |
+
+Nothing found in how the platform works: who acts, when, in what order, what each party is asked, what Sila does on
+its own. What was found is wording and one slip in the plumbing, below. Fixed on the work branch unless it says
+otherwise.
+
+- N18 (minor, fixed): a collection instruction's "if unpaid" read three ways. The bank's line said "If the draft isn't
+  accepted, have the draft protested"; the seller's choice under D/P said "Protest the draft and return it" where the
+  documents are what the bank returns; the e-mail to the seller wrote its own sentence. One sentence now
+  (bank.ts instructionWhat, bank-words.ts), and the e-mail reads it.
+- N19 (minor, fixed): the bank's page said "bill of exchange" once among "the draft"; its request for acceptance
+  asked "To pay or accept by". Now "the draft", and "To accept by" under D/A, "To pay by" otherwise.
+- N20 (minor, fixed): a party signing on a link read "Signed by The name you type below", and the receipt after its
+  first signature still said so. The line shows the name as it is typed, and the receipt the name signed with.
+- N21 (minor, fixed): an invoice that states no delivery terms printed "Terms: USD". Now "Not stated · USD".
+- N22 (minor, fixed): "1 of the 9 checks are waiting for documents".
+- N23 (minor, fixed): the importer's page of a set at its bank named the importer in the third person ("released to
+  the importer", "Not paid by the importer") where its e-mails say "you"; the seller's likewise. In Arabic "you" was
+  singular ("لم تسدّد") where every screen addresses the reader in the plural. One function says it for the page, the
+  step and the e-mail (bank.ts actTo).
+- N24 (minor, fixed): under a collection the importer's "Your bank" card said the seller "presents the documents to
+  it". A collection's documents are sent to the bank for collection, and the bank presents them (URC 522); only a
+  credit's are presented to the bank. Same class as N12.
+- N25 (minor, fixed): the collecting bank, after the importer marked an accepted draft paid before it fell due, read
+  "Waiting for the draft to fall due" over "marked it paid"; and the form under the waiting step said nothing of what
+  it records. The page now leads with recording the payment, and the waiting step says a payment made earlier is
+  recorded there.
+- N26 (minor, fixed): a seller's link stays open past the declaration while its credit or collection runs, and closes
+  when the bank settles; the closed page gave the declaration's approval as the reason there too. It now says the
+  declaration is approved and the party's part is finished.
+- N27 (minor, fixed): Arabic gender: "قُدّم" (masculine) under feminine documents on every checklist's done rows,
+  and "يرسلها" (feminine) for a bill of lading on the supplier's link. Same class as D80.
+- N28 (minor, fixed): a party named two or three times in one sentence: the e-mail telling the importer its bank
+  agreed to handle the collection; the forwarder asked to name the broker.
+- N29 (minor, fixed): "with your collection instruction, below" on a card that sits under the instruction's form.
+- N30 (minor, fixed): the bank's page said its own reference twice in one block, in the sentence and on the row
+  under it (unpaid; paid).
+- N31 (minor, fixed): the forwarder's lead for a road consignment note was a fragment ("The road carrier, filled in
+  with the exporter."). Now a sentence, as the other documents have.
+- N32 (minor, fixed): "under certificate A, B" for two certificates; "One check notes: invoice X: the invoice
+  doesn't…"; "1520 packages" beside "38,456 kg"; "Vessel · voyage: MAERSK KENSINGTON · voyage 641W".
+- N33 (plumbing, fixed): the importer was told a supplier's request "hasn't been opened yet" while the supplier was
+  at work on the link, and the same card said "Opened today". The core counts an opening again after each new ask
+  (engine.ts openedSinceAsked); the link page sent only the first one. Both now follow the core's rule.
+- N34 (minor, fixed): the broker's client page read "arrives not known yet" for a file with no date, and would read
+  "arrives 2 days ago" once the day had passed.
+- N35 (minor, fixed): on a paper bill sent by courier, the importer's key facts and the shipping agent's page said
+  the originals were "on their way" as soon as the bill was in the file, while the supplier's own page still asked it
+  to send them. Until sending is recorded they read "coming by courier" (bills.ts).
+- N36 (minor, fixed): on an Arabic page an English message showed its full stop at the wrong end (".Telex release
+  as agreed"). What a person typed now takes its own direction.
+- N37 (minor, fixed): closing a file under an issued credit, the importer's dialog named the bank three times and
+  the supplier twice in two sentences; the cancellation's card said "You sent it to Ningbo … . Ningbo … agreed". Now
+  "the seller", "the bank" and "It agreed".
+- N38 (minor, fixed): once the bank records the credit cancelled, the cancelled file's key facts still read "Expires
+  15 Dec 2026" under the credit. Now "Cancelled 15 Nov 2026".
+- A flow's own slip, not the product's (fixed in the flow): everyone-air.cjs filled the air waybill's packages and
+  weight into fields the form doesn't have, so the waybill went in without them.
+
+Seen and left as they are (small, and a change would touch more than the line):
+
+- The due day reads twice on a link page, in the lead ("Due 15 Nov 2026, today") and in the list's header ("due 15
+  Nov 2026 (today)"); the "Asked of you" list isn't in the order the lead names the documents.
+- Under D/A the maturity day is on the acceptance's row and again under the step that waits for it.
+- The seller's set page shows the importer's reason on two rows when the bank's note repeats it; the bank's step
+  list keeps the step's name ("payment, and the documents released") over an outcome that went the other way
+  ("Draft protested, documents returned").
+- A new company's papers page says the reviewer "checks what you gave" before anything is given.
+
 ## For the owner to decide
 
 - D1 (naming): the Arabic goods name is the tariff's own Arabic wording, whole, by the rule that the government's
@@ -156,3 +245,12 @@ deleted; the mandate ends. Each party reads who asked, what for and what follows
   card. The rule is a status once per screen. Proposal: the row keeps who corrects it and by when; the reason stays on
   the check, which opens from the row.
   The owner, 15 November: it stays as it is.
+- D4 (a line on the importer's file): after the importer refuses the documents under a collection and its bank
+  records them unpaid, the file's overview says nothing of where the collection stands; it leads with the next
+  document to send on. Under D/A, once accepted, a line says "Draft accepted: USD 46,200, due 14 Jan 2027". Adding a
+  line for the unpaid collection would be a new status on the screen, so it is left for the owner.
+- D5 (a credit's dates, wording only): the supplier's link under a credit can read "ship by 25 Dec 2026 and present
+  the documents by 8 Dec 2026". Both days are right: the first is the credit's latest shipment date, the second 21
+  days after the day the file says the goods ship (17 Nov), as UCP 600 Art. 14(c) counts it. Side by side they read
+  as a contradiction. Proposal: "ship by 25 Dec 2026. Shipping on 17 Nov 2026 as planned, present the documents by 8
+  Dec 2026." Left as it is: a credit's deadlines are not reworded without the owner.

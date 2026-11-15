@@ -482,14 +482,15 @@ export const BANK_ACT: Record<BankActKind, { name: Bi; lc?: Bi; cad?: Bi; da?: B
   delivered: { name: b("Released on the seller's instruction", "أُفرج عنها بتعليمات البائع") },
 };
 /** A bank's act as the importer or the seller it names reads it: "documents released to you" (the bank's own record
- * keeps "to the importer"). */
+ * keeps "to the importer"). The Arabic addresses the reader in the plural, as every screen does ("لم تسدّدوا": it read
+ * "لم تسدّد", audit of 15 November). */
 export const actTo = (name: Bi, reader?: "importer" | "seller"): Bi => {
   if (!reader) return name;
   const en = reader === "importer"
     ? name.en.replace(/ (to|by) the importer\b/g, " $1 you")
     : name.en.replace(/ to the seller\b/g, " to you").replace(/the seller's instruction/g, "your instruction");
   const ar = reader === "importer"
-    ? name.ar.replace("لم يسدّد المستورد", "لم تسدّد").replace("لم يقبل المستورد", "لم تقبل").replace("إلى المستورد", "إليكم").replace("للمستورد", "إليكم")
+    ? name.ar.replace("لم يسدّد المستورد", "لم تسدّدوا").replace("لم يقبل المستورد", "لم تقبلوا").replace("إلى المستورد", "إليكم").replace("للمستورد", "إليكم")
     : name.ar.replace("إلى البائع", "إليكم").replace("بتعليمات البائع", "بتعليماتكم");
   return { en, ar };
 };

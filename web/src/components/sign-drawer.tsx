@@ -81,7 +81,10 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
   // on a link, the code was typed a little while ago in this browser: the same person signs again, without a new one
   const again = LIVE && begun?.confirmed && begun.name ? begun.name : "";
   const unnamed = !again && ((signer ? !!signer.unnamed : !!me?.person.unnamed) || (LIVE && !!begun?.methods.length && begun.methods.every((m) => m === "name" || m === "code")));
-  const who = { name: again ? { en: again, ar: again } : unnamed ? (begun?.signatories?.length ? { en: "The signatory you choose below", ar: "المفوض الذي تختارونه أدناه" } : { en: "The name you type below", ar: "الاسم الذي تكتبونه أدناه" }) : signer?.name ?? me?.person.name ?? { en: "—", ar: "—" },
+  // (the name once typed, or the signatory once chosen, is the one shown, and stays on the receipt: it read "Signed by
+  // The name you type below" on a signature already recorded; audit of 15 November)
+  const typed = unnamed && (method === "name" || method === "code") ? secret.trim() : "";
+  const who = { name: again ? { en: again, ar: again } : typed ? { en: typed, ar: typed } : unnamed ? (begun?.signatories?.length ? { en: "the signatory you choose below", ar: "المفوض الذي تختارونه أدناه" } : { en: "the name you type below", ar: "الاسم الذي تكتبونه أدناه" }) : signer?.name ?? me?.person.name ?? { en: "—", ar: "—" },
     role: unnamed || again ? { en: "", ar: "" } : signer?.role ?? me?.person.role ?? { en: "", ar: "" }, org: signer?.org ?? me?.org.name ?? { en: "", ar: "" } };
   const demoDigest = useMemo(() => fakeHash(title + "|" + fields.map((f) => `${f.label}=${f.value}`).join("|")), [title, fields]);
   const digest = LIVE ? begun?.digest ?? "" : demoDigest;
@@ -171,7 +174,7 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
           <p className="mt-3 text-[15px] font-semibold leading-snug text-fg">{title}</p>
           <div className="mt-2.5 flex items-center gap-2.5">
             <span className="grid size-8 shrink-0 place-items-center rounded-full bg-navy-700 text-[11px] font-semibold text-white">
-              {L(unnamed ? who.org : who.name).split(/\s+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join("").toUpperCase()}
+              {L(unnamed && !typed ? who.org : who.name).split(/\s+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join("").toUpperCase()}
             </span>
             <div className="min-w-0 text-[12.5px] leading-snug">
               <div className="truncate"><span className="text-muted">{say(SIGN_UI.signedBy)} </span><span className="font-semibold text-fg">{L(who.name)}</span>{L(who.role) && <span className="text-muted"> · {L(who.role)}</span>}</div>

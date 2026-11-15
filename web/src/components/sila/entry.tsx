@@ -306,7 +306,7 @@ function Fields({ type, value, onChange, s, st, doubt, filled, by, part }: { typ
           return <>
             {currency(say(ENTRY_UI.currency))}
             {num("total", fin === "trust_receipt" ? say(ENTRY_UI.amountOfTheTrustReceipt) : fin === "murabaha" ? say(ENTRY_UI.amountOfTheContract) : say(ENTRY_UI.amountItAsks))}
-            {date("validUntil", fin === "trust_receipt" ? say(ENTRY_UI.loanRepaidByIfIt) : fin === "murabaha" ? say(ENTRY_UI.pricePayableByIfIt) : say(ENTRY_UI.toPayOrAcceptBy))}
+            {date("validUntil", fin === "trust_receipt" ? say(ENTRY_UI.loanRepaidByIfIt) : fin === "murabaha" ? say(ENTRY_UI.pricePayableByIfIt) : say(s?.payment === "cad" && s.collection === "da" ? ENTRY_UI.toAcceptBy : ENTRY_UI.toPayBy))}
           </>;
         })()}
         {type === "LC" && <>

@@ -86,7 +86,10 @@ export function originalsLine(st: Pick<State, "orgs" | "docs"> & { bankSets?: Ba
     case "toBank": return r === "bank" ? b(`the original ${bills.en} are on their way to you`, `أصول ${bill.ar} في طريقها إليكم`) : b(`the original ${bills.en} are on their way to ${bank.en}`, `أصول ${bill.ar} في طريقها إلى ${bank.ar}`);
     case "bank": return r === "bank" ? b(`the original ${bills.en} are with you`, `أصول ${bill.ar} لديكم`) : b(`the original ${bills.en} are with ${bank.en}`, `أصول ${bill.ar} لدى ${bank.ar}`);
     case "viaBank": return b(`the original ${bills.en} come through ${bank.en}`, `تأتي أصول ${bill.ar} عبر ${bank.ar}`);
-    case "toImporter": return b(`the original ${bills.en} are on their way to ${to.en}`, r === "importer" ? `أصول ${bill.ar} في طريقها إليكم` : `أصول ${bill.ar} في طريقها إلى ${imp.ar}`);
+    // (on their way once whoever holds them records sending them; before that they are to come: the agent and the
+    // importer read "on their way" while the supplier's own page still said "Send the originals", audit of 15 November)
+    case "toImporter": return s.originalsSent ? b(`the original ${bills.en} are on their way to ${to.en}`, r === "importer" ? `أصول ${bill.ar} في طريقها إليكم` : `أصول ${bill.ar} في طريقها إلى ${imp.ar}`)
+      : b(`the original ${bills.en} come to ${to.en} by courier`, r === "importer" ? `تصلكم أصول ${bill.ar} بالبريد السريع` : `تصل أصول ${bill.ar} إلى ${imp.ar} بالبريد السريع`);
     case "importer": return r === "importer" ? b(`you have the original ${bills.en}`, `أصول ${bill.ar} لديكم`) : b(`${imp.en} has the original ${bills.en}`, `أصول ${bill.ar} لدى ${imp.ar}`);
     case "agent": return r === "agent" ? b(`an original ${bill.en} was handed in to you`, `سُلّم إليكم أصل من ${bill.ar}`) : b(`an original ${bill.en} was handed to ${agent.en}`, `سُلّم أصل من ${bill.ar} إلى ${agent.ar}`);
   }
@@ -104,7 +107,8 @@ export function originalsWhere(st: Pick<State, "orgs" | "docs"> & { bankSets?: B
     case "toBank": return r === "bank" ? b("On their way to you", "في طريقها إليكم") : b(`On their way to ${bank.en}`, `في طريقها إلى ${bank.ar}`);
     case "bank": return r === "bank" ? b("With you", "لديكم") : b(`With ${bank.en}`, `لدى ${bank.ar}`);
     case "viaBank": return b("Through the banks", "عبر البنوك");
-    case "toImporter": return r === "importer" ? b("On their way to you", "في طريقها إليكم") : b(`On their way to ${imp.en}`, `في طريقها إلى ${imp.ar}`);
+    case "toImporter": return s.originalsSent ? (r === "importer" ? b("On their way to you", "في طريقها إليكم") : b(`On their way to ${imp.en}`, `في طريقها إلى ${imp.ar}`))
+      : r === "importer" ? b("Coming to you by courier", "تصلكم بالبريد السريع") : b(`Coming to ${imp.en} by courier`, `تصل إلى ${imp.ar} بالبريد السريع`);
     case "importer": return r === "importer" ? b("With you", "لديكم") : b(`With ${imp.en}`, `لدى ${imp.ar}`);
     case "agent": return r === "agent" ? b("One handed in to you", "سُلّم إليكم أصل منها") : b(`One handed to ${agent.en}`, `سُلّم أصل منها إلى ${agent.ar}`);
   }

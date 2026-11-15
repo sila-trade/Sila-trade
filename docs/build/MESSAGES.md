@@ -473,11 +473,11 @@ for the file's particulars.
 | {name}: documents returned to the presenter · {file} | {name}: أُعيدت المستندات إلى مقدّمها · {file} | update |
 | {name}: documents returned to the seller · {file} | {name}: أُعيدت المستندات إلى البائع · {file} | update |
 | {name}: draft accepted, documents released to you · {file} | {name}: قُبلت الكمبيالة وأُفرج عن المستندات إليكم · {file} | update |
-| {name}: draft not accepted by you · {file} | {name}: لم تقبل الكمبيالة · {file} | update |
+| {name}: draft not accepted by you · {file} | {name}: لم تقبلوا الكمبيالة · {file} | update |
 | {name}: draft not paid at maturity · {file} | {name}: لم تُسدَّد الكمبيالة في موعد استحقاقها · {file} | decision, update |
 | {name}: draft paid · {file} | {name}: سُدّدت الكمبيالة · {file} | update |
 | {name}: draft protested, documents returned to the seller · {file} | {name}: احتُجّ على الكمبيالة وأُعيدت المستندات إلى البائع · {file} | update |
-| {name}: not paid by you · {file} | {name}: لم تسدّد · {file} | update |
+| {name}: not paid by you · {file} | {name}: لم تسدّدوا · {file} | update |
 | {name}: paid, documents released to you · {file} | {name}: سُدّدت وأُفرج عن المستندات إليكم · {file} | update |
 | {name}: proceeds remitted to the seller · {file} | {name}: حُوّلت الحصيلة إلى البائع · {file} | update |
 | {named} submitted · {file} | قُدّم {named} · {file} | received |

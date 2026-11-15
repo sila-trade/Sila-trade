@@ -2,7 +2,7 @@
 import { useSyncExternalStore } from "react";
 import { applyTariff, COMMANDS, type CommandName, Missing, type NewShipment, Refused, type Registration } from "./actions";
 import { reportProblem } from "../problems";
-import { recheck } from "./engine";
+import { openedSinceAsked, recheck } from "./engine";
 import { seed, VERSION } from "./seed";
 import { loadTariff, setRates } from "./tariff";
 import { setCountryRisk } from "./diligence";
@@ -266,10 +266,11 @@ export const instructBankOnGoods = (a: Actor, ...args: Args<"instructBankOnGoods
 /** A company registering itself (the demo's sign-up; live mode registers through the server's accounts). */
 export const registerCompany = async (r: Registration, invite?: string) => await command("registerCompany", null, r, invite);
 
-/** A request link opened for the first time: the link acts as the party it was sent to. */
+/** A request link opened for the first time, or for the first time since another document was asked on it (the core's
+ * own rule, engine.ts openedSinceAsked): the link acts as the party it was sent to. */
 export function openedLink(token: string) {
   const r = load().requests.find((x) => x.token === token);
-  if (!r || r.opened) return;
+  if (!r || openedSinceAsked(r)) return;
   command("openedLink", { org: r.to, person: "" }, token);
 }
 /** A supplier who answered a request link finishes the pre-filled sign-up. */
