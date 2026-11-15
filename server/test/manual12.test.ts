@@ -627,3 +627,14 @@ describe("a document dated after today says the date stops the signing (D547, M8
     expect(entryProblem("COO", e as never, tx)).toBe("The document is dated after today: correct the date to sign it.");
   });
 });
+
+describe("a broker's client card names what is still needed, never \"nothing outstanding\" beside its own to-do (D622, manual run 2 M23)", () => {
+  it("with no document missing it says only the open files; with some missing it counts them", async () => {
+    const { clientCardWords } = await import("@core/requests-words");
+    const none = clientCardWords({ open: 1, past: 0, outstanding: 0, now: Date.parse("2026-11-15T12:00:00Z") });
+    expect(none.open.en).toBe("1 open file");
+    expect(none.outstanding).toBeUndefined();
+    const some = clientCardWords({ open: 2, past: 0, outstanding: 3, now: Date.parse("2026-11-15T12:00:00Z") });
+    expect(some.outstanding?.en).toBe("3 documents still needed");
+  });
+});

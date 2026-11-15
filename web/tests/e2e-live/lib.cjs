@@ -631,10 +631,11 @@ async function layoutProblemsImpl(p) {
       if (el.scrollWidth > el.clientWidth + 2) out.push(`${tag(el)} cuts its text (${el.scrollWidth}px in ${el.clientWidth}px): ${el.innerText.replace(/\s+/g, " ").slice(0, 60)}`);
     }
     // an English text cut short in a box that runs right to left loses its start, not its end: it gives itself its own
-    // direction (dir="auto")
+    // direction (dir="auto", or unicode-bidi: plaintext, as every .truncate has)
     for (const el of document.querySelectorAll("main *")) {
       const c = getComputedStyle(el);
-      if (c.textOverflow !== "ellipsis" || c.direction !== "rtl" || !el.getClientRects().length || el.scrollWidth <= el.clientWidth + 2) continue;
+      // (unicode-bidi: plaintext gives the text its own direction, as dir="auto" does: globals.css .truncate)
+      if (c.textOverflow !== "ellipsis" || c.direction !== "rtl" || c.unicodeBidi === "plaintext" || !el.getClientRects().length || el.scrollWidth <= el.clientWidth + 2) continue;
       const text = el.innerText.replace(/\s+/g, " ").trim();
       if (/[A-Za-z]/.test(text) && !/[\u0600-\u06FF]/.test(text)) out.push(`${tag(el)} cuts the start of its English text on an Arabic page: ${text.slice(0, 60)}`);
     }

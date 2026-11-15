@@ -49,6 +49,18 @@ beforeEach(() => {
   st.benchmarks = { "841451-CN": { usdKg: 20, years: "2024–2025" } };
 });
 
+describe("why there is no price to compare (manual run 2, 15 November)", () => {
+  it("with the value complete and no exchange rate, says the rate, not the freight invoice", () => {
+    // an invoice in a currency the rate table doesn't have, the value otherwise complete (CIF: no freight owed)
+    const id = open();
+    send(id, "INV", { number: `NB-INV-${id}`, currency: "MYR", incoterm: "CIF Shuwaikh", total: 47000, grossKg: 2000, packages: 100,
+      lines: [{ ...fans("CN"), qty: 1000, unitPrice: 47, value: 47000, netKg: 1800, grossKg: 2000, packages: 100 }] });
+    packing(id, 1000);
+    expect(customsValue(st, file(id))).toMatchObject({ complete: true, rated: false });
+    expect(valueReview(st, file(id))!.lines[0].bench.text.en).toBe("No exchange rate for one of the file's currencies, so no CIF price to compare");
+  });
+});
+
 describe("the duty at stake, as the file pays duty", () => {
   it("on an ordinary file, the tariff's rate on the gap: (KWD 6.14 − 1.71) a kilo × 1,800 kg × 5%", () => {
     const id = open(); invoice(id); packing(id, 1000);

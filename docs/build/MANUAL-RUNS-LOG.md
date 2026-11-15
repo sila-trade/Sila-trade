@@ -54,7 +54,7 @@ listed by the role it has at arrival.
 
 ## Run 2: open account, sea, telex release, FOB Jebel Ali, Egyptian biscuits and wafers from a Dubai free-zone trader
 
-File SF-26-01001 on a fresh local database, 15 November; in progress. Done by hand so far: the importer (Reem) opened the
+File SF-26-01001 on a fresh local database, 15 November; finished the same day. Done by hand: the importer (Reem) opened the
 file in the wizard (a supplier in the Jebel Ali Free Zone, goods made in Egypt shipped from a free zone, biscuits and
 wafers by search, FOB, open account, paper bill with telex release, its own forwarder Al-Sour, broker chosen later); the
 GAFTA certificate and the health certificate came onto the checklist by themselves. The supplier (Al Rimal, on its link)
@@ -62,7 +62,11 @@ accepted the order, sent the proforma (reader right on all 14 fields), the comme
 certificate of origin and the health certificate. The forwarder (Al-Sour, on its link) booked, wrote to the supplier with
 the vessel and cut-off, gave the dates, sent the telex-release bill of lading (reader right on all 10 fields) and its
 freight invoice. The importer gave the file to its broker Al-Waha with customs' pre-arrival review on; the broker
-(Khalid) accepted. Next: arrival, the delivery order, the declaration, customs' pre-arrival desk, the release.
+(Khalid) accepted. Arrival was recorded (moved to 15 November so the file could go on; a run's own step); the forwarder
+sent the delivery order (DAB-DO-26-1104, issued by the line's agent Dar Al-Bahar); the declaration sheet was ready, the
+broker signed it and filed TD-26-1188410; customs' pre-arrival officer (Noura) read the file, its signals and questions;
+the release was recorded with customs' reference KWSWK-REL-26-552301. Every e-mail was read in English and Arabic; each
+party's screen in Arabic at phone width at every new state.
 
 Findings so far:
 - M13 (minor, plumbing): the supplier's e-mail after its proforma said "Upload what is asked above" with no list above.
@@ -82,6 +86,30 @@ Findings so far:
   sheet reads the origin claim for GCC goods only, so Arab goods read "None" whether or not their certificate bears the claim out.
 - M19 (minor, naming): Who's on this file called the forwarder "Forwarder and forwarder's agent"; the parties card,
   "Forwarder and agent at the port" (D617).
+- M20 (for the owner, who acts and the declaration): the bill is the line's own (Jebel Feeder Lines) and the delivery
+  order came from the line's agent (Dar Al-Bahar), but Sila made the Kuwaiti forwarder the file's agent at opening, told
+  it to issue the delivery order, and the declaration sheet names "Forwarder's agent: Al-Sour". The importer's Correct
+  the details has no field for the agent, so nobody on the file can put it right. A forwarder that books with a line
+  collects the line's delivery order for its client; it is the agent only when it issues the bill (a house bill). Asked:
+  whether the agent should be taken from the bill (its carrier's agent at the port of discharge) once the bill is in,
+  the forwarder staying the one asked to send the delivery order.
+- M21 (minor, wording): customs' value review said "Compared once the freight invoice is in" with the freight invoice in;
+  the price had no CIF figure because one of the file's currencies had no exchange rate. The reason now comes from the
+  value itself (customsValue): the freight invoice when the value is incomplete, the exchange rate otherwise (D620).
+- M22 (minor, layout): on an Arabic page every cut English name lost its start ("...per carton 190531" for "Sweet
+  biscuits, butter flavour, ..."): customs' goods rows and their price comparison. Every cut line now takes its own
+  direction (globals.css .truncate, so every page that cuts a line is covered) and aligns with the page (D621).
+- M23 (minor, wording): the broker's desk said of its client "1 open file · nothing outstanding" beside "1 ready to
+  declare". "Nothing outstanding" meant no document missing and read as nothing to do; the card now names only what is
+  still needed (requests-words.ts clientCardWords, D622).
+- M18 addition: customs' origin card says both "shipped from a free zone" (from the file) and "Not out of a free zone"
+  (from the supplier's company record, which names no free zone), as met.
+- Seen, not defects, noted for later: a delivery order with no date of its own takes the upload's time as its date; the
+  duty table shows 0% for the GAFTA lines without naming the agreement on the row; the broker's desk says "nothing
+  outstanding" beside "1 ready to declare"; the forwarder's link keeps the title "The delivery order" after it is sent;
+  the duty reads "—" locally because no exchange rates are loaded (the local copy, not the product); on a phone a " · "
+  between a text and a company's name can end a line, the name wrapping below (the broker's sheet's subtitle), as every
+  " · " in the app wraps: a change would touch some 86 places.
 - Seen, not a defect: the forwarder's link draws its secondary button (Upload) before its main one (message the
   supplier), the main one styled as such.
 

@@ -91,7 +91,7 @@ export type ValueFinding = { state: "ok" | "warn" | "bad" | "none"; text: Bi; st
 export function valueReview(st: State, s: Shipment) {
   const inv = docOf(st, s, "INV");
   if (!inv?.lines?.length) return undefined;
-  const currency = invoiceCurrency(st, s), uplift = cifUplift(st, s);
+  const currency = invoiceCurrency(st, s), uplift = cifUplift(st, s), cv = customsValue(st, s);
   const n = (x: number) => x.toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const money = (x: number) => b(`${HOME.currency.code} ${n(x)}`, `${n(x)} ${HOME.currency.ar}`);
   // (duty at stake in whole dinars, as the card's heading says it: one figure on the screen)
@@ -103,7 +103,10 @@ export function valueReview(st: State, s: Shipment) {
     const hs6 = l.hs.replace(/\D/g, "").slice(0, 6);
     const from = land(l.origin);
     let bench: ValueFinding;
-    if (uplift === undefined) bench = { state: "none", text: b("Compared once the freight invoice is in: the benchmark is a CIF price", "يُقارن حين تصل فاتورة الشحن: السعر المرجعي سعر CIF") };
+    // (why there's no CIF price to compare, as the value itself says: its freight still owed, or a currency without an
+    // exchange rate; manual run 2, 15 November, read "once the freight invoice is in" with the freight invoice in)
+    if (uplift === undefined) bench = { state: "none", text: !cv.complete ? b("Compared once the freight invoice is in: the benchmark is a CIF price", "يُقارن حين تصل فاتورة الشحن: السعر المرجعي سعر CIF")
+      : b("No exchange rate for one of the file's currencies, so no CIF price to compare", "لا سعر صرف لإحدى عملات الملف، فلا سعر CIF للمقارنة") };
     else if (!hasRate(l.currency ?? currency)) bench = { state: "none", text: b(`No exchange rate for ${l.currency ?? currency}`, `لا سعر صرف لعملة ${l.currency ?? currency}`) };
     else if (!lineKg(l)) bench = { state: "none", text: b("No net weight on the invoice or packing list line to compare a price per kilo", "لا وزن صافياً في بند الفاتورة أو قائمة التعبئة لمقارنة السعر للكيلو") };
     else {

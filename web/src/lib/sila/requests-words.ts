@@ -74,7 +74,9 @@ export function clientCardWords({ open, past, outstanding, invited, now }: { ope
   return {
     open: open === 0 ? b("No open files", "لا ملفات مفتوحة") : b(`${open} open file${open === 1 ? "" : "s"}`, arOpenFiles(open)),
     past: open === 0 && past > 0 ? b(`${past} past file${past === 1 ? "" : "s"}`, arN(past, ["ملف سابق واحد", "ملفان سابقان", "ملفات سابقة", "ملفاً سابقاً"])) : undefined,
-    outstanding: open > 0 ? (outstanding ? b(`${outstanding} document${outstanding === 1 ? "" : "s"} still needed`, `مطلوب بعد: ${arDocs(outstanding)}`) : b("nothing outstanding", "لا شيء مطلوب")) : undefined,
+    // what is still needed only: "nothing outstanding" beside the card's own "1 ready to declare" read as nothing to do
+    // (manual run 2, M23)
+    outstanding: open > 0 && outstanding > 0 ? b(`${outstanding} document${outstanding === 1 ? "" : "s"} still needed`, `مطلوب بعد: ${arDocs(outstanding)}`) : undefined,
     invited: invited ? b(`Invited ${relDays(invited, "en", now)}: waiting for it to register and appoint you`, `دُعي ${relDays(invited, "ar", now)}: بانتظار تسجيله وتفويضكم`) : undefined,
     more: (n: number) => b(`and ${n} more`, `و${arN(n, ["ملف آخر", "ملفان آخران", "ملفات أخرى", "ملفاً آخر"])}`),
   };
