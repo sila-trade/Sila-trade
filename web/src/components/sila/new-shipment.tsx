@@ -453,7 +453,7 @@ function Wizard() {
               {buyerCarries(incoterm) && <div className="max-w-sm">
                 <label className={label} htmlFor="forwarder">{say(WIZARD_UI.yourForwarderIfYouVe)}</label>
                 <select id="forwarder" value={f.forwarder} onChange={(e) => set({ forwarder: e.target.value })} className={field}><option value="">{say(WIZARD_UI.noneOrNotYet)}</option>{forwarders.map((o) => <option key={o.id} value={o.id}>{L(o.short)}</option>)}<option value="__new">{say(WIZARD_UI.aNewForwarder)}</option></select>
-                <p className="mt-1 text-[12px] text-faint">{say(openingWords.ownRequest(fwdAsk(mode)))}</p>
+                {fwdAsk && <p className="mt-1 text-[12px] text-faint">{say(openingWords.ownRequest(fwdAsk))}</p>}
                 {f.forwarder === "__new" && <div className="mt-2 grid gap-2">
                   <div><label className={label} htmlFor="fwd-name">{say(WIZARD_UI.forwarderSCompanyName)}</label><input id="fwd-name" autoComplete="off" value={f.fwdName} onChange={(e) => set({ fwdName: e.target.value })} className={field} /></div>
                   <div><label className={label} htmlFor="fwd-email">{say(UI.itsEmail)}</label><input id="fwd-email" autoComplete="off" type="email" value={f.fwdEmail} onChange={(e) => set({ fwdEmail: e.target.value })} className={cx(field, "ltr")} placeholder="ops@forwarder.com" /></div>
@@ -542,7 +542,7 @@ function Wizard() {
                   {/* each further supplier: its own invoice, asked as the file opens, on its own link (D248) */}
                   {others.map((_, k) => <li key={`other-${k}`} className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{say(ow.asked(otherName(k)))}</li>)}
                   {/* the importer's forwarder books once the deal stands: after the proforma, the credit, or the payment in advance */}
-                  {fwdName && mode && <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{say(openingWords.forwarderAsked(fwdName, fwdAsk(mode), f.payment))}</li>}
+                  {fwdName && mode && fwdAsk && <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{say(openingWords.forwarderAsked(fwdName, fwdAsk, f.payment))}</li>}
                   {/* an eBL: who it passes through registers from its link (policy: mustRegister); everyone else works from links */}
                   {mode === "sea" && f.bill === "ebl" && <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{f.payment === "lc" || f.payment === "cad"
                     ? say(WIZARD_UI.theBillOfLadingIs)

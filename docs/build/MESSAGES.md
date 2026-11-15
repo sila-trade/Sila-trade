@@ -812,9 +812,9 @@ for the file's particulars.
 | Also needed: invoice {n} its packing list and certificate of origin · {file} | مطلوب أيضاً: الفاتورة {n} وقائمة تعبئتها وشهادة منشئها · {file} | request |
 | Also needed: Packing list · {file} | مطلوب أيضاً: قائمة التعبئة · {file} | documents_asked |
 | Amendment {n} to letter of credit {ref} | التعديل {n} على الاعتماد {ref} | notice only |
-| Amendment {n} to letter of credit {ref} · {file} | التعديل {n} على الاعتماد {ref} · {file} | documents_asked |
+| Amendment {n} to letter of credit {ref} · {file} | التعديل {n} على الاعتماد {ref} · {file} | amendment |
 | Amendment {n} to letter of credit {ref}, corrected | التعديل {n} على الاعتماد {ref}، مصحّحاً | notice only |
-| Amendment {n} to letter of credit {ref}, corrected · {file} | التعديل {n} على الاعتماد {ref}، مصحّحاً · {file} | documents_asked |
+| Amendment {n} to letter of credit {ref}, corrected · {file} | التعديل {n} على الاعتماد {ref}، مصحّحاً · {file} | amendment |
 | Arab certificate of origin (GAFTA) needs correction · {file} | شهادة المنشأ العربية (منطقة التجارة الحرة العربية) بحاجة إلى تصحيح · {file} | correction, update |
 | B/L needs correction · {file} | سند الشحن بحاجة إلى تصحيح · {file} | correction |
 | Bill of exchange needs correction · {file} | الكمبيالة بحاجة إلى تصحيح · {file} | correction |

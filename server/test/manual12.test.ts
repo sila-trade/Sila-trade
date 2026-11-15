@@ -7,6 +7,7 @@ import { makers, packedLines, sheetDuty, sheetRows, sheetSource } from "@core/fi
 import { banksToName, brokersToName, goodToAdd, goodToAddFrom, goodsLines } from "@core/engine";
 import { checklistCard } from "@core/checklist-card";
 import { roleOn } from "@core/parties-card";
+import { roleIn } from "@core/inbox";
 import { signalsOf } from "@core/signals";
 import { overviewWords } from "@core/file-words";
 import { ownFilePage } from "@core/own-page";
@@ -18,7 +19,11 @@ import { canUndoReview } from "@core/policy";
 import { collectionInstructionCard, orderAnswerCard } from "@core/party-cards";
 import { collectionCard } from "@core/bank-card";
 import { collectionStepsWords } from "@core/bank-words";
-import { openedSinceAsked } from "@core/engine";
+import { forwarderAsks, issuerOf, openedSinceAsked, supplierChoices, UNNAMED_AGENT } from "@core/engine";
+import { openingWords } from "@core/goods-words";
+import { askedBrief } from "@core/view";
+import { briefCard } from "@core/requests-card";
+import { stepsOf } from "@core/process";
 import { payBankLabels, standsInBlock } from "@core/entry-words";
 import { emptyForm, wizardModel } from "@core/wizard-page";
 import { extrasFor, fileRoleOf } from "@core/library";
@@ -308,6 +313,62 @@ describe("a notice that asks for documents names each, as its e-mail says they a
       expect(m.lines?.map((x) => x.en)).toHaveLength(n);
       expect(m.lines?.map((x) => x.en).join()).not.toMatch(/Freight invoice/);
     }
+  });
+  it("the supplier, once its proforma is in, is told each document still to send by name (manual run 2, 15 November)", () => {
+    const id = open({ incoterm: "FOB Ningbo", forwarder: "wafra", payment: "open" });
+    COMMANDS.answerOrder(st, actor("ningbo"), id, true);
+    if (item(id, "PROFORMA") && !item(id, "PROFORMA")!.doc) send(id, "PROFORMA", { number: "PF-26-3", total: 1000, currency: "USD" });
+    const m = st.mails.find((x) => x.to === "ningbo" && x.shipment === id && /has your proforma/.test(x.subject.en))!;
+    const n = Number(m.body!.en.match(/^(\d+) documents? to send/)![1]);
+    expect(m.lines?.map((x) => x.en)).toHaveLength(n);
+    expect(m.lines?.map((x) => x.en)).toContain("Commercial invoice");
+  });
+});
+
+describe("who issues a row is said one way by every reader (engine.ts issuerOf; manual run 1, M3)", () => {
+  it("before an agent is named, the broker's preview names the shipping agent for the delivery order, as the steps do", () => {
+    const id = COMMANDS.createShipment(st, imp, { mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CFR Shuwaikh",
+      codes: ["940542000000"], share: true, broker: "mirqab", payment: "open", billKind: "paper" }) as string;
+    const s = file(id), dO = s.checklist.find((i) => i.type === "DO")!;
+    expect(s.agent).toBeUndefined();
+    expect(issuerOf(s, dO)).toBe(UNNAMED_AGENT);
+    const brief = askedBrief(st, s);
+    const entry = brief.docs!.find((d) => d.items.some((x) => x.en === "Delivery order"))!;
+    expect(entry.owner).toBe(UNNAMED_AGENT);
+    expect(entry.who?.en).toBe("Shipping agent");
+    expect(briefCard(st, brief, Date.parse(AT)).docs.find((d) => d.data.owner === UNNAMED_AGENT)?.who.en).toBe("Shipping agent");
+    // and the importer's steps give the arrival to the same party
+    expect(stepsOf(s, Date.parse(AT), true, [], st.docs).find((x) => x.key === "arrival")?.who).toEqual([UNNAMED_AGENT]);
+  });
+});
+
+describe("what the importer's forwarder is asked for is said as it is asked (engine.ts forwarderAsks; manual run 2)", () => {
+  // the wizard's "what happens" sentence and the file's own request to the forwarder, both from the one rule: a
+  // forwarder in Kuwait is the file's agent and issues the delivery order; one abroad leaves it to the agent its bill names
+  const ask = (id: string, org: string) => st.requests.find((r) => r.shipment === id && r.to === org)?.keys.map((k) => file(id).checklist.find((i) => i.key === k)!.label.en) ?? [];
+  const sup = () => supplierChoices(st, "gulf").find((o) => o.id === "ningbo")!.id;
+  it.each([["in Kuwait", "KW"], ["abroad", "AE"]])("a forwarder %s: the wizard names what the file asks of it once the proforma is in", (_, country) => {
+    const fwd = country === "KW" ? "wafra" : COMMANDS.inviteOrg(st, imp, "Gulfstream Freight FZE", "AE", "ops@gulfstream.ae", "forwarder") as string;
+    const f = { ...emptyForm(), exporter: sup(), codes: ["940542000000"], mode: "sea" as const, incoterm: "FOB", payment: "open" as const, bill: "paper" as const, post: "shuwaikh", forwarder: fwd };
+    const m = wizardModel(st, "gulf", f, "");
+    const id = open({ incoterm: "FOB Ningbo", forwarder: fwd, payment: "open", billKind: "paper" });
+    COMMANDS.answerOrder(st, actor("ningbo"), id, true);
+    if (item(id, "PROFORMA") && !item(id, "PROFORMA")!.doc) send(id, "PROFORMA", { number: "PF-26-3", total: 1000, currency: "USD" });
+    const asked = ask(id, fwd);
+    expect(asked).toEqual(forwarderAsks(file(id)).map((i) => i.label.en));
+    expect(asked).toEqual(country === "KW" ? ["Bill of lading", "Delivery order"] : ["Bill of lading"]);
+    const said = openingWords.forwarderAsked("X", m.fwdAsk!, "open").en;
+    expect(said).toBe(`The forwarder, X, is asked for ${asked.map((a) => `the ${a.toLowerCase()}`).join(" and ")} once the supplier's proforma invoice is in, and for its freight invoice once the goods are loaded.`);
+  });
+});
+
+describe("a party's role on the file is named one way on every page (parties-card.ts roleOn; manual run 2)", () => {
+  it("a forwarder in Kuwait that is also the agent at arrival: one role, the same in the inbox", () => {
+    const id = open({ incoterm: "FOB Ningbo", forwarder: "wafra", payment: "open", billKind: "paper" });
+    const s = file(id);
+    expect(s.agent).toBe("wafra");
+    expect(roleOn(st, s, "wafra").en).toBe("Forwarder and agent at the port");
+    for (const o of [s.importer, s.exporter, s.broker!, "wafra"]) expect(roleIn(st, "gulf", s, o)).toEqual(roleOn(st, s, o));
   });
 });
 

@@ -2,9 +2,9 @@ import { hasArrived } from "./arrival";
 import type { Bi } from "../i18n";
 import { HOME } from "./home";
 import { clock, demoHash, digest, eblOn, fabricating, newId } from "./env";
-import { agentName, agentRole, docRef, eblBill, HOUSE_BILLS, approvedBody, APPROVED_BODIES, CARRIAGE_TYPES, TITLE_BILLS, SEA_BILLS, LADING_DOCS, transportRow, transportRowType, transportDocType, COUNTRY, DOC, docOn, entryKind, GCC, GMARK_LIST2, GOODS, incotermOf, MEAT_HS, nthOf, onList, originGroup, PAPER_TYPES, POSTS, RULES, sellerCarries, termsOf, TRANSPORT_ITEMS } from "./catalog";
+import { agentName, agentRole, docRef, hasAgent, eblBill, HOUSE_BILLS, approvedBody, APPROVED_BODIES, CARRIAGE_TYPES, TITLE_BILLS, SEA_BILLS, LADING_DOCS, transportRow, transportRowType, transportDocType, COUNTRY, DOC, docOn, entryKind, GCC, GMARK_LIST2, GOODS, incotermOf, MEAT_HS, nthOf, onList, originGroup, PAPER_TYPES, POSTS, RULES, sellerCarries, termsOf, TRANSPORT_ITEMS } from "./catalog";
 import { agencyName, agencyRef, barredBy, dutyLine, hasRate, type KwLine, lineName, lineOf, nameFileGoods, tariffLines, tariffReady, toKwd } from "./tariff";
-import type { BlForm, BlKind, Check, ChecklistItem, Collection, Doc, DocType, Goods, ItemState, LedgerEvent, Line, Measure, Milestone, Org, Originals, Payment, Request, Rule, Shipment, Stage, State } from "./types";
+import type { BlForm, BlKind, Check, ChecklistItem, Collection, Doc, DocType, Goods, ItemState, LedgerEvent, Line, Measure, Milestone, Mode, Org, Originals, Payment, Request, Rule, Shipment, Stage, State } from "./types";
 import { listBi, lowerFirst, arDocs, enDocs, noStop, owns, upperFirst, listIn } from "../i18n";
 import { dayStart, fmtDate, kwDay, kwDays } from "../format";
 import { authorityOf, BODY, BODY_BY_KGAC, type BodyId, bodyName, type Cite, cite, citeText, goodsOfNumber, isFoodBy, numbersOf } from "./law";
@@ -809,6 +809,13 @@ export const byArrival = <T extends { eta?: string }>(files: T[]) => [...files].
 export const isOverdue = (it: ChecklistItem, now: number) => (it.state === "to_submit" || it.state === "needs_correction") && !!it.dueAt && kwDay(it.dueAt) < kwDay(now);
 export const isOpen = (it: ChecklistItem) => it.state === "to_submit" || it.state === "needs_correction";
 /**
+ * What the importer's forwarder is asked for when it books: what it issues that is still open, all but its freight
+ * invoice, asked once the goods are loaded (actions.ts askFreight). One rule for every ask and for the new-file wizard's
+ * sentence (manual run 2, 15 November: the wizard named the freight invoice, the ask named the delivery order).
+ */
+export const forwarderAsks = (s: Pick<Shipment, "checklist" | "exporter"> & Partial<Pick<Shipment, "forwarder">>): ChecklistItem[] =>
+  s.forwarder && s.forwarder !== s.exporter ? s.checklist.filter((i) => i.owner === s.forwarder && isOpen(i) && i.type !== "FREIGHT") : [];
+/**
  * Why an item is back with its sender, while it is: a correction asked, or what customs asked it for while it is still
  * to come. A corrected one keeps its old reason on record, never shown as if it still stood (R21: a CMR whose weights
  * were put right, sent again after the truck changed, read the old mismatch in its dialog).
@@ -1511,9 +1518,10 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
         // (read by every party on the file, the importer among them: the fact, by the licence's number, naming no one)
         detail: !named ? b(`The consignee on the ${lowerFirst(docOn(s, tr.type, "short").en)} isn't the holder of import licence ${il.number}`, `المرسل إليه في ${docOn(s, tr.type, "short").ar} ليس صاحب رخصة الاستيراد ${il.number}`)
           : held && !toShipper && !toBank && tr.consignee !== s.importer ? b(`To order, held by ${imp?.en}; licence ${il.number} valid`, `لأمر، وهي لدى ${imp?.ar}؛ الرخصة ${il.number} سارية`)
-          // (endorsed once it is: the eBL reached the importer, or the couriered originals did; until then "to be
-          // endorsed", run 1 of the manual runs, 15 November, read "endorsed to" before anyone had)
-          : toShipper ? ((done) => b(`To the shipper's order, ${done ? "endorsed" : "to be endorsed"} ${viaBanks && !reached ? "through the banks " : ""}to ${imp?.en}${viaBanks && !reached ? (s.payment === "cad" ? " once paid" : " once the bank releases it") : !done && !tr.ebl ? ", original by courier" : ""}; licence ${il.number} valid`, `لأمر الشاحن، ${done ? "ومظهَّرة" : "وتُظهَّر"} ${viaBanks && !reached ? "عبر البنوك " : ""}إلى ${imp?.ar}${viaBanks && !reached ? (s.payment === "cad" ? " عند الدفع" : " بعد إفراج البنك عنها") : !done && !tr.ebl ? "، والأصل بالبريد السريع" : ""}؛ الرخصة ${il.number} سارية`))(reached || (!viaBanks && !tr.ebl && !!s.originals?.receivedAt))
+          // how title passes, never where the bill is now: that is the originals' row's to say, from the one answer for it
+          // (bills.ts originalsAt); run 1 of the manual runs, 15 November, read "endorsed to" here before anyone had
+          : toShipper ? b(`To the shipper's order, passing to ${imp?.en} by endorsement${viaBanks ? (s.payment === "cad" ? " through the banks once paid" : " through the banks once the bank releases it") : !tr.ebl ? ", the original by courier" : ""}; licence ${il.number} valid`,
+            `لأمر الشاحن، وتنتقل إلى ${imp?.ar} بالتظهير${viaBanks ? (s.payment === "cad" ? " عبر البنوك عند الدفع" : " عبر البنوك بعد إفراج البنك عنها") : !tr.ebl ? "، والأصل بالبريد السريع" : ""}؛ الرخصة ${il.number} سارية`)
           : toBank && !negotiable ? b(`Consigned to ${st.orgs[bank!]?.short.en}, ${s.payment === "lc" ? "the credit's bank" : "the collecting bank"}, which gives its release for ${imp?.en}${s.payment === "cad" ? " once paid" : ""}; licence ${il.number} valid`, `مرسلة إلى ${st.orgs[bank!]?.short.ar}، ${s.payment === "lc" ? "بنك الاعتماد" : "البنك المحصِّل"}، الذي يعطي إفراجه لصالح ${imp?.ar}${s.payment === "cad" ? " عند الدفع" : ""}؛ الرخصة ${il.number} سارية`)
           : toBank ? (s.payment === "lc" ? b(`To the order of ${st.orgs[bank!]?.short.en}, the credit's bank, which endorses it to ${imp?.en}; licence ${il.number} valid`, `لأمر ${st.orgs[bank!]?.short.ar}، بنك الاعتماد، ويظهّرها إلى ${imp?.ar}؛ الرخصة ${il.number} سارية`)
             : b(`To the order of ${st.orgs[bank!]?.short.en}, the collecting bank, which endorses it to ${imp?.en} once paid; licence ${il.number} valid`, `لأمر ${st.orgs[bank!]?.short.ar}، البنك المحصِّل، ويظهّرها إلى ${imp?.ar} عند الدفع؛ الرخصة ${il.number} سارية`))
@@ -2718,6 +2726,27 @@ export function houseBillExpected(st: Pick<State, "docs" | "orgs">, s: Pick<Ship
 /** Who issues the file's delivery order at arrival, by role (catalog.ts agentName). */
 // (a forwarder's own bill counts as one before it is in: the agent it names is told so as the bill comes in, run J)
 export const agentOf = (st: Pick<State, "docs" | "orgs">, s: Pick<Shipment, "bl" | "checklist" | "mode"> & Partial<Pick<Shipment, "forwarder">>): Bi => agentName(s.mode, houseBillExpected(st, s));
+/** A step's or a row's party when the file doesn't name it yet: the carrier's agent, before the booking names one
+ * (named for a reader by agentOf). */
+/**
+ * The file's agent as it opens: by sea or air, a forwarder in Kuwait issues the delivery order for its own bill at arrival;
+ * one abroad has an agent here, whom its transport document names. One rule for the opening (actions.ts createShipment)
+ * and the new-file wizard's preview of who is asked for what.
+ */
+export const agentAtOpening = (mode: Mode, forwarder: string | undefined, country: string | undefined): string | undefined =>
+  hasAgent(mode) && forwarder && country === HOME.country ? forwarder : undefined;
+export const UNNAMED_AGENT = "~agent";
+/** What the carrier's agent gives the file as the goods arrive: the arrival notice, the delivery order, the papers of a
+ * transit or a temporary entry, the master bill under a house bill. */
+export const AGENT_ISSUES: DocType[] = ["ARRIVAL", "DO", "PRE", "TEMP", "MASTER"];
+/**
+ * Who issues an item into the file. What the carrier's agent issues is held, until the file names the agent, by whoever
+ * collects it meanwhile (ownerOf: the broker or the importer, who may upload it), yet it is still the agent's to issue:
+ * every reader that says who sends a row asks this, never the row's holder (manual run 1, 15 November: the broker's
+ * preview said the importer sends the delivery order where the importer's own file says the shipping agent does).
+ */
+export const issuerOf = (s: Pick<Shipment, "agent">, i: Pick<ChecklistItem, "type" | "owner" | "doc">): string =>
+  !s.agent && !i.doc && AGENT_ISSUES.includes(i.type) ? UNNAMED_AGENT : i.owner;
 /** The file's agent at arrival as a role, as the parties are listed: under a forwarder's house bill the forwarder's agent,
  * else the carrier's ("Airline's cargo agent", "Shipping agent"); run J, 10 November. */
 export const agentRoleOf = (st: Pick<State, "docs" | "orgs">, s: Pick<Shipment, "bl" | "checklist" | "mode"> & Partial<Pick<Shipment, "forwarder">>): Bi =>

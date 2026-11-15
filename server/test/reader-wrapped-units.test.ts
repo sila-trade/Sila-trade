@@ -29,3 +29,31 @@ describe("an invoice whose units wrap under its figures", () => {
     expect(lines[1]).toMatchObject({ desc: "Glazed ceramic wall tiles 300 x 600 mm, 8 tiles (1.44 m2) per box", hs: "690722000000", qty: 300, unit: "boxes", value: 2160, packages: 300 });
   });
 });
+
+// A certificate whose every column wraps on one row (manual run 2, 15 November: a GAFTA certificate of origin and a
+// health certificate for biscuits and wafers): the marks' "1400" under the marks, "carton" under the description and
+// "cartons" under the packages. Each wrap had its own rule, none covered the three together: the table ended under the
+// first line, the certificate read one line of two, and the health certificate covered the first line's 900 cartons of
+// 1,400.
+const certificate = (kind: "origin" | "certificate") => readRows(kind, [
+  line(571, [["Gross", 529, 551]]),
+  line(567, [["Marks", 45, 68], ["Description", 203, 244], ["HS code", 418, 448], ["Packages", 474, 510]]),
+  line(562, [["kg", 542, 551]]),
+  line(544, [["BAYAN / KUWAIT / RFT-1104 / 1-", 45, 183], ["Sweet biscuits, butter flavour, 24 x 150 g per", 203, 394], ["190531", 418, 447], ["900", 492, 510], ["3,780", 525, 551]]),
+  line(533, [["1400", 45, 66], ["carton", 203, 230], ["cartons", 477, 510]]),
+  line(514, [["BAYAN / KUWAIT / RFT-1104 / 1-", 45, 183], ["Wafers, chocolate cream, 24 x 45 g per carton", 203, 403], ["190532", 418, 449], ["500", 492, 510], ["760", 533, 551]]),
+  line(503, [["1400", 45, 66], ["cartons", 477, 510]]),
+  line(472, [["The products described above were produced under official control, inspected before export, and found fit for", 45, 551]]),
+], undefined);
+
+describe("a certificate whose marks, description and packages wrap on one row", () => {
+  it("reads both lines whole, and covers the packages of both", () => {
+    // the certificate of origin's goods, each line whole
+    expect((certificate("origin").lines ?? []).map(plain)).toEqual([
+      { desc: "Sweet biscuits, butter flavour, 24 x 150 g per carton", hs: "190531" },
+      { desc: "Wafers, chocolate cream, 24 x 45 g per carton", hs: "190532" },
+    ]);
+    // the health certificate's packages: both lines'
+    expect(certificate("certificate").covers?.packages?.value).toBe(1400);
+  });
+});

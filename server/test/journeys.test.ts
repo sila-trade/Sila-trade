@@ -15,7 +15,7 @@ import { agenciesAct, resetEnv, setEnv, withEnv } from "@core/env";
 import { fileContacts, planFor, type Plan } from "@core/plan";
 import { originalsOwed } from "@core/originals";
 import { guaranteeStage, originalsAt } from "@core/bills";
-import { fileViewHere, pageNames, pageThings, partyFilePage } from "@core/file-page";
+import { fileViewHere, guideSteps, pageNames, pageThings, partyFilePage } from "@core/file-page";
 import { ownFilePage } from "@core/own-page";
 import { customsFilePage } from "@core/customs-page";
 import { declarationSheetPage } from "@core/declaration-page";
@@ -31,7 +31,7 @@ import { agencyDesk, customsDesk } from "@core/desk-groups";
 import { ALL_POSTS, packRowCard } from "@core/customs-card";
 import { isOpenForCustoms, sharedAt } from "@core/brief";
 import { cardWords, pageSeen, pageWords, type PageBlock } from "@core/page";
-import { fmtDate } from "../../web/src/lib/format";
+import { fmtDate, kwDay, kwStart } from "../../web/src/lib/format";
 import { OTHER_MODES_WORDS } from "@core/mode-words";
 import { creditCancelWords } from "@core/acts-words";
 import { agencyChecks, agencyFiles, agencyItems, agencyScope, checkSummary, finalFor, forAgency, isRefusal, needsBooking, outcomesOf, suggestPath } from "@core/agency";
@@ -542,6 +542,9 @@ const factsOfCombo = (c: Combo, codes: string[]) => ({ kw: tariffLines(codes.map
 const on = (part: string) => (part === PART.split(":")[0] ? describe : describe.skip);
 const DAY = 86_400_000, AT = Date.parse("2026-10-01T09:00:00.000Z"), ETD = AT + 10 * DAY, ETA = AT + 30 * DAY;
 const iso = (t: number) => new Date(t).toISOString();
+// (a day typed in a date field, as the field sends it: the start of that Kuwait day, sailing.tsx onDay; manual run 2,
+// 15 November: the walks gave the sailing a time of day and never met the form the screens keep it in)
+const field = (t: number) => kwStart(kwDay(t));
 const words = { L: (b: { en: string }) => b.en, lang: "en" as const, tx: (en: string) => en };
 const arabic = { L: (b: { ar: string }) => b.ar, lang: "ar" as const, tx: (_en: string, ar: string) => ar };
 const TRANSPORT = ["BL", "SWB", "EBL", "AWB", "CMR", "HAWB", "HBL", "FBL"];
@@ -1250,6 +1253,14 @@ function screens(where: string, notices: State["notices"], mails: State["mails"]
       // (its step too, in both languages, as the page leads with it: D474's eBL named a bill of lading in a step)
       if (seen) { const pa = planOf(org, arabic), step = p ? [{ screen: "step, its heading and line", words: { en: `${p.title}\n${typeof p.body === "string" ? p.body : ""}`, ar: pa ? `${pa.title}\n${typeof pa.body === "string" ? pa.body : ""}` : "" } }] : [];
         textFaults(where, owns(nm(org)), [...step, ...ownWords(org)], { self: org, reader: org, arabic: true }); } }
+    // its steps in the one order the whole file has them, whatever it is not shown (manual runs 1 and 2, 15 November:
+    // the broker, shown neither the proforma nor when the documents came in, read the loading above the order's acceptance)
+    { const v = view(org), seen = v.shipments.find((x) => x.id === s.id);
+      if (seen) {
+        const whole = stepsOf(s, now, !creditPending(st, s), st.bankSets ?? [], st.docs).map((x) => x.key), mine = guideSteps(v, seen, org, now).map((x) => x.key);
+        const at = mine.map((k) => whole.indexOf(k)).filter((i) => i >= 0);
+        if (at.some((i, n) => n > 0 && i < at[n - 1])) problems.push(`${where}: ${owns(nm(org))} steps run ${mine.join(" > ")}; the file's ${whole.join(" > ")}`);
+      } }
     // its file's page as data (file-page.ts), as it reads it in each language: nothing said twice on the page, no row
     // saying its day in its heading and again on its line (run K3 on Test, 10 November)
     { const pa = planOf(org, arabic), v = view(org), seen = v.shipments.find((x) => x.id === s.id);
@@ -2260,7 +2271,7 @@ function moveOnce(): boolean {
   // the party that books the carriage moves the sailing a week later before the goods are loaded
   const booker = sellerCarries(s.incoterm) ? s.exporter : s.forwarder ?? imp;
   if (pace === "dates-moved" && !turned && s.etd && s.eta && !transportIn && now < Date.parse(s.etd) && st.orgs[booker] && canDate(s, actor(booker))) {
-    taking(booker, "moves the sailing a week later", () => COMMANDS.updateDates(st, actor(booker), id, iso(Date.parse(s.etd!) + 7 * DAY), iso(Date.parse(s.eta!) + 7 * DAY))); return true;
+    taking(booker, "moves the sailing a week later", () => COMMANDS.updateDates(st, actor(booker), id, field(Date.parse(s.etd!) + 7 * DAY), field(Date.parse(s.eta!) + 7 * DAY))); return true;
   }
   // the parties write to each other about the file: the importer to its supplier, which answers; then to its broker
   if (pace === "messages" && st.orgs[s.exporter]) {
@@ -2493,7 +2504,7 @@ function moveOnce(): boolean {
   for (const org of [s.forwarder, imp]) {
     if (!org || s.etd || (org === imp && how.books === "later" && !s.forwarder) || planOf(org)?.title !== "Book the carriage") continue;
     const etd = Math.max(ETD, now + 5 * DAY);
-    doing(org, "books the carriage and adds its dates", () => COMMANDS.updateDates(st, actor(org), id, iso(etd), iso(etd + 20 * DAY))); return true;
+    doing(org, "books the carriage and adds its dates", () => COMMANDS.updateDates(st, actor(org), id, field(etd), field(etd + 20 * DAY))); return true;
   }
   // under C and D terms the supplier books: it names its forwarder, or by sea the shipping line, for its transport document
   const own = s.checklist.find((i) => TRANSPORT.includes(i.type) && i.owner === s.exporter && isOpen(i) && !i.doc);
@@ -2529,7 +2540,7 @@ function moveOnce(): boolean {
   // on the file (the agent at arrival, the importer's forwarder, or the supplier that books the carriage), as its screen offers it
   const mover = s.agent ?? s.forwarder ?? (sellerCarries(s.incoterm) ? s.exporter : undefined);
   if (pace === "arrival-moves" && !turned && mover && st.orgs[mover] && s.checklist.some((i) => TRANSPORT.includes(i.type) && !!i.doc) && canDate(s, actor(mover)) && now < arrival()) {
-    taking(mover, "moves the arrival ten days later", () => COMMANDS.updateDates(st, actor(mover), id, undefined, iso(arrival() + 10 * DAY))); return true;
+    taking(mover, "moves the arrival ten days later", () => COMMANDS.updateDates(st, actor(mover), id, undefined, field(arrival() + 10 * DAY))); return true;
   }
   // the importer cancels the file once the supplier's first document is in: the order fell through
   if (pace === "cancelled" && !turned && s.checklist.some((i) => i.owner === s.exporter && !!i.doc) && !rules.eblLive(st, s)) { taking(imp, "cancels the file", () => COMMANDS.cancelShipment(st, actor(imp), id, "The order fell through")); return true; }
@@ -2808,7 +2819,7 @@ function moveOnce(): boolean {
     // as in practice, after its broker filed the declaration where the broker still has that to do
     if (p?.primary?.kind === "released" && org === file().importer && (file().declaration.state === "filed" || !file().broker || planOf(file().broker!)?.tone !== "do")) { doing(org, "marks the goods released by customs", () => COMMANDS.recordRelease(st, actor(org), id)); return true; }
     // the arrival date the transport document didn't give: the importer adds it from the carrier's notice
-    if (p?.tone === "do" && p.primary?.kind === "link" && p.primary.href === "#dates" && org === file().importer) { doing(org, "adds when the goods arrive", () => COMMANDS.updateDates(st, actor(org), id, undefined, iso(Math.max(ETA, Date.parse(file().etd ?? iso(ETD)) + 20 * DAY)))); return true; }
+    if (p?.tone === "do" && p.primary?.kind === "link" && p.primary.href === "#dates" && org === file().importer) { doing(org, "adds when the goods arrive", () => COMMANDS.updateDates(st, actor(org), id, undefined, field(Math.max(ETA, Date.parse(file().etd ?? iso(ETD)) + 20 * DAY)))); return true; }
     if (p?.tone === "do" && p.primary?.kind === "link" && p.primary.href === "#originals") {
       // (or has the bill released by telex at origin, in place of a courier)
       if (pace === "telex-released" && !turned && rules.canReleaseByTelex(st, file(), actor(org))) { turned = true; doing(org, "has the bill released by telex", () => COMMANDS.releaseByTelex(st, actor(org), id, `TLX-${step}`)); return true; }

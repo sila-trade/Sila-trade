@@ -306,7 +306,8 @@ describe("the documents the seller is asked for once its proforma is in, by when
     COMMANDS.answerOrder(st, sup, id, true);
     send(id, sup, "PROFORMA", { number: "PI-8", date: "2026-10-01", currency: "USD", incoterm: "CFR", total: 312000, lines });
     const n = st.notices.filter((x) => x.org === "ningbo" && /has your proforma/.test(x.title.en)).at(-1)!;
-    expect(n.body.en).toMatch(/^\d+ documents to send: \d+ before the goods ship, and \d+ before they arrive\.$/);
+    // (then each document by name, as every notice asking for documents names them: manual run 2, D612)
+    expect(n.body.en).toMatch(/^\d+ documents to send: \d+ before the goods ship, and \d+ before they arrive\. Commercial invoice\. Bill of lading\./);
     expect(n.body.ar).toContain("قبل وصولها");
   });
 });

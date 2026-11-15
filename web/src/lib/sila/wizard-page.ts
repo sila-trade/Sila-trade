@@ -1,7 +1,7 @@
 import type { Bi } from "../i18n";
 import { billOn, COUNTRY, GCC, originGroup, PAYMENTS, POSTS } from "./catalog";
 import { creditsToDraw } from "./policy";
-import { barredOrigin, buildChecklist, goodsOf, partnersOf, ruleApplies, rulesAt, standInLines, supplierChoices } from "./engine";
+import { agentAtOpening, barredOrigin, buildChecklist, forwarderAsks, goodsOf, partnersOf, ruleApplies, rulesAt, standInLines, supplierChoices } from "./engine";
 import { buyerCarries } from "./incoterms";
 import { incotermChoices } from "./incoterm-words";
 import { goodsName, tariffLines } from "./tariff";
@@ -185,6 +185,8 @@ export function wizardModel(st: State, importer: string, f: WizardForm, supQuery
     // a new supplier and a new forwarder each stand in under their own id, so the preview names each one's documents right
     importer: importer || "x", exporter: f.exporter === "__new" ? "__new_supplier" : f.exporter || "x",
     forwarder: fwdPick === "__new" ? "__new_forwarder" : fwdPick || undefined, broker: broker || undefined,
+    // (the file's agent as the opening names it, so the preview asks the delivery order of whom the file will)
+    ...(agentAtOpening(mode ?? "sea", fwdPick === "__new" ? "__new_forwarder" : fwdPick || undefined, fwdPick === "__new" ? f.fwdCountry : st.orgs[fwdPick]?.country) ? { agent: fwdPick === "__new" ? "__new_forwarder" : fwdPick } : {}),
     currency: f.currency, incoterm, lines: kw ? standInLines("draft", goods, country, f.codes) : [], refs: {}, checklist: [], docs: [], checks: [], declaration: { state: "not_ready" },
     customs: { shared: false, questions: [], notes: [], views: [] }, events: [], createdAt: "", createdBy: importer, asked: f.asked ?? [],
     // a further shipment under a credit already issued: no proforma of its own (engine.ts wanted)
@@ -225,8 +227,9 @@ export function wizardModel(st: State, importer: string, f: WizardForm, supQuery
   ];
   // everything the supplier's request asks for, the transport document too when the seller ships it
   const fromSupplier = checklist.filter((i) => i.owner === draft.exporter).length;
-  // what the forwarder is asked for: the transport document, and its freight invoice where the price leaves the freight out
-  const fwdAsk = (m: Mode): Bi => openingWords.forwarderAsk(transportDoc(m, f.bill, { bulk, multimodal: f.multimodal }), checklist.some((i) => i.type === "FREIGHT"));
+  // what the forwarder is asked for when it books, as the file will ask it (engine.ts forwarderAsks), and whether its
+  // freight invoice follows the loading
+  const fwdAsk = openingWords.forwarderAsk(forwarderAsks({ ...draft, checklist }).map((i) => i.label), checklist.some((i) => i.type === "FREIGHT" && i.owner === draft.forwarder));
 
   const ok: Record<Step, boolean> = {
     supplier: !!f.exporter && (f.exporter !== "__new" || (!!f.newName.trim() && isEmail(f.newEmail) && !!f.newCountry)) && !!country && !barred && (!asksFrom || !!leaves) && (!asksMarket || !!market),

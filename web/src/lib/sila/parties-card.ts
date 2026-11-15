@@ -15,11 +15,17 @@ import { CUSTOMS, currentDocs, releasePlan, seesDoc, toRelease, usersOf } from "
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
-/** A party's role on the file, as a release names it. */
+/**
+ * A party's role on the file: the one name for it on every page that lists the file's parties (Who's on this file, the
+ * parties card, a company's window, a release, the inbox). Run 2 of the manual runs, 15 November: Who's on this file
+ * built its own, "Forwarder and forwarder's agent", where the parties card read "Forwarder and agent at the port".
+ */
 export function roleOn(st: Pick<State, "orgs" | "docs">, s: Shipment, org: string): Bi {
   if (org === CUSTOMS) return b("", "");
   if (org === s.importer) return b("Importer", "المستورد");
-  if (org === s.broker) return b("Customs broker", "المخلّص الجمركي");
+  if (org === s.broker || org === s.awaitingBroker) return b("Customs broker", "المخلّص الجمركي");
+  // the importer's bank, under a credit or a collection
+  if (org === s.bank && (s.payment === "lc" || s.payment === "cad")) return s.payment === "lc" ? b("Issuing bank", "البنك المُصدِر") : b("Collecting bank", "البنك المحصِّل");
   // (any of the file's suppliers: manual run M8 F82, "Request a document" listed the second without its part)
   if (org === s.exporter || !!s.suppliers?.includes(org)) return b("Supplier", "المورد");
   if (org === s.forwarder && org === s.agent) return s.mode === "air" ? b("Forwarder and agent at the airport", "وكيل الشحن والوكيل في المطار") : b("Forwarder and agent at the port", "وكيل الشحن والوكيل الملاحي في الميناء");
@@ -62,7 +68,7 @@ export function partiesCard(st: State, s: Shipment, org: string, a: Actor, ws: s
         you: o === org,
         // customs, or a party not on Sila: named by its part on the file
         label: o !== org && (o === CUSTOMS || !st.orgs[o]) ? partyLabel(st, s, o) : undefined,
-        role: o === bank ? (s.payment === "lc" ? b("Issuing bank", "البنك المُصدِر") : b("Collecting bank", "البنك المحصِّل")) : roleOn(st, s, o),
+        role: roleOn(st, s, o),
         // where it stands: its link opened or not, on Sila, or how many of its documents it has
         status: link ? { words: lw!.opened, opened: !!r!.opened } : r ? { words: b("On Sila", "في صلة") } : sent && sent.of > 0 ? { words: sentCountWords(sent.n, sent.of) } : undefined,
         // the e-mail its link went to, which the importer's side may correct

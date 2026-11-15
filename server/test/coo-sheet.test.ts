@@ -26,4 +26,13 @@ describe("who issues the certificate of origin, as said to the supplier", () => 
     expect(om.you?.en).toMatch(/^Your government issues it/);
     for (const g of [sa, om]) for (const t of [g.who, g.you, ...(g.shows ?? [])]) { expect(t?.en).not.toMatch(/chamber/i); expect(t?.ar).not.toMatch(/غرفة/); }
   });
+  // Manual run 2 (15 November): Egyptian biscuits sold from a free zone in the UAE; the seller was told "A chamber of
+  // commerce in your country issues it". The Arab certificate comes from where the goods were made.
+  it("goods made in one country and shipped from another: a chamber where they were made", () => {
+    const g = sheetAs({ mode: "sea", lines: [{ hs: "190531000000" } as never], origin: { country: "EG", from: "AE", freeZone: true } as never } as never, "COO")!;
+    expect(g.you?.en).toBe("A chamber of commerce in Egypt, where the goods were made, issues it.");
+    expect(g.who?.en).toBe("A chamber of commerce in Egypt, where the goods were made, issues it.");
+    expect(g.you?.ar).toMatch(/^تصدرها غرفة تجارة في مصر، حيث صُنعت البضاعة\.$/);
+    expect(sheet("190531000000", "EG").you?.en).toBe("A chamber of commerce in your country issues it.");
+  });
 });

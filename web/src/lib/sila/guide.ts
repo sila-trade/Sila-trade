@@ -1,7 +1,7 @@
 import { spellOut } from "./spell";
 import { BODY, type Cite, citeText } from "./law";
 import type { Bi } from "../i18n";
-import { billForm, DOC_GROUPS, GCC, RULES } from "./catalog";
+import { billForm, COUNTRY, DOC_GROUPS, GCC, RULES } from "./catalog";
 import { askedHere, creditBank, factsOf } from "./engine";
 import { fileMeets } from "./regulation/trigger";
 import { tariffLines } from "./tariff";
@@ -443,24 +443,36 @@ export function sheetAs(s: (Pick<Shipment, "mode" | "billKind" | "originals" | "
     if (here.length === 1) { const { q, v } = here[0]; Object.assign(g, v, v.what ? { what: citing(v.what, q.cite) } : {}); }
     else if (here.length > 1) g.shows = [...new Map(here.flatMap(({ v }) => v.shows ?? g.shows ?? []).map((x) => [x.en, x])).values()];
   }
-  // (the embassy's attestation of the certificate of origin only where the veterinary quarantine asks it: animals and
-  // their products, G-COO-VET; antibiotic tablets read only who issues it)
-  if (type === "COO" && s.lines && s.origin) {
-    const vet = RULES.find((r) => r.id === "G-COO-VET")?.when.trigger, kw = tariffLines(s.lines);
-    if (kw && (!vet || fileMeets(vet, kw, factsOf({ mode: s.mode, origin: s.origin })) !== true))
-      Object.assign(g, { who: b("A chamber of commerce in the exporting country issues it.", "تصدرها غرفة تجارة في بلد التصدير."), you: b("A chamber of commerce in your country issues it.", "تصدرها غرفة تجارة في بلدكم.") });
-  }
-  // (a GCC state's certificate for its national products, the GCC form, comes from its government, not a chamber: in
-  // Saudi Arabia the Ministry of Industry and Mineral Resources; no embassy attests it within the GCC; run L9, D458)
-  const made = (s.origin as { country?: string } | undefined)?.country;
-  if (type === "COO" && made && GCC.includes(made)) Object.assign(g, made === "SA"
-    ? { who: b("Saudi Arabia's Ministry of Industry and Mineral Resources issues it, for national products.", "تصدرها وزارة الصناعة والثروة المعدنية السعودية للمنتجات الوطنية."),
-        you: b("The Ministry of Industry and Mineral Resources issues it, for national products.", "تصدرها وزارة الصناعة والثروة المعدنية للمنتجات الوطنية.") }
-    : { who: b("The exporting state's government issues it, for national products, through its ministry for industry or commerce.", "تصدرها حكومة دولة التصدير للمنتجات الوطنية، عبر الوزارة المختصة بالصناعة أو التجارة."),
-        you: b("Your government issues it, for national products, through its ministry for industry or commerce.", "تصدرها حكومة بلدكم للمنتجات الوطنية، عبر الوزارة المختصة بالصناعة أو التجارة.") },
-  { shows: (g.shows ?? []).map((x) => (/chamber/i.test(x.en) ? b("The issuing ministry's stamp and signature", "ختم الوزارة المصدِرة وتوقيعها") : x)) });
+  // who issues the certificate of origin: one answer (cooIssuer)
+  if (type === "COO") { const i = cooIssuer(s); if (i) Object.assign(g, { who: i.who, you: i.you }, i.ministry ? { shows: (g.shows ?? []).map((x) => (/chamber/i.test(x.en) ? b("The issuing ministry's stamp and signature", "ختم الوزارة المصدِرة وتوقيعها") : x)) } : {}); }
   if (type === "IL" && g.tip) { const on = carriedOn(s); g.tip = b(`The licence holder must be named as consignee on the ${on.en}.`, `يجب ذكر صاحب الرخصة مرسلاً إليه في ${on.ar}.`); }
   return g;
+}
+
+/**
+ * Who issues the certificate of origin on a file, as the supplier reads it ("you") and as everyone else does ("who"):
+ * a GCC state's government for its national products, the GCC form, never a chamber (run L9, D458); otherwise a chamber
+ * of commerce, in the country the goods were made in where they ship from another (Egyptian goods sold from a free zone
+ * in the UAE: never the seller's country; manual run 2, 15 November), and Kuwait's embassy there attests it too only
+ * where the veterinary quarantine asks it (G-COO-VET; antibiotic tablets read only who issues it, F17). Undefined: the
+ * general sheet's words (SHEET.COO), for a file whose goods aren't known yet.
+ */
+function cooIssuer(s: Pick<Shipment, "mode"> & Partial<Pick<Shipment, "lines" | "origin">>): { who: Bi; you: Bi; ministry?: true } | undefined {
+  const made = s.origin?.country;
+  if (made && GCC.includes(made)) return made === "SA"
+    ? { ministry: true, who: b("Saudi Arabia's Ministry of Industry and Mineral Resources issues it, for national products.", "تصدرها وزارة الصناعة والثروة المعدنية السعودية للمنتجات الوطنية."),
+        you: b("The Ministry of Industry and Mineral Resources issues it, for national products.", "تصدرها وزارة الصناعة والثروة المعدنية للمنتجات الوطنية.") }
+    : { ministry: true, who: b("The exporting state's government issues it, for national products, through its ministry for industry or commerce.", "تصدرها حكومة دولة التصدير للمنتجات الوطنية، عبر الوزارة المختصة بالصناعة أو التجارة."),
+        you: b("Your government issues it, for national products, through its ministry for industry or commerce.", "تصدرها حكومة بلدكم للمنتجات الوطنية، عبر الوزارة المختصة بالصناعة أو التجارة.") };
+  if (!s.lines || !s.origin) return undefined;
+  const trigger = RULES.find((r) => r.id === "G-COO-VET")?.when.trigger, kw = tariffLines(s.lines);
+  if (!kw) return undefined;
+  const vet = !!trigger && fileMeets(trigger, kw, factsOf({ mode: s.mode, origin: s.origin })) === true;
+  const where = made && s.origin.from && s.origin.from !== made ? COUNTRY[made] ?? b(made, made) : undefined;
+  if (!where) return vet ? undefined : { who: b("A chamber of commerce in the exporting country issues it.", "تصدرها غرفة تجارة في بلد التصدير."), you: b("A chamber of commerce in your country issues it.", "تصدرها غرفة تجارة في بلدكم.") };
+  const said = vet ? b(`A chamber of commerce in ${where.en}, where the goods were made, issues it. For animals and their products, Kuwait's embassy there attests it too.`, `تصدرها غرفة تجارة في ${where.ar}، حيث صُنعت البضاعة، وتعتمدها سفارة الكويت هناك أيضاً للحيوانات ومنتجاتها.`)
+    : b(`A chamber of commerce in ${where.en}, where the goods were made, issues it.`, `تصدرها غرفة تجارة في ${where.ar}، حيث صُنعت البضاعة.`);
+  return { who: said, you: said };
 }
 
 /** The sheet for a document on this file, as it reads on it (sheetAs), with a transport document's consignee as the terms make it. */

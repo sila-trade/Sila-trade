@@ -21,7 +21,7 @@ import { canConfirmPriceChange, eblLive, messageable, amends, releaseDue, onImpo
 import { dutyOnFiling } from "./filing";
 import { type Bi, listBi, lowerFirst, noStop, owns, tidy, upperFirst, arDocs, arDocsOf, arFor, enDocs, listIn } from "../i18n";
 import { type ChecklistItem, type Org, type Shipment, type State, type Me } from "./types";
-import { doAgainstWords, guaranteeLine, guaranteeStage } from "./bills";
+import { doAgainstWords, guaranteeLine, guaranteeStage, originalsAt } from "./bills";
 import type { Term } from "./terms";
 import { issueDeliveryWords } from "./sheet-words";
 import { underLead } from "./file-page";
@@ -1883,9 +1883,9 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
       primary: message(isImporter ? s.exporter : s.importer), ...(sheet ? { secondary: sheet } : {}) };
     // where the originals are: by courier from whoever holds them (through the banks, the bank releases them)
     const owed = paper && !viaBank ? originalsOwed(st, s) : undefined, sent = s.originalsSent;
-    // (once the importer has them, how they were sent is finished work: run 1 of the manual runs, 15 November, still read
-    // the courier and its tracking number after they arrived)
-    const where = !owed?.bills || s.originals?.receivedAt ? "" : sent ? tx(` ${name(owed.from)} sent the originals${sent.courier ? ` by ${sent.courier}` : ""} on ${day(sent.at, "en")}${sent.ref ? `, tracking number ${sent.ref}` : ""}.`, ` أرسل ${whoAr(owed.from)} الأصول${sent.courier ? ` عبر ${sent.courier}` : ""} في ${day(sent.at, "ar")}${sent.ref ? `، رقم التتبع ${sent.ref}` : ""}.`)
+    // (said while they are on their way, as the one answer has it, bills.ts originalsAt: once the importer has them, or one
+    // went in for the delivery order, how they were sent is finished work; manual run 1, 15 November)
+    const where = !owed?.bills || originalsAt(st, s) !== "toImporter" ? "" : sent ? tx(` ${name(owed.from)} sent the originals${sent.courier ? ` by ${sent.courier}` : ""} on ${day(sent.at, "en")}${sent.ref ? `, tracking number ${sent.ref}` : ""}.`, ` أرسل ${whoAr(owed.from)} الأصول${sent.courier ? ` عبر ${sent.courier}` : ""} في ${day(sent.at, "ar")}${sent.ref ? `، رقم التتبع ${sent.ref}` : ""}.`)
       : tx(` ${name(owed.from)} hasn't recorded sending the originals yet.`, ` لم يسجّل ${whoAr(owed.from)} إرسال الأصول بعد.`);
     // (the original bills are still with the importer's bank: nothing to hand in yet)
     const bankBill = paper ? billAtBank(st, s)[0] : undefined;

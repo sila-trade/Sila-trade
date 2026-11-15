@@ -4,7 +4,7 @@ import { agencyWhen, forAgency } from "./agency";
 import { answersCall, bankCalls, creditConfirmed, creditOf } from "./bank";
 import { DECL_STATE, docOn, incotermOf, itemsNamed, POSTS } from "./catalog";
 import { agentOf, hasArrived, isOpen, orderOf, postNotice, preparable } from "./engine";
-import { originalsWhere } from "./bills";
+import { originalsTracking, originalsWhere } from "./bills";
 import { govName } from "./law";
 import { partAr } from "./parties";
 import { atCustoms, bankHolds, bankKeepsGoods, closeDeletes, creditStands, eblLive, releaseTargets, type Actor } from "./policy";
@@ -132,10 +132,8 @@ export function overviewWords(st: Pick<State, "orgs" | "docs">, s: Shipment, org
   const k = creditOf(st, s), o = s.originals, d = s.declaration, order = orderOf(s), seller = short(st, s.exporter);
   // where the originals are, as the one answer every screen reads (bills.ts originalsAt), else how they travel
   const where = org ? originalsWhere(st as Parameters<typeof originalsWhere>[0], s, org) : undefined;
-  // the courier and its tracking number while the originals are on their way; none once they reached the importer or
-  // one went in for the delivery order (run 1 of the manual runs, 15 November: a bare "· 4729105836", kept after arrival)
-  const onWay = !!o?.ref && !o.receivedAt && !s.checklist.some((i) => i.type === "DO" && !!i.doc);
-  const track = onWay ? `${s.originalsSent?.courier ? `${s.originalsSent.courier} ` : ""}${o!.ref}` : "";
+  // the courier and its tracking number while they are on their way (bills.ts originalsTracking)
+  const track = originalsTracking(st as Parameters<typeof originalsTracking>[0], s) ?? "";
   return {
     // (a credit the bank recorded cancelled says so: the cancelled file's key facts still read "Expires 15 Dec 2026",
     // audit of 15 November)
@@ -308,8 +306,6 @@ export const sendsForYouWords = (them: Bi, at: string, n?: number): Bi => n !== 
 export const billsReachedWords = (what: Bi, from: string, sent?: { courier?: string; ref?: string }): Bi => b(
   `${upperFirst(what.en)}${sent?.courier ? `, sent by ${sent.courier}${sent.ref ? ` (${sent.ref})` : ""}` : ""}, reached you from ${from}.`,
   `وصلتكم ${what.ar}${sent?.courier ? `، المرسلة عبر ${sent.courier}${sent.ref ? ` (${sent.ref})` : ""}` : ""}، من ${from}.`);
-/** One company that is both the forwarder and the agent at arrival. */
-export const forwarderAndAgentWords = (agent: Bi): Bi => b(`Forwarder and ${lowerFirst(agent.en)}`, `وكيل الشحن و${agent.ar}`);
 /** A question about a document of the file. */
 export const aboutDocWords = (doc: Bi): Bi => b(`About the ${lowerFirst(doc.en)}`, `بخصوص ${doc.ar}`);
 /** The container numbers, as the bill states them. */

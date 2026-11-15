@@ -811,6 +811,9 @@ export type Shipment = {
    * transport document's port of loading fills it in) */
   /** `freeZone`: the goods leave from a free zone in the `from` country, never entered there (GCC customs union: imports from outside) */
   origin: { country: string; place?: Bi; from?: string; locode?: string; freeZone?: true };
+  /** (in a party's view of the file only, view.ts releasedTo) the file's steps in the order the whole file has them,
+   * worked out from everything on it: every party reads its steps in that one order, whatever it is not shown */
+  stepOrder?: string[];
   post: string; // arrival post id
   /** when the goods leave and arrive, once known: rough from the proforma or a booking, then the carrier's; not needed
    * to open the file, and deadlines that count from them start once they are set */
@@ -1164,7 +1167,7 @@ export type Mandate = {
  * the importer consented to customs seeing it before arrival. The documents themselves reach the broker once it accepts.
  */
 export type Asked = { id: string; importer: string; exporter: string; goods: Bi; mode: Mode; post: string; eta?: string; askedAt?: string;
-  etd?: string; origin?: Shipment["origin"]; incoterm?: string; termsPlace?: Bi; lines?: { hs: string; desc: Bi }[]; docs?: { owner: string; items: Bi[] }[]; customs?: boolean };
+  etd?: string; origin?: Shipment["origin"]; incoterm?: string; termsPlace?: Bi; lines?: { hs: string; desc: Bi }[]; docs?: { owner: string; items: Bi[]; who?: Bi }[]; customs?: boolean };
 
 export type Verification = {
   id: string;

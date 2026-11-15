@@ -1,6 +1,7 @@
 import { type Bi, lowerFirst, listIn } from "../i18n";
+import { homeAt, kwDay } from "../format";
 import { triggerText } from "./regulation/words";
-import { fromFiling, isActionable, isDeclared, isOpen, orderOf, preparable, hasArrived } from "./engine";
+import { AGENT_ISSUES, fromFiling, isActionable, isDeclared, isOpen, issuerOf, orderOf, preparable, hasArrived, UNNAMED_AGENT } from "./engine";
 import { agencyNames, agencyRef } from "./tariff";
 import { GOODS, MODE, PERMIT_DOCS, TRANSPORT_ITEMS } from "./catalog";
 import { modeTerms } from "./mode-words";
@@ -19,8 +20,7 @@ export type StepState = "done" | "now" | "upcoming";
  *  when it has no such date: the order sent and the payment asked for on opening the file, still open, carry no date of
  *  their own, and the day the file opened read as a deadline beside them (run H, 10 November: D376). */
 export type Step = { key: StepKey; who: string[]; items: ChecklistItem[]; state: StepState; when?: string; since?: string; released?: true };
-/** A step's party when the file doesn't name it yet: the carrier's shipping agent, before the booking names one. */
-export const UNNAMED_AGENT = "~agent";
+export { UNNAMED_AGENT } from "./engine";
 
 /** the broker's appointment (the company's own papers are its account's, not a file's) */
 const PAPERS: DocType[] = ["MANDATE"];
@@ -94,7 +94,7 @@ export function whenOf(r: Rule): Bi {
   return en ? { en, ar } : b("Every import", "جميع عمليات الاستيراد");
 }
 /** what the carrier's agent gives on arrival: the delivery order, the journey's temperature records, the master's report on live animals */
-const ARRIVAL: DocType[] = ["ARRIVAL", "DO", "PRE", "TEMP", "MASTER"];
+const ARRIVAL: DocType[] = AGENT_ISSUES;
 /**
  * Where a document falls in the import's order (stepsOf): of two with no due date, the earlier step's comes first. The
  * supplier's proforma comes first, then the permits the goods need before they ship (PAAF's import permit is applied
@@ -211,7 +211,7 @@ export function stepsOf(s: Shipment, now: number, creditIn = true, sets: Pick<Ba
   // broker, but the step is still the agent's to take
   // (once the goods are in, the step is under way, whatever its documents still wait on)
   const landed = !!s.eta && hasArrived(s, now);
-  if (arrival.length) steps.push({ key: "arrival", who: s.agent || arrival.every((i) => i.doc) ? owners(arrival) : [UNNAMED_AGENT], items: arrival, state: docState(arrival) === "upcoming" && landed ? "now" : docState(arrival), when: s.eta });
+  if (arrival.length) steps.push({ key: "arrival", who: arrival.some((i) => issuerOf(s, i) === UNNAMED_AGENT) ? [UNNAMED_AGENT] : owners(arrival), items: arrival, state: docState(arrival) === "upcoming" && landed ? "now" : docState(arrival), when: s.eta });
   // the broker's appointment: any time once the broker is named, and before it declares (where it was signed at
   // opening, the file's first step; not signed yet, where it is due)
   // (signed and waiting on the broker named to accept it, the step is the broker's: a first-time run read "By you", 7 November)
@@ -227,7 +227,7 @@ export function stepsOf(s: Shipment, now: number, creditIn = true, sets: Pick<Ba
     const last = x.state === "done" ? x.items.map((i) => (i.doc ? docs[i.doc]?.at : undefined) ?? sentAt(i)).filter((t): t is string => !!t).sort().at(-1) : undefined;
     if (last) x.when = last;
   }
-  const arranged = arrange(s, steps);
+  const arranged = inFileOrder(s, arrange(s, steps));
   // paid for through the banks, the declaration follows the bank's release of the documents (docsWithBank): the broker
   // may prepare it from the copies on the file meanwhile
   const atBank = !!docsWithBank({ bankSets: sets }, s);
@@ -291,11 +291,13 @@ export function stepsAfter(s: Shipment, steps: (Pick<Step, "key" | "items"> & Pa
 function arrange(s: Shipment, steps: Step[]): Step[] {
   const next = stepsAfter(s, steps);
   let last = 0;
-  // (a step dated by a day alone, the sailing day of a transport document whose arrival this reader can't see, happened
-  // some time that day: after that day's acts of the hour, never at its midnight, which put "Loading and the sea
-  // waybill" above the order's acceptance on the broker's file, run H, D380)
-  const instant = (t: string) => (/^\d{4}-\d{2}-\d{2}$/.test(t) ? Date.parse(`${t}T23:59:59+03:00`) : Date.parse(t));
-  const at = new Map(steps.map((x) => { const t = x.when ?? x.since; last = t ? instant(t) || last : last; return [x.key, last] as const; }));
+  // (a step dated by a day, the sailing or the arrival, happened some time that day: after that day's acts of the hour,
+  // never at its midnight. The day is read as every date rule reads it, its Kuwait day (arrival.ts, format.ts kwDay),
+  // whatever form it is kept in: a bare date (run H, D380: "Loading and the sea waybill" above the order's acceptance)
+  // or the start of Kuwait's day a date field sends (manual run 2, 15 November: the same, on the broker's file))
+  const byDay = (x: Step, t: string) => /^\d{4}-\d{2}-\d{2}$/.test(t) || (x.key === "shipping" && t === s.etd) || (x.key === "arrival" && t === s.eta);
+  const instant = (x: Step, t: string) => Date.parse(byDay(x, t) ? homeAt(kwDay(t), "23:59") : t);
+  const at = new Map(steps.map((x) => { const t = x.when ?? x.since; last = t ? instant(x, t) || last : last; return [x.key, last] as const; }));
   const place = new Map(steps.map((x, i) => [x.key, i]));
   const out: Step[] = [], left = [...steps];
   while (left.length) {
@@ -308,6 +310,25 @@ function arrange(s: Shipment, steps: Step[]): Step[] {
   }
   return out;
 }
+
+/**
+ * A party's steps in the order the whole file has them (Shipment.stepOrder, worked out from everything on the file as
+ * the view is made): a party shown less of the file (the broker sees neither the proforma nor when the documents came
+ * in) read its steps in an order of its own, the loading above the order's acceptance (manual runs 1 and 2, 15
+ * November; the same as D312, D380 and D445, each of which gave the views one more fact). A step the whole file
+ * doesn't have stays after the step it followed.
+ */
+function inFileOrder(s: Pick<Shipment, "stepOrder">, own: Step[]): Step[] {
+  const order = s.stepOrder;
+  if (!order?.length) return own;
+  let prev = -1;
+  const rank = new Map(own.map((x) => { const i = order.indexOf(x.key); prev = i >= 0 ? i : prev + 0.001; return [x.key, prev] as const; }));
+  return [...own].sort((a, b) => rank.get(a.key)! - rank.get(b.key)!);
+}
+
+/** The file's steps in their order, from everything on it (view.ts gives each party this order: inFileOrder). */
+export const stepOrderOf = (s: Shipment, now: number, creditIn: boolean, sets: Parameters<typeof stepsOf>[3], docs: Parameters<typeof stepsOf>[4]): string[] =>
+  stepsOf({ ...s, stepOrder: undefined }, now, creditIn, sets, docs).map((x) => x.key);
 
 /** Each step in plain words: its name, and what happens in it. `{x}` placeholders are filled by the screen. */
 export const STEP: Record<StepKey, { title: Bi; sea?: Bi; air?: Bi; land?: Bi; swb?: Bi; telex?: Bi; paper?: Bi; ebl?: Bi; detail: Bi; detailBy?: Partial<Record<Mode, Bi>> }> = {

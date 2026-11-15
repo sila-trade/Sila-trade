@@ -1,7 +1,7 @@
 "use client";
 import { useT } from "../i18n-provider";
 import { DOC } from "@/lib/sila/catalog";
-import { agentRoleOf } from "@/lib/sila/engine";
+import { roleOn } from "@/lib/sila/parties-card";
 import { Badge, Flag, Modal } from "../ui";
 import { countryName, useSay } from "./bits";
 import { onSilaWords } from "@/lib/sila/bank-words";
@@ -21,10 +21,8 @@ export function PartyModal({ id, s, me, onClose }: { id: string; s: Shipment; me
   const say = useSay();
   const o = me.st.orgs[id];
   if (!o) return null;
-  const roles = ([
-    [s.exporter, say(T_PARTY_UI.supplier)], [s.forwarder, say(T_PARTY_UI.forwarder)], [s.agent, L(agentRoleOf(me.st, s))],
-    [s.line, say(T_PARTY_UI.shippingLine)], [s.broker ?? s.awaitingBroker, say(T_PARTY_UI.customsBroker)], [s.importer, say(T_PARTY_UI.importer)],
-  ] as [string | undefined, string][]).filter(([x]) => x === id).map(([, r]) => r);
+  // its role on the file, as every page names it (parties-card.ts roleOn)
+  const roles = [L(roleOn(me.st, s, id))].filter(Boolean);
   const status = kybStatus(o);
   const people = Object.values(me.st.people).filter((p) => p.org === id && !p.left && p.email);
   const city = L(o.city);

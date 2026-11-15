@@ -8,6 +8,8 @@ import { stepDetail, stepRank, stepsOf } from "@core/process";
 import { cmpDate, isActionable } from "@core/engine";
 import { planFor } from "@core/plan";
 import { viewFor } from "@core/view";
+import { guideSteps } from "@core/file-page";
+import { kwStart } from "../../web/src/lib/format";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
 // The import's steps on a file (process.ts stepsOf) in the order the trade runs the file's own choices in
@@ -55,6 +57,44 @@ describe("the file's steps, in the order the trade runs its choices", () => {
     const done = stepsOf(s, now, true, [], {}).filter((x) => x.state === "done").map((x) => x.key);
     expect(done.indexOf("shipping")).toBeGreaterThan(done.indexOf("order"));
     expect(done.indexOf("order")).toBeGreaterThanOrEqual(0);
+  });
+
+  it("the sailing day typed in a date field, kept as Kuwait's midnight, still reads after that day's order and documents (manual run 2)", () => {
+    // (run 2, 15 November: the forwarder typed the sailing day, kept as 21:00 the day before in UTC; the broker, without
+    // the proforma's step that holds the order above it on the importer's file, read the loading first)
+    const id = open({ etd: "2026-09-30T21:00:00.000Z", payment: "open", incoterm: "FOB Jebel Ali" });
+    later(0.01);
+    COMMANDS.answerOrder(st, sup, id, true);
+    const s = { ...file(id), events: [], checklist: file(id).checklist.filter((i) => !["PROFORMA"].includes(i.type))
+      .map((i) => (["INV", "PL", "BL", "FREIGHT"].includes(i.type) ? { ...i, state: "checked" as const } : i)) };
+    const done = stepsOf(s, now, true, [], {}).filter((x) => x.state === "done").map((x) => x.key);
+    expect(done.indexOf("order")).toBeGreaterThanOrEqual(0);
+    expect(done.indexOf("shipping")).toBeGreaterThan(done.indexOf("order"));
+  });
+
+  it("every party reads the file's steps in the one order the whole file has them (manual run 2)", () => {
+    // (run 2, 15 November: open account, FOB, the importer's forwarder booking; the order, the proforma, the supplier's
+    // documents and the sailing all on one day, the sailing typed in a date field. The importer read the order first;
+    // the broker, shown neither the proforma nor when the documents came in, read the loading first)
+    const id = open({ etd: undefined, eta: undefined, forwarder: "wafra", payment: "open", incoterm: "FOB Ningbo" });
+    later(0.01);
+    COMMANDS.answerOrder(st, sup, id, true);
+    later(0.01);
+    FORM.submitDocument(st, sup, id, item(id, "PROFORMA").key, pdf("pi2"), "link", undefined, { number: "PI-2", currency: "USD", total: 9000 });
+    for (const t of ["INV", "PL"]) { const it = item(id, t); if (it && it.owner === "ningbo") { later(0.01); FORM.submitDocument(st, sup, id, it.key, pdf(`d${t}`), "link", undefined, { number: `${t}-2`, currency: "USD", total: 9000 }); } }
+    later(0.01);
+    const day = new Date(now).toISOString().slice(0, 10);
+    COMMANDS.updateDates(st, as("wafra"), id, kwStart(day), kwStart(new Date(now + 20 * 86_400_000).toISOString().slice(0, 10)));
+    COMMANDS.acceptShipment(st, as("mirqab"), id);
+    const whole = steps(id).map((x) => x.key);
+    for (const org of ["gulf", "mirqab", "wafra", "ningbo"]) {
+      const v = viewFor(st, org), seen = v.shipments.find((x) => x.id === id);
+      if (!seen) continue;
+      const mine = guideSteps(v, seen, org, now).map((x) => x.key), at = mine.map((k) => whole.indexOf(k)).filter((i) => i >= 0);
+      expect(at, `${org}: ${mine.join(" > ")} against ${whole.join(" > ")}`).toEqual([...at].sort((x, y) => x - y));
+    }
+    // and the order is the trade's: the order's acceptance before the loading
+    expect(whole.indexOf("order")).toBeLessThan(whole.indexOf("shipping"));
   });
 
   it("the broker's appointment stands where it is due until signed: just before the declaration, not first", () => {

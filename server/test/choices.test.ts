@@ -270,6 +270,11 @@ describe("found walking every configuration against practice (WORKFLOW-GAPS §7)
     proforma(id);
     COMMANDS.handOver(st, sup, id, "wafra");
     expect(file(id).handedTo?.[0]).toMatchObject({ from: "ningbo", to: "wafra" });
+    // (its e-mail says "Upload what is asked above": the documents it is to send are named there, actions.ts notify;
+    // manual run 2, 15 November, found such a notice with nothing above)
+    const told = st.mails.find((m) => m.to === "wafra" && m.shipment === id && /asks you to send its documents/.test(m.subject.en))!;
+    expect(told.kind).toBe("documents_asked");
+    expect(told.lines?.map((x) => x.en)).toEqual(expect.arrayContaining(["Commercial invoice"]));
     expect(asked(id, "wafra")).toEqual(expect.arrayContaining([keyOf(id, "BL"), keyOf(id, "INV")]));
     FORM.submitDocument(st, as("wafra"), id, keyOf(id, "INV"), pdf("inv"), "link", undefined, { number: "INV-1", currency: "USD", total: 9000 });
     expect(st.docs[item(id, "INV")!.doc!]).toMatchObject({ issuer: "ningbo", submittedBy: "wafra" });

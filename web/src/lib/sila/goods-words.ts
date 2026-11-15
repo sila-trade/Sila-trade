@@ -1,4 +1,4 @@
-import { type Bi, arDocs, lowerFirst, owns, upperFirst, listIn } from "../i18n";
+import { type Bi, arDocs, isolate, lowerFirst, owns, upperFirst, listIn } from "../i18n";
 import { fmtDate, fmtFils, fmtNum } from "../format";
 import { partAr } from "./parties";
 import type { BlKind, Financing, Mode, Payment, Shipment, State } from "./types";
@@ -124,13 +124,12 @@ export const autoSendWords = (listed: number) => (listed
  * scrambled around the name, 7 November).
  */
 export function orderGoesWords(o: { name: string; email?: string; payment: string; credit?: string; docs: number }): Bi {
-  const iso = (x: string) => `\u2068${x}\u2069`;
   const who = o.name ? `, ${o.name}${o.email ? ` (${o.email})` : ""},` : "";
-  const whoAr = o.name ? ` ${iso(o.name)}${o.email ? ` (${iso(o.email)})` : ""}` : "";
+  const whoAr = o.name ? ` ${isolate(o.name)}${o.email ? ` (${isolate(o.email)})` : ""}` : "";
   const others = o.docs - 1;
   if (o.payment === "lc" && o.credit) return b(
     `Your supplier${who} is sent the order now. Once it accepts, it is asked for the ${o.docs} document${o.docs === 1 ? "" : "s"} it ships and presents under letter of credit ${o.credit}.`,
-    `يُرسل الطلب إلى مورّدكم${whoAr} الآن، وبعد قبوله تُطلب منه المستندات التي يشحن بها ويقدّمها بموجب الاعتماد ${iso(o.credit)} (${arDocs(o.docs)}).`);
+    `يُرسل الطلب إلى مورّدكم${whoAr} الآن، وبعد قبوله تُطلب منه المستندات التي يشحن بها ويقدّمها بموجب الاعتماد ${isolate(o.credit)} (${arDocs(o.docs)}).`);
   if (o.payment === "lc") return b(
     `Your supplier${who} is sent the order now. Once it accepts, it is asked for its proforma invoice, and for its ${others} other documents once the letter of credit is in.`,
     `يُرسل الطلب إلى مورّدكم${whoAr} الآن، وبعد قبوله تُطلب منه فاتورته المبدئية، ومستنداته الأخرى (${arDocs(others)}) بعد ورود الاعتماد المستندي.`);
@@ -188,14 +187,27 @@ export function dealMeansWords(d: { incoterm: string; payment?: Payment | ""; co
 
 /** The new-file wizard's "what happens when you open it" and its transport step (new-shipment.tsx), as the core says it. */
 export const openingWords = {
-  /** what the importer's forwarder is asked for: the transport document, and its freight invoice where the price leaves the freight out */
-  forwarderAsk: (doc: Bi, freight: boolean): Bi => (freight ? b(`the ${doc.en} and its freight invoice`, `${doc.ar} وفاتورة الشحن`) : b(`the ${doc.en}`, doc.ar)),
-  ownRequest: (what: Bi): Bi => b(`It gets its own request for ${what.en}.`, `يصله طلب خاص بـ${what.ar}.`),
+  /**
+   * What the importer's forwarder is asked for when it books, as the file asks it (engine.ts forwarderAsks), by the
+   * documents' names; and, where it owes one, its freight invoice once the goods are loaded (actions.ts askFreight).
+   * Nothing to say where it owes nothing.
+   */
+  forwarderAsk: (docs: Bi[], freight: boolean): { first?: Bi; freight: boolean } | undefined =>
+    docs.length || freight ? { first: docs.length ? b(listIn(docs.map((d) => `the ${lowerFirst(d.en)}`), "en"), listIn(docs.map((d) => d.ar), "ar")) : undefined, freight } : undefined,
+  ownRequest: (ask: { first?: Bi; freight: boolean }): Bi => (!ask.first
+    ? b("It gets its own request for its freight invoice once the goods are loaded.", "يصله طلب خاص بفاتورة الشحن بعد تحميل البضاعة.")
+    : ask.freight ? b(`It gets its own request for ${ask.first.en}, and for its freight invoice once the goods are loaded.`, `يصله طلب خاص بـ${ask.first.ar}، وبفاتورة الشحن بعد تحميل البضاعة.`)
+    : b(`It gets its own request for ${ask.first.en}.`, `يصله طلب خاص بـ${ask.first.ar}.`)),
   /** the importer's forwarder books once the deal stands: after the credit, the payment in advance, or the proforma */
-  forwarderAsked: (name: string, what: Bi, payment?: string): Bi => (payment === "lc"
-    ? b(`The forwarder, ${name}, is asked for ${what.en} once the letter of credit is in.`, `يُطلب من وكيل الشحن ${name} ${what.ar} بعد ورود الاعتماد المستندي.`)
-    : payment === "advance" ? b(`The forwarder, ${name}, is asked for ${what.en} once your payment reaches the supplier.`, `يُطلب من وكيل الشحن ${name} ${what.ar} بعد وصول دفعتكم إلى المورد.`)
-    : b(`The forwarder, ${name}, is asked for ${what.en} once the supplier's proforma invoice is in.`, `يُطلب من وكيل الشحن ${name} ${what.ar} بعد ورود فاتورة المورد المبدئية.`)),
+  forwarderAsked: (name: string, ask: { first?: Bi; freight: boolean }, payment?: string): Bi => {
+    const freight = b(ask.first ? ", and for its freight invoice once the goods are loaded" : "", ask.first ? "، وفاتورة الشحن بعد تحميل البضاعة" : "");
+    if (!ask.first) return b(`The forwarder, ${name}, is asked for its freight invoice once the goods are loaded.`, `يُطلب من وكيل الشحن ${name} فاتورة الشحن بعد تحميل البضاعة.`);
+    const what = ask.first, more = ask.freight ? freight : b("", "");
+    return payment === "lc"
+      ? b(`The forwarder, ${name}, is asked for ${what.en} once the letter of credit is in${more.en}.`, `يُطلب من وكيل الشحن ${name} ${what.ar} بعد ورود الاعتماد المستندي${more.ar}.`)
+      : payment === "advance" ? b(`The forwarder, ${name}, is asked for ${what.en} once your payment reaches the supplier${more.en}.`, `يُطلب من وكيل الشحن ${name} ${what.ar} بعد وصول دفعتكم إلى المورد${more.ar}.`)
+      : b(`The forwarder, ${name}, is asked for ${what.en} once the supplier's proforma invoice is in${more.en}.`, `يُطلب من وكيل الشحن ${name} ${what.ar} بعد ورود فاتورة المورد المبدئية${more.ar}.`);
+  },
   /** the sailing dates come with the booking, from whoever books (the importer's forwarder, or the supplier's side) */
   bookingDates: (doc: Bi, youBook: boolean, supplier?: Bi): Bi => {
     const sup = supplier?.en.trim() ? supplier : b("the supplier", "المورد");

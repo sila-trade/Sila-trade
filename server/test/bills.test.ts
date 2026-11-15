@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
-import { guaranteeLine, guaranteeStage, originalsAt, originalsLine } from "@core/bills";
+import { guaranteeLine, guaranteeStage, originalsAt, originalsLine, originalsTracking } from "@core/bills";
+import { overviewWords } from "@core/file-words";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
@@ -46,6 +47,23 @@ describe("where the original bills are", () => {
     COMMANDS.recordBankRelease(st, imp, FILE, "QB-REL-1");
     expect(originalsAt(st, file())).toBe("importer");
     expect(originalsLine(st, file(), "kap")?.en).toBe("you have the original bills of lading");
+  });
+
+  it("gives the courier and tracking number while they are on their way, and none once they are in (manual run 1, M10, M11)", () => {
+    // (on open account the supplier couriers them: on their way once it records sending them, with the importer once it
+    // records them received; the key facts' row and the importer's lead read it from here)
+    const s = file();
+    Object.assign(s, { payment: "open", bank: undefined, billKind: "paper", originals: { how: "courier", issued: 3 } });
+    const bl = s.checklist.find((i) => i.type === "BL")!; bl.doc ??= "doc-bl-test";
+    expect(originalsAt(st, s)).toBe("toImporter");
+    expect(originalsTracking(st, s)).toBeUndefined();
+    s.originalsSent = { at: AT, by: "p-x", courier: "DHL", ref: "4729105836" };
+    expect(originalsTracking(st, s)).toBe("DHL 4729105836");
+    expect(overviewWords(st, s, "kap").originals?.en).toMatch(/ · DHL 4729105836$/);
+    s.originals!.receivedAt = AT;
+    expect(originalsAt(st, s)).toBe("importer");
+    expect(originalsTracking(st, s)).toBeUndefined();
+    expect(overviewWords(st, s, "kap").originals?.en).not.toMatch(/4729105836/);
   });
 
   it("says nothing of originals a bill doesn't have", () => {

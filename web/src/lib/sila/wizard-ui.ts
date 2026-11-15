@@ -50,7 +50,9 @@ export const WIZARD_UI = {
   fromTheFileBeforeThe: b("From the file, before the goods arrive", "من الملف، قبل وصول البضاعة"),
   giveTheBrokerageSE: b("Give the brokerage's e-mail.", "اذكروا البريد الإلكتروني لمكتب التخليص."),
   goodToAddNotRequired: b("Good to add, not required.", "يُستحسن إضافته، وليس مطلوباً."),
-  goodsFromAFreeZone: b("Goods from a free zone are treated as imported from outside the GCC: Kuwait charges the duty.", "تُعامل البضاعة الخارجة من منطقة حرة معاملة المستوردة من خارج دول المجلس: تُحصّل الكويت الرسوم."),
+  // (the law's fact alone: the duty is the tariff's and the origin's to set, tariff.ts dutyLine; Egyptian goods out of a
+  // free zone read "Kuwait charges the duty" while the file asked their GAFTA certificate, manual run 2, 15 November)
+  goodsFromAFreeZone: b("Goods from a free zone are treated as imported from outside the GCC: no duty was paid there, and Kuwait, their first point of entry, charges what their tariff and origin call for.", "تُعامل البضاعة الخارجة من منطقة حرة معاملة المستوردة من خارج دول المجلس: لم تُدفع عنها رسوم هناك، وتحصّل الكويت، أول منفذ دخول لها، ما تقرره التعرفة ومنشؤها."),
   goodsMadeIn: b("Goods made in", "بلد منشأ البضاعة"),
   grainCementSteelACharter: b("Grain, cement, steel: a charter party bill of lading, and no containers.", "حبوب أو إسمنت أو حديد: سند شحن بموجب مشارطة إيجار، ولا حاويات."),
   hide: b("Hide", "إخفاء"),

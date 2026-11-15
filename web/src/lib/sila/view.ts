@@ -1,8 +1,8 @@
 import { CARRIAGE_TYPES, isBill } from "./catalog";
-import { UNNAMED_AGENT } from "./process";
+import { stepOrderOf } from "./process";
 import { agencyDue, bodyOf, forAgency } from "./agency";
 import { authority } from "./law";
-import { askedOnly, askerOfDoc, askersOf, askOfDoc, creditOnly, importersAsk, inAsk, isAsk, fileParties, fromFiling, gateOf, isDeclared, isOpen, isReleased, partiesOf, RELEASED_BY, strangersOn, CHECK } from "./engine";
+import { agentRoleOf, askedOnly, askerOfDoc, askersOf, askOfDoc, creditOnly, importersAsk, inAsk, isAsk, issuerOf, fileParties, fromFiling, gateOf, isDeclared, isOpen, isReleased, partiesOf, RELEASED_BY, strangersOn, CHECK, UNNAMED_AGENT } from "./engine";
 import { answersFor, CUSTOMS, govNeeds, govSkips, isGov } from "./gov";
 import { valuationUses } from "./value";
 import { clock } from "./env";
@@ -170,15 +170,13 @@ export function askedBrief(st: Pick<State, "docs" | "orgs">, s: Shipment): Asked
   // the documents the broker gets once it accepts, from whom: what it declares from (brokerUses), not the deal's own
   // papers or the bank's (the appointment is the broker's own answer, and what the importer's bank asks it for is
   // between the two of them)
-  // (the delivery order is the shipping agent's to issue: until one is named, the importer holds the row, and the brief
-  // said the importer sends it where the importer's own file says the agent does; run 1 of the manual runs, 15 November)
-  const from = (i: ChecklistItem) => (i.type === "DO" && !s.agent && i.owner === s.importer ? UNNAMED_AGENT : i.owner);
-  for (const i of s.checklist) if (i.type !== "MANDATE" && !i.askedBy && brokerUses(st, s, i.type)) by.set(from(i), [...(by.get(from(i)) ?? []), i.label]);
+  // (each from whoever issues it: engine.ts issuerOf)
+  for (const i of s.checklist) if (i.type !== "MANDATE" && !i.askedBy && brokerUses(st, s, i.type)) by.set(issuerOf(s, i), [...(by.get(issuerOf(s, i)) ?? []), i.label]);
   // (the goods as the file opened: the supplier's invoice isn't the brokerage's until the importer sends it on; D352)
   const seen = goodsSeen(s, false);
   return { id: s.id, importer: s.importer, exporter: s.exporter, goods: seen.goods, mode: s.mode, post: s.post, eta: s.eta, ...(s.brokerAskedAt ? { askedAt: s.brokerAskedAt } : {}),
     etd: s.etd, origin: s.origin, incoterm: s.incoterm, ...(s.termsPlace ? { termsPlace: s.termsPlace } : {}), lines: seen.lines.map((l) => ({ hs: l.hs, desc: l.desc })),
-    docs: [...by].map(([owner, items]) => ({ owner, items })), customs: s.customs.shared || !!s.customs.shareOnAccept };
+    docs: [...by].map(([owner, items]) => ({ owner, items, ...(owner === UNNAMED_AGENT ? { who: agentRoleOf(st, s) } : {}) })), customs: s.customs.shared || !!s.customs.shareOnAccept };
 }
 
 /**
@@ -493,7 +491,7 @@ function releasedTo(st: State, org: string): State {
       if (!theirs.size && s.checklist.every((i) => inAsk(i, org))) return s;
       hiddenOn.set(s.id, theirs);
       changed = true;
-      return { ...s, docs: s.docs.filter((id) => !theirs.has(id)), checklist: s.checklist.filter((i) => inAsk(i, org)),
+      return { ...s, stepOrder: stepOrderOf(s, clock(), !creditPending(st, s), st.bankSets ?? [], st.docs), docs: s.docs.filter((id) => !theirs.has(id)), checklist: s.checklist.filter((i) => inAsk(i, org)),
         checks: s.checks.filter((c) => !c.docs.some((id) => theirs.has(id))),
         releases: s.releases?.filter((r) => !r.docs.length || r.docs.some((id) => !theirs.has(id))).map((r) => ({ ...r, docs: r.docs.filter((id) => !theirs.has(id)) })) };
     }
@@ -590,6 +588,9 @@ function releasedTo(st: State, org: string): State {
       || ((gov || broker) && (CREDIT_STEPS.includes(w.step) || w.open.some((x) => x.code === "before_credit")));
     return {
       ...s,
+      // (the file's steps in the order the whole file has them, so every party reads them in the one order: process.ts
+      // inFileOrder)
+      stepOrder: stepOrderOf(s, clock(), !creditPending(st, s), st.bankSets ?? [], st.docs),
       docs: s.docs.filter(ok),
       creditCancel: cancelHidden ? undefined : s.creditCancel,
       // what it sent and was sent, never what others sent each other

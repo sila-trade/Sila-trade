@@ -7,8 +7,7 @@ import { useCallback, useSyncExternalStore } from "react";
 import { CircleAlert, FileText, Plane, Ship, Truck, type LucideIcon } from "lucide-react";
 import { type Bi, type Lang, isolateNames, tidy } from "@/lib/i18n";
 import { COUNTRY, ITEM_STATE, OVERDUE, POSTS } from "@/lib/sila/catalog";
-import { PARTY } from "@/lib/sila/parties";
-import { agentRoleOf, gateOf, hasArrived, isAsk, isOverdue, kybNeed, leavesFrom } from "@/lib/sila/engine";
+import { gateOf, hasArrived, isAsk, isOverdue, kybNeed, leavesFrom } from "@/lib/sila/engine";
 import type { ChecklistItem, Me, Mode, Org, Shipment, State } from "@/lib/sila/types";
 import { KYB_STATUS, kybStatus } from "@/lib/sila/kyb";
 import { awaitsVerification, papersWhy } from "@/lib/sila/policy";
@@ -19,7 +18,7 @@ import { dateFormat, fmtDate, homeAt, kwDay, relDays } from "@/lib/format";
 import { useT } from "../i18n-provider";
 import { Badge, cx, Flag } from "../ui";
 import { HOME } from "@/lib/sila/home";
-import { forwarderAndAgentWords } from "@/lib/sila/file-words";
+import { roleOn } from "@/lib/sila/parties-card";
 import { journeySteps } from "@/lib/sila/journey";
 import { BITS_UI } from "@/lib/sila/shell-ui";
 
@@ -296,21 +295,12 @@ export function OrgLine({ org, className, flag = true }: { org?: Org; className?
  * each by role. `self` is the company looking, shown as "You".
  */
 export function Parties({ s, st, self, onParty }: { s: Shipment; st: State; self?: string; onParty?: (id: string) => void }) {
-  const tx = useTx(), say = useSay();
   const { L } = useT();
-  // a forwarder that also handles the arrival is one row, not two
-  const both = !!s.forwarder && s.agent === s.forwarder;
-  const others: [string, string | undefined][] = [
-    // the other suppliers whose goods go in the shipment (each sees only itself: view.ts strangersLeft)
-    ...(s.suppliers ?? []).filter((o) => o !== self || !!s.exporter).map((o): [string, string] => [L(PARTY.exporter.name), o]),
-    [both ? say(forwarderAndAgentWords(agentRoleOf(st, s))) : say(BITS_UI.forwarder), s.forwarder],
-    // the line the supplier named for the bill, where it isn't also the agent at arrival
-    [say(BITS_UI.shippingLine), s.line !== s.agent ? s.line : undefined],
-    [tx(agentRoleOf(st, s).en, agentRoleOf(st, s).ar), both ? undefined : s.agent], [say(BITS_UI.broker), s.broker],
-    // the importer's bank, under a credit or a collection
-    [s.payment === "lc" ? say(BITS_UI.issuingBank) : say(BITS_UI.collectingBank), s.payment === "lc" || s.payment === "cad" ? s.bank : undefined],
-  ];
-  const shown = others.filter(([, id]) => id && st.orgs[id]);
+  // the others who work on it, each once by its role on the file (parties-card.ts roleOn): a forwarder that also
+  // handles the arrival, or a line that is its own agent, is one row
+  const ids = [...(s.suppliers ?? []).filter((o) => o !== self || !!s.exporter), s.forwarder, s.line, s.agent, s.broker,
+    s.payment === "lc" || s.payment === "cad" ? s.bank : undefined];
+  const shown = [...new Set(ids)].filter((id): id is string => !!id && !!st.orgs[id]).map((id): [string, string] => [L(roleOn(st, s, id)), id]);
   return (
     <div>
       <FromTo s={s} st={st} self={self} onParty={onParty} />

@@ -514,16 +514,14 @@ function table(rows: Row[]): { cols: Col[]; body: Row[]; total?: Row } | undefin
     if (!body.length && row.cells.every((c) => !/\d/.test(c.s) && c.s.split(" ").length <= 2)) continue;
     // a wide gap after the rows ends the table
     if (body.length && rows[r - 1].y - row.y > 5 * Math.max(row.h, rows[r - 1].h)) break;
-    // the description wrapped onto the row right under it ("…12 per" over "case"): it runs the line on, even when its word
-    // names a kind of package, as long as the row holds no figure
+    // a row that wraps the line above it, right under it: each of its cells continues a cell of that line, the
+    // description's words under the description ("…12 per" over "case", even a word that names a kind of package), a
+    // unit or kind under its figure ("1,100" over "boxes"), shipping marks under no heading left of the table; and no
+    // figure of its own under a heading. One rule for every cell a row can wrap (B4 by hand on Test, 8 Nov, units under
+    // figures; manual run 2, 15 November: "1400" under the marks, "carton" under the description and "cartons" under the
+    // packages on one row ended the table, and every line after the first was lost)
     const last = body[body.length - 1];
-    if (last && desc && last === rows[r - 1] && row.cells.every((c) => !/\d/.test(c.s)) && last.y - row.y <= 1.6 * Math.max(row.h, last.h)
-      && row.cells.some((c) => colOf(cols, c)?.k === "desc" && last.cells.some((p) => Math.abs(p.x0 - c.x0) < 4 && colOf(cols, p)?.k === "desc"))) { body.push(row); continue; }
-    // the line's units wrapped under its figures ("1,100" over "boxes", under the quantity and the packages), its
-    // description running on beside them: the line goes on, though "boxes" names a heading too (B4 by hand on Test, 8 Nov:
-    // the table ended there, and every line after the first was lost)
-    if (last && last === rows[r - 1] && last.y - row.y <= 1.6 * Math.max(row.h, last.h) && row.cells.some((c) => column(c.s))
-      && row.cells.filter((c) => column(c.s)).every((c) => ["qty", "unit", "packages", "kind"].includes(colOf(cols, c)?.k ?? "") && /^[A-Za-z]{2,10}\.?$/.test(c.s.trim()))) { body.push(row); continue; }
+    if (last && last === rows[r - 1] && wraps(cols, last, row, left)) { body.push(row); continue; }
     // prose under the table: one run of words from the description's side across the next heading
     if (row.cells.length === 1 && row.cells[0].x0 < edge - 6 && row.cells[0].x1 > edge + 6 && !TOTAL_ROW.test(row.cells[0].s)) break;
     // or a sentence of its own after a gap, figure-less and ending on its full stop ("Goods exported from the Kingdom of
@@ -561,6 +559,26 @@ const mid = (c: Cell) => (c.x0 + c.x1) / 2;
 function colOf(cols: Col[], c: Cell): Col | undefined {
   const best = [...cols].sort((a, b) => overlap(b.cell, c) - overlap(a.cell, c) || Math.abs(mid(a.cell) - mid(c)) - Math.abs(mid(b.cell) - mid(c)))[0];
   return best && (overlap(best.cell, c) > 0 || Math.abs(mid(best.cell) - mid(c)) < 40) ? best : undefined;
+}
+/** Whether a row wraps the goods row right above it (table): see there. */
+function wraps(cols: Col[], last: Row, row: Row, left: number): boolean {
+  if (last.y - row.y > 1.6 * Math.max(row.h, last.h)) return false;
+  // (a total or a subtotal under the description is never the line's: "Subtotal 65,00")
+  if (TOTAL_ROW.test(row.cells[0]?.s ?? "") || /^sub-?total\b/i.test(row.cells[0]?.s ?? "")) return false;
+  let goes = false;
+  for (const c of row.cells) {
+    const col = colOf(cols, c);
+    // shipping marks running on, left of every heading
+    if (c.x1 < left - 4 && (!col || col.k !== "desc")) continue;
+    if (!col) return false;
+    // the description's words, under the description's cell above
+    // (its figures are its words: "600 x 600 mm, polished, 4" over "tiles per box")
+    if (col.k === "desc" && last.cells.some((p) => Math.abs(p.x0 - c.x0) < 4 && colOf(cols, p)?.k === "desc")) { goes = true; continue; }
+    // a unit or kind of package under a figure
+    if (["qty", "unit", "packages", "kind", "netKg", "grossKg"].includes(col.k) && /^[A-Za-z]{2,10}\.?$/.test(c.s.trim())) { goes = true; continue; }
+    return false;
+  }
+  return goes;
 }
 const rv = <T>(value: T, confidence: number): ReadValue<T> => ({ value, confidence });
 /** A quantity with its unit ("24,000 kg", "1,200 cartons"): never part of a batch or lot number. */

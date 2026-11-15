@@ -37,6 +37,19 @@ export function originalsAt(st: { bankSets?: BankSet[] }, s: Shipment): Original
   return s.originals?.receivedAt ? "importer" : billsOut(s) ? "toImporter" : undefined;
 }
 
+/**
+ * The courier and tracking number of the originals while they are on their way to the importer (originalsAt
+ * "toImporter", their sending recorded): none once they reached it or one was handed to the shipping agent (manual run
+ * 1, 15 November: the file's key facts gave the bare tracking number, kept after arrival, and its lead still said how
+ * they were sent once the importer had them).
+ */
+export function originalsTracking(st: { bankSets?: BankSet[] }, s: Shipment): string | undefined {
+  const sent = s.originalsSent;
+  if (originalsAt(st, s) !== "toImporter" || !sent) return undefined;
+  const ref = sent.ref ?? s.originals?.ref;
+  return ref ? `${sent.courier ? `${sent.courier} ` : ""}${ref}` : undefined;
+}
+
 /** Who reads a sentence about the originals or the guarantee: by its part on the file. */
 type Reader = "importer" | "bank" | "agent" | "other";
 const readerOf = (s: Shipment, org: string): Reader =>

@@ -271,12 +271,17 @@ export function setLatinNames(names: string[]) {
   latinKey = key;
   latinNames = own.length ? new RegExp(`(?<!\u2068)(?:${own.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})`, "g") : null;
 }
+/** Latin text set apart from an Arabic sentence's direction (U+2068 … U+2069): its own punctuation stays at its end. */
+export const isolate = (x: string) => `\u2068${x}\u2069`;
 /**
- * A Latin name whose own full stop stands right before Arabic punctuation ("Ningbo Everbright Lighting Co., Ltd.؛"): no
- * sentence ends there, so the stop is the name's. A name typed in a form and not yet a company on Sila (the wizard's new
- * supplier) isn't among the state's names; run 1 of the manual runs, 15 November, read its stop on the far side.
+ * A Latin run whose last mark (its full stop, its closing bracket) stands right before Arabic punctuation ("Ningbo
+ * Everbright Lighting Co., Ltd.؛", "Gulf Foods (Kuwait)؟"): no sentence ends there, so the mark is the run's own, and
+ * drawn by the Arabic around it it lands on the run's far side. Every Arabic text the screens show passes here
+ * (isolateNames), so a name typed in a form, not yet a company on Sila, is set apart wherever a sentence puts it: the
+ * wizard's new supplier read its stop on the far side (run 1 of the manual runs, 15 November) in the sentences that
+ * didn't set it apart themselves.
  */
-const stopBeforeArabicMark = /(?<![\u2068A-Za-z0-9&'’.\-])([A-Za-z][A-Za-z0-9&'’.,\- ]*[A-Za-z]\.)(?=\s?[\u060C\u061B\u061F·])/g;
+const stopBeforeArabicMark = /(?<![\u2068A-Za-z0-9&'’.()\-])([A-Za-z][A-Za-z0-9&'’.,()\- ]*[A-Za-z][.)])(?=\s?[\u060C\u061B\u061F·])/g;
 export const isolateNames = (s: string) => {
   if (!s) return rtlBeforeNumbers(s);
   const named = latinNames ? s.replace(latinNames, (m) => `\u2068${m}\u2069`) : s;

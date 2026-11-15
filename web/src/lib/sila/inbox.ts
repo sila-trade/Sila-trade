@@ -1,7 +1,8 @@
 import type { Bi } from "../i18n";
 import { GENERAL } from "./actions";
 import { PROFILE } from "./catalog";
-import { agentRoleOf, partiesOf } from "./engine";
+import { partiesOf } from "./engine";
+import { roleOn } from "./parties-card";
 import { OPERATOR } from "./gov";
 import { fileContacts, reachable } from "./plan";
 import { isLive, isParty, messageable } from "./policy";
@@ -67,8 +68,8 @@ export function partyOpen(me: Pick<Me, "st" | "org" | "ws">, f: Folder, other?: 
 /** What a party is, beside its name in the inbox: on a file, its part on it; about no shipment, Sila's team, a broker's
  * client, or what the company is. */
 export function roleIn(st: State, mine: string, s: Shipment | undefined, id: string): Bi {
-  if (s) return id === s.importer ? bi("Importer", "المستورد") : id === s.exporter ? bi("Supplier", "المورد") : id === s.forwarder ? bi("Forwarder", "وكيل الشحن")
-    : id === s.agent ? agentRoleOf(st, s) : st.orgs[id]?.kind === "bank" ? bi("Bank", "البنك") : bi("Customs broker", "المخلّص الجمركي");
+  // (its part on the file as every page names it, parties-card.ts roleOn)
+  if (s) { const r = roleOn(st, s, id); return r.en ? r : st.orgs[id]?.kind === "bank" ? bi("Bank", "البنك") : bi("Customs broker", "المخلّص الجمركي"); }
   if (id === OPERATOR) return bi("Sila's team", "فريق صلة");
   if (st.mandates.some((m) => m.state !== "ended" && m.broker === mine && m.importer === id)) return bi("Client", "العميل");
   const o = st.orgs[id];
