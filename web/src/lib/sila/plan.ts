@@ -281,6 +281,21 @@ function asksOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Ask[]
         tx(`You accepted it at ${bank}. Pay it through the bank by the day it falls due, then mark it paid here.`, `قبلتموها لدى ${bank}. سدّدوها عبر البنك بحلول تاريخ استحقاقها، ثم علّموها مسدّدة هنا.`),
         "", s.bank, (t) => /draft|الكمبيالة/i.test(t));
     }
+    // the collection not paid (or the draft not accepted, or unpaid at maturity): the bank holds the documents, or the
+    // accepted draft, for the seller and acts on its instruction or on the collection instruction (URC 522 Art. 26(c)),
+    // said until it does. The importer's file said nothing of it, its lead the next document to send on: the owner, 15
+    // November
+    const cadSet = s.payment === "cad" && s.bank && mine === s.importer ? (st.bankSets ?? []).filter((x) => x.shipment === s.id && x.to === s.bank && !x.replacedBy).sort((a, c) => (c.presentedAt ?? "").localeCompare(a.presentedAt ?? ""))[0] : undefined;
+    const stopped = cadSet?.acts?.[cadSet.acts.length - 1];
+    if (cadSet && stopped && (stopped.kind === "unpaid" || stopped.kind === "dishonoured")) {
+      const ins = unpaidInstruction(cadSet), k = ins?.kind ?? s.collectionTerms?.onUnpaid, bank = name(s.bank), seller = name(s.exporter), draft = stopped.kind === "dishonoured";
+      const what = ins ? instructionWhat(st, s, cadSet, ins) : k === "protest" || k === "return" || k === "hold" ? instructionWhat(st, s, cadSet, { kind: k, at: "", by: "" }) : undefined;
+      add(stopped.at, tx(`${bank} holds the ${draft ? "accepted draft" : "documents"} for ${seller}`, `يحتفظ ${bank} ${draft ? "بالكمبيالة المقبولة" : "بالمستندات"} لحساب ${seller}`),
+        // (the seller is named in the line above: the line under it names nobody again)
+        what ? (ins ? tx(`It was instructed to ${what.en}.`, `طُلب منه ${what.ar}.`) : tx(`The collection instruction tells it to ${what.en}.`, `تطلب منه تعليمات التحصيل ${what.ar}.`))
+          : tx(`It waits for instructions.`, `ينتظر التعليمات.`),
+        "", s.bank, (t) => /holds the (documents|accepted draft)|يحتفظ/i.test(t));
+    }
     // its payment, marked sent or its bank's transfer confirmation sent, until the seller confirms it arrived (a file
     // still waiting on its broker says this too: before shipment, the money is what the supplier waits on)
     const sent = s.advanceSent, transfer = s.checklist.find((i) => i.type === "SETTLE" && i.rule === "P-SETTLE" && !!i.doc), mt = transfer ? st.docs[transfer.doc!] : undefined;
@@ -2270,11 +2285,17 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     const shipBy = credit?.latestShipment && !shipped && !lateShip ? credit.latestShipment : undefined;
     // (the last day to present already gone: said as late, which the bank may refuse, UCP 600 Art. 14(c), 16)
     const presentLate = !!presentLast && kwDay(presentLast) < kwDay(new Date(now).toISOString());
-    const creditBy = credit && presentLast ? presentLate ? tx(` Under credit ${credit.ref}, the documents were due at ${name(s.bank)} by ${day(presentLast, "en")}. Present them now, as the bank may refuse a late presentation.`, ` بموجب الاعتماد ${credit.ref}، كان موعد تقديم المستندات إلى ${name(s.bank)} ${day(presentLast, "ar")}. قدّموها الآن، فللبنك أن يرفض التقديم المتأخر.`) : `${shipBy ? (kwDay(shipBy) === kwDay(presentLast)
-      // (one day for both, said once: "ship by 21 Oct 2026 and present the documents by 21 Oct 2026", D468)
-      ? tx(` Under credit ${credit.ref}, ship and present the documents by ${day(presentLast, "en")}.`, ` بموجب الاعتماد ${credit.ref}، اشحنوا وقدّموا المستندات بحلول ${day(presentLast, "ar")}.`)
-      : tx(` Under credit ${credit.ref}, ship by ${day(shipBy, "en")} and present the documents by ${day(presentLast, "en")}.`, ` بموجب الاعتماد ${credit.ref}، اشحنوا بحلول ${day(shipBy, "ar")} وقدّموا المستندات بحلول ${day(presentLast, "ar")}.`))
-      : tx(` Under credit ${credit.ref}, present the documents by ${day(presentLast, "en")}.`, ` بموجب الاعتماد ${credit.ref}، قدّموا المستندات بحلول ${day(presentLast, "ar")}.`)}${shipped || lateShip ? "" : tx(` If you can't meet its terms, ask ${name(s.importer)} for an amendment before you ship.`, ` وإن لم تستطيعوا استيفاء شروطه فاطلبوا من ${name(s.importer)} تعديله قبل الشحن.`)}` : "";
+    // (before the transport document is in, only the credit's own days: its latest shipment date and its expiry; once in,
+    // the last day to present runs from its date, UCP 600 Art. 14(c). The owner, 15 November: nothing worked out from the
+    // day the file plans to ship)
+    const fixed = transportIn(s), expires = credit?.expiry;
+    const sameDay = !!shipBy && !!expires && kwDay(shipBy) === kwDay(expires);
+    const creditBy = !credit ? "" : presentLate && presentLast ? tx(` Under credit ${credit.ref}, the documents were due at ${name(s.bank)} by ${day(presentLast, "en")}. Present them now, as the bank may refuse a late presentation.`, ` بموجب الاعتماد ${credit.ref}، كان موعد تقديم المستندات إلى ${name(s.bank)} ${day(presentLast, "ar")}. قدّموها الآن، فللبنك أن يرفض التقديم المتأخر.`)
+      : fixed && presentLast ? tx(` Under credit ${credit.ref}, present the documents by ${day(presentLast, "en")}.`, ` بموجب الاعتماد ${credit.ref}، قدّموا المستندات بحلول ${day(presentLast, "ar")}.`)
+      // (one day for both, said once: "ship and present the documents by 21 Oct 2026", D468)
+      : `${sameDay ? tx(` Under credit ${credit.ref}, ship and present the documents by ${day(shipBy!, "en")}.`, ` بموجب الاعتماد ${credit.ref}، اشحنوا وقدّموا المستندات بحلول ${day(shipBy!, "ar")}.`)
+        : shipBy ? tx(` Under credit ${credit.ref}, ship by ${day(shipBy, "en")}.${expires ? ` It expires on ${day(expires, "en")}.` : ""}`, ` بموجب الاعتماد ${credit.ref}، اشحنوا بحلول ${day(shipBy, "ar")}.${expires ? ` وينتهي الاعتماد في ${day(expires, "ar")}.` : ""}`)
+        : expires ? tx(` Credit ${credit.ref} expires on ${day(expires, "en")}.`, ` ينتهي الاعتماد ${credit.ref} في ${day(expires, "ar")}.`) : ""}${shipped || lateShip ? "" : tx(` If you can't meet its terms, ask ${name(s.importer)} for an amendment before you ship.`, ` وإن لم تستطيعوا استيفاء شروطه فاطلبوا من ${name(s.importer)} تعديله قبل الشحن.`)}`;
     // (its due day is the credit's last day to present, said with the credit: never a second time on its own, run L1)
     // (nor the latest shipment date the credit sentence gives as "ship by", which a transport document is due by: D526)
     const dueIsPresentation = (x: ChecklistItem) => !!creditBy && !presentLate && !!presentLast && !!x.dueAt && (kwDay(x.dueAt) === kwDay(presentLast) || (!!shipBy && kwDay(x.dueAt) === kwDay(shipBy)));

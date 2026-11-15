@@ -373,13 +373,13 @@ describe("a day said once in a block", () => {
     const bank = file(id).bank!;
     st.orgs[bank].verified = "verified";
     const desk = { org: bank, person: Object.values(st.people).find((p) => p.org === bank)!.id };
-    // (shipped by 15 October, presented within 21 days, valid to 20 November: the last day to present is 5 November)
+    // (to ship by 15 October, valid to 20 November: before it ships, the lead gives the credit's own two days, each once)
     FORM.submitDocument(st, desk, id, item(id, "LC")!.key, pdf("lc"), "link", undefined, { number: "STB-ILC-10", currency: "USD", total: 30000, calls: ["INV", "BL"],
       latestShipment: "2026-10-15", presentationDays: 21, validUntil: "2026-11-20" } as never);
     const v = viewFor(st, "ningbo"), s = v.shipments.find((x) => x.id === id)!;
     const me = { ws: "trade", org: v.orgs.ningbo, person: v.people["p-chen"], actor: supplier, admin: true, licensed: true, st: v } as unknown as Parameters<typeof planBi>[1];
     const lead = planBi(s, me, Date.parse(AT));
-    expect(lead.body.en).toMatch(/present the documents by 5 Nov 2026/);
+    expect(lead.body.en).toMatch(/ship by 15 Oct 2026\. It expires on 20 Nov 2026\./);
     const page = partyFilePage(v, s, "ningbo", supplier, lead);
     for (const lang of ["en", "ar"] as const) for (const it of pageSeen(page, lang)) expect(dayRepeated(it)).toBeUndefined();
   });

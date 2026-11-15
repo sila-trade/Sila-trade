@@ -219,15 +219,17 @@ function paymentDates(st: State, s: Shipment) {
   if (lc) lc.dueAt = (pf?.doc ? st.docs[pf.doc]?.creditBy : undefined) ?? s.etd;
   for (const it of s.checklist.filter((i) => i.type === "PROFORMA" && i.rule === "P-PROFORMA" && isOpen(i))) it.dueAt = undefined;
   if (s.payment !== "lc" || !creditConfirmed(st, s)) return;
-  const by = presentBy(st, s), calls = bankCalls(st, s);
-  if (!by) return;
   // (the transport document is issued on shipment: by the credit's latest shipment date, never its last day to present,
-  // which is the seller's to present by; manual runs M1 and M6, 12 November: the line was given the presentation day)
-  const shipBy = creditOf(st, s)?.latestShipment;
+  // which is the seller's to present by; manual runs M1 and M6, 12 November: the line was given the presentation day.
+  // Before the goods ship, the last day to present is the credit's expiry, and a credit stating none leaves it unknown:
+  // the transport document still takes the latest shipment date)
+  const by = presentBy(st, s), calls = bankCalls(st, s), shipBy = creditOf(st, s)?.latestShipment;
+  if (!by && !shipBy) return;
   for (const it of s.checklist.filter((i) => i.owner === s.exporter && isOpen(i) && i.type !== "PROFORMA" && calls.includes(i.type))) {
     const base = it.addedBy === "rules" ? dueAt(it.due, s) : it.dueAt;
     const customs = dueAt("before_arrival", s);
-    const cap = CARRIAGE_TYPES.includes(it.type) && shipBy ? sooner(shipBy, by) : by;
+    const cap = CARRIAGE_TYPES.includes(it.type) && shipBy ? (by ? sooner(shipBy, by) : shipBy) : by;
+    if (!cap) continue;
     it.dueAt = it.due === "before_shipping" ? (customs ? sooner(customs, cap) : cap) : base ? sooner(base, cap) : cap;
   }
 }

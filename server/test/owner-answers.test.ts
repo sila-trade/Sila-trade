@@ -69,7 +69,9 @@ describe("2. the purchase order comes first: the supplier accepts it, then sends
 });
 
 describe("5. the supplier's banner under a credit names its latest shipment date before it ships (UCP 600 Art. 29(c))", () => {
-  it("ship by, then present by", () => {
+  // (before it ships, only the credit's own days: its latest shipment date and its expiry. The last day to present runs
+  // from the transport document's date, and isn't worked out from the day the file plans to ship: the owner, 15 November)
+  it("ship by, and the credit's expiry; no day to present before the goods ship", () => {
     setEnv({ sandbox: true, fabricate: false, now: () => now });
     const id = open({ payment: "lc", incoterm: "CIF Shuwaikh" });
     const { bank, desk } = bankOn(id);
@@ -77,7 +79,8 @@ describe("5. the supplier's banner under a credit names its latest shipment date
     COMMANDS.answerOrder(st, supplier, id, true);
     FORM.submitDocument(st, desk, id, item(id, "LC").key, pdf("lc"), "link", undefined, { number: "STB-ILC-5", currency: "USD", total: 9000, latestShipment: "2026-10-20", validUntil: "2026-11-30" } as never);
     const body = planOf("ningbo", id).body;
-    expect(body).toMatch(/Under credit STB-ILC-5, ship by 20 Oct 2026 and present the documents by /);
+    expect(body).toMatch(/Under credit STB-ILC-5, ship by 20 Oct 2026\. It expires on 30 Nov 2026\./);
+    expect(body).not.toMatch(/present the documents by/);
   });
 });
 

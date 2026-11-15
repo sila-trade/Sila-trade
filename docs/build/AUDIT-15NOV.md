@@ -249,8 +249,15 @@ Seen and left as they are (small, and a change would touch more than the line):
   records them unpaid, the file's overview says nothing of where the collection stands; it leads with the next
   document to send on. Under D/A, once accepted, a line says "Draft accepted: USD 46,200, due 14 Jan 2027". Adding a
   line for the unpaid collection would be a new status on the screen, so it is left for the owner.
+  The owner, 15 November: yes, if it follows practice. Done: the file says the bank holds the documents (or the
+  accepted draft) for the seller and what it was told to do, from the seller's instruction or the collection
+  instruction (URC 522 Art. 26), or that it waits for the seller's instruction (plan.ts, D607).
 - D5 (a credit's dates, wording only): the supplier's link under a credit can read "ship by 25 Dec 2026 and present
   the documents by 8 Dec 2026". Both days are right: the first is the credit's latest shipment date, the second 21
   days after the day the file says the goods ship (17 Nov), as UCP 600 Art. 14(c) counts it. Side by side they read
   as a contradiction. Proposal: "ship by 25 Dec 2026. Shipping on 17 Nov 2026 as planned, present the documents by 8
   Dec 2026." Left as it is: a credit's deadlines are not reworded without the owner.
+  The owner, 15 November: no worked-out dates, only "do x by y". Done: before shipping the link gives the credit's own
+  dates ("ship by 25 Dec 2026. It expires on 15 Jan 2027."); once the transport document is in, "present the documents
+  by 8 Dec 2026", counted from its date. Nothing is counted from the day the file plans to ship (bank.ts presentBy,
+  D607).

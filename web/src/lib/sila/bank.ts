@@ -182,16 +182,16 @@ export function creditAsks(st: Pick<State, "docs">, s: Shipment): DocType[] {
 }
 
 /**
- * The last day the seller presents under the credit: 21 days after the goods were shipped, or the credit's own period (the transport document's
- * date; before it, the day the file says they ship, else the credit's latest shipment date) and never after the credit
- * expires (UCP 600 Art. 14 c, 6 d). A ship date that moves moves it.
+ * The last day the seller presents under the credit: 21 days after the date of shipment, or the credit's own period, and
+ * never after the credit expires (UCP 600 Art. 14 c, 6 d). The date of shipment is the transport document's; before it
+ * is in, the last day is the credit's own expiry. Nothing is worked out from the day the file plans to ship: the owner,
+ * 15 November ("ship by 25 Dec and present the documents by 8 Dec" read backwards, the second day guessed from the plan).
  */
 export function presentBy(st: Pick<State, "docs">, s: Shipment): string | undefined {
   const k = creditOf(st, s);
   if (!k) return undefined;
-  const planned = s.etd && (!k.latestShipment || kwDay(s.etd) <= kwDay(k.latestShipment)) ? s.etd : undefined;
   const tr = TRANSPORT.map((t) => docOf(st, s, t)).find(Boolean);
-  const shipped = (tr && shippedOn(tr)) ?? planned ?? k.latestShipment;
+  const shipped = tr ? shippedOn(tr) : undefined;
   const by = shipped ? addDays(shipped, k.presentationDays) : undefined;
   const last = by && k.expiry ? (kwDay(by) < kwDay(k.expiry) ? by : k.expiry) : by ?? k.expiry;
   // a last day on which the issuing bank is closed moves to its next banking day (UCP 600 Art. 29 a; Commercial Code

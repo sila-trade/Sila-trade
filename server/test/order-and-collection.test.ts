@@ -306,6 +306,10 @@ describe("the collecting bank", () => {
     COMMANDS.recordBankAct(st, desk, id, set.id, "unpaid", "STB-U-4", "The goods arrived short; we pay once the supplier settles the shortage");
     const heard = [...st.notices.map((n) => ({ to: n.org, title: n.title.en, body: n.body.en })), ...st.mails.map((m) => ({ to: m.to, title: m.subject.en, body: m.body?.en ?? "" }))];
     expect(heard.some((n) => n.to === "ningbo" && /not paid by the importer/i.test(n.title) && /arrived short/.test(n.body))).toBe(true);
+    // the importer's file says where the collection stands: the bank holds the documents for the seller, which hasn't
+    // instructed it yet (its collection instruction says to hold them). Its file said nothing of it: the owner, 15 November
+    { const p = planOf(id, "gulf")!;
+      expect([p.title, ...(p.also ?? [])].some((l) => /^Sila Test Bank holds the documents for Ningbo/.test(l)), `${p.title} | ${(p.also ?? []).join(" | ")}`).toBe(true); }
     // it may still pay at the bank while the bank holds the documents, and records it: the bank confirms and releases them
     expect(canAnswerPresentation(st, file(id), imp, sets(id)[0])).toBe(true);
     // no day asked: the day it marks it is the day recorded (the owner, 5 November; run F asked "Paid on")
