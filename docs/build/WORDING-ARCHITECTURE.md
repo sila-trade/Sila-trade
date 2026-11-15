@@ -86,4 +86,8 @@ they are; the catalogue changes where the words come from, not what the rules de
   the "New dates" notice (kept as its message, drawn for its reader), the file's history and audit lines for moved
   dates, and the certificate validity, type-examination and signatures checks. 3,150 hand-composed sentences remain in
   the core (`docs/build/wording-baseline.json`).
-
+- 15 November: counts (D656): every count from one catalogue message per noun, in each case Arabic needs; none built
+  by hand.
+- 15 November: notices (D657): every notice actions.ts sends is a catalogue message kept with its values (261); the
+  ones that named a document by hand take it as a typed value. 261 are marked `moved` (their values still words made
+  in code) and are rewritten with typed values class by class; 2,977 hand-composed sentences remain in the core.

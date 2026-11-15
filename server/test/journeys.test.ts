@@ -1141,6 +1141,11 @@ function screenProps(where: string, who: string, words: { screen: string; words:
     // any approval (manual run 4, M55: one approval went by three names on one file)
     for (const plain of agencyRows.length ? [DOC.AGENCY.name.en, DOC.AGENCY.short.en] : []) { const m = new RegExp(`\\b${plain}\\b`, "i").exec(w.words.en);
       if (m) problems.push(`${where}: ${at(w)} names an agency's approval "${m[0]}", not as its row names it (${agencyRows.map((i) => i.label!.en).join(", ")}): "${w.words.en.slice(0, 200)}"`); }
+    // a file under a sea waybill names its transport document so, never a bill of lading (the two differ in law: a
+    // waybill is no document of title, docOn); a sentence setting the two apart names both, as does a change from one
+    // to the other ("Transport document: Bill of lading → Sea waybill")
+    const bill = s.mode === "sea" && s.billKind === "swb" ? /\bbills? of lading\b|\bB\/L\b/i.exec(w.words.en.replace(/[^.:;]*\b(?:not|no|nor|instead of|rather than)\b[^.:;]*\bbills? of lading\b[^.:;]*|[^.:;\n]*\bbills? of lading\b[^.:;\n]*→[^.:;\n]*/gi, "")) : null;
+    if (bill) problems.push(`${where}: ${at(w)} says "${bill[0]}" on a file under a sea waybill: "${w.words.en.slice(0, 200)}"`);
     const other = OTHER_MODES_WORDS[s.mode]?.exec(w.words.en);
     if (other) problems.push(`${where}: ${at(w)} says "${other[0]}" on a file by ${s.mode}: "${w.words.en.slice(0, 200)}"`);
     // (a record that names every party by name, the reader too: the eBL's chain of title, as printed with it)

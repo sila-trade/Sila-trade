@@ -80,23 +80,29 @@ const wasCounts = was.counts ?? { total: totalCounts, files: nowCounts };
 const overCounts = Object.entries(nowCounts).filter(([f, n]) => n > (wasCounts.files[f] ?? 0));
 if (process.env.COUNTS) for (const f of files(path.join(root, CORE))) fs.readFileSync(f, "utf8").split("\n").forEach((l, i) => { if (!/^\s*(\/\/|\*|\/\*)/.test(l) && HAND_COUNT.some((re) => new RegExp(re.source).test(l))) console.log(`${path.relative(root, f)}:${i + 1}`); });
 const wasComposed = was.composed ?? { total: totalComposed, files: nowComposed };
+// the catalogue: messages moved into it as code wrote them, their values still words made in code (`moved: true`), each
+// rewritten with typed values as its class is migrated
+const totalMoved = (fs.readFileSync(path.join(root, CORE, "msg-catalogue.ts"), "utf8").match(/\bmoved: true\b/g) ?? []).length;
+const wasMoved = was.moved ?? totalMoved;
 const overComposed = Object.entries(nowComposed).filter(([f, n]) => n > (wasComposed.files[f] ?? 0));
 
 for (const [f, t] of own) console.error(`${f}: ${t.length} texts of its own ("${t[0].slice(0, 60)}"…): put them in a word module in ${CORE} (or a function of the file's state there) and draw them from it`);
 for (const [f, n] of overPlaced) console.error(`${f}: ${n} texts naming a port, airport, flight or sailing, ${wasPlaced.files[f] ?? 0} allowed: take them from ${CORE}/mode-words.ts by the file's mode`);
 for (const [f, n] of overComposed) console.error(`${f}: ${n} sentences composed by hand, ${wasComposed.files[f] ?? 0} allowed: say it as a message in ${CORE}/msg-catalogue.ts with its values (msg.ts), never a template`);
 for (const [f, n] of overCounts) console.error(`${f}: ${n} counts built by hand, ${wasCounts.files[f] ?? 0} allowed: say a count with countOf (${CORE}/msg.ts), the catalogue's count message for its noun`);
-if (own.length || overPlaced.length || overComposed.length || overCounts.length) process.exit(1);
+if (totalMoved > wasMoved) console.error(`${CORE}/msg-catalogue.ts: ${totalMoved} messages moved as written, ${wasMoved} allowed: write a new message with typed values (doc, org, n, date), never words made in code`);
+if (own.length || overPlaced.length || overComposed.length || overCounts.length || totalMoved > wasMoved) process.exit(1);
 if (process.argv.includes("--update")) {
   const sort = (o) => Object.fromEntries(Object.entries(o).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])));
   fs.writeFileSync(BASELINE, `${JSON.stringify({
-    note: "Texts in the rules core that still name a port, airport, flight or sailing themselves, and sentences it still composes by hand rather than from the message catalogue (server/scripts/check-wording.mjs): each count may only fall, as each moves into mode-words.ts and msg-catalogue.ts.",
+    note: "Texts in the rules core that still name a port, airport, flight or sailing themselves, sentences it still composes by hand rather than from the message catalogue, and catalogue messages moved in as code wrote them (server/scripts/check-wording.mjs): each count may only fall, as each moves into mode-words.ts and msg-catalogue.ts with typed values.",
     placed: { total: totalPlaced, files: sort(nowPlaced) },
     composed: { total: totalComposed, files: sort(nowComposed) },
     counts: { total: totalCounts, files: sort(nowCounts) },
+    moved: totalMoved,
   }, null, 1)}\n`);
-  console.log(`wording baseline recorded: ${totalPlaced} core texts naming a transport place, ${totalComposed} sentences composed by hand, ${totalCounts} counts built by hand`);
+  console.log(`wording baseline recorded: ${totalPlaced} core texts naming a transport place, ${totalComposed} sentences composed by hand, ${totalCounts} counts built by hand, ${totalMoved} messages moved as written`);
   process.exit(0);
 }
-const fell = (wasPlaced.total ?? totalPlaced) - totalPlaced, fewer = (wasComposed.total ?? totalComposed) - totalComposed, counted = (wasCounts.total ?? totalCounts) - totalCounts;
-console.log(`wording ok: no screen holds text of its own; ${totalPlaced} core texts naming a transport place${fell > 0 ? ` (${fell} fewer than recorded)` : ""}; ${totalComposed} sentences composed by hand${fewer > 0 ? ` (${fewer} fewer than recorded)` : ""}; ${totalCounts} counts built by hand${counted > 0 ? ` (${counted} fewer than recorded)` : ""}${fell > 0 || fewer > 0 || counted > 0 ? ": run with --update to hold the gain" : ""}`);
+const fell = (wasPlaced.total ?? totalPlaced) - totalPlaced, fewer = (wasComposed.total ?? totalComposed) - totalComposed, counted = (wasCounts.total ?? totalCounts) - totalCounts, typed = wasMoved - totalMoved;
+console.log(`wording ok: no screen holds text of its own; ${totalPlaced} core texts naming a transport place${fell > 0 ? ` (${fell} fewer than recorded)` : ""}; ${totalComposed} sentences composed by hand${fewer > 0 ? ` (${fewer} fewer than recorded)` : ""}; ${totalCounts} counts built by hand${counted > 0 ? ` (${counted} fewer than recorded)` : ""}; ${totalMoved} messages moved as written${typed > 0 ? ` (${typed} fewer than recorded)` : ""}${fell > 0 || fewer > 0 || counted > 0 || typed > 0 ? ": run with --update to hold the gain" : ""}`);

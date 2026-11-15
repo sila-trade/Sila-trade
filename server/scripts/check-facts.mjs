@@ -76,8 +76,9 @@ let reach;
 const reachOf = () => {
   if (reach) return reach;
   const bodies = new Map();
-  // (the core's own files, not its subfolders: a helper there of the same name would join rules that never meet)
-  for (const f of fs.readdirSync(path.join(root, "web/src/lib/sila")).filter((x) => x.endsWith(".ts"))) {
+  // (the core's own files, not its subfolders: a helper there of the same name would join rules that never meet; nor the
+  // message catalogue, words with no rules, whose ids name the action that says them: "notice.sendMessage.1")
+  for (const f of fs.readdirSync(path.join(root, "web/src/lib/sila")).filter((x) => x.endsWith(".ts") && x !== "msg-catalogue.ts")) {
     const s = read(`web/src/lib/sila/${f}`);
     for (const m of s.matchAll(/^export const ([a-zA-Z0-9_]+) = [^\n]*(?:\n(?!export |\/\*\*|\/\/ )[^\n]*)*/gm)) bodies.set(m[1], (bodies.get(m[1]) ?? "") + m[0]);
     for (const m of s.matchAll(/^(?:export )?function ([a-zA-Z0-9_]+)\([^\n]*\n([\s\S]*?)^\}$/gm)) bodies.set(m[1], (bodies.get(m[1]) ?? "") + m[2]);
