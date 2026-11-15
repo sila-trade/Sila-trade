@@ -286,8 +286,9 @@ export const seenByWords = (names: Bi[]): Bi => names.length ? b(`Seen by ${list
 
 /** Documents sent on as they come in: to whom, and when customs (and the agencies) get theirs. */
 // (customs' part a sentence of its own: "Customs from the supplier's invoice" read as a fragment, run L6 on Test, D452)
-export const sentOnToWords = (who: string[], gov: "share" | "invoice" | "", govName: Bi): Bi => b(`To ${listIn(who, "en")}${gov === "share" ? `. ${govName.en} get them once you share the file` : gov === "invoice" ? `. ${govName.en} get them from the supplier's invoice on` : ""}`,
-  `إلى ${listIn(who, "ar")}${gov === "share" ? `. وتتلقاها ${govName.ar} بعد مشاركة الملف` : gov === "invoice" ? `. وتتلقاها ${govName.ar} ابتداءً من فاتورة المورد` : ""}`);
+// (customs one body, "Customs gets them"; with the agencies, "Customs and the agencies get them": the walks of 15 November)
+export const sentOnToWords = (who: string[], gov: "share" | "invoice" | "", govName: Bi): Bi => { const get = /\band\b/.test(govName.en) ? "get" : "gets"; return b(`To ${listIn(who, "en")}${gov === "share" ? `. ${govName.en} ${get} them once you share the file` : gov === "invoice" ? `. ${govName.en} ${get} them from the supplier's invoice on` : ""}`,
+  `إلى ${listIn(who, "ar")}${gov === "share" ? `. وتتلقاها ${govName.ar} بعد مشاركة الملف` : gov === "invoice" ? `. وتتلقاها ${govName.ar} ابتداءً من فاتورة المورد` : ""}`); };
 /** After the filing: the step the goods are at now, or what holds them. */
 export const nowWords = (step: Bi): Bi => b(`Now: ${step.en.toLowerCase()}`, `الآن: ${step.ar}`);
 export const heldByWords = (steps: Bi[]): Bi => b(`Held: ${listIn(steps.map((x) => x.en.toLowerCase()), "en", { and: false })}`, `محتجزة: ${listIn(steps.map((x) => x.ar), "ar", { and: false })}`);

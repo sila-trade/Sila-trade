@@ -216,8 +216,9 @@ export const A_FINISH_REGISTERING_UI = {
 export const A_TEAM_UI = {
   addAPerson: b("Add a person", "أضيفوا شخصاً"),
   addAnOfficer: b("Add an officer", "أضيفوا موظفاً"),
-  everyoneWorksAllOfThe: b("Everyone works all of the company's files. Each person gets an e-mail to set their sign-in.", "يعمل الجميع على كل ملفات الشركة، ويصل كل شخص بريد لإعداد دخوله."),
-  everyoneWorksAllOfThe2: b("Everyone works all of the company's files. An admin adds and removes people.", "يعمل الجميع على كل ملفات الشركة، ويضيف المسؤول الأشخاص ويزيلهم."),
+  // (what everyone may do is the list below the people, "What people can do": the line says only what it doesn't)
+  everyoneWorksAllOfThe: b("Each person gets an e-mail to set their sign-in.", "يصل كل شخص بريد لإعداد دخوله."),
+  everyoneWorksAllOfThe2: b("Ask an admin to add or remove people.", "اطلبوا من المسؤول إضافة الأشخاص أو إزالتهم."),
   fullName: b("Full name", "الاسم الكامل"),
   governmentEMail: b("Government e-mail", "البريد الحكومي"),
   invited: b("Invited", "مدعو"),

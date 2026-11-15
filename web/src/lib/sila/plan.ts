@@ -77,8 +77,11 @@ export function bankSetHref(me: Pick<Me, "ws" | "via">, s: Shipment, set?: strin
 
 /** Why `actor` can't send this checklist item, its own or one it adds for a party that won't use its link (procedure.ts
  * refusals: the file was cancelled, an eBL issued in Sila only). Nothing when it can. */
-export const submitWhy = (st: State, s: Shipment, actor: Actor, it: ChecklistItem): Bi | undefined =>
-  it.owner === actor.org || addsFor(st, s, actor, it) || sendsFor(s, actor, it) ? refusals(submitBlockers(st, s, actor, it)).find((x) => x.code !== "already_in")?.reason : undefined;
+export const submitWhy = (st: State, s: Shipment, actor: Actor, it: ChecklistItem): Bi | undefined => submitRefusal(st, s, actor, it)?.reason;
+/** The refusal itself, with its code; and whether it only says when the goods arrive (a row under "Later" says that already). */
+export const submitRefusal = (st: State, s: Shipment, actor: Actor, it: ChecklistItem): Blocker | undefined =>
+  it.owner === actor.org || addsFor(st, s, actor, it) || sendsFor(s, actor, it) ? refusals(submitBlockers(st, s, actor, it)).find((x) => x.code !== "already_in") : undefined;
+export const onlyArrivalDate = (x: Blocker | undefined) => x?.code === "do_before_arrival" || x?.code === "before_arrival";
 
 /** A document in that `actor` may still send a corrected version of, of its own accord (procedure.ts: correctsOwn). */
 export const correctable = (st: State, s: Shipment, actor: Actor, it: ChecklistItem) =>

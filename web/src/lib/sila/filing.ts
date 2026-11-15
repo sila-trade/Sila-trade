@@ -247,7 +247,8 @@ export function sheetRows(st: State, s: Shipment, broker: Org, { L, tx, lang }: 
     [
       { k: tx("Invoice number", "رقم الفاتورة"), v: inv?.number ?? "—", from: inv, id: true },
       { k: tx("Invoice date", "تاريخ الفاتورة"), v: inv ? fmtDate(inv.date, lang) : "—", from: inv },
-      { k: tx("Terms of delivery", "شروط التسليم"), v: termsIn(inv?.incoterm ?? s.incoterm ?? "—", lang), from: inv },
+      // (the invoice that doesn't state its terms isn't their source: the file's apply, and the check says so)
+      { k: tx("Terms of delivery", "شروط التسليم"), v: termsIn(inv?.incoterm ?? s.incoterm ?? "—", lang), from: inv?.incoterm ? inv : undefined },
       // how the importer pays the supplier, by the term's name alone: the credit and the banks are the sale's, not customs'
       ...(s.payment ? [{ k: tx("Terms of payment", "شروط الدفع"), v: L(paymentOf(s)!.name) }] : []),
       // (invoices in more than one currency: each with its own rate)

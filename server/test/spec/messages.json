@@ -106,7 +106,7 @@
     "importer"
    ],
    "mail": [
-    "presented"
+    "decision"
    ]
   },
   {
@@ -1638,6 +1638,16 @@
    ]
   },
   {
+   "en": "{name} sent the documents for collection to {name} · {file}",
+   "ar": "أرسل المورد {name} المستندات للتحصيل إلى {name} · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
    "en": "{name} received the originals · {file}",
    "ar": "تسلّم {name} الأصول · {file}",
    "to": [
@@ -2890,7 +2900,7 @@
     "importer"
    ],
    "mail": [
-    "presented"
+    "decision"
    ]
   },
   {

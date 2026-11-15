@@ -20,7 +20,7 @@ import type { ChecklistItem, Shipment } from "@/lib/sila/types";
 import { addsFor } from "@/lib/sila/procedure";
 import { useT } from "../i18n-provider";
 import { Badge, btn, Card, cx, field, label, Modal } from "../ui";
-import { amendmentNote, correctable, ItemBadge, OrgLine, Progress, questionTag, rel, submitOpen, submitWhy, useNow, useSay } from "./bits";
+import { amendmentNote, correctable, ItemBadge, OrgLine, Progress, questionTag, rel, onlyArrivalDate, submitOpen, submitRefusal, useNow, useSay } from "./bits";
 import { AgencyNote } from "./agency";
 import { agenciesOn } from "@/lib/sila/env";
 import { Explain } from "./explain";
@@ -364,7 +364,8 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, onBroker, re
   const stage = it.type === "MANDATE" && isOpen(it) ? appointStage(me.st, s) : undefined;
   const isImporter = me.org.id === s.importer, say = useSay(), rw = checklistRowWords(me.st, s, it, me.actor, { later, surrender });
   const appointing = !readOnly && isImporter && !!onBroker && (stage === "choose" || stage === "sign");
-  const why = submitWhy(me.st, s, me.actor, it);
+  // (a row under "Later" says already when the goods arrive: the refusal saying only that isn't said again)
+  const refusal = submitRefusal(me.st, s, me.actor, it), why = refusal?.reason, whySaid = later && onlyArrivalDate(refusal);
   const still = submitOpen(me.st, s, me.actor, it)[0];
   const overdue = isOverdue(it, useNow());
   const doc = it.doc ? me.st.docs[it.doc] : undefined;
@@ -450,10 +451,10 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, onBroker, re
       {!readOnly && isOpen(it) && it.type !== "MANDATE" && ((surrender && !later) || (mine && onSubmit) || forThem || passable) && (
         <div className="mt-2 flex flex-wrap gap-2">
           {passable && <button onClick={() => passOn(me.actor, s.id, [it.key])} className={cx(btn.primary, "px-3 py-1.5")}><Send className="size-4 rtl:-scale-x-100" />{say(askForWords(me.st, it.from))}</button>}
-          {forThem && (why ? <span className="text-[12.5px] text-muted">{L(why)}</span> : <button onClick={() => onSubmit!(it.key)} className={cx(btn.ghost, "px-2.5 py-1 text-[12.5px] text-muted")}><FileUp className="size-3.5" />{say(CHECKLIST_UI.uploadAsReceivedOutsideSila)}</button>)}
+          {forThem && (why ? !whySaid && <span className="text-[12.5px] text-muted">{L(why)}</span> : <button onClick={() => onSubmit!(it.key)} className={cx(btn.ghost, "px-2.5 py-1 text-[12.5px] text-muted")}><FileUp className="size-3.5" />{say(CHECKLIST_UI.uploadAsReceivedOutsideSila)}</button>)}
           {surrender && !later && <button onClick={() => setSigning(surrender)} className={cx(btn.primary, "px-3 py-1.5")}><ArrowRightLeft className="size-4" />{say(CHECKLIST_UI.surrenderTheEbl)}</button>}
           {mine && onSubmit && (why
-            ? <span className="text-[12.5px] text-muted">{L(why)}</span>
+            ? !whySaid && <span className="text-[12.5px] text-muted">{L(why)}</span>
             : <>
               <button onClick={() => onSubmit(it.key)} className={cx(later || still || passable ? btn.secondary : btn.primary, "px-3 py-1.5")}>
                 <FileUp className="size-4" />{it.state === "needs_correction" ? say(CHECKLIST_UI.sendACorrection) : say(CHECKLIST_UI.submit)}

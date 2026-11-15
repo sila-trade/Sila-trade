@@ -49,7 +49,7 @@ export const nowMinute = () => nowCache;
 /** Not for now: it can't be sent yet, or it isn't asked yet (item-words.ts notYet). */
 export { notYet } from "@/lib/sila/item-words";
 
-export { correctable, submitOpen, submitWhy } from "@/lib/sila/plan";
+export { correctable, onlyArrivalDate, submitOpen, submitRefusal, submitWhy } from "@/lib/sila/plan";
 
 export const MODE_ICON: Record<Mode, LucideIcon> = { sea: Ship, air: Plane, land: Truck };
 

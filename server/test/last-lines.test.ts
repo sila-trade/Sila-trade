@@ -27,9 +27,11 @@ describe("the last screen lines", () => {
 
   it("say what goes where, who sends for whom, and what reached the reader", () => {
     const gov = { en: "Customs", ar: "الجمارك" };
-    expect(sentOnToWords(["Broker", "Bank"], "share", gov).en).toBe("To Broker and Bank. Customs get them once you share the file");
+    expect(sentOnToWords(["Broker", "Bank"], "share", gov).en).toBe("To Broker and Bank. Customs gets them once you share the file");
+    // (customs one body; with the agencies, plural: N3, 15 November)
+    expect(sentOnToWords(["Broker"], "share", { en: "Customs and the agencies", ar: "الجمارك والجهات" }).en).toBe("To Broker. Customs and the agencies get them once you share the file");
     // (customs' part says what customs does, never a fragment: run L6 on Test, D452)
-    expect(sentOnToWords(["Broker"], "invoice", gov).en).toBe("To Broker. Customs get them from the supplier's invoice on");
+    expect(sentOnToWords(["Broker"], "invoice", gov).en).toBe("To Broker. Customs gets them from the supplier's invoice on");
     expect(sentOnToWords(["Broker"], "invoice", gov).ar).toBe("إلى Broker. وتتلقاها الجمارك ابتداءً من فاتورة المورد");
     // (the dates card says only that its dates were saved: they are in its fields and the header, D453)
     expect(datesNowWords(false)).toBeUndefined();

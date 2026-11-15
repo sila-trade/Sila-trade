@@ -178,6 +178,8 @@ async function start() {
   const page = async (who, opts = {}) => {
     const c = await browser.newContext({ viewport: opts.viewport ?? (who === "Sila" ? LAPTOP : SCREEN) }); const p = await c.newPage();
     pages.push({ who: who ?? "page", p });
+    // AUDIT=<module>: a module handed each person's page as it opens, to keep what the person sees (the by-hand audit)
+    if (process.env.AUDIT) require(process.env.AUDIT)(p, who ?? "page");
     p.on("pageerror", (e) => errs.push(`${who ?? "page"}: ${e.message}`));
     await c.addInitScript((lang) => { try { localStorage.setItem("lang", lang); } catch {} }, opts.lang ?? "en");
     // any refusal a person reads ("Not done: …", components/live.tsx) is a screen that offered what Sila won't do: the run

@@ -19,6 +19,10 @@ describe("Latin company names in Arabic text", () => {
     expect(ar).toBe("تطلب ⁨Rawabi Office Systems Co.⁩ أن تخلّصوا الشحنة SF-26-01005.");
     // a name without a full stop, an Arabic one, a sentence's own stop and a name already set apart stay as they are
     expect(isolateNames("Rheinwerk Elektrotechnik GmbH · شركة الصلبوخ.")).toBe("Rheinwerk Elektrotechnik GmbH · شركة الصلبوخ.");
+    // a Latin name or reference before " · " and a number: a right-to-left mark keeps the number with the Arabic (N10)
+    expect(isolateNames("Khalid Al-Mutairi · 15 نوفمبر 2026")).toBe("Khalid Al-Mutairi\u200F · 15 نوفمبر 2026");
+    expect(isolateNames("BB-R-4417 · 15 نوفمبر 2026")).toBe("BB-R-4417\u200F · 15 نوفمبر 2026");
+    expect(isolateNames("Khalid Al-Mutairi · 15 Nov 2026")).toBe("Khalid Al-Mutairi · 15 Nov 2026");
     expect(isolateNames(ar)).toBe(ar);
     expect(isolateNames("Al-Sanabel Foodstuff Co.")).toBe("⁨Al-Sanabel Foodstuff Co.⁩");
     expect(plainText(ar)).toBe("تطلب Rawabi Office Systems Co. أن تخلّصوا الشحنة SF-26-01005.");

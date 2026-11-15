@@ -105,7 +105,7 @@ export function Paper({ doc, st }: { doc: Doc; st: State }) {
           {doc.type === "INV" && <><Box label={say(PAPER_UI.terms)}>{[doc.incoterm, doc.currency].filter(Boolean).join(" · ") || "—"}</Box><Box label={say(PAPER_UI.transport)}>{ship ? <>{L(leavesFrom(ship))} <span className="inline-block rtl:-scale-x-100">→</span> {L(POSTS[ship.post].name)}</> : "—"}</Box></>}
           {doc.type === "COO" && <><Box label={say(PAPER_UI.countryOfOrigin)}>{ship ? L(COUNTRY[ship.origin.country] ?? { en: ship.origin.country, ar: ship.origin.country }) : "—"}</Box>
             {doc.legalised !== undefined && <Box label={say(PAPER_UI.legalisation)}>{doc.legalised ? say(PAPER_UI.stampsPresent) : <span className="text-bad">{say(PAPER_UI.legalisationStampMissing)}</span>}</Box>}</>}
-          {doc.type === "PL" && <><Box label={say(PAPER_UI.invoiceReference)}><span className="ltr font-mono">{ship?.refs.invoice}</span></Box><Box label={say(PAPER_UI.packagesGross)}>{n(doc.packages ?? 0)} · {n(doc.grossKg ?? 0)} kg</Box></>}
+          {doc.type === "PL" && <><Box label={say(PAPER_UI.invoiceReference)}><span className="ltr font-mono">{ship?.refs.invoice}</span></Box><Box label={say(PAPER_UI.packagesGross)}>{doc.packages !== undefined ? n(doc.packages) : "—"} · {doc.grossKg !== undefined ? `${n(doc.grossKg)} kg` : "—"}</Box></>}
         </>}
         {isTransport && <>
           <Box label={say(PAPER_UI.shipper)}>{doc.ebl?.dcsa?.shipper ?? L(st.orgs[ship?.exporter ?? doc.issuer]?.name ?? { en: "—", ar: "—" })}</Box>
@@ -113,8 +113,9 @@ export function Paper({ doc, st }: { doc: Doc; st: State }) {
           <Box label={say(craftField(leg))}><span className="ltr">{doc.vessel ?? doc.flight ?? doc.plate ?? "—"}</span></Box>
           <Box label={say(PAPER_UI.fromTo)}>{L(doc.pol ?? { en: "—", ar: "—" })} <span className="inline-block rtl:-scale-x-100">→</span> {ship ? L(POSTS[ship.post].name) : "—"}</Box>
           {doc.container && <Box label={say(PAPER_UI.containers)} className="@md:col-span-2"><span className="ltr font-mono text-[12px]">{doc.container}</span></Box>}
-          <Box label={say(PAPER_UI.packages)}>{n(doc.packages ?? 0)}</Box>
-          <Box label={say(PAPER_UI.grossWeight)}>{n(doc.grossKg ?? 0)} kg</Box>
+          {/* (what the document doesn't state shows as not stated, never as 0: audit 15 November, N11) */}
+          <Box label={say(PAPER_UI.packages)}>{doc.packages !== undefined ? n(doc.packages) : "—"}</Box>
+          <Box label={say(PAPER_UI.grossWeight)}>{doc.grossKg !== undefined ? `${n(doc.grossKg)} kg` : "—"}</Box>
         </>}
         {!isGoods && !isTransport && <>
           <Box label={say(PAPER_UI.holder)}>{L(st.orgs[doc.holder ?? doc.issuer]?.name ?? issuer?.name ?? { en: "—", ar: "—" })}</Box>

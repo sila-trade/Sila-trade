@@ -136,10 +136,13 @@ export function workflowMail(d: { kind: MailKind; subject: Bi; body?: Bi; lines?
     // (an account is needed by a company that has one or that an eBL passes through: policy.ts worksWithoutAccount)
     : d.link ? b(`Sila is the platform this shipment's documents are handled on${d.account ? "" : ", and you need no account"}. This link is for ${d.to.en}. Sila carries documents inside the platform only: this e-mail holds the link, never a document.`, `صلة هي المنصة التي تُدار فيها مستندات هذه الشحنة${d.account ? "" : "، ولا تحتاجون إلى حساب"}. هذا الرابط لـ${d.to.ar}. تنقل صلة المستندات داخل المنصة فقط: هذه الرسالة تحمل الرابط ولا تحمل أي مستند.`)
     : b("You get this e-mail because you work on this in Sila. Sila carries documents inside the platform only, never by e-mail.", "تصلكم هذه الرسالة لأنكم تعملون على ذلك في صلة. تنقل صلة المستندات داخل المنصة فقط، ولا ترسلها بالبريد أبداً.");
+  // (the box's arrival row is left out when the event's own line gives the arrival date: "New dates", "Arrived 15 Nov",
+  // then "Arrived: Shuwaikh Port · 15 Nov 2026" under it, audit 15 November)
+  const arrivalSaid = !!said && /\barriv(?:es|ed|ing)\b[^.]*\b\d{1,2} [A-Z][a-z]{2}\b/i.test(said.en);
   const facts = (l: "en" | "ar"): [string, string][] => d.file ? [
     [l === "ar" ? "الملف" : "File", d.file.id],
     [l === "ar" ? "البضاعة" : "Goods", d.file.goods[l]],
-    ...(d.file.arrives ? [[l === "ar" ? "الوصول" : d.file.arrived ? "Arrived" : "Arrives", `${d.file.arrives[l]}${d.file.at ? ` · ${d.file.at[l]}` : ""}`] as [string, string]] : []),
+    ...(d.file.arrives && !arrivalSaid ? [[l === "ar" ? "الوصول" : d.file.arrived ? "Arrived" : "Arrives", `${d.file.arrives[l]}${d.file.at ? ` · ${d.file.at[l]}` : ""}`] as [string, string]] : []),
   ] : [];
   const text = order.map((l) => [hello[l], "", d.subject[l], ...(said ? [said[l]] : []), ...facts(l).map(([k, v]) => `${k}: ${v}`), ...(d.lines ?? []).map((x) => `- ${x[l]}`),
     ...(ask ? ["", ask[l]] : []), "", `${t.cta[l]}: ${d.url}`, "", foot[l]].join("\n")).join("\n\n— — —\n\n");

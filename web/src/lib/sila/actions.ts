@@ -4248,8 +4248,11 @@ function presentSet(st: State, a: Actor, s: Shipment, set: BankSet, through: str
     : electronic ? b(`All ${set.docs.length} ${kindOf.en}, presented electronically under eUCP. ${orgName(st, bank).en} examines them from here.`, `كلها (${arDocs(set.docs.length)}) ${kindOf.ar}، مقدّمة إلكترونياً بموجب eUCP. ويفحصها ${orgName(st, bank).ar} من هنا.`)
     : b(`All ${set.docs.length} ${kindOf.en}, as scans. Send ${orgName(st, bank).en} the originals and record the courier.`, `كلها (${arDocs(set.docs.length)}) ${kindOf.ar}، صوراً. أرسلوا الأصول إلى ${orgName(st, bank).ar} وسجّلوا شركة البريد.`)), fileHref(wsOf(st, s.exporter), s.id), { mail: "update" });
   for (const p of [s.importer])
-    notify(st, wsOf(st, p), p, fileTitle(s, b(`${orgName(st, a.org).en} presented the documents to ${orgName(st, bank).en}`, `قدّم ${subjAr(st, s, a.org)} المستندات إلى ${orgName(st, bank).ar}`)), b(`Set ${set.id}, ${set.docs.length} documents`, `المجموعة ${set.id}، ${arDocs(set.docs.length)}`), fileHref(wsOf(st, p), s.id), { mail: "update" });
-  audit(st, a, wsOf(st, a.org), b(`Presented ${set.id} to ${orgName(st, bank).en}`, `قدّم ${set.id} إلى ${orgName(st, bank).ar}`));
+    // (under a collection the seller sends the documents for collection; the collecting bank presents them: URC 522, audit
+    // 15 November, N12)
+    notify(st, wsOf(st, p), p, fileTitle(s, s.payment === "lc" ? b(`${orgName(st, a.org).en} presented the documents to ${orgName(st, bank).en}`, `قدّم ${subjAr(st, s, a.org)} المستندات إلى ${orgName(st, bank).ar}`)
+      : b(`${orgName(st, a.org).en} sent the documents for collection to ${orgName(st, bank).en}`, `أرسل ${subjAr(st, s, a.org)} المستندات للتحصيل إلى ${orgName(st, bank).ar}`)), b(`Set ${set.id}, ${set.docs.length} documents`, `المجموعة ${set.id}، ${arDocs(set.docs.length)}`), fileHref(wsOf(st, p), s.id), { mail: "update" });
+  audit(st, a, wsOf(st, a.org), s.payment === "lc" ? b(`Presented ${set.id} to ${orgName(st, bank).en}`, `قدّم ${set.id} إلى ${orgName(st, bank).ar}`) : b(`Sent ${set.id} for collection to ${orgName(st, bank).en}`, `أرسل ${set.id} للتحصيل إلى ${orgName(st, bank).ar}`));
 }
 
 /**
@@ -4461,7 +4464,7 @@ function bankAct(st: State, a: Actor, s: Shipment, setId: string, kind: BankActK
         const next = fin === "trust_receipt" ? b("It sends you its trust receipt, and releases the documents to you once you have signed it.", "ويرسل إليكم إيصال الأمانة، ويفرج عن المستندات إليكم بعد توقيعكم عليه.")
           : fin === "murabaha" ? b("It sends you its Murabaha contract, and releases the documents to you once you have agreed the sale.", "ويرسل إليكم عقد المرابحة، ويفرج عن المستندات إليكم بعد موافقتكم على البيع.")
           : b("It sends you its request for payment, and releases the documents to you once you have settled.", "ويرسل إليكم طلب السداد، ويفرج عن المستندات إليكم بعد التسوية.");
-        return b(`${said.en}${next.en}`, `${said.ar}${next.ar}`); })(), href, { mail: "presented" });
+        return b(`${said.en}${next.en}`, `${said.ar}${next.ar}`); })(), href, { mail: "decision" });
     else notify(st, wsOf(st, s.importer), s.importer, fileTitle(s, b(`${bank.en} refused the documents`, `رفض ${bank.ar} المستندات`)),
       b([note.trim().replace(/[.\s]+$/, ""), extra.disposal ? DISPOSAL[extra.disposal].en : "", ref.trim() ? `Reference ${ref.trim()}` : "", ["holding", "waiver"].includes(extra.disposal ?? "") ? "Tell your bank whether you waive the discrepancies" : ""].filter(Boolean).map((x) => `${x}.`).join(" "),
         [note.trim().replace(/[.\s]+$/, ""), extra.disposal ? DISPOSAL[extra.disposal].ar : "", ref.trim() ? `المرجع ${ref.trim()}` : "", ["holding", "waiver"].includes(extra.disposal ?? "") ? "أبلغوا بنككم إن كنتم تتنازلون عن أوجه عدم المطابقة" : ""].filter(Boolean).map((x) => `${x}.`).join(" ")),
@@ -6493,7 +6496,7 @@ export function prepareDeclaration(st: State, a: Actor, shipId: string) {
   goneAhead(st, s, a, "prepare", open);
   // prepared by someone without the licence: the brokerage's licensed brokers approve it, and hear of it
   if (!isLicensed(st.people[a.person])) for (const p of Object.values(st.people).filter((x) => x.org === a.org && isLicensed(x)))
-    notify(st, "broker", a.org, fileTitle(s, b(`Declaration to approve`, `بيان للاعتماد`)), b(`${nameOf(st, a).en} prepared it`, `أعدّه ${nameOf(st, a).ar}`), `/broker/declaration/?id=${s.id}`, { person: p.id, mail: "ready" });
+    notify(st, "broker", a.org, fileTitle(s, b(`Declaration to approve`, `بيان للاعتماد`)), b(`${nameOf(st, a).en} prepared it`, `أعدّه ${nameOf(st, a).ar}`), `/broker/declaration/?id=${s.id}`, { person: p.id, mail: "approve" });
   audit(st, a, "broker", b(`Prepared the declaration for ${s.id}`, `أعدّ البيان للملف ${s.id}`));
 }
 

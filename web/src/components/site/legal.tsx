@@ -30,7 +30,7 @@ function Blocks({ n, blocks, clauses }: { n: number; blocks: LegalBlock[]; claus
         if ("ul" in bl) return <ul key={i} className={`list-disc space-y-1 ps-5 ${clauses ? "ms-10" : ""}`}>{bl.ul.map((x, j) => <li key={j}><Rich text={L(x)} /></li>)}</ul>;
         if ("dl" in bl) return (
           <dl key={i} className="divide-y divide-line rounded-xl border border-line">
-            {bl.dl.map(([term, def], j) => <div key={j} className="grid gap-1 px-4 py-3 sm:grid-cols-[13rem_1fr] sm:gap-4"><dt className="font-semibold text-fg">{L(term)}</dt><dd>{L(def)}</dd></div>)}
+            {bl.dl.map(([term, def], j) => <div key={j} className="grid gap-1 px-4 py-3 sm:grid-cols-[13rem_1fr] sm:gap-4"><dt className="font-semibold text-fg">{L(term)}</dt><dd><Rich text={L(def)} /></dd></div>)}
           </dl>
         );
         return clauses

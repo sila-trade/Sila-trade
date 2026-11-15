@@ -376,7 +376,7 @@ for the file's particulars.
 | {name} accepted amendment {n} · {file} | قبلت {name} التعديل {n} · {file} | update |
 | {name} accepted shipment {file} | قبل المخلّص {name} الشحنة {file} | appointment_answered |
 | {name} accepted the change to the order · {file} | قبل المورد {name} التغيير في الطلب · {file} | decision |
-| {name} accepted the documents as complying · {file} | قبل {name} المستندات مطابقةً · {file} | presented |
+| {name} accepted the documents as complying · {file} | قبل {name} المستندات مطابقةً · {file} | decision |
 | {name} accepted the order · {file} | قبل المورد {name} الطلب · {file} | update |
 | {name} accepted your appointment | قبل المخلّص {name} تفويضكم | notice only |
 | {name} accepted your appointment · {file} | قبل المخلّص {name} تفويضكم · {file} | appointment_answered |
@@ -453,6 +453,7 @@ for the file's particulars.
 | {name} pays for {name}'s documents: sign its trust receipt for USD {n}{ref} · {file} | يدفع {name} قيمة مستندات {name}: وقّعوا إيصال الأمانة بمبلغ USD {n}{ref} · {file} | presented |
 | {name} pays for {name}'s documents: sign its trust receipt for USD {ref} · {file} | يدفع {name} قيمة مستندات {name}: وقّعوا إيصال الأمانة بمبلغ USD {ref} · {file} | presented |
 | {name} presented the documents to {name} · {file} | قدّم المورد {name} المستندات إلى {name} · {file} | update |
+| {name} sent the documents for collection to {name} · {file} | أرسل المورد {name} المستندات للتحصيل إلى {name} · {file} | update |
 | {name} received the originals · {file} | تسلّم {name} الأصول · {file} | update |
 | {name} refused the documents · {file} | رفض {name} المستندات · {file} | correction, presented |
 | {name} rejected amendment {n} · {file} | رفضت {name} التعديل {n} · {file} | update |
@@ -464,7 +465,7 @@ for the file's particulars.
 | {name} sent the originals · {file} | أرسل المورد {name} الأصول · {file} | bank_act, update |
 | {name} sent the originals to {name} · {file} | أرسل المورد {name} الأصول إلى {name} · {file} | update |
 | {name} sold you the goods under Murabaha · {file} | باعكم {name} البضاعة مرابحةً · {file} | update |
-| {name} took up the documents on your waiver · {file} | قبل {name} المستندات بناءً على تنازلكم · {file} | presented |
+| {name} took up the documents on your waiver · {file} | قبل {name} المستندات بناءً على تنازلكم · {file} | decision |
 | {name} was removed from {name} · {file} | أُزيلت {name} من {name} · {file} | update |
 | {name}: accepted draft protested and returned to the seller · {file} | {name}: احتُجّ على الكمبيالة المقبولة وأُعيدت إلى البائع · {file} | update |
 | {name}: accepted draft returned to the seller · {file} | {name}: أُعيدت الكمبيالة المقبولة إلى البائع · {file} | update |

@@ -271,7 +271,14 @@ export function setLatinNames(names: string[]) {
   latinKey = key;
   latinNames = own.length ? new RegExp(`(?<!\u2068)(?:${own.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})`, "g") : null;
 }
-export const isolateNames = (s: string) => (latinNames && s ? s.replace(latinNames, (m) => `\u2068${m}\u2069`) : s);
+export const isolateNames = (s: string) => rtlBeforeNumbers(latinNames && s ? s.replace(latinNames, (m) => `\u2068${m}\u2069`) : s);
+/**
+ * A Latin name or a reference followed by " · " and a number in Arabic text ("Khalid Al-Mutairi · 15 نوفمبر 2026"): a
+ * right-to-left mark before the separator, so the number reads with the Arabic after it. Left bare, the bidi algorithm
+ * runs the number on with the Latin before it and the line reads "15 · Khalid Al-Mutairi نوفمبر 2026" (audit 15
+ * November, N10).
+ */
+export const rtlBeforeNumbers = (s: string) => (s && /[\u0600-\u06FF]/.test(s) ? s.replace(/([A-Za-z0-9.)\u2069])( · )(?=\d)/g, "$1\u200F$2") : s);
 /**
  * One side of a change in Arabic, "from ← to", set apart as one right-to-left unit (Unicode's right-to-left isolate):
  * two Latin values joined by the arrow ("CIF Shuwaikh Port ← CFR Shuwaikh Port") are otherwise laid out left to right,

@@ -1,0 +1,82 @@
+# Audit by hand, night of 14–15 November 2026
+
+The consolidated code (work branch, from 789b0efe) on a local copy of the platform: Postgres, Keycloak with the Sila
+realm, the server and the live web build, as CI's live job has them. Every party signs in and acts on its own screens;
+every screen it reaches is kept and read in English on a laptop, and again in Arabic on a phone. Plan:
+CONSOLIDATION-PLAN.md. Nothing is released.
+
+Minor findings are fixed on the work branch (with their RUN-PLAN row); major ones (workflow, functionality, anything
+another body decides) wait for the owner.
+
+## Public site
+
+23 pages (home, platform, solutions, company, legal, sign-in and sign-up) in English, Arabic and Russian, on a laptop
+and a phone: no page wider than the screen, no text cut, no page errors; the home page, header and footer name no
+country in any language; no market-strategy wording anywhere. Russian covers the public pages only; sign-in, sign-up and
+the legal texts are in English and Arabic, as decided (the legal pages say so in Russian).
+
+- N1 (minor, fixed): the eBL Rulebook's definitions showed their links as raw Markdown, "[General terms and
+  conditions](/terms/)", in every language: the definitions table printed its text without the link renderer the rest
+  of the page uses (components/site/legal.tsx).
+
+## Run: every party (everyone.cjs): customs, a brokerage and an importer join, then a sea file under a credit
+
+- N2 (minor, fixed): the team page said who works what three times over: the page's line, the team card's line
+  ("Everyone works all of the company's files") and the list under it ("Everyone: Works every client file…"). The
+  card's line now says only what the list doesn't: for an admin, that each person gets an e-mail to set their sign-in;
+  for anyone else, to ask an admin to add or remove people (account-ui.ts).
+- N3 (minor, fixed): the importer's "Send them on automatically" line read "Customs get them from the supplier's invoice
+  on" beside "Customs at Shuwaikh Port sees it": customs is one body (agreed 12 November, F4); "Customs and the
+  agencies" stays plural (file-words.ts sentOnToWords).
+- N4 (minor, fixed): the importer's row for its bank read "1 sent · Waiting for Letter of credit": the documents owed
+  were listed by their names as titles. Now "Waiting for the letter of credit" (bank-words.ts importerBankRow).
+- N5 (minor, fixed): the importer's delivery order row under "Later" read "When the goods arrive, around 29 Nov 2026"
+  and under it "The delivery order is issued once the goods arrive, on 29 Nov 2026": the row's date line and the reason
+  it can't be added yet said the same thing, once with "around" and once with "on". A row under "Later" no longer
+  repeats a reason that only gives the arrival date (checklist.tsx; plan.ts onlyArrivalDate).
+- N6 (minor, fixed): the declaration sheet gave "Invoice" as the source of the terms of delivery (FOB) when the
+  invoice doesn't state them and the file's terms apply, as the check beside it says. The value is unchanged; the row
+  no longer names a source it didn't come from (filing.ts).
+- N7 (minor, fixed): the e-mail asking the licensed broker to approve the declaration a colleague prepared said
+  "Prepare the declaration from the file's declaration sheet, then file it in the customs system": the ask of the
+  "ready to declare" e-mail. It now asks to review the values and documents as filed, then approve and sign (mail.ts,
+  kind "approve").
+- N8 (minor, fixed): after its bank honoured a complying presentation under a credit, the importer's e-mail said "Open
+  the documents, then answer your bank in Sila. It acts on your answer": there is nothing to answer; it settles on the
+  bank's request for payment, as the line above says. That e-mail (and the one after a waiver) is now a decision
+  notice, "Open the file to see the decision and what follows from it"; the refusal e-mail, which does ask whether the
+  importer waives, keeps its ask (actions.ts; MESSAGES.md).
+- N9 (minor, fixed): the "New dates" e-mail after arrival read "Arrived 15 Nov" and, in the file box under it,
+  "Arrived: Shuwaikh Port · 15 Nov 2026". The box leaves out its arrival row when the e-mail's own line gives the
+  arrival date (server mail/templates.ts; gmail.test.ts).
+- N10 (minor, fixed): in Arabic, a Latin name or reference followed by " · " and a date ran its day on with the Latin:
+  "Khalid Al-Mutairi · 15 نوفمبر 2026" read "15 · Khalid Al-Mutairi نوفمبر 2026" on every finished step, the bank's
+  acts, the history and the documents' lines (about 30 places in this run alone). A right-to-left mark now goes before
+  the separator in Arabic text, and a step's who · when · reference parts are each set apart (i18n.ts rtlBeforeNumbers,
+  steps.tsx MetaLine; arabic-for.test.ts).
+- Read and left as they are: the bank's list of documents under the credit names who sends a document when that isn't
+  the supplier named over the list ("From Ningbo Ocean Link Logistics" for the bill of lading), as agreed on 12
+  November; the signature card shows "The name you type below" in the name's own place until the bank's person types it.
+
+## Run: every party by air (everyone-air.cjs): a documentary collection (D/P) through Burgan Bank, a house air waybill
+
+- N11 (minor, fixed): the document set the bank opens showed the air waybill's packages and gross weight as "0" and
+  "0 kg" where the waybill doesn't state them (paper.tsx): now "—", as every other box that isn't stated.
+- N12 (minor, fixed): under the collection the importer's e-mail read "Shenzhen Linkwave Networks Co., Ltd. presented
+  the documents to Burgan Bank", where the seller's own e-mail and the bank's said "sent for collection": under URC 522
+  the seller sends the documents for collection and the collecting bank presents them to the importer. The importer's
+  notice and the history now say "sent the documents for collection to"; under a credit they still say "presented"
+  (actions.ts; MESSAGES.md).
+- Read and left: the importer's file names its broker against the delivery order in "Later" until the agent at the
+  port is named (the broker collects it); the bank's link page offers its team's address (see D2).
+
+## For the owner to decide
+
+- D1 (naming): the Arabic goods name is the tariff's own Arabic wording, whole, by the rule that the government's
+  words are never reworded (tariff.ts officialAr). For lamps (9405.42) the English file title reads "Luminaires and
+  lighting fittings" and the Arabic one the heading and subheading in full: nine lines on a phone, and the same in
+  every Arabic e-mail's "Goods" line. Proposal: the Arabic title and lists take the heading's first clause ("وحدات
+  إنارة ولوازم إنارة"), as the English does; the declaration sheet, the items table and the filing package keep the
+  official wording whole.
+- D2 (contact): the address Sila gives for its team, on a bank's link page ("Sila's team opens a bank's account. Get in
+  touch") and in two upload refusals, is a Gmail address. Proposal: an address at sila-trading.com once there is one.

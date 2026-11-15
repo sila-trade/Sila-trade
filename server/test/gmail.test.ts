@@ -167,6 +167,13 @@ describe("the workflow's e-mails", () => {
     expect(r.text).toContain("الوصول: ميناء الشويخ · 19 أكتوبر 2026");
     expect(r.text).toContain("Send the documents: https://sila.example/request/?t=abc");
     expect(r.html).toContain("This link is for Ningbo Brightway");
+    // the event's own line gives the arrival: the box doesn't say it again (audit 15 November, N9)
+    const dates = workflowMail({ kind: "update", subject: { en: "New dates · SF-26-00412", ar: "مواعيد جديدة · SF-26-00412" }, body: { en: "Arrived 15 Nov", ar: "وصلت في 15 نوفمبر" },
+      url: "https://sila.example/trade/shipment/?id=SF-26-00412", to: { en: "Gulf Star", ar: "Gulf Star" }, link: false,
+      file: { id: "SF-26-00412", goods: { en: "LED luminaires", ar: "مصابيح LED" }, arrives: { en: "Shuwaikh Port", ar: "ميناء الشويخ" }, at: { en: "15 Nov 2026", ar: "15 نوفمبر 2026" }, arrived: true } }, "en");
+    expect(dates.text).toContain("Arrived 15 Nov");
+    expect(dates.text).not.toContain("Arrived: Shuwaikh Port");
+    expect(dates.text).not.toContain("الوصول: ميناء الشويخ");
   });
   it("a bank on its link opens the exchange space; a bank working in Sila opens the file", () => {
     const d = { kind: "bank" as const, subject: { en: "Documents sent for collection · SF-26-00412", ar: "مستندات مرسلة للتحصيل · SF-26-00412" }, to: { en: "Burgan Bank", ar: "بنك برقان" } };
