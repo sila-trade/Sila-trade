@@ -8,6 +8,30 @@ CONSOLIDATION-PLAN.md. Nothing is released.
 Minor findings are fixed on the work branch (with their RUN-PLAN row); major ones (workflow, functionality, anything
 another body decides) wait for the owner.
 
+## Coverage
+
+| Run | Configuration | Checks | Screens read | Arabic on a phone | E-mails |
+|---|---|---|---|---|---|
+| everyone | Sea, letter of credit, paper bill to the bank's order, KUCAS goods, customs and a brokerage joining | 56 passed | 195 | 39 | 105 |
+| everyone-air | Air, documentary collection (D/P), house air waybill, CITRA and Ministry of Information approvals | 63 passed | 205 | 37 | 103 |
+| everyone-ebl-credit | Sea, credit under eUCP, eBL to order, nominated bank, refusal, waiver, honour, surrender | 63 passed | 238 | 51 | 103 |
+| everyone-meat | Road through Nuwaiseeb, advance payment, food with health and halal certificates, two planted defects | 42 passed | 144 | 28 | 71 |
+| everyone-exceptions | Corrections sent back by the broker, a customs question, a closed file, an ended mandate | 48 passed | 187 | 37 | 82 |
+| sharing | Supplier hands documents to its forwarder, a second supplier, Murabaha on a credit | 34 passed | 127 | 31 | 48 |
+| transport | Bulk on a charter party bill, and sea to Dammam then road on one multimodal bill | 23 passed | 100 | 29 | 33 |
+| crawl | Every page of every workspace, and the supplier's, forwarder's and bank's links | 24 passed | 114 pages | 54 pages | |
+| public site | 23 pages, English, Arabic and Russian, laptop and phone | clean | 138 views | | |
+
+Every run passed every check, with no page error and no layout fault (nothing wider than a phone, no text cut). The
+walks passed all 18 shares (every generated configuration, every party's screen at every step) on 844175a0, and the
+server's core lane (2,420 tests) and database lane (616 tests, on Postgres and Keycloak) on the final code. The credit
+with eBL run was run again on the last build: N15 and N16 are gone from the screens, and N10 reads right on the steps
+and the bank's set.
+
+Not run by hand tonight (the walks cover them): road from a GCC supplier without food, clearance by a broker the
+importer named for one file, drawings under a credit, advance payment on a paper bill, a broker who quits, an exempt
+import.
+
 ## Public site
 
 23 pages (home, platform, solutions, company, legal, sign-in and sign-up) in English, Arabic and Russian, on a laptop
