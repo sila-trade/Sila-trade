@@ -2,16 +2,19 @@ import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { applyCredit, COMMANDS } from "@core/actions";
 import { FORM } from "./form";
 import { kwDay } from "../../web/src/lib/format";
+import { kgIn, unitIn } from "../../web/src/lib/i18n";
 import { asksLineCode, entryMissing, entryProblem, startEntry, toOrderOffered } from "@core/entry-rules";
 import { makers, packedLines, sheetDuty, sheetRows, sheetSource } from "@core/filing";
-import { banksToName, brokersToName, goodToAdd, goodToAddFrom, goodsLines } from "@core/engine";
+import { banksToName, blDraft, brokersToName, goodToAdd, goodToAddFrom, goodsLines, runChecks } from "@core/engine";
+import { docNamed, docOn, entryKind } from "@core/catalog";
+import { surrenderTitle } from "@core/acts-words";
 import { checklistCard } from "@core/checklist-card";
 import { roleOn } from "@core/parties-card";
 import { roleIn } from "@core/inbox";
 import { signalsOf } from "@core/signals";
 import { overviewWords } from "@core/file-words";
 import { ownFilePage } from "@core/own-page";
-import { cancelledLinkSub, linkHeadWords } from "@core/link-words";
+import { askedWords, cancelledLinkSub, linkHeadWords } from "@core/link-words";
 import { planFor } from "@core/plan";
 import { guideItemLine } from "@core/guide-words";
 import { viewFor } from "@core/view";
@@ -370,6 +373,13 @@ describe("a party's role on the file is named one way on every page (parties-car
     expect(roleOn(st, s, "wafra").en).toBe("Forwarder and agent at the port");
     for (const o of [s.importer, s.exporter, s.broker!, "wafra"]) expect(roleIn(st, "gulf", s, o)).toEqual(roleOn(st, s, o));
   });
+  it("the line the supplier names is the shipping line, also while it is asked for the delivery order (manual run 3, D625)", () => {
+    const id = open({ incoterm: "CIF Shuwaikh Port", payment: "open", billKind: "paper" });
+    const line = Object.values(st.orgs).find((o) => o.kind === "carrier")!.id;
+    const s = { ...file(id), line, agent: line };
+    expect(roleOn(st, s, line).en).toBe("Shipping line");
+    expect(roleOn(st, { ...s, line: undefined }, line).en).not.toBe("Shipping line");
+  });
 });
 
 describe("a forwarder that declined: the importer names another in a form of that one field (D528, M4 F42)", () => {
@@ -636,5 +646,228 @@ describe("a broker's client card names what is still needed, never \"nothing out
     expect(none.outstanding).toBeUndefined();
     const some = clientCardWords({ open: 2, past: 0, outstanding: 3, now: Date.parse("2026-11-15T12:00:00Z") });
     expect(some.outstanding?.en).toBe("3 documents still needed");
+  });
+});
+
+describe("a brokerage invited by e-mail is waited on to register first, on the lead as in the steps (D626, manual run 3)", () => {
+  it("the importer's lead says it is to register, never that the appointment is in its requests", () => {
+    const id = open({ broker: undefined });
+    COMMANDS.appointBrokerByEmail(st, imp, "office@newbrokerage.example", true, id);
+    COMMANDS.answerOrder(st, actor("ningbo"), id, true);
+    const v = viewFor(st, "gulf"), me = { ws: "trade", org: v.orgs.gulf, person: v.people["p-fatima"], actor: imp, admin: true, licensed: true, st: v };
+    const p = planFor(v.shipments.find((x) => x.id === id)!, me as never, Date.parse(AT), { L: (x: { en: string }) => x.en, lang: "en", tx } as never);
+    expect(p.title).toBe("Waiting for office@newbrokerage.example to register on Sila");
+    expect(p.body).toBe("Sila e-mailed it your invitation. Once it registers and accepts, it becomes the file's broker.");
+  });
+});
+
+describe("a certificate of origin's issuer is asked as its form has it (D629, manual run 3)", () => {
+  it("a GCC certificate's issuer is the government agency, any other's the chamber", async () => {
+    const { originIssuerLabel } = await import("@core/entry-ui");
+    expect(originIssuerLabel("gcc").en).toBe("Issued by (the government agency)");
+    expect(originIssuerLabel("arab").en).toBe("Issued by (the chamber)");
+    expect(originIssuerLabel(undefined).en).toBe("Issued by (the chamber)");
+  });
+});
+
+describe("a weight and a quantity's unit in the reader's language (M36)", () => {
+  it("says kilograms and the invoice's common unit words in Arabic, never a hand-written kg", () => {
+    expect(kgIn("14,300", "ar")).toBe("14,300 كغ");
+    expect(kgIn("14,300", "en")).toBe("14,300 kg");
+    expect(unitIn("cartons", "ar")).toBe("كرتونة");
+    expect(unitIn("Cartons", "ar")).toBe("كرتونة");
+    // a unit Sila doesn't know stays as the document gives it
+    expect(unitIn("punnets", "ar")).toBe("punnets");
+  });
+});
+
+describe("the count of what is asked of a party holds for every item its list carries (M38, manual run 4)", () => {
+  it("never says to upload: an eBL the line issues counts among them", () => {
+    const st = { orgs: {} } as never, s = { importer: "imp", billKind: "ebl" } as never, org = { kind: "supplier" } as never;
+    const counts = [
+      askedWords(st, s, org, { items: 4, left: 2, fixes: 0, now: 0 }),
+      askedWords(st, s, org, { items: 4, left: 2, fixes: 0, oneDue: "2026-11-20", dueCount: 1, now: 0 }),
+      askedWords(st, s, org, { items: 4, left: 3, fixes: 1, now: 0 }),
+    ];
+    for (const { sub } of counts) {
+      expect(sub!.en).toMatch(/not submitted yet/);
+      expect(sub!.en).not.toMatch(/upload/);
+      expect(sub!.ar).toMatch(/لم تُقدَّم بعد/);
+      expect(sub!.ar).not.toMatch(/الرفع/);
+    }
+  });
+});
+
+describe("the audit names a company once while no one at it has been named (M41, manual run 4)", () => {
+  it("a supplier answering its order from its link, before anyone gives a name, is the company alone", () => {
+    const id = open();
+    const by = actor("ningbo");
+    st.people[by.person].unnamed = true;
+    COMMANDS.answerOrder(st, by, id, true);
+    const who = st.audit.find((a) => /order/i.test(a.what.en))!.who;
+    expect(who.en).toBe(st.orgs.ningbo.short.en);
+    expect(who.ar).toBe(st.orgs.ningbo.short.ar);
+    // (once named, the person and the company)
+    delete st.people[by.person].unnamed;
+    COMMANDS.answerOrder(st, by, open(), true);
+    expect(st.audit.find((a) => /order/i.test(a.what.en))!.who.en).toMatch(/\(.+\)$/);
+  });
+});
+
+describe("a draft bill takes the marks the shipper's own papers print (M42, manual run 4)", () => {
+  it("from its invoice, as it takes its goods, packages and weights; none when its papers state none", () => {
+    const id = open({ billKind: "ebl" });
+    expect(blDraft(st, file(id), "wafra").marks).toBe("");
+    send(id, "INV", { number: "NK-CI-1", date: "2026-09-30", currency: "USD", incoterm: "CIF Shuwaikh", marks: " BAYAN / KUWAIT / NK-1 / 1-310 ",
+      lines: [line({ qty: 2400, unit: "pcs", unitPrice: 38.5, value: 92_400, packages: 240, grossKg: 2640, netKg: 2160, origin: "CN" })] });
+    const d = blDraft(st, file(id), "wafra");
+    expect(d.marks).toBe("BAYAN / KUWAIT / NK-1 / 1-310");
+    expect(d.goods[0]).toMatchObject({ packages: 240, grossKg: 2640 });
+  });
+});
+
+describe("a container number typed on the bill's form that fails its check digit is said beside it (M43, manual run 4)", () => {
+  it("names the digit it should have; says nothing of a right number or one still being typed", async () => {
+    const { containerSlip } = await import("@core/engine");
+    expect(containerSlip("FPCU4011048")!.en).toMatch(/check digit should be 9/);
+    expect(containerSlip("fpcu 401104-8")!.ar).toMatch(/9/);
+    expect(containerSlip("FPCU4011049")).toBeUndefined();
+    expect(containerSlip("FPCU40110")).toBeUndefined();
+  });
+});
+
+describe("the issuer is told the eBL is ready to issue only once both companies are verified (M44, manual run 4)", () => {
+  it("the draft approved while the shipper is still being verified says so; its verification tells the issuer to issue now", () => {
+    const id = open({ billKind: "ebl" });
+    const sup = actor("ningbo"), line = actor("pearl");
+    if (!file(id).order) COMMANDS.answerOrder(st, sup, id, true);
+    COMMANDS.askLine(st, sup, id, "pearl");
+    COMMANDS.startBl(st, line, id, "form");
+    COMMANDS.saveBl(st, line, id, { number: "FPCL-1", booking: "BK-1", vessel: "FORMOSA HARMONY", voyage: "026W", pol: "Kaohsiung", onBoard: AT, eta: "2026-10-25T00:00:00.000Z",
+      goods: [{ desc: "Wi-Fi routers", packages: 240, kind: "cartons", grossKg: 2640, cbm: 18, hs: "851762" }], containers: [{ no: "FPCU4011049", seal: "S1" }] } as never);
+    COMMANDS.sendBlForCheck(st, line, id);
+    st.orgs.ningbo.verified = "unverified";
+    COMMANDS.answerBl(st, sup, id, true);
+    const toLine = () => st.mails.filter((m) => m.to === "pearl" && m.shipment === id);
+    expect(toLine()[0].body!.en).toMatch(/^Issued once Sila has verified .+: Sila tells you when\.$/);
+    expect(toLine()[0].body!.en).not.toMatch(/Ready to issue/);
+    // (Sila verifies the shipper from what it gave on its link: the line hears it can issue now)
+    const pdfA = (name: string) => ({ name, size: 48_000, sha256: "a".repeat(63) + name.length.toString(16).slice(-1), mime: "application/pdf" });
+    COMMANDS.giveKyb(st, sup, { registryNo: "91330212MA2H000006", authority: "Ningbo Administration for Market Regulation", signatory: "Chen Wei", title: "Legal representative" }, pdfA("extract.pdf"));
+    COMMANDS.diligenced(st, null, "ningbo", { checks: [{ key: "papers", state: "clear", at: AT, source: { en: "", ar: "" }, note: { en: "", ar: "" }, read: [] }], extract: { read: true, number: true, name: true, signatory: true } } as never);
+    const before = toLine().length;
+    const app = st.verifications.find((v) => v.org === "ningbo" && !v.person && v.state === "pending_review")!;
+    COMMANDS.decideVerification(st, { org: "sila", person: "p-mariam" }, app.id, true, "", "maker");
+    expect(toLine().length).toBe(before + 1);
+    expect(toLine()[0].subject.en).toMatch(/Ready to issue the eBL/);
+    expect(toLine()[0].body!.en).toMatch(/^Sila has verified .+: issue the eBL now\.$/);
+  });
+});
+
+describe("a company's registry extract given on its link is read into the verification form, as its papers are (M45, manual run 4)", () => {
+  it("lays the number, the registry and the date the reader stated over the form; nothing it didn't", async () => {
+    const { extractFields } = await import("@core/kyb");
+    expect(extractFields({ number: " 24561738 ", issuingBody: "Department of Commerce, Ministry of Economic Affairs", date: "2026-10-02T00:00:00.000Z" }))
+      .toEqual({ registryNo: "24561738", authority: "Department of Commerce, Ministry of Economic Affairs", issued: "2026-10-02" });
+    expect(extractFields({ number: "24561738", issuingBody: "" })).toEqual({ registryNo: "24561738" });
+    expect(extractFields(undefined)).toEqual({});
+  });
+});
+
+describe("a file whose eBL Sila issued is an eBL file whether or not its documents are read (M47, manual run 4)", () => {
+  it("its holder, on its link, is never told it needs no account", async () => {
+    const { eblFile, worksWithoutAccount } = await import("@core/policy");
+    const id = open({ billKind: "ebl" });
+    const sup = actor("ningbo"), line = actor("pearl");
+    if (!file(id).order) COMMANDS.answerOrder(st, sup, id, true);
+    COMMANDS.askLine(st, sup, id, "pearl");
+    COMMANDS.startBl(st, line, id, "form");
+    COMMANDS.saveBl(st, line, id, { number: "FPCL-2", booking: "BK-2", vessel: "FORMOSA HARMONY", voyage: "026W", pol: "Kaohsiung", onBoard: AT, eta: "2026-10-25T00:00:00.000Z",
+      goods: [{ desc: "Wi-Fi routers", packages: 240, kind: "cartons", grossKg: 2640, cbm: 18, hs: "851762" }], containers: [{ no: "FPCU4011049", seal: "S1" }] } as never);
+    COMMANDS.sendBlForCheck(st, line, id);
+    COMMANDS.answerBl(st, sup, id, true);
+    COMMANDS.issueBl(st, line, id, "ebl", true);
+    const s = file(id);
+    expect(eblFile(st, s)).toBe(true);
+    expect(eblFile({ docs: {} }, s)).toBe(true);
+    expect(worksWithoutAccount({ id: "ningbo", member: false }, s)).toBe(false);
+  });
+});
+
+describe("a straight eBL's form names the act its holder's button does (M49, manual run 4)", () => {
+  it("transfer, in the issuer's choice of form and on the holder's button, in both languages", async () => {
+    const { blKinds } = await import("@core/bl-page");
+    const { titleStepWords } = await import("@core/bank-words");
+    const hint = blKinds({ payment: "open", exporter: "ningbo" } as never, false).ebl.hint;
+    const doc = { number: "FPCL-1", ebl: { form: "straight" } } as never;
+    const btn = titleStepWords({ orgs: st.orgs, docs: {} }, doc, { kind: "transfer", to: "gulf" }).button;
+    expect(btn.en).toMatch(/^Transfer to /);
+    expect(hint.en).toMatch(/passes on by transfer in Sila/);
+    expect(hint.en).not.toMatch(/hand-over/);
+    expect(btn.ar).toMatch(/^نقل إلى/);
+    expect(hint.ar).toMatch(/ينتقل بالنقل/);
+  });
+});
+
+describe("a body's spelled-out name reads with its article in running text (M50, manual run 4)", () => {
+  it("'apply to the Communication and Information Technology Regulatory Authority (CITRA)'; a label or 'a PAI certificate' as written", async () => {
+    const { spellOut } = await import("@core/spell");
+    expect(spellOut("You apply to CITRA with the manufacturer's test reports.")).toBe("You apply to the Communication and Information Technology Regulatory Authority (CITRA) with the manufacturer's test reports.");
+    expect(spellOut("PAFN Resolution 6/2023")).toBe("Public Authority for Food and Nutrition (PAFN) Resolution 6/2023");
+    expect(spellOut("Ask the PAFN office")).toBe("Ask the Public Authority for Food and Nutrition (PAFN) office");
+    expect(spellOut("a KUCAS certificate")).toBe("a Kuwait Conformity Assessment Scheme (KUCAS) certificate");
+    expect(spellOut("Approved by MOH and PAFN")).toBe("Approved by the Ministry of Health (MOH) and the Public Authority for Food and Nutrition (PAFN)");
+  });
+});
+
+describe("an empty list of what is asked says no documents, not nothing, as the party may still be asked to act (M52, manual run 4)", () => {
+  it("never 'Nothing asked of you yet' beside a lead asking the party to act", () => {
+    const { sub } = askedWords({ orgs: {} } as never, { importer: "imp" } as never, { kind: "carrier" } as never, { items: 0, left: 0, fixes: 0, now: 0 });
+    expect(sub!.en).toBe("No documents asked of you");
+    expect(sub!.ar).toBe("لا مستندات مطلوبة منكم");
+  });
+});
+
+describe("a file's checks name its documents, never count them, as each viewer's list holds only what it was given (M54, manual run 4)", () => {
+  it("every seeded file's signatures and certificates checks say no number of documents, and list each certificate", () => {
+    let seen = 0;
+    // every certificate on a file in force to the end of next year, so each file with two or more passes
+    for (const d of Object.values(st.docs)) if (entryKind(d.type) === "certificate") d.validUntil = "2027-12-31";
+    for (const s of st.shipments) {
+      for (const c of runChecks(st, s)) {
+        if (c.key !== "issuer" && c.key !== "validity") continue;
+        expect(c.detail.en).not.toMatch(/\b\d+ (?:documents?|certificates?)\b/);
+        expect(c.detail.ar).not.toMatch(/(?:مستندان|\d+ مستندات|شهادتان)/);
+        if (c.key === "validity" && c.state === "pass") for (const d of c.docs) { expect(c.detail.en).toContain(st.docs[d].number); seen++; }
+      }
+    }
+    expect(seen).toBeGreaterThan(1);
+  });
+});
+
+describe("an agency's approval goes by the agency its row names on every screen, never 'Agency approval' (M55, manual run 4)", () => {
+  const moi = { en: "Approval from the Ministry of Information, Engineering Affairs Sector", ar: "موافقة وزارة الإعلام – قطاع الشؤون الهندسية" };
+  const caa = { en: "Approval from the Directorate General of Civil Aviation", ar: "موافقة الإدارة العامة للطيران المدني" };
+  const row = (label: typeof moi, doc: string) => ({ type: "AGENCY" as const, rule: "G-AGENCY", label, doc });
+  it("one agency: its approval is named so wherever the file names the type", () => {
+    const s = { mode: "sea" as const, billKind: "ebl" as const, checklist: [row(moi, "D1")] };
+    expect(docOn(s, "AGENCY", "short")).toEqual(moi);
+    expect(docOn(s, "AGENCY")).toEqual(moi);
+    expect(docNamed(s, { id: "D1", type: "AGENCY" }, "short")).toEqual(moi);
+  });
+  it("two agencies: each document by its own row, the type by neither", () => {
+    const s = { mode: "air" as const, checklist: [row(moi, "D1"), row(caa, "D2")] };
+    expect(docOn(s, "AGENCY", "short").en).toBe("Agency approval");
+    expect(docNamed(s, { id: "D1", type: "AGENCY" }, "short")).toEqual(moi);
+    expect(docNamed(s, { id: "D2", type: "AGENCY" }, "short")).toEqual(caa);
+    // any other document by its type, as before
+    expect(docNamed(s, { id: "D3", type: "TYPE" }, "short").en).toBe("Type approval");
+  });
+});
+
+describe("the eBL's surrender is titled by the eBL's number, as the answer to it is (M58, manual run 4)", () => {
+  it("'Surrender eBL … for delivery', never 'the eBL for SF-… for delivery'", () => {
+    expect(surrenderTitle({ number: "FPCL26KHH01104" })).toEqual({ en: "Surrender eBL FPCL26KHH01104 for delivery", ar: "تسليم سند الشحن FPCL26KHH01104 لاستلام البضاعة" });
+    expect(surrenderTitle({ number: "FPCL26KHH01104" }).en).not.toMatch(/for .+ for delivery/);
   });
 });

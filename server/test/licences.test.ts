@@ -47,7 +47,7 @@ describe("a licensing body's approval is a document the importer puts on the fil
     const s = file(id);
     recheck(st, s);
     expect(s.checks.find((c) => c.key === "validity")).toMatchObject({ state: "fail" });
-    expect(s.checks.find((c) => c.key === "validity")!.detail.en).toMatch(/^Agency approval MOI-WL-26-0114 (runs|ran) out on /);
+    expect(s.checks.find((c) => c.key === "validity")!.detail.en).toMatch(/^Import licence from the Ministry of Interior \(MOI\), General Department of Weapons Investigations MOI-WL-26-0114 (runs|ran) out on /);
   });
 
   it("goods no licensing body is named on need no approval on the file", () => {

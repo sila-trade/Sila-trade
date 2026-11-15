@@ -211,9 +211,13 @@ const PLACE_WORD = new RegExp(`\\b(${Object.keys(PLACE_AR).join("|")})\\b`, "g")
 export const termsIn = (terms: string, lang: Lang) => (lang === "ar"
   ? PLACES_AR.reduce((t, [re, ar]) => t.replace(re, ar), terms).replace(PLACE_WORD, (m) => PLACE_AR[m])
   : terms);
-const UNIT_AR: Record<string, string> = { pcs: "قطعة", bags: "كيس", ctn: "كرتونة", sets: "طقم", m: "م", t: "طن", kg: "كغ" };
+const UNIT_AR: Record<string, string> = { pcs: "قطعة", pieces: "قطعة", piece: "قطعة", bags: "كيس", bag: "كيس", ctn: "كرتونة", cartons: "كرتونة", carton: "كرتونة", boxes: "صندوق", box: "صندوق",
+  pallets: "منصة", pallet: "منصة", sets: "طقم", m: "م", t: "طن", kg: "كغ" };
 /** A unit of quantity in the reader's language; the supplier's own documents keep theirs. */
-export const unitIn = (unit: string, lang: Lang) => (lang === "ar" ? UNIT_AR[unit] ?? unit : unit);
+export const unitIn = (unit: string, lang: Lang) => (lang === "ar" ? UNIT_AR[unit] ?? UNIT_AR[unit.toLowerCase()] ?? unit : unit);
+/** A weight in kilograms, its number already formatted, in the reader's language: never a hand-written "kg" on a screen
+ * (server/scripts/check-wording.mjs; manual run M36). */
+export const kgIn = (n: string, lang: Lang) => `${n} ${unitIn("kg", lang)}`;
 
 /**
  * A count in Arabic as the number takes it: one and two have their own words, three to ten the plural, eleven to

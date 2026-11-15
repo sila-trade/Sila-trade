@@ -44,7 +44,7 @@ describe("lines shown together read apart", () => {
     // (the line's own words only qualify or give a state: the heading's text before them, as the tariff joins its levels)
     expect(ar("091030100000")).toBe("زنجبيل وزعفران وكركم وزعتر وأوراق غار (رند) وكاري وبهارات وتوابل أخر - غير مجروش ولا مسحوق");
     expect(ar("091012000000")).toBe("زنجبيل : مجروشة أو مسحوقة");
-    expect(ar("090421000000")).toMatch(/^فلفل من جنس بيبر؛ ثمار من جنس كابسكوم .* - مجففة ،غير مجروشة ولا مسحوقة$/);
+    expect(ar("090421000000")).toMatch(/^فلفل من جنس بيبر؛ ثمار من جنس كابسكوم .* - مجففة، غير مجروشة ولا مسحوقة$/);
     expect(ar("070320000000")).toBe("ثوم, طازج أو مبرد");
     // (the line's own words name its goods: they stand alone)
     expect(ar("230320900000")).toBe("غيرها من نفايات صناعات السكر");

@@ -113,3 +113,209 @@ Findings so far:
 - Seen, not a defect: the forwarder's link draws its secondary button (Upload) before its main one (message the
   supplier), the main one styled as such.
 
+## Run 3: open account, sea waybill, CIF Doha Port, fresh tomatoes grown in Oman, a supplier and a brokerage new to Sila
+
+File SF-26-01002, 15 November, on the same local database as run 2 (captures from 00234 in run 2's folder; the documents
+from runs/docs.cjs, run 3). Omani tomatoes by sea to Doha Port, the dhow and feeder port on Kuwait Bay: a GCC origin by
+sea, which no earlier run had. Done by hand, start to end: the importer (Reem) opened the file in the wizard with a
+supplier new to Sila (Al Batinah Fresh Produce LLC, Sohar, by its e-mail), goods made in Oman, fresh tomatoes by search,
+sea, CIF, open account, sea waybill, Doha Port, and a brokerage new to Sila invited by e-mail (its appointment signed as the
+file opened, customs' pre-arrival look on). The checklist added the GCC certificate of origin, the health and
+phytosanitary certificates, PAAF's import permit (the importer's) and the insurance certificate (CIF) by itself. The
+supplier, on its link, accepted the order and sent the proforma (reader right on 15 fields), the commercial invoice (28 of
+28, its bank fields marked for checking and right), the packing list (19 of 19), the GCC certificate of origin, the
+insurance certificate (110% of CIF, right) and the health certificate; named its shipping line (Sohar Coastal Line, new
+to Sila) to send the sea waybill; and, once the importer's PAAF permit was in (it reached the supplier by itself), the
+phytosanitary certificate, which the file held back until then, as the GCC Agricultural Quarantine Law has it.
+
+Then the brokerage invited by e-mail (Al-Nakheel Customs Brokerage Co. W.L.L.) registered from the invitation, confirmed
+its e-mail, and gave its four papers (commercial registration, customs broker licence, signature authentication from the
+Public Authority for Manpower, chamber membership), each printed as its issuer would, read by the reader (every field
+right) and signed with its password. Sila's reviewer saw the papers against the registration, checked each with its
+issuer, saw the sanctions screening pass (the lists served locally as CI serves them) and verified it. The brokerage
+accepted the appointment; the importer sent the six documents on to it and to customs. Sohar Coastal Line, on its link,
+sent the sea waybill (every field read right: vessel, voyage, container, 2,600 packages, 15,500 kg, consignee, sailed 15
+November, due 17 November), moved the arrival to the day (the server's clock can't move: a run's own step), and sent the
+delivery order its Kuwait agent printed, issued against the consignee's identity with no original, as a sea waybill has
+it. The importer sent both on. The licensed broker read the declaration sheet and the filing package, approved and signed
+it, filed it (TD-26-2046128) and recorded the number; the importer marked the goods released with customs' reference.
+Every party's screen read in English and, at each new state, in Arabic on a phone (the brokerage's waiting screen, the
+importer's released file, the broker's file and sheet, the line's closed link); 60 e-mails read.
+
+Findings:
+- M24 (minor, wording): the Arabic goods name read "طماطم ، طازجة" (a space before the comma) in the supplier's e-mail
+  and on every screen. Some 900 of the tariff's published Arabic texts carry the slip, and others a comma with no space
+  after it. Read away as the tariff loads, once for every reader, with the doubled comma the goods names already dropped
+  (tariff.ts arStops, D623). The law's words are untouched; a Latin comma between Arabic words is left as published.
+- M25 (minor, e-mail): every e-mail about a file gave the file's reference twice: at the end of the heading line ("…
+  sends you an order · SF-26-01002") and on the box's first row under it. The heading now leaves it to the box
+  (templates.ts workflowMail, D624).
+- M26 (minor, naming): Who's on this file called the supplier's Omani line "Shipping agent" at Doha Port. The line is
+  asked for the delivery order on the same request until its agent at the port is named (by design, actions.ts askLine),
+  but it is the file's line: the one role now says so (parties-card.ts roleOn, D625).
+- M27 (minor, wording): with the brokerage not yet on Sila, the importer's lead said "Waiting for … to accept the file:
+  your appointment is in its requests" (the step under it said, rightly, "to register on Sila"). One wording for both now
+  (plan.ts brokerWait, D626).
+- M28 (minor, reader): three Omani certificates lost the second line of their issuer's name, broken after a whole word
+  ("…, Plant Protection" over "Department"); the rule joined a line only after "and", "of" or a hyphen. The line under the
+  name, at its left edge and in its own type size, now runs it on; an address or a department set smaller stays out
+  (reader rules.ts, D627).
+- M29 (minor, reader): the phytosanitary certificate covered 2,200 cartons and 13,200 kg of 2,600 and 14,200: its
+  "Botanical name" column, one the reader has no field for, wrapped under each line and ended the table after the first.
+  A word under such a column, set under its word above, now runs on (rules.ts wraps, D628).
+- M30 (minor, wording): the GCC certificate's check read "Duty-free as GCC national products of Oman: … Not met: names
+  the producer, a plant in Oman". A claim not yet borne out now reads "Claimed duty-free as …", and the producer is "its
+  producer in Oman" (a farm grows tomatoes) (engine.ts originLine and the producer proof, D629). The certificate itself
+  named no producer: the check was right to say so.
+- M31 (minor, wording): the certificate of origin's form asked the issuer as "the chamber" for a GCC certificate, which
+  the producing State's government agency issues (UEA Art. 3(2)), as its own help says. The label follows the form now
+  (entry-ui.ts originIssuerLabel, D629).
+- M32 (minor, check): Sila's reviewer saw the commercial registration flagged "High: the paper says 498221; the company
+  registered CR 498221". The ministry prints the number alone; the registration form shows "CR 000000", so a company
+  types the label too. A number now compares without the register's label before it, which also finds a second company
+  registering the same number either way (review.ts norm, D630).
+- M33 (minor, e-mail timing): the brokerage was e-mailed "Bayan Foods Trading asks you to be its customs broker. Accept
+  or decline in Sila" the moment it registered, while its screen said, rightly, that its clients' appointments reach it
+  once Sila has verified it, and every command it sent was refused until then. The ask now goes out when Sila verifies
+  the brokerage (to one already on Sila and still being verified too), and the importer reads "It answers your
+  appointment once Sila has verified it" (actions.ts appointmentAsked and settled; the decision now loads the
+  brokerage's appointments, slice.ts, D631).
+- M34 (for the owner, the declaration): the declaration's "Shipping agent" row named Sohar Coastal Line, the line, while
+  the delivery order the line sent was printed by its agent at the port, Al-Jazeera Marine Agency, which the filing
+  package lists as the order's issuer. The agent was never named on the file (it isn't on Sila), so the row has only the
+  line to give. It joins M20: who the declaration names as the ship's agent when the agent isn't on Sila.
+- M35 (minor, layout): the sheet's list of documents to attach one by one showed the broker appointment with nothing to
+  save: it is Sila's own signed record, with no uploaded file. It now says "Printed in the filing package", linking there
+  (filing.ts attachOnItsOwn, D632).
+- M36 (minor, wording): on an Arabic phone the items' "Quantity · net · gross" read "cartons · 13,200 · 14,300 kg 2,200":
+  "kg" written into five screens by hand, and the invoice's "cartons" unknown to the unit words. One formatter says a
+  weight in the reader's language, the common unit words were added, and the wording guard fails a screen that writes
+  "kg" itself (i18n.ts kgIn and unitIn, check-wording.mjs, D633).
+- Seen, not defects: the brokerage's papers cite the Electronic Transactions Law for why each is asked; the customs broker
+  licence cites none. The broker's file and preview say "With the booking" for dates not yet known, the desk card "Not
+  booked yet": two phrasings, each settled where it stands. The GCC claim reads "Not met" on lines whose general rate is
+  0% too; customs' signal says "no duty at stake", which is right. Due diligence reads "Runs within minutes" because it
+  is off on this local copy, as in CI's live run. The value and duty read "—" with no exchange rates loaded locally. The
+  file's goods name kept the stray Arabic comma space it was stored with before D623; files opened since are clean.
+- Seen, for later in the run: the wizard's preview listed the delivery order among what goes to an appointed broker but
+  not to a brokerage invited by e-mail (who collects it until the agent is named differs between the two previews); the
+  file's real sending is checked once the brokerage has registered and accepted. PAAF's English name reads "Public
+  Authority for Agriculture Affairs …" in Sila and "of" on its own letterhead.
+
+## Run 4: open account, straight eBL, CIP Shuwaikh, Wi-Fi routers and access points from Taiwan (KUCAS, CITRA)
+
+File SF-26-01003, 15 November, same local database (the documents from runs/docs.cjs, run 4; the line's and the
+supplier's company papers from runs/forpapers.cjs). In progress. Done by hand so far: the importer (Reem) opened the file
+in the wizard with a supplier new to Sila (Hsinchu NetLink Technology Co., Ltd., by its e-mail), the goods by search,
+sea, CIP Shuwaikh, open account, an electronic bill of lading, the broker left for the line's agent to name. The
+supplier, on its link, accepted the order, sent the proforma and the commercial invoice (27 fields read, its three bank
+fields marked for checking and right; the models moved to their own field), and named the line that issues the eBL
+(Formosa Pacific Container Line, new to Sila). The line, from its link, registered, set its password, gave its three
+papers (a Taiwanese company registration extract, a board resolution naming its signer, its bill of lading terms) and
+Sila's reviewer checked each with its issuer and verified it. The line drafted the eBL (made straight to Bayan,
+vessel Formosa Harmony 026W from Kaohsiung, one container) and sent it to the supplier, which approved it, sent its
+insurance certificate (110% of the CIP value, right) and then gave its registry extract and signer on its link; Sila's
+reviewer verified it. The line issued the straight eBL to the supplier, which registered and transferred it to Bayan.
+Bayan sent the Ministry of Information's approval (read whole) and CITRA's type approval (its models typed: M51), and
+Al-Bandar Shipping Agency, asked at opening to arrange the clearance, named Al-Nakheel from its link. Al-Nakheel accepted
+from its requests (the brief lists only the documents it declares from: by design). The line moved the arrival to today
+(M56); Bayan surrendered the eBL to Formosa (M58), which accepted it once its charges were settled and issued the
+delivery order (a matching DO made for the run: the pack's names Al-Bandar and another bill and container). The
+brokerage read the sheet (M54, M55), approved and signed it, recorded the temporary declaration SHW-26-118842; customs'
+pre-arrival desk showed the file with its one minor signal (shared on the arrival day, after the arrival moved); Bayan
+marked the goods released. Every party's file read on a phone in Arabic at the end: no layout problems (M59). The local
+copy had no exchange rates until FX_RATES was switched on for it (not a defect: Test fetches them).
+
+Findings so far:
+- M37 (minor, goods search): "Wi-Fi router" and "wireless access point", the trade's names, didn't reach their tariff
+  lines, and a word the tariff has only in its plural was taken as a slip for another word. The trade phrases were
+  added, "Wi-Fi" read in its spellings, and a word whose plural the tariff has counts as a real word (tariff.ts, D634).
+- M38 (minor, wording): the supplier's list read "2 of 4 still to upload" while one of the two was the eBL, which its own
+  row said is issued by the line, not uploaded; the line read "2 of 2 still to upload" of an eBL it issues and a delivery
+  order. The count now reads "not submitted yet", as "All submitted" says once they are in (link-words.ts askedWords,
+  D635).
+- M39 (minor, e-mail wording): the account e-mail a request link sends told the shipping line that "every shipment your
+  buyers send you" comes to one place. The same e-mail goes to a supplier, a line, an agent or a forwarder; it now names
+  no partner (templates.ts claim, D636).
+- M40 (minor, reader): the line's terms of carriage, titled "Bill of lading terms and conditions" as carriers title them,
+  were flagged "This file is titled Bill of lading, but this is for the terms of carriage". A title naming a document's
+  terms, clauses, instructions or an application for it is not that document (rules.ts titleOf, D637).
+- M41 (minor, audit log): "Hsinchu NetLink Technology Co., Ltd. (Hsinchu NetLink Technology Co., Ltd.)" for the order
+  accepted from the link before anyone there gave a name. A contact no one has named is the company itself, named once
+  (actions.ts audit, D638).
+- M42 (minor, plumbing): the draft eBL took the goods, packages and weights from the supplier's signed invoice, its
+  shipping instructions in Sila, but left the marks empty though the invoice prints them. The draft takes the marks from
+  the invoice, else the packing list (engine.ts blDraft, D639).
+- M43 (minor, form): a container number with a wrong check digit (FPCU4011048 for FPCU4011049) passed the draft eBL's
+  form without a word, though the file's own check flags it once the document is in. The form now says beside the field
+  that the check digit should be 9; the issuer decides (engine.ts containerSlip, bill.tsx, D640). Holding the draft was
+  not chosen: several test suites type numbers that fail their digit.
+- M44 (minor, e-mail timing): the line was e-mailed "Draft eBL approved. Ready to issue." while the eBL couldn't be
+  issued (the shipper not yet verified), and nothing told it when the shipper was verified. The approval now says who it
+  waits on, and a company's verification tells the issuer of each approved draft that waited on it to issue now
+  (actions.ts answerBl, eblWaitsOn, eblIssuable, D641).
+- M45 (minor, reader): the supplier's verification on its link took the registry extract without reading it, while the
+  same paper in a company's own papers is read into its fields. The link's form now offers Autofill from the extract,
+  as the papers dialog does (kyb.ts extractFields, verify-company.tsx, D642).
+- M46 (for the owner, verification): the supplier's verification asks for the person who signs "as on the extract". Its
+  documents were signed by its export manager, whom the extract doesn't name (it names the chairman); a line's or a
+  brokerage's papers include an authority to sign, the supplier's link has no place for one. Whether a supplier gives
+  an authority to sign (a board resolution or power of attorney) for a signer not on its extract is the owner's call.
+- M47 (minor, e-mail): once the eBL was issued, its holder's e-mail said "you need no account" while its page asked it
+  to register to pass the eBL on. The rule that tells an eBL file read the documents it wasn't given, and took the bill
+  row's document (the eBL itself) for a bill uploaded instead; it now reads the file's own bill record (policy.ts
+  eblFile, D643).
+- M48 (for the owner, title): the line could issue the eBL to the supplier once Sila had verified it, though the
+  supplier had not registered; the supplier then had to register to pass it on. Sila's rule reads "an eBL holds only
+  between companies with their own accounts and people" (policy.ts mustRegister), the supplier's card said "Register
+  before the eBL is issued to you", and the issue was allowed all the same. Whether the line's issue waits for the
+  shipper's account too, or holding needs none and only passing on does, is the owner's call; the card's words follow.
+- M49 (minor, wording): the issue page said a straight eBL "passes on by hand-over", its holder's button said "Transfer
+  to". A straight bill passes by transfer under the Maritime Commercial Law; the issue page now names the same act
+  (bl-page.ts blKinds, D644).
+- M50 (minor, wording): "You apply to Communication and Information Technology Regulatory Authority (CITRA)": a body's
+  name spelled out from its initials now takes "the" in running text, never in a label that starts with it or after "a"
+  (spell.ts spellOut, D645).
+- M51 (minor, reader): CITRA's type approval lists its models in a table headed "Equipment, Model, Bands"; the reader
+  didn't take "Equipment" for the goods' heading, then read the second row (no quantities) as the first one's description
+  running on, then preferred the one value under "Model" to the table's column: the models field stayed empty. All three
+  fixed (rules.ts COLUMNS, goodsLines, covers, D646).
+- M52 (minor, wording): the agent asked only to name the broker read "Nothing asked of you yet" under a lead asking it
+  to, and again beside "Everything asked of you is in". The list holds documents: it now says "No documents asked of
+  you" (link-words.ts askedWords, D647).
+- M53 (minor, e-mail): the brokerage's e-mail for a single shipment listed "Shipment SF-26-01003: Routers… from
+  Hsinchu…" under the File and Goods of its own box. A listed line opening on the box's file is left out
+  (templates.ts workflowMail, D648).
+- M54 (minor, wording): the broker's check list said "Documents signed by their senders: 7 documents" over 5 named, and
+  the filing package customs gets carries 5. A file's checks are worked out once on the whole file; each viewer's list
+  holds only the documents released to it (not the proforma or the insurance paper, here). The signatures check now
+  names no count, and the certificates check lists each certificate with its date as the one-certificate case did
+  (engine.ts runChecks, D649).
+- M55 (minor, wording): the Ministry of Information's approval went by three names: "Approval from the Ministry of
+  Information, Engineering Affairs Sector" on the checklist, "Agency approval" on the declaration sheet and the checks,
+  "Save Approval from another agency" on its button. A document's name on a file is its type's, and an agency's approval
+  is now its row's: the one agency the file asks wherever the type is named, each document by its own row where two
+  agencies are asked (catalog.ts docOn, docNamed, D650).
+- M56 (minor, e-mail): the line moved the arrival from 5 Dec to today; every party's e-mail said only "New dates ·
+  Arrived 15 Nov", neither who moved it nor from what. The dates' one sentence (history and notice) now says what each
+  moved date was, and the notice who moved them: "By Formosa Pacific Container Line: arrived 15 Nov, not 5 Dec"
+  (actions.ts updateDates, D651).
+- M57 (minor, plumbing): once the goods arrived the line's lead read "Waiting for the eBL's surrender to you · Bayan
+  Foods Trading holds it now", with "Message Hsinchu NetLink" under it: the lead offered the line's usual counterpart,
+  the shipper. It now offers the holder it waits on (plan.ts, D652).
+- M58 (minor, wording): the importer's signing panel read "Surrender the eBL for SF-26-01003 for delivery"; the line's
+  answer to it reads "Accept the surrender of eBL FPCL26KHH01104". The holder's act now names the eBL by its number the
+  same way (acts-words.ts surrenderTitle, D653).
+- M59 (minor, Arabic): the file's Arabic title read "راوترز(موجه مسارات) و هوبز ( موزع)": the published tariff sets a
+  bracket against the word before it and a space inside another. The tariff's Arabic is tidied once as it loads, as its
+  commas are (D623): a space before a bracket after a word, none inside one against a word. Its "و" stays apart as
+  printed, as the owner decided on 10 November (tariff.ts arStops, D654).
+- Seen, not defects: the supplier's insurance certificate states another voyage and container than the line's draft
+  (the generated papers differ); the insurance form takes only what Sila checks (no vessel or container), so nothing
+  flags it. The seller's verification became its step once its own documents were in, as designed (plan.ts
+  verifyStep). The line couldn't issue to the unverified shipper ("isn't verified on Sila yet", Sign and issue held).
+- Seen, not defects: the reader moved ", model NL-AX3000" out of the proforma's descriptions into the model field, as
+  CITRA's type approval asks. A bill's form defaults to order for every bill but a waybill; the line sets it on the draft
+  the shipper checks, so a straight eBL is made there. The line can draft before it is verified; issuing waits. The
+  verified e-mail is the same for every company and points to settings, not to the eBL waiting; the line's home leads
+  with the eBL.

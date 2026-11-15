@@ -3,12 +3,14 @@ import { COMMANDS } from "@core/actions";
 import { FORM } from "./form";
 import { stage } from "@core/engine";
 import { resetEnv, setEnv } from "@core/env";
-import { filingDocs } from "@core/filing";
+import { attachOnItsOwn, filingDocs } from "@core/filing";
 import { govNeeds } from "@core/gov";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
 import { CUSTOMS, docsOn, seesDoc, toRelease, viewFor } from "@core/view";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
+import { scenarioState } from "../src/core/fixtures";
+import { filingPackageWords } from "@core/broker-words";
 
 // Customs and each agency get the documents they use under Kuwait's import procedure, and nothing else: not the credit
 // or the bank's papers, not the agent's charges. They see the rest only when it answers a question they asked.
@@ -145,5 +147,16 @@ describe("what customs and the agencies get from a file", () => {
     const types = filingDocs(st, file(id)).map((d) => d.type);
     expect(types).toEqual(expect.arrayContaining(["INV", "PL"]));
     expect(types).not.toContain("LC");
+  });
+});
+
+describe("each document to attach on its own (M35)", () => {
+  it("has its file to save, or is a record Sila made that the filing package prints", () => {
+    const all = scenarioState("demo");
+    const rows = all.shipments.flatMap((s) => attachOnItsOwn(all, s));
+    expect(rows.some((r) => r.doc.type === "MANDATE" && !r.save)).toBe(true);
+    for (const r of rows) if (r.doc.type === "MANDATE") expect(r.save).toBeUndefined();
+    for (const r of rows) if (r.doc.file?.sha256) expect(r.save?.sha256).toBe(r.doc.file.sha256);
+    expect(filingPackageWords(all.shipments[0], { attached: 1, passed: 1, toNote: 0 }).inPackage.en).toBe("Printed in the filing package");
   });
 });

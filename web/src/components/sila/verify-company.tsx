@@ -1,9 +1,12 @@
 "use client";
 import { useRef, useState } from "react";
-import { CircleAlert, FileUp, ShieldCheck, Sparkles } from "lucide-react";
+import { CircleAlert, FileUp, ScanText, ShieldCheck, Sparkles } from "lucide-react";
 import { kwDay } from "@/lib/format";
 import { LIVE } from "@/lib/mode";
 import { uploadChosen } from "@/lib/live/state";
+import { readForForm, type ReadForForm } from "@/lib/live/reader";
+import { extractFields } from "@/lib/sila/kyb";
+import { T_AUTOFILL_UI } from "@/lib/sila/trade-ui";
 import { COUNTRY } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
 import { giveKyb } from "@/lib/sila/store";
@@ -14,7 +17,7 @@ import { btn, Card, CardHeader, cx, field, label, Modal } from "../ui";
 import { useNow, useSay, useTx } from "./bits";
 import { KybChecks } from "./kyb";
 import { extractFromWords, registryOfWords } from "@/lib/sila/screening-words";
-import { pagesWords } from "@/lib/sila/upload-words";
+import { autofillWords, pagesWords } from "@/lib/sila/upload-words";
 import { VERIFY_UI } from "@/lib/sila/kyb-ui";
 import { UI } from "@/lib/sila/ui-words";
 
@@ -40,6 +43,9 @@ export function VerifyCompany({ me, className, onLink, footer, card }: { me: Me;
   const [file, setFile] = useState<File | null>(null);
   const [letter, setLetter] = useState<File | null>(null);
   const [failed, setFailed] = useState(false);
+  // the extract read as it uploads, and laid over the form only when the company presses Autofill (as its papers are)
+  const [reading, setReading] = useState<Promise<ReadForForm> | null>(null);
+  const [fill, setFill] = useState<"idle" | "reading" | "unread" | number>("idle");
   const [f, setF] = useState({ registryNo: "", authority: "", issued: "", signatory: "", title: "", iban: "", bank: "" });
   const input = useRef<HTMLInputElement>(null);
   const letterInput = useRef<HTMLInputElement>(null);
@@ -55,7 +61,14 @@ export function VerifyCompany({ me, className, onLink, footer, card }: { me: Me;
   const country = L(COUNTRY[o.country] ?? { en: o.country, ar: o.country });
   const start = () => {
     setF({ registryNo: given?.registryNo ?? "", authority: given?.authority ?? "", issued: given?.issued?.slice(0, 10) ?? "", signatory: given?.signatory ?? "", title: given?.title ?? "", iban: given?.iban ?? "", bank: given?.bank ?? "" });
-    setFile(null); setLetter(null); setOpen(true);
+    setFile(null); setLetter(null); setReading(null); setFill("idle"); setOpen(true);
+  };
+  const autofill = async () => {
+    setFill("reading");
+    const r = await reading!;
+    const got = r.mode === "prefill" && !r.unreadable ? extractFields(r.entered) : {};
+    if (!Object.keys(got).length) { setFill("unread"); return; }
+    set(got); setFill(Object.keys(got).length);
   };
   // given again since the reviewer rejected it: under review again; refused, the reasons (party-cards.ts verifyCard)
   const { refused, again } = c.data;
@@ -101,8 +114,11 @@ export function VerifyCompany({ me, className, onLink, footer, card }: { me: Me;
               if (!xs.length) return;
               if (!LIVE) { setFile({ name: xs.length > 1 ? say(pagesWords(xs.length)) : xs[0].name }); return; }
               setFailed(false);
-              try { setFile((await uploadChosen(xs)).up); } catch { setFailed(true); }
+              try { const up = (await uploadChosen(xs)).up; setFile(up); setReading(readForForm(up.sha256, "EXTRACT")); setFill("idle"); } catch { setFailed(true); }
             }} />
+            {LIVE && reading && (fill === "idle" || fill === "reading") && <button disabled={fill === "reading"} onClick={autofill} className={cx(btn.secondary, "mb-3")}><ScanText className="size-4" />{fill === "reading" ? say(T_AUTOFILL_UI.readingTheDocument) : say(T_AUTOFILL_UI.autofillFromTheDocument)}</button>}
+            {typeof fill === "number" && <p role="status" className="mb-3 text-[12.5px] text-muted">{say(autofillWords(fill, 0))}</p>}
+            {fill === "unread" && <p role="status" className="mb-3 text-[12.5px] text-muted">{say(T_AUTOFILL_UI.silaFoundNothingToFill)}</p>}
             <div className="grid gap-3 sm:grid-cols-3">
               <div><label htmlFor="vc-no" className={label}>{say(VERIFY_UI.registrationNumber)}</label><input id="vc-no" value={f.registryNo} onChange={(e) => set({ registryNo: e.target.value })} className={cx(field, "ltr")} /></div>
               <div><label htmlFor="vc-auth" className={label}>{say(VERIFY_UI.registryThatKeepsIt)}</label><input id="vc-auth" value={f.authority} onChange={(e) => set({ authority: e.target.value })} className={field} /></div>

@@ -1,7 +1,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { Pool } from "pg";
 import type { BankSet, Brief, Doc, Org, Person, Shipment } from "@core/types";
-import { docOn } from "@core/catalog";
+import { docNamed } from "@core/catalog";
 
 type Bi = Org["name"];
 import { hit, LIMITS, lookerOf } from "../auth/ratelimit";
@@ -48,7 +48,7 @@ export function verifyRoutes(app: FastifyInstance, pool: Pool) {
     return docs.map((d) => {
       const o = os.get(d.submittedBy), n = newer.get(d.id);
       return {
-        type: d.type, name: docOn(files.get(d.shipment ?? ""), d.type), number: d.number, version: d.version, at: d.at,
+        type: d.type, name: docNamed(files.get(d.shipment ?? ""), d), number: d.number, version: d.version, at: d.at,
         sender: { name: o?.short ?? { en: "", ar: "" }, verified: o?.verified === "verified" },
         ...(full ? { signer: people.get(d.person)?.name, fingerprint: d.file?.sha256 ?? d.fingerprint } : {}),
         ...(n ? { newer: { version: n.version, at: n.at } } : {}),

@@ -155,7 +155,7 @@ describe("a duty-free origin through a free zone", () => {
     recheck(st, s);
     const c = s.checks.find((x) => x.key === "origin")!;
     expect(c.state).toBe("warn");
-    expect(c.detail.en).toMatch(/^Duty-free as GCC national products of the United Arab Emirates: .+\. Not met: .*GCC Unified Economic Agreement, Art\. 3\(1\)/);
+    expect(c.detail.en).toMatch(/^Claimed duty-free as GCC national products of the United Arab Emirates: .+\. Not met: .*GCC Unified Economic Agreement, Art\. 3\(1\)/);
     expect(s.checklist.find((i) => i.type === "COO")?.state).not.toBe("needs_correction");
     expect(signalsOf(st, s).find((x) => x.key === "check-origin")).toMatchObject({ level: "high", stake: expect.any(Number) });
     // the duty at stake is each line's duty at the tariff's rate

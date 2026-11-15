@@ -459,7 +459,7 @@ const COLUMNS: [keyof ReadLine, RegExp][] = [
   ["year", /^(year|model year|year of manufacture|year of make|manufacturing year|make year|yom|سنة الصنع|سنة الصنع\/الموديل)$/],
   ["produced", /^(produced|production|production date|date of production|prod\.? date|manufactured|manufacturing date|mfg\.? date|mfd\.?|date of manufacture|slaughtered|slaughter date|date of slaughter|packed on|packing date|تاريخ الإنتاج|تاريخ التصنيع|تاريخ الذبح)$/],
   ["expires", /^(expires|expiry|expiry date|exp\.? date|exp\.?|best before|best before date|bbd|use by|use-by date|date of expiry|shelf life until|تاريخ الانتهاء|تاريخ انتهاء الصلاحية|ينتهي في)$/],
-  ["desc", /^(description|descr\.?|description of goods|(number and kind of packages[;,]? |packages and )description( of goods)?|goods|item|items|product|products|commodity|cargo|description of cargo|cargo description|goods description|item description|product description|nature and quantity of goods|nature of goods|nature of the goods|designation|désignation|bezeichnung|beschreibung|warenbezeichnung|descripción|açıklama|mal cinsi|الوصف|البيان|وصف البضاعة)$/],
+  ["desc", /^(description|descr\.?|description of goods|(number and kind of packages[;,]? |packages and )description( of goods)?|goods|item|items|product|products|commodity|cargo|description of cargo|cargo description|goods description|item description|product description|nature and quantity of goods|nature of goods|nature of the goods|equipment|equipment type|type of equipment|device|devices|designation|désignation|bezeichnung|beschreibung|warenbezeichnung|descripción|açıklama|mal cinsi|الوصف|البيان|وصف البضاعة)$/],
 ];
 /** the goods table column a heading names (a note in brackets after it, like "(include HS code if known)", aside) */
 function column(s: string): keyof ReadLine | undefined {
@@ -570,6 +570,9 @@ function wraps(cols: Col[], last: Row, row: Row, left: number): boolean {
     const col = colOf(cols, c);
     // shipping marks running on, left of every heading
     if (c.x1 < left - 4 && (!col || col.k !== "desc")) continue;
+    // a column the reader names no field for, its words running on under its own word above ("Solanum" over
+    // "lycopersicum" under "Botanical name": manual run 3, 15 November, a phytosanitary certificate read one line of two)
+    if (!col && !/\d/.test(c.s) && last.cells.some((p) => Math.abs(p.x0 - c.x0) < 4 && !colOf(cols, p) && !/\d/.test(p.s))) continue;
     if (!col) return false;
     // the description's words, under the description's cell above
     // (its figures are its words: "600 x 600 mm, polished, 4" over "tiles per box")
@@ -615,7 +618,12 @@ function goodsLines(t: NonNullable<ReturnType<typeof table>>, origin?: string): 
     if (!by.has("qty") && by.has("unit") && amountIn(by.get("unit")!) !== undefined) { by.set("qty", by.get("unit")!); by.delete("unit"); }
     // a row with no figures runs the line above on: its description, and a unit printed under the quantity (a unit that
     // has a figure in its name, "m2" under "3,000", is the unit still, not a quantity of 2 on a line of its own)
-    const figures = (["hs", "qty", "unitPrice", "value", "packages", "kind", "netKg", "grossKg"] as const).some((k) => /\d/.test(by.get(k) ?? "") && !(k === "qty" && UNIT_FIGURE.test(by.get(k)!.trim())));
+    // (a model code of its own, letters and digits, under the model heading is a line of its own too, as on an approval
+    // listing equipment with no quantities: "NL-AX3000" then "NL-AP650", manual run 4, M51; one the line above left
+    // broken, "NL-" over "AP650", runs it on)
+    const model = by.get("model")?.trim() ?? "", prevModel = out[out.length - 1]?.model?.value;
+    const ownModel = /[A-Za-z]/.test(model) && /\d/.test(model) && !(typeof prevModel === "string" && /[-/.]$/.test(prevModel));
+    const figures = ownModel || (["hs", "qty", "unitPrice", "value", "packages", "kind", "netKg", "grossKg"] as const).some((k) => /\d/.test(by.get(k) ?? "") && !(k === "qty" && UNIT_FIGURE.test(by.get(k)!.trim())));
     if (out.length && !figures) {
       const prev = out[out.length - 1];
       // an HS code on the line under the description ("8512.40.4000.8") is the line's code
@@ -815,10 +823,13 @@ export function titleOf(lines: (Pick<TextLine, "text" | "page"> & { words?: Pick
     const h = size(l);
     if (h !== undefined && top > 0 && h < 0.8 * top) continue;
     const hit = TITLES.find(([re]) => re.test(t));
-    if (hit) return hit[1];
+    // (a title naming the document's terms, its instructions or an application for it is the title of another paper:
+    // a line's "Bill of lading terms and conditions" are its terms of carriage, manual run 4, M40)
+    if (hit) return ABOUT.test(t) ? undefined : hit[1];
   }
   return undefined;
 }
+const ABOUT = /\b(?:terms|conditions|clauses|instructions?|application|request)\b|(?:^|\s)(?:ال)?(?:شروط|أحكام|تعليمات|طلب)(?:\s|$)/;
 /** The title of a file Sila holds, from its own text (a scan without text has none read). */
 export async function titleIn(bytes: Buffer): Promise<DocType | undefined> {
   const t = await pdfText(bytes).catch(() => null);
@@ -1329,7 +1340,16 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
       const hyphen = /\p{L}-$/u.test(c.s);
       const on = hyphen ? (top[at + 1]?.cells ?? []).map((x) => ({ s: x.x0 < c.x0 - 4 && x.x1 > c.x0 ? x.s.replace(/^\p{Lu}{1,4}\s+/u, "") : x.s, x0: x.x0 }))
           .find((x) => (Math.abs(x.x0 - c.x0) < 4 || x.x0 < c.x0) && /^\p{L}+$/u.test(x.s.trim()))
-        : /\b(and|of|for|&|the)$/i.test(c.s) ? top.slice(at + 1, at + 3).flatMap((x) => x.cells).find((x) => Math.abs(x.x0 - c.x0) < 4 && /^\p{L}/u.test(x.s)) : undefined;
+        : /\b(and|of|for|&|the)$/i.test(c.s) ? top.slice(at + 1, at + 3).flatMap((x) => x.cells).find((x) => Math.abs(x.x0 - c.x0) < 4 && /^\p{L}/u.test(x.s))
+        // (or too long for its line, broken after a whole word: "…, Plant Protection" over "Department", the line right
+        // under it at its left edge and in its own type size, where an address or a department under a letterhead is set
+        // smaller; the issuer's mark printed beside that line aside. Manual run 3, 15 November: a phytosanitary
+        // certificate, a health certificate and a GCC certificate of origin each lost their name's second line)
+        : (() => {
+          const size = (i: number) => Math.max(0, ...(lines[i]?.words ?? []).filter((w) => w.x >= c.x0 - 4 && w.x <= c.x1).map((w) => w.h));
+          const nx = (top[at + 1]?.cells ?? []).find((x) => Math.abs(x.x0 - c.x0) < 4);
+          return nx && nameLike(nx.s) && !/[:：]/.test(nx.s) && size(at) > 0 && Math.abs(size(at + 1) - size(at)) < 0.6 && top[at].y - top[at + 1].y < size(at) * 1.8 ? nx : undefined;
+        })();
       // the issuer's mark printed before its name ("KW", "MOCI") isn't part of it
       // (a chamber's own initials, "IHK", "CCI", are its name)
       const name = AUTHORITY.test(c.s.split(/\s+/)[0]) ? c.s : c.s.replace(/^\p{Lu}{1,4}\s+(?=\p{Lu}\p{Ll})/u, "");
@@ -1638,8 +1658,9 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     const code = (x: string) => /[A-Za-z]/.test(x) && /\d/.test(x);
     const said = /\bmodels?(?:\s+(?:no\.?|numbers?))?\s*[:\-]?\s*((?:[A-Za-z0-9][\w\-/.]*)(?:\s*(?:,|;|\band\b|&)\s*[A-Za-z0-9][\w\-/.]*)*)/i.exec(text.replace(/\s+/g, " "));
     const named = said ? said[1].split(/\s*(?:,|;|\band\b|&)\s*/i).map((x) => x.replace(/[.]+$/, "")).filter(code) : [];
-    if (m && /\d/.test(m.s)) cov.models = rv(m.s.trim(), Math.min(0.9, m.conf));
-    else if (tm.length) cov.models = rv([...new Set(tm)].join(", "), 0.85);
+    // (the table's model column over the one value under its heading read as a label: every row's model, M51)
+    if (tm.length) cov.models = rv([...new Set(tm)].join(", "), 0.85);
+    else if (m && /\d/.test(m.s)) cov.models = rv(m.s.trim(), Math.min(0.9, m.conf));
     else if (named.length) cov.models = rv([...new Set(named)].join(", "), 0.7);
     // the count with its thousands separators ("3,200 cases, 40,000 kg net" is 3,200 packages), however the kind is named
     // (a quantity stated as a weight, "27,000 kg" on an import permit, is the weight it covers, not a count of packages:

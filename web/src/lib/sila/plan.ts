@@ -190,6 +190,11 @@ export const stepTone = (s: Shipment, me: Me, now: number): Plan["tone"] => plan
 /** What a collection waits on before its bank takes it on, said once for the step and the line under another step alike
  * (URC 522 Art. 1(c): a bank is never bound to handle a collection). */
 const collectAgreeWait = (tx: Words["tx"], bank: string) => tx(`Waiting for ${bank} to agree to handle the collection`, `بانتظار قبول ${bank} للتحصيل`);
+/** The brokerage the importer named, waited on: to register on Sila first, then to accept; the step and the file's lead
+ * alike (manual run 3, 15 November: the lead said the appointment was "in its requests" of a brokerage not on Sila yet). */
+const brokerWait = (tx: Words["tx"], broker: string, joined: boolean) => joined
+  ? tx(`Waiting for ${broker} to accept the file`, `بانتظار قبول ${broker} للملف`) : tx(`Waiting for ${broker} to register on Sila`, `بانتظار تسجيل ${broker} في صلة`);
+const brokerInvited = (tx: Words["tx"]) => tx("Sila e-mailed it your invitation. Once it registers and accepts, it becomes the file's broker.", "أرسلت صلة إليه دعوتكم بالبريد. وعندما يسجّل ويقبل يصبح مخلّص الملف.");
 
 function asksOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Ask[] {
   const st = me.st, mine = me.org.id;
@@ -266,8 +271,8 @@ function asksOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Ask[]
     const b = s.awaitingBroker && !s.broker ? s.awaitingBroker : "";
     if (b) {
       const joined = !!st.orgs[b]?.member;
-      add(s.brokerAskedAt, joined ? tx(`Waiting for ${name(b)} to accept the file`, `بانتظار قبول ${name(b)} للملف`) : tx(`Waiting for ${name(b)} to register on Sila`, `بانتظار تسجيل ${name(b)} في صلة`),
-        joined ? tx("Once it accepts, it becomes the file's broker.", "وعند قبوله يصبح مخلّص الملف.") : tx("Sila e-mailed it your invitation. Once it registers and accepts, it becomes the file's broker.", "أرسلت صلة إليه دعوتكم بالبريد. وعندما يسجّل ويقبل يصبح مخلّص الملف."),
+      add(s.brokerAskedAt, brokerWait(tx, name(b), joined),
+        joined ? tx("Once it accepts, it becomes the file's broker.", "وعند قبوله يصبح مخلّص الملف.") : brokerInvited(tx),
         on(s.brokerAskedAt, "asked", "طُلب"), b, has(name(b)));
     }
     // the draft it accepted under a collection against acceptance, until it falls due and is paid: what it still owes,
@@ -2436,7 +2441,9 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
           body: tx(`${name(held)} holds it. As you aren't on Sila, it is surrendered to ${line}, which then has you release the goods and issue the delivery order here. Register from your link and it is surrendered to you instead.`, `يحمله ${name(held)}. ولأنكم لستم مسجّلين في صلة يُسلَّم إلى ${line}، الذي يطلب منكم الإفراج عن البضاعة وإصدار إذن التسليم هنا. سجّلوا من رابطكم فيُسلَّم إليكم بدلاً منه.`),
           ...page("/request/", { en: "Register", ar: "سجّلوا" }, "#register") }; }
       return { tone: "wait", title: tx("Waiting for the eBL's surrender to you", "بانتظار تسليم سند الشحن الإلكتروني إليكم"),
-        body: tx(`${name(held)} holds it now. You issue the delivery order once it is surrendered to you, and Sila tells you when it is.`, `يحمله ${name(held)} الآن. وتصدرون إذن التسليم بعد تسليمه إليكم، وتُبلغكم صلة بذلك.`), primary: message(counterpart) };
+        body: tx(`${name(held)} holds it now. You issue the delivery order once it is surrendered to you, and Sila tells you when it is.`, `يحمله ${name(held)} الآن. وتصدرون إذن التسليم بعد تسليمه إليكم، وتُبلغكم صلة بذلك.`),
+        // (the one it waits on: whoever holds the eBL, not the shipper it was issued to; manual run 4, M57)
+        primary: message(held) };
     }
     return undefined;
   }
@@ -2513,8 +2520,8 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
   if (toBook) return bookCarriage();
   // (the file's own page and its row in a list both name the file already: the line doesn't repeat its number)
   // (one wording with the line that waits on it beside another step: the file)
-  if (asking) return { tone: "wait", title: tx(`Waiting for ${name(asking)} to accept the file`, `بانتظار قبول ${name(asking)} للملف`),
-    body: s.brokerAskedAt ? tx("The file is in its requests. You're told when it answers.", "الملف في طلباته، ويصلكم ردّه حين يجيب.") : tx("Your appointment is in its requests. You're told when it answers.", "تفويضكم في طلباته، ويصلكم ردّه حين يجيب."), primary: message(asking) };
+  if (asking) return { tone: "wait", title: brokerWait(tx, name(asking), !!st.orgs[asking]?.member),
+    body: !st.orgs[asking]?.member ? brokerInvited(tx) : s.brokerAskedAt ? tx("The file is in its requests. You're told when it answers.", "الملف في طلباته، ويصلكم ردّه حين يجيب.") : tx("Your appointment is in its requests. You're told when it answers.", "تفويضكم في طلباته، ويصلكم ردّه حين يجيب."), primary: message(asking) };
   // the seller paid through the banks: its documents went to the buyer's bank with the last of them; held only when
   // Sila's pre-check found something, which is the seller's to decide (correct the document, or present as they are)
   // a collection: the seller's instruction goes with its documents (URC 522 Art. 4); they wait for it

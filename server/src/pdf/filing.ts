@@ -1,5 +1,5 @@
 import { PDFDocument } from "pdf-lib";
-import { COUNTRY, docOn, MODE, POSTS } from "@core/catalog";
+import { COUNTRY, docNamed, MODE, POSTS } from "@core/catalog";
 import { docOf, goodsLines, shippedInvoice } from "@core/engine";
 import { filingChecks, filingDocs, filingLeftOut, gccClaimUnmet, packedLines, reportIdOf, SHEET_GROUPS, sheetDuty, sheetRows, tariffQty, tariffUnitWord } from "@core/filing";
 import { HOME } from "@core/home";
@@ -57,7 +57,7 @@ function leadPages(pdf: PDFDocument, f: Fonts, st: State, s: Shipment, broker: O
   w.row(cols.map((c) => ({ t: c.h, x: c.x, w: c.w, color: MUTED })), 8);
   docs.forEach((doc, i) => w.row([
     { t: String(starts[i] ?? ""), x: cols[0].x, w: cols[0].w },
-    { t: `${docOn(s, doc.type).en}${doc.version > 1 ? ` v${doc.version}` : ""}`, x: cols[1].x, w: cols[1].w },
+    { t: `${docNamed(s, doc).en}${doc.version > 1 ? ` v${doc.version}` : ""}`, x: cols[1].x, w: cols[1].w },
     { t: doc.number || "-", x: cols[2].x, w: cols[2].w, font: f.m },
     { t: doc.issuingBody?.en || (st.orgs[doc.issuer]?.short.en ?? "-"), x: cols[3].x, w: cols[3].w },
     { t: shortHash(doc.file?.sha256 ?? doc.fingerprint), x: cols[4].x, w: cols[4].w, font: f.m, color: MUTED },
@@ -72,7 +72,7 @@ function leadPages(pdf: PDFDocument, f: Fonts, st: State, s: Shipment, broker: O
   const rows = sheetRows(st, s, broker, en);
   rows.forEach((r, i) => {
     if (r.group !== rows[i - 1]?.group) { v.space(i ? 4 : 0); v.text(SHEET_GROUPS[r.group].en, { size: 10, font: f.b, gap: 1 }); }
-    v.row([{ t: r.k, x: M, w: 170, color: MUTED }, { t: r.v, x: M + 180, w: 230, font: r.id ? f.m : f.r }, { t: r.from ? docOn(s, r.from.type, "short").en : "", x: A4.w - M - 80, w: 80, color: MUTED }], 9);
+    v.row([{ t: r.k, x: M, w: 170, color: MUTED }, { t: r.v, x: M + 180, w: 230, font: r.id ? f.m : f.r }, { t: r.from ? docNamed(s, r.from, "short").en : "", x: A4.w - M - 80, w: 80, color: MUTED }], 9);
   });
   // the goods the declaration states: the file's lines (of an invoice shipped in parts, the part this file carries)
   const inv = docOf(st, s, "INV"), shipped = shippedInvoice(st, s) ?? inv, lines = inv?.lines?.length ? goodsLines(st, s) : [], est = sheetDuty(st, s);

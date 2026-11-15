@@ -27,8 +27,9 @@ const namesIn = (st: Pick<State, "orgs" | "people">) => {
 /** A title with the file's particulars taken out: what kind of message it is, in its own words. */
 export function shape(st: Pick<State, "orgs" | "people">, text: string, s?: Pick<Shipment, "goods"> & { checklist?: Shipment["checklist"] }): string {
   let x = text.replace(/\bSF-\d{2}-\d{3,5}\b/g, "{file}");
-  // a document Sila doesn't know by its kind, by the name its asker gave it, in either language
-  for (const i of (s?.checklist ?? []).filter((y) => y.type === "OTHER" && y.addedBy === "asked"))
+  // a document Sila doesn't know by its kind, by the name its asker gave it, in either language; and an agency's approval,
+  // by the agency its row names (catalog.ts docOn: "the approval from the Ministry of Interior (MOI)"; manual run 4, M55)
+  for (const i of (s?.checklist ?? []).filter((y) => (y.type === "OTHER" && y.addedBy === "asked") || y.type === "AGENCY"))
     for (const n of [i.label.en, i.label.en[0]?.toLowerCase() + i.label.en.slice(1), i.label.ar]) if (n && n.length > 2) x = x.split(n).join("{named}");
   // the file's goods, as the tariff names them, in either language
   for (const g of [s?.goods.en, s?.goods.ar, s?.goods.en && s.goods.en[0].toLowerCase() + s.goods.en.slice(1)]) if (g && g.length > 2) x = x.split(g).join("{goods}");

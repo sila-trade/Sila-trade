@@ -79,3 +79,27 @@ describe("the English names the goods", () => {
     expect(en("040719000000")).toBe("Fertilised birds eggs");
   });
 });
+
+describe("the published Arabic's comma slips are read away once, as the tariff loads (manual run 3, D623)", () => {
+  it("no line, heading or whole description reads a space before its comma, none after it, or a comma typed twice", () => {
+    const off: string[] = [];
+    for (const [c] of JSON.parse(fs.readFileSync(tariffPath(), "utf8")).lines as [string][]) {
+      const l = lineOf(c)!;
+      for (const x of [l.desc.ar, l.heading.ar, l.full?.ar ?? ""]) if (/\s[،؛]|[،؛][^\s]|،،/.test(x)) off.push(`${c}: ${x}`);
+    }
+    expect(off.slice(0, 10)).toEqual([]);
+  });
+  it("fresh tomatoes read as Arabic writes them", () => {
+    expect(ar("070200000000")).toBe("طماطم، طازجة أو مبردة");
+  });
+  it("no Arabic sets a bracket against the word before it, or a space inside one against a word (M59, manual run 4)", () => {
+    const off: string[] = [];
+    for (const [c] of JSON.parse(fs.readFileSync(tariffPath(), "utf8")).lines as [string][]) {
+      const l = lineOf(c)!;
+      for (const x of [l.desc.ar, l.heading.ar, l.full?.ar ?? ""]) if (/[\u0621-\u064A]\(|\(\s+[\u0621-\u064A\w]|[\u0621-\u064A\w]\s+\)/.test(x)) off.push(`${c}: ${x}`);
+    }
+    expect(off.slice(0, 10)).toEqual([]);
+    // the routers' line, as the run's file showed it ("راوترز(موجه مسارات) و هوبز ( موزع)"), its "و" apart as printed
+    expect(lineOf("851762200004")!.desc.ar).toMatch(/^راوترز \(موجه مسارات\) و هوبز \(موزع\)/);
+  });
+});

@@ -14,6 +14,16 @@ describe("the tariff search", () => {
     expect(codes("tyres").every((c) => c.startsWith("4011"))).toBe(true);
   });
 
+  it("takes a word the tariff has only in its plural as a word, not a slip of another (M37)", () => {
+    // "router" (the tariff says "Routers") is not "outer" mistyped: no luggage with an "outer surface"
+    expect(codes("router")).toEqual(["851762200004"]);
+    expect(codes("wifi router")).toEqual(["851762200004"]);
+    // "Wi-Fi", "wi fi" and "wifi" are one word, in the query and in the tariff's lines
+    expect(codes("wi-fi router")[0]).toBe("851762200004");
+    expect(codes("Wi-Fi access point")[0]).toBe("851762200005");
+    expect(codes("wifi").every((c) => c.startsWith("8517"))).toBe(true);
+  });
+
   it("finds HS 2022's goods by their trade names", () => {
     expect(codes("3d printer").every((c) => c.startsWith("8485"))).toBe(true);
     expect(codes("vape").some((c) => c.startsWith("240412"))).toBe(true);

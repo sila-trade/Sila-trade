@@ -1430,6 +1430,16 @@ describe("the document's own title (owner, 7 Nov: W5, a bill of lading uploaded 
     expect(titleOf(page("Issue of a documentary credit", "MT700 · copy for the applicant"))).toBeUndefined();
     expect(titleOf([{ text: "Bill of lading", page: 2 }])).toBeUndefined();
   });
+  it("never takes a title naming a document's terms, instructions or an application for it as that document (M40, manual run 4)", () => {
+    expect(titleOf(page("Formosa Pacific Container Line Co., Ltd.", "Bill of lading terms and conditions", "Certificate no. FPCL-BL-2024"))).toBeUndefined();
+    expect(titleOf(page("Gulf Shipping Co.", "Bill of lading clauses"))).toBeUndefined();
+    expect(titleOf(page("Ningbo Kaida Trading Co., Ltd.", "Bill of lading instructions"))).toBeUndefined();
+    expect(titleOf(page("Pearl River Test Insurance Co., Ltd.", "Insurance certificate request"))).toBeUndefined();
+    expect(titleOf(page("الخط العربي للحاويات", "سند الشحن: الشروط والأحكام"))).toBeUndefined();
+    // (the document itself, its number or copy after its name, still read)
+    expect(titleOf(page("Arabian Sea Container Line", "Bill of lading No. ASCL26NSA01230"))).toBe("BL");
+    expect(titleOf(page("Pearl River Test Insurance Co., Ltd.", "Insurance certificate · original"))).toBe("INSCERT");
+  });
   it("never takes a document a table names in body type under a larger title it doesn't know (B6: a bank's trust receipt listing the invoice)", () => {
     const at = (text: string, h: number) => ({ text, page: 1, words: [{ h }] });
     const trust = [at("Sila Test Bank", 12.3), at("Trade Finance Department, Sharq", 14.8), at("Trust receipt", 14.8), at("Our reference\tDate\tCredit no.", 7.3),

@@ -2,7 +2,7 @@ import { fmtDate, fmtFils, fmtNum } from "../format";
 import { HOME } from "./home";
 import { listBi, termsIn, unitIn, type Bi, type Lang, listIn } from "../i18n";
 import { DUTY_BASIS, inSentence } from "./exemptions";
-import { CARRIAGE_TYPES, COUNTRY, docOn, MODE, packagesIn, paymentOf, POSTS, termsOf, TRANSPORT_ITEMS } from "./catalog";
+import { CARRIAGE_TYPES, COUNTRY, docNamed, docOn, MODE, packagesIn, paymentOf, POSTS, termsOf, TRANSPORT_ITEMS } from "./catalog";
 import { agentRoleOf, docOf, goodsLines, hash, inParts, isAsk, originClaim, paidAtEntry, partDocs, partStart, shippedInvoice, suppliersOf } from "./engine";
 export { paidAtEntry } from "./engine";
 import { CUSTOMS, govNeeds, govUses } from "./gov";
@@ -269,7 +269,7 @@ export function sheetRows(st: State, s: Shipment, broker: Org, { L, tx, lang }: 
       { k: tx("Duty, Sila's estimate", "الرسوم، تقدير صلة"), v: dutySaid(st, s, { L, tx, lang }) ?? "—", from: gcc ? coo : undefined },
     ],
     [
-      ...papers.map((d) => ({ k: L(docOn(s, d.type, "short")), v: d.number ? `${d.number}${d.date ? ` · ${fmtDate(d.date, lang)}` : ""}` : "—", from: d, id: !!d.number })),
+      ...papers.map((d) => ({ k: L(docNamed(s, d, "short")), v: d.number ? `${d.number}${d.date ? ` · ${fmtDate(d.date, lang)}` : ""}` : "—", from: d, id: !!d.number })),
       // a body's duty exemption, which it sent to the customs system (goods returned: their export declaration): the
       // declaration claims it under its reference
       ...(s.dutyExempt ? [{ k: L(DUTY_BASIS[s.dutyExempt.basis].row), v: [s.dutyExempt.ref, fmtDate(s.dutyExempt.on, lang), ...(s.dutyExempt.cert ? [tx(`certificate ${s.dutyExempt.cert}`, `الشهادة ${s.dutyExempt.cert}`)] : []),
@@ -441,6 +441,10 @@ export const govChecks = (s: Shipment) => s.checks.filter((c) => !BANK_CHECKS.in
  * credit, the bank's papers or the agent's charges; a certificate sent again in answer to a question in place of the one
  * it replaces.
  */
+/** Each document the broker may attach on its own in the customs system, with its file to save; a record Sila made
+ * with no file of its own (the broker's appointment) has none: the filing package prints it (M35). */
+export const attachOnItsOwn = (st: State, s: Shipment) => filingDocs(st, s).map((doc) => ({ doc, save: doc.file?.sha256 ? doc.file : undefined }));
+
 export function filingDocs(st: State, s: Shipment): Doc[] {
   const seen = new Set<string>();
   const out: Doc[] = [];

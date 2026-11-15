@@ -28,6 +28,13 @@ const PLACE = /\b(arrival port|port of (loading|discharge)|the port\b|at the por
 // the screens: none of their own
 const own = SCREENS.flatMap((d) => files(path.join(root, d))).map((f) => path.relative(root, f)).filter((f) => !SITE.test(f))
   .map((f) => [f, texts(fs.readFileSync(path.join(root, f), "utf8"))]).filter(([, t]) => t.length);
+// the screens: no unit written out by hand ("14,300 kg" on an Arabic page, manual run M36): i18n.ts kgIn / unitIn say it
+// in the reader's language (a comparison with a unit's code, `.en !== "kg"`, is not a word on the screen)
+const UNIT = /(?:\}|\d|`|")\s?kg\b(?!["'`]\s*\))/;
+const units = SCREENS.flatMap((d) => files(path.join(root, d))).map((f) => path.relative(root, f)).filter((f) => !SITE.test(f))
+  .filter((f) => fs.readFileSync(path.join(root, f), "utf8").split("\n").some((l) => UNIT.test(l) && !/!==\s*"kg"|===\s*"kg"/.test(l)));
+for (const f of units) console.error(`${f}: writes a unit ("kg") itself: say it with kgIn or unitIn from web/src/lib/i18n.ts, in the reader's language`);
+if (units.length) process.exit(1);
 // the core: its place words, mode-words.ts and tests aside
 const nowPlaced = Object.fromEntries(files(path.join(root, CORE)).filter((f) => !/mode-words\.ts$|\.test\.ts$/.test(f))
   .map((f) => [path.relative(root, f), texts(fs.readFileSync(f, "utf8")).filter((t) => PLACE.test(t)).length]).filter(([, n]) => n));

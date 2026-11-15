@@ -42,8 +42,10 @@ export const TEMPLATES = {
   invite: (d: { url: string; org: Bi; by: Bi }, lang: "en" | "ar") => render(lang, b(`${d.by.en} added you to ${d.org.en} on Sila`, `أضافكم ${d.by.ar} إلى ${d.org.ar} في صلة`),
     [b("Set your password to start. The link works for 7 days.", "عيّنوا كلمة المرور للبدء. الرابط صالح لمدة 7 أيام.")],
     { url: d.url, label: b("Accept and set a password", "اقبلوا وعيّنوا كلمة المرور") }, NOT_YOU),
+  // (to any company that registers from its request link, a supplier, a line, an agent or a forwarder alike: the
+  // words hold for each, never "your buyers", manual run 4, M39)
   claim: (d: { url: string; org: Bi }, lang: "en" | "ar") => render(lang, b(`Your Sila account for ${d.org.en}`, `حساب ${d.org.ar} في صلة`),
-    [b("Someone asked for a Sila account for your company from one of its request links. Open the link to set your password, and every shipment your buyers send you then comes to one place. The link works for 7 days.", "طلب أحدهم حساباً لشركتكم في صلة من أحد روابط طلباتها. افتحوا الرابط لتعيين كلمة المرور، فتصلكم بعدها كل شحنة يرسلها مشتروكم في مكان واحد. الرابط صالح لمدة 7 أيام.")],
+    [b("Someone asked for a Sila account for your company from one of its request links. Open the link to set your password, and every shipment you are asked to work on in Sila then comes to one place. The link works for 7 days.", "طلب أحدهم حساباً لشركتكم في صلة من أحد روابط طلباتها. افتحوا الرابط لتعيين كلمة المرور، فتصلكم بعدها في مكان واحد كل شحنة يُطلب منكم العمل عليها في صلة. الرابط صالح لمدة 7 أيام.")],
     { url: d.url, label: b("Set up the account", "أعدّوا الحساب") }, NOT_YOU),
   // someone asking to join customs from a colleague's link: their address confirmed before a head sees the ask
   joinConfirm: (d: { url: string; org: Bi }, lang: "en" | "ar") => render(lang, b(`Confirm your request to join ${d.org.en} on Sila`, `أكّدوا طلب الانضمام إلى ${d.org.ar} في صلة`),
@@ -123,6 +125,13 @@ export function workflowMail(d: { kind: MailKind; subject: Bi; body?: Bi; lines?
   const order: ("en" | "ar")[] = lang === "ar" ? ["ar", "en"] : ["en", "ar"];
   // (an invitation to a company Sila knows only by its e-mail names nobody: "Hello there," and "مرحباً،", never "مرحباً ،")
   const hello = b(d.to.en.trim() ? `Hello ${d.to.en.trim()},` : "Hello,", d.to.ar.trim() ? `مرحباً ${d.to.ar.trim()}،` : "مرحباً،");
+  // the event's heading, less the file's reference a notice title ends on ("… sends you an order · SF-26-01002"): the box
+  // below opens with it (manual run 3, 15 November)
+  const off = (x: Bi): Bi => (d.file ? { en: x.en.replace(` · ${d.file.id}`, ""), ar: x.ar.replace(` · ${d.file.id}`, "") } : x);
+  const head = off(d.subject);
+  // (a listed line that opens on the box's own file, "Shipment SF-26-01003: Routers… from …", is the box again: a
+  // single file's ask listed it under its File and Goods; manual run 4, M53)
+  const lines = (d.lines ?? []).filter((x) => !(d.file && new RegExp(`^(?:Shipment )?${d.file.id}\\b`).test(x.en.trim())));
   // the event's own line, unless it only repeats the subject or the file (its reference and goods are in the box below)
   const said = d.body && d.body.en.trim() && d.body.en !== d.subject.en && !(d.file && d.body.en.startsWith(d.file.id)) ? d.body : undefined;
   // what the reader is asked, less what the event's line says already, in its words or in others (a supplier was told
@@ -144,14 +153,14 @@ export function workflowMail(d: { kind: MailKind; subject: Bi; body?: Bi; lines?
     [l === "ar" ? "البضاعة" : "Goods", d.file.goods[l]],
     ...(d.file.arrives && !arrivalSaid ? [[l === "ar" ? "الوصول" : d.file.arrived ? "Arrived" : "Arrives", `${d.file.arrives[l]}${d.file.at ? ` · ${d.file.at[l]}` : ""}`] as [string, string]] : []),
   ] : [];
-  const text = order.map((l) => [hello[l], "", d.subject[l], ...(said ? [said[l]] : []), ...facts(l).map(([k, v]) => `${k}: ${v}`), ...(d.lines ?? []).map((x) => `- ${x[l]}`),
+  const text = order.map((l) => [hello[l], "", head[l], ...(said ? [said[l]] : []), ...facts(l).map(([k, v]) => `${k}: ${v}`), ...lines.map((x) => `- ${x[l]}`),
     ...(ask ? ["", ask[l]] : []), "", `${t.cta[l]}: ${d.url}`, "", foot[l]].join("\n")).join("\n\n— — —\n\n");
   const block = (l: "en" | "ar") => `<div dir="${l === "ar" ? "rtl" : "ltr"}" style="font-family:${l === "ar" ? "'IBM Plex Sans Arabic'," : ""}Inter,Arial,sans-serif;font-size:15px;line-height:1.55;color:#0b1b33;margin:0 0 28px;text-align:${l === "ar" ? "right" : "left"}">
 <p style="margin:0 0 10px;color:#5b6b82">${esc(hello[l])}</p>
-<p style="font-size:17px;font-weight:600;margin:0 0 8px">${esc(d.subject[l])}</p>
+<p style="font-size:17px;font-weight:600;margin:0 0 8px">${esc(head[l])}</p>
 ${said ? `<p style="margin:0 0 12px">${esc(said[l])}</p>` : ""}
 ${d.file ? `<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;margin:12px 0;border:1px solid #dbe5f0;border-radius:10px;border-collapse:separate;background:#f7fafd">${facts(l).map(([k, v]) => `<tr><td style="padding:7px 12px;color:#5b6b82;font-size:13px;width:90px;vertical-align:top">${esc(k)}</td><td style="padding:7px 12px;font-size:14px">${esc(v)}</td></tr>`).join("")}</table>` : ""}
-${d.lines?.length ? `<ul style="margin:8px 0 12px;padding-${l === "ar" ? "right" : "left"}:18px">${d.lines.map((x) => `<li style="margin:0 0 6px">${esc(x[l])}</li>`).join("")}</ul>` : ""}
+${lines.length ? `<ul style="margin:8px 0 12px;padding-${l === "ar" ? "right" : "left"}:18px">${lines.map((x) => `<li style="margin:0 0 6px">${esc(x[l])}</li>`).join("")}</ul>` : ""}
 ${ask ? `<p style="margin:12px 0 0">${esc(ask[l])}</p>` : ""}
 <p style="margin:18px 0"><a href="${esc(d.url)}" style="display:inline-block;background:#0f5fd7;color:#fff;text-decoration:none;padding:10px 18px;border-radius:8px;font-weight:600">${esc(t.cta[l])}</a></p>
 ${foot ? `<p style="margin:16px 0 0;color:#5b6b82;font-size:13px">${esc(foot[l])}</p>` : ""}</div>`;
@@ -161,5 +170,5 @@ ${order.map(block).join('<hr style="border:none;border-top:1px solid #dbe5f0;mar
 </div></body></html>`;
   // (about a shipment, its conversation names it: the news is the e-mail's first line under the greeting)
   const both = (x: Bi) => (lang === "ar" ? `${x.ar} · ${x.en}` : `${x.en} · ${x.ar}`);
-  return { subject: both(d.topic ?? d.subject), text: tidy(text), html: tidy(html), news: both(d.subject) };
+  return { subject: both(d.topic ?? d.subject), text: tidy(text), html: tidy(html), news: both(head) };
 }

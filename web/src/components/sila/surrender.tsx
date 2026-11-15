@@ -24,7 +24,7 @@ export function SurrenderSign({ s, me, doc, onClose }: { s: Shipment; me: Me; do
   const to = d?.ebl ? (!s.agent && !LIVE ? AGENT : surrenderee(me.st, s, d.ebl)) : undefined;
   return (
     <SignDrawer open={!!d?.ebl} onClose={onClose} tone="company" act={{ name: "surrenderEbl", subject: s.id }}
-      title={L(surrenderTitle(s))}
+      title={L(surrenderTitle(d))}
       fields={[{ label: say(SURRENDER_UI.ebl), value: d?.number ?? "", mono: true }, { label: say(SURRENDER_UI.carrier), value: name(d?.ebl?.carrier) }, { label: say(SURRENDER_UI.surrenderTo), value: name(to) }]}
       confirmLabel={say(SURRENDER_UI.surrenderForDelivery)}
       onSigned={() => { if (d) surrenderEbl(me.actor, s.id, d.id); onClose(); }} />

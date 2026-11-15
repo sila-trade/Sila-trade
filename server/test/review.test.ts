@@ -29,6 +29,9 @@ describe("Sila's review of a brokerage's registration", () => {
     expect(lines(st, org).find((c) => c.key === "cr")?.note.en).toBe("The paper says CR 771021; the company registered CR 771020");
     addPaper(st, a, "CR", pdf("cr2"), { number: "CR-771020", validUntil: "2026-09-30T00:00:00.000Z" });
     expect(states(st, org).cr).toBe("high");
+    // the number as the ministry prints it, without the register's label the company typed before it (M32)
+    addPaper(st, a, "CR", pdf("cr3"), { number: "771020", validUntil: "2027-09-30T00:00:00.000Z" });
+    expect(states(st, org).cr).toBe("manual");
     addPaper(st, a, "CR", pdf("cr3"), { number: "cr771020", validUntil: "2027-09-30T00:00:00.000Z" });
     // right as registered and in date, which is all Sila can see: never a pass, as the ministry can't be asked; the
     // reviewer checks it by hand, told with whom

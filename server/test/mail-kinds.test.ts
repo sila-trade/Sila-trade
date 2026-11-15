@@ -82,23 +82,27 @@ describe("an importer bringing its customs broker to Sila", () => {
     expect(s.awaitingBroker).toBe(broker);
     expect(fresh(before)).toEqual([expect.objectContaining({ to: broker, email: "desk@najd-clearing.com.kw", kind: "invite_broker", subject: expect.objectContaining({ en: expect.stringMatching(/has appointed you as its customs broker/) }) })]);
 
-    // it registers from the invitation, under its own name: the appointment is asked of it at once, by e-mail, with
-    // the shipment waiting on it, and the importer hears it is with them; nothing more to sign
+    // it registers from the invitation, under its own name: the importer hears it is on Sila; the appointment is asked
+    // of it once Sila has verified it, as it can't answer before (M33); nothing more to sign
     const n = st.mails.length;
     const reg = COMMANDS.registerCompany(st, null, { kind: "broker", name: "Najd Customs Clearance", cr: "CR-88120", city: "Shuwaikh", email: "desk@najd-clearing.com.kw", licence: "CB-3312",
       person: { name: "Saleh Al-Najdi", role: "Licensed broker", email: "saleh@najd-clearing.com.kw" } }, broker);
     expect(st.orgs[broker].name.en).toBe("Najd Customs Clearance");
     const sent = fresh(n);
-    expect(sent).toContainEqual(expect.objectContaining({ to: broker, person: reg.person, email: "saleh@najd-clearing.com.kw", kind: "appointment_asked", href: "/broker/requests/",
-      lines: [expect.objectContaining({ en: expect.stringContaining(s.id) })] }));
+    expect(sent.filter((m) => m.kind === "appointment_asked")).toEqual([]);
     expect(sent.filter((m) => m.to === "gulf").every((m) => m.kind === "registered")).toBe(true);
-    expect(st.notices.find((x) => x.org === "gulf" && /registered on Sila/.test(x.title.en))?.body.en).toMatch(/with the broker to accept: the files waiting for it go to it once it does/);
+    expect(st.notices.find((x) => x.org === "gulf" && /registered on Sila/.test(x.title.en))?.body.en).toMatch(/^It answers your appointment once Sila has verified it: the files waiting for it go to it once it accepts\.$/);
 
-    // verified by Sila, it accepts: in force, and the shipment is its to take on
+    // verified by Sila: the appointment is asked of it now, by e-mail, with the shipment waiting on it; it accepts, in
+    // force, and the shipment is its to take on
     givePapers(st, { org: broker, person: reg.person });
+    expect(fresh(n).filter((m) => m.kind === "appointment_asked")).toEqual([]);
     const v = st.verifications.find((x) => x.org === broker && !x.person && x.state === "pending_review")!;
     for (const c of handChecks(st, v)) COMMANDS.checkByHand(st, { org: "sila", person: "p-mariam" }, v.id, c.key);
+    const k = st.mails.length;
     COMMANDS.decideVerification(st, { org: "sila", person: "p-mariam" }, v.id, true, "Papers match their issuers");
+    expect(fresh(k)).toContainEqual(expect.objectContaining({ to: broker, person: reg.person, email: "saleh@najd-clearing.com.kw", kind: "appointment_asked", href: "/broker/requests/",
+      lines: [expect.objectContaining({ en: expect.stringContaining(s.id) })] }));
     COMMANDS.acceptAppointment(st, { org: broker, person: reg.person }, "gulf");
     expect(st.mandates.find((m) => m.importer === "gulf" && m.broker === broker)?.state).toBe("active");
     expect(s.awaitingBroker === broker || s.broker === broker).toBe(true);

@@ -5,7 +5,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Check, CircleAlert, Copy, FileDown, PackageCheck, ShieldCheck, X } from "lucide-react";
 import { fmtDate, fmtNum, short } from "@/lib/format";
-import { type Bi } from "@/lib/i18n";
+import { type Bi, kgIn } from "@/lib/i18n";
 import { CARRIAGE_TYPES, COUNTRY, DOC, docOn, POSTS } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
 import { leavesFrom, statesOrigin } from "@/lib/sila/engine";
@@ -105,7 +105,7 @@ export function Paper({ doc, st }: { doc: Doc; st: State }) {
           {doc.type === "INV" && <>{/* (an invoice that states no delivery terms says so: it read "Terms: USD", the currency alone; audit of 15 November) */}<Box label={say(PAPER_UI.terms)}>{[doc.incoterm || say(PAPER_UI.notStated), doc.currency].filter(Boolean).join(" · ")}</Box><Box label={say(PAPER_UI.transport)}>{ship ? <>{L(leavesFrom(ship))} <span className="inline-block rtl:-scale-x-100">→</span> {L(POSTS[ship.post].name)}</> : "—"}</Box></>}
           {doc.type === "COO" && <><Box label={say(PAPER_UI.countryOfOrigin)}>{ship ? L(COUNTRY[ship.origin.country] ?? { en: ship.origin.country, ar: ship.origin.country }) : "—"}</Box>
             {doc.legalised !== undefined && <Box label={say(PAPER_UI.legalisation)}>{doc.legalised ? say(PAPER_UI.stampsPresent) : <span className="text-bad">{say(PAPER_UI.legalisationStampMissing)}</span>}</Box>}</>}
-          {doc.type === "PL" && <><Box label={say(PAPER_UI.invoiceReference)}><span className="ltr font-mono">{ship?.refs.invoice}</span></Box><Box label={say(PAPER_UI.packagesGross)}>{doc.packages !== undefined ? n(doc.packages) : "—"} · {doc.grossKg !== undefined ? `${n(doc.grossKg)} kg` : "—"}</Box></>}
+          {doc.type === "PL" && <><Box label={say(PAPER_UI.invoiceReference)}><span className="ltr font-mono">{ship?.refs.invoice}</span></Box><Box label={say(PAPER_UI.packagesGross)}>{doc.packages !== undefined ? n(doc.packages) : "—"} · {doc.grossKg !== undefined ? kgIn(n(doc.grossKg), lang) : "—"}</Box></>}
         </>}
         {isTransport && <>
           <Box label={say(PAPER_UI.shipper)}>{doc.ebl?.dcsa?.shipper ?? L(st.orgs[ship?.exporter ?? doc.issuer]?.name ?? { en: "—", ar: "—" })}</Box>
@@ -115,7 +115,7 @@ export function Paper({ doc, st }: { doc: Doc; st: State }) {
           {doc.container && <Box label={say(PAPER_UI.containers)} className="@md:col-span-2"><span className="ltr font-mono text-[12px]">{doc.container}</span></Box>}
           {/* (what the document doesn't state shows as not stated, never as 0: audit 15 November, N11) */}
           <Box label={say(PAPER_UI.packages)}>{doc.packages !== undefined ? n(doc.packages) : "—"}</Box>
-          <Box label={say(PAPER_UI.grossWeight)}>{doc.grossKg !== undefined ? `${n(doc.grossKg)} kg` : "—"}</Box>
+          <Box label={say(PAPER_UI.grossWeight)}>{doc.grossKg !== undefined ? kgIn(n(doc.grossKg), lang) : "—"}</Box>
         </>}
         {!isGoods && !isTransport && <>
           <Box label={say(PAPER_UI.holder)}>{L(st.orgs[doc.holder ?? doc.issuer]?.name ?? issuer?.name ?? { en: "—", ar: "—" })}</Box>

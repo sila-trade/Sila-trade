@@ -12,8 +12,9 @@ const b = (en: string, ar: string): Bi => ({ en, ar });
 const short = (st: Pick<State, "orgs">, id: string | undefined, or: Bi = b("", "")): Bi => (id && st.orgs[id]?.short) || or;
 const trim = (x: string) => x.replace(/[.\s]+$/, "");
 
-/** The eBL's holder surrenders it for delivery. */
-export const surrenderTitle = (s: Pick<Shipment, "id">): Bi => b(`Surrender the eBL for ${s.id} for delivery`, `تسليم سند الشحن الإلكتروني للملف ${s.id} لاستلام البضاعة`);
+/** The eBL's holder surrenders it for delivery: by its number, as the answer to it reads ("Accept the surrender of eBL
+ * FPCL26KHH01104"), never "the eBL for SF-26-01003 for delivery" (manual run 4, M58). */
+export const surrenderTitle = (d: { number?: string } | undefined): Bi => b(`Surrender eBL ${d?.number ?? ""} for delivery`.replace("  ", " "), `تسليم سند الشحن ${d?.number ?? ""} لاستلام البضاعة`.replace("  ", " "));
 
 /** What the eBL's holder asked of this agent or line (surrender.tsx SurrenderAnswer): a surrender for delivery, or paper
  * originals in its place, and the act's title for the answer given. */

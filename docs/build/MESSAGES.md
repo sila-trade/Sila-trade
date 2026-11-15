@@ -12,7 +12,7 @@ for the file's particulars.
 | Filed in the customs system · {file} | قُدّم في النظام الجمركي · {file} | update |
 | New file for you: {goods} | ملف جديد لكم: {goods} | notice only |
 
-## To the agent (48)
+## To the agent (49)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -63,6 +63,7 @@ for the file's particulars.
 | Original bills of lading received · {file} | استُلمت أصول سند الشحن · {file} | update |
 | Paper originals asked · {file} | طُلبت أصول ورقية · {file} | bank |
 | Paper originals asked of you · {file} | طُلبت منكم أصول ورقية · {file} | ebl |
+| Ready to issue the eBL · {file} | سند الشحن الإلكتروني جاهز للإصدار · {file} | bill_of_lading |
 | Temperature records needs correction · {file} | سجلات الحرارة بحاجة إلى تصحيح · {file} | correction |
 
 ## To the asked (1)
@@ -289,7 +290,7 @@ for the file's particulars.
 | The document you asked for is in | وصل المستند الذي طلبتموه | notice only |
 | Your question was answered | أُجيب عن سؤالكم | notice only |
 
-## To the forwarder (64)
+## To the forwarder (65)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -350,6 +351,7 @@ for the file's particulars.
 | Original bills of lading received · {file} | استُلمت أصول سند الشحن · {file} | update |
 | Paper originals asked · {file} | طُلبت أصول ورقية · {file} | bank |
 | Paper originals asked of you · {file} | طُلبت منكم أصول ورقية · {file} | ebl |
+| Ready to issue the eBL · {file} | سند الشحن الإلكتروني جاهز للإصدار · {file} | bill_of_lading |
 | Road consignment note needs correction · {file} | سند النقل البري بحاجة إلى تصحيح · {file} | correction |
 | Road consignment note: an amended copy is asked · {file} | سند النقل البري: مطلوب نسخة معدّلة · {file} | correction |
 | Sea waybill needs correction · {file} | مستند الشحن البحري بحاجة إلى تصحيح · {file} | correction, update |
@@ -364,7 +366,7 @@ for the file's particulars.
 |---|---|---|
 | {name} asks you to send its documents · {file} | تطلب منكم {name} إرسال مستنداتها · {file} | documents_asked |
 
-## To the importer (265)
+## To the importer (266)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -453,7 +455,6 @@ for the file's particulars.
 | {name} pays for {name}'s documents: sign its trust receipt for USD {n}{ref} · {file} | يدفع {name} قيمة مستندات {name}: وقّعوا إيصال الأمانة بمبلغ USD {n}{ref} · {file} | presented |
 | {name} pays for {name}'s documents: sign its trust receipt for USD {ref} · {file} | يدفع {name} قيمة مستندات {name}: وقّعوا إيصال الأمانة بمبلغ USD {ref} · {file} | presented |
 | {name} presented the documents to {name} · {file} | قدّم المورد {name} المستندات إلى {name} · {file} | update |
-| {name} sent the documents for collection to {name} · {file} | أرسل المورد {name} المستندات للتحصيل إلى {name} · {file} | update |
 | {name} received the originals · {file} | تسلّم {name} الأصول · {file} | update |
 | {name} refused the documents · {file} | رفض {name} المستندات · {file} | correction, presented |
 | {name} rejected amendment {n} · {file} | رفضت {name} التعديل {n} · {file} | update |
@@ -462,6 +463,7 @@ for the file's particulars.
 | {name} replied · {file} | ردّت {name} · {file} | notice only |
 | {name} sends the documents for {name} · {file} | يرسل الطرف {name} المستندات عن {name} · {file} | notice only |
 | {name} sent the cancellation of the credit · {file} | أرسل {name} إلغاء الاعتماد · {file} | notice only |
+| {name} sent the documents for collection to {name} · {file} | أرسل المورد {name} المستندات للتحصيل إلى {name} · {file} | update |
 | {name} sent the originals · {file} | أرسل المورد {name} الأصول · {file} | bank_act, update |
 | {name} sent the originals to {name} · {file} | أرسل المورد {name} الأصول إلى {name} · {file} | update |
 | {name} sold you the goods under Murabaha · {file} | باعكم {name} البضاعة مرابحةً · {file} | update |
@@ -497,7 +499,6 @@ for the file's particulars.
 | Bill of exchange submitted · {file} | قُدّمت الكمبيالة · {file} | received |
 | Bill of lading amended · {file} | عُدّلت سند الشحن · {file} | bill_of_lading |
 | Bill of lading corrected · {file} | صُحّح سند الشحن · {file} | update |
-| eBL issued · {file} | صدر سند الشحن الإلكتروني · {file} | bill_of_lading |
 | Bill of lading needs correction · {file} | سند الشحن بحاجة إلى تصحيح · {file} | update |
 | Bill of lading submitted · {file} | قُدّم سند الشحن · {file} | received |
 | Bill of lading: {name} issues it in {name} · {file} | سند الشحن: يصدره {name} في {name} · {file} | notice only |
@@ -531,6 +532,7 @@ for the file's particulars.
 | eBL {ref} from {name} · {file} | سند شحن إلكتروني {ref} من {name} · {file} | ebl |
 | eBL endorsed · {file} | ظُهّر سند الشحن الإلكتروني · {file} | notice only |
 | eBL handed over · {file} | سُلّم سند الشحن الإلكتروني · {file} | notice only |
+| eBL issued · {file} | صدر سند الشحن الإلكتروني · {file} | bill_of_lading |
 | eBL not taken by WAVE · {file} | لم تقبل WAVE سند الشحن الإلكتروني · {file} | notice only |
 | eBL now held on WAVE · {file} | سند الشحن الإلكتروني الآن على WAVE · {file} | notice only |
 | eBL surrender accepted · {file} | قُبل تسلّم سند الشحن · {file} | ebl |
@@ -697,7 +699,7 @@ for the file's particulars.
 | The accepted draft fell due on {date} · {file} | استحقت الكمبيالة المقبولة في {date} · {file} | bank_act |
 | You hold the eBL · {file} | لديكم سند الشحن الإلكتروني · {file} | bank, ebl |
 
-## To the line (16)
+## To the line (17)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -714,11 +716,12 @@ for the file's particulars.
 | eBL switched to paper · {file} | حُوّل سند الشحن الإلكتروني إلى سند ورقي · {file} | bank |
 | Paper originals asked · {file} | طُلبت أصول ورقية · {file} | bank |
 | Paper originals asked of you · {file} | طُلبت منكم أصول ورقية · {file} | ebl |
+| Ready to issue the eBL · {file} | سند الشحن الإلكتروني جاهز للإصدار · {file} | bill_of_lading |
 | Sea waybill needs correction · {file} | مستند الشحن البحري بحاجة إلى تصحيح · {file} | correction, update |
 | Sea waybill: an amended copy is asked · {file} | مستند الشحن البحري: مطلوب نسخة معدّلة · {file} | correction |
 | The goods changed: revise the draft eBL · {file} | تغيّرت البضاعة: عدّلوا مسودة سند الشحن الإلكتروني · {file} | bill_of_lading |
 
-## To the supplier (158)
+## To the supplier (159)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -819,7 +822,6 @@ for the file's particulars.
 | B/L needs correction · {file} | سند الشحن بحاجة إلى تصحيح · {file} | correction |
 | Bill of exchange needs correction · {file} | الكمبيالة بحاجة إلى تصحيح · {file} | correction |
 | Bill of lading amended · {file} | عُدّلت سند الشحن · {file} | bill_of_lading |
-| eBL issued · {file} | صدر سند الشحن الإلكتروني · {file} | bill_of_lading |
 | Cancelled · {file} | أُلغي · {file} | update |
 | Certificate of analysis needs correction · {file} | شهادة التحليل بحاجة إلى تصحيح · {file} | correction, update |
 | Certificate of origin needs correction · {file} | شهادة المنشأ بحاجة إلى تصحيح · {file} | correction, update |
@@ -829,6 +831,7 @@ for the file's particulars.
 | eBL {ref} from {name} · {file} | سند شحن إلكتروني {ref} من {name} · {file} | ebl |
 | eBL endorsed · {file} | ظُهّر سند الشحن الإلكتروني · {file} | notice only |
 | eBL handed over · {file} | سُلّم سند الشحن الإلكتروني · {file} | notice only |
+| eBL issued · {file} | صدر سند الشحن الإلكتروني · {file} | bill_of_lading |
 | eBL not taken by WAVE · {file} | لم تقبل WAVE سند الشحن الإلكتروني · {file} | notice only |
 | eBL now held on WAVE · {file} | سند الشحن الإلكتروني الآن على WAVE · {file} | notice only |
 | eBL returned to you · {file} | أُعيد إليكم سند الشحن الإلكتروني · {file} | ebl |

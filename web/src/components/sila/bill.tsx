@@ -4,7 +4,7 @@ import { SEA_BILL_FIELDS } from "@/lib/sila/mode-words";
 import { EBL_RULEBOOK_VERSION } from "@/lib/sila/parties";
 import { fmtDate, fmtNum, kwDay } from "@/lib/format";
 import { COUNTRY, DOC, POSTS, sellerCarries } from "@/lib/sila/catalog";
-import { blDraft, creditBank } from "@/lib/sila/engine";
+import { blDraft, containerSlip, creditBank } from "@/lib/sila/engine";
 import type { BlForm, BlKind, Shipment, State } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { btn, cx, field, label } from "../ui";
@@ -169,6 +169,7 @@ export function BlFields({ f, set, s, st, readOnly, titleFixed }: { f: BlForm; s
               {inp(`bl-c${i}`, i === 0 ? say(BILL_UI.containerNumber) : "", c.no, (v) => set({ containers: f.containers.map((x, j) => (j === i ? { ...x, no: v.toUpperCase() } : x)) }), { ltr: true })}
               {inp(`bl-s${i}`, i === 0 ? say(BILL_UI.seal) : "", c.seal, (v) => set({ containers: f.containers.map((x, j) => (j === i ? { ...x, seal: v.toUpperCase() } : x)) }), { ltr: true })}
               <button type="button" aria-label={say(BILL_UI.removeTheContainer)} onClick={() => set({ containers: f.containers.filter((_, j) => j !== i) })} className={cx(btn.ghost, "px-2 py-2")}><Minus className="size-4" /></button>
+              {containerSlip(c.no) && <p className="col-span-3 text-[12px] text-warn">{say(containerSlip(c.no)!)}</p>}
             </div>
           ))}
           {!shared && <button type="button" onClick={() => set({ containers: [...f.containers, { no: "", seal: "" }] })} className={cx(btn.ghost, "px-2 py-1 text-[12.5px]")}><Plus className="size-4" />{say(BILL_UI.addAContainer)}</button>}

@@ -1,6 +1,6 @@
 import { type Bi, arDocs, arDocsOf, arN, listIn } from "../i18n";
 import { HOME } from "./home";
-import { ARCHIVED, docOn, itemsNamed } from "./catalog";
+import { ARCHIVED, docNamed, docOn, itemsNamed } from "./catalog";
 import { agentOf, cmpDate, isActionable, isOpen, owedNow, stage } from "./engine";
 import { docsWithBank } from "./bank";
 import type { DocType, Mandate, Me, Shipment, Stage, State } from "./types";
@@ -52,7 +52,9 @@ export const filingPackageWords = (s: Shipment, { attached, passed, toNote }: { 
   sub: b(`One PDF to attach in the customs system: the check report, the values and the ${attached === 1 ? "signed document" : `${attached} signed documents`}.`, `ملف PDF واحد يُرفق في النظام الجمركي: تقرير الفحص والقيم ${attached === 1 ? "والمستند الموقّع" : `والمستندات الموقّعة (${attached})`}.`),
   passed: toNote ? b(`${passed} passed`, `${passed} اجتازت`) : b(`All ${passed} passed`, `اجتازت كلها (${passed})`),
   each: b(`Or attach each document on its own (${attached})`, `أو أرفقوا كل مستند على حدة (${attached})`),
-  save: (t: DocType) => b(`Save ${docOn(s, t).en}`, `احفظوا ${docOn(s, t).ar}`),
+  save: (d: { id: string; type: DocType }) => b(`Save ${docNamed(s, d).en}`, `احفظوا ${docNamed(s, d).ar}`),
+  // a record Sila made (the broker's appointment), with no file of its own: the filing package prints it (M35)
+  inPackage: b("Printed in the filing package", "مطبوع في حزمة الإيداع"),
 });
 
 /** The broker signs the declaration it approves. */

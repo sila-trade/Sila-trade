@@ -17,12 +17,12 @@ import { MetaLine, StepList } from "@/components/sila/steps";
 import { declarationSheetPage, declarationSteps } from "@/lib/sila/declaration-page";
 import { AfterFiling } from "@/components/sila/after-filing";
 import { EndingCard } from "@/components/sila/ending";
-import { filingDocs, gccClaimUnmet, govChecks, packedLines, reportIdOf, SHEET_GROUPS, sheetDuty, sheetRows, sheetSource, tariffQty, tariffUnitWord, type SheetRow } from "@/lib/sila/filing";
+import { attachOnItsOwn, gccClaimUnmet, govChecks, packedLines, reportIdOf, SHEET_GROUPS, sheetDuty, sheetRows, sheetSource, tariffQty, tariffUnitWord, type SheetRow } from "@/lib/sila/filing";
 import { SignDrawer } from "@/components/sign-drawer";
 import { fmtDate, fmtFils, fmtFilsNum, fmtNum } from "@/lib/format";
 import { lineName, lineOf } from "@/lib/sila/tariff";
 import { SaveFile } from "@/components/live/file";
-import {  COUNTRY, docOn, packagesIn } from "@/lib/sila/catalog";
+import {  COUNTRY, docNamed, docOn, packagesIn } from "@/lib/sila/catalog";
 import { docOf, goodsLines,  shippedInvoice } from "@/lib/sila/engine";
 import { useMe } from "@/lib/sila/me";
 import { shipmentsAskedOf } from "@/components/sila/appoint";
@@ -31,7 +31,7 @@ import { canRecordRelease } from "@/lib/sila/policy";
 import { approveDeclaration, prepareDeclaration, recordFiled } from "@/lib/sila/store";
 import { MarkReleasedButton } from "@/components/sila/released-mark";
 import type { Doc, Shipment } from "@/lib/sila/types";
-import { plainText, unitIn, listIn } from "@/lib/i18n";
+import { kgIn, plainText, unitIn, listIn } from "@/lib/i18n";
 import { useT } from "@/components/i18n-provider";
 import { uploadChosen, useFileById } from "@/lib/live/state";
 import { api } from "@/lib/live/api";
@@ -106,7 +106,6 @@ function Inner() {
   const history = (hs: string) => st.shipments.filter((o) => o.id !== s.id && o.importer === s.importer && o.checklist.some((i) => i.type === "INV" && i.doc && st.docs[i.doc]?.lines?.some((l) => l.hs === hs))).length;
   const n = (x: number) => fmtNum(x, lang);
   const header = sheetRows(st, s, me.org, { L, tx, lang });
-  const attached = filingDocs(st, s);
   const est = sheetDuty(st, s);
   // (a GCC line whose duty-free claim the certificate doesn't bear out says so beside its 0%, as the duty above does)
   const unmet = gccClaimUnmet(st, s);
@@ -240,10 +239,11 @@ function Inner() {
             <details id="one-by-one" className="border-t border-line">
               <summary className="cursor-pointer px-5 py-3 text-[13px] font-medium text-accent-text">{say(pw.each)}</summary>
               <ul className="divide-y divide-line border-t border-line text-[12.5px]">
-                {attached.map((x) => (
+                {attachOnItsOwn(st, s).map(({ doc: x, save }) => (
                   <li key={x.id} className="flex items-center justify-between gap-3 px-5 py-2.5">
-                    <div className="min-w-0"><div className="font-medium">{L(docOn(s, x.type))}</div><div className="text-muted"><span className="ltr font-mono">{x.number}</span>{x.date && <> · {fmtDate(x.date, lang)}</>}</div></div>
-                    {LIVE && x.file?.sha256 && <SaveFile sha256={x.file.sha256} name={savedName(s, x)} label={say(pw.save(x.type))} />}
+                    <div className="min-w-0"><div className="font-medium">{L(docNamed(s, x))}</div><div className="text-muted"><span className="ltr font-mono">{x.number}</span>{x.date && <> · {fmtDate(x.date, lang)}</>}</div></div>
+                    {!save ? <Link href={pkg} className="shrink-0 text-[12px] text-accent-text">{say(pw.inPackage)}</Link>
+                      : LIVE && save.sha256 && <SaveFile sha256={save.sha256} name={savedName(s, x)} label={say(pw.save(x))} />}
                   </li>
                 ))}
               </ul>
@@ -267,7 +267,7 @@ function Inner() {
                   {kw && <div className="text-[12px] text-muted">{say(DECLARATION_UI.tariff)}: {L(lineName(kw))}</div>}
                   <div className="flex items-center justify-between gap-2"><span className="text-muted">{say(DECLARATION_UI.hsCode)} · {L(COUNTRY[l.origin] ?? { en: l.origin, ar: l.origin })}</span><span className="flex items-center gap-1"><span className={cx("ltr font-mono", l.hs.length !== 12 && "text-bad")}>{l.hs}</span><CopyBtn value={l.hs} /></span></div>
                   <div className="flex items-center justify-between gap-2"><span className="text-muted">{say(DECLARATION_UI.packagesTariffQuantity)}</span><span className="flex items-center gap-1 tabular-nums">{packagesIn(n(plLine.packages), plLine.kind, L, lang)} · {tq ? `${n(tq.qty)} ${L(tariffUnitWord(tq.qty, tq.unit))}` : "—"}{tq && <CopyBtn value={String(tq.qty)} />}</span></div>
-                  <div className="flex items-center justify-between gap-2"><span className="text-muted">{say(DECLARATION_UI.quantityNetGross)}</span><span className="tabular-nums">{n(l.qty)} {unitIn(l.unit, lang)} · {n(plLine.netKg)} · {n(plLine.grossKg)} kg</span></div>
+                  <div className="flex items-center justify-between gap-2"><span className="text-muted">{say(DECLARATION_UI.quantityNetGross)}</span><span className="tabular-nums">{n(l.qty)} {unitIn(l.unit, lang)} · {n(plLine.netKg)} · {kgIn(n(plLine.grossKg), lang)}</span></div>
                   <div className="flex items-center justify-between gap-2"><span className="text-muted">{say(DECLARATION_UI.value)} ({inv?.currency})</span><span className="flex items-center gap-1 tabular-nums">{n(l.value)}<CopyBtn value={String(l.value)} /></span></div>
                   <div className="flex items-center justify-between gap-2"><span className="text-muted">{say(DECLARATION_UI.rateDutyEst)}</span><span className={cx("tabular-nums", ((!e.free && (!e.tariff || e.specific)) || (e.gcc && unmet)) && "text-warn")}>{e.gcc ? gccRate : `${e.rate}%${!e.tariff || e.specific ? "?" : ""}`} · {fmtFils(e.kwd, lang)}</span></div>
                 </li>

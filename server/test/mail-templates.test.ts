@@ -28,6 +28,14 @@ describe("the account e-mails", () => {
       if ("url" in SAMPLE[name] || "signIn" in SAMPLE[name]) expect(r.text).toContain(URL);
     });
   }
+  // (manual run 4, M39: the account e-mail a request link sends told a shipping line that its "buyers" send it
+  // shipments; an account e-mail goes to a company of any kind, so none names who the company's partners are)
+  it("names no partner role, as any kind of company receives it", () => {
+    for (const name of Object.keys(TEMPLATES) as Template[]) for (const lang of ["en", "ar"] as const) {
+      const r = (TEMPLATES[name] as (d: unknown, l: "en" | "ar") => { text: string })(SAMPLE[name], lang);
+      expect(r.text, name).not.toMatch(/\byour (?:buyers?|suppliers?|customers?|clients?)\b|مشترو|مشتري|موردو|مورّدو|عملاؤ/);
+    }
+  });
   it("covers every template Sila has", () => {
     expect(Object.keys(SAMPLE).sort()).toEqual(Object.keys(TEMPLATES).sort());
   });
@@ -108,3 +116,30 @@ describe("what the reader is asked, said once", () => {
   });
 });
 
+
+describe("an e-mail about a file says the file's reference once (manual run 3, D624)", () => {
+  it("the heading line leaves out the reference the box under it opens with, in both languages", async () => {
+    const { workflowMail } = await import("../src/mail/templates");
+    const m = workflowMail({ kind: "order", subject: { en: "Bayan Foods Trading sends you an order · SF-26-01002", ar: "يرسل إليكم المستورد Bayan Foods Trading طلباً · SF-26-01002" },
+      url: "https://sila-trading.com/request/?t=x", to: { en: "Al Batinah Fresh Produce LLC", ar: "Al Batinah Fresh Produce LLC" }, link: true,
+      file: { id: "SF-26-01002", goods: { en: "Tomatoes, fresh or chilled", ar: "طماطم، طازجة أو مبردة" } } }, "en");
+    for (const half of m.text.split("— — —")) expect(half.match(/SF-26-01002/g)?.length).toBe(1);
+    expect(m.text).toContain("Bayan Foods Trading sends you an order\nFile: SF-26-01002");
+    expect(m.news).toMatch(/^Bayan Foods Trading sends you an order · يرسل/);
+  });
+});
+
+// (manual run 4, M53: a single shipment's clearance ask listed "Shipment SF-26-01003: Routers… from …" under its own
+// File and Goods; a line that opens on the file the e-mail's box names is the box again)
+describe("a workflow e-mail lists no line that repeats its file", () => {
+  it("drops a line opening on the box's file and keeps the others", async () => {
+    const { workflowMail } = await import("../src/mail/templates");
+    const file = { id: "SF-26-01003", goods: { en: "Routers", ar: "راوترز" } } as never;
+    const r = workflowMail({ kind: "appointment_asked", subject: { en: "Bayan Foods Trading asks you to clear shipment SF-26-01003", ar: "يطلب المستورد أن تخلّصوا الشحنة SF-26-01003" },
+      lines: [{ en: "Shipment SF-26-01003: Routers from Hsinchu NetLink", ar: "الشحنة SF-26-01003: راوترز" }, { en: "Commercial invoice", ar: "الفاتورة التجارية" }],
+      url: "https://sila-trading.com/x", to: { en: "Yousef", ar: "Yousef" }, link: false, file }, "en");
+    expect(r.text).not.toMatch(/- Shipment SF-26-01003/);
+    expect(r.text).toMatch(/- Commercial invoice/);
+    expect(r.text.match(/SF-26-01003/g)!.length).toBeLessThanOrEqual(4);
+  });
+});

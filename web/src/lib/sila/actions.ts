@@ -741,7 +741,8 @@ export function openedLink(st: State, a: Actor, token: string) {
 function audit(st: State, a: Actor, ws: Ws, what: Bi, post?: string) {
   const who = nameOf(st, a), org = orgName(st, a.org);
   // the server acting for Sila (publishing its rules, the daily screening) is Sila, not someone at it
-  st.audit.unshift({ id: uid("AU"), at: now(), who: st.people[a.person] ? b(`${who.en} (${org.en})`, `${who.ar} (${org.ar})`) : b(org.en, org.ar), what, ws, org: a.org, post: ws === "customs" ? post ?? st.people[a.person]?.post : undefined });
+  // (a company's contact no one has named yet, on its request link, is the company itself: named once, manual run 4, M41)
+  st.audit.unshift({ id: uid("AU"), at: now(), who: st.people[a.person] && !st.people[a.person].unnamed ? b(`${who.en} (${org.en})`, `${who.ar} (${org.ar})`) : b(org.en, org.ar), what, ws, org: a.org, post: ws === "customs" ? post ?? st.people[a.person]?.post : undefined });
 }
 const wsOf = (st: State, org: string): Ws => {
   const k = st.orgs[org]?.kind;
@@ -2192,6 +2193,18 @@ export function sendBlForCheck(st: State, a: Actor, shipId: string) {
   addEvent(s, now(), b(`Draft ${billOn(s).en} sent to ${orgName(st, s.bl.shipper).en} to check`, `أُرسلت مسودة سند الشحن إلى ${orgName(st, s.bl.shipper).ar} للمراجعة`), nameOf(st, a));
 }
 
+/** The company an approved draft eBL still waits on, its issuer or its shipper, until Sila has verified it: an eBL is
+ * issued only between verified companies (issueBl). */
+const eblWaitsOn = (st: State, s: Shipment) => (s.bl ? [s.bl.issuer, s.bl.shipper].find((o) => !eblReady(st, o)) : undefined);
+/** A company just verified: the issuer of each approved draft eBL that waited on it is told it can issue now. */
+function eblIssuable(st: State, org: string) {
+  for (const s of st.shipments)
+    if (s.bl?.state === "approved" && !s.cancelled && (s.bl.issuer === org || s.bl.shipper === org) && !eblWaitsOn(st, s))
+      notify(st, "trade", s.bl.issuer, fileTitle(s, b("Ready to issue the eBL", "سند الشحن الإلكتروني جاهز للإصدار")),
+        s.bl.issuer === org ? b("Sila has verified your company: issue the eBL now.", "وثّقت صلة شركتكم: أصدروا سند الشحن الإلكتروني الآن.")
+          : b(`Sila has verified ${orgName(st, org).en}: issue the eBL now.`, `وثّقت صلة ${orgName(st, org).ar}: أصدروا سند الشحن الإلكتروني الآن.`), `/trade/shipment/?id=${s.id}`, { mail: "bill_of_lading" });
+}
+
 /** The shipper approves the draft or asks for a change. */
 export function answerBl(st: State, a: Actor, shipId: string, approve: boolean, note = "") {
   const s = ship(st, shipId);
@@ -2200,7 +2213,12 @@ export function answerBl(st: State, a: Actor, shipId: string, approve: boolean, 
   need(s.bl.state === "checking", "not_with_you", "The draft isn't with you to check", "المسودة ليست لديكم للمراجعة");
   s.bl.state = approve ? "approved" : "changes";
   if (note.trim()) s.bl.notes.push({ at: now(), by: a.person, text: note.trim() });
-  notify(st, "trade", s.bl.issuer, approve ? fileTitle(s, b(`Draft eBL approved`, `اعتُمدت مسودة سند الشحن الإلكتروني`)) : fileTitle(s, b(`Change asked on the draft eBL`, `طُلب تعديل على مسودة سند الشحن الإلكتروني`)), { en: note.trim() || "Ready to issue.", ar: note.trim() || "جاهزة للإصدار." }, `/trade/shipment/?id=${s.id}`, { mail: "bill_of_lading" });
+  // (ready to issue only once both companies are verified: else who it waits on, and the issuer told when it is, by
+  // eblIssuable; manual run 4, M44)
+  const waits = approve ? eblWaitsOn(st, s) : undefined;
+  const ready = !waits ? b("Ready to issue.", "جاهزة للإصدار.") : waits === s.bl.issuer ? b("Issued once Sila has verified your company.", "يصدر بعد أن توثّق صلة شركتكم.")
+    : b(`Issued once Sila has verified ${orgName(st, waits).en}: Sila tells you when.`, `يصدر بعد أن توثّق صلة ${orgName(st, waits).ar}، وتُبلغكم صلة بذلك.`);
+  notify(st, "trade", s.bl.issuer, approve ? fileTitle(s, b(`Draft eBL approved`, `اعتُمدت مسودة سند الشحن الإلكتروني`)) : fileTitle(s, b(`Change asked on the draft eBL`, `طُلب تعديل على مسودة سند الشحن الإلكتروني`)), note.trim() ? { en: note.trim(), ar: note.trim() } : ready, `/trade/shipment/?id=${s.id}`, { mail: "bill_of_lading" });
   addEvent(s, now(), approve ? b(`${orgName(st, a.org).en} approved the draft eBL`, `اعتمد ${orgName(st, a.org).ar} مسودة سند الشحن الإلكتروني`) : b(`${orgName(st, a.org).en} asked for a change: ${note.trim()}`, `طلب ${orgName(st, a.org).ar} تعديلاً: ${note.trim()}`), nameOf(st, a));
 }
 
@@ -2775,12 +2793,16 @@ export function updateDates(st: State, a: Actor, shipId: string, setEtd?: string
   const day = (iso: string, lang: "en" | "ar") => dateFormat(HOME.locale[lang], { day: "numeric", month: "short", timeZone: HOME.timeZone }).format(new Date(iso));
   // (a day that has come reads in the past: "arrived 10 Nov", never "arrives 10 Nov" on the day the goods came in; run K,
   // 10 November)
+  // (a date moved says what it was: "arrived 15 Nov, not 5 Dec"; manual run 4, M56)
+  const not = (x: string | undefined, y: string | undefined, lang: "en" | "ar") => (x && y && x !== y ? (lang === "en" ? `, not ${day(x, "en")}` : ` بدل ${day(x, "ar")}`) : "");
   const what = b(
-    listIn([etd && was.etd !== etd && `${arrivalCome(etd, now()) ? "shipped" : "ships"} ${day(etd, "en")}`, eta && was.eta !== eta && `${arrivalCome(eta, now()) ? "arrived" : "arrives"} ${day(eta, "en")}`].filter(Boolean), "en", { and: false }),
-    listIn([etd && was.etd !== etd && `الشحن ${day(etd, "ar")}`, eta && was.eta !== eta && `الوصول ${day(eta, "ar")}`].filter(Boolean), "ar", { and: false }),
+    listIn([etd && was.etd !== etd && `${arrivalCome(etd, now()) ? "shipped" : "ships"} ${day(etd, "en")}${not(was.etd, etd, "en")}`, eta && was.eta !== eta && `${arrivalCome(eta, now()) ? "arrived" : "arrives"} ${day(eta, "en")}${not(was.eta, eta, "en")}`].filter(Boolean), "en", { and: false }),
+    listIn([etd && was.etd !== etd && `الشحن ${day(etd, "ar")}${not(was.etd, etd, "ar")}`, eta && was.eta !== eta && `الوصول ${day(eta, "ar")}${not(was.eta, eta, "ar")}`].filter(Boolean), "ar", { and: false }),
   );
   addEvent(s, now(), was.etd || was.eta ? b(`Dates changed: ${what.en}`, `تغيّرت المواعيد: ${what.ar}`) : b(`Dates set: ${what.en}`, `حُدّدت المواعيد: ${what.ar}`), nameOf(st, a));
-  tellParties(st, s, a.org, fileTitle(s, b(`New dates`, `مواعيد جديدة`)), b(upperFirst(what.en), what.ar), "update");
+  // (the parties hear who moved them, as the file's history says: "By Formosa Pacific Container Line: arrived 15 Nov, not 5 Dec")
+  const by = orgName(st, a.org);
+  tellParties(st, s, a.org, fileTitle(s, b(`New dates`, `مواعيد جديدة`)), b(`By ${by.en}: ${what.en}`, `من ${by.ar}: ${what.ar}`), "update");
   agenciesOnArrival(st, s, was.eta);
   audit(st, a, wsOf(st, a.org), b(`Changed the dates on ${s.id}`, `غيّر المواعيد في ${s.id}`));
 }
@@ -5162,7 +5184,7 @@ export function closeBankSpace(st: State, a: Actor, shipId: string, bank: string
 export function appointBroker(st: State, a: Actor, broker: string, shareWithCustoms: boolean, file?: string): "active" | "requested" {
   need(appointsBroker(st, a), "not_importer", "Only a trading company appoints a customs broker", "لا يفوّض المخلّص الجمركي إلا شركة تجارية");
   need(st.orgs[broker]?.kind === "broker", "not_a_broker", "That company isn't a customs brokerage", "هذه الشركة ليست مكتب تخليص جمركي");
-  // one not on Sila yet: only one this importer invited, its appointment signed now and asked of it once it registers
+  // one not on Sila yet: only one this importer invited, its appointment signed now and asked of it once it is verified
   const ahead = !st.orgs[broker].member;
   need(!ahead || (!st.orgs[broker].removed && st.mandates.some((x) => x.importer === a.org && x.broker === broker && x.state !== "ended")), "not_registered", "Invite the brokerage by its e-mail first", "ادعوا مكتب التخليص ببريده أولاً");
   needPapers(st, a.org);
@@ -5208,10 +5230,11 @@ export function appointBroker(st: State, a: Actor, broker: string, shareWithCust
     if (s.awaitingBroker === broker && !s.brokerAskedAt) continue;
     s.awaitingBroker = broker;
     delete s.brokerAskedAt;
-    addEvent(s, now(), ahead ? b(`Appointment of ${orgName(st, broker).en} signed: it reaches it once it registers`, `وُقّع تفويض ${orgName(st, broker).ar}: يصله عند تسجيله`)
+    addEvent(s, now(), ahead ? b(`Appointment of ${orgName(st, broker).en} signed: it reaches it once it registers and Sila has verified it`, `وُقّع تفويض ${orgName(st, broker).ar}: يصله بعد تسجيله وتوثيقه`)
       : b(`Sent to ${orgName(st, broker).en}, for its answer`, `أُرسلت إلى ${orgName(st, broker).ar} لينظر فيها`), nameOf(st, a));
   }
-  // not on Sila yet: Sila's invitation is its news; the appointment is asked of it as it registers (registerCompany)
+  // not on Sila yet: Sila's invitation is its news; the appointment is asked of it once it has registered and Sila
+  // has verified it (settled)
   if (ahead) return "requested";
   appointmentAsked(st, a.org, broker, asked);
   return "requested";
@@ -5240,8 +5263,11 @@ export function chooseBroker(st: State, a: Actor, shipId: string, broker: string
   audit(st, a, "trade", b(`Chose ${orgName(st, broker).en} as customs broker for ${s.id}`, `اختار ${orgName(st, broker).ar} مخلّصاً جمركياً للشحنة ${s.id}`));
 }
 
-/** The appointment a client signed, asked of its broker: accept or decline, with the shipments that wait on it. */
+/** The appointment a client signed, asked of its broker: accept or decline, with the shipments that wait on it. A
+ * brokerage still being verified can't answer it (its commands wait for the verification): it is asked once Sila has
+ * verified it (settled), not before. */
 function appointmentAsked(st: State, importer: string, broker: string, asked: Shipment[]) {
+  if (awaitsVerification(st, broker)) return;
   notify(st, "broker", broker, b(`${orgName(st, importer).en} asks you to be its customs broker`, `يطلب المستورد ${orgName(st, importer).ar} أن تكونوا مخلّصه الجمركي`),
     asked.length ? b("Accept or decline in Sila. The shipment goes to you once you accept.", "اقبلوا أو اعتذروا في صلة، وتصلكم الشحنة عند قبولكم.") : b("Accept or decline in Sila. Its shipments reach you once you accept.", "اقبلوا أو اعتذروا في صلة، وتصلكم شحناتهم عند قبولكم."),
     "/broker/requests/", { mail: "appointment_asked", lines: asked.map((s) => b(`Shipment ${s.id}: ${s.goods.en} from ${orgName(st, s.exporter).en}`, `الشحنة ${s.id}: ${s.goods.ar} من ${orgName(st, s.exporter).ar}`)) });
@@ -6107,12 +6133,10 @@ export function registerCompany(st: State, _a: Actor | null, r: Registration, in
     for (const m of st.mandates.filter((x) => x.importer === org && x.state === "pending")) notify(st, "broker", m.broker, b(`${r.name.trim()} registered on Sila`, `اكتمل تسجيل ${r.name.trim()} في صلة`), b("It signs your appointment as its broker once Sila has verified it.", "يوقّع تفويضكم مخلّصاً له بعد أن توثّقه صلة."), "/broker/clients/", { mail: "registered" });
     // the importer who invited its broker hears it is on Sila: the appointment waits for the importer's signature
     for (const m of st.mandates.filter((x) => x.broker === org && x.state === "pending")) notify(st, "trade", m.importer, b(`${r.name.trim()} registered on Sila`, `سجّل ${r.name.trim()} في صلة`), b("Sign its appointment as your customs broker: the files waiting for it go to it once it accepts.", "وقّعوا تفويضه مخلّصاً جمركياً لكم، فتصله الملفات التي تنتظره عند قبوله."), "/trade/partners/", { mail: "registered" });
-    // one the importer signed as it invited them: the appointment is asked of the brokerage now, with the shipments
-    // waiting on it, and the importer hears it is with them
-    for (const m of st.mandates.filter((x) => x.broker === org && x.state === "requested")) {
-      appointmentAsked(st, m.importer, org, st.shipments.filter((s) => s.importer === m.importer && s.awaitingBroker === org && !s.broker && !s.cancelled));
-      notify(st, "trade", m.importer, b(`${r.name.trim()} registered on Sila`, `سجّل ${r.name.trim()} في صلة`), b("Your appointment is with the broker to accept: the files waiting for it go to it once it does.", "تفويضكم لدى المخلّص لقبوله، فتصله الملفات التي تنتظره عند قبوله."), "/trade/partners/", { mail: "registered" });
-    }
+    // one the importer signed as it invited them: asked of the brokerage once Sila has verified it (appointmentAsked),
+    // and the importer hears it is on Sila
+    for (const m of st.mandates.filter((x) => x.broker === org && x.state === "requested"))
+      notify(st, "trade", m.importer, b(`${r.name.trim()} registered on Sila`, `سجّل ${r.name.trim()} في صلة`), b("It answers your appointment once Sila has verified it: the files waiting for it go to it once it accepts.", "يردّ على تفويضكم بعد أن توثّقه صلة، فتصله الملفات التي تنتظره عند قبوله."), "/trade/partners/", { mail: "registered" });
     st.audit.unshift({ at: t, who: b(`${r.person.name.trim()} (${r.name.trim()})`, `${r.person.name.trim()} (${r.name.trim()})`), what: b("Registered the company", "سجّل الشركة"), ws: r.kind === "broker" ? "broker" : "trade", org, id: uid("AU") });
   }
   return { org, person };
@@ -8066,6 +8090,7 @@ export function decideVerification(st: State, a: Actor, id: string, approve: boo
       notify(st, wsOf(st, o.id), o.id, b("Your company is verified on Sila", "وُثّقت شركتكم في صلة"), b("Buyers see it beside every document you send.", "يراه المشترون بجانب كل مستند ترسلونه."),
         file && byLink(st, o.id) ? fileHref("trade", file) : "/trade/settings/", { mail: "verification" });
       carryKyb(st, o);
+      eblIssuable(st, o.id);
     } else {
       k.refused = { at: now(), reasons: [{ en: note.trim(), ar: note.trim() }], by: a.person };
       o.verified = "unverified";
@@ -8098,7 +8123,11 @@ export function checkByHand(st: State, a: Actor, id: string, key: string) {
 function settled(st: State, v: Verification, approve: boolean, note: string) {
   const o = st.orgs[v.org];
   if (o) { o.verified = approve ? "verified" : "unverified"; if (approve) o.member = true; }
+  // a brokerage verified: the appointments its clients signed meanwhile are asked of it now, with the files waiting
+  if (approve && o?.kind === "broker") for (const m of st.mandates.filter((x) => x.broker === o.id && x.state === "requested"))
+    appointmentAsked(st, m.importer, o.id, st.shipments.filter((s) => s.importer === m.importer && s.awaitingBroker === o.id && !s.broker && !s.cancelled));
   for (const s of st.shipments) if (partiesOf(s).includes(v.org)) { recheck(st, s); if (approve && o?.kind === "bank") applyCredit(st, s); }
+  if (approve) eblIssuable(st, v.org);
   if (o) notify(st, wsOf(st, v.org), v.org, approve ? b("Your company is verified", "وُثّقت شركتكم") : b("Verification not approved", "لم يُعتمد التوثيق"), approve ? (o.profile === "exporter" ? b("Every Kuwaiti buyer now sees your documents as verified", "يرى كل المشترين في الكويت مستنداتكم موثّقة") : o.profile === "importer" ? b("Your documents and files now show your company as verified. You can open shipments and appoint your customs broker.", "تظهر شركتكم الآن موثّقة في مستنداتكم وملفاتكم، ويمكنكم فتح الشحنات وتفويض مخلّصكم الجمركي.") : b("Your documents and files now show your company as verified.", "تظهر شركتكم الآن موثّقة في مستنداتكم وملفاتكم.")) : b(note || "See the reviewer's note", note || "راجعوا ملاحظة المراجِع"), wsOf(st, v.org) === "broker" ? "/broker/team/" : o?.profile === "importer" ? "/trade/" : "/trade/settings/", { mail: "verification" });
 }
 

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { ArrowUpRight, CircleCheck, CircleDashed, CircleX, FileText, MessageSquareText, TriangleAlert, ChevronDown } from "lucide-react";
 import { fmtDate, fmtNum } from "@/lib/format";
-import { CHECK_STATE, docOn, STAGE, stageName } from "@/lib/sila/catalog";
+import { CHECK_STATE, docNamed, docOn, STAGE, stageName } from "@/lib/sila/catalog";
 import { docOf, reusedOn, stage, CHECK } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import { askDocuments, confirmPriceChange, returnItem } from "@/lib/sila/store";
@@ -61,7 +61,7 @@ export function Checks({ s: file, st, me, card }: { s: Shipment; st?: State; me?
                     {c.docs.filter((d) => st.docs[d]).map((d) => (
                       <button key={d} onClick={() => setOpen(open === `${c.key}:${d}` ? null : `${c.key}:${d}`)} aria-expanded={open === `${c.key}:${d}`}
                         className={cx("inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[12px] font-medium transition", open === `${c.key}:${d}` ? "border-sea-300 bg-ice-100 text-fg" : "border-line bg-surface text-muted hover:text-fg")}>
-                        <FileText className="size-3.5" />{L(docOn(s, st.docs[d].type, "short"))}
+                        <FileText className="size-3.5" />{L(docNamed(s, st.docs[d], "short"))}
                       </button>
                     ))}
                   </div>

@@ -183,6 +183,15 @@ export const UNCHECKED = (): Record<KybKey, { state: "missing"; source: Bi }> =>
 export const eblReady = (st: Pick<State, "orgs">, org: string) => { const o = st.orgs[org]; return o?.verified === "verified" && kybStatus(o) !== "hold"; };
 
 /**
+ * What the reader read off a company's registry extract, laid over the verification form's fields: only those it stated,
+ * for the company to check against the document (the same reading the company's papers get; manual run 4, M45).
+ */
+export function extractFields(read: { number?: string; date?: string; issuingBody?: string } | undefined): Partial<{ registryNo: string; authority: string; issued: string }> {
+  const got = { registryNo: read?.number?.trim(), authority: read?.issuingBody?.trim(), issued: read?.date?.slice(0, 10) };
+  return Object.fromEntries(Object.entries(got).filter(([, v]) => !!v));
+}
+
+/**
  * The company's own verification, turned down by Sila's reviewer and not given again yet: the latest refusal (a person's
  * licence check aside). Once it uploads a paper again, a new review opens (actions.ts attachToVerification).
  */

@@ -1638,16 +1638,6 @@
    ]
   },
   {
-   "en": "{name} sent the documents for collection to {name} · {file}",
-   "ar": "أرسل المورد {name} المستندات للتحصيل إلى {name} · {file}",
-   "to": [
-    "importer"
-   ],
-   "mail": [
-    "update"
-   ]
-  },
-  {
    "en": "{name} received the originals · {file}",
    "ar": "تسلّم {name} الأصول · {file}",
    "to": [
@@ -1888,6 +1878,16 @@
     "importer"
    ],
    "mail": []
+  },
+  {
+   "en": "{name} sent the documents for collection to {name} · {file}",
+   "ar": "أرسل المورد {name} المستندات للتحصيل إلى {name} · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "update"
+   ]
   },
   {
    "en": "{name} sent the file to you again · {file}",
@@ -3775,17 +3775,6 @@
    ]
   },
   {
-   "en": "eBL issued · {file}",
-   "ar": "صدر سند الشحن الإلكتروني · {file}",
-   "to": [
-    "importer",
-    "supplier"
-   ],
-   "mail": [
-    "bill_of_lading"
-   ]
-  },
-  {
    "en": "Bill of lading needs correction · {file}",
    "ar": "سند الشحن بحاجة إلى تصحيح · {file}",
    "to": [
@@ -4218,6 +4207,17 @@
     "supplier"
    ],
    "mail": []
+  },
+  {
+   "en": "eBL issued · {file}",
+   "ar": "صدر سند الشحن الإلكتروني · {file}",
+   "to": [
+    "importer",
+    "supplier"
+   ],
+   "mail": [
+    "bill_of_lading"
+   ]
   },
   {
    "en": "eBL not taken by WAVE · {file}",
@@ -5441,6 +5441,18 @@
    ],
    "mail": [
     "ready"
+   ]
+  },
+  {
+   "en": "Ready to issue the eBL · {file}",
+   "ar": "سند الشحن الإلكتروني جاهز للإصدار · {file}",
+   "to": [
+    "agent",
+    "forwarder",
+    "line"
+   ],
+   "mail": [
+    "bill_of_lading"
    ]
   },
   {

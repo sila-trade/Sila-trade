@@ -23,8 +23,9 @@ export type ReviewState = "pass" | "issue" | "manual" | "waiting";
 /** `byHand`: a paper Sila can't check with its issuer, for the reviewer to (with who did and when, once done) */
 export type ReviewCheck = { key: string; label: Bi; state: ReviewState; severity?: Severity; note: Bi; doc?: string; matches?: SanctionMatch[]; byHand?: { by?: string; at?: string } };
 
-/** A number as written on a paper and as registered: the same, whatever the spaces, dashes and case. */
-const norm = (x?: string) => (x ?? "").replace(/[\s\-–./]/g, "").toUpperCase();
+/** A number as written on a paper and as registered: the same, whatever the spaces, dashes and case, and whether or not
+ * the register's label stands before it (the ministry prints 498221; a registrant types CR 498221, as the form shows). */
+const norm = (x?: string) => (x ?? "").toUpperCase().replace(/^\s*(?:C\.?\s?R\.?|NO\.?|س\.?\s?ت\.?|رقم)(?=[\s\-:#.]*\d)/, "").replace(/[\s\-–./:#]/g, "");
 const sameNumber = (a?: string, c?: string) => !!norm(a) && norm(a) === norm(c);
 const pass = (key: string, label: Bi, note: Bi, doc?: string): ReviewCheck => ({ key, label, state: "pass", note, ...(doc ? { doc } : {}) });
 const issue = (key: string, label: Bi, severity: Severity, note: Bi, doc?: string): ReviewCheck => ({ key, label, state: "issue", severity, note, ...(doc ? { doc } : {}) });

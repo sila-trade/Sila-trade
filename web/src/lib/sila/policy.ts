@@ -1080,7 +1080,10 @@ export function eblFile(st: Pick<State, "docs">, s: Shipment): boolean {
   if (docsOn(s).some((id) => !!st.docs[id]?.ebl)) return true;
   if (s.mode !== "sea" || s.billKind !== "ebl") return false;
   const bill = billRow(s);
-  if (bill?.doc || (s.bl?.state === "issued" && s.bl.kind !== "ebl")) return false;
+  // (the row's document is the eBL itself when the file's bill was issued as one in Sila: an eBL file still, its
+  // documents unread; manual run 4, M47: its holder's e-mail said "you need no account")
+  const issuedEbl = s.bl?.state === "issued" && s.bl.kind === "ebl" && (!bill?.doc || s.bl.doc === bill.doc);
+  if ((bill?.doc && !issuedEbl) || (s.bl?.state === "issued" && s.bl.kind !== "ebl")) return false;
   return true;
 }
 

@@ -27,7 +27,7 @@ import { lawRequires } from "@/lib/sila/agency";
 import { sharedWithWords } from "@/lib/sila/file-words";
 import { SUBMIT_UI } from "@/lib/sila/doc-ui";
 import { UI } from "@/lib/sila/ui-words";
-import { listIn } from "@/lib/i18n";
+import { kgIn, listIn } from "@/lib/i18n";
 
 const FLAW: Record<string, string> = { INV: "hs", PL: "weight" };
 
@@ -114,7 +114,7 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
     [say(SUBMIT_UI.number), preview.number],
     ...(preview.total !== undefined ? [[say(SUBMIT_UI.total), `${preview.currency} ${n(preview.total)}`] as [string, string]] : []),
     ...(preview.lines?.length ? [[say(SUBMIT_UI.linesHsCodes), `${preview.lines.length} · ${listIn(preview.lines.map((l) => l.hs), "en", { and: false })}`] as [string, string]] : []),
-    ...(preview.packages !== undefined ? [[say(SUBMIT_UI.packagesGross), `${n(preview.packages)} · ${n(preview.grossKg ?? 0)} kg`] as [string, string]] : []),
+    ...(preview.packages !== undefined ? [[say(SUBMIT_UI.packagesGross), `${n(preview.packages)} · ${kgIn(n(preview.grossKg ?? 0), lang)}`] as [string, string]] : []),
     ...(preview.consignee ? [[say(SUBMIT_UI.consignee), L(me.st.orgs[preview.consignee]?.short ?? { en: "—", ar: "—" })] as [string, string]] : []),
     ...(preview.legalised !== undefined && it.type === "COO" ? [[say(SUBMIT_UI.legalisation), preview.legalised ? say(SUBMIT_UI.stampsPresent) : say(SUBMIT_UI.missing)] as [string, string]] : []),
   ];

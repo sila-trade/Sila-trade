@@ -26,7 +26,7 @@ import { isFoodBy } from "@/lib/sila/law";
 // confirms every field.
 
 import { TRANSPORT, kindOf, asksLineCode, bareLine, blank, r2, entryMissing, COMMERCIAL, PACKING, SEA, AIR, ROAD, CERTIFICATE, PAPER, COVERS_GOODS, CHARGES, weighsOnly, toOrderOffered, type Kind } from "@/lib/sila/entry-rules";
-import { ENTRY_UI } from "@/lib/sila/entry-ui";
+import { ENTRY_UI, originIssuerLabel } from "@/lib/sila/entry-ui";
 export { startEntry, fromPrevious, entryProblem, fileCodes, entryMissing, entryOut } from "@/lib/sila/entry-rules";
 
 /**
@@ -240,7 +240,7 @@ function Fields({ type, value, onChange, s, st, doubt, filled, by, part }: { typ
               <option value="">—</option>
               {countriesBy((n) => tx(n.en, n.ar)).map(([code, n]) => <option key={code} value={code}>{tx(n.en, n.ar)}</option>)}
             </select><Check k="issuedIn" /></div>
-          {text("issuingBody", say(ENTRY_UI.issuedByTheChamber))}
+          {text("issuingBody", say(originIssuerLabel(value.form)))}
           {/* the producer the certificate names (the supplier sending it, when it made the goods): a duty-free origin's, and
               any certificate's where an anti-dumping duty names its producers (manual run M8 F83) */}
           {s && <label className="flex items-center gap-2 self-end pb-2 text-[13px] sm:col-span-2"><input type="checkbox" checked={value.producer === formSeller(s, by)} onChange={(e) => set({ producer: e.target.checked ? formSeller(s, by) : undefined, ...(e.target.checked ? { producerName: "" } : {}) })} />{say(namesProducerWords(st.orgs[formSeller(s, by)]?.name))}</label>}

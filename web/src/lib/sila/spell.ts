@@ -44,6 +44,13 @@ export function spellOut(en: string): string {
       const the = /\bthe\s*$/i.test(en.slice(0, at)) ? "" : start ? "The " : "the ";
       return `${the}${name}${name.endsWith("s") ? "'" : "'s"}`;
     }
-    return seen.has(abbr) || en.includes(`${name} (${abbr})`) ? m : (seen.add(abbr), `${name} (${abbr})`);
+    if (seen.has(abbr) || en.includes(`${name} (${abbr})`)) return m;
+    seen.add(abbr);
+    // (a body's name takes "the" in running text, "apply to the Communication and Information Technology Regulatory
+    // Authority (CITRA)", where a word other than one that already determines it comes before; a label that starts
+    // with it, "PAFN Resolution 6/2023", and "a PAI certificate" stay as written; manual run 4, M50)
+    const before = en.slice(0, at);
+    const article = /[A-Za-z]\s+$/.test(before) && !/\b(?:the|a|an|its|their|your|our|his|her|this|that|each|every|any|no|whose)\s+$/i.test(before) ? "the " : "";
+    return `${article}${name} (${abbr})`;
   });
 }

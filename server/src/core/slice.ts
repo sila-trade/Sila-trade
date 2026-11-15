@@ -326,6 +326,11 @@ export class Slice {
         // what the decision weighs: the company's papers, and the companies holding its numbers or its name
         await this.rows("papers", "org = $1", [v.org]);
         await this.twins(v.org);
+        // a brokerage verified is asked the appointments its clients signed meanwhile, with the files waiting on it
+        // (actions.ts settled): the appointments, the clients with their people, and those files
+        const ms = await this.rows("mandates", "broker = $1", [v.org]);
+        await this.orgs(ms.map((m) => (m.data as { importer: string }).importer));
+        await this.filesWhere("awaiting_broker = $1", [v.org]);
       }
     }
     // the documents company papers and appointments point at (a new file attaches them; checks read them)

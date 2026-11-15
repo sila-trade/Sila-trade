@@ -2,10 +2,10 @@ import { hasArrived } from "./arrival";
 import type { Bi } from "../i18n";
 import { HOME } from "./home";
 import { clock, demoHash, digest, eblOn, fabricating, newId } from "./env";
-import { agentName, agentRole, docRef, hasAgent, eblBill, HOUSE_BILLS, approvedBody, APPROVED_BODIES, CARRIAGE_TYPES, TITLE_BILLS, SEA_BILLS, LADING_DOCS, transportRow, transportRowType, transportDocType, COUNTRY, DOC, docOn, entryKind, GCC, GMARK_LIST2, GOODS, incotermOf, MEAT_HS, nthOf, onList, originGroup, PAPER_TYPES, POSTS, RULES, sellerCarries, termsOf, TRANSPORT_ITEMS } from "./catalog";
+import { agentName, agentRole, docRef, hasAgent, eblBill, HOUSE_BILLS, approvedBody, APPROVED_BODIES, CARRIAGE_TYPES, TITLE_BILLS, SEA_BILLS, LADING_DOCS, transportRow, transportRowType, transportDocType, COUNTRY, DOC, docOn, docNamed, entryKind, GCC, GMARK_LIST2, GOODS, incotermOf, MEAT_HS, nthOf, onList, originGroup, PAPER_TYPES, POSTS, RULES, sellerCarries, termsOf, TRANSPORT_ITEMS } from "./catalog";
 import { agencyName, agencyRef, barredBy, dutyLine, hasRate, type KwLine, lineName, lineOf, nameFileGoods, tariffLines, tariffReady, toKwd } from "./tariff";
 import type { BlForm, BlKind, Check, ChecklistItem, Collection, Doc, DocType, Goods, ItemState, LedgerEvent, Line, Measure, Milestone, Mode, Org, Originals, Payment, Request, Rule, Shipment, Stage, State } from "./types";
-import { listBi, lowerFirst, arDocs, enDocs, noStop, owns, upperFirst, listIn } from "../i18n";
+import { listBi, lowerFirst, noStop, owns, upperFirst, listIn } from "../i18n";
 import { dayStart, fmtDate, kwDay, kwDays } from "../format";
 import { authorityOf, BODY, BODY_BY_KGAC, type BodyId, bodyName, type Cite, cite, citeText, goodsOfNumber, isFoodBy, numbersOf } from "./law";
 import { agenciesNamed, type FileFacts, fileMeets, linesMeeting, meets, readsLines } from "./regulation/trigger";
@@ -1541,14 +1541,16 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
     if (certs.length) {
       const by = kwDay(s.eta ?? clock());
       const out = certs.filter((d) => kwDay(d.validUntil!) < by);
-      const name = (d: Doc) => docOn(s, d.type, "short");
+      const name = (d: Doc) => docNamed(s, d, "short");
       const ran = (d: Doc) => kwDay(d.validUntil!) < kwDay(clock());
       checks.push({ key: "validity", label: b("Certificates in force on arrival", "الشهادات سارية عند الوصول"), state: out.length ? "fail" : "pass",
         detail: out.length
           ? b(out.map((d) => `${name(d).en} ${d.number} ${ran(d) ? "ran out" : "runs out"} on ${fmtDate(d.validUntil!, "en")}${ran(d) ? "" : ", before the goods arrive"}`).join("; "),
             out.map((d) => `${name(d).ar} ${d.number} ${ran(d) ? "انتهت" : "تنتهي"} في ${fmtDate(d.validUntil!, "ar")}${ran(d) ? "" : "، قبل وصول البضاعة"}`).join("؛ "))
-          : b(certs.length === 1 ? `${name(certs[0]).en} ${certs[0].number} valid to ${fmtDate(certs[0].validUntil!, "en")}` : `${certs.length} certificates, all in force${s.eta ? " on arrival" : ""}`,
-            certs.length === 1 ? `${name(certs[0]).ar} ${certs[0].number} سارية حتى ${fmtDate(certs[0].validUntil!, "ar")}` : `${arDocs(certs.length)}، كلها سارية${s.eta ? " عند الوصول" : ""}`),
+          // each by name and date, as the one that runs out is: never a count, as the check is the file's and a
+          // viewer's list names only the certificates released to it
+          : b(certs.map((d) => `${name(d).en} ${d.number} valid to ${fmtDate(d.validUntil!, "en")}`).join("; "),
+            certs.map((d) => `${name(d).ar} ${d.number} سارية حتى ${fmtDate(d.validUntil!, "ar")}`).join("؛ ")),
         docs: (out.length ? out : certs).map((d) => d.id) });
     }
   }
@@ -1844,7 +1846,8 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
     checks.push({ key: "issuer", label: b("Documents signed by their senders", "المستندات موقّعة من مرسليها"), state: !ds.length ? "pending" : notes.length ? "warn" : "pass",
       detail: !ds.length ? b("No documents yet", "لا مستندات بعد")
         : notes.length ? b(notes.map((x) => x.en).join(". "), notes.map((x) => x.ar).join(". "))
-          : b(`${enDocs(ds.length)}, each signed in Sila by its sender and unchanged since`, `${arDocs(ds.length)}، كل منها موقّع في صلة من مرسله ولم يتغير`), docs: ds.map((d) => d.id) });
+          // (no count: the check is the file's, each viewer's list names only the documents released to it)
+          : b("Each signed in Sila by its sender and unchanged since", "كل منها موقّع في صلة من مرسله ولم يتغير"), docs: ds.map((d) => d.id) });
   }
   return checks;
 }
@@ -2249,7 +2252,8 @@ export function originClaim(st: Pick<State, "docs" | "orgs">, s: Shipment) {
         : { state: "ok" as const, detail: land(country) }) });
   // produced there: the producer it names, a plant in that State
   if (coo) proofs.push({ key: "producer", cite: group === "gcc" ? uea("3.1") : roo,
-    need: b(`Names the producer, a plant in ${at.en}`, `تذكر المنتِج، مصنعاً في ${land(country).ar}`),
+    // (its producer: a plant for goods made there, a farm for produce grown there; manual run 3, Omani tomatoes read "a plant")
+    need: b(`Names its producer in ${at.en}`, `تذكر منتِجها في ${land(country).ar}`),
     // a producer that isn't a company on Sila rests on the certificate naming it: the issuing chamber vouches for it
     ...(!producer && coo.producerName?.trim() ? { state: "ok" as const, detail: b(coo.producerName.trim(), coo.producerName.trim()) }
       : !producer ? { state: "fails" as const, detail: b("The certificate names no producer", "لا تذكر الشهادة المنتِج") }
@@ -2287,10 +2291,12 @@ export function originLine(c: NonNullable<ReturnType<typeof originClaim>>): Bi {
   const open = c.proofs.filter((p) => p.state !== "ok");
   const head = b(`Duty-free as ${as.en} of ${landIn(c.country).en}: ${what.en}`, `إعفاء من الرسوم بوصفها ${as.ar} منشؤها ${land(c.country).ar}: ${what.ar}`);
   if (!open.length) return head;
+  // (a claim not yet borne out is said as claimed, never as granted: "Duty-free as … Not met" read as both; manual run 3)
+  const claimed = b(`Claimed duty-free as ${as.en} of ${landIn(c.country).en}: ${what.en}`, `يُطلب الإعفاء من الرسوم بوصفها ${as.ar} منشؤها ${land(c.country).ar}: ${what.ar}`);
   const lead = open.some((p) => p.state === "fails") ? b("not met", "غير مستوفى") : b("not shown", "غير مُثبت");
   // (a detail can open with a company's name: it keeps its capital)
   const parts = open.map((p) => b(`${lowerFirst(p.need.en)}${p.detail ? ` (${p.detail.en})` : ""}, ${citeText(p.cite).en}`, `${p.need.ar}${p.detail ? ` (${p.detail.ar})` : ""}، ${citeText(p.cite).ar}`));
-  return b(`${head.en}. ${lead.en.charAt(0).toUpperCase()}${lead.en.slice(1)}: ${parts.map((x) => x.en).join("; ")}`, `${head.ar}. ${lead.ar}: ${parts.map((x) => x.ar).join("؛ ")}`);
+  return b(`${claimed.en}. ${lead.en.charAt(0).toUpperCase()}${lead.en.slice(1)}: ${parts.map((x) => x.en).join("; ")}`, `${claimed.ar}. ${lead.ar}: ${parts.map((x) => x.ar).join("؛ ")}`);
 }
 
 /** What the origin check waits for: the invoice, the certificate of origin by the name the file asks it (the GCC's, the
@@ -2558,6 +2564,14 @@ export function containerDigit(c: string) {
   return ([...c.slice(0, 10)].reduce((t, ch, i) => t + v(ch) * 2 ** i, 0) % 11) % 10;
 }
 export const containerOk = (c: string) => /^[A-Z]{4}\d{7}$/.test(c) && containerDigit(c) === +c[10];
+/**
+ * A container number typed on a form that fails its own check digit: a mistyped character, said beside the field as the
+ * file's check says it once the document is in (the issuer decides; manual run 4, M43).
+ */
+export function containerSlip(no: string): Bi | undefined {
+  const c = no.replace(/[\s-]/g, "").toUpperCase();
+  return /^[A-Z]{4}\d{7}$/.test(c) && !containerOk(c) ? b(`Its check digit should be ${containerDigit(c)}: check the number.`, `رقم التحقق فيه يجب أن يكون ${containerDigit(c)}: راجعوا الرقم.`) : undefined;
+}
 
 export function containerList(text?: string): string[] {
   const t = (text ?? "").toUpperCase();
@@ -2681,7 +2695,8 @@ export function blDraft(st: Pick<State, "orgs" | "docs">, s: Shipment, issuer: s
     containers: boxes.map((no, i) => ({ no, seal: fabricating() ? `SL${(hash(s.id + no + i).replace(/\D/g, "") + "0000000").slice(0, 7)}` : "" })),
     // containers the file knows are the goods' own; with none known, the issuer says (the demo's story has its own)
     shared: boxes.length ? false : fabricating() ? true : undefined,
-    goods, marks: fabricating() ? `${st.orgs[s.importer]?.short.en ?? ""} / ${s.id}`.toUpperCase() : "",
+    // (the marks as the shipper's own invoice or packing list prints them, as its goods are: manual run 4, M42)
+    goods, marks: fabricating() ? `${st.orgs[s.importer]?.short.en ?? ""} / ${s.id}`.toUpperCase() : own("INV")?.marks?.trim() || plDoc?.marks?.trim() || "",
     freight: sellerCarries(s.incoterm) ? "prepaid" : "collect", kind, notes: [], version: 1,
     // on paper, the usual full set of three originals, which the issuer changes to what it issues
     ...(kind !== "ebl" && kind !== "swb" ? { originals: 3 } : {}),

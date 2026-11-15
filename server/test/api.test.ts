@@ -314,9 +314,10 @@ describe("invitations", () => {
     const ok = await b.call("POST", "/api/auth/register", reg);
     expect(ok.statusCode, ok.body).toBe(201);
     expect((await pool.query<{ data: { name: { en: string } } }>("select data from orgs where id = $1", [broker])).rows[0].data.name.en).toBe("Salmiya Clearing");
-    // the appointment is asked of it at once, naming its client; the client hears it is with them
+    // the client hears it is on Sila; the appointment is asked of it once Sila has verified it, as it can't answer
+    // before (M33)
     const asked = (await pool.query<{ data: { subject: { en: string }; email: string } }>("select data from mails where to_org = $1 and data->>'kind' = 'appointment_asked'", [broker])).rows.map((r) => r.data);
-    expect(asked).toEqual([expect.objectContaining({ email: "bader@salmiya-clearing.example", subject: expect.objectContaining({ en: expect.stringMatching(/^Gulf Horizon.* asks you to be its customs broker/) }) })]);
+    expect(asked).toEqual([]);
     const told = (await pool.query<{ data: { subject: { en: string } } }>("select data from mails where to_org = 'gulf' and data->>'kind' = 'registered' order by at desc limit 1")).rows[0]?.data;
     expect(told?.subject.en).toMatch(/^Salmiya Clearing registered on Sila/);
   });

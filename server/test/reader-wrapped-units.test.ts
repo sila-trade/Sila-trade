@@ -57,3 +57,56 @@ describe("a certificate whose marks, description and packages wrap on one row", 
     expect(certificate("certificate").covers?.packages?.value).toBe(1400);
   });
 });
+
+// Manual run 3, 15 November: Omani certificates whose issuer's name was too long for the letterhead's line, broken after
+// a whole word ("…, Plant Protection" over "Department", in the name's own type size, the issuer's mark beside it), and a
+// phytosanitary certificate whose "Botanical name" column, one the reader has no field for, wraps under each line.
+const sized = (y: number, words: [string, number, number, number][]): TextLine =>
+  ({ page: 1, y, text: words.map((w) => w[0]).join("\t"), words: words.map(([s, x0, x1, h]) => ({ s, x: x0, y, w: x1 - x0, h })) });
+const letterhead = (name: [string, string], under: string) => [
+  sized(791, [[name[0], 82, 512, 12.3]]),
+  sized(776, [["MA", 45, 69, 14.7], [name[1], 82, 154, 12.3]]),
+  sized(765, [[under, 82, 226, 8.1]]),
+  sized(754, [["Sohar, Sultanate of Oman", 82, 179, 8.1]]),
+  sized(718, [["Phytosanitary certificate", 40, 219, 14.8]]),
+];
+describe("an issuer's name broken over the letterhead's lines after a whole word (D627)", () => {
+  it("runs on in its own type size; an address or a department set smaller under it stays out", () => {
+    const r = readRows("certificate", letterhead(["Ministry of Agriculture, Fisheries and Water Resources, Plant Protection", "Department"], "Plant Quarantine Office, Port of Sohar"));
+    expect(r.issuingBody?.value).toBe("Ministry of Agriculture, Fisheries and Water Resources, Plant Protection Department");
+    const one = readRows("certificate", [sized(791, [["Public Authority of Agriculture Affairs and Fish Resources", 83, 429, 12.3]]),
+      sized(779, [["PA", 47, 66, 14.8], ["Plant Wealth Sector, Plant Quarantine Department", 83, 272, 8.1]]), sized(768, [["Al-Rabia, Kuwait", 83, 145, 8.1]])]);
+    expect(one.issuingBody?.value).toBe("Public Authority of Agriculture Affairs and Fish Resources");
+  });
+});
+describe("a column the reader names no field for, wrapping under each line (D628)", () => {
+  const rows = (kind: "origin" | "certificate") => readRows(kind, [
+    line(672, [["Certificate no.", 46, 94], ["Date", 174, 190], ["Invoice", 303, 328], ["Country of origin", 432, 490]]),
+    line(661, [["OM-PHY-26-07741", 46, 128], ["15 Nov 2026", 174, 228], ["ABF-INV-26-0612", 303, 381], ["Oman", 432, 458]]),
+    line(558, [["Marks", 45, 68], ["Description", 179, 221], ["Botanical name", 362, 418], ["Packages", 475, 510], ["Net kg", 528, 551]]),
+    line(540, [["BAYAN / KUWAIT / ABF-0612", 45, 169], ["Fresh tomatoes, round, class I, 6 kg per", 179, 347], ["Solanum", 362, 400], ["2,200", 484, 510], ["13,200", 519, 551]]),
+    line(529, [["/ 1-2600", 45, 81], ["carton", 179, 207], ["lycopersicum", 362, 420], ["cartons", 478, 510]]),
+    line(510, [["BAYAN / KUWAIT / ABF-0612", 45, 169], ["Fresh cherry tomatoes, 10 x 250 g", 179, 326], ["Solanum", 362, 400], ["400 cartons", 458, 510], ["1,000", 525, 551]]),
+    line(499, [["/ 1-2600", 45, 81], ["punnets per carton", 179, 260], ["lycopersicum", 362, 420]]),
+    line(469, [["This is to certify that the plants, plant products or other regulated articles described herein have been inspected", 48, 525]]),
+  ]);
+  it("reads both lines whole, and the certificate covers both", () => {
+    expect((rows("origin").lines ?? []).map((l) => l.desc?.value)).toEqual(["Fresh tomatoes, round, class I, 6 kg per carton", "Fresh cherry tomatoes, 10 x 250 g punnets per carton"]);
+    expect(rows("certificate").covers).toMatchObject({ packages: { value: 2600 }, netKg: { value: 14200 } });
+  });
+});
+
+// A type approval listing the equipment it approves, one model a row and no quantities, under an "Equipment" heading
+// (manual run 4, 15 November: CITRA's certificate for two Wi-Fi models; the reader didn't take "Equipment" for the
+// goods' heading, and once it did, read the second row, with no figures, as the first one's description running on).
+describe("an approval's equipment table: each row's model, with no quantities", () => {
+  it("reads both models it approves", () => {
+    const r = readRows("certificate", [
+      line(665, [["Equipment", 45, 84], ["Model", 313, 335], ["Bands", 438, 460]]),
+      line(647, [["Wi-Fi 6 dual-band router", 45, 150], ["NL-AX3000", 313, 363], ["2.4 / 5 GHz", 438, 487]]),
+      line(627, [["Wi-Fi 6 ceiling access point", 45, 163], ["NL-AP650", 313, 357], ["2.4 / 5 GHz", 438, 487]]),
+      line(597, [["The Authority certifies that the radio equipment models listed above conform to the technical requirements in force", 48, 538]]),
+    ]);
+    expect(r.covers?.models?.value).toBe("NL-AX3000, NL-AP650");
+  });
+});

@@ -31,7 +31,7 @@ export const T_PARTNERS_UI = {
   tradingPartners: b("Trading partners", "الشركاء التجاريون"),
   withdraw: b("Withdraw", "اسحب"),
   yes: b("Yes", "نعم"),
-  youSignTheBrokerS: b("You sign the broker's appointment now. If the broker is on Sila, the appointment reaches it at once. If not, Sila invites it, and it can accept once it registers.", "توقّعون تفويضه الآن. إن كان في صلة يصله فوراً، وإلا تدعوه صلة ويمكنه قبوله بعد تسجيله."),
+  youSignTheBrokerS: b("You sign the broker's appointment now. If the broker is on Sila, the appointment reaches it at once. If not, Sila invites it, and it can accept once it has registered and Sila has verified it.", "توقّعون تفويضه الآن. إن كان في صلة يصله فوراً، وإلا تدعوه صلة ويمكنه قبوله بعد تسجيله وتوثيقه."),
 } as const;
 
 export const T_DOCUMENTS_UI = {

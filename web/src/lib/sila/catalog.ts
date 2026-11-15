@@ -37,18 +37,19 @@ export const ruleName = (i: Pick<ChecklistItem, "type" | "rule">): Bi => (i.rule
 
 /** The name a file's rules give a document of type `t` when every rule asking for one names it the same specific way
  * (the GCC's or the Arab certificate of origin); none when no rule names it, or two rules name it differently. */
-function askedName(list: Pick<ChecklistItem, "type" | "rule">[] | undefined, t: DocType): Bi | undefined {
-  if (!list || t === "OTHER" || t === "AGENCY") return undefined;
+function askedName(list: FileRow[] | undefined, t: DocType): Bi | undefined {
+  // an agency's approval is named by the agency its row names ("Approval from the Ministry of Information, Engineering
+  // Affairs Sector"), where the file asks for one; with several, each document by its own row (docNamed)
+  if (t === "AGENCY") { const rows = list?.filter((i) => i.type === t && i.label) ?? []; return rows.length === 1 ? rows[0].label : undefined; }
+  if (!list || t === "OTHER") return undefined;
   const named = [...new Set(list.filter((i) => i.type === t).map((i) => (i.rule ? NAMED_RULES.get(i.rule) : undefined) ?? null))];
   return named.length === 1 && named[0] ? named[0] : undefined;
 }
 // (filled once RULES is defined below)
 const NAMED_RULES = new Map<string, Bi>();
+/** A checklist row as a document's name on its file reads it. */
+type FileRow = Pick<ChecklistItem, "type" | "rule"> & { label?: Bi; doc?: string };
 
-/**
- * A document's name on a file, as the file was opened: by sea the transport document is the one the parties agreed on
- * it (a sea waybill is not a bill of lading), so every screen, e-mail and PDF names it the way the file does.
- */
 /**
  * The importer's permits, approvals and undertakings for the goods themselves, which the authorities check before they
  * release them: one list for the file's steps ("Permits and approvals", process.ts) and for what customs uses (gov.ts).
@@ -61,7 +62,23 @@ export const PERMIT_DOCS: DocType[] = ["COC", "TYPE", "CHEM", "FOOD", "PAAF", "M
  * "Inspection report : …" (run G, 10 November). */
 export const docRef = (name: Bi, number?: string): Bi => (number?.trim() ? { en: `${name.en} ${number.trim()}`, ar: `${name.ar} ${number.trim()}` } : name);
 
-export function docOn(s: (Pick<Shipment, "mode" | "billKind"> & { collection?: Shipment["collection"]; payment?: Shipment["payment"]; bulk?: true; multimodal?: true; transit?: true; financing?: Shipment["financing"]; checklist?: Pick<ChecklistItem, "type" | "rule">[] }) | null | undefined, t: DocType, form: "name" | "short" = "name"): Bi {
+type OnFile = (Pick<Shipment, "mode" | "billKind"> & { collection?: Shipment["collection"]; payment?: Shipment["payment"]; bulk?: true; multimodal?: true; transit?: true; financing?: Shipment["financing"]; checklist?: FileRow[] }) | null | undefined;
+
+/**
+ * One document named on its file: as its type is (docOn), but an agency's approval by its own row, as a file asking
+ * two agencies for theirs holds one row for each (the declaration sheet's permits, the checks' documents, the documents
+ * attached one by one).
+ */
+export function docNamed(s: OnFile, d: { id: string; type: DocType }, form: "name" | "short" = "name"): Bi {
+  const own = d.type === "AGENCY" ? s?.checklist?.find((i) => i.doc === d.id && i.label)?.label : undefined;
+  return own ?? docOn(s, d.type, form);
+}
+
+/**
+ * A document's name on a file, as the file was opened: by sea the transport document is the one the parties agreed on
+ * it (a sea waybill is not a bill of lading), so every screen, e-mail and PDF names it the way the file does.
+ */
+export function docOn(s: OnFile, t: DocType, form: "name" | "short" = "name"): Bi {
   // the first point of entry's declaration of goods that passed on under seal, the duty unpaid there, is a transit
   // declaration (GCC Common Customs Law Arts. 69-73; owner, 13 November)
   if (t === "ENTRYDECL" && s?.transit) return { en: "Transit declaration", ar: "بيان العبور" };

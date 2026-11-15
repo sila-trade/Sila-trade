@@ -107,12 +107,16 @@ export function askedWords(st: Pick<State, "orgs">, s: Shipment, org: Org, { spa
     // nothing asked yet: its documents wait for the payment or the supplier's proforma invoice
     sub: org.kind === "bank" ? undefined : !items ? held === "advance" ? b("Nothing yet. Your documents are asked once the supplier confirms the payment reached it.", "لا شيء بعد. تُطلب مستنداتكم بعد أن يؤكّد المورد وصول الدفعة إليه.")
       : held === "proforma" ? b("Nothing yet. Your documents are asked once the supplier's proforma invoice is in.", "لا شيء بعد. تُطلب مستنداتكم بعد ورود الفاتورة المبدئية من المورد.")
-      : b("Nothing asked of you yet", "لم يُطلب منكم شيء بعد")
+      // (the list holds documents: a party asked only to act, as an agent naming the broker, read "Nothing asked of
+      // you yet" under a lead asking it to, and again once it had; manual run 4, M52)
+      : b("No documents asked of you", "لا مستندات مطلوبة منكم")
       : !left ? b("All submitted", "قُدّمت كلها")
-      : oneDue && !fixes ? b(`${left} of ${items} still to upload · ${dueCount! < left ? `${dueCount} ` : ""}due ${fmtDate(oneDue, "en")} (${relDays(oneDue, "en", now)})`, `${left} من ${items} بانتظار الرفع · ${dueCount! < left ? `${dueCount} منها ` : ""}الموعد ${fmtDate(oneDue, "ar")} (${relDays(oneDue, "ar", now)})`)
+      // (said of every item the list holds, an eBL the line issues among them: "not submitted yet", as "All submitted"
+      // says once they are in, never "to upload", manual run 4, M38)
+      : oneDue && !fixes ? b(`${left} of ${items} not submitted yet · ${dueCount! < left ? `${dueCount} ` : ""}due ${fmtDate(oneDue, "en")} (${relDays(oneDue, "en", now)})`, `${left} من ${items} لم تُقدَّم بعد · ${dueCount! < left ? `${dueCount} منها ` : ""}الموعد ${fmtDate(oneDue, "ar")} (${relDays(oneDue, "ar", now)})`)
       : fixes === left ? b(`${fixes} to correct`, `${fixes} للتصحيح`)
-      : fixes ? b(`${left - fixes} of ${items} still to send, ${fixes} to correct`, `${left - fixes} من ${items} بانتظار الإرسال، و${fixes} للتصحيح`)
-      : b(`${left} of ${items} still to upload`, `${left} من ${items} بانتظار الرفع`),
+      : fixes ? b(`${left - fixes} of ${items} not submitted yet, ${fixes} to correct`, `${left - fixes} من ${items} لم تُقدَّم بعد، و${fixes} للتصحيح`)
+      : b(`${left} of ${items} not submitted yet`, `${left} من ${items} لم تُقدَّم بعد`),
   };
 }
 

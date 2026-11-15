@@ -59,10 +59,24 @@ type Source = { d: TariffData; index: Map<string, number> };
 const unbalanced = (x: string) => ((x.match(/\)/g)?.length ?? 0) > (x.match(/\(/g)?.length ?? 0) ? x.replace(/\)(?=[^)]*$)/, "").trim() : x);
 /** "Nuclear-grade Artificial Graphite" → "Nuclear-grade artificial graphite": the first letter kept, words in capitals (an acronym) kept. */
 const sentenceCase = (x: string) => x.replace(/\b([A-Z])([a-z]+)\b/g, (w, a: string, rest: string, at: number) => (at === 0 ? w : a.toLowerCase() + rest));
+/** The published Arabic's typing slips in its own commas: one typed twice ("أُخر،،", manual run M1, F1), one set after a
+ * space or with none after it ("طماطم ، طازجة", "مجففة ،غير"; manual run 3, 15 November). Arabic writes its comma against
+ * the word before, a space after. Typography only: no word of the law's text changes, and a Latin comma stays as
+ * published. Read here once, for every reader of the tariff. */
+const arStops = (x: string) => x
+  .replace(/،(\s*،)+/g, "،")
+  .replace(/\s*([،؛])\s*/g, "$1 ")
+  // and its brackets: a space before one that follows a word, none inside one against a word ("راوترز(موجه مسارات)",
+  // "هوبز ( موزع)"; manual run 4, M59). Its "و" stays apart where the tariff prints it so (the owner, 10 November).
+  // (letters only: the Arabic comma shares their block)
+  .replace(/([\u0621-\u064A])\(/g, "$1 (")
+  .replace(/\(\s+(?=[\u0621-\u064A\w])/g, "(").replace(/([\u0621-\u064A\w])\s+\)/g, "$1)")
+  .trimEnd();
 const tidy = (d: TariffData) => {
-  for (const h of Object.values(d.headings)) h[0] = h[0].replace(/\b((?:sub)?headings?), (?=\d)/g, "$1 ");
+  for (const h of Object.values(d.headings)) { h[0] = h[0].replace(/\b((?:sub)?headings?), (?=\d)/g, "$1 "); h[1] = arStops(h[1]); }
+  for (const nm of Object.values(d.names ?? {})) if (typeof nm[1] === "string") nm[1] = arStops(nm[1]);
   // (and without the level dashes some lines open on, "ـ ـ ـ Other": the line's own words)
-  for (const l of d.lines) { l[1] = unbalanced(l[1]).replace(/^[ـ\-–\s]+/, ""); l[2] = l[2].replace(/^[ـ\-–\s]+/, ""); }
+  for (const l of d.lines) { l[1] = unbalanced(l[1]).replace(/^[ـ\-–\s]+/, ""); l[2] = arStops(l[2].replace(/^[ـ\-–\s]+/, "")); }
   // (a line KGAC's copy names in Arabic only: its English from the tariff's full name, in sentence case)
   for (const l of d.lines) if (!l[1].trim() && d.names?.[l[0]]?.[0]) l[1] = sentenceCase(d.names[l[0]][0]);
   return d;
@@ -251,6 +265,8 @@ const TRADE_PHRASES: Record<string, string[]> = {
   "coffee maker": ["851671"], "coffee machine": ["851671"], "espresso machine": ["851671"],
   "electric iron": ["851640"], "steam iron": ["851640"], "clothes iron": ["851640"], "hair straightener": ["851632"],
   "smart tv": ["852872"], "led tv": ["852872"], "computer monitor": ["852852"],
+  // a Wi-Fi router or access point is network apparatus of 8517.62 (manual run 4, M37): not the Wi-Fi watches or remotes
+  "wifi router": ["851762200004"], "wireless router": ["851762200004"], "wifi access point": ["851762200005"], "wireless access point": ["851762200005"],
   "bed sheet": ["6302"], "bed linen": ["6302"], "duvet cover": ["6302"],
   "light bulb": ["853952", "8539"], "led bulb": ["853952"], "led lamp": ["853952"], "led light": ["853952", "9405"],
   // a panel light is a ceiling (or wall) lighting fitting: for LED light sources only, 9405.11; other LED fittings 9405.42
@@ -350,7 +366,7 @@ function arKey(w: string): string {
   if (x.endsWith("ي") && x.length >= 4) x = x.slice(0, -1);
   return x;
 }
-const tokens = (s: string) => s.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 1).map((w) => (/[\u0600-\u06FF]/.test(w) ? arKey(w) : w));
+const tokens = (s: string) => s.toLowerCase().replace(/\bwi[\s-]?fi\b/g, "wifi").split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 1).map((w) => (/[\u0600-\u06FF]/.test(w) ? arKey(w) : w));
 const isArabic = (w: string) => /[\u0600-\u06FF]/.test(w);
 /** The trade names in both languages, each Arabic one as the search compares it (two Arabic names may fold to one). */
 const NAMES: Record<string, string[]> = { ...TRADE_NAMES };
@@ -415,8 +431,9 @@ export function searchTariff(q: string, limit = 8): KwLine[] {
   // each word of the query: the tariff's words it means (itself, a word starting with it, or one a slip away)
   const means = words.map((w) => {
     const exact = new Set<string>(), prefix = new Set<string>(), fuzzy = new Set<string>();
-    // a word the tariff has is meant as written; only one it hasn't is taken for a slip ("basmatti")
-    const real = h.words.includes(w);
+    // a word the tariff has, or has in its plural, is meant as written; only one it hasn't is taken for a slip
+    // ("basmatti"): "router", which the tariff has as "routers", is not "outer" mistyped (manual run 4, M37)
+    const real = h.words.includes(w) || h.words.includes(`${w}s`) || h.words.includes(`${w}es`) || (w.endsWith("y") && h.words.includes(`${w.slice(0, -1)}ies`));
     // (an Arabic word of four letters or fewer is one letter from many others: "مقلاة" is "مقواة", reinforced, and found
     // fire hoses; it is taken only as written)
     const slip = !isArabic(w) || w.length >= 5;
@@ -554,8 +571,8 @@ function ownArNames(l: KwLine, own: string): boolean {
  * left out, and the level dashes a line opens on (tidy).
  */
 export function officialAr(l: KwLine): string {
-  // (a comma the published copy doubles, "أُخر،،", once: a slip of its typing, no word of it; manual run M1, F1)
-  const clean = (x?: string) => (x ?? "").replace(/\s+/g, " ").replace(/،(\s*،)+/g, "،").trim().replace(/\s*\.$/, "");
+  // (the published copy's comma slips are read away as the tariff loads: tidy, arStops)
+  const clean = (x?: string) => (x ?? "").replace(/\s+/g, " ").trim().replace(/\s*\.$/, "");
   const own = clean(l.desc.ar), full = clean(l.full?.ar);
   // (where the GCC copy's whole description says no more than "غيرها", the line's own and its heading's words)
   if (full && (!arQualifier(full) || /^(غيرها|غيره)\s+من\s+\S{2,}\s+\S{2,}/.test(full))) return full;

@@ -4119,6 +4119,15 @@ on("paths")("the eBL's paths that go wrong", () => {
     expect(titleOf("gma")).toBe(as("Issue the delivery order for Gulf Horizon Trading"));
   });
 
+  it("the line that issues the delivery order itself messages the eBL's holder it waits on, not its shipper (M57, manual run 4)", () => {
+    openFile("open", "ebl");
+    COMMANDS.askLine(st, actor("ningbo"), id, "pearl"); draft(); COMMANDS.answerBl(st, actor("ningbo"), id, true); now = ETD + DAY;
+    COMMANDS.issueBl(st, actor("pearl"), id, "ebl", true);
+    COMMANDS.endorseEbl(st, actor("ningbo"), id, ebl()!.id, true);
+    now = ETA + DAY;
+    expect(planOf("pearl")).toMatchObject({ tone: "wait", title: "Waiting for the eBL's surrender to you", primary: { kind: "message", org: "gulf" } });
+  });
+
   it("the port agent on Sila takes the surrender, accepts it, and issues the delivery order after it, not before", () => {
     openFile("open", "ebl");
     issue();
@@ -4127,6 +4136,8 @@ on("paths")("the eBL's paths that go wrong", () => {
     // (the agent doesn't see the eBL until it is surrendered to it: its own view names the holder)
     expect(planOf("gma")).toMatchObject({ tone: "wait", title: "Waiting for the eBL's surrender to you" });
     expect(bodyOf("gma")).toMatch(asRe(/^Gulf Horizon Trading holds it now/));
+    // (its message goes to the holder it waits on, not the shipper the eBL was issued to; manual run 4, M57)
+    expect(planOf("gma")).toMatchObject({ primary: { kind: "message", org: "gulf" } });
     const dlv = file().checklist.find((i) => i.type === "DO")!;
     expect(submitBlockers(st, viewFor(st, "gma").shipments.find((x) => x.id === id)!, actor("gma"), dlv).map((x) => x.code)).toContain("ebl_not_surrendered");
     COMMANDS.surrenderEbl(st, actor("gulf"), id, ebl()!.id);
