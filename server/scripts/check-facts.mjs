@@ -32,6 +32,9 @@ import path from "node:path";
 //                languages, listIn for one), which lower-case the things after the first and put "and" (or "or")
 //                before the last, in both languages (run K3's e-mails, 10 November: "Commercial invoice, Bill of
 //                lading"); a value's parts (container numbers, codes) are listed by them too, with and: false
+//   file-titles  a notice's title or line naming its file by hand ("eBL issued · SF-26-0417", "SF-26-0417 · Lamps"),
+//                outside the two builders the actions keep beside notify (actions.ts fileTitle, fileLine): what happened,
+//                then the file; the file, then its goods
 //   confirms     a "Confirm" button: each says above it what it confirms and what follows, from the words function
 //                (run K3, 10 November: "Mark it paid" opened a bare "Confirm"; the advance payment's did too, D420,
 //                D427); a new one is added to the baseline by hand, once its question is there
@@ -46,8 +49,10 @@ const CATALOG = "web/src/lib/sila/catalog.ts", TYPES = "web/src/lib/sila/types.t
 const files = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? files(path.join(d, e.name)) : /\.tsx?$/.test(e.name) ? [path.join(d, e.name)] : []);
 const read = (f) => fs.readFileSync(path.join(root, f), "utf8");
 const TRANSPORT = /"(BL|EBL|SWB|AWB|HAWB|HBL|CMR|CIM|FBL|BIMCO)"/g;
-// the check keys the engine makes (lower-case, as `key: "vehicle-age"`; a checklist row's key is a document type)
-const CHECK_KEYS = new Set([...read(ENGINE).matchAll(/\bkey: "([a-z][a-z0-9-]*)"/g)].map((m) => m[1]));
+// the check keys the engine makes (lower-case, as `key: "vehicle-age"`; a checklist row's key is a document type), less
+// the keys a step of the file's process has too (process.ts: the guide's "credit" step is not the credit check)
+const STEP_KEYS = new Set([...read("web/src/lib/sila/process.ts").matchAll(/\bkey: "([a-z][a-z0-9-]*)" as const/g)].map((m) => m[1]));
+const CHECK_KEYS = new Set([...read(ENGINE).matchAll(/\bkey: "([a-z][a-z0-9-]*)"/g)].map((m) => m[1]).filter((k) => !STEP_KEYS.has(k)));
 
 // the policy's rules (policy.ts), and the refusals that say who may act
 // (the procedure's blockers, procedure.ts, are its rules for the declaration's steps)
@@ -116,6 +121,8 @@ const rules = {
     : [...src.matchAll(/^export (?:const ([a-z]\w*) = \(|function ([a-z]\w*)\()[^)\n]*\b(Me|Shipment|State|ChecklistItem|BankSet|Org)\b/gm)].filter((m) => !/^use[A-Z]/.test(m[1] ?? m[2])).length,
   "local-facts": (src, f) => f === ENGINE ? 0 : [...src.matchAll(/\bconst (shipped|arrived|landed) = (?![^;\n]*\b(shippedBy|shippedOn|hasArrived|shipped|transportIn)\()/g)].length,
   confirms: (src, f) => !/^web\/src\/(components|app)\//.test(f) ? 0 : [...src.matchAll(/tx\("Confirm", /g)].length,
+  "file-titles": (src) => src.split("\n").filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l) && !/\bconst (fileTitle|fileLine) = /.test(l))
+    .map((l) => [...l.matchAll(/ · \$\{s\.id\}`|`\$\{s\.id\} · \$\{s\.goods\.(?:en|ar)\}`/g)].length).reduce((a, b) => a + b, 0),
   "hand-lists": (src, f) => f === "web/src/lib/i18n.ts" ? 0 : src.split("\n").filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l)).map((l) => [...l.matchAll(/\.join\((", "|"، "|" و")\)/g)].length).reduce((a, b) => a + b, 0),
 };
 
@@ -129,7 +136,7 @@ const was = fs.existsSync(BASELINE) ? JSON.parse(fs.readFileSync(BASELINE, "utf8
 // (a kind the baseline doesn't hold yet is recorded as it stands by --update, and counts from then on)
 const fresh = (k) => process.argv.includes("--update") && !was?.kinds?.[k];
 const over = Object.entries(now).flatMap(([k, o]) => Object.entries(o).filter(([f, n]) => was && !fresh(k) && n > (was.kinds?.[k]?.files?.[f] ?? 0)).map(([f, n]) => ({ k, f, n, allowed: was.kinds?.[k]?.files?.[f] ?? 0 })));
-const say = { "who-inline": "refusals of who may act written in the action: put the rule in policy.ts and have the action and its button read it", "no-policy": "actions reading no rule of the policy: say who may take it in policy.ts", "doc-lists": "lists of transport documents written by hand: use the catalogue's (catalog.ts)", "check-picks": "checks picked by name: read what the check says it means", arrival: "arrival compared from the expected date: use hasArrived", "local-facts": "shipped or arrived worked out on the spot: use shippedBy, shipped or hasArrived", "button-rule": "actions called by a screen that reads none of their rules: show the button by the rule its action checks (policy.ts)", "screen-decides": "functions a screen exports that work something out from the file's state: put them in the rules core (web/src/lib/sila) and have the screen call them", "hand-lists": "lists joined by hand: build them with listBi (i18n.ts)", confirms: "Confirm buttons: say above each what it confirms (a question from its words function), then add it to the baseline by hand" };
+const say = { "who-inline": "refusals of who may act written in the action: put the rule in policy.ts and have the action and its button read it", "no-policy": "actions reading no rule of the policy: say who may take it in policy.ts", "doc-lists": "lists of transport documents written by hand: use the catalogue's (catalog.ts)", "check-picks": "checks picked by name: read what the check says it means", arrival: "arrival compared from the expected date: use hasArrived", "local-facts": "shipped or arrived worked out on the spot: use shippedBy, shipped or hasArrived", "button-rule": "actions called by a screen that reads none of their rules: show the button by the rule its action checks (policy.ts)", "screen-decides": "functions a screen exports that work something out from the file's state: put them in the rules core (web/src/lib/sila) and have the screen call them", "hand-lists": "lists joined by hand: build them with listBi (i18n.ts)", "file-titles": "notice titles or lines naming the file by hand: build them with fileTitle or fileLine (actions.ts)", confirms: "Confirm buttons: say above each what it confirms (a question from its words function), then add it to the baseline by hand" };
 
 const sort = (o) => Object.fromEntries(Object.entries(o).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])));
 if (process.argv.includes("--update")) {

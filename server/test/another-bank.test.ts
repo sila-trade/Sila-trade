@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
 import { itemFor } from "@core/engine";
-import { resetEnv } from "@core/env";
+import { resetEnv, setEnv } from "@core/env";
 import { importerBanksCard } from "@core/bank-card";
 import { creditPending } from "@core/bank";
 import { stepsOf } from "@core/process";
@@ -26,7 +26,7 @@ const credit = () => file().checklist.find((i) => i.type === "LC")!;
 const bankBy = (email: string) => Object.values(st.orgs).find((o) => o.kind === "bank" && o.email === email)!;
 
 beforeEach(() => {
-  resetEnv(); st = seed(AT);
+  resetEnv(); st = seed(AT); setEnv({ fabricate: false });
   const s = file();
   s.payment = "lc";
   s.checklist.push(itemFor(st.rules.find((r) => r.id === "P-LC")!, s));

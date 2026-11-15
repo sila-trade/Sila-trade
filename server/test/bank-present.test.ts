@@ -31,7 +31,7 @@ const pdf = (n: string) => ({ name: `${n}.pdf`, size: 1000 });
 const confirmCoo = () => COMMANDS.resolveReview(st, seller, `RV-0415-COO`);
 
 // a day after the seed: within the 21 days the documents are presented in (UCP 600 Art. 14 c)
-beforeEach(() => { resetEnv(); st = seed(AT); setEnv({ now: () => Date.parse(AT) + 86_400_000 }); });
+beforeEach(() => { resetEnv(); st = seed(AT); setEnv({ fabricate: false }); setEnv({ now: () => Date.parse(AT) + 86_400_000 }); });
 
 describe("the documents under a credit", () => {
   it("a document gone to the bank isn't offered for correction to a sender that doesn't see the set (the line's bill)", () => {

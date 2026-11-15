@@ -1,5 +1,5 @@
 import { fmtDate, fmtNum } from "../format";
-import { type Bi, lowerFirst, listIn } from "../i18n";
+import { type Bi, listIn, lowerFirst, unitIn } from "../i18n";
 import { COUNTRY, docOn, MODE, POSTS, CARRIAGE_TYPES } from "./catalog";
 import { creditCallsFor, docOf, paperOf } from "./engine";
 import { incotermOf, termsOf } from "./incoterms";
@@ -44,7 +44,7 @@ export function creditDetails(st: Pick<State, "docs" | "orgs" | "papers">, s: Sh
   (pf?.lines ?? []).forEach((l, i) => {
     const hs = l.hs || s.lines[i]?.hs, o = country(l.origin || s.lines[i]?.origin || s.origin.country);
     rows.push({ k: b("Goods", "البضاعة"), v: b(`${l.desc.en}${hs ? ` · HS ${hs}` : ""} · ${n(l.qty).en} ${l.unit} at ${cur} ${n(l.unitPrice).en}${o ? ` · origin ${o.en}` : ""}`,
-      `${l.desc.ar}${hs ? ` · رمز ${hs}` : ""} · ${n(l.qty).ar} ${l.unit} بسعر ${cur} ${n(l.unitPrice).ar}${o ? ` · المنشأ ${o.ar}` : ""}`) });
+      `${l.desc.ar}${hs ? ` · رمز ${hs}` : ""} · ${n(l.qty).ar} ${unitIn(l.unit, "ar")} بسعر ${cur} ${n(l.unitPrice).ar}${o ? ` · المنشأ ${o.ar}` : ""}`) });
   });
   const term = termOf(st, s);
   if (term) rows.push({ k: b("Delivery terms", "شرط التسليم"), v: b(`${term} (Incoterms 2020)`, `${term} (إنكوترمز 2020)`) });

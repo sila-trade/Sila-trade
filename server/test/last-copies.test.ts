@@ -3,7 +3,7 @@ import { billForm, CARRIAGE_TYPES, CONSIGNMENT_NOTES, DOC, eblBill } from "@core
 import { BANK_TYPES } from "@core/bank";
 import { handable } from "@core/engine";
 import { addsFor } from "@core/procedure";
-import { resetEnv } from "@core/env";
+import { resetEnv, setEnv } from "@core/env";
 import { sheetRows } from "@core/filing";
 import { seed } from "@core/seed";
 import type { DocType, State } from "@core/types";
@@ -13,7 +13,7 @@ import type { DocType, State } from "@core/types";
 const AT = "2026-10-01T09:00:00.000Z";
 const words = { L: (b: { en: string }) => b.en, tx: (en: string) => en, lang: "en" as const };
 let st: State;
-beforeEach(() => { resetEnv(); st = seed(AT); });
+beforeEach(() => { resetEnv(); st = seed(AT); setEnv({ fabricate: false }); });
 
 describe("the declaration sheet's certificates and permits", () => {
   it("list a certificate there (the control)", () => {

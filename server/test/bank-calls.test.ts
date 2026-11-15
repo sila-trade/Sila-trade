@@ -20,7 +20,7 @@ const collect = (collection: "dp" | "da") => {
   for (const r of st.reviews) if (r.shipment === FILE) r.state = "done" as never;
 };
 
-beforeEach(() => { resetEnv(); now = Date.parse(AT); setEnv({ now: () => now } as never); st = seed(AT); });
+beforeEach(() => { resetEnv(); now = Date.parse(AT); setEnv({ now: () => now } as never); st = seed(AT); setEnv({ fabricate: false }); });
 
 describe("what a collection calls for, as it stands on the file", () => {
   it("each asked document with its checklist item, in once checked; a bill of exchange added unasked, in once on the file", () => {

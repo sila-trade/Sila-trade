@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
-import { resetEnv } from "@core/env";
+import { resetEnv, setEnv } from "@core/env";
 import { sheetRows } from "@core/filing";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
@@ -11,7 +11,7 @@ import type { State } from "@core/types";
 const AT = "2026-10-01T09:00:00.000Z";
 const words = { L: (b: { en: string }) => b.en, tx: (en: string) => en, lang: "en" as const };
 let st: State;
-beforeEach(() => { resetEnv(); st = seed(AT); });
+beforeEach(() => { resetEnv(); st = seed(AT); setEnv({ fabricate: false }); });
 
 describe("the importer's customs code", () => {
   it("is kept from registration and shown on the declaration sheet", () => {

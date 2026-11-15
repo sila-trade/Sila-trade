@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
 import { docsWithBank } from "@core/bank";
-import { resetEnv } from "@core/env";
+import { resetEnv, setEnv } from "@core/env";
 import { planFor } from "@core/plan";
 import { canRecordBankRelease, canRecordBankReleaseFromNotice } from "@core/policy";
 import { approveBlockers } from "@core/procedure";
@@ -29,7 +29,7 @@ const meFor = (org: string, v: State) => {
   return { ws: v.orgs[org].kind === "broker" ? "broker" : "trade", org: v.orgs[org], person: p, actor: { org, person: p.id }, admin: true, licensed: true, st: v } as unknown as Parameters<typeof planFor>[1];
 };
 
-beforeEach(() => { resetEnv(); st = seed(AT); });
+beforeEach(() => { resetEnv(); st = seed(AT); setEnv({ fabricate: false }); });
 
 describe("the release by a bank not on Sila", () => {
   it("follows the documents: not before the transport document is in, and never on an eBL, whose title passes in Sila", () => {

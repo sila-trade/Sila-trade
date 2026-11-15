@@ -45,7 +45,7 @@ const takenUp = () => {
   return set;
 };
 
-beforeEach(() => { resetEnv(); st = seed(AT); });
+beforeEach(() => { resetEnv(); st = seed(AT); setEnv({ fabricate: false }); });
 
 describe("financing by the importer's bank", () => {
   it("honoured, the bank is asked for its trust receipt by that name (B6, 8 Nov: not \"Send your request\")", () => {

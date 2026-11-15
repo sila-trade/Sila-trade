@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
 import { FORM } from "./form";
-import { resetEnv } from "@core/env";
+import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
 import { seesDoc } from "@core/view";
@@ -16,7 +16,7 @@ let st: State;
 const file = () => st.shipments.find((s) => s.id === FILE)!;
 const ins = () => file().docs.map((d) => st.docs[d]).filter((d) => d.type === "INSCERT");
 
-beforeEach(() => { resetEnv(); st = seed(AT); });
+beforeEach(() => { resetEnv(); st = seed(AT); setEnv({ fabricate: false }); });
 
 describe("a new version of an added document", () => {
   it("replaces the company's own latest one, numbered and linked to it", () => {

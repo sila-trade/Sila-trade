@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
 import { FORM } from "./form";
-import { resetEnv } from "@core/env";
+import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
 import { CUSTOMS, releasePlan, seesDoc } from "@core/view";
@@ -20,7 +20,7 @@ const send = (type: string) => FORM.submitDocument(st, supplier, FILE, itemOf(ty
 
 // (goods from China need no certificate of origin, the invoice stating the origin, Customs Instruction 43/2024: the
 // rules ask the supplier for one here, the document these tests send)
-beforeEach(() => { resetEnv(); st = seed(AT); rulesCoo(st, FILE); });
+beforeEach(() => { resetEnv(); st = seed(AT); setEnv({ fabricate: false }); rulesCoo(st, FILE); });
 
 describe("a file set to send automatically", () => {
   it("is the importer's to set, and sends what was waiting at once", () => {

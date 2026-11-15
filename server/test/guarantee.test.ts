@@ -32,7 +32,7 @@ const meFor = (org: string, v: State) => {
 const planOf = (org: string, at = ARRIVED) => { const v = viewFor(st, org); return planFor(v.shipments.find((s) => s.id === FILE)!, meFor(org, v), at, EN); };
 const codes = (org: { org: string; person: string }) => approveBlockers(st, file(), org).map((b) => b.code);
 
-beforeEach(() => { resetEnv(); st = seed(AT); });
+beforeEach(() => { resetEnv(); st = seed(AT); setEnv({ fabricate: false }); });
 
 describe("the bank's shipping guarantee", () => {
   it("is offered to the importer once the goods are in and the original bills are still with its bank", () => {

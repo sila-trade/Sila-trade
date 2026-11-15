@@ -20,7 +20,7 @@ const send = (type: string, a = supplier) => FORM.submitDocument(st, a, FILE, it
 // the file reaches the post with the supplier's invoice and packing list, sent to customs
 const reach = () => { send("PL"); send("INV"); COMMANDS.releaseDocuments(st, imp, FILE, [CUSTOMS], [itemOf("INV").doc!]); };
 
-beforeEach(() => { resetEnv(); st = seed(AT); });
+beforeEach(() => { resetEnv(); st = seed(AT); setEnv({ fabricate: false }); });
 
 describe("a document sent into a file", () => {
   it("reaches the importer, not the broker, the forwarder or customs, until the importer releases it", () => {
@@ -207,6 +207,9 @@ describe("the shipping agent's delivery order", () => {
     const agent = { org: "gma", person: "p-gma" };
     expect(file().agent).toBe("gma");
     expect(file().checklist.map((i) => i.type)).not.toContain("ARRIVAL");
+    // (the delivery order is issued against the bill of lading: its line sends it first, as on any file)
+    const bl = file().checklist.find((i) => i.type === "BL")!;
+    if (!bl.doc) FORM.submitDocument(st, { org: bl.owner, person: Object.values(st.people).find((p) => p.org === bl.owner)!.id }, FILE, bl.key, { name: "bl.pdf", size: 1000 }, "link");
     FORM.submitDocument(st, agent, FILE, itemOf("DO").key, { name: "do.pdf", size: 1000 }, "link", undefined, { number: "GMA-DO-1" });
     const order = itemOf("DO").doc!;
     expect(seesDoc(st, file(), "mirqab", order)).toBe(true);

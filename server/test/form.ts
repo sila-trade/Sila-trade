@@ -46,6 +46,8 @@ export function formFilled(st: State, s: Shipment, _a: Actor, type: DocType, par
   // (where Sila makes the documents up, the demo's way, no form is filled and none is held to its rule: actions.ts formStated)
   if (fabricating()) return given;
   const e: Entered = { ...(given ?? {}) };
+  // (its own number, as printed on it: the least a sender types; a test that cares gives its own)
+  if (!e.number?.trim()) e.number = `${type}-${s.id.slice(-4)}${part && part > 1 ? `-${part}` : ""}`;
   const k = kindOf(type), codes = codesAt(st, s, type, part), file = linesFor(st, s, part);
   if (k) {
     const typed = !e.lines?.length;

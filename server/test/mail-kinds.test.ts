@@ -15,7 +15,7 @@ const imp = { org: "gulf", person: "p-fatima" };
 let st: State;
 const fresh = (before: number) => st.mails.slice(0, st.mails.length - before);
 
-beforeEach(() => { resetEnv(); st = seed(AT); });
+beforeEach(() => { resetEnv(); st = seed(AT); setEnv({ fabricate: false }); });
 /** The papers a company gives registering's second step (catalog: papersFor), each with its file and number. */
 const givePapers = (st: State, a: { org: string; person: string }) => {
   const o = st.orgs[a.org];

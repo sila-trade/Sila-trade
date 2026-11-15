@@ -3,7 +3,7 @@ import { applyCredit, COMMANDS } from "@core/actions";
 import { FORM } from "./form";
 import { againstTerms, presentBy, dueFrom } from "@core/bank";
 import { docOf } from "@core/engine";
-import { resetEnv } from "@core/env";
+import { resetEnv, setEnv } from "@core/env";
 import { flags, submitBlockers } from "@core/procedure";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
@@ -27,7 +27,7 @@ const file = () => st.shipments.find((s) => s.id === FILE)!;
 const itemOf = (type: string) => file().checklist.find((i) => i.type === type)!;
 const pdf = (n: string) => ({ name: `${n}.pdf`, size: 1000 });
 
-beforeEach(() => { resetEnv(); st = seed(AT); });
+beforeEach(() => { resetEnv(); st = seed(AT); setEnv({ fabricate: false }); });
 
 describe("the documents a letter of credit calls for", () => {
   it("go on the seller's list, due by the last day to present, and come off when the credit stops calling for them", () => {

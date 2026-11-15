@@ -496,7 +496,7 @@ for the file's particulars.
 | Bill of exchange submitted · {file} | قُدّمت الكمبيالة · {file} | received |
 | Bill of lading amended · {file} | عُدّلت سند الشحن · {file} | bill_of_lading |
 | Bill of lading corrected · {file} | صُحّح سند الشحن · {file} | update |
-| Bill of lading issued · {file} | صدر سند الشحن · {file} | bill_of_lading |
+| eBL issued · {file} | صدر سند الشحن الإلكتروني · {file} | bill_of_lading |
 | Bill of lading needs correction · {file} | سند الشحن بحاجة إلى تصحيح · {file} | update |
 | Bill of lading submitted · {file} | قُدّم سند الشحن · {file} | received |
 | Bill of lading: {name} issues it in {name} · {file} | سند الشحن: يصدره {name} في {name} · {file} | notice only |
@@ -806,6 +806,7 @@ for the file's particulars.
 | Also needed: Inspection certificate · {file} | مطلوب أيضاً: شهادة الفحص · {file} | documents_asked |
 | Also needed: invoice {n} · {file} | مطلوب أيضاً: الفاتورة {n} · {file} | notice only |
 | Also needed: invoice {n} and its certificate of origin · {file} | مطلوب أيضاً: الفاتورة {n} وشهادة منشئها · {file} | request |
+| Also needed: invoice {n} and its GCC certificate of origin · {file} | مطلوب أيضاً: الفاتورة {n} وشهادة المنشأ الخليجية · {file} | request |
 | Also needed: invoice {n} and its packing list · {file} | مطلوب أيضاً: الفاتورة {n} وقائمة تعبئتها · {file} | notice only |
 | Also needed: invoice {n} its packing list and certificate of origin · {file} | مطلوب أيضاً: الفاتورة {n} وقائمة تعبئتها وشهادة منشئها · {file} | request |
 | Also needed: Packing list · {file} | مطلوب أيضاً: قائمة التعبئة · {file} | documents_asked |
@@ -817,7 +818,7 @@ for the file's particulars.
 | B/L needs correction · {file} | سند الشحن بحاجة إلى تصحيح · {file} | correction |
 | Bill of exchange needs correction · {file} | الكمبيالة بحاجة إلى تصحيح · {file} | correction |
 | Bill of lading amended · {file} | عُدّلت سند الشحن · {file} | bill_of_lading |
-| Bill of lading issued · {file} | صدر سند الشحن · {file} | bill_of_lading |
+| eBL issued · {file} | صدر سند الشحن الإلكتروني · {file} | bill_of_lading |
 | Cancelled · {file} | أُلغي · {file} | update |
 | Certificate of analysis needs correction · {file} | شهادة التحليل بحاجة إلى تصحيح · {file} | correction, update |
 | Certificate of origin needs correction · {file} | شهادة المنشأ بحاجة إلى تصحيح · {file} | correction, update |

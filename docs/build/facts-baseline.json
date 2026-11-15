@@ -2,16 +2,12 @@
  "note": "Facts about a file still worked out by hand outside the function that holds them (server/scripts/check-facts.mjs): each count may only fall.",
  "kinds": {
   "doc-lists": {
-   "total": 3,
-   "files": {
-    "web/src/lib/sila/engine.ts": 3
-   }
+   "total": 0,
+   "files": {}
   },
   "check-picks": {
-   "total": 1,
-   "files": {
-    "web/src/components/sila/guide.tsx": 1
-   }
+   "total": 0,
+   "files": {}
   },
   "arrival": {
    "total": 0,
@@ -40,6 +36,15 @@
   "confirms": {
    "total": 0,
    "files": {}
+  },
+  "file-titles": {
+   "total": 8,
+   "files": {
+    "web/src/lib/sila/request-message.ts": 4,
+    "web/src/lib/sila/file-words.ts": 2,
+    "web/src/components/sila/appoint.tsx": 1,
+    "web/src/lib/sila/workflow/trace.ts": 1
+   }
   },
   "hand-lists": {
    "total": 0,

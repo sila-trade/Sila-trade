@@ -815,7 +815,8 @@ const TYPED = ["No capacity this month", "Invoice description differs from the c
   "Imports of these goods are suspended", "A document the credit calls for was not presented", "The supplier is on a sanctions list", "The registry extract doesn't name the signatory", "Another company of the same name", "The same company, listed by the Security Council", "A report names a company of this name", "A pre-shipment inspection is now asked for these goods", "Its commercial registration lapsed", "Registered twice by mistake",
   "Starting the trial again", "The invoice is in euros; the credit is in US dollars", "Two cartons more than declared", "Hold them: the buyer says it pays next week",
   "Its customs broker licence was revoked", "Its commercial registration was cancelled", "The buyer won't pay after all", "Packing list does not show the credit number",
-  "Applicant waived the discrepancies", "Bill of lading does not show the credit number", "eBL does not show the credit number", "Show the credit number"];
+  "Applicant waived the discrepancies", "Bill of lading does not show the credit number", "eBL does not show the credit number", "Show the credit number",
+  "Legal representative"];
 /** the English words left in a text meant in Arabic, once the names it carries (companies, people, documents' numbers) and the parties' own words are taken out */
 function english(text: string): string[] {
   let t = ` ${text} `;
@@ -824,7 +825,7 @@ function english(text: string): string[] {
   for (const i of file()?.checklist.filter((y) => y.type === "OTHER" && y.addedBy === "asked") ?? []) t = t.split(i.label.en).join(" ");
   const names = [...Object.values(st.orgs).flatMap((o) => [o.name.en, o.short.en]), ...Object.values(st.people).map((p) => p.name.en)].filter((x) => x && /[a-z]/.test(x)).sort((x, y) => y.length - x.length);
   for (const x of names) t = t.split(x).join(" ");
-  t = t.replace(/\S+@\S+/g, " ").replace(/https?:\/\/\S+/g, " ").replace(/\/[a-z/?=#.-]+/g, " ");
+  t = t.replace(/\S+@\S+/g, " ").replace(/https?:\/\/\S+/g, " ").replace(/\b[a-z0-9-]+(?:\.[a-z0-9-]+)+(?:\/\S*)?/g, " ").replace(/\/[a-z/?=#.-]+/g, " ");
   return [...t.matchAll(/(?<![A-Za-z])[a-z]{3,}(?![A-Za-z])/g)].map((m) => m[0]);
 }
 /**
@@ -1090,6 +1091,17 @@ function pageFaults(where: string, whose: string, blocks: PageBlock[] | undefine
 function customsWords(c: NonNullable<ReturnType<typeof customsSeen>>): { screen: string; words: { en: string; ar: string } }[] {
   return Object.entries(pageOf("customs", () => customsFilePage(c.v, c.seen, c.a))).flatMap(([tab, bs]) => carriedWords(bs, `its file's ${tab} tab`, ["where it stands"]));
 }
+/**
+ * What every text a party reads must hold, wherever it reads it (its pages and desks, its step, its notices and e-mails):
+ * the text properties (screenProps, workflow/text-props.ts), true on the day (staleWords, for `reader`), and in Arabic
+ * said in Arabic (`arabic`). One check, every text: the step, the notices and the e-mails had their own copies of these.
+ */
+function textFaults(where: string, who: string, texts: { screen: string; words: { en: string; ar: string } }[], o: { self?: string; reader?: string; arabic?: boolean } = {}) {
+  const s = file(), at = (w: { screen: string }) => [who, w.screen].filter(Boolean).join(" ");
+  screenProps(where, who, texts, o.self);
+  if (o.reader) for (const w of texts) for (const x of staleWords(s, o.reader, w.words.en)) problems.push(`${where}: ${at(w)} ${x}: "${w.words.en.slice(0, 200)}"`);
+  if (o.arabic) for (const w of texts) { const left = english(w.words.ar); if (left.length) problems.push(`${where}: ${at(w)} keeps English in Arabic (${[...new Set(left)].join(", ")}): "${w.words.ar.slice(0, 160)}"`); }
+}
 function screenProps(where: string, who: string, words: { screen: string; words: { en: string; ar: string } }[], self?: string) {
   const s = file();
   // a party reads its own acts as "you": its bank set's page said "Hawalli Office Furniture marked the draft accepted"
@@ -1101,28 +1113,31 @@ function screenProps(where: string, who: string, words: { screen: string; words:
     .filter(([, n]) => n.plain && n.specific !== n.plain && n.specific.toLowerCase().endsWith(n.plain.toLowerCase()));
   const twice = (t: string) => { const parts = t.split(/[,;·،]\s*|\s+and\s+/).map((x) => x.trim()).filter((x) => x.length >= 4); return parts.find((x, i) => i > 0 && x === parts[i - 1]); };
   const names = Object.values(st.orgs).filter((o) => o.kind !== "operator").flatMap((o) => [o.name.en, o.short.en]);
+  // (who reads it and where, as one phrase: "customs' its file's overview tab", "a notice to Rawabi")
+  const at = (w: { screen: string }) => [who, w.screen].filter(Boolean).join(" ");
   for (const w of words) {
     // what every text must hold (workflow/text-props.ts): nothing said twice, a day in its tense, no stranger named
-    const again = repeatedSentence(w.words.en, names, w.screen.endsWith(", its heading and line"));
-    if (again) problems.push(`${where}: ${who} ${w.screen} says one thing twice: ${again}`);
-    for (const x of [...tenseSlips(w.words.en, now), ...tenseSlips(w.words.ar, now)]) problems.push(`${where}: ${who} ${w.screen} ${x}: "${w.words.en.slice(0, 200)}"`);
-    for (const x of strangersNamed(st, s, `${w.words.en}\n${w.words.ar}`, everParties)) problems.push(`${where}: ${who} ${w.screen} names ${x}, which has no part in the file: "${w.words.en.slice(0, 200)}"`);
+    // (a company's name and a document's each one word, as the page checks count them: page.ts pageThings)
+    const again = repeatedSentence(w.words.en, [...names, ...pageThings(s)], w.screen.endsWith(", its heading and line"));
+    if (again) problems.push(`${where}: ${at(w)} says one thing twice: ${again}`);
+    for (const x of [...tenseSlips(w.words.en, now), ...tenseSlips(w.words.ar, now)]) problems.push(`${where}: ${at(w)} ${x}: "${w.words.en.slice(0, 200)}"`);
+    for (const x of strangersNamed(st, s, `${w.words.en}\n${w.words.ar}`, everParties)) problems.push(`${where}: ${at(w)} names ${x}, which has no part in the file: "${w.words.en.slice(0, 200)}"`);
     for (const o of named) for (const n of [o.name.en, o.short.en].filter((x) => x.length >= 6 && !/[\u0600-\u06FF]/.test(x)))
-      if (w.words.ar.includes(n) && !w.words.ar.includes(o.name.ar) && !w.words.ar.includes(o.short.ar)) problems.push(`${where}: ${who} ${w.screen} names ${n} in English on its Arabic screen, where it has an Arabic name: "${w.words.ar.slice(0, 200)}"`);
-    for (const lang of ["en", "ar"] as const) { const d = twice(w.words[lang]); if (d) problems.push(`${where}: ${who} ${w.screen} lists "${d}" twice running: "${w.words[lang].slice(0, 200)}"`); }
+      if (w.words.ar.includes(n) && !w.words.ar.includes(o.name.ar) && !w.words.ar.includes(o.short.ar)) problems.push(`${where}: ${at(w)} names ${n} in English on its Arabic screen, where it has an Arabic name: "${w.words.ar.slice(0, 200)}"`);
+    for (const lang of ["en", "ar"] as const) { const d = twice(w.words[lang]); if (d) problems.push(`${where}: ${at(w)} lists "${d}" twice running: "${w.words[lang].slice(0, 200)}"`); }
     // an eBL file's bill is the eBL in any one text, never a bill of lading as well (run L12, 11 November: the supplier read
     // "… issues its bill of lading, Sila sends them to the bank. Then you pass the eBL to the bank", D474)
     if (s.billKind === "ebl" && eblCalledBill(w.words.en))
-      problems.push(`${where}: ${who} ${w.screen} calls the eBL a bill of lading too: "${w.words.en.slice(0, 220)}"`);
+      problems.push(`${where}: ${at(w)} calls the eBL a bill of lading too: "${w.words.en.slice(0, 220)}"`);
     // a document the file's rules ask for by its own name is called that on every screen (run D, 10 November: "GCC
     // certificate of origin" and "Certificate of origin" on the opening form), unless a copy sent under the plain name is there
     for (const [t, n] of askedAs) { const bare = w.words.en.replace(new RegExp(n.specific, "gi"), "").match(new RegExp(`\\b${n.plain}\\b`, "i"));
-      if (bare && !Object.values(st.docs).some((d) => d.shipment === s.id && d.type === t && docAs(s, d).en !== n.specific)) problems.push(`${where}: ${who} ${w.screen} names the ${n.specific} "${bare[0]}": "${w.words.en.slice(0, 200)}"`); }
+      if (bare && !Object.values(st.docs).some((d) => d.shipment === s.id && d.type === t && docAs(s, d).en !== n.specific)) problems.push(`${where}: ${at(w)} names the ${n.specific} "${bare[0]}": "${w.words.en.slice(0, 200)}"`); }
     const other = OTHER_MODES_WORDS[s.mode]?.exec(w.words.en);
-    if (other) problems.push(`${where}: ${who} ${w.screen} says "${other[0]}" on a file by ${s.mode}: "${w.words.en.slice(0, 200)}"`);
+    if (other) problems.push(`${where}: ${at(w)} says "${other[0]}" on a file by ${s.mode}: "${w.words.en.slice(0, 200)}"`);
     // (a record that names every party by name, the reader too: the eBL's chain of title, as printed with it)
     const selfLine = w.screen === "the eBL's chain of title" ? undefined : opensWithSelf(w.words.en);
-    if (selfLine) problems.push(`${where}: ${who} ${w.screen} names its reader as someone else: "${selfLine.slice(0, 200)}"`);
+    if (selfLine) problems.push(`${where}: ${at(w)} names its reader as someone else: "${selfLine.slice(0, 200)}"`);
   }
 }
 /**
@@ -1214,7 +1229,7 @@ function screens(where: string, notices: State["notices"], mails: State["mails"]
     if (!s.checks.some((c) => c.state === "fail" && c.docs.some((id) => id === it.doc || s.checklist.find((i) => i.doc === id)?.type === it.type || st.docs[id]?.type === it.type))) problems.push(`${where}: the ${it.type} is sent back to its sender ("${it.reason?.en.slice(0, 160) ?? ""}"), and no failing check names it`);
   }
   // customs' own cards on a file shared with it (customs-card.ts), held to the file as every party's are
-  { const c = customsSeen(); if (c) { const ws = customsWords(c); screenProps(where, "customs'", ws); for (const w of ws) for (const x of staleWords(s, CUSTOMS, w.words.en)) problems.push(`${where}: customs' ${w.screen} ${x}: "${w.words.en.slice(0, 200)}"`); } }
+  { const c = customsSeen(); if (c) textFaults(where, "customs'", customsWords(c), { reader: CUSTOMS, arabic: true }); }
   // every desk and list each party reads the file on (deskPages)
   deskFaults(where);
   // the file as customs reads it, tab by tab (customs-page.ts), as the page draws it: nothing said twice on a tab
@@ -1227,15 +1242,14 @@ function screens(where: string, notices: State["notices"], mails: State["mails"]
   }
   for (const org of parties()) {
     const p = planOf(org);
-    for (const x of p ? staleWords(s, org, `${p.title} ${typeof p.body === "string" ? p.body : ""}`) : []) problems.push(`${where}: ${owns(nm(org))} step ${x}: "${p!.title} | ${String(p!.body).slice(0, 200)}"`);
-    // (its step names the eBL as the eBL, never a bill of lading as well: D474)
-    if (p && s.billKind === "ebl" && eblCalledBill(`${p.title}. ${typeof p.body === "string" ? p.body : ""}`)) problems.push(`${where}: ${owns(nm(org))} step calls the eBL a bill of lading too: "${p.title} | ${String(p.body).slice(0, 220)}"`);
     // the agent an original was handed to against the bank's shipping guarantee: its step says it gave the guarantee
     // back, whatever the declaration's state (RUN-PLAN D191: once filed, its page led with the filing instead)
     if (org === s.agent && guaranteeStage(s) === "handedIn" && p && !/guarantee/.test(`${p.title} ${typeof p.body === "string" ? p.body : ""}`)) problems.push(`${where}: ${owns(nm(org))} step leaves out the bank's guarantee it gave back: "${p.title} | ${String(p.body).slice(0, 200)}"`);
     // and every other sentence its screens say about the file, its page draws and opens (page.ts, page-opens.ts)
     { const v = view(org), seen = v.shipments.find((x) => x.id === s.id);
-      if (seen) { const ws = ownWords(org); screenProps(where, owns(nm(org)), ws, org); for (const w of ws) for (const x of staleWords(s, org, w.words.en)) problems.push(`${where}: ${owns(nm(org))} ${w.screen} ${x}: "${w.words.en.slice(0, 200)}"`); } }
+      // (its step too, in both languages, as the page leads with it: D474's eBL named a bill of lading in a step)
+      if (seen) { const pa = planOf(org, arabic), step = p ? [{ screen: "step, its heading and line", words: { en: `${p.title}\n${typeof p.body === "string" ? p.body : ""}`, ar: pa ? `${pa.title}\n${typeof pa.body === "string" ? pa.body : ""}` : "" } }] : [];
+        textFaults(where, owns(nm(org)), [...step, ...ownWords(org)], { self: org, reader: org, arabic: true }); } }
     // its file's page as data (file-page.ts), as it reads it in each language: nothing said twice on the page, no row
     // saying its day in its heading and again on its line (run K3 on Test, 10 November)
     { const pa = planOf(org, arabic), v = view(org), seen = v.shipments.find((x) => x.id === s.id);
@@ -1341,8 +1355,6 @@ function screens(where: string, notices: State["notices"], mails: State["mails"]
       // one language only, the two say different things, as D467's did)
       if (part === "body" && !text.trim()) { const en = planOf(org)?.body; if (typeof en === "string" && en.trim()) problems.push(`${where}: ${owns(nm(org))} step says nothing in Arabic under its title, and in English: "${en.slice(0, 160)}"`); continue; }
       if (part !== "action" && !/[\u0600-\u06FF]/.test(text)) problems.push(`${where}: ${owns(nm(org))} step in Arabic has no Arabic ${part}: "${text.slice(0, 120)}"`);
-      const left = english(text);
-      if (left.length) problems.push(`${where}: ${owns(nm(org))} step in Arabic keeps English (${[...new Set(left)].join(", ")}): "${text.slice(0, 160)}"`);
     }
   }
   // customs and each agency at its desk: the file is on the desk exactly while Sila lets that body see it, and what the
@@ -1371,8 +1383,6 @@ function screens(where: string, notices: State["notices"], mails: State["mails"]
     // the decision is on the filed declaration, in the agency's own system: the desk never leads with recording it before
     if (!outcomeBlockers(v, vs, org, "-").length && !["filed", "audited", "released"].includes(s.declaration.state)) problems.push(`${where}: ${owns(nm(org))} desk offers to record its outcome before the declaration is filed`);
   }
-  for (const x of notices) for (const text of [x.title.ar, x.body.ar]) { const left = english(text); if (left.length) problems.push(`${where}: a notice to ${nm(x.org)} keeps English in Arabic (${[...new Set(left)].join(", ")}): "${text.slice(0, 160)}"`); }
-  for (const m of mails) for (const text of [m.subject.ar, m.body?.ar ?? ""]) { const left = english(text); if (left.length) problems.push(`${where}: an e-mail to ${nm(m.to)} keeps English in Arabic (${[...new Set(left)].join(", ")}): "${text.slice(0, 160)}"`); }
 }
 /** what each party is told now (only what changed), and what it heard since the last step */
 const snapshot = (where: string) => cached(() => snapshotOf(where));
@@ -1395,31 +1405,25 @@ function snapshotOf(where: string) {
   for (const x of messageProblems(st, s, notices, mails, wasParties)) problems.push(`${where}: ${x}`);
   // and holds what every text holds (workflow/text-props.ts), the e-mail as its reader gets it: its line, its facts and
   // the request its kind adds (mail/templates.ts), in each language
-  // (the companies' names count as one word; Sila's own is a word of the text: "verified on Sila")
-  const orgNames = Object.values(st.orgs).filter((o) => o.kind !== "operator").flatMap((o) => [o.name.en, o.short.en, o.name.ar, o.short.ar]);
   for (const x of notices.filter((y) => y.href.includes(id) || y.title.en.includes(id) || y.body.en.includes(id))) {
-    const text = `${x.title.en}. ${x.body.en}`, again = repeatedSentence(text, orgNames);
-    if (again) problems.push(`${where}: a notice to ${nm(x.org)} says one thing twice: ${again}`);
-    for (const w of [...tenseSlips(text, now), ...tenseSlips(`${x.title.ar}. ${x.body.ar}`, now)]) problems.push(`${where}: a notice to ${nm(x.org)} ${w}`);
-    for (const w of strangersNamed(st, s, `${text}\n${x.title.ar} ${x.body.ar}`, everParties)) problems.push(`${where}: a notice to ${nm(x.org)} names ${w}, which has no part in the file: "${text.slice(0, 200)}"`);
+    textFaults(where, `a notice to ${nm(x.org)}`, [{ screen: "its heading and line", words: { en: `${x.title.en}\n${x.body.en}`, ar: `${x.title.ar}\n${x.body.ar}` } }], { self: x.org, reader: x.org, arabic: true });
     { const w = lowerStart(x.body.en); if (w) problems.push(`${where}: a notice to ${nm(x.org)} "${x.title.en}" ${w}`); }
   }
   for (const m of mails.filter((y) => y.shipment === id)) {
     const to = st.orgs[m.to]?.name ?? { en: "", ar: "" };
     const r = workflowMail({ kind: mailKind(m), subject: m.subject, body: m.body, lines: m.lines, url: "https://sila.example/x", to, link: !!m.token }, "en");
-    for (const block of r.text.split("— — —")) {
-      const again = repeatedSentence(block, orgNames);
-      if (again) problems.push(`${where}: an e-mail to ${nm(m.to)} (${mailKind(m)}) says one thing twice: ${again}`);
-    }
-    for (const w of tenseSlips(r.text, now)) problems.push(`${where}: an e-mail to ${nm(m.to)} ${w}`);
-    for (const w of strangersNamed(st, s, r.text, everParties)) problems.push(`${where}: an e-mail to ${nm(m.to)} names ${w}, which has no part in the file: "${m.subject.en}"`);
+    // (as its reader gets it, each block of it on its own; and its Arabic subject and body)
+    // (its subject is a heading over its line, as a step's title is over its body: the line goes on from it, so only the
+    // same sentence again counts there; below the subject, every sentence against every other)
+    const [en, ...rest] = r.text.split("— — —");
+    textFaults(where, `an e-mail to ${nm(m.to)} (${mailKind(m)})`, [{ screen: "its subject, its heading and line", words: { en: `${m.subject.en}\n${m.body?.en && m.body.en !== m.subject.en ? m.body.en : ""}`, ar: "" } },
+      ...[en.replace(m.subject.en, ""), ...rest].map((block) => ({ screen: "", words: { en: block, ar: "" } })),
+      { screen: "", words: { en: "", ar: `${m.subject.ar}. ${m.body?.ar ?? ""}` } }], { self: m.to, reader: m.to, arabic: true });
     { const w = m.body?.en ? lowerStart(m.body.en) : undefined; if (w) problems.push(`${where}: an e-mail to ${nm(m.to)} "${m.subject.en}" ${w}`); }
   }
+
   // each is one the message catalogue lists, to a part it names, in both languages (catalogue.ts)
   for (const x of catalogueProblems(st, s, notices, mails)) problems.push(`${where}: ${x}`);
-  // and true on the day it is sent
-  for (const x of notices) for (const w of staleWords(s, x.org, `${x.title.en} ${x.body.en}`)) problems.push(`${where}: a notice to ${nm(x.org)} ${w}: "${x.title.en} | ${x.body.en.slice(0, 200)}"`);
-  for (const m of mails) for (const w of staleWords(s, m.to, `${m.subject.en} ${m.body?.en ?? ""}`)) problems.push(`${where}: an e-mail to ${nm(m.to)} ${w}: "${m.subject.en} | ${(m.body?.en ?? "").slice(0, 200)}"`);
   wasParties = parties();
   // nothing is due before the file was opened: a file opened after the goods left asks for its documents from that day
   const opened = new Date(Date.parse(s.createdAt) + 3 * 3_600_000).toISOString().slice(0, 10);

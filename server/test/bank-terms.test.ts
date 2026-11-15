@@ -31,7 +31,7 @@ const file = () => st.shipments.find((s) => s.id === FILE)!;
 const itemOf = (type: string) => file().checklist.find((i) => i.type === type)!;
 const credit = () => st.docs[itemOf("LC").doc!];
 
-beforeEach(() => { resetEnv(); st = seed(AT); });
+beforeEach(() => { resetEnv(); st = seed(AT); setEnv({ fabricate: false }); });
 // what Sila tells a party to do on the file now, as its screens show it
 const words = { L: (x: { en: string }) => x.en, lang: "en" as const, tx: (en: string) => en };
 function planOf(org: string) {

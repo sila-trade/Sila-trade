@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
-import { resetEnv } from "@core/env";
+import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { Doc, Mail, Notice, Shipment, State } from "@core/types";
 import { leaks } from "@core/workflow/sees";
@@ -16,7 +16,7 @@ const notice = (org: string, title: string, x: Partial<Notice> = {}): Notice =>
 const mail = (to: string, subject: string): Mail => ({ id: `M-${Math.random()}`, at: AT, to, email: `${to}@example.com`, shipment: s.id, subject: { en: subject, ar: subject } });
 
 beforeEach(() => {
-  resetEnv();
+  resetEnv(); setEnv({ fabricate: false });
   st = seed(AT);
   const id = COMMANDS.createShipment(st, { org: "gulf", person: "p-fatima" }, { mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "FOB", payment: "advance", billKind: "paper", share: false, codes: ["940330100000"] }) as string;
   s = st.shipments.find((x) => x.id === id)!;

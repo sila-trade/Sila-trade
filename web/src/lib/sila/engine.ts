@@ -2781,6 +2781,10 @@ export function readDocument(
   const food = lines.map((l, i) => (isFoodBy(lineOf(l.hs)?.agencies ?? []) && !l.batch
     ? { ...l, batch: `${l.hs.slice(0, 4)}-${hash(`${l.hs}|${s.id}|${i}`).slice(-5).toUpperCase()}`, produced: addDays(etd, -30 - i * 7), expires: addDays(etd, 365 - i * 60) } : l));
   const kucasQty = lines.reduce((n, l) => n + l.qty, 0);
+  // a transport document, the sea waybill as much as the bills (catalog.ts TRANSPORT_ITEMS): its vessel and voyage on one by
+  // sea (SEA_BILLS), its flight on an air waybill
+  if (TRANSPORT_ITEMS.includes(type))
+    return { ...base, packages, grossKg: gross, consignee: flaws.includes("consignee") ? s.forwarder ?? s.exporter : s.importer, pol: leavesFrom(s), container: s.refs.container, plate: s.refs.plate, vessel: SEA_BILLS.includes(type) ? s.refs.vessel ?? VESSEL[s.id.length % VESSEL.length] : undefined, voyage: SEA_BILLS.includes(type) ? s.refs.voyage : undefined, flight: type === "AWB" ? s.refs.flight ?? "KU 382" : undefined, ...opts.extra };
   switch (type) {
     case "INV": return { ...base, currency: s.currency, incoterm: s.incoterm, lines, total, packages, grossKg: gross, netKg: net, ...(s.payment === "lc" ? { creditRef: docNumber(s, "LC") } : {}), ...opts.extra };
     case "PL": return { ...base, lines: food, packages, grossKg: flaws.includes("weight") ? gross - 360 : gross, netKg: net, ...opts.extra };
@@ -2804,8 +2808,6 @@ export function readDocument(
       return { ...base, number: eu ? `26${cc}${ref.slice(0, 4)}E${ref.slice(4)}7` : `EX-${cc}-26-${ref.slice(-8)}`, issuingBody: EXPORT_CUSTOMS[cc] ?? b(`Customs of ${land(cc).en}`, `جمارك ${land(cc).ar}`),
         currency: s.currency, lines: out, total: sumBy(out, "value"), packages, grossKg: gross, netKg: net, date: addDays(etd, -2), ...opts.extra };
     }
-    case "BL": case "EBL": case "AWB": case "CMR": case "FBL":
-      return { ...base, packages, grossKg: gross, consignee: flaws.includes("consignee") ? s.forwarder ?? s.exporter : s.importer, pol: leavesFrom(s), container: s.refs.container, plate: s.refs.plate, vessel: type === "BL" || type === "EBL" ? s.refs.vessel ?? VESSEL[s.id.length % VESSEL.length] : undefined, voyage: type === "BL" || type === "EBL" ? s.refs.voyage : undefined, flight: type === "AWB" ? s.refs.flight ?? "KU 382" : undefined, ...opts.extra };
     case "KTIR": {
       const body = INSPECTION_BODY[s.origin.country] ?? "SGS";
       return { ...base, body, issuingBody: b(`${body} (PAI-approved inspection body)`, `${body} (جهة فحص معتمدة لدى الهيئة العامة للصناعة)`), inspectedAt: at,
@@ -2912,11 +2914,12 @@ const CHAMBER: Record<string, Bi> = {
 
 export function docNumber(s: Shipment, type: DocType) {
   const k = s.id.slice(-4);
+  // (a bill of lading, an eBL or a multimodal bill: numbered from the bill's reference, catalog.ts TITLE_BILLS)
+  if (TITLE_BILLS.includes(type)) return s.refs.bl ?? `BL${k}`;
   switch (type) {
     case "INV": return s.refs.invoice ?? `${s.exporter.slice(0, 3).toUpperCase()}-INV-26-${k}`;
     case "PL": return (s.refs.invoice ?? `${s.exporter.slice(0, 3).toUpperCase()}-INV-26-${k}`).replace("INV", "PL");
     case "COO": return `CO-${s.origin.country}-26-${hash(s.id + "co").slice(-6).toUpperCase()}`;
-    case "BL": case "EBL": case "FBL": return s.refs.bl ?? `BL${k}`;
     case "ARRIVAL": return `AN-${s.refs.bl ?? k}`;
     case "AWB": return s.refs.awb ?? `229-${k}`;
     case "CMR": return s.refs.cmr ?? `CMR-${k}`;

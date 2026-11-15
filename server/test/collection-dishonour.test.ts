@@ -24,7 +24,7 @@ const planOf = (org: string) => {
   return planFor(s, { ws: "trade", org: o, person: p, actor: { org, person: p.id }, admin: true, licensed: true, st: v } as never, now, words as never);
 };
 
-beforeEach(() => { resetEnv(); now = Date.parse(AT); setEnv({ now: () => now } as never); st = seed(AT); });
+beforeEach(() => { resetEnv(); now = Date.parse(AT); setEnv({ now: () => now } as never); st = seed(AT); setEnv({ fabricate: false }); });
 
 describe("an accepted draft unpaid at maturity, protested and returned", () => {
   it("the seller reads that its draft came back protested; the importer, that the seller pursues it with it", () => {

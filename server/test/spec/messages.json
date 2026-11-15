@@ -3507,6 +3507,16 @@
    ]
   },
   {
+   "en": "Also needed: invoice {n} and its GCC certificate of origin · {file}",
+   "ar": "مطلوب أيضاً: الفاتورة {n} وشهادة المنشأ الخليجية · {file}",
+   "to": [
+    "supplier"
+   ],
+   "mail": [
+    "request"
+   ]
+  },
+  {
    "en": "Also needed: invoice {n} and its packing list · {file}",
    "ar": "مطلوب أيضاً: الفاتورة {n} وقائمة تعبئتها · {file}",
    "to": [
@@ -3755,8 +3765,8 @@
    ]
   },
   {
-   "en": "Bill of lading issued · {file}",
-   "ar": "صدر سند الشحن · {file}",
+   "en": "eBL issued · {file}",
+   "ar": "صدر سند الشحن الإلكتروني · {file}",
    "to": [
     "importer",
     "supplier"

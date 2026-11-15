@@ -20,7 +20,7 @@ let st: State;
 const file = () => st.shipments.find((s) => s.id === FILE)!;
 const en = (org: string) => guaranteeLine(st, file(), org)?.en;
 
-beforeEach(() => { resetEnv(); st = seed(AT); setEnv({ now: () => ARRIVED }); });
+beforeEach(() => { resetEnv(); st = seed(AT); setEnv({ fabricate: false }); setEnv({ now: () => ARRIVED }); });
 const words = { L: (x: { en: string }) => x.en, lang: "en" as const, tx: (e: string) => e };
 function planOf(org: string) {
   const v = viewFor(st, org), s = v.shipments.find((x) => x.id === FILE)!, o = v.orgs[org], p = Object.values(v.people).find((x) => x.org === org)!;

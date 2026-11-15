@@ -1,12 +1,12 @@
 {
  "note": "Texts in the rules core that still name a port, airport, flight or sailing themselves (server/scripts/check-wording.mjs): each count may only fall, as each moves into mode-words.ts.",
  "placed": {
-  "total": 62,
+  "total": 61,
   "files": {
    "web/src/lib/sila/guide.ts": 12,
-   "web/src/lib/sila/plan.ts": 7,
    "web/src/lib/sila/terms.ts": 7,
    "web/src/lib/sila/library.ts": 6,
+   "web/src/lib/sila/plan.ts": 6,
    "web/src/lib/sila/catalog.ts": 5,
    "web/src/lib/sila/checklist-words.ts": 4,
    "web/src/lib/sila/filing.ts": 4,

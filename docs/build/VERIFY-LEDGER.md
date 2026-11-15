@@ -1027,7 +1027,7 @@ No standard named: the issuing body's own form, read against the fields Sila's f
 | Bill of exchange needs correction · {file} | supplier | correction | the act that sends it (catalogue) |
 | Bill of exchange submitted · {file} | importer | received | the act that sends it (catalogue) |
 | Bill of lading amended · {file} | agent, broker, importer, supplier | bill_of_lading | the act that sends it (catalogue) |
-| Bill of lading issued · {file} | importer, supplier | bill_of_lading | the act that sends it (catalogue) |
+| eBL issued · {file} | importer, supplier | bill_of_lading | the act that sends it (catalogue) |
 | Bill of lading needs correction · {file} | importer | update | the act that sends it (catalogue) |
 | Bill of lading submitted · {file} | importer | received | the act that sends it (catalogue) |
 | Bill of lading: {name} issues it in {name} · {file} | broker, importer | notice only | the act that sends it (catalogue) |

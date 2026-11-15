@@ -18,7 +18,7 @@ let st: State;
 const file = () => st.shipments.find((s) => s.id === FILE)!;
 const itemOf = (type: string) => file().checklist.find((i) => i.type === type && !i.question)!;
 beforeEach(() => {
-  resetEnv(); st = seed(AT); setEnv({ now: () => Date.parse(AT) + 86_400_000 });
+  resetEnv(); st = seed(AT); setEnv({ fabricate: false }); setEnv({ now: () => Date.parse(AT) + 86_400_000 });
   // the credit's packing list row came first, as when the credit is issued before the invoice
   Object.assign(itemOf("PL"), { addedBy: "credit", key: "credit-PL", rule: undefined });
 });

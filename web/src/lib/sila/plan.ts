@@ -311,6 +311,9 @@ export function planBi(s: Shipment, me: Me, now: number) {
     pays: [en.primary, en.secondary].some((x) => x?.kind === "payment") };
 }
 
+/** An original of the file's bill of lading, by the bill's own name there: a bulk cargo's is the charter party bill of
+ * lading (the walks of 14 November: the delivery order's steps said "hand in an original bill of lading" on one) */
+const anOriginal = (s: Shipment): Bi => ({ en: `an original ${lowerFirst(docOn(s, "BL").en)}`, ar: `أصل ${docOn(s, "BL").ar}` });
 export function planFor(s: Shipment, me: Me, now: number, words: Words): Plan {
   // (as it reads: one space between words and sentences, one full stop at the end of each)
   const read = (x: string) => tidy(x.replace(/ {2,}/g, " ").trim());
@@ -520,7 +523,10 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     primary: { kind: "link", href: "/broker/requests/", label: tx("Answer", "أجيبوا") }, secondary: message(counterpart) };
   // (with its credit, cancelled by its bank under its reference)
   const gone = s.cancelled && s.creditCancel?.outcome?.cancelled ? { k: creditOf(st, s), o: s.creditCancel.outcome } : undefined;
-  const creditGone = gone?.k ? tx(`${name(st.docs[gone.k.doc]?.submittedBy)} cancelled letter of credit ${gone.k.ref}${refIn(gone.o.ref)}. `, `ألغى ${name(st.docs[gone.k.doc]?.submittedBy)} الاعتماد ${gone.k.ref}${refIn(gone.o.ref)}. `) : "";
+  // (the bank that cancelled it reads its own act as "you")
+  const goneBy = gone?.k ? st.docs[gone.k.doc]?.submittedBy : undefined;
+  const creditGone = !gone?.k ? "" : goneBy === me.org.id ? tx(`You cancelled letter of credit ${gone.k.ref}${refIn(gone.o.ref)}. `, `ألغيتم الاعتماد ${gone.k.ref}${refIn(gone.o.ref)}. `)
+    : tx(`${name(goneBy)} cancelled letter of credit ${gone.k.ref}${refIn(gone.o.ref)}. `, `ألغى ${name(goneBy)} الاعتماد ${gone.k.ref}${refIn(gone.o.ref)}. `);
   if (s.cancelled) return { tone: "done", title: tx(`Cancelled on ${day(s.cancelled.at, "en")}`, `أُلغي في ${day(s.cancelled.at, "ar")}`), body: `${sentence(L(s.cancelled.reason))}${creditGone}${tx("Everyone on the file was told, and its links no longer work. The file stays in the records.", "أُبلغ كل أطراف الملف وتوقفت روابطه، ويبقى الملف في السجلات.")}` };
   // ---- the credit's cancellation, as the file's cancellation asks while the credit stands (UCP 600 Art. 10(a)): it
   // leads for the applicant, the credit's bank and the beneficiary until the bank records the outcome
@@ -1023,7 +1029,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     // delivered against the bank's shipping guarantee: once the bank has released the original bills, one goes to the
     // agent in exchange for the guarantee (a bank not on Sila: its release recorded first)
     if (sg && !!dlv?.doc) {
-      if (canReturnGuarantee(st, s, me.actor)) return { tone: "do", offline: true, title: tx(`Hand an original bill of lading to ${agentName}`, `سلّموا أصل سند الشحن إلى ${agentName}`),
+      if (canReturnGuarantee(st, s, me.actor)) return { tone: "do", offline: true, title: tx(`Hand ${anOriginal(s).en} to ${agentName}`, `سلّموا ${anOriginal(s).ar} إلى ${agentName}`),
         body: tx(`The goods were delivered against ${owns(sgBank)} shipping guarantee ${sg.ref}. Now that ${s.originals?.receivedAt ? "the original bills have reached you" : "the bank has released the original bills"}, hand one in, endorsed by you, and take the guarantee back.`,
           `سُلّمت البضاعة مقابل الضمان الملاحي ${sg.ref} من ${sgBank}. و${s.originals?.receivedAt ? "بعد أن وصلتكم أصول سند الشحن" : "بعد أن أفرج البنك عن أصول سند الشحن"}، سلّموا أحدها مظهّراً منكم واستردّوا الضمان.`),
         primary: { kind: "guaranteeBack", label: tx("Record it handed in", "سجّلوا تسليمه") }, ...(s.agent ? { secondary: message(s.agent) } : {}) };
@@ -1159,11 +1165,11 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
         // (a bill of exchange among them: signed, presented and protested on paper, which Kuwait's law keeps it on: the owner, 6 November)
         const draft = certs.some((d) => st.docs[d]?.type === "BOE"), certsToo = certs.some((d) => st.docs[d]?.type !== "BOE");
         if (!sent && what && draft) return { tone: "do", title: tx(`Send ${at} ${what.en}`, `أرسلوا ${what.ar} إلى ${at}`),
-          body: tx(`The eBL passes electronically, but ${what.en} ${certs.length > 1 ? "go" : "goes"} on paper: a bill of exchange is signed and presented on paper, and protested on it if unpaid${certsToo ? ", and the port accepts the certificates only as originals" : ""}. Send ${certs.length > 1 ? "them" : "it"} by courier${mySet.through ? ` through ${mySet.through}` : ""}${by ? ` to reach the bank by ${day(by, "en")}` : ""}, and record the courier and tracking number here.`,
+          body: tx(`The eBL passes electronically, but ${what.en} ${certs.length > 1 ? "go" : "goes"} on paper: a bill of exchange is signed and presented on paper, and protested on it if unpaid${certsToo ? ", and customs accepts the certificates only as originals" : ""}. Send ${certs.length > 1 ? "them" : "it"} by courier${mySet.through ? ` through ${mySet.through}` : ""}${by ? ` to reach the bank by ${day(by, "en")}` : ""}, and record the courier and tracking number here.`,
             `ينتقل سند الشحن الإلكتروني إلكترونياً، لكن ${what.ar} ${certs.length > 1 ? "تُرسل" : "يُرسل"} ورقياً: فالكمبيالة تُوقَّع وتُقدَّم على الورق، ويُحرَّر عليها الاحتجاج ورقياً إن لم تُدفع${certsToo ? "، والمنفذ لا يقبل الشهادات إلا أصولاً" : ""}. أرسلوها بالبريد السريع${mySet.through ? ` عبر ${mySet.through}` : ""}${by ? ` لتصل إلى البنك بحلول ${day(by, "ar")}` : ""}، وسجّلوا شركة البريد ورقم التتبع هنا.`),
           primary: { kind: "link", href: `${bankSetHref(me, s, mySet.id)}#set-originals`, label: tx("Record sending them", "سجّلوا الإرسال") }, secondary: message(counterpart) };
         if (!sent) return { tone: "do", title: what ? tx(`Send ${at} the original certificates`, `أرسلوا أصول الشهادات إلى ${at}`) : tx(`Send the originals to ${at}`, `أرسلوا الأصول إلى ${at}`),
-          body: what ? tx(`The eBL passes electronically, but the port accepts ${what.en} only as ${certs.length > 1 ? "originals" : "an original"}. Send ${certs.length > 1 ? "them" : "it"} by courier${mySet.through ? ` through ${mySet.through}` : ""}${by ? ` to reach the bank by ${day(by, "en")}` : ""}, and record the courier and tracking number here.`, `ينتقل سند الشحن الإلكتروني إلكترونياً، لكن المنفذ لا يقبل ${what.ar} إلا أصولاً. أرسلوها بالبريد السريع${mySet.through ? ` عبر ${mySet.through}` : ""}${by ? ` لتصل إلى البنك بحلول ${day(by, "ar")}` : ""}، وسجّلوا شركة البريد ورقم التتبع هنا.`)
+          body: what ? tx(`The eBL passes electronically, but customs accepts ${what.en} only as ${certs.length > 1 ? "originals" : "an original"}. Send ${certs.length > 1 ? "them" : "it"} by courier${mySet.through ? ` through ${mySet.through}` : ""}${by ? ` to reach the bank by ${day(by, "en")}` : ""}, and record the courier and tracking number here.`, `ينتقل سند الشحن الإلكتروني إلكترونياً، لكن المنفذ لا يقبل ${what.ar} إلا أصولاً. أرسلوها بالبريد السريع${mySet.through ? ` عبر ${mySet.through}` : ""}${by ? ` لتصل إلى البنك بحلول ${day(by, "ar")}` : ""}، وسجّلوا شركة البريد ورقم التتبع هنا.`)
             : tx(`It already has scans of your ${enDocs(mySet.docs.length)}, but it ${s.payment === "lc" ? "examines the originals" : `presents the originals to ${name(s.importer)}`}. Send them by courier${mySet.through ? ` through ${mySet.through}` : ""}${by ? ` to reach it by ${day(by, "en")}` : by0 ? " now, as they were due by " + day(by0, "en") : ""}, and record the courier and tracking number here.`,
             `لديه صور مستنداتكم، لكنه ${s.payment === "lc" ? "يفحص الأصول" : `يقدّم الأصول إلى ${name(s.importer)}`}. أرسلوها بالبريد السريع${mySet.through ? ` عبر ${mySet.through}` : ""}${by ? ` لتصل بحلول ${day(by, "ar")}` : by0 ? ` الآن، فقد كان موعدها ${day(by0, "ar")}` : ""}، وسجّلوا شركة البريد ورقم التتبع هنا.`),
           primary: { kind: "link", href: `${bankSetHref(me, s, mySet.id)}#set-originals`, label: tx("Record sending them", "سجّلوا الإرسال") }, secondary: message(counterpart) };
@@ -1595,7 +1601,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     const stage = guaranteeStage(s);
     if (me.org.id === s.agent && (stage === "delivered" || stage === "recorded") && sg && !later.some((i) => i.owner === me.org.id && i.type === "DO")) {
       const released = canReturnGuarantee(st, s, me.actor), imp = name(s.importer);
-      return { tone: "wait", title: tx("Waiting for an original bill of lading", "بانتظار أصل سند الشحن"),
+      return { tone: "wait", title: tx(`Waiting for ${anOriginal(s).en}`, `بانتظار ${anOriginal(s).ar}`),
         body: `${L(guaranteeLine(st, s, me.org.id)!)} ${released
           ? tx(`The bank has released the original bills: when ${imp} hands in the endorsed original, give the guarantee back to it and record it here.`, `وقد أفرج البنك عن أصول سند الشحن: حين يسلّمكم المستورد ${imp} الأصل المظهّر، أعيدوا إليه الضمان وسجّلوا ذلك هنا.`)
           : tx(`Once the bank releases the original bills, ${imp} hands one in, endorsed, and you give the guarantee back to it.`, `بعد أن يفرج البنك عن أصول سند الشحن، يسلّمكم المستورد ${imp} أحدها مظهّراً، فتعيدون إليه الضمان.`)}`,
@@ -1603,7 +1609,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     }
     // an original handed in against it since, and the guarantee given back to the importer: the agent's part is done
     if (me.org.id === s.agent && !!s.guarantee?.back && !later.some((i) => i.owner === me.org.id && i.type === "DO"))
-      return { tone: "done", title: tx("An original bill of lading was handed in", "سُلّم أصل سند الشحن"), body: L(guaranteeLine(st, s, me.org.id)!), primary: message(counterpart) };
+      return { tone: "done", title: tx(`${upperFirst(anOriginal(s).en)} was handed in`, `سُلّم ${anOriginal(s).ar}`), body: L(guaranteeLine(st, s, me.org.id)!), primary: message(counterpart) };
     return undefined;
   };
   // (once the declaration is approved, the agent's step on the guarantee still leads its page: the declaration's state is
@@ -1855,20 +1861,20 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
       : tx(` ${name(owed.from)} hasn't recorded sending the originals yet.`, ` لم يسجّل ${whoAr(owed.from)} إرسال الأصول بعد.`);
     // (the original bills are still with the importer's bank: nothing to hand in yet)
     const bankBill = paper ? billAtBank(st, s)[0] : undefined;
-    if (mine && bankBill && !isImporter) return { tone: "wait", title: tx("Waiting for an original bill of lading", "بانتظار أصل سند الشحن"),
+    if (mine && bankBill && !isImporter) return { tone: "wait", title: tx(`Waiting for ${anOriginal(s).en}`, `بانتظار ${anOriginal(s).ar}`),
       body: `${L(bankBill.reason)}.${prepared}`, primary: sheet ?? message(counterpart), ...(sheet ? { secondary: message(counterpart) } : {}) };
     // (the goods in before the original bills: against the bank's shipping guarantee instead)
     if (mine && sg) return { tone: "do", offline: true, title: tx(`Collect the delivery order from ${agentName}`, `استلموا إذن التسليم من ${agentName}`),
-      body: `${tx(`Settle the charges and hand in ${owns(sgBank)} shipping guarantee ${sg.ref} in place of an original bill of lading. The delivery order is then issued into this file.`, `سدّدوا الرسوم وسلّموا الضمان الملاحي ${sg.ref} من ${sgBank} بدلاً من أصل سند الشحن. ثم يُصدَر إذن التسليم في هذا الملف.`)}${prepared}`,
+      body: `${tx(`Settle the charges and hand in ${owns(sgBank)} shipping guarantee ${sg.ref} in place of ${anOriginal(s).en}. The delivery order is then issued into this file.`, `سدّدوا الرسوم وسلّموا الضمان الملاحي ${sg.ref} من ${sgBank} بدلاً من ${anOriginal(s).ar}. ثم يُصدَر إذن التسليم في هذا الملف.`)}${prepared}`,
       primary: sheet ?? message(s.agent), ...(sheet ? { secondary: message(s.agent) } : {}) };
     if (mine) return { tone: "do", offline: true, title: tx(`Collect the delivery order from ${agentName}`, `استلموا إذن التسليم من ${agentName}`),
-      body: `${paper ? `${tx(`Settle the charges and hand in an original bill of lading endorsed by ${isImporter ? "you" : name(s.importer)}, and the delivery order is issued.${releasedBy ? ` ${releasedBy} ${gave ? "released" : "releases"} the originals to ${isImporter ? "you" : name(s.importer)}.` : viaBank ? (gave || s.originals?.receivedAt ? " The importer's bank has released the originals to it." : " The importer gets the originals from its bank.") : ""}`, `سدّدوا الرسوم وسلّموا أصل سند شحن مظهّراً من ${isImporter ? "قبلكم" : name(s.importer)}، فيُصدَر إذن التسليم.${releasedBy ? ` ${gave ? "أفرج" : "يفرج"} ${releasedBy} عن الأصول ${isImporter ? "إليكم" : `إلى ${name(s.importer)}`}.` : viaBank ? (gave || s.originals?.receivedAt ? " وقد أفرج بنك المستورد عن الأصول إليه." : " ويتسلّم المستورد الأصول من بنكه.") : ""}`)}${where}`
+      body: `${paper ? `${tx(`Settle the charges and hand in ${anOriginal(s).en} endorsed by ${isImporter ? "you" : name(s.importer)}, and the delivery order is issued.${releasedBy ? ` ${releasedBy} ${gave ? "released" : "releases"} the originals to ${isImporter ? "you" : name(s.importer)}.` : viaBank ? (gave || s.originals?.receivedAt ? " The importer's bank has released the originals to it." : " The importer gets the originals from its bank.") : ""}`, `سدّدوا الرسوم وسلّموا ${anOriginal(s).ar} مظهّراً من ${isImporter ? "قبلكم" : name(s.importer)}، فيُصدَر إذن التسليم.${releasedBy ? ` ${gave ? "أفرج" : "يفرج"} ${releasedBy} عن الأصول ${isImporter ? "إليكم" : `إلى ${name(s.importer)}`}.` : viaBank ? (gave || s.originals?.receivedAt ? " وقد أفرج بنك المستورد عن الأصول إليه." : " ويتسلّم المستورد الأصول من بنكه.") : ""}`)}${where}`
         : tx("Settle the charges for the consignee the transport document names, and the delivery order is issued into this file.", "سدّدوا الرسوم عن المرسل إليه المسمّى في مستند النقل، فيُصدَر إذن التسليم في هذا الملف.")}${prepared}`,
       primary: sheet ?? message(s.agent), ...(sheet ? { secondary: message(s.agent) } : {}) };
     // (the title names who issues it: the body says "the charges", never the issuer's name again)
     return { tone: "wait", title: tx(`Waiting for the delivery order from ${agentName}`, `بانتظار إذن التسليم من ${agentName}`),
       body: sg ? tx(`${name(collector)} collects it against ${owns(sgBank)} shipping guarantee ${sg.ref}. Give it the guarantee, and it settles the charges and hands the guarantee in.`, `يستلمه ${whoAr(collector)} مقابل الضمان الملاحي ${sg.ref} من ${sgBank}. أعطوه الضمان، فيسدّد الرسوم ويسلّمه.`)
-        : paper ? `${tx(`${name(collector)} collects it. Give it an original bill of lading endorsed by you${releasedBy ? `, which ${releasedBy} ${gave ? "released" : "releases"} to you` : ""}, and it settles the charges and hands the bill in.`, `يستلمه ${whoAr(collector)}. أعطوه أصل سند شحن مظهّراً منكم${releasedBy ? `، ${gave ? "أفرج" : "يفرج"} عنه ${releasedBy} إليكم` : ""}، فيسدّد الرسوم ويسلّم سند الشحن.`)}${where}`
+        : paper ? `${tx(`${name(collector)} collects it. Give it ${anOriginal(s).en} endorsed by you${releasedBy ? `, which ${releasedBy} ${gave ? "released" : "releases"} to you` : ""}, and it settles the charges and hands the bill in.`, `يستلمه ${whoAr(collector)}. أعطوه ${anOriginal(s).ar} مظهّراً منكم${releasedBy ? `، ${gave ? "أفرج" : "يفرج"} عنه ${releasedBy} إليكم` : ""}، فيسدّد الرسوم ويسلّم سند الشحن.`)}${where}`
         : tx(`${name(collector)} collects it once the charges are settled.`, `يستلمه ${whoAr(collector)} بعد تسوية الرسوم.`),
       primary: message(collector) };
   }
@@ -2268,7 +2274,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     if (titleOut) { const holder = docsOn(s).map((id) => st.docs[id]?.ebl).find((x) => !!x && (x.state === "active" || x.state === "surrendering"))?.holder;
       return { tone: "wait", title: tx("Waiting for the eBL's surrender", "بانتظار تسليم سند الشحن الإلكتروني"), body: L(titleOut.reason) + tx(".", "."), primary: message(holder && holder !== me.org.id ? holder : s.importer) }; }
     const atBankBill = i.type === "DO" && me.org.id === s.agent ? billAtBank(st, s)[0] : undefined;
-    if (atBankBill) return { tone: "wait", title: tx("Waiting for an original bill of lading", "بانتظار أصل سند الشحن"),
+    if (atBankBill) return { tone: "wait", title: tx(`Waiting for ${anOriginal(s).en}`, `بانتظار ${anOriginal(s).ar}`),
       body: tx(`${L(atBankBill.reason)}. ${name(s.broker ?? s.importer)} collects the delivery order from you with it.`, `${L(atBankBill.reason)}. ويستلم ${whoAr(s.broker ?? s.importer)} إذن التسليم منكم مقابله.`),
       primary: message(s.broker ?? s.importer) };
     // the delivery order is issued when the consignee (or its broker) collects it, against the bill and the charges: no
@@ -2276,7 +2282,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     const isDO = i.type === "DO";
     // (the goods in before the original bills: issued against the bank's shipping guarantee)
     if (isDO && sg && me.org.id === s.agent) return { tone: "do", title: tx(`Issue the delivery order for ${name(s.importer)}`, `أصدروا إذن التسليم لـ${name(s.importer)}`),
-      body: tx(`${s.broker ? name(s.broker) : "It"} collects it against ${sg?.bank ? owns(sgBank) : "its bank's"} shipping guarantee ${sg.ref}, in place of an original bill of lading, once your charges are settled.`, `يستلمه${s.broker ? ` ${whoAr(s.broker)}` : ""} مقابل الضمان الملاحي ${sg.ref} من ${sg?.bank ? sgBank : "بنكه"}، بدلاً من أصل سند الشحن، بعد تسوية رسومكم.`),
+      body: tx(`${s.broker ? name(s.broker) : "It"} collects it against ${sg?.bank ? owns(sgBank) : "its bank's"} shipping guarantee ${sg.ref}, in place of ${anOriginal(s).en}, once your charges are settled.`, `يستلمه${s.broker ? ` ${whoAr(s.broker)}` : ""} مقابل الضمان الملاحي ${sg.ref} من ${sg?.bank ? sgBank : "بنكه"}، بدلاً من ${anOriginal(s).ar}، بعد تسوية رسومكم.`),
       primary: { kind: "submit", key: i.key, label: tx("Submit", "قدّموا") }, secondary: { kind: "sheet", key: i.key, label: tx("What it needs", "ما يحتاجه") } };
     // what the carrier's agent gives, while no agent is named: the importer or its broker collects it there and adds it
     const fromCarrier = !i.question && (isBroker || isImporter) && st.rules.find((r) => r.id === i.rule)?.owner === "agent";
@@ -2431,7 +2437,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     // (a certificate the credit doesn't call for goes to the importer direct)
     const certs = banks ? mine.filter((t) => !bankCalls(st, s).includes(t)) : mine;
     const also = banks && certs.length ? originalsWhat(s, { bills: false, certs }) : undefined;
-    const direct = also ? { en: `, and send ${name(s.importer)} ${also.en} by courier, as the port accepts only originals`, ar: `، وترسلون إلى ${name(s.importer)} ${also.ar} بالبريد السريع، إذ لا تُقبل في المنفذ إلا أصولاً` } : { en: "", ar: "" };
+    const direct = also ? { en: `, and send ${name(s.importer)} ${also.en} by courier, as customs accepts only originals`, ar: `، وترسلون إلى ${name(s.importer)} ${also.ar} بالبريد السريع، إذ لا تُقبل في المنفذ إلا أصولاً` } : { en: "", ar: "" };
     // (in the order things happen: what it waits on, what Sila then does, what the seller does after)
     if (banks && s.bank) {
       // (an eBL by its own name, as the next sentence says it: "issues its bill of lading … pass the eBL", run L12, D474)
@@ -2449,7 +2455,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     return s.mode === "land"
       ? loaded ? tx(`Your documents are in. ${upperFirst(what.en)} ${certs.length === 1 ? "travels" : "travel"} with the truck.`, `مستنداتكم مقدّمة، و${what.ar} ترافق الشاحنة.`)
         : tx(`Your documents are in. ${upperFirst(what.en)} ${certs.length === 1 ? "travels" : "travel"} with the truck when the goods are loaded${when}.`, `مستنداتكم مقدّمة، و${what.ar} ترافق الشاحنة عند تحميل البضاعة${when}.`)
-      : tx(`Your documents are in. Once the goods are loaded${when}, send ${name(s.importer)} ${what.en} by courier, as the port accepts ${certs.length === 1 ? "it" : "them"} only as ${certs.length === 1 ? "an original" : "originals"}.`, `مستنداتكم مقدّمة. بعد تحميل البضاعة${when}، أرسلوا إلى ${name(s.importer)} ${what.ar} بالبريد السريع، إذ لا تُقبل في المنفذ إلا أصولاً.`);
+      : tx(`Your documents are in. Once the goods are loaded${when}, send ${name(s.importer)} ${what.en} by courier, as customs accepts ${certs.length === 1 ? "it" : "them"} only as ${certs.length === 1 ? "an original" : "originals"}.`, `مستنداتكم مقدّمة. بعد تحميل البضاعة${when}، أرسلوا إلى ${name(s.importer)} ${what.ar} بالبريد السريع، إذ لا تُقبل في المنفذ إلا أصولاً.`);
   }
   // the originals on paper, by courier or with the truck, once the scans are in (through the banks, presenting them is
   // sending them)
@@ -2458,7 +2464,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     const what = originalsWhat(s, owedOriginals);
     return { tone: "do", title: tx(`Send the originals to ${name(owedOriginals.to)}`, `أرسلوا الأصول إلى ${name(owedOriginals.to)}`),
       body: owedOriginals.how === "truck" ? tx(`${upperFirst(what.en)} ${!owedOriginals.bills && owedOriginals.certs.length === 1 ? "travels" : "travel"} with the truck. Record it here once ${!owedOriginals.bills && owedOriginals.certs.length === 1 ? "it is" : "they are"} on board.`, `${what.ar} ترافق الشاحنة. سجّلوا ذلك هنا عند تسليمها للسائق.`)
-        : tx(`Send ${what.en} by courier, as ${owedOriginals.bills ? (s.mode === "land" ? "one is handed in to take delivery of the goods" : `one is handed to ${s.agent ? name(s.agent) : agentOf(me.st, s).en} for the delivery order`) : (owedOriginals.certs.length === 1 ? "the port accepts it only as an original" : "the port accepts them only as originals")}. Record the courier and tracking number here.`, `أرسلوا ${what.ar} بالبريد السريع، إذ ${owedOriginals.bills ? (s.mode === "land" ? "يُسلَّم أحدها لاستلام البضاعة" : `يُسلَّم أحدها إلى ${s.agent ? name(s.agent) : agentOf(me.st, s).ar} لإذن التسليم`) : "لا تُقبل في المنفذ إلا أصولاً"}. سجّلوا شركة البريد ورقم التتبع هنا.`),
+        : tx(`Send ${what.en} by courier, as ${owedOriginals.bills ? (s.mode === "land" ? "one is handed in to take delivery of the goods" : `one is handed to ${s.agent ? name(s.agent) : agentOf(me.st, s).en} for the delivery order`) : (owedOriginals.certs.length === 1 ? "customs accepts it only as an original" : "customs accepts them only as originals")}. Record the courier and tracking number here.`, `أرسلوا ${what.ar} بالبريد السريع، إذ ${owedOriginals.bills ? (s.mode === "land" ? "يُسلَّم أحدها لاستلام البضاعة" : `يُسلَّم أحدها إلى ${s.agent ? name(s.agent) : agentOf(me.st, s).ar} لإذن التسليم`) : "لا تُقبل في المنفذ إلا أصولاً"}. سجّلوا شركة البريد ورقم التتبع هنا.`),
       primary: { kind: "link", href: "#originals", label: tx(!owedOriginals.bills && owedOriginals.certs.length === 1 ? "Record sending it" : "Record sending them", "سجّلوا الإرسال") }, secondary: message(counterpart) };
   }
   { const p = bankPlan(); if (p) return p; }
@@ -2505,7 +2511,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
   { const p = verifyStep(); if (p) return p; }
   // the shipping agent, the goods in, outside the banks: the delivery order is collected with an original, still on its way
   if (me.org.id === s.agent && later.some((i) => i.owner === me.org.id && i.type === "DO") && billsAwaited(s) && hasArrived(s, now)) return { tone: "wait",
-    title: tx("Waiting for an original bill of lading", "بانتظار أصل سند الشحن"),
+    title: tx(`Waiting for ${anOriginal(s).en}`, `بانتظار ${anOriginal(s).ar}`),
     body: tx(`The original bills of lading are on their way to ${name(s.importer)}${s.originalsSent?.courier ? ` by ${s.originalsSent.courier}` : ""}. ${name(s.broker ?? s.importer)} collects the delivery order from you against one of them, endorsed by ${name(s.importer)}.`,
       `أصول سند الشحن في طريقها إلى ${name(s.importer)}${s.originalsSent?.courier ? ` عبر ${s.originalsSent.courier}` : ""}. ويستلم ${whoAr(s.broker ?? s.importer)} إذن التسليم منكم مقابل أحدها مظهّراً من ${name(s.importer)}.`),
     primary: message(s.broker ?? s.importer) };
@@ -2519,7 +2525,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
         const tr = s.checklist.find((i) => TRANSPORT_ITEMS.includes(i.type) && isOpen(i) && !i.doc);
         return tr ? tx(`Your next document is ${doc(next)}, once ${doc(tr)} is in.`, `مستندكم التالي ${doc(next)}، بعد ورود ${doc(tr)}.`)
           : heldByBank(s) ? tx(`Your next document is ${doc(next)}, once ${name(s.bankHold!.bank)} releases the goods to ${name(s.importer)}.`, `مستندكم التالي ${doc(next)}، بعد أن يفرج ${name(s.bankHold!.bank)} عن البضاعة إلى ${name(s.importer)}.`)
-          : billsAwaited(s) ? tx(`Your next document is ${doc(next)}, once ${name(s.importer)} hands in an original bill of lading.`, `مستندكم التالي ${doc(next)}، بعد أن يسلّمكم المستورد ${name(s.importer)} أصل سند الشحن.`)
+          : billsAwaited(s) ? tx(`Your next document is ${doc(next)}, once ${name(s.importer)} hands in ${anOriginal(s).en}.`, `مستندكم التالي ${doc(next)}، بعد أن يسلّمكم المستورد ${name(s.importer)} ${anOriginal(s).ar}.`)
           : tx(`Your next document is ${doc(next)}.`, `مستندكم التالي ${doc(next)}.`);
       })()
       // (a document made from another, such as a credit from its application's papers, waits for that one, not the loading)
