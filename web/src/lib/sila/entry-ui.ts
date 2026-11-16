@@ -45,7 +45,6 @@ export const ENTRY_UI = {
   entitlementNumberFromTheBarcode: b("Entitlement number (from the barcode)", "رقم الاستحقاق (من الباركود)"),
   expires: b("Expires", "تاريخ الانتهاء"),
   expiry: b("Expiry", "تاريخ الانتهاء"),
-  forFoodItGivesEach: b("for food it gives each item's batch and expiry date", "تذكر للأغذية تشغيلة كل صنف وتاريخ انتهائه"),
   form: b("Form", "النموذج"),
   freightToKuwait: b("Freight to Kuwait", "أجور الشحن حتى الكويت"),
   gccCertificateOfOrigin: b("GCC certificate of origin", "شهادة منشأ خليجية"),
@@ -56,7 +55,6 @@ export const ENTRY_UI = {
   grossKg: b("Gross kg", "القائم كغ"),
   grossWeightKg: b("Gross weight, kg", "الوزن القائم، كغ"),
   hsCode: b("HS code", "رمز النظام المنسق"),
-  inAPartialShipmentThe: b("in a partial shipment the packing list shows which of the invoice's goods this shipment carries", "في الشحنة الجزئية تبيّن قائمة التعبئة أيّ بضاعة الفاتورة تحملها هذه الشحنة"),
   incoterm: b("Incoterm", "شرط التسليم"),
   incotermAndPlace: b("Incoterm and place", "شرط التسليم والمكان"),
   inspectedOn: b("Inspected on", "تاريخ الفحص"),
@@ -87,7 +85,6 @@ export const ENTRY_UI = {
   modelsItApproves: b("Models it approves", "الطرازات المعتمدة"),
   modelsItCovers: b("Models it covers", "الطرازات التي يشملها"),
   modelsItLists: b("Models it lists", "الطرازات الواردة فيها"),
-  needed: b("Needed:", "تلزم:"),
   neededUnlessEveryLineAbove: b("Needed, unless every line above gives its origin.", "تلزم، ما لم يذكر كل بند أعلاه منشأه."),
   neededUnlessEveryLineAbove2: b("Needed, unless every line above gives its packages, net weight and gross weight, and the invoice its shipping marks.", "تلزم، ما لم يذكر كل بند أعلاه طروده ووزنه الصافي والقائم، وتذكر الفاتورة علامات الشحن."),
   netKg: b("Net kg", "الصافي كغ"),
@@ -139,7 +136,6 @@ export const ENTRY_UI = {
   theInvoiceCanStandIn: b("The invoice can stand in for either (Customs Instruction 43/2024).", "يمكن أن تقوم الفاتورة مقام أيٍّ منهما (التعليمات الجمركية 43/2024)."),
   theInvoiceCanStandInForIt: b("The invoice can stand in for it (Customs Instruction 43/2024).", "يمكن أن تقوم الفاتورة مقامها (التعليمات الجمركية 43/2024)."),
   theIssuingBank: b("The issuing bank", "البنك المصدر"),
-  theLetterOfCreditCalls: b("the letter of credit calls for it", "يطلبها الاعتماد المستندي"),
   tickIfThisInvoiceCovers: b("Tick if this invoice covers more goods than this shipment carries, the rest shipping separately.", "حدّدوها إذا كانت الفاتورة تشمل بضاعة أكثر مما تحمله هذه الشحنة، ويُشحن الباقي على حدة."),
   // (the bank's request is for payment, or under documents against acceptance for acceptance of the draft: the label
   // names the one it is; it read "To pay or accept by" on both, audit of 15 November)

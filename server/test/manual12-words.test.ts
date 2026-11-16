@@ -332,3 +332,79 @@ describe("documents' names listed: each after the first in lower case, and lists
     expect(docs.split(", ").slice(1).every((x) => /^[a-z]/.test(x) || /^[A-Z]{2,}/.test(x))).toBe(true);
   });
 });
+
+describe("the packing list's note on a file that keeps it says why, never \"not needed where…\" (D680, manual run 6 M83)", () => {
+  it("food: \"Needed: for food it gives each item's batch and expiry date\"; goods the invoice can stand in for: the rule", () => {
+    const rule = st.rules.find((r) => r.id === "B-PL")!;
+    const meat = open({ country: "SA", mode: "land", post: "nuwaiseeb", codes: ["020230900000"], billKind: undefined, incoterm: "DAP Al-Rai" });
+    const note = ruleNote(rule, file(meat), st);
+    expect(note.en).toBe("Packages and weights per line, stamped. Needed: for food it gives each item's batch and expiry date");
+    expect(note.ar).toBe("الطرود والأوزان لكل بند، مختومة. تلزم: تذكر للأغذية تشغيلة كل صنف وتاريخ انتهائه");
+    const lamps = open();
+    expect(ruleNote(rule, file(lamps), st).en).toMatch(/^Packages and weights per line, stamped\. Not needed where the invoice gives/);
+  });
+});
+
+describe("a supplier's list takes its documents in the order its next step does (D681, manual run 6 M84)", () => {
+  it("the road consignment note, due before arrival, after the certificates due before shipping, as the step's \"Then …\"", async () => {
+    const { askedList } = await import("@core/file-page");
+    const id = open({ country: "SA", mode: "land", post: "nuwaiseeb", codes: ["020230900000"], billKind: undefined, incoterm: "DAP Al-Rai" });
+    send(id, "PROFORMA", {});
+    const s = file(id);
+    const types = askedList(st, s, s.exporter, Date.parse(AT)).items.map((i) => i.type);
+    expect(types.slice(0, 2)).toEqual(["PROFORMA", "INV"]);
+    expect(types.indexOf("CMR")).toBeGreaterThan(Math.max(types.indexOf("HEALTH"), types.indexOf("HALAL"), types.indexOf("COO")));
+  });
+});
+
+describe("a GCC certificate of origin a chamber issued stays to be shown: the agreement asks the State's government agency (D682, manual run 6 M85)", () => {
+  it("\"Qassim Chamber of Commerce\" leaves the form open, with its reason; the ministry's passes", async () => {
+    const { originClaim } = await import("@core/engine");
+    const form = (issuer: string) => {
+      const id = open({ country: "SA", mode: "land", post: "nuwaiseeb", codes: ["020230900000"], billKind: undefined, incoterm: "DAP Al-Rai" });
+      send(id, "PROFORMA", {});
+      send(id, "INV", {});
+      send(id, "COO", { number: "GCC-26-1", form: "gcc", issuedIn: "SA", issuingBody: issuer, producerName: "Qassim Valley Meat Processing Co." });
+      return originClaim(st, file(id))!.proofs.find((p) => p.key === "form")!;
+    };
+    const chamber = form("Qassim Chamber of Commerce");
+    expect(chamber.state).toBe("open");
+    expect(chamber.detail!.en).toBe("GCC-26-1, issued by Qassim Chamber of Commerce: a chamber of commerce, not a government agency");
+    expect(form("Ministry of Industry and Mineral Resources").state).toBe("ok");
+  });
+});
+
+describe("a sentence's article before an abbreviation is lower case inside a sentence (D683, manual run 6 M86)", () => {
+  it("\"Not shown: a GCC certificate of origin…\", never \"A GCC\"; names and abbreviations keep theirs", async () => {
+    const { lowerFirst } = await import("../../web/src/lib/i18n");
+    expect(lowerFirst("A GCC certificate of origin, authenticated by the producing State's competent government agency")).toMatch(/^a GCC certificate/);
+    expect(lowerFirst("GCC certificate of origin")).toBe("GCC certificate of origin");
+    expect(lowerFirst("A.P. Moller-Maersk")).toBe("A.P. Moller-Maersk");
+    expect(lowerFirst("Saudi Arabia")).toBe("Saudi Arabia");
+  });
+});
+
+describe("the originals sent: said as what went and how, and a heading never left over nothing (D684, manual run 6 M92)", () => {
+  it("\"The original health certificate and the original halal certificate went with the truck (…) on …\"", async () => {
+    const { originalsCardWords } = await import("@core/link-words");
+    const id = open({ country: "SA", mode: "land", post: "nuwaiseeb", codes: ["020230900000"], billKind: undefined, incoterm: "DAP Al-Rai" });
+    send(id, "PROFORMA", {}); send(id, "INV", {});
+    for (const t of ["HEALTH", "HALAL"]) if (file(id).checklist.some((i) => i.type === t)) send(id, t, {});
+    const cmr = item(id, "CMR");
+    FORM.submitDocument(st, actor(cmr.owner), id, cmr.key, pdf(`CMR-${id}`), "link", { dates: { etd: "2026-11-16", eta: "2026-11-17" } }, { number: "NCF-CMR-26-07714" });
+    const s = file(id);
+    s.originalsSent = { at: AT, by: actor(s.exporter).person, ref: "NCF-CMR-26-07714" } as never;
+    const w = originalsCardWords(st, s, s.exporter);
+    expect(w?.sent?.en).toMatch(/^The original health certificate and the original halal certificate went with the truck \(NCF-CMR-26-07714\) on /);
+    expect(w?.sent?.ar).toMatch(/أُرسلت مع الشاحنة \(NCF-CMR-26-07714\)/);
+  });
+  it("a block whose line the page already said, with nothing else of its own, is not shown", async () => {
+    const { onePage } = await import("@core/page");
+    const said = { en: "Sent 16 Nov 2026 · NCF-CMR-26-07714", ar: "أُرسلت في 16 نوفمبر 2026 · NCF-CMR-26-07714" };
+    const out = onePage([
+      { id: "what it is asked for", shown: true, title: { en: "Asked of you", ar: "المطلوب منكم" }, rows: [{ heading: { en: "Road consignment note (CMR)", ar: "إشعار الشحن البري" }, line: said }] },
+      { id: "the originals it sends", shown: true, title: { en: "The originals for Bayan Foods Trading", ar: "الأصول إلى بيان" }, line: { en: "Sent (NCF-CMR-26-07714) on 16 Nov 2026.", ar: "أُرسلت (NCF-CMR-26-07714) في 16 نوفمبر 2026." } },
+    ] as never, [], []);
+    expect(out[1].shown).toBe(false);
+  });
+});

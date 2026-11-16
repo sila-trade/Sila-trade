@@ -363,8 +363,12 @@ const PROFORMA_NOTE: Partial<Record<Payment, Bi>> = {
 const SWB_NOTE: Bi = { en: "Not a document of title and not negotiable: the goods are delivered to the consignee it names, the Kuwaiti licence holder, without an original. Shows the on-board note", ar: "ليس مستند ملكية ولا يُتداول: تُسلَّم البضاعة إلى المرسل إليه المسمّى فيه، صاحب الترخيص الكويتي، دون نسخة أصلية. ويبيّن تأشيرة الشحن" };
 /** A rule's note as it reads on a file: the note of the requirement its goods meet, where only one does (askedHere); the
  * proforma's, by how the file is paid for. */
-export function ruleNote(r: Pick<Rule, "law" | "note"> & Partial<Pick<Rule, "id">>, s?: Pick<Shipment, "lines" | "mode" | "origin"> & Partial<Pick<Shipment, "payment" | "billKind">>): Bi {
+export function ruleNote(r: Pick<Rule, "law" | "note"> & Partial<Pick<Rule, "id">>, s?: Pick<Shipment, "lines" | "mode" | "origin"> & Partial<Pick<Shipment, "payment" | "billKind">>, st?: Pick<State, "docs">): Bi {
   if (r.id === "P-PROFORMA" && s?.payment && PROFORMA_NOTE[s.payment]) return PROFORMA_NOTE[s.payment]!;
+  // a packing list the file keeps whatever the invoice gives (food, a credit calling for it): its reason, never the rule's
+  // "not needed where the invoice gives…" (manual run 6, M83)
+  const kept = r.id === "B-PL" && s && st && "id" in s ? packingKept(st, s as Shipment) : undefined;
+  if (kept) return renderBi(msg("pl.noteKept", { needed: { msg: msg("pl.needed", { why: { key: kept }, credit: { docType: "LC" } }) } }));
   // a sea waybill has no originals and is never to order: the bill's note isn't its own (a line read "Shows the number
   // of originals… to order and endorsed" on a sea waybill, 7 November)
   if (r.id === "M-BL" && s?.billKind === "swb") return SWB_NOTE;
@@ -2243,6 +2247,11 @@ export function originClaim(st: Pick<State, "docs" | "orgs">, s: Shipment) {
       : b("An Arab certificate of origin under GAFTA's rules of origin", "شهادة منشأ عربية وفق قواعد المنشأ لمنطقة التجارة الحرة العربية الكبرى"),
     ...(!coo ? { state: "missing" as const }
       : coo.form !== group ? { state: "fails" as const, detail: b(`${coo.number} is ${coo.form === "gcc" ? "a GCC certificate" : coo.form === "arab" ? "an Arab certificate" : "a general certificate of origin"}`, `${coo.number} ${coo.form === "gcc" ? "شهادة خليجية" : coo.form === "arab" ? "شهادة عربية" : "شهادة منشأ عامة"}`) }
+        // a GCC certificate a chamber of commerce issued: the agreement asks the State's government agency (UEA Art. 3.2;
+        // the sheet says so, guide.ts cooIssuer, D458), so it stays to be shown; customs decides whether it takes it
+        // (manual run 6, M85)
+        : group === "gcc" && coo.issuingBody && CHAMBER_NAME.test(`${coo.issuingBody.en} ${coo.issuingBody.ar}`) ? { state: "open" as const,
+          detail: renderBi(msg("origin.chamberIssued", { number: { code: coo.number ?? "" }, issuer: { text: coo.issuingBody } })) }
         : { state: "ok" as const, detail: b(`${coo.number}${coo.issuingBody ? `, ${coo.issuingBody.en}` : ""}`, `${coo.number}${coo.issuingBody ? `، ${coo.issuingBody.ar}` : ""}`) }) });
   // issued in the State the goods are of
   if (coo) proofs.push({ key: "issued", cite: group === "gcc" ? uea("3.2") : roo,
@@ -2277,6 +2286,10 @@ export function originClaim(st: Pick<State, "docs" | "orgs">, s: Shipment) {
     problems: bad.map(said), cautions: unsure.map(said),
     state: !coo ? ("pending" as const) : bad.length ? ("fail" as const) : unsure.length ? ("warn" as const) : ("pass" as const) };
 }
+
+/** A chamber of commerce by its name ("Qassim Chamber of Commerce", "غرفة الشرقية"): never the government agency a GCC
+ * certificate of origin comes from. */
+const CHAMBER_NAME = /\bchambers?\b|غرفة/i;
 
 /**
  * The claim in a line, from its parts: the goods and where they're of, the rule, what isn't shown and why (for a list of
@@ -2846,7 +2859,10 @@ export function readDocument(
     case "COO": {
       // a GCC or Arab certificate, for goods of those origins, names the exporter as the producer
       const where = lines[0]?.origin ?? s.origin.country, group = originGroup(where);
-      return { ...base, lines, legalised: !flaws.includes("legalisation"), issuingBody: CHAMBER[where] ?? b("Chamber of commerce", "غرفة التجارة"),
+      // (a GCC certificate from the State's government agency, never a chamber: UEA Art. 3.2, guide.ts cooIssuer)
+      const issuer = group === "gcc" ? (where === "SA" ? b("Ministry of Industry and Mineral Resources", "وزارة الصناعة والثروة المعدنية") : b("Ministry of Commerce and Industry", "وزارة التجارة والصناعة"))
+        : CHAMBER[where] ?? b("Chamber of commerce", "غرفة التجارة");
+      return { ...base, lines, legalised: !flaws.includes("legalisation"), issuingBody: issuer,
         form: group === "other" ? "general" : group, issuedIn: where, ...(group !== "other" ? { producer: s.exporter } : {}), ...opts.extra };
     }
     case "EXPORTDECL": {

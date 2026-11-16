@@ -170,7 +170,9 @@ export const owns = (name: string) => (/s$/i.test(name) ? `${name}'` : `${name}'
 // (a body's name before its initials keeps its capitals: "Ministry of Health (MOH) clearance", "Environment Public
 // Authority (EPA) approval"; "Safety data sheet (SDS)" is no name)
 const BODY = /^[A-Z][a-z]+(?: (?:of|and|for|the|[A-Z][a-z]+))* [A-Z][a-z]+ \([A-Z][A-Za-z]+\)/;
-export const lowerFirst = (name: string) => (/^[A-Z][a-z]/.test(name) && !/^(Arab|Kuwait|Islamic|Gulf|European|Chinese|Indian|Saudi|Emirati|Turkish|Egyptian|Iraqi)\b/.test(name) && !BODY.test(name) ? `${name.charAt(0).toLowerCase()}${name.slice(1)}` : name);
+// (the article "A" before an abbreviation is a word like any other: "a GCC certificate", never "Not shown: A GCC
+// certificate"; manual run 6, M86)
+export const lowerFirst = (name: string) => ((/^[A-Z][a-z]/.test(name) || /^A\s/.test(name)) && !/^(Arab|Kuwait|Islamic|Gulf|European|Chinese|Indian|Saudi|Emirati|Turkish|Egyptian|Iraqi)\b/.test(name) && !BODY.test(name) ? `${name.charAt(0).toLowerCase()}${name.slice(1)}` : name);
 export const upperFirst = (s: string) => (s ? `${s.charAt(0).toUpperCase()}${s.slice(1)}` : s);
 /**
  * A list as one sentence says it, in both languages: "A, B and C", "A وB وC". `things`: the items are common nouns

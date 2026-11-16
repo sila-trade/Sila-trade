@@ -1,7 +1,7 @@
 import { type Bi, lowerFirst, listIn } from "../i18n";
 import { homeAt, kwDay } from "../format";
 import { triggerText } from "./regulation/words";
-import { AGENT_ISSUES, fromFiling, isActionable, isDeclared, isOpen, issuerOf, orderOf, preparable, hasArrived, UNNAMED_AGENT } from "./engine";
+import { AGENT_ISSUES, cmpDate, fromFiling, isActionable, isDeclared, isOpen, issuerOf, orderOf, preparable, hasArrived, UNNAMED_AGENT } from "./engine";
 import { agencyNames, agencyRef } from "./tariff";
 import { GOODS, MODE, PERMIT_DOCS, TRANSPORT_ITEMS } from "./catalog";
 import { modeTerms } from "./mode-words";
@@ -106,6 +106,14 @@ const ARRIVAL: DocType[] = AGENT_ISSUES;
 export const stepRank = (i: Pick<ChecklistItem, "type"> & Partial<Pick<ChecklistItem, "addedBy" | "due">>): number =>
   PAPERS.includes(i.type) ? 8 : i.type === "PROFORMA" ? 1 : APPROVALS.includes(i.type) && i.due === "before_shipping" ? 2
     : CREDIT.includes(i.type) || i.addedBy === "bank" ? 3 : APPROVALS.includes(i.type) ? 5 : TRANSPORT.includes(i.type) || i.type === "FREIGHT" ? 6 : i.type === "BOE" ? 6.5 : ARRIVAL.includes(i.type) ? 7 : 4;
+/**
+ * The order a party sends its documents in, the one its next step and its list both follow: the earliest deadline
+ * first, one not known yet (its dates aren't) last; at the same date, by step; at the same step, the commercial invoice
+ * first (it says whether the packing list and the certificate of origin are still asked, Customs Instruction 43/2024).
+ * A list that put the CMR, due before arrival, among documents due before shipping read apart from the step above it
+ * (manual run 6, M84).
+ */
+export const byDue = (a: ChecklistItem, b: ChecklistItem) => cmpDate(a.dueAt, b.dueAt) || stepRank(a) - stepRank(b) || Number(b.type === "INV") - Number(a.type === "INV");
 /**
  * Under a credit or paid in advance, the permits the goods need before they ship: the importer gets them, with the
  * seller's proforma, before it asks its bank for the credit or sends the money.

@@ -149,12 +149,16 @@ export function onePage(blocks: PageBlock[], names: string[], things: string[]):
     const words = !!(b.title || b.line || b.text?.length);
     const title = b.title && !heard(b.title) && left(b.title) ? b.title : undefined;
     const line = left(b.line), text = (b.text ?? []).map(left).filter((t): t is Bi => !!t);
+    // (its line said by a block above it, not dropped for its own words)
+    const saidAbove = !!b.line && !line && said.en.length > 0;
     const out: PageBlock = { ...b, title, line, text: text.length ? text : undefined };
     // (said now, for what comes below it: its words, its rows, and its steps as the page shows them)
     hear(title); hear(line); text.forEach(hear);
     for (const r of b.rows ?? []) { if (r.sentence) hear(r.heading); hear(r.line); r.more?.forEach(hear); }
     for (const x of b.steps ?? []) { const v = stepSeen(x); hear(v.heading); v.line.forEach(hear); }
-    const shows = !words || !!(title || line || text.length || b.rows?.length || b.steps?.length || b.act);
+    // (a heading whose line the page had already said is no card of its own: "The originals for Bayan Foods Trading" over
+    // nothing; manual run 6, M92)
+    const shows = !words || !!((title && !saidAbove) || line || text.length || b.rows?.length || b.steps?.length || b.act);
     return shows ? out : { ...out, shown: false };
   });
 }

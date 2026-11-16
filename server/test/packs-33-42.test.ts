@@ -52,7 +52,7 @@ const invoice = (id: string, f: F, o: { tag?: string; model?: boolean; prices?: 
   return send(id, sup, "INV", { number: o.number ?? f.invoiceNo, date: f.dates.inv, currency: f.currency, incoterm: rule(f), total: o.total ?? Math.round(ln.reduce((a, l) => a + l.value, 0) * 100) / 100, marks: f.marks, lines: ln, ...pay, ...o.more }, o.tag ?? "INV");
 };
 const coo = (id: string, f: F, o: { number?: string; form?: string; date?: string; tag?: string; ls?: F[] } = {}) =>
-  send(id, sup, "COO", { number: o.number ?? f.coo.number, date: o.date ?? f.dates.coo ?? f.dates.inv, form: o.form ?? "gcc", issuedIn: "SA", issuingBody: f.coo?.chamber ?? "غرفة الشرقية", producerName: f.producer.ar, lines: lines(o.ls ?? f.lines) }, o.tag ?? "COO");
+  send(id, sup, "COO", { number: o.number ?? f.coo.number, date: o.date ?? f.dates.coo ?? f.dates.inv, form: o.form ?? "gcc", issuedIn: "SA", issuingBody: f.coo?.chamber ?? "وزارة الصناعة والثروة المعدنية", producerName: f.producer.ar, lines: lines(o.ls ?? f.lines) }, o.tag ?? "COO");
 const LINE = "pearl";
 const bankId = () => Object.values(st.orgs).find((o) => o.kind === "bank")!.id;
 const has = (id: string, t: string) => file(id).checklist.some((i) => i.type === t && !i.doc);
@@ -308,7 +308,7 @@ describe("packs 33 to 42 through Sila's rules", () => {
     const docs = (id: string, p: F, prices: Record<number, number> = {}) => {
       invoice(id, { ...f, invoiceNo: p.invoiceNo, marks: p.marks, dates: p.dates }, { ls: p.lines, prices, more: { creditRef: f.credit.number }, tag: `inv-${p.invoiceNo}-${Object.keys(prices).length}` });
       if (has(id, "PL")) send(id, sup, "PL", { number: p.plNo, date: p.dates.inv, lines: lines(p.lines) }, `pl-${p.invoiceNo}`);
-      if (has(id, "COO")) coo(id, { ...f, coo: { chamber: "غرفة الشرقية" }, dates: p.dates }, { number: p.coo, ls: p.lines, tag: `coo-${p.invoiceNo}` });
+      if (has(id, "COO")) coo(id, { ...f, coo: { chamber: "وزارة الصناعة والثروة المعدنية" }, dates: p.dates }, { number: p.coo, ls: p.lines, tag: `coo-${p.invoiceNo}` });
     };
     const first = open(f, { mode: "sea", post: "shuwaikh", payment: "lc", billKind: "paper" });
     COMMANDS.answerOrder(st, sup, first, true);

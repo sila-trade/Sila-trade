@@ -5,6 +5,7 @@ import { detailedInvoice, isAsk, packingKept, statesOrigin, suppliersOf } from "
 import { ENTRY_UI } from "./entry-ui";
 import { PERIODS } from "./periods";
 import type { Shipment, State } from "./types";
+import { msg, renderBi } from "./msg";
 
 // What the form for a document's fields says (components/sila/entry.tsx): a bill made out to the shipper's order, the
 // producer a certificate names, the credit's presentation period and the documents it calls for, and a line's code
@@ -52,12 +53,12 @@ export function standsInBlock(st: Pick<State, "docs">, s: Shipment, value: Enter
   const weighed = detailedInvoice(value);
   // (why the file needs a packing list whatever the invoice gives)
   const why = value.partial ? "partial" : packingKept(st, s);
-  const kept = why === "partial" ? ENTRY_UI.inAPartialShipmentThe : why === "credit" ? ENTRY_UI.theLetterOfCreditCalls : why === "food" ? ENTRY_UI.forFoodItGivesEach : undefined;
+  const kept = why ? renderBi(msg("pl.needed", { why: { key: why }, credit: { docType: "LC" } })) : undefined;
   const rows = [
     ...(origin ? [{ name: DOC.COO.name, needless: stated, says: stated ? ENTRY_UI.notNeededEveryLineGives : ENTRY_UI.neededUnlessEveryLineAbove, standsIn: true }] : []),
     ...(packing ? [{
       name: DOC.PL.name, needless: !kept && weighed, standsIn: !kept,
-      says: kept ? b(`${ENTRY_UI.needed.en} ${kept.en}.`, `${ENTRY_UI.needed.ar} ${kept.ar}.`) : weighed ? ENTRY_UI.notNeededEveryLineGives2 : ENTRY_UI.neededUnlessEveryLineAbove2,
+      says: kept ? b(`${kept.en}.`, `${kept.ar}.`) : weighed ? ENTRY_UI.notNeededEveryLineGives2 : ENTRY_UI.neededUnlessEveryLineAbove2,
     }] : []),
   ];
   const can = rows.filter((r) => r.standsIn);

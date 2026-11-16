@@ -429,3 +429,49 @@ Findings so far:
 - M81 (minor, wording): the supplier's order read "Your documents: Proforma invoice, Commercial invoice, …": a
   documents' list built with the list builder but without its common-noun case. Six such lists now use it, and the
   guard counts a documents' list built without it (D678).
+- The supplier, by its link: the proforma, then the commercial invoice (its first file had an IBAN whose check digits
+  failed; the run's generator was put right and the invoice read again), the packing list, the GCC certificate of
+  origin, the health and halal certificates and the CMR, each read by Autofill and signed; then the originals recorded as
+  sent with the truck.
+- M82 (minor, reader): the invoice's bank and SWIFT code, read exactly from a typed "Bank details" box, were marked
+  "read with low confidence": a bank's name under that heading was capped below sure, and a code after "SWIFT" on its
+  own line likewise. A line that names a bank (bank, banque, banco, بنك, مصرف…) is as sure as its text; a SWIFT code its
+  letters prove (a real country in letters 5 and 6) is sure; a holder's line under the heading still goes to the sender
+  (D679).
+- M83 (minor, wording): the packing list's dialog on this food file read "Not needed where the invoice gives each line's
+  packages and gross and net weight, but for food, …": the rule's general note, without its stop. On a file that keeps
+  it, the note now says why: "Needed: for food it gives each item's batch and expiry date", from one catalogue message
+  the invoice form uses too (D680).
+- M84 (minor, order): the supplier's list put the CMR, due before arrival, between certificates due before shipping,
+  while its step said "Then the health certificate, the halal certificate and the CMR". Both now follow one order
+  (process.ts byDue) (D681).
+- M85 (practice, checks): a GCC certificate of origin issued by "Qassim Chamber of Commerce" passed the origin check as
+  duty-free, though the file's own sheet says a GCC State's government issues it (D458). Since January 2023 Saudi
+  Arabia's Ministry of Industry and Mineral Resources issues certificates of origin for national products, the GCC form
+  included. A GCC certificate a chamber issued now leaves the form open (a caution: customs decides whether it takes it).
+  The demo's fabricated GCC certificates, the tests', run 6's corrected copy and the owner's and Fawaz's packs (14, 17
+  to 42) now come from the ministry; pack 41's planted general certificate keeps its chamber. The packs already handed
+  out print chamber-issued GCC certificates: run on Test after this change, their origin check shows that caution
+  (D682).
+- M86 (minor, wording): "Not shown: A GCC certificate of origin…": the article before an abbreviation kept its capital
+  inside a sentence (i18n.ts lowerFirst) (D683).
+- M87 (minor, reader): the health certificate's issuer read "…Veterinary Services, Al-ME": its letterhead broke the name
+  at "Al-" over the issuer's two-letter mark beside "Qassim", and the run-on took the mark (D685).
+- M88 (minor, reader): the health certificate prints "Verify MEWA-QSM-VHC-26-08812" and the reference Kuwait requires
+  (PAFN Resolution 6/2023, Art. 19) was left empty: only "verification code/number" was read (D685).
+- M89 (minor, reader): the halal certificate's batches read only the first, as the server reads it (OCR merged with the
+  PDF's text): a quantity ending close to its batch ("12,000 kg QVM-FQ-2611-07") joined into one cell under two
+  headings. A goods row's cell is split where a word starts under the next heading (D686).
+- M90 (minor, reader): the halal certificate's issuer read as its producer: the letterhead's "Gulf Halal Certification
+  Centre" was no ministry, chamber or council, so a "Producer" value lower down won. A certifying body's name is read
+  from the letterhead as an authority's is (D686).
+- M91 (minor, reader): the CMR's vehicle box, "Truck 4721 RSB, reefer trailer 2290 KDS (Saudi Arabia)", read as the
+  trailer alone, then whole over the plate field's 40 characters; "Taken over" was not read as where it loaded. The plate
+  is read as its plates ("Truck 4721 RSB, trailer 2290 KDS"; a province in brackets kept, "(Erbil)"), and "Taken over"
+  is the place of taking over (D687).
+- M92 (minor, page): once the originals were recorded, the supplier's page showed "The originals for Bayan Foods
+  Trading" over nothing: the card's "Sent (NCF-CMR-26-07714) on 16 Nov 2026" read as said by the CMR's row above it.
+  The card now says what went and how ("The original health certificate and the original halal certificate went with
+  the truck (…) on …"), and a heading whose line the page had already said is no longer shown alone (D684).
+- Also: reader.test.ts still expected the invoice's fields without the maker run 5 added (D664); in the database lane,
+  so CI's release run would have failed on it. Expectation updated.

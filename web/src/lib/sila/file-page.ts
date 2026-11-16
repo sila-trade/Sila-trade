@@ -15,7 +15,7 @@ import { arrivedWords, brokerWaitsWords, dutyExemptWords, guideItemLine, industr
 import { onePage, pageNames, pageThings, type PageBlock, type PageStep } from "./page";
 export { pageNames, pageThings };
 import { canAcceptOrder, canAnswerOrderChange, canDate, canHandOver, canOpenAsked, canSendOriginals, canRecordGuarantee, canRecordIndustry, canNameForwarder, canSetCarriage, declinedOrder, industryLines, mustRegister, type Actor } from "./policy";
-import { stepsOf, stepTitle, UNNAMED_AGENT, type Step } from "./process";
+import { byDue, stepsOf, stepTitle, UNNAMED_AGENT, type Step } from "./process";
 import { amendmentNote, ownWarnings } from "./doc-words";
 import { askedByWords, askedDueWords, askedItemLine, askedWords, cameInWords, handedRowWords, declineAskedWords, handOverAskWords, draftCheckWords, lineIssuesWords, linkHeadWords, originalsCardWords } from "./link-words";
 import { releasedCard } from "./link-card";
@@ -447,7 +447,8 @@ export const preparedWords: Bi = b("Prepared, waiting for the licensed broker's 
 /**
  * What a party's link page lists as asked of it (party-screen.tsx, its "asked" card): everything it owes on the file,
  * its forwarder's too, in the order they are sent (the proforma, then the commercial invoice, which says whether the
- * packing list and the certificate of origin are still asked under Customs Instruction 43/2024, then the rest); under a
+ * packing list and the certificate of origin are still asked under Customs Instruction 43/2024, then the rest as its next
+ * step takes them, process.ts byDue); under a
  * credit the seller's wait on it, all but the proforma; what the list says; each document's line, the day most are due
  * said once above them.
  */
@@ -456,7 +457,7 @@ export function askedList(st: State, s: Shipment, org: string, now: number) {
   const creditWait = org === s.exporter && s.payment === "lc" && !creditConfirmed(st, s);
   const first = (i: ChecklistItem) => (i.type === "PROFORMA" ? 0 : i.type === "INV" ? 1 : 2);
   const owed = s.checklist.filter((i) => i.owner === org || sendsFor(s, { org, person: "" }, i));
-  const items = owed.filter((i) => (!creditWait || i.type === "PROFORMA") && !heldForAdvance(s, i) && !heldForProforma(s, i)).sort((a, b) => first(a) - first(b));
+  const items = owed.filter((i) => (!creditWait || i.type === "PROFORMA") && !heldForAdvance(s, i) && !heldForProforma(s, i)).sort((a, b) => first(a) - first(b) || byDue(a, b));
   // nothing asked yet: what its documents wait for (the payment, or the supplier's proforma invoice)
   const held = items.length ? undefined : owed.some((i) => heldForAdvance(s, i)) ? "advance" as const : owed.some((i) => heldForProforma(s, i)) ? "proforma" as const : undefined;
   const left = items.filter(isOpen).length, fixes = items.filter((i) => isOpen(i) && i.state === "needs_correction").length;
@@ -525,7 +526,7 @@ export function askedRowCard(st: State, s: Shipment, org: string, a: Actor, it: 
     // that doesn't certify the origin, O-COO-INV)
     needs: open && (rule || sheet) ? {
       label: ASKED.needs,
-      note: rule && (!sheet?.shows || rule.when.invoiceUncertified) ? ruleNote(rule, s) : undefined,
+      note: rule && (!sheet?.shows || rule.when.invoiceUncertified) ? ruleNote(rule, s, st) : undefined,
       preference: it.type === "BL" ? blPreference(s) : undefined,
       sheet: sheetTo(st, s, it.type, it.owner),
     } : undefined,

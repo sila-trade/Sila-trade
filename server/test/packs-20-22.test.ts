@@ -67,7 +67,7 @@ describe("packs 20 to 22 through Sila's rules", () => {
     invoice(id, f, { tag: "inv-v2" });
     expect(check(id, "math")[0]).toMatch(/^pass/);
     log(`20 asked: ${asked(id)}`);
-    coo(id, f, "JCC-GCC-26-11820", "غرفة جدة");
+    coo(id, f, "JCC-GCC-26-11820", "وزارة الصناعة والثروة المعدنية");
     send(id, sup, "BL", { number: f.bl, date: f.dates.bl, vessel: f.vessel, voyage: f.voyage, container: f.container, packages: f.packages, grossKg: f.gross, pol: "Jeddah", polCode: "SAJED", pod: "Shuwaikh Port", podCode: "KWSWK", consignee: "gulf" }, "BL", { etd: f.dates.bl, eta: f.dates.eta });
     // the importer names its shipping agent, which sends the delivery order from its link once the goods are in
     COMMANDS.correctDetails(st, imp, id, { agent: LINE });
@@ -87,7 +87,7 @@ describe("packs 20 to 22 through Sila's rules", () => {
     invoice(id, f, { batch: true });
     log(`21 asked: ${asked(id)}`);
     send(id, sup, "PL", { number: f.plNo, date: f.dates.inv, lines: lines(f, { batch: true }) });
-    coo(id, f, "ECC-GCC-26-40512", "غرفة الشرقية");
+    coo(id, f, "ECC-GCC-26-40512", "وزارة الصناعة والثروة المعدنية");
     send(id, sup, "HEALTH", { number: f.health.number, date: f.health.date, verifyRef: f.health.verify, produced: "2026-10-21", covers: { batches: ["KH-2610-01", f.health.wrongBatch] } }, "hc-v1");
     const v1 = check(id, "certificate-goods"); log(`21 v1 ${v1}`);
     expect(v1[0]).toMatch(new RegExp(`^fail: .*${f.health.wrongBatch}`));
@@ -131,7 +131,7 @@ describe("packs 20 to 22 through Sila's rules", () => {
     invoice(id, f);
     // (the credit lists the packing list: it is asked whatever the invoice gives)
     send(id, sup, "PL", { number: f.plNo, date: f.dates.inv, lines: lines(f) });
-    coo(id, f, "ECC-GCC-26-40588", "غرفة الشرقية");
+    coo(id, f, "ECC-GCC-26-40588", "وزارة الصناعة والثروة المعدنية");
     const ins = (late: boolean) => ({ number: f.insurance.number, date: late ? f.dates.insLate : f.dates.ins, currency: f.currency, total: f.insurance.sum, ...(late ? {} : { effective: f.dates.board }) });
     send(id, sup, "INSCERT", ins(true), "ins-v1");
     const v1 = check(id, "credit"); log(`22 v1 ${v1}`);

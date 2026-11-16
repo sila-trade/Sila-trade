@@ -17,13 +17,15 @@ import { garbled, hasText, pdfText, type TextLine } from "./text";
 // without a label, a date that could be read two ways, or one the OCR wasn't sure of, is marked for the sender to check.
 // Without the OCR a scan is unreadable and the sender types it. The sender checks every field either way.
 
-export const RULES_VERSION = "r41";
+export const RULES_VERSION = "r46";
 
 /** a cell's text, where it stands, and how sure the text itself is (1 for a PDF's own text; an OCR's own score for a scan) */
-type Cell = { s: string; x0: number; x1: number; c: number };
+type Cell = { s: string; x0: number; x1: number; c: number; ws?: { s: string; x0: number; x1: number }[] }; // (ws: its words, where they stand)
 type Row = { page: number; y: number; h: number; cells: Cell[]; text: string };
+/** A word only a bank's name carries ("Al Rajhi Bank", "Banque Misr", "Türkiye İş Bankası", "مصرف الراجحي"). */
+const BANK_WORD = /(?<!\p{L})(bank|banque|banca|banco|bancorp|banka|bankası|bankasi|sparkasse)(?!\p{L})|بنك|مصرف/iu;
 /** a value found with its label; `rest`: the cells after it on the same line (a total row's other amounts) */
-type Found = { s: string; conf: number; label?: string; rest?: string[]; inRun?: true };
+type Found = { s: string; conf: number; label?: string; rest?: string[]; inRun?: true; read?: number }; // (read: how sure the text itself is)
 
 /** A line's cells: its words, split where they stand apart as a table's cells do. */
 function cellsOf(l: TextLine): Cell[] {
@@ -45,8 +47,8 @@ function cellsOf(l: TextLine): Cell[] {
     // hand on Test, 8 November)
     const H = Math.max(w.h, prev?.h ?? 0);
     const apart = phrase ? (before && after ? gap > -w.h : gap > 2 && (before || after)) : gap > Math.max(3, H * 0.6) && (before && after || ((before || after) && gap > H * 0.9));
-    if (!prev || gap > cellGap || apart) out.push({ s: w.s.trim(), x0: w.x, x1: w.x + w.w, c: w.c ?? 1 });
-    else { const c = out[out.length - 1]; c.s = `${c.s}${gap > w.h * 0.15 && !c.s.endsWith(" ") ? " " : ""}${w.s}`.replace(/\s+/g, " ").trim(); c.x1 = w.x + w.w; c.c = Math.min(c.c, w.c ?? 1); }
+    if (!prev || gap > cellGap || apart) out.push({ s: w.s.trim(), x0: w.x, x1: w.x + w.w, c: w.c ?? 1, ws: [{ s: w.s.trim(), x0: w.x, x1: w.x + w.w }] });
+    else { const c = out[out.length - 1]; c.s = `${c.s}${gap > w.h * 0.15 && !c.s.endsWith(" ") ? " " : ""}${w.s}`.replace(/\s+/g, " ").trim(); c.x1 = w.x + w.w; c.c = Math.min(c.c, w.c ?? 1); c.ws?.push({ s: w.s.trim(), x0: w.x, x1: w.x + w.w }); }
   });
   // "Facture n°562044387", "Invoice #INV-1": the sign apart from the number it heads
   for (const c of out) c.s = c.s.replace(/(n[°º]|#)(?=[A-Za-z0-9])/g, "$1 ");
@@ -115,7 +117,7 @@ const LABEL: Partial<Record<Scalar, RegExp>> = {
   voyage: /^(voyage|voyage no\.?|voy\.? no\.?|voy\.?|voyage number|رقم الرحلة)$/,
   flight: /^(flights?|flight no\.?|flight number|flight \/ date|requested flight|routing \/ flights?|routing and flights?)$/,
   plate: /^(truck|truck no\.?|truck plate( no\.?)?|plate|plate no\.?|plate number|vehicle|vehicle no\.?|vehicle plate|vehicle registration|registration no\.?|registration plate|trailer no\.?|رقم اللوحة|رقم الشاحنة)$/,
-  pol: /^(port of loading|airport of departure|place of loading|place of receipt|place of taking over|place and date of taking over|taking over|place of taking over of the goods|loading port|pol|port de chargement|verladehafen|puerto de carga|yükleme limanı|ميناء الشحن)$/,
+  pol: /^(port of loading|airport of departure|place of loading|place of receipt|place of taking over|place and date of taking over|taking over|taken over|goods taken over|place of taking over of the goods|loading port|pol|port de chargement|verladehafen|puerto de carga|yükleme limanı|ميناء الشحن)$/,
   pod: /^(port of discharge|airport of destination|place of discharge|place of delivery|place designated for delivery|place of delivery of the goods|discharge port|destination|pod|port of destination|port de déchargement|löschhafen|puerto de descarga|boşaltma limanı|ميناء التفريغ|ميناء الوصول)$/,
   // (a block for both: "Exporter / producer", "Producer & exporter", "Exporter and manufacturer"; run D on Test, 10 November)
   producerName: /^(producer|(?:exporter|shipper)\s*(?:\/|&|and)\s*(?:producer|manufacturer)|(?:producer|manufacturer)\s*(?:\/|&|and)\s*(?:exporter|shipper)|name of producer|producer's name|producer's name and address|name and address of producer|manufacturer|manufacturer's name|name of manufacturer|name and address of manufacturer|fabricant|hersteller|productor|fabricante|üretici|المنتج|المنتِج|اسم المنتج|اسم المنتج وعنوانه|المنتج والمصدر|المصنع|الشركة المصنعة)$/,
@@ -243,7 +245,7 @@ function* everyLabeled(rows: Row[], re: RegExp, more = false, ok: (s: string) =>
         if (/^[/&]/.test(val)) { if (below && ok(below.s)) yield { s: below.s, conf: Math.min(0.85, below.c), label: cell.s }; break; }
         // a reference broken at its hyphen runs on under it ("Documentary credit STB-" over "ILC-26-007402")
         if (/-$/.test(val) && below && ok(val + below.s)) { yield { s: val + below.s, conf: Math.min(0.85, cell.c, below.c), label: lab, inRun: true }; break; }
-        if (ok(val)) yield { s: val, conf: Math.min(0.85, cell.c), label: lab, inRun: true };
+        if (ok(val)) yield { s: val, conf: Math.min(0.85, cell.c), label: lab, inRun: true, read: cell.c };
         // (a bare preposition whose words aren't its value, "to the order of the buyer", labels nothing under it either:
         // manual run M11 F107 took the next box, "Claims payable at", for the voyage's end)
         // (nor one whose words are a label and value of their own, "Issued by agent: Emilia Air Cargo Srl": the line under
@@ -313,6 +315,10 @@ const addressLine = (s: string) => ADDRESS.test(s) || /\bp\.?\s?o\.?\s*box\b/i.t
 /** A carrier's or forwarder's name, as its letterhead prints it. */
 const CARRIER = /\b(lines?|shipping|maritime|marine|container|navigation|logistics|freight|forwarding|express|airways|airlines?|air cargo|cargo|transport|carriers?)\b/i;
 const AUTHORITY = /\b(ministry|authority|administration|chamber|council|directorate|department|customs|municipality|agency|bureau|commission|central bank|court|registry|registrar|ihk|handelskammer|kammer|chambre|c[aá]mara|camera|odas[ıi]|cci)\b/i;
+/** a certifying body by its name ("Gulf Halal Certification Centre", "Halal Development Corporation", "Bureau of
+ * Inspection Services"): a letterhead's issuer as a ministry or a chamber is; the producer named lower down never is
+ * (manual run 6, M90: a halal certificate read as issued by its producer) */
+const CERTIFIER = /\b(certification|accreditation|inspection|testing)\s+(centre|center|body|bureau|services?|council|company|authority|institute|agency|board|department|division|corporation)\b|\bhalal\s+(\w+\s+)?(centre|center|council|authority|institute|agency|board|department|division|services?|committee|foundation|association|corporation)\b/i;
 /** a statement, not a name: "This certifies that…", "We hereby declare…", "The goods were inspected…" */
 const SENTENCE = /^(this|these|we|it is|the undersigned|hereby)\b|\b(is|are|was|were|has been|have been|certif(y|ies)|declare[sd]?)\b.*\.$/i;
 /** a certificate's certification box, by its heading ("13. Certification", "Certification by the issuing authority") */
@@ -510,8 +516,22 @@ function table(rows: Row[]): { cols: Col[]; body: Row[]; total?: Row } | undefin
   // the heading to the right of the description: a line running past it is prose under the table, not a description
   const edge = desc ? Math.min(...cols.map((c) => c.cell.x0).filter((x) => x > desc.x0 + 4), Infinity) : Infinity;
   const left = Math.min(...cols.map((c) => c.cell.x0));
+  // a cell running on under the next heading is two: split where a word starts under that heading, as a scan's words
+  // set close join ("12,000 kg QVM-FQ-2611-07" under Quantity and Batch: the batch column lost; manual run 6, M89)
+  const starts = cols.map((c) => c.cell.x0), split = new Map<Row, Row>();
+  const apart = (row: Row): Row => {
+    // (a goods row's cells only: a line of prose under the table, one run from under the description, stays whole)
+    if (!split.has(row)) split.set(row, { ...row, cells: row.cells.length < 2 ? row.cells : row.cells.flatMap((c) => {
+      const ws = desc && c.x0 <= desc.x0 + 6 ? [] : c.ws ?? [];
+      const cuts = ws.slice(1).map((w, i) => (starts.some((h) => h > c.x0 + 4 && h < c.x1 && ws[i].x1 <= h + 2 && w.x0 >= h - 4) ? i + 1 : -1)).filter((i) => i > 0);
+      if (!cuts.length) return [c];
+      return [0, ...cuts].map((from, k) => { const part = ws.slice(from, cuts[k] ?? ws.length);
+        return { s: part.map((w) => w.s).join(" "), x0: part[0].x0, x1: part[part.length - 1].x1, c: c.c, ws: part }; });
+    }) });
+    return split.get(row)!;
+  };
   for (let r = best + 1; r < rows.length && rows[r].page === rows[best].page; r++) {
-    const row = rows[r];
+    const row = apart(rows[r]);
     // the rest of a heading set over lines ("HS" over "code"): its second line carries no figures
     if (!body.length && row.cells.every((c) => !/\d/.test(c.s) && c.s.split(" ").length <= 2)) continue;
     // a wide gap after the rows ends the table
@@ -523,7 +543,7 @@ function table(rows: Row[]): { cols: Col[]; body: Row[]; total?: Row } | undefin
     // figures; manual run 2, 15 November: "1400" under the marks, "carton" under the description and "cartons" under the
     // packages on one row ended the table, and every line after the first was lost)
     const last = body[body.length - 1];
-    if (last && last === rows[r - 1] && wraps(cols, last, row, left)) { body.push(row); continue; }
+    if (last && last === apart(rows[r - 1]) && wraps(cols, last, row, left)) { body.push(row); continue; }
     // prose under the table: one run of words from the description's side across the next heading
     if (row.cells.length === 1 && row.cells[0].x0 < edge - 6 && row.cells[0].x1 > edge + 6 && !TOTAL_ROW.test(row.cells[0].s)) break;
     // or a sentence of its own after a gap, figure-less and ending on its full stop ("Goods exported from the Kingdom of
@@ -1143,7 +1163,10 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
   for (const k of ["bic", "payBic"] as const) if (asked(k)) {
     const BIC = /^[A-Z]{4}[A-Z]{2}[A-Z0-9]{2}([A-Z0-9]{3})?$/;
     const f = labeled(rows, LABEL.bic!, false, (x) => BIC.test(x.trim().toUpperCase()));
-    if (f) put(k, f.s.trim().toUpperCase(), f.conf);
+    // a code its label names and its letters prove (a bank's four, a real country's two: "SWIFT RJHISARI") is sure, as
+    // an IBAN its check digits prove is; only the text's own doubt stays (manual run 6, M82)
+    const v = f?.s.trim().toUpperCase();
+    if (f && v) put(k, v, COUNTRY[v.slice(4, 6)] ? Math.max(f.conf, Math.min(0.95, f.read ?? f.conf)) : f.conf);
   }
   // the seller's bank its bank details name, and the account there: an IBAN, or an account number of digits
   // (each as it runs on in its box: a bank's name and branch, or an IBAN printed in groups, often take two lines)
@@ -1162,7 +1185,10 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
       if (on) f = { ...f, s: `${at} ${on.s.trim()}`, conf: Math.min(f.conf, on.c) };
     }
     // (the box's next lines, its SWIFT code and account, are their own fields)
-    if (f) put("payBank", f.s.replace(/\s+(swift|bic|iban|a\/c|account)\b.*$/i, "").trim(), Math.min(0.85, f.conf));
+    // (a line under the heading that names no bank may be the account's holder: the sender checks it; one that names a
+    // bank, "Al Rajhi Bank, Buraydah", is as sure as its text: manual run 6, M82)
+    const name = f?.s.replace(/\s+(swift|bic|iban|a\/c|account)\b.*$/i, "").trim();
+    if (f && name) put("payBank", name, BANK_WORD.test(name) ? f.conf : Math.min(0.85, f.conf));
   }
   if (asked("payAccount")) {
     // an IBAN, or its head where the box wraps it after the bank code ("RO49 BDOB"), or an account number of digits
@@ -1207,11 +1233,12 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     // truck's: "Truck DMM 7319 · trailer" over "DMM 7320", run L9, D459)
     // (a vehicle box naming the truck and then its trailer, "Truck 4512 RSD, trailer" over "7731 RSD", is read whole, never
     // the trailer's plate alone: manual run M5 F54)
+    // (its trailer named by its kind, "Truck 4721 RSB, reefer trailer 2290 KDS", too: manual run 6, M91)
     // (who issued it is a name, never a sentence: a registry extract's "Business" box wrapping onto "carrier" took the
     // statement under it, "This certifies that the matters above are recorded…", for its issuer: manual run M6 F67; nor
     // the agent that issued it for the carrier, "Issued by agent: Emilia Air Cargo Srl", the airline at its head being the
     // carrier: manual run M7 F73)
-    const okK = k === "plate" ? (x: string) => /\d/.test(x) && (!/,/.test(x) || /^truck\b[^,]*\d[^,]*,\s*trailer\b/i.test(x.trim())) : k === "voyage" ? (x: string) => /\d/.test(x)
+    const okK = k === "plate" ? (x: string) => /\d/.test(x) && (!/,/.test(x) || /^truck\b[^,]*\d[^,]*,\s*(?:[\w-]+\s+){0,2}(?:semi-)?trailer\b/i.test(x.trim())) : k === "voyage" ? (x: string) => /\d/.test(x)
       : k === "issuingBody" ? (x: string) => !SENTENCE.test(x.trim()) && !/^(as\s+)?agents?\b/i.test(x.trim()) : undefined;
     let f = labeled(rows, LABEL[k]!, k === "plate", okK);
     if (!f) continue;
@@ -1248,6 +1275,11 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     // ("Issued by Nord Air Freight, as agent for the carrier": the capacity it signs in is no part of its name, and an
     // agent's name for the carrier's is for the sender to confirm)
     else if (k === "issuingBody") { const agent = /,?\s+(?:as\s+)?agents?\s+(?:for|of|on behalf of)\s+(?:the\s+)?(?:carrier|airline|master|shipper|owners?)\b.*$/i; put(k, f.s.replace(agent, "").trim(), agent.test(f.s) ? Math.min(0.7, f.conf) : f.conf); }
+    // (a vehicle box's plates, not its words about them: the trailer's kind and the country it is registered in, "Truck
+    // 4721 RSB, reefer trailer 2290 KDS (Saudi Arabia)", ran past what the plate field holds; manual run 6, M91)
+    // (a province in its brackets is the plate's own: "21 E 44817 (Erbil)")
+    else if (k === "plate") put(k, f.s.replace(/([,·]\s*)(?:[A-Za-z-]+\s+){1,2}((?:semi-)?trailer\b)/i, "$1$2")
+      .replace(/\s*\(([^()\d]+)\)\s*$/, (all, c: string) => (Object.values(COUNTRY).some((x) => x.en.toLowerCase() === c.trim().toLowerCase()) ? "" : all)).trim(), f.conf);
     else put(k, f.s, f.conf);
   }
   // a certificate's code to check it with its issuer, in its text: "Verify with code TRACES-IT-26-118204"
@@ -1259,7 +1291,11 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
   }
   if (asked("verifyRef") && !("verifyRef" in r)) {
     // (a code the line broke at one of its hyphens is joined again: "SFDA-" over "81402-VK")
-    const m = /\bverif(?:y|ication)\b[^.\n]{0,40}?\b(?:code|reference|ref\.?|no\.?|number)\s*[:#]?\s*([A-Z0-9][A-Z0-9/.-]{4,}[A-Z0-9])/i.exec(text.replace(/([A-Z0-9])-\n(?=[A-Z0-9])/gi, "$1-").replace(/\s+/g, " "));
+    const flat = text.replace(/([A-Z0-9])-\n(?=[A-Z0-9])/gi, "$1-").replace(/\s+/g, " ");
+    // (or the reference straight after "Verify", as a certificate prints it beside its signature: "Verify MEWA-QSM-VHC-
+    // 26-08812"; manual run 6, M88)
+    const m = /\bverif(?:y|ication)\b[^.\n]{0,40}?\b(?:code|reference|ref\.?|no\.?|number)\s*[:#]?\s*([A-Z0-9][A-Z0-9/.-]{4,}[A-Z0-9])/i.exec(flat)
+      ?? /\bverify\s*[:#]?\s*([A-Z0-9][A-Z0-9/.-]{4,}[A-Z0-9])(?![\w/.-])/i.exec(flat);
     if (m && /\d/.test(m[1])) put("verifyRef", m[1], 0.85);
   }
   // (an insurance document words the voyage it covers "from" and "to", in two boxes or in one)
@@ -1337,7 +1373,7 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     const short = (s: string) => s.trim().split(/\s+/).length <= 6 && !/^(issued|certified|under|in accordance|pursuant)\b/i.test(s);
     // (never an address: "Administration Building 2" names a building, not the body)
     // (a district court keeping a registry, "Suwon District Court, Registry Office", is a body whatever "district" says)
-    const issuer = (c: { s: string }, i = 9) => AUTHORITY.test(c.s) && (!addressLine(c.s) || /\b(district|regional|municipal|provincial)\s+court\b/i.test(c.s)) && (nameLike(c.s) || (i < 2 && short(c.s))) && !/[:：]/.test(c.s) && !known(c.s);
+    const issuer = (c: { s: string }, i = 9) => (AUTHORITY.test(c.s) || CERTIFIER.test(c.s)) && (!addressLine(c.s) || /\b(district|regional|municipal|provincial)\s+court\b/i.test(c.s)) && (nameLike(c.s) || (i < 2 && short(c.s))) && !/[:：]/.test(c.s) && !known(c.s);
     const top = rows.slice(0, 6);
     const at = top.findIndex((x, i) => x.cells.some((c) => issuer(c, i)));
     // a department printed under the letterhead's name ("Mutual Marine Assurance" over "Marine Cargo Department") is
@@ -1350,7 +1386,10 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
       // (or broken at a hyphen: "Guangdong Sub-" over "Council", the one word on the line right under it, a mark
       // printed before that line aside)
       const hyphen = /\p{L}-$/u.test(c.s);
-      const on = hyphen ? (top[at + 1]?.cells ?? []).map((x) => ({ s: x.x0 < c.x0 - 4 && x.x1 > c.x0 ? x.s.replace(/^\p{Lu}{1,4}\s+/u, "") : x.s, x0: x.x0 }))
+      // (the issuer's mark in a cell of its own before the line's start, "ME" beside "Qassim", is no part of the name:
+      // "Veterinary Services, Al-" over it read "Al-ME"; manual run 6, M87)
+      const on = hyphen ? (top[at + 1]?.cells ?? []).map((x) => ({ s: x.x0 < c.x0 - 4 && x.x1 > c.x0 ? x.s.replace(/^\p{Lu}{1,4}\s+/u, "") : x.s, x0: x.x0, x1: x.x1 }))
+          .filter((x) => !(x.x1 <= c.x0 + 2 && /^\p{Lu}{1,4}$/u.test(x.s.trim())))
           .find((x) => (Math.abs(x.x0 - c.x0) < 4 || x.x0 < c.x0) && /^\p{L}+$/u.test(x.s.trim()))
         : /\b(and|of|for|&|the)$/i.test(c.s) ? top.slice(at + 1, at + 3).flatMap((x) => x.cells).find((x) => Math.abs(x.x0 - c.x0) < 4 && /^\p{L}/u.test(x.s))
         // (or too long for its line, broken after a whole word: "…, Plant Protection" over "Department", the line right

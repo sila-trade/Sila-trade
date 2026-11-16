@@ -240,7 +240,7 @@ function reeferRecord(f) {
 }
 // 14: the GCC certificate of origin, the inspection company's report
 function gccOrigin(f, number, date, producer) {
-  const spec = C.origin({ ...f, producer: producer ?? undefined }, { number, date, chamber: "Riyadh Chamber", chamberColor: "#3d3f8f", form: "gcc", issuedIn: "Saudi Arabia" });
+  const spec = C.origin({ ...f, producer: producer ?? undefined }, { number, date, chamber: "Ministry of Industry and Mineral Resources", chamberColor: "#3d3f8f", form: "gcc", issuedIn: "Saudi Arabia" });
   return producer ? spec : { ...spec, parties: spec.parties.map((p) => (p.label === "Producer" ? { label: "Producer", lines: ["—"] } : p)),
     cert: "The undersigned authority certifies that the goods described above originate in Saudi Arabia." };
 }

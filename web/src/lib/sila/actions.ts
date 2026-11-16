@@ -7234,7 +7234,7 @@ export function askOptional(st: State, a: Actor, shipId: string, ruleId: string)
     if (onImporterSide(s, x.owner) || heldBack(st, s, x)) continue;
     askOwner(st, s, x.owner, [x.key], a.org);
     notify(st, wsOf(st, x.owner), x.owner, msg("notice.askOptional.1", { importer: { org: s.importer }, part2: { text: b(`${lowerFirst(x.label.en)}`, `${x.label.ar}`) } }),
-      msg("notice.applyRules.2", { part2: { text: b(`${ruleNote(r, s).en.replace(/[.。\s]+$/, "")}`, `${ruleNote(r, s).ar.replace(/[.。\s]+$/, "")}`) } }), fileHref(wsOf(st, x.owner), s.id), { mail: "documents_asked", asks: [x.key] });
+      msg("notice.applyRules.2", { part2: { text: b(`${ruleNote(r, s, st).en.replace(/[.。\s]+$/, "")}`, `${ruleNote(r, s, st).ar.replace(/[.。\s]+$/, "")}`) } }), fileHref(wsOf(st, x.owner), s.id), { mail: "documents_asked", asks: [x.key] });
   }
 }
 

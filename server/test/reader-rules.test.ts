@@ -153,6 +153,75 @@ describe("a document's fields and goods, read where they are printed", () => {
     expect(r.date!.confidence).toBeLessThan(0.9);
   });
 
+  it("a letterhead broken at a hyphen over the issuer's mark: the name runs on past the mark; a reference after \"Verify\" (manual run 6, M87, M88)", async () => {
+    const bytes = await pdf([
+      { x: 90, y: 50, s: "Ministry of Environment, Water and Agriculture, Veterinary Services, Al-", size: 11 },
+      { x: 48, y: 64, s: "ME", size: 11 }, { x: 90, y: 64, s: "Qassim", size: 11 },
+      { x: 90, y: 76, s: "Buraydah, Saudi Arabia", size: 8 },
+      { x: 48, y: 110, s: "Veterinary health certificate for meat", size: 14 },
+      ...row(140, [[48, "Certificate no."], [200, "Date"]], 8),
+      ...row(152, [[48, "MEWA-QSM-VHC-26-08812"], [200, "2026-11-15"]], 8),
+      ...row(300, [[48, "Buraydah, 15 Nov 2026"], [250, "Verify MEWA-QSM-VHC-26-08812"]], 8),
+    ]);
+    const { reading: r } = await readWithRules("HEALTH", bytes);
+    expect(r.issuingBody?.value).toBe("Ministry of Environment, Water and Agriculture, Veterinary Services, Al-Qassim");
+    expect(r.verifyRef?.value).toBe("MEWA-QSM-VHC-26-08812");
+  });
+
+  it("a halal certificate: its certifier from the letterhead, not the producer; each batch where a quantity runs into it (manual run 6, M89, M90)", async () => {
+    const bytes = await pdf([
+      { x: 48, y: 50, s: "Gulf Halal Certification Centre", size: 14 },
+      { x: 48, y: 66, s: "Riyadh, Saudi Arabia", size: 8 },
+      { x: 48, y: 100, s: "Halal certificate", size: 16 },
+      ...row(130, [[48, "Certificate no."], [200, "Date"], [330, "Producer"]], 8),
+      ...row(142, [[48, "GHCC-26-41207"], [200, "2026-11-14"], [330, "Qassim Valley Meat Processing Co."]], 8),
+      ...row(180, [[48, "Product"], [369, "Quantity"], [410, "Batch"], [520, "Net kg"]], 8),
+      // (the quantity ends six points before its batch: one cell, under two headings)
+      ...row(196, [[48, "Frozen boneless beef, forequarter, 20 kg cartons"], [369, "12,000 kg"], [410, "QVM-FQ-2611-07"], [520, "12,000"]], 8),
+      ...row(212, [[48, "Frozen boneless beef, striploin, 12 kg cartons"], [373, "6,000 kg"], [410, "QVM-SL-2611-09"], [524, "6,000"]], 8),
+      ...row(240, [[48, "We certify that the cattle were slaughtered according to Islamic rites at Qassim Valley Meat Processing Co."]], 8),
+    ]);
+    const { reading: r } = await readWithRules("HALAL", bytes);
+    expect(r.issuingBody?.value).toBe("Gulf Halal Certification Centre");
+    expect(r.covers?.batches?.value).toBe("QVM-FQ-2611-07, QVM-SL-2611-09");
+  });
+
+  it("a CMR: the vehicle box whole where it names its trailer's kind, and where the goods were \"Taken over\" (manual run 6, M91)", async () => {
+    const bytes = await pdf([
+      { x: 48, y: 50, s: "Najd Cold Freight Est.", size: 14 },
+      { x: 48, y: 90, s: "International consignment note (CMR)", size: 14 },
+      ...row(120, [[48, "CMR no."], [160, "Taken over"], [300, "Place of delivery"], [440, "Vehicle"]], 8),
+      ...row(132, [[48, "NCF-CMR-26-07714"], [160, "Buraydah, Saudi Arabia, 16"], [300, "Al-Rai, Kuwait (through"], [440, "Truck 4721 RSB, reefer"]], 8),
+      ...row(143, [[160, "Nov 2026"], [300, "Nuwaiseeb border)"], [440, "trailer 2290 KDS (Saudi"]], 8),
+      ...row(154, [[440, "Arabia)"]], 8),
+    ]);
+    const { reading: r } = await readWithRules("CMR", bytes);
+    // (its plates, within what the plate field holds: the trailer's kind and its country aside)
+    expect(r.plate?.value).toBe("Truck 4721 RSB, trailer 2290 KDS");
+    expect(r.pol?.value).toBe("Buraydah, Saudi Arabia");
+  });
+
+  it("an invoice's bank details under their heading: the bank and its SWIFT code sure, a holder's line left to check (manual run 6, M82)", async () => {
+    const page = (first: string) => pdf([
+      { x: 48, y: 50, s: "Qassim Valley Meat Processing Co.", size: 14 },
+      { x: 48, y: 70, s: "Commercial invoice", size: 16 },
+      ...row(100, [[48, "Invoice no."], [200, "Date"]], 8),
+      ...row(112, [[48, "QVM-INV-26-0388"], [200, "15 Nov 2026"]], 8),
+      ...row(140, [[48, "Seller / exporter"], [210, "Buyer / consignee"], [380, "Bank details"]], 8),
+      ...row(152, [[48, "Qassim Valley Meat Processing Co."], [210, "Bayan Foods Trading"], [380, first]], 8),
+      ...row(164, [[48, "Industrial City 2, Street 14"], [210, "Al-Rai, Block 1, Street 20"], [380, "SWIFT RJHISARI"]], 8),
+      ...row(176, [[48, "Buraydah 52366, Saudi Arabia"], [210, "Kuwait"], [380, "IBAN SA54 8000 0310 6080 1012 3456"]], 8),
+    ]);
+    const { reading: r } = await readWithRules("INV", await page("Al Rajhi Bank, Buraydah"));
+    expect(r.payBank?.value).toBe("Al Rajhi Bank, Buraydah");
+    expect(r.payBic?.value).toBe("RJHISARI");
+    expect(r.payAccount?.value).toBe("SA54 8000 0310 6080 1012 3456");
+    for (const k of ["payBank", "payBic", "payAccount"] as const) expect(r[k]!.confidence, k).toBeGreaterThanOrEqual(0.9);
+    // (the line under the heading that names no bank may be the account's holder: the sender checks it)
+    const { reading: h } = await readWithRules("INV", await page("Qassim Valley Meat Processing"));
+    expect(h.payBank!.confidence).toBeLessThan(0.9);
+  });
+
   it("a bill of lading: labels with their values beside them, every container read, one failing its check digit marked", async () => {
     const bytes = await pdf([
       { x: 48, y: 50, s: "Gulf Bridge Lines", size: 14 },

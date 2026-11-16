@@ -155,9 +155,9 @@ function invoiceTo(f, o, buyer) {
 /** The general (non-preferential) certificate of origin a chamber issues for any export: not the GCC certificate of
  * origin for national products, which alone gives duty-free entry between GCC States. */
 function generalOrigin(f) {
-  const c = gccOrigin(f, { number: f.coo.general, chamber: f.coo.chamber, color: "#5d4037" });
+  const c = gccOrigin(f, { number: f.coo.general, chamber: f.coo.generalBy, color: "#5d4037" });
   return {
-    ...c, issuer: { ...c.issuer, lines: ["شهادة منشأ", "المملكة العربية السعودية"], mark: "م" }, title: "شهادة منشأ", subtitle: "Certificate of origin · عامة",
+    ...c, issuer: { ...c.issuer, lines: ["شهادة منشأ", "المملكة العربية السعودية"], mark: "غ" }, title: "شهادة منشأ", subtitle: "Certificate of origin · عامة",
     cert: "تشهد الغرفة بأن البضاعة الموصوفة أعلاه من منشأ المملكة العربية السعودية، وفق الفاتورة المقدمة إليها.",
   };
 }
@@ -167,7 +167,7 @@ function creditWith(f, o, partials) {
   return { ...c, table: { ...c.table, rows: c.table.rows.map((r) => (r[0] === "43P" ? ["43P", "الشحن الجزئي", partials] : r)) } };
 }
 /** One sailing's papers under a credit with partial shipments: the part's own invoice, packing list, certificate, bill. */
-const sailing = (f, p) => ({ ...f, ...p, coo: { number: p.coo, chamber: "غرفة الشرقية" }, dates: { ...f.dates, ...p.dates } });
+const sailing = (f, p) => ({ ...f, ...p, coo: { number: p.coo, chamber: "وزارة الصناعة والثروة المعدنية" }, dates: { ...f.dates, ...p.dates } });
 
 // ------------------------------------------------------------------ the select sheets, in Arabic (the screens' Arabic words)
 
@@ -295,10 +295,10 @@ const SELECT37 = {
       proformaRow(S37), ["الفاتورة المبدئية في الملف الثاني", "الفاتورة المبدئية نفسها"], bankRow, ...lineRows(S37),
       ["الفاتورة، في الملفين", `الفاتورة نفسها ${S37.invoiceNo}، ومعها «شحنة جزئية»: الفاتورة تشمل بضاعة أكثر مما تحمله هذه الشحنة`],
       ["قائمة التعبئة، الشاحنة الأولى", `${TR1.plNo}: ${num(TR1.lines[0].qty, 0)} م² ألواح و${num(TR1.lines[1].qty, 0)} م² بلاطات؛ ${num(TR1.packages, 0)} طبالي، ${num(TR1.gross, 0)} كغ`],
-      ["شهادة المنشأ الخليجية، الشاحنة الأولى", `${TR1.coo}، غرفة الرياض، بكميات الشاحنة الأولى`],
+      ["شهادة المنشأ الخليجية، الشاحنة الأولى", `${TR1.coo}، وزارة الصناعة والثروة المعدنية، بكميات الشاحنة الأولى`],
       ["سند النقل البري، الشاحنة الأولى", `${TR1.cmr}؛ الشاحنة ${TR1.plate}؛ التحميل ${day(TR1.cmrDate)}؛ الوصول إلى المنفذ ${day(TR1.eta)}`],
       ["قائمة التعبئة، الشاحنة الثانية", `${TR2.plNo}: في الأصل ${num(TR2.bad[0], 0)} م² ألواح، وفي المصحح ${num(TR2.lines[0].qty, 0)} م²؛ و${num(TR2.lines[1].qty, 0)} م² بلاطات`],
-      ["شهادة المنشأ الخليجية، الشاحنة الثانية", `${TR2.coo}، غرفة الرياض، بكميات الشاحنة الثانية`],
+      ["شهادة المنشأ الخليجية، الشاحنة الثانية", `${TR2.coo}، وزارة الصناعة والثروة المعدنية، بكميات الشاحنة الثانية`],
       ["سند النقل البري، الشاحنة الثانية", `${TR2.cmr}؛ الشاحنة ${TR2.plate}؛ التحميل ${day(TR2.cmrDate)}؛ الوصول إلى المنفذ ${day(TR2.eta)}`],
     ] },
     { heading: "من يرفع كل ملف", rows: [
@@ -447,10 +447,10 @@ const SELECT42 = {
       [`${BANK.ar} (من رابطه): يصدر الاعتماد`, `يرفع 02 الاعتماد المستندي: ${S42.credit.number}، ${money(S42, S42.total)}، الشحن الجزئي مسموح، آخر موعد للشحن ${day(S42.credit.latest)}، الانتهاء ${day(S42.credit.expiry)}، التقديم خلال ${S42.credit.days} يوماً، سند الشحن لأمر البنك المصدر`],
       ...lineRows(S42),
       ["الشحنة الأولى: الفاتورة", `${P1.invoiceNo}، ${num(P1.lines[0].qty, 0)} باباً مفرداً و${num(P1.lines[1].qty, 0)} مزدوجاً، ${money(S42, P1.total)}، تذكر الاعتماد ${S42.credit.number}`],
-      ["الشحنة الأولى: قائمة التعبئة وشهادة المنشأ", `${P1.plNo}؛ ${P1.coo}، غرفة الشرقية`],
+      ["الشحنة الأولى: قائمة التعبئة وشهادة المنشأ", `${P1.plNo}؛ ${P1.coo}، وزارة الصناعة والثروة المعدنية`],
       ["الشحنة الأولى: سند الشحن", `${P1.bl}؛ ${P1.vessel} ${P1.voyage}؛ لأمر ${BANK.ar}؛ ثلاث حاويات؛ الشحن ${day(P1.dates.bl)}؛ الوصول ${day(P1.dates.eta)}`],
       ["الشحنة الثانية: الفاتورة", `${P2.invoiceNo}، الكميات نفسها؛ في الأصل سعر الباب المزدوج ${num(P2.badPrice)} والإجمالي ${num(800 * 520 + 300 * P2.badPrice)}، وفي المصحح ${num(940)} والإجمالي ${num(P2.total)}`],
-      ["الشحنة الثانية: قائمة التعبئة وشهادة المنشأ", `${P2.plNo}؛ ${P2.coo}، غرفة الشرقية`],
+      ["الشحنة الثانية: قائمة التعبئة وشهادة المنشأ", `${P2.plNo}؛ ${P2.coo}، وزارة الصناعة والثروة المعدنية`],
       ["الشحنة الثانية: سند الشحن", `${P2.bl}؛ ${P2.vessel} ${P2.voyage}؛ لأمر ${BANK.ar}؛ ثلاث حاويات؛ الشحن ${day(P2.dates.bl)}؛ الوصول ${day(P2.dates.eta)}`],
       [`${SUPPLIER.name}: التقديم، لكل شحنة`, "تقدّم مستندات الشحنة وترسل أصولها بالبريد السريع"],
       [`${BANK.ar}: الفحص`, "يدفع الأولى؛ ويرفض الثانية أول مرة لأن الفاتورة أكثر مما بقي في الاعتماد، ثم يدفعها بعد التصحيح"],
@@ -609,13 +609,13 @@ const shipments = [
     ["02 الاعتماد المستندي.pdf", creditWith(S42, { calls: credit42 }, "مسموح")],
     ["03 الفاتورة التجارية - الشحنة الأولى.pdf", partInvoice(P1)],
     ["04 قائمة التعبئة - الشحنة الأولى.pdf", packingList(ofPart(P1))],
-    ["05 شهادة المنشأ الخليجية - الشحنة الأولى.pdf", gccOrigin(ofPart(P1), { number: P1.coo, chamber: "غرفة الشرقية" })],
+    ["05 شهادة المنشأ الخليجية - الشحنة الأولى.pdf", gccOrigin(ofPart(P1), { number: P1.coo, chamber: "وزارة الصناعة والثروة المعدنية" })],
     ["06 سند الشحن - الشحنة الأولى.pdf", billOfLading(ofPart(P1), { toBank: true })],
     ["07 إذن التسليم - الشحنة الأولى.pdf", deliveryOrder(ofPart(P1), { number: "NSH-DO-26-0242A", ref: P1.bl })],
     ["08 الفاتورة التجارية - الشحنة الثانية (خطأ - أكثر مما بقي في الاعتماد).pdf", partInvoice(P2, { prices: { 1: P2.badPrice }, total: 800 * 520 + 300 * P2.badPrice })],
     ["08 الفاتورة التجارية - الشحنة الثانية (مصحح).pdf", partInvoice(P2)],
     ["09 قائمة التعبئة - الشحنة الثانية.pdf", packingList(ofPart(P2))],
-    ["10 شهادة المنشأ الخليجية - الشحنة الثانية.pdf", gccOrigin(ofPart(P2), { number: P2.coo, chamber: "غرفة الشرقية" })],
+    ["10 شهادة المنشأ الخليجية - الشحنة الثانية.pdf", gccOrigin(ofPart(P2), { number: P2.coo, chamber: "وزارة الصناعة والثروة المعدنية" })],
     ["11 سند الشحن - الشحنة الثانية.pdf", billOfLading(ofPart(P2), { toBank: true })],
     ["12 إذن التسليم - الشحنة الثانية.pdf", deliveryOrder(ofPart(P2), { number: "NSH-DO-26-0242B", ref: P2.bl })],
   ] },

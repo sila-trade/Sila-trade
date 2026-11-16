@@ -326,7 +326,10 @@ export function originalsCardWords(st: Pick<State, "orgs" | "docs" | "bankSets">
   const what = originalsWhat(s, owed), sent = originalsSentBy(s, org), to = short(st, owed.to);
   return {
     title: b(`The originals for ${to.en}`, `الأصول إلى ${to.ar}`),
-    sent: sent ? b(`Sent${sent.courier ? ` by ${sent.courier}` : ""}${refIn(sent.ref)} on ${fmtDate(sent.at, "en")}.`, `أُرسلت${sent.courier ? ` عبر ${sent.courier}` : ""}${refIn(sent.ref)} في ${fmtDate(sent.at, "ar")}.`) : undefined,
+    // (what went and how, never "Sent (ref) on day" alone: under the CMR's own row saying it was sent that day with that
+    // number, the page took it for said and left the card a bare heading; manual run 6, M92)
+    sent: sent ? b(`${upperFirst(what.en)} ${owed.how === "truck" ? "went with the truck" : `sent${sent.courier ? ` by ${sent.courier}` : " by courier"}`}${refIn(sent.ref)} on ${fmtDate(sent.at, "en")}.`,
+      `${what.ar} ${owed.how === "truck" ? "أُرسلت مع الشاحنة" : `أُرسلت${sent.courier ? ` عبر ${sent.courier}` : " بالبريد السريع"}`}${refIn(sent.ref)} في ${fmtDate(sent.at, "ar")}.`) : undefined,
     how: b(`${upperFirst(what.en)}${owed.how === "truck" ? ", with the truck." : ", by courier."}`, `${what.ar}${owed.how === "truck" ? "، مع الشاحنة." : "، بالبريد السريع."}`),
     // a paper bill surrendered at origin instead, at the office of whoever issued it: under a forwarder's house bill the
     // forwarder's, which releases it to its own agent at the port (run I, 10 November: "the carrier's office")

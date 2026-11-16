@@ -8,7 +8,7 @@ import { billForm, CARRIAGE_TYPES, DOC, docOn, docsNamed, dueWords, hasAgent, in
 import { sheetAs, whoTo } from "./guide";
 import { askVsInvoiceWords, comingAsReadyWords } from "./bank-words";
 import { openedSinceAsked, suppliersOf, agentOf, amendmentWaiting, underHouseBill, fileParties, askedOnly, askersOf, cmpDate, billsAwaited, DAY, collectingOf, handable, handOf, deliveredAgainst, hasArrived, heldByBank, isActionable, isClosed, isDeclared, isDueSoon, isLater, isOpen, isOverdue, askedRecently, orderOf, preparable, reusedHere, remindedToday as askedToday, ruleNote, waitsFor, shipped as transportIn, CHECK, arrivalCome } from "./engine";
-import { permitsFirst, stepRank } from "./process";
+import { byDue, permitsFirst, stepRank } from "./process";
 import { addsFor, approveBlockers, billAtBank, correctionsOpen, eblHeld, flags, prepareBlockers, refusals, sendsFor, submitBlockers } from "./procedure";
 import type { Blocker } from "./refuse";
 import { bankKeepsGoods, instructsBankOnGoods, mustRegister, type Actor } from "./policy";
@@ -157,10 +157,6 @@ export type Plan = { tone: "do" | "wait" | "fix" | "done"; title: string; body: 
    * and its button (run L1 on Test, 11 November) */
   below?: true };
 
-// the earliest deadline first; one not known yet (its dates aren't) last
-// (at the same date and step, the commercial invoice first: it says whether the packing list and the certificate of
-// origin are still asked, under Customs Instruction 43/2024)
-const byDue = (a: ChecklistItem, b: ChecklistItem) => cmpDate(a.dueAt, b.dueAt) || stepRank(a) - stepRank(b) || Number(b.type === "INV") - Number(a.type === "INV");
 
 export type Words = { L: (b: Bi) => string; lang: "en" | "ar"; tx: (en: string, ar: string) => string };
 
@@ -477,7 +473,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     if (i.addedBy === "customs" && me.org.id !== s.importer && me.org.id !== s.broker) return tx(`${by} asks for it. `, `${by} تطلبه. `);
     return tx(`${by} asks: "${ended(L(i.reason))}" `, `${by} تسأل: «${ended(L(i.reason))}» `);
   };
-  const note = (i: ChecklistItem) => { const r = st.rules.find((x) => x.id === i.rule); return r ? sentence(L(ruleNote(r, s))) : ""; };
+  const note = (i: ChecklistItem) => { const r = st.rules.find((x) => x.id === i.rule); return r ? sentence(L(ruleNote(r, s, st))) : ""; };
   // (the broker is the importer's: "your broker" to the importer alone, before one is on the file)
   const broker = s.broker ? name(s.broker) : me.org.id === s.importer ? inLang(tx, msg("lead.planOf.1")) : inLang(tx, msg("lead.planOf.2", { owns: { text: { en: `${owns(name(s.importer))}`, ar: `${name(s.importer)}` } } }));
   // a reminder: any request after the first one sent when the file opened

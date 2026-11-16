@@ -33,7 +33,7 @@ const S33 = totals({
     { desc: "طقم مفرش سرير قطني، مقاس مزدوج، 4 قطع", hs: "630231000000", unit: "طقم", qty: 3000, price: 64, origin: "SA", packages: 500, net: 7200, gross: 7700 },
     { desc: "منشفة حمام قطنية، 70 × 140 سم", hs: "630260000000", unit: "قطعة", qty: 12000, price: 11.5, origin: "SA", packages: 400, net: 6000, gross: 6400 },
   ],
-  coo: { number: "ECC-GCC-26-40912", chamber: "غرفة الشرقية" },
+  coo: { number: "ECC-GCC-26-40912", chamber: "وزارة الصناعة والثروة المعدنية" },
   telex: { ref: "AGCL-TLX-26-05433" },
   dates: { pi: "2026-10-30", inv: "2026-11-04", coo: "2026-11-04", bl: "2026-11-05", telex: "2026-11-06", eta: "2026-11-11", do: "2026-11-09" },
 });
@@ -50,7 +50,7 @@ const S34 = totals({
     { desc: "حقيبة يد نسائية، جلد طبيعي", hs: "420221000000", unit: "قطعة", qty: 1500, price: 145, origin: "SA", packages: 75, net: 900, gross: 1050 },
     { desc: "محفظة جيب رجالية، جلد طبيعي", hs: "420231000000", unit: "قطعة", qty: 6000, price: 22, origin: "SA", packages: 30, net: 540, gross: 620 },
   ],
-  coo: { number: "JCC-GCC-26-12044", chamber: "غرفة جدة" },
+  coo: { number: "JCC-GCC-26-12044", chamber: "وزارة الصناعة والثروة المعدنية" },
   insurance: { insurer: INSURER, number: "ACI-AC-26-08812" },
   dates: { pi: "2026-10-31", inv: "2026-11-05", coo: "2026-11-05", ins: "2026-11-05", awb: "2026-11-06", eta: "2026-11-06", do: "2026-11-07" },
 });
@@ -74,7 +74,7 @@ const S35 = totals({
   ],
   // what the DDP price includes after import, shown apart on the invoice: the delivery from the border to the warehouse
   afterImport: 4200,
-  coo: { number: "ECC-GCC-26-40955", chamber: "غرفة الشرقية" },
+  coo: { number: "ECC-GCC-26-40955", chamber: "وزارة الصناعة والثروة المعدنية" },
   dates: { pi: "2026-11-01", inv: "2026-11-05", coo: "2026-11-05", cmr: "2026-11-06", eta: "2026-11-07" },
 });
 
@@ -90,7 +90,7 @@ const S36 = totals({
     { desc: "مكواة بخار كهربائية، 2200 واط، طراز JH-IR22", hs: "851640000000", unit: "قطعة", qty: 3000, price: 48, origin: "SA", packages: 300, net: 4200, gross: 4800, model: "JH-IR22" },
     { desc: "محمصة خبز كهربائية، شريحتان، 800 واط، طراز JH-TS10", hs: "851672000000", unit: "قطعة", qty: 2000, price: 39, origin: "SA", packages: 200, net: 2400, gross: 2800, model: "JH-TS10" },
   ],
-  coo: { number: "JCC-GCC-26-12071", chamber: "غرفة جدة" },
+  coo: { number: "JCC-GCC-26-12071", chamber: "وزارة الصناعة والثروة المعدنية" },
   gmark: { number: "GCTS-TR-26-341876", gcts: "GCTS-341876", body: "مختبرات الخليج للمطابقة، جهة مقبولة لدى هيئة التقييس الخليجية", date: "2026-11-03", until: "2029-11-02",
     old: { number: "GCTS-TR-23-208114", gcts: "GCTS-208114", date: "2023-11-13", until: "2026-11-12" } },
   freight: { number: "NSH-FI-26-0236", amount: 6800 },
@@ -111,7 +111,7 @@ const S37 = totals({
     { desc: "ألواح جبس عادية، 12.5 مم، 120 × 240 سم", hs: "680911000000", unit: "م²", qty: 4000, price: 7.8, origin: "SA", packages: 20, net: 36000, gross: 36400 },
     { desc: "بلاطات جبس مزخرفة للأسقف المعلّقة، 60 × 60 سم", hs: "680990100000", unit: "م²", qty: 1200, price: 10.5, origin: "SA", packages: 6, net: 9600, gross: 9720 },
   ],
-  coo: { chamber: "غرفة الرياض" },
+  coo: { chamber: "وزارة الصناعة والثروة المعدنية" },
   trucks: [
     { coo: "RCC-GCC-26-52617", plNo: "NTS-PL-26-0237-1", cmr: "GLT-CMR-26-03418", plate: "6203", truck: "شاحنة ر ط ع 6203، مقطورة ر س ب 4410 (السعودية)", qtys: [2000, 600], cmrDate: "2026-11-05", eta: "2026-11-06" },
     { coo: "RCC-GCC-26-52644", plNo: "NTS-PL-26-0237-2", cmr: "GLT-CMR-26-03431", plate: "6219", truck: "شاحنة ر ط ع 6219، مقطورة ر س ب 4427 (السعودية)", qtys: [2000, 600], bad: [2400, 600], cmrDate: "2026-11-07", eta: "2026-11-08" },
@@ -153,7 +153,7 @@ const S39 = totals({
     { desc: "حديد تسليح مشكّل، قطر 12 مم، طول 12 م، درجة B500B", hs: "721420400000", unit: "طن", qty: 1600, price: 2450, origin: "SA", packages: 800, net: 1600000, gross: 1600000 },
     { desc: "حديد تسليح مشكّل، قطر 16 مم، طول 12 م، درجة B500B", hs: "721420400000", unit: "طن", qty: 1400, price: 2420, origin: "SA", packages: 700, net: 1400000, gross: 1400000 },
   ],
-  coo: { number: "ECC-GCC-26-41022", chamber: "غرفة الشرقية" },
+  coo: { number: "ECC-GCC-26-41022", chamber: "وزارة الصناعة والثروة المعدنية" },
   weight: { number: "SGS-DW-26-77104", body: "SGS، الجبيل", date: "2026-11-05" },
   credit: { number: "STB-ILC-26-1139", days: 21, latest: "2026-11-20", expiry: "2026-12-15" },
   dates: { pi: "2026-10-20", lc: "2026-10-26", inv: "2026-11-04", coo: "2026-11-04", bl: "2026-11-05", eta: "2026-11-08", do: "2026-11-08" },
@@ -190,7 +190,7 @@ const S41 = totals({
     { desc: "أكياس تسوّق من البولي إيثيلين، مطبوعة", hs: "392321900000", unit: "كغ", qty: 18000, price: 7.2, origin: "SA", packages: 720, net: 18000, gross: 18900 },
     { desc: "أفلام تغليف من البولي إيثيلين، 23 ميكرون", hs: "392010000000", unit: "كغ", qty: 12000, price: 6.4, origin: "SA", packages: 480, net: 12000, gross: 12700 },
   ],
-  coo: { number: "ECC-GCC-26-41108", chamber: "غرفة الشرقية", general: "ECC-COO-26-88213" },
+  coo: { number: "ECC-GCC-26-41108", chamber: "وزارة الصناعة والثروة المعدنية", general: "ECC-COO-26-88213", generalBy: "غرفة الشرقية" },
   collection: { ref: "STB-OC-26-0741" },
   dates: { pi: "2026-10-28", inv: "2026-11-03", coo: "2026-11-03", board: "2026-11-05", advice: "2026-11-07", eta: "2026-11-10", do: "2026-11-09" },
 });

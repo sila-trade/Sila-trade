@@ -48,6 +48,21 @@ export const MESSAGES = {
   "doc.withVersion": {
     en: "{name} v{n}", ar: "{name} (الإصدار {n})", p: { name: "text", n: "code" },
   },
+  "pl.needed": {
+    en: "Needed: {why, select, food {for food it gives each item's batch and expiry date} credit {the {credit} calls for it} other {in a partial shipment it shows which of the invoice's goods this shipment carries}}",
+    ar: "تلزم: {why, select, food {تذكر للأغذية تشغيلة كل صنف وتاريخ انتهائه} credit {يطلبها {credit}} other {في الشحنة الجزئية تبيّن أيّ بضاعة الفاتورة تحملها هذه الشحنة}}",
+    p: { why: "key", credit: "docType" },
+    note: "Why a file keeps its packing list whatever the invoice gives (engine.ts packingKept; why: food, credit, partial).",
+  },
+  "pl.noteKept": {
+    en: "Packages and weights per line, stamped. {needed}", ar: "الطرود والأوزان لكل بند، مختومة. {needed}", p: { needed: "msg" },
+    note: "The packing list's note on a file that keeps it: the reason in place of the rule's \"not needed where…\" (manual run 6, M83).",
+  },
+  "origin.chamberIssued": {
+    en: "{number}, issued by {issuer}: a chamber of commerce, not a government agency", ar: "{number}، صادرة من {issuer}: غرفة تجارة، لا جهة حكومية",
+    p: { number: "code", issuer: "text" },
+    note: "A GCC certificate of origin issued by a chamber: the agreement asks the State's government agency (manual run 6, M85).",
+  },
   "doc.versionReplaces": {
     en: "v{n}, replaces v{was}", ar: "الإصدار {n}، يحل محل الإصدار {was}", p: { n: "code", was: "code" },
   },
