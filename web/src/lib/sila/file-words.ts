@@ -1,6 +1,6 @@
 import { countOf, msg, renderBi, counted, fragment } from "./msg";
 import { type Bi, listBi, listIn, upperFirst } from "../i18n";
-import { fmtDate, fmtFils, relDays } from "../format";
+import { fmtFils, relDays } from "../format";
 import { agencyWhen, forAgency } from "./agency";
 import { answersCall, bankCalls, creditConfirmed, creditOf } from "./bank";
 import { customsAt, DECL_STATE, incotermOf, itemsNamed, POSTS } from "./catalog";
@@ -272,11 +272,11 @@ export function declarationCardWords(s: Shipment): { label: Bi; note?: Bi } {
 /** Under a credit or a collection, the seller's document also reaches the buyer's bank, with the last of them. */
 export const alsoToBankWords = (st: Pick<State, "orgs">, s: Pick<Shipment, "bank" | "payment">): Bi => {
   const bank = st.orgs[s.bank ?? ""]?.short ?? b("", ""), lc = s.payment === "lc";
-  return b(`${bank.en}, presented with the last of the ${lc ? "credit's" : "collection's"} documents`, `${bank.ar}، ويُقدَّم مع آخر مستندات ${lc ? "الاعتماد" : "التحصيل"}`);
+  return renderBi(msg("fileWords.alsoToBank", { bank: { text: bank }, lc: { key: lc ? "yes" : "no" } }));
 };
 /** Whom a document goes to, and who sees it already. */
-export const toPartiesWords = (names: Bi[]): Bi => b(`To ${listIn(names.map((x) => x.en), "en")}`, `إلى ${listIn(names.map((x) => x.ar), "ar")}`);
-export const seenByWords = (names: Bi[]): Bi => names.length ? b(`Seen by ${listIn(names.map((x) => x.en), "en")}`, `يطّلع عليه ${listIn(names.map((x) => x.ar), "ar")}`) : b("Not sent on yet", "لم يُرسل بعد");
+export const toPartiesWords = (names: Bi[]): Bi => renderBi(msg("fileWords.toParties", { names: { list: names.map((x) => ({ text: x })) } }));
+export const seenByWords = (names: Bi[]): Bi => names.length ? renderBi(msg("fileWords.seenBy", { names: { list: names.map((x) => ({ text: x })) } })) : b("Not sent on yet", "لم يُرسل بعد");
 
 /** Documents sent on as they come in: to whom, and when customs (and the agencies) get theirs. */
 // (customs' part a sentence of its own: "Customs from the supplier's invoice" read as a fragment, run L6 on Test, D452)
@@ -288,7 +288,7 @@ export const nowWords = (step: Bi): Bi => b(`Now: ${step.en.toLowerCase()}`, `ا
 export const heldByWords = (steps: Bi[]): Bi => b(`Held: ${listIn(steps.map((x) => x.en.toLowerCase()), "en", { and: false })}`, `محتجزة: ${listIn(steps.map((x) => x.ar), "ar", { and: false })}`);
 /** A party that sends the reader's documents for it, since when (some of them, or all). */
 export const sendsForYouWords = (them: Bi, at: string, n?: number): Bi => n !== undefined
-  ? b(`${them.en} sends ${n} of your documents for you, since ${fmtDate(at, "en")}.`, `يرسل ${them.ar} ${countOf("document", n, "obj").ar} من مستنداتكم عنكم منذ ${fmtDate(at, "ar")}.`)
+  ? renderBi(msg("fileWords.sendsForYou", { them: { text: them }, n: { n }, at: { date: at } }))
   : fragment(msg("fileWords.declarationCardWords.1", { them: { text: them }, at: { date: at } }));
 /** Original bills that reached the reader: what, by which courier and reference, from whom. */
 export const billsReachedWords = (what: Bi, from: string, sent?: { courier?: string; ref?: string }): Bi => b(

@@ -81,12 +81,12 @@ export function linkHeadWords(st: Pick<State, "orgs">, s: Shipment, org: Org, { 
     secure: renderBi(msg("link.linkHeadWords.3", { v: { text: org.short } })),
     title: bank ? org.id === s.bank && s.payment === "lc" ? fragment(msg("link.linkHeadWords.4", { doc: { docType: "LC" }, buyer: { text: buyer, owns: true } }))
       : org.id === s.bank && s.payment === "cad" ? fragment(msg("link.linkHeadWords.5", { buyer: { text: buyer, owns: true } }))
-      : b(`Shared with you by ${short(st, space?.from ?? s.importer).en}`, `مشاركة معكم من ${short(st, space?.from ?? s.importer).ar}`)
+      : renderBi(msg("link.linkHeadWords.sharedBy", { org: { text: short(st, space?.from ?? s.importer) } }))
       // the shipping agent asked only for the delivery order (and its arrival notice) is titled by it: never a forwarder
       // that gives it with its own transport document and freight invoice, whatever it has still to send (manual run 5,
       // M70: the forwarder's page turned "The delivery order" once only that was left)
       : agentOnly(s, org.id) ? b("The delivery order", "إذن التسليم")
-      : b(`Documents for ${short(st, from && st.orgs[from] ? from : s.importer).en}`, `مستندات لـ${short(st, from && st.orgs[from] ? from : s.importer).ar}`),
+      : renderBi(msg("link.linkHeadWords.documentsFor", { org: { text: short(st, from && st.orgs[from] ? from : s.importer) } })),
     openUntil: space?.until ? renderBi(msg("link.linkHeadWords.6", { until: { date: space.until } })) : undefined,
     accepted: org.id === s.exporter && order?.answer === "accepted" ? order.sent ? renderBi(msg("link.linkHeadWords.7", { at: { date: order.at } }))
       : renderBi(msg("link.linkHeadWords.8", { at: { date: order.at } })) : undefined,
@@ -109,7 +109,7 @@ export function lineIssuesWords(st: Pick<State, "orgs">, s: Shipment, owner: str
   // (an eBL is issued in Sila, its draft checked by the shipper first; a paper bill or sea waybill is sent as issued)
   return s.billKind === "ebl" ? fragment(msg("link.lineIssuesWords.1", { line: { text: line } }))
     // (by the document's own gender: "سند الشحن … يرسلها" under a bill of lading, audit of 15 November)
-    : b(`${line.en} sends it.`, `${arFem(docOn(s, "BL").ar) ? "يرسلها" : "يرسله"} ${line.ar}.`);
+    : renderBi(msg("link.lineIssuesWords.sends", { line: { text: line }, fem: { key: arFem(docOn(s, "BL").ar) ? "yes" : "no" } }));
 }
 
 /** The list of what is asked of this party: its title, and how much is left (one due day said once when most share it). */

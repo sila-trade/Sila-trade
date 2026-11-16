@@ -163,3 +163,5 @@ they are; the catalogue changes where the words come from, not what the rules de
   hand-composed sentences remain.
 - 16 November: agency.ts's certificate findings (D762): 20 messages, spelled out as before. 2,295 messages are marked
   `moved`; 644 hand-composed sentences remain.
+- 16 November: link-words.ts and file-words.ts (D763): 7 messages, read as before. 2,295 messages are marked `moved`;
+  637 hand-composed sentences remain.
