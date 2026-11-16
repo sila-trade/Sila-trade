@@ -280,7 +280,6 @@ export const BROKER_REQUESTS_UI = {
   reasonOptional: b("Reason (optional)", "السبب (اختياري)"),
   requests: b("Requests", "الطلبات"),
   searchByFileGoodsOr: b("Search by file, goods or company", "ابحثوا بالملف أو البضاعة أو الشركة"),
-  youGetThemOnceYou: b("You get them once you accept.", "تصلكم بعد قبولكم."),
 } as const;
 
 export const BROKER_QUESTIONS_UI = {

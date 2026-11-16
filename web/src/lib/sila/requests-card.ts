@@ -8,7 +8,8 @@ import { approvalsOf, lineName, lineOf } from "./tariff";
 import type { Asked, Mandate, Me, State } from "./types";
 import { askedBrief } from "./view";
 import type { PageBlock } from "./page";
-import { listIn } from "../i18n";
+import { listBi } from "../i18n";
+import { msg, renderBi } from "./msg";
 
 // The broker's requests (broker/requests/page.tsx), as the brokerage reads them: the shipments its clients asked it to
 // take on, the appointments importers signed with the shipments each was signed for, and the importers that invited it
@@ -74,7 +75,9 @@ export function briefCard(st: State, x: Asked, now: number) {
       { label: b("Customs before arrival", "الجمارك قبل الوصول"), value: arrivalCome(x.eta, now) ? undefined : w.customs },
     ] as { label: Bi; value?: Bi; data?: { terms?: Bi } }[]).filter((r) => !!(r.value?.en || r.data?.terms?.en)),
     goods: (x.lines ?? []).map((l) => { const kw = lineOf(l.hs); return { data: { hs: l.hs }, name: kw ? lineName(kw) : l.desc }; }),
-    docs: (x.docs ?? []).map((d) => ({ data: { owner: d.owner }, who: d.who ?? name(d.owner), items: b(listIn(d.items.map((i) => i.en), "en", { and: false }), listIn(d.items.map((i) => i.ar), "ar", { and: false })) })),
+    docs: (x.docs ?? []).map((d) => ({ data: { owner: d.owner }, who: d.who ?? name(d.owner), items: listBi(d.items, { and: false, things: true }) })),
+    // (when they reach the broker: once it accepts, or as the importer sends them on)
+    docsReach: renderBi(msg("brief.docsReach", { how: { key: x.sentOn ? "sentOn" : "other" }, org: { org: x.importer } }), { st }),
   };
 }
 

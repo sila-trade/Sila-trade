@@ -30,7 +30,8 @@ const files = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e
 /** a text written out with its English and its Arabic, as a `tx(` or a `b(` call */
 const TEXT = /\b(?:tx|b)\(\s*(?:"((?:[^"\\]|\\.)*)"|`((?:[^`\\]|\\.)*)`)\s*,/g;
 const texts = (src) => [...src.matchAll(TEXT)].map((m) => m[1] ?? m[2]);
-const PLACE = /\b(arrival port|port of (loading|discharge)|the port\b|at the port\b|vessel|sailing|flight|airport|border post)\b/i;
+// (a post's own name, "Kuwait International Airport", is a name, not a mode word: customs at it is named after it)
+const PLACE = /\b(arrival port|port of (loading|discharge)|the port\b|at the port\b|vessel|sailing|flight|(?<!International )airport|border post)\b/i;
 
 // the screens: none of their own
 const own = SCREENS.flatMap((d) => files(path.join(root, d))).map((f) => path.relative(root, f)).filter((f) => !SITE.test(f))

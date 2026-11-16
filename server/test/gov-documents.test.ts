@@ -157,6 +157,6 @@ describe("each document to attach on its own (M35)", () => {
     expect(rows.some((r) => r.doc.type === "MANDATE" && !r.save)).toBe(true);
     for (const r of rows) if (r.doc.type === "MANDATE") expect(r.save).toBeUndefined();
     for (const r of rows) if (r.doc.file?.sha256) expect(r.save?.sha256).toBe(r.doc.file.sha256);
-    expect(filingPackageWords(all.shipments[0], { attached: 1, passed: 1, toNote: 0 }).inPackage.en).toBe("Printed in the filing package");
+    expect(filingPackageWords(all, all.shipments[0], { attached: 1, passed: 1, toNote: 0 }).inPackage.en).toBe("Printed in the filing package");
   });
 });

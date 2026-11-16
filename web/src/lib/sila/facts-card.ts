@@ -3,9 +3,9 @@ import { fmtDate } from "../format";
 import { financingWords } from "./acts-words";
 import { creditOf } from "./bank";
 import { BILL_KINDS, BILLS, DOC, docOn, paymentOf, POSTS, termsWords } from "./catalog";
-import { docOf, goodsLines, hasArrived, orderOf, originClaim } from "./engine";
+import { docOf, goodsLines, hasArrived, orderOf } from "./engine";
 import { brokerLineWords, brokerMovingWords, dutyAboutWords, overviewWords } from "./file-words";
-import { ownDuty, sheetDuty } from "./filing";
+import { dutySaid, ownDuty, sheetDuty } from "./filing";
 import { type Actor, brokerAsked, canAmend, onImporterSide } from "./policy";
 import type { Shipment, State } from "./types";
 import { customsValue } from "./value";
@@ -31,9 +31,9 @@ export function factsCard(st: State, s: Shipment, org: string, a: Actor) {
   // (duty-free on a GCC or Arab origin only once its certificate backs the claim: until then, what it would cost without)
   const gov = seesGovSide(st, s, org), lines = docOf(st, s, "INV")?.lines?.length ? goodsLines(st, s) : [];
   const est = lines.length ? sheetDuty(st, s) : undefined;
-  const said = lines.length ? bi((lang) => ownDuty(st, s, { L: (x) => x[lang], tx: (en, ar) => lang === "en" ? en : ar, lang })) : undefined;
-  const claim = est && est.kwd === 0 ? originClaim(st, s) : undefined;
-  const unbacked = claim && claim.state !== "pass" && claim.state !== "warn" && claim.stake > 0 ? claim.stake : 0;
+  // (no duty, or none worked out yet: why, as the declaration sheet says it (a GCC origin needs no rate), one reason everywhere: "None, as the goods are of GCC origin under
+  // certificate …", never "None, as the goods are duty-free" beside it; manual run 6, M96)
+  const said = lines.length ? bi((lang) => (est && !(est.kwd > 0) ? dutySaid : ownDuty)(st, s, { L: (x) => x[lang], tx: (en, ar) => lang === "en" ? en : ar, lang })) : undefined;
   return {
     data: { importerSide, amend, estimate: gov && !!est?.rated },
     // the supplier's answer to the order, and a change put to it: the order stands as accepted until it answers
@@ -58,7 +58,7 @@ export function factsCard(st: State, s: Shipment, org: string, a: Actor) {
     bill: !sent(...BILLS) && s.mode === "sea" ? (s.bulk && s.billKind === "paper" ? docOn(s, "BL") : billAgreed?.name) : undefined,
     // the declaration's number in the customs system, for the importer and its broker: filed, then released (the owner, 2 November)
     declaration: importerSide && (s.declaration.tempNo || s.declaration.release) ? { name: DOC.DECL.name, line: ov.declaration } : undefined,
-    duty: gov && (est?.rated || said) ? said ?? dutyAboutWords({ kwd: est!.kwd, inPrice: !!customsValue(st, s).dutyInPrice, failed: claim?.state === "fail", unbacked }) : undefined,
+    duty: gov && (est?.rated || said) ? said ?? (est!.kwd > 0 ? dutyAboutWords({ kwd: est!.kwd, inPrice: !!customsValue(st, s).dutyInPrice }) : undefined) : undefined,
   };
 }
 export type FactsCard = ReturnType<typeof factsCard>;

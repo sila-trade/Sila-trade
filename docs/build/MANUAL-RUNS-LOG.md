@@ -475,3 +475,29 @@ Findings so far:
   the truck (…) on …"), and a heading whose line the page had already said is no longer shown alone (D684).
 - Also: reader.test.ts still expected the invoice's fields without the maker run 5 added (D664); in the database lane,
   so CI's release run would have failed on it. Expectation updated.
+- M93 (minor, wording): the importer's customs card said "They see Commercial invoice, Packing list, …" under "Once the
+  broker accepts, Customs at Nuwaiseeb border sees it when you send it the documents it uses": a present tense customs
+  did not see, the names in capitals mid-sentence. The line says what turning the switch on sends, only while it is off
+  ("Turning it on sends the broker appointment, commercial invoice, …") (D688).
+- M94 (minor, wording and fact): the broker's request dialog listed "Commercial invoice, Packing list, …" and said "You
+  get them once you accept", while Bayan sends its documents on itself: after accepting, the broker's file read "Waiting
+  for Bayan Foods Trading to send 6 documents on". The list is in its common-noun case and the line says when they come:
+  "You get them as Bayan Foods Trading sends them on to you" (D689). Three other lists of documents' names (a bank's
+  notice, a refusal, the credit's history) were built the same way, unseen by the guard because the Arabic sat on the
+  same line.
+- M95 (minor, names): customs was "Customs (Nuwaiseeb border)" in the lead and "Customs at Nuwaiseeb border" in the
+  switch below it: three namers. One, catalog.ts customsAt (D690).
+- M96 (minor, wording): the file's key facts said "Duty: None, as the goods are duty-free" for goods whose 5% duty the
+  GCC origin waives; the declaration sheet beside it said "None, as the goods are of GCC origin under certificate …".
+  Two functions phrased it. The key facts take the sheet's reason whenever no duty is owed (D691).
+- M97 (minor, wording): the sheet's save buttons read "Save Commercial invoice" (D692).
+- M98 (minor, Arabic): the terms read "DAP Al-Rai, الكويت": the invoice's place half put into Arabic with a Latin comma.
+  A place goes into Arabic whole or stays as the contract writes it (D693).
+- M99 (minor, e-mail): sending the documents on gave the broker two e-mails at once, "Ready to declare" and "Bayan Foods
+  Trading sent you 6 documents". One now, the ready one, naming who sent what (D694).
+- M100 (owner question, law): the sheet tells the broker to send the invoice and certificate of origin for the Ministry
+  of Foreign Affairs' electronic attestation (Customs Instruction 24/2024) on every declaration, this one included: GCC
+  national products by road from Saudi Arabia. KUWAIT-SOURCES-REVIEW K1 left open which origins and declarations still
+  need it. Not changed; for the owner.
+- Also: the run's arrival was moved to the day the truck left (Buraydah to Nuwaiseeb is a same-day drive) through
+  "Change dates", so the release could be marked; the broker, the customs desk and the e-mails read it as moved.

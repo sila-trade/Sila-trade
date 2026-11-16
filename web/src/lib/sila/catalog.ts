@@ -302,18 +302,23 @@ export { BUYER_CARRIES, INCOTERM_RULES, INCOTERMS, incotermOf, insuranceInPrice,
 import { BUYER_CARRIES, INCOTERM_RULES, INCOTERMS, incotermOf } from "./incoterms";
 
 /** Kuwait's customs posts: how goods arrive at each, and (a land border) the neighbour it faces. */
-export const POSTS: Record<string, { name: Bi; mode: Mode; pilot: boolean; locode?: string; faces?: string }> = {
-  shuwaikh: { name: b("Shuwaikh Port", "ميناء الشويخ"), mode: "sea", pilot: true, locode: "KWSWK" },
-  shuaiba: { name: b("Shuaiba Port", "ميناء الشعيبة"), mode: "sea", pilot: false, locode: "KWSAA" },
+// (`customs`: customs at the post as a party, its one name in every list and sentence)
+export const POSTS: Record<string, { name: Bi; customs: Bi; mode: Mode; pilot: boolean; locode?: string; faces?: string }> = {
+  shuwaikh: { name: b("Shuwaikh Port", "ميناء الشويخ"), customs: b("Customs at Shuwaikh Port", "جمارك ميناء الشويخ"), mode: "sea", pilot: true, locode: "KWSWK" },
+  shuaiba: { name: b("Shuaiba Port", "ميناء الشعيبة"), customs: b("Customs at Shuaiba Port", "جمارك ميناء الشعيبة"), mode: "sea", pilot: false, locode: "KWSAA" },
   // the dhow and small-craft port on Kuwait Bay, for the trade with Iran, Iraq and the Gulf ports
-  doha: { name: b("Doha Port", "ميناء الدوحة"), mode: "sea", pilot: false, locode: "KWDOH" },
-  airport: { name: b("Kuwait International Airport", "مطار الكويت الدولي"), mode: "air", pilot: false, locode: "KWKWI" },
-  nuwaiseeb: { name: b("Nuwaiseeb border", "منفذ النويصيب"), mode: "land", pilot: false, faces: "SA" },
+  doha: { name: b("Doha Port", "ميناء الدوحة"), customs: b("Customs at Doha Port", "جمارك ميناء الدوحة"), mode: "sea", pilot: false, locode: "KWDOH" },
+  airport: { name: b("Kuwait International Airport", "مطار الكويت الدولي"), customs: b("Customs at Kuwait International Airport", "جمارك مطار الكويت الدولي"), mode: "air", pilot: false, locode: "KWKWI" },
+  nuwaiseeb: { name: b("Nuwaiseeb border", "منفذ النويصيب"), customs: b("Customs at Nuwaiseeb border", "جمارك منفذ النويصيب"), mode: "land", pilot: false, faces: "SA" },
   // the land borders: Saudi Arabia at Nuwaiseeb (coast road) and Salmi (inland), Iraq at Abdali; land goods are declared
   // at the first customs office they reach (Common Customs Law, Art. 36)
-  salmi: { name: b("Salmi border", "منفذ السالمي"), mode: "land", pilot: false, faces: "SA" },
-  abdali: { name: b("Abdali border", "منفذ العبدلي"), mode: "land", pilot: false, faces: "IQ" },
+  salmi: { name: b("Salmi border", "منفذ السالمي"), customs: b("Customs at Salmi border", "جمارك منفذ السالمي"), mode: "land", pilot: false, faces: "SA" },
+  abdali: { name: b("Abdali border", "منفذ العبدلي"), customs: b("Customs at Abdali border", "جمارك منفذ العبدلي"), mode: "land", pilot: false, faces: "IQ" },
 };
+/** Customs at a post, as every party, list and sentence names it: "Customs at Nuwaiseeb border", "جمارك منفذ النويصيب".
+ *  One name per party (manual run 6, M95: "Customs (Nuwaiseeb border)" in the lead over "Customs at Nuwaiseeb border"
+ *  in the switch below it, from three namers). */
+export const customsAt = (post: string): Bi => POSTS[post]?.customs ?? b("Customs", "الجمارك");
 
 /**
  * The named place an order states when the importer names none, as Incoterms 2020 sets each rule's place: under E and F

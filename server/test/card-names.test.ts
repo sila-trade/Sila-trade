@@ -59,7 +59,7 @@ describe("the importer's cards name each party once, as what it is to the docume
     const id = arrived();
     FORM.submitDocument(st, as("mirqab"), id, item(id, "DO").key, pdf("do"), "link", undefined, { number: "DO-1" } as never);
     const p = planOf("gulf", id)!;
-    expect(p.title).toBe("Send the delivery order to Customs (Shuwaikh Port)");
+    expect(p.title).toBe("Send the delivery order to Customs at Shuwaikh Port");
     expect(p.body).toMatch(/^The delivery order from Al-Mirqab [A-Za-z ]+ is in\./);
     expect(p.body).not.toMatch(/'s delivery order/);
   });

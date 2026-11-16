@@ -84,7 +84,7 @@ export function declarationCard(st: State, s: Shipment, a: Actor) {
     } : undefined,
     unlicensed: licensed ? undefined : d.state === "draft" ? onlyLicensedWords(approver?.name) : b("Only a licensed broker approves and signs it.", "لا يعتمده ويوقّعه إلا مخلّص مرخّص."),
     // the filing package: the documents attached, the checks that pass and those to note
-    package: filingPackageWords(s, { attached: filingDocs(st, s).length, passed: checks.filter((c) => c.state === "pass").length, toNote: checks.filter((c) => c.state !== "pass").length }),
+    package: filingPackageWords(st, s, { attached: filingDocs(st, s).length, passed: checks.filter((c) => c.state === "pass").length, toNote: checks.filter((c) => c.state !== "pass").length }),
     // each check to note with what it found: its name alone reads as passed ("Transport references are well formed"
     // beside a container whose check digit fails)
     // (a check the sheet already names as still open, or as holding the signing, is said there: D433)

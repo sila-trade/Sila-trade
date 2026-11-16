@@ -176,7 +176,8 @@ export function askedBrief(st: Pick<State, "docs" | "orgs">, s: Shipment): Asked
   const seen = goodsSeen(s, false);
   return { id: s.id, importer: s.importer, exporter: s.exporter, goods: seen.goods, mode: s.mode, post: s.post, eta: s.eta, ...(s.brokerAskedAt ? { askedAt: s.brokerAskedAt } : {}),
     etd: s.etd, origin: s.origin, incoterm: s.incoterm, ...(s.termsPlace ? { termsPlace: s.termsPlace } : {}), lines: seen.lines.map((l) => ({ hs: l.hs, desc: l.desc })),
-    docs: [...by].map(([owner, items]) => ({ owner, items, ...(owner === UNNAMED_AGENT ? { who: agentRoleOf(st, s) } : {}) })), customs: s.customs.shared || !!s.customs.shareOnAccept };
+    docs: [...by].map(([owner, items]) => ({ owner, items, ...(owner === UNNAMED_AGENT ? { who: agentRoleOf(st, s) } : {}) })), customs: s.customs.shared || !!s.customs.shareOnAccept,
+    ...(s.autoRelease ? {} : { sentOn: true as const }) };
 }
 
 /**

@@ -3,7 +3,7 @@ import { type Bi, listBi, listIn, lowerFirst, upperFirst } from "../i18n";
 import { fmtDate, fmtFils, relDays } from "../format";
 import { agencyWhen, forAgency } from "./agency";
 import { answersCall, bankCalls, creditConfirmed, creditOf } from "./bank";
-import { DECL_STATE, docOn, incotermOf, itemsNamed, POSTS } from "./catalog";
+import { customsAt, DECL_STATE, incotermOf, itemsNamed, POSTS } from "./catalog";
 import { agentOf, hasArrived, isOpen, orderOf, postNotice, preparable } from "./engine";
 import { originalsTracking, originalsWhere } from "./bills";
 import { govName } from "./law";
@@ -41,7 +41,8 @@ const agenciesFor = (st: Pick<State, "orgs" | "docs">, s: Shipment) => Object.va
 export function customsCardWords(st: Pick<State, "orgs" | "docs">, s: Shipment, { canShare, share, now }: { canShare: boolean; share?: { docs: string[] }; now: number }) {
   const post = POSTS[s.post], views = s.customs.views, agencies = agenciesFor(st, s), set = commercialSet(s), arrived = hasArrived(s);
   const last = views[views.length - 1]?.at;
-  const names = (l: "en" | "ar") => [...new Set((share?.docs ?? []).map((d) => docOn(s, st.docs[d].type)[l]))];
+  // what turning it on sends, while it is off (on, or on once the broker accepts, the switch says what customs sees)
+  const sends = s.customs.shareOnAccept ? [] : [...new Set((share?.docs ?? []).map((d) => st.docs[d].type))];
   return {
     status: canShare ? undefined : atCustoms(s) ? b("Sent to customs", "أُرسل إلى الجمارك") : s.customs.shared ? b(`Goes to customs with ${set.en}`, `يُرسل إلى الجمارك مع ${set.ar}`) : b("Not sent to customs", "لم يُرسل إلى الجمارك"),
     // (the review before arrival said while it can still come)
@@ -51,7 +52,7 @@ export function customsCardWords(st: Pick<State, "orgs" | "docs">, s: Shipment, 
     agencyWhen: s.customs.shared ? agencies.filter((o) => !s.customs.agencies?.includes(o.id)).map(agencyWhen) : [],
     alsoSeen: atCustoms(s) && agencies.length && !canShare ? b(`Also seen${arrived ? "" : " before arrival"} by ${listIn(agencies.map((o) => govName(o).en), "en")}, for ${agencies.length > 1 ? "their" : "its"} release of the goods`, `تطّلع عليه أيضاً${arrived ? "" : " قبل الوصول"} ${listIn(agencies.map((o) => govName(o).ar), "ar")} لإفراجها عن البضاعة`) : undefined,
     // what goes with it: the documents in now that the post and the agencies use
-    theySee: names("en").length ? b(`They see ${listIn(names("en"), "en")}. Documents that come in later follow as the file sends them.`, `يطّلعون على ${listIn(names("ar"), "ar")}، وتلحقها المستندات التي تصل لاحقاً.`) : undefined };
+    theySee: sends.length ? renderBi(msg("file.switchSends", { docs: { list: sends.map((t) => ({ docType: t })) }, how: { key: s.autoRelease ? "auto" : "other" } }), { s, st }) : undefined };
 }
 
 /** The importer's switch for customs seeing the file before arrival (file-view.tsx CustomsSwitch): who sees it, where it
@@ -66,8 +67,8 @@ export function customsSwitchWords(st: Pick<State, "orgs" | "docs" | "posts">, s
   const post = POSTS[s.post].name, agencies = agenciesFor(st, s).map(govName);
   // the declaration the broker files: the importer's broker's, or, to the broker, its own
   const decl = org === s.importer ? b("your broker's declaration", "بيان مخلّصكم") : org === s.broker ? b("your declaration", "بيانكم") : b("the broker's declaration", "بيان المخلّص");
-  const all = [`Customs at ${post.en}`, ...agencies.map((x) => x.en)];
-  const who = b(listIn(all, "en"), listIn([`جمارك ${post.ar}`, ...agencies.map((x) => x.ar)], "ar"));
+  const all = [customsAt(s.post), ...agencies];
+  const who = listBi(all);
   // (customs alone is one body: it sees the file and the documents it uses; with the agencies, they see it: manual runs
   // M1 F4 and M5 F46 read "Customs at Shuwaikh Port see it")
   const one = all.length === 1, see = one ? "sees" : "see", they = one ? "it uses" : "they use", them = one ? "it" : "them";
@@ -147,14 +148,11 @@ export function overviewWords(st: Pick<State, "orgs" | "docs">, s: Shipment, org
     change: order?.change ? b(`Change to the order, waiting for ${seller.en} to accept it · ${fmtDate(order.change.at, "en")}`, `تغيير في الطلب بانتظار قبول ${seller.ar} · ${fmtDate(order.change.at, "ar")}`) : undefined };
 }
 
-/** The duty as the file's estimate has it: paid by the supplier under DDP, none as the goods are duty-free, or none once
- * the certificate of origin backs the claim. `unbacked`: the duty a duty-free claim not yet backed would leave. */
-export function dutyAboutWords({ kwd, inPrice, failed, unbacked }: { kwd: number; inPrice: boolean; failed: boolean; unbacked: number }): Bi {
-  const f = (x: number) => b(fmtFils(x, "en"), fmtFils(x, "ar"));
-  if (kwd > 0) return inPrice ? b(`about ${f(kwd).en}, paid by the supplier under DDP`, `نحو ${f(kwd).ar}، يدفعها المورد بموجب DDP`) : b(`about ${f(kwd).en}`, `نحو ${f(kwd).ar}`);
-  if (failed && unbacked) return b(`About ${f(unbacked).en}: the duty-free claim isn't met`, `نحو ${f(unbacked).ar}: لم يثبت الإعفاء`);
-  if (unbacked) return b(`None once the certificate of origin backs the duty-free claim. About ${f(unbacked).en} otherwise`, `لا رسوم بعد أن تثبت شهادة المنشأ الإعفاء، ونحو ${f(unbacked).ar} دونها`);
-  return b("None, as the goods are duty-free", "لا رسوم، فالبضاعة معفاة");
+/** The duty as the file's estimate has it, where there is some: paid by the supplier under DDP, or the figure. None is
+ * said as the declaration sheet says it, with its reason (filing.ts dutySaid). */
+export function dutyAboutWords({ kwd, inPrice }: { kwd: number; inPrice: boolean }): Bi {
+  const f = b(fmtFils(kwd, "en"), fmtFils(kwd, "ar"));
+  return inPrice ? b(`about ${f.en}, paid by the supplier under DDP`, `نحو ${f.ar}، يدفعها المورد بموجب DDP`) : b(`about ${f.en}`, `نحو ${f.ar}`);
 }
 
 /**

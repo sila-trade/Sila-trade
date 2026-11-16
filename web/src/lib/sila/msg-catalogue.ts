@@ -199,6 +199,28 @@ export const MESSAGES = {
     ar: "{n, plural, zero {لا فحوص تلاحظ} one {فحص واحد يلاحظ} two {فحصان يلاحظان} few {# فحوص تلاحظ} many {# فحصاً تلاحظ} other {# فحص تلاحظ}}",
     p: { n: "n" },
   },
+  // what turning the switch on sends, said only while it is off: on, or on once the broker accepts, customs sees the
+  // documents as the switch says (manual run 6: "They see Commercial invoice, …" under "Once the broker accepts")
+  // when the documents reach a broker answering a shipment: at once, or as the importer sends them on (manual run 6:
+  // "You get them once you accept" while the importer sent them on itself)
+  "brief.docsReach": {
+    en: "{how, select, sentOn {You get them as {org} sends them on to you.} other {You get them once you accept.}}",
+    ar: "{how, select, sentOn {تصلكم حين يرسلها إليكم {org}.} other {تصلكم بعد قبولكم.}}",
+    p: { how: "key", org: "org" },
+  },
+  // the broker's sheet: each signed document saved on its own, beside the filing package
+  "sheet.saveDoc": { en: "Save the {doc}", ar: "احفظوا {doc}", p: { doc: "doc" } },
+  // the broker: the documents that made the file ready, in the one notice that says it is
+  "notice.readyWith": {
+    en: "{org} sent you {n, plural, one {the last document} other {# documents}}: {names}. Every document is in and checked.",
+    ar: "أرسل {org} إليكم {n, plural, =0 {المستندات} one {المستند الأخير} two {مستندين} few {# مستندات} many {# مستنداً} other {# مستند}}: {names}. جميع المستندات مقدّمة ومفحوصة.",
+    p: { org: "text", n: "n", names: "text" },
+  },
+  "file.switchSends": {
+    en: "Turning it on sends the {docs}. Documents that come in later follow {how, select, auto {as they come in} other {as you send them}}.",
+    ar: "بتشغيله تُرسل {docs}، وتلحقها المستندات اللاحقة {how, select, auto {فور وصولها} other {حين ترسلونها}}.",
+    p: { docs: "list", how: "key" },
+  },
   "file.customsSeesBefore": {
     en: "Customs at {post} asks to see the file at least {n, plural, one {# day} other {# days}} before the goods arrive.",
     ar: "تطلب جمارك {post} الاطّلاع على الملف قبل وصول البضاعة {n, plural, zero {بـ# أيام} one {بيوم واحد} two {بيومين} few {بـ# أيام} many {بـ# يوماً} other {بـ# يوم}} على الأقل.",

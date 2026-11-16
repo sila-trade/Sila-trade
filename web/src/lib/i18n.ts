@@ -210,9 +210,14 @@ const PLACES_AR: [RegExp, string][] = [
 ];
 // (every Kuwaiti place the list names in Arabic, from the list itself: "CIP Salmi" stayed in Latin on the Arabic facts, D490)
 const PLACE_WORD = new RegExp(`\\b(${Object.keys(PLACE_AR).join("|")})\\b`, "g");
-export const termsIn = (terms: string, lang: Lang) => (lang === "ar"
-  ? PLACES_AR.reduce((t, [re, ar]) => t.replace(re, ar), terms).replace(PLACE_WORD, (m) => PLACE_AR[m])
-  : terms);
+// (all or nothing: a place goes into Arabic only when every word of it has its Arabic name, its commas then Arabic too;
+// else it stays as the contract writes it. "DAP Al-Rai, Kuwait" read "DAP Al-Rai, الكويت": manual run 6, M98)
+export const termsIn = (terms: string, lang: Lang) => {
+  if (lang !== "ar") return terms;
+  const ar = PLACES_AR.reduce((t, [re, x]) => t.replace(re, x), terms).replace(PLACE_WORD, (m) => PLACE_AR[m]);
+  const place = ar.replace(/^[A-Z]{3}\s+/, "");
+  return /\p{Script=Latin}/u.test(place) ? terms : ar.replace(/,\s*/g, "، ");
+};
 const UNIT_AR: Record<string, string> = { pcs: "قطعة", pieces: "قطعة", piece: "قطعة", bags: "كيس", bag: "كيس", ctn: "كرتونة", cartons: "كرتونة", carton: "كرتونة", boxes: "صندوق", box: "صندوق",
   pallets: "منصة", pallet: "منصة", sets: "طقم", m: "م", t: "طن", kg: "كغ" };
 /** A unit of quantity in the reader's language; the supplier's own documents keep theirs. */

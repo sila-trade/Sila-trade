@@ -1,8 +1,8 @@
-import { countOf } from "./msg";
+import { countOf, counted, msg, renderBi } from "./msg";
 import { fmtDate } from "../format";
 import { checked as ddChecked, domainOf } from "./diligence";
-import { type Bi, listIn } from "../i18n";
-import { DOC, POSTS, RULES } from "./catalog";
+import { type Bi, listBi } from "../i18n";
+import { customsAt, DOC, POSTS, RULES } from "./catalog";
 import { forAgency } from "./agency";
 import { creditAsks } from "./bank";
 import { addDays, addEvent, blDraft, buildChecklist, hash, isOpen, readDocument, recheck } from "./engine";
@@ -541,7 +541,7 @@ function buildShipment(st: State, d: Def, at: (days: number, hour?: number) => s
   if (d.payment === "lc" || d.payment === "cad") s.originals = { how: "bank" };
   if (d.shared) {
     s.customs.shared = true; s.customs.sharedAt = s.createdAt; s.customs.sharedBy = signer(d.importer);
-    addEvent(s, s.createdAt, b(`Sent to customs (${POSTS[d.post].name.en})`, `أُرسل إلى الجمارك (${POSTS[d.post].name.ar})`), imp.short);
+    addEvent(s, s.createdAt, b(`Sent to ${customsAt(d.post).en}`, `أُرسل إلى ${customsAt(d.post).ar}`), imp.short);
   }
   for (const sub of d.submit) {
     let it = s.checklist.find((i) => i.type === sub.type);
@@ -602,9 +602,9 @@ function buildShipment(st: State, d: Def, at: (days: number, hour?: number) => s
     const last = [s.createdAt, ...on.map((id) => st.docs[id].at)].sort().at(-1)!;
     const to = [d.broker, ...(s.customs.shared ? ["kgac", ...Object.values(st.orgs).filter((o) => o.kind === "agency" && forAgency(st, s, o)).map((o) => o.id)] : [])];
     s.releases = [{ id: `RL-${s.id.slice(-4)}`, at: last, org: d.importer, by: signer(d.importer), to, docs: on }];
-    const n = on.length;
-    addEvent(s, last, b(`Sent ${countOf("document", n).en} to ${listIn(to.map((o) => (o === "kgac" ? `Customs (${POSTS[s.post].name.en})` : st.orgs[o].short.en)), "en")}`,
-      `أرسل ${countOf("document", n, "obj").ar} إلى ${listIn(to.map((o) => (o === "kgac" ? `الجمارك (${POSTS[s.post].name.ar})` : st.orgs[o].short.ar)), "ar")}`), imp.short);
+    // (said as the act says it, actions.ts releaseDocuments: one message, the documents as typed values)
+    addEvent(s, last, renderBi(msg("history.sent", { auto: { key: "no" }, count: counted("document", on.length, "obj"), to: { text: listBi(to.map((o) => (o === "kgac" ? customsAt(s.post) : st.orgs[o].short))) },
+      docs: { list: on.map((d) => ({ doc: d })), join: "bare" } }), { st, s }), imp.short);
   }
   if (d.reviewed !== undefined) {
     s.customs.reviewed = { by: "p-noura", at: at(d.reviewed, 10) };

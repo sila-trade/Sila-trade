@@ -179,7 +179,7 @@ function Brief({ x, st, appointment, onClose, onAccept, onDecline }: { x: Asked 
         <div className="mt-4">
           <h3 className="text-[13px] font-semibold text-fg">{say(BROKER_REQUESTS_UI.documentsAndWhoSendsThem)}</h3>
           <ul className="mt-1 space-y-1 text-[13px]">{c.docs.map((d) => <li key={d.data.owner}><span className="font-medium text-fg">{say(d.who)}</span><span className="text-muted">: {say(d.items)}</span></li>)}</ul>
-          <p className="mt-2 text-[12.5px] text-muted">{say(BROKER_REQUESTS_UI.youGetThemOnceYou)}</p>
+          <p className="mt-2 text-[12.5px] text-muted">{say(c.docsReach)}</p>
         </div>
       )}
     </Modal>

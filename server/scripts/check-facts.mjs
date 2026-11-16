@@ -110,6 +110,12 @@ const buttonRule = (src, f) => {
   return miss.length;
 };
 
+// A list call (listBi, or listIn in English) whose items are documents' names, from the catalogue's namers or a checklist
+// row's label, without the common-noun case (`things`, or the names lowered by hand).
+const LIST_CALL = /\blist(Bi|In)\(((?:[^()]|\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\))*)\)/g;
+const DOC_NAMES = /\b(docOn|docAs|docNamed|orderedAs|itemsNamed)\(|\.label\.en\)|\bDOC\[[^\]]+\]\.name\b/;
+const docCase = (l) => [...l.matchAll(LIST_CALL)].filter((m) => (m[1] === "Bi" || /(^|,)\s*"en"\s*(,|$)/.test(m[2])) && DOC_NAMES.test(m[2]) && !/things: true|lower(First)?\(|toLowerCase\(/.test(m[2])).length;
+
 const rules = {
   "doc-lists": (src, f) => f === CATALOG || f === TYPES ? 0 : src.split("\n").filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l) && new Set([...l.matchAll(TRANSPORT)].map((m) => m[1])).size >= 2).length,
   "check-picks": (src, f) => f === ENGINE ? 0 : [...src.matchAll(/\.key [!=]== "([a-z][a-z0-9-]*)"/g)].filter((m) => CHECK_KEYS.has(m[1])).length
@@ -130,8 +136,10 @@ const rules = {
     + (/\bdoc(On|As|Named)\(/.test(l) ? [...l.matchAll(/\.join\((say|L|tx)\(/g)].length : 0)
     // (a list joined by "and" or "or" by hand: "The import permit and The type approval isn't in yet", run 6, M80)
     + [...l.matchAll(/\.join\((" and "|" or ")\)/g)].length
-    // (and documents' names listed without their common-noun case: each after the first in lower case, `things`)
-    + (/\blist(Bi|In)\([^;]*?\b(docOn|docAs|docNamed|orderedAs)\(/.test(l) && !/things: true|lower(First)?\(/.test(l) && !/"ar"\s*(,|\))/.test(l) ? 1 : 0)).reduce((a, b) => a + b, 0),
+    // (and documents' names listed without their common-noun case: each after the first in lower case, `things`;
+    // weighed call by call, as a line holds the English and the Arabic together: "…: Commercial invoice, Packing list"
+    // in the broker's request and a bank's notice, manual run 6, M94)
+    + docCase(l)).reduce((a, b) => a + b, 0),
 };
 
 const now = Object.fromEntries(Object.keys(rules).map((k) => [k, {}]));
@@ -144,7 +152,7 @@ const was = fs.existsSync(BASELINE) ? JSON.parse(fs.readFileSync(BASELINE, "utf8
 // (a kind the baseline doesn't hold yet is recorded as it stands by --update, and counts from then on)
 const fresh = (k) => process.argv.includes("--update") && !was?.kinds?.[k];
 const over = Object.entries(now).flatMap(([k, o]) => Object.entries(o).filter(([f, n]) => was && !fresh(k) && n > (was.kinds?.[k]?.files?.[f] ?? 0)).map(([f, n]) => ({ k, f, n, allowed: was.kinds?.[k]?.files?.[f] ?? 0 })));
-const say = { "who-inline": "refusals of who may act written in the action: put the rule in policy.ts and have the action and its button read it", "no-policy": "actions reading no rule of the policy: say who may take it in policy.ts", "doc-lists": "lists of transport documents written by hand: use the catalogue's (catalog.ts)", "check-picks": "checks picked by name: read what the check says it means", arrival: "arrival compared from the expected date: use hasArrived", "local-facts": "shipped or arrived worked out on the spot: use shippedBy, shipped or hasArrived", "button-rule": "actions called by a screen that reads none of their rules: show the button by the rule its action checks (policy.ts)", "screen-decides": "functions a screen exports that work something out from the file's state: put them in the rules core (web/src/lib/sila) and have the screen call them", "hand-lists": "lists joined by hand: build them with listBi (i18n.ts)", "file-titles": "notice titles or lines naming the file by hand: build them with fileTitle or fileLine (titles.ts)", confirms: "Confirm buttons: say above each what it confirms (a question from its words function), then add it to the baseline by hand" };
+const say = { "who-inline": "refusals of who may act written in the action: put the rule in policy.ts and have the action and its button read it", "no-policy": "actions reading no rule of the policy: say who may take it in policy.ts", "doc-lists": "lists of transport documents written by hand: use the catalogue's (catalog.ts)", "check-picks": "checks picked by name: read what the check says it means", arrival: "arrival compared from the expected date: use hasArrived", "local-facts": "shipped or arrived worked out on the spot: use shippedBy, shipped or hasArrived", "button-rule": "actions called by a screen that reads none of their rules: show the button by the rule its action checks (policy.ts)", "screen-decides": "functions a screen exports that work something out from the file's state: put them in the rules core (web/src/lib/sila) and have the screen call them", "hand-lists": "lists joined by hand, or documents listed without things: true: build them with listBi (i18n.ts)", "file-titles": "notice titles or lines naming the file by hand: build them with fileTitle or fileLine (titles.ts)", confirms: "Confirm buttons: say above each what it confirms (a question from its words function), then add it to the baseline by hand" };
 
 const sort = (o) => Object.fromEntries(Object.entries(o).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])));
 if (process.argv.includes("--update")) {

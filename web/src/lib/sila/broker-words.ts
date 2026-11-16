@@ -1,10 +1,10 @@
 import { countOf, msg, renderBi } from "./msg";
 import { type Bi, arN, listIn } from "../i18n";
 import { HOME } from "./home";
-import { ARCHIVED, docNamed, docOn, itemsNamed } from "./catalog";
+import { ARCHIVED, docOn, itemsNamed } from "./catalog";
 import { agentOf, cmpDate, isActionable, isOpen, owedNow, stage } from "./engine";
 import { docsWithBank } from "./bank";
-import type { DocType, Mandate, Me, Shipment, Stage, State } from "./types";
+import type { Mandate, Me, Shipment, Stage, State } from "./types";
 
 // What the broker's declaration sheet says (broker/declaration/page.tsx): where the declaration stands and who acts next,
 // what holds it, and the filing package, as functions of the file and of who reads it (the owner, 5 November: every
@@ -49,11 +49,13 @@ export const releaseByImporterWords = (): Bi => b("Once customs releases the goo
 export const onlyLicensedWords = (approver?: Bi): Bi => b(`Only a licensed broker approves and signs it${approver ? `: ${approver.en} has been told` : ""}.`, `لا يعتمده ويوقّعه إلا مخلّص مرخّص${approver ? `، وقد أُبلغ ${approver.ar}` : ""}.`);
 
 /** The filing package: one PDF to attach in the customs system, its checks, and each document on its own. */
-export const filingPackageWords = (s: Shipment, { attached, passed, toNote }: { attached: number; passed: number; toNote: number }) => ({
+export const filingPackageWords = (st: Pick<State, "orgs" | "docs">, s: Shipment, { attached, passed, toNote }: { attached: number; passed: number; toNote: number }) => ({
   sub: b(`One PDF to attach in the customs system: the check report, the values and the ${attached === 1 ? "signed document" : `${attached} signed documents`}.`, `ملف PDF واحد يُرفق في النظام الجمركي: تقرير الفحص والقيم ${attached === 1 ? "والمستند الموقّع" : `والمستندات الموقّعة (${attached})`}.`),
   passed: toNote ? b(`${passed} passed`, `${passed} اجتازت`) : b(`All ${passed} passed`, `اجتازت كلها (${passed})`),
   each: b(`Or attach each document on its own (${attached})`, `أو أرفقوا كل مستند على حدة (${attached})`),
-  save: (d: { id: string; type: DocType }) => b(`Save ${docNamed(s, d).en}`, `احفظوا ${docNamed(s, d).ar}`),
+  // (the document by its id, named as the file names it, in its place in the sentence: "Save the commercial invoice",
+  // never "Save Commercial invoice"; manual run 6, M97)
+  save: (d: { id: string }) => renderBi(msg("sheet.saveDoc", { doc: { doc: d.id } }), { s, st }),
   // a record Sila made (the broker's appointment), with no file of its own: the filing package prints it (M35)
   inPackage: b("Printed in the filing package", "مطبوع في حزمة الإيداع") });
 
