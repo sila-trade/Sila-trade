@@ -649,3 +649,50 @@ read. Arrival was moved to the day by hand (Change dates), as the run's day came
 - M130 (minor, originals): with the originals recorded in hand, the importer's key facts still read "Originals: By
   courier": where the originals are (bills.ts originalsAt) had its own sea-only test, beside the one D721 widened. One
   rule says whether a file's bill travels as paper originals, read by both (D723).
+
+## Run 9: advance payment, sea, paper bill to order, CFR Shuwaikh Port, stainless steel kitchenware from Türkiye, supplier new by link; the transfer to another account, then put right
+
+File SF-26-01001 on the local copy (the copy was reset before this run: I called the hand driver's party set-up by
+mistake, which resets the database and registers the base companies again; runs 1 to 8 are in this log and their fixes
+are committed, but their files are gone from the local copy). Bayan Foods Trading imports from Kayseri Anadolu
+Steelware A.S. (new, by link), USD 26,800, three lines under 7323.93; Levant Crescent Container Line carries from Mersin;
+Al-Marsa Shipping Agency at Shuwaikh; Al-Waha clears under its standing appointment; documents sent on automatically;
+customs sees the file before arrival. The pack's planted defect: the importer's first transfer copy (MT103) names
+another IBAN than the proforma's, the one a forged e-mail gave it; the second copy, after the first transfer was
+recalled, names the proforma's. Done on 16 November: the diverted transfer flagged to both sides and put right by a
+second transfer's copy, the money confirmed in, the invoice (origin certified on it) and the paper bill signed by the
+supplier, the originals couriered and recorded in hand, customs' review before arrival, Al-Marsa's delivery order,
+declared and filed (SWK-2026-204417, duty about KWD 413.797 at 5%), released (REL-SWK-2026-77031). Every party read in
+English, and in Arabic at phone width (390 px, no overflow); every e-mail read. Arrival was moved to the day by hand
+(Change dates), as the run's day came before the carrier's schedule.
+
+- M131 (minor, reader): the proforma's note "Our bank details are given only on this proforma and never change by
+  e-mail. Please call us before paying to any other account" was read as the seller's bank: "Our bank" taken for a
+  label and the rest of the sentence for its value (flagged low confidence, so the supplier saw it, but wrong all the
+  same; such notes are common on proformas). A run of words that holds a sentence end is no label and value, and a
+  seller's bank read from a run of words with no colon or box must name a bank (D724).
+- The first transfer copy was read in full (reference, value date, USD 26,800, the diverted IBAN), and the check
+  "Transfer went to the proforma's account" flagged it on both sides: "It went to account TR21 …, not the proforma's
+  TR83 …".
+- M132 (minor, lead): the importer's lead then read "Waiting for Kayseri … to confirm your payment arrived", with only
+  "Message", though its money may have gone to someone else: nothing said what it could do, and the way to send a new
+  transfer's copy was only under the MT103's row. The lead says it now: "If the money didn't go to Kayseri …, ask your
+  bank to recall the transfer, pay as the proforma invoice asks, and send that transfer's confirmation here", with
+  "Send the new transfer's confirmation" beside "Message". Still a wait: the seller confirms what reaches it (D725).
+- M133 (minor, e-mail): the seller's e-mail read "Bayan Foods Trading paid against your proforma invoice … Confirm in
+  Sila once the money reaches your account", silent on the account. It says now that the confirmation differs from
+  the proforma and to see how in Sila, with no account number in the e-mail (the channel a forged e-mail uses) (D725).
+- Put right: the importer sent the second copy from the lead's button ("Send a corrected version"); the check passed,
+  the lead lost its line, the seller's page named the new reference (v2), and the seller confirmed the money in.
+  The seller's e-mail for the second copy was stored; my mail reader skipped it (not a defect).
+- M134 (minor, wording): the seller's lead after its bill read "Send the 3 original bills of lading by courier, as one
+  is handed to Al-Marsa Shipping Agency for the delivery order": "as" read as "while", and no one hands it. Why they
+  travel is said as who acts on one: "Send the 3 original bills of lading by courier: Al-Marsa Shipping Agency issues
+  the delivery order against one of them"; a land bill's "the goods are delivered against one of them"; a certificate
+  "customs accepts it only as an original" (D726).
+- The importer recorded the originals in hand; its key facts read "Originals: With you · 3 issued" (D723 on screen).
+- Customs at Shuwaikh marked the file reviewed before arrival with no signals; after I moved the arrival to the day by
+  hand, it showed one minor signal ("sent to customs on or after arrival, and the post asks for 3 days' notice") and a
+  notice of none. The data says so once the arrival date changes; my doing, not a defect.
+- The broker's sheet: every value from its document, the filing package with the 11 checks passed, the broker's
+  appointment printed in it as the fourth document; approved, filed, then the importer marked the release.

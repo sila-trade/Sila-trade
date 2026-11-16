@@ -86,7 +86,7 @@ describe("run I", () => {
     const me = { ws: "trade", org: v.orgs.ningbo, person: v.people["p-chen"], actor: sup, admin: true, licensed: false, st: v } as unknown as Parameters<typeof planFor>[1];
     const step = planFor(s, me, Date.parse(AT), { L: (x: { en: string }) => x.en, lang: "en", tx: (en: string) => en } as never);
     expect(String(step.title)).toMatch(/^Send the originals to /);
-    expect(String(step.body)).toContain("one is handed to the forwarder's agent at the port for the delivery order");
+    expect(String(step.body)).toContain("by courier: the forwarder's agent at the port issues the delivery order against one of them");
     // (and the step list's "what happens" says the same agent: never "the shipping agent" under a house bill; D388)
     expect(stepDetail(file(), "arrival", agentOf(st, file())).en).toMatch(/^When the goods arrive, the forwarder's agent at the port issues the delivery order/);
     expect(stepDetail(file(), "arrival", agentOf(st, file())).ar).toContain("وكيل الشحن في ميناء الوصول");

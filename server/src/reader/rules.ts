@@ -17,7 +17,7 @@ import { garbled, hasText, pdfText, type TextLine } from "./text";
 // without a label, a date that could be read two ways, or one the OCR wasn't sure of, is marked for the sender to check.
 // Without the OCR a scan is unreadable and the sender types it. The sender checks every field either way.
 
-export const RULES_VERSION = "r50";
+export const RULES_VERSION = "r51";
 
 /** a cell's text, where it stands, and how sure the text itself is (1 for a PDF's own text; an OCR's own score for a scan) */
 type Cell = { s: string; x0: number; x1: number; c: number; ws?: { s: string; x0: number; x1: number }[] }; // (ws: its words, where they stand)
@@ -242,6 +242,9 @@ function* everyLabeled(rows: Row[], re: RegExp, more = false, ok: (s: string) =>
     const m = /^(.{2,45}?)\s*[:：]\s*(.+)$/.exec(cell.s);
     if (m && fits(re, m[1])) { if (ok(m[2].trim())) yield { s: m[2].trim(), conf: Math.min(0.95, cell.c), label: m[1], rest: row.cells.slice(i + 1).map((c) => c.s) }; continue; }
     if (!fits(re, cell.s)) {
+      // (a sentence is no label and value: "Our bank details are given only on this proforma and never change by
+      // e-mail. Please call us…" names no bank; manual run 9, M131)
+      if (/\p{Ll}{3,}[.!?]\s+\p{Lu}\p{Ll}/u.test(cell.s)) continue;
       // "Vessel voy no. 52W": a label and its value in one run without a colon (as an OCR often reads it)
       const words = cell.s.split(/\s+/);
       for (let n = Math.min(5, words.length - 1); n >= 1; n--) {
@@ -1182,7 +1185,10 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
   if (asked("payBank")) {
     // (nor a way of paying a payment term wrapped onto its own line, "by" over "bank transfer": "transfer" is no bank)
     const banks = [...everyLabeled(rows, LABEL.payBank!, true, (x) => /[a-z\u0600-\u06ff]{3}/i.test(x) && !/^[A-Z]{4}[A-Z]{2}[A-Z0-9]{2}([A-Z0-9]{3})?$/.test(x.trim())
-      && !/^(transfers?|wire|wire transfer|t\/t|tt|draft|charges|guarantee|account|payment)\b/i.test(x.trim()))];
+      && !/^(transfers?|wire|wire transfer|t\/t|tt|draft|charges|guarantee|account|payment)\b/i.test(x.trim()))]
+      // (a label's words in a line of words with no colon or box to mark them, "Our bank details never change by
+      // e-mail", are a bank only when what follows names one: manual run 9, M131)
+      .filter((x) => !x.inRun || BANK_WORD.test(x.s));
     // a heading of its own ("Bank details") before the word "bank" inside a line of words: "bank transfer before" over
     // "shipment" is a payment term wrapped, and "shipment" no bank
     let f = banks.find((x) => !x.inRun) ?? banks[0];

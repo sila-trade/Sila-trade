@@ -42,3 +42,29 @@ describe("a multimodal bill of lading", () => {
     expect(fbl(false).pod?.value).toBe("Dammam (King Abdulaziz Port), Saudi Arabia");
   });
 });
+
+// A proforma's anti-fraud note (manual run 9, M131): "Our bank details are given only on this proforma and never change
+// by e-mail. Please call us…" is a sentence, not the label "Our bank" and a bank's name; the seller's bank is the one
+// its box names, or none read for the sender to type.
+describe("a proforma's note about its bank details", () => {
+  const note = (text: string) => line(300, [[text, 46, 560]]);
+  it("reads no bank from the note", () => {
+    const r = readRows("invoice", [note("Our bank details are given only on this proforma and never change by e-mail. Please call us before paying to any")]);
+    expect(r.payBank).toBeUndefined();
+    const one = readRows("invoice", [note("Our bank details never change by e-mail")]);
+    expect(one.payBank).toBeUndefined();
+  });
+  it("still reads the bank its box names, with the note beside it", () => {
+    const r = readRows("invoice", [
+      line(420, [["Bank details", 46, 120]]),
+      line(408, [["Anatolia Trade Bank, Kayseri Commercial Branch", 46, 260]]),
+      line(396, [["SWIFT ANTBTRIS", 46, 120]]),
+      note("Our bank details are given only on this proforma and never change by e-mail. Please call us before paying to any"),
+    ]);
+    expect(r.payBank?.value).toBe("Anatolia Trade Bank, Kayseri Commercial Branch");
+  });
+  it("a bank named after its label in a run of words is still read", () => {
+    const r = readRows("invoice", [note("Beneficiary bank Anatolia Trade Bank, Kayseri")]);
+    expect(r.payBank?.value).toBe("Anatolia Trade Bank, Kayseri");
+  });
+});

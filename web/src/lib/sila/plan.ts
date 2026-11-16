@@ -2498,7 +2498,9 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
       const what = originalsWhat(s, owedOriginals);
       return { tone: "do", title: inLang(tx, msg("lead.planOf.741", { name: { code: `${name(owedOriginals.to)}` } })),
         body: owedOriginals.how === "truck" ? tx(`${upperFirst(what.en)} ${!owedOriginals.bills && owedOriginals.certs.length === 1 ? "travels" : "travel"} with the truck. Record it here once ${!owedOriginals.bills && owedOriginals.certs.length === 1 ? "it is" : "they are"} on board.`, `${what.ar} ترافق الشاحنة. سجّلوا ذلك هنا عند تسليمها للسائق.`)
-          : inLang(tx, msg("lead.planOf.742", { what: { text: what }, part2: { text: { en: `${owedOriginals.bills ? (s.mode === "land" ? "one is handed in to take delivery of the goods" : `one is handed to ${s.agent ? name(s.agent) : agentOf(me.st, s).en} for the delivery order`) : (owedOriginals.certs.length === 1 ? "customs accepts it only as an original" : "customs accepts them only as originals")}`, ar: `${owedOriginals.bills ? (s.mode === "land" ? "يُسلَّم أحدها لاستلام البضاعة" : `يُسلَّم أحدها إلى ${s.agent ? name(s.agent) : agentOf(me.st, s).ar} لإذن التسليم`) : "لا تُقبل في المنفذ إلا أصولاً"}` } } })),
+          : inLang(tx, msg("lead.planOf.742", { what: { text: what }, why: { msg: owedOriginals.bills
+            ? (s.mode === "land" ? msg("lead.originals.why.land") : msg("lead.originals.why.agent", { agent: { text: s.agent ? me.st.orgs[s.agent]?.name ?? agentOf(me.st, s) : agentOf(me.st, s) }, order: { docType: "DO" } }))
+            : msg("lead.originals.why.cert", { n: { n: owedOriginals.certs.length } }) } }), { s }),
         primary: { kind: "link", href: "#originals", label: tx(!owedOriginals.bills && owedOriginals.certs.length === 1 ? "Record sending it" : "Record sending them", "سجّلوا الإرسال") }, secondary: message(counterpart) };
     }
     return undefined;
@@ -2635,8 +2637,9 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
   // paid in advance and the transfer sent: the seller confirms once the money is in its account
   // (what it still owes before the order, its product papers, said with it)
   if (paymentWait && isImporter && !!transferSent && othersNow.every((i) => i.owner === s.exporter)) return { tone: "wait", title: inLang(tx, msg("lead.asksOf.30", { name: { code: `${name(s.exporter)}` } })),
-    body: `${differs}${inLang(tx, msg("lead.planOf.775"))}${othersNow.length ? tx(` Also to come from it: ${list(othersNow)}.`, ` ومنتظر منه أيضاً: ${list(othersNow)}.`) : ""}`,
-    primary: message(s.exporter) };
+    body: `${differs}${transferOff ? `${inLang(tx, msg("lead.transferOff.do", { name: { code: `${name(s.exporter)}` }, proforma: { docType: "PROFORMA" } }), { s })} ` : ""}${inLang(tx, msg("lead.planOf.775"))}${othersNow.length ? tx(` Also to come from it: ${list(othersNow)}.`, ` ومنتظر منه أيضاً: ${list(othersNow)}.`) : ""}`,
+    // (and the new transfer's confirmation sent from here, as a corrected version of the one that differs)
+    primary: message(s.exporter), ...(transferOff && correctable(st, s, me.actor, transferSent) ? { secondary: { kind: "submit" as const, key: transferSent.key, label: inLang(tx, msg("lead.transferOff.send")) } } : {}) };
   if (paymentWait && !isImporter && !othersNow.length) return { tone: "wait",
     // (who acts next: the seller's proforma, the importer's payment against it, the seller confirming it arrived)
     title: proformaFirst ? inLang(tx, msg("lead.planOf.612", { proforma: { docType: "PROFORMA" }, owns: { text: { en: `${owns(name(s.exporter))}`, ar: `${name(s.exporter)}` } } }), { s })

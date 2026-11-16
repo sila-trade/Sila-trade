@@ -361,6 +361,9 @@ export const MESSAGES = {
   "notice.submitDocument.3": { en: "{org} sent the {part2} you asked for · {file}", ar: "أرسل {org} {part2} الذي طلبتموه · {file}", p: { org: "text", part2: "text", file: "code" }, moved: true },
   "notice.submitDocument.4": { en: "{org} paid against your {proforma}", ar: "دفع {org} بموجب {proforma}", p: { org: "text", proforma: "docType" }, moved: true },
   "notice.submitDocument.5": { en: "Its bank's transfer confirmation{part2} is on the file. Confirm in Sila once the money reaches your account: you are then asked for your shipping documents.", ar: "تأكيد التحويل من بنكه{part2} في الملف. أكّدوا في صلة بعد وصول المبلغ إلى حسابكم، ثم تُطلب منكم مستندات الشحن.", p: { part2: "code" }, moved: true },
+  // (a transfer that differs from the proforma, in another account or currency: the seller hears it differs and reads
+  // how in the file, never an account number in an e-mail; manual run 9, M133)
+  "notice.submitDocument.5off": { en: "Its bank's transfer confirmation{part2} is on the file, and it differs from your {proforma}: see how in Sila. Confirm there once the money reaches your account: you are then asked for your shipping documents.", ar: "تأكيد التحويل من بنكه{part2} في الملف، وهو يختلف عن {proforma}: اطّلعوا على الفرق في صلة. أكّدوا هناك بعد وصول المبلغ إلى حسابكم، ثم تُطلب منكم مستندات الشحن.", p: { part2: "code", proforma: "docType" } },
   "notice.submitDocument.6": { en: "{by} sent the {part2} you asked for · {file}", ar: "أرسل {by} ما طلبتموه: {part2} · {file}", p: { by: "text", part2: "text", file: "code" }, moved: true },
   "notice.submitDocument.7": { en: "{what} needs correction · {file}", ar: "{what} بحاجة إلى تصحيح · {file}", p: { what: "text", file: "code" }, moved: true },
   "notice.submitDocument.8": { en: "By {by}", ar: "من {by}", p: { by: "text" }, moved: true },
@@ -1371,7 +1374,12 @@ export const MESSAGES = {
   "lead.planOf.739": { en: "Your documents are in. {once}, Sila sends them to {name} under the credit. Then {then}{direct}.", ar: "مستنداتكم مقدّمة. {once}، ترسلها صلة إلى {name} بموجب الاعتماد. ثم {then}{direct}.", p: { once: "text", name: "code", then: "text", direct: "text" }, moved: true },
   "lead.planOf.740": { en: "Your documents are in. {once}, Sila sends them to {name} for collection. Then {then}{direct}.", ar: "مستنداتكم مقدّمة. {once}، ترسلها صلة إلى {name} للتحصيل. ثم {then}{direct}.", p: { once: "text", name: "code", then: "text", direct: "text" }, moved: true },
   "lead.planOf.741": { en: "Send the originals to {name}", ar: "أرسلوا الأصول إلى {name}", p: { name: "code" }, moved: true },
-  "lead.planOf.742": { en: "Send {what} by courier, as {part2}. Record the courier and tracking number here.", ar: "أرسلوا {what} بالبريد السريع، إذ {part2}. سجّلوا شركة البريد ورقم التتبع هنا.", p: { what: "text", part2: "text" }, moved: true },
+  "lead.planOf.742": { en: "Send {what} by courier: {why}. Record the courier and tracking number here.", ar: "أرسلوا {what} بالبريد السريع: {why}. سجّلوا شركة البريد ورقم التتبع هنا.", p: { what: "text", why: "msg" } },
+  // (why the originals travel: who acts on one of them; manual run 9, M134: "as one is handed to the agent" named no one
+  // handing it)
+  "lead.originals.why.agent": { en: "{agent} issues the {order} against one of them", ar: "يُصدر {agent} {order} مقابل أحدها", p: { agent: "text", order: "docType" } },
+  "lead.originals.why.land": { en: "the goods are delivered against one of them", ar: "تُسلَّم البضاعة مقابل أحدها" },
+  "lead.originals.why.cert": { en: "customs accepts {n, plural, one {it only as an original} other {them only as originals}}", ar: "لا تقبل الجمارك {n, plural, =0 {المستندات إلا أصولاً} one {المستند إلا أصلاً} two {المستندين إلا أصلين} few {المستندات إلا أصولاً} many {المستندات إلا أصولاً} other {المستندات إلا أصولاً}}", p: { n: "n" } },
   "lead.planOf.743": { en: "The file is in its requests. You're told when it answers.", ar: "الملف في طلباته، ويصلكم ردّه حين يجيب.", moved: true },
   "lead.planOf.744": { en: "Your appointment is in its requests. You're told when it answers.", ar: "تفويضكم في طلباته، ويصلكم ردّه حين يجيب.", moved: true },
   "lead.planOf.745": { en: "Give {bankName} your collection instruction", ar: "أعطوا {bankName} تعليمات التحصيل", p: { bankName: "code" }, moved: true },
@@ -1405,6 +1413,10 @@ export const MESSAGES = {
   "lead.planOf.773": { en: "Once it is in, Sila asks {name} for its documents under the credit.", ar: "وبعد وروده تطلب صلة من المورد {name} مستنداته بموجبه.", p: { name: "code" }, moved: true },
   "lead.planOf.774": { en: "Waiting for the {credit} from {name}", ar: "بانتظار {credit} من {name}", p: { name: "code", credit: "docType" }, moved: true },
   "lead.planOf.775": { en: "The supplier has your bank's transfer confirmation, confirms here once the money reaches its account, and is then asked for its shipping documents.", ar: "تأكيد التحويل من بنككم لدى المورد، ويؤكّد وصول المبلغ هنا بعد وصوله إلى حسابه، ثم تُطلب منه مستندات الشحن.", moved: true },
+  // (the importer's transfer differs from the proforma: what it can do while the seller waits on the money; manual run
+  // 9, M132)
+  "lead.transferOff.do": { en: "If the money didn't go to {name}, ask your bank to recall the transfer, pay as the {proforma} asks, and send that transfer's confirmation here.", ar: "إن لم يصل المبلغ إلى {name}، فاطلبوا من بنككم استرجاع الحوالة، وادفعوا كما تطلب {proforma}، وأرسلوا تأكيد ذلك التحويل هنا.", p: { name: "code", proforma: "docType" } },
+  "lead.transferOff.send": { en: "Send the new transfer's confirmation", ar: "أرسلوا تأكيد التحويل الجديد" },
   "lead.planOf.776": { en: "Once {part2} confirms that the payment has reached it, Sila asks it for its shipping documents. There is nothing for you to do until then.", ar: "بعد أن يؤكّد المورد{part2} وصول الدفعة إليه، تطلب منه صلة مستندات الشحن. لا شيء مطلوب منكم حتى ذلك الحين.", p: { part2: "text" }, moved: true },
   "lead.planOf.777": { en: "Once it is in, Sila asks the supplier for its shipping documents. There is nothing for you to do until then.", ar: "بعد ورودها تطلب صلة من المورد مستندات الشحن. لا شيء مطلوب منكم حتى ذلك الحين.", moved: true },
   "lead.planOf.778": { en: "{name} applies to its bank for the {credit} with it. Once the credit is in, Sila asks the supplier for its documents. There is nothing for you to do until then.", ar: "يتقدّم المستورد {name} إلى بنكه بطلب {credit} بموجبها. وبعد ورود الاعتماد تطلب صلة من المورد مستنداته. لا شيء مطلوب منكم حتى ذلك الحين.", p: { name: "code", credit: "docType" }, moved: true },

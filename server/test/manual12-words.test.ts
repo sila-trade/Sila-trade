@@ -822,6 +822,8 @@ describe("a seller that still sends the originals keeps its link past the declar
     const req = { to: "ningbo", state: "open" as const, until: undefined, withdrawn: undefined, declined: undefined };
     expect(owesOriginals(st, file(id), "ningbo")).toBe(true);
     expect(planOf("ningbo", id).title).toMatch(/^Send the originals to /);
+    // (why they travel, said as who acts on one of them: manual run 9, M134)
+    expect(planOf("ningbo", id).body).toMatch(/ by courier: the goods are delivered against one of them\. Record the courier and tracking number here\.$/);
     expect(linkLive(file(id), req, undefined, false, owesOriginals(st, file(id), "ningbo"))).toBe("live");
     COMMANDS.sendOriginals(st, actor("ningbo"), id, "DHL Express", "4471229031");
     expect(owesOriginals(st, file(id), "ningbo")).toBe(false);
@@ -846,5 +848,42 @@ describe("a corrected transport document says the place it now brings the goods 
     const was = { type: "FBL", number: "HMLSZX2611038", pod: { en: "Nuwaiseeb border", ar: "منفذ النويصيب" } } as never;
     const now = { type: "FBL", number: "HMLSZX2611038", pod: { en: "Salmi border", ar: "منفذ السالمي" } } as never;
     expect(versionChanges(was, now, "land")).toEqual({ en: "place of delivery Nuwaiseeb border → Salmi border", ar: "مكان التسليم من منفذ النويصيب إلى منفذ السالمي" });
+  });
+});
+
+describe("a transfer to another account than the proforma's (manual run 9, M132, M133)", () => {
+  it("the importer reads what it can do and sends the new transfer's confirmation; the seller's notice names no account", () => {
+    const id = open({ billKind: "paper", payment: "advance", incoterm: "CFR Shuwaikh", etd: "2026-10-10", eta: "2026-10-30" });
+    COMMANDS.answerOrder(st, actor("ningbo"), id, true);
+    const lines = [{ desc: { en: "Cookware sets", ar: "أطقم أواني طبخ" }, hs: "940542000000", qty: 600, unit: "SET", unitPrice: 24.5, value: 14700 }];
+    send(id, "PROFORMA", { number: "PI-9", date: "2026-09-26", currency: "USD", incoterm: "CFR", total: 14700, lines, payBank: "Anatolia Trade Bank", payBic: "ANTBTRIS", payAccount: "TR83 0007 1000 0029 3817 4600 12" });
+    const before = new Set(st.notices);
+    send(id, "SETTLE", { number: "KHB-1", date: "2026-09-29", currency: "USD", total: 14700, payAccount: "TR21 0021 8000 0067 1104 5299 38" });
+    expect(file(id).checks.find((c) => c.key === "transfer")?.state).toBe("warn");
+    // the seller hears that it differs, and reads how in the file: no account number in an e-mail
+    const toSeller = st.notices.filter((n) => !before.has(n) && n.org === "ningbo");
+    expect(toSeller.map((n) => n.body.en).join(" ")).toMatch(/it differs from your proforma invoice: see how in Sila\./);
+    expect(toSeller.map((n) => `${n.body.en} ${n.body.ar}`).join(" ")).not.toMatch(/TR\d\d/);
+    // the importer: what it can do, and the new transfer's confirmation one click away
+    const p = planOf("gulf", id);
+    expect(p.tone).toBe("wait");
+    expect(p.body).toMatch(/It went to account TR21 .*, not the proforma's TR83 .*\. If the money didn't go to .*, ask your bank to recall the transfer, pay as the proforma invoice asks, and send that transfer's confirmation here\./);
+    expect(p.secondary).toMatchObject({ kind: "submit", key: item(id, "SETTLE").key, label: "Send the new transfer's confirmation" });
+    // put right: the new transfer to the proforma's account; nothing more to do but wait for the seller
+    const before2 = new Set(st.notices);
+    send(id, "SETTLE", { number: "KHB-2", date: "2026-09-30", currency: "USD", total: 14700, payAccount: "TR83 0007 1000 0029 3817 4600 12" });
+    expect(file(id).checks.find((c) => c.key === "transfer")?.state).toBe("pass");
+    // the seller hears of the new transfer as of the first: it traces the payment by its reference
+    const again = st.notices.filter((n) => !before2.has(n) && n.org === "ningbo");
+    expect(again.map((n) => n.body.en).join(" ")).toMatch(/Its bank's transfer confirmation KHB-2 is on the file\. Confirm in Sila once the money reaches your account/);
+    const q = planOf("gulf", id);
+    expect(q.body).not.toMatch(/recall/);
+    expect(q.secondary).toBeUndefined();
+    // the money in, the seller ships: its originals go by courier, the agent issuing the delivery order against one (M134)
+    COMMANDS.confirmPayment(st, actor("ningbo"), id);
+    send(id, "INV", { number: "INV-9", date: "2026-09-30", currency: "USD", incoterm: "CFR", total: 14700, lines: lines.map((l) => ({ ...l, origin: "CN", packages: 150, netKg: 3600, grossKg: 4050 })) });
+    for (const i of file(id).checklist.filter((x) => !x.doc && x.owner === "ningbo" && x.type !== "BL")) send(id, i.type, {});
+    send(id, "BL", { number: "LCCL-9", date: "2026-09-30", vessel: "LEVANT STAR", voyage: "1", consignee: "gulf", originals: 3 });
+    expect(planOf("ningbo", id).body).toMatch(/^Send the original bills of lading by courier: .+ issues the delivery order against one of them\. Record the courier and tracking number here\.$/);
   });
 });
