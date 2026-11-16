@@ -117,3 +117,8 @@ they are; the catalogue changes where the words come from, not what the rules de
   named by hand is a typed value where both languages say it as its name. A message that opens on a value, or on a
   small letter, is drawn as a part of a sentence (`fragment`), as the code wrote it. 1,778 messages are marked
   `moved`; 1,728 hand-composed sentences remain in the core.
+- 16 November: the next steps (D750): plan.ts's 308 templates that held one value and no words are written as
+  the value (they composed nothing), and 58 of its sentences are catalogue messages drawn in the step's language
+  (`inLang`); a word that turns on a condition ("is" or "are", "Due" or "due") is a select in the message, and a
+  space that joins a part to the next stays in the code that joins them. 1,816 messages are marked `moved`; 1,362
+  hand-composed sentences remain in the core.
