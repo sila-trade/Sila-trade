@@ -161,3 +161,5 @@ they are; the catalogue changes where the words come from, not what the rules de
   are messages. 2,295 messages are marked `moved`; 676 hand-composed sentences remain.
 - 16 November: bank-words.ts's own sentences (D761): 9 messages, read as before. 2,295 messages are marked `moved`; 664
   hand-composed sentences remain.
+- 16 November: agency.ts's certificate findings (D762): 20 messages, spelled out as before. 2,295 messages are marked
+  `moved`; 644 hand-composed sentences remain.
