@@ -831,8 +831,12 @@ describe("a seller that still sends the originals keeps its link past the declar
     expect(canReceiveBills(st, file(id), imp)).toBe(true);
     // (its step while the goods are on their way, beside the release once they are here)
     expect(planOf("gulf", id).primary).toMatchObject({ kind: "billsIn", label: "Record the originals received" });
+    const { originalsAt } = await import("@core/bills");
+    expect(originalsAt(st, file(id))).toBe("toImporter");
     COMMANDS.receiveBills(st, imp, id);
     expect(file(id).originals?.receivedAt).toBeTruthy();
+    // (and where they are, as every screen reads it: with the importer, M130)
+    expect(originalsAt(st, file(id))).toBe("importer");
   });
 });
 

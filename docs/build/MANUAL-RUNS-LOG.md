@@ -583,7 +583,11 @@ link), and every e-mail to the importer and the broker. The phytosanitary origin
 ## Run 8: open account, multimodal (sea from Shekou to Dammam, then by truck through Saudi Arabia), CPT Salmi, office swivel chairs from China, supplier new by link
 
 File SF-26-01004 on the local copy. Bayan Foods Trading imports from Foshan Everseat Furniture Co., Ltd. (new, by
-link); Harbourline Multimodal Logistics issues one multimodal bill from origin; Al-Waha clears at Salmi. In progress.
+link); Harbourline Multimodal Logistics issues one multimodal bill from origin; Al-Waha clears at Salmi. Done on 16
+November: the planted Nuwaiseeb bill caught and corrected, the Dammam transit declaration in (duty at Salmi, 5%, KWD
+450.854), declared and filed (SLM-2026-118420), arrived, the originals couriered and recorded in hand, released
+(REL-SLM-2026-55120). Every party read in English, and in Arabic at phone width (390 px, no overflow); every e-mail
+read. Arrival was moved to the day by hand (Change dates), as the run's day came before the bill's arrival date.
 
 - Opened as land with the road consignment note: the form's "Which transport document?" (the truck's own, or one
   multimodal bill from origin) shows once the payment is chosen, and I went on past it. Corrected on the file under
@@ -642,3 +646,6 @@ link); Harbourline Multimodal Logistics issues one multimodal bill from origin; 
   Harbourline ...: a new copy, the same details", the place of delivery having gone from Nuwaiseeb to Salmi. What a
   corrected version changed named the loading place, not where the goods come in; it does now, as the document's form
   names it ("place of delivery Nuwaiseeb border → Salmi border"), and the Arabic line names both places in Arabic (D722).
+- M130 (minor, originals): with the originals recorded in hand, the importer's key facts still read "Originals: By
+  courier": where the originals are (bills.ts originalsAt) had its own sea-only test, beside the one D721 widened. One
+  rule says whether a file's bill travels as paper originals, read by both (D723).

@@ -1,7 +1,7 @@
 import { type Bi, owns, upperFirst } from "../i18n";
 import { fmtDate } from "../format";
 import { docsWithBank } from "./bank";
-import { agentOf, billsOut } from "./engine";
+import { agentOf, billsOut, paperBills } from "./engine";
 import { billOn } from "./catalog";
 import type { BankSet, Shipment, State } from "./types";
 
@@ -20,7 +20,7 @@ const b = (en: string, ar: string): Bi => ({ en, ar });
  */
 export type OriginalsAt = "seller" | "toBank" | "bank" | "viaBank" | "toImporter" | "importer" | "agent";
 export function originalsAt(st: { bankSets?: BankSet[] }, s: Shipment): OriginalsAt | undefined {
-  if (s.mode !== "sea" || (s.billKind ?? "paper") !== "paper" || s.originals?.how === "telex") return undefined;
+  if (!paperBills(s)) return undefined;
   if (s.guarantee?.back) return "agent";
   // (the delivery order is issued against an original bill handed in to the line's agent: one is there once it is in, the
   // guarantee aside; manual run M9, 13 November: "Through the banks" before, with and after the delivery order)

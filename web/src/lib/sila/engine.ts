@@ -2644,8 +2644,16 @@ export const bankReleasedAt = (s: Partial<Pick<Shipment, "bankHold" | "bankRelea
  * the importer had no step to record them in). (What the shipment's own fields tell: originalsOwed reads the bill itself.)
  */
 export const billsOut = (s: Pick<Shipment, "mode"> & Partial<Pick<Shipment, "billKind" | "payment" | "originals" | "multimodal">> & { checklist?: ChecklistItem[] }) =>
-  (s.mode === "sea" || (s.mode === "land" && !!s.multimodal)) && (s.billKind ?? "paper") === "paper" && s.payment !== "lc" && s.payment !== "cad" && s.originals?.how !== "telex"
+  paperBills(s) && s.payment !== "lc" && s.payment !== "cad"
   && !s.originals?.receivedAt && !!s.checklist?.some((i) => ORIGINALS_BILLS.includes(i.type) && (!!i.doc || !!i.held));
+/**
+ * Whether the file's bill travels as paper originals, a full set handed in to take delivery: a paper bill by sea (an eBL
+ * switched to paper included), or one multimodal bill from origin by sea and land; never released by telex. One answer
+ * for where the originals are (bills.ts originalsAt) and whether they are on their way (billsOut): manual run 8, M128
+ * and M130, each had its own sea-only test.
+ */
+export const paperBills = (s: Pick<Shipment, "mode"> & Partial<Pick<Shipment, "billKind" | "originals" | "multimodal">>) =>
+  (s.mode === "sea" || (s.mode === "land" && !!s.multimodal)) && (s.billKind ?? "paper") === "paper" && s.originals?.how !== "telex";
 /** Until they are in, there is none to hand in, unless the importer's bank's shipping guarantee stands in. */
 export const billsAwaited = (s: Parameters<typeof billsOut>[0] & Partial<Pick<Shipment, "guarantee">>) => billsOut(s) && !s.guarantee;
 /**
