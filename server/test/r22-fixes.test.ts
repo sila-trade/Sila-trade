@@ -12,6 +12,7 @@ import { linkHeadWords } from "@core/link-words";
 import { eblOrderHint } from "@core/parties";
 import { eblCardWords, titleStepWords } from "@core/bank-words";
 import { sentByWords } from "@core/doc-words";
+import { originLine } from "@core/engine";
 import { fmtAmount } from "../../web/src/lib/format";
 import { partAr } from "@core/parties";
 import { consigneeBox } from "@core/ebl-words";
@@ -414,5 +415,15 @@ describe("an amount reads as documents write it (manual run 11, M145)", () => {
     expect(fmtAmount(11640, "EUR", "en")).toBe("11,640");
     expect(fmtAmount(12.5, "KWD", "en")).toBe("12.500");
     expect(fmtAmount(1500.5, "JPY", "en")).toBe("1,501");
+  });
+});
+
+describe("a duty-free claim names the goods' country before the agreement (manual run 12, M146)", () => {
+  it("Arab goods of Iraq under GAFTA, in Arabic as a حال in the accusative", () => {
+    const c = { group: "arab", country: "IQ", lines: [{ desc: { en: "Washed silica sand", ar: "رمل سيليكا مغسول" } }], proofs: [] } as never;
+    expect(originLine(c).en).toBe("Duty-free as Arab goods of Iraq under GAFTA: washed silica sand");
+    expect(originLine(c).ar).toBe("إعفاء من الرسوم بوصفها سلعاً عربية منشؤها العراق ضمن منطقة التجارة الحرة العربية الكبرى: رمل سيليكا مغسول");
+    const gcc = { group: "gcc", country: "OM", lines: [{ desc: { en: "Tomatoes", ar: "طماطم" } }], proofs: [] } as never;
+    expect(originLine(gcc).en).toBe("Duty-free as GCC national products of Oman: tomatoes");
   });
 });

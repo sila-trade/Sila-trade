@@ -2320,12 +2320,15 @@ export function originLine(c: NonNullable<ReturnType<typeof originClaim>>): Bi {
   // litres, vertical, tank, 2,000 litres" read as one; run D on Test, 10 November)
   const names = c.lines.slice(0, 2).map((l) => l.desc), more = c.lines.length - names.length;
   const what = b(`${names.map((x) => lowerFirst(x.en)).join("; ")}${more ? `; and ${more} more` : ""}`, `${names.map((x) => x.ar).join("؛ ")}${more ? `؛ و${more} أخرى` : ""}`);
-  const as = c.group === "gcc" ? b("GCC national products", "منتجات وطنية خليجية") : b("Arab goods under GAFTA", "سلع عربية ضمن منطقة التجارة الحرة العربية");
+  // (the goods of their country, then the agreement they come under: "Arab goods of Iraq under GAFTA", never "under GAFTA
+  // of Iraq"; in Arabic the noun after بوصفها in the accusative, "سلعاً"; manual run 12, M146)
+  const as = c.group === "gcc" ? b("GCC national products", "منتجات وطنية خليجية") : b("Arab goods", "سلعاً عربية");
+  const under = c.group === "gcc" ? b("", "") : b(" under GAFTA", " ضمن منطقة التجارة الحرة العربية الكبرى");
   const open = c.proofs.filter((p) => p.state !== "ok");
-  const head = b(`Duty-free as ${as.en} of ${landIn(c.country).en}: ${what.en}`, `إعفاء من الرسوم بوصفها ${as.ar} منشؤها ${land(c.country).ar}: ${what.ar}`);
+  const head = b(`Duty-free as ${as.en} of ${landIn(c.country).en}${under.en}: ${what.en}`, `إعفاء من الرسوم بوصفها ${as.ar} منشؤها ${land(c.country).ar}${under.ar}: ${what.ar}`);
   if (!open.length) return head;
   // (a claim not yet borne out is said as claimed, never as granted: "Duty-free as … Not met" read as both; manual run 3)
-  const claimed = b(`Claimed duty-free as ${as.en} of ${landIn(c.country).en}: ${what.en}`, `يُطلب الإعفاء من الرسوم بوصفها ${as.ar} منشؤها ${land(c.country).ar}: ${what.ar}`);
+  const claimed = b(`Claimed duty-free as ${as.en} of ${landIn(c.country).en}${under.en}: ${what.en}`, `يُطلب الإعفاء من الرسوم بوصفها ${as.ar} منشؤها ${land(c.country).ar}${under.ar}: ${what.ar}`);
   const lead = open.some((p) => p.state === "fails") ? b("not met", "غير مستوفى") : b("not shown", "غير مُثبت");
   // (a detail can open with a company's name: it keeps its capital)
   const parts = open.map((p) => b(`${lowerFirst(p.need.en)}${p.detail ? ` (${p.detail.en})` : ""}, ${citeText(p.cite).en}`, `${p.need.ar}${p.detail ? ` (${p.detail.ar})` : ""}، ${citeText(p.cite).ar}`));

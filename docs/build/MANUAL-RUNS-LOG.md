@@ -772,3 +772,31 @@ Defects:
   documents for you" also shows to the airline's agent on its link. Finished steps list by their days, so the flight (12
   November) reads above the supplier's documents (16 November): the run's documents are dated before the file was
   opened.
+
+## Run 12: advance payment, road from Iraq through Abdali, DAP Sulaibiya, washed silica sand, supplier new by link
+
+File SF-26-01004 on the local copy. Bayan Foods Trading buys 24 tonnes of washed silica sand (2505.10, 5%) in bulk bags
+from Basra Silica Minerals (new, by link, Iraq), USD 2,351 paid in advance; the supplier books Al-Faw Land Transport's
+truck (CMR AFL-CMR-26-03317, Basra to Sulaibiya through Abdali); Arab (GAFTA) origin, claimed duty-free with the Basra
+Chamber of Commerce's certificate; Al-Waha clears. Done on 16 November: the importer stated the goods' origin itself (an
+Arab origin is a duty-free claim, so the wizard asks); the supplier, e-mailed in Arabic first, accepted, sent and signed
+its proforma, confirmed the MT103's money, and sent its invoice (it stands in for the packing list), the certificate of
+origin and the CMR. The certificate named no producer, so the claim was flagged "not met"; the supplier sent a corrected
+certificate naming its quarry, and the claim stood. The broker read the sheet (USD 2,351 at 0.308804, KWD 725.998, duty
+0% under GAFTA), approved, signed and filed it (ABD-26-077412); the importer moved the arrival to the day the truck
+crossed and marked the goods released. Customs' pre-arrival desk saw it with no signals. Every party read in English
+and in Arabic at phone width (390 px, no overflow); every e-mail read.
+
+Reader misses (typed by hand, as a sender would; not fixed one by one, on the owner's word of 16 November):
+- the proforma's bank was read to its first comma ("Shatt Al-Arab Commercial Bank," for "…, Basra").
+- a CMR prints when the goods were taken over, not when they arrive: the supplier typed the arrival.
+
+Defects:
+- M146 (minor, wording): the certificate's line read "Claimed duty-free as Arab goods under GAFTA of Iraq", the country
+  hanging off the agreement, and in Arabic "بوصفها سلع عربية" where the noun after بوصفها takes the accusative. It reads
+  "Arab goods of Iraq under GAFTA" and "بوصفها سلعاً عربية منشؤها العراق ضمن منطقة التجارة الحرة العربية الكبرى" now (D734).
+- Logged, not changed: the order showed the supplier "DAP Al-Rai", the importer's own city, though the wizard asks no
+  named place (the invoice's "DAP Sulaibiya, Kuwait" replaced it). The CMR's row offers "Your forwarder" or "upload it
+  yourselves", never the road carrier itself. The supplier's link closes once the declaration is approved, so a later
+  arrival date is the importer's to change. Places from UN/LOCODE stay in Latin letters in Arabic ("Basra", as
+  "Frankfurt am Main" in run 11). Times on the customs desk read in the browser's zone (UTC on the test machine).
