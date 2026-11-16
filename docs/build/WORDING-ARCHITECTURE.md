@@ -147,3 +147,7 @@ they are; the catalogue changes where the words come from, not what the rules de
   six more of plan.ts's optional parts folded into their messages; 21 messages. request-message.ts waits: only the
   screens reach it, so the core tests can't show it unchanged. 2,295 messages are marked `moved`; 729 hand-composed
   sentences remain.
+- 16 November: a company named with its part on the file (D757): 16 notices take the acting company as `{ org,
+  role: true }`, its Arabic part read from the notice's file; the rules-change notice's lines are messages. A notice
+  linked to a list rather than a file keeps its words: the part needs the file. 2,295 messages are marked `moved`; 711
+  hand-composed sentences remain.
