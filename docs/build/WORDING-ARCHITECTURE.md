@@ -122,3 +122,7 @@ they are; the catalogue changes where the words come from, not what the rules de
   (`inLang`); a word that turns on a condition ("is" or "are", "Due" or "due") is a select in the message, and a
   space that joins a part to the next stays in the code that joins them. 1,816 messages are marked `moved`; 1,362
   hand-composed sentences remain in the core.
+- 16 November: optional clauses (D751): a part of a sentence said only when a value is there ("Reference R-1, ",
+  ", due 5 Oct") is a select in its message: a date or a code not given chooses `none` (an empty code now does, as an
+  empty date did). 41 such parts of plan.ts's messages, made in code until now, are folded into their messages, and
+  five more of its sentences moved. 1,815 messages are marked `moved`; 1,319 hand-composed sentences remain.

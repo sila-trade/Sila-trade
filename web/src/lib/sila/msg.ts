@@ -151,7 +151,8 @@ function argOf(kind: MsgKind, r: Ref, lang: Lang, ctx: MsgCtx): MsgArg {
     }
     // (a count as the reader's numbers write it: "1,200")
     case "n": return { text: numberFormat(HOME.locale[lang]).format((r as RefOf["n"]).n), n: (r as RefOf["n"]).n };
-    case "code": return (r as RefOf["code"]).code;
+    // (an empty code chooses "none": "{ref, select, none {} other {, reference {ref}}}" says nothing of a reference not given)
+    case "code": { const c = (r as RefOf["code"]).code; return c ? c : { text: "", key: "none" }; }
     case "key": return { text: (r as RefOf["key"]).key, key: (r as RefOf["key"]).key };
     case "text": {
       const x = r as RefOf["text"];

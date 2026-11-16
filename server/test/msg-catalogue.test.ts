@@ -15,7 +15,7 @@ import type { State } from "@core/types";
 
 const entries = Object.entries(MESSAGES as Record<string, MsgEntry>);
 /** the keys a choice over each kind may have */
-const CHOICES: Partial<Record<MsgKind, RegExp>> = { org: /^(you|other)$/, doc: /^(f|m|other)$/, docType: /^(f|m|other)$/, list: /^(f|m|other)$/, date: /^(none|other)$/ };
+const CHOICES: Partial<Record<MsgKind, RegExp>> = { org: /^(you|other)$/, doc: /^(f|m|other)$/, docType: /^(f|m|other)$/, list: /^(f|m|other)$/, date: /^(none|other)$/, code: /^(none|other)$/ };
 /** Latin words an Arabic sentence keeps as the trade writes them */
 // (and the codes the trade writes in Latin in Arabic too: an Incoterm, a SWIFT message type)
 const LATIN_IN_AR = /\b(eBL|UCP|URC|ISBP|eUCP|SWIFT|BIC|PDF|KUCAS|CITRA|MOH|PAFN|PAI|KGAC|HS|DCSA|ID|Incoterms|EXW|FCA|FAS|FOB|CFR|CIF|CPT|CIP|DAP|DPU|DDP|MT\d{3})\b/g;
@@ -116,6 +116,11 @@ describe("the formatter", () => {
     expect(formatMessage("Done. {x}", "en", { x: at })).toBe("Done. Head");
     expect(formatMessage("SF-1 · {x}", "en", { x: at })).toBe("SF-1 · Head");
     expect(formatMessage("{x}", "en", { x: at }, false)).toBe("inside");
+  });
+  it("says nothing of a code not given: an empty code chooses none", () => {
+    const m = "Sent{ref, select, none {} other {, reference {ref}}}.";
+    expect(formatMessage(m, "en", { ref: "R-1" })).toBe("Sent, reference R-1.");
+    expect(formatMessage(m, "en", { ref: { text: "", key: "none" } })).toBe("Sent.");
   });
 });
 
