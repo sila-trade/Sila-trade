@@ -68,6 +68,7 @@ import { amendWords, brokerModalWords, closeOf, closeWords, creditDrawWords, cus
 import { FILE_UI } from "@/lib/sila/file-ui";
 import { UI, APPOINTMENT } from "@/lib/sila/ui-words";
 import { listIn } from "@/lib/i18n";
+import { versionWords } from "@/lib/sila/doc-words";
 
 /** The file's identity: back link, number, goods, stage and route, then the stage tracker. Kept short so the tabs sit high. */
 export function FileHeader({ s, me, back, actions }: { s: Shipment; me?: Me; back?: { href: string; label: React.ReactNode }; actions?: React.ReactNode }) {
@@ -114,7 +115,7 @@ export function DocumentsCard({ s, me, onView, onSubmit, card }: { s: Shipment; 
             <button onClick={() => onView(d.id)} className="flex min-w-0 flex-1 items-center gap-3 px-5 py-3 text-start hover:bg-surface-2">
               <DocIcon className="shrink-0 text-faint" />
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-[13px] font-medium">{L(r.name)}{d.number && <span className="ltr font-mono font-normal text-muted"> · {d.number}</span>}{r.data.versioned && <span className="font-normal text-faint"> · v{d.version}</span>}{r.after && <span className="font-normal text-faint">{say(r.after)}</span>}</span>
+                <span className="block truncate text-[13px] font-medium">{L(r.name)}{d.number && <span className="ltr font-mono font-normal text-muted"> · {d.number}</span>}{r.data.versioned && <span className="font-normal text-faint"> · {L(versionWords(d.version))}</span>}{r.after && <span className="font-normal text-faint">{say(r.after)}</span>}</span>
                 <span className="block truncate text-[12px] text-muted"><OrgLine org={me.st.orgs[d.submittedBy]} /> · {fmtDate(d.at, lang)}</span>
               </span>
               <Eye className="size-4 text-faint" />

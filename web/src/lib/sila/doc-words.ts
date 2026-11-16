@@ -2,6 +2,7 @@ import { CHECK } from "./engine";
 import { type Bi, lowerFirst, upperFirst, listIn } from "../i18n";
 import { fmtDate, fmtNum } from "../format";
 import { docOn, readField } from "./catalog";
+import { fragment, msg, renderBi } from "./msg";
 import type { Check, ChecklistItem, Doc, DocType, Shipment, State } from "./types";
 
 // What a document says of itself on its page (paper.tsx): who signed it and where, how it reached the file, its version,
@@ -9,6 +10,12 @@ import type { Check, ChecklistItem, Doc, DocType, Shipment, State } from "./type
 // sentence about a file is a function in the core, the screens lay it out).
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
+
+/** A document's version as the trade says it: "v2" in English, "الإصدار 2" in Arabic, never Latin "v2" inside Arabic
+ * (manual run 5, M76: the declaration sheet's Arabic named its source "الفاتورة v2"). */
+export const versionWords = (n: number): Bi => fragment(msg("doc.version", { n: { code: String(n) } }));
+/** A document's name with its version, where it has had more than one: "Invoice v2", "الفاتورة (الإصدار 2)". */
+export const withVersion = (name: Bi, n: number): Bi => (n > 1 ? renderBi(msg("doc.withVersion", { name: { text: name }, n: { code: String(n) } })) : name);
 
 /** A document's details beside it (paper.tsx DocModal), and its signature at the foot of the page. `elsewhere`: an eBL that
  * came from another platform, its issuer signed there. */
@@ -24,7 +31,7 @@ export function docDetailsWords(st: Pick<State, "orgs" | "docs" | "people">, doc
     arrived: doc.addedFor ? b(`From ${issuer.en}, received outside Sila. Added by ${from.en}, not signed by ${issuer.en}`, `من ${issuer.ar}، استُلم خارج صلة، أضافه ${from.ar} دون توقيع ${issuer.ar}`)
       : doc.ebl ? (doc.ebl.steps[0]?.kind === "issued" ? b("Issued in Sila by the carrier, as an eBL", "أصدره الناقل في صلة سندَ شحن إلكترونياً") : b(`Transferred to Sila as an eBL from ${doc.ebl.platform.en}`, `نُقل إلى صلة سندَ شحن إلكترونياً من ${doc.ebl.platform.ar}`))
       : doc.source === "papers" ? b("From company papers", "من أوراق الشركة") : doc.source === "link" ? b("Request link (sender not yet a member)", "رابط طلب (المرسل ليس عضواً بعد)") : b("Inside Sila, from a verified account", "داخل صلة من حساب موثّق"),
-    version: prev ? b(`v${doc.version}, replaces v${prev.version}`, `الإصدار ${doc.version}، يحل محل الإصدار ${prev.version}`) : b(`v${doc.version}`, `v${doc.version}`),
+    version: prev ? renderBi(msg("doc.versionReplaces", { n: { code: String(doc.version) }, was: { code: String(prev.version) } })) : versionWords(doc.version),
     // only the sender confirms or corrects what Sila read with low confidence (research/21_AI_SCOPE.md)
     waiting: low ? b(`Waiting for ${from.en} to confirm the ${readField(low.field).en} (read as "${low.read}", ${low.confidence}% sure).`, `بانتظار تأكيد ${from.ar} ${readField(low.field).ar} (قُرئ «${low.read}» بثقة ${low.confidence}%).`) : undefined,
     signature: elsewhere && doc.ebl ? b(`Issued on ${doc.ebl.platform.en}`, `صدرت على ${doc.ebl.platform.ar}`) : b(`Signed and sent by ${signer.en}`, `وقّعه وأرسله ${signer.ar}`),

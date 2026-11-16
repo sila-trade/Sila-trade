@@ -12,6 +12,7 @@ import { DOC, POSTS } from "@/lib/sila/catalog";
 import type { DocType } from "@/lib/sila/types";
 import { eblHandedWords, onChainWords, proofBroken, proofCheckWords, proofLineWords, replacedByWords, setMadeByWords, setReplacedWords, versionWords } from "@/lib/sila/verify-words";
 import { TermHelp } from "@/components/sila/explain";
+import { withVersion } from "@/lib/sila/doc-words";
 
 // Sila Verify in the real product: the server's public look-up, and the ledger proof checked here in the browser, with
 // the chain asked directly. By the file, everything; by the number, only that it came through Sila and from whom.
@@ -238,7 +239,7 @@ function LiveSet({ set, asked }: { set: NonNullable<Resp["set"]>; asked: string 
       <ul className="mt-5 divide-y divide-line rounded-xl border border-line bg-white text-[12.5px]">
         {set.docs.map((d) => (
           <li key={`${d.type}-${d.number}-${d.version}`} className="px-4 py-2.5">
-            <div className="flex items-baseline justify-between gap-3"><span className="font-medium">{L(d.name ?? DOC[d.type]?.name ?? { en: d.type, ar: d.type })}{d.version > 1 ? ` v${d.version}` : ""}</span>{d.fingerprint && <span className="ltr shrink-0 font-mono text-[11.5px] text-muted">{short(d.fingerprint)}</span>}</div>
+            <div className="flex items-baseline justify-between gap-3"><span className="font-medium">{L(withVersion(d.name ?? DOC[d.type]?.name ?? { en: d.type, ar: d.type }, d.version))}</span>{d.fingerprint && <span className="ltr shrink-0 font-mono text-[11.5px] text-muted">{short(d.fingerprint)}</span>}</div>
             <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[12px] text-muted">
               <span className="ltr font-mono">{d.number}</span> · <span className="inline-flex items-center gap-1">{L(d.sender.name)}{d.sender.verified && <BadgeCheck className="size-3.5 text-sea-500" />}</span> · {fmtDate(d.at, lang)}
               {d.newer && <span className="text-warn"> · {say(replacedByWords(d.newer))}</span>}

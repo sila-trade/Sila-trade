@@ -23,6 +23,7 @@ import { SignDrawer } from "../sign-drawer";
 import { HOME } from "@/lib/sila/home";
 import { BANK_SPACE_UI, bankEmailHint } from "@/lib/sila/bank-ui";
 import { UI } from "@/lib/sila/ui-words";
+import { versionWords } from "@/lib/sila/doc-words";
 
 const isEmail = (x: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x.trim());
 
@@ -148,7 +149,7 @@ function ShareWithBank({ s, me, bank: given, onClose }: { s: Shipment; me: Me; b
                 <li key={d.id}><label className="flex cursor-pointer items-start gap-3 px-3.5 py-2.5 hover:bg-surface-2">
                   <input type="checkbox" checked={picked.includes(d.id)} onChange={() => toggle(picked, setPicked, d.id)} className="mt-0.5 size-4 shrink-0 accent-sea-500" />
                   <span className="min-w-0 flex-1">
-                    <span className="block text-[13px] font-medium">{L(docOn(s, d.type))}{d.version > 1 && <span className="text-faint"> · v{d.version}</span>}</span>
+                    <span className="block text-[13px] font-medium">{L(docOn(s, d.type))}{d.version > 1 && <span className="text-faint"> · {L(versionWords(d.version))}</span>}</span>
                     <span className="block text-[12px] text-muted"><span className="ltr font-mono">{d.number}</span> · {L(st.orgs[d.submittedBy]?.short ?? { en: "", ar: "" })} · {fmtDate(d.at, lang)}</span>
                   </span>
                 </label></li>

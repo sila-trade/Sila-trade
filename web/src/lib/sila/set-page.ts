@@ -4,6 +4,7 @@ import { answersCall, bankCalls, bankSetDocs, creditCurrency, creditOf, eucp, no
 import { setCard, setPage } from "./bank-card";
 import { adviceWords, calledForBy, collectionTermsLine, draweeSaidWords, notToPick, toBankLabel } from "./bank-words";
 import { DOC, docAs, docOn } from "./catalog";
+import { withVersion } from "./doc-words";
 import { onePage, pageNames, pageThings, type PageBlock } from "./page";
 import type { Actor } from "./policy";
 import type { BankSet, Shipment, State } from "./types";
@@ -106,7 +107,7 @@ export function setMakerPage(st: State, s: Shipment, org: string): PageBlock[] {
     { id: "the documents", shown: true, title: b("Documents", "المستندات"), act: true,
       rows: [...docs.map((d) => {
         const called = calls.some((t) => answersCall(t, d.type)) && (k?.calls || !lc);
-        return { kind: "to pick", key: d.id, heading: d.version > 1 ? b(`${docAs(s, d).en} · v${d.version}`, `${docAs(s, d).ar} · v${d.version}`) : docAs(s, d),
+        return { kind: "to pick", key: d.id, heading: withVersion(docAs(s, d), d.version),
           meta: { ref: d.number, who: st.orgs[d.submittedBy]?.short, at: d.date },
           more: called ? [k?.calls ? calledForBy(k.ref ?? "") : b("Usually listed", "يُذكر عادة")] : undefined };
       }), ...notIn(st, s, docs.map((d) => d.id)).map((t) => ({ kind: "not to pick", key: t, heading: docOn(s, t), line: notToPick(st, s, t) }))] },

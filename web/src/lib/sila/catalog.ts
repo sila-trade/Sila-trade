@@ -70,7 +70,8 @@ export type OnFile = (Pick<Shipment, "mode" | "billKind"> & { collection?: Shipm
  * attached one by one).
  */
 export function docNamed(s: OnFile, d: { id: string; type: DocType }, form: "name" | "short" = "name"): Bi {
-  const own = d.type === "AGENCY" ? s?.checklist?.find((i) => i.doc === d.id && i.label)?.label : undefined;
+  // (an agency's document, or one Sila doesn't know by its kind, by the name it was asked by)
+  const own = d.type === "AGENCY" || d.type === "OTHER" ? s?.checklist?.find((i) => i.doc === d.id && i.label)?.label : undefined;
   return own ?? docOn(s, d.type, form);
 }
 

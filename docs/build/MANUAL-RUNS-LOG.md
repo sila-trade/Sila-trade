@@ -385,3 +385,29 @@ Findings so far:
   corrected). The supplier's first invoice gave no maker (the generated document's; a corrected one follows). After the
   certificate, the supplier's link says nothing is needed, with the invoice's Ministry of Health warning under it: a
   check flags, it never sends a document back (the owner, 8 November).
+- The broker read the declaration sheet against the documents (values, both MOH lines, freight added for FCA, CIF KWD
+  17,921.975, duty KWD 896.099 at 5%), approved and signed it, and recorded temporary declaration 118843/2026. The
+  pre-arrival desk saw the file with no signals; the importer marked it released with customs' reference.
+- M72 (for the owner: the declaration's content): the sheet carries the house air waybill's number only. A
+  consolidated air shipment is on the airline's manifest under its master air waybill, and the house air waybill
+  under it; Sila neither reads nor asks for the master's number. Whether the sheet should carry both is the owner's call.
+- M73 (minor, wording): the history read "Sent 7 documents to Customs (Kuwait International Airport): Certificate of
+  analysis, commercial invoice, …": a list made to stand alone, with its capital, put after a colon inside a sentence.
+  The sentence is now a catalogue message with the documents as typed values, each in lower case where it stands; so
+  is a company's "papers still to add" (D671).
+- M74 (minor, names): the airport read "Charles-de-Gaulle Airport/Paris", UNECE's code-list form; documents write the
+  town after a comma. Every place name is written out by one function (places.ts spelt), now "Charles-de-Gaulle
+  Airport, Paris" (D672).
+- M75 (minor, steps): the importer's step list put its own release request letter to the Ministry of Health under
+  "The supplier's documents, by Maison Lumière Cosmétiques SAS and you". A step took its documents by a list of types;
+  a goods rule that asks the importer for a paper now puts it in "Permits and approvals", whatever its type (D673).
+- M76 (minor, Arabic): the Arabic sheet named a value's source "الفاتورة v2"; twelve places wrote a version as Latin
+  "v2". One catalogue message says it: "الفاتورة (الإصدار 2)" (D674).
+- M77 (minor, Arabic): the customs desk's goods read "36,000 pcs" on the Arabic page: a line's unit as typed. Said in
+  the reader's language (unitIn), and the wording guard now stops a raw unit on any screen (D675).
+- M78 (minor, Arabic): the history said of the supplier "تُطلب منه" in one line and "تُطلب منها" in the next. The
+  glossary's rule names it "المورد" so the pronoun agrees; both lines now do (D676).
+- Seen, not defects: the broker got "Ready to declare" and "sent you 5 documents" in the same second: the local server
+  sends each e-mail at once (test routes on); hosted, e-mails about one file to one address wait 5 minutes and go as
+  one. The file's history written before M74 keeps the place as it was written. The release request letter is listed
+  under the sheet's certificates and permits, as customs reads it.

@@ -24,9 +24,9 @@
   }
  },
  "composed": {
-  "total": 2775,
+  "total": 2771,
   "files": {
-   "web/src/lib/sila/actions.ts": 706,
+   "web/src/lib/sila/actions.ts": 705,
    "web/src/lib/sila/plan.ts": 487,
    "web/src/lib/sila/bank-words.ts": 223,
    "web/src/lib/sila/engine.ts": 131,
@@ -44,8 +44,8 @@
    "web/src/lib/sila/checklist-words.ts": 35,
    "web/src/lib/sila/diligence.ts": 29,
    "web/src/lib/sila/watch-words.ts": 29,
-   "web/src/lib/sila/doc-words.ts": 28,
    "web/src/lib/sila/customs-words.ts": 27,
+   "web/src/lib/sila/doc-words.ts": 26,
    "web/src/lib/sila/guide-words.ts": 26,
    "web/src/lib/sila/broker-words.ts": 25,
    "web/src/lib/sila/requests-words.ts": 23,
@@ -95,7 +95,6 @@
    "web/src/lib/sila/desk-card.ts": 2,
    "web/src/lib/sila/papers-page.ts": 2,
    "web/src/lib/sila/process.ts": 2,
-   "web/src/lib/sila/set-page.ts": 2,
    "web/src/lib/sila/titles.ts": 2,
    "web/src/lib/sila/valuation.ts": 2,
    "web/src/lib/sila/view.ts": 2,
@@ -113,6 +112,7 @@
    "web/src/lib/sila/periods.ts": 1,
    "web/src/lib/sila/regulation/impact.ts": 1,
    "web/src/lib/sila/requests-card.ts": 1,
+   "web/src/lib/sila/set-page.ts": 1,
    "web/src/lib/sila/settings-page.ts": 1,
    "web/src/lib/sila/shell-ui.ts": 1
   }

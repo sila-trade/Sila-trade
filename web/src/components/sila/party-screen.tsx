@@ -61,6 +61,7 @@ import { CreditCancel } from "@/components/sila/credit-cancel";
 import { CONTACT } from "@/lib/sila/home";
 import { linesFor } from "@/lib/sila/parties";
 import { consigneeBox } from "@/lib/sila/ebl-words";
+import { versionWords } from "@/lib/sila/doc-words";
 
 /**
  * What a party is asked for on one file, and everything it does there: a supplier, a forwarder, a shipping agent or a
@@ -686,7 +687,7 @@ function SentByYou({ s, me, block }: { s: Shipment; me: Me; block?: PageBlock })
           <li key={d.id} className="flex items-center">
             <button onClick={() => setView(d.id)} className="flex min-w-0 flex-1 items-center gap-3 px-5 py-3 text-start hover:bg-surface-2">
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-[13px] font-medium">{L(docOn(s, d.type))}{d.version > 1 && <span className="text-faint"> · v{d.version}</span>}</span>
+                <span className="block truncate text-[13px] font-medium">{L(docOn(s, d.type))}{d.version > 1 && <span className="text-faint"> · {L(versionWords(d.version))}</span>}</span>
                 <span className="block truncate text-[12px] text-muted"><span className="ltr font-mono">{d.number}</span> · {fmtDate(d.at, lang)}</span>
               </span>
               <span className="text-[12.5px] font-medium text-accent-text">{say(UI.view)}</span>
@@ -734,7 +735,7 @@ function ReleasedToYou({ s, me, block }: { s: Shipment; me: Me; block?: PageBloc
                 <li key={d.id}>
                   <button onClick={() => setView(d.id)} className="flex w-full items-center gap-3 px-5 py-3 text-start hover:bg-surface-2">
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[13px] font-medium">{say(x.name)}{d.version > 1 && <span className="text-faint"> · v{d.version}</span>}</span>
+                      <span className="block truncate text-[13px] font-medium">{say(x.name)}{d.version > 1 && <span className="text-faint"> · {say(versionWords(d.version))}</span>}</span>
                       <span className="block truncate text-[12px] text-muted">{d.number && <><span className="ltr font-mono">{d.number}</span> · </>}{say(x.line)}</span>
                       {x.amendment && <span className="block text-[12px] text-muted">{say(x.amendment)}</span>}
                       {x.returned && <span className="block text-[12px] font-medium text-warn">{say(x.returned)}</span>}

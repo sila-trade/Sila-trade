@@ -70,7 +70,9 @@ describe("a place prints as documents write it, not UN/LOCODE's abbreviation (R2
     const id = COMMANDS.createShipment(st, imp, { mode: "sea", country: "CN", locode: "CNNSA", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CIF Shuwaikh",
       codes: ["851610100002"], share: true, broker: "mirqab", payment: "advance" } as never) as string;
     expect(file(id).origin.place?.en).toBe("Nansha Port");
-    expect(placeOf("KRICN")?.name).toBe("Incheon International Airport/Seoul");
+    expect(placeOf("KRICN")?.name).toBe("Incheon International Airport, Seoul");
+    // (the town UNECE puts after a slash, after a comma: manual run 5, M74)
+    expect(placeOf("FRCDG")?.name).toBe("Charles-de-Gaulle Airport, Paris");
     expect(placeOf("MQQPC")?.name).toBe("Port de Fort-de-France");
     expect(searchPlaces(placesIn("CN", { regions: {}, places: [["NSA", "Nansha Pt", "s", []]] }), "Nansha Pt", "sea").map((p) => p.code)).toEqual(["CNNSA"]);
   });

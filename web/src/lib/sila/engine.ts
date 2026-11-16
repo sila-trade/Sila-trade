@@ -8,7 +8,7 @@ import { clock, demoHash, digest, eblOn, fabricating, newId } from "./env";
 import { agentName, agentRole, docRef, hasAgent, eblBill, HOUSE_BILLS, approvedBody, APPROVED_BODIES, CARRIAGE_TYPES, TITLE_BILLS, SEA_BILLS, LADING_DOCS, transportRow, transportRowType, transportDocType, COUNTRY, DOC, docOn, entryKind, GCC, GMARK_LIST2, GOODS, incotermOf, MEAT_HS, nthOf, onList, originGroup, PAPER_TYPES, POSTS, RULES, sellerCarries, termsOf, TRANSPORT_ITEMS } from "./catalog";
 import { agencyName, agencyRef, barredBy, dutyLine, hasRate, type KwLine, lineName, lineOf, nameFileGoods, tariffLines, tariffReady, toKwd } from "./tariff";
 import type { BlForm, BlKind, Check, ChecklistItem, Collection, Doc, DocType, Goods, ItemState, LedgerEvent, Line, Measure, Milestone, Mode, Org, Originals, Payment, Request, Rule, Shipment, Stage, State } from "./types";
-import { listBi, lowerFirst, noStop, owns, upperFirst, listIn } from "../i18n";
+import { listBi, lowerFirst, noStop, owns, upperFirst, listIn, unitIn } from "../i18n";
 import { dayStart, fmtDate, kwDay, kwDays } from "../format";
 import { authorityOf, BODY, BODY_BY_KGAC, type BodyId, bodyName, type Cite, cite, citeText, goodsOfNumber, isFoodBy, numbersOf } from "./law";
 import { agenciesNamed, type FileFacts, fileMeets, linesMeeting, meets, readsLines } from "./regulation/trigger";
@@ -1781,7 +1781,7 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
           const g = b(noStop(l.desc.en), noStop(l.desc.ar));
           // (a packing list that gives no code for a line has nothing to compare)
           if (x.hs && six(x.hs) !== six(l.hs)) diffs.push({ code: true, doc: own ? d.id : from(i), text: b(`${g.en}: HS ${six(l.hs)} on the file, ${six(x.hs)} on ${on.en}`, `${g.ar}: الرمز ${six(l.hs)} في الملف و${six(x.hs)} في ${on.ar}`) });
-          if (!l.estimate && d.id === inv.id && x.qty !== l.qty) diffs.push({ doc: from(i), text: b(`${g.en}: ${fmt(l.qty)} ${l.unit} on the file, ${fmt(x.qty)} on ${on.en}`, `${g.ar}: ${fmt(l.qty)} ${l.unit} في الملف و${fmt(x.qty)} في ${on.ar}`) });
+          if (!l.estimate && d.id === inv.id && x.qty !== l.qty) diffs.push({ doc: from(i), text: b(`${g.en}: ${fmt(l.qty)} ${l.unit} on the file, ${fmt(x.qty)} on ${on.en}`, `${g.ar}: ${fmt(l.qty)} ${unitIn(l.unit, "ar")} في الملف و${fmt(x.qty)} في ${on.ar}`) });
         });
       }
       // what goes back is only what its sender puts right (a quantity, a line); the codes that differ are said too

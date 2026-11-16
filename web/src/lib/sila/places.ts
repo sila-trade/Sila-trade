@@ -10,12 +10,14 @@ type Row = [string, string, string, string[]?, string?];
 /** A country's file: its regions by code and its places (a plain list of places before regions were kept). */
 export type CountryFile = Row[] | { regions: Record<string, string>; places: Row[] };
 /** A name as a document prints it: UNECE's abbreviations written out ("Nansha Pt" is Nansha Port, "Incheon Intl Apt/Seoul"
- * Incheon International Airport/Seoul), and none added to a name that already says it ("Port de Fort-de-France Pt."). */
+ * Incheon International Airport, Seoul), none added to a name that already says it ("Port de Fort-de-France Pt."), and
+ * the town UNECE puts after a slash after a comma, as documents write it ("Charles-de-Gaulle Apt/Paris" is
+ * Charles-de-Gaulle Airport, Paris: manual run 5, M74). */
 export function spelt(name: string): string {
   const words: [RegExp, string][] = [[/\bPt\b\.?/g, "Port"], [/\bApt\b\.?/g, "Airport"], [/\bIntl\b\.?/g, "International"]];
   let n = name;
   for (const [re, full] of words) n = new RegExp(`\\b${full}\\b`).test(n.replace(re, "")) ? n.replace(re, "") : n.replace(re, full);
-  return n.replace(/\s{2,}/g, " ").trim();
+  return n.replace(/\s*\/\s*/g, ", ").replace(/\s{2,}/g, " ").trim();
 }
 /** The places in a country's file, each with its region's name. */
 export function placesIn(country: string, file: CountryFile): Place[] {

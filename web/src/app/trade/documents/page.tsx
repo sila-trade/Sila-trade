@@ -16,6 +16,7 @@ import type { Bi } from "@/lib/i18n";
 import { documentsPage } from "@/lib/sila/list-page";
 import { T_DOCUMENTS_UI } from "@/lib/sila/trade-ui";
 import { UI } from "@/lib/sila/ui-words";
+import { versionWords } from "@/lib/sila/doc-words";
 
 /** Everything this company sent into files and received from others (CargoX's inbox and sent, by shipment). */
 export default function Documents() {
@@ -58,7 +59,7 @@ function Sent({ me }: { me: Me }) {
             {shown.map(({ s, d, name, o }) => (
               <li key={d.id} data-row className="flex items-start gap-3 px-4 py-3">
                 <div className="min-w-0 flex-1 text-[12.5px]">
-                  <div className="text-[13px] font-medium">{L(name)}{d.version > 1 && <span className="text-faint"> · v{d.version}</span>}</div>
+                  <div className="text-[13px] font-medium">{L(name)}{d.version > 1 && <span className="text-faint"> · {L(versionWords(d.version))}</span>}</div>
                   {d.number && <div className="ltr text-start font-mono text-[12px] text-faint">{d.number}</div>}
                   <div className="mt-1 text-muted"><Link href={`/trade/shipment/?id=${s.id}`} className="ltr font-mono text-[12px] text-accent-text hover:underline">{s.id}</Link> · {L(s.goods)}</div>
                   <OrgLine org={o} className="mt-1 text-[12.5px]" />
@@ -74,7 +75,7 @@ function Sent({ me }: { me: Me }) {
               <tbody className="divide-y divide-line">
                 {shown.map(({ s, d, name, o }) => (
                   <tr key={d.id} data-row className="hover:bg-surface-2">
-                    <Td><div className="font-medium">{L(name)}{d.version > 1 && <span className="text-faint"> · v{d.version}</span>}</div><div className="ltr text-start font-mono text-[12px] text-faint">{d.number}</div></Td>
+                    <Td><div className="font-medium">{L(name)}{d.version > 1 && <span className="text-faint"> · {L(versionWords(d.version))}</span>}</div><div className="ltr text-start font-mono text-[12px] text-faint">{d.number}</div></Td>
                     <Td><Link href={`/trade/shipment/?id=${s.id}`} className="ltr font-mono text-[12px] text-accent-text hover:underline">{s.id}</Link><div className="max-w-[200px] truncate text-[12px] text-muted">{L(s.goods)}</div></Td>
                     <Td><OrgLine org={o} className="text-[13px]" /></Td>
                     <Td className="whitespace-nowrap text-[12.5px] text-muted">{fmtDate(d.at, lang, true)}</Td>

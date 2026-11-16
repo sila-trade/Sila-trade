@@ -10,6 +10,7 @@ import type { BankSet, Doc } from "@/lib/sila/types";
 import { TermHelp } from "@/components/sila/explain";
 import { eblHandedWords, onPlatformWords, replacedByWords, setMadeByWords, setReplacedWords, versionWords } from "@/lib/sila/verify-words";
 import { L_VERIFY_BOX_UI } from "@/lib/sila/library-ui";
+import { withVersion } from "@/lib/sila/doc-words";
 
 async function sha256(file: File) {
   const buf = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());
@@ -145,7 +146,7 @@ function SetResult({ set }: { set: BankSet }) {
           const by = st.orgs[d.submittedBy];
           return (
             <li key={d.id} className="px-4 py-2.5">
-              <div className="flex items-baseline justify-between gap-3"><span className="font-medium">{L(DOC[d.type].name)}{d.version > 1 ? ` v${d.version}` : ""}</span><span className="ltr shrink-0 font-mono text-[11.5px] text-muted">{short(d.fingerprint)}</span></div>
+              <div className="flex items-baseline justify-between gap-3"><span className="font-medium">{L(withVersion(DOC[d.type].name, d.version))}</span><span className="ltr shrink-0 font-mono text-[11.5px] text-muted">{short(d.fingerprint)}</span></div>
               <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[12px] text-muted">
                 <span className="ltr font-mono">{d.number}</span> · <span className="inline-flex items-center gap-1">{L(by?.short ?? { en: "—", ar: "—" })}{by?.verified === "verified" && <BadgeCheck className="size-3.5 text-sea-500" />}</span> · {fmtDate(d.at, lang)}
                 {newer && <span className="text-warn"> · {say(replacedByWords(newer))}</span>}

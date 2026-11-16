@@ -28,6 +28,7 @@ import { docHelp } from "@/lib/sila/terms";
 import { partyLabel, roleOn } from "./release";
 import { appointStage } from "./appoint";
 import { GoodsPicker } from "./tariff-codes";
+import { versionWords } from "@/lib/sila/doc-words";
 import { brokerTurn, checklistCard } from "@/lib/sila/checklist-card";
 import { askForWords,  checklistRowWords, dropInvoiceWords, exemptionLine, exemptWords, agentPickerWords, nameAgentWords, readToConfirmWords, shareTitle } from "@/lib/sila/checklist-words";
 import { CHECKLIST_UI } from "@/lib/sila/doc-ui";
@@ -405,7 +406,8 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, onBroker, re
                 : it.held ? null
                 // no deadline until the dates that set it are known
                 : it.dueAt ? <span className={cx(overdue && "font-medium text-warn")}>{say(CHECKLIST_UI.due)} {fmtDate(it.dueAt, lang)} · {rel(it.dueAt, lang)}</span> : null}
-            {doc && <span className="ltr font-mono text-[12px] text-faint">{doc.number}{doc.version > 1 ? ` · v${doc.version}` : ""}</span>}
+            {doc && <span className="ltr font-mono text-[12px] text-faint">{doc.number}</span>}
+            {doc && doc.version > 1 && <span className="text-[12px] text-faint">{say(versionWords(doc.version))}</span>}
             {rw.ebl && <span className="font-medium text-sea-600">{say(rw.ebl)}</span>}
             {rw.seenBy && <span className="text-faint">{say(rw.seenBy)}</span>}
           </div>

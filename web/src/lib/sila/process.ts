@@ -145,10 +145,15 @@ export function stepsOf(s: Shipment, now: number, creditIn = true, sets: Pick<Ba
   // GCC sends from its stock were declared before the sale: that declaration is among the seller's documents)
   const carriage = (i: ChecklistItem) => TRANSPORT.includes(i.type) || i.type === "FREIGHT" || (i.type === "ENTRYDECL" && !!s.multimodal);
   const asked = s.checklist.filter(askedElse);
-  const supplier = items((i) => !bankAsk(i) && !advance.includes(i) && !PAPERS.includes(i.type) && !CREDIT.includes(i.type) && !carriage(i) && !APPROVALS.includes(i.type) && !ARRIVAL.includes(i.type));
+  // the importer's own papers for the goods: its permits and approvals, and whatever else a goods rule asks of it (its
+  // letter asking the Ministry of Health to release cosmetics, its undertaking not to dispose of chemicals), by the rule
+  // that asks for them, not a list of types: never among the supplier's documents (manual run 5, M75: "The supplier's
+  // documents, by Maison Lumière Cosmétiques SAS and you")
+  const permit = (i: ChecklistItem) => APPROVALS.includes(i.type) || (i.layer === "goods" && i.owner === s.importer);
+  const supplier = items((i) => !bankAsk(i) && !advance.includes(i) && !PAPERS.includes(i.type) && !CREDIT.includes(i.type) && !carriage(i) && !permit(i) && !ARRIVAL.includes(i.type));
   // (a broker or forwarder sees neither the proforma nor the transfer, but is told the payment is pending)
   const paying = s.payment === "advance" && advancePending(s) && !filed;
-  const approvals = items(APPROVALS);
+  const approvals = items(permit);
   const shipping = items(carriage);
   // by land the pre-clearance is the declaration itself, filed before the truck reaches the border: it is in that step
   const arrival = items((i) => ARRIVAL.includes(i.type) && !fromFiling(i));

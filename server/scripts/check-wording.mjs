@@ -41,7 +41,13 @@ const UNIT = /(?:\}|\d|`|")\s?kg\b(?!["'`]\s*\))/;
 const units = SCREENS.flatMap((d) => files(path.join(root, d))).map((f) => path.relative(root, f)).filter((f) => !SITE.test(f))
   .filter((f) => fs.readFileSync(path.join(root, f), "utf8").split("\n").some((l) => UNIT.test(l) && !/!==\s*"kg"|===\s*"kg"/.test(l)));
 for (const f of units) console.error(`${f}: writes a unit ("kg") itself: say it with kgIn or unitIn from web/src/lib/i18n.ts, in the reader's language`);
-if (units.length) process.exit(1);
+// (nor a line's own unit as its document typed it, "36,000 pcs" on an Arabic page: manual run 5, M77; a document's page
+// shows the document as its sender wrote it, paper.tsx, and a field holds what is typed, `value={l.unit}`)
+const RAW_UNIT = /(?<![=\w])\{\s*[\w.?]+\.unit\s*\}/;
+const rawUnits = SCREENS.flatMap((d) => files(path.join(root, d))).map((f) => path.relative(root, f)).filter((f) => !SITE.test(f) && !/components\/sila\/paper\.tsx$/.test(f))
+  .filter((f) => fs.readFileSync(path.join(root, f), "utf8").split("\n").some((l) => RAW_UNIT.test(l)));
+for (const f of rawUnits) console.error(`${f}: writes a line's unit as typed: say it with unitIn from web/src/lib/i18n.ts, in the reader's language`);
+if (units.length || rawUnits.length) process.exit(1);
 // the core: its place words, mode-words.ts and tests aside
 // (the message catalogue's sentences too: a sentence moved into it keeps naming its place until it takes it from there)
 const catalogued = (src) => [...src.matchAll(/\ben: "((?:[^"\\]|\\.)*)"/g)].map((m) => m[1]);

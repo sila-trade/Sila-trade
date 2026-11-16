@@ -245,3 +245,65 @@ describe("samples of no commercial value: no over-invoicing signal, nothing bein
     expect(over(free)).toBe(false);
   });
 });
+
+describe("the history names the documents sent inside its sentence, each in lower case (D671, manual run 5 M73)", () => {
+  it("\"Sent 3 documents to …: commercial invoice, proforma invoice, sea waybill\", never \"…: Commercial invoice, …\"", () => {
+    const lamps = { hs: "940542000000", desc: { en: "LED lamps", ar: "مصابيح ليد" }, qty: 1000, unit: "PCE", unitPrice: 10, value: 10_000, origin: "CN", packages: 100, grossKg: 2000, netKg: 1800 };
+    const id = open();
+    send(id, "PROFORMA", { number: "PI-1", currency: "USD", incoterm: "CIF Shuwaikh", total: 10_000, lines: [lamps] });
+    send(id, "INV", { number: "INV-1", currency: "USD", incoterm: "CIF Shuwaikh", total: 10_000, marks: "GULF / KUWAIT / 1-100", lines: [lamps] });
+    const plan = releasePlan(st, file(id))!;
+    COMMANDS.releaseDocuments(st, imp, id, plan.to, plan.docs);
+    const sent = file(id).events.map((e) => e.action.en).filter((x) => /^Sent \d+ documents? to /.test(x) || /^Sent (a|one) /.test(x) || /^Sent the /.test(x));
+    expect(sent.length).toBeGreaterThan(0);
+    for (const line of sent) {
+      const docs = line.slice(line.indexOf(": ") + 2);
+      // each document after the colon in lower case (the Arabic has no case)
+      for (const name of docs.split(/[,;] /)) expect(name, line).toMatch(/^[a-z]/);
+    }
+  });
+  it("a company's papers still to add: \"…: commercial registration certificate, …\"", async () => {
+    const { renderBi, msg } = await import("@core/msg");
+    const said = renderBi(msg("register.papersMissing", { org: { text: { en: "Gulf Horizon Trading", ar: "الأفق" } }, docs: { list: [{ docType: "CR" }, { docType: "IL" }], join: "bare" } }), { st });
+    expect(said.en).toMatch(/^Gulf Horizon Trading hasn't finished registering: [a-z]/);
+    expect(said.en).not.toMatch(/: [A-Z]/);
+  });
+});
+
+describe("the importer's own papers for the goods are its permits' step, never the supplier's documents (D673, manual run 5 M75)", () => {
+  it("a cosmetics file: the release request letter to the Ministry of Health is in \"Permits and approvals\"", async () => {
+    const { stepsOf } = await import("@core/process");
+    const id = open({ country: "FR", codes: ["330410000000"], currency: "EUR", incoterm: "CIF Shuwaikh", exporter: "ningbo" });
+    const s = file(id);
+    expect(s.checklist.some((i) => i.type === "RELREQ"), "the file asks for the release request letter").toBe(true);
+    const steps = stepsOf(s, Date.parse(AT));
+    const stepOf = (t: string) => steps.find((x) => x.items.some((i) => i.type === t))?.key;
+    expect(stepOf("RELREQ")).toBe("approvals");
+    // (the supplier's step holds only what the supplier owes)
+    expect(steps.find((x) => x.key === "supplier")!.items.every((i) => i.owner !== s.importer)).toBe(true);
+  });
+});
+
+describe("a document's version reads in each language's words, never Latin \"v2\" inside Arabic (D674, manual run 5 M76)", () => {
+  it("the declaration sheet names its source \"Invoice v2\" and \"الفاتورة (الإصدار 2)\"", async () => {
+    const { sheetSource } = await import("@core/filing");
+    const { versionWords } = await import("@core/doc-words");
+    const s = { checklist: [] } as never, from = { type: "INV", version: 2 } as never;
+    expect(sheetSource(s, { k: "Exporter", from }, (x) => x.en)).toBe("Invoice v2");
+    expect(sheetSource(s, { k: "المصدّر", from }, (x) => x.ar)).toBe("الفاتورة (الإصدار 2)");
+    expect(versionWords(3).ar).not.toMatch(/[A-Za-z]/);
+  });
+});
+
+describe("the history in Arabic names the supplier as \"المورد\" and agrees with it, never \"منها\" for a company (D676, manual run 5 M78)", () => {
+  it("the order sent and the proforma in: \"المورد … منه\" both times", () => {
+    const lamps = { hs: "940542000000", desc: { en: "LED lamps", ar: "مصابيح ليد" }, qty: 1000, unit: "PCE", unitPrice: 10, value: 10_000, origin: "CN", packages: 100, grossKg: 2000, netKg: 1800 };
+    const id = open();
+    COMMANDS.answerOrder(st, actor("ningbo"), id, true);
+    send(id, "PROFORMA", { number: "PI-1", currency: "USD", incoterm: "CIF Shuwaikh", total: 10_000, lines: [lamps] });
+    const ar = file(id).events.map((e) => e.action.ar);
+    const sent = ar.find((x) => x.startsWith("أُرسل الطلب إلى") || x.startsWith("طُلبت من"))!, proforma = ar.find((x) => x.startsWith("وردت الفاتورة المبدئية"))!;
+    expect(sent).toMatch(/المورد/);
+    expect(proforma).toMatch(/^وردت الفاتورة المبدئية من المورد .*: تُطلب منه /);
+  });
+});

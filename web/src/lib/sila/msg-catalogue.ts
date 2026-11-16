@@ -40,6 +40,42 @@ export const MESSAGES = {
     en: "Changed the dates on {file}", ar: "غيّر المواعيد في {file}", p: { file: "code" },
   },
 
+  // ---------------------------------------------------------------- a document's version
+  "doc.version": {
+    en: "v{n}", ar: "الإصدار {n}", p: { n: "code" },
+    note: "Never Latin \"v2\" inside Arabic (manual run 5, M76).",
+  },
+  "doc.withVersion": {
+    en: "{name} v{n}", ar: "{name} (الإصدار {n})", p: { name: "text", n: "code" },
+  },
+  "doc.versionReplaces": {
+    en: "v{n}, replaces v{was}", ar: "الإصدار {n}، يحل محل الإصدار {was}", p: { n: "code", was: "code" },
+  },
+
+  // ---------------------------------------------------------------- a file's history: documents sent on
+  "history.sent": {
+    en: "{auto, select, yes {Sent automatically} other {Sent}} {count} to {to}: {docs}",
+    ar: "{auto, select, yes {أُرسل تلقائياً} other {أرسل}} {count} إلى {to}: {docs}",
+    p: { auto: "key", count: "msg", to: "text", docs: "list" },
+    note: "The documents after the colon are a list inside the sentence, each in lower case (manual run 5, M73: \"…: Certificate of analysis, commercial invoice\").",
+  },
+  "history.sentEach": {
+    en: "{auto, select, yes {Sent automatically} other {Sent}} {count}. {groups}",
+    ar: "{auto, select, yes {أُرسل تلقائياً} other {أرسل}} {count}. {groups}",
+    p: { auto: "key", count: "msg", groups: "list" },
+    note: "Several sets, each to its own parties (history.sentTo), each a clause.",
+  },
+  "history.sentTo": {
+    en: "{to}: {docs}", ar: "{to}: {docs}", p: { to: "text", docs: "list" },
+  },
+
+  // ---------------------------------------------------------------- a company's registration
+  "register.papersMissing": {
+    en: "{org} hasn't finished registering: {docs} still to add", ar: "لم يكتمل تسجيل {org}: ما زال مطلوباً {docs}",
+    p: { org: "text", docs: "list" },
+    note: "Each paper still to add, inside the sentence in lower case (M73).",
+  },
+
   // ---------------------------------------------------------------- a file's checks
   "check.issuers.pass": {
     en: "Each signed in Sila by its sender and unchanged since", ar: "كل منها موقّع في صلة من مرسله ولم يتغير",

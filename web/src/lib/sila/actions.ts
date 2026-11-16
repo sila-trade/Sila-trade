@@ -2,7 +2,7 @@ import { dateFormat, fmtDate, kwDay, kwDays, sentences } from "../format";
 import { versionChanges } from "./doc-words";
 import { CONTACT, HOME, isHome } from "./home";
 import { type Bi, listBi, lowerFirst, arFem, arFor, arN, noStop, owns, side, termsIn, upperFirst, listIn } from "../i18n";
-import { CONSIGNMENT_NOTES, itemsNamed, ruleName, nthOf, openingPlace, termsWords, originGroup, isBill, billRow, transportRow, transportRowType, transportDocType, LADING_DOCS, ORIGINALS_BILLS, billOfTitle, CARRIAGE_TYPES, againName, AGENT_NAME, BILL_KINDS, WAYBILLS, COUNTRY, DOC, DOC_GROUPS, billOn, docAs, docOn, FROM_ABROAD, hasAgent, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, readField, RULES, sellerCarries, TRANSPORT_ITEMS, paymentOf, givesSailing } from "./catalog";
+import { CONSIGNMENT_NOTES, itemsNamed, ruleName, nthOf, openingPlace, termsWords, originGroup, isBill, billRow, transportRow, transportRowType, transportDocType, LADING_DOCS, ORIGINALS_BILLS, billOfTitle, CARRIAGE_TYPES, againName, AGENT_NAME, BILL_KINDS, WAYBILLS, COUNTRY, DOC, DOC_GROUPS, billOn, docAs, docNamed, docOn, FROM_ABROAD, hasAgent, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, readField, RULES, sellerCarries, TRANSPORT_ITEMS, paymentOf, givesSailing } from "./catalog";
 import { INCOTERM_RULES } from "./incoterms";
 import { agentAtOpening, forwarderAsks, openedSinceAsked, partLabel, goodsBySupplier, agentOf, agentRoleOf, codesAt, isActionable, isAsk, isDone, isReleased, joinBi, packingKept, packingListOwed, repack, reorigin, ruleApplies, wanted, ruleDueAt, hasArrived, invoiceCurrency, originalsHow, inParts, partDocs, shippedInvoice, barredOrigin, addDays, canonRule, paperOf, addEvent, ruleNote, orderOf, kybNeed, containerList, creditDoc, isClosed, isDeclared, blComplete, blDraft, buildChecklist, exemptible, goodToAdd, itemFor, DAY, docOf, dueAt, owedFrom, strangersOn, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, fileParties, namedParties, readDocument, goodsCallFor, recheck, repay, rerule, reterms, retariff, recarry, nameItems, handable, suppliersOf, land, shipped, rulesAt, stage, standInLines, uid, creditBank, orderBill, postNotice, transportDoc, priceDecision, arrivalCome, datesInOrder } from "./engine";
 import { barredBy, dotted, goodsName, type KwLine, lineOf, linesUnder, nameFileGoods, tariffLines, tariffReady } from "./tariff";
@@ -37,7 +37,7 @@ import { endingOf, type Recorded, recordable } from "./ending";
 import { originalsFor, originalsOwed, originalsSentBy, originalsWhat, certsToBank } from "./originals";
 import type { Request, DutyBasis, AgencyPath, BankActKind, Financing, BankSet, BlForm, ClearanceBy, Disposal, DdCheck, DdKey, KybGiven, BlKind, ChecklistItem, Doc, DocFile, DocType, Ebl, EblElsewhere, EblStep, Goods, LedgerEvent, Org, KybCheck, KybKey, Line, Measure, Message, Mode, Notice, OtherPlatformParty, Outcome, Question, PaperFinding, Payment, Person, RegChange, Rule, SanctionMatch, Shipment, State, Verification, Ws, Collection, CollectionInstruction, Short, UnpaidInstruction, OrderTerms } from "./types";
 import { fileLine, fileTitle, readyTitle } from "./titles";
-import { countOf, isMessage, type Msg, msg, type Ref, renderBi, type Words, wordsOf } from "./msg";
+import { countOf, counted, isMessage, type Msg, msg, type Ref, type RefOf, renderBi, type Words, wordsOf } from "./msg";
 
 // Every change Sila makes, as a pure function of the state: `(st, actor, ...args)`. Each checks who may act (policy.ts)
 // and what has to happen first (procedure.ts) before it changes anything, and refuses with the reason when it can't
@@ -946,8 +946,8 @@ export function recheckFiles(st: State, _a: Actor): number {
 /** A company that registers with its papers works once they are on its account (policy: papersMissing). */
 function needPapers(st: State, org: string) {
   const missing = papersMissing(st, org);
-  need(!missing.length, "papers_missing", `${orgName(st, org).en} hasn't finished registering: ${listIn(missing.map((t) => DOC[t].name.en), "en", { things: true })} still to add`,
-    `لم يكتمل تسجيل ${orgName(st, org).ar}: ما زال مطلوباً ${listIn(missing.map((t) => DOC[t].name.ar), "ar", { and: false })}`);
+  const said = renderBi(msg("register.papersMissing", { org: { text: orgName(st, org) }, docs: { list: missing.map((t) => ({ docType: t })), join: "bare" } }), { st });
+  need(!missing.length, "papers_missing", said.en, said.ar);
 }
 
 /** Where eBLs are off (env.ts): a bill is on paper or a sea waybill. */
@@ -1146,8 +1146,8 @@ function askSupplier(st: State, s: Shipment, a: Actor) {
   const dealFirst = proformaPending(s) && !fabricating();
   // (the order comes first: the supplier reads it, and is asked for its proforma once it accepts it)
   const sup = orgName(st, s.exporter), ordered = orderAwaited(s);
-  const head = ordered ? b(`${sup.en} is sent the order; once it accepts it, it is asked for its proforma invoice`, `أُرسل الطلب إلى ${sup.ar}، وبعد قبوله تُطلب منه فاتورته المبدئية`)
-    : b(`${sup.en} is asked for its proforma invoice now`, `طُلبت من ${sup.ar} فاتورته المبدئية الآن`);
+  const head = ordered ? b(`${sup.en} is sent the order; once it accepts it, it is asked for its proforma invoice`, `أُرسل الطلب إلى المورد ${sup.ar}، وبعد قبوله تُطلب منه فاتورته المبدئية`)
+    : b(`${sup.en} is asked for its proforma invoice now`, `طُلبت من المورد ${sup.ar} فاتورته المبدئية الآن`);
   if (underCredit) addEvent(s, now(), b(`${head.en}, and for its other documents once the letter of credit is in`, `${head.ar}، وتُطلب مستنداته الأخرى بعد ورود الاعتماد المستندي`), nameOf(st, a));
   if (inAdvance) addEvent(s, now(), b(`${head.en}, and for its shipping documents once it confirms the payment reached it`, `${head.ar}، وتُطلب مستندات الشحن بعد أن يؤكّد وصول الدفعة إليه`), nameOf(st, a));
   if (dealFirst) addEvent(s, now(), s.payment === "cad"
@@ -1188,7 +1188,7 @@ function askAfterProforma(st: State, s: Shipment) {
       fileHref(wsOf(st, s.exporter), s.id), { mail: "documents_asked", asks: owed });
   }
   askForwarder(st, s);
-  addEvent(s, now(), b(`${seller.en}'s proforma invoice is in: it is asked now for its shipping documents${s.payment === "cad" ? " and its collection instruction" : ""}`, `وردت الفاتورة المبدئية من ${seller.ar}: تُطلب منها الآن مستندات الشحن${s.payment === "cad" ? " وتعليمات التحصيل" : ""}`), b("Sila", "صلة"));
+  addEvent(s, now(), b(`${seller.en}'s proforma invoice is in: it is asked now for its shipping documents${s.payment === "cad" ? " and its collection instruction" : ""}`, `وردت الفاتورة المبدئية من المورد ${seller.ar}: تُطلب منه الآن مستندات الشحن${s.payment === "cad" ? " وتعليمات التحصيل" : ""}`), b("Sila", "صلة"));
 }
 
 /**
@@ -3765,7 +3765,7 @@ function sendDocs(st: State, a: Actor, s: Shipment, to: string[], docs: string[]
   // (the body a document is named after reads it without its own name: PAAF "Import permit", not "Import permit (PAAF)")
   // (and one Sila doesn't know by its kind, by the name it was asked by)
   const named = (d: string, to?: string) => {
-    const n = st.docs[d].type === "OTHER" ? s.checklist.find((i) => i.doc === d)?.label ?? docOn(s, "OTHER") : docOn(s, st.docs[d].type), o = to ? st.orgs[to] : undefined;
+    const n = docNamed(s, st.docs[d]), o = to ? st.orgs[to] : undefined;
     return o && [o.short.en, o.name.en].some((x) => n.en.endsWith(` (${x})`)) ? b(n.en.replace(/ \([^)]*\)$/, ""), n.ar.replace(/ \([^)]*\)$/, "")) : n;
   };
   // (a list in one line: "Commercial invoice, bill of lading", never "…, Bill of lading", run K3's e-mails)
@@ -3774,6 +3774,11 @@ function sendDocs(st: State, a: Actor, s: Shipment, to: string[], docs: string[]
   const names = (xs: string[], to?: string) => {
     const ns = xs.map((d) => named(d, to)), twice = (n: Bi) => ns.filter((m) => m.en === n.en).length > 1;
     return listBi(ns.map((n, i) => { const no = st.docs[xs[i]].number; return twice(n) && no ? b(`${n.en} ${no}`, `${n.ar} ${no}`) : n; }), { things: true, and: false });
+  };
+  // the same documents as typed values, for a sentence that names them inside it (two of a kind, each by its number)
+  const docRefs = (xs: string[]): RefOf["list"] => {
+    const ns = xs.map((d) => docNamed(s, st.docs[d]).en);
+    return { list: xs.map((d, i) => ({ doc: d, ...(ns.filter((m) => m === ns[i]).length > 1 && st.docs[d].number ? { numbered: true as const } : {}) })), join: "bare" };
   };
   const parties = listBi(tags.map((o) => partyName(st, s, o)));
   // what went out: only the documents someone received
@@ -3786,11 +3791,13 @@ function sendDocs(st: State, a: Actor, s: Shipment, to: string[], docs: string[]
     const gs = [...groups.values()].map((g) => ({ to: g.to.filter((o) => who.includes(o)), docs: g.docs })).filter((g) => g.to.length && g.docs.length);
     if (!gs.length) return;
     const docs = [...new Set(gs.flatMap((g) => g.docs))], k = docs.length;
-    const cnt = countOf("document", k, "obj");
-    const to = (xs: string[]) => listBi(xs.map((o) => partyName(st, s, o)));
-    addEvent(s, now(), gs.length === 1 ? b(`${verb.en} ${cnt.en} to ${to(gs[0].to).en}: ${names(docs).en}`, `${verb.ar} ${cnt.ar} إلى ${to(gs[0].to).ar}: ${names(docs).ar}`)
-      : b(`${verb.en} ${cnt.en}. ${gs.map((g) => `${to(g.to).en}: ${names(g.docs).en}`).join(". ")}`, `${verb.ar} ${cnt.ar}. ${gs.map((g) => `${to(g.to).ar}: ${names(g.docs).ar}`).join(". ")}`),
-      auto ? orgName(st, a.org) : nameOf(st, a), audience);
+    const cnt = counted("document", k, "obj"), how = { key: auto ? "yes" : "no" };
+    const to = (xs: string[]) => ({ text: listBi(xs.map((o) => partyName(st, s, o))) });
+    // (the documents as typed values: inside the sentence each reads in lower case, as the catalogue places it; manual
+    // run 5, M73: "…: Certificate of analysis, commercial invoice")
+    const said = gs.length === 1 ? msg("history.sent", { auto: how, count: cnt, to: to(gs[0].to), docs: docRefs(docs) })
+      : msg("history.sentEach", { auto: how, count: cnt, groups: { list: gs.map((g) => ({ msg: msg("history.sentTo", { to: to(g.to), docs: docRefs(g.docs) }) })), join: "semi" } });
+    addEvent(s, now(), renderBi(said, { st, s }), auto ? orgName(st, a.org) : nameOf(st, a), audience);
   };
   step(tags.filter((o) => !isGov(st, o)));
   step(tags.filter((o) => isGov(st, o)), "gov");

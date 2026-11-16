@@ -30,6 +30,7 @@ import { postCounts, wantPosts } from "@/lib/live/state";
 export { ALL_POSTS, ownPosts, postOf } from "@/lib/sila/customs-card";
 import { ALL_POSTS } from "@/lib/sila/customs-card";
 import { CUSTOMS_UI } from "@/lib/sila/customs-ui";
+import { unitIn } from "@/lib/i18n";
 
 export { sharedAt };
 
@@ -225,7 +226,7 @@ function OneInvoice({ inv, row, st }: { inv: Doc; row: InvoicesCard["rows"][numb
       <div className="divide-y divide-line">
         {(inv.lines ?? []).map((l, i) => (
           <div key={i} className="flex items-center justify-between gap-3 px-5 py-2.5 text-[12.5px]">
-            <span className="min-w-0"><span className="block truncate">{L(l.desc)}</span><span className="ltr block text-start font-mono text-[12px] text-faint">{l.hs} · {fmtNum(l.qty, lang)} {l.unit}</span><TariffNote hs={l.hs} /></span>
+            <span className="min-w-0"><span className="block truncate">{L(l.desc)}</span><span className="ltr block text-start font-mono text-[12px] text-faint">{l.hs} · {fmtNum(l.qty, lang)} {unitIn(l.unit, lang)}</span><TariffNote hs={l.hs} /></span>
             <span className="shrink-0 tabular-nums">{fmtNum(l.value, lang)}</span>
           </div>
         ))}
@@ -339,8 +340,8 @@ export function ExportCard({ s, st, me, card }: { s: Shipment; st: State; me?: M
             <li key={x.hs} className="px-5 py-2.5">
               <span className="block truncate">{L(x.desc)} <span className="ltr font-mono text-[12px] text-faint">{x.hs}</span></span>
               <span className="mt-0.5 flex flex-wrap gap-x-3 text-[12px] text-muted">
-                <span>{say(CUSTOMS_UI.export)}: {fmtNum(x.exportQty, lang)} {x.unit} · <span className="ltr">{money(x.exportValue, g.doc.currency)}</span></span>
-                <span className={cx(under && "font-medium text-bad")}>{say(DOC.INV.short)}: {fmtNum(x.invoiceQty, lang)} {x.unit} · <span className="ltr">{money(x.invoiceValue, g.inv.currency)}</span></span>
+                <span>{say(CUSTOMS_UI.export)}: {fmtNum(x.exportQty, lang)} {unitIn(x.unit, lang)} · <span className="ltr">{money(x.exportValue, g.doc.currency)}</span></span>
+                <span className={cx(under && "font-medium text-bad")}>{say(DOC.INV.short)}: {fmtNum(x.invoiceQty, lang)} {unitIn(x.unit, lang)} · <span className="ltr">{money(x.invoiceValue, g.inv.currency)}</span></span>
                 {stake && <span className="font-medium text-warn">{say(stake)}</span>}
               </span>
             </li>

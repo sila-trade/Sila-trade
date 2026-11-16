@@ -19,7 +19,7 @@ import { useT } from "../i18n-provider";
 import { btn, cx, field, Layer, useFocusTrap } from "../ui";
 import { useSay } from "./bits";
 import { SendDoc } from "./send-doc";
-import { docDetailsWords, mandateForWords, originWords, verifyAtWords, weightsWords } from "@/lib/sila/doc-words";
+import { docDetailsWords, mandateForWords, originWords, verifyAtWords, versionWords, weightsWords } from "@/lib/sila/doc-words";
 import { consigneeBox, eblElsewhereWords, eblHolderWords, eblStepWords, eblTitleWords } from "@/lib/sila/ebl-words";
 import { verifyHost } from "../verify-host";
 import { OpenFile } from "../live/file";
@@ -91,7 +91,7 @@ export function Paper({ doc, st }: { doc: Doc; st: State }) {
         <div className="text-end">
           <div className="title text-[20px] text-navy-800">{L(docOn(ship, doc.type))}</div>
           <div className="ltr mt-2 font-mono text-[12px] text-muted">{doc.number}</div>
-          <div className="mt-0.5 text-[11.5px] text-faint">{fmtDate(doc.date, lang)}{doc.version > 1 ? ` · v${doc.version}` : ""}</div>
+          <div className="mt-0.5 text-[11.5px] text-faint">{fmtDate(doc.date, lang)}{doc.version > 1 ? ` · ${L(versionWords(doc.version))}` : ""}</div>
         </div>
       </div>
 
