@@ -39,8 +39,8 @@ export type RefOf = {
   text: { text: Bi; noun?: true; owns?: true };
   msg: { msg: Msg };
   /** a list of values, joined as each language joins: "A, B and C" ("or": "A, B or C"; "bare": "A, B, C"; "semi":
-   * "A; B", each a clause of its own) */
-  list: { list: Ref[]; join?: "and" | "or" | "bare" | "semi" };
+   * "A; B", each a clause of its own; "stop": "A. B", each a sentence of its own) */
+  list: { list: Ref[]; join?: "and" | "or" | "bare" | "semi" | "stop" };
 };
 export type Ref = RefOf[MsgKind];
 
@@ -82,7 +82,8 @@ export function render(m: Msg, lang: Lang, ctx: MsgCtx = {}, start = true): stri
   // (a value with nothing to say, a document not numbered yet, leaves no gap: "Inspection report runs out", never
   // "Inspection report  runs out")
   const out = formatted(m, lang, ctx, start).replace(/ {2,}/g, " ").replace(/ ([,;:.،؛])(?![\d.])/g, "$1").trim();
-  return lang === "en" ? (start ? capital(out) : out) : tidy(out);
+  // (a value that ends on a stop before the message's own reads one stop, in either language: "before the goods ship.")
+  return lang === "en" ? (start ? capital(tidy(out)) : tidy(out)) : tidy(out);
 }
 /**
  * A message in the language a word module's `tx` picks, as a part of the sentence it builds: its words as the
@@ -164,7 +165,7 @@ function argOf(kind: MsgKind, r: Ref, lang: Lang, ctx: MsgCtx): MsgArg {
       // (documents agree as Arabic agrees with things: one by its own gender, several as a feminine singular)
       const things = x.list.every((item) => "doc" in item || "docType" in item);
       return {
-        text: (start) => (x.join === "semi" ? items(start).join(lang === "ar" ? "؛ " : "; ") : listIn(items(start), lang, x.join === "or" ? { or: true } : x.join === "bare" ? { and: false } : {})),
+        text: (start) => (x.join === "stop" ? items(start).join(". ") : x.join === "semi" ? items(start).join(lang === "ar" ? "؛ " : "; ") : listIn(items(start), lang, x.join === "or" ? { or: true } : x.join === "bare" ? { and: false } : {})),
         n: x.list.length,
         key: !things ? "other" : args.length === 1 && typeof args[0] === "object" ? args[0].key ?? "other" : "f",
       };

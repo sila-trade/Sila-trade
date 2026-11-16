@@ -165,6 +165,10 @@ describe("each kind of value reads one way", () => {
     expect(amended({ en: "eBL", ar: "سند الشحن الإلكتروني" })).toEqual({ en: "eBL B-1 amended (version 2)", ar: "عُدّل سند الشحن الإلكتروني B-1 (الإصدار 2)" });
     expect(amended({ en: "Air waybill", ar: "وثيقة الشحن الجوي" })).toEqual({ en: "Air waybill B-1 amended (version 2)", ar: "عُدّلت وثيقة الشحن الجوي B-1 (الإصدار 2)" });
   });
+  it("a value that ends on a stop, before the message's own: one stop in either language", () => {
+    const note = renderBi(msg("notice.applyRules.2", { note: { text: { en: "Before the goods ship.", ar: "قبل شحن البضاعة." } } }));
+    expect(note).toEqual({ en: "Before the goods ship.", ar: "قبل شحن البضاعة." });
+  });
   it("Arabic's \"for\" joins the name it comes before: لل before الـ, ل before a letter, لـ before Latin", () => {
     const opened = (importer: string) => renderBi(msg("audit.createShipment.openedFor", { id: { code: "SF-1" }, importer: { org: importer } }), { st }).ar;
     expect(opened("gulf")).toBe("فتح الملف SF-1 للخليج للتجارة");

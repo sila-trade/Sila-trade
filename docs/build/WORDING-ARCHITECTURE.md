@@ -103,3 +103,6 @@ they are; the catalogue changes where the words come from, not what the rules de
 - 16 November: notices' titles (D745): every title a notice gets from actions.ts is a catalogue message (57), the
   Arabic verb agreeing with the document it names by the message's own choice. 1,344 messages are marked `moved`;
   2,383 hand-composed sentences remain in the core.
+- 16 November: notices' fragments (D746): the 51 notices that took pieces of a sentence built in code are each one
+  message whose variants are its own choices, with typed values. 1,322 messages are marked `moved`; 2,320
+  hand-composed sentences remain in the core.
