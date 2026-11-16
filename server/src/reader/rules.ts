@@ -17,7 +17,7 @@ import { garbled, hasText, pdfText, type TextLine } from "./text";
 // without a label, a date that could be read two ways, or one the OCR wasn't sure of, is marked for the sender to check.
 // Without the OCR a scan is unreadable and the sender types it. The sender checks every field either way.
 
-export const RULES_VERSION = "r49";
+export const RULES_VERSION = "r50";
 
 /** a cell's text, where it stands, and how sure the text itself is (1 for a PDF's own text; an OCR's own score for a scan) */
 type Cell = { s: string; x0: number; x1: number; c: number; ws?: { s: string; x0: number; x1: number }[] }; // (ws: its words, where they stand)
@@ -149,6 +149,12 @@ const LABEL: Partial<Record<Scalar, RegExp>> = {
 /** The voyage an insurance document covers, as it words it: "Voyage: from Ningbo to Shuwaikh", "From", "To". */
 /** A port or airport of loading by its own name, read before a place of receipt or of taking over where both are printed. */
 const POL_PORT = /^(port of loading|loading port|pol|airport of departure|port de chargement|verladehafen|puerto de carga|yükleme limanı|ميناء الشحن)$/;
+/** Where a multimodal bill's carriage ends, the place its form asks ("Place of delivery", entry.tsx, by land): read before
+ *  the port of discharge its sea leg ends at where both are printed (a FIATA multimodal bill to a border post through a
+ *  GCC port; manual run 8, M121: "Dammam (King Abdulaziz Port)" was read for "Nuwaiseeb border post"). */
+const POD_DELIVERY = /^(place of delivery|place designated for delivery|place of delivery of the goods|final place of delivery|مكان التسليم)$/;
+/** The types whose carriage ends at their place of delivery, the place their form asks (catalog.ts M-FBL: by land only). */
+const ENDS_AT_DELIVERY: DocType[] = ["FBL"];
 const VOYAGE: Record<"pol" | "pod", RegExp> = {
   pol: /^(from|voyage from|sailing from|shipped from|conveyance from|voyage at and from|at and from|place of loading|port of loading)$/,
   pod: /^(to|voyage to|destination|final destination|place of destination|port of discharge|port of destination)$/,
@@ -797,7 +803,7 @@ export async function readWithRules(type: DocType, bytes: Buffer, ocr?: OcrConfi
   }
   if (mixed.length) lines = lines.map((l) => (mixed.includes(l.page) ? asShown(l, shown) : l));
   if (!hasText({ pages: 0, lines, text: lines.map((l) => l.text).join("\n") })) throw new Unreadable(ocr ? "no text could be read" : "no text to read (a scan or a photo)");
-  const reading = readRows(kind, lines, generic ? GENERIC_NO : TYPE_NO[type], EXTRA[type]);
+  const reading = readRows(kind, lines, generic ? GENERIC_NO : TYPE_NO[type], EXTRA[type], ENDS_AT_DELIVERY.includes(type));
   // a bank's request for payment says in its text by when it is to be paid (or its draft accepted)
   if (type === "BANKADV" && !reading.validUntil) { const v = payByIn(lines.map((l) => l.text).join(" ")); if (v) reading.validUntil = rv(v.s, Math.min(0.8, v.conf)); }
   // an air waybill's flights printed in a box a sea form calls "Vessel / voyage" ("QR 128 / QR 1076 13 Nov") are its
@@ -999,7 +1005,7 @@ function swiftColumns(rows: Row[]): string[] {
 /** A SWIFT date (YYMMDD, as "261103"), as the date it is. */
 const swiftDate = (s?: string) => { const m = /^\s*(\d{2})(\d{2})(\d{2})(?!\d)/.exec(s ?? ""); return m ? iso(2000 + +m[1], +m[2], +m[3]) : undefined; };
 
-export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBER[kind], extra: Scalar[] = []): Reading {
+export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBER[kind], extra: Scalar[] = [], delivery = false): Reading {
   const rows: Row[] = lines.map((l) => ({ page: l.page, y: l.y, h: Math.max(...l.words.map((w) => w.h)), cells: cellsOf(l), text: l.text }));
   const text = lines.map((l) => l.text).join("\n");
   const r: Reading = {};
@@ -1310,7 +1316,7 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
   for (const k of ["pol", "pod"] as const) if (asked(k)) {
     // (a bill that prints both a place of receipt and a port of loading loads at the port: the place of receipt is where
     // the carrier took the goods in, a CMR's "taking over" its only place; B2, 8 Nov: "Ningbo CFS" was read for the port)
-    const port = k === "pol" && kind !== "charges" ? labeled(rows, POL_PORT, true) : undefined;
+    const port = k === "pol" && kind !== "charges" ? labeled(rows, POL_PORT, true) : k === "pod" && delivery ? labeled(rows, POD_DELIVERY, true) : undefined;
     // ("to the order of the buyer", an assured's or a consignee's words, is no voyage's "to": manual run M11 F107)
     const f = port ?? labeled(rows, kind === "charges" ? VOYAGE[k] : LABEL[k]!, true, kind === "charges" ? (x) => !/^(the\s+)?order\b/i.test(x) : undefined);
     // (a CMR's "Place and date of taking over" holds the date after the place: the place alone, manual run M5 F54)

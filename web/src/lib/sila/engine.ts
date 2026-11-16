@@ -5,7 +5,7 @@ const batchWord = (n: number) => fragment(msg("word.batch", { n: { n } }));
 import type { Bi } from "../i18n";
 import { HOME } from "./home";
 import { clock, demoHash, digest, eblOn, fabricating, newId } from "./env";
-import { agentName, agentRole, docRef, hasAgent, eblBill, HOUSE_BILLS, approvedBody, APPROVED_BODIES, CARRIAGE_TYPES, TITLE_BILLS, SEA_BILLS, LADING_DOCS, transportRow, transportRowType, transportDocType, COUNTRY, DOC, docOn, entryKind, GCC, GMARK_LIST2, GOODS, incotermOf, MEAT_HS, nthOf, onList, originGroup, PAPER_TYPES, POSTS, RULES, sellerCarries, termsOf, TRANSPORT_ITEMS } from "./catalog";
+import { ORIGINALS_BILLS, agentName, agentRole, docRef, hasAgent, eblBill, HOUSE_BILLS, approvedBody, APPROVED_BODIES, CARRIAGE_TYPES, TITLE_BILLS, SEA_BILLS, LADING_DOCS, transportRow, transportRowType, transportDocType, COUNTRY, DOC, docOn, entryKind, GCC, GMARK_LIST2, GOODS, incotermOf, MEAT_HS, nthOf, onList, originGroup, PAPER_TYPES, POSTS, RULES, sellerCarries, termsOf, TRANSPORT_ITEMS } from "./catalog";
 import { agencyName, agencyRef, barredBy, dutyLine, hasRate, type KwLine, lineName, lineOf, nameFileGoods, tariffLines, tariffReady, toKwd } from "./tariff";
 import type { BlForm, BlKind, Check, ChecklistItem, Collection, Doc, DocType, Goods, ItemState, LedgerEvent, Line, Measure, Milestone, Mode, Org, Originals, Payment, Request, Rule, Shipment, Stage, State } from "./types";
 import { listBi, lowerFirst, noStop, owns, upperFirst, listIn, unitIn } from "../i18n";
@@ -1361,7 +1361,7 @@ export function minorUnits(currency: string) {
  * or gone fails to compile; what a kind of check means for every reader (a bar, customs' weight, the parties' own) is
  * a property of the check, set below where the checks are made, never a list of names in each reader (the owner, 9 Nov).
  */
-export const CHECK = { analysisBatches: "analysis-batches", certificateGoods: "certificate-goods", conditions: "conditions", consignee: "consignee", credit: "credit", declared: "declared", duplicate: "duplicate", entry: "entry", export: "export", form: "form", gmark: "gmark", hs: "hs", inspectionReport: "inspection-report", invoiceMaker: "invoice-maker", issued: "issued", issuer: "issuer", licence: "licence", maker: "maker", math: "math", measures: "measures", origin: "origin", producer: "producer", proforma: "proforma", references: "references", shelfLife: "shelf-life", terms: "terms", typeApproval: "type-approval", validity: "validity", vehicleAge: "vehicle-age", weights: "weights", zone: "zone" } as const;
+export const CHECK = { analysisBatches: "analysis-batches", certificateGoods: "certificate-goods", conditions: "conditions", consignee: "consignee", credit: "credit", place: "place", declared: "declared", duplicate: "duplicate", entry: "entry", export: "export", form: "form", gmark: "gmark", hs: "hs", inspectionReport: "inspection-report", invoiceMaker: "invoice-maker", issued: "issued", issuer: "issuer", licence: "licence", maker: "maker", math: "math", measures: "measures", origin: "origin", producer: "producer", proforma: "proforma", references: "references", shelfLife: "shelf-life", terms: "terms", typeApproval: "type-approval", validity: "validity", vehicleAge: "vehicle-age", weights: "weights", zone: "zone" } as const;
 export type CheckKey = (typeof CHECK)[keyof typeof CHECK];
 export const checkOf = (s: Pick<Shipment, "checks">, k: CheckKey) => s.checks.find((c) => c.key === k);
 /** The invoice's price against the proforma's, waiting on the importer's decision: it agreed the change, or asks the
@@ -1498,6 +1498,20 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
           : b(listIn([serial ? `Air waybill ${tr.number}` : "", boxes.length ? `${fragment(msg("word.container", { n: { n: boxes.length } })).en} ${listIn(boxes, "en", { and: false })}` : ""].filter(Boolean), "en", { and: false }) + ": check digits hold",
             listIn([serial ? `وثيقة الشحن الجوي ${tr.number}` : "", boxes.length ? `الحاويات ${listIn(boxes, "ar", { and: false })}` : ""].filter(Boolean), "ar", { and: false }) + ": أرقام التحقق سليمة"),
         docs: [tr.id] });
+    }
+  }
+  // 3c. where the transport document brings the goods in, against the file's port of entry: the port a bill discharges
+  //     at, the airport a waybill arrives at, the border post a consignment note or a multimodal bill delivers at. The
+  //     post decides the customs office that sees the file and clears the goods; a document naming another post is
+  //     sent back to its sender, and a file that names the wrong one is the importer's to correct (Correct the details).
+  //     A place that is none of the posts (a GCC port a multimodal bill's sea leg ends at) is no comparison
+  //     (manual run 8, M122)
+  if (tr) {
+    const at = Object.keys(POSTS).find((k) => (!!tr.podCode && POSTS[k].locode === tr.podCode) || (!!tr.pod?.en && POSTS[k].name.en === tr.pod.en));
+    if (at) {
+      const doc = { text: docOn(s, tr.type, "short") }, there = { text: POSTS[at].name }, here = { text: POSTS[s.post]?.name ?? b(s.post, s.post) };
+      checks.push({ key: "place", label: b("Transport document names the file's port of entry", "مستند النقل يذكر منفذ الدخول في الملف"), state: at === s.post ? "pass" : "fail",
+        detail: renderBi(at === s.post ? msg("check.place.same", { doc, here }) : msg("check.place.other", { doc, there, here })), docs: [tr.id] });
     }
   }
   // 4. Kuwaiti licence holder named as consignee; licence valid
@@ -2481,6 +2495,8 @@ function blame(st: Pick<State, "docs">, s: Shipment, c: Check): DocType[] {
   // each paper used on another file, back to whoever sent it: by the row it is on (a sea waybill on the transport row)
   if (c.key === "duplicate") return c.docs.map((id) => s.checklist.find((i) => i.doc === id)?.type).filter((t): t is DocType => !!t);
   if (c.key === "consignee") return TRANSPORT.filter((t) => s.checklist.some((i) => i.type === t));
+  // (a transport document naming another port of entry than the file's: back to its sender)
+  if (c.key === "place") return c.docs.map((id) => st.docs[id]?.type).filter((t): t is DocType => !!t);
   // a certificate that has run out, or runs out before arrival: a valid one in its place
   // (or a health certificate for other batches, or issued after the goods left, or certificates of analysis that miss a
   // batch shipped or name one that isn't: the ones for these goods in their place)
@@ -2623,11 +2639,13 @@ export const bankReleasedAt = (s: Partial<Pick<Shipment, "bankHold" | "bankRelea
 /**
  * Outside the banks, by sea on a paper bill (an eBL switched to paper included): the delivery order is collected with an
  * original, which comes to the importer by courier from whoever holds it (originals.ts), and the importer records them
- * received. Released by telex, none is needed. (What the shipment's own fields tell: originalsOwed reads the bill itself.)
+ * received. Released by telex, none is needed. By sea and land under one multimodal bill from origin, the same: the
+ * goods are delivered at the border against an original (manual run 8, M128: the supplier was asked to courier them, and
+ * the importer had no step to record them in). (What the shipment's own fields tell: originalsOwed reads the bill itself.)
  */
-export const billsOut = (s: Pick<Shipment, "mode"> & Partial<Pick<Shipment, "billKind" | "payment" | "originals">> & { checklist?: ChecklistItem[] }) =>
-  s.mode === "sea" && (s.billKind ?? "paper") === "paper" && s.payment !== "lc" && s.payment !== "cad" && s.originals?.how !== "telex"
-  && !s.originals?.receivedAt && !!s.checklist?.some((i) => i.type === "BL" && (!!i.doc || !!i.held));
+export const billsOut = (s: Pick<Shipment, "mode"> & Partial<Pick<Shipment, "billKind" | "payment" | "originals" | "multimodal">> & { checklist?: ChecklistItem[] }) =>
+  (s.mode === "sea" || (s.mode === "land" && !!s.multimodal)) && (s.billKind ?? "paper") === "paper" && s.payment !== "lc" && s.payment !== "cad" && s.originals?.how !== "telex"
+  && !s.originals?.receivedAt && !!s.checklist?.some((i) => ORIGINALS_BILLS.includes(i.type) && (!!i.doc || !!i.held));
 /** Until they are in, there is none to hand in, unless the importer's bank's shipping guarantee stands in. */
 export const billsAwaited = (s: Parameters<typeof billsOut>[0] & Partial<Pick<Shipment, "guarantee">>) => billsOut(s) && !s.guarantee;
 /**

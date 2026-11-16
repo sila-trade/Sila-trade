@@ -14,7 +14,7 @@ import { clock } from "./env";
 import { arrivedWords, brokerWaitsWords, dutyExemptWords, guideItemLine, industryCoverWords, paymentStepWords } from "./guide-words";
 import { onePage, pageNames, pageThings, type PageBlock, type PageStep } from "./page";
 export { pageNames, pageThings };
-import { canAcceptOrder, canAnswerOrderChange, canDate, canHandOver, canOpenAsked, canSendOriginals, canRecordGuarantee, canRecordIndustry, canNameForwarder, canSetCarriage, declinedOrder, industryLines, mustRegister, type Actor } from "./policy";
+import { sentForSeller, canAcceptOrder, canAnswerOrderChange, canDate, canHandOver, canOpenAsked, canSendOriginals, canRecordGuarantee, canRecordIndustry, canNameForwarder, canSetCarriage, declinedOrder, industryLines, mustRegister, type Actor } from "./policy";
 import { byDue, stepsOf, stepTitle, UNNAMED_AGENT, type Step } from "./process";
 import { amendmentNote, ownWarnings } from "./doc-words";
 import { askedByWords, askedDueWords, askedItemLine, askedWords, cameInWords, handedRowWords, declineAskedWords, handOverAskWords, draftCheckWords, lineIssuesWords, linkHeadWords, originalsCardWords } from "./link-words";
@@ -466,7 +466,10 @@ export function askedList(st: State, s: Shipment, org: string, now: number) {
   // (two days with as many: the sooner leads, so a document due today is never under a later date)
   const oneDue = [...counts].filter(([, n]) => n > 1).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0];
   const space = bankSpace(st, s, org);
-  const words = askedWords(st, s, o, { space, items: items.length, held, left, fixes, oneDue, dueCount: oneDue ? counts.get(oneDue) : undefined, now });
+  // (what the forwarder it named sends for it counts among them, listed under them: "2 of 4 not submitted yet", never
+  // "All submitted" while its bill is out; manual run 8, M120)
+  const viaFwd = s.checklist.filter((i) => sentForSeller(s, org, i));
+  const words = askedWords(st, s, o, { space, items: items.length + viaFwd.length, held, left: left + viaFwd.filter(isOpen).length, fixes, oneDue, dueCount: oneDue ? counts.get(oneDue) : undefined, now });
   const line = (it: ChecklistItem) => askedItemLine(st, s, it, o, { space: o.kind === "bank" ? space : undefined, open: isOpen(it), now });
   // (a document's own line; still to send, the day it is due unless that is the day said above the list)
   // (sent, with where a credit's amendment stands for whoever didn't add it)

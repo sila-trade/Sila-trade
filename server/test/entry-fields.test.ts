@@ -43,3 +43,16 @@ describe("a form's field names", () => {
     expect(read("COO").entered).toMatchObject({ producer: "org-sup" });
   });
 });
+
+// manual run 8, M124: a corrected bill read again gave "Shekou, China" over the form's "Shekou Port" and kept its
+// CNSHK, so the place showed as changed and its list name was lost; a place read anew is matched to the list again
+describe("a place read anew over a corrected version's form", () => {
+  it("sheds the code the form held for the place before it; a place read as it was keeps it", () => {
+    const start = { pol: "Shekou Port", polCode: "CNSHK", pod: "Nuwaiseeb border" };
+    const r = withReading(start, { mode: "prefill", type: "FBL", entered: { pol: "Shekou, China", pod: "Salmi border" } }, [])!;
+    expect(r.entered.pol).toBe("Shekou, China");
+    expect(r.entered.polCode).toBeUndefined();
+    const same = withReading(start, { mode: "prefill", type: "FBL", entered: { pol: "Shekou Port" } }, [])!;
+    expect(same.entered.polCode).toBe("CNSHK");
+  });
+});

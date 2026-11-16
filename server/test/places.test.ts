@@ -39,7 +39,8 @@ describe("the place list", () => {
   });
 
   it("reads a file from before regions were kept", () => {
-    expect(placesIn("KW", [["ABD", "Al 'Abdaliyah", "r"], ["MAA", "Chennai (ex Madras)", "s", ["Madras Port"]]])).toEqual([
+    // (the file's own rows; Kuwait's customs posts UNECE lacks follow them, D711)
+    expect(placesIn("KW", [["ABD", "Al 'Abdaliyah", "r"], ["MAA", "Chennai (ex Madras)", "s", ["Madras Port"]]]).slice(0, 2)).toEqual([
       { code: "KWABD", name: "Al 'Abdaliyah", fn: "r" },
       { code: "KWMAA", name: "Chennai", fn: "s", aliases: ["Madras Port", "Madras"] },
     ]);

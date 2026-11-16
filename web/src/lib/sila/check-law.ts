@@ -37,6 +37,10 @@ export const CHECK_LAW: Record<string, { rule: Bi; cite: Cite[]; practice?: Bi }
     cite: cite("gcc-ccl", "27", "48") },
   terms: { rule: b("The invoice states the Incoterms rule the file is opened on.", "تذكر الفاتورة قاعدة إنكوترمز التي فُتح عليها الملف."),
     cite: [...cite("gcc-ccl", "27"), ...cite("icc-incoterms-2020")] },
+  // (the manifest names the port the goods are discharged at, and goods are brought to the customs office there: by sea
+  // and by land, the first customs office they reach; manual run 8, M122)
+  place: { rule: b("The transport document brings the goods in at the file's port of entry, whose customs office sees the file.", "يُدخل مستند النقل البضاعة من منفذ الدخول المذكور في الملف، الذي يطّلع مكتبه الجمركي على الملف."),
+    cite: cite("gcc-ccl", "30", "36") },
   references: { rule: b("Container and transport document numbers in their standard form.", "أرقام الحاويات ومستندات النقل بصيغتها القياسية."),
     cite: cite("gcc-ccl", "30") },
   origin: { rule: b("The invoice states the goods' origin, certified by the exporter, or a certificate of origin stands for it; a duty-free origin claim rests on a certificate of origin in the agreement's form, from the body the agreement names.", "تذكر الفاتورة منشأ البضاعة مصدّقاً من المصدِّر، أو تقوم مقامها شهادة منشأ؛ ويستند طلب الإعفاء بحكم المنشأ إلى شهادة منشأ بنموذج الاتفاقية صادرة من الجهة التي تحددها الاتفاقية."),

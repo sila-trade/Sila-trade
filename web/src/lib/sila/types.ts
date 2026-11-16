@@ -1170,7 +1170,7 @@ export type Mandate = {
  * which post and when, the goods by their tariff lines, the delivery terms, the documents and who sends each, and whether
  * the importer consented to customs seeing it before arrival. The documents themselves reach the broker once it accepts.
  */
-export type Asked = { id: string; importer: string; exporter: string; goods: Bi; mode: Mode; post: string; eta?: string; askedAt?: string;
+export type Asked = { id: string; importer: string; exporter: string; goods: Bi; mode: Mode; multimodal?: true; post: string; eta?: string; askedAt?: string;
   etd?: string; origin?: Shipment["origin"]; incoterm?: string; termsPlace?: Bi; lines?: { hs: string; desc: Bi }[]; docs?: { owner: string; items: Bi[]; who?: Bi }[]; customs?: boolean;
   /** the importer sends the documents on itself (no autoRelease): they reach the broker as it does, not on accepting */
   sentOn?: true };

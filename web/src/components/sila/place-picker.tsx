@@ -75,7 +75,7 @@ export function PlacePicker({ id, country, mode, value, onChange, label, seed, o
       </div>
       {found.length > 0 && (
         <ul className="mt-1 max-h-64 divide-y divide-line overflow-y-auto rounded-xl border border-line bg-white text-[13px]" aria-label={inWhere}>
-          {found.map((p) => <li key={p.code}>{row(p, true)}</li>)}
+          {found.map((p) => <li key={p.code || p.name}>{row(p, true)}</li>)}
         </ul>
       )}
       {/* (pressing in the list keeps the field focused: the list stays open while a region opens or it scrolls) */}
@@ -92,7 +92,7 @@ export function PlacePicker({ id, country, mode, value, onChange, label, seed, o
                   <span className="shrink-0 font-normal text-muted">{g.places.length}</span>
                   {many && <ChevronDown className={cx("size-3.5 shrink-0 text-faint transition-transform", open && "rotate-180")} />}
                 </button>
-                {open && <ul className="divide-y divide-line">{g.places.map((p) => <li key={p.code}>{row(p, false)}</li>)}</ul>}
+                {open && <ul className="divide-y divide-line">{g.places.map((p) => <li key={p.code || p.name}>{row(p, false)}</li>)}</ul>}
               </section>
             );
           })}

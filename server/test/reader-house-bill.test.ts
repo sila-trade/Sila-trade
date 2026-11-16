@@ -26,3 +26,19 @@ describe("a forwarder's house bill of lading", () => {
     expect(r.pol?.value).toBe("Ningbo CFS");
   });
 });
+
+// A multimodal bill to a border post through a GCC port (manual run 8, M121): its form asks the place of delivery, the
+// border post the goods come in at, which the bill prints beside the port its sea leg discharges at.
+describe("a multimodal bill of lading", () => {
+  const fbl = (delivery: boolean) => readRows("transport", [
+    line(669, [["Port of loading", 46, 130], ["Port of discharge", 200, 290], ["Place of delivery", 380, 470]]),
+    line(658, [["Shekou, China", 46, 120], ["Dammam (King Abdulaziz Port), Saudi Arabia", 200, 370], ["Nuwaiseeb border post, Kuwait", 380, 520]]),
+  ], undefined, [], delivery);
+  it("is delivered at its place of delivery, not the port its sea leg discharges at", () => {
+    expect(fbl(true).pod?.value).toBe("Nuwaiseeb border post, Kuwait");
+    expect(fbl(true).pol?.value).toBe("Shekou, China");
+  });
+  it("a bill whose carriage ends at the port keeps its port of discharge", () => {
+    expect(fbl(false).pod?.value).toBe("Dammam (King Abdulaziz Port), Saudi Arabia");
+  });
+});

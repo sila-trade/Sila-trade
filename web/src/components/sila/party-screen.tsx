@@ -18,14 +18,14 @@ import { Logo } from "@/components/logo";
 import { FromTo, ItemBadge, rel, TermsLine, useNow, useSay, useTx, WithRefs } from "@/components/sila/bits";
 import { releasedCard } from "@/lib/sila/link-card";
 import { cameInWords, claimedWords, datesNowWords, draftCheckWords, forwarderSendsLine, packagesWeight, requestedLine, declineAskedWords, declinedWords, issuerWords, linkClosedWords, linkHeadWords, withdrawnWords, declinedLinkWords, takenBackWords, linkDoneWords } from "@/lib/sila/link-words";
-import { canOpenAsked, canWithdrawAsk, canAcceptOrder, canAddInvoice, canDeclineOrder, canReleaseByTelex, canReplace, declinableAs, mustRegister } from "@/lib/sila/policy";
+import { sentForSeller, canOpenAsked, canWithdrawAsk, canAcceptOrder, canAddInvoice, canDeclineOrder, canReleaseByTelex, canReplace, declinableAs, mustRegister } from "@/lib/sila/policy";
 import { MoreInvoices, RequestDocument, ShareAsked } from "./checklist";
 import { Suggestions } from "./suggestions";
 import { Thread } from "@/components/sila/messages";
 import { SubmitModal } from "@/components/sila/submit";
 import { btn, Card, CardHeader, cx, Empty, field, label } from "@/components/ui";
 import { fmtDate, kwDay, kwDayOf } from "@/lib/format";
-import { docOn, isBill, MODE, sellerCarries } from "@/lib/sila/catalog";
+import { docOn, isBill, travelsBy } from "@/lib/sila/catalog";
 import { useTariff } from "@/components/sila/tariff-codes";
 import { collectingOf, isOpen, openedSinceAsked } from "@/lib/sila/engine";
 import { HandOver } from "@/components/sila/hand-over";
@@ -283,15 +283,14 @@ export function PartyScreen({ token, seat, onDeclined }: { token: string; seat?:
             </li>
           ))}
           {/* what the supplier handed to its forwarder: who sends it now (once in, it is under the forwarder's name below) */}
-          {org.id === s.exporter && s.forwarder && sellerCarries(s.incoterm) && s.checklist.filter((i) => i.owner === s.forwarder && !i.question && (isOpen(i) || !i.doc || !seesDoc(st, s, org.id, i.doc))).map((it) => {
-            const d = it.doc ? st.docs[it.doc] : undefined;
+          {s.checklist.filter((i) => sentForSeller(s, org.id, i) && (isOpen(i) || !i.doc || !seesDoc(st, s, org.id, i.doc))).map((it) => {
             return (
               <li key={it.key} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-4">
                 <div className="min-w-0 flex-1 basis-64">
                   <div className="text-[14px] font-semibold">{L(it.label)}</div>
                   <div className="mt-0.5 text-[12px] text-muted">{say(forwarderSendsLine(st, s, it))}</div>
                 </div>
-                {d && !isOpen(it) && <CircleCheck className="size-5 text-ok" />}
+                {!isOpen(it) && <CircleCheck className="size-5 text-ok" />}
               </li>
             );
           })}
@@ -360,7 +359,7 @@ export function PartyScreen({ token, seat, onDeclined }: { token: string; seat?:
             {head.accepted && <div className="mt-1 text-[12.5px] text-muted">{say(head.accepted)}</div>}
             {head.named && <div className="mt-1 text-[12.5px] text-muted">{say(head.named)}</div>}
           </div>
-          <div className="text-[12.5px] sm:text-end"><div className="font-medium">{say(head.when)}</div><div className="text-muted">{L(MODE[s.mode])}{s.eta ? ` · ${rel(s.eta, lang)}` : ""}</div></div>
+          <div className="text-[12.5px] sm:text-end"><div className="font-medium">{say(head.when)}</div><div className="text-muted">{L(travelsBy(s))}{s.eta ? ` · ${rel(s.eta, lang)}` : ""}</div></div>
         </div>
       </Card>
 

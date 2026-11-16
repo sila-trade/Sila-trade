@@ -73,6 +73,10 @@ export function originalsOwed(st: Pick<State, "docs"> & Partial<Pick<State, "ban
 
 /** The originals `org` sends: another supplier its own certificates, anyone else the file's (the bills and the rest). */
 export const originalsFor = (st: Pick<State, "docs"> & Partial<Pick<State, "bankSets">>, s: Shipment, org: string) => originalsOwed(st, s, org);
+/** Whether `org` still sends originals it holds: owed by it and not yet recorded sent (its link stays open for it, view.ts
+ *  linkLive). */
+export const owesOriginals = (st: Pick<State, "docs"> & Partial<Pick<State, "bankSets">>, s: Shipment, org: string) =>
+  originalsFor(st, s, org)?.from === org && !originalsSentBy(s, org);
 /** Whether `org` recorded sending its originals. */
 export const originalsSentBy = (s: Shipment, org: string) => (s.suppliers?.includes(org) ? s.originalsSentBy?.[org] : s.originalsSent);
 /** What a recorded sending carried, as it was then: never a certificate signed since (a sending recorded before the

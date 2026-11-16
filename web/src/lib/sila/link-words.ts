@@ -1,6 +1,7 @@
 import { type Bi, arFem, listBi, lowerFirst, owns, upperFirst, listIn } from "../i18n";
 import { fmtDate, kwDay, relDays } from "../format";
-import { billOn, COUNTRY, docOn, dueWords, MODE, POSTS, TRANSPORT_ITEMS } from "./catalog";
+import { msg, renderBi } from "./msg";
+import { billOn, COUNTRY, docOn, dueWords, POSTS, TRANSPORT_ITEMS, travelsBy } from "./catalog";
 import { sellerCarries } from "./incoterms";
 import { govName } from "./law";
 import { originalsFor, originalsSentBy, originalsWhat, sentSet } from "./originals";
@@ -225,7 +226,7 @@ export function orderAnswerWords(st: Pick<State, "orgs">, s: Shipment) {
     title: b(`${owns(buyer.en)} order`, `طلب ${buyer.ar}`),
     // under Murabaha the buyer's bank buys: accepted subject to its financing, firm once it agrees (the owner, 3 November)
     murabaha: s.financing?.kind === "murabaha" && !s.financing.answer?.granted ? b(`${buyer.en} buys through its bank under Murabaha: you accept subject to the bank's financing, and the purchase is made through the bank once it agrees.`, `يشتري ${buyer.ar} عبر بنكه مرابحةً: تقبلون الطلب رهناً بتمويل البنك، ويتم الشراء عبر البنك عند موافقته.`) : undefined,
-    route: b(`${MODE[s.mode].en}${from("en") ? ` from ${from("en")}` : ""} to ${post("en")}${made("en") ? ` · goods made in ${made("en")}` : ""}`, `${MODE[s.mode].ar}${from("ar") ? ` من ${from("ar")}` : ""} إلى ${post("ar")}${made("ar") ? ` · بضاعة منشؤها ${made("ar")}` : ""}`),
+    route: b(`${travelsBy(s).en}${from("en") ? ` from ${from("en")}` : ""} to ${post("en")}${made("en") ? ` · goods made in ${made("en")}` : ""}`, `${travelsBy(s).ar}${from("ar") ? ` من ${from("ar")}` : ""} إلى ${post("ar")}${made("ar") ? ` · بضاعة منشؤها ${made("ar")}` : ""}`),
     why: b(`Why you decline it (${buyer.en} reads this)`, `سبب الاعتذار (يقرؤه المستورد ${buyer.ar})`),
   };
 }
@@ -261,9 +262,15 @@ export function questionByWords(st: Pick<State, "orgs">, s: Shipment, it: Checkl
   return b(`Asked by the ${n.en}: `, `بطلب من ${n.ar}: `);
 }
 
-/** A document the supplier's forwarder sends for it (the seller contracting the carriage): who sends it, or sent it. */
+/** A document the supplier's forwarder sends for it (the seller contracting the carriage): who sends it, or sent it, or
+ *  is correcting it (sent back: manual run 8, M123, read "Sent by" while it was out for correction). The state is the
+ *  item's: the document itself may be one the seller doesn't see. */
 export function forwarderSendsLine(st: Pick<State, "orgs" | "docs">, s: Shipment, it: ChecklistItem): Bi {
   const fwd = short(st, s.forwarder), d = it.doc ? st.docs[it.doc] : undefined;
+  if (it.state === "needs_correction") return renderBi(msg("row.fwdCorrecting", { name: { text: fwd } }));
+  // (sent, where the seller may not open it, its view holding the row's state without the document: the declaration at
+  // the first point of entry is the broker's and customs'; manual run 8, M125, read "Asked of your forwarder" for one in)
+  if (!d && it.state !== "to_submit") return renderBi(msg("row.fwdSent", { name: { text: fwd } }));
   return d ? b(`Sent by ${fwd.en} ${fmtDate(d.at, "en")}${d.number ? ` · ${d.number}` : ""}`, `أرسله ${fwd.ar} في ${fmtDate(d.at, "ar")}${d.number ? ` · ${d.number}` : ""}`)
     : b(`Asked of your forwarder, ${fwd.en}`, `مطلوب من وكيل الشحن ${fwd.ar}`);
 }

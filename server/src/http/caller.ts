@@ -2,8 +2,10 @@ import "@fastify/cookie";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import type { Pool } from "pg";
 import { agenciesOn } from "@core/env";
-import type { Org, Person, Request, Shipment, Ws } from "@core/types";
+import type { Doc, Org, Person, Request, Shipment, Ws } from "@core/types";
 import { linkLive } from "@core/view";
+import { isDeclared } from "@core/engine";
+import { owesOriginals } from "@core/originals";
 import { cancelledLinkSub } from "@core/link-words";
 import type { Bi } from "../../../web/src/lib/i18n";
 import { readApiKey } from "../auth/apikeys";
@@ -44,7 +46,12 @@ export async function liveLink(pool: Pool, token: string) {
   // a suspended company acts on no file: that it is suspended says more than any one file's state
   const suspended = (await pool.query("select 1 from orgs where id = $1 and data->'suspended' is not null and kind <> 'operator'", [r.data.to])).rowCount! > 0;
   if (suspended) throw new HttpError(403, "company_suspended");
-  const live = r.file ? linkLive(r.file, { to: r.data.to, state: r.state, until: r.data.until, withdrawn: r.data.withdrawn, declined: r.data.declined, takenBack: r.data.takenBack }, undefined, holds) : "closed";
+  // a party that still sends the originals once the file is declared (the seller's courier under open account): its file's
+  // documents, to tell what it holds (originals.ts owesOriginals)
+  const fileDocs = r.file && isDeclared(r.file) ? r.file.checklist.map((i) => i.doc).filter((d): d is string => !!d) : [];
+  const papers = fileDocs.length ? Object.fromEntries((await pool.query<{ id: string; data: Doc }>("select id, data from docs where id = any($1)", [fileDocs])).rows.map((x) => [x.id, x.data])) : {};
+  const sends = !!r.file && fileDocs.length > 0 && owesOriginals({ docs: papers }, r.file, r.data.to);
+  const live = r.file ? linkLive(r.file, { to: r.data.to, state: r.state, until: r.data.until, withdrawn: r.data.withdrawn, declined: r.data.declined, takenBack: r.data.takenBack }, undefined, holds, sends) : "closed";
   // (with who cancelled it, when and why, as its page says them: link-words.ts cancelledLinkSub)
   if (live === "cancelled") {
     const imp = r.file ? (await pool.query<{ data: { short: Bi } }>("select data from orgs where id = $1", [r.file.importer])).rows[0]?.data.short : undefined;

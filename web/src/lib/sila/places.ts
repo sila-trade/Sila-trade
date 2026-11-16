@@ -1,4 +1,5 @@
 import type { Mode } from "./types";
+import { POSTS } from "./catalog";
 
 // Where goods leave from: UN/LOCODE, the UN's code list of trade locations (web/public/data/locode, refreshed by
 // `npm run ref:locations`), one file per country, loaded when that country is picked. A place is its five-character
@@ -19,8 +20,24 @@ export function spelt(name: string): string {
   for (const [re, full] of words) n = new RegExp(`\\b${full}\\b`).test(n.replace(re, "")) ? n.replace(re, "") : n.replace(re, full);
   return n.replace(/\s*\/\s*/g, ", ").replace(/\s{2,}/g, " ").trim();
 }
-/** The places in a country's file, each with its region's name. */
+/**
+ * Kuwait's customs posts that UN/LOCODE doesn't list (the Nuwaiseeb and Salmi borders), as places without a code: a
+ * delivery term names them as often as a town ("CPT Salmi border", "DAP Nuwaiseeb border"). One UNECE lists under
+ * another name it goes by (Abdali, "Al 'Abdaliyah") isn't added again. Manual run 8, M118: "Salmi" found only Salmiya.
+ */
+function postsMissing(country: string, list: Place[]): Place[] {
+  if (country !== "KW") return [];
+  const word = (n: string) => bareName(n.replace(/\s+(border|port)$/i, ""));
+  const listed = new Set(list.flatMap((p) => [p.name, ...(p.aliases ?? [])].map(word)));
+  return Object.values(POSTS).filter((p) => !p.locode && !listed.has(word(p.name.en)))
+    .map((p) => ({ code: "", name: p.name.en, fn: `${FN[p.mode]}b`, aliases: [p.name.en.replace(/\s+(border|port)$/i, "")] }));
+}
+/** The places in a country's file, each with its region's name (and, in Kuwait, its customs posts UNECE lacks). */
 export function placesIn(country: string, file: CountryFile): Place[] {
+  const listed = unecePlaces(country, file);
+  return [...listed, ...postsMissing(country.toUpperCase(), listed)];
+}
+function unecePlaces(country: string, file: CountryFile): Place[] {
   const c = country.toUpperCase(), rows = Array.isArray(file) ? file : file.places, regions = Array.isArray(file) ? {} : file.regions;
   // a former name UNECE keeps in brackets ("Chennai (ex Madras)") is an alias: documents print the name alone
   return rows.map(([code, raw, fn, aliases, region]) => {

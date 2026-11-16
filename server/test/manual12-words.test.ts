@@ -709,3 +709,138 @@ describe("the declaration's marks are the goods' marks a checked document states
     expect(goods[0].Packaging[0].MarksNumbersID).toBe("BAYAN / KUWAIT / PBE-0412");
   });
 });
+
+describe("Kuwait's border posts are places a delivery term can name (D711, manual run 8, M118)", () => {
+  it("\"Salmi\" finds the Salmi border, not only Salmiya; Nuwaiseeb is there; Abdali, which UNECE lists, once", async () => {
+    const fs = await import("node:fs");
+    const path = await import("node:path");
+    const { placesIn, searchPlaces } = await import("@core/places");
+    const file = JSON.parse(fs.readFileSync(path.join(__dirname, "../../web/public/data/locode/KW.json"), "utf8"));
+    const kw = placesIn("KW", file);
+    expect(searchPlaces(kw, "Salmi", "land")[0]).toMatchObject({ name: "Salmi border", code: "" });
+    expect(searchPlaces(kw, "Nuwaiseeb", "land")[0]?.name).toBe("Nuwaiseeb border");
+    expect(kw.filter((p) => [p.name, ...(p.aliases ?? [])].some((n) => /abdali/i.test(n)))).toHaveLength(1);
+    // (another country's list gains nothing)
+    expect(placesIn("SA", []).length).toBe(0);
+  });
+});
+
+describe("a route by sea and on by truck under one multimodal bill says both (D712, manual run 8, M119)", () => {
+  it("the supplier's order and the broker's brief: \"Sea and land from China to Salmi border\"; a plain truck stays \"Land\"", async () => {
+    const { orderAnswerWords } = await import("@core/link-words");
+    const { askedBriefWords } = await import("@core/requests-words");
+    const { travelsBy } = await import("@core/catalog");
+    expect(travelsBy({ mode: "land", multimodal: true }).ar).toBe("بحري وبري");
+    const id = open({ mode: "land", post: "salmi", incoterm: "CPT Salmi border", country: "CN", billKind: undefined });
+    expect(orderAnswerWords(st, file(id)).route.en).toBe("Land from China to Salmi border");
+    file(id).multimodal = true;
+    expect(orderAnswerWords(st, file(id)).route.en).toBe("Sea and land from China to Salmi border");
+    expect(orderAnswerWords(st, file(id)).route.ar).toMatch(/^بحري وبري من الصين إلى منفذ السالمي/);
+    const s = file(id);
+    const x = { id, importer: s.importer, exporter: s.exporter, goods: { en: "Chairs", ar: "كراسي" }, mode: s.mode, multimodal: true as const, post: s.post, origin: s.origin };
+    expect(askedBriefWords(st, x).route.en).toBe("Sea and land from China to Salmi border");
+  });
+});
+
+describe("the seller waits on the forwarder it named for what that forwarder sends for it (D713, manual run 8, M120)", () => {
+  it("CPT, its own documents in, its multimodal bill asked of its forwarder: a wait on the forwarder, \"2 of 4 not submitted yet\"", async () => {
+    const { askedList } = await import("@core/file-page");
+    const { partDone, sentForSeller } = await import("@core/policy");
+    const id = open({ mode: "land", post: "salmi", incoterm: "CPT Salmi border", country: "CN", billKind: undefined, multimodal: true });
+    COMMANDS.answerOrder(st, actor("ningbo"), id, true);
+    for (const t of ["PROFORMA", "INV"]) send(id, t, { number: `${t}-1`, date: "2026-09-30" });
+    for (const i of file(id).checklist) if (i.type === "PL") i.state = "checked";
+    COMMANDS.nameForwarder(st, actor("ningbo"), id, { name: "Harbourline Multimodal Logistics Co., Ltd.", email: "ops@harbourline.example", country: "CN" });
+    const s = file(id);
+    expect(s.checklist.filter((i) => sentForSeller(s, "ningbo", i)).map((i) => i.type).sort()).toEqual(["ENTRYDECL", "FBL"]);
+    expect(partDone(s, "ningbo")).toBe(false);
+    const p = planOf("ningbo", id);
+    expect(p.title).toBe("Waiting for Harbourline Multimodal Logistics Co., Ltd. to send the multimodal bill of lading and the customs declaration at the first point of entry");
+    expect(p.title).not.toMatch(/Nothing needed/);
+    expect(askedList(st, s, "ningbo", Date.parse(AT)).words.sub!.en).toMatch(/^2 of \d+ not submitted yet/);
+  });
+});
+
+describe("a transport document naming another port of entry than the file's goes back to its sender (D715, manual run 8, M122)", () => {
+  it("a multimodal bill delivering at Nuwaiseeb on a file entering at Salmi fails, and passes once it names Salmi", () => {
+    const id = open({ mode: "land", post: "salmi", incoterm: "CPT Salmi border", country: "CN", billKind: undefined, multimodal: true, etd: "2026-09-28", eta: "2026-10-20" });
+    send(id, "FBL", { number: "HMLSZX2611038", date: "2026-09-30", pod: "Nuwaiseeb border" });
+    const place = () => file(id).checks.find((c) => c.key === "place");
+    expect(place()?.state).toBe("fail");
+    expect(place()?.detail.en).toBe("Multimodal bill of lading: Nuwaiseeb border, not Salmi border, the file's port of entry");
+    expect(place()?.detail.ar).toBe("سند الشحن متعدد الوسائط: منفذ النويصيب، وليس منفذ السالمي منفذ الدخول في الملف");
+    expect(item(id, "FBL").state).toBe("needs_correction");
+    send(id, "FBL", { number: "HMLSZX2611038", date: "2026-09-30", pod: "Salmi border" });
+    expect(place()?.state).toBe("pass");
+    expect(place()?.detail.en).toBe("Multimodal bill of lading: Salmi border");
+    expect(item(id, "FBL").state).toBe("checked");
+  });
+  it("the seller whose forwarder's bill went back reads it as being corrected, not as sent (M123)", async () => {
+    const { forwarderSendsLine } = await import("@core/link-words");
+    const id = open({ mode: "land", post: "salmi", incoterm: "CPT Salmi border", country: "CN", billKind: undefined, multimodal: true, etd: "2026-10-05", eta: "2026-10-20" });
+    COMMANDS.answerOrder(st, actor("ningbo"), id, true);
+    COMMANDS.nameForwarder(st, actor("ningbo"), id, { name: "Harbourline Multimodal Logistics Co., Ltd.", email: "ops@harbourline.example", country: "CN" });
+    const fwd = file(id).forwarder!;
+    FORM.submitDocument(st, actor(fwd), id, item(id, "FBL").key, pdf(`FBL-${id}`), "link", undefined, { number: "HMLSZX2611038", date: "2026-09-30", pod: "Nuwaiseeb border" } as never);
+    expect(item(id, "FBL").state).toBe("needs_correction");
+    expect(forwarderSendsLine(st, file(id), item(id, "FBL"))).toEqual({ en: "Being corrected by Harbourline Multimodal Logistics Co., Ltd.", ar: "يصحّحه Harbourline Multimodal Logistics Co., Ltd." });
+  });
+  it("the seller reads its forwarder's declaration at the first point of entry as sent, though it may not open it (M125)", async () => {
+    const { forwarderSendsLine } = await import("@core/link-words");
+    const { viewFor } = await import("@core/view");
+    const id = open({ mode: "land", post: "salmi", incoterm: "CPT Salmi border", country: "CN", billKind: undefined, multimodal: true, etd: "2026-10-05", eta: "2026-10-20" });
+    COMMANDS.answerOrder(st, actor("ningbo"), id, true);
+    COMMANDS.nameForwarder(st, actor("ningbo"), id, { name: "Harbourline Multimodal Logistics Co., Ltd.", email: "ops@harbourline.example", country: "CN" });
+    const fwd = file(id).forwarder!;
+    FORM.submitDocument(st, actor(fwd), id, item(id, "FBL").key, pdf(`FBL-${id}`), "link", undefined, { number: "HMLSZX2611038", date: "2026-09-30", pod: "Salmi border" } as never);
+    FORM.submitDocument(st, actor(fwd), id, item(id, "ENTRYDECL").key, pdf(`ED-${id}`), "link", undefined, { number: "DMM-TR-2026-0918844", date: "2026-09-30", issuedIn: "SA", issuingBody: "Customs, King Abdulaziz Port, Dammam", dutyPaid: false } as never);
+    const v = viewFor(st, "ningbo"), s = v.shipments.find((x) => x.id === id)!, it = s.checklist.find((i) => i.type === "ENTRYDECL")!;
+    expect([it.state, it.doc]).toEqual(["checked", undefined]);
+    expect(forwarderSendsLine(v, s, it).en).toBe("Sent by Harbourline Multimodal Logistics Co., Ltd.");
+  });
+  it("a sea bill discharging at the file's port by its code passes; a place none of the posts makes no check", () => {
+    const id = open({ etd: "2026-09-28", eta: "2026-10-20" });
+    send(id, "BL", { number: "SWB-1", date: "2026-09-30", pod: "Shuwaikh Port", podCode: "KWSWK" });
+    expect(file(id).checks.find((c) => c.key === "place")?.state).toBe("pass");
+    const other = open({ etd: "2026-09-28", eta: "2026-10-20" });
+    send(other, "BL", { number: "SWB-2", date: "2026-09-30", pod: "Dammam" });
+    expect(file(other).checks.find((c) => c.key === "place")).toBeUndefined();
+  });
+});
+
+describe("a seller that still sends the originals keeps its link past the declaration (D719, manual run 8, M126)", () => {
+  it("open account, its forwarder's multimodal bill in: the link stays live until it records the originals sent", async () => {
+    const { owesOriginals } = await import("@core/originals");
+    const { linkLive } = await import("@core/view");
+    const id = open({ mode: "land", post: "salmi", incoterm: "CPT Salmi border", country: "CN", billKind: undefined, multimodal: true, etd: "2026-10-05", eta: "2026-10-20" });
+    COMMANDS.answerOrder(st, actor("ningbo"), id, true);
+    COMMANDS.nameForwarder(st, actor("ningbo"), id, { name: "Harbourline Multimodal Logistics Co., Ltd.", email: "ops@harbourline.example", country: "CN" });
+    FORM.submitDocument(st, actor(file(id).forwarder!), id, item(id, "FBL").key, pdf(`FBL-${id}`), "link", undefined, { number: "HMLSZX2611038", date: "2026-09-30", pod: "Salmi border" } as never);
+    // (everything else asked of the seller in: only the originals keep its link)
+    for (const i of file(id).checklist) if (i.owner === "ningbo") i.state = "checked";
+    file(id).declaration.state = "approved";
+    const req = { to: "ningbo", state: "open" as const, until: undefined, withdrawn: undefined, declined: undefined };
+    expect(owesOriginals(st, file(id), "ningbo")).toBe(true);
+    expect(planOf("ningbo", id).title).toMatch(/^Send the originals to /);
+    expect(linkLive(file(id), req, undefined, false, owesOriginals(st, file(id), "ningbo"))).toBe("live");
+    COMMANDS.sendOriginals(st, actor("ningbo"), id, "DHL Express", "4471229031");
+    expect(owesOriginals(st, file(id), "ningbo")).toBe(false);
+    expect(linkLive(file(id), req, undefined, false, owesOriginals(st, file(id), "ningbo"))).toBe("done");
+    // the importer records them in hand, as a sea bill's: the goods are delivered at the border against one (M128)
+    const { canReceiveBills } = await import("@core/policy");
+    expect(canReceiveBills(st, file(id), imp)).toBe(true);
+    // (its step while the goods are on their way, beside the release once they are here)
+    expect(planOf("gulf", id).primary).toMatchObject({ kind: "billsIn", label: "Record the originals received" });
+    COMMANDS.receiveBills(st, imp, id);
+    expect(file(id).originals?.receivedAt).toBeTruthy();
+  });
+});
+
+describe("a corrected transport document says the place it now brings the goods in at (D722, manual run 8, M129)", () => {
+  it("Nuwaiseeb to Salmi on a multimodal bill: the place of delivery, not \"the same details\"", async () => {
+    const { versionChanges } = await import("@core/doc-words");
+    const was = { type: "FBL", number: "HMLSZX2611038", pod: { en: "Nuwaiseeb border", ar: "منفذ النويصيب" } } as never;
+    const now = { type: "FBL", number: "HMLSZX2611038", pod: { en: "Salmi border", ar: "منفذ السالمي" } } as never;
+    expect(versionChanges(was, now, "land")).toEqual({ en: "place of delivery Nuwaiseeb border → Salmi border", ar: "مكان التسليم من منفذ النويصيب إلى منفذ السالمي" });
+  });
+});

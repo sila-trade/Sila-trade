@@ -215,12 +215,21 @@ export const canUndoReview = (s: Shipment, a: Actor) =>
  * becomes of the goods after its part is the importer's (the owner, 1 November: under the Incoterms rule, the seller's
  * part ends with its obligations). On the importer's side, a file is done when it is (isDone).
  */
+/**
+ * A document the forwarder the seller named sends for it, the seller contracting the carriage: still the seller's to
+ * see through, on its list, in its wait and in whether its part is done (one test for each: manual run 8, M120).
+ */
+export const sentForSeller = (s: Pick<Shipment, "exporter" | "forwarder" | "incoterm">, org: string, i: Pick<ChecklistItem, "owner" | "question">) =>
+  org === s.exporter && !!s.forwarder && sellerCarries(s.incoterm) && i.owner === s.forwarder && !i.question;
 export const partDone = (s: Shipment, org: string) => {
   if (onImporterSide(s, org) || isDone(s)) return isDone(s);
   if (s.checklist.some((i) => i.owner === org && isOpen(i))) return false;
   // (the agent that delivered against the bank's shipping guarantee holds it until an original bill is handed in)
   if (org === s.agent && !!s.guarantee && !s.guarantee.back) return false;
   if (org !== s.exporter) return true;
+  // (the seller contracting the carriage, while the forwarder it named still owes what it sends for it: manual run 8,
+  // M120, the supplier read "Everything asked of you is in" with its multimodal bill out)
+  if (s.checklist.some((i) => sentForSeller(s, org, i) && isOpen(i))) return false;
   // (an order it hasn't answered while it has sent nothing, or a change to it the importer put to it)
   const order = orderOf(s);
   if ((!order && !s.shippedAtOpening && !s.checklist.some((i) => i.owner === org && !!i.doc)) || !!order?.change) return false;
@@ -885,7 +894,9 @@ export function creditsToDraw(st: Pick<State, "docs" | "shipments">, importer: s
   return out;
 }
 /** The importer records the original bills received, once: by courier from whoever sent them. */
-export const canReceiveBills = (st: St, s: Shipment, a: Actor) => a.org === s.importer && !!person(st, a) && !s.cancelled && !isClosed(s) && billsOnTheWay(s);
+// (past the declaration too, until the goods are released: by sea and land under one multimodal bill, the declaration is
+// approved before the originals come, and the goods are delivered at the border against one; manual run 8, M128)
+export const canReceiveBills = (st: St, s: Shipment, a: Actor) => a.org === s.importer && !!person(st, a) && !s.cancelled && !isDone(s) && billsOnTheWay(s);
 /**
  * Delivered against the bank's shipping guarantee, and the bank has since released the original bills: the importer
  * records that it handed one to the shipping agent and got the guarantee back (or the agent, that it took it and gave

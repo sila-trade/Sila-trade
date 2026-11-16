@@ -154,7 +154,7 @@ export function NextStep({ s, me, here, onSubmit, onRemind, onMessage, onOpen, o
       {(plan.primary?.kind === "bankRelease" || plan.secondary?.kind === "bankRelease") && <RecordBankRelease s={s} me={me} open={recording} onClose={() => setRecording(false)} />}
       {(plan.primary?.kind === "guarantee" || plan.secondary?.kind === "guarantee") && <RecordGuarantee s={s} me={me} open={guaranteeing === "record"} onClose={() => setGuaranteeing("")} />}
       {(plan.primary?.kind === "guaranteeBack" || plan.primary?.kind === "guaranteeToBank" || plan.primary?.kind === "guaranteeCancel") && <ReturnGuarantee s={s} me={me} open={guaranteeing === "back"} onClose={() => setGuaranteeing("")} />}
-      {plan.primary?.kind === "billsIn" && <ReceiveBills s={s} me={me} open={billsIn} onClose={() => setBillsIn(false)} />}
+      {(plan.primary?.kind === "billsIn" || plan.secondary?.kind === "billsIn") && <ReceiveBills s={s} me={me} open={billsIn} onClose={() => setBillsIn(false)} />}
       {!s.exporter && <NameSupplier s={s} me={me} open={supplying} onClose={() => setSupplying(false)} />}
       {canNameBroker(s, me.actor) && <NameBroker s={s} me={me} open={brokering} onClose={() => setBrokering(false)} />}
       {(plan.primary?.kind === "goodsInstruction" || plan.secondary?.kind === "goodsInstruction") && <InstructGoods s={s} me={me} open={instructing} onClose={() => setInstructing(false)} />}

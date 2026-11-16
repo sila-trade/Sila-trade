@@ -230,6 +230,10 @@ export const DECL_STATE: Record<DeclState, { label: Bi; tone: Tone }> = {
 };
 
 export const MODE: Record<Mode, Bi> = { sea: b("Sea", "بحري"), air: b("Air", "جوي"), land: b("Land", "بري") };
+/** How the goods travel, as a route says it: by sea to a GCC port and on by truck under one multimodal bill is "Sea and
+ * land", never "Land" alone; the mode at the border, as the declaration states it, stays the file's (MODE). Manual run
+ * 8, M119: the supplier's order read "Land from China to Salmi border". */
+export const travelsBy = (s: { mode: Mode; multimodal?: boolean }): Bi => (s.mode === "land" && s.multimodal ? b("Sea and land", "بحري وبري") : MODE[s.mode]);
 /** How the goods travel, as a sentence says it ("by sea"). */
 export const MODE_WAY: Record<Mode, Bi> = { sea: b("by sea", "بحراً"), air: b("by air", "جواً"), land: b("by road", "براً") };
 /** Who issues the delivery order at arrival, by mode: the line's shipping agent at the port, the airline's cargo agent

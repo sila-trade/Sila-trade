@@ -21,6 +21,9 @@ export function withReading(start: Entered, r: ReadForForm, parties: { id: strin
   const { consigneeName, producerName, lines, ...read } = r.entered;
   const doubt = [...(r.doubt ?? [])];
   const entered: Entered = { ...start, ...Object.fromEntries(Object.entries(read).filter(([, v]) => v !== undefined && v !== "")) };
+  // a place read anew sheds the code the form held for the place before it, so Sila's list names it again (a corrected
+  // version: "Shekou, China" read over "Shekou Port" kept CNSHK and showed as a change of place; manual run 8, M124)
+  for (const [k, c] of [["pol", "polCode"], ["pod", "podCode"]] as const) if (read[k] && read[k] !== start[k] && !read[c]) delete entered[c];
   // what the document doesn't state (a packing list's HS codes, say) stays as the file holds it for that line
   const stated = (l: Line) => Object.fromEntries(Object.entries(l).filter(([, v]) => v !== undefined && v !== "" && v !== 0)) as Partial<Line>;
   // a line the file doesn't have yet (the document lists more goods) starts empty, as a line the sender adds does

@@ -3,7 +3,7 @@ import { type Bi, lowerFirst, upperFirst, listIn } from "../i18n";
 import { fmtDate, fmtNum } from "../format";
 import { docOn, readField } from "./catalog";
 import { fragment, msg, renderBi } from "./msg";
-import type { Check, ChecklistItem, Doc, DocType, Shipment, State } from "./types";
+import type { Check, ChecklistItem, Doc, DocType, Mode, Shipment, State } from "./types";
 
 // What a document says of itself on its page (paper.tsx): who signed it and where, how it reached the file, its version,
 // what Sila waits for its sender to confirm, and its figures, as functions of the document (the owner, 5 November: every
@@ -65,11 +65,18 @@ export function amendmentNote(d: Doc | undefined, you = false): Bi | undefined {
  * ("unit price 0.58 → 0.85, total 13,920 → 20,400"): the details entered from the document, the first four, the rest
  * counted. `undefined` where nothing entered changed (a new file of the same document).
  */
-export function versionChanges(was: Doc, now: Doc): Bi | undefined {
+/** Where a transport document brings the goods in, as its form names it by the file's mode (entry.tsx): discharged at a
+ *  port, arriving at an airport, delivered at a border post. */
+const POD_NAME: Record<Mode, [string, string]> = { sea: ["discharged at", "مكان التفريغ"], air: ["arrives at", "مطار الوصول"], land: ["place of delivery", "مكان التسليم"] };
+export function versionChanges(was: Doc, now: Doc, mode?: Mode): Bi | undefined {
   const out: Bi[] = [];
   const n = (x?: number) => (x === undefined || x === null ? "" : x.toLocaleString("en-GB", { maximumFractionDigits: 4 }));
   const day = (x?: string) => (x ? fmtDate(x, "en") : "");
-  const add = (en: string, ar: string, a: string, z: string) => { if (a !== z && (a || z)) out.push(b(`${en} ${a || "none"} → ${z || "none"}`, `${ar} من ${a || "لا شيء"} إلى ${z || "لا شيء"}`)); };
+  // (a value each language may name in its own words, a place: "منفذ السالمي", never the English name in an Arabic line)
+  const add = (en: string, ar: string, a: string | Bi, z: string | Bi) => {
+    const x = typeof a === "string" ? b(a, a) : a, y = typeof z === "string" ? b(z, z) : z;
+    if (x.en !== y.en && (x.en || y.en)) out.push(b(`${en} ${x.en || "none"} → ${y.en || "none"}`, `${ar} من ${x.ar || x.en || "لا شيء"} إلى ${y.ar || y.en || "لا شيء"}`));
+  };
   add("number", "الرقم", was.number ?? "", now.number ?? "");
   add("date", "التاريخ", day(was.date), day(now.date));
   add("currency", "العملة", (was.currency ?? "").toUpperCase(), (now.currency ?? "").toUpperCase());
@@ -96,7 +103,11 @@ export function versionChanges(was: Doc, now: Doc): Bi | undefined {
   // (the flight or the truck the goods travel on: a truck changed on the way is a new version of its CMR)
   add("flight", "الرحلة", was.flight ?? "", now.flight ?? "");
   add("truck", "الشاحنة", was.plate ?? "", now.plate ?? "");
-  add("loaded at", "مكان الشحن", was.pol?.en ?? "", now.pol?.en ?? "");
+  add("loaded at", "مكان الشحن", was.pol ?? "", now.pol ?? "");
+  // (and where it brings the goods in, as its form names it: manual run 8, M129, a bill corrected from Nuwaiseeb to Salmi
+  // was told as "a new copy, the same details")
+  const [podEn, podAr] = POD_NAME[mode ?? "sea"];
+  add(podEn, podAr, was.pod ?? "", now.pod ?? "");
   add("containers", "الحاويات", was.container ?? "", now.container ?? "");
   if (!out.length) return undefined;
   const more = out.length - 4;

@@ -284,6 +284,21 @@ export const MESSAGES = {
     ar: "{n, plural, zero {لا بنود} one {بند واحد، موجود في التعرفة الكويتية} two {بندان، كلاهما في التعرفة الكويتية} few {# بنود، جميعها في التعرفة الكويتية} many {# بنداً، جميعها في التعرفة الكويتية} other {# بند، جميعها في التعرفة الكويتية}}",
     p: { n: "n" },
   },
+  "lead.originalsIn": {
+    en: "Record the originals received", ar: "سجّلوا استلام الأصول",
+  },
+  "row.fwdSent": {
+    en: "Sent by {name}", ar: "أرسله {name}", p: { name: "text" },
+  },
+  "row.fwdCorrecting": {
+    en: "Being corrected by {name}", ar: "يصحّحه {name}", p: { name: "text" },
+  },
+  "check.place.same": {
+    en: "{doc}: {here}", ar: "{doc}: {here}", p: { doc: "text", here: "text" },
+  },
+  "check.place.other": {
+    en: "{doc}: {there}, not {here}, the file's port of entry", ar: "{doc}: {there}، وليس {here} منفذ الدخول في الملف", p: { doc: "text", there: "text", here: "text" },
+  },
   "check.tariffDigits": {
     en: "{n, plural, one {1 line, 12 digits} other {# lines, all 12 digits}}",
     ar: "{n, plural, zero {لا بنود} one {بند واحد، 12 رقماً} two {بندان، كلاهما 12 رقماً} few {# بنود، جميعها 12 رقماً} many {# بنداً، جميعها 12 رقماً} other {# بند، جميعها 12 رقماً}}",

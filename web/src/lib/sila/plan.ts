@@ -11,7 +11,7 @@ import { openedSinceAsked, suppliersOf, agentOf, agentRoleOf, issuerOf, UNNAMED_
 import { byDue, permitsFirst, stepRank } from "./process";
 import { addsFor, approveBlockers, billAtBank, correctionsOpen, eblHeld, flags, prepareBlockers, refusals, sendsFor, submitBlockers } from "./procedure";
 import type { Blocker } from "./refuse";
-import { bankKeepsGoods, instructsBankOnGoods, mustRegister, type Actor } from "./policy";
+import { bankKeepsGoods, instructsBankOnGoods, mustRegister, sentForSeller, type Actor } from "./policy";
 import { bankSpace, CUSTOMS, docsOn, hadEarlier, releasePlan, seesDoc, usersOf } from "./view";
 import { byHand, namedAs, partAr, partyNamed } from "./parties";
 import { ORIGINAL_CERTS, originalsFor, originalsOwed, originalsSentBy, originalsWhat, certsToBank } from "./originals";
@@ -1638,6 +1638,16 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
   // what follows (customs' result, the duty, the release, the port) is in the systems that own it
   if (isDeclared(s)) {
     const sheet = `/broker/declaration/?id=${s.id}`;
+    // the originals the seller still sends, by courier or with the truck: its step, whatever the declaration's state
+    { const p = originalsStep(); if (p) return p; }
+    // the original bills on their way to the importer past the declaration (by sea and land under one multimodal bill,
+    // the goods delivered at the border against one): its second button beside the release, manual run 8, M128
+    // (the step itself while the goods are on their way: nothing else is asked of the importer yet)
+    const billsIn = (own = false) => {
+      if (!isImporter || !s.originalsSent || !canReceiveBills(st, s, me.actor)) return {};
+      const act = { kind: "billsIn" as const, label: inLang(tx, msg("lead.originalsIn")) };
+      return own ? { primary: act } : { secondary: act };
+    };
     // the banking runs on past the declaration: a collection is paid, a draft falls due, the proceeds are remitted
     if (me.org.id === s.exporter && (s.payment === "lc" || s.payment === "cad")) { const p = sellerSetPlan(); if (p) return p; }
     // an agency refused the goods (re-export, destruction): decided in its system, acted on by the broker in MicroClear
@@ -1678,12 +1688,12 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
         body: d.release.org === me.org.id ? inLang(tx, msg("lead.planOf.477", { day: { text: { en: `${day(d.release.on, "en")}`, ar: `${day(d.release.on, "ar")}` } }, relRef: { text: relRef } })) : inLang(tx, msg("lead.planOf.478", { part2: { text: { en: `${L(st.orgs[d.release.org]?.short ?? { en: "", ar: "" })}`, ar: `${whoAr(d.release.org)}` } }, day: { text: { en: `${day(d.release.on, "en")}`, ar: `${day(d.release.on, "ar")}` } }, relRef: { text: relRef } })),
         ...(isBroker ? { primary: { kind: "link" as const, href: sheet, label: inLang(tx, msg("lead.planOf.479")) } } : {}) };
       if (toArrive) return { tone: "wait", title: inLang(tx, msg("lead.planOf.480")),
-        body: `${inLang(tx, msg("lead.planOf.481", { broker: { code: `${broker}` }, at: { code: `${at}` }, part2: { text: { en: `${no ? `, temporary declaration ${no}` : ""}`, ar: `${no ? `، البيان المؤقت ${no}` : ""}` } } }))} ${arrival}` };
+        body: `${inLang(tx, msg("lead.planOf.481", { broker: { code: `${broker}` }, at: { code: `${at}` }, part2: { text: { en: `${no ? `, temporary declaration ${no}` : ""}`, ar: `${no ? `، البيان المؤقت ${no}` : ""}` } } }))} ${arrival}`, ...billsIn(true) };
       // filed: the file stays open until the importer marks its goods released (the owner, 6 November); the title says
       // what to do, the body where it stands, never the title again (the walks' step check, 10 November)
       if (ours && canRecordRelease(st, me.actor, s)) return { tone: "do", title: inLang(tx, msg("lead.planOf.482")),
         body: inLang(tx, msg("lead.planOf.481", { broker: { code: `${broker}` }, at: { code: `${at}` }, part2: { text: { en: `${no ? `, temporary declaration ${no}` : ""}`, ar: `${no ? `، البيان المؤقت ${no}` : ""}` } } })),
-        primary: { kind: "released", label: inLang(tx, msg("lead.planOf.483")) } };
+        primary: { kind: "released", label: inLang(tx, msg("lead.planOf.483")) }, ...billsIn() };
       return isBroker && s.broker === me.org.id
         ? { tone: "done", title: inLang(tx, msg("lead.planOf.484")), body: inLang(tx, msg("lead.planOf.485", { no: { code: `${no}` }, at: { code: `${at}` }, name: { code: `${name(s.importer)}` } })), primary: { kind: "link", href: sheet, label: inLang(tx, msg("lead.planOf.479")) } }
         // (the duty payment request, and what the agencies decide on, are the importer's: the others just know it's filed)
@@ -1696,10 +1706,10 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
       // approved: the broker files it in the customs system, and the file stays open, customs' requests with it, until the
       // importer marks its goods released (the owner, 6 November: whatever number the customs system gives, nothing waits on it)
       : toArrive ? { tone: "wait", title: inLang(tx, msg("lead.planOf.480")),
-        body: `${by === broker ? inLang(tx, msg("lead.planOf.489", { broker: { code: `${broker}` }, on: { code: `${on}` } })) : inLang(tx, msg("lead.planOf.490", { by: { code: `${by}` }, on: { code: `${on}` }, broker: { code: `${broker}` } }))} ${arrival}` }
+        body: `${by === broker ? inLang(tx, msg("lead.planOf.489", { broker: { code: `${broker}` }, on: { code: `${on}` } })) : inLang(tx, msg("lead.planOf.490", { by: { code: `${by}` }, on: { code: `${on}` }, broker: { code: `${broker}` } }))} ${arrival}`, ...billsIn(true) }
       : canRecordRelease(st, me.actor, s) ? { tone: "do", title: inLang(tx, msg("lead.planOf.482")),
         body: `${by === broker ? inLang(tx, msg("lead.planOf.489", { broker: { code: `${broker}` }, on: { code: `${on}` } })) : inLang(tx, msg("lead.planOf.490", { by: { code: `${by}` }, on: { code: `${on}` }, broker: { code: `${broker}` } }))} ${L(agencyDecides(st, s))}`.replace(/\s+/g, " ").trim().trim(),
-        primary: { kind: "released", label: inLang(tx, msg("lead.planOf.483")) } }
+        primary: { kind: "released", label: inLang(tx, msg("lead.planOf.483")) }, ...billsIn() }
       : { tone: "done", title: inLang(tx, msg("lead.planOf.491")), body: `${(by === broker ? inLang(tx, msg("lead.planOf.489", { broker: { code: `${broker}` }, on: { code: `${on}` } })) : inLang(tx, msg("lead.planOf.490", { by: { code: `${by}` }, on: { code: `${on}` }, broker: { code: `${broker}` } })))} ${isImporter ? `${L(agencyDecides(st, s))} ` : ""}${isImporter && afterFilingOn() ? "" : inLang(tx, msg("lead.planOf.492"))}`.replace(/\s+/g, " ").trim() };
   }
   // an eBL from another platform, or from its carrier's own system, that reached the importer naming this file's
@@ -2481,15 +2491,19 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
       : tx(`Your documents are in. Once the goods are loaded${when}, send ${name(s.importer)} ${what.en} by courier, as customs accepts ${certs.length === 1 ? "it" : "them"} only as ${certs.length === 1 ? "an original" : "originals"}.`, `مستنداتكم مقدّمة. بعد تحميل البضاعة${when}، أرسلوا إلى ${name(s.importer)} ${what.ar} بالبريد السريع، إذ لا تُقبل في المنفذ إلا أصولاً.`);
   }
   // the originals on paper, by courier or with the truck, once the scans are in (through the banks, presenting them is
-  // sending them)
-  const owedOriginals = originalsFor(st, s, me.org.id);
-  if (owedOriginals && owedOriginals.from === me.org.id && owedOriginals.how !== "bank" && !originalsSentBy(s, me.org.id)) {
-    const what = originalsWhat(s, owedOriginals);
-    return { tone: "do", title: inLang(tx, msg("lead.planOf.741", { name: { code: `${name(owedOriginals.to)}` } })),
-      body: owedOriginals.how === "truck" ? tx(`${upperFirst(what.en)} ${!owedOriginals.bills && owedOriginals.certs.length === 1 ? "travels" : "travel"} with the truck. Record it here once ${!owedOriginals.bills && owedOriginals.certs.length === 1 ? "it is" : "they are"} on board.`, `${what.ar} ترافق الشاحنة. سجّلوا ذلك هنا عند تسليمها للسائق.`)
-        : inLang(tx, msg("lead.planOf.742", { what: { text: what }, part2: { text: { en: `${owedOriginals.bills ? (s.mode === "land" ? "one is handed in to take delivery of the goods" : `one is handed to ${s.agent ? name(s.agent) : agentOf(me.st, s).en} for the delivery order`) : (owedOriginals.certs.length === 1 ? "customs accepts it only as an original" : "customs accepts them only as originals")}`, ar: `${owedOriginals.bills ? (s.mode === "land" ? "يُسلَّم أحدها لاستلام البضاعة" : `يُسلَّم أحدها إلى ${s.agent ? name(s.agent) : agentOf(me.st, s).ar} لإذن التسليم`) : "لا تُقبل في المنفذ إلا أصولاً"}` } } })),
-      primary: { kind: "link", href: "#originals", label: tx(!owedOriginals.bills && owedOriginals.certs.length === 1 ? "Record sending it" : "Record sending them", "سجّلوا الإرسال") }, secondary: message(counterpart) };
+  // sending them); past the declaration too, until they are sent (manual run 8, M127: the declared lead hid the step)
+  function originalsStep(): Plan | undefined {
+    const owedOriginals = originalsFor(st, s, me.org.id);
+    if (owedOriginals && owedOriginals.from === me.org.id && owedOriginals.how !== "bank" && !originalsSentBy(s, me.org.id)) {
+      const what = originalsWhat(s, owedOriginals);
+      return { tone: "do", title: inLang(tx, msg("lead.planOf.741", { name: { code: `${name(owedOriginals.to)}` } })),
+        body: owedOriginals.how === "truck" ? tx(`${upperFirst(what.en)} ${!owedOriginals.bills && owedOriginals.certs.length === 1 ? "travels" : "travel"} with the truck. Record it here once ${!owedOriginals.bills && owedOriginals.certs.length === 1 ? "it is" : "they are"} on board.`, `${what.ar} ترافق الشاحنة. سجّلوا ذلك هنا عند تسليمها للسائق.`)
+          : inLang(tx, msg("lead.planOf.742", { what: { text: what }, part2: { text: { en: `${owedOriginals.bills ? (s.mode === "land" ? "one is handed in to take delivery of the goods" : `one is handed to ${s.agent ? name(s.agent) : agentOf(me.st, s).en} for the delivery order`) : (owedOriginals.certs.length === 1 ? "customs accepts it only as an original" : "customs accepts them only as originals")}`, ar: `${owedOriginals.bills ? (s.mode === "land" ? "يُسلَّم أحدها لاستلام البضاعة" : `يُسلَّم أحدها إلى ${s.agent ? name(s.agent) : agentOf(me.st, s).ar} لإذن التسليم`) : "لا تُقبل في المنفذ إلا أصولاً"}` } } })),
+        primary: { kind: "link", href: "#originals", label: tx(!owedOriginals.bills && owedOriginals.certs.length === 1 ? "Record sending it" : "Record sending them", "سجّلوا الإرسال") }, secondary: message(counterpart) };
+    }
+    return undefined;
   }
+  { const p = originalsStep(); if (p) return p; }
   { const p = bankPlan(); if (p) return p; }
   // the seller's documents all in and presented outside Sila to a bank not on it: settled there, its release recorded here
   if (isImporter && canRecordBankRelease(st, s, me.actor) && !s.checklist.some((i) => i.owner === s.exporter && isOpen(i))) return outsideBank();
@@ -2538,6 +2552,13 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     body: inLang(tx, msg("lead.planOf.756", { order: { docType: "DO" }, name: { code: `${name(s.importer)}` }, part2: { text: { en: `${s.originalsSent?.courier ? ` by ${s.originalsSent.courier}` : ""}`, ar: `${s.originalsSent?.courier ? ` عبر ${s.originalsSent.courier}` : ""}` } }, name2: { text: { en: `${name(s.broker ?? s.importer)}`, ar: `${whoAr(s.broker ?? s.importer)}` } }, name3: { code: `${name(s.importer)}` } }), { s }),
     primary: message(s.broker ?? s.importer) };
   { const p = agentGuarantee(); if (p) return p; }
+  // the seller contracting the carriage, its own documents in, while the forwarder it named still owes what it sends for
+  // it: it waits on that forwarder (policy.ts partDone; manual run 8, M120: "Nothing needed from you right now" with its
+  // multimodal bill out)
+  const viaForwarder = open.filter((i) => sentForSeller(s, me.org.id, i));
+  if (!isBroker && !isImporter && viaForwarder.length) return { tone: "wait",
+    title: inLang(tx, msg("lead.planOf.792", { name: { code: name(s.forwarder) }, doc: { code: listIn(viaForwarder.map(doc), lang === "ar" ? "ar" : "en") } })),
+    body: inLang(tx, msg("lead.planOf.801")), primary: message(s.forwarder) };
   if (!isBroker && !isImporter) return {
     tone: "done", title: inLang(tx, msg("lead.planOf.757")),
     body: next?.type === "DO"

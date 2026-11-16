@@ -1,6 +1,6 @@
 import { isBill, billRow } from "./catalog";
 import { eblCardWords, eblGoesTo, bankFileLine, bankReleaseWords, titlePassWords, titleStepWords,     recordGuaranteeWords, returnGuaranteeWords, anotherBankWords } from "./bank-words";
-import { canAnswerSurrender, brokerAsked, canAmend, canShare, onImporterSide,   canRecordBankRelease, canRecordGuarantee,  canReturnGuarantee, canReturnGuaranteeToBank, canCancelGuarantee, canAskAnotherBank, guaranteeKeeps, type Actor } from "./policy";
+import { sentForSeller, canAnswerSurrender, brokerAsked, canAmend, canShare, onImporterSide,   canRecordBankRelease, canRecordGuarantee,  canReturnGuarantee, canReturnGuaranteeToBank, canCancelGuarantee, canAskAnotherBank, guaranteeKeeps, type Actor } from "./policy";
 import { creditPending,  titleNextNow } from "./bank";
 import { bankRole, CUSTOMS, seesDoc } from "./view";
 import { nowIso } from "./env";
@@ -8,7 +8,6 @@ import { guaranteeLine, originalsLine } from "./bills";
 import { fileParties, hasArrived, isDone, isOpen } from "./engine";
 import { askedByWords, askedItemLine, askedWords, cameInWords, forwarderSendsLine, originalsCardWords, requestedLine, declineAskedWords, linkClosedWords, linkHeadWords } from "./link-words";
 import { laterWords, notYet, usuallyWords } from "./item-words";
-import { sellerCarries } from "./incoterms";
 import { brokerLineWords, closeWords, customsSwitchWords, overviewWords } from "./file-words";
 import { checklistRowWords, readToConfirmWords } from "./checklist-words";
 import { docDetailsWords } from "./doc-words";
@@ -103,7 +102,7 @@ export function pageOpens(st: State, s: Shipment, org: string, a: Actor): PageBl
     if (mine.length) add("documents asked of the party", [askedWords(st, s, o, { items: mine.length, left: mine.filter(isOpen).length, fixes: mine.filter((i) => isOpen(i) && i.state === "needs_correction").length, now }),
       ...mine.map((i) => askedItemLine(st, s, i, o, { open: isOpen(i), now })), ...mine.filter(isOpen).map((i) => [usuallyWords(st, s, a, i, now), askedByWords(st, s, i, o.id)])]);
     // what the seller's forwarder sends for it, the originals it sends on paper, the draft bill it checks
-    if (org === s.exporter && s.forwarder && sellerCarries(s.incoterm)) add("documents the forwarder sends for the seller", s.checklist.filter((i) => i.owner === s.forwarder && !i.question).map((i) => forwarderSendsLine(st, s, i)));
+    if (s.checklist.some((i) => sentForSeller(s, org, i))) add("documents the forwarder sends for the seller", s.checklist.filter((i) => sentForSeller(s, org, i)).map((i) => forwarderSendsLine(st, s, i)));
     if (onImporterSide(s, org)) add("card for the originals on paper", originalsCardWords(st, s, org));
     // (the draft bill to check rides on its block of the party's page: file-page.ts draftBlock)
   }

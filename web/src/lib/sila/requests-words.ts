@@ -1,7 +1,7 @@
 import { countOf, msg, renderBi } from "./msg";
 import { type Bi, arN, owns } from "../i18n";
 import { fmtDate, kwDay, relDays } from "../format";
-import { COUNTRY, MODE, POSTS } from "./catalog";
+import { COUNTRY, POSTS, travelsBy } from "./catalog";
 import { agenciesOn, clock } from "./env";
 import type { Asked, State } from "./types";
 
@@ -48,7 +48,7 @@ export function askedBriefWords(st: Pick<State, "orgs">, x: Asked, today = kwDay
   return {
     title: b(`Shipment ${x.id}`, `الشحنة ${x.id}`),
     supplier: b(`${exp.en}${made ? ` · goods made in ${made.en}` : ""}`, `${exp.ar}${made ? ` · بضاعة منشؤها ${made.ar}` : ""}`),
-    route: b(`${MODE[x.mode].en}${from("en") ? ` from ${from("en")}` : ""} to ${(POSTS[x.post]?.name ?? b(x.post, x.post)).en}`, `${MODE[x.mode].ar}${from("ar") ? ` من ${from("ar")}` : ""} إلى ${(POSTS[x.post]?.name ?? b(x.post, x.post)).ar}`),
+    route: b(`${travelsBy(x).en}${from("en") ? ` from ${from("en")}` : ""} to ${(POSTS[x.post]?.name ?? b(x.post, x.post)).en}`, `${travelsBy(x).ar}${from("ar") ? ` من ${from("ar")}` : ""} إلى ${(POSTS[x.post]?.name ?? b(x.post, x.post)).ar}`),
     dates: x.etd || x.eta ? (() => {
       const left = x.etd ? (reached(x.etd, today) ? b(`Left ${fmtDate(x.etd, "en")}`, `غادرت ${fmtDate(x.etd, "ar")}`) : b(`Leaves ${fmtDate(x.etd, "en")}`, `تغادر ${fmtDate(x.etd, "ar")}`)) : undefined;
       const at = x.eta ? arrivalWords(x.eta, today) : undefined;

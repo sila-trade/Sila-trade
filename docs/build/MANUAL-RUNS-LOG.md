@@ -579,3 +579,66 @@ link), and every e-mail to the importer and the broker. The phytosanitary origin
   Foreign ports show by their UN/LOCODE name in Arabic too ("Kandla"), as on every run.
 - Also: reader.test.ts ran again by mistake (a glob over reader*.test.ts) and deleted the local sign-in users; restored
   from the database's users. Only named test files are run now.
+
+## Run 8: open account, multimodal (sea from Shekou to Dammam, then by truck through Saudi Arabia), CPT Salmi, office swivel chairs from China, supplier new by link
+
+File SF-26-01004 on the local copy. Bayan Foods Trading imports from Foshan Everseat Furniture Co., Ltd. (new, by
+link); Harbourline Multimodal Logistics issues one multimodal bill from origin; Al-Waha clears at Salmi. In progress.
+
+- Opened as land with the road consignment note: the form's "Which transport document?" (the truck's own, or one
+  multimodal bill from origin) shows once the payment is chosen, and I went on past it. Corrected on the file under
+  "Correct the details". Not a defect.
+- M118 (minor, places): a CPT or DAP term to Salmi or Nuwaiseeb couldn't name the place: Kuwait's list is UN/LOCODE's,
+  which lists Abdali (as Al 'Abdaliyah) but neither of the other two posts, and "Salmi" found only Salmiya, a town on
+  the coast. Kuwait's customs posts UNECE lacks are places in its list, without a code (D711).
+- M119 (minor, wording): the supplier's order read "Route: Land from China to Salmi border" for goods going by sea to
+  Dammam and on by truck under one multimodal bill; the broker's brief, the credit application's shipment row and the
+  file's header said "Land" too. A route says "Sea and land"; the mode at the border (the declaration's "Mode of
+  transport") stays "Land" (D712).
+- M120 (minor, lead): CPT, the supplier contracting the carriage, asked its forwarder (Harbourline, by link) for the
+  multimodal bill; the transit declaration went with it. Its page then read "Nothing needed from you right now.
+  Everything asked of you is in" over "Asked of you: All submitted", with both documents still out. What the forwarder
+  the seller named sends for it stays the seller's to see through: its lead waits on that forwarder, its list counts
+  them ("2 of 4 not submitted yet"), and its part isn't done. The test for those documents was written out in four
+  places, one of them the screen; it is one now (D713).
+- M121 (minor, reader): the multimodal bill's Autofill left "Place of delivery" blank. The reader took the port its sea
+  leg discharges at ("Dammam (King Abdulaziz Port), Saudi Arabia"), which is no Kuwait post, so the planted mismatch
+  (Nuwaiseeb on the bill, Salmi on the file) went unseen. A multimodal bill is delivered at its place of delivery, the
+  place its form asks; the reader reads that before the port of discharge where both are printed (D714).
+- M122 (minor, check): with the place read, the bill still showed "Checked": nothing compared a transport document's
+  place of discharge, arrival or delivery with the file's port of entry, the post whose customs office sees the file
+  and clears the goods. A check does now: a document naming another post goes back to its sender ("Multimodal bill of
+  lading: Nuwaiseeb border, not Salmi border, the file's port of entry"); a file naming the wrong one is the
+  importer's to correct; a place that is none of the posts makes no comparison (D715).
+- M123 (minor, wording): with the bill sent back, the supplier's "Asked of you" row still read "Sent by Harbourline
+  ... 16 Nov 2026 · HMLSZX2611038", while the same page said lower down it was returned for correction. The row says
+  "Being corrected by Harbourline Multimodal Logistics Co., Ltd." while it is out (D716).
+- M124 (minor, form): Autofill on the corrected bill set "Loaded at" to "Shekou, China" (as printed) with the first
+  version's code CNSHK, where the first read had matched it to the list's "Shekou Port": the code stopped the list
+  matching it again, and the place would have shown as changed. A place read anew drops the code the form held (D717).
+- M125 (minor, wording): with the corrected bill and the Dammam transit declaration in, the supplier's "Asked of you"
+  still read "Customs declaration at the first point of entry · Asked of your forwarder, Harbourline". The supplier
+  may not open that declaration (it is the broker's and customs'), so its view holds the row's state without the
+  document, and the row was worded from the document. It reads "Sent by Harbourline Multimodal Logistics Co., Ltd."
+  with its tick, from the row's state (D718).
+- The scenario walks' fixture wrote "Shuwaikh Port" on every transport document, air and land files included; the new
+  check (D715) flagged four of them. The fixture names the file's own post now.
+- Customs at Salmi saw the file filed with no signals; its "Mark reviewed before arrival" is offered only before the
+  declaration, and I had the broker file first. My order, not a defect.
+- M126 (minor, links): once the broker approved the declaration, the supplier's link closed ("your part in it is
+  finished") with its step "Send the originals to Bayan Foods Trading" still undone, open account by courier: the link
+  stayed open after the declaration only for a document still owed, the eBL or a bank's part. A party that still sends
+  the originals keeps its link until it records them sent (D719).
+- M127 (minor, lead): with the link open again, the supplier's lead read "Declaration approved" (its page "Nothing
+  needed from you right now") over the card "Record sending them": the lead's step for the originals came after the
+  declared branch, which returned first. One step, read in both places (D720).
+- M128 (minor, originals): the supplier couriered the original multimodal bills ("as one is handed in to take delivery
+  of the goods"), but the importer had no step to record them in hand, and its page never said they were on their way:
+  the originals' journey to the importer was written for a sea bill only, and the importer's receipt stopped at the
+  declaration, which on this file is approved before they come. A multimodal bill's originals travel the same way: the
+  importer's lead offers "Record the originals received" (its step while the goods are on their way, beside the release
+  once they are here), until the goods are released (D721).
+- M129 (minor, e-mail): the importer's e-mail on the corrected bill read "Multimodal bill of lading corrected: By
+  Harbourline ...: a new copy, the same details", the place of delivery having gone from Nuwaiseeb to Salmi. What a
+  corrected version changed named the loading place, not where the goods come in; it does now, as the document's form
+  names it ("place of delivery Nuwaiseeb border → Salmi border"), and the Arabic line names both places in Arabic (D722).

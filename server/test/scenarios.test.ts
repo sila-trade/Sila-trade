@@ -2,6 +2,7 @@ import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS, type Entered, type NewShipment } from "@core/actions";
 import { FORM } from "./form";
 import { advancePending, awaitingOriginals, dueFrom, heldBack } from "@core/bank";
+import { POSTS } from "@core/catalog";
 import { fromFiling, gateOf, isActionable, isOpen, waitsFor } from "@core/engine";
 import { resetEnv, setEnv } from "@core/env";
 import { planFor, type Plan } from "@core/plan";
@@ -66,12 +67,13 @@ function entered(s: Shipment, type: string, n: number): Entered {
   if (type === "PL") return { ...base, lines: lines.map((l) => ({ ...l, batch: "B-1", expires: iso(now + 365 * DAY).slice(0, 10) })) } as Entered;
   if (type === "HEALTH") return { ...base, verifyRef: `V-${n}` } as Entered;
   // the transport document: the consignee as the terms of payment have it (to the shipper's order for a bill under the
-  // banks, consigned to the importer's bank for a waybill under them, else the importer), loaded and bound for the post
+  // banks, consigned to the importer's bank for a waybill under them, else the importer), loaded and bound for the file's
+  // post, as the transport document names it (a waybill's airport, a consignment note's border post: engine.ts check "place")
   if (["BL", "EBL", "SWB", "AWB", "CMR"].includes(type)) {
     const banks = s.payment === "lc" || s.payment === "cad";
     const order = (type === "BL" || type === "EBL") && s.billKind !== "swb";
     const consignee = banks ? (order ? s.exporter : s.bank ?? s.importer) : s.importer;
-    return { ...base, consignee, onBoard: iso(now).slice(0, 10), packages: lines.reduce((a, l) => a + l.packages, 0), grossKg: lines.reduce((a, l) => a + l.grossKg, 0), pod: "Shuwaikh Port", pol: "Origin" } as Entered;
+    return { ...base, consignee, onBoard: iso(now).slice(0, 10), packages: lines.reduce((a, l) => a + l.packages, 0), grossKg: lines.reduce((a, l) => a + l.grossKg, 0), pod: POSTS[s.post].name.en, pol: "Origin" } as Entered;
   }
   if (type === "LC") return { ...base, currency: "USD", total: 1_000_000, latestShipment: iso(now + 30 * DAY).slice(0, 10), validUntil: iso(now + 60 * DAY).slice(0, 10), availableWith: "Any bank" } as Entered;
   return base;

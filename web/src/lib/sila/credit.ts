@@ -1,6 +1,6 @@
 import { fmtDate, fmtNum } from "../format";
 import { type Bi, listIn, lowerFirst, unitIn } from "../i18n";
-import { COUNTRY, docOn, MODE, POSTS, CARRIAGE_TYPES } from "./catalog";
+import { COUNTRY, docOn, POSTS, CARRIAGE_TYPES, travelsBy } from "./catalog";
 import { creditCallsFor, docOf, paperOf } from "./engine";
 import { incotermOf, termsOf } from "./incoterms";
 import type { DocType, Shipment, State } from "./types";
@@ -50,8 +50,8 @@ export function creditDetails(st: Pick<State, "docs" | "orgs" | "papers">, s: Sh
   if (term) rows.push({ k: b("Delivery terms", "شرط التسليم"), v: b(`${term} (Incoterms 2020)`, `${term} (إنكوترمز 2020)`) });
   const from = country(s.origin.from ?? s.origin.country), to = POSTS[s.post]?.name;
   // with the day the goods are planned to leave: the latest shipment date the applicant gives falls on or after it
-  rows.push({ k: b("Shipment", "الشحن"), v: b(`${MODE[s.mode].en}${from ? `, from ${from.en}` : ""}${to ? ` to ${to.en}` : ""}${s.etd ? `, leaving ${fmtDate(s.etd, "en")}` : ""}`,
-    `${MODE[s.mode].ar}${from ? `، من ${from.ar}` : ""}${to ? ` إلى ${to.ar}` : ""}${s.etd ? `، المغادرة ${fmtDate(s.etd, "ar")}` : ""}`) });
+  rows.push({ k: b("Shipment", "الشحن"), v: b(`${travelsBy(s).en}${from ? `, from ${from.en}` : ""}${to ? ` to ${to.en}` : ""}${s.etd ? `, leaving ${fmtDate(s.etd, "en")}` : ""}`,
+    `${travelsBy(s).ar}${from ? `، من ${from.ar}` : ""}${to ? ` إلى ${to.ar}` : ""}${s.etd ? `، المغادرة ${fmtDate(s.etd, "ar")}` : ""}`) });
   // the insurance, where the credit carries no insurance document: the applicant's own cover, or the seller's risk to
   // the destination under the D rules
   const t = termsOf(term);

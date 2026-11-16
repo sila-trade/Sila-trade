@@ -668,7 +668,7 @@ const subjAr = (st: State, s: Parameters<typeof partAr>[0], org: string) => `${p
 type NoticeTo = { post?: string; person?: string; shipment?: string }
   & ({ mail: "documents_asked"; asks: string[]; lines?: never } | { mail?: Exclude<MailKind, "documents_asked">; lines?: Bi[]; asks?: never });
 /** The documents a notice asks for, each by name, but those its heading or its line already names (said once). */
-function askedList(st: State, shipment: string | undefined, keys: string[], title: Bi, body: Bi): Bi[] {
+function askedMailLines(st: State, shipment: string | undefined, keys: string[], title: Bi, body: Bi): Bi[] {
   const s = shipment ? st.shipments.find((x) => x.id === shipment) : undefined;
   if (!s) return [];
   const said = `${title.en} ${body.en}`.toLowerCase();
@@ -686,7 +686,7 @@ function notify(st: State, ws: Ws, org: string, said: Words, saidMore: Words, hr
   const ctx = { st, s: shipment ? st.shipments.find((x) => x.id === shipment) : undefined, viewer: org };
   const title = wordsOf(said, ctx), body = wordsOf(saidMore, ctx);
   // (a body the documents asked for are added to is kept as said: its message is only the first part of it)
-  const lines = to?.mail === "documents_asked" ? askedList(st, shipment, to.asks, title, body) : to?.lines;
+  const lines = to?.mail === "documents_asked" ? askedMailLines(st, shipment, to.asks, title, body) : to?.lines;
   const sayBody = isMessage(saidMore) && !lines?.length;
   const say = isMessage(said) || sayBody ? { say: { ...(isMessage(said) ? { title: said } : {}), ...(sayBody ? { body: saidMore as Msg } : {}) } } : {};
   const subject = shipment && !title.en.includes(shipment) ? b(`${title.en} · ${shipment}`, `${title.ar} · ${shipment}`) : title;
@@ -1624,7 +1624,7 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
     const what = type === "OTHER" ? it.label : docOn(s, type);
     // (a new version of one the importer had: what it changed, in one line)
     const corrected = !!prev && prev.source !== "papers" && doc.version > 1 && !failed;
-    const changed = corrected ? versionChanges(prev!, doc) : undefined;
+    const changed = corrected ? versionChanges(prev!, doc, s.mode) : undefined;
     // a document another company asked for is that company's: it hears it is in, and the importer only where it asked or
     // sent it itself (engine.ts isAsk)
     if (!failed && isAsk(it) && it.asker && it.asker !== s.importer && it.asker !== a.org && st.orgs[it.asker])
@@ -3821,7 +3821,7 @@ function sendDocs(st: State, a: Actor, s: Shipment, to: string[], docs: string[]
     // owner, 7 November; manual run M8 F110, the broker and forwarder read only "sent you the commercial invoice")
     const one = xs.length === 1 ? st.docs[xs[0]] : undefined, was = one?.supersedes ? st.docs[one.supersedes] : undefined;
     if (one && was && seesDoc(st, s, o, was.id)) {
-      const changed = versionChanges(was, one);
+      const changed = versionChanges(was, one, s.mode);
       if (byLink(st, o)) requestOf(st, s, o, s.importer);
       const fem = arFem(named(xs[0]).ar);
       notify(st, wsOf(st, o), o, fileTitle(s, b(`${orgName(st, a.org).en} sent you the corrected ${lowerFirst(named(xs[0]).en)}`, `أرسل ${subjAr(st, s, a.org)} إليكم ${named(xs[0]).ar} بعد ${fem ? "تصحيحها" : "تصحيحه"}`)),
