@@ -9,7 +9,7 @@ import { OrgLine, useSay, useTx } from "./bits";
 import { autoSendWords, dealMeansWords, openingWords, wizardWords, orderGoesWords, otherSuppliersWords, SUPPLIERS_SHOWN } from "@/lib/sila/goods-words";
 import { GoodsPicker, useTariff } from "./tariff-codes";
 import { btn, Card, CardHeader, cx, field, label, PageHeader } from "../ui";
-import { type Bi, lowerFirst } from "@/lib/i18n";
+import { type Bi, lowerFirst, listBi } from "@/lib/i18n";
 import { billChoices, billHint, countriesBy, COUNTRY, DOC, docOn, dueWords, MODE, MODE_WAY, originGroup, PAYMENTS, RULES } from "@/lib/sila/catalog";
 import { packingKept } from "@/lib/sila/engine";
 import { citeText } from "@/lib/sila/law";
@@ -583,7 +583,7 @@ function Wizard() {
                       <span className="min-w-0"><span className="font-medium text-fg">{say(WIZARD_UI.sendThemOnAutomatically)}</span>
                         <span className="block text-[12.5px] text-muted">{say(autoSendWords(sendsTo.length))}</span>
                         <ul className="mt-1 space-y-0.5 text-[12.5px] text-muted">
-                          {sendsTo.map((x) => <li key={x.org}><span className="text-fg">{L(partyLabel(pst, pv, x.org))}</span>: {x.types.map((t) => L(docOn(pv, t))).join(say(WIZARD_UI.text))}</li>)}
+                          {sendsTo.map((x) => <li key={x.org}><span className="text-fg">{L(partyLabel(pst, pv, x.org))}</span>: {L(listBi(x.types.map((t) => docOn(pv, t)), { things: true, and: false }))}</li>)}
                         </ul>
                       </span>
                     </label>

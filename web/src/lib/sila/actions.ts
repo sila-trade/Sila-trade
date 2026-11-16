@@ -7173,7 +7173,7 @@ export function askDocuments(st: State, a: Actor, shipId: string, asks: { type: 
   const issuers = [...new Set(items.map((i) => i.from).filter((x): x is string => !!x))].map((o) => orgName(st, o));
   for (const p of [s.importer, s.broker].filter((x, i, xs): x is string => !!x && xs.indexOf(x) === i)) {
     notify(st, wsOf(st, p), p, msg("notice.askDocuments.1", { full: { text: full }, part2: { text: what(items) } }),
-      b(`${due ? `Before ${due}. ` : ""}${issuers.length ? `From the file, ask ${issuers.map((o) => o.en).join(" or ")} for ${items.length === 1 ? "it" : "them"}, or reply instead.` : `Send ${items.length === 1 ? "it" : "them"} from the file, or reply instead.`}`.trim(),
+      b(`${due ? `Before ${due}. ` : ""}${issuers.length ? `From the file, ask ${listIn(issuers.map((o) => o.en), "en", { or: true })} for ${items.length === 1 ? "it" : "them"}, or reply instead.` : `Send ${items.length === 1 ? "it" : "them"} from the file, or reply instead.`}`.trim(),
         `${dueAr ? `المهلة حتى ${dueAr}. ` : ""}${issuers.length ? `يمكنكم من الملف ${items.length === 1 ? "طلبه" : "طلبها"} من ${issuers.map((o) => o.ar).join(" أو ")}، أو الرد ${items.length === 1 ? "دونه" : "دونها"}.` : `${items.length === 1 ? "أرسلوه" : "أرسلوها"} من الملف، أو ردّوا ${items.length === 1 ? "دونه" : "دونها"}.`}`.trim()),
       fileHref(wsOf(st, p), s.id), { mail: "question", lines: items.map(line) });
   }

@@ -411,3 +411,21 @@ Findings so far:
   sends each e-mail at once (test routes on); hosted, e-mails about one file to one address wait 5 minutes and go as
   one. The file's history written before M74 keeps the place as it was written. The release request letter is listed
   under the sheet's certificates and permits, as customs reads it.
+
+## Run 6: open account, road CMR, DAP Al-Rai through Nuwaiseeb, frozen boneless beef (PAFN, halal), Saudi maker new by link, the supplier names the broker
+
+- The importer opened SF-26-01002: a new supplier (Qassim Valley Meat Processing Co., Saudi Arabia, made in Saudi
+  Arabia), tariff line 0202.30.90.00.00, SAR 412,500, land, DAP, open account, Nuwaiseeb border, and the supplier to
+  arrange the clearance and name the broker. The list asked: invoice, packing list, GCC certificate of origin, health
+  and halal certificates, the CMR, and the proforma first; the temperature records left the list once road was chosen.
+- M79 (minor, names): the form's transport step said "the CMR consignment note confirms them" beside its own list's
+  "Road consignment note (CMR)": the form kept its own copy of each mode's transport document's name. It now takes the
+  name from the document library, as the file will ask it (D677).
+- M80 (minor, wording): the form's "send them on automatically" line read "Commercial invoice, Packing list, GCC
+  certificate of origin, …", every name with its capital: four screens joined documents' names by hand with a comma
+  from their own text catalogue, which the hand-list guard did not see. Each is built by the list builder, and the
+  guard now counts such joins, and joins by "and" or "or" (18 more, rebuilt: a refusal read "The import permit and The
+  type approval isn't in yet") (D678).
+- M81 (minor, wording): the supplier's order read "Your documents: Proforma invoice, Commercial invoice, …": a
+  documents' list built with the list builder but without its common-noun case. Six such lists now use it, and the
+  guard counts a documents' list built without it (D678).

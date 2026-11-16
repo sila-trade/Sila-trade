@@ -44,7 +44,7 @@ function atBankRows(st: State, s: Shipment, set: BankSet, org: string, a: Actor)
   // (an event shows after the last act recorded before it)
   const after = (i: number, at: string) => at >= acts[i].at && (i === acts.length - 1 || acts[i + 1].at > at);
   acts.forEach((x, i) => {
-    const returned = x.docs?.length ? listBi(x.docs.map((d) => docAs(s, st.docs[d]) ?? b(d, d))) : undefined;
+    const returned = x.docs?.length ? listBi(x.docs.map((d) => docAs(s, st.docs[d]) ?? b(d, d)), { things: true }) : undefined;
     const inline = adv && m.advisedBy === i;
     // (its badge where it refused or released the documents; the advice that went with it, to open)
     const kind = x.kind === "discrepant" ? "refused" : x.kind === "released" || x.kind === "accepted" ? "released" : "act";

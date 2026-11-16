@@ -170,8 +170,10 @@ export function submitBlockers(st: St, s: Shipment, a: Actor, it: ChecklistItem)
   // paid in advance, the money goes before the permits the goods need are in: the importer's call, said
   if (it.type === "SETTLE" && it.owner === a.org) {
     const out2 = permitsFirst(s).filter(isOpen);
-    if (out2.length) out.push(flag("no_permit", `${out2.map((x) => `The ${lower(docOn(s, x.type).en)}`).join(" and ")} isn't in yet: without it the goods may not be let in`,
-      `لم يرد ${listIn(out2.map((x) => docOn(s, x.type).ar), "ar")} بعد: من دونه قد لا يُسمح بدخول البضاعة`));
+    if (out2.length) out.push(flag("no_permit", `${upperFirst(listIn(out2.map((x) => `the ${lower(docOn(s, x.type).en)}`), "en"))} ${out2.length > 1 ? "aren't" : "isn't"} in yet: without ${out2.length > 1 ? "them" : "it"} the goods may not be let in`,
+      // (several, or one feminine, agree as Arabic agrees with things: "لم ترد … من دونها")
+      out2.length > 1 || arFem(docOn(s, out2[0].type).ar) ? `لم ترد ${listIn(out2.map((x) => docOn(s, x.type).ar), "ar")} بعد: من دونها قد لا يُسمح بدخول البضاعة`
+        : `لم يرد ${docOn(s, out2[0].type).ar} بعد: من دونه قد لا يُسمح بدخول البضاعة`));
   }
   const pre = waitsFor(it, s);
   // (a transfer is paid against the proforma; a certificate or a credit is issued from what it is made from)

@@ -2030,7 +2030,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
       body: inLang(tx, msg("lead.planOf.599", { part2: { text: { en: `${s.payment === "lc" ? ", and the letter of credit follows" : ""}`, ar: `${s.payment === "lc" ? "، ثم يلي ذلك الاعتماد المستندي" : ""}` } } })),
       primary: message(counterpart) };
   if (creditWait && !mineNow.length && !fix) return { tone: "wait", title: inLang(tx, msg("lead.planOf.600", { credit: { docType: "LC" } }), { s }),
-    body: `${permitsOut.length ? inLang(tx, msg("lead.planOf.601", { proforma: { docType: "PROFORMA" }, name: { code: `${name(s.importer)}` }, part2: { text: { en: `${permitsOut.map(doc).join(" and ")}`, ar: `${listIn(permitsOut.map((x) => L(x.label)), "ar")}` } } }), { s })
+    body: `${permitsOut.length ? inLang(tx, msg("lead.planOf.601", { proforma: { docType: "PROFORMA" }, name: { code: `${name(s.importer)}` }, part2: { text: { en: `${listIn(permitsOut.map(doc), "en")}`, ar: `${listIn(permitsOut.map((x) => L(x.label)), "ar")}` } } }), { s })
       : inLang(tx, msg("lead.planOf.602", { proforma: { docType: "PROFORMA" }, name: { code: `${name(s.importer)}` } }), { s })} ${inLang(tx, msg("lead.planOf.603"))}`,
     primary: message(counterpart) };
   // paid in advance: the seller makes and ships once the money is in its account, and says so here (the importer's
@@ -2051,7 +2051,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     return sent || s.advanceSent ? { tone: "do", title: inLang(tx, msg("lead.planOf.607", { owns: { text: { en: `${owns(name(s.importer))}`, ar: `${name(s.importer)}` } } })),
       body: `${sent ? inLang(tx, msg("lead.planOf.608", { part2: { code: `${ref ? ` ${ref}` : ""}` } })) : said} ${differs}${then}`, primary: confirm, secondary: message(counterpart) }
       : { tone: "wait", title: inLang(tx, msg("lead.planOf.609", { owns: { text: { en: `${owns(name(s.importer))}`, ar: `${name(s.importer)}` } } })),
-        body: `${permitsOut.length ? inLang(tx, msg("lead.planOf.610", { proforma: { docType: "PROFORMA" }, part2: { text: { en: `${permitsOut.map(doc).join(" and ")}`, ar: `${listIn(permitsOut.map((x) => L(x.label)), "ar")}` } } }), { s })
+        body: `${permitsOut.length ? inLang(tx, msg("lead.planOf.610", { proforma: { docType: "PROFORMA" }, part2: { text: { en: `${listIn(permitsOut.map(doc), "en")}`, ar: `${listIn(permitsOut.map((x) => L(x.label)), "ar")}` } } }), { s })
           : inLang(tx, msg("lead.planOf.611", { proforma: { docType: "PROFORMA" } }), { s })} ${then}`, primary: confirm ?? message(counterpart), secondary: confirm ? message(counterpart) : undefined };
   }
   if (paymentWait && !!s.forwarder && me.org.id === s.forwarder && me.org.id !== s.exporter && s.checklist.some((i) => i.owner === me.org.id && heldForAdvance(s, i)) && !fix) return { tone: "wait",
@@ -2222,7 +2222,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     // Sila, then uploads its bank's confirmation of the transfer for the seller to trace it with
     const then = moreDocs(mineNow.slice(1));
     if (i.type === "PROFORMA" && advancePending(s)) return { tone: "do", title: inLang(tx, msg("lead.planOf.666", { proforma: { docType: "PROFORMA" } }), { s }),
-      body: `${permits.length ? inLang(tx, msg("lead.planOf.667", { name: { code: `${name(s.importer)}` }, part2: { text: { en: `${permits.map(doc).join(" and ")}`, ar: `${listIn(permits.map((x) => L(x.label)), "ar")}` } } }))
+      body: `${permits.length ? inLang(tx, msg("lead.planOf.667", { name: { code: `${name(s.importer)}` }, part2: { text: { en: `${listIn(permits.map(doc), "en")}`, ar: `${listIn(permits.map((x) => L(x.label)), "ar")}` } } }))
         : inLang(tx, msg("lead.planOf.668", { name: { code: `${name(s.importer)}` } }))} ${inLang(tx, msg("lead.planOf.669"))}${then}`,
       primary: { kind: "submit", key: i.key, label: inLang(tx, msg("lead.planOf.670", { proforma: { docType: "PROFORMA" } }), { s }) }, secondary: message(counterpart) };
     // by collection or on open account, the deal first: the seller's proforma states the terms, and its shipping
@@ -2237,7 +2237,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     if (i.type === "PROFORMA" && s.payment === "lc" && me.org.id === s.exporter) {
       const pm = permits.map(doc), pmAr = permits.map((x) => L(x.label));
       return { tone: "do", title: inLang(tx, msg("lead.planOf.666", { proforma: { docType: "PROFORMA" } }), { s }),
-        body: `${pm.length ? inLang(tx, msg("lead.planOf.673", { credit: { docType: "LC" }, name: { code: `${name(s.importer)}` }, part2: { text: { en: `${pm.join(" and ")}`, ar: `${listIn(pmAr, "ar")}` } } }), { s })
+        body: `${pm.length ? inLang(tx, msg("lead.planOf.673", { credit: { docType: "LC" }, name: { code: `${name(s.importer)}` }, part2: { text: { en: `${listIn(pm, "en")}`, ar: `${listIn(pmAr, "ar")}` } } }), { s })
           : inLang(tx, msg("lead.planOf.674", { credit: { docType: "LC" }, name: { code: `${name(s.importer)}` } }), { s })} ${inLang(tx, msg("lead.planOf.675"))}${then}${meanwhile}`,
         primary: { kind: "submit", key: i.key, label: inLang(tx, msg("lead.planOf.670", { proforma: { docType: "PROFORMA" } }), { s }) }, secondary: { kind: "sheet", key: i.key, label: inLang(tx, msg("lead.planOf.665")) } };
     }

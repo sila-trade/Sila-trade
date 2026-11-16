@@ -307,3 +307,28 @@ describe("the history in Arabic names the supplier as \"المورد\" and agree
     expect(proforma).toMatch(/^وردت الفاتورة المبدئية من المورد .*: تُطلب منه /);
   });
 });
+
+describe("the new-file form names each transport document as the library does, never a copy of its own (D677, manual run 6 M79)", () => {
+  it("by road the \"road consignment note (CMR)\", as the list beside it, never \"CMR consignment note\"", async () => {
+    const { transportDoc } = await import("@core/wizard-page");
+    const { docOn } = await import("@core/catalog");
+    expect(transportDoc("land").en).toBe("road consignment note (CMR)");
+    for (const [m, t] of [["sea", "BL"], ["air", "AWB"], ["land", "CMR"]] as const) {
+      const n = docOn({ mode: m, billKind: undefined }, t);
+      expect(transportDoc(m).en.toLowerCase()).toBe(n.en.toLowerCase());
+      expect(transportDoc(m).ar).toBe(n.ar);
+    }
+    // a sea waybill, a charter party bill, a multimodal bill: as the file will ask them
+    expect(transportDoc("sea", "swb").ar).toBe(docOn({ mode: "sea", billKind: "swb" }, "BL").ar);
+  });
+});
+
+describe("documents' names listed: each after the first in lower case, and lists joined by the list builder only (D678, manual run 6 M80, M81)", () => {
+  it("the supplier's order lists \"Proforma invoice, commercial invoice, packing list, …\"", async () => {
+    const { orderAnswerCard } = await import("@core/party-cards");
+    const id = open();
+    const docs = orderAnswerCard(st, file(id)).docs!.value.en;
+    expect(docs).toMatch(/^Proforma invoice, commercial invoice/);
+    expect(docs.split(", ").slice(1).every((x) => /^[a-z]/.test(x) || /^[A-Z]{2,}/.test(x))).toBe(true);
+  });
+});

@@ -56,7 +56,7 @@ export function agencyOf(it: Pick<ChecklistItem, "type" | "agencies">): Bi | und
     const and = (xs: string[]) => listIn(xs, "en");
     // a body named once stays as the tariff names it ("the Public Authority for Food and Nutrition (PAFN)")
     const names = [...groups.values()].map((g) => (g.all.length === 1 ? g.all[0] : g.en.length ? { en: `${g.base.en} (${and(g.en)})`, ar: `${g.base.ar} (${listIn(g.ar, "ar", { and: false })})` } : g.base));
-    return { en: names.map((n) => n.en).join(" and "), ar: listIn(names.map((n) => n.ar), "ar") };
+    return { en: listIn(names.map((n) => n.en), "en"), ar: listIn(names.map((n) => n.ar), "ar") };
   }
   return AGENCY[it.type];
 }
@@ -82,7 +82,7 @@ export function whenOf(r: Rule): Bi {
     w.origin === "gcc" ? "GCC origin" : w.origin === "non_gcc" ? "Non-GCC origin" : "",
     w.from === "gcc" ? "Leaving from a GCC country" : "",
     w.incoterms?.join(" / "),
-    goodsEn.length ? `Goods ${goodsEn.join(" or ")}${before ? ` (before the codes are known: ${before.en})` : ""}` : before?.en,
+    goodsEn.length ? `Goods ${listIn(goodsEn, "en", { or: true })}${before ? ` (before the codes are known: ${before.en})` : ""}` : before?.en,
   ].filter(Boolean).join(" · ");
   const ar = [
     w.modes?.map((m) => MODE[m].ar).join(" / "),

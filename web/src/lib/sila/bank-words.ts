@@ -591,7 +591,7 @@ export function creditChanges(was: Doc, now: Doc): { label: Bi; was: Bi; now: Bi
   const same = (x: string) => b(x, x), none = b("—", "—");
   const amount = (x: Doc) => (x.total === undefined ? none : same(`${x.currency ?? ""} ${x.total.toLocaleString("en", { minimumFractionDigits: 2 })}`.trim()));
   const day = (v?: string) => (v ? b(fmtDate(v, "en"), fmtDate(v, "ar")) : none);
-  const calls = (x: Doc) => (x.calls?.length ? b(listIn(x.calls.map((t) => docOn(null, t).en), "en", { and: false }), listIn(x.calls.map((t) => docOn(null, t).ar), "ar", { and: false })) : none);
+  const calls = (x: Doc) => (x.calls?.length ? b(listIn(x.calls.map((t) => docOn(null, t).en), "en", { things: true, and: false }), listIn(x.calls.map((t) => docOn(null, t).ar), "ar", { and: false })) : none);
   const rows: [Bi, (x: Doc) => Bi, (x: Doc) => string][] = [
     [b("Amount", "المبلغ"), amount, (x) => `${x.currency ?? ""}${x.total ?? ""}`],
     [b("Tolerance on the amount", "التفاوت في المبلغ"), (x) => (x.tolerance ? same(`±${x.tolerance}%`) : none), (x) => String(x.tolerance ?? "")],

@@ -49,7 +49,7 @@ export function customsCardWords(st: Pick<State, "orgs" | "docs">, s: Shipment, 
     viewed: last ? b(`${countOf("time", views.length).en}, last ${relDays(last, "en", now)}`, `${countOf("time", views.length).ar}، آخرها ${relDays(last, "ar", now)}`) : b("not yet", "ليس بعد"),
     // an agency gets the file at its own milestone, later than the post: when, for each one it hasn't reached
     agencyWhen: s.customs.shared ? agencies.filter((o) => !s.customs.agencies?.includes(o.id)).map(agencyWhen) : [],
-    alsoSeen: atCustoms(s) && agencies.length && !canShare ? b(`Also seen${arrived ? "" : " before arrival"} by ${agencies.map((o) => govName(o).en).join(" and ")}, for ${agencies.length > 1 ? "their" : "its"} release of the goods`, `تطّلع عليه أيضاً${arrived ? "" : " قبل الوصول"} ${listIn(agencies.map((o) => govName(o).ar), "ar")} لإفراجها عن البضاعة`) : undefined,
+    alsoSeen: atCustoms(s) && agencies.length && !canShare ? b(`Also seen${arrived ? "" : " before arrival"} by ${listIn(agencies.map((o) => govName(o).en), "en")}, for ${agencies.length > 1 ? "their" : "its"} release of the goods`, `تطّلع عليه أيضاً${arrived ? "" : " قبل الوصول"} ${listIn(agencies.map((o) => govName(o).ar), "ar")} لإفراجها عن البضاعة`) : undefined,
     // what goes with it: the documents in now that the post and the agencies use
     theySee: names("en").length ? b(`They see ${listIn(names("en"), "en")}. Documents that come in later follow as the file sends them.`, `يطّلعون على ${listIn(names("ar"), "ar")}، وتلحقها المستندات التي تصل لاحقاً.`) : undefined };
 }

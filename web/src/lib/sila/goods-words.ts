@@ -219,7 +219,7 @@ export const openingWords = {
   creditCopy: (ref: string, file: string): Bi => b(`Your copy of letter of credit ${ref} goes on the file from ${file}, with the bank that issued it. What that file drew on it comes off what it has left.`, `تُضاف نسختكم من الاعتماد ${ref} إلى الملف من ${file} مع البنك الذي أصدره، ويُخصم مما تبقّى منه ما سُحب عليه في ذلك الملف.`),
   /** the credit asked for with the proforma; the permits the goods need before they ship applied for first */
   creditAsked: (permits: Bi[]): Bi => permits.length
-    ? b(`With the supplier's proforma invoice, apply for the ${permits.map((x) => lowerFirst(x.en)).join(" and ")}, then ask your bank for the letter of credit from the file: it uploads it through its own link.`, `بفاتورة المورد المبدئية اطلبوا ${listIn(permits.map((x) => x.ar), "ar")}، ثم اطلبوا من بنككم الاعتماد المستندي من الملف، فيرفعه عبر رابطه الخاص.`)
+    ? b(`With the supplier's proforma invoice, apply for the ${listIn(permits.map((x) => lowerFirst(x.en)), "en")}, then ask your bank for the letter of credit from the file: it uploads it through its own link.`, `بفاتورة المورد المبدئية اطلبوا ${listIn(permits.map((x) => x.ar), "ar")}، ثم اطلبوا من بنككم الاعتماد المستندي من الملف، فيرفعه عبر رابطه الخاص.`)
     : b("With the supplier's proforma invoice, ask your bank for the letter of credit from the file: it uploads it through its own link.", "بفاتورة المورد المبدئية اطلبوا من بنككم الاعتماد المستندي من الملف، فيرفعه عبر رابطه الخاص."),
   appointed: (broker: string): Bi => b(`Your appointment of ${broker} covers this shipment. Once it accepts, it gets the file and prepares the declaration from the checked documents.`, `يغطّي تفويضكم لـ${broker} هذه الشحنة، وعند قبوله يصله الملف ويُعدّ البيان من المستندات المفحوصة.`) };
 

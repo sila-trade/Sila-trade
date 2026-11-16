@@ -23,7 +23,7 @@ import type { PageBlock } from "@/lib/sila/page";
 import { collectionInstructionCard, type CollectionInstructionCard } from "@/lib/sila/party-cards";
 import { amendmentCard, collectionCard, collectionStepList, presentedCard, receiptOf, setCard } from "@/lib/sila/bank-card";
 import { useNow, useSay, WithRefs } from "./bits";
-import { tidy, type Bi } from "@/lib/i18n";
+import { tidy, type Bi, listBi } from "@/lib/i18n";
 import { MetaLine, StepList, type Step } from "./steps";
 import { DocModal } from "./paper";
 import { TermHelp } from "./explain";
@@ -596,7 +596,7 @@ function RecordAct({ s, me, set, acts, bare, initial }: { s: Shipment; me: Me; s
           ...(said ? [{ label: pick === "discrepant" ? say(BANK_ACTS_UI.discrepancies) : say(BANK_ACTS_UI.note), value: said }] : []),
           ...(pick === "discrepant" && disposal ? [{ label: say(BANK_ACTS_UI.theDocuments), value: L(DISPOSAL[disposal]) }] : []),
           ...(pick === "accepted" && maturity ? [{ label: say(BANK_ACTS_UI.maturesOn), value: fmtDate(maturity, lang) }] : []),
-          ...(sent.length ? [{ label: say(BANK_ACTS_UI.returnedForCorrection), value: sent.map((id) => L(docAs(s, st.docs[id]) ?? { en: id, ar: id })).join(say(BANK_ACTS_UI.text)) }] : []),
+          ...(sent.length ? [{ label: say(BANK_ACTS_UI.returnedForCorrection), value: L(listBi(sent.map((id) => docAs(s, st.docs[id]) ?? { en: id, ar: id }), { things: true, and: false })) }] : []),
         ]}
         confirmLabel={say(BANK_ACTS_UI.signAndRecord)}
         onSigned={() => { recordBankAct(me.actor, s.id, set.id, pick, ref, said, sent, { ...(pick === "discrepant" && disposal ? { disposal } : {}), ...(pick === "accepted" && maturity ? { maturity: new Date(`${maturity}T12:00:00Z`).toISOString() } : {}) }); setSigning(false); setRef(""); setNote(""); setBack([]); setMaturity(""); setDisposal(null); }} />

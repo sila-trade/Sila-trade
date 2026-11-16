@@ -1,5 +1,5 @@
-import type { Bi } from "../i18n";
-import { billOn, COUNTRY, GCC, originGroup, PAYMENTS, POSTS } from "./catalog";
+import { type Bi, lowerFirst } from "../i18n";
+import { COUNTRY, docOn, GCC, originGroup, PAYMENTS, POSTS, transportRowType } from "./catalog";
 import { creditsToDraw } from "./policy";
 import { agentAtOpening, agentRoleOf, barredOrigin, buildChecklist, forwarderAsks, goodsOf, partnersOf, ruleApplies, rulesAt, standInLines, supplierChoices, issuerOf, UNNAMED_AGENT } from "./engine";
 import { buyerCarries } from "./incoterms";
@@ -13,14 +13,17 @@ import type { BlKind, ChecklistItem, Financing, Goods, Layer, Mode, Payment, Shi
 // with their fields and decides nothing; the walks and tests read the same.
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
-export const TRANSPORT_DOC: Record<Mode, Bi> = { sea: b("bill of lading", "سند الشحن"), air: b("air waybill", "وثيقة الشحن الجوي"), land: b("CMR consignment note", "سند النقل البري (CMR)") };
 /** The transport document as the form has it so far: by sea, the bill the importer chose (a sea waybill is not a bill of lading). */
 /** The transport document by name: a sea waybill, a charter party bill in bulk, a multimodal bill by road, as the file
- * will ask it (catalog.ts billOn); else the mode's own. */
-export const transportDoc = (m: Mode, bill?: string, kind: { bulk?: boolean; multimodal?: boolean } = {}): Bi =>
-  (m === "sea" && (bill === "swb" || kind.bulk)) || (m === "land" && kind.multimodal)
-    ? billOn({ mode: m, billKind: bill as BlKind | undefined, ...(kind.bulk ? { bulk: true as const } : {}), ...(kind.multimodal ? { multimodal: true as const } : {}) })
-    : TRANSPORT_DOC[m];
+ * will ask it (catalog.ts docOn); else the mode's own. */
+export const transportDoc = (m: Mode, bill?: string, kind: { bulk?: boolean; multimodal?: boolean } = {}): Bi => {
+  // (each mode's document and its name from the catalogue, never a copy of its own: "CMR consignment note" beside "Road
+  // consignment note (CMR)" on one screen, manual run 6, M79)
+  const n = docOn({ mode: m, billKind: bill as BlKind | undefined, ...(kind.bulk ? { bulk: true as const } : {}), ...(kind.multimodal ? { multimodal: true as const } : {}) },
+    transportRowType({ mode: m, ...(kind.multimodal ? { multimodal: true as const } : {}) }));
+  // (a common noun inside the form's sentences: "the road consignment note (CMR) confirms them")
+  return { en: lowerFirst(n.en), ar: n.ar };
+};
 export type Step = "supplier" | "goods" | "deal" | "transport" | "broker";
 export const STEP_NAME: Record<Step, Bi> = { supplier: b("Supplier", "المورد"), goods: b("Goods", "البضاعة"), deal: b("Deal", "الصفقة"), transport: b("Transport", "النقل"), broker: b("Broker", "المخلّص") };
 /** The payments a shipment from several suppliers goes under: no credit or collection (one beneficiary, one drawer). */

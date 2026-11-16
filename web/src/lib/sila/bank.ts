@@ -334,7 +334,7 @@ export function againstTerms(st: Pick<State, "docs"> & Partial<Pick<State, "orgs
   if (set) {
     const gone = notIn(st, s, set.docs), n = bankCalls(st, s).length;
     rows.push({ label: b("Documents called for", "المستندات المطلوبة"), ok: !gone.length,
-      detail: gone.length ? b(`Not in this set: ${listIn(gone.map((t) => docOn(s, t).en), "en", { and: false })}`, `ليست في هذه المجموعة: ${listIn(gone.map((t) => docOn(s, t).ar), "ar", { and: false })}`)
+      detail: gone.length ? b(`Not in this set: ${listIn(gone.map((t) => lowerFirst(docOn(s, t).en)), "en", { and: false })}`, `ليست في هذه المجموعة: ${listIn(gone.map((t) => docOn(s, t).ar), "ar", { and: false })}`)
         : k?.calls ? b(`All ${n} that ${k.ref} calls for`, `كل المستندات التي يطلبها ${k.ref} (${n})`) : b(`All ${n} usually called for`, `كل المستندات المطلوبة عادةً (${n})`), docs: [] });
   }
   // the amount: an invoice may not exceed the credit, and is made out in its currency (UCP 600 Art. 18 a)

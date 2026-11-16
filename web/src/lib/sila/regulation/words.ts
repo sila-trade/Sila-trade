@@ -24,7 +24,7 @@ export function triggerText(t: Trigger): Bi {
     : t.origin === "arab" ? b("goods of an Arab State", "بضائع منشؤها دولة عربية") : b("goods of neither a GCC nor an Arab State", "بضائع من غير دول المجلس والدول العربية");
   if ("country" in t) { const n = t.country.map((c) => COUNTRY[c] ?? b(c, c)); return b(`goods of ${listIn(n.map((x) => x.en), "en", { and: false })}`, `بضائع منشؤها ${listIn(n.map((x) => x.ar), "ar", { and: false })}`); }
   if ("from" in t) return b(`from ${fmtDate(t.from, "en")}`, `اعتباراً من ${fmtDate(t.from, "ar")}`);
-  if ("mode" in t) return b(`by ${t.mode.map((m) => MODE[m].en).join(" or ")}`, `عن طريق ${t.mode.map((m) => MODE[m].ar).join(" أو ")}`);
+  if ("mode" in t) return b(`by ${listIn(t.mode.map((m) => MODE[m].en), "en", { or: true })}`, `عن طريق ${t.mode.map((m) => MODE[m].ar).join(" أو ")}`);
   if ("firstImport" in t) return b("the product's first import", "أول استيراد للمنتج");
   if ("not" in t) return b(`not ${triggerText(t.not).en}`, `عدا ${triggerText(t.not).ar}`);
   const parts = ("all" in t ? t.all : t.any).map(triggerText);

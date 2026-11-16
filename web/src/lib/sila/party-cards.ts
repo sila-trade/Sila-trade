@@ -165,7 +165,7 @@ export function orderAnswerCard(st: State, s: Shipment) {
     read: b("Read it, then accept it or decline it. Your documents are asked once you accept.", "اقرؤوه ثم اقبلوه أو اعتذروا عنه. وتُطلب منكم مستنداتكم بعد قبوله."),
     rows: rows.filter((r) => !!r.value?.en),
     goods: { label: b("Goods", "البضاعة"), lines: own.map((l) => { const kw = lineOf(l.hs); return { code: dotted(l.hs), name: kw ? lineName(kw) : l.desc }; }) },
-    docs: mine.length ? { label: b("Your documents", "مستنداتكم"), value: listBi(mine.map((i) => orderedAs(s, i)), { and: false }) } : undefined,
+    docs: mine.length ? { label: b("Your documents", "مستنداتكم"), value: listBi(mine.map((i) => orderedAs(s, i)), { things: true, and: false }) } : undefined,
     acts: { accept: b("Accept the order", "اقبلوا الطلب"), decline: UI.declineIt, confirm: b("Decline the order", "اعتذروا عن الطلب"), cancel: UI.cancel },
   };
 }

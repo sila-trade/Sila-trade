@@ -1256,7 +1256,7 @@ function weightMismatch(s: Pick<Shipment, "mode" | "billKind">, all: Doc[]): Bi 
   const kgOff = kgs.length > 1 && !kgAgree(Math.max(...kgs), Math.min(...kgs)), pkOff = new Set(pks).size > 1;
   const ds = all.filter((d) => (kgOff && kgOf(d) > 0) || (pkOff && pkOf(d) > 0));
   const says = (d: Doc) => ({
-    en: [kgOff && kgOf(d) ? `${fmt(kgOf(d))} kg` : "", pkOff && pkOf(d) ? `${fmt(pkOf(d))} packages` : ""].filter(Boolean).join(" and "),
+    en: listIn([kgOff && kgOf(d) ? `${fmt(kgOf(d))} kg` : "", pkOff && pkOf(d) ? `${fmt(pkOf(d))} packages` : ""].filter(Boolean), "en"),
     ar: listIn([kgOff && kgOf(d) ? `${fmt(kgOf(d))} كغ` : "", pkOff && pkOf(d) ? `${fmt(pkOf(d))} طرداً` : ""].filter(Boolean), "ar"),
   });
   const name = (d: Doc) => ({ en: docOn(s, d.type).en.replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase()), ar: docOn(s, d.type).ar });
@@ -1271,10 +1271,10 @@ function weightMismatch(s: Pick<Shipment, "mode" | "billKind">, all: Doc[]): Bi 
   }
   const rest = ds.filter((d) => d !== odd), ref = rest[0];
   const dkg = kgOff && kgOf(odd) && kgOf(ref) ? kgOf(odd) - kgOf(ref) : 0, dpk = pkOff && pkOf(odd) && pkOf(ref) ? pkOf(odd) - pkOf(ref) : 0;
-  const diffEn = [dkg ? `${fmt(Math.abs(dkg))} kg ${dkg > 0 ? "more" : "less"}` : "", dpk ? `${countOf("package", Math.abs(dpk)).en} ${dpk > 0 ? "more" : "fewer"}` : ""].filter(Boolean).join(" and ");
+  const diffEn = listIn([dkg ? `${fmt(Math.abs(dkg))} kg ${dkg > 0 ? "more" : "less"}` : "", dpk ? `${countOf("package", Math.abs(dpk)).en} ${dpk > 0 ? "more" : "fewer"}` : ""].filter(Boolean), "en");
   const diffAr = listIn([dkg ? `${dkg > 0 ? "بزيادة" : "بنقص"} ${fmt(Math.abs(dkg))} كغ` : "", dpk ? `${dpk > 0 ? "بزيادة" : "بنقص"} ${countOf("package", Math.abs(dpk), "of").ar}` : ""].filter(Boolean), "ar");
   return {
-    en: `The ${name(odd).en} states ${says(odd).en}, while the ${rest.map((d) => name(d).en).join(" and ")} state ${says(ref).en}. That is ${diffEn}.`,
+    en: `The ${name(odd).en} states ${says(odd).en}, while the ${listIn(rest.map((d) => name(d).en), "en")} state ${says(ref).en}. That is ${diffEn}.`,
     ar: `الوارد في ${name(odd).ar} ${says(odd).ar}، بينما الوارد في ${listIn(rest.map((d) => name(d).ar), "ar")} ${says(ref).ar}، أي ${diffAr}.`,
   };
 }
@@ -1648,7 +1648,7 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
     ];
     checks.push({ key: "invoice-maker", label: b("Invoice names the maker, each batch and its dates", "الفاتورة تذكر الشركة المصنعة وكل تشغيلة وتواريخها"), state: gaps.length ? "warn" : "pass",
       detail: gaps.length
-        ? b(`The Ministry of Health releases medical, health and cosmetic products on an invoice that gives ${gaps.map((g) => g.en).join(" and ")}`, `تُفرج وزارة الصحة عن المنتجات الطبية والصحية ومستحضرات التجميل على فاتورة تذكر ${listIn(gaps.map((g) => g.ar), "ar")}`)
+        ? b(`The Ministry of Health releases medical, health and cosmetic products on an invoice that gives ${listIn(gaps.map((g) => g.en), "en")}`, `تُفرج وزارة الصحة عن المنتجات الطبية والصحية ومستحضرات التجميل على فاتورة تذكر ${listIn(gaps.map((g) => g.ar), "ar")}`)
         : b(medical.length ? `${maker}; batches ${listIn(medical.map((x) => x.l.batch), "en", { and: false })}` : maker!, medical.length ? `${maker}؛ التشغيلات ${listIn(medical.map((x) => x.l.batch), "ar", { and: false })}` : maker!),
       docs: [inv.id] });
   }

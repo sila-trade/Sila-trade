@@ -18,7 +18,7 @@ import { canNameBroker, canSetDistribution, releaseTargets } from "@/lib/sila/po
 import { NameBank, RecordBankRelease, RecordGuarantee, ReturnGuarantee } from "./bank-space";
 import { NameSupplier } from "./name-supplier";
 import { NameBroker } from "./name-broker";
-import { tidy } from "@/lib/i18n";
+import { tidy, listBi } from "@/lib/i18n";
 import type { Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { btn, cx, Switch } from "../ui";
@@ -192,7 +192,7 @@ function AutoSend({ s, me }: { s: Shipment; me: Me }) {
             <details className="mt-1">
               <summary className="cursor-pointer text-accent-text">{say(T_NEXT_STEP_UI.whatEachGets)}</summary>
               <ul className="mt-1 space-y-0.5 text-muted">
-                {route.map((x) => <li key={x.org}><span className="text-fg">{L(partyLabel(me.st, s, x.org))}</span>: {x.types.map((t) => L(docOn(s, t))).join(say(T_NEXT_STEP_UI.text))}</li>)}
+                {route.map((x) => <li key={x.org}><span className="text-fg">{L(partyLabel(me.st, s, x.org))}</span>: {L(listBi(x.types.map((t) => docOn(s, t)), { things: true, and: false }))}</li>)}
               </ul>
             </details>
           )}

@@ -102,10 +102,10 @@ const when = (o: Order) => {
   const w = o.when;
   if (!w) return "always";
   const parts = [
-    w.payment && (w.payment.length === 4 && !w.payment.includes("ncv") ? "a sale, whatever the payment" : `paid ${w.payment.map((p) => ({ advance: "in advance", open: "on open account", cad: "by collection", lc: "by credit", ncv: "nothing (no commercial value)" })[p]).join(" or ")}`),
-    w.collection && `against ${w.collection.map((x) => (x === "dp" ? "payment" : "acceptance")).join(" or ")}`,
-    w.mode && `by ${w.mode.map((m) => (m === "land" ? "road" : m)).join(" or ")}`,
-    w.bill && `${w.bill.map((b) => ({ paper: "a paper bill", swb: "a sea waybill", ebl: "an eBL" })[b]).join(" or ")}`,
+    w.payment && (w.payment.length === 4 && !w.payment.includes("ncv") ? "a sale, whatever the payment" : `paid ${listIn(w.payment.map((p) => ({ advance: "in advance", open: "on open account", cad: "by collection", lc: "by credit", ncv: "nothing (no commercial value)" })[p]), "en", { or: true })}`),
+    w.collection && `against ${listIn(w.collection.map((x) => (x === "dp" ? "payment" : "acceptance")), "en", { or: true })}`,
+    w.mode && `by ${listIn(w.mode.map((m) => (m === "land" ? "road" : m)), "en", { or: true })}`,
+    w.bill && `${listIn(w.bill.map((b) => ({ paper: "a paper bill", swb: "a sea waybill", ebl: "an eBL" })[b]), "en", { or: true })}`,
     w.books && (w.books[0] === "buyer" ? "the importer's forwarder books" : "the seller books"),
     w.guarantee && "the goods taken against the bank's shipping guarantee",
     w.drawn === false && "not a further shipment under a credit on another file",
