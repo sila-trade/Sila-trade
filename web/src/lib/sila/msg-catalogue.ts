@@ -983,7 +983,7 @@ export const MESSAGES = {
   "lead.planOf.343": { en: "Waiting for {paperWhat} from {seller}", ar: "بانتظار {paperWhat} من {seller}", p: { paperWhat: "text", seller: "code" }, moved: true },
   "lead.planOf.344": { en: "Waiting for {owns} original certificates", ar: "بانتظار أصول شهادات {owns}", p: { owns: "text" }, moved: true },
   "lead.planOf.345": { en: "Waiting for the eBL from {name}", ar: "بانتظار سند الشحن الإلكتروني من {name}", p: { name: "code" }, moved: true },
-  "lead.planOf.346": { en: "The seller {part2} {countOf}{under}, and their scans are here. They count as received once {part3}.", ar: "{part2} البائع {countOf}{under}، وصورها هنا. وتُعدّ مستلمة حين {part3}.", p: { part2: "text", countOf: "text", under: "code", part3: "text" }, moved: true },
+  "lead.planOf.346": { en: "The seller {part2} {countOf}{under}, and their scans are here. They count as received once {eblIn, select, yes {the original certificates reach you} other {the eBL reaches you{length, select, yes {, and the original certificates are in} other {}}}}.", ar: "{part2} البائع {countOf}{under}، وصورها هنا. وتُعدّ مستلمة حين {eblIn, select, yes {تصلكم أصول الشهادات} other {يصلكم سند الشحن الإلكتروني{length, select, yes {، وتصل أصول الشهادات} other {}}}}.", p: { part2: "text", countOf: "text", under: "code", eblIn: "key", length: "key" }, moved: true },
   "lead.planOf.347": { en: "Record the originals received", ar: "سجّلوا استلام الأصول", moved: true },
   "lead.planOf.348": { en: "Waiting for {owns} originals", ar: "بانتظار أصول {owns}", p: { owns: "text" }, moved: true },
   "lead.planOf.349": { en: "The seller {part2} {countOf}{under}, and their scans are here. Record the originals here once they reach you.", ar: "{part2} البائع {countOf}{under}، وصورها هنا. سجّلوا استلام الأصول هنا عند وصولها.", p: { part2: "text", countOf: "text", under: "code" }, moved: true },
@@ -1178,7 +1178,7 @@ export const MESSAGES = {
   "lead.planOf.538": { en: "The {part2} names it as consignee. The carrier delivers to {to} on the bank's release{after}.", ar: "يذكر {part2} البنك مرسلاً إليه. يسلّم الناقل {to} بناءً على إفراج البنك{after}.", p: { part2: "text", to: "text", after: "code" }, moved: true },
   "lead.planOf.539": { en: "The {part2} names it as consignee. {agentName} issues the {order} on the bank's release for {to}{after}.", ar: "يذكر {part2} البنك مرسلاً إليه. يصدر {agentName} {order} بناءً على إفراج البنك {to}{after}.", p: { part2: "text", agentName: "text", to: "text", after: "code", order: "docType" }, moved: true },
   "lead.planOf.540": { en: "Waiting for {name} to transfer the eBL", ar: "بانتظار نقل {name} لسند الشحن الإلكتروني", p: { name: "code" }, moved: true },
-  "lead.planOf.541": { en: "It holds title until it is paid, then transfers the eBL {part2}. The eBL is then surrendered to {agentName} for the {order}.", ar: "يحتفظ المورد بالملكية حتى يُدفع له، ثم ينقل سند الشحن {part2}. ثم يُسلَّم السند إلى {agentName} ل{order}.", p: { part2: "text", agentName: "code", order: "docType" }, moved: true },
+  "lead.planOf.541": { en: "It holds title until it is paid, then transfers the eBL {isImporter, select, yes {to you} other {to {importer}}}. The eBL is then surrendered to {agentName} for the {order}.", ar: "يحتفظ المورد بالملكية حتى يُدفع له، ثم ينقل سند الشحن {isImporter, select, yes {إليكم} other {إلى {importer}}}. ثم يُسلَّم السند إلى {agentName} ل{order}.", p: { agentName: "code", order: "docType", isImporter: "key", importer: "code" }, moved: true },
   "lead.planOf.542": { en: "Waiting for {name} to surrender the eBL", ar: "بانتظار تسليم {name} لسند الشحن الإلكتروني", p: { name: "code" }, moved: true },
   "lead.planOf.543": { en: "{agentName} issues the {order} once it is surrendered.", ar: "يصدر {agentName} {order} بعد تسليمه.", p: { agentName: "text", order: "docType" }, moved: true },
   "lead.planOf.544": { en: "{name} surrendered it for delivery on {day}. The {order} follows its acceptance.", ar: "سلّمه {name} لاستلام البضاعة في {day}. ويتبع {order} قبوله.", p: { name: "text", day: "text", order: "docType" }, moved: true },
@@ -1361,7 +1361,7 @@ export const MESSAGES = {
   "lead.planOf.720": { en: "An eBL is issued only between companies Sila has verified. {part2}, and meanwhile {name} may change the bill to paper or to a {waybill}.", ar: "لا يصدر سند الشحن الإلكتروني إلا بين شركات وثّقتها صلة. {part2}، ويجوز لـ{name} في الأثناء تغيير سند الشحن إلى سند ورقي أو إلى {waybill}.", p: { part2: "text", name: "code", waybill: "docType" }, moved: true },
   "lead.planOf.721": { en: "Finish the draft eBL and send it to {name}", ar: "أكملوا مسودة سند الشحن الإلكتروني وأرسلوها إلى {name}", p: { name: "code" }, moved: true },
   "lead.planOf.722": { en: "Draft the eBL in Sila", ar: "أعدّوا سند الشحن الإلكتروني في صلة", moved: true },
-  "lead.planOf.723": { en: "It is pre-filled from this file. Add the vessel, voyage, containers and seals, send the draft {part2}to check, and issue the eBL once the goods are on board.{due}", ar: "المسودة معبّأة مسبقاً من هذا الملف. أضيفوا السفينة والرحلة والحاويات والأختام، وأرسلوا المسودة {part2}لمراجعتها، وأصدروا سند الشحن بعد شحن البضاعة.{due}", p: { part2: "text", due: "code" }, moved: true },
+  "lead.planOf.723": { en: "It is pre-filled from this file. Add the vessel, voyage, containers and seals, send the draft {f, select, yes {} other {to {shipper} }}to check, and issue the eBL once the goods are on board.{due}", ar: "المسودة معبّأة مسبقاً من هذا الملف. أضيفوا السفينة والرحلة والحاويات والأختام، وأرسلوا المسودة {f, select, yes {} other {إلى {shipper} }}لمراجعتها، وأصدروا سند الشحن بعد شحن البضاعة.{due}", p: { due: "code", f: "key", shipper: "code" }, moved: true },
   "lead.planOf.724": { en: "{name} asked for a change", ar: "طلب {name} تعديلاً", p: { name: "code" }, moved: true },
   "lead.planOf.725": { en: "{asked, select, yes {\"{replace}.\" } other {}}Make it on the draft and send it back to check.", ar: "{asked, select, yes {«{replace}». } other {}}أجروه على المسودة وأعيدوها للمراجعة.", p: { replace: "code", asked: "key" }, moved: true },
   "lead.planOf.726": { en: "{name} is checking the draft", ar: "يراجع {name} المسودة", p: { name: "code" }, moved: true },
@@ -1457,7 +1457,7 @@ export const MESSAGES = {
   "lead.planOf.807": { en: "{name} sends them by courier.", ar: "يرسلها {name} بالبريد السريع.", p: { name: "text" }, moved: true },
   "lead.planOf.808": { en: "{where} {name} gives you one, endorsed, to collect the {order} from {part2}.", ar: "{where} ويعطيكم المستورد {name} أحدها مظهّراً لاستلام {order} من {part2}.", p: { where: "code", name: "code", part2: "code", order: "docType" }, moved: true },
   "lead.planOf.809": { en: "Waiting for {doc}", ar: "بانتظار {doc}", p: { doc: "code" }, moved: true },
-  "lead.planOf.810": { en: "{part2} for it with {owns} {part3} once that is in. {due}.", ar: "{part2} بطلبها بموجب {owns} من {part3} بعد وصوله. {due}.", p: { part2: "text", owns: "text", part3: "text", due: "code" }, moved: true },
+  "lead.planOf.810": { en: "{id, select, yes {You apply} other {{owner} applies}} for it with {owns} {part3} once that is in. {due}.", ar: "{id, select, yes {تتقدّم} other {يتقدّم {owner}}} بطلبها بموجب {owns} من {part3} بعد وصوله. {due}.", p: { owns: "text", part3: "text", due: "code", id: "key", owner: "code" }, moved: true },
   "lead.planOf.811": { en: "Issued when the goods are loaded{etd, select, none {} other {, around {etd}}}. {name} issues it in Sila. There is nothing for you to do until then.", ar: "يصدر عند تحميل البضاعة{etd, select, none {} other { نحو {etd}}}، ويصدره {name} في صلة. لا شيء مطلوب منكم حتى ذلك الحين.", p: { name: "code", etd: "date" }, moved: true },
   "lead.planOf.812": { en: "Issued when the goods are loaded{etd, select, none {} other {, around {etd}}}. {name} sends it. There is nothing for you to do until then.", ar: "يصدر عند تحميل البضاعة{etd, select, none {} other { نحو {etd}}}، ويرسله {name}. لا شيء مطلوب منكم حتى ذلك الحين.", p: { name: "code", etd: "date" }, moved: true },
   "lead.planOf.813": { en: "Issued by the airline when the goods are booked on a flight{etd, select, none {} other {, around {etd}}}. {name} adds it here. There is nothing for you to do until then.", ar: "تصدرها شركة الطيران عند حجز البضاعة على رحلة{etd, select, none {} other { نحو {etd}}}، ويضيفها {name} هنا. لا شيء مطلوب منكم حتى ذلك الحين.", p: { name: "code", etd: "date" }, moved: true },
@@ -1465,12 +1465,12 @@ export const MESSAGES = {
   "lead.planOf.815": { en: "Issued when the goods are loaded{etd, select, none {} other {, around {etd}}}. {name} names the shipping line or its forwarder, which issues it in Sila. There is nothing for you to do until then.", ar: "يصدر عند تحميل البضاعة{etd, select, none {} other { نحو {etd}}}. يسمّي {name} الخط الملاحي أو وكيل شحنه ليصدره في صلة. لا شيء مطلوب منكم حتى ذلك الحين.", p: { name: "code", etd: "date" }, moved: true },
   "lead.planOf.816": { en: "Issued when the goods are loaded{etd, select, none {} other {, around {etd}}}. {name} sends it, or names the shipping line or its forwarder to send it. There is nothing for you to do until then.", ar: "يصدر عند تحميل البضاعة{etd, select, none {} other { نحو {etd}}}. يرسله {name}، أو يسمّي الخط الملاحي أو وكيل شحنه ليرسله. لا شيء مطلوب منكم حتى ذلك الحين.", p: { name: "code", etd: "date" }, moved: true },
   "lead.planOf.817": { en: "{name} issues it when the goods arrive{eta, select, none {} other {, around {eta}}}, once its charges are settled. It is issued against {deliveredAgainst}.", ar: "يصدره {name} عند وصول البضاعة{eta, select, none {} other { نحو {eta}}}، بعد تسوية رسومه. ويُصدَر مقابل {deliveredAgainst}.", p: { name: "text", deliveredAgainst: "text", eta: "date" }, moved: true },
-  "lead.planOf.818": { en: "{part2} issues it when the goods arrive{eta, select, none {} other {, around {eta}}}. {part4}", ar: "يصدره {part2} عند وصول البضاعة{eta, select, none {} other { نحو {eta}}}. {part4}", p: { part2: "text", part4: "text", eta: "date" }, moved: true },
+  "lead.planOf.818": { en: "{part2} issues it when the goods arrive{eta, select, none {} other {, around {eta}}}. {isBroker, select, yes {Collect it then and add it here.} other {{broker} collects it.}}", ar: "يصدره {part2} عند وصول البضاعة{eta, select, none {} other { نحو {eta}}}. {isBroker, select, yes {استلموه حينها وأضيفوه هنا.} other {يستلمه {broker}.}}", p: { part2: "text", eta: "date", isBroker: "key", broker: "code" }, moved: true },
   "lead.planOf.819": { en: "Every document is in", ar: "كل المستندات مقدّمة", moved: true },
   "lead.planOf.820": { en: "{broker} has approved the declaration and is filing it in the customs system.", ar: "اعتمد {broker} البيان ويقدّمه في النظام الجمركي.", p: { broker: "code" }, moved: true },
   "lead.planOf.821": { en: "{broker} declares it in the customs system before the truck reaches the border.", ar: "يقدّم {broker} البيان في النظام الجمركي قبل وصول الشاحنة إلى المنفذ.", p: { broker: "code" }, moved: true },
   "lead.planOf.822": { en: "{broker} declares it in the customs system.", ar: "يقدّم {broker} البيان في النظام الجمركي.", p: { broker: "code" }, moved: true },
-  "lead.planOf.823": { en: "{broker} declares it in the customs system{part2}.", ar: "يقدّم {broker} البيان في النظام الجمركي{part2}.", p: { broker: "code", part2: "text" }, moved: true },
+  "lead.planOf.823": { en: "{broker} declares it in the customs system{now, select, yes { when the goods arrive on {eta}} other {}}.", ar: "يقدّم {broker} البيان في النظام الجمركي{now, select, yes { عند وصول البضاعة في {eta}} other {}}.", p: { broker: "code", now: "key", eta: "date" }, moved: true },
   // ---------------------------------------------------------------- counts
   // A count of a thing, every count Sila says: one message per counted noun (count-words.ts countOf), so no sentence
   // counts in a language by hand. Arabic: one and two have their own words, three to ten the plural, eleven to
@@ -3534,6 +3534,34 @@ export const MESSAGES = {
   "ending.endingOf.3": { en: "{v}'s results", ar: "نتائج {v}", p: { v: "text" }, moved: true },
   "ending.endingOf.4": { en: "{v}: Refused", ar: "{v}: مرفوضة", p: { v: "text" }, moved: true },
   "ending.endingOf.5": { en: "{v}: Released", ar: "{v}: أُفرج عنها", p: { v: "text" }, moved: true },
+
+
+  // ---------------------------------------------------------------- filing.ts, more as it says each
+  "filing.dutySaid.1": { en: "None, paid at the first point of entry{at2, select, yes {, {at}} other {}}, declaration {number}", ar: "لا رسوم: سُدّدت في منفذ الدخول الأول{at2, select, yes {، {at}} other {}}، البيان {number}", p: { at: "text", number: "code", at2: "key" }, moved: true },
+  "filing.dutySaid.2": { en: "On the value the repair added alone ({named} {ref})", ar: "على ما أضافه الإصلاح من قيمة فقط ({named} {ref})", p: { named: "text", ref: "code" } },
+  "filing.dutySaid.3": { en: "None, under {named} {ref}", ar: "لا رسوم، بموجب {named} {ref}", p: { named: "text", ref: "code" } },
+  "filing.sheetRows.1": { en: "In the {rule} price", ar: "ضمن سعر {rule}", p: { rule: "code" }, moved: true },
+  "filing.sheetRows.2": { en: "({source}, {date})", ar: "({source}، {date})", p: { source: "code", date: "date" }, moved: true },
+  "filing.sheetRows.3": { en: "certificate {cert}", ar: "الشهادة {cert}", p: { cert: "code" }, moved: true },
+  "filing.sheetRows.4": { en: "Commercial samples, value up to SAR {uS} (GCC Common Customs Law Art. 104 bis)", ar: "عينات تجارية لا تتجاوز قيمتها {uS} ريال سعودي (قانون الجمارك الموحد، المادة 104 مكرر)", p: { uS: "code" }, moved: true },
+
+  // ---------------------------------------------------------------- limits.ts, more as it says each
+  "limits.overLimit.1": { en: "Sila takes up to {lines} lines on one document: add the rest as a further invoice.", ar: "تقبل صلة حتى {lines} بند في المستند الواحد: أضيفوا الباقي فاتورةً أخرى.", p: { lines: "code" }, moved: true },
+  "limits.overLimit.2": { en: "Line {bad}: packages are a whole number.", ar: "البند {bad}: عدد الطرود عدد صحيح.", p: { bad: "code" }, moved: true },
+  "limits.overLimit.3": { en: "Sila takes up to {batches} batch numbers on one certificate.", ar: "تقبل صلة حتى {batches} رقم دفعة في الشهادة الواحدة.", p: { batches: "code" }, moved: true },
+  "limits.overLimit.4": { en: "A batch number is up to {count}: check \"{slice}…\".", ar: "رقم الدفعة حتى {count}: راجعوا «{slice}…».", p: { count: "msg", slice: "code" }, moved: true },
+  "limits.overLimit.5": { en: "Sila takes up to {models} models on one document.", ar: "تقبل صلة حتى {models} طرازاً في المستند الواحد.", p: { models: "code" }, moved: true },
+  "limits.overLimit.6": { en: "A model is up to {count}: check \"{slice}…\".", ar: "اسم الطراز حتى {count}: راجعوا «{slice}…».", p: { count: "msg", slice: "code" }, moved: true },
+  "limits.overLimit.7": { en: "The test report's number is up to {count}.", ar: "رقم تقرير الاختبار حتى {count}.", p: { count: "msg" } },
+  "limits.overLimit.8": { en: "Sila takes up to {count} a credit calls for.", ar: "تقبل صلة حتى {count} يطلبها الاعتماد.", p: { count: "msg" } },
+  "limits.overLimit.9": { en: "The cover is between {coverMin}% and {coverMax}% of the value.", ar: "نسبة التغطية بين {coverMin}% و{coverMax}% من القيمة.", p: { coverMin: "code", coverMax: "code" }, moved: true },
+  "limits.overLimit.10": { en: "The period for presentation is a whole number of days, {presentationMin} to {presentationMax}.", ar: "مدة التقديم عدد صحيح من الأيام، من {presentationMin} إلى {presentationMax}.", p: { presentationMin: "code", presentationMax: "code" }, moved: true },
+  "limits.overLimit.11": { en: "The tolerance is 0% to {toleranceMax}%.", ar: "نسبة التفاوت من 0% إلى {toleranceMax}%.", p: { toleranceMax: "code" }, moved: true },
+
+  // ---------------------------------------------------------------- plan.ts, more as it says each
+  "lead.planOf.889": { en: "{start, select, yes {Due} other {due}} before the goods ship", ar: "الموعد قبل شحن البضاعة", p: { start: "key" } },
+  "lead.planOf.890": { en: "{start, select, yes {Due} other {due}} before the goods arrive", ar: "الموعد قبل وصول البضاعة", p: { start: "key" } },
+  "lead.planOf.891": { en: "{start, select, yes {Due} other {due}} within the free time after arrival", ar: "الموعد خلال المهلة المجانية بعد الوصول", p: { start: "key" } },
 } as const satisfies Record<string, MsgEntry>;
 
 export type MsgId = keyof typeof MESSAGES;

@@ -1,4 +1,4 @@
-import { msg, renderBi } from "./msg";
+import { msg, renderBi, inLang } from "./msg";
 import { fmtAmount, fmtDate, fmtFils, fmtMoney, fmtNum } from "../format";
 import { HOME } from "./home";
 import { withVersion } from "./doc-words";
@@ -130,7 +130,7 @@ export const ownDuty = (st: State, s: Shipment, w: Words): string | undefined =>
 export function dutySaid(st: State, s: Shipment, { tx, lang }: Words): string | undefined {
   const entry = paidAtEntry(st, s);
   if (entry) { const at = entry.issuedIn ? COUNTRY[entry.issuedIn] : undefined;
-    return tx(`None, paid at the first point of entry${at ? `, ${at.en}` : ""}, declaration ${entry.number}`, `لا رسوم: سُدّدت في منفذ الدخول الأول${at ? `، ${at.ar}` : ""}، البيان ${entry.number}`); }
+    return inLang(tx, msg("filing.dutySaid.1", { at: { text: at ?? { en: "", ar: "" } }, number: { code: `${entry.number}` }, at2: { key: at ? "yes" : "no" } })); }
   const est = sheetDuty(st, s);
   if (!est.each.length) return undefined;
   // commercial samples claimed exempt: none if customs grants it, the duty otherwise (samplesClaim)
@@ -140,9 +140,9 @@ export function dutySaid(st: State, s: Shipment, { tx, lang }: Words): string | 
   // returned after repair, the duty on the value the repair added
   const ex = s.dutyExempt, named = ex ? DUTY_BASIS[ex.basis].name : undefined;
   if (ex?.basis === "repaired") return est.rated ? tx(`${fmtFils(est.kwd, "en")}, on the value the repair added (${inSentence(named!.en)} ${ex.ref})`, `${fmtFils(est.kwd, "ar")}، على ما أضافه الإصلاح من قيمة (${named!.ar} ${ex.ref})`)
-    : tx(`On the value the repair added alone (${inSentence(named!.en)} ${ex.ref})`, `على ما أضافه الإصلاح من قيمة فقط (${named!.ar} ${ex.ref})`);
+    : inLang(tx, msg("filing.dutySaid.2", { named: { text: named!, noun: true }, ref: { code: `${ex.ref}` } }));
   if (ex && named && est.each.some((x) => x.exempt)) {
-    if (est.each.every((x) => x.exempt || x.free)) return tx(`None, under ${inSentence(named.en)} ${ex.ref}`, `لا رسوم، بموجب ${named.ar} ${ex.ref}`);
+    if (est.each.every((x) => x.exempt || x.free)) return inLang(tx, msg("filing.dutySaid.3", { named: { text: named, noun: true }, ref: { code: `${ex.ref}` } }));
     if (!est.rated) return undefined;
     return tx(`${fmtFils(est.kwd, "en")}, the lines exempt under ${inSentence(named.en)} ${ex.ref} left out`, `${fmtFils(est.kwd, "ar")}، دون البنود المعفاة بموجب ${named.ar} ${ex.ref}`);
   }
@@ -198,7 +198,7 @@ export function sheetRows(st: State, s: Shipment, broker: Org, { L, tx, lang }: 
   const cur = inv?.currency?.trim().toUpperCase() || s.currency;
   const rate = cur && cur !== HOME.currency.code && hasRate(cur) ? toKwd(1, cur) : undefined, fx = ratesAsOf();
   const part = (p: ValuePart) => p.state === "in" ? { v: `${p.currency} ${fmtAmount(p.amount ?? 0, p.currency ?? "", lang)}`, from: p.doc }
-    : { v: p.state === "included" ? tx(`In the ${v.rule} price`, `ضمن سعر ${v.rule}`) : p.state === "owed" ? tx("Waiting for the freight invoice", "بانتظار فاتورة الشحن")
+    : { v: p.state === "included" ? inLang(tx, msg("filing.sheetRows.1", { rule: { code: `${v.rule}` } })) : p.state === "owed" ? tx("Waiting for the freight invoice", "بانتظار فاتورة الشحن")
       : p.doc ? tx("Not stated on the insurance document", "غير مذكور في مستند التأمين") : tx("None on the file", "لا يوجد في الملف"), from: p.doc };
   const means = s.mode === "sea" ? [tr?.vessel, tr?.voyage].filter(Boolean).join(" · ")
     : s.mode === "air" ? tr?.flight ?? "" : tr?.plate ?? "";
@@ -267,7 +267,7 @@ export function sheetRows(st: State, s: Shipment, broker: Org, { L, tx, lang }: 
       // how the importer pays the supplier, by the term's name alone: the credit and the banks are the sale's, not customs'
       ...(s.payment ? [{ k: tx("Terms of payment", "شروط الدفع"), v: L(paymentOf(s)!.name) }] : []),
       // (invoices in more than one currency: each with its own rate)
-      ...(v.invoice?.byCurrency ? [{ k: tx("Currencies", "العملات"), v: v.invoice.byCurrency.map((x) => { const r = x.currency !== HOME.currency.code && hasRate(x.currency) ? toKwd(1, x.currency) : undefined; return `${x.currency}${r ? ` · 1 ${x.currency} = ${String(+r.toPrecision(6))} ${tx(HOME.currency.code, HOME.currency.ar)}` : ""}`; }).join(tx("; ", "؛ ")) + (fx ? tx(` (${fx.source}, ${fmtDate(fx.date, "en")})`, ` (${fx.source}، ${fmtDate(fx.date, "ar")})`) : "") }] : [
+      ...(v.invoice?.byCurrency ? [{ k: tx("Currencies", "العملات"), v: v.invoice.byCurrency.map((x) => { const r = x.currency !== HOME.currency.code && hasRate(x.currency) ? toKwd(1, x.currency) : undefined; return `${x.currency}${r ? ` · 1 ${x.currency} = ${String(+r.toPrecision(6))} ${tx(HOME.currency.code, HOME.currency.ar)}` : ""}`; }).join(tx("; ", "؛ ")) + (fx ? (" " + inLang(tx, msg("filing.sheetRows.2", { source: { code: `${fx.source}` }, date: { date: fx.date } }))) : "") }] : [
       { k: tx("Currency", "العملة"), v: cur ? `${cur}${rate ? tx(` · 1 ${cur} = ${String(+rate.toPrecision(6))} ${HOME.currency.code}${fx ? ` (${fx.source}, ${fmtDate(fx.date, "en")})` : " (indicative)"}`, ` · 1 ${cur} = ${String(+rate.toPrecision(6))} ${HOME.currency.ar}${fx ? ` (${fx.source === FX_CBK ? "بنك الكويت المركزي" : fx.source}، ${fmtDate(fx.date, "ar")})` : " (تقريبي)"}`) : cur !== HOME.currency.code ? tx(" · no exchange rate loaded", " · لم يُحمَّل سعر الصرف") : ""}` : "—", from: inv }]),
       // a partial shipment declares the part it carries, at the invoice's prices
       { k: tx("Invoice value", "قيمة الفاتورة"), v: !v.invoice ? (inParts(st, s) ? tx("Waiting for the packing list", "بانتظار قائمة التعبئة") : "—")
@@ -283,10 +283,10 @@ export function sheetRows(st: State, s: Shipment, broker: Org, { L, tx, lang }: 
       ...papers.map((d) => ({ k: L(docNamed(s, d, "short")), v: d.number ? `${d.number}${d.date ? ` · ${fmtDate(d.date, lang)}` : ""}` : "—", from: d, id: !!d.number })),
       // a body's duty exemption, which it sent to the customs system (goods returned: their export declaration): the
       // declaration claims it under its reference
-      ...(s.dutyExempt ? [{ k: L(DUTY_BASIS[s.dutyExempt.basis].row), v: [s.dutyExempt.ref, fmtDate(s.dutyExempt.on, lang), ...(s.dutyExempt.cert ? [tx(`certificate ${s.dutyExempt.cert}`, `الشهادة ${s.dutyExempt.cert}`)] : []),
+      ...(s.dutyExempt ? [{ k: L(DUTY_BASIS[s.dutyExempt.basis].row), v: [s.dutyExempt.ref, fmtDate(s.dutyExempt.on, lang), ...(s.dutyExempt.cert ? [inLang(tx, msg("filing.sheetRows.3", { cert: { code: `${s.dutyExempt.cert}` } }))] : []),
         ...(s.dutyExempt.added !== undefined ? [tx(`value added ${fmtMoney(s.dutyExempt.added, invoiceCurrency(st, s), "en")}`, `القيمة المضافة ${fmtMoney(s.dutyExempt.added, invoiceCurrency(st, s), "en")}`)] : [])].join(" · "), id: true }] : []),
       // commercial samples of no commercial value within the limit: the declaration claims their exemption, customs decides
-      ...(samplesClaim(st, s) ? [{ k: tx("Exemption claimed", "الإعفاء المطلوب"), v: tx(`Commercial samples, value up to SAR ${SAMPLES_LIMIT_SAR.toLocaleString("en-US")} (GCC Common Customs Law Art. 104 bis)`, `عينات تجارية لا تتجاوز قيمتها ${SAMPLES_LIMIT_SAR.toLocaleString("en-US")} ريال سعودي (قانون الجمارك الموحد، المادة 104 مكرر)`) }] : []),
+      ...(samplesClaim(st, s) ? [{ k: tx("Exemption claimed", "الإعفاء المطلوب"), v: inLang(tx, msg("filing.sheetRows.4", { uS: { code: `${SAMPLES_LIMIT_SAR.toLocaleString("en-US")}` } })) }] : []),
     ],
   ];
   const groups: SheetGroup[] = ["declaration", "parties", "transport", "goods", "value", "documents"];

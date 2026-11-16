@@ -143,3 +143,7 @@ they are; the catalogue changes where the words come from, not what the rules de
   ending.ts run their sentences through spellOut ("PAI" reads "Public Authority for Industry (PAI)" the first time);
   their 36 catalogue messages go through it too (`spelled`), so they read as before. 2,281 messages are marked
   `moved`; 756 hand-composed sentences remain.
+- 16 November: the sentences built in a step's language (D756): limits.ts whole, filing.ts and plan.ts in part, with
+  six more of plan.ts's optional parts folded into their messages; 21 messages. request-message.ts waits: only the
+  screens reach it, so the core tests can't show it unchanged. 2,295 messages are marked `moved`; 729 hand-composed
+  sentences remain.
