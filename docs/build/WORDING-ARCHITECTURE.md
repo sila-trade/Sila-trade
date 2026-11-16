@@ -154,3 +154,5 @@ they are; the catalogue changes where the words come from, not what the rules de
 - 16 November: the checks' own sentences in engine.ts (D758): 19 messages; a transport document named inside a check's
   sentence now reads in lower case ("on the air waybill"). 2,295 messages are marked `moved`; 693 hand-composed
   sentences remain.
+- 16 November: engine.ts's tariff, credit and origin sentences (D759): 14 messages, read as before. 2,295 messages are
+  marked `moved`; 683 hand-composed sentences remain.
