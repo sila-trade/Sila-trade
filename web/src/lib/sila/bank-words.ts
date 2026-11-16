@@ -142,8 +142,7 @@ export function setAtBankWords(st: Readable, s: Shipment, set: BankSet, org: str
     // (before it is presented: where it goes)
     sub: set.to ? undefined : s.bank ? credit ? renderBi(msg("bank.setAtBankWords.1", { bank: { text: bank }, imp: { text: imp, owns: true } }))
         : renderBi(msg("bank.setAtBankWords.2", { bank: { text: bank }, imp: { text: imp, owns: true } }))
-      : !credit ? b(`${s.importer && st.orgs[s.importer] ? imp.en : "The buyer"} hasn't named its bank yet. You send the set once it has.`, `لم يسمِّ المستورد ${imp.ar} بنكه بعد، وترسلون المجموعة بعد أن يسمّيه.`)
-      : b(`${s.importer && st.orgs[s.importer] ? imp.en : "The buyer"} hasn't named its bank yet. You present the set once it has.`, `لم يسمِّ المستورد ${imp.ar} بنكه بعد، وتقدّمون المجموعة بعد أن يسمّيه.`),
+      : renderBi(msg("bank.setAtBankWords.unnamed", { named: { key: s.importer && st.orgs[s.importer] ? "yes" : "no" }, imp: { text: imp }, credit: { key: credit ? "yes" : "no" } })),
     presentedTo: toBank(s, to),
     presentedBy: both((l) => `${short(st, set.org)[l]}${set.through ? (l === "en" ? `, through ${set.through}` : `، عبر ${set.through}`) : ""}`),
     originalsSent: set.originalsSent ? renderBi(msg("bank.setAtBankWords.9", { courier: { code: `${set.originalsSent.courier ?? ""}` } })) : undefined,
@@ -237,13 +236,12 @@ export function collectionStepsWords(st: Readable & Partial<Pick<State, "bankSet
     docs: {
       name: renderBi(msg("bank.collectionStepsWords.7", { sel: { text: sel, owns: true } })), done: renderBi(msg("bank.collectionStepsWords.8", { sel: { text: sel, owns: true } })),
       // (only what they are: when they reach it the lead says, comingAsReadyWords; manual run M9 F99, 13 November)
-      hint: b(`The instruction lists: ${listIn(names.map((x) => lowerFirst(x.en)), "en", { and: false })}.`, `تذكر التعليمات: ${listIn(names.map((x) => x.ar), "ar", { and: false })}.`),
+      hint: renderBi(msg("bank.collectionStepsWords.lists", { names: { list: names.map((x) => ({ text: x, noun: true as const })), join: "bare" } })),
       // (before the set reaches the bank: how many of the listed documents are in)
       count: set ? undefined : inCount === listed.length
         ? s.collectionTerms ? fragment(msg("bank.collectionStepsWords.29", { length: { key: (listed.length === 1) ? "yes" : "no" }, count: counted("document", listed.length) }))
           : fragment(msg("bank.collectionStepsWords.30", { length: { key: (listed.length === 1) ? "yes" : "no" }, da: { key: da ? "yes" : "no" }, count: counted("document", listed.length) }))
-        : s.collectionTerms ? b(`${inCount} of ${countOf("document", listed.length).en} ${inCount === 1 ? "is" : "are"} in.`, `وصل ${inCount} من ${listed.length}.`)
-        : b(`${inCount} of ${countOf("document", listed.length).en} ${inCount === 1 ? "is" : "are"} in. The collection instruction comes with them.`, `وصل ${inCount} من ${listed.length}. وتأتي معها تعليمات التحصيل.`),
+        : renderBi(msg("bank.collectionStepsWords.inOf", { in: { n: inCount }, total: { n: listed.length }, one: { key: inCount === 1 ? "yes" : "no" }, instr: { key: s.collectionTerms ? "no" : "yes" } })),
       // each listed document, and who it comes from where that isn't the seller
       list: listed.map((c, i) => ({ name: names[i], from: !c.in && c.item && c.item.owner !== s.exporter ? renderBi(msg("bank.collectionStepsWords.9", { owner: { text: short(st, c.item.owner) } })) : undefined })),
     },
@@ -286,7 +284,7 @@ export function collectionStepsWords(st: Readable & Partial<Pick<State, "bankSet
 // ---- The forms on a set and on a collection (bank-acts.tsx): what each says about the file, for the party filling it.
 
 /** A number of documents, as a count reads (a set's line, a signature's field). */
-export const docsCount = (n: number): Bi => b(`${countOf("document", n).en}`, countOf("document", n).ar);
+export const docsCount = (n: number): Bi => countOf("document", n);
 
 /** The seller sends a set's originals (or what the collecting bank advised it lacks) to the bank it went to. */
 export function sendOriginalsWords(st: Pick<State, "orgs" | "docs">, s: Shipment, set: BankSet) {
@@ -421,7 +419,7 @@ export function presentationAnswerWords(st: Pick<State, "orgs">, s: Shipment, se
       : ask === "maturity" ? renderBi(msg("bank.presentationAnswerWords.9", { total: { code: `${total}` }, bank: { text: bank }, adv: { key: adv ? "yes" : "no" } }))
       // (the amount where the bank's request states it; without one, what it is for)
       : ask === "settle" ? renderBi(msg("bank.presentationAnswerWords.10", { total: { code: total ? `${total}` : "" }, bank: { text: bank } }))
-      : b(`Have you paid ${total || "for the documents"} through ${bank.en}? The bank releases the documents to you once it has the funds.`, `هل سدّدتم ${total || "قيمة المستندات"} عبر ${bank.ar}؟ يفرج البنك عن المستندات إليكم بعد وصول المبلغ إليه.`),
+      : renderBi(msg("bank.presentationAnswerWords.paid", { total: { code: total || "" }, bank: { text: bank } })),
     why: renderBi(msg("bank.presentationAnswerWords.4", { bank: { text: bank }, seller: { text: seller } })),
     sendTo: renderBi(msg("bank.presentationAnswerWords.5", { bank: { text: bank } })),
     // no advice yet: nothing to pay against (the accepted draft at maturity is paid on the advice given with it)
@@ -435,7 +433,7 @@ export function presentationAnswerWords(st: Pick<State, "orgs">, s: Shipment, se
     // (refused before: under acceptance the documents went to the importer with its acceptance, the bank holds the accepted draft)
     // (the refusal itself is the row above it, with its day: draweeSaidWords; F38)
     refused: !said || said.pay ? undefined : ask === "maturity" ? renderBi(msg("bank.presentationAnswerWords.8", { bank: { text: bank } }))
-      : b(`While ${bank.en} holds the documents you can still ${ask === "accept" ? "accept the draft" : "pay"}.`, `وما دام ${bank.ar} يحتفظ بالمستندات يمكنكم ${ask === "accept" ? "قبول الكمبيالة" : "السداد"}.`),
+      : renderBi(msg("bank.presentationAnswerWords.still", { bank: { text: bank }, accept: { key: ask === "accept" ? "yes" : "no" } })),
   };
 }
 
@@ -473,7 +471,7 @@ export function collectionTermsWords(st: Pick<State, "orgs">, s: Shipment, { can
       // (sent only once a bank takes the collection: one that declined it had nothing; manual run M9, 13 November)
       : !s.bank ? renderBi(msg("bank.collectionTermsWords.3", { at: { date: k.at }, importer: { text: short(st, s.importer) } }))
       : renderBi(msg("bank.collectionTermsWords.4", { at: { date: k.at } })),
-    ifUnpaid: b(`If ${da ? "the draft isn't accepted" : "it isn't paid"}`, `إن لم ${da ? "تُقبل الكمبيالة" : "تُسدَّد"}`),
+    ifUnpaid: renderBi(msg("bank.collectionTermsWords.ifUnpaid", { da: { key: da ? "yes" : "no" } })),
     signTitle: renderBi(msg("bank.collectionTermsWords.5", { bank: { text: bank } })),
     line: collectionTermsLine(s, true),
   };
@@ -612,7 +610,7 @@ export function creditChanges(was: Doc, now: Doc): { label: Bi; was: Bi; now: Bi
 export function amendmentWords(st: Pick<State, "orgs">, d: Doc) {
   const bank = short(st, d.submittedBy), no = d.amendment?.no ?? "";
   return {
-    title: b(`Amendment ${no} to letter of credit ${d.number ?? ""}`, `التعديل ${no} على الاعتماد ${d.number ?? ""}`),
+    title: renderBi(msg("bank.amendmentWords.title", { no: { code: `${no}` }, lc: { docType: "LC", short: true }, number: { code: d.number ?? "" } })),
     body: renderBi(msg("bank.amendmentWords.1", { bank: { text: bank } })),
     accept: renderBi(msg("bank.amendmentWords.2", { no: { code: `${no}` } })),
     reject: renderBi(msg("bank.amendmentWords.3", { no: { code: `${no}` } })),
@@ -717,8 +715,7 @@ export function comingToBankWords(st: Pick<State, "docs" | "orgs">, s: Shipment)
 /** The card for the file's document sets: what a set is under this credit or collection (bank-set.tsx BankSetCard). */
 export function setCardSub(st: Pick<State, "docs">, s: Shipment): Bi {
   const ref = creditOf(st, s)?.ref;
-  return s.payment === "lc" ? b(`The documents ${ref ?? "the credit"} calls for, checked against its terms, in one PDF to present.`, `المستندات التي يطلبها ${ref ?? "الاعتماد"}، مفحوصة مقابل شروطه، في ملف PDF واحد للتقديم.`)
-    : b(`The documents ${ref ?? "the collection"} lists, in one PDF to send with it.`, `المستندات التي يذكرها ${ref ?? "التحصيل"}، في ملف PDF واحد يُرسل معه.`);
+  return renderBi(msg(s.payment === "lc" ? "bank.setCardSub.credit" : "bank.setCardSub.collection", { ref: { code: ref ?? "" } }));
 }
 
 /** Making a set: how many of the file's documents are picked. */

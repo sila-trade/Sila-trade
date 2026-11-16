@@ -159,3 +159,5 @@ they are; the catalogue changes where the words come from, not what the rules de
 - 16 November: engine.ts's joined findings (D760): `said.items` and `said.itemsMore` say things one after another, the
   list joining them in the reader's language ("; " or "؛ "), so no check joins its findings by hand; nine summary lines
   are messages. 2,295 messages are marked `moved`; 676 hand-composed sentences remain.
+- 16 November: bank-words.ts's own sentences (D761): 9 messages, read as before. 2,295 messages are marked `moved`; 664
+  hand-composed sentences remain.
