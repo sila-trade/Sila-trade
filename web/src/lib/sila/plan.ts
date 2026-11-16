@@ -106,6 +106,8 @@ export type Action =
   | { kind: "sheet"; key: string; label: string }
   | { kind: "surrender"; doc: string; label: string }
   | { kind: "details"; label: string; only?: "forwarder" }
+  /** the file's departure and arrival dates, once the carriage is booked */
+  | { kind: "dates"; label: string }
   /** choose the documents to send, and see who gets each */
   | { kind: "release"; label: string }
   /** the importer or its broker marks the goods released by customs, once the declaration is filed */
@@ -2141,7 +2143,8 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     body: incotermOf(s.incoterm).rule === "EXW"
       ? inLang(tx, msg("lead.planOf.641", { name: { code: `${name(s.exporter)}` } }))
       : inLang(tx, msg("lead.planOf.642", { incoterm: { code: `${s.incoterm}` }, sellers: { code: `${sellers()}` }, part2: { text: { en: `${s.mode === "air" ? "the flight" : s.mode === "land" ? "the truck and pick-up date" : "the vessel"}`, ar: `${s.mode === "air" ? "الرحلة" : s.mode === "land" ? "الشاحنة وموعد الاستلام" : "السفينة"}` } } })),
-    primary: message(s.exporter), secondary: { kind: "details", label: inLang(tx, msg("lead.planOf.643")) } });
+    // (the booking's dates are what it adds here; a forwarder it booked with is named on the file instead, M143)
+    primary: { kind: "dates", label: inLang(tx, msg("lead.bookCarriage.dates")) }, secondary: { kind: "details", label: inLang(tx, msg("lead.planOf.643")), only: "forwarder" } });
   const ownCarriage = isImporter && !s.forwarder && !sellerCarries(s.incoterm) && !s.etd && mineNow.length > 0 && TRANSPORT_ITEMS.includes(mineNow[0].type) && !mineNow[0].doc && mineNow[0].state !== "needs_correction";
   if (ownCarriage) return bookCarriage();
   // booked (its dates on the file), the importer's own carrier issues the transport document once it has the goods: until

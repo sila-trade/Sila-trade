@@ -735,3 +735,40 @@ Defects:
   line's draft page heads "Bill of lading" on an eBL file; once verified, the supplier's link signs only by the
   signatory its papers name (Law 20/2014, Art. 11) while its account signs by the person signed in (by design).
 - Due diligence reads "Runs within minutes" on the local copy: it is off here, as in CI (not a defect).
+
+## Run 11: advance payment, air, EXW Wertheim, the importer books the airline itself, laboratory glassware from Germany
+
+File SF-26-01003 on the local copy. Bayan Foods Trading buys three lines of borosilicate laboratory glassware (7017.20,
+5%) from Mainglas Laborbedarf (new, by link), EUR 11,640 paid in advance; no forwarder: the importer books Falcon Gulf
+Airways Cargo itself (air waybill 779-44219033, Frankfurt to Kuwait), and names the airline's cargo agent at Kuwait
+International Airport, Al-Sahra Air Cargo Handling (new, by e-mail), which issues the delivery order; Al-Waha clears.
+Done on 16 November: the supplier accepted, sent and signed its proforma, the importer signed its bank's MT103, the
+supplier confirmed the money and sent its invoice (it stands in for the certificate of origin and the packing list,
+43/2024); the importer added its booking's dates, sent the air waybill (its date moved the departure to 12 November) and
+the airline's freight invoice (EUR 3,166.40, pick-up in Wertheim included); the agent issued the delivery order from
+its link; the importer sent the documents on; the broker accepted, read the sheet (CIF KWD 5,039.788 = EUR 14,806.40 at
+0.340379, duty KWD 251.988 at 5%), approved, signed and filed it (118954/2026); the importer marked the goods released.
+Every party read in English and in Arabic at phone width (390 px, no overflow); every e-mail read.
+
+Reader misses (typed by hand, as a sender would; not fixed one by one, on the owner's word of 16 November):
+- the air waybill names the airline's cargo agent only under "Handling information" ("Notify Al-Sahra Air Cargo
+  Handling on arrival"): not read; nor its arrival, which an air waybill doesn't print (the flight's day is all it has).
+- the proforma's currency and the waybill's and freight invoice's issuer were read right, each marked low confidence.
+
+Defects:
+- M143 (minor, wrong button): the importer booking its own carriage under EXW was told "Add the dates here once
+  booked", and offered "Message Mainglas" and "Name your forwarder", which opened the whole corrections form, no dates in
+  it. Its step's button is the booking's dates now ("Add the booking's dates", the dates form, titled "Add dates" while
+  none are set), with "Name your forwarder" opening the forwarder alone; the step after it ("Tell Mainglas when your
+  carrier collects the goods") still offers the message (D731).
+- M144 (minor, wording): the importer's "Send documents" listed its own air waybill and freight invoice as
+  "779-44219033 · Bayan Foods Trading", its own name in the third person; a list of documents leaves out the sender when
+  it is the one reading (D732).
+- M145 (minor, figures): the declaration sheet's freight read "EUR 3,166.4"; an amount shows its currency's decimals
+  once it has a fraction ("EUR 3,166.40"), whole amounts stay whole ("EUR 11,640") (D733).
+- Logged, not changed: the file's Arabic title and every Arabic goods line is the tariff's own text as published, in
+  full ("… 5×106 للكلفن …"), where the English is the heading cut short: Arabic tariff text is kept as printed (by design).
+  The airline's cargo agent reads "وكيل الشحن لشركة الطيران" in Arabic. The supplier's "Does another company send your
+  documents for you" also shows to the airline's agent on its link. Finished steps list by their days, so the flight (12
+  November) reads above the supplier's documents (16 November): the run's documents are dated before the file was
+  opened.

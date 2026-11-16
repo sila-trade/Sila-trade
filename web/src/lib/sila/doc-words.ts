@@ -17,6 +17,12 @@ export const versionWords = (n: number): Bi => fragment(msg("doc.version", { n: 
 /** A document's name with its version, where it has had more than one: "Invoice v2", "الفاتورة (الإصدار 2)". */
 export const withVersion = (name: Bi, n: number): Bi => (n > 1 ? renderBi(msg("doc.withVersion", { name: { text: name }, n: { code: String(n) } })) : name);
 
+/** Who sent a document, beside its number in a list of them: nothing where the one reading sent it, as its own name never
+ * reads in the third person on its own screen (manual run 11, M144: the importer's "Send documents" listed its own air
+ * waybill as "779-44219033 · Bayan Foods Trading"; D301). */
+export const sentByWords = (st: Pick<State, "orgs">, d: Pick<Doc, "submittedBy">, org: string): Bi | undefined =>
+  d.submittedBy === org ? undefined : st.orgs[d.submittedBy]?.short;
+
 /** A document's details beside it (paper.tsx DocModal), and its signature at the foot of the page. `elsewhere`: an eBL that
  * came from another platform, its issuer signed there. */
 export function docDetailsWords(st: Pick<State, "orgs" | "docs" | "people">, doc: Doc, elsewhere = false) {

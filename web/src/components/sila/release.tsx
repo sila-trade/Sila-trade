@@ -19,7 +19,7 @@ import { partyLabel } from "@/lib/sila/plan";
 import { RELEASE_UI } from "@/lib/sila/broker-ui";
 import { UI } from "@/lib/sila/ui-words";
 import { listIn } from "@/lib/i18n";
-import { versionWords } from "@/lib/sila/doc-words";
+import { sentByWords, versionWords } from "@/lib/sila/doc-words";
 export { partyLabel };
 
 
@@ -71,7 +71,7 @@ function Picker({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => void }
             return (
               <li key={id} className="px-3.5 py-2.5">
                 <span className="block text-[13px] font-medium">{docName(id)}{d.version > 1 && <span className="text-faint"> · {L(versionWords(d.version))}</span>}</span>
-                <span className="block text-[12px] text-muted"><span className="ltr font-mono">{d.number}</span> · {L(st.orgs[d.submittedBy]?.short ?? { en: "", ar: "" })}</span>
+                <span className="block text-[12px] text-muted"><span className="ltr font-mono">{d.number}</span>{sentByWords(st, d, me.org.id) && <> · {L(sentByWords(st, d, me.org.id)!)}</>}</span>
                 <span className="mt-0.5 block text-[12.5px] text-fg">{say(toPartiesWords(to.map(bi)))}</span>
               </li>
             );
@@ -103,7 +103,7 @@ function Picker({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => void }
                     <input type="checkbox" checked={picked.includes(d.id)} onChange={() => toggle(picked, setPicked, d.id)} aria-label={docName(d.id)} className="mt-0.5 size-4 shrink-0 accent-sea-500" />
                     <span className="min-w-0 flex-1">
                       <span className="block text-[13px] font-medium">{docName(d.id)}{d.version > 1 && <span className="text-faint"> · {L(versionWords(d.version))}</span>}</span>
-                      <span className="block text-[12px] text-muted"><span className="ltr font-mono">{d.number}</span> · {L(st.orgs[d.submittedBy]?.short ?? { en: "", ar: "" })} · {fmtDate(d.at, lang)}</span>
+                      <span className="block text-[12px] text-muted"><span className="ltr font-mono">{d.number}</span>{sentByWords(st, d, me.org.id) && <> · {L(sentByWords(st, d, me.org.id)!)}</>} · {fmtDate(d.at, lang)}</span>
                       <span className="block text-[12px] text-faint">{say(seenByWords(has.map(bi)))}</span>
                     </span>
                   </label>

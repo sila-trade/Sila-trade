@@ -2514,6 +2514,8 @@ function moveOnce(): boolean {
   for (const org of [s.forwarder, imp]) {
     if (!org || s.etd || (org === imp && how.books === "later" && !s.forwarder) || planOf(org)?.title !== "Book the carriage") continue;
     const etd = Math.max(ETD, now + 5 * DAY);
+    // (its step offers the booking's dates, the act it is told to take: manual run 11, M143)
+    if (org === imp && planOf(imp)?.primary?.kind !== "dates") problems.push(`step ${step}: ${nm(imp)} books the carriage itself, but its step offers no dates: "${toldLine(imp)}"`);
     doing(org, "books the carriage and adds its dates", () => COMMANDS.updateDates(st, actor(org), id, field(etd), field(etd + 20 * DAY))); return true;
   }
   // under C and D terms the supplier books: it names its forwarder, or by sea the shipping line, for its transport document

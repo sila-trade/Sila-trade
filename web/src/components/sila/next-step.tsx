@@ -35,7 +35,7 @@ import { UI } from "@/lib/sila/ui-words";
  * nothing to do yet), and who acts next. Worked out from the checklist, the dates and the declaration; it changes as
  * soon as anything in the file does.
  */
-export function NextStep({ s, me, here, onSubmit, onRemind, onMessage, onOpen, onBroker, onDetails }: {
+export function NextStep({ s, me, here, onSubmit, onRemind, onMessage, onOpen, onBroker, onDetails, onDates }: {
   s: Shipment; me: Me;
   /** the request link of the page it leads (a party working from its link, or in its account from one): the step's
    * links into that page go to the card on it where the step is taken */
@@ -45,6 +45,7 @@ export function NextStep({ s, me, here, onSubmit, onRemind, onMessage, onOpen, o
   onBroker?: () => void;
   /** the file's details to correct (the shipping agent at the port, when the file doesn't know it) */
   onDetails?: (only?: "forwarder") => void;
+  onDates?: () => void;
 }) {
   const { L, lang } = useT();
   const tx = useTx(), say = useSay();
@@ -79,6 +80,7 @@ export function NextStep({ s, me, here, onSubmit, onRemind, onMessage, onOpen, o
     else if (a.kind === "confirm") resolveReview(me.actor, a.review);
     else if (a.kind === "broker") onBroker?.();
     else if (a.kind === "details") onDetails?.(a.only);
+    else if (a.kind === "dates") onDates?.();
     else if (a.kind === "bank") setNaming(true);
     else if (a.kind === "bankRelease") setRecording(true);
     else if (a.kind === "guarantee") setGuaranteeing("record");

@@ -11,6 +11,8 @@ import { whereNow } from "@core/desk-card";
 import { linkHeadWords } from "@core/link-words";
 import { eblOrderHint } from "@core/parties";
 import { eblCardWords, titleStepWords } from "@core/bank-words";
+import { sentByWords } from "@core/doc-words";
+import { fmtAmount } from "../../web/src/lib/format";
 import { partAr } from "@core/parties";
 import { consigneeBox } from "@core/ebl-words";
 import { submitBlockers } from "@core/procedure";
@@ -379,5 +381,38 @@ describe("a supplier's address mistyped when the file was opened: the importer t
     expect(st.mails.some((m) => m.to === other && m.email === "sales@real-lamps.example" && m.token === r.token && /sends you an order/.test(m.subject.en))).toBe(true);
     // a company on Sila gives its own address: nobody redirects it
     expect(() => COMMANDS.changeEmail(st, imp, "ningbo", "x@else.example")).toThrow();
+  });
+});
+
+describe("the importer booking its own carriage is offered the booking's dates (manual run 11, M143)", () => {
+  it("EXW by air, no forwarder: its step adds the dates, and names a forwarder on its own", () => {
+    const id = COMMANDS.createShipment(st, imp, { mode: "air", country: "CN", post: "airport", exporter: "ningbo", currency: "USD", incoterm: "EXW Ningbo",
+      codes: ["851610100002"], share: true, broker: "mirqab", payment: "open" } as never) as string;
+    COMMANDS.answerOrder(st, sup, id, true);
+    send(id, sup, "PROFORMA", { number: "PI-1", date: "2026-10-01", currency: "USD", incoterm: "EXW", total: 312000, lines });
+    const v = viewFor(st, "gulf"), s = v.shipments.find((x) => x.id === id)!;
+    const me = { ws: "trade", org: v.orgs.gulf, person: v.people["p-fatima"], actor: imp, admin: true, licensed: true, st: v };
+    const p = planFor(s, me as never, Date.parse(AT), { L: (x: { en: string }) => x.en, lang: "en", tx: (en: string) => en } as never);
+    expect(p.title).toBe("Book the carriage");
+    expect(p.body).toMatch(/Add the dates here once booked/);
+    // the act its body names is its button: the booking's dates; a forwarder it booked with is named on its own
+    expect(p.primary).toEqual({ kind: "dates", label: "Add the booking's dates" });
+    expect(p.secondary).toEqual({ kind: "details", label: "Name your forwarder", only: "forwarder" });
+  });
+});
+
+describe("a list of documents names who sent each, never the reader itself (manual run 11, M144)", () => {
+  it("its own air waybill reads without its own name; another's, with that company's", () => {
+    expect(sentByWords(st, { submittedBy: "gulf" }, "gulf")).toBeUndefined();
+    expect(sentByWords(st, { submittedBy: "ningbo" }, "gulf")).toEqual(st.orgs.ningbo.short);
+  });
+});
+
+describe("an amount reads as documents write it (manual run 11, M145)", () => {
+  it("whole, or with its currency's decimals once it has a fraction", () => {
+    expect(fmtAmount(3166.4, "EUR", "en")).toBe("3,166.40");
+    expect(fmtAmount(11640, "EUR", "en")).toBe("11,640");
+    expect(fmtAmount(12.5, "KWD", "en")).toBe("12.500");
+    expect(fmtAmount(1500.5, "JPY", "en")).toBe("1,501");
   });
 });

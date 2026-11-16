@@ -1,5 +1,5 @@
 import { msg, renderBi } from "./msg";
-import { fmtDate, fmtFils, fmtNum } from "../format";
+import { fmtAmount, fmtDate, fmtFils, fmtNum } from "../format";
 import { HOME } from "./home";
 import { withVersion } from "./doc-words";
 import { listBi, termsIn, unitIn, type Bi, type Lang, listIn } from "../i18n";
@@ -197,7 +197,7 @@ export function sheetRows(st: State, s: Shipment, broker: Org, { L, tx, lang }: 
   const est = sheetDuty(st, s);
   const cur = inv?.currency?.trim().toUpperCase() || s.currency;
   const rate = cur && cur !== HOME.currency.code && hasRate(cur) ? toKwd(1, cur) : undefined, fx = ratesAsOf();
-  const part = (p: ValuePart) => p.state === "in" ? { v: `${p.currency} ${n(p.amount ?? 0)}`, from: p.doc }
+  const part = (p: ValuePart) => p.state === "in" ? { v: `${p.currency} ${fmtAmount(p.amount ?? 0, p.currency ?? "", lang)}`, from: p.doc }
     : { v: p.state === "included" ? tx(`In the ${v.rule} price`, `ضمن سعر ${v.rule}`) : p.state === "owed" ? tx("Waiting for the freight invoice", "بانتظار فاتورة الشحن")
       : p.doc ? tx("Not stated on the insurance document", "غير مذكور في مستند التأمين") : tx("None on the file", "لا يوجد في الملف"), from: p.doc };
   const means = s.mode === "sea" ? [tr?.vessel, tr?.voyage].filter(Boolean).join(" · ")
@@ -272,8 +272,8 @@ export function sheetRows(st: State, s: Shipment, broker: Org, { L, tx, lang }: 
       // a partial shipment declares the part it carries, at the invoice's prices
       { k: tx("Invoice value", "قيمة الفاتورة"), v: !v.invoice ? (inParts(st, s) ? tx("Waiting for the packing list", "بانتظار قائمة التعبئة") : "—")
         : inParts(st, s) && inv?.total !== undefined ? tx(`${v.invoice.currency} ${n(v.invoice.amount)}, this partial shipment's part of ${inv.currency?.trim().toUpperCase() || s.currency} ${n(inv.total)}`, `${v.invoice.currency} ${n(v.invoice.amount)}، جزء هذه الشحنة الجزئية من ${inv.currency?.trim().toUpperCase() || s.currency} ${n(inv.total)}`)
-        : v.invoice.byCurrency ? v.invoice.byCurrency.map((x) => `${x.currency} ${n(x.amount)}`).join(" + ")
-        : `${v.invoice.currency} ${n(v.invoice.amount)}`, from: inv },
+        : v.invoice.byCurrency ? v.invoice.byCurrency.map((x) => `${x.currency} ${fmtAmount(x.amount, x.currency, lang)}`).join(" + ")
+        : `${v.invoice.currency} ${fmtAmount(v.invoice.amount, v.invoice.currency, lang)}`, from: inv },
       { k: tx("Freight", "أجور الشحن"), ...part(v.freight) },
       { k: tx("Insurance", "التأمين"), ...part(v.insurance) },
       { k: tx("Customs value (CIF), approximate", "القيمة الجمركية (CIF)، تقريبية"), v: v.invoice && v.rated ? `${fmtFils(v.kwd, lang)}${v.complete ? "" : tx(" without the freight", " دون أجور الشحن")}${v.afterImport ? tx(`, without the duty and delivery after import the invoice shows apart (${v.afterImport.currency} ${fmtNum(v.afterImport.amount, "en")})`, `، دون الرسوم والتوصيل بعد الاستيراد كما تبيّنها الفاتورة (${v.afterImport.currency} ${fmtNum(v.afterImport.amount, "ar")})`) : v.dutyInPrice ? tx(", the DDP price with Kuwait's duty and delivery after import in it: declare it without them where the invoice shows them apart", "، سعر DDP شاملاً الرسوم الكويتية والتوصيل بعد الاستيراد: يُصرَّح بها دونهما متى فصلتهما الفاتورة") : ""}` : "—" },

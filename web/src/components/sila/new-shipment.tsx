@@ -29,6 +29,7 @@ import { packingAskedWords } from "@/lib/sila/doc-words";
 import { supplierClearsWords } from "@/lib/sila/file-words";
 import { WIZARD_UI } from "@/lib/sila/wizard-ui";
 import { UI, APPOINTMENT } from "@/lib/sila/ui-words";
+import { NewCompanyFields } from "./new-company";
 
 const MODES: { k: Mode; icon: typeof Ship; name: Bi }[] = [
   { k: "sea", icon: Ship, name: MODE.sea }, { k: "air", icon: Plane, name: MODE.air }, { k: "land", icon: Truck, name: MODE.land },
@@ -266,11 +267,8 @@ function Wizard() {
                   ))}
                 </div>
                 {f.exporter === "__new" && (
-                  <div className="mt-3 grid gap-3 sm:grid-cols-3">
-                    <div><label className={label} htmlFor="new-name">{say(WIZARD_UI.supplierSCompanyName)}</label><input id="new-name" autoComplete="off" value={f.newName} onChange={(e) => set({ newName: e.target.value })} className={field} /></div>
-                    <div><label className={label} htmlFor="new-email">{say(UI.itsEmail)}</label><input id="new-email" type="email" autoComplete="off" value={f.newEmail} onChange={(e) => set({ newEmail: e.target.value })} className={cx(field, "ltr")} placeholder="export@supplier.com" /></div>
-                    <div><label className={label} htmlFor="new-country">{say(WIZARD_UI.country)}</label><select id="new-country" value={f.newCountry} onChange={(e) => set({ newCountry: e.target.value })} className={field}><option value="" disabled>{say(UI.choose)}</option>{countriesBy(L, [HOME.country]).map(([k, v]) => <option key={k} value={k}>{L(v)}</option>)}</select></div>
-                  </div>
+                  <NewCompanyFields id="new" className="mt-3" value={{ name: f.newName, email: f.newEmail, country: f.newCountry }} onChange={(v) => set({ newName: v.name, newEmail: v.email, newCountry: v.country })}
+                    nameLabel={say(WIZARD_UI.supplierSCompanyName)} except={[HOME.country]} />
                 )}
                 {f.exporter && originField}
               </div>
@@ -300,14 +298,8 @@ function Wizard() {
                       <button onClick={() => set({ others: others.filter((_, j) => j !== k) })} className={cx(btn.ghost, "px-3 py-1.5")}>{say(ow.remove)}</button>
                     </div>
                     {o.exporter === "__new" && (
-                      <div className="mt-2 grid gap-2 sm:grid-cols-3">
-                        <input aria-label={say(WIZARD_UI.companyName)} placeholder={say(WIZARD_UI.companyName)} value={o.newName} onChange={(e) => setOther(k, { newName: e.target.value })} className={field} />
-                        <input aria-label={say(UI.itsEmail)} placeholder={say(UI.itsEmail)} type="email" value={o.newEmail} onChange={(e) => setOther(k, { newEmail: e.target.value })} className={cx(field, "ltr")} />
-                        <select aria-label={say(WIZARD_UI.country)} value={o.newCountry} onChange={(e) => setOther(k, { newCountry: e.target.value })} className={field}>
-                          <option value="" disabled>{say(WIZARD_UI.country)}</option>
-                          {countriesBy(L, [HOME.country]).map(([c, n]) => <option key={c} value={c}>{L(n)}</option>)}
-                        </select>
-                      </div>
+                      <NewCompanyFields id={`other-${k}`} className="mt-2" value={{ name: o.newName, email: o.newEmail, country: o.newCountry }} onChange={(v) => setOther(k, { newName: v.name, newEmail: v.email, newCountry: v.country })}
+                        nameLabel={say(WIZARD_UI.companyName)} except={[HOME.country]} />
                     )}
                     <div className="mt-2 max-w-sm">
                       <select aria-label={say(ow.madeIn)} value={o.origin ?? ""} onChange={(e) => setOther(k, { origin: e.target.value || undefined })} className={field}>

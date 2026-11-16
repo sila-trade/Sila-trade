@@ -116,6 +116,15 @@ export function fmtNum(n: number, lang: Lang) {
   return Number.isFinite(n) ? numberFormat(loc(lang)).format(n) : "—";
 }
 
+/** An amount in a currency as documents write it: whole, or with the currency's own decimals once it has a fraction
+ * ("EUR 11,640", "EUR 3,166.40", never "3,166.4"; manual run 11, M145). */
+export function fmtAmount(n: number, currency: string, lang: Lang) {
+  if (!Number.isFinite(n)) return "—";
+  let digits = 2;
+  try { digits = numberFormat("en", { style: "currency", currency }).resolvedOptions().maximumFractionDigits ?? 2; } catch { /* a code Intl doesn't know: two */ }
+  return numberFormat(loc(lang), Number.isInteger(n) ? {} : { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(n);
+}
+
 /** The home currency to its smallest unit (dinars to the fils), as agents and customs quote them. */
 export function fmtFils(n: number, lang: Lang) {
   return Number.isFinite(n) ? numberFormat(loc(lang), { style: "currency", currency: HOME.currency.code, minimumFractionDigits: HOME.currency.decimals, maximumFractionDigits: HOME.currency.decimals }).format(n) : "—";
