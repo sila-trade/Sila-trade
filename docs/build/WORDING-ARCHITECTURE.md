@@ -151,3 +151,6 @@ they are; the catalogue changes where the words come from, not what the rules de
   role: true }`, its Arabic part read from the notice's file; the rules-change notice's lines are messages. A notice
   linked to a list rather than a file keeps its words: the part needs the file. 2,295 messages are marked `moved`; 711
   hand-composed sentences remain.
+- 16 November: the checks' own sentences in engine.ts (D758): 19 messages; a transport document named inside a check's
+  sentence now reads in lower case ("on the air waybill"). 2,295 messages are marked `moved`; 693 hand-composed
+  sentences remain.

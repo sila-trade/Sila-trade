@@ -346,8 +346,8 @@ export function permitsFor(l: KwLine): Bi[] {
     const auth = authorityOf(q.body) as BodyId, n = bodyName(BODY[auth] ? auth : q.body);
     const was = out.get(auth);
     out.set(auth, q.kind === "licence" || (was && /licence|ترخيص/.test(was.en))
-      ? { en: `${n.en} licence before shipping`, ar: `ترخيص ${n.ar} قبل الشحن` }
-      : { en: `${n.en} approval before shipping`, ar: `موافقة ${n.ar} قبل الشحن` });
+      ? fragment(msg("engine.permit.licence", { body: { text: n } }))
+      : fragment(msg("engine.permit.approval", { body: { text: n } })));
   }
   return [...out.values()];
 }
@@ -1464,7 +1464,7 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
         const said = ok ? renderBi(msg("engine.runChecks.1", { currency: { code: `${d.currency}` }, sum: { code: `${fmt(sum)}` } }))
           : lineBad.length ? b(lineBad.map((l) => `Line ${lines.indexOf(l) + 1}: ${fmt(l.qty)} × ${fmt(l.unitPrice)} is ${fmt(l.qty * l.unitPrice)}, the invoice says ${fmt(l.value)}`).join("; "),
             lineBad.map((l) => `البند ${lines.indexOf(l) + 1}: ${fmt(l.qty)} × ${fmt(l.unitPrice)} = ${fmt(l.qty * l.unitPrice)}، والفاتورة تذكر ${fmt(l.value)}`).join("؛ "))
-          : b(`Lines total ${fmt(sum)} but the invoice says ${fmt(d.total ?? 0)}`, `مجموع البنود ${fmt(sum)} والفاتورة تذكر ${fmt(d.total ?? 0)}`);
+          : renderBi(msg("engine.linesTotal", { sum: { code: fmt(sum) }, total: { code: fmt(d.total ?? 0) } }));
         return { d, ok, said: many ? renderBi(msg("engine.runChecks.2", { number: { code: `${d.number}` }, said: { text: said, noun: true } })) : said };
       });
       const bad = each.filter((x) => !x.ok);
@@ -1516,8 +1516,8 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
     const runsOut = !!il?.validUntil && kwDay(il.validUntil) < kwDay(s.eta ?? clock());
     const ran = !!il?.validUntil && kwDay(il.validUntil) < kwDay(clock());
     if (il && runsOut) checks.push({ key: "licence", label: b("Import licence in force on arrival", "رخصة الاستيراد سارية عند الوصول"), state: "fail",
-      detail: b(`Import licence ${il.number} ${ran ? "ran out" : "runs out"} on ${fmtDate(il.validUntil!, "en")}${s.eta && !ran ? ", before the goods arrive" : ""}: ${st.orgs[s.importer]?.short.en ?? "the importer"} renews it on its account`,
-        `رخصة الاستيراد ${il.number} ${ran ? "انتهت" : "تنتهي"} في ${fmtDate(il.validUntil!, "ar")}${s.eta && !ran ? "، قبل وصول البضاعة" : ""}: ${st.orgs[s.importer]?.short.ar ?? "المستورد"} يجدّدها في حسابه`), docs: [] });
+      detail: renderBi(msg("engine.licenceRunsOut", { licence: { docType: "IL" }, number: { code: il.number }, ran: { key: ran ? "yes" : "no" }, date: { date: il.validUntil! },
+        before: { key: s.eta && !ran ? "yes" : "no" }, importer: { org: s.importer } }), { st, s }), docs: [] });
     if (!tr || !il) checks.push({ key: "consignee", label: b("Licence holder is the consignee", "صاحب الرخصة هو المرسل إليه"), state: "pending", detail: !il ? b("Needs the importer's import licence on its account", "يلزم رخصة استيراد المستورد في حسابه") : b("Waiting for the transport document", "بانتظار مستند النقل"), docs: [] });
     else {
       // under a letter of credit (or a collection) the bill is made out to the order of the issuing (or collecting) bank, which endorses it to the importer
@@ -1535,19 +1535,18 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
       // (an eBL to order that reached the importer makes it the holder entitled to the goods, whoever it was made out to)
       const held = negotiable && tr.ebl?.form === "to_order" && reached;
       const named = (tr.consignee === s.importer || toBank || toShipper || held) && il.holder === s.importer;
-      const imp = st.orgs[s.importer]?.short;
       checks.push({ key: "consignee", label: b("Licence holder is the consignee", "صاحب الرخصة هو المرسل إليه"), state: named ? "pass" : "fail",
         // (read by every party on the file, the importer among them: the fact, by the licence's number, naming no one)
         detail: !named ? renderBi(msg("engine.runChecks.5", { doc: { docType: "IL" }, type: { docType: tr.type, short: true }, number: { code: `${il.number}` } }), { st, s })
-          : held && !toShipper && !toBank && tr.consignee !== s.importer ? b(`To order, held by ${imp?.en}; licence ${il.number} valid`, `لأمر، وهي لدى ${imp?.ar}؛ الرخصة ${il.number} سارية`)
+          : held && !toShipper && !toBank && tr.consignee !== s.importer ? renderBi(msg("engine.consignee.held", { importer: { org: s.importer }, number: { code: il.number } }), { st, s })
           // how title passes, never where the bill is now: that is the originals' row's to say, from the one answer for it
           // (bills.ts originalsAt); run 1 of the manual runs, 15 November, read "endorsed to" here before anyone had
-          : toShipper ? b(`To the shipper's order, passing to ${imp?.en} by endorsement${viaBanks ? (s.payment === "cad" ? " through the banks once paid" : " through the banks once the bank releases it") : !tr.ebl ? ", the original by courier" : ""}; licence ${il.number} valid`,
-            `لأمر الشاحن، وتنتقل إلى ${imp?.ar} بالتظهير${viaBanks ? (s.payment === "cad" ? " عبر البنوك عند الدفع" : " عبر البنوك بعد إفراج البنك عنها") : !tr.ebl ? "، والأصل بالبريد السريع" : ""}؛ الرخصة ${il.number} سارية`)
-          : toBank && !negotiable ? b(`Consigned to ${st.orgs[bank!]?.short.en}, ${s.payment === "lc" ? "the credit's bank" : "the collecting bank"}, which gives its release for ${imp?.en}${s.payment === "cad" ? " once paid" : ""}; licence ${il.number} valid`, `مرسلة إلى ${st.orgs[bank!]?.short.ar}، ${s.payment === "lc" ? "بنك الاعتماد" : "البنك المحصِّل"}، الذي يعطي إفراجه لصالح ${imp?.ar}${s.payment === "cad" ? " عند الدفع" : ""}؛ الرخصة ${il.number} سارية`)
-          : toBank ? (s.payment === "lc" ? b(`To the order of ${st.orgs[bank!]?.short.en}, the credit's bank, which endorses it to ${imp?.en}; licence ${il.number} valid`, `لأمر ${st.orgs[bank!]?.short.ar}، بنك الاعتماد، ويظهّرها إلى ${imp?.ar}؛ الرخصة ${il.number} سارية`)
-            : b(`To the order of ${st.orgs[bank!]?.short.en}, the collecting bank, which endorses it to ${imp?.en} once paid; licence ${il.number} valid`, `لأمر ${st.orgs[bank!]?.short.ar}، البنك المحصِّل، ويظهّرها إلى ${imp?.ar} عند الدفع؛ الرخصة ${il.number} سارية`))
-          : b(`${imp?.en} on the ${docOn(s, tr.type, "short").en}; licence ${il.number} valid`, `${imp?.ar} في ${docOn(s, tr.type, "short").ar}؛ الرخصة ${il.number} سارية`),
+          : toShipper ? renderBi(msg("engine.consignee.toShipper", { importer: { org: s.importer }, via: { key: viaBanks ? (s.payment === "cad" ? "paid" : "released") : !tr.ebl ? "courier" : "none" },
+            number: { code: il.number } }), { st, s })
+          : toBank && !negotiable ? renderBi(msg("engine.consignee.toBank", { bank: { org: bank! }, pay: { key: s.payment === "lc" ? "lc" : s.payment === "cad" ? "cad" : "other" }, importer: { org: s.importer },
+            number: { code: il.number } }), { st, s })
+          : toBank ? renderBi(msg(s.payment === "lc" ? "engine.consignee.creditBank" : "engine.consignee.collectingBank", { bank: { org: bank! }, importer: { org: s.importer }, number: { code: il.number } }), { st, s })
+          : renderBi(msg("engine.consignee.named", { importer: { org: s.importer }, type: { docType: tr.type, short: true }, number: { code: il.number } }), { st, s }),
         // the licence is the importer's account's, not the file's
         docs: [tr.id] });
       // (one that runs out says so in its own check)
@@ -1707,9 +1706,9 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
       const valid = !!tested && kwDays(s.eta ?? new Date(clock()).toISOString(), tested) <= years * 365;
       const bad: Bi[] = [
         ...(approvedBody(r.body) ? [] : !r.body?.trim() ? [b("it names no inspection body", "لا يذكر جهة الفحص")]
-          : [b(`issued by ${r.body}, which the Public Authority for Industry doesn't approve (${listIn(APPROVED_BODIES, "en", { and: false })})`, `صادر عن ${r.body} التي لا تعتمدها الهيئة العامة للصناعة (${listIn(APPROVED_BODIES, "ar", { and: false })})`)]),
-        ...(notCovered.length ? [b(`it doesn't cover model ${listIn(notCovered, "en", { and: false })} on the invoice`, `لا يشمل الطراز ${listIn(notCovered, "ar", { and: false })} المذكور في الفاتورة`)] : []),
-        ...(r.covers?.qty !== undefined && r.covers.qty < qty ? [b(`it covers ${r.covers.qty.toLocaleString("en")}, but the invoice has ${qty.toLocaleString("en")}`, `يشمل ${r.covers.qty.toLocaleString("en")}، والفاتورة فيها ${qty.toLocaleString("en")}`)] : []),
+          : [fragment(msg("engine.inspection.body", { body: { code: r.body }, bodies: { list: APPROVED_BODIES.map((x) => ({ code: x })), join: "bare" } }))]),
+        ...(notCovered.length ? [fragment(msg("engine.inspection.models", { models: { list: notCovered.map((x) => ({ code: x })), join: "bare" } }))] : []),
+        ...(r.covers?.qty !== undefined && r.covers.qty < qty ? [fragment(msg("engine.inspection.qty", { covered: { code: r.covers.qty.toLocaleString("en") }, qty: { code: qty.toLocaleString("en") } }))] : []),
         ...(r.gcc ? [] : !r.ter ? [b("it names no technical evaluation (test) report behind it", "لا يذكر تقرير التقييم الفني (الاختبار) الذي يستند إليه")]
           : !valid ? [fragment(msg("engine.runChecks.15", { number: { code: `${r.ter.number}` }, tested: { date: tested } }))] : []),
       ];
@@ -1747,10 +1746,9 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
     if (radio.length && t?.covers?.models?.length) {
       const approved = t.covers.models;
       const missing = [...new Set(radio.map((l) => l.model).filter((m): m is string => !!m && !approved.includes(m)))];
-      const name = docOn(s, "TYPE", "short");
       checks.push({ key: "type-approval", label: b("Type approval for the models", "اعتماد النوع للطرازات"), state: missing.length ? "fail" : "pass",
-        detail: missing.length ? b(`${docRef(name, t.number).en} doesn't cover model ${listIn(missing, "en", { and: false })} on the invoice`, `${docRef(name, t.number).ar} لا يشمل الطراز ${listIn(missing, "ar", { and: false })} المذكور في الفاتورة`)
-          : b(`${t.number}: ${listIn(approved, "en", { and: false })}`, `${t.number}: ${listIn(approved, "ar", { and: false })}`),
+        detail: missing.length ? renderBi(msg("engine.typeApproval.missing", { name: { docType: "TYPE", short: true }, number: { code: t.number ?? "" }, models: { list: missing.map((x) => ({ code: x })), join: "bare" } }), { st, s })
+          : fragment(msg("engine.typeApproval.covers", { number: { code: t.number ?? "" }, models: { list: approved.map((x) => ({ code: x })), join: "bare" } })),
         docs: [t.id] });
     }
   }
@@ -1761,8 +1759,7 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
     if (live.length && !VET_POSTS.includes(s.post)) {
       const post = POSTS[s.post]?.name ?? b(s.post, s.post);
       checks.push({ key: "entry", label: b("Live animals enter at a post with a veterinary quarantine", "الحيوانات الحية تدخل من منفذ فيه محجر بيطري"), state: "fail",
-        detail: b(`${post.en} has no veterinary quarantine: live animals enter only at ${listIn(VET_POSTS.map((p) => POSTS[p].name.en), "en")}`,
-          `لا محجر بيطري في ${post.ar}: لا تدخل الحيوانات الحية إلا من ${listIn(VET_POSTS.map((p) => POSTS[p].name.ar), "ar")}`), docs: [] });
+        detail: renderBi(msg("engine.entry.noQuarantine", { post: { text: post }, posts: { list: VET_POSTS.map((p) => ({ text: POSTS[p].name })) } })), docs: [] });
     }
   }
   // 6. the documents say what the file declares: each line's code on the invoice, the packing list and the certificate
@@ -1948,7 +1945,7 @@ export function proformaCheck(st: Pick<State, "docs"> & Partial<Pick<State, "pap
     detail: b(upperFirst(said.map((x) => x.en).join("; ")), said.map((x) => x.ar).join("؛ ")) };
   if (said.length) return { key: "proforma", label, state: "pass", docs: ids,
     detail: b(`${upperFirst(said.map((x) => x.en).join("; "))}: the importer confirmed the change was agreed, ${fmtDate(agreed!.at, "en")}`, `${said.map((x) => x.ar).join("؛ ")}: أكّد المستورد أن التغيير متفق عليه، ${fmtDate(agreed!.at, "ar")}`) };
-  return { key: "proforma", label, state: "pass", docs: ids, detail: b(`The same prices as proforma ${pf.number ?? ""}`.trim(), `الأسعار نفسها في الفاتورة المبدئية ${pf.number ?? ""}`.trim()) };
+  return { key: "proforma", label, state: "pass", docs: ids, detail: renderBi(msg("engine.proforma.same", { number: { code: pf.number ?? "" } })) };
 }
 
 /**
@@ -1975,9 +1972,9 @@ function termsCheck(s: Shipment, inv?: Doc): Check {
   if (!i.rule) return { key: "terms", label, state: "warn", docs: [inv.id],
     detail: renderBi(msg("engine.termsCheck.1", { incoterm: { code: `${s.incoterm}` } })) };
   if (f.rule && i.rule !== f.rule) return { key: "terms", label, state: "fail", docs: [inv.id],
-    detail: b(`The invoice says ${inv.incoterm?.trim()}, but the file was opened on ${s.incoterm}`, `تذكر الفاتورة ${inv.incoterm?.trim()}، وفُتح الملف على ${s.incoterm}`) };
+    detail: renderBi(msg("engine.incoterm.opened", { said: { code: inv.incoterm?.trim() ?? "" }, file: { code: s.incoterm } })) };
   if (f.place && i.place && !invoiceNamesPlace(s, i.place) && !samePlace(f.place, i.place)) return { key: "terms", label, state: "fail", docs: [inv.id],
-    detail: b(`The invoice names ${inv.incoterm?.trim()}, but the file says ${s.incoterm}`, `تذكر الفاتورة ${inv.incoterm?.trim()}، والملف على ${s.incoterm}`) };
+    detail: renderBi(msg("engine.incoterm.names", { said: { code: inv.incoterm?.trim() ?? "" }, file: { code: s.incoterm } })) };
   return { key: "terms", label, state: "pass", docs: [inv.id], detail: fragment(msg("engine.termsCheck.2", { incoterm: { code: `${s.incoterm}` } })) };
 }
 
