@@ -110,3 +110,5 @@ they are; the catalogue changes where the words come from, not what the rules de
   passed to the notice as messages, drawn at read time; `msg` infers its id from its first argument only, so the
   catalogue can grow past what the compiler checks as one union. 1,355 messages are marked `moved`; 2,271
   hand-composed sentences remain in the core.
+- 16 November: the banks' screens (D748): 175 catalogue messages from bank-words.ts. 1,499 messages are marked
+  `moved`; 2,095 hand-composed sentences remain in the core.

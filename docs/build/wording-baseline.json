@@ -24,10 +24,9 @@
   }
  },
  "composed": {
-  "total": 2271,
+  "total": 2095,
   "files": {
    "web/src/lib/sila/plan.ts": 485,
-   "web/src/lib/sila/bank-words.ts": 223,
    "web/src/lib/sila/actions.ts": 217,
    "web/src/lib/sila/engine.ts": 131,
    "web/src/lib/sila/link-words.ts": 73,
@@ -36,6 +35,7 @@
    "web/src/lib/sila/org-words.ts": 58,
    "web/src/lib/sila/goods-words.ts": 53,
    "web/src/lib/sila/ebl-words.ts": 50,
+   "web/src/lib/sila/bank-words.ts": 47,
    "web/src/lib/sila/bank.ts": 45,
    "web/src/lib/sila/acts-words.ts": 40,
    "web/src/lib/sila/bills.ts": 39,
@@ -120,5 +120,5 @@
   "total": 0,
   "files": {}
  },
- "moved": 1355
+ "moved": 1499
 }
