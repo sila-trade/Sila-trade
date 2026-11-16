@@ -26,7 +26,7 @@ import { type BriefFigures, monthName } from "./brief";
 import { isAdmin, isLicensed } from "./roles";
 import { sendsFor, addsFor, approveBlockers, fileBlockers, outcomeBlockers, prepareBlockers, submitBlockers } from "./procedure";
 import { flag, need, needNone, type Blocker } from "./refuse";
-import { bankKeepsGoods, instructsBankOnGoods, bankCredit, fromBank, namesCompany, holdsEbl, issuesTheBill, checksDraftBill, asksBillAmendment, isFileBroker, takesBack, isTeamAdmin, onTeam, changesAccess, headsPost, confirmsReading, verifiedAsSupplier, actsAsImporter, actsAsSeller, ownsBill, issuesEbl, canSendOriginals, appointsBroker, invitesBroker, invitesClients, canSetMandateSharing, canEndMandate, canShareAsk, canWithdrawAsk, canSendDoc, eblLive, messageable, canWithdrawBlAmendment, askRefusal, canUndoReview, shareTargets, canAskDocument, canAddSupplier, canChooseSender, senderChoosable, canAskFinancing, canAnswerFinancing, canRecordSale, financeable, saleBeforeRelease, canHandOver, handTargets, canReleaseByTelex, canSetCarriage, bankJoined, creditsToDraw, remindable, canRecordGuarantee, canAskAnotherBank, canReturnGuarantee, canReturnGuaranteeToBank, canCancelGuarantee, canReceiveBills, canRecordDutyExempt, exemptLines, canReturnOriginals, canRecordAfterFiling, canConfirmPayment, canMarkPaid, canConfirmPriceChange, releaseDue, goodsHere, takesDelivery, canOpenAsked, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canPlanAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, claimsAccount, canClearFiles, canRecordExemption, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canCloseCompany, seatEndBlock, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canAnswerShipment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, eblActive, canSendEblAway, canAnswerSurrender, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerOrderChange, canWithdrawOrderChange, canAnswerCollection, canReleaseGoods, billNotHeld, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment, declinableAs, bankHolds, creditStands, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel, canRecordBankReleaseFromNotice, canSetBackstop, canRecordStep, canAddInvoice, canDropInvoice, canNameBroker, canOpenJoinLink, canCloseJoinLink, canDecideJoin, joinLinkOpen, sendRecipients, canReclassify } from "./policy";
+import { bankActFrom, exemptionFrom, bankKeepsGoods, instructsBankOnGoods, bankCredit, fromBank, namesCompany, holdsEbl, issuesTheBill, checksDraftBill, asksBillAmendment, isFileBroker, takesBack, isTeamAdmin, onTeam, changesAccess, headsPost, confirmsReading, verifiedAsSupplier, actsAsImporter, actsAsSeller, ownsBill, issuesEbl, canSendOriginals, appointsBroker, invitesBroker, invitesClients, canSetMandateSharing, canEndMandate, canShareAsk, canWithdrawAsk, canSendDoc, eblLive, messageable, canWithdrawBlAmendment, askRefusal, canUndoReview, shareTargets, canAskDocument, canAddSupplier, canChooseSender, senderChoosable, canAskFinancing, canAnswerFinancing, canRecordSale, financeable, saleBeforeRelease, canHandOver, handTargets, canReleaseByTelex, canSetCarriage, bankJoined, creditsToDraw, remindable, canRecordGuarantee, canAskAnotherBank, canReturnGuarantee, canReturnGuaranteeToBank, canCancelGuarantee, canReceiveBills, canRecordDutyExempt, exemptLines, canReturnOriginals, canRecordAfterFiling, canConfirmPayment, canMarkPaid, canConfirmPriceChange, releaseDue, goodsHere, takesDelivery, canOpenAsked, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canPlanAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, claimsAccount, canClearFiles, canRecordExemption, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canCloseCompany, seatEndBlock, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canAnswerShipment, canKeepPapers, canSetContact, canSetCustomsCode, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, eblActive, canSendEblAway, canAnswerSurrender, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerOrderChange, canWithdrawOrderChange, canAnswerCollection, canReleaseGoods, billNotHeld, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment, declinableAs, bankHolds, creditStands, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel, canRecordBankReleaseFromNotice, canSetBackstop, canRecordStep, canAddInvoice, canDropInvoice, canNameBroker, canOpenJoinLink, canCloseJoinLink, canDecideJoin, joinLinkOpen, sendRecipients, canReclassify } from "./policy";
 import { acceptRulebook, byHand, entitledHolder, NAMES_SIGNERS, rulebookAccepted, namedAs, partAr, surrenderee, validBic, validCarrierCode, validLei } from "./parties";
 import { BANK_PAPERS, bankAtWork, bankSpace, commercialSet, CUSTOMS, docsOn, goodsSeenBy, inForce, needsDoc, releasePlan, seesChecklist, seesDoc, toRelease, usersOf, getsLater } from "./view";
 import type { MailKind } from "./mail";
@@ -555,8 +555,10 @@ function consignedToBank(st: State, s: Shipment, bank: string) {
 }
 
 /** The bank the goods are consigned to released them to the importer (or, on the seller's instruction after its
- * collection went unpaid, to the party it named: `other`), under its reference: recorded once. */
-function bankReleased(st: State, s: Shipment, a: Actor, ref: string, other?: string) {
+ * collection went unpaid, to the party it named: `other`), under its reference: recorded once. `told`: the parties the
+ * act it is part of has told already (the documents' release, which carries the endorsed bill): one act, one notice
+ * each (manual run 13, M152). */
+function bankReleased(st: State, s: Shipment, a: Actor, ref: string, other?: string, told: string[] = []) {
   if (!s.bankHold || s.bankHold.bank !== a.org || s.bankHold.released) return;
   s.bankHold.released = { at: now(), ref, by: a.person, ...(other ? { to: other } : {}) };
   // with an eBL, endorsing (or returning) it is the release: that act's own history line and its notice to the new
@@ -574,7 +576,7 @@ function bankReleased(st: State, s: Shipment, a: Actor, ref: string, other?: str
   };
   const how = howFor();
   addEvent(s, now(), b(`${bank.en} ${how.en}${refIn(ref)}`, `${bank.ar} ${how.ar}${refIn(ref)}`), bank, "release");
-  for (const p of [s.importer, s.agent].filter((x): x is string => !!x))
+  for (const p of [s.importer, s.agent].filter((x): x is string => !!x && !told.includes(x)))
     // (the act whole in the title, and the line what it adds: its reference, else the file; the line said the title again)
     notify(st, wsOf(st, p), p, msg("notice.bankReleased.1", { bank: { text: bank }, part2: { text: howFor(p) }, file: { code: s.id } }),
       ref.trim() ? b(`Reference ${ref.trim()}`, `المرجع ${ref.trim()}`) : fileLine(s), fileHref(wsOf(st, p), s.id), { mail: "update" });
@@ -4457,7 +4459,8 @@ function bankAct(st: State, a: Actor, s: Shipment, setId: string, kind: BankActK
     // against acceptance, the collecting bank's part runs on until the draft is paid or dishonoured at maturity
     if (set.to === s.bank && kind === "released" && s.payment === "lc") s.bankSettled = t;
     for (const it of s.checklist) if (it.bankReturn && it.state === "needs_correction" && it.doc) { it.state = "checked"; it.reason = undefined; it.returnedBy = undefined; delete it.returnedAt; delete it.bankReturn; }
-    bankReleased(st, s, a, ref.trim());
+    // (the importer hears the documents' release, the endorsed bill with them; the agent hears the bill's endorsement)
+    bankReleased(st, s, a, ref.trim(), undefined, [s.importer]);
     // the importer has the documents now: its broker declares from them
     if (set.to === s.bank) tellBrokerIfReady(st, s, a.org);
   }
@@ -4469,7 +4472,7 @@ function bankAct(st: State, a: Actor, s: Shipment, setId: string, kind: BankActK
   // released on the seller's instruction: the goods consigned to the bank go with the documents. To the importer itself,
   // it has the documents now, as on payment, and its broker declares from them
   const handed = kind === "delivered" && set.instruction?.kind === "deliver" ? set.instruction : undefined;
-  if (handed?.drawee) { bankReleased(st, s, a, ref.trim()); if (set.to === s.bank) tellBrokerIfReady(st, s, a.org); }
+  if (handed?.drawee) { bankReleased(st, s, a, ref.trim(), undefined, [s.importer]); if (set.to === s.bank) tellBrokerIfReady(st, s, a.org); }
   else if (handed?.to) bankReleased(st, s, a, ref.trim(), handed.to);
   // a collection presented to the importer: it hears the bank's advice at once, with the documents (URC 522 Art. 5, 6:
   // the presenting bank presents the documents to the drawee in the form received)
@@ -4947,7 +4950,7 @@ export function recordBankRelease(st: State, a: Actor, shipId: string, ref: stri
   const theirs = ref.trim().slice(0, 80), t = now();
   need(theirs, "no_ref", "Give the bank's reference for the release", "أدخلوا مرجع البنك للإفراج");
   need(saleBeforeRelease(s), "sale_first", `Record ${owns(orgName(st, s.bank).en)} Murabaha sale of the goods to you first: it releases them once sold`, `سجّلوا أولاً بيع ${orgName(st, s.bank).ar} البضاعة إليكم مرابحةً: يُفرج عنها بعد بيعها`);
-  need(!on || (!Number.isNaN(Date.parse(on)) && kwDay(on) <= kwDay(t) && kwDay(on) >= kwDay(s.createdAt)), "bad_day", `Give the day the bank released them: from ${fmtDate(s.createdAt, "en")} to today`, `أدخلوا يوم إفراج البنك عنها: من ${fmtDate(s.createdAt, "ar")} إلى اليوم`);
+  need(!on || (!Number.isNaN(Date.parse(on)) && kwDay(on) <= kwDay(t) && kwDay(on) >= bankActFrom(st, s)), "bad_day", `Give the day the bank released them: from ${fmtDate(bankActFrom(st, s), "en")} to today`, `أدخلوا يوم إفراج البنك عنها: من ${fmtDate(bankActFrom(st, s), "ar")} إلى اليوم`);
   const day = on ? new Date(on).toISOString() : t;
   s.bankRelease = { bank: s.bank!, ref: theirs, on: day, at: t, by: a.person };
   const imp = orgName(st, a.org), bank = orgName(st, s.bank);
@@ -4970,7 +4973,7 @@ export function recordGuarantee(st: State, a: Actor, shipId: string, ref: string
   need(canRecordGuarantee(st, s, a), "not_now", "Only the importer records its bank's shipping guarantee, once, while the original bills are with the bank and the delivery order is still to come", "لا يسجّل الضمان الملاحي إلا المستورد، مرة واحدة، ما دامت أصول سند الشحن لدى البنك ولم يصدر إذن التسليم بعد");
   const theirs = ref.trim().slice(0, 80), t = now();
   need(theirs, "no_ref", "Give the bank's reference for the guarantee", "أدخلوا مرجع البنك للضمان");
-  need(!on || (!Number.isNaN(Date.parse(on)) && kwDay(on) <= kwDay(t) && kwDay(on) >= kwDay(s.createdAt)), "bad_day", `Give the day the bank issued it: from ${fmtDate(s.createdAt, "en")} to today`, `أدخلوا يوم إصدار البنك له: من ${fmtDate(s.createdAt, "ar")} إلى اليوم`);
+  need(!on || (!Number.isNaN(Date.parse(on)) && kwDay(on) <= kwDay(t) && kwDay(on) >= bankActFrom(st, s)), "bad_day", `Give the day the bank issued it: from ${fmtDate(bankActFrom(st, s), "en")} to today`, `أدخلوا يوم إصدار البنك له: من ${fmtDate(bankActFrom(st, s), "ar")} إلى اليوم`);
   const day = on ? new Date(on).toISOString() : t;
   s.guarantee = { ...(s.bank ? { bank: s.bank } : {}), ref: theirs, on: day, at: t, by: a.person };
   const imp = orgName(st, a.org), bank = s.bank ? orgName(st, s.bank) : b(`${owns(imp.en)} bank`, `بنك ${imp.ar}`);
@@ -6021,11 +6024,11 @@ export function recordDutyExempt(st: State, a: Actor, shipId: string, basis: Dut
     basis === "industry" ? "لا يسجّل إعفاء الهيئة للشحنة إلا المستورد، مرة واحدة، قبل التصريح بها، لبضاعة تشملها شهادته" : "لا يسجّل إعفاء الشحنة من الرسوم إلا المستورد، مرة واحدة، قبل التصريح بها");
   const theirs = ref.trim().slice(0, 80), t = now();
   need(theirs, "no_ref", `Give ${lowerFirst(x.ref.en)}`, `أدخلوا ${x.ref.ar}`);
-  // the body's decision for this shipment comes after the file opened; an export declaration before it
+  // the body's decision for this shipment comes after the invoice it rests on; an export declaration before it
   const returned = RETURNED.includes(basis);
-  need(!on || (!Number.isNaN(Date.parse(on)) && kwDay(on) <= kwDay(t) && (returned || kwDay(on) >= kwDay(s.createdAt))), "bad_day",
-    returned ? "Give the export declaration's day, up to today" : `Give the day it was issued: from ${fmtDate(s.createdAt, "en")} to today`,
-    returned ? "أدخلوا تاريخ بيان التصدير، حتى اليوم" : `أدخلوا تاريخ إصداره: من ${fmtDate(s.createdAt, "ar")} إلى اليوم`);
+  need(!on || (!Number.isNaN(Date.parse(on)) && kwDay(on) <= kwDay(t) && (returned || kwDay(on) >= exemptionFrom(st, s))), "bad_day",
+    returned ? "Give the export declaration's day, up to today" : `Give the day it was issued: from ${fmtDate(exemptionFrom(st, s), "en")} to today`,
+    returned ? "أدخلوا تاريخ بيان التصدير، حتى اليوم" : `أدخلوا تاريخ إصداره: من ${fmtDate(exemptionFrom(st, s), "ar")} إلى اليوم`);
   need(!returned || on, "no_day", "Give the export declaration's day", "أدخلوا تاريخ بيان التصدير");
   const day = on ? new Date(on).toISOString() : t;
   const may = exemptLines(st, s, basis), codes = basis === "industry" || !lines?.length ? may : [...new Set(lines)];

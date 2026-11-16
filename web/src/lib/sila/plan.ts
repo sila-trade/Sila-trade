@@ -794,7 +794,9 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
       : bankJoined(st, s, s.bank!) ? what
       : `${inLang(tx, msg("lead.planOf.108"))} ${what}`;
     return offerGuarantee({ tone: "do", title: s.payment === "lc" ? inLang(tx, msg("lead.planOf.109", { bankName: { code: `${bankName}` } })) : da ? inLang(tx, msg("lead.planOf.110", { bankName: { code: `${bankName}` } })) : inLang(tx, msg("lead.planOf.111", { bankName: { code: `${bankName}` } })),
-      body: `${lead} ${inLang(tx, msg("lead.planOf.112", { broker: { code: `${broker}` } }))}`,
+      // (the declaration waits for the bank's release only until the bank's shipping guarantee frees the goods: then
+      // it goes ahead on the copies, and the release is the original's way to the agent, manual run 13, M151)
+      body: sg ? `${lead} ${inLang(tx, msg("lead.planOf.112.sg"))}${againstSg}` : `${lead} ${inLang(tx, msg("lead.planOf.112", { broker: { code: `${broker}` } }))}`,
       primary: { kind: "bankRelease", label: inLang(tx, msg("lead.planOf.113")) }, secondary: bankLink() ?? message(s.bank) });
   };
   // the bank's link to the file while the bank hasn't joined it: Sila doesn't e-mail it, the importer sends it

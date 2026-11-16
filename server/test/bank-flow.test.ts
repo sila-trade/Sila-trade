@@ -152,8 +152,13 @@ describe("goods consigned to the bank", () => {
     COMMANDS.receiveOriginals(st, bank, FILE, set, "QB-IN-1");
     COMMANDS.recordBankAct(st, bank, FILE, set, "complying", "QB-EX-1");
     advise(bank, FILE, set, "ADV-QB-EX-1");
+    const seen = new Set(st.notices);
     COMMANDS.recordBankAct(st, bank, FILE, set, "released", "QB-REL-2");
     expect(file().bankHold?.released?.ref).toBe("QB-REL-2");
+    // one act, one notice to the importer: the documents' release, the endorsed bill with it (manual run 13, M152)
+    const fresh = st.notices.filter((n) => !seen.has(n));
+    expect(fresh.filter((n) => n.org === "kap")).toHaveLength(1);
+    expect(fresh.filter((n) => n.org === "kap" && /endorsed the bill of lading to you/.test(n.title.en))).toHaveLength(0);
   });
 });
 

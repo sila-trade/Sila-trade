@@ -748,6 +748,7 @@ export const MESSAGES = {
   "lead.planOf.109": { en: "Settle with {bankName} to receive the documents", ar: "سوّوا مع {bankName} لاستلام المستندات", p: { bankName: "code" }, moved: true },
   "lead.planOf.110": { en: "Accept the draft at {bankName} to receive the documents", ar: "اقبلوا الكمبيالة لدى {bankName} لاستلام المستندات", p: { bankName: "code" }, moved: true },
   "lead.planOf.111": { en: "Pay {bankName} to receive the documents", ar: "ادفعوا لـ{bankName} لاستلام المستندات", p: { bankName: "code" }, moved: true },
+  "lead.planOf.112.sg": { en: "Then record the release here with the bank's reference.", ar: "ثم سجّلوا الإفراج هنا بمرجع البنك." },
   "lead.planOf.112": { en: "Then record the release here with the bank's reference, so that {broker} can declare the goods.", ar: "ثم سجّلوا الإفراج هنا بمرجع البنك ليصرّح {broker} بالبضاعة.", p: { broker: "code" }, moved: true },
   "lead.planOf.113": { en: "Record the release", ar: "سجّلوا الإفراج", moved: true },
   "lead.planOf.114": { en: "Send the link", ar: "أرسلوا الرابط", moved: true },

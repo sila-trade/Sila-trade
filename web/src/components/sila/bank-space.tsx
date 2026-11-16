@@ -19,6 +19,7 @@ import { btn, Card, CardHeader, cx, field, label, Modal } from "../ui";
 import { useSay } from "./bits";
 import { anotherBankWords, bankReleaseWords,   nameBankWords, recordGuaranteeWords, returnGuaranteeWords } from "@/lib/sila/bank-words";
 import { clock } from "@/lib/sila/env";
+import { bankActFrom } from "@/lib/sila/policy";
 import { SignDrawer } from "../sign-drawer";
 import { HOME } from "@/lib/sila/home";
 import { BANK_SPACE_UI, bankEmailHint } from "@/lib/sila/bank-ui";
@@ -277,7 +278,7 @@ export function AnotherBank({ s, me, onClose }: { s: Shipment; me: Me; onClose: 
 export function RecordBankRelease({ s, me, open, onClose }: { s: Shipment; me: Me; open: boolean; onClose: () => void }) {
   const { L, lang } = useT();
   const say = useSay();
-  const today = kwDay(clock()), from = kwDay(s.createdAt);
+  const today = kwDay(clock()), from = bankActFrom(me.st, s);
   const [ref, setRef] = useState("");
   const [on, setOn] = useState(today);
   const [signing, setSigning] = useState(false);
@@ -318,7 +319,7 @@ export function RecordBankRelease({ s, me, open, onClose }: { s: Shipment; me: M
 export function RecordGuarantee({ s, me, open, onClose }: { s: Shipment; me: Me; open: boolean; onClose: () => void }) {
   const { L, lang } = useT();
   const say = useSay();
-  const today = kwDay(clock()), from = kwDay(s.createdAt);
+  const today = kwDay(clock()), from = bankActFrom(me.st, s);
   const [ref, setRef] = useState("");
   const [on, setOn] = useState(today);
   const [signing, setSigning] = useState(false);

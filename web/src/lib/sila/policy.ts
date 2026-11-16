@@ -873,6 +873,18 @@ export const canRecordGuarantee = (st: St & Partial<Pick<State, "bankSets">>, s:
   // the originals still with the bank; or outside the banks, by courier and not in yet
   return (!!w && !w.ended) || billsOnTheWay(s);
 };
+/** The earliest day a bank's act on the shipping documents can bear (its shipping guarantee to the carrier, which names
+ *  the bill; its release of the documents): the bill of lading's, though the file was opened after (manual run 13,
+ *  M150: a bank's guarantee of the day before the importer opened the file in Sila could only be recorded as of that
+ *  day); the file's opening while no bill is in. */
+export const bankActFrom = (st: Pick<State, "docs">, s: Shipment) => kwDay(docOf(st, s, "BL")?.date ?? s.createdAt);
+/** The earliest day a body's duty exemption for the shipment can bear: the invoice's (or the proforma's) it rests on,
+ *  where that is before the file was opened, else the file's opening (the class of M150). */
+export const exemptionFrom = (st: Pick<State, "docs">, s: Shipment) => {
+  const d = docOf(st, s, "INV")?.date ?? docOf(st, s, "PROFORMA")?.date;
+  const opened = kwDay(s.createdAt);
+  return d && kwDay(d) < opened ? kwDay(d) : opened;
+};
 /**
  * Outside the banks, by sea, the original bills of lading on their way to the importer by courier from
  * whoever holds them, and not yet recorded in its hands: the delivery order is collected with one.

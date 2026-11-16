@@ -801,17 +801,38 @@ Defects:
   arrival date is the importer's to change. Places from UN/LOCODE stay in Latin letters in Arabic ("Basra", as
   "Frankfurt am Main" in run 11). Times on the customs desk read in the browser's zone (UTC on the test machine).
 
-## Run 13: letter of credit, sea, paper bill to the issuing bank's order, CIF Shuwaikh Port, dried apricots from Türkiye, shipping guarantee before the bank's release
+## Run 13: letter of credit, sea, paper bill to the issuing bank's order, CIF Shuwaikh Port, hummus, shampoo and coffee makers from Türkiye, shipping guarantee before the bank's release
 
-File SF-26-01005 on the local copy. Gulf Foods buys 1,800 cartons of dried apricots (USD 48,600, CIF Shuwaikh Port)
-from Ege Ticaret (new, by link, İzmir), paid under Burgan Bank's credit BB-LC-26-04417; Aegean Gulf Container Line
+File SF-26-01005 on the local copy. Bayan Foods Trading buys hummus in jars (1,800 cartons, a food, health
+certificate and analysis), herbal shampoo (1,200 cartons) and electric coffee makers (1,200 pieces) from Ege Ticaret
+(new, by link, İzmir), USD 48,600 CIF Shuwaikh Port, paid under Burgan Bank's credit BB-LC-26-04417; Aegean Gulf Container Line
 carries it, Gulf Anchor Shipping Agency is its agent in Kuwait; the supplier insures it (USD 53,460, 110%). The goods
 arrive before the bank releases the originals, so the importer asks Burgan Bank for a shipping guarantee (BB-SG-26-0311)
-and the agent issues the delivery order against it. In progress on 16 November: the supplier accepted and signed its
-proforma; the importer named Burgan Bank and asked for the credit.
+and the agent issues the delivery order against it. Done on 16 November: the supplier accepted and signed its
+proforma; the importer named Burgan Bank and asked for the credit; Burgan Bank issued it on its link (UCP latest
+version, 21 days to present, bills to its order, seven documents). The supplier sent its seven documents (the
+certificate of analysis corrected, M149) and the originals by DHL; the set was presented the day the last came in, the
+last day to present reading 18 November (21 days from the bill). The goods had arrived on 14 November, so the importer
+recorded Burgan Bank's shipping guarantee of 15 November (M150), sent the documents to its broker and customs, and its
+Ministry of Health release request letter; Gulf Anchor Shipping Agency, on its link, issued the delivery order against
+the guarantee. The broker approved, signed and filed (SWK-26-118450, duty about KWD 750.395); customs' desk showed the
+late notice and PAI's port inspection and sample for the coffee makers (no KUCAS report on the file); the importer marked
+the goods released. Burgan Bank recorded the originals received, honoured them and released the documents; the importer
+handed an original bill to the agent and returned the guarantee to the bank. Every party read in English and in Arabic
+at phone width (390 px, no overflow); every e-mail read.
 
 Reader misses (typed by hand, as a sender would; not fixed one by one, on the owner's word of 16 November):
 - the proforma's lines were typed by hand.
+- the credit (MT700): "available with" read as "...", and the latest shipment date (44C), partial shipments (43P), the
+  consignee the bills are made out to (46A), the presentation period (48) and every document it calls for were empty.
+- the invoice's maker was read as its label's tail ("(herbal shampoo)"); the shampoo's batch and dates were not read.
+- the packing list's batch and dates column was not read; the health certificate's verification code came with its
+  note; the bill's delivery agent was left "Not known yet"; the certificate of analysis sent as photos lost a batch.
+
+Pack corrections (the pack fell short of what Kuwait asks of these goods; the documents were put right, not the
+fields typed past them): the invoice now names the shampoo's maker and its batch and dates (MOH Resolution 340/2025
+Art. 3), the packing list gives each line's batch and dates (PAFN Resolution 6/2023 Art. 15), the health certificate
+carries its verification code (Art. 19), and the shampoo has its own certificate of analysis.
 
 Defects:
 - M147 (minor, wording): the insurance certificate's first step read "insures the goods and sends the certificate and
@@ -821,3 +842,26 @@ Defects:
   some twenty places (the credit application, the bank's terms and amounts, the desks, the value card, a corrected
   version's changes), each with its own decimals. Amounts and unit prices are written by one set of formatters now
   ("USD 9.60", "USD 0.085", "KWD 1,250.500"), and the guard holds what is left (D736).
+- M149 (question for the owner): a certificate of analysis is one per batch, but the file holds one per row and a
+  correction replaces it. The check rightly found the shampoo's batch without one (MOH asks it of cosmetics); the only
+  remedy offered was "Send a correction", and sending the shampoo's certificate that way put the hummus certificate
+  out of count, so the hummus batch then read as uncovered. An upload takes several photos but not several PDFs. Done
+  here as the product allows: one corrected upload with both certificates as page photos. The owner's call: a second
+  batch's certificate joins the first (the bank then receives both), or one upload carries every batch's certificate
+  (several PDFs taken as one).
+- M150 (minor, rule): the shipping guarantee could not be dated before the file was opened in Sila, so Burgan Bank's
+  guarantee of 15 November could only be recorded as of the 16th. It may bear any day from the bill of lading's,
+  which it names; a bank's release likewise, and a body's duty exemption from the invoice it rests on (D737).
+- M151 (minor, wording): with the guarantee recorded, the importer's lead still read "Settle with Burgan Bank ... then
+  record the release here ... so that Al-Waha Customs Clearance can declare the goods", though the broker's sheet no
+  longer waited on the bank. It asks for the release and says where the guarantee stands now (D738).
+- M152 (minor, e-mail): Burgan Bank's one release sent the importer two e-mails at once, "documents released to you"
+  and "endorsed the bill of lading to you", both under BB-REL-26-4417. The importer hears the documents' release
+  (the endorsed bill goes with them); the agent still hears the endorsement (D739).
+- Logged, not changed: the supplier's lead read "the credit's latest shipment date has passed, so ask for an amendment
+  before you ship" though the goods had sailed on 28 October, as the bill (not yet in) would show: Sila knows only what
+  is on the file. The agent's link closed once the declaration was approved, while it still held the guarantee; the
+  importer records the bill handed in and the guarantee back, so nothing was lost. The pack's notes expected KUCAS for
+  the coffee makers; the file asks no conformity proof of the supplier and customs' desk names PAI's port inspection and
+  sample instead, as the scheme provides where no report is on the file. On the broker's screen the guarantee went back
+  to "Bayan Foods Trading's bank", the broker not seeing the bank by name.

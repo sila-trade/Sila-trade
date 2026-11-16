@@ -3,7 +3,7 @@ import { COMMANDS } from "@core/actions";
 import { docsWithBank } from "@core/bank";
 import { resetEnv, setEnv } from "@core/env";
 import { planFor } from "@core/plan";
-import { canRecordGuarantee, canReturnGuarantee } from "@core/policy";
+import { canRecordGuarantee, canReturnGuarantee, bankActFrom, exemptionFrom } from "@core/policy";
 import { approveBlockers, billAtBank, refusals, submitBlockers } from "@core/procedure";
 import { heldByBank, isActionable } from "@core/engine";
 import { seed } from "@core/seed";
@@ -206,5 +206,40 @@ describe("the bank's shipping guarantee", () => {
     file().originals = { ...file().originals!, how: "bank" };
     file().billKind = "swb";
     expect(canRecordGuarantee(st, file(), imp)).toBe(false);
+  });
+});
+
+describe("a guarantee bears the day its bank issued it (manual run 13, M150)", () => {
+  it("from the bill of lading's date, though the file was opened after it; never before the bill", () => {
+    setEnv({ now: () => ARRIVED });
+    const s = file(), bl = s.checklist.find((i) => i.type === "BL")!;
+    // the file opened in Sila after the goods sailed and the bank issued its guarantee
+    st.docs[bl.doc!].date = "2026-09-20T00:00:00.000Z";
+    s.createdAt = "2026-10-08T06:00:00.000Z";
+    expect(bankActFrom(st, s)).toBe("2026-09-20");
+    expect(() => COMMANDS.recordGuarantee(st, imp, FILE, "QB-SG-78", "2026-09-19T12:00:00.000Z")).toThrow(expect.objectContaining({ code: "bad_day" }));
+    COMMANDS.recordGuarantee(st, imp, FILE, "QB-SG-78", "2026-10-07T12:00:00.000Z");
+    expect(file().guarantee).toMatchObject({ ref: "QB-SG-78", on: "2026-10-07T12:00:00.000Z" });
+  });
+  it("a body's exemption likewise from the invoice it rests on, where the file was opened after it", () => {
+    const s = file(), inv = s.checklist.find((i) => i.type === "INV" && i.doc);
+    s.createdAt = "2026-10-08T06:00:00.000Z";
+    if (inv) { st.docs[inv.doc!].date = "2026-09-15T00:00:00.000Z"; expect(exemptionFrom(st, s)).toBe("2026-09-15"); }
+    // (an invoice after the opening leaves the opening the floor)
+    if (inv) { st.docs[inv.doc!].date = "2026-10-09T00:00:00.000Z"; expect(exemptionFrom(st, s)).toBe("2026-10-08"); }
+    expect(inv).toBeTruthy();
+  });
+});
+
+describe("once the guarantee frees the goods, the bank's release no longer holds the declaration (manual run 13, M151)", () => {
+  it("the importer's lead asks for the release without saying the broker declares on it, and says where the guarantee stands", () => {
+    setEnv({ now: () => ARRIVED });
+    expect(planOf("kap").body).toMatch(/so that .* can declare the goods/);
+    COMMANDS.recordGuarantee(st, imp, FILE, "QB-SG-79", "2026-10-07T12:00:00.000Z");
+    const p = planOf("kap");
+    expect(p.primary?.kind).toBe("bankRelease");
+    expect(p.body).not.toMatch(/can declare the goods/);
+    expect(p.body).toMatch(/QB-SG-79/);
+    expect(codes(broker)).not.toContain("bank_documents");
   });
 });
