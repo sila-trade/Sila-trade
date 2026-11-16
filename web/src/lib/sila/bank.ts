@@ -1,9 +1,9 @@
-import { countOf, msg, renderBi, fragment, edged } from "./msg";
+import { counted, msg, renderBi, fragment, edged } from "./msg";
 import { type Bi, lowerFirst, listIn } from "../i18n";
 import { CARRIAGE_TYPES, DOC_GROUPS, docOn, incotermOf, ORIGINAL_CERTS, PAPER_TYPES, POSTS, sellerCarries, TRANSPORT_ITEMS } from "./catalog";
 import { addDays, shippedOn, bankDocsFor, creditCallsFor, collectingOf, creditBank, creditDoc, DAY, docOf, drawnElsewhere, insuranceAgainst, insuranceDoc, isDeclared, land, leavesFrom, madeOutTo, orderBill, CHECK, meant } from "./engine";
 import type { Advice, BankActKind, BankSet, ChecklistItem, Disposal, Doc, DocType, Shipment, Short, State } from "./types";
-import { fmtAmount, fmtMoney, kwDay, kwDays } from "../format";
+import { fmtAmount, fmtDate, fmtMoney, kwDay, kwDays } from "../format";
 import { nowIso } from "./env";
 import { PERIODS } from "./periods";
 import { HOME } from "./home";
@@ -321,20 +321,17 @@ export function againstTerms(st: Pick<State, "docs"> & Partial<Pick<State, "orgs
   const k = creditOf(st, s);
   if (!k && !set) return [];
   const fmt = (n: number) => fmtAmount(n, k?.currency ?? s.currency ?? "", "en");
-  const day = (iso: string) => new Date(iso).toLocaleDateString(HOME.locale.en, { day: "numeric", month: "short", year: "numeric", timeZone: HOME.timeZone });
-  const dayAr = (iso: string) => new Date(iso).toLocaleDateString(HOME.locale.ar, { day: "numeric", month: "long", year: "numeric", timeZone: HOME.timeZone });
   const pick = (t: DocType) => (set ? set.docs.map((id) => st.docs[id]).find((d) => d?.type === t) : docOf(st, s, t));
   const inv = pick("INV");
   const tr = TRANSPORT.map(pick).find(Boolean);
   const rows: TermRow[] = [];
   const lc = s.payment === "lc";
   const presented = set?.at;
-  const when = (iso: string) => b(`Set made ${day(iso)}`, `أُعدّت المجموعة في ${dayAr(iso)}`);
   // everything the credit calls for (or a credit or a collection usually lists) is in the set
   if (set) {
     const gone = notIn(st, s, set.docs), n = bankCalls(st, s).length;
     rows.push({ label: b("Documents called for", "المستندات المطلوبة"), ok: !gone.length,
-      detail: gone.length ? b(`Not in this set: ${listIn(gone.map((t) => lowerFirst(docOn(s, t).en)), "en", { and: false })}`, `ليست في هذه المجموعة: ${listIn(gone.map((t) => docOn(s, t).ar), "ar", { and: false })}`)
+      detail: gone.length ? renderBi(msg("bankRules.notInSet", { docs: { list: gone.map((t) => ({ docType: t })), join: "bare" } }), { s })
         : k?.calls ? renderBi(msg("bankRules.againstTerms.1", { n: { code: `${n}` }, ref: { code: `${k.ref}` } })) : renderBi(msg("bankRules.againstTerms.2", { n: { code: `${n}` } })), docs: [] });
   }
   // the amount: an invoice may not exceed the credit, and is made out in its currency (UCP 600 Art. 18 a)
@@ -345,21 +342,21 @@ export function againstTerms(st: Pick<State, "docs"> & Partial<Pick<State, "orgs
   if (k?.amount !== undefined) rows.push(!inv
     ? { label: b("Amount", "المبلغ"), ok: null, detail: b("Waiting for the invoice", "بانتظار الفاتورة"), docs: [] }
     : ic !== k.currency
-      ? { label: b("Amount", "المبلغ"), ok: false, detail: b(`Invoice ${ic} ${fmt(inv.total ?? 0)}. The credit is in ${k.currency}, so the invoice must be in ${k.currency} too`, `الفاتورة ${ic} ${fmt(inv.total ?? 0)}. والاعتماد بعملة ${k.currency}، فتُحرَّر الفاتورة بها أيضاً`), docs: [inv.id, k.doc] }
+      ? { label: b("Amount", "المبلغ"), ok: false, detail: renderBi(msg("bankRules.amount.currency", { ic: { code: `${ic}` }, total: { code: fmt(inv.total ?? 0) }, cur: { code: `${k.currency}` } })), docs: [inv.id, k.doc] }
       : !drawn.length
-      ? { label: b("Amount", "المبلغ"), ok: (inv.total ?? 0) <= creditCeiling(k)! + 0.005, detail: b(`Invoice ${ic} ${fmt(inv.total ?? 0)}; credit ${k.currency} ${fmt(k.amount)}${k.tolerance ? ` (±${k.tolerance}%)` : ""}`, `الفاتورة ${ic} ${fmt(inv.total ?? 0)}؛ الاعتماد ${k.currency} ${fmt(k.amount)}${k.tolerance ? ` (±${k.tolerance}٪)` : ""}`), docs: [inv.id, k.doc] }
+      ? { label: b("Amount", "المبلغ"), ok: (inv.total ?? 0) <= creditCeiling(k)! + 0.005, detail: renderBi(msg("bankRules.amount.within", { ic: { code: `${ic}` }, total: { code: fmt(inv.total ?? 0) }, cur: { code: `${k.currency}` }, amount: { code: fmt(k.amount) }, tol: { code: k.tolerance ? `${k.tolerance}` : "" } })), docs: [inv.id, k.doc] }
       // (drawn on the importer's other files too: what they draw comes off it, partial shipments, UCP 600 Art. 31 a)
       : { label: b("Amount", "المبلغ"), ok: (inv.total ?? 0) <= left + 0.005,
-        detail: b(`Invoice ${ic} ${fmt(inv.total ?? 0)}; credit ${k.currency} ${fmt(k.amount)}${k.tolerance ? ` (±${k.tolerance}%)` : ""}, ${k.currency} ${fmt(drawnSum)} drawn on ${drawnOn}: ${k.currency} ${fmt(left)} left`,
-          `الفاتورة ${ic} ${fmt(inv.total ?? 0)}؛ الاعتماد ${k.currency} ${fmt(k.amount)}${k.tolerance ? ` (±${k.tolerance}٪)` : ""}، سُحب منه ${k.currency} ${fmt(drawnSum)} على ${drawnOn}: يبقى ${k.currency} ${fmt(left)}`), docs: [inv.id, k.doc] });
+        detail: renderBi(msg("bankRules.amount.drawn", { ic: { code: `${ic}` }, total: { code: fmt(inv.total ?? 0) }, cur: { code: `${k.currency}` }, amount: { code: fmt(k.amount) }, tol: { code: k.tolerance ? `${k.tolerance}` : "" },
+          drawn: { code: fmt(drawnSum) }, on: { code: drawnOn }, left: { code: fmt(left) } })), docs: [inv.id, k.doc] });
   // a credit drawn on more than one file: one that allows partial shipments (field 43P; unstated, it does)
   if (lc && k && others.length) rows.push({ label: b("Partial shipments", "الشحن الجزئي"), ok: k.partials,
-    detail: k.partials ? b(`${k.ref} allows partial shipments: also drawn on ${listIn(others.map((x) => x.file), "en", { and: false })}`, `يجيز ${k.ref} الشحن الجزئي: ويُسحب منه أيضاً على ${listIn(others.map((x) => x.file), "ar", { and: false })}`)
+    detail: k.partials ? renderBi(msg("bankRules.partials.allowed", { ref: { code: `${k.ref}` }, files: { list: others.map((x) => ({ code: x.file })), join: "bare" } }))
       : b(`${k.ref} doesn't allow partial shipments (field 43P), and is also drawn on ${listIn(others.map((x) => x.file), "en", { and: false })}`, `لا يجيز ${k.ref} الشحن الجزئي (الحقل 43P)، ويُسحب منه أيضاً على ${listIn(others.map((x) => x.file), "ar", { and: false })}`),
     docs: [k.doc], credit: true });
   if (lc && k?.latestShipment) rows.push(tr
-    ? { label: b("Shipped in time", "الشحن في موعده"), ok: kwDay(shippedOn(tr)) <= kwDay(k.latestShipment), detail: b(`The ${lowerFirst(docOn(s, tr.type).en)} shows shipment on ${day(shippedOn(tr))}, and the latest shipment date is ${day(k.latestShipment)}`, `يُظهر ${docOn(s, tr.type).ar} الشحن في ${dayAr(shippedOn(tr))}، وآخر موعد للشحن ${dayAr(k.latestShipment)}`), docs: [tr.id], credit: true }
-    : { label: b("Shipped in time", "الشحن في موعده"), ok: null, detail: b(`The latest shipment date is ${day(k.latestShipment)}. Waiting for the transport document`, `آخر موعد للشحن ${dayAr(k.latestShipment)}. بانتظار مستند النقل`), docs: [] });
+    ? { label: b("Shipped in time", "الشحن في موعده"), ok: kwDay(shippedOn(tr)) <= kwDay(k.latestShipment), detail: renderBi(msg("bankRules.shipped.latest", { type: { docType: tr.type }, shipped: { date: shippedOn(tr) }, latest: { date: k.latestShipment } }), { s }), docs: [tr.id], credit: true }
+    : { label: b("Shipped in time", "الشحن في موعده"), ok: null, detail: renderBi(msg("bankRules.shipped.waiting", { latest: { date: k.latestShipment } })), docs: [] });
   // the bill's freight under terms where the seller pays the carriage: prepaid, as the invoice's terms have it; a bill
   // marked freight collect there conflicts with the invoice and the credit (UCP 600 Art. 14(d))
   if (lc && k && tr && s.bl?.doc === tr.id && sellerCarries(s.incoterm)) {
@@ -369,8 +366,8 @@ export function againstTerms(st: Pick<State, "docs"> & Partial<Pick<State, "orgs
         : renderBi(msg("bankRules.againstTerms.4", { rule: { code: `${rule}` } })), docs: [tr.id], credit: true });
   }
   if (lc && k?.expiry) rows.push(presented
-    ? { label: b("Presented before expiry", "التقديم قبل انتهاء الصلاحية"), ok: kwDay(presented) <= kwDay(k.expiry), detail: b(`${when(presented).en}; the credit expires ${day(k.expiry)}`, `${when(presented).ar}؛ ينتهي الاعتماد في ${dayAr(k.expiry)}`), docs: [], credit: true }
-    : { label: b("Presented before expiry", "التقديم قبل انتهاء الصلاحية"), ok: null, detail: b(`The credit expires ${day(k.expiry)}`, `ينتهي الاعتماد في ${dayAr(k.expiry)}`), docs: [] });
+    ? { label: b("Presented before expiry", "التقديم قبل انتهاء الصلاحية"), ok: kwDay(presented) <= kwDay(k.expiry), detail: renderBi(msg("bankRules.expiry.presented", { at: { date: presented }, expiry: { date: k.expiry } })), docs: [], credit: true }
+    : { label: b("Presented before expiry", "التقديم قبل انتهاء الصلاحية"), ok: null, detail: renderBi(msg("bankRules.expiry.only", { expiry: { date: k.expiry } })), docs: [] });
   // an eBL is presented electronically, which the bank takes only under a credit subject to eUCP (field 40E; eUCP 2.1 Art. e1)
   if (lc && k && s.billKind === "ebl") {
     const r = k.rules, ok = r ? /^EUCP/i.test(r) : null;
@@ -383,14 +380,14 @@ export function againstTerms(st: Pick<State, "docs"> & Partial<Pick<State, "orgs
   // bulk on a chartered vessel: a charter party bill of lading says it is subject to a charter party, which the banks
   // don't examine (UCP 600 Art. 22 a, b)
   if (lc && k && s.bulk && tr) rows.push({ label: b("Charter party", "مشارطة الإيجار"), ok: !!tr.charterParty,
-    detail: tr.charterParty ? b(`The bill is subject to the charter party dated ${day(tr.charterParty)}`, `سند الشحن خاضع لمشارطة الإيجار المؤرخة ${dayAr(tr.charterParty)}`)
+    detail: tr.charterParty ? b(`The bill is subject to the charter party dated ${fmtDate(tr.charterParty, "en")}`, `سند الشحن خاضع لمشارطة الإيجار المؤرخة ${fmtDate(tr.charterParty, "ar")}`)
       : b("The bill doesn't state that it is subject to a charter party, as a charter party bill of lading must", "لا يذكر سند الشحن أنه خاضع لمشارطة إيجار، كما يجب أن يذكر سند الشحن الصادر بموجب مشارطة إيجار"),
     docs: [tr.id] });
   // UCP 600 Art. 14 c: original transport documents are presented within 21 days of shipment, unless the credit sets another period
   if (lc && k && tr && presented) {
     const days = kwDays(presented, shippedOn(tr)), n = k.presentationDays;
-    rows.push({ label: b(`Within ${countOf("day", n).en} of shipment`, `خلال ${countOf("day", n, "of").ar} من الشحن`), ok: days <= n,
-      detail: b(`The ${lowerFirst(docOn(s, tr.type).en)} shows shipment on ${day(shippedOn(tr))}, and the documents are presented ${countOf("day", days).en} later`, `يُظهر ${docOn(s, tr.type).ar} الشحن في ${dayAr(shippedOn(tr))}، وتُقدَّم المستندات بعد ${countOf("day", days, "of").ar}`), docs: [tr.id], credit: true });
+    rows.push({ label: renderBi(msg("bankRules.period.label", { count: counted("day", n, "of") })), ok: days <= n,
+      detail: renderBi(msg("bankRules.period.detail", { type: { docType: tr.type }, shipped: { date: shippedOn(tr) }, count: counted("day", days, "of") }), { s }), docs: [tr.id], credit: true });
   }
   // a document that states a credit's number states this credit's (UCP 600 Art. 14(d))
   const norm = (x: string) => x.replace(/[\s\-/]/g, "").toUpperCase();
@@ -552,7 +549,7 @@ export function maturityDiffers(st: Pick<State, "docs">, s: Shipment, maturity: 
   return due && kwDay(due) !== kwDay(maturity) ? renderBi(msg("bankRules.maturityDiffers.1", { due: { date: due } })) : undefined;
 }
 /** The tenor in words: "60 days after sight". */
-export const tenorText = (t: { days: number; from: "sight" | "bl" }): Bi => b(`${countOf("day", t.days).en} after ${t.from === "bl" ? "the transport document's date" : "sight"}`, `${countOf("day", t.days).ar} من ${t.from === "bl" ? "تاريخ مستند النقل" : "الاطلاع"}`);
+export const tenorText = (t: { days: number; from: "sight" | "bl" }): Bi => renderBi(msg("bankRules.tenor", { count: counted("day", t.days), from: { key: t.from } }));
 /** A bank's own reference, where it gave one (it is optional): " (QB-12)", or nothing. */
 export const refIn = (ref?: string) => (ref?.trim() ? ` (${ref.trim()})` : "");
 /** The accepted draft's maturity date, once the bank recorded the acceptance. */

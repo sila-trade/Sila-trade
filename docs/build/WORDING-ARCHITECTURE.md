@@ -165,3 +165,5 @@ they are; the catalogue changes where the words come from, not what the rules de
   `moved`; 644 hand-composed sentences remain.
 - 16 November: link-words.ts and file-words.ts (D763): 7 messages, read as before. 2,295 messages are marked `moved`;
   637 hand-composed sentences remain.
+- 16 November: bank.ts's examination rows (D764): 12 messages, read as before; bank.ts no longer formats dates itself.
+  2,295 messages are marked `moved`; 626 hand-composed sentences remain.
