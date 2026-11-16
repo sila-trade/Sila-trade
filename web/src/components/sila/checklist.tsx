@@ -33,6 +33,7 @@ import { brokerTurn, checklistCard } from "@/lib/sila/checklist-card";
 import { askForWords,  checklistRowWords, dropInvoiceWords, exemptionLine, exemptWords, agentPickerWords, nameAgentWords, readToConfirmWords, shareTitle } from "@/lib/sila/checklist-words";
 import { CHECKLIST_UI } from "@/lib/sila/doc-ui";
 import { UI } from "@/lib/sila/ui-words";
+import { NewCompanyFields, newCompany, newCompanyOk } from "./new-company";
 
 type Props = {
   s: Shipment;
@@ -195,7 +196,7 @@ export function MoreInvoices({ s, me }: { s: Shipment; me: Me }) {
   const say = useSay();
   const [other, setOther] = useState(false);
   const [sup, setSup] = useState("");
-  const [f, setF] = useState({ name: "", email: "", country: s.origin.country });
+  const [f, setF] = useState(newCompany());
   // its goods, picked in Kuwait's tariff as the first supplier's were (the owner, 6 November)
   const [codes, setCodes] = useState<string[]>([]);
   const [origin, setOrigin] = useState("");
@@ -207,7 +208,7 @@ export function MoreInvoices({ s, me }: { s: Shipment; me: Me }) {
   const known = Object.values(me.st.orgs).filter((o) => o.kind === "trading" && o.profile === "exporter" && !o.removed && o.id !== s.exporter);
   // (a GCC or Arab supplier's origin is a duty-free claim: stated, as for the first supplier)
   const home = sup === "__new" ? f.country : me.st.orgs[sup]?.country ?? "";
-  const ok = codes.length > 0 && (!!origin || originGroup(home) === "other") && (sup === "__new" ? !!f.name.trim() && /\S+@\S+\.\S+/.test(f.email) && !!f.country : !!sup);
+  const ok = codes.length > 0 && (!!origin || originGroup(home) === "other") && (sup === "__new" ? newCompanyOk(f) : !!sup);
   const add = () => { addInvoice(me.actor, s.id, sup === "__new" ? { name: f.name.trim(), email: f.email.trim(), country: f.country } : sup, codes, origin || undefined); setOther(false); setSup(""); setCodes([]); setOrigin(""); };
   return (
     <div className="border-t border-line px-5 py-3">
@@ -224,11 +225,7 @@ export function MoreInvoices({ s, me }: { s: Shipment; me: Me }) {
             <option value="__new">{say(CHECKLIST_UI.aNewSupplier)}</option>
           </select>
           {sup === "__new" && <>
-            <input id="inv-name" aria-label={say(CHECKLIST_UI.companyName)} placeholder={say(CHECKLIST_UI.companyName)} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} className={field} />
-            <input id="inv-email" aria-label={say(UI.itsEmail)} placeholder={say(UI.itsEmail)} type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} className={cx(field, "ltr")} />
-            <select id="inv-country" aria-label={say(CHECKLIST_UI.country)} value={f.country} onChange={(e) => setF({ ...f, country: e.target.value })} className={cx(field, "sm:col-span-2")}>
-              {countriesBy(L, [HOME.country]).map(([k, v]) => <option key={k} value={k}>{L(v)}</option>)}
-            </select>
+            <NewCompanyFields id="inv" value={f} onChange={setF} nameLabel={say(CHECKLIST_UI.companyName)} except={[HOME.country]} className="sm:col-span-2" />
           </>}
           <select aria-label={say(ow.madeIn)} value={origin} onChange={(e) => setOrigin(e.target.value)} className={cx(field, "sm:col-span-2")}>
             <option value="" disabled={!!home && originGroup(home) !== "other"}>{originGroup(home) === "other" ? say(ow.madeInOwn) : say(ow.madeIn)}</option>
@@ -260,7 +257,7 @@ export function RequestDocument({ s, me }: { s: Shipment; me: Me }) {
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState("");
   const [from, setFrom] = useState("");
-  const [fresh, setFresh] = useState<NewParty>({ name: "", email: "", country: HOME.country });
+  const [fresh, setFresh] = useState<NewParty>(newCompany());
   if (!canAskDocument(me.st, s, me.actor)) return null;
   const parties = askableOf(me.st, s, me.actor);
   const kinds = LIBRARY.filter((e) => e.type !== "OTHER" && e.family !== "company" && e.family !== "customs" && !PAPER_TYPES.includes(e.type)).sort((a, b) => L(a.name).localeCompare(L(b.name)));
@@ -268,11 +265,11 @@ export function RequestDocument({ s, me }: { s: Shipment; me: Me }) {
   const typed = title.trim().replace(/\s+/g, " ");
   const known = kinds.find((k) => [k.name.en, k.name.ar].some((n) => n.toLowerCase() === typed.toLowerCase()));
   const other = from === "__new";
-  const freshOk = !!fresh.name.trim() && /^[^\s@,;<>"()]+@[^\s@,;<>"()]+\.[^\s@,;<>"()]+$/.test(fresh.email.trim());
+  const freshOk = newCompanyOk(fresh) && /^[^\s@,;<>"()]+@[^\s@,;<>"()]+\.[^\s@,;<>"()]+$/.test(fresh.email.trim());
   // (what Sila wouldn't take, said here: a document already asked of them)
   const no = typed && from ? askRefusal(me.st, s, me.actor, known ? known.type : "OTHER", other ? undefined : from, known ? "" : typed) : undefined;
   const ok = !!typed && !!from && !no && (!other || freshOk);
-  const close = () => { setOpen(false); setTitle(""); setFrom(""); setFresh({ name: "", email: "", country: HOME.country }); };
+  const close = () => { setOpen(false); setTitle(""); setFrom(""); setFresh(newCompany()); };
   const send = () => { askDocument(me.actor, s.id, known ? known.type : "OTHER", other ? { name: fresh.name.trim(), email: fresh.email.trim(), country: fresh.country } : from, known ? undefined : typed); close(); };
   return (
     <>
@@ -294,11 +291,7 @@ export function RequestDocument({ s, me }: { s: Shipment; me: Me }) {
               {!askedOnly(s, me.org.id) && <option value="__new">{say(CHECKLIST_UI.anotherCompanyByItsE)}</option>}
             </select>
           </div>
-          {other && <div className="grid gap-3 sm:grid-cols-2">
-            <div className="sm:col-span-2"><label className={label} htmlFor="ask-new-name">{say(CHECKLIST_UI.companyName)}</label><input id="ask-new-name" value={fresh.name} onChange={(e) => setFresh({ ...fresh, name: e.target.value })} maxLength={200} className={field} /></div>
-            <div><label className={label} htmlFor="ask-new-email">{say(UI.itsEmail)}</label><input id="ask-new-email" type="email" value={fresh.email} onChange={(e) => setFresh({ ...fresh, email: e.target.value })} className={cx(field, "ltr")} /></div>
-            <div><label className={label} htmlFor="ask-new-country">{say(CHECKLIST_UI.country)}</label><select id="ask-new-country" value={fresh.country} onChange={(e) => setFresh({ ...fresh, country: e.target.value })} className={field}>{countriesBy(L).map(([k, v]) => <option key={k} value={k}>{L(v)}</option>)}</select></div>
-          </div>}
+          {other && <NewCompanyFields id="ask-new" value={fresh} onChange={setFresh} nameLabel={say(CHECKLIST_UI.companyName)} />}
           {no ? <p className="text-[12.5px] text-bad">{L(no)}.</p>
             : <p className="text-[12.5px] text-muted">{other
               ? say(CHECKLIST_UI.silaEMailsTheCompany)

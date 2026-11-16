@@ -52,6 +52,7 @@ stage("exceptions", async (k) => {
     await sp.getByLabel("Shipping line").selectOption("__new");
     await sp.getByLabel("Line's name").fill("Aegean Feeder Lines");
     await sp.getByLabel("Its e-mail").fill("docs@aegeanfeeder.example");
+    await sp.selectOption("#who-line-country", "GR");
     await sp.getByRole("button", { name: /^Ask (the shipping line|your forwarder|the owners or their agent) to (issue it in Sila|send it)$/ }).click(); await sp.waitForTimeout(1500);
     const withLine = await until(col, (st) => st.requests.some((r) => r.shipment === id && st.orgs[r.to]?.name.en === "Aegean Feeder Lines"));
     ok(withLine.requests.some((r) => r.shipment === id && withLine.orgs[r.to]?.name.en === "Aegean Feeder Lines"), "the supplier names the shipping line that will issue the bill of lading; the line gets its own link");

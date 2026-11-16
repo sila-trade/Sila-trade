@@ -122,7 +122,7 @@ const PAPER = {
   vessel: "STRAITS PIONEER", voyage: "118W", container: "SFLU4471022", seal: "SF0928814", bl: "SFLX26JKT00441", booking: "SFL-BK-26-0441",
   hs: "480256", desc: "A4 copy paper, 80 gsm, 500 sheets per ream, 5 reams per box", packages: 1960, gross: 24696,
 };
-const LINE = { name: "Arabian Sea Container Line", ar: "خط بحر العرب للحاويات", email: "edocs@arabiansealine.example", code: "ASCL" };
+const LINE = { name: "Arabian Sea Container Line", ar: "خط بحر العرب للحاويات", email: "edocs@arabiansealine.example", code: "ASCL", country: "AE" };
 const CABLE = {
   goods: "Copper power cable on drums", importer: FANAR, place: "Sohar",
   supplier: { name: "Majan Cables Trading LLC", email: "sales@majancables.example", country: "OM", contact: "Salim Al-Harthy" },

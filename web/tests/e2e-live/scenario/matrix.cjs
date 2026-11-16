@@ -318,13 +318,15 @@ function matrix(k) {
     if (f.forwarder) {
       await p.getByRole("button", { name: "Your forwarder" }).first().click();
       await p.getByLabel("Forwarder's company name").fill(f.forwarder.name); await p.getByLabel("Its e-mail").fill(f.forwarder.email);
+      // (its country stated with it, none assumed: new-company.tsx, M140)
+      await p.selectOption("#who-forwarder-country", f.forwarder.country ?? sup.country);
     } else {
       await p.getByRole("button", { name: "The shipping line" }).first().click();
       const line = p.getByLabel("Shipping line");
       // (the line on Sila by that name; a hosted run names its own line instead, C.LINE.pick)
       const known = (await line.locator("option").allInnerTexts()).find((t) => (C.LINE.pick ?? /Arabian Sea/).test(t));
       if (known) await line.selectOption({ label: known });
-      else { await line.selectOption("__new"); await p.getByLabel("Line's name").fill(C.LINE.name); await p.getByLabel("Its e-mail").fill(C.LINE.email); }
+      else { await line.selectOption("__new"); await p.getByLabel("Line's name").fill(C.LINE.name); await p.getByLabel("Its e-mail").fill(C.LINE.email); await p.selectOption("#who-line-country", C.LINE.country); }
     }
     await p.getByRole("button", { name: /^Ask (the shipping line|your forwarder|the owners or their agent) to (issue it in Sila|send it)$/ }).click(); await p.waitForTimeout(1500);
     await signIfAsked(p, who);

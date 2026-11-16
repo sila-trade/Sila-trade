@@ -2388,7 +2388,8 @@ export function issueBl(st: State, a: Actor, shipId: string, kind: BlKind, accep
   // the bill goes to the importer first, and to its shipper, who checked the draft
   // (the holder reads it as its own)
   // (the eBL by its name, never a bill of lading as well: D474)
-  const issued = fileTitle(s, b(`${docOn(s, "EBL", "short").en} issued`, `صدر ${docOn(s, "EBL", "short").ar}`)), how = (p: string) => (p === holder ? b("eBL, held by you", "إلكترونية، لديكم") : b(`eBL, held by ${orgName(st, holder).en}`, `إلكترونية، لدى ${orgName(st, holder).ar}`));
+  // (its line gives its number and who holds it, never "eBL" again under the title that names it: manual run 10, M142)
+  const issued = fileTitle(s, b(`${docOn(s, "EBL", "short").en} issued`, `صدر ${docOn(s, "EBL", "short").ar}`)), how = (p: string) => (p === holder ? msg("notice.eblIssued.heldYou", { number: { code: `${bl.number}` } }) : msg("notice.eblIssued.held", { number: { code: `${bl.number}` }, holder: { org: holder } }));
   tellImporterOf(st, s, a, issued, how(s.importer), "bill_of_lading");
   if (bl.shipper !== a.org && bl.shipper !== s.importer) notify(st, wsOf(st, bl.shipper), bl.shipper, issued, how(bl.shipper), fileHref(wsOf(st, bl.shipper), s.id), { mail: "bill_of_lading" });
   audit(st, a, wsOf(st, a.org), b(`Issued ${type} ${bl.number} for ${s.id}`, `أصدر ${type} ${bl.number} للملف ${s.id}`));

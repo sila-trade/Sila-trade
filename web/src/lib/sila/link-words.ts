@@ -26,11 +26,14 @@ const b = (en: string, ar: string): Bi => ({ en, ar });
  */
 export function eblRegisterWords(s: Shipment, org: string): Bi {
   // (the eBL named once in full, then as the eBL: never a bill of lading as well, D491)
+  // its issuer has nothing it can send before it registers: its document is the eBL itself (manual run 10, M138: the line
+  // read "Send your documents here now" above "Register before you issue the eBL")
+  if (org === eblIssuerOf(s)) return b("This shipment's transport document is an electronic bill of lading (eBL): it is issued, held and passed only between companies registered on Sila. Register before you issue the eBL.",
+    "سند شحن هذه الشحنة إلكتروني: لا يُصدر ولا يُحمل ولا ينتقل إلا بين شركات مسجّلة في صلة. سجّلوا قبل أن تصدروا سند الشحن.");
   const lead = b("This shipment's transport document is an electronic bill of lading (eBL): it is issued, held and passed only between companies registered on Sila. Send your documents here now.",
     "سند شحن هذه الشحنة إلكتروني: لا يُصدر ولا يُحمل ولا ينتقل إلا بين شركات مسجّلة في صلة. أرسلوا مستنداتكم هنا الآن،");
-  const act = org === eblIssuerOf(s) ? b("Register before you issue the eBL.", "وسجّلوا قبل أن تصدروا سند الشحن.")
-    : org === (s.bl?.shipper ?? s.exporter) ? b("Register before the eBL is issued to you.", "وسجّلوا قبل أن يصدر سند الشحن إليكم.")
-      : b("Register before the eBL reaches you.", "وسجّلوا قبل أن يصل إليكم سند الشحن.");
+  const act = org === (s.bl?.shipper ?? s.exporter) ? b("Register before the eBL is issued to you.", "وسجّلوا قبل أن يصدر سند الشحن إليكم.")
+    : b("Register before the eBL reaches you.", "وسجّلوا قبل أن يصل إليكم سند الشحن.");
   return b(`${lead.en} ${act.en}`, `${lead.ar} ${act.ar}`);
 }
 const short = (st: Pick<State, "orgs">, id: string | undefined, or: Bi = b("", "")): Bi => (id && st.orgs[id]?.short) || or;

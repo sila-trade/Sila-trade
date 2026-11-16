@@ -16,6 +16,7 @@ import { agentsFor } from "@/lib/sila/carrier";
 import { containersAsOnWords } from "@/lib/sila/file-words";
 import { T_SAILING_UI } from "@/lib/sila/trade-ui";
 import { UI } from "@/lib/sila/ui-words";
+import { NewCompanyFields, newCompany, newCompanyOk } from "./new-company";
 
 /** Move a timestamp to another day in Kuwait, keeping its time of day. */
 /** A day picked for a date, keeping its time of day; a date not known before starts that day in Kuwait. */
@@ -24,7 +25,7 @@ export const onDay = (iso: string | undefined, day: string) => (iso ? addDays(is
 export type SailingValue = { etd: string; eta: string; agent?: string | NewParty; containers?: string };
 
 /** A new party given by name and e-mail is complete enough to be told by Sila. */
-export const partyOk = (x: string | NewParty | undefined) => typeof x !== "object" || (!!x.name.trim() && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x.email.trim()));
+export const partyOk = (x: string | NewParty | undefined) => typeof x !== "object" || newCompanyOk(x);
 
 /**
  * The shipping agent at the arrival port, who issues the delivery order: one already on Sila, or someone else by name
@@ -42,17 +43,12 @@ export function AgentPicker({ id, value, onChange, st, title, mode, s, issuer }:
   return (
     <div className="space-y-2">
       <label className={label} htmlFor={id}>{title}</label>
-      <select id={id} value={other ? "__new" : value ?? ""} onChange={(e) => onChange(e.target.value === "__new" ? { name: "", email: "", country: HOME.country } : e.target.value || undefined)} className={field}>
+      <select id={id} value={other ? "__new" : value ?? ""} onChange={(e) => onChange(e.target.value === "__new" ? newCompany(HOME.country) : e.target.value || undefined)} className={field}>
         <option value="">{say(T_SAILING_UI.notKnownYet)}</option>
         {agents.map((x) => <option key={x.org.id} value={x.org.id}>{L(x.label)}</option>)}
         <option value="__new">{say(T_SAILING_UI.someoneElse)}</option>
       </select>
-      {other && (
-        <div className="grid gap-2 sm:grid-cols-2">
-          <div><label className={label} htmlFor={`${id}-name`}>{say(UI.company)}</label><input id={`${id}-name`} value={value.name} onChange={(e) => onChange({ ...value, name: e.target.value })} className={field} /></div>
-          <div><label className={label} htmlFor={`${id}-email`}>{say(T_SAILING_UI.eMailForDeliveryOrders)}</label><input id={`${id}-email`} type="email" value={value.email} onChange={(e) => onChange({ ...value, email: e.target.value })} className={cx(field, "ltr")} /></div>
-        </div>
-      )}
+      {other && <NewCompanyFields id={id} value={value} onChange={onChange} nameLabel={say(UI.company)} emailLabel={say(T_SAILING_UI.eMailForDeliveryOrders)} />}
     </div>
   );
 }

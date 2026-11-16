@@ -696,3 +696,42 @@ English, and in Arabic at phone width (390 px, no overflow); every e-mail read. 
   notice of none. The data says so once the arrival date changes; my doing, not a defect.
 - The broker's sheet: every value from its document, the filing package with the 11 checks passed, the broker's
   appointment printed in it as the fourth document; approved, filed, then the importer marked the release.
+
+## Run 10: advance payment, sea, straight eBL, DAP Shuwaikh Port, refrigerator-freezers from Thailand, supplier and line new by link
+
+File SF-26-01002 on the local copy. Bayan Foods Trading imports two models of refrigerator-freezer (SC-RF420I, SC-RF320)
+from Siam Coolline Appliances (new, by link), USD 61,200 paid in advance; a G-mark certificate and the EPA's import
+approval (refrigerant R600a); Andaman Gulf Express Lines (new, by link, named by the supplier) issues a straight eBL in
+Sila and the delivery order; Al-Waha clears. Done on 16 November: the supplier verified (registry extract, signatory)
+and the line verified (extract, authority to sign, terms of carriage) by Sila's admin; the eBL drafted, checked and
+approved by the supplier, issued to it, transferred to Bayan Foods once the supplier set its password, surrendered to
+the line, the delivery order issued; declared and filed (SWK-2026-204488, duty about KWD 944.940 at 5%), released.
+Every party read in English and in Arabic at phone width (390 px, no overflow); every e-mail read.
+
+Reader misses (typed by hand, as a sender would; not fixed one by one, on the owner's word of 16 November: the rules
+reader matches label names and each issuer prints its own, so patching them never ends; the model reader in the code,
+off since October, is the owner's to switch on):
+- the proforma's goods line lost its model (the proforma's form has no model box, so "model SC-RF420I" was cut from the
+  description); the G-mark's table of models was read as its first model only; the EPA approval's number under
+  "Approval no." was not read; the line's Singapore extract's number under "UEN" was not read; a registry extract's
+  signatory is never read (the verification form reads number, registry and date only).
+- Four reader changes I made during the run were taken back the same day (one cost the measured photo set a field).
+
+Defects:
+- M138 (minor, wording): the line's eBL registration card read "Send your documents here now. Register before you
+  issue the eBL": the line has nothing it can send before it registers (its document is the eBL itself). Its issuer
+  reads only "Register before you issue the eBL" (D727).
+- M140 (major data, fixed as a plain bug): the line was recorded as a Thai company, with no field to say where it is:
+  the supplier's "Name the line" form gave a new company the goods' origin country unseen. Its extract is Singapore's.
+  Every form that names a company by its name and e-mail now draws its fields from one place, the country among them
+  with none chosen (only the arrival agent, at a Kuwaiti port by its role, starts in Kuwait) (D728).
+- M141 (minor, contradiction): after registering from its link, the supplier's lead read "Set your password from Sila's
+  e-mail", and the transfer block under it "Register your company on Sila from this link first". The block says the
+  same as the lead now (D729).
+- M142 (minor, e-mail): the importer's "eBL issued" e-mail read "eBL, held by Siam Coolline …" (Arabic "إلكترونية،
+  لدى …", an adjective alone); it gives the eBL's number now: "AGXL-LCH-26-0388, held by …" (D730).
+- Logged, not changed: the bill's port of loading prints as "Laem Chabang" where discharge reads "Shuwaikh Port,
+  Kuwait"; the supplier's confirm question repeats its lead's "you are then asked for your shipping documents"; the
+  line's draft page heads "Bill of lading" on an eBL file; once verified, the supplier's link signs only by the
+  signatory its papers name (Law 20/2014, Art. 11) while its account signs by the person signed in (by design).
+- Due diligence reads "Runs within minutes" on the local copy: it is off here, as in CI (not a defect).

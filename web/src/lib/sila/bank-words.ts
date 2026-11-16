@@ -903,7 +903,7 @@ export function titlePassWords(st: Pick<State, "orgs"> & Partial<Pick<State, "ba
 
 /** One step on an eBL's title, in the words of its form (parties.ts byHand): returned, transferred (a straight eBL),
  * handed over (to the party a bill to order names), or endorsed. Its button, its heading and what is signed. */
-export function titleStepWords(st: Pick<State, "orgs" | "docs">, doc: Doc, x: { kind: string; to: string }, holder?: string, s?: Shipment) {
+export function titleStepWords(st: Pick<State, "orgs" | "docs">, doc: Doc, x: { kind: string; to: string }, holder?: string, s?: Shipment, claimSent?: boolean) {
   const e = doc.ebl, n = (st.orgs[x.to]?.short) || b(x.to, x.to);
   const how = x.kind === "return" ? "return" : e?.form === "straight" ? "transfer" : e && byHand(e, doc.consignee) ? "hand" : "endorse";
   const W = {
@@ -919,7 +919,10 @@ export function titleStepWords(st: Pick<State, "orgs" | "docs">, doc: Doc, x: { 
     // a holder working from its link registers first: the server refuses its act until then (policy: mustRegister, R22b)
     notRegistered: holder && s && mustRegister(st, s, holder) ? (st.orgs[holder]?.kind === "bank"
       ? b("Sila's team opens your bank's account on Sila: you pass the eBL on once it has.", "يفتح فريق صلة حساب بنككم في صلة: تنقلون سند الشحن الإلكتروني بعد فتحه.")
-      : b("Register your company on Sila from this link first: you pass the eBL on once you have.", "سجّلوا شركتكم في صلة من هذا الرابط أولاً: تنقلون سند الشحن الإلكتروني بعد التسجيل.")) : undefined,
+      // (registered from its link, the password e-mail not used yet: that e-mail is its step, as its lead says, never
+      // "Register" again; manual run 10, M141, the supplier read both)
+      : claimSent ? b("Set your password from Sila's e-mail first: you pass the eBL on once you have.", "عيّنوا كلمة المرور من رسالة صلة أولاً: تنقلون سند الشحن الإلكتروني بعد ذلك.")
+        : b("Register your company on Sila from this link first: you pass the eBL on once you have.", "سجّلوا شركتكم في صلة من هذا الرابط أولاً: تنقلون سند الشحن الإلكتروني بعد التسجيل.")) : undefined,
     notVerified: holder && !eblReady(st, holder) ? b("Your company isn't verified on Sila yet: you pass the eBL on once it is.", "شركتكم غير موثّقة في صلة بعد: تنقلون سند الشحن الإلكتروني بعد توثيقها.")
       : eblReady(st, x.to) ? undefined : b(`${n.en} isn't verified on Sila yet: an eBL passes only between verified companies.`, `${n.ar} غير موثّق في صلة بعد: لا ينتقل سند الشحن إلا بين شركات موثّقة.`),
   };

@@ -2,8 +2,9 @@
 import { useState } from "react";
 import { useT } from "../i18n-provider";
 import { OrgLine, useSay } from "./bits";
-import { btn, cx, field, label, Modal } from "../ui";
-import { countriesBy, COUNTRY } from "@/lib/sila/catalog";
+import { NewCompanyFields, newCompany, newCompanyOk } from "./new-company";
+import { btn, cx, field, Modal } from "../ui";
+import { COUNTRY } from "@/lib/sila/catalog";
 import { supplierChoices } from "@/lib/sila/engine";
 import { supplierPickWords, SUPPLIERS_SHOWN } from "@/lib/sila/goods-words";
 import { HOME } from "@/lib/sila/home";
@@ -14,7 +15,6 @@ import type { Shipment } from "@/lib/sila/types";
 import { T_NAME_SUPPLIER_UI } from "@/lib/sila/trade-ui";
 import { UI } from "@/lib/sila/ui-words";
 
-const isEmail = (x: string) => /^\S+@\S+\.\S+$/.test(x.trim());
 // as the new-shipment steps show a choice
 const choice = (on: boolean) => cx("rounded-xl border px-4 py-3 text-start text-[13.5px] transition", on ? "border-sea-400 bg-white shadow-[0_8px_24px_-16px_rgb(6_18_42/0.35)] ring-2 ring-sea-400/20" : "border-line bg-surface-solid/60 hover:border-line-strong");
 
@@ -33,8 +33,8 @@ export function NameSupplier({ s, me, open, onClose }: { s: Shipment; me: Me; op
   const found = supplierChoices(st, me.org.id, q, pick !== "__new" ? pick : undefined);
   const known = q.trim() ? found : [...found.slice(0, SUPPLIERS_SHOWN), ...found.slice(SUPPLIERS_SHOWN).filter((o) => o.id === pick)];
   const pw = supplierPickWords(all.length), say = useSay();
-  const [n, setN] = useState({ name: "", email: "", country: "" });
-  const ok = pick !== "__new" || (!!n.name.trim() && isEmail(n.email) && !!n.country);
+  const [n, setN] = useState(newCompany());
+  const ok = pick !== "__new" || newCompanyOk(n);
   if (!actsAsImporter(me.st, s, me.actor)) return null;
   const go = () => { nameSupplier(me.actor, s.id, pick === "__new" ? { name: n.name.trim(), email: n.email.trim(), country: n.country } : pick); onClose(); };
   return (
@@ -61,11 +61,7 @@ export function NameSupplier({ s, me, open, onClose }: { s: Shipment; me: Me; op
           ))}
         </div>
         {pick === "__new" && (
-          <div className="grid gap-3 sm:grid-cols-3">
-            <div><label className={label} htmlFor="ns-name">{say(T_NAME_SUPPLIER_UI.supplierSCompanyName)}</label><input id="ns-name" autoComplete="off" value={n.name} onChange={(e) => setN({ ...n, name: e.target.value })} className={field} /></div>
-            <div><label className={label} htmlFor="ns-email">{say(UI.itsEmail)}</label><input id="ns-email" type="email" autoComplete="off" value={n.email} onChange={(e) => setN({ ...n, email: e.target.value })} className={cx(field, "ltr")} placeholder="export@supplier.com" /></div>
-            <div><label className={label} htmlFor="ns-country">{say(T_NAME_SUPPLIER_UI.country)}</label><select id="ns-country" value={n.country} onChange={(e) => setN({ ...n, country: e.target.value })} className={field}><option value="" disabled>{say(UI.choose)}</option>{countriesBy(L, [HOME.country]).map(([k, v]) => <option key={k} value={k}>{L(v)}</option>)}</select></div>
-          </div>
+          <NewCompanyFields id="ns" value={n} onChange={setN} nameLabel={say(T_NAME_SUPPLIER_UI.supplierSCompanyName)} except={[HOME.country]} />
         )}
       </div>
     </Modal>

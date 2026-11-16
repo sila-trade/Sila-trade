@@ -34,6 +34,10 @@ describe("run F", () => {
     expect(eblRegisterWords(s, "agent-x").en).toMatch(/ Register before the eBL reaches you\.$/);
     expect(eblRegisterWords(s, "sup-x").ar).toMatch(/وسجّلوا قبل أن يصدر سند الشحن إليكم\.$/);
     for (const org of ["sup-x", "agent-x"]) expect(eblRegisterWords(s, org).en).not.toMatch(/you issue/);
+    // (its issuer has nothing to send before it registers: the eBL is its document; manual run 10, M138)
+    expect(eblRegisterWords(s, "line-x").en).not.toMatch(/Send your documents/);
+    expect(eblRegisterWords(s, "line-x").ar).toMatch(/صلة\. سجّلوا قبل أن تصدروا سند الشحن\.$/);
+    expect(eblRegisterWords(s, "sup-x").en).toMatch(/Send your documents here now\. Register before/);
   });
 
   it("the order's step is the supplier's, named for its act: never 'The purchase order' by the supplier", () => {

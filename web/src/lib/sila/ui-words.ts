@@ -18,6 +18,7 @@ export const UI = {
   company: b("Company", "الشركة"),
   email: b("E-mail", "البريد"),
   itsEmail: b("Its e-mail", "بريدها الإلكتروني"),
+  country: b("Country", "الدولة"),
   signIn: b("Sign in", "تسجيل الدخول"),
 } as const;
 

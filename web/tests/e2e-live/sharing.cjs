@@ -69,7 +69,7 @@ let t;
   await col.goto("about:blank"); await col.goto(`${B}/trade/shipment/?id=${leds}#documents`); await col.waitForTimeout(1800);
   await col.getByRole("button", { name: /^Another supplier's invoice$/ }).click(); await col.waitForTimeout(300);
   await col.selectOption("#inv-supplier", "__new");
-  await col.fill("#inv-name", "Yiwu Sunrise Trading Co., Ltd."); await col.fill("#inv-email", "sales@sunrise-trading.example");
+  await col.fill("#inv-name", "Yiwu Sunrise Trading Co., Ltd."); await col.fill("#inv-email", "sales@sunrise-trading.example"); await col.selectOption("#inv-country", "CN");
   // (its goods, picked in Kuwait's tariff as the first supplier's were: the owner, 6 November)
   await t.pickGoods(col, ["950300100001"]);
   await col.getByRole("button", { name: /^Add its invoice$/ }).click(); await col.waitForTimeout(1500);

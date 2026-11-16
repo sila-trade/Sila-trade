@@ -57,6 +57,7 @@ import { SubmitModal } from "./submit";
 import { PlacePicker, type PickedPlace } from "./place-picker";
 import { AgentPicker, partyOk } from "./sailing";
 import type { NewParty } from "@/lib/sila/actions";
+import { NewCompanyFields, newCompany, newCompanyOk } from "@/components/sila/new-company";
 import { commercialSet, CUSTOMS,  govShare,   seesGovSide } from "@/lib/sila/view";
 import {  ReleaseModal } from "./release";
 import { partiesCard } from "@/lib/sila/parties-card";
@@ -517,12 +518,12 @@ function BrokerModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => v
   // sea), the supplier delivering under D terms
   const [arr, setArr] = useState<"forwarder" | "line" | "supplier" | null>(null);
   const [arrOrg, setArrOrg] = useState("");
-  const [arrNew, setArrNew] = useState({ name: "", email: "", country: "" });
+  const [arrNew, setArrNew] = useState(newCompany());
   const arranges = !changing && !s.awaitingBroker && !s.clearance && me.org.id === s.importer;
   const fwds = Object.values(st.orgs).filter((o) => o.kind === "trading" && o.profile === "forwarder" && !o.removed);
   const lines = Object.values(st.orgs).filter((o) => o.kind === "carrier" && !o.removed && (!o.modes || o.modes.includes("sea")));
   const arrPick = arr === "forwarder" ? arrOrg || s.forwarder || "" : arrOrg;
-  const arrOk = arr === "supplier" || (!!arrPick && (arrPick !== "__new" || (!!arrNew.name.trim() && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(arrNew.email.trim()) && !!arrNew.country)));
+  const arrOk = arr === "supplier" || (!!arrPick && (arrPick !== "__new" || newCompanyOk(arrNew)));
   const leave = () => {
     if (!arr) return;
     arrangeClearance(me.actor, s.id, { as: arr, ...(arr === "supplier" ? {} : { org: arrPick === "__new" ? { name: arrNew.name.trim(), email: arrNew.email.trim(), country: arrNew.country } : arrPick }) });
@@ -609,11 +610,7 @@ function BrokerModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => v
                 {(arr === "forwarder" ? fwds : lines).map((o) => <option key={o.id} value={o.id}>{L(o.short)}</option>)}
                 <option value="__new">{arr === "forwarder" ? say(FILE_UI.aNewForwarder) : say(FILE_UI.anotherLineOrAgent)}</option>
               </select>
-              {arrPick === "__new" && <>
-                <div><label className={label} htmlFor="clr-name">{say(FILE_UI.companyName)}</label><input id="clr-name" autoComplete="off" value={arrNew.name} onChange={(e) => setArrNew({ ...arrNew, name: e.target.value })} className={field} /></div>
-                <div><label className={label} htmlFor="clr-email">{say(UI.itsEmail)}</label><input id="clr-email" autoComplete="off" type="email" value={arrNew.email} onChange={(e) => setArrNew({ ...arrNew, email: e.target.value })} className={cx(field, "ltr")} /></div>
-                <div><label className={label} htmlFor="clr-country">{say(FILE_UI.country)}</label><select id="clr-country" value={arrNew.country} onChange={(e) => setArrNew({ ...arrNew, country: e.target.value })} className={field}><option value="" disabled>{say(UI.choose)}</option>{countriesBy(L).map(([k, v]) => <option key={k} value={k}>{L(v)}</option>)}</select></div>
-              </>}
+              {arrPick === "__new" && <NewCompanyFields id="clr" value={arrNew} onChange={setArrNew} nameLabel={say(FILE_UI.companyName)} />}
               <p className="text-[12px] text-faint">{say(FILE_UI.itGetsItsOwnLink)}</p>
             </div>
           )}
@@ -654,19 +651,10 @@ function LineCode({ desc, code, onChange }: { desc: string; code: string; onChan
 }
 
 const isEmail = (x: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x.trim());
-type Fresh = Record<"sup" | "fwd", { name: string; email: string; country: string }>;
-/** A company new to the importer, named on the file by its name, e-mail and country (as at opening). */
+type Fresh = Record<"sup" | "fwd", NewParty>;
+/** A company new to the importer, named on the file by its name, e-mail and country (as at opening): new-company.tsx. */
 function NewCompany({ id, k, what, fresh, setFresh, home }: { id: string; k: "sup" | "fwd"; what: string; fresh: Fresh; setFresh: (f: Fresh) => void; home: boolean }) {
-  const { L } = useT();
-  const say = useSay();
-  const v = fresh[k], set = (x: Partial<Fresh["sup"]>) => setFresh({ ...fresh, [k]: { ...v, ...x } });
-  return (
-    <div className="grid gap-2 sm:col-span-2 sm:grid-cols-3">
-      <div><label className={label} htmlFor={`${id}-name`}>{what}</label><input id={`${id}-name`} autoComplete="off" value={v.name} onChange={(e) => set({ name: e.target.value })} className={field} /></div>
-      <div><label className={label} htmlFor={`${id}-email`}>{say(UI.itsEmail)}</label><input id={`${id}-email`} type="email" autoComplete="off" value={v.email} onChange={(e) => set({ email: e.target.value })} className={cx(field, "ltr")} /></div>
-      <div><label className={label} htmlFor={`${id}-country`}>{say(FILE_UI.country)}</label><select id={`${id}-country`} value={v.country} onChange={(e) => set({ country: e.target.value })} className={field}><option value="" disabled>{say(UI.choose)}</option>{countriesBy(L, home ? [] : [HOME.country]).map(([c, n]) => <option key={c} value={c}>{L(n)}</option>)}</select></div>
-    </div>
-  );
+  return <NewCompanyFields id={id} value={fresh[k]} onChange={(v) => setFresh({ ...fresh, [k]: v })} nameLabel={what} except={home ? [] : [HOME.country]} className="sm:col-span-2" />;
 }
 
 /** `only`: the one field the lead names (a forwarder that declined: "Name another forwarder", manual run M4 F42), alone. */
@@ -690,7 +678,7 @@ function DetailsModal({ s, me, onClose, only }: { s: Shipment; me: Me; onClose: 
   // (not one that declined this file's booking)
   const forwarders = Object.values(st.orgs).filter((o) => o.kind === "trading" && o.profile === "forwarder" && !o.removed && !s.turnedDown?.some((t) => t.org === o.id && t.as === "forwarder"));
   // a supplier or forwarder new to the importer, named by its e-mail: it gets its own link
-  const [fresh, setFresh] = useState({ sup: { name: "", email: "", country: "" }, fwd: { name: "", email: "", country: "" } });
+  const [fresh, setFresh] = useState<Fresh>({ sup: newCompany(), fwd: newCompany() });
   const freshOk = (k: "sup" | "fwd") => !!fresh[k].name.trim() && isEmail(fresh[k].email) && !!fresh[k].country;
   const newOk = (f.exporter !== "__new" || freshOk("sup")) && (f.forwarder !== "__new" || freshOk("fwd"));
   const brokers = st.mandates.filter((m) => m.importer === s.importer && m.state === "active").map((m) => st.orgs[m.broker]).filter(Boolean);

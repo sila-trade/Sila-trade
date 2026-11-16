@@ -27,6 +27,7 @@ import { btn, Card, CardHeader, cx, Empty, field, label } from "@/components/ui"
 import { fmtDate, kwDay, kwDayOf } from "@/lib/format";
 import { docOn, isBill, travelsBy } from "@/lib/sila/catalog";
 import { useTariff } from "@/components/sila/tariff-codes";
+import { NewCompanyFields, newCompany, newCompanyOk } from "@/components/sila/new-company";
 import { collectingOf, isOpen, openedSinceAsked } from "@/lib/sila/engine";
 import { HandOver } from "@/components/sila/hand-over";
 import { FinancingCard } from "@/components/sila/financing";
@@ -932,12 +933,13 @@ function WhoSends({ s, me, line, forwarder }: { s: Shipment; me: Me; line: boole
   // (the lines that carry this way; none chosen until the supplier picks one)
   const lines = linesFor(me.st, s), issuer = issuerWords(s);
   const [who, setWho] = useState<"line" | "forwarder" | null>(null);
-  const [f, setF] = useState({ line: "", name: "", email: "", country: s.origin.country });
-  const named = who === "forwarder" || f.line === "__new";
-  const ok = (who !== "line" || !!f.line) && (!named || (!!f.name.trim() && /\S+@\S+\.\S+/.test(f.email)));
-  const send = () => who === "line"
-    ? askLine(me.actor, s.id, f.line === "__new" ? { name: f.name.trim(), email: f.email.trim(), country: f.country } : f.line)
-    : nameForwarder(me.actor, s.id, { name: f.name.trim(), email: f.email.trim(), country: f.country });
+  const [lineId, setLineId] = useState("");
+  // (a company not on Sila yet, its country stated with its name: new-company.tsx)
+  const [fresh, setFresh] = useState(newCompany());
+  const named = who === "forwarder" || lineId === "__new";
+  const ok = (who !== "line" || !!lineId) && (!named || newCompanyOk(fresh));
+  const party = { name: fresh.name.trim(), email: fresh.email.trim(), country: fresh.country };
+  const send = () => who === "line" ? askLine(me.actor, s.id, lineId === "__new" ? party : lineId) : nameForwarder(me.actor, s.id, party);
   const pick = (k: "line" | "forwarder", label: string) => (
     <button onClick={() => setWho(who === k ? null : k)} aria-pressed={who === k} className={cx("rounded-md px-2 py-0.5 font-medium", who === k ? "bg-white text-fg ring-1 ring-line" : "text-accent-text")}>{label}</button>
   );
@@ -952,16 +954,13 @@ function WhoSends({ s, me, line, forwarder }: { s: Shipment; me: Me; line: boole
       {who && (
         <div className="mt-2 grid gap-2 sm:grid-cols-2">
           {who === "line" && (
-            <select aria-label={L(issuer.list)} value={f.line} onChange={(e) => setF({ ...f, line: e.target.value })} className={cx(field, "sm:col-span-2")}>
+            <select aria-label={L(issuer.list)} value={lineId} onChange={(e) => setLineId(e.target.value)} className={cx(field, "sm:col-span-2")}>
               <option value="" disabled>{say(UI.choose)}</option>
               {lines.map((o) => <option key={o.id} value={o.id}>{L(o.short)}</option>)}
               <option value="__new">{L(issuer.other)}</option>
             </select>
           )}
-          {named && <>
-            <input aria-label={who === "line" ? L(issuer.name) : say(PARTY_UI.whoSends.fwdName)} placeholder={who === "line" ? L(issuer.name) : say(PARTY_UI.whoSends.fwdName)} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} className={field} />
-            <input aria-label={say(UI.itsEmail)} placeholder={say(UI.itsEmail)} type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} className={cx(field, "ltr")} />
-          </>}
+          {named && <NewCompanyFields id={`who-${who}`} value={fresh} onChange={setFresh} nameLabel={who === "line" ? L(issuer.name) : say(PARTY_UI.whoSends.fwdName)} className="sm:col-span-2" />}
           <button disabled={!ok} onClick={send} className={cx(btn.primary, "sm:col-span-2")}>{L(issuer.ask(who, s.billKind === "ebl"))}</button>
         </div>
       )}

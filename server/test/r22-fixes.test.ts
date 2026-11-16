@@ -242,6 +242,10 @@ describe("a holder on its link that hasn't registered is asked to register, not 
       COMMANDS.answerBl(st, sup, id, true);
       COMMANDS.issueBl(st, line, id, "ebl", true, "gma");
       const doc = st.docs[file(id).bl!.doc!];
+      // the importer is told the eBL's number and who holds it, never "eBL" again under the title (manual run 10, M142)
+      const told = st.notices.filter((n) => n.org === "gulf" && /issued/.test(n.title.en)).pop()!;
+      expect(told.body.en).toMatch(/^EBL-3, held by Ningbo /);
+      expect(told.body.ar).toMatch(/^EBL-3، لدى /);
       expect(sellerStep(id).title).toBe("Pass the eBL on");
       const next = { kind: toOrder ? "endorse" : "transfer", to: "gulf" };
       expect(titleStepWords(st, doc, next, "ningbo", file(id)).notRegistered).toBeUndefined();
@@ -251,6 +255,8 @@ describe("a holder on its link that hasn't registered is asked to register, not 
       expect(sellerStep(id).body).toBe("An eBL is held and passed only between companies registered on Sila. Register your company from this link, and you pass the eBL on once you have.");
       expect(sellerStep(id).primary).toMatch(/^\/request\/\?t=.+#register$/);
       expect(titleStepWords(st, doc, next, "ningbo", file(id)).notRegistered?.en).toBe("Register your company on Sila from this link first: you pass the eBL on once you have.");
+      // registered from its link, its password e-mail not used yet: that e-mail is its step, never "Register" again (run 10, M141)
+      expect(titleStepWords(st, doc, next, "ningbo", file(id), true).notRegistered?.en).toBe("Set your password from Sila's e-mail first: you pass the eBL on once you have.");
       // not verified either: both are named
       st.orgs.ningbo = { ...st.orgs.ningbo, verified: "unverified" } as typeof st.orgs.ningbo;
       expect(sellerStep(id).body).toMatch(/once you have and Sila has verified your company\.$/);

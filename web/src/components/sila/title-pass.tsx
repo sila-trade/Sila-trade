@@ -59,7 +59,7 @@ export function TitlePass({ s, doc, me }: { s: Shipment; doc: Doc; me: Me }) {
   // the date typed against the tenor in the seller's instruction, before the bank signs (bank.ts maturityDiffers)
   const differs = accepting && maturity ? maturityDiffers(me.st, s, `${maturity}T12:00:00Z`, new Date(clock()).toISOString()) : undefined;
   // (on its link, a holder not registered on Sila registers first: the server refuses the act until then)
-  const unregistered = !!next[0] && titleStepWords(me.st, doc, next[0], me.org.id, s).notRegistered;
+  const unregistered = !!next[0] && titleStepWords(me.st, doc, next[0], me.org.id, s, me.claimSent).notRegistered;
   const ok = !!pick && !unregistered && ready(me.org.id) && ready(pick.to) && (pick.kind !== "return" || !!note.trim()) && (!accepting || !!maturity);
   const close = () => { setPick(null); setRef(""); setNote(""); };
   // a bank the documents were presented to records its step first. Under a credit it decides on them (UCP 600,

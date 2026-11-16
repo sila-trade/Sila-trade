@@ -390,6 +390,9 @@ export const MESSAGES = {
   "notice.transferEbl.1": { en: "{number}, from {from}", ar: "{number}، من {from}", p: { number: "code", from: "text" }, moved: true },
   "notice.transferEbl.2": { en: "eBL {moved} · {file}", ar: "{moved} سند الشحن الإلكتروني · {file}", p: { moved: "text", file: "code" }, moved: true },
   "notice.transferEbl.3": { en: "Title held by {toName}", ar: "الملكية لدى {toName}", p: { toName: "text" }, moved: true },
+  // (an eBL issued: its number and who holds it, under the title that names it; manual run 10, M142)
+  "notice.eblIssued.held": { en: "{number}, held by {holder}", ar: "{number}، لدى {holder}", p: { number: "code", holder: "org" } },
+  "notice.eblIssued.heldYou": { en: "{number}, held by you", ar: "{number}، لديكم", p: { number: "code" } },
   "notice.nameSellerBank.1": { en: "{org} names you as {role} · {file}", ar: "{org} تسمّيكم {role} · {file}", p: { org: "org", role: "text", file: "code" }, moved: true },
   "notice.endBlAmendment.1": { en: "Amendment declined · {number}", ar: "اعتُذر عن التعديل · {number}", p: { number: "code" }, moved: true },
   "notice.endBlAmendment.2": { en: "{why}. The bill stands as issued.", ar: "{why}. ويبقى السند كما صدر.", p: { why: "code" }, moved: true },
