@@ -1,4 +1,5 @@
-import { spellOut } from "./spell";
+import { msg, renderBi } from "./msg";
+import { spellOut, spelled } from "./spell";
 import { BODY, type Cite, citeText } from "./law";
 import type { Bi } from "../i18n";
 import { billForm, COUNTRY, DOC_GROUPS, GCC, RULES } from "./catalog";
@@ -218,7 +219,7 @@ export const SHEET: Partial<Record<DocType, Sheet>> = {
     what: b("The Public Authority for Industry's certificate that releases regulated goods at the port: electrical goods, tyres, steel, tiles and more, each under a ministerial decree. Digital since December 2024.", "شهادة الهيئة العامة للصناعة التي تُفرج عن السلع الخاضعة في الميناء: الأجهزة الكهربائية والإطارات والحديد والبلاط وغيرها، كلٌّ بقرار وزاري. رقمية منذ ديسمبر 2024."),
     who: b("The importer, or its broker, applies to the Public Authority for Industry with the exporter's technical inspection report.", "يتقدّم المستورد أو مخلّصه إلى الهيئة العامة للصناعة بتقرير الفحص الفني من المصدّر."),
     you: b("You or your broker apply to the Public Authority for Industry with the exporter's technical inspection report.", "تتقدّمون أنتم أو مخلّصكم إلى الهيئة العامة للصناعة بتقرير الفحص الفني من المصدّر."),
-    where: b(`PAI standards and conformity services (${KSM_SITE})`, `خدمات المواصفات والمطابقة لدى هيئة الصناعة (${KSM_SITE})`),
+    where: spelled(renderBi(msg("guideRules.SHEET.1", { kSMSITE: { code: `${KSM_SITE}` } }))),
     when: b("Once the inspection report is in, before the declaration.", "بعد وصول تقرير الفحص، وقبل البيان."),
   },
   TYPE: {
@@ -379,10 +380,10 @@ export function consigneeLine(st: Pick<State, "docs" | "orgs">, s: Shipment): Bi
     : b(`Consignee: ${bn?.en ?? "the issuing bank"}, as the letter of credit says, with ${imp.en} to be notified`, `المرسل إليه: ${bn?.ar ?? "البنك المصدِر"}، كما ينص الاعتماد، مع إخطار ${imp.ar}`);
   if (s.payment === "cad") return bill
     ? b("Consignee: to the shipper's order, endorsed in blank, so the bill passes through the banks", "المرسل إليه: لأمر الشاحن، مظهّرة على بياض، لتمر سند الشحن عبر البنوك")
-    : b(`Consignee: ${imp.en}, or the collecting bank where it agreed to it`, `المرسل إليه: ${imp.ar}، أو البنك المحصّل إذا وافق على ذلك`);
+    : spelled(renderBi(msg("guideRules.consigneeLine.1", { imp: { text: imp } })));
   return bill
-    ? b(`Consignee: ${imp.en}, the import-licence holder, or to order`, `المرسل إليه: ${imp.ar}، صاحب رخصة الاستيراد، أو لأمر`)
-    : b(`Consignee: ${imp.en}, the import-licence holder`, `المرسل إليه: ${imp.ar}، صاحب رخصة الاستيراد`);
+    ? spelled(renderBi(msg("guideRules.consigneeLine.2", { imp: { text: imp } })))
+    : spelled(renderBi(msg("guideRules.consigneeLine.3", { imp: { text: imp } })));
 }
 
 /** Who issues a transport document, as the file books the transport: a forwarder's house bill only where one carries. */
@@ -445,7 +446,7 @@ export function sheetAs(s: (Pick<Shipment, "mode" | "billKind" | "originals" | "
   }
   // who issues the certificate of origin: one answer (cooIssuer)
   if (type === "COO") { const i = cooIssuer(s); if (i) Object.assign(g, { who: i.who, you: i.you }, i.ministry ? { shows: (g.shows ?? []).map((x) => (/chamber/i.test(x.en) ? b("The issuing ministry's stamp and signature", "ختم الوزارة المصدِرة وتوقيعها") : x)) } : {}); }
-  if (type === "IL" && g.tip) { const on = carriedOn(s); g.tip = b(`The licence holder must be named as consignee on the ${on.en}.`, `يجب ذكر صاحب الرخصة مرسلاً إليه في ${on.ar}.`); }
+  if (type === "IL" && g.tip) { const on = carriedOn(s); g.tip = spelled(renderBi(msg("guideRules.sheetAs.1", { on: { text: on } }))); }
   return g;
 }
 
@@ -470,8 +471,8 @@ function cooIssuer(s: Pick<Shipment, "mode"> & Partial<Pick<Shipment, "lines" | 
   const vet = !!trigger && fileMeets(trigger, kw, factsOf({ mode: s.mode, origin: s.origin })) === true;
   const where = made && s.origin.from && s.origin.from !== made ? COUNTRY[made] ?? b(made, made) : undefined;
   if (!where) return vet ? undefined : { who: b("A chamber of commerce in the exporting country issues it.", "تصدرها غرفة تجارة في بلد التصدير."), you: b("A chamber of commerce in your country issues it.", "تصدرها غرفة تجارة في بلدكم.") };
-  const said = vet ? b(`A chamber of commerce in ${where.en}, where the goods were made, issues it. For animals and their products, Kuwait's embassy there attests it too.`, `تصدرها غرفة تجارة في ${where.ar}، حيث صُنعت البضاعة، وتعتمدها سفارة الكويت هناك أيضاً للحيوانات ومنتجاتها.`)
-    : b(`A chamber of commerce in ${where.en}, where the goods were made, issues it.`, `تصدرها غرفة تجارة في ${where.ar}، حيث صُنعت البضاعة.`);
+  const said = vet ? spelled(renderBi(msg("guideRules.cooIssuer.1", { where: { text: where } })))
+    : spelled(renderBi(msg("guideRules.cooIssuer.2", { where: { text: where } })));
   return { who: said, you: said };
 }
 

@@ -139,3 +139,7 @@ they are; the catalogue changes where the words come from, not what the rules de
   by the code that joins them (`edged`), the catalogue holding none. 97 more messages across 62 files.
   regulation/antidumping.ts stays as written, as law.ts does (it loads before the catalogue). 2,247 messages are marked
   `moved`; 793 hand-composed sentences remain.
+- 16 November: the files whose English spells out a body's initials (D755): agency.ts, conformity.ts, guide.ts and
+  ending.ts run their sentences through spellOut ("PAI" reads "Public Authority for Industry (PAI)" the first time);
+  their 36 catalogue messages go through it too (`spelled`), so they read as before. 2,281 messages are marked
+  `moved`; 756 hand-composed sentences remain.

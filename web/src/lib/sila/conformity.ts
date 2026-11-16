@@ -1,4 +1,5 @@
-import { spellOut } from "./spell";
+import { msg, renderBi, fragment } from "./msg";
+import { spellOut, spelled } from "./spell";
 import type { Bi } from "../i18n";
 import { fmtDate, kwDay } from "../format";
 import { agencyLines, kucasClass, lineRisk, measuresFor, regimeOf } from "./agency";
@@ -155,7 +156,7 @@ function askedProofs(st: State, s: Shipment, auth: string, lines: Line[], skip: 
     seen.add(r.doc);
     const name = r.ask.label ?? DOC[r.doc].name;
     const d = docOf(st, s, r.doc);
-    if (d) onFile.push({ doc: r.doc, what: b(`${docRef(name, d.number).en}`, `${docRef(name, d.number).ar}`) });
+    if (d) onFile.push({ doc: r.doc, what: spelled(docRef(name, d.number)) });
     else missing.push({ doc: r.doc, what: name });
   }
   return { missing, onFile };
@@ -168,9 +169,9 @@ export function standingOf(st: State, s: Shipment, o: Org): Conformity {
   const all = GROUPS.some((g) => g.agency === auth) ? groupsOn(auth, agencyLines(st, s, o)) : lawGroups(auth, agencyLines(st, s, o), s);
   // each KUCAS consignment: inspected before shipping by a PAI-approved body, or by PAI at the port
   const consignment = regimeOf(o)?.scheme !== "conformity" || !all.length ? undefined : tir
-    ? { onFile: { doc: "KTIR" as const, what: b(`Inspection report ${tir.number}`, `تقرير الفحص ${tir.number}`),
+    ? { onFile: { doc: "KTIR" as const, what: spelled(renderBi(msg("conformity.standingOf.1", { number: { code: `${tir.number}` } }))),
       ...(tir.body ?? tir.issuingBody ? { detail: b(tir.body ?? tir.issuingBody?.en ?? "", tir.body ?? tir.issuingBody?.ar ?? "") } : {}) } }
-    : { missing: { doc: "KTIR" as const, what: b("Inspection report for this shipment", "تقرير فحص لهذه الشحنة"), detail: b(`Without it, PAI inspects at ${modeTerms(s.mode).arrivalAt.en}`, `ومن دونه تفحص هيئة الصناعة في ${modeTerms(s.mode).arrivalAt.ar}`) } };
+    : { missing: { doc: "KTIR" as const, what: b("Inspection report for this shipment", "تقرير فحص لهذه الشحنة"), detail: spelled(renderBi(msg("conformity.standingOf.2", { arrivalAt: { text: modeTerms(s.mode).arrivalAt } }))) } };
   const groups = all.map(({ group, lines }): Standing => {
     const missing: Proof[] = [], onFile: Proof[] = [];
     const sampled = () => kucasClass(lines[0].hs) === "process"
@@ -188,7 +189,7 @@ export function standingOf(st: State, s: Shipment, o: Org): Conformity {
         testing: ok ? b("No test needed.", "لا يلزم اختبار.") : b("Can't be sold without it.", "لا يجوز بيعها دونها.") };
     }
     if (group.scheme === "gcc" && tir?.gcc) {
-      onFile.push({ doc: "KTIR", what: b(`GCC certificate ${tir.gcc}`, `الشهادة الخليجية ${tir.gcc}`) });
+      onFile.push({ doc: "KTIR", what: spelled(renderBi(msg("conformity.standingOf.4", { gcc: { code: `${tir.gcc}` } }))) });
       return { group, lines, missing, onFile, tests: "if-sampled" as const, testing: b("No test needed.", "لا يلزم اختبار.") };
     }
     if (group.scheme === "kucas" || group.scheme === "gcc") {
@@ -223,7 +224,7 @@ export function standingOf(st: State, s: Shipment, o: Org): Conformity {
     const more = askedProofs(st, s, auth, lines, ["HEALTH", "HALAL", "PL", "INV", "COO"]);
     missing.push(...more.missing); onFile.push(...more.onFile);
     const coa = docOf(st, s, "COA");
-    if (coa && !onFile.some((p) => p.doc === "COA")) onFile.push({ doc: "COA", what: b(`Lab analysis ${coa.number}`, `شهادة التحليل ${coa.number}`) });
+    if (coa && !onFile.some((p) => p.doc === "COA")) onFile.push({ doc: "COA", what: spelled(renderBi(msg("conformity.standingOf.8", { number: { code: `${coa.number}` } }))) });
     const risks = lines.map((l) => lineRisk(st, s, l, o));
     const top = risks.find((r) => r.risk === "high") ?? risks.find((r) => r.risk === "medium") ?? risks.find((r) => r.risk === "low") ?? risks[0];
     const every = measuresFor(st, s, o.id).find((m) => m.action !== "ban");
@@ -233,7 +234,7 @@ export function standingOf(st: State, s: Shipment, o: Org): Conformity {
     const either = b("samples for the lab after the visual inspection, or the visual inspection alone where PAFN's risk programme for the food provides for it.", "عينات للمختبر بعد الفحص الظاهري، أو الاكتفاء بالفحص الظاهري حيث ينص على ذلك برنامج الهيئة لدرجة خطورة الغذاء.");
     const testing = every ? b("Samples from every shipment (a PAFN measure on these goods); the food held until the results.", "عينات من كل شحنة (إجراء من الهيئة على هذه البضاعة)، ويُتحفظ على الغذاء حتى ظهور النتائج.")
       : top.risk === "high" ? b(`High risk: samples for the lab; the food held until the results. ${sentence(top.reason.en)}`, `خطورة عالية: عينات للمختبر، ويُتحفظ على الغذاء حتى ظهور النتائج. ${sentence(top.reason.ar)}`)
-        : top.risk === "unset" ? b(`PAFN's system sets the path: ${either.en}`, `يحدد نظام الهيئة المسار: ${either.ar}`)
+        : top.risk === "unset" ? spelled(renderBi(msg("conformity.standingOf.9", { either: { text: either } })))
           : b(`${top.risk === "medium" ? "Medium" : "Low"} risk: ${either.en}`, `خطورة ${top.risk === "medium" ? "متوسطة" : "منخفضة"}: ${either.ar}`);
     return { group, lines, missing, onFile, testing, tests: "if-sampled" as const, ...(every || top.risk === "high" ? { held: true as const } : {}) };
   });
@@ -254,12 +255,12 @@ export function testsOwed(st: State, s: Shipment): Bi[] {
     const o = { id, kind: "agency", name: bodyName(body), short: who, agencies: numbers, country: "KW", city: { en: "", ar: "" } } as unknown as Org;
     if (!agencyLines(st, s, o).length) continue;
     const { consignment, groups } = standingOf(st, s, o);
-    if (consignment?.missing) out.push(b(`${who.en} inspects the shipment at ${modeTerms(s.mode).arrivalAt.en}: no inspection report on the file`, `تفحص ${who.ar} الشحنة في ${modeTerms(s.mode).arrivalAt.ar}: لا تقرير فحص في الملف`));
+    if (consignment?.missing) out.push(spelled(fragment(msg("conformity.testsOwed.1", { who: { text: who }, arrivalAt: { text: modeTerms(s.mode).arrivalAt } }))));
     for (const g of groups) {
-      if (g.group.scheme === "food") out.push(g.held ? b(`${who.en} takes samples from this shipment and holds the food until the results`, `تسحب ${who.ar} عينات من هذه الشحنة، ويُتحفّظ على الغذاء حتى ظهور النتائج`)
-        : b(`${who.en} inspects the food on arrival, with samples for its laboratory as the risk calls for`, `تفحص ${who.ar} الغذاء عند الوصول، مع عينات لمختبرها بحسب درجة الخطورة`));
-      else if ((g.group.scheme === "kucas" || g.group.scheme === "gcc") && g.tests === "needed") out.push(b(`${who.en} tests a sample on arrival: no lab test report on the file`, `تختبر ${who.ar} عينة عند الوصول: لا تقرير اختبار في الملف`));
-      else if (g.group.scheme === "law" && g.group.tests.length && g.missing.length) out.push(b(`${who.en} tests the goods before release, as its law sets`, `تختبر ${who.ar} البضاعة قبل الإفراج كما ينص قانونها`));
+      if (g.group.scheme === "food") out.push(g.held ? spelled(fragment(msg("conformity.testsOwed.2", { who: { text: who } })))
+        : spelled(fragment(msg("conformity.testsOwed.3", { who: { text: who } }))));
+      else if ((g.group.scheme === "kucas" || g.group.scheme === "gcc") && g.tests === "needed") out.push(spelled(fragment(msg("conformity.testsOwed.4", { who: { text: who } }))));
+      else if (g.group.scheme === "law" && g.group.tests.length && g.missing.length) out.push(spelled(fragment(msg("conformity.testsOwed.5", { who: { text: who } }))));
     }
   }
   return [...new Map(out.map((x) => [x.en, x])).values()];

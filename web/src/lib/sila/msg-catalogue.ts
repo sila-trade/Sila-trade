@@ -3490,6 +3490,50 @@ export const MESSAGES = {
 
   // ---------------------------------------------------------------- shell-ui.ts, more as it says each
   "shellUi.SHELL_UI.1": { en: "Correct this and give your papers again, or write to {cONTACT}.", ar: "صحّحوا ذلك وقدّموا أوراقكم مجدداً، أو راسلونا على {cONTACT}.", p: { cONTACT: "code" }, moved: true },
+
+  // ---------------------------------------------------------------- agency.ts, as it says each
+  "agencyRules.agencyWhen.1": { en: "{o} gets the file when the goods ship, or once the documents it uses are in and checked; at the latest {count} before arrival.", ar: "تتسلّم {o} الملف عند شحن البضاعة، أو حين تكتمل المستندات التي تستخدمها وتجتاز الفحص؛ وفي موعد أقصاه {count} قبل الوصول.", p: { o: "text", count: "msg" }, moved: true },
+  "agencyRules.measureText.1": { en: "Imports of {p} from {where} are suspended: {hazard}", ar: "استيراد {p} من {where} موقوف: {hazard}", p: { p: "text", where: "text", hazard: "text" }, moved: true },
+  "agencyRules.measureText.2": { en: "Every consignment of {p} from {where} is sampled for {hazard}", ar: "تُسحب عينات من كل شحنة {p} من {where} لفحص {hazard}", p: { p: "text", where: "text", hazard: "text" }, moved: true },
+  "agencyRules.paiChecks.1": { en: "{body} · {number}", ar: "{body} · {number}", p: { body: "code", number: "code" }, moved: true },
+  "agencyRules.paiChecks.2": { en: "GCC conformity certificate {gcc}: no technical evaluation needed", ar: "شهادة مطابقة خليجية {gcc}: لا يلزم تقييم فني", p: { gcc: "code" }, moved: true },
+  "agencyRules.CHECKS.1": { en: "Arriving at {post}, which has a veterinary quarantine", ar: "تصل إلى {post}، وفيه محجر بيطري", p: { post: "text" }, moved: true },
+  "agencyRules.lineAs.1": { en: "{desc} ({hs}): {what}", ar: "{desc} ({hs}): {what}", p: { desc: "text", hs: "code", what: "text" }, moved: true },
+  "agencyRules.measureReason.1": { en: "{ref}: {m}", ar: "{ref}: {m}", p: { ref: "code", m: "text" }, moved: true },
+  "agencyRules.STEPS.1": { en: "{desc} ({hs}): imported by {imp} before", ar: "{desc} ({hs}): سبق أن استوردها {imp}", p: { desc: "text", hs: "code", imp: "text" }, moved: true },
+  "agencyRules.STEPS.2": { en: "First import of {desc} by {imp} on record", ar: "أول استيراد لـ{desc} من {imp} حسب السجل", p: { desc: "text", imp: "text" }, moved: true },
+  "agencyRules.STEPS.3": { en: "{desc} ({hs}): {kind} is high-risk food", ar: "{desc} ({hs}): {kind} من الأغذية عالية الخطورة", p: { desc: "text", hs: "code", kind: "text" }, moved: true },
+  "agencyRules.STEPS.4": { en: "{desc} ({hs}): Art. 1 names no risk class for it; its path is set in the automated system for imported food of the Public Authority for Food and Nutrition (PAFN)", ar: "{desc} ({hs}): لا تسمي له المادة 1 درجة خطورة؛ ويحدد مساره النظام الآلي للأغذية المستوردة", p: { desc: "text", hs: "code" }, moved: true },
+  "agencyRules.pafnFacts.1": { en: "{ref}: {m}", ar: "{ref}: {m}", p: { ref: "code", m: "text" }, moved: true },
+  "agencyRules.pafnFacts.2": { en: "Samples for the lab after the visual inspection; {hold}", ar: "عينات للمختبر بعد الفحص الظاهري، {hold}", p: { hold: "text" }, moved: true },
+
+  // ---------------------------------------------------------------- conformity.ts, as it says each
+  "conformity.standingOf.1": { en: "Inspection report {number}", ar: "تقرير الفحص {number}", p: { number: "code" } },
+  "conformity.standingOf.2": { en: "Without it, PAI inspects at {arrivalAt}", ar: "ومن دونه تفحص هيئة الصناعة في {arrivalAt}", p: { arrivalAt: "text" }, moved: true },
+  "conformity.standingOf.4": { en: "GCC certificate {gcc}", ar: "الشهادة الخليجية {gcc}", p: { gcc: "code" }, moved: true },
+  "conformity.standingOf.8": { en: "Lab analysis {number}", ar: "شهادة التحليل {number}", p: { number: "code" } },
+  "conformity.standingOf.9": { en: "PAFN's system sets the path: {either}", ar: "يحدد نظام الهيئة المسار: {either}", p: { either: "text" }, moved: true },
+  "conformity.testsOwed.1": { en: "{who} inspects the shipment at {arrivalAt}: no inspection report on the file", ar: "تفحص {who} الشحنة في {arrivalAt}: لا تقرير فحص في الملف", p: { who: "text", arrivalAt: "text" }, moved: true },
+  "conformity.testsOwed.2": { en: "{who} takes samples from this shipment and holds the food until the results", ar: "تسحب {who} عينات من هذه الشحنة، ويُتحفّظ على الغذاء حتى ظهور النتائج", p: { who: "text" }, moved: true },
+  "conformity.testsOwed.3": { en: "{who} inspects the food on arrival, with samples for its laboratory as the risk calls for", ar: "تفحص {who} الغذاء عند الوصول، مع عينات لمختبرها بحسب درجة الخطورة", p: { who: "text" }, moved: true },
+  "conformity.testsOwed.4": { en: "{who} tests a sample on arrival: no lab test report on the file", ar: "تختبر {who} عينة عند الوصول: لا تقرير اختبار في الملف", p: { who: "text" }, moved: true },
+  "conformity.testsOwed.5": { en: "{who} tests the goods before release, as its law sets", ar: "تختبر {who} البضاعة قبل الإفراج كما ينص قانونها", p: { who: "text" }, moved: true },
+
+  // ---------------------------------------------------------------- guide.ts, as it says each
+  "guideRules.SHEET.1": { en: "PAI standards and conformity services ({kSMSITE})", ar: "خدمات المواصفات والمطابقة لدى هيئة الصناعة ({kSMSITE})", p: { kSMSITE: "code" }, moved: true },
+  "guideRules.consigneeLine.1": { en: "Consignee: {imp}, or the collecting bank where it agreed to it", ar: "المرسل إليه: {imp}، أو البنك المحصّل إذا وافق على ذلك", p: { imp: "text" }, moved: true },
+  "guideRules.consigneeLine.2": { en: "Consignee: {imp}, the import-licence holder, or to order", ar: "المرسل إليه: {imp}، صاحب رخصة الاستيراد، أو لأمر", p: { imp: "text" }, moved: true },
+  "guideRules.consigneeLine.3": { en: "Consignee: {imp}, the import-licence holder", ar: "المرسل إليه: {imp}، صاحب رخصة الاستيراد", p: { imp: "text" }, moved: true },
+  "guideRules.sheetAs.1": { en: "The licence holder must be named as consignee on the {on}.", ar: "يجب ذكر صاحب الرخصة مرسلاً إليه في {on}.", p: { on: "text" }, moved: true },
+  "guideRules.cooIssuer.1": { en: "A chamber of commerce in {where}, where the goods were made, issues it. For animals and their products, Kuwait's embassy there attests it too.", ar: "تصدرها غرفة تجارة في {where}، حيث صُنعت البضاعة، وتعتمدها سفارة الكويت هناك أيضاً للحيوانات ومنتجاتها.", p: { where: "text" }, moved: true },
+  "guideRules.cooIssuer.2": { en: "A chamber of commerce in {where}, where the goods were made, issues it.", ar: "تصدرها غرفة تجارة في {where}، حيث صُنعت البضاعة.", p: { where: "text" }, moved: true },
+
+  // ---------------------------------------------------------------- ending.ts, as it says each
+  "ending.endingOf.1": { en: "{v}'s decision", ar: "قرار {v}", p: { v: "text" }, moved: true },
+  "ending.endingOf.2": { en: "Recorded from its notice, with its reference, unless {v} records it first on its desk", ar: "يُسجَّل من إشعارها بمرجعه، ما لم تسجّله {v} أولاً على مكتبها", p: { v: "text" }, moved: true },
+  "ending.endingOf.3": { en: "{v}'s results", ar: "نتائج {v}", p: { v: "text" }, moved: true },
+  "ending.endingOf.4": { en: "{v}: Refused", ar: "{v}: مرفوضة", p: { v: "text" }, moved: true },
+  "ending.endingOf.5": { en: "{v}: Released", ar: "{v}: أُفرج عنها", p: { v: "text" }, moved: true },
 } as const satisfies Record<string, MsgEntry>;
 
 export type MsgId = keyof typeof MESSAGES;

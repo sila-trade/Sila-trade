@@ -1,3 +1,5 @@
+import type { Bi } from "../i18n";
+
 // Initials of the bodies a trader or an officer meets, spelled out where a text uses them alone: "PAFN Resolution
 // 6/2023" reads "Public Authority for Food and Nutrition (PAFN) Resolution 6/2023". The names are law.ts's BODIES'.
 // International names everyone reads as they are (GCC, UN, ICC, WCO) are left as written.
@@ -54,3 +56,6 @@ export function spellOut(en: string): string {
     return `${article}${name} (${abbr})`;
   });
 }
+
+/** A message (or any wording) with the bodies' initials spelled out in its English, as spellOut does a text. */
+export const spelled = (x: Bi): Bi => ({ en: spellOut(x.en), ar: x.ar });

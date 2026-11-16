@@ -1,4 +1,5 @@
-import { spellOut } from "./spell";
+import { msg, renderBi, fragment } from "./msg";
+import { spellOut, spelled } from "./spell";
 import type { Bi } from "../i18n";
 import { kwDay } from "../format";
 import { afterFilingOn, agenciesAct, clock } from "./env";
@@ -92,12 +93,12 @@ export function endingOf(st: Pick<State, "docs" | "orgs" | "people">, s: Shipmen
     const atDesk = agenciesAct() && !!x.org && s.customs.shared && !!s.customs.agencies?.includes(x.org.id);
     const step: EndStep = {
       id: `decision:${x.id}`, body: x.id, org: x.org?.id, who: "broker",
-      name: b(`${name.en}'s decision`, `قرار ${name.ar}`), done: b(`${name.en}: ${what?.en ?? ""}`, `${name.ar}: ${what?.ar ?? ""}`),
+      name: spelled(fragment(msg("ending.endingOf.1", { v: { text: name } }))), done: b(`${name.en}: ${what?.en ?? ""}`, `${name.ar}: ${what?.ar ?? ""}`),
       state: done ? "done" : k ? "held" : filed ? "now" : "later",
       rec: r ? { ref: r.ref, on: r.on, by: r.by, org: r.org, what } : undefined,
       // a release under undertaking where its law has one
       says: [{ kind: "released", name: outcomeAt(x.id, "released") }, ...(DESK[x.id]?.outcomes.temporary ? [{ kind: "temporary" as const, name: outcomeAt(x.id, "temporary") }] : []), REFUSED],
-      hint: atDesk ? b(`Recorded from its notice, with its reference, unless ${name.en} records it first on its desk`, `يُسجَّل من إشعارها بمرجعه، ما لم تسجّله ${name.ar} أولاً على مكتبها`)
+      hint: atDesk ? spelled(renderBi(msg("ending.endingOf.2", { v: { text: name } })))
         : b("Recorded from its notice, with its reference", "يُسجَّل من إشعارها بمرجعه"),
     };
     out.push(step);
@@ -134,8 +135,8 @@ export function endingOf(st: Pick<State, "docs" | "orgs" | "people">, s: Shipmen
     const no = lifted?.kind === "refused";
     const step: EndStep = {
       id: `hold:${x.id}`, body: x.id, org: x.org?.id, who: "broker", state: lifted ? "done" : "held",
-      name: circulate ? b("Permission to circulate", "تصريح التداول") : b(`${x.name.en}'s results`, `نتائج ${x.name.ar}`),
-      done: no ? b(`${x.name.en}: Refused`, `${x.name.ar}: مرفوضة`) : circulate ? b("Permitted to circulate", "صُرّح بتداولها") : b(`${x.name.en}: Released`, `${x.name.ar}: أُفرج عنها`),
+      name: circulate ? b("Permission to circulate", "تصريح التداول") : spelled(fragment(msg("ending.endingOf.3", { v: { text: x.name } }))),
+      done: no ? spelled(fragment(msg("ending.endingOf.4", { v: { text: x.name } }))) : circulate ? b("Permitted to circulate", "صُرّح بتداولها") : spelled(fragment(msg("ending.endingOf.5", { v: { text: x.name } }))),
       rec: lifted ? { ref: lifted.ref, on: lifted.on, by: lifted.by, org: lifted.org } : undefined,
       says: [{ kind: "released", name: circulate ? b("Permitted to circulate", "صُرّح بتداولها") : b("Released", "أُفرج عنها") }, REFUSED],
       hint: circulate ? b("The goods stay in the licensed warehouse, not sold or circulated, until the Ministry permits it", "تبقى البضاعة في المستودع المرخص دون بيع أو تداول حتى تصرّح الوزارة")

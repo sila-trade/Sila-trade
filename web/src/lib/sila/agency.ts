@@ -1,5 +1,5 @@
-import { countOf } from "./msg";
-import { spellOut } from "./spell";
+import { countOf, msg, renderBi, fragment, counted } from "./msg";
+import { spellOut, spelled } from "./spell";
 import { fmtDate, kwDay, kwDays } from "../format";
 import { agenciesAct, agenciesOn, clock } from "./env";
 import { type Bi, arN, lowerFirst, listIn } from "../i18n";
@@ -201,8 +201,7 @@ export function agencyDue(s: Shipment, o: Org): boolean {
 /** When the desk gets the file, in words for the importer and its broker. */
 export const agencyWhen = (o: Org): Bi => {
   const n = backstopDays(o);
-  return b(`${o.short.en} gets the file when the goods ship, or once the documents it uses are in and checked; at the latest ${countOf("day", n).en} before arrival.`,
-    `تتسلّم ${o.short.ar} الملف عند شحن البضاعة، أو حين تكتمل المستندات التي تستخدمها وتجتاز الفحص؛ وفي موعد أقصاه ${countOf("day", n).ar} قبل الوصول.`);
+  return spelled(fragment(msg("agencyRules.agencyWhen.1", { o: { text: o.short }, count: counted("day", n) })));
 };
 
 /** The agency's own approval on the file (food release, conformity certificate) already issued: nothing left to plan. */
@@ -328,8 +327,8 @@ export function measureText(st: Pick<State, "orgs">, m: Measure): Bi {
   const where = exp ?? (m.country ? landIn(m.country) : b("any country", "أي بلد"));
   const p = lower(m.product);
   return m.action === "ban"
-    ? b(`Imports of ${p.en} from ${where.en} are suspended: ${m.hazard.en}`, `استيراد ${p.ar} من ${where.ar} موقوف: ${m.hazard.ar}`)
-    : b(`Every consignment of ${p.en} from ${where.en} is sampled for ${m.hazard.en}`, `تُسحب عينات من كل شحنة ${p.ar} من ${where.ar} لفحص ${m.hazard.ar}`);
+    ? spelled(renderBi(msg("agencyRules.measureText.1", { p: { text: p }, where: { text: where }, hazard: { text: m.hazard } })))
+    : spelled(renderBi(msg("agencyRules.measureText.2", { p: { text: p }, where: { text: where }, hazard: { text: m.hazard } })));
 }
 
 /** The measures in force on a file's goods (engine.ts measuresOn), of one agency where named. */
@@ -426,7 +425,7 @@ function paiChecks(st: State, s: Shipment, o: Org): AgencyCheck[] {
   const name = b("Technical inspection report", "تقرير الفحص الفني");
   out.push({ key: "tir", doc: "KTIR", ...by(ks("1", "3")), label: b("Inspection report from a PAI-approved body", "تقرير فحص من جهة معتمدة لدى الهيئة العامة للصناعة"),
     ...(!r ? { state: "pending" as const, detail: waiting(name) }
-      : approvedBody(r.body) ? { state: "pass" as const, detail: b(`${r.body} · ${r.number}`, `${r.body} · ${r.number}`) }
+      : approvedBody(r.body) ? { state: "pass" as const, detail: spelled(fragment(msg("agencyRules.paiChecks.1", { body: { code: `${r.body}` }, number: { code: `${r.number}` } }))) }
         : { state: "fail" as const, detail: b(`Issued by ${r.body ?? "a body"} , which isn't on the list of inspection bodies the Public Authority for Industry (PAI) approves`, `صادر عن ${r.body ?? "جهة"} ليست في قائمة جهات الفحص المعتمدة لدى الهيئة`) }) });
   // one report per consignment: the same report on another file
   const other = r && st.shipments.find((x) => x.id !== s.id && x.createdAt < s.createdAt && docOf(st, x, "KTIR")?.number === r.number);
@@ -444,7 +443,7 @@ function paiChecks(st: State, s: Shipment, o: Org): AgencyCheck[] {
   const valid = r?.ter?.tested ? kwDays(s.eta ?? new Date(clock()).toISOString(), r.ter.tested) <= (r.ter.cb ? 3 : 2) * 365 : false;
   out.push({ key: "ter", doc: "KTIR", ...by(ks(r?.gcc ? "D" : "2")), label: b("Technical evaluation valid on arrival", "التقييم الفني ساري عند الوصول"),
     ...(!r ? { state: "pending" as const, detail: waiting(name) }
-      : r.gcc ? { state: "pass" as const, detail: b(`GCC conformity certificate ${r.gcc}: no technical evaluation needed`, `شهادة مطابقة خليجية ${r.gcc}: لا يلزم تقييم فني`) }
+      : r.gcc ? { state: "pass" as const, detail: spelled(renderBi(msg("agencyRules.paiChecks.2", { gcc: { code: `${r.gcc}` } }))) }
         : !r.ter ? { state: "fail" as const, detail: b("Names no technical evaluation (test) report behind it", "لا يذكر تقرير التقييم الفني (الاختبار) الذي يستند إليه") }
           : valid ? { state: "pass" as const, detail: b(`${r.ter.number}, tested ${de(r.ter.tested)} (valid ${r.ter.cb ? 3 : 2} years)`, `${r.ter.number}، اختُبر ${da(r.ter.tested)} (ساري ${r.ter.cb ? "3 سنوات" : "سنتين"})`) }
             : { state: "fail" as const, detail: b(`Its test report ${r.ter.number} (tested ${de(r.ter.tested)}) runs out before the goods arrive`, `ينتهي تقرير الاختبار ${r.ter.number} (اختُبر ${da(r.ter.tested)}) قبل وصول البضاعة`) }) });
@@ -553,7 +552,7 @@ const CHECKS: Record<DeskCheck["kind"], (st: State, s: Shipment, o: Org, c: Desk
     const live = agencyLines(st, s, o).filter((l) => onList(LIVE_ANIMALS, l.hs));
     if (!live.length) return [];
     const post = POSTS[s.post]?.name ?? b(s.post, s.post);
-    return [check(c, VET_POSTS.includes(s.post) ? { state: "pass", detail: b(`Arriving at ${post.en}, which has a veterinary quarantine`, `تصل إلى ${post.ar}، وفيه محجر بيطري`) }
+    return [check(c, VET_POSTS.includes(s.post) ? { state: "pass", detail: spelled(renderBi(msg("agencyRules.CHECKS.1", { post: { text: post } }))) }
       : { state: "fail", fixed: false, detail: b(`${post.en} has no veterinary quarantine: live animals enter only at ${listIn(VET_POSTS.map((p) => POSTS[p].name.en), "en")}`, `لا محجر بيطري في ${post.ar}: لا تدخل الحيوانات الحية إلا من ${listIn(VET_POSTS.map((p) => POSTS[p].name.ar), "ar")}`) })];
   },
 };
@@ -642,8 +641,8 @@ const stepCall = (x: Ctx, step: Step, triggers: Reason[]): PlanCall => ({
   path: step.path, alt: step.alt, set: !!step.set || !step.path, altWhen: step.altWhen,
   why: triggers[0]?.text ?? step.rule.when, basis: step.rule.basis, cite: step.rule.cite, required: step.required ?? step.rule.then, triggers, always: x.d.always,
 });
-const lineAs = (l: Line, what: Bi): Bi => b(`${l.desc.en} (${dotted(l.hs)}): ${lowerFirst(what.en)}`, `${l.desc.ar} (${dotted(l.hs)}): ${what.ar}`);
-const measureReason = (st: State, m: Measure, cs: Cite[]): Reason => ({ text: b(`${m.ref}: ${measureText(st, m).en}`, `${m.ref}: ${measureText(st, m).ar}`), cite: cs });
+const lineAs = (l: Line, what: Bi): Bi => spelled(fragment(msg("agencyRules.lineAs.1", { desc: { text: l.desc }, hs: { code: `${dotted(l.hs)}` }, what: { text: what, noun: true } })));
+const measureReason = (st: State, m: Measure, cs: Cite[]): Reason => ({ text: spelled(fragment(msg("agencyRules.measureReason.1", { ref: { code: `${m.ref}` }, m: { text: measureText(st, m) } }))), cite: cs });
 
 const STEPS: Record<string, (x: Ctx, step: Step) => PlanCall | undefined> = {
   // ---- any desk: its circulars' measures, and the plan its law gives otherwise
@@ -657,7 +656,7 @@ const STEPS: Record<string, (x: Ctx, step: Step) => PlanCall | undefined> = {
   "repeat-batch": (x, step) => {
     if (!x.lines.every((l) => importedBefore(x.st, x.s, l))) return undefined;
     const imp = x.st.orgs[x.s.importer]?.short ?? b("the importer", "المستورد");
-    return stepCall(x, step, x.lines.map((l) => ({ text: b(`${l.desc.en} (${dotted(l.hs)}): imported by ${imp.en} before`, `${l.desc.ar} (${dotted(l.hs)}): سبق أن استوردها ${imp.ar}`), cite: step.rule.cite })));
+    return stepCall(x, step, x.lines.map((l) => ({ text: spelled(fragment(msg("agencyRules.STEPS.1", { desc: { text: l.desc }, hs: { code: `${dotted(l.hs)}` }, imp: { text: imp } }))), cite: step.rule.cite })));
   },
   devices: (x, step) => (x.lines.every((l) => onList(MEDICAL_DEVICES, l.hs)) ? stepCall(x, step, x.lines.map((l) => ({ text: lineAs(l, step.rule.when), cite: step.rule.cite }))) : undefined),
   // ---- CITRA: no equipment without its type approval
@@ -674,10 +673,10 @@ const STEPS: Record<string, (x: Ctx, step: Step) => PlanCall | undefined> = {
     const imp = st.orgs[s.importer]?.short ?? b("the importer", "المستورد");
     const exp = st.orgs[s.exporter]?.short ?? b("the supplier", "المورد");
     const triggers: Reason[] = [];
-    for (const l of lines.filter((y) => !importedBefore(st, s, y))) triggers.push({ text: b(`First import of ${lowerFirst(l.desc.en)} by ${imp.en} on record`, `أول استيراد لـ${l.desc.ar} من ${imp.ar} حسب السجل`), cite: art6("6") });
+    for (const l of lines.filter((y) => !importedBefore(st, s, y))) triggers.push({ text: spelled(renderBi(msg("agencyRules.STEPS.2", { desc: { text: l.desc, noun: true }, imp: { text: imp } }))), cite: art6("6") });
     const failed = refusals(st, s.exporter, o.id);
     if (failed.length > 1) triggers.push({ text: b(`${failed.length} consignments from ${exp.en} refused by PAFN, the last on ${de(failed[0].at)}: repeated non-compliance`, `رفضت الهيئة ${countOf("shipment", failed.length, "obj").ar} من ${exp.ar}، آخرها في ${da(failed[0].at)}: تكرار عدم المطابقة`), cite: art6("6") });
-    for (const y of lines.map((l) => ({ l, ...riskByType(l.hs, l.desc.en) })).filter((y) => y.risk === "high")) triggers.push({ text: b(`${y.l.desc.en} (${dotted(y.l.hs)}): ${y.kind.en} is high-risk food`, `${y.l.desc.ar} (${dotted(y.l.hs)}): ${y.kind.ar} من الأغذية عالية الخطورة`), cite: art6("1") });
+    for (const y of lines.map((l) => ({ l, ...riskByType(l.hs, l.desc.en) })).filter((y) => y.risk === "high")) triggers.push({ text: spelled(fragment(msg("agencyRules.STEPS.3", { desc: { text: y.l.desc }, hs: { code: `${dotted(y.l.hs)}` }, kind: { text: y.kind } }))), cite: art6("1") });
     if (!triggers.length) return undefined;
     // the articles in their order in the resolution, each once
     const arts = (...more: string[]) => [...new Set([...triggers.flatMap((t) => t.cite.map((c) => c.art!)), ...more])].sort((p, q) => parseFloat(p) - parseFloat(q));
@@ -689,7 +688,7 @@ const STEPS: Record<string, (x: Ctx, step: Step) => PlanCall | undefined> = {
     const top = typed.find((y) => y.risk === "medium") ?? typed.find((y) => y.risk === "low") ?? typed[0];
     const classed: Reason = top.risk !== "unset"
       ? { text: b(`${top.l.desc.en} (${dotted(top.l.hs)}): ${top.kind.en}, ${RISK[top.risk].en.toLowerCase()} food`, `${top.l.desc.ar} (${dotted(top.l.hs)}): ${top.kind.ar}، أغذية ${RISK[top.risk].ar}`), cite: art6("1") }
-      : { text: b(`${top.l.desc.en} (${dotted(top.l.hs)}): Art. 1 names no risk class for it; its path is set in the automated system for imported food of the Public Authority for Food and Nutrition (PAFN)`, `${top.l.desc.ar} (${dotted(top.l.hs)}): لا تسمي له المادة 1 درجة خطورة؛ ويحدد مساره النظام الآلي للأغذية المستوردة`), cite: art6("1", "32") };
+      : { text: spelled(fragment(msg("agencyRules.STEPS.4", { desc: { text: top.l.desc }, hs: { code: `${dotted(top.l.hs)}` } }))), cite: art6("1", "32") };
     return {
       path: "sample", alt: "documents", set: false, why: classed.text, basis: res("32", "34", "35"), cite: art6("32", "34", "35"), required: f.sampled,
       altWhen: { text: b("where the risk programme of the Public Authority for Food and Nutrition (PAFN) for this food provides for it, in PAFN's automated system for imported food", "حيث ينص على ذلك برنامج الهيئة لدرجة خطورة هذا الغذاء، في النظام الآلي للأغذية المستوردة"), cite: art6("32", "35") },
@@ -740,7 +739,7 @@ const PAI_LOCAL = b("Technical inspection at the point of entry by the Conformit
 function pafnFacts(x: Ctx) {
   const { st, s, o, lines } = x;
   const ms = measuresFor(st, s, o.id);
-  const text = (m: Measure) => b(`${m.ref}: ${measureText(st, m).en}`, `${m.ref}: ${measureText(st, m).ar}`);
+  const text = (m: Measure) => spelled(fragment(msg("agencyRules.pafnFacts.1", { ref: { code: `${m.ref}` }, m: { text: measureText(st, m) } })));
   // what PAFN does on every consignment, whatever the path
   const chilled = lines.some((l) => /^(0201|0204|02071|02072|02074|02075|02076)/.test(hs6(l.hs)));
   const always: Reason[] = [
@@ -755,7 +754,7 @@ function pafnFacts(x: Ctx) {
   const hold = b("the food held until the results", "ويُتحفظ على الغذاء حتى ظهور النتائج");
   return {
     ban: ms.find((m) => m.action === "ban"), every: ms.find((m) => m.action !== "ban"), text, always, seizure,
-    sampled: b(`Samples for the lab after the visual inspection; ${hold.en}`, `عينات للمختبر بعد الفحص الظاهري، ${hold.ar}`),
+    sampled: spelled(renderBi(msg("agencyRules.pafnFacts.2", { hold: { text: hold } }))),
   };
 }
 

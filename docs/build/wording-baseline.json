@@ -23,16 +23,15 @@
   }
  },
  "composed": {
-  "total": 793,
+  "total": 756,
   "files": {
    "web/src/lib/sila/actions.ts": 91,
    "web/src/lib/sila/plan.ts": 76,
    "web/src/lib/sila/engine.ts": 67,
-   "web/src/lib/sila/agency.ts": 61,
+   "web/src/lib/sila/agency.ts": 47,
    "web/src/lib/sila/bank-words.ts": 37,
    "web/src/lib/sila/file-words.ts": 23,
    "web/src/lib/sila/link-words.ts": 22,
-   "web/src/lib/sila/conformity.ts": 20,
    "web/src/lib/sila/filing.ts": 20,
    "web/src/lib/sila/bank.ts": 19,
    "web/src/lib/sila/bills.ts": 15,
@@ -45,9 +44,9 @@
    "web/src/lib/sila/acts-words.ts": 11,
    "web/src/lib/sila/limits.ts": 11,
    "web/src/lib/sila/org-words.ts": 11,
-   "web/src/lib/sila/guide.ts": 10,
    "web/src/lib/sila/watch-words.ts": 10,
    "web/src/lib/sila/checklist-words.ts": 9,
+   "web/src/lib/sila/conformity.ts": 9,
    "web/src/lib/sila/customs-words.ts": 9,
    "web/src/lib/sila/desk.ts": 9,
    "web/src/lib/sila/procedure.ts": 9,
@@ -59,7 +58,6 @@
    "web/src/lib/sila/signals.ts": 8,
    "web/src/lib/sila/broker-words.ts": 7,
    "web/src/lib/sila/policy.ts": 7,
-   "web/src/lib/sila/ending.ts": 6,
    "web/src/lib/sila/regulation/antidumping.ts": 6,
    "web/src/lib/sila/tariff.ts": 6,
    "web/src/lib/sila/credit.ts": 5,
@@ -73,6 +71,7 @@
    "web/src/lib/sila/customs-card.ts": 3,
    "web/src/lib/sila/ebl-words.ts": 3,
    "web/src/lib/sila/entry-words.ts": 3,
+   "web/src/lib/sila/guide.ts": 3,
    "web/src/lib/sila/mode-words.ts": 3,
    "web/src/lib/sila/regulation/words.ts": 3,
    "web/src/lib/sila/requests-words.ts": 3,
@@ -94,6 +93,7 @@
    "web/src/lib/sila/count-words.ts": 1,
    "web/src/lib/sila/declaration-card.ts": 1,
    "web/src/lib/sila/desk-page.ts": 1,
+   "web/src/lib/sila/ending.ts": 1,
    "web/src/lib/sila/facts-card.ts": 1,
    "web/src/lib/sila/kyb.ts": 1,
    "web/src/lib/sila/originals.ts": 1,
@@ -108,5 +108,5 @@
   "total": 0,
   "files": {}
  },
- "moved": 2247
+ "moved": 2281
 }
