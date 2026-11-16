@@ -1,4 +1,4 @@
-import { msg, renderBi } from "./msg";
+import { msg, renderBi, fragment } from "./msg";
 import { type Bi, isolate, lowerFirst, owns, upperFirst, listIn } from "../i18n";
 import { fmtDate, fmtFils, fmtMoney } from "../format";
 import { partAr } from "./parties";
@@ -18,7 +18,7 @@ export function goodsWaitingWords(st: Pick<State, "orgs">, s: Shipment) {
   // in, but with the importer until it releases it (docs/adr/0014)
   if (it?.held && it.state !== "needs_correction") {
     const imp = short(st, s.importer, b("the importer", "المستورد"));
-    return { title: b(`The invoice is with ${imp.en}`, `الفاتورة لدى ${imp.ar}`), sub: b(`Each line's code, duty and approvals show here once ${imp.en} sends it to you.`, `يظهر هنا رمز كل بند ورسومه وموافقاته بعد أن يرسلها المستورد ${imp.ar} إليكم.`) };
+    return { title: renderBi(msg("goods.goodsWaitingWords.1", { imp: { text: imp } })), sub: renderBi(msg("goods.goodsWaitingWords.2", { imp: { text: imp } })) };
   }
   const by = it?.owner ?? s.exporter, who = short(st, by, b("the supplier", "المورد"));
   return { title: b("Waiting for the supplier's invoice", "بانتظار فاتورة المورد"),
@@ -27,7 +27,7 @@ export function goodsWaitingWords(st: Pick<State, "orgs">, s: Shipment) {
 }
 
 /** A part of the customs value the delivery terms already include. */
-export const inPriceWords = (rule: string): Bi => b(`in the ${rule} price`, `ضمن سعر ${rule}`);
+export const inPriceWords = (rule: string): Bi => fragment(msg("goods.goodsWaitingWords.3", { rule: { code: `${rule}` } }));
 /** The invoice form's field for a D-term price's costs after import, shown apart on the invoice (value.ts afterImport). */
 export const afterImportField: Bi = b("Duty and delivery after import included in the price, if the invoice shows them apart", "الرسوم والتوصيل بعد الاستيراد المشمولة في السعر، إن فصلتها الفاتورة");
 /** A D-term price's costs after import, shown apart on the invoice and taken off the customs value (value.ts afterImport). */
@@ -35,8 +35,8 @@ export const afterImportWords = (a: { amount: number; currency: string }): { lin
   line: b(`Duty and delivery after import, taken off · ${fmtMoney(a.amount, a.currency, "en")}`, `الرسوم والتوصيل بعد الاستيراد، تُطرح · ${fmtMoney(a.amount, a.currency, "ar")}`),
   note: b("The duty and the delivery after import that the invoice shows apart are taken off the value. ", "وتُطرح من القيمة الرسوم والتوصيل بعد الاستيراد كما تبيّنها الفاتورة. ") });
 /** A line's code that isn't Kuwait's twelve digits, and a specific duty estimated at 5%. */
-export const shortCodeWords = (hs: string): Bi => b(`Needs all 12 digits (has ${hs.length})`, `يحتاج 12 رقماً (فيه ${hs.length})`);
-export const specificDutyWords = (note: string): Bi => b(`Specific duty: ${note}. Estimated at 5%.`, `رسوم نوعية: ${note}. التقدير على 5%.`);
+export const shortCodeWords = (hs: string): Bi => renderBi(msg("goods.goodsWaitingWords.4", { length: { code: `${hs.length}` } }));
+export const specificDutyWords = (note: string): Bi => renderBi(msg("goods.goodsWaitingWords.5", { note: { code: `${note}` } }));
 
 /** The duty a duty-free claim leaves at stake: not met (with why), or none once the certificate of origin backs it. */
 export const claimWords = (unbacked: number, problems?: Bi[]): Bi => problems
@@ -50,21 +50,21 @@ export const dutyGapWords = (gap: number): Bi => { const pct = Math.round(Math.a
 export function codesConfirmedWords(st: Pick<State, "people">, s: Shipment): Bi | undefined {
   if (!s.codes) return undefined;
   const by = st.people[s.codes.by]?.name ?? b("the broker", "المخلّص");
-  return b(`Codes confirmed by ${by.en}, ${fmtDate(s.codes.at, "en")}`, `أكّد الرموز ${by.ar}، ${fmtDate(s.codes.at, "ar")}`);
+  return renderBi(msg("goods.codesConfirmedWords.1", { by: { text: by }, at: { date: s.codes.at } }));
 }
 /** The exchange rates the estimate uses: the Central Bank of Kuwait's of a day. */
-export const ratesWords = (date: string): Bi => b(`At the Central Bank of Kuwait's rates of ${fmtDate(date, "en")}.`, `بأسعار صرف بنك الكويت المركزي في ${fmtDate(date, "ar")}.`);
+export const ratesWords = (date: string): Bi => renderBi(msg("goods.codesConfirmedWords.2", { date: { date: date } }));
 
 /** The file's checks, counted (checks.tsx): what failed, what to note, what passed, what waits for documents. */
 export function checksCountWords({ fails, warns, passed, waiting }: { fails: number; warns: number; passed: number; waiting: number }): Bi {
-  const head = fails ? b(`${fails} failed`, `${fails} لم تجتز`) : warns ? b(`${warns} to note`, `${warns} للملاحظة`) : waiting ? b(`${passed} passed`, `${passed} اجتازت`) : b("All passed", "اجتازت كلها");
-  const parts = [head, fails > 0 && warns > 0 ? b(`${warns} to note`, `${warns} للملاحظة`) : undefined, waiting > 0 ? b(`${waiting} waiting for documents`, `${waiting} بانتظار المستندات`) : undefined].filter((x): x is Bi => !!x);
+  const head = fails ? fragment(msg("goods.checksCountWords.1", { fails: { code: `${fails}` } })) : warns ? fragment(msg("goods.checksCountWords.2", { warns: { code: `${warns}` } })) : waiting ? fragment(msg("goods.checksCountWords.3", { passed: { code: `${passed}` } })) : b("All passed", "اجتازت كلها");
+  const parts = [head, fails > 0 && warns > 0 ? fragment(msg("goods.checksCountWords.2", { warns: { code: `${warns}` } })) : undefined, waiting > 0 ? fragment(msg("goods.checksCountWords.5", { waiting: { code: `${waiting}` } })) : undefined].filter((x): x is Bi => !!x);
   return b(parts.map((x) => x.en).join(" · "), parts.map((x) => x.ar).join(" · "));
 }
 /** The checks folded away: the others, with how many. */
-export const moreChecksWords = (rest: number, issues: boolean): Bi => (issues ? b(`Show the other ${rest}`, `اعرضوا الفحوصات الأخرى (${rest})`) : b(`Show the ${rest} checks`, `اعرضوا الفحوصات (${rest})`));
+export const moreChecksWords = (rest: number, issues: boolean): Bi => (issues ? renderBi(msg("goods.checksCountWords.6", { rest: { code: `${rest}` } })) : renderBi(msg("goods.checksCountWords.7", { rest: { code: `${rest}` } })));
 /** Customs asks for a corrected copy of a document. */
-export const askCorrectedWords = (doc: Bi): Bi => b(`Ask for a corrected ${lowerFirst(doc.en)}`, `اطلبوا نسخة مصحّحة من ${doc.ar}`);
+export const askCorrectedWords = (doc: Bi): Bi => renderBi(msg("goods.checksCountWords.8", { doc: { text: doc, noun: true } }));
 
 /** How many of an importer's suppliers show before it searches: the most recent (engine.ts supplierChoices). */
 export const SUPPLIERS_SHOWN = 6;
@@ -76,7 +76,7 @@ export function supplierPickWords(total: number) {
   return {
     search: b("Search your suppliers", "ابحثوا في مورّديكم"),
     placeholder: b("Name, e-mail or country", "الاسم أو البريد أو الدولة"),
-    recent: total > SUPPLIERS_SHOWN ? b(`Your ${SUPPLIERS_SHOWN} most recent of ${total}. Search to find the others.`, `أحدث ${SUPPLIERS_SHOWN} من أصل ${total}. ابحثوا للعثور على البقية.`) : undefined,
+    recent: total > SUPPLIERS_SHOWN ? renderBi(msg("goods.supplierPickWords.1", { sUPPLIERSSHOWN: { code: `${SUPPLIERS_SHOWN}` }, total: { code: `${total}` } })) : undefined,
     none: b("None of your suppliers matches. Check the spelling, or add it as a new supplier.", "لا يطابق البحثَ أيٌّ من مورّديكم. تحقّقوا من الكتابة، أو أضيفوه مورداً جديداً.") };
 }
 
@@ -95,7 +95,7 @@ export function otherSuppliersWords(first: string) {
     newOne: b("A new supplier", "مورد جديد"),
     remove: b("Remove this supplier", "احذفوا هذا المورد"),
     // (the first supplier's goods, once another's are on the form too)
-    firstGoods: b(`From ${first}`, `من ${first}`),
+    firstGoods: renderBi(msg("goods.otherSuppliersWords.1", { first: { code: `${first}` } })),
     goods: b("Find its goods", "ابحثوا عن بضاعته"),
     // (its own country unless that is a GCC or Arab one: that origin is a duty-free claim, stated, never assumed)
     madeIn: b("Where its goods are made", "أين تُصنع بضاعته"),
@@ -182,16 +182,16 @@ export const openingWords = {
     docs.length || freight ? { first: docs.length ? b(listIn(docs.map((d) => `the ${lowerFirst(d.en)}`), "en"), listIn(docs.map((d) => d.ar), "ar")) : undefined, freight } : undefined,
   ownRequest: (ask: { first?: Bi; freight: boolean }): Bi => (!ask.first
     ? b("It gets its own request for its freight invoice once the goods are loaded.", "يصله طلب خاص بفاتورة الشحن بعد تحميل البضاعة.")
-    : ask.freight ? b(`It gets its own request for ${ask.first.en}, and for its freight invoice once the goods are loaded.`, `يصله طلب خاص بـ${ask.first.ar}، وبفاتورة الشحن بعد تحميل البضاعة.`)
-    : b(`It gets its own request for ${ask.first.en}.`, `يصله طلب خاص بـ${ask.first.ar}.`)),
+    : ask.freight ? renderBi(msg("goods.dealMeansWords.2", { doc: { docType: "FREIGHT" }, first: { text: ask.first } }))
+    : renderBi(msg("goods.dealMeansWords.3", { first: { text: ask.first } }))),
   /** the importer's forwarder books once the deal stands: after the credit, the payment in advance, or the proforma */
   forwarderAsked: (name: string, ask: { first?: Bi; freight: boolean }, payment?: string): Bi => {
     const freight = b(ask.first ? ", and for its freight invoice once the goods are loaded" : "", ask.first ? "، وفاتورة الشحن بعد تحميل البضاعة" : "");
-    if (!ask.first) return b(`The forwarder, ${name}, is asked for its freight invoice once the goods are loaded.`, `يُطلب من وكيل الشحن ${name} فاتورة الشحن بعد تحميل البضاعة.`);
+    if (!ask.first) return renderBi(msg("goods.dealMeansWords.4", { doc: { docType: "FREIGHT" }, same: { code: `${name}` } }));
     const what = ask.first, more = ask.freight ? freight : b("", "");
     return payment === "lc"
-      ? b(`The forwarder, ${name}, is asked for ${what.en} once the letter of credit is in${more.en}.`, `يُطلب من وكيل الشحن ${name} ${what.ar} بعد ورود الاعتماد المستندي${more.ar}.`)
-      : payment === "advance" ? b(`The forwarder, ${name}, is asked for ${what.en} once your payment reaches the supplier${more.en}.`, `يُطلب من وكيل الشحن ${name} ${what.ar} بعد وصول دفعتكم إلى المورد${more.ar}.`)
+      ? renderBi(msg("goods.dealMeansWords.5", { doc: { docType: "LC" }, same: { code: `${name}` }, what: { text: what }, more: { text: more } }))
+      : payment === "advance" ? renderBi(msg("goods.dealMeansWords.6", { same: { code: `${name}` }, what: { text: what }, more: { text: more } }))
       : b(`The forwarder, ${name}, is asked for ${what.en} once the supplier's proforma invoice is in${more.en}.`, `يُطلب من وكيل الشحن ${name} ${what.ar} بعد ورود فاتورة المورد المبدئية${more.ar}.`);
   },
   /** the sailing dates come with the booking, from whoever books: the importer's forwarder, the importer itself with
@@ -205,33 +205,33 @@ export const openingWords = {
   papers: (appointment?: "signed" | "signing"): Bi => b(`Your company papers come from your account${appointment === "signed" ? ", and the broker's appointment is the one you have already signed" : appointment === "signing" ? ", and the broker's appointment is the one you sign as you open it" : ""}. Nothing to send for them.`,
     `أوراق شركتكم من حسابكم${appointment === "signed" ? "، وتفويض المخلّص هو الذي وقّعتموه من قبل" : appointment === "signing" ? "، وتفويض المخلّص هو الذي توقّعونه عند فتح الملف" : ""}، ولا حاجة لإرسالها.`),
   signing: (broker: string): Bi => b(`You sign ${owns(broker)} appointment. Once it accepts, it gets your company papers and this file.`, `توقّعون تفويض ${broker}، وعند قبوله تصله أوراق شركتكم وهذا الملف.`),
-  byEmail: (email: string): Bi => b(`You sign the appointment of the brokerage at ${email}. Sila e-mails it an invitation. Once it registers, the appointment waits for its answer, and this file goes to it when it accepts.`, `توقّعون تفويض مكتب التخليص صاحب البريد ${email}. ترسل صلة إليه دعوة، وعند تسجيله ينتظر التفويض ردّه، ويصله هذا الملف عند قبوله.`),
+  byEmail: (email: string): Bi => renderBi(msg("goods.dealMeansWords.8", { email: { code: `${email}` } })),
   /** the clearance left to another party: it names the broker (`who`: its name; the party's role where it has none yet) */
   /** the button that asks whoever arranges the clearance: named, never "them" (run H, D384) */
   askArrange: (as: "supplier" | "line" | "forwarder"): Bi => (as === "forwarder" ? b("Ask your forwarder to arrange it", "اطلبوا من وكيل شحنكم ترتيبه")
     : as === "line" ? b("Ask the shipping line to arrange it", "اطلبوا من الخط الملاحي ترتيبه") : b("Ask the supplier to arrange it", "اطلبوا من المورد ترتيبه")),
   arranging: (as: "supplier" | "line" | "forwarder", who?: string): Bi => {
     const w = who?.trim() ? b(who, who) : as === "supplier" ? b("the supplier", "المورد") : as === "line" ? b("the shipping line or its agent", "الخط الملاحي أو وكيله") : b("your forwarder", "وكيل شحنكم");
-    return b(`${upperFirst(w.en)} is asked to name the customs broker. One you appointed gets the file once it accepts; one new to you, you appoint first.`, `يُطلب من ${w.ar} تسمية المخلّص الجمركي. يصل الملف إلى مخلّص فوّضتموه عند قبوله، ومخلّص جديد عليكم تفوّضونه أولاً.`);
+    return renderBi(msg("goods.dealMeansWords.9", { w: { text: w } }));
   },
-  awaited: (broker: string): Bi => b(`The file waits for ${broker}.`, `ينتظر الملف ${broker}.`),
+  awaited: (broker: string): Bi => renderBi(msg("goods.dealMeansWords.10", { broker: { code: `${broker}` } })),
   /** a further shipment under a credit already issued: the importer's copy of it goes on the file, with its bank */
-  creditCopy: (ref: string, file: string): Bi => b(`Your copy of letter of credit ${ref} goes on the file from ${file}, with the bank that issued it. What that file drew on it comes off what it has left.`, `تُضاف نسختكم من الاعتماد ${ref} إلى الملف من ${file} مع البنك الذي أصدره، ويُخصم مما تبقّى منه ما سُحب عليه في ذلك الملف.`),
+  creditCopy: (ref: string, file: string): Bi => renderBi(msg("goods.dealMeansWords.11", { doc: { docType: "LC", short: true }, ref: { code: `${ref}` }, file: { code: `${file}` } })),
   /** the credit asked for with the proforma; the permits the goods need before they ship applied for first */
   creditAsked: (permits: Bi[]): Bi => permits.length
     ? b(`With the supplier's proforma invoice, apply for the ${listIn(permits.map((x) => lowerFirst(x.en)), "en")}, then ask your bank for the letter of credit from the file: it uploads it through its own link.`, `بفاتورة المورد المبدئية اطلبوا ${listIn(permits.map((x) => x.ar), "ar")}، ثم اطلبوا من بنككم الاعتماد المستندي من الملف، فيرفعه عبر رابطه الخاص.`)
     : b("With the supplier's proforma invoice, ask your bank for the letter of credit from the file: it uploads it through its own link.", "بفاتورة المورد المبدئية اطلبوا من بنككم الاعتماد المستندي من الملف، فيرفعه عبر رابطه الخاص."),
-  appointed: (broker: string): Bi => b(`Your appointment of ${broker} covers this shipment. Once it accepts, it gets the file and prepares the declaration from the checked documents.`, `يغطّي تفويضكم لـ${broker} هذه الشحنة، وعند قبوله يصله الملف ويُعدّ البيان من المستندات المفحوصة.`) };
+  appointed: (broker: string): Bi => renderBi(msg("goods.dealMeansWords.12", { broker: { code: `${broker}` } })) };
 
 /** The new-file wizard's questions and choices that name the deal (new-shipment.tsx). */
 export const wizardWords = {
   collection: (da: boolean): Bi => b(`Documentary collection, documents against ${da ? "acceptance" : "payment"}`, `التحصيل المستندي، المستندات مقابل ${da ? "القبول" : "الدفع"}`),
-  madeIn: (country: Bi): Bi => b(`Made in ${country.en}`, `صُنع في ${country.ar}`),
-  terms: (rule: string): Bi => b(`${rule} terms`, `شرط التسليم ${rule}`),
-  fromZone: (zone: Bi): Bi => b(`From the ${zone.en}.`, `من ${zone.ar}.`),
+  madeIn: (country: Bi): Bi => renderBi(msg("goods.dealMeansWords.13", { country: { text: country } })),
+  terms: (rule: string): Bi => fragment(msg("goods.dealMeansWords.14", { rule: { code: `${rule}` } })),
+  fromZone: (zone: Bi): Bi => renderBi(msg("goods.dealMeansWords.15", { zone: { text: zone } })),
   /** goods leaving another GCC state: from its local market (duty paid there) or a free zone there */
-  localMarket: (country: Bi): Bi => b(`Imported into ${country.en}, the duty paid there.`, `مستوردة إلى ${country.ar} وسُدّدت رسومها هناك.`),
-  freeZone: (country: Bi): Bi => b(`Held in a free zone in ${country.en}, not imported there.`, `محفوظة في منطقة حرة في ${country.ar} دون استيرادها.`),
+  localMarket: (country: Bi): Bi => renderBi(msg("goods.dealMeansWords.16", { country: { text: country } })),
+  freeZone: (country: Bi): Bi => renderBi(msg("goods.dealMeansWords.17", { country: { text: country } })),
   enteredGcc: (country: Bi): Bi => b(`The goods entered the GCC in ${country.en}: its customs declaration is asked. Where it shows the duty paid there, Kuwait doesn't charge it again.`, `دخلت البضاعة دول المجلس في ${country.ar}: يُطلب بيانها الجمركي هناك. وإذا أثبت سداد الرسوم، لا تُحصّل مرة أخرى في الكويت.`),
   /** what the draft picked up already has, so the one meant is recognised: a list of names that hold commas of their
    * own ("Co., Ltd."; "Table, kitchen or other household articles"), so semicolons between them, the goods and the
@@ -240,7 +240,7 @@ export const wizardWords = {
     const chosen = [x.supplier, x.goods && b(lowerFirst(x.goods.en), x.goods.ar), x.way, x.terms ? b(x.terms, x.terms) : undefined, x.payment && b(lowerFirst(x.payment.en), x.payment.ar)].filter((y): y is Bi => !!y?.en.trim());
     return chosen.length ? b(`Carrying on with the shipment you started: ${chosen.map((y) => y.en).join("; ")}.`, `متابعة الشحنة التي بدأتموها: ${chosen.map((y) => y.ar).join("؛ ")}.`) : b("Carrying on with the shipment you started.", "متابعة الشحنة التي بدأتموها.");
   },
-  howPay: (supplier?: Bi): Bi => { const sup = supplier?.en.trim() ? supplier : b("the supplier", "المورد"); return b(`How do you pay ${sup.en}?`, `كيف تدفعون إلى ${sup.ar}؟`); },
-  underCredit: (ref: string): Bi => b(`Under letter of credit ${ref}`, `بموجب الاعتماد ${ref}`),
-  creditDrawn: (file: string): Bi => b(`Already issued, first drawn on ${file}: it allows partial shipments.`, `صادر بالفعل، وسُحب أولاً على ${file}: ويجيز الشحن الجزئي.`),
-  asAgreed: (supplier?: Bi): Bi => { const sup = supplier?.en.trim() ? supplier : b("the supplier", "المورد"); return b(`As agreed with ${sup.en}, which asks its carrier for it.`, `كما اتُّفق مع ${sup.ar}، ويطلبه المورد من ناقله.`); } };
+  howPay: (supplier?: Bi): Bi => { const sup = supplier?.en.trim() ? supplier : b("the supplier", "المورد"); return renderBi(msg("goods.dealMeansWords.19", { sup: { text: sup } })); },
+  underCredit: (ref: string): Bi => renderBi(msg("goods.dealMeansWords.20", { doc: { docType: "LC", short: true }, ref: { code: `${ref}` } })),
+  creditDrawn: (file: string): Bi => renderBi(msg("goods.dealMeansWords.21", { file: { code: `${file}` } })),
+  asAgreed: (supplier?: Bi): Bi => { const sup = supplier?.en.trim() ? supplier : b("the supplier", "المورد"); return renderBi(msg("goods.dealMeansWords.22", { sup: { text: sup } })); } };

@@ -1,4 +1,5 @@
-import { type Bi, owns, upperFirst } from "../i18n";
+import { msg, renderBi, fragment } from "./msg";
+import { type Bi, owns } from "../i18n";
 import { fmtDate } from "../format";
 import { docsWithBank } from "./bank";
 import { agentOf, billsOut, paperBills } from "./engine";
@@ -77,8 +78,7 @@ export function doAgainstWords(st: Pick<State, "orgs" | "docs"> & { bankSets?: B
   // (who issues it is the card's own title, by the name the file gives that agent: never renamed "the shipping agent"
   // here; and the importer that endorses the bill and holds the originals is named once, hosted run n3114, D500)
   const imp = r === "importer" ? b("you", "منكم") : nameOf(st, s.importer, b("the importer", "المستورد"));
-  if (at === "importer" && r !== "importer") return b(`It is issued against an original bill of lading endorsed by ${imp.en}, which has the original bills of lading.`,
-    `يُصدَر مقابل أصل سند شحن مظهّر من ${imp.ar}، وأصول سند الشحن لديه.`);
+  if (at === "importer" && r !== "importer") return renderBi(msg("bills.doAgainstWords.2", { doc: { docType: "BL" }, imp: { text: imp } }));
   return b(`It is issued against an original bill of lading endorsed by ${imp.en}, and ${line.en}.`,
     `يُصدَر مقابل أصل سند شحن مظهّر ${r === "importer" ? imp.ar : `من ${imp.ar}`}، و${line.ar}.`);
 }
@@ -91,7 +91,7 @@ export function originalsLine(st: Pick<State, "orgs" | "docs"> & { bankSets?: Ba
   // (the file's bill by its own name: a charter party bill of lading on a bulk file, never "bill of lading" alone)
   const bill = billOn(s), bills = { en: bill.en.replace(/bill of lading$/, "bills of lading") };
   // (the importer reads "your bank"; another party, the importer's bank by name where its view keeps it)
-  const bank = r === "importer" ? b("your bank", "بنككم") : nameOf(st, s.bank, b(`${owns(imp.en)} bank`, `بنك ${imp.ar}`));
+  const bank = r === "importer" ? b("your bank", "بنككم") : nameOf(st, s.bank, fragment(msg("bills.originalsLine.1", { imp: { text: imp, owns: true } })));
   const to = r === "importer" ? b("you", "إليكم") : imp;
   const agent = nameOf(st, s.agent, agentOf(st, s));
   switch (at) {
@@ -104,7 +104,7 @@ export function originalsLine(st: Pick<State, "orgs" | "docs"> & { bankSets?: Ba
     case "toImporter": return s.originalsSent ? b(`the original ${bills.en} are on their way to ${to.en}`, r === "importer" ? `أصول ${bill.ar} في طريقها إليكم` : `أصول ${bill.ar} في طريقها إلى ${imp.ar}`)
       : b(`the original ${bills.en} come to ${to.en} by courier`, r === "importer" ? `تصلكم أصول ${bill.ar} بالبريد السريع` : `تصل أصول ${bill.ar} إلى ${imp.ar} بالبريد السريع`);
     case "importer": return r === "importer" ? b(`you have the original ${bills.en}`, `أصول ${bill.ar} لديكم`) : b(`${imp.en} has the original ${bills.en}`, `أصول ${bill.ar} لدى ${imp.ar}`);
-    case "agent": return r === "agent" ? b(`an original ${bill.en} was handed in to you`, `سُلّم إليكم أصل من ${bill.ar}`) : b(`an original ${bill.en} was handed to ${agent.en}`, `سُلّم أصل من ${bill.ar} إلى ${agent.ar}`);
+    case "agent": return r === "agent" ? fragment(msg("bills.originalsLine.2", { bill: { text: bill } })) : fragment(msg("bills.originalsLine.3", { bill: { text: bill }, agent: { text: agent } }));
   }
 }
 
@@ -117,13 +117,13 @@ export function originalsWhere(st: Pick<State, "orgs" | "docs"> & { bankSets?: B
   const agent = nameOf(st, s.agent, agentOf(st, s));
   switch (at) {
     case "seller": return b("Not sent to the bank yet", "لم تُرسل إلى البنك بعد");
-    case "toBank": return r === "bank" ? b("On their way to you", "في طريقها إليكم") : b(`On their way to ${bank.en}`, `في طريقها إلى ${bank.ar}`);
-    case "bank": return r === "bank" ? b("With you", "لديكم") : b(`With ${bank.en}`, `لدى ${bank.ar}`);
+    case "toBank": return r === "bank" ? b("On their way to you", "في طريقها إليكم") : renderBi(msg("bills.originalsWhere.1", { bank: { text: bank } }));
+    case "bank": return r === "bank" ? b("With you", "لديكم") : renderBi(msg("bills.originalsWhere.2", { bank: { text: bank } }));
     case "viaBank": return b("Through the banks", "عبر البنوك");
-    case "toImporter": return s.originalsSent ? (r === "importer" ? b("On their way to you", "في طريقها إليكم") : b(`On their way to ${imp.en}`, `في طريقها إلى ${imp.ar}`))
-      : r === "importer" ? b("Coming to you by courier", "تصلكم بالبريد السريع") : b(`Coming to ${imp.en} by courier`, `تصل إلى ${imp.ar} بالبريد السريع`);
-    case "importer": return r === "importer" ? b("With you", "لديكم") : b(`With ${imp.en}`, `لدى ${imp.ar}`);
-    case "agent": return r === "agent" ? b("One handed in to you", "سُلّم إليكم أصل منها") : b(`One handed to ${agent.en}`, `سُلّم أصل منها إلى ${agent.ar}`);
+    case "toImporter": return s.originalsSent ? (r === "importer" ? b("On their way to you", "في طريقها إليكم") : renderBi(msg("bills.originalsWhere.3", { imp: { text: imp } })))
+      : r === "importer" ? b("Coming to you by courier", "تصلكم بالبريد السريع") : renderBi(msg("bills.originalsWhere.4", { imp: { text: imp } }));
+    case "importer": return r === "importer" ? b("With you", "لديكم") : renderBi(msg("bills.originalsWhere.5", { imp: { text: imp } }));
+    case "agent": return r === "agent" ? b("One handed in to you", "سُلّم إليكم أصل منها") : renderBi(msg("bills.originalsWhere.6", { agent: { text: agent } }));
   }
 }
 
@@ -143,37 +143,37 @@ export function guaranteeLine(st: Pick<State, "orgs" | "docs">, s: Shipment, org
   if (!g || !stage) return undefined;
   const bill = billOn(s);
   const r = readerOf(s, org), imp = nameOf(st, s.importer, b("the importer", "المستورد"));
-  const bank = r === "importer" ? (g.bank ? nameOf(st, g.bank, b("your bank", "بنككم")) : b("your bank", "بنككم")) : nameOf(st, g.bank, b(`${owns(imp.en)} bank`, `بنك ${imp.ar}`));
+  const bank = r === "importer" ? (g.bank ? nameOf(st, g.bank, b("your bank", "بنككم")) : b("your bank", "بنككم")) : nameOf(st, g.bank, fragment(msg("bills.originalsLine.1", { imp: { text: imp, owns: true } })));
   const agent = nameOf(st, s.agent, agentOf(st, s));
   const on = { en: fmtDate(g.on, "en"), ar: fmtDate(g.on, "ar") };
   const dated = (at: string) => ({ en: fmtDate(at, "en"), ar: fmtDate(at, "ar") });
   // (the agent's part ends with the original in its hands and the guarantee given back: what the bank does after is not its)
   if (g.back && r === "agent") {
     const d = dated(g.back.at);
-    return b(`An original ${bill.en} was handed in to you on ${d.en}, and you gave ${owns(bank.en)} shipping guarantee ${g.ref} back to ${imp.en}.`, `سُلّم إليكم أصل من ${bill.ar} في ${d.ar}، وأعدتم الضمان الملاحي ${g.ref} من ${bank.ar} إلى ${imp.ar}.`);
+    return renderBi(msg("bills.guaranteeLine.2", { bill: { text: bill }, d: { text: d }, bank: { text: bank, owns: true }, ref: { code: `${g.ref}` }, imp: { text: imp } }));
   }
   if (stage === "cancelled") {
     const d = dated(g.cancelled!.at);
-    return r === "bank" ? b(`You cancelled your shipping guarantee ${g.ref} on ${d.en}: an original ${bill.en} was handed to ${agent.en} in its place.`, `ألغيتم ضمانكم الملاحي ${g.ref} في ${d.ar}، بعد أن سُلّم أصل من ${bill.ar} إلى ${agent.ar} بدلاً منه.`)
-      : b(`${upperFirst(bank.en)} cancelled shipping guarantee ${g.ref} on ${d.en}: an original ${bill.en} was handed to ${agent.en} in its place.`, `ألغى ${bank.ar} الضمان الملاحي ${g.ref} في ${d.ar}، بعد أن سُلّم أصل من ${bill.ar} إلى ${agent.ar} بدلاً منه.`);
+    return r === "bank" ? renderBi(msg("bills.guaranteeLine.3", { ref: { code: `${g.ref}` }, d: { text: d }, bill: { text: bill }, agent: { text: agent } }))
+      : renderBi(msg("bills.guaranteeLine.4", { bank: { text: bank }, ref: { code: `${g.ref}` }, d: { text: d }, bill: { text: bill }, agent: { text: agent } }));
   }
   if (stage === "returned") {
     const d = dated(g.returned!.at);
-    return r === "bank" ? b(`${imp.en} returned your shipping guarantee ${g.ref} to you on ${d.en}: an original ${bill.en} was handed to ${agent.en} in its place.`, `أعاد المستورد ${imp.ar} إليكم ضمانكم الملاحي ${g.ref} في ${d.ar}، بعد أن سُلّم أصل من ${bill.ar} إلى ${agent.ar} بدلاً منه.`)
-      : r === "importer" ? b(`You returned shipping guarantee ${g.ref} to ${bank.en} on ${d.en}: an original ${bill.en} was handed to ${agent.en} in its place.`, `أعدتم الضمان الملاحي ${g.ref} إلى ${bank.ar} في ${d.ar}، بعد أن سُلّم أصل من ${bill.ar} إلى ${agent.ar} بدلاً منه.`)
-      : b(`Shipping guarantee ${g.ref} went back to ${bank.en} on ${d.en}: an original ${bill.en} was handed to ${agent.en} in its place.`, `أُعيد الضمان الملاحي ${g.ref} إلى ${bank.ar} في ${d.ar}، بعد أن سُلّم أصل من ${bill.ar} إلى ${agent.ar} بدلاً منه.`);
+    return r === "bank" ? fragment(msg("bills.guaranteeLine.5", { imp: { text: imp }, ref: { code: `${g.ref}` }, d: { text: d }, bill: { text: bill }, agent: { text: agent } }))
+      : r === "importer" ? renderBi(msg("bills.guaranteeLine.6", { ref: { code: `${g.ref}` }, bank: { text: bank }, d: { text: d }, bill: { text: bill }, agent: { text: agent } }))
+      : renderBi(msg("bills.guaranteeLine.7", { ref: { code: `${g.ref}` }, bank: { text: bank }, d: { text: d }, bill: { text: bill }, agent: { text: agent } }));
   }
   if (stage === "handedIn") {
     const d = dated(g.back!.at);
-    return r === "bank" ? b(`An original ${bill.en} was handed to ${agent.en} on ${d.en}, which gave your shipping guarantee ${g.ref} back to ${imp.en} to return to you.`, `سُلّم أصل من ${bill.ar} إلى ${agent.ar} في ${d.ar}، فأعاد ضمانكم الملاحي ${g.ref} إلى المستورد ${imp.ar} ليعيده إليكم.`)
-      : r === "importer" ? b(`You handed an original ${bill.en} to ${agent.en} on ${d.en}, and it gave shipping guarantee ${g.ref} back to you.`, `سلّمتم أصلاً من ${bill.ar} إلى ${agent.ar} في ${d.ar}، فأعاد إليكم الضمان الملاحي ${g.ref}.`)
-      : b(`An original ${bill.en} was handed to ${agent.en} on ${d.en}, and shipping guarantee ${g.ref} went back to ${imp.en}.`, `سُلّم أصل من ${bill.ar} إلى ${agent.ar} في ${d.ar}، وأُعيد الضمان الملاحي ${g.ref} إلى ${imp.ar}.`);
+    return r === "bank" ? renderBi(msg("bills.guaranteeLine.8", { bill: { text: bill }, agent: { text: agent }, d: { text: d }, ref: { code: `${g.ref}` }, imp: { text: imp } }))
+      : r === "importer" ? renderBi(msg("bills.guaranteeLine.9", { bill: { text: bill }, agent: { text: agent }, d: { text: d }, ref: { code: `${g.ref}` } }))
+      : renderBi(msg("bills.guaranteeLine.10", { bill: { text: bill }, agent: { text: agent }, d: { text: d }, ref: { code: `${g.ref}` }, imp: { text: imp } }));
   }
   if (stage === "delivered")
-    return r === "bank" ? b(`${agent.en} issued the delivery order against your shipping guarantee ${g.ref} of ${on.en}. It stands until an original ${bill.en} is handed in in its place.`, `أصدر ${agent.ar} إذن التسليم مقابل ضمانكم الملاحي ${g.ref} المؤرخ ${on.ar}، ويبقى قائماً إلى أن يُسلَّم أصل من ${bill.ar} بدلاً منه.`)
-      : r === "agent" ? b(`You issued the delivery order against ${owns(bank.en)} shipping guarantee ${g.ref} of ${on.en}, and hold it until an original ${bill.en} is handed in.`, `أصدرتم إذن التسليم مقابل الضمان الملاحي ${g.ref} من ${bank.ar} المؤرخ ${on.ar}، وتحتفظون به حتى يُسلَّم أصل من ${bill.ar}.`)
-      : b(`${agent.en} issued the delivery order against ${owns(bank.en)} shipping guarantee ${g.ref} of ${on.en}, until an original ${bill.en} is handed in.`, `أصدر ${agent.ar} إذن التسليم مقابل الضمان الملاحي ${g.ref} من ${bank.ar} المؤرخ ${on.ar}، حتى يُسلَّم أصل من ${bill.ar}.`);
+    return r === "bank" ? fragment(msg("bills.guaranteeLine.11", { doc: { docType: "DO" }, agent: { text: agent }, ref: { code: `${g.ref}` }, on: { text: on }, bill: { text: bill } }))
+      : r === "agent" ? renderBi(msg("bills.guaranteeLine.12", { doc: { docType: "DO" }, bank: { text: bank, owns: true }, ref: { code: `${g.ref}` }, on: { text: on }, bill: { text: bill } }))
+      : fragment(msg("bills.guaranteeLine.13", { doc: { docType: "DO" }, agent: { text: agent }, bank: { text: bank, owns: true }, ref: { code: `${g.ref}` }, on: { text: on }, bill: { text: bill } }));
   return r === "bank" ? b(`Your shipping guarantee ${g.ref} of ${on.en} stands in for an original ${bill.en}: ${agent.en} issues the delivery order against it.`, `يقوم ضمانكم الملاحي ${g.ref} المؤرخ ${on.ar} مقام أصل سند الشحن: ويصدر ${agent.ar} إذن التسليم مقابله.`)
     : r === "agent" ? b(`${owns(bank.en)} shipping guarantee ${g.ref} of ${on.en} stands in for an original ${bill.en}.`, `يقوم الضمان الملاحي ${g.ref} من ${bank.ar} المؤرخ ${on.ar} مقام أصل سند الشحن.`)
-    : b(`${agent.en} issues the delivery order against ${owns(bank.en)} shipping guarantee ${g.ref} of ${on.en}, until an original ${bill.en} is handed in.`, `يصدر ${agent.ar} إذن التسليم مقابل الضمان الملاحي ${g.ref} من ${bank.ar} المؤرخ ${on.ar}، حتى يُسلَّم أصل من ${bill.ar}.`);
+    : fragment(msg("bills.guaranteeLine.14", { doc: { docType: "DO" }, agent: { text: agent }, bank: { text: bank, owns: true }, ref: { code: `${g.ref}` }, on: { text: on }, bill: { text: bill } }));
 }

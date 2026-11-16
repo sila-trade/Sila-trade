@@ -112,3 +112,8 @@ they are; the catalogue changes where the words come from, not what the rules de
   hand-composed sentences remain in the core.
 - 16 November: the banks' screens (D748): 175 catalogue messages from bank-words.ts. 1,499 messages are marked
   `moved`; 2,095 hand-composed sentences remain in the core.
+- 16 November: ten word modules (D749): 362 catalogue messages from engine.ts, link-words.ts, file-words.ts,
+  org-words.ts, goods-words.ts, ebl-words.ts, bank.ts, acts-words.ts, bills.ts and sheet-words.ts; a document they
+  named by hand is a typed value where both languages say it as its name. A message that opens on a value, or on a
+  small letter, is drawn as a part of a sentence (`fragment`), as the code wrote it. 1,778 messages are marked
+  `moved`; 1,728 hand-composed sentences remain in the core.
