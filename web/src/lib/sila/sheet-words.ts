@@ -157,7 +157,7 @@ export function sheetWords(st: State, s: Shipment, it: ChecklistItem, a: Actor, 
       : b(`Waiting for ${bName.en} to accept this shipment${isImporter ? ". You're told when it answers" : ""}.`, `بانتظار قبول ${bName.ar} لهذه الشحنة${isImporter ? "، ويصلكم ردّه" : ""}.`)
     : appoint === "sign" ? isImporter ? renderBi(msg("sheetWords.sheetWords.14", { bName: { text: bName, owns: true } }))
       : renderBi(msg("sheetWords.sheetWords.15", { impName: { text: impName }, bName: { text: bName, owns: true } }))
-    : appoint === "invited" ? b(`Waiting for ${bName.en} to register on Sila.${isImporter ? " You sign its appointment once it has." : ""}`, `بانتظار تسجيل ${bName.ar} في صلة.${isImporter ? " توقّع تفويضه بعد تسجيله." : ""}`)
+    : appoint === "invited" ? renderBi(msg("sheetWords.sheetWords.26", { isImporter: { key: isImporter ? "yes" : "no" }, bName: { text: bName } }))
     : isImporter ? b("Your step: choose your broker. One you appointed takes it without a new signature; one new to you, you appoint in Sila as you choose it. There is nothing to upload.", "خطوتكم: اختاروا مخلّصكم. يتسلّمها مخلّص فوّضتموه دون توقيع جديد، ومخلّص جديد عليكم تفوّضونه في صلة عند اختياره، دون رفع أي مستند.")
       : renderBi(msg("sheetWords.sheetWords.16", { impName: { text: impName } }));
 
@@ -187,7 +187,7 @@ export function sheetWords(st: State, s: Shipment, it: ChecklistItem, a: Actor, 
   const fem = arFem(it.label.ar), sent = fem ? "أُرسلت" : "أُرسل";
   const nowText: Bi | undefined = appoint ? appointNow : !open
     // (the verb agrees with the document's Arabic name: «الفاتورة التجارية · أُرسلت»)
-    ? (it.state === "in_review" ? b(`Sent${doc ? ` ${day(doc.at).en}` : ""}. A field to confirm by the sender.`, `${sent}${doc ? ` ${day(doc.at).ar}` : ""}، وبانتظار تأكيد المرسل لحقل فيه.`) : doc ? (doc.version > 1 ? b(`Corrected ${day(doc.at).en}.`, `${fem ? "صُحّحت" : "صُحّح"} ${day(doc.at).ar}.`) : b(`Sent ${day(doc.at).en}.`, `${sent} ${day(doc.at).ar}.`)) : undefined)
+    ? (it.state === "in_review" ? b(`Sent${doc ? ` ${day(doc.at).en}` : ""}. A field to confirm by the sender.`, `${sent}${doc ? ` ${day(doc.at).ar}` : ""}، وبانتظار تأكيد المرسل لحقل فيه.`) : doc ? (doc.version > 1 ? renderBi(msg("sheetWords.sheetWords.27", { fem: { key: fem ? "yes" : "no" }, at: { text: day(doc.at) } })) : b(`Sent ${day(doc.at).en}.`, `${sent} ${day(doc.at).ar}.`)) : undefined)
     : mine
       ? it.state === "needs_correction" ? reusedHere(s, it) ? b("Returned to you: it is on another file. Send the one issued for this shipment.", "أُعيد إليكم لأنه في ملف آخر. أرسلوا المستند الصادر لهذه الشحنة.") : b("Returned to you. Send a corrected version.", "أُعيد إليكم. أرسلوا نسخة مصحّحة.")
         : later && after ? renderBi(msg("sheetWords.sheetWords.20", { after: { text: after }, youDo: { text: youDo }, by: { text: by } }))
@@ -197,7 +197,7 @@ export function sheetWords(st: State, s: Shipment, it: ChecklistItem, a: Actor, 
       : it.state === "needs_correction" ? renderBi(msg("sheetWords.sheetWords.22", { ownerName: { text: ownerName } }))
         : later ? b(`${ownerName.en} submits it ${after?.en ?? (from ? `from ${day(from).en}` : by.en.trim() || "once the dates are known")}. There is nothing for you to do until then.`, `يقدّم ${ownerName.ar} المستند ${after?.ar ?? (from ? `من ${day(from).ar}` : by.ar.trim() || "عند تحديد المواعيد")}. لا شيء مطلوب منكم حتى ذلك الحين.`)
           : isOverdue(it, now) ? renderBi(msg("sheetWords.sheetWords.23", { ownerName: { text: ownerName }, dueAt: { text: day(it.dueAt) } }))
-            : b(`Waiting for ${ownerName.en}${it.dueAt ? `, due by ${day(it.dueAt).en}` : ""}. There is nothing for you to do until then.`, `بانتظار ${ownerName.ar}${it.dueAt ? `، وموعده ${day(it.dueAt).ar}` : ""}. لا شيء مطلوب منكم حتى ذلك الحين.`);
+            : renderBi(msg("sheetWords.sheetWords.28", { ownerName: { text: ownerName }, dueAt: { text: day(it.dueAt) }, dueAt2: { key: it.dueAt ? "yes" : "no" } }));
   // the appointment's line to the importer: signed once it is, waiting on the broker's acceptance as much as after it
   // (a first-time run read "Yours to sign" over "Signed 7 Nov 2026. Waiting for … to accept it", 7 November)
   const appointLine = appoint ? (open && appoint === "choose" ? b("Yours: choose the broker", "عليكم اختيار المخلّص") : open && appoint !== "asked" ? b("Yours to sign", "عليكم توقيعه") : b("Signed by you", "وقّعتموه")) : undefined;

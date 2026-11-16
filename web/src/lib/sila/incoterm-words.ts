@@ -1,3 +1,4 @@
+import { msg, renderBi, fragment } from "./msg";
 import type { Bi } from "../i18n";
 import { landIn } from "./engine";
 import { HOME } from "./home";
@@ -31,16 +32,16 @@ const HINTS: Record<(typeof INCOTERMS)[number], (m: Mode) => Bi> = {
   CFR: (m) => seaRule(m, b(`The supplier pays the ${CARRIAGE_NOUN[m].en} to ${landIn(HOME.country).en}, and you insure the goods`, `يدفع المورد ${CARRIAGE_NOUN[m].ar} حتى ${landIn(HOME.country).ar}، وتؤمّنون أنتم البضاعة`), "CPT"),
   CIF: (m) => seaRule(m, b(`The supplier pays the ${CARRIAGE_NOUN[m].en} and the insurance to ${landIn(HOME.country).en}`, `يدفع المورد ${CARRIAGE_NOUN[m].ar} والتأمين حتى ${landIn(HOME.country).ar}`), "CIP"),
   // by sea, the C rules for any transport pass the risk when the goods reach the first carrier, not on board
-  CPT: (m) => m === "sea" ? b(`The supplier hands the goods to the carrier at its terminal and pays the sea freight to ${landIn(HOME.country).en}. You insure the goods`, `يدفع المورد الشحن البحري حتى ${landIn(HOME.country).ar} ويسلّم البضاعة للناقل في محطته، وتؤمّنون أنتم البضاعة`)
+  CPT: (m) => m === "sea" ? renderBi(msg("incoterm.HINTS.1", { country: { text: landIn(HOME.country) } }))
     : b(`The supplier pays the ${CARRIAGE_NOUN[m].en} to ${landIn(HOME.country).en}, and you insure the goods`, `يدفع المورد ${CARRIAGE_NOUN[m].ar} حتى ${landIn(HOME.country).ar}، وتؤمّنون أنتم البضاعة`),
-  CIP: (m) => m === "sea" ? b(`The supplier pays the sea freight and the insurance to ${landIn(HOME.country).en}, handing the goods to the carrier at its terminal`, `يدفع المورد الشحن البحري والتأمين حتى ${landIn(HOME.country).ar} ويسلّم البضاعة للناقل في محطته`)
+  CIP: (m) => m === "sea" ? renderBi(msg("incoterm.HINTS.2", { country: { text: landIn(HOME.country) } }))
     : b(`The supplier pays the ${CARRIAGE_NOUN[m].en} and the insurance to ${landIn(HOME.country).en}`, `يدفع المورد ${CARRIAGE_NOUN[m].ar} والتأمين حتى ${landIn(HOME.country).ar}`),
-  DAP: () => b(`The supplier delivers to ${landIn(HOME.country).en}, and you clear customs`, `يسلّم المورد البضاعة في ${landIn(HOME.country).ar}، وتخلّصونها أنتم جمركياً`),
-  DPU: () => b(`The supplier delivers and unloads the goods in ${landIn(HOME.country).en}, and you clear customs`, `يسلّم المورد البضاعة في ${landIn(HOME.country).ar} ويفرّغها، وتخلّصونها أنتم جمركياً`),
-  DDP: () => b(`The supplier delivers to ${landIn(HOME.country).en}, cleared and with the duty paid`, `يسلّم المورد البضاعة في ${landIn(HOME.country).ar} مخلّصة ومدفوعة الرسوم`),
+  DAP: () => renderBi(msg("incoterm.HINTS.3", { country: { text: landIn(HOME.country) } })),
+  DPU: () => renderBi(msg("incoterm.HINTS.4", { country: { text: landIn(HOME.country) } })),
+  DDP: () => renderBi(msg("incoterm.HINTS.5", { country: { text: landIn(HOME.country) } })),
 };
 /** The rules a file may be opened on, in the table's order: all of them, by any transport. */
 export const incotermChoices = (m: Mode) => INCOTERMS.map((k) => ({ k: k as string, hint: HINTS[k](m) }));
 
 /** A rule as its help names it: "FOB (Incoterms 2020)". */
-export const incotermTitle = (rule: string): Bi => b(`${rule} (Incoterms 2020)`, `${rule} (إنكوترمز 2020)`);
+export const incotermTitle = (rule: string): Bi => fragment(msg("incoterm.incotermTitle.1", { rule: { code: `${rule}` } }));

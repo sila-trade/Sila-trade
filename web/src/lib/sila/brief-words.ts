@@ -1,4 +1,4 @@
-import { countOf, msg, renderBi } from "./msg";
+import { countOf, msg, renderBi, fragment } from "./msg";
 import { type Bi, arN, listIn } from "../i18n";
 import type { BriefFigures } from "./brief";
 import { POSTS } from "./catalog";
@@ -14,11 +14,11 @@ const money = (n: number) => b(`${HOME.currency.code} ${n.toLocaleString("en-GB"
 const files = (n: number) => countOf("file", n, "of");
 
 /** The files sent in this week, under the eight weeks' count. */
-export const thisWeekWords = (n: number): Bi => b(`${n} this week`, `${n} هذا الأسبوع`);
+export const thisWeekWords = (n: number): Bi => fragment(msg("brief.thisWeekWords.1", { n: { code: `${n}` } }));
 /** The current files customs reviewed before arrival, of all of them. */
 export const reviewedOfWords = (reviewed: number, of: number): Bi => b(`${reviewed} of ${of} current files`, `${reviewed} من ${arN(of, ["ملف حالي واحد", "ملفين حاليين", "ملفات حالية", "ملفاً حالياً"])}`);
 /** On how many files the duty at stake rests, and from what. */
-export const stakeOnWords = (staked: number): Bi => b(`on ${files(staked).en}, from low values and unbacked duty-free origins`, `في ${files(staked).ar}، من قيم منخفضة ومنشأ معفى غير مُثبت`);
+export const stakeOnWords = (staked: number): Bi => fragment(msg("brief.stakeOnWords.1", { staked: { text: files(staked) } }));
 
 /**
  * The brief's summary, one line each: how far ahead of arrival the files came; the problems the checks found; the duty

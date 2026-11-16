@@ -1,4 +1,4 @@
-import { countOf } from "./msg";
+import { countOf, msg, renderBi, fragment } from "./msg";
 import { type Bi, lowerFirst } from "../i18n";
 import { HOME as HOME_SITE } from "./home";
 import { COUNTRY, DOC } from "./catalog";
@@ -41,22 +41,22 @@ export function findingOf(c: DdCheck, o?: Org): { title: Bi; lines: Bi[]; means?
     };
     const line = (i: NonNullable<DdCheck["items"]>[number]): Bi => {
       const n = named(i);
-      if (i.finding === "made") return b(`${n.en}: the file is one Sila generated itself, not a paper the issuing authority gave the company`, `${n.ar}: الملف من إنشاء صلة نفسها، لا ورقة أصدرتها الجهة المختصة للشركة`);
-      if (i.finding === "copied") return b(`${n.en}: the same file was given to Sila earlier by another company`, `${n.ar}: قدّمت شركة أخرى الملف نفسه إلى صلة من قبل`);
-      if (i.finding === "old") return b(`${n.en}: issued on ${i.detail ?? ""}, more than six months ago`, `${n.ar}: صدر في ${i.detail ?? ""}، قبل أكثر من ستة أشهر`);
-      return b(`${n.en}${i.detail ? `: ${i.detail}` : ""}`, `${n.ar}${i.detail ? `: ${i.detail}` : ""}`);
+      if (i.finding === "made") return fragment(msg("diligence.findingOf.1", { n: { text: n } }));
+      if (i.finding === "copied") return fragment(msg("diligence.findingOf.2", { n: { text: n } }));
+      if (i.finding === "old") return fragment(msg("diligence.findingOf.3", { n: { text: n }, detail: { code: `${i.detail ?? ""}` } }));
+      return fragment(msg("diligence.findingOf.4", { n: { text: n }, detail: { code: i.detail ? `${i.detail}` : "" } }));
     };
     return { title: b("Papers that may not be the company's own", "أوراق قد لا تكون أوراق الشركة نفسها"), lines: c.items.map(line),
       means: b("A company's papers are files issued to it and held by it. Ask it for its own before relying on them.", "أوراق الشركة ملفات صادرة لها وتحتفظ بها. اطلبوا منها أوراقها قبل الاعتماد عليها.") };
   }
   if (c.key === "domain" && c.state === "found") {
-    if (c.freeMail) return { title: b("Writes from a free mail service", "تراسل من خدمة بريد مجانية"), lines: [b(`${domain} is a free mail service: anyone can open an address there`, `${domain} خدمة بريد مجانية: يمكن لأي شخص فتح عنوان فيها`)],
+    if (c.freeMail) return { title: b("Writes from a free mail service", "تراسل من خدمة بريد مجانية"), lines: [fragment(msg("diligence.findingOf.5", { domain: { code: `${domain}` } }))],
       means: b("The address doesn't show the company is who it says it is.", "لا يُثبت العنوان أن الشركة هي من تقول إنها هي.") };
-    if (c.reserved) return { title: b("E-mail address no company can hold", "عنوان بريد لا تملكه أي شركة"), lines: [b(`${domain} is reserved for examples`, `${domain} محجوز للأمثلة`)],
+    if (c.reserved) return { title: b("E-mail address no company can hold", "عنوان بريد لا تملكه أي شركة"), lines: [fragment(msg("diligence.findingOf.6", { domain: { code: `${domain}` } }))],
       means: b("The address is made up.", "العنوان مختلق.") };
-    if (c.exists === false) return { title: b("E-mail domain doesn't exist", "نطاق البريد غير موجود"), lines: [b(`${domain} isn't registered, so mail to it can't arrive`, `${domain} غير مسجّل، فلا يصل إليه البريد`)],
+    if (c.exists === false) return { title: b("E-mail domain doesn't exist", "نطاق البريد غير موجود"), lines: [fragment(msg("diligence.findingOf.7", { domain: { code: `${domain}` } }))],
       means: b("The address can't be the company's.", "لا يمكن أن يكون العنوان للشركة.") };
-    if (c.throwaway) return { title: b("E-mail on a throwaway service", "بريد على خدمة مؤقتة"), lines: [b(`Mail for ${domain} goes to ${c.throwaway}, where anyone can make an inbox for a day`, `يصل بريد ${domain} إلى ${c.throwaway}، حيث يمكن لأي شخص إنشاء صندوق بريد ليوم واحد`)],
+    if (c.throwaway) return { title: b("E-mail on a throwaway service", "بريد على خدمة مؤقتة"), lines: [renderBi(msg("diligence.findingOf.8", { domain: { code: `${domain}` }, throwaway: { code: `${c.throwaway}` } }))],
       means: b("The address isn't a company's.", "العنوان ليس لشركة.") };
     if (c.ageDays !== undefined) return { title: b("New e-mail domain", "نطاق بريد جديد"), lines: [b(`${domain} was registered ${countOf("day", c.ageDays).en} ago`, `سُجّل ${domain} قبل ${countOf("day", c.ageDays, "of").ar}`)],
       means: b("An established company's domain is usually years old; a new one is worth asking about.", "نطاق الشركة القائمة يكون عادةً قديماً بسنوات، والجديد يستحق السؤال عنه.") };
@@ -176,7 +176,7 @@ const REGISTRY_FORM: Record<string, { ok: (s: string) => boolean; what: Bi }> = 
 export function registryProblem(given: string, country: string): Bi | undefined {
   const s = given.replace(/[\s-]/g, "").toUpperCase(), form = REGISTRY_FORM[country];
   if (!form || form.ok(s)) return undefined;
-  return b(`The registration number given, ${given.trim()}, isn't ${form.what.en}`, `رقم التسجيل المقدَّم، ${given.trim()}، ليس ${form.what.ar}`);
+  return renderBi(msg("diligence.registryProblem.1", { trim: { code: `${given.trim()}` }, what: { text: form.what } }));
 }
 
 /**
@@ -188,11 +188,11 @@ export function accountProblem(given: string, country: string): Bi | undefined {
   const s = given.replace(/[\s-]/g, "").toUpperCase();
   if (/^[A-Z]{2}\d{2}/.test(s) || IBAN_LENGTH[country]) {
     const a = iban(s);
-    if (!a || !a.valid || a.iban !== s) return b(`The account number given, ${s}, isn't a valid IBAN`, `رقم الحساب المقدَّم، ${s}، ليس رقم آيبان صحيحاً`);
-    if (EXAMPLE_IBANS.has(s)) return b(`The account number given, ${s}, is the example IBAN SWIFT publishes, not an account`, `رقم الحساب المقدَّم، ${s}، هو رقم الآيبان المثال الذي تنشره سويفت، وليس حساباً`);
+    if (!a || !a.valid || a.iban !== s) return renderBi(msg("diligence.accountProblem.1", { same: { code: `${s}` } }));
+    if (EXAMPLE_IBANS.has(s)) return renderBi(msg("diligence.accountProblem.2", { same: { code: `${s}` } }));
     return undefined;
   }
-  if (!/^[A-Z0-9]{6,34}$/.test(s) || !/\d{6}/.test(s)) return b(`The account given, ${s}, isn't an account number`, `الحساب المقدَّم، ${s}، ليس رقم حساب`);
+  if (!/^[A-Z0-9]{6,34}$/.test(s) || !/\d{6}/.test(s)) return renderBi(msg("diligence.accountProblem.3", { same: { code: `${s}` } }));
   return undefined;
 }
 
@@ -215,7 +215,7 @@ export function accountOf(given: string, bank: string | undefined): { country?: 
   // an IBAN that fails its own digits: accountProblem says so
   if (form && !a?.valid) return {};
   if (a && c && c.country !== a.country)
-    return { country: a.country, bic: c.bic, problem: b(`The SWIFT code ${c.bic} is a bank in ${countryName(c.country).en}; the IBAN is an account in ${countryName(a.country).en}`, `رمز السويفت ${c.bic} لبنك في ${countryName(c.country).ar}، والآيبان لحساب في ${countryName(a.country).ar}`) };
+    return { country: a.country, bic: c.bic, problem: renderBi(msg("diligence.accountOf.1", { bic: { code: `${c.bic}` }, country: { text: countryName(c.country) }, country2: { text: countryName(a.country) } })) };
   if (a) return { country: a.country, ...(c ? { bic: c.bic } : {}) };
   if (!c) return { problem: b("Give the bank's SWIFT code beside an account number that isn't an IBAN", "أدخلوا رمز سويفت البنك بجانب رقم حساب ليس رقم آيبان") };
   return { country: c.country, bic: c.bic };
@@ -254,9 +254,9 @@ export function paperNote(finding: PaperFinding): Bi {
 }
 const domainFail = (o: Org, c: DdCheck): Bi => {
   const d = domainOf(o.email);
-  return c.reserved ? b(`The e-mail address is on ${d}, a domain reserved for examples that no company can hold`, `البريد على ${d}، نطاق محجوز للأمثلة لا تملكه أي شركة`)
-    : c.throwaway ? b(`Mail for ${d} goes to ${c.throwaway}, a throwaway mail service: not an address a company holds`, `يصل بريد ${d} إلى ${c.throwaway}، وهي خدمة بريد مؤقت: ليس عنواناً تملكه شركة`)
-    : b(`The e-mail domain ${d} doesn't exist`, `نطاق البريد ${d} غير موجود`);
+  return c.reserved ? renderBi(msg("diligence.domainFail.1", { d: { code: `${d}` } }))
+    : c.throwaway ? renderBi(msg("diligence.domainFail.2", { d: { code: `${d}` }, throwaway: { code: `${c.throwaway}` } }))
+    : renderBi(msg("diligence.domainFail.3", { d: { code: `${d}` } }));
 };
 
 /**
@@ -322,7 +322,7 @@ export function givenProblems(o: Org): { registry?: Bi; bank?: Bi } {
   const acct = g?.iban ? accountProblem(g.iban, o.country) : undefined;
   const at = g?.iban && !acct ? accountOf(g.iban, g.bank) : undefined;
   const embargo = at?.country && countryRisk(at.country) === "embargo"
-    ? b(`The bank account is in ${countryName(at.country).en}, ${RISK_TEXT.embargo.en}`, `الحساب المصرفي في ${countryName(at.country).ar}، ${RISK_TEXT.embargo.ar}`) : undefined;
+    ? renderBi(msg("diligence.givenProblems.1", { country: { text: countryName(at.country) }, embargo: { text: RISK_TEXT.embargo } })) : undefined;
   const bank = acct ?? at?.problem ?? embargo;
   return { ...(registry ? { registry } : {}), ...(bank ? { bank } : {}) };
 }
@@ -335,7 +335,7 @@ const LEI_STATUS: Record<string, Bi> = {
 function leiState(entity?: string, registration?: string): Bi {
   const said = (x: string) => LEI_STATUS[x] ?? b(x.toLowerCase().replace(/_/g, " "), x);
   const parts: Bi[] = [];
-  if (entity && entity !== "ACTIVE") parts.push(b(`the register shows the company ${said(entity).en}`, `يُظهر السجل الشركة ${said(entity).ar}`));
+  if (entity && entity !== "ACTIVE") parts.push(fragment(msg("diligence.leiState.1", { entity: { text: said(entity) } })));
   if (registration && !["ISSUED", "PENDING_TRANSFER", "PENDING_ARCHIVAL"].includes(registration)) parts.push(b(`its LEI is ${said(registration).en}`, `معرّف LEI الخاص بها ${said(registration).ar}`));
   const en = parts.map((p) => p.en).join("; "), ar = parts.map((p) => p.ar).join("؛ ");
   return b(en.charAt(0).toUpperCase() + en.slice(1), ar);
@@ -368,19 +368,19 @@ export function riskOf(o?: Org): { risk: Risk; level: DdLevel; factors: Factor[]
     // the US export-control and investment lists: a risk, not a sanctions match (kyb.ts usListsOnly)
     const us = usListsOnly(a), on = us ? usListsOf(a) : undefined;
     f.push({ risk: "high", on: "lists", text: a.state === "open"
-      ? (on ? b(`A possible match on ${on.en}, not yet reviewed`, `تطابق محتمل في ${on.ar} لم يُراجع بعد`) : b("A possible match on a sanctions list, not yet reviewed", "تطابق محتمل في قائمة عقوبات لم يُراجع بعد"))
-      : (on ? b(`On ${on.en} (US export controls), confirmed by Sila's reviewer`, `مدرجة في ${on.ar} (ضوابط التصدير الأمريكية)، أكّد ذلك مراجع صلة`) : b("A sanctions match confirmed by Sila's reviewer", "تطابق في قائمة عقوبات أكّده مراجع صلة")) });
+      ? (on ? renderBi(msg("diligence.riskOf.1", { on: { text: on } })) : b("A possible match on a sanctions list, not yet reviewed", "تطابق محتمل في قائمة عقوبات لم يُراجع بعد"))
+      : (on ? renderBi(msg("diligence.riskOf.2", { on: { text: on } })) : b("A sanctions match confirmed by Sila's reviewer", "تطابق في قائمة عقوبات أكّده مراجع صلة")) });
   }
   // the company's own country
   const cr = countryRisk(o.country);
   if (cr) f.push({ risk: cr === "monitored" ? "medium" : "high", on: "country", text: b(`${countryName(o.country).en} is ${RISK_TEXT[cr].en}`, `${countryName(o.country).ar} ${RISK_TEXT[cr].ar}`) });
   // the bank account on its record
   const acct = o.kyb && o.kyb.checks.bank.state !== "missing" ? iban(o.kyb.checks.bank.source.en) : undefined;
-  if (acct && !acct.valid) f.push({ risk: "medium", on: "bank", text: b(`The IBAN ${acct.iban} fails its check digits`, `رقم الآيبان ${acct.iban} لا يجتاز أرقام التحقق`) });
+  if (acct && !acct.valid) f.push({ risk: "medium", on: "bank", text: renderBi(msg("diligence.riskOf.3", { iban: { code: `${acct.iban}` } })) });
   else if (acct) {
     const ar = countryRisk(acct.country);
     if (ar) f.push({ risk: ar === "monitored" ? "medium" : "high", on: "bank", text: b(`The bank account is in ${countryName(acct.country).en}, ${RISK_TEXT[ar].en}`, `الحساب المصرفي في ${countryName(acct.country).ar}، ${RISK_TEXT[ar].ar}`) });
-    else if (o.country && acct.country !== o.country) f.push({ risk: "medium", on: "bank", text: b(`The bank account is in ${countryName(acct.country).en}, not where the company is`, `الحساب المصرفي في ${countryName(acct.country).ar}، لا حيث الشركة`) });
+    else if (o.country && acct.country !== o.country) f.push({ risk: "medium", on: "bank", text: renderBi(msg("diligence.riskOf.4", { country: { text: countryName(acct.country) } })) });
   }
   // politically exposed people
   const pep = check(o, "pep");

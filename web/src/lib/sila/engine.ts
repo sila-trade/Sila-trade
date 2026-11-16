@@ -1599,7 +1599,7 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
       ];
       // (the certificate named once: what follows says "it")
       const it = () => (bad.length ? b("it", "") : docRef(name, hc.number));
-      if (early) { const w = it(); bad.push(b(`${w.en} is dated ${fmtDate(hc.date!, "en")}, before the goods were made (${fmtDate(made!, "en")})`, `${w.ar ? `${w.ar} ` : ""}مؤرخة في ${fmtDate(hc.date!, "ar")}، قبل إنتاج البضاعة (${fmtDate(made!, "ar")})`)); }
+      if (early) { const w = it(); bad.push(fragment(msg("engine.runChecks.14", { w: { text: w }, date: { date: hc.date! }, made: { date: made! }, w2: { key: w.ar ? "yes" : "no" } }))); }
       if (leftOut.length) { const w = it(); bad.push(b(`${w.en} doesn't name ${batchWord(leftOut.length).en} ${listIn(leftOut, "en", { and: false })} on ${batched.en}`, `${w.ar ? `${w.ar} ` : ""}لا تذكر ${batchWord(leftOut.length).ar} ${listIn(leftOut, "ar", { and: false })} المذكورة في ${batched.ar}`)); }
       if (packed.length && named.length || left || early) checks.push({ key: "certificate-goods", label: b("Health certificate is for these goods", "الشهادة الصحية لهذه البضاعة"), state: bad.length ? "fail" : "pass",
         detail: bad.length ? b(bad.map((x) => x.en).join("; "), bad.map((x) => x.ar).join("؛ "))
@@ -1711,7 +1711,7 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
         ...(notCovered.length ? [b(`it doesn't cover model ${listIn(notCovered, "en", { and: false })} on the invoice`, `لا يشمل الطراز ${listIn(notCovered, "ar", { and: false })} المذكور في الفاتورة`)] : []),
         ...(r.covers?.qty !== undefined && r.covers.qty < qty ? [b(`it covers ${r.covers.qty.toLocaleString("en")}, but the invoice has ${qty.toLocaleString("en")}`, `يشمل ${r.covers.qty.toLocaleString("en")}، والفاتورة فيها ${qty.toLocaleString("en")}`)] : []),
         ...(r.gcc ? [] : !r.ter ? [b("it names no technical evaluation (test) report behind it", "لا يذكر تقرير التقييم الفني (الاختبار) الذي يستند إليه")]
-          : !valid ? [b(`its test report ${r.ter.number}${tested ? ` (tested ${fmtDate(tested, "en")})` : ""} runs out before the goods arrive`, `تقرير الاختبار ${r.ter.number}${tested ? ` (اختُبر ${fmtDate(tested, "ar")})` : ""} ينتهي قبل وصول البضاعة`)] : []),
+          : !valid ? [fragment(msg("engine.runChecks.15", { number: { code: `${r.ter.number}` }, tested: { date: tested } }))] : []),
       ];
       const after = !!r.inspectedAt && !!s.etd && kwDay(r.inspectedAt) > kwDay(s.etd);
       const name = docOn(s, "KTIR", "short");
@@ -2049,8 +2049,8 @@ const listOf = (xs: Bi[]): Bi => ({
 });
 /** Where else a paper is: the file by its number when it is the same importer's; another importer's file is not named. */
 const onOther = (s: Shipment, other: Shipment, what: Bi, many: boolean): Bi => other.importer === s.importer
-  ? b(`${what.en} ${many ? "are" : "is"} also on file ${other.id}`, `يحمل الملف ${other.id} أيضاً ${what.ar}`)
-  : b(`${what.en} ${many ? "are" : "is"} also on another importer's file`, `يحمل ملف مستورد آخر أيضاً ${what.ar}`);
+  ? fragment(msg("engine.onOther.1", { many: { key: many ? "yes" : "no" }, what: { text: what }, id: { code: `${other.id}` } }))
+  : fragment(msg("engine.onOther.2", { many: { key: many ? "yes" : "no" }, what: { text: what } }));
 
 function reuseCheck(st: Pick<State, "docs" | "shipments">, s: Shipment): Check {
   const label = b("Documents not used on another file", "المستندات غير مستخدمة في ملف آخر");
@@ -2267,7 +2267,7 @@ export function originClaim(st: Pick<State, "docs" | "orgs">, s: Shipment) {
         // (manual run 6, M85)
         : group === "gcc" && coo.issuingBody && CHAMBER_NAME.test(`${coo.issuingBody.en} ${coo.issuingBody.ar}`) ? { state: "open" as const,
           detail: renderBi(msg("origin.chamberIssued", { number: { code: coo.number ?? "" }, issuer: { text: coo.issuingBody } })) }
-        : { state: "ok" as const, detail: b(`${coo.number}${coo.issuingBody ? `, ${coo.issuingBody.en}` : ""}`, `${coo.number}${coo.issuingBody ? `، ${coo.issuingBody.ar}` : ""}`) }) });
+        : { state: "ok" as const, detail: fragment(msg("engine.originClaim.5", { number: { code: `${coo.number}` }, issuingBody: { text: coo.issuingBody ?? { en: "", ar: "" } }, issuingBody2: { key: coo.issuingBody ? "yes" : "no" } })) }) });
   // issued in the State the goods are of
   if (coo) proofs.push({ key: "issued", cite: group === "gcc" ? uea("3.2") : roo,
     need: b(`Issued in ${at.en}, the State the goods are of`, `صادرة في ${land(country).ar}، الدولة التي منها البضاعة`),
@@ -2326,7 +2326,7 @@ export function originLine(c: NonNullable<ReturnType<typeof originClaim>>): Bi {
   const claimed = b(`Claimed duty-free as ${as.en} of ${landIn(c.country).en}${under.en}: ${what.en}`, `يُطلب الإعفاء من الرسوم بوصفها ${as.ar} منشؤها ${land(c.country).ar}${under.ar}: ${what.ar}`);
   const lead = open.some((p) => p.state === "fails") ? b("not met", "غير مستوفى") : b("not shown", "غير مُثبت");
   // (a detail can open with a company's name: it keeps its capital)
-  const parts = open.map((p) => b(`${lowerFirst(p.need.en)}${p.detail ? ` (${p.detail.en})` : ""}, ${citeText(p.cite).en}`, `${p.need.ar}${p.detail ? ` (${p.detail.ar})` : ""}، ${citeText(p.cite).ar}`));
+  const parts = open.map((p) => fragment(msg("engine.originLine.1", { need: { text: p.need, noun: true }, detail: { text: p.detail ?? { en: "", ar: "" } }, cite: { text: citeText(p.cite) }, detail2: { key: p.detail ? "yes" : "no" } })));
   return b(`${claimed.en}. ${lead.en.charAt(0).toUpperCase()}${lead.en.slice(1)}: ${parts.map((x) => x.en).join("; ")}`, `${claimed.ar}. ${lead.ar}: ${parts.map((x) => x.ar).join("؛ ")}`);
 }
 
@@ -2469,8 +2469,7 @@ function exportCheck(st: Pick<State, "docs">, s: Shipment, inv?: Doc): Check | u
     ...g.qty.map((x) => fragment(msg("engine.exportCheck.1", { doc: { docType: "EXPORTDECL" }, desc: { text: x.desc }, exportQty: { code: `${fmt(x.exportQty)}` }, unit: { code: `${x.unit}` }, invoiceQty: { code: `${fmt(x.invoiceQty)}` } }))),
     ...g.values.map((x) => {
       const pct = Math.round(Math.abs(x.invoiceValue / x.exportValue - 1) * 100), lower = x.invoiceValue < x.exportValue;
-      return b(`${x.desc.en}: declared for export from ${from.en} at ${money(x.exportValue, g.doc.currency)} ${g.rules.export}, while the invoice says ${money(x.invoiceValue, g.inv.currency)} ${g.rules.invoice}, ${pct}% ${lower ? "less" : "more"}`,
-        `${x.desc.ar}: صُرّح بها للتصدير من ${from.ar} بقيمة ${money(x.exportValue, g.doc.currency)} ${g.rules.export}، والفاتورة تذكر ${money(x.invoiceValue, g.inv.currency)} ${g.rules.invoice}، أي ${lower ? "أقل" : "أكثر"} بنسبة ${pct}%`);
+      return fragment(msg("engine.exportCheck.5", { lower: { key: lower ? "yes" : "no" }, desc: { text: x.desc }, from: { text: from }, currency: { code: `${money(x.exportValue, g.doc.currency)}` }, export: { code: `${g.rules.export}` }, currency2: { code: `${money(x.invoiceValue, g.inv.currency)}` }, invoice: { code: `${g.rules.invoice}` }, pct: { code: `${pct}` } }));
     }),
   ];
   if (diffs.length) return { key: "export", label, state: "fail", detail: b(diffs.map((d) => d.en).join(". "), diffs.map((d) => d.ar).join(". ")), docs: [g.doc.id, inv.id] };

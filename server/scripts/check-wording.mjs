@@ -51,7 +51,8 @@ for (const f of rawUnits) console.error(`${f}: writes a line's unit as typed: sa
 if (units.length || rawUnits.length) process.exit(1);
 // the core: its place words, mode-words.ts and tests aside
 // (the message catalogue's sentences too: a sentence moved into it keeps naming its place until it takes it from there)
-const catalogued = (src) => [...src.matchAll(/\ben: "((?:[^"\\]|\\.)*)"/g)].map((m) => m[1]);
+// (a value's name is no word of the message: "Issued by {issuer} · {vessel}" names no place itself)
+const catalogued = (src) => [...src.matchAll(/\ben: "((?:[^"\\]|\\.)*)"/g)].map((m) => m[1].replace(/\{\w+([},])/g, "{$1"));
 const nowPlaced = Object.fromEntries(files(path.join(root, CORE)).filter((f) => !/mode-words\.ts$|\.test\.ts$/.test(f))
   .map((f) => [path.relative(root, f), (/msg-catalogue\.ts$/.test(f) ? catalogued : texts)(fs.readFileSync(f, "utf8")).filter((t) => PLACE.test(t)).length]).filter(([, n]) => n));
 const totalPlaced = Object.values(nowPlaced).reduce((a, b) => a + b, 0);

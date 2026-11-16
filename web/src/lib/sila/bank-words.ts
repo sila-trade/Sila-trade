@@ -1,4 +1,4 @@
-import { countOf, msg, renderBi } from "./msg";
+import { countOf, msg, renderBi, fragment } from "./msg";
 import { type Bi, arFor, lowerFirst, owns, upperFirst, listIn } from "../i18n";
 import { fmtDate, fmtMoney, kwDay } from "../format";
 import { clock } from "./env";
@@ -86,7 +86,7 @@ function originalsWords(st: Pick<State, "docs">, s: Shipment, set: BankSet, you:
   // it of itself, and not at all beside a status that already says it waits for it: run L12, D476)
   const onReg = s.docs.some((id) => !!st.docs[id]?.ebl) && !certsToBank(st, s, set.docs).length;
   return set.received ? b("", "") : onReg ? waitSaid ? b("", "") : you ? b(". Received once the eBL reaches you", "، وتُعدّ مستلمة حين يصلكم سند الشحن الإلكتروني") : b(". Received once the eBL reaches it", "، وتُعدّ مستلمة حين يصله سند الشحن الإلكتروني")
-    : set.originalsSent ? b(`. Originals sent by ${set.originalsSent.courier ?? ""} on ${fmtDate(set.originalsSent.at, "en")}`, `، وأُرسلت الأصول عبر ${set.originalsSent.courier ?? ""} ${fmtDate(set.originalsSent.at, "ar")}`)
+    : set.originalsSent ? fragment(msg("bank.originalsWords.1", { courier: { code: `${set.originalsSent.courier ?? ""}` }, at: { date: set.originalsSent.at } }))
     : waitSaid ? b("", "") : b(". Originals not sent yet", "، ولم تُرسل الأصول بعد");
 }
 
@@ -146,7 +146,7 @@ export function setAtBankWords(st: Readable, s: Shipment, set: BankSet, org: str
       : b(`${s.importer && st.orgs[s.importer] ? imp.en : "The buyer"} hasn't named its bank yet. You present the set once it has.`, `لم يسمِّ المستورد ${imp.ar} بنكه بعد، وتقدّمون المجموعة بعد أن يسمّيه.`),
     presentedTo: toBank(s, to),
     presentedBy: both((l) => `${short(st, set.org)[l]}${set.through ? (l === "en" ? `, through ${set.through}` : `، عبر ${set.through}`) : ""}`),
-    originalsSent: set.originalsSent ? b(`Originals sent by ${set.originalsSent.courier ?? ""}`, `أُرسلت الأصول عبر ${set.originalsSent.courier ?? ""}`) : undefined,
+    originalsSent: set.originalsSent ? renderBi(msg("bank.setAtBankWords.9", { courier: { code: `${set.originalsSent.courier ?? ""}` } })) : undefined,
     // (under eUCP the presentation in Sila is received at once: the paper, if sent beside it, is its own step)
     received: set.received ? (onReg ? b("eBL received", "استُلمت سند الشحن الإلكتروني") : eucp(st, s) ? b("Presentation received", "استُلم التقديم") : b("Originals received", "استُلمت الأصول")) : undefined,
     // (each act as the reader reads it: the importer is presented to, the others read the bank's record)
@@ -229,7 +229,7 @@ export function collectionStepsWords(st: Readable & Partial<Pick<State, "bankSet
     sentBy: !set ? undefined : presentedBySila(s, set) ? set.docs.every((id) => st.docs[id]?.submittedBy === s.exporter)
       ? renderBi(msg("bank.collectionStepsWords.3", { presentedAt: { date: set.presentedAt } }))
       : renderBi(msg("bank.collectionStepsWords.4", { presentedAt: { date: set.presentedAt } }))
-      : b(`The seller sent them on ${fmtDate(set.presentedAt, "en")}${set.through ? `, through ${set.through}` : ""}.`, `أرسلها البائع في ${fmtDate(set.presentedAt, "ar")}${set.through ? `، عبر ${set.through}` : ""}.`),
+      : renderBi(msg("bank.collectionStepsWords.27", { presentedAt: { date: set.presentedAt }, through: { code: set.through ? `${set.through}` : "" } })),
     printSet: set ? renderBi(msg("bank.collectionStepsWords.5", { id: { code: `${set.id}` } })) : undefined,
     noHold: noHold ? renderBi(msg("bank.collectionStepsWords.6", { type: { docType: tr!.type }, imp: { text: imp } }), { st, s }) : undefined,
     matures: (["accepted"] as const).map((k) => actMatures(act(k))),
@@ -271,7 +271,7 @@ export function collectionStepsWords(st: Readable & Partial<Pick<State, "bankSet
       name: b("Payment of the draft", "سداد الكمبيالة"), done: b("Draft paid", "سُدّدت الكمبيالة"), recorded: b("Recorded dishonoured", "سُجّلت غير مسدّدة"), ended: draftEnded,
       body: act("dishonoured") ? undefined
         : due ? due.pay ? b(`${imp.en} marked it paid on ${fmtDate(due.on ?? due.at, "en")}${due.ref ? `, its reference ${due.ref}` : ""}. Once the funds are with you, record the payment.`, `علّمها المستورد ${imp.ar} مسدّدة في ${fmtDate(due.on ?? due.at, "ar")}${due.ref ? `، مرجعها ${due.ref}` : ""}. بعد وصول المبلغ إليكم سجّلوا السداد.`)
-          : b(`${imp.en} won't pay it: ${due.reason ?? ""}`, `لن يسدّدها المستورد ${imp.ar}: ${due.reason ?? ""}`)
+          : fragment(msg("bank.collectionStepsWords.28", { imp: { text: imp }, reason: { code: `${due.reason ?? ""}` } }))
         : undefined,
       // (before it falls due only: from then on the step in hand says it fell due, plan.ts; both read "It fell due on 30
       // Dec … It falls due on 30 Dec", release run 353's walks, D468)
@@ -296,7 +296,7 @@ export function sendOriginalsWords(st: Pick<State, "orgs" | "docs">, s: Shipment
     // (under eUCP paper beside the presentation is the seller's choice)
     also: renderBi(msg("bank.sendOriginalsWords.1", { bank: { text: bank } })),
     title: owed ? renderBi(msg("bank.sendOriginalsWords.2", { bank: { text: bank } })) : renderBi(msg("bank.sendOriginalsWords.3", { bank: { text: bank } })),
-    sub: owed ? shortList(st, s, set) : s.payment === "lc" ? b(`It examines the originals${by ? `, which must reach it by ${fmtDate(by, "en")}` : ""}.`, `يفحص الأصول${by ? `، ويجب أن تصله بحلول ${fmtDate(by, "ar")}` : ""}.`)
+    sub: owed ? shortList(st, s, set) : s.payment === "lc" ? renderBi(msg("bank.sendOriginalsWords.4", { by: { date: by } }))
       : b("It presents the originals to the importer.", "يقدّم الأصول إلى المستورد."),
   };
 }
@@ -386,11 +386,11 @@ export function sendAdviceWords(st: Pick<State, "orgs" | "bankSets">, s: Shipmen
     sheetTitle: renderBi(msg("bank.sendAdviceWords.8", { what: { text: what }, buyer: { text: buyer } })),
     // (named as what it is: a request for payment or for acceptance, the trust receipt, the Murabaha contract)
     sheetName: b(upperFirst(what.en), what.ar),
-    about: fin === "trust_receipt" ? b(`The bank's trust receipt for the documents it ${lc ? "honoured" : "paid for"}. ${buyer.en} signs it, holds the goods in trust for the bank and repays the import loan.`, `إيصال الأمانة من البنك عن المستندات التي ${lc ? "سدّد قيمتها" : "دفع قيمتها"}. يوقّعه المستورد ${buyer.ar}، ويحتفظ بالبضاعة أمانةً للبنك، ويسدّد قرض الاستيراد.`)
+    about: fin === "trust_receipt" ? renderBi(msg("bank.sendAdviceWords.9", { lc: { key: lc ? "yes" : "no" }, buyer: { text: buyer } }))
       : fin ? b(`The bank's Murabaha contract for the goods it bought ${lc ? "under the credit" : "on the seller's documents"}. ${buyer.en} agrees it, and the bank sells it the goods on deferred payment.`, `عقد المرابحة من البنك على البضاعة التي اشتراها ${lc ? "بموجب الاعتماد" : "بمستندات البائع"}. يوافق عليه المستورد ${buyer.ar}، فيبيعه البنك البضاعة بثمن مؤجل.`)
       : da ? b("The bank's request to accept the draft, as its system issues it. It goes to the importer with the documents.", "طلب البنك قبول الكمبيالة كما يصدره نظامه. يصل إلى المستورد مع المستندات.") : undefined,
     withIt: !presenting ? undefined : fin === "murabaha" ? b("The documents, for your Murabaha sale", "المستندات، لبيع المرابحة") : fin === "trust_receipt" ? b("The documents, released against the trust receipt", "المستندات، يُفرج عنها مقابل إيصال الأمانة")
-      : b(`The documents, presented for ${da ? "acceptance" : "payment"}`, `المستندات، مقدّمة ${da ? "للقبول" : "للسداد"}`),
+      : renderBi(msg("bank.sendAdviceWords.10", { da: { key: da ? "yes" : "no" } })),
   };
 }
 
@@ -419,9 +419,9 @@ export function presentationAnswerWords(st: Pick<State, "orgs">, s: Shipment, se
     confirm: fin0 === "murabaha" ? renderBi(msg("bank.presentationAnswerWords.1", { bank: { text: bank, owns: true } }))
       : fin0 === "trust_receipt" ? renderBi(msg("bank.presentationAnswerWords.2", { bank: { text: bank, owns: true } }))
       : ask === "accept" ? renderBi(msg("bank.presentationAnswerWords.3", { bank: { text: bank } }))
-      : ask === "maturity" ? b(`Have you paid the accepted draft${adv ? ` for ${total}` : ""} through ${bank.en}?`, `هل سدّدتم الكمبيالة المقبولة${adv ? ` بمبلغ ${total}` : ""} عبر ${bank.ar}؟`)
+      : ask === "maturity" ? renderBi(msg("bank.presentationAnswerWords.9", { total: { code: `${total}` }, bank: { text: bank }, adv: { key: adv ? "yes" : "no" } }))
       // (the amount where the bank's request states it; without one, what it is for)
-      : ask === "settle" ? b(`Have you settled${total ? ` ${total}` : ""} with ${bank.en}? The bank releases the documents to you once it has the funds.`, `هل سوّيتم${total ? ` ${total}` : ""} مع ${bank.ar}؟ يفرج البنك عن المستندات إليكم بعد وصول المبلغ إليه.`)
+      : ask === "settle" ? renderBi(msg("bank.presentationAnswerWords.10", { total: { code: total ? `${total}` : "" }, bank: { text: bank } }))
       : b(`Have you paid ${total || "for the documents"} through ${bank.en}? The bank releases the documents to you once it has the funds.`, `هل سدّدتم ${total || "قيمة المستندات"} عبر ${bank.ar}؟ يفرج البنك عن المستندات إليكم بعد وصول المبلغ إليه.`),
     why: renderBi(msg("bank.presentationAnswerWords.4", { bank: { text: bank }, seller: { text: seller } })),
     sendTo: renderBi(msg("bank.presentationAnswerWords.5", { bank: { text: bank } })),
@@ -430,7 +430,7 @@ export function presentationAnswerWords(st: Pick<State, "orgs">, s: Shipment, se
     what: !adv && ask !== "maturity" ? undefined
       : fin === "trust_receipt" ? b(`Sign ${owns(bank.en)} trust receipt for ${total}. Its import loan pays for the documents, and you repay the loan${rb("en")}. Then mark it signed, and the bank releases the documents to you against it.`, `وقّعوا إيصال الأمانة لدى ${bank.ar} بمبلغ ${total}. يسدّد قرض الاستيراد قيمة المستندات، وتسدّدون القرض${rb("ar")}. ثم علّموه موقّعاً، فيفرج البنك عن المستندات إليكم مقابله.`)
       : fin === "murabaha" ? b(`Agree ${owns(bank.en)} Murabaha sale. The bank buys the goods and sells them to you, payable${rb("en") || " later"}. Then mark it agreed, and the bank records its sale to you and releases the documents.`, `وافقوا على بيع المرابحة من ${bank.ar}. يشتري البنك البضاعة ويبيعها لكم بثمن مؤجل${rb("ar")}. ثم علّموه موافقاً عليه، فيسجّل البنك بيعه إليكم ويفرج عن المستندات.`)
-      : ask === "maturity" ? b(`Pay the accepted draft${adv ? ` for ${total}` : ""}${matures ? ` by ${fmtDate(matures, "en")}` : ""} through ${bank.en}, then mark it paid.`, `سدّدوا الكمبيالة المقبولة${adv ? ` بمبلغ ${total}` : ""}${matures ? ` بحلول ${fmtDate(matures, "ar")}` : ""} عبر ${bank.ar}، ثم علّموها مسدّدة.`)
+      : ask === "maturity" ? renderBi(msg("bank.presentationAnswerWords.11", { total: { code: `${total}` }, matures: { date: matures }, bank: { text: bank }, adv: { key: adv ? "yes" : "no" } }))
       : ask === "accept" ? b(`Sign your acceptance on the draft at ${bank.en}${by("en")}, then mark it accepted. The bank releases the documents to you against it.`, `وقّعوا قبولكم على الكمبيالة لدى ${bank.ar}${by("ar")}، ثم علّموها مقبولة. ويفرج البنك عن المستندات إليكم مقابلها.`)
       : b(`Pay ${total}${by("en")} through ${bank.en}, at the branch or in its online banking, as its request says. Then mark it ${ask === "settle" ? "settled" : "paid"}: the bank releases the documents to you once it has the funds.`, `سدّدوا ${total}${by("ar")} عبر ${bank.ar}، في الفرع أو عبر خدماته المصرفية الإلكترونية، كما يذكر طلبه. ثم علّموه ${ask === "settle" ? "مسوّى" : "مسدّداً"}: ويفرج البنك عن المستندات إليكم بعد وصول المبلغ إليه.`),
     // (refused before: under acceptance the documents went to the importer with its acceptance, the bank holds the accepted draft)
@@ -511,8 +511,8 @@ export function instructBankWords(st: Pick<State, "orgs" | "docs">, s: Shipment,
       // maturity only the accepted draft is left to return: audit of 15 November)
       protest: dishonoured ? b("Protest the draft and return it", "الاحتجاج على الكمبيالة وإعادتها") : b("Protest the draft and return the documents", "الاحتجاج على الكمبيالة وإعادة المستندات"),
     },
-    newAmount: b(`New amount${cur ? ` (${cur})` : ""}`, `المبلغ الجديد${cur ? ` (${cur})` : ""}`),
-    against: b(`Amount to collect before release${cur ? ` (${cur})` : ""}`, `المبلغ المطلوب تحصيله قبل الإفراج${cur ? ` (${cur})` : ""}`),
+    newAmount: renderBi(msg("bank.instructBankWords.4", { cur: { code: cur ? `${cur}` : "" } })),
+    against: renderBi(msg("bank.instructBankWords.5", { cur: { code: cur ? `${cur}` : "" } })),
   };
 }
 /** An instruction to the collecting bank as it reads, opening its sentence (the form's line and its signature's field). */
@@ -937,7 +937,7 @@ export function bankFileLine(st: Pick<State, "orgs" | "docs">, s: Shipment, org:
   const k = creditOf(st, s), imp = short(st, s.importer), rel = s.bankHold?.bank === org ? s.bankHold.released : undefined;
   return {
     expires: k?.expiry ? b(` · expires ${fmtDate(k.expiry, "en")}`, ` · ينتهي ${fmtDate(k.expiry, "ar")}`) : undefined,
-    released: rel ? b(`Goods released to ${imp.en}${rel.ref ? ` · ${rel.ref}` : ""}`, `أُفرج عن البضاعة إلى ${imp.ar}${rel.ref ? ` · ${rel.ref}` : ""}`) : undefined,
+    released: rel ? renderBi(msg("bank.bankFileLine.1", { imp: { text: imp }, ref: { code: rel.ref ? `${rel.ref}` : "" } })) : undefined,
   };
 }
 
@@ -1019,8 +1019,7 @@ export function eblCardWords(st: Pick<State, "orgs"> & Partial<Pick<State, "bank
  */
 export function askVsInvoiceWords(d: { asked: string; invoiced: string }, req: Bi, other: string, to: "importer" | "seller", da: boolean): Bi {
   return to === "importer"
-    ? b(`The invoice is for ${d.invoiced}, the ${req.en} for ${d.asked}: check the difference with ${other} before you ${da ? "accept" : "pay"}.`,
-      `الفاتورة بمبلغ ${d.invoiced}، و${req.ar} بمبلغ ${d.asked}: تحقّقوا من الفرق مع ${other} قبل ${da ? "القبول" : "السداد"}.`)
+    ? renderBi(msg("bank.askVsInvoiceWords.3", { da: { key: da ? "yes" : "no" }, invoiced: { code: `${d.invoiced}` }, req: { text: req }, asked: { code: `${d.asked}` }, other: { code: `${other}` } }))
     : b(`${upperFirst(owns(other))} ${req.en} is for ${d.asked}, your invoice for ${d.invoiced}.`,
       `${req.ar} من ${other} بمبلغ ${d.asked}، وفاتورتكم بمبلغ ${d.invoiced}.`);
 }

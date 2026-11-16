@@ -1,5 +1,5 @@
-import { countOf, msg, renderBi } from "./msg";
-import { type Bi, owns, listIn } from "../i18n";
+import { msg, renderBi, fragment, counted } from "./msg";
+import { type Bi, listIn } from "../i18n";
 import { fmtDate } from "../format";
 import type { reviewSummary } from "./review";
 import type { State } from "./types";
@@ -15,11 +15,11 @@ const b = (en: string, ar: string): Bi => ({ en, ar });
 export const stillCompletingWords = (n: number): Bi => renderBi(msg("review.stillCompleting", { n: { n } }));
 /** What an application still being completed lacks: a supplier its checklist, a Kuwaiti company its papers. */
 export const stillToGiveWords = (supplier: boolean, papersLeft: number): Bi => supplier ? b("hasn't given its checklist yet", "لم تقدّم قائمتها بعد")
-  : b(`${countOf("paper", papersLeft).en} still to upload`, `${countOf("paper", papersLeft).ar} لم تُرفع بعد`);
+  : fragment(msg("reviewWords.stillToGiveWords.1", { count: counted("paper", papersLeft) }));
 /** A broker's own licence, confirmed for the person. */
-export const brokerLicenceWords = (person: Bi): Bi => b(`${owns(person.en)} broker licence`, `رخصة ${person.ar} للتخليص الجمركي`);
+export const brokerLicenceWords = (person: Bi): Bi => fragment(msg("reviewWords.brokerLicenceWords.1", { person: { text: person, owns: true } }));
 /** Another company on Sila by the same name: the same one twice, or one passing as another. */
-export const sameNameWords = (other: Bi): Bi => b(`${other.en} is on Sila already: the same company twice, or one passing as another`, `${other.ar} في صلة من قبل: الشركة نفسها مرتين، أو شركة تنتحل صفة أخرى`);
+export const sameNameWords = (other: Bi): Bi => fragment(msg("reviewWords.sameNameWords.1", { other: { text: other } }));
 /** A paper Sila can't check with its issuer, checked by the reviewer: who, and when. */
 export const checkedWithIssuerWords = (st: Pick<State, "people">, done: { by: string; at: string }): Bi => {
   const who = st.people[done.by]?.name;
@@ -33,12 +33,12 @@ export const highFindingsWords = (n: number): Bi => renderBi(msg("review.highFin
 /** Sila's checks on an application in one line: what weighs high, medium, is to check by hand, still coming, passed. */
 export function reviewLineWords(n: ReturnType<typeof reviewSummary>): Bi {
   const parts: Bi[] = [];
-  if (n.high) parts.push(b(`${n.high} high`, `${n.high} عالية`));
-  if (n.medium) parts.push(b(`${n.medium} medium`, `${n.medium} متوسطة`));
-  if (n.manual) parts.push(b(`${n.manual} to check by hand`, `${n.manual} للتحقق يدوياً`));
-  if (n.waiting) parts.push(b(`${n.waiting} still coming in`, `${n.waiting} قيد الوصول`));
+  if (n.high) parts.push(fragment(msg("reviewWords.reviewLineWords.1", { high: { code: `${n.high}` } })));
+  if (n.medium) parts.push(fragment(msg("reviewWords.reviewLineWords.2", { medium: { code: `${n.medium}` } })));
+  if (n.manual) parts.push(fragment(msg("reviewWords.reviewLineWords.3", { manual: { code: `${n.manual}` } })));
+  if (n.waiting) parts.push(fragment(msg("reviewWords.reviewLineWords.4", { waiting: { code: `${n.waiting}` } })));
   if (n.pass) parts.push(passedWords(n.pass));
   return b(`Sila's checks: ${parts.map((p) => p.en).join(" · ")}`, `فحوص صلة: ${parts.map((p) => p.ar).join(" · ")}`);
 }
 /** The checks that passed, on demand. */
-export const passedWords = (n: number): Bi => b(`${n} passed`, `${n} اجتاز`);
+export const passedWords = (n: number): Bi => fragment(msg("reviewWords.passedWords.1", { n: { code: `${n}` } }));

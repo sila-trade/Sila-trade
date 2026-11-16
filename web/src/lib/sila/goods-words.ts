@@ -44,7 +44,7 @@ export const claimWords = (unbacked: number, problems?: Bi[]): Bi => problems
   : b(`None once the certificate of origin backs the duty-free claim. About ${fmtFils(unbacked, "en")} otherwise.`, `لا رسوم بعد أن تثبت شهادة المنشأ الإعفاء، ونحو ${fmtFils(unbacked, "ar")} دونها.`);
 
 /** The customs system's figure against Sila's estimate. `gap`: the share it differs by. */
-export const dutyGapWords = (gap: number): Bi => { const pct = Math.round(Math.abs(gap) * 100); return b(`${pct}% ${gap > 0 ? "above" : "below"} the estimate: worth checking the codes, the origin and the value before paying.`, `${gap > 0 ? "أعلى" : "أقل"} من التقدير بنسبة ${pct}%: يُستحسن مراجعة الرموز والمنشأ والقيمة قبل الدفع.`); };
+export const dutyGapWords = (gap: number): Bi => { const pct = Math.round(Math.abs(gap) * 100); return fragment(msg("goods.dutyGapWords.1", { gap: { key: (gap > 0) ? "yes" : "no" }, pct: { code: `${pct}` } })); };
 
 /** The codes the broker confirmed, by whom and when. */
 export function codesConfirmedWords(st: Pick<State, "people">, s: Shipment): Bi | undefined {
@@ -225,7 +225,7 @@ export const openingWords = {
 
 /** The new-file wizard's questions and choices that name the deal (new-shipment.tsx). */
 export const wizardWords = {
-  collection: (da: boolean): Bi => b(`Documentary collection, documents against ${da ? "acceptance" : "payment"}`, `التحصيل المستندي، المستندات مقابل ${da ? "القبول" : "الدفع"}`),
+  collection: (da: boolean): Bi => renderBi(msg("goods.wizardWords.1", { da: { key: da ? "yes" : "no" } })),
   madeIn: (country: Bi): Bi => renderBi(msg("goods.dealMeansWords.13", { country: { text: country } })),
   terms: (rule: string): Bi => fragment(msg("goods.dealMeansWords.14", { rule: { code: `${rule}` } })),
   fromZone: (zone: Bi): Bi => renderBi(msg("goods.dealMeansWords.15", { zone: { text: zone } })),

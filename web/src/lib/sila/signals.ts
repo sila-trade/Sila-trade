@@ -1,5 +1,5 @@
-import { countOf } from "./msg";
-import { type Bi, listBi, lowerFirst, noStop } from "../i18n";
+import { countOf, msg, renderBi, fragment } from "./msg";
+import { type Bi, listBi, noStop } from "../i18n";
 import { fmtDate, kwDays } from "../format";
 import { HOME } from "./home";
 import { atCustoms } from "./policy";
@@ -118,14 +118,14 @@ export function valueReview(st: State, s: Shipment) {
       else {
         const stand = priceStand(v.ratio), state = stand.state, pct = Math.round(v.ratio * 100);
         // (from every country where the line's own has no price)
-        const src = v.world ? b(`all countries (none priced from ${from.en})`, `جميع الدول (لا أسعار من ${from.ar})`) : from;
+        const src = v.world ? fragment(msg("signals.valueReview.1", { from: { text: from } })) : from;
         // where it stands first, then the two prices it rests on; duty-free goods have no duty at stake however low
         const free = lineOf(l.hs)?.rate === 0 && v.ratio < LOOK_CLOSELY ? b(". No duty at stake: the goods are duty-free", ". لا رسوم معرّضة للخطر: البضاعة معفاة من الرسوم") : b("", "");
         const at = b(`${stand.word.en}: ${pct}% of it. Declared ${money(v.declared).en} ${v.per.en}; Kuwait's imports from ${src.en}: ${money(v.benchmark).en} ${v.per.en} (UN Comtrade, ${yearsSaid(v.years).en}, CIF)${free.en}`,
           `${stand.word.ar}: ${pct}% منه. المصرّح به ${money(v.declared).ar} ${v.per.ar}؛ واردات الكويت من ${src.ar}: ${money(v.benchmark).ar} ${v.per.ar} (UN Comtrade، ${yearsSaid(v.years).ar}، CIF)${free.ar}`);
         // the export declaration, when it prices the line, gives the duty at stake instead
         const stake = state !== "ok" && !priced.has(hs6) && v.stake > 0 ? v.stake : undefined;
-        bench = { state, text: stake ? b(`${at.en}. About ${whole(stake).en} of duty at stake`, `${at.ar}. نحو ${whole(stake).ar} من الرسوم معرّضة للخطر`) : at, ...(stake ? { stake } : {}) };
+        bench = { state, text: stake ? fragment(msg("signals.valueReview.3", { at: { text: at }, stake: { text: whole(stake) } })) : at, ...(stake ? { stake } : {}) };
       }
     }
     return { line: l, bench };
@@ -133,7 +133,7 @@ export function valueReview(st: State, s: Shipment) {
   const exportStake = Math.round((exported?.under.reduce((a, g) => a + g.stake, 0) ?? 0) * 1000) / 1000;
   const exportFinding: ValueFinding = !exported ? { state: "none", text: b("Not on the file", "ليس في الملف") }
     : exported.under.length ? { state: "bad", text: b(`The invoice is lower than the export declaration ${exported.doc.number}${exportStake ? `: about ${whole(exportStake).en} of duty at stake` : ""}`, `الفاتورة أقل من بيان التصدير ${exported.doc.number}${exportStake ? `: نحو ${whole(exportStake).ar} من الرسوم معرّضة للخطر` : ""}`), ...(exportStake ? { stake: exportStake } : {}) }
-      : { state: "ok", text: b(`Matches the invoice (${exported.doc.number})`, `يطابق الفاتورة (${exported.doc.number})`) };
+      : { state: "ok", text: renderBi(msg("signals.valueReview.5", { number: { code: `${exported.doc.number}` } })) };
   const stake = Math.round((lines.reduce((a, x) => a + (x.bench.stake ?? 0), 0) + exportStake) * 1000) / 1000;
   return { lines, export: exportFinding, stake };
 }
@@ -182,7 +182,7 @@ export function signalsOf(st: State, s: Shipment, now = clock()): Signal[] {
   for (const m of measuresFor(st, s).filter((x) => x.action === "ban")) {
     const o = st.orgs[m.org]?.short ?? b("An agency", "جهة");
     const t = measureText(st, m);
-    out.push({ key: `measure-${m.id}`, level: "high", why: b(`Because ${o.en} has suspended these imports`, `لأن ${o.ar} أوقفت هذه الواردات`), text: b(`${o.en} measure ${m.ref}: ${t.en}`, `إجراء ${o.ar} ${m.ref}: ${t.ar}`) });
+    out.push({ key: `measure-${m.id}`, level: "high", why: renderBi(msg("signals.signalsOf.1", { o: { text: o } })), text: fragment(msg("signals.signalsOf.2", { o: { text: o }, ref: { code: `${m.ref}` }, t: { text: t } })) });
   }
   // the supplier: only what outside sources found on it, a change in its registry nobody has cleared yet, or a sanctions
   // match Sila's reviewer confirmed (a possible match it hasn't looked at is name likeness, not a finding); how far Sila's
@@ -193,7 +193,7 @@ export function signalsOf(st: State, s: Shipment, now = clock()): Signal[] {
     const sure = a.state === "confirmed" ? b(". Sila's reviewer confirmed it", ". أكّده مراجع صلة") : b("", "");
     const why = a.kind === "sanctions" ? b("Because the supplier is on a sanctions list, as Sila's reviewer confirmed", "لأن المورد مدرج في قائمة عقوبات، كما أكّد مراجع صلة")
       : b("Because the supplier's registry record changed and nobody has cleared the change", "لأن سجل المورد التجاري تغيّر ولم يُراجع التغيير أحد");
-    out.push({ key: `supplier-${a.id}`, level: "high", why, text: b(`${exp!.short.en}, the supplier: ${lowerFirst(a.text.en)}${sure.en}`, `${exp!.short.ar}، المورد: ${a.text.ar}${sure.ar}`) });
+    out.push({ key: `supplier-${a.id}`, level: "high", why, text: fragment(msg("signals.signalsOf.3", { exp: { text: exp!.short }, text: { text: a.text, noun: true }, sure: { text: sure } })) });
   }
   // a GCC anti-dumping duty in force on the goods, from the file's codes and origin as soon as it opens, well before the
   // declaration: its rate, whose rate it is and the instruction, and its amount once the invoice gives the value
@@ -217,7 +217,7 @@ export function signalsOf(st: State, s: Shipment, now = clock()): Signal[] {
     const said = antiDumpingSaid(g.ad), amount = due > 0 ? b(`. About ${HOME.currency.code} ${due.toLocaleString("en-GB")}`, `. نحو ${due.toLocaleString("en-GB")} ${HOME.currency.ar}`) : b("", "");
     const named = listBi(g.descs, { things: true });
     out.push({ key: `antidumping-${g.hs}`, level: "medium", why: b("Because a GCC anti-dumping duty in force covers these goods from this origin", "لأن رسماً خليجياً لمكافحة الإغراق سارياً يشمل هذه البضاعة من هذا المنشأ"),
-      text: b(`${named.en}: ${lowerFirst(said.en)}${amount.en}`, `${named.ar}: ${said.ar}${amount.ar}`),
+      text: fragment(msg("signals.signalsOf.4", { named: { text: named }, said: { text: said, noun: true }, amount: { text: amount } })),
       more: measureSaid(g.ad.measure!, fmtDate) });
   }
   // the invoice's values against Kuwait's imports of the same product from the same country, under the one level: the
@@ -231,28 +231,28 @@ export function signalsOf(st: State, s: Shipment, now = clock()): Signal[] {
     // nothing being at stake; what it means is customs' to judge (the owner, 30 October)
     const over = valuationOf(l, at, st.benchmarks, "over");
     // (never on samples of no commercial value: nothing is paid that the value could move; manual run M7, F74)
-    if (over && over.ratio > FAR_ABOVE && s.payment !== "ncv") out.push({ key: `overvalue-${l.hs}`, level: "medium", why: b(`Because the value is more than ${FAR_ABOVE} times Kuwait's import price`, `لأن القيمة تزيد على ${FAR_ABOVE} أضعاف سعر واردات الكويت`), text: valuationText(l, over) });
+    if (over && over.ratio > FAR_ABOVE && s.payment !== "ncv") out.push({ key: `overvalue-${l.hs}`, level: "medium", why: renderBi(msg("signals.signalsOf.5", { fARABOVE: { code: `${FAR_ABOVE}` } })), text: valuationText(l, over) });
     if (priced.has(l.hs.replace(/\D/g, "").slice(0, 6))) continue;
     const v = valuationOf(l, at, st.benchmarks);
     // (nothing at stake, duty-free goods included: no signal. Comtrade's prices, by six-digit code and per kilo, are too
     // coarse to say goods are other than declared: the owner, 30 October)
     if (!v || v.ratio >= level || v.stake <= 0) continue;
-    out.push({ key: `valuation-${l.hs}`, level: "high", why: b(`Because the value is under ${pct}% of Kuwait's import price, ${whose.en}`, `لأن القيمة أقل من ${pct}% من سعر واردات الكويت، ${whose.ar}`), text: valuationText(l, v), stake: v.stake });
+    out.push({ key: `valuation-${l.hs}`, level: "high", why: renderBi(msg("signals.signalsOf.6", { pct: { code: `${pct}` }, whose: { text: whose } })), text: valuationText(l, v), stake: v.stake });
   }
   // an approval still missing close to arrival
   // (only once the arrival date is known)
   const days = s.eta ? kwDays(s.eta, now) : Infinity;
-  const when = days < 0 ? b("the goods were due already", "وقد حلّ موعد وصول البضاعة") : days === 0 ? b("the goods arrive today", "والبضاعة تصل اليوم") : days === 1 ? b("the goods arrive tomorrow", "والبضاعة تصل غداً") : b(`the goods arrive in ${count(days).en}`, `والبضاعة تصل خلال ${count(days).ar}`);
+  const when = days < 0 ? b("the goods were due already", "وقد حلّ موعد وصول البضاعة") : days === 0 ? b("the goods arrive today", "والبضاعة تصل اليوم") : days === 1 ? b("the goods arrive tomorrow", "والبضاعة تصل غداً") : fragment(msg("signals.signalsOf.7", { days: { text: count(days) } }));
   // (not when the agency has booked its inspection or sampling: the approval follows that, after arrival; nor an agency's
   // release, which it gives on the filed declaration, after arrival)
   for (const it of s.checklist) if (isApproval(it.type) && gateOf(it) === "declaration" && isOpen(it) && days <= 7 && !sidesFor(st, s, it).some((x) => x.side.booked)) {
     out.push({ key: `approval-${it.type}`, level: "medium", why: b("Because the approval is still missing within 7 days of arrival", "لأن الموافقة ما زالت ناقصة قبل الوصول بسبعة أيام أو أقل"),
-      text: b(`${it.label.en} not in yet; ${when.en}`, `لم يصل بعد: ${it.label.ar}، ${when.ar}`) });
+      text: fragment(msg("signals.signalsOf.8", { label: { text: it.label }, when: { text: when } })) });
   }
   // less notice than the post's head asks for
   const want = postNotice(st, s.post);
   const notice = noticeDays(s) ?? Infinity;
-  if (want && atCustoms(s) && notice < want) out.push({ key: "notice", level: "low", why: b("Because it is about notice only, not the goods or their documents", "لأنه يتعلق بالإشعار فقط، لا بالبضاعة ولا بمستنداتها"), text: notice > 0 ? b(`Sent to customs ${count(notice).en} before arrival. The post asks for ${count(want).en}`, `أُرسل إلى الجمارك قبل الوصول بـ${count(notice).ar}، ويطلب المركز ${count(want).ar}`) : b(`Sent to customs on or after arrival. The post asks for it ${count(want).en} before`, `أُرسل إلى الجمارك عند الوصول أو بعده، ويطلب المركز إشعاراً قبل ${count(want).ar}`) });
+  if (want && atCustoms(s) && notice < want) out.push({ key: "notice", level: "low", why: b("Because it is about notice only, not the goods or their documents", "لأنه يتعلق بالإشعار فقط، لا بالبضاعة ولا بمستنداتها"), text: notice > 0 ? renderBi(msg("signals.signalsOf.9", { notice: { text: count(notice) }, want: { text: count(want) } })) : renderBi(msg("signals.signalsOf.10", { want: { text: count(want) } })) });
   return out.sort((a, c) => RANK[a.level] - RANK[c.level]);
 }
 

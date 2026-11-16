@@ -1,5 +1,6 @@
-import { type Bi, lowerFirst, owns } from "../i18n";
-import { fmtDate } from "../format";
+import { msg, renderBi, fragment } from "./msg";
+import { type Bi } from "../i18n";
+
 import { heldBack, heldForCredit, heldForProforma } from "./bank";
 import { availableFrom, billsAwaited, fromFiling, gateOf, hasArrived, heldByBank, isLater, isOpen, ON_ARRIVAL, waitsFor } from "./engine";
 import { docOn, TRANSPORT_ITEMS } from "./catalog";
@@ -28,7 +29,7 @@ export function laterWords(it: ChecklistItem, s: Shipment, st: Pick<State, "orgs
   if (pre) {
     // (from the supplier, when the file doesn't name it yet)
     const who = st.orgs[pre.owner]?.short ?? { en: "the supplier", ar: "المورد" };
-    return b(`${short ? "after" : "After"} ${owns(who.en)} ${lowerFirst(pre.label.en)}`, `بعد ${pre.label.ar} من ${who.ar}`);
+    return fragment(msg("item.laterWords.1", { v: { key: short ? "yes" : "no" }, who: { text: who, owns: true }, label: { text: pre.label, noun: true } }));
   }
   // an agency's release, or a pre-clearance that follows the filing: given on the declaration, in the agency's own system
   if (gateOf(it) === "release") return short ? b("after the declaration", "بعد البيان الجمركي") : b("After the declaration, in the agency's own system", "بعد البيان الجمركي، في نظام الجهة");
@@ -38,13 +39,13 @@ export function laterWords(it: ChecklistItem, s: Shipment, st: Pick<State, "orgs
   // at the first GCC port; then the delivery order on the bank's release, or an original bill (or the bank's guarantee)
   // (the delivery order waits for a bill not in yet; the freight invoice and the declaration for one not checked either)
   const transport = s.checklist.find((i) => TRANSPORT_ITEMS.includes(i.type) && isOpen(i) && (it.type !== "DO" || !i.doc));
-  const waitTransport = () => { const t = docOn(s, transport!.type); return b(`${short ? "once" : "Once"} the ${lowerFirst(t.en)} is in`, `بعد ورود ${t.ar}`); };
-  if (ON_ARRIVAL.includes(it.type) && (!s.eta || !hasArrived(s))) return short || !s.eta ? b(short ? "when the goods arrive" : "When the goods arrive", "عند وصول البضاعة") : b(`When the goods arrive, around ${fmtDate(s.eta, "en")}`, `عند وصول البضاعة، نحو ${fmtDate(s.eta, "ar")}`);
+  const waitTransport = () => { const t = docOn(s, transport!.type); return fragment(msg("item.laterWords.2", { v: { key: short ? "yes" : "no" }, t: { text: t, noun: true } })); };
+  if (ON_ARRIVAL.includes(it.type) && (!s.eta || !hasArrived(s))) return short || !s.eta ? b(short ? "when the goods arrive" : "When the goods arrive", "عند وصول البضاعة") : renderBi(msg("item.laterWords.3", { eta: { date: s.eta } }));
   if (transport && (it.type === "DO" || it.type === "FREIGHT" || it.type === "ENTRYDECL")) return waitTransport();
   if (it.type === "DO" && heldByBank(s)) return b(`${short ? "once" : "Once"} the bank releases the documents`, "بعد أن يفرج البنك عن المستندات");
   if (it.type === "DO" && billsAwaited(s)) return b(`${short ? "once" : "Once"} an original bill of lading, or the bank's shipping guarantee, is handed in`, "بعد تسليم أصل سند الشحن أو خطاب الضمان الملاحي من البنك");
   // the transport document itself, and a multimodal bill's declaration before the goods sail: once the goods are loaded
-  return short || !s.etd ? b(short ? "once the goods are loaded" : "Once the goods are loaded", "بعد تحميل البضاعة") : b(`Once the goods are loaded, around ${fmtDate(s.etd, "en")}`, `بعد تحميل البضاعة، نحو ${fmtDate(s.etd, "ar")}`);
+  return short || !s.etd ? b(short ? "once the goods are loaded" : "Once the goods are loaded", "بعد تحميل البضاعة") : renderBi(msg("item.laterWords.4", { etd: { date: s.etd } }));
 }
 
 /**
@@ -58,7 +59,7 @@ export const notYet = (st: Pick<State, "orgs" | "docs">, s: Shipment, it: Checkl
  * what the procedure still has open before it. The file records what was open when it went. Undefined when nothing is.
  */
 export function usuallyWords(st: State, s: Shipment, a: Actor, it: ChecklistItem, now: number): Bi | undefined {
-  if (isLater(it, s, now)) { const from = availableFrom(it, s); return from ? b(`Usually from ${fmtDate(from, "en")}`, `عادةً من ${fmtDate(from, "ar")}`) : laterWords(it, s, st); }
+  if (isLater(it, s, now)) { const from = availableFrom(it, s); return from ? renderBi(msg("item.usuallyWords.1", { from: { date: from } })) : laterWords(it, s, st); }
   // (what a bank asked the importer for and is still out is said once, at the top)
   return submitBlockers(st, s, a, it).find((x) => x.code !== "already_in" && x.flag && x.code !== "asks_open")?.reason;
 }

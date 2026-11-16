@@ -120,7 +120,7 @@ export function originalsBackWords(st: Pick<State, "orgs">, s: Shipment) {
   const to = short(st, s.originalsBack.to), n = s.originals?.issued;
   return {
     title: renderBi(msg("fileWords.originalsBackWords.1", { to: { text: to } })),
-    body: b(`The full set${n ? ` of ${n}` : ""}, by courier: the corrected bill is issued against it.`, `المجموعة الكاملة${n ? ` (${n})` : ""}، بالبريد السريع: يصدر سند الشحن المصحح مقابلها.`) };
+    body: renderBi(msg("fileWords.originalsBackWords.2", { n: { code: n ? `${n}` : "" } })) };
 }
 
 /** The file's overview rows that say something of where it stands (file-view.tsx Overview). */
@@ -140,7 +140,7 @@ export function overviewWords(st: Pick<State, "orgs" | "docs">, s: Shipment, org
     // the declaration's number in the customs system: filed, then released (the owner, 2 November)
     // (under the row "البيان الجمركي": the goods released, said as such, never a feminine "it" beside the declaration; run I)
     declaration: d.release ? renderBi(msg("fileWords.overviewWords.3", { on: { date: d.release.on } }))
-      : !d.tempNo ? undefined : b(`Filed${d.filedAt ? ` ${fmtDate(d.filedAt, "en")}` : ""}, awaiting release`, `قُدّم${d.filedAt ? ` في ${fmtDate(d.filedAt, "ar")}` : ""}، بانتظار الإفراج`),
+      : !d.tempNo ? undefined : renderBi(msg("fileWords.overviewWords.7", { filedAt: { date: d.filedAt } })),
     accepted: order?.answer === "accepted" ? order.sent
       ? fragment(msg("fileWords.overviewWords.4", { seller: { text: seller }, at: { date: order.at } }))
       : fragment(msg("fileWords.overviewWords.5", { seller: { text: seller }, at: { date: order.at } })) : undefined,

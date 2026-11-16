@@ -130,3 +130,7 @@ they are; the catalogue changes where the words come from, not what the rules de
   the name itself. Render tidies only a message's own spaces and the gaps at its values, never inside a value: a
   tariff line's ". . ." and "(sweet pepper) :" read as printed again (D749 had closed them up). 1,914 messages are
   marked `moved`; 1,205 hand-composed sentences remain.
+- 16 November: 35 word modules (D753): 359 catalogue messages, from engine.ts to regulation/words.ts. law.ts stays
+  as written: it loads before the catalogue does (msg.ts reaches it through parties.ts), so a message there would be
+  read before it exists. A value's name in a message is no word of it ("{vessel}" names no place). 2,180 messages
+  are marked `moved`; 873 hand-composed sentences remain.

@@ -1,5 +1,5 @@
 import { CHECK } from "./engine";
-import { type Bi, lowerFirst, upperFirst, listIn } from "../i18n";
+import { type Bi, upperFirst, listIn } from "../i18n";
 import { fmtAmount, fmtDate, fmtNum, fmtPrice } from "../format";
 import { docOn, readField } from "./catalog";
 import { fragment, msg, renderBi } from "./msg";
@@ -31,16 +31,16 @@ export function docDetailsWords(st: Pick<State, "orgs" | "docs" | "people">, doc
   // (a contact known only by its e-mail is named by the name it signs with: until then, its company)
   const signer = person && !person.unnamed ? person.name : st.orgs[doc.submittedBy]?.name ?? person?.name ?? b("—", "—");
   return {
-    signedBy: doc.ebl ? b(`Its parties, on ${doc.ebl.platform.en}`, `أطرافها، على ${doc.ebl.platform.ar}`) : undefined,
+    signedBy: doc.ebl ? renderBi(msg("docWords.docDetailsWords.1", { platform: { text: doc.ebl.platform } })) : undefined,
     // a file's copy of a broker's appointment signed before Sila recorded who signed it (8 November): the importer signed it
     signedFor: doc.type === "MANDATE" && !person ? st.orgs[doc.issuer]?.name : undefined,
-    arrived: doc.addedFor ? b(`From ${issuer.en}, received outside Sila. Added by ${from.en}, not signed by ${issuer.en}`, `من ${issuer.ar}، استُلم خارج صلة، أضافه ${from.ar} دون توقيع ${issuer.ar}`)
-      : doc.ebl ? (doc.ebl.steps[0]?.kind === "issued" ? b("Issued in Sila by the carrier, as an eBL", "أصدره الناقل في صلة سندَ شحن إلكترونياً") : b(`Transferred to Sila as an eBL from ${doc.ebl.platform.en}`, `نُقل إلى صلة سندَ شحن إلكترونياً من ${doc.ebl.platform.ar}`))
+    arrived: doc.addedFor ? renderBi(msg("docWords.docDetailsWords.2", { issuer: { text: issuer }, from: { text: from } }))
+      : doc.ebl ? (doc.ebl.steps[0]?.kind === "issued" ? b("Issued in Sila by the carrier, as an eBL", "أصدره الناقل في صلة سندَ شحن إلكترونياً") : renderBi(msg("docWords.docDetailsWords.3", { platform: { text: doc.ebl.platform } })))
       : doc.source === "papers" ? b("From company papers", "من أوراق الشركة") : doc.source === "link" ? b("Request link (sender not yet a member)", "رابط طلب (المرسل ليس عضواً بعد)") : b("Inside Sila, from a verified account", "داخل صلة من حساب موثّق"),
     version: prev ? renderBi(msg("doc.versionReplaces", { n: { code: String(doc.version) }, was: { code: String(prev.version) } })) : versionWords(doc.version),
     // only the sender confirms or corrects what Sila read with low confidence (research/21_AI_SCOPE.md)
-    waiting: low ? b(`Waiting for ${from.en} to confirm the ${readField(low.field).en} (read as "${low.read}", ${low.confidence}% sure).`, `بانتظار تأكيد ${from.ar} ${readField(low.field).ar} (قُرئ «${low.read}» بثقة ${low.confidence}%).`) : undefined,
-    signature: elsewhere && doc.ebl ? b(`Issued on ${doc.ebl.platform.en}`, `صدرت على ${doc.ebl.platform.ar}`) : b(`Signed and sent by ${signer.en}`, `وقّعه وأرسله ${signer.ar}`),
+    waiting: low ? renderBi(msg("docWords.docDetailsWords.4", { from: { text: from }, field: { text: readField(low.field) }, read: { code: `${low.read}` }, confidence: { code: `${low.confidence}` } })) : undefined,
+    signature: elsewhere && doc.ebl ? renderBi(msg("docWords.docDetailsWords.5", { platform: { text: doc.ebl.platform } })) : renderBi(msg("docWords.docDetailsWords.6", { signer: { text: signer } })),
   };
 }
 
@@ -48,11 +48,11 @@ export function docDetailsWords(st: Pick<State, "orgs" | "docs" | "people">, doc
 export const weightsWords = (pk: number, net: number, gross: number): Bi[] => [
   b(`${fmtNum(pk, "en")} packages`, `الطرود ${fmtNum(pk, "ar")}`), b(`net ${fmtNum(net, "en")} kg`, `الصافي ${fmtNum(net, "ar")} كغ`), b(`gross ${fmtNum(gross, "en")} kg`, `القائم ${fmtNum(gross, "ar")} كغ`)];
 /** What an appointment of a broker is for: one shipment, or every shipment until a day. */
-export const mandateForWords = (doc: Pick<Doc, "shipment" | "validUntil">): Bi | undefined => (doc.shipment ? b(`Shipment ${doc.shipment}`, `الشحنة ${doc.shipment}`) : doc.validUntil ? b(`Until ${fmtDate(doc.validUntil, "en")}`, `حتى ${fmtDate(doc.validUntil, "ar")}`) : undefined);
+export const mandateForWords = (doc: Pick<Doc, "shipment" | "validUntil">): Bi | undefined => (doc.shipment ? renderBi(msg("docWords.mandateForWords.1", { shipment: { code: `${doc.shipment}` } })) : doc.validUntil ? renderBi(msg("docWords.mandateForWords.2", { validUntil: { date: doc.validUntil } })) : undefined);
 /** A certificate of origin's line: the origin it certifies. */
-export const originWords = (origin?: string): Bi => b(`Origin ${origin ?? ""}`, `المنشأ ${origin ?? ""}`);
+export const originWords = (origin?: string): Bi => renderBi(msg("docWords.originWords.1", { origin: { code: `${origin ?? ""}` } }));
 /** Where a document is verified by its number. */
-export const verifyAtWords = (host: string): Bi => b(`Verify at ${host}`, `تحققوا عبر ${host}`);
+export const verifyAtWords = (host: string): Bi => renderBi(msg("docWords.verifyAtWords.1", { host: { code: `${host}` } }));
 
 /** Where a credit's latest amendment stands with the beneficiary (`you`, when it is the one reading): until accepted, the
  * credit stands as it was (UCP 600, Art. 10). */
@@ -97,7 +97,7 @@ export function versionChanges(was: Doc, now: Doc, mode?: Mode): Bi | undefined 
   const off = (l: { qty?: number; unitPrice?: number; value?: number }) => l.value !== undefined && l.qty !== undefined && l.unitPrice !== undefined && Math.abs(l.qty * l.unitPrice - l.value) > 0.005;
   const sums = (d: Doc, ls: typeof wl) => ls.length > 0 && d.total !== undefined && Math.abs(ls.reduce((a, l) => a + (l.value ?? 0), 0) - d.total) <= 0.005;
   let amounts = false;
-  if (wl.length !== nl.length) out.push(b(`lines ${wl.length} → ${nl.length}`, `البنود من ${wl.length} إلى ${nl.length}`));
+  if (wl.length !== nl.length) out.push(fragment(msg("docWords.versionChanges.1", { length: { code: `${wl.length}` }, length2: { code: `${nl.length}` } })));
   else wl.forEach((l, i) => {
     const p = many ? `line ${i + 1} ` : "", pa = many ? `البند ${i + 1}: ` : "";
     add(`${p}HS code`, `${pa}البند الجمركي`, l.hs ?? "", nl[i].hs ?? "");
@@ -135,7 +135,7 @@ export function wrongTitleWords(s: (Pick<Shipment, "mode" | "billKind"> & { paym
   // (goods of no commercial value: the invoice's place is the supplier's proforma invoice, stating their value for customs)
   if (s?.payment === "ncv" && slot === "INV" && read === "PROFORMA") return undefined;
   const r = docOn(s, read), w = docOn(s, slot);
-  return b(`This file is titled "${r.en}", but this is for the ${lowerFirst(w.en)}. Check you chose the right file.`, `عنوان هذا الملف «${r.ar}»، وهذا الموضع لـ${w.ar}. تأكدوا من اختيار الملف الصحيح.`);
+  return renderBi(msg("docWords.wrongTitleWords.1", { r: { text: r }, w: { text: w, noun: true } }));
 }
 
 /**
@@ -148,7 +148,7 @@ export const packingAskedWords = (s: { payment?: Shipment["payment"] }): Bi => s
   : b("Asked only if the commercial invoice doesn't give each line's packages and weights, and the shipping marks", "تُطلب فقط إذا لم تذكر الفاتورة التجارية طرود كل بند ووزنه، وعلامات الشحن");
 
 /** An invoice's prices that differ from its proforma's (engine.ts proformaCheck), said to the supplier that sent both. */
-export const proformaDiffWords = (c: Check): Bi => b(`Differs from your proforma: ${lowerFirst(c.detail.en)}. If it's a mistake, send a corrected version`, `تختلف عن فاتورتكم المبدئية: ${c.detail.ar}. إن كان ذلك خطأ، أرسلوا نسخة مصححة`);
+export const proformaDiffWords = (c: Check): Bi => renderBi(msg("docWords.proformaDiffWords.1", { detail: { text: c.detail, noun: true } }));
 
 /** Checks that warn of what the sender can't put right with a corrected copy: who signed the documents, and the credit's
  * and the transfer's (the presentation shows a credit's own). */

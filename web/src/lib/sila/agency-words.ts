@@ -1,5 +1,5 @@
-import { countOf, msg, renderBi } from "./msg";
-import { type Bi, arN, lowerFirst, owns, listIn } from "../i18n";
+import { countOf, msg, renderBi, fragment, counted } from "./msg";
+import { type Bi, arN, lowerFirst, listIn } from "../i18n";
 import { fmtDate } from "../format";
 import { agencyChecks, agencyScope, BOOKING, checkSummary, finalFor, outcomeName, pathName, PLACES, regimeOf, releaseOf, type AgencyCheck } from "./agency";
 import { againName, DOC, POSTS, reissuedByIssuer } from "./catalog";
@@ -62,7 +62,7 @@ export function askAgainText(doc: DocType, found: AgencyCheck[], ahead: boolean)
 }
 /** The press that asks for every document found wrong: one by its name, several by their count. */
 export const askAgainWords = (docs: DocType[]): Bi => docs.length === 1
-  ? b(`Ask for ${reissuedByIssuer(docs[0]) ? "a" : "an"} ${lowerFirst(againName(docs[0]).en)}`, `اطلبوا ${againName(docs[0]).ar}`)
+  ? renderBi(msg("agency.askAgainWords.1", { docs: { key: reissuedByIssuer(docs[0]) ? "yes" : "no" }, docs2: { text: againName(docs[0]), noun: true } }))
   : b(`Ask for the ${countOf("document", docs.length).en} again`, `اطلبوا المستندات مجدداً (${docs.length})`);
 
 /** The problems on a file's documents, on the agency's list. */
@@ -73,15 +73,15 @@ export const docsStandWords = (sum: { fail: number; pending: number }, checked: 
   : checked ? b("In order", "سليمة") : undefined;
 const waitingForWords = (n: number): Bi => b(`Waiting for ${countOf("document", n).en}`, `بانتظار ${countOf("document", n, "of").ar}`);
 /** Every check Sila ran on the documents, on demand. */
-export const checkedCountWords = (n: number): Bi => b(`What Sila checked (${n})`, `ما فحصته صلة (${n})`);
+export const checkedCountWords = (n: number): Bi => renderBi(msg("agency.checkedCountWords.1", { n: { code: `${n}` } }));
 /** When the agency asked for a document (or for proof) and is still owed it. */
-export const requestedOnWords = (at: string): Bi => b(`Requested ${fmtDate(at, "en")}`, `طُلب ${fmtDate(at, "ar")}`);
-export const askedOnWords = (at: string): Bi => b(`Asked ${fmtDate(at, "en")}`, `طُلب ${fmtDate(at, "ar")}`);
+export const requestedOnWords = (at: string): Bi => renderBi(msg("agency.requestedOnWords.1", { at: { date: at } }));
+export const askedOnWords = (at: string): Bi => renderBi(msg("agency.askedOnWords.1", { at: { date: at } }));
 /** The documents a body whose rules Sila doesn't check has on the file: to check in its own terms, or only to read. */
 export const yoursToCheckWords = (docs: Bi[]): Bi => b(`Yours to check, under Documents: ${listIn(docs.map((x) => x.en), "en", { and: false })}.`, `للمراجعة، في المستندات: ${listIn(docs.map((x) => x.ar), "ar", { and: false })}.`);
 export const onFileWords = (docs: Bi[]): Bi => b(`On the file: ${listIn(docs.map((x) => x.en), "en", { and: false })}.`, `في الملف: ${listIn(docs.map((x) => x.ar), "ar", { and: false })}.`);
 /** The arrival moved past the day planned: the goods aren't there on it. */
-export const arrivesAfterWords = (eta: string): Bi => b(`The goods now arrive on ${fmtDate(eta, "en")}, after this day.`, `تصل البضاعة الآن في ${fmtDate(eta, "ar")}، بعد هذا اليوم.`);
+export const arrivesAfterWords = (eta: string): Bi => renderBi(msg("agency.arrivesAfterWords.1", { eta: { date: eta } }));
 /** Proof of conformity the agency asks the broker to add to the file. */
 export const addProofText = (what: Bi, goods: Bi): Bi => b(`Please add the ${lowerFirst(what.en)} for the ${goods.en.toLowerCase()} to the file.`, `يرجى إضافة ${what.ar} الخاصة بـ${goods.ar} إلى الملف.`);
 
@@ -101,13 +101,13 @@ export function agencyStatusWords(st: State, s: Shipment, org: Org, now: number 
   const o = side?.outcome;
   // a re-test isn't the outcome yet: the agency records another once the result is in
   const final = o && finalFor(org, o.kind) ? o : undefined;
-  if (final) { const n = outcomeShort(org, final.kind); return b(`${n.en} on ${fmtDate(final.at, "en")} · ${final.ref}`, `${n.ar} في ${fmtDate(final.at, "ar")} · ${final.ref}`); }
+  if (final) { const n = outcomeShort(org, final.kind); return fragment(msg("agency.agencyStatusWords.1", { n: { text: n }, at: { date: final.at }, ref: { code: `${final.ref}` } })); }
   // a release under undertaking or a re-test stands until the final outcome, even recorded before the goods arrived
-  if (o) { const n = outcomeName(org, o.kind); return b(`${n.en} (${o.ref}). The final outcome is decided in your system. You may record it here`, `${n.ar} (${o.ref}). تُقرَّر النتيجة النهائية في نظامكم، ويمكنكم تسجيلها هنا`); }
+  if (o) { const n = outcomeName(org, o.kind); return fragment(msg("agency.agencyStatusWords.2", { n: { text: n }, ref: { code: `${o.ref}` } })); }
   // what the outcome usually waits for (procedure.ts): the goods here
   if (!outcomeBlockers(st, s, org.id, "-").length) {
     const filed = s.declaration.finalNo ?? s.declaration.tempNo;
-    return filed ? b(`Filed in the customs system as ${filed}. The outcome is decided in your system. You may record it here`, `قُدّم في النظام الجمركي برقم ${filed}. تُقرَّر النتيجة في نظامكم، ويمكنكم تسجيلها هنا`)
+    return filed ? renderBi(msg("agency.agencyStatusWords.3", { filed: { code: `${filed}` } }))
       : b("Arrived. The outcome is decided in your system. You may record it here", "وصلت البضاعة. تُقرَّر النتيجة في نظامكم، ويمكنكم تسجيلها هنا");
   }
   if (before) {
@@ -121,23 +121,23 @@ export function agencyStatusWords(st: State, s: Shipment, org: Org, now: number 
     }
     // a body without its own scheme here has no plan step: it decides in its own system
     const plans = (agencyScope(org)?.paths.length ?? 0) > 0;
-    if (plans && !side?.plan) return hasArrived(s, now) ? b("To plan", "للتخطيط") : s.eta ? b(`To plan before arrival on ${fmtDate(s.eta, "en")}`, `للتخطيط قبل الوصول في ${fmtDate(s.eta, "ar")}`) : b("To plan before arrival", "للتخطيط قبل الوصول");
+    if (plans && !side?.plan) return hasArrived(s, now) ? b("To plan", "للتخطيط") : s.eta ? renderBi(msg("agency.agencyStatusWords.4", { eta: { date: s.eta } })) : b("To plan before arrival", "للتخطيط قبل الوصول");
     if (!side?.checked) return sum.pending ? waitingForWords(sum.pending) : b("Documents to sign off", "مستندات للمراجعة");
   }
   if (s.eta && hasArrived(s, now)) {
     const booked = side?.booked ? { en: ` · ${BOOKING[side.booked.kind].en} on ${fmtDate(side.booked.on, "en")}`, ar: ` · ${BOOKING[side.booked.kind].ar} في ${fmtDate(side.booked.on, "ar")}` } : NO_NAME;
-    return b(`Arrived on ${fmtDate(s.eta, "en")}${booked.en}`, `وصلت في ${fmtDate(s.eta, "ar")}${booked.ar}`);
+    return renderBi(msg("agency.agencyStatusWords.5", { eta: { date: s.eta }, booked: { text: booked } }));
   }
-  return s.eta ? b(`Ready for arrival on ${fmtDate(s.eta, "en")}`, `جاهز للوصول في ${fmtDate(s.eta, "ar")}`) : b("Ready for arrival", "جاهز للوصول");
+  return s.eta ? renderBi(msg("agency.agencyStatusWords.6", { eta: { date: s.eta } })) : b("Ready for arrival", "جاهز للوصول");
 }
 
 /** Where the file stands while agencies only view on Sila, before its decision is recorded: filed, arrived, arriving. */
 export function agencyViewWords(s: Shipment, now: number | string): Bi {
   const filed = s.declaration.finalNo ?? s.declaration.tempNo;
-  if (filed) return b(`Filed in the customs system as ${filed}`, `قُدّم في النظام الجمركي برقم ${filed}`);
+  if (filed) return renderBi(msg("agency.agencyViewWords.1", { filed: { code: `${filed}` } }));
   if (!s.eta) return b("Arrival date not known yet", "لم يُعرف موعد الوصول بعد");
   const d = on(s.eta);
-  return hasArrived(s, now) ? b(`Arrived on ${d.en}`, `وصلت في ${d.ar}`) : b(`Arrives on ${d.en}`, `تصل في ${d.ar}`);
+  return hasArrived(s, now) ? renderBi(msg("agency.agencyViewWords.2", { d: { text: d } })) : renderBi(msg("agency.agencyViewWords.3", { d: { text: d } }));
 }
 /** Who records the agency's decision: the broker or the importer, from its notice; once recorded, who did. */
 export function decisionRecordWords(st: Pick<State, "orgs">, s: Shipment, rec?: { org?: string }): Bi {
@@ -148,15 +148,15 @@ export function decisionRecordWords(st: Pick<State, "orgs">, s: Shipment, rec?: 
 /** Who recorded a body's decision from its notice: the person, or its company where the reader doesn't see its people. */
 export const recordedByWords = (st: Pick<State, "people" | "orgs">, by: string, org: string): Bi => {
   const n = st.people[by]?.name ?? st.orgs[org]?.short ?? NO_NAME;
-  return b(`recorded by ${n.en}`, `سجّله ${n.ar}`);
+  return fragment(msg("agency.recordedByWords.1", { n: { text: n } }));
 };
 
 /** On an approval, for the importer and the broker: what the agency plans, the day expected, and its documents checked. */
 export function agencyNoteWords(o: Pick<Org, "id" | "agencies" | "short">, side: AgencySide): Bi | undefined {
   const parts: Bi[] = [];
-  if (side.plan) { const p = pathShort(o, side.plan.path); parts.push(b(`${o.short.en}: ${p.en}`, `${o.short.ar}: ${p.ar}`)); }
+  if (side.plan) { const p = pathShort(o, side.plan.path); parts.push(fragment(msg("agency.agencyNoteWords.1", { o: { text: o.short }, p: { text: p } }))); }
   if (side.booked) parts.push(b(`${BOOKING[side.booked.kind].en} expected ${fmtDate(side.booked.on, "en")}, ${side.booked.place.en}`, `${BOOKING[side.booked.kind].ar} متوقعة ${fmtDate(side.booked.on, "ar")}، ${side.booked.place.ar}`));
-  if (side.checked) parts.push(b(`${o.short.en} checked the documents`, `راجعت ${o.short.ar} المستندات`));
+  if (side.checked) parts.push(fragment(msg("agency.agencyNoteWords.2", { o: { text: o.short } })));
   return parts.length ? b(parts.map((x) => x.en).join(" · "), parts.map((x) => x.ar).join(" · ")) : undefined;
 }
 
@@ -164,18 +164,18 @@ export function agencyNoteWords(o: Pick<Org, "id" | "agencies" | "short">, side:
 export function refusalRecordWords(org: Pick<Org, "id" | "agencies">, supplier?: Bi): Bi {
   const exp = supplier ?? b("the supplier", "المورد");
   return regimeOf(org)?.scheme === "food"
-    ? b(`A refusal goes on ${owns(exp.en)} record. Two refusals make its food high risk.`, `يُسجَّل الرفض في سجل ${exp.ar}. ورفضان يجعلان أغذيته عالية الخطورة.`)
-    : b(`A refusal goes on ${owns(exp.en)} record, shown on its next files.`, `يُسجَّل الرفض في سجل ${exp.ar}، ويظهر في ملفاته التالية.`);
+    ? renderBi(msg("agency.refusalRecordWords.1", { exp: { text: exp, owns: true } }))
+    : renderBi(msg("agency.refusalRecordWords.2", { exp: { text: exp, owns: true } }));
 }
 /** How often the agency refused the supplier's consignments. */
 export const refusedTimesWords = (n: number): Bi => b(`Refused by you ${n === 1 ? "once" : `${countOf("time", n).en}`}`, `رفضتم شحناته ${arN(n, ["مرة واحدة", "مرتين", "مرات", "مرة"])}`);
 /** When a measure was lifted, and by which circular. */
 export const liftedWords = (lifted: NonNullable<Measure["lifted"]>): Bi => lifted.circular
   ? b(`lifted by ${lifted.circular.ref}, ${fmtDate(lifted.circular.issued ?? lifted.at, "en")}`, `رُفع بالتعميم ${lifted.circular.ref}، ${fmtDate(lifted.circular.issued ?? lifted.at, "ar")}`)
-  : b(`lifted ${fmtDate(lifted.at, "en")}`, `رُفع ${fmtDate(lifted.at, "ar")}`);
+  : fragment(msg("agency.liftedWords.1", { at: { date: lifted.at } }));
 
 /** The days the agency waits before its backstop: set, or the default. */
-export const backstopSetWords = (days: number, dflt: number): Bi => b(`Set to ${days}. Clear it to go back to ${dflt}.`, `محدَّد بـ${days}. امسحوه للعودة إلى ${dflt}.`);
-export const backstopDefaultWords = (dflt: number): Bi => b(`Not set: ${countOf("day", dflt).en}.`, `غير محدَّد: ${countOf("day", dflt).ar}.`);
+export const backstopSetWords = (days: number, dflt: number): Bi => renderBi(msg("agency.backstopSetWords.1", { days: { code: `${days}` }, dflt: { code: `${dflt}` } }));
+export const backstopDefaultWords = (dflt: number): Bi => renderBi(msg("agency.backstopDefaultWords.1", { count: counted("day", dflt) }));
 /** The terms of sale, with their named place. */
-export const termsOfSaleWords = (terms: Bi): Bi => b(`Terms of sale: ${terms.en}`, `شروط البيع: ${terms.ar}`);
+export const termsOfSaleWords = (terms: Bi): Bi => renderBi(msg("agency.termsOfSaleWords.1", { terms: { text: terms } }));

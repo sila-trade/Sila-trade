@@ -142,12 +142,12 @@ export function askedItemLine(st: Pick<State, "orgs" | "docs">, s: Shipment, it:
   const d = !open && it.doc ? st.docs[it.doc] : undefined, fem = arFem(it.label.ar);
   if (d) return d.addedFor === org.id
     // the importer or its broker added it, as it had it from this party outside Sila
-    ? b(`Added by ${short(st, d.submittedBy).en} ${fmtDate(d.at, "en")}, as received outside Sila`, `${fem ? "أضافها" : "أضافه"} ${short(st, d.submittedBy).ar} في ${fmtDate(d.at, "ar")} ${fem ? "كما استلمها" : "كما استلمه"} خارج صلة`)
+    ? renderBi(msg("link.askedItemLine.2", { fem: { key: fem ? "yes" : "no" }, submittedBy: { text: short(st, d.submittedBy) }, at: { date: d.at } }))
     // (the verb agrees with the document's Arabic name: «الفاتورة التجارية · أُرسلت»)
     // a credit's new version that amends it, by its bank: amended, not corrected (UCP 600 Art. 10)
-    : d.amendment ? b(`Amended ${fmtDate(d.at, "en")}${d.number ? ` · ${d.number}` : ""}`, `${fem ? "عُدّلت" : "عُدّل"} ${fmtDate(d.at, "ar")}${d.number ? ` · ${d.number}` : ""}`)
-    : d.version > 1 ? b(`Corrected ${fmtDate(d.at, "en")}${d.number ? ` · ${d.number}` : ""}`, `${fem ? "صُحّحت" : "صُحّح"} ${fmtDate(d.at, "ar")}${d.number ? ` · ${d.number}` : ""}`)
-    : b(`Sent ${fmtDate(d.at, "en")}${d.number ? ` · ${d.number}` : ""}`, `${fem ? "أُرسلت" : "أُرسل"} ${fmtDate(d.at, "ar")}${d.number ? ` · ${d.number}` : ""}`);
+    : d.amendment ? renderBi(msg("link.askedItemLine.3", { fem: { key: fem ? "yes" : "no" }, at: { date: d.at }, number: { code: d.number ? `${d.number}` : "" } }))
+    : d.version > 1 ? renderBi(msg("link.askedItemLine.4", { fem: { key: fem ? "yes" : "no" }, at: { date: d.at }, number: { code: d.number ? `${d.number}` : "" } }))
+    : renderBi(msg("link.askedItemLine.5", { fem: { key: fem ? "yes" : "no" }, at: { date: d.at }, number: { code: d.number ? `${d.number}` : "" } }));
   // one the letter of credit calls for: presented to the bank, by the last day to present
   if (it.addedBy === "credit") return b(`For the letter of credit ${creditOf(st, s)?.ref ?? ""}${it.dueAt ? ` · present by ${fmtDate(it.dueAt, "en")} (${relDays(it.dueAt, "en", now)})` : ""}`, `للاعتماد المستندي ${creditOf(st, s)?.ref ?? ""}${it.dueAt ? ` · يُقدَّم بحلول ${fmtDate(it.dueAt, "ar")} (${relDays(it.dueAt, "ar", now)})` : ""}`);
   // asked of a bank: when, not the importer's own milestone
@@ -278,7 +278,7 @@ export function forwarderSendsLine(st: Pick<State, "orgs" | "docs">, s: Shipment
   // (sent, where the seller may not open it, its view holding the row's state without the document: the declaration at
   // the first point of entry is the broker's and customs'; manual run 8, M125, read "Asked of your forwarder" for one in)
   if (!d && it.state !== "to_submit") return renderBi(msg("row.fwdSent", { name: { text: fwd } }));
-  return d ? b(`Sent by ${fwd.en} ${fmtDate(d.at, "en")}${d.number ? ` · ${d.number}` : ""}`, `أرسله ${fwd.ar} في ${fmtDate(d.at, "ar")}${d.number ? ` · ${d.number}` : ""}`)
+  return d ? renderBi(msg("link.forwarderSendsLine.2", { fwd: { text: fwd }, at: { date: d.at }, number: { code: d.number ? `${d.number}` : "" } }))
     : renderBi(msg("link.forwarderSendsLine.1", { fwd: { text: fwd } }));
 }
 
@@ -314,7 +314,7 @@ export function releasedDocWords(st: Pick<State, "orgs">, s: Shipment, d: Doc, f
       // day its bank sent it did, a day after it issued it; review after batch AC, D316)
       : by && d.date ? b(`${d.number ? "issued" : "Issued"} by ${by.en} on ${fmtDate(d.date, "en")} · sent ${when.en}`, `أصدرها ${partAr(s, d.issuer, st.orgs[d.issuer!]?.kind)} ${by.ar} في ${fmtDate(d.date, "ar")} · تاريخ الإرسال ${when.ar}`)
       : by ? b(`${d.number ? "issued" : "Issued"} by ${by.en} · sent ${when.en}`, `أصدرها ${partAr(s, d.issuer, st.orgs[d.issuer!]?.kind)} ${by.ar} · تاريخ الإرسال ${when.ar}`)
-      : b(`${d.number ? "sent" : "Sent"} ${when.en}`, `تاريخ الإرسال ${when.ar}`),
+      : fragment(msg("link.releasedDocWords.2", { number: { key: d.number ? "yes" : "no" }, when: { text: when } })),
     // sent back to its sender for correction: this copy is the one being put right
     returned: s.checklist.some((i) => i.doc === d.id && i.state === "needs_correction") ? renderBi(msg("link.releasedDocWords.1", { submittedBy: { text: short(st, d.submittedBy) } })) : undefined,
     // the credit, to its beneficiary: a copy for reference; the operative one is what its own bank advised (UCP 600, Art. 9)
@@ -380,7 +380,7 @@ export function draftCheckWords(st: State, s: Shipment, org: string) {
       const figures = (f: (k: "packages" | "grossKg") => number, kinds: readonly ("packages" | "grossKg")[]) => listBi(kinds.map((k) => b(en(k, f(k)), ar(k, f(k)))));
       const theirs = listBi(docs.map((x, i) => {
         const said = figures((k) => sum(x.d, k), x.ks);
-        return b(`${i ? "" : "your "}${lowerFirst(docOn(s, x.d.type, "short").en)} ${x.d.number} states ${said.en}`, `في ${docOn(s, x.d.type, "short").ar} ${x.d.number} لديكم ${said.ar}`);
+        return fragment(msg("link.draftCheckWords.3", { i: { key: i ? "yes" : "no" }, type: { docType: x.d.type, short: true }, number: { code: `${x.d.number}` }, said: { text: said } }), { st, s });
       }));
       const draft = figures((k) => bill[k], ks);
       return [renderBi(msg("link.draftCheckWords.1", { draft: { text: draft }, theirs: { text: theirs } }))];

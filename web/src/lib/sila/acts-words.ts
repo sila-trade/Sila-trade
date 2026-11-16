@@ -94,7 +94,7 @@ export function advanceWords(st: Pick<State, "orgs" | "docs">, s: Shipment) {
     // (what each confirm asks, never a bare "Confirm": RUN-PLAN D420, D427)
     askPaid: renderBi(msg("acts.advanceWords.4", { seller: { text: seller } })),
     askReceived: b(`Is ${owns(imp.en)} payment in your account? ${imp.en} is told, and you are asked for your shipping documents.`, `هل وصلت دفعة ${imp.ar} إلى حسابكم؟ يُبلَّغ المستورد بذلك، وتُطلب منكم مستندات الشحن.`),
-    where: d ? b(`${imp.en} sent its bank's transfer confirmation${d.number ? ` ${d.number}` : ""} on ${fmtDate(d.at, "en")}. ${after.en}`, `أرسل المستورد ${imp.ar} تأكيد التحويل من بنكه${d.number ? ` ${d.number}` : ""} في ${fmtDate(d.at, "ar")}. ${after.ar}`)
+    where: d ? fragment(msg("acts.advanceWords.6", { imp: { text: imp }, number: { code: d.number ? `${d.number}` : "" }, at: { date: d.at }, after: { text: after } }))
       : s.advanceSent ? fragment(msg("acts.advanceWords.5", { imp: { text: imp }, on: { date: s.advanceSent.on }, after: { text: after } })) : after,
   };
 }

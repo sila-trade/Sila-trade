@@ -1,4 +1,4 @@
-import { countOf, msg, renderBi } from "./msg";
+import { countOf, msg, renderBi, fragment, counted } from "./msg";
 import { type Bi, arN, listIn } from "../i18n";
 import { HOME } from "./home";
 import { ARCHIVED, docOn, itemsNamed } from "./catalog";
@@ -23,12 +23,12 @@ export const orderOnly = (held: string[]) => held.length > 0 && held.every((x) =
 export function declarationStatusWords(s: Shipment, { licensed, held, toPrepare, approver }: { licensed: boolean; held: string[]; toPrepare: number; approver?: Bi }): Bi | undefined {
   const d = s.declaration;
   if (d.state === "not_ready" || d.state === "draft") {
-    if (!licensed) { const n = approver ?? b("a licensed broker", "مخلّص مرخّص"); return b(`Waiting for ${n.en} to approve and sign`, `بانتظار اعتماد ${n.ar} وتوقيعه`); }
+    if (!licensed) { const n = approver ?? b("a licensed broker", "مخلّص مرخّص"); return renderBi(msg("broker.declarationStatusWords.1", { n: { text: n } })); }
     // (the delivery order named only when nothing else holds it: never "once the delivery order is in" while documents
     // are still to come, run I)
     return orderOnly(held) ? b("Approve and sign once the delivery order is in", "اعتمدوه ووقّعوه بعد ورود إذن التسليم")
       : held.length ? b("Not ready to sign yet", "لا يوقَّع بعد")
-      : !toPrepare ? b("Ready for you to approve and sign", "جاهز لاعتمادكم وتوقيعكم") : b(`Ready to sign once ${toPrepare} more ${toPrepare === 1 ? "is" : "are"} in`, `جاهز للتوقيع بعد اكتمال ${toPrepare}`);
+      : !toPrepare ? b("Ready for you to approve and sign", "جاهز لاعتمادكم وتوقيعكم") : renderBi(msg("broker.declarationStatusWords.2", { toPrepare: { key: (toPrepare === 1) ? "yes" : "no" }, toPrepare2: { code: `${toPrepare}` } }));
   }
   // filed: the last step says so, with the customs system's number
   return d.state === "approved" ? b("Approved. File it in the customs system, then record its number here", "معتمد. قدّموه في النظام الجمركي ثم سجّلوا رقمه هنا") : undefined;
@@ -46,13 +46,13 @@ export const deliveryOrderFirstWords = (st: Pick<State, "docs" | "orgs">, s: Pic
 export const releaseByImporterWords = (): Bi => b("Once customs releases the goods, the importer marks it.", "حين تفرج الجمارك عن البضاعة يسجّل المستورد ذلك.");
 
 /** Without the licence: the sheet goes to the brokerage's licensed brokers, who are told. */
-export const onlyLicensedWords = (approver?: Bi): Bi => b(`Only a licensed broker approves and signs it${approver ? `: ${approver.en} has been told` : ""}.`, `لا يعتمده ويوقّعه إلا مخلّص مرخّص${approver ? `، وقد أُبلغ ${approver.ar}` : ""}.`);
+export const onlyLicensedWords = (approver?: Bi): Bi => renderBi(msg("broker.onlyLicensedWords.1", { approver: { text: approver ?? { en: "", ar: "" } }, approver2: { key: approver ? "yes" : "no" } }));
 
 /** The filing package: one PDF to attach in the customs system, its checks, and each document on its own. */
 export const filingPackageWords = (st: Pick<State, "orgs" | "docs">, s: Shipment, { attached, passed, toNote }: { attached: number; passed: number; toNote: number }) => ({
   sub: b(`One PDF to attach in the customs system: the check report, the values and the ${attached === 1 ? "signed document" : `${attached} signed documents`}.`, `ملف PDF واحد يُرفق في النظام الجمركي: تقرير الفحص والقيم ${attached === 1 ? "والمستند الموقّع" : `والمستندات الموقّعة (${attached})`}.`),
-  passed: toNote ? b(`${passed} passed`, `${passed} اجتازت`) : b(`All ${passed} passed`, `اجتازت كلها (${passed})`),
-  each: b(`Or attach each document on its own (${attached})`, `أو أرفقوا كل مستند على حدة (${attached})`),
+  passed: toNote ? fragment(msg("broker.filingPackageWords.1", { passed: { code: `${passed}` } })) : renderBi(msg("broker.filingPackageWords.2", { passed: { code: `${passed}` } })),
+  each: renderBi(msg("broker.filingPackageWords.3", { attached: { code: `${attached}` } })),
   // (the document by its id, named as the file names it, in its place in the sentence: "Save the commercial invoice",
   // never "Save Commercial invoice"; manual run 6, M97)
   save: (d: { id: string }) => renderBi(msg("sheet.saveDoc", { doc: { doc: d.id } }), { s, st }),
@@ -60,20 +60,20 @@ export const filingPackageWords = (st: Pick<State, "orgs" | "docs">, s: Shipment
   inPackage: b("Printed in the filing package", "مطبوع في حزمة الإيداع") });
 
 /** The broker signs the declaration it approves. */
-export const approveTitle = (s: Pick<Shipment, "id">): Bi => b(`Approve the declaration for ${s.id}`, `اعتماد البيان للملف ${s.id}`);
+export const approveTitle = (s: Pick<Shipment, "id">): Bi => renderBi(msg("broker.approveTitle.1", { id: { code: `${s.id}` } }));
 
 /** A shipment a client asked the brokerage to take on, opened before it answers (asked-of-you.tsx): in its requests. */
 export const askedOfYouWords = (id: string) => ({
-  title: b(`Shipment ${id} waits for your answer`, `الشحنة ${id} بانتظار ردّكم`),
+  title: renderBi(msg("broker.askedOfYouWords.1", { id: { code: `${id}` } })),
   sub: b("Your client asked you to take it on. Accept it in your requests to open its file.", "طلب منكم عميلكم تولّيها. اقبلوها في طلباتكم لتفتحوا ملفها."),
   open: b("Open your requests", "افتحوا طلباتكم") });
 
 /** A client's past files, folded; who issues a document; when it is due (the relative day as the reader reads it). */
-export const pastFilesWords = (n: number): Bi => b(`Past files · ${n}`, `الملفات السابقة · ${n}`);
-export const issuedByWords = (org: Bi): Bi => b(`issued by ${org.en}`, `تصدره ${org.ar}`);
-export const dueWords = (when: Bi): Bi => b(`due ${when.en}`, `الموعد ${when.ar}`);
+export const pastFilesWords = (n: number): Bi => renderBi(msg("broker.pastFilesWords.1", { n: { code: `${n}` } }));
+export const issuedByWords = (org: Bi): Bi => fragment(msg("broker.issuedByWords.1", { v: { text: org } }));
+export const dueWords = (when: Bi): Bi => fragment(msg("broker.dueWords.1", { when: { text: when } }));
 /** The customs system's printout the declaration number was taken from. */
-export const printoutWords = (name: string): Bi => b(`Printout: ${name}`, `المطبوع: ${name}`);
+export const printoutWords = (name: string): Bi => renderBi(msg("broker.printoutWords.1", { same: { code: `${name}` } }));
 /** The estimated duty column, in the home currency. */
 export const dutyEstWords = (): Bi => b(`Duty, est. (${HOME.currency.code})`, `الرسوم التقديرية (${HOME.currency.ar})`);
 /** A tariff code the brokerage used on earlier files. */
@@ -81,14 +81,13 @@ export const usedBeforeWords = (n: number): Bi => b(`used on ${countOf("earlierF
 
 /** The filing package: one PDF with the check report, the values and the signed documents. */
 export const packageIntroWords = (n: number): Bi => b(`The check report, the declaration values and the ${n === 1 ? "signed document" : `${countOf("signedDocument", n).en}`}, as one PDF to attach to the declaration in the customs system.`, `تقرير الفحص وقيم البيان ${n === 1 ? "والمستند الموقّع" : `والمستندات الموقّعة (${n})`}، في ملف PDF واحد يُرفق بالبيان في النظام الجمركي.`);
-export const packageVerifyWords = (host: string): Bi => b(`Each document is signed by the company that sent it and can be verified at ${host} by its number or verification code. The cross-checks compare the documents with each other. They do not certify compliance.`,
-  `كل مستند موقّع من الشركة التي أرسلته، ويمكن التحقق منه على ${host} برقمه أو رمز التحقق. وتقارن المطابقات المستندات ببعضها، ولا تشهد بالمطابقة للقواعد.`);
-export const attachmentOfWords = (i: number, n: number): Bi => b(`Attachment ${i} of ${n}`, `المرفق ${i} من ${n}`);
+export const packageVerifyWords = (host: string): Bi => renderBi(msg("broker.packageVerifyWords.1", { host: { code: `${host}` } }));
+export const attachmentOfWords = (i: number, n: number): Bi => renderBi(msg("broker.attachmentOfWords.1", { i: { code: `${i}` }, n: { code: `${n}` } }));
 /** Who owes what was asked; what a client owes the brokerage; what its declarations stand at. */
-export const waitingOnWords = (org: string): Bi => b(`Waiting on ${org}`, `بانتظار ${org}`);
+export const waitingOnWords = (org: string): Bi => renderBi(msg("broker.waitingOnWords.1", { same: { code: `${org}` } }));
 export const youOweWords = (n: number): Bi => renderBi(msg("label.youOwe", { n: { n } }));
-export const stillNeededDocsWords = (n: number): Bi => b(`${countOf("document", n).en} still needed`, `مطلوب بعد: ${countOf("document", n).ar}`);
-export const preparedApprovedWords = (prepared: number, approved: number): Bi => b(`${prepared} prepared · ${approved} approved`, `${prepared} معدّة · ${approved} معتمدة`);
+export const stillNeededDocsWords = (n: number): Bi => fragment(msg("broker.stillNeededDocsWords.1", { count: counted("document", n) }));
+export const preparedApprovedWords = (prepared: number, approved: number): Bi => fragment(msg("broker.preparedApprovedWords.1", { prepared: { code: `${prepared}` }, approved: { code: `${approved}` } }));
 
 // The brokerage's desk (app/broker): its client files, and each file's next step on the card.
 /** The broker's next step on a file, in plain words (shown on the desk cards). */
@@ -96,7 +95,7 @@ export function brokerNextStep(s: Shipment, st: State, me: string, now = Date.no
   const k = stage(s);
   const d = s.declaration;
   if (k === "declared") return d.release ? { text: b("Released by customs", "أفرجت الجمارك عن البضاعة"), tone: "ok" }
-    : d.tempNo ? { text: b(`Filed · ${d.tempNo} · mark it released once customs releases it`, `قُدّم · ${d.tempNo} · سجّلوا الإفراج حين تفرج الجمارك عنه`), tone: "mark" }
+    : d.tempNo ? { text: renderBi(msg("broker.brokerNextStep.1", { tempNo: { code: `${d.tempNo}` } })), tone: "mark" }
     : { text: b("Approved · file it in the customs system and record its number", "معتمد · قدّموه في النظام الجمركي وسجّلوا رقمه"), tone: "mark" };
   if (k === "ready") {
     // paid for through the banks: approved once the importer's bank releases the documents to it

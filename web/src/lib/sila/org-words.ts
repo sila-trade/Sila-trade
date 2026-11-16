@@ -49,8 +49,7 @@ export const addressesAtWords = (domain: string): Bi => renderBi(msg("orgWords.t
 export const linkWorksUntilWords = (until: string): Bi => renderBi(msg("orgWords.top.13", { until: { text: day(until) } }));
 /** A link to join, as its makers see it: open until a day (for one domain), or none yet. */
 export const joinLinkWords = (where: string, link?: { until: string; domain?: string }): Bi => link
-  ? b(`Colleagues who open it can request to join ${where}, and a head approves each one. Open until ${day(link.until).en}${link.domain ? `, for addresses at ${link.domain} only` : ""}.`,
-    `من يفتحه من الزملاء يطلب الانضمام إلى ${where}، ويوافق رئيس على كل طلب. يعمل حتى ${day(link.until).ar}${link.domain ? `، للعناوين في ${link.domain} فقط` : ""}.`)
+  ? renderBi(msg("orgWords.joinLinkWords.1", { where: { code: `${where}` }, until: { text: day(link.until) }, domain: { code: link.domain ? `${link.domain}` : "" } }))
   : renderBi(msg("orgWords.top.14", { where: { code: `${where}` } }));
 export const joinShareWords = (where: string, url: string) => ({ title: renderBi(msg("orgWords.top.15", { where: { code: `${where}` } })), chat: renderBi(msg("orgWords.top.16", { where: { code: `${where}` }, url: { code: `${url}` } })) });
 /** Someone who asked to join: when, and from whose link. */

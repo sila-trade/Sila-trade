@@ -32,8 +32,8 @@ export function eblStepWords(st: Pick<State, "orgs">, doc: Doc, x: EblStep, i: n
       : renderBi(msg("ebl.eblStepWords.4", { by: { text: by }, to: { text: to }, ref: { code: `${ref}` } }));
     case "returned": return renderBi(msg("ebl.eblStepWords.5", { by: { text: by }, to: { text: to }, ref: { code: `${ref}` }, note: { code: `${note}` } }));
     case "surrendered": return x.platform
-      ? !x.code ? b(`Surrendered for delivery by ${by.en} to ${x.party ?? ""} on ${x.platform}`, `سلّمها ${by.ar} إلى ${x.party ?? ""} على ${x.platform} لاستلام البضاعة`)
-        : x.code === "RECE" || x.code === "DUPE" ? b(`Surrender received by ${x.party ?? ""} on ${x.platform}`, `استلم ${x.party ?? ""} سند الشحن المُعاد على ${x.platform}`)
+      ? !x.code ? renderBi(msg("ebl.eblStepWords.16", { by: { text: by }, party: { code: `${x.party ?? ""}` }, platform: { code: `${x.platform}` } }))
+        : x.code === "RECE" || x.code === "DUPE" ? renderBi(msg("ebl.eblStepWords.17", { party: { code: `${x.party ?? ""}` }, platform: { code: `${x.platform}` } }))
         : renderBi(msg("ebl.eblStepWords.6", { platform: { code: `${x.platform}` }, code: { text: refusal(x.code) }, to: { text: to } }))
       : x.code === "SREQ" ? renderBi(msg("ebl.eblStepWords.7", { to: { text: to } }))
       : x.code === "SURR" ? fragment(msg("ebl.eblStepWords.8", { by: { text: by } }))
@@ -45,9 +45,9 @@ export function eblStepWords(st: Pick<State, "orgs">, doc: Doc, x: EblStep, i: n
       : renderBi(msg("ebl.eblStepWords.14", { by: { text: by, owns: true } }));
     case "amended": return renderBi(msg("ebl.eblStepWords.15", { by: { text: by }, note: { code: `${note}` } }));
     case "received": return b(`Received by ${to.en} from ${x.platform ?? "another platform"}`, `استلمها ${to.ar} من ${x.platform ?? "منصة أخرى"}`);
-    case "transferred": return !x.code ? b(`Sent by ${by.en} to ${x.party ?? ""} on ${x.platform ?? ""}`, `أرسلها ${by.ar} إلى ${x.party ?? ""} على ${x.platform ?? ""}`)
-      : x.code === "RECE" || x.code === "DUPE" ? b(`Received by ${x.party ?? ""} on ${x.platform ?? ""}`, `استلمها ${x.party ?? ""} على ${x.platform ?? ""}`)
-      : b(`Not taken by ${x.platform ?? ""}: ${refusal(x.code).en}. Back with ${to.en}`, `لم تقبلها ${x.platform ?? ""}: ${refusal(x.code).ar}، عادت إلى ${to.ar}`);
+    case "transferred": return !x.code ? renderBi(msg("ebl.eblStepWords.18", { by: { text: by }, party: { code: `${x.party ?? ""}` }, platform: { code: `${x.platform ?? ""}` } }))
+      : x.code === "RECE" || x.code === "DUPE" ? renderBi(msg("ebl.eblStepWords.19", { party: { code: `${x.party ?? ""}` }, platform: { code: `${x.platform ?? ""}` } }))
+      : renderBi(msg("ebl.eblStepWords.20", { platform: { code: `${x.platform ?? ""}` }, code: { text: refusal(x.code) }, to: { text: to } }));
   }
 }
 
@@ -122,17 +122,17 @@ export function toIssueWords(st: Pick<State, "orgs">, s: Pick<Shipment, "exporte
   const ebl = s.billKind === "ebl" ? b(" · eBL", " · سند شحن إلكتروني") : b("", "");
   const st8 = s.bl?.state && !s.bl.doc ? (s.bl.state === "approved" ? b("draft approved", "المسودة معتمدة") : s.bl.state === "checking" ? b("draft with the shipper", "المسودة لدى الشاحن")
     : s.bl.state === "changes" ? b("changes asked by the shipper", "طلب الشاحن تعديلات") : b("draft", "مسودة")) : undefined;
-  return b(`Shipper ${shipper.en}${ebl.en}${st8 ? ` · ${st8.en}` : ""}`, `الشاحن ${shipper.ar}${ebl.ar}${st8 ? ` · ${st8.ar}` : ""}`);
+  return renderBi(msg("ebl.toIssueWords.1", { shipper: { text: shipper }, ebl: { text: ebl }, st8: { text: st8 ?? { en: "", ar: "" } }, st82: { key: st8 ? "yes" : "no" } }));
 }
 /** Where an issued eBL is now: with its holder, being surrendered, surrendered, switched to paper, or on another platform. */
 export function eblWhereWords(st: Pick<State, "orgs">, e: NonNullable<Doc["ebl"]>): Bi {
   const n = (id?: string) => nameOf(st, id ?? "");
   if (e.state === "active") return fragment(msg("ebl.eblWhereWords.1", { holder: { text: n(e.holder) } }));
   if (e.state === "surrendering") { const to = n(e.ask?.to ?? e.carrier), paper = e.ask?.why === "paper";
-    return b(`with ${n(e.holder).en}, ${paper ? "paper originals" : "surrender"} asked of ${to.en}`, `لدى ${n(e.holder).ar}، ${paper ? "طُلبت أصول ورقية" : "طُلب التسليم"} من ${to.ar}`); }
+    return fragment(msg("ebl.eblWhereWords.3", { paper: { key: paper ? "yes" : "no" }, holder: { text: n(e.holder) }, to: { text: to } })); }
   if (e.state === "surrendered") return fragment(msg("ebl.eblWhereWords.2", { holder: { text: n(e.holder) } }));
   return e.state === "paper" ? b("switched to paper", "حُوّلت إلى ورقية") : b("on another platform", "على منصة أخرى");
 }
 /** An eBL in the importer's documents: who issued it (or the platform it came from), and the vessel. */
-export const issuedByVesselWords = (issuer: string, vessel?: string): Bi => b(`Issued by ${issuer} · ${vessel ?? ""}`, `أصدرها ${issuer} · ${vessel ?? ""}`);
-export const fromPlatformVesselWords = (platform: string, vessel?: string): Bi => b(`From ${platform} · ${vessel ?? ""}`, `من ${platform} · ${vessel ?? ""}`);
+export const issuedByVesselWords = (issuer: string, vessel?: string): Bi => renderBi(msg("ebl.issuedByVesselWords.1", { issuer: { code: `${issuer}` }, vessel: { code: `${vessel ?? ""}` } }));
+export const fromPlatformVesselWords = (platform: string, vessel?: string): Bi => renderBi(msg("ebl.fromPlatformVesselWords.1", { platform: { code: `${platform}` }, vessel: { code: `${vessel ?? ""}` } }));

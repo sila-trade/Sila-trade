@@ -1,3 +1,4 @@
+import { msg, renderBi, fragment } from "./msg";
 import { fmtAmount, fmtDate, fmtNum, fmtPrice } from "../format";
 import { type Bi, listIn, lowerFirst, unitIn } from "../i18n";
 import { COUNTRY, docOn, POSTS, CARRIAGE_TYPES, travelsBy } from "./catalog";
@@ -48,11 +49,10 @@ export function creditDetails(st: Pick<State, "docs" | "orgs" | "papers">, s: Sh
       `${l.desc.ar}${hs ? ` · رمز ${hs}` : ""} · ${n(l.qty).ar} ${unitIn(l.unit, "ar")} بسعر ${cur} ${price(l.unitPrice).ar}${o ? ` · المنشأ ${o.ar}` : ""}`) });
   });
   const term = termOf(st, s);
-  if (term) rows.push({ k: b("Delivery terms", "شرط التسليم"), v: b(`${term} (Incoterms 2020)`, `${term} (إنكوترمز 2020)`) });
+  if (term) rows.push({ k: b("Delivery terms", "شرط التسليم"), v: fragment(msg("credit.creditDetails.2", { term: { code: `${term}` } })) });
   const from = country(s.origin.from ?? s.origin.country), to = POSTS[s.post]?.name;
   // with the day the goods are planned to leave: the latest shipment date the applicant gives falls on or after it
-  rows.push({ k: b("Shipment", "الشحن"), v: b(`${travelsBy(s).en}${from ? `, from ${from.en}` : ""}${to ? ` to ${to.en}` : ""}${s.etd ? `, leaving ${fmtDate(s.etd, "en")}` : ""}`,
-    `${travelsBy(s).ar}${from ? `، من ${from.ar}` : ""}${to ? ` إلى ${to.ar}` : ""}${s.etd ? `، المغادرة ${fmtDate(s.etd, "ar")}` : ""}`) });
+  rows.push({ k: b("Shipment", "الشحن"), v: fragment(msg("credit.creditDetails.3", { travelsBy: { text: travelsBy(s) }, from: { text: from ?? { en: "", ar: "" } }, to: { text: to ?? { en: "", ar: "" } }, etd: { date: s.etd }, to2: { key: to ? "yes" : "no" }, from2: { key: from ? "yes" : "no" } })) });
   // the insurance, where the credit carries no insurance document: the applicant's own cover, or the seller's risk to
   // the destination under the D rules
   const t = termsOf(term);
@@ -63,10 +63,10 @@ export function creditDetails(st: Pick<State, "docs" | "orgs" | "papers">, s: Sh
     : (() => {
       const who = b(imp?.short.en ?? "the applicant", imp?.short.ar ?? "طالب الاعتماد"), bk = s.bank ? st.orgs[s.bank]?.short : undefined;
       if (s.financing?.kind === "murabaha") return bk
-        ? b(`By ${who.en} for ${bk.en}, while the bank owns the goods`, `على ${who.ar} لصالح ${bk.ar} ما دام البنك يملك البضاعة`)
-        : b(`By ${who.en} for the bank, while it owns the goods`, `على ${who.ar} لصالح البنك ما دام يملك البضاعة`);
-      return bk ? b(`By ${who.en}; the policy to ${bk.en}, in its favour`, `على ${who.ar}، وتُقدَّم الوثيقة إلى ${bk.ar} لصالحه`)
-        : b(`By ${who.en}; the policy to its bank, in the bank's favour`, `على ${who.ar}، وتُقدَّم الوثيقة إلى بنكه لصالحه`);
+        ? renderBi(msg("credit.creditDetails.4", { who: { text: who }, bk: { text: bk } }))
+        : renderBi(msg("credit.creditDetails.5", { who: { text: who } }));
+      return bk ? renderBi(msg("credit.creditDetails.6", { who: { text: who }, bk: { text: bk } }))
+        : renderBi(msg("credit.creditDetails.7", { who: { text: who } }));
     })() });
   // what the credit usually calls for from the beneficiary, presented after shipment (the applicant ticks them on its
   // bank's form), each with its term: the transport document made out to the issuing bank, which so holds the goods
@@ -86,7 +86,7 @@ export function creditDetails(st: Pick<State, "docs" | "orgs" | "papers">, s: Sh
         return b(listIn([`${name.en} to the order of ${bank.en}`, paid?.en, notify.en].filter(Boolean), "en", { and: false }), listIn([`${name.ar} لأمر ${bank.ar}`, paid?.ar, notify.ar].filter(Boolean), "ar", { and: false }));
       })()
       : b(`${name.en} consigned to ${bank.en}, ${imp?.short.en ?? "the applicant"} notified`, `${name.ar} باسم ${bank.ar} مرسلاً إليه، مع إخطار ${imp?.short.ar ?? "طالب الاعتماد"}`);
-    if (d === "INSCERT") return b(`${name.en} for at least 110% of the ${rule || "CIF"} value`, `${name.ar} بما لا يقل عن 110% من قيمة ${rule || "CIF"}`);
+    if (d === "INSCERT") return fragment(msg("credit.creditDetails.8", { v: { text: name }, cIF: { code: `${rule || "CIF"}` } }));
     // the commercial invoice giving what stands for the certificate of origin and the packing list at customs (Customs
     // Instruction 43/2024), but what the credit calls for itself
     if (d === "INV") {
