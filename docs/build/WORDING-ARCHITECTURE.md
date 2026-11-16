@@ -156,3 +156,6 @@ they are; the catalogue changes where the words come from, not what the rules de
   sentences remain.
 - 16 November: engine.ts's tariff, credit and origin sentences (D759): 14 messages, read as before. 2,295 messages are
   marked `moved`; 683 hand-composed sentences remain.
+- 16 November: engine.ts's joined findings (D760): `said.items` and `said.itemsMore` say things one after another, the
+  list joining them in the reader's language ("; " or "؛ "), so no check joins its findings by hand; nine summary lines
+  are messages. 2,295 messages are marked `moved`; 676 hand-composed sentences remain.

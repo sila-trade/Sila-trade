@@ -2868,6 +2868,18 @@ export const MESSAGES = {
   "engine.origin.producerNeed": { en: "Names its producer in {at}", ar: "تذكر منتِجها في {at}", p: { at: "text" } },
   "engine.origin.producerAbroad": { en: "{producer} is a company in {at}", ar: "{producer} شركة في {at}", p: { producer: "text", at: "text" } },
   "engine.origin.freeZone": { en: "{who} is in the {zone}", ar: "{who} في {zone}", p: { who: "text", zone: "text" } },
+  // (things said one after another: the list joins them, "; " or ". ", in the reader's language)
+  "said.items": { en: "{items}", ar: "{items}", p: { items: "list" } },
+  "said.itemsMore": { en: "{items}{more, select, none {} other {; and {more} more}}", ar: "{items}{more, select, none {} other {؛ و{more} أخرى}}", p: { items: "list", more: "code" } },
+  "engine.health.pass": { en: "{number}{has, select, yes {: batches {batches}} other {}}{left, select, yes {; issued before the goods left} other {}}", ar: "{number}{has, select, yes {: التشغيلات {batches}} other {}}{left, select, yes {؛ صدرت قبل خروج البضاعة} other {}}", p: { number: "code", has: "key", batches: "list", left: "key" } },
+  "engine.batches": { en: "Batches {batches}", ar: "التشغيلات {batches}", p: { batches: "list" } },
+  "engine.transfer.sent": { en: "{cur} {total}{account, select, none {} other { to {account}}}", ar: "{cur} {total}{account, select, none {} other { إلى {account}}}", p: { cur: "code", total: "code", account: "code" } },
+  "engine.maker.gaps": { en: "The Ministry of Health releases medical, health and cosmetic products on an invoice that gives {gaps}", ar: "تُفرج وزارة الصحة عن المنتجات الطبية والصحية ومستحضرات التجميل على فاتورة تذكر {gaps}", p: { gaps: "list" } },
+  "engine.maker.batches": { en: "{maker}; batches {batches}", ar: "{maker}؛ التشغيلات {batches}", p: { maker: "code", batches: "list" } },
+  "engine.inspection.bad": { en: "{name} {number}: {bad}", ar: "{name} {number}: {bad}", p: { name: "docType", number: "code", bad: "list" } },
+  "engine.proforma.agreed": { en: "{items}: the importer confirmed the change was agreed, {at}", ar: "{items}: أكّد المستورد أن التغيير متفق عليه، {at}", p: { items: "list", at: "date" } },
+  "engine.reuse.none": { en: "None of the {n, plural, one {# document} other {# documents}} is on another file", ar: "لا يظهر أيٌّ من المستندات ({n}) في ملف آخر", p: { n: "n" } },
+  "engine.credit.good": { en: "{items}{waiting, select, invoice {; waiting for the invoice} transport {; waiting for the transport document} other {}}", ar: "{items}{waiting, select, invoice {؛ بانتظار الفاتورة} transport {؛ بانتظار مستند النقل} other {}}", p: { items: "list", waiting: "key" } },
 
   // ---------------------------------------------------------------- bank-words.ts, as it says each
   "bank.originalsWords.1": { en: ". Originals sent by {courier} on {at}", ar: "، وأُرسلت الأصول عبر {courier} {at}", p: { courier: "code", at: "date" }, moved: true },

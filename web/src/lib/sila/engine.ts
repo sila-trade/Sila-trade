@@ -8,7 +8,7 @@ import { clock, demoHash, digest, eblOn, fabricating, newId } from "./env";
 import { ORIGINALS_BILLS, agentName, agentRole, docRef, hasAgent, eblBill, HOUSE_BILLS, approvedBody, APPROVED_BODIES, CARRIAGE_TYPES, TITLE_BILLS, SEA_BILLS, LADING_DOCS, transportRow, transportRowType, transportDocType, COUNTRY, DOC, docOn, entryKind, GCC, GMARK_LIST2, GOODS, incotermOf, MEAT_HS, nthOf, onList, originGroup, PAPER_TYPES, POSTS, RULES, sellerCarries, termsOf, TRANSPORT_ITEMS } from "./catalog";
 import { agencyName, agencyRef, barredBy, dutyLine, hasRate, type KwLine, lineName, lineOf, nameFileGoods, tariffLines, tariffReady, toKwd } from "./tariff";
 import type { BlForm, BlKind, Check, ChecklistItem, Collection, Doc, DocType, Goods, ItemState, LedgerEvent, Line, Measure, Milestone, Mode, Org, Originals, Payment, Request, Rule, Shipment, Stage, State } from "./types";
-import { listBi, lowerFirst, noStop, upperFirst, listIn, unitIn } from "../i18n";
+import { listBi, lowerFirst, noStop, listIn, unitIn } from "../i18n";
 import { dayStart, fmtAmount, fmtDate, fmtPrice, kwDay, kwDays, minorUnits } from "../format";
 import { authorityOf, BODY, BODY_BY_KGAC, type BodyId, bodyName, type Cite, cite, citeText, goodsOfNumber, isFoodBy, numbersOf } from "./law";
 import { agenciesNamed, type FileFacts, fileMeets, linesMeeting, meets, readsLines } from "./regulation/trigger";
@@ -1601,8 +1601,8 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
       if (early) { const w = it(); bad.push(fragment(msg("engine.runChecks.14", { w: { text: w }, date: { date: hc.date! }, made: { date: made! }, w2: { key: w.ar ? "yes" : "no" } }))); }
       if (leftOut.length) { const w = it(); bad.push(b(`${w.en} doesn't name ${batchWord(leftOut.length).en} ${listIn(leftOut, "en", { and: false })} on ${batched.en}`, `${w.ar ? `${w.ar} ` : ""}لا تذكر ${batchWord(leftOut.length).ar} ${listIn(leftOut, "ar", { and: false })} المذكورة في ${batched.ar}`)); }
       if (packed.length && named.length || left || early) checks.push({ key: "certificate-goods", label: b("Health certificate is for these goods", "الشهادة الصحية لهذه البضاعة"), state: bad.length ? "fail" : "pass",
-        detail: bad.length ? b(bad.map((x) => x.en).join("; "), bad.map((x) => x.ar).join("؛ "))
-          : b(`${hc.number}${named.length ? `: batches ${listIn(named, "en", { and: false })}` : ""}${left ? `; issued before the goods left` : ""}`, `${hc.number}${named.length ? `: التشغيلات ${listIn(named, "ar", { and: false })}` : ""}${left ? `؛ صدرت قبل خروج البضاعة` : ""}`),
+        detail: bad.length ? fragment(msg("said.items", { items: { list: bad.map((x) => ({ text: x })), join: "semi" } }))
+          : fragment(msg("engine.health.pass", { number: { code: hc.number ?? "" }, has: { key: named.length ? "yes" : "no" }, batches: { list: named.map((x) => ({ code: x })), join: "bare" }, left: { key: left ? "yes" : "no" } })),
         docs: [hc.id] });
     }
   }
@@ -1623,7 +1623,7 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
         ...(other.length ? [b(`the certificate of analysis names ${batchWord(other.length).en} ${list(other, "en")}, not on ${batched.en}`, `تذكر شهادة التحليل ${batchWord(other.length).ar} ${list(other, "ar")}، وليست في ${batched.ar}`)] : []),
       ];
       checks.push({ key: "analysis-batches", label: b("A certificate of analysis for each batch", "شهادة تحليل لكل تشغيلة"), state: bad.length ? "fail" : "pass",
-        detail: bad.length ? b(upperFirst(bad.map((x) => x.en).join("; ")), bad.map((x) => x.ar).join("؛ ")) : b(`Batches ${list(packed, "en")}`, `التشغيلات ${list(packed, "ar")}`),
+        detail: bad.length ? renderBi(msg("said.items", { items: { list: bad.map((x) => ({ text: x })), join: "semi" } })) : renderBi(msg("engine.batches", { batches: { list: packed.map((x) => ({ code: x })), join: "bare" } })),
         docs: coas.map((d) => d.id) });
     }
   }
@@ -1643,8 +1643,8 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
       if (cur && sent && cur !== sent) bad.push(fragment(msg("engine.runChecks.8", { sent: { code: `${sent}` }, cur: { code: `${cur}` } })));
       if (acct(tf.payAccount) && acct(pf.payAccount) && acct(tf.payAccount) !== acct(pf.payAccount)) bad.push(fragment(msg("engine.runChecks.9", { payAccount: { code: `${tf.payAccount}` }, payAccount2: { code: `${pf.payAccount}` } })));
       checks.push({ key, label, state: bad.length ? "warn" : "pass",
-        detail: bad.length ? b(upperFirst(bad.map((x) => x.en).join("; ")), bad.map((x) => x.ar).join("؛ "))
-          : b(`${sent} ${fmt(tf.total ?? 0)}${tf.payAccount ? ` to ${tf.payAccount}` : ""}`, `${sent} ${fmt(tf.total ?? 0)}${tf.payAccount ? ` إلى ${tf.payAccount}` : ""}`),
+        detail: bad.length ? renderBi(msg("said.items", { items: { list: bad.map((x) => ({ text: x })), join: "semi" } }))
+          : fragment(msg("engine.transfer.sent", { cur: { code: sent }, total: { code: fmt(tf.total ?? 0) }, account: { code: tf.payAccount ?? "" } })),
         docs: [tf.id, pf.id] });
     };
     if (s.payment === "advance" && deposit) check("transfer", deposit, b("Transfer went to the proforma's account", "التحويل ذهب إلى حساب الفاتورة المبدئية"));
@@ -1666,8 +1666,8 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
     ];
     checks.push({ key: "invoice-maker", label: b("Invoice names the maker, each batch and its dates", "الفاتورة تذكر الشركة المصنعة وكل تشغيلة وتواريخها"), state: gaps.length ? "warn" : "pass",
       detail: gaps.length
-        ? b(`The Ministry of Health releases medical, health and cosmetic products on an invoice that gives ${listIn(gaps.map((g) => g.en), "en")}`, `تُفرج وزارة الصحة عن المنتجات الطبية والصحية ومستحضرات التجميل على فاتورة تذكر ${listIn(gaps.map((g) => g.ar), "ar")}`)
-        : b(medical.length ? `${maker}; batches ${listIn(medical.map((x) => x.l.batch), "en", { and: false })}` : maker!, medical.length ? `${maker}؛ التشغيلات ${listIn(medical.map((x) => x.l.batch), "ar", { and: false })}` : maker!),
+        ? renderBi(msg("engine.maker.gaps", { gaps: { list: gaps.map((g) => ({ text: g })) } }))
+        : medical.length ? fragment(msg("engine.maker.batches", { maker: { code: maker ?? "" }, batches: { list: medical.map((x) => ({ code: x.l.batch ?? "" })), join: "bare" } })) : b(maker!, maker!),
       docs: [inv.id] });
   }
   // 5g. food in date when it arrives (PAFN Resolution 6/2023 Art. 17, 31): food that runs out before it lands can't be
@@ -1687,7 +1687,7 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
         `لا تذكر قائمة التعبئة تاريخ انتهاء الصلاحية لـ${listIn(undated.map((l) => l.desc.ar), "ar", { and: false })}، وعليها أن تذكره لكل صنف غذائي (${art15.ar})`) : undefined;
       const wrong = [lapsed, missing].filter((x): x is Bi => !!x);
       checks.push({ key: "shelf-life", label: b("Food in date when it arrives", "الأغذية صالحة عند وصولها"), state: wrong.length ? "fail" : "pass",
-        detail: wrong.length ? b(wrong.map((x) => x.en).join(". "), wrong.map((x) => x.ar).join(". "))
+        detail: wrong.length ? fragment(msg("said.items", { items: { list: wrong.map((x) => ({ text: x })), join: "stop" } }))
           : renderBi(msg("engine.runChecks.11", { desc: { text: soonest.desc }, expires: { date: soonest.expires! } })),
         docs: [pl.id] });
     }
@@ -1715,7 +1715,7 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
       const after = !!r.inspectedAt && !!s.etd && kwDay(r.inspectedAt) > kwDay(s.etd);
       const name = docOn(s, "KTIR", "short");
       checks.push({ key: "inspection-report", label: b("Inspection report for these goods, from an approved body", "تقرير فحص لهذه البضاعة من جهة معتمدة"), state: bad.length ? "fail" : after ? "warn" : "pass",
-        detail: bad.length ? b(`${docRef(name, r.number).en}: ${bad.map((x) => x.en).join("; ")}`, `${docRef(name, r.number).ar}: ${bad.map((x) => x.ar).join("؛ ")}`)
+        detail: bad.length ? renderBi(msg("engine.inspection.bad", { name: { docType: "KTIR", short: true }, number: { code: r.number ?? "" }, bad: { list: bad.map((x) => ({ text: x })), join: "semi" } }), { st, s })
           : after ? fragment(msg("engine.runChecks.12", { number: { text: docRef(name, r.number) }, inspectedAt: { date: r.inspectedAt! }, etd: { date: s.etd! } }))
           : b(`${r.number} · ${approvedBody(r.body)}${r.gcc ? ` · GCC conformity certificate ${r.gcc}` : r.ter ? ` · test report ${r.ter.number}` : ""}`, `${r.number} · ${approvedBody(r.body)}${r.gcc ? ` · شهادة مطابقة خليجية ${r.gcc}` : r.ter ? ` · تقرير الاختبار ${r.ter.number}` : ""}`),
         docs: [r.id] });
@@ -1802,7 +1802,7 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
       }
       // what goes back is only what its sender puts right (a quantity, a line); the codes that differ are said too
       const errs = diffs.filter((x) => !x.code), ordered = [...errs, ...diffs.filter((x) => x.code)];
-      const said = (xs: typeof diffs) => { const shown = xs.slice(0, 2), more = xs.length - shown.length; return b(`${shown.map((x) => x.text.en).join("; ")}${more ? `; and ${more} more` : ""}`, `${shown.map((x) => x.text.ar).join("؛ ")}${more ? `؛ و${more} أخرى` : ""}`); };
+      const said = (xs: typeof diffs) => { const shown = xs.slice(0, 2), more = xs.length - shown.length; return fragment(msg("said.itemsMore", { items: { list: shown.map((x) => ({ text: x.text })), join: "semi" }, more: { code: more ? `${more}` : "" } })); };
       const sent = [...new Set(errs.flatMap((x) => [x.doc, ...(x.also ?? [])]))];
       checks.push({ key: "declared", label, state: errs.length ? "fail" : diffs.length ? "warn" : "pass",
         detail: diffs.length ? said(ordered)
@@ -1942,9 +1942,9 @@ export function proformaCheck(st: Pick<State, "docs"> & Partial<Pick<State, "pap
   const ids = invs.map((d) => d.id);
   const agreed = s.priceAgreed && ids.every((id) => s.priceAgreed!.invoices.includes(id)) ? s.priceAgreed : undefined;
   if (said.length && !agreed) return { key: "proforma", label, state: "warn", docs: ids,
-    detail: b(upperFirst(said.map((x) => x.en).join("; ")), said.map((x) => x.ar).join("؛ ")) };
+    detail: renderBi(msg("said.items", { items: { list: said.map((x) => ({ text: x })), join: "semi" } })) };
   if (said.length) return { key: "proforma", label, state: "pass", docs: ids,
-    detail: b(`${upperFirst(said.map((x) => x.en).join("; "))}: the importer confirmed the change was agreed, ${fmtDate(agreed!.at, "en")}`, `${said.map((x) => x.ar).join("؛ ")}: أكّد المستورد أن التغيير متفق عليه، ${fmtDate(agreed!.at, "ar")}`) };
+    detail: renderBi(msg("engine.proforma.agreed", { items: { list: said.map((x) => ({ text: x })), join: "semi" }, at: { date: agreed!.at } })) };
   return { key: "proforma", label, state: "pass", docs: ids, detail: renderBi(msg("engine.proforma.same", { number: { code: pf.number ?? "" } })) };
 }
 
@@ -2062,7 +2062,7 @@ function reuseCheck(st: Pick<State, "docs" | "shipments">, s: Shipment): Check {
       : renderBi(msg("engine.reuseCheck.1", { number: { code: `${d.number}` } })); });
     const rest = mine.filter((d) => !parted.includes(d));
     const alone = !rest.length ? [] : [rest.length === 1 ? fragment(msg("engine.reuseCheck.2", { number: { code: `${rest[0].number}` } }))
-      : b(`None of the ${countOf("document", rest.length).en} is on another file`, `لا يظهر أيٌّ من المستندات (${rest.length}) في ملف آخر`)];
+      : renderBi(msg("engine.reuse.none", { n: { n: rest.length } }))];
     const said = [...lots, ...alone];
     return { key: "duplicate", label, state: "pass", docs: mine.map((d) => d.id),
       detail: b(said.map((x, i) => (i ? lowerFirst(x.en) : x.en)).join("; "), said.map((x) => x.ar).join("؛ ")) };
@@ -2173,10 +2173,8 @@ function creditCheck(st: Pick<State, "docs" | "orgs" | "shipments">, s: Shipment
     if (kwDay(shippedOn(tr)) > kwDay(lc.latestShipment)) bad.push({ m: fragment(msg("engine.credit.late", { type: { docType: tr.type, short: true }, ...on }), { st, s }), doc: tr.id });
     else good.push(fragment(msg("engine.credit.shipped", on)));
   }
-  const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
-  if (bad.length) return { key: "credit", label, state: "fail", detail: b(`${cap(bad.map((x) => x.m.en).join("; "))}`, bad.map((x) => x.m.ar).join("؛ ")), docs: [...new Set([...bad.map((x) => x.doc), lc.id])] };
-  const waiting = !inv ? b("; waiting for the invoice", "؛ بانتظار الفاتورة") : !tr ? b("; waiting for the transport document", "؛ بانتظار مستند النقل") : b("", "");
-  return { key: "credit", label, state: !inv || !tr ? "pending" : "pass", detail: b(`${cap(listIn(good.map((x) => x.en), "en", { and: false }))}${waiting.en}`, `${listIn(good.map((x) => x.ar), "ar", { and: false })}${waiting.ar}`), docs: [inv?.id, tr?.id, lc.id].filter((x): x is string => !!x) };
+  if (bad.length) return { key: "credit", label, state: "fail", detail: renderBi(msg("said.items", { items: { list: bad.map((x) => ({ text: x.m })), join: "semi" } })), docs: [...new Set([...bad.map((x) => x.doc), lc.id])] };
+  return { key: "credit", label, state: !inv || !tr ? "pending" : "pass", detail: renderBi(msg("engine.credit.good", { items: { list: good.map((x) => ({ text: x })), join: "bare" }, waiting: { key: !inv ? "invoice" : !tr ? "transport" : "none" } })), docs: [inv?.id, tr?.id, lc.id].filter((x): x is string => !!x) };
 }
 
 // ------------------------------------------------------------------ origin and the export declaration
@@ -2310,7 +2308,7 @@ export function originLine(c: NonNullable<ReturnType<typeof originClaim>>): Bi {
   // (the country before the goods, and the goods apart by semicolons: a description has commas of its own, "tank, 1,000
   // litres, vertical, tank, 2,000 litres" read as one; run D on Test, 10 November)
   const names = c.lines.slice(0, 2).map((l) => l.desc), more = c.lines.length - names.length;
-  const what = b(`${names.map((x) => lowerFirst(x.en)).join("; ")}${more ? `; and ${more} more` : ""}`, `${names.map((x) => x.ar).join("؛ ")}${more ? `؛ و${more} أخرى` : ""}`);
+  const what = fragment(msg("said.itemsMore", { items: { list: names.map((x) => ({ text: x, noun: true as const })), join: "semi" }, more: { code: more ? `${more}` : "" } }));
   // (the goods of their country, then the agreement they come under: "Arab goods of Iraq under GAFTA", never "under GAFTA
   // of Iraq"; in Arabic the noun after بوصفها in the accusative, "سلعاً"; manual run 12, M146)
   const as = c.group === "gcc" ? b("GCC national products", "منتجات وطنية خليجية") : b("Arab goods", "سلعاً عربية");
@@ -2367,7 +2365,7 @@ function originCheck(st: Pick<State, "docs" | "orgs">, s: Shipment, inv?: Doc): 
   if (diffs.length) {
     const shown = diffs.slice(0, 2), more = diffs.length - shown.length;
     return { key: "origin", label, state: "fail", docs: [...new Set(diffs.flatMap((d) => d.docs))],
-      detail: b(`${shown.map((x) => x.text.en).join("; ")}${more ? `; and ${more} more` : ""}`, `${shown.map((x) => x.text.ar).join("؛ ")}${more ? `؛ و${more} أخرى` : ""}`) };
+      detail: fragment(msg("said.itemsMore", { items: { list: shown.map((x) => ({ text: x.text })), join: "semi" }, more: { code: more ? `${more}` : "" } })) };
   }
   const where = joinBi([...new Set(file.map((l) => l.origin))].map(land));
   // without a certificate, the invoice states the origin (Customs Instruction 43/2024)
@@ -2391,7 +2389,7 @@ function originCheck(st: Pick<State, "docs" | "orgs">, s: Shipment, inv?: Doc): 
     });
     const more = left.length - each.length;
     return { key: "origin", label, state: "warn", docs: [coo.id],
-      detail: b(`${each.map((x) => x.en).join("; ")}${more ? `; and ${more} more` : ""}`, `${each.map((x) => x.ar).join("؛ ")}${more ? `؛ و${more} أخرى` : ""}`) };
+      detail: fragment(msg("said.itemsMore", { items: { list: each.map((x) => ({ text: x })), join: "semi" }, more: { code: more ? `${more}` : "" } })) };
   }
   const body = coo.issuingBody ?? b("chamber of commerce", "غرفة التجارة");
   // a duty-free claim the certificate doesn't back is customs' to decide: flagged with the duty at stake, the
