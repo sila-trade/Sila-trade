@@ -175,6 +175,10 @@ describe("each kind of value reads one way", () => {
     const note = renderBi(msg("notice.applyRules.2", { note: { text: { en: "Before the goods ship.", ar: "قبل شحن البضاعة." } } }));
     expect(note).toEqual({ en: "Before the goods ship.", ar: "قبل شحن البضاعة." });
   });
+  it("tidies the message's own spaces, never a value's: a tariff line's \". . .\" and \" :\" stay as printed", () => {
+    const line = { en: "Fruit of the genus Pimenta (sweet pepper) : crushed . . . etc", ar: "ثمار من جنس بيمنتا (فلفل حلو) : مجروشة . . .الخ" };
+    expect(renderBi(msg("notice.applyRules.2", { note: { text: line } }))).toEqual({ en: `${line.en}.`, ar: `${line.ar}.` });
+  });
   it("Arabic's \"for\" joins the name it comes before: لل before الـ, ل before a letter, لـ before Latin", () => {
     const opened = (importer: string) => renderBi(msg("audit.createShipment.openedFor", { id: { code: "SF-1" }, importer: { org: importer } }), { st }).ar;
     expect(opened("gulf")).toBe("فتح الملف SF-1 للخليج للتجارة");

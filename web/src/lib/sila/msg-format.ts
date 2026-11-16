@@ -148,7 +148,8 @@ export function formatMessage(pattern: string, lang: string, args: Record<string
 const textOf = (a: MsgArg, start: boolean) => (typeof a === "object" ? (typeof a.text === "function" ? a.text(start) : a.text) : String(a));
 /** where a sentence starts: nothing before it, or a full stop, a question or an exclamation and a space; and where a
  * line's field starts, after " · " ("SF-26-0412 · Commercial invoice") */
-const atStart = (before: string) => !before.trim() || /[.!?؟·]\s+$/.test(before);
+// (a value marked for render, \uE000…\uE001, reads as its text)
+const atStart = (raw: string) => { const before = raw.replace(/[\uE000\uE001]/g, ""); return !before.trim() || /[.!?؟·]\s+$/.test(before); };
 
 function formatNodes(nodes: MsgNode[], lang: string, args: Record<string, MsgArg>, count: { n: number; text: string } | undefined, before: string): string {
   let out = "";

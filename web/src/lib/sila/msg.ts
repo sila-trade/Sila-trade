@@ -67,7 +67,7 @@ export type MsgCtx = {
 };
 
 /** a message's words in one language, its values put in, as the catalogue writes them */
-function formatted(m: Msg, lang: Lang, ctx: MsgCtx, start: boolean): string {
+function formatted(m: Msg, lang: Lang, ctx: MsgCtx, start: boolean, keep = false): string {
   // (read as any entry: the catalogue's entries as one union is more than the compiler checks)
   const entry: MsgEntry | undefined = (MESSAGES as Record<string, MsgEntry>)[m.id];
   if (!entry) throw new Error(`no message ${m.id}`);
@@ -76,15 +76,25 @@ function formatted(m: Msg, lang: Lang, ctx: MsgCtx, start: boolean): string {
   for (const [name, kind] of Object.entries(kinds)) {
     const r = m.p?.[name];
     if (r === undefined) throw new Error(`${m.id} needs {${name}}`);
-    args[name] = argOf(kind, r, lang, ctx);
+    args[name] = keep ? kept(argOf(kind, r, lang, ctx)) : argOf(kind, r, lang, ctx);
   }
   return formatMessage(entry[lang], lang, args, start);
+}
+/** A value marked where it starts and ends, so that tidying a message's spaces leaves the value's own text alone. */
+function kept(a: MsgArg): MsgArg {
+  const text = (start: boolean) => { const v = typeof a === "object" ? (typeof a.text === "function" ? a.text(start) : a.text) : String(a); return v ? `\uE000${v}\uE001` : ""; };
+  const mark = (v: string) => (v ? `\uE000${v}\uE001` : "");
+  if (typeof a === "object") return typeof a.text === "string" ? { ...a, text: mark(a.text) } : { ...a, text };
+  return typeof a === "number" ? { text: mark(String(a)), n: a, key: String(a) } : { text, key: a };
 }
 /** A message in one language. `start`: it opens a sentence (an English one starts with its capital). */
 export function render(m: Msg, lang: Lang, ctx: MsgCtx = {}, start = true): string {
   // (a value with nothing to say, a document not numbered yet, leaves no gap: "Inspection report runs out", never
-  // "Inspection report  runs out")
-  const out = formatted(m, lang, ctx, start).replace(/ {2,}/g, " ").replace(/ ([,;:.،؛])(?![\d.])/g, "$1").trim();
+  // "Inspection report  runs out"; the inside of a value is said as it is, a tariff line's ". . ." and " :" as printed)
+  const inside: string[] = [];
+  const masked = formatted(m, lang, ctx, start, true).replace(/\uE000([^\uE000\uE001]*)\uE001/g, (_, v: string) =>
+    v.length <= 2 ? v : `${v[0]}\uE002${inside.push(v.slice(1, -1)) - 1}\uE003${v[v.length - 1]}`);
+  const out = masked.replace(/ {2,}/g, " ").replace(/ ([,;:.،؛])(?![\d.])/g, "$1").trim().replace(/\uE002(\d+)\uE003/g, (_, i: string) => inside[Number(i)]);
   // (a value that ends on a stop before the message's own reads one stop, in either language: "before the goods ship.")
   return lang === "en" ? (start ? capital(tidy(out)) : tidy(out)) : tidy(out);
 }

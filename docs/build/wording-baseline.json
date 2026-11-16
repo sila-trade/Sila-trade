@@ -24,9 +24,9 @@
   }
  },
  "composed": {
-  "total": 1319,
+  "total": 1205,
   "files": {
-   "web/src/lib/sila/actions.ts": 217,
+   "web/src/lib/sila/actions.ts": 103,
    "web/src/lib/sila/plan.ts": 76,
    "web/src/lib/sila/engine.ts": 72,
    "web/src/lib/sila/agency.ts": 61,
@@ -120,5 +120,5 @@
   "total": 0,
   "files": {}
  },
- "moved": 1815
+ "moved": 1914
 }

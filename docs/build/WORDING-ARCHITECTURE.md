@@ -126,3 +126,7 @@ they are; the catalogue changes where the words come from, not what the rules de
   ", due 5 Oct") is a select in its message: a date or a code not given chooses `none` (an empty code now does, as an
   empty date did). 41 such parts of plan.ts's messages, made in code until now, are folded into their messages, and
   five more of its sentences moved. 1,815 messages are marked `moved`; 1,319 hand-composed sentences remain.
+- 16 November: actions.ts's other sentences (D752): 124 catalogue messages (act.*), a lone company name passed as
+  the name itself. Render tidies only a message's own spaces and the gaps at its values, never inside a value: a
+  tariff line's ". . ." and "(sweet pepper) :" read as printed again (D749 had closed them up). 1,914 messages are
+  marked `moved`; 1,205 hand-composed sentences remain.

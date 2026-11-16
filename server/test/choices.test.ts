@@ -416,7 +416,7 @@ describe("documents beyond the law's", () => {
     // (a company not on Sila is told by e-mail)
     const said = st.mails.filter((m) => m.to === sul.id).map((m) => m.body).at(-1)!;
     expect(said.en).toBe("Temperature log, for frozen uncut fowls (broilers) and frozen breasts of fowls of the species Gallus…");
-    expect(said.ar).toBe("Temperature log، لـدجاج لاحم غير مقطع مجمد…");
+    expect(said.ar).toBe("Temperature log، لدجاج لاحم غير مقطع مجمد…");
     // the importer's broker doesn't learn of a company the importer asked on its own, its request or its e-mail, until
     // the importer shares what it asked with it (audit C1-h; the owner, 1 November: shown to whoever asked and sent it)
     const ask = file(id).checklist.find((i) => i.owner === sul.id)!;
