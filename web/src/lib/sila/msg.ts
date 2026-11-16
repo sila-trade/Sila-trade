@@ -1,7 +1,8 @@
 import { dateFormat, fmtDate, numberFormat } from "../format";
-import { type Bi, type Lang, arFem, listIn, lowerFirst, tidy } from "../i18n";
+import { type Bi, type Lang, arFem, listIn, lowerFirst, owns, tidy } from "../i18n";
 import { docNamed, docOn, type OnFile } from "./catalog";
 import { HOME } from "./home";
+import { partAr } from "./parties";
 import { formatMessage, type MsgArg } from "./msg-format";
 import { type CountNoun, MESSAGES, type MsgId, type MsgKind } from "./msg-catalogue";
 import type { DocType, State } from "./types";
@@ -20,8 +21,10 @@ export type RefOf = {
   doc: { doc: string; short?: true; numbered?: true };
   /** a kind of document on the file: named as the file names it */
   docType: { docType: DocType; short?: true };
-  /** a company: its name; "you" to the company reading (`{x, select, you {…} other {…}}`) */
-  org: { org: string };
+  /** a company: its name; "you" to the company reading (`{x, select, you {…} other {…}}`). `owns`: as the one whose
+   * thing it is ("Sinotrans'", "Gulf Line's"); `role`: an Arabic sentence's subject, the part it plays on the file
+   * before its name ("المورد …"; English is its name alone) */
+  org: { org: string; owns?: true; role?: true };
   person: { person: string };
   /** a day (`year: false`: without its year, for a date this season); none yet (`date` unset) chooses `none` */
   date: { date: string | undefined; year?: false };
@@ -30,8 +33,10 @@ export type RefOf = {
   code: { code: string };
   /** a choice's key */
   key: { key: string };
-  /** words a person typed, in both languages */
-  text: { text: Bi };
+  /** words given in both languages (what a person typed, a row's own label). `noun`: a document's or a thing's
+   * name, a common noun (lower case inside an English sentence, its capital where it opens one); `owns`: as the one
+   * whose thing it is ("the agency's") */
+  text: { text: Bi; noun?: true; owns?: true };
   msg: { msg: Msg };
   /** a list of values, joined as each language joins: "A, B and C" ("or": "A, B or C"; "bare": "A, B, C"; "semi":
    * "A; B", each a clause of its own) */
@@ -128,8 +133,9 @@ function argOf(kind: MsgKind, r: Ref, lang: Lang, ctx: MsgCtx): MsgArg {
       return docName(docOn(ctx.s, x.docType, x.short ? "short" : "name"), lang);
     }
     case "org": {
-      const id = (r as RefOf["org"]).org;
-      return { text: ctx.st?.orgs[id]?.short[lang] ?? "—", key: ctx.viewer === id ? "you" : "other" };
+      const x = r as RefOf["org"], o = ctx.st?.orgs[x.org], name = o?.short[lang] ?? "—";
+      const text = lang === "en" ? (x.owns ? owns(name) : name) : x.role ? `${partAr(ctx.s ?? undefined, x.org, o?.kind)} ${name}` : name;
+      return { text, key: ctx.viewer === x.org ? "you" : "other" };
     }
     case "person": {
       const id = (r as RefOf["person"]).person;
@@ -143,7 +149,10 @@ function argOf(kind: MsgKind, r: Ref, lang: Lang, ctx: MsgCtx): MsgArg {
     case "n": return { text: numberFormat(HOME.locale[lang]).format((r as RefOf["n"]).n), n: (r as RefOf["n"]).n };
     case "code": return (r as RefOf["code"]).code;
     case "key": return { text: (r as RefOf["key"]).key, key: (r as RefOf["key"]).key };
-    case "text": return (r as RefOf["text"]).text[lang];
+    case "text": {
+      const x = r as RefOf["text"];
+      return x.noun ? docName(x.text, lang) : lang === "en" && x.owns ? owns(x.text.en) : x.text[lang];
+    }
     case "msg": {
       const m = (r as RefOf["msg"]).msg;
       return { text: (start) => render(m, lang, ctx, start) };

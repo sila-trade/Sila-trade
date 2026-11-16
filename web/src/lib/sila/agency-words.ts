@@ -1,4 +1,4 @@
-import { countOf } from "./msg";
+import { countOf, msg, renderBi } from "./msg";
 import { type Bi, arN, lowerFirst, owns, listIn } from "../i18n";
 import { fmtDate } from "../format";
 import { agencyChecks, agencyScope, BOOKING, checkSummary, finalFor, outcomeName, pathName, PLACES, regimeOf, releaseOf, type AgencyCheck } from "./agency";
@@ -56,11 +56,9 @@ export const worst = (a: About) => (a.checks.some((c) => c.state === "fail") ? "
  * issued it) or an amended one (the supplier's own papers); before arrival, before the goods arrive. */
 export function askAgainText(doc: DocType, found: AgencyCheck[], ahead: boolean): Bi {
   const said = found.filter((c) => c.state === "fail" || c.state === "warn");
-  const en = said.map((c) => c.detail.en).join("; "), ar = said.map((c) => c.detail.ar).join("؛ ");
-  const please = reissuedByIssuer(doc)
-    ? b("Please send a replacement from the authority that issued it", "يرجى إرسال نسخة بديلة من الجهة التي أصدرتها")
-    : b("Please send an amended one", "يرجى إرسال نسخة معدّلة");
-  return ahead ? b(`${en}. ${please.en} before the goods arrive.`, `${ar}. ${please.ar} قبل وصول البضاعة.`) : b(`${en}. ${please.en}.`, `${ar}. ${please.ar}.`);
+  const please = { key: reissuedByIssuer(doc) ? "replace" : "amend" }, when = { key: ahead ? "yes" : "no" };
+  // (with nothing it found to cite, only what it asks for: never a sentence that opens on a stop)
+  return renderBi(said.length ? msg("agency.askAgain.found", { found: { list: said.map((c) => ({ text: c.detail })), join: "semi" }, please, ahead: when }) : msg("agency.askAgain.ask", { please, ahead: when }));
 }
 /** The press that asks for every document found wrong: one by its name, several by their count. */
 export const askAgainWords = (docs: DocType[]): Bi => docs.length === 1

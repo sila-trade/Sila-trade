@@ -94,3 +94,9 @@ they are; the catalogue changes where the words come from, not what the rules de
 - 15 November: next steps (D658): every whole sentence plan.ts says is a catalogue message (861), the ones that named
   a document by hand take it as a typed value; an old-against-new run over the walks showed no other change. 1,122
   messages are marked `moved`; 2,775 hand-composed sentences remain in the core.
+- 16 November: history (D744): every line a file's history and a company's history get from actions.ts is a catalogue
+  message (350 messages, 351 places). Its facts are typed values: a company by its id (as the one whose thing it is,
+  "Bahar Ships'", or as an Arabic sentence's subject, its part on the file before its name), a document by its type
+  as the file names it, a row's own label as a document's name, a date, a count; a choice (accepted or rejected,
+  waived or not) is a key the message chooses by, Arabic agreeing with the document it names. The 184 that still take
+  words made in code are marked `moved` (1,305 in all); 2,441 hand-composed sentences remain in the core.

@@ -75,6 +75,9 @@ describe("what the agency asks for a document found wrong", () => {
     const found = [{ key: "a", label: { en: "", ar: "" }, state: "fail" as const, detail: { en: "No reference number", ar: "لا رقم مرجعي" }, rule: { en: "", ar: "" }, cite: [] }];
     expect(askAgainText("HEALTH", found, true)).toEqual({ en: "No reference number. Please send a replacement from the authority that issued it before the goods arrive.", ar: "لا رقم مرجعي. يرجى إرسال نسخة بديلة من الجهة التي أصدرتها قبل وصول البضاعة." });
     expect(askAgainText("PL", found, false).en).toBe("No reference number. Please send an amended one.");
+    // (nothing it found to cite: only what it asks for, never a sentence opening on a stop; run on the history, D744)
+    expect(askAgainText("PL", [], true)).toEqual({ en: "Please send an amended one before the goods arrive.", ar: "يرجى إرسال نسخة معدّلة قبل وصول البضاعة." });
+    expect(askAgainText("PL", [{ ...found[0], state: "pass" as never }], false).en).toBe("Please send an amended one.");
     expect(askAgainWords(["HEALTH"]).en).toBe("Ask for a replacement health certificate");
     expect(askAgainWords(["PL"]).en).toBe("Ask for an amended packing list");
     expect(askAgainWords(["PL", "HEALTH"])).toEqual({ en: "Ask for the 2 documents again", ar: "اطلبوا المستندات مجدداً (2)" });
