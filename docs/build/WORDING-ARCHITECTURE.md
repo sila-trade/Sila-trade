@@ -100,3 +100,6 @@ they are; the catalogue changes where the words come from, not what the rules de
   as the file names it, a row's own label as a document's name, a date, a count; a choice (accepted or rejected,
   waived or not) is a key the message chooses by, Arabic agreeing with the document it names. The 184 that still take
   words made in code are marked `moved` (1,305 in all); 2,441 hand-composed sentences remain in the core.
+- 16 November: notices' titles (D745): every title a notice gets from actions.ts is a catalogue message (57), the
+  Arabic verb agreeing with the document it names by the message's own choice. 1,344 messages are marked `moved`;
+  2,383 hand-composed sentences remain in the core.
