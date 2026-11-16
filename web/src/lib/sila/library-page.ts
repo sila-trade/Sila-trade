@@ -1,3 +1,4 @@
+import { msg, renderBi, fragment } from "./msg";
 import { type Bi, listBi } from "../i18n";
 import { fmtDate } from "../format";
 import { COUNTRY, DOC } from "./catalog";
@@ -26,9 +27,9 @@ const requirementRow = (x: Requirement, conditional: boolean) => {
   return {
     data: { id: x.id, cite: x.cite },
     what: x.what,
-    line: b(`${by.en}${where ? ` · where ${where.en}` : ""}${unmet ? ` · otherwise: ${unmet.en}` : ""}`, `${by.ar}${where ? ` · حيث ${where.ar}` : ""}${unmet ? ` · وإلا: ${unmet.ar}` : ""}`),
-    doc: x.doc && DOC[x.doc] ? (() => { const d = x.ask?.label ?? DOC[x.doc].name; return b(`Document: ${d.en}`, `المستند: ${d.ar}`); })() : undefined,
-    list: x.onList ? b(`Applies where it is on ${x.onList.en}`, `ينطبق حيث يرد في ${x.onList.ar}`) : undefined,
+    line: fragment(msg("libraryPage.requirementRow.1", { by: { text: by }, where: { text: where ?? { en: "", ar: "" } }, unmet: { text: unmet ?? { en: "", ar: "" } }, where2: { key: where ? "yes" : "no" }, unmet2: { key: unmet ? "yes" : "no" } })),
+    doc: x.doc && DOC[x.doc] ? (() => { const d = x.ask?.label ?? DOC[x.doc].name; return renderBi(msg("libraryPage.requirementRow.2", { d: { text: d } })); })() : undefined,
+    list: x.onList ? renderBi(msg("libraryPage.requirementRow.3", { onList: { text: x.onList } })) : undefined,
   };
 };
 
@@ -49,7 +50,7 @@ export function lineCard(r: LineReference) {
     where,
     duty: {
       label: b("Customs duty", "الرسوم الجمركية"),
-      value: line.rate === null ? specificDutyWords(line.note) : b(`${line.rate}% of the CIF value`, `${line.rate}% من القيمة (CIF)`),
+      value: line.rate === null ? specificDutyWords(line.note) : fragment(msg("libraryPage.lineCard.1", { rate: { code: `${line.rate}` } })),
       postponed: r.postponed ? postponedSaid(r.postponed, line.rate) : undefined,
       note: b("None on goods of GCC origin, nor on goods of Arab origin with their certificate (GAFTA).", "لا رسوم على البضائع ذات المنشأ الخليجي، ولا على ذات المنشأ العربي بشهادتها (منطقة التجارة الحرة العربية الكبرى)."),
     },
@@ -59,7 +60,7 @@ export function lineCard(r: LineReference) {
     antiDumping: r.antiDumping.map((m) => ({
       data: { law: m.law },
       title: b("Anti-dumping duty", "رسم مكافحة الإغراق"),
-      sub: m.only ? b(`${measureSaid(m, fmtDate).en}; ${m.only.en}`, `${measureSaid(m, fmtDate).ar}، ${m.only.ar}`) : measureSaid(m, fmtDate),
+      sub: m.only ? fragment(msg("libraryPage.lineCard.2", { fmtDate: { text: measureSaid(m, fmtDate) }, only: { text: m.only } })) : measureSaid(m, fmtDate),
       origins: Object.entries(m.origins).map(([c, o]) => ({
         data: { country: c, named: o.named },
         name: country(c),
@@ -95,7 +96,7 @@ export function circularRow(c: Circular, subjects: Circulars["subjects"], titled
   const n = `${c.number}/${c.date.slice(0, 4)}`;
   return {
     data: { url: c.url, law: c.law },
-    line: b(`${kind.en} ${n} · ${fmtDate(c.date, "en")}${subject ? ` · ${subject.en}` : ""}`, `${kind.ar} ${n} · ${fmtDate(c.date, "ar")}${subject ? ` · ${subject.ar}` : ""}`),
+    line: fragment(msg("libraryPage.circularRow.1", { kind: { text: kind }, n: { code: `${n}` }, date: { date: c.date }, subject: { text: subject ?? { en: "", ar: "" } }, subject2: { key: subject ? "yes" : "no" } })),
     title: c.title,
   };
 }

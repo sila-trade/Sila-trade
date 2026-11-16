@@ -3249,6 +3249,247 @@ export const MESSAGES = {
   "regulation.triggerText.2": { en: "from {from}", ar: "اعتباراً من {from}", p: { from: "date" } },
   "regulation.triggerText.3": { en: "not {not}", ar: "عدا {not}", p: { not: "text" }, moved: true },
   "regulation.triggerText.4": { en: "({p})", ar: "({p})", p: { p: "text" }, moved: true },
+
+  // ---------------------------------------------------------------- actions.ts, more as it says each
+  "act.askAgent.1": { en: "(arriving {eta})", ar: "(الوصول {eta})", p: { eta: "date" } },
+  "act.sendCreditCancel.1": { en: "on {expiry}", ar: "في {expiry}", p: { expiry: "date" } },
+  "act.answerCreditCancel.1": { en: "on {expiry}", ar: "في {expiry}", p: { expiry: "date" } },
+  "act.recordCreditCancel.2": { en: "on {expiry}", ar: "في {expiry}", p: { expiry: "date" } },
+  "act.presentSet.3": { en: "through {through}", ar: "عبر {through}", p: { through: "code" }, moved: true },
+  "act.bankAct.6": { en: "{owner} amends the eBL at its holder's request: once {bank} returns it to you, ask for the amendment.", ar: "يعدّل {owner} سند الشحن الإلكتروني بطلب حامله: بعد أن يعيده {bank} إليكم، اطلبوا تعديله.", p: { owner: "org", bank: "text" }, moved: true },
+  "act.bankAct.7": { en: "Reference {trim}.", ar: "المرجع {trim}.", p: { trim: "code" } },
+  "act.adviceNotice.3": { en: "by {due}", ar: "بحلول {due}", p: { due: "date" } },
+  "act.adviceNotice.4": { en: "Presented again on {seller} new terms.", ar: "قُدّمت مجدداً بشروط {seller} الجديدة.", p: { seller: "text" }, moved: true },
+  "act.adviceNotice.5": { en: "{bank} advised {seller} that what it received doesn't match its instruction: {v}.", ar: "وأبلغ {bank} المورد {seller} أن ما وصله لا يطابق تعليماته: {v}.", p: { bank: "text", seller: "text", v: "text" }, moved: true },
+  "act.answerCollection.1": { en: "The goods are consigned to {bank}, which hasn't agreed to them and need not take delivery. Have the carrier name another consignee.", ar: "والبضاعة مرسلة إلى {bank} الذي لم يوافق عليها ولا يلزمه استلامها. اطلبوا من الناقل تسمية مرسل إليه آخر.", p: { bank: "text" }, moved: true },
+  "act.askBroker.2": { en: "from {exporter}", ar: "من {exporter}", p: { exporter: "org" }, moved: true },
+  "act.accountsByRules.3": { en: "{bic, select, yes {{bic2}: an} other {An}} account in {c} in the company's name, on its bank's letter", ar: "{bic2, select, none {} other {{bic2}: }}حساب في {c} باسم الشركة، في خطاب بنكها", p: { bic: "key", bic2: "code", c: "text" }, moved: true },
+
+  // ---------------------------------------------------------------- engine.ts, more as it says each
+
+
+  // ---------------------------------------------------------------- bank-words.ts, more as it says each
+  "bank.actMatures.1": { en: "· matures {maturity}", ar: "· تستحق في {maturity}", p: { maturity: "date" } },
+  "bank.collectionStepsWords.29": { en: "{length, select, yes {The document is in} other {All {count} are in}}. They reach you as the seller presents them.", ar: "وصلت المستندات كلها ({count}). وتصلكم حين يقدّمها البائع.", p: { length: "key", count: "msg" } },
+  "bank.collectionStepsWords.30": { en: "{length, select, yes {The document is in} other {All {count} are in}}. They reach you with the seller's collection instruction (the amount, the account it is paid to, who bears the charges, what you do if the importer doesn't {da, select, yes {accept} other {pay}}), which the seller gives on its file next. Nothing is yours to do until then: you're told when they arrive.", ar: "وصلت المستندات كلها ({count}). وتصلكم مع تعليمات التحصيل من البائع (المبلغ والحساب الذي يُحوَّل إليه ومن يتحمّل الرسوم وما تفعلونه إن لم {da, select, yes {يقبل} other {يسدّد}} المستورد)، ويعطيها البائع في ملفه تالياً. لا شيء عليكم حتى ذلك الحين: ويصلكم إشعار عند وصولها.", p: { length: "key", da: "key", count: "msg" } },
+  "bank.bankFileLine.2": { en: "· expires {expiry}", ar: "· ينتهي {expiry}", p: { expiry: "date" } },
+
+  // ---------------------------------------------------------------- link-words.ts, more as it says each
+  "link.askedByWords.1": { en: "{n} asked for the correction:", ar: "طلب {n} التصحيح:", p: { n: "text" }, moved: true },
+  "link.questionByWords.1": { en: "Asked by the {n}:", ar: "بطلب من {n}:", p: { n: "text" }, moved: true },
+
+  // ---------------------------------------------------------------- file-words.ts, more as it says each
+  "fileWords.closeWords.5": { en: "{holder, select, yes {{holder2} holds} other {You hold}} this file's eBL. It is title to the goods already on board, and cancelling the sale doesn't end it. The file can be closed once the eBL ends: surrendered to the line for the goods, or replaced by paper originals from the line. Until then, tell the other side by message that the sale is off.", ar: "{holder, select, yes {يحمل {holder2}} other {تحملون}} سند الشحن الإلكتروني لهذا الملف، وهو سند ملكية بضاعة على متن السفينة، ولا ينهيه إلغاء البيع. ويمكن إغلاق الملف بعد انتهاء السند: بتسليمه إلى الخط مقابل البضاعة، أو باستبداله بأصول ورقية يصدرها الخط. وحتى ذلك الحين أبلغوا الطرف الآخر برسالة أن البيع أُلغي.", p: { holder: "key", holder2: "text" }, moved: true },
+
+  // ---------------------------------------------------------------- bank.ts, more as it says each
+  "bankRules.payByOf.1": { en: "by {iso}, already passed", ar: "بحلول {iso}، وقد مضى", p: { iso: "date" } },
+  "bankRules.payByOf.2": { en: "by {iso}", ar: "بحلول {iso}", p: { iso: "date" } },
+  "bankRules.instructionWhat.3": { en: "release the documents{goods, select, yes { and the goods consigned to it} other {}} to {to}, {against, select, yes {against payment of {against2}} other {free of payment}}", ar: "الإفراج عن المستندات{goods, select, yes { والبضاعة المرسلة إليه} other {}} إلى {to}، {against, select, yes {مقابل سداد {against2}} other {دون سداد}}", p: { against: "key", goods: "key", to: "code", against2: "code" }, moved: true },
+
+  // ---------------------------------------------------------------- bills.ts, more as it says each
+
+  // ---------------------------------------------------------------- goods-words.ts, more as it says each
+
+  // ---------------------------------------------------------------- agency-words.ts, more as it says each
+
+
+  // ---------------------------------------------------------------- doc-words.ts, more as it says each
+
+
+  // ---------------------------------------------------------------- org-words.ts, more as it says each
+  "orgWords.askedJoinWords.1": { en: "· from {from}'s link", ar: "· من رابط {from}", p: { from: "code" }, moved: true },
+  "orgWords.opensAccountWords.1": { en: "This opens {v} account on Sila.", ar: "ويُفتح بذلك حساب {v} في صلة.", p: { v: "text" }, moved: true },
+
+  // ---------------------------------------------------------------- acts-words.ts, more as it says each
+
+
+  // ---------------------------------------------------------------- customs-words.ts, more as it says each
+  "customs.atStakeWords.1": { en: "· about {k} at stake", ar: "· نحو {k} معرّضة للخطر", p: { k: "text" }, moved: true },
+  "customs.freeZoneWords.1": { en: "in the {zone}", ar: "في {zone}", p: { zone: "text" }, moved: true },
+
+  // ---------------------------------------------------------------- watch-words.ts, more as it says each
+
+
+  // ---------------------------------------------------------------- brief-words.ts, more as it says each
+  "brief.monthBriefWords.1": { en: "· {stake} at stake", ar: "· {stake} معرّضة للخطر", p: { stake: "text" }, moved: true },
+
+  // ---------------------------------------------------------------- checklist-words.ts, more as it says each
+
+
+  // ---------------------------------------------------------------- sheet-words.ts, more as it says each
+  "sheetWords.sheetWords.29": { en: "{isImporter, select, yes {You pay} other {{impName0} pays}} against it before the goods ship", ar: "{isImporter, select, yes {تدفعون} other {يدفع {impName0}}} بموجبها قبل الشحن", p: { isImporter: "key", impName0: "text" }, moved: true },
+
+  // ---------------------------------------------------------------- diligence.ts, more as it says each
+
+  // ---------------------------------------------------------------- guide-words.ts, more as it says each
+  "guide.paymentStepWords.12": { en: "{bank} asks you to pay{due2, select, none {} other { {due2}}}", ar: "يطلب {bank} سداد{due, select, yes { {due2}} other { المبلغ}}", p: { due: "key", bank: "text", due2: "code" }, moved: true },
+  "guide.paymentStepWords.13": { en: "{mine, select, yes {} other {{bank}: }}{n}{ref}", ar: "{mine, select, yes {} other {{bank}: }}{n}{ref}", p: { mine: "key", bank: "text", n: "text", ref: "code" }, moved: true },
+
+  // ---------------------------------------------------------------- screening-words.ts, more as it says each
+
+
+  // ---------------------------------------------------------------- signals.ts, more as it says each
+
+  // ---------------------------------------------------------------- broker-words.ts, more as it says each
+  "broker.filingPackageWords.4": { en: "One PDF to attach in the customs system: the check report, the values and the {attached, select, yes {signed document} other {{attached2} signed documents}}.", ar: "ملف PDF واحد يُرفق في النظام الجمركي: تقرير الفحص والقيم {attached, select, yes {والمستند الموقّع} other {والمستندات الموقّعة ({attached2})}}.", p: { attached: "key", attached2: "code" }, moved: true },
+
+  // ---------------------------------------------------------------- chain-words.ts, more as it says each
+  "chain.stepsStampedWords.1": { en: "{count} · {stamped} time-stamped{waiting, select, yes { · {waiting2} waiting} other {}}", ar: "{count} · المختومة بالوقت {stamped}{waiting, select, yes { · {waiting2} بالانتظار} other {}}", p: { waiting: "key", count: "msg", stamped: "code", waiting2: "code" }, moved: true },
+  "chain.recomputedWords.1": { en: "Nothing changed or removed: {count} recomputed in this browser", ar: "لم يُغيَّر أو يُحذف شيء: أُعيد حساب {count} في هذا المتصفح", p: { count: "msg" } },
+  "chain.linkUpWords.1": { en: "{recorded} recorded events link up, and {anchored} of them are anchored on the public chain{waiting, select, none {} other {, {waiting} waiting for the next anchor}}.", ar: "الأحداث المسجّلة ({recorded}) مترابطة؛ {anchored} منها مثبتة على السلسلة العامة{waiting, select, none {} other {، و{waiting} بانتظار التثبيت التالي}}.", p: { recorded: "code", anchored: "code", waiting: "code" }, moved: true },
+  "chain.keptByIssuerWords.1": { en: "Steps 1–{firstSeq} are kept by the platform that issued it.", ar: "الخطوات 1–{firstSeq} تحفظها المنصة التي أصدرتها.", p: { firstSeq: "code" }, moved: true },
+  "chain.eblActWords.1": { en: "eBL{number, select, none {} other { {number}}}: {act}{to, select, none {} other { to {to}}}", ar: "سند الشحن الإلكتروني{number, select, none {} other { {number}}}: {act}{to, select, none {} other { إلى {to}}}", p: { number: "code", act: "text", to: "code" }, moved: true },
+  "chain.nextRoundWords.1": { en: "{n} waiting for the next round, within minutes", ar: "{n} بانتظار الجولة التالية، خلال دقائق", p: { n: "code" } },
+  "chain.showAllWords.1": { en: "Show all {n}", ar: "اعرضوا الكل ({n})", p: { n: "code" } },
+
+  // ---------------------------------------------------------------- item-words.ts, more as it says each
+  "item.laterWords.7": { en: "{v, select, yes {once} other {Once}} the payment is confirmed", ar: "بعد تأكيد وصول الدفعة", p: { v: "key" } },
+  "item.laterWords.8": { en: "{v, select, yes {after} other {After}} the declaration", ar: "بعد البيان الجمركي", p: { v: "key" } },
+  "item.laterWords.9": { en: "{v, select, yes {once} other {Once}} the bank releases the documents", ar: "بعد أن يفرج البنك عن المستندات", p: { v: "key" } },
+
+  // ---------------------------------------------------------------- sign-words.ts, more as it says each
+  "sign.codeSentToWords.1": { en: "Sent to {to}, then not asked again for 15 minutes", ar: "أُرسل إلى {to}، ثم لا يُطلب مجدداً لمدة 15 دقيقة", p: { to: "code" }, moved: true },
+  "sign.mobileIdCodeWords.1": { en: "Open Kuwait Mobile ID on your phone and confirm the code {code}.", ar: "افتحوا تطبيق هويتي على هاتفكم وأكّدوا الرمز {code}.", p: { code: "code" } },
+  "sign.rulebookAcceptWords.1": { en: "Your signature also accepts Sila's eBL Rulebook (version {version}) for {same}, once.", ar: "يقبل توقيعكم أيضاً قواعد صلة لسند الشحن الإلكتروني (الإصدار {version}) عن {same}، مرة واحدة.", p: { version: "code", same: "code" }, moved: true },
+  "sign.rulebookAcceptedWords.1": { en: "Version {version}, accepted for {same}", ar: "الإصدار {version}، مقبولة عن {same}", p: { version: "code", same: "code" }, moved: true },
+
+  // ---------------------------------------------------------------- file-page.ts, more as it says each
+  "filePage.amendmentBlock.1": { en: "{was} → {now}", ar: "{was} → {now}", p: { was: "text", now: "text" }, moved: true },
+  "filePage.rowNotes.1": { en: "{q}{reason}", ar: "{q}{reason}", p: { q: "text", reason: "text" }, moved: true },
+  "filePage.presentedBlock.1": { en: "{count} · {standing}", ar: "{count} · {standing}", p: { count: "text", standing: "text" }, moved: true },
+  "filePage.guideBy.1": { en: "By {l}", ar: "المسؤول: {l}", p: { l: "text" }, moved: true },
+  "filePage.stepStatus.1": { en: "{base} {ind}", ar: "{base} {ind}", p: { base: "text", ind: "text" }, moved: true },
+  "filePage.askedList.1": { en: "{l} · {am}", ar: "{l} · {am}", p: { l: "text", am: "text" }, moved: true },
+
+  // ---------------------------------------------------------------- library-page.ts, more as it says each
+  "libraryPage.requirementRow.1": { en: "{by}{where2, select, yes { · where {where}} other {}}{unmet2, select, yes { · otherwise: {unmet}} other {}}", ar: "{by}{where2, select, yes { · حيث {where}} other {}}{unmet2, select, yes { · وإلا: {unmet}} other {}}", p: { by: "text", where: "text", unmet: "text", where2: "key", unmet2: "key" }, moved: true },
+  "libraryPage.requirementRow.2": { en: "Document: {d}", ar: "المستند: {d}", p: { d: "text" }, moved: true },
+  "libraryPage.requirementRow.3": { en: "Applies where it is on {onList}", ar: "ينطبق حيث يرد في {onList}", p: { onList: "text" }, moved: true },
+  "libraryPage.lineCard.1": { en: "{rate}% of the CIF value", ar: "{rate}% من القيمة (CIF)", p: { rate: "code" }, moved: true },
+  "libraryPage.lineCard.2": { en: "{fmtDate}; {only}", ar: "{fmtDate}، {only}", p: { fmtDate: "text", only: "text" }, moved: true },
+  "libraryPage.circularRow.1": { en: "{kind} {n} · {date}{subject2, select, yes { · {subject}} other {}}", ar: "{kind} {n} · {date}{subject2, select, yes { · {subject}} other {}}", p: { kind: "text", n: "code", date: "date", subject: "text", subject2: "key" }, moved: true },
+
+  // ---------------------------------------------------------------- platform-words.ts, more as it says each
+  "platform.mailCountsWords.2": { en: "· {unsure} not confirmed by the provider, not sent again", ar: "· {unsure} لم يؤكّد المزوّد إرسالها، ولا تُرسل مجدداً", p: { unsure: "code" }, moved: true },
+  "platform.chainCountsWords.2": { en: "· {done} on chain · {waiting} waiting", ar: "· {done} على السلسلة · {waiting} بالانتظار", p: { done: "code", waiting: "code" } },
+
+
+  // ---------------------------------------------------------------- admin-words.ts, more as it says each
+  "admin.waitingSinceWords.1": { en: "waiting since {at}", ar: "بالانتظار منذ {at}", p: { at: "date" } },
+  "admin.sentToCustomsWords.1": { en: "{n} sent to customs", ar: "{n} مرسلة إلى الجمارك", p: { n: "code" } },
+
+  // ---------------------------------------------------------------- credit.ts, more as it says each
+
+  // ---------------------------------------------------------------- customs-card.ts, more as it says each
+  "customsCard.packFactsCard.1": { en: "None: it reached you on {at}, {notice, select, yes {the day the goods arrived} other {after the goods arrived}}", ar: "لا شيء: وصلكم في {at}، {notice, select, yes {يوم وصول البضاعة} other {بعد وصول البضاعة}}", p: { notice: "key", at: "date" } },
+  "customsCard.packFactsCard.2": { en: "sent {at}", ar: "أُرسل {at}", p: { at: "date" } },
+
+  // ---------------------------------------------------------------- incoterm-words.ts, more as it says each
+
+
+  // ---------------------------------------------------------------- requests-words.ts, more as it says each
+  "requests.brokerAnsweredWords.3": { en: "You accepted shipment {file}.", ar: "قبلتم الشحنة {file}.", p: { file: "code" }, moved: true },
+  "requests.brokerAnsweredWords.4": { en: "You accepted {n} appointment.", ar: "قبلتم تفويض {n}.", p: { n: "text" }, moved: true },
+
+  // ---------------------------------------------------------------- talk-words.ts, more as it says each
+  "talkWords.peopleAtWords.1": { en: "People at {same}", ar: "الأشخاص في {same}", p: { same: "code" }, moved: true },
+  "talkWords.noMessagesWords.1": { en: "No messages with {to} about this file", ar: "لا رسائل مع {to} عن هذا الملف", p: { to: "code" }, moved: true },
+  "talkWords.startWithWords.1": { en: "Start a conversation with {to}", ar: "ابدأوا محادثة مع {to}", p: { to: "code" }, moved: true },
+  "talkWords.messageToWords.1": { en: "Message {to}", ar: "رسالة إلى {to}", p: { to: "code" }, moved: true },
+  "talkWords.aboutFileWords.1": { en: "About {id}:", ar: "بخصوص {id}:", p: { id: "code" } },
+
+  // ---------------------------------------------------------------- agency-page.ts, more as it says each
+  "agencyPage.agencyStepList.1": { en: "{kind} · {ref} · {at}", ar: "{kind} · {ref} · {at}", p: { kind: "text", ref: "code", at: "date" }, moved: true },
+  "agencyPage.agencyStepList.2": { en: "{label} issued {number}", ar: "{label} صدر {number}", p: { label: "text", number: "code" }, moved: true },
+
+  // ---------------------------------------------------------------- kyb.ts, more as it says each
+  "kyb.kybGiven.1": { en: "{authority}, no. {registryNo}", ar: "{authority}، رقم {registryNo}", p: { authority: "code", registryNo: "code" }, moved: true },
+  "kyb.kybGiven.2": { en: "{signatory}{title, select, none {} other {, {title}}}", ar: "{signatory}{title, select, none {} other {، {title}}}", p: { signatory: "code", title: "code" }, moved: true },
+  "kyb.kybGiven.3": { en: "{iban}{bank, select, none {} other { ({bank})}}", ar: "{iban}{bank, select, none {} other { ({bank})}}", p: { iban: "code", bank: "code" }, moved: true },
+  "kyb.kybByHand.1": { en: "{given}: checked {how} by {who}", ar: "{given}: تحقّق منه {who} {how}", p: { given: "text", how: "text", who: "text" }, moved: true },
+
+  // ---------------------------------------------------------------- place-words.ts, more as it says each
+  "placeWords.placesInWords.1": { en: "Places in {where}", ar: "أماكن في {where}", p: { where: "code" }, moved: true },
+  "placeWords.placeInWords.1": { en: "A place in {where}, by name or code", ar: "مكان في {where}، بالاسم أو الرمز", p: { where: "code" }, moved: true },
+  "placeWords.noPlaceWords.1": { en: "No place in {where} by that name or code.", ar: "لا يوجد مكان في {where} بهذا الاسم أو الرمز.", p: { where: "code" }, moved: true },
+  "placeWords.countryOfWords.1": { en: "Country: {same}", ar: "البلد: {same}", p: { same: "code" }, moved: true },
+
+  // ---------------------------------------------------------------- upload-words.ts, more as it says each
+  "upload.autofillWords.2": { en: "{unsure2} {unsure, select, yes {is} other {are}} marked where Sila isn't sure.", ar: "{unsure2} منها مؤشَّرة حيث لا تتأكد صلة.", p: { unsure: "key", unsure2: "code" }, moved: true },
+
+  // ---------------------------------------------------------------- bl-words.ts, more as it says each
+
+
+  // ---------------------------------------------------------------- ebl-words.ts, more as it says each
+
+
+  // ---------------------------------------------------------------- entry-words.ts, more as it says each
+
+
+  // ---------------------------------------------------------------- package-page.ts, more as it says each
+  "packagePage.packagePage.1": { en: "· {cr}", ar: "· {cr}", p: { cr: "code" }, moved: true },
+  "packagePage.packagePage.2": { en: "· {brokerLicence}", ar: "· {brokerLicence}", p: { brokerLicence: "code" } },
+
+  // ---------------------------------------------------------------- regulation/words.ts, more as it says each
+
+
+  // ---------------------------------------------------------------- review-words.ts, more as it says each
+
+
+  // ---------------------------------------------------------------- account-words.ts, more as it says each
+  "account.keyDatesWords.1": { en: "until {until} · {last, select, yes {last used {last2}} other {not used yet}}", ar: "حتى {until} · {last, select, yes {آخر استخدام {last2}} other {لم يُستخدم بعد}}", p: { last: "key", until: "text", last2: "text" }, moved: true },
+
+  // ---------------------------------------------------------------- desk-card.ts, more as it says each
+  "deskCard.bookedOn.1": { en: "Booked on {v}", ar: "حُجزت على السفينة {v}", p: { v: "code" }, moved: true },
+  "deskCard.whereNow.1": { en: "Ships {etd}", ar: "تُشحن {etd}", p: { etd: "date" } },
+
+  // ---------------------------------------------------------------- papers-page.ts, more as it says each
+  "papersPage.papersPage.1": { en: "Valid until {validUntil}", ar: "سارية حتى {validUntil}", p: { validUntil: "date" } },
+
+  // ---------------------------------------------------------------- review.ts, more as it says each
+
+  // ---------------------------------------------------------------- valuation.ts, more as it says each
+
+
+  // ---------------------------------------------------------------- bl-page.ts, more as it says each
+
+  // ---------------------------------------------------------------- count-words.ts, more as it says each
+
+
+  // ---------------------------------------------------------------- declaration-card.ts, more as it says each
+
+
+  // ---------------------------------------------------------------- desk-page.ts, more as it says each
+  "deskPage.bankBlocks.1": { en: "{how}: {id}{standing2, select, yes { · {standing}} other {}}", ar: "{how}: {id}{standing2, select, yes { · {standing}} other {}}", p: { how: "text", id: "code", standing: "text", standing2: "key" }, moved: true },
+
+  // ---------------------------------------------------------------- facts-card.ts, more as it says each
+
+
+  // ---------------------------------------------------------------- originals.ts, more as it says each
+
+  // ---------------------------------------------------------------- own-cards.ts, more as it says each
+  "ownCards.creditRequestCard.1": { en: "Sent {at}{number, select, none {} other { · {number}}}", ar: "أُرسل {at}{number, select, none {} other { · {number}}}", p: { at: "date", number: "code" } },
+
+  // ---------------------------------------------------------------- partners-page.ts, more as it says each
+  "partnersPage.partnersPage.1": { en: "Licence {brokerLicence} · {from}", ar: "رخصة {brokerLicence} · {from}", p: { brokerLicence: "code", from: "text" }, moved: true },
+
+  // ---------------------------------------------------------------- party-words.ts, more as it says each
+  "partyWords.PARTY_UI.1": { en: "Write to {cONTACT} to reinstate it.", ar: "راسلونا على {cONTACT} لإعادة تفعيله.", p: { cONTACT: "code" }, moved: true },
+
+  // ---------------------------------------------------------------- regulation/impact.ts, more as it says each
+  "impact.nameOf.1": { en: "Chapter {code}", ar: "الفصل {code}", p: { code: "code" } },
+
+  // ---------------------------------------------------------------- requests-card.ts, more as it says each
+  "requestsCard.requestsCard.1": { en: "{id} · {goods}", ar: "{id} · {goods}", p: { id: "code", goods: "text" }, moved: true },
+
+  // ---------------------------------------------------------------- set-page.ts, more as it says each
+  "setPage.atBankRows.1": { en: "Returned for correction: {returned}", ar: "أُعيدت للتصحيح: {returned}", p: { returned: "text" }, moved: true },
+
+  // ---------------------------------------------------------------- settings-page.ts, more as it says each
+  "settingsPage.settingsPage.1": { en: "{platform} · {id}", ar: "{platform} · {id}", p: { platform: "code", id: "code" }, moved: true },
+
+  // ---------------------------------------------------------------- shell-ui.ts, more as it says each
+  "shellUi.SHELL_UI.1": { en: "Correct this and give your papers again, or write to {cONTACT}.", ar: "صحّحوا ذلك وقدّموا أوراقكم مجدداً، أو راسلونا على {cONTACT}.", p: { cONTACT: "code" }, moved: true },
 } as const satisfies Record<string, MsgEntry>;
 
 export type MsgId = keyof typeof MESSAGES;

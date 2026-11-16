@@ -1,5 +1,6 @@
+import { msg, renderBi } from "./msg";
 import { type Bi, lowerFirst, listIn } from "../i18n";
-import { fmtDate, kwDay, relDays } from "../format";
+import { kwDay, relDays } from "../format";
 import { heldBack } from "./bank";
 import { itemsNamed } from "./catalog";
 import { cmpDate, fileParties, isActionable, isDone, isOverdue, shippedBy, hasArrived } from "./engine";
@@ -17,7 +18,7 @@ const b = (en: string, ar: string): Bi => ({ en, ar });
  * draft carries the carrier's booking; the sailing date comes with the bill as issued). */
 export function bookedOn(s: Shipment): Bi | undefined {
   const v = s.bl && !s.bl.doc ? s.bl.vessel.trim() : "";
-  return v ? b(`Booked on ${v}`, `حُجزت على السفينة ${v}`) : undefined;
+  return v ? renderBi(msg("deskCard.bookedOn.1", { v: { code: `${v}` } })) : undefined;
 }
 
 /** Where the goods are: the journey step a file is at, in a word or two. `now`: the moment it is read. */
@@ -27,7 +28,7 @@ export function whereNow(s: Shipment, now: number): Bi {
   if (hasArrived(s, now)) return b("Arrived", "وصلت");
   if (shipped) return s.mode === "sea" ? b("At sea", "في البحر") : s.mode === "air" ? b("In the air", "في الجو") : b("On the road", "على الطريق");
   if (!s.etd) return bookedOn(s) ?? b("Not booked yet", "لم تُحجز بعد");
-  return kwDay(s.etd) < kwDay(now) ? b("Due to have shipped", "كان يُفترض أن تُشحن") : b(`Ships ${fmtDate(s.etd, "en")}`, `تُشحن ${fmtDate(s.etd, "ar")}`);
+  return kwDay(s.etd) < kwDay(now) ? b("Due to have shipped", "كان يُفترض أن تُشحن") : renderBi(msg("deskCard.whereNow.1", { etd: { date: s.etd } }));
 }
 
 /** The documents still owed on a file with a due date, one line per party that owes them, soonest first: who, which,

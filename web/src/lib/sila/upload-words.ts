@@ -1,4 +1,4 @@
-import { countOf, msg, renderBi, fragment } from "./msg";
+import { countOf, msg, renderBi, fragment, edged } from "./msg";
 import { type Bi, owns } from "../i18n";
 
 // What the upload of a document says (add-document.tsx, submit.tsx): a new version and what it replaces, the file
@@ -22,7 +22,7 @@ export const addedForWords = (owner?: Bi): Bi => b(`${owns(owner?.en ?? "Its sen
   `مستند ${owner?.ar ?? "مرسله"} كما استلمتموه خارج صلة. يُسجَّل أنكم أضفتموه عنهم، دون توقيعهم.`);
 /** What the reader filled from a document, and how many fields it isn't sure of. */
 export const autofillWords = (filled: number, unsure: number): Bi => {
-  const m = unsure ? b(` ${unsure} ${unsure === 1 ? "is" : "are"} marked where Sila isn't sure.`, ` ${unsure} منها مؤشَّرة حيث لا تتأكد صلة.`) : b("", "");
+  const m = unsure ? edged(fragment(msg("upload.autofillWords.2", { unsure: { key: (unsure === 1) ? "yes" : "no" }, unsure2: { code: `${unsure}` } })), " ", "") : b("", "");
   return filled ? b(`Sila filled ${countOf("field", filled).en} from the document. Check each one against it and edit any that differ.${m.en}`, `ملأت صلة ${filled} من الحقول من المستند. راجعوا كل حقل مقابله وعدّلوا ما يختلف.${m.ar}`)
     : renderBi(msg("upload.autofillWords.1", { m: { text: m } }));
 };

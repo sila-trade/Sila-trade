@@ -1,3 +1,4 @@
+import { msg, renderBi, fragment } from "./msg";
 import { listBi, type Bi } from "../i18n";
 import { pageOpens } from "./page-opens";
 import { accountLineCard, carriageCard, collectionInstructionCard, eblAccountCard, messagesCard, orderAnswerCard, orderChangeCard, ownChecksCard, partyAdvanceCard, verifyCard } from "./party-cards";
@@ -276,7 +277,7 @@ export const ALSO_SENT_BY_YOU: Bi = b("Also sent by you", "أرسلتموه أي
 function amendmentBlock(st: State, s: Shipment, org: string, a: Actor): PageBlock {
   const m = org === s.exporter ? amendmentCard(st, s, a) : undefined;
   return { id: "the amendment to answer", shown: !!m, title: m?.words.title, line: m?.words.body, act: true, card: m,
-    rows: m?.changes.map((c) => ({ heading: c.label, line: b(`${c.was.en} → ${c.now.en}`, `${c.was.ar} → ${c.now.ar}`) })) };
+    rows: m?.changes.map((c) => ({ heading: c.label, line: fragment(msg("filePage.amendmentBlock.1", { was: { text: c.was }, now: { text: c.now } })) })) };
 }
 
 /** The seller's documents for the bank (bank-present.tsx PresentToBank): where they stand, and what Sila's check holds
@@ -321,7 +322,7 @@ function askedBlock(st: State, s: Shipment, org: string, a: Actor, now: number, 
  * party's own document, and why a document is sent back or what customs or an agency asks of it. */
 export function rowNotes(st: State, s: Shipment, it: ChecklistItem, org: string): Bi[] {
   const q = askedByWords(st, s, it, org);
-  const reason = it.reason && (it.state === "needs_correction" || (it.addedBy === "customs" && isOpen(it))) ? (q ? b(`${q.en}${it.reason.en}`, `${q.ar}${it.reason.ar}`) : it.reason) : undefined;
+  const reason = it.reason && (it.state === "needs_correction" || (it.addedBy === "customs" && isOpen(it))) ? (q ? fragment(msg("filePage.rowNotes.1", { q: { text: q }, reason: { text: it.reason } })) : it.reason) : undefined;
   return [...(it.amendAsked ? [it.amendAsked.reason] : []), ...ownWarnings(s, it, org), ...(reason ? [reason] : [])];
 }
 
@@ -331,7 +332,7 @@ function presentedBlock(st: State, s: Shipment, org: string): PageBlock {
   // (a collecting bank reads its collection's steps in its place: party-screen.tsx)
   const m = st.orgs[org]?.kind === "bank" && !collectsHere(st, s, org) ? presentedCard(st, s, org) : undefined;
   return { id: "the sets at the bank", shown: !!m, title: m?.title, card: m,
-    rows: m?.sets.flatMap((x) => [{ heading: b(x.set.id, x.set.id), line: b(`${x.count.en} · ${x.standing.en}`, `${x.count.ar} · ${x.standing.ar}`) },
+    rows: m?.sets.flatMap((x) => [{ heading: b(x.set.id, x.set.id), line: fragment(msg("filePage.presentedBlock.1", { count: { text: x.count }, standing: { text: x.standing } })) },
       ...(x.todo ? [{ heading: x.todo, sentence: true as const }] : [])]) };
 }
 
@@ -383,7 +384,7 @@ export function guideBy(st: State, s: Shipment, org: string, x: Pick<Step, "who"
   const xs = x.who.filter(Boolean).map((o) => (o === org ? b("you", "أنتم") : o === UNNAMED_AGENT ? agentOf(st, s) : st.orgs[o]?.short ?? b(o, o)));
   if (!xs.length) return undefined;
   const l = listBi(xs);
-  return b(`By ${l.en}`, `المسؤول: ${l.ar}`);
+  return renderBi(msg("filePage.guideBy.1", { l: { text: l } }));
 }
 
 /**
@@ -438,7 +439,7 @@ function stepStatus(st: State, s: Shipment, org: string, a: Actor, x: Step, now:
     : x.state === "now" && isBroker && held.length ? brokerWaitsWords(st, s) : undefined;
   const ind = s.dutyExempt && (org === s.importer || isBroker) ? dutyExemptWords(s)
     : canRecordIndustry(st, s, a) ? industryCoverWords(s.lines.filter((l) => industryLines(st, s).includes(l.hs)).length) : undefined;
-  return base && ind ? b(`${base.en} ${ind.en}`, `${base.ar} ${ind.ar}`) : base ?? ind;
+  return base && ind ? fragment(msg("filePage.stepStatus.1", { base: { text: base }, ind: { text: ind } })) : base ?? ind;
 }
 
 /** The declaration prepared by an unlicensed hand, waiting on the licensed broker (guide.tsx). */
@@ -477,7 +478,7 @@ export function askedList(st: State, s: Shipment, org: string, now: number) {
     const l = line(it);
     if (!l) return oneDue && it.dueAt === oneDue ? undefined : askedDueWords(st, s, it, now);
     const d = !isOpen(it) && it.doc ? st.docs[it.doc] : undefined, am = d && d.addedFor !== org ? amendmentNote(d) : undefined;
-    return am ? b(`${l.en} · ${am.en}`, `${l.ar} · ${am.ar}`) : l;
+    return am ? fragment(msg("filePage.askedList.1", { l: { text: l }, am: { text: am } })) : l;
   };
   return { items, held, left, fixes, oneDue, words, line, rowLine };
 }

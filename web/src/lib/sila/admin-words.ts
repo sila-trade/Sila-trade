@@ -1,6 +1,6 @@
-import { countOf, msg, renderBi } from "./msg";
+import { countOf, msg, renderBi, fragment } from "./msg";
 import type { Bi } from "../i18n";
-import { fmtDate } from "../format";
+
 import { agenciesOn } from "./env";
 import type { Org } from "./types";
 
@@ -11,11 +11,11 @@ import type { Org } from "./types";
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
 export const verifyQueueWords = (n: number): Bi => renderBi(msg("admin.verifyQueue", { n: { n } }));
-export const waitingSinceWords = (at: string): Bi => b(`waiting since ${fmtDate(at, "en")}`, `بالانتظار منذ ${fmtDate(at, "ar")}`);
+export const waitingSinceWords = (at: string): Bi => fragment(msg("admin.waitingSinceWords.1", { at: { date: at } }));
 export const screeningToDecideWords = (n: number): Bi => renderBi(msg("admin.screeningToDecide", { n: { n } }));
 export const sourceChangesWords = (n: number): Bi => renderBi(msg("admin.sourceChanges", { n: { n } }));
 export const jobsBehindWords = (n: number): Bi => renderBi(msg("admin.jobsBehind", { n: { n } }));
-export const sentToCustomsWords = (n: number): Bi => b(`${n} sent to customs`, `${n} مرسلة إلى الجمارك`);
+export const sentToCustomsWords = (n: number): Bi => fragment(msg("admin.sentToCustomsWords.1", { n: { code: `${n}` } }));
 export const clearAllFilesWords = (n: number): Bi => b(`Clear all ${countOf("file", n).en}?`, `مسح كل الملفات (${n})؟`);
 /** How the documents of a type were read: how many fields their senders kept as Sila read them. */
 export const readAgreedWords = (docs: number, agreed: number, total: number): Bi => b(`${countOf("document", docs).en} · ${agreed} of ${countOf("field", total).en} as senders stated them`, `${countOf("document", docs).ar} · ${agreed} من ${countOf("field", total, "of").ar} كما ذكرها المرسلون`);

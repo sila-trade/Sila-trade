@@ -134,3 +134,8 @@ they are; the catalogue changes where the words come from, not what the rules de
   as written: it loads before the catalogue does (msg.ts reaches it through parties.ts), so a message there would be
   read before it exists. A value's name in a message is no word of it ("{vessel}" names no place). 2,180 messages
   are marked `moved`; 873 hand-composed sentences remain.
+- 16 November: what the converter skipped (D754): a two-way choice between two clauses is a select, an Arabic side
+  written as a plain string is read as one, and the space or stop that joins a message to the words around it is kept
+  by the code that joins them (`edged`), the catalogue holding none. 97 more messages across 62 files.
+  regulation/antidumping.ts stays as written, as law.ts does (it loads before the catalogue). 2,247 messages are marked
+  `moved`; 793 hand-composed sentences remain.

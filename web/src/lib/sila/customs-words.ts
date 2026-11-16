@@ -1,4 +1,4 @@
-import { countOf, msg, renderBi, fragment } from "./msg";
+import { countOf, msg, renderBi, fragment, edged } from "./msg";
 import { type Bi, arN, lowerFirst, noStop } from "../i18n";
 import { fmtDate, fmtNum } from "../format";
 import { isDeclared, land, landIn, progress } from "./engine";
@@ -24,7 +24,7 @@ export function customsNotesWords(s: Shipment): Bi[] {
 }
 
 /** Duty at stake on a signal, on the value, or on a line the export declaration states otherwise. */
-export const atStakeWords = (n: number): Bi => { const k = kwd(n); return b(` · about ${k.en} at stake`, ` · نحو ${k.ar} معرّضة للخطر`); };
+export const atStakeWords = (n: number): Bi => { const k = kwd(n); return edged(fragment(msg("customs.atStakeWords.1", { k: { text: k } })), " ", ""); };
 export const dutyAtStakeWords = (n: number): Bi => { const k = kwd(n); return renderBi(msg("customs.dutyAtStakeWords.1", { k: { text: k } })); };
 export const lineAtStakeWords = (n: number): Bi => { const k = kwd(n); return fragment(msg("customs.lineAtStakeWords.1", { k: { text: k } })); };
 /** What a duty-free claim waives, or leaves at stake. */
@@ -41,7 +41,7 @@ export const declaredGapWords = (gap: number): Bi => (gap > 5 ? renderBi(msg("cu
   : b("Matches the exporter's invoice.", "يطابق فاتورة المصدّر."));
 
 /** The producer a certificate of origin names, registered in a free zone. */
-export const freeZoneWords = (zone: Bi): Bi => b(` in the ${zone.en}`, ` في ${zone.ar}`);
+export const freeZoneWords = (zone: Bi): Bi => edged(fragment(msg("customs.freeZoneWords.1", { zone: { text: zone } })), " ", "");
 
 /** The export declaration, not on the file: asked of the importer (and passed to the supplier), or what it would show. */
 export function exportDeclWords(st: Pick<State, "orgs">, s: Shipment, asked?: { at: string }, passed = false): Bi {

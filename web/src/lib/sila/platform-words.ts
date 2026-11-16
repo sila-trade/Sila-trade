@@ -1,4 +1,4 @@
-import { countOf, msg, renderBi, fragment } from "./msg";
+import { countOf, msg, renderBi, fragment, edged } from "./msg";
 import { type Bi, arN } from "../i18n";
 
 
@@ -32,7 +32,7 @@ export function mailSendsWords(m: MailStatus): Bi {
 /** What went and what waits; and those the provider took without an answer, not sent again so nobody gets them twice. */
 export function mailCountsWords(m: MailStatus): Bi {
   const sent = m.counts.sent ?? 0, waiting = mailWaiting(m), unsure = m.counts.unsure ?? 0;
-  const more = unsure > 0 ? b(` · ${unsure} not confirmed by the provider, not sent again`, ` · ${unsure} لم يؤكّد المزوّد إرسالها، ولا تُرسل مجدداً`) : b("", "");
+  const more = unsure > 0 ? edged(fragment(msg("platform.mailCountsWords.2", { unsure: { code: `${unsure}` } })), " ", "") : b("", "");
   return fragment(msg("platform.mailCountsWords.1", { sent: { code: `${sent}` }, waiting: { code: `${waiting}` }, more: { text: more } }));
 }
 /** When the sending account was connected. */
@@ -80,7 +80,7 @@ export function chainStateWords(c: ChainStatus): Bi {
 /** What the chain recorded, and once connected, what is on it and what waits. */
 export function chainCountsWords(c: ChainStatus): Bi {
   const n = chainSums(c);
-  const more = c.connected ? b(` · ${n.done} on chain · ${n.waiting} waiting`, ` · ${n.done} على السلسلة · ${n.waiting} بالانتظار`) : b("", "");
+  const more = c.connected ? edged(fragment(msg("platform.chainCountsWords.2", { done: { code: `${n.done}` }, waiting: { code: `${n.waiting}` } })), " ", "") : b("", "");
   return fragment(msg("platform.chainCountsWords.1", { deliveries: { code: `${n.deliveries}` }, titles: { code: `${n.titles}` }, more: { text: more } }));
 }
 /** The chain's tokens, the companies on it and their keys. */

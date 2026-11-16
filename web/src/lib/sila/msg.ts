@@ -106,6 +106,12 @@ export function render(m: Msg, lang: Lang, ctx: MsgCtx = {}, start = true): stri
 export const inLang = (tx: (en: string, ar: string) => string, m: Msg, ctx: MsgCtx = {}): string => formatted(m, tx("en", "ar") as Lang, ctx, false);
 /** A message in both languages. */
 export const renderBi = (m: Msg, ctx: MsgCtx = {}): Bi => ({ en: render(m, "en", ctx), ar: render(m, "ar", ctx) });
+/** A message with the space (or stop) that joins it to the words around it, kept by the code that joins them: the
+ * catalogue's messages hold none at their ends ("Paid" + edged(… "by 5 Oct", " ") reads "Paid by 5 Oct"). */
+export const edged = (m: Bi, before: string | Bi = "", after: string | Bi = ""): Bi => {
+  const side = (v: string | Bi, l: Lang) => (typeof v === "string" ? v : v[l]);
+  return { en: `${side(before, "en")}${m.en}${side(after, "en")}`, ar: `${side(before, "ar")}${m.ar}${side(after, "ar")}` };
+};
 /** A message that is part of a sentence, not its start ("the corrected original" inside "Send Qibla Bank …"): no
  * sentence capital. */
 export const fragment = (m: Msg, ctx: MsgCtx = {}): Bi => ({ en: render(m, "en", ctx, false), ar: render(m, "ar", ctx, false) });

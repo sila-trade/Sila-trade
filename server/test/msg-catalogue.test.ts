@@ -5,7 +5,7 @@ import { seed } from "@core/seed";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 import { argsOf, formatMessage, MessageSyntaxError, parseMessage } from "@core/msg-format";
 import { COUNTED, MESSAGES, type MsgEntry, type MsgKind } from "@core/msg-catalogue";
-import { countOf, msg, render, renderBi } from "@core/msg";
+import { countOf, edged, msg, render, renderBi } from "@core/msg";
 import { DOC } from "@core/catalog";
 import type { State } from "@core/types";
 
@@ -174,6 +174,10 @@ describe("each kind of value reads one way", () => {
   it("a value that ends on a stop, before the message's own: one stop in either language", () => {
     const note = renderBi(msg("notice.applyRules.2", { note: { text: { en: "Before the goods ship.", ar: "قبل شحن البضاعة." } } }));
     expect(note).toEqual({ en: "Before the goods ship.", ar: "قبل شحن البضاعة." });
+  });
+  it("keeps the space that joins a message to the words around it outside the catalogue", () => {
+    expect(edged({ en: "by 5 Oct", ar: "بحلول 5 أكتوبر" }, " ", ".")).toEqual({ en: " by 5 Oct.", ar: " بحلول 5 أكتوبر." });
+    expect(edged({ en: "x", ar: "س" }, { en: ", ", ar: "، " })).toEqual({ en: ", x", ar: "، س" });
   });
   it("tidies the message's own spaces, never a value's: a tariff line's \". . .\" and \" :\" stay as printed", () => {
     const line = { en: "Fruit of the genus Pimenta (sweet pepper) : crushed . . . etc", ar: "ثمار من جنس بيمنتا (فلفل حلو) : مجروشة . . .الخ" };

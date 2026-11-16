@@ -1,3 +1,4 @@
+
 import type { Bi } from "../i18n";
 import { billHint, DOC, docOn } from "./catalog";
 import { blIssueWords } from "./bl-words";

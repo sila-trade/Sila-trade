@@ -1,3 +1,4 @@
+import { msg, fragment } from "./msg";
 import type { Bi } from "../i18n";
 import type { KybAlert, KybKey, Org, SanctionMatch, State, Verification } from "./types";
 
@@ -28,9 +29,9 @@ export const KYB_NAME: Record<KybKey, Bi> = {
 export function kybGiven(o: Org, key: KybKey): Bi {
   const g = o.kyb?.given;
   if (!g) return b("", "");
-  if (key === "registry") return b(`${g.authority}, no. ${g.registryNo}`, `${g.authority}، رقم ${g.registryNo}`);
-  if (key === "signatory") return b(`${g.signatory}${g.title ? `, ${g.title}` : ""}`, `${g.signatory}${g.title ? `، ${g.title}` : ""}`);
-  return b(`${g.iban}${g.bank ? ` (${g.bank})` : ""}`, `${g.iban}${g.bank ? ` (${g.bank})` : ""}`);
+  if (key === "registry") return fragment(msg("kyb.kybGiven.1", { authority: { code: `${g.authority}` }, registryNo: { code: `${g.registryNo}` } }));
+  if (key === "signatory") return fragment(msg("kyb.kybGiven.2", { signatory: { code: `${g.signatory}` }, title: { code: g.title ? `${g.title}` : "" } }));
+  return fragment(msg("kyb.kybGiven.3", { iban: { code: `${g.iban}` }, bank: { code: g.bank ? `${g.bank}` : "" } }));
 }
 
 /**
@@ -40,7 +41,7 @@ export function kybGiven(o: Org, key: KybKey): Bi {
 export function kybByHand(o: Org, key: KybKey, who: Bi): Bi {
   const given = kybGiven(o, key);
   const how = key === "registry" ? b("with the registry", "لدى السجل") : key === "signatory" ? b("against the registry extract", "مقابل مستخرج السجل") : b("with the bank", "لدى البنك");
-  return b(`${given.en}: checked ${how.en} by ${who.en}`, `${given.ar}: تحقّق منه ${who.ar} ${how.ar}`);
+  return fragment(msg("kyb.kybByHand.1", { given: { text: given }, how: { text: how }, who: { text: who } }));
 }
 
 export const ALERT_KIND: Record<KybAlert["kind"], Bi> = {

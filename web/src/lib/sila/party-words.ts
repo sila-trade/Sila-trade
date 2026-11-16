@@ -1,3 +1,4 @@
+import { msg, renderBi } from "./msg";
 import type { Bi } from "../i18n";
 import type { Shipment } from "./types";
 import { VESSEL_VOYAGE } from "./mode-words";
@@ -12,7 +13,7 @@ export const PARTY_UI = {
   // a link that opens no file: why, and what follows
   fail: {
     suspended: b("Your company's account is suspended", "حساب شركتكم معلّق"),
-    suspendedSub: b(`Write to ${CONTACT} to reinstate it.`, `راسلونا على ${CONTACT} لإعادة تفعيله.`),
+    suspendedSub: renderBi(msg("partyWords.PARTY_UI.1", { cONTACT: { code: `${CONTACT}` } })),
     cancelled: b("This shipment was cancelled", "أُلغيت هذه الشحنة"),
     cancelledSub: b("Nothing more is needed from you for it.", "لا شيء مطلوب منكم بعد الآن لهذه الشحنة."),
     closed: b("This link no longer works", "لم يعد هذا الرابط يعمل"),

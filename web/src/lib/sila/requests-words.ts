@@ -1,5 +1,5 @@
-import { countOf, msg, renderBi, fragment, counted } from "./msg";
-import { type Bi, arN, owns } from "../i18n";
+import { countOf, msg, renderBi, fragment, counted, edged } from "./msg";
+import { type Bi, arN } from "../i18n";
 import { kwDay, relDays } from "../format";
 import { COUNTRY, POSTS, travelsBy } from "./catalog";
 import { agenciesOn, clock } from "./env";
@@ -15,8 +15,8 @@ const short = (st: Pick<State, "orgs">, id: string | undefined): Bi => (id && st
 /** The broker's answer, said back once: a shipment or an appointment, accepted or declined. */
 export function brokerAnsweredWords(st: Pick<State, "orgs">, a: { importer: string; file?: string; yes: boolean }): Bi {
   const n = short(st, a.importer);
-  if (a.file) return a.yes ? b(`You accepted shipment ${a.file}. `, `قبلتم الشحنة ${a.file}. `) : renderBi(msg("requests.brokerAnsweredWords.1", { file: { code: `${a.file}` }, n: { text: n } }));
-  return a.yes ? b(`You accepted ${owns(n.en)} appointment. `, `قبلتم تفويض ${n.ar}. `) : renderBi(msg("requests.brokerAnsweredWords.2", { n: { text: n, owns: true } }));
+  if (a.file) return a.yes ? edged(renderBi(msg("requests.brokerAnsweredWords.3", { file: { code: `${a.file}` } })), "", " ") : renderBi(msg("requests.brokerAnsweredWords.1", { file: { code: `${a.file}` }, n: { text: n } }));
+  return a.yes ? edged(renderBi(msg("requests.brokerAnsweredWords.4", { n: { text: n, owns: true } })), "", " ") : renderBi(msg("requests.brokerAnsweredWords.2", { n: { text: n, owns: true } }));
 }
 
 /** Declining a shipment, or an importer's appointment. */

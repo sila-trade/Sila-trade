@@ -1,5 +1,6 @@
+import { msg, renderBi } from "./msg";
 import type { Bi } from "../i18n";
-import { fmtDate } from "../format";
+
 import { shipmentsUseWords } from "./account-words";
 import { DOC, papersFor } from "./catalog";
 import { sinceWords } from "./count-words";
@@ -47,7 +48,7 @@ export function papersPage(st: State, o: Org, ws: string | undefined, now: numbe
         data: { doc: p.doc, type: p.type, fileless, tone: (left < 0 ? "bad" : soon ? "warn" : "ok") as "bad" | "warn" | "ok", soon: !!p.validUntil && soon, until: p.validUntil },
         name: DOC[p.type].name, issuer: p.issuedBy.en ? p.issuedBy : undefined,
         upload: fileless ? b("Upload the paper itself so Sila can verify it.", "ارفعوا الورقة نفسها لتتحقق منها صلة.") : undefined,
-        status: fileless ? undefined : !p.validUntil ? b("No expiry", "دون انتهاء") : left < 0 ? b("Expired", "منتهية") : b(`Valid until ${fmtDate(p.validUntil, "en")}`, `سارية حتى ${fmtDate(p.validUntil, "ar")}`),
+        status: fileless ? undefined : !p.validUntil ? b("No expiry", "دون انتهاء") : left < 0 ? b("Expired", "منتهية") : renderBi(msg("papersPage.papersPage.1", { validUntil: { date: p.validUntil } })),
       };
     }),
     missing: missing.map((t: DocType) => ({ data: { type: t, basis: PAPER_BASIS[t] }, name: DOC[t].name })),

@@ -129,7 +129,7 @@ export function sheetWords(st: State, s: Shipment, it: ChecklistItem, a: Actor, 
     SETTLE: org === s.exporter ? b("You trace the payment with it, and ship once the money is in", "تتتبّعون الدفعة بموجبه، وتشحنون بعد وصول المبلغ")
       : fragment(msg("sheetWords.sheetWords.8", { sup: { text: sup } })),
     PROFORMA: s.payment === "lc" ? b("The bank issues the credit against it", "يصدر البنك الاعتماد بموجبها")
-      : s.payment === "advance" ? b(`${isImporter ? "You pay" : `${impName0.en} pays`} against it before the goods ship`, `${isImporter ? "تدفعون" : `يدفع ${impName0.ar}`} بموجبها قبل الشحن`)
+      : s.payment === "advance" ? fragment(msg("sheetWords.sheetWords.29", { isImporter: { key: isImporter ? "yes" : "no" }, impName0: { text: impName0 } }))
       : b("The commercial invoice follows it when the goods ship", "تتبعها الفاتورة التجارية عند الشحن"),
     KTIR: fragment(msg("sheetWords.sheetWords.9", { declares: { text: declares } })),
   };

@@ -1,9 +1,9 @@
-import { countOf, msg, renderBi, fragment } from "./msg";
+import { countOf, msg, renderBi, fragment, edged } from "./msg";
 import { type Bi, lowerFirst, listIn } from "../i18n";
 import { CARRIAGE_TYPES, DOC_GROUPS, docOn, incotermOf, ORIGINAL_CERTS, PAPER_TYPES, POSTS, sellerCarries, TRANSPORT_ITEMS } from "./catalog";
 import { addDays, shippedOn, bankDocsFor, creditCallsFor, collectingOf, creditBank, creditDoc, DAY, docOf, drawnElsewhere, insuranceAgainst, insuranceDoc, isDeclared, land, leavesFrom, madeOutTo, orderBill, CHECK, meant } from "./engine";
 import type { Advice, BankActKind, BankSet, ChecklistItem, Disposal, Doc, DocType, Shipment, Short, State } from "./types";
-import { fmtAmount, fmtDate, fmtMoney, kwDay, kwDays } from "../format";
+import { fmtAmount, fmtMoney, kwDay, kwDays } from "../format";
 import { nowIso } from "./env";
 import { PERIODS } from "./periods";
 import { HOME } from "./home";
@@ -592,8 +592,8 @@ export const requestName = (s: Pick<Shipment, "payment" | "collection"> & Partia
  * refused (the owner, 31 October: a past day is flagged, no judgement for the parties). " by 23 Oct 2026".
  */
 export const payByOf = (iso?: string): Bi => !iso ? b("", "") : kwDay(iso) < kwDay(nowIso())
-  ? b(` by ${fmtDate(iso, "en")}, already passed`, ` بحلول ${fmtDate(iso, "ar")}، وقد مضى`)
-  : b(` by ${fmtDate(iso, "en")}`, ` بحلول ${fmtDate(iso, "ar")}`);
+  ? edged(fragment(msg("bankRules.payByOf.1", { iso: { date: iso } })), " ", "")
+  : edged(fragment(msg("bankRules.payByOf.2", { iso: { date: iso } })), " ", "");
 /** What the bank's request asks, in one line: "USD 50,000". */
 export const adviceTotal = (a: Advice): string => money(a.currency, a.amount);
 /** The advice in one sentence, for the importer: what it asks, by when, and that it is paid through the bank itself (in
@@ -656,7 +656,7 @@ export function instructionWhat(st: Pick<State, "docs">, s: Pick<Shipment, "bank
     case "return": return dishonoured ? b("return the accepted draft", "إعادة الكمبيالة المقبولة") : b("return the documents", "إعادة المستندات");
     case "protest": return dishonoured ? b("have the accepted draft protested and return it", "الاحتجاج على الكمبيالة المقبولة وإعادتها") : b("have the draft protested and return the documents", "الاحتجاج على الكمبيالة وإعادة المستندات");
     case "amend": return fragment(msg("bankRules.instructionWhat.2", { amt: { key: amt ? "yes" : "no" }, waiveCharges: { key: ins.waiveCharges ? "yes" : "no" }, amt2: { code: amt ? `${amt}` : "" }, waiveCharges2: { key: ins.waiveCharges ? "yes" : "no" } }));
-    case "deliver": return b(`release the documents${goods ? " and the goods consigned to it" : ""} to ${ins.to}, ${against ? `against payment of ${against}` : "free of payment"}`, `الإفراج عن المستندات${goods ? " والبضاعة المرسلة إليه" : ""} إلى ${ins.to}، ${against ? `مقابل سداد ${against}` : "دون سداد"}`);
+    case "deliver": return fragment(msg("bankRules.instructionWhat.3", { against: { key: against ? "yes" : "no" }, goods: { key: goods ? "yes" : "no" }, to: { code: `${ins.to}` }, against2: { code: `${against}` } }));
   }
 }
 /** The seller's instruction on goods consigned to the bank, once its collection ended unpaid, as the bank acts on it

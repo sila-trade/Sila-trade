@@ -1,3 +1,4 @@
+import { msg, renderBi } from "../msg";
 import type { Bi } from "../../i18n";
 import { COUNTRY } from "../catalog";
 import { ISO_COUNTRIES } from "../countries";
@@ -104,7 +105,7 @@ export type Impact = {
 
 /** How a code reads, by the tariff: a line by its name, a subheading by its own (in English: the tariff's Arabic names its heading only), a heading by the heading's, a chapter by its number. */
 function nameOf(code: string): Bi {
-  if (code.length === 2) return b(`Chapter ${code}`, `الفصل ${code}`);
+  if (code.length === 2) return renderBi(msg("impact.nameOf.1", { code: { code: `${code}` } }));
   const named = code.length === 6 ? codeName(code) : undefined;
   if (named) return named;
   const l = lineOf(code.padEnd(12, "0")) ?? linesUnder(code, 1)[0];

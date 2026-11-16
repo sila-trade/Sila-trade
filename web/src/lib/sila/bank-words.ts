@@ -1,4 +1,4 @@
-import { countOf, msg, renderBi, fragment } from "./msg";
+import { countOf, msg, renderBi, fragment, counted, edged } from "./msg";
 import { type Bi, arFor, lowerFirst, owns, upperFirst, listIn } from "../i18n";
 import { fmtDate, fmtMoney, kwDay } from "../format";
 import { clock } from "./env";
@@ -173,7 +173,7 @@ export function setAtBankWords(st: Readable, s: Shipment, set: BankSet, org: str
 
 /** A draft's maturity, after the act that records it (the bank's step rows). */
 export const actMatures = (x: Pick<BankAct, "maturity"> | undefined): Bi | undefined =>
-  x?.maturity ? b(` · matures ${fmtDate(x.maturity, "en")}`, ` · تستحق في ${fmtDate(x.maturity, "ar")}`) : undefined;
+  x?.maturity ? edged(fragment(msg("bank.actMatures.1", { maturity: { date: x.maturity } })), " ", "") : undefined;
 
 /** The set the collecting bank works on: the latest presented to it, neither replaced nor declined. */
 export const collectionSetOf = (st: Partial<Pick<State, "bankSets">>, s: Shipment, bank: string) =>
@@ -240,9 +240,8 @@ export function collectionStepsWords(st: Readable & Partial<Pick<State, "bankSet
       hint: b(`The instruction lists: ${listIn(names.map((x) => lowerFirst(x.en)), "en", { and: false })}.`, `تذكر التعليمات: ${listIn(names.map((x) => x.ar), "ar", { and: false })}.`),
       // (before the set reaches the bank: how many of the listed documents are in)
       count: set ? undefined : inCount === listed.length
-        ? s.collectionTerms ? b(`${listed.length === 1 ? "The document is in" : `All ${countOf("document", listed.length).en} are in`}. They reach you as the seller presents them.`, `وصلت المستندات كلها (${countOf("document", listed.length).ar}). وتصلكم حين يقدّمها البائع.`)
-          : b(`${listed.length === 1 ? "The document is in" : `All ${countOf("document", listed.length).en} are in`}. They reach you with the seller's collection instruction (the amount, the account it is paid to, who bears the charges, what you do if the importer doesn't ${da ? "accept" : "pay"}), which the seller gives on its file next. Nothing is yours to do until then: you're told when they arrive.`,
-            `وصلت المستندات كلها (${countOf("document", listed.length).ar}). وتصلكم مع تعليمات التحصيل من البائع (المبلغ والحساب الذي يُحوَّل إليه ومن يتحمّل الرسوم وما تفعلونه إن لم ${da ? "يقبل" : "يسدّد"} المستورد)، ويعطيها البائع في ملفه تالياً. لا شيء عليكم حتى ذلك الحين: ويصلكم إشعار عند وصولها.`)
+        ? s.collectionTerms ? fragment(msg("bank.collectionStepsWords.29", { length: { key: (listed.length === 1) ? "yes" : "no" }, count: counted("document", listed.length) }))
+          : fragment(msg("bank.collectionStepsWords.30", { length: { key: (listed.length === 1) ? "yes" : "no" }, da: { key: da ? "yes" : "no" }, count: counted("document", listed.length) }))
         : s.collectionTerms ? b(`${inCount} of ${countOf("document", listed.length).en} ${inCount === 1 ? "is" : "are"} in.`, `وصل ${inCount} من ${listed.length}.`)
         : b(`${inCount} of ${countOf("document", listed.length).en} ${inCount === 1 ? "is" : "are"} in. The collection instruction comes with them.`, `وصل ${inCount} من ${listed.length}. وتأتي معها تعليمات التحصيل.`),
       // each listed document, and who it comes from where that isn't the seller
@@ -936,7 +935,7 @@ export const toActOn = (n: number): Bi => renderBi(msg("bank.titleStepWords.14",
 export function bankFileLine(st: Pick<State, "orgs" | "docs">, s: Shipment, org: string) {
   const k = creditOf(st, s), imp = short(st, s.importer), rel = s.bankHold?.bank === org ? s.bankHold.released : undefined;
   return {
-    expires: k?.expiry ? b(` · expires ${fmtDate(k.expiry, "en")}`, ` · ينتهي ${fmtDate(k.expiry, "ar")}`) : undefined,
+    expires: k?.expiry ? edged(fragment(msg("bank.bankFileLine.2", { expiry: { date: k.expiry } })), " ", "") : undefined,
     released: rel ? renderBi(msg("bank.bankFileLine.1", { imp: { text: imp }, ref: { code: rel.ref ? `${rel.ref}` : "" } })) : undefined,
   };
 }

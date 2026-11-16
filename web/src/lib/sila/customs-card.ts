@@ -1,3 +1,4 @@
+import { msg, renderBi, fragment } from "./msg";
 import { type Bi, lowerFirst } from "../i18n";
 import { docAs, POSTS, termsWords } from "./catalog";
 import { fmtDate, relDays } from "../format";
@@ -157,9 +158,9 @@ export function packFactsCard(st: State, s: Shipment, now: number) {
     docsIn: docsInWords(done, total),
     notice: notice === undefined ? b("Arrival date not known yet", "لم يُعرف موعد الوصول بعد")
       // (none: said once, with the day it reached the post, rather than "None: sent on or after arrival · sent 10 Nov")
-      : notice <= 0 ? b(`None: it reached you on ${fmtDate(at, "en")}, ${notice === 0 ? "the day the goods arrived" : "after the goods arrived"}`, `لا شيء: وصلكم في ${fmtDate(at, "ar")}، ${notice === 0 ? "يوم وصول البضاعة" : "بعد وصول البضاعة"}`)
+      : notice <= 0 ? renderBi(msg("customsCard.packFactsCard.1", { notice: { key: (notice === 0) ? "yes" : "no" }, at: { date: at } }))
       : notice === 1 ? b("1 day", "يوم واحد") : notice === 2 ? b("2 days", "يومان") : noticeDaysWords(notice),
-    sent: s.customs.sharedAt && (notice === undefined || notice > 0) ? b(`sent ${fmtDate(at, "en")}`, `أُرسل ${fmtDate(at, "ar")}`) : undefined,
+    sent: s.customs.sharedAt && (notice === undefined || notice > 0) ? fragment(msg("customsCard.packFactsCard.2", { at: { date: at } })) : undefined,
     // (the terms of sale as the contract gives them, a foreign place as written: data, as a name is)
     data: { terms: termsWords(s) },
     // the tests an agency still makes in Kuwait that no document on the file answers, while the agencies aren't on Sila

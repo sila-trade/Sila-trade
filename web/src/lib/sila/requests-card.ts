@@ -9,7 +9,7 @@ import type { Asked, Mandate, Me, State } from "./types";
 import { askedBrief } from "./view";
 import type { PageBlock } from "./page";
 import { listBi } from "../i18n";
-import { msg, renderBi } from "./msg";
+import { msg, renderBi, fragment } from "./msg";
 
 // The broker's requests (broker/requests/page.tsx), as the brokerage reads them: the shipments its clients asked it to
 // take on, the appointments importers signed with the shipments each was signed for, and the importers that invited it
@@ -40,7 +40,7 @@ export const invitationsOf = (st: State, broker: string) =>
 
 /** The brokerage's requests page for `broker`. */
 export function requestsCard(st: State, broker: string) {
-  const row = (x: Asked, client: boolean) => ({ data: { x }, title: b(`${x.id} · ${x.goods.en}`, `${x.id} · ${x.goods.ar}`), line: askedLine(st, x, client) });
+  const row = (x: Asked, client: boolean) => ({ data: { x }, title: fragment(msg("requestsCard.requestsCard.1", { id: { code: `${x.id}` }, goods: { text: x.goods } })), line: askedLine(st, x, client) });
   return {
     shipments: shipmentsAskedOf(st, broker).map((x) => row(x, true)),
     appointments: requestsOf(st, broker).map(({ m, files }) => ({

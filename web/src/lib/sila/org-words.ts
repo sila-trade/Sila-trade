@@ -1,4 +1,4 @@
-import { countOf, msg, renderBi, fragment } from "./msg";
+import { countOf, msg, renderBi, fragment, edged } from "./msg";
 import { type Bi, owns, listIn } from "../i18n";
 import { fmtDate } from "../format";
 import { regimeOf } from "./agency";
@@ -54,7 +54,7 @@ export const joinLinkWords = (where: string, link?: { until: string; domain?: st
 export const joinShareWords = (where: string, url: string) => ({ title: renderBi(msg("orgWords.top.15", { where: { code: `${where}` } })), chat: renderBi(msg("orgWords.top.16", { where: { code: `${where}` }, url: { code: `${url}` } })) });
 /** Someone who asked to join: when, and from whose link. */
 export const askedJoinWords = (at: string, from?: "you" | string): Bi => {
-  const by = from === "you" ? b(" · from your link", " · من رابطكم") : from ? b(` · from ${from}'s link`, ` · من رابط ${from}`) : b("", "");
+  const by = from === "you" ? b(" · from your link", " · من رابطكم") : from ? edged(fragment(msg("orgWords.askedJoinWords.1", { from: { code: `${from}` } })), " ", "") : b("", "");
   return fragment(msg("orgWords.top.18", { at: { text: day(at) }, by: { text: by } }));
 };
 export const sentToWords = (to: string[]): Bi => renderBi(msg("orgWords.top.19", { to: { text: list(to) } }));
@@ -89,7 +89,7 @@ export const officerCountsWords = (views: number, reviews: number, questions: nu
 ];
 
 /** Adding the first person at a company opens its account. */
-export const opensAccountWords = (org: Bi): Bi => b(` This opens ${owns(org.en)} account on Sila.`, ` ويُفتح بذلك حساب ${org.ar} في صلة.`);
+export const opensAccountWords = (org: Bi): Bi => edged(fragment(msg("orgWords.opensAccountWords.1", { v: { text: org, owns: true } })), " ", "");
 /** Signing a brokerage's appointment. */
 export const signAppointmentWords = (broker: string): Bi => b(`Sign ${owns(broker)} appointment as your customs broker`, `وقّعوا تفويض ${broker} مخلّصاً جمركياً لكم`);
 /** A broker the importer invited or appointed, until it registers; then, on Sila, its appointment to sign. */

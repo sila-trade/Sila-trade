@@ -28,7 +28,7 @@ export const tooManyKeysWords = (max: number): Bi => renderBi(msg("account.tooMa
 /** A key's dates: until when it works, and when it was last used. */
 export const keyDatesWords = (k: { expiresAt: string; lastUsedAt: string | null }): Bi => {
   const until = on(k.expiresAt), last = k.lastUsedAt ? on(k.lastUsedAt) : undefined;
-  return b(`until ${until.en} · ${last ? `last used ${last.en}` : "not used yet"}`, `حتى ${until.ar} · ${last ? `آخر استخدام ${last.ar}` : "لم يُستخدم بعد"}`);
+  return fragment(msg("account.keyDatesWords.1", { last: { key: last ? "yes" : "no" }, until: { text: until }, last2: { text: last ?? { en: "", ar: "" } } }));
 };
 /** Revoking a key, by its name. */
 export const revokeKeyWords = (name: string): Bi => renderBi(msg("account.revokeKeyWords.1", { same: { code: `${name}` } }));

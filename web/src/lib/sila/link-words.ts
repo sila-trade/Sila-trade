@@ -1,6 +1,6 @@
 import { type Bi, arFem, listBi, lowerFirst, upperFirst, listIn } from "../i18n";
 import { fmtDate, kwDay, relDays } from "../format";
-import { msg, renderBi, fragment } from "./msg";
+import { msg, renderBi, fragment, edged } from "./msg";
 import { billOn, COUNTRY, docOn, dueWords, MILESTONE, POSTS, TRANSPORT_ITEMS, travelsBy } from "./catalog";
 import { sellerCarries } from "./incoterms";
 import { govName } from "./law";
@@ -259,14 +259,14 @@ export function askedByWords(st: Pick<State, "orgs" | "people">, s: Shipment, it
   const q = questionByWords(st, s, it);
   if (q || it.state !== "needs_correction" || !it.returnedBy || it.bankReturn) return q;
   const o = st.people[it.returnedBy]?.org, n = o ? st.orgs[o]?.short : undefined;
-  return !o ? undefined : o === org ? b("You asked for the correction: ", "طلبتم التصحيح: ") : n ? b(`${n.en} asked for the correction: `, `طلب ${n.ar} التصحيح: `) : undefined;
+  return !o ? undefined : o === org ? b("You asked for the correction: ", "طلبتم التصحيح: ") : n ? edged(fragment(msg("link.askedByWords.1", { n: { text: n } })), "", " ") : undefined;
 }
 export function questionByWords(st: Pick<State, "orgs">, s: Shipment, it: ChecklistItem): Bi | undefined {
   if (!it.question) return undefined;
   const o = st.orgs[s.customs.questions.find((q) => q.id === it.question)?.org ?? CUSTOMS];
   if (!o) return undefined;
   const n = govName(o);
-  return b(`Asked by the ${n.en}: `, `بطلب من ${n.ar}: `);
+  return edged(renderBi(msg("link.questionByWords.1", { n: { text: n } })), "", " ");
 }
 
 /** A document the supplier's forwarder sends for it (the seller contracting the carriage): who sends it, or sent it, or

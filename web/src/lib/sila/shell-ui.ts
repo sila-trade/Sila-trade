@@ -1,3 +1,4 @@
+import { msg, renderBi } from "./msg";
 import type { Bi } from "../i18n";
 import { CONTACT } from "./home";
 
@@ -11,7 +12,7 @@ export const SHELL_UI = {
   accountAndSecurity: b("Account and security", "الحساب والأمان"),
   companyAndTeam: b("Company and team", "الشركة والفريق"),
   companyPapers: b("Company papers", "أوراق الشركة"),
-  correctThisAndGiveYour: b(`Correct this and give your papers again, or write to ${CONTACT}.`, `صحّحوا ذلك وقدّموا أوراقكم مجدداً، أو راسلونا على ${CONTACT}.`),
+  correctThisAndGiveYour: renderBi(msg("shellUi.SHELL_UI.1", { cONTACT: { code: `${CONTACT}` } })),
   everyPostPreArrivalDesk: b("Every post (pre-arrival desk)", "كل المراكز (مكتب ما قبل الوصول)"),
   officePapers: b("Office papers", "أوراق المكتب"),
   signOut: b("Sign out", "تسجيل الخروج"),

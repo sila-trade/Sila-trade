@@ -1,3 +1,4 @@
+import { msg, fragment } from "./msg";
 import { fmtMoney } from "../format";
 import type { Bi } from "../i18n";
 import { paperExpiresWords, papersNeededWords, renewPaperWords } from "./account-words";
@@ -72,7 +73,7 @@ function bankBlocks(me: Me, now: number): PageBlock[] {
             k ? b(`Credit ${k.ref ?? ""}${k.amount !== undefined ? ` · ${fmtMoney(k.amount, k.currency, "en")}` : ""}${line.expires?.en ?? ""}`, `الاعتماد ${k.ref ?? ""}${k.amount !== undefined ? ` · ${fmtMoney(k.amount, k.currency, "en")}` : ""}${line.expires?.ar ?? ""}`) : undefined,
             ...sets.map((x) => { const how = s.payment === "lc" ? (x.to === org ? b("Presented to you", "مقدّمة إليكم") : b("Presented through you", "مقدّمة عبركم")) : x.to === org ? b("Sent to you for collection", "مرسلة إليكم للتحصيل") : b("Sent for collection through you", "مرسلة للتحصيل عبركم");
               const standing = x.acts?.length ? setStandingWords(st, s, x, org) : undefined;
-              return b(`${how.en}: ${x.id}${standing ? ` · ${standing.en}` : ""}`, `${how.ar}: ${x.id}${standing ? ` · ${standing.ar}` : ""}`); }),
+              return fragment(msg("deskPage.bankBlocks.1", { how: { text: how }, id: { code: `${x.id}` }, standing: { text: standing ?? { en: "", ar: "" } }, standing2: { key: standing ? "yes" : "no" } })); }),
             line.released].filter((t): t is Bi => !!t) };
       }) };
   });

@@ -1,3 +1,4 @@
+import { msg, renderBi } from "./msg";
 import { type Bi, listBi } from "../i18n";
 import { fmtDate, fmtMoney } from "../format";
 import { answersCall, bankCalls, bankSetDocs, creditCurrency, creditOf, eucp, notIn, shortList } from "./bank";
@@ -49,7 +50,7 @@ function atBankRows(st: State, s: Shipment, set: BankSet, org: string, a: Actor)
     // (its badge where it refused or released the documents; the advice that went with it, to open)
     const kind = x.kind === "discrepant" ? "refused" : x.kind === "released" || x.kind === "accepted" ? "released" : "act";
     out.push({ kind: inline ? `${kind} with advice` : kind, heading: w.acts[i], meta: { who: bank, ref: x.ref || undefined, at: x.at },
-      more: [x.note ? b(x.note, x.note) : undefined, returned && b(`Returned for correction: ${returned.en}`, `أُعيدت للتصحيح: ${returned.ar}`), inline ? adv!.inline : undefined].filter((t): t is Bi => !!t) });
+      more: [x.note ? b(x.note, x.note) : undefined, returned && renderBi(msg("setPage.atBankRows.1", { returned: { text: returned } })), inline ? adv!.inline : undefined].filter((t): t is Bi => !!t) });
     if (adv && m.advisedBy === -1 && after(i, set.advice!.at)) out.push(adviceRow());
     if (m.waiverAfter === i && set.waiver) out.push(waiverRow());
     if (set.drawee && after(i, set.drawee.at)) out.push(draweeRow(false));

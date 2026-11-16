@@ -1,3 +1,4 @@
+import { msg, fragment } from "./msg";
 import type { Bi } from "../i18n";
 import { COUNTRY, DOC, PROFILE } from "./catalog";
 import { isHome } from "./home";
@@ -27,7 +28,7 @@ export function settingsPage(o: Org, platform?: string) {
     ...(o.ids.chamber ? [{ key: "kcci" as const, label: DOC.KCCI.short }] : []),
     { key: "contact", label: b("Contact", "التواصل") },
     // what a shipper or a bank on another eBL platform sends this company's eBLs to (DCSA PINT)
-    ...(platform && o.kind === "trading" && o.verified === "verified" ? [{ key: "platform" as const, label: b("eBL platform and party code", "منصة سندات الشحن الإلكترونية ورمز الطرف"), value: b(`${platform} · ${o.id}`, `${platform} · ${o.id}`) }] : []),
+    ...(platform && o.kind === "trading" && o.verified === "verified" ? [{ key: "platform" as const, label: b("eBL platform and party code", "منصة سندات الشحن الإلكترونية ورمز الطرف"), value: fragment(msg("settingsPage.settingsPage.1", { platform: { code: `${platform}` }, id: { code: `${o.id}` } })) }] : []),
   ];
   return {
     title: b("Company and team", "الشركة والفريق"),
