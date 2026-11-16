@@ -4,7 +4,7 @@ import { docNamed, docOn, type OnFile } from "./catalog";
 import { HOME } from "./home";
 import { partAr } from "./parties";
 import { formatMessage, type MsgArg } from "./msg-format";
-import { type CountNoun, MESSAGES, type MsgId, type MsgKind } from "./msg-catalogue";
+import { type CountNoun, MESSAGES, type MsgEntry, type MsgId, type MsgKind } from "./msg-catalogue";
 import type { DocType, State } from "./types";
 
 /**
@@ -51,7 +51,9 @@ type ParamsOf<I extends MsgId> = Entries[I] extends { p: infer K extends Record<
 export type Msg<I extends MsgId = MsgId> = { id: I; p?: Record<string, Ref> };
 
 /** A message by its id, with the values its entry names (the compiler holds each to its kind). */
-export function msg<I extends MsgId>(id: I, ...p: ParamsOf<I> extends undefined ? [] : [ParamsOf<I>]): Msg<I> {
+// (the message's id is taken from its first argument only, never from where the message is going: inferred from that,
+// it would be every id in the catalogue at once, too many for the compiler to check)
+export function msg<I extends MsgId>(id: I, ...p: ParamsOf<I> extends undefined ? [] : [ParamsOf<I>]): Msg<NoInfer<I>> {
   return p[0] ? { id, p: p[0] as Record<string, Ref> } : { id };
 }
 export const isMessage = (x: unknown): x is Msg => !!x && typeof x === "object" && typeof (x as Msg).id === "string" && (x as Msg).id in MESSAGES;
@@ -66,7 +68,8 @@ export type MsgCtx = {
 
 /** a message's words in one language, its values put in, as the catalogue writes them */
 function formatted(m: Msg, lang: Lang, ctx: MsgCtx, start: boolean): string {
-  const entry = MESSAGES[m.id];
+  // (read as any entry: the catalogue's entries as one union is more than the compiler checks)
+  const entry: MsgEntry | undefined = (MESSAGES as Record<string, MsgEntry>)[m.id];
   if (!entry) throw new Error(`no message ${m.id}`);
   const kinds = ("p" in entry ? entry.p : {}) as Record<string, MsgKind>;
   const args: Record<string, MsgArg> = {};

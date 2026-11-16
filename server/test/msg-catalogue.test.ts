@@ -114,6 +114,7 @@ describe("the formatter", () => {
     expect(formatMessage("{x}", "en", { x: at })).toBe("Head");
     expect(formatMessage("Sent: {x}", "en", { x: at })).toBe("Sent: inside");
     expect(formatMessage("Done. {x}", "en", { x: at })).toBe("Done. Head");
+    expect(formatMessage("SF-1 · {x}", "en", { x: at })).toBe("SF-1 · Head");
     expect(formatMessage("{x}", "en", { x: at }, false)).toBe("inside");
   });
 });

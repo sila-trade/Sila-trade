@@ -106,3 +106,7 @@ they are; the catalogue changes where the words come from, not what the rules de
 - 16 November: notices' fragments (D746): the 51 notices that took pieces of a sentence built in code are each one
   message whose variants are its own choices, with typed values. 1,322 messages are marked `moved`; 2,320
   hand-composed sentences remain in the core.
+- 16 November: notices' words (D747): 49 notice bodies and titles composed in actions.ts are catalogue messages
+  passed to the notice as messages, drawn at read time; `msg` infers its id from its first argument only, so the
+  catalogue can grow past what the compiler checks as one union. 1,355 messages are marked `moved`; 2,271
+  hand-composed sentences remain in the core.
