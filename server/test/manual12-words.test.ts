@@ -2,7 +2,7 @@ import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
 import { FORM } from "./form";
 import { customsSwitchWords } from "@core/file-words";
-import { dutyOnFiling } from "@core/filing";
+import { dutyOnFiling, sheetRows } from "@core/filing";
 import { submitBlockers } from "@core/procedure";
 import { checklistRowWords } from "@core/checklist-words";
 import { customsDesk } from "@core/desk-groups";
@@ -658,5 +658,54 @@ describe("a view made again of a view is the same view, for every party (D707, m
       for (const k of Object.keys(once) as (keyof typeof once)[]) if (k !== "shipments" && JSON.stringify(once[k]) !== JSON.stringify(twice[k])) diffs.push(`${org} .${String(k)}`);
     }
     expect(diffs).toEqual([]);
+  });
+});
+
+describe("the customs pack counts the documents still open with their noun (D708, manual run 7, M115)", () => {
+  it("\"one is still open\", \"3 are still open\", never a bare number", async () => {
+    const { packWords } = await import("@core/customs-words");
+    const s = file(open());
+    expect(packWords(st, s, { arrived: false, reviewed: false, open: 1 }).preparing.en).toMatch(/from the documents: one is still open\.$/);
+    expect(packWords(st, s, { arrived: false, reviewed: false, open: 3 }).preparing.en).toMatch(/: 3 are still open\.$/);
+    expect(packWords(st, s, { arrived: false, reviewed: false, open: 1 }).preparing.ar).toMatch(/ما زال مستند واحد منها مفتوحاً\.$/);
+  });
+});
+
+describe("the importer waits for its broker to collect the delivery order from the shipping agent (D709, manual run 7, M116)", () => {
+  it("no agent on the file: \"Waiting for … to collect the delivery order from the shipping agent\", never \"to send\" it", () => {
+    const id = open({ billKind: "paper" });
+    COMMANDS.answerOrder(st, actor("ningbo"), id, true);
+    const s = file(id);
+    Object.assign(s, { etd: "2026-09-20T00:00:00.000Z", eta: "2026-09-30T00:00:00.000Z", arrivedAt: "2026-09-30T00:00:00.000Z" });
+    // every other document in: the delivery order alone is open, held by the broker while no agent is named
+    for (const i of s.checklist) if (i.type !== "DO" && i.state === "to_submit") i.state = "checked";
+    const dO = item(id, "DO");
+    expect(s.agent).toBeFalsy();
+    expect(dO.owner).toBe("mirqab");
+    const p = planOf("gulf", id);
+    expect(p.title).toMatch(/^Waiting for .+ to collect the delivery order from the shipping agent$/);
+    expect(p.title).not.toMatch(/to send/);
+    const v = viewFor(st, "gulf"), vs = v.shipments.find((x) => x.id === id)!, o = v.orgs.gulf, pp = Object.values(v.people).find((x) => x.org === "gulf")!;
+    const me = { ws: "trade", org: o, person: pp, actor: { org: "gulf", person: pp.id }, admin: true, licensed: true, st: v } as unknown as Parameters<typeof planFor>[1];
+    const ar = planFor(vs, me, Date.parse(AT), { L: (x: { ar: string }) => x.ar, lang: "ar", tx: (_en: string, a: string) => a } as never)!;
+    expect(ar.title).toMatch(/^بانتظار أن يستلم .+ إذن التسليم من الوكيل الملاحي$/);
+  });
+});
+
+describe("the declaration's marks are the goods' marks a checked document states, bulk included (D710, manual run 7, M117)", () => {
+  it("bagged rice on a chartered vessel: the invoice's marks, where the sheet read \"—\"", async () => {
+    const id = open({ country: "IN", post: "shuaiba", incoterm: "FOB Kandla", codes: ["100630000000"], billKind: "paper", bulk: true });
+    COMMANDS.answerOrder(st, actor("ningbo"), id, true);
+    send(id, "INV", { number: "PBE/EX/26-27/0412", date: "2026-09-30", currency: "USD", incoterm: "FOB Kandla", marks: "BAYAN / KUWAIT / PBE-0412", packages: 10000, grossKg: 502000,
+      lines: [{ desc: { en: "Basmati rice", ar: "أرز بسمتي" }, hs: "100630000000", qty: 500000, unit: "KGM", unitPrice: 1.15, value: 575000, netKg: 500000, grossKg: 502000, packages: 10000, origin: "IN" }] });
+    expect(file(id).bulk).toBe(true);
+    const rows = sheetRows(st, file(id), st.orgs.mirqab, words as never);
+    const marks = rows.find((r) => r.k === "Marks and numbers")!;
+    expect(marks.v).toBe("BAYAN / KUWAIT / PBE-0412");
+    expect(marks.from?.type).toBe("INV");
+    // the WCO data carries the same marks on each item's packaging
+    const { wcoDataset } = await import("@core/wco");
+    const goods = (wcoDataset(st, file(id)) as { Declaration: { GoodsShipment: { GovernmentAgencyGoodsItem: { Packaging: { MarksNumbersID?: string }[] }[] } } }).Declaration.GoodsShipment.GovernmentAgencyGoodsItem;
+    expect(goods[0].Packaging[0].MarksNumbersID).toBe("BAYAN / KUWAIT / PBE-0412");
   });
 });

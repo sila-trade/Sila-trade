@@ -60,7 +60,7 @@ export function packWords(st: Pick<State, "orgs">, s: Shipment, { arrived, revie
       : d.state === "draft" ? b("Declaration prepared, waiting for the licensed broker's approval", "البيان مُعدّ، بانتظار اعتماد المخلّص المرخّص")
       : arrived ? b("Arrived, not declared yet", "وصلت، ولم يُقدَّم البيان بعد")
       : reviewed ? b("Reviewed before arrival", "رُوجع قبل الوصول") : b("Pre-arrival review", "المراجعة قبل الوصول"),
-    preparing: open ? b(`${broker.en} prepares the declaration from the documents: ${open} still open.`, `يُعدّ ${broker.ar} البيان من المستندات: ${open} لم تكتمل بعد.`) : b(`Every document is in: ${broker.en} prepares the declaration.`, `اكتملت المستندات: يُعدّ ${broker.ar} البيان.`),
+    preparing: open ? renderBi(msg("desk.preparing", { broker: { text: broker }, n: { n: open } })) : b(`Every document is in: ${broker.en} prepares the declaration.`, `اكتملت المستندات: يُعدّ ${broker.ar} البيان.`),
     files: b(`${broker.en} files it in the customs system and records its number here.`, `يقدّمه ${broker.ar} في النظام الجمركي ويسجّل رقمه هنا.`),
   };
 }

@@ -2,7 +2,7 @@ import { docOn, originGroup, POSTS, TRANSPORT_ITEMS } from "./catalog";
 import { HOME } from "./home";
 import { nowIso } from "./env";
 import { docOf, exportDeclOf, leavesFrom, linesOf, shippedInvoice, withOrigin } from "./engine";
-import { packedLines, tariffQty } from "./filing";
+import { marksDoc, packedLines, tariffQty } from "./filing";
 import type { Doc, DocType, Shipment, State } from "./types";
 
 /**
@@ -73,7 +73,7 @@ export function wcoDataset(st: State, s: Shipment) {
             InvoiceLine: { ItemChargeAmount: { value: l.value, currencyID: inv?.currency ?? s.currency } },
           },
           Origin: { CountryCode: l.origin, TypeCode: originGroup(l.origin) === "other" ? "1" : "2" },
-          Packaging: [{ SequenceNumeric: 1, QuantityQuantity: packed.lines[i].packages, TypeCode: packed.lines[i].kind, MarksNumbersID: pl?.marks }],
+          Packaging: [{ SequenceNumeric: 1, QuantityQuantity: packed.lines[i].packages, TypeCode: packed.lines[i].kind, MarksNumbersID: marksDoc(st, s)?.marks }],
           AdditionalDocument: coo ? [{ ID: coo.number, TypeCode: DOC_CODE.COO, CategoryCode: coo.form === "general" ? "N" : "P" }] : [],
         })),
       },

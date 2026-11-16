@@ -24,7 +24,7 @@
   }
  },
  "composed": {
-  "total": 2763,
+  "total": 2762,
   "files": {
    "web/src/lib/sila/actions.ts": 704,
    "web/src/lib/sila/plan.ts": 486,
@@ -44,7 +44,7 @@
    "web/src/lib/sila/checklist-words.ts": 35,
    "web/src/lib/sila/diligence.ts": 29,
    "web/src/lib/sila/watch-words.ts": 29,
-   "web/src/lib/sila/customs-words.ts": 27,
+   "web/src/lib/sila/customs-words.ts": 26,
    "web/src/lib/sila/doc-words.ts": 26,
    "web/src/lib/sila/guide-words.ts": 26,
    "web/src/lib/sila/broker-words.ts": 24,

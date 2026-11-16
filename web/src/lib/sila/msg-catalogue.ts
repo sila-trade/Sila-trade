@@ -212,6 +212,14 @@ export const MESSAGES = {
   // a deadline passed: said as passed, never "submit it by" a day gone (manual run 7, M107)
   "sheet.yourStepDue": { en: "Your step: {act}. It was due on {dueAt}.", ar: "خطوتكم: {act}. وكان موعده {dueAt}.", p: { act: "text", dueAt: "date" } },
   "sheet.wasDue": { en: "was due on {dueAt}", ar: "كان موعده {dueAt}", p: { dueAt: "date" } },
+  // the customs pack: how many of the file's documents are still open, counted with their noun (manual run 7, M115: "1
+  // still open")
+  "desk.preparing": { en: "{broker} prepares the declaration from the documents: {n, plural, one {one is} other {# are}} still open.",
+    ar: "يُعدّ {broker} البيان من المستندات: {n, plural, =0 {ولم يبقَ منها شيء} one {ما زال مستند واحد منها مفتوحاً} two {ما زال مستندان منها مفتوحين} few {ما زالت # مستندات منها مفتوحة} many {ما زال # مستنداً منها مفتوحاً} other {ما زال # مستند منها مفتوحاً}}.",
+    p: { broker: "text", n: "n" } },
+  // the importer waiting on a document of the carrier's agent that its broker collects, no agent on the file: the broker
+  // collects it from the agent, never "sends" it (manual run 7, M116)
+  "lead.collectWait": { en: "Waiting for {name} to collect {doc} from the {agent}", ar: "بانتظار أن يستلم {name} {doc} من {agent}", p: { name: "text", doc: "code", agent: "text" } },
   "sheet.saveDoc": { en: "Save the {doc}", ar: "احفظوا {doc}", p: { doc: "doc" } },
   // the broker: the documents that made the file ready, in the one notice that says it is
   "notice.readyWith": {

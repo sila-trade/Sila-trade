@@ -505,7 +505,12 @@ Findings so far:
 ## Run 7: open account, sea, charter party bill of lading to order, FOB Kandla, 500 t of basmati rice in bags (PAAF permit, phytosanitary and health certificates), Indian supplier by link
 
 File SF-26-01003 on the local copy. Bayan Foods Trading imports from Punjab Basmati Exports Pvt. Ltd., which ships
-10,000 bags on MV SEA HARMONY, chartered from Coral Bay Shipping Ltd.; Al-Waha clears at Shuaiba. In progress.
+10,000 bags on MV SEA HARMONY, chartered from Coral Bay Shipping Ltd.; Al-Waha clears at Shuaiba. Done: order,
+documents, the originals by DHL, sent on to the broker, reviewed before arrival at the customs desk, arrival moved to
+16 Nov, the originals recorded, the delivery order from the owners' agent (Gulf Anchor Shipping Agencies, collected
+and added by the broker), the declaration approved and filed (2026/SHU/IM/0048213), the release marked by the
+importer. Read in English and in Arabic at phone width (importer, broker's sheet, customs desk, supplier's closed
+link), and every e-mail to the importer and the broker. The phytosanitary original stays asked of no one (M110).
 
 - M101 (minor, wording): with "None, or not yet" chosen for the forwarder, the new-file form said "your forwarder adds
   them" of the sailing dates. It says who does: "you add them", "your forwarder adds them", or the supplier's side
@@ -550,5 +555,27 @@ File SF-26-01003 on the local copy. Bayan Foods Trading imports from Punjab Basm
   the order out from the broker's part of the file. A view made again of a view keeps the order it was given (D706).
   The same check over every party of the seeded files found one more field that changed on the second pass: a release
   of a document the reader doesn't hold counted as "sent away" (D707). Every party's view is now the same made twice.
+- M114 (owner question, declaration content): 10,000 bags of rice on a chartered vessel. The new-file form offers
+  containers or "In bulk, on a chartered vessel" (loose cargo in the hold); bagged cargo on a charter (break bulk) has no
+  choice of its own, so the file was opened as bulk, and the declaration sheet says "Packages: In bulk" with 0 packages
+  in its items while the bill and the weight certificate state 10,000 bags. Recommendation: the sheet declares the
+  packages the transport document or the weight certificate states, "in bulk" only where they state none, and the
+  form's choice reads "On a chartered vessel (in bulk or in bags)". Not changed.
+- M115 (minor, wording): the customs desk's pack said "Al-Waha Customs Clearance prepares the declaration from the
+  documents: 1 still open.", a count built by hand ("1 still open" in English, a bare digit in Arabic). The line is a
+  catalogue message with its count's forms in both languages (D708).
+- M116 (minor, wording): with the originals recorded and no shipping agent named, the importer's lead read "Waiting for
+  Al-Waha Customs Clearance to send the delivery order" while its steps said the shipping agent issues it and the
+  broker's own lead said to collect it from the agent. The wait named the row's holder as its sender; a document the
+  agent issues, held by whoever collects it meanwhile, is "collected from the shipping agent" (D709).
+- M117 (minor, declaration plumbing): the declaration sheet read "Marks and numbers: —" and the WCO data carried none,
+  while the checked invoice states "BAYAN / KUWAIT / PBE-0412". A bulk file's invoice doesn't stand for its packing list
+  (its packages are the weight certificate's), and that rule also dropped the marks it states; the WCO data read only a
+  packing list's. The marks come from one place for both: the packing list, else the invoice (D710).
+- Seen and right: the originals' e-mail named the bills and the health certificate only, as sent; the importer's
+  "Record them received" dialog named the phytosanitary original too, because this file's sending was recorded before
+  D703 stored what a sending carried (a file sent after it reads the record). The vessel row still reads "MV SEA
+  HARMONY, voyage SH-2611": the bill was read before D698, and the reader now gives the vessel and the voyage apart.
+  Foreign ports show by their UN/LOCODE name in Arabic too ("Kandla"), as on every run.
 - Also: reader.test.ts ran again by mistake (a glob over reader*.test.ts) and deleted the local sign-in users; restored
   from the database's users. Only named test files are run now.
