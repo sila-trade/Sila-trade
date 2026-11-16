@@ -501,3 +501,54 @@ Findings so far:
   need it. Not changed; for the owner.
 - Also: the run's arrival was moved to the day the truck left (Buraydah to Nuwaiseeb is a same-day drive) through
   "Change dates", so the release could be marked; the broker, the customs desk and the e-mails read it as moved.
+
+## Run 7: open account, sea, charter party bill of lading to order, FOB Kandla, 500 t of basmati rice in bags (PAAF permit, phytosanitary and health certificates), Indian supplier by link
+
+File SF-26-01003 on the local copy. Bayan Foods Trading imports from Punjab Basmati Exports Pvt. Ltd., which ships
+10,000 bags on MV SEA HARMONY, chartered from Coral Bay Shipping Ltd.; Al-Waha clears at Shuaiba. In progress.
+
+- M101 (minor, wording): with "None, or not yet" chosen for the forwarder, the new-file form said "your forwarder adds
+  them" of the sailing dates. It says who does: "you add them", "your forwarder adds them", or the supplier's side
+  (D695).
+- M102 (minor, rule): the file offered "Exempt from duty? Record the exemption" for basmati rice, which the tariff makes
+  free. Only a line customs charges duty on can be exempted; unclassified goods still may be (D696).
+- M103 (minor, names): the charter party bill's row had "What is Bill of lading?" beside it. The help is titled as the
+  file names the document (D697).
+- M104 (minor, reader): the bill's "Vessel" box read "MV SEA HARMONY, voyage SH-2611" whole into the vessel and left the
+  voyage empty, so the key facts showed "Vessel: MV SEA HARMONY, voyage SH-2611". A vessel's box that names its voyage
+  in words ("voyage", "voy.", "V.") gives both (D698).
+- M105 (minor, lead): the supplier couriered the original bills the day it signed the bill, and the importer's file led
+  with "Record the original bills of lading received" while its PAAF import permit was overdue and held up the
+  supplier's phytosanitary certificate. The importer's own overdue document leads; the bills follow (D699).
+- M106 (minor, wording): the upload form's line under the bill's title, "… to the bank's order, or to order and
+  endorsed", had no closing stop; so did the same note under "What it needs" and in the help. The notes are kept
+  without one for the sentences built on them; shown alone they had none. ruleNote closes it, once (D700).
+- M107 (minor, wording): the permit's sheet, opened two days after its deadline, said "Your step: get it from … and
+  submit it by 14 Nov 2026". A passed deadline is said as passed: "It was due on 14 Nov 2026" (D701).
+- M108 (minor, reader): Autofill read the permit's issuer as "Public Authority for Agriculture Affairs": its name goes
+  on under it ("and Fish Resources"), with the authority's mark and Arabic name on a row between. A letterhead line
+  going on with "and …" or "of …" is read whole. The measured set held the cut name as its truth for an unlabelled
+  permit (the old reader's own reading); corrected to the name as printed (D702).
+- M109 (minor, fact): the supplier recorded the courier with the bills and the health certificate, then signed the
+  phytosanitary certificate; its card then said the phytosanitary original went in that courier too. The record of a
+  sending keeps what it carried, and every line about it reads that (D703).
+- M110 (owner question, who acts): the phytosanitary certificate's original, signed after the courier left, is asked of
+  no one: the supplier's page reads "Nothing needed from you", and PAAF inspects against the original at Shuaiba. Either
+  the supplier is asked to send the certificates signed since (a second sending), or the "send the originals" step
+  waits until every original certificate due before shipping is in. Recommendation: the first, as practice does (the
+  bills don't wait for a late certificate). Not changed.
+- M111 (minor, reader): the freight invoice's "Total freight 21,500.00" was not read, and once its label was known the
+  reader took the prose under it ("payable within 5 banking days") for 5. A charges document's "Total freight" row is
+  its total, and a total's value is an amount, never the line of prose under its label (D704).
+- M112 (minor, wording): the freight invoice's sheet said "Your step: get it and submit it", and the charter party
+  bill's said "get it from the shipping line" where its help said the vessel's owners. The sheet says who each comes
+  from: the vessel's owners on a chartered bulk vessel, else the shipping line, the airline, the road carrier or the
+  forwarder (D705).
+- M113 (minor, consistency): the broker's "How this import goes" put "Loading and the bill of lading" (14 Nov) above
+  "Order acceptance" (16 Nov), where the importer's had the order first. The server sends each party the file's step
+  order (D445), but the browser makes its party's view again of what it was sent (me.ts), and that second pass worked
+  the order out from the broker's part of the file. A view made again of a view keeps the order it was given (D706).
+  The same check over every party of the seeded files found one more field that changed on the second pass: a release
+  of a document the reader doesn't hold counted as "sent away" (D707). Every party's view is now the same made twice.
+- Also: reader.test.ts ran again by mistake (a glob over reader*.test.ts) and deleted the local sign-in users; restored
+  from the database's users. Only named test files are run now.

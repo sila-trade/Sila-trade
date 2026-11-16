@@ -26,7 +26,7 @@ export function requestMessage(st: State, s: Shipment, r: Request, url: string) 
   const lines = items.map((it, n) => {
     const g = sheetTo(st, s, it.type, r.to), rule = st.rules.find((x) => x.id === it.rule);
     const when = it.type === "DO" ? tx("when the goods arrive", "عند وصول البضاعة") : CARRIAGE.includes(it.type) ? tx("once the goods are loaded", "بعد تحميل البضاعة") : it.dueAt ? tx(`due ${fmtDate(it.dueAt, "en")}`, `الموعد ${fmtDate(it.dueAt, "ar")}`) : tx("before the goods ship", "قبل شحن البضاعة");
-    const shows = g?.shows?.length ? `${tx("Must show", "يجب أن يتضمن")}: ${g.shows.map((x) => x[lang]).join(tx(", ", "، "))}.` : rule ? `${ruleNote(rule, s, st)[lang]}.` : "";
+    const shows = g?.shows?.length ? `${tx("Must show", "يجب أن يتضمن")}: ${g.shows.map((x) => x[lang]).join(tx(", ", "، "))}.` : rule ? ruleNote(rule, s, st)[lang] : "";
     return [`${n + 1}. ${it.label[lang]} (${when})`, shows && `   ${shows}`, g?.who && `   ${g.who[lang]}`].filter(Boolean).join("\n");
   });
   const titled = (x: { en: string; ar: string }) => { const t = fileTitle(s, x); return tx(t.en, t.ar); };

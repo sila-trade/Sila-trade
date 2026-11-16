@@ -182,7 +182,7 @@ describe("the credit's documents and their rows name the beneficiary once (D572,
 describe("the proforma's line under a collection says whose terms (D573, M2 F28)", () => {
   it("\"… the documents are then collected through the banks under these terms\"", () => {
     const r = st.rules.find((x) => x.id === "P-PROFORMA")!;
-    expect(ruleNote(r, { payment: "cad", lines: [], mode: "sea", origin: "CN" } as never).en).toMatch(/collected through the banks under these terms$/);
+    expect(ruleNote(r, { payment: "cad", lines: [], mode: "sea", origin: "CN" } as never).en).toMatch(/collected through the banks under these terms\.$/);
   });
 });
 
@@ -338,8 +338,8 @@ describe("the packing list's note on a file that keeps it says why, never \"not 
     const rule = st.rules.find((r) => r.id === "B-PL")!;
     const meat = open({ country: "SA", mode: "land", post: "nuwaiseeb", codes: ["020230900000"], billKind: undefined, incoterm: "DAP Al-Rai" });
     const note = ruleNote(rule, file(meat), st);
-    expect(note.en).toBe("Packages and weights per line, stamped. Needed: for food it gives each item's batch and expiry date");
-    expect(note.ar).toBe("الطرود والأوزان لكل بند، مختومة. تلزم: تذكر للأغذية تشغيلة كل صنف وتاريخ انتهائه");
+    expect(note.en).toBe("Packages and weights per line, stamped. Needed: for food it gives each item's batch and expiry date.");
+    expect(note.ar).toBe("الطرود والأوزان لكل بند، مختومة. تلزم: تذكر للأغذية تشغيلة كل صنف وتاريخ انتهائه.");
     const lamps = open();
     expect(ruleNote(rule, file(lamps), st).en).toMatch(/^Packages and weights per line, stamped\. Not needed where the invoice gives/);
   });
@@ -505,5 +505,158 @@ describe("the documents that make a file ready reach the broker in one notice, t
     expect(toBroker.map((n) => n.title.en)).toEqual([`Ready to declare · ${id}`]);
     expect(toBroker[0].body.en).toMatch(/ sent you \d+ documents: commercial invoice, .*\. Every document is in and checked\.$/);
     expect(toBroker[0].body.ar).toMatch(/جميع المستندات مقدّمة ومفحوصة\.$/);
+  });
+});
+
+describe("the new-file form says who adds the sailing dates when no forwarder is named (D695, manual run 7 M101)", () => {
+  it("\"you add them\" with none, \"your forwarder adds them\" with one, the supplier's side when it books", async () => {
+    const { openingWords } = await import("@core/goods-words");
+    const doc = { en: "charter party bill of lading", ar: "سند الشحن بموجب مشارطة الإيجار" };
+    expect(openingWords.bookingDates(doc, true, undefined, false).en).toBe("Dates and where the goods leave from come with the booking: you add them to the file, and the charter party bill of lading confirms them.");
+    expect(openingWords.bookingDates(doc, true, undefined, true).en).toMatch(/: your forwarder adds them to the file/);
+    expect(openingWords.bookingDates(doc, false, { en: "Punjab Basmati Exports Pvt. Ltd.", ar: "Punjab Basmati Exports Pvt. Ltd." }).en).toMatch(/: Punjab Basmati Exports Pvt\. Ltd\. or its forwarder adds them/);
+    expect(openingWords.bookingDates(doc, true, undefined, false).ar).toMatch(/تضيفونها إلى الملف/);
+  });
+});
+
+describe("a duty exemption is offered only where the goods carry duty (D696, manual run 7 M102)", () => {
+  it("rice, free of duty: no \"Record the exemption\"; lamps, dutiable: offered", async () => {
+    const { canRecordDutyExempt, exemptLines } = await import("@core/policy");
+    const rice = file(open({ country: "IN", codes: ["100630000000"], incoterm: "FOB", share: false }));
+    expect(exemptLines(st, rice)).toEqual([]);
+    expect(canRecordDutyExempt(st, rice, imp)).toBe(false);
+    const lamps = file(open({ share: false }));
+    expect(canRecordDutyExempt(st, lamps, imp)).toBe(true);
+  });
+});
+
+describe("a document's help is titled as its row names it (D697, manual run 7 M103)", () => {
+  it("a charter party bill's \"?\" reads \"Charter party bill of lading\", never \"Bill of lading\"", async () => {
+    const { docHelp } = await import("@core/terms");
+    expect(docHelp("BL", { mode: "sea", billKind: "paper", bulk: true } as never)!.title.en).toBe("Charter party bill of lading");
+    expect(docHelp("BL")!.title.en).toBe("Bill of lading");
+  });
+});
+
+describe("the importer's own overdue document leads before recording the original bills (D699, manual run 7, M105)", () => {
+  it("a permit overdue while the bills are on their way: the permit leads; sent, the bills do", () => {
+    const id = open({ country: "IN", post: "shuaiba", exporter: "ningbo", incoterm: "FOB Kandla", codes: ["100630000000"], billKind: "paper" });
+    COMMANDS.answerOrder(st, actor("ningbo"), id, true);
+    send(id, "PROFORMA", { number: "PBE/PI/26-27/0412", date: "2026-09-20" });
+    const bl = item(id, "BL");
+    Object.assign(file(id), { etd: "2026-09-29", eta: "2026-10-06" });
+    send(id, "BL", { number: "CBS-SH2611-01", date: "2026-09-29", vessel: "MV SEA HARMONY", voyage: "SH-2611", pod: "shuaiba", packages: 10000, grossKg: 502000, etd: "2026-09-29", eta: "2026-10-06", originals: 3 });
+    COMMANDS.sendOriginals(st, actor(bl.owner), id, "DHL Express", "7731 4420 9918");
+    const s = file(id), permit = s.checklist.find((i) => i.type === "PAAF" && i.owner === s.importer)!;
+    expect(permit).toBeTruthy();
+    permit.dueAt = "2026-09-28T00:00:00.000Z";
+    expect(s.originalsSent).toBeTruthy();
+    const held = releasePlan(st, s);
+    if (held) COMMANDS.releaseDocuments(st, imp, id, held.to, held.docs);
+    expect(planOf("gulf", id).title).toMatch(/import permit/i);
+    send(id, "PAAF", { number: "PAAF-IMP-26-44718", date: "2026-09-27" });
+    const plan = releasePlan(st, file(id));
+    if (plan) COMMANDS.releaseDocuments(st, imp, id, plan.to, plan.docs);
+    expect(planOf("gulf", id).title).toMatch(/Record the original bills of lading received/);
+  });
+});
+
+describe("a document's note shown alone is closed with its stop (D700, manual run 7, M106)", () => {
+  it("the bill's note on the upload form ends with a stop in both languages; a composed lead doesn't double it", () => {
+    const id = open({ billKind: "paper" });
+    const rule = st.rules.find((r) => r.id === "M-BL")!;
+    const note = ruleNote(rule, file(id), st);
+    expect(note.en).toMatch(/to order and endorsed\.$/);
+    expect(note.ar).toMatch(/\.$/);
+    for (const r of st.rules.filter((x) => x.note)) { const n = ruleNote(r, file(id), st); expect(n.en).toMatch(/[.!?]$/); expect(n.en).not.toMatch(/\.\.$/); expect(n.ar).not.toMatch(/\.\.$/); }
+  });
+});
+
+
+describe("a document's sheet says a passed deadline as passed (D701, manual run 7, M107)", () => {
+  it("the importer's overdue permit: \"It was due on …\", never \"submit it by\" a day gone", async () => {
+    const { sheetWords } = await import("@core/sheet-words");
+    const id = open({ country: "IN", post: "shuaiba", incoterm: "FOB Kandla", codes: ["100630000000"], billKind: "paper" });
+    COMMANDS.answerOrder(st, actor("ningbo"), id, true);
+    send(id, "PROFORMA", { number: "PBE/PI/26-27/0412", date: "2026-09-20" });
+    const s = file(id), permit = s.checklist.find((i) => i.type === "PAAF" && i.owner === s.importer)!;
+    permit.dueAt = "2026-09-28T00:00:00.000Z";
+    const w = sheetWords(st, s, permit, imp, Date.parse(AT));
+    expect(w.now!.en).toMatch(/^Your step: .+\. It was due on 28 Sept 2026\.$/);
+    expect(w.now!.en).not.toMatch(/ by 28 Sept/);
+    expect(w.steps[0].when!.en).toBe("was due on 28 Sept 2026");
+    expect(w.now!.ar).toMatch(/وكان موعده/);
+    permit.dueAt = "2026-10-08T00:00:00.000Z";
+    expect(sheetWords(st, s, permit, imp, Date.parse(AT)).now!.en).toMatch(/ by 8 Oct 2026\.$/);
+  });
+});
+
+describe("the originals' sending names what it carried, never a certificate signed since (D703, manual run 7, M109)", () => {
+  it("bills and health certificate couriered, the phytosanitary certificate signed after: the card and the receipt name the two", async () => {
+    const { originalsCardWords } = await import("@core/link-words");
+    const id = open({ country: "IN", post: "shuaiba", incoterm: "FOB Kandla", codes: ["100630000000"], billKind: "paper" });
+    COMMANDS.answerOrder(st, actor("ningbo"), id, true);
+    send(id, "PROFORMA", { number: "PBE/PI/26-27/0412", date: "2026-09-20" });
+    Object.assign(file(id), { etd: "2026-09-29", eta: "2026-10-06" });
+    send(id, "HEALTH", { number: "EIC/MUM/HC/26/50211", date: "2026-09-27" });
+    const bl = item(id, "BL");
+    send(id, "BL", { number: "CBS-SH2611-01", date: "2026-09-29", vessel: "MV SEA HARMONY", voyage: "SH-2611", pod: "shuaiba", packages: 10000, grossKg: 502000, originals: 3 });
+    const from = bl.owner === file(id).importer ? "ningbo" : bl.owner;
+    expect(originalsCardWords(st, file(id), from)?.how.en).not.toMatch(/phytosanitary/);
+    COMMANDS.sendOriginals(st, actor(from), id, "DHL Express", "7731 4420 9918");
+    send(id, "PAAF", { number: "PAAF-IMP-26-44718", date: "2026-09-27" });
+    send(id, "PHYTO", { number: "PPQS/KDL/2026/118842", date: "2026-09-30" });
+    const card = originalsCardWords(st, file(id), from)!;
+    expect(card.sent!.en).toMatch(/original health certificate sent by DHL Express/);
+    expect(card.sent!.en).not.toMatch(/phytosanitary/);
+    expect(card.sent!.ar).not.toMatch(/الصحة النباتية/);
+  });
+});
+
+describe("a sheet says who the bill and the freight invoice come from, as the help does (D705, manual run 7, M112)", () => {
+  it("bulk on a chartered vessel: the vessel's owners; in containers: the shipping line", async () => {
+    const { sheetWords } = await import("@core/sheet-words");
+    const id = open({ country: "IN", post: "shuaiba", incoterm: "FOB Kandla", codes: ["100630000000"], billKind: "paper" });
+    COMMANDS.answerOrder(st, actor("ningbo"), id, true);
+    const s = file(id);
+    const words = (t: string) => { const it = s.checklist.find((i) => i.type === t)!; return sheetWords(st, s, it, actor(it.owner === s.importer ? "gulf" : it.owner), Date.parse(AT)).now?.en ?? ""; };
+    expect(words("FREIGHT")).toMatch(/get it from the shipping line/);
+    s.bulk = true;
+    expect(words("FREIGHT")).toMatch(/get it from the vessel's owners/);
+    expect(words("BL")).toMatch(/vessel's owners or their agent/);
+    expect(words("BL")).not.toMatch(/shipping line/);
+  });
+});
+
+describe("a view made again of a view keeps the whole file's step order (D706, manual run 7, M113)", () => {
+  it("shipped before the order was accepted on Sila: the broker reads the order's acceptance first, as the importer does", async () => {
+    const { guideSteps } = await import("@core/file-page");
+    const id = open({ country: "IN", post: "shuaiba", incoterm: "FOB Kandla", codes: ["100630000000"], billKind: "paper" });
+    COMMANDS.answerOrder(st, actor("ningbo"), id, true);
+    Object.assign(file(id), { etd: "2026-09-25", eta: "2026-10-06" });
+    send(id, "PROFORMA", { number: "PBE/PI/26-27/0412", date: "2026-09-20" });
+    send(id, "BL", { number: "CBS-SH2611-01", date: "2026-09-25", vessel: "MV SEA HARMONY", voyage: "SH-2611", pod: "shuaiba", packages: 10000, grossKg: 502000, originals: 3 });
+    const broker = file(id).broker!;
+    const once = viewFor(st, broker), twice = viewFor(once, broker);
+    const keys = (v: typeof st) => guideSteps(v, v.shipments.find((x) => x.id === id)!, broker, Date.parse(AT)).map((x) => x.key);
+    expect(twice.shipments.find((x) => x.id === id)!.stepOrder).toEqual(once.shipments.find((x) => x.id === id)!.stepOrder);
+    expect(keys(twice)).toEqual(keys(once));
+    expect(keys(twice).indexOf("order")).toBeLessThan(keys(twice).indexOf("shipping"));
+  });
+});
+
+describe("a view made again of a view is the same view, for every party (D707, manual run 7, M113)", () => {
+  it("the browser makes its party's view of what the server sent: nothing in it may change", () => {
+    const diffs: string[] = [];
+    for (const org of Object.keys(st.orgs)) {
+      const once = viewFor(st, org), twice = viewFor(once, org);
+      for (const s of once.shipments) {
+        const t = twice.shipments.find((x) => x.id === s.id);
+        if (!t) { diffs.push(`${org} ${s.id} dropped`); continue; }
+        for (const f of Object.keys(s) as (keyof typeof s)[]) if (JSON.stringify(s[f]) !== JSON.stringify(t[f])) diffs.push(`${org} ${s.id}.${String(f)}`);
+      }
+      for (const k of Object.keys(once) as (keyof typeof once)[]) if (k !== "shipments" && JSON.stringify(once[k]) !== JSON.stringify(twice[k])) diffs.push(`${org} .${String(k)}`);
+    }
+    expect(diffs).toEqual([]);
   });
 });

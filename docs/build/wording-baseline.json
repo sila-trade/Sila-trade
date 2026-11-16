@@ -24,7 +24,7 @@
   }
  },
  "composed": {
-  "total": 2765,
+  "total": 2763,
   "files": {
    "web/src/lib/sila/actions.ts": 704,
    "web/src/lib/sila/plan.ts": 486,
@@ -34,7 +34,7 @@
    "web/src/lib/sila/file-words.ts": 62,
    "web/src/lib/sila/agency.ts": 61,
    "web/src/lib/sila/org-words.ts": 58,
-   "web/src/lib/sila/goods-words.ts": 55,
+   "web/src/lib/sila/goods-words.ts": 53,
    "web/src/lib/sila/ebl-words.ts": 50,
    "web/src/lib/sila/bank.ts": 45,
    "web/src/lib/sila/acts-words.ts": 40,

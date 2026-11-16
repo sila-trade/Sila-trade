@@ -1070,7 +1070,10 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     // outside the banks, the original bills sent by courier: the importer records them received; the delivery order is
     // collected with one (the goods in first, its bank's shipping guarantee may stand in)
     // (not while the set is due back to the bill's sender for a corrected bill: it goes back, below, B5 by hand on Test)
-    if (s.originalsSent && !(s.originalsBack && !s.originalsBack.sent) && dlv && isOpen(dlv) && canReceiveBills(st, s, me.actor)) {
+    // (its own overdue document first: the bills are recorded once they reach it, while a permit it owes holds up the
+    // seller's certificate made from it; manual run 7, M105)
+    if (s.originalsSent && !(s.originalsBack && !s.originalsBack.sent) && dlv && isOpen(dlv) && canReceiveBills(st, s, me.actor)
+      && !mineNow.some((i) => isOverdue(i, now))) {
       const owed = originalsOwed(st, s)!, sent = s.originalsSent, by = sent.courier ? tx(` by ${sent.courier}`, ` عبر ${sent.courier}`) : "";
       const track = sent.ref?.trim() ? inLang(tx, msg("lead.planOf.224", { part2: { code: `${sent.ref.trim()}` } })) : "";
       return offerGuarantee({ tone: "do", offline: true, title: inLang(tx, msg("lead.planOf.217")),

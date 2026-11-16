@@ -34,7 +34,7 @@ import { DUTY_BASES, MODES, SHORTS } from "./types";
 import { DUTY_BASIS, inSentence, RETURNED } from "./exemptions";
 import { checkLabel } from "./monitoring";
 import { endingOf, type Recorded, recordable } from "./ending";
-import { originalsFor, originalsOwed, originalsSentBy, originalsWhat, certsToBank } from "./originals";
+import { originalsFor, originalsOwed, originalsSentBy, originalsWhat, certsToBank, sentSet } from "./originals";
 import type { Request, DutyBasis, AgencyPath, BankActKind, Financing, BankSet, BlForm, ClearanceBy, Disposal, DdCheck, DdKey, KybGiven, BlKind, ChecklistItem, Doc, DocFile, DocType, Ebl, EblElsewhere, EblStep, Goods, LedgerEvent, Org, KybCheck, KybKey, Line, Measure, Message, Mode, Notice, OtherPlatformParty, Outcome, Question, PaperFinding, Payment, Person, RegChange, Rule, SanctionMatch, Shipment, State, Verification, Ws, Collection, CollectionInstruction, Short, UnpaidInstruction, OrderTerms } from "./types";
 import { fileLine, fileTitle, readyTitle } from "./titles";
 import { countOf, counted, isMessage, type Msg, msg, type Ref, type RefOf, renderBi, type Words, wordsOf } from "./msg";
@@ -4013,7 +4013,7 @@ export function sendOriginals(st: State, a: Actor, shipId: string, courier = "",
   need(owed && canSendOriginals(st, s, a), "not_yours", "Only whoever holds the originals records sending them", "لا يسجّل إرسال الأصول إلا حاملها");
   need(!originalsSentBy(s, a.org), "already_sent", "Sending the originals is already recorded", "إرسال الأصول مسجّل بالفعل");
   need(owed.how !== "courier" || courier.trim(), "no_courier", "Name the courier", "اذكروا شركة الشحن السريع");
-  const rec = { by: a.person, at: now(), ...(courier.trim() ? { courier: courier.trim() } : {}), ...(ref.trim() ? { ref: ref.trim() } : {}) };
+  const rec = { by: a.person, at: now(), ...(courier.trim() ? { courier: courier.trim() } : {}), ...(ref.trim() ? { ref: ref.trim() } : {}), what: { bills: owed.bills, certs: [...owed.certs] } };
   if (other) s.originalsSentBy = { ...(s.originalsSentBy ?? {}), [a.org]: rec };
   else s.originalsSent = rec;
   if (owed!.bills && s.originals && ref.trim()) s.originals.ref = ref.trim();
@@ -4036,7 +4036,7 @@ export function receiveBills(st: State, a: Actor, shipId: string) {
   need(canReceiveBills(st, s, a), "not_now", "Only the importer records the original bills of lading received, once, while they are on their way to it", "لا يسجّل استلام أصول سند الشحن إلا المستورد، مرة واحدة، ما دامت في طريقها إليه");
   const t = now(), owed = originalsOwed(st, s)!, sent = s.originalsSent;
   s.originals = { ...(s.originals ?? { how: originalsHow(s) }), receivedAt: t };
-  const imp = orgName(st, a.org), what = originalsWhat(s, owed);
+  const imp = orgName(st, a.org), what = originalsWhat(s, sentSet(sent, owed));
   addEvent(s, t, b(`${imp.en} received ${what.en}${sent?.courier ? ` sent by ${sent.courier}${refIn(sent.ref ?? "")}` : ""}`, `تسلّم المستورد ${imp.ar} ${what.ar}${sent?.courier ? ` المرسلة عبر ${sent.courier}${refIn(sent.ref ?? "")}` : ""}`), nameOf(st, a));
   audit(st, a, "trade", b(`Recorded the original bills of lading received on ${s.id}`, `سجّل استلام أصول سند الشحن في ${s.id}`));
   // whoever collects the delivery order with one hears it, and the agent that issues it

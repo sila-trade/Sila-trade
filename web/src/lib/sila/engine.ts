@@ -363,7 +363,13 @@ const PROFORMA_NOTE: Partial<Record<Payment, Bi>> = {
 const SWB_NOTE: Bi = { en: "Not a document of title and not negotiable: the goods are delivered to the consignee it names, the Kuwaiti licence holder, without an original. Shows the on-board note", ar: "ليس مستند ملكية ولا يُتداول: تُسلَّم البضاعة إلى المرسل إليه المسمّى فيه، صاحب الترخيص الكويتي، دون نسخة أصلية. ويبيّن تأشيرة الشحن" };
 /** A rule's note as it reads on a file: the note of the requirement its goods meet, where only one does (askedHere); the
  * proforma's, by how the file is paid for. */
+// (closed with its stop, as a sentence: the notes are kept without one, and shown alone the upload form's line read "…,
+// or to order and endorsed" with none; manual run 7, M106. A sentence that goes on after it drops it: plan.ts sentence)
 export function ruleNote(r: Pick<Rule, "law" | "note"> & Partial<Pick<Rule, "id">>, s?: Pick<Shipment, "lines" | "mode" | "origin"> & Partial<Pick<Shipment, "payment" | "billKind">>, st?: Pick<State, "docs">): Bi {
+  const n = noteOf(r, s, st), stop = (x: string) => (/[.!?؟]$/.test(x.trim()) ? x.trim() : `${x.trim()}.`);
+  return { en: stop(n.en), ar: stop(n.ar) };
+}
+function noteOf(r: Pick<Rule, "law" | "note"> & Partial<Pick<Rule, "id">>, s?: Pick<Shipment, "lines" | "mode" | "origin"> & Partial<Pick<Shipment, "payment" | "billKind">>, st?: Pick<State, "docs">): Bi {
   if (r.id === "P-PROFORMA" && s?.payment && PROFORMA_NOTE[s.payment]) return PROFORMA_NOTE[s.payment]!;
   // a packing list the file keeps whatever the invoice gives (food, a credit calling for it): its reason, never the rule's
   // "not needed where the invoice gives…" (manual run 6, M83)

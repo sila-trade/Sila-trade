@@ -1,4 +1,4 @@
-import { transportDocType } from "./catalog";
+import { docOn, type OnFile, transportDocType } from "./catalog";
 import { spellOut } from "./spell";
 import type { Bi } from "../i18n";
 import { SHEET, sheetAs } from "./guide";
@@ -71,10 +71,12 @@ export const TERM: Record<Term, { title: Bi; body: Bi }> = {
  * A document, in a sentence or two: what it is, where it shows up on a Kuwaiti shipment, and who provides it. On a file,
  * as the file has it: its sea waybill as a sea waybill, its issuer as the file books the transport.
  */
-export function docHelp(type: DocType, s?: Pick<Shipment, "mode" | "billKind" | "originals" | "forwarder">): { title: Bi; body: Bi[] } | undefined {
+export function docHelp(type: DocType, s?: Pick<Shipment, "mode" | "billKind" | "originals" | "forwarder"> & OnFile): { title: Bi; body: Bi[] } | undefined {
   const as = s && type === "BL" ? transportDocType(s) : type;
   const e = LIBRARY.find((x) => x.type === as);
   if (!e) return undefined;
   const who = (s ? sheetAs(s, type) : SHEET[type])?.who;
-  return { title: e.name, body: [e.desc, ...(e.kuwait ? [e.kuwait] : []), ...(who ? [who] : [])] };
+  // (titled as the file names it, as its row is: "What is Charter party bill of lading?", never "What is Bill of
+  // lading?" under a charter party bill's row; manual run 7, M103)
+  return { title: s ? docOn(s, type) : e.name, body: [e.desc, ...(e.kuwait ? [e.kuwait] : []), ...(who ? [who] : [])] };
 }

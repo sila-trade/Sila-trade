@@ -194,11 +194,11 @@ export const openingWords = {
       : payment === "advance" ? b(`The forwarder, ${name}, is asked for ${what.en} once your payment reaches the supplier${more.en}.`, `يُطلب من وكيل الشحن ${name} ${what.ar} بعد وصول دفعتكم إلى المورد${more.ar}.`)
       : b(`The forwarder, ${name}, is asked for ${what.en} once the supplier's proforma invoice is in${more.en}.`, `يُطلب من وكيل الشحن ${name} ${what.ar} بعد ورود فاتورة المورد المبدئية${more.ar}.`);
   },
-  /** the sailing dates come with the booking, from whoever books (the importer's forwarder, or the supplier's side) */
-  bookingDates: (doc: Bi, youBook: boolean, supplier?: Bi): Bi => {
+  /** the sailing dates come with the booking, from whoever books: the importer's forwarder, the importer itself with
+   * none (manual run 7, M101: "your forwarder adds them" with "None, or not yet" chosen), or the supplier's side */
+  bookingDates: (doc: Bi, youBook: boolean, supplier?: Bi, forwarder = true): Bi => {
     const sup = supplier?.en.trim() ? supplier : b("the supplier", "المورد");
-    return youBook ? b(`Dates and where the goods leave from come with the booking: your forwarder adds them to the file, and the ${doc.en} confirms them.`, `تأتي المواعيد ومكان المغادرة مع الحجز: يضيفها وكيل شحنكم إلى الملف، ويؤكدها ${doc.ar}.`)
-      : b(`Dates and where the goods leave from come with the booking: ${sup.en} or its forwarder adds them to the file, and the ${doc.en} confirms them.`, `تأتي المواعيد ومكان المغادرة مع الحجز: يضيفها ${sup.ar} أو وكيل شحنه إلى الملف، ويؤكدها ${doc.ar}.`);
+    return renderBi(msg("wizard.bookingDates", { who: { key: !youBook ? "supplier" : forwarder ? "forwarder" : "you" }, sup: { text: sup }, doc: { text: doc } }));
   },
   /** what the importer needn't send: its company papers, from its account, and the broker's appointment, signed before
    * or signed now as the file opens (never "already signed" before it is: run K, 10 November) */

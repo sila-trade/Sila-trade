@@ -2,7 +2,7 @@ import { type Bi, lowerFirst, listIn } from "../i18n";
 import { bankCalls, eucp } from "./bank";
 import { billOn, CARRIAGE_TYPES, docOn, ORIGINAL_CERTS, ORIGINALS_BILLS } from "./catalog";
 import { originalsHow } from "./engine";
-import type { DocType, Shipment, State } from "./types";
+import type { DocType, OriginalsSet, Shipment, State } from "./types";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
@@ -75,6 +75,9 @@ export function originalsOwed(st: Pick<State, "docs"> & Partial<Pick<State, "ban
 export const originalsFor = (st: Pick<State, "docs"> & Partial<Pick<State, "bankSets">>, s: Shipment, org: string) => originalsOwed(st, s, org);
 /** Whether `org` recorded sending its originals. */
 export const originalsSentBy = (s: Shipment, org: string) => (s.suppliers?.includes(org) ? s.originalsSentBy?.[org] : s.originalsSent);
+/** What a recorded sending carried, as it was then: never a certificate signed since (a sending recorded before the
+ * set was kept, what is owed now). */
+export const sentSet = (sent: { what?: OriginalsSet } | undefined, owed: OriginalsSet): OriginalsSet => sent?.what ?? { bills: owed.bills, certs: owed.certs };
 
 /** What in a set goes only on paper (PAPER_ONLY): with an eBL it still travels to the bank by courier. */
 export const paperCerts = (st: Pick<State, "docs">, docs: string[]) => docs.filter((d) => PAPER_ONLY.includes(st.docs[d]?.type as DocType));

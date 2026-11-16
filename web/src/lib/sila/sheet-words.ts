@@ -9,6 +9,7 @@ import { type Actor, canAskForOrder } from "./policy";
 import { agencyOf, isApproval } from "./process";
 import type { ChecklistItem, Shipment, State } from "./types";
 import { modeTerms } from "./mode-words";
+import { fragment, msg, renderBi } from "./msg";
 import { partyNamed } from "./parties";
 
 // A document's requirement sheet (sheet.tsx): how whoever owes it gets it, who uses it next and for what, where it stands
@@ -67,7 +68,11 @@ export function sheetWords(st: State, s: Shipment, it: ChecklistItem, a: Actor, 
         : it.rule === "G-COO-VET" ? v("get it from the chamber, attested by Kuwait's embassy", "احصلوا عليها من الغرفة معتمدة من سفارة الكويت", "gets it from the chamber, attested by Kuwait's embassy", "يحصل عليها من الغرفة معتمدة من سفارة الكويت")
           : v("get it from the chamber", "احصلوا عليها من الغرفة", "gets it from the chamber", "يحصل عليها من الغرفة"),
     // (the line that carries the goods issues it; anyone else gets it from the line; once loaded, no more "once")
-    BL: it.owner === s.line
+    // (in bulk on a chartered vessel, the vessel's owners or their agent for the master, as its help says: guide.ts,
+    // CHARTER_BILL_ISSUER; manual run 7, M112)
+    BL: s.bulk && s.mode === "sea" && it.owner !== s.line
+      ? v("get it from the vessel's owners or their agent", "احصلوا عليه من ملاك السفينة أو وكيلهم", "gets it from the vessel's owners or their agent", "يحصل عليه من ملاك السفينة أو وكيلهم")
+      : it.owner === s.line
       ? loaded ? v("issue it", "أصدروها", "issues it", "يصدرها") : v("issue it once the goods are loaded", "أصدروها بعد تحميل البضاعة", "issues it once the goods are loaded", "يصدرها بعد تحميل البضاعة")
       : loaded ? v("get it from the shipping line", "احصلوا عليها من الخط الملاحي", "gets it from the shipping line", "يحصل عليها من الخط الملاحي")
       : v("get it from the shipping line once the goods are loaded", "احصلوا عليها من الخط الملاحي بعد تحميل البضاعة", "gets it from the shipping line once the goods are loaded", "يحصل عليها من الخط الملاحي بعد تحميل البضاعة"),
@@ -80,6 +85,13 @@ export function sheetWords(st: State, s: Shipment, it: ChecklistItem, a: Actor, 
     DO: issuer ? v(`issue it against ${againstYou.en}, once the charges are paid`, `أصدروه مقابل ${againstYou.ar} بعد دفع الرسوم`, `issues it against ${against.en}, once the charges are paid`, `يصدره مقابل ${against.ar} بعد دفع الرسوم`)
       : v(`collect it from ${agentName.en}, which issues it against ${against.en} once the charges are paid,`, `استلموه من ${agentName.ar} الذي يصدره مقابل ${against.ar} بعد دفع الرسوم،`,
         `collects it from ${agentName.en}, which issues it against ${against.en} once the charges are paid,`, `يستلمه من ${agentName.ar} الذي يصدره مقابل ${against.ar} بعد دفع الرسوم،`),
+    // the freight invoice from whoever carries the goods, or books their carriage (manual run 7, M112: "get it")
+    FREIGHT: it.owner === s.forwarder ? v("issue it", "أصدروها", "issues it", "يصدرها")
+      : s.bulk && s.mode === "sea" ? v("get it from the vessel's owners", "احصلوا عليها من ملاك السفينة", "gets it from the vessel's owners", "يحصل عليها من ملاك السفينة")
+      : s.forwarder ? v("get it from your forwarder", "احصلوا عليها من وكيل الشحن", "gets it from its forwarder", "يحصل عليها من وكيل الشحن")
+      : s.mode === "air" ? v("get it from the airline", "احصلوا عليها من شركة الطيران", "gets it from the airline", "يحصل عليها من شركة الطيران")
+      : s.mode === "land" ? v("get it from the road carrier", "احصلوا عليها من الناقل البري", "gets it from the road carrier", "يحصل عليها من الناقل البري")
+      : v("get it from the shipping line", "احصلوا عليها من الخط الملاحي", "gets it from the shipping line", "يحصل عليها من الخط الملاحي"),
     INSCERT: v("insure the goods and get the certificate", "أمّنوا البضاعة واحصلوا على الشهادة", "insures the goods and sends the certificate", "يؤمّن البضاعة ويرسل الشهادة"),
     KTIR: v(`book the inspection with a PAI-approved body (${bodies.en})`, `احجزوا الفحص لدى جهة معتمدة من الهيئة (${bodies.ar})`, `books the inspection with a PAI-approved body (${bodies.en})`, `يحجز الفحص لدى جهة معتمدة من الهيئة (${bodies.ar})`),
     COC: v("apply to the Public Authority for Industry with the exporter's inspection report", "تقدّموا إلى الهيئة العامة للصناعة بتقرير الفحص من المصدّر", "applies to the Public Authority for Industry with the exporter's inspection report", "يتقدّم إلى الهيئة العامة للصناعة بتقرير الفحص من المصدّر"),
@@ -156,7 +168,8 @@ export function sheetWords(st: State, s: Shipment, it: ChecklistItem, a: Actor, 
   const steps: { text: Bi; when?: Bi; state: SheetStepState }[] = appoint ? appointSteps : [
     {
       text: it.fromPapers ? b("Attached from company papers", "أُرفقت من أوراق الشركة") : mine ? b(`You ${how.you.en}${submit.you}`, `${how.you.ar}${submit.youAr}`) : b(`${ownerName.en} ${how.they.en}${submit.they}`, `${ownerName.ar} ${how.they.ar}${submit.theyAr}`),
-      when: doc ? day(doc.at) : later && after ? after : later && from ? b(`from ${day(from).en}`, `من ${day(from).ar}`) : it.dueAt ? b(`by ${day(it.dueAt).en}`, `بحلول ${day(it.dueAt).ar}`) : undefined,
+      when: doc ? day(doc.at) : later && after ? after : later && from ? b(`from ${day(from).en}`, `من ${day(from).ar}`)
+        : it.dueAt && isOverdue(it, now) ? fragment(msg("sheet.wasDue", { dueAt: { date: it.dueAt } })) : it.dueAt ? b(`by ${day(it.dueAt).en}`, `بحلول ${day(it.dueAt).ar}`) : undefined,
       state: doc ? "done" : later ? "next" : "now",
     },
     {
@@ -178,6 +191,7 @@ export function sheetWords(st: State, s: Shipment, it: ChecklistItem, a: Actor, 
       ? it.state === "needs_correction" ? reusedHere(s, it) ? b("Returned to you: it is on another file. Send the one issued for this shipment.", "أُعيد إليكم لأنه في ملف آخر. أرسلوا المستند الصادر لهذه الشحنة.") : b("Returned to you. Send a corrected version.", "أُعيد إليكم. أرسلوا نسخة مصحّحة.")
         : later && after ? b(`Your step, ${after.en}: ${youDo.en}${by.en}.`, `خطوتكم، ${after.ar}: ${youDo.ar}${by.ar}.`)
         : later ? b(`Your step, from ${from ? day(from).en : day(it.dueAt).en}: ${youDo.en}.`, `خطوتكم، من ${from ? day(from).ar : day(it.dueAt).ar}: ${youDo.ar}.`)
+          : it.dueAt && isOverdue(it, now) ? renderBi(msg("sheet.yourStepDue", { act: { text: youDo }, dueAt: { date: it.dueAt } }))
           : b(`Your step: ${youDo.en}${by.en}.`, `خطوتكم: ${youDo.ar}${by.ar}.`)
       : it.state === "needs_correction" ? b(`Returned to ${ownerName.en} for correction. There is nothing for you to do until it is corrected.`, `أُعيد إلى ${ownerName.ar} للتصحيح. لا شيء مطلوب منكم حتى تصحيحه.`)
         : later ? b(`${ownerName.en} submits it ${after?.en ?? (from ? `from ${day(from).en}` : by.en.trim() || "once the dates are known")}. There is nothing for you to do until then.`, `يقدّم ${ownerName.ar} المستند ${after?.ar ?? (from ? `من ${day(from).ar}` : by.ar.trim() || "عند تحديد المواعيد")}. لا شيء مطلوب منكم حتى ذلك الحين.`)

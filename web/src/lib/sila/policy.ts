@@ -3,6 +3,7 @@ import { isHome } from "./home";
 import { advancePending, adviceDue, awaitingOriginals, creditConfirmed, creditOf, docsWithBank, eucp, importerAsk, proformaPending, shortDue, shortOwed, unpaidInstruction } from "./bank";
 import { DOC_GROUPS, hasAgent, PAPER_TYPES, papersFor, sellerCarries, TRANSPORT_ITEMS, billRow } from "./catalog";
 import { LIBRARY } from "./library";
+import { lineOf } from "./tariff";
 import { amendmentWaiting, askedOnly, askersOf, strangersOn, billsOut, isAsk, collectingOf, docOf, exemptible, fileParties, namedParties, handable, hasArrived, isClosed, isDeclared, isDone, isOpen, isReleased, orderBill, orderOf, partiesOf, priceDecision } from "./engine";
 import { afterFilingOn, agenciesAct, clock, inSandbox } from "./env";
 import { kwDay } from "../format";
@@ -293,11 +294,17 @@ export const industryLines = (st: Pick<State, "orgs">, s: Pick<Shipment, "import
   return c ? [...new Set(s.lines.map((l) => l.hs).filter((hs) => !!hs && c.codes.some((x) => hs.startsWith(x))))] : [];
 };
 /** The file's tariff lines an exemption on a basis may cover: under PAI's, those its certificate lists; else any. */
-export const exemptLines = (st: Pick<State, "orgs">, s: Pick<Shipment, "importer" | "lines">, basis: DutyBasis) =>
-  basis === "industry" ? industryLines(st, s) : [...new Set(s.lines.map((l) => l.hs).filter((hs) => !!hs))];
-/** Recording a body's duty exemption for a shipment: the importer, once, while it isn't declared, for lines it may cover. */
+// (only a line customs charges duty on can be exempted from it: one the tariff makes free has nothing to exempt; one the
+// tariff doesn't know may carry duty. Basmati rice, free of duty, was offered "Exempt from duty? Record the exemption":
+// manual run 7, M102)
+const dutiable = (hs: string) => lineOf(hs)?.rate !== 0;
+export const exemptLines = (st: Pick<State, "orgs">, s: Pick<Shipment, "importer" | "lines">, basis?: DutyBasis) =>
+  (basis === "industry" ? industryLines(st, s) : [...new Set(s.lines.map((l) => l.hs).filter((hs) => !!hs))]).filter(dutiable);
+/** Recording a body's duty exemption for a shipment: the importer, once, while it isn't declared, for lines it may cover
+ * (a file whose goods aren't classified yet may yet carry duty). */
 export const canRecordDutyExempt = (st: Pick<State, "orgs" | "people">, s: Shipment, a: Actor, basis?: DutyBasis) =>
-  a.org === s.importer && canSetCustomsCode(st, a) && !s.cancelled && !isClosed(s) && !isDeclared(s) && !s.dutyExempt && (!basis || exemptLines(st, s, basis).length > 0);
+  a.org === s.importer && canSetCustomsCode(st, a) && !s.cancelled && !isClosed(s) && !isDeclared(s) && !s.dutyExempt
+    && (basis ? exemptLines(st, s, basis).length > 0 : !s.lines.some((l) => !!l.hs) || exemptLines(st, s).length > 0);
 /** Recording PAI's exemption for a shipment: for lines its certificate covers. */
 export const canRecordIndustry = (st: Pick<State, "orgs" | "people">, s: Shipment, a: Actor) => canRecordDutyExempt(st, s, a, "industry");
 export function canSetCustomsCode(st: Pick<State, "orgs" | "people">, a: Actor) {

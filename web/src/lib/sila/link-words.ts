@@ -3,7 +3,7 @@ import { fmtDate, kwDay, relDays } from "../format";
 import { billOn, COUNTRY, docOn, dueWords, MODE, POSTS, TRANSPORT_ITEMS } from "./catalog";
 import { sellerCarries } from "./incoterms";
 import { govName } from "./law";
-import { originalsFor, originalsSentBy, originalsWhat } from "./originals";
+import { originalsFor, originalsSentBy, originalsWhat, sentSet } from "./originals";
 import { partAr } from "./parties";
 import { declinableAs, eblIssuerOf } from "./policy";
 import { creditOf, presentBy, refIn } from "./bank";
@@ -323,7 +323,7 @@ export function originalsCardWords(st: Pick<State, "orgs" | "docs" | "bankSets">
     how: b("", "") };
   const owed = originalsFor(st, s, org);
   if (!owed || owed.from !== org || owed.how === "bank") return undefined;
-  const what = originalsWhat(s, owed), sent = originalsSentBy(s, org), to = short(st, owed.to);
+  const sent = originalsSentBy(s, org), what = originalsWhat(s, sent ? sentSet(sent, owed) : owed), to = short(st, owed.to);
   return {
     title: b(`The originals for ${to.en}`, `الأصول إلى ${to.ar}`),
     // (what went and how, never "Sent (ref) on day" alone: under the CMR's own row saying it was sent that day with that

@@ -1547,6 +1547,46 @@ describe("a scan, read through Sila's OCR", () => {
     expect(r).toMatchObject({ vessel: { value: "HAPAG BERLIN EXPRESS" }, voyage: { value: "024E" }, pol: { value: "Hamburg" } });
   });
 
+  it("D698: a vessel's box naming its voyage in words gives both (manual run 7, M104)", () => {
+    for (const [box, vessel, voyage] of [["MV SEA HARMONY, voyage SH-2611", "MV SEA HARMONY", "SH-2611"], ["PEARL CANTON V.046W", "PEARL CANTON", "046W"], ["MSC ARINA Voy. No. 0442E", "MSC ARINA", "0442E"]]) {
+      const r = readRows("transport", ocr([
+        [30, 60, "Coral Bay Shipping Ltd."], [60, 60, "B/L no."], [72, 60, "CBS-SH2611-01"],
+        [100, 60, "Vessel"], [100, 260, "Port of loading"],
+        [112, 60, box], [112, 260, "Kandla, India"],
+      ]));
+      expect(r).toMatchObject({ vessel: { value: vessel }, voyage: { value: voyage } });
+    }
+    // a name with no voyage in it stays whole
+    const r = readRows("transport", ocr([[100, 60, "Vessel"], [112, 60, "MV SEA HARMONY"]]));
+    expect(r.vessel?.value).toBe("MV SEA HARMONY");
+    expect(r.voyage).toBeUndefined();
+  });
+
+  it("D702: a letterhead's name going on under it with \"and …\" is read whole, its mark and Arabic name between (manual run 7, M108)", () => {
+    const r = readRows("certificate", ocr([
+      [30, 83, "Public Authority for Agriculture Affairs"],
+      [37, 44, "KW"], [37, 366, "الهيئة العامة لشؤون الزراعة والثروة السمكية"],
+      [44, 83, "and Fish Resources"],
+      [52, 83, "State of Kuwait"],
+      [90, 40, "Import permit for plant products"],
+      [110, 40, "Number"], [110, 200, "Issued"], [122, 40, "PAAF-IMP-26-44718"], [122, 200, "28 Oct 2026"],
+    ]));
+    expect(r.issuingBody?.value).toBe("Public Authority for Agriculture Affairs and Fish Resources");
+  });
+
+  it("D704: a charges document's \"Total freight\" row gives its amount, never the prose under it (manual run 7, M111)", () => {
+    const r = readRows("charges", ocr([
+      [30, 60, "Coral Bay Shipping Ltd."], [60, 60, "Freight invoice"],
+      [80, 60, "Invoice no."], [80, 260, "Date"], [80, 420, "Currency"], [92, 60, "CBS-FRT-26-0418"], [92, 260, "15 Nov 2026"], [92, 420, "USD"],
+      [130, 60, "Description"], [130, 400, "Quantity"], [130, 470, "Rate (USD)"], [130, 540, "Amount (USD)"],
+      [142, 60, "Sea freight, basmati rice in bags, Kandla to Shuaiba, per metric ton"], [142, 400, "500"], [142, 470, "43.00"], [142, 540, "21,500.00"],
+      [154, 60, "Total freight"], [154, 540, "21,500.00"],
+      [176, 60, "Freight as per charter party, payable within 5 banking days of the bill of lading date."],
+    ]));
+    expect(r.total?.value).toBe(21500);
+    expect(r.currency?.value).toBe("USD");
+  });
+
   it("a photo or a scanned PDF goes to Sila's OCR; without it, the sender types it", async () => {
     const answer = { pages: 1, words: [
       { page: 1, s: "Invoice no: INV-7781", x: 40, y: 780, w: 120, h: 10, c: 0.99 },

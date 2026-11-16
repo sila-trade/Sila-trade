@@ -681,6 +681,9 @@ export type CollectionInstruction = "hold" | "return" | "protest";
  * amount, the charges waived), or release them, and goods consigned to the bank, to another party it names. */
 export type UnpaidInstruction = CollectionInstruction | "amend" | "deliver";
 
+/** What one sending of the originals carried: the bills' set, and the original certificates, as they were when sent (a
+ * certificate signed later didn't go with it; manual run 7, M109). */
+export type OriginalsSet = { bills: boolean; certs: DocType[] };
 export type Originals = { how: "courier" | "bank" | "telex"; issued?: number; ref?: string; receivedAt?: string };
 
 export type Question = {
@@ -900,7 +903,7 @@ export type Shipment = {
   originals?: Originals;
   /** the originals sent on paper by whoever holds them (the bill's full set, the certificates an agency takes as
    * originals): by courier with its tracking number, through the banks, or with the truck */
-  originalsSent?: { by: string; at: string; courier?: string; ref?: string };
+  originalsSent?: { by: string; at: string; courier?: string; ref?: string; what?: OriginalsSet };
   /**
    * The importer asked its bank to finance the goods (types.ts FINANCING): the bank's decision, under its reference and
    * with the day the financing is repaid, recorded by the bank or by the importer from the bank's letter (`recordedBy`);
@@ -913,7 +916,7 @@ export type Shipment = {
    * advance, paid, so nothing waits for the proforma or the payment (bank.ts proformaPending, advancePending) */
   shippedAtOpening?: true;
   /** another supplier's original certificates, sent by it (types.ts Shipment.suppliers) */
-  originalsSentBy?: Record<string, { by: string; at: string; courier?: string; ref?: string }>;
+  originalsSentBy?: Record<string, { by: string; at: string; courier?: string; ref?: string; what?: OriginalsSet }>;
   /** a paper bill sent back for correction once its originals were out: the full set goes back from whoever holds it
    * (`from`) to the bill's sender (`to`), which has the carrier issue the corrected bill against it, so no earlier
    * original stays in circulation; `sent` records the courier */

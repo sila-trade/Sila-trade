@@ -58,6 +58,7 @@ describe("what Sila says of a document several requirements ask", () => {
 
   it("before the codes are known, the note is the one true of every requirement", () => {
     const s = { lines: [], origin: { country: "DE" }, mode: "sea" } as unknown as Shipment;
-    expect(ruleNote(rule("G-PAAF"), s)).toEqual(rule("G-PAAF").note);
+    const n = rule("G-PAAF").note;
+    expect(ruleNote(rule("G-PAAF"), s)).toEqual({ en: `${n.en}.`, ar: `${n.ar}.` });
   });
 });

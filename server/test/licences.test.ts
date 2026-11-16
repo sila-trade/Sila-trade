@@ -41,7 +41,7 @@ describe("a licensing body's approval is a document the importer puts on the fil
   it("weapons: the Minister of Interior's import licence, valid a year, and in force when the goods arrive", () => {
     const id = open(["820810000000"]), it = approval(file(id))!;
     expect(it.agencies).toEqual([85]);
-    expect(ruleNote(agencyRule, file(id)).en).toBe("The Minister of Interior's licence to import the weapons or ammunition, valid one year, before the goods ship");
+    expect(ruleNote(agencyRule, file(id)).en).toBe("The Minister of Interior's licence to import the weapons or ammunition, valid one year, before the goods ship.");
     // a licence that runs out before the goods arrive is no licence for them
     FORM.submitDocument(st, imp, id, it.key, { name: "licence.pdf", size: 1000 }, "member", undefined, { number: "MOI-WL-26-0114", validUntil: day(20).slice(0, 10), issuingBody: "Ministry of Interior" });
     const s = file(id);

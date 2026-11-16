@@ -17,7 +17,7 @@ import { garbled, hasText, pdfText, type TextLine } from "./text";
 // without a label, a date that could be read two ways, or one the OCR wasn't sure of, is marked for the sender to check.
 // Without the OCR a scan is unreadable and the sender types it. The sender checks every field either way.
 
-export const RULES_VERSION = "r46";
+export const RULES_VERSION = "r49";
 
 /** a cell's text, where it stands, and how sure the text itself is (1 for a PDF's own text; an OCR's own score for a scan) */
 type Cell = { s: string; x0: number; x1: number; c: number; ws?: { s: string; x0: number; x1: number }[] }; // (ws: its words, where they stand)
@@ -109,7 +109,8 @@ const LABEL: Partial<Record<Scalar, RegExp>> = {
   date: /^(date|dated|date of issue|issue date|issued|issued on|date issued|issuing date|invoice date|date of invoice|billing date|bill date|document date|shipped on board|shipped on board on|on board date|shipped on board date|laden on board|laden on board date|on board|date of shipment|flight \/ date|place and date of issue|date de facture|date d'émission|datum|rechnungsdatum|ausstellungsdatum|fecha|fecha de factura|fecha de emisión|tarih|fatura tarihi|düzenleme tarihi|التاريخ|تاريخ الفاتورة|تاريخ الإصدار|تاريخ الشحن|تاريخ الشحن على متن السفينة)$/,
   currency: /^(currency|curr\.?|currency code|invoice currency|devise|währung|moneda|döviz|para birimi|العملة)$/,
   incoterm: /^(terms|incoterms?( 20(10|20))?|delivery terms|terms of delivery|trade terms|price terms|terms of sale|terms of sale \(incoterms?\)|shipping terms|price basis|delivery basis|conditions de livraison|lieferbedingungen|condiciones de entrega|teslim şekli|شروط التسليم|شرط التسليم|شروط البيع|شرط البيع)$/,
-  total: /^(total amount|invoice total|total for this invoice|total facture|somme à payer|total à payer|invoice total amount|total invoice amount|total invoice value|grand total|total value|total due|amount due|total amount due|balance due|total payable|amount payable|net amount payable|total \(incl\.? vat\)|total incl\.? vat|total ttc|montant total|montant ttc|net à payer|gesamtbetrag|rechnungsbetrag|endbetrag|gesamtsumme|importe total|total a pagar|genel toplam|toplam tutar|الإجمالي|المجموع|المبلغ الإجمالي|الإجمالي المستحق)$/,
+  // (a charges document's row naming what it totals: "Total freight 21,500.00"; manual run 7, M111)
+  total: /^(total amount|invoice total|total freight|total freight charges|freight total|total charges|total ocean freight|total sea freight|total air freight|total for this invoice|total facture|somme à payer|total à payer|invoice total amount|total invoice amount|total invoice value|grand total|total value|total due|amount due|total amount due|balance due|total payable|amount payable|net amount payable|total \(incl\.? vat\)|total incl\.? vat|total ttc|montant total|montant ttc|net à payer|gesamtbetrag|rechnungsbetrag|endbetrag|gesamtsumme|importe total|total a pagar|genel toplam|toplam tutar|الإجمالي|المجموع|المبلغ الإجمالي|الإجمالي المستحق)$/,
   packages: either(/^(packages|total packages|no\.? of packages|number of packages|total number of packages|pieces|no\.? of pieces|number of pieces|cartons|total cartons|pkgs|no\.? of pkgs|colis|nombre de colis|packstücke|anzahl packstücke|bultos|koli|kap adedi|عدد الطرود)$/, KIND_LABEL),
   grossKg: /^(gross ?kgs?|gross weight|gross weight \(kgs?\)|gross wt\.?|g\.? ?w\.?|total gross weight|gross weight kgs|poids brut|bruttogewicht|peso bruto|brüt ağırlık|الوزن القائم)$/,
   netKg: /^(net ?kgs?|net weight|net weight \(kgs?\)|net wt\.?|n\.? ?w\.?|total net weight|poids net|nettogewicht|peso neto|net ağırlık|الوزن الصافي)$/,
@@ -153,6 +154,8 @@ const VOYAGE: Record<"pol" | "pod", RegExp> = {
   pod: /^(to|voyage to|destination|final destination|place of destination|port of discharge|port of destination)$/,
 };
 /** The voyage in one box: "Voyage: Nansha, Guangzhou, China to Shuwaikh Port, Kuwait" ("from" before it, "via" after) */
+/** A voyage written into the vessel's box: its name, then "voyage", "voy." or "V." and the voyage's number. */
+const VOYAGE_IN = /^(.*?\p{L}.*?)[,;]?\s+(?:voyage|voy\.?|v\.)\s*(?:no\.?\s*)?([A-Z0-9][A-Z0-9/-]{1,11})$/iu;
 const VOYAGE_ONE = /^(voyage|voyage covered|voyage insured|transit|route|journey|from \/ to|from - to|conveyance|conveyance and voyage|vessel and voyage|per conveyance)$/;
 // (a voyage in legs, "Duisburg by road to Hamburg, by sea to Dammam, by road to Nuwaiseeb border, Kuwait": from its first
 // place to its last, each without the way it goes; manual run M11 F107 read "Duisburg by road")
@@ -1244,7 +1247,11 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     if (!f) continue;
     // (a name the box broke after its comma runs on under it: "King Abdulaziz Port," over "Dammam", manual run M5 F53)
     if (k !== "plate" && /,$/.test(f.s.trim())) { const g = labeled(rows, LABEL[k]!, true, okK); if (g && g.s.startsWith(f.s.trim())) f = g; }
-    if (k === "vessel" && /voy/i.test(f.label ?? "") && /^\S*\d\S*$/.test(f.s.trim()) && f.s.trim().length <= 8) {
+    // (a vessel's box that names its voyage in words: "MV SEA HARMONY, voyage SH-2611", "PEARL CANTON V.046W"; manual
+    // run 7, M104 left the voyage empty and the vessel holding both)
+    const inWords = k === "vessel" ? VOYAGE_IN.exec(f.s.trim()) : null;
+    if (inWords && /\d/.test(inWords[2])) { put("vessel", inWords[1].trim(), f.conf); put("voyage", inWords[2], f.conf); }
+    else if (k === "vessel" && /voy/i.test(f.label ?? "") && /^\S*\d\S*$/.test(f.s.trim()) && f.s.trim().length <= 8) {
       // "Vessel voy no. 52W": the figure is the voyage; the vessel's name is printed under the label
       put("voyage", f.s.trim(), f.conf);
       const name = labeled(rows, LABEL.vessel!, false, (x) => !/^\S*\d\S*$/.test(x.trim()) && /\p{L}{2}/u.test(x));
@@ -1388,10 +1395,13 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
       const hyphen = /\p{L}-$/u.test(c.s);
       // (the issuer's mark in a cell of its own before the line's start, "ME" beside "Qassim", is no part of the name:
       // "Veterinary Services, Al-" over it read "Al-ME"; manual run 6, M87)
-      const on = hyphen ? (top[at + 1]?.cells ?? []).map((x) => ({ s: x.x0 < c.x0 - 4 && x.x1 > c.x0 ? x.s.replace(/^\p{Lu}{1,4}\s+/u, "") : x.s, x0: x.x0, x1: x.x1 }))
-          .filter((x) => !(x.x1 <= c.x0 + 2 && /^\p{Lu}{1,4}$/u.test(x.s.trim())))
-          .find((x) => (Math.abs(x.x0 - c.x0) < 4 || x.x0 < c.x0) && /^\p{L}+$/u.test(x.s.trim()))
-        : /\b(and|of|for|&|the)$/i.test(c.s) ? top.slice(at + 1, at + 3).flatMap((x) => x.cells).find((x) => Math.abs(x.x0 - c.x0) < 4 && /^\p{L}/u.test(x.s))
+      const under = (rs: typeof top) => rs.flatMap((r) => r.cells).map((x) => ({ s: x.x0 < c.x0 - 4 && x.x1 > c.x0 ? x.s.replace(/^\p{Lu}{1,4}\s+/u, "") : x.s, x0: x.x0, x1: x.x1 }))
+        .filter((x) => !(x.x1 <= c.x0 + 2 && /^\p{Lu}{1,4}$/u.test(x.s.trim())));
+      const on = hyphen ? under(top.slice(at + 1, at + 2)).find((x) => (Math.abs(x.x0 - c.x0) < 4 || x.x0 < c.x0) && /^\p{L}+$/u.test(x.s.trim()))
+        // (or a line under it goes on with "and …", "of …": "Public Authority for Agriculture Affairs" over "and Fish
+        // Resources", the issuer's mark and its Arabic name on a row between; manual run 7, M108)
+        : under(top.slice(at + 1, at + 3)).find((x) => (Math.abs(x.x0 - c.x0) < 4 || x.x0 < c.x0) && /^(and|&|of|for)\s+\p{Lu}/u.test(x.s.trim()) && nameLike(x.s) && !/[:：]/.test(x.s))
+        ?? (/\b(and|of|for|&|the)$/i.test(c.s) ? top.slice(at + 1, at + 3).flatMap((x) => x.cells).find((x) => Math.abs(x.x0 - c.x0) < 4 && /^\p{L}/u.test(x.s))
         // (or too long for its line, broken after a whole word: "…, Plant Protection" over "Department", the line right
         // under it at its left edge and in its own type size, where an address or a department under a letterhead is set
         // smaller; the issuer's mark printed beside that line aside. Manual run 3, 15 November: a phytosanitary
@@ -1400,7 +1410,7 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
           const size = (i: number) => Math.max(0, ...(lines[i]?.words ?? []).filter((w) => w.x >= c.x0 - 4 && w.x <= c.x1).map((w) => w.h));
           const nx = (top[at + 1]?.cells ?? []).find((x) => Math.abs(x.x0 - c.x0) < 4);
           return nx && nameLike(nx.s) && !/[:：]/.test(nx.s) && size(at) > 0 && Math.abs(size(at + 1) - size(at)) < 0.6 && top[at].y - top[at + 1].y < size(at) * 1.8 ? nx : undefined;
-        })();
+        })());
       // the issuer's mark printed before its name ("KW", "MOCI") isn't part of it
       // (a chamber's own initials, "IHK", "CCI", are its name)
       const name = AUTHORITY.test(c.s.split(/\s+/)[0]) ? c.s : c.s.replace(/^\p{Lu}{1,4}\s+(?=\p{Lu}\p{Ll})/u, "");
@@ -1461,7 +1471,10 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     // (a bank's own form states its one amount under "Amount": a transfer's, the field 32A of its message, "USD 9,000.00";
     // a request for payment's, the collection's or the drawing's, "USD 35,000.00" under "Amount" beside its reference)
     const bankForm = extra.includes("total");
-    const f = labeled(rows, LABEL.total!) ?? (bankForm ? labeled(rows, /^(amount|transfer amount|amount transferred|instructed amount|amount sent|collection amount|amount of (the )?collection|bill amount|amount claimed|amount to pay|المبلغ|المبلغ المطلوب|مبلغ التحصيل)$/, false, (x) => amountIn(x) !== undefined) : undefined), n = f && amountIn(f.s);
+    // (the total's value is an amount, never the line of prose under its label: "Total freight" over "Freight as per
+    // charter party, payable within 5 banking days" read 5; manual run 7, M111)
+    const isAmount = (x: string) => amountIn(x) !== undefined && /^\s*(?:[A-Z]{3}\s*)?[\d][\d,.\s']*(?:\s*[A-Z]{3})?\s*$/.test(x);
+    const f = labeled(rows, LABEL.total!, false, isAmount) ?? (bankForm ? labeled(rows, /^(amount|transfer amount|amount transferred|instructed amount|amount sent|collection amount|amount of (the )?collection|bill amount|amount claimed|amount to pay|المبلغ|المبلغ المطلوب|مبلغ التحصيل)$/, false, (x) => amountIn(x) !== undefined) : undefined), n = f && amountIn(f.s);
     if (n !== undefined) put("total", n, f!.conf);
     const cur = f && /\b([A-Z]{3})\b/.exec(f.s)?.[1];
     if (cur && CURRENCIES.has(cur)) { delete r.currency; put("currency", cur, 1); }

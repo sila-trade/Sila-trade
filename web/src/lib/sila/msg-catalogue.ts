@@ -209,12 +209,21 @@ export const MESSAGES = {
     p: { how: "key", org: "org" },
   },
   // the broker's sheet: each signed document saved on its own, beside the filing package
+  // a deadline passed: said as passed, never "submit it by" a day gone (manual run 7, M107)
+  "sheet.yourStepDue": { en: "Your step: {act}. It was due on {dueAt}.", ar: "خطوتكم: {act}. وكان موعده {dueAt}.", p: { act: "text", dueAt: "date" } },
+  "sheet.wasDue": { en: "was due on {dueAt}", ar: "كان موعده {dueAt}", p: { dueAt: "date" } },
   "sheet.saveDoc": { en: "Save the {doc}", ar: "احفظوا {doc}", p: { doc: "doc" } },
   // the broker: the documents that made the file ready, in the one notice that says it is
   "notice.readyWith": {
     en: "{org} sent you {n, plural, one {the last document} other {# documents}}: {names}. Every document is in and checked.",
     ar: "أرسل {org} إليكم {n, plural, =0 {المستندات} one {المستند الأخير} two {مستندين} few {# مستندات} many {# مستنداً} other {# مستند}}: {names}. جميع المستندات مقدّمة ومفحوصة.",
     p: { org: "text", n: "n", names: "text" },
+  },
+  // the new-file form: who adds the sailing dates, from the booking
+  "wizard.bookingDates": {
+    en: "Dates and where the goods leave from come with the booking: {who, select, forwarder {your forwarder adds them} you {you add them} other {{sup} or its forwarder adds them}} to the file, and the {doc} confirms them.",
+    ar: "تأتي المواعيد ومكان المغادرة مع الحجز: {who, select, forwarder {يضيفها وكيل شحنكم} you {تضيفونها} other {يضيفها {sup} أو وكيل شحنه}} إلى الملف، ويؤكدها {doc}.",
+    p: { who: "key", sup: "text", doc: "text" },
   },
   "file.switchSends": {
     en: "Turning it on sends the {docs}. Documents that come in later follow {how, select, auto {as they come in} other {as you send them}}.",

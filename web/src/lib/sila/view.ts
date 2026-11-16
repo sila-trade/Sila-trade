@@ -476,7 +476,9 @@ const govStep = (names: Set<string>, e: LedgerEvent) =>
 /** Whether a document of the file went to someone: in a release, or in a bank's set (the file's own documents: the
  *  broker's appointment and the company's papers outlive it, wherever they went). */
 export const sentFromFile = (st: Pick<State, "bankSets" | "docs">, s: Shipment) =>
-  !!s.releases?.some((r) => r.to.length > 0 && r.docs.some((d) => st.docs[d]?.type !== "MANDATE" && st.docs[d]?.source !== "papers"))
+  // (a document the reader doesn't hold is no proof either way: the view it was given already says, sentAway; a view made
+  // again of a view counted it sent, manual run 7, M113)
+  !!s.releases?.some((r) => r.to.length > 0 && r.docs.some((d) => !!st.docs[d] && st.docs[d].type !== "MANDATE" && st.docs[d].source !== "papers"))
   || (st.bankSets ?? []).some((x) => x.shipment === s.id && !!x.to);
 
 function releasedTo(st: State, org: string): State {
@@ -492,7 +494,7 @@ function releasedTo(st: State, org: string): State {
       if (!theirs.size && s.checklist.every((i) => inAsk(i, org))) return s;
       hiddenOn.set(s.id, theirs);
       changed = true;
-      return { ...s, stepOrder: stepOrderOf(s, clock(), !creditPending(st, s), st.bankSets ?? [], st.docs), docs: s.docs.filter((id) => !theirs.has(id)), checklist: s.checklist.filter((i) => inAsk(i, org)),
+      return { ...s, stepOrder: s.stepOrder ?? stepOrderOf(s, clock(), !creditPending(st, s), st.bankSets ?? [], st.docs), docs: s.docs.filter((id) => !theirs.has(id)), checklist: s.checklist.filter((i) => inAsk(i, org)),
         checks: s.checks.filter((c) => !c.docs.some((id) => theirs.has(id))),
         releases: s.releases?.filter((r) => !r.docs.length || r.docs.some((id) => !theirs.has(id))).map((r) => ({ ...r, docs: r.docs.filter((id) => !theirs.has(id)) })) };
     }
@@ -590,8 +592,9 @@ function releasedTo(st: State, org: string): State {
     return {
       ...s,
       // (the file's steps in the order the whole file has them, so every party reads them in the one order: process.ts
-      // inFileOrder)
-      stepOrder: stepOrderOf(s, clock(), !creditPending(st, s), st.bankSets ?? [], st.docs),
+      // inFileOrder; a view made again of a view, as the browser makes its party's of what the server sent, keeps the
+      // order the whole file gave, never one worked out from the party's part of it: manual run 7, M113)
+      stepOrder: s.stepOrder ?? stepOrderOf(s, clock(), !creditPending(st, s), st.bankSets ?? [], st.docs),
       docs: s.docs.filter(ok),
       creditCancel: cancelHidden ? undefined : s.creditCancel,
       // what it sent and was sent, never what others sent each other
