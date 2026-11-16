@@ -3,8 +3,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Fragment, useState } from "react";
 import { ArrowLeft, CircleCheck, CircleX, FileDown, FileStack, Minus, Plus } from "lucide-react";
-import { fmtDate, short as shortHash } from "@/lib/format";
-import { termsIn } from "@/lib/i18n";
+import { fmtDate, fmtMoney, short as shortHash } from "@/lib/format";
+import { type Lang, termsIn } from "@/lib/i18n";
 import { bankSetDefault, creditCurrency, creditOf, setFooter, setGoods, setTransport } from "@/lib/sila/bank";
 import { CARRIAGE_TYPES, DOC, docAs } from "@/lib/sila/catalog";
 import { collectingOf, docOf } from "@/lib/sila/engine";
@@ -26,7 +26,6 @@ import { Original } from "../live/original";
 import { SetAtBank } from "./bank-acts";
 
 import { bankSetHref } from "@/lib/sila/plan";
-import { HOME } from "@/lib/sila/home";
 import { bankSetsCard, seesSet, type setPage } from "@/lib/sila/bank-card";
 import { bankSetPage, setMakerPage } from "@/lib/sila/set-page";
 import type { PageBlock } from "@/lib/sila/page";
@@ -38,7 +37,7 @@ export { bankSetHref };
 // (who sees a set, and the sets one company sees: the rules core's, bank-card.ts)
 export { seesSet };
 // (an amount in its own currency: a credit's in the credit's, an invoice's in the invoice's, which the file's needn't be)
-const money = (st: Me["st"], s: Shipment, n: number, lang: string, currency?: string) => `${currency ?? creditCurrency(st, s)} ${n.toLocaleString(HOME.locale[lang as "en" | "ar"], { maximumFractionDigits: 2, numberingSystem: "latn" } as Intl.NumberFormatOptions)}`;
+const money = (st: Me["st"], s: Shipment, n: number, lang: Lang, currency?: string) => fmtMoney(n, currency ?? creditCurrency(st, s), lang);
 
 /** On the file, for a shipment paid through the banks: make a document set for the bank, and the sets made so far. */
 export function BankSetCard({ s, me, token, className, card }: { s: Shipment; me: Me; token?: string; className?: string; card?: unknown }) {

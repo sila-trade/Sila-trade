@@ -9,7 +9,7 @@ import { ORIGINALS_BILLS, agentName, agentRole, docRef, hasAgent, eblBill, HOUSE
 import { agencyName, agencyRef, barredBy, dutyLine, hasRate, type KwLine, lineName, lineOf, nameFileGoods, tariffLines, tariffReady, toKwd } from "./tariff";
 import type { BlForm, BlKind, Check, ChecklistItem, Collection, Doc, DocType, Goods, ItemState, LedgerEvent, Line, Measure, Milestone, Mode, Org, Originals, Payment, Request, Rule, Shipment, Stage, State } from "./types";
 import { listBi, lowerFirst, noStop, owns, upperFirst, listIn, unitIn } from "../i18n";
-import { dayStart, fmtDate, kwDay, kwDays } from "../format";
+import { dayStart, fmtAmount, fmtDate, fmtPrice, kwDay, kwDays, minorUnits } from "../format";
 import { authorityOf, BODY, BODY_BY_KGAC, type BodyId, bodyName, type Cite, cite, citeText, goodsOfNumber, isFoodBy, numbersOf } from "./law";
 import { agenciesNamed, type FileFacts, fileMeets, linesMeeting, meets, readsLines } from "./regulation/trigger";
 import { REQUIREMENTS, type Requirement } from "./regulation/requirements";
@@ -1351,11 +1351,6 @@ function lawBars(st: Pick<State, "docs" | "orgs"> & Partial<Pick<State, "measure
   return out;
 }
 
-/** A currency's smallest unit, as decimals (ISO 4217: 2 for the dollar, 3 for the dinar, 0 for the yen); 2 for a code it doesn't know. */
-export function minorUnits(currency: string) {
-  try { return new Intl.NumberFormat("en", { style: "currency", currency: currency.trim().toUpperCase() }).resolvedOptions().maximumFractionDigits ?? 2; } catch { return 2; }
-}
-
 /**
  * The checks the engine makes, by name. A reader that shows one check's own panel names it from here, so a check renamed
  * or gone fails to compile; what a kind of check means for every reader (a bar, customs' weight, the parties' own) is
@@ -1920,7 +1915,7 @@ export function proformaCheck(st: Pick<State, "docs"> & Partial<Pick<State, "pap
   if (!pf || !invs.length || (!pf.lines?.some((l) => l.unitPrice > 0) && !pf.total)) return undefined;
   const label = b("Invoice agrees with the proforma", "الفاتورة تطابق الفاتورة المبدئية");
   // (both prices written alike, each with its currency: "USD 1.25 on the invoice, USD 1.10 on the proforma")
-  const money = (n: number) => n.toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 4 });
+  const price = (n: number, c: string) => fmtPrice(n, c, "en"), money = (n: number, c: string) => fmtAmount(n, c, "en");
   const cur = (pf.currency ?? "").trim().toUpperCase();
   const said: Bi[] = [];
   for (const inv of invs) {
@@ -1939,13 +1934,13 @@ export function proformaCheck(st: Pick<State, "docs"> & Partial<Pick<State, "pap
       used.add(p); matched++;
       if (Math.abs(p.unitPrice - l.unitPrice) > 0.00005) {
         const n = il.length > 1 ? `line ${i + 1}: ` : "", na = il.length > 1 ? `البند ${i + 1}: ` : "";
-        said.push(b(`${n}unit price ${ic} ${money(l.unitPrice)} on the invoice, ${ic} ${money(p.unitPrice)} on the proforma`,
-          `${na}سعر الوحدة ${ic} ${money(l.unitPrice)} في الفاتورة، و${ic} ${money(p.unitPrice)} في الفاتورة المبدئية`));
+        said.push(b(`${n}unit price ${ic} ${price(l.unitPrice, ic)} on the invoice, ${ic} ${price(p.unitPrice, ic)} on the proforma`,
+          `${na}سعر الوحدة ${ic} ${price(l.unitPrice, ic)} في الفاتورة، و${ic} ${price(p.unitPrice, ic)} في الفاتورة المبدئية`));
       }
     });
     // (nothing to match line by line: the totals, the one figure both give)
     if (!matched && pf.total && inv.total && Math.abs(pf.total - inv.total) > Math.max(0.01, pf.total * 0.0001))
-      said.push(b(`the invoice totals ${ic} ${money(inv.total)}, the proforma ${cur || ic} ${money(pf.total)}`, `إجمالي الفاتورة ${ic} ${money(inv.total)}، والفاتورة المبدئية ${cur || ic} ${money(pf.total)}`));
+      said.push(b(`the invoice totals ${ic} ${money(inv.total, ic)}, the proforma ${cur || ic} ${money(pf.total, cur || ic)}`, `إجمالي الفاتورة ${ic} ${money(inv.total, ic)}، والفاتورة المبدئية ${cur || ic} ${money(pf.total, cur || ic)}`));
   }
   const ids = invs.map((d) => d.id);
   const agreed = s.priceAgreed && ids.every((id) => s.priceAgreed!.invoices.includes(id)) ? s.priceAgreed : undefined;
@@ -2118,7 +2113,7 @@ export const insuranceDoc = (st: Pick<State, "docs">, s: Shipment) =>
 export function insuranceAgainst(s: Shipment, ins: Doc | undefined, inv: Doc | undefined, tr: Doc | undefined, credit: { currency: string; cover?: number }): { ok: boolean; m: Bi }[] {
   if (!ins) return [];
   const out: { ok: boolean; m: Bi }[] = [], cur = credit.currency;
-  const fmt = (n: number) => n.toLocaleString("en-GB", { maximumFractionDigits: 2 });
+  const fmt = (n: number) => fmtAmount(n, cur, "en");
   if (ins.total !== undefined && inv?.total) {
     const pct = credit.cover ?? 110, nc = ins.currency?.trim().toUpperCase() || s.currency, min = Math.round(inv.total * pct) / 100;
     if (nc !== cur) out.push({ ok: false, m: b(`the insurance is in ${nc}, but the credit is in ${cur}`, `التأمين بعملة ${nc} والاعتماد بعملة ${cur}`) });

@@ -76,6 +76,6 @@ describe("a body's duty exemption for a shipment", () => {
     expect(part.each.some((x) => x.exempt)).toBe(false);
     if (full.kwd > 0) expect(part.kwd).toBeLessThan(full.kwd);
     if (part.rated && part.kwd > 0) expect(dutySaid(st, file(), words)).toMatch(/on the value the repair added \(goods returned after repair EXP-2\)/);
-    expect(sheetRows(st, file(), st.orgs.bahar, words).find((r) => r.k === "Returned after repair abroad")?.v).toMatch(/value added 1,000/);
+    expect(sheetRows(st, file(), st.orgs.bahar, words).find((r) => r.k === "Returned after repair abroad")?.v).toMatch(/value added USD 1,000/);
   });
 });

@@ -41,6 +41,13 @@
    "total": 0,
    "files": {}
   },
+  "hand-money": {
+   "total": 4,
+   "files": {
+    "web/src/lib/sila/signals.ts": 2,
+    "web/src/lib/sila/valuation.ts": 2
+   }
+  },
   "file-titles": {
    "total": 0,
    "files": {}

@@ -3,7 +3,7 @@ import { type Bi, lowerFirst, upperFirst, listIn } from "../i18n";
 import { CARRIAGE_TYPES, DOC_GROUPS, docOn, incotermOf, ORIGINAL_CERTS, PAPER_TYPES, POSTS, sellerCarries, TRANSPORT_ITEMS } from "./catalog";
 import { addDays, shippedOn, bankDocsFor, creditCallsFor, collectingOf, creditBank, creditDoc, DAY, docOf, drawnElsewhere, insuranceAgainst, insuranceDoc, isDeclared, land, leavesFrom, madeOutTo, orderBill, CHECK, meant } from "./engine";
 import type { Advice, BankActKind, BankSet, ChecklistItem, Disposal, Doc, DocType, Shipment, Short, State } from "./types";
-import { fmtDate, kwDay, kwDays } from "../format";
+import { fmtAmount, fmtDate, fmtMoney, kwDay, kwDays } from "../format";
 import { nowIso } from "./env";
 import { PERIODS } from "./periods";
 import { HOME } from "./home";
@@ -320,7 +320,7 @@ export type TermRow = { label: Bi; ok: boolean | null; detail: Bi; docs: string[
 export function againstTerms(st: Pick<State, "docs"> & Partial<Pick<State, "orgs" | "shipments">>, s: Shipment, set?: { docs: string[]; at: string }): TermRow[] {
   const k = creditOf(st, s);
   if (!k && !set) return [];
-  const fmt = (n: number) => n.toLocaleString("en-GB", { maximumFractionDigits: 2 });
+  const fmt = (n: number) => fmtAmount(n, k?.currency ?? s.currency ?? "", "en");
   const day = (iso: string) => new Date(iso).toLocaleDateString(HOME.locale.en, { day: "numeric", month: "short", year: "numeric", timeZone: HOME.timeZone });
   const dayAr = (iso: string) => new Date(iso).toLocaleDateString(HOME.locale.ar, { day: "numeric", month: "long", year: "numeric", timeZone: HOME.timeZone });
   const pick = (t: DocType) => (set ? set.docs.map((id) => st.docs[id]).find((d) => d?.type === t) : docOf(st, s, t));
@@ -566,9 +566,9 @@ export function collectionDue(st: Pick<State, "docs">, set: Pick<BankSet, "docs"
   const docs = set.docs.map((id) => st.docs[id]).filter((d): d is Doc => !!d && d.total !== undefined);
   const d = docs.find((x) => x.type === "BOE") ?? docs.find((x) => x.type === "INV");
   const total = set.amended?.amount ?? d?.total;
-  return total !== undefined ? `${d?.currency ? `${d.currency} ` : ""}${total.toLocaleString("en-GB", { maximumFractionDigits: 2 })}` : "";
+  return total !== undefined ? fmtMoney(total, d?.currency, "en") : "";
 }
-export const money = (currency: string, n: number) => `${currency} ${n.toLocaleString("en-GB", { maximumFractionDigits: 3 })}`;
+export const money = (currency: string, n: number) => fmtMoney(n, currency, "en");
 /** The bank's request to the importer, as practice names it: for payment, or (against acceptance) for acceptance of the draft. */
 /**
  * What the importer's bank sends it on the documents, as the bank names it: its request for payment (or for acceptance of
@@ -644,7 +644,7 @@ export function unpaidInstruction(set: Pick<BankSet, "acts" | "instruction">) {
   return given ? set.instruction : undefined;
 }
 /** An amount in the currency the documents ask it in: "USD 45,000". */
-export const inDue = (st: Pick<State, "docs">, set: Pick<BankSet, "docs">, n: number) => { const d = dueFrom(st, set); return `${d?.currency ? `${d.currency} ` : ""}${n.toLocaleString("en-GB", { maximumFractionDigits: 2 })}`; };
+export const inDue = (st: Pick<State, "docs">, set: Pick<BankSet, "docs">, n: number) => fmtMoney(n, dueFrom(st, set)?.currency, "en");
 /**
  * The seller's instruction on unpaid documents, in words, as the bank acts on it: "present the documents again for
  * USD 45,000", "release the documents and the goods consigned to it to Gulf Foods, against payment of USD 40,000".

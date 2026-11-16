@@ -24,7 +24,7 @@
   }
  },
  "composed": {
-  "total": 2760,
+  "total": 2759,
   "files": {
    "web/src/lib/sila/actions.ts": 703,
    "web/src/lib/sila/plan.ts": 485,
@@ -107,7 +107,6 @@
    "web/src/lib/sila/own-cards.ts": 1,
    "web/src/lib/sila/page.ts": 1,
    "web/src/lib/sila/partners-page.ts": 1,
-   "web/src/lib/sila/party-cards.ts": 1,
    "web/src/lib/sila/party-words.ts": 1,
    "web/src/lib/sila/periods.ts": 1,
    "web/src/lib/sila/regulation/impact.ts": 1,

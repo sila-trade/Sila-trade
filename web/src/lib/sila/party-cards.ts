@@ -1,5 +1,5 @@
 import { type Bi, listBi } from "../i18n";
-import { fmtNum } from "../format";
+import { fmtMoney } from "../format";
 import { COUNTRY, DOC, orderedAs, paymentOf, termsWords } from "./catalog";
 import { dotted, lineName, lineOf } from "./tariff";
 import { UI } from "./ui-words";
@@ -158,7 +158,7 @@ export function orderAnswerCard(st: State, s: Shipment) {
     { label: b("Terms", "الشروط"), value: termsWords(s) },
     { label: b("Payment", "الدفع"), value: pay?.name },
     { label: b("Route", "المسار"), value: w.route },
-    { label: b("Approximate value", "القيمة التقريبية"), value: estimate > 0 ? b(`${s.currency} ${fmtNum(estimate, "en")}`, `${s.currency} ${fmtNum(estimate, "ar")}`) : undefined, ltr: true },
+    { label: b("Approximate value", "القيمة التقريبية"), value: estimate > 0 ? b(fmtMoney(estimate, s.currency, "en"), fmtMoney(estimate, s.currency, "ar")) : undefined, ltr: true },
   ];
   return {
     ...w,

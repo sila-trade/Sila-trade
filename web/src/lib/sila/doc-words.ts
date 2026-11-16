@@ -1,6 +1,6 @@
 import { CHECK } from "./engine";
 import { type Bi, lowerFirst, upperFirst, listIn } from "../i18n";
-import { fmtDate, fmtNum } from "../format";
+import { fmtAmount, fmtDate, fmtNum, fmtPrice } from "../format";
 import { docOn, readField } from "./catalog";
 import { fragment, msg, renderBi } from "./msg";
 import type { Check, ChecklistItem, Doc, DocType, Mode, Shipment, State } from "./types";
@@ -76,7 +76,10 @@ export function amendmentNote(d: Doc | undefined, you = false): Bi | undefined {
 const POD_NAME: Record<Mode, [string, string]> = { sea: ["discharged at", "مكان التفريغ"], air: ["arrives at", "مطار الوصول"], land: ["place of delivery", "مكان التسليم"] };
 export function versionChanges(was: Doc, now: Doc, mode?: Mode): Bi | undefined {
   const out: Bi[] = [];
-  const n = (x?: number) => (x === undefined || x === null ? "" : x.toLocaleString("en-GB", { maximumFractionDigits: 4 }));
+  // (counts as counted, money as the documents write it in their currency: "unit price USD 9.60 → USD 9.65")
+  const cur = (now.currency ?? was.currency ?? "").trim().toUpperCase();
+  const n = (x?: number) => (x === undefined || x === null ? "" : fmtNum(x, "en"));
+  const price = (x?: number) => (x === undefined || x === null ? "" : fmtPrice(x, cur, "en")), amount = (x?: number) => (x === undefined || x === null ? "" : fmtAmount(x, cur, "en"));
   const day = (x?: string) => (x ? fmtDate(x, "en") : "");
   // (a value each language may name in its own words, a place: "منفذ السالمي", never the English name in an Arabic line)
   const add = (en: string, ar: string, a: string | Bi, z: string | Bi) => {
@@ -99,10 +102,10 @@ export function versionChanges(was: Doc, now: Doc, mode?: Mode): Bi | undefined 
     const p = many ? `line ${i + 1} ` : "", pa = many ? `البند ${i + 1}: ` : "";
     add(`${p}HS code`, `${pa}البند الجمركي`, l.hs ?? "", nl[i].hs ?? "");
     add(`${p}quantity`, `${pa}الكمية`, n(l.qty), n(nl[i].qty));
-    add(`${p}unit price`, `${pa}سعر الوحدة`, n(l.unitPrice), n(nl[i].unitPrice));
-    if (n(l.value) !== n(nl[i].value) && (off(l) || off(nl[i]))) { add(`${p}amount`, `${pa}القيمة`, n(l.value), n(nl[i].value)); amounts = true; }
+    add(`${p}unit price`, `${pa}سعر الوحدة`, price(l.unitPrice), price(nl[i].unitPrice));
+    if (amount(l.value) !== amount(nl[i].value) && (off(l) || off(nl[i]))) { add(`${p}amount`, `${pa}القيمة`, amount(l.value), amount(nl[i].value)); amounts = true; }
   });
-  if (!(amounts && sums(was, wl) && sums(now, nl))) add("total", "الإجمالي", n(was.total), n(now.total));
+  if (!(amounts && sums(was, wl) && sums(now, nl))) add("total", "الإجمالي", amount(was.total), amount(now.total));
   add("packages", "الطرود", n(was.packages), n(now.packages));
   add("gross weight", "الوزن القائم", n(was.grossKg), n(now.grossKg));
   add("vessel", "السفينة", [was.vessel, was.voyage].filter(Boolean).join(" "), [now.vessel, now.voyage].filter(Boolean).join(" "));

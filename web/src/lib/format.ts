@@ -116,13 +116,33 @@ export function fmtNum(n: number, lang: Lang) {
   return Number.isFinite(n) ? numberFormat(loc(lang)).format(n) : "—";
 }
 
+/** A currency's smallest unit, as decimals (ISO 4217: 2 for the dollar, 3 for the dinar, 0 for the yen); 2 for a code
+ * Intl doesn't know. */
+export function minorUnits(currency: string) {
+  try { return numberFormat("en", { style: "currency", currency: currency.trim().toUpperCase() }).resolvedOptions().maximumFractionDigits ?? 2; } catch { return 2; }
+}
+
 /** An amount in a currency as documents write it: whole, or with the currency's own decimals once it has a fraction
  * ("EUR 11,640", "EUR 3,166.40", never "3,166.4"; manual run 11, M145). */
 export function fmtAmount(n: number, currency: string, lang: Lang) {
   if (!Number.isFinite(n)) return "—";
-  let digits = 2;
-  try { digits = numberFormat("en", { style: "currency", currency }).resolvedOptions().maximumFractionDigits ?? 2; } catch { /* a code Intl doesn't know: two */ }
+  const digits = minorUnits(currency);
   return numberFormat(loc(lang), Number.isInteger(n) ? {} : { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(n);
+}
+
+/** A price for one unit as documents write it: whole, or with at least the currency's decimals and as many more as the
+ * price carries, to four ("USD 9.60", "USD 0.085", never "9.6"; manual run 13, M148). */
+export function fmtPrice(n: number, currency: string, lang: Lang) {
+  if (!Number.isFinite(n)) return "—";
+  const digits = minorUnits(currency);
+  return numberFormat(loc(lang), Number.isInteger(n) ? {} : { minimumFractionDigits: digits, maximumFractionDigits: Math.max(digits, 4) }).format(n);
+}
+
+/** The amount with its currency's code ahead of it, as every screen, notice and e-mail writes money ("USD 48,600",
+ * "KWD 1,250.500"); the figure alone where no currency is known. */
+export function fmtMoney(n: number, currency: string | undefined, lang: Lang) {
+  const c = (currency ?? "").trim().toUpperCase();
+  return `${c ? `${c} ` : ""}${fmtAmount(n, c, lang)}`;
 }
 
 /** The home currency to its smallest unit (dinars to the fils), as agents and customs quote them. */

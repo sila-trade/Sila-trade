@@ -4,7 +4,7 @@ import { atCustoms, canConfirmPriceChange, canReturn } from "@/lib/sila/policy";
 import Link from "next/link";
 import { useState } from "react";
 import { ArrowUpRight, CircleCheck, CircleDashed, CircleX, FileText, MessageSquareText, TriangleAlert, ChevronDown } from "lucide-react";
-import { fmtDate, fmtNum } from "@/lib/format";
+import { fmtDate, fmtMoney } from "@/lib/format";
 import { CHECK_STATE, docNamed, docOn, STAGE, stageName } from "@/lib/sila/catalog";
 import { docOf, reusedOn, stage, CHECK } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
@@ -176,7 +176,7 @@ function OtherFile({ s, other, st, me }: { s: Shipment; other: Shipment; st: Sta
     [say(CHECKS_UI.goods), L(s.goods), L(other.goods)],
     [say(CHECKS_UI.exporter), org(s.exporter), org(other.exporter)],
     [say(CHECKS_UI.importer), org(s.importer), org(other.importer)],
-    [say(CHECKS_UI.invoiceTotal), a ? `${a.currency ?? ""} ${fmtNum(a.total ?? 0, lang)}` : "—", o ? `${o.currency ?? ""} ${fmtNum(o.total ?? 0, lang)}` : "—"],
+    [say(CHECKS_UI.invoiceTotal), a ? fmtMoney(a.total ?? 0, a.currency, lang) : "—", o ? fmtMoney(o.total ?? 0, o.currency, lang) : "—"],
     [say(CHECKS_UI.submitted), a ? fmtDate(a.at, lang) : "—", o ? fmtDate(o.at, lang) : "—"],
     [say(CHECKS_UI.stage), stageText(s), stageText(other)],
   ];

@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Check, CircleAlert, CircleCheck, CircleDashed, CircleX, FileSearch, FileText, Scale, ShieldAlert, ShieldCheck } from "lucide-react";
-import { fmtDate, fmtNum } from "@/lib/format";
+import { fmtAmount, fmtDate, fmtMoney, fmtNum } from "@/lib/format";
 import { DOC, POSTS } from "@/lib/sila/catalog";
 import { docOf, land, shippedInvoice } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
@@ -222,12 +222,12 @@ function OneInvoice({ inv, row, st }: { inv: Doc; row: InvoicesCard["rows"][numb
   const total = inv.total ?? (inv.lines ?? []).reduce((n, l) => n + (l.value || 0), 0);
   return (
     <Card>
-      <CardHeader title={<>{say(row.title)} · <span className="ltr tabular-nums">{`${inv.currency} ${fmtNum(total, lang)}`}</span></>} sub={<span className="inline-flex flex-wrap items-center gap-1.5">{say(row.signed)}</span>} />
+      <CardHeader title={<>{say(row.title)} · <span className="ltr tabular-nums">{fmtMoney(total, inv.currency, lang)}</span></>} sub={<span className="inline-flex flex-wrap items-center gap-1.5">{say(row.signed)}</span>} />
       <div className="divide-y divide-line">
         {(inv.lines ?? []).map((l, i) => (
           <div key={i} className="flex items-center justify-between gap-3 px-5 py-2.5 text-[12.5px]">
             <span className="min-w-0"><span className="block truncate">{L(l.desc)}</span><span className="ltr block text-start font-mono text-[12px] text-faint">{l.hs} · {fmtNum(l.qty, lang)} {unitIn(l.unit, lang)}</span><TariffNote hs={l.hs} /></span>
-            <span className="shrink-0 tabular-nums">{fmtNum(l.value, lang)}</span>
+            <span className="shrink-0 tabular-nums">{fmtAmount(l.value, inv.currency ?? "", lang)}</span>
           </div>
         ))}
       </div>
@@ -329,7 +329,7 @@ export function ExportCard({ s, st, me, card }: { s: Shipment; st: State; me?: M
         action={m.ask ? <button onClick={ask} className={cx(btn.secondary, "shrink-0 whitespace-nowrap")}><FileSearch className="size-4" />{say(CUSTOMS_UI.askTheImporterForIt)}</button> : undefined} />
     </Card>
   );
-  const money = (v: number, cur?: string) => `${cur ?? s.currency} ${fmtNum(Math.round(v), lang)}`;
+  const money = (v: number, cur?: string) => fmtMoney(Math.round(v), cur ?? s.currency, lang);
   return (
     <Card>
       <CardHeader title={<>{say(DOC.EXPORTDECL.name)} · <span className="ltr whitespace-nowrap">{g.doc.number}</span></>} sub={<>{L(g.doc.issuingBody ?? { en: "", ar: "" })} · {fmtDate(g.doc.date, lang)}</>}

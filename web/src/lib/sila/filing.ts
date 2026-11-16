@@ -1,11 +1,11 @@
 import { msg, renderBi } from "./msg";
-import { fmtAmount, fmtDate, fmtFils, fmtNum } from "../format";
+import { fmtAmount, fmtDate, fmtFils, fmtMoney, fmtNum } from "../format";
 import { HOME } from "./home";
 import { withVersion } from "./doc-words";
 import { listBi, termsIn, unitIn, type Bi, type Lang, listIn } from "../i18n";
 import { DUTY_BASIS, inSentence } from "./exemptions";
 import { CARRIAGE_TYPES, COUNTRY, docNamed, docOn, MODE, packagesIn, paymentOf, POSTS, termsOf, TRANSPORT_ITEMS } from "./catalog";
-import { agentRoleOf, docOf, goodsLines, hash, inParts, isAsk, originClaim, paidAtEntry, partDocs, partStart, shippedInvoice, suppliersOf } from "./engine";
+import { agentRoleOf, docOf, goodsLines, hash, inParts, invoiceCurrency, isAsk, originClaim, paidAtEntry, partDocs, partStart, shippedInvoice, suppliersOf } from "./engine";
 export { paidAtEntry } from "./engine";
 import { CUSTOMS, govNeeds, govUses } from "./gov";
 import { currentDocs, SALE_CHECKS } from "./view";
@@ -276,7 +276,7 @@ export function sheetRows(st: State, s: Shipment, broker: Org, { L, tx, lang }: 
         : `${v.invoice.currency} ${fmtAmount(v.invoice.amount, v.invoice.currency, lang)}`, from: inv },
       { k: tx("Freight", "أجور الشحن"), ...part(v.freight) },
       { k: tx("Insurance", "التأمين"), ...part(v.insurance) },
-      { k: tx("Customs value (CIF), approximate", "القيمة الجمركية (CIF)، تقريبية"), v: v.invoice && v.rated ? `${fmtFils(v.kwd, lang)}${v.complete ? "" : tx(" without the freight", " دون أجور الشحن")}${v.afterImport ? tx(`, without the duty and delivery after import the invoice shows apart (${v.afterImport.currency} ${fmtNum(v.afterImport.amount, "en")})`, `، دون الرسوم والتوصيل بعد الاستيراد كما تبيّنها الفاتورة (${v.afterImport.currency} ${fmtNum(v.afterImport.amount, "ar")})`) : v.dutyInPrice ? tx(", the DDP price with Kuwait's duty and delivery after import in it: declare it without them where the invoice shows them apart", "، سعر DDP شاملاً الرسوم الكويتية والتوصيل بعد الاستيراد: يُصرَّح بها دونهما متى فصلتهما الفاتورة") : ""}` : "—" },
+      { k: tx("Customs value (CIF), approximate", "القيمة الجمركية (CIF)، تقريبية"), v: v.invoice && v.rated ? `${fmtFils(v.kwd, lang)}${v.complete ? "" : tx(" without the freight", " دون أجور الشحن")}${v.afterImport ? tx(`, without the duty and delivery after import the invoice shows apart (${fmtMoney(v.afterImport.amount, v.afterImport.currency, "en")})`, `، دون الرسوم والتوصيل بعد الاستيراد كما تبيّنها الفاتورة (${fmtMoney(v.afterImport.amount, v.afterImport.currency, "ar")})`) : v.dutyInPrice ? tx(", the DDP price with Kuwait's duty and delivery after import in it: declare it without them where the invoice shows them apart", "، سعر DDP شاملاً الرسوم الكويتية والتوصيل بعد الاستيراد: يُصرَّح بها دونهما متى فصلتهما الفاتورة") : ""}` : "—" },
       { k: tx("Duty, Sila's estimate", "الرسوم، تقدير صلة"), v: dutySaid(st, s, { L, tx, lang }) ?? "—", from: gcc ? coo : undefined },
     ],
     [
@@ -284,7 +284,7 @@ export function sheetRows(st: State, s: Shipment, broker: Org, { L, tx, lang }: 
       // a body's duty exemption, which it sent to the customs system (goods returned: their export declaration): the
       // declaration claims it under its reference
       ...(s.dutyExempt ? [{ k: L(DUTY_BASIS[s.dutyExempt.basis].row), v: [s.dutyExempt.ref, fmtDate(s.dutyExempt.on, lang), ...(s.dutyExempt.cert ? [tx(`certificate ${s.dutyExempt.cert}`, `الشهادة ${s.dutyExempt.cert}`)] : []),
-        ...(s.dutyExempt.added !== undefined ? [tx(`value added ${s.dutyExempt.added.toLocaleString("en-US")}`, `القيمة المضافة ${s.dutyExempt.added.toLocaleString("en-US")}`)] : [])].join(" · "), id: true }] : []),
+        ...(s.dutyExempt.added !== undefined ? [tx(`value added ${fmtMoney(s.dutyExempt.added, invoiceCurrency(st, s), "en")}`, `القيمة المضافة ${fmtMoney(s.dutyExempt.added, invoiceCurrency(st, s), "en")}`)] : [])].join(" · "), id: true }] : []),
       // commercial samples of no commercial value within the limit: the declaration claims their exemption, customs decides
       ...(samplesClaim(st, s) ? [{ k: tx("Exemption claimed", "الإعفاء المطلوب"), v: tx(`Commercial samples, value up to SAR ${SAMPLES_LIMIT_SAR.toLocaleString("en-US")} (GCC Common Customs Law Art. 104 bis)`, `عينات تجارية لا تتجاوز قيمتها ${SAMPLES_LIMIT_SAR.toLocaleString("en-US")} ريال سعودي (قانون الجمارك الموحد، المادة 104 مكرر)`) }] : []),
     ],

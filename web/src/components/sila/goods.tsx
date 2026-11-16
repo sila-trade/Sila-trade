@@ -1,7 +1,7 @@
 "use client";
 import { agenciesOn } from "@/lib/sila/env";
 import { CircleCheck, TriangleAlert } from "lucide-react";
-import {  fmtFils, fmtNum } from "@/lib/format";
+import { fmtFils, fmtMoney } from "@/lib/format";
 import { DOC } from "@/lib/sila/catalog";
 import { isClosed } from "@/lib/sila/engine";
 import { ownDuty } from "@/lib/sila/filing";
@@ -31,7 +31,7 @@ function PartLine({ name, p, rule, kind, rated }: { name: string; p: ValuePart; 
   const { L, lang } = useT();
   const say = useSay();
   const what = p.state === "included" ? say(inPriceWords(rule))
-    : p.state === "in" ? `${p.currency} ${fmtNum(p.amount ?? 0, lang)} · ${L(DOC[p.doc!.type].name)} ${p.doc!.number}`
+    : p.state === "in" ? `${fmtMoney(p.amount ?? 0, p.currency, lang)} · ${L(DOC[p.doc!.type].name)} ${p.doc!.number}`
     : p.state === "owed" ? say(GOODS_UI.waitingForTheFreightInvoice)
     : p.doc ? say(GOODS_UI.theDocumentDoesnTState) : say(GOODS_UI.noneOnTheFile);
   return (
@@ -57,7 +57,7 @@ export function ValueAndDuty({ v, est, trader, said }: { v: ReturnType<typeof cu
     <>
       <div className="flex items-baseline justify-between gap-3"><span className="font-medium text-fg">{say(GOODS_UI.customsValueCif)}</span><span className="tabular-nums text-fg">{v.rated ? fmtFils(v.kwd, lang) : "—"}</span></div>
       <ul className="mt-1 space-y-0.5 text-muted">
-        {v.invoice && <li className="flex items-baseline justify-between gap-3"><span className="min-w-0">{say(DOC.INV.short)} · {v.invoice.currency} {fmtNum(v.invoice.amount, lang)}</span><span className="shrink-0 tabular-nums">{v.rated ? fmtFils(v.invoice.kwd, lang) : "—"}</span></li>}
+        {v.invoice && <li className="flex items-baseline justify-between gap-3"><span className="min-w-0">{say(DOC.INV.short)} · {fmtMoney(v.invoice.amount, v.invoice.currency, lang)}</span><span className="shrink-0 tabular-nums">{v.rated ? fmtFils(v.invoice.kwd, lang) : "—"}</span></li>}
         {v.afterImport && <li className="flex items-baseline justify-between gap-3"><span className="min-w-0">{say(afterImportWords(v.afterImport).line)}</span><span className="shrink-0 tabular-nums">{v.rated ? `−${fmtFils(v.afterImport.kwd, lang)}` : "—"}</span></li>}
         <PartLine name={say(GOODS_UI.freight)} p={v.freight} rule={v.rule} kind="freight" rated={v.rated} />
         <PartLine name={say(GOODS_UI.insurance)} p={v.insurance} rule={v.rule} kind="insurance" rated={v.rated} />

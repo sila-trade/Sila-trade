@@ -1,6 +1,6 @@
 import { countOf } from "./msg";
 import { type Bi, arFor, lowerFirst, owns, upperFirst, listIn } from "../i18n";
-import { fmtDate, kwDay } from "../format";
+import { fmtDate, fmtMoney, kwDay } from "../format";
 import { clock } from "./env";
 import { goodsInstructionWhat, eblWithPresentation, presentationDue, titleBankStep, titleNextNow, actName, actTo, adviceTotal, callsOnFile, creditNames, creditOf, dueFrom, eucp, financedBy, importerAsk, instructionWhat, maturityOf, nextActs, payByOf, presentBy, protestOnReturn, requestName, shortDue, shortList, shortOwed, tenorText, unpaidAdvice, unpaidInstruction } from "./bank";
 import { guaranteeLine, guaranteeStage } from "./bills";
@@ -589,7 +589,7 @@ const CONSIGNEE_ASKED = { order_issuing_bank: b("To the order of the issuing ban
  */
 export function creditChanges(was: Doc, now: Doc): { label: Bi; was: Bi; now: Bi }[] {
   const same = (x: string) => b(x, x), none = b("—", "—");
-  const amount = (x: Doc) => (x.total === undefined ? none : same(`${x.currency ?? ""} ${x.total.toLocaleString("en", { minimumFractionDigits: 2 })}`.trim()));
+  const amount = (x: Doc) => (x.total === undefined ? none : same(fmtMoney(x.total, x.currency, "en")));
   const day = (v?: string) => (v ? b(fmtDate(v, "en"), fmtDate(v, "ar")) : none);
   const calls = (x: Doc) => (x.calls?.length ? b(listIn(x.calls.map((t) => docOn(null, t).en), "en", { things: true, and: false }), listIn(x.calls.map((t) => docOn(null, t).ar), "ar", { and: false })) : none);
   const rows: [Bi, (x: Doc) => Bi, (x: Doc) => string][] = [

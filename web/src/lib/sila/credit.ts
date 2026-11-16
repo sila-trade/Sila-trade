@@ -1,4 +1,4 @@
-import { fmtDate, fmtNum } from "../format";
+import { fmtAmount, fmtDate, fmtNum, fmtPrice } from "../format";
 import { type Bi, listIn, lowerFirst, unitIn } from "../i18n";
 import { COUNTRY, docOn, POSTS, CARRIAGE_TYPES, travelsBy } from "./catalog";
 import { creditCallsFor, docOf, paperOf } from "./engine";
@@ -25,6 +25,7 @@ export function creditDetails(st: Pick<State, "docs" | "orgs" | "papers">, s: Sh
   const il = paperOf(st, s.importer, "IL");
   const cur = (pf?.currency ?? s.currency ?? "").trim().toUpperCase();
   const n = (x: number) => b(fmtNum(x, "en"), fmtNum(x, "ar"));
+  const amount = (x: number) => b(fmtAmount(x, cur, "en"), fmtAmount(x, cur, "ar")), price = (x: number) => b(fmtPrice(x, cur, "en"), fmtPrice(x, cur, "ar"));
   const country = (c?: string) => (c ? COUNTRY[c] ?? b(c, c) : undefined);
   const rows: (CreditRow | undefined)[] = [];
   // the registration number as entered, with or without its "CR"
@@ -39,12 +40,12 @@ export function creditDetails(st: Pick<State, "docs" | "orgs" | "papers">, s: Sh
     const parts = (l: "en" | "ar") => [pf.payBank!.trim(), pf.payBic?.trim() && `SWIFT ${pf.payBic.trim().toUpperCase()}`, pf.payAccount?.trim() && `${l === "en" ? "account" : "الحساب"} ${pf.payAccount.trim()}`].filter(Boolean).join(" · ");
     rows.push({ k: b("Beneficiary's bank (advising bank)", "بنك المستفيد (البنك المبلِّغ)"), v: b(parts("en"), parts("ar")) });
   }
-  if (pf?.total !== undefined) rows.push({ k: b("Amount", "المبلغ"), v: b(`${cur} ${n(pf.total).en}, as the proforma invoice ${pf.number} states`, `${cur} ${n(pf.total).ar}، كما في الفاتورة المبدئية ${pf.number}`) });
+  if (pf?.total !== undefined) rows.push({ k: b("Amount", "المبلغ"), v: b(`${cur} ${amount(pf.total).en}, as the proforma invoice ${pf.number} states`, `${cur} ${amount(pf.total).ar}، كما في الفاتورة المبدئية ${pf.number}`) });
   // the goods as the proforma offers them; their codes and origin as the file has them (the proforma asks neither)
   (pf?.lines ?? []).forEach((l, i) => {
     const hs = l.hs || s.lines[i]?.hs, o = country(l.origin || s.lines[i]?.origin || s.origin.country);
-    rows.push({ k: b("Goods", "البضاعة"), v: b(`${l.desc.en}${hs ? ` · HS ${hs}` : ""} · ${n(l.qty).en} ${l.unit} at ${cur} ${n(l.unitPrice).en}${o ? ` · origin ${o.en}` : ""}`,
-      `${l.desc.ar}${hs ? ` · رمز ${hs}` : ""} · ${n(l.qty).ar} ${unitIn(l.unit, "ar")} بسعر ${cur} ${n(l.unitPrice).ar}${o ? ` · المنشأ ${o.ar}` : ""}`) });
+    rows.push({ k: b("Goods", "البضاعة"), v: b(`${l.desc.en}${hs ? ` · HS ${hs}` : ""} · ${n(l.qty).en} ${l.unit} at ${cur} ${price(l.unitPrice).en}${o ? ` · origin ${o.en}` : ""}`,
+      `${l.desc.ar}${hs ? ` · رمز ${hs}` : ""} · ${n(l.qty).ar} ${unitIn(l.unit, "ar")} بسعر ${cur} ${price(l.unitPrice).ar}${o ? ` · المنشأ ${o.ar}` : ""}`) });
   });
   const term = termOf(st, s);
   if (term) rows.push({ k: b("Delivery terms", "شرط التسليم"), v: b(`${term} (Incoterms 2020)`, `${term} (إنكوترمز 2020)`) });

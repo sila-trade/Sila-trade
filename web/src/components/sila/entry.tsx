@@ -16,6 +16,7 @@ import { useSay, useTx } from "./bits";
 import { callsForWords, fileDeclaresWords, formSeller, payBankLabels, standsInBlock, lineNoWords, namesProducerWords, presentationDaysWords, removeLineWords, toShipperOrderWords } from "@/lib/sila/entry-words";
 import { PortPicker } from "./place-picker";
 import { HOME } from "@/lib/sila/home";
+import { fmtMoney } from "@/lib/format";
 import { afterImportField } from "@/lib/sila/goods-words";
 import { TermHelp } from "./explain";
 import { isFoodBy } from "@/lib/sila/law";
@@ -380,7 +381,7 @@ function LinesEditor({ kind, type, lines, onChange, origin, currency, codes, foo
   const tx = useTx(), say = useSay();
   const doubt = useContext(Doubt), filled = useContext(Filled), missing = useContext(Missing), law = useContext(Law);
   const mark = (k: string) => (missing.includes(k) ? required : doubt.includes(k) ? doubtful : filled.includes(k) && autofilled);
-  const { L } = useT();
+  const { L, lang } = useT();
   // packages and weights are the packing list's: an invoice line shows them only where the invoice states them (read,
   // or added by its sender); a pro-forma, an offer made before anything is packed, never
   const stated = lines.some((l) => l.packages > 0 || l.netKg > 0 || l.grossKg > 0);
@@ -409,7 +410,7 @@ function LinesEditor({ kind, type, lines, onChange, origin, currency, codes, foo
     <div>
       <div className="mb-2 flex items-baseline justify-between gap-3">
         <div className="text-[13px] font-semibold">{say(ENTRY_UI.goodsLinesAsOnThe)}</div>
-        {kind === "invoice" && <div className="ltr text-[12.5px] text-muted">{currency} {total.toLocaleString("en-GB", { maximumFractionDigits: 2 })}</div>}
+        {kind === "invoice" && <div className="ltr text-[12.5px] text-muted">{fmtMoney(total, currency, lang)}</div>}
       </div>
       <ol className="space-y-3">
         {lines.map((l, i) => {

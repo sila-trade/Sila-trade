@@ -1,6 +1,6 @@
 import { msg, renderBi } from "./msg";
 import { type Bi, isolate, lowerFirst, owns, upperFirst, listIn } from "../i18n";
-import { fmtDate, fmtFils, fmtNum } from "../format";
+import { fmtDate, fmtFils, fmtMoney } from "../format";
 import { partAr } from "./parties";
 import type { BlKind, Financing, Mode, Payment, Shipment, State } from "./types";
 import { buyerCarries } from "./incoterms";
@@ -32,7 +32,7 @@ export const inPriceWords = (rule: string): Bi => b(`in the ${rule} price`, `ض�
 export const afterImportField: Bi = b("Duty and delivery after import included in the price, if the invoice shows them apart", "الرسوم والتوصيل بعد الاستيراد المشمولة في السعر، إن فصلتها الفاتورة");
 /** A D-term price's costs after import, shown apart on the invoice and taken off the customs value (value.ts afterImport). */
 export const afterImportWords = (a: { amount: number; currency: string }): { line: Bi; note: Bi } => ({
-  line: b(`Duty and delivery after import, taken off · ${a.currency} ${fmtNum(a.amount, "en")}`, `الرسوم والتوصيل بعد الاستيراد، تُطرح · ${a.currency} ${fmtNum(a.amount, "ar")}`),
+  line: b(`Duty and delivery after import, taken off · ${fmtMoney(a.amount, a.currency, "en")}`, `الرسوم والتوصيل بعد الاستيراد، تُطرح · ${fmtMoney(a.amount, a.currency, "ar")}`),
   note: b("The duty and the delivery after import that the invoice shows apart are taken off the value. ", "وتُطرح من القيمة الرسوم والتوصيل بعد الاستيراد كما تبيّنها الفاتورة. ") });
 /** A line's code that isn't Kuwait's twelve digits, and a specific duty estimated at 5%. */
 export const shortCodeWords = (hs: string): Bi => b(`Needs all 12 digits (has ${hs.length})`, `يحتاج 12 رقماً (فيه ${hs.length})`);

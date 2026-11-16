@@ -511,7 +511,7 @@ describe("the invoice against the proforma (owner, 7 Nov)", () => {
     send(245, 310, "d");
     expect(check(id)?.state).toBe("pass");
     send(245, 290, "e");
-    expect(check(id)?.detail.en).toBe("Line 2: unit price USD 290.00 on the invoice, USD 310.00 on the proforma");
+    expect(check(id)?.detail.en).toBe("Line 2: unit price USD 290 on the invoice, USD 310 on the proforma");
   });
   it("tells the supplier the warnings on its own documents, and only those it can correct (owner, 7 Nov)", () => {
     const { id, send } = setUp();
@@ -556,14 +556,14 @@ describe("a corrected version, said as one (owner, 7 Nov: small)", () => {
     const first = st.docs[file(id).checklist.find((i) => i.key === inv.key)!.doc!];
     send(8.5, "e");
     const now = st.docs[file(id).checklist.find((i) => i.key === inv.key)!.doc!];
-    expect(versionChanges(first, now)?.en).toBe("unit price 5.8 → 8.5, total 58 → 85");
+    expect(versionChanges(first, now)?.en).toBe("unit price 5.80 → 8.50, total 58 → 85");
     // (run K, 10 November: a line's amount corrected on its own, 2,000 × 6.80 printed 16,300, is named as such, never as
     // the sum of the lines, "total 33,700 → 31,000", which the paper never printed)
     const two = (v: number) => ({ ...first, total: 17400 + v, lines: [{ ...line(14.5), qty: 1200, value: 17400 }, { ...line(6.8), qty: 2000, unitPrice: 6.8, value: v }] }) as typeof first;
     expect(versionChanges(two(16300), two(13600))).toEqual({ en: "line 2 amount 16,300 → 13,600", ar: "البند 2: القيمة من 16,300 إلى 13,600" });
     const told = st.notices.filter((x) => x.org === "gulf" && /corrected/.test(x.title.en));
     expect(told.at(-1)?.title.en).toMatch(/^Commercial invoice corrected · /);
-    expect(told.at(-1)?.body.en).toMatch(/: unit price 5\.8 → 8\.5, total 58 → 85$/);
+    expect(told.at(-1)?.body.en).toMatch(/: unit price 5\.80 → 8\.50, total 58 → 85$/);
   });
 
   // Y5 (8 Nov): a truck changed on the way, the CMR's new version naming the new one, read "a new copy, the same details",

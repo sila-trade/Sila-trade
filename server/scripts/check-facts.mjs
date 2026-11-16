@@ -42,6 +42,10 @@ import path from "node:path";
 //                the one set of fields every such form uses (components/sila/new-company.tsx: name, e-mail and country,
 //                none assumed; manual run 10, M140: the supplier's "Name the line" form made the line a Thai company with
 //                no field to say where it is)
+//   hand-money   money written out by hand: decimals set on the spot, or a currency's code beside a figure formatted
+//                as a plain number, outside the formatters every amount and price uses (format.ts fmtMoney, fmtAmount,
+//                fmtPrice: whole, or the currency's own decimals; manual runs 11 and 13, M145, M148: "USD 9.6",
+//                "EUR 3,166.4")
 //   node server/scripts/check-facts.mjs            fail if a file holds more than it did
 //   node server/scripts/check-facts.mjs --update   record the counts once they fell (never raises one)
 //   BUTTONS=1 node server/scripts/check-facts.mjs  list each screen and action button-rule counts
@@ -133,6 +137,9 @@ const rules = {
   "local-facts": (src, f) => f === ENGINE ? 0 : [...src.matchAll(/\bconst (shipped|arrived|landed) = (?![^;\n]*\b(shippedBy|shippedOn|hasArrived|shipped|transportIn)\()/g)].length,
   confirms: (src, f) => !/^web\/src\/(components|app)\//.test(f) ? 0 : [...src.matchAll(/tx\("Confirm", /g)].length,
   "new-company": (src, f) => f === "web/src/components/sila/new-company.tsx" ? 0 : [...src.matchAll(/\bname:\s*""\s*,\s*email:\s*""\s*,\s*country\b/g)].length,
+  "hand-money": (src, f) => f === "web/src/lib/format.ts" ? 0 : src.split("\n").filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l))
+    .map((l) => [...l.matchAll(/\b(?:minimum|maximum)FractionDigits\b/g)].length
+      + [...l.matchAll(/\b(?:currency|cur)\s*\??\)?\s*\}\s*\$?\{\s*(?:fmtNum\(|[\w.!?()]+\.toLocaleString\()/g)].length).reduce((a, b) => a + b, 0),
   "file-titles": (src) => src.split("\n").filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l) && !/\bconst (fileTitle|fileLine) = /.test(l))
     .map((l) => [...l.matchAll(/ · \$\{s\.id\}`|`\$\{s\.id\} · \$\{s\.goods\.(?:en|ar)\}`/g)].length).reduce((a, b) => a + b, 0),
   // (and documents' names joined with a word from a screen's catalogue, ".join(say(UI.text))": "Commercial invoice,
@@ -157,7 +164,7 @@ const was = fs.existsSync(BASELINE) ? JSON.parse(fs.readFileSync(BASELINE, "utf8
 // (a kind the baseline doesn't hold yet is recorded as it stands by --update, and counts from then on)
 const fresh = (k) => process.argv.includes("--update") && !was?.kinds?.[k];
 const over = Object.entries(now).flatMap(([k, o]) => Object.entries(o).filter(([f, n]) => was && !fresh(k) && n > (was.kinds?.[k]?.files?.[f] ?? 0)).map(([f, n]) => ({ k, f, n, allowed: was.kinds?.[k]?.files?.[f] ?? 0 })));
-const say = { "who-inline": "refusals of who may act written in the action: put the rule in policy.ts and have the action and its button read it", "no-policy": "actions reading no rule of the policy: say who may take it in policy.ts", "doc-lists": "lists of transport documents written by hand: use the catalogue's (catalog.ts)", "check-picks": "checks picked by name: read what the check says it means", arrival: "arrival compared from the expected date: use hasArrived", "local-facts": "shipped or arrived worked out on the spot: use shippedBy, shipped or hasArrived", "button-rule": "actions called by a screen that reads none of their rules: show the button by the rule its action checks (policy.ts)", "screen-decides": "functions a screen exports that work something out from the file's state: put them in the rules core (web/src/lib/sila) and have the screen call them", "hand-lists": "lists joined by hand, or documents listed without things: true: build them with listBi (i18n.ts)", "file-titles": "notice titles or lines naming the file by hand: build them with fileTitle or fileLine (titles.ts)", confirms: "Confirm buttons: say above each what it confirms (a question from its words function), then add it to the baseline by hand", "new-company": "companies named by name and e-mail with fields written by hand: use NewCompanyFields and newCompany (components/sila/new-company.tsx)" };
+const say = { "who-inline": "refusals of who may act written in the action: put the rule in policy.ts and have the action and its button read it", "no-policy": "actions reading no rule of the policy: say who may take it in policy.ts", "doc-lists": "lists of transport documents written by hand: use the catalogue's (catalog.ts)", "check-picks": "checks picked by name: read what the check says it means", arrival: "arrival compared from the expected date: use hasArrived", "local-facts": "shipped or arrived worked out on the spot: use shippedBy, shipped or hasArrived", "button-rule": "actions called by a screen that reads none of their rules: show the button by the rule its action checks (policy.ts)", "screen-decides": "functions a screen exports that work something out from the file's state: put them in the rules core (web/src/lib/sila) and have the screen call them", "hand-lists": "lists joined by hand, or documents listed without things: true: build them with listBi (i18n.ts)", "file-titles": "notice titles or lines naming the file by hand: build them with fileTitle or fileLine (titles.ts)", confirms: "Confirm buttons: say above each what it confirms (a question from its words function), then add it to the baseline by hand", "new-company": "companies named by name and e-mail with fields written by hand: use NewCompanyFields and newCompany (components/sila/new-company.tsx)", "hand-money": "money formatted by hand: write amounts with fmtMoney or fmtAmount, unit prices with fmtPrice (format.ts)" };
 
 const sort = (o) => Object.fromEntries(Object.entries(o).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])));
 if (process.argv.includes("--update")) {

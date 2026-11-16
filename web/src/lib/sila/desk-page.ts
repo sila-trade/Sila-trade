@@ -1,3 +1,4 @@
+import { fmtMoney } from "../format";
 import type { Bi } from "../i18n";
 import { paperExpiresWords, papersNeededWords, renewPaperWords } from "./account-words";
 import { creditOf } from "./bank";
@@ -68,7 +69,7 @@ function bankBlocks(me: Me, now: number): PageBlock[] {
         const sets = (st.bankSets ?? []).filter((x) => x.shipment === s.id && (x.to === org || x.via === org) && !x.replacedBy);
         return { kind: step ? "to act on" : "file", key: s.id, heading: s.goods, line: bankRoleWords(s, org)!, meta: { ref: s.id },
           more: [step,
-            k ? b(`Credit ${k.ref ?? ""}${k.amount !== undefined ? ` · ${k.currency} ${k.amount.toLocaleString("en", { maximumFractionDigits: 2 })}` : ""}${line.expires?.en ?? ""}`, `الاعتماد ${k.ref ?? ""}${k.amount !== undefined ? ` · ${k.currency} ${k.amount.toLocaleString("en", { maximumFractionDigits: 2 })}` : ""}${line.expires?.ar ?? ""}`) : undefined,
+            k ? b(`Credit ${k.ref ?? ""}${k.amount !== undefined ? ` · ${fmtMoney(k.amount, k.currency, "en")}` : ""}${line.expires?.en ?? ""}`, `الاعتماد ${k.ref ?? ""}${k.amount !== undefined ? ` · ${fmtMoney(k.amount, k.currency, "en")}` : ""}${line.expires?.ar ?? ""}`) : undefined,
             ...sets.map((x) => { const how = s.payment === "lc" ? (x.to === org ? b("Presented to you", "مقدّمة إليكم") : b("Presented through you", "مقدّمة عبركم")) : x.to === org ? b("Sent to you for collection", "مرسلة إليكم للتحصيل") : b("Sent for collection through you", "مرسلة للتحصيل عبركم");
               const standing = x.acts?.length ? setStandingWords(st, s, x, org) : undefined;
               return b(`${how.en}: ${x.id}${standing ? ` · ${standing.en}` : ""}`, `${how.ar}: ${x.id}${standing ? ` · ${standing.ar}` : ""}`); }),

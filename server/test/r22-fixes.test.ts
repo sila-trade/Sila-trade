@@ -13,7 +13,10 @@ import { eblOrderHint } from "@core/parties";
 import { eblCardWords, titleStepWords } from "@core/bank-words";
 import { sentByWords } from "@core/doc-words";
 import { originLine } from "@core/engine";
-import { fmtAmount } from "../../web/src/lib/format";
+import { sheetWords } from "@core/sheet-words";
+import { fmtAmount, fmtMoney, fmtPrice } from "../../web/src/lib/format";
+import { creditDetails } from "@core/credit";
+import { versionChanges } from "@core/doc-words";
 import { partAr } from "@core/parties";
 import { consigneeBox } from "@core/ebl-words";
 import { submitBlockers } from "@core/procedure";
@@ -425,5 +428,42 @@ describe("a duty-free claim names the goods' country before the agreement (manua
     expect(originLine(c).ar).toBe("إعفاء من الرسوم بوصفها سلعاً عربية منشؤها العراق ضمن منطقة التجارة الحرة العربية الكبرى: رمل سيليكا مغسول");
     const gcc = { group: "gcc", country: "OM", lines: [{ desc: { en: "Tomatoes", ar: "طماطم" } }], proofs: [] } as never;
     expect(originLine(gcc).en).toBe("Duty-free as GCC national products of Oman: tomatoes");
+  });
+});
+
+describe("the insurance certificate's first step says each act once (manual run 13, M147)", () => {
+  it("the supplier insures the goods, gets the certificate and submits it here", () => {
+    const id = COMMANDS.createShipment(st, imp, { mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CIF Shuwaikh",
+      codes: ["851610100002"], share: true, broker: "mirqab", payment: "open" } as never) as string;
+    const it = file(id).checklist.find((i) => i.type === "INSCERT")!;
+    const w = sheetWords(st, file(id), it, imp, Date.parse(AT));
+    const first = w.steps[0].text;
+    expect(first.en).toMatch(/ insures the goods, gets the certificate and submits it here$/);
+    expect(first.en).not.toMatch(/sends the certificate/);
+    expect(first.ar).toMatch(/يؤمّن البضاعة ويحصل على الشهادة ثم يقدّم المستند هنا$/);
+  });
+});
+
+describe("money is written by one formatter, prices to their own decimals (manual run 13, M148)", () => {
+  it("a unit price keeps the currency's decimals and as many more as it carries, to four", () => {
+    expect(fmtPrice(9.6, "USD", "en")).toBe("9.60");
+    expect(fmtPrice(0.085, "USD", "en")).toBe("0.085");
+    expect(fmtPrice(12, "USD", "en")).toBe("12");
+    expect(fmtPrice(1.25, "KWD", "en")).toBe("1.250");
+    expect(fmtMoney(48600, "usd", "en")).toBe("USD 48,600");
+    expect(fmtMoney(3166.4, undefined, "en")).toBe("3,166.40");
+  });
+  it("the credit application and a corrected version write the proforma's money that way", () => {
+    const id = COMMANDS.createShipment(st, imp, { mode: "sea", country: "TR", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CIF Shuwaikh",
+      codes: ["851610100002"], share: true, broker: "mirqab", payment: "lc" } as never) as string;
+    const s = file(id), row = s.checklist.find((i) => i.type === "PROFORMA")!;
+    const pf = { id: "pf-m148", type: "PROFORMA", number: "PI-2026-0418", currency: "USD", total: 17280, at: AT, submittedBy: "ningbo",
+      lines: [{ desc: { en: "Dried apricots", ar: "مشمش مجفف" }, qty: 1800, unit: "carton", unitPrice: 9.6, value: 17280 }] } as never;
+    st.docs["pf-m148"] = pf; row.doc = "pf-m148";
+    const goods = creditDetails(st, s).find((r) => r.k.en === "Goods")!;
+    expect(goods.v.en).toMatch(/ at USD 9\.60( · |$)/);
+    expect(goods.v.ar).toMatch(/بسعر USD 9\.60( · |$)/);
+    const now = { ...(pf as object), lines: [{ desc: { en: "Dried apricots", ar: "مشمش مجفف" }, qty: 1800, unit: "carton", unitPrice: 9.65, value: 17370 }], total: 17370 } as never;
+    expect(versionChanges(pf, now)?.en).toMatch(/unit price 9\.60 → 9\.65/);
   });
 });

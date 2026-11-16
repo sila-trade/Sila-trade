@@ -1,5 +1,5 @@
 import { type Bi, listBi } from "../i18n";
-import { fmtDate } from "../format";
+import { fmtDate, fmtMoney } from "../format";
 import { answersCall, bankCalls, bankSetDocs, creditCurrency, creditOf, eucp, notIn, shortList } from "./bank";
 import { setCard, setPage } from "./bank-card";
 import { adviceWords, calledForBy, collectionTermsLine, draweeSaidWords, notToPick, toBankLabel } from "./bank-words";
@@ -98,7 +98,7 @@ export function bankSetPage(st: State, s: Shipment, set: BankSet, org: string, a
 export function setMakerPage(st: State, s: Shipment, org: string): PageBlock[] {
   const lc = s.payment === "lc", k = creditOf(st, s);
   const docs = bankSetDocs(st, s), calls = bankCalls(st, s);
-  const money = (n: number) => `${k?.currency ?? creditCurrency(st, s)} ${n.toLocaleString("en", { maximumFractionDigits: 2 })}`;
+  const money = (n: number) => fmtMoney(n, k?.currency ?? creditCurrency(st, s), "en");
   const own = org === s.exporter && s.sellerBank ? st.orgs[s.sellerBank] : undefined;
   const blocks: PageBlock[] = [
     { id: "the heading", shown: true, title: b("Document set for the bank", "مجموعة مستندات للبنك"), act: true,

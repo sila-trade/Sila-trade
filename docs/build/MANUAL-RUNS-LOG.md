@@ -800,3 +800,24 @@ Defects:
   yourselves", never the road carrier itself. The supplier's link closes once the declaration is approved, so a later
   arrival date is the importer's to change. Places from UN/LOCODE stay in Latin letters in Arabic ("Basra", as
   "Frankfurt am Main" in run 11). Times on the customs desk read in the browser's zone (UTC on the test machine).
+
+## Run 13: letter of credit, sea, paper bill to the issuing bank's order, CIF Shuwaikh Port, dried apricots from Türkiye, shipping guarantee before the bank's release
+
+File SF-26-01005 on the local copy. Gulf Foods buys 1,800 cartons of dried apricots (USD 48,600, CIF Shuwaikh Port)
+from Ege Ticaret (new, by link, İzmir), paid under Burgan Bank's credit BB-LC-26-04417; Aegean Gulf Container Line
+carries it, Gulf Anchor Shipping Agency is its agent in Kuwait; the supplier insures it (USD 53,460, 110%). The goods
+arrive before the bank releases the originals, so the importer asks Burgan Bank for a shipping guarantee (BB-SG-26-0311)
+and the agent issues the delivery order against it. In progress on 16 November: the supplier accepted and signed its
+proforma; the importer named Burgan Bank and asked for the credit.
+
+Reader misses (typed by hand, as a sender would; not fixed one by one, on the owner's word of 16 November):
+- the proforma's lines were typed by hand.
+
+Defects:
+- M147 (minor, wording): the insurance certificate's first step read "insures the goods and sends the certificate and
+  submits it here", sending said twice. It reads "insures the goods, gets the certificate and submits it here" in both
+  languages (D735).
+- M148 (minor, wording): Burgan Bank's credit application read "1,800 cartons at USD 9.6": money written by hand in
+  some twenty places (the credit application, the bank's terms and amounts, the desks, the value card, a corrected
+  version's changes), each with its own decimals. Amounts and unit prices are written by one set of formatters now
+  ("USD 9.60", "USD 0.085", "KWD 1,250.500"), and the guard holds what is left (D736).

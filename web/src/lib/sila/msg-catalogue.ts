@@ -524,6 +524,7 @@ export const MESSAGES = {
   "notice.endMandate.4": { en: "Its files not yet declared are no longer with you.", ar: "لم تعد ملفاته التي لم يُقدَّم بيانها بعد معكم.", moved: true },
   "notice.brokerOff.1": { en: "Choose a broker for {file}", ar: "اختاروا مخلّصاً للملف {file}", p: { file: "code" }, moved: true },
   "notice.brokerOff.2": { en: "{part2} appointment ended", ar: "انتهى تفويض {part2}", p: { part2: "text" }, moved: true },
+  "dutyExempt.repairedValue": { en: "duty only on the value the repair added, {amount}", ar: "الرسوم على ما أضافه الإصلاح فقط، {amount}", p: { amount: "text" } },
   "notice.recordDutyExempt.1": { en: "{imp} recorded {part2} · {file}", ar: "سجّل المستورد {imp} {part2} · {file}", p: { imp: "text", part2: "text", file: "code" }, moved: true },
   "notice.claimAccount.1": { en: "New verification to review", ar: "توثيق جديد للمراجعة", moved: true },
   "notice.claimAccount.2": { en: "{short} finished sign-up from a request link", ar: "اكتمل تسجيل {short} من رابط طلب", p: { short: "text" }, moved: true },
