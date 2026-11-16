@@ -169,10 +169,15 @@ export async function execute(pool: Pool, caller: Caller, name: CommandName, arg
           const had = new Set(pristine.audit.map((x) => x.id));
           for (const a of work!.audit) if (!had.has(a.id)) a.who = openedBy(a.who, caller.sandbox);
         }
-        // a person acting through an API key: the history says which key
+        // a person acting through an API key: the history says which key, the company's and each file's it wrote to
+        // (docs/adr/0027; manual run 14, M155: a broker's acceptance by key read on the file as its person's alone). A file
+        // event's hash is of its time and action, never its actor, so naming the key keeps the chain.
         if (caller.kind === "seat" && caller.key) {
           const had = new Set(pristine.audit.map((x) => x.id)), k = caller.key.name;
-          for (const a of work!.audit) if (!had.has(a.id)) a.who = { en: `${a.who.en} (API key “${k}”)`, ar: `${a.who.ar} (مفتاح API «${k}»)` };
+          const viaKey = (w: { en: string; ar: string }) => ({ en: `${w.en} (API key “${k}”)`, ar: `${w.ar} (مفتاح API «${k}»)` });
+          for (const a of work!.audit) if (!had.has(a.id)) a.who = viaKey(a.who);
+          const wrote = new Map(pristine.shipments.map((s) => [s.id, s.events.length]));
+          for (const s of work!.shipments) for (const e of s.events.slice(wrote.get(s.id) ?? 0)) if (e.by === caller.actor.org) e.actor = viaKey(e.actor);
         }
         await PREPARE[name]?.({ q, st: work!, caller, args, result, publicUrl: opts.publicUrl ?? "" });
         const changes = diff(pristine, work!, slice);

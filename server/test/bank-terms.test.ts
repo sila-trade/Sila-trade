@@ -56,6 +56,27 @@ describe("a credit's own terms", () => {
     credit().tolerance = 10;
     expect(againstTerms(st, file()).find((r) => r.label.en === "Amount")!.ok).toBe(true);
   });
+
+  it("a late presentation is said at the bank the credit is available with, the place for presentation (UCP 600 Art. 6(d)(ii); manual run 14, M154)", () => {
+    // the seller still owes a document the credit calls for, its last day to present gone
+    const s = file();
+    s.shippedAtOpening = true;
+    st.reviews = st.reviews.filter((r) => r.shipment !== FILE);
+    s.checklist.push({ key: "credit-BENCERT", type: "BENCERT", label: { en: "Beneficiary's certificate", ar: "شهادة المستفيد" }, owner: s.exporter, due: "before_shipping", state: "to_submit", addedBy: "credit" } as never);
+    const late = (lang: "en" | "ar") => {
+      const v = viewFor(st, "siam"), p = Object.values(v.people).find((x) => x.org === "siam")!;
+      const me = { ws: "trade", org: v.orgs.siam, person: p, actor: seller, admin: true, licensed: true, st: v } as unknown as Parameters<typeof planFor>[1];
+      const w = lang === "en" ? words : { L: (x: { ar: string }) => x.ar, lang: "ar" as const, tx: (_en: string, ar: string) => ar };
+      return planFor(v.shipments.find((x) => x.id === FILE)!, me, Date.parse(presentBy(st, s)!) + 8 * 86_400_000, w as never).body ?? "";
+    };
+    // a credit available with any bank: presented to the issuing bank
+    expect(late("en")).toMatch(/the documents were due at Qibla Bank by /);
+    // available with the seller's bank: presented there, never "due at" the issuing bank
+    credit().availableWith = "Bangkok Commerce Bank, Silom Branch";
+    expect(late("en")).toMatch(/the documents were due at Bangkok Commerce Bank, Silom Branch by /);
+    expect(late("en")).not.toMatch(/due at Qibla/);
+    expect(late("ar")).toMatch(/إلى Bangkok Commerce Bank, Silom Branch /);
+  });
 });
 
 describe("the insurance against the credit (UCP 600 Art. 28)", () => {

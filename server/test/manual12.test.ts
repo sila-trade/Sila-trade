@@ -678,11 +678,14 @@ describe("a brokerage invited by e-mail is waited on to register first, on the l
 });
 
 describe("a certificate of origin's issuer is asked as its form has it (D629, manual run 3)", () => {
-  it("a GCC certificate's issuer is the government agency, any other's the chamber", async () => {
+  it("a GCC certificate's issuer is the government agency, an Arab one's the chamber, a general one's either", async () => {
     const { originIssuerLabel } = await import("@core/entry-ui");
     expect(originIssuerLabel("gcc").en).toBe("Issued by (the government agency)");
     expect(originIssuerLabel("arab").en).toBe("Issued by (the chamber)");
-    expect(originIssuerLabel(undefined).en).toBe("Issued by (the chamber)");
+    // a general certificate: a chamber or a government authority, as its country has it (manual run 14, M156)
+    expect(originIssuerLabel("general").en).toBe("Issued by (the chamber or authority)");
+    expect(originIssuerLabel("general").ar).toBe("الجهة المصدرة (الغرفة أو الجهة المختصة)");
+    expect(originIssuerLabel(undefined).en).toBe("Issued by (the chamber or authority)");
   });
 });
 

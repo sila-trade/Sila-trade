@@ -5,7 +5,7 @@ import { presentBy } from "@core/bank";
 import { deskStep } from "@core/desk-card";
 import { viewFor } from "@core/view";
 import { issueDeliveryWords } from "@core/sheet-words";
-import { deliveredAgainst } from "@core/engine";
+import { deliveredAgainst, dueAt } from "@core/engine";
 import { goodsName, lineOf, officialAr } from "@core/tariff";
 import { DOC } from "@core/catalog";
 import { kwDay } from "../../web/src/lib/format";
@@ -61,10 +61,26 @@ describe("run F", () => {
     // a line issuing the bill for the seller: needed by then, never "Before arrival" beside a day after the goods arrive
     const bl = { ...ins, key: "x-bl", type: "BL", label: { en: "Bill of lading", ar: "سند الشحن" }, owner: "line-x", due: "before_arrival" };
     expect(askedDueWords(st, s, bl as never, now)!.en).toMatch(/^Needed by \d{1,2} \w{3} \d{4} \(/);
-    // a day that isn't the credit's: its milestone and its day, as before
-    const early = { ...ins, dueAt: new Date(Date.parse(by) - 5 * 86_400_000).toISOString() };
-    expect(kwDay(early.dueAt)).not.toBe(kwDay(by));
-    expect(askedDueWords(st, s, early as never, now)!.en).toMatch(/^Before shipping · /);
+    // a day that isn't the credit's: its milestone beside it only when the day isn't after the milestone's own (M153: the
+    // invoice under a credit read "Before shipping · 13 Nov" for goods shipped on 30 October, due by customs' day)
+    const at = (iso: string) => askedDueWords(st, s, { ...ins, dueAt: iso } as never, now)!;
+    const shipped = dueAt("before_shipping", s)!, before = dueAt("before_arrival", s)!;
+    expect(kwDay(shipped) < kwDay(before) && kwDay(before) < kwDay(by)).toBe(true);
+    expect(at(shipped).en).toMatch(/^Before shipping · /);
+    expect(at(before).en).toMatch(/^Before arrival · /);
+    expect(at(before).ar).toMatch(/^قبل الوصول · /);
+    const late = at(new Date(Date.parse(by) - 2 * 86_400_000).toISOString());
+    expect(late.en).toMatch(/^\d{1,2} \w{3} \d{4} \(/);
+    expect(late.en).not.toMatch(/Before/);
+  });
+
+  it("the invoice under a credit is due by customs' day before arrival and says so on the seller's row (M153)", () => {
+    const s = st.shipments.find((x) => x.payment === "lc" && presentBy(st, x) && x.checklist.some((i) => i.type === "INV" && i.owner === x.exporter && i.due === "before_shipping"))!;
+    const inv = s.checklist.find((i) => i.type === "INV" && i.owner === s.exporter)!;
+    const it2 = { ...inv, doc: undefined, state: "to_submit", dueAt: dueAt("before_arrival", s) } as never;
+    const w = askedDueWords(st, s, it2, Date.parse(AT))!;
+    expect(w.en).toMatch(/^Before arrival · /);
+    expect(w.en).not.toMatch(/Before shipping/);
   });
 
   // a bank's line on its desk for a file (titles.tsx BankDesk), as one of its people reads it at `at`

@@ -1,14 +1,14 @@
 import { type Bi, arFem, listBi, lowerFirst, owns, upperFirst, listIn } from "../i18n";
 import { fmtDate, kwDay, relDays } from "../format";
 import { msg, renderBi } from "./msg";
-import { billOn, COUNTRY, docOn, dueWords, POSTS, TRANSPORT_ITEMS, travelsBy } from "./catalog";
+import { billOn, COUNTRY, docOn, dueWords, MILESTONE, POSTS, TRANSPORT_ITEMS, travelsBy } from "./catalog";
 import { sellerCarries } from "./incoterms";
 import { govName } from "./law";
 import { originalsFor, originalsSentBy, originalsWhat, sentSet } from "./originals";
 import { partAr } from "./parties";
 import { declinableAs, eblIssuerOf } from "./policy";
 import { creditOf, presentBy, refIn } from "./bank";
-import { agentOf, docOf, houseBillExpected, orderOf, underHouseBill } from "./engine";
+import { agentOf, docOf, dueAt, houseBillExpected, orderOf, ruleDueAt, underHouseBill } from "./engine";
 import { CUSTOMS } from "./gov";
 import { bookedOn } from "./desk-card";
 import type { ChecklistItem, Doc, Org, Shipment, State } from "./types";
@@ -175,7 +175,11 @@ export function askedDueWords(st: Pick<State, "docs">, s: Shipment, it: Checklis
   const fem = arFem(it.label.ar);
   if (at && by && kwDay(at) === kwDay(by)) return it.owner === s.exporter ? b(`Present by ${day("en")}`, `${fem ? "تُقدَّم" : "يُقدَّم"} بحلول ${day("ar")}`)
     : b(`Needed by ${day("en")}`, `${fem ? "مطلوبة" : "مطلوب"} بحلول ${day("ar")}`);
-  const m = dueWords(it);
+  // a milestone is said only beside a day not after its own: under a credit the seller's invoice is due by customs' day
+  // before arrival (actions.ts creditDue), so it reads "Before arrival" there, never "Before shipping" beside a day after
+  // the goods shipped (manual run 14, M153); a day after both is said alone
+  const own = ruleDueAt(it, s), before = dueAt("before_arrival", s);
+  const m = !at || !own || kwDay(at) <= kwDay(own) ? dueWords(it) : before && kwDay(at) <= kwDay(before) ? MILESTONE.before_arrival.label : undefined;
   const parts = (l: "en" | "ar") => [m?.[l] ?? "", day(l)].filter(Boolean).join(" · ");
   return m || at ? b(parts("en"), parts("ar")) : undefined;
 }

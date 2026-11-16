@@ -65,6 +65,7 @@ export const ENTRY_UI = {
   issuedByTheAirlineOr: b("Issued by (the airline or forwarder)", "الجهة المصدرة (شركة الطيران أو وكيل الشحن)"),
   issuedByTheCarrierOr: b("Issued by (the carrier or forwarder)", "الجهة المصدرة (الناقل أو وكيل الشحن)"),
   issuedByTheChamber: b("Issued by (the chamber)", "الجهة المصدرة (الغرفة)"),
+  issuedByTheChamberOrAuthority: b("Issued by (the chamber or authority)", "الجهة المصدرة (الغرفة أو الجهة المختصة)"),
   issuedByTheAgency: b("Issued by (the government agency)", "الجهة المصدرة (الجهة الحكومية)"),
   issuedByTheForwarderOr: b("Issued by (the forwarder or carrier)", "الجهة المصدرة (وكيل الشحن أو الناقل)"),
   issuedIn: b("Issued in", "صدرت في"),
@@ -161,4 +162,6 @@ export const ENTRY_UI = {
 /** Who issues a certificate of origin of this form: a GCC one the producing State's competent government agency (GCC
  * Unified Economic Agreement, Art. 3(2)), any other a chamber (manual run 3, 15 November: an Omani ministry's GCC
  * certificate was asked as "the chamber"). */
-export const originIssuerLabel = (form?: string) => (form === "gcc" ? ENTRY_UI.issuedByTheAgency : ENTRY_UI.issuedByTheChamber);
+// (a GCC certificate is a government agency's, an Arab one (GAFTA) a chamber's; a general certificate either, as its
+// country has it: Indonesia's is the Ministry of Trade's; manual run 14, M156)
+export const originIssuerLabel = (form?: string) => (form === "gcc" ? ENTRY_UI.issuedByTheAgency : form === "arab" ? ENTRY_UI.issuedByTheChamber : ENTRY_UI.issuedByTheChamberOrAuthority);

@@ -865,3 +865,56 @@ Defects:
   the coffee makers; the file asks no conformity proof of the supplier and customs' desk names PAI's port inspection and
   sample instead, as the scheme provides where no report is on the file. On the broker's screen the guarantee went back
   to "Bayan Foods Trading's bank", the broker not seeing the bank by name.
+
+## Run 14: letter of credit on its own terms, sea, paper bill to order blank endorsed, FOB Tanjung Priok, copy paper from Indonesia, the broker through an API key
+
+File SF-26-01006 on the local copy. Bayan Foods Trading buys about 20,000 reams of A4 and about 2,000 reams of A3 copy
+paper (HS 4802.56) from PT Sinar Kertas Nusantara (new, by link, Bekasi), USD 76,800 FOB Tanjung Priok, under Burgan
+Bank's credit BB-LC-26-04652 on its own terms: 10% either way on the amount and quantities ("about", UCP 600 Art. 30 a),
+15 days to present, available with the seller's bank, Bank Nusantara Niaga in Jakarta, by negotiation against a sight
+draft, an inspection certificate, and the applicant's own insurance (the credit asks for the beneficiary's certificate
+that the shipment advice went to its insurer). The importer books the carriage; Java Gulf Container Line carries it,
+freight collect, on a bill to order endorsed in blank; Shuwaikh Marine Agencies is the line's agent. Al-Waha Customs
+Clearance works from its own system through an API key. Done on 16 November: the supplier accepted and signed its
+proforma; the importer named Burgan Bank, which issued the credit on its link with its terms typed in (below) and seven
+documents ticked; the importer's lead asked it to book the carriage, and it added the dates (shipped 30 October,
+arriving 15 November). The supplier sent 19,000 and 2,100 reams (USD 74,240, within the 10%), the packing list, the
+inspection and origin certificates, the bill (naming the agent by hand), the beneficiary's certificate and the draft;
+Sila held the set as presented 17 days after shipment, and the supplier presented it as it was and recorded the
+originals sent by DHL. Burgan Bank recorded them received, honoured (noting the presentation in Jakarta on 3 November,
+within the period) and released the documents. The importer sent the freight invoice (USD 3,990); the agent issued the
+delivery order on its link. Khalid at Al-Waha made a read-and-act key (Account, API keys, signing in again; shown once),
+and through it accepted the file, confirmed the codes, prepared the declaration and, after approving and signing it in
+Sila, recorded it filed (SWK-26-121377; customs value KWD 24,157.737, duty about KWD 1,207.887). The importer marked the
+goods released. Every party read in English and in Arabic at phone width (390 px, no overflow); every e-mail read.
+
+Reader misses (typed by hand, as a sender would; not fixed one by one, on the owner's word of 16 November):
+- the proforma's account number was not read.
+- the credit (MT700): "available with" read as "...", the latest shipment date (44C), the tolerance (39A "10/10"),
+  partial shipments (43P), the consignee the bills are made out to (46A), the presentation period (48) and every
+  document it calls for were empty; the insurance cover was read as 100 (from "100% of the invoice value" in 42C).
+- the bill's delivery agent was left "Not known yet" (the bill names it).
+- the freight invoice's issuer was read as "Agents for Java Gulf Container Line" and its total as 1,150 (one
+  container's rate, not the 3,990 total).
+
+Defects:
+- M153 (minor, wording): after the dates were added, the supplier's invoice row read "Before shipping · 13 Nov 2026
+  (3 days ago)" for goods shipped on 30 October. Under a credit the invoice is due by customs' day before arrival, and a
+  milestone is now said only beside a day not after its own: "Before arrival · 13 Nov 2026" (D740).
+- M154 (minor, wording): with the period run out, the supplier's lead read "the documents were due at Burgan Bank by
+  14 Nov 2026", though the credit is available with Bank Nusantara Niaga, the place for presentation (UCP 600 Art.
+  6(d)(ii)). It names the bank the credit is available with (D741).
+- M155 (minor, history): Al-Waha's acceptance through its key read on the file's history as Khalid's alone; the company
+  history named the key, the file's did not (ADR 0027 says both). The file's history now reads "Khalid Al-Mutairi (API
+  key “Al-Waha office system”)" (D742).
+- M156 (minor, wording): the certificate of origin's form asked "Issued by (the chamber)" of a certificate the Ministry
+  of Trade of Indonesia issued. A general certificate is a chamber's or a government authority's: "Issued by (the
+  chamber or authority)" (D743).
+- Logged, not changed: the nominated bank's own acts (its examination, negotiation, forwarding) stay between the banks
+  (owner, 16 October; BANKS-AUDIT): in Sila the supplier presents to Burgan Bank and sends it the originals, and Sila's
+  check holds the set as late by the day it reached Sila; the bank decides, here honouring with its note. The credit
+  form has no field for "by negotiation" or the draft's drawee, and the bill of exchange is asked only its number and
+  date. The supplier's lead asked for an amendment for the latest shipment date before the bill was in (as in run 13).
+  The Arabic goods name is the tariff's own wording for 4802.56, some 400 characters, on every title and e-mail (the
+  government's words, never reworded: tariff.ts officialAr). Customs' value has no insurance: none is on the file under
+  FOB, the importer's own cover being optional to add. The agent's link closed once the declaration was approved.

@@ -2,7 +2,7 @@ import { fragment, msg, countOf, inLang } from "./msg";
 import { agencyDecides, deciders, isRefusal, outcomeName } from "./agency";
 import { endingOf, stepNow } from "./ending";
 import { afterFilingOn } from "./env";
-import { financedBy, bankCalls, bankOpen, titleNextNow, actName, adviceDue, adviceLine, payByOf, requestName, adviceTotal, money, refIn, collectionDue, instructionWhat, maturityOf, returnFreeFrom, tenorText, unpaidCalls, unpaidInstruction, creditConfirmed, creditOf, DISPOSAL, askVsInvoice, advancePending, heldBack, heldForAdvance, heldForCredit, heldForProforma, nextActs, presentationDue, presentBy, proformaPending, shortDue, shortList, shortOwed } from "./bank";
+import { financedBy, creditNames, bankCalls, bankOpen, titleNextNow, actName, adviceDue, adviceLine, payByOf, requestName, adviceTotal, money, refIn, collectionDue, instructionWhat, maturityOf, returnFreeFrom, tenorText, unpaidCalls, unpaidInstruction, creditConfirmed, creditOf, DISPOSAL, askVsInvoice, advancePending, heldBack, heldForAdvance, heldForCredit, heldForProforma, nextActs, presentationDue, presentBy, proformaPending, shortDue, shortList, shortOwed } from "./bank";
 import { fmtDate, fmtWhen, kwDay, relDays, sentences } from "../format";
 import { billForm, customsAt, CARRIAGE_TYPES, DOC, docOn, docsNamed, dueWords, hasAgent, incotermOf, readField, sellerCarries, TRANSPORT_ITEMS, isBill, billRow, transportRowType } from "./catalog";
 import { sheetAs, whoTo } from "./guide";
@@ -2296,7 +2296,10 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     // day the file plans to ship)
     const fixed = transportIn(s), expires = credit?.expiry;
     const sameDay = !!shipBy && !!expires && kwDay(shipBy) === kwDay(expires);
-    const creditBy = !credit ? "" : presentLate && presentLast ? tx(` Under credit ${credit.ref}, the documents were due at ${name(s.bank)} by ${day(presentLast, "en")}. Present them now, as the bank may refuse a late presentation.`, ` بموجب الاعتماد ${credit.ref}، كان موعد تقديم المستندات إلى ${name(s.bank)} ${day(presentLast, "ar")}. قدّموها الآن، فللبنك أن يرفض التقديم المتأخر.`)
+    // (a credit available with a bank it names is presented there, the place for presentation, UCP 600 Art. 6(d)(ii): the
+    // seller's late presentation is at that bank, never the issuing bank's; manual run 14, M154)
+    const presentAt = creditNames(credit) ?? name(s.bank);
+    const creditBy = !credit ? "" : presentLate && presentLast ? tx(` Under credit ${credit.ref}, the documents were due at ${presentAt} by ${day(presentLast, "en")}. Present them now, as the bank may refuse a late presentation.`, ` بموجب الاعتماد ${credit.ref}، كان موعد تقديم المستندات إلى ${presentAt} ${day(presentLast, "ar")}. قدّموها الآن، فللبنك أن يرفض التقديم المتأخر.`)
       : fixed && presentLast ? tx(` Under credit ${credit.ref}, present the documents by ${day(presentLast, "en")}.`, ` بموجب الاعتماد ${credit.ref}، قدّموا المستندات بحلول ${day(presentLast, "ar")}.`)
       // (one day for both, said once: "ship and present the documents by 21 Oct 2026", D468)
       : `${sameDay ? tx(` Under credit ${credit.ref}, ship and present the documents by ${day(shipBy!, "en")}.`, ` بموجب الاعتماد ${credit.ref}، اشحنوا وقدّموا المستندات بحلول ${day(shipBy!, "ar")}.`)

@@ -97,6 +97,17 @@ describe("API keys", () => {
     expect(by).toMatchObject({ person: "p-khalid", key: k.id });
   });
 
+  it("an act through a key names the key in the file's own history too, not only the company's (manual run 14, M155)", async () => {
+    const k = await makeKey("Office system", "act");
+    const done = await withKey(k.key, "POST", "/api/commands/confirmCodes", { args: ["SF-26-0412"], key: "key-act-codes-1" });
+    expect(done.statusCode, done.body).toBe(200);
+    const s = (await pool.query<{ data: { events: { actor: { en: string; ar: string }; action: { en: string } }[] } }>("select data from shipments where id = 'SF-26-0412'")).rows[0].data;
+    const e = s.events.at(-1)!;
+    expect(e.action.en).toBe("HS codes confirmed against Kuwait's tariff");
+    expect(e.actor.en).toMatch(/\(API key “Office system”\)$/);
+    expect(e.actor.ar).toMatch(/\(مفتاح API «Office system»\)$/);
+  });
+
   it("never signs: a binding act is signed by its person in Sila", async () => {
     const k = await makeKey("NoSign", "act");
     const sign = await withKey(k.key, "POST", "/api/sign/begin", { title: "x", fields: [], act: { name: "approveDeclaration", subject: "SF-1" } });
