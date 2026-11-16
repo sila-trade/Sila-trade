@@ -1,3 +1,4 @@
+import { nameWords } from "./legal-forms";
 import { fmtDate, kwDay } from "../format";
 import { isHome } from "./home";
 import { type Bi, lowerFirst, owns } from "../i18n";
@@ -126,8 +127,7 @@ function registrationLines(st: State, o: Org, today: string, v?: Verification): 
 }
 
 /** A company's name without what varies between registrations of the same company: case, punctuation, legal form. */
-const FORM = /\b(co|company|wll|llc|ltd|limited|est|establishment|inc|plc|kscc|kscp|ksc|spc|fze|fzco|sarl|gmbh|bv|sa)\b/g;
-export const nameKey = (name: string) => name.toLowerCase().replace(/&/g, " and ").replace(/[^a-z0-9\u0600-\u06ff]+/g, " ").replace(FORM, " ").replace(/\s+/g, "");
+export const nameKey = (name: string) => nameWords(name.replace(/&/g, " and ")).join("");
 /** Another company on Sila (not removed) by the same name: the same company registered twice, or one passing as another. */
 export function sameNameOn(st: Pick<State, "orgs">, o: Org): Org | undefined {
   const key = nameKey(o.name.en);

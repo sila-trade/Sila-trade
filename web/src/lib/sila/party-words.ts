@@ -21,7 +21,6 @@ export const PARTY_UI = {
     invalidSub: b("It may have expired or already been used.", "ربما انتهت صلاحيته أو استُخدم."),
     spaceClosed: b("This space is closed", "هذه المساحة مغلقة"),
   },
-  deliveryOrder: b("The delivery order", "إذن التسليم"),
   // working from an account instead of a link
   account: {
     checkEmail: b("Check your e-mail", "تحققوا من بريدكم"),

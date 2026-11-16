@@ -429,6 +429,22 @@ describe("the party the importer left the clearance to reads which broker it nam
   });
 });
 
+describe("a forwarder's link keeps its title as its documents come in; a shipping agent's is titled by the delivery order (manual run 5, M70)", () => {
+  it("titles by what is asked of the party, sent or not", () => {
+    const id = open({ incoterm: "FCA Paris", payment: "open", billKind: "swb" });
+    const s = file(id);
+    s.agent = "wafra";
+    s.checklist = s.checklist.filter((i) => i.owner !== "wafra");
+    const ask = (type: string, doc?: string) => s.checklist.push({ key: type, type, owner: "wafra", state: doc ? "submitted" : "to_submit", label: { en: type, ar: type }, ...(doc ? { doc } : {}) } as never);
+    // (the forwarder: its waybill and freight invoice in, the delivery order left)
+    ask("AWB", "d1"); ask("FREIGHT", "d2"); ask("DO");
+    expect(linkHeadWords(st, s, st.orgs.wafra, { now: Date.parse(AT) }).title.en).toMatch(/^Documents for /);
+    // (a shipping agent asked only for the delivery order)
+    s.checklist = s.checklist.filter((i) => i.owner !== "wafra"); ask("DO");
+    expect(linkHeadWords(st, s, st.orgs.wafra, { now: Date.parse(AT) }).title.en).toBe("The delivery order");
+  });
+});
+
 describe("a line the shipper named deals with the shipper: its lead offers to message it, not the importer (D532, M6 F64)", () => {
   it("the line's lead names the shipper as whom to message", () => {
     // (an eBL, which the line issues in Sila once it registers: its lead offers whom to message)

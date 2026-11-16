@@ -1,3 +1,4 @@
+import { nameWords } from "./legal-forms";
 import type { Bi } from "../i18n";
 import { HOME, isHome } from "./home";
 import { type Cite, cite } from "./law";
@@ -112,9 +113,8 @@ export const namedAs = (o: Pick<Org, "name" | "short"> | undefined, name?: strin
 };
 /** The same company, its legal form aside too ("Gulf Horizon Trading Co. W.L.L." for Gulf Horizon Trading): how a bank
  * reads a party's name on a document (ISBP: a name need not mirror the credit, nor conflict with it). */
-const LEGAL_FORM = /\b(co|company|corp|corporation|inc|ltd|limited|llc|l l c|wll|w l l|kscc|k s c c|kscp|k s c p|ksc|k s c|spc|est|establishment|fze|fzco|fzc|plc|gmbh|sa|sarl|bv|pvt|private|the|ذ م م|ش م ك|ش م ك ع|ش م ك م|ش ذ م م)\b/gu;
 export const sameCompany = (o: Pick<Org, "name" | "short"> | undefined, name?: string) => {
-  const core = (x?: string) => (x ?? "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").replace(LEGAL_FORM, " ").replace(/\s+/g, " ").trim();
+  const core = (x?: string) => nameWords(x ?? "").filter((w) => w !== "the").join(" ");
   return !!o && !!core(name) && [o.name.en, o.short.en, o.name.ar, o.short.ar].some((x) => core(x) === core(name));
 };
 export const signatoriesOf = (o?: Pick<Org, "signatories" | "kyb">) =>

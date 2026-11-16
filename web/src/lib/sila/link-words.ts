@@ -57,6 +57,11 @@ export function linkClosedWords(st: Pick<State, "orgs">, s: Shipment, org: Org) 
   };
 }
 
+/** A shipping agent asked for nothing but the delivery order and its arrival notice: everything asked of it, sent or not. */
+const agentOnly = (s: Shipment, org: string) => {
+  const asked = s.checklist.filter((i) => i.owner === org);
+  return org === s.agent && asked.some((i) => i.type === "DO" || i.type === "ARRIVAL") && asked.every((i) => i.type === "DO" || i.type === "ARRIVAL");
+};
 /**
  * The head of a party's page on a file (party-screen.tsx): whose page it is, what it is for this party (a bank's page is
  * named for the customer and what it runs for it), its space's last day, the order's acceptance, where the goods are
@@ -73,6 +78,10 @@ export function linkHeadWords(st: Pick<State, "orgs">, s: Shipment, org: Org, { 
     title: bank ? org.id === s.bank && s.payment === "lc" ? b(`${owns(buyer.en)} letter of credit`, `الاعتماد المستندي لـ${buyer.ar}`)
       : org.id === s.bank && s.payment === "cad" ? b(`${owns(buyer.en)} documentary collection`, `التحصيل المستندي لـ${buyer.ar}`)
       : b(`Shared with you by ${short(st, space?.from ?? s.importer).en}`, `مشاركة معكم من ${short(st, space?.from ?? s.importer).ar}`)
+      // the shipping agent asked only for the delivery order (and its arrival notice) is titled by it: never a forwarder
+      // that gives it with its own transport document and freight invoice, whatever it has still to send (manual run 5,
+      // M70: the forwarder's page turned "The delivery order" once only that was left)
+      : agentOnly(s, org.id) ? b("The delivery order", "إذن التسليم")
       : b(`Documents for ${short(st, from && st.orgs[from] ? from : s.importer).en}`, `مستندات لـ${short(st, from && st.orgs[from] ? from : s.importer).ar}`),
     openUntil: space?.until ? b(`This space is open until ${fmtDate(space.until, "en")}.`, `هذه المساحة مفتوحة حتى ${fmtDate(space.until, "ar")}.`) : undefined,
     accepted: org.id === s.exporter && order?.answer === "accepted" ? order.sent ? b(`Order accepted with your first document · ${fmtDate(order.at, "en")}`, `قُبل الطلب بأول مستند أرسلتموه · ${fmtDate(order.at, "ar")}`)

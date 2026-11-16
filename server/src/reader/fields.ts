@@ -68,7 +68,8 @@ const F: Record<Scalar, Spec> = {
   originals: { type: "number", about: "on a bill of lading: the number of original bills issued (the full set), as its own box states it (\"3 (three)\", \"THREE\"), only when it prints one; never on a sea waybill" },
   charterParty: { type: "string", format: "date", about: "on a bill of lading to be used with charter parties: the date of the charter party it is subject to, as it states it (\"charter party dated 2 November 2026\"), only when it prints one (YYYY-MM-DD)" },
 };
-const SCALARS: Record<EntryKind, Scalar[]> = {
+/** The fields each kind of form asks, and its goods lines' fields: the one list both readers (the model's and the rules') ask by. */
+export const SCALARS: Record<EntryKind, Scalar[]> = {
   invoice: ["number", "date", "currency", "incoterm", "total", "issuingBody", "creditRef", "buyerName", "payBank", "payBic", "payAccount", "marks"],
   packing: ["number", "date", "packages", "grossKg", "netKg", "marks"],
   origin: ["number", "date", "issuingBody", "issuedIn", "legalised", "producerName"],
@@ -82,7 +83,9 @@ const SCALARS: Record<EntryKind, Scalar[]> = {
 // (an insurance document: the voyage it covers and the day its cover takes effect, UCP 600 Art. 28(e), (f)(iii))
 // (a bank's transfer confirmation, the MT103: what was sent and into which account, as its form asks and the check against
 // the proforma uses: 32A, 59)
-export const EXTRA: Partial<Record<DocType, Scalar[]>> = { DO: ["freeUntil", "issuingBody"], BANKADV: ["currency", "total", "validUntil"], SETTLE: ["currency", "total", "payAccount"],
+// (an invoice's maker, as it prints it, where the goods need a release request naming it: the Ministry of Health's,
+// Resolution 340/2025 Art. 3; manual run 5, M65)
+export const EXTRA: Partial<Record<DocType, Scalar[]>> = { DO: ["freeUntil", "issuingBody"], INV: ["producerName"], BANKADV: ["currency", "total", "validUntil"], SETTLE: ["currency", "total", "payAccount"],
   INSCERT: ["pol", "pod", "effective"], INSPOL: ["pol", "pod", "effective"],
   // (a paper bill's originals issued, the full set it states: UCP 600 Art. 20(a)(iv))
   // (and the charter party a charter party bill is subject to, by its date: UCP 600 Art. 22(a))
@@ -101,9 +104,9 @@ export const TYPED: Partial<Record<DocType, string[]>> = {
   // the basis of a conformity certificate, the body, and its test report: chosen from Kuwait's lists
   DOCONF: ["basis", "body", "ter"],
   KTIR: ["gcc", "ter"],
-  // an invoice shipped in parts (a tick), and its maker where the goods need a release request: the sender's
+  // an invoice shipped in parts: the sender's tick
   // (and, on a D-term invoice, the costs after import its price includes, which the sender states from its own invoice)
-  INV: ["partial", "producerName", "afterImport"],
+  INV: ["partial", "afterImport"],
 };
 export const AS_FIELD: Partial<Record<DocType, Partial<Record<Scalar, Scalar>>>> = { ENTRYDECL: { customsOffice: "issuingBody" } };
 /**
@@ -115,8 +118,10 @@ export const ONLY: Partial<Record<DocType, { scalars: Scalar[]; lines: (keyof Re
   PROFORMA: { scalars: ["number", "date", "currency", "incoterm", "total", "issuingBody", "payBank", "payBic", "payAccount"], lines: ["desc", "qty", "unit", "unitPrice", "value"] },
 };
 export const scalarsOf = (type: DocType, kind: EntryKind) => ONLY[type]?.scalars ?? [...SCALARS[kind], ...(EXTRA[type] ?? [])];
-const LINE_FIELDS: Record<"invoice" | "packing" | "origin", (keyof ReadLine)[]> = {
-  invoice: ["desc", "hs", "qty", "unit", "unitPrice", "value", "origin", "packages", "netKg", "grossKg", "model", "year"],
+export const LINE_FIELDS: Record<"invoice" | "packing" | "origin", (keyof ReadLine)[]> = {
+  // (a batch and its dates where the invoice gives them: the Ministry of Health releases medical, health and cosmetic
+  // products on an invoice that does, Resolution 340/2025 Art. 3, and its form asks them; manual run 5, M61)
+  invoice: ["desc", "hs", "qty", "unit", "unitPrice", "value", "origin", "packages", "netKg", "grossKg", "batch", "produced", "expires", "model", "year"],
   packing: ["desc", "hs", "packages", "kind", "netKg", "grossKg", "batch", "produced", "expires", "model"],
   origin: ["desc", "hs", "origin"],
 };

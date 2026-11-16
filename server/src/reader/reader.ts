@@ -21,7 +21,7 @@ import { readWithRules, RULES_VERSION, titleIn } from "./rules";
 // file's fingerprint and the reader's version, so a file is read once.
 
 /** The version of the fields and the instructions: a change makes a new reader, measured from scratch. */
-export const FIELDS_VERSION = "v8";
+export const FIELDS_VERSION = "v10";
 export type ReaderCtx = { engine: "rules" | "claude"; cfg?: ReaderConfig; ocr?: OcrConfig; id: string; bar: number; min: number; checkBelow: number; fetcher?: typeof fetch };
 
 export function readerFrom(c: Config): ReaderCtx {

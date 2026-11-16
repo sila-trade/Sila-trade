@@ -84,6 +84,75 @@ describe("a document's fields and goods, read where they are printed", () => {
     expect(r.lines![1].desc?.value).toBe("LED street light 120 W with photocell");
   });
 
+  it("an invoice's lines with their batch, production and expiry dates, as the Ministry of Health asks them (manual run 5, M61)", async () => {
+    const bytes = await pdf([
+      { x: 48, y: 50, s: "Maison Lumiere Cosmetiques SAS", size: 14 },
+      { x: 48, y: 70, s: "Commercial invoice", size: 16 },
+      ...row(100, [[48, "Invoice no."], [200, "Date"], [320, "Terms"], [460, "Currency"]]),
+      ...row(114, [[48, "MLC-INV-26-0117"], [200, "16 November 2026"], [320, "FCA Paris"], [460, "EUR"]]),
+      ...row(150, [[30, "Description"], [130, "HS code"], [210, "Batch"], [280, "Produced"], [340, "Expiry"], [400, "Quantity"], [460, "Unit price"], [515, "Amount"]], 8),
+      ...row(166, [[30, "Lipstick, satin, 3.5 g"], [130, "330410000000"], [210, "RS35-2610-A"], [280, "12 Oct 2026"], [340, "11 Oct 2029"], [400, "36,000 pcs"], [460, "0.95"], [515, "34,200.00"]], 8),
+      ...row(180, [[30, "Liquid lip colour, 6 ml"], [130, "330410000000"], [210, "LQ06-2610-B"], [280, "15 Oct 2026"], [340, "14 Oct 2028"], [400, "12,000 pcs"], [460, "1.20"], [515, "14,400.00"]], 8),
+      ...row(200, [[48, "Total FCA Paris"], [510, "48,600.00"]]),
+    ]);
+    const { reading: r } = await readWithRules("INV", bytes);
+    expect(r.lines).toHaveLength(2);
+    expect(r.lines![0]).toMatchObject({ batch: { value: "RS35-2610-A" }, produced: { value: "2026-10-12" }, expires: { value: "2029-10-11" } });
+    expect(r.lines![1]).toMatchObject({ batch: { value: "LQ06-2610-B" }, produced: { value: "2026-10-15" }, expires: { value: "2028-10-14" } });
+  });
+
+  it("an invoice's maker from its box, the name run on to its legal form on the next line (manual run 5, M65)", async () => {
+    const bytes = await pdf([
+      { x: 48, y: 50, s: "Maison Lumiere Cosmetiques SAS", size: 14 },
+      { x: 48, y: 70, s: "Commercial invoice", size: 16 },
+      ...row(100, [[48, "Invoice no."], [200, "Date"], [320, "Terms"], [460, "Currency"]]),
+      ...row(114, [[48, "MLC-INV-26-0117"], [200, "16 November 2026"], [320, "FCA Paris"], [460, "EUR"]]),
+      ...row(140, [[48, "Seller / exporter"], [190, "Buyer / consignee"], [330, "Bank details"], [460, "Manufacturer"]], 8),
+      ...row(152, [[48, "Maison Lumiere Cosmetiques"], [190, "Bayan Foods Trading"], [330, "BNP Paribas, Lyon"], [460, "Maison Lumiere"]], 8),
+      ...row(162, [[48, "SAS"], [190, "Al-Rai, Block 1"], [330, "SWIFT BNPAFRPPLYO"], [460, "Cosmetiques SAS"]], 8),
+      ...row(172, [[48, "14 rue de la Charite"], [190, "Kuwait"], [460, "Lyon, France"]], 8),
+    ]);
+    const { reading: r } = await readWithRules("INV", bytes);
+    expect(r.producerName?.value).toBe("Maison Lumiere Cosmetiques SAS");
+  });
+
+  it("a house air waybill's own number under its heading, not the master's beside it (manual run 5, M68)", async () => {
+    const bytes = await pdf([
+      { x: 48, y: 50, s: "Al-Sour Freight Services", size: 14 },
+      { x: 48, y: 70, s: "House air waybill", size: 16 },
+      ...row(100, [[48, "House air waybill no."], [200, "Master air waybill"], [330, "Flight / date"], [460, "Freight"]], 8),
+      ...row(112, [[48, "ASF-CDG-26-50117"], [200, "176-4821 5093 (Gulf"], [330, "GW 1702 / 18 Nov 2026"], [460, "Collect"]], 8),
+      ...row(122, [[200, "Wings Cargo)"]], 8),
+      ...row(140, [[48, "Airport of departure"], [250, "Airport of destination"]], 8),
+      ...row(152, [[48, "Paris Charles de Gaulle, France (CDG)"], [250, "Kuwait International Airport (KWI)"]], 8),
+    ]);
+    const { reading: r } = await readWithRules("AWB", bytes);
+    expect(r.number?.value).toBe("ASF-CDG-26-50117");
+  });
+
+  it("a delivery order dated only where it is signed: the place and day under the signature (manual run 5, M71)", async () => {
+    const bytes = await pdf([
+      { x: 48, y: 50, s: "Al-Sour Freight Services", size: 14 },
+      { x: 48, y: 70, s: "Delivery order", size: 16 },
+      ...row(100, [[48, "Delivery order no."], [200, "House air waybill"], [330, "Flight"]], 8),
+      ...row(112, [[48, "ASF-DO-26-50117"], [200, "ASF-CDG-26-50117"], [330, "GW 1702"]], 8),
+      ...row(140, [[48, "Deliver to"], [300, "Held at"]], 8),
+      ...row(152, [[48, "Bayan Foods Trading"], [300, "KASCO cargo terminal"]], 8),
+      ...row(164, [[48, "Al-Rai, Block 1, Street 20, Building 4"], [300, "Kuwait International Airport"]], 8),
+      ...row(176, [[48, "Kuwait"]], 8),
+      ...row(188, [[48, "E-mail: info@bayanfoods.example"]], 8),
+      ...row(210, [[48, "Marks"], [250, "Pieces"], [320, "Description"], [480, "Gross kg"]], 8),
+      ...row(222, [[48, "BAYAN / KUWAIT / MLC-0117 / 1-210"], [250, "210"], [320, "Lipsticks and liquid lip colour"], [480, "1,510"]], 8),
+      ...row(250, [[48, "Please deliver the goods above to the party named, against customs release."]], 8),
+      ...row(300, [[48, "Operations desk"]], 8),
+      ...row(312, [[48, "Al-Sour Freight Services"]], 8),
+      ...row(324, [[48, "Kuwait, 16 Nov 2026"]], 8),
+    ]);
+    const { reading: r } = await readWithRules("DO", bytes);
+    expect(r.date?.value).toBe("2026-11-16");
+    expect(r.date!.confidence).toBeLessThan(0.9);
+  });
+
   it("a bill of lading: labels with their values beside them, every container read, one failing its check digit marked", async () => {
     const bytes = await pdf([
       { x: 48, y: 50, s: "Gulf Bridge Lines", size: 14 },
@@ -482,6 +551,22 @@ describe("a document's fields and goods, read where they are printed", () => {
     ]);
     const { reading: p } = await readWithRules("PHYTO", pc);
     expect(p.covers?.netKg?.value).toBe(24000);
+  });
+
+  it("a laboratory's certificate: every product's batch, a batch the cell wrapped after a hyphen read whole (manual run 5, M63)", async () => {
+    const bytes = await pdf([
+      { x: 48, y: 50, s: "Laboratoire Cosmetique de Lyon", size: 14 },
+      { x: 48, y: 70, s: "Certificate of analysis", size: 16 },
+      ...row(100, [[48, "Certificate no."], [250, "Date"]]),
+      ...row(114, [[48, "LCL-COA-26-4417"], [250, "4 Nov 2026"]]),
+      ...row(150, [[30, "Product"], [300, "Batch"], [380, "Lead (mg/kg)"], [470, "Result"]], 8),
+      ...row(166, [[30, "Lipstick, satin finish, 3.5 g, 12 shades (ref. LUM-RS-"], [300, "RS35-2610-"], [380, "< 1.0"], [470, "Conforms"]], 8),
+      ...row(176, [[30, "35)"], [300, "A"]], 8),
+      ...row(192, [[30, "Liquid lip colour, matte, 6 ml, 8 shades (ref. LUM-LQ-"], [300, "LQ06-2610-"], [380, "< 1.0"], [470, "Conforms"]], 8),
+      ...row(202, [[30, "06)"], [300, "B"]], 8),
+    ]);
+    const { reading: r } = await readWithRules("COA", bytes);
+    expect(r.covers?.batches?.value).toBe("RS35-2610-A, LQ06-2610-B");
   });
 
   it("a batch its cell ran into a quantity with: the quantity left out, the batch marked to check", async () => {

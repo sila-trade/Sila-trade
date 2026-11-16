@@ -25,7 +25,7 @@ import { Thread } from "@/components/sila/messages";
 import { SubmitModal } from "@/components/sila/submit";
 import { btn, Card, CardHeader, cx, Empty, field, label } from "@/components/ui";
 import { fmtDate, kwDay, kwDayOf } from "@/lib/format";
-import { DOC_GROUPS, docOn, isBill, MODE, sellerCarries } from "@/lib/sila/catalog";
+import { docOn, isBill, MODE, sellerCarries } from "@/lib/sila/catalog";
 import { useTariff } from "@/components/sila/tariff-codes";
 import { collectingOf, isOpen, openedSinceAsked } from "@/lib/sila/engine";
 import { HandOver } from "@/components/sila/hand-over";
@@ -168,10 +168,6 @@ export function PartyScreen({ token, seat, onDeclined }: { token: string; seat?:
   // the walks read)
   // (where the seller's documents for the bank come on the page: file-page.ts presentsFirst, in the page's block list)
   const { items, rowLine } = askedList(st, s, org.id, now);
-  // the shipping agent: its arrival notice when the ship is due, then the delivery order once it can issue it
-  // a forwarder that also handles arrival owes the transport document first
-  // (titled by the delivery order only while that is all it is asked: a forwarder giving it too has its freight invoice)
-  const issuing = org.id === s.agent && items.some((i) => i.type === "DO" || i.type === "ARRIVAL") && !items.some((i) => TRANSPORT_TYPES.includes(i.type) && isOpen(i)) && items.filter((i) => isOpen(i)).every((i) => i.type === "DO" || i.type === "ARRIVAL");
   // the ship date moves until the goods are loaded: the forwarder's, and the supplier's where it books the carriage (C and
   // D terms); under E and F terms the buyer books it, itself or through its forwarder, and the supplier only hands the
   // goods over; the forwarder and the agent move the arrival (a file opened after the goods left, or once they are in,
@@ -336,7 +332,7 @@ export function PartyScreen({ token, seat, onDeclined }: { token: string; seat?:
         )}
         {!seat && <div className="mb-1 flex items-center gap-1.5 text-[13px] text-muted"><Lock className="size-3.5" />{say(head.secure)}</div>}
         <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
-          <h1 className="title text-[24px] text-fg sm:text-[28px]">{!bank && issuing ? say(PARTY_UI.deliveryOrder) : say(head.title)}</h1>
+          <h1 className="title text-[24px] text-fg sm:text-[28px]">{say(head.title)}</h1>
           {!preview && !ordering && <RequestDocument s={s} me={me} />}
         </div>
         {/* where it stands for this party and the one thing to do now: the step Sila holds for it, as on every screen;
@@ -861,7 +857,6 @@ function PartyMessages({ s, me, asker, talk, card }: { s: Shipment; me: Me; aske
   );
 }
 
-const TRANSPORT_TYPES: string[] = [...DOC_GROUPS.sea, ...DOC_GROUPS.air, ...DOC_GROUPS.road];
 // (the blocks the page shows above the file's own card: the step leading it, the list leading it, what came in)
 const TOP = new Set(["the step leading the page", "what came in for it"]);
 

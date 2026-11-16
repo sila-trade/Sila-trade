@@ -65,12 +65,20 @@ export function RequiredNote({ why }: { why?: Bi }) {
   const tx = useTx(), say = useSay();
   return <p className="mt-1 text-[12px] text-bad">{why ? tx(why.en, why.ar) : say(ENTRY_UI.required)}</p>;
 }
-function Check({ k }: { k: string }) {
+/**
+ * A field's marks: required, or read with low confidence. Every field the reader can fill carries one, naming its key
+ * (`data-field`): Autofill counts and tints the fields the form shows by it, and keeps a value read with low confidence
+ * only where its mark shows (autofill.tsx). `noted`: the field's group says once why it is required (a goods line's
+ * batch and dates), so the field doesn't.
+ */
+function Check({ k, noted }: { k: string; noted?: true }) {
   const say = useSay();
   const missing = useContext(Missing), doubt = useContext(Doubt), law = useContext(Law);
-  if (missing.includes(k)) return <RequiredNote why={law.find((f) => f.key === k)?.why} />;
-  // (each mark names its field: the form keeps a value read with low confidence only where its mark shows, autofill.tsx)
-  return doubt.includes(k) ? <p data-doubt={k} className="mt-1 text-[12px] text-warn">{say(ENTRY_UI.readWithLowConfidenceCheck)}</p> : null;
+  return <>
+    <span hidden data-field={k} />
+    {missing.includes(k) ? !noted && <RequiredNote why={law.find((f) => f.key === k)?.why} />
+      : doubt.includes(k) && <p data-doubt={k} className="mt-1 text-[12px] text-warn">{say(ENTRY_UI.readWithLowConfidenceCheck)}</p>}
+  </>;
 }
 
 export function EntryFields({ type, value, onChange, s, st, doubt = [], filled = [], law = [], by, part }: { type: DocType; value: Entered; onChange: (e: Entered) => void; s?: Shipment; st: Pick<State, "orgs" | "docs">; doubt?: string[]; filled?: string[]; law?: LawField[]; by?: string;
@@ -78,31 +86,6 @@ export function EntryFields({ type, value, onChange, s, st, doubt = [], filled =
   return <Doubt.Provider value={doubt}><Filled.Provider value={filled}><Law.Provider value={law}><Missing.Provider value={[...entryMissing(type, value, codesAt(st, s, type, part), s?.payment), ...lawMissing(value, law)]}>
     <Fields type={type} value={value} onChange={onChange} s={s} st={st} doubt={doubt} filled={filled} by={by} part={part} />
   </Missing.Provider></Law.Provider></Filled.Provider></Doubt.Provider>;
-}
-
-/** A form without the fields named (`lines.<i>.<field>` and `covers.<field>` too): what the reader read there is dropped. */
-export function withoutFields(e: Entered, keys: string[]): Entered {
-  const out = JSON.parse(JSON.stringify(e)) as Record<string, unknown> & Entered;
-  for (const k of keys) {
-    const [a, b, c] = k.split(".");
-    if (a === "lines" && c && out.lines?.[Number(b)]) delete (out.lines[Number(b)] as Record<string, unknown>)[c];
-    else if (a === "covers" && b && out.covers) delete (out.covers as Record<string, unknown>)[b];
-    else if (!b) delete out[a];
-  }
-  return out;
-}
-
-/** The fields that differ between two versions of a form (a goods line's as `lines.<i>.<field>`): what the sender changed. */
-export function changedFields(a: Entered, b: Entered): string[] {
-  const out: string[] = [];
-  for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) {
-    if (k === "lines") {
-      const la = a.lines ?? [], lb = b.lines ?? [];
-      for (let i = 0; i < Math.max(la.length, lb.length); i++) for (const f of new Set([...Object.keys(la[i] ?? {}), ...Object.keys(lb[i] ?? {})]))
-        if (JSON.stringify((la[i] as Record<string, unknown> | undefined)?.[f]) !== JSON.stringify((lb[i] as Record<string, unknown> | undefined)?.[f])) out.push(`lines.${i}.${f}`);
-    } else if (JSON.stringify((a as Record<string, unknown>)[k]) !== JSON.stringify((b as Record<string, unknown>)[k])) out.push(k);
-  }
-  return out;
 }
 
 function Fields({ type, value, onChange, s, st, doubt, filled, by, part }: { type: DocType; value: Entered; onChange: (e: Entered) => void; s?: Shipment; st: Pick<State, "orgs" | "docs">; doubt: string[]; filled: string[]; by?: string; part?: number }) {
@@ -271,7 +254,7 @@ function Fields({ type, value, onChange, s, st, doubt, filled, by, part }: { typ
         {type === "GTEC" && text("verifyRef", say(ENTRY_UI.gctsNumberUnderItsQr), { ltr: true })}
         {type === "HEALTH" && <>{text("verifyRef", say(ENTRY_UI.referenceToVerifyItWith), { ltr: true })}{date("produced", say(ENTRY_UI.latestProductionDateItCovers))}</>}
         {type === "KTIR" && <>{date("inspectedAt", say(ENTRY_UI.inspectedOn))}
-          <div><label htmlFor="e-ter" className={label}>{say(ENTRY_UI.technicalEvaluationReportNumber)}{!value.gcc?.trim() && <span className="text-bad"> *</span>}</label><input id="e-ter" value={value.ter?.number ?? ""} onChange={(e) => set({ ter: { number: e.target.value, tested: value.ter?.tested ?? "" } })} className={cx(field, "ltr")} /></div>
+          <div><label htmlFor="e-ter" className={label}>{say(ENTRY_UI.technicalEvaluationReportNumber)}{!value.gcc?.trim() && <span className="text-bad"> *</span>}</label><input id="e-ter" value={value.ter?.number ?? ""} onChange={(e) => set({ ter: { number: e.target.value, tested: value.ter?.tested ?? "" } })} className={cx(field, "ltr", d("ter.number"))} /><Check k="ter.number" /></div>
           {!!value.ter?.number?.trim() && <div><label htmlFor="e-ter-tested" className={label}>{say(ENTRY_UI.testedOn)}</label><input id="e-ter-tested" type="date" value={value.ter?.tested?.slice(0, 10) ?? ""} onChange={(e) => set({ ter: { number: value.ter?.number ?? "", tested: e.target.value } })} className={cx(field, d("ter.tested"))} /><Check k="ter.tested" /></div>}
           {!value.ter?.number?.trim() && text("gcc", say(ENTRY_UI.orTheGccConformityCertificate), { ltr: true })}</>}
         {PAPER.includes(type) && <>{text("issuingBody", say(ENTRY_UI.issuedBy))}{date("validUntil", say(ENTRY_UI.validUntil))}</>}
@@ -480,15 +463,15 @@ function LinesEditor({ kind, type, lines, onChange, origin, currency, codes, foo
                 const why = law.find((x) => missing.includes(x.key) && x.key.startsWith(`lines.${i}.`))?.why;
                 return <div className="mt-3">
                   <div className="grid gap-3 sm:grid-cols-3">
-                    <div><label htmlFor={`l${i}-batch`} className={label}>{say(ENTRY_UI.batch)}{star("batch")}</label><input id={`l${i}-batch`} value={l.batch ?? ""} onChange={(e) => put(i, { batch: e.target.value })} className={cx(field, "ltr", mark(`lines.${i}.batch`))} /></div>
-                    <div><label htmlFor={`l${i}-produced`} className={label}>{say(ENTRY_UI.produced)}{star("produced")}</label><input id={`l${i}-produced`} type="date" value={(l.produced ?? "").slice(0, 10)} onChange={(e) => put(i, { produced: e.target.value })} className={cx(field, "ltr", mark(`lines.${i}.produced`))} /></div>
-                    <div><label htmlFor={`l${i}-expires`} className={label}>{say(ENTRY_UI.expires)}{star("expires")}</label><input id={`l${i}-expires`} type="date" value={(l.expires ?? "").slice(0, 10)} onChange={(e) => put(i, { expires: e.target.value })} className={cx(field, "ltr", mark(`lines.${i}.expires`))} /></div>
+                    <div><label htmlFor={`l${i}-batch`} className={label}>{say(ENTRY_UI.batch)}{star("batch")}</label><input id={`l${i}-batch`} value={l.batch ?? ""} onChange={(e) => put(i, { batch: e.target.value })} className={cx(field, "ltr", mark(`lines.${i}.batch`))} /><Check k={`lines.${i}.batch`} noted /></div>
+                    <div><label htmlFor={`l${i}-produced`} className={label}>{say(ENTRY_UI.produced)}{star("produced")}</label><input id={`l${i}-produced`} type="date" value={(l.produced ?? "").slice(0, 10)} onChange={(e) => put(i, { produced: e.target.value })} className={cx(field, "ltr", mark(`lines.${i}.produced`))} /><Check k={`lines.${i}.produced`} noted /></div>
+                    <div><label htmlFor={`l${i}-expires`} className={label}>{say(ENTRY_UI.expires)}{star("expires")}</label><input id={`l${i}-expires`} type="date" value={(l.expires ?? "").slice(0, 10)} onChange={(e) => put(i, { expires: e.target.value })} className={cx(field, "ltr", mark(`lines.${i}.expires`))} /><Check k={`lines.${i}.expires`} noted /></div>
                   </div>
                   {why && <RequiredNote why={why} />}
                 </div>;
               })()}
               {(type === "INV" || kind === "packing") && kw?.decree !== undefined && <div className="mt-3 max-w-xs">
-                <label htmlFor={`l${i}-model`} className={label}>{say(ENTRY_UI.model)}</label><input id={`l${i}-model`} value={l.model ?? ""} onChange={(e) => put(i, { model: e.target.value })} className={cx(field, "ltr")} /></div>}
+                <label htmlFor={`l${i}-model`} className={label}>{say(ENTRY_UI.model)}</label><input id={`l${i}-model`} value={l.model ?? ""} onChange={(e) => put(i, { model: e.target.value })} className={cx(field, "ltr", mark(`lines.${i}.model`))} /><Check k={`lines.${i}.model`} /></div>}
               {/* a vehicle's year of manufacture: its tariff line and whether it may be imported turn on it */}
               {type === "INV" && !!code && onList(VEHICLES, code) && <div className="mt-3 max-w-xs">
                 <label htmlFor={`l${i}-year`} className={label}>{say(ENTRY_UI.yearOfManufacture)}{law.some((x) => x.key === `lines.${i}.year`) && <span className="text-bad"> *</span>}</label>

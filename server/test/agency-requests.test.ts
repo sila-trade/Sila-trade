@@ -141,6 +141,14 @@ describe("what the law asks a document to state", () => {
     expect(lawRequires(st, file(id), "PL", { lines: [lines[0], { ...lines[0], hs: "940542000000" }] }).map((f) => f.key)).toEqual(["lines.0.batch", "lines.0.expires"]);
   });
 
+  it("medical, health or cosmetic goods: the invoice gives each line's batch and dates, and their maker, before it is signed (MOH Resolution 340/2025 Art. 3; manual run 5, M62)", () => {
+    const id = take(COMMANDS.createShipment(st, imp, { ...RICE, codes: ["330410000000"], share: true, broker: "mirqab" }) as string);
+    const lines = [{ desc: { en: "Lipstick", ar: "أحمر شفاه" }, hs: "330410000000", qty: 1, unit: "pcs", unitPrice: 1, value: 1, netKg: 1, grossKg: 1, packages: 1, origin: "FR" }];
+    const inv = lawRequires(st, file(id), "INV", { lines });
+    expect(inv.map((f) => f.key)).toEqual(["lines.0.batch", "lines.0.produced", "lines.0.expires", "producerName"]);
+    expect(inv.at(-1)!.why.en).toMatch(/names their maker \(Resolution 340\/2025, Art\. 3\)/);
+  });
+
   it("goods that aren't food: nothing of the food rules", () => {
     const id = take(COMMANDS.createShipment(st, imp, { ...RICE, codes: ["940542000000"], share: true, broker: "mirqab" }) as string);
     expect(lawRequires(st, file(id), "PL", { lines: [] })).toEqual([]);

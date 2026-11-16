@@ -579,7 +579,11 @@ export function lawRequires(st: Pick<State, "docs" | "orgs">, s: Shipment, type:
     (e.lines ?? []).forEach((l, i) => { const code = goods[i]?.hs || l.hs; if (code && onList(VEHICLES, code)) out.push({ key: `lines.${i}.year`, why }); });
     // a medical, health or cosmetic product: its batch and manufacturing and expiry dates
     const med = b("Required for medical, health and cosmetic products in Kuwait: the Ministry of Health releases on an invoice that gives them (Resolution 340/2025, Art. 3)", "مطلوب للمنتجات الطبية والصحية ومستحضرات التجميل في الكويت: تُفرج وزارة الصحة على فاتورة تذكرها (القرار 340/2025، المادة 3)");
-    (e.lines ?? []).forEach((l, i) => { const code = goods[i]?.hs || l.hs; if (code && (lineOf(code)?.agencies ?? []).includes(29)) out.push({ key: `lines.${i}.batch`, why: med }, { key: `lines.${i}.produced`, why: med }, { key: `lines.${i}.expires`, why: med }); });
+    const moh = (e.lines ?? []).map((l, i) => ({ i, code: goods[i]?.hs || l.hs })).filter((x) => !!x.code && (lineOf(x.code)?.agencies ?? []).includes(29));
+    for (const { i } of moh) out.push({ key: `lines.${i}.batch`, why: med }, { key: `lines.${i}.produced`, why: med }, { key: `lines.${i}.expires`, why: med });
+    // and the products' maker, by the same article: asked before signing, as the batches are, never only flagged after
+    // (manual run 5, M62: the invoice signed without it, then read "on an invoice that gives the maker")
+    if (moh.length) out.push({ key: "producerName", why: b("Required for medical, health and cosmetic products in Kuwait: the Ministry of Health releases on an invoice that names their maker (Resolution 340/2025, Art. 3)", "مطلوب للمنتجات الطبية والصحية ومستحضرات التجميل في الكويت: تُفرج وزارة الصحة على فاتورة تذكر الشركة المصنعة (القرار 340/2025، المادة 3)") });
   }
   // food, by the tariff's numbers for the food authority (Resolution 6/2023 is its), whether or not it works on Sila
   const isFood = (hs: string) => isFoodBy(lineOf(hs)?.agencies ?? []);

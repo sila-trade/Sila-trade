@@ -8,7 +8,8 @@ import type { DocType, Shipment, State } from "@/lib/sila/types";
 import { btn, cx } from "../ui";
 import { useSay } from "./bits";
 import { wrongTitleWords } from "@/lib/sila/doc-words";
-import { changedFields, EntryFields, withoutFields, type LawField } from "./entry";
+import { EntryFields, type LawField } from "./entry";
+import { autofillMarks, changedFields, withoutFields } from "@/lib/sila/entry-rules";
 import { DOC_GROUPS } from "@/lib/sila/catalog";
 import { voyagePlaces } from "@/lib/sila/entry-rules";
 import { Chosen } from "../live/original";
@@ -57,7 +58,8 @@ export function useAutofill() {
       if (transport && read.entered.calls) read.entered.calls = [...new Set(read.entered.calls.map((t) => CARRIAGE.includes(t) ? transport : t))];
       // a transport document's places, matched to Sila's lists (the country the goods leave from for the loading place)
       const placed = from !== undefined ? await withPlaces(read.entered, from, air).catch(() => read.entered) : read.entered;
-      set(placed); setDoubt(read.doubt); setFilled(changedFields(entered, placed));
+      const marks = autofillMarks(entered, placed, read.doubt);
+      set(placed); setDoubt(marks.doubt); setFilled(marks.filled);
       setStated(r.mode === "prefill" && r.entered ? Object.values(r.entered).filter((v) => v !== undefined && v !== "" && !(Array.isArray(v) && !v.length)).length : 0); setFill("done");
     },
     /** filled where the form has no field for it (a line's tariff code on a proforma): kept, but not counted or tinted */
@@ -102,10 +104,12 @@ export function AutofillForm({ a, type, value, onChange, s, st, parties, title, 
     onChange(withoutFields(value, unseen));
     a.drop(unseen);
   }, [a, onChange, value]);
-  // "Sila filled N fields" counts the fields the sender checks on this form (e-number, l0-desc), not values it has no field for
+  // "Sila filled N fields" counts the fields the sender checks on this form, each naming its key (entry.tsx Check), not
+  // values it has no field for
   useEffect(() => {
     if (!form.current || a.fill !== "done" || !a.filled.length) return;
-    const off = a.filled.filter((k) => { const [, i, f] = k.split("."); return !form.current!.querySelector(`#${CSS.escape(k.startsWith("lines.") ? `l${i}-${f}` : `e-${k}`)}`); });
+    const shown = new Set([...form.current.querySelectorAll("[data-field]")].map((e) => e.getAttribute("data-field")));
+    const off = a.filled.filter((k) => !shown.has(k));
     if (off.length) a.unmark(off);
   }, [a]);
   const n = a.filled.length, m = a.doubt.length;

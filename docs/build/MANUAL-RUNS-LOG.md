@@ -319,3 +319,69 @@ Findings so far:
   the shipper checks, so a straight eBL is made there. The line can draft before it is verified; issuing waits. The
   verified e-mail is the same for every company and points to settings, not to the eBL waiting; the line's home leads
   with the eBL.
+
+## Run 5: open account, air, house air waybill, FCA Paris, lipsticks and liquid lip colour (Ministry of Health), France
+
+File SF-26-01001, 16 November, same local database (the documents from runs/gen/run5.cjs). In progress. Done by hand so
+far: the importer (Bayan Foods Trading) opened the file in the wizard with a supplier new to Sila (Maison Lumière
+Cosmétiques SAS, Lyon, by its e-mail), the goods by search (330410000000), air, FCA Paris, open account, a forwarder
+(Al-Sour Freight Services) to arrange the carriage and name the broker. The supplier, on its link, accepted the order,
+sent the proforma and the commercial invoice, and the laboratory's certificate of analysis (both batches read once M63
+was fixed).
+
+Findings so far:
+- M60 (minor, wording): the wizard's preview of who sends each document left the delivery order's sender as the
+  forwarder's empty field, while the file asks it of the airline's cargo agent until one is named. The preview now says
+  it as the file will ask it, from the same rule (engine.ts agentRoleOf; wizard-page.ts unnamedAgent, D659).
+- M61 (minor, reader): the invoice's batch, production and expiry columns were not read: the rules reader kept its own
+  copy of the field lists, without them. One list now serves both readers (reader/fields.ts SCALARS, LINE_FIELDS,
+  D660).
+- M62 (minor, rule): the Ministry of Health releases medical, health and cosmetic products on an invoice that gives
+  each line's batch, production and expiry dates and names the maker (Resolution 340/2025, Art. 3); the supplier could
+  sign an invoice without them. They are now the law's fields on such an invoice, required before signing, with the
+  reason under them (agency.ts lawRequires, D661).
+- M63 (minor, reader): the certificate of analysis read "RS35-2610-" for its batches: the cell wrapped after a hyphen
+  ("RS35-2610-" over "A") and only the first product was taken. A product row with a batch of its own starts a line,
+  and a batch the row above left broken runs on, so both read whole: "RS35-2610-A, LQ06-2610-B" (rules.ts goodsLines,
+  D662).
+- M64 (minor, form): the certificate's form said "Sila filled 3 fields" over four filled. What Autofill filled named
+  the certificate's coverage as one field ("covers") where the form and the reader's marks name each ("covers.batches"),
+  and the count guessed each field's element. Fields are now named one way everywhere: each field names its key with its
+  marks, and Autofill counts and tints by it; the batch, dates and model of a goods line got the marks they lacked
+  (entry-rules.ts changedFields, entry.tsx Check, autofill.tsx, D663).
+- M65 (minor, reader): the corrected invoice prints its manufacturer in a box ("Maison Lumière" over "Cosmétiques SAS"),
+  but its form's "Maker, as the invoice names it" stayed empty: the maker was listed as a field the sender types, a list
+  meant for choices never printed on the document. Read now, it was cut at "Maison Lumière": the reader's own list of
+  company legal forms lacked "SAS", one of four lists kept apart (the reader's, the parties', the reviewer's, the
+  screening's), each missing forms the others had. One list now serves all four, with the Gulf's shareholding forms
+  (KPSC, KSCP, BSC, QPSC) and Europe's (legal-forms.ts; fields.ts EXTRA, D664).
+- M66 (minor, form): the corrected invoice marked its bank and SWIFT code "read with low confidence: check it" though
+  the supplier had confirmed both on the first version and the new one states them the same. Autofill now marks to
+  check only what it changed (entry-rules.ts autofillMarks, D665).
+- M67 (minor, form): read whole, the maker still didn't reach the invoice's form: the form took a maker that is a company
+  on the file (here the supplier itself) as that company, the way a certificate of origin's "producer" choice asks, and
+  dropped the printed name the invoice's form asks for. The form now takes it as its type's form asks it, from the same
+  list the form is held to (live/reader.ts withReading, entry-rules.ts FORM_ASKS, D666).
+- M68 (minor, reader): the house air waybill's number, under "House air waybill no.", was not read (Required): the
+  transport number headings named a house bill of lading and "HAWB no." but not the heading this waybill prints. Added;
+  the master air waybill's number beside it is not taken for it (rules.ts LABEL.transport, D667).
+- M69 (minor, form): the forwarder chose another file (the first was dated ahead of the local clock) and the new one's
+  date read 15 Nov, but its flight date and arrival kept the first file's 18 and 19 Nov: choosing another file started
+  the form's fields over but not the sailing, which no longer knew its date came from the first file. Both start over
+  from the same place (submit.tsx sailingStart, D668).
+- M70 (minor, wording): the forwarder's page title turned from "Documents for Bayan Foods Trading" to "The delivery
+  order" once its waybill and freight invoice were in. The title meant for a shipping agent asked only for the delivery
+  order counted what was still open, not what was asked; it was also decided on the screen. It is now the page head's,
+  in the core, from everything asked of the party (link-words.ts linkHeadWords, D669).
+- M71 (minor, reader): the delivery order's date was not read: it has no "Date" heading, only the place and day under
+  its signature ("Kuwait, 16 Nov 2026"), below where the reader looked. That line is now the last place a document's
+  date is read from, marked to check (rules.ts, D670).
+- Seen, not defects: the generated house air waybill was dated 18 Nov, after the local clock's 16 Nov, and Sila held
+  its signing ("dated after today"); the run's carriage documents were made again with the flight on 15 Nov and arrival
+  on 16 Nov. A house air waybill prints no arrival, so the forwarder types it. The freight invoice row says "Once the air
+  waybill is in" beside an upload it allows early. The lead "Book the carriage" sends the air waybill; the booking itself
+  is a message to the supplier, offered beside it.
+- Seen, not defects: the reader withheld an IBAN that fails its check digits (the generated test document's, since
+  corrected). The supplier's first invoice gave no maker (the generated document's; a corrected one follows). After the
+  certificate, the supplier's link says nothing is needed, with the invoice's Ministry of Health warning under it: a
+  check flags, it never sends a document back (the owner, 8 November).

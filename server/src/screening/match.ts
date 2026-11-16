@@ -1,3 +1,4 @@
+import { LEGAL_FORMS } from "@core/legal-forms";
 import type { ListId, Listed } from "./lists";
 
 // Matching a name against the lists: fixed rules on the names, checked word by word, with no model and no score in it
@@ -9,12 +10,9 @@ import type { ListId, Listed } from "./lists";
 // Each match says which words matched and how. A match is only ever a possible match: Sila's reviewer decides.
 
 /** Legal forms, joining words and name particles: never what makes a name. */
-const STOP = new Set(("co company companies corp corporation inc incorporated ltd limited llc llp lp plc wll spc sae saog saoc pjsc psc jsc ojsc cjsc ooo oao zao pao ao "
-  + "sa sas sarl srl spa sl bv nv ag gmbh kg ohg as asa ab oy kk pte pvt private public est establishment fze fzco fzc fz fzllc "
-  + "anonim sirketi sti sociedad sociedade anonima anonyme societe limitada ltda cia aie mbh gesellschaft beschrankter haftung aktiengesellschaft "
-  + "youxian gongsi gufen kabushiki kaisha bhd berhad sdn tbk pt "
-  + "and the of for de del la le les du des da van von der den et y e al el ul bin ibn bint ben "
-  + "ش م ك م ذ ذم ذمم شركه مؤسسه و").split(" "));
+// (the legal forms from the one list, legal-forms.ts)
+const STOP = new Set([...LEGAL_FORMS, ...("public and the of for de del la le les du des da van von der den et y e al el ul bin ibn bint ben "
+  + "شركه مؤسسه و").split(" ")]);
 /** Words many company names share: they count, but a match needs more than these. */
 const COMMON = new Set(("trading trade general international global group holding holdings industries industrial industry enterprise enterprises "
   + "import export services service logistics shipping commercial company commerce investment investments development "

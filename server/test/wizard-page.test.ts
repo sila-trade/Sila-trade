@@ -53,6 +53,20 @@ describe("the new-file form's steps", () => {
     expect(m.checklist.filter((i) => i.type === "INV").length).toBe(2);
   });
 
+  it("the preview names who issues the delivery order as the file will ask it (manual run 5, M60)", () => {
+    const sup = supplierChoices(st, "gulf").find((o) => o.country === "CN")!;
+    const LIPS = "330410000000";
+    const air = (x: Partial<WizardForm>) => wizardModel(st, "gulf", form({ exporter: sup.id, codes: [LIPS], mode: "air", incoterm: "FCA", payment: "open", post: "airport", ...x }), "");
+    const order = (m: ReturnType<typeof wizardModel>) => m.checklist.find((i) => i.type === "DO")!;
+    // a forwarder in Kuwait named at opening issues it: the file asks it, so the preview names no role in its place
+    const fwd = air({ forwarder: "__new", fwdName: "Al-Sour Freight Services", fwdEmail: "ops@alsour.example", fwdCountry: "KW" });
+    expect(order(fwd).owner).toBe("__new_forwarder");
+    expect(fwd.unnamedAgent(order(fwd))).toBeUndefined();
+    // none named: the role, as the file names it until it knows the agent
+    const none = air({});
+    expect(none.unnamedAgent(order(none))?.en).toBe("Airline's cargo agent");
+  });
+
   it("the preview lists a layer's documents only once what it follows is answered", () => {
     const sup = supplierChoices(st, "gulf").find((o) => o.country === "CN")!;
     const early = wizardModel(st, "gulf", form({ exporter: sup.id }), "");

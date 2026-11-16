@@ -303,3 +303,50 @@ export const FORM_ASKS: Partial<Record<DocType, (keyof Entered)[]>> = {
   DO: ["freeUntil", "issuingBody"],
   INV: ["partial", "marks", "producerName", "creditRef", "buyerName", "afterImport"],
 };
+
+/** The parts of a form held field by field, as the reader's marks and the form's fields name them (`covers.batches`,
+ * `ter.number`); a goods line's fields are `lines.<i>.<field>`. */
+const PARTS = ["covers", "ter"] as const;
+const isPart = (k: string): k is (typeof PARTS)[number] => (PARTS as readonly string[]).includes(k);
+
+/** A form without the fields named (`lines.<i>.<field>`, `covers.<field>`): what the reader read there is dropped. */
+export function withoutFields(e: Entered, keys: string[]): Entered {
+  const out = JSON.parse(JSON.stringify(e)) as Record<string, unknown> & Entered;
+  for (const k of keys) {
+    const [a, b, c] = k.split(".");
+    if (a === "lines" && c && out.lines?.[Number(b)]) delete (out.lines[Number(b)] as Record<string, unknown>)[c];
+    else if (isPart(a) && b && out[a]) delete (out[a] as Record<string, unknown>)[b];
+    else if (!b) delete out[a];
+  }
+  return out;
+}
+
+/** The fields that differ between two versions of a form, named as the form's fields are (`lines.<i>.<field>`,
+ * `covers.<field>`): what the sender changed, or what Autofill filled. */
+export function changedFields(a: Entered, b: Entered): string[] {
+  const out: string[] = [];
+  const differ = (x: unknown, y: unknown) => JSON.stringify(x) !== JSON.stringify(y);
+  const fieldsOf = (x?: object, y?: object) => new Set([...Object.keys(x ?? {}), ...Object.keys(y ?? {})]);
+  for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) {
+    if (k === "lines") {
+      const la = a.lines ?? [], lb = b.lines ?? [];
+      for (let i = 0; i < Math.max(la.length, lb.length); i++) for (const f of fieldsOf(la[i], lb[i]))
+        if (differ((la[i] as Record<string, unknown> | undefined)?.[f], (lb[i] as Record<string, unknown> | undefined)?.[f])) out.push(`lines.${i}.${f}`);
+    } else if (isPart(k)) {
+      const pa = a[k] as Record<string, unknown> | undefined, pb = b[k] as Record<string, unknown> | undefined;
+      for (const f of fieldsOf(pa, pb)) if (differ(pa?.[f], pb?.[f])) out.push(`${k}.${f}`);
+    } else if (differ((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k])) out.push(k);
+  }
+  return out;
+}
+
+/**
+ * What Autofill marks on a form: the fields it filled (each tinted until the sender changes it), and of those, the ones
+ * read with low confidence for the sender to check. A value the form already held, the one the sender signed on an
+ * earlier version or the file's own, is no reading of Sila's to confirm: a corrected invoice no longer marks the bank
+ * its sender confirmed before (manual run 5, M66).
+ */
+export function autofillMarks(before: Entered, after: Entered, doubt: string[]): { filled: string[]; doubt: string[] } {
+  const filled = changedFields(before, after);
+  return { filled, doubt: doubt.filter((k) => filled.includes(k)) };
+}

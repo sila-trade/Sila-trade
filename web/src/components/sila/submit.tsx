@@ -47,7 +47,10 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
   const [uploadProblem, setUploadProblem] = useState<string | null>(null);
   const [phase, setPhase] = useState<"choose" | "reading" | "read">("choose");
   const [sign, setSign] = useState(false);
-  const [sailSet, setSail] = useState<SailingValue>({ etd: kwDayOf(s.etd), eta: kwDayOf(s.eta), containers: readContainers(s) });
+  // the sailing as the file has it: where the form starts, and starts again with another file (its flight date followed
+  // the first file's date: manual run 5, M69, a re-chosen waybill dated 15 Nov kept the first one's 18 Nov)
+  const sailingStart = (): SailingValue => ({ etd: kwDayOf(s.etd), eta: kwDayOf(s.eta), containers: readContainers(s) });
+  const [sailSet, setSail] = useState<SailingValue>(sailingStart);
   // a paper bill's originals: how many were issued (a corrected bill starts from the one it replaces); how they travel is
   // the file's, as the importer opened it: through the banks under a credit or a collection, else by courier or, as it
   // agreed with the supplier, surrendered at origin (a telex release)
@@ -65,7 +68,7 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
   // closed and opened again, or for another document: from the start, with no file chosen
   // (a document a party asked for: who else on the file its sender shares it with as it sends it, ShareAsked)
   const [shareTo, setShareTo] = useState<string[]>([]);
-  const restart = () => { setFile(null); setEntered(null); setPhase("choose"); setUploadProblem(null); auto.reset(); setShareTo([]); };
+  const restart = () => { setFile(null); setEntered(null); setPhase("choose"); setUploadProblem(null); auto.reset(); setShareTo([]); setSail(sailingStart()); setIssued(s.originals?.issued); };
   const [openFor, setOpenFor] = useState(itemKey);
   if (openFor !== itemKey) { setOpenFor(itemKey); restart(); setSign(false); }
 

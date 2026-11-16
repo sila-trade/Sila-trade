@@ -2,8 +2,9 @@ import { COUNTRY, entryKind, PACKAGE_KINDS, packageKindOf, type EntryKind } from
 import { validIban } from "@core/parties";
 import type { DocType } from "@core/types";
 import { coversOn } from "@core/entry-rules";
+import { endsInForm } from "@core/legal-forms";
 import { Unreadable } from "./claude";
-import { AS_FIELD, EXTRA, flightsIn, ONLY, type ReadLine, type ReadValue, type Reading } from "./fields";
+import { AS_FIELD, EXTRA, flightsIn, LINE_FIELDS, ONLY, SCALARS, type ReadLine, type ReadValue, type Reading } from "./fields";
 import { engineText } from "./engine";
 import { ocrText, type OcrConfig } from "./ocr";
 import { garbled, hasText, pdfText, type TextLine } from "./text";
@@ -16,7 +17,7 @@ import { garbled, hasText, pdfText, type TextLine } from "./text";
 // without a label, a date that could be read two ways, or one the OCR wasn't sure of, is marked for the sender to check.
 // Without the OCR a scan is unreadable and the sender types it. The sender checks every field either way.
 
-export const RULES_VERSION = "r36";
+export const RULES_VERSION = "r41";
 
 /** a cell's text, where it stands, and how sure the text itself is (1 for a PDF's own text; an OCR's own score for a scan) */
 type Cell = { s: string; x0: number; x1: number; c: number };
@@ -166,7 +167,7 @@ const NUMBER: Record<EntryKind, RegExp> = {
   // (and a weight certificate's or weight list's own number: in bulk it stands for the packing list)
   packing: /^(packing list (no|nr|number)\.?|p\/l no\.?|packing list ref\.?|(weight (certificate|list|note) |certificate )(no|nr|number)\.?|رقم قائمة التعبئة|رقم القائمة|رقم الشهادة)$/,
   origin: /^((certificate|reference) (no|number)\.?|no\.?|certificate no|رقم الشهادة)$/,
-  transport: /^((b\/l|bl|bill of lading|house b\/l|house bill of lading|hb\/l|hbl|awb|air waybill|waybill|cmr|(cmr |international |road )?consignment note|sea waybill|hawb|mawb|fbl|mtd|multimodal (transport )?(bill of lading|document)) ?(no|nr|number|#)\.?|b\/l|awb|mawb|hawb|رقم البوليصة|رقم بوليصة الشحن|رقم سند الشحن|رقم السند|رقم سند النقل)$/,
+  transport: /^((b\/l|bl|bill of lading|house b\/l|house bill of lading|hb\/l|hbl|awb|air waybill|house air waybill|house awb|waybill|cmr|(cmr |international |road )?consignment note|sea waybill|hawb|mawb|fbl|mtd|multimodal (transport )?(bill of lading|document)) ?(no|nr|number|#)\.?|b\/l|awb|mawb|hawb|رقم البوليصة|رقم بوليصة الشحن|رقم سند الشحن|رقم السند|رقم سند النقل)$/,
   certificate: /^((certificate|report|permit|licence|license) (no|number)\.?|no\.?|number|رقم الشهادة|رقم التصريح|رقم الإذن|رقم التقرير|الرقم)$/,
   paper: /^((licence|license|registration|certificate|membership) (no|number)\.?|no\.?|number|الرقم)$/,
   credit: /^((documentary )?credit (no|number)\.?|l\/c (no|number)\.?|lc (no|number)\.?)$/,
@@ -290,10 +291,11 @@ function blockName(rows: Row[], re: RegExp): Found | undefined {
   return undefined;
 }
 /** A company's name the line broke before its legal form ("Al-Kharj Dairy Industries" over "Co."): the form runs on. */
-const FORM = /\b(co|company|corp|corporation|ltd|limited|llc|l\.l\.c|inc|plc|w\.l\.l|gmbh|fze|fzco|est)\.?,?$/i;
-const formLine = (x: string) => { const w = x.trim().split(/\s+/); return w.length <= 3 && FORM.test(x.trim()) && w.slice(0, -1).every((y) => /^\p{Lu}/u.test(y)); };
+/** a name's last line, run on from the line above: its legal form, with at most two capitalised words before it
+ * ("Cosmétiques SAS" under "Maison Lumière") */
+const formLine = (x: string) => { const w = x.trim().split(/\s+/); return w.length <= 3 && endsInForm(x) && w.slice(0, -1).every((y) => /^\p{Lu}/u.test(y)); };
 function formRunOn(rows: Row[], s: string): string {
-  if (FORM.test(s.trim())) return s;
+  if (endsInForm(s)) return s;
   for (const [r, row] of rows.entries()) {
     const c = row.cells.find((x) => x.s.trim() === s.trim());
     if (!c) continue;
@@ -623,7 +625,12 @@ function goodsLines(t: NonNullable<ReturnType<typeof table>>, origin?: string): 
     // broken, "NL-" over "AP650", runs it on)
     const model = by.get("model")?.trim() ?? "", prevModel = out[out.length - 1]?.model?.value;
     const ownModel = /[A-Za-z]/.test(model) && /\d/.test(model) && !(typeof prevModel === "string" && /[-/.]$/.test(prevModel));
-    const figures = ownModel || (["hs", "qty", "unitPrice", "value", "packages", "kind", "netKg", "grossKg"] as const).some((k) => /\d/.test(by.get(k) ?? "") && !(k === "qty" && UNIT_FIGURE.test(by.get(k)!.trim())));
+    // (so is a product with a batch of its own beside its description, on a certificate whose table has no figures to
+    // tell its lines apart: a laboratory's analysis listing each product and its batch, manual run 5, M63; never a batch
+    // the line above left broken, "RS35-2610-" over "A", which runs it on)
+    const prevBatch = out.length ? raw.get(out[out.length - 1])?.batch : undefined;
+    const ownBatch = !!by.get("batch")?.trim() && !!by.get("desc")?.trim() && prevBatch !== undefined && !/[-/.]$/.test(prevBatch.trim());
+    const figures = ownModel || ownBatch || (["hs", "qty", "unitPrice", "value", "packages", "kind", "netKg", "grossKg"] as const).some((k) => /\d/.test(by.get(k) ?? "") && !(k === "qty" && UNIT_FIGURE.test(by.get(k)!.trim())));
     if (out.length && !figures) {
       const prev = out[out.length - 1];
       // an HS code on the line under the description ("8512.40.4000.8") is the line's code
@@ -1078,8 +1085,13 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     const certified = kind === "origin" ? certification(rows)?.date : undefined;
     // "Facture n° 562044387 du 02 Juillet 2015": the first date at the head of the first page, for the sender to check
     const top = certified ? undefined : rows.slice(0, 12).map((x) => dateIn(x.text)).find(Boolean);
+    // else the place and day it was signed, alone on a line under its signature ("Kuwait, 16 Nov 2026"): a delivery
+    // order or a letter dated nowhere else (manual run 5, M71)
+    const signed = certified || top ? undefined : [...rows].reverse().map((x) => x.text.trim())
+      .filter((t) => t.length <= 48 && /^\p{Lu}[\p{L} .'()-]{1,30},\s*\S/u.test(t)).map((t) => dateIn(t)).find(Boolean);
     if (certified) put("date", certified.s, Math.min(0.85, certified.conf));
     else if (top) put("date", top.s, Math.min(0.7, top.conf));
+    else if (signed) put("date", signed.s, Math.min(0.7, signed.conf));
   }
 
   const asked = (k: Scalar) => FIELDS[kind].includes(k) || extra.includes(k);
@@ -1379,7 +1391,7 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     // (a mark printed before the name, "AG" of "AG  Allianz Global Corporate and Specialty SE", is no name even where it
     // spells a legal form: manual run M11 F107; nor is a European company's form after its name missed, "SE", "NV")
     const mark = (c: Cell) => /^\p{Lu}{1,4}$/u.test(c.s.trim());
-    const named = rows.slice(0, 6).flatMap((x) => x.cells).find((c) => (COMPANY.test(c.s) || /\s(SE|NV|BV|SpA|S\.p\.A\.|Srl|S\.r\.l\.|SARL|AB|Oy|A\/S)$/.test(c.s.trim())) && !mark(c) && nameCell(c) && !/^(the )?(company|co\.?)$/i.test(c.s.trim()) && !/[:：]/.test(c.s) && !known(c.s) && !party(c) && !beside(c));
+    const named = rows.slice(0, 6).flatMap((x) => x.cells).find((c) => (COMPANY.test(c.s) || (/\s/.test(c.s.trim()) && endsInForm(c.s))) && !mark(c) && nameCell(c) && !/^(the )?(company|co\.?)$/i.test(c.s.trim()) && !/[:：]/.test(c.s) && !known(c.s) && !party(c) && !beside(c));
     if (named) put("issuingBody", unmark(named.s), Math.min(0.7, named.c));
   }
   if (asked("issuingBody") && !r.issuingBody) {
@@ -1742,23 +1754,9 @@ export function originalsIn(s: string): number | undefined {
   return w ? ORIGINAL_WORDS[w[1]] : undefined;
 }
 
-/** The fields each kind of form asks (reader/fields.ts), and the goods lines' fields. */
-const FIELDS: Record<EntryKind, Scalar[]> = {
-  invoice: ["number", "date", "currency", "incoterm", "total", "issuingBody", "creditRef", "buyerName", "payBank", "payBic", "payAccount", "marks"],
-  packing: ["number", "date", "packages", "grossKg", "netKg", "marks"],
-  origin: ["number", "date", "issuingBody", "issuedIn", "legalised", "producerName"],
-  transport: ["number", "date", "vessel", "voyage", "flight", "plate", "container", "pol", "pod", "packages", "grossKg", "consigneeName", "issuingBody", "eta"],
-  certificate: ["number", "date", "issuingBody", "validUntil", "verifyRef", "produced"],
-  paper: ["number", "date", "issuingBody", "validUntil", "bic"],
-  credit: ["number", "date", "issuingBody", "currency", "total", "latestShipment", "validUntil", "calls", "cover", "availableWith", "rules", "amendment", "presentationDays", "tolerance", "partials", "consigneeAsked"],
-  charges: ["number", "date", "issuingBody", "currency", "total", "premium"],
-};
-const LINE: Record<"invoice" | "packing" | "origin", (keyof ReadLine)[]> = {
-  // (a vehicle's year too: read, then dropped here, so a car invoice left Kuwait's required year empty, 9 November)
-  invoice: ["desc", "hs", "qty", "unit", "unitPrice", "value", "origin", "packages", "netKg", "grossKg", "model", "year"],
-  packing: ["desc", "hs", "packages", "kind", "netKg", "grossKg", "batch", "produced", "expires", "model"],
-  origin: ["desc", "hs", "origin"],
-};
+/** The fields each kind of form asks, and the goods lines' fields: reader/fields.ts's, one list for both readers (manual run
+ * 5, M61: the invoice's batches and dates were added to one copy and dropped by the other). */
+const FIELDS = SCALARS, LINE = LINE_FIELDS;
 
 // ---------------------------------------------------------------- a customs declaration's printout
 

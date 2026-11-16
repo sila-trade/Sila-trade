@@ -1,0 +1,45 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { autofillMarks, changedFields, withoutFields } from "@core/entry-rules";
+import { withReading } from "@core/form-reading";
+
+// A form's fields are named one way everywhere: the reader's marks (`covers.batches`), the form's own fields (entry.tsx
+// Check, `data-field`), what Autofill filled and what the sender changed. Autofill counts and tints the fields the form
+// shows by that name; a coverage or report field named another way went uncounted, untinted, and kept its "not sure" mark
+// after the sender corrected it ("Sila filled 3 fields" over four, manual run 5, M64).
+
+describe("a form's field names", () => {
+  it("what Autofill filled on a certificate names each field it covers", () => {
+    const before = { number: "", covers: { packages: 12 } }, after = { number: "LCL-COA-26-4417", covers: { packages: 12, batches: ["RS35-2610-A", "LQ06-2610-B"] } };
+    expect(changedFields(before, after).sort()).toEqual(["covers.batches", "number"]);
+    expect(changedFields({ ter: { number: "", tested: "" } }, { ter: { number: "TER-1", tested: "" } })).toEqual(["ter.number"]);
+    expect(changedFields({ lines: [{ desc: { en: "a", ar: "a" }, batch: "" }] } as never, { lines: [{ desc: { en: "a", ar: "a" }, batch: "B1" }] } as never)).toEqual(["lines.0.batch"]);
+  });
+
+  it("a value read with low confidence where the form shows no mark is dropped by the same name", () => {
+    expect(withoutFields({ covers: { batches: ["X"], packages: 3 }, ter: { number: "T", tested: "2026-01-01" } }, ["covers.batches", "ter.number"]))
+      .toEqual({ covers: { packages: 3 }, ter: { tested: "2026-01-01" } });
+  });
+
+  it("every field the form shows names its key with its marks, the batch, dates and model of a goods line too", () => {
+    const src = readFileSync(new URL("../../web/src/components/sila/entry.tsx", import.meta.url), "utf8");
+    for (const f of ["batch", "produced", "expires", "model"]) expect(src).toContain(`<Check k={\`lines.\${i}.${f}\`}`);
+    for (const k of ["covers.batches", "covers.packages", "covers.netKg", "ter.number", "ter.tested"]) expect(src).toContain(`<Check k="${k}"`);
+  });
+
+  it("a corrected version marks to check only what Sila changed, not what its sender confirmed before (M66)", () => {
+    const before = { number: "MLC-INV-26-0117", payBank: "BNP Paribas, Lyon Bellecour", payBic: "BNPAFRPPLYO", producerName: "" };
+    const after = { ...before, producerName: "Maison Lumière Cosmétiques SAS" };
+    expect(autofillMarks(before, after, ["payBank", "payBic", "producerName"])).toEqual({ filled: ["producerName"], doubt: ["producerName"] });
+    // (a first upload: every field read is Sila's, and each it isn't sure of is marked)
+    expect(autofillMarks({}, before, ["payBank"]).doubt).toEqual(["payBank"]);
+  });
+
+  it("the maker lands as the type's form asks it: an invoice's as printed, a certificate of origin's as the company on the file (M67)", () => {
+    const parties = [{ id: "org-sup", name: "Maison Lumière Cosmétiques SAS" }];
+    const read = (type: "INV" | "COO") => withReading({}, { mode: "prefill", type, entered: { producerName: "Maison Lumière Cosmétiques SAS" } }, parties)!;
+    expect(read("INV").entered).toMatchObject({ producerName: "Maison Lumière Cosmétiques SAS" });
+    expect(read("INV").entered.producer).toBeUndefined();
+    expect(read("COO").entered).toMatchObject({ producer: "org-sup" });
+  });
+});
