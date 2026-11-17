@@ -918,3 +918,53 @@ Defects:
   The Arabic goods name is the tariff's own wording for 4802.56, some 400 characters, on every title and e-mail (the
   government's words, never reworded: tariff.ts officialAr). Customs' value has no insurance: none is on the file under
   FOB, the importer's own cover being optional to add. The agent's link closed once the declaration was approved.
+
+## Run 15: letter of credit, sea, eBL to the issuing bank's order, CFR Shuwaikh Port, frozen halal chicken from Brazil in reefers, supplier, bank and line new by link
+
+File SF-26-01007 on the local copy. Bayan Foods Trading buys 27,000 kg of frozen whole chicken (griller) and 26,000 kg
+of frozen boneless breasts (HS 0207.12, 0207.14) from Avícola Campos Verdes S.A. (new, by link, Cascavel), USD 141,050
+CFR Shuwaikh Port, under Gulf Bank's credit GB-ILC-26-11807 (latest shipment 31 October, 25 days to present, expiry 30
+November), in two reefer containers on Southern Cross Reefer Lines S.A.'s eBL to the order of Gulf Bank. Health, halal
+and origin certificates; the line gives the temperature records at arrival. Done on 17 November: the supplier accepted
+the order and opened an account (verified with its registry extract); Gulf Bank was asked by link, joined, was verified
+by the admin, and issued the credit; the line was asked by link, opened an account, drafted the eBL, the supplier
+approved the draft and the line issued it (shipped on board 27 October). The supplier sent its documents and presented
+them to Gulf Bank, recording the health and halal originals sent to the importer by DHL. Gulf Bank found them complying,
+honoured at sight and sent its request for payment (GB-ILC-26-11807/P1, USD 141,462.50 with its charges); on the
+importer's settlement it endorsed the eBL to Bayan Foods Trading (GB-ILC-26-11807/R1). Al-Waha accepted the file. The
+line moved arrival to 17 November; the importer surrendered the eBL to the line, which accepted it, issued the delivery
+order (its agent's, GRSA/SWK/DO/26-1193) and the temperature records. Khalid approved the declaration and recorded it
+filed (TD-SWK-2026-0884512; customs value KWD 43,556.804, duty about KWD 2,177.841); the pre-arrival desk saw it with one
+minor signal (sent on arrival, not 3 days before) and PAFN's sampling; the importer marked the goods released. Every
+party read in English and in Arabic at phone width (390 px, no overflow); every e-mail read.
+
+Reader misses (typed by hand, as a sender would; not fixed one by one, on the owner's word of 16 November):
+- the proforma's account number was not read.
+- the credit (MT700): "available with" (41A), the latest shipment date (44C), partial shipments (43P), the consignee
+  (46A), the presentation period (48) and the documents it calls for were empty.
+- the registry extract's registry and registration number were not read.
+- the packing list's production date was not read.
+- Gulf Bank's request for payment was read as the total with its charges, not the drawing.
+- the temperature records have no number of their own; the bill's number was typed as their reference.
+
+Defects:
+- M157 (minor, goods search): "whole chicken" listed turkeys, ducks and geese beside chicken. Chicken now names the fowls
+  of Gallus domesticus only; "whole chicken" and "frozen whole chicken" their own lines (D766).
+- M158 (minor, wording): Gulf Bank's eBL desk, holding the eBL under its credit, read "Surrender it to the carrier's
+  agent for delivery". A bank holding it reads that it is passed on or returned once it decides on the documents (D768).
+- M159 (minor, display): the eBL card in the bank's set and on the line's page had no shipped-on-board date, the date
+  the credit is examined against (UCP 600 Art. 20(a)(ii), 14(c)). It shows beside the route (D769).
+- M160 (minor, Arabic): the line's surrender e-mail read "سُلّمت إليكم سند الشحن" (a feminine verb on سند). Now
+  "سُلّم إليكم سند الشحن الإلكتروني لاستلام البضاعة" (D770).
+- Logged, not changed: the eBL is "Bill of lading" in the new-file list, the credit application, the bank's credit form,
+  the supplier's list and the importer's documents list ("Bill of lading · eBL · title held by you"), and "Electronic
+  bill of lading (eBL)" elsewhere. Before any dates were in, the bill's row read "Before arrival · 31 Oct (latest
+  shipment) · Overdue". The admin's company list showed "Files 0" for Gulf Bank while it worked on this file. Gulf
+  Bank's e-mails put the Arabic first (its language is Arabic). The port of loading shows without its country (known).
+  The bank's credit form offers "Insurance cover" on a CFR credit. The line's page heads "Documents for Avícola Campos
+  Verdes S.A." while it surrenders and issues the delivery order to the importer. The declaration sheet names the line
+  as shipping agent where the delivery order is its agent's. The supplier's "Last day: 30 Nov" before the bill was in is
+  the credit's expiry, as it should be (bank.ts presentBy).
+- Question for the owner: the credit application's "Documents to call for" leaves out the health and halal
+  certificates the file asks for, while the bank's credit form lists them. Should the application suggest every
+  document the file needs from the supplier (health, halal, origin), or only the ones a credit usually calls for?
