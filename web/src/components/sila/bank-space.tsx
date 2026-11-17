@@ -26,6 +26,7 @@ import { BANK_SPACE_UI, bankEmailHint } from "@/lib/sila/bank-ui";
 import { UI } from "@/lib/sila/ui-words";
 import { sentByWords, versionWords } from "@/lib/sila/doc-words";
 import { guaranteeGivenBack, guaranteeOf } from "@/lib/sila/bills";
+import { docIn, rowDocId } from "@/lib/sila/rows";
 
 const isEmail = (x: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x.trim());
 
@@ -190,7 +191,7 @@ export function NameBank({ s, me, open, onClose }: { s: Shipment; me: Me; open: 
   // under a credit still to come, naming the bank asks it for the credit in the same act, with what the importer applies
   // with: the supplier's proforma invoice (and the contract, when one is on the file); nothing else goes to it
   const credit = s.checklist.find((i) => i.type === "LC" && i.owner === s.importer && isOpen(i));
-  const sale = s.checklist.filter((i) => (i.type === "PROFORMA" || i.type === "CONTRACT") && !!i.doc).map((i) => i.doc!);
+  const sale = s.checklist.filter((i) => (i.type === "PROFORMA" || i.type === "CONTRACT") && docIn(i)).map((i) => rowDocId(i)!);
   // what goes to the bank with the request, and a permit the goods need that isn't in yet (bank-words.ts)
   const nb = nameBankWords(s);
   const name_ = () => {

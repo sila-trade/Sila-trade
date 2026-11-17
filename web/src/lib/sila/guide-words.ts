@@ -12,6 +12,7 @@ import { govName } from "./law";
 import { partAr } from "./parties";
 import { UNNAMED_AGENT, type Step } from "./process";
 import type { ChecklistItem, Shipment, State } from "./types";
+import { docIn } from "./rows";
 
 // What the file's guide says at each step of the import (guide.tsx): where the money stands, where the goods and the
 // original bills are, the declaration, and each document's line, as functions of the file and of who reads it (the owner,
@@ -55,7 +56,7 @@ export function guideItemLine(st: State, s: Shipment, it: ChecklistItem, org: st
   // (the broker appointment the importer's standing one covers: the file takes its copy once the broker accepts the
   // shipment, actions.ts attachAppointment; manual runs M5 and M6 F48, 12 November: the row read "From you" as if owed)
   const broker = s.awaitingBroker ?? s.broker;
-  const standing = it.type === "MANDATE" && isOpen(it) && !it.doc && org === s.importer && broker
+  const standing = it.type === "MANDATE" && isOpen(it) && !docIn(it) && org === s.importer && broker
     ? (st.mandates ?? []).find((m) => m.importer === s.importer && m.broker === broker && m.state === "active") : undefined;
   // (that the broker hasn't accepted yet is the page's lead, said once: run 1 of the manual runs, 15 November, read it
   // three times on one overview)

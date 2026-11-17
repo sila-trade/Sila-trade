@@ -10,6 +10,7 @@ import { type Actor, brokerAsked, canAmend, onImporterSide } from "./policy";
 import type { Shipment, State } from "./types";
 import { customsValue } from "./value";
 import { seesGovSide } from "./view";
+import { docIn } from "./rows";
 
 // The file's facts (file-view.tsx Facts), as one reader on the importer's side sees them: the order's answer and a change
 // put to the supplier, the broker this file waits for, and the key facts that say where it stands. The screen lays them
@@ -25,7 +26,7 @@ export function factsCard(st: State, s: Shipment, org: string, a: Actor) {
   // a broker on the file is changed to another appointed one until the declaration is approved
   const change = !!s.broker && org === s.importer && amend && (s.declaration.state === "not_ready" || s.declaration.state === "draft")
     && st.mandates.some((m) => m.importer === s.importer && m.broker !== s.broker && m.state === "active" && st.orgs[m.broker] && !st.orgs[m.broker].suspended);
-  const sent = (...types: string[]) => s.checklist.some((i) => types.includes(i.type) && !!i.doc);
+  const sent = (...types: string[]) => s.checklist.some((i) => types.includes(i.type) && docIn(i));
   const pay = paymentOf(s), billAgreed = BILL_KINDS.find((k) => k.k === s.billKind);
   // the duty estimate from the supplier's invoice, on the goods as the file classifies them, until MicroClear's figure is in
   // (duty-free on a GCC or Arab origin only once its certificate backs the claim: until then, what it would cost without)

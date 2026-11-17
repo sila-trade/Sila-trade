@@ -3,6 +3,7 @@ import { lowerFirst } from "../../i18n";
 import { CUSTOMS, docsOn, seesDoc } from "../view";
 import type { Mail, Notice, Shipment, State } from "../types";
 import { billIssuer, eblConcerns, handedToParties } from "../bills";
+import { rowDocId } from "../rows";
 
 // What Sila tells the parties as a file runs, checked as each step's notices and e-mails go (docs/build/TRADE-FLOWS.md
 // says who takes part in each step): each goes once, only to a company with a part in the file, never as a per-file
@@ -69,7 +70,7 @@ export function messageProblems(st: State, s: Shipment, notices: Notice[], mails
     const said = /sent you the (?:corrected )?(.+?) · /.exec(n.title.en)?.[1];
     if (!said) continue;
     // (one Sila doesn't know by its kind, by the name it was asked by)
-    const named = (d: string) => (st.docs[d].type === "OTHER" ? s.checklist.find((i) => i.doc === d)?.label ?? docOn(s, "OTHER") : docOn(s, st.docs[d].type));
+    const named = (d: string) => (st.docs[d].type === "OTHER" ? s.checklist.find((i) => rowDocId(i) === d)?.label ?? docOn(s, "OTHER") : docOn(s, st.docs[d].type));
     const seen = docsOn(s).some((d) => st.docs[d] && lowerFirst(named(d).en) === said && seesDoc(st, s, n.org, d));
     if (!seen) out.push(`${name(n.org)} is told "${n.title.en}" but sees no ${said} on the file`);
   }

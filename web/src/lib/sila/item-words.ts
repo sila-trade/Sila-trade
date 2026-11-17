@@ -7,6 +7,7 @@ import { docOn, TRANSPORT_ITEMS } from "./catalog";
 import type { Actor } from "./policy";
 import { submitBlockers } from "./procedure";
 import type { ChecklistItem, Shipment, State } from "./types";
+import { docIn } from "./rows";
 
 // What a document asked on a file says about when it can be sent, as a function of the file (the owner, 5 November:
 // every sentence about a file is a function in the core, the screens lay it out). The checklist, the declaration sheet,
@@ -38,7 +39,7 @@ export function laterWords(it: ChecklistItem, s: Shipment, st: Pick<State, "orgs
   // in, the freight invoice that follows the booking, the delivery order against the bill, a multimodal bill's declaration
   // at the first GCC port; then the delivery order on the bank's release, or an original bill (or the bank's guarantee)
   // (the delivery order waits for a bill not in yet; the freight invoice and the declaration for one not checked either)
-  const transport = s.checklist.find((i) => TRANSPORT_ITEMS.includes(i.type) && isOpen(i) && (it.type !== "DO" || !i.doc));
+  const transport = s.checklist.find((i) => TRANSPORT_ITEMS.includes(i.type) && isOpen(i) && (it.type !== "DO" || !docIn(i)));
   const waitTransport = () => { const t = docOn(s, transport!.type); return fragment(msg("item.laterWords.2", { v: { key: short ? "yes" : "no" }, t: { text: t, noun: true } })); };
   if (ON_ARRIVAL.includes(it.type) && (!s.eta || !hasArrived(s))) return short || !s.eta ? b(short ? "when the goods arrive" : "When the goods arrive", "عند وصول البضاعة") : renderBi(msg("item.laterWords.3", { eta: { date: s.eta } }));
   if (transport && (it.type === "DO" || it.type === "FREIGHT" || it.type === "ENTRYDECL")) return waitTransport();

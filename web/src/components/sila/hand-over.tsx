@@ -12,6 +12,7 @@ import type { Me } from "@/lib/sila/me";
 import type { Shipment } from "@/lib/sila/types";
 import { HAND_OVER_UI } from "@/lib/sila/party-words";
 import { UI } from "@/lib/sila/ui-words";
+import { docIn } from "@/lib/sila/rows";
 
 /**
  * A party hands its documents on this file to another company, which sends them for it: one on the file, or a forwarder
@@ -38,7 +39,7 @@ export function HandOver({ s, me, back, className, block }: { s: Shipment; me: M
   if (handedBy(s, me.org.id)) return null;
   if (!card) return null;
   const targets = handTargets(me.st, s, me.actor).filter((o) => !!me.st.orgs[o]);
-  const own = s.checklist.filter((i) => i.owner === me.org.id && handable(s, i) && isOpen(i) && !i.doc);
+  const own = s.checklist.filter((i) => i.owner === me.org.id && handable(s, i) && isOpen(i) && !docIn(i));
   const pick = to || (targets.length ? "" : "__new");
   const ok = (pick === "__new" ? !!f.name.trim() && /\S+@\S+\.\S+/.test(f.email) : !!pick) && (only === null || only.length > 0);
   const send = () => {

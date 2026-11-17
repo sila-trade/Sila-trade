@@ -5,6 +5,7 @@ import { antiDumpingSaid } from "./regulation/antidumping";
 import { isFileBroker } from "./policy";
 import { dutyGap, postponedSaid } from "./tariff";
 import type { Shipment, State } from "./types";
+import { rowDoc, rowDocId } from "./rows";
 
 // The goods and duty card on the importer's and the broker's file (goods.tsx GoodsCard), as one reader sees it: whether
 // the invoice's lines are in, each line's notes, the duty-free claim, the customs system's figure against the estimate,
@@ -13,9 +14,9 @@ import type { Shipment, State } from "./types";
 
 /** The goods and duty card, for one reader (`org`, in its workspace `ws`). `ready`: Kuwait's tariff is loaded. */
 export function dutyCard(st: State, s: Shipment, org: string, ws?: string, ready = true) {
-  const inv = s.checklist.find((i) => i.type === "INV" && i.doc);
+  const inv = s.checklist.find((i) => i.type === "INV" && rowDocId(i));
   // the goods as the declaration states them: the file's lines (of an invoice shipped in parts, the part it carries)
-  const lines = inv && st.docs[inv.doc!]?.lines?.length ? goodsLines(st, s) : [];
+  const lines = inv && rowDoc(st, inv)?.lines?.length ? goodsLines(st, s) : [];
   if (!lines.length) return { waiting: goodsWaitingWords(st, s) };
   // the duty as the declaration sheet estimates it; duty-free on a GCC or Arab origin only once its certificate backs it
   const est = sheetDuty(st, s), claim = est.kwd === 0 ? originClaim(st, s) : undefined;

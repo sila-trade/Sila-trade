@@ -30,6 +30,7 @@ import { TermHelp } from "./explain";
 import { AddDocument } from "./add-document";
 import { BANK_ACTS_UI } from "@/lib/sila/bank-ui";
 import { UI } from "@/lib/sila/ui-words";
+import { rowDocId } from "@/lib/sila/rows";
 
 const signer = (me: Me) => ({ name: me.person.name, role: me.person.role, org: me.org.name, unnamed: me.person.unnamed });
 
@@ -533,7 +534,7 @@ function RecordAct({ s, me, set, acts, bare, initial }: { s: Shipment; me: Me; s
   const differs = pick === "accepted" && maturity ? maturityDiffers(me.st, s, `${maturity}T12:00:00Z`, new Date(clock()).toISOString()) : undefined;
   // a refusal can send the documents the discrepancies are on back to whoever sent them: those still the file's latest
   const st = me.st;
-  const returnable = set.docs.filter((id) => s.checklist.some((i) => i.doc === id));
+  const returnable = set.docs.filter((id) => s.checklist.some((i) => rowDocId(i) === id));
   const sent = pick === "discrepant" ? back.filter((id) => returnable.includes(id)) : [];
   // nothing the bank may record here now (unpaid on an eBL file, it releases or returns by the eBL itself)
   if (!acts.length) return null;

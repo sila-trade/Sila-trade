@@ -12,6 +12,7 @@ import { modeTerms } from "./mode-words";
 import { fragment, msg, renderBi } from "./msg";
 import { partyNamed } from "./parties";
 import { telexRelease } from "./bills";
+import { docIn, rowChecked, rowDoc, sentBack, awaitsConfirm } from "./rows";
 
 // A document's requirement sheet (sheet.tsx): how whoever owes it gets it, who uses it next and for what, where it stands
 // now for the reader, and the broker's appointment at its stage, as functions of the file and of who reads it (the owner,
@@ -45,7 +46,7 @@ export function sheetWords(st: State, s: Shipment, it: ChecklistItem, a: Actor, 
   // made from another document that isn't in yet (the KUCAS certificate from the inspection report), or an agency's
   // release that follows the declaration
   const after = later && (waitsFor(it, s) || !from || !isLater(it, s, now)) ? laterWords(it, s, st, true) : undefined;
-  const doc = it.doc ? st.docs[it.doc] : undefined;
+  const doc = rowDoc(st, it);
   const day = (iso: string | undefined) => b(fmtDate(iso, "en"), fmtDate(iso, "ar"));
   const brokerName = st.orgs[s.broker ?? ""]?.short ?? b("the broker", "المخلّص");
   const sup = st.orgs[s.exporter]?.short ?? b("the supplier", "المورد"), impName0 = st.orgs[s.importer]?.short ?? b("the importer", "المستورد");
@@ -175,8 +176,8 @@ export function sheetWords(st: State, s: Shipment, it: ChecklistItem, a: Actor, 
       state: doc ? "done" : later ? "next" : "now",
     },
     {
-      text: it.state === "needs_correction" ? b(`Returned to ${mine ? "you" : ownerName.en} for correction`, `أُعيد ${mine ? "إليكم" : `إلى ${ownerName.ar}`} للتصحيح`) : asker !== null ? askedUse : b("Checked against the rest of the file", "يُفحص مقابل بقية الملف"),
-      state: it.state === "checked" ? "done" : it.state === "in_review" ? "now" : it.state === "needs_correction" ? "problem" : "next",
+      text: sentBack(it) ? b(`Returned to ${mine ? "you" : ownerName.en} for correction`, `أُعيد ${mine ? "إليكم" : `إلى ${ownerName.ar}`} للتصحيح`) : asker !== null ? askedUse : b("Checked against the rest of the file", "يُفحص مقابل بقية الملف"),
+      state: rowChecked(it) ? "done" : awaitsConfirm(it) ? "now" : sentBack(it) ? "problem" : "next",
     },
     ...(asker !== null ? [] : [{ text: use, state: (isDeclared(s) ? "done" : "next") as SheetStepState }]),
   ];
@@ -188,14 +189,14 @@ export function sheetWords(st: State, s: Shipment, it: ChecklistItem, a: Actor, 
   const fem = arFem(it.label.ar), sent = fem ? "أُرسلت" : "أُرسل";
   const nowText: Bi | undefined = appoint ? appointNow : !open
     // (the verb agrees with the document's Arabic name: «الفاتورة التجارية · أُرسلت»)
-    ? (it.state === "in_review" ? b(`Sent${doc ? ` ${day(doc.at).en}` : ""}. A field to confirm by the sender.`, `${sent}${doc ? ` ${day(doc.at).ar}` : ""}، وبانتظار تأكيد المرسل لحقل فيه.`) : doc ? (doc.version > 1 ? renderBi(msg("sheetWords.sheetWords.27", { fem: { key: fem ? "yes" : "no" }, at: { text: day(doc.at) } })) : b(`Sent ${day(doc.at).en}.`, `${sent} ${day(doc.at).ar}.`)) : undefined)
+    ? (awaitsConfirm(it) ? b(`Sent${doc ? ` ${day(doc.at).en}` : ""}. A field to confirm by the sender.`, `${sent}${doc ? ` ${day(doc.at).ar}` : ""}، وبانتظار تأكيد المرسل لحقل فيه.`) : doc ? (doc.version > 1 ? renderBi(msg("sheetWords.sheetWords.27", { fem: { key: fem ? "yes" : "no" }, at: { text: day(doc.at) } })) : b(`Sent ${day(doc.at).en}.`, `${sent} ${day(doc.at).ar}.`)) : undefined)
     : mine
-      ? it.state === "needs_correction" ? reusedHere(s, it) ? b("Returned to you: it is on another file. Send the one issued for this shipment.", "أُعيد إليكم لأنه في ملف آخر. أرسلوا المستند الصادر لهذه الشحنة.") : b("Returned to you. Send a corrected version.", "أُعيد إليكم. أرسلوا نسخة مصحّحة.")
+      ? sentBack(it) ? reusedHere(s, it) ? b("Returned to you: it is on another file. Send the one issued for this shipment.", "أُعيد إليكم لأنه في ملف آخر. أرسلوا المستند الصادر لهذه الشحنة.") : b("Returned to you. Send a corrected version.", "أُعيد إليكم. أرسلوا نسخة مصحّحة.")
         : later && after ? renderBi(msg("sheetWords.sheetWords.20", { after: { text: after }, youDo: { text: youDo }, by: { text: by } }))
         : later ? b(`Your step, from ${from ? day(from).en : day(it.dueAt).en}: ${youDo.en}.`, `خطوتكم، من ${from ? day(from).ar : day(it.dueAt).ar}: ${youDo.ar}.`)
           : it.dueAt && isOverdue(it, now) ? renderBi(msg("sheet.yourStepDue", { act: { text: youDo }, dueAt: { date: it.dueAt } }))
           : renderBi(msg("sheetWords.sheetWords.21", { youDo: { text: youDo }, by: { text: by } }))
-      : it.state === "needs_correction" ? renderBi(msg("sheetWords.sheetWords.22", { ownerName: { text: ownerName } }))
+      : sentBack(it) ? renderBi(msg("sheetWords.sheetWords.22", { ownerName: { text: ownerName } }))
         : later ? b(`${ownerName.en} submits it ${after?.en ?? (from ? `from ${day(from).en}` : by.en.trim() || "once the dates are known")}. There is nothing for you to do until then.`, `يقدّم ${ownerName.ar} المستند ${after?.ar ?? (from ? `من ${day(from).ar}` : by.ar.trim() || "عند تحديد المواعيد")}. لا شيء مطلوب منكم حتى ذلك الحين.`)
           : isOverdue(it, now) ? renderBi(msg("sheetWords.sheetWords.23", { ownerName: { text: ownerName }, dueAt: { text: day(it.dueAt) } }))
             : renderBi(msg("sheetWords.sheetWords.28", { ownerName: { text: ownerName }, dueAt: { text: day(it.dueAt) }, dueAt2: { key: it.dueAt ? "yes" : "no" } }));
@@ -208,7 +209,7 @@ export function sheetWords(st: State, s: Shipment, it: ChecklistItem, a: Actor, 
     // the delivery order still to come, to the importer or its broker: they ask the agent at arrival for it, or another
     // in place of the one asked (the line abroad, by default, until its agent at the port is named: the broker had no
     // way to name it, 9 November)
-    askAgent: it.type === "DO" && open && !it.doc && canAskForOrder(s, a)
+    askAgent: it.type === "DO" && open && !docIn(it) && canAskForOrder(s, a)
       ? it.owner === s.agent ? b("Ask another agent for it", "اطلبوه من وكيل آخر") : renderBi(msg("sheetWords.sheetWords.25", { agentName: { text: agentName } }))
       : undefined,
   };

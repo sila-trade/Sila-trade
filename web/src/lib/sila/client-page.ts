@@ -7,6 +7,7 @@ import { DAY, isOpen, owedNow, stage } from "./engine";
 import type { Me } from "./me";
 import { PERIODS } from "./periods";
 import { lineName, lineOf } from "./tariff";
+import { rowDoc, rowDocId } from "./rows";
 
 // A broker's client (broker/clients), as data: its appointment and where it stands, its open files and what they still
 // need, its papers, its usual suppliers and the tariff codes its goods were declared under. The page lays it out, with
@@ -19,7 +20,7 @@ export function clientPage(me: Me, id: string, now: number, minute: number) {
   if (!c) return undefined;
   const org = st.orgs[id], m = c.mandate;
   const hs = new Map<string, number>();
-  for (const s of c.files) for (const i of s.checklist) if (i.type === "INV" && i.doc) for (const l of st.docs[i.doc]?.lines ?? []) if (l.hs.length === 12) hs.set(l.hs, (hs.get(l.hs) ?? 0) + 1);
+  for (const s of c.files) for (const i of s.checklist) if (i.type === "INV" && rowDocId(i)) for (const l of rowDoc(st, i)?.lines ?? []) if (l.hs.length === 12) hs.set(l.hs, (hs.get(l.hs) ?? 0) + 1);
   const outstanding = c.open.reduce((n, s) => n + s.checklist.filter(isOpen).length, 0);
   const count = (k: ReturnType<typeof stage>) => c.open.filter((s) => stage(s) === k).length;
   const owe = owedNow(c.open, me.org.id, now).length;

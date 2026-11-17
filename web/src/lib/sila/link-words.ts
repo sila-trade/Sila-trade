@@ -13,6 +13,7 @@ import { agentOf, docOf, dueAt, dueOf, houseBillExpected, orderOf, ruleDueAt, un
 import { CUSTOMS } from "./gov";
 import { bookedOn } from "./desk-card";
 import type { ChecklistItem, Doc, Org, Shipment, State } from "./types";
+import { rowDoc, rowDocId, sentBack, toSend } from "./rows";
 
 // What a party's page on a file says (party-screen.tsx), as functions of the file and of the party reading it: the
 // screen lays these out and composes none of its own (the owner, 5 November). The walks call them for every party at
@@ -140,7 +141,7 @@ export function askedWords(st: Pick<State, "orgs">, s: Shipment, org: Org, { spa
  * present again. Undefined where the row shows when it is due instead.
  */
 export function askedItemLine(st: Pick<State, "orgs" | "docs">, s: Shipment, it: ChecklistItem, org: Org, { space, open, now }: { space?: { at: string }; open: boolean; now: number }): Bi | undefined {
-  const d = !open && it.doc ? st.docs[it.doc] : undefined, fem = arFem(it.label.ar);
+  const d = !open && rowDoc(st, it), fem = arFem(it.label.ar);
   if (d) return d.addedFor === org.id
     // the importer or its broker added it, as it had it from this party outside Sila
     ? renderBi(msg("link.askedItemLine.2", { fem: { key: fem ? "yes" : "no" }, submittedBy: { text: short(st, d.submittedBy) }, at: { date: d.at } }))
@@ -260,7 +261,7 @@ export function orderChangeWords(st: Pick<State, "orgs">, s: Shipment) {
  */
 export function askedByWords(st: Pick<State, "orgs" | "people">, s: Shipment, it: ChecklistItem, org: string): Bi | undefined {
   const q = questionByWords(st, s, it);
-  if (q || it.state !== "needs_correction" || !it.returnedBy || it.bankReturn) return q;
+  if (q || !sentBack(it) || !it.returnedBy || it.bankReturn) return q;
   const o = st.people[it.returnedBy]?.org, n = o ? st.orgs[o]?.short : undefined;
   return !o ? undefined : o === org ? b("You asked for the correction: ", "طلبتم التصحيح: ") : n ? edged(fragment(msg("link.askedByWords.1", { n: { text: n } })), "", " ") : undefined;
 }
@@ -276,18 +277,18 @@ export function questionByWords(st: Pick<State, "orgs">, s: Shipment, it: Checkl
  *  is correcting it (sent back: manual run 8, M123, read "Sent by" while it was out for correction). The state is the
  *  item's: the document itself may be one the seller doesn't see. */
 export function forwarderSendsLine(st: Pick<State, "orgs" | "docs">, s: Shipment, it: ChecklistItem): Bi {
-  const fwd = short(st, s.forwarder), d = it.doc ? st.docs[it.doc] : undefined;
-  if (it.state === "needs_correction") return renderBi(msg("row.fwdCorrecting", { name: { text: fwd } }));
+  const fwd = short(st, s.forwarder), d = rowDoc(st, it);
+  if (sentBack(it)) return renderBi(msg("row.fwdCorrecting", { name: { text: fwd } }));
   // (sent, where the seller may not open it, its view holding the row's state without the document: the declaration at
   // the first point of entry is the broker's and customs'; manual run 8, M125, read "Asked of your forwarder" for one in)
-  if (!d && it.state !== "to_submit") return renderBi(msg("row.fwdSent", { name: { text: fwd } }));
+  if (!d && !toSend(it)) return renderBi(msg("row.fwdSent", { name: { text: fwd } }));
   return d ? renderBi(msg("link.forwarderSendsLine.2", { fwd: { text: fwd }, at: { date: d.at }, number: { code: d.number ? `${d.number}` : "" } }))
     : renderBi(msg("link.forwarderSendsLine.1", { fwd: { text: fwd } }));
 }
 
 /** A document this party asked another company for has come in (party-screen.tsx CameIn). */
 export function cameInWords(st: Pick<State, "orgs" | "docs">, s: Shipment, it: ChecklistItem) {
-  const d = it.doc ? st.docs[it.doc] : undefined, from = short(st, it.owner), what = it.type === "OTHER" ? it.label : docOn(s, it.type);
+  const d = rowDoc(st, it), from = short(st, it.owner), what = it.type === "OTHER" ? it.label : docOn(s, it.type);
   return {
     title: b(`${from.en} sent the ${lowerFirst(what.en)} you asked for`, `أرسل ${partAr(s, it.owner, st.orgs[it.owner]?.kind)} ${from.ar} ${what.ar} الذي طلبتموه`),
     received: d ? renderBi(msg("link.cameInWords.1", { at: { date: d.at } })) : undefined,
@@ -296,7 +297,7 @@ export function cameInWords(st: Pick<State, "orgs" | "docs">, s: Shipment, it: C
 
 /** A document this party asked of another company: asked, or once in, from whom and when (party-screen.tsx RequestedByYou). */
 export function requestedLine(st: Pick<State, "orgs" | "docs">, it: ChecklistItem): Bi {
-  const from = short(st, it.owner), d = it.doc ? st.docs[it.doc] : undefined;
+  const from = short(st, it.owner), d = rowDoc(st, it);
   return d ? renderBi(msg("link.requestedLine.1", { from: { text: from }, at: { date: d.at } })) : renderBi(msg("link.requestedLine.2", { from: { text: from } }));
 }
 
@@ -319,7 +320,7 @@ export function releasedDocWords(st: Pick<State, "orgs">, s: Shipment, d: Doc, f
       : by ? b(`${d.number ? "issued" : "Issued"} by ${by.en} · sent ${when.en}`, `أصدرها ${partAr(s, d.issuer, st.orgs[d.issuer!]?.kind)} ${by.ar} · تاريخ الإرسال ${when.ar}`)
       : fragment(msg("link.releasedDocWords.2", { number: { key: d.number ? "yes" : "no" }, when: { text: when } })),
     // sent back to its sender for correction: this copy is the one being put right
-    returned: s.checklist.some((i) => i.doc === d.id && i.state === "needs_correction") ? renderBi(msg("link.releasedDocWords.1", { submittedBy: { text: short(st, d.submittedBy) } })) : undefined,
+    returned: s.checklist.some((i) => rowDocId(i) === d.id && sentBack(i)) ? renderBi(msg("link.releasedDocWords.1", { submittedBy: { text: short(st, d.submittedBy) } })) : undefined,
     // the credit, to its beneficiary: a copy for reference; the operative one is what its own bank advised (UCP 600, Art. 9)
     creditCopy: d.type === "LC" ? b(`Copy from ${short(st, d.submittedBy, b("the issuing bank", "البنك المصدر")).en} for reference. The credit your bank advised is the operative one.`, `نسخة من ${short(st, d.submittedBy, b("", "البنك المصدر")).ar} للاطلاع، والاعتماد الذي أبلغكم به بنككم هو المعتمد.`) : undefined,
   };

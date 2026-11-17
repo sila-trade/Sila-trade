@@ -14,6 +14,7 @@ import type { BankAct, BankActKind, BankSet, ChecklistItem, Doc, DocType, Shipme
 import { PERIODS, periodText } from "./periods";
 import { permitsFirst } from "./process";
 import { bankRole, bankSpace, currentDocs, released } from "./view";
+import { docIn, sentBack, awaitsConfirm } from "./rows";
 
 // What the bank's screens say, as functions of the file and of the bank reading it: the screens lay these out and
 // compose none of their own (the owner, 5 November: every sentence about a file is a function in the rules core). The
@@ -641,9 +642,9 @@ export function callStatus(st: Pick<State, "orgs">, c: { item?: ChecklistItem; i
   // the reader's own documents: what it still does, not its own name
   const mine = !!it && it.owner === org;
   return c.in ? b("In", "وصل")
-    : it?.state === "needs_correction" ? (mine ? b("To correct", "للتصحيح") : renderBi(msg("bank.callStatus.1", { who: { text: who } })))
+    : sentBack(it) ? (mine ? b("To correct", "للتصحيح") : renderBi(msg("bank.callStatus.1", { who: { text: who } })))
     // in, with a read its sender still confirms: it counts once confirmed
-    : it?.state === "in_review" ? (mine ? b("To confirm", "للتأكيد") : renderBi(msg("bank.callStatus.2", { who: { text: who } })))
+    : awaitsConfirm(it) ? (mine ? b("To confirm", "للتأكيد") : renderBi(msg("bank.callStatus.2", { who: { text: who } })))
     // (from the company the block over the rows names already, `named`: the row says only that it isn't in; manual run
     // M1, F8: "Marmara Boru Sanayi's documents reach you …" over four rows "From Marmara Boru Sanayi")
     // (its own, held until the order, the deal or the payment it waits for: not asked of it yet, manual run 26)
@@ -800,7 +801,7 @@ export function importerBankRow(st: Pick<State, "orgs" | "docs" | "requests">, s
  * permit the goods need that isn't in yet. */
 export function nameBankWords(s: Shipment) {
   const credit = s.checklist.find((i) => i.type === "LC" && i.owner === s.importer && isOpen(i));
-  const sale = s.checklist.some((i) => (i.type === "PROFORMA" || i.type === "CONTRACT") && !!i.doc);
+  const sale = s.checklist.some((i) => (i.type === "PROFORMA" || i.type === "CONTRACT") && docIn(i));
   // the permits the goods need before they ship go with the request; one not in yet is said here (the bank decides)
   const permits = credit ? permitsFirst(s) : [], permitsIn = permits.filter((i) => !isOpen(i)), permitsOut = permits.filter(isOpen);
   const named = (xs: typeof permits, l: "en" | "ar") => xs.map((i) => (l === "en" ? `the ${lowerFirst(docOn(s, i.type).en)}` : docOn(s, i.type).ar)).join(l === "en" ? ", " : "، ");

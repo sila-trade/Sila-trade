@@ -39,6 +39,7 @@ import { LIVE } from "@/lib/mode";
 import { TermHelp } from "@/components/sila/explain";
 import { useTariff } from "@/components/sila/tariff-codes";
 import { DECLARATION_UI } from "@/lib/sila/broker-ui";
+import { rowDoc, rowDocId } from "@/lib/sila/rows";
 
 /** A document's file saved under what it is: "SF-26-01016 Commercial invoice INV-0412.pdf". */
 const savedName = (s: Shipment, d: Doc) => {
@@ -103,7 +104,7 @@ function Inner() {
   const lines = inv?.lines?.length ? goodsLines(st, s) : [];
   const packed = packedLines(st, s, lines);
   const src = (r: SheetRow) => { const n = sheetSource(s, r, L); return n ? <span className="whitespace-nowrap text-[12px] text-faint">{n}</span> : null; };
-  const history = (hs: string) => st.shipments.filter((o) => o.id !== s.id && o.importer === s.importer && o.checklist.some((i) => i.type === "INV" && i.doc && st.docs[i.doc]?.lines?.some((l) => l.hs === hs))).length;
+  const history = (hs: string) => st.shipments.filter((o) => o.id !== s.id && o.importer === s.importer && o.checklist.some((i) => i.type === "INV" && rowDocId(i) && rowDoc(st, i)?.lines?.some((l) => l.hs === hs))).length;
   const n = (x: number) => fmtNum(x, lang);
   const header = sheetRows(st, s, me.org, { L, tx, lang });
   const est = sheetDuty(st, s);

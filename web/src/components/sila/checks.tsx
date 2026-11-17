@@ -18,6 +18,7 @@ import { askCorrectedWords } from "@/lib/sila/goods-words";
 import { DocInline } from "./doc-inline";
 import { Cites } from "./law";
 import { CHECKS_UI } from "@/lib/sila/broker-ui";
+import { docIn, rowChecked, rowDocId, sentBack } from "@/lib/sila/rows";
 
 const ICON: Record<CheckState, typeof CircleCheck> = { pass: CircleCheck, warn: TriangleAlert, fail: CircleX, pending: CircleDashed };
 const TONE: Record<CheckState, string> = { pass: "text-ok", warn: "text-warn", fail: "text-bad", pending: "text-faint" };
@@ -90,7 +91,7 @@ function Explain({ c, s, st, me }: { c: Check; s: Shipment; st: State; me?: Me }
   const { L } = useT();
   const say = useSay();
   // who has to act: the checklist items this check sent back
-  const owners = [...new Set(s.checklist.filter((i) => i.state === "needs_correction" && (i.reason?.en === c.detail.en || (!!i.doc && c.why?.[i.doc]?.en === i.reason?.en))).map((i) => i.owner))];
+  const owners = [...new Set(s.checklist.filter((i) => sentBack(i) && (i.reason?.en === c.detail.en || (docIn(i) && c.why?.[rowDocId(i)!]?.en === i.reason?.en))).map((i) => i.owner))];
   const other = c.key === CHECK.duplicate ? reusedOn(st, s)[0]?.other : undefined;
   const returned = c.state === "fail" && owners.length > 0;
   const [by, setBy] = useState("");
@@ -98,7 +99,7 @@ function Explain({ c, s, st, me }: { c: Check; s: Shipment; st: State; me?: Me }
   // already back with its sender for correction (the status says so), nor the export declaration, which the exporting
   // country's customs recorded on departure and no one corrects on request
   const askable = c.state === "fail" ? [...new Set(c.docs.map((d) => st.docs[d]?.type).filter((t): t is NonNullable<typeof t> => !!t))]
-    .filter((t) => t !== "EXPORTDECL" && !s.checklist.some((i) => i.type === t && (i.state === "needs_correction" || (!!i.question && i.state !== "checked" && !i.doc)))) : [];
+    .filter((t) => t !== "EXPORTDECL" && !s.checklist.some((i) => i.type === t && (sentBack(i) || (!!i.question && !rowChecked(i) && !docIn(i))))) : [];
   return (
     <div className={cx("mt-3 overflow-hidden rounded-xl border bg-white/70 text-[12.5px]", c.state === "fail" ? "border-bad/20" : "border-warn/25")}>
       {other && <OtherFile s={s} other={other} st={st} me={me} />}
@@ -117,7 +118,7 @@ function Explain({ c, s, st, me }: { c: Check; s: Shipment; st: State; me?: Me }
           change was agreed (engine.ts proformaCheck; never a hold) */}
       {c.key === CHECK.proforma && me && canConfirmPriceChange(st, s, me.actor) && (
         <div className="flex flex-wrap gap-x-4 gap-y-1.5 border-t border-line px-3.5 py-2.5">
-          {s.checklist.filter((i) => !!i.doc && c.docs.includes(i.doc) && canReturn(st, me.actor, s, i)).map((i) => (
+          {s.checklist.filter((i) => docIn(i) && c.docs.includes(rowDocId(i)!) && canReturn(st, me.actor, s, i)).map((i) => (
             <button key={i.key} onClick={() => returnItem(me.actor, s.id, i.key, c.detail)} className="inline-flex items-center gap-1.5 font-medium text-accent-text hover:underline"><FileText className="size-3.5" />{say(askCorrectedWords(i.part ? i.label : docOn(s, i.type)))}</button>
           ))}
           <button onClick={() => confirmPriceChange(me.actor, s.id)} className="inline-flex items-center gap-1.5 font-medium text-accent-text hover:underline"><CircleCheck className="size-3.5" />{say(CHECKS_UI.theChangeWasAgreed)}</button>
@@ -126,9 +127,9 @@ function Explain({ c, s, st, me }: { c: Check; s: Shipment; st: State; me?: Me }
       {/* a code, or an invoice's origin, that differs from the file's: flagged, nothing sent back on its own; the importer
           or its broker asks for a corrected one when the document is wrong, or corrects the file when it is right (the
           owner, 8 November; engine.ts asksCorrected) */}
-      {asksCorrected(st, c) && me && me.ws !== "customs" && s.checklist.some((i) => !!i.doc && c.docs.includes(i.doc) && canReturn(st, me.actor, s, i)) && (
+      {asksCorrected(st, c) && me && me.ws !== "customs" && s.checklist.some((i) => docIn(i) && c.docs.includes(rowDocId(i)!) && canReturn(st, me.actor, s, i)) && (
         <div className="flex flex-wrap gap-x-4 gap-y-1.5 border-t border-line px-3.5 py-2.5">
-          {s.checklist.filter((i) => !!i.doc && c.docs.includes(i.doc) && canReturn(st, me.actor, s, i)).map((i) => (
+          {s.checklist.filter((i) => docIn(i) && c.docs.includes(rowDocId(i)!) && canReturn(st, me.actor, s, i)).map((i) => (
             <button key={i.key} onClick={() => returnItem(me.actor, s.id, i.key, c.detail)} className="inline-flex items-center gap-1.5 font-medium text-accent-text hover:underline"><FileText className="size-3.5" />{say(askCorrectedWords(i.part ? i.label : docOn(s, i.type)))}</button>
           ))}
         </div>

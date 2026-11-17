@@ -14,6 +14,7 @@ import { PortPicker } from "./place-picker";
 import { onDay } from "./sailing";
 import { BILL_UI } from "@/lib/sila/bill-ui";
 import { billIssuedOnce } from "@/lib/sila/bills";
+import { docIn } from "@/lib/sila/rows";
 
 // the originals issued, in words as a bill states them
 
@@ -112,7 +113,7 @@ export function BlFields({ f, set, s, st, readOnly, titleFixed }: { f: BlForm; s
   // the shipper's invoice (and its packing list, where the invoice doesn't stand for one) came in after the draft was
   // started: their lines, on request
   const fromDocs = readOnly ? [] : blDraft(st, s, f.issuer).goods.filter((g) => g.packages > 0);
-  const listed = s.checklist.some((i) => i.type === "PL" && !!i.doc);
+  const listed = s.checklist.some((i) => i.type === "PL" && docIn(i));
   const blank = f.goods.every((g) => !g.packages && !g.grossKg);
   return (
     <fieldset disabled={readOnly} className="space-y-5">

@@ -29,6 +29,7 @@ import { SUBMIT_UI } from "@/lib/sila/doc-ui";
 import { UI } from "@/lib/sila/ui-words";
 import { kgIn, listIn } from "@/lib/i18n";
 import { originalsRecord } from "@/lib/sila/bills";
+import { rowDoc, rowDocId, sentBack } from "@/lib/sila/rows";
 
 const FLAW: Record<string, string> = { INV: "hs", PL: "weight" };
 
@@ -125,7 +126,7 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
 
   return (
     <>
-      <Modal open={!sign} onClose={onClose} wide={LIVE && phase === "read" ? autofillWidth(auto) : false} title={<>{it.state === "needs_correction" ? say(SUBMIT_UI.sendACorrection) : !isOpen(it) && it.type === "LC" && me.org.kind === "bank" ? say(SUBMIT_UI.sendAnAmendment) : !isOpen(it) ? say(SUBMIT_UI.sendACorrectedVersion) : say(SUBMIT_UI.submit)} · {L(it.label)}</>}
+      <Modal open={!sign} onClose={onClose} wide={LIVE && phase === "read" ? autofillWidth(auto) : false} title={<>{sentBack(it) ? say(SUBMIT_UI.sendACorrection) : !isOpen(it) && it.type === "LC" && me.org.kind === "bank" ? say(SUBMIT_UI.sendAnAmendment) : !isOpen(it) ? say(SUBMIT_UI.sendACorrectedVersion) : say(SUBMIT_UI.submit)} · {L(it.label)}</>}
         footer={phase === "read" ? <>
           {entryWrong && <span className="me-auto self-center text-[12px] text-muted">{entryWrong}</span>}
           <button onClick={onClose} className={btn.ghost}>{say(UI.cancel)}</button>
@@ -162,7 +163,7 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
                   // (an amendment starts from the credit in force, never from an amendment not accepted; while one
                   // waits for the beneficiary, its correction starts from it, D438)
                   // (a corrected version, asked for or of the sender's own accord, starts from the one it replaces)
-                  const was = it.type === "LC" && !isOpen(it) && it.doc ? amendmentWaiting(me.st, s) ?? creditDoc(me.st, s) ?? me.st.docs[it.doc] : (it.state === "needs_correction" || !isOpen(it)) && it.doc ? me.st.docs[it.doc] : it.question && it.type !== "OTHER" ? docOf(me.st, s, it.type) : undefined;
+                  const was = it.type === "LC" && !isOpen(it) && rowDocId(it) ? amendmentWaiting(me.st, s) ?? creditDoc(me.st, s) ?? rowDoc(me.st, it) : (sentBack(it) || !isOpen(it)) && rowDocId(it) ? rowDoc(me.st, it) : it.question && it.type !== "OTHER" ? docOf(me.st, s, it.type) : undefined;
                   const { file: f, up } = await uploadChosen(fs), start = was ? fromPrevious(startEntry(it.type, s, me.st, me.org.id, it.rule), was) : startEntry(it.type, s, me.st, me.org.id, it.rule);
                   auto.begin(f, up.sha256, it.type);
                   setFile(up); setEntered(start); setPhase("read");

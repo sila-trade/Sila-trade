@@ -14,6 +14,7 @@ import { givenOnWords } from "./screening-words";
 import { advanceCard } from "./own-cards";
 import { type Actor, canAnswerOrderChange, canConfirmPayment, canSetCollectionTerms, messageable, verifiedAsSupplier } from "./policy";
 import type { Org, Shipment, State } from "./types";
+import { docIn } from "./rows";
 
 // A party's page cards (party-screen.tsx and its parts) that say where the file stands, as one reader sees them. The
 // screens lay them out with their forms and decide nothing; the walks read the same with the page (file-page.ts).
@@ -30,9 +31,9 @@ export function partyAdvanceCard(st: State, s: Shipment, a: Actor, inStep: boole
   // (once confirmed, one line)
   if (s.advanceReceived) return { line: w.confirmed! };
   if (!canConfirmPayment(st, s, a) || inStep) return undefined;
-  const sent = s.checklist.find((i) => i.type === "SETTLE" && i.rule === "P-SETTLE" && !!i.doc);
+  const sent = s.checklist.find((i) => i.type === "SETTLE" && i.rule === "P-SETTLE" && docIn(i));
   // (the importer pays against the proforma: until it is in, that is what the seller sends first)
-  if (!sent && s.checklist.some((i) => i.rule === "P-PROFORMA" && !i.doc)) return undefined;
+  if (!sent && s.checklist.some((i) => i.rule === "P-PROFORMA" && !docIn(i))) return undefined;
   return { title: w.title, line: w.where, ask: w.askReceived };
 }
 export type PartyAdvanceCard = NonNullable<ReturnType<typeof partyAdvanceCard>>;

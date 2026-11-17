@@ -12,6 +12,7 @@ import { guaranteeKeeps, onImporterSide, partDone } from "./policy";
 import type { Doc, Me, Shipment, Stage, State } from "./types";
 import { stepTone } from "./plan";
 import { eblHolderOf, eblOf } from "./bills";
+import { sentBack } from "./rows";
 
 // A list of the reader's shipment files (table.tsx ShipmentTable), as data: which are still open and which in the
 // archive, the tabs by stage with their counts, and the order. The list lays it out, searches it and decides nothing.
@@ -66,7 +67,7 @@ export function fileBadge(st: Pick<State, "orgs" | "docs" | "bankSets">, s: Ship
     if (s.cancelled) return { tone: "neutral", text: BITS_UI.cancelled };
     // (its step first: a draft dishonoured at maturity is the seller's to act on after the goods are released)
     const tone = stepTone(s, part, now);
-    if (tone === "fix") return { tone: "bad", text: s.checklist.some((i) => i.owner === part.org.id && i.state === "needs_correction") ? BITS_UI.toCorrect : BITS_UI.needsYou };
+    if (tone === "fix") return { tone: "bad", text: s.checklist.some((i) => i.owner === part.org.id && sentBack(i)) ? BITS_UI.toCorrect : BITS_UI.needsYou };
     if (tone === "do") return { tone: "warn", text: BITS_UI.needsYou };
     if (isReleased(s)) return { tone: "ok", text: BITS_UI.done };
     return partDone(s, part.org.id) ? { tone: "ok", text: BITS_UI.documentsSent } : { tone: "neutral", text: BITS_UI.nothingNeededNow };
@@ -88,7 +89,7 @@ export function fileRow(st: Pick<State, "orgs" | "docs" | "bankSets">, s: Shipme
     from: { org: from || undefined, place: leavesFrom(s) }, to: { org: s.importer, place: POSTS[s.post].name },
     // (as the file's stage counts it: a document with the importer this party wasn't sent, or one a bank refused in
     // the seller's presentation, isn't this file's problem here)
-    checked: { done, total, bad: s.checklist.some((i) => i.state === "needs_correction" && !i.held && !i.bankReturn) },
+    checked: { done, total, bad: s.checklist.some((i) => sentBack(i) && !i.held && !i.bankReturn) },
     at: s.eta,
   };
 }

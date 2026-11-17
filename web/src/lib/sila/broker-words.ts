@@ -5,6 +5,7 @@ import { ARCHIVED, docOn, itemsNamed } from "./catalog";
 import { agentOf, cmpDate, isActionable, isOpen, owedNow, stage } from "./engine";
 import { docsWithBank } from "./bank";
 import type { Mandate, Me, Shipment, Stage, State } from "./types";
+import { sentBack } from "./rows";
 
 // What the broker's declaration sheet says (broker/declaration/page.tsx): where the declaration stands and who acts next,
 // what holds it, and the filing package, as functions of the file and of who reads it (the owner, 5 November: every
@@ -109,7 +110,7 @@ export function brokerNextStep(s: Shipment, st: State, me: string, now = Date.no
   // (held by a body's ban: that body lifts it, nothing on the file to fix)
   if (k === "held") return { text: b("Held: a body's ban covers the goods", "موقوفة: يشمل حظرُ جهةٍ البضاعة"), tone: "bad" };
   if (k === "problems") {
-    const it = s.checklist.find((i) => i.state === "needs_correction");
+    const it = s.checklist.find((i) => sentBack(i));
     const who = it ? st.orgs[it.owner]?.short : undefined;
     return { text: it ? b(`${docOn(s, it.type, "short").en} to fix · ${who?.en ?? ""}`, `${docOn(s, it.type, "short").ar} للتصحيح · ${who?.ar ?? ""}`) : b("A check failed", "فحص لم ينجح"), tone: "bad" };
   }

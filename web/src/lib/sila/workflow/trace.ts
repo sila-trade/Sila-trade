@@ -4,6 +4,7 @@ import { permitsFirst } from "../process";
 import { BANK_ACTS, type Shipment, type State } from "../types";
 import { readyTitle } from "../titles";
 import { guaranteeOf, originalsReceived, telexRelease } from "../bills";
+import { docIn, rowDocId } from "../rows";
 
 /**
  * What a file shows has happened, as the events the orders (flows.ts) are written in. Read from the state at a moment;
@@ -43,19 +44,19 @@ export function observe(st: Pick<State, "requests" | "notices" | "bankSets" | "d
       if (shipping.includes(i)) e.add("asked:seller-docs");
       if (transport(i.type)) e.add(`asked:transport@${role(i.owner)}`);
     }
-    if (i.doc) e.add(`in:${i.type}`);
+    if (rowDocId(i)) e.add(`in:${i.type}`);
   }
-  if (shipping.length && shipping.every((i) => !!i.doc)) e.add("in:seller-docs");
+  if (shipping.length && shipping.every((i) => docIn(i))) e.add("in:seller-docs");
   // the documents a credit calls for, the transport document aside: a presentation waits for them, never for a document
   // of the seller's the credit doesn't call for (a regulatory paper that comes later; the walks after D526)
   if (s.payment === "lc") { const calls = callsOnFile(st, s).filter((c) => !transport(c.type) && (!c.item || c.item.owner === s.exporter));
-    if (calls.length && calls.every((c) => !!c.item?.doc || !!c.doc)) e.add("in:credit-docs"); }
-  if (s.checklist.some((i) => transport(i.type) && !!i.doc)) e.add("in:transport");
-  if (permitsFirst(s).every((i) => !!i.doc)) e.add("in:permits-first");
+    if (calls.length && calls.every((c) => docIn(c.item) || !!c.doc)) e.add("in:credit-docs"); }
+  if (s.checklist.some((i) => transport(i.type) && docIn(i))) e.add("in:transport");
+  if (permitsFirst(s).every((i) => docIn(i))) e.add("in:permits-first");
   if (s.bank) e.add("bank:named");
   if (s.collecting?.answer === "accepted" && s.collecting.org === s.bank) e.add("bank:taken");
   if (s.checklist.some((i) => i.type === "LC" && i.owner !== s.importer)) e.add("credit:asked");
-  if (s.checklist.some((i) => i.type === "LC" && !!i.doc)) e.add("credit:in");
+  if (s.checklist.some((i) => i.type === "LC" && docIn(i))) e.add("credit:in");
   if (s.advanceReceived) e.add("advance:received");
   // the buyer has paid, by its own word: its bank's transfer confirmation may never come (the owner, 1 November)
   if (s.advanceSent) e.add("advance:said");

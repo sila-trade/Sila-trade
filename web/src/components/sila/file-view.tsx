@@ -71,6 +71,7 @@ import { UI, APPOINTMENT } from "@/lib/sila/ui-words";
 import { listIn } from "@/lib/i18n";
 import { versionWords } from "@/lib/sila/doc-words";
 import { billStage, telexRelease } from "@/lib/sila/bills";
+import { docIn, rowDoc, rowDocId } from "@/lib/sila/rows";
 
 /** The file's identity: back link, number, goods, stage and route, then the stage tracker. Kept short so the tabs sit high. */
 export function FileHeader({ s, me, back, actions }: { s: Shipment; me?: Me; back?: { href: string; label: React.ReactNode }; actions?: React.ReactNode }) {
@@ -338,10 +339,10 @@ function Facts({ s, me, card }: { s: Shipment; me: Me; card?: FactsCard }) {
   const say = useSay();
   const mono = (v?: string) => v ? <span className="ltr font-mono">{v}</span> : null;
   // a reference shows once the document that carries it is in the file, not before
-  const sent = (...types: DocType[]) => s.checklist.some((i) => types.includes(i.type) && !!i.doc);
+  const sent = (...types: DocType[]) => s.checklist.some((i) => types.includes(i.type) && docIn(i));
   const pay = paymentOf(s);
-  const blItem = s.checklist.find((i) => isBill(i.type) && i.doc);
-  const blDoc = blItem ? me.st.docs[blItem.doc!] : undefined;
+  const blItem = s.checklist.find((i) => isBill(i.type) && rowDocId(i));
+  const blDoc = blItem ? rowDoc(me.st, blItem) : undefined;
   // the letter of credit, as its copy in the file states it
   const credit = creditOf(me.st, s), f = card ?? factsCard(me.st, s, me.org.id, me.actor);
   const [dates, setDates] = useState(false);
@@ -686,7 +687,7 @@ function DetailsModal({ s, me, onClose, only }: { s: Shipment; me: Me; onClose: 
   const supplierFixed = !untouched(s, s.exporter), forwarderFixed = !!s.forwarder && !untouched(s, s.forwarder);
   // by sea or air, the agent at arrival who issues the delivery order, until it has sent something
   const [agent, setAgent] = useState<string | NewParty | undefined>(s.agent);
-  const agentFixed = !!s.agent && s.checklist.some((i) => i.owner === s.agent && i.type === "DO" && !!i.doc);
+  const agentFixed = !!s.agent && s.checklist.some((i) => i.owner === s.agent && i.type === "DO" && docIn(i));
   const agentChanged = hasAgent(s.mode) && !agentFixed && !!agent && agent !== s.agent;
   // the delivery terms, if the deal changed: the rule, and its place where the contract names one (E and F terms in the
   // country the goods leave, C and D terms in Kuwait)
@@ -697,7 +698,7 @@ function DetailsModal({ s, me, onClose, only }: { s: Shipment; me: Me; onClose: 
   const termsChanged = !!terms.rule && (terms.rule !== was.rule || (!!terms.place && terms.place.code !== s.termsCode));
   // by sea, the bill of lading the buyer and seller agreed, until it is issued
   const [bill, setBill] = useState<BlKind | "">(s.billKind ?? "");
-  const billFixed = !!billRow(s)?.doc || billStage(s) === "issued";
+  const billFixed = docIn(billRow(s)) || billStage(s) === "issued";
   // how the goods travel, until the transport document is in (under a credit already in, the credit states it)
   const [way, setWay] = useState({ mode: s.mode as Mode, post: s.post, bulk: !!s.bulk, multimodal: !!s.multimodal });
   const wayFixed = shipped(s) || billStage(s) === "issued" ? say(FILE_UI.theTransportDocumentIsIn)
@@ -716,7 +717,7 @@ function DetailsModal({ s, me, onClose, only }: { s: Shipment; me: Me; onClose: 
   const [telex, setTelex] = useState(telexRelease(s));
   const telexOpen = way.mode === "sea" && (bill || "paper") === "paper" && !!f.payment && f.payment !== "lc" && f.payment !== "cad" && !billFixed;
   // under a letter of credit, a further shipment under one already issued to this supplier, while this file's own isn't in
-  const draws = !s.drawnUnder && !s.checklist.some((i) => i.type === "LC" && !!i.doc) && me.org.id === s.importer ? creditsToDraw(st, s.importer, s.exporter).filter((x) => x.file !== s.id) : [];
+  const draws = !s.drawnUnder && !s.checklist.some((i) => i.type === "LC" && docIn(i)) && me.org.id === s.importer ? creditsToDraw(st, s.importer, s.exporter).filter((x) => x.file !== s.id) : [];
   const [credit, setCredit] = useState("");
   const save = async () => {
     if (codesOnly) { if (recoded) correctDetails(me.actor, s.id, { codes: f.codes }); onClose(); return; }
@@ -889,7 +890,7 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
   // a link to one document on the file (?doc= its id, or the type of the checklist's document) opens it
   const [viewDoc, setViewDoc] = useState<string | null>(() => {
     const d = typeof window === "undefined" ? "" : new URLSearchParams(window.location.search).get("doc") ?? "";
-    return !d ? null : me.st.docs[d] ? d : [...s.docs, ...s.checklist.map((i) => i.doc)].find((x) => x && me.st.docs[x]?.type === d) ?? null;
+    return !d ? null : me.st.docs[d] ? d : [...s.docs, ...s.checklist.map((i) => rowDocId(i))].find((x) => x && me.st.docs[x]?.type === d) ?? null;
   });
   const [returnKey, setReturnKey] = useState<string | null>(null);
   const [reason, setReason] = useState("");

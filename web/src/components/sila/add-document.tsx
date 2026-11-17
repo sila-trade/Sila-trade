@@ -23,6 +23,7 @@ import { lawRequires } from "@/lib/sila/agency";
 import { sharedWithWords } from "@/lib/sila/file-words";
 import { ADD_DOC_UI } from "@/lib/sila/doc-ui";
 import { UI } from "@/lib/sila/ui-words";
+import { sentBack } from "@/lib/sila/rows";
 
 
 /**
@@ -86,7 +87,7 @@ export function AddDocument({ s, me, open, onClose, onSubmit, replace, send }: {
                           ? <span className="basis-full text-[12px] text-muted">{L(submitWhy(me.st, s, me.actor, it)!)}</span>
                           : <>
                             <button onClick={() => { close(); onSubmit(it.key); }} className={cx(submitOpen(me.st, s, me.actor, it).length ? btn.secondary : btn.primary, "px-3 py-1.5 text-[12.5px]")}>
-                              {it.state === "needs_correction" ? say(ADD_DOC_UI.sendACorrection) : say(ADD_DOC_UI.submit)}
+                              {sentBack(it) ? say(ADD_DOC_UI.sendACorrection) : say(ADD_DOC_UI.submit)}
                             </button>
                             {/* what it usually waits for: sending it now is the sender's call */}
                             {submitOpen(me.st, s, me.actor, it)[0] && <span className="basis-full text-[12px] text-muted">{L(submitOpen(me.st, s, me.actor, it)[0].reason)}</span>}

@@ -16,6 +16,7 @@ import { laterWords } from "@/lib/sila/item-words";
 const TONE = { neutral: "text-muted", warn: "text-warn", bad: "text-bad", ok: "text-ok", mark: "text-mark" } as const;
 import { pastFile as past } from "@/lib/sila/broker-words";
 import { T_CLIENT_UI } from "@/lib/sila/trade-ui";
+import { sentBack } from "@/lib/sila/rows";
 
 /** A client's files: the open ones with what each still needs, and the past ones folded away (open when nothing else is). */
 export function ClientFiles({ me, files, onSubmit }: { me: Me; files: Shipment[]; onSubmit: (file: string, key: string) => void }) {
@@ -77,7 +78,7 @@ function FileRow({ me, s, onSubmit }: { me: Me; s: Shipment; onSubmit: (file: st
                 <dd className="min-w-0">
                   <ul className="space-y-1.5">
                     {groups.get(owner)!.map((it) => {
-                      const late = isOverdue(it, now), fix = it.state === "needs_correction", wait = notYet(st, s, it, now);
+                      const late = isOverdue(it, now), fix = sentBack(it), wait = notYet(st, s, it, now);
                       return (
                         <li key={it.key} className="flex flex-wrap items-center gap-x-3 gap-y-1">
                           <span className="min-w-0 text-fg">{L(it.label)}{it.from && st.orgs[it.from] && <span className="text-muted"> · {say(issuedByWords(st.orgs[it.from].short))}</span>}</span>

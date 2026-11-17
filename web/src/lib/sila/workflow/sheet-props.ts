@@ -5,6 +5,7 @@ import { refusals } from "../refuse";
 import { declarationGaps, gapsSaid, sheetRows } from "../filing";
 import { goodsLines, isAsk } from "../engine";
 import type { Shipment, State } from "../types";
+import { docIn, rowDoc } from "../rows";
 
 const W = { L: (b: Bi) => b.en, tx: (en: string) => en, lang: "en" as const };
 
@@ -30,8 +31,8 @@ export function signableSheetFault(st: State, s: Shipment, v: State, seen: Shipm
   // sent again in answer to a question counting over the first (engine.ts oneDocOf)
   const newest = new Map<string, { number?: string; at: string }>();
   for (const it of s.checklist) {
-    if (it.type !== "INV" || !it.doc || isAsk(it) || (it.owner !== s.exporter && !s.suppliers?.includes(it.owner))) continue;
-    const doc = st.docs[it.doc], was = newest.get(it.owner);
+    if (it.type !== "INV" || !docIn(it) || isAsk(it) || (it.owner !== s.exporter && !s.suppliers?.includes(it.owner))) continue;
+    const doc = rowDoc(st, it), was = newest.get(it.owner);
     if (doc && (!was || doc.at >= was.at)) newest.set(it.owner, doc);
   }
   for (const [owner, doc] of newest) {

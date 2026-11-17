@@ -11,6 +11,7 @@ import { creditTermsCard } from "./file-page";
 import { aboutDocWords, declarationCardWords, heldByWords, nowWords, versionNote } from "./file-words";
 import { type Actor, canAskFinancing, canMarkPaid, financeable } from "./policy";
 import type { Shipment, State } from "./types";
+import { rowDoc, rowDocId } from "./rows";
 
 // The own file's other cards (file-view.tsx and its parts), as one reader on the importer's side sees them: each one's
 // words, said where the card says them. The screens lay them out with their forms and decide nothing; the walks read
@@ -56,7 +57,7 @@ export type EndingCardModel = NonNullable<ReturnType<typeof endingCard>>;
 /** Other documents (file-view.tsx DocumentsCard): those added beyond the checklist, and earlier versions. */
 export function otherDocsCard(st: State, s: Shipment, org: string, ws?: string) {
   // the checklist already lists each item's current document: here, the rest
-  const current = new Set(s.checklist.map((i) => i.doc).filter(Boolean));
+  const current = new Set(s.checklist.map((i) => rowDocId(i)).filter(Boolean));
   const docs = s.docs.filter((id) => !current.has(id)).map((id) => st.docs[id]).filter(Boolean).sort((x, y) => y.at.localeCompare(x.at));
   const canAdd = ws === "broker" || partiesOf(s).includes(org);
   if (!docs.length && !canAdd) return undefined;
@@ -81,7 +82,7 @@ export function creditRequestCard(st: State, s: Shipment, org: string) {
     asked: asked.length ? {
       title: askedByWords(s.bank ? st.orgs[s.bank]?.short ?? b("your bank", "بنككم") : b("your bank", "بنككم")),
       rows: asked.map((i) => {
-        const d = i.doc ? st.docs[i.doc] : undefined;
+        const d = rowDoc(st, i);
         return { data: { key: i.key, open: isOpen(i) }, name: docOn(s, i.type),
           line: isOpen(i) || !d ? (i.askedAt ? askedOnWords(i.askedAt) : b("Asked", "مطلوب")) : renderBi(msg("ownCards.creditRequestCard.1", { at: { date: d.at }, number: { code: d.number ? `${d.number}` : "" } })) };
       }),

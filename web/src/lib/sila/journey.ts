@@ -3,6 +3,7 @@ import { kwDay } from "../format";
 import { stageName } from "./catalog";
 import { isDeclared, shippedBy, hasArrived } from "./engine";
 import type { Shipment, State } from "./types";
+import { rowDoc } from "./rows";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
@@ -24,7 +25,7 @@ export function journeySteps(st: Pick<State, "docs">, s: Shipment, now: number):
   const shipped = shippedBy(s, now);
   // here before the arrival date: the day on the delivery order, issued once the goods are in (the day it came into the
   // file when it states none)
-  const arrivedOn = arrived && !past(s.eta) ? (() => { const o = st.docs[s.checklist.find((i) => i.type === "DO")?.doc ?? ""]; return o?.date || o?.at || s.eta; })() : s.eta;
+  const arrivedOn = arrived && !past(s.eta) ? (() => { const o = rowDoc(st, s.checklist.find((i) => i.type === "DO")); return o?.date || o?.at || s.eta; })() : s.eta;
   const steps: JourneyStep[] = [
     { label: b("Opened", "فُتح الملف"), at: s.createdAt, done: true },
     { label: shipped ? b("Shipped", "شُحنت") : past(s.etd) ? b("Due to ship", "موعد الشحن") : b("Ships", "تُشحن"), at: s.etd, done: shipped, late: !shipped && past(s.etd) },

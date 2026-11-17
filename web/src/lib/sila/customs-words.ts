@@ -4,6 +4,7 @@ import { fmtDate, fmtNum } from "../format";
 import { isDeclared, land, landIn, progress } from "./engine";
 import { HOME } from "./home";
 import type { Shipment, State } from "./types";
+import { sentBack } from "./rows";
 
 // What customs reads of a file (customs.tsx): where its documents stand, what is at stake, the value against the invoice,
 // the export declaration, as functions of the file (the owner, 5 November: every sentence about a file is a function in
@@ -14,7 +15,7 @@ const kwd = (n: number) => b(`${HOME.currency.code} ${fmtNum(Math.round(n), "en"
 
 /** Under the file's row on customs' desk: where its documents stand, and the declaration once filed. */
 export function customsNotesWords(s: Shipment): Bi[] {
-  const { done, total } = progress(s), fixing = s.checklist.filter((i) => i.state === "needs_correction").length;
+  const { done, total } = progress(s), fixing = s.checklist.filter((i) => sentBack(i)).length;
   const out: Bi[] = [];
   // what is in has passed Sila's checks, or how many are back with their senders
   if (fixing) out.push(renderBi(msg("customs.docsChecked", { done: { n: done }, total: { n: total }, fixing: { n: fixing } })));

@@ -27,6 +27,7 @@ import { stepsOf } from "./process";
 import { journeySteps } from "./journey";
 import { opens, type PageBlock } from "./page";
 import type { Shipment, State } from "./types";
+import { rowDoc, rowDocId, sentBack } from "./rows";
 
 /**
  * What a party's page on a file shows outside the cards its blocks carry (page.ts): the head of its page, the dialogs and
@@ -90,7 +91,7 @@ export function pageOpens(st: State, s: Shipment, org: string, a: Actor): PageBl
   }
   if (bankRole(s, org)) add("the bank's desk", [bankFileLine(st, s, org)]);
   // the eBL's card on the file, for every party it concerns (party-screen.tsx EblHeld)
-  const bill = s.checklist.find((i) => isBill(i.type) && i.doc), eblDoc = bill?.doc ? st.docs[bill.doc] : undefined;
+  const bill = s.checklist.find((i) => isBill(i.type) && rowDocId(i)), eblDoc = rowDoc(st, bill);
   if (isEbl(eblDoc) && onImporterSide(s, org)) add("card for the eBL", eblCardWords(st, s, eblDoc, org, eblGoesTo(st, s, a, nowIso())));
   // a party's own page on the file (party-screen.tsx): its head, and each document asked of it with its line
   const o = st.orgs[org], now = Date.parse(nowIso());
@@ -99,7 +100,7 @@ export function pageOpens(st: State, s: Shipment, org: string, a: Actor): PageBl
     add("the party's page on the file", [linkHeadWords(st, s, o, { now }), linkClosedWords(st, s, o)]);
     // (a party's page carries what it declines and its order to answer in its model: file-page.ts partyFilePage)
     if (onImporterSide(s, org)) add("the party's page on the file", declineAskedWords(st, s, org));
-    if (mine.length) add("documents asked of the party", [askedWords(st, s, o, { items: mine.length, left: mine.filter(isOpen).length, fixes: mine.filter((i) => isOpen(i) && i.state === "needs_correction").length, now }),
+    if (mine.length) add("documents asked of the party", [askedWords(st, s, o, { items: mine.length, left: mine.filter(isOpen).length, fixes: mine.filter((i) => isOpen(i) && sentBack(i)).length, now }),
       ...mine.map((i) => askedItemLine(st, s, i, o, { open: isOpen(i), now })), ...mine.filter(isOpen).map((i) => [usuallyWords(st, s, a, i, now), askedByWords(st, s, i, o.id)])]);
     // what the seller's forwarder sends for it, the originals it sends on paper, the draft bill it checks
     if (s.checklist.some((i) => sentForSeller(s, org, i))) add("documents the forwarder sends for the seller", s.checklist.filter((i) => sentForSeller(s, org, i)).map((i) => forwarderSendsLine(st, s, i)));
@@ -121,7 +122,7 @@ export function pageOpens(st: State, s: Shipment, org: string, a: Actor): PageBl
   // what this party asked of another company: in, or still asked (party-screen.tsx CameIn, RequestedByYou)
   for (const i of s.checklist.filter((x) => x.addedBy === "asked" && x.asker === org && (!!x.doc || isOpen(x)))) {
     add("documents requested by the party", requestedLine(st, i));
-    if (i.doc && !i.opened && i.state !== "needs_correction" && st.docs[i.doc]) add("documents requested by the party", cameInWords(st, s, i));
+    if (rowDocId(i) && !i.opened && !sentBack(i) && rowDoc(st, i)) add("documents requested by the party", cameInWords(st, s, i));
   }
   // the importer's (and its broker's) view of the file (file-view.tsx): the customs card's switch, the overview, the
   // broker, closing the file (its cards, the originals sent back among them, in its page model: own-page.ts)
@@ -131,7 +132,7 @@ export function pageOpens(st: State, s: Shipment, org: string, a: Actor): PageBl
     if (org === s.importer && !s.broker) add("the overview", brokerLineWords(st, s, brokerAsked(st, s)));
     if (canAmend(st, s, a)) add("closing the file", closeWords(st, s, a));
     // the checklist (checklist.tsx): each row under its document's name, and what Sila waits for its sender to confirm
-    const blDoc = billRow(s)?.doc;
+    const blDoc = rowDocId(billRow(s));
     const surrender = blDoc && holdsActiveEbl(st.docs[blDoc], org) ? blDoc : undefined;
     const list = checklistCard(st, s, org, now);
     // (and its "good to add" rows: each a rule, a record the gathering skips, its line what the row shows; an air file's

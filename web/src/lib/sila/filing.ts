@@ -15,6 +15,7 @@ import type { Doc, DocType, Line, Org, Shipment, State } from "./types";
 import { dutyEstimate, FX_CBK, hasRate, lineOf, ratesAsOf, toKwd, type Who } from "./tariff";
 import { customsValue, valueUplift, type ValuePart } from "./value";
 import { draftBill, isSilaBill } from "./bills";
+import { docIn, rowDoc, rowDocId } from "./rows";
 
 /** One value of the declaration, with the checked document it comes from. `id` marks real identifiers (set in mono). */
 export type SheetRow = { k: string; v: string; from?: Doc; id?: boolean; group: SheetGroup };
@@ -70,7 +71,7 @@ export function dutyOnFiling(st: State, s: Shipment): Bi {
  */
 export function makers(st: State, s: Shipment): (l: Pick<Line, "part">, at?: number) => Who {
   const day = new Date(clock()).toISOString().slice(0, 10), name = (o?: string) => (o ? st.orgs[o]?.name.en : undefined);
-  const asked = new Set(s.checklist.filter(isAsk).map((i) => i.doc));
+  const asked = new Set(s.checklist.filter(isAsk).map((i) => rowDocId(i)));
   const certs = currentDocs(st, s).filter((id) => !asked.has(id)).map((id) => st.docs[id]).filter((d): d is Doc => d?.type === "COO");
   const one = suppliersOf(s).length < 2;
   // (a line's invoice: its part where it carries one, an importer's line standing in for an invoice not in yet; else by
@@ -80,8 +81,8 @@ export function makers(st: State, s: Shipment): (l: Pick<Line, "part">, at?: num
   return (l, at) => {
     const part = l.part && l.part > 1 ? l.part : partAt(at);
     const seller = part ? invs.find((i) => i.part === part)?.owner ?? s.exporter : s.exporter;
-    const row = s.checklist.find((i) => i.type === "COO" && (i.part ?? 1) === (part ?? 1) && !!i.doc && !i.question && !isAsk(i));
-    const coo = (row ? st.docs[row.doc!] : undefined) ?? certs.find((d) => d.submittedBy === seller) ?? (one ? certs[0] : undefined);
+    const row = s.checklist.find((i) => i.type === "COO" && (i.part ?? 1) === (part ?? 1) && docIn(i) && !i.question && !isAsk(i));
+    const coo = (row ? rowDoc(st, row) : undefined) ?? certs.find((d) => d.submittedBy === seller) ?? (one ? certs[0] : undefined);
     return { names: [coo?.producer ? name(coo.producer) : coo?.producerName, name(seller)].filter((x): x is string => !!x), day };
   };
 }
@@ -472,7 +473,7 @@ export function filingDocs(st: State, s: Shipment): Doc[] {
   const seen = new Set<string>();
   const out: Doc[] = [];
   for (const i of s.checklist) {
-    const d = i.doc ? st.docs[i.doc] : undefined;
+    const d = rowDoc(st, i);
     if (!d || seen.has(d.id) || d.type === "DECL" || d.type === "CHECKREP" || !govNeeds(st, s, CUSTOMS, d.id)) continue;
     const newest = !i.question ? docOf(st, s, d.type) : undefined;
     if (newest && newest.id !== d.id && s.checklist.some((x) => x.question && x.doc === newest.id)) continue;

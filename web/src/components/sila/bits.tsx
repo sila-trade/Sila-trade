@@ -21,6 +21,7 @@ import { HOME } from "@/lib/sila/home";
 import { roleOn } from "@/lib/sila/parties-card";
 import { journeySteps } from "@/lib/sila/journey";
 import { BITS_UI } from "@/lib/sila/shell-ui";
+import { rowChecked, rowStage, sentBack, toSend } from "@/lib/sila/rows";
 
 // A clock that ticks once a minute, so renders stay pure (React compiler) and "overdue" stays current.
 const minute = () => Math.floor(Date.now() / 60_000) * 60_000;
@@ -176,27 +177,27 @@ export function ItemBadge({ it, arrives, quiet }: { it: ChecklistItem; arrives?:
   const { L } = useT();
   const say = useSay();
   const now = useNow();
-  if (isOverdue(it, now) && it.state === "to_submit") return <Badge tone={OVERDUE.tone}>{L(OVERDUE.label)}</Badge>;
+  if (isOverdue(it, now) && toSend(it)) return <Badge tone={OVERDUE.tone}>{L(OVERDUE.label)}</Badge>;
   // customs (given the arrival date): a document not in yet is missing, except the delivery order, which the shipping
   // agent only issues once the goods land, and an agency's release, given on the declaration
-  if (arrives && it.state === "to_submit") return gateOf(it) === "release"
+  if (arrives && toSend(it)) return gateOf(it) === "release"
     ? <Badge tone="neutral">{say(BITS_UI.afterTheDeclaration)}</Badge>
     : it.type === "DO" && new Date(arrives).getTime() > now
       ? <Badge tone="neutral">{say(BITS_UI.afterArrival)}</Badge>
       : <Badge tone="warn">{say(BITS_UI.notInYet)}</Badge>;
   // `quiet`: where a heading or the row's own button already says it's still to come, only a real status shows
-  if (quiet && it.state === "to_submit") return null;
+  if (quiet && toSend(it)) return null;
   // a credit in force with an amendment asked of its bank: it stands as issued until an amendment is accepted
   if (it.amendAsked) return <Badge tone="warn">{say(BITS_UI.amendmentAsked)}</Badge>;
   // sent back by someone (the importer, the broker, the bank) rather than flagged by a check: say so (a credit is
   // amended, never corrected)
-  if (it.state === "needs_correction" && it.returnedBy) return it.type === "LC" ? <Badge tone="warn">{say(BITS_UI.amendmentAsked)}</Badge> : <Badge tone="bad">{say(BITS_UI.returnedForCorrection)}</Badge>;
+  if (sentBack(it) && it.returnedBy) return it.type === "LC" ? <Badge tone="warn">{say(BITS_UI.amendmentAsked)}</Badge> : <Badge tone="bad">{say(BITS_UI.returnedForCorrection)}</Badge>;
   // a bank's own paper (the credit it issued) isn't Sila's to check: it is in, as the bank issued it
-  if (it.state === "checked" && BANK_DOCS.includes(it.type)) return <span className="text-[12px] text-muted">{say(BITS_UI.in)}</span>;
+  if (rowChecked(it) && BANK_DOCS.includes(it.type)) return <span className="text-[12px] text-muted">{say(BITS_UI.in)}</span>;
   // nor a document asked beyond the checklist: no check reads it, it is received (the owner, 9 November)
-  if (it.state === "checked" && isAsk(it)) return <span className="text-[12px] text-muted">{say(BITS_UI.received)}</span>;
+  if (rowChecked(it) && isAsk(it)) return <span className="text-[12px] text-muted">{say(BITS_UI.received)}</span>;
   // an agency's release applied for: with the agency now, not waiting to be submitted
-  return <Badge tone={ITEM_STATE[it.state].tone}>{L(ITEM_STATE[it.state].label)}</Badge>;
+  return <Badge tone={ITEM_STATE[rowStage(it)].tone}>{L(ITEM_STATE[rowStage(it)].label)}</Badge>;
 }
 
 // where a credit's latest amendment stands (doc-words.ts)

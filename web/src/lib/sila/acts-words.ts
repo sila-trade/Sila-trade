@@ -5,6 +5,7 @@ import { creditOf } from "./bank";
 import { partAr } from "./parties";
 import type { Doc, Shipment, State } from "./types";
 import { surrenderAsk } from "./bills";
+import { docIn, rowDoc } from "./rows";
 
 // What the cards for a file's single acts say (surrender.tsx, credit-cancel.tsx, financing.tsx, advance-payment.tsx):
 // where each stands and the act's title, as functions of the file and of who reads it (the owner, 5 November: every
@@ -86,7 +87,7 @@ export function financingWords(st: Pick<State, "orgs">, s: Shipment, viewer?: st
 /** Payment in advance (advance-payment.tsx): the buyer says it has paid, and the seller confirms the money arrived. */
 export function advanceWords(st: Pick<State, "orgs" | "docs">, s: Shipment) {
   const seller = short(st, s.exporter, b("the supplier", "المورد")), imp = short(st, s.importer, b("the importer", "المستورد"));
-  const sent = s.checklist.find((i) => i.type === "SETTLE" && i.rule === "P-SETTLE" && !!i.doc), d = sent ? st.docs[sent.doc!] : undefined;
+  const sent = s.checklist.find((i) => i.type === "SETTLE" && i.rule === "P-SETTLE" && docIn(i)), d = sent ? rowDoc(st, sent) : undefined;
   const after = b("Confirm once the money is in your account: you are then asked for your shipping documents.", "أكّدوا بعد وصول المبلغ إلى حسابكم، ثم تُطلب منكم مستندات الشحن.");
   return {
     paid: renderBi(msg("acts.advanceWords.1", { seller: { text: seller } })),

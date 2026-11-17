@@ -9,6 +9,7 @@ import type { BankSet, ChecklistItem, ClearanceBy, Doc, DocType, Financing, Mode
 import { advancePending, BEFORE_PAYMENT, bankOpen, docsWithBank, proformaPending } from "./bank";
 import { choicesOf, holds, ORDERS } from "./workflow/flows";
 import { telexRelease } from "./bills";
+import { rowDocId } from "./rows";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
@@ -238,7 +239,7 @@ export function stepsOf(s: Shipment, now: number, creditIn = true, sets: Pick<Ba
   // the importer read the day the waybill came in, its broker, not sent it yet, the day on board, run L3 on Test; D445)
   if (docs) for (const x of steps) {
     if (x.key === "shipping" && s.etd) continue;
-    const last = x.state === "done" ? x.items.map((i) => (i.doc ? docs[i.doc]?.at : undefined) ?? sentAt(i)).filter((t): t is string => !!t).sort().at(-1) : undefined;
+    const last = x.state === "done" ? x.items.map((i) => (rowDocId(i) ? docs[rowDocId(i)!]?.at : undefined) ?? sentAt(i)).filter((t): t is string => !!t).sort().at(-1) : undefined;
     if (last) x.when = last;
   }
   const arranged = inFileOrder(s, arrange(s, steps));

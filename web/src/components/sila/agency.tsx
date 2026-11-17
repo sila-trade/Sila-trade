@@ -32,6 +32,7 @@ import { agencyRowCard } from "@/lib/sila/agency-page";
 import { AG_SCREEN_UI } from "@/lib/sila/agency-ui";
 import { UI } from "@/lib/sila/ui-words";
 import { AG_DATA_UI } from "@/lib/sila/agency-ui";
+import { rowDoc, rowDocId } from "@/lib/sila/rows";
 
 export { agencyLive, releaseOf } from "@/lib/sila/agency";
 
@@ -353,7 +354,7 @@ export function AgencyReview({ s, me }: { s: Shipment; me: Me }) {
   const decision = end.find((x) => x.id === `decision:${body}`), hold = end.find((x) => x.id === `hold:${body}`);
   const call = suggestPath(st, s, me.org);
   const plans = (agencyScope(me.org)?.paths.length ?? 0) > 0;
-  const yours = s.checklist.filter((i) => i.doc && seesDoc(st, s, me.org.id, i.doc)).map((i) => docOn(s, i.type));
+  const yours = s.checklist.filter((i) => rowDocId(i) && seesDoc(st, s, me.org.id, rowDocId(i)!)).map((i) => docOn(s, i.type));
   const rec = decision?.state === "done" ? decision.rec : undefined;
   return (
     <div className="space-y-6">
@@ -394,8 +395,8 @@ export function AgencyGoods({ s, me }: { s: Shipment; me: Me }) {
   const { L, lang } = useT();
   const say = useSay();
   const lines = agencyLines(me.st, s, me.org);
-  const pl = s.checklist.find((i) => i.type === "PL" && i.doc);
-  const plLines = pl ? me.st.docs[pl.doc!]?.lines ?? [] : [];
+  const pl = s.checklist.find((i) => i.type === "PL" && rowDocId(i));
+  const plLines = pl ? rowDoc(me.st, pl)?.lines ?? [] : [];
   return (
     <Card>
       <CardHeader title={say(AG_SCREEN_UI.goodsForYourRelease)} count={lines.length} />

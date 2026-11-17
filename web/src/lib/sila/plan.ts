@@ -28,6 +28,7 @@ import { issueDeliveryWords } from "./sheet-words";
 import { underLead } from "./file-page";
 import { pageNames, pageSeen, pageThings } from "./page";
 import { leftToSay } from "./workflow/text-props";
+import { docIn, rowDoc, rowDocId, sentBack, toSend } from "./rows";
 
 // Every party's next step on a file, worked out from the file alone: the screens show it, the e-mails and lists can use
 // it, and the server tests it for every party at every stage.
@@ -84,7 +85,7 @@ export const onlyArrivalDate = (x: Blocker | undefined) => x?.code === "do_befor
 
 /** A document in that `actor` may still send a corrected version of, of its own accord (procedure.ts: correctsOwn). */
 export const correctable = (st: State, s: Shipment, actor: Actor, it: ChecklistItem) =>
-  !isOpen(it) && !!it.doc && !refusals(submitBlockers(st, s, actor, it)).length;
+  !isOpen(it) && docIn(it) && !refusals(submitBlockers(st, s, actor, it)).length;
 
 /**
  * What is still open before this item (procedure.ts flags): what it is made from isn't in, the declaration isn't filed
@@ -211,7 +212,7 @@ function asksOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Ask[]
     // sent back for correction: on the importer's side, by it, its broker or Sila's checks; a bank's refusal in a
     // presentation, by the bank (the importer's step says the bank refused them). A credit is amended, never corrected,
     // below; an eBL is amended by its issuer in place
-    if (i.state === "needs_correction" && i.type !== "LC" && !(i.doc && isEbl(st.docs[i.doc])) && (i.bankReturn ? i.bankReturn === mine : importerSide)) {
+    if (sentBack(i) && i.type !== "LC" && !(rowDocId(i) && isEbl(rowDoc(st, i))) && (i.bankReturn ? i.bankReturn === mine : importerSide)) {
       const reason = i.reason ? L(i.reason).replace(/[.\s]+$/, "") : "";
       add(i.returnedAt, inLang(tx, msg("lead.asksOf.5", { who: { code: `${who}` }, the: { text: { en: the, ar: label } } })),
         `${reason ? inLang(tx, msg("lead.asksOf.6", { reason: { code: `${reason}` } })) : ""} ${inLang(tx, msg("lead.asksOf.7"))}`,
@@ -219,14 +220,14 @@ function asksOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Ask[]
       continue;
     }
     // asked by this party, beyond what the rules ask
-    if (i.state === "to_submit" && (i.asker === mine || (i.addedBy === "bank" && i.askedBy === mine)))
+    if (toSend(i) && (i.asker === mine || (i.addedBy === "bank" && i.askedBy === mine)))
       add(i.askedAt, inLang(tx, msg("lead.asksOf.8", { who: { code: `${who}` }, the: { text: { en: the, ar: label } } })),
         inLang(tx, msg("lead.asksOf.9", { part2: { code: `${i.askedAt ? ` ${onDay(i.askedAt)}` : ""}` } })),
         on(i.askedAt, "asked", "طُلب"), i.owner, has(label, tokenOf(i.owner)));
   }
   // the order, until the supplier answers it: the file moves on once it accepts
   // (the importer's own: its broker's step doesn't wait on it)
-  if (mine === s.importer && !orderOf(s) && !s.shippedAtOpening && st.orgs[s.exporter] && !s.checklist.some((i) => i.owner === s.exporter && !!i.doc)) {
+  if (mine === s.importer && !orderOf(s) && !s.shippedAtOpening && st.orgs[s.exporter] && !s.checklist.some((i) => i.owner === s.exporter && docIn(i))) {
     const order = inLang(tx, msg("lead.asksOf.10"));
     add(s.createdAt, inLang(tx, msg("lead.asksOf.11", { name: { code: `${name(s.exporter)}` }, order: { code: `${order}` } })),
       inLang(tx, msg("lead.asksOf.12", { onDay: { code: `${onDay(s.createdAt)}` } })),
@@ -242,7 +243,7 @@ function asksOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Ask[]
         on(lc.amendAsked.at, "asked", "طُلب"), lc.owner, (t) => /amend|تعديل/i.test(t));
     }
     // the letter of credit it asked its bank for, not issued yet
-    const credit = s.payment === "lc" ? s.checklist.find((i) => i.type === "LC" && i.owner !== mine && i.state === "to_submit") : undefined;
+    const credit = s.payment === "lc" ? s.checklist.find((i) => i.type === "LC" && i.owner !== mine && toSend(i)) : undefined;
     if (credit && s.bank && credit.owner === s.bank) {
       const bank = name(s.bank), asked = (st.requests ?? []).filter((r) => r.shipment === s.id && r.to === s.bank && r.keys.includes(credit.key)).map((r) => r.at).sort()[0];
       add(asked, inLang(tx, msg("lead.asksOf.16", { credit: { docType: "LC" }, bank: { code: `${bank}` } }), { s }),
@@ -300,7 +301,7 @@ function asksOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Ask[]
     }
     // its payment, marked sent or its bank's transfer confirmation sent, until the seller confirms it arrived (a file
     // still waiting on its broker says this too: before shipment, the money is what the supplier waits on)
-    const sent = s.advanceSent, transfer = s.checklist.find((i) => i.type === "SETTLE" && i.rule === "P-SETTLE" && !!i.doc), mt = transfer ? st.docs[transfer.doc!] : undefined;
+    const sent = s.advanceSent, transfer = s.checklist.find((i) => i.type === "SETTLE" && i.rule === "P-SETTLE" && docIn(i)), mt = transfer ? rowDoc(st, transfer) : undefined;
     // (the title names the supplier: the body doesn't again, D499)
     const paidWait = inLang(tx, msg("lead.asksOf.30", { name: { code: `${name(s.exporter)}` } })), seenPaid = (t: string) => /payment|paid|money|دفع|مدفوع|المبلغ/i.test(t);
     // (a transfer that differs from the proforma, in another account or currency, said here as the seller reads it: the
@@ -496,11 +497,11 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
 
   // (an eBL out for correction isn't sent again: its holder asks its issuer to amend it in place, and the steps of the
   // amendment and of the banks' side say who acts)
-  const open = s.checklist.filter((i) => isOpen(i) && !(i.state === "needs_correction" && !!i.doc && isActiveEbl(st.docs[i.doc])));
+  const open = s.checklist.filter((i) => isOpen(i) && !(sentBack(i) && docIn(i) && isActiveEbl(rowDoc(st, i))));
   // a correction of this viewer's own comes before the ones others are making; another party's correction (and its
   // reason) is the importer's and its broker's to follow, never a forwarder's, an agent's or a bank's
-  const ownFix = open.find((i) => i.state === "needs_correction" && i.owner === me.org.id);
-  const fix = ownFix ?? (isImporter || isBroker ? open.find((i) => i.state === "needs_correction") : undefined);
+  const ownFix = open.find((i) => sentBack(i) && i.owner === me.org.id);
+  const fix = ownFix ?? (isImporter || isBroker ? open.find((i) => sentBack(i)) : undefined);
   // a broker invited for this file is chosen: nothing of the importer's until they register (then their appointment, below)
   // under a credit the supplier's documents follow the credit: until it counts, only its proforma (the importer applies
   // for the credit with it)
@@ -600,7 +601,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
   // declaration can't be approved; the supplier corrects a document that misstates it, or the importer cancels the file
   const barred = (isImporter || isBroker) && !isDeclared(s) ? s.checks.find((c) => c.key === CHECK.origin && c.state === "fail" && !c.docs.length) : undefined;
   // (the document that states it: the invoice, else the certificate of origin)
-  const stating = barred && s.checklist.find((i) => (i.type === "INV" || i.type === "COO") && !!i.doc);
+  const stating = barred && s.checklist.find((i) => (i.type === "INV" || i.type === "COO") && docIn(i));
   if (barred && isImporter) return { tone: "fix", title: inLang(tx, msg("lead.planOf.40")),
     body: `${sentence(L(barred.detail))}${inLang(tx, msg("lead.planOf.41", { part2: { text: { en: stating ? doc(stating) : "a document", ar: stating ? doc(stating) : "المستندات" } }, name: { code: `${name(s.exporter)}` } }))}`,
     primary: stating ? { kind: "sheet", key: stating.key, label: inLang(tx, msg("lead.planOf.42", { doc: { code: `${doc(stating)}` } })) } : message(s.exporter), ...(stating ? { secondary: message(s.exporter) } : {}) };
@@ -698,7 +699,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     // (a document asked for that is in but not yet with whoever asked: sending it answers, below, not a question in words;
     // D258)
     const asking0 = s.customs.questions.find((q) => q.state === "open" && (!q.type || !s.checklist.some((x) => x.question === q.id
-      && (isOpen(x) || (!!x.doc && !seesDoc(st, s, q.org ?? CUSTOMS, x.doc))))));
+      && (isOpen(x) || (docIn(x) && !seesDoc(st, s, q.org ?? CUSTOMS, rowDocId(x)!))))));
     if (asking0) {
       const by = asking0.org ? name(asking0.org) : L(partyLabel(st, s, CUSTOMS)), last = asking0.thread?.[asking0.thread.length - 1];
       // a document it asked the importer for, on the importer's list: said as the request it is, by its day; the broker
@@ -739,7 +740,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
   // ---- the delivery order, when the shipping agent issues it into the file
   const dlv = s.checklist.find((i) => i.type === "DO");
   const blItem = billRow(s);
-  const bl = blItem?.doc ? st.docs[blItem.doc] : undefined;
+  const bl = rowDoc(st, blItem);
   /**
    * The importer holding an active eBL surrenders it for the delivery order: to the shipping agent at the port once it
    * is on Sila, else to the line that issued it (parties.ts surrenderee). Once the goods have arrived the goods wait on
@@ -1020,7 +1021,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
       // (needed only where the file asks for each: one added beyond its list goes to those that use it, the title
       // says who, and no line calls it needed; manual run E1, the supplier's own packing list "needed for this
       // shipment" where the invoice stood in for it under Customs Instruction 43/2024)
-      const asked = group.docs.every((id) => s.checklist.some((i) => i.doc === id));
+      const asked = group.docs.every((id) => s.checklist.some((i) => rowDocId(i) === id));
       const sendTo = (to: string[], them: string) => {
         const had = to.filter((o) => group.docs.every((id) => hadEarlier(st, s, id).includes(o)));
         const use = to.filter((o) => !had.includes(o));
@@ -1055,7 +1056,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     { const p = bankPlan(); if (p?.tone === "do") return p; }
     // delivered against the bank's shipping guarantee: once the bank has released the original bills, one goes to the
     // agent in exchange for the guarantee (a bank not on Sila: its release recorded first)
-    if (sg && !!dlv?.doc) {
+    if (sg && docIn(dlv)) {
       if (canReturnGuarantee(st, s, me.actor)) return { tone: "do", offline: true, title: inLang(tx, msg("lead.planOf.212", { anOriginal: { text: anOriginal(s) }, agentName: { code: `${agentName}` } })),
         body: inLang(tx, msg("lead.planOf.213", { owns: { text: { en: owns(sgBank), ar: sgBank } }, ref: { code: `${sg.ref}` }, part2: { text: { en: originalsReceived(s) ? "the original bills have reached you" : "the bank has released the original bills", ar: originalsReceived(s) ? "بعد أن وصلتكم أصول سند الشحن" : "بعد أن أفرج البنك عن أصول سند الشحن" } } })),
         primary: { kind: "guaranteeBack", label: inLang(tx, msg("lead.planOf.214")) }, ...(s.agent ? { secondary: message(s.agent) } : {}) };
@@ -1228,10 +1229,10 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
           // (a document another issued, the carrier's bill, is asked of its issuer in the seller's name, bankAct: the
           // seller corrects its own, and the amended copy comes from the issuer. An eBL is amended only at its holder's
           // request, the bank holding it: the seller asks once the bank has returned it, and it is reissued in place)
-          const refusedEbl = fixing.find((i) => i.owner !== s.exporter && !!i.doc && isActiveEbl(st.docs[i.doc]));
+          const refusedEbl = fixing.find((i) => i.owner !== s.exporter && docIn(i) && isActiveEbl(rowDoc(st, i)));
           const mine = fixing.filter((i) => i.owner === s.exporter), theirs = fixing.filter((i) => i.owner !== s.exporter && i !== refusedEbl);
           if (refusedEbl && !mine.length && !late) {
-            const issuer = name(refusedEbl.owner), holder = eblHolderOf(st.docs[refusedEbl.doc!])!;
+            const issuer = name(refusedEbl.owner), holder = eblHolderOf(rowDoc(st, refusedEbl))!;
             if (billAmendAsked(s)) return { tone: "wait", title: inLang(tx, msg("lead.planOf.266", { issuer: { code: `${issuer}` } })),
               body: `${what}${inLang(tx, msg("lead.planOf.267", { at: { code: `${at}` }, before: { code: `${before}` } }))}`, primary: open, secondary: message(counterpart) };
             if (holder === me.org.id) return { tone: "fix", title: inLang(tx, msg("lead.planOf.268", { issuer: { code: `${issuer}` } })),
@@ -1735,7 +1736,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
       primary: { kind: "link", href: "/trade/documents/", label: inLang(tx, msg("lead.planOf.497")) }, secondary: message(isImporter ? s.exporter : s.importer) }; }
   // shipped with no arrival date known (a transport document that states none): the importer adds it from the
   // carrier's notice, as what is due on arrival counts from it
-  const shippedIn = s.checklist.some((i) => CARRIAGE_TYPES.includes(i.type) && !!i.doc);
+  const shippedIn = s.checklist.some((i) => CARRIAGE_TYPES.includes(i.type) && docIn(i));
   if (isImporter && !s.eta && shippedIn && !isDeclared(s) && !ownFix && !mineNow.length && !s.cancelled) return { tone: "do", title: inLang(tx, msg("lead.planOf.498")),
     body: inLang(tx, msg("lead.planOf.499", { order: { docType: "DO" }, arrivalNotice: { docType: "ARRIVAL" } }), { s }),
     primary: { kind: "link", href: "#dates", label: inLang(tx, msg("lead.planOf.500")) } };
@@ -1986,7 +1987,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     if (!theirs && reusedHere(s, fix)) return { tone: "fix", title: inLang(tx, msg("lead.planOf.570", { doc: { code: `${doc(fix)}` } })), body: `${backBy(fix)}${fix.reason ? sentence(L(fix.reason)) : ""}${inLang(tx, msg("lead.planOf.571"))}`, primary: { kind: "submit", key: fix.key, label: inLang(tx, msg("lead.planOf.572")) } };
     if (!theirs) return { tone: "fix", title: inLang(tx, msg("lead.planOf.573", { doc: { code: `${doc(fix)}` } })), body: `${backBy(fix)}${fix.reason ? sentence(L(fix.reason)) : ""}${inLang(tx, msg("lead.planOf.574"))}`, primary: { kind: "submit", key: fix.key, label: inLang(tx, msg("lead.planOf.575")) } };
     // several out for correction: who corrects what, in one card
-    const fixing = open.filter((i) => i.state === "needs_correction" && i.owner !== me.org.id);
+    const fixing = open.filter((i) => sentBack(i) && i.owner !== me.org.id);
     if (fixing.length > 1) {
       const owners = [...new Set(fixing.map((i) => i.owner))];
       const join = (xs: string[]) => listIn(xs, lang === "ar" ? "ar" : "en");
@@ -2047,7 +2048,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
   // (a further shipment under a credit already issued: the bank's credit binds it already, the financing doesn't hold the
   // seller up, and its documents go under the credit)
   if (me.org.id === s.exporter && s.order?.answer === "accepted" && s.financing?.kind === "murabaha" && !s.financing.answer?.granted && !mineNow.length && !fix
-    && !s.drawnUnder && !s.checklist.some((i) => i.type === "LC" && !!i.doc))
+    && !s.drawnUnder && !s.checklist.some((i) => i.type === "LC" && docIn(i)))
     return { tone: "wait", title: inLang(tx, msg("lead.planOf.598", { owns: { text: { en: owns(name(s.importer)), ar: name(s.importer) } } })),
       body: inLang(tx, msg("lead.planOf.599", { part2: { text: { en: s.payment === "lc" ? ", and the letter of credit follows" : "", ar: s.payment === "lc" ? "، ثم يلي ذلك الاعتماد المستندي" : "" } } })),
       primary: message(counterpart) };
@@ -2058,12 +2059,12 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
   // paid in advance: the seller makes and ships once the money is in its account, and says so here (the importer's
   // transfer confirmation shows the transfer was sent; what counts is the money arriving)
   // (the transfer sent, confirming the money arrived comes before any product paper still to send: it starts the shipment)
-  const transferSent = s.checklist.find((i) => i.type === "SETTLE" && i.rule === "P-SETTLE" && !!i.doc);
+  const transferSent = s.checklist.find((i) => i.type === "SETTLE" && i.rule === "P-SETTLE" && docIn(i));
   // a transfer that differs from the proforma, said to both before the seller confirms what reached it (Sila's check
   // flags it; it holds nothing)
   const transferOff = s.checks.find((c) => c.key === "transfer" && c.state !== "pass"), differs = transferOff ? sentence(L(transferOff.detail)) : "";
   if (paymentWait && me.org.id === s.exporter && (!mineNow.length || ((!!transferSent || !!s.advanceSent) && canConfirmPayment(st, s, me.actor))) && !fix) {
-    const sent = transferSent, ref = sent ? st.docs[sent.doc!]?.number : undefined;
+    const sent = transferSent, ref = sent ? rowDoc(st, sent)?.number : undefined;
     // the money in its account is what the seller ships on: confirming it is the seller's own act, never held by a
     // document the buyer may not have (the owner, 1 November)
     const confirm: Action | undefined = canConfirmPayment(st, s, me.actor) ? { kind: "payment", act: "arrived", label: inLang(tx, msg("lead.planOf.604")) } : undefined;
@@ -2114,7 +2115,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
   if (down && !ownFix && !s.cancelled) {
     const namer = down.as === "line" || (down.as === "forwarder" && sellerCarries(s.incoterm)) ? s.exporter : s.importer;
     const empty = down.as === "forwarder" ? !s.forwarder : down.as === "line" ? !s.line : !s.agent;
-    const left = s.checklist.find((i) => isOpen(i) && !i.doc && (down.as === "agent" ? i.type === "DO" : TRANSPORT_ITEMS.includes(i.type)));
+    const left = s.checklist.find((i) => isOpen(i) && !docIn(i) && (down.as === "agent" ? i.type === "DO" : TRANSPORT_ITEMS.includes(i.type)));
     // (an eBL's line that declined: the supplier names another to issue it in Sila, as its eBL step says)
     if (empty && left && (me.org.id === namer || (down.as === "agent" && me.org.id === s.broker)) && !(down.as === "line" && s.billKind === "ebl")) {
       const why = (inLang(tx, msg("lead.planOf.857", { reason: { code: `${down.reason}` } })) + " ");
@@ -2156,12 +2157,12 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
       : inLang(tx, msg("lead.planOf.642", { incoterm: { code: `${s.incoterm}` }, sellers: { code: `${sellers()}` }, part2: { text: { en: s.mode === "air" ? "the flight" : s.mode === "land" ? "the truck and pick-up date" : "the vessel", ar: s.mode === "air" ? "الرحلة" : s.mode === "land" ? "الشاحنة وموعد الاستلام" : "السفينة" } } })),
     // (the booking's dates are what it adds here; a forwarder it booked with is named on the file instead, M143)
     primary: { kind: "dates", label: inLang(tx, msg("lead.bookCarriage.dates")) }, secondary: { kind: "details", label: inLang(tx, msg("lead.planOf.643")), only: "forwarder" } });
-  const ownCarriage = isImporter && !s.forwarder && !sellerCarries(s.incoterm) && !s.etd && mineNow.length > 0 && TRANSPORT_ITEMS.includes(mineNow[0].type) && !mineNow[0].doc && mineNow[0].state !== "needs_correction";
+  const ownCarriage = isImporter && !s.forwarder && !sellerCarries(s.incoterm) && !s.etd && mineNow.length > 0 && TRANSPORT_ITEMS.includes(mineNow[0].type) && !docIn(mineNow[0]) && !sentBack(mineNow[0]);
   if (ownCarriage) return bookCarriage();
   // booked (its dates on the file), the importer's own carrier issues the transport document once it has the goods: until
   // they are loaded, the importer gives the seller what it needs to hand them over (Incoterms 2020 B4, B10, EXW B6)
   const ownBill = isImporter && !s.forwarder && !sellerCarries(s.incoterm) && !!s.etd && kwDay(new Date(now).toISOString()) < kwDay(s.etd) && mineNow.length > 0
-    && TRANSPORT_ITEMS.includes(mineNow[0].type) && !mineNow[0].doc && mineNow[0].state !== "needs_correction";
+    && TRANSPORT_ITEMS.includes(mineNow[0].type) && !docIn(mineNow[0]) && !sentBack(mineNow[0]);
   if (ownBill) {
     const i = mineNow[0], seller = sellers(), exw = incotermOf(s.incoterm).rule === "EXW";
     return { tone: "do", offline: true,
@@ -2207,7 +2208,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     // the parties sending theirs meanwhile (a bank issues its credit; it isn't "sending" documents)
     // (the importer's appointment of its broker isn't a document it sends)
     // (nor is a transport document before the goods are loaded: the carrier issues it then)
-    const unloaded = (x: ChecklistItem) => TRANSPORT_ITEMS.includes(x.type) && !x.doc && !s.shippedAtOpening && !!s.etd && kwDay(new Date(now).toISOString()) < kwDay(s.etd);
+    const unloaded = (x: ChecklistItem) => TRANSPORT_ITEMS.includes(x.type) && !docIn(x) && !s.shippedAtOpening && !!s.etd && kwDay(new Date(now).toISOString()) < kwDay(s.etd);
     // (nor the delivery order: the agent issues it once its charges are paid and the goods' title shown, it isn't "sending" it)
     const waiting = [...new Set(othersNow.filter((x) => x.type !== "DO" && x.type !== "MANDATE" && !unloaded(x)).map((x) => x.owner))].filter((o) => st.orgs[o]?.kind !== "bank");
     const names = (ids: string[]) => listBi(ids.map((id) => ({ en: name(id), ar: name(id) })))[lang];
@@ -2218,7 +2219,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     // to it is correcting it; the rest are sending theirs)
     // (an order sent and not answered yet counts: the supplier is reading it)
     const reading = waiting.filter((o) => o === s.exporter && !orderOf(s)?.answer && !s.shippedAtOpening);
-    const fixing = waiting.filter((o) => !reading.includes(o) && othersNow.some((x) => x.owner === o && x.state === "needs_correction"));
+    const fixing = waiting.filter((o) => !reading.includes(o) && othersNow.some((x) => x.owner === o && sentBack(x)));
     const sending = waiting.filter((o) => !reading.includes(o) && !fixing.includes(o));
     const order = me.org.id === s.importer ? inLang(tx, msg("lead.asksOf.10")) : inLang(tx, msg("lead.planOf.658", { owns: { text: { en: owns(name(s.importer)), ar: name(s.importer) } } }));
     const doingNow = [
@@ -2266,7 +2267,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     }
     // what the proforma asks before shipment, and when, are its own terms as it words them: Sila names no figure
     if (i.type === "SETTLE" && advancePending(s)) {
-      const pf = st.docs[s.checklist.find((x) => x.type === "PROFORMA" && !!x.doc)?.doc ?? ""];
+      const pf = rowDoc(st, s.checklist.find((x) => x.type === "PROFORMA" && docIn(x)));
       // the proforma's own validity, where it states one, is the day to pay by (nothing else sets one)
       const within = pf?.validUntil ? (" " + inLang(tx, msg("lead.planOf.863", { validUntil: { date: pf.validUntil } }))) : "";
       // said paid already: the seller confirms what reached its account, and the transfer confirmation may still come
@@ -2342,7 +2343,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     // the importer's forwarder under E and F terms books the carriage first: the seller delivers the goods to the vessel
     // or the terminal it books, so the booking reaches the seller before the goods are loaded. The carrier issues the
     // transport document when it has the goods, and Sila takes it whenever it comes (its own date moves the departure)
-    if (me.org.id === s.forwarder && me.org.id !== s.exporter && !sellerCarries(s.incoterm) && TRANSPORT_ITEMS.includes(i.type) && i.state !== "needs_correction"
+    if (me.org.id === s.forwarder && me.org.id !== s.exporter && !sellerCarries(s.incoterm) && TRANSPORT_ITEMS.includes(i.type) && !sentBack(i)
       && (!s.etd || kwDay(new Date(now).toISOString()) < kwDay(s.etd))) return {
       tone: "do", offline: true, title: inLang(tx, msg("lead.planOf.640")),
       body: inLang(tx, msg("lead.planOf.694", { sellers: { code: `${sellers()}` }, part2: { text: { en: s.mode === "air" ? "the flight" : s.mode === "land" ? "the truck and pick-up date" : "the vessel", ar: s.mode === "air" ? "الرحلة" : s.mode === "land" ? "الشاحنة وموعد الاستلام" : "السفينة" } }, doc: { code: `${doc(i)}` }, etd: { date: s.etd } })),
@@ -2350,7 +2351,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     // the line, or a forwarder issuing its own bill, issues the transport document once it has the goods: before they are
     // loaded, it is told when (Maritime Law Art. 176; UCP 600 Art. 19–25)
     // (and the shipper booking it gets it from the carrier then)
-    if (TRANSPORT_ITEMS.includes(i.type) && i.owner === me.org.id && me.org.id !== s.importer && i.state !== "needs_correction" && !s.shippedAtOpening
+    if (TRANSPORT_ITEMS.includes(i.type) && i.owner === me.org.id && me.org.id !== s.importer && !sentBack(i) && !s.shippedAtOpening
       && !!s.etd && kwDay(new Date(now).toISOString()) < kwDay(s.etd)) return me.org.id === s.exporter ? {
       tone: "do", title: inLang(tx, msg("lead.planOf.695", { doc: { code: `${doc(i)}` } })),
       // (under a credit, its dates with it: the transport document is due by its latest shipment date, said there once, D526)
@@ -2476,13 +2477,13 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
   // transport document (to the importer's bank with the documents it presents, or to the importer, the certificates an
   // agency takes as originals)
   function sellerAfterLoading(): string | undefined {
-    if (me.org.id !== s.exporter || originalsSentOut(s) || s.checklist.some((x) => CARRIAGE_TYPES.includes(x.type) && !!x.doc)) return undefined;
+    if (me.org.id !== s.exporter || originalsSentOut(s) || s.checklist.some((x) => CARRIAGE_TYPES.includes(x.type) && docIn(x))) return undefined;
     const carriage = s.checklist.find((x) => CARRIAGE_TYPES.includes(x.type) && isOpen(x) && x.owner !== me.org.id);
     if (!carriage) return undefined;
     const when = s.etd ? (tx(" ", "") + inLang(tx, msg("lead.planOf.888", { etd: { date: s.etd } }))) : "";
     // (once the loading day has passed, what the documents wait on is the carrier issuing its own)
     const loaded = !!s.etd && kwDay(new Date(now).toISOString()) > kwDay(s.etd);
-    const mine = ORIGINAL_CERTS.filter((t) => s.checklist.some((x) => x.type === t && x.owner === me.org.id && !!x.doc));
+    const mine = ORIGINAL_CERTS.filter((t) => s.checklist.some((x) => x.type === t && x.owner === me.org.id && docIn(x)));
     const banks = (s.payment === "lc" || s.payment === "cad") && !!s.bank;
     // (a certificate the credit doesn't call for goes to the importer direct)
     const certs = banks ? mine.filter((t) => !bankCalls(st, s).includes(t)) : mine;
@@ -2531,7 +2532,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
   // (before waiting on its broker's answer) under E and F terms with no forwarder on the file, the importer contracts the carriage itself, and tells the seller
   // when and where to hand the goods over (Incoterms 2020 B4, B10). It gives the dates its booking has: with them on
   // the file, the booking is made
-  const toBook = isImporter && !s.forwarder && !sellerCarries(s.incoterm) && !s.etd ? othersNow.find((i) => TRANSPORT_ITEMS.includes(i.type) && !i.doc) : undefined;
+  const toBook = isImporter && !s.forwarder && !sellerCarries(s.incoterm) && !s.etd ? othersNow.find((i) => TRANSPORT_ITEMS.includes(i.type) && !docIn(i)) : undefined;
   if (toBook) return bookCarriage();
   // (the file's own page and its row in a list both name the file already: the line doesn't repeat its number)
   // (one wording with the line that waits on it beside another step: the file)
@@ -2584,7 +2585,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
       // (the day is on its row: said once on the screen; once the goods are in, what it waits on now)
       ? (() => {
         if (!hasArrived(s, now)) return inLang(tx, msg("lead.planOf.758", { doc: { code: `${doc(next)}` } }));
-        const tr = s.checklist.find((i) => TRANSPORT_ITEMS.includes(i.type) && isOpen(i) && !i.doc);
+        const tr = s.checklist.find((i) => TRANSPORT_ITEMS.includes(i.type) && isOpen(i) && !docIn(i));
         return tr ? inLang(tx, msg("lead.planOf.759", { doc: { code: `${doc(next)}` }, doc2: { code: `${doc(tr)}` } }))
           : heldByBank(s) ? inLang(tx, msg("lead.planOf.760", { doc: { code: `${doc(next)}` }, name: { code: `${name(s.bankHold!.bank)}` }, name2: { code: `${name(s.importer)}` } }))
           : billsAwaited(s) ? inLang(tx, msg("lead.planOf.761", { doc: { code: `${doc(next)}` }, name: { code: `${name(s.importer)}` }, anOriginal: { text: anOriginal(s) } }))
@@ -2595,7 +2596,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
       : next ? (() => {
         // (once the loading day has passed: what it waits on now, the transport document still to come)
         if (s.etd && kwDay(new Date(now).toISOString()) > kwDay(s.etd)) {
-          const tr = s.checklist.find((x) => TRANSPORT_ITEMS.includes(x.type) && isOpen(x) && !x.doc);
+          const tr = s.checklist.find((x) => TRANSPORT_ITEMS.includes(x.type) && isOpen(x) && !docIn(x));
           return tr ? inLang(tx, msg("lead.planOf.759", { doc: { code: `${doc(next)}` }, doc2: { code: `${doc(tr)}` } })) : inLang(tx, msg("lead.planOf.762", { doc: { code: `${doc(next)}` } }));
         }
         return inLang(tx, msg("lead.planOf.763", { doc: { code: `${doc(next)}` }, etd: { date: s.etd } }));
@@ -2647,7 +2648,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
   const lcItem = s.payment === "lc" ? s.checklist.find((i) => i.type === "LC") : undefined;
   const proformaOpen = s.checklist.some((i) => i.type === "PROFORMA" && isOpen(i));
   if (lcItem && isImporter && !proformaOpen && !creditConfirmed(st, s)) {
-    const issuer = lcItem.doc ? st.docs[lcItem.doc]?.submittedBy : lcItem.owner !== s.importer ? lcItem.owner : s.bank;
+    const issuer = rowDocId(lcItem) ? rowDoc(st, lcItem)?.submittedBy : lcItem.owner !== s.importer ? lcItem.owner : s.bank;
     const then = inLang(tx, msg("lead.planOf.773", { name: { code: `${name(s.exporter)}` } }));
     if (issuer && issuer !== s.importer) return { tone: "wait", title: inLang(tx, msg("lead.planOf.774", { credit: { docType: "LC" }, name: { code: `${name(issuer)}` } }), { s }), body: then, primary: message(issuer) };
   }
@@ -2753,7 +2754,7 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
   };
   // outside the banks, the original bills not sent yet, or not in the importer's hands: the delivery order is collected
   // with one (the goods in, the importer's bank's shipping guarantee may stand in)
-  if (dlv && isOpen(dlv) && billsAwaited(s) && (isImporter || isBroker) && s.checklist.some((i) => CARRIAGE_TYPES.includes(i.type) && (!!i.doc || !!i.held))) {
+  if (dlv && isOpen(dlv) && billsAwaited(s) && (isImporter || isBroker) && s.checklist.some((i) => CARRIAGE_TYPES.includes(i.type) && (docIn(i) || !!i.held))) {
     const from = originalsOwed(st, s)?.from ?? s.exporter, sent = originalsSending(s);
     const where = sent ? inLang(tx, msg("lead.planOf.806", { name: { text: { en: name(from), ar: whoAr(from) } }, courier: { code: sent.courier ? `${sent.courier}` : "" }, day: { text: { en: day(sent.at, "en"), ar: day(sent.at, "ar") } } }))
       : inLang(tx, msg("lead.planOf.807", { name: { text: { en: name(from), ar: whoAr(from) } } }));

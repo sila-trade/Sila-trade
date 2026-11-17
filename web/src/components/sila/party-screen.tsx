@@ -64,6 +64,7 @@ import { linesFor } from "@/lib/sila/parties";
 import { consigneeBox } from "@/lib/sila/ebl-words";
 import { versionWords } from "@/lib/sila/doc-words";
 import { draftBill, eblHolderOf, eblStage, holdsActiveEbl, surrenderAsk } from "@/lib/sila/bills";
+import { docIn, rowDoc, rowDocId } from "@/lib/sila/rows";
 
 /**
  * What a party is asked for on one file, and everything it does there: a supplier, a forwarder, a shipping agent or a
@@ -188,8 +189,8 @@ export function PartyScreen({ token, seat, onDeclined }: { token: string; seat?:
   // a further supplier on the file sells its own goods: its own invoice's number and itself as the seller, never the
   // first supplier's
   const further = org.id !== s.exporter && (s.suppliers ?? []).includes(org.id);
-  const ownInvoice = further ? s.checklist.find((i) => i.type === "INV" && i.owner === org.id && !!i.doc) : undefined;
-  const sellerRef = further ? (ownInvoice ? st.docs[ownInvoice.doc!]?.number : undefined) : s.refs.invoice;
+  const ownInvoice = further ? s.checklist.find((i) => i.type === "INV" && i.owner === org.id && docIn(i)) : undefined;
+  const sellerRef = further ? (ownInvoice ? rowDoc(st, ownInvoice)?.number : undefined) : s.refs.invoice;
 
   // the page's blocks, in its order, each said once, from the rules core (file-page.ts partyFilePage, what the walks read)
   const page = partyFilePage(st, s, org.id, me.actor, planBi(s, me, now), now, { register, from: req.from });
@@ -285,7 +286,7 @@ export function PartyScreen({ token, seat, onDeclined }: { token: string; seat?:
             </li>
           ))}
           {/* what the supplier handed to its forwarder: who sends it now (once in, it is under the forwarder's name below) */}
-          {s.checklist.filter((i) => sentForSeller(s, org.id, i) && (isOpen(i) || !i.doc || !seesDoc(st, s, org.id, i.doc))).map((it) => {
+          {s.checklist.filter((i) => sentForSeller(s, org.id, i) && (isOpen(i) || !docIn(i) || !seesDoc(st, s, org.id, rowDocId(i)!))).map((it) => {
             return (
               <li key={it.key} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-4">
                 <div className="min-w-0 flex-1 basis-64">
@@ -615,7 +616,7 @@ function CameIn({ s, me }: { s: Shipment; me: Me }) {
   return (
     <div className="mt-4 space-y-2">
       {came.map((i) => {
-        const d = me.st.docs[i.doc!], w = cameInWords(me.st, s, i);
+        const d = rowDoc(me.st, i)!, w = cameInWords(me.st, s, i);
         return (
           <div key={i.key} role="status" className="flex items-center gap-3 rounded-xl border border-sea-300 bg-surface-solid px-4 py-3">
             <Inbox className="size-4 shrink-0 text-sea-600" />
@@ -648,7 +649,7 @@ function RequestedByYou({ s, me, block }: { s: Shipment; me: Me; block?: PageBlo
       <BlockHeader title={wordsOf(block, { title: REQUESTED_BY_YOU }).title} count={asks.length} />
       <ul className="divide-y divide-line">
         {asks.map((i) => {
-          const d = i.doc ? me.st.docs[i.doc] : undefined;
+          const d = rowDoc(me.st, i);
           return (
             <li key={i.key} className="flex items-center gap-3 px-5 py-3">
               <span className="min-w-0 flex-1">

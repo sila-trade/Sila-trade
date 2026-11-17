@@ -31,6 +31,7 @@ import { creditDetails } from "./credit";
 import { bankSpace } from "./view";
 import { usersOf } from "./view";
 import { leftToSay } from "./workflow/text-props";
+import { docIn, rowDoc, rowDocId, sentBack } from "./rows";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
@@ -196,7 +197,7 @@ function goodsBlock(st: State, s: Shipment, org: string, a: Actor): PageBlock {
 
 /** Whether the page says who sends the party's documents for it: not once nothing of its own is left to send but what
  * the company it handed them to sends (the step leading the page says so then). */
-export const handedBackShown = (s: Shipment, org: string) => s.checklist.some((i) => i.owner === org && isOpen(i) && !i.doc && !(handable(s, i) && handOf(s, i)));
+export const handedBackShown = (s: Shipment, org: string) => s.checklist.some((i) => i.owner === org && isOpen(i) && !docIn(i) && !(handable(s, i) && handOf(s, i)));
 /** The party's documents handed to another company to send for it (hand-over.tsx HandOver): who sends them, or the
  * offer to hand them over. */
 export function handOverCard(st: State, s: Shipment, org: string, a: Actor, back = handedBackShown(s, org)): { handed: boolean; line: Bi } | undefined {
@@ -218,7 +219,7 @@ function handOverBlock(st: State, s: Shipment, org: string, a: Actor): PageBlock
  * behind it); the arrival by the forwarder, the agent, or the seller that booked the carriage itself (C and D terms, no
  * forwarder). Not while the supplier's order waits on its answer. */
 export function datesCard(s: Shipment, org: string, a: Actor) {
-  const ship = (org === s.forwarder || (org === s.exporter && sellerCarries(s.incoterm))) && !s.checklist.some((i) => TRANSPORT_ITEMS.includes(i.type) && !!i.doc)
+  const ship = (org === s.forwarder || (org === s.exporter && sellerCarries(s.incoterm))) && !s.checklist.some((i) => TRANSPORT_ITEMS.includes(i.type) && docIn(i))
     && !s.shippedAtOpening && !hasArrived(s);
   const arrive = org === s.forwarder || org === s.agent || (org === s.exporter && !s.forwarder && sellerCarries(s.incoterm));
   if (!(ship || arrive) || !canDate(s, a) || (org === s.exporter && canAcceptOrder(s, a))) return undefined;
@@ -228,7 +229,7 @@ export function datesCard(s: Shipment, org: string, a: Actor) {
 }
 
 /** What came in for what the party asked, until it opens it (party-screen.tsx CameIn). */
-export const cameIn = (st: State, s: Shipment, a: Actor): ChecklistItem[] => s.checklist.filter((i) => canOpenAsked(st, s, a, i.key) && i.state !== "needs_correction" && !!i.doc && !!st.docs[i.doc]);
+export const cameIn = (st: State, s: Shipment, a: Actor): ChecklistItem[] => s.checklist.filter((i) => canOpenAsked(st, s, a, i.key) && !sentBack(i) && docIn(i) && !!rowDoc(st, i));
 function cameInBlock(st: State, s: Shipment, a: Actor): PageBlock {
   const came = cameIn(st, s, a);
   return { id: "what came in for it", shown: came.length > 0, rows: came.map((i) => { const w = cameInWords(st, s, i); return { heading: w.title, line: w.received }; }) };
@@ -259,8 +260,8 @@ export const orderChangeToAnswer = (s: Shipment, a: Actor) => { const ch = order
 /** The file's eBL as this party's card shows it (party-screen.tsx EblHeld): the bill issued, and what it says to this
  * party, or nothing where the party has no part in it. */
 export function eblHeldCard(st: State, s: Shipment, org: string, a: Actor, now = clock()): { doc: Doc; words: NonNullable<ReturnType<typeof eblCardWords>> } | undefined {
-  const it = s.checklist.find((i) => isBill(i.type) && i.doc);
-  const doc = it?.doc ? st.docs[it.doc] : undefined;
+  const it = s.checklist.find((i) => isBill(i.type) && rowDocId(i));
+  const doc = rowDoc(st, it);
   if (!isEbl(doc)) return undefined;
   const words = eblCardWords(st, s, doc, org, eblGoesTo(st, s, a, new Date(now).toISOString()));
   return words ? { doc, words } : undefined;
@@ -269,7 +270,7 @@ export function eblHeldCard(st: State, s: Shipment, org: string, a: Actor, now =
 export const requestedBy = (s: Shipment, org: string) => s.checklist.filter((i) => i.addedBy === "asked" && i.asker === org && (!!i.doc || isOpen(i)));
 /** What the party sent of its own, beyond what it is asked for (party-screen.tsx SentByYou): its latest versions, latest first. */
 export const sentOfOwn = (st: Pick<State, "docs">, s: Shipment, org: string): Doc[] => s.docs.map((id) => st.docs[id]).filter((d): d is Doc => !!d && d.submittedBy === org
-  && !s.checklist.some((i) => i.doc === d.id) && !s.docs.some((x) => st.docs[x]?.supersedes === d.id)).sort((a, z) => z.at.localeCompare(a.at));
+  && !s.checklist.some((i) => rowDocId(i) === d.id) && !s.docs.some((x) => st.docs[x]?.supersedes === d.id)).sort((a, z) => z.at.localeCompare(a.at));
 export const REQUESTED_BY_YOU: Bi = b("Requested by you", "طلبتموه");
 export const ALSO_SENT_BY_YOU: Bi = b("Also sent by you", "أرسلتموه أيضاً");
 
@@ -461,7 +462,7 @@ export function askedList(st: State, s: Shipment, org: string, now: number) {
   const items = owed.filter((i) => (!creditWait || i.type === "PROFORMA") && !heldForAdvance(s, i) && !heldForProforma(s, i)).sort((a, b) => first(a) - first(b) || byDue(a, b));
   // nothing asked yet: what its documents wait for (the payment, or the supplier's proforma invoice)
   const held = items.length ? undefined : owed.some((i) => heldForAdvance(s, i)) ? "advance" as const : owed.some((i) => heldForProforma(s, i)) ? "proforma" as const : undefined;
-  const left = items.filter(isOpen).length, fixes = items.filter((i) => isOpen(i) && i.state === "needs_correction").length;
+  const left = items.filter(isOpen).length, fixes = items.filter((i) => isOpen(i) && sentBack(i)).length;
   const counts = new Map<string, number>();
   for (const i of items) { const due = dueOf(i); if (isOpen(i) && due && i.addedBy !== "credit") counts.set(due, (counts.get(due) ?? 0) + 1); }
   // (two days with as many: the sooner leads, so a document due today is never under a later date)
@@ -477,7 +478,7 @@ export function askedList(st: State, s: Shipment, org: string, now: number) {
   const rowLine = (it: ChecklistItem): Bi | undefined => {
     const l = line(it);
     if (!l) return oneDue && dueOf(it) === oneDue ? undefined : askedDueWords(st, s, it, now);
-    const d = !isOpen(it) && it.doc ? st.docs[it.doc] : undefined, am = d && d.addedFor !== org ? amendmentNote(d) : undefined;
+    const d = !isOpen(it) && rowDoc(st, it), am = d && d.addedFor !== org ? amendmentNote(d) : undefined;
     return am ? fragment(msg("filePage.askedList.1", { l: { text: l }, am: { text: am } })) : l;
   };
   return { items, held, left, fixes, oneDue, words, line, rowLine };
@@ -505,7 +506,7 @@ export function askedRowCard(st: State, s: Shipment, org: string, a: Actor, it: 
   // a document in that customs or an agency asked for again, amended or replaced: its new row carries the status
   const correcting = !it.question && !open && s.checklist.some((y) => y.question && y.type === it.type && isOpen(y));
   // its own document it handed to another company, still to send: that company sends it (audit C2)
-  const handed = open && !it.doc && it.owner === org && handable(s, it) ? handOf(s, it) : undefined;
+  const handed = open && !docIn(it) && it.owner === org && handable(s, it) ? handOf(s, it) : undefined;
   // an eBL is issued in Sila, by the line or by the forwarder for its house bill; a bill issued in Sila is amended there
   const issuesEbl = s.billKind === "ebl" && org !== s.exporter && (o?.kind === "carrier" || o?.profile === "forwarder");
   const amendsBl = org !== s.exporter && billIssuer(s) === org && billIssuedOnce(s);
@@ -516,7 +517,7 @@ export function askedRowCard(st: State, s: Shipment, org: string, a: Actor, it: 
     isBill(it.type) && open && (issuesEbl || amendsBl) ? { kind: "bill" as const }
     : open && refused ? { kind: "refused" as const, line: refused.reason }
     : handed ? { kind: "handed" as const, line: handedRowWords(st, handed.to) }
-    : open ? { kind: "send" as const, label: it.state === "needs_correction" ? ASKED.correction : ASKED.upload, primary: !usually, usually, declineCredit: it.type === "LC" && bank }
+    : open ? { kind: "send" as const, label: sentBack(it) ? ASKED.correction : ASKED.upload, primary: !usually, usually, declineCredit: it.type === "LC" && bank }
     // the credit's bank amends the credit it issued: a new version, accepted or rejected by the beneficiary
     : it.type === "LC" && bank && it.owner === org && !s.bankSettled ? { kind: "amend" as const, label: ASKED.amendment, primary: !!it.amendAsked }
     // its own document, corrected of its own accord while it can change (or refused, or returned, by the bank, or held

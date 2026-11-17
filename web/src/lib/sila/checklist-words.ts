@@ -12,6 +12,7 @@ import { agencyOf } from "./process";
 import { seesDoc } from "./view";
 import type { ChecklistItem, Shipment, State } from "./types";
 import { billAmending, billInDraft, billStage, eblHolderOf, eblOf, eblStage } from "./bills";
+import { rowDoc } from "./rows";
 
 // What the file's checklist says (checklist.tsx), as functions of the file and of who reads it: the screen lays these out
 // and composes none of its own (the owner, 5 November). The walks call them at every step and hold them to what the file
@@ -43,7 +44,7 @@ export const seenByOrgs = (st: State, s: Shipment, a: Actor, doc: string) => rel
  * `later`: not for now (item-words.ts notYet); `surrender`: the eBL the delivery order is issued against.
  */
 export function checklistRowWords(st: State, s: Shipment, it: ChecklistItem, a: Actor, { later, surrender }: { later?: boolean; surrender?: string } = {}) {
-  const org = a.org, doc = it.doc ? st.docs[it.doc] : undefined, isImporter = org === s.importer;
+  const org = a.org, doc = rowDoc(st, it), isImporter = org === s.importer;
   const importer = short(st, s.importer, b("the importer", "المستورد")), awaited = short(st, s.awaitingBroker, b("the broker", "المخلّص"));
   const arranger = short(st, s.clearance?.by, b("the party arranging the clearance", "الجهة التي تتولى التخليص"));
   // the broker's appointment is signed in Sila, never uploaded: where it stands, and the importer's step on it

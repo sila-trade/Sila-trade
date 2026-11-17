@@ -23,6 +23,7 @@ import { guideBy, guideStatus, guideSteps } from "@/lib/sila/file-page";
 import { guideItemLine, paymentStepWords, stepDocsWords } from "@/lib/sila/guide-words";
 import { L_GUIDE_UI } from "@/lib/sila/library-ui";
 import { guaranteeOf } from "@/lib/sila/bills";
+import { docIn } from "@/lib/sila/rows";
 
 /**
  * The import, step by step, for this file: what has happened, what is happening now and what comes next, who does
@@ -159,7 +160,7 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
                               <ChevronRight className="size-4 shrink-0 text-faint rtl:-scale-x-100" />
                             </button>
                             {/* the delivery order with no agent named yet: who changes the file names the line's agent, sent its own link */}
-                            {it.type === "DO" && isOpen(it) && !it.doc && !s.agent && hasAgent(s.mode) && canAmend(me.st, s, me.actor) && <div className="px-3.5 pb-3"><NameAgent s={s} me={me} /></div>}
+                            {it.type === "DO" && isOpen(it) && !docIn(it) && !s.agent && hasAgent(s.mode) && canAmend(me.st, s, me.actor) && <div className="px-3.5 pb-3"><NameAgent s={s} me={me} /></div>}
                           </li>
                         );
                       })}

@@ -34,6 +34,7 @@ import { askForWords,  checklistRowWords, dropInvoiceWords, exemptionLine, exemp
 import { CHECKLIST_UI } from "@/lib/sila/doc-ui";
 import { UI } from "@/lib/sila/ui-words";
 import { NewCompanyFields, newCompany, newCompanyOk } from "./new-company";
+import { docIn, rowChecked, rowDoc, rowDocId, sentBack, awaitsConfirm, toSend } from "@/lib/sila/rows";
 
 type Props = {
   s: Shipment;
@@ -202,7 +203,7 @@ export function MoreInvoices({ s, me }: { s: Shipment; me: Me }) {
   const [origin, setOrigin] = useState("");
   const ow = otherSuppliersWords("");
   const parts = [...new Set(s.checklist.filter((i) => i.part).map((i) => i.part!))];
-  const unsent = parts.filter((n) => s.checklist.filter((i) => i.part === n).every((i) => !i.doc && i.state === "to_submit") && canDropInvoice(me.st, me.actor, s, n));
+  const unsent = parts.filter((n) => s.checklist.filter((i) => i.part === n).every((i) => !docIn(i) && toSend(i)) && canDropInvoice(me.st, me.actor, s, n));
   const others = canAddSupplier(me.st, me.actor, s);
   // the suppliers the importer knows, besides the file's own
   const known = Object.values(me.st.orgs).filter((o) => o.kind === "trading" && o.profile === "exporter" && !o.removed && o.id !== s.exporter);
@@ -363,13 +364,13 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, onBroker, re
   // (nor what it is made from, which isn't in yet: its "After …'s proforma invoice" says so; audit 15 November, N15)
   const open1 = submitOpen(me.st, s, me.actor, it)[0], still = later && open1?.code === "made_from" ? undefined : open1;
   const overdue = isOverdue(it, useNow());
-  const doc = it.doc ? me.st.docs[it.doc] : undefined;
+  const doc = rowDoc(me.st, it);
   // an amended or replacement copy asked for by customs or an agency: the request's own row carries the status
   const correcting = !!doc && !it.question && s.checklist.some((x) => x.question && x.type === it.type && isOpen(x));
   const [signing, setSigning] = useState<string | null>(null);
   // the delivery order with no agent named yet: the importer's side names the line's agent at arrival, who gets its own
   // link and issues it there; uploading it themselves stays the fallback
-  const askAgent = !readOnly && it.type === "DO" && isOpen(it) && !it.doc && !s.agent && hasAgent(s.mode) && canAmend(me.st, s, me.actor);
+  const askAgent = !readOnly && it.type === "DO" && isOpen(it) && !docIn(it) && !s.agent && hasAgent(s.mode) && canAmend(me.st, s, me.actor);
   return (
     <li className={cx("px-5 py-3", mine && isOpen(it) && "bg-sea-300/[0.07]")}>
       <div className="flex items-start gap-3">
@@ -406,8 +407,8 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, onBroker, re
           </div>
           {/* the eBL in Sila, where it stands: drafted, with the shipper, approved, or being amended by its issuer */}
           {rw.draft && <div className="mt-1 text-[12px] font-medium text-sea-600">{say(rw.draft)}</div>}
-          {it.type === "LC" && it.doc && amendmentNote(me.st.docs[it.doc]) && <div className="mt-0.5 text-[12px] text-muted">{L(amendmentNote(me.st.docs[it.doc])!)}</div>}
-          {it.state === "in_review" && <ReadToConfirm it={it} s={s} me={me} readOnly={readOnly} />}
+          {it.type === "LC" && rowDocId(it) && amendmentNote(rowDoc(me.st, it)) && <div className="mt-0.5 text-[12px] text-muted">{L(amendmentNote(rowDoc(me.st, it))!)}</div>}
+          {awaitsConfirm(it) && <ReadToConfirm it={it} s={s} me={me} readOnly={readOnly} />}
           {isOpen(it) && <AgencyNote s={s} st={me.st} it={it} />}
           {rw.surrender && <div className="mt-0.5 text-[12px] text-muted">{say(rw.surrender)}</div>}
           {it.amendAsked && <div className="mt-2 flex items-start gap-2 rounded-lg bg-mark-soft px-3 py-2 text-[12.5px] text-mark"><Wrench className="mt-px size-3.5 shrink-0" /><span>{L(it.amendAsked.reason)}</span></div>}
@@ -429,7 +430,7 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, onBroker, re
           {!readOnly && canWithdrawAsk(it, me.actor) && <button onClick={() => withdrawAsk(me.actor, s.id, it.key)} className={cx(btn.ghost, "px-2 py-1.5 text-[12.5px]")}>{say(UI.withdraw)}</button>}
           {/* its sender corrects a document already in, of its own accord: a new version, the earlier one kept */}
           {!readOnly && !!onSubmit && !correcting && correctable(me.st, s, me.actor, it) && <button onClick={() => onSubmit(it.key)} className={cx(btn.ghost, "px-2 py-1.5")} title={say(CHECKLIST_UI.sendACorrectedVersion)} aria-label={say(CHECKLIST_UI.sendACorrectedVersion)}><FileUp className="size-4" /><span className="hidden sm:inline">{say(CHECKLIST_UI.correct)}</span></button>}
-          {!readOnly && (me.ws === "broker" || me.org.id === s.importer) && onReturn && doc && it.state === "checked" && !it.fromPapers && it.type !== "MANDATE" && it.owner !== me.org.id && (
+          {!readOnly && (me.ws === "broker" || me.org.id === s.importer) && onReturn && doc && rowChecked(it) && !it.fromPapers && it.type !== "MANDATE" && it.owner !== me.org.id && (
             // (a credit's amendment, the importer's to ask of its bank, named on the button: an icon alone hid it, the
             // owner, 8 November)
             bankCredit(me.st, it)
@@ -453,7 +454,7 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, onBroker, re
             ? !whySaid && <span className="text-[12.5px] text-muted">{L(why)}</span>
             : <>
               <button onClick={() => onSubmit(it.key)} className={cx(later || still || passable ? btn.secondary : btn.primary, "px-3 py-1.5")}>
-                <FileUp className="size-4" />{it.state === "needs_correction" ? say(CHECKLIST_UI.sendACorrection) : say(CHECKLIST_UI.submit)}
+                <FileUp className="size-4" />{sentBack(it) ? say(CHECKLIST_UI.sendACorrection) : say(CHECKLIST_UI.submit)}
               </button>
               {still && <span className="self-center text-[12.5px] text-muted">{L(still.reason)}</span>}
             </>
@@ -514,7 +515,7 @@ function ReadToConfirm({ it, s, me, readOnly }: { it: ChecklistItem; s: Shipment
   const say = useSay();
   const [fixing, setFixing] = useState(false);
   const [value, setValue] = useState("");
-  const r = me.st.reviews.find((x) => x.shipment === s.id && x.doc === it.doc && x.state === "open");
+  const r = me.st.reviews.find((x) => x.shipment === s.id && x.doc === rowDocId(it) && x.state === "open");
   if (!r) return null;
   const uploader = me.st.docs[r.doc]?.submittedBy, rw = readToConfirmWords(me.st, r);
   if (readOnly || uploader !== me.org.id)
