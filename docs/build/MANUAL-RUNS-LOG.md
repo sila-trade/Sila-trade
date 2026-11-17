@@ -1154,3 +1154,39 @@ For the owner:
 - Customs sees "PAFN takes samples from this shipment and holds the food until the results"; the importer and its
   broker are never told. Show them the same line on their file?
 - Still open from runs 15 to 17: the health certificate is left out of the credit Sila drafts for food.
+
+## Run 20: documentary collection, documents against payment (URC 522), sea, paper bill to order endorsed in blank, FAS Kandla (the buyer books the ship, freight collect), basmati rice from India, supplier new by link
+
+File SF-26-01013 on the local copy. Bayan Foods Trading buys 2,080 bags (52 t) of 1121 basmati sella rice (HS 1006.30,
+duty-free) from Punjab Grain Exports Pvt. Ltd. (new, by link, India), FAS Kandla, USD 61,360, documents against payment
+through Burgan Bank (by link) as collecting bank; Indus Gulf Shipping Line's paper bill "to order", endorsed in blank;
+Bahar Line Agencies (by link) at Shuwaikh. The importer named Burgan Bank and sent it the link (Sila doesn't e-mail a
+bank); Burgan took on the collection (BB-IC-26-5531). The supplier accepted, sent its proforma and gave its collection
+instruction (proceeds to its account, charges for the importer, if unpaid keep holding). The importer sent PAAF's
+permit (it reached the supplier, and the phytosanitary certificate stopped waiting on it) and, under FAS, added the
+booking's dates. The supplier sent the invoice, packing list, health and phytosanitary certificates and the bill, sent
+for collection with the last, added its sight draft, and recorded the originals sent by DHL. Burgan recorded them
+received, presented them with its request for payment (USD 61,360 by 24 November); the importer marked it paid; Burgan
+recorded the payment and the release (R1) and the proceeds remitted in full (RM1). The importer sent the documents on,
+added the freight invoice (USD 2,900, freight collect), which Sila asked for under FAS; Bahar issued the delivery order;
+Khalid approved (customs value KWD 19,843.745, checked by hand: (61,360 + 2,900) × 0.308804; duty-free) and filed
+(I/SWK/26/118802); the importer marked the goods released. Importer, broker, supplier, bank, agent and desk read in
+Arabic at phone width (390 px, no overflow).
+
+Reader misses (typed by hand):
+- PAAF's permit: the quantity it covers, as in run 18.
+- the health certificate: the reference to verify it with (this one prints only its number), as in run 19.
+- the bill of lading: the delivery agent it prints not picked, as in run 19.
+- the phytosanitary certificate: the issuer taken from its address line ("Directorate of Plant Protection…"), not its
+  name ("Plant Quarantine Station, Kandla").
+- the bill of exchange: only its number and date are asked; its amount, tenor and drawee aren't read or shown.
+
+Defects: none fixed in this run.
+
+Logged, not changed:
+- The order the supplier reads says "Terms: FAS" with no place: the importer names the FAS port only on the proforma.
+- The supplier's sight draft, added after the set went for collection, reaches the bank beside the set, not in it.
+- Burgan's release form starts on "Paid, documents released": by design (bank.ts presetAct starts empty only on an
+  examination or after a refusal or an unpaid collection); here the importer had marked it paid and the bank records it.
+- Burgan's signing code goes to the address Burgan was first reached at on an earlier file, whoever opens the link now.
+- The importer's key facts don't name the collecting bank or the collection's reference.
