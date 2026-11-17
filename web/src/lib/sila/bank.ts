@@ -695,6 +695,14 @@ export const protestOnReturn = (s: Pick<Shipment, "payment"> & { collectionTerms
  * several, its examination of a presentation (honour or refuse, UCP 600 Arts. 14-16) or what follows a refusal or an
  * unpaid collection; the one act it can record otherwise.
  */
+/**
+ * The collecting bank remits the proceeds in full: the seller's instruction puts the collection charges on the importer,
+ * and they weren't waived when it went unpaid (URC 522, Art. 21). Otherwise it remits less its charges.
+ */
+export function remitsInFull(s: Pick<Shipment, "collectionTerms">, set?: Pick<BankSet, "amended">): boolean {
+  return s.collectionTerms?.charges === "drawee" && !set?.amended?.waiveCharges;
+}
+
 export function presetAct(acts: BankActKind[], set: Pick<BankSet, "acts">): BankActKind | undefined {
   const decides = (acts.includes("complying") && acts.includes("discrepant")) || !!set.acts?.some((x) => x.kind === "discrepant" || x.kind === "unpaid" || x.kind === "dishonoured");
   return acts.length > 1 && decides ? undefined : acts[0];

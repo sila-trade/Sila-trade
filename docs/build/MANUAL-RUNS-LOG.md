@@ -1262,3 +1262,36 @@ Logged, not changed:
 - The tariff's English reads "automatic display" for 9101.11 and "mechanical display" for 9102.11, both آلية.
 - The supplier's and the cargo agent's links close once the declaration is approved; a remittance recorded after that
   reaches the supplier by e-mail only.
+
+## Run 23: documentary collection, documents against payment (URC 522), road (CMR consigned to the importer), FCA Kemalpasa (the importer's forwarder books the truck), porcelain tiles from Türkiye, supplier known and not on Sila, entry at Abdali
+
+File SF-26-01016 on the local copy. Bayan Foods Trading buys 1,008 m² (700 boxes, 23,646 kg) of polished porcelain
+floor tiles (HS 6907.21, duty 5%, PAI) from Ege Ticaret Ihracat A.S. (known from run 19, by link), FCA Kemalpasa,
+USD 11,491.20, documents against payment through Gulf Bank (GB-IC-26-3402). Gulf Transit Forwarding Co. W.L.L. (new, by
+link), named at opening as the importer's forwarder, booked Anadolu Korfez Nakliyat's truck (CMR AKN-26-114387,
+consigned to the importer, Izmir to Abdali via Habur and Safwan) and invoiced the freight. Gulf Bank took on the
+collection; Al-Waha accepted the file. The supplier accepted, sent its proforma, gave its instruction (charges for the
+importer, keep holding if unpaid) and its invoice (standing in for the packing list); the forwarder sent the dates, the
+CMR and its freight invoice; with the CMR the set went for collection; the supplier recorded the originals sent by
+Aramex. Gulf Bank recorded them received (its page says the CMR made out to the importer gives it no hold on the goods),
+presented with its request (USD 11,491.20 by 24 November); the importer marked it paid; Gulf Bank recorded the payment
+and release, and the proceeds remitted. The importer sent the 4 documents on. Khalid approved (customs value KWD
+4,598.463, checked by hand: (11,491.20 + 3,400) × 0.308804; duty KWD 229.923) and filed (TD-ABD-26-0094417); the desk
+at Abdali saw no signals and PAI's inspection and sample test; the importer marked the goods released. Importer,
+broker, supplier, bank, forwarder and desk read in Arabic at phone width (390 px, no overflow).
+
+Reader misses (typed or chosen by hand):
+- the CMR: its place of delivery (the Al-Rai warehouse, customs entry Abdali) not matched to a border post; the truck
+  plate read as printed, longer than the 40 characters the field takes.
+- the freight invoice: its total read (USD 3,850), the transit inside Kuwait (USD 450) included; the forwarder typed
+  the freight to the border, USD 3,400.
+
+Defects:
+- M231 (D781): with the charges the importer's, the bank's step list read "Remit the proceeds … Once paid, without
+  delay, less your charges", though its step in hand says in full. Fixed: one rule (bank.ts remitsInFull) for both
+  (collection-dishonour.test.ts).
+
+Logged, not changed:
+- The supplier reads that the forwarder "issues its road consignment note"; the CMR is the carrier's (Anadolu), sent by
+  the forwarder.
+- The freight invoice by road asks "Due within the free time after arrival".

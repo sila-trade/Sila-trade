@@ -150,3 +150,15 @@ describe("the importer marked a collection paid, the eBL on the file (manual run
     expect(refused.pointed).toMatchObject({ kind: "unpaid" });
   });
 });
+
+describe("the collecting bank's remittance, by whose the collection charges are (manual run 23)", () => {
+  it("in full where the seller's instruction puts the charges on the importer, less the bank's own where they are the seller's", () => {
+    Object.assign(file(), { payment: "cad", collection: "dp", collecting: undefined, order: { org: "siam", answer: "accepted", at: AT, by: "p-somchai" } });
+    for (const r of st.reviews) if (r.shipment === FILE) r.state = "done" as never;
+    COMMANDS.answerCollection(st, bank, FILE, true, "QB-COL");
+    COMMANDS.setCollectionTerms(st, seller, FILE, { account: "TH12", charges: "drawee", protest: false, onUnpaid: "hold" });
+    expect(collectionCard(st, file(), "qibla", bank)!.words.remit.hint.en).toBe("Once paid, without delay, in full: the collection charges are the importer's.");
+    COMMANDS.setCollectionTerms(st, seller, FILE, { account: "TH12", charges: "drawer", protest: false, onUnpaid: "hold" });
+    expect(collectionCard(st, file(), "qibla", bank)!.words.remit.hint.en).toBe("Once paid, without delay, less your charges.");
+  });
+});
