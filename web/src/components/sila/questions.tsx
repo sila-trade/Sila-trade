@@ -12,7 +12,7 @@ import type { DocType, Shipment, State } from "@/lib/sila/types";
 import { askableDocs } from "@/lib/sila/customs-card";
 import { askSendWords } from "@/lib/sila/customs-words";
 import { useT } from "../i18n-provider";
-import { Badge, btn, Card, cx, field } from "../ui";
+import { Badge, btn, Card, cx, field, Select } from "../ui";
 import { AnswerBy, byOf, useSay } from "./bits";
 import { DocModal } from "./paper";
 import { uploadForAnswerWords } from "@/lib/sila/doc-words";
@@ -40,10 +40,10 @@ export function AttachDoc({ s, st, org, value, onChange }: { s: Shipment; st: St
   const docs = currentDocs(st, s).filter((d) => seesDoc(st, s, org, d));
   if (!docs.length) return null;
   return (
-    <select value={value} onChange={(e) => onChange(e.target.value)} aria-label={say(QUESTIONS_UI.sendADocumentWithIt)} className={cx(field, "w-auto max-w-[16rem] shrink-0 py-2")}>
+    <Select value={value} onChange={(e) => onChange(e.target.value)} aria-label={say(QUESTIONS_UI.sendADocumentWithIt)} className={cx(field, "w-auto max-w-[16rem] shrink-0 py-2")}>
       <option value="">{say(QUESTIONS_UI.noDocument)}</option>
       {docs.map((d) => <option key={d} value={d}>{L(docOn(s, st.docs[d].type))}{st.docs[d].number ? ` · ${st.docs[d].number}` : ""}</option>)}
-    </select>
+    </Select>
   );
 }
 

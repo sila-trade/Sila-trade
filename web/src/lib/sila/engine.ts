@@ -19,6 +19,7 @@ import { VET_POSTS } from "./desk";
 import { LIVE_ANIMALS } from "./regulation/lists";
 import { sameCompany } from "./parties";
 import { LIBRARY } from "./library";
+import { offChecklist } from "./rows";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
@@ -1070,6 +1071,18 @@ export function partDocs(st: Pick<State, "docs"> & Partial<Pick<State, "papers">
   return [...(first ? [first] : []), ...more];
 }
 
+/**
+ * The latest version of a document of this type a party added beyond the checklist, where the checklist asks none of its
+ * own: a packing list the invoice stood for, a certificate of origin the invoice's statement stood for (Customs
+ * Instruction 43/2024). Its check flags only (addedCheck).
+ */
+export function addedDocOf(st: Pick<State, "docs">, s: Shipment, type: DocType): Doc | undefined {
+  if (s.checklist.some((i) => i.type === type && !i.question && !isAsk(i))) return undefined;
+  const off = s.docs.filter((id) => offChecklist(s, id));
+  return off.filter((id) => !off.some((o) => st.docs[o]?.supersedes === id)).map((id) => st.docs[id])
+    .filter((d): d is Doc => d?.type === type).sort((a, c) => c.at.localeCompare(a.at))[0];
+}
+
 /** Several invoices or packing lists read as one: the lines together, the totals added (unless one doesn't state it). */
 function together(ds: Doc[]): Doc {
   const sum = (k: "total" | "packages" | "grossKg" | "netKg") => ds.every((d) => d[k] !== undefined) ? Math.round(ds.reduce((n, d) => n + (d[k] ?? 0), 0) * 1000) / 1000 : undefined;
@@ -1292,6 +1305,11 @@ const kgOf = (d: Doc) => d.grossKg || (d.type === "WEIGHT" ? d.netKg ?? 0 : 0) |
 // weights agree when they differ only by rounding to the whole kilogram (ICC DOCDEX 241 took 1,627.7 kg and 1,627 kg as
 // one weight; UCP 600 Art. 14(d): data need not be identical, only not conflict); packages exactly
 const kgAgree = (x: number, y: number) => Math.abs(x - y) < 1;
+/** The documents' gross weights agree (to the kilogram) and their package counts are one, among those that state them. */
+const weightsAgree = (ds: Doc[]) => {
+  const kg = ds.map(kgOf).filter((x) => x > 0), pk = ds.map(pkOf).filter((x) => x > 0);
+  return (kg.length < 2 || kgAgree(Math.max(...kg), Math.min(...kg))) && new Set(pk).size <= 1;
+};
 const sameWeights = (x: Doc, y: Doc) => (!kgOf(x) || !kgOf(y) || kgAgree(kgOf(x), kgOf(y))) && (!pkOf(x) || !pkOf(y) || pkOf(x) === pkOf(y));
 /** The one document that disagrees with every other, while those agree with each other (none with two documents). */
 const oddWeights = (ds: Doc[]) => ds.length > 2 ? ds.find((d) => {
@@ -1395,7 +1413,7 @@ function lawBars(st: Pick<State, "docs" | "orgs"> & Partial<Pick<State, "measure
  * or gone fails to compile; what a kind of check means for every reader (a bar, customs' weight, the parties' own) is
  * a property of the check, set below where the checks are made, never a list of names in each reader (the owner, 9 Nov).
  */
-export const CHECK = { analysisBatches: "analysis-batches", certificateGoods: "certificate-goods", conditions: "conditions", consignee: "consignee", credit: "credit", place: "place", declared: "declared", duplicate: "duplicate", entry: "entry", export: "export", form: "form", gmark: "gmark", hs: "hs", inspectionReport: "inspection-report", invoiceMaker: "invoice-maker", issued: "issued", issuer: "issuer", licence: "licence", maker: "maker", math: "math", measures: "measures", origin: "origin", producer: "producer", proforma: "proforma", references: "references", shelfLife: "shelf-life", terms: "terms", typeApproval: "type-approval", validity: "validity", vehicleAge: "vehicle-age", weights: "weights", zone: "zone" } as const;
+export const CHECK = { added: "added", analysisBatches: "analysis-batches", certificateGoods: "certificate-goods", conditions: "conditions", consignee: "consignee", credit: "credit", place: "place", declared: "declared", duplicate: "duplicate", entry: "entry", export: "export", form: "form", gmark: "gmark", hs: "hs", inspectionReport: "inspection-report", invoiceMaker: "invoice-maker", issued: "issued", issuer: "issuer", licence: "licence", maker: "maker", math: "math", measures: "measures", origin: "origin", producer: "producer", proforma: "proforma", references: "references", shelfLife: "shelf-life", terms: "terms", typeApproval: "type-approval", validity: "validity", vehicleAge: "vehicle-age", weights: "weights", zone: "zone" } as const;
 export type CheckKey = (typeof CHECK)[keyof typeof CHECK];
 export const checkOf = (s: Pick<Shipment, "checks">, k: CheckKey) => s.checks.find((c) => c.key === k);
 /** The invoice's price against the proforma's, waiting on the importer's decision: it agreed the change, or asks the
@@ -1439,13 +1457,12 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
       ? b("Needs the weight certificate and the transport document", "يلزم شهادة الوزن ومستند النقل")
       : b("Needs at least two of invoice, packing list and transport document", "يلزم مستندان على الأقل من الفاتورة وقائمة التعبئة ومستند النقل"), docs: [] });
     else {
-      const kg = ds.map(kgOf).filter((x) => x > 0), pk = ds.map(pkOf).filter((x) => x > 0);
-      const kgOk = kg.length < 2 || kgAgree(Math.max(...kg), Math.min(...kg)), pkOk = new Set(pk).size <= 1;
+      const ok = weightsAgree(ds);
       const parts = ds.map((d) => `${docOn(s, d.type, "short").en} ${[kgOf(d) ? `${fmt(kgOf(d))} kg` : "", d.packages ? `${d.packages} pkgs` : ""].filter(Boolean).join(" / ")}`).join(" · ");
       const partsAr = ds.map((d) => `${docOn(s, d.type, "short").ar} ${[kgOf(d) ? `${fmt(kgOf(d))} كغ` : "", d.packages ? `${d.packages} طرد` : ""].filter(Boolean).join(" / ")}`).join(" · ");
       let detail = b(parts, partsAr);
-      if (!(kgOk && pkOk)) detail = weightMismatch(s, ds);
-      checks.push({ key: "weights", label: b("Weights and packages agree", "تطابق الأوزان والطرود"), state: kgOk && pkOk ? "pass" : "fail", detail, docs: ds.map((d) => d.id) });
+      if (!ok) detail = weightMismatch(s, ds);
+      checks.push({ key: "weights", label: b("Weights and packages agree", "تطابق الأوزان والطرود"), state: ok ? "pass" : "fail", detail, docs: ds.map((d) => d.id) });
     }
   }
   // 2. HS codes are lines of Kuwait's 12-digit tariff (the format alone until the tariff has loaded)
@@ -1854,6 +1871,7 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
   // 7. origin: the file, the invoice and the certificate of origin name the same country for each line; a duty-free
   //    origin is backed by its certificate and producer; no goods of a boycotted origin
   checks.push(originCheck(st, s, inv));
+  { const c = addedCheck(st, s, inv, tr); if (c) checks.push(c); }
   // 8. the exporting country's export declaration, when the file has one, states the goods and value the invoice does
   {
     const c = exportCheck(st, s, inv);
@@ -2400,25 +2418,19 @@ function originOpened(s: Shipment, inv: Doc): Check | undefined {
 export const asksCorrected = (st: Pick<State, "docs">, c: Check) => c.state === "warn"
   && (c.key === CHECK.declared || (c.key === CHECK.origin && c.docs.some((id) => st.docs[id]?.type === "INV")));
 
-/** Each line's origin on the file, the invoice and the certificate of origin; the documents that differ from the file. */
-function originCheck(st: Pick<State, "docs" | "orgs">, s: Shipment, inv?: Doc): Check {
-  const coo = docOf(st, s, "COO");
-  // (customs needs no certificate of origin but for a duty-free origin: the invoice states the origin, Customs Instruction
-  // 43/2024; one asked for anyway, by an agency, a credit or a party, is waited for)
-  const owed = !coo && s.checklist.some((i) => i.type === "COO" && !i.question && !isAsk(i) && isOpen(i));
-  const label = coo || owed ? b("Origin agrees and is certified", "المنشأ متطابق وموثّق بشهادة") : b("Origin agrees", "المنشأ متطابق");
-  // (a line its invoice gives no origin keeps the one the file opened with, where the importer said the goods are made:
-  // the certificate standing for the invoice's statement is checked against it; audit C3)
+/**
+ * The file's lines, each with its origin: a line its invoice gives no origin keeps the one the file opened with, where
+ * the importer said the goods are made (the certificate standing for the invoice's statement is checked against it;
+ * audit C3).
+ */
+function originFile(s: Shipment, inv?: Doc): Line[] {
   const madeIn = (l: Line) => l.origin || s.opened?.find((o) => (o.part ?? 1) === (l.part ?? 1) && !!o.origin)?.origin || ((l.part ?? 1) === 1 ? s.origin.country : "");
-  const file = (s.lines.length ? s.lines : inv?.lines ?? []).map((l) => (l.origin ? l : { ...l, origin: madeIn(l) }));
-  const origins = new Set([...file, ...(inv?.lines ?? []), ...(coo?.lines ?? [])].map((l) => l.origin));
-  const barred = BARRED_ORIGINS.find((x) => x.countries.some((c) => origins.has(c)));
-  if (barred) return { key: "origin", label, state: "fail", docs: [],
-    detail: fragment(msg("engine.originCheck.1", { what: { text: barred.r.what }, cite: { text: citeText(barred.r.cite) } })),
-    bars: b("Only a document that states the origin wrongly, corrected by the supplier, lifts it.", "لا يرفعه إلا تصحيح المورد لمستند يذكر المنشأ خطأً.") };
-  if (!inv || owed) return { key: "origin", label, state: "pending", docs: [],
-    detail: originWaitWords(s, !inv, owed) };
-  // where the sources part: "Germany on the file and the invoice, Austria on the certificate of origin"
+  return (s.lines.length ? s.lines : inv?.lines ?? []).map((l) => (l.origin ? l : { ...l, origin: madeIn(l) }));
+}
+
+/** Where the sources part on a line's origin ("Germany on the file and the invoice, Austria on the certificate of origin"),
+ *  with the documents that differ from the file. */
+function originDiffs(file: Line[], inv: Doc, coo: Doc | undefined): { text: Bi; docs: string[] }[] {
   const diffs: { text: Bi; docs: string[] }[] = [];
   const onCoo = coo ? cooLines(coo, file) : [];
   file.forEach((l, i) => {
@@ -2430,6 +2442,52 @@ function originCheck(st: Pick<State, "docs" | "orgs">, s: Shipment, inv?: Doc): 
     diffs.push({ docs: said.filter((x) => x.doc && x.cc !== l.origin).map((x) => x.doc!),
       text: b(`${noStop(l.desc.en)}: ${listIn(parts.map((p) => `${land(p.cc).en} on ${p.on.en}`), "en", { and: false })}`, `${noStop(l.desc.ar)}: ${parts.map((p) => `${land(p.cc).ar} في ${p.on.ar}`).join("، و")}`) });
   });
+  return diffs;
+}
+
+/**
+ * A packing list or certificate of origin a party added beyond the checklist (addedDocOf), against the file's own
+ * documents: the same comparisons as theirs (weights and packages; each line's origin), flagged only, never sent back
+ * and holding nothing; customs doesn't see it, as it doesn't take the document (the owner, 17 November; manual run E1:
+ * an added packing list 1,000 kg under the bill of lading read "All passed").
+ */
+function addedCheck(st: Pick<State, "docs"> & Partial<Pick<State, "papers">>, s: Shipment, inv: Doc | undefined, tr: Doc | undefined): Check | undefined {
+  const pl = addedDocOf(st, s, "PL"), coo = addedDocOf(st, s, "COO");
+  if (!pl && !coo) return undefined;
+  const found: Bi[] = [], docs: string[] = [];
+  const states = (d: Doc | undefined): d is Doc => !!d && (kgOf(d) > 0 || pkOf(d) > 0);
+  if (states(pl)) {
+    const ds = [inParts(st, s) ? undefined : wholeDocOf(st, s, "INV"), s.bulk ? docOf(st, s, "WEIGHT") : undefined, tr].filter(states);
+    if (ds.length && !weightsAgree([...ds, pl])) { found.push(weightMismatch(s, [...ds, pl])); docs.push(pl.id); }
+  }
+  if (coo && inv) {
+    const diffs = originDiffs(originFile(s, inv), inv, coo);
+    if (diffs.length) { found.push(...diffs.map((d) => d.text)); docs.push(coo.id); }
+  }
+  const label = renderBi(msg("engine.added.label"));
+  if (!found.length) return { key: CHECK.added, label, state: "pass", docs: [pl?.id, coo?.id].filter((x): x is string => !!x), detail: renderBi(msg("engine.added.pass")) };
+  const shown = found.slice(0, 2), more = found.length - shown.length;
+  return { key: CHECK.added, label, state: "warn", docs,
+    detail: fragment(msg("said.itemsMore", { items: { list: shown.map((x) => ({ text: x })), join: "semi" }, more: { code: more ? `${more}` : "" } })) };
+}
+
+/** Each line's origin on the file, the invoice and the certificate of origin; the documents that differ from the file. */
+function originCheck(st: Pick<State, "docs" | "orgs">, s: Shipment, inv?: Doc): Check {
+  const coo = docOf(st, s, "COO");
+  // (customs needs no certificate of origin but for a duty-free origin: the invoice states the origin, Customs Instruction
+  // 43/2024; one asked for anyway, by an agency, a credit or a party, is waited for)
+  const owed = !coo && s.checklist.some((i) => i.type === "COO" && !i.question && !isAsk(i) && isOpen(i));
+  const label = coo || owed ? b("Origin agrees and is certified", "المنشأ متطابق وموثّق بشهادة") : b("Origin agrees", "المنشأ متطابق");
+  const file = originFile(s, inv);
+  const origins = new Set([...file, ...(inv?.lines ?? []), ...(coo?.lines ?? [])].map((l) => l.origin));
+  const barred = BARRED_ORIGINS.find((x) => x.countries.some((c) => origins.has(c)));
+  if (barred) return { key: "origin", label, state: "fail", docs: [],
+    detail: fragment(msg("engine.originCheck.1", { what: { text: barred.r.what }, cite: { text: citeText(barred.r.cite) } })),
+    bars: b("Only a document that states the origin wrongly, corrected by the supplier, lifts it.", "لا يرفعه إلا تصحيح المورد لمستند يذكر المنشأ خطأً.") };
+  if (!inv || owed) return { key: "origin", label, state: "pending", docs: [],
+    detail: originWaitWords(s, !inv, owed) };
+  const diffs = originDiffs(file, inv, coo);
+  const onCoo = coo ? cooLines(coo, file) : [];
   if (diffs.length) {
     const shown = diffs.slice(0, 2), more = diffs.length - shown.length;
     return { key: "origin", label, state: "fail", docs: [...new Set(diffs.flatMap((d) => d.docs))],

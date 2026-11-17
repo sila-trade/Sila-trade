@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { Plus } from "lucide-react";
-import { btn, Card, CardHeader, cx, field, label, Modal, PageHeader, TabBar, Tabs } from "@/components/ui";
+import { btn, Card, CardHeader, cx, field, label, Modal, PageHeader, Select, TabBar, Tabs } from "@/components/ui";
 import { RegChanges, RegSources } from "@/components/sila/regulation";
 import { Circulars } from "@/components/sila/circulars";
 import { LawCorpus } from "@/components/sila/law-corpus";
@@ -48,7 +48,7 @@ export default function Rules() {
     setLayer(f.layer); setF(blank); setAdding(false);
   };
   const sel = (id: string, lab: string, value: string, on: (v: string) => void, opts: { v: string; l: string }[]) => (
-    <div><label className={label} htmlFor={id}>{lab}</label><select id={id} value={value} onChange={(e) => on(e.target.value)} className={field}>{opts.map((o) => <option key={o.v} value={o.v}>{o.l}</option>)}</select></div>
+    <div><label className={label} htmlFor={id}>{lab}</label><Select id={id} value={value} onChange={(e) => on(e.target.value)} className={field}>{opts.map((o) => <option key={o.v} value={o.v}>{o.l}</option>)}</Select></div>
   );
   const owners: Rule["owner"][] = ["exporter", "forwarder", "importer", "broker", "agent", "freight"];
   const ownerName = (o: Rule["owner"]) => (o === "broker" ? say(AD_RULES_UI.broker) : o === "agent" ? say(AD_RULES_UI.shippingAgent) : o === "freight" ? say(AD_RULES_UI.forwarderElseImporter) : L(PROFILE[o]));

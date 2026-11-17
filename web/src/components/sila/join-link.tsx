@@ -5,7 +5,7 @@ import type { Me } from "@/lib/sila/me";
 import { canOpenJoinLink, joinAsksFor, joinLinkOpen } from "@/lib/sila/policy";
 import { closeJoinLink, decideJoin, isLive, openJoinLink } from "@/lib/sila/store";
 import { useT } from "../i18n-provider";
-import { btn, Card, CardHeader, cx, field, label, useConfirm } from "../ui";
+import { btn, Card, CardHeader, cx, field, label, Select, useConfirm } from "../ui";
 import { useSay } from "./bits";
 import { ShareLink } from "./share-link";
 import { askedJoinWords, joinLinkWords, joinShareWords, refuseWho, sentToWords } from "@/lib/sila/org-words";
@@ -107,9 +107,9 @@ export function JoinCards({ me }: { me: Me }) {
           </>) : (
             <div className="grid max-w-xl gap-3 sm:grid-cols-2">
               <div><label className={label} htmlFor="join-days">{say(A_JOIN_LINK_UI.openFor)}</label>
-                <select id="join-days" value={days} onChange={(e) => setDays(Number(e.target.value))} className={field}>
+                <Select id="join-days" value={days} onChange={(e) => setDays(Number(e.target.value))} className={field}>
                   {DAYS.map((d) => <option key={d} value={d}>{lang === "ar" ? (d === 1 ? "يوم واحد" : `${d} ${d <= 10 ? "أيام" : "يوماً"}`) : `${d} day${d === 1 ? "" : "s"}`}</option>)}
-                </select></div>
+                </Select></div>
               <div><label className={label} htmlFor="join-domain">{say(A_JOIN_LINK_UI.onlyAddressesAtOptional)}</label>
                 <input id="join-domain" value={domain} onChange={(e) => setDomain(e.target.value)} placeholder="customs.gov.kw" className={cx(field, "ltr")} />
                 {!domainOk && <p className="mt-1 text-[12px] text-danger">{say(A_JOIN_LINK_UI.aDomainLikeCustomsGov)}</p>}</div>

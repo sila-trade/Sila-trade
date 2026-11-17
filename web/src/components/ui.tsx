@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { createElement, useEffect, useId, useRef, useState } from "react";
+import { Children, createElement, Fragment, isValidElement, type ReactNode, type SelectHTMLAttributes, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   Archive, BarChart3, Building2, CalendarClock, FilePlus2, Files, House, Inbox, LayoutDashboard, type LucideIcon,
@@ -332,4 +332,28 @@ export function Empty({ icon, title, sub, action }: { icon: string; title: React
       {action && <div className="mt-4">{action}</div>}
     </div>
   );
+}
+
+/** The values a select's options carry, as the browser reads them (an option without a value, its text). */
+function optionValues(children: ReactNode): string[] {
+  return Children.toArray(children).flatMap((c) => {
+    if (!isValidElement(c)) return [];
+    const p = c.props as { value?: unknown; children?: ReactNode };
+    if (c.type === Fragment) return optionValues(p.children);
+    if (c.type !== "option") return [];
+    return [p.value !== undefined ? String(p.value) : typeof p.children === "string" ? p.children : ""];
+  });
+}
+/** What a select shows when its value is none of its options. */
+const UNSET = "\u2014";
+/**
+ * A choice from a list: every select in the app is this one (server/scripts/check-facts.mjs, hand-selects). Its value
+ * reads as chosen only when one of its options carries it; otherwise it reads unset, never as the first option, which
+ * the browser shows in its place (manual run E2: "Correct the details" showed the brokerage that had just declined the
+ * shipment as its broker, the shipment having none).
+ */
+export function Select({ children, ...props }: SelectHTMLAttributes<HTMLSelectElement>) {
+  if (!("value" in props) || props.multiple) return <select {...props}>{children}</select>;
+  const v = props.value === undefined || props.value === null ? "" : String(props.value);
+  return <select {...props} value={v}>{!optionValues(children).includes(v) && <option value={v} disabled>{UNSET}</option>}{children}</select>;
 }

@@ -2,7 +2,7 @@
 import { useMemo, useState } from "react";
 import { useT } from "@/components/i18n-provider";
 import { useSay } from "@/components/sila/bits";
-import { btn, Card, CardHeader, cx, field, label, Modal } from "@/components/ui";
+import { btn, Card, CardHeader, cx, field, label, Modal, Select } from "@/components/ui";
 import { fmtDate, kwDay } from "@/lib/format";
 import { upperFirst, listIn } from "@/lib/i18n";
 import { COUNTRY } from "@/lib/sila/catalog";
@@ -117,7 +117,7 @@ export function BanForm({ st, open, onClose, text, change }: { st: State; open: 
       footer={<><button onClick={onClose} className={btn.ghost}>{say(UI.cancel)}</button><button disabled={!ok} onClick={save} className={btn.primary}>{say(L_CIRCULARS_UI.recordIt)}</button></>}>
       <div className="grid gap-3 sm:grid-cols-2">
         <div><label htmlFor="ban-body" className={label}>{say(L_CIRCULARS_UI.issuedBy)}</label>
-          <select id="ban-body" value={f.body} onChange={(e) => setF({ ...f, body: e.target.value })} className={field}>{bodies.map((o) => <option key={o.id} value={o.id}>{L(o.name)}</option>)}</select></div>
+          <Select id="ban-body" value={f.body} onChange={(e) => setF({ ...f, body: e.target.value })} className={field}>{bodies.map((o) => <option key={o.id} value={o.id}>{L(o.name)}</option>)}</Select></div>
         {input("ban-ref", say(L_CIRCULARS_UI.circularNumber), "ref")}
         <div><label htmlFor="ban-issued" className={label}>{say(L_CIRCULARS_UI.dated)}</label><input id="ban-issued" type="date" value={f.issued} onChange={(e) => setF({ ...f, issued: e.target.value })} className={cx(field, "ltr")} /></div>
         {input("ban-url", say(L_CIRCULARS_UI.whereItIsPublished), "url", true)}
@@ -141,10 +141,10 @@ export function BanForm({ st, open, onClose, text, change }: { st: State; open: 
       </div>
       <fieldset className="mt-3">
         <legend className={label}>{say(L_CIRCULARS_UI.countriesItNames)}</legend>
-        <select aria-label={say(L_CIRCULARS_UI.addACountry)} value="" onChange={(e) => e.target.value && setF({ ...f, countries: [...new Set([...f.countries, e.target.value])] })} className={field}>
+        <Select aria-label={say(L_CIRCULARS_UI.addACountry)} value="" onChange={(e) => e.target.value && setF({ ...f, countries: [...new Set([...f.countries, e.target.value])] })} className={field}>
           <option value="">{say(L_CIRCULARS_UI.addACountry)}</option>
           {Object.entries(COUNTRY).sort((a, b) => L(a[1]).localeCompare(L(b[1]))).map(([cc, n]) => <option key={cc} value={cc}>{L(n)}</option>)}
-        </select>
+        </Select>
         <div className="mt-2 flex flex-wrap gap-1.5">
           {f.countries.map((cc) => <button key={cc} type="button" onClick={() => setF({ ...f, countries: f.countries.filter((y) => y !== cc) })} className="rounded-full border border-line px-2.5 py-0.5 text-[12px] hover:bg-surface-2" aria-label={say(removeCountryWords(country(cc)))}>{L(country(cc))} ×</button>)}
         </div>

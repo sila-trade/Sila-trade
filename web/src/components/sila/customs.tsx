@@ -10,7 +10,7 @@ import { askDocuments, askQuestion } from "@/lib/sila/store";
 import {    type ValueFinding } from "@/lib/sila/signals";
 import type { Doc, Shipment, State } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
-import { Badge, btn, Card, CardHeader, cx, field, Flag, More } from "../ui";
+import { Badge, btn, Card, CardHeader, cx, field, Flag, More, Select } from "../ui";
 import { AnswerBy, byOf, rel, useNow, useSay, useTx } from "./bits";
 import {    declaredGapWords } from "@/lib/sila/customs-words";
 import { TariffNote } from "./tariff-codes";
@@ -63,10 +63,10 @@ export function LocationPicker({ st, value, onChange, count }: { st: State; valu
   return (
     <label className="flex items-center gap-2 text-[12.5px] text-muted">
       <span className="shrink-0">{say(CUSTOMS_UI.location)}</span>
-      <select aria-label={say(CUSTOMS_UI.location)} value={value} onChange={(e) => onChange(e.target.value)} className={cx(field, "w-auto min-w-0 py-2 text-fg")}>
+      <Select aria-label={say(CUSTOMS_UI.location)} value={value} onChange={(e) => onChange(e.target.value)} className={cx(field, "w-auto min-w-0 py-2 text-fg")}>
         <option value="all">{say(CUSTOMS_UI.allPosts)} ({n(ALL_POSTS)})</option>
         {ALL_POSTS.map((p) => <option key={p} value={p}>{L(POSTS[p].name)} ({n([p])})</option>)}
-      </select>
+      </Select>
     </label>
   );
 }

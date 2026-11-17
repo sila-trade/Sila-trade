@@ -23,7 +23,7 @@ import { MoreInvoices, RequestDocument, ShareAsked } from "./checklist";
 import { Suggestions } from "./suggestions";
 import { Thread } from "@/components/sila/messages";
 import { SubmitModal } from "@/components/sila/submit";
-import { btn, Card, CardHeader, cx, Empty, field, label } from "@/components/ui";
+import { btn, Card, CardHeader, cx, Empty, field, label, Select } from "@/components/ui";
 import { fmtDate, kwDay, kwDayOf } from "@/lib/format";
 import { docOn, isBill, travelsBy } from "@/lib/sila/catalog";
 import { useTariff } from "@/components/sila/tariff-codes";
@@ -957,11 +957,11 @@ function WhoSends({ s, me, line, forwarder }: { s: Shipment; me: Me; line: boole
       {who && (
         <div className="mt-2 grid gap-2 sm:grid-cols-2">
           {who === "line" && (
-            <select aria-label={L(issuer.list)} value={lineId} onChange={(e) => setLineId(e.target.value)} className={cx(field, "sm:col-span-2")}>
+            <Select aria-label={L(issuer.list)} value={lineId} onChange={(e) => setLineId(e.target.value)} className={cx(field, "sm:col-span-2")}>
               <option value="" disabled>{say(UI.choose)}</option>
               {lines.map((o) => <option key={o.id} value={o.id}>{L(o.short)}</option>)}
               <option value="__new">{L(issuer.other)}</option>
-            </select>
+            </Select>
           )}
           {named && <NewCompanyFields id={`who-${who}`} value={fresh} onChange={setFresh} nameLabel={who === "line" ? L(issuer.name) : say(PARTY_UI.whoSends.fwdName)} className="sm:col-span-2" />}
           <button disabled={!ok} onClick={send} className={cx(btn.primary, "sm:col-span-2")}>{L(issuer.ask(who, s.billKind === "ebl"))}</button>

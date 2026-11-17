@@ -11,7 +11,7 @@ import { creditTermsCard } from "./file-page";
 import { aboutDocWords, declarationCardWords, heldByWords, nowWords, versionNote } from "./file-words";
 import { type Actor, canAskFinancing, canMarkPaid, financeable } from "./policy";
 import type { Shipment, State } from "./types";
-import { newerIn, questionOpen, rowAskedAt, rowDoc, rowDocId } from "./rows";
+import { newerIn, offChecklist, questionOpen, rowAskedAt, rowDoc } from "./rows";
 import { advanceReceivedOf, advanceSentOf, financingOf } from "./money";
 
 // The own file's other cards (file-view.tsx and its parts), as one reader on the importer's side sees them: each one's
@@ -58,8 +58,7 @@ export type EndingCardModel = NonNullable<ReturnType<typeof endingCard>>;
 /** Other documents (file-view.tsx DocumentsCard): those added beyond the checklist, and earlier versions. */
 export function otherDocsCard(st: State, s: Shipment, org: string, ws?: string) {
   // the checklist already lists each item's current document: here, the rest
-  const current = new Set(s.checklist.map((i) => rowDocId(i)).filter(Boolean));
-  const docs = s.docs.filter((id) => !current.has(id)).map((id) => st.docs[id]).filter(Boolean).sort((x, y) => y.at.localeCompare(x.at));
+  const docs = s.docs.filter((id) => offChecklist(s, id)).map((id) => st.docs[id]).filter(Boolean).sort((x, y) => y.at.localeCompare(x.at));
   const canAdd = ws === "broker" || partiesOf(s).includes(org);
   if (!docs.length && !canAdd) return undefined;
   // an earlier version says which version replaced it

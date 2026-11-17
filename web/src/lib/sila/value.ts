@@ -92,3 +92,13 @@ export function customsValue(st: Pick<State, "docs"> & Partial<Pick<State, "pape
 
 /** How much the freight and insurance add to the invoice's value: what each line's duty is multiplied by, apportioned by value. */
 export const valueUplift = (v: CustomsValue) => (v.invoice && v.invoice.kwd > 0 ? v.kwd / v.invoice.kwd : 1);
+
+/**
+ * The documents the customs value rests on beyond the invoice: the freight invoice and the insurance certificate, where
+ * the price leaves them out, wherever on the file they are (an insurance the buyer took is added beside the checklist).
+ * Customs takes them with the checklist's documents (gov.ts govNeeds), and the filing package carries them (filing.ts).
+ */
+export const valueRestsOn = (st: Pick<State, "docs"> & Partial<Pick<State, "papers">>, s: Shipment): Doc[] => {
+  const v = customsValue(st, s);
+  return [v.freight.doc, v.insurance.doc].filter((d): d is Doc => !!d);
+};

@@ -10,7 +10,7 @@ import { signKindWords } from "@/lib/sila/acts-words";
 import { useMe } from "@/lib/sila/me";
 import { fmtDate, short } from "@/lib/format";
 import { useT } from "./i18n-provider";
-import { btn, cx, field, Layer, useFocusTrap } from "./ui";
+import { btn, cx, field, Layer, Select, useFocusTrap } from "./ui";
 import { codeConfirmedWords, codeSentToWords, mobileIdCodeWords, notAskedUntilWords, passwordConfirmedWords } from "@/lib/sila/sign-words";
 import { SIGN_UI } from "@/lib/sila/doc-ui";
 import { useSay } from "@/components/sila/bits";
@@ -246,10 +246,10 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
                   })}
                 </div>
                 {LIVE && begun && !begun.confirmed && (method === "name" || method === "code") && !!begun.signatories?.length && (
-                  <select id="sign-name" aria-label={say(SIGN_UI.whoSigns)} value={secret} onChange={(e) => setSecret(e.target.value)} className={cx(field, "mt-2")}>
+                  <Select id="sign-name" aria-label={say(SIGN_UI.whoSigns)} value={secret} onChange={(e) => setSecret(e.target.value)} className={cx(field, "mt-2")}>
                     <option value="">{say(SIGN_UI.whoSigns)}</option>
                     {begun.signatories.map((n) => <option key={n} value={n}>{n}</option>)}
-                  </select>
+                  </Select>
                 )}
                 {LIVE && begun && !begun.confirmed && (method === "name" || method === "code") && !begun.signatories?.length && (
                   <input id="sign-name" aria-label={L(LIVE_METHODS.name[1])} placeholder={method === "code" ? L(LIVE_METHODS.name[1]) : undefined} value={secret} onChange={(e) => setSecret(e.target.value)}

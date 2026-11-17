@@ -8,7 +8,7 @@ import { exemptionFrom, exemptLines } from "@/lib/sila/policy";
 import { recordDutyExempt } from "@/lib/sila/store";
 import { DUTY_BASES, type DutyBasis, type Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
-import { btn, cx, field, label, Modal } from "../ui";
+import { btn, cx, field, label, Modal, Select } from "../ui";
 import { useSay } from "./bits";
 import { bodyDecidesWords, certCoversWords } from "@/lib/sila/watch-words";
 import { A_INDUSTRY_UI } from "@/lib/sila/account-ui";
@@ -46,10 +46,10 @@ export function RecordIndustry({ s, me, open, onClose, basis: fixed }: { s: Ship
       </>}>
       <div className="space-y-3">
         {!fixed && <div><label className={label} htmlFor="de-basis">{say(A_INDUSTRY_UI.exemptAs)}</label>
-          <select id="de-basis" value={basis} onChange={(e) => { setBasis(e.target.value as DutyBasis); setLeft([]); }} className={field}>
+          <Select id="de-basis" value={basis} onChange={(e) => { setBasis(e.target.value as DutyBasis); setLeft([]); }} className={field}>
             <option value="" disabled>{say(UI.choose)}</option>
             {DUTY_BASES.filter((b) => exemptLines(me.st, s, b).length > 0).map((b) => <option key={b} value={b}>{L(DUTY_BASIS[b].row)}</option>)}
-          </select></div>}
+          </Select></div>}
         {k === "industry"
           ? <p className="text-[13px] text-muted">{say(certCoversWords(cert, lines.length, s.lines.length))}</p>
           : x && <p className="text-[13px] text-muted">{L(x.hint)} {returned

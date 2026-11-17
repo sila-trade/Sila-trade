@@ -31,7 +31,7 @@ import { MODES, type BlKind, type Doc, type DocType, type Mode, type Payment, ty
 import { LedgerTimeline } from "../ledger";
 import { OnChain } from "./on-chain";
 import { useT } from "../i18n-provider";
-import { Badge, btn, Card, CardHeader, cx, field, label, Modal, Switch, TabBar } from "../ui";
+import { Badge, btn, Card, CardHeader, cx, field, label, Modal, Select, Switch, TabBar } from "../ui";
 import { EmailLine } from "./change-email";
 import { PartyModal } from "./party";
 import { DocIcon, Journey, OrgLine, Parties, RouteLine, StageBadge,  useNow, useSay, useTx } from "./bits";
@@ -580,11 +580,11 @@ function BrokerModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => v
           {(arr === "forwarder" || arr === "line") && (
             <div className="max-w-sm space-y-2 pt-1">
               <label className={label} htmlFor="clr-org">{arr === "forwarder" ? say(FILE_UI.yourForwarder) : say(FILE_UI.theShippingLineOrIts)}</label>
-              <select id="clr-org" value={arrPick} onChange={(e) => setArrOrg(e.target.value)} className={field}>
+              <Select id="clr-org" value={arrPick} onChange={(e) => setArrOrg(e.target.value)} className={field}>
                 <option value="" disabled>{say(UI.choose)}</option>
                 {(arr === "forwarder" ? fwds : lines).map((o) => <option key={o.id} value={o.id}>{L(o.short)}</option>)}
                 <option value="__new">{arr === "forwarder" ? say(FILE_UI.aNewForwarder) : say(FILE_UI.anotherLineOrAgent)}</option>
-              </select>
+              </Select>
               {arrPick === "__new" && <NewCompanyFields id="clr" value={arrNew} onChange={setArrNew} nameLabel={say(FILE_UI.companyName)} />}
               <p className="text-[12px] text-faint">{say(FILE_UI.itGetsItsOwnLink)}</p>
             </div>
@@ -710,16 +710,12 @@ function DetailsModal({ s, me, onClose, only }: { s: Shipment; me: Me; onClose: 
       ...(f.payment === "lc" && credit && draws.some((x) => x.file === credit) ? { credit } : {}) });
     onClose();
   };
-  // (a value the choices don't hold reads as unset, never as the first choice: the broker that declined the shipment read
-  // as the file's broker, the form's value empty, manual run E2)
-  const sel = (id: string, lab: string, value: string, on: (v: string) => void, choices: { v: string; l: string }[], fixed?: string) => {
-    const opts = choices.some((o) => o.v === value) ? choices : [{ v: value, l: "—" }, ...choices];
-    return (
+  // (a value the choices don't hold reads as unset: ui.tsx Select)
+  const sel = (id: string, lab: string, value: string, on: (v: string) => void, choices: { v: string; l: string }[], fixed?: string) => (
     <div><label className={label} htmlFor={id}>{lab}</label>
-      <select id={id} value={value} disabled={!!fixed} onChange={(e) => on(e.target.value)} className={field}>{opts.map((o) => <option key={o.v} value={o.v} disabled={o.l === "—" && o.v === value && !choices.some((c) => c.v === value)}>{o.l}</option>)}</select>
+      <Select id={id} value={value} disabled={!!fixed} onChange={(e) => on(e.target.value)} className={field}>{choices.map((o) => <option key={o.v} value={o.v}>{o.l}</option>)}</Select>
       {fixed && <p className="mt-1 text-[12px] text-faint">{fixed}</p>}</div>
-    );
-  };
+  );
   return (
     only === "forwarder" ? <Modal open onClose={onClose} title={say(FILE_UI.nameAnotherForwarder)}
       footer={<><button onClick={onClose} className={btn.secondary}>{say(UI.cancel)}</button><button disabled={!f.forwarder || f.forwarder === (s.forwarder ?? "") || !newOk} onClick={save} className={btn.primary}>{say(FILE_UI.nameAnotherForwarder)}</button></>}>

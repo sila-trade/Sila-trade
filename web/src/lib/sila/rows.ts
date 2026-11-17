@@ -21,6 +21,11 @@ export const rowChecked = (it: Row) => it?.state === "checked";
 export const docIn = (it: Pick<ChecklistItem, "doc"> | undefined) => !!it?.doc;
 /** The id of the document filed in the row. */
 export const rowDocId = (it: Pick<ChecklistItem, "doc"> | undefined) => it?.doc;
+/**
+ * A document of the file on none of its checklist rows: one a party added beyond the checklist, or an earlier version
+ * of one. Customs and the agencies take none of them (gov.ts govNeeds); the file lists them apart (own-cards.ts).
+ */
+export const offChecklist = (s: Pick<Shipment, "checklist">, id: string) => !s.checklist.some((i) => i.doc === id);
 /** The document filed in the row. */
 export const rowDoc = (st: Pick<State, "docs">, it: Pick<ChecklistItem, "doc"> | undefined): Doc | undefined => (it?.doc ? st.docs[it.doc] : undefined);
 

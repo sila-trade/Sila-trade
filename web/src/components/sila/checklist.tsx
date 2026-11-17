@@ -19,7 +19,7 @@ import { SurrenderSign } from "./surrender";
 import type { ChecklistItem, Shipment } from "@/lib/sila/types";
 import { addsFor } from "@/lib/sila/procedure";
 import { useT } from "../i18n-provider";
-import { Badge, btn, Card, cx, field, label, Modal } from "../ui";
+import { Badge, btn, Card, cx, field, label, Modal, Select } from "../ui";
 import { amendmentNote, correctable, ItemBadge, OrgLine, Progress, questionTag, rel, onlyArrivalDate, submitOpen, submitRefusal, useNow, useSay } from "./bits";
 import { AgencyNote } from "./agency";
 import { agenciesOn } from "@/lib/sila/env";
@@ -220,18 +220,18 @@ export function MoreInvoices({ s, me }: { s: Shipment; me: Me }) {
       </div>
       {other && (
         <div className="mt-3 grid gap-2 sm:grid-cols-2">
-          <select id="inv-supplier" aria-label={say(CHECKLIST_UI.supplier)} value={sup} onChange={(e) => setSup(e.target.value)} className={cx(field, "sm:col-span-2")}>
+          <Select id="inv-supplier" aria-label={say(CHECKLIST_UI.supplier)} value={sup} onChange={(e) => setSup(e.target.value)} className={cx(field, "sm:col-span-2")}>
             <option value="" disabled>{say(CHECKLIST_UI.whichSupplier)}</option>
             {known.map((o) => <option key={o.id} value={o.id}>{L(o.short)}</option>)}
             <option value="__new">{say(CHECKLIST_UI.aNewSupplier)}</option>
-          </select>
+          </Select>
           {sup === "__new" && <>
             <NewCompanyFields id="inv" value={f} onChange={setF} nameLabel={say(CHECKLIST_UI.companyName)} except={[HOME.country]} className="sm:col-span-2" />
           </>}
-          <select aria-label={say(ow.madeIn)} value={origin} onChange={(e) => setOrigin(e.target.value)} className={cx(field, "sm:col-span-2")}>
+          <Select aria-label={say(ow.madeIn)} value={origin} onChange={(e) => setOrigin(e.target.value)} className={cx(field, "sm:col-span-2")}>
             <option value="" disabled={!!home && originGroup(home) !== "other"}>{originGroup(home) === "other" ? say(ow.madeInOwn) : say(ow.madeIn)}</option>
             {countriesBy(L, [HOME.country]).map(([k, v]) => <option key={k} value={k}>{L(v)}</option>)}
-          </select>
+          </Select>
           <div className="sm:col-span-2"><GoodsPicker codes={codes} onChange={setCodes} label={codes.length ? say(CHECKLIST_UI.addMoreOfItsGoods) : say(CHECKLIST_UI.findItsGoods)} /></div>
           <p className="text-[12px] text-faint sm:col-span-2">{say(CHECKLIST_UI.itGetsItsOwnLink)}</p>
           <div className="flex gap-2 sm:col-span-2">
@@ -285,12 +285,12 @@ export function RequestDocument({ s, me }: { s: Shipment; me: Me }) {
           </div>
           <div>
             <label className={label} htmlFor="ask-from">{say(CHECKLIST_UI.from)}</label>
-            <select id="ask-from" value={from} onChange={(e) => setFrom(e.target.value)} className={field}>
+            <Select id="ask-from" value={from} onChange={(e) => setFrom(e.target.value)} className={field}>
               <option value="" disabled>{say(CHECKLIST_UI.chooseACompany)}</option>
               {parties.map((o) => { const role = L(roleOn(me.st, s, o)); return <option key={o} value={o}>{L(partyLabel(me.st, s, o))}{role ? ` · ${role}` : ""}</option>; })}
               {/* (one on the file only by what it was asked asks those who asked it) */}
               {!askedOnly(s, me.org.id) && <option value="__new">{say(CHECKLIST_UI.anotherCompanyByItsE)}</option>}
-            </select>
+            </Select>
           </div>
           {other && <NewCompanyFields id="ask-new" value={fresh} onChange={setFresh} nameLabel={say(CHECKLIST_UI.companyName)} />}
           {no ? <p className="text-[12.5px] text-bad">{L(no)}.</p>
@@ -387,9 +387,9 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, onBroker, re
             {(owner || choosing) && (choosing
               // several suppliers on the file: which of them sends it, the importer's to say (also under a supplier's
               // heading, which names the sender but can't change it)
-              ? <select aria-label={say(CHECKLIST_UI.whoSendsIt)} value={it.owner} onChange={(e) => chooseSender(me.actor, s.id, it.key, e.target.value)} className="rounded-md border border-line bg-surface px-1.5 py-0.5 text-[12px]">
+              ? <Select aria-label={say(CHECKLIST_UI.whoSendsIt)} value={it.owner} onChange={(e) => chooseSender(me.actor, s.id, it.key, e.target.value)} className="rounded-md border border-line bg-surface px-1.5 py-0.5 text-[12px]">
                   {suppliersOf(s).map((o) => <option key={o} value={o}>{L(me.st.orgs[o]?.short ?? { en: o, ar: o })}</option>)}
-                </select>
+                </Select>
               : <span className="inline-flex items-center gap-1">{mine ? <span className="font-medium text-navy-800">{say(CHECKLIST_UI.you)}</span> : <OrgLine org={me.st.orgs[it.owner]} />}</span>)}
             {creditCalls(it) && <span>{say(CHECKLIST_UI.forTheLetterOfCredit)}</span>}
             {/* while the agencies aren't on Sila, customs gets the goods' own documents: the agency each is for */}

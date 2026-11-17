@@ -5,7 +5,7 @@ import { Eye } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
 import { OrgLine, useSay } from "@/components/sila/bits";
 import { DocModal } from "@/components/sila/paper";
-import { btn, Card, cx, Empty, field, PageHeader, Tabs, Td, Th } from "@/components/ui";
+import { btn, Card, cx, Empty, field, PageHeader, Select, Tabs, Td, Th } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
 import { useMe, type Me } from "@/lib/sila/me";
 import { usePages } from "@/components/sila/pages";
@@ -108,10 +108,10 @@ function Loose({ d, line, files, onView }: { d: Doc; line: Bi; files: Shipment[]
         {/* its carrier issued it into Sila from its own system, or it came from another platform */}
         <div className="text-[12px] text-muted">{say(line)}</div>
       </button>
-      <select aria-label={say(T_DOCUMENTS_UI.shipmentFile)} value={file} onChange={(e) => setFile(e.target.value)} className={cx(field, "w-auto min-w-[220px]")}>
+      <Select aria-label={say(T_DOCUMENTS_UI.shipmentFile)} value={file} onChange={(e) => setFile(e.target.value)} className={cx(field, "w-auto min-w-[220px]")}>
         <option value="">{say(T_DOCUMENTS_UI.chooseItsShipmentFile)}</option>
         {files.map((s) => <option key={s.id} value={s.id}>{s.id} · {L(s.goods)}</option>)}
-      </select>
+      </Select>
       <button disabled={!file} onClick={() => attachEbl(me.actor, d.id, file)} className={btn.primary}>{say(T_DOCUMENTS_UI.attach)}</button>
     </li>
   );

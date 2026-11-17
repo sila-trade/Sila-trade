@@ -13,7 +13,7 @@ import { clock } from "./env";
 import { kgPer } from "./units";
 import type { Doc, DocType, Line, Org, Shipment, State } from "./types";
 import { dutyEstimate, FX_CBK, hasRate, lineOf, ratesAsOf, toKwd, type Who } from "./tariff";
-import { customsValue, valueUplift, type ValuePart } from "./value";
+import { customsValue, type ValuePart, valueRestsOn, valueUplift } from "./value";
 import { draftBill, isSilaBill } from "./bills";
 import { docIn, fromQuestion, rowDoc, rowDocId } from "./rows";
 
@@ -481,7 +481,6 @@ export function filingDocs(st: State, s: Shipment): Doc[] {
     out.push(d);
   }
   // and what the declared value rests on beyond the checklist: the freight invoice, the insurance certificate (value.ts)
-  const v = customsValue(st, s);
-  for (const d of [v.freight.doc, v.insurance.doc]) if (d && !seen.has(d.id) && govNeeds(st, s, CUSTOMS, d.id)) { seen.add(d.id); out.push(d); }
+  for (const d of valueRestsOn(st, s)) if (!seen.has(d.id) && govNeeds(st, s, CUSTOMS, d.id)) { seen.add(d.id); out.push(d); }
   return out;
 }

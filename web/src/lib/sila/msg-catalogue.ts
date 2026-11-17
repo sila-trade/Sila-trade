@@ -2875,6 +2875,8 @@ export const MESSAGES = {
   "engine.origin.freeZone": { en: "{who} is in the {zone}", ar: "{who} في {zone}", p: { who: "text", zone: "text" } },
   // (things said one after another: the list joins them, "; " or ". ", in the reader's language)
   "said.items": { en: "{items}", ar: "{items}", p: { items: "list" } },
+  "engine.added.label": { en: "Documents added beyond the checklist agree", ar: "المستندات المضافة خارج القائمة متطابقة" },
+  "engine.added.pass": { en: "They agree with the file's own documents.", ar: "تتطابق مع مستندات الملف." },
   "said.itemsMore": { en: "{items}{more, select, none {} other {; and {more} more}}", ar: "{items}{more, select, none {} other {؛ و{more} أخرى}}", p: { items: "list", more: "code" } },
   "said.bareMore": { en: "{items}{more, select, none {} other {, and {more} more}}", ar: "{items}{more, select, none {} other {، و{more} أخرى}}", p: { items: "list", more: "code" } },
   // (bank-words.ts, D761)

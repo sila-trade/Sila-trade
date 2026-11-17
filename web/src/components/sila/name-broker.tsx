@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { useT } from "../i18n-provider";
 import { useSay } from "./bits";
-import { btn, cx, field, label, Modal } from "../ui";
+import { btn, cx, field, label, Modal, Select } from "../ui";
 import type { Me } from "@/lib/sila/me";
 import { nameBroker } from "@/lib/sila/store";
 import { canNameBroker } from "@/lib/sila/policy";
@@ -40,11 +40,11 @@ export function NameBroker({ s, me, open, onClose }: { s: Shipment; me: Me; open
         <p className="text-[13px] text-muted">{say(brokerageTakesWords(importer))}</p>
         <div>
           <label className={label} htmlFor="nb-broker">{say(T_NAME_BROKER_UI.customsBrokerage)}</label>
-          <select id="nb-broker" value={pick} onChange={(e) => setPick(e.target.value)} className={field}>
+          <Select id="nb-broker" value={pick} onChange={(e) => setPick(e.target.value)} className={field}>
             <option value="" disabled>{say(UI.choose)}</option>
             {onSila.map(({ org: o, appointed }) => <option key={o.id} value={o.id}>{L(o.name)}{o.ids.brokerLicence ? ` · ${o.ids.brokerLicence}` : ""}{appointed ? ` · ${say(appointedByWords(importer))}` : ""}</option>)}
             <option value="__email">{say(T_NAME_BROKER_UI.anotherBrokerageByItsE)}</option>
-          </select>
+          </Select>
         </div>
         {byEmail && (
           <div className="grid gap-3 sm:grid-cols-2">

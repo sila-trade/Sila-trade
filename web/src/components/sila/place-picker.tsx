@@ -2,7 +2,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { ChevronDown, MapPin, Search } from "lucide-react";
 import { useT } from "../i18n-provider";
-import { cx, field, label as labelCls } from "../ui";
+import { cx, field, label as labelCls, Select } from "../ui";
 import { useSay, useTx } from "./bits";
 import { COUNTRY, countriesBy } from "@/lib/sila/catalog";
 import { loadPlaces, placeGroups, placesOf, placesVersion, searchPlaces, subscribePlaces, type Place } from "@/lib/sila/places";
@@ -125,9 +125,9 @@ export function PortPicker({ id, label, mode, from, also, code, name, onChange, 
     <div className="min-w-0">
       <PlacePicker id={id} country={country} mode={mode} label={label} seed={code ? undefined : name} value={code ? { code, name: name || code } : null} onChange={onChange} onType={onType} />
       {!code && (
-        <select aria-label={say(countryOfWords(label))} value={country} onChange={(e) => setCountry(e.target.value)} className={cx(field, "mt-1.5")}>
+        <Select aria-label={say(countryOfWords(label))} value={country} onChange={(e) => setCountry(e.target.value)} className={cx(field, "mt-1.5")}>
           {countriesBy((n) => tx(n.en, n.ar)).map(([c, n]) => <option key={c} value={c}>{tx(n.en, n.ar)}</option>)}
-        </select>
+        </Select>
       )}
     </div>
   );

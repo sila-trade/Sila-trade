@@ -4,7 +4,7 @@ import type { NewParty } from "@/lib/sila/actions";
 import { countriesBy } from "@/lib/sila/catalog";
 import { UI } from "@/lib/sila/ui-words";
 import { useT } from "../i18n-provider";
-import { cx, field, label } from "../ui";
+import { cx, field, label, Select } from "../ui";
 import { useSay } from "./bits";
 
 /**
@@ -28,10 +28,10 @@ export function NewCompanyFields({ id, value, onChange, nameLabel, emailLabel, e
       <div className="sm:col-span-2"><label className={label} htmlFor={`${id}-name`}>{nameLabel}</label><input id={`${id}-name`} value={value.name} onChange={(e) => onChange({ ...value, name: e.target.value })} maxLength={200} className={field} /></div>
       <div><label className={label} htmlFor={`${id}-email`}>{emailLabel ?? say(UI.itsEmail)}</label><input id={`${id}-email`} type="email" value={value.email} onChange={(e) => onChange({ ...value, email: e.target.value })} className={cx(field, "ltr")} /></div>
       <div><label className={label} htmlFor={`${id}-country`}>{say(UI.country)}</label>
-        <select id={`${id}-country`} value={value.country} onChange={(e) => onChange({ ...value, country: e.target.value })} className={field}>
+        <Select id={`${id}-country`} value={value.country} onChange={(e) => onChange({ ...value, country: e.target.value })} className={field}>
           <option value="" disabled>{say(UI.choose)}</option>
           {countriesBy(L, except).map(([k, v]) => <option key={k} value={k}>{L(v)}</option>)}
-        </select>
+        </Select>
       </div>
     </div>
   );

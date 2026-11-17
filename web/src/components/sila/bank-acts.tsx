@@ -15,7 +15,7 @@ import { sendAdvice, sendSetOriginals, receiveOriginals, answerAmendment, answer
 import { SHORTS, type BankAct, type BankActKind, type BankSet, type CollectionInstruction, type Disposal, type Shipment, type Short, type UnpaidInstruction } from "@/lib/sila/types";
 import { SignDrawer } from "../sign-drawer";
 import { useT } from "../i18n-provider";
-import { Badge, btn, Card, CardHeader, cx, field, label, Modal } from "../ui";
+import { Badge, btn, Card, CardHeader, cx, field, label, Modal, Select } from "../ui";
 import { bankSetHref, planBi } from "@/lib/sila/plan";
 import { goodsAtBankCard, leftUnderLead, linksInStep } from "@/lib/sila/file-page";
 import { BlockHeader, wordsOf } from "./page-block";
@@ -142,10 +142,10 @@ function ReceiveOriginalsForm({ s, me, set, bare }: { s: Shipment; me: Me; set: 
           {set.docs.map((id) => { const d = me.st.docs[id]; return d ? (
             <li key={id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-[12.5px]">
               <span className="min-w-0">{L(docAs(s, d))}{d.number ? <span className="ltr font-mono text-muted"> {d.number}</span> : null}</span>
-              <select aria-label={L(docAs(s, d))} value={how[id] ?? ""} onChange={(e) => setHow({ ...how, [id]: e.target.value as Short | "" })} className={cx(field, "w-auto py-1 text-[12.5px]")}>
+              <Select aria-label={L(docAs(s, d))} value={how[id] ?? ""} onChange={(e) => setHow({ ...how, [id]: e.target.value as Short | "" })} className={cx(field, "w-auto py-1 text-[12.5px]")}>
                 <option value="">{say(BANK_ACTS_UI.asListed)}</option>
                 {SHORTS.map((k) => <option key={k} value={k}>{L(SHORT[k])}</option>)}
-              </select>
+              </Select>
             </li>) : null; })}
         </ul>
         <p className="mt-1.5 text-[12px] text-muted">{say(BANK_ACTS_UI.theSellerHearsItAt)}</p>
@@ -401,7 +401,7 @@ export function CollectionTerms({ s, me, card }: { s: Shipment; me: Me; card?: u
           <div className="flex flex-wrap gap-3">
             <div className="w-64"><label htmlFor="ct-account" className={label}>{say(BANK_ACTS_UI.accountForTheProceeds)}</label>
               {verified.length
-                ? <select id="ct-account" value={account} onChange={(e) => { setAccount(e.target.value); const v = verified.find((x) => x.iban === e.target.value); if (v?.bank) setRemitting(v.bank); }} className={cx(field, "ltr")}>{verified.map((x) => <option key={x.iban} value={x.iban}>{x.iban}{x.bank ? ` · ${x.bank}` : ""}</option>)}</select>
+                ? <Select id="ct-account" value={account} onChange={(e) => { setAccount(e.target.value); const v = verified.find((x) => x.iban === e.target.value); if (v?.bank) setRemitting(v.bank); }} className={cx(field, "ltr")}>{verified.map((x) => <option key={x.iban} value={x.iban}>{x.iban}{x.bank ? ` · ${x.bank}` : ""}</option>)}</Select>
                 : <><input id="ct-account" value={account} onChange={(e) => setAccount(e.target.value)} className={cx(field, "ltr")} /><p className="mt-1 text-[12px] text-muted">{say(BANK_ACTS_UI.silaHasnTVerifiedAn)}</p></>}</div>
             <div className="w-64"><label htmlFor="ct-bank" className={label}>{say(BANK_ACTS_UI.yourBankOptional)}</label><input id="ct-bank" value={remitting} onChange={(e) => setRemitting(e.target.value)} maxLength={120} className={field} /></div>
           </div>

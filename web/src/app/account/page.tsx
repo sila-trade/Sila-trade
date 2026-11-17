@@ -13,7 +13,7 @@ import { Done, Problem, problemText, useSay, useTx } from "@/components/live/aut
 import { useT } from "@/components/i18n-provider";
 import { Logo } from "@/components/logo";
 import { LangToggle } from "@/components/lang-toggle";
-import { Badge, btn, Card, cx, field } from "@/components/ui";
+import { Badge, btn, Card, cx, field, Select } from "@/components/ui";
 import { DeleteAccountCard } from "@/components/sila/close-account";
 import { deviceZoneWords, emailLinkSentWords, emailUntilWords, removePasskeyWords, revokeKeyWords, tooManyKeysWords } from "@/lib/sila/account-words";
 import { type AccountCredentials as Credentials, type AccountKey as ApiKey, type AccountPage, accountPage, apiKeysCard, KEY_ACCESS } from "@/lib/sila/account-page";
@@ -269,10 +269,10 @@ function ApiKeysCard({ orgName }: { orgName: string }) {
           </fieldset>
           <label className="block text-[13px]">
             <span className="font-medium">{say(A_ACCOUNT_UI.worksFor)}</span>
-            <select value={form.days} onChange={(e) => setForm({ ...form, days: Number(e.target.value) === 365 ? 365 : 90 })} className={cx(field, "mt-1 block")}>
+            <Select value={form.days} onChange={(e) => setForm({ ...form, days: Number(e.target.value) === 365 ? 365 : 90 })} className={cx(field, "mt-1 block")}>
               <option value={90}>{say(A_ACCOUNT_UI.n90Days)}</option>
               <option value={365}>{say(A_ACCOUNT_UI.oneYear)}</option>
-            </select>
+            </Select>
           </label>
           <p className="text-[12px] text-muted">{say(card.formNote)}</p>
           <div className="flex flex-wrap gap-2">
@@ -357,10 +357,10 @@ function TimeZoneCard({ card }: { card: AccountPage["zone"] }) {
         <h2 className="text-[15px] font-semibold">{say(card.title)}</h2>
         <p className="mt-1 text-[13px] text-muted">{say(card.sub)}</p>
       </div>
-      <select aria-label={say(card.title)} value={zone} onChange={(e) => { setZone(e.target.value); chooseZone(e.target.value || null); }} className={cx(field, "w-auto max-w-full")}>
+      <Select aria-label={say(card.title)} value={zone} onChange={(e) => { setZone(e.target.value); chooseZone(e.target.value || null); }} className={cx(field, "w-auto max-w-full")}>
         <option value="">{say(deviceZoneWords(device))}</option>
         {zones.map((z) => <option key={z} value={z}>{z.replace(/_/g, " ")}</option>)}
-      </select>
+      </Select>
     </Card>
   );
 }

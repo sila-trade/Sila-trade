@@ -11,7 +11,7 @@ import { currencies, lineName, lineOf, tariffReady } from "@/lib/sila/tariff";
 import { type Bi, listIn } from "@/lib/i18n";
 import { type DocType, type Line, type Mode, type Shipment, type State } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
-import { btn, cx, field, label } from "../ui";
+import { btn, cx, field, label, Select } from "../ui";
 import { useSay, useTx } from "./bits";
 import { callsForWords, fileDeclaresWords, formSeller, payBankLabels, standsInBlock, lineNoWords, namesProducerWords, presentationDaysWords, removeLineWords, toShipperOrderWords } from "@/lib/sila/entry-words";
 import { PortPicker } from "./place-picker";
@@ -105,11 +105,11 @@ function Fields({ type, value, onChange, s, st, doubt, filled, by, part }: { typ
     const cur = String(value.currency ?? "").trim().toUpperCase(), list = currencies();
     return (
       <div><label htmlFor="e-currency" className={label}>{lab}</label>
-        <select id="e-currency" value={cur} onChange={(e) => set({ currency: e.target.value })} className={cx(field, "ltr", d("currency"))}>
+        <Select id="e-currency" value={cur} onChange={(e) => set({ currency: e.target.value })} className={cx(field, "ltr", d("currency"))}>
           {!cur && <option value="" />}
           {cur && !list.includes(cur) && <option value={cur}>{cur}</option>}
           {list.map((c) => <option key={c}>{c}</option>)}
-        </select><Check k="currency" /></div>
+        </Select><Check k="currency" /></div>
     );
   };
   // the Incoterms 2020 rule the document names, and its place as written
@@ -120,10 +120,10 @@ function Fields({ type, value, onChange, s, st, doubt, filled, by, part }: { typ
     return (
       <div><span className={label}>{say(ENTRY_UI.incotermAndPlace)}</span>
         <div className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-2">
-          <select id="e-incoterm-rule" aria-label={say(ENTRY_UI.incoterm)} value={rule} onChange={(e) => put(e.target.value, place)} className={cx(field, "ltr", d("incoterm"))}>
+          <Select id="e-incoterm-rule" aria-label={say(ENTRY_UI.incoterm)} value={rule} onChange={(e) => put(e.target.value, place)} className={cx(field, "ltr", d("incoterm"))}>
             <option value="">—</option>
             {INCOTERMS.map((t) => <option key={t}>{t}</option>)}
-          </select>
+          </Select>
           <input id="e-incoterm" aria-label={say(ENTRY_UI.place)} value={place} onChange={(e) => put(rule, e.target.value)} placeholder={say(ENTRY_UI.placeAsOnTheDocument)} className={cx(field, "ltr", d("incoterm"))} />
         </div><Check k="incoterm" /></div>
     );
@@ -184,49 +184,49 @@ function Fields({ type, value, onChange, s, st, doubt, filled, by, part }: { typ
             code={value.polCode} name={value.pol} onChange={(p) => set({ pol: p?.name ?? "", polCode: p?.code })} onType={(q) => set({ pol: q, polCode: undefined })} /><Check k="pol" /></div>
           {/* where the goods come in: the ports by sea, the airport by air, the border posts by land */}
           <div><label htmlFor="e-pod" className={label}>{carriedBy === "land" ? say(BORDER_OF_ENTRY) : carriedBy === "air" ? say(ENTRY_UI.arrivesAt) : say(ENTRY_UI.dischargedAt)}</label>
-            <select id="e-pod" value={Object.keys(POSTS).find((k) => (value.podCode && POSTS[k].locode === value.podCode) || POSTS[k].name.en === value.pod) ?? ""}
+            <Select id="e-pod" value={Object.keys(POSTS).find((k) => (value.podCode && POSTS[k].locode === value.podCode) || POSTS[k].name.en === value.pod) ?? ""}
               onChange={(e) => { const p = POSTS[e.target.value]; set({ pod: p?.name.en ?? "", podCode: p?.locode }); }} className={cx(field, d("pod"))}>
               <option value="">—</option>
               {Object.entries(POSTS).filter(([, p]) => p.mode === carriedBy).map(([k, p]) => <option key={k} value={k}>{tx(p.name.en, p.name.ar)}</option>)}
-            </select><Check k="pod" /></div>
+            </Select><Check k="pod" /></div>
           {SEA.includes(type) && <div className="sm:col-span-2">{text("container", say(ENTRY_UI.containerNumbersAsOnThe), { ltr: true, placeholder: "MSKU1234565, MSKU7654321" })}</div>}
           {num("packages", say(ENTRY_UI.packages))}{num("grossKg", say(ENTRY_UI.grossWeightKg))}
           <div className="sm:col-span-2"><label htmlFor="e-consignee" className={label}>{say(ENTRY_UI.consigneeNamedOnIt)}</label>
-            <select id="e-consignee" value={value.consignee === undefined ? "" : value.consignee || "__other"} onChange={(e) => set({ consignee: e.target.value === "__other" ? "" : e.target.value || undefined })} className={cx(field, d("consignee"))}>
+            <Select id="e-consignee" value={value.consignee === undefined ? "" : value.consignee || "__other"} onChange={(e) => set({ consignee: e.target.value === "__other" ? "" : e.target.value || undefined })} className={cx(field, d("consignee"))}>
               <option value="">—</option>
               {/* a bill made out "to order" is to the shipper's order, endorsed on (URC 522, UCP 600 Art. 20) */}
               {parties.map((p) => <option key={p} value={p}>{p === s?.exporter && toOrderOffered(type, s) ? say(toShipperOrderWords(st.orgs[p]?.name ?? { en: p, ar: p })) : tx(st.orgs[p]?.name.en ?? p, st.orgs[p]?.name.ar ?? p)}</option>)}
               <option value="__other">{say(ENTRY_UI.someoneElse)}</option>
-            </select><Check k="consignee" /></div>
+            </Select><Check k="consignee" /></div>
         </>}
         {type === "ENTRYDECL" && <>
           <div><label htmlFor="e-issuedIn" className={label}>{say(ENTRY_UI.countryOfTheFirstPoint)}</label>
-            <select id="e-issuedIn" value={value.issuedIn ?? ""} onChange={(e) => set({ issuedIn: e.target.value })} className={cx(field, d("issuedIn"))}>
+            <Select id="e-issuedIn" value={value.issuedIn ?? ""} onChange={(e) => set({ issuedIn: e.target.value })} className={cx(field, d("issuedIn"))}>
               <option value="">—</option>
               {GCC.filter((c) => c !== "KW").map((c) => <option key={c} value={c}>{tx(COUNTRY[c].en, COUNTRY[c].ar)}</option>)}
-            </select><Check k="issuedIn" /></div>
+            </Select><Check k="issuedIn" /></div>
           {text("issuingBody", say(ENTRY_UI.customsOffice))}
           {text("entitlement", say(ENTRY_UI.entitlementNumberFromTheBarcode), { ltr: true })}
           {/* paid there, or carried on in transit under seal (duty then paid in Kuwait): the sender picks, nothing preset */}
           <div><label htmlFor="e-dutyPaid" className={label}>{say(ENTRY_UI.dutyThere)}</label>
-            <select id="e-dutyPaid" value={value.dutyPaid === undefined ? "" : value.dutyPaid ? "paid" : "transit"} onChange={(e) => set({ dutyPaid: e.target.value === "" ? undefined : e.target.value === "paid" })} className={cx(field, d("dutyPaid"))}>
+            <Select id="e-dutyPaid" value={value.dutyPaid === undefined ? "" : value.dutyPaid ? "paid" : "transit"} onChange={(e) => set({ dutyPaid: e.target.value === "" ? undefined : e.target.value === "paid" })} className={cx(field, d("dutyPaid"))}>
               <option value="">—</option>
               <option value="paid">{say(ENTRY_UI.theDutyWasPaidThere)}</option>
               <option value="transit">{say(ENTRY_UI.inTransitThere)}</option>
-            </select><Check k="dutyPaid" /></div>
+            </Select><Check k="dutyPaid" /></div>
         </>}
         {type === "COO" && <>
           <div><label htmlFor="e-form" className={label}>{say(ENTRY_UI.form)}</label>
-            <select id="e-form" value={value.form ?? "general"} onChange={(e) => set({ form: e.target.value as Entered["form"] })} className={field}>
+            <Select id="e-form" value={value.form ?? "general"} onChange={(e) => set({ form: e.target.value as Entered["form"] })} className={field}>
               <option value="general">{say(ENTRY_UI.generalCertificateOfOrigin)}</option>
               <option value="gcc">{say(ENTRY_UI.gccCertificateOfOrigin)}</option>
               <option value="arab">{say(ENTRY_UI.arabGaftaCertificateOfOrigin)}</option>
-            </select></div>
+            </Select></div>
           <div><label htmlFor="e-issuedIn" className={label}>{say(ENTRY_UI.issuedIn)}</label>
-            <select id="e-issuedIn" value={value.issuedIn ?? ""} onChange={(e) => set({ issuedIn: e.target.value })} className={cx(field, d("issuedIn"))}>
+            <Select id="e-issuedIn" value={value.issuedIn ?? ""} onChange={(e) => set({ issuedIn: e.target.value })} className={cx(field, d("issuedIn"))}>
               <option value="">—</option>
               {countriesBy((n) => tx(n.en, n.ar)).map(([code, n]) => <option key={code} value={code}>{tx(n.en, n.ar)}</option>)}
-            </select><Check k="issuedIn" /></div>
+            </Select><Check k="issuedIn" /></div>
           {text("issuingBody", say(originIssuerLabel(value.form)))}
           {/* the producer the certificate names (the supplier sending it, when it made the goods): a duty-free origin's, and
               any certificate's where an anti-dumping duty names its producers (manual run M8 F83) */}
@@ -243,12 +243,12 @@ function Fields({ type, value, onChange, s, st, doubt, filled, by, part }: { typ
           : text("issuingBody", say(ENTRY_UI.issuedBy))}{type !== "DOCONF" && date("validUntil", say(ENTRY_UI.validUntil))}</>}
         {type === "DOCONF" && <>
           <div><label htmlFor="e-basis" className={label}>{say(ENTRY_UI.whatItRestsOn)}<span className="text-bad"> *</span></label>
-            <select id="e-basis" value={value.basis ?? ""} onChange={(e) => set({ basis: (e.target.value || undefined) as Entered["basis"] })} className={cx(field, d("basis"))}>
+            <Select id="e-basis" value={value.basis ?? ""} onChange={(e) => set({ basis: (e.target.value || undefined) as Entered["basis"] })} className={cx(field, d("basis"))}>
               <option value="">—</option>
               <option value="ce">{say(ENTRY_UI.ceMarkingTheEuDeclaration)}</option>
               <option value="lab">{say(ENTRY_UI.testReportsFromAnIso)}</option>
               <option value="mra">{say(ENTRY_UI.certificateFromAnIsoIec)}</option>
-            </select><Check k="basis" /></div>
+            </Select><Check k="basis" /></div>
           {value.basis && value.basis !== "ce" && <div><label htmlFor="e-body" className={label}>{value.basis === "lab" ? say(ENTRY_UI.laboratory) : say(ENTRY_UI.certificationBody)}<span className="text-bad"> *</span></label>
             <input id="e-body" value={value.body ?? ""} onChange={(e) => set({ body: e.target.value })} className={cx(field, d("body"))} /><Check k="body" /></div>}
           {value.basis && <div><label htmlFor="e-ter" className={label}>{value.basis === "mra" ? say(ENTRY_UI.certificateNumber) : value.basis === "lab" ? say(ENTRY_UI.testReportNumber) : say(ENTRY_UI.testReportNumberIfIt)}{value.basis !== "ce" && <span className="text-bad"> *</span>}</label>
@@ -272,11 +272,11 @@ function Fields({ type, value, onChange, s, st, doubt, filled, by, part }: { typ
               code={value.polCode} name={value.pol} onChange={(p) => set({ pol: p?.name ?? "", polCode: p?.code })} onType={(q) => set({ pol: q, polCode: undefined })} /><Check k="pol" /></div>
             {/* by land the voyage ends at one of Kuwait's border posts, which no UN/LOCODE lists: picked from the posts */}
             {carriedBy === "land" ? <div><label htmlFor="e-pod" className={label}>{say(ENTRY_UI.voyageTo)}</label>
-              <select id="e-pod" value={Object.keys(POSTS).find((k) => POSTS[k].name.en === value.pod) ?? ""}
+              <Select id="e-pod" value={Object.keys(POSTS).find((k) => POSTS[k].name.en === value.pod) ?? ""}
                 onChange={(e) => { const p = POSTS[e.target.value]; set({ pod: p?.name.en ?? "", podCode: p?.locode }); }} className={cx(field, d("pod"))}>
                 <option value="">—</option>
                 {Object.entries(POSTS).filter(([, p]) => p.mode === "land").map(([k, p]) => <option key={k} value={k}>{tx(p.name.en, p.name.ar)}</option>)}
-              </select><Check k="pod" /></div>
+              </Select><Check k="pod" /></div>
             : <div><PortPicker id="e-pod" label={say(ENTRY_UI.voyageTo)} mode={carriedBy} from={HOME.country}
               code={value.podCode} name={value.pod} onChange={(p) => set({ pod: p?.name ?? "", podCode: p?.code })} onType={(q) => set({ pod: q, podCode: undefined })} /><Check k="pod" /></div>}
             {date("effective", say(ENTRY_UI.coverEffectiveFromIfIt))}
@@ -303,29 +303,29 @@ function Fields({ type, value, onChange, s, st, doubt, filled, by, part }: { typ
           {num("total", say(ENTRY_UI.amount))}
           {text("availableWith", say(ENTRY_UI.availableWithTheBankIt))}
           <div><label htmlFor="e-rules" className={label}>{say(ENTRY_UI.applicableRulesField40e)}</label>
-            <select id="e-rules" value={value.rules ?? ""} onChange={(e) => set({ rules: e.target.value || undefined })} className={cx(field, "ltr", d("rules"))}>
+            <Select id="e-rules" value={value.rules ?? ""} onChange={(e) => set({ rules: e.target.value || undefined })} className={cx(field, "ltr", d("rules"))}>
               <option value="">—</option>
               <option value="UCP LATEST VERSION">UCP LATEST VERSION</option>
               <option value="EUCP LATEST VERSION">EUCP LATEST VERSION</option>
               <option value="OTHR">{say(ENTRY_UI.other)}</option>
-            </select><Check k="rules" /></div>
+            </Select><Check k="rules" /></div>
           {date("latestShipment", say(ENTRY_UI.latestShipmentDate))}
           {date("validUntil", say(ENTRY_UI.expiry))}
           {num("tolerance", say(ENTRY_UI.toleranceOnTheAmountEither))}
           <div><label htmlFor="e-partials" className={label}>{say(ENTRY_UI.partialShipmentsField43p)}</label>
-            <select id="e-partials" value={value.partials ?? ""} onChange={(e) => set({ partials: (e.target.value || undefined) as Entered["partials"] })} className={cx(field, d("partials"))}>
+            <Select id="e-partials" value={value.partials ?? ""} onChange={(e) => set({ partials: (e.target.value || undefined) as Entered["partials"] })} className={cx(field, d("partials"))}>
               <option value="">{say(ENTRY_UI.notStatedAllowed)}</option>
               <option value="allowed">{say(ENTRY_UI.allowed)}</option>
               <option value="not allowed">{say(ENTRY_UI.notAllowed)}</option>
-            </select><Check k="partials" /></div>
+            </Select><Check k="partials" /></div>
           <div><label htmlFor="e-consignee-asked" className={label}>{say(ENTRY_UI.consigneeTheCreditAsksFor)}</label>
-            <select id="e-consignee-asked" value={value.consigneeAsked ?? ""} onChange={(e) => set({ consigneeAsked: (e.target.value || undefined) as Entered["consigneeAsked"] })} className={cx(field, d("consigneeAsked"))}>
+            <Select id="e-consignee-asked" value={value.consigneeAsked ?? ""} onChange={(e) => set({ consigneeAsked: (e.target.value || undefined) as Entered["consigneeAsked"] })} className={cx(field, d("consigneeAsked"))}>
               <option value="">{say(ENTRY_UI.notStated)}</option>
               <option value="order_issuing_bank">{say(ENTRY_UI.toTheOrderOfThe)}</option>
               <option value="issuing_bank">{say(ENTRY_UI.theIssuingBank)}</option>
               <option value="applicant">{say(ENTRY_UI.theApplicantTheImporter)}</option>
               <option value="order_shipper">{say(ENTRY_UI.toTheShipperSOrder)}</option>
-            </select><Check k="consigneeAsked" /></div>
+            </Select><Check k="consigneeAsked" /></div>
           {num("presentationDays", say(presentationDaysWords()))}
           {num("cover", say(ENTRY_UI.insuranceCoverItCallsFor))}
         </>}
@@ -436,10 +436,10 @@ function LinesEditor({ kind, type, lines, onChange, origin, currency, codes, fil
                 {askCode && <div><label htmlFor={`l${i}-hs`} className={cx(label, "inline-flex items-center gap-1")}>{say(ENTRY_UI.hsCode)}<TermHelp term="hs" /></label>
                   <input id={`l${i}-hs`} inputMode="numeric" value={l.hs} onChange={(e) => put(i, { hs: e.target.value.replace(/\D/g, "").slice(0, 12) })} className={cx(field, "ltr font-mono", mark(`lines.${i}.hs`))} /><Check k={`lines.${i}.hs`} /></div>}
                 {askOrigin && <div><label htmlFor={`l${i}-origin`} className={label}>{say(ENTRY_UI.origin)}</label>
-                  <select id={`l${i}-origin`} value={l.origin} onChange={(e) => put(i, { origin: e.target.value })} className={cx(field, mark(`lines.${i}.origin`))}>
+                  <Select id={`l${i}-origin`} value={l.origin} onChange={(e) => put(i, { origin: e.target.value })} className={cx(field, mark(`lines.${i}.origin`))}>
                     {(!l.origin || type === "INV") && <option value="">—</option>}
                     {countriesBy((n) => tx(n.en, n.ar)).map(([code, n]) => <option key={code} value={code}>{tx(n.en, n.ar)}</option>)}
-                  </select><Check k={`lines.${i}.origin`} />
+                  </Select><Check k={`lines.${i}.origin`} />
                   {type === "INV" && !l.origin && <p className="mt-1 text-[12px] text-muted">{say(ENTRY_UI.requiredUnlessYouSendA)}</p>}</div>}
               </div>
               {/* a code that differs from the file's: the sender sees what the file declares before signing */}
@@ -456,10 +456,10 @@ function LinesEditor({ kind, type, lines, onChange, origin, currency, codes, fil
                 {!weighsOnly(type) && numIn(i, "packages", say(ENTRY_UI.packages), "1")}
                 {/* what the packages are, in the codes customs declarations use */}
                 {kind === "packing" && !weighsOnly(type) && <div><label htmlFor={`l${i}-kind`} className={label}>{say(ENTRY_UI.kindOfPackages)}</label>
-                  <select id={`l${i}-kind`} value={l.kind ?? ""} onChange={(e) => put(i, { kind: e.target.value || undefined })} className={cx(field, mark(`lines.${i}.kind`))}>
+                  <Select id={`l${i}-kind`} value={l.kind ?? ""} onChange={(e) => put(i, { kind: e.target.value || undefined })} className={cx(field, mark(`lines.${i}.kind`))}>
                     <option value="">—</option>
                     {Object.entries(PACKAGE_KINDS).map(([code, k]) => <option key={code} value={code}>{L(k.name)}</option>)}
-                  </select><Check k={`lines.${i}.kind`} /></div>}
+                  </Select><Check k={`lines.${i}.kind`} /></div>}
                 {numIn(i, "netKg", say(ENTRY_UI.netKg))}{numIn(i, "grossKg", say(ENTRY_UI.grossKg))}
               </div>}
               {(kind === "packing" && batched(code) || type === "INV" && medical(code)) && (() => {

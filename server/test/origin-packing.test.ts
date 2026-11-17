@@ -11,7 +11,8 @@ import { approveBlockers } from "@core/procedure";
 import { flagsOnFile } from "@core/open";
 import { canReturn } from "@core/policy";
 import { checklistCard } from "@core/checklist-card";
-import { releasePlan, viewFor } from "@core/view";
+import { needsDoc, releasePlan, seesDoc, viewFor } from "@core/view";
+import { CUSTOMS } from "@core/gov";
 import { asksCorrected, goodToAdd, itemFor, recarry, runChecks } from "@core/engine";
 import { resetEnv, setEnv } from "@core/env";
 import { sheetRows } from "@core/filing";
@@ -165,6 +166,26 @@ describe("the packing list under Customs Instruction 43/2024", () => {
     correct(id, [fans()]);
     expect(item(id, "PL")?.state).toBe("to_submit");
     expect(extrasFor(file(id), "exporter", Date.parse(AT)).map((e) => e.type)).not.toContain("PL");
+  });
+
+  it("added, is checked against the file's own documents: flagged, nothing sent back, and customs never takes it (the owner, 17 November; manual run E1)", () => {
+    const id = open();
+    invoice(id, [fans(weighed)]);
+    // the supplier's packing list states 1,000 kg less than its invoice (manual run E1 read "All passed")
+    COMMANDS.addDocument(st, seller, id, "PL", pdf(`PL-${id}`), { number: `PL-${id}`, marks: "GULF / KUWAIT / 1-100", packages: 100, grossKg: 1000, netKg: 900,
+      lines: [fans({ ...weighed, grossKg: 1000, netKg: 900 })] } as unknown as Entered);
+    const pl = file(id).docs.map((d) => st.docs[d]!).find((d) => d.type === "PL")!;
+    expect(file(id).checks.find((c) => c.key === "added")).toMatchObject({ state: "warn", docs: [pl.id] });
+    // flagged only: the file's own documents stay checked, nothing goes back, nothing is held
+    expect(item(id, "INV")!.state).toBe("checked");
+    expect(flagsOnFile(st, file(id)).some((f) => f.check.key === "added")).toBe(false);
+    // customs takes the checklist's documents only: never this one, even released to it before
+    expect(needsDoc(st, file(id), CUSTOMS, pl.id)).toBe(false);
+    file(id).releases = [...(file(id).releases ?? []), { id: "RL-PL", at: AT, org: "gulf", by: "p-fatima", to: [CUSTOMS], docs: [pl.id] }];
+    expect(seesDoc(st, file(id), CUSTOMS, pl.id)).toBe(false);
+    // a corrected version that agrees clears the flag
+    COMMANDS.addDocument(st, seller, id, "PL", pdf(`PL2-${id}`), { number: `PL-${id}`, marks: "GULF / KUWAIT / 1-100", ...weighed, lines: [fans(weighed)] } as unknown as Entered, pl.id);
+    expect(file(id).checks.find((c) => c.key === "added")?.state).toBe("pass");
   });
 
   it("stays where the invoice gives every line's packages and weights but not the shipping marks (the owner, 31 October)", () => {

@@ -12,7 +12,7 @@ import { actsAsSeller, verifiedAsSupplier } from "@/lib/sila/policy";
 import { uploadChosen } from "@/lib/live/state";
 import type { KybAlert, KybCheck, Org, SanctionMatch, Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
-import { Badge, btn, Card, CardHeader, cx, field, label, More } from "../ui";
+import { Badge, btn, Card, CardHeader, cx, field, label, More, Select } from "../ui";
 import { useNow, useSay, useTx } from "./bits";
 import { changedItsWords, showMatchesWords, unmatchedWords } from "@/lib/sila/screening-words";
 import { KYB_UI } from "@/lib/sila/kyb-ui";
@@ -171,9 +171,9 @@ export function OwnChecks({ me, onLink, s, card }: { me: Me; onLink?: boolean; s
       {s && onFile && verified.length > 1 && actsAsSeller(me.st, s, me.actor) && (
         <div className="border-t border-line px-5 py-3.5">
           <label htmlFor="file-account" className={label}>{say(KYB_UI.thisFileSPaymentsGo)}</label>
-          <select id="file-account" value={onFile} onChange={(e) => pickAccount(me.actor, s.id, e.target.value)} className={cx(field, "ltr")}>
+          <Select id="file-account" value={onFile} onChange={(e) => pickAccount(me.actor, s.id, e.target.value)} className={cx(field, "ltr")}>
             {verified.map((x) => <option key={x.iban} value={x.iban}>{x.iban}{x.bank ? ` · ${x.bank}` : ""}</option>)}
-          </select>
+          </Select>
         </div>
       )}
       {o.kyb.since && verifiedAsSupplier(me.st, me.actor) && <div className="border-t border-line px-5 py-4">

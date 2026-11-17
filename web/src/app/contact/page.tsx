@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { Mail, Send } from "lucide-react";
 import { PageHero, Section, SitePage, useTx } from "@/components/site/shell";
-import { btnLg, cx, field, label } from "@/components/ui";
+import { btnLg, cx, field, label, Select } from "@/components/ui";
 import { CONTACT_EMAIL } from "@/lib/site";
 import { mailAppWords } from "@/lib/sila/site-words";
 
@@ -71,10 +71,10 @@ export default function Contact() {
               </div>
               <div>
                 <label htmlFor="c-role" className={label}>{tx("You are", "دوركم", "Вы")}</label>
-                <select id="c-role" required value={f.role} onChange={set("role")} className={input}>
+                <Select id="c-role" required value={f.role} onChange={set("role")} className={input}>
                   <option value="" disabled>{tx("Choose one", "اختاروا", "Выберите вариант")}</option>
                   {roles.map(([r, t]) => <option key={r} value={r}>{t}</option>)}
-                </select>
+                </Select>
               </div>
               <div className="sm:col-span-2">
                 <label htmlFor="c-message" className={label}>{tx("Message", "الرسالة", "Сообщение")}</label>

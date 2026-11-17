@@ -9,7 +9,7 @@ import type { Ws } from "@/lib/sila/types";
 import { useT } from "@/components/i18n-provider";
 import { Logo } from "@/components/logo";
 import { LangToggle } from "@/components/lang-toggle";
-import { btn, cx, field, label } from "@/components/ui";
+import { btn, cx, field, label, Select } from "@/components/ui";
 import { POSTS } from "@/lib/sila/catalog";
 import { PARTY } from "@/lib/sila/parties";
 import { LIVE } from "@/lib/mode";
@@ -102,17 +102,17 @@ function Workspaces() {
               {o.ws === "customs" && (
                 <div className="-mt-2 mb-3">
                   <label htmlFor="ws-post" className={label}>{lang === "ar" ? "المركز الجمركي" : "Post"}</label>
-                  <select id="ws-post" value={post} onChange={(e) => setPost(e.target.value)} className={field}>
+                  <Select id="ws-post" value={post} onChange={(e) => setPost(e.target.value)} className={field}>
                     {POST_HEADS.map((h) => <option key={h.person} value={h.person}>{h.post ? L(POSTS[h.post].name) : lang === "ar" ? "كل المنافذ (مكتب ما قبل الوصول)" : "Every post (pre-arrival desk)"}</option>)}
-                  </select>
+                  </Select>
                 </div>
               )}
               {o.ws === "agency" && (
                 <div className="-mt-2 mb-3">
                   <label htmlFor="ws-agency" className={label}>{lang === "ar" ? "الجهة" : "Agency"}</label>
-                  <select id="ws-agency" value={agency} onChange={(e) => setAgency(e.target.value)} className={field}>
+                  <Select id="ws-agency" value={agency} onChange={(e) => setAgency(e.target.value)} className={field}>
                     {AGENCY_HEADS.map((h) => <option key={h.person} value={h.person}>{L(h.name)}</option>)}
-                  </select>
+                  </Select>
                 </div>
               )}
               <button onClick={() => open(o.ws)} className={cx(btn.secondary, "mt-auto w-full justify-between")}>

@@ -6,7 +6,7 @@ import { Search } from "lucide-react";
 import { AgencyRow, agencyLive } from "@/components/sila/agency";
 import { useNow, useSay, useTx } from "@/components/sila/bits";
 import { ALL_POSTS, LocationPicker, useLocation } from "@/components/sila/customs";
-import { btn, Card, cx, Empty, field, PageHeader, TabBar, useHashTab } from "@/components/ui";
+import { btn, Card, cx, Empty, field, PageHeader, Select, TabBar, useHashTab } from "@/components/ui";
 import { agencyFiles, agencyLines, agencyPlans, agencyWhen, regimeOf } from "@/lib/sila/agency";
 import { agencyDesk } from "@/lib/sila/desk-groups";
 import { agenciesAct } from "@/lib/sila/env";
@@ -95,19 +95,19 @@ function Desk({ me }: { me: Me }) {
       <PageHeader title={say(AG_AGENCY_UI.files)} sub={acts ? undefined : L(agencyWhen(me.org))} actions={
         <div className="flex flex-wrap items-center gap-2">
           {views && (
-            <select value={view} onChange={(e) => setView(e.target.value)} aria-label={say(AG_AGENCY_UI.view)} className={cx(field, "w-auto min-w-0 py-2 text-fg")}>
+            <Select value={view} onChange={(e) => setView(e.target.value)} aria-label={say(AG_AGENCY_UI.view)} className={cx(field, "w-auto min-w-0 py-2 text-fg")}>
               <option value="all">{say(AG_AGENCY_UI.allFiles)}</option>
               {views.map((v) => <option key={v.id} value={v.id}>{tx(v.name.en, v.name.ar)}</option>)}
-            </select>
+            </Select>
           )}
           <LocationPicker st={st} value={post} onChange={setPost} count={(posts) => at(posts).filter(live).length} />
           <label className="flex items-center gap-2 text-[12.5px] text-muted">
             <span className="shrink-0">{say(AG_AGENCY_UI.arriving)}</span>
-            <select value={win} onChange={(e) => setWin(e.target.value as Window)} className={cx(field, "w-auto min-w-0 py-2 text-fg")}>
+            <Select value={win} onChange={(e) => setWin(e.target.value as Window)} className={cx(field, "w-auto min-w-0 py-2 text-fg")}>
               <option value="all">{say(AG_AGENCY_UI.anyDate)}</option>
               <option value="3">{say(AG_AGENCY_UI.inTheNext3Days)}</option>
               <option value="7">{say(AG_AGENCY_UI.inTheNext7Days)}</option>
-            </select>
+            </Select>
           </label>
         </div>} />
       <div className="mb-5"><QuickLookup /></div>

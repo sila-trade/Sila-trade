@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useT } from "../i18n-provider";
-import { btn, cx, field } from "../ui";
+import { btn, cx, field, Select } from "../ui";
 import { useSay } from "./bits";
 import { handable, handedBy, isOpen } from "@/lib/sila/engine";
 import { handTargets, takesBack } from "@/lib/sila/policy";
@@ -55,11 +55,11 @@ export function HandOver({ s, me, back, className, block }: { s: Shipment; me: M
       {open && (
         <div className="mt-2 grid gap-2 sm:grid-cols-2">
           {targets.length > 0 && (
-            <select id="hand-to" aria-label={say(HAND_OVER_UI.to)} value={pick} onChange={(e) => setTo(e.target.value)} className={cx(field, "sm:col-span-2")}>
+            <Select id="hand-to" aria-label={say(HAND_OVER_UI.to)} value={pick} onChange={(e) => setTo(e.target.value)} className={cx(field, "sm:col-span-2")}>
               <option value="" disabled>{say(HAND_OVER_UI.toWhichCompany)}</option>
               {targets.map((o) => <option key={o} value={o}>{L(me.st.orgs[o].short)}</option>)}
               <option value="__new">{say(HAND_OVER_UI.anotherForwarderOrAgent)}</option>
-            </select>
+            </Select>
           )}
           {pick === "__new" && <>
             <input id="hand-name" aria-label={say(HAND_OVER_UI.companyName)} placeholder={say(HAND_OVER_UI.companyName)} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} className={field} />

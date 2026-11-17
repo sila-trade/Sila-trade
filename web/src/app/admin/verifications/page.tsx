@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { CircleAlert, CircleCheck, CircleDashed, CircleX, Eye } from "lucide-react";
-import { Badge, btn, Card, CardHeader, cx, Empty, field, label, Modal, More, PageHeader, Tabs } from "@/components/ui";
+import { Badge, btn, Card, CardHeader, cx, Empty, field, label, Modal, More, PageHeader, Select, Tabs } from "@/components/ui";
 import { OrgLine, useSay } from "@/components/sila/bits";
 import { Matches } from "@/components/sila/kyb";
 import { fmtDate } from "@/lib/format";
@@ -127,11 +127,11 @@ export default function Verifications() {
         <p className="mb-3 text-[12.5px] text-muted">{high > 0 ? say(highFindingsWords(high))
           : target?.person ? (decide?.approve ? say(AD_VERIFICATIONS_UI.theyCanApproveDeclarationsFrom) : say(AD_VERIFICATIONS_UI.theyKeepWorkingOnFiles)) : decide?.approve ? say(AD_VERIFICATIONS_UI.everyDocumentThisCompanySigns) : say(AD_VERIFICATIONS_UI.theCompanySeesYourReason)}</p>
         {supplier && <div className="mb-3"><label htmlFor="v-activity" className={label}>{say(AD_VERIFICATIONS_UI.itsRegistryExtractShowsIt)}</label>
-          <select id="v-activity" value={activity} onChange={(e) => setActivity(e.target.value as typeof activity)} className={field}>
+          <Select id="v-activity" value={activity} onChange={(e) => setActivity(e.target.value as typeof activity)} className={field}>
             <option value="">{say(AD_VERIFICATIONS_UI.notStated)}</option>
             <option value="maker">{say(AD_VERIFICATIONS_UI.makesTheGoodsAProducer)}</option>
             <option value="trader">{say(AD_VERIFICATIONS_UI.tradesTheGoods)}</option>
-          </select></div>}
+          </Select></div>}
         <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={3} aria-label={decide?.approve ? say(AD_VERIFICATIONS_UI.note) : say(AD_VERIFICATIONS_UI.reason)} className={field} placeholder={decide?.approve ? say(AD_VERIFICATIONS_UI.optionalNote) : say(AD_VERIFICATIONS_UI.reasonTheCompanyWillSee)} />
       </Modal>
     </>

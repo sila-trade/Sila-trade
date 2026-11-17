@@ -15,7 +15,7 @@ import { bankEmailDomain, banksHere, kwBank, TEST_BANK } from "@/lib/sila/banks"
 import type { Shipment } from "@/lib/sila/types";
 import {   currentDocs, released } from "@/lib/sila/view";
 import { useT } from "../i18n-provider";
-import { btn, Card, CardHeader, cx, field, label, Modal } from "../ui";
+import { btn, Card, CardHeader, cx, field, label, Modal, Select } from "../ui";
 import { useSay } from "./bits";
 import { anotherBankWords, bankReleaseWords,   nameBankWords, recordGuaranteeWords, returnGuaranteeWords } from "@/lib/sila/bank-words";
 import { clock } from "@/lib/sila/env";
@@ -122,10 +122,10 @@ function ShareWithBank({ s, me, bank: given, onClose }: { s: Shipment; me: Me; b
         <section className="grid gap-3 sm:grid-cols-2">
           {known.length > 0 && !given && (
             <div className="sm:col-span-2"><label className={label} htmlFor="bs-which">{say(BANK_SPACE_UI.bank)}</label>
-              <select id="bs-which" value={bank} onChange={(e) => setBank(e.target.value)} className={field}>
+              <Select id="bs-which" value={bank} onChange={(e) => setBank(e.target.value)} className={field}>
                 {known.map((o) => <option key={o} value={o}>{L(st.orgs[o]?.short ?? { en: o, ar: o })}</option>)}
                 <option value="__new">{say(BANK_SPACE_UI.anotherBank)}</option>
-              </select></div>
+              </Select></div>
           )}
           {bank === "__new" && <>
             <div><label className={label} htmlFor="bs-name">{say(BANK_SPACE_UI.bank)}</label><BankPick id="bs-name" value={name} onChange={setName} /></div>
@@ -171,10 +171,10 @@ function BankPick({ id, value, onChange }: { id: string; value: string; onChange
   const { L } = useT();
   const say = useSay();
   return (
-    <select id={id} value={value} onChange={(e) => onChange(e.target.value)} className={field}>
+    <Select id={id} value={value} onChange={(e) => onChange(e.target.value)} className={field}>
       <option value="">{say(BANK_SPACE_UI.pickYourBank)}</option>
       {banksHere().map((x) => <option key={x.id} value={x.name.en}>{L(x.name)}</option>)}
-    </select>
+    </Select>
   );
 }
 
@@ -233,7 +233,7 @@ function BankChoice({ id, known, me, bank, setBank, name, setName, email, setEma
   return (<>
     {known.length > 0 && (
       <div><label className={label} htmlFor={`${id}-which`}>{say(BANK_SPACE_UI.bank)}</label>
-        <select id={`${id}-which`} value={bank} onChange={(e) => setBank(e.target.value)} className={field}>
+        <Select id={`${id}-which`} value={bank} onChange={(e) => setBank(e.target.value)} className={field}>
           {known.map((o) => {
             // (two banks known by the same name: each by its contact's address too)
             const nm = L(me.st.orgs[o]?.short ?? { en: o, ar: o });
@@ -241,7 +241,7 @@ function BankChoice({ id, known, me, bank, setBank, name, setName, email, setEma
             return <option key={o} value={o}>{twin && me.st.orgs[o]?.email ? `${nm} · ${me.st.orgs[o].email}` : nm}</option>;
           })}
           <option value="__new">{say(BANK_SPACE_UI.anotherBank)}</option>
-        </select></div>
+        </Select></div>
     )}
     {bank === "__new" && <div className="grid gap-3 sm:grid-cols-2">
       <div><label className={label} htmlFor={`${id}-name`}>{known.length ? say(BANK_SPACE_UI.whichBank) : say(BANK_SPACE_UI.bank)}</label><BankPick id={`${id}-name`} value={name} onChange={setName} /></div>
@@ -424,19 +424,19 @@ export function SellerBankLine({ s, me }: { s: Shipment; me: Me }) {
     <div className="space-y-2 rounded-xl border border-line px-3 py-3 text-[13px]">
       <label htmlFor="sb-pick" className={label}>{say(BANK_SPACE_UI.theBankYouPresentThe)}</label>
       {sb.availableWith && <p className="text-[12px] text-muted">{say(sb.availableWith)}</p>}
-      <select id="sb-pick" value={pick} onChange={(e) => setPick(e.target.value)} className={field}>
+      <Select id="sb-pick" value={pick} onChange={(e) => setPick(e.target.value)} className={field}>
         <option value="">{say(BANK_SPACE_UI.pickYourBank)}</option>
         {sorted.map((o) => <option key={o.id} value={o.id}>{L(o.name)} · {o.country}</option>)}
         <option value="__new">{say(BANK_SPACE_UI.anotherBank)}</option>
-      </select>
+      </Select>
       {pick === "__new" && (
         <div className="grid gap-2 sm:grid-cols-3">
           <div><label htmlFor="sb-name" className={label}>{say(BANK_SPACE_UI.bank)}</label><input id="sb-name" value={other.name} onChange={(e) => setOther({ ...other, name: e.target.value })} className={field} /></div>
           <div><label htmlFor="sb-country" className={label}>{say(BANK_SPACE_UI.country)}</label>
-            <select id="sb-country" value={other.country} onChange={(e) => setOther({ ...other, country: e.target.value })} className={field}>
+            <Select id="sb-country" value={other.country} onChange={(e) => setOther({ ...other, country: e.target.value })} className={field}>
               <option value="" />
               {countries.map(([k, v]) => <option key={k} value={k}>{L(v)}</option>)}
-            </select></div>
+            </Select></div>
           <div><label htmlFor="sb-email" className={label}>{say(BANK_SPACE_UI.tradeFinanceEMail)}</label><input id="sb-email" type="email" value={other.email} onChange={(e) => setOther({ ...other, email: e.target.value })} className={cx(field, "ltr")} /></div>
         </div>
       )}

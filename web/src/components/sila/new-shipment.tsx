@@ -8,7 +8,7 @@ import { useT } from "../i18n-provider";
 import { OrgLine, useSay, useTx } from "./bits";
 import { autoSendWords, dealMeansWords, openingWords, wizardWords, orderGoesWords, otherSuppliersWords, SUPPLIERS_SHOWN } from "@/lib/sila/goods-words";
 import { GoodsPicker, useTariff } from "./tariff-codes";
-import { btn, Card, CardHeader, cx, field, label, PageHeader } from "../ui";
+import { btn, Card, CardHeader, cx, field, label, PageHeader, Select } from "../ui";
 import { type Bi, lowerFirst, listBi } from "@/lib/i18n";
 import { billChoices, billHint, countriesBy, COUNTRY, DOC, docOn, dueWords, MODE, MODE_WAY, originGroup, PAYMENTS, RULES } from "@/lib/sila/catalog";
 import { customsSide, packingKept } from "@/lib/sila/engine";
@@ -183,10 +183,10 @@ function Wizard() {
   const originField = (
     <div className="mt-4 grid gap-1.5 sm:max-w-sm">
       <label className={cx(label, "mb-0")} htmlFor="origin">{say(WIZARD_UI.goodsMadeIn)}</label>
-      <select id="origin" value={country} onChange={(e) => set({ origin: e.target.value === supplierCountry && !claims ? "" : e.target.value })} className={field}>
+      <Select id="origin" value={country} onChange={(e) => set({ origin: e.target.value === supplierCountry && !claims ? "" : e.target.value })} className={field}>
         {!country && <option value="" disabled>{say(UI.choose)}</option>}
         {countriesBy(L, [HOME.country]).map(([k, n]) => <option key={k} value={k}>{L(n)}</option>)}
-      </select>
+      </Select>
       {!country && claims && <p className="text-[12px] text-muted">{say(WIZARD_UI.whereTheGoodsWereMade)}</p>}
       {barred && <p role="alert" className="text-[12px] text-bad">{L(barred.what)} ({L(citeText(barred.cite))}).</p>}
       {group && !barred && (() => {
@@ -198,10 +198,10 @@ function Wizard() {
       })()}
       {asksFrom && !barred && <div className="mt-3 grid gap-1.5">
         <label className={cx(label, "mb-0")} htmlFor="leaves">{say(WIZARD_UI.whereDoTheGoodsShip)}</label>
-        <select id="leaves" value={leaves} onChange={(e) => set({ leaves: e.target.value, market: undefined })} className={field}>
+        <Select id="leaves" value={leaves} onChange={(e) => set({ leaves: e.target.value, market: undefined })} className={field}>
           {!leaves && <option value="" disabled>{say(UI.choose)}</option>}
           {countriesBy(L, [HOME.country]).map(([k, n]) => <option key={k} value={k}>{L(n)}</option>)}
-        </select>
+        </Select>
         {zone && <p className="text-[12px] text-muted">{say(wizardWords.fromZone(zone))}</p>}
         {/* foreign goods in a GCC country: in its local market, or in a free zone there */}
         {asksMarket && <div className="mt-1.5 grid gap-2 sm:grid-cols-2">
@@ -290,11 +290,11 @@ function Wizard() {
                 {others.map((o, k) => (
                   <div key={k} className="mb-3 rounded-xl border border-line p-4">
                     <div className="flex flex-wrap items-center gap-2">
-                      <select aria-label={say(ow.which)} value={o.exporter} onChange={(e) => setOther(k, { exporter: e.target.value })} className={cx(field, "min-w-0 flex-1")}>
+                      <Select aria-label={say(ow.which)} value={o.exporter} onChange={(e) => setOther(k, { exporter: e.target.value })} className={cx(field, "min-w-0 flex-1")}>
                         <option value="" disabled>{say(ow.which)}</option>
                         {exporters.filter((x) => x.id !== f.exporter).map((x) => <option key={x.id} value={x.id}>{L(x.short)}</option>)}
                         <option value="__new">{say(ow.newOne)}</option>
-                      </select>
+                      </Select>
                       <button onClick={() => set({ others: others.filter((_, j) => j !== k) })} className={cx(btn.ghost, "px-3 py-1.5")}>{say(ow.remove)}</button>
                     </div>
                     {o.exporter === "__new" && (
@@ -302,17 +302,17 @@ function Wizard() {
                         nameLabel={say(WIZARD_UI.companyName)} except={[HOME.country]} />
                     )}
                     <div className="mt-2 max-w-sm">
-                      <select aria-label={say(ow.madeIn)} value={o.origin ?? ""} onChange={(e) => setOther(k, { origin: e.target.value || undefined })} className={field}>
+                      <Select aria-label={say(ow.madeIn)} value={o.origin ?? ""} onChange={(e) => setOther(k, { origin: e.target.value || undefined })} className={field}>
                         <option value="" disabled={!!otherHome(o) && originGroup(otherHome(o)) !== "other"}>{originGroup(otherHome(o)) === "other" ? say(ow.madeInOwn) : say(ow.madeIn)}</option>
                         {countriesBy(L, [HOME.country]).map(([c, n]) => <option key={c} value={c}>{L(n)}</option>)}
-                      </select>
+                      </Select>
                     </div>
                     <div className="mt-3"><GoodsPicker id={`goods-search-${k + 2}`} codes={o.codes} onChange={(codes) => setOther(k, { codes })} label={say(o.codes.length ? ow.moreGoods : ow.goods)} /></div>
                   </div>
                 ))}
                 <button onClick={() => set({ others: [...others, { exporter: "", newName: "", newEmail: "", newCountry: "", codes: [] }] })} className={cx(btn.secondary, "px-3 py-1.5")}>{say(ow.add)}</button>
               </div>
-              <div className="max-w-sm"><label className={label} htmlFor="value">{say(others.length ? WIZARD_UI.approximateValueAllIfYouKnow : WIZARD_UI.approximateValueIfYouKnow)}</label><div className="flex gap-2"><select value={f.currency} onChange={(e) => set({ currency: e.target.value })} className={cx(field, "w-24")} aria-label={say(WIZARD_UI.currency)}>{currencies().map((c) => <option key={c}>{c}</option>)}</select><input id="value" value={f.value} onChange={(e) => set({ value: e.target.value })} inputMode="numeric" className={field} /></div></div>
+              <div className="max-w-sm"><label className={label} htmlFor="value">{say(others.length ? WIZARD_UI.approximateValueAllIfYouKnow : WIZARD_UI.approximateValueIfYouKnow)}</label><div className="flex gap-2"><Select value={f.currency} onChange={(e) => set({ currency: e.target.value })} className={cx(field, "w-24")} aria-label={say(WIZARD_UI.currency)}>{currencies().map((c) => <option key={c}>{c}</option>)}</Select><input id="value" value={f.value} onChange={(e) => set({ value: e.target.value })} inputMode="numeric" className={field} /></div></div>
             </div>
           )}
 
@@ -439,17 +439,17 @@ function Wizard() {
             <div className="space-y-6">
               <div>
                 <h2 className="text-[17px] font-semibold">{say(WIZARD_UI.whereTheGoodsArrive)}</h2>
-                <div className="mt-3 max-w-sm"><label className={label} htmlFor="post">{say(WIZARD_UI.arrivingAt)}</label><select id="post" value={post} onChange={(e) => set({ post: e.target.value })} className={field}>{!post && <option value="" disabled>{say(UI.choose)}</option>}{posts.map(([k, p]) => <option key={k} value={k}>{L(p.name)}</option>)}</select></div>
+                <div className="mt-3 max-w-sm"><label className={label} htmlFor="post">{say(WIZARD_UI.arrivingAt)}</label><Select id="post" value={post} onChange={(e) => set({ post: e.target.value })} className={field}>{!post && <option value="" disabled>{say(UI.choose)}</option>}{posts.map(([k, p]) => <option key={k} value={k}>{L(p.name)}</option>)}</Select></div>
                 <p className="mt-2 text-[12px] text-faint">{say(openingWords.bookingDates(transportDoc(mode, f.bill, { bulk, multimodal: f.multimodal }), buyerCarries(incoterm), supplierBi, !!f.forwarder))}</p>
               </div>
               {buyerCarries(incoterm) && <div className="max-w-sm">
                 <label className={label} htmlFor="forwarder">{say(WIZARD_UI.yourForwarderIfYouVe)}</label>
-                <select id="forwarder" value={f.forwarder} onChange={(e) => set({ forwarder: e.target.value })} className={field}><option value="">{say(WIZARD_UI.noneOrNotYet)}</option>{forwarders.map((o) => <option key={o.id} value={o.id}>{L(o.short)}</option>)}<option value="__new">{say(WIZARD_UI.aNewForwarder)}</option></select>
+                <Select id="forwarder" value={f.forwarder} onChange={(e) => set({ forwarder: e.target.value })} className={field}><option value="">{say(WIZARD_UI.noneOrNotYet)}</option>{forwarders.map((o) => <option key={o.id} value={o.id}>{L(o.short)}</option>)}<option value="__new">{say(WIZARD_UI.aNewForwarder)}</option></Select>
                 {fwdAsk && <p className="mt-1 text-[12px] text-faint">{say(openingWords.ownRequest(fwdAsk))}</p>}
                 {f.forwarder === "__new" && <div className="mt-2 grid gap-2">
                   <div><label className={label} htmlFor="fwd-name">{say(WIZARD_UI.forwarderSCompanyName)}</label><input id="fwd-name" autoComplete="off" value={f.fwdName} onChange={(e) => set({ fwdName: e.target.value })} className={field} /></div>
                   <div><label className={label} htmlFor="fwd-email">{say(UI.itsEmail)}</label><input id="fwd-email" autoComplete="off" type="email" value={f.fwdEmail} onChange={(e) => set({ fwdEmail: e.target.value })} className={cx(field, "ltr")} placeholder="ops@forwarder.com" /></div>
-                  <div><label className={label} htmlFor="fwd-country">{say(WIZARD_UI.country)}</label><select id="fwd-country" value={f.fwdCountry} onChange={(e) => set({ fwdCountry: e.target.value })} className={field}><option value="" disabled>{say(UI.choose)}</option>{countriesBy(L).map(([k, v]) => <option key={k} value={k}>{L(v)}</option>)}</select></div>
+                  <div><label className={label} htmlFor="fwd-country">{say(WIZARD_UI.country)}</label><Select id="fwd-country" value={f.fwdCountry} onChange={(e) => set({ fwdCountry: e.target.value })} className={field}><option value="" disabled>{say(UI.choose)}</option>{countriesBy(L).map(([k, v]) => <option key={k} value={k}>{L(v)}</option>)}</Select></div>
                 </div>}
               </div>}
             </div>
@@ -476,16 +476,16 @@ function Wizard() {
                 {(arranging === "forwarder" || arranging === "line") && (
                   <div className="mt-3 max-w-sm space-y-2">
                     <label className={label} htmlFor="clr-org">{arranging === "forwarder" ? say(WIZARD_UI.yourForwarder) : say(WIZARD_UI.theShippingLineOrIts)}</label>
-                    <select id="clr-org" value={clrPick} onChange={(e) => set({ clrOrg: e.target.value })} className={field}>
+                    <Select id="clr-org" value={clrPick} onChange={(e) => set({ clrOrg: e.target.value })} className={field}>
                       <option value="" disabled>{say(UI.choose)}</option>
                       {arranging === "forwarder" && newFwd && <option value="__fwd">{f.fwdName.trim()}</option>}
                       {(arranging === "forwarder" ? forwarders : carriers).map((o) => <option key={o.id} value={o.id}>{L(o.short)}</option>)}
                       <option value="__new">{arranging === "forwarder" ? say(WIZARD_UI.aNewForwarder) : say(WIZARD_UI.anotherLineOrAgent)}</option>
-                    </select>
+                    </Select>
                     {clrPick === "__new" && <>
                       <div><label className={label} htmlFor="clr-name">{say(WIZARD_UI.companyName)}</label><input id="clr-name" autoComplete="off" value={f.clrName ?? ""} onChange={(e) => set({ clrName: e.target.value })} className={field} /></div>
                       <div><label className={label} htmlFor="clr-email">{say(UI.itsEmail)}</label><input id="clr-email" autoComplete="off" type="email" value={f.clrEmail ?? ""} onChange={(e) => set({ clrEmail: e.target.value })} className={cx(field, "ltr")} /></div>
-                      <div><label className={label} htmlFor="clr-country">{say(WIZARD_UI.country)}</label><select id="clr-country" value={f.clrCountry ?? ""} onChange={(e) => set({ clrCountry: e.target.value })} className={field}><option value="" disabled>{say(UI.choose)}</option>{countriesBy(L).map(([k, v]) => <option key={k} value={k}>{L(v)}</option>)}</select></div>
+                      <div><label className={label} htmlFor="clr-country">{say(WIZARD_UI.country)}</label><Select id="clr-country" value={f.clrCountry ?? ""} onChange={(e) => set({ clrCountry: e.target.value })} className={field}><option value="" disabled>{say(UI.choose)}</option>{countriesBy(L).map(([k, v]) => <option key={k} value={k}>{L(v)}</option>)}</Select></div>
                     </>}
                     <p className="text-[12px] text-faint">{say(WIZARD_UI.itGetsItsOwnLink)}</p>
                   </div>

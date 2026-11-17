@@ -7,7 +7,7 @@ import { useNow, useSay } from "@/components/sila/bits";
 import { ALL_POSTS, isOpenForCustoms, LocationPicker, PackRow, sharedAt, useLocation } from "@/components/sila/customs";
 import { useGroupPages } from "@/components/sila/pages";
 import { customsDesk } from "@/lib/sila/desk-groups";
-import { btn, Card, cx, Empty, field, PageHeader, TabBar, useHashTab } from "@/components/ui";
+import { btn, Card, cx, Empty, field, PageHeader, Select, TabBar, useHashTab } from "@/components/ui";
 import { POSTS } from "@/lib/sila/catalog";
 import { useMe } from "@/lib/sila/me";
 import { setDigest } from "@/lib/sila/store";
@@ -85,11 +85,11 @@ export default function CustomsDesk() {
           <LocationPicker st={st} value={post} onChange={setPost} />
           <label className="flex items-center gap-2 text-[12.5px] text-muted">
             <span className="shrink-0">{say(CUSTOMS_DESK_UI.arriving)}</span>
-            <select aria-label={say(CUSTOMS_DESK_UI.arriving)} value={win} onChange={(e) => setWin(e.target.value as Window)} className={cx(field, "w-auto min-w-0 py-2 text-fg")}>
+            <Select aria-label={say(CUSTOMS_DESK_UI.arriving)} value={win} onChange={(e) => setWin(e.target.value as Window)} className={cx(field, "w-auto min-w-0 py-2 text-fg")}>
               <option value="all">{say(CUSTOMS_DESK_UI.anyDate)}</option>
               <option value="3">{say(CUSTOMS_DESK_UI.inTheNext3Days)}</option>
               <option value="7">{say(CUSTOMS_DESK_UI.inTheNext7Days)}</option>
-            </select>
+            </Select>
           </label>
         </div>} />
       <div className="mb-5"><QuickLookup /></div>

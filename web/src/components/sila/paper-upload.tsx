@@ -3,7 +3,7 @@ import { useRef, useState } from "react";
 import { FileUp, Sparkles } from "lucide-react";
 import { useT } from "../i18n-provider";
 import { SignDrawer } from "../sign-drawer";
-import { btn, field, label as labelCls, Modal } from "../ui";
+import { btn, field, label as labelCls, Modal, Select } from "../ui";
 import { useSay, useTx } from "./bits";
 import { AutofillForm, autofillWidth, useAutofill } from "./autofill";
 import { entryOut, entryProblem } from "./entry";
@@ -134,10 +134,10 @@ export function PaperUpload({ me, type, onClose }: { me: Me; type: DocType; onCl
         {file && type === "CARRIAGE" && (
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             <div><label htmlFor="p-prov" className={labelCls}>{say(T_PAPER_UPLOAD_UI.youCarryAs)}</label>
-              <select id="p-prov" value={ids.provider} onChange={(e) => setIds({ ...ids, provider: e.target.value as "SMDG" | "NMFTA" })} className={field}>
+              <Select id="p-prov" value={ids.provider} onChange={(e) => setIds({ ...ids, provider: e.target.value as "SMDG" | "NMFTA" })} className={field}>
                 <option value="SMDG">{say(T_PAPER_UPLOAD_UI.aShippingLineSmdgCode)}</option>
                 <option value="NMFTA">{say(T_PAPER_UPLOAD_UI.aCarrierWithoutItsOwn)}</option>
-              </select></div>
+              </Select></div>
             <div><label htmlFor="p-code" className={labelCls}>{say(T_PAPER_UPLOAD_UI.carrierCode)}</label><input id="p-code" value={ids.code} onChange={(e) => setIds({ ...ids, code: e.target.value })} className={`${field} ltr`} maxLength={4} />
               {!!ids.code.trim() && !validCarrierCode(ids.code) && <span className="mt-1 block text-[12px] text-bad">{say(T_PAPER_UPLOAD_UI.n2To4Letters)}</span>}</div>
           </div>

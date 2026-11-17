@@ -8,7 +8,7 @@ import { canSendEblAway } from "@/lib/sila/policy";
 import { sendEblAway } from "@/lib/sila/store";
 import type { Doc, Shipment } from "@/lib/sila/types";
 import { SignDrawer } from "../sign-drawer";
-import { btn, cx, field } from "../ui";
+import { btn, cx, field, Select } from "../ui";
 import { useTx, useSay } from "./bits";
 import { namesCodeWords, sendEblTitleWords, sendToWords, unknownCodeWords } from "@/lib/sila/ebl-words";
 import { T_SEND_ELSEWHERE_UI } from "@/lib/sila/trade-ui";
@@ -100,15 +100,15 @@ export function SendElsewhere({ doc, ship, me }: { doc: Doc; ship: Shipment; me:
             ) : (
               <>
                 <label className="block text-[12px] text-muted">{say(T_SEND_ELSEWHERE_UI.platform)}
-                  <select value={platform} onChange={(e) => { setPlatform(e.target.value); setFound(null); }} className={cx(field, "mt-1")}>
+                  <Select value={platform} onChange={(e) => { setPlatform(e.target.value); setFound(null); }} className={cx(field, "mt-1")}>
                     {platforms.map((p) => <option key={p.platform} value={p.platform}>{p.name} ({p.platform})</option>)}
-                  </select>
+                  </Select>
                 </label>
                 <div className="space-y-2">
                   <label className="block text-[12px] text-muted">{say(T_SEND_ELSEWHERE_UI.codeType)}
-                    <select value={list} onChange={(e) => { setList(e.target.value); setFound(null); }} className={cx(field, "mt-1")}>
+                    <Select value={list} onChange={(e) => { setList(e.target.value); setFound(null); }} className={cx(field, "mt-1")}>
                       {LISTS.map((l) => <option key={l.value} value={l.value}>{tx(l.en, l.ar)}</option>)}
-                    </select>
+                    </Select>
                   </label>
                   <label className="block text-[12px] text-muted">{say(T_SEND_ELSEWHERE_UI.receivingPartySCode)}
                     <input value={code} onChange={(e) => { setCode(e.target.value); setFound(null); }} className={cx(field, "ltr mt-1 font-mono")} autoComplete="off" />

@@ -2,7 +2,7 @@
 import { agenciesAct, agenciesOn } from "@/lib/sila/env";
 import { useState } from "react";
 import { Search } from "lucide-react";
-import { Badge, btn, Card, cx, Empty, field, label, Modal, PageHeader, Tabs, Td, Th } from "@/components/ui";
+import { Badge, btn, Card, cx, Empty, field, label, Modal, PageHeader, Select, Tabs, Td, Th } from "@/components/ui";
 import { OrgLine, useSay, useTx } from "@/components/sila/bits";
 import { countriesBy, COUNTRY, DOC, MODE, POSTS, PROFILE } from "@/lib/sila/catalog";
 import { useMe } from "@/lib/sila/me";
@@ -164,7 +164,7 @@ export default function Organisations() {
           {edit?.kind === "carrier" && <>
             <div><label className={label} htmlFor="o-code">{say(AD_ORGANISATIONS_UI.carrierCode)}</label><input id="o-code" maxLength={4} value={f.carrierCode} onChange={(e) => setF({ ...f, carrierCode: e.target.value.toUpperCase() })} className={cx(field, "ltr font-mono")} /></div>
             <div><label className={label} htmlFor="o-list">{say(AD_ORGANISATIONS_UI.codeList)}</label>
-              <select id="o-list" value={f.carrierProvider} onChange={(e) => setF({ ...f, carrierProvider: e.target.value as "SMDG" | "NMFTA" })} className={field}><option value="SMDG">{say(AD_ORGANISATIONS_UI.smdgShippingLines)}</option><option value="NMFTA">{say(AD_ORGANISATIONS_UI.scacNmftaNvoccs)}</option></select></div>
+              <Select id="o-list" value={f.carrierProvider} onChange={(e) => setF({ ...f, carrierProvider: e.target.value as "SMDG" | "NMFTA" })} className={field}><option value="SMDG">{say(AD_ORGANISATIONS_UI.smdgShippingLines)}</option><option value="NMFTA">{say(AD_ORGANISATIONS_UI.scacNmftaNvoccs)}</option></Select></div>
             <div className="sm:col-span-2"><label className={label} htmlFor="o-terms">{say(AD_ORGANISATIONS_UI.standardTermsPrintedOnIts)}</label><textarea id="o-terms" rows={3} value={f.terms} onChange={(e) => setF({ ...f, terms: e.target.value })} className={field} /></div>
             <ModesField value={f.modes} onChange={(modes) => setF({ ...f, modes })} />
           </>}
@@ -178,7 +178,7 @@ export default function Organisations() {
           <div><label className={label} htmlFor="n-ar">{say(AD_ORGANISATIONS_UI.nameInArabic)}</label><input id="n-ar" dir="rtl" value={n.ar} onChange={(e) => setN({ ...n, ar: e.target.value })} className={field} /></div>
           <div className="sm:col-span-2"><label className={label} htmlFor="n-email">{say(AD_ORGANISATIONS_UI.eMailForDeliveryOrders)}</label><input id="n-email" type="email" value={n.email} onChange={(e) => setN({ ...n, email: e.target.value })} className={cx(field, "ltr")} /></div>
           <div><label className={label} htmlFor="n-country">{say(AD_ORGANISATIONS_UI.country)}</label>
-            <select id="n-country" value={n.country} onChange={(e) => setN({ ...n, country: e.target.value })} className={field}>{countriesBy(L).map(([c, x]) => <option key={c} value={c}>{L(x)}</option>)}</select></div>
+            <Select id="n-country" value={n.country} onChange={(e) => setN({ ...n, country: e.target.value })} className={field}>{countriesBy(L).map(([c, x]) => <option key={c} value={c}>{L(x)}</option>)}</Select></div>
           <div><label className={label} htmlFor="n-city">{say(AD_ORGANISATIONS_UI.city)}</label><input id="n-city" value={n.city} onChange={(e) => setN({ ...n, city: e.target.value })} className={field} /></div>
           <ModesField value={n.modes} onChange={(modes) => setN({ ...n, modes })} />
         </div>
@@ -188,10 +188,10 @@ export default function Organisations() {
         <p className="mb-3 text-[13px] text-muted">{say(AD_ORGANISATIONS_UI.onceItsOnboardingIsDone)}</p>
         <div className="grid gap-3 sm:grid-cols-2">
           <div><label className={label} htmlFor="k-country">{say(AD_ORGANISATIONS_UI.country)}</label>
-            <select id="k-country" value={n.country} onChange={(e) => setN({ ...n, country: e.target.value, en: isHome(e.target.value) ? banksHere()[0].id : "", ar: "" })} className={field}>{countriesBy(L).map(([c, x]) => <option key={c} value={c}>{L(x)}</option>)}</select></div>
+            <Select id="k-country" value={n.country} onChange={(e) => setN({ ...n, country: e.target.value, en: isHome(e.target.value) ? banksHere()[0].id : "", ar: "" })} className={field}>{countriesBy(L).map(([c, x]) => <option key={c} value={c}>{L(x)}</option>)}</Select></div>
           {isHome(n.country)
             ? <div><label className={label} htmlFor="k-bank">{say(AD_ORGANISATIONS_UI.bank)}</label>
-              <select id="k-bank" value={n.en} onChange={(e) => setN({ ...n, en: e.target.value })} className={field}>{banksHere().map((x) => <option key={x.id} value={x.id}>{L(x.name)}</option>)}</select></div>
+              <Select id="k-bank" value={n.en} onChange={(e) => setN({ ...n, en: e.target.value })} className={field}>{banksHere().map((x) => <option key={x.id} value={x.id}>{L(x.name)}</option>)}</Select></div>
             : <>
               <div><label className={label} htmlFor="k-en">{say(AD_ORGANISATIONS_UI.nameInEnglish)}</label><input id="k-en" value={n.en} onChange={(e) => setN({ ...n, en: e.target.value })} className={cx(field, "ltr")} /></div>
               <div><label className={label} htmlFor="k-ar">{say(AD_ORGANISATIONS_UI.nameInArabic)}</label><input id="k-ar" dir="rtl" value={n.ar} onChange={(e) => setN({ ...n, ar: e.target.value })} className={field} /></div>
@@ -205,7 +205,7 @@ export default function Organisations() {
           : say(AD_ORGANISATIONS_UI.itSeesTheFilesWhose2)}</p>
         {body && <div className="grid gap-3">
           <div><label className={label} htmlFor="b-body">{say(AD_ORGANISATIONS_UI.agency)}</label>
-            <select id="b-body" value={body.id} onChange={(e) => setBody({ ...body, id: e.target.value })} className={field}>{offBodies.map((x) => <option key={x.id} value={x.id}>{L(bodyName(x.id))}</option>)}</select></div>
+            <Select id="b-body" value={body.id} onChange={(e) => setBody({ ...body, id: e.target.value })} className={field}>{offBodies.map((x) => <option key={x.id} value={x.id}>{L(bodyName(x.id))}</option>)}</Select></div>
           <div><label className={label} htmlFor="b-email">{say(AD_ORGANISATIONS_UI.itsContactEMail)}</label><input id="b-email" type="email" value={body.email} onChange={(e) => setBody({ ...body, email: e.target.value })} className={cx(field, "ltr")} /></div>
         </div>}
       </Modal>
@@ -217,9 +217,9 @@ export default function Organisations() {
           <div><label className={label} htmlFor="m-email">{say(AD_ORGANISATIONS_UI.workEMail)}</label><input id="m-email" type="email" value={m.email} onChange={(e) => setM({ ...m, email: e.target.value })} className={cx(field, "ltr")} /></div>
           <div><label className={label} htmlFor="m-title">{say(AD_ORGANISATIONS_UI.title)}</label><input id="m-title" value={m.title} onChange={(e) => setM({ ...m, title: e.target.value })} className={field} /></div>
           {at?.kind === "customs" && <div><label className={label} htmlFor="m-post">{say(AD_ORGANISATIONS_UI.customsPost)}</label>
-            <select id="m-post" value={m.post} onChange={(e) => setM({ ...m, post: e.target.value })} className={field}>
+            <Select id="m-post" value={m.post} onChange={(e) => setM({ ...m, post: e.target.value })} className={field}>
               {Object.entries(POSTS).map(([k, x]) => <option key={k} value={k}>{L(x.name)}</option>)}<option value="">{say(AD_ORGANISATIONS_UI.preArrivalDeskAllPosts)}</option>
-            </select></div>}
+            </Select></div>}
         </div>
       </Modal>
       <Modal open={!!suspend} onClose={() => setSuspend(null)} title={say(suspendWho(suspend ? L(suspend.short) : ""))}

@@ -8,7 +8,7 @@ import type { NewParty } from "@/lib/sila/actions";
 import type { Me } from "@/lib/sila/me";
 import type { Mode, Shipment, State } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
-import { cx, field, label } from "../ui";
+import { cx, field, label, Select } from "../ui";
 import { useSay, useTx } from "./bits";
 import { RequiredNote, required } from "./entry";
 import { HOME } from "@/lib/sila/home";
@@ -43,11 +43,11 @@ export function AgentPicker({ id, value, onChange, st, title, mode, s, issuer }:
   return (
     <div className="space-y-2">
       <label className={label} htmlFor={id}>{title}</label>
-      <select id={id} value={other ? "__new" : value ?? ""} onChange={(e) => onChange(e.target.value === "__new" ? newCompany(HOME.country) : e.target.value || undefined)} className={field}>
+      <Select id={id} value={other ? "__new" : value ?? ""} onChange={(e) => onChange(e.target.value === "__new" ? newCompany(HOME.country) : e.target.value || undefined)} className={field}>
         <option value="">{say(T_SAILING_UI.notKnownYet)}</option>
         {agents.map((x) => <option key={x.org.id} value={x.org.id}>{L(x.label)}</option>)}
         <option value="__new">{say(T_SAILING_UI.someoneElse)}</option>
-      </select>
+      </Select>
       {other && <NewCompanyFields id={id} value={value} onChange={onChange} nameLabel={say(UI.company)} emailLabel={say(T_SAILING_UI.eMailForDeliveryOrders)} />}
     </div>
   );

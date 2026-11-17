@@ -3,11 +3,11 @@ import { authority } from "./law";
 import { docsAsked } from "./regulation";
 import { lineOf } from "./tariff";
 import type { DocType, Org, Shipment, State } from "./types";
-import { valuationUses } from "./value";
+import { valuationUses, valueRestsOn } from "./value";
 import { CARRIAGE_TYPES, originGroup, PERMIT_DOCS } from "./catalog";
 import { askerOfDoc, creditOnly, customsQuestions, importersAsk } from "./engine";
 import { agenciesOn } from "./env";
-import { fromQuestion, questionThread, rowDocId, rowQuestion } from "./rows";
+import { fromQuestion, offChecklist, questionThread, rowDocId, rowQuestion } from "./rows";
 
 // What customs and each agency use from a file, by Kuwait's import procedure. Customs clears the goods on the
 // commercial invoice, the packing list, the certificate of origin, the transport document and the shipping agent's
@@ -91,6 +91,11 @@ export function govNeeds(st: Pick<State, "docs" | "orgs">, s: Shipment, org: str
   if (!isGov(st, org)) return true;
   const d = st.docs[id];
   if (!d) return false;
+  // (a document a party added beyond the checklist is between the companies on the file: customs and the agencies take
+  // the checklist's documents and the answers to their own questions, never one nobody asked them for, but for what the
+  // customs value rests on, an insurance the buyer took under FOB, say (value.ts valueRestsOn); the owner, 17 November,
+  // after manual run E1 sent customs an added packing list 1,000 kg short)
+  if (offChecklist(s, id)) return answersFor(s, org, id) || (org === CUSTOMS && valueRestsOn(st, s).some((d) => d.id === id));
   // (a document a party asked for is between it and the company it asked, unless it is the importer's own, which it sends
   // on like the rest: engine.ts isAsk, importersAsk)
   if (askerOfDoc(st, s, id) && !importersAsk(st, s, id)) return false;
