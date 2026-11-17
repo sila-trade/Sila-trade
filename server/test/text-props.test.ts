@@ -101,6 +101,15 @@ describe("a page says each thing once, measured alike in both languages", () => 
     expect(leftToSay("You marked the draft accepted on 3 Nov. The bank then presents them to you.", "You marked the draft for USD 1,000 accepted on 3 Nov.")).toBe("The bank then presents them to you.");
     expect(leftToSay("The bank then presents them to you.", "Waiting for the documents.\nThe bank then presents them to you.")).toBe("");
   });
+  it("a sentence under a lead that says it, or says it and more, is left out, however few its words (manual run 24)", () => {
+    // (the collecting bank's step in hand on a draft the importer marked paid: two words each once the names are set aside)
+    const names = ["Bayan Foods Trading", "Avícola Campos Verdes S.A."];
+    const lead = "Record the draft's payment\nIt fell due on 17 Nov 2026. Bayan Foods Trading marked it paid on 17 Nov 2026. Once the funds are with you, record the payment, then remit the proceeds to Avícola Campos Verdes S.A.";
+    expect(leftToSay("Bayan Foods Trading marked it paid on 17 Nov 2026. Once the funds are with you, record the payment.", lead, names)).toBe("");
+    // (another day, or a word the lead doesn't say, is something more)
+    expect(leftToSay("Bayan Foods Trading marked it paid on 18 Nov 2026.", lead, names)).toBe("Bayan Foods Trading marked it paid on 18 Nov 2026.");
+    expect(leftToSay("Bayan Foods Trading marked it unpaid.", lead, names)).toBe("Bayan Foods Trading marked it unpaid.");
+  });
   it("a company's name ending a sentence ends it: what the card under a lead says is left out in English as in Arabic (D467)", () => {
     const names = ["Gulf Horizon Trading Co. W.L.L.", "Qibla Bank"];
     const lead = "The invoice is made out to Al Rawdah Foods Co., not the applicant Gulf Horizon Trading Co. W.L.L. Correct the documents, and they go to Qibla Bank as corrected.";

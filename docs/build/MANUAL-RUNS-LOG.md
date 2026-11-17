@@ -1295,3 +1295,40 @@ Logged, not changed:
 - The supplier reads that the forwarder "issues its road consignment note"; the CMR is the carrier's (Anadolu), sent by
   the forwarder.
 - The freight invoice by road asks "Due within the free time after arrival".
+
+## Run 24: documentary collection, documents against acceptance (URC 522), sea, paper bill to order endorsed in blank, CFR Shuwaikh, frozen whole chickens from Brazil, supplier on Sila, collecting bank by link
+File SF-26-01017 on the local copy. Bayan Foods Trading buys 2,600 cartons (26,000 kg net) of frozen whole chickens (HS
+0207.12, duty 5% as the tariff prints it) from Avícola Campos Verdes S.A. (on Sila), CFR Shuwaikh, USD 46,280, documents
+against acceptance at 30 days after the bill of lading's date through Burgan Bank (by link, BB-IC-26-5577). The
+supplier sent the proforma, its instruction (charges for the seller, return if not accepted, no protest), the invoice,
+packing list, health and halal certificates, the bill of lading (ASLM-PNG-087E-22914, 3/3 originals, agent Gulf Reefer
+Shipping Agency W.L.L. by link) and the bill of exchange. The invoice and packing list reused run 15's numbers: Sila
+flagged them as also on SF-26-01007, and the supplier sent corrected versions (ACV-EXP-26/1306, ACV-PL-26/1306). It
+recorded the originals sent by DHL; Burgan recorded them received, presented with its request for acceptance; the
+importer marked the draft accepted; Burgan recorded the acceptance (maturity 17 Nov 2026) and the release; the importer
+marked it paid at maturity; Burgan recorded the payment and the proceeds remitted. The importer added its insurance
+certificate (premium USD 240); Gulf Reefer issued the delivery order and the reefer temperature record. Khalid approved
+(customs value KWD 14,365.562, checked by hand: (46,280 + 240) × 0.308804; duty KWD 718.278) and filed (SWK-26-121377);
+the importer marked the goods released. Importer, broker, supplier, bank and agent read in Arabic at phone width (390
+px, no overflow).
+
+Reader misses (typed or chosen by hand):
+- the insurance certificate: the insurer read as the department line ("Marine Cargo Department, Kuwait City"), the
+  premium as 110 (from "110% of the CFR value") instead of USD 240, the voyage's start as the vessel and port together.
+- the temperature record: it has no number of its own, and the form requires one (as in runs 15, 16, 21); the agent
+  typed the container number.
+
+Defects:
+- M241 (D782): the bank's step in hand on the draft marked paid said its two sentences twice, once from the lead and
+  again under it. Fixed at the shared measure of what a lead says already (text-props.ts leftToSay), which kept short
+  sentences and ones the lead says with more (text-props.test.ts).
+- M242 (D783): the importer's delivery-order lead said Burgan Bank "releases" the bill to it after it had, on the
+  draft's acceptance. Fixed: released once the originals are with the importer (bills.ts originalsAt; test
+  collection-dishonour.test.ts).
+
+Logged, not changed:
+- Owner question: at a D/A draft's maturity, the bank's form opens with "Draft paid" ticked before the importer says
+  it paid (bank.ts presetAct leaves one choice preset outside the credit decision of 7 November). Keep, or nothing
+  ticked until the importer marks it paid or not?
+- Arabic: the packages read "2,600 كراتين"; after a number above ten the noun is singular ("2,600 كرتونة").
+

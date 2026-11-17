@@ -1881,7 +1881,9 @@ function planOf(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan 
     // through the banks, the importer's bank releases the originals (a broker isn't shown which bank: still not by courier)
     const viaBank = paper && s.originals?.how === "bank";
     const releasedBy = viaBank && s.bank ? name(s.bank) : "";
-    const gave = !!atBank?.acts?.some((x) => x.kind === "released");
+    // (released already: on the documents' release, or against the draft's acceptance or the payment under a collection,
+    // where the originals are with the importer now; manual run 24 read "which Burgan Bank releases to you" after it had)
+    const gave = !!atBank?.acts?.some((x) => x.kind === "released") || originalsAt(st, s) === "importer";
     const sheet = isBroker && d.state === "draft" ? { kind: "link" as const, href: `/broker/declaration/?id=${s.id}`, label: inLang(tx, msg("lead.planOf.479")) } : undefined;
     // the bank sent the documents back to the seller, the original bills with them: nobody holds one to hand in
     if (releasedBy && lastAct?.kind === "returned") return { tone: "wait", title: inLang(tx, msg("lead.planOf.218")),

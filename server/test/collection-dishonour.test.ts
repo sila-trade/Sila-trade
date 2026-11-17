@@ -162,3 +162,31 @@ describe("the collecting bank's remittance, by whose the collection charges are 
     expect(collectionCard(st, file(), "qibla", bank)!.words.remit.hint.en).toBe("Once paid, without delay, less your charges.");
   });
 });
+
+describe("the importer's bill, released by the collecting bank against its acceptance (manual run 24)", () => {
+  it("the delivery order's lead says the bank released the bill to it, never that it releases it", () => {
+    Object.assign(file(), { payment: "cad", collection: "da", collecting: undefined, order: { org: "siam", answer: "accepted", at: AT, by: "p-somchai" } });
+    for (const r of st.reviews) if (r.shipment === FILE) r.state = "done" as never;
+    COMMANDS.answerCollection(st, bank, FILE, true, "QB-COL");
+    COMMANDS.setCollectionTerms(st, seller, FILE, { account: "TH12", charges: "drawer", protest: false, onUnpaid: "return", tenor: { days: 30, from: "bl" } });
+    const set = COMMANDS.makeBankSet(st, seller, FILE, [itemOf("INV").doc!, itemOf("BL").doc!], { bank: "Siam Commercial Bank", ref: "" })!;
+    COMMANDS.presentBankSet(st, seller, FILE, set, "");
+    COMMANDS.receiveOriginals(st, bank, FILE, set, "QB-IN");
+    const x = (st.bankSets ?? []).find((y) => y.id === set)!, d = dueFrom(st, x);
+    COMMANDS.sendAdvice(st, bank, FILE, set, undefined, { number: "ACC-1", currency: (d?.currency ?? "USD").toUpperCase(), total: d?.total ?? 1000 });
+    const releases = /releases to you/;
+    COMMANDS.recordBankAct(st, bank, FILE, set, "accepted", "QB-ACC", "", [], { maturity: new Date(now + 30 * 864e5).toISOString() } as never);
+    // (paid at maturity and remitted; arrived, the agent named, the delivery order not yet in: the importer hands its
+    // broker an original, which the bank released to it on its acceptance)
+    now += 31 * 864e5;
+    COMMANDS.recordBankAct(st, bank, FILE, set, "paid", "QB-PAY");
+    COMMANDS.recordBankAct(st, bank, FILE, set, "remitted", "QB-OUT");
+    const imp = { org: "kap", person: Object.values(st.people).find((p) => p.org === "kap")!.id };
+    COMMANDS.correctDetails(st, imp, FILE, { agent: "gma" });
+    file().eta = new Date(now).toISOString();
+    const p = planOf("kap");
+    expect(p?.body).toMatch(/endorsed by you, which Qibla Bank released to you/);
+    expect(p?.body).not.toMatch(releases);
+  });
+});
+

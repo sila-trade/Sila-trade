@@ -100,11 +100,20 @@ const sameOnPage = (x: string[], y: string[]) => {
  * under a step that leads it, each thing once (file-page.ts guideStatus). Empty when it says nothing more.
  */
 export function leftToSay(line: string, said: string, rawNames: string[] = [], rawThings: string[] = []): string {
-  const { text, names, things } = shielded(said, rawNames, rawThings), them = sentences(text).map((x) => wordsOf(x, names, things)).filter((w) => w.length >= 3);
+  const { text, names, things } = shielded(said, rawNames, rawThings);
+  const them = sentences(text).map((x) => ({ w: wordsOf(x, names, things), n: numbersOf(x) }));
   const own = shielded(line, rawNames, rawThings);
-  return sentences(own.text).filter((x) => { const w = wordsOf(x, own.names, own.things); return w.length < 3 || !them.some((y) => sameOnPage(w, y)); })
-    .join(" ").replace(/\u2024/g, ".").trim();
+  return sentences(own.text).filter((x) => {
+    const w = wordsOf(x, own.names, own.things), n = numbersOf(x);
+    // (the same, by the page check's measure; or nothing more than one sentence said already, its words and its figures
+    // all in it: "Bayan Foods Trading marked it paid on 17 Nov 2026. Once the funds are with you, record the payment."
+    // under a lead saying both and then whom to remit to, two words each once the names are set aside, so the measure
+    // kept them: manual run 24)
+    return !them.some((y) => (w.length >= 3 && y.w.length >= 3 && sameOnPage(w, y.w)) || (w.length >= 2 && w.every((z) => y.w.includes(z)) && n.every((z) => y.n.includes(z))));
+  }).join(" ").replace(/\u2024/g, ".").trim();
 }
+/** A sentence's figures, each as it is written: "17 Nov 2026" holds 17 and 2026, "USD 1,000" holds 1 and 000. */
+const numbersOf = (x: string): string[] => x.match(/\d+/g) ?? [];
 /**
  * A row that says its day twice: in its heading and again on its line ("You marked the request as paid on 11 Nov 2026"
  * over "Karim Al-Qurain · 11 Nov 2026, 01:56", run K3 on Test). `day`: the row's day as its line writes it.
