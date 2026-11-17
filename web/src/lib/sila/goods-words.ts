@@ -1,5 +1,5 @@
 import { msg, renderBi, fragment } from "./msg";
-import { type Bi, isolate, lowerFirst, owns, upperFirst, listIn } from "../i18n";
+import { type Bi, isolate, lowerFirst, upperFirst, listIn } from "../i18n";
 import { fmtDate, fmtFils, fmtMoney } from "../format";
 import { partAr } from "./parties";
 import type { BlKind, Financing, Mode, Payment, Shipment, State } from "./types";
@@ -32,7 +32,7 @@ export const inPriceWords = (rule: string): Bi => fragment(msg("goods.goodsWaiti
 export const afterImportField: Bi = b("Duty and delivery after import included in the price, if the invoice shows them apart", "الرسوم والتوصيل بعد الاستيراد المشمولة في السعر، إن فصلتها الفاتورة");
 /** A D-term price's costs after import, shown apart on the invoice and taken off the customs value (value.ts afterImport). */
 export const afterImportWords = (a: { amount: number; currency: string }): { line: Bi; note: Bi } => ({
-  line: b(`Duty and delivery after import, taken off · ${fmtMoney(a.amount, a.currency, "en")}`, `الرسوم والتوصيل بعد الاستيراد، تُطرح · ${fmtMoney(a.amount, a.currency, "ar")}`),
+  line: renderBi(msg("goods.afterImportOff", { amount: { text: { en: fmtMoney(a.amount, a.currency, "en"), ar: fmtMoney(a.amount, a.currency, "ar") } } })),
   note: b("The duty and the delivery after import that the invoice shows apart are taken off the value. ", "وتُطرح من القيمة الرسوم والتوصيل بعد الاستيراد كما تبيّنها الفاتورة. ") });
 /** A line's code that isn't Kuwait's twelve digits, and a specific duty estimated at 5%. */
 export const shortCodeWords = (hs: string): Bi => renderBi(msg("goods.goodsWaitingWords.4", { length: { code: `${hs.length}` } }));
@@ -40,7 +40,7 @@ export const specificDutyWords = (note: string): Bi => renderBi(msg("goods.goods
 
 /** The duty a duty-free claim leaves at stake: not met (with why), or none once the certificate of origin backs it. */
 export const claimWords = (unbacked: number, problems?: Bi[]): Bi => problems
-  ? b(`The duty-free claim isn't met (${problems.map((x) => x.en).join("; ")}): about ${fmtFils(unbacked, "en")} at the tariff's rates.`, `لم يثبت الإعفاء (${problems.map((x) => x.ar).join("؛ ")}): نحو ${fmtFils(unbacked, "ar")} بأسعار التعرفة.`)
+  ? renderBi(msg("goods.claimNotMet", { problems: { list: problems.map((x) => ({ text: x })), join: "semi" }, amount: { text: { en: fmtFils(unbacked, "en"), ar: fmtFils(unbacked, "ar") } } }))
   : b(`None once the certificate of origin backs the duty-free claim. About ${fmtFils(unbacked, "en")} otherwise.`, `لا رسوم بعد أن تثبت شهادة المنشأ الإعفاء، ونحو ${fmtFils(unbacked, "ar")} دونها.`);
 
 /** The customs system's figure against Sila's estimate. `gap`: the share it differs by. */
@@ -204,7 +204,7 @@ export const openingWords = {
    * or signed now as the file opens (never "already signed" before it is: run K, 10 November) */
   papers: (appointment?: "signed" | "signing"): Bi => b(`Your company papers come from your account${appointment === "signed" ? ", and the broker's appointment is the one you have already signed" : appointment === "signing" ? ", and the broker's appointment is the one you sign as you open it" : ""}. Nothing to send for them.`,
     `أوراق شركتكم من حسابكم${appointment === "signed" ? "، وتفويض المخلّص هو الذي وقّعتموه من قبل" : appointment === "signing" ? "، وتفويض المخلّص هو الذي توقّعونه عند فتح الملف" : ""}، ولا حاجة لإرسالها.`),
-  signing: (broker: string): Bi => b(`You sign ${owns(broker)} appointment. Once it accepts, it gets your company papers and this file.`, `توقّعون تفويض ${broker}، وعند قبوله تصله أوراق شركتكم وهذا الملف.`),
+  signing: (broker: string): Bi => renderBi(msg("goods.signing", { broker: { text: { en: broker, ar: broker }, owns: true } })),
   byEmail: (email: string): Bi => renderBi(msg("goods.dealMeansWords.8", { email: { code: `${email}` } })),
   /** the clearance left to another party: it names the broker (`who`: its name; the party's role where it has none yet) */
   /** the button that asks whoever arranges the clearance: named, never "them" (run H, D384) */
@@ -238,7 +238,7 @@ export const wizardWords = {
    * payment in the sentence's own case (the run of 10 November) */
   carryingOn: (x: { supplier?: Bi; goods?: Bi; way?: Bi; terms?: string; payment?: Bi }): Bi => {
     const chosen = [x.supplier, x.goods && b(lowerFirst(x.goods.en), x.goods.ar), x.way, x.terms ? b(x.terms, x.terms) : undefined, x.payment && b(lowerFirst(x.payment.en), x.payment.ar)].filter((y): y is Bi => !!y?.en.trim());
-    return chosen.length ? b(`Carrying on with the shipment you started: ${chosen.map((y) => y.en).join("; ")}.`, `متابعة الشحنة التي بدأتموها: ${chosen.map((y) => y.ar).join("؛ ")}.`) : b("Carrying on with the shipment you started.", "متابعة الشحنة التي بدأتموها.");
+    return chosen.length ? renderBi(msg("goods.carryingOn", { chosen: { list: chosen.map((y) => ({ text: y })), join: "semi" } })) : b("Carrying on with the shipment you started.", "متابعة الشحنة التي بدأتموها.");
   },
   howPay: (supplier?: Bi): Bi => { const sup = supplier?.en.trim() ? supplier : b("the supplier", "المورد"); return renderBi(msg("goods.dealMeansWords.19", { sup: { text: sup } })); },
   underCredit: (ref: string): Bi => renderBi(msg("goods.dealMeansWords.20", { doc: { docType: "LC", short: true }, ref: { code: `${ref}` } })),

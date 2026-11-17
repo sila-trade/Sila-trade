@@ -23,7 +23,7 @@
   }
  },
  "composed": {
-  "total": 626,
+  "total": 614,
   "files": {
    "web/src/lib/sila/actions.ts": 73,
    "web/src/lib/sila/plan.ts": 67,
@@ -33,14 +33,13 @@
    "web/src/lib/sila/file-words.ts": 19,
    "web/src/lib/sila/link-words.ts": 19,
    "web/src/lib/sila/bills.ts": 15,
-   "web/src/lib/sila/goods-words.ts": 15,
    "web/src/lib/sila/request-message.ts": 14,
    "web/src/lib/sila/agency-words.ts": 13,
-   "web/src/lib/sila/doc-words.ts": 13,
    "web/src/lib/sila/filing.ts": 13,
    "web/src/lib/sila/seed.ts": 13,
    "web/src/lib/sila/law.ts": 12,
    "web/src/lib/sila/acts-words.ts": 11,
+   "web/src/lib/sila/goods-words.ts": 11,
    "web/src/lib/sila/org-words.ts": 11,
    "web/src/lib/sila/watch-words.ts": 10,
    "web/src/lib/sila/checklist-words.ts": 9,
@@ -60,6 +59,7 @@
    "web/src/lib/sila/regulation/antidumping.ts": 6,
    "web/src/lib/sila/tariff.ts": 6,
    "web/src/lib/sila/credit.ts": 5,
+   "web/src/lib/sila/doc-words.ts": 5,
    "web/src/lib/sila/incoterm-words.ts": 5,
    "web/src/lib/sila/catalog.ts": 4,
    "web/src/lib/sila/entry-rules.ts": 4,

@@ -2871,6 +2871,7 @@ export const MESSAGES = {
   // (things said one after another: the list joins them, "; " or ". ", in the reader's language)
   "said.items": { en: "{items}", ar: "{items}", p: { items: "list" } },
   "said.itemsMore": { en: "{items}{more, select, none {} other {; and {more} more}}", ar: "{items}{more, select, none {} other {؛ و{more} أخرى}}", p: { items: "list", more: "code" } },
+  "said.bareMore": { en: "{items}{more, select, none {} other {, and {more} more}}", ar: "{items}{more, select, none {} other {، و{more} أخرى}}", p: { items: "list", more: "code" } },
   // (bank-words.ts, D761)
   "bank.setAtBankWords.unnamed": { en: "{named, select, yes {{imp}} other {The buyer}} hasn't named its bank yet. You {credit, select, yes {present} other {send}} the set once it has.", ar: "لم يسمِّ المستورد {imp} بنكه بعد، و{credit, select, yes {تقدّمون} other {ترسلون}} المجموعة بعد أن يسمّيه.", p: { named: "key", imp: "text", credit: "key" } },
   "bank.collectionStepsWords.lists": { en: "The instruction lists: {names}.", ar: "تذكر التعليمات: {names}.", p: { names: "list" } },
@@ -2923,6 +2924,14 @@ export const MESSAGES = {
   "bankRules.period.label": { en: "Within {count} of shipment", ar: "خلال {count} من الشحن", p: { count: "msg" } },
   "bankRules.period.detail": { en: "The {type} shows shipment on {shipped}, and the documents are presented {count} later", ar: "يُظهر {type} الشحن في {shipped}، وتُقدَّم المستندات بعد {count}", p: { type: "docType", shipped: "date", count: "msg" } },
   "bankRules.tenor": { en: "{count} after {from, select, bl {the transport document's date} other {sight}}", ar: "{count} من {from, select, bl {تاريخ مستند النقل} other {الاطلاع}}", p: { count: "msg", from: "key" } },
+  // (doc-words.ts and goods-words.ts, D765)
+  "docWords.amendment.pending": { en: "{you, select, yes {Amendment {no} waits for your answer} other {Amendment {no} with the beneficiary to accept or reject}}", ar: "{you, select, yes {التعديل {no} بانتظار ردكم} other {التعديل {no} لدى المستفيد ليقبله أو يرفضه}}", p: { no: "code", you: "key" } },
+  "docWords.amendment.accepted": { en: "{you, select, yes {You accepted amendment {no}} other {Amendment {no} accepted by the beneficiary}}{at, select, none {} other { on {at}}}", ar: "{you, select, yes {قبلتم التعديل {no}} other {قبل المستفيد التعديل {no}}}{at, select, none {} other { في {at}}}", p: { no: "code", you: "key", at: "date" } },
+  "docWords.amendment.rejected": { en: "{you, select, yes {You rejected amendment {no}} other {Amendment {no} rejected by the beneficiary}}{at, select, none {} other { on {at}}}; the credit stands as it was", ar: "{you, select, yes {رفضتم التعديل {no}} other {رفض المستفيد التعديل {no}}}{at, select, none {} other { في {at}}}، ويبقى الاعتماد كما كان", p: { no: "code", you: "key", at: "date" } },
+  "goods.afterImportOff": { en: "Duty and delivery after import, taken off · {amount}", ar: "الرسوم والتوصيل بعد الاستيراد، تُطرح · {amount}", p: { amount: "text" } },
+  "goods.claimNotMet": { en: "The duty-free claim isn't met ({problems}): about {amount} at the tariff's rates.", ar: "لم يثبت الإعفاء ({problems}): نحو {amount} بأسعار التعرفة.", p: { problems: "list", amount: "text" } },
+  "goods.signing": { en: "You sign {broker} appointment. Once it accepts, it gets your company papers and this file.", ar: "توقّعون تفويض {broker}، وعند قبوله تصله أوراق شركتكم وهذا الملف.", p: { broker: "text" } },
+  "goods.carryingOn": { en: "Carrying on with the shipment you started: {chosen}.", ar: "متابعة الشحنة التي بدأتموها: {chosen}.", p: { chosen: "list" } },
   "engine.health.pass": { en: "{number}{has, select, yes {: batches {batches}} other {}}{left, select, yes {; issued before the goods left} other {}}", ar: "{number}{has, select, yes {: التشغيلات {batches}} other {}}{left, select, yes {؛ صدرت قبل خروج البضاعة} other {}}", p: { number: "code", has: "key", batches: "list", left: "key" } },
   "engine.batches": { en: "Batches {batches}", ar: "التشغيلات {batches}", p: { batches: "list" } },
   "engine.transfer.sent": { en: "{cur} {total}{account, select, none {} other { to {account}}}", ar: "{cur} {total}{account, select, none {} other { إلى {account}}}", p: { cur: "code", total: "code", account: "code" } },

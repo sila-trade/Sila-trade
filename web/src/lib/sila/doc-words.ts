@@ -1,5 +1,5 @@
 import { CHECK } from "./engine";
-import { type Bi, upperFirst, listIn } from "../i18n";
+import { type Bi, upperFirst } from "../i18n";
 import { fmtAmount, fmtDate, fmtNum, fmtPrice } from "../format";
 import { docOn, readField } from "./catalog";
 import { fragment, msg, renderBi } from "./msg";
@@ -59,11 +59,9 @@ export const verifyAtWords = (host: string): Bi => renderBi(msg("docWords.verify
 export function amendmentNote(d: Doc | undefined, you = false): Bi | undefined {
   const am = d?.type === "LC" ? d.amendment : undefined;
   if (!am) return undefined;
-  if (am.state === "pending") return you ? { en: `Amendment ${am.no} waits for your answer`, ar: `التعديل ${am.no} بانتظار ردكم` } : { en: `Amendment ${am.no} with the beneficiary to accept or reject`, ar: `التعديل ${am.no} لدى المستفيد ليقبله أو يرفضه` };
-  const on = am.at ? { en: ` on ${fmtDate(am.at, "en")}`, ar: ` في ${fmtDate(am.at, "ar")}` } : { en: "", ar: "" };
-  if (am.state === "accepted") return you ? { en: `You accepted amendment ${am.no}${on.en}`, ar: `قبلتم التعديل ${am.no}${on.ar}` } : { en: `Amendment ${am.no} accepted by the beneficiary${on.en}`, ar: `قبل المستفيد التعديل ${am.no}${on.ar}` };
-  return you ? { en: `You rejected amendment ${am.no}${on.en}; the credit stands as it was`, ar: `رفضتم التعديل ${am.no}${on.ar}، ويبقى الاعتماد كما كان` }
-    : { en: `Amendment ${am.no} rejected by the beneficiary${on.en}; the credit stands as it was`, ar: `رفض المستفيد التعديل ${am.no}${on.ar}، ويبقى الاعتماد كما كان` };
+  const p = { no: { code: `${am.no}` }, you: { key: you ? "yes" : "no" } };
+  if (am.state === "pending") return renderBi(msg("docWords.amendment.pending", p));
+  return renderBi(msg(am.state === "accepted" ? "docWords.amendment.accepted" : "docWords.amendment.rejected", { ...p, at: { date: am.at } }));
 }
 
 /**
@@ -120,7 +118,7 @@ export function versionChanges(was: Doc, now: Doc, mode?: Mode): Bi | undefined 
   add("containers", "الحاويات", was.container ?? "", now.container ?? "");
   if (!out.length) return undefined;
   const more = out.length - 4;
-  return b(`${listIn(out.slice(0, 4).map((x) => x.en), "en", { and: false })}${more > 0 ? `, and ${more} more` : ""}`, `${listIn(out.slice(0, 4).map((x) => x.ar), "ar", { and: false })}${more > 0 ? `، و${more} أخرى` : ""}`);
+  return fragment(msg("said.bareMore", { items: { list: out.slice(0, 4).map((x) => ({ text: x })), join: "bare" }, more: { code: more > 0 ? `${more}` : "" } }));
 }
 
 /** The kinds of document one slot takes under its own names: a bill of lading or a sea waybill, an insurance certificate or policy. */
