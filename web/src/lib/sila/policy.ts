@@ -4,13 +4,13 @@ import { advancePending, adviceDue, awaitingOriginals, creditConfirmed, creditOf
 import { DOC_GROUPS, hasAgent, PAPER_TYPES, papersFor, sellerCarries, TRANSPORT_ITEMS, billRow } from "./catalog";
 import { LIBRARY } from "./library";
 import { lineOf } from "./tariff";
-import { amendmentWaiting, askedOnly, askersOf, strangersOn, billsOut, paperBills, isAsk, collectingOf, docOf, exemptible, fileParties, namedParties, handable, hasArrived, isClosed, isDeclared, isDone, isOpen, isReleased, orderBill, orderOf, partiesOf, priceDecision } from "./engine";
+import { amendmentWaiting, askedOnly, askersOf, strangersOn, billsOut, handedBy, paperBills, isAsk, collectingOf, docOf, exemptible, fileParties, namedParties, handable, hasArrived, isClosed, isDeclared, isDone, isOpen, isReleased, orderBill, orderOf, partiesOf, priceDecision } from "./engine";
 import { afterFilingOn, agenciesAct, clock, inSandbox } from "./env";
 import { kwDay } from "../format";
 import type { Bi } from "../i18n";
 import { eblReady } from "./kyb";
 import { certsToBank, originalsOwed } from "./originals";
-import { eblActedBy, eblActive, eblDocsOf, eblFile, eblHeldBy, eblHolderOf, eblOnFile, eblParties, deliveredOnGuarantee, guaranteeBank, guaranteeOut, guaranteeStage, holdsActiveEbl, isEbl, issuedBillDoc } from "./bills";
+import { billAmendAsked, billIssuer, billShipper, originalsBackFrom, originalsReceived, originalsSentOut, eblActedBy, eblActive, straightEblHeldBy, eblFile, eblHeldBy, eblHolderOf, eblOnFile, eblParties, deliveredOnGuarantee, guaranteeBank, guaranteeOut, guaranteeStage, holdsActiveEbl, isEbl, issuedBillDoc } from "./bills";
 import { isAdmin, isLicensed } from "./roles";
 import type { BankSet, ChecklistItem, Doc, DocType, DutyBasis, JoinAsk, JoinLink, Org, Person, Shipment, State, Verification } from "./types";
 import { bankAtWork, bankSpace, CUSTOMS, docsOn, seesDoc, sentFromFile, getsLater, usersOf } from "./view";
@@ -168,9 +168,9 @@ export const bankCredit = (st: Pick<State, "orgs" | "docs">, it: Pick<ChecklistI
 /** Surrenders, passes on, attaches or asks paper for an eBL: its holder. */
 export const holdsEbl = (d: Pick<Doc, "ebl">, a: Actor) => eblHolderOf(d) === a.org;
 /** Works on the bill of lading drafted in Sila, and issues it: its issuer. */
-export const issuesTheBill = (s: Pick<Shipment, "bl">, a: Actor) => s.bl?.issuer === a.org;
+export const issuesTheBill = (s: Pick<Shipment, "bl">, a: Actor) => billIssuer(s) === a.org;
 /** Checks the draft bill of lading: its shipper. */
-export const checksDraftBill = (s: Pick<Shipment, "bl">, a: Actor) => s.bl?.shipper === a.org;
+export const checksDraftBill = (s: Pick<Shipment, "bl">, a: Actor) => billShipper(s) === a.org;
 /** Asks the issuer to amend an issued bill: the active eBL's holder, or on paper the importer or its broker. */
 export const asksBillAmendment = (st: St, s: Shipment, a: Actor) => {
   const d = issuedBillDoc(st, s);
@@ -179,7 +179,7 @@ export const asksBillAmendment = (st: St, s: Shipment, a: Actor) => {
 /** Confirms the goods' codes for the declaration: the file's broker. */
 export const isFileBroker = (s: Pick<Shipment, "broker">, a: Actor) => !!s.broker && a.org === s.broker;
 /** Takes back sending its own documents from a company it handed them to: the company that handed them, by its people. */
-export const takesBack = (st: St, s: Pick<Shipment, "handedTo">, a: Actor) => !!person(st, a) && !!s.handedTo?.some((x) => x.from === a.org);
+export const takesBack = (st: St, s: Pick<Shipment, "handedTo">, a: Actor) => !!person(st, a) && handedBy(s, a.org);
 /** Changes its company's team (adds, changes access, removes) or closes its account: an admin of the company. */
 export const isTeamAdmin = (st: St, a: Actor) => isAdmin(person(st, a));
 /** Someone on the actor's own team, still on it. */
@@ -378,7 +378,7 @@ export const canWithdrawOrderChange = (st: Pick<State, "mandates">, s: Shipment,
  */
 export const declinableAs = (s: Shipment, org: string): "forwarder" | "line" | "agent" | undefined => {
   if (!isLive(s) || org === s.importer || org === s.exporter || org === s.broker) return undefined;
-  if (s.checklist.some((i) => i.owner === org && !!i.doc) || s.bl?.issuer === org) return undefined;
+  if (s.checklist.some((i) => i.owner === org && !!i.doc) || billIssuer(s) === org) return undefined;
   if (!s.checklist.some((i) => i.owner === org && isOpen(i))) return undefined;
   return org === s.forwarder ? "forwarder" : org === s.line ? "line" : org === s.agent ? "agent" : undefined;
 };
@@ -406,7 +406,7 @@ export const canAskForOrder = (s: Shipment, a: Actor) => isLive(s) && onImporter
  * a supplier that declined the order.
  */
 export const canHandOver = (st: St, s: Shipment, a: Actor) => isLive(s) && isParty(s, a.org) && !onImporterSide(s, a.org) && ["trading", "carrier"].includes(st.orgs[a.org]?.kind ?? "")
-  && !s.handedTo?.some((h) => h.from === a.org) && !declinedOrder(s, a)
+  && !handedBy(s, a.org) && !declinedOrder(s, a)
   && s.checklist.some((i) => i.owner === a.org && handable(s, i) && isOpen(i) && !i.doc);
 /** The companies on the file a party may hand its documents to: the supplier's and carrier's side (the importer and its
  * broker add what they receive outside Sila themselves), never a bank, customs or an agency. */
@@ -426,7 +426,7 @@ export const canSetCarriage = (st: St, s: Shipment, a: Actor) => !!person(st, a)
  * place of sending them: by sea, while they are still with it.
  */
 export const canReleaseByTelex = (st: St, s: Shipment, a: Actor) => {
-  if (s.mode !== "sea" || s.payment === "lc" || s.payment === "cad" || s.cancelled || isDeclared(s) || !person(st, a) || s.originalsSent || s.originals?.receivedAt) return false;
+  if (s.mode !== "sea" || s.payment === "lc" || s.payment === "cad" || s.cancelled || isDeclared(s) || !person(st, a) || originalsSentOut(s) || originalsReceived(s)) return false;
   const owed = originalsOwed(st, s);
   return !!owed?.bills && owed.how === "courier" && owed.from === a.org;
 };
@@ -617,7 +617,7 @@ export const canSetDistribution = (st: St, a: Actor, s: Shipment) => isLive(s) &
 /** Sending a document back for correction: the importer, or the broker once the document is released to it. */
 /** Sending a paper bill's earlier originals back for its correction: whoever holds them, once, on a live file. */
 export const canReturnOriginals = (st: St, a: Actor, s: Shipment) =>
-  isLive(s) && !!s.originalsBack && !s.originalsBack.sent && a.org === s.originalsBack.from && !!person(st, a);
+  isLive(s) && !!originalsBackFrom(s) && a.org === originalsBackFrom(s) && !!person(st, a);
 export const canReturn = (st: St, a: Actor, s: Shipment, it: ChecklistItem) =>
   isLive(s) && !!it.doc && it.owner !== a.org && (a.org === s.importer || a.org === s.broker) && !!person(st, a) && seesDoc(st, s, a.org, it.doc)
   // an eBL is corrected as the carrier's amendment, which only the one holding it asks
@@ -775,7 +775,7 @@ export const canDeclineAmendment = (st: St, s: Shipment, a: Actor, it: { type: s
 /** The holder that asked an amendment of the bill withdraws it, while the issuer hasn't reissued (an eBL's holder; on paper
  * the importer or its broker, who asked it). */
 export const canWithdrawBlAmendment = (st: Pick<State, "docs" | "people">, s: Shipment, a: Actor) => {
-  if (!s.bl?.amend) return false;
+  if (!billAmendAsked(s)) return false;
   const doc = issuedBillDoc(st, s);
   return isEbl(doc) ? holdsActiveEbl(doc, a.org) : a.org === s.importer || a.org === s.broker;
 };
@@ -853,7 +853,7 @@ export const canReleaseGoods = (st: St, s: Shipment, a: Actor) =>
   // (under Murabaha the goods are the bank's until it sells them to the importer: released once sold)
   && saleBeforeRelease(s)
   // (a straight eBL that names the bank as consignee stops with it: the bank releases the goods it holds it for)
-  && (!eblActive(st, s) || eblDocsOf(st, s).some((d) => holdsActiveEbl(d, a.org) && d.ebl.form === "straight" && d.consignee === a.org));
+  && (!eblActive(st, s) || straightEblHeldBy(st, s, a.org));
 /**
  * The goods have arrived and the original bills of lading are still with the importer's bank (under a credit or a
  * collection): the importer records the shipping guarantee its bank issued to the carrier, once, under the bank's

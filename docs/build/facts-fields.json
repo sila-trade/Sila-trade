@@ -1,5 +1,5 @@
 {
-  "note": "Which stored fields carry a state (read only by the fact functions, docs/build/FACTS-PLAN.md) and which are recorded values (read freely). A class covers the fields under it. Shipment, ChecklistItem and Doc list every field: one added to types.ts and not listed here fails server/scripts/check-reads.mjs. 'out' is outside this work (the agencies' side, the owner, 17 November).",
+  "note": "Which stored fields carry a state (read only by the fact functions, docs/build/FACTS-PLAN.md) and which are recorded values (read freely). A class covers the fields under it. Shipment, ChecklistItem and Doc list every field: one added to types.ts and not listed here fails server/scripts/check-reads.mjs. 'out' is outside this work (the agencies' side, the owner, 17 November). A record's own details (a guarantee's reference, a courier's tracking number, a request's reason) are recorded: a reader gets the record from the fact that says whether it applies, then reads them.",
   "areas": {
     "rows": "Document rows: a row's state, document, deadline, asker, return and correction; a document's version; requests and questions",
     "originals": "Originals and title: the originals, their sending, return and holder; the shipping guarantee; the handing over; the draft bill and the eBL",
@@ -11,6 +11,7 @@
     "web/src/lib/sila/engine.ts",
     "web/src/lib/sila/rows.ts",
     "web/src/lib/sila/bills.ts",
+    "web/src/lib/sila/originals.ts",
     "web/src/lib/sila/ending.ts",
     "web/src/lib/sila/bank.ts",
     "web/src/lib/sila/arrival.ts",
@@ -123,7 +124,29 @@
         "sentAway": "stage",
         "shippedAtOpening": "stage",
         "proformaPending": "stage",
-        "wentAhead": "stage"
+        "wentAhead": "stage",
+        "guarantee.ref": "recorded",
+        "guarantee.on": "recorded",
+        "guarantee.bank": "recorded",
+        "guarantee.at": "recorded",
+        "guarantee.by": "recorded",
+        "originalsSent.by": "recorded",
+        "originalsSent.at": "recorded",
+        "originalsSent.courier": "recorded",
+        "originalsSent.ref": "recorded",
+        "originalsSent.what": "recorded",
+        "originalsBack.from": "recorded",
+        "originalsBack.to": "recorded",
+        "originalsBack.at": "recorded",
+        "originalsBack.by": "recorded",
+        "handedTo.from": "recorded",
+        "handedTo.to": "recorded",
+        "handedTo.keys": "recorded",
+        "handedTo.at": "recorded",
+        "handedTo.by": "recorded",
+        "cancelled.at": "recorded",
+        "cancelled.by": "recorded",
+        "cancelled.reason": "recorded"
       }
     },
     "ChecklistItem": {
@@ -268,7 +291,12 @@
       }
     },
     "Originals": {
-      "default": "originals"
+      "default": "originals",
+      "fields": {
+        "how": "recorded",
+        "issued": "recorded",
+        "ref": "recorded"
+      }
     },
     "BlForm": {
       "default": "recorded",
@@ -277,7 +305,10 @@
         "shared": "originals",
         "version": "originals",
         "doc": "originals",
-        "amend": "originals"
+        "amend": "originals",
+        "amend.text": "recorded",
+        "amend.at": "recorded",
+        "amend.by": "recorded"
       }
     },
     "Ebl": {
@@ -286,7 +317,11 @@
         "carrier": "recorded",
         "form": "recorded",
         "platform": "recorded",
-        "dcsa": "recorded"
+        "dcsa": "recorded",
+        "ask.by": "recorded",
+        "ask.to": "recorded",
+        "ask.at": "recorded",
+        "ask.why": "recorded"
       }
     },
     "EblStep": {

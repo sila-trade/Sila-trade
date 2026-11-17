@@ -2682,6 +2682,8 @@ export const bankReleasedAt = (s: Partial<Pick<Shipment, "bankHold" | "bankRelea
 export const billsOut = (s: Pick<Shipment, "mode"> & Partial<Pick<Shipment, "billKind" | "payment" | "originals" | "multimodal" | "guarantee">> & { checklist?: ChecklistItem[] }) =>
   paperBills(s) && s.payment !== "lc" && s.payment !== "cad"
   && !s.originals?.receivedAt && !originalsHandedIn(s) && !!s.checklist?.some((i) => ORIGINALS_BILLS.includes(i.type) && (!!i.doc || !!i.held));
+/** A company handed the sending of its documents on this file to another (handOver): who handed. */
+export const handedBy = (s: Pick<Shipment, "handedTo">, org: string) => !!s.handedTo?.some((h) => h.from === org);
 /**
  * An original bill was handed in to the line's agent: the delivery order is issued against one (whoever handed it in had
  * the originals by then), or the agent gave the bank's shipping guarantee back for one. The one answer for where the
