@@ -56,3 +56,20 @@ describe("a place read anew over a corrected version's form", () => {
     expect(same.entered.polCode).toBe("CNSHK");
   });
 });
+
+// manual run 29: a packing list's "1 of 2" was read as its total of 1 package and kept over its two lines of one package
+// each; its form shows no totals, so the sender couldn't see or correct it, and the proforma's 2 packages read as a mismatch
+describe("a packing list read onto its form", () => {
+  const lines = [{ desc: { en: "Dark chocolate bars", ar: "" }, hs: "", qty: 0, unit: "pcs", unitPrice: 0, value: 0, netKg: 12, grossKg: 14, packages: 1, origin: "" },
+    { desc: { en: "Milk chocolate pralines", ar: "" }, hs: "", qty: 0, unit: "pcs", unitPrice: 0, value: 0, netKg: 10, grossKg: 12, packages: 1, origin: "" }];
+  it("keeps no total read apart from its lines: their sum is the list's", () => {
+    const r = withReading({}, { mode: "prefill", type: "PL", entered: { number: "VD-PL-26-0144", packages: 1, grossKg: 26, netKg: 22, lines } as never }, [])!;
+    expect(r.entered.number).toBe("VD-PL-26-0144");
+    expect([r.entered.packages, r.entered.grossKg, r.entered.netKg]).toEqual([undefined, undefined, undefined]);
+    expect(r.entered.lines?.map((l) => l.packages)).toEqual([1, 1]);
+  });
+  it("a weight certificate keeps the weight its text states", () => {
+    const r = withReading({}, { mode: "prefill", type: "WEIGHT", entered: { number: "DS-1", netKg: 5_000_000, lines } as never }, [])!;
+    expect(r.entered.netKg).toBe(5_000_000);
+  });
+});

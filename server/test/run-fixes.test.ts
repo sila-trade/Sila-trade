@@ -10,7 +10,7 @@ import { dutyCard } from "@core/goods-card";
 import { goodsWaitingWords } from "@core/goods-words";
 import { resetEnv, setEnv } from "@core/env";
 import { askedItemLine, declineAskedWords, declinedWords, emailCorrectedWords, handOverAskWords, leftWords } from "@core/link-words";
-import { byArrival, proformaCheck, reasonNow } from "@core/engine";
+import { byArrival, proformaCheck, reasonNow, weightMismatch } from "@core/engine";
 import { askedBriefWords, askedDeskLine, askedLine } from "@core/requests-words";
 import { shipmentsAskedOf } from "@core/requests-card";
 import { dueAcross } from "@core/desk-card";
@@ -793,5 +793,16 @@ describe("a bank releasing the documents signs to the goods consigned to it too 
     expect(title({ ...s, bankHold: { bank: "other" } }, "released").en).not.toMatch(/goods/);
     expect(title(s, "released").en).not.toMatch(/goods/);
     expect(title(held, "complying").en).not.toMatch(/goods/);
+  });
+});
+
+describe("a package count in a weight mismatch, as a count (manual run 29)", () => {
+  it("names one package in the singular, in English and in Arabic", () => {
+    const doc = (type: "PROFORMA" | "PL", packages: number) => ({ id: type, type, number: "X", packages, grossKg: 0 }) as unknown as Parameters<typeof weightMismatch>[1][number];
+    const said = weightMismatch({ mode: "air", billKind: undefined } as never, [doc("PROFORMA", 2), doc("PL", 1)]);
+    expect(said.en).toMatch(/states 1 package\./);
+    expect(said.en).not.toMatch(/\b1 packages/);
+    expect(said.ar).toMatch(/طرد واحد/);
+    expect(said.ar).not.toMatch(/1 طرداً/);
   });
 });

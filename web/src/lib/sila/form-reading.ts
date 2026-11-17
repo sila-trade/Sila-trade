@@ -1,5 +1,5 @@
 import type { Entered } from "./actions";
-import { FORM_ASKS } from "./entry-rules";
+import { FORM_ASKS, kindOf, weighsOnly } from "./entry-rules";
 import type { DocType, Line } from "./types";
 
 // What Sila's reader read from an uploaded file, laid over the sender's form (server: reader/reader.ts; the request is
@@ -20,7 +20,12 @@ export function withReading(start: Entered, r: ReadForForm, parties: { id: strin
   if (r.mode !== "prefill" || !r.entered) return null;
   const { consigneeName, producerName, lines, ...read } = r.entered;
   const doubt = [...(r.doubt ?? [])];
-  const entered: Entered = { ...start, ...Object.fromEntries(Object.entries(read).filter(([, v]) => v !== undefined && v !== "")) };
+  // a packing list's form shows no totals: its packages and weights are its lines', as its sender confirms them, added up
+  // on signing (actions.ts). A total read apart would stand over them unseen, with no field to correct it (manual run 29:
+  // "1 of 2" read as the list's 1 package, over its two lines of one package each). A weight certificate's weight is read
+  // from its text and kept.
+  const unseen: string[] = r.type && kindOf(r.type) === "packing" && !weighsOnly(r.type) && lines?.length ? ["packages", "grossKg", "netKg"] : [];
+  const entered: Entered = { ...start, ...Object.fromEntries(Object.entries(read).filter(([k, v]) => v !== undefined && v !== "" && !unseen.includes(k))) };
   // a place read anew sheds the code the form held for the place before it, so Sila's list names it again (a corrected
   // version: "Shekou, China" read over "Shekou Port" kept CNSHK and showed as a change of place; manual run 8, M124)
   for (const [k, c] of [["pol", "polCode"], ["pod", "podCode"]] as const) if (read[k] && read[k] !== start[k] && !read[c]) delete entered[c];

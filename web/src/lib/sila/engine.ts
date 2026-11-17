@@ -1260,14 +1260,14 @@ const oddWeights = (ds: Doc[]) => ds.length > 2 ? ds.find((d) => {
   return rest.every((e) => !sameWeights(d, e)) && rest.every((e) => rest.every((f) => sameWeights(e, f)));
 }) : undefined;
 
-function weightMismatch(s: Pick<Shipment, "mode" | "billKind">, all: Doc[]): Bi {
+export function weightMismatch(s: Pick<Shipment, "mode" | "billKind">, all: Doc[]): Bi {
   // (only what disagrees, from the documents that state it: a weight the others agree on, or don't state, isn't the fault)
   const kgs = all.map(kgOf).filter((x) => x > 0), pks = all.map(pkOf).filter((x) => x > 0);
   const kgOff = kgs.length > 1 && !kgAgree(Math.max(...kgs), Math.min(...kgs)), pkOff = new Set(pks).size > 1;
   const ds = all.filter((d) => (kgOff && kgOf(d) > 0) || (pkOff && pkOf(d) > 0));
   const says = (d: Doc) => ({
-    en: listIn([kgOff && kgOf(d) ? `${fmt(kgOf(d))} kg` : "", pkOff && pkOf(d) ? `${fmt(pkOf(d))} packages` : ""].filter(Boolean), "en"),
-    ar: listIn([kgOff && kgOf(d) ? `${fmt(kgOf(d))} كغ` : "", pkOff && pkOf(d) ? `${fmt(pkOf(d))} طرداً` : ""].filter(Boolean), "ar"),
+    en: listIn([kgOff && kgOf(d) ? `${fmt(kgOf(d))} kg` : "", pkOff && pkOf(d) ? countOf("package", pkOf(d)).en : ""].filter(Boolean), "en"),
+    ar: listIn([kgOff && kgOf(d) ? `${fmt(kgOf(d))} كغ` : "", pkOff && pkOf(d) ? countOf("package", pkOf(d)).ar : ""].filter(Boolean), "ar"),
   });
   const name = (d: Doc) => ({ en: docOn(s, d.type).en.replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase()), ar: docOn(s, d.type).ar });
   // the odd one out: matches none of the others, while the others all match each other

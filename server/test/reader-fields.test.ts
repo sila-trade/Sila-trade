@@ -23,6 +23,13 @@ describe("what a form asks, Sila's reader reads", () => {
     expect(missing).toEqual([]);
   });
 
+  // what Sila reads and its form doesn't show would stand unseen over what the sender confirmed (manual run 29)
+  it("an invoice's total, which its lines are checked against, is a field its form shows", () => {
+    expect(scalarsOf("INV", "invoice")).toContain("total");
+    const src = fs.readFileSync(path.resolve(import.meta.dirname, "../../web/src/components/sila/entry.tsx"), "utf8");
+    expect(src).toMatch(/k === "invoice" && num\("total"/);
+  });
+
   it("the form's blocks for one type ask nothing the list leaves out", () => {
     const src = fs.readFileSync(path.resolve(import.meta.dirname, "../../web/src/components/sila/entry.tsx"), "utf8");
     const asked = new Map<string, Set<string>>();

@@ -145,6 +145,9 @@ function Fields({ type, value, onChange, s, st, doubt, filled, by, part }: { typ
         {text("number", say(ENTRY_UI.numberOnTheDocument), { ltr: true, required: true })}
         {date("date", say(ENTRY_UI.dateOnTheDocument))}
         {COMMERCIAL.includes(type) && <>{currency(say(ENTRY_UI.currency))}{incoterm()}</>}
+        {/* the total the document prints, as Sila read it or its sender types it: the lines are checked against it (engine.ts
+            "Invoice adds up"), so it is shown for the sender to confirm, never kept unseen (manual run 29) */}
+        {k === "invoice" && num("total", say(ENTRY_UI.totalAsTheDocumentStates))}
         {type === "DO" && date("freeUntil", say(ENTRY_UI.lastDayOfFreeTime))}
         {/* uploaded by the importer's side as received, the delivery order names who issued it (the agent or the cargo
             terminal), for the filing package to say */}

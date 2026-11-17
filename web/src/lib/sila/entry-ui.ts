@@ -143,6 +143,7 @@ export const ENTRY_UI = {
   toPayBy: b("To pay by, if it says", "السداد بحلول، إن ذكره"),
   toTheOrderOfThe: b("To the order of the issuing bank", "لأمر البنك المصدر"),
   toTheShipperSOrder: b("To the shipper's order, endorsed", "لأمر الشاحن، مظهَّراً"),
+  totalAsTheDocumentStates: b("Total, as the document states it", "الإجمالي كما يذكره المستند"),
   toleranceOnTheAmountEither: b("Tolerance on the amount, % either way (10 for \"about\". Empty if none)", "التفاوت في المبلغ، % زيادةً أو نقصاً (10 لعبارة \"حوالي\"، وفارغ إن لم يذكر)"),
   truckPlate: b("Truck plate", "لوحة الشاحنة"),
   unit: b("Unit", "الوحدة"),
